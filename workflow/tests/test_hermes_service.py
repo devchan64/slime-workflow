@@ -573,7 +573,7 @@ class HermesServiceTests(unittest.TestCase):
                 execute_animation_command(current_command_name,{})
             self.assertIn('폐기',str(current_error_value.exception))
         from workflow.domains.music.generation import MusicGenerationManager
-        current_music_manager=MusicGenerationManager('music-magenta')
+        current_music_manager=MusicGenerationManager('music-minimax')
         for current_command_name in ('generate','resume'):
             with self.assertRaises(ValueError) as current_error_value:
                 current_music_manager.execute_music_command(current_command_name,{})

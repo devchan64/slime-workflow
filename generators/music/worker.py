@@ -51,6 +51,8 @@ def collect_music_durations(current_storage_root,current_request_record,current_
 
 def execute_music_worker(current_service_name,current_job_root):
     if current_service_name in RETIRED_AUDIO_SERVICE_NAMES:
+        if current_service_name == 'music-minimax':
+            raise ValueError('MiniMax 음악 생성기는 구현 예정이며 현재 실행할 수 없습니다.')
         raise ValueError('폐기된 음악 생성기는 실행할 수 없습니다.')
     current_prepare_callback = prepare_music_model
     from generators.music.structured_inputs import execute_structured_inference

@@ -169,7 +169,7 @@ class MusicGenerationManager:
             raise ValueError(current_rejection_reason)
         if current_command_name=='model-status':
             if self.current_service_name in RETIRED_AUDIO_SERVICE_NAMES:
-                return {'ready':False,'message':'폐기된 생성기 · 기존 결과·로그 조회만 지원','model_id':self.current_profile_record['model_id']}
+                return {'ready':False,'message':('구현 예정 · 기존 결과·로그 조회만 지원' if self.current_service_name == 'music-minimax' else '폐기된 생성기 · 기존 결과·로그 조회만 지원'),'model_id':self.current_profile_record['model_id']}
             from generators.music.runtime import validate_prepared_music
             if self.current_service_name == 'sfx-dasheng-audiogen':
                 from generators.sound_effects.runtime import validate_effects_model as validate_prepared_music

@@ -215,6 +215,8 @@ def inspect_management_policy_rejection(service_command_name, operation_command_
     if service_command_name=='map-assets' and operation_command_name=='database-restore':
         return '폐기된 파일 스냅샷 복구는 지원하지 않습니다. 에셋 원본과 현재 콘텐츠 DB 상태를 확인하세요.'
     if service_command_name in RETIRED_AUDIO_SERVICE_NAMES and operation_command_name == 'prepare':
+    if service_command_name == 'music-minimax' and operation_command_name == 'prepare':
+        return 'MiniMax 음악 생성기는 구현 예정이며 현재 모델 준비를 지원하지 않습니다.'
         return '폐기된 음악 생성기는 모델 준비를 지원하지 않습니다. 기존 이력은 조회할 수 있습니다.'
     if service_command_name == 'expression-lora' and operation_command_name == 'prepare':
         return 'Qwen 2.1 표정 LoRA는 라이선스 사유로 사용과 다운로드가 중단되었습니다.'
@@ -436,7 +438,7 @@ for current_archived_service in ARCHIVED_QWEN_IMAGE_SERVICES:
 for current_service_name in AUDIO_SERVICE_NAMES:
     MANAGEMENT_COMMAND_DESCRIPTIONS[current_service_name] = '음악생성 · 고정 로컬 모델 · ROCm GPU · WAV · 실측 검증 필요'
 
-MANAGEMENT_COMMAND_DESCRIPTIONS['music-minimax']='폐기 · 기존 결과와 로그 조회 · 신규 생성·준비·재개 차단'
+MANAGEMENT_COMMAND_DESCRIPTIONS['music-minimax']='구현 예정 · 기존 결과와 로그 조회 · 신규 생성·준비·재개 차단'
 MANAGEMENT_COMMAND_DESCRIPTIONS['music-heartmula']='HeartMuLa 3B · 음악 생성·모델 준비·기존 이력 · GPU 실행은 별도 확인'
 MANAGEMENT_COMMAND_DESCRIPTIONS['music-magenta']='폐기 · 기존 결과와 로그 조회 · 신규 생성·준비·재개 차단'
 MANAGEMENT_COMMAND_DESCRIPTIONS['sfx-dasheng-audiogen']='효과음 생성 · Dasheng-AudioGen · ROCm GPU · 길이 자동 예측 · 16kHz mono WAV'
@@ -995,7 +997,7 @@ def execute_gateway_cli(command_argument_list=None):
             print(json.dumps({current_service_name: {'status': inspect_registered_model_operation(current_service_name, current_command_names, 'status'),
                   'prepare': inspect_registered_model_operation(current_service_name, current_command_names, 'prepare'),
                   'qwen_archived': current_service_name in ARCHIVED_QWEN_IMAGE_SERVICES,
-                  'retired': current_service_name in ARCHIVED_QWEN_IMAGE_SERVICES or current_service_name in RETIRED_AUDIO_SERVICE_NAMES or current_service_name in ('qwen-2511', 'floor-tile', 'expression-lora')}
+                  'retired': current_service_name in ARCHIVED_QWEN_IMAGE_SERVICES or (current_service_name in RETIRED_AUDIO_SERVICE_NAMES and current_service_name != 'music-minimax') or current_service_name in ('qwen-2511', 'floor-tile', 'expression-lora')}
                 for current_service_name, current_command_names in current_model_services.items()}, ensure_ascii=False, indent=2))
             return 0
         current_service_name = management_argument_values.service

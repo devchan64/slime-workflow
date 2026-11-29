@@ -46,7 +46,9 @@ class GatewayContractTest(unittest.TestCase):
                 if current_operation_name is not None:
                     current_payload_value = {'action':'prepare'} if current_operation_name == 'prepare' else {}
                     resolve_management_command(current_service_name, current_operation_name, current_payload_value)
-        for current_retired_name in ('music-minimax', 'music-magenta'):
+        self.assertFalse(current_model_list['music-minimax']['retired'])
+        self.assertIsNone(current_model_list['music-minimax']['prepare'])
+        for current_retired_name in ('music-magenta',):
             self.assertTrue(current_model_list[current_retired_name]['retired'])
             self.assertIsNone(current_model_list[current_retired_name]['prepare'])
         with patch('workflow.common.management_gateway.execute_gateway_arguments', return_value=7) as gateway_arguments_mock:

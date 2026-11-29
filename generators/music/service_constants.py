@@ -9,6 +9,8 @@ def inspect_retired_audio_rejection(current_service_name,current_command_name):
     """음악 서비스의 명시적 폐기 정책만 반환한다."""
     if current_service_name not in RETIRED_AUDIO_SERVICE_NAMES:
         return None
+    if current_service_name == 'music-minimax' and current_command_name in ('generate', 'prepare', 'resume'):
+        return 'MiniMax 음악 생성기는 구현 예정이며 현재 생성·준비·재개를 지원하지 않습니다.'
     if current_command_name in ('generate','prepare'):
         return '해당 음악 생성기는 폐기되었습니다. 기존 이력 조회만 지원합니다.'
     if current_command_name=='resume':

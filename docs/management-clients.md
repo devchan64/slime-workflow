@@ -651,10 +651,10 @@ python tools/manager.py command map-assets asset-crop --payload-file crop-save.j
 
 그림자 크기 `shadowScaleX`·`shadowScaleY`는 `shadowSizeVersion: 2`에서 점유 열·행에 대한 배율이다. 점유 2×3에 1·1은 2×3칸을 채운다. 0.5·0.5는 각 축의 절반이다. 크기 초기화는 1·1이며 점유 변경 시 새 점유에 비례한다. 표시 높이나 이미지 여백은 곱하지 않는다. 버전 생략/1은 이전 타일 길이 계약으로 해석한다.
 
-### Magenta·MiniMax 음악 생성기 폐기
+### Magenta 폐기와 MiniMax 음악 구현 예정
 
 - `music-magenta`: 신규 생성·준비·재개는 폐기되었으며 공통 CLI 목록과 헤르메스 명령·이력 조회 대상에서 제외한다. 기존 이력·결과는 보존하며 원 서비스의 명시적 조회·삭제는 유지한다.
-- `music-minimax`: 신규 생성·준비·재개 폐기. 기존 status/logs/history 및 파일 조회는 유지하며 결과·모델을 자동 삭제하지 않습니다.
+- `music-minimax`: 구현 예정. 기존 구현은 품질 평가와 실행 환경 정비가 필요해 신규 생성·준비·재개가 현재 차단되어 있다. 기존 status/logs/history 및 파일 조회는 유지하며 결과·모델을 자동 삭제하지 않는다.
 - 과거 GPU 검증과 실행 기록은 [음악 생성기 변경 기록](../generators/music/HISTORY.md)에 보존하며 현행 실행 안내로 사용하지 않는다.
 
 ### 빌보드 그림자 크기 자동 맞춤
