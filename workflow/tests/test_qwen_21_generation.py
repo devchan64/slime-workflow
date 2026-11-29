@@ -37,37 +37,6 @@ class QwenPlainGenerationTests(unittest.TestCase):
         return {'action':'generate','prompt':'  붉은 사과.\n흰 배경.  ','images':[base64.b64encode(current_image_buffer.getvalue()).decode()]*reference_image_count,
             'width':512,'height':512,'steps':40,'seed':10107}
 
-    @patch('generators.image.qwen_21_runtime.reject_retired_qwen_usage')
-    def test_runtime_publishes_progress_without_gpu_execution(self, current_retirement_guard):
-        from types import SimpleNamespace
-        from unittest.mock import MagicMock
-        from generators.image import qwen_21_runtime
-        current_torch_module = MagicMock()
-        current_torch_module.cuda.is_available.return_value = True
-        current_torch_module.cuda.max_memory_allocated.return_value = 0
-        current_pipeline_mock = MagicMock()
-        current_observed_steps = []
-        with tempfile.TemporaryDirectory() as current_directory_name:
-            current_job_root = Path(current_directory_name)
-            def execute_mock_pipeline(**current_pipeline_arguments):
-                for current_step_index in (0, 39):
-                    current_pipeline_arguments['callback_on_step_end'](None, current_step_index, None, {})
-                    current_observed_steps.append(json.loads((current_job_root/'worker-progress.json').read_text())['step'])
-                return SimpleNamespace(images=[Image.new('RGB', (512,512))])
-            current_pipeline_mock.side_effect = execute_mock_pipeline
-            current_diffusers_module = SimpleNamespace(QwenImage21Pipeline=SimpleNamespace(from_pretrained=MagicMock(return_value=current_pipeline_mock)))
-            with patch.dict('sys.modules', {'torch': current_torch_module, 'diffusers': current_diffusers_module}), patch.object(qwen_21_runtime, 'validate_qwen_model_assets', return_value=current_job_root), patch.object(qwen_21_runtime.threading, 'Thread'), patch('generators.common.numerical_guard.check_denoise_latents'):
-                qwen_21_runtime.execute_qwen_reference_generation(current_job_root, {'prompt':'A tree.', 'steps':40,'width':512,'height':512,'seed':1, 'qwen21': {'reference_resolution': 992}}, [])
-            current_progress_record = json.loads((current_job_root/'worker-progress.json').read_text())
-            self.assertEqual(current_observed_steps, [1,40])
-            self.assertEqual(current_progress_record['stage'], 'postprocess')
-            self.assertEqual(current_progress_record['step_total'], 40)
-            self.assertTrue((current_job_root/'result.png').is_file())
-            current_pipeline_mock.vae.disable_tiling.assert_called_once()
-            current_pipeline_mock.vae.enable_tiling.assert_not_called()
-            self.assertEqual(json.loads((current_job_root/'result.json').read_text())['vae_tiling'], {'encode': False, 'decode': False})
-            self.assertEqual(current_pipeline_mock.call_args.kwargs['output_resolution'], 992)
-            self.assertEqual(json.loads((current_job_root/'result.json').read_text())['reference_resolution'], 992)
 
     def test_reference_resolution_validation_and_saved_resume(self):
         for selected_resolution_value in (992, 1024, 1056):
@@ -109,65 +78,7 @@ class QwenPlainGenerationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_qwen_plain_request({**self.create_reference_request(current_image_count), 'vae_roundtrip_diagnostic': current_diagnostic_value})
 
-    def test_vae_diagnostic_saves_preprocessed_and_roundtrip_images(self):
-        from types import SimpleNamespace
-        from unittest.mock import MagicMock
-        from generators.image.qwen_21_runtime import save_reference_vae_roundtrip
-        current_pipeline_model = MagicMock()
-        current_pipeline_model.vae.config.z_dim = 16
-        current_pipeline_model.image_processor.postprocess.return_value = [Image.new('RGB', (832, 1248), 'white')]
-        current_torch_module = MagicMock()
-        current_torch_module.isfinite.return_value.all.return_value = True
-        current_diffusers_module = SimpleNamespace(calculate_dimensions=lambda *_: (832, 1248, 1))
-        with tempfile.TemporaryDirectory() as current_directory_name:
-            current_job_root = Path(current_directory_name)
-            with patch.dict('sys.modules', {'diffusers.pipelines.qwenimage21.pipeline_qwenimage21': current_diffusers_module}):
-                current_result_record = save_reference_vae_roundtrip(current_pipeline_model, Image.new('RGB', (768, 1152)), current_job_root, 1024, current_torch_module)
-            self.assertTrue((current_job_root / 'vae-input.png').is_file())
-            self.assertTrue((current_job_root / 'vae-roundtrip.png').is_file())
-            self.assertEqual(current_result_record['preprocessed_size'], [832, 1248])
-            self.assertEqual(current_result_record['vae_tiling'], {'encode': False, 'decode': False})
-            current_pipeline_model._encode_vae_image.assert_called_once()
-            current_pipeline_model.vae.decode.assert_called_once()
 
-    @patch('generators.image.qwen_21_runtime.reject_retired_qwen_usage')
-    def test_idle_inference_heartbeat_updates_persisted_timestamp(self, current_retirement_guard):
-        from datetime import datetime
-        from types import SimpleNamespace
-        from unittest.mock import MagicMock
-        import threading
-        from generators.image import qwen_21_runtime
-        from workflow.common.worker_generation_progress import WorkerGenerationProgress
-        current_heartbeat_observed = threading.Event()
-        current_inference_records = []
-        current_original_writer = WorkerGenerationProgress.record_worker_progress
-        current_torch_module = MagicMock()
-        current_torch_module.cuda.is_available.return_value = True
-        current_torch_module.cuda.max_memory_allocated.return_value = 0
-        current_pipeline_mock = MagicMock()
-        with tempfile.TemporaryDirectory() as current_directory_name:
-            current_job_root = Path(current_directory_name)
-            def record_observed_progress(current_writer_instance, current_progress_record):
-                current_original_writer(current_writer_instance, current_progress_record)
-                if current_progress_record['stage'] == 'inference':
-                    current_inference_records.append(json.loads((current_job_root/'worker-progress.json').read_text()))
-                    if len(current_inference_records) >= 2:
-                        current_heartbeat_observed.set()
-            def execute_waiting_pipeline(**current_pipeline_arguments):
-                self.assertTrue(current_heartbeat_observed.wait(8), '실제 heartbeat가 추론 대기 중 기록을 갱신해야 함')
-                return SimpleNamespace(images=[Image.new('RGB', (512,512))])
-            current_pipeline_mock.side_effect = execute_waiting_pipeline
-            current_diffusers_module = SimpleNamespace(QwenImage21Pipeline=SimpleNamespace(from_pretrained=MagicMock(return_value=current_pipeline_mock)))
-            with patch.dict('sys.modules', {'torch':current_torch_module,'diffusers':current_diffusers_module}), patch.object(qwen_21_runtime,'validate_qwen_model_assets',return_value=current_job_root), patch.object(WorkerGenerationProgress,'record_worker_progress',record_observed_progress):
-                qwen_21_runtime.execute_qwen_reference_generation(current_job_root, {'prompt':'A tree.','steps':40,'width':512,'height':512,'seed':1}, [])
-            current_pipeline_mock.to.assert_called_once_with('cuda')
-            current_pipeline_mock.enable_model_cpu_offload.assert_not_called()
-            current_pipeline_mock.enable_sequential_cpu_offload.assert_not_called()
-            self.assertEqual([current_record['step'] for current_record in current_inference_records], [0,0])
-            current_elapsed_seconds = (datetime.fromisoformat(current_inference_records[1]['updated_at'])-datetime.fromisoformat(current_inference_records[0]['updated_at'])).total_seconds()
-            self.assertGreater(current_elapsed_seconds, 4)
-            self.assertLess(current_elapsed_seconds, 7)
-            self.assertEqual(json.loads((current_job_root/'worker-progress.json').read_text())['stage'], 'postprocess')
 
     def test_small_output_resolution_boundary(self):
         from workflow.domains.image.three_reference_generation import validate_three_reference_request

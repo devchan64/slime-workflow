@@ -54,6 +54,8 @@ def capture_character_review(command_payload_value):
 
 
 def execute_review_capture(current_setting_values, current_map_capture=False):
+    if not current_map_capture:
+        raise ValueError('캐릭터 표현 검수 캡처 명령은 폐기되었습니다.')
     current_browser_path=shutil.which('google-chrome') or shutil.which('chromium')
     if not current_browser_path:raise ValueError('PNG 캡처에 필요한 Chrome 또는 Chromium이 없습니다.')
     current_output_directory=CAPTURE_STORAGE_DIRECTORY/datetime.now(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d_%H-%M-%S_%f')
@@ -77,28 +79,21 @@ def execute_review_capture(current_setting_values, current_map_capture=False):
     try:
         write_capture_trace('start',f'output={current_output_directory} settings={current_setting_values}')
         from workflow.build_block_map_review import build_block_map_review
-        current_bundle_directory=build_block_map_review(current_output_directory/'web',character_review_only=not current_map_capture)
+        current_bundle_directory=build_block_map_review(current_output_directory/'web',character_review_only=False)
         write_capture_trace('bundle-ready','공용 렌더러·에셋 준비 완료')
         current_active_path.write_text(current_capture_token)
         current_capture_address=f'http://127.0.0.1:8770/management/capture/{current_output_directory.name}/{current_capture_token}/'
         current_setting_document=current_setting_values|{'token':current_capture_token}
         (current_bundle_directory/'capture-settings.json').write_text(json.dumps(current_setting_document))
-        if not current_map_capture:
-            # 내부 해상도 변경이 CSS 표시 크기까지 키우는 ResizeObserver 재진입을 막는다.
-            (current_bundle_directory/'capture.html').write_text('''<!doctype html><meta charset="utf-8"><title>캐릭터 렌더 캡처</title>
-    <div id="map-title"></div><div id="status"></div><output id="zoom-level"></output><ul id="applied-tile-list"></ul><ul id="applied-building-list"></ul><ul id="applied-billboard-list"></ul><ul id="applied-structure-list"></ul>
-    <canvas id="character-baseline-map" style="width:__CAPTURE_WIDTH__px;height:__CAPTURE_HEIGHT__px"></canvas><canvas id="map" style="width:__CAPTURE_WIDTH__px;height:__CAPTURE_HEIGHT__px" data-character-review="true" data-capture="true"></canvas>
-    <script type="module">try{await import('./block-map-review.js')}catch(error){const settings=await(await fetch('./capture-settings.json')).json();await fetch('./capture-result',{method:'POST',headers:{'Content-Type':'application/json','X-Capture-Token':settings.token},body:JSON.stringify({error:String(error.stack||error)})})}</script>'''.replace('__CAPTURE_WIDTH__',str(current_setting_values['width'])).replace('__CAPTURE_HEIGHT__',str(current_setting_values['height'])))
-        if current_map_capture:
-            from workflow.domains.map_review.capture import build_map_capture_document
-            (current_bundle_directory/'capture.html').write_text(build_map_capture_document())
+        from workflow.domains.map_review.capture import build_map_capture_document
+        (current_bundle_directory/'capture.html').write_text(build_map_capture_document())
         from urllib.request import urlopen
         try:
             with urlopen(current_capture_address+'capture-settings.json',timeout=5) as current_probe_response:
                 if json.load(current_probe_response).get('token')!=current_capture_token:raise ValueError('캡처 경로 응답 불일치')
         except OSError as current_connection_error:
             raise ValueError('8770 관리도구를 실행한 뒤 캡처하세요.') from current_connection_error
-        current_browser_arguments=[current_browser_path,'--headless=new','--disable-dev-shm-usage','--no-first-run','--no-default-browser-check',f'--user-data-dir={current_output_directory}/browser-profile',current_capture_address+'capture.html'+('?map='+current_setting_values['map'] if current_map_capture else '')]
+        current_browser_arguments=[current_browser_path,'--headless=new','--disable-dev-shm-usage','--no-first-run','--no-default-browser-check',f'--user-data-dir={current_output_directory}/browser-profile',current_capture_address+'capture.html?map='+current_setting_values['map']]
         write_capture_trace('render','헤드리스 Chrome 렌더링 시작')
         with (current_output_directory/'browser.log').open('w') as current_browser_log:
             current_browser_process=subprocess.Popen(current_browser_arguments,stdout=current_browser_log,stderr=current_browser_log)
@@ -109,24 +104,9 @@ def execute_review_capture(current_setting_values, current_map_capture=False):
                 if time.monotonic()>current_deadline_time:raise ValueError('렌더링 완료 대기 시간 초과: worker.log·browser.log를 확인하세요.')
         current_capture_payload=json.loads(current_response_path.read_text())
         if 'error' in current_capture_payload:raise ValueError('브라우저 렌더 오류: '+str(current_capture_payload['error']))
-        if current_map_capture:
-            from workflow.domains.map_review.capture import save_map_capture_result
-            current_result_record.update(status='completed',images=save_map_capture_result(current_capture_payload,current_output_directory))
-            write_capture_trace('completed','전체 맵 PNG 저장 완료')
-            return current_result_record
-        current_image_records=[]
-        for current_image_name in ('baseline','adjusted'):
-            current_image_data=current_capture_payload[current_image_name]
-            if not isinstance(current_image_data,str) or not current_image_data.startswith('data:image/png;base64,'):raise ValueError('PNG 캡처 형식 오류')
-            current_image_bytes=base64.b64decode(current_image_data.split(',',1)[1],validate=True)
-            current_image_object=validate_capture_image(current_image_bytes,current_setting_values)
-            (current_output_directory/f'{current_image_name}.png').write_bytes(current_image_bytes)
-            current_image_records.append(current_image_object.convert('RGBA'))
-        current_comparison_image=Image.new('RGBA',(current_setting_values['width']*2*CAPTURE_INTERNAL_RESOLUTION_SCALE,current_setting_values['height']*CAPTURE_INTERNAL_RESOLUTION_SCALE))
-        for current_image_index,current_image_object in enumerate(current_image_records):current_comparison_image.paste(current_image_object,(current_image_index*current_setting_values['width']*CAPTURE_INTERNAL_RESOLUTION_SCALE,0))
-        current_comparison_image.save(current_output_directory/'comparison.png')
-        current_result_record.update(status='completed',images={current_image_name:str(current_output_directory/f'{current_image_name}.png') for current_image_name in ('baseline','adjusted','comparison')})
-        write_capture_trace('completed','원본·조정본·비교 PNG 저장 완료')
+        from workflow.domains.map_review.capture import save_map_capture_result
+        current_result_record.update(status='completed',images=save_map_capture_result(current_capture_payload,current_output_directory))
+        write_capture_trace('completed','전체 맵 PNG 저장 완료')
         return current_result_record
     except Exception as current_capture_error:
         current_result_record.update(status='failed',error=str(current_capture_error));write_capture_trace('failed',traceback.format_exc());raise

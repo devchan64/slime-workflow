@@ -5,17 +5,10 @@
 
 관리 화면의 **Wan 2.1 I2V 영상 생성**에서 모델과 첫 프레임을 준비한 뒤 프롬프트와 설정을 확인하고 GPU 대기열에 접수한다. 기본 가속 모드는 4스텝·CFG 1이다. Attack Sprite는 별도 준비 항목의 실험용 동작 LoRA다.
 
-## 별도 Diffusers CLI
+## 폐기된 Diffusers CLI
 
-`generate.py`는 Wan 2.1 I2V 14B Diffusers 모델과 첫 이미지, 프롬프트 및 선택적인 호환 I2V LoRA를 사용한다. T2V 1.3B와 모델 디렉터리 및 실행기를 공유하지 않는다. 이 CLI는 관리 GUI와 공용 GPU 대기열을 사용하지 않으므로 다른 GPU 작업과 동시에 실행하지 않는다. 별도의 관리 화면은 ComfyUI 형식 모델과 공용 대기열 작업자를 사용한다.
+별도 Diffusers CLI는 폐기되어 실행할 수 없다. 다음은 과거 실험 기록이다.
 
-```bash
-python generators/wan21_i2v/generate.py \
-  --model /path/to/Wan2.1-I2V-14B-480P-Diffusers \
-  --image /path/to/first-frame.png \
-  --prompt 'A warrior grips a long spear with both hands, steps toward a giant boss, and thrusts. Wide shot, the whole spear remains visible.' \
-  --output /tmp/i2v.mp4
-```
 
 이미지는 지정한 크기로 늘여 맞춘다. 기본값은 832×480, 81프레임, 40스텝, CFG 5, shift 5, 16fps다. `--lora`로 해당 모델에 호환되는 로컬 LoRA를 지정할 수 있다. T2V 1.3B KXSR LoRA는 이 I2V 모델용이 아니다. [Wan2.1 Fight LoRA](https://huggingface.co/joyfox/Wan2.1-Fight-LoRA)는 14B 720p I2V용 맨손 격투 후보이며, 장병기 동작이나 480p 모델 호환성을 검증하지 않았다.
 

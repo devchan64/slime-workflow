@@ -39,8 +39,12 @@ class CharacterReviewRetirementTests(unittest.TestCase):
 
     def test_capture_execution_is_rejected_before_rendering(self):
         from unittest.mock import patch
-        from workflow.domains.character_review.capture import capture_character_review
+        from workflow.domains.character_review.capture import capture_character_review, execute_review_capture
         with patch('workflow.domains.character_review.capture.execute_review_capture') as current_capture_mock:
             with self.assertRaisesRegex(ValueError, '폐기'):
                 capture_character_review({})
             current_capture_mock.assert_not_called()
+        with patch('workflow.domains.character_review.capture.shutil.which') as current_browser_mock:
+            with self.assertRaisesRegex(ValueError, '폐기'):
+                execute_review_capture({})
+            current_browser_mock.assert_not_called()

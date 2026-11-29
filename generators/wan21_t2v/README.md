@@ -5,17 +5,10 @@
 
 관리 화면의 **Wan 2.1 T2V 영상 생성**에서 모델을 준비한 뒤 프롬프트와 설정을 확인하고 GPU 대기열에 접수한다. 기본 가속 모드는 4스텝·CFG 1이며 KXSR을 쓰려면 아래 파일이 필요하다. 모델과 출력은 실험 단계다.
 
-## 별도 Diffusers CLI
+## 폐기된 Diffusers CLI
 
-`generate.py`는 로컬 Diffusers 형식 Wan 2.1 T2V 1.3B 모델과 선택한 LoRA로 MP4를 생성하는 독립 CLI이다. 이 CLI는 관리 GUI와 공용 GPU 대기열을 사용하지 않으므로 다른 GPU 작업과 동시에 실행하지 않는다. 별도의 관리 화면은 ComfyUI 형식 모델과 공용 대기열 작업자를 사용한다. ROCm/CUDA PyTorch, Wan을 지원하는 diffusers, transformers, accelerate, peft와 영상 저장 의존성이 필요하다. 모델과 LoRA는 별도로 준비한다.
+별도 Diffusers CLI는 폐기되어 실행할 수 없다. 다음은 과거 실험 기록이다.
 
-```bash
-python generators/wan21_t2v/generate.py \
-  --model /path/to/Wan2.1-T2V-1.3B-Diffusers \
-  --boss-lora /path/to/kxsr-1.3b.safetensors \
-  --prompt 'kxsr, a spear warrior fights a giant armored monster in a ruined arena, wide shot, both hands gripping the long spear, a thrust followed by a sweeping strike' \
-  --output /tmp/boss-fight.mp4
-```
 
 기본값은 832×480, 73프레임, 40스텝, CFG 3.5, shift 4, 16fps다. KXSR은 `kxsr` 트리거를 사용한다. 1.3B의 480p가 공식 권장이다. `--accelerator-lora`로 1.3B용 가속 LoRA를 추가할 수 있으나 스텝·CFG·스케줄러는 해당 LoRA의 조건에 맞춰야 하며 KXSR과 동시 적용한 품질 및 호환성은 미검증이다. 14B 전용 Lightning을 1.3B에 사용하지 않는다.
 
