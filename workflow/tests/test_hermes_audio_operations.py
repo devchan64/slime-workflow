@@ -510,7 +510,8 @@ except ValueError as error:
     def test_retired_audio_history_does_not_enable_delegation(self):
         current_response_value={'records':[],'total':0,'offset':0,'next_offset':None,'snapshot':'a'*64,'unavailable_count':0}
         with patch.object(audio_operations,'execute_management_command',return_value=current_response_value) as current_gateway_mock:
-            self.assertEqual(audio_operations.read_hermes_audio_source_history('music-magenta',{})['records'],[])
-            self.assertEqual(current_gateway_mock.call_args.args[:3],('music-magenta','history-observe',{}))
+            with self.assertRaises(ValueError):
+                audio_operations.read_hermes_audio_source_history('music-magenta',{})
+            current_gateway_mock.assert_not_called()
         with self.assertRaises(ValueError):
             audio_operations.submit_hermes_audio_request('request_123','music-magenta',{})

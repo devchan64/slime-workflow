@@ -237,6 +237,8 @@ def inspect_management_policy_rejection(service_command_name, operation_command_
     if service_command_name == 'momask':
         return 'MoMask 포즈 생성기와 과거 기록은 폐기되었습니다. Kimodo를 사용하세요.'
     if service_command_name == 'qwen-2511':
+    if service_command_name == 'character-review':
+        return '캐릭터 표현 검수 캡처 명령은 폐기되었습니다.'
         return 'Qwen Image Edit 2511 생성기는 폐기되었습니다. 사용 가능한 FLUX 생성기를 확인하세요.'
     if service_command_name == 'floor-tile' and operation_command_name in ('generate', 'resume', 'prioritize'):
         return '바닥 타일 생성기는 폐기되었습니다. 생성과 재개는 지원하지 않습니다.'
@@ -1010,6 +1012,8 @@ def execute_gateway_cli(command_argument_list=None):
             management_argument_parser.print_help()
             for service_command_name, service_description_text in MANAGEMENT_COMMAND_DESCRIPTIONS.items():
                 print(f'  {service_command_name}: {service_description_text}')
+                if service_command_name == 'music-magenta':
+                    continue
             print('\n예: python3 tools/manager.py help kimodo generate')
             return 0
         return execute_gateway_arguments(management_argument_values.service,management_argument_values.arguments+['--help'])

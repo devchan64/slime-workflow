@@ -50,7 +50,7 @@ def validate_capture_image(current_image_bytes,current_setting_values):
 
 
 def capture_character_review(command_payload_value):
-    return execute_review_capture(validate_capture_settings(command_payload_value))
+    raise ValueError('캐릭터 표현 검수 캡처 명령은 폐기되었습니다.')
 
 
 def execute_review_capture(current_setting_values, current_map_capture=False):

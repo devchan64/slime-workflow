@@ -451,8 +451,8 @@ def list_hermes_capability_catalog():
             from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERVICES,SOURCE_HISTORY_AUDIO_SERVICES
             current_payload_schema['properties']['service'] = {'type':'string','enum':sorted((set(SOURCE_HISTORY_GENERATOR_SERVICES)|set(SOURCE_HISTORY_AUDIO_SERVICES)) - {'writer-agent'})}
         if current_command_name == 'hermes-audio-source-history':
-            from generators.music.service_constants import AUDIO_SERVICE_NAMES
-            current_payload_schema['properties']['service'] = {'type':'string','enum':list(AUDIO_SERVICE_NAMES)}
+            from workflow.common.source_history_catalog import SOURCE_HISTORY_AUDIO_SERVICES
+            current_payload_schema['properties']['service'] = {'type':'string','enum':list(SOURCE_HISTORY_AUDIO_SERVICES)}
         if current_command_name == 'hermes-video-source-status':
             from workflow.domains.hermes_agent.video_operations import HERMES_VIDEO_SOURCE_SERVICES
             current_payload_schema['properties']['service'] = {'type':'string','enum':list(HERMES_VIDEO_SOURCE_SERVICES)}
@@ -620,6 +620,10 @@ def list_management_service_registration():
     current_image_history_services=set(FLUX_IMAGE_PROFILE_RECORDS)|set(ARCHIVED_QWEN_IMAGE_SERVICES)|{'flux-expression','floor-tile'}
     current_service_records=[]
     for current_service_name,current_command_names in sorted(MANAGEMENT_SERVICE_COMMANDS.items()):
+        if current_service_name in ('momask', 'music-magenta', 'qwen-21', 'qwen-21-circular', 'qwen-2511', 'character-review', 'expression-lora', 'floor-tile', 'seamless-tile', 'expression', 'mannequin-generator'):
+            continue
+        if current_service_name == 'character-animation':
+            current_command_names = tuple(command for command in current_command_names if not inspect_animation_retirement_policy(command))
         current_blocked_commands=[]
         for current_command_name in current_command_names:
             current_rejection_reason=inspect_management_policy_rejection(current_service_name,current_command_name)

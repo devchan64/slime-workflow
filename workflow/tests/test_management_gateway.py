@@ -71,6 +71,7 @@ class GatewayContractTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as current_help_output:
             self.assertEqual(execute_gateway_cli(['help']),0)
         current_help_lines=current_help_output.getvalue().splitlines()
+        self.assertFalse(any(current_line.strip().startswith('music-magenta:') for current_line in current_help_lines))
         for current_service_name in ARCHIVED_QWEN_IMAGE_SERVICES:
             current_matching_lines=[current_line for current_line in current_help_lines if current_line.strip().startswith(current_service_name+':')]
             self.assertEqual(len(current_matching_lines),1)

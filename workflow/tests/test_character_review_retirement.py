@@ -34,4 +34,13 @@ class CharacterReviewRetirementTests(unittest.TestCase):
                     asyncio.run(check_retired_request(current_request_path))
                 asyncio.run(check_retired_request('/management/', b'tool=character-review&category=character-render-review'))
                 current_builder_mock.assert_not_called()
-        self.assertEqual(resolve_management_command('character-review', 'capture', {})[:2], ('POST', '/character-review/capture'))
+        with self.assertRaisesRegex(ValueError, '폐기'):
+            resolve_management_command('character-review', 'capture', {})
+
+    def test_capture_execution_is_rejected_before_rendering(self):
+        from unittest.mock import patch
+        from workflow.domains.character_review.capture import capture_character_review
+        with patch('workflow.domains.character_review.capture.execute_review_capture') as current_capture_mock:
+            with self.assertRaisesRegex(ValueError, '폐기'):
+                capture_character_review({})
+            current_capture_mock.assert_not_called()

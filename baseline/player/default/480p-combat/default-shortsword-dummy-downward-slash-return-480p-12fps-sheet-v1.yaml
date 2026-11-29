@@ -1,11 +1,9 @@
 schema_version: 1
-description: 쇼트소드 허수아비 한손 내려베기와 복귀 · 480p 12fps 시트와 GIF
+description: 쇼트소드 허수아비 한손 내려베기와 복귀 · 480p 12fps 프레임 시트
 status: 사용자 지정 보관 자료 · 동작 및 반복 연결 검수 필요
 date: '2026-11-28'
 image: default-shortsword-dummy-downward-slash-return-480p-12fps-sheet-v1.png
 image_sha256: b5201cedac5fd41f9355ccdbbfd5a09ba4ed88a52aa22e755ebcba032d21e80f
-gif: default-shortsword-dummy-downward-slash-return-480p-12fps-v1.gif
-gif_sha256: 060f10f7c2016ca7760985bf8f9ac96982462e32e02ed1c206dab8bf2373ba58
 source_job: 2026-11-28_12-09-36-0718bebb
 source_attempt: c0c4a88f73174f9bae864234383b5f48
 source_video_sha256: 23bccb72493c978f871bcab8e7e9eb520ee3a0f9cf79e5b46acdc60e86af5549

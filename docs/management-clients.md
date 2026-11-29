@@ -55,13 +55,13 @@ CLI는 `python tools/manager.py command prompt-translation translation-submit --
 ## MoMask 포즈 생성기 폐기
 
 
-HY-Motion이 사용하는 리타기팅·스키닝·Blender 단계 실행 코드는 유지한다. `assets/`의 등록 모션·피팅·리그와 다른 생성기의 결과·기록은 삭제하지 않는다. 현행 모션 실행은 `hy-motion`을 사용하며 구형 실행 예시는 이 안내에서 제거했다.
+MoMask 명령과 생성기는 폐기되어 실행할 수 없으며 헤르메스의 서비스 명령 목록에도 표시하지 않는다. 이전 명령 요청은 저장소 접근 전에 거절하고 이전 HTTP 주소에는 410을 반환한다. 현행 모션 생성은 Kimodo를 사용한다. 등록된 모션·피팅·리그 등 보존 자산은 별도로 유지한다.
 
 ## AnyPose 애니메이션 생성기 폐기
 
-2026-10-09부터 AnyPose 기반 캐릭터 애니메이션 생성기와 기록 화면을 폐기했다. 메뉴에서 제거하며 이전 화면 주소는 HTTP 410을 반환한다. `character-animation`의 `generate`·`resume`·`record-alpha-vnccs`는 폐기 오류로 거절한다. AnyPose 직접 추론·LoRA 준비도 차단한다. 공유 Lightning은 AnyPose 가중치 없이 별도 검증한다.
+2026-10-09부터 AnyPose 기반 캐릭터 애니메이션 생성기와 기록 화면을 폐기했다. 메뉴에서 제거하며 이전 화면 주소는 HTTP 410을 반환한다. `character-animation`의 `generate`·`resume`·`record-alpha-vnccs`는 폐기 오류로 거절하고 헤르메스 서비스 명령 목록에서 제외한다. AnyPose 직접 추론·LoRA 준비도 차단한다. 공유 Lightning은 AnyPose 가중치 없이 별도 검증한다.
 
-기존 `.tmp/test/character-animation/`의 작업·결과·로그·이력을 사용자 지시에 따라 삭제했다. 등록 에셋·스프라이트 편집기 작업·앵커 기록·VNCCS 원본 실험은 보존한다. `character-animation` 서비스의 스프라이트·앵커 편집 명령은 계속 제공하며 HY-Motion과 VNCCS 포즈 변환은 별도 도구로 유지한다. 구형 생성·재개·배치 사용법은 이 안내에서 제거했다. 새 단일 포즈 변환은 [VNCCS 안내](pose-transfer.md)를 따른다.
+기존 `.tmp/test/character-animation/`의 작업·결과·로그·이력을 사용자 지시에 따라 삭제했다. 등록 에셋·스프라이트 편집기 작업·앵커 기록·VNCCS 원본 실험은 보존한다. `character-animation` 서비스의 스프라이트·앵커 편집 명령은 계속 제공한다. HY-Motion과 VNCCS 포즈 변환도 이후 폐기되었다. 구형 생성·재개·배치 사용법은 이 안내에서 제거했다.
 
 ## VNCCS 포즈 변환 · BF16 기준 경로
 
@@ -162,9 +162,9 @@ GUI와 CLI는 서비스별 동일한 작업·이력을 조회하며 서로 다�
 
 ## Qwen 이미지 생성
 
-표정 생성에 필요한 `Qwen2.1_Anime_consistency.safetensors`는 **모델 관리 → Qwen 2.1 표정 LoRA**에서 다운로드한다. 공개 배포본 `WarmBloodAban/Qwen-Image-2.1-LoRAs`의 `90abd1e` 리비전을 사용하며 SHA-256 검증 후 기존 모델 경로에 설치한다. 다운로드는 중단 시 재개할 수 있고 기존 파일의 해시가 다르면 덮어쓰지 않고 오류를 표시한다. 기본 Qwen 2.1 모델과 실행 환경은 별도로 준비한다. CLI는 `python3 tools/manager.py command expression-lora model-status`와 `python3 tools/manager.py command expression-lora prepare`를 사용한다.
+Qwen 2.1 표정 LoRA의 사용과 다운로드는 폐기되어 모델 준비 명령을 거절한다. `expression-lora`는 헤르메스 서비스 명령 목록에서 제외한다. 기존 모델 파일의 상태 조회는 유지하며 파일을 자동 삭제하지 않는다. 현행 표정 생성은 FLUX 표정 생성기를 사용한다.
 
-Qwen Image 2512와 Qwen Image Edit 2511 생성기는 폐기되었다. 2512의 생성기 구현·모델·이력도 폐기하며 기존 명령은 제공하지 않는다. 이미지 생성과 표정 생성은 Qwen Image 2.1을 사용한다.
+Qwen Image 2512와 Qwen Image Edit 2511 생성기는 폐기되었다. 2512의 생성기 구현·모델·이력도 폐기하며 기존 명령은 제공하지 않는다. `qwen-2511`은 헤르메스 서비스 명령 목록에서 제외하며 기존 명령 요청을 거절한다. Qwen Image 2.1 역시 아카이브되어 신규 생성에는 사용하지 않는다.
 
 ## 통합 명령 게이트웨이
 
@@ -242,7 +242,7 @@ MoMask의 얼굴 포인트·커스텀 포즈·렌더 재개와 AnyPose 애니메
 - 메모리가 부족하거나 앞선 작업이 실행 중이면 `queued` 상태에 대기 순서·여유/필요 메모리를 저장한다. GPU 조회 실패 또는 전체 메모리 부족은 사유를 기록하고 실패한다. CPU로 우회하지 않는다.
 - 생성 이력에서 대기·실행 작업을 중지하고 취소·실패 작업을 재개한다. 중지는 비동기 요청이며 실제 프로세스 종료 후 `cancelled`가 된다. 이력 새로고침으로 확인할 수 있다.
 - 같은 ID·저장 입력·참조 사본·누적 로그를 사용한다. HY-Motion은 새 시도에서 다시 실행하며 이전 시도 결과를 보존한다. 포즈 변환·단일 이미지·ANNY는 저장 입력과 서비스의 재개 계약에 따라 다시 실행한다. 폐기된 MoMask·AnyPose 작업은 재개하지 않는다.
-- 통합 CLI: `tools/manager.py command <서비스> cancel <ID>`, `resume <ID>`, `status <ID>`. 현행 예시는 `hy-motion`, `pose-transfer`, `qwen-21`; ANNY의 이력 상태·중지·재개는 `anny` 서비스에서 제공한다. ANNY 신규 생성은 기존 속성 화면을 사용한다.
+- 통합 CLI의 중지·재개·상태 명령 지원 범위는 각 현행 서비스의 계약을 따른다. `hy-motion`, `pose-transfer`, `qwen-21`과 ANNY 생성·재개는 폐기된 과거 사용법이다.
 - 대기·실행 중인 타일 작업은 파일 초기화 대상에서 제외한다. 서버 재시작은 별도 실행 중 작업을 중단하지 않으며, 운영체제 종료 뒤에는 자동으로 재실행하지 않는다.
 
 ### 앵커 좌표 생성 이력
@@ -281,42 +281,24 @@ GUI와 CLI는 `character-animation sprite-history <원본 ID>` 명령을 공유�
 
 ## 바닥 타일 생성기 (폐기)
 
-`floor-tile` 생성기는 폐기되었다. 관리 화면은 제공하지 않으며 GUI·CLI·기존 HTTP 경로에서 신규 생성과 재개를 거절한다. 기존 이력·결과 조회와 수동 삭제는 공용 게이트웨이로 계속 지원한다. 기존 결과 경로 `.tmp/test/qwen-image-2512/floor-tile/` 및 이력 경로 `.tmp/manager-current/floor-tile/`는 유지한다. 실행 중이던 작업을 자동 중단하거나 기록을 자동 삭제하지 않는다. 다른 타일 도구와 등록 에셋은 별도로 관리한다.
+`floor-tile` 생성기는 폐기되어 헤르메스 서비스 명령 목록에서 제외한다. 관리 화면은 제공하지 않으며 GUI·CLI·기존 HTTP 경로에서 신규 생성과 재개를 거절한다. 기존 이력·결과 조회와 수동 삭제는 공용 게이트웨이로 계속 지원한다. 기존 결과 경로 `.tmp/test/qwen-image-2512/floor-tile/` 및 이력 경로 `.tmp/manager-current/floor-tile/`는 유지한다. 실행 중이던 작업을 자동 중단하거나 기록을 자동 삭제하지 않는다. 다른 타일 도구와 등록 에셋은 별도로 관리한다.
 
-## 표정 생성기
+## Qwen 마네킹 생성기 폐기
 
-표정 이력은 `.tmp/manager-current/expression/`, 실행 결과는 `.tmp/test/expression-generator/`에 저장한다. 조회·삭제·초기화는 표정 생성기의 기록에만 적용한다. Qwen 2511 독립 생성기는 폐기되었다.
+`mannequin-generator`의 신규 생성·재개·모델 준비는 중단되었으며 헤르메스 서비스 명령 목록에서 제외한다. 기존 이력·결과 조회 경로와 등록된 마네킹 자산은 보존한다. 현행 마네킹 생성은 FLUX 마네킹 생성기를 사용한다.
 
-관리 메뉴의 **표정 생성기**(`/?tool=expression-generator`)는 Qwen Image 2.1과 Anime consistency LoRA(강도 0.7)를 고정하여 참조 PNG 1~3장으로 한 표정을 생성한다. 첫 이미지를 편집 대상으로, 추가 이미지를 동일 캐릭터의 외형 참고로 사용한다. 불투명 RGB/RGBA PNG·장당 3MB 이하이며 크기·비율은 기존 Qwen 참조 입력 검증을 따른다.
+## Qwen 표정 생성기 폐기
 
-AiBook P7-5.9 `v2026.09.16`의 현행 39개 표정을 프리셋으로 채택했다. AU 목록은 얼굴 움직임을 기술하는 설계 참고이며 AU 검출값·감정 판정·FACS 강도 측정이 아니다. 얼굴 동일성, 좌우 눈 감김, 입술·볼 변화는 결과에서 직접 검수한다. 20·30·40·50스텝을 지원하며 기본은 40스텝이다.
-
-실행용 원본은 `generators/image/config/expression_presets.yaml`이다. AiBook 원본 spec 해시·자료 버전과 움직임 지시·AU를 보존하며 다른 저장소를 런타임에 읽지 않는다. 모델 입력은 움직임 지시와 외형 유지 지시를 결합한 100단어 미만의 양성 프롬프트다. GUI는 개별·최종 단어 수를 표시하고 요청에는 선택 ID·AU·출처·설정 해시·최종 프롬프트·단어 수·SHA-256을 기록한다. 참조 사본도 순서·해시를 보존하며 재개 시 검증한다.
-
-```bash
-python3 tools/manager.py help expression generate
-python3 tools/manager.py command expression generate --expression joy --reference face.png --detach
-python3 tools/manager.py command expression history
-python3 tools/manager.py command expression status GENERATION_ID
-python3 tools/manager.py command expression cancel GENERATION_ID
-python3 tools/manager.py command expression resume GENERATION_ID
-```
-
-`--expression`의 선택 목록은 help에서 확인한다. HTTP 계약은 기존 이미지 요청과 같은 `prompt` 필드에 표정 ID를 전달한다. 모델명·임의 추가 필드는 거절한다. 기본값은 512×512·40스텝·Seed 10107이다. Qwen 2511로 생성된 이전 표정 이력은 조회할 수 있지만 재개할 수 없다. GUI·CLI는 `expression` 서비스와 공용 게이트웨이·GPU 작업 실행기를 공유한다. 결과는 `.tmp/test/expression-generator/<한국시간-생성ID>/`, 이력 인덱스는 `.tmp/manager-current/expression/`에 누적한다. 이력 삭제·수동 초기화는 해당 작업의 결과·참조·로그 파일도 함께 삭제한다. 브라우저 종료는 작업 종료가 아니다.
-
-새 메뉴와 서비스 반영에는 GUI·게이트웨이 코드 갱신이 필요하다. 생성 품질 확인은 참조를 입력한 단일 이미지부터 진행한다. 정식 에셋 등록은 별도 채택 후 수행한다. 이번 추가는 로컬 서비스·UI 확장이며 AWS 배포 구조나 고정 비용 리소스에는 변경이 없다.
+`expression`의 신규 생성·재개·모델 준비는 중단되었으며 헤르메스 서비스 명령 목록에서 제외한다. 기존 이력·결과 조회 경로는 유지한다. 현행 표정 생성은 FLUX 표정 생성기를 사용한다. 표정 프리셋 자료는 공유 자산으로 보존한다.
 
 ## 이전 심리스 타일 연결 보정 (schema 1·2)
+
+`seamless-tile`은 신규 생성·재개·준비를 지원하지 않으며 헤르메스 서비스 명령 목록에서 제외한다. 아래는 과거 기록이고 기존 이력은 보존한다. 현행 심리스 생성은 FLUX 심리스 생성기를 사용한다.
 
 이전 schema 1은 Qwen 2511·4/30스텝으로, schema 2는 Qwen 2.1·40스텝으로 3×3 반복 이미지의 연결을 보정하고 중앙 타일을 추출했다. 현재 관리 메뉴에서 해당 독립 화면은 폐기되었다.
 최종 프롬프트는 사용자 표면 설명과 추적 설정 `generators/image/config/seamless_tile.yaml`을
 합치며 100단어 미만으로 제한합니다.
 
-```bash
-python3 tools/manager.py command seamless-tile generate --prompt '잔디밭' --reference /absolute/path/tile.png --detach
-python3 tools/manager.py command seamless-tile status 생성_ID
-python3 tools/manager.py command seamless-tile resume 생성_ID
-```
 
 GUI와 CLI는 `/seamless-tile-generator` 공용 서비스와
 `.tmp/test/seamless-tile-generator/<생성_ID>/` 기록을 공유합니다.
@@ -327,11 +309,11 @@ Qwen 2.1 작업은 저장된 입력·프롬프트로 재개합니다. Qwen 2511 
 AI 편집은 반대편 경계의 주기적 일치를 보장하지 않습니다. 반복 검수본을 확인한 뒤
 채택해야 하며 결과는 자동으로 정식 에셋에 등록하지 않습니다.
 
-### 심리스 생성기 Qwen Image 2.1 실행
+### 심리스 생성기 Qwen Image 2.1 과거 실행
 
 새 심리스 작업은 고정 `Qwen/Qwen-Image-2.1` revision
 `d26bb61231c349cf6b7896fa83353113880e1ba3`과 40스텝을 사용한다.
-GUI와 `tools/manager.py command seamless-tile generate`는 같은 공용 게이트웨이와 이력을 사용한다.
+당시 GUI와 CLI는 같은 공용 게이트웨이와 이력을 사용했다.
 원본은 256×256으로 정규화한 뒤 768×768 반복 참조를 전달하고, 중앙 256 타일 및 반복 미리보기를 저장한다.
 기본 프롬프트는 `generators/image/config/seamless_tile.yaml`에서 추적한다.
 이전 Qwen 2511 schema 1 기록은 조회할 수 있으나 재개를 거절한다. schema 2·3·4·6·7 기록은 Qwen 2.1 실행기로 재개하며 저장된 GPU 명령도 2.1 실행기인지 검증한다.
@@ -347,7 +329,9 @@ transformers 5.1.0, accelerate 1.15.0이다. 모델은
 비양자화 Qwen 2.1 이미지 추론은 CPU 오프로드 없이 모델 전체를 GPU에 올리고 VAE tiling을 사용한다. GPU 메모리가 부족하면 오프로드·양자화·CPU 추론으로 자동 대체하지 않는다. 공용 대기열은 실측값이 없으면 GPU 메모리 64 GiB를 예약한다.
 2.1 모델 실행 성공과 심리스 품질 승인은 구분하며 반복 검수 후 사용자 채택을 받는다.
 
-### Qwen 2.1 이미지 생성기 — 추가 프롬프트 없음
+### Qwen 2.1 이미지 생성기 — 과거 계약
+
+이 절은 아카이브 기록이며 신규 생성·재개·모델 준비는 지원하지 않는다. 헤르메스 서비스 명령 목록에서도 `qwen-21`을 제외한다. 과거 이력과 결과는 보존한다.
 
 이미지 생성 분류의 `Qwen 2.1 이미지 생성기`는 입력한 프롬프트 원문을 그대로 전달한다.
 자동 기본·화풍·부정 프롬프트는 추가하지 않으며 공백·줄바꿈도 유지한다. 입력은 1~99단어다.
@@ -356,12 +340,6 @@ transformers 5.1.0, accelerate 1.15.0이다. 모델은
 참조가 없으면 텍스트 생성, 참조가 있으면 번호 순서대로 이미지 편집을 수행한다.
 모델 카드의 최대 10장까지 지원하며 각 참조는 RGB/RGBA PNG, 3MB 이하다. Qwen 2.1은 투명 영역을 흰색 배경에 합성하고 모델에 전달할 RGB 사본을 저장한다. GUI와 CLI에 동일하게 적용하며 원본 파일은 변경하지 않는다.
 공용 파일 불러오기·클립보드 붙여넣기를 사용한다. 처음 한 칸에서 `이미지 추가`로 최대 10칸까지 늘린다. 각 칸의 `삭제`는 뒤의 참조를 앞으로 이동하며, 빈 칸은 모델에 전달하지 않는다. 이력 복원은 저장된 참조 수만큼 입력 칸을 펼친다. 실제 GPU 사용량은 참조 수와 해상도에 따라 달라진다.
-
-```bash
-.venv/bin/python tools/manager.py command qwen-21 generate --prompt '붉은 사과 하나. 흰 배경.' --detach
-.venv/bin/python tools/manager.py command qwen-21 generate --prompt-file /tmp/prompt.txt --reference /tmp/one.png --reference /tmp/two.png --width 512 --height 512 --detach
-.venv/bin/python tools/manager.py command qwen-21 history
-```
 
 서비스는 `qwen-21`, 페이지는 `?tool=qwen-21-generator`, API는 `/image-generation-21`이다.
 기록은 `.tmp/test/qwen-image-21/<생성 ID>/`와 공용 이력 저장소의 `qwen-21`에 저장한다.
@@ -378,9 +356,6 @@ Qwen 2511·2.1, 심리스, 표정, 건물·바닥 생성기는 `common/generatio
 
 참조 없이 패턴 프롬프트를 입력하면 Qwen 2.1이 768×768의 3×3 패턴을 생성한다. 중앙 256×256을 추출해 경계를 중앙으로 옮기고 512×512로 확대한 뒤 가로·세로 32px의 흰 십자를 만든다. 두 번째 생성은 십자를 주변 패턴으로 채우며, 경계 주변만 합성·역이동하여 최종 256 타일과 3×3 반복 검수 이미지를 저장한다. AI의 3×3 배열 준수와 경계 연결은 보장되지 않으며 단계 미리보기로 검수한다.
 
-```bash
-.venv/bin/python tools/manager.py command seamless-tile generate --prompt '가을 낙엽 무늬' --seed 3410256389 --detach
-```
 
 각 추론은 40스텝이다. 고정 설정·두 단계 보조 프롬프트는 `generators/image/config/seamless_pattern.yaml`에서 추적하며 최종 프롬프트·단어 수·해시를 요청에 저장한다. 단계별 request/result/checkpoint와 UI 중간 미리보기를 같은 작업 경로에 저장한다. 실패·취소 후 기존 resume 명령은 완료 단계의 입력·출력 해시를 검증해 재사용하고 미완료 단계부터 실행한다. 해시 불일치는 실패한다. 기존 schema 1·2 이력의 조회·재개와 참조 한 장 CLI 요청은 기존 방식으로 유지한다. GUI에서 과거 입력을 불러와 새로 생성하면 새 패턴 방식으로 실행한다.
 
@@ -407,14 +382,15 @@ schema 4 기록의 두 번째 단계는 내용이 지워지지 않은 원본(`re
 
 2026-11-09 생성기·페이지·전용 생성 이력을 폐기했다. GUI와 CLI 명령은 더 이상 제공하지 않는다.
 
-### Qwen 2.1 순환 VAE 실험
+### Qwen 2.1 순환 VAE 실험 · 과거 기록
+
+`qwen-21-circular`의 신규 생성·재개·모델 준비는 폐기되었고 헤르메스 서비스 명령 목록에서도 제외한다. 기존 이력과 결과는 보존한다. 아래 설정은 과거 실험 기록이다.
 - 순환 VAE 실험은 CPU 모델 오프로드를 사용하지 않고 모델을 GPU에 올린다. 공용 GPU 대기열은 별도 메모리 프로필을 사용하며 실측치가 없을 때 64 GiB를 예약한다.
 - 이미지 생성 분류의 `qwen-21-circular-generator`는 공용 Qwen UI·시드·이력·게이트웨이를 재사용합니다.
 - 서비스 `qwen-21-circular`, 기본 512×512·40스텝. 프롬프트 원문만 사용합니다.
 - 신규 v2는 최종 잠재값의 XY 반대편을 8칸씩 여백으로 붙여 일반 VAE로 복원한 뒤 여백을 잘라냅니다. 같은 잠재값의 일반 복원 결과와 반복 비교도 저장합니다. 인코더·Transformer는 변경하지 않으며 분할 디코딩을 끕니다. 기존 v1 이력은 합성곱 순환 패딩 방식으로 재개합니다.
 - 출력 전체가 타일이고 `tiled-preview.png`는 전체 출력의 3×3 반복입니다. 심리스 품질 보장은 아니며 최종 검수가 필요합니다.
 - 기록은 `.tmp/test/qwen-image-21-circular/<생성ID>/`에 누적하고 일반 생성 이력과 분리합니다.
-- CLI: `tools/manager.py command qwen-21-circular generate --prompt-file <파일> --width 512 --height 512 --steps 40 --seed 10107 --detach`.
 
 순환 생성기 신규 v3 실험은 512×512 텍스트 입력에 생성 토큰 경계 K/V와 상대 RoPE를 추가합니다. 일반 VAE를 사용하며 참조 입력은 거절합니다. v1·v2 기록의 재개 방식은 보존합니다. ComfyUI-AdvancedTiling의 사각형 순환 Attention 원리를 참고한 Qwen 2.1 전용 구현이며 호환·품질 보장은 아닙니다.
 
@@ -446,27 +422,9 @@ v10은 기준 v7의 1줄 참조로 돌아가 대각선 참조를 끄고 좌우·
 
 편집기 v2와 전용 GUI·CLI 명령은 폐기했다. 기존 작업 파일은 `.tmp/test/sprite-editor-v2/`에 보존한다.
 
-### 캐릭터 표현 검수 PNG 캡처
+### 캐릭터 표현 검수 PNG 캡처 폐기
 
-캐릭터 표현 검수 페이지는 폐기되었으며 CLI의 `character-review capture` 명령은 유지합니다. 별도의 Chrome/Chromium 헤드리스 프로세스가 공용 맵 렌더러와 등록 에셋을 읽으며, 열려 있는 브라우저 탭이나 관리 UI 서버에 의존하지 않습니다. 명령 게이트웨이는 실행 중이어야 합니다.
-
-```bash
-python3 tools/manager.py help character-review capture
-python3 tools/manager.py command character-review capture --payload-file /tmp/character-capture.json
-```
-
-입력 JSON 예시:
-```json
-{"ground":"paving","zoom":1,"column":1,"row":1,"outline":true,"rim":true,"shadow":true,"width":768,"height":576}
-```
-
-빈 객체 `{}`도 기본 설정으로 실행합니다. 바닥은 `paving`, `grass`, `meadow-road`, 배율은 0.05–4, 위치는 0–2, 회전 `rotation`은 0–3입니다. `shadow_profile`은 `baseline`·`contrast`·`broad`, 바닥 `contrast`는 `original`·`soft`입니다. 너비는 256–1600, 높이는 256–1200이며, 임의 URL·출력 경로는 허용하지 않습니다.
-
-`.tmp/test/character-review-capture/<한국시간>/`에 `baseline.png`, `adjusted.png`, `comparison.png`, `result.yaml`, 로그와 렌더 입력을 저장합니다. 비교 PNG의 왼쪽은 원본, 오른쪽은 조정본입니다. CLI 기본 배율은 200%이며 `zoom`으로 변경할 수 있습니다. 화면의 스크롤·드래그 오프셋과 UI 컨트롤은 캡처에 포함하지 않습니다. 애니메이션 첫 프레임을 사용합니다.
-
-캡처의 `outline_width`는 어두운 형태선의 100% 기준 픽셀 폭(1–4, 소수 허용, 기본 1)입니다. 밝은 분리선은 형태선 바깥 100% 기준 1px 띠입니다. 두 선 모두 배율에 선형 비례하며 200%에서는 기본 형태선 2px·분리선 2px로 표시됩니다.
-
-캐릭터 검수 캡처의 width·height는 화면 표시 크기이며 PNG의 가로·세로는 각각 2배입니다. 기본 768×576 영역은 1536×1152 PNG로 저장하며 줌과 캐릭터의 화면 크기는 유지합니다.
+캐릭터 검수 페이지와 `character-review capture` 명령은 폐기되었다. 기존 명령 요청과 직접 실행은 거절하며 기존 캡처 자료는 보존한다. 공용 맵 검수 캡처는 별도 기능으로 유지한다.
 
 ### Qwen 이미지 생성기의 공용 화풍
 
@@ -550,7 +508,7 @@ GUI와 CLI는 `tools/manager.py command map-assets resize --payload-file <파일
 
 건물 용도·자재를 문구에 추가하고 최종 99단어 이내인지 확인한다. GUI는 레이아웃 미선택·단어 제한 초과 시 접수를 차단한다. 공용 확인 영역에서 취소하면 작업을 접수하지 않는다. 기본 문구 복원은 프롬프트만 복원한다. 서비스는 최종 문구·단어 수·SHA-256과 참조 사본·해시를 기존 `.tmp/test/qwen-image-21/<ID>/`에 기록한다. 일반 서비스의 텍스트 전용 생성 계약은 유지한다.
 
-CLI에서는 같은 `qwen-21 generate`에 `--prompt-file generators/image/config/building-qwen-prompt.txt --reference /path/layout.png`를 전달한다. 첫 참조가 레이아웃이 되도록 순서를 유지한다. 결과는 자동 등록하지 않으며 실제 맵에서 검수 후 승인된 건물만 `slime-assets/assets/buildings/`로 전달한다. 기본 출력은 512px이며 AWS 배포나 운영 비용 구조에는 변경이 없다.
+위 건물 생성 설명은 과거 Qwen 경로의 기록이다. `qwen-21`을 통한 신규 생성은 지원하지 않는다.
 
 ### 소품 생성 페이지
 
@@ -713,12 +671,11 @@ python tools/manager.py command map-assets asset-crop --payload-file crop-save.j
 
 그림자 크기 `shadowScaleX`·`shadowScaleY`는 `shadowSizeVersion: 2`에서 점유 열·행에 대한 배율이다. 점유 2×3에 1·1은 2×3칸을 채운다. 0.5·0.5는 각 축의 절반이다. 크기 초기화는 1·1이며 점유 변경 시 새 점유에 비례한다. 표시 높이나 이미지 여백은 곱하지 않는다. 버전 생략/1은 이전 타일 길이 계약으로 해석한다.
 
-### Magenta 실험 입력 / MiniMax 폐기 (2026-10-24)
+### Magenta·MiniMax 음악 생성기 폐기
 
-- `music-magenta`: 프롬프트·duration_seconds·seed·tag 입력, 공용 이력/로그/삭제 연결. ONNX CUDA MusicCoCa와 공식 JAX Small을 공용 GPU 대기열에서 실행. `python tools/manager.py help music-magenta`로 계약을 조회합니다.
+- `music-magenta`: 신규 생성·준비·재개는 폐기되었으며 공통 CLI 목록과 헤르메스 명령·이력 조회 대상에서 제외한다. 기존 이력·결과는 보존하며 원 서비스의 명시적 조회·삭제는 유지한다.
 - `music-minimax`: 신규 생성·준비·재개 폐기. 기존 status/logs/history 및 파일 조회는 유지하며 결과·모델을 자동 삭제하지 않습니다.
-- Magenta 5초 GPU 생성 검증 완료(관측 피크 5974MiB). 실행 시도별 ETA·VRAM·인코더 CUDA 프로파일·모델 해시를 보존합니다.
-- MusicCoCa ONNX 변환 경로의 텍스트·매퍼·정규화·양자화 CUDA 실행은 실측 통과했습니다. 5초 음악 생성도 통과했습니다. 원본 TFLite와의 수치 동등성·음악 품질은 미검증입니다. 시드는 스타일 매퍼에 적용되고 음악 샘플러는 0으로 고정됩니다.
+- 과거 GPU 검증과 실행 기록은 [음악 생성기 변경 기록](../generators/music/HISTORY.md)에 보존하며 현행 실행 안내로 사용하지 않는다.
 
 ### 빌보드 그림자 크기 자동 맞춤
 

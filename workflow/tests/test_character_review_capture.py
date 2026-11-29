@@ -18,8 +18,8 @@ class CharacterReviewCaptureTest(unittest.TestCase):
         self.assertEqual((current_settings_record['width'],current_settings_record['height']),(768,576))
         self.assertEqual(current_settings_record['outline_width'],1)
         self.assertEqual(current_settings_record['zoom'],2)
-        current_method_name,current_route_path=resolve_management_command('character-review','capture',current_settings_record)
-        self.assertEqual(identify_management_command(current_route_path,current_method_name,current_settings_record),('character-review','capture',current_settings_record))
+        with self.assertRaisesRegex(ValueError, '폐기'):
+            resolve_management_command('character-review','capture',current_settings_record)
 
     def test_rejects_unknown_paths_urls_and_invalid_render_values(self):
         for current_invalid_payload in ({'url':'https://example.com'},{'output':'/tmp/arbitrary.png'},{'outline_width':0},{'outline_width':5},{'outline_width':float('nan')},{'outline_width':True},{'width':99999},{'row':3},{'column':3},{'outline':1},{'zoom':float('nan')},{'ground':'unknown'},{'rotation':True}):
