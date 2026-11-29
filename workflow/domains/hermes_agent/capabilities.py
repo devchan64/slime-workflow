@@ -620,7 +620,7 @@ def list_management_service_registration():
     current_image_history_services=set(FLUX_IMAGE_PROFILE_RECORDS)|set(ARCHIVED_QWEN_IMAGE_SERVICES)|{'flux-expression','floor-tile'}
     current_service_records=[]
     for current_service_name,current_command_names in sorted(MANAGEMENT_SERVICE_COMMANDS.items()):
-        if current_service_name in ('momask', 'music-magenta', 'qwen-21', 'qwen-21-circular', 'qwen-2511', 'character-review', 'expression-lora', 'floor-tile', 'seamless-tile', 'expression', 'mannequin-generator'):
+        if current_service_name in ('momask', 'music-magenta', 'qwen-21', 'qwen-21-circular', 'qwen-2511', 'character-review', 'expression-lora', 'floor-tile', 'seamless-tile', 'expression', 'mannequin-generator', 'prop-generator', 'vegetation-generator', 'billboard-generator', 'building-generator'):
             continue
         if current_service_name == 'character-animation':
             current_command_names = tuple(command for command in current_command_names if not inspect_animation_retirement_policy(command))

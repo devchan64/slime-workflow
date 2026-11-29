@@ -314,12 +314,11 @@ class HermesServiceTests(unittest.TestCase):
 
     def test_archived_generator_history_does_not_imply_generate_support(self):
         from workflow.domains.hermes_agent.capabilities import list_management_service_registration
-        current_records={item['service']:item for item in list_management_service_registration()['services']}
-        for current_service_name in ('prop-generator',):
-            current_record=current_records[current_service_name]
-            self.assertIn('hermes-generator-source-history',current_record['hermes_links'])
-            self.assertFalse(any(item.startswith('hermes-delegate-') for item in current_record['hermes_links']))
-            self.assertTrue(any(item['command']=='generate' and item['reason'] for item in current_record['gateway_blocked']+current_record['known_service_blocked']))
+        from workflow.common.management_gateway import resolve_management_command
+        self.assertNotIn('building-generator', {item['service'] for item in list_management_service_registration()['services']})
+        with self.assertRaisesRegex(ValueError, '폐기'):
+            resolve_management_command('building-generator', 'generate', {})
+        self.assertEqual(resolve_management_command('building-generator', 'history-observe', {})[0], 'POST')
 
     def test_content_database_catalog_distinguishes_ledger_sync_from_retired_restore(self):
         from workflow.domains.hermes_agent.capabilities import list_management_service_registration
@@ -582,9 +581,7 @@ class HermesServiceTests(unittest.TestCase):
         self.assertNotIn('momask',{item['service'] for item in current_catalog_record['services']})
         self.assertNotIn('qwen-21',{item['service'] for item in current_catalog_record['services']})
         self.assertNotIn('qwen-21-circular',{item['service'] for item in current_catalog_record['services']})
-        current_qwen_record=next(item for item in current_catalog_record['services'] if item['service']=='prop-generator')
-        self.assertIn('generate',{item['command'] for item in current_qwen_record['gateway_blocked']})
-        self.assertNotIn('history',{item['command'] for item in current_qwen_record['gateway_blocked']})
+        self.assertNotIn('building-generator',{item['service'] for item in current_catalog_record['services']})
         for current_service_record in current_catalog_record['services']:
             for current_blocked_record in current_service_record['gateway_blocked']:
                 with self.assertRaises(ValueError) as current_error_value:
@@ -1185,14 +1182,12 @@ class HermesServiceTests(unittest.TestCase):
             current_model_note=next(current_record['note'] for current_record in current_service_records[current_service_name]['conditional_limitations'] if current_record['command']=='model-status')
             self.assertIn('GPU 실행',current_model_note)
             self.assertIn('한국어 번역',current_model_note)
-        current_legacy_note=next(current_record['note'] for current_record in current_service_records['prop-generator']['conditional_limitations'] if current_record['command']=='model-status')
-        self.assertIn('신규 생성',current_legacy_note)
-        self.assertIn('차단',current_legacy_note)
+        self.assertNotIn('building-generator', current_service_records)
 
     def test_image_status_scope_is_discoverable_for_current_and_archived_services(self):
         current_service_catalog=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
         current_service_records={current_record['service']:current_record for current_record in current_service_catalog['services']}
-        for current_service_name in ('flux-image','flux-expression','prop-generator','building-generator'):
+        for current_service_name in ('flux-image','flux-expression'):
             with self.subTest(service=current_service_name):
                 current_status_note=next(current_record['note'] for current_record in current_service_records[current_service_name]['conditional_limitations'] if current_record['command']=='status')
                 self.assertIn('12,000바이트',current_status_note)
@@ -1209,33 +1204,18 @@ class HermesServiceTests(unittest.TestCase):
             self.assertIn('로그 파일 전체',current_log_note)
 
     def test_archived_image_services_disclose_history_without_enabling_generation(self):
-        current_service_catalog=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
-        current_service_records={current_record['service']:current_record for current_record in current_service_catalog['services']}
-        for current_service_name in ('prop-generator','billboard-generator','building-generator'):
-            with self.subTest(service=current_service_name):
-                current_service_record=current_service_records[current_service_name]
-                self.assertIn('generate',{current_record['command'] for current_record in current_service_record['gateway_blocked']})
-                current_limit_names={current_record['command'] for current_record in current_service_record['conditional_limitations']}
-                self.assertTrue({'active','history','logs'}<=current_limit_names)
+        from workflow.common.management_gateway import inspect_management_policy_rejection
+        self.assertIsNotNone(inspect_management_policy_rejection('building-generator', 'generate'))
+        self.assertIsNone(inspect_management_policy_rejection('building-generator', 'history'))
 
     def test_retired_resume_limitation_mentions_gateway_block(self):
-        current_catalog_record=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
-        current_services_by_name={current_service_record['service']:current_service_record for current_service_record in current_catalog_record['services']}
-        self.assertNotIn('floor-tile',current_services_by_name)
-        self.assertNotIn('seamless-tile',current_services_by_name)
-        self.assertNotIn('expression',current_services_by_name)
-        self.assertNotIn('mannequin-generator',current_services_by_name)
-        for current_service_name in ('prop-generator',):
-            with self.subTest(service=current_service_name):
-                current_service_record=current_services_by_name[current_service_name]
-                self.assertIn('resume',{current_block_record['command'] for current_block_record in current_service_record['gateway_blocked']})
-                current_resume_note=next(current_limit_record['note'] for current_limit_record in current_service_record['conditional_limitations'] if current_limit_record['command']=='resume')
-                self.assertIn('게이트웨이에서도 차단',current_resume_note)
+        from workflow.common.management_gateway import inspect_management_policy_rejection
+        self.assertIsNotNone(inspect_management_policy_rejection('building-generator', 'resume'))
 
     def test_legacy_cancellation_is_described_as_request_not_gpu_termination(self):
         current_service_catalog=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
         current_service_records={current_record['service']:current_record for current_record in current_service_catalog['services']}
-        for current_service_name in ('prop-generator','music-minimax','character-animation'):
+        for current_service_name in ('music-minimax','character-animation'):
             with self.subTest(service=current_service_name):
                 current_cancel_note=next(current_record['note'] for current_record in current_service_records[current_service_name]['conditional_limitations'] if current_record['command']=='cancel')
                 self.assertIn('중지 요청',current_cancel_note)
@@ -1500,17 +1480,10 @@ class HermesServiceTests(unittest.TestCase):
         self.assertIn('hermes-model-prepare-history',current_service_records['hermes-model']['hermes_links'])
 
     def test_archived_generator_reservation_limit_is_discoverable(self):
-        from workflow.domains.hermes_agent.capabilities import list_management_service_registration,search_management_service_registration
-        current_service_records={current_record['service']:current_record for current_record in list_management_service_registration()['services']}
-        for current_service_name in ('billboard-generator','building-generator'):
-            with self.subTest(service=current_service_name):
-                current_record_value=current_service_records[current_service_name]
-                self.assertIn('hermes-generator-reservation-inspect',current_record_value['hermes_links'])
-                self.assertTrue(any('건물 호환 요청인지 구분하지 못한다' in current_limit['note'] for current_limit in current_record_value['conditional_limitations']))
-        current_search_result=search_management_service_registration({'query':'건물 호환 요청인지'})
-        self.assertIn('billboard-generator',[current_record['service'] for current_record in current_search_result['services']])
-        for current_service_name in ('prop-generator','vegetation-generator'):
-            self.assertIn('hermes-generator-reservation-inspect',current_service_records[current_service_name]['hermes_links'])
+        from workflow.domains.hermes_agent.capabilities import list_management_service_registration
+        records = {record['service'] for record in list_management_service_registration()['services']}
+        self.assertNotIn('building-generator', records)
+        self.assertNotIn('billboard-generator', records)
 
     def test_corrupt_session_does_not_hide_valid_history(self):
         import json
@@ -1917,7 +1890,7 @@ class HermesServiceTests(unittest.TestCase):
                 current_source_command='writer-history-observe' if current_service_name=='writer-agent' else 'history-observe'
                 self.assertIn(current_source_command,MANAGEMENT_SERVICE_COMMANDS[current_service_name])
                 self.assertEqual(resolve_management_command(current_service_name,current_source_command,{})[0],'POST')
-                if current_service_name in ('music-magenta', 'qwen-21', 'qwen-21-circular', 'floor-tile', 'seamless-tile', 'expression', 'mannequin-generator'):
+                if current_service_name in ('music-magenta', 'qwen-21', 'qwen-21-circular', 'floor-tile', 'seamless-tile', 'expression', 'mannequin-generator', 'prop-generator', 'vegetation-generator', 'billboard-generator', 'building-generator'):
                     self.assertNotIn(current_service_name, current_service_records)
                     continue
                 current_expected_link='hermes-audio-source-history' if current_service_name in SOURCE_HISTORY_AUDIO_SERVICES else 'hermes-generator-source-history'
@@ -1943,7 +1916,7 @@ class HermesServiceTests(unittest.TestCase):
         }.items():
             self.assertTrue(current_expected_commands <= set(current_service_records[current_service_name]['hermes_links']))
         self.assertIn('hermes-priority-preview',current_service_records['kimodo']['hermes_links'])
-        self.assertNotIn('hermes-priority-preview',current_service_records['prop-generator']['hermes_links'])
+        self.assertNotIn('building-generator',current_service_records)
         current_search_record=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{'query':'작가 요청 제안'})
         self.assertIn('writer-agent',[item['service'] for item in current_search_record['services']])
         for current_service_record in current_service_catalog['services']:
@@ -1952,7 +1925,7 @@ class HermesServiceTests(unittest.TestCase):
         from workflow.common.model_management_catalog import MODEL_PREPARATION_SERVICES
         from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS, inspect_registered_model_operation
         for _,current_service_name in MODEL_PREPARATION_SERVICES:
-            if current_service_name == 'expression-lora':
+            if current_service_name in ('expression-lora', 'prop-generator'):
                 self.assertNotIn(current_service_name, current_service_records)
                 continue
             current_links_value=current_service_records[current_service_name]['hermes_links']

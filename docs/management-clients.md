@@ -500,37 +500,17 @@ GUI와 CLI는 `tools/manager.py command map-assets resize --payload-file <파일
 
 빌보드 배치 설정은 `groundFootprintColumns`·`groundFootprintRows`(각 1~8칸)와 `displayHeight`(0 초과 1024px 이하)를 지원한다. 바닥 크기는 접지 영역 검수 기준이며 통행 차단을 추가하는 설정이 아니다. `map-anchor-save`의 선택적 `layout`에 세 값을 함께 전달하고 `expected`에는 공용 원본의 현재 전체 값을 전달한다. 배치별 기대값 목록은 받지 않는다. 건물은 기존 점유 크기 계약을 사용하므로 이 설정으로 변경하지 않는다. 원본 해상도 저장과 에셋 공통 속성 저장은 별도 동작이다. 공통 속성은 이후 추가되는 같은 에셋 배치에도 적용된다.
 
-## 건물 생성 페이지 · Qwen 2.1
+## Qwen 건물 생성기 폐기
 
-`/management/frame/building-generator/`는 빌보드·건물 통합 화면의 호환 주소다. 모델·GPU 대기열·취소·재개·ETA·VRAM 기록·선택 삭제를 공용 구현으로 사용한다. 빌보드·건물 통합 서비스의 이력 및 이력 초기화 범위를 공유한다. 건물 이름을 생성 태그로 남긴다.
+`building-generator`의 신규 생성·재개·모델 준비는 중단되었으며 헤르메스와 공통 CLI 명령 목록에서 제외한다. 과거 빌보드 서비스와 공유한 이력·결과는 보존한다. 현행 건물 생성과 검수는 FLUX·MiniMax 및 건물 검수 화면을 사용한다.
 
-기본 문구는 Git 관리 대상 `generators/image/config/building-qwen-prompt.txt`다. 기존 ImageGen 직교투영 베이스라인을 변경하지 않는 Qwen 전용 문구이며, 평행선·일정한 축척·바닥 축·출입구 정렬을 지시한다. 실제 맵에서 타일 경계와 건물 바닥 영역·입구를 표시한 레이아웃 이미지를 첫 참조에 업로드하거나 붙여 넣는다. 추가 참조는 외형·자재 기준이며 총 10장까지 지원한다. 임의의 등각 각도를 강제하는 가상 프리셋은 사용하지 않는다.
+### Qwen 소품 생성기 폐기
 
-건물 용도·자재를 문구에 추가하고 최종 99단어 이내인지 확인한다. GUI는 레이아웃 미선택·단어 제한 초과 시 접수를 차단한다. 공용 확인 영역에서 취소하면 작업을 접수하지 않는다. 기본 문구 복원은 프롬프트만 복원한다. 서비스는 최종 문구·단어 수·SHA-256과 참조 사본·해시를 기존 `.tmp/test/qwen-image-21/<ID>/`에 기록한다. 일반 서비스의 텍스트 전용 생성 계약은 유지한다.
+`prop-generator`의 신규 생성·재개·모델 준비는 중단되었으며 헤르메스와 공통 CLI 명령 목록에서 제외한다. 기존 이력·결과 조회 경로와 등록된 소품은 보존한다. 현행 소품 생성은 FLUX 소품 생성기를 사용한다.
 
-위 건물 생성 설명은 과거 Qwen 경로의 기록이다. `qwen-21`을 통한 신규 생성은 지원하지 않는다.
+### Qwen 자연물 생성기 폐기
 
-### 소품 생성 페이지
-
-`/management/frame/prop-generator/`는 상자·가판대·작업대·표지판 등 소품용 Qwen 2.1 GUI다. 추적 기본 문구 `generators/image/config/prop-qwen-prompt.txt`는 직교투영·일정한 축척·접지점·투명 배경을 지시하며 복원 버튼을 제공한다. 대상·용도·자재를 추가하고 옵션 포함 최종 99단어 이내로 유지한다. 레이아웃·외형 참조는 최대 10장 선택 입력이며 텍스트만으로도 생성할 수 있다. 기본 출력은 512×512다.
-
-GUI **모델 관리 → 모델 다운로드·빌드 상태**와 CLI `command prop-generator prepare`는 고정 리비전의 공식 비양자화 Qwen Image 2.1 스냅샷을 공용 모델 준비 작업자로 서버 캐시에 받는다. 작업자는 게이트웨이와 별도 세션이며, 재시작 후 `model-status`에서 실행 상태를 다시 조회한다. 실패 로그는 `.local/model-preparation/qwen-21/worker.log`에 남는다. `command prop-generator model-status`에서 다운로드 상태, 파일 준비 여부와 AMD ROCm 추론 준비 여부를 확인한다. 추론은 `.venv`의 ROCm PyTorch와 Qwen 파이프라인에서 BF16으로 실행한다.
-
-Qwen 2.1 실행 환경 복구 시 `.venv`의 Python 버전과 GPU 접근 권한을 먼저 확인한다. AMD Radeon 8060S(gfx1151), Python 3.14 환경에서 다음 버전 조합의 파이프라인 import와 GPU 연산을 확인했다. Diffusers는 QwenImage21Pipeline을 포함하는 커밋을 고정한다. 다른 GPU에서는 해당 장치에 맞는 AMD PyTorch 패키지를 선택해야 한다.
-
-```bash
-.venv/bin/python -m pip install --index-url https://stable.repo.amd.com/rocm/whl-next/ 'torch[device-gfx1151]==2.13.0+rocm10.0.0' 'torchvision[device-gfx1151]==0.28.0+rocm10.0.0'
-.venv/bin/python -m pip install 'diffusers @ git+https://github.com/huggingface/diffusers.git@8c54b38fea3d624d23d0e43c0c96037f080a79f9' 'transformers==5.23.0' 'accelerate==1.15.0' 'safetensors==0.8.0'
-.venv/bin/python tools/manager.py command prop-generator model-status
-```
-
-`prop-generator` 전용 서비스의 대기열·상태·로그·이력을 사용한다. CLI도 `prop-generator generate --prompt-file generators/image/config/prop-qwen-prompt.txt`와 선택 `--reference`로 같은 서비스를 사용한다. 결과는 자동 등록하지 않으며 검수 후 `slime-assets/assets/billboards/`에 소품로 등록한다. 새 모델·작업 실행기·AWS 인프라는 추가하지 않는다.
-
-### 자연물 생성 페이지
-
-`/management/frame/vegetation-generator/`는 나무·관목·풀·꽃·갈대 등 자연물 빌보드용 Qwen 2.1 GUI다. 기본 문구는 추적 파일 `generators/image/config/vegetation-qwen-prompt.txt`에서 관리한다. 직교투영·접지점·완전한 수관·투명 배경을 지시하며 식물 종류·계절·색상·군락 밀도를 추가한다. 옵션 포함 최종 99단어 이내이며 기본 문구 복원을 제공한다. 레이아웃·식물 참조는 선택 사항으로 최대 10장, 기본 출력은 512×512다.
-
-`vegetation-generator` 전용 서비스의 대기열·ETA·VRAM·로그·이력·초기화 범위를 사용한다. CLI는 `vegetation-generator generate --prompt-file generators/image/config/vegetation-qwen-prompt.txt`와 선택 `--reference`를 사용한다. 결과는 자동 등록하지 않으며 검수 후 `slime-assets/assets/billboards/`에 자연물으로 등록한다. 모델·실행기·AWS 인프라는 추가하지 않는다.
+`vegetation-generator`의 신규 생성·재개·모델 준비는 중단되었으며 헤르메스와 공통 CLI 명령 목록에서 제외한다. 기존 이력·결과 조회 경로와 등록된 자연물 자산은 보존한다. 현행 식생 생성은 FLUX 식생 생성기를 사용한다.
 
 ### 건물 구도 참조 프리셋
 
@@ -543,10 +523,10 @@ Qwen 2.1 실행 환경 복구 시 `.venv`의 Python 버전과 GPU 접근 권한�
 건물 기본 문구는 `건물 기본 프롬프트 추가` 체크박스(기본 꺼짐)로 선택한다. 사용자 입력 뒤에 기본 문구와 공용 옵션을 합쳐 최종 단어 수를 계산하고 동일 문구를 게이트웨이로 전달한다. 이력은 합성된 문구를 보존하며 입력값 복원 시 기본 문구 옵션을 끄고 저장 문구를 불러와 중복 추가를 방지한다.
 
 ### 건물·빌보드 생성 통합
-건물 기능은 빌보드 가이드 생성기 화면에 통합됐다. 건물 구도 가이드와 건물 기본 문구 옵션을 같은 생성 설정에서 사용한다. `building-generator` CLI와 기존 HTTP 주소는 `billboard-generator` 작업 서비스의 호환 경로이며 작업·이력·삭제 범위와 실행 잠금을 공유한다. 작업은 `.tmp/test/billboard-generator`, 이력은 공용 이력 루트의 `billboard-generator`에 보관한다.
+과거 Qwen 건물 기능은 빌보드 가이드 생성기 화면에 통합됐다. 이 생성 경로는 폐기되었다. 건물 구도 가이드와 건물 기본 문구 옵션을 같은 생성 설정에서 사용한다. `building-generator` CLI와 기존 HTTP 주소는 `billboard-generator` 작업 서비스의 호환 경로이며 작업·이력·삭제 범위와 실행 잠금을 공유한다. 작업은 `.tmp/test/billboard-generator`, 이력은 공용 이력 루트의 `billboard-generator`에 보관한다.
 
 ### 소품·자연물 대기열 분리
-새 소품 작업은 `prop-generator`, 자연물 작업은 `vegetation-generator` 서비스로 등록한다. 작업 저장 경로는 각각 `.tmp/test/prop-generator`, `.tmp/test/vegetation-generator`이며 공용 이력 루트에서도 동일 서비스명으로 분리한다. GUI와 `python tools/manager.py command prop-generator history`, `python tools/manager.py command vegetation-generator history`가 같은 저장소를 조회한다. generate/status/logs/history/active/cancel/resume/prioritize/history-delete/history-reset은 해당 서비스 범위로 처리한다. 기존 Qwen 공유 작업은 이동·삭제하지 않으며 일반 Qwen에서 조회한다. GPU 실행 순서·메모리 보호는 기존 공용 실행기로 유지한다.
+과거에는 소품 작업을 `prop-generator`, 자연물 작업을 `vegetation-generator` 서비스로 등록했다. 두 Qwen 생성기의 신규 생성·재개는 현재 폐기되었다. 작업 저장 경로는 각각 `.tmp/test/prop-generator`, `.tmp/test/vegetation-generator`이며 공용 이력 루트에서도 동일 서비스명으로 분리한다. GUI와 `python tools/manager.py command prop-generator history`, `python tools/manager.py command vegetation-generator history`가 같은 저장소를 조회한다. generate/status/logs/history/active/cancel/resume/prioritize/history-delete/history-reset은 해당 서비스 범위로 처리한다. 기존 Qwen 공유 작업은 이동·삭제하지 않으며 일반 Qwen에서 조회한다. GPU 실행 순서·메모리 보호는 기존 공용 실행기로 유지한다.
 
 ### 전체 맵 PNG 캡처 (헤드리스 Chrome)
 
@@ -642,14 +622,14 @@ CLI는 `--lyrics` 또는 `--lyrics-file`을 지원합니다. 예제 조건은 `-
 
 ### 가이드 기반 빌보드 생성
 
-`/management/frame/billboard-generator/?tool=billboard-generator&category=image-generation`은 로컬 Qwen 2.1의 `billboard-generator` 전용 가이드 화면이다. Codex 내장 이미지 생성 도구와는 다른 엔진이며 같은 결과를 보장하지 않는다. 빌보드와 건물은 대기열·이력·삭제 범위를 공유하며 소품 생성기와는 분리한다. 작업은 `.tmp/test/billboard-generator`, 공용 이력은 `billboard-generator` 서비스명으로 저장한다. 통합 CLI `python tools/manager.py command billboard-generator help`에서 생성·조회·중지·재개·우선 실행·선택 삭제·초기화 명령을 확인한다. GUI와 CLI는 같은 게이트웨이를 사용한다. 기존 소품 작업은 이동하거나 삭제하지 않는다. GPU 실행 자원과 메모리 보호는 공용 실행기를 유지한다.
+`billboard-generator`의 신규 생성·재개·모델 준비는 중단되었으며 헤르메스와 공통 CLI 명령 목록에서 제외한다. 건물 호환 경로와 기존 이력·결과 및 등록 에셋은 보존한다. 현행 빌보드 생성은 FLUX 빌보드 생성기를 사용한다.
 
 1. `가이드 분류`에서 전체·빌보드·건물을 선택하고, 필터된 `가이드 프리셋` 목록을 검색·선택한 뒤 대상·재질을 짧게 입력한다. 결과는 썸네일과 함께 페이지당 10개씩 표시하며 페이지 이동만으로 선택한 프리셋은 바뀌지 않는다. 분류를 변경해도 대상과 이미 적용한 생성 입력은 유지된다. 건물 프리셋은 구도·입구·높이가 함께 표시된다. 대상이 비었거나 최종 문구가 100단어 이상이면 적용이 비활성화되고 수정 방법이 표시된다.
 2. 미리보기와 최종 단어 수를 확인하고 `가이드와 문구를 생성 입력에 적용`을 누른다. 첫 참조와 프롬프트를 교체하며 추가 참조는 유지한다. 건물 프리셋은 건물 기본 문구 옵션을 켜고 빌보드 프리셋은 끈다.
 3. 공용 옵션·시드·크기를 확인한 뒤 대기열에 추가한다. 가이드가 없는 요청과 최종 100단어 이상 문구는 거절한다. GPU 대기 확인·취소는 기존 소품 서비스 정책을 유지한다.
 4. 공용 이력에서 결과·진행·ETA·VRAM·로그를 확인한다. 등록은 별도 검수 후 수행한다.
 
-가이드는 타일 260×130 기준이며 높은형 520, 중간 벽면형 260, 낮은형 90이다. 중간 벽면형은 `3x1-medium`, `2x1-medium`, `1x2-medium`, `1x3-medium` 네 규격이며 높은형과 같은 밑면·뒤쪽 밀착 기준을 사용한다. 1×1 높이 2배(`1x1-low-2x`)·4배(`1x1-low-4x`)는 같은 밑면에 높이 180·360을 사용한다. 이 높이는 가이드의 제작 비율이며 런타임 표시 높이와 구분한다. 약 80% 채움은 정밀 체적 계산이 아닌 형태 목표다. 바닥은 넓게, 앞면·상단은 불규칙하게, 높은형 뒤쪽은 벽면에 밀착시키도록 지시한다. 제작 원본은 `generators/image/config/billboard-layouts/`, 문구는 `billboard-guide-prompt.txt`다. CLI는 전용 `billboard-generator` 서비스의 `generate` 명령을 사용한다. 정확한 입력 계약은 `python tools/manager.py command billboard-generator help`에서 확인한다. 패턴 다양성·밑면 정렬·등록 검수는 [가이드 기반 자연물 변형 제작](map-sprite-output-guide.md#가이드-기반-자연물-변형-제작)을 따른다.
+가이드는 타일 260×130 기준이며 높은형 520, 중간 벽면형 260, 낮은형 90이다. 중간 벽면형은 `3x1-medium`, `2x1-medium`, `1x2-medium`, `1x3-medium` 네 규격이며 높은형과 같은 밑면·뒤쪽 밀착 기준을 사용한다. 1×1 높이 2배(`1x1-low-2x`)·4배(`1x1-low-4x`)는 같은 밑면에 높이 180·360을 사용한다. 이 높이는 가이드의 제작 비율이며 런타임 표시 높이와 구분한다. 약 80% 채움은 정밀 체적 계산이 아닌 형태 목표다. 바닥은 넓게, 앞면·상단은 불규칙하게, 높은형 뒤쪽은 벽면에 밀착시키도록 지시한다. 제작 원본은 `generators/image/config/billboard-layouts/`, 문구는 `billboard-guide-prompt.txt`다. Qwen 빌보드의 신규 생성 명령은 폐기되었다. 패턴 다양성·밑면 정렬·등록 검수는 [가이드 기반 자연물 변형 제작](map-sprite-output-guide.md#가이드-기반-자연물-변형-제작)을 따른다.
 
 ### 빌보드 투명 여백 크롭
 
