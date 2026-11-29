@@ -340,64 +340,8 @@ characters:
                     with self.assertRaisesRegex(ValueError,'이미 진행'):
                         jobs.start_animation_generation(self.make_selection_record(target_fps=8,speed=2))
 
-    def test_missing_result_is_failed_and_manual_reset_not_restored(self):
-        with tempfile.TemporaryDirectory() as temporary_root_name:
-            temporary_root_path=Path(temporary_root_name)
-            generation_job_identifier='2026-09-25_12-00-00-12345678'
-            with patch.object(jobs,'GENERATION_ROOT_DIRECTORY',temporary_root_path),patch.object(jobs,'GENERATION_HISTORY_DIRECTORY',temporary_root_path/'history'),patch.object(jobs.subprocess,'Popen',return_value=SimpleNamespace(poll=lambda:0,returncode=0)),patch.object(jobs.os,'close'),contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
-                generation_job_path=jobs.resolve_generation_directory(generation_job_identifier);generation_job_path.mkdir(parents=True)
-                jobs.supervise_animation_generation(generation_job_identifier,99)
-                self.assertEqual(json.loads((generation_job_path/'status.json').read_text())['status'],'failed')
-                self.assertFalse(jobs.GENERATION_HISTORY_DIRECTORY.exists())
 
 
-    def test_worker_normalizes_references_and_selects_adapters(self):
-        from generators.animation.run_character_animation import generate_character_frame
-        from PIL import Image
-        for source_kind_value,selected_step_count in [('openpose',4),('openpose',30),('anny',4),('anny',30)]:
-            generation_request_record=assets.prepare_animation_request({**self.make_selection_record(),'source':source_kind_value,'steps':selected_step_count,'resolution':1280})
-            with tempfile.TemporaryDirectory() as temporary_root_name:
-                generation_job_path=Path(temporary_root_name)
-                (generation_job_path/'request.json').write_text(json.dumps(generation_request_record))
-                character_source_path=generation_job_path/'body-base.png'
-                Image.new('RGBA',(768,768),(20,40,60,0)).save(character_source_path)
-                generation_request_record['frames'][0]['character_path']=str(character_source_path)
-                generation_request_record['frames'][0]['character_sha256']=assets.hash_asset_file(character_source_path)
-                (generation_job_path/'request.json').write_text(json.dumps(generation_request_record))
-                pose_execute_mock=MagicMock()
-                with patch.dict(sys.modules,{'qwen_pose':SimpleNamespace(execute_pose_generation=pose_execute_mock)}):
-                    with patch('generators.animation.run_character_animation.resolve_asset_path',side_effect=lambda current_asset_path: character_source_path if current_asset_path==str(character_source_path) else assets.resolve_asset_path(current_asset_path)):
-                        generate_character_frame(generation_job_path,0)
-                execution_keyword_values=pose_execute_mock.call_args.kwargs
-                self.assertEqual(execution_keyword_values['selected_base_strength'],0.7)
-                self.assertEqual(execution_keyword_values['selected_helper_strength'],0.7)
-                self.assertEqual(execution_keyword_values['selected_output_width'],1280)
-                self.assertEqual(execution_keyword_values['selected_output_height'],1280)
-                self.assertEqual(execution_keyword_values['enable_anypose_adapter'],source_kind_value=='anny')
-                self.assertEqual(execution_keyword_values['enable_standalone_lightning_adapter'],source_kind_value=='openpose' and selected_step_count==4)
-                self.assertEqual(execution_keyword_values['enable_lightning_adapter'],selected_step_count==4)
-                self.assertEqual(execution_keyword_values['selected_inference_steps'],selected_step_count)
-                for reference_path_field in ('character_image_path','pose_reference_path'):
-                    with Image.open(execution_keyword_values[reference_path_field]) as image_reference_value:
-                        self.assertEqual(image_reference_value.size,(512,512))
-                        self.assertEqual(image_reference_value.mode,'RGB')
 
-    def test_worker_batch_preserves_every_frame_and_fps(self):
-        from generators.animation import run_character_animation as worker
-        with tempfile.TemporaryDirectory() as temporary_root_name:
-            generation_job_path=Path(temporary_root_name)
-            generation_request_record=assets.prepare_animation_request(self.make_selection_record(target_fps=8,speed=2))
-            (generation_job_path/'request.json').write_text(json.dumps(generation_request_record))
-            def complete_mock_frame(command_argument_values,check):
-                current_frame_index=int(command_argument_values[-1])
-                source_frame_number=generation_request_record['frames'][current_frame_index]['frame']
-                result_image_path=generation_job_path/'down_left'/f'frame-{source_frame_number:04d}'/'result.png'
-                result_image_path.parent.mkdir(parents=True);result_image_path.write_bytes(b'mocked')
-            with patch.object(worker,'WORKFLOW_ROOT_DIRECTORY',generation_job_path),patch.object(worker.subprocess,'run',side_effect=complete_mock_frame) as subprocess_run_mock:
-                worker.generate_character_animation(generation_job_path)
-            result_record_value=json.loads((generation_job_path/'result.json').read_text())
-            self.assertEqual(subprocess_run_mock.call_count,30)
-            self.assertEqual(result_record_value['fps'],8)
-            self.assertEqual(len(result_record_value['frames']['down_left']),30)
 
 if __name__=='__main__':unittest.main()

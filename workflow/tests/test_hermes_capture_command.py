@@ -171,7 +171,8 @@ class HermesCaptureCommandTests(unittest.TestCase):
         from workflow.domains.hermes_agent.capabilities import list_management_service_registration
         current_catalog_value=list_management_service_registration()
         current_services_value={current_record['service']:current_record for current_record in current_catalog_value['services']}
-        for current_service_name in ('map-review','character-review'):
+        self.assertNotIn('character-review',current_services_value)
+        for current_service_name in ('map-review',):
             with self.subTest(service=current_service_name):
                 current_service_record=current_services_value[current_service_name]
                 self.assertIn('hermes-capture-status',current_service_record['hermes_links'])

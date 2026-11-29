@@ -45,20 +45,6 @@ class CircularGenerationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             current_service_manager.validate_generation_request({**current_request_record, 'images': [encoded_reference_image] * 11})
 
-    def test_reference_attention_install_contract(self):
-        from types import SimpleNamespace
-        from unittest.mock import Mock
-        from generators.image.qwen_21_circular import build_circular_configuration
-        from generators.image.qwen_21_toroidal import install_toroidal_attention
-        current_attention_mock = Mock()
-        current_pipeline_mock = SimpleNamespace(vae_scale_factor=16, transformer=SimpleNamespace(pos_embed=object(), transformer_blocks=[SimpleNamespace(attn=current_attention_mock)]))
-        current_request_record = dict(width=256, height=256, references=['reference-1.png'], circular_vae=build_circular_configuration(8, False, True))
-        self.assertEqual(install_toroidal_attention(current_pipeline_mock, current_request_record), 1)
-        installed_attention_processor = current_attention_mock.set_processor.call_args.args[0]
-        self.assertEqual(installed_attention_processor.target_token_count, 256)
-        current_request_record['circular_vae'] = build_circular_configuration(8, False)
-        with self.assertRaises(ValueError):
-            install_toroidal_attention(current_pipeline_mock, current_request_record)
 
     def test_history_renderer_contract_and_partial_results(self):
         import json,subprocess,tempfile
@@ -92,35 +78,7 @@ class CircularGenerationTests(unittest.TestCase):
             markup=subprocess.check_output(['node','-e',script,str(bundle)],cwd=gui,input=json.dumps(partial),text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
             self.assertIn('일반 VAE 기준',markup);self.assertIn('baseline.png?retry=0',markup);self.assertNotIn('tiled-preview.png',markup)
 
-    def test_boundary_strip_coordinates(self):
-        from generators.image.qwen_21_toroidal import build_toroidal_boundary
-        source_index_values, height_offset_values, width_offset_values = build_toroidal_boundary(3, 4, 2)
-        actual_coordinate_set = {
-            (current_source_index // 4 + current_height_offset, current_source_index % 4 + current_width_offset)
-            for current_source_index, current_height_offset, current_width_offset
-            in zip(source_index_values, height_offset_values, width_offset_values)
-        }
-        expected_coordinate_set = {(current_row_index, current_column_index)
-            for current_row_index in (-2, -1, 3, 4) for current_column_index in range(4)}
-        expected_coordinate_set |= {(current_row_index, current_column_index)
-            for current_row_index in range(3) for current_column_index in (-2, -1, 4, 5)}
-        self.assertEqual(actual_coordinate_set, expected_coordinate_set)
-        self.assertEqual(len(source_index_values), len(expected_coordinate_set))
-        self.assertEqual(build_toroidal_boundary(3, 4), tuple(current_values[:14] for current_values in (source_index_values, height_offset_values, width_offset_values)))
-        with self.assertRaises(ValueError):
-            build_toroidal_boundary(3, 4, 4)
 
-    def test_corner_reference_coordinates(self):
-        from generators.image.qwen_21_toroidal import build_toroidal_boundary
-        original_boundary_values = build_toroidal_boundary(3, 4)
-        extended_boundary_values = build_toroidal_boundary(3, 4, 1, True)
-        self.assertEqual(tuple(current_values[:-4] for current_values in extended_boundary_values), original_boundary_values)
-        actual_corner_coordinates = {
-            (current_source_index // 4 + current_height_offset, current_source_index % 4 + current_width_offset)
-            for current_source_index, current_height_offset, current_width_offset
-            in zip(*(current_values[-4:] for current_values in extended_boundary_values))
-        }
-        self.assertEqual(actual_corner_coordinates, {(-1, -1), (-1, 4), (3, -1), (3, 4)})
 
     def test_selectable_circular_radius(self):
         current_service_manager = QwenCircularGenerationManager()

@@ -26,13 +26,11 @@ def execute_capture_worker_job(current_job_directory):
     if not isinstance(current_request_record['request_id'],str) or not HERMES_DELEGATION_ID_PATTERN.fullmatch(current_request_record['request_id']):
         raise ValueError('캡처 접수 ID 형식 오류')
     current_service_name = current_request_record['service']
+    if current_service_name == 'character-review':
+        raise ValueError('캐릭터 표현 검수 캡처 명령은 폐기되었습니다.')
     current_capture_settings = normalize_capture_delegation_request(current_service_name, current_request_record['settings'])
-    if current_service_name == 'map-review':
-        from workflow.domains.map_review.capture import capture_map_review
-        current_capture_result = capture_map_review(current_capture_settings)
-    else:
-        from workflow.domains.character_review.capture import capture_character_review
-        current_capture_result = capture_character_review(current_capture_settings)
+    from workflow.domains.map_review.capture import capture_map_review
+    current_capture_result = capture_map_review(current_capture_settings)
     if not isinstance(current_capture_result, dict) or current_capture_result.get('status') != 'completed' or not isinstance(current_capture_result.get('images'), dict) or not current_capture_result['images']:
         raise ValueError('캡처 결과를 확인할 수 없습니다.')
     write_record_atomically(current_result_path, current_capture_result)

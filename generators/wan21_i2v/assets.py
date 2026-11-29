@@ -1,6 +1,6 @@
 """Pinned files for Wan 2.1 I2V 480p and an experimental fight adapter."""
 from pathlib import Path
-from generators.wan21_video_assets import inspect_files, prepare_files
+from generators.wan21_video_assets import inspect_files
 
 ROOT = Path(__file__).resolve().parents[2]
 DIRECTORY = ROOT / '.model/wan21-i2v'

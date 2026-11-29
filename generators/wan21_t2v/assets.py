@@ -1,7 +1,7 @@
 """Pinned files for Wan 2.1 T2V 1.3B and its 4-step adapter."""
 import hashlib
 from pathlib import Path
-from generators.wan21_video_assets import inspect_files, prepare_files
+from generators.wan21_video_assets import inspect_files
 
 ROOT = Path(__file__).resolve().parents[2]
 DIRECTORY = ROOT / '.model/wan21-t2v'

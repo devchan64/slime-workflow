@@ -2,11 +2,10 @@
 import hashlib
 import io
 import json
-from datetime import datetime
 from pathlib import Path
 
 import yaml
-from PIL import Image, ImageChops, ImageStat
+from PIL import Image
 from workflow.common.map_tile_assets import UniqueAssetYamlLoader
 from workflow.domains.image.image_generation import ImageGenerationManager, MANAGER_HISTORY_ROOT
 from workflow.domains.image.three_reference_generation import validate_three_reference_request, decode_reference_image, verify_reference_snapshots
@@ -68,70 +67,13 @@ def validate_seamless_request(request_record_value):
     return {**current_request_record, 'prompt': final_prompt_text, 'seamless_tile': prompt_source_record}
 
 
-def build_repeated_texture(source_tile_image):
-    repeated_texture_image = Image.new('RGB', (source_tile_image.width * 3, source_tile_image.height * 3))
-    for current_row_index in range(3):
-        for current_column_index in range(3):
-            repeated_texture_image.paste(source_tile_image, (current_column_index * source_tile_image.width, current_row_index * source_tile_image.height))
-    return repeated_texture_image
-
-
-def prepare_seamless_reference(current_job_root, current_request_record):
-    current_source_record = current_request_record['seamless_tile']
-    if current_source_record['schema_version'] not in (1, 2) or current_source_record['tile_size'] != 256 or current_source_record['grid_size'] != 3:
-        raise ValueError('지원하지 않는 연결 타일 실행 설정')
-    print(f'{datetime.now().isoformat()}/seamless-tile/prepare 256 타일 3×3 배열', flush=True)
-    with Image.open(current_job_root / 'reference-1.png') as source_tile_image:
-        if source_tile_image.width != source_tile_image.height:
-            raise ValueError('저장된 원본 타일이 정사각형이 아닙니다.')
-        normalized_tile_image = source_tile_image.convert('RGB').resize((256, 256), Image.Resampling.LANCZOS)
-    grid_reference_path = current_job_root / 'grid-input.png'
-    build_repeated_texture(normalized_tile_image).save(grid_reference_path)
-    return grid_reference_path
 
 
 
-def measure_texture_boundaries(source_tile_image):
-    """반대편 픽셀의 RGB 평균 차이. 낮을수록 경계 색상 차이가 작다."""
-    current_rgb_image = source_tile_image.convert('RGB')
-    current_image_width, current_image_height = current_rgb_image.size
-    horizontal_edge_difference = ImageChops.difference(
-        current_rgb_image.crop((0, 0, 1, current_image_height)),
-        current_rgb_image.crop((current_image_width - 1, 0, current_image_width, current_image_height)))
-    vertical_edge_difference = ImageChops.difference(
-        current_rgb_image.crop((0, 0, current_image_width, 1)),
-        current_rgb_image.crop((0, current_image_height - 1, current_image_width, current_image_height)))
-    return {
-        'left_right_rgb_mae': round(sum(ImageStat.Stat(horizontal_edge_difference).mean) / 3, 3),
-        'top_bottom_rgb_mae': round(sum(ImageStat.Stat(vertical_edge_difference).mean) / 3, 3),
-        'note': '0~255 RGB 경계 차이이며 형태 연결·시각 품질을 보장하지 않습니다.',
-    }
 
 
-def finish_seamless_generation(current_job_root, current_request_record):
-    print(f'{datetime.now().isoformat()}/seamless-tile/crop 중앙 256×256 추출', flush=True)
-    with Image.open(current_job_root / 'result.png') as generated_grid_image:
-        if generated_grid_image.size != (768, 768):
-            raise ValueError('보정 결과는 768×768이어야 합니다.')
-        generated_grid_image.save(current_job_root / 'grid-edited.png')
-        center_tile_image = generated_grid_image.crop((256, 256, 512, 512)).convert('RGB')
-    generation_result_path = current_job_root / 'result.json'
-    generation_result_record = json.loads(generation_result_path.read_text())
-    generation_result_record['generation_size'] = generation_result_record['size']
-    generation_result_record['size'] = [256, 256]
-    generation_result_record['boundary_metrics'] = measure_texture_boundaries(center_tile_image)
-    generation_result_record['seamless_tile'] = current_request_record['seamless_tile']
-    generation_result_record['quality_warnings'].append('중앙 크롭의 주기 경계는 반복 검수가 필요합니다.')
-    generation_result_path.write_text(json.dumps(generation_result_record, ensure_ascii=False, indent=2))
-    center_tile_image.save(current_job_root / 'result.png')
-    build_repeated_texture(center_tile_image).save(current_job_root / 'tiled-preview.png')
-    output_hash_records = {current_file_name: hashlib.sha256((current_job_root / current_file_name).read_bytes()).hexdigest()
-        for current_file_name in ('reference-1.png', 'grid-input.png', 'grid-edited.png', 'result.png', 'tiled-preview.png')}
-    (current_job_root / 'seamless-result.json').write_text(json.dumps({
-        'source': current_request_record['seamless_tile'], 'crop_box': [256, 256, 512, 512],
-        'boundary_metrics': generation_result_record['boundary_metrics'],
-        'sha256': output_hash_records, 'quality_warnings': ['AI 편집은 주기 경계를 보장하지 않습니다. 반복 미리보기를 검수하세요.']}, ensure_ascii=False, indent=2))
-    print(f'{datetime.now().isoformat()}/seamless-tile/complete 중앙 타일·반복 검수 이미지 저장', flush=True)
+
+
 
 
 class SeamlessGenerationManager(ImageGenerationManager):

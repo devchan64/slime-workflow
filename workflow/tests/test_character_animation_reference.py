@@ -48,25 +48,6 @@ class CharacterReferenceTests(unittest.TestCase):
                 self.assertEqual(current_restored_inputs[1].size,(640,400))
                 self.assertEqual(current_restored_inputs[3],'down_left')
 
-    def test_worker_preserves_uploaded_aspect_and_composites_alpha(self):
-        from generators.animation.run_character_animation import generate_character_frame
-        current_request_record=assets.prepare_animation_request(self.create_reference_request())
-        with tempfile.TemporaryDirectory(dir=assets.WORKFLOW_ROOT_DIRECTORY/'.tmp') as current_temporary_directory:
-            current_job_path=Path(current_temporary_directory)
-            current_reference_path=current_job_path/'character-reference.png'
-            current_reference_path.write_bytes(base64.b64decode(current_request_record['character_image']))
-            current_request_record['frames'][0]['character_path']=str(current_reference_path.relative_to(assets.WORKFLOW_ROOT_DIRECTORY))
-            (current_job_path/'request.json').write_text(json.dumps(current_request_record))
-            current_pose_mock=MagicMock()
-            with patch.dict(sys.modules,{'qwen_pose':SimpleNamespace(execute_pose_generation=current_pose_mock)}):
-                generate_character_frame(current_job_path,0)
-            with Image.open(current_pose_mock.call_args.kwargs['character_image_path']) as current_normalized_image:
-                self.assertEqual(current_normalized_image.size,(512,512))
-                self.assertEqual(current_normalized_image.mode,'RGB')
-                self.assertEqual(current_normalized_image.getpixel((256,95)),(255,255,255))
-                self.assertNotEqual(current_normalized_image.getpixel((256,96)),(255,255,255))
-                self.assertNotEqual(current_normalized_image.getpixel((256,415)),(255,255,255))
-                self.assertEqual(current_normalized_image.getpixel((256,416)),(255,255,255))
 
     def test_cli_reference_payload_matches_gui(self):
         current_request_record=self.create_reference_request()

@@ -3,12 +3,9 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 import threading
 from pathlib import Path
-
-import yaml
 
 
 WORKFLOW_REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
@@ -26,25 +23,6 @@ ASSET_IDENTIFIER_PATTERN = re.compile(r'^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$')
 PIPELINE_EXECUTION_LOCK = threading.Lock()
 
 
-def read_tile_set_ticket(ticket_file_path: Path) -> dict:
-    """YAML 타일 세트 티켓을 중복 키 없이 읽는다."""
-    class UniqueKeyLoader(yaml.SafeLoader):
-        pass
-
-    def construct_unique_mapping(loader_instance, node_value, deep=False):
-        mapping_values = {}
-        for key_node, value_node in node_value.value:
-            key_value = loader_instance.construct_object(key_node, deep=deep)
-            if key_value in mapping_values:
-                raise ValueError(f'중복 티켓 키: {key_value}')
-            mapping_values[key_value] = loader_instance.construct_object(value_node, deep=deep)
-        return mapping_values
-
-    UniqueKeyLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, construct_unique_mapping)
-    ticket_values = yaml.load(ticket_file_path.read_text(encoding='utf-8'), Loader=UniqueKeyLoader)
-    if not isinstance(ticket_values, dict):
-        raise ValueError('타일 티켓 최상위 값은 객체여야 합니다.')
-    return ticket_values
 
 
 def validate_tile_set_ticket(ticket_values: dict) -> dict:
@@ -124,26 +102,8 @@ def validate_style_reference(style_reference_path: Path, expected_sha256: str, g
         return source_image.convert('RGB').resize(tuple(generation_size), Image.LANCZOS), actual_sha256
 
 
-def validate_material_reference(material_reference_path: Path, expected_sha256: str, generation_size: list[int]):
-    """벽 재질용 불투명 참조의 해시와 형식을 검증한다."""
-    return validate_style_reference(material_reference_path, expected_sha256, generation_size)
 
 
-def validate_shape_reference(shape_reference_path: Path, expected_sha256: str, generation_size: list[int], tile_size: list[int]):
-    """투명 벽 형태 참조를 편집 입력과 최종 알파 마스크로 준비한다."""
-    from PIL import Image
-    resolved_reference_path = shape_reference_path.resolve()
-    actual_sha256 = hashlib.sha256(resolved_reference_path.read_bytes()).hexdigest()
-    if actual_sha256 != expected_sha256:
-        raise ValueError('형태 참조 SHA-256이 티켓과 다릅니다.')
-    with Image.open(resolved_reference_path) as source_image:
-        if source_image.mode != 'RGBA' or source_image.getextrema()[3] == (255, 255):
-            raise ValueError('형태 참조는 투명 영역이 있는 RGBA 이미지여야 합니다.')
-        shape_canvas = Image.new('RGBA', source_image.size, (240, 240, 240, 255))
-        shape_canvas.alpha_composite(source_image.convert('RGBA'))
-        generation_reference = shape_canvas.convert('RGB').resize(tuple(generation_size), Image.LANCZOS)
-        final_alpha_mask = source_image.getchannel('A').resize(tuple(tile_size), Image.LANCZOS)
-        return generation_reference, final_alpha_mask, actual_sha256
 
 
 def build_variant_prompt(ticket_values: dict, tile_role: str) -> str:
@@ -165,52 +125,8 @@ def build_variant_prompt(ticket_values: dict, tile_role: str) -> str:
     return f"Create one square flat orthographic 2D {role_description} surface pattern.{reference_instruction}{material_instruction}{shape_instruction}{door_instruction} {ticket_values['prompt'].strip()}{repeat_instruction} Surface pattern only: {prohibited_subjects}"
 
 
-def build_height_preview(tile_images: dict, tile_size: list[int], height_steps: int, preview_path: Path):
-    """바닥과 전면·측면 벽의 연결을 확인할 수 있는 결정적 미리보기를 만든다."""
-    from PIL import Image, ImageDraw
-    tile_width, tile_height = tile_size
-    preview_width = tile_width * 5
-    preview_height = tile_height * (height_steps + 4)
-    preview_image = Image.new('RGBA', (preview_width, preview_height), (31, 38, 52, 255))
-    ground_image = tile_images.get('ground')
-    wall_front_image = tile_images.get('wall-front')
-    wall_side_image = tile_images.get('wall-side')
-    if ground_image:
-        for grid_y in range(2):
-            for grid_x in range(3):
-                preview_image.alpha_composite(ground_image, (tile_width + grid_x * tile_width, tile_height + grid_y * tile_height))
-    for level_index in range(height_steps):
-        vertical_offset = tile_height * (3 + level_index)
-        if wall_front_image:
-            for grid_x in range(3):
-                preview_image.alpha_composite(wall_front_image, (tile_width + grid_x * tile_width, vertical_offset))
-        if wall_side_image:
-            preview_image.alpha_composite(wall_side_image, (0, vertical_offset))
-    preview_draw = ImageDraw.Draw(preview_image)
-    preview_draw.rectangle((0, 0, preview_width - 1, preview_height - 1), outline=(245, 186, 61, 255), width=2)
-    preview_draw.text((8, 8), f"{height_steps} step height preview", fill=(255, 255, 255, 255))
-    preview_image.save(preview_path)
 
 
-def write_tile_review_record(trial_output_root: Path, result_values: dict, ticket_file_path: Path, map_preview_record: dict | None = None):
-    """관리도구가 실행 폴더만으로 후보를 찾도록 검수 기록을 남긴다."""
-    variant_records = []
-    for current_variant_record in result_values['variants']:
-        current_tile_path = trial_output_root / current_variant_record['tile']
-        variant_records.append({'role': current_variant_record['role'], 'file': current_tile_path.name,
-                                'sha256': hashlib.sha256(current_tile_path.read_bytes()).hexdigest()})
-    preview_file_name = result_values['preview']
-    review_record_values = {'schemaVersion': 1, 'kind': 'qwen-terrain-tile-review',
-                            'assetId': result_values['asset_id'], 'status': result_values['status'],
-                            'modelId': result_values['model_id'], 'modelRevision': result_values['revision'],
-                            'tileSize': result_values['tile_size'], 'tileability': result_values['tileability'],
-                            'heightSteps': result_values['height_steps'], 'ticket': {'file': 'ticket.yaml', 'sha256': hashlib.sha256(ticket_file_path.read_bytes()).hexdigest()},
-                            'variants': variant_records,
-                            'preview': None if preview_file_name is None else {'file': preview_file_name, 'sha256': hashlib.sha256((trial_output_root / preview_file_name).read_bytes()).hexdigest()},
-                            'mapPreview': map_preview_record,
-                            'qualityWarnings': result_values['quality_warnings']}
-    (trial_output_root / 'tile-review.json').write_text(json.dumps(review_record_values, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    return review_record_values
 
 
 def execute_tile_set_generation(*, ticket_file_path, style_reference_path, trial_output_root, shape_reference_path=None, material_reference_path=None, map_preview_path=None):

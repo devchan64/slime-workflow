@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from generators.wan21_video_assets import inspect_files, prepare_files
+from generators.wan21_video_assets import inspect_files
 from generators.wan21_t2v import assets as t2v
 from generators.wan21_i2v import assets as i2v
 from generators.wan21_i2v import attack_lora
@@ -65,20 +65,6 @@ class Wan21AssetsTest(unittest.TestCase):
                 target=Path(directory)/'target';target.write_bytes(b'fixture');path.symlink_to(target)
                 self.assertFalse(t2v.inspect_boss_lora(path))
 
-    def test_prepare_uses_pinned_url_and_rechecks_files(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            data = b'model'
-            digest = hashlib.sha256(data).hexdigest()
-            entry = ('base/model', 'repo/name', 'a'*40, 'remote/model', len(data), digest)
-            def download(url, path, expected_digest, label, expected_total_bytes):
-                self.assertEqual(url, 'https://huggingface.co/repo/name/resolve/' + 'a'*40 + '/remote/model')
-                self.assertEqual((expected_digest, label, expected_total_bytes), (digest, 'profile/base/model', len(data)))
-                path.parent.mkdir(parents=True)
-                path.write_bytes(data)
-            with patch('workflow.common.model_http_download.download_verified_http', side_effect=download):
-                prepare_files(root, [entry], 'profile')
-            self.assertTrue(inspect_files(root, [entry]))
 
 
 if __name__ == '__main__': unittest.main()

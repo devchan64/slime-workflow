@@ -17,7 +17,7 @@ class HermesCaptureWorkerTests(unittest.TestCase):
             current_root_path=Path(current_directory_name)
             current_job_path=current_root_path/'job'
             current_job_path.mkdir()
-            (current_job_path/'request.json').write_text(json.dumps({'request_id':'request_123','service':'character-review','settings':{}}))
+            (current_job_path/'request.json').write_text(json.dumps({'request_id':'request_123','service':'map-review','settings':{'map':'ash-edge'}}))
             current_program_text="""import sys,time
 from pathlib import Path
 from workflow.domains.hermes_agent import capture_worker
@@ -32,6 +32,7 @@ def mock_probe_capture(*current_arguments,**current_keywords):
     print('PREPARING',flush=True)
     time.sleep(30)
 review_builder.build_block_map_review=mock_prepare_capture
+review_builder.build_registered_map_review=lambda current_map: None
 import urllib.request
 urllib.request.urlopen=mock_probe_capture
 sys.argv=['capture_worker','--job-dir',sys.argv[1]+'/job']
@@ -91,8 +92,7 @@ capture_worker.main_capture_worker_command()
 
     def test_worker_validates_inputs_dispatches_service_and_records_result(self):
         for current_service_name,current_settings_value,current_mock_path in (
-            ('map-review',{'map':'ash-edge'},'workflow.domains.map_review.capture.capture_map_review'),
-            ('character-review',{},'workflow.domains.character_review.capture.capture_character_review')):
+            ('map-review',{'map':'ash-edge'},'workflow.domains.map_review.capture.capture_map_review'),):
             with self.subTest(service=current_service_name),tempfile.TemporaryDirectory() as current_directory_name:
                 current_job_path=Path(current_directory_name)
                 (current_job_path/'request.json').write_text(json.dumps({'request_id':'request_123','service':current_service_name,'settings':current_settings_value}))
@@ -101,6 +101,16 @@ capture_worker.main_capture_worker_command()
                     self.assertEqual(execute_capture_worker_job(current_job_path),current_mock_result)
                     current_capture_mock.assert_called_once()
                 self.assertEqual(json.loads((current_job_path/'capture-result.json').read_text()),current_mock_result)
+
+    def test_worker_rejects_retired_character_capture(self):
+        with tempfile.TemporaryDirectory() as current_directory_name:
+            current_job_path=Path(current_directory_name)
+            (current_job_path/'request.json').write_text(json.dumps({'request_id':'request_123','service':'character-review','settings':{}}))
+            with patch('workflow.domains.map_review.capture.capture_map_review') as current_capture_mock:
+                with self.assertRaisesRegex(ValueError, '폐기'):
+                    execute_capture_worker_job(current_job_path)
+                current_capture_mock.assert_not_called()
+            self.assertFalse((current_job_path/'capture-result.json').exists())
 
     def test_worker_rejects_invalid_request_or_existing_result_before_dispatch(self):
         with tempfile.TemporaryDirectory() as current_directory_name:

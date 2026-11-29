@@ -7,19 +7,11 @@ from zoneinfo import ZoneInfo
 import argparse
 import fcntl
 import json
-import os
 import re
-import signal
-import shutil
-import subprocess
 import time
-import traceback
-import uuid
-from workflow.common.gpu_job_queue import launch_gpu_process
 from workflow.common.generation_cleanup import delete_generation_job_files
 
-from workflow.domains.character_animation.character_animation_assets import WORKFLOW_ROOT_DIRECTORY, prepare_animation_request, build_animation_catalog, load_animation_configuration
-from workflow.common.generation_records import write_record_atomically
+from workflow.domains.character_animation.character_animation_assets import WORKFLOW_ROOT_DIRECTORY, build_animation_catalog
 
 GENERATION_ROOT_DIRECTORY = WORKFLOW_ROOT_DIRECTORY/'.tmp/test/character-animation'
 GENERATION_HISTORY_DIRECTORY = GENERATION_ROOT_DIRECTORY/'history'
@@ -228,44 +220,7 @@ def execute_animation_command(operation_command_name,command_payload_value):
     raise ValueError('지원하지 않는 명령')
 
 def supervise_animation_generation(generation_job_identifier,inherited_lock_descriptor):
-    os.close(inherited_lock_descriptor)
-    inherited_lock_descriptor = None
-    generation_job_path = resolve_generation_directory(generation_job_identifier)
-    generation_final_record = {'status':'failed'}
-    generation_worker_process = None
-    try:
-        print(f'{datetime.now().isoformat()}/character-animation/start id={generation_job_identifier} root={generation_job_path}',flush=True)
-        generation_worker_process = launch_gpu_process([str(WORKFLOW_ROOT_DIRECTORY/'.venv/bin/python'),str(WORKFLOW_ROOT_DIRECTORY/'generators/animation/run_character_animation.py'),'--job-dir',str(generation_job_path)],generation_job_path,'character-animation',start_new_session=True)
-        heartbeat_clock_value = 0
-        while generation_worker_process.poll() is None:
-            if (generation_job_path/'cancel.request').exists():
-                os.killpg(generation_worker_process.pid,signal.SIGTERM)
-                try:generation_worker_process.wait(timeout=15)
-                except subprocess.TimeoutExpired:
-                    os.killpg(generation_worker_process.pid,signal.SIGKILL)
-                    generation_worker_process.wait()
-                break
-            if time.monotonic()-heartbeat_clock_value>=5:
-                progress_record_path = generation_job_path/'progress.json'
-                print(f'{datetime.now().isoformat()}/character-animation/heartbeat progress={progress_record_path.read_text() if progress_record_path.exists() else "준비 중"}',flush=True)
-                heartbeat_clock_value=time.monotonic()
-            time.sleep(.25)
-        generation_final_record = {'status':'cancelled' if (generation_job_path/'cancel.request').exists() else 'completed' if generation_worker_process.returncode==0 else 'failed','exit_code':generation_worker_process.returncode}
-        if generation_final_record['status']=='completed' and not (generation_job_path/'result.json').exists():
-            raise ValueError('작업이 결과 목록을 작성하지 않았습니다.')
-    except Exception as generation_execution_error:
-        generation_final_record={'status':'failed','error':str(generation_execution_error)}
-        traceback.print_exc()
-    finally:
-        if generation_worker_process is not None and generation_worker_process.poll() is None:
-            os.killpg(generation_worker_process.pid,signal.SIGKILL)
-            generation_worker_process.wait()
-        saved_execution_record = json.loads((generation_job_path/'status.json').read_text())
-        if saved_execution_record.get('error'): generation_final_record['error'] = saved_execution_record['error']
-        write_record_atomically(generation_job_path/'status.json',generation_final_record)
-        # 이력 인덱스는 생성 시에만 기록한다. 수동 초기화 뒤 자동 복원하지 않는다.
-        print(f'{datetime.now().isoformat()}/character-animation/end {generation_final_record}',flush=True)
-        if inherited_lock_descriptor is not None: os.close(inherited_lock_descriptor)
+    raise ValueError('AnyPose 기반 캐릭터 애니메이션 생성기는 폐기되었습니다.')
 
 if __name__=='__main__':
     execution_argument_parser=argparse.ArgumentParser()

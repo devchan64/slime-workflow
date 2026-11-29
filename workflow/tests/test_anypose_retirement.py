@@ -20,11 +20,9 @@ class AnyPoseRetirementTests(unittest.TestCase):
             self.assertNotIn('character-animation', [current_record['id'] for current_record in load_manager_page_records(current_source_path)])
 
     def test_generation_commands_fail_before_writes(self):
-        with patch.object(character_animation_jobs, 'prepare_animation_request') as current_prepare_mock:
-            for current_command_name in ('generate', 'resume', 'record-alpha-vnccs'):
-                with self.assertRaisesRegex(ValueError, '폐기'):
-                    character_animation_jobs.execute_animation_command(current_command_name, {})
-            current_prepare_mock.assert_not_called()
+        for current_command_name in ('generate', 'resume', 'record-alpha-vnccs'):
+            with self.assertRaisesRegex(ValueError, '폐기'):
+                character_animation_jobs.execute_animation_command(current_command_name, {})
 
     def test_anypose_prepare_and_direct_runtime_rejected(self):
         with self.assertRaisesRegex(ValueError, '폐기'):

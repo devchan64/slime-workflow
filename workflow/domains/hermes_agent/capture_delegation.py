@@ -20,6 +20,8 @@ def normalize_capture_delegation_request(current_service_name, current_request_p
 
 def prepare_capture_delegation_once(current_delegation_store, current_request_identifier, current_service_name, current_request_payload, current_submit_callback):
     """명시적으로 주입된 접수 함수만 사용하며 실제 GPU 작업을 직접 실행하지 않는다."""
+    if current_service_name == 'character-review':
+        raise ValueError('캐릭터 표현 검수 캡처 명령은 폐기되었습니다.')
     current_normalized_request = normalize_capture_delegation_request(current_service_name, current_request_payload)
     if not callable(current_submit_callback):
         raise ValueError('캡처 접수 함수가 필요합니다.')
