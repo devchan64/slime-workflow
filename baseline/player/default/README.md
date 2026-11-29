@@ -5,8 +5,8 @@
 - [휴식 16프레임 v3](default-rest-front-right-16frames-v3.png) · [기록](default-rest-front-right-16frames-v3.yaml): 8방향 시트를 외형 기준으로 보정한 사용자 지정 베이스라인. 프레임 좌표·앵커, 접지와 동작 연결은 추가 검수가 필요하다.
 - [전신 8방향 시트](default-eight-directions-v1.png) · [생성 기록](default-eight-directions-v1.yaml): 사용자 지정 기본 자료. 아래 행 두 번째의 방향과 참조 대비 신체 비율은 추가 검수가 필요하다.
 - [쇼트소드 전투 기본자세 · 오른쪽 방향 480p v1](480p-combat/default-shortsword-combat-right-480p-v1.png) · [생성 기록](480p-combat/default-shortsword-combat-right-480p-v1.yaml): 현행 기준. 왼손에 쇼트소드를 들고 화면 오른쪽의 허수아비를 바라보는 자세다.
+- [쇼트소드 허수아비 한손 내려베기와 복귀 · 12fps 프레임 시트](480p-combat/default-shortsword-dummy-downward-slash-return-480p-12fps-sheet-v1.png) · [배치 기록](480p-combat/default-shortsword-dummy-downward-slash-return-480p-12fps-sheet-v1.yaml): 24fps 생성 영상에서 일정 간격으로 추출한 46프레임을 8열×6행으로 배치했다. 기록에 기재된 GIF 파일은 보관되어 있지 않다.
 - [라이트아머 쇼트소드와 허수아비 대치 · 480p](480p-combat/default-shortsword-light-armor-combat-right-480p-v1.png) · [생성 기록](480p-combat/default-shortsword-light-armor-combat-right-480p-v1.yaml): 기본복장 허수아비 배치를 참조한 라이트아머 기준 자료.
-- [쇼트소드 사이드스텝 내려베기와 복귀 · 480p 영상](480p-combat/default-shortsword-sidestep-slash-return-right-480p-v1.mp4) · [생성 기록](480p-combat/default-shortsword-sidestep-slash-return-right-480p-v1.yaml): MiniMax H3 FL2VA 생성 결과를 보관한다. 동작과 반복 연결은 추가 검수가 필요하다.
 - [양손검 전투 기본자세 · 오른쪽 측면 480p](480p/default-two-handed-sword-combat-right-480p-v1.png) · [생성 기록](480p/default-two-handed-sword-combat-right-480p-v1.yaml): 기본복장 참조, 상단 20% 여백. 자세와 비율의 정밀 검수는 필요하다.
 - [창 전투 자세 · 오른쪽 측면 480p](480p/default-spear-combat-right-480p-v1.png) · [생성 기록](480p/default-spear-combat-right-480p-v1.yaml): 상단 20% 여백. 자세·방향·비율 검수 필요.
 - [도끼 전투 자세 · 오른쪽 측면 480p](480p/default-axe-combat-right-480p-v1.png) · [생성 기록](480p/default-axe-combat-right-480p-v1.yaml): 상단 20% 여백. 자세·방향·비율 검수 필요.

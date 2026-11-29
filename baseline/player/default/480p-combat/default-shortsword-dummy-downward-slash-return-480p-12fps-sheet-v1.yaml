@@ -1,0 +1,24 @@
+schema_version: 1
+description: 쇼트소드 허수아비 한손 내려베기와 복귀 · 480p 12fps 시트와 GIF
+status: 사용자 지정 보관 자료 · 동작 및 반복 연결 검수 필요
+date: '2026-11-28'
+image: default-shortsword-dummy-downward-slash-return-480p-12fps-sheet-v1.png
+image_sha256: b5201cedac5fd41f9355ccdbbfd5a09ba4ed88a52aa22e755ebcba032d21e80f
+gif: default-shortsword-dummy-downward-slash-return-480p-12fps-v1.gif
+gif_sha256: 060f10f7c2016ca7760985bf8f9ac96982462e32e02ed1c206dab8bf2373ba58
+source_job: 2026-11-28_12-09-36-0718bebb
+source_attempt: c0c4a88f73174f9bae864234383b5f48
+source_video_sha256: 23bccb72493c978f871bcab8e7e9eb520ee3a0f9cf79e5b46acdc60e86af5549
+frame_size: [832, 480]
+sheet_size: [6656, 2880]
+columns: 8
+rows: 6
+frame_count: 46
+empty_cells: 2
+source_fps: 24
+playback_fps: 12
+source_frames_zero_based: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90]
+notes:
+  - 원본 0~90프레임을 두 프레임 간격으로 추출; 시작부 동작은 유지하고 이후 반복 정지 구간 제거
+  - 왼쪽에서 오른쪽, 위에서 아래 순서이며 마지막 두 칸은 빈칸
+  - 셀 경계 및 시트 외곽에 회색 1px 선 표시
