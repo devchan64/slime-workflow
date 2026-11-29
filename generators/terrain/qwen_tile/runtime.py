@@ -1,19 +1,15 @@
 #!/usr/bin/env python3
-"""Qwen-Image-Edit-2511로 바닥·벽 타일 후보와 높이 미리보기를 만든다."""
+"""폐기된 타일 생성 차단과 기존 티켓·미리보기 검증."""
 from __future__ import annotations
 
 import hashlib
 import json
-import logging
 import re
-import subprocess
 import threading
-import time
 from pathlib import Path
 
 import yaml
 
-from .map_preview import read_map_preview_snapshot
 
 WORKFLOW_REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 FIXED_MODEL_IDENTIFIER = 'Qwen/Qwen-Image-Edit-2511'
@@ -220,129 +216,3 @@ def write_tile_review_record(trial_output_root: Path, result_values: dict, ticke
 def execute_tile_set_generation(*, ticket_file_path, style_reference_path, trial_output_root, shape_reference_path=None, material_reference_path=None, map_preview_path=None):
     """고정 Qwen 모델로 타일 역할별 후보와 이음새·높이 미리보기를 생성한다."""
     raise RuntimeError('Qwen Image Edit 2511 타일 생성기는 폐기되었습니다. 사용 가능한 FLUX 생성기를 확인하세요.')
-    from PIL import Image
-    ticket_file_path = Path(ticket_file_path).resolve()
-    trial_output_root = Path(trial_output_root).resolve()
-    if not trial_output_root.is_relative_to((WORKFLOW_REPOSITORY_ROOT / '.tmp').resolve()):
-        raise ValueError('후보 출력은 워크플로우 .tmp 하위만 허용합니다.')
-    if trial_output_root.exists() and any(trial_output_root.iterdir()):
-        raise FileExistsError('기존 실행을 덮어쓸 수 없습니다. 새 실행 경로를 사용하세요.')
-    ticket_values = validate_tile_set_ticket(read_tile_set_ticket(ticket_file_path))
-    reference_image, reference_sha256 = validate_style_reference(Path(style_reference_path), ticket_values['style_reference_sha256'], ticket_values['generation_size'])
-    shape_reference_image = None
-    final_alpha_mask = None
-    shape_reference_sha256 = None
-    if 'shape_reference_id' in ticket_values:
-        if shape_reference_path is None:
-            raise ValueError('형태 참조가 티켓에 있으므로 --shape-reference가 필요합니다.')
-        shape_reference_image, final_alpha_mask, shape_reference_sha256 = validate_shape_reference(Path(shape_reference_path), ticket_values['shape_reference_sha256'], ticket_values['generation_size'], ticket_values['tile_size'])
-    elif shape_reference_path is not None:
-        raise ValueError('형태 참조 입력에는 티켓의 형태 참조 기록이 필요합니다.')
-    material_reference_image = None
-    material_reference_sha256 = None
-    if 'material_reference_id' in ticket_values:
-        if material_reference_path is None:
-            raise ValueError('재질 참조가 티켓에 있으므로 --material-reference가 필요합니다.')
-        material_reference_image, material_reference_sha256 = validate_material_reference(Path(material_reference_path), ticket_values['material_reference_sha256'], ticket_values['generation_size'])
-    elif material_reference_path is not None:
-        raise ValueError('재질 참조 입력에는 티켓의 재질 참조 기록이 필요합니다.')
-    map_preview_snapshot = None
-    map_preview_sha256 = None
-    if map_preview_path is not None:
-        map_preview_snapshot, map_preview_sha256 = read_map_preview_snapshot(Path(map_preview_path))
-    if not PIPELINE_EXECUTION_LOCK.acquire(blocking=False):
-        raise RuntimeError('동시 Qwen 타일 추론은 허용하지 않습니다.')
-    trial_output_root.mkdir(parents=True, exist_ok=False)
-    logger_name_value = f"qwen-tile.{trial_output_root.name}"
-    execution_logger = logging.getLogger(logger_name_value)
-    execution_logger.setLevel(logging.INFO)
-    execution_logger.propagate = False
-    for log_handler in (logging.FileHandler(trial_output_root / 'execution.log'), logging.StreamHandler()):
-        log_handler.setFormatter(logging.Formatter('%(asctime)s/qwen-tile/%(message)s'))
-        execution_logger.addHandler(log_handler)
-    run_started_time = time.monotonic()
-    progress_state = {'stage': 'imports', 'role': '-', 'step': 0}
-    heartbeat_stop_event = threading.Event()
-
-    def emit_progress_heartbeat():
-        while not heartbeat_stop_event.wait(5):
-            try:
-                gpu_result = subprocess.run(['amd-smi', 'metric', '-m', '--json'], check=True, capture_output=True, text=True, timeout=3)
-                execution_logger.info('heartbeat stage=%s role=%s step=%s/%s elapsed=%.0fs gpu=%s', progress_state['stage'], progress_state['role'], progress_state['step'], FIXED_INFERENCE_STEPS, time.monotonic() - run_started_time, gpu_result.stdout.strip())
-            except (OSError, subprocess.SubprocessError):
-                execution_logger.exception('heartbeat GPU 상태 조회 실패')
-
-    heartbeat_thread = threading.Thread(target=emit_progress_heartbeat, daemon=True)
-    heartbeat_thread.start()
-    try:
-        import diffusers
-        import torch
-        from diffusers import QwenImageEditPlusPipeline
-        from diffusers.pipelines.qwenimage import pipeline_qwenimage_edit_plus as qwen_pipeline_module
-        if not getattr(torch.version, 'hip', None) or not torch.cuda.is_available():
-            raise RuntimeError('ROCm PyTorch 또는 AMD GPU를 사용할 수 없어 중단합니다. CPU 추론은 지원하지 않습니다.')
-        if diffusers.__version__ != '0.37.0':
-            raise RuntimeError('검증한 diffusers 0.37.0 환경에서만 실행합니다.')
-        if not (FIXED_MODEL_DIRECTORY / 'model_index.json').is_file():
-            raise FileNotFoundError(f'모델 준비 필요: model_id={FIXED_MODEL_IDENTIFIER} model_path={FIXED_MODEL_DIRECTORY}')
-        generation_width, generation_height = ticket_values['generation_size']
-        original_vae_area = qwen_pipeline_module.VAE_IMAGE_SIZE
-        qwen_pipeline_module.VAE_IMAGE_SIZE = generation_width * generation_height
-        execution_logger.info('load model_id=%s revision=%s path=%s', FIXED_MODEL_IDENTIFIER, FIXED_MODEL_REVISION, FIXED_MODEL_DIRECTORY)
-        image_edit_pipeline = QwenImageEditPlusPipeline.from_pretrained(str(FIXED_MODEL_DIRECTORY), torch_dtype=torch.bfloat16, local_files_only=True, low_cpu_mem_usage=True)
-        from generators.common.numerical_guard import check_denoise_latents, install_vae_decode_guard
-        install_vae_decode_guard(image_edit_pipeline.vae, torch)
-        image_edit_pipeline.to('cuda')
-        image_edit_pipeline.vae.enable_slicing()
-        image_edit_pipeline.vae.enable_tiling()
-        generated_tile_images = {}
-        generated_records = []
-        for role_index, tile_role in enumerate(ticket_values['tile_variants']):
-            prompt_text = build_variant_prompt(ticket_values, tile_role)
-            progress_state.update({'stage': 'inference', 'role': tile_role, 'step': 0})
-            execution_logger.info('inference role=%s size=%sx%s steps=%s', tile_role, generation_width, generation_height, FIXED_INFERENCE_STEPS)
-            def record_denoise_progress(pipeline_instance, step_index, timestep_value, callback_values):
-                check_denoise_latents(callback_values, torch, f'지형 {tile_role} 스텝 {step_index + 1} 잠재값')
-                progress_state['step'] = step_index + 1
-                execution_logger.info('denoise role=%s step=%s/%s', tile_role, step_index + 1, FIXED_INFERENCE_STEPS)
-                return callback_values
-            with torch.inference_mode():
-                input_reference_images = ([material_reference_image] if material_reference_image else ([shape_reference_image, reference_image] if shape_reference_image else [reference_image]))
-                output_image = image_edit_pipeline(image=input_reference_images, prompt=prompt_text, negative_prompt='text, watermark, character, person, interface, grid', width=generation_width, height=generation_height, num_inference_steps=FIXED_INFERENCE_STEPS, true_cfg_scale=FIXED_TRUE_CFG_SCALE, guidance_scale=FIXED_GUIDANCE_SCALE, generator=torch.Generator(device='cuda').manual_seed(FIXED_GENERATOR_SEED + role_index), callback_on_step_end=record_denoise_progress).images[0]
-            candidate_path = trial_output_root / f'{tile_role}-candidate.png'
-            final_path = trial_output_root / f'{tile_role}.png'
-            output_image.convert('RGBA').save(candidate_path)
-            final_image = output_image.convert('RGBA').resize(tuple(ticket_values['tile_size']), Image.LANCZOS)
-            if final_alpha_mask is not None and ticket_values['apply_shape_alpha']:
-                final_image.putalpha(final_alpha_mask)
-            final_image.save(final_path)
-            generated_tile_images[tile_role] = final_image
-            generated_records.append({'role': tile_role, 'prompt_sha256': hashlib.sha256(prompt_text.encode()).hexdigest(), 'candidate': candidate_path.name, 'tile': final_path.name, 'seed': FIXED_GENERATOR_SEED + role_index})
-            (trial_output_root / f'{tile_role}-prompt.txt').write_text(prompt_text + '\n', encoding='utf-8')
-        if ticket_values['acceptance']['seam_check']:
-            preview_tile_images = dict(generated_tile_images)
-            if 'ground' not in preview_tile_images:
-                preview_tile_images['ground'] = reference_image.convert('RGBA').resize(tuple(ticket_values['tile_size']), Image.LANCZOS)
-            build_height_preview(preview_tile_images, ticket_values['tile_size'], ticket_values['height_steps'], trial_output_root / 'height-preview.png')
-        (trial_output_root / 'ticket.yaml').write_text(ticket_file_path.read_text(encoding='utf-8'), encoding='utf-8')
-        result_values = {'status': 'candidate-needs-user-review', 'asset_id': ticket_values['asset_id'], 'model_id': FIXED_MODEL_IDENTIFIER, 'revision': FIXED_MODEL_REVISION, 'generation_size': ticket_values['generation_size'], 'tile_size': ticket_values['tile_size'], 'tileability': ticket_values['tileability'], 'height_steps': ticket_values['height_steps'], 'style_reference_id': ticket_values['style_reference_id'], 'style_reference_path': str(Path(style_reference_path).resolve()), 'style_reference_sha256': reference_sha256, 'material_reference_id': ticket_values.get('material_reference_id'), 'material_reference_path': str(Path(material_reference_path).resolve()) if material_reference_path else None, 'material_reference_sha256': material_reference_sha256, 'shape_reference_id': ticket_values.get('shape_reference_id'), 'shape_reference_path': str(Path(shape_reference_path).resolve()) if shape_reference_path else None, 'shape_reference_sha256': shape_reference_sha256, 'shape_alpha_applied': final_alpha_mask is not None and ticket_values.get('apply_shape_alpha', False), 'steps': FIXED_INFERENCE_STEPS, 'true_cfg_scale': FIXED_TRUE_CFG_SCALE, 'guidance_scale': FIXED_GUIDANCE_SCALE, 'seed': FIXED_GENERATOR_SEED, 'execution_device': 'cuda', 'compute_backend': 'rocm', 'elapsed_seconds': round(time.monotonic() - run_started_time, 2), 'variants': generated_records, 'preview_ground': 'generated-ground' if 'ground' in generated_tile_images else 'style-reference-resize', 'preview': 'height-preview.png' if ticket_values['acceptance']['seam_check'] else None, 'quality_warnings': ['이음새와 높이 변화 미리보기를 검수한 뒤에만 정식 에셋으로 채택합니다.']}
-        (trial_output_root / 'result.json').write_text(json.dumps(result_values, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-        map_preview_record = None
-        if map_preview_snapshot is not None:
-            (trial_output_root / 'map-preview.yaml').write_text(Path(map_preview_path).read_text(encoding='utf-8'), encoding='utf-8')
-            map_preview_record = {'file': 'map-preview.yaml', 'sha256': map_preview_sha256, 'mapId': map_preview_snapshot['mapId'], 'targetCells': map_preview_snapshot['targetCells']}
-        write_tile_review_record(trial_output_root, result_values, ticket_file_path, map_preview_record)
-        execution_logger.info('complete preview=%s', result_values['preview'])
-        return result_values
-    except Exception:
-        execution_logger.exception('failed stage=%s role=%s', progress_state['stage'], progress_state['role'])
-        raise
-    finally:
-        if 'qwen_pipeline_module' in locals() and 'original_vae_area' in locals():
-            qwen_pipeline_module.VAE_IMAGE_SIZE = original_vae_area
-        heartbeat_stop_event.set()
-        heartbeat_thread.join(timeout=4)
-        for log_handler in list(execution_logger.handlers):
-            log_handler.close()
-            execution_logger.removeHandler(log_handler)
-        PIPELINE_EXECUTION_LOCK.release()
