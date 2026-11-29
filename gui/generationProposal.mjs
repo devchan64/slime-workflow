@@ -48,8 +48,3 @@ export function funProposalInputs(defaults,proposal){
   if(proposal?.service!=='wan22-fun-control' || proposal.mode!=='pose_video' || typeof proposal.prompt!=='string' || !proposal.prompt.trim())throw new Error('이 도구는 처리된 포즈 영상 제안만 입력으로 불러올 수 있습니다.');
   return {...defaults,prompt:proposal.prompt};
 }
-export function wan21ProposalInputs(defaults,proposal,service){
-  const expected=service==='wan21-t2v'?'text':service==='wan21-i2v'?'first_frame':null;
-  if(!expected || proposal?.service!==service || proposal.mode!==expected || typeof proposal.prompt!=='string' || !proposal.prompt.trim())throw new Error('제안한 영상 입력을 확인할 수 없습니다.');
-  return {...defaults,prompt:proposal.prompt};
-}

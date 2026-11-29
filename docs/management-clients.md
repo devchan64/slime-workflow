@@ -59,7 +59,7 @@ MoMask 명령과 생성기는 폐기되어 실행할 수 없으며 헤르메스�
 
 ## AnyPose 애니메이션 생성기 폐기
 
-2026-10-09부터 AnyPose 기반 캐릭터 애니메이션 생성기와 기록 화면을 폐기했다. 메뉴에서 제거하며 이전 화면 주소는 HTTP 410을 반환한다. `character-animation`의 `generate`·`resume`·`record-alpha-vnccs`는 폐기 오류로 거절하고 헤르메스 서비스 명령 목록에서 제외한다. AnyPose 직접 추론·LoRA 준비도 차단한다. 공유 Lightning은 AnyPose 가중치 없이 별도 검증한다.
+2026-10-09부터 AnyPose 기반 캐릭터 애니메이션 생성기와 기록 화면을 폐기했다. 메뉴에서 제거하며 이전 화면 주소는 HTTP 410을 반환한다. `character-animation`의 `generate`·`resume`·`record-alpha-vnccs`는 폐기 오류로 거절하고 헤르메스 서비스 명령 목록에서 제외한다. AnyPose 직접 추론·LoRA 준비도 차단한다. Qwen 2511 전용 Lightning 검사 코드는 사용처가 없어 제거했다.
 
 기존 `.tmp/test/character-animation/`의 작업·결과·로그·이력을 사용자 지시에 따라 삭제했다. 등록 에셋·스프라이트 편집기 작업·앵커 기록·VNCCS 원본 실험은 보존한다. `character-animation` 서비스의 스프라이트·앵커 편집 명령은 계속 제공한다. HY-Motion과 VNCCS 포즈 변환도 이후 폐기되었다. 구형 생성·재개·배치 사용법은 이 안내에서 제거했다.
 

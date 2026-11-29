@@ -2,7 +2,7 @@
 
 
 def validate_adapter_files(**retired_adapter_options):
-    raise ValueError('AnyPose LoRA는 폐기되었습니다. Lightning은 lightning 모듈을 사용하세요.')
+    raise ValueError('AnyPose LoRA는 폐기되었습니다.')
 
 
 def prepare_anypose_models():

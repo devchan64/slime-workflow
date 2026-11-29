@@ -34,12 +34,12 @@ test('영상 작업 ID는 서버 이력 형식과 정확히 일치해야 한다'
 });
 
 test('Wan 영상 화면은 사용자가 수정 후 비운 프롬프트를 늦은 제안으로 채우지 않는다',async()=>{
- for(const name of ['I2VPage.jsx','Wan21VideoPage.jsx'])for(const edited of [false,true]){
+ for(const name of ['I2VPage.jsx'])for(const edited of [false,true]){
   const source=readFileSync(new URL('../../gui/'+name,import.meta.url),'utf8');
   const start=source.indexOf('  useEffect(()=>{\n    let active=true;\n    const controller=new AbortController();\n    (async()=>{try{\n      const scope=generationProposalScope');
   const end=source.indexOf('  async function readSavedInput(',start),code=source.slice(start,end);
   let resolve,cleanup,signal,settings={prompt:''};
-  const context=vm.createContext({AbortController,useEffect:fn=>cleanup=fn(),location:{search:''},session:'session',service:'wan22-i2v',promptEdited:{current:false},generationProposalScope:()=>({}),readGenerationProposal:(_command,_scope,options)=>(signal=options.signal,new Promise(done=>resolve=done)),managementCommand:()=>{},wan21ProposalInputs:(_defaults,p)=>p,setSettings:fn=>settings=fn(settings),setError:()=>{}});
+  const context=vm.createContext({AbortController,useEffect:fn=>cleanup=fn(),location:{search:''},session:'session',service:'wan22-i2v',promptEdited:{current:false},generationProposalScope:()=>({}),readGenerationProposal:(_command,_scope,options)=>(signal=options.signal,new Promise(done=>resolve=done)),managementCommand:()=>{},setSettings:fn=>settings=fn(settings),setError:()=>{}});
   vm.runInContext(code,context);
   if(edited){context.field('prompt','직접 입력');context.field('prompt','');}
   resolve({service:'wan22-i2v',mode:'first_frame',prompt:'제안'});await new Promise(done=>setImmediate(done));
@@ -49,18 +49,18 @@ test('Wan 영상 화면은 사용자가 수정 후 비운 프롬프트를 늦은
 });
 
 test('Wan 제안 조회 중 화면 종료는 신호를 중단하고 늦은 입력을 무시한다',async()=>{
- for(const name of ['I2VPage.jsx','Wan21VideoPage.jsx']){
+ for(const name of ['I2VPage.jsx']){
   const source=readFileSync(new URL('../../gui/'+name,import.meta.url),'utf8');
   const start=source.indexOf('  useEffect(()=>{\n    let active=true;\n    const controller=new AbortController();\n    (async()=>{try{\n      const scope=generationProposalScope');
   const end=source.indexOf('  async function readSavedInput(',start);let cleanup,signal,resolve,updates=0;
-  const context=vm.createContext({AbortController,useEffect:fn=>cleanup=fn(),location:{search:''},session:'s',service:'wan22-i2v',promptEdited:{current:false},generationProposalScope:()=>({}),readGenerationProposal:(_command,_scope,options)=>(signal=options.signal,new Promise(done=>resolve=done)),managementCommand:()=>{},wan21ProposalInputs:(_defaults,p)=>p,setSettings:()=>updates++,setError:()=>updates++});
+  const context=vm.createContext({AbortController,useEffect:fn=>cleanup=fn(),location:{search:''},session:'s',service:'wan22-i2v',promptEdited:{current:false},generationProposalScope:()=>({}),readGenerationProposal:(_command,_scope,options)=>(signal=options.signal,new Promise(done=>resolve=done)),managementCommand:()=>{},setSettings:()=>updates++,setError:()=>updates++});
   vm.runInContext(source.slice(start,end),context);cleanup();resolve({service:'wan22-i2v',mode:'first_frame',prompt:'제안'});await new Promise(done=>setImmediate(done));
   assert.equal(signal.aborted,true,name);assert.equal(updates,0,name);
  }
 });
 
 test('Wan I2V 저장 입력은 중단을 무시하는 요청과 본문 읽기도 시간 초과한다',async()=>{
- for(const name of ['I2VPage.jsx','Wan21VideoPage.jsx'])for(const stage of ['request','json']){
+ for(const name of ['I2VPage.jsx'])for(const stage of ['request','json']){
   const source=readFileSync(new URL('../../gui/'+name,import.meta.url),'utf8');
   const code=source.slice(source.indexOf('  async function readSavedInput('),source.indexOf('  function restoreSavedInput('));
   let timer,resolve;const delayed=new Promise(done=>resolve=done);
@@ -71,7 +71,7 @@ test('Wan I2V 저장 입력은 중단을 무시하는 요청과 본문 읽기도
 });
 
 test('Wan I2V 저장 입력 적용은 조회 중 변경된 입력과 이미지 선택을 보존한다',()=>{
- for(const name of ['I2VPage.jsx','Wan21VideoPage.jsx'])for(const condition of ['unchanged','settings','file','selection','checking','review']){
+ for(const name of ['I2VPage.jsx'])for(const condition of ['unchanged','settings','file','selection','checking','review']){
   const source=readFileSync(new URL('../../gui/'+name,import.meta.url),'utf8');
   const code=source.slice(source.indexOf('  function restoreSavedInput('),source.indexOf('  async function review('));
   const settings={prompt:'현재'},file={},start={settings,file,busy:false,pending:null};
@@ -85,7 +85,7 @@ test('Wan I2V 저장 입력 적용은 조회 중 변경된 입력과 이미지 �
 });
 
 test('Wan 영상 검토는 중복 확인을 막고 시간 초과 또는 입력 변경 시 기존 입력을 유지한다',async()=>{
- for(const name of ['I2VPage.jsx','Wan21VideoPage.jsx'])for(const outcome of ['timeout','changed','success']){
+ for(const name of ['I2VPage.jsx'])for(const outcome of ['timeout','changed','success']){
   const source=readFileSync(new URL('../../gui/'+name,import.meta.url),'utf8');
   const code=source.slice(source.indexOf('  async function review(event)'),source.indexOf('  async function submit()'));
   const settings={prompt:'동작'},file={};let finish,timer,calls=0,busy=false,error='',pending=null;
@@ -98,16 +98,8 @@ test('Wan 영상 검토는 중복 확인을 막고 시간 초과 또는 입력 �
  }
 });
 
-test('Wan 2.1 텍스트 검토는 이미지 변환 없이 입력을 보존해 검토한다',async()=>{
- const source=readFileSync(new URL('../../gui/Wan21VideoPage.jsx',import.meta.url),'utf8');
- const code=source.slice(source.indexOf('  async function review(event)'),source.indexOf('  async function submit()'));
- const settings={prompt:'동작'},file=null;let pending=null,calls=0;
- const context=vm.createContext({AbortController,untilAborted,document:{activeElement:{}},settings,file,currentInput:{current:{settings,file}},isImage:false,busy:false,pending:null,inputReasons:[],imageChecking:{current:false},imageSelectionRevision:{current:0},reviewRequest:{current:null},reviewOrigin:{current:null},setTimeout:()=>1,clearTimeout:()=>{},setError:()=>{},setBusy:()=>{},setPending:value=>pending=value,referencePng:()=>calls++});
- vm.runInContext(code,context);await context.review({preventDefault(){}});assert.equal(calls,0);assert.equal(pending.prompt,'동작');assert.equal(pending.images.length,0);
-});
-
 test('Wan 영상 검토 중 화면 종료는 늦은 이미지 결과를 적용하지 않는다',async()=>{
- for(const name of ['I2VPage.jsx','Wan21VideoPage.jsx']){
+ for(const name of ['I2VPage.jsx']){
   const source=readFileSync(new URL('../../gui/'+name,import.meta.url),'utf8');
   const code=source.slice(source.indexOf('  async function review(event)'),source.indexOf('  async function submit()'));
   const cleanup=source.match(/useEffect\(\(\)=>\(\)=>\{reviewRequest\.current\?\.abort\(\);reviewRequest\.current=null;\},\[\]\);/)[0];
@@ -119,7 +111,7 @@ test('Wan 영상 검토 중 화면 종료는 늦은 이미지 결과를 적용�
 });
 
 test('Wan 영상 접수는 중복을 막고 처리 표시를 유지하며 불확실한 응답에 이력 확인을 안내한다',async()=>{
- for(const name of ['I2VPage.jsx','Wan21VideoPage.jsx'])for(const outcome of ['timeout','invalid','success']){
+ for(const name of ['I2VPage.jsx'])for(const outcome of ['timeout','invalid','success']){
   const source=readFileSync(new URL('../../gui/'+name,import.meta.url),'utf8');
   const code=source.slice(source.indexOf('  async function submit()'),source.indexOf('  return <article'));
   let resolve,timer,calls=0,pending={action:'generate'},busy=false,error='',notice='',job='';
@@ -132,7 +124,7 @@ test('Wan 영상 접수는 중복을 막고 처리 표시를 유지하며 불확
 });
 
 test('Wan 검토 취소는 사라진 초점만 입력으로 돌리고 사용자가 이동한 초점은 유지한다',()=>{
- for(const name of ['I2VPage.jsx','Wan21VideoPage.jsx'])for(const moved of [false,true]){
+ for(const name of ['I2VPage.jsx'])for(const moved of [false,true]){
   const source=readFileSync(new URL('../../gui/'+name,import.meta.url),'utf8');
   const code=source.slice(source.indexOf('  function cancelReview()'),source.indexOf('  async function submit()'));
   const body={},close={},other={};let frame,focused=0,pending={};const document={body,activeElement:close};
