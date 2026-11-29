@@ -27,6 +27,7 @@ export default function GenerationProgress({job,jobId,service,live,supportsProgr
     {observed ? <div className="generation-stage">
       {unmeasured ? <p>{unmeasured} · 이 단계의 진행률은 제공되지 않습니다.</p> : <><p>{stageName} · 단계 진행 {observed.step}/{observed.total} (전체 작업 진행률과 별개)</p>
       <progress aria-label={`${jobId ? jobId+' · ' : ''}${stageName} 단계 진행`} aria-valuetext={`${observed.step} / ${observed.total}`} max={observed.total} value={observed.step}/></>}
+      {service==="minimax-h3-ref2va" && observed.stage==="reference_vae_encode" && job.referenceEncoding && <p>{job.referenceEncoding.completed!==null && <>완료된 인코딩 조각 · {job.referenceEncoding.completed}개 · </>}{job.referenceEncoding.elapsed!==null && <>작업 시작 후 경과 · {Math.floor(job.referenceEncoding.elapsed/60)}분 {Math.floor(job.referenceEncoding.elapsed%60)}초</>}</p>}
       <p>관측 범위 · {observed.scope || '현재 단계'}</p>{showObservationTime(observed.updatedAt,queryTime) && <p>단계 관측 · {time(observed.updatedAt)}</p>}
       {running && inference && !unmeasured && <p>추론 종료 예상 · {showObservationTime(observed.updatedAt,queryTime) || completionPassed(inference.completion,queryTime) ? "이전 관측이거나 예상 시각이 지났습니다. 최신 진행을 확인하세요." : Number.isFinite(inference.remaining) && inference.remaining>=0 && validInferenceCompletion(inference.completion) ? `조회 시점 기준 약 ${Math.ceil(inference.remaining/60)}분 후 (${time(inference.completion)})` : "계산 중 · 유효한 추론 예상 정보를 기다리는 중입니다."}<br/>
         {inference.basis} · 표본 {inference.samples}개<br/>{inference.scope}</p>}

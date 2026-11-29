@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createRequire,Module} from 'node:module';
 import {fileURLToPath} from 'node:url';
-import {observedGenerationProgress,validInferenceCompletion,generationProgressSummary} from '../../gui/generationProgressModel.mjs';
+import {observedGenerationProgress,validInferenceCompletion,generationProgressSummary,ref2vaEncodingObservation} from '../../gui/generationProgressModel.mjs';
 assert.equal(observedGenerationProgress({worker_progress:{stage:'inference',step:1,total:2,updated_at:'2026-11-25T00:00:00Z',scope:{unexpected:true}}}).scope,undefined);
 assert.equal(generationProgressSummary({stage:'reference_vae_encode',step:0,total:8}),'참조 영상 인코딩');
 assert.equal(generationProgressSummary({stage:'inference',step:3,total:8}),'단계 3/8');
@@ -51,3 +51,7 @@ assert.equal(validInferenceCompletion('not-a-date'),false);
 assert.equal(validInferenceCompletion(null),false);
 assert.equal(observedGenerationProgress({progress_event:{...estimated,'generation.estimate.scope':'  '}}).estimate,null);
 assert.equal(observedGenerationProgress({progress_event:{...estimated,'generation.estimate.sample_count':Number.MAX_SAFE_INTEGER+1}}).estimate,null);
+
+assert.deepEqual(ref2vaEncodingObservation({status:'running',worker_metrics:{stage:'reference_vae_encode',elapsed_seconds:125},log:'REF2VA_VAE_CLIP_DONE 3 seconds=60.98\nREF2VA_VAE_CLIP_START 4'}),{elapsed:125,completed:3});
+assert.equal(ref2vaEncodingObservation({status:'completed',worker_metrics:{stage:'reference_vae_encode'}}),null);
+assert.deepEqual(ref2vaEncodingObservation({status:'running',worker_metrics:{stage:'reference_vae_encode',elapsed_seconds:-1},log:'malformed'}),{elapsed:null,completed:null});

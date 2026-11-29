@@ -35,7 +35,8 @@ class Ref2VAContractTest(unittest.TestCase):
         job = '2026-11-24_22-18-44-dd9b846b'
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory); target = root / job; target.mkdir()
-            saved = save_video_input(target, self.request)
+            from workflow.domains.image.three_reference_generation import save_three_reference_inputs
+            saved = save_video_input(target, save_three_reference_inputs(target, self.request))
             (target / 'request.json').write_text(json.dumps(saved))
             with patch('workflow.generators.minimax_h3_ref2va.contracts.validate_video_content'):
                 restored = load_saved_input(root, job)
@@ -43,6 +44,26 @@ class Ref2VAContractTest(unittest.TestCase):
                 (target / 'edit-video.mp4').write_bytes(b'changed')
                 with self.assertRaises(ValueError):
                     load_saved_input(root, job)
+
+    def test_image_reference_validated_saved_and_restored(self):
+        import io, json
+        from PIL import Image
+        from workflow.domains.image.three_reference_generation import save_three_reference_inputs
+        from workflow.domains.minimax_h3_ref2va.input_restore import load_saved_input
+        image = io.BytesIO(); Image.new('RGB', (8, 8), 'white').save(image, format='PNG')
+        encoded = base64.b64encode(image.getvalue()).decode()
+        request = {**self.request, 'images': [encoded]}
+        job = '2026-11-24_22-18-44-dd9b846b'
+        with tempfile.TemporaryDirectory() as directory, patch('workflow.generators.minimax_h3_ref2va.contracts.validate_video_content'):
+            root = Path(directory); target = root / job; target.mkdir()
+            validated = validate_request(request)
+            saved = save_video_input(target, save_three_reference_inputs(target, validated))
+            (target / 'request.json').write_text(json.dumps(saved))
+            self.assertEqual(load_saved_input(root, job)['request']['images'], [encoded])
+            (target / 'reference-1.png').write_bytes(b'changed')
+            with self.assertRaises(ValueError): load_saved_input(root, job)
+        with patch('workflow.generators.minimax_h3_ref2va.contracts.validate_video_content'):
+            with self.assertRaises(ValueError): validate_request({**request, 'images': [encoded] * 10})
 
     def test_rejects_wrong_settings_and_bad_video(self):
         for key, value in [('frames', 123), ('seed', True), ('images', ['image']),
@@ -73,9 +94,9 @@ class Ref2VAIntegrationTest(unittest.TestCase):
 
     def test_contiguous_attention_accepts_prompt_length_variation_only_in_bounded_shape(self):
         from workflow.generators.minimax_h3_ref2va.contiguous_attention import is_supported_self_attention_shape
-        for length in (1, 2751, 29999, 31965, 32025, 32768):
+        for length in (1, 2751, 29999, 31965, 32025, 32768, 45985):
             self.assertTrue(is_supported_self_attention_shape((1,length,56,128)))
-        for shape in ((1,0,56,128),(1,32769,56,128),(2,32025,56,128),
+        for shape in ((1,0,56,128),(1,32769,56,128),(1,45984,56,128),(1,45986,56,128),(2,32025,56,128),
                       (1,32025,55,128),(1,32025,56,64),(32025,56,128)):
             self.assertFalse(is_supported_self_attention_shape(shape))
 
@@ -110,6 +131,10 @@ class Ref2VAIntegrationTest(unittest.TestCase):
         selected = select_video_proposal(parsed, {'prompt': 'MiniMax Ref2VA 영상 편집', 'minimax_preferred': True})
         self.assertEqual(selected['service'], service)
         self.assertIn(service, HERMES_VIDEO_SERVICES)
+        from workflow.common.management_gateway import resolve_management_command
+        from workflow.domains.hermes_agent.priority_observer import validate_hermes_priority_target
+        self.assertEqual(resolve_management_command(service, 'prioritize', {'id':'2026-11-24_22-18-44-dd9b846b'}), ('POST', '/minimax-h3-ref2va/history/2026-11-24_22-18-44-dd9b846b/prioritize'))
+        validate_hermes_priority_target(service, '2026-11-24_22-18-44-dd9b846b')
         self.assertEqual(make_hermes_video_manager(service).route_prefix_value, '/' + service)
         self.assertTrue(any(page['id'] == service + '-generator' and page['uiMode'] == 'react' for page in DEFAULT_PAGE_RECORDS))
 

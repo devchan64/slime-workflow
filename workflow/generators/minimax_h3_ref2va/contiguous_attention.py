@@ -4,8 +4,8 @@ from pathlib import Path
 
 
 def is_supported_self_attention_shape(shape):
-    """실제 검증된 480p 모델의 배치·헤드 구성과 길이 상한."""
-    return len(shape) == 4 and shape[0] == 1 and 1 <= shape[1] <= 32768 and shape[2:] == (56, 128)
+    """기존 허용 범위와 혼합 참조에서 관측된 45,985 토큰 형상."""
+    return len(shape) == 4 and shape[0] == 1 and (1 <= shape[1] <= 32768 or shape[1] == 45985) and shape[2:] == (56, 128)
 
 
 def install_contiguous_attention(attempt, torch):

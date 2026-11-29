@@ -203,7 +203,8 @@ ARCHIVED_QWEN_IMAGE_SERVICES = frozenset(SOURCE_HISTORY_ARCHIVED_IMAGE_SERVICES)
 for current_service_name in SOURCE_HISTORY_GENERATOR_SERVICES:
     if current_service_name != 'writer-agent':
         MANAGEMENT_SERVICE_COMMANDS[current_service_name] += ('history-observe',)
-MANAGEMENT_SERVICE_COMMANDS['minimax-h3-i2v'] += ('prioritize',)
+for _minimax_video_service in ('minimax-h3-i2v', 'minimax-h3-ref2va'):
+    MANAGEMENT_SERVICE_COMMANDS[_minimax_video_service] += ('prioritize',)
 
 
 def inspect_management_policy_rejection(service_command_name, operation_command_name):
@@ -214,9 +215,9 @@ def inspect_management_policy_rejection(service_command_name, operation_command_
         return 'Wan 2.1 모델 준비 기능은 폐기되었습니다.'
     if service_command_name=='map-assets' and operation_command_name=='database-restore':
         return '폐기된 파일 스냅샷 복구는 지원하지 않습니다. 에셋 원본과 현재 콘텐츠 DB 상태를 확인하세요.'
-    if service_command_name in RETIRED_AUDIO_SERVICE_NAMES and operation_command_name == 'prepare':
     if service_command_name == 'music-minimax' and operation_command_name == 'prepare':
         return 'MiniMax 음악 생성기는 구현 예정이며 현재 모델 준비를 지원하지 않습니다.'
+    if service_command_name in RETIRED_AUDIO_SERVICE_NAMES and operation_command_name == 'prepare':
         return '폐기된 음악 생성기는 모델 준비를 지원하지 않습니다. 기존 이력은 조회할 수 있습니다.'
     if service_command_name == 'expression-lora' and operation_command_name == 'prepare':
         return 'Qwen 2.1 표정 LoRA는 라이선스 사유로 사용과 다운로드가 중단되었습니다.'
@@ -240,8 +241,8 @@ def inspect_management_policy_rejection(service_command_name, operation_command_
         return 'MoMask 포즈 생성기와 과거 기록은 폐기되었습니다. Kimodo를 사용하세요.'
     if service_command_name == 'character-review':
         return '캐릭터 표현 검수 캡처 명령은 폐기되었습니다.'
-        return 'Qwen Image Edit 2511 생성기는 폐기되었습니다. 사용 가능한 FLUX 생성기를 확인하세요.'
     if service_command_name == 'qwen-2511':
+        return 'Qwen Image Edit 2511 생성기는 폐기되었습니다. 사용 가능한 FLUX 생성기를 확인하세요.'
     if service_command_name == 'floor-tile' and operation_command_name in ('generate', 'resume', 'prioritize'):
         return '바닥 타일 생성기는 폐기되었습니다. 생성과 재개는 지원하지 않습니다.'
     return None
@@ -768,7 +769,7 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
                 operation_argument_parser.add_argument('--seed',type=int,default=current_music_defaults['seed'])
                 operation_argument_parser.add_argument('--loop-request',action=argparse.BooleanOptionalAction,default=current_music_defaults['loop_request'],help='반복 구조 요청; 심리스 연결 보장 없음')
             elif service_command_name in ('wan22-fun-control','wan22-vace','wan22-i2v','minimax-h3-i2v','minimax-h3-ref2va','wan21-t2v','wan21-i2v','kimodo','wan22-animate2','dwpose'):
-                operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='action=generate, images=[], edit_video=MP4 base64, prompt, width, height, frames, steps, seed JSON 요청' if service_command_name=='minimax-h3-ref2va' else 'action=generate, images=[PNG base64], pose_include_hands/pose_include_face bool JSON' if service_command_name=='dwpose' else 'Kimodo 텍스트·프레임·샘플링·키프레임 배치 JSON 요청' if service_command_name=='kimodo' else 'images PNG base64와 driving_video MP4 base64, prompt, frames, steps, seed, width, height JSON 요청' if service_command_name=='wan22-animate2' else 'images PNG base64와 frame_entries를 포함한 JSON 요청')
+                operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='action=generate, images=[선택 PNG base64 최대 9장], edit_video=MP4 base64, prompt, width, height, frames, steps, seed JSON 요청' if service_command_name=='minimax-h3-ref2va' else 'action=generate, images=[PNG base64], pose_include_hands/pose_include_face bool JSON' if service_command_name=='dwpose' else 'Kimodo 텍스트·프레임·샘플링·키프레임 배치 JSON 요청' if service_command_name=='kimodo' else 'images PNG base64와 driving_video MP4 base64, prompt, frames, steps, seed, width, height JSON 요청' if service_command_name=='wan22-animate2' else 'images PNG base64와 frame_entries를 포함한 JSON 요청')
             elif service_command_name=='character-animation':
                 operation_argument_parser.add_argument('--steps',type=int,choices=(4,30),default=None,help='4: Lightning, 30: 표준 생성 (기본 4)')
                 operation_argument_parser.add_argument('--resolution',type=int,choices=(512,768,1024,1280),default=512)
@@ -1015,8 +1016,8 @@ def execute_gateway_cli(command_argument_list=None):
             for service_command_name, service_description_text in MANAGEMENT_COMMAND_DESCRIPTIONS.items():
                 if service_command_name in ('music-magenta', 'prop-generator', 'vegetation-generator', 'billboard-generator', 'building-generator'):
                     continue
-            print('\n예: python3 tools/manager.py help kimodo generate')
                 print(f'  {service_command_name}: {service_description_text}')
+            print('\n예: python3 tools/manager.py help kimodo generate')
             return 0
         return execute_gateway_arguments(management_argument_values.service,management_argument_values.arguments+['--help'])
     return execute_gateway_arguments(management_argument_values.service,management_argument_values.arguments)

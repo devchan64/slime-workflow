@@ -973,6 +973,26 @@ def build_management_application(current_handler_class, current_root_path, curre
             return Response(status_code=422)
         return saved_video_thumbnail(path)
 
+    @current_root_application.get('/management/assistant/minimax-h3-ref2va-input/{job}/preview')
+    async def minimax_h3_ref2va_preview(job: str):
+        from workflow.generators.minimax_h3_ref2va.contracts import JOB_STORAGE
+        from workflow.domains.minimax_h3_ref2va.input_restore import load_saved_input
+        import subprocess
+        def render():
+            try:
+                load_saved_input(JOB_STORAGE, job)
+                import imageio_ffmpeg
+                result = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-nostdin', '-hide_banner', '-loglevel', 'error',
+                    '-i', str(JOB_STORAGE / job / 'edit-video.mp4'), '-map', '0:v:0', '-an', '-c:v', 'libx264',
+                    '-pix_fmt', 'yuv420p', '-movflags', 'frag_keyframe+empty_moov', '-f', 'mp4', 'pipe:1'],
+                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=45, check=True)
+                if len(result.stdout) > 32 * 1024 * 1024 or result.stdout[4:8] != b'ftyp':
+                    raise ValueError('미리보기 변환 실패')
+                return Response(result.stdout, media_type='video/mp4', headers={'Cache-Control':'private, max-age=3600'})
+            except (ImportError, OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+                return Response(status_code=422)
+        return await asyncio.to_thread(render)
+
     @current_root_application.get('/management/assistant/minimax-h3-ref2va-input/{job}')
     async def minimax_h3_ref2va_input(job: str):
         from workflow.generators.minimax_h3_ref2va.contracts import JOB_STORAGE

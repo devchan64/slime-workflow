@@ -65,7 +65,7 @@ def execute(job,attempt,request,metrics):
    setattr(parent,leaf,LoRALinear(old,a.clone().to('cuda'),b.clone().to('cuda'),alpha/a.shape[0]))
  pipe.update_components(transformer_ref=model)
  write_record_atomically(attempt/'runtime-environment.json',{'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'Ref2VA FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128,'unsloth_revision':'e9e031d2fabec27d62269623737fbc0ba611862c','offloading':False,'experimental_resolution':True,'reference_canvas':'832x480 (experimental; default is 768p)','vae_clip_profiling':True,'pytorch_alloc_conf':os.environ.get('PYTORCH_ALLOC_CONF')})
- from diffusers.modular_pipelines.minimax_h3 import MiniMaxH3VideoReference
+ from diffusers.modular_pipelines.minimax_h3 import MiniMaxH3ImageReference, MiniMaxH3VideoReference
  from workflow.common.video_attachment_verification import verify_saved_video_attachments
  verify_saved_video_attachments(job,request,('edit_video',))
  source=job/'edit-video.mp4'
@@ -127,7 +127,8 @@ def execute(job,attempt,request,metrics):
   check(output);step[0]+=1;metrics.record_generation_step(step[0])
  hook=model.register_forward_hook(check_output)
  with torch.no_grad():
-  result=pipe(prompt=request['prompt'],references=[video_reference],width=request['width'],height=request['height'],num_frames=request['frames'],num_inference_steps=request['steps']+1,generator=torch.Generator(device='cpu').manual_seed(request['seed']),output_type='np',output=['videos','audio','sampling_rate'])
+  references=[MiniMaxH3ImageReference.from_file(str(job/name)) for name in request.get('references', [])]+[video_reference]
+  result=pipe(prompt=request['prompt'],references=references,width=request['width'],height=request['height'],num_frames=request['frames'],num_inference_steps=request['steps']+1,generator=torch.Generator(device='cpu').manual_seed(request['seed']),output_type='np',output=['videos','audio','sampling_rate'])
  faulthandler.cancel_dump_traceback_later()
  hook.remove()
  videos=result['videos'];frames=np.asarray(videos[0])

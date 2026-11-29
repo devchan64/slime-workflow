@@ -33,6 +33,26 @@ export function TranslationNotice({message,error=false}) {
   return <p role={error ? "alert" : "status"}>{message}</p>;
 }
 
+function TranslationHistoryResult({id}) {
+  const [record,setRecord]=useState(null),[error,setError]=useState(""),[checkedAt,setCheckedAt]=useState(null),[failedAt,setFailedAt]=useState(null),[revision,setRevision]=useState(0);
+  const live=useLiveRefresh(()=>setRevision(value=>value+1),!record || ["queued","running"].includes(record.status?.status));
+  useEffect(()=>{
+    let active=true,timedOut=false;
+    const controller=new AbortController(),timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
+    (async()=>{try{
+      const next=await untilAborted(managementCommand(service,"translation-status",{id},{signal:controller.signal}),controller.signal);
+      if(next?.id!==id || !next.status || typeof next.status.status!=="string")throw new Error("작업 상태 응답을 확인할 수 없습니다.");
+      if(active){setRecord(next);setCheckedAt(new Date());setError("");}
+    }catch(problem){if(active){setFailedAt(new Date());setError(timedOut ? "상태 조회 시간이 초과됐습니다. 다시 확인하세요." : requestErrorMessage(problem));}}finally{clearTimeout(timeout);}})();
+    return ()=>{active=false;clearTimeout(timeout);controller.abort();};
+  },[id,revision]);
+  return <div tabIndex={-1} aria-label="선택한 번역 작업"><SavedGeneratorInputs id={id} service={service} statusCommand="translation-status"/><section ref={!record ? live.ref : undefined}><h2>번역 작업</h2><JobIdentifier id={id}/><RecordFolder service={service} id={id}/><button onClick={()=>setRevision(v=>v+1)}>상태 갱신</button>
+    {checkedAt && <p>마지막 조회 성공 · <time dateTime={checkedAt.toISOString()}>{checkedAt.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false})}</time></p>}
+    {error && <p role="alert">번역 작업 상태를 불러오지 못했습니다. {error}{record && " 아래 내용은 마지막으로 조회한 결과입니다."}{failedAt && <> 조회 실패 시각 · <time dateTime={failedAt.toISOString()}>{failedAt.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false})}</time></>}</p>}
+    {record && <><p><JobStatus state={record.status.status}/> {record.status.error}</p><GenerationProgress jobId={id} job={{status:record.status.status}} live={live} supportsProgress={false}/><GeneratorJobControls showActions={false} service={service} id={id} state={record.status.status} refresh={()=>setRevision(value=>value+1)}/>{record.result && <TranslationResult job={id} text={record.result.text}/>}</>}
+  </section></div>;
+}
+
 export default function TranslationPage({embedded=false,session:embeddedSession=""}={}) {
   const query=new URLSearchParams(location.search);
   const [text,setText]=useState(""),[language,setLanguage]=useState("en"),[terms,setTerms]=useState("");
@@ -154,11 +174,7 @@ export default function TranslationPage({embedded=false,session:embeddedSession=
       <p><PromptWordCount text={text} final/></p>
       <TranslationEvidence source={text} call={callHermes}/>
       <ActionButton reasons={[!text.trim() && "번역할 한국어 원문을 입력하세요."]} onClick={review}>번역 요청 검토</ActionButton></div></GeneratorSectionCard>
-      <div ref={historyRegion} aria-label="번역 이력"><GeneratorHistory card allowPriority toggleResult onSelectedDeleted={(id,message)=>{if(job===id){setJob("");setRecord(null);}setNotice(message);setHistoryRevision(v=>v+1);}} key={historyRevision} service={service} statusCommand="translation-status" readJobWithSignal={readJob} resultId={job} openResult={id=>{setRecord(null);setJob(id);}} onCloseResult={()=>{setJob("");setRecord(null);}} restore={restore} footer={<HistoryCleanup allowSelected={false} key={job+"/"+(record?.status?.status || "")} service={service} job={job} state={record?.status?.status} onDeleted={message=>{setJob("");setRecord(null);setNotice(message);setHistoryRevision(v=>v+1);}}/>} renderResult={id=><div ref={resultRef} tabIndex={-1} aria-label="선택한 번역 작업"><SavedGeneratorInputs id={id} service={service} statusCommand="translation-status"/><section ref={!record ? live.ref : undefined}><h2>번역 작업</h2><JobIdentifier id={id}/><RecordFolder key={id} service={service} id={id}/><button onClick={()=>setRevision(v=>v+1)}>상태 갱신</button>
-        {statusCheckedAt && <p>마지막 조회 성공 · <time dateTime={statusCheckedAt.toISOString()}>{statusCheckedAt.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false})}</time></p>}
-        {statusError && <p role="alert">번역 작업 상태를 불러오지 못했습니다. {statusError}{record?.id===id && " 아래 내용은 마지막으로 조회한 결과입니다."}{statusFailedAt && <> 조회 실패 시각 · <time dateTime={statusFailedAt.toISOString()}>{statusFailedAt.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false})}</time></>}</p>}
-        {record?.id===id && <><p><JobStatus state={record.status.status}/> {record.status.error}</p><GenerationProgress jobId={id} job={{status:record.status.status}} live={live} supportsProgress={false}/><GeneratorJobControls showActions={false} key={id+"/"+record.status.status} service={service} id={id} state={record.status.status} refresh={()=>setRevision(value=>value+1)}/>{record.result && <TranslationResult key={id} job={id} text={record.result.text}/>}</>}
-      </section></div>}/></div>
+      <div ref={historyRegion} aria-label="번역 이력"><GeneratorHistory card allowPriority toggleResult onSelectedDeleted={(id,message)=>{if(job===id){setJob("");setRecord(null);}setNotice(message);setHistoryRevision(v=>v+1);}} key={historyRevision} service={service} statusCommand="translation-status" readJobWithSignal={readJob} resultId={job} openResult={id=>{setRecord(null);setJob(id);}} onCloseResult={()=>{setJob("");setRecord(null);}} restore={restore} footer={<HistoryCleanup allowSelected={false} key={job+"/"+(record?.status?.status || "")} service={service} job={job} state={record?.status?.status} onDeleted={message=>{setJob("");setRecord(null);setNotice(message);setHistoryRevision(v=>v+1);}}/>} renderResult={id=><TranslationHistoryResult key={id} id={id}/>}/></div>
     </fieldset>
     {pending && <section ref={reviewRef} tabIndex={-1} className="translation-request-review" aria-label="번역 요청 확인"><h2>번역 요청 확인</h2><GpuQueueSummary/>
       <p>목표 언어 · {pending.target_language==="en"?"영어":"중국어 간체"}</p><h3>한국어 원문</h3><p className="translation-review-text">{pending.text}</p>

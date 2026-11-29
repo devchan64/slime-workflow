@@ -1289,3 +1289,8 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent,#a8a5f4
 .saved-input-media figcaption {font-weight:600;margin-bottom:.4rem}
 .saved-input-media img,.saved-input-media video {display:block;width:100%;max-height:280px;object-fit:contain;background:#111;border-radius:6px}
 .saved-input-media [hidden] {display:none}
+
+/* 이력 식별자와 펼침 버튼을 카드 하단에 배치한다. */
+.history-card-footer {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;padding:0 .85rem .85rem;min-width:0}
+.history-card-footer .job-identifier {min-width:0;max-width:100%;overflow-wrap:anywhere}
+.history-card-footer .history-item-toggle {margin-left:auto;flex-shrink:0}

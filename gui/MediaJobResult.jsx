@@ -3,6 +3,7 @@ import JobStatus from "./JobStatus.jsx";
 import React, {useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import GenerationProgress from "./GenerationProgress.jsx";
+import {ref2vaEncodingObservation} from "./generationProgressModel.mjs";
 import {validGenerationEstimate} from "./generationEstimate.mjs";
 import {mediaResultErrorMessage,mediaResultPendingMessage,validMediaResultDetails} from "./mediaResultValidation.mjs";
 import {LiveRefreshControl,useLiveRefresh} from "./LiveRefresh.jsx";
@@ -159,18 +160,20 @@ function MediaJobResultForSelection({service,id,kind="video",children,folderLink
         }
         let estimate=validGenerationEstimate(response.job.estimate) ? response.job.estimate : null;
         setJob({...response.job,estimate});setCheckedAt(new Date());setError("");
-        if(kind==="audio" || kind==="flux"){
+        let referenceEncoding=null;
+        if(kind==="audio" || kind==="flux" || service==="minimax-h3-ref2va"){
           const optionalController=new AbortController();let optionalDeadline;
           const abortOptional=()=>optionalController.abort();
           controller.signal.addEventListener("abort",abortOptional,{once:true});
           try {
             const detail=await Promise.race([managementCommand(service,"status",{id},{signal:optionalController.signal}),new Promise(resolve=>{optionalDeadline=setTimeout(()=>{resolve(null);optionalController.abort();},5000);})]);
+            if(service==="minimax-h3-ref2va" && detail?.status===response.job.status)referenceEncoding=ref2vaEncodingObservation(detail);
             if(detail && (detail.id===id || (kind==="flux" && detail.id===undefined)) && detail.status===response.job.status && validGenerationEstimate(detail.estimate)) estimate=detail.estimate;
           } catch { /* Keep the observed result even if the optional estimate is unavailable. */ }
           finally{clearTimeout(optionalDeadline);controller.signal.removeEventListener("abort",abortOptional);}
         }
         if(!active || controller.signal.aborted)return;
-        setJob({...response.job,estimate});
+        setJob({...response.job,estimate,referenceEncoding});
 
       }catch(problem){if(active && !controller.signal.aborted)setError(mediaResultErrorMessage(problem,"작업 결과를 확인할 수 없습니다."));}
       finally{clearTimeout(deadline);if(active && !controller.signal.aborted){setAttemptedAt(new Date());setLoading(false);}}

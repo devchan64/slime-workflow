@@ -21,3 +21,12 @@ export function observedGenerationProgress(job){
   const candidates=[event && {stage:event['generation.stage'],step:event['generation.step'],total:event['generation.step.total'],updatedAt:event['generation.updated_at'],scope:'추론 단계; 전체 작업 진행률과 별개',estimate:eventEstimate},worker && {stage:worker.stage,step:worker.step,total:worker.total,updatedAt:worker.updated_at,scope:typeof worker.scope==='string' ? worker.scope : undefined}];
   return candidates.find(value=>value && typeof value.stage==='string' && value.stage && Number.isInteger(value.step) && Number.isInteger(value.total) && value.total>0 && value.step>=0 && value.step<=value.total && typeof value.updatedAt==='string') || null;
 }
+
+/** 현재 Ref2VA 시도의 기록된 인코딩 관측이며 전체 비율을 추정하지 않는다. */
+export function ref2vaEncodingObservation(detail){
+  if(detail?.status!=="running" || detail.worker_metrics?.stage!=="reference_vae_encode")return null;
+  const elapsed=detail.worker_metrics.elapsed_seconds;
+  const matches=typeof detail.log==="string" ? [...detail.log.matchAll(/(?:^|\n)REF2VA_VAE_CLIP_DONE (\d+) seconds=[0-9.]+/g)] : [];
+  const completed=matches.length ? Number(matches[matches.length-1][1]) : null;
+  return {elapsed:Number.isFinite(elapsed) && elapsed>=0 ? elapsed : null,completed:Number.isSafeInteger(completed) && completed>0 ? completed : null};
+}

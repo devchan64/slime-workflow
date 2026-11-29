@@ -48,14 +48,14 @@ class AttentionPolicyTests(unittest.TestCase):
         self.path = install_contiguous_attention(Path(self.temp.name), self.torch)
 
     def test_supported_calls_use_contiguous_qkv_without_baseline(self):
-        for length in (2751, 32025):
+        for length in (2751, 32025, 45985):
             tensors = [Tensor(length) for _ in range(3)]
             self.h3.dispatch_attention_fn(*tensors)
             self.assertTrue(all(t.is_contiguous() for t in self.sdpa.call_args.args[:3]))
-        self.assertEqual(self.sdpa.call_count, 2)
+        self.assertEqual(self.sdpa.call_count, 3)
         self.original.assert_not_called()
         self.assertEqual([json.loads(line)['event'] for line in self.path.read_text().splitlines()],
-                         ['contiguous_attention', 'contiguous_attention'])
+                         ['contiguous_attention', 'contiguous_attention', 'contiguous_attention'])
 
     def test_unsupported_conditions_and_low_memory_stop_without_baseline(self):
         tensors = [Tensor() for _ in range(3)]

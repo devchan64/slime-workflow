@@ -29,8 +29,11 @@ def load_saved_input(root, job):
             != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns)
             or hashlib.sha256(content).hexdigest() != saved.get('edit_video_sha256')):
         raise ValueError('영상 사본이 변경되었습니다.')
+    from workflow.domains.image.three_reference_generation import verify_reference_snapshots
+    verify_reference_snapshots(directory, saved)
+    images = [base64.b64encode((directory / name).read_bytes()).decode('ascii') for name in saved['references']]
     fields = ('action', 'prompt', 'width', 'height', 'frames', 'steps', 'seed')
     request = {key: saved[key] for key in fields}
-    request.update(images=[], edit_video=base64.b64encode(content).decode('ascii'))
+    request.update(images=images, edit_video=base64.b64encode(content).decode('ascii'))
     validate_request(request)
     return {'id': job, 'request': request}

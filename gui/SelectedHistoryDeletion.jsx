@@ -86,7 +86,7 @@ function SelectedHistoryDeletionForJob({service,id,onDeleted,allowPriority=false
     <button ref={setDeleteButton} className="history-action-delete" type="button" disabled={busy || review || controlActive || priorityActive || !terminalStates.has(state)} aria-describedby={deleteHelp} onClick={()=>{setReview(true);setAck(false);requestAnimationFrame(()=>reviewRef.current?.focus());}}>선택 이력 삭제 검토</button>
     <p className="history-action-detail" id={deleteHelp}>{busy ? "삭제 요청을 처리하고 있습니다." : review ? "삭제 확인을 마치거나 취소하세요." : controlActive || priorityActive ? "열린 작업 제어를 마치거나 취소하세요." : state===null ? "선택 작업의 상태를 확인할 수 있어야 삭제할 수 있습니다." : terminalStates.has(state) ? "삭제 전에 대상과 범위를 확인합니다." : state==="canceled" ? "이 취소 상태는 현재 이력 정리에서 지원하지 않아 삭제할 수 없습니다." : state==="unknown" ? "기록된 작업 상태를 확인할 수 없어 삭제할 수 없습니다." : "종료된 작업만 삭제할 수 있습니다. 종료 후 다시 확인하세요."}</p>
     {error && <div className="history-action-detail"><p role="alert">{error}</p>
-      <button type="button" disabled={busy} onClick={event=>{event.currentTarget.closest(".generator-history-item")?.querySelector(".generator-history-select")?.focus();setRevision(value=>value+1);}}>작업 상태 다시 확인</button></div>}
+      <button type="button" disabled={busy} onClick={event=>{event.currentTarget.closest(".generator-history-item")?.querySelector(".history-item-toggle")?.focus();setRevision(value=>value+1);}}>작업 상태 다시 확인</button></div>}
     {review && <section ref={reviewRef} tabIndex={-1} aria-label="선택 이력 삭제 확인" className="history-action-detail history-confirmation ui-focus-target">
       <p>{service} · 선택 작업</p><JobIdentifier id={id} compact/>
       <p>작업 폴더의 입력 사본·중간 산출물·결과·모든 실행 시도의 요청·상태·로그와 이력 기록을 삭제하며 복구할 수 없습니다. 외부 원본과 등록된 에셋은 보존합니다.</p>

@@ -57,8 +57,11 @@ def validate_request(request):
         raise ValueError('Ref2VA 요청 필드가 올바르지 않습니다.')
     if not isinstance(request['prompt'], str) or not 1 <= len(request['prompt'].strip()) <= 8000:
         raise ValueError('편집 프롬프트를 1~8000자로 입력하세요.')
-    if request['images'] != []:
-        raise ValueError('Ref2VA 영상 편집은 별도 이미지 참조를 지원하지 않습니다.')
+    from workflow.domains.image.three_reference_generation import decode_reference_image
+    if not isinstance(request['images'], list) or len(request['images']) > 9:
+        raise ValueError('참조 이미지는 0~9장이어야 합니다.')
+    for image in request['images']:
+        decode_reference_image(image)
     if any(type(request[k]) is not int or request[k] != v for k, v in {'width': 832, 'height': 480, 'frames': 124, 'steps': 8}.items()):
         raise ValueError('832×480, 124프레임, Turbo 8스텝 설정이 필요합니다.')
     if type(request['seed']) is not int or not 0 <= request['seed'] <= 2147483647:
