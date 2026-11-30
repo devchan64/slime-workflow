@@ -34,7 +34,13 @@ MiniMax H3 FL2VA로 프롬프트와 선택한 이미지에 따라 영상과 오�
 
 Turbo 설정은 선택 사항이며 생략한 기존 요청·이력은 Turbo 사용으로 처리합니다. `steps`는 실제 모델 평가 횟수이며 Diffusers에는 종료 지점을 포함해 `steps + 1`을 전달합니다. Turbo 사용 시 4 또는 8스텝을 선택합니다. Turbo 미사용 시 1\~50스텝을 입력할 수 있으며 해당 범위는 생성기의 실험 설정입니다.
 
-동작 LoRA는 **사용 안 함**, Weapon Combat V1, Combat Base V2, Motion Repair V2 중 하나를 선택하며 강도는 0 초과 1 이하입니다. Turbo와 함께 사용할 수 있으나 세 동작 LoRA 및 Turbo 중첩의 GPU 결과와 품질은 검증 중입니다. Weapon Combat 제작자는 다른 강한 동작 LoRA와의 중첩을 권장하지 않습니다. 저장 이력에 선택과 강도를 기록하며 과거 Weapon Combat 실험도 복원합니다. 가중치 형식을 변환할 때 배율은 alpha와 rank가 같다고 가정합니다.
+동작 LoRA는 **사용 안 함**, Weapon Combat V1, Combat Base V2 중 하나를 선택하며 강도는 0 초과 1 이하입니다. Turbo와 함께 사용할 수 있으나 동작 LoRA와 Turbo 중첩의 GPU 결과와 품질은 검증 중입니다. Motion Repair V2는 Ref2VA 영상 편집기에서 선택합니다. Weapon Combat 제작자는 다른 강한 동작 LoRA와의 중첩을 권장하지 않습니다. 저장 이력에 선택과 강도를 기록하며 과거 Weapon Combat 실험도 복원합니다. 가중치 형식을 변환할 때 배율은 alpha와 rank가 같다고 가정합니다.
+
+### 동작 LoRA 사용과 확인 사례
+
+- [Weapon Combat V1 모델 카드](https://huggingface.co/JOKER141/MiniMax-H3-Weapon-Combat-LoRA)는 무기 궤적과 연속 동작을 목표로 하며 트리거 `BUNNY`를 명시합니다. 생성기가 트리거를 자동 삽입하지 않으므로 필요한 경우 프롬프트에 직접 입력합니다. 카드의 강도 0.45는 한 커뮤니티 예시의 값이며 보편적 권장값으로 명시되어 있지는 않습니다. 제작자는 단독 사용을 권장하고 다른 강한 동작 LoRA와의 중첩이 불안정할 수 있다고 설명합니다. Turbo 중첩의 호환성은 별도 확인이 필요합니다.
+- [Combat Base V2 모델 카드](https://huggingface.co/JOKER141/MiniMax-H3-Combat-Base-V2)는 트리거 없이 시작하고, 강한 동작이 필요할 때 `prfight2`를 사용할 것을 제안합니다. 제작자는 `res_multistep` + `simple` 또는 `euler` + `beta`를 권장합니다. 이 생성기의 Diffusers 스케줄러 설정이 해당 ComfyUI 조합과 동등한지는 확인하지 않았으며, 생성기에서 이 조합을 선택할 수 없습니다.
+- 2026-11-30 작업 `2026-11-30_21-26-48-af230a5c`는 Radeon 8060S에서 832×480, 124프레임, 시드 1872768732, Turbo 4스텝과 Weapon Combat 0.45로 생성이 완료됐습니다. 실행 기록은 Turbo와 Weapon Combat 대상 각각 312개를 기록합니다. 프롬프트에는 `BUNNY`가 없었습니다. GPU 대기 제외 실행은 약 10분 38초였으며, 4프레임 간격 표본에서는 두 차례 공격이 보였지만 검을 다시 들고 한손·반대 방향 왕복 베기는 명확하지 않았습니다. 이 한 사례는 같은 시드의 미적용 결과와 다른 동작을 보였으나 LoRA의 일반적인 효과나 트리거 유무의 영향을 확정하지 않습니다.
 
 현재 적용하는 [LightX2V FL2VA Turbo 8-step v1.0 LoRA](https://huggingface.co/lightx2v/Minimax-h3-Turbo/blob/main/minimax_h3_fl2v_turbo_8step_v1.0_bf16.safetensors)는 544p 혼합 비율로 학습한 모델입니다. 제작자의 [모델 사양](https://github.com/ModelTC/Minimax-H3-Turbo#1-model-specs)은 증류에 사용한 모델 평가 횟수를 8회, 권장 추론 횟수를 **8회 또는 4회**로 명시합니다. 기본값은 4스텝입니다. 이전 6스텝 실험 이력은 조회할 수 있지만 현재 Turbo 입력으로 복원하거나 새로 접수할 수 없습니다. Turbo 미사용은 별도 실험입니다. 832×480 실행 환경에서 각 설정의 품질과 속도는 직접 비교해야 합니다.
 

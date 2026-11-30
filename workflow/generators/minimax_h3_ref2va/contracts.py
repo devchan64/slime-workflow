@@ -53,8 +53,11 @@ def validate_video_content(data):
 
 def validate_request(request):
     fields = {'action', 'prompt', 'images', 'edit_video', 'width', 'height', 'frames', 'steps', 'seed'}
-    if not isinstance(request, dict) or set(request) != fields or request.get('action') != 'generate':
+    if not isinstance(request, dict) or not fields <= set(request) or set(request)-fields-{'motion_repair_weight'} or request.get('action') != 'generate':
         raise ValueError('Ref2VA 요청 필드가 올바르지 않습니다.')
+    weight=request.get('motion_repair_weight',0)
+    if type(weight) not in (int,float) or not 0 <= weight <= 1:
+        raise ValueError('Motion Repair 강도는 0~1이어야 합니다.')
     if not isinstance(request['prompt'], str) or not 1 <= len(request['prompt'].strip()) <= 8000:
         raise ValueError('편집 프롬프트를 1~8000자로 입력하세요.')
     from workflow.domains.image.three_reference_generation import decode_reference_image

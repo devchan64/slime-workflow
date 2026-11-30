@@ -10,6 +10,8 @@ from workflow.generators.minimax_h3_ref2va.assets import PIPELINE as BASE, prepa
 from generators.minimax_h3.assets import ASSETS, FILES, current_files
 REF=ROOT/'.model/minimax-h3-ref2va'
 REF_FILES=[(REF/'diffusion_models/minimax_h3_ref2va_pruned_fp8_scaled.safetensors',20958205608,'f86f2f79ebd2d76eb8eeb46091e83982e6ff51d255747e7b16e92834b392b8e9'),(REF/'minimax_h3_ref2v_turbo_8step_v1.0_768p_bf16.safetensors',1383677808,'9bac880b1a5d7ac052171cf6cce769f0cceaaa42ffa51de4b8e41143a2bdd2d2')]
+MOTION_REPAIR=ROOT/'.model/minimax-h3-motion-loras/Motion_Repair_V2.safetensors'
+MOTION_REPAIR_SHA256='edfa0e2858caeba7be9108883f61da8525d3c58af998c94ac7a449d9603d7574'
 
 
 def validate(request):
@@ -17,6 +19,10 @@ def validate(request):
   if path.is_symlink() or not path.is_file() or path.stat().st_size!=size:raise ValueError(f'파일 준비 오류: {path}')
   with path.open('rb') as f:
    if hashlib.file_digest(f,'sha256').hexdigest()!=digest:raise ValueError(f'파일 해시 불일치: {path}')
+ if request.get('motion_repair_weight',0):
+  if MOTION_REPAIR.is_symlink() or not MOTION_REPAIR.is_file() or MOTION_REPAIR.stat().st_size!=155110272:raise ValueError('Motion Repair V2 파일 준비 오류')
+  with MOTION_REPAIR.open('rb') as f:
+   if hashlib.file_digest(f,'sha256').hexdigest()!=MOTION_REPAIR_SHA256:raise ValueError('Motion Repair V2 해시 불일치')
 
 def execute(job,attempt,request,metrics):
  import logging,torch,numpy as np
@@ -51,7 +57,7 @@ def execute(job,attempt,request,metrics):
  # Diffusers-native LightX2V LoRA, each factor is applied at alpha/rank.
  class LoRALinear(torch.nn.Module):
   def __init__(self,base,a,b,scale):
-   super().__init__();self.base=base;self.register_buffer('lora_a',a);self.register_buffer('lora_b',b);self.scale=scale
+   super().__init__();self.base=base;self.in_features=base.in_features;self.out_features=base.out_features;self.register_buffer('lora_a',a);self.register_buffer('lora_b',b);self.scale=scale
   def forward(self,x,*args,**kwargs):
    return self.base(x,*args,**kwargs)+torch.nn.functional.linear(torch.nn.functional.linear(x,self.lora_a),self.lora_b)*self.scale
  with safe_open(str(REF_FILES[1][0]),framework='pt',device='cpu') as f:
@@ -63,8 +69,24 @@ def execute(job,attempt,request,metrics):
    a=f.get_tensor(name+suffix);b=f.get_tensor(name+'.lora_B.default.weight')
    if len(a.shape)!=2 or len(b.shape)!=2 or b.shape[1]!=a.shape[0] or getattr(old,'in_features',None)!=a.shape[1] or getattr(old,'out_features',None)!=b.shape[0]:raise ValueError(f'LoRA 차원 불일치: {name}')
    setattr(parent,leaf,LoRALinear(old,a.clone().to('cuda'),b.clone().to('cuda'),alpha/a.shape[0]))
+ motion_count=0;motion_weight=request.get('motion_repair_weight',0)
+ if motion_weight:
+  from core.inference.video_minimax_h3_comfy import h3_comfy_key_map
+  with safe_open(str(MOTION_REPAIR),framework='pt',device='cpu') as f:
+   keys=list(f.keys());suffix='.lora_A.weight';motion_names=sorted(k[:-len(suffix)] for k in keys if k.endswith(suffix))
+   if not motion_names or len(motion_names)*2!=len(keys):raise ValueError('Motion Repair LoRA 키 구성 오류')
+   for name in motion_names:
+    a=f.get_tensor(name+suffix);b=f.get_tensor(name+'.lora_B.weight')
+    if not name.startswith('diffusion_model.') or len(a.shape)!=2 or len(b.shape)!=2 or b.shape[1]!=a.shape[0]:raise ValueError('Motion Repair LoRA 차원 오류')
+    for mapped,rows in h3_comfy_key_map(name.removeprefix('diffusion_model.')+'.weight',b.shape):
+     parent_name,_,leaf=mapped.removesuffix('.weight').rpartition('.');parent=model.get_submodule(parent_name);old=getattr(parent,leaf)
+     part=torch.cat([b[start:start+length] for start,length in rows]) if rows else b
+     if old.in_features!=a.shape[1] or old.out_features!=part.shape[0]:raise ValueError(f'Motion Repair LoRA 차원 불일치: {mapped}')
+     setattr(parent,leaf,LoRALinear(old,a.clone().to('cuda'),part.clone().to('cuda'),float(motion_weight)))
+     motion_count+=1
+  if motion_count!=312:raise ValueError(f'Motion Repair LoRA 대상 수 불일치: {motion_count}')
  pipe.update_components(transformer_ref=model)
- write_record_atomically(attempt/'runtime-environment.json',{'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'Ref2VA FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128,'unsloth_revision':'e9e031d2fabec27d62269623737fbc0ba611862c','offloading':False,'experimental_resolution':True,'reference_canvas':'832x480 (experimental; default is 768p)','vae_clip_profiling':True,'pytorch_alloc_conf':os.environ.get('PYTORCH_ALLOC_CONF')})
+ write_record_atomically(attempt/'runtime-environment.json',{'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'Ref2VA FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128,'motion_repair_weight':motion_weight,'motion_repair_targets':motion_count,'motion_repair_scale_assumption':'alpha equals rank','unsloth_revision':'e9e031d2fabec27d62269623737fbc0ba611862c','offloading':False,'experimental_resolution':True,'reference_canvas':'832x480 (experimental; default is 768p)','vae_clip_profiling':True,'pytorch_alloc_conf':os.environ.get('PYTORCH_ALLOC_CONF')})
  from diffusers.modular_pipelines.minimax_h3 import MiniMaxH3ImageReference, MiniMaxH3VideoReference
  from workflow.common.video_attachment_verification import verify_saved_video_attachments
  verify_saved_video_attachments(job,request,('edit_video',))

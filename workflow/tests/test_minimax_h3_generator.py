@@ -58,9 +58,12 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
     def test_motion_lora_selection_and_legacy(self):
         from generators.minimax_h3.contracts import selected_motion_lora
         self.assertEqual(selected_motion_lora(validate_request(self.request)), ('none', 0))
-        for name in ('weapon_combat', 'combat_base_v2', 'motion_repair_v2'):
+        for name in ('weapon_combat', 'combat_base_v2'):
             request={**self.request,'motion_lora':name,'motion_lora_weight':0.45}
             self.assertEqual(selected_motion_lora(validate_request(request)), (name, 0.45))
+        legacy={**self.request,'motion_lora':'motion_repair_v2','motion_lora_weight':0.45}
+        with self.assertRaises(ValueError): validate_request(legacy)
+        self.assertEqual(selected_motion_lora(validate_request(legacy,allow_legacy=True)), ('motion_repair_v2',0.45))
         self.assertEqual(selected_motion_lora(validate_request({**self.request,'weapon_combat_weight':0.45})), ('weapon_combat', 0.45))
         for changes in ({'motion_lora':'other','motion_lora_weight':0.5}, {'motion_lora':'weapon_combat','motion_lora_weight':0}, {'motion_lora':'none','motion_lora_weight':0.5}, {'motion_lora':'weapon_combat','motion_lora_weight':True}, {'motion_lora':'weapon_combat','motion_lora_weight':float('nan')}, {'weapon_combat_weight':0.5,'motion_lora':'weapon_combat','motion_lora_weight':0.5}):
             with self.subTest(changes=changes), self.assertRaises(ValueError): validate_request({**self.request,**changes})

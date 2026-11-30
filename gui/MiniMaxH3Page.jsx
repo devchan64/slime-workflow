@@ -24,7 +24,7 @@ import SeedInput from "./SeedInput.jsx";
 import PromptWordCount from "./PromptWordCount.jsx";
 
 const service="minimax-h3-i2v";
-const motionLoraNames={none:"사용 안 함",weapon_combat:"Weapon Combat V1",combat_base_v2:"Combat Base V2",motion_repair_v2:"Motion Repair V2"};
+const motionLoraNames={none:"사용 안 함",weapon_combat:"Weapon Combat V1",combat_base_v2:"Combat Base V2"};
 export default function MiniMaxH3Page(props={}){
   const query=new URLSearchParams(location.search);
   if(!props.embedded && (query.has('job') || query.get('view')==='history'))return <MiniMaxVideoHistoryPage service="minimax-h3-i2v"/>;
@@ -112,6 +112,7 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
     } catch(problem){if(timedOut)throw new Error('저장 입력 조회 시간이 초과됐습니다. 다시 시도하세요.');throw problem;} finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel);}
   }
   function restoreSavedInput(request,record){
+    if(request.motion_lora==='motion_repair_v2')throw new Error('이 과거 입력의 Motion Repair는 Ref2VA에서 사용합니다. 저장 입력은 이력에서 확인하세요.');
     const now=current.current,start=record.inputAtStart;
     if(now.busy || now.pending || now.checking || now.lastChecking || reviewRequest.current || now.prompt!==start.prompt || now.seed!==start.seed || now.file!==start.file || now.lastFile!==start.lastFile || now.mode!==start.mode || now.frames!==start.frames || now.steps!==start.steps || now.turbo!==start.turbo || now.motionLora!==start.motionLora || now.motionWeight!==start.motionWeight || imageVersion.current!==record.version)throw new Error('조회 중 입력이 바뀌어 적용하지 않았습니다. 다시 시도하세요.');
     promptEdited.current=true;setPrompt(request.prompt);setSeed(request.seed);setMode(request.mode || "first");setFrames(request.frames);setSteps(request.steps);setTurbo(request.turbo ?? true);setMotionLora(request.motion_lora || (request.weapon_combat_weight ? "weapon_combat" : "none"));setMotionWeight(request.motion_lora_weight ?? request.weapon_combat_weight ?? 0.45);setFile(["first","first_last"].includes(request.mode || "first") ? record.restoredFiles[0] : null);setLastFile(request.mode==="first_last" ? record.restoredFiles[1] : request.mode==="last" ? record.restoredFiles[0] : null);setNotice(record.id+'의 입력을 적용했습니다.');setError('');

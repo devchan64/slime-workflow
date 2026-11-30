@@ -56,7 +56,9 @@ def inspect_runtime():
 def validate_request(request, *, allow_legacy=False):
     if not isinstance(request,dict) or (not {'action','prompt','images','width','height','frames','steps','seed'} <= set(request) or set(request)-{'action','prompt','images','width','height','frames','steps','seed','mode','turbo','weapon_combat_weight','motion_lora','motion_lora_weight'}) or request.get('action')!='generate':
         raise ValueError('MiniMax H3 요청 필드가 올바르지 않습니다.')
-    selected_motion_lora(request)
+    name,_=selected_motion_lora(request)
+    if name == 'motion_repair_v2' and not allow_legacy:
+        raise ValueError('Motion Repair는 Ref2VA 영상 편집기에서 사용하세요.')
     if not isinstance(request['prompt'],str) or not request['prompt'].strip() or len(request['prompt'])>8000:
         raise ValueError('동작 프롬프트를 1~8000자로 입력하세요.')
     if (type(request['width']) is not int or type(request['height']) is not int

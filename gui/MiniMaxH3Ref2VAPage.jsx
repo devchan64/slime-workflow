@@ -38,6 +38,7 @@ export default function MiniMaxH3Ref2VAPage(props={}){
 function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}={}){
   const inputLockId=useId(),videoHelpId=useId(),videoErrorId=useId();
   const session=embeddedSession || new URLSearchParams(location.search).get("session") || "";
+  const [motionRepair,setMotionRepair]=useState(false),[motionWeight,setMotionWeight]=useState(0.4);
   const [prompt,setPrompt]=useState(""),[seed,setSeed]=useState(45),[file,setFile]=useState(null);
   const [references,setReferences]=useState(Array(9).fill(null)),[checking,setChecking]=useState(Array(9).fill(false));
   const [model,setModel]=useState(null),[modelError,setModelError]=useState(""),[fileError,setFileError]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState("");
@@ -59,7 +60,8 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
   useEffect(()=>{if(busy || pending || !error || !reviewOrigin.current)return;const origin=reviewOrigin.current;reviewOrigin.current=null;const frame=requestAnimationFrame(()=>restoreLostFocus(document,visibleFocusTarget(origin)));return ()=>cancelAnimationFrame(frame);},[busy,pending,error]);
   const invalidSeed=!Number.isInteger(seed) || seed<0 || seed>2147483647;
   const needsProposal=new URLSearchParams(location.search).has('proposal_job');
-  const reasons=[checking.some(Boolean) && '참조 이미지 확인이 끝날 때까지 기다리세요.',!generationReady(model) && '모델 준비 상태를 확인하세요.',needsProposal && (!proposalScope || receipt.state!=='editing') && '대화 제안의 접수 상태를 확인하세요.',!file && '원본 MP4를 선택하세요.',!prompt.trim() && '편집 프롬프트를 입력하세요.',invalidSeed && '시드는 0~2147483647의 정수여야 합니다.'];
+  const invalidMotion=motionRepair && (typeof motionWeight!=='number' || !Number.isFinite(motionWeight) || motionWeight<=0 || motionWeight>1);
+  const reasons=[invalidMotion && 'Motion Repair 강도는 0 초과 1 이하로 입력하세요.',checking.some(Boolean) && '참조 이미지 확인이 끝날 때까지 기다리세요.',!generationReady(model) && '모델 준비 상태를 확인하세요.',needsProposal && (!proposalScope || receipt.state!=='editing') && '대화 제안의 접수 상태를 확인하세요.',!file && '원본 MP4를 선택하세요.',!prompt.trim() && '편집 프롬프트를 입력하세요.',invalidSeed && '시드는 0~2147483647의 정수여야 합니다.'];
   function choose(event){
     const chosen=event.target.files?.[0];event.target.value="";if(!chosen)return;
     setNotice('');
@@ -79,7 +81,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
     try{
       const [video,images]=await untilAborted(Promise.all([videoData(file),Promise.all(references.filter(Boolean).map(imageBase64))]),controller.signal);
       if(version!==editVersion.current)throw new Error('입력이 바뀌었습니다. 다시 검토하세요.');
-      setPending({action:'generate',prompt:prompt.trim(),images,edit_video:video,width:832,height:480,frames:124,steps:8,seed});
+      setPending({action:'generate',prompt:prompt.trim(),images,edit_video:video,width:832,height:480,frames:124,steps:8,seed,...(motionRepair ? {motion_repair_weight:motionWeight} : {})});
     }catch(problem){if(activeRead.current===controller)setError(controller.signal.aborted ? '영상 읽기 시간이 초과됐습니다. 다시 시도하세요.' : problem.message || '영상을 읽을 수 없습니다.');}
     finally{clearTimeout(timer);if(activeRead.current===controller){activeRead.current=null;setBusy(false);}}
   }
@@ -115,7 +117,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
     const images=request.images.map((image,index)=>{const bytes=Uint8Array.from(atob(image),c=>c.charCodeAt(0));if(!bytes.length)throw new Error('저장된 참조 이미지를 확인할 수 없습니다.');return new File([bytes],`reference-${index+1}.png`,{type:'image/png'});});
     const decoded=atob(request.edit_video),bytes=new Uint8Array(decoded.length);
     for(let index=0;index<decoded.length;index++)bytes[index]=decoded.charCodeAt(index);
-    editVersion.current++;promptEdited.current=true;setReferences([...images,...Array(9-images.length).fill(null)]);setPrompt(request.prompt);setSeed(request.seed);setFile(new File([bytes],'edit-video.mp4',{type:'video/mp4'}));setFileError('');setError('');setNotice(record.id+'의 입력을 적용했습니다.');
+    editVersion.current++;promptEdited.current=true;setReferences([...images,...Array(9-images.length).fill(null)]);setPrompt(request.prompt);setSeed(request.seed);setMotionRepair(Boolean(request.motion_repair_weight));setMotionWeight(request.motion_repair_weight || 0.4);setFile(new File([bytes],'edit-video.mp4',{type:'video/mp4'}));setFileError('');setError('');setNotice(record.id+'의 입력을 적용했습니다.');
     if(inputRef.current)inputRef.current.open=true;
     const appliedVersion=editVersion.current;requestAnimationFrame(()=>{if(editVersion.current===appliedVersion && !activeRead.current && !interactionRef.current.busy && !interactionRef.current.pending && (document.activeElement===document.body || document.activeElement===record.focusAtStart) && formRef.current?.isConnected)formRef.current.focus();});
   }
@@ -136,11 +138,13 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
       <InputVideoPreview file={file} label="원본 영상"/>
       <section aria-label="참조 이미지"><p>선택 사항 · 불투명 PNG 최대 9장 · 파일당 3MB 이하</p><div className="reference-image-slots">{references.map((reference,index)=>(index===0 || reference || references.slice(0,index).every(Boolean)) && <ReferenceImageInput key={index} label={"참조 이미지 "+(index+1)} accept="image/png" maxBytes={3000000} source={reference} disabled={busy || !!pending} onSelectionStart={()=>{editVersion.current++;}} onCheckingChange={value=>setChecking(previous=>{const next=[...previous];next[index]=value;return next;})} onChange={value=>{editVersion.current++;setReferences(previous=>{const next=[...previous];next[index]=value;return value ? next : [...next.filter(Boolean),...Array(9-next.filter(Boolean).length).fill(null)];});}}/>)}</div></section>
       <label>편집 프롬프트<textarea required maxLength={8000} value={prompt} onChange={event=>{editVersion.current++;promptEdited.current=true;setPrompt(event.target.value);}}/></label><PromptWordCount text={prompt} final/>
+      <label><input type="checkbox" checked={motionRepair} onChange={event=>{editVersion.current++;setMotionRepair(event.target.checked);}}/> Motion Repair V2 사용</label>
+      {motionRepair && <><label>Motion Repair 강도<input type="number" min="0.01" max="1" step="0.01" value={motionWeight} aria-invalid={invalidMotion} onChange={event=>{editVersion.current++;setMotionWeight(event.target.value==="" ? "" : Number(event.target.value));}}/></label><p>참조 영상 동작의 연결을 보정하는 실험 설정입니다. Turbo와 함께 적용하며 결과와 원본 동작의 일치 여부는 직접 확인해야 합니다.</p></>}
       <SeedInput value={seed} max={2147483647} error={invalidSeed ? '0~2147483647의 정수를 입력하세요.' : ''} onChange={value=>{editVersion.current++;setSeed(value===''?'':Number(value));}}/>
       <p>출력 832×480 · 124프레임 · 24fps · Turbo 8스텝. 원본 오디오는 유지되지 않습니다.</p>
       <ActionButton type="submit" reasons={reasons}>편집 요청 검토</ActionButton>
     </fieldset>{(busy || pending) && <p id={inputLockId} role="status">{busy ? "요청을 처리하고 있습니다. 잠시 기다려 주세요." : "입력을 수정하려면 편집 요청 검토에서 입력 수정을 선택하세요."}</p>}</form></GeneratorSectionCard>
-    {pending && <section ref={reviewRef} tabIndex={-1} className="fun-request-review" aria-label="편집 요청 확인"><h2>편집 요청 확인</h2><GpuQueueSummary/><p>참조 이미지 {pending.images.length}장{references.filter(Boolean).length>0 ? " · "+references.filter(Boolean).map(item=>item.name).join(", ") : ""}</p><p>{file?.name} · 832×480 · 124프레임 · 24fps · 8스텝 · 시드 {pending.seed}</p><ReviewPrompt label="편집 프롬프트" text={pending.prompt}/><GenerationReviewActions busy={busy} disabledReason={!generationReady(model) ? '모델 준비 상태를 확인하세요.' : ''} onCancel={cancelReview} onConfirm={submit}/></section>}
+    {pending && <section ref={reviewRef} tabIndex={-1} className="fun-request-review" aria-label="편집 요청 확인"><h2>편집 요청 확인</h2><GpuQueueSummary/><p>참조 이미지 {pending.images.length}장{references.filter(Boolean).length>0 ? " · "+references.filter(Boolean).map(item=>item.name).join(", ") : ""}</p><p>{file?.name} · 832×480 · 124프레임 · 24fps · 8스텝 · Motion Repair {pending.motion_repair_weight ? `사용 (${pending.motion_repair_weight})` : "사용 안 함"} · 시드 {pending.seed}</p><ReviewPrompt label="편집 프롬프트" text={pending.prompt}/><GenerationReviewActions busy={busy} disabledReason={!generationReady(model) ? '모델 준비 상태를 확인하세요.' : ''} onCancel={cancelReview} onConfirm={submit}/></section>}
     </div>
     {embedded && <MiniMaxVideoHistory allowPriority service={service} job={job} setJob={setJob} revision={revision} setRevision={setRevision} readJob={readSavedInput} restore={restoreSavedInput} historyRef={historyRef} resultRef={resultRef} onNotice={setNotice} resultLabel="선택한 영상 편집 결과"/>}
   </article>;

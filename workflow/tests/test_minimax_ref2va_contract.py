@@ -71,6 +71,20 @@ class Ref2VAContractTest(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 validate_request({**self.request, key: value})
 
+    def test_motion_repair_weight_and_restore(self):
+        import json
+        from workflow.domains.image.three_reference_generation import save_three_reference_inputs
+        from workflow.domains.minimax_h3_ref2va.input_restore import load_saved_input
+        job='2026-11-24_22-18-44-dd9b846b'
+        with tempfile.TemporaryDirectory() as directory, patch('workflow.generators.minimax_h3_ref2va.contracts.validate_video_content'):
+            root=Path(directory);target=root/job;target.mkdir()
+            request={**self.request,'motion_repair_weight':0.4}
+            saved=save_video_input(target,save_three_reference_inputs(target,validate_request(request)))
+            (target/'request.json').write_text(json.dumps(saved))
+            self.assertEqual(load_saved_input(root,job)['request']['motion_repair_weight'],0.4)
+            for value in (-0.1,1.1,True,float('nan'),'0.4'):
+                with self.subTest(value=value),self.assertRaises(ValueError): validate_request({**self.request,'motion_repair_weight':value})
+
 
 class Ref2VAIntegrationTest(unittest.TestCase):
     def test_gateway_and_gpu_queue_route(self):

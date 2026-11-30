@@ -23,6 +23,14 @@ class MiniMaxH3Ref2VAManager(ReferenceVideoGenerationManager):
     def select_generation_service(self, saved_request_record=None):
         return 'minimax-h3-ref2va'
 
+    def validate_generation_runtime(self, saved_request_record=None):
+        validate_runtime()
+        if saved_request_record and saved_request_record.get('motion_repair_weight', 0):
+            from generators.minimax_h3.contracts import ROOT
+            path=ROOT/'.model/minimax-h3-motion-loras/Motion_Repair_V2.safetensors'
+            if path.is_symlink() or not path.is_file() or path.stat().st_size != 155110272:
+                raise ValueError('Motion Repair V2 파일을 준비한 뒤 다시 시도하세요.')
+
     def save_generation_attachments(self, current_job_root, current_request_record):
         return save_video_input(current_job_root, current_request_record)
 
