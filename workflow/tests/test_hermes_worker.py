@@ -964,7 +964,8 @@ class HermesWorkerTests(unittest.TestCase):
                 self.assertGreater(current_next_offset,current_page_offset)
             current_page_offset=current_next_offset
         self.assertEqual(len(current_service_names),len(set(current_service_names)))
-        self.assertEqual(set(current_service_names),set(MANAGEMENT_SERVICE_COMMANDS))
+        excluded_services = {'momask', 'music-magenta', 'qwen-21', 'qwen-21-circular', 'qwen-2511', 'character-review', 'expression-lora', 'floor-tile', 'seamless-tile', 'expression', 'mannequin-generator', 'prop-generator', 'vegetation-generator', 'billboard-generator', 'building-generator'}
+        self.assertEqual(set(current_service_names), set(MANAGEMENT_SERVICE_COMMANDS) - excluded_services)
 
     def test_service_search_finds_korean_capability_labels(self):
         from workflow.domains.hermes_agent.capabilities import search_management_service_registration

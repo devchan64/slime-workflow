@@ -1,6 +1,5 @@
 """건물 Qwen 페이지의 추적 기본 문구와 입력 준비 상태."""
 from pathlib import Path
-from generators.image.qwen_21_prompt_options import compose_qwen_option_prompt
 
 BUILDING_PROMPT_SOURCE_PATH = Path(__file__).resolve().parents[3] / 'generators/image/config/building-qwen-prompt.txt'
 
@@ -12,29 +11,10 @@ def load_building_base_prompt():
     return current_prompt_text
 
 
-def check_building_input_readiness(current_prompt_text, current_style_enabled, current_transparency_enabled, current_layout_image, building_prompt_enabled=False):
-    if building_prompt_enabled:
-        current_prompt_text = (current_prompt_text.strip() + ' ' + load_building_base_prompt()).strip()
-    from generators.image.common_art_style import compose_common_style_prompt
-    current_styled_prompt, current_style_record = compose_common_style_prompt(current_prompt_text)
-    current_final_prompt, current_added_prompt = compose_qwen_option_prompt(current_styled_prompt, False, current_transparency_enabled)
-    return current_layout_image is not None and bool(current_prompt_text.strip()) and 0 < len(current_final_prompt.split()) < 100
 
 
-def load_prop_base_prompt():
-    current_prompt_path = BUILDING_PROMPT_SOURCE_PATH.with_name('prop-qwen-prompt.txt')
-    current_prompt_text = current_prompt_path.read_text(encoding='utf-8').strip()
-    if not 0 < len(current_prompt_text.split()) < 100:
-        raise ValueError('소품 기본 프롬프트는 1~99단어여야 합니다.')
-    return current_prompt_text
 
 
-def load_vegetation_base_prompt():
-    current_prompt_path = BUILDING_PROMPT_SOURCE_PATH.with_name('vegetation-qwen-prompt.txt')
-    current_prompt_text = current_prompt_path.read_text(encoding='utf-8').strip()
-    if not 0 < len(current_prompt_text.split()) < 100:
-        raise ValueError('자연물 기본 프롬프트는 1~99단어여야 합니다.')
-    return current_prompt_text
 
 
 from workflow.domains.image.building_structure_guides import BUILDING_STRUCTURE_CATALOG, BUILDING_STRUCTURE_ROOT

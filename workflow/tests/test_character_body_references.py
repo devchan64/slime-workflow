@@ -8,8 +8,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PIL import Image
-from workflow.domains.image.qwen_21_generation import validate_styled_qwen_request, verify_qwen_saved_request
+from workflow.domains.image.qwen_21_generation import verify_qwen_saved_request
 from workflow.domains.image.three_reference_generation import save_three_reference_inputs
+from workflow.tests.qwen_legacy_fixtures import make_styled_request
 
 
 class CharacterBodyReferenceTests(unittest.TestCase):
@@ -29,8 +30,9 @@ class CharacterBodyReferenceTests(unittest.TestCase):
         for current_record in self.body_catalog:
             current_buffer = io.BytesIO()
             self.body_module.load_body_reference_image(current_record['id']).save(current_buffer, format='PNG')
-            current_input = {**self.request_values, 'body_reference_id': current_record['id'], 'images': [base64.b64encode(current_buffer.getvalue()).decode()]}
-            current_request = validate_styled_qwen_request(current_input)
+            current_input = {**self.request_values, 'images': [base64.b64encode(current_buffer.getvalue()).decode()]}
+            current_request = make_styled_request(current_input)
+            current_request['body_reference_sources'] = self.body_module.identify_body_reference_images(current_request['images'])
             self.assertEqual(current_request['body_reference_sources'][0]['source_sha256'], current_record['sha256'])
             self.assertEqual(current_request['body_reference_sources'][0]['source'], 'baseline/mannequin/' + current_record['image'])
             with tempfile.TemporaryDirectory() as current_directory:
@@ -44,13 +46,6 @@ class CharacterBodyReferenceTests(unittest.TestCase):
                 current_saved['body_reference_sources'][0]['pixel_sha256'] = '0' * 64
                 with self.assertRaises(ValueError):
                     verify_qwen_saved_request(current_root, current_saved)
-        with self.assertRaisesRegex(ValueError, '첫 참조'):
-            validate_styled_qwen_request({**self.request_values, 'body_reference_id': self.body_catalog[0]['id']})
-        current_buffer = io.BytesIO()
-        Image.new('RGB', (512, 512), 'white').save(current_buffer, format='PNG')
-        with self.assertRaisesRegex(ValueError, '첫 참조'):
-            validate_styled_qwen_request({**self.request_values, 'body_reference_id': self.body_catalog[0]['id'], 'images': [base64.b64encode(current_buffer.getvalue()).decode()]})
-
     def test_body_reference_search_and_selection(self):
         import json
         import subprocess

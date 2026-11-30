@@ -21,9 +21,6 @@ from workflow.common.gpu_job_queue import launch_gpu_process, cancel_gpu_generat
 WORKFLOW_ROOT_PATH = Path(__file__).resolve().parents[3]
 IMAGE_JOB_ROOT = WORKFLOW_ROOT_PATH / '.tmp/test/qwen-image-2512'
 IMAGE_REQUEST_LIMIT = 32768
-IMAGE_RESOLUTION_MINIMUM = 256
-IMAGE_RESOLUTION_MAXIMUM = 1664
-IMAGE_RESOLUTION_INCREMENT = 16
 MANAGER_HISTORY_ROOT = WORKFLOW_ROOT_PATH / ".tmp/manager-current"
 MANAGER_HISTORY_LOCK = threading.Lock()
 
@@ -37,29 +34,6 @@ def parse_unique_request(current_pair_values):
     return current_request_record
 
 
-def validate_image_request(current_request_record):
-    if isinstance(current_request_record,dict) and current_request_record.get('action')=='generate':
-        current_request_record=dict(current_request_record)
-        current_request_record.setdefault('seed',251204)
-        if type(current_request_record['seed']) is not int or not 0 <= current_request_record['seed'] <= 4294967295:
-            raise ValueError('seed는 0~4294967295 범위의 정수여야 합니다.')
-    if not isinstance(current_request_record, dict):
-        raise ValueError('JSON 객체가 필요합니다.')
-    if current_request_record.get('action') == 'prepare' and set(current_request_record) == {'action'}:
-        return current_request_record
-    if set(current_request_record)-{'action','prompt','width','height','steps','seed','tag'} or not {'action','prompt','width','height','steps','seed'} <= set(current_request_record) or current_request_record['action'] != 'generate':
-        raise ValueError('요청 필드 오류')
-    from workflow.common.generation_records import validate_history_tag
-    current_request_record['tag']=validate_history_tag(current_request_record.get('tag',''))
-    if not isinstance(current_request_record['prompt'],str) or not 1 <= len(current_request_record['prompt'].strip()) <= 8000:
-        raise ValueError('프롬프트는 1~8000자여야 합니다.')
-    if type(current_request_record['steps']) is not int or current_request_record['steps'] not in (4,30):
-        raise ValueError('생성 스텝은 4 또는 30이어야 합니다.')
-    for current_size_key in ('width','height'):
-        current_size_value = current_request_record[current_size_key]
-        if type(current_size_value) is not int or not IMAGE_RESOLUTION_MINIMUM <= current_size_value <= IMAGE_RESOLUTION_MAXIMUM or current_size_value % IMAGE_RESOLUTION_INCREMENT != 0:
-            raise ValueError('지원하지 않는 해상도입니다.')
-    return current_request_record
 
 
 def summarize_generation_progress(current_log_text, current_job_status):
@@ -130,12 +104,7 @@ class ImageGenerationManager:
         return current_request_record
 
     def validate_generation_request(self, request_record_value):
-        if type(self) is ImageGenerationManager and self.three_reference_mode:
-            raise ValueError('Qwen Image Edit 2511 생성기는 폐기되었습니다. Qwen 2.1을 사용하세요.')
-        if self.three_reference_mode:
-            from workflow.domains.image.three_reference_generation import validate_three_reference_request
-            return validate_three_reference_request(request_record_value)
-        return validate_image_request(request_record_value)
+        raise ValueError('폐기된 이미지 생성기는 신규 생성을 지원하지 않습니다.')
 
     def validate_generation_resume(self, selected_job_directory):
         """도메인별 재개 가능 기록을 GPU 명령 실행 전에 검증한다."""
@@ -144,7 +113,7 @@ class ImageGenerationManager:
 
     def validate_generation_runtime(self, saved_request_record=None):
         if type(self) is ImageGenerationManager and self.three_reference_mode:
-            raise ValueError('Qwen Image Edit 2511 생성기는 폐기되었습니다. Qwen 2.1을 사용하세요.')
+            raise ValueError('Qwen Image Edit 2511 생성기는 폐기되었습니다. 사용 가능한 FLUX 생성기를 확인하세요.')
         if type(self) is ImageGenerationManager and not self.three_reference_mode:
             raise ValueError('Qwen Image 2512 모델과 생성 기능은 폐기되었습니다.')
         validate_image_runtime()
@@ -384,13 +353,9 @@ class ImageGenerationManager:
                     except (ValueError, OSError) as current_model_error:
                         send_response_data(200, {'ready': False, 'message': str(current_model_error)})
                 elif self.select_generation_runner().endswith('run_qwen_21_reference.py'):
-                    try:
-                        self.validate_generation_runtime()
-                        send_response_data(200, {'ready': True, 'message': 'Qwen Image 2.1 로컬 모델·실행 환경 준비됨'})
-                    except (ValueError, OSError) as current_model_error:
-                        send_response_data(200, {'ready': False, 'message': str(current_model_error)})
+                    send_response_data(200, {'ready': False, 'message': 'Qwen Image 2.1 생성기는 폐기되었습니다.'})
                 elif self.select_generation_runner().endswith('run_qwen_2511_three_reference.py'):
-                    send_response_data(200,{'ready':False,'message':'2511 모델 준비 상태는 생성 시 검증합니다.'})
+                    send_response_data(200,{'ready':False,'message':'Qwen Image Edit 2511 생성기는 폐기되었습니다.'})
                 else:
                     send_response_data(200, {'ready': False, 'message': '폐기된 이미지 생성기입니다.'})
             elif current_url_path in (self.route_prefix_value,self.route_prefix_value+'/'):

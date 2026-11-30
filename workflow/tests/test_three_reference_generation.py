@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from PIL import Image
-from workflow.domains.image.three_reference_generation import ALLOWED_REFERENCE_JOB_ROOTS, validate_three_reference_job_path, validate_three_reference_request, save_three_reference_inputs, verify_reference_snapshots
+from workflow.domains.image.three_reference_generation import validate_three_reference_request, save_three_reference_inputs, verify_reference_snapshots
 from workflow.domains.image.image_generation import ImageGenerationManager
 from workflow.tests.test_image_generation import ImageGenerationTests
 
@@ -82,11 +82,6 @@ class ThreeReferenceGenerationTests(unittest.TestCase):
                 validate_three_reference_request({**current_request_record,current_size_field:256})
 
 
-    def test_tile_reference_job_path_is_allowed(self):
-        for allowed_job_root in ALLOWED_REFERENCE_JOB_ROOTS:
-            self.assertEqual(validate_three_reference_job_path(allowed_job_root/'2026-09-26_18-43-54-6b5f63d6'),(allowed_job_root/'2026-09-26_18-43-54-6b5f63d6').resolve())
-        with self.assertRaises(ValueError):
-            validate_three_reference_job_path(Path('/tmp/invalid-reference-job'))
 
     def test_route_prefix_isolation(self):
         current_http_handler=ImageGenerationTests().make_http_handler('/image-generation-2511/')

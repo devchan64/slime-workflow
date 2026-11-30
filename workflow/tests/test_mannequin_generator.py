@@ -46,14 +46,12 @@ class MannequinGeneratorTests(unittest.TestCase):
         from workflow.domains.image.mannequin_generation import MannequinGenerationManager
         from workflow.domains.image.qwen_21_generation import QwenPlainGenerationManager
         from workflow.common.management_gateway import MANAGEMENT_SERVICE_ROUTES, MANAGEMENT_SERVICE_COMMANDS
-        from workflow.domains.image.three_reference_generation import validate_three_reference_job_path
         current_mannequin_manager = MannequinGenerationManager()
         current_general_manager = QwenPlainGenerationManager()
         self.assertNotEqual(current_mannequin_manager.job_storage_root, current_general_manager.job_storage_root)
         self.assertNotEqual(current_mannequin_manager.history_storage_path(), current_general_manager.history_storage_path())
         self.assertEqual(MANAGEMENT_SERVICE_ROUTES['mannequin-generator'], '/mannequin-generator')
         self.assertEqual(MANAGEMENT_SERVICE_COMMANDS['mannequin-generator'], MANAGEMENT_SERVICE_COMMANDS['qwen-21'])
-        self.assertEqual(validate_three_reference_job_path(current_mannequin_manager.job_storage_root / 'example'), (current_mannequin_manager.job_storage_root / 'example').resolve())
 
     def test_page_integrates_with_management_menu(self):
         from http.server import SimpleHTTPRequestHandler

@@ -467,12 +467,14 @@ class QueuePriorityContractTests(unittest.TestCase):
         from workflow.domains.hermes_agent.capabilities import list_management_service_registration
         current_job = '2026-10-09_21-13-20-1a356bbd'
         current_records = {item['service']:item for item in list_management_service_registration()['services']}
+        self.assertNotIn('music-magenta', current_records)
         with tempfile.TemporaryDirectory() as current_temp, patch.object(priority_operations,'PRIORITY_RECEIPT_ROOT',Path(current_temp)), patch('workflow.domains.hermes_agent.management_observer.read_hermes_management_snapshot') as current_snapshot, patch.object(gpu_job_queue,'prioritize_waiting_generation') as current_priority:
             for current_service in ('character-animation','music-minimax','music-magenta'):
                 with self.subTest(service=current_service):
-                    current_record = current_records[current_service]
-                    self.assertNotIn('hermes-priority-submit',current_record['hermes_links'])
-                    self.assertTrue(any(item['command']=='prioritize' for item in current_record['conditional_limitations']))
+                    if current_service in current_records:
+                        current_record = current_records[current_service]
+                        self.assertNotIn('hermes-priority-submit',current_record['hermes_links'])
+                        self.assertTrue(any(item['command']=='prioritize' for item in current_record['conditional_limitations']))
                     with self.assertRaisesRegex(ValueError,'폐기'):
                         priority_observer.preview_hermes_queue_priority(current_service,current_job)
                     with self.assertRaisesRegex(ValueError,'폐기'):

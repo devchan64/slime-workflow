@@ -2,6 +2,7 @@
 import base64
 import contextlib
 import io
+import hashlib
 import tempfile
 import json
 import unittest
@@ -13,7 +14,23 @@ from workflow.domains.image.three_reference_generation import save_three_referen
 from workflow.common import management_gateway
 
 
+def make_historical_expression_request(request):
+    from workflow.domains.image.expression_generation import load_expression_configuration, expression_adapter_metadata
+    from workflow.tests.qwen_legacy_fixtures import make_styled_request
+    config = load_expression_configuration()
+    expression = next(item for item in config['expressions'] if item['id'] == request['prompt'])
+    prompt = expression['movement_prompt'] + '. ' + config['base_prompt']
+    result = make_styled_request({**request, 'prompt': prompt})
+    return {**result, 'expression_source_prompt': prompt,
+            'expression': {**expression, 'prompt_sha256': hashlib.sha256(prompt.encode()).hexdigest()},
+            'expression_adapter': expression_adapter_metadata()}
+
+
 class ExpressionGenerationTests(unittest.TestCase):
+    def test_retired_manager_rejects_new_generation(self):
+        with self.assertRaisesRegex(ValueError, '폐기'):
+            ExpressionGenerationManager().validate_generation_request(self.create_reference_request())
+
     def create_reference_request(self, reference_image_count=1):
         reference_image_buffer = io.BytesIO()
         Image.new('RGB',(16,16),'white').save(reference_image_buffer,format='PNG')
@@ -23,7 +40,7 @@ class ExpressionGenerationTests(unittest.TestCase):
 
     def test_snapshots_and_expression_provenance_survive_storage(self):
         for reference_image_count in (1,2,3):
-            current_request_record = ExpressionGenerationManager().validate_generation_request(self.create_reference_request(reference_image_count))
+            current_request_record = make_historical_expression_request(self.create_reference_request(reference_image_count))
             with tempfile.TemporaryDirectory() as temporary_directory_name:
                 current_job_directory = Path(temporary_directory_name)
                 saved_request_record = {**current_request_record,**save_three_reference_inputs(current_job_directory,current_request_record)}
@@ -33,7 +50,7 @@ class ExpressionGenerationTests(unittest.TestCase):
 
     def test_qwen21_resume_requires_fixed_adapter_and_saved_runner(self):
         from workflow.domains.image.expression_generation import verify_expression_saved_request
-        current_request_record = ExpressionGenerationManager().validate_generation_request(self.create_reference_request())
+        current_request_record = make_historical_expression_request(self.create_reference_request())
         with tempfile.TemporaryDirectory() as current_directory_name:
             current_job_directory = Path(current_directory_name)
             saved_request_record = save_three_reference_inputs(current_job_directory, current_request_record)
@@ -67,7 +84,7 @@ class ExpressionGenerationTests(unittest.TestCase):
     def test_gateway_reads_archived_request_and_shared_history(self):
         from workflow.tests.test_management_gateway import GatewayContractTest
         current_request_record = self.create_reference_request(3)
-        current_valid_request = ExpressionGenerationManager().validate_generation_request(current_request_record)
+        current_valid_request = make_historical_expression_request(current_request_record)
         with tempfile.TemporaryDirectory() as temporary_directory_name:
             expression_job_service = ExpressionGenerationManager()
             expression_job_service.job_storage_root = Path(temporary_directory_name) / 'jobs'

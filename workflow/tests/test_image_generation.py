@@ -7,7 +7,7 @@ import time
 import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
-from workflow.domains.image.image_generation import ImageGenerationManager, validate_image_request, parse_unique_request
+from workflow.domains.image.image_generation import ImageGenerationManager, parse_unique_request
 
 
 class ImageGenerationTests(unittest.TestCase):
@@ -52,18 +52,12 @@ class ImageGenerationTests(unittest.TestCase):
                     current_manager_value.reset_generation_history()
                 self.assertTrue(completed_job_directory.exists())
 
-    def test_request_validation(self):
-        self.assertEqual(validate_image_request({'action':'prepare'}),{'action':'prepare'})
-        validate_image_request({'action':'generate','steps':4,'prompt':'풍경','width':1024,'height':512})
-        validate_image_request({'action':'generate','steps':30,'prompt':'풍경','width':512,'height':512})
-        for current_invalid_steps in (True, '4', 20, 4.0):
-            with self.assertRaises(ValueError):
-                validate_image_request({'action':'generate','steps':current_invalid_steps,'prompt':'풍경','width':512,'height':512})
-        for current_request_record in [ {'action':'prepare','model':'other'}, {'action':'generate','steps':4,'prompt':'','width':512,'height':512}, {'action':'generate','steps':4,'prompt':'x','width':True,'height':512}, {'action':'generate','steps':4,'prompt':'x','width':100000,'height':512} ]:
-            with self.assertRaises(ValueError):
-                validate_image_request(current_request_record)
+    def test_retired_base_request_and_duplicate_fields_are_rejected(self):
+        for mode in (False, True):
+            with self.subTest(three_reference_mode=mode), self.assertRaisesRegex(ValueError, '폐기'):
+                ImageGenerationManager(three_reference_mode=mode).validate_generation_request({'action': 'generate'})
         with self.assertRaises(ValueError):
-            parse_unique_request([('action','prepare'),('action','generate')])
+            parse_unique_request([('action', 'prepare'), ('action', 'generate')])
 
     def make_http_handler(self, current_path_value, current_method_value='GET', current_origin_value='http://127.0.0.1:8770'):
         current_body_value=b'{"action":"prepare"}'
@@ -127,6 +121,9 @@ class ImageGenerationTests(unittest.TestCase):
 
     def test_running_image_generation_does_not_block_queue_submission(self):
         class ActiveTestImageManager(ImageGenerationManager):
+            def validate_generation_request(self, request_record_value):
+                return request_record_value
+
             def select_generation_runner(self, saved_request_record=None):
                 return 'generators/image/run_qwen_21_reference.py'
         current_manager_value=ActiveTestImageManager()

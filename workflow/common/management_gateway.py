@@ -633,7 +633,7 @@ def execute_management_command(service_command_name, operation_command_name, com
             return send_management_json_response(gateway_request_handler, 200, {'ready': ready, 'preparation_status': status, 'can_prepare': status != 'unknown', 'message': message})
         if service_command_name == 'expression-lora':
             from workflow.domains.image.expression_generation import validate_expression_adapter, WORKFLOW_ROOT_PATH
-            from workflow.common.model_prepare_process import inspect_registered_preparation, start_registered_preparation
+            from workflow.common.model_prepare_process import inspect_registered_preparation
             from workflow.common.management_transport import send_management_json_response
             current_status_value = inspect_registered_preparation(WORKFLOW_ROOT_PATH, 'expression-lora')
             try:
@@ -643,8 +643,6 @@ def execute_management_command(service_command_name, operation_command_name, com
             except (OSError, ValueError) as current_validation_error:
                 current_ready_value = False
                 current_message_text = f'표정 LoRA 준비 필요: {current_validation_error}'
-            if operation_command_name == 'prepare' and current_status_value != 'running' and not current_ready_value:
-                current_status_value = start_registered_preparation(WORKFLOW_ROOT_PATH, 'expression-lora')['preparation_status']
             return send_management_json_response(gateway_request_handler, 200, {'ready': current_ready_value, 'message': current_message_text, 'preparation_status': current_status_value})
         if service_command_name == 'writer-agent' and operation_command_name in ('model-status', 'prepare'):
             from generators.writer_agent.prepare import WORKFLOW_REPOSITORY_ROOT, inspect_writer_model_files

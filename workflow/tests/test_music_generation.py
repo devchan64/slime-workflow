@@ -119,9 +119,9 @@ class MusicGenerationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_music_request('sfx-dasheng-audiogen',{'prompt':'punch','max_new_tokens':750})
 
-    def test_minimax_generation_is_retired_but_history_remains(self):
+    def test_minimax_generation_is_planned_and_history_remains(self):
         from generators.music.service_constants import inspect_retired_audio_rejection
-        self.assertIn('폐기',inspect_retired_audio_rejection('music-minimax','generate'))
+        self.assertIn('구현 예정',inspect_retired_audio_rejection('music-minimax','generate'))
         self.assertIsNone(inspect_retired_audio_rejection('music-minimax','history'))
 
     def setUp(self):
@@ -217,7 +217,7 @@ class MusicGenerationTests(unittest.TestCase):
     def test_resume_cancel_and_queue_use_common_executor(self):
         current_job_root = self.create_test_job('failed')
         with patch('workflow.domains.music.generation.resume_gpu_generation') as current_resume_mock:
-            with self.assertRaisesRegex(ValueError,'폐기'):
+            with self.assertRaisesRegex(ValueError,'구현 예정'):
                 self.current_music_service.execute_music_command('resume',{'id':current_job_root.name})
             current_resume_mock.assert_not_called()
         with patch('workflow.domains.music.generation.cancel_gpu_generation') as current_cancel_mock:
@@ -395,7 +395,7 @@ class MusicGenerationTests(unittest.TestCase):
         self.assertEqual(int(validate_music_request('music-minimax',current_command_payload)['duration_seconds']*25),751)
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             execute_gateway_arguments('music-minimax',['generate','--prompt','soft flute','--max-new-tokens','750','--duration-seconds','30','--detach'])
-        with self.assertRaisesRegex(ValueError,'폐기'):
+        with self.assertRaisesRegex(ValueError,'구현 예정'):
             self.current_music_service.execute_music_command('generate',{'prompt':'soft flute','max_new_tokens':751})
 
     def test_music_source_logs_return_only_last_16000_bytes(self):

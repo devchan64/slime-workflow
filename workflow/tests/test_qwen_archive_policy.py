@@ -11,6 +11,85 @@ from workflow.common.management_gateway import (
 
 
 class QwenArchivePolicyTests(unittest.TestCase):
+    def test_retired_2511_model_status_reports_retirement(self):
+        from workflow.domains.image.image_generation import ImageGenerationManager
+        from workflow.tests.test_image_generation import ImageGenerationTests
+        manager = ImageGenerationManager(three_reference_mode=True)
+        handler = ImageGenerationTests().make_http_handler(manager.route_prefix_value + '/model-status')
+        self.assertTrue(manager.handle_image_request(handler))
+        status = json.loads(handler.wfile.getvalue())
+        self.assertFalse(status['ready'])
+        self.assertIn('폐기', status['message'])
+
+    def test_archived_model_status_does_not_probe_runtime(self):
+        from unittest.mock import patch
+        from workflow.domains.image.qwen_21_generation import QwenPlainGenerationManager
+        from workflow.domains.image.qwen_circular_generation import QwenCircularGenerationManager
+        from workflow.domains.image.expression_generation import ExpressionGenerationManager
+        from workflow.domains.image.seamless_generation import SeamlessGenerationManager
+        from workflow.tests.test_image_generation import ImageGenerationTests
+        for manager_type in (QwenPlainGenerationManager, QwenCircularGenerationManager, ExpressionGenerationManager, SeamlessGenerationManager):
+            manager = manager_type()
+            handler = ImageGenerationTests().make_http_handler(manager.route_prefix_value + '/model-status')
+            with self.subTest(manager=manager_type.__name__), patch.object(manager, 'validate_generation_runtime') as validate:
+                self.assertTrue(manager.handle_image_request(handler))
+                self.assertEqual(handler.status, 200)
+                status = json.loads(handler.wfile.getvalue())
+                self.assertFalse(status['ready'])
+                self.assertIn('폐기', status['message'])
+                validate.assert_not_called()
+
+    def test_archived_managers_reject_runtime_before_model_checks(self):
+        from unittest.mock import patch
+        from workflow.domains.image.qwen_21_generation import QwenPlainGenerationManager
+        from workflow.domains.image.qwen_circular_generation import QwenCircularGenerationManager
+        from workflow.domains.image.expression_generation import ExpressionGenerationManager
+        from workflow.domains.image.seamless_generation import SeamlessGenerationManager
+        with patch('workflow.domains.image.image_generation.validate_image_runtime') as validate_runtime:
+            for manager_type in (QwenPlainGenerationManager, QwenCircularGenerationManager, ExpressionGenerationManager, SeamlessGenerationManager):
+                with self.subTest(manager=manager_type.__name__), self.assertRaisesRegex(ValueError, '폐기'):
+                    manager_type().validate_generation_runtime({})
+            validate_runtime.assert_not_called()
+
+    def test_retired_prop_status_and_prepare_are_safe(self):
+        from unittest.mock import patch
+        from workflow.domains.image.prop_generation import PropGenerationManager
+        manager = PropGenerationManager()
+        handler = SimpleNamespace(command='GET', path='/prop-generator/model-status', management_command_payload={})
+        with patch('workflow.domains.image.prop_generation.send_management_json_response') as send:
+            self.assertTrue(manager.handle_image_request(handler))
+        status = send.call_args.args[2]
+        self.assertFalse(status['ready'])
+        self.assertFalse(status['generation_ready'])
+        self.assertIn('폐기', status['message'])
+        del handler.management_command_payload
+        with patch('workflow.domains.image.prop_generation.send_management_json_response') as send:
+            self.assertTrue(manager.handle_image_request(handler))
+        self.assertFalse(send.call_args.args[2]['ready'])
+        handler = SimpleNamespace(command='POST', path='/prop-generator/jobs', management_command_payload={'action': 'prepare'})
+        with self.assertRaisesRegex(ValueError, '폐기'):
+            manager.handle_image_request(handler)
+        with self.assertRaisesRegex(ValueError, '폐기'):
+            manager.validate_generation_runtime()
+
+    def test_retired_prop_history_remains_readable(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from workflow.domains.image.prop_generation import PropGenerationManager
+        identifier = '2026-10-01_00-00-00-12345678'
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            job = root / 'jobs' / identifier
+            job.mkdir(parents=True)
+            (job / 'request.json').write_text(json.dumps({'action': 'generate', 'prompt': 'old'}))
+            (job / 'status.json').write_text(json.dumps({'status': 'completed'}))
+            manager = PropGenerationManager()
+            with patch.object(manager, 'job_storage_root', root / 'jobs'), patch.object(manager, 'history_storage_path', return_value=root / 'history'):
+                records = manager.list_generation_history()
+            self.assertEqual([record['id'] for record in records], [identifier])
+            self.assertEqual(records[0]['request']['prompt'], 'old')
+
     def test_archived_services_reject_new_or_restarted_work(self):
         for current_service_name in ARCHIVED_QWEN_IMAGE_SERVICES:
             for current_operation_name in ('generate', 'resume', 'prioritize', 'prepare'):

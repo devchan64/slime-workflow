@@ -1,10 +1,9 @@
-"""AU 참고 프리셋을 사용하는 Qwen 2511 표정 작업 서비스."""
+"""공용 표정 프리셋과 폐기된 Qwen 표정 작업 이력 서비스."""
 import hashlib
 import json
 import yaml
 from workflow.domains.image.image_generation import MANAGER_HISTORY_ROOT, WORKFLOW_ROOT_PATH
-from workflow.domains.image.qwen_21_generation import QwenPlainGenerationManager, validate_styled_qwen_request, verify_qwen_saved_request
-from workflow.domains.image.three_reference_generation import validate_three_reference_request
+from workflow.domains.image.qwen_21_generation import QwenPlainGenerationManager, verify_qwen_saved_request
 
 EXPRESSION_CONFIGURATION_PATH = WORKFLOW_ROOT_PATH / 'generators/image/config/expression_presets.yaml'
 EXPRESSION_ADAPTER_PATH = WORKFLOW_ROOT_PATH / '.model/qwen-21-anime-consistency/Qwen2.1_Anime_consistency.safetensors'
@@ -84,13 +83,6 @@ def load_expression_configuration():
     return current_config_record
 
 
-def build_expression_prompt(expression_identifier_value):
-    current_config_record = load_expression_configuration()
-    for current_expression_record in current_config_record['expressions']:
-        if current_expression_record['id'] == expression_identifier_value:
-            final_prompt_value = current_expression_record['movement_prompt']+'. '+current_config_record['base_prompt']
-            return final_prompt_value, {**current_expression_record, 'source':current_config_record['source'], 'config_sha256':hashlib.sha256(EXPRESSION_CONFIGURATION_PATH.read_bytes()).hexdigest(), 'prompt_word_count':len(final_prompt_value.split()), 'prompt_sha256':hashlib.sha256(final_prompt_value.encode()).hexdigest()}
-    raise ValueError('알 수 없는 표정 ID입니다. 표정 프리셋을 선택하세요.')
 
 
 class ExpressionGenerationManager(QwenPlainGenerationManager):
@@ -103,17 +95,8 @@ class ExpressionGenerationManager(QwenPlainGenerationManager):
         return MANAGER_HISTORY_ROOT / 'expression'
 
     def validate_generation_request(self, request_record_value):
-        current_request_record = validate_three_reference_request(request_record_value, allowed_inference_steps=(20, 30, 40, 50))
-        if not 1 <= len(current_request_record['images']) <= 3:
-            raise ValueError('표정 생성에는 참조 이미지 1~3장이 필요합니다.')
-        final_prompt_value, expression_source_record = build_expression_prompt(current_request_record['prompt'])
-        current_request_record = validate_styled_qwen_request({**current_request_record, 'prompt': final_prompt_value})
-        current_request_record['expression_source_prompt'] = final_prompt_value
-        return {**current_request_record, 'expression':expression_source_record, 'expression_adapter':expression_adapter_metadata()}
+        raise ValueError('표정 생성기는 폐기되어 신규 생성을 지원하지 않습니다.')
 
-    def validate_generation_runtime(self, saved_request_record=None):
-        super().validate_generation_runtime(saved_request_record)
-        validate_expression_adapter()
 
     def validate_generation_resume(self, selected_job_directory):
         current_request_record = json.loads((selected_job_directory / 'request.json').read_text())
@@ -131,5 +114,5 @@ class ExpressionGenerationManager(QwenPlainGenerationManager):
             current_request_record = json.loads(current_request_path.read_text())
             if current_request_record.get('expression_adapter') != expression_adapter_metadata():
                 current_status_record['resume_allowed'] = False
-                current_status_record['resume_block_reason'] = '이전 표정 생성 이력은 재개할 수 없습니다. Qwen 2.1로 새 작업을 생성하세요.'
+                current_status_record['resume_block_reason'] = '이전 표정 생성 이력은 재개할 수 없습니다. FLUX 표정 생성기를 확인하세요.'
         return current_status_record

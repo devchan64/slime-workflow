@@ -6,9 +6,11 @@ import unittest
 from pathlib import Path
 
 from PIL import Image
-from workflow.domains.image.qwen_21_generation import validate_styled_qwen_request, verify_qwen_saved_request
+from workflow.domains.image.qwen_21_generation import verify_qwen_saved_request
 from workflow.domains.image.three_reference_generation import save_three_reference_inputs
-from workflow.domains.image.expression_generation import ExpressionGenerationManager, load_expression_configuration, verify_expression_saved_request
+from workflow.domains.image.expression_generation import load_expression_configuration, verify_expression_saved_request
+from workflow.tests.test_expression_generation import make_historical_expression_request
+from workflow.tests.qwen_legacy_fixtures import make_styled_request
 
 
 class CommonStyleV15Tests(unittest.TestCase):
@@ -23,8 +25,8 @@ class CommonStyleV15Tests(unittest.TestCase):
         current_old_options = {**load_qwen_prompt_options(), 'style_source': 'prompts/art-style.yaml#slime_painterly_diorama_v1', 'common_style': 'Hand-painted game illustration, soft shading, clear materials, moderate detail.'}
         with patch('generators.image.qwen_21_prompt_options.load_qwen_prompt_options', return_value=current_old_options):
             current_legacy = validate_qwen_plain_request({**self.request_values, 'common_style': True})
-        current_new = validate_styled_qwen_request(self.request_values)
-        current_alpha = validate_styled_qwen_request({**self.request_values, 'transparent_background': True})
+        current_new = make_styled_request(self.request_values)
+        current_alpha = make_styled_request({**self.request_values, 'transparent_background': True})
         for current_request in (current_legacy, current_new, current_alpha):
             with tempfile.TemporaryDirectory() as current_directory:
                 current_root = Path(current_directory)
@@ -43,7 +45,7 @@ class CommonStyleV15Tests(unittest.TestCase):
         current_reference = base64.b64encode(current_buffer.getvalue()).decode()
         for current_expression in load_expression_configuration()['expressions']:
             current_request = {**self.request_values, 'prompt': current_expression['id'], 'images': [current_reference]}
-            current_result = ExpressionGenerationManager().validate_generation_request(current_request)
+            current_result = make_historical_expression_request(current_request)
             self.assertLess(len(current_result['prompt'].split()), 100)
             with tempfile.TemporaryDirectory() as current_directory:
                 current_root = Path(current_directory)

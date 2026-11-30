@@ -68,16 +68,14 @@ class BillboardBuildingUnificationTests(unittest.TestCase):
                         self.assertEqual(response.status_code,200)
                         with Image.open(io.BytesIO(response.content)) as image:self.assertEqual(image.size,(1024,1024))
 
-    def test_unified_service_requires_a_reference(self):
+    def test_archived_service_rejects_new_generation(self):
         from workflow.domains.image.billboard_generation import BillboardGuideGenerationManager
-        current_request_record = {'action':'generate', 'prompt':'building', 'images':[], 'width':512, 'height':512, 'steps':40, 'seed':10107}
-        current_service_value = BillboardGuideGenerationManager()
-        with self.assertRaisesRegex(ValueError, '참조 이미지'):
-            current_service_value.validate_generation_request(current_request_record)
-        current_image_buffer = io.BytesIO()
-        Image.new('RGB', (16, 16), 'white').save(current_image_buffer, format='PNG')
-        current_request_record['images'] = [base64.b64encode(current_image_buffer.getvalue()).decode()]
-        self.assertEqual(len(current_service_value.validate_generation_request(current_request_record)['images']), 1)
+        from workflow.domains.image.building_generation import BuildingGenerationManager
+        from workflow.domains.image.mannequin_generation import MannequinGenerationManager
+        from workflow.domains.image.qwen_21_generation import QwenPlainGenerationManager
+        for manager_type in (BillboardGuideGenerationManager, BuildingGenerationManager, MannequinGenerationManager, QwenPlainGenerationManager):
+            with self.subTest(manager=manager_type.__name__), self.assertRaisesRegex(ValueError, '폐기'):
+                manager_type().validate_generation_request({'action': 'generate', 'prompt': 'building'})
 
 
 if __name__ == '__main__':

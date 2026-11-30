@@ -1642,19 +1642,16 @@ with patch.object(model_huggingface_recovery,'track_model_download',factory),pat
 class RegisteredPreparationServiceTest(unittest.TestCase):
     def test_all_direct_services_use_shared_profiles_after_manager_recreation(self):
         from unittest.mock import patch
-        from workflow.domains.image import prop_generation
         from workflow.domains.kimodo import generation as kimodo_generation
         from workflow.domains.wan_animate2 import generation as animate_generation
         current_service_specs = (
-            (prop_generation, prop_generation.PropGenerationManager, 'qwen-21', 'start_prop_model_download', 'inspect_prop_model_status', 'validate_qwen_model_assets'),
             (kimodo_generation, kimodo_generation.KimodoGenerationManager, 'kimodo', 'start_model_preparation', 'inspect_model_preparation', 'inspect_kimodo_assets'),
             (animate_generation, animate_generation.AnimateTwoGenerationManager, 'wan-animate2', 'start_model_download', 'inspect_model_download', 'inspect_animate_assets'),
         )
         for current_module_value, current_manager_class, current_profile_name, current_start_name, current_inspect_name, current_asset_name in current_service_specs:
             with self.subTest(profile=current_profile_name):
                 current_asset_result = {'ready': False, 'message': '미준비'}
-                current_asset_effect = ValueError('미준비') if current_profile_name == 'qwen-21' else None
-                with patch.object(current_module_value, 'inspect_registered_preparation', return_value='idle'), patch.object(current_module_value, current_asset_name, return_value=current_asset_result, side_effect=current_asset_effect), patch.object(current_module_value, 'start_registered_preparation', return_value={'preparation_status':'running'}) as current_start_mock:
+                with patch.object(current_module_value, 'inspect_registered_preparation', return_value='idle'), patch.object(current_module_value, current_asset_name, return_value=current_asset_result), patch.object(current_module_value, 'start_registered_preparation', return_value={'preparation_status':'running'}) as current_start_mock:
                     self.assertEqual(getattr(current_manager_class(), current_start_name)(), {'preparation_status':'running'})
                     self.assertEqual(current_start_mock.call_args.args[1], current_profile_name)
                 with patch.object(current_module_value, 'inspect_registered_preparation', return_value='running'), patch.object(current_module_value, current_asset_name, return_value=current_asset_result):

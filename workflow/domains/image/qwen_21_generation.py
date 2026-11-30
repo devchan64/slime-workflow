@@ -4,9 +4,8 @@ import hashlib
 import json
 from pathlib import Path
 
-from generators.image.qwen_21_runtime import QWEN_ALLOWED_INFERENCE_STEPS, QWEN_MODEL_IDENTIFIER, QWEN_MODEL_REVISION, validate_qwen_model_assets
+from generators.image.qwen_21_runtime import QWEN_ALLOWED_INFERENCE_STEPS, QWEN_MODEL_IDENTIFIER, QWEN_MODEL_REVISION
 from workflow.domains.image.image_generation import ImageGenerationManager, MANAGER_HISTORY_ROOT
-from workflow.domains.image.image_runtime import validate_image_runtime
 from workflow.domains.image.three_reference_generation import decode_reference_image, validate_three_reference_request, verify_reference_snapshots
 
 WORKFLOW_ROOT_PATH = Path(__file__).resolve().parents[3]
@@ -108,28 +107,6 @@ def verify_qwen_saved_request(current_job_root, current_request_record):
         raise ValueError('Qwen 2.1 실행 기록의 모델·프롬프트 정보가 일치하지 않습니다.')
 
 
-def validate_styled_qwen_request(current_request_record):
-    from generators.image.common_art_style import compose_common_style_prompt
-    if not isinstance(current_request_record, dict):
-        raise ValueError('생성 요청은 객체여야 합니다.')
-    current_request_values = dict(current_request_record)
-    current_body_reference_id = current_request_values.pop('body_reference_id', None)
-    if current_body_reference_id is not None and (not isinstance(current_body_reference_id, str) or not current_body_reference_id):
-        raise ValueError('신체 비율 참조 ID 형식 오류')
-    current_legacy_style = current_request_values.pop('common_style', False)
-    if type(current_legacy_style) is not bool:
-        raise ValueError('이전 공용 화풍 옵션은 불리언이어야 합니다.')
-    current_styled_prompt, current_style_record = compose_common_style_prompt(current_request_values.get('prompt'))
-    current_request_values['prompt'] = current_styled_prompt
-    current_validated_record = validate_qwen_plain_request(current_request_values)
-    if current_body_reference_id is not None:
-        from importlib import import_module
-        current_reference_matches = import_module('generators.character-generator.body_references').identify_body_reference_images(current_validated_record['images'])
-        current_selected_matches = [current_match for current_match in current_reference_matches if current_match['order'] == 1 and current_match['id'] == current_body_reference_id]
-        if len(current_selected_matches) != 1:
-            raise ValueError('첫 참조 이미지가 선택한 신체 기준과 다릅니다. 기준을 다시 적용하세요.')
-        current_validated_record['body_reference_sources'] = current_selected_matches
-    return {**current_validated_record, 'common_style_v1': current_style_record}
 
 
 def verify_saved_common_style(current_request_record):
@@ -162,11 +139,10 @@ class QwenPlainGenerationManager(ImageGenerationManager):
         return 'generators/image/run_qwen_21_reference.py'
 
     def validate_generation_runtime(self, saved_request_record=None):
-        validate_qwen_model_assets()
-        validate_image_runtime(WORKFLOW_ROOT_PATH / '.venv')
+        raise ValueError('폐기된 이미지 생성기는 모델 준비와 실행을 지원하지 않습니다.')
 
     def validate_generation_request(self, request_record_value):
-        return validate_styled_qwen_request(request_record_value)
+        raise ValueError('Qwen 이미지 생성기는 폐기되어 신규 생성을 지원하지 않습니다.')
 
     def validate_generation_resume(self, selected_job_directory):
         current_request_record = json.loads((selected_job_directory / 'request.json').read_text())

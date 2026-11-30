@@ -11,32 +11,8 @@ import stat
 from PIL import Image
 
 REFERENCE_IMAGE_LIMIT = 3_000_000
-WORKFLOW_ROOT_PATH = Path(__file__).resolve().parents[3]
-ALLOWED_REFERENCE_JOB_ROOTS = (
-    WORKFLOW_ROOT_PATH/'.tmp/test/wan22-i2v',
-    WORKFLOW_ROOT_PATH/'.tmp/test/minimax-h3-i2v',
-    WORKFLOW_ROOT_PATH/'.tmp/test/wan22-vace',
-    WORKFLOW_ROOT_PATH/'.tmp/test/billboard-generator',
-    WORKFLOW_ROOT_PATH/'.tmp/test/prop-generator',
-    WORKFLOW_ROOT_PATH/'.tmp/test/vegetation-generator',
-    WORKFLOW_ROOT_PATH/'.tmp/test/mannequin-generator',
-    WORKFLOW_ROOT_PATH/'.tmp/test/building-generator',
-    WORKFLOW_ROOT_PATH/'.tmp/test/pose-transfer',
-    WORKFLOW_ROOT_PATH/'.tmp/test/qwen-image-21',
-    WORKFLOW_ROOT_PATH/'.tmp/test/qwen-image-21-circular',
-    WORKFLOW_ROOT_PATH/'.tmp/test/seamless-tile-generator',
-    WORKFLOW_ROOT_PATH/'.tmp/test/expression-generator',
-    WORKFLOW_ROOT_PATH/'.tmp/test/qwen-image-2511-three-reference',
-    WORKFLOW_ROOT_PATH/'.tmp/test/qwen-image-2512/tile-map',
-    WORKFLOW_ROOT_PATH/'.tmp/test/qwen-image-2512/floor-tile',
-)
 
 
-def validate_three_reference_job_path(current_job_root):
-    resolved_job_root = Path(current_job_root).resolve()
-    if not any(resolved_job_root.is_relative_to(allowed_job_root) for allowed_job_root in ALLOWED_REFERENCE_JOB_ROOTS):
-        raise ValueError('작업 경로 오류')
-    return resolved_job_root
 
 
 def validate_three_reference_request(current_request_record, allowed_inference_steps=(4, 30), maximum_reference_count=3, minimum_output_size=512, maximum_output_size=1664):

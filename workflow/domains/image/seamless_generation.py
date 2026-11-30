@@ -32,17 +32,11 @@ class SeamlessGenerationManager(ImageGenerationManager):
 
     def select_generation_runner(self, saved_request_record=None):
         if saved_request_record and saved_request_record.get('seamless_tile', {}).get('schema_version') == 1:
-            raise ValueError('Qwen 2511 심리스 이력은 재개할 수 없습니다. 기존 결과를 조회하거나 Qwen 2.1로 새 작업을 생성하세요.')
+            raise ValueError('Qwen 2511 심리스 이력은 재개할 수 없습니다. 기존 결과를 조회하거나 FLUX 심리스 생성기를 확인하세요.')
         return 'generators/image/run_qwen_21_reference.py'
 
     def validate_generation_runtime(self, saved_request_record=None):
-        if self.select_generation_runner(saved_request_record).endswith('run_qwen_21_reference.py'):
-            from generators.image.qwen_21_runtime import validate_qwen_model_assets
-            validate_qwen_model_assets()
-            from workflow.domains.image.image_runtime import validate_image_runtime
-            validate_image_runtime(WORKFLOW_ROOT_PATH / '.venv')
-        else:
-            super().validate_generation_runtime(saved_request_record)
+        raise ValueError('폐기된 이미지 생성기는 모델 준비와 실행을 지원하지 않습니다.')
 
     def history_storage_path(self):
         return MANAGER_HISTORY_ROOT / 'seamless-tile'
@@ -84,7 +78,7 @@ class SeamlessGenerationManager(ImageGenerationManager):
             current_request_record = json.loads(current_request_path.read_text())
             if current_request_record.get('seamless_tile', {}).get('schema_version') == 1:
                 current_status_record['resume_allowed'] = False
-                current_status_record['resume_block_reason'] = 'Qwen 2511 심리스 이력은 재개할 수 없습니다. Qwen 2.1로 새 작업을 생성하세요.'
+                current_status_record['resume_block_reason'] = 'Qwen 2511 심리스 이력은 재개할 수 없습니다. FLUX 심리스 생성기를 확인하세요.'
         progress_record_path = current_job_root/'pipeline-progress.json'
         if progress_record_path.exists():
             current_status_record['pipeline'] = json.loads(progress_record_path.read_text())

@@ -387,7 +387,7 @@ class HermesResidentWorkerTests(unittest.TestCase):
             project_python.write_bytes(b'test interpreter')
             real_workflow_root = worker.WORKFLOW_ROOT_DIRECTORY
             job.mkdir(); runtime.mkdir()
-            write_record_atomically(job / 'request.json', {'prompt':'test', 'model_profile':'qwen3.8-27b'})
+            write_record_atomically(job / 'request.json', {'prompt':'test', 'model_profile':'qwen3.8-27b', 'report_session_id':'a'*32})
             write_record_atomically(runtime / 'prepared.json', {'server_binary_sha256':'digest', 'runtime_library_paths':[]})
             def snapshot(_source, destination):
                 skill = Path('workflow/domains/hermes_agent/skills')
