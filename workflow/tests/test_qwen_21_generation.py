@@ -1,9 +1,6 @@
-"""2.1 입력 원문·참조 10장·기록 검증·CLI 계약 회귀 검사."""
+"""폐기된 Qwen 2.1의 실행 차단과 저장된 요청 검증."""
 import base64
-import contextlib
-import hashlib
 import io
-import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -11,8 +8,7 @@ from unittest.mock import patch
 from PIL import Image
 
 from workflow.domains.image.qwen_21_generation import validate_qwen_plain_request, verify_qwen_saved_request, QwenPlainGenerationManager
-from workflow.domains.image.three_reference_generation import save_three_reference_inputs, validate_three_reference_request
-from workflow.common.management_gateway import execute_gateway_arguments
+from workflow.domains.image.three_reference_generation import save_three_reference_inputs
 
 
 class QwenPlainGenerationTests(unittest.TestCase):
@@ -54,17 +50,6 @@ class QwenPlainGenerationTests(unittest.TestCase):
             validate_qwen_plain_request({**self.create_reference_request(), 'reference_resolution': 992})
         self.assertNotIn('reference_resolution', validate_qwen_plain_request(self.create_reference_request())['qwen21'])
 
-    def test_reference_resolution_keeps_safe_memory_floor(self):
-        from workflow.common.gpu_memory_history import estimate_required_memory, identify_execution_command
-        with tempfile.TemporaryDirectory() as current_directory_name:
-            current_job_root = Path(current_directory_name)
-            current_request_record = validate_qwen_plain_request({**self.create_reference_request(1), 'reference_resolution': 1056})
-            (current_job_root / 'request.json').write_text(json.dumps(current_request_record))
-            current_identity_name = identify_execution_command(['python', 'run_qwen_21_reference.py'], current_job_root)
-            with patch('workflow.common.gpu_memory_history.load_recent_observations', return_value=[]):
-                current_memory_estimate = estimate_required_memory('image', 6144, current_identity_name)
-            self.assertEqual(current_memory_estimate['required_memory_mib'], 65536)
-            self.assertIn('reference-resolution=1056', current_identity_name)
 
     def test_vae_diagnostic_is_explicit_and_survives_resume(self):
         current_request_record = validate_qwen_plain_request({**self.create_reference_request(1), 'reference_resolution': 1024, 'vae_roundtrip_diagnostic': True})
@@ -80,16 +65,6 @@ class QwenPlainGenerationTests(unittest.TestCase):
 
 
 
-    def test_small_output_resolution_boundary(self):
-        from workflow.domains.image.three_reference_generation import validate_three_reference_request
-        current_request_record = self.create_reference_request()
-        current_request_record.update(width=256,height=256)
-        self.assertEqual(validate_qwen_plain_request(current_request_record)['width'],256)
-        with self.assertRaises(ValueError):
-            validate_three_reference_request({**current_request_record,'steps':4})
-        for invalid_output_size in (240,257):
-            with self.assertRaises(ValueError):
-                validate_qwen_plain_request({**current_request_record,'width':invalid_output_size})
 
     def test_transparent_reference_service_and_resume(self):
         current_reference_image = Image.new('RGBA', (3, 1), (255, 0, 0, 0))
@@ -111,30 +86,8 @@ class QwenPlainGenerationTests(unittest.TestCase):
             saved_request_record.pop('images')
             verify_qwen_saved_request(current_job_root, saved_request_record)
 
-    def test_selectable_inference_steps(self):
-        for selected_step_count in (20, 30, 40, 50):
-            current_request_record = self.create_reference_request()
-            current_request_record['steps'] = selected_step_count
-            self.assertEqual(validate_qwen_plain_request(current_request_record)['steps'], selected_step_count)
-        for selected_step_count in (0, 10, 60):
-            with self.assertRaises(ValueError):
-                validate_qwen_plain_request({**self.create_reference_request(), 'steps': selected_step_count})
 
-    def test_original_prompt_is_unchanged(self):
-        current_request_record = self.create_reference_request()
-        validated_request_record = validate_qwen_plain_request(current_request_record)
-        self.assertEqual(validated_request_record['prompt'], current_request_record['prompt'])
-        self.assertEqual(validated_request_record['qwen21']['additional_prompt'], '')
-        self.assertEqual(validated_request_record['qwen21']['prompt_sha256'],hashlib.sha256(current_request_record['prompt'].encode()).hexdigest())
-        self.assertEqual(validated_request_record['images'], [])
 
-    def test_ten_references_and_invalid_inputs(self):
-        self.assertEqual(len(validate_qwen_plain_request(self.create_reference_request(10))['images']),10)
-        for invalid_request_record in (self.create_reference_request(11), {**self.create_reference_request(),'steps':4}, {**self.create_reference_request(),'prompt':'word '*100}, {**self.create_reference_request(),'model':'other'}):
-            with self.assertRaises(ValueError):
-                validate_qwen_plain_request(invalid_request_record)
-        with self.assertRaises(ValueError):
-            validate_three_reference_request({**self.create_reference_request(4),'steps':4})
 
     def test_snapshot_ten_resume_and_prompt_tampering(self):
         current_request_record = validate_qwen_plain_request(self.create_reference_request(10))
@@ -148,28 +101,11 @@ class QwenPlainGenerationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify_qwen_saved_request(current_job_root,saved_request_record)
 
-    @patch('workflow.common.management_gateway.ARCHIVED_QWEN_IMAGE_SERVICES', frozenset())
-    def test_cli_raw_prompt_and_ten_references(self):
-        with tempfile.TemporaryDirectory() as temporary_directory_name:
-            current_reference_path = Path(temporary_directory_name)/'input.png'
-            current_reference_path.write_bytes(base64.b64decode(self.create_reference_request(1)['images'][0]))
-            current_prompt_text = self.create_reference_request()['prompt']
-            current_command_values=['generate','--prompt',current_prompt_text,'--detach']
-            for current_reference_index in range(10):
-                current_command_values += ['--reference',str(current_reference_path)]
-            with patch('workflow.common.management_gateway.call_management_api',return_value={'id':'test'}) as gateway_call_mock, contextlib.redirect_stdout(io.StringIO()):
-                execute_gateway_arguments('qwen-21',current_command_values)
-            current_payload_record=gateway_call_mock.call_args.args[2]
-            self.assertEqual(current_payload_record['prompt'],current_prompt_text)
-            self.assertEqual(current_payload_record['steps'],40)
-            self.assertEqual(len(current_payload_record['images']),10)
-            validate_qwen_plain_request(current_payload_record)
 
-    def test_history_and_runner_are_separate(self):
+    def test_historical_storage_paths_are_separate(self):
         current_service_manager=QwenPlainGenerationManager()
         self.assertEqual(current_service_manager.history_storage_path().name,'qwen-21')
         self.assertEqual(current_service_manager.job_storage_root.name,'qwen-image-21')
-        self.assertTrue(current_service_manager.select_generation_runner().endswith('run_qwen_21_reference.py'))
 
     def test_prompt_options_and_saved_replay(self):
         current_request_record = validate_qwen_plain_request({**self.create_reference_request(), 'common_style': True, 'transparent_background': True})
@@ -189,11 +125,3 @@ class QwenPlainGenerationTests(unittest.TestCase):
         for current_invalid_options in ({'common_style': 'true'}, {'transparent_background': 1}, {'common_style': True, 'prompt': 'word '*99}):
             with self.assertRaises(ValueError):
                 validate_qwen_plain_request({**self.create_reference_request(), **current_invalid_options})
-
-    def test_cli_prompt_options(self):
-        with patch('workflow.common.management_gateway.execute_management_command', return_value={'id':'test'}) as current_gateway_mock, contextlib.redirect_stdout(io.StringIO()):
-            execute_gateway_arguments('qwen-21',['generate','--detach','--prompt','One tree.','--transparent-background'])
-        current_payload_record = current_gateway_mock.call_args.args[2]
-        self.assertNotIn('common_style', current_payload_record)
-        self.assertTrue(current_payload_record['transparent_background'])
-        self.assertIn('This is an RGBA image with transparency.',validate_qwen_plain_request(current_payload_record)['prompt'])

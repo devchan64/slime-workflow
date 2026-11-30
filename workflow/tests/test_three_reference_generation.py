@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from PIL import Image
-from workflow.domains.image.three_reference_generation import ALLOWED_REFERENCE_JOB_ROOTS, validate_three_reference_job_path, validate_three_reference_request, save_three_reference_inputs, resolve_reference_settings, verify_reference_snapshots
+from workflow.domains.image.three_reference_generation import ALLOWED_REFERENCE_JOB_ROOTS, validate_three_reference_job_path, validate_three_reference_request, save_three_reference_inputs, verify_reference_snapshots
 from workflow.domains.image.image_generation import ImageGenerationManager
 from workflow.tests.test_image_generation import ImageGenerationTests
 
@@ -81,15 +81,6 @@ class ThreeReferenceGenerationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'512~1664'):
                 validate_three_reference_request({**current_request_record,current_size_field:256})
 
-    def test_generation_mode_contract(self):
-        for selected_step_count in (4,30):
-            current_runtime_settings=resolve_reference_settings(selected_step_count)
-            self.assertEqual(current_runtime_settings['selected_inference_steps'],selected_step_count)
-            self.assertEqual(current_runtime_settings['enable_standalone_lightning_adapter'],selected_step_count==4)
-            self.assertFalse(current_runtime_settings['enable_anypose_adapter'])
-        for current_invalid_steps in (True,4.0,'4',20,None):
-            with self.assertRaises(ValueError):
-                resolve_reference_settings(current_invalid_steps)
 
     def test_tile_reference_job_path_is_allowed(self):
         for allowed_job_root in ALLOWED_REFERENCE_JOB_ROOTS:

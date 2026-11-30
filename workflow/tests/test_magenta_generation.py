@@ -1,16 +1,9 @@
-"""Magenta 실험 입력과 GPU 정책 차단·MiniMax 폐기를 검증한다."""
+"""폐기된 Magenta와 구현 예정인 MiniMax 음악의 실행 차단을 검증한다."""
 import unittest
-from generators.music.contracts import build_music_request
 from workflow.domains.music.generation import MusicGenerationManager
 
 
 class MagentaGenerationTests(unittest.TestCase):
-    def test_magenta_request_contract(self):
-        current_request_record = build_music_request('music-magenta',{'prompt':'warm harp','duration_seconds':75,'seed':7})
-        self.assertEqual(current_request_record['final_prompt'],'warm harp')
-        for current_invalid_payload in ({'lyrics':'test'},{'max_new_tokens':1000},{'loop_request':True},{'duration_seconds':121}):
-            with self.subTest(payload=current_invalid_payload), self.assertRaises(ValueError):
-                build_music_request('music-magenta',{'prompt':'harp',**current_invalid_payload})
 
     def test_unverified_and_retired_execution_blocked(self):
         from generators.music.worker import execute_music_worker

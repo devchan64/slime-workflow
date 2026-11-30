@@ -1,4 +1,4 @@
-"""표정 프리셋과 공용 GUI·CLI 입력 계약을 검증한다."""
+"""폐기된 표정 생성기의 저장 요청·이력과 차단 정책을 검증한다."""
 import base64
 import contextlib
 import io
@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from PIL import Image
-from workflow.domains.image.expression_generation import ExpressionGenerationManager, build_expression_prompt, load_expression_configuration
+from workflow.domains.image.expression_generation import ExpressionGenerationManager
 from workflow.domains.image.three_reference_generation import save_three_reference_inputs, verify_reference_snapshots
 from workflow.common import management_gateway
 
@@ -20,24 +20,7 @@ class ExpressionGenerationTests(unittest.TestCase):
         Image.new('RGB',(16,16),'white').save(reference_image_buffer,format='PNG')
         return {'action':'generate','prompt':'joy','images':[base64.b64encode(reference_image_buffer.getvalue()).decode()]*reference_image_count,'width':512,'height':512,'steps':40,'seed':10107}
 
-    def test_all_presets_have_bounded_prompts(self):
-        expression_preset_records = load_expression_configuration()['expressions']
-        self.assertEqual(len(expression_preset_records),39)
-        for current_expression_record in expression_preset_records:
-            final_prompt_value, expression_source_record = build_expression_prompt(current_expression_record['id'])
-            self.assertLess(len(final_prompt_value.split()),100)
-            self.assertEqual(expression_source_record['prompt_word_count'],len(final_prompt_value.split()))
 
-    def test_required_reference_count_and_invalid_fields(self):
-        expression_job_service = ExpressionGenerationManager()
-        for reference_image_count in (0,4):
-            with self.assertRaises(ValueError):
-                expression_job_service.validate_generation_request(self.create_reference_request(reference_image_count))
-        for invalid_field_name, invalid_field_value in [('prompt','unknown'),('model','other'),('steps',4)]:
-            current_request_record = self.create_reference_request()
-            current_request_record[invalid_field_name] = invalid_field_value
-            with self.assertRaises(ValueError):
-                expression_job_service.validate_generation_request(current_request_record)
 
     def test_snapshots_and_expression_provenance_survive_storage(self):
         for reference_image_count in (1,2,3):

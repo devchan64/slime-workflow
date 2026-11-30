@@ -1,4 +1,4 @@
-"""바닥 타일 프롬프트·공용 명령·원근 보정 계약을 검증한다."""
+"""폐기된 바닥 타일의 이력·실행 차단·결과 처리를 검증한다."""
 import json
 import tempfile
 import unittest
@@ -6,41 +6,21 @@ from pathlib import Path
 from unittest.mock import patch
 import cv2
 import numpy as np
-from workflow.domains.tile.floor_generation import prepare_floor_request, load_floor_configuration, FloorGenerationManager
+from workflow.domains.tile.floor_generation import prepare_floor_request, FloorGenerationManager
 from workflow.domains.tile.floor_results import detect_floor_quadrilateral, save_floor_rectification
 from workflow.common import management_gateway
 
 class FloorGenerationTests(unittest.TestCase):
-    def test_saved_prompt_validation_includes_fixed_words_and_margin_option(self):
-        from workflow.domains.tile.floor_generation import combine_floor_prompt
-        catalog=load_floor_configuration()
-        for margins in (True,False):
-            fixed=len(combine_floor_prompt('grass',catalog,margins).split())-1
-            request=self.create_floor_request()|{'add_margins':margins}
-            self.assertEqual(prepare_floor_request(request|{'user_prompt':' '.join(['grass']*(99-fixed))})['prompt_words'],99)
-            with self.assertRaises(ValueError):prepare_floor_request(request|{'user_prompt':' '.join(['grass']*(100-fixed))})
 
     def create_floor_request(self):
         return dict(action='generate',user_prompt='잔디밭',width=512,height=512,steps=4,seed=251204)
-    def test_fixed_prompt_and_validation(self):
-        prepared_request_value = prepare_floor_request(self.create_floor_request())
-        self.assertEqual(prepared_request_value['prompt'],'잔디밭. Top down view. Close up. Square. Blank margins. Illustration.')
-        for current_legacy_field in ('floor_separation','floor_rectify','border_crop','style_prompt'):
-            self.assertNotIn(current_legacy_field,prepared_request_value)
-        self.assertEqual(prepared_request_value['width'],512)
-        self.assertEqual(prepared_request_value['height'],512)
-        self.assertEqual(prepared_request_value['steps'],4)
-        for invalid_field_values in ({'base_prompt':'override'},{'user_prompt':''},{'width':1008,'height':1008},{'seed':True},{'width':1024,'height':1024},{'steps':30},{'images':[]},{'generation_model':'Qwen/Qwen-Image-2512'}):
-            with self.subTest(invalid=invalid_field_values),self.assertRaises(ValueError):
-                prepare_floor_request(self.create_floor_request()|invalid_field_values)
-    def test_current_model_and_legacy_resume(self):
+    def test_retired_legacy_resume_is_rejected(self):
         import io
         from workflow.tests.test_image_generation import ImageGenerationTests
         floor_service_value = FloorGenerationManager()
         prepared_request_value = prepare_floor_request(self.create_floor_request())
         self.assertEqual(prepared_request_value['references'], [])
         self.assertEqual(prepared_request_value['reference_snapshots'], [])
-        self.assertTrue(floor_service_value.select_generation_runner(prepared_request_value).endswith('run_qwen_2511_three_reference.py'))
         with self.assertRaises(ValueError):
             management_gateway.resolve_management_command('floor-tile','prepare',{})
         with tempfile.TemporaryDirectory() as temporary_directory_name:
@@ -72,27 +52,7 @@ class FloorGenerationTests(unittest.TestCase):
                         status_record_value = floor_service_value.enrich_generation_status(selected_job_directory,{'status':'cancelled'})
                         self.assertFalse(status_record_value['resume_allowed'])
 
-    def test_margin_toggle_contract(self):
-        import hashlib
-        for margin_enabled_value in (True,False):
-            expected_prompt_text = '잔디밭. Top down view. Close up. Square. ' + ('Blank margins. ' if margin_enabled_value else '') + 'Illustration.'
-            prepared_request_value = prepare_floor_request(self.create_floor_request()|{'add_margins':margin_enabled_value})
-            self.assertEqual(prepared_request_value['prompt'],expected_prompt_text)
-            self.assertEqual(prepared_request_value['add_margins'],margin_enabled_value)
-            self.assertEqual(prepared_request_value['prompt_words'],len(expected_prompt_text.split()))
-            self.assertEqual(prepared_request_value['prompt_sha256'],hashlib.sha256(expected_prompt_text.encode()).hexdigest())
-            with patch.object(management_gateway,'execute_management_command',return_value={'id':'queued'}) as command_call_handle:
-                management_gateway.execute_gateway_arguments('floor-tile',['generate','--prompt','잔디밭','--add-margins' if margin_enabled_value else '--no-add-margins','--detach'])
-            self.assertEqual(prepare_floor_request(command_call_handle.call_args.args[2])['prompt'],expected_prompt_text)
-        for invalid_margin_value in ('false',0,1,None,[]):
-            with self.subTest(value=invalid_margin_value),self.assertRaises(ValueError):
-                prepare_floor_request(self.create_floor_request()|{'add_margins':invalid_margin_value})
 
-    def test_cli_contract(self):
-        with patch.object(management_gateway,'execute_management_command',return_value={'id':'queued'}) as command_call_handle:
-            management_gateway.execute_gateway_arguments('floor-tile',['generate','--prompt','잔디밭','--detach'])
-        self.assertEqual(prepare_floor_request(command_call_handle.call_args.args[2]),prepare_floor_request(self.create_floor_request()|{'tag':''}))
-        self.assertEqual(management_gateway.resolve_management_command('floor-tile','catalog',{}),('GET','/floor-tile-generator/catalog'))
     def test_archived_floor_history_and_current_flux_menu_are_registered(self):
         from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERVICES
         from workflow.common.management_catalog import REACT_REVIEW_PATHS

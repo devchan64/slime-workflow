@@ -239,16 +239,15 @@ class GatewayContractTest(unittest.TestCase):
                     execute_gateway_cli(['help',service_name_value,command_name_value])
                 self.assertEqual(command_exit_context.exception.code,0)
 
-    @patch('workflow.common.management_gateway.ARCHIVED_QWEN_IMAGE_SERVICES', frozenset())
     def test_gui_and_cli_reach_same_operation(self):
         calls=[]
         def backend_handler(request):
             calls.append((request.command,request.path,json.load(request.rfile)))
             return True
-        gateway=ManagementCommandGateway({'qwen-21':backend_handler})
+        gateway=ManagementCommandGateway({'flux-image':backend_handler})
         payload={'action':'generate','prompt':'test','steps':4,'width':512,'height':512,'seed':1}
-        gateway.handle(self.create_request_handler('/image-generation-21/jobs',payload))
-        gateway.handle(self.create_request_handler('/management/command',{'service':'qwen-21','command':'generate','payload':payload}))
+        gateway.handle(self.create_request_handler('/flux-image-generator/jobs',payload))
+        gateway.handle(self.create_request_handler('/management/command',{'service':'flux-image','command':'generate','payload':payload}))
         self.assertEqual(calls[0],calls[1])
 
 
@@ -276,22 +275,6 @@ class GatewayContractTest(unittest.TestCase):
             self.assertTrue(current_job_path.exists())
             self.assertIn('폐기',json.loads(current_request_value.wfile.getvalue())['error'])
 
-    @patch('workflow.common.management_gateway.ARCHIVED_QWEN_IMAGE_SERVICES', frozenset())
-    def test_circular_invalid_prompt_returns_client_error_without_launch(self):
-        from unittest.mock import patch
-        from workflow.domains.image.qwen_circular_generation import QwenCircularGenerationManager
-        current_service_manager = QwenCircularGenerationManager()
-        current_gateway_value = ManagementCommandGateway({'qwen-21-circular': current_service_manager.handle_image_request})
-        with patch.object(current_service_manager, 'validate_generation_runtime', side_effect=AssertionError('잘못된 입력이 실행 단계에 도달함')) as current_runtime_mock:
-            for current_invalid_prompt in (None, 1, [], {}):
-                for current_request_path in ('/management/command', '/image-generation-21-circular/jobs'):
-                    current_payload_record = {'action': 'generate', 'prompt': current_invalid_prompt, 'images': [], 'steps': 40, 'width': 512, 'height': 512, 'seed': 42}
-                    current_request_body = {'service': 'qwen-21-circular', 'command': 'generate', 'payload': current_payload_record} if current_request_path == '/management/command' else current_payload_record
-                    current_request_handler = self.create_request_handler(current_request_path, current_request_body)
-                    current_gateway_value.handle(current_request_handler)
-                    self.assertEqual(current_request_handler.responses, [400])
-                    self.assertIn('프롬프트는 문자열', json.loads(current_request_handler.wfile.getvalue())['error'])
-            current_runtime_mock.assert_not_called()
 
     def test_invalid_origin_does_not_dispatch(self):
         gateway=ManagementCommandGateway({})
