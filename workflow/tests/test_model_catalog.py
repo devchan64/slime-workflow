@@ -34,14 +34,11 @@ class CatalogTest(unittest.TestCase):
             path.symlink_to(Path(directory)/'missing')
             self.assertIsNone(read_external_weight_survey(path))
 
-    def test_unverified_wanmove_and_flux_upsampler_provenance_is_explicit(self):
+    def test_retired_wan21_entries_and_flux_upsampler_provenance(self):
         entries = {item['id']: item for item in read_catalog()['components']}
-        wan = entries['wan-move']
-        self.assertIn('Wan 2.1', wan['label'])
-        self.assertIn('Wan21-WanMove', wan['usage_note'])
-        self.assertIn('폐기됨', wan['label'])
-        self.assertIn('확인되지 않았습니다', wan['usage_note'])
-        self.assertIsNone(wan['source'])
+        for identifier in ('wan-fun-21', 'wan21-i2v-assets', 'wan21-t2v-assets', 'wan-move'):
+            self.assertNotIn(identifier, entries)
+        self.assertIn('wan-21-vae', entries)  # Wan 2.2 services still share it.
         pup = entries['flux-klein-prompt-upsampler']
         self.assertEqual(pup['source'], 'black-forest-labs/flux-3-image-klein-pup')
         self.assertIsNone(pup['revision'])
@@ -60,8 +57,8 @@ class CatalogTest(unittest.TestCase):
         item = next(entry for entry in read_catalog()['components'] if entry['id'] == 'qwen3-8-27b-dflash2')
         self.assertEqual(item['path'], DFLASH_MODEL.parent.name)
         self.assertEqual(item['optional_services'], ['hermes-model'])
-        self.assertIsNone(item['source'])
-        self.assertIsNone(item['revision'])
+        self.assertEqual(item['source'], 'incoai/Qwen3.8-27B-DFlash2-GGUF')
+        self.assertEqual(item['revision'], '144eb06583b4fb0b6e54bc814b16a206a240f4d2')
 
     def test_audio_models_have_one_declaration_at_current_path(self):
         catalog = read_catalog()

@@ -21,7 +21,8 @@
         "kimodo"
       ],
       "source": null,
-      "revision": null
+      "revision": null,
+      "usage_note": "여러 공급처의 모델을 함께 사용한다. 구성요소별 저장소·리비전과 파일 해시는 generators/kimodo/config/assets.yaml을 따른다. Llama 3 FP16 인코더는 Ollama 레지스트리의 고정 SHA-256 블롭을 받아 변환한다. 단일 공급처나 전체 설치본의 안전성을 뜻하지 않는다."
     },
     {
       "id": "wan-fun-pose",
@@ -68,16 +69,16 @@
     },
     {
       "id": "hermes-coding",
-      "label": "Qwen3.8 27B IQ4_XS",
+      "label": "Qwen3.8 27B Unsloth UD-IQ4_XS",
       "kind": "model",
       "path": "qwen3.8-27b-iq4-xs",
       "services": [
         "hermes-model",
         "writer-agent"
       ],
-      "source": "bartowski/Qwen3.8-27B-GGUF",
-      "revision": "87410e7b9a5c21e6ca70c0c9cc5237de909fe621",
-      "usage_note": "Qwen3.8 27B의 IQ4_XS GGUF 변환본을 Hermes와 작가 AI가 다양한 업무에 사용한다."
+      "source": "unsloth/Qwen3.8-27B-GGUF",
+      "revision": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9",
+      "usage_note": "Hermes와 작가 AI가 공유하는 Unsloth UD-IQ4_XS 제3자 양자화본이다. 고정 해시 일치는 배포 파일과의 동일성이지 안전성 검증이 아니다."
     },
     {
       "id": "qwen3-8-27b-dflash2",
@@ -86,9 +87,9 @@
       "path": "qwen3.8-27b-dflash2",
       "services": ["hermes-model"],
       "optional_services": ["hermes-model"],
-      "source": null,
-      "revision": null,
-      "usage_note": "Hermes 상주 서버에서 선택적으로 사용하는 초안 모델이다. GGUF 헤더는 아키텍처 dflash, 작성자 Inco AI, 원본 https://huggingface.co/incoai/Qwen3.8-27B-DFlash2, 기반 모델 Qwen/Qwen3.8-27B를 선언한다. 실행 코드는 파일 사용 전 고정 SHA-256을 확인한다. 이 선언은 변환 파일의 공급처나 리비전 검증이 아니다."
+      "source": "incoai/Qwen3.8-27B-DFlash2-GGUF",
+      "revision": "144eb06583b4fb0b6e54bc814b16a206a240f4d2",
+      "usage_note": "Inco AI의 DFlash2 GGUF 저장소에 있는 Q4_K_M 파일의 LFS SHA-256과 로컬 파일 해시가 2026-11-30 일치했다. 실행 시 고정 SHA-256을 확인한다. 파일의 최초 다운로드 경로나 안전성은 이 일치만으로 증명되지 않는다."
     },
     {
       "id": "animationgpt",
@@ -190,8 +191,9 @@
       "services": [
         "wan22-animate2"
       ],
-      "source": null,
-      "revision": null
+      "source": "Wan-AI/Wan2.2-Animate-2-14B-Diffusers",
+      "revision": "7d48412d7b903ff3a89f4f5a960d99e1899605a1",
+      "usage_note": "준비 코드가 지정한 모델 저장소와 고정 리비전이다. 로컬 설치본의 현재 무결성이나 공급처의 안전성을 보증하지 않는다."
     },
     {
       "id": "wan-animate2-loras",
@@ -201,8 +203,9 @@
       "services": [
         "wan22-animate2-lightx2v"
       ],
-      "source": null,
-      "revision": null
+      "source": "Comfy-Org/Wan-Animate-2",
+      "revision": "924563469bb8ac056e6171c3123a12903317606d",
+      "usage_note": "LightX2V LoRA 파일의 준비 코드상 배포 저장소와 고정 리비전이다. 로컬 설치본의 현재 무결성이나 공급처의 안전성을 보증하지 않는다."
     },
     {
       "id": "wan-vace-q8",
@@ -212,8 +215,9 @@
       "services": [
         "wan22-vace-q8"
       ],
-      "source": null,
-      "revision": null
+      "source": "QuantStack/Wan2.2-VACE-Fun-A14B-GGUF",
+      "revision": "93b339260b1d819e2c171dd7ca9e66a761d4a84d",
+      "usage_note": "Q8 GGUF 가중치의 제3자 변환·배포 저장소와 고정 리비전이다. 파일별 고정 SHA-256은 generators/wan_vace/q8_assets.py에 있다. 선언만으로 설치본의 진본이나 안전성을 보증하지 않는다."
     },
     {
       "id": "wan-vace-official",
@@ -225,43 +229,6 @@
       ],
       "source": null,
       "revision": null
-    },
-    {
-      "id": "wan-fun-21",
-      "label": "Wan 2.1 Fun Control",
-      "kind": "model",
-      "path": "wan21-fun-control-1.3b",
-      "services": [
-        "wan21-fun-1.3b"
-      ],
-      "source": null,
-      "revision": null,
-      "usage_note": "Wan 2.1 Fun Control 실험은 폐기되었다. 전용 모델 파일은 정리했으며 기존 이력은 보존한다."
-    },
-    {
-      "id": "wan21-i2v-assets",
-      "label": "Wan 2.1 I2V 모델과 LoRA",
-      "kind": "collection",
-      "path": "wan21-i2v",
-      "services": [
-        "wan21-i2v-assets",
-        "wan21-i2v-attack-lora"
-      ],
-      "source": null,
-      "revision": null,
-      "usage_note": "Wan 2.1 I2V 및 LoRA 실험은 폐기되었다. 전용 모델 파일은 정리했으며 기존 이력은 보존한다."
-    },
-    {
-      "id": "wan21-t2v-assets",
-      "label": "Wan 2.1 T2V 모델과 LoRA",
-      "kind": "collection",
-      "path": "wan21-t2v",
-      "services": [
-        "wan21-t2v-assets"
-      ],
-      "source": null,
-      "revision": null,
-      "usage_note": "Wan 2.1 T2V 및 LoRA 실험은 폐기되었다. 전용 모델 파일은 정리했으며 기존 이력은 보존한다."
     },
     {
       "id": "wan-animate-components",
@@ -427,7 +394,7 @@
       "services": ["music-heartmula"],
       "source": "demucs/htdemucs",
       "revision": null,
-      "usage_note": "HeartMuLa 생성 후 보컬과 반주 분리에 사용한다."
+      "usage_note": "HeartMuLa 생성 후 보컬과 반주 분리에 사용한다. demucs/htdemucs는 모델 식별자이며 실제 파일은 dl.fbaipublicfiles.com에서 고정 SHA-256으로 받는다. 리비전과 현재 설치본의 무결성은 별도다."
     },
     {
       "id": "heartmula-reference-encoder",
@@ -447,7 +414,7 @@
       "services": ["sfx-dasheng-audiogen"],
       "source": "mispeech/Dasheng-AudioGen",
       "revision": "e269f58e700d627b67600cbced86316c6585eae3",
-      "usage_note": "Dasheng 효과음 생성의 본체 가중치와 로컬 모델 코드다."
+      "usage_note": "Dasheng 효과음 생성의 본체 가중치와 로컬 모델 코드다. 실행 시 trust_remote_code=True로 모델 코드를 불러오므로 고정 리비전이라도 해당 코드를 검수해야 한다."
     },
     {
       "id": "dasheng-text-encoder",
@@ -574,16 +541,6 @@
       "source": "black-forest-labs/flux-3-image-klein-pup",
       "revision": null,
       "usage_note": "저장소는 로컬 README의 선언입니다. 파일의 실제 배포처와 리비전 일치는 확인되지 않았습니다."
-    },
-    {
-      "id": "wan-move",
-      "label": "Wan 2.1 WanMove 가중치 · 폐기됨",
-      "kind": "model",
-      "path": "wan-move",
-      "services": [],
-      "source": null,
-      "revision": null,
-      "usage_note": "Wan21-WanMove 로컬 가중치는 백업 해시 확인 후 제거했습니다. Samba 완료 스냅샷은 보존하며 외부 실행 경로의 사용 여부는 확인되지 않았습니다."
     }
   ]
 }

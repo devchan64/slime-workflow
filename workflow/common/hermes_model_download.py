@@ -10,10 +10,10 @@ from workflow.common.model_storage_layout import resolve_hermes_model_directory
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
 HERMES_MODEL_DIRECTORY = resolve_hermes_model_directory(WORKFLOW_ROOT_DIRECTORY / '.model')
 _INITIAL_MODEL_DIRECTORY = HERMES_MODEL_DIRECTORY
-HERMES_MODEL_FILENAME = 'Qwen3.8-27B-IQ4_XS.gguf'
-HERMES_MODEL_REVISION = '87410e7b9a5c21e6ca70c0c9cc5237de909fe621'
-HERMES_MODEL_SHA256 = '4b927360fa7c4aa41a734302f0795ca45df0e8b8a258bc76cc5fbf9d98a484db'
-HERMES_MODEL_DOWNLOAD_URL = f'https://huggingface.co/bartowski/Qwen3.8-27B-GGUF/resolve/{HERMES_MODEL_REVISION}/{HERMES_MODEL_FILENAME}'
+HERMES_MODEL_FILENAME = 'Qwen3.8-27B-UD-IQ4_XS.gguf'
+HERMES_MODEL_REVISION = '4af51b3542f775b0a8e4b310bfb3f17e01c306c9'
+HERMES_MODEL_SHA256 = '4b194b34ecec99fdfb74caef84445ccd01c987de87d96ae8ca50dc434b4b0a38'
+HERMES_MODEL_DOWNLOAD_URL = f'https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/{HERMES_MODEL_REVISION}/{HERMES_MODEL_FILENAME}'
 
 
 def current_hermes_model_directory():
