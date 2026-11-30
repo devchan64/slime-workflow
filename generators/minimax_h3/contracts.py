@@ -11,6 +11,20 @@ JOB_STORAGE = ROOT / '.tmp/test/minimax-h3-i2v'
 PYTHON = ROOT / '.local/venvs/wan-fun-rocm/bin/python'
 RUNTIME = ROOT / '.local/minimax-h3-diffusers'
 REVISION = 'e9e031d2fabec27d62269623737fbc0ba611862c'
+MOTION_LORAS = {
+    'weapon_combat': ('Bunny_weapon_combatV1.safetensors', 155110272, 'd49de2902f3ea5e6889d9489c031ed64694de93d6a77c111d164f83c0dc359df'),
+    'combat_base_v2': ('H3_Combat_V2.safetensors', 155110280, '5b3edb09e9d6029439badf9bc9db4ba4a355ae679b0810888de82c4793c0bac8'),
+    'motion_repair_v2': ('Motion_Repair_V2.safetensors', 155110272, 'edfa0e2858caeba7be9108883f61da8525d3c58af998c94ac7a449d9603d7574'),
+}
+
+def selected_motion_lora(request):
+    if 'weapon_combat_weight' in request and ('motion_lora' in request or 'motion_lora_weight' in request):
+        raise ValueError('구형 및 신규 LoRA 설정을 함께 사용할 수 없습니다.')
+    name=request.get('motion_lora', 'weapon_combat' if request.get('weapon_combat_weight', 0) else 'none')
+    weight=request.get('motion_lora_weight', request.get('weapon_combat_weight', 0))
+    if not isinstance(name, str) or name not in ('none', *MOTION_LORAS) or type(weight) not in (int, float) or not 0 <= weight <= 1 or (name == 'none' and weight != 0) or (name != 'none' and weight == 0):
+        raise ValueError('동작 LoRA와 0 초과 1 이하의 강도를 확인하세요.')
+    return name, weight
 
 
 def inspect_runtime():
@@ -40,8 +54,9 @@ def inspect_runtime():
 
 
 def validate_request(request, *, allow_legacy=False):
-    if not isinstance(request,dict) or (not {'action','prompt','images','width','height','frames','steps','seed'} <= set(request) or set(request)-{'action','prompt','images','width','height','frames','steps','seed','mode','turbo'}) or request.get('action')!='generate':
+    if not isinstance(request,dict) or (not {'action','prompt','images','width','height','frames','steps','seed'} <= set(request) or set(request)-{'action','prompt','images','width','height','frames','steps','seed','mode','turbo','weapon_combat_weight','motion_lora','motion_lora_weight'}) or request.get('action')!='generate':
         raise ValueError('MiniMax H3 요청 필드가 올바르지 않습니다.')
+    selected_motion_lora(request)
     if not isinstance(request['prompt'],str) or not request['prompt'].strip() or len(request['prompt'])>8000:
         raise ValueError('동작 프롬프트를 1~8000자로 입력하세요.')
     if (type(request['width']) is not int or type(request['height']) is not int

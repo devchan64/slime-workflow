@@ -1,5 +1,5 @@
 """MiniMax H3 I2V를 공용 관리 서비스와 GPU 대기열에 연결한다."""
-from generators.minimax_h3.contracts import JOB_STORAGE, PYTHON, inspect_runtime, validate_request
+from generators.minimax_h3.contracts import JOB_STORAGE, PYTHON, ROOT, MOTION_LORAS, inspect_runtime, validate_request, selected_motion_lora
 from workflow.common.reference_video_generation import ReferenceVideoGenerationManager
 
 
@@ -18,3 +18,13 @@ class MiniMaxH3GenerationManager(ReferenceVideoGenerationManager):
 
     def select_generation_service(self,saved_request_record=None):
         return 'minimax-h3-i2v'
+
+    def validate_generation_runtime(self,saved_request_record=None):
+        validate_runtime()
+        if saved_request_record is not None:
+            motion,_ = selected_motion_lora(saved_request_record)
+            if motion != 'none':
+                filename,size,_ = MOTION_LORAS[motion]
+                path=ROOT/'.model/minimax-h3-motion-loras'/filename
+                if path.is_symlink() or not path.is_file() or path.stat().st_size != size:
+                    raise ValueError('선택한 동작 LoRA 파일이 없습니다. 모델 파일을 준비한 뒤 다시 시도하세요.')

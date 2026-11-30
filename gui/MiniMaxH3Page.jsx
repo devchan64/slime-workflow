@@ -24,6 +24,7 @@ import SeedInput from "./SeedInput.jsx";
 import PromptWordCount from "./PromptWordCount.jsx";
 
 const service="minimax-h3-i2v";
+const motionLoraNames={none:"사용 안 함",weapon_combat:"Weapon Combat V1",combat_base_v2:"Combat Base V2",motion_repair_v2:"Motion Repair V2"};
 export default function MiniMaxH3Page(props={}){
   const query=new URLSearchParams(location.search);
   if(!props.embedded && (query.has('job') || query.get('view')==='history'))return <MiniMaxVideoHistoryPage service="minimax-h3-i2v"/>;
@@ -50,10 +51,11 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
     return ()=>{active=false;clearTimeout(timer);controller.abort();};
   },[policyRevision]);
   const [mode,setMode]=useState("first"),[frames,setFrames]=useState(124),[steps,setSteps]=useState(4),[turbo,setTurbo]=useState(true),[lastFile,setLastFile]=useState(null),[lastChecking,setLastChecking]=useState(false),[lastError,setLastError]=useState(false);
+  const [motionLora,setMotionLora]=useState("none"),[motionWeight,setMotionWeight]=useState(0.45);
   const [prompt,setPrompt]=useState(""),[seed,setSeed]=useState(42),[file,setFile]=useState(null),[model,setModel]=useState(null),[modelError,setModelError]=useState("");
   const [pending,setPending]=useState(null),[busy,setBusy]=useState(false),[checking,setChecking]=useState(false),[imageError,setImageError]=useState(false),[previewError,setPreviewError]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[job,setJob]=useState(new URLSearchParams(location.search).get("job") || ""),[revision,setRevision]=useState(0);
   const formRef=useRef(null),inputRef=useRef(null),historyRef=useRef(null),resultRef=useRef(null),reviewRef=useRef(null),reviewOrigin=useRef(null),sending=useRef(false),reviewRequest=useRef(null),imageVersion=useRef(0),promptEdited=useRef(false),current=useRef(null);
-  current.current={prompt,seed,file,lastFile,mode,frames,steps,turbo,pending,busy,checking,lastChecking};
+  current.current={prompt,seed,file,lastFile,mode,frames,steps,turbo,motionLora,motionWeight,pending,busy,checking,lastChecking};
   useEffect(()=>()=>{reviewRequest.current?.abort();reviewRequest.current=null;},[]);
   useEffect(()=>{if(!pending)return;const origin=reviewOrigin.current;reviewOrigin.current=null;if(document.activeElement===document.body || document.activeElement===origin)reviewRef.current?.focus();},[pending]);
   useEffect(()=>{if(busy || pending || !error || !reviewOrigin.current)return;const origin=reviewOrigin.current;reviewOrigin.current=null;const frame=requestAnimationFrame(()=>restoreLostFocus(document,visibleFocusTarget(origin)));return ()=>cancelAnimationFrame(frame);},[busy,pending,error]);
@@ -61,7 +63,8 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
   useEffect(()=>{if(receipt.state==="accepted" && receipt.job)setJob(receipt.job);},[receipt.state,receipt.job]);
   const invalidSeed=!Number.isInteger(seed) || seed<0 || seed>2147483647;
   const invalidSteps=!Number.isInteger(steps) || steps<1 || steps>50 || (turbo && ![4,8].includes(steps));
-  const reasons=[invalidSteps && (turbo ? "Turbo 사용 시 4 또는 8스텝을 선택하세요." : "스텝은 1~50의 정수를 입력하세요."),hasProposal && (!proposalScope || receipt.state!=="editing") && "대화 접수 상태를 확인하세요.",!generationReady(model) && "모델 준비 상태를 확인하세요.",(checking || lastChecking) && "이미지 확인이 끝날 때까지 기다리세요.",(["first","first_last"].includes(mode) && !file) && "첫 프레임 이미지를 선택하세요.",(["last","first_last"].includes(mode) && !lastFile) && "마지막 프레임 이미지를 선택하세요.",(["last","first_last"].includes(mode) && lastError) && "마지막 이미지를 확인하세요.",!prompt.trim() && "동작 프롬프트를 입력하세요.",invalidSeed && "시드는 0~2147483647의 정수여야 합니다."];
+  const invalidMotion=motionLora!=="none" && (typeof motionWeight!=="number" || !Number.isFinite(motionWeight) || motionWeight<=0 || motionWeight>1);
+  const reasons=[invalidMotion && "동작 LoRA 강도는 0 초과 1 이하로 입력하세요.",invalidSteps && (turbo ? "Turbo 사용 시 4 또는 8스텝을 선택하세요." : "스텝은 1~50의 정수를 입력하세요."),hasProposal && (!proposalScope || receipt.state!=="editing") && "대화 접수 상태를 확인하세요.",!generationReady(model) && "모델 준비 상태를 확인하세요.",(checking || lastChecking) && "이미지 확인이 끝날 때까지 기다리세요.",(["first","first_last"].includes(mode) && !file) && "첫 프레임 이미지를 선택하세요.",(["last","first_last"].includes(mode) && !lastFile) && "마지막 프레임 이미지를 선택하세요.",(["last","first_last"].includes(mode) && lastError) && "마지막 이미지를 확인하세요.",!prompt.trim() && "동작 프롬프트를 입력하세요.",invalidSeed && "시드는 0~2147483647의 정수여야 합니다."];
   useEffect(()=>{if(embedded)return;const id=new URLSearchParams(location.search).get('restore');if(!id)return;const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('restore');history.replaceState(history.state,'',cleanUrl);if(!validVideoJobId(id)){setError('저장 입력의 작업 ID를 확인할 수 없습니다.');return;}const controller=new AbortController();(async()=>{try{const record=await readSavedInput(id,true,{signal:controller.signal});if(!controller.signal.aborted)restoreSavedInput(record.request,record);}catch(problem){if(!controller.signal.aborted)setError(problem.message || '저장 입력을 복원할 수 없습니다.');}})();return ()=>controller.abort();},[embedded]);
   async function review(event){
     event.preventDefault();if(busy || pending || reviewRequest.current || reasons.some(Boolean))return;
@@ -74,8 +77,8 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
       if(["last","first_last"].includes(mode))images.push(await untilAborted(referencePng(lastFile),controller.signal));
       if(reviewRequest.current!==controller || controller.signal.aborted)return;
       const now=current.current;
-      if(now.prompt!==prompt || now.seed!==seed || now.file!==file || now.lastFile!==lastFile || now.mode!==mode || now.frames!==frames || now.steps!==steps || now.turbo!==turbo || now.checking || now.lastChecking || imageVersion.current!==version)throw new Error("이미지 확인 중 입력이 바뀌었습니다. 다시 검토하세요.");
-      setPending({action:"generate",prompt:prompt.trim(),images,width:832,height:480,frames,steps,turbo,seed,mode});
+      if(now.prompt!==prompt || now.seed!==seed || now.file!==file || now.lastFile!==lastFile || now.mode!==mode || now.frames!==frames || now.steps!==steps || now.turbo!==turbo || now.motionLora!==motionLora || now.motionWeight!==motionWeight || now.checking || now.lastChecking || imageVersion.current!==version)throw new Error("이미지 확인 중 입력이 바뀌었습니다. 다시 검토하세요.");
+      setPending({action:"generate",prompt:prompt.trim(),images,width:832,height:480,frames,steps,turbo,seed,mode,...(motionLora!=="none" ? {motion_lora:motionLora,motion_lora_weight:motionWeight} : {})});
     }catch(problem){if(reviewRequest.current===controller)setError(timedOut ? "이미지 확인 시간이 초과됐습니다. 다시 시도하세요." : problem.message || "이미지를 읽을 수 없습니다.");}
     finally{clearTimeout(timer);if(reviewRequest.current===controller){reviewRequest.current=null;setBusy(false);}}
   }
@@ -110,8 +113,8 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
   }
   function restoreSavedInput(request,record){
     const now=current.current,start=record.inputAtStart;
-    if(now.busy || now.pending || now.checking || now.lastChecking || reviewRequest.current || now.prompt!==start.prompt || now.seed!==start.seed || now.file!==start.file || now.lastFile!==start.lastFile || now.mode!==start.mode || now.frames!==start.frames || now.steps!==start.steps || now.turbo!==start.turbo || imageVersion.current!==record.version)throw new Error('조회 중 입력이 바뀌어 적용하지 않았습니다. 다시 시도하세요.');
-    promptEdited.current=true;setPrompt(request.prompt);setSeed(request.seed);setMode(request.mode || "first");setFrames(request.frames);setSteps(request.steps);setTurbo(request.turbo ?? true);setFile(["first","first_last"].includes(request.mode || "first") ? record.restoredFiles[0] : null);setLastFile(request.mode==="first_last" ? record.restoredFiles[1] : request.mode==="last" ? record.restoredFiles[0] : null);setNotice(record.id+'의 입력을 적용했습니다.');setError('');
+    if(now.busy || now.pending || now.checking || now.lastChecking || reviewRequest.current || now.prompt!==start.prompt || now.seed!==start.seed || now.file!==start.file || now.lastFile!==start.lastFile || now.mode!==start.mode || now.frames!==start.frames || now.steps!==start.steps || now.turbo!==start.turbo || now.motionLora!==start.motionLora || now.motionWeight!==start.motionWeight || imageVersion.current!==record.version)throw new Error('조회 중 입력이 바뀌어 적용하지 않았습니다. 다시 시도하세요.');
+    promptEdited.current=true;setPrompt(request.prompt);setSeed(request.seed);setMode(request.mode || "first");setFrames(request.frames);setSteps(request.steps);setTurbo(request.turbo ?? true);setMotionLora(request.motion_lora || (request.weapon_combat_weight ? "weapon_combat" : "none"));setMotionWeight(request.motion_lora_weight ?? request.weapon_combat_weight ?? 0.45);setFile(["first","first_last"].includes(request.mode || "first") ? record.restoredFiles[0] : null);setLastFile(request.mode==="first_last" ? record.restoredFiles[1] : request.mode==="last" ? record.restoredFiles[0] : null);setNotice(record.id+'의 입력을 적용했습니다.');setError('');
     if(inputRef.current)inputRef.current.open=true;requestAnimationFrame(()=>{if(document.activeElement===document.body || document.activeElement===record.focusAtStart)formRef.current?.focus();});
   }
   function cancelReview(){
@@ -129,19 +132,28 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
     <ActiveGeneratorProgress service={service} revision={revision+":"+job} onOpenResult={id=>{if(!embedded)window.open(miniMaxVideoHistoryUrl(service,id,session),"_blank","noopener");else openGeneratorHistory(historyRef,id,setJob);}}/>
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}{!embedded && <p>생성이력은 새 탭에서 열려 현재 입력을 유지합니다. {validVideoJobId(job) && <a href={miniMaxVideoHistoryUrl(service,job,session)} target="_blank" rel="noopener">작업 이력 보기</a>}</p>}
     <div><GeneratorSectionCard title="생성 입력" summary={[checking && "이미지 확인 중",imageError && "이미지 확인 실패",previewError && "이미지 미리보기 실패"].filter(Boolean).join(" · ") || "생성 모드와 장면 지시"} defaultOpen cardRef={inputRef} className="vace-input-card"><form ref={formRef} tabIndex={-1} aria-label="생성 입력" onSubmit={review}><fieldset disabled={busy || !!pending} aria-describedby={busy || pending ? inputLockId : undefined}><legend className="generator-visually-hidden">생성 입력</legend>
+      <section className="generator-input-group" aria-label="참조 입력"><h2>참조 입력</h2>
       <label>생성 모드<select value={mode} onChange={e=>setMode(e.target.value)}><option value="text">텍스트만</option><option value="first">첫 프레임</option><option value="last">마지막 프레임</option><option value="first_last">첫·마지막 프레임</option></select></label>
       {["first","first_last"].includes(mode) && <ReferenceImageInput onPreviewErrorChange={setPreviewError} onErrorChange={setImageError} label="첫 프레임 이미지" source={file} onSelectionStart={()=>imageVersion.current++} onCheckingChange={setChecking} onChange={setFile} disabled={busy || !!pending}/>}
       {["last","first_last"].includes(mode) && <ReferenceImageInput onErrorChange={setLastError} label="마지막 프레임 이미지" source={lastFile} onSelectionStart={()=>imageVersion.current++} onCheckingChange={setLastChecking} onChange={setLastFile} disabled={busy || !!pending}/> }
-      <label>영상 길이<select value={frames} onChange={e=>setFrames(Number(e.target.value))}>{Array.from({length:14},(_,i)=>124+17*i).map(n=><option key={n} value={n}>{n}프레임 · 약 {(n/24).toFixed(2)}초</option>)}</select></label>
-      <label><input type="checkbox" checked={turbo} onChange={event=>{const enabled=event.target.checked;setTurbo(enabled);if(enabled && ![4,8].includes(steps))setSteps(4);}}/> Turbo LoRA 사용</label>
-      <label>스텝{turbo ? <select value={steps} onChange={event=>setSteps(Number(event.target.value))}><option value={4}>4스텝</option><option value={8}>8스텝</option></select> : <input type="number" min="1" max="50" step="1" value={steps} onChange={event=>setSteps(event.target.value==="" ? "" : Number(event.target.value))} aria-invalid={invalidSteps}/>}</label><p>{turbo ? "Turbo는 4 또는 8스텝을 선택합니다. 기본값은 4스텝입니다." : "Turbo 미사용은 1~50스텝을 입력할 수 있으며 실제 성능과 품질은 검증이 필요합니다."}</p>
-      <p>이미지에 흰 여백을 넣어 832×480 영상에 맞춥니다.</p>
+      {mode!=="text" && <p className="generator-group-help">이미지에 흰 여백을 넣어 832×480 영상에 맞춥니다.</p>}
+      </section>
+      <section className="generator-input-group" aria-label="장면과 동작"><h2>장면과 동작</h2>
       <label>장면·동작 프롬프트<span className="auto-grow-textarea" data-value={prompt}><textarea required maxLength={8000} value={prompt} onChange={e=>{promptEdited.current=true;setPrompt(e.target.value);}}/></span></label><PromptWordCount text={prompt} final/>
+      </section>
+      <section className="generator-input-group" aria-label="생성 설정"><h2>생성 설정</h2>
+      <div className="generator-settings-grid minimax-settings-grid"><label>영상 길이<select value={frames} onChange={e=>setFrames(Number(e.target.value))}>{Array.from({length:14},(_,i)=>124+17*i).map(n=><option key={n} value={n}>{n}프레임 · 약 {(n/24).toFixed(2)}초</option>)}</select></label>
+      <div className="minimax-turbo-setting"><label><input type="checkbox" checked={turbo} onChange={event=>{const enabled=event.target.checked;setTurbo(enabled);if(enabled && ![4,8].includes(steps))setSteps(4);}}/> Turbo LoRA 사용</label></div>
+      <label>스텝{turbo ? <select value={steps} onChange={event=>setSteps(Number(event.target.value))}><option value={4}>4스텝</option><option value={8}>8스텝</option></select> : <input type="number" min="1" max="50" step="1" value={steps} onChange={event=>setSteps(event.target.value==="" ? "" : Number(event.target.value))} aria-invalid={invalidSteps}/>}</label></div><p className="generator-group-help">{turbo ? "Turbo는 4 또는 8스텝을 선택합니다. 기본값은 4스텝입니다." : "Turbo 미사용은 1~50스텝을 입력할 수 있으며 실제 성능과 품질은 검증이 필요합니다."}</p>
+      <div className="generator-settings-grid minimax-motion-grid"><label>동작 LoRA<select value={motionLora} onChange={event=>setMotionLora(event.target.value)}>{Object.entries(motionLoraNames).map(([value,label])=><option value={value} key={value}>{label}</option>)}</select></label>
+      {motionLora!=="none" && <label>동작 LoRA 강도<input type="number" min="0.01" max="1" step="0.01" value={motionWeight} aria-invalid={invalidMotion} onChange={event=>setMotionWeight(event.target.value==="" ? "" : Number(event.target.value))}/></label>}</div>
+      {motionLora!=="none" && <p className="generator-group-help">동작 LoRA 적용은 실험 기능입니다. Turbo와 조합한 품질과 GPU 실행은 별도 검증이 필요합니다. Weapon Combat 제작자는 다른 동작 LoRA와의 중첩보다 단독 사용을 권장합니다.</p>}
       <SeedInput value={seed} max={2147483647} error={invalidSeed ? "0~2147483647의 정수를 입력하세요." : ""} onChange={value=>setSeed(value===""?"":Number(value))}/>
       <p>모델 카드의 출력 범위는 4~15초이며, 현재 Diffusers 파이프라인은 5~15초와 프레임 정렬을 적용합니다. 선택 가능한 길이는 약 5.17~14.38초입니다.</p><p>832×480 · 24fps. 긴 영상은 GPU 메모리와 실행 시간이 더 필요하며 검증 전 실험 설정입니다. 480p 생성과 동작 품질은 별도 확인이 필요합니다.</p>
+      </section>
       <ActionButton type="submit" reasons={reasons}>생성 요청 검토</ActionButton>
     </fieldset>{(busy || pending) && <p id={inputLockId} role="status">{busy ? "요청을 처리하고 있습니다. 잠시 기다려 주세요." : "입력을 수정하려면 생성 요청 검토에서 입력 수정을 선택하세요."}</p>}</form></GeneratorSectionCard>
-    {pending && <section ref={reviewRef} tabIndex={-1} className="fun-request-review" aria-label="생성 요청 확인"><h2>생성 요청 확인</h2><GpuQueueSummary/><p>{pending.mode} · {[file?.name,lastFile?.name].filter(Boolean).join(" / ")} · 832×480 · {pending.frames}프레임 · 24fps · {pending.steps}스텝 · Turbo {pending.turbo ? "사용" : "미사용"} · 시드 {pending.seed}</p><ReviewPrompt label="장면·동작 프롬프트" text={pending.prompt}/><GenerationReviewActions busy={busy} disabledReason={!generationReady(model) ? "모델 준비 상태를 확인하세요." : ""} onCancel={cancelReview} onConfirm={submit}/></section>}
+    {pending && <section ref={reviewRef} tabIndex={-1} className="fun-request-review" aria-label="생성 요청 확인"><h2>생성 요청 확인</h2><GpuQueueSummary/><p>{pending.mode} · {[file?.name,lastFile?.name].filter(Boolean).join(" / ")} · 832×480 · {pending.frames}프레임 · 24fps · {pending.steps}스텝 · Turbo {pending.turbo ? "사용" : "미사용"} · 동작 LoRA {motionLoraNames[pending.motion_lora || "none"]}{pending.motion_lora && ` (${pending.motion_lora_weight})`} · 시드 {pending.seed}</p><ReviewPrompt label="장면·동작 프롬프트" text={pending.prompt}/><GenerationReviewActions busy={busy} disabledReason={!generationReady(model) ? "모델 준비 상태를 확인하세요." : ""} onCancel={cancelReview} onConfirm={submit}/></section>}
     </div>
     {embedded && <MiniMaxVideoHistory service={service} job={job} setJob={setJob} revision={revision} setRevision={setRevision} readJob={(id,options)=>readSavedInput(id,true,options)} readResultInput={(id,options)=>readSavedInput(id,false,options)} restore={restoreSavedInput} historyRef={historyRef} resultRef={resultRef} onNotice={setNotice} allowPriority resultLabel="선택한 영상 작업 결과"/>}
   </article>;

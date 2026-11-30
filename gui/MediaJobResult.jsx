@@ -188,7 +188,7 @@ function MediaJobResultForSelection({service,id,kind="video",children,folderLink
   return <section ref={!job || hideProgress ? live.ref : undefined} className="media-result-card" aria-label="작업 결과"><div className="media-result-heading"><div><strong>작업 결과</strong></div>{job && <JobStatus state={job.status}/>}</div>
     {(!job || hideProgress) && <LiveRefreshControl live={live} label="결과 자동 갱신" inactiveReason="작업 종료로 중지"/>}
     {checkedAt && <p className="media-result-checked">마지막 조회 성공 · <time dateTime={checkedAt.toISOString()}>{checkedAt.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false})}</time></p>}
-    <JobIdentifier id={id}/>
+    <JobIdentifier id={id} action={<button ref={refreshRef} type="button" disabled={loading} aria-describedby={loading ? loadingId : undefined} onClick={()=>{restoreRefreshFocus.current=true;refresh(value=>value+1);}}>{loading?"조회 중…":"결과 새로고침"}</button>}/>
     {kind==="flux" && job?.status==="completed" && job.report_state && <p role="status">{job.report_state==="completed" && /^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(job.report_job_id) ? <a href={"/management/frame/hermes-agent/?panel=jobs&job="+encodeURIComponent(job.report_job_id)}>Hermes 검수 보고서 보기</a> : ({waiting:"자동 검수 대기",queued:"보고서 접수 중",writing:"Hermes 보고서 작성 중",delivering:"대화에 보고서 전달 중",failed:"보고서 작성 실패"}[job.report_state] || "보고서 상태 확인 필요")}{job.report_error && " · "+job.report_error}</p>}
     {!directFolder && <RecordFolder key={service+"/"+id} service={service} id={id}/>}
     <MediaResultError error={error} stale={Boolean(job)}/>
@@ -223,6 +223,6 @@ function MediaJobResultForSelection({service,id,kind="video",children,folderLink
       {job.result_status==="partial" && job.file_observation!=="unavailable" && <p role="status">완료 기록의 결과 파일 일부만 확인되었습니다. 기록 폴더에서 결과를 확인하세요.</p>}
     </> : !error && !loading && <p role="status">결과를 확인할 수 없습니다.</p>}
     {children?.(job,()=>refresh(value=>value+1),{stale:Boolean(error)})}
-    <div className="media-result-actions">{onReuse && job && <button type="button" onClick={onReuse}>입력 다시 사용</button>}<button ref={refreshRef} type="button" disabled={loading} aria-describedby={loading ? loadingId : undefined} onClick={()=>{restoreRefreshFocus.current=true;refresh(value=>value+1);}}>{loading?"조회 중…":"결과 새로고침"}</button></div>
+    {onReuse && job && <div className="media-result-actions"><button type="button" onClick={onReuse}>입력 다시 사용</button></div>}
   </section>;
 }

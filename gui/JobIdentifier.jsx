@@ -2,11 +2,11 @@ import React,{useEffect,useRef,useState} from "react";
 import ClipboardCopyButton from "./ClipboardCopyButton.jsx";
 import {writeClipboardText} from "./clipboardWrite.mjs";
 
-export default function JobIdentifier({id,compact=false,label="작업 ID"}){
-  return <JobIdentifierForValue key={JSON.stringify([id,compact,label])} id={id} compact={compact} label={label}/>;
+export default function JobIdentifier({id,compact=false,label="작업 ID",action=null}){
+  return <JobIdentifierForValue key={JSON.stringify([id,compact,label])} id={id} compact={compact} label={label} action={action}/>;
 }
 
-function JobIdentifierForValue({id,compact=false,label="작업 ID"}){
+function JobIdentifierForValue({id,compact=false,label="작업 ID",action=null}){
   const [notice,setNotice]=useState("");
   const valueRef=useRef(null),buttonRef=useRef(null);
   const request=useRef(0),timer=useRef(null);
@@ -30,5 +30,5 @@ function JobIdentifierForValue({id,compact=false,label="작업 ID"}){
   }
   if(compact)return <span className="job-identifier job-identifier-compact"><code ref={valueRef} tabIndex={-1}>{id}</code><ClipboardCopyButton ref={buttonRef} onClick={copy} label={label+" 복사 · "+id} title={label+" 복사"}/><span role="status">{notice}</span></span>;
   return <div className="job-identifier"><label>{label}<input ref={valueRef} aria-label={label} type="text" readOnly value={id} onFocus={event=>event.currentTarget.select()}/></label>
-    <ClipboardCopyButton ref={buttonRef} onClick={copy} label={label+" 복사 · "+id} title={label+" 복사"}/><span role="status">{notice}</span></div>;
+    <ClipboardCopyButton ref={buttonRef} onClick={copy} label={label+" 복사 · "+id} title={label+" 복사"}/>{action}<span role="status">{notice}</span></div>;
 }

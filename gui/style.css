@@ -567,6 +567,7 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent,#a8a5f4
 /* 선택 행동은 같은 크기로 정렬하고 확인·사유는 바로 아래에 표시한다. */
 .generator-history-selection {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.5rem}
 .generator-history-selection .generator-history-actions,.generator-history-selection .history-selected-actions,.generator-history-selection .history-job-actions {display:contents}
+.generator-history-selection .history-input-error {grid-column:1/-1;order:0;min-width:0;margin:0;overflow-wrap:anywhere}
 .generator-history-selection :is(.history-action-result,.history-action-input,.history-action-resume,.history-action-priority,.history-action-stop,.history-action-delete) {min-width:0;width:100%;overflow-wrap:anywhere}
 .history-action-result {order:1}.history-action-input {order:2}.history-action-resume {order:3}.history-action-priority {order:4}.history-action-stop {order:5}.history-action-delete {order:6}
 .generator-history-selection .history-action-detail {grid-column:1/-1;order:10;min-width:0}
@@ -1006,6 +1007,9 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent,#a8a5f4
 :is(.vace-group-help,.generator-group-help) {font-size:.85rem;color:var(--muted,#afbabd);margin:0 0 .55rem;line-height:1.5}
 :is(.vace-settings-grid,.generator-settings-grid) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:0 .8rem}
 .generator-settings-grid {align-items:start}
+.minimax-settings-grid .minimax-turbo-setting {align-self:end;min-height:var(--control-height,44px);display:flex;align-items:center}
+.minimax-settings-grid .minimax-turbo-setting label {display:flex;align-items:center;gap:.45rem;margin:0}
+.minimax-settings-grid > *, .minimax-motion-grid > * {min-width:0}
 :is(.map-cell-editor,.map-review-feedback,.map-review-canvas):focus {outline:2px solid var(--accent,#a7c8ff);outline-offset:3px}
 .generator-settings-grid select {width:100%;font:inherit;color:inherit;background:var(--surface,#25292c);border:1px solid var(--line,#484d50);border-radius:.5rem;padding:.55rem .8rem}
 .generator-attachments {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.75rem;align-items:start;min-width:0}
@@ -1067,6 +1071,9 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent,#a8a5f4
 .generator-changelog button[aria-disabled="true"] {opacity:.65;cursor:wait}
 .generator-changelog pre {font-size:.9rem;line-height:1.5;max-width:100%;max-height:24rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 .generator-job-log {max-width:100%;max-height:20rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.generator-job-log-toolbar {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;min-width:0}
+.generator-history-selection .generator-job-log-toolbar {grid-column:1/-1;order:10}
+.generator-job-log-follow {display:flex;align-items:center;gap:.4rem;margin:0;min-width:0}
 .generator-job-log:focus-visible {outline:2px solid var(--accent,#a8a5f4);outline-offset:2px}
 .model-inventory-table {max-width:100%;min-width:0}
 .model-inventory {min-width:0;max-width:100%;overflow-wrap:anywhere;color:inherit;font-size:1rem;line-height:1.5}

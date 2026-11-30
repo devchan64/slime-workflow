@@ -55,6 +55,16 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
                 validate_request({**self.request,'steps':steps,'turbo':False})
         with self.assertRaises(ValueError): validate_request({**self.request,'turbo':'false'})
 
+    def test_motion_lora_selection_and_legacy(self):
+        from generators.minimax_h3.contracts import selected_motion_lora
+        self.assertEqual(selected_motion_lora(validate_request(self.request)), ('none', 0))
+        for name in ('weapon_combat', 'combat_base_v2', 'motion_repair_v2'):
+            request={**self.request,'motion_lora':name,'motion_lora_weight':0.45}
+            self.assertEqual(selected_motion_lora(validate_request(request)), (name, 0.45))
+        self.assertEqual(selected_motion_lora(validate_request({**self.request,'weapon_combat_weight':0.45})), ('weapon_combat', 0.45))
+        for changes in ({'motion_lora':'other','motion_lora_weight':0.5}, {'motion_lora':'weapon_combat','motion_lora_weight':0}, {'motion_lora':'none','motion_lora_weight':0.5}, {'motion_lora':'weapon_combat','motion_lora_weight':True}, {'motion_lora':'weapon_combat','motion_lora_weight':float('nan')}, {'weapon_combat_weight':0.5,'motion_lora':'weapon_combat','motion_lora_weight':0.5}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError): validate_request({**self.request,**changes})
+
     def test_modes_and_frame_lengths(self):
         for mode,images in [('text',[]),('first',[png()]),('last',[png()]),('first_last',[png(),png()])]:
             with self.subTest(mode=mode):
@@ -104,6 +114,19 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
             saved=save_three_reference_inputs(directory,validate_request(request,allow_legacy=True))
             (directory/'request.json').write_text(json.dumps(saved))
             self.assertEqual(load_saved_input(Path(tmp),job)['request'],request)
+
+    def test_motion_lora_saved_inputs_restore(self):
+        import json, tempfile
+        from pathlib import Path
+        from workflow.domains.image.three_reference_generation import save_three_reference_inputs
+        from workflow.domains.minimax_h3.input_restore import load_saved_input
+        job='2026-11-27_11-07-54-bd6804c6'
+        for fields in ({'motion_lora':'combat_base_v2','motion_lora_weight':0.5},{'weapon_combat_weight':0.45}):
+            with self.subTest(fields=fields), tempfile.TemporaryDirectory() as tmp:
+                directory=Path(tmp)/job;directory.mkdir()
+                request={**self.request,'prompt':'Step and slash.',**fields}
+                (directory/'request.json').write_text(json.dumps(save_three_reference_inputs(directory,validate_request(request))))
+                self.assertEqual(load_saved_input(Path(tmp),job)['request'],request)
 
     def test_registered_commands_source_and_gpu_reservation(self):
         self.assertEqual(MANAGEMENT_SERVICE_ROUTES['minimax-h3-i2v'],'/minimax-h3-i2v')

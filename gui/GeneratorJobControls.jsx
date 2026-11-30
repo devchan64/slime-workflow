@@ -1,4 +1,4 @@
-import React, {useEffect,useId,useRef,useState} from "react";
+import React, {useEffect,useId,useLayoutEffect,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {generationResumeCommand} from "./generationResumeCommand.mjs";
 import {validateGenerationControlResponse} from "./generationControlResponse.mjs";
@@ -13,8 +13,29 @@ function GeneratorJobControlsForJob({service,id,state,refresh,showLog=true,showA
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
   const [log,setLog]=useState(null);
+  const [followLog,setFollowLog]=useState(false);
+  const [logRefreshError,setLogRefreshError]=useState("");
+  const logView=useRef(null);
   const logRequest=useRef(null),previewRequest=useRef(null),controlsRef=useRef(null),logButton=useRef(null),reviewRef=useRef(null),reviewTrigger=useRef(null),restorePreviewFocus=useRef(false),restoreLogFocus=useRef(false);
   useEffect(()=>()=>{logRequest.current?.abort();previewRequest.current?.abort();},[]);
+  useLayoutEffect(()=>{if(followLog && log!==null && logView.current)logView.current.scrollTop=logView.current.scrollHeight;},[followLog,log]);
+  useEffect(()=>{
+    if(!followLog || log===null)return;
+    let active=true,controller=null,inFlight=false;
+    const update=async()=>{
+      if(inFlight)return;
+      inFlight=true;controller=new AbortController();let timedOut=false;
+      const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
+      try{
+        const result=await untilAborted(managementCommand(service,"logs",{id},{signal:controller.signal}),controller.signal);
+        if(!result || typeof result!=="object" || (result.log!=null && typeof result.log!=="string"))throw new Error("작업 로그 응답 형식을 확인할 수 없습니다.");
+        if(active){setLog(result.log || "기록된 로그가 없습니다.");setLogRefreshError("");}
+      }catch(error){if(active)setLogRefreshError(timedOut ? "작업 로그 자동 갱신 시간이 초과됐습니다. 다시 시도합니다." : requestErrorMessage(error)+" · 다시 시도합니다.");}
+      finally{clearTimeout(timer);inFlight=false;}
+    };
+    update();const interval=setInterval(update,5000);
+    return ()=>{active=false;clearInterval(interval);controller?.abort();};
+  },[followLog,log!==null,service,id]);
   useEffect(()=>{onInteractionChange?.(busy || Boolean(review));return ()=>onInteractionChange?.(false);},[busy,review,onInteractionChange]);
   useEffect(()=>{if(review && (document.activeElement===document.body || document.activeElement===reviewTrigger.current))reviewRef.current?.focus();},[review]);
   useEffect(()=>{if(!busy && restorePreviewFocus.current){restorePreviewFocus.current=false;if(notice && !review && document.activeElement===document.body && reviewTrigger.current?.isConnected && !reviewTrigger.current.disabled)reviewTrigger.current.focus();}},[busy,notice,review]);
@@ -71,7 +92,7 @@ function GeneratorJobControlsForJob({service,id,state,refresh,showLog=true,showA
     }
   }
   return <section ref={controlsRef} tabIndex={-1} className={showUnavailable ? "history-job-actions ui-focus-target" : "ui-focus-target"} aria-label="작업 제어">
-    {showLog && <button ref={logButton} type="button" disabled={busy} aria-describedby={busy ? lockedId : undefined} aria-expanded={log!==null} onClick={event=>{if(log!==null){setLog(null);return;}restoreLogFocus.current=document.activeElement===event.currentTarget;perform(async()=>{
+    {showLog && <div className="generator-job-log-toolbar"><button ref={logButton} type="button" disabled={busy} aria-describedby={busy ? lockedId : undefined} aria-expanded={log!==null} onClick={event=>{if(log!==null){setLog(null);return;}restoreLogFocus.current=document.activeElement===event.currentTarget;perform(async()=>{
       const controller=new AbortController();logRequest.current=controller;let timedOut=false;
       const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
       try{
@@ -80,8 +101,8 @@ function GeneratorJobControlsForJob({service,id,state,refresh,showLog=true,showA
         setLog(result.log || "기록된 로그가 없습니다.");
       }catch(error){if(timedOut)throw new Error("작업 로그 조회 시간이 초과됐습니다. 다시 조회하세요.");throw error;}
       finally{clearTimeout(timer);if(logRequest.current===controller)logRequest.current=null;}
-    });}}>{log!==null ? "작업 로그 닫기" : "작업 로그 조회"}</button>}
-    {log!==null && <pre className="generator-job-log" tabIndex={0} aria-label="작업 로그">{log}</pre>}
+    });}}>{log!==null ? "작업 로그 닫기" : "작업 로그 조회"}</button>{log!==null && <label className="generator-job-log-follow"><input type="checkbox" checked={followLog} onChange={event=>setFollowLog(event.target.checked)}/> 로그 자동 갱신 및 맨 아래로 이동 · 5초 간격</label>}</div>}
+    {log!==null && <>{logRefreshError && <p role="status">{logRefreshError}</p>}<pre ref={logView} className="generator-job-log" tabIndex={0} aria-label="작업 로그">{log}</pre></>}
     {showActions && (!review || showUnavailable) && (showUnavailable || ["failed","cancelled","paused"].includes(state)) &&
       <button className={showUnavailable ? "history-action-resume" : undefined} type="button" disabled={disabled || busy || Boolean(review) || !canResume} aria-describedby={lockedReason ? lockedId : !canResume ? resumeReasonId : undefined} onClick={event=>{reviewTrigger.current=event.currentTarget;restorePreviewFocus.current=document.activeElement===event.currentTarget;perform(prepareResume);}}>생성 재개 검토</button>}
     {showActions && renderPriority?.(disabled || busy || Boolean(review))}

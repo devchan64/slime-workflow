@@ -14,7 +14,7 @@ def load_saved_input(root, job):
     if root.is_symlink() or directory.is_symlink() or metadata.is_symlink() or not metadata.is_file():
         raise ValueError('저장된 입력을 찾을 수 없습니다.')
     saved=json.loads(metadata.read_bytes())
-    allowed={'action','prompt','width','height','frames','steps','seed','mode','turbo'}
+    allowed={'action','prompt','width','height','frames','steps','seed','mode','turbo','weapon_combat_weight','motion_lora','motion_lora_weight'}
     if not isinstance(saved,dict) or set(saved)-allowed-{'tag','references','reference_snapshots'}:
         raise ValueError('지원하지 않는 저장 입력이 있습니다.')
     verify_reference_snapshots(directory,saved)

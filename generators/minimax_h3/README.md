@@ -34,6 +34,8 @@ MiniMax H3 FL2VA로 프롬프트와 선택한 이미지에 따라 영상과 오�
 
 Turbo 설정은 선택 사항이며 생략한 기존 요청·이력은 Turbo 사용으로 처리합니다. `steps`는 실제 모델 평가 횟수이며 Diffusers에는 종료 지점을 포함해 `steps + 1`을 전달합니다. Turbo 사용 시 4 또는 8스텝을 선택합니다. Turbo 미사용 시 1\~50스텝을 입력할 수 있으며 해당 범위는 생성기의 실험 설정입니다.
 
+동작 LoRA는 **사용 안 함**, Weapon Combat V1, Combat Base V2, Motion Repair V2 중 하나를 선택하며 강도는 0 초과 1 이하입니다. Turbo와 함께 사용할 수 있으나 세 동작 LoRA 및 Turbo 중첩의 GPU 결과와 품질은 검증 중입니다. Weapon Combat 제작자는 다른 강한 동작 LoRA와의 중첩을 권장하지 않습니다. 저장 이력에 선택과 강도를 기록하며 과거 Weapon Combat 실험도 복원합니다. 가중치 형식을 변환할 때 배율은 alpha와 rank가 같다고 가정합니다.
+
 현재 적용하는 [LightX2V FL2VA Turbo 8-step v1.0 LoRA](https://huggingface.co/lightx2v/Minimax-h3-Turbo/blob/main/minimax_h3_fl2v_turbo_8step_v1.0_bf16.safetensors)는 544p 혼합 비율로 학습한 모델입니다. 제작자의 [모델 사양](https://github.com/ModelTC/Minimax-H3-Turbo#1-model-specs)은 증류에 사용한 모델 평가 횟수를 8회, 권장 추론 횟수를 **8회 또는 4회**로 명시합니다. 기본값은 4스텝입니다. 이전 6스텝 실험 이력은 조회할 수 있지만 현재 Turbo 입력으로 복원하거나 새로 접수할 수 없습니다. Turbo 미사용은 별도 실험입니다. 832×480 실행 환경에서 각 설정의 품질과 속도는 직접 비교해야 합니다.
 
 ## 프롬프트 작성

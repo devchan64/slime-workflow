@@ -9,12 +9,19 @@ from workflow.common.generation_records import write_record_atomically
 from workflow.common.model_storage_layout import resolve_minimax_snapshot
 BASE=resolve_minimax_snapshot(ROOT / '.model')
 from generators.minimax_h3.assets import ASSETS, FILES, current_files
+from generators.minimax_h3.contracts import MOTION_LORAS, selected_motion_lora
 
 def validate(request):
  for path,size,digest in current_files(FILES):
   if path.is_symlink() or not path.is_file() or path.stat().st_size!=size:raise ValueError(f'파일 준비 오류: {path}')
   with path.open('rb') as f:
    if hashlib.file_digest(f,'sha256').hexdigest()!=digest:raise ValueError(f'파일 해시 불일치: {path}')
+ motion,weight=selected_motion_lora(request)
+ if motion!='none':
+  filename,size,digest=MOTION_LORAS[motion];path=ROOT/'.model/minimax-h3-motion-loras'/filename
+  if path.is_symlink() or not path.is_file() or path.stat().st_size!=size:raise ValueError('동작 LoRA 파일 준비 오류')
+  with path.open('rb') as f:
+   if hashlib.file_digest(f,'sha256').hexdigest()!=digest:raise ValueError('동작 LoRA 해시 불일치')
 
 def execute(job,attempt,request,metrics):
  files=current_files(FILES)
@@ -57,7 +64,7 @@ def execute(job,attempt,request,metrics):
  # Diffusers-native LightX2V LoRA, each factor is applied at alpha/rank.
  class LoRALinear(torch.nn.Module):
   def __init__(self,base,a,b,scale):
-   super().__init__();self.base=base;self.register_buffer('lora_a',a);self.register_buffer('lora_b',b);self.scale=scale
+   super().__init__();self.base=base;self.in_features=base.in_features;self.out_features=base.out_features;self.register_buffer('lora_a',a);self.register_buffer('lora_b',b);self.scale=scale
   def forward(self,x,*args,**kwargs):
    return self.base(x,*args,**kwargs)+torch.nn.functional.linear(torch.nn.functional.linear(x,self.lora_a),self.lora_b)*self.scale
  names=[];alpha=None
@@ -71,8 +78,25 @@ def execute(job,attempt,request,metrics):
     a=f.get_tensor(name+suffix);b=f.get_tensor(name+'.lora_B.default.weight')
     if len(a.shape)!=2 or len(b.shape)!=2 or b.shape[1]!=a.shape[0] or getattr(old,'in_features',None)!=a.shape[1] or getattr(old,'out_features',None)!=b.shape[0]:raise ValueError(f'LoRA 차원 불일치: {name}')
     setattr(parent,leaf,LoRALinear(old,a.clone().to('cuda'),b.clone().to('cuda'),alpha/a.shape[0]))
+ weapon_count=0;motion,weight=selected_motion_lora(request)
+ if motion!='none':
+  from core.inference.video_minimax_h3_comfy import h3_comfy_key_map
+  path=ROOT/'.model/minimax-h3-motion-loras'/MOTION_LORAS[motion][0]
+  with safe_open(str(path),framework='pt',device='cpu') as f:
+   keys=list(f.keys());suffix='.lora_A.weight';names_motion=sorted(k[:-len(suffix)] for k in keys if k.endswith(suffix))
+   if not names_motion or len(names_motion)*2!=len(keys):raise ValueError('Weapon Combat LoRA 키 구성 오류')
+   for name in names_motion:
+    a=f.get_tensor(name+suffix);b=f.get_tensor(name+'.lora_B.weight')
+    if not name.startswith('diffusion_model.') or len(a.shape)!=2 or len(b.shape)!=2 or b.shape[1]!=a.shape[0]:raise ValueError('Weapon Combat LoRA 차원 오류')
+    for mapped,rows in h3_comfy_key_map(name.removeprefix('diffusion_model.')+'.weight',b.shape):
+     parent_name,_,leaf=mapped.removesuffix('.weight').rpartition('.');parent=model.get_submodule(parent_name);old=getattr(parent,leaf)
+     part=torch.cat([b[start:start+length] for start,length in rows]) if rows else b
+     if old.in_features!=a.shape[1] or old.out_features!=part.shape[0]:raise ValueError(f'Weapon Combat LoRA 차원 불일치: {mapped}')
+     setattr(parent,leaf,LoRALinear(old,a.clone().to('cuda'),part.clone().to('cuda'),float(weight)))
+     weapon_count+=1
+  if weapon_count!=312:raise ValueError(f'Weapon Combat LoRA 대상 수 불일치: {weapon_count}')
  pipe.update_components(transformer=model)
- write_record_atomically(attempt/'runtime-environment.json',{'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_enabled':request.get('turbo',True),'turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128,'unsloth_revision':'e9e031d2fabec27d62269623737fbc0ba611862c','offloading':False,'experimental_resolution':True})
+ write_record_atomically(attempt/'runtime-environment.json',{'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_enabled':request.get('turbo',True),'turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128,'motion_lora':motion,'motion_lora_weight':weight,'motion_lora_targets':weapon_count,'motion_lora_scale_assumption':'alpha equals rank','unsloth_revision':'e9e031d2fabec27d62269623737fbc0ba611862c','offloading':False,'experimental_resolution':True})
  mode=request.get('mode','first')
  def load_reference(index):
   with Image.open(job/f'reference-{index}.png') as im:
