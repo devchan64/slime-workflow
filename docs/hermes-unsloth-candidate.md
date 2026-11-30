@@ -40,3 +40,7 @@ Malspark `gguf-radar` 0.1.4 소스 커밋 `9145f17565cd0a8b633e6179d1f275ec989c5
 게이트웨이 `hermes-model model-status`는 준비 완료를 반환했다. 작가 AI의 `writer-model/files.json`이 이전 파일을 가리켜 정식 모델 준비 명령을 실행했고, 이후 `writer-agent model-status`는 파일 검증 완료를 반환했다. 작가 문서 작업 공간 상태 조회는 설정된 문서 폴더가 없거나 접근할 수 없다는 오류를 반환해 실제 문서 생성은 검증하지 못했다.
 
 새 검증 세션 `9af98f5d8c0646ab9d37f143706d5777`에서 DFlash2 비활성으로 실제 Hermes 대화를 접수했다. 상주 상태에서 GPU 적재·예약을 확인했고 `17 더하기 25` 요청 작업 `2026-11-30_11-24-23-b133c043`은 종료 코드 0과 답변 `42`로 완료됐다. 완료 후 검증 세션의 상주 상태는 `not_found`였다. DFlash2 활성 추론, 도구 호출과 작가 AI 출력은 검증하지 않았다. 이 확인은 단일 요청이며 전반적인 품질이나 안전성을 보증하지 않는다.
+
+## 2026-11-30 DFlash2 및 도구 호출 검증
+
+동일한 Hermes 검증 세션에서 DFlash2를 활성화하고 실제 상주 모델의 GPU 적재·예약을 확인했다. 계산 요청 작업 `2026-11-30_12-20-23-b8b14c95`은 종료 코드 0과 답변 `42`로 완료됐다. 이어서 작업 `2026-11-30_12-39-55-d9ad2405`는 `terminal` 도구를 사용해 `/runtime/.venv/bin/python /control/management-status.py model-readiness hermes-model`을 실행했다. 도구 호출과 결과가 같은 call ID로 기록됐으며 결과는 `success`, `ready=true`, `generation_ready=true`, `preparation_status=completed`였다. 최종 응답도 이 결과를 반영했고 작업은 종료 코드 0으로 완료됐다. 상태 조회는 로컬 잠금 파일을 만들 수 있다. 이 검증은 계산 요청과 읽기 성격의 도구 호출 한 건에 한정되며 모든 도구, DFlash2 조합 또는 응답 품질을 보증하지 않는다.
