@@ -7,6 +7,11 @@ from unittest.mock import patch
 
 
 class SeamlessGenerationTests(unittest.TestCase):
+    def test_retired_manager_rejects_new_generation(self):
+        from workflow.domains.image.seamless_generation import SeamlessGenerationManager
+        with self.assertRaisesRegex(ValueError, '폐기'):
+            SeamlessGenerationManager().validate_generation_request({'action': 'generate', 'prompt': 'test'})
+
     def test_current_flux_seamless_saved_input_rejects_tampering(self):
         from workflow.domains.image.flux_image_generation import FluxImageGenerationManager
         from workflow.domains.image.flux_input_restore import restore_flux_image_inputs

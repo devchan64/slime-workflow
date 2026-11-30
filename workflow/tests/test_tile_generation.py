@@ -73,3 +73,5 @@ class TileGenerationTests(unittest.TestCase):
     def test_retired_building_service_unregistered(self):
         self.assertNotIn('tile-map', management_gateway.MANAGEMENT_SERVICE_COMMANDS)
         self.assertNotIn('tile-map', management_gateway.MANAGEMENT_SERVICE_ROUTES)
+        with self.assertRaisesRegex(ValueError, '폐기'):
+            TileGenerationManager().validate_generation_request(self.make_tile_request())

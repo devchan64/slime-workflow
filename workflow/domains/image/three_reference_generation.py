@@ -100,13 +100,6 @@ def save_three_reference_inputs(current_job_root,current_request_record):
     return {**{current_key_name: current_key_value for current_key_name, current_key_value in current_request_record.items() if current_key_name != 'images'}, 'reference_snapshots':reference_snapshot_records,'references':[f'reference-{current_image_index}.png' for current_image_index in range(1,len(current_request_record['images'])+1)]}
 
 
-def resolve_reference_settings(selected_inference_steps):
-    if type(selected_inference_steps) is not int or selected_inference_steps not in (4,30):
-        raise ValueError('생성 스텝은 4(Lightning) 또는 30(표준)이어야 합니다.')
-    return {'selected_inference_steps':selected_inference_steps,
-            'enable_anypose_adapter':False,
-            'enable_lightning_adapter':False,
-            'enable_standalone_lightning_adapter':selected_inference_steps==4}
 
 
 def verify_reference_snapshots(current_job_root, current_request_record):

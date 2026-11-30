@@ -1,70 +1,18 @@
-"""반복 타일의 연결 보정과 중앙 추출 서비스."""
+"""폐기된 연결 타일 생성기의 기존 이력과 결과를 제공한다."""
 import hashlib
-import io
 import json
 from pathlib import Path
 
-import yaml
-from PIL import Image
-from workflow.common.map_tile_assets import UniqueAssetYamlLoader
 from workflow.domains.image.image_generation import ImageGenerationManager, MANAGER_HISTORY_ROOT
-from workflow.domains.image.three_reference_generation import validate_three_reference_request, decode_reference_image, verify_reference_snapshots
+from workflow.domains.image.three_reference_generation import verify_reference_snapshots
 
 WORKFLOW_ROOT_PATH = Path(__file__).resolve().parents[3]
-SEAMLESS_CONFIGURATION_PATH = WORKFLOW_ROOT_PATH / 'generators/image/config/seamless_tile.yaml'
 
 
-def load_seamless_configuration():
-    current_config_record = yaml.load(SEAMLESS_CONFIGURATION_PATH.read_text(), Loader=UniqueAssetYamlLoader)
-    if not isinstance(current_config_record, dict) or set(current_config_record) != {'schema_version', 'tile_size', 'grid_size', 'base_prompt'}:
-        raise ValueError('연결 타일 설정 필드 오류')
-    for current_field_name, expected_field_value in (('schema_version', 2), ('tile_size', 256), ('grid_size', 3)):
-        if type(current_config_record[current_field_name]) is not int or current_config_record[current_field_name] != expected_field_value:
-            raise ValueError('연결 타일 고정 설정 오류: ' + current_field_name)
-    if not isinstance(current_config_record['base_prompt'], str) or not current_config_record['base_prompt'].strip():
-        raise ValueError('연결 보정 프롬프트가 없습니다.')
-    return current_config_record
 
 
-def build_seamless_prompt(user_prompt_text):
-    current_config_record = load_seamless_configuration()
-    final_prompt_text = user_prompt_text.strip() + '. ' + current_config_record['base_prompt'].strip()
-    if len(final_prompt_text.split()) >= 100:
-        raise ValueError('최종 프롬프트는 100단어 미만이어야 합니다.')
-    return final_prompt_text, {**current_config_record, 'user_prompt': user_prompt_text.strip(),
-        'prompt_word_count': len(final_prompt_text.split()),
-        'prompt_sha256': hashlib.sha256(final_prompt_text.encode()).hexdigest(),
-        'config_sha256': hashlib.sha256(SEAMLESS_CONFIGURATION_PATH.read_bytes()).hexdigest()}
 
 
-def validate_seamless_request(request_record_value):
-    current_request_record = validate_three_reference_request(request_record_value, allowed_inference_steps=(40,))
-    if not current_request_record['images']:
-        from workflow.domains.image.seamless_pattern import build_pattern_request
-        if (current_request_record['width'], current_request_record['height']) != (768,768):
-            raise ValueError('패턴 생성 출력은 768×768 고정입니다.')
-        final_prompt_text, prompt_source_record = build_pattern_request(current_request_record['prompt'])
-        from generators.image.common_art_style import compose_common_style_prompt
-        current_stage_values = [compose_common_style_prompt(current_stage_prompt)[0] for current_stage_prompt in prompt_source_record['stage_prompts']]
-        if any(len(current_stage_prompt.split()) >= 100 for current_stage_prompt in current_stage_values):
-            raise ValueError('공용 화풍을 포함한 각 단계 프롬프트는 99단어 이하여야 합니다.')
-        final_prompt_text = current_stage_values[0]
-        prompt_source_record.update(stage_prompts=current_stage_values, stage_prompt_words=[len(current_stage_prompt.split()) for current_stage_prompt in current_stage_values], stage_prompt_hashes=[hashlib.sha256(current_stage_prompt.encode()).hexdigest() for current_stage_prompt in current_stage_values], prompt_sha256=hashlib.sha256(final_prompt_text.encode()).hexdigest(), common_style_version='1.5.0')
-        return {**current_request_record,'prompt':final_prompt_text,'seamless_tile':prompt_source_record}
-    if len(current_request_record['images']) != 1:
-        raise ValueError('정사각형 원본 타일 한 장을 첨부하세요.')
-    with Image.open(io.BytesIO(decode_reference_image(current_request_record['images'][0]))) as source_tile_image:
-        if source_tile_image.width != source_tile_image.height:
-            raise ValueError('원본 타일은 정사각형이어야 합니다. 먼저 원하는 영역을 크롭하세요.')
-    if (current_request_record['width'], current_request_record['height']) != (768, 768):
-        raise ValueError('연결 보정 출력은 768×768 고정입니다.')
-    final_prompt_text, prompt_source_record = build_seamless_prompt(current_request_record['prompt'])
-    from generators.image.common_art_style import compose_common_style_prompt
-    final_prompt_text, current_style_record = compose_common_style_prompt(final_prompt_text)
-    if len(final_prompt_text.split()) >= 100:
-        raise ValueError('공용 화풍을 포함한 최종 프롬프트는 99단어 이하여야 합니다.')
-    prompt_source_record.update(prompt_word_count=len(final_prompt_text.split()), prompt_sha256=hashlib.sha256(final_prompt_text.encode()).hexdigest(), common_style_version='1.5.0')
-    return {**current_request_record, 'prompt': final_prompt_text, 'seamless_tile': prompt_source_record}
 
 
 
@@ -100,7 +48,7 @@ class SeamlessGenerationManager(ImageGenerationManager):
         return MANAGER_HISTORY_ROOT / 'seamless-tile'
 
     def validate_generation_request(self, request_record_value):
-        return validate_seamless_request(request_record_value)
+        raise ValueError('연결 타일 생성기는 폐기되어 신규 생성을 지원하지 않습니다.')
 
     def validate_generation_resume(self, selected_job_directory):
         current_request_record = json.loads((selected_job_directory / 'request.json').read_text())

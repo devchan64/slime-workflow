@@ -3,6 +3,11 @@ import os
 import unittest
 
 class CircularGenerationTests(unittest.TestCase):
+    def test_retired_manager_rejects_new_generation(self):
+        from workflow.domains.image.qwen_circular_generation import QwenCircularGenerationManager
+        with self.assertRaisesRegex(ValueError, '폐기'):
+            QwenCircularGenerationManager().validate_generation_request({'action': 'generate', 'prompt': 'test'})
+
 
 
 

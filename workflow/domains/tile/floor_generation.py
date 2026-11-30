@@ -1,10 +1,9 @@
-"""바닥 타일의 고정 프롬프트와 공용 이미지 작업 서비스."""
-import hashlib
+"""폐기된 바닥 타일의 카탈로그와 기존 이력 서비스."""
 import json
 from urllib.parse import urlsplit
 import yaml
 from workflow.domains.tile.tile_generation import TileGenerationManager
-from workflow.domains.image.image_generation import IMAGE_JOB_ROOT, MANAGER_HISTORY_ROOT, WORKFLOW_ROOT_PATH, validate_image_request
+from workflow.domains.image.image_generation import IMAGE_JOB_ROOT, MANAGER_HISTORY_ROOT, WORKFLOW_ROOT_PATH
 from workflow.domains.character_animation.character_animation_assets import UniqueMappingLoader
 
 FLOOR_CONFIGURATION_PATH = WORKFLOW_ROOT_PATH/'generators/terrain/config/floor_tile.yaml'
@@ -20,32 +19,8 @@ def load_floor_configuration():
         raise ValueError('여백 기본 설정은 boolean이어야 합니다.')
     return configuration_record_value
 
-def compose_floor_base_prompt(configuration_record_value, add_margins_value=None):
-    if add_margins_value is None:
-        add_margins_value = configuration_record_value['default_add_margins']
-    if type(add_margins_value) is not bool:
-        raise ValueError('여백 추가는 boolean이어야 합니다.')
-    return ' '.join([configuration_record_value['base_prompt'], *([configuration_record_value['margin_prompt']] if add_margins_value else []), configuration_record_value['style_prompt']])
 
-def combine_floor_prompt(user_prompt_value, configuration_record_value, add_margins_value=None):
-    if not isinstance(user_prompt_value,str) or not user_prompt_value.strip():
-        raise ValueError('바닥 표면 프롬프트를 입력하세요.')
-    return ' '.join([user_prompt_value.strip().rstrip('.')+'.', compose_floor_base_prompt(configuration_record_value,add_margins_value)])
 
-def prepare_floor_request(request_record_value):
-    if not isinstance(request_record_value,dict) or set(request_record_value)-{'action','user_prompt','width','height','steps','seed','tag','add_margins'} or not {'action','user_prompt','width','height','steps'} <= set(request_record_value):
-        raise ValueError('바닥 타일 요청 필드 오류')
-    configuration_record_value = load_floor_configuration()
-    add_margins_value = request_record_value.get('add_margins',configuration_record_value['default_add_margins'])
-    if type(add_margins_value) is not bool:
-        raise ValueError('여백 추가는 boolean이어야 합니다.')
-    combined_prompt_value = combine_floor_prompt(request_record_value['user_prompt'], configuration_record_value,add_margins_value)
-    if len(combined_prompt_value.split()) >= 100: raise ValueError('최종 프롬프트는 100단어 미만이어야 합니다.')
-    generation_tag_value = request_record_value.get('tag','')
-    if not isinstance(generation_tag_value,str) or len(generation_tag_value)>80 or '\n' in generation_tag_value or '\r' in generation_tag_value: raise ValueError('생성 태그는 줄바꿈 없이 80자 이하여야 합니다.')
-    validated_request_value = validate_image_request({current_field_name:request_record_value[current_field_name] for current_field_name in ('action','width','height','steps')} | {'seed':request_record_value.get('seed',251204),'prompt':combined_prompt_value})
-    if validated_request_value['action'] != 'generate' or validated_request_value['width'] != validated_request_value['height'] or validated_request_value['width'] != 512 or validated_request_value['steps'] != 4: raise ValueError('바닥 타일은 512×512 · 4스텝 단일 생성만 지원합니다.')
-    return validated_request_value | {'generation_model':'Qwen/Qwen-Image-Edit-2511','references':[],'reference_snapshots':[],'user_prompt':request_record_value['user_prompt'].strip(),'tag':generation_tag_value,'add_margins':add_margins_value,'base_prompt':compose_floor_base_prompt(configuration_record_value,add_margins_value),'prompt_words':len(combined_prompt_value.split()),'prompt_sha256':hashlib.sha256(combined_prompt_value.encode()).hexdigest()}
 
 
 class FloorGenerationManager(TileGenerationManager):
