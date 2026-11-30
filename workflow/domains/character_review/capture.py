@@ -1,7 +1,5 @@
 """공용 브라우저 렌더러로 캐릭터 검수 PNG와 설정을 기록한다."""
-import base64
 from datetime import datetime
-import io
 import json
 from pathlib import Path
 import secrets
@@ -13,7 +11,6 @@ import traceback
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from PIL import Image
 import yaml
 
 WORKFLOW_ROOT_DIRECTORY=Path(__file__).resolve().parents[3]
@@ -39,14 +36,6 @@ def validate_capture_settings(command_payload_value):
     return current_setting_values
 
 
-def validate_capture_image(current_image_bytes,current_setting_values):
-    """크기·형식과 함께 완전히 투명한 빈 캡처를 거절한다."""
-    current_image_object=Image.open(io.BytesIO(current_image_bytes))
-    if current_image_object.format!='PNG' or current_image_object.size!=(current_setting_values['width']*CAPTURE_INTERNAL_RESOLUTION_SCALE,current_setting_values['height']*CAPTURE_INTERNAL_RESOLUTION_SCALE):
-        raise ValueError('PNG 캡처 크기 또는 형식 오류')
-    if current_image_object.convert('RGBA').getchannel('A').getbbox() is None:
-        raise ValueError('PNG 캡처가 비어 있습니다. 브라우저 렌더링을 확인하세요.')
-    return current_image_object
 
 
 def capture_character_review(command_payload_value):
@@ -79,7 +68,7 @@ def execute_review_capture(current_setting_values, current_map_capture=False):
     try:
         write_capture_trace('start',f'output={current_output_directory} settings={current_setting_values}')
         from workflow.build_block_map_review import build_block_map_review
-        current_bundle_directory=build_block_map_review(current_output_directory/'web',character_review_only=False)
+        current_bundle_directory=build_block_map_review(current_output_directory/'web')
         write_capture_trace('bundle-ready','공용 렌더러·에셋 준비 완료')
         current_active_path.write_text(current_capture_token)
         current_capture_address=f'http://127.0.0.1:8770/management/capture/{current_output_directory.name}/{current_capture_token}/'

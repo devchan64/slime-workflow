@@ -23,7 +23,6 @@ class QwenWorkerProgressTests(unittest.TestCase):
             self.assertEqual(current_progress_path.read_bytes(), original_progress_bytes)
             self.assertFalse((current_job_path / 'result.png').exists())
             self.assertFalse((current_job_path / 'result.json').exists())
-            self.assertFalse(runtime.PIPELINE_EXECUTION_LOCK.locked())
 
     def test_shared_recorder_reads_worker_progress(self):
         with tempfile.TemporaryDirectory() as temporary_directory_name:

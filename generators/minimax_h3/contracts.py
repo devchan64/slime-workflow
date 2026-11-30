@@ -51,6 +51,8 @@ def validate_request(request, *, allow_legacy=False):
         raise ValueError('832×480 또는 기존 768×448, 124~345프레임(약 5.17~14.38초, 17프레임 간격) · 1~50스텝 설정을 사용하세요.')
     if type(request.get('turbo', True)) is not bool:
         raise ValueError('Turbo 사용 여부는 참 또는 거짓이어야 합니다.')
+    if request.get('turbo', True) and request['steps'] not in (4, 8) and not allow_legacy:
+        raise ValueError('Turbo 사용 시 스텝은 4 또는 8이어야 합니다.')
     if type(request['seed']) is not int or not 0<=request['seed']<=2147483647:
         raise ValueError('시드는 0~2147483647의 정수여야 합니다.')
     mode=request.get('mode','first')

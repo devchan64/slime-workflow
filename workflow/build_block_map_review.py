@@ -174,31 +174,27 @@ def build_field_safe_visual_records(texture_output_directory):
 
 
 
-def build_block_map_review(output_directory_path, character_review_only=False):
+def build_block_map_review(output_directory_path):
     output_directory_path=Path(output_directory_path).resolve()
     if not output_directory_path.is_relative_to(WORKFLOW_ROOT_DIRECTORY/'.tmp'):
         raise ValueError('검수 출력은 .tmp 하위여야 합니다.')
     source_asset_directory=WORKFLOW_ROOT_DIRECTORY/'gui/ui/map/config'
-    # 단독 캐릭터 캡처는 소비하는 등록 원본의 경로·해시를 아래 로더에서 검증한다.
-    if not character_review_only:
-        validate_registered_tile_inventory()
+    validate_registered_tile_inventory()
     town_block_height=load_town_block_height()
     current_material_record=yaml.safe_load((WORKFLOW_ROOT_DIRECTORY/'gui/ui/map/config/materials.yaml').read_text())
     output_directory_path.mkdir(parents=True,exist_ok=True)
     texture_output_directory=output_directory_path/'textures'
     texture_output_directory.mkdir(exist_ok=True)
-    (output_directory_path/'field-safe-visuals.json').write_text(json.dumps({} if character_review_only else build_field_safe_visual_records(texture_output_directory),ensure_ascii=False))
+    (output_directory_path/'field-safe-visuals.json').write_text(json.dumps(build_field_safe_visual_records(texture_output_directory),ensure_ascii=False))
     from workflow.common.map_asset_sources import load_review_map_menu
-    exported_map_records=[] if character_review_only else load_review_map_menu()
-    if character_review_only:
-        exported_map_records=[{'id':'character-review','name':'캐릭터 표현 검수','path':''}]
+    exported_map_records=load_review_map_menu()
     if not exported_map_records:
         raise ValueError('검수할 도시맵이 없습니다.')
     (output_directory_path/'block-map-index.json').write_text(json.dumps(exported_map_records,ensure_ascii=False))
     (output_directory_path/'block-render-profile.json').write_text(json.dumps({'blockHeight':town_block_height}))
     (output_directory_path/'block-materials.json').write_text(json.dumps(current_material_record['materials']))
     # 등록 원본을 직접 제공하며 이미지 사본을 만들지 않는다.
-    exported_texture_records=load_current_texture_records(validate_complete_inventory=not character_review_only)
+    exported_texture_records=load_current_texture_records(validate_complete_inventory=True)
     (output_directory_path/'block-textures.json').write_text(json.dumps(exported_texture_records))
     from workflow.common.game_render_metrics import load_game_render_metrics
     game_render_metrics=load_game_render_metrics(WORKFLOW_ROOT_DIRECTORY.parent/'slime-frontend')

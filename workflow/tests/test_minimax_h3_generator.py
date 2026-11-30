@@ -43,13 +43,16 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
         with self.assertRaises(ValueError):validate_request({**self.request,'prompt':'  '})
 
     def test_steps_and_optional_turbo(self):
-        for steps in (1, 8, 20, 50):
-            for turbo in (True, False):
-                result=validate_request({**self.request,'steps':steps,'turbo':turbo})
-                self.assertEqual((result['steps'],result['turbo']),(steps,turbo))
+        for steps in (4, 8):
+            self.assertEqual(validate_request({**self.request,'steps':steps,'turbo':True})['steps'],steps)
+        for steps in (1, 6, 20, 50):
+            with self.subTest(steps=steps):
+                self.assertEqual(validate_request({**self.request,'steps':steps,'turbo':False})['steps'],steps)
+                with self.assertRaises(ValueError): validate_request({**self.request,'steps':steps,'turbo':True})
+        self.assertEqual(validate_request({**self.request,'steps':6,'turbo':True},allow_legacy=True)['steps'],6)
         for steps in (0, 51, True, 1.5):
             with self.subTest(steps=steps), self.assertRaises(ValueError):
-                validate_request({**self.request,'steps':steps})
+                validate_request({**self.request,'steps':steps,'turbo':False})
         with self.assertRaises(ValueError): validate_request({**self.request,'turbo':'false'})
 
     def test_modes_and_frame_lengths(self):

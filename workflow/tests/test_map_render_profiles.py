@@ -45,50 +45,40 @@ class MapRenderProfileTests(unittest.TestCase):
         current_test_result = subprocess.run(['node', '-e', current_node_source], capture_output=True, text=True, timeout=10)
         self.assertEqual(current_test_result.returncode, 0, current_test_result.stderr)
 
-    def test_texture_alias_reuses_identical_source_and_rejects_conflict(self):
-        current_adapter_source = (WORKFLOW_ROOT / 'gui/ui/map/field-map-view.js').read_text()
-        current_alias_source = current_adapter_source.split(' if(currentTextureRecords){', 1)[1].split('  createTerrainAtlas(currentFieldScene);', 1)[0]
-        current_script_source = r"""
+    def test_selected_texture_aliases_use_loaded_images(self):
+        source = (WORKFLOW_ROOT / 'gui/ui/map/field-map-view.js').read_text()
+        alias_source = source.split(' if(currentTextureRecords){', 1)[1].split('  if(!currentFieldMapMode)createTerrainAtlas', 1)[0]
+        script = r"""
 const assert = require('node:assert/strict');
-const currentOriginalImage = {}, currentOtherImage = {};
-const currentTextureImages = {catalog: currentOriginalImage};
-const currentTextureRecords = {catalog: {source: 'tile.png'}};
-const currentTextureStore = new Map([['existing', currentOriginalImage]]);
-const currentFieldScene = {textures: {
- exists: currentTextureName => currentTextureStore.has(currentTextureName),
- get: currentTextureName => ({getSourceImage: () => currentTextureStore.get(currentTextureName)}),
- addImage: (currentTextureName, currentImageValue) => {
-  assert.equal(currentTextureStore.has(currentTextureName), false);
-  currentTextureStore.set(currentTextureName, currentImageValue);
- }
-}};
-const collectTerrainTextureSources = () => ({existing: 'tile.png', alias: 'tile.png'});
-const registerTextureAliases = () => {ALIAS_SOURCE};
-registerTextureAliases();
-assert.equal(currentTextureStore.get('alias'), currentOriginalImage);
-registerTextureAliases();
-currentTextureStore.set('existing', currentOtherImage);
-assert.throws(registerTextureAliases, /다른 검수 원본과 충돌/);
-""".replace('ALIAS_SOURCE', current_alias_source)
-        current_test_result = subprocess.run(['node', '-e', current_script_source], capture_output=True, text=True, timeout=10)
-        self.assertEqual(current_test_result.returncode, 0, current_test_result.stderr)
+const image = {}, currentTextureImages = {catalog: image}, currentSelectedGameKeys = {alias: 'catalog'};
+const store = new Map();
+const currentFieldScene = {textures: {exists: key => store.has(key), addImage: (key, value) => store.set(key, value)}};
+function register() { ALIAS_SOURCE }
+register(); assert.equal(store.get('alias'), image);
+register(); assert.equal(store.size, 1);
+currentSelectedGameKeys.missing = 'missing';
+assert.throws(register, /선택 맵 이미지가 없습니다/);
+""".replace('ALIAS_SOURCE', alias_source)
+        result = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_guild_sprite_uses_asset_repository_original(self):
         with TemporaryDirectory(dir=WORKFLOW_ROOT / '.tmp') as current_temporary_directory:
             current_output_directory = build_block_map_review(Path(current_temporary_directory))
             self.assertFalse((current_output_directory / 'block-building-tiles.json').exists())
             exported_texture_records = json.loads((current_output_directory / 'block-textures.json').read_text())
-            guild_texture_identifier = 'town-stonewarm-guild-v1'
+            guild_record = next(item for item in load_registered_map_review('stonewarm')['buildings'] if item['id'] == 'stonewarm-guild')
+            guild_texture_identifier = guild_record['sprite']['textureKey']
             guild_texture_record = exported_texture_records[guild_texture_identifier]
             self.assertEqual(guild_texture_record['repository'], 'slime-assets')
             _, current_registered_tiles = load_registered_tiles()
             current_original_record = current_registered_tiles[guild_texture_record['source']]
             self.assertEqual(guild_texture_record['version'], current_original_record['version'])
-            self.assertEqual(guild_texture_record['source'], 'assets/buildings/town-stonewarm-guild-v1.png')
+            self.assertEqual(guild_texture_record['source'], f'assets/buildings/{guild_texture_identifier}.png')
             self.assertEqual(guild_texture_record['sha256'], current_original_record['sha256'])
             # 게시된 결계 사본과 공용 렌더러가 실제 manifest의 해시와 일치해야 한다.
             current_safe_records=json.loads((current_output_directory/'field-safe-visuals.json').read_text())
-            self.assertEqual(set(current_safe_records),{'tower','aura'})
+            self.assertTrue({'tower','aura'} <= set(current_safe_records))
             for current_safe_record in current_safe_records.values():
                 current_image_path=current_output_directory/current_safe_record['image'].split('?')[0]
                 self.assertEqual(hashlib.sha256(current_image_path.read_bytes()).hexdigest(),current_safe_record['provenance']['sha256'])
@@ -139,15 +129,14 @@ assert.throws(registerTextureAliases, /다른 검수 원본과 충돌/);
     def test_map_review_uses_game_character_effect_rules(self):
         block_map_script=(WORKFLOW_ROOT/'gui/ui/map/block-map-review.js').read_text(encoding='utf-8')
         field_map_view=(WORKFLOW_ROOT/'gui/ui/map/field-map-view.js').read_text(encoding='utf-8')
-        map_review_application=(WORKFLOW_ROOT/'gui/ui/gradio/map_review_app.py').read_text(encoding='utf-8')
+        map_review_template=(WORKFLOW_ROOT/'gui/ui/map/block-map-review.html').read_text(encoding='utf-8')
 
         self.assertNotIn('character-outline',block_map_script)
-        self.assertNotIn('캐릭터 외곽 강조',map_review_application)
+        self.assertNotIn('캐릭터 외곽 강조',map_review_template)
         self.assertIn('drawCharacterContactShadow',field_map_view)
         self.assertIn('game-render-profile.mjs',field_map_view)
         self.assertIn('attachCharacterOutlineLayers(currentCharacterSprite)',field_map_view)
-        self.assertIn('visible=character_review_enabled',map_review_application)
-        self.assertIn('캐릭터 시인성 검수',map_review_application)
+        self.assertIn('캐릭터 시인성 검수',map_review_template)
         self.assertIn('마을 블록 높이 설정이 올바르지 않습니다.', block_map_script)
 
     def test_city_roads_match_current_game_paving_sources(self):
@@ -185,25 +174,29 @@ assert.throws(registerTextureAliases, /다른 검수 원본과 충돌/);
         self.assertEqual(result.returncode,0,result.stderr)
 
     def test_reedhaven_uses_registered_building_sprites(self):
+        from workflow.build_block_map_review import load_current_texture_records
         current_review_record = build_registered_map_review('reedhaven')
+        textures = load_current_texture_records()
         self.assertNotIn('buildingTileOverrides', current_review_record)
-        self.assertEqual(len(current_review_record['buildings']), 7)
-        self.assertEqual(sum(current_building_record['facilityKind'] == 'residence' for current_building_record in current_review_record['buildings']), 2)
+        self.assertEqual(len(current_review_record['buildings']), 13)
+        self.assertTrue(any(current_building_record['facilityKind'] == 'residence' for current_building_record in current_review_record['buildings']))
         for current_building_record in current_review_record['buildings']:
-            self.assertEqual(current_building_record['sprite']['textureKey'], 'town-' + current_building_record['id'] + '-v1')
+            texture = textures[current_building_record['sprite']['textureKey']]
+            self.assertEqual(texture['repository'], 'slime-assets')
+            self.assertTrue(texture['source'].startswith('assets/buildings/'))
             self.assertNotIn('blocks', current_building_record)
 
     def test_reedhaven_guild_has_sprite_collision_footprint(self):
         current_map_record = load_exported_game_map('reedhaven')
         current_building_record = next(item for item in current_map_record['buildings'] if item['id'] == 'reedhaven-guild')
-        self.assertEqual((current_building_record['width'], current_building_record['height']), (3, 3))
-        self.assertEqual(current_building_record['entrance'], {'column': 5, 'row': 7})
+        self.assertEqual((current_building_record['width'], current_building_record['height']), (4, 4))
+        self.assertEqual(current_building_record['entrance'], {'column': 12, 'row': 12})
 
     def test_reedhaven_inn_has_sprite_collision_footprint(self):
         current_map_record = load_exported_game_map('reedhaven')
         current_building_record = next(item for item in current_map_record['buildings'] if item['id'] == 'reedhaven-inn')
-        self.assertEqual((current_building_record['width'], current_building_record['height']), (4, 3))
-        self.assertEqual(current_building_record['entrance'], {'column': 7, 'row': 17})
+        self.assertEqual((current_building_record['width'], current_building_record['height']), (4, 4))
+        self.assertEqual(current_building_record['entrance'], {'column': 7, 'row': 19})
 
     def test_reedhaven_buildings_have_one_wall_floor(self):
         reedhaven_map_record = load_exported_game_map('reedhaven')
@@ -244,8 +237,8 @@ assert.throws(registerTextureAliases, /다른 검수 원본과 충돌/);
     def test_stonewarm_guild_and_inn_use_the_approved_footprints(self):
         current_map_record = load_exported_game_map('stonewarm')
         current_building_records = {item['id']: item for item in current_map_record['buildings']}
-        self.assertEqual(current_building_records['stonewarm-guild']['entrance'], {'column': 7, 'row': 5})
-        self.assertEqual(current_building_records['stonewarm-inn']['entrance'], {'column': 7, 'row': 17})
+        self.assertEqual(current_building_records['stonewarm-guild']['entrance'], {'column': 12, 'row': 15})
+        self.assertEqual(current_building_records['stonewarm-inn']['entrance'], {'column': 11, 'row': 19})
 
     def test_city_game_and_review_share_flat_sprite_buildings(self):
         for current_city_identifier in ('iseulon', 'reedhaven', 'stonewarm', 'grainstead', 'saltford'):

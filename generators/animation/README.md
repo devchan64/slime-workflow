@@ -8,7 +8,7 @@ MoMask + AnyPose 기반 애니메이션 생성기는 폐기했다. 이 디렉터
 | --- | --- | --- |
 | Qwen 2511 공통 실행 | `qwen_pose/` | 다른 이미지 생성기가 재사용하는 코드. AnyPose 실행은 차단 |
 | 등록 참조 자산 | `config/character_animation.yaml` | HY-Motion 걷기 v2 및 캐릭터 참조 정보. 구형 배치 생성 활성화와 구분 |
-| 기존 포즈 시트·패킹 | `build_walk_pose_sheets.py`, `pack_walk_sheets.py` | 과거 고정 프레임 규격용 도구. 새 모션에 무조건 적용하지 않음 |
+| 기존 포즈 시트 패킹 | `pack_walk_sheets.py` | 과거 고정 프레임 규격용 도구. 새 모션에 무조건 적용하지 않음 |
 | 스탠딩 앵커 검수 | `review_standing_anchors.py` | 기존 시트 검수 보조 도구 |
 
 구형 AnyPose 배치·단일 프레임 실행과 4방향×8프레임 Qwen 배치는 현행 제작 절차로 안내하지 않는다. 재현용 리포트·버전 고정 에셋의 출처는 보존하며, 일반 실험은 `.tmp/test/<실험명>/<한국시간 실행일시>/`에 기록한다.
