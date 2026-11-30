@@ -15,7 +15,7 @@ export function GenerationProposalReview({kind,proposal,session,job,snapshot,off
   const route=routes[service];
   const transfer=kind==='audio' || kind==='writer' || (kind==='video' && (service==='wan22-vace' || (service==='minimax-h3-ref2va' && proposal.mode==='video_edit') || (['wan22-i2v','minimax-h3-i2v'].includes(service) && proposal.mode==='first_frame') || (service==='wan21-t2v' && proposal.mode==='text') || (service==='wan21-i2v' && proposal.mode==='first_frame') || (service==='wan22-fun-control' && proposal.mode==='pose_video')));
   if(kind==='video' && service==='minimax-h3-i2v')return <><p>이 제안에 연결된 MiniMax 영상 접수폼이 아직 확인되지 않았습니다. 준비된 폼은 이 대화의 우측 패널에서 확인할 수 있습니다.</p><MinimaxReportStatus receipt={minimaxReceipt}/></>;
-  return <><p>{service}{kind==='video' && ' · 입력 방식 '+proposal.mode}{kind==='writer' && ' · 요청 방식 '+proposal.mode}</p>
+  return <><p>{service}{kind==='video' && ' · 입력 방식 '+proposal.mode}{kind==='writer' && ' · 요청 방식 '+proposal.mode}</p>{kind==='writer' && proposal.target_path && <p>수정 대상 · {proposal.target_path}</p>}
     {proposal.selection_reason && <p>선택 이유: {proposal.selection_reason}</p>}
     {kind==='video' && service==='minimax-h3-i2v' && <MinimaxReportStatus receipt={minimaxReceipt}/>}
     {kind==='video' && service==='minimax-h3-ref2va' && <div><p role="status">{editReceipt.state==='accepted' ? '접수된 작업 '+editReceipt.job : editReceipt.state==='editing' ? '이 제안은 아직 접수되지 않았습니다.' : editReceipt.state==='checking' ? '접수 상태 확인 중' : '접수 상태를 확인하세요.'}</p><button type="button" onClick={editReceipt.refresh}>접수 상태 새로고침</button></div>}

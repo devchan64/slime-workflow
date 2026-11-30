@@ -20,7 +20,7 @@ export function WriterUncertainReceipt({onClear,onHistory}){
 }
 
 export function writerProposalModeLabel(mode){
-  const labels={write:"작성 제안",deduplicate:"중복 검토",learn:"학습 · 색인 갱신",prepare:"환경 준비"};
+  const labels={write:"작성 제안",edit:"지정 문서 수정",deduplicate:"중복 검토",learn:"학습 · 색인 갱신",prepare:"환경 준비"};
   return typeof mode!=="string" || !mode.trim() ? "작업 종류 확인 불가" : Object.hasOwn(labels,mode) ? labels[mode] : mode;
 }
 
@@ -31,10 +31,11 @@ export function WriterWorkspaceState({workspace,stale}){
   return <p role="status">{!workspace.configured?"먼저 문서 폴더를 연결하세요.":!workspace.ready?"실행 환경을 준비하세요.":!workspace.trained?"문서를 학습해 검색 색인을 만드세요.":"작성과 중복 검토를 요청할 수 있습니다."}</p>;
 }
 
-export default function WriterActions({session="",onAccepted,onWorkspace,onHistory,onState,initialPrompt="",proposedMode="",proposalScope=null,hideLegend=false}) {
+export default function WriterActions({session="",onAccepted,onWorkspace,onHistory,onState,initialPrompt="",initialTargetPath="",proposedMode="",proposalScope=null,hideLegend=false}) {
   const [workspace,setWorkspace]=useState(null);
   const [revision,refresh]=useState(0);
   const [prompt,setPrompt]=useState(initialPrompt);
+  const [targetPath,setTargetPath]=useState(initialTargetPath);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [stateError,setStateError]=useState("");
@@ -106,7 +107,7 @@ export default function WriterActions({session="",onAccepted,onWorkspace,onHisto
     setBusy(true);setError("");
     try {
       if(proposalScope){const latest=await readGenerationProposal(managementCommand,proposalScope,{signal:controller.signal});if(JSON.stringify(latest)!==JSON.stringify(proposalScope.proposal))throw new Error('대화 제안이 변경되었습니다. 다시 조회하세요.');}
-      const payload={mode,prompt:["prepare","learn"].includes(mode)?"":prompt.trim()};
+      const payload={mode,prompt:["prepare","learn"].includes(mode)?"":prompt.trim(),...(mode==='edit'?{target_path:targetPath.trim()}:{})};
       let bound=null;
       if(session && mode!=="prepare"){
         const context=await untilAborted(managementCommand("hermes-agent","hermes-gpu-handoff-writer-context",{session_id:session},{signal:controller.signal}),controller.signal);
@@ -180,14 +181,17 @@ export default function WriterActions({session="",onAccepted,onWorkspace,onHisto
     <div className="writer-action-row"><ActionButton reasons={[!prepare && readinessReason,proposalScope && "대화 제안에서는 환경 준비를 요청할 수 없습니다."]} onClick={()=>submit("prepare")}>환경 준비</ActionButton>
     <ActionButton reasons={[!learn && learnReason,proposalScope && proposedMode!=='learn' && "대화에서 제안한 작업을 선택하세요."]} onClick={()=>submit("learn")}>학습 · 색인 갱신</ActionButton></div>
     <label>작성 지시 또는 중복 검토 범위<textarea maxLength={6000} value={prompt} onChange={event=>setPrompt(event.target.value)}/></label>
+    <label>수정할 문서의 상대 경로<input value={targetPath} maxLength={512} onChange={event=>setTargetPath(event.target.value)} placeholder="예: world/setting.md"/></label>
     {proposedMode && <p>대화에서 제안한 작업: {writerProposalModeLabel(proposedMode)}. 내용을 확인하고 해당 버튼을 선택하세요.</p>}
     <div className="writer-action-row"><ActionButton reasons={[!trained && trainedReason,!prompt.trim() && "작성 지시를 입력하세요.",proposalScope && proposedMode!=='write' && "대화에서 제안한 작업을 선택하세요."]} onClick={()=>submit("write")}>작성 제안 요청</ActionButton>
+    <ActionButton reasons={[!trained && trainedReason,!prompt.trim() && "수정 지시를 입력하세요.",!targetPath.trim() && "수정할 문서의 상대 경로를 입력하세요.",proposalScope && proposedMode!=='edit' && "대화에서 제안한 작업을 선택하세요."]} onClick={()=>submit("edit")}>지정 문서 수정 제안</ActionButton>
     <ActionButton reasons={[!trained && trainedReason,proposalScope && proposedMode!=='deduplicate' && "대화에서 제안한 작업을 선택하세요."]} onClick={()=>submit("deduplicate")}>중복 검토 요청</ActionButton></div>
     <p>중복 검토 범위를 비우면 전체 색인을 검사합니다.</p>
     {error && <p role="alert">{error}</p>}
   </fieldset>
   {review && <section ref={reviewRef} tabIndex={-1} className="fun-request-review writer-request-review" aria-label="작가 작업 확인"><h2>{review.handoff?"작가 작업과 GPU 양도 확인":"작가 작업 확인"}</h2>
-    <p>문서 작업공간 · {review.documentRoot || "확인 불가"}</p><p>색인·작업 기록 · {review.stateRoot || "확인 불가"}</p><p>작업 · {({prepare:"환경 준비",learn:"문서 색인 갱신",write:"작성 제안",deduplicate:"중복 검토"})[review.bound.request.mode]}</p>
+    <p>문서 작업공간 · {review.documentRoot || "확인 불가"}</p><p>색인·작업 기록 · {review.stateRoot || "확인 불가"}</p><p>작업 · {({prepare:"환경 준비",learn:"문서 색인 갱신",write:"작성 제안",edit:"지정 문서 수정",deduplicate:"중복 검토"})[review.bound.request.mode]}</p>
+    {review.bound.request.target_path && <p>수정 대상 · {review.bound.request.target_path}</p>}
     {review.bound.request.prompt && <ReviewPrompt label="요청 내용" text={review.bound.request.prompt}/>}
     <p>{review.handoff && "동의하면 현재 헤르메스 대화가 끝난 뒤 Qwen 3.8을 해제하고 위 작업을 실행합니다. 작업 종료 후 Qwen 3.8을 다시 적재합니다. "}작성 제안은 문서에 자동 적용하지 않습니다.</p>
     <GenerationReviewActions busy={busy} onCancel={cancelReview} onConfirm={confirmHandoff} confirmLabel={review.handoff?"해제·작업·재적재에 동의":"확인 후 작업 요청"}/>

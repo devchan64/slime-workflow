@@ -8,6 +8,13 @@ from workflow.domains.hermes_agent.workflow_skills import build_workflow_guidanc
 
 
 class WorkflowSkillTests(unittest.TestCase):
+    def test_writer_document_skill_is_selected_and_describes_current_limits(self):
+        guidance = build_workflow_guidance(Path(__file__).resolve().parents[2], '세계관 문서를 수정해줘')
+        self.assertIn('[워크플로우 스킬: writer-document]', guidance)
+        self.assertIn('target_path', guidance)
+        self.assertIn('기존 문단 한 개의 교체 제안', guidance)
+        self.assertIn('원본 적용은 전체 변경안과 근거를 검토', guidance)
+
     def test_short_form_submission_selects_generation_skill(self):
         for prompt in ('이 폼을 접수해줘', '대기열에 넣어줘', '시드를 42로 변경해줘'):
             with self.subTest(prompt=prompt):

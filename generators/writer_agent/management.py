@@ -275,7 +275,7 @@ class WriterAgentManager:
             current_status_values=self.resolve_observed_status(read_yaml_document(current_job_root/'status.yaml'),current_job_root)
             if current_status_values.get('id')!=current_job_root.name:raise ValueError('작업 이력의 ID가 경로와 일치하지 않습니다.')
             current_request_values=read_yaml_document(current_job_root/'request.yaml')
-            current_mode_labels={'learn':'문서 학습','write':'작성 제안','deduplicate':'중복 검토','prepare':'환경 준비'}
+            current_mode_labels={'learn':'문서 학습','write':'작성 제안','edit':'지정 문서 수정','deduplicate':'중복 검토','prepare':'환경 준비'}
             current_stage_labels={'queued':'대기','indexing':'학습','searching':'탐색','reasoning':'작성 판단','review':'변경 검토 대기','completed':'완료','applied':'적용 완료','failed':'실패','interrupted':'중단','preparing':'환경 준비'}
             current_search_text=' '.join(str(current_value) for current_value in (current_status_values.get('id',''),current_status_values.get('mode',''),current_mode_labels.get(current_status_values.get('mode'),''),current_status_values.get('stage',''),current_stage_labels.get(current_status_values.get('stage'),''),current_status_values.get('summary',''),current_status_values.get('error',''),current_request_values.get('prompt',''))).casefold()
             if all(current_term in current_search_text for current_term in current_query_terms):current_history_records.append(current_status_values)

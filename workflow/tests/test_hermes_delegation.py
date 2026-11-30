@@ -198,6 +198,10 @@ class HermesDelegationTests(unittest.TestCase):
         current_proposal_value={'mode':'write','prompt':'마을 소개를 작성한다'}
         current_answer_value='HERMES_WRITER_PROPOSAL\n'+json.dumps(current_proposal_value)+'\nEND_HERMES_WRITER_PROPOSAL'
         self.assertEqual(parse_hermes_writer_proposal(current_answer_value),current_proposal_value)
+        edit={'mode':'edit','prompt':'기존 문단 수정','target_path':'world/main.md'}
+        self.assertEqual(parse_hermes_writer_proposal('HERMES_WRITER_PROPOSAL\n'+json.dumps(edit)+'\nEND_HERMES_WRITER_PROPOSAL'),edit)
+        with self.assertRaises(ValueError):
+            parse_hermes_writer_proposal('HERMES_WRITER_PROPOSAL\n'+json.dumps({**edit,'target_path':'../outside.md'})+'\nEND_HERMES_WRITER_PROPOSAL')
         for current_bad_value in ({'mode':'write','prompt':''},{'mode':'learn','prompt':'unexpected'},{'mode':'delete','prompt':'x'},{'mode':'write','prompt':'x','path':'/tmp/x'}):
             with self.assertRaises(ValueError):
                 parse_hermes_writer_proposal('HERMES_WRITER_PROPOSAL\n'+json.dumps(current_bad_value)+'\nEND_HERMES_WRITER_PROPOSAL')

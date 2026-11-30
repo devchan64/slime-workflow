@@ -7,11 +7,12 @@ from unittest import TestCase,main
 from unittest.mock import patch
 import json
 from jsonschema import Draft202012Validator,ValidationError
-from generators.writer_agent.documents import (load_workspace_config,save_yaml_document,scan_workspace_documents,snapshot_document_hashes,chunk_document_blocks,resolve_document_path,parse_unique_json)
+from generators.writer_agent.documents import (load_workspace_config,read_yaml_document,save_yaml_document,scan_workspace_documents,snapshot_document_hashes,chunk_document_blocks,resolve_document_path,parse_unique_json)
 from generators.writer_agent.management import WriterAgentManager
 from generators.writer_agent.documents import calculate_content_hash
 from generators.writer_agent.index import (learn_document_index,load_current_index,find_duplicate_candidates)
 from generators.writer_agent.agent import (build_writing_proposal,inspect_writer_draft,apply_writer_review,build_duplicate_proposal,apply_reviewed_proposal,WRITER_OUTPUT_SCHEMA,collect_writing_context)
+from generators.writer_agent.agent import edit_target_paragraphs,build_edit_proposal
 from generators.writer_agent.jobs import validate_job_request,resolve_job_directory,create_writer_job,update_job_status,generate_reviewed_writer_result
 
 TEST_PARAGRAPH_TEXT='별빛 도서관은 항해 기록의 관측 시각과 장소를 확인한다. 사서는 두 관측자의 결과가 일치한 경우에만 정식 항로로 등록한다. 폭풍이 일어난 날의 기록은 검토함에 보관한다. 확인되지 않은 항로는 임시 표식을 붙여 정식 항로와 구분한다.'
@@ -20,6 +21,71 @@ def generate_test_vector(current_source_text):
     return [1.0]+[0.0]*1023
 
 class WriterAgentContracts(TestCase):
+    def test_targeted_edit_is_single_document_and_requires_exact_plain_paragraph(self):
+        target='world/main.md'; doc=self.document_entry_lookup[target]
+        paragraphs=edit_target_paragraphs(doc,[])
+        self.assertIn(TEST_PARAGRAPH_TEXT,paragraphs)
+        self.assertFalse(any(value.startswith('#') for value in paragraphs))
+        sources=[self.document_chunk_entries[0]]
+        result={'before':TEST_PARAGRAPH_TEXT,'after':'사서는 새 관측 결과를 검토한다.','reason':'요청','source_ids':[sources[0]['id']],'warnings':[]}
+        proposal=build_edit_proposal(self.workspace_config_values,self.document_entry_lookup,target,paragraphs,sources,result)
+        self.assertEqual([change['path'] for change in proposal['changes']],[target])
+        self.assertIn('사서는 새 관측 결과를 검토한다.',proposal['changes'][0]['after'])
+        self.assertNotIn(TEST_PARAGRAPH_TEXT,proposal['changes'][0]['after'])
+        for update in ({'before':'없는 문단'},{'after':'# 제목 변경'},{'source_ids':['unknown']}):
+            with self.subTest(update=update),self.assertRaises(ValueError):
+                build_edit_proposal(self.workspace_config_values,self.document_entry_lookup,target,paragraphs,sources,{**result,**update})
+        with self.assertRaises(ValueError):
+            build_edit_proposal(self.workspace_config_values,self.document_entry_lookup,'../outside.md',paragraphs,sources,result)
+        apply_writer_review(proposal,{'approved':False,'issues':['근거 부족']})
+        self.assertEqual(proposal['changes'],[])
+
+    def test_edit_request_requires_safe_explicit_markdown_path(self):
+        valid={'mode':'edit','prompt':'문단을 수정','target_path':'world/main.md'}
+        self.assertEqual(validate_job_request(valid),valid)
+        for target in ('../outside.md','/tmp/out.md','world/../main.md','world/a.yaml','world\\main.md'):
+            with self.subTest(target=target),self.assertRaises(ValueError):validate_job_request({**valid,'target_path':target})
+        with self.assertRaises(ValueError):create_writer_job(self.workspace_config_values,{**valid,'target_path':'world/README.md'})
+
+    def test_edit_excludes_fenced_code_and_duplicate_paragraphs(self):
+        text='# 제목\n\n중복 문단\n\n중복 문단\n\n```\n\n코드 내용\n\n```\n\n고유 문단\n'
+        paragraphs=edit_target_paragraphs({'path':'world/main.md','text':text},[])
+        self.assertEqual(paragraphs,['고유 문단'])
+
+    def test_edit_job_creates_reviewable_diff_without_writing_source(self):
+        from contextlib import nullcontext
+        from generators.writer_agent import jobs,prepare,runtime
+        request={'mode':'edit','prompt':'관측 절차를 명확히','target_path':'world/main.md'}
+        job_id=create_writer_job(self.workspace_config_values,request)
+        root=resolve_job_directory(self.workspace_config_values,job_id)
+        before=(self.document_root_path/'world/main.md').read_text()
+        chunks=[{**item,'vector':generate_test_vector('')} for item in self.document_chunk_entries]
+        def respond(system,inputs,schema,*args):
+            if system==jobs.EDIT_SYSTEM_PROMPT:
+                return {'before':TEST_PARAGRAPH_TEXT,'after':'사서는 새 관측 결과를 검토한다.','reason':'요청','source_ids':[inputs['sources'][0]['id']],'warnings':[]}
+            return {'approved':True,'issues':[]}
+        with patch.object(prepare,'RUNTIME_INSTALL_ROOT',Path(self.temporary_root_handle.name)/'runtime'), \
+             patch.object(prepare,'lock_gpu_runtime',side_effect=lambda:nullcontext()), \
+             patch.object(prepare,'trace_runtime_progress',side_effect=lambda *a:nullcontext()), \
+             patch.object(runtime,'start_managed_server',side_effect=lambda *a:nullcontext()), \
+             patch.object(runtime,'request_document_embedding',return_value=generate_test_vector('')), \
+             patch.object(runtime,'request_structured_result',side_effect=respond), \
+             patch.object(jobs,'load_current_index',return_value=(self.document_entry_lookup,chunks)):
+            jobs.execute_writer_job(self.workspace_config_path,job_id)
+        proposal=read_yaml_document(root/'proposal.yaml')
+        self.assertEqual(read_yaml_document(root/'status.yaml')['stage'],'review')
+        self.assertEqual(proposal['changes'][0]['path'],request['target_path'])
+        self.assertEqual((self.document_root_path/'world/main.md').read_text(),before)
+        apply_reviewed_proposal(self.workspace_config_values,root,proposal)
+        self.assertIn('사서는 새 관측 결과를 검토한다.',(self.document_root_path/'world/main.md').read_text())
+
+    def test_targeted_edit_rejects_stale_original_at_apply(self):
+        target='world/main.md';doc=self.document_entry_lookup[target];sources=[self.document_chunk_entries[0]]
+        result={'before':TEST_PARAGRAPH_TEXT,'after':'새 문단','reason':'요청','source_ids':[sources[0]['id']],'warnings':[]}
+        proposal=build_edit_proposal(self.workspace_config_values,self.document_entry_lookup,target,edit_target_paragraphs(doc,[]),sources,result)
+        proposal['snapshot_hashes']=snapshot_document_hashes(self.document_entry_lookup)
+        (self.document_root_path/target).write_text('# 변경\n\n다른 본문\n')
+        with self.assertRaisesRegex(ValueError,'변경되었습니다'):apply_reviewed_proposal(self.workspace_config_values,self.job_record_root,proposal)
     def setUp(self):
         self.temporary_root_handle=TemporaryDirectory()
         self.addCleanup(self.temporary_root_handle.cleanup)

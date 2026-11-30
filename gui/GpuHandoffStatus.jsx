@@ -64,7 +64,7 @@ function GpuHandoffScope({session,id,service,status,onUpdate,onClose,children}){
     {targetLabels[status?.target_status] && <><p role={status.target_status==="failed" ? "alert" : undefined}>생성 작업 {targetLabels[status.target_status]}</p>{status.job_id && <JobIdentifier id={status.job_id} compact/>}</>}
     {status?.reason && <p role="alert">{status.reason}</p>}
     {status?.state==="needs_attention" && recoverable.includes(status.reason) && summary && <>
-      <p>기존 요청: {[summary.mode,summary.prompt,summary.frames ? `${summary.frames}프레임` : summary.width && summary.height ? `${summary.width}×${summary.height}` : null,summary.steps != null ? `${summary.steps}단계` : null,summary.seed != null ? `시드 ${summary.seed}` : null].filter(Boolean).join(" · ") || "입력 요약 없음"}</p>
+      <p>기존 요청: {[summary.mode,summary.target_path,summary.prompt,summary.frames ? `${summary.frames}프레임` : summary.width && summary.height ? `${summary.width}×${summary.height}` : null,summary.steps != null ? `${summary.steps}단계` : null,summary.seed != null ? `시드 ${summary.seed}` : null].filter(Boolean).join(" · ") || "입력 요약 없음"}</p>
       <button type="button" disabled={busy || uncertain} onClick={()=>{if(window.confirm(cancelRecovery ? "모델 해제와 생성 미접수 여부를 다시 확인한 뒤 Qwen 3.8을 재적재할까요?" : "모델 해제와 생성 미접수 여부를 다시 확인한 뒤 기존 요청을 계속하고 작업 후 Qwen 3.8을 재적재할까요?"))perform("hermes-gpu-handoff-recover-release",{session_id:session,request_id:id,expected_revision:status.revision,confirmed:true},true);}}>{cancelRecovery ? "확인 후 모델 재적재" : "확인 후 기존 요청 계속"}</button>
     </>}
     {status?.state==="needs_attention" && status.reason==="대상 접수 결과를 확인할 수 없습니다. 자동 재접수하지 않습니다." && <>

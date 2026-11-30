@@ -64,7 +64,10 @@ def summarize_handoff_request(record):
     request = record['target_request']
     if record['service'] == 'writer-agent' and isinstance(request.get('request'), dict):
         request = request['request']
-    return {key:request.get(key) for key in ('prompt','mode','frames','width','height','steps','seed')}
+    result = {key:request.get(key) for key in ('prompt','mode','frames','width','height','steps','seed')}
+    if record['service']=='writer-agent' and request.get('mode')=='edit':
+        result['target_path']=request.get('target_path')
+    return result
 
 
 def _read_handoff_record(path):

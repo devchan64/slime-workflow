@@ -1,6 +1,6 @@
 """학습·작성·중복 검토 작업을 실행별 경로에 기록한다."""
 from datetime import datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from zoneinfo import ZoneInfo
 from copy import deepcopy
 import argparse
@@ -10,12 +10,13 @@ import re
 import traceback
 import uuid
 from . import prepare,runtime
-from .documents import DEFAULT_WORKSPACE_CONFIG,load_workspace_config,lock_workspace_state,read_yaml_document,save_yaml_document,snapshot_document_hashes,scan_workspace_documents,calculate_content_hash
+from .documents import DEFAULT_WORKSPACE_CONFIG,load_workspace_config,lock_workspace_state,read_yaml_document,save_yaml_document,snapshot_document_hashes,scan_workspace_documents,calculate_content_hash,resolve_document_path,allow_document_write
 from .index import learn_document_index,load_current_index,rank_document_chunks,find_duplicate_candidates
 from .agent import (WRITER_SYSTEM_PROMPT,WRITER_OUTPUT_SCHEMA,WRITER_REVIEW_PROMPT,WRITER_REVIEW_SCHEMA,DUPLICATE_SYSTEM_PROMPT,DUPLICATE_OUTPUT_SCHEMA,collect_writing_context,available_writing_folders,build_writing_proposal,inspect_writer_draft,apply_writer_review,build_duplicate_proposal,public_chunk_record)
+from .agent import EDIT_SYSTEM_PROMPT,EDIT_OUTPUT_SCHEMA,edit_target_paragraphs,build_edit_proposal
 
 JOB_IDENTIFIER_PATTERN=re.compile(r'^\d{8}-\d{6}-[a-f0-9]{8}$')
-JOB_REQUEST_MODES={'learn','write','deduplicate'}
+JOB_REQUEST_MODES={'learn','write','edit','deduplicate'}
 
 def generate_reviewed_writer_result(current_model_input,current_writer_schema,current_job_root,current_request_function):
     """검토 실패 시 근거를 우선하여 한 번만 고쳐 쓰고 다시 검토한다."""
@@ -46,9 +47,15 @@ def generate_reviewed_writer_result(current_model_input,current_writer_schema,cu
     return current_model_result,current_review_values
 
 def validate_job_request(current_request_values):
-    if not isinstance(current_request_values,dict) or set(current_request_values)!={'mode','prompt'}:raise ValueError('작업 요청 필드 오류')
+    if not isinstance(current_request_values,dict):raise ValueError('작업 요청 필드 오류')
+    expected={'mode','prompt','target_path'} if current_request_values.get('mode')=='edit' else {'mode','prompt'}
+    if set(current_request_values)!=expected:raise ValueError('작업 요청 필드 오류')
     if current_request_values['mode'] not in JOB_REQUEST_MODES or not isinstance(current_request_values['prompt'],str) or len(current_request_values['prompt'])>6000:raise ValueError('작업 종류·프롬프트 오류')
-    if current_request_values['mode']=='write' and not current_request_values['prompt'].strip():raise ValueError('작성 아이디어를 입력하세요.')
+    if current_request_values['mode'] in ('write','edit') and not current_request_values['prompt'].strip():raise ValueError('작성 또는 수정 지시를 입력하세요.')
+    if current_request_values['mode']=='edit':
+        target=current_request_values['target_path']
+        if not isinstance(target,str) or not target or len(target)>512 or '\\' in target or '\x00' in target or PurePosixPath(target).is_absolute() or '..' in PurePosixPath(target).parts or PurePosixPath(target).as_posix()!=target or not target.endswith('.md'):
+            raise ValueError('수정할 Markdown 문서 상대 경로 오류')
     if current_request_values['mode']=='learn' and current_request_values['prompt']:raise ValueError('학습에는 작성 프롬프트를 사용하지 않습니다.')
     return current_request_values
 
@@ -67,6 +74,10 @@ def update_job_status(current_job_root,current_stage_name,**current_detail_value
 
 def create_writer_job(current_config_values,current_request_values):
     validate_job_request(current_request_values)
+    if current_request_values['mode']=='edit':
+        target=current_request_values['target_path']
+        if not allow_document_write(current_config_values,target) or not resolve_document_path(Path(current_config_values['document_root']),target).is_file():
+            raise ValueError('수정 대상이 없거나 허용된 문서가 아닙니다.')
     current_job_identifier=datetime.now(ZoneInfo('Asia/Seoul')).strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:8]
     current_job_root=resolve_job_directory(current_config_values,current_job_identifier)
     current_job_root.mkdir(parents=True,exist_ok=False)
@@ -107,7 +118,7 @@ def execute_writer_job(current_config_path,current_job_identifier):
                 return
             current_document_entries,current_chunk_entries=load_current_index(current_config_values)
             current_snapshot_hashes=snapshot_document_hashes(current_document_entries)
-            if current_request_values['mode']=='write' or current_request_values['prompt'].strip():
+            if current_request_values['mode'] in ('write','edit') or current_request_values['prompt'].strip():
                 with runtime.start_managed_server(current_job_root,'embedding'):
                     current_query_vector=runtime.request_document_embedding('Instruct: Retrieve relevant documents for a writing request\nQuery: '+current_request_values['prompt'])
                 current_ranked_entries=rank_document_chunks(current_chunk_entries,current_request_values['prompt'],current_query_vector,80 if current_request_values['mode']=='deduplicate' else 12)
@@ -127,6 +138,37 @@ def execute_writer_job(current_config_path,current_job_identifier):
                 if current_review_values is not None:
                     save_yaml_document(current_job_root/'writing-review.yaml',current_review_values)
                     apply_writer_review(current_proposal_values,current_review_values)
+            elif current_request_values['mode']=='edit':
+                target=current_request_values['target_path']
+                if target not in current_document_entries or not allow_document_write(current_config_values,target):raise ValueError('수정 대상이 색인에 없거나 허용되지 않았습니다.')
+                target_chunks=[entry for entry in current_chunk_entries if entry['path']==target]
+                if not target_chunks:raise ValueError('수정 대상의 색인 근거가 없습니다.')
+                target_ranked=rank_document_chunks(target_chunks,current_request_values['prompt'],current_query_vector,len(target_chunks))
+                paragraphs=edit_target_paragraphs(current_document_entries[target],target_ranked)
+                if not paragraphs:raise ValueError('수정 가능한 일반 문단을 찾지 못했습니다.')
+                sources=[]; source_ids=set(); source_length=0
+                candidates=[{**public_chunk_record(entry),'can_append':True} for entry in target_ranked[:2]]
+                candidates+=collect_writing_context(current_document_entries,current_chunk_entries,current_ranked_entries)
+                for entry in candidates:
+                    if entry['id'] in source_ids or source_length+len(entry['text'])>10500:continue
+                    sources.append(entry);source_ids.add(entry['id']);source_length+=len(entry['text'])
+                if not sources:raise ValueError('수정에 사용할 검색 근거가 없습니다.')
+                model_input={'instruction':current_request_values['prompt'],'target_path':target,'target_paragraphs':paragraphs,'sources':sources}
+                save_yaml_document(current_job_root/'context.yaml',model_input)
+                schema=deepcopy(EDIT_OUTPUT_SCHEMA)
+                schema['properties']['before']['enum']=['',*paragraphs]
+                schema['properties']['source_ids']['items']={'type':'string','enum':[entry['id'] for entry in sources]}
+                with runtime.start_managed_server(current_job_root):
+                    result=runtime.request_structured_result(EDIT_SYSTEM_PROMPT,model_input,schema)
+                    save_yaml_document(current_job_root/'model-result.yaml',result)
+                    proposal=build_edit_proposal(current_config_values,current_document_entries,target,paragraphs,sources,result)
+                    if proposal['changes']:
+                        review=runtime.request_structured_result(WRITER_REVIEW_PROMPT,{'instruction':model_input['instruction'],'sources':sources,'proposal':result},WRITER_REVIEW_SCHEMA,600)
+                        issues=inspect_writer_draft({'heading':'','reason':result['reason'],'paragraphs':[result['after']]},sources)
+                        if issues:review={**review,'approved':False,'issues':[*review['issues'],*issues]}
+                        save_yaml_document(current_job_root/'writing-review.yaml',review)
+                        apply_writer_review(proposal,review)
+                current_proposal_values=proposal
             else:
                 current_candidate_pairs,current_coverage_values=find_duplicate_candidates(current_document_entries,current_chunk_entries,current_ranked_entries if current_request_values['prompt'].strip() else None)
                 current_review_entries=[]

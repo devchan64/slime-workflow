@@ -484,7 +484,7 @@ python3 tools/manager.py command writer-agent writer-submit --payload-file /abso
 python3 tools/manager.py command writer-agent writer-detail --payload-file /absolute/path/job.json
 ```
 
-접수 입력은 기존 `{mode, prompt}` 계약이며 mode는 `prepare`, `learn`, `write`, `deduplicate`다. 상세 조회는 `{id}`, 원본 적용은 `{id, proposal_hash}`를 전달한다. `writer-apply`는 조회한 제안 해시와 현재 제안·검토 상태를 다시 검사한다. 적용은 문서 변경 명령이므로 제안 차이를 검토한 후 명시적으로 실행한다. 공용 명령 등록은 GPU 생성기 이력 삭제·재개 기능 구현을 의미하지 않는다.
+접수 입력은 기존 `{mode, prompt}` 계약이며 mode는 `prepare`, `learn`, `write`, `deduplicate`다. 지정 문서 수정은 `{"mode":"edit","prompt":"수정 지시","target_path":"world/setting.md"}`로 요청한다. 기존 Markdown의 일반 문단 하나만 교체하는 제안이며 표·목록·코드·제목·링크·YAML은 수정 대상이 아니다. 상세 조회는 `{id}`, 원본 적용은 `{id, proposal_hash}`를 전달한다. `writer-apply`는 조회한 제안 해시와 현재 제안·검토 상태를 다시 검사한다. 적용은 문서 변경 명령이므로 제안 차이를 검토한 후 명시적으로 실행한다. 공용 명령 등록은 GPU 생성기 이력 삭제·재개 기능 구현을 의미하지 않는다.
 
 
 ## 효과음 생성
