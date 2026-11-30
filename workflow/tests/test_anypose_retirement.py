@@ -1,6 +1,5 @@
 """AnyPose 폐기 후 실행 차단과 공유 기능 보존을 검증한다."""
 import unittest
-from unittest.mock import patch
 from workflow.domains.character_animation import character_animation_jobs
 from generators.animation.qwen_pose import anypose
 from generators.animation.qwen_pose.runtime import execute_pose_generation

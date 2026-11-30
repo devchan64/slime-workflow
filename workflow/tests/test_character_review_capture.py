@@ -1,7 +1,7 @@
 """캐릭터 캡처 입력과 공용 명령 계약을 검증한다."""
 import unittest
 from workflow.domains.character_review.capture import validate_capture_settings
-from workflow.common.management_gateway import resolve_management_command, identify_management_command
+from workflow.common.management_gateway import resolve_management_command
 
 
 class CharacterReviewCaptureTest(unittest.TestCase):

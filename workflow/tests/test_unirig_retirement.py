@@ -2,7 +2,6 @@
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from workflow.common.gpu_job_queue import launch_gpu_process
 

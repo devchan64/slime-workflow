@@ -4,9 +4,6 @@ import importlib
 import io
 import unittest
 
-from workflow.domains.image.qwen_21_generation import validate_styled_qwen_request
-
-
 class MannequinGeneratorTests(unittest.TestCase):
     def test_clothed_preset_uses_faced_body_and_preserves_face(self):
         current_module = importlib.import_module('generators.mannequin-generator.page.interface')

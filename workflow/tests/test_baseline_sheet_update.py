@@ -1,6 +1,4 @@
 """베이스라인 원본 저장과 오래된 입력 거절을 격리 검증한다."""
-import base64
-import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory

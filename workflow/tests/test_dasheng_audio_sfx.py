@@ -7,9 +7,9 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from generators.music.contracts import build_music_request, load_music_defaults, verify_music_request, resolve_music_paths
+from generators.music.contracts import build_music_request, load_music_defaults, verify_music_request
 from workflow.common.generation_records import write_record_atomically
-from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS, ManagementCommandGateway, execute_gateway_arguments, identify_management_command, resolve_management_command
+from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS, execute_gateway_arguments, identify_management_command, resolve_management_command
 from workflow.domains.music.generation import MusicGenerationManager
 from workflow.tests.test_music_management_audit import MusicManagementAuditTests
 

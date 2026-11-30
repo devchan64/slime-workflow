@@ -8,7 +8,7 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import MagicMock, Mock, patch
-from generators.music.contracts import MUSIC_SERVICE_NAMES, build_music_request, validate_music_request, verify_music_request, load_music_defaults
+from generators.music.contracts import build_music_request, validate_music_request, verify_music_request, load_music_defaults
 from generators.music.runtime import reject_cpu_inference
 from workflow.domains.music.generation import MusicGenerationManager
 from workflow.common.management_gateway import ManagementCommandGateway, execute_gateway_arguments, resolve_management_command

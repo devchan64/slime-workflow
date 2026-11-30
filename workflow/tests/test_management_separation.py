@@ -2,8 +2,6 @@
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
-import io
-from types import SimpleNamespace
 import os
 import threading
 import unittest

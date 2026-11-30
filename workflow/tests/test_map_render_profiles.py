@@ -33,17 +33,6 @@ class MapRenderProfileTests(unittest.TestCase):
                 self.assertTrue(current_texture_record['source'].startswith('assets/billboards/'))
                 self.assertEqual(current_texture_record['repository'], 'slime-assets')
 
-    def assert_ground_texture_selection(self, current_map_identifier, current_material_name, current_expected_texture):
-        current_script_source = (WORKFLOW_ROOT / 'gui/ui/map/block-map-review.js').read_text()
-        current_mapping_expression = current_script_source.split('const groundTextureNames=', 1)[1].split(';', 1)[0]
-        current_node_source = (
-            "const assert=require('node:assert/strict'); const isFieldMapReview=false; const currentMapRecord="
-            + json.dumps({'id': current_map_identifier}) + '; assert.equal(('
-            + current_mapping_expression + ')[ ' + json.dumps(current_material_name) + '], '
-            + json.dumps(current_expected_texture) + ');'
-        )
-        current_test_result = subprocess.run(['node', '-e', current_node_source], capture_output=True, text=True, timeout=10)
-        self.assertEqual(current_test_result.returncode, 0, current_test_result.stderr)
 
     def test_selected_texture_aliases_use_loaded_images(self):
         source = (WORKFLOW_ROOT / 'gui/ui/map/field-map-view.js').read_text()

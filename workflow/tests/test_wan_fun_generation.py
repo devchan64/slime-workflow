@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 from pathlib import Path
 from PIL import Image
-from generators.wan_fun.contracts import validate_fun_request, inspect_fun_assets
+from generators.wan_fun.contracts import validate_fun_request
 from workflow.common.management_gateway import resolve_management_command
 
 class FunAttentionOptimizationTests(unittest.TestCase):

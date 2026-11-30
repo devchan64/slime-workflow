@@ -1,6 +1,5 @@
 """Wan Fun 모델 준비 명령과 상태 표시 계약."""
 import unittest
-from unittest.mock import Mock
 
 from workflow.common.management_gateway import resolve_management_command
 

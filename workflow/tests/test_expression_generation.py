@@ -4,7 +4,6 @@ import contextlib
 import io
 import tempfile
 import json
-from types import SimpleNamespace
 import unittest
 from pathlib import Path
 from unittest.mock import patch

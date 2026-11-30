@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from PIL import Image
-from workflow.domains.image.building_prompt import BUILDING_LAYOUT_PRESET_NAMES, BUILDING_STRUCTURE_RECORDS, load_building_layout_preset
+from workflow.domains.image.building_prompt import BUILDING_LAYOUT_PRESET_NAMES, load_building_layout_preset
 from workflow.domains.image.flux_image_generation import FLUX_IMAGE_PROFILE_RECORDS, FluxImageGenerationManager
 from workflow.domains.image.three_reference_generation import save_three_reference_inputs
 from workflow.domains.image.flux_input_restore import restore_flux_image_inputs
