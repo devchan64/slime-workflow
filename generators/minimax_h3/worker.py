@@ -60,17 +60,19 @@ def execute(job,attempt,request,metrics):
    super().__init__();self.base=base;self.register_buffer('lora_a',a);self.register_buffer('lora_b',b);self.scale=scale
   def forward(self,x,*args,**kwargs):
    return self.base(x,*args,**kwargs)+torch.nn.functional.linear(torch.nn.functional.linear(x,self.lora_a),self.lora_b)*self.scale
- with safe_open(str(files[6][0]),framework='pt',device='cpu') as f:
-  keys=list(f.keys()); suffix='.lora_A.default.weight'; names=sorted(k[:-len(suffix)] for k in keys if k.endswith(suffix))
-  if len(names)*2!=len(keys) or not names:raise ValueError('LoRA 키 구성 오류')
-  alpha=float(f.metadata()['alpha'])
-  for name in names:
-   parent_name,_,leaf=name.rpartition('.');parent=model.get_submodule(parent_name);old=getattr(parent,leaf)
-   a=f.get_tensor(name+suffix);b=f.get_tensor(name+'.lora_B.default.weight')
-   if len(a.shape)!=2 or len(b.shape)!=2 or b.shape[1]!=a.shape[0] or getattr(old,'in_features',None)!=a.shape[1] or getattr(old,'out_features',None)!=b.shape[0]:raise ValueError(f'LoRA 차원 불일치: {name}')
-   setattr(parent,leaf,LoRALinear(old,a.clone().to('cuda'),b.clone().to('cuda'),alpha/a.shape[0]))
+ names=[];alpha=None
+ if request.get('turbo', True):
+  with safe_open(str(files[6][0]),framework='pt',device='cpu') as f:
+   keys=list(f.keys()); suffix='.lora_A.default.weight'; names=sorted(k[:-len(suffix)] for k in keys if k.endswith(suffix))
+   if len(names)*2!=len(keys) or not names:raise ValueError('LoRA 키 구성 오류')
+   alpha=float(f.metadata()['alpha'])
+   for name in names:
+    parent_name,_,leaf=name.rpartition('.');parent=model.get_submodule(parent_name);old=getattr(parent,leaf)
+    a=f.get_tensor(name+suffix);b=f.get_tensor(name+'.lora_B.default.weight')
+    if len(a.shape)!=2 or len(b.shape)!=2 or b.shape[1]!=a.shape[0] or getattr(old,'in_features',None)!=a.shape[1] or getattr(old,'out_features',None)!=b.shape[0]:raise ValueError(f'LoRA 차원 불일치: {name}')
+    setattr(parent,leaf,LoRALinear(old,a.clone().to('cuda'),b.clone().to('cuda'),alpha/a.shape[0]))
  pipe.update_components(transformer=model)
- write_record_atomically(attempt/'runtime-environment.json',{'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128,'unsloth_revision':'e9e031d2fabec27d62269623737fbc0ba611862c','offloading':False,'experimental_resolution':True})
+ write_record_atomically(attempt/'runtime-environment.json',{'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_enabled':request.get('turbo',True),'turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128,'unsloth_revision':'e9e031d2fabec27d62269623737fbc0ba611862c','offloading':False,'experimental_resolution':True})
  mode=request.get('mode','first')
  def load_reference(index):
   with Image.open(job/f'reference-{index}.png') as im:
@@ -102,5 +104,5 @@ def execute(job,attempt,request,metrics):
  sf.write(str(attempt/'audio.wav'),audio,int(result['sampling_rate']))
  subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-y','-i',str(attempt/'preview.mp4'),'-i',str(attempt/'audio.wav'),'-c:v','copy','-c:a','aac','-shortest',str(attempt/'preview-audio.mp4')],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
  os.replace(attempt/'preview-audio.mp4',attempt/'preview.mp4')
- return {'attempt':attempt.name,'frames':len(frames),'fps':24,'video':'preview.mp4','output_sha256':hashes,'video_sha256':hashlib.sha256((attempt/'preview.mp4').read_bytes()).hexdigest(),'model_id':'MiniMax H3 Diffusers FP8 + Turbo 8-step','quality_status':'사용자 검수 대기'}
+ return {'attempt':attempt.name,'frames':len(frames),'fps':24,'video':'preview.mp4','output_sha256':hashes,'video_sha256':hashlib.sha256((attempt/'preview.mp4').read_bytes()).hexdigest(),'turbo':request.get('turbo',True),'steps':request['steps'],'model_id':'MiniMax H3 Diffusers FP8' + (' + Turbo' if request.get('turbo',True) else ''),'quality_status':'사용자 검수 대기'}
 if __name__=='__main__':run_reference_video_worker(ROOT/'.tmp/test/minimax-h3-i2v',Path(__file__),validate,execute,assets_validator_takes_request=True)

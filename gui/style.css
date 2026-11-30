@@ -1294,3 +1294,9 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent,#a8a5f4
 .history-card-footer {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;padding:0 .85rem .85rem;min-width:0}
 .history-card-footer .job-identifier {min-width:0;max-width:100%;overflow-wrap:anywhere}
 .history-card-footer .history-item-toggle {margin-left:auto;flex-shrink:0}
+
+/* 입력 내용과 같은 줄바꿈으로 프롬프트 높이를 자동 조절한다. */
+.auto-grow-textarea {display:grid;min-width:0;width:100%}
+.auto-grow-textarea::after,.auto-grow-textarea > textarea {grid-area:1 / 1;width:100%;min-width:0;min-height:5rem;font:inherit;font-size:1rem;line-height:1.5;box-sizing:border-box;padding:.55rem .8rem;border:1px solid;white-space:pre-wrap;overflow-wrap:anywhere}
+.auto-grow-textarea::after {content:attr(data-value) " ";visibility:hidden;pointer-events:none}
+.auto-grow-textarea > textarea {resize:none;overflow:hidden}

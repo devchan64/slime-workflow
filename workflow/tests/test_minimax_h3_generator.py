@@ -36,11 +36,21 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
         self.assertEqual(result['prompt'],'Step and slash.')
         self.assertEqual(result['tag'],'minimax-h3-i2v')
         self.assertEqual(validate_request({**self.request,'width':768,'height':448})['width'],768)
-        for name,value in (('width',800),('height',432),('frames',73),('steps',7),('seed',True)):
+        for name,value in (('width',800),('height',432),('frames',73),('steps',0),('seed',True)):
             with self.subTest(name=name),self.assertRaises(ValueError):
                 validate_request({**self.request,name:value})
         with self.assertRaises(ValueError):validate_request({**self.request,'images':[png(640,480)]})
         with self.assertRaises(ValueError):validate_request({**self.request,'prompt':'  '})
+
+    def test_steps_and_optional_turbo(self):
+        for steps in (1, 8, 20, 50):
+            for turbo in (True, False):
+                result=validate_request({**self.request,'steps':steps,'turbo':turbo})
+                self.assertEqual((result['steps'],result['turbo']),(steps,turbo))
+        for steps in (0, 51, True, 1.5):
+            with self.subTest(steps=steps), self.assertRaises(ValueError):
+                validate_request({**self.request,'steps':steps})
+        with self.assertRaises(ValueError): validate_request({**self.request,'turbo':'false'})
 
     def test_modes_and_frame_lengths(self):
         for mode,images in [('text',[]),('first',[png()]),('last',[png()]),('first_last',[png(),png()])]:
@@ -52,6 +62,17 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
         for frames in (123,125,346,362,True):
             with self.subTest(frames=frames), self.assertRaises(ValueError):
                 validate_request({**self.request,'frames':frames})
+
+    def test_output_duration_limits_and_legacy_read(self):
+        for frames in (39,48,56,90,96,107,120,123,346,362):
+            with self.subTest(frames=frames), self.assertRaises(ValueError):
+                validate_request({**self.request,'frames':frames})
+        for frames in (124,141,345):
+            with self.subTest(frames=frames):
+                self.assertEqual(validate_request({**self.request,'frames':frames})['frames'],frames)
+        for frames in (39,48,56,90):
+            with self.subTest(legacy=frames):
+                self.assertEqual(validate_request({**self.request,'frames':frames},allow_legacy=True)['frames'],frames)
 
     def test_saved_inputs_roundtrip_new_modes_and_legacy(self):
         import tempfile
@@ -67,6 +88,19 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
                 saved=save_three_reference_inputs(path,validate_request(request))
                 (path/'request.json').write_text(json.dumps(saved))
                 self.assertEqual(load_saved_input(Path(tmp),job)['request'],request)
+
+    def test_short_legacy_job_remains_readable(self):
+        import json, tempfile
+        from pathlib import Path
+        from workflow.domains.image.three_reference_generation import save_three_reference_inputs
+        from workflow.domains.minimax_h3.input_restore import load_saved_input
+        job='2026-11-27_11-07-54-bd6804c6'
+        with tempfile.TemporaryDirectory() as tmp:
+            directory=Path(tmp)/job; directory.mkdir()
+            request={**self.request,'prompt':'Step and slash.','frames':39,'mode':'first'}
+            saved=save_three_reference_inputs(directory,validate_request(request,allow_legacy=True))
+            (directory/'request.json').write_text(json.dumps(saved))
+            self.assertEqual(load_saved_input(Path(tmp),job)['request'],request)
 
     def test_registered_commands_source_and_gpu_reservation(self):
         self.assertEqual(MANAGEMENT_SERVICE_ROUTES['minimax-h3-i2v'],'/minimax-h3-i2v')
