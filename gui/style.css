@@ -1078,7 +1078,7 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent,#a8a5f4
 :root {
   --generator-disclosure-font-size:1rem;
   --generator-disclosure-line-height:1.5;
-  --generator-disclosure-min-height:2.75rem;
+  --generator-disclosure-min-height:var(--control-height);
   --generator-disclosure-padding:.6rem .8rem;
 }
 :is(.generator-page-common,.fun-control-page,.flux-page,.audio-generator-page,.translation-page,.writer-page,.animate-page,.dwpose-page) details > summary {
@@ -1183,7 +1183,7 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent,#a8a5f4
 .conversation-pending-message button {margin:.2rem .5rem .2rem 0}
 
 /* 아이콘 크기와 별개로 복사 버튼의 터치 영역을 유지한다. */
-.clipboard-copy-button { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+.clipboard-copy-button { display: inline-flex; align-items: center; justify-content: center; width:var(--control-height); min-width:var(--control-height); min-height:var(--control-height); padding:0; }
 .hermes-activity-detail {border:1px solid var(--line);border-radius:.65rem;background:var(--surface);padding:.8rem;display:grid;gap:.8rem;min-width:0}
 .activity-detail-header,.activity-detail-heading {display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap}
 .activity-detail-header {font-size:.8rem;color:var(--muted);padding-bottom:.45rem;border-bottom:1px solid var(--line)}
@@ -1262,6 +1262,8 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent,#a8a5f4
 
 :root {--control-height:44px}
 :where(button,select:not([multiple]):not([size])),select[size="1"] {min-height:var(--control-height)}
+/* 한 줄 입력은 버튼과 같은 최소 높이를 사용한다. 여러 줄·특수 입력은 자체 크기를 유지한다. */
+:where(.generator-page-common,.fun-control-page) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="color"]) {box-sizing:border-box;min-height:var(--control-height)}
 
 .gpu-util-icon {display:inline-block;width:1em;height:1em;vertical-align:-.12em;border:1px solid currentColor;border-radius:50%;background:conic-gradient(currentColor var(--gpu-fill),transparent 0)}
 

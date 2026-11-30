@@ -9,7 +9,7 @@ MiniMax H3 FL2VA로 프롬프트와 선택한 이미지에 따라 영상과 오�
 3. **생성 요청 검토**에서 입력과 GPU 대기열을 확인하고 접수합니다.
 4. 생성 이력에서 진행 상태와 결과를 확인합니다. 이력의 입력 보기를 통해 저장된 입력도 확인할 수 있습니다.
 
-기본값은 **832×480, 124프레임·24fps(약 5.17초), Turbo 사용·8스텝, 시드 42**입니다. 생성된 동작과 품질은 직접 검수해야 합니다.
+기본값은 **832×480, 124프레임·24fps(약 5.17초), Turbo 사용·4스텝, 시드 42**입니다. 생성된 동작과 품질은 직접 검수해야 합니다.
 
 ## 생성 모드와 입력
 
@@ -34,7 +34,7 @@ MiniMax H3 FL2VA로 프롬프트와 선택한 이미지에 따라 영상과 오�
 
 Turbo 설정은 선택 사항이며 생략한 기존 요청·이력은 Turbo 사용으로 처리합니다. `steps`는 실제 모델 평가 횟수이며 Diffusers에는 종료 지점을 포함해 `steps + 1`을 전달합니다. Turbo 사용 시 4 또는 8스텝을 선택합니다. Turbo 미사용 시 1\~50스텝을 입력할 수 있으며 해당 범위는 생성기의 실험 설정입니다.
 
-현재 적용하는 [LightX2V FL2VA Turbo 8-step v1.0 LoRA](https://huggingface.co/lightx2v/Minimax-h3-Turbo/blob/main/minimax_h3_fl2v_turbo_8step_v1.0_bf16.safetensors)는 544p 혼합 비율로 학습한 모델입니다. 제작자의 [모델 사양](https://github.com/ModelTC/Minimax-H3-Turbo#1-model-specs)은 증류에 사용한 모델 평가 횟수를 8회, 권장 추론 횟수를 **8회 또는 4회**로 명시합니다. 기본값은 8스텝입니다. 이전 6스텝 실험 이력은 조회할 수 있지만 현재 Turbo 입력으로 복원하거나 새로 접수할 수 없습니다. Turbo 미사용은 별도 실험입니다. 832×480 실행 환경에서 각 설정의 품질과 속도는 직접 비교해야 합니다.
+현재 적용하는 [LightX2V FL2VA Turbo 8-step v1.0 LoRA](https://huggingface.co/lightx2v/Minimax-h3-Turbo/blob/main/minimax_h3_fl2v_turbo_8step_v1.0_bf16.safetensors)는 544p 혼합 비율로 학습한 모델입니다. 제작자의 [모델 사양](https://github.com/ModelTC/Minimax-H3-Turbo#1-model-specs)은 증류에 사용한 모델 평가 횟수를 8회, 권장 추론 횟수를 **8회 또는 4회**로 명시합니다. 기본값은 4스텝입니다. 이전 6스텝 실험 이력은 조회할 수 있지만 현재 Turbo 입력으로 복원하거나 새로 접수할 수 없습니다. Turbo 미사용은 별도 실험입니다. 832×480 실행 환경에서 각 설정의 품질과 속도는 직접 비교해야 합니다.
 
 ## 프롬프트 작성
 
