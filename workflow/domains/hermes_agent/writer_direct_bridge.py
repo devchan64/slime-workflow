@@ -1,0 +1,74 @@
+"""Bounded writer edit submission from the current Hermes user request."""
+import hashlib
+import json
+import re
+
+
+def writer_direct_request_id(job_id):
+    if not isinstance(job_id, str) or not job_id:
+        raise ValueError('작업 식별자 오류')
+    return 'writer_direct_' + hashlib.sha256(job_id.encode()).hexdigest()[:40]
+
+
+def submit_requested_edit(user_prompt, job_id, dispatch):
+    if not isinstance(user_prompt, str) or not 0 < len(user_prompt) <= 6000:
+        raise ValueError('사용자 지시 오류')
+    # Authorization is a structured user-authored first line, never a phrase
+    # inferred from an arbitrary quoted sentence or model-generated tool input.
+    match = re.fullmatch(r'작가 AI 직접 접수: ([A-Za-z0-9_-]+(?:/[A-Za-z0-9_.-]+)+\.md)\n수정 지시: ([^\n]+)', user_prompt.strip())
+    if not match:
+        raise ValueError('직접 접수에는 대상 경로와 수정 지시를 정해진 형식으로 명시해야 합니다.')
+    path, instruction = match.groups()
+    # The first line authorizes a proposal; preserve ordinary negative
+    # constraints in the edit itself, but reject cancellation of the job.
+    if re.search(r'(?:작업|접수|실행|생성|요청)\s*(?:은|는|을|를|이|가)?\s*(?:(?:실행|접수|생성)\s*)?(?:하지\s*(?:마|말|않)|하지\s*않|금지|취소|보류|중단)|(?:실행|접수|생성)\s*(?:을|를)?\s*(?:하지\s*(?:마|말|않)|금지|취소|보류|중단)|\b(?:do not|never|don.t)\s+(?:run|submit|execute|generate)\b', instruction, re.I):
+        raise ValueError('실행 여부가 불명확한 지시는 직접 접수하지 않습니다.')
+    request_id = writer_direct_request_id(job_id)
+    request = {'mode':'edit', 'target_path':path, 'prompt':instruction}
+    result = dispatch('hermes-delegate-writer', {'request_id':request_id, 'request':request})
+    if not isinstance(result, dict) or result.get('state') not in ('accepted', 'unknown'):
+        raise ValueError('작가 접수 결과를 확인할 수 없습니다.')
+    return {'request_id':request_id, **result}
+
+
+def dispatch_session_writer(session_id, dispatch, command, payload):
+    if session_id is None:
+        return dispatch(command, payload)
+    from workflow.domains.hermes_agent.gpu_handoff_store import GpuHandoffStore
+    from workflow.domains.hermes_agent.resident_queue import find_session_resident
+    def checked_dispatch():
+        if find_session_resident(session_id):
+            raise ValueError('상주 모델의 GPU 양도 절차가 필요합니다. 작가 제안을 검토하세요.')
+        return dispatch(command, payload)
+    return GpuHandoffStore().run_without_open_session_handoff(session_id, checked_dispatch)
+
+
+def serve_writer_connections(listener, user_prompt, job_id, dispatch):
+    while True:
+        try:
+            client, _ = listener.accept()
+        except OSError:
+            return
+        with client:
+            client.settimeout(30)
+            try:
+                data = b''
+                while b'\n' not in data and len(data) <= 128:
+                    chunk = client.recv(129 - len(data))
+                    if not chunk:
+                        break
+                    data += chunk
+                if data != b'submit\n':
+                    raise ValueError('요청 형식 오류')
+                result = submit_requested_edit(user_prompt, job_id, dispatch)
+            except ValueError as error:
+                if str(error) == '상주 모델의 GPU 양도 절차가 필요합니다. 작가 제안을 검토하세요.':
+                    result = {'error':'상주 모델의 GPU 양도 절차가 필요합니다. 작가 제안을 검토하세요.'}
+                else:
+                    result = {'error':'작가 접수 결과를 확인할 수 없습니다. 접수 이력을 확인하세요.'}
+            except (OSError, RuntimeError, TypeError, KeyError):
+                result = {'error':'작가 접수 결과를 확인할 수 없습니다. 접수 이력을 확인하세요.'}
+            try:
+                client.sendall(json.dumps(result, ensure_ascii=False).encode() + b'\n')
+            except OSError:
+                pass

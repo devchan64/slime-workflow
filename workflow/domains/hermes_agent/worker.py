@@ -36,11 +36,20 @@ HERMES_LIVE_SITECUSTOMIZE = Path(__file__).with_name('live_instruction_sitecusto
 HERMES_LIVE_WORKER_ADAPTER = Path(__file__).with_name('live_instruction_worker_adapter.py')
 HERMES_OBSERVER_CLIENT = Path(__file__).with_name('management_status_client.py')
 HERMES_FORM_CLIENT = Path(__file__).with_name('minimax_form_client.py')
+HERMES_WRITER_DIRECT_CLIENT = Path(__file__).with_name('writer_direct_client.py')
+
+
+def writer_session_for_request(request, *, resident=False):
+    """Use the same session precedence as the resident executor; fail closed."""
+    session = request.get('report_session_id') or (request.get('context') or {}).get('session_id')
+    if resident and not session:
+        raise ValueError('상주 모델의 대화 세션을 확인할 수 없습니다.')
+    return session
 
 
 def snapshot_control_scripts(job_directory):
     """하나의 작업에 사용할 격리 제어 스크립트를 작업 폴더에 고정한다."""
-    sources = (HERMES_SANDBOX_CLIENT, HERMES_CONTEXT_RUNTIME, HERMES_OBSERVER_CLIENT, HERMES_FORM_CLIENT,
+    sources = (HERMES_SANDBOX_CLIENT, HERMES_CONTEXT_RUNTIME, HERMES_OBSERVER_CLIENT, HERMES_FORM_CLIENT, HERMES_WRITER_DIRECT_CLIENT,
                HERMES_LIVE_LAUNCHER, HERMES_LIVE_RUNTIME, HERMES_LIVE_SITECUSTOMIZE, HERMES_LIVE_WORKER_ADAPTER)
     contents = {path.name: path.read_bytes() for path in sources}
     if any(path.is_symlink() or path.read_bytes() != contents[path.name] for path in sources):
@@ -277,7 +286,8 @@ def prepare_task_guidance(worker_job_directory, worker_workspace_path, worker_re
     worker_video_guidance += '\nWan 2.2 I2V는 service=wan22-i2v, mode=first_frame을 사용합니다. 영상 제안의 프롬프트만 작성하고, 도구에서 첫 이미지와 설정을 직접 확인하게 안내합니다. I2V 생성·결과 상태와 접수 여부는 각각 확인하며 검토 기반 재개나 GPU 양도는 지원한다고 가정하지 마세요.'
     worker_video_guidance += '\nWan 2.1 T2V·I2V 실험은 폐기되어 새 생성 제안을 제공하지 않습니다.'
     worker_video_guidance += '\n기존 Wan Fun Control 작업을 다른 시드로 다시 생성해 달라는 요청은 생성하거나 접수했다고 말하지 마세요. 대화의 시드 변경 생성 제안에서 원본 입력과 시드를 확인하도록 안내하세요. 원본이 불명확하면 작업 ID를 질문하고, 존재하지 않는 도구나 입력을 추측하지 마세요. 사용자가 폼을 검토하고 별도로 확인해야 접수됩니다.'
-    worker_writer_guidance = '\n\n[작가 AI 요청 제안] 사용자가 문서 작성, 중복 검토 또는 문서 색인 갱신을 요청하면 작가 서비스를 직접 실행하지 마세요. mode는 write, edit, deduplicate, learn 중 하나이며 learn의 prompt는 빈 문자열입니다. 기존 문단을 수정할 때는 사용자가 지정한 문서 루트 기준 Markdown 상대 경로를 확인하고 {"mode":"edit","prompt":"수정 지시","target_path":"확인한 상대 경로"}를 사용합니다. 경로를 모르면 추측하지 말고 질문하세요. HERMES_WRITER_PROPOSAL 줄, JSON 객체, END_HERMES_WRITER_PROPOSAL 줄을 작성하세요. 사용자가 입력과 GPU 접수를 확인하기 전에는 작업이 실행되지 않으며 문서 변경 제안도 별도로 검토·적용해야 합니다.'
+    worker_writer_guidance = '\n\n[작가 AI 요청 제안] 사용자가 문서 작성, 중복 검토 또는 문서 색인 갱신을 요청하면 작가 서비스를 직접 실행하지 마세요. mode는 write, edit, deduplicate, learn 중 하나이며 learn의 prompt는 빈 문자열입니다. 기존 문단을 수정할 때는 사용자가 지정한 문서 루트 기준 Markdown 상대 경로를 확인하고 {"mode":"edit","prompt":"수정 지시","target_path":"확인한 상대 경로"}를 사용합니다. 사용자가 상대 경로를 명시했다면 그대로 사용하세요. 작가 문서 루트는 이 격리 환경에 없으므로 find, ls, cat, 소스 검색이나 게이트웨이 직접 호출로 문서의 존재나 원문을 확인하려 하지 마세요. 대상 검증과 원문 확인은 접수된 작가 서비스가 수행합니다. 경로를 모르면 추측하지 말고 질문하세요. HERMES_WRITER_PROPOSAL 줄, JSON 객체, END_HERMES_WRITER_PROPOSAL 줄을 최종 답변 끝에 작성하세요. 사용자가 입력과 GPU 접수를 확인하기 전에는 작업이 실행되지 않으며 문서 변경 제안도 별도로 검토·적용해야 합니다.'
+    worker_writer_guidance += '\n현재 사용자 메시지가 첫 줄 "작가 AI 직접 접수: 상대/경로.md", 둘째 줄 "수정 지시: 수정할 내용" 형식인 경우에만 위 제안 대신 /runtime/.venv/bin/python /control/writer-edit.py 를 인자 없이 한 번 실행하세요. 서버가 현재 사용자 지시와 경로를 확인하고 같은 작업의 중복 접수를 방지합니다. 접수 응답의 job_id와 request_id를 보고하고 즉시 답변을 마치세요. 현재 Hermes GPU 예약이 종료된 뒤 작가 작업이 실행될 수 있으므로 여기서 완료까지 기다리지 마세요. 상주 모델 양도가 필요하면 기존 작가 제안과 GPU 양도 절차를 안내하세요. 다른 거절 또는 불확실한 결과는 재접수하지 말고 이력을 확인하세요. 문서 원본은 별도 검토·승인 전 적용하지 않습니다.'
     worker_writer_guidance += '\n\n[모델 준비 제안] 사용자가 특정 모델 서비스의 준비를 요청하면 직접 다운로드하거나 실행하지 마세요. model-inventory와 model-readiness로 서비스 ID와 상태를 확인하고, 모르면 질문하세요. HERMES_MODEL_PREPARATION_PROPOSAL 줄, JSON 객체 {"service":"flux-image"}, END_HERMES_MODEL_PREPARATION_PROPOSAL 줄로 확인한 서비스 하나만 제안하세요. 사용자가 대상과 다운로드·GPU 영향을 검토하고 확인해야 접수하며 완료 여부는 별도로 조회합니다.'
     worker_observer_guidance += '\nFLUX 기존 작업은 flux-resume-preview 뒤에 서비스와 job_id를 담은 JSON으로 검토할 수 있습니다. 이 기능은 GPU 작업을 시작하지 않으며 Hermes 재개 접수와 GPU 가용성을 제공하지 않습니다.'
     worker_observer_guidance += '\n폐기된 캐릭터 생성 작업은 character-source-status 뒤에 job_id JSON을 전달해 기록과 마지막 완료 프레임을 확인합니다. 전체 결과·품질은 별도입니다.'
@@ -308,10 +318,11 @@ def prepare_task_guidance(worker_job_directory, worker_workspace_path, worker_re
         'effect': (r'이펙트|effect', worker_effect_guidance),
         'translation': (r'번역|translat', worker_translation_guidance),
         'audio': (r'음악|효과음|audio', worker_audio_guidance),
-        'video': (r'작가|색인|재개|준비', worker_video_guidance),
-        'writer': (r'도시|city', worker_writer_guidance),
-        'city': (r'건물|building', worker_city_guidance),
-        'building': (r'캡처|capture', worker_building_guidance),
+        'video': (r'영상|비디오|video|wan|i2v|t2v', worker_video_guidance),
+        'writer': (r'작가|문서|세계관|색인|writer|document|worldbuilding|재개|준비', worker_writer_guidance),
+        'city': (r'도시|city', worker_city_guidance),
+        'building': (r'건물|building', worker_building_guidance),
+        'capture': (r'캡처|capture', worker_capture_guidance),
     }
     prompt = worker_request_record['prompt']
     directory = worker_job_directory / 'task-guides'
@@ -326,6 +337,11 @@ def prepare_task_guidance(worker_job_directory, worker_workspace_path, worker_re
     guidance = ('작업 전 /workspace/AGENTS.md의 해당 규칙과 /workspace/' + str(SKILL_ROOT / 'workflow-introduction.md')
                 + '를 확인하세요. 생성기는 직접 실행하지 말고 요청에 해당하는 제안·접수 절차를 따르세요. '
                 + '작업별 지침은 /control/task-guides/에서 읽을 수 있습니다.')
+    if prompt.startswith('작가 AI 직접 접수: '):
+        guidance += ('\n[작가 문서 수정 접수] 현재 사용자 요청이 두 줄의 직접 접수 형식이면 '
+                     '/runtime/.venv/bin/python /control/writer-edit.py 를 인자 없이 호출하세요. '
+                     '서버가 실제 사용자 지시와 단일 경로를 검증하며 접수 직후 작업 ID를 보고하고 답변을 종료하세요. '
+                     '접수는 생성 완료나 원본 적용이 아니며, 격리 환경에서 원문을 찾거나 결과를 기다리지 마세요.')
     from workflow.common.generator_availability import read_fresh_availability, read_priorities
     try:
         snapshot = read_fresh_availability()
@@ -411,7 +427,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None):
         worker_server_process = subprocess.Popen(worker_server_arguments, stdout=worker_log_stream, stderr=subprocess.STDOUT, env=worker_environment_values) if resident_directory is None else None
         try:
             worker_offload_value = wait_worker_model_ready(worker_server_process, worker_server_port, worker_log_path) if worker_server_process is not None else 'resident GPU reservation verified'
-            with socket.socket(socket.AF_UNIX) as worker_listen_socket, socket.socket(socket.AF_UNIX) as worker_observer_socket, socket.socket(socket.AF_UNIX) as worker_form_socket:
+            with socket.socket(socket.AF_UNIX) as worker_listen_socket, socket.socket(socket.AF_UNIX) as worker_observer_socket, socket.socket(socket.AF_UNIX) as worker_form_socket, socket.socket(socket.AF_UNIX) as worker_writer_socket:
                 os.chdir(worker_job_directory)
                 worker_listen_socket.bind('model-proxy.sock')
                 worker_listen_socket.listen()
@@ -431,11 +447,17 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None):
                 worker_form_socket.bind('minimax-form.sock')
                 worker_form_socket.listen(4)
                 threading.Thread(target=serve_form_connections, args=(worker_form_socket, (worker_request_record.get('context') or {}).get('session_id'), worker_request_record.get('prompt'), lambda command, payload: execute_management_command('hermes-agent', command, payload, form_gateway)), daemon=True).start()
+                from workflow.domains.hermes_agent.writer_direct_bridge import serve_writer_connections, dispatch_session_writer
+                worker_writer_socket.bind('writer-edit.sock')
+                worker_writer_socket.listen(4)
+                writer_session = writer_session_for_request(worker_request_record, resident=resident_directory is not None)
+                writer_gateway = lambda command, payload: execute_management_command('hermes-agent', command, payload, form_gateway)
+                threading.Thread(target=serve_writer_connections, args=(worker_writer_socket, worker_request_record.get('prompt'), worker_job_directory.name, lambda command, payload: dispatch_session_writer(writer_session, writer_gateway, command, payload)), daemon=True).start()
                 worker_sandbox_arguments = ['bwrap', '--die-with-parent', '--unshare-all', '--clearenv', '--ro-bind', '/usr', '/usr', '--ro-bind', '/lib', '/lib', '--ro-bind', '/lib64', '/lib64', '--ro-bind', '/bin', '/bin', '--ro-bind', '/etc/ssl', '/etc/ssl', '--size', '2147483648', '--tmpfs', '/tmp', '--dir', '/control', '--ro-bind', str(HERMES_RUNTIME_DIRECTORY), '/runtime', '--bind', str(worker_workspace_path), '/workspace', '--ro-bind', str(worker_workspace_path / '.git'), '/workspace/.git', '--ro-bind', str(worker_project_environment), '/workspace/.venv', '--ro-bind', str(worker_socket_path), '/control/model-proxy.sock', '--ro-bind', str(worker_job_directory / 'management-status.sock'), '/control/management-status.sock', '--ro-bind', str(control_scripts / HERMES_OBSERVER_CLIENT.name), '/control/management-status.py', '--ro-bind', str(worker_job_directory / 'query.txt'), '/control/query.txt', '--ro-bind', str(control_scripts / HERMES_SANDBOX_CLIENT.name), '/control/client.py', '--proc', '/proc', '--dev', '/dev', '--', '/runtime/.venv/bin/python', '/control/client.py']
                 boundary = worker_sandbox_arguments.index('--')
                 if not worker_verification_modules and (worker_request_record.get("context") or {}).get("context_mode") != "coding":
                     worker_sandbox_arguments.append("--operational")
-                worker_sandbox_arguments[boundary:boundary] = ['--ro-bind', str(worker_job_directory / 'task-guides'), '/control/task-guides', '--ro-bind', str(worker_job_directory / 'minimax-form.sock'), '/control/minimax-form.sock', '--ro-bind', str(control_scripts / HERMES_FORM_CLIENT.name), '/control/minimax-form.py']
+                worker_sandbox_arguments[boundary:boundary] = ['--ro-bind', str(worker_job_directory / 'task-guides'), '/control/task-guides', '--ro-bind', str(worker_job_directory / 'minimax-form.sock'), '/control/minimax-form.sock', '--ro-bind', str(control_scripts / HERMES_FORM_CLIENT.name), '/control/minimax-form.py', '--ro-bind', str(worker_job_directory / 'writer-edit.sock'), '/control/writer-edit.sock', '--ro-bind', str(control_scripts / HERMES_WRITER_DIRECT_CLIENT.name), '/control/writer-edit.py']
                 with (worker_job_directory / 'hermes-events.jsonl').open('w') as worker_event_stream:
                     worker_context = worker_request_record.get('context')
                     if worker_context is not None:

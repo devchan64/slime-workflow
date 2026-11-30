@@ -11,6 +11,22 @@ from workflow.domains.hermes_agent.session_queue import append_session_video_job
 
 
 class SessionQueueTests(unittest.TestCase):
+    def test_direct_writer_receipt_is_visible_without_proposal(self):
+        from workflow.domains.hermes_agent.session_store import HermesSessionStore
+        from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
+        from workflow.domains.hermes_agent.writer_direct_bridge import writer_direct_request_id
+        session='a'*32;job='2026-11-18_00-00-00-12345678';writer_job='20261122-130000-abcdef12'
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);sessions=HermesSessionStore(root/'sessions');sessions.create_session_record(session)
+            sessions.append_session_request(session,'request_12345678','test');sessions.attach_session_job(session,'request_12345678',job)
+            receipts=HermesDelegationStore(root/'receipts')
+            request_id=writer_direct_request_id(job)
+            receipts.execute_service_delegation_once(request_id,'writer-agent',{'mode':'edit'},lambda _: {'id':writer_job},lambda _:None)
+            payload={'session_id':session,'category':'','state':'','search_filters':{}}
+            with patch('workflow.domains.hermes_agent.session_queue.HermesDelegationStore',return_value=receipts),patch('workflow.domains.hermes_agent.writer_operations.read_writer_job_review',return_value={'stage':'review'}):
+                rows=append_session_writer_proposals({'steps':[]},payload,lambda _: {},root/'sessions')['direct_jobs']
+                self.assertEqual((rows[0]['request_id'],rows[0]['source_job_id'],rows[0]['state']),(request_id,writer_job,'completed'))
+
     def test_writer_proposal_receipt_is_visible_in_session_jobs(self):
         from workflow.domains.hermes_agent.session_store import HermesSessionStore
         from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore

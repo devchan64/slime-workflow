@@ -204,6 +204,32 @@ def append_session_writer_proposals(result,payload,job_reader,session_root=None)
     for index,message in reversed(candidates[-100:]):
         job=message['job_id']
         if counts[job]!=1:continue
+        from .writer_direct_bridge import writer_direct_request_id
+        direct_id = writer_direct_request_id(job)
+        try:
+            direct = receipts.read_service_delegation(direct_id, 'writer-agent')
+        except (OSError, ValueError, KeyError, TypeError):
+            unreadable += 1
+            continue
+        if direct['state'] != 'not_found':
+            writer_job = direct.get('job_id') if direct['state'] == 'accepted' else None
+            state = 'unknown'
+            if writer_job:
+                try:
+                    stage = read_writer_job_review(writer_job, current_include_diagnostics=False)['stage']
+                    state = {'queued':'queued','preparing':'running','indexing':'running','searching':'running','reasoning':'running','review':'completed','completed':'completed','applied':'completed','failed':'failed','interrupted':'cancelled'}.get(stage,'unknown')
+                except (OSError, ValueError, KeyError, TypeError):
+                    pass
+            if payload['category'] or payload['state'] not in ('', state) or filters.get('run_id'):continue
+            if filters.get('generator') and filters['generator'].lower() not in 'writer-agent':continue
+            if filters.get('job_id') and not any(filters['job_id'].lower() in (value or '').lower() for value in (writer_job, direct_id, job)):continue
+            created = message.get('created_at') or ''
+            if not _matches_created_dates(created, filters):continue
+            rows.append({'source_kind':'writer_proposal','generator':'writer-agent','category':'writer','state':state,'source_job_id':writer_job,
+                         'request_id':direct_id,'proposal_job_id':job,'handoff_state':None,'receipt_state':direct['state'],
+                         'created_at':created,'observed_at':datetime.now(timezone.utc).isoformat(),
+                         'message_offset':len(messages)-index-1,'message_snapshot':snapshot})
+            continue
         try:
             record=job_reader(job)
             if record['status'].get('status')!='completed' or record.get('final_response_truncated'):continue
