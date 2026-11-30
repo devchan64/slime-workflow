@@ -59,20 +59,6 @@ class EffectEditorTests(unittest.TestCase):
         self.assertEqual(len(current_detail_record['animationMetadata']['frames']),6)
         self.assertEqual(current_api_mock.call_count,2)
 
-    @unittest.skip('폐기된 Gradio UI 전용 검사')
-    def test_waypoint_replacement_requires_same_selection_and_confirmed_input(self):
-        import json
-        import gradio as gr
-        from gui.ui.gradio.effect_editor_app import prepare_waypoint_effect_replacement,confirm_waypoint_effect_replacement
-        current_detail_record={'document':{'id':'waypoint-guide-v3','renderer':'waypoint-animation'},'revision':'original'}
-        current_effect_record={'id':'waypoint-guide-v4','renderer':'waypoint-animation','columns':4,'rows':2,'frames':8,'image':'assets/sprites/effects/waypoint/guide.png','animation':'assets/sprites/effects/waypoint/guide.animation.json'}
-        current_effect_json=json.dumps(current_effect_record)
-        current_pending_record,_,_=prepare_waypoint_effect_replacement(current_detail_record,current_effect_json)
-        with patch('gui.ui.gradio.effect_editor_app.execute_remote_management_command',return_value={'id':'waypoint-guide-v4'}) as current_gateway_mock:
-            with self.assertRaises(gr.Error):confirm_waypoint_effect_replacement(current_detail_record,current_pending_record,json.dumps({**current_effect_record,'id':'changed'}))
-            current_gateway_mock.assert_not_called()
-            confirm_waypoint_effect_replacement(current_detail_record,current_pending_record,current_effect_json)
-            current_gateway_mock.assert_called_once_with('map-assets','effect-replace',current_pending_record)
 
     @patch('workflow.domains.map_assets.effect_editor.execute_content_api_request')
     def test_save_preserves_revision_and_request(self,current_api_mock):

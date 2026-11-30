@@ -201,50 +201,7 @@ class MapLayoutEditorTests(unittest.TestCase):
                 map_editor.save_map_editor_changes({**self.current_input_payload,'token':current_preview_value['token']})
         for current_path,current_content in current_original_bytes.items():self.assertEqual(current_path.read_bytes(),current_content)
 
-    @unittest.skip('폐기된 Gradio UI 전용 검사')
-    def test_direct_map_editor_blocks_unavailable_save_before_dispatch(self):
-        from workflow.common import gradio_map_editor
-        current_editor_state={'draft':self.current_input_payload}
-        current_base_preview={'token':'a'*64,'changed':True,'render':{},'cells':1,'objects':0,'reachable':5}
-        for current_reason_value,current_expected_text in (('database','DB 모드'),('interrupted','이전 저장이 중단'),(None,'확인할 수 없습니다')):
-            current_preview_record={**current_base_preview,'save_available':False,'save_block_reason':current_reason_value}
-            with self.subTest(reason=current_reason_value),patch.object(gradio_map_editor,'execute_remote_management_command',return_value=current_preview_record) as current_gateway_mock:
-                current_review_value,_,current_notice,current_button=gradio_map_editor.preview_map_edit_draft(current_editor_state)
-                self.assertIn(current_expected_text,current_notice)
-                self.assertFalse(current_button['interactive'])
-                current_gateway_mock.reset_mock()
-                current_result=gradio_map_editor.save_map_edit_draft(current_editor_state,current_review_value)
-                self.assertIn('저장 요청을 보내지 않았습니다',current_result[1])
-                current_gateway_mock.assert_not_called()
-        with patch.object(gradio_map_editor,'execute_remote_management_command',return_value={**current_base_preview,'save_available':True}):
-            self.assertTrue(gradio_map_editor.preview_map_edit_draft(current_editor_state)[3]['interactive'])
 
-    @unittest.skip('폐기된 Gradio UI 전용 검사')
-    def test_direct_editor_preserves_draft_for_unverified_save_result(self):
-        from workflow.common import gradio_map_editor
-        current_editor_state={'draft':self.current_input_payload,'snapshot':{},'history':[{'old':True}],'future':[]}
-        current_preview_record={'token':'a'*64,'save_available':True}
-        for current_response_value in ({'saved':True,'map':'other'},{'saved':False,'map':'sample','unchanged':True},{'saved':'yes','map':'sample'}):
-            with self.subTest(response=current_response_value),patch.object(gradio_map_editor,'execute_remote_management_command',return_value=current_response_value) as current_gateway_mock:
-                current_result=gradio_map_editor.save_map_edit_draft(current_editor_state,current_preview_record)
-                self.assertIs(current_result[0],current_editor_state)
-                self.assertNotIn('저장 완료',current_result[1])
-                current_gateway_mock.assert_called_once()
-        with patch.object(gradio_map_editor,'execute_remote_management_command',side_effect=TimeoutError('lost')) as current_gateway_mock:
-            current_result=gradio_map_editor.save_map_edit_draft(current_editor_state,current_preview_record)
-            self.assertIn('결과 확인 불가',current_result[1])
-            self.assertIs(current_result[0],current_editor_state)
-            current_gateway_mock.assert_called_once()
-        with patch.object(gradio_map_editor,'execute_remote_management_command',side_effect=[{'saved':True,'map':'sample'},TimeoutError('lost')]) as current_gateway_mock:
-            current_result=gradio_map_editor.save_map_edit_draft(current_editor_state,current_preview_record)
-            self.assertIn('원본을 확인할 수 없습니다',current_result[1])
-            self.assertIs(current_result[0],current_editor_state)
-            self.assertEqual(current_gateway_mock.call_count,2)
-        with patch.object(gradio_map_editor,'execute_remote_management_command',side_effect=[{'saved':True,'map':'sample'},{'map':'sample','revision':'new-revision'}]):
-            current_result=gradio_map_editor.save_map_edit_draft(current_editor_state,current_preview_record)
-            self.assertIn('저장 완료',current_result[1])
-            self.assertEqual(current_result[0]['draft']['revision'],'new-revision')
-            self.assertEqual(current_result[0]['history'],[])
 
     def test_stale_revision_and_changed_token_rejected(self):
         with self.assertRaisesRegex(ValueError,'변경되었습니다'):map_editor.preview_map_editor_changes({**self.current_input_payload,'revision':'stale'})

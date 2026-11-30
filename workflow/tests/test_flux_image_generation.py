@@ -47,36 +47,7 @@ class FluxImageGenerationTests(unittest.TestCase):
         with self.assertRaises(ValueError): current_manager_value.validate_generation_request({**current_request_record,'seamless_method':'unknown'})
         with self.assertRaises(ValueError): FluxImageGenerationManager('flux-image').validate_generation_request({**current_request_record,'seamless_method':'circular-vae'})
 
-    @unittest.skip("폐기된 Gradio 화면 계약; 현행 React 화면은 별도 검증")
-    def test_circular_preview_and_old_restore_method(self):
-        from gui.ui.shared.flux_image_page import render_flux_seamless_comparison
-        current_job_identifier='2026-11-16_18-54-49-49a54a00'
-        current_result_path='/flux-seamless-generator/jobs/'+current_job_identifier+'/result.png'
-        current_markup_value=render_flux_seamless_comparison(current_job_identifier,{'image':current_result_path,'seamless_method':'circular-vae'},'http://127.0.0.1:8770')
-        self.assertIn('순환 VAE 타일',current_markup_value)
-        self.assertIn('/blend-preview.png',current_markup_value)
-        current_old_markup=render_flux_seamless_comparison(current_job_identifier,{'image':current_result_path},'http://127.0.0.1:8770')
-        self.assertIn('경계 보간 타일',current_old_markup)
-        self.assertNotIn('/blend-preview.png',current_old_markup)
-        current_new_markup=render_flux_seamless_comparison(current_job_identifier,{'image':current_result_path,'seamless_method':'circular-vae-v2'},'http://127.0.0.1:8770')
-        self.assertIn('순환 VAE 타일',current_new_markup)
-        self.assertIn('/tiled-preview.png',current_new_markup)
-        self.assertNotIn('/blend-preview.png',current_new_markup)
-        self.assertNotIn('/raw-result.png',current_new_markup)
-        current_global_markup=render_flux_seamless_comparison(current_job_identifier,{'image':current_result_path,'seamless_method':'global-periodic-v1'},'http://127.0.0.1:8770')
-        self.assertIn('전역 주기 어텐션',current_global_markup)
-        self.assertNotIn('/blend-preview.png',current_global_markup)
 
-    @unittest.skip("폐기된 Gradio 화면 계약; 현행 React 화면은 별도 검증")
-    def test_seamless_preview_uses_same_origin_and_checks_job(self):
-        from gui.ui.shared.flux_image_page import render_flux_seamless_comparison
-        current_job_identifier='2026-11-16_18-54-49-49a54a00'
-        current_result_path='/flux-seamless-generator/jobs/'+current_job_identifier+'/result.png'
-        current_markup_value=render_flux_seamless_comparison(current_job_identifier,{'image':current_result_path},'http://127.0.0.1:8770')
-        for current_image_name in ('raw-result.png','result.png','tiled-preview.png'):
-            self.assertIn('src="/flux-seamless-generator/jobs/'+current_job_identifier+'/'+current_image_name+'"',current_markup_value)
-        self.assertNotIn('127.0.0.1',current_markup_value)
-        self.assertIn('일치하지',render_flux_seamless_comparison(current_job_identifier,{'image':'/other/result.png'},'http://127.0.0.1:8770'))
 
     def test_legacy_seamless_resume_and_input_restore(self):
         import json
@@ -776,19 +747,6 @@ class FluxBuildingGuideGalleryTests(unittest.TestCase):
                 current_history_value=current_manager_value.list_generation_history()
             self.assertEqual(current_history_value[0]['request']['translated_design'],'A wooden house.')
 
-    @unittest.skip("폐기된 Gradio 이력 표시 계약; 현행 React 화면은 별도 검증")
-    def test_building_history_displays_translation_and_pending_state(self):
-        from workflow.common.gradio_history_inputs import collect_saved_input_view, collect_saved_stage_prompts, describe_saved_prompt_counts
-        current_request_record={'building_design_ko':'나무 집','building_base_prompt':'A building.',
-            'common_style':{'version':'1.5.0','prompt':'Soft shading.'},'prompt':'A building. Soft shading.'}
-        self.assertIn('최종 입력 미확정',describe_saved_prompt_counts({'request':current_request_record}))
-        self.assertIn('최종 모델 입력이 확정되지 않습니다',collect_saved_input_view({'request':current_request_record})[0])
-        self.assertNotIn('최종 모델 입력',collect_saved_stage_prompts({'request':current_request_record}))
-        current_request_record.update(translated_design='A wooden house.',prompt='A building. A wooden house. Soft shading.')
-        current_stage_text=collect_saved_stage_prompts({'request':current_request_record})
-        for current_expected_value in ('한국어 디자인\n나무 집','영어 번역\nA wooden house.','건물 기본 문구\nA building.','공용 화풍 v1.5.0','최종 모델 입력'):
-            self.assertIn(current_expected_value,current_stage_text)
-        self.assertIn('영어 번역 3단어',describe_saved_prompt_counts({'request':current_request_record}))
 
     def test_building_request_applies_common_style_once(self):
         import hashlib
@@ -807,88 +765,3 @@ class FluxBuildingGuideGalleryTests(unittest.TestCase):
         self.assertEqual(current_request_record['common_style']['sha256'], current_style_record['sha256'])
         self.assertEqual(current_request_record['prompt'].count(current_style_record['prompt']), 1)
         self.assertEqual(current_request_record['prompt_sha256'], hashlib.sha256(current_request_record['prompt'].encode()).hexdigest())
-
-    @unittest.skip("폐기된 Gradio 화면 계약; 현행 React 화면은 별도 검증")
-    def test_catalog_search_pagination_and_empty_result(self):
-        self.assertEqual(search_building_guide_catalog(''), list(BUILDING_LAYOUT_PRESET_NAMES))
-        current_matching_names = search_building_guide_catalog('박공 2층')
-        self.assertTrue(current_matching_names)
-        self.assertTrue(all(BUILDING_STRUCTURE_RECORDS[current_name]['roof'] == 'gable' and BUILDING_STRUCTURE_RECORDS[current_name]['floors'] == 2 for current_name in current_matching_names))
-        current_first_page = render_building_guide_page('', 1)
-        current_second_page = render_building_guide_page('', 2)
-        self.assertEqual(len(current_first_page[2]), 8)
-        self.assertFalse(set(current_first_page[2]) & set(current_second_page[2]))
-        self.assertIn('총 50건', current_first_page[3])
-        self.assertIn('없습니다', render_building_guide_page('없는가이드', 1)[3])
-        current_four_page = render_building_guide_page('', 2, 4)
-        self.assertEqual(current_four_page[2], list(BUILDING_LAYOUT_PRESET_NAMES[4:8]))
-        self.assertEqual(current_four_page[1]['value'], 2)
-        current_final_page = render_building_guide_page('', 99, 16)
-        self.assertEqual(current_final_page[1]['value'], 4)
-        self.assertEqual(len(current_final_page[2]), 2)
-        self.assertFalse(current_final_page[5]['interactive'])
-        self.assertEqual(len(render_building_guide_page('', 1, 32)[2]), 32)
-
-    @unittest.skip("폐기된 Gradio 화면 계약; 현행 React 화면은 별도 검증")
-    def test_selection_identity_and_full_size_application(self):
-        current_first_page = render_building_guide_page('', 1)
-        current_selected_name = current_first_page[2][0]
-        current_selected_event = gr.SelectData(None, {'index': 0, 'value': {'caption': f'건물\nID: {current_selected_name}'}})
-        current_selected_result = select_building_guide_card('', 1, 8, current_first_page[2], current_selected_event)
-        self.assertEqual(current_selected_result[0], current_selected_name)
-        self.assertIn(current_selected_name, current_selected_result[1])
-        self.assertTrue(current_selected_result[2]['interactive'])
-        self.assertEqual(apply_selected_building_guide(current_selected_name).tobytes(), load_building_layout_preset(current_selected_name).tobytes())
-        with self.assertRaises(gr.Error):
-            select_building_guide_card('없는가이드', 1, 8, current_first_page[2], current_selected_event)
-        with self.assertRaises(gr.Error):
-            select_building_guide_card('', 1, 8, current_first_page[2], gr.SelectData(None, {'index': 0, 'value': {'caption': 'ID: wrong'}}))
-        with self.assertRaises(gr.Error):
-            select_building_guide_card('', 1, 4, current_first_page[2], current_selected_event)
-        with self.assertRaises(gr.Error):
-            apply_selected_building_guide(None)
-
-    @unittest.skip("폐기된 Gradio 화면 계약; 현행 React 화면은 별도 검증")
-    def test_flux_building_page_has_gallery_and_no_guide_dropdown(self):
-        from gui.ui.shared.flux_image_page import build_flux_image_page
-        current_page_blocks = build_flux_image_page('flux-building', 'http://127.0.0.1:8770', 8770)
-        current_component_values = current_page_blocks.config['components']
-        self.assertTrue(any(current_component_value['props'].get('label') == '건물 가이드 카드' for current_component_value in current_component_values))
-        self.assertFalse(any(current_component_value['props'].get('label') == '건물 가이드 미리보기' for current_component_value in current_component_values))
-        self.assertFalse(any(current_component_value['props'].get('label') == '건물 배치 가이드 검색·선택' for current_component_value in current_component_values))
-
-    @unittest.skip("폐기된 Gradio 화면 계약; 현행 React 화면은 별도 검증")
-    def test_building_and_history_share_panel_and_pagination_controls(self):
-        from gui.ui.shared.flux_image_page import build_flux_image_page
-        current_page_blocks=build_flux_image_page('flux-building','http://127.0.0.1:8770',8770)
-        current_page_config=current_page_blocks.config
-        current_component_lookup={current_component_value['id']:current_component_value for current_component_value in current_page_config['components']}
-        current_gallery_panels={}
-
-        def find_gallery_panels(current_layout_node, current_panel_stack):
-            current_component_record=current_component_lookup.get(current_layout_node['id'],{})
-            current_component_props=current_component_record.get('props',{})
-            if current_component_record.get('type')=='column' and current_component_props.get('variant')=='panel':
-                current_panel_stack=[*current_panel_stack,current_layout_node]
-            if current_component_props.get('label')=='건물 가이드 카드':
-                current_gallery_panels['building']=current_panel_stack[-1]
-            if current_component_props.get('elem_id')=='generation-history-cards':
-                current_gallery_panels['history']=current_panel_stack[-1]
-            for current_child_node in current_layout_node.get('children',[]):
-                find_gallery_panels(current_child_node,current_panel_stack)
-
-        def collect_panel_controls(current_layout_node):
-            current_component_record=current_component_lookup.get(current_layout_node['id'],{})
-            current_component_props=current_component_record.get('props',{})
-            current_controls_value=[]
-            if current_component_props.get('label') in ('페이지당 항목','페이지 이동 (입력 후 Enter)') or current_component_props.get('value') in ('새로고침','← 이전','다음 →'):
-                current_controls_value.append((current_component_record.get('type'),current_component_props.get('label'),current_component_props.get('value'),current_component_props.get('size'),current_component_props.get('min_width')))
-            for current_child_node in current_layout_node.get('children',[]):
-                current_controls_value.extend(collect_panel_controls(current_child_node))
-            return current_controls_value
-
-        find_gallery_panels(current_page_config['layout'],[])
-        self.assertEqual(set(current_gallery_panels),{'building','history'})
-        self.assertEqual(collect_panel_controls(current_gallery_panels['building']),collect_panel_controls(current_gallery_panels['history']))
-        current_refresh_functions=[current_function_value for current_function_value in current_page_blocks.fns.values() if current_function_value.fn is render_building_guide_page]
-        self.assertGreaterEqual(len(current_refresh_functions),2)

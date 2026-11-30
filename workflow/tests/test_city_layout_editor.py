@@ -118,42 +118,6 @@ class CityEditorTests(unittest.TestCase):
             city_editor.prepare_city_source_update_plan(current_asset_root,self.payload,current_new_document,'city-db-request',current_stale_bytes,[current_registry_path,current_backend_path])
         self.assertFalse(self.saved)
 
-    @unittest.skip('폐기된 Gradio UI 전용 검사')
-    def test_city_preview_plan_reaches_hermes_conversation_without_saving(self):
-        import hashlib
-        import json
-        import yaml
-        from workflow.domains.hermes_agent import city_map_operations
-        from gui.ui.gradio import hermes_agent_app
-        current_asset_root=Path(self.temporary.name)/'slime-assets'
-        current_source_path=current_asset_root/'assets/maps/city_layouts/stonewarm.yaml'
-        current_source_path.parent.mkdir(parents=True)
-        current_source_path.write_text(yaml.safe_dump(self.document,allow_unicode=True,sort_keys=False))
-        current_registry_path=current_asset_root/'asset-registry.yaml'
-        current_backend_path=current_asset_root.parent/'slime-backend/map-data.lock.yaml'
-        current_backend_path.parent.mkdir(parents=True)
-        current_source_hash=hashlib.sha256(current_source_path.read_bytes()).hexdigest()
-        current_relative_path='assets/maps/city_layouts/stonewarm.yaml'
-        current_registry_path.write_text(yaml.safe_dump({'assets':[{'path':current_relative_path,'sha256':current_source_hash}]}))
-        current_backend_path.write_text(yaml.safe_dump({'files':[{'path':current_relative_path,'sha256':current_source_hash}]}))
-        current_original_files={current_path:current_path.read_bytes() for current_path in (current_source_path,current_registry_path,current_backend_path)}
-        current_edited_draft=copy.deepcopy(self.payload)
-        current_edited_draft['document']['data']['buildings'][0]['name']='새 길드 이름'
-        def route_test_city_editor(current_command_name,current_request_record):
-            if current_command_name=='city-edit-preview':return city_editor.preview_city_editor_changes(current_request_record)
-            if current_command_name=='city-edit-load':return city_editor.load_city_editor_document(current_request_record)
-            raise AssertionError('저장 명령은 호출하지 않습니다.')
-        def route_test_hermes_gateway(current_service_name,current_command_name,current_request_record):
-            self.assertEqual(current_command_name,'hermes-city-preview')
-            return city_map_operations.preview_hermes_city_map(current_request_record['draft'])
-        with patch.dict(os.environ,{'SLIME_ASSETS_ROOT':str(current_asset_root)}),patch('workflow.common.map_tile_assets.load_registered_tiles',return_value=(current_asset_root,{})),patch.object(city_map_operations,'call_field_map_editor',side_effect=route_test_city_editor),patch('workflow.domains.map_assets.source_consistency.inspect_city_source_alignment',return_value={'status':'matched','note':'fixture'}),patch.object(hermes_agent_app,'execute_remote_management_command',side_effect=route_test_hermes_gateway):
-            current_review_record,current_notice_text,_=hermes_agent_app.review_hermes_city_map_draft(json.dumps(current_edited_draft,ensure_ascii=False),'city_request_123')
-        self.assertIn('원본 변경 계획: 해시 계산됨',current_notice_text)
-        self.assertIn('변경 전 SHA-256: '+current_source_hash,current_notice_text)
-        self.assertIn('신규 저장은 사용할 수 없습니다',current_notice_text)
-        self.assertEqual(current_review_record['draft'],current_edited_draft)
-        self.assertFalse(self.saved)
-        for current_path,current_original_bytes in current_original_files.items():self.assertEqual(current_path.read_bytes(),current_original_bytes)
 
     def test_preview_succeeds_but_direct_city_save_is_blocked(self):
         self.payload['document']['data']['version']=2

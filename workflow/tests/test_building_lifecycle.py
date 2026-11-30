@@ -68,13 +68,3 @@ class BuildingLifecycleTests(unittest.TestCase):
                 self.assertFalse(list((self.current_root/'assets/buildings').iterdir()))
                 self.assertEqual(current_remote.call_count,1)
                 self.assertEqual(current_remote.call_args.args[0],'GET')
-
-    @unittest.skip('폐기된 Gradio UI 전용 검사')
-    def test_ui_requires_selection_and_unchanged_confirmation(self):
-        import gradio as gr
-        from gui.ui.gradio.building_editor_panel import prepare_building_retirement,retire_building_editor_panel
-        with self.assertRaises(gr.Error):prepare_building_retirement({})
-        with self.assertRaises(gr.Error):prepare_building_retirement({'texture':'town-used-v1','maps':[{'map':'iseulon'}]})
-        with patch('gui.ui.gradio.building_editor_panel.execute_remote_management_command') as current_remote:
-            with self.assertRaises(gr.Error):retire_building_editor_panel({'generation':2},{'texture':'town-other-v1'}, {'texture':'town-test-v1'})
-            current_remote.assert_not_called()

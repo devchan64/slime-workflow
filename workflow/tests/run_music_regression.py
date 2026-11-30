@@ -19,13 +19,10 @@ MUSIC_REGRESSION_MODULES = (
     'workflow.tests.test_music_runtime_loading',
     'workflow.tests.test_music_management_audit',
     'workflow.tests.test_generation_cleanup',
-    'workflow.tests.test_gradio_history',
     'workflow.tests.test_generation_estimates',
     'workflow.tests.test_gpu_queue_priority',
     'workflow.tests.test_management_gateway',
     'workflow.tests.test_management_runtime',
-    'workflow.tests.test_management_menu_gradio',
-    'workflow.tests.test_hy_motion',
     'workflow.tests.test_qwen_commands',
 )
 

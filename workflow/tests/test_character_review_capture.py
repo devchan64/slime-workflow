@@ -32,18 +32,6 @@ class CharacterReviewCaptureTest(unittest.TestCase):
         self.assertFalse(current_settings_record['rim'])
         self.assertFalse(current_settings_record['shadow'])
 
-    @unittest.skip('폐기된 Gradio UI 전용 검사')
-    def test_gui_capture_uses_configured_remote_gateway(self):
-        from unittest.mock import patch
-        from gui.ui.gradio.map_review_app import capture_character_review_images
-        current_settings_record = validate_capture_settings({})
-        with patch.dict('os.environ', {'SLIME_MANAGEMENT_GATEWAY_URL':'http://127.0.0.1:18999'}), patch('workflow.common.management_gateway.call_management_api', return_value={'images':{'front':'/tmp/audit-front.png'}}) as current_transport_mock:
-            self.assertEqual(capture_character_review_images(current_settings_record), ['/tmp/audit-front.png'])
-            self.assertEqual(current_transport_mock.call_args.args, ('http://127.0.0.1:18999','/character-review/capture',current_settings_record,True))
-        with patch.dict('os.environ', {'SLIME_MANAGEMENT_GATEWAY_URL':'https://untrusted.example'}), patch('workflow.common.management_gateway.call_management_api') as current_transport_mock:
-            with self.assertRaisesRegex(ValueError, '게이트웨이'):
-                capture_character_review_images(current_settings_record)
-            current_transport_mock.assert_not_called()
 
 
     def test_shared_capture_routes_and_expired_session(self):

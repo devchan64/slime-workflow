@@ -39,13 +39,6 @@ class MapReviewCaptureTest(unittest.TestCase):
                 else:
                     with self.assertRaises(ValueError):save_map_capture_result(current_result_payload,Path(current_directory_name))
 
-    @unittest.skip('폐기된 Gradio UI 전용 검사')
-    def test_gui_uses_capture_gateway(self):
-        from unittest.mock import patch
-        from gui.ui.gradio.map_review_app import capture_map_review_images
-        with patch('workflow.common.management_client.execute_remote_management_command',return_value={'images':{'map':'/tmp/map.png'}}) as current_gateway_mock:
-            self.assertEqual(capture_map_review_images('ash-edge'),['/tmp/map.png'])
-            current_gateway_mock.assert_called_once_with('map-review','capture',{'map':'ash-edge'})
 
     def test_map_response_authenticated_storage(self):
         import json

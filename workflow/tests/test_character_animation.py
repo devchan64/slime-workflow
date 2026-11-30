@@ -16,21 +16,6 @@ from workflow.common import management_gateway as gateway
 from workflow.domains.character_animation.character_animation import CharacterAnimationManager
 
 class CharacterAnimationTests(unittest.TestCase):
-    def test_motion_prompts_match_catalog_and_saved_request(self):
-        catalog_record_value=assets.build_animation_catalog()
-        expected_action_texts={'walking-v13':'walking'}
-        for motion_record_value in catalog_record_value['motions']:
-            request_record_value=assets.prepare_animation_request({'motion':motion_record_value['id'],'character':'character-default','source':'anny','directions':['down_left'],'start_frame':1,'end_frame':15,'speed':2,'target_fps':8})
-            self.assertIn(expected_action_texts[motion_record_value['id']],request_record_value['prompts']['base'])
-            if motion_record_value['id']!='walking-v13':
-                self.assertNotIn('walking',request_record_value['prompts']['base'])
-            self.assertEqual(request_record_value['prompts'],motion_record_value['prompts'])
-            self.assertEqual(request_record_value['direction_prompts'],motion_record_value['direction_prompts'])
-            self.assertEqual(request_record_value['selected_frame_numbers'],[1,3,5,7,9,11,13,15])
-            self.assertEqual(request_record_value['frames_per_direction'],8)
-            for final_prompt_record in request_record_value['direction_prompts'].values():
-                self.assertEqual(final_prompt_record['words'],len(final_prompt_record['text'].split()))
-                self.assertLess(final_prompt_record['words'],100)
 
     def test_retired_motions_are_rejected(self):
         self.assertEqual([record['id'] for record in assets.build_animation_catalog()['motions']], [])
@@ -44,38 +29,16 @@ class CharacterAnimationTests(unittest.TestCase):
             generation_job_identifier = '2026-10-05_17-00-00-12345678'
             generation_root_path.joinpath('request.json').write_text(json.dumps({'motion': 'standing-v10'}))
             generation_root_path.joinpath('cancel.request').touch()
-            with patch.object(jobs, 'resolve_generation_directory', return_value=generation_root_path), patch.object(jobs, 'GENERATION_LOCK_PATH', generation_root_path/'lock'), patch.object(jobs, 'read_generation_status', return_value={'status': 'cancelled'}), patch.object(jobs.subprocess, 'Popen') as launch_process_mock:
+            with patch.object(jobs, 'resolve_generation_directory') as resolve_mock:
                 with self.assertRaisesRegex(ValueError, '폐기된 AnyPose'):
                     jobs.resume_animation_generation({'id': generation_job_identifier})
-                launch_process_mock.assert_not_called()
+                resolve_mock.assert_not_called()
             self.assertTrue(generation_root_path.joinpath('cancel.request').exists())
 
-    def test_motion_action_prompt_is_required(self):
-        animation_config_record=assets.load_animation_configuration()
-        del animation_config_record['motions']['walking-v13']['action_prompt']
-        with patch.object(assets,'read_asset_mapping',return_value=animation_config_record):
-            with self.assertRaisesRegex(ValueError,'모션 등록'):
-                assets.load_animation_configuration()
-        animation_config_record=assets.load_animation_configuration()
-        animation_config_record['motions']['walking-v13']['action_prompt']='missing-action.txt'
-        with self.assertRaisesRegex(ValueError,'등록 파일'):
-            assets.read_fixed_prompts(animation_config_record,'walking-v13')
 
     def make_selection_record(self,**selection_override_values):
         return dict(motion='walking-v13',character='character-default',source='anny',directions=['down_left'],**selection_override_values)
 
-    def test_ui_auxiliary_request_is_accepted_and_composed(self):
-        from gui.ui.gradio.character_animation_app import build_animation_request
-        payload=build_animation_request('walking-v13','character-default','anny',['down_left'],1,1,512,4,8,2,'','Walk left.','','','')
-        prepared=assets.prepare_animation_request(payload)
-        self.assertEqual(prepared['direction_auxiliary_prompts']['down_left'],'Walk left.')
-        self.assertIn('Walk left.',prepared['direction_prompts']['down_left']['text'])
-        self.assertNotIn('Walk left.',prepared['direction_prompts']['down_right']['text'])
-        for invalid in [None,[],{'invalid':'text'},{'down_left':42}]:
-            with self.assertRaises(ValueError):
-                assets.prepare_animation_request({**payload,'direction_auxiliary_prompts':invalid})
-        with self.assertRaises(ValueError):
-            assets.prepare_animation_request({**payload,'prompt':'override'})
 
     def test_catalog_skips_missing_asset_and_reports_reason(self):
         with tempfile.TemporaryDirectory() as temporary_root_name:
@@ -123,74 +86,19 @@ characters:
             self.assertEqual(catalog_record_value['unavailable_assets'][0]['id'],'removed')
             self.assertIn('등록 파일을 찾을 수 없습니다',catalog_record_value['unavailable_assets'][0]['reason'])
 
-    def test_output_resolution_validation(self):
-        for selected_resolution_value in (512,768,1024,1280):
-            request_record_value=assets.prepare_animation_request(self.make_selection_record(resolution=selected_resolution_value))
-            self.assertEqual(request_record_value['resolution'],selected_resolution_value)
-        for invalid_resolution_value in (True,'512',512.0,0,2048):
-            with self.assertRaises(ValueError):
-                assets.prepare_animation_request(self.make_selection_record(resolution=invalid_resolution_value))
 
-    def test_target_fps_sampling_and_validation(self):
-        prepared_request_value=assets.prepare_animation_request(self.make_selection_record())
-        self.assertEqual(prepared_request_value['target_fps'],8)
-        self.assertEqual(prepared_request_value['speed'],2)
-        self.assertEqual(prepared_request_value['selected_frame_numbers'],list(range(1,61,2)))
-        for invalid_frame_rate in (0,1,2,3,4,5,True,'8',8.0):
-            with self.assertRaises(ValueError):
-                assets.prepare_animation_request(self.make_selection_record(target_fps=invalid_frame_rate))
-        with self.assertRaises(ValueError):
-            assets.prepare_animation_request(self.make_selection_record(target_fps=8,frame_step=2))
 
     def test_eight_fps_sampling_is_independent_of_source_fps(self):
         for source_frame_rate in (4,8,20):
             self.assertEqual(assets.select_target_fps_frames(28,source_frame_rate,8,2),list(range(1,29,2)))
         self.assertEqual(assets.select_target_fps_frames(5,4,8,2),[1,3,5])
 
-    def test_generation_speed_changes_sampling_not_fps(self):
-        for selected_speed_value, expected_frame_numbers in ((1,list(range(1,61))),(2,list(range(1,61,2))),(4,list(range(1,61,4)))):
-            prepared_request_value=assets.prepare_animation_request(self.make_selection_record(target_fps=8,speed=selected_speed_value))
-            self.assertEqual(prepared_request_value['selected_frame_numbers'],expected_frame_numbers)
-            self.assertEqual(prepared_request_value['fps'],8)
-            self.assertEqual(prepared_request_value['speed'],selected_speed_value)
-        for invalid_speed_value in (0,-1,0.5,1.5,True,'2',float('nan')):
-            with self.assertRaises(ValueError):
-                assets.prepare_animation_request(self.make_selection_record(speed=invalid_speed_value))
 
-    def test_registered_sources_all_frames_integrity(self):
-        for motion_identifier_value,expected_frame_count in [('walking-v13',60)]:
-            for source_kind_value in ('openpose','anny'):
-                selection_request_record=self.make_selection_record(resolution=512)
-                selection_request_record.update(motion=motion_identifier_value,source=source_kind_value,speed=1,directions=list(assets.SUPPORTED_DIRECTION_NAMES))
-                generation_request_record=assets.prepare_animation_request(selection_request_record)
-                self.assertEqual(len(generation_request_record['frames']),expected_frame_count*4)
-                self.assertEqual(generation_request_record['fps'],8)
-                self.assertEqual(generation_request_record['frames'][-1]['frame'],expected_frame_count)
-                self.assertLess(generation_request_record['prompt_words'],100)
 
-    def test_frame_step_defaults_and_direction_prompts(self):
-        request_record_value=assets.prepare_animation_request(self.make_selection_record())
-        self.assertEqual(request_record_value['selected_frame_numbers'],list(range(1,61,2)))
-        self.assertEqual(request_record_value['frames_per_direction'],30)
-        for direction_name_value,prompt_record_value in request_record_value['direction_prompts'].items():
-            self.assertIn(assets.DIRECTION_PROMPT_LABELS[direction_name_value],prompt_record_value['text'])
-            self.assertLess(prompt_record_value['words'],100)
-        for invalid_step_value in (0,3,True,'2'):
-            with self.assertRaises(ValueError):assets.prepare_animation_request({**self.make_selection_record(),'frame_step':invalid_step_value})
-        for frame_step_value in (1,2,4,8):
-            with self.assertRaises(ValueError):
-                assets.prepare_animation_request({**self.make_selection_record(),'frame_step':frame_step_value})
 
-    def test_selected_frame_range_limits_generation_frames(self):
-        request_record_value=assets.prepare_animation_request({**self.make_selection_record(),'start_frame':10,'end_frame':20,'target_fps':8,'speed':2})
-        self.assertEqual(request_record_value['selected_frame_numbers'],[10,12,14,16,18,20])
-        self.assertEqual((request_record_value['start_frame'],request_record_value['end_frame']),(10,20))
-        for invalid_range_values in ({'start_frame':0},{'end_frame':121},{'start_frame':30,'end_frame':20},{'start_frame':'1'},{'end_frame':True}):
-            with self.assertRaises(ValueError):
-                assets.prepare_animation_request({**self.make_selection_record(),**invalid_range_values})
 
     def test_progress_separates_images_source_frames_and_inference(self):
-        request_record_value=assets.prepare_animation_request({**self.make_selection_record(),'directions':['down_left','up_right'],'target_fps':8,'speed':2,'steps':30})
+        request_record_value={'frames':[{'direction':direction,'frame':frame} for direction in ('down_left','up_right') for frame in range(1,61,2)],'steps':30}
         with tempfile.TemporaryDirectory() as temporary_root_name:
             generation_job_path=Path(temporary_root_name)
             frame_log_path=generation_job_path/'down_left/frame-0003/execution.log'
@@ -208,7 +116,7 @@ characters:
                 self.assertNotIn('direction',result_record_value)
 
     def test_remaining_time_uses_completed_images(self):
-        request_record_value=assets.prepare_animation_request(self.make_selection_record(target_fps=8,speed=2))
+        request_record_value={'frames':[{'direction':'down_left','frame':frame} for frame in range(1,61,2)]}
         with tempfile.TemporaryDirectory() as temporary_root_name:
             job_path=Path(temporary_root_name)
             state={'status':'running','progress':{'completed':0}}
@@ -229,34 +137,13 @@ characters:
             self.assertEqual(record_value['auxiliary'].startswith('Rear head'),direction_name.startswith('up_'))
             self.assertEqual(record_value['words'],len(record_value['text'].split()))
 
-    def test_inference_steps_contract(self):
-        for step_count_value in (4,30):
-            request_record_value=assets.prepare_animation_request({**self.make_selection_record(),'steps':step_count_value})
-            self.assertEqual(request_record_value['steps'],step_count_value)
-            self.assertEqual(request_record_value['lightning'],step_count_value==4)
-            with patch.object(gateway,'execute_management_command',return_value={'id':'test'}) as execute_mock,contextlib.redirect_stdout(io.StringIO()):
-                gateway.execute_gateway_cli(['command','character-animation','generate','--motion','walking-v13','--character','character-default','--steps',str(step_count_value),'--detach'])
-            self.assertEqual(execute_mock.call_args.args[2]['steps'],step_count_value)
-        for step_count_value in (0,10,True,'30'):
-            with self.assertRaises(ValueError):assets.prepare_animation_request({**self.make_selection_record(),'steps':step_count_value})
 
-    def test_original_asset_preview_bounds_and_sources(self):
-        for motion_identifier_value,frame_count_value in [('walking-v13',60)]:
-            for source_kind_value in ('openpose','anny'):
-                for direction_name_value in assets.SUPPORTED_DIRECTION_NAMES:
-                    self.assertTrue(assets.resolve_motion_preview(motion_identifier_value,source_kind_value,direction_name_value,frame_count_value).is_file())
-            for invalid_frame_number in (0,-1,frame_count_value+1,True):
-                with self.assertRaises(ValueError):assets.resolve_motion_preview(motion_identifier_value,'anny','down_left',invalid_frame_number)
-        with self.assertRaises(ValueError):assets.resolve_motion_preview('../bad','anny','down_left',1)
 
     def test_reject_prompt_override_and_bad_selection(self):
         for invalid_selection_values in ({'prompt':'override'},{'motion':'../bad'},{'source':[]},{'directions':[]},{'directions':['down_left','down_left']},{'directions':['bad']},{'character':{}}):
             with self.assertRaises((ValueError,TypeError)):
                 assets.prepare_animation_request({**self.make_selection_record(),**invalid_selection_values})
 
-    def test_hash_mismatch_fails_before_launch(self):
-        with patch.object(assets,'hash_asset_file',return_value='invalid'),self.assertRaisesRegex(ValueError,'무결성'):
-            assets.prepare_animation_request(self.make_selection_record(target_fps=8,speed=2))
 
     def test_cli_and_http_envelope_have_same_selection(self):
         selection_request_record=self.make_selection_record(resolution=512)
@@ -276,69 +163,9 @@ characters:
         self.assertEqual(response_status_values,[410])
         self.assertIn('이전 관리 화면은 폐기되었습니다.',json.loads(current_http_handler.wfile.getvalue())['error'])
 
-    def test_history_reset_retains_results_and_cancel_is_shared(self):
-        with tempfile.TemporaryDirectory() as temporary_root_name:
-            temporary_root_path=Path(temporary_root_name)
-            with patch.object(jobs,'GENERATION_ROOT_DIRECTORY',temporary_root_path),patch.object(jobs,'GENERATION_HISTORY_DIRECTORY',temporary_root_path/'history'),patch.object(jobs,'GENERATION_LOCK_PATH',temporary_root_path/'generation.lock'),patch.object(jobs.subprocess,'Popen'):
-                generation_start_record=jobs.start_animation_generation(self.make_selection_record(target_fps=8,speed=2))
-                generation_job_identifier=generation_start_record['id']
-                self.assertTrue(jobs.execute_animation_command('active',{})['running'])
-                history_record_value=jobs.execute_animation_command('history',{})['records'][0]
-                self.assertEqual(history_record_value['id'],generation_job_identifier)
-                self.assertEqual((history_record_value['request']['start_frame'],history_record_value['request']['end_frame']),(1,60))
-                jobs.execute_animation_command('cancel',{'id':generation_job_identifier})
-                self.assertTrue((jobs.resolve_generation_directory(generation_job_identifier)/'cancel.request').exists())
-                jobs.execute_animation_command('history-reset',{})
-                jobs.write_record_atomically(jobs.resolve_generation_directory(generation_job_identifier)/'status.json',{'status':'completed'})
-                self.assertEqual(jobs.execute_animation_command('history',{}),{'records':[]})
-                self.assertTrue((jobs.resolve_generation_directory(generation_job_identifier)/'request.json').exists())
 
-    def test_vnccs_alpha_pilot_is_imported_as_playable_history(self):
-        with tempfile.TemporaryDirectory() as temporary_root_name:
-            temporary_root_path=Path(temporary_root_name)
-            source_root_path=temporary_root_path/'vnccs-source'
-            source_root_path.mkdir()
-            (source_root_path/'pilot-assessment.json').write_text(json.dumps({'status':'completed'}),encoding='utf-8')
-            for frame_offset_value in range(1,5):
-                source_frame_path=source_root_path/f'frame-{frame_offset_value:02d}'
-                source_frame_path.mkdir()
-                source_frame_path.joinpath('result-4step.png').write_bytes(b'png-result')
-            with patch.object(jobs,'GENERATION_ROOT_DIRECTORY',temporary_root_path/'history-root'),patch.object(jobs,'GENERATION_HISTORY_DIRECTORY',temporary_root_path/'history-root/history'),patch.object(jobs,'VNCCS_ALPHA_SOURCE_DIRECTORY',source_root_path):
-                imported_record_value=jobs.execute_animation_command('record-alpha-vnccs',{})
-                repeated_record_value=jobs.execute_animation_command('record-alpha-vnccs',{})
-                self.assertTrue(repeated_record_value['reused'])
-                self.assertEqual(repeated_record_value['id'],imported_record_value['id'])
-                imported_status_value=jobs.read_generation_status(imported_record_value['id'])
-                self.assertEqual(imported_status_value['status'],'completed')
-                self.assertEqual(imported_status_value['result']['source_frame_numbers']['down_left'],[1,16,31,46])
-                self.assertTrue((Path(imported_record_value['path'])/'down_left/frame-0046/result.png').is_file())
-                imported_history_value=jobs.execute_animation_command('history',{})['records'][0]
-                self.assertEqual(imported_history_value['request']['alpha_version'],jobs.VNCCS_ALPHA_VERSION_NAME)
-                with self.assertRaisesRegex(ValueError,'입력값'):
-                    jobs.execute_animation_command('record-alpha-vnccs',{'unexpected':True})
 
-    def test_duplicate_active_input_reuses_job(self):
-        with tempfile.TemporaryDirectory() as temporary_root_name:
-            temporary_root_path=Path(temporary_root_name)
-            with patch.object(jobs,'GENERATION_ROOT_DIRECTORY',temporary_root_path),patch.object(jobs,'GENERATION_HISTORY_DIRECTORY',temporary_root_path/'history'),patch.object(jobs,'GENERATION_LOCK_PATH',temporary_root_path/'generation.lock'),patch.object(jobs.subprocess,'Popen') as worker_launch_mock:
-                first_job_record=jobs.start_animation_generation(self.make_selection_record(target_fps=8,speed=2))
-                second_job_record=jobs.start_animation_generation(self.make_selection_record(target_fps=8,speed=2))
-                self.assertEqual(first_job_record['id'],second_job_record['id'])
-                self.assertTrue(second_job_record['reused'])
-                self.assertEqual(worker_launch_mock.call_count,1)
-                jobs.write_record_atomically(jobs.resolve_generation_directory(first_job_record['id'])/'status.json',{'status':'completed'})
-                next_job_record=jobs.start_animation_generation(self.make_selection_record(target_fps=8,speed=2))
-                self.assertNotEqual(first_job_record['id'],next_job_record['id'])
 
-    def test_concurrent_generation_rejected(self):
-        import fcntl
-        with tempfile.TemporaryDirectory() as temporary_root_name:
-            temporary_root_path=Path(temporary_root_name)
-            with patch.object(jobs,'GENERATION_ROOT_DIRECTORY',temporary_root_path),patch.object(jobs,'GENERATION_HISTORY_DIRECTORY',temporary_root_path/'history'),patch.object(jobs,'GENERATION_LOCK_PATH',temporary_root_path/'generation.lock'):
-                with jobs.GENERATION_LOCK_PATH.open('a') as generation_lock_handle:
-                    fcntl.flock(generation_lock_handle,fcntl.LOCK_EX|fcntl.LOCK_NB)
-                    with self.assertRaisesRegex(ValueError,'이미 진행'):
-                        jobs.start_animation_generation(self.make_selection_record(target_fps=8,speed=2))
 
 
 

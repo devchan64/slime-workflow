@@ -12,6 +12,12 @@ from workflow.tests.run_music_regression import execute_music_regression
 
 
 class RegressionRunnerContractTests(unittest.TestCase):
+    def test_music_regression_modules_exist(self):
+        from workflow.tests.run_music_regression import MUSIC_REGRESSION_MODULES
+        root = Path(__file__).resolve().parents[2]
+        missing = [name for name in MUSIC_REGRESSION_MODULES if not root.joinpath(*name.split('.')).with_suffix('.py').is_file()]
+        self.assertEqual(missing, [])
+
     def test_main_blocks_do_not_hide_test_definitions(self):
         import ast
         current_hidden_tests=[]

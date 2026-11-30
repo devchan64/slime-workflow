@@ -112,40 +112,11 @@ class MapAssetCropTests(unittest.TestCase):
         self.assertEqual(current_new_properties['shadowScaleX'], 1)
         self.assertEqual(current_new_properties['shadowScaleY'], 1)
 
-    def test_gateway_and_ui_confirmation_contract(self):
+    def test_crop_gateway_contract(self):
         from workflow.common.management_gateway import MANAGEMENT_COMMAND_ROUTES, MANAGEMENT_SERVICE_COMMANDS
-        from gui.ui.gradio.asset_editor_app import preview_selected_asset_crop, confirm_selected_asset_crop
         self.assertIn('asset-crop', MANAGEMENT_SERVICE_COMMANDS['map-assets'])
         self.assertEqual(MANAGEMENT_COMMAND_ROUTES['asset-crop-preview'], ('POST', '/editor-crop-preview'))
-        current_detail_record = {'texture':'sample','name':'샘플','image':str(self.current_image_path),'properties':self.current_property_values}
-        current_input_values = [.2,.5,2,1,240,'bottom',0,0,1,1,False]
-        current_preview_record = crop.preview_billboard_crop(self.current_request_payload)
-        with patch('gui.ui.gradio.asset_editor_app.execute_remote_management_command',return_value=current_preview_record) as current_remote_command:
-            current_ui_result = preview_selected_asset_crop({'revision':self.current_request_payload['revision'],'assets':[current_detail_record]}, current_detail_record,5,*current_input_values)
-            self.assertTrue(current_ui_result[1]['visible'])
-            self.assertEqual(current_ui_result[0]['token'], current_preview_record['token'])
-            with self.assertRaises(Exception):
-                confirm_selected_asset_crop({'assets':[current_detail_record]}, {**current_detail_record,'texture':'other'}, current_ui_result[0],5,*current_input_values)
-            self.assertEqual(current_remote_command.call_count,1)
 
-    def test_crop_preview_uses_catalog_file_with_data_url_detail(self):
-        import base64
-        from gui.ui.gradio.asset_editor_app import preview_selected_asset_crop,suggest_selected_crop_alpha
-        current_source_record={'texture':'sample','name':'샘플','image':str(self.current_image_path),'properties':self.current_property_values}
-        current_detail_record={**current_source_record,'image':'data:image/png;base64,'+base64.b64encode(self.current_image_path.read_bytes()).decode()}
-        current_catalog_record={'revision':self.current_request_payload['revision'],'assets':[current_source_record]}
-        current_input_values=[.2,.5,2,1,240,'bottom',0,0,1,1,False]
-        current_source_bytes=self.current_image_path.read_bytes()
-        def execute_mock_crop_preview(current_service_name,current_command_name,current_request_record):
-            self.assertEqual(current_command_name,'asset-crop-preview')
-            return crop.preview_billboard_crop(current_request_record)
-        with patch('gui.ui.gradio.asset_editor_app.execute_remote_management_command',side_effect=execute_mock_crop_preview):
-            for current_preview_function in (preview_selected_asset_crop,suggest_selected_crop_alpha):
-                current_result=current_preview_function(current_catalog_record,current_detail_record,5,*current_input_values)
-                current_crop_bounds=crop.preview_billboard_crop({**self.current_request_payload,'alphaThreshold':current_result[6]})['bounds']
-                self.assertEqual(current_result[5].getpixel(tuple(current_crop_bounds[:2])),(255,30,150,255))
-                self.assertTrue(current_result[1]['visible'])
-        self.assertEqual(self.current_image_path.read_bytes(),current_source_bytes)
 
     def test_custom_and_auto_alpha_threshold(self):
         with Image.open(self.current_image_path) as current_source_image:
@@ -173,13 +144,3 @@ class MapAssetCropTests(unittest.TestCase):
         Image.new('RGBA', (100, 120), (80, 90, 100, 5)).save(self.current_image_path)
         with self.assertRaisesRegex(ValueError, '알파값 6 이상'):
             crop.preview_billboard_crop(self.current_request_payload)
-
-    def test_crop_uses_saved_catalog_after_property_save(self):
-        from gui.ui.gradio.asset_editor_app import build_selected_crop_changes
-        current_stale_detail={'texture':'sample','name':'샘플','image':str(self.current_image_path),'properties':self.current_property_values}
-        current_saved_detail={**current_stale_detail,'properties':{**self.current_property_values,'displayHeight':248.74}}
-        current_catalog_record={'revision':'saved-revision','assets':[current_saved_detail]}
-        current_input_values=[.2,.5,2,1,248.74,'bottom',0,0,1,1,False]
-        self.assertEqual(build_selected_crop_changes(current_catalog_record,current_stale_detail,current_input_values),[])
-        current_input_values[4]=250
-        self.assertTrue(build_selected_crop_changes(current_catalog_record,current_stale_detail,current_input_values))
