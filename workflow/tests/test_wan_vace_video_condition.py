@@ -1,5 +1,6 @@
 """VACE 영상 전체 조건의 GUI·서비스·모델 입력 계약을 확인한다."""
 import base64
+import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -11,7 +12,6 @@ from PIL import Image
 from generators.wan_vace.contracts import validate_vace_request
 from generators.wan_vace.video_edit import build_video_condition_inputs
 from workflow.domains.wan_vace.generation import VaceVideoGenerationManager
-from generators.wan_vace.page.inputs import build_vace_payload
 
 
 class VaceWholeVideoConditionTests(unittest.TestCase):
@@ -25,7 +25,9 @@ class VaceWholeVideoConditionTests(unittest.TestCase):
                 current_writer_object.write(np.full((480,832,3), 40+current_frame_number*20, np.uint8))
             current_writer_object.release()
             current_reference_image = Image.new('RGB', (832,480), 'white')
-            current_payload_record = build_vace_payload('video_condition',current_reference_image,'A character sits.','',5,42,2,12,5,1,str(current_input_path),None,None)
+            image_buffer = io.BytesIO()
+            current_reference_image.save(image_buffer, format='PNG')
+            current_payload_record = dict(action='generate',mode='video_condition',prompt='A character sits.',negative_prompt='',images=[base64.b64encode(image_buffer.getvalue()).decode()],width=832,height=480,frames=5,seed=42,steps=2,flow_shift=12,guidance_scale=5,reference_strength=1,edit_video=base64.b64encode(current_input_path.read_bytes()).decode())
             self.assertEqual(validate_vace_request(current_payload_record)['mode'],'video_condition')
             with self.assertRaises(ValueError):
                 validate_vace_request({**current_payload_record,'edit_mask':base64.b64encode(current_input_path.read_bytes()).decode()})

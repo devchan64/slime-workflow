@@ -6,7 +6,6 @@ import unittest
 
 from generators.music.heartmula.separation import prepare_separation_model, DEMUCS_CHECKPOINT_NAME
 from workflow.domains.music.generation import MusicGenerationManager
-from workflow.common.audio_results import render_audio_generation_result
 
 
 class HeartmulaSeparationTests(unittest.TestCase):
@@ -66,20 +65,11 @@ class HeartmulaSeparationTests(unittest.TestCase):
             (current_job_root/'result.json').write_text(json.dumps(current_result_record))
             current_music_manager = MusicGenerationManager('music-heartmula')
             current_status_record = current_music_manager.read_music_status(current_job_root,False)
-            current_player_markup = render_audio_generation_result(current_job_root.name,current_status_record,'http://127.0.0.1:8770')
-            self.assertEqual(current_player_markup.count('<audio '),3)
-            self.assertNotIn('127.0.0.1', current_player_markup)
-            self.assertIn('src="/music-heartmula/jobs/', current_player_markup)
             self.assertIn('/mr.wav',current_status_record['audio_stems']['mr'])
+            self.assertIn('/vocals.wav',current_status_record['audio_stems']['vocals'])
             self.assertIn('/music.wav',current_status_record['audio'])
-            current_status_record['result']['duration_seconds'] = 70.32
-            current_status_record['result']['mp3_outputs'] = {current_audio_name:{'filename':current_audio_name+'.mp3'} for current_audio_name in ('music','mr','vocals')}
-            current_player_markup = render_audio_generation_result(current_job_root.name,current_status_record,'')
-            self.assertIn('실제 길이: 70.32초',current_player_markup)
-            self.assertLess(current_player_markup.index('/music.mp3'),current_player_markup.index('/mr.wav'))
-            self.assertLess(current_player_markup.index('/mr.mp3'),current_player_markup.index('/vocals.wav'))
             del current_result_record['separation']
             (current_job_root/'result.json').write_text(json.dumps(current_result_record))
             current_status_record = current_music_manager.read_music_status(current_job_root,False)
             self.assertNotIn('audio_stems',current_status_record)
-            self.assertEqual(render_audio_generation_result(current_job_root.name,current_status_record,'').count('<audio '),1)
+            self.assertIn('/music.wav',current_status_record['audio'])

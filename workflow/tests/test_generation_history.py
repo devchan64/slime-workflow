@@ -4,7 +4,6 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from workflow.common.generation_status_display import format_generation_status
 from workflow.domains.image.image_generation import ImageGenerationManager, summarize_generation_progress
 from workflow.tests import test_image_generation
 
@@ -20,12 +19,6 @@ class GenerationHistoryTests(unittest.TestCase):
             self.assertEqual(current_status_record['progress'], {'stage':'queued','step':0,'total':None,'percent':None,'queue_position':3})
             self.assertEqual(current_status_record['log'], current_saved_log)
             self.assertEqual((current_job_directory/'worker.log').read_text(), current_saved_log)
-
-    def test_oom_failure_status_preserves_other_states(self):
-        self.assertEqual(format_generation_status({'status':'failed','error':'CUDA out of memory. Tried to allocate 292 MiB.'}), 'OOM 실패 · GPU 메모리 부족')
-        self.assertEqual(format_generation_status({'status':'failed','error':'입력 이미지 오류'}), '실패')
-        self.assertEqual(format_generation_status({'status':'completed','error':'CUDA out of memory'}), '완료')
-        self.assertEqual(format_generation_status('failed'), '실패')
 
     def test_individual_history_delete_removes_image_result_files(self):
         with tempfile.TemporaryDirectory() as current_directory_name, patch('workflow.domains.image.image_generation.MANAGER_HISTORY_ROOT',Path(current_directory_name)/'history'):

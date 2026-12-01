@@ -31,13 +31,6 @@ export function KimodoBuildButton({record,pending,checking,pollError,onStart}) {
   return <><button disabled={Boolean(reason)} aria-describedby={reason ? reasonId : undefined} onClick={onStart}>GPU 대기열에 빌드 등록</button>{reason && <p id={reasonId}>{reason}</p>}</>;
 }
 
-export function ModelSelect({models,service,onChange,descriptionId}) {
-  return <label>모델 <select value={service} onChange={onChange} aria-describedby={descriptionId || undefined}>
-    {!service && <option value="">모델 선택</option>}
-    {models.map(model => <option key={model.id} value={model.id}>{model.label}</option>)}
-  </select></label>;
-}
-
 function KimodoBuild() {
   const [record, setRecord] = useState(null);
   const [error, setError] = useState("");

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 import numpy as np
 from unittest.mock import patch
-from generators.wan_vace.video_edit import save_edit_inputs, build_edit_conditions
+from generators.wan_vace.video_edit import save_edit_inputs
 
 
 @unittest.skipUnless(importlib.util.find_spec('torch'), '추론 환경의 torch 필요')
@@ -27,30 +27,11 @@ class VaceVideoEditTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'해시'):
                 build_pose_conditions(current_job_root,current_saved_record)
 
-    def test_edit_mask_removes_source_identity(self):
-        import base64
-        with tempfile.TemporaryDirectory() as current_temp_name:
-            current_job_root = Path(current_temp_name)
-            current_request_record = save_edit_inputs(current_job_root, {'frames': 5, 'edit_video': base64.b64encode(b'video').decode(), 'edit_mask': base64.b64encode(b'mask').decode()})
-            current_source_frames = np.full((5,480,832,3), 200, np.uint8)
-            current_mask_frames = np.zeros_like(current_source_frames)
-            current_mask_frames[:,65:145,355:465] = 255
-            with patch('generators.wan_vace.video_edit.decode_edit_video', side_effect=[current_source_frames,current_mask_frames]):
-                current_condition_record = build_edit_conditions(current_job_root,current_request_record,None)
-            self.assertAlmostEqual(float(current_condition_record['control_video'][0,100,400,0]), .5)
-            self.assertAlmostEqual(float(current_condition_record['control_video'][0,200,400,0]), 200/255, places=6)
-            self.assertEqual(float(current_condition_record['control_masks'][0,100,400]), 1)
-            (current_job_root/'edit-video.mp4').write_bytes(b'changed')
-            with self.assertRaisesRegex(ValueError,'해시'):
-                build_edit_conditions(current_job_root,current_request_record,None)
-
-
 class VacePoseInputTest(unittest.TestCase):
     def test_pose_request_contract_and_attachment(self):
         import base64
         import cv2
         from PIL import Image
-        from generators.wan_vace.page.inputs import build_vace_payload
         from generators.wan_vace.contracts import validate_vace_request
         with tempfile.TemporaryDirectory() as current_temp_name:
             current_job_root = Path(current_temp_name)
@@ -59,7 +40,10 @@ class VacePoseInputTest(unittest.TestCase):
             for current_frame_index in range(5):
                 current_video_writer.write(np.zeros((480,832,3),np.uint8))
             current_video_writer.release()
-            current_request_record = build_vace_payload('pose',Image.new('RGB',(832,480)),'A character walks.','',5,42,20,12,5,1,None,None,str(current_video_path))
+            import io
+            image_buffer = io.BytesIO()
+            Image.new('RGB',(832,480)).save(image_buffer, format='PNG')
+            current_request_record = dict(action='generate',mode='pose',prompt='A character walks.',negative_prompt='',images=[base64.b64encode(image_buffer.getvalue()).decode()],width=832,height=480,frames=5,seed=42,steps=20,flow_shift=12,guidance_scale=5,reference_strength=1,pose_video=base64.b64encode(current_video_path.read_bytes()).decode())
             self.assertEqual(current_request_record['mode'],'pose')
             self.assertNotIn('edit_mask',current_request_record)
             validate_vace_request(current_request_record)

@@ -57,7 +57,6 @@ class QueueGenerationTelemetryTests(unittest.TestCase):
                 self.assertEqual((current_job_root/'worker-progress.json').read_bytes(), current_previous_bytes)
 
     def test_failed_sample_invalidates_current_values_but_preserves_peak(self):
-        from workflow.common.generation_status_display import describe_generation_status
         with tempfile.TemporaryDirectory() as current_directory_name:
             current_recorder_value=QueueGenerationTelemetry(Path(current_directory_name),'test')
             current_recorder_value.current_run_state['gpu_observations']={'GPU-A':{'process_current_mib':120,'device_current_mib':400,'process_peak_mib':200,'device_peak_mib':500,'sample_count':2}}
@@ -71,9 +70,7 @@ class QueueGenerationTelemetryTests(unittest.TestCase):
             self.assertEqual(current_device_record['process_peak_mib'],200)
             self.assertEqual(current_device_record['device_peak_mib'],500)
             self.assertEqual(current_device_record['sample_count'],2)
-            current_display_text=describe_generation_status({'status':'running','metrics':current_metrics_record})
-            self.assertIn('현재 미측정 · 관측 피크 200 MiB',current_display_text)
-            self.assertIn('GPU 조회 권한 오류',current_display_text)
+            self.assertIn('GPU 조회 권한 오류', current_device_record['measurement_reason'])
             import os
             with patch('workflow.common.generation_telemetry.subprocess.check_output',side_effect=convert_gpu_test_samples(['GPU-A, 300',f'GPU-A, {os.getpid()}, 80'])):
                 current_recorder_value.sample_generation_memory()

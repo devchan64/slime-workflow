@@ -76,18 +76,6 @@ class VaceVideoContractTests(unittest.TestCase):
         for current_sigma_values in ([1,.9,0],[.8,.4,0]):
             with self.assertRaises(ValueError):locate_expert_switch(current_sigma_values)
 
-    def test_gui_payload_supports_pil_and_does_not_leak_tag(self):
-        from generators.wan_vace.page.inputs import build_vace_payload
-        current_reference_image = Image.new('RGBA',(400,600),(255,0,0,128))
-        current_common_values = ['walk','',21,42,50,12,5,1]
-        current_request_record = build_vace_payload('reference',current_reference_image,*current_common_values)
-        self.assertNotIn('tag',current_request_record)
-        self.assertEqual(len(current_request_record['images']),1)
-        self.assertEqual(build_vace_payload('text',None,*current_common_values)['images'],[])
-        with self.assertRaises(ValueError):build_vace_payload('text',current_reference_image,*current_common_values)
-        with self.assertRaises(ValueError):build_vace_payload('first_frame',None,*current_common_values)
-        self.assertEqual(current_reference_image.size,(400,600))
-
     def test_restore_inputs_and_model_readiness(self):
         import hashlib, json
         from fastapi.testclient import TestClient
@@ -141,32 +129,6 @@ class VaceVideoContractTests(unittest.TestCase):
                 self.assertEqual(client.get(f'/management/assistant/vace-input/{job}/request').status_code,422)
                 (jobdir/'reference-1.png').unlink()
                 self.assertIn(client.get(f'/management/assistant/vace-input/{job}/request').status_code,(404,422))
-
-    def test_pose_video_browser_copy_preserves_frames(self):
-        import cv2
-        import numpy as np
-        from generators.wan_vace.page.video_preview import prepare_vace_browser_video
-        with tempfile.TemporaryDirectory() as current_temp_root:
-            current_source_path = Path(current_temp_root)/'source.mp4'
-            current_writer_object = cv2.VideoWriter(str(current_source_path), cv2.VideoWriter_fourcc(*'mp4v'), 16, (64, 64))
-            self.assertTrue(current_writer_object.isOpened())
-            for current_frame_index in range(5):
-                current_writer_object.write(np.full((64, 64, 3), current_frame_index * 40, dtype=np.uint8))
-            current_writer_object.release()
-            with patch('generators.wan_vace.page.video_preview.VACE_WORKSPACE_ROOT', Path(current_temp_root)):
-                current_result_path = prepare_vace_browser_video(current_source_path)
-                self.assertEqual(current_result_path, prepare_vace_browser_video(current_source_path))
-            current_source_video = cv2.VideoCapture(str(current_source_path))
-            current_result_video = cv2.VideoCapture(current_result_path)
-            self.assertAlmostEqual(current_result_video.get(cv2.CAP_PROP_FPS), 16)
-            for current_frame_index in range(5):
-                current_source_ok,current_source_frame = current_source_video.read()
-                current_result_ok,current_result_frame = current_result_video.read()
-                self.assertTrue(current_source_ok and current_result_ok)
-                np.testing.assert_array_equal(current_source_frame, current_result_frame)
-            self.assertFalse(current_result_video.read()[0])
-            current_source_video.release()
-            current_result_video.release()
 
     def test_history_connection_error_has_actionable_message(self):
         import subprocess

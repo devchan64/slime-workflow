@@ -100,10 +100,6 @@ def validate_image_proposal_for_service(proposal):
     return proposal
 
 
-def parse_hermes_flux_proposal(answer):
-    """기존 FLUX 전용 호출자의 검증 계약을 유지한다."""
-    return validate_image_proposal_for_service(parse_hermes_image_proposal(answer))
-
 HERMES_FIELD_PROPOSAL_START = 'HERMES_FIELD_PROPOSAL'
 HERMES_FIELD_PROPOSAL_END = 'END_HERMES_FIELD_PROPOSAL'
 

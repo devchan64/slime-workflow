@@ -25,11 +25,3 @@ def load_mannequin_preset(current_preset_identifier):
             with Image.open(MANNEQUIN_BASELINE_DIRECTORY / current_image_name) as current_image_value:
                 current_image_values.append(current_image_value.convert('RGB').copy())
     return current_prompt_text, *current_image_values
-
-
-def preview_mannequin_preset(current_preset_identifier):
-    """제작 단계의 기준 이미지와 파일명을 적용 전에 보여준다."""
-    current_prompt_text, current_first_image, current_second_image = load_mannequin_preset(current_preset_identifier)
-    current_label_text, current_first_name, current_second_name, current_prompt_value = MANNEQUIN_PRESET_RECORDS[current_preset_identifier]
-    current_description_text = f'참조 1: `{current_first_name}`' + (f' · 참조 2: `{current_second_name}`' if current_second_name else '')
-    return current_description_text, current_first_image, current_second_image

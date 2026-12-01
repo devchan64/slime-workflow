@@ -5,6 +5,8 @@ import unittest
 from unittest.mock import patch
 from workflow.domains.hermes_agent import flux_profile_operations
 from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
+from workflow.domains.hermes_agent.image_selection import select_image_proposal
+from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_image_proposal
 from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
 
 
@@ -39,7 +41,6 @@ class HermesFluxProfileOperationsTests(unittest.TestCase):
                 self.assertEqual(result.returncode,0,result.stderr)
 
     def test_all_flux_proposals_use_current_profiles_and_fixed_review_steps(self):
-        from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_flux_proposal
         from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
         from workflow.domains.image.flux_image_generation import FluxImageGenerationManager
         from workflow.domains.image.flux_expression_generation import FluxExpressionGenerationManager
@@ -55,7 +56,7 @@ class HermesFluxProfileOperationsTests(unittest.TestCase):
                 observed.append(request)
                 return original(instance,request)
             with self.subTest(service=service),patch.object(manager,'validate_generation_request',new=validate):
-                self.assertEqual(parse_hermes_flux_proposal(answer),proposal)
+                self.assertEqual(select_image_proposal(parse_hermes_image_proposal(answer), {}),proposal)
                 self.assertEqual(observed[0]['steps'],16)
                 self.assertEqual(len(observed[0]['images']),1 if service=='flux-expression' or FLUX_IMAGE_PROFILE_RECORDS[service][4] else 0)
     def test_real_session_proposal_matches_frontend_verification(self):

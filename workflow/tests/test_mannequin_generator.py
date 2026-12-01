@@ -7,13 +7,10 @@ import unittest
 class MannequinGeneratorTests(unittest.TestCase):
     def test_clothed_preset_uses_faced_body_and_preserves_face(self):
         current_module = importlib.import_module('generators.mannequin-generator.page.interface')
-        current_description, current_preview, current_unused = current_module.preview_mannequin_preset('clothed')
         current_prompt, current_first_image, current_second_image = current_module.load_mannequin_preset('clothed')
-        self.assertIn('neutral-body-faced-four-directions.png', current_description)
+        self.assertEqual(current_module.MANNEQUIN_PRESET_RECORDS['clothed'][1], 'neutral-body-faced-four-directions.png')
         self.assertIn('Preserve the existing facial features and expression', current_prompt)
         self.assertNotIn('no facial features', current_prompt.lower())
-        self.assertEqual(current_preview.tobytes(), current_first_image.tobytes())
-        self.assertIsNone(current_unused)
         self.assertIsNone(current_second_image)
         self.assertEqual(current_first_image.mode,'RGB')
 
@@ -30,15 +27,10 @@ class MannequinGeneratorTests(unittest.TestCase):
                 current_request = FluxImageGenerationManager('flux-mannequin').validate_generation_request({'action':'generate','prompt':current_prompt,'images':current_bytes,'width':768,'height':768,'steps':16,'seed':10107})
                 self.assertEqual(current_request['steps'],16)
                 self.assertEqual(len(current_bytes), 2 if current_key == 'face-on-body' else 1)
-        current_description, current_body_preview, current_face_preview = current_module.preview_mannequin_preset('face-on-body')
-        self.assertIn('참조 1: `neutral-body-four-directions.png`', current_description)
-        self.assertIn('참조 2: `neutral-head-basic-four-directions.png`', current_description)
+        _, current_body_preview, current_face_preview = current_module.load_mannequin_preset('face-on-body')
+        self.assertEqual(current_module.MANNEQUIN_PRESET_RECORDS['face-on-body'][1:3], ('neutral-body-four-directions.png', 'neutral-head-basic-four-directions.png'))
         self.assertEqual(current_body_preview.tobytes(), current_module.load_mannequin_preset('jointed')[1].tobytes())
         self.assertEqual(current_face_preview.tobytes(), current_module.load_mannequin_preset('face')[1].tobytes())
-        current_description, current_preview, current_unused = current_module.preview_mannequin_preset('jointed')
-        self.assertIn('neutral-body-four-directions.png', current_description)
-        self.assertIsNotNone(current_preview)
-        self.assertIsNone(current_unused)
         with self.assertRaises(ValueError):
             current_module.load_mannequin_preset('../outside')
 

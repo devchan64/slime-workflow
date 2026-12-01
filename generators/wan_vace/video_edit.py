@@ -65,19 +65,3 @@ def save_edit_inputs(current_job_root, current_request_record, current_input_fie
         current_saved_record[current_field_name+'_file'] = current_file_name
         current_saved_record[current_field_name+'_sha256'] = hashlib.sha256(current_video_bytes).hexdigest()
     return current_saved_record
-
-
-def build_edit_conditions(current_job_root, current_request_record, current_reference_tensor):
-    import torch
-    current_input_arrays = {}
-    for current_field_name in VACE_EDIT_INPUT_FIELDS:
-        current_file_name = current_field_name.replace('_', '-')+'.mp4'
-        current_input_path = current_job_root/current_file_name
-        if current_request_record[current_field_name+'_file'] != current_file_name or hashlib.sha256(current_input_path.read_bytes()).hexdigest() != current_request_record[current_field_name+'_sha256']:
-            raise ValueError('편집 입력 파일·해시 불일치')
-        current_input_arrays[current_field_name] = decode_edit_video(current_input_path, current_request_record['frames'])
-    current_mask_tensor = torch.from_numpy((current_input_arrays['edit_mask'].mean(axis=-1) >= 128).astype(np.float32))
-    current_video_tensor = torch.from_numpy(current_input_arrays['edit_video'].astype(np.float32)/255)
-    # 공식 pipeline의 정규화 공간 0은 ComfyUI 이미지 공간 0.5에 대응한다.
-    current_video_tensor = current_video_tensor*(1-current_mask_tensor[..., None]) + .5*current_mask_tensor[..., None]
-    return {'control_video': current_video_tensor, 'control_masks': current_mask_tensor, 'reference_image': current_reference_tensor}

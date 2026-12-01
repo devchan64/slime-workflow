@@ -40,14 +40,6 @@ export function validBuildingChange(result,texture,generation,action,properties)
     (action ? result.action===action : result.properties && Object.entries(properties).every(([key,value])=>result.properties[key]===value)));
 }
 
-export function invalidBuildingSizeMap(building,properties){
-  for(const usage of building.maps){
-    const width=usage.tower?building.width*112/207:(usage.width+usage.height)*40*1.04/usage.contentWidth;
-    if(width+Number(properties.displayWidthAdjustment)<=0 || width*building.height/building.width+Number(properties.displayHeightAdjustment)<=0)return usage.map;
-  }
-  return null;
-}
-
 export function invalidBuildingSizeFields(building,properties){
   const invalid={width:null,height:null};
   for(const usage of building.maps){

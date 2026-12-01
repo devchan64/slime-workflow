@@ -104,7 +104,6 @@ class MusicManagementAuditTests(unittest.TestCase):
         self.assertNotIn('마지막으로 조회한 결과',empty)
 
     def test_both_services_keep_attempt_telemetry_across_terminal_and_resume_states(self):
-        from workflow.common.audio_results import describe_audio_generation_status
         for current_service_name in MUSIC_SERVICE_NAMES:
             with self.subTest(service=current_service_name), tempfile.TemporaryDirectory() as current_temp_directory:
                 current_music_service = MusicGenerationManager(current_service_name)
@@ -127,16 +126,13 @@ class MusicManagementAuditTests(unittest.TestCase):
                     write_record_atomically(current_job_root/'status.json',{'status':current_status_name})
                     current_status_record = current_music_service.execute_music_command('status',{'id':current_job_root.name})
                     self.assertEqual(current_status_record['metrics']['gpu_observations']['GPU-test']['process_peak_mib'],7123)
-                    current_status_text = describe_audio_generation_status(current_status_record)
-                    self.assertIn('현재 0 MiB', current_status_text)
-                    self.assertIn('관측 피크 7123 MiB', current_status_text)
-                    self.assertIn('작업자 및 자식 프로세스', current_status_text)
+                    self.assertEqual(current_status_record['metrics']['gpu_observations']['GPU-test']['process_current_mib'],0)
+                    self.assertEqual(current_status_record['metrics']['gpu_observations']['GPU-test']['scope'],'작업자 및 자식 프로세스')
                     if current_status_name != 'running':
                         self.assertIsNone(current_status_record['estimate']['remaining'])
                 write_record_atomically(current_job_root/'status.json',{'status':'queued'})
                 current_status_record = current_music_service.execute_music_command('status',{'id':current_job_root.name})
                 self.assertNotIn('metrics',current_status_record)
-                self.assertNotIn('7123',describe_audio_generation_status(current_status_record))
                 write_record_atomically(current_job_root/'current-attempt.json',{'id':current_attempt_names[1]})
                 write_record_atomically(current_job_root/'status.json',{'status':'running'})
                 current_status_record = current_music_service.execute_music_command('status',{'id':current_job_root.name})

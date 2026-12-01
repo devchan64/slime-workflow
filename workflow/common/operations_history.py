@@ -50,9 +50,6 @@ def summarize_operations_reservation_snapshot(current_management_record):
             if current_job_identifier is None:current_unmatched_record=True
             else:
                 current_reservation_index.setdefault((current_service_name,current_job_identifier),[]).append(current_state_value)
-                current_source_service=current_verified_source
-                if isinstance(current_source_service,str):
-                    current_reservation_index.setdefault(('source',current_service_name,current_source_service,current_job_identifier),[]).append(current_state_value)
         current_notice_text='예약 기록 '+str(len(current_reservation_rows))+'건'+(' 이상 · 일부 미조회' if current_reservation_record['truncated'] else '')+' · 기록만으로 프로세스 생존이나 예약 해제를 보장하지 않습니다. 관측 '+str(current_management_record.get('queried_at','확인 불가'))
         return current_reservation_index,current_unmatched_record,current_reservation_rows,current_notice_text
     except (TypeError,ValueError,KeyError,AttributeError):
@@ -85,40 +82,6 @@ def label_operations_reservation_record(current_reservation_index,current_unmatc
         return '다른 GPU 서비스 동일 ID · 소유 확인 필요'+(' · 미확인 기록 포함' if current_unmatched_record else '')
     return '미확인 예약 포함' if current_unmatched_record else '예약 기록 없음 · 시점 기준'
 
-
-
-def label_operations_shared_queue_record(current_queue_counts,current_source_counts,current_pool_name,current_source_name,current_job_identifier):
-    """공용 대기 기록의 부재, 다른 서비스, 중복과 소유 불명을 구분한다."""
-    if current_queue_counts is None or current_source_counts is None:return '조회 불가'
-    current_pool_count=current_queue_counts.get((current_pool_name,current_job_identifier),0)
-    current_source_count=current_source_counts.get((current_pool_name,current_source_name,current_job_identifier),0)
-    if current_pool_count>1:return '연결 불확실 · 중복 대기'
-    if current_pool_count==1 and current_source_count==1 and any(current_id==current_job_identifier and current_service!=current_pool_name and current_count>0 for (current_service,current_id),current_count in current_queue_counts.items()):
-        return '대기 기록 확인 · 다른 서비스 동일 ID · 우선 실행 확인 불가'
-    if current_pool_count==1 and current_source_count==1:return '대기 기록 확인 · 원 서비스 확인'
-    if current_pool_count==1:return '공용 '+current_pool_name+' 대기열 · 소유 확인 필요'
-    if any(current_id==current_job_identifier and current_service!=current_pool_name and current_count>0 for (current_service,current_id),current_count in current_queue_counts.items()):
-        return '다른 GPU 서비스 동일 ID · 소유 확인 필요'
-    return '일치 대기 기록 없음 · 상태 별도 확인'
-
-
-def label_operations_shared_reservation_record(current_reservation_index,current_unmatched_record,current_pool_name,current_source_name,current_job_identifier):
-    """예약 자체에서 출처를 확인한 유일한 기록만 서비스 작업에 연결한다."""
-    if current_reservation_index is None:return '조회 불가'
-    current_pool_values=current_reservation_index.get((current_pool_name,current_job_identifier),[])
-    current_source_values=current_reservation_index.get(('source',current_pool_name,current_source_name,current_job_identifier),[])
-    current_uncertainty_suffix=' · 미확인 기록 포함' if current_unmatched_record else ''
-    if len(current_pool_values)>1:return '연결 불확실 · 중복 예약'+current_uncertainty_suffix
-    if not current_pool_values:
-        if any(isinstance(current_key,tuple) and len(current_key)==2 and current_key[1]==current_job_identifier and current_key[0]!=current_pool_name and current_values for current_key,current_values in current_reservation_index.items()):
-            return '다른 GPU 서비스 동일 ID · 소유 확인 필요'+current_uncertainty_suffix
-        return '미확인 예약 포함' if current_unmatched_record else '일치 예약 기록 없음 · 상태 별도 확인'
-    if len(current_pool_values)==1 and len(current_source_values)==1:
-        current_label='정리 확인 필요' if current_source_values[0]=='cleanup_unverified' else '예약 기록 확인 · 원 서비스 확인'
-        if any(isinstance(current_key,tuple) and len(current_key)==2 and current_key[1]==current_job_identifier and current_key[0]!=current_pool_name and current_values for current_key,current_values in current_reservation_index.items()):
-            current_label+=' · 다른 서비스 동일 ID'
-        return current_label+current_uncertainty_suffix
-    return '공용 '+current_pool_name+' 예약 · 소유 확인 필요'+current_uncertainty_suffix
 
 
 from workflow.domains.hermes_agent.history_catalog import HERMES_HISTORY_STATUS_LABELS as OPERATIONS_HISTORY_STATUS_LABELS, normalize_hermes_history_status

@@ -6,6 +6,8 @@ import unittest
 from unittest.mock import Mock, patch
 
 from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
+from workflow.domains.hermes_agent.image_selection import select_image_proposal
+from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_image_proposal
 
 
 class HermesDelegationTests(unittest.TestCase):
@@ -110,34 +112,31 @@ class HermesDelegationTests(unittest.TestCase):
                 parse_hermes_kimodo_proposal(answer(value))
 
     def test_flux_proposal_rejects_extra_duplicate_and_invalid_inputs(self):
-        from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_flux_proposal
         current_answer = '제안입니다.\nHERMES_FLUX_PROPOSAL\n{"prompt":"blue sky","width":512,"height":512,"seed":42}\nEND_HERMES_FLUX_PROPOSAL'
-        self.assertEqual(parse_hermes_flux_proposal(current_answer)['seed'],42)
+        self.assertEqual(select_image_proposal(parse_hermes_image_proposal(current_answer), {})['seed'],42)
         for current_bad_answer in (current_answer+'\n'+current_answer, current_answer.replace('"seed":42','"seed":42,"seed":43'), current_answer.replace('"seed":42','"seed":42,"images":[]'), current_answer.replace('"width":512','"width":513'), current_answer.replace('END_HERMES_FLUX_PROPOSAL','')):
             with self.subTest(answer=current_bad_answer), self.assertRaises(ValueError):
-                parse_hermes_flux_proposal(current_bad_answer)
+                select_image_proposal(parse_hermes_image_proposal(current_bad_answer), {})
 
     def test_flux_proposal_supports_registered_image_profiles(self):
         import json
-        from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_flux_proposal
         for current_service in ('flux-image','flux-character','flux-prop','flux-vegetation','flux-seamless','flux-building','flux-billboard','flux-mannequin'):
             current_payload={'service':current_service,'prompt':'blue sky','width':512,'height':512,'seed':42}
             current_answer='HERMES_FLUX_PROPOSAL\n'+json.dumps(current_payload)+'\nEND_HERMES_FLUX_PROPOSAL'
-            self.assertEqual(parse_hermes_flux_proposal(current_answer)['service'],current_service)
+            self.assertEqual(select_image_proposal(parse_hermes_image_proposal(current_answer), {})['service'],current_service)
         for current_service in ('flux-expression','unknown'):
             current_payload={'service':current_service,'prompt':'blue sky','width':512,'height':512,'seed':42}
-            with self.assertRaises(ValueError):parse_hermes_flux_proposal('HERMES_FLUX_PROPOSAL\n'+json.dumps(current_payload)+'\nEND_HERMES_FLUX_PROPOSAL')
+            with self.assertRaises(ValueError):select_image_proposal(parse_hermes_image_proposal('HERMES_FLUX_PROPOSAL\n'+json.dumps(current_payload)+'\nEND_HERMES_FLUX_PROPOSAL'), {})
         current_payload={'service':'flux-seamless','prompt':'blue sky','width':768,'height':512,'seed':42}
-        with self.assertRaises(ValueError):parse_hermes_flux_proposal('HERMES_FLUX_PROPOSAL\n'+json.dumps(current_payload)+'\nEND_HERMES_FLUX_PROPOSAL')
+        with self.assertRaises(ValueError):select_image_proposal(parse_hermes_image_proposal('HERMES_FLUX_PROPOSAL\n'+json.dumps(current_payload)+'\nEND_HERMES_FLUX_PROPOSAL'), {})
 
     def test_flux_expression_proposal_validates_registered_preset(self):
         import json
-        from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_flux_proposal
         current_payload={'service':'flux-expression','prompt':'joy','width':512,'height':512,'seed':42}
         current_answer='HERMES_FLUX_PROPOSAL\n'+json.dumps(current_payload)+'\nEND_HERMES_FLUX_PROPOSAL'
-        self.assertEqual(parse_hermes_flux_proposal(current_answer),current_payload)
+        self.assertEqual(select_image_proposal(parse_hermes_image_proposal(current_answer), {}),current_payload)
         current_payload['prompt']='not_a_real_expression'
-        with self.assertRaises(ValueError):parse_hermes_flux_proposal('HERMES_FLUX_PROPOSAL\n'+json.dumps(current_payload)+'\nEND_HERMES_FLUX_PROPOSAL')
+        with self.assertRaises(ValueError):select_image_proposal(parse_hermes_image_proposal('HERMES_FLUX_PROPOSAL\n'+json.dumps(current_payload)+'\nEND_HERMES_FLUX_PROPOSAL'), {})
 
     def test_flux_proposal_requires_completed_untruncated_job(self):
         import json

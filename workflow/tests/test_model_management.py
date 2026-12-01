@@ -417,40 +417,21 @@ class ModelManagementTest(unittest.TestCase):
         self.assertEqual(json.loads(current_handler_value.wfile.getvalue())['preparation_status'], 'running')
         self.assertEqual(current_start_mock.call_args.args[1], 'writer-model')
 
-    def test_models_are_displayed_in_name_order(self):
-        import json
-        import subprocess
+    def test_model_services_are_returned_in_name_order(self):
         import tempfile
-        from html.parser import HTMLParser
         from http.server import SimpleHTTPRequestHandler
         from pathlib import Path
         from fastapi.testclient import TestClient
         from workflow.common.management_asgi import build_management_application
-        class Options(HTMLParser):
-            def __init__(self): super().__init__(); self.labels=[]; self.option=False
-            def handle_starttag(self,tag,attrs): self.option=tag=='option'
-            def handle_endtag(self,tag):
-                if tag=='option': self.option=False
-            def handle_data(self,data):
-                if self.option: self.labels.append(data)
-        gui=Path(__file__).resolve().parents[2]/'gui'
         with tempfile.TemporaryDirectory() as directory:
-            root=Path(directory)
-            app=build_management_application(SimpleHTTPRequestHandler,root,root/'source.json',8770,[])
+            root = Path(directory)
+            app = build_management_application(SimpleHTTPRequestHandler, root, root / 'source.json', 8770, [])
             with TestClient(app) as client:
-                response=client.get('/management/assistant/model-services')
-            self.assertEqual(response.status_code,200)
-            models=response.json()
-            bundle=root/'model-page.cjs'
-            subprocess.run([str(gui/'node_modules/.bin/esbuild'),'ModelPage.jsx','--bundle','--platform=node',
-                            '--format=cjs','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
-            script="""const React=require('react'), server=require('react-dom/server');
-              const {ModelSelect}=require(process.argv[1]); const models=JSON.parse(process.argv[2]);
-              process.stdout.write(server.renderToStaticMarkup(React.createElement(ModelSelect,{models,service:models[0].id,onChange:()=>{}})));"""
-            markup=subprocess.check_output(['node','-e',script,str(bundle),json.dumps(models,ensure_ascii=False)],cwd=gui,text=True)
-        options=Options(); options.feed(markup)
-        self.assertEqual(options.labels,[model['label'] for model in models])
-        self.assertEqual(options.labels,sorted(options.labels,key=str.casefold))
+                response = client.get('/management/assistant/model-services')
+        self.assertEqual(response.status_code, 200)
+        labels = [model['label'] for model in response.json()]
+        self.assertTrue(labels)
+        self.assertEqual(labels, sorted(labels, key=str.casefold))
 
     def test_flux_prepare_gateway_uses_single_detached_worker(self):
         import json

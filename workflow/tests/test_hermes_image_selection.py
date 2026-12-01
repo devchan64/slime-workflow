@@ -1,14 +1,13 @@
 import json
 import unittest
 from unittest.mock import patch
-from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_flux_proposal
 
+from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_image_proposal
 from workflow.domains.hermes_agent.image_selection import select_image_proposal
 
 
 class ImageSelectionTests(unittest.TestCase):
     def test_question_block_before_proposal_preserves_generator_selection(self):
-        from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_image_proposal
         question = {'questions':[{'title':'이미지 생성을 진행할까요?', 'options':['승인','거절']}]}
         proposal = {'prompt':'a house','width':512,'height':512,'seed':42,'explicit_service':False}
         answer = ('검토해 주세요.\nHERMES_QUESTION_FORM\n'+json.dumps(question,ensure_ascii=False)
@@ -20,7 +19,6 @@ class ImageSelectionTests(unittest.TestCase):
         self.assertEqual(result['seed'], 42)
 
     def test_validation_uses_selected_generator(self):
-        from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_image_proposal
         proposal = {'prompt':'가'*6100, 'width':512, 'height':512, 'seed':42, 'explicit_service':False}
         answer = 'HERMES_IMAGE_PROPOSAL\n'+json.dumps(proposal, ensure_ascii=False)+'\nEND_HERMES_IMAGE_PROPOSAL'
         parsed = parse_hermes_image_proposal(answer)
@@ -30,7 +28,6 @@ class ImageSelectionTests(unittest.TestCase):
             select_image_proposal(parsed, {**request, 'minimax_preferred':False})
 
     def test_image_marker_keeps_legacy_compatibility(self):
-        from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_image_proposal
         value = {'prompt':'blue sky', 'width':512, 'height':512, 'seed':42}
         def answer(marker): return marker+'\n'+json.dumps(value)+'\nEND_'+marker
         self.assertEqual(parse_hermes_image_proposal(answer('HERMES_IMAGE_PROPOSAL')), value)
@@ -74,6 +71,6 @@ class ImageSelectionTests(unittest.TestCase):
         with self.assertRaises(ValueError): select_image_proposal(old,self.request)
 
     def test_parser_validates_optional_explicit_flag(self):
-        def parse(value): return parse_hermes_flux_proposal('HERMES_FLUX_PROPOSAL\n'+json.dumps(value)+'\nEND_HERMES_FLUX_PROPOSAL')
+        def parse(value): return select_image_proposal(parse_hermes_image_proposal('HERMES_FLUX_PROPOSAL\n'+json.dumps(value)+'\nEND_HERMES_FLUX_PROPOSAL'), {})
         self.assertEqual(parse(self.proposal),self.proposal)
         with self.assertRaises(ValueError): parse({**self.proposal,'explicit_service':'yes'})
