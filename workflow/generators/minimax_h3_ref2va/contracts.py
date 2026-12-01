@@ -38,22 +38,22 @@ def validate_video_content(data):
             if abs(capture.get(cv2.CAP_PROP_FPS) - 24) > .01:
                 raise ValueError('입력 영상은 24fps여야 합니다.')
             count = 0
-            while count <= 124:
+            while count <= 345:
                 ok, frame = capture.read()
                 if not ok:
                     break
                 if frame is None or frame.shape[:2] != (480, 832):
                     raise ValueError('입력 영상 프레임이 올바르지 않습니다.')
                 count += 1
-            if count != 124:
-                raise ValueError('입력 영상은 정확히 124프레임이어야 합니다.')
+            if not 22 <= count <= 345:
+                raise ValueError('입력 영상은 22~345프레임이어야 합니다.')
         finally:
             capture.release()
 
 
 def validate_request(request):
     fields = {'action', 'prompt', 'images', 'edit_video', 'width', 'height', 'frames', 'steps', 'seed'}
-    if not isinstance(request, dict) or not fields <= set(request) or set(request)-fields-{'motion_repair_weight'} or request.get('action') != 'generate':
+    if not isinstance(request, dict) or not fields <= set(request) or set(request)-fields-{'motion_repair_weight','turbo'} or request.get('action') != 'generate':
         raise ValueError('Ref2VA 요청 필드가 올바르지 않습니다.')
     weight=request.get('motion_repair_weight',0)
     if type(weight) not in (int,float) or not 0 <= weight <= 1:
@@ -65,8 +65,11 @@ def validate_request(request):
         raise ValueError('참조 이미지는 0~9장이어야 합니다.')
     for image in request['images']:
         decode_reference_image(image)
-    if any(type(request[k]) is not int or request[k] != v for k, v in {'width': 832, 'height': 480, 'frames': 124, 'steps': 8}.items()):
-        raise ValueError('832×480, 124프레임, Turbo 8스텝 설정이 필요합니다.')
+    if any(type(request[k]) is not int or request[k] != v for k,v in {'width':832,'height':480}.items()) or type(request['frames']) is not int or request['frames'] not in range(124,346,17):
+        raise ValueError('832×480, 출력 124~345프레임(17프레임 간격)을 사용하세요.')
+    turbo=request.get('turbo',True)
+    if type(turbo) is not bool or type(request['steps']) is not int or not 1 <= request['steps'] <= 50 or (turbo and request['steps'] not in (4,8)):
+        raise ValueError('Turbo 사용 시 4 또는 8스텝, 미사용 시 1~50스텝을 사용하세요.')
     if type(request['seed']) is not int or not 0 <= request['seed'] <= 2147483647:
         raise ValueError('시드는 0~2147483647의 정수여야 합니다.')
     validate_video_content(decode_video_attachment(request['edit_video']))

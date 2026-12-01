@@ -4,8 +4,8 @@ from pathlib import Path
 
 
 def is_supported_self_attention_shape(shape):
-    """기존 허용 범위와 혼합 참조에서 관측된 45,985 토큰 형상."""
-    return len(shape) == 4 and shape[0] == 1 and (1 <= shape[1] <= 32768 or shape[1] == 45985) and shape[2:] == (56, 128)
+    """가변 길이 입력을 제한된 토큰 범위에서 처리한다. 실제 GPU 메모리는 별도 검사한다."""
+    return len(shape) == 4 and shape[0] == 1 and (1 <= shape[1] <= 131072) and shape[2:] == (56, 128)
 
 
 def install_contiguous_attention(attempt, torch):

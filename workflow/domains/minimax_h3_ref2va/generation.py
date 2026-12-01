@@ -25,6 +25,8 @@ class MiniMaxH3Ref2VAManager(ReferenceVideoGenerationManager):
 
     def validate_generation_runtime(self, saved_request_record=None):
         validate_runtime()
+        if saved_request_record is not None and saved_request_record.get('turbo',True) and not inspect_runtime().get('turbo_ready',False):
+            raise ValueError('Ref2VA Turbo LoRA 파일을 준비한 뒤 다시 시도하세요.')
         if saved_request_record and saved_request_record.get('motion_repair_weight', 0):
             from generators.minimax_h3.contracts import ROOT
             path=ROOT/'.model/minimax-h3-motion-loras/Motion_Repair_V2.safetensors'

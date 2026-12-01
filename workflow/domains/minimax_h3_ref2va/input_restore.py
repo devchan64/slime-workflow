@@ -36,6 +36,8 @@ def load_saved_input(root, job):
     request = {key: saved[key] for key in fields}
     if 'motion_repair_weight' in saved:
         request['motion_repair_weight']=saved['motion_repair_weight']
+    if 'turbo' in saved:
+        request['turbo']=saved['turbo']
     request.update(images=images, edit_video=base64.b64encode(content).decode('ascii'))
     validate_request(request)
     return {'id': job, 'request': request}

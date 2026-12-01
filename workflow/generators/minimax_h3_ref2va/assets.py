@@ -19,7 +19,7 @@ def inspect_runtime():
         records = current_files(FILES)
     except ValueError as error:
         return {'ready': False, 'missing': [str(error)], 'message': '준비 필요: ' + str(error)}
-    for path, size, _digest in [*records[1:6], *REF_FILES]:
+    for path, size, _digest in [*records[1:6], REF_FILES[0]]:
         if path.is_symlink() or not path.is_file() or path.stat().st_size != size:
             missing.append(path.name)
     for path in (PYTHON, SNAPSHOT / 'modular_model_index.json',
@@ -37,7 +37,9 @@ def inspect_runtime():
             missing.append('변환 로더 리비전')
     except OSError:
         missing.append('변환 로더 리비전')
-    return {'ready': not missing, 'missing': missing,
+    turbo_path,turbo_size,_=REF_FILES[1]
+    turbo_ready=not turbo_path.is_symlink() and turbo_path.is_file() and turbo_path.stat().st_size==turbo_size
+    return {'ready': not missing, 'missing': missing, 'turbo_ready':turbo_ready,
             'message': 'Ref2VA 파일 준비 완료 · 실행 시 SHA-256 검증' if not missing else '준비 필요: ' + ', '.join(missing)}
 
 

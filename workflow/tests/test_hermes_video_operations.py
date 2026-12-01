@@ -84,6 +84,22 @@ class HermesVideoOperationsTests(unittest.TestCase):
             with patch.object(video_operations,'make_hermes_video_source_manager',return_value=SimpleNamespace(job_storage_root=current_root_path)),patch('workflow.domains.hermes_agent.delegation_store.read_bounded_delegation_record',side_effect=[current_status_record,{'attempt':'a'*32},current_status_record,{'attempt':'b'*32}]):
                 with self.assertRaisesRegex(ValueError,'결과가 조회 중 변경'):video_operations.read_hermes_video_source_job('kimodo',current_job_identifier)
 
+    def test_video_source_frame_metadata_requires_valid_result(self):
+        import json
+        from types import SimpleNamespace
+        job='2026-11-18_00-00-00-12345678'
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);directory=root/job;attempt=directory/'attempts'/('a'*32);attempt.mkdir(parents=True)
+            (directory/'status.json').write_text(json.dumps({'status':'completed'}))
+            for filename in ('preview.mp4','output-000.png','frames.zip'):(attempt/filename).write_bytes(b'fixture')
+            with patch.object(video_operations,'make_hermes_video_source_manager',return_value=SimpleNamespace(job_storage_root=root)):
+                for frames,fps,valid in ((124,24,True),(124,0,False),(True,24,False),(124,'24',False),(124,float('nan'),False)):
+                    with self.subTest(frames=frames,fps=fps):
+                        (directory/'result.json').write_text(json.dumps({'attempt':'a'*32,'frames':frames,'fps':fps}))
+                        result=video_operations.read_hermes_video_source_job('minimax-h3-i2v',job)
+                        self.assertEqual('frame_count' in result,valid)
+                        if valid:self.assertEqual((result['frame_count'],result['frame_rate']),(124,24))
+
     def test_kimodo_source_links_reach_runtime_and_actual_file_handler(self):
         import json
         import threading

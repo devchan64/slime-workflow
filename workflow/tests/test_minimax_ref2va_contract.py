@@ -71,6 +71,39 @@ class Ref2VAContractTest(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 validate_request({**self.request, key: value})
 
+    def test_source_video_frame_boundaries(self):
+        from types import SimpleNamespace
+        from workflow.generators.minimax_h3_ref2va.contracts import validate_video_content
+        cv2 = SimpleNamespace(CAP_PROP_FRAME_WIDTH=1, CAP_PROP_FRAME_HEIGHT=2, CAP_PROP_FPS=3)
+        frame = SimpleNamespace(shape=(480, 832, 3))
+        class Capture:
+            def __init__(self, count): self.remaining = count
+            def isOpened(self): return True
+            def get(self, prop):
+                return {cv2.CAP_PROP_FRAME_WIDTH: 832, cv2.CAP_PROP_FRAME_HEIGHT: 480, cv2.CAP_PROP_FPS: 24}.get(prop, 0)
+            def read(self):
+                if not self.remaining: return False, None
+                self.remaining -= 1
+                return True, frame
+            def release(self): pass
+        for count in (21, 22, 109, 345, 346):
+            cv2.VideoCapture = lambda path: Capture(count)
+            with self.subTest(count=count), patch.dict('sys.modules', {'cv2': cv2}):
+                if 22 <= count <= 345: validate_video_content(b'video')
+                else:
+                    with self.assertRaises(ValueError): validate_video_content(b'video')
+
+    def test_output_frames_and_turbo_settings(self):
+        with patch('workflow.generators.minimax_h3_ref2va.contracts.validate_video_content'):
+            for frames in (124, 141, 345):
+                for turbo, steps in ((True, 4), (True, 8), (False, 1), (False, 50)):
+                    result = validate_request({**self.request, 'frames': frames, 'turbo': turbo, 'steps': steps})
+                    self.assertEqual((result['frames'], result['turbo'], result['steps']), (frames, turbo, steps))
+            self.assertTrue(validate_request(self.request).get('turbo', True))
+            for overrides in ({'frames': 125}, {'frames': 107}, {'frames': 362}, {'turbo': True, 'steps': 6}, {'turbo': False, 'steps': 51}, {'turbo': 'true'}):
+                with self.subTest(overrides=overrides), self.assertRaises(ValueError):
+                    validate_request({**self.request, **overrides})
+
     def test_motion_repair_weight_and_restore(self):
         import json
         from workflow.domains.image.three_reference_generation import save_three_reference_inputs
@@ -108,9 +141,9 @@ class Ref2VAIntegrationTest(unittest.TestCase):
 
     def test_contiguous_attention_accepts_prompt_length_variation_only_in_bounded_shape(self):
         from workflow.generators.minimax_h3_ref2va.contiguous_attention import is_supported_self_attention_shape
-        for length in (1, 2751, 29999, 31965, 32025, 32768, 45985):
+        for length in (1, 2751, 29999, 31965, 32025, 32768, 45985, 131072):
             self.assertTrue(is_supported_self_attention_shape((1,length,56,128)))
-        for shape in ((1,0,56,128),(1,32769,56,128),(1,45984,56,128),(1,45986,56,128),(2,32025,56,128),
+        for shape in ((1,0,56,128),(1,131073,56,128),(2,32025,56,128),
                       (1,32025,55,128),(1,32025,56,64),(32025,56,128)):
             self.assertFalse(is_supported_self_attention_shape(shape))
 
