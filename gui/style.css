@@ -1310,3 +1310,5 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent,#a8a5f4
 .auto-grow-textarea::after,.auto-grow-textarea > textarea {grid-area:1 / 1;width:100%;min-width:0;min-height:5rem;font:inherit;font-size:1rem;line-height:1.5;box-sizing:border-box;padding:.55rem .8rem;border:1px solid;white-space:pre-wrap;overflow-wrap:anywhere}
 .auto-grow-textarea::after {content:attr(data-value) " ";visibility:hidden;pointer-events:none}
 .auto-grow-textarea > textarea {resize:none;overflow:hidden}
+
+.history-cleanup button:not(:disabled) {color:var(--text, #eee)}

@@ -157,7 +157,7 @@ def describe_cleanup_excluding_blocked(current_storage_root, current_job_targets
             current_blocked_records.append({'path':current_relative_path,'status':'unknown','reason':str(current_target_error)})
     return {'job_count':len(current_eligible_records),'jobs':current_eligible_records,'excludes_blocked':True,
             'blocked_jobs':current_blocked_records,'can_reset':bool(current_eligible_records),
-            'scope':GENERATION_CLEANUP_SCOPE_TEXT,
+            'scope':GENERATION_CLEANUP_SCOPE_TEXT.replace('실행·대기 중에는 삭제할 수 없습니다.', '실행·대기 중인 작업은 제외합니다.'),
             'notice':'삭제 가능한 종료 작업만 삭제합니다. 실행·대기 중이거나 검증할 수 없는 작업과 해당 이력은 보존합니다. 목록에서 숨긴 작업도 검사합니다.'}
 
 

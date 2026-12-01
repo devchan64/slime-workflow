@@ -1,5 +1,6 @@
 """MiniMax H3 영상 편집을 공용 관리·GPU 대기열 계약에 연결한다."""
 from workflow.common.reference_video_generation import ReferenceVideoGenerationManager
+from workflow.common.selective_generation_cleanup import SelectiveGenerationCleanup
 from workflow.common.video_attachment_verification import verify_saved_video_attachments
 from workflow.generators.minimax_h3_ref2va.assets import inspect_runtime
 from workflow.generators.minimax_h3_ref2va.contracts import JOB_STORAGE, PYTHON, save_video_input, validate_request
@@ -11,7 +12,7 @@ def validate_runtime():
         raise ValueError(status['message'])
 
 
-class MiniMaxH3Ref2VAManager(ReferenceVideoGenerationManager):
+class MiniMaxH3Ref2VAManager(SelectiveGenerationCleanup, ReferenceVideoGenerationManager):
     def __init__(self):
         super().__init__('/minimax-h3-ref2va', JOB_STORAGE,
                          'workflow/generators/minimax_h3_ref2va/worker.py',

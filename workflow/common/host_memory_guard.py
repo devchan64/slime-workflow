@@ -8,6 +8,7 @@ import time
 HOST_MEMORY_RESERVE_KIB = 6 * 1024 * 1024
 HOST_WORKER_MINIMUM_RSS_KIB = 8 * 1024 * 1024
 HOST_MEMORY_POLL_SECONDS = 0.2
+HOST_GROUP_READ_ATTEMPTS = 10
 
 
 def report_process_memory_breakdown(current_pid):
@@ -93,13 +94,23 @@ def monitor_animate_host_memory(current_worker_process, current_stop_event, curr
                     current_reserve_kib = 3 * 1024 * 1024
             current_host_read_complete = True
             if current_include_group:
-                try:
-                    current_worker_rss_kib = read_worker_group_rss_kib(current_worker_process.pid)
-                except (OSError, ValueError):
-                    # 리더가 종료하며 메모리 필드가 사라지는 짧은 구간을 재확인한다.
-                    if current_stop_event.wait(0.1) or current_worker_process.poll() is not None:
-                        return
-                    current_worker_rss_kib = read_worker_group_rss_kib(current_worker_process.pid)
+                # /proc 항목은 프로세스 생성·종료 중 잠시 불완전할 수 있다.
+                # 재시도 중에도 시스템 여유를 확인하며, 부족하면 RSS 확인 없이 보수적으로 중단한다.
+                for current_attempt in range(HOST_GROUP_READ_ATTEMPTS):
+                    try:
+                        current_worker_rss_kib = read_worker_group_rss_kib(current_worker_process.pid)
+                        break
+                    except (OSError, ValueError):
+                        if current_attempt == HOST_GROUP_READ_ATTEMPTS - 1:
+                            raise
+                        if current_stop_event.wait(HOST_MEMORY_POLL_SECONDS) or current_worker_process.poll() is not None:
+                            return
+                        current_available_kib = read_memory_field_kib('/proc/meminfo', 'MemAvailable')
+                        if current_swap_aware:
+                            current_swap_free_kib = read_memory_field_kib('/proc/meminfo', 'SwapFree')
+                            current_reserve_kib = (3 if current_swap_free_kib >= 2 * 1024 * 1024 else 6) * 1024 * 1024
+                        if current_available_kib < current_reserve_kib:
+                            raise ValueError(f'프로세스 메모리 재확인 중 시스템 여유 부족: {current_available_kib // 1024} MiB (기준 {current_reserve_kib // 1024} MiB)')
             else:
                 try:
                     current_worker_rss_kib = read_memory_field_kib(f'/proc/{current_worker_process.pid}/status', 'VmRSS')

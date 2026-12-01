@@ -211,15 +211,44 @@ class HostMemoryGuardTests(unittest.TestCase):
         self.assertEqual(result, {})
         kill.assert_not_called()
 
+    def test_temporary_group_read_failure_recovers(self):
+        worker = Mock(pid=1234)
+        worker.poll.return_value = None
+        stop = Mock()
+        stop.is_set.side_effect = [False, True]
+        stop.wait.return_value = False
+        result = {}
+        with patch.object(guard_module, 'read_memory_field_kib', return_value=10 * 1024 * 1024), \
+             patch.object(guard_module, 'read_worker_group_rss_kib', side_effect=[ValueError('VmRSS 누락'), ValueError('VmRSS 누락'), 1024]) as read, \
+             patch.object(guard_module.os, 'killpg') as kill:
+            guard_module.monitor_animate_host_memory(worker, stop, result, True)
+        self.assertEqual(read.call_count, 3)
+        self.assertEqual(result, {})
+        kill.assert_not_called()
+
+    def test_low_memory_during_group_read_retry_stops_worker(self):
+        worker = Mock(pid=1234)
+        worker.poll.return_value = None
+        result = {}
+        with patch.object(guard_module, 'read_memory_field_kib', side_effect=[10 * 1024 * 1024, 1024]), \
+             patch.object(guard_module, 'HOST_MEMORY_POLL_SECONDS', 0), \
+             patch.object(guard_module, 'read_worker_group_rss_kib', side_effect=ValueError('VmRSS 누락')), \
+             patch.object(guard_module.Path, 'read_text', return_value='State: S (sleeping)\n'), \
+             patch.object(guard_module.os, 'killpg') as kill:
+            guard_module.monitor_animate_host_memory(worker, threading.Event(), result, True)
+        self.assertIn('시스템 여유 부족', result['error'])
+        kill.assert_called_once_with(1234, signal.SIGKILL)
+
     def test_persistent_group_read_failure_still_fails_closed(self):
         worker = Mock(pid=1234)
         worker.poll.return_value = None
         result = {}
-        with patch.object(guard_module, 'read_memory_field_kib', return_value=1024), \
+        with patch.object(guard_module, 'read_memory_field_kib', return_value=10 * 1024 * 1024), \
+             patch.object(guard_module, 'HOST_MEMORY_POLL_SECONDS', 0), \
              patch.object(guard_module, 'read_worker_group_rss_kib', side_effect=ValueError('VmRSS 누락')) as read, \
              patch.object(guard_module.Path, 'read_text', return_value='State: S (sleeping)\n'), \
              patch.object(guard_module.os, 'killpg') as kill:
             guard_module.monitor_animate_host_memory(worker, threading.Event(), result, True)
-        self.assertEqual(read.call_count, 2)
+        self.assertEqual(read.call_count, guard_module.HOST_GROUP_READ_ATTEMPTS)
         self.assertIn('감시 실패', result['error'])
         kill.assert_called_once_with(1234, signal.SIGKILL)
