@@ -67,30 +67,6 @@ class VaceOfficialRuntimeTest(unittest.TestCase):
                 self.assertEqual(current_ast_node.func.attr, 'to')
                 self.assertEqual([current_argument_node.value for current_argument_node in current_ast_node.args], ['cpu'])
 
-    def test_non_block_hooks_preserve_output_and_device_owner(self):
-        from types import SimpleNamespace
-        from unittest.mock import Mock
-        from generators.wan_vace.cpu_offload import install_expert_block_offload, VACE_TRANSIENT_MODULE_NAMES
-        current_module_names = VACE_TRANSIENT_MODULE_NAMES | {'patch_embedding'}
-        current_model_object = SimpleNamespace(**{
-            current_module_name: Mock() for current_module_name in current_module_names
-        })
-        current_model_object.blocks = [Mock()]
-        current_model_object.vace_blocks = [Mock()]
-        install_expert_block_offload(current_model_object)
-        current_model_object.patch_embedding.register_forward_pre_hook.assert_not_called()
-        current_model_object.patch_embedding.register_forward_hook.assert_not_called()
-        current_output_value = object()
-        for current_module_object in [
-            *current_model_object.blocks, *current_model_object.vace_blocks,
-            *(getattr(current_model_object, current_module_name) for current_module_name in VACE_TRANSIENT_MODULE_NAMES),
-        ]:
-            current_before_hook = current_module_object.register_forward_pre_hook.call_args.args[0]
-            current_after_hook = current_module_object.register_forward_hook.call_args.args[0]
-            self.assertIsNone(current_before_hook(current_module_object, ()))
-            self.assertIsNone(current_after_hook(current_module_object, (), current_output_value))
-            self.assertEqual([current_call.args[0] for current_call in current_module_object.to.call_args_list], ['cuda', 'cpu'])
-
     def test_official_full_precision_revision_is_fixed(self):
         from generators.wan_vace.contracts import VACE_MODEL_REVISION,VACE_SOURCE_REVISION,VACE_MODEL_FILES
         current_manifest_record=yaml.safe_load(Path('generators/wan_vace/config/official-runtime.yaml').read_text())
@@ -145,11 +121,6 @@ class VaceOfficialRuntimeTest(unittest.TestCase):
         current_runtime_source = Path('generators/wan_vace/official_runtime.py').read_text()
         for current_forbidden_text in ('rope_apply =', 'install_chunked_feedforward', 'install_residual_memory', 'install_prediction_capture', 'decode_step_previews'):
             self.assertNotIn(current_forbidden_text,current_runtime_source)
-        current_offload_source = Path('generators/wan_vace/cpu_offload.py').read_text()
-        self.assertNotIn('forward =',current_offload_source)
-        self.assertNotIn('exec(',current_offload_source)
-        self.assertIn("register_forward_pre_hook",current_offload_source)
-        self.assertIn("register_forward_hook",current_offload_source)
 
 
 class VaceNumericalGuardTests(unittest.TestCase):

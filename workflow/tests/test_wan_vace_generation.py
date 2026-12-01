@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from PIL import Image
-from generators.wan_vace.contracts import validate_vace_request, locate_expert_switch, VACE_DEFAULT_SETTINGS
+from generators.wan_vace.contracts import validate_vace_request, VACE_DEFAULT_SETTINGS
 from workflow.common.management_gateway import resolve_management_command
 
 
@@ -69,12 +69,6 @@ class VaceVideoContractTests(unittest.TestCase):
             (current_job_path / 'request.json').write_text(json.dumps({'frames': 21}))
             with self.assertRaisesRegex(ValueError, 'Q4'):
                 identify_execution_command(['python', 'generators/wan_vace/worker.py'], current_job_path, 'gtt')
-
-    def test_boundary_is_sigma_not_step_ratio(self):
-        self.assertEqual(locate_expert_switch([1,.95,.875,.8,.4,0]),3)
-        self.assertEqual(locate_expert_switch([1,.1,0]),1)
-        for current_sigma_values in ([1,.9,0],[.8,.4,0]):
-            with self.assertRaises(ValueError):locate_expert_switch(current_sigma_values)
 
     def test_restore_inputs_and_model_readiness(self):
         import hashlib, json

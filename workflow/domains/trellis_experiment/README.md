@@ -30,7 +30,7 @@ python3 workflow/domains/trellis_experiment/verify_model.py
 
 추가 CPU 적재 검사: 로컬 DINOv2 소스에서 `pretrained=False`로 모델을 구성하고 해시를 확인한 로컬 가중치를 `torch.load(..., weights_only=True)`와 strict state-dict 검사로 적재했다. 304,372,736개 파라미터의 유한값을 확인했다. 기본 `torch.hub`의 가중치 경로 인자는 읽기 전용 사용자 캐시에 쓰려고 해 실패했으며, 위 명시적 적재로 성공했다. TRELLIS 파이프라인에 이 적재 방식을 연결하거나 인코더의 이미지 출력은 아직 검사하지 않았다. CPU 적재는 GPU 추론 성공이나 3D 결과의 수치 안정성을 뜻하지 않는다.
 
-후속 연결: `offline_loader.py`가 동일한 해시·strict 검사를 거쳐 TRELLIS 인코더 초기화를 로컬 가중치로 대체한다. 독립 호출에서 DINOv2 적재를 확인했다. 공식 전체 파이프라인 적재를 GPU가 없는 격리 환경에서 시험했으나 메시 디코더의 FlexiCubes가 초기화 시 CUDA 장치를 요구해 실패했다. 공식 기본 로더는 이 오류를 포착해 Hub 경로를 재시도하며 원래 원인을 가리므로, 별도 로컬 전용 로더는 파일의 존재와 경로를 확인하고 초기 오류를 그대로 전달한다. CPU 시험에서 실제 `No CUDA GPUs are available` 오류가 전달됨을 확인했다. GPU에서 전체 파이프라인을 적재한 것은 아니며 공용 GPU 대기열에 실험 작업을 연결하고 수치 경계 검사 및 상업적 의존성 감사를 마친 뒤 시험해야 한다.
+후속 연결 당시 `offline_loader.py`가 동일한 해시·strict 검사를 거쳐 TRELLIS 인코더 초기화를 로컬 가중치로 대체했다. 독립 호출에서 DINOv2 적재를 확인했다. 공식 전체 파이프라인 적재를 GPU가 없는 격리 환경에서 시험했으나 메시 디코더의 FlexiCubes가 초기화 시 CUDA 장치를 요구해 실패했다. 공식 기본 로더는 이 오류를 포착해 Hub 경로를 재시도하며 원래 원인을 가리므로, 별도 로컬 전용 로더는 파일의 존재와 경로를 확인하고 초기 오류를 그대로 전달했다. CPU 시험에서 실제 `No CUDA GPUs are available` 오류가 전달됨을 확인했다. 이후 TRELLIS 1 생성 진입점을 폐기하면서 실행 전용 로더도 제거했다. 현재 파일의 모델 경로 확인 기능은 보존·검증에 사용한다.
 
 GPU 대체 연산 검사: 공용 대기열에 `trellis-experiment` 서비스(실측 전 32768 MiB 예약, GPU 단독 실행)를 추가하고 `queue_probe.py`로 ROCm 검사를 등록했다. `.tmp/trellis-experiment/gpu-probe-43b4de070cdf4530934d477cb28d5549`의 상태는 완료이며 로그의 장치는 `cuda`(ROCm PyTorch 장치명), 테스트 결과는 11/11이다. 작은 합성 입력에 대한 희소 합성곱, 어텐션, 배치 정규화 등의 기준 비교이며 실제 TRELLIS 추론·다중 이미지 품질·대표 크기 수치 안정성을 보장하지 않는다. 초기 메모리 예약은 실험값이 아니라 보수적 설정이다.
 

@@ -24,7 +24,6 @@ VACE_MODEL_FILES = {
 }
 VACE_DEFAULT_SETTINGS = {'mode': 'reference', 'frames': 21, 'steps': 20, 'seed': 42, 'flow_shift': 12.0, 'guidance_scale': 5.0, 'reference_strength': 1.0, 'lora_mode': 'none'}
 VACE_MAXIMUM_SEED_VALUE = 2147483647
-VACE_EXPERT_BOUNDARY = 0.875
 VACE_INPUT_MODES = ('text', 'reference', 'first_frame', 'video_edit', 'video_condition', 'pose')
 
 
@@ -175,11 +174,3 @@ def validate_vace_request(current_request_record):
         from generators.wan_vace.video_edit import validate_edit_inputs
         validate_edit_inputs(current_request_record, ('pose_video',))
     return {**current_request_record, 'prompt': current_request_record['prompt'].strip(), 'tag': 'wan22-vace', 'model_profile': current_request_record.get('model_profile', 'official-bf16-resident-v1')}
-
-
-def locate_expert_switch(current_sigma_values):
-    """제작자 t >= 875 고노이즈 조건을 sigma >= 0.875로 적용한다."""
-    current_switch_index = sum(float(current_sigma_value) >= VACE_EXPERT_BOUNDARY for current_sigma_value in current_sigma_values[:-1])
-    if not 0 < current_switch_index < len(current_sigma_values) - 1:
-        raise ValueError('현재 스케줄은 고·저노이즈 양쪽 단계를 포함하지 않습니다. 스텝·Shift를 조정하세요.')
-    return current_switch_index

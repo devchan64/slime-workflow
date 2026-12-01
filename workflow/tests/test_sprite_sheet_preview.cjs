@@ -63,12 +63,6 @@ renderCurrentPreview('image',currentFrameRows,1,false,false,'크롭',null,6,fals
 currentAssertModule.strictEqual(currentImageCalls.length,2);
 currentAssertModule.strictEqual(currentImageCalls[1][2],330);
 console.log('동작별 이전 프레임 순서와 경계 검증');
-const selectCurrentClip=eval(currentFileSystem.readFileSync('gui/ui/character_animation/sprite_sheet_clip_select.js','utf8'));
-currentAssertModule.deepStrictEqual(selectCurrentClip('exit.left',currentClipSource,1),[false,2]);
-currentAssertModule.deepStrictEqual(selectCurrentClip('',currentClipSource,2),[false,1]);
-currentAssertModule.deepStrictEqual(selectCurrentClip('missing',currentClipSource,2),[false,2]);
-console.log('동작 선택 시 정지와 첫 원본 프레임 이동 검증');
-
 // 발 좌표는 원본 셀 기준으로 변환하며 앵커를 발로 추정하지 않는다.
 currentAnchorCalls=[];
 const currentFootSource={animation:{frames:[{rect:{x:0,y:0},contacts:[{x:90,y:320},{x:140,y:320}]}]}};

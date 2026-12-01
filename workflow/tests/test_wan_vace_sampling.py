@@ -5,7 +5,6 @@ try:
     from diffusers import FlowMatchEulerDiscreteScheduler
 except ImportError:
     torch = None
-from generators.wan_vace.contracts import locate_expert_switch
 
 
 @unittest.skipIf(torch is None, '모델 .venv에서 실행하는 텐서 계약 검사')
@@ -15,7 +14,10 @@ class VaceSamplingContractTests(unittest.TestCase):
             current_flow_scheduler=FlowMatchEulerDiscreteScheduler(num_train_timesteps=1000,shift=12,use_dynamic_shifting=False)
             current_flow_scheduler.set_timesteps(current_step_count)
             current_sigma_values=current_flow_scheduler.sigmas
-            current_switch_index=locate_expert_switch(current_sigma_values)
+            self.assertTrue(torch.equal(current_flow_scheduler.timesteps >= 875, current_sigma_values[:-1] >= .875))
+            current_switch_index=int((current_flow_scheduler.timesteps >= 875).sum())
+            self.assertGreater(current_switch_index,0)
+            self.assertLess(current_switch_index,current_step_count)
             self.assertTrue(torch.all(current_flow_scheduler.timesteps[:current_switch_index]>=875))
             self.assertTrue(torch.all(current_flow_scheduler.timesteps[current_switch_index:]<875))
             self.assertEqual(len(current_sigma_values),current_step_count+1)
