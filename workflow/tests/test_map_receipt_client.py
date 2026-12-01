@@ -4,7 +4,7 @@ import json
 import unittest
 from urllib.parse import parse_qs, urlsplit
 from unittest.mock import patch
-from workflow.domains.map_assets.database_client import read_content_map_change_receipt
+from workflow.domains.map_assets.database_client import read_content_map_receipt_by_hash
 
 
 class MapReceiptClientTests(unittest.TestCase):
@@ -25,7 +25,7 @@ class MapReceiptClientTests(unittest.TestCase):
         current_payload_value={'requestId':'test id&한글','expectedGeneration':3,'documents':[{'path':'test.yaml','revision':1,'document':{'data':'한글'}}]}
         current_expected_hash=hashlib.sha256(json.dumps(current_payload_value,sort_keys=True,ensure_ascii=False,allow_nan=False).encode()).hexdigest()
         with patch('workflow.domains.map_assets.database_client.execute_content_api_request',return_value={'state':'matched'}) as current_request_mock:
-            current_result_record=read_content_map_change_receipt(current_payload_value)
+            current_result_record=read_content_map_receipt_by_hash(current_payload_value['requestId'],current_expected_hash)
         current_test_case.assertEqual(current_result_record['state'],'matched')
         current_test_case.assertEqual(current_result_record['request_sha256'],current_expected_hash)
         current_call_arguments=current_request_mock.call_args.args
@@ -59,17 +59,17 @@ class MapReceiptClientTests(unittest.TestCase):
         current_test_case.assertIn('map-assets',[current_record['service'] for current_record in current_service_records])
 
     def test_bad_input_or_response_fails_closed(current_test_case):
-        current_payload_value={'requestId':'id','expectedGeneration':1,'documents':[{}]}
+        current_request_id, current_hash = 'id', 'a'*64
         for current_response_record in ({}, {'state':'unknown'}, {'state':'matched','extra':True}, {'state':None}):
             with current_test_case.subTest(response=current_response_record), patch('workflow.domains.map_assets.database_client.execute_content_api_request',return_value=current_response_record):
-                with current_test_case.assertRaises(ValueError):read_content_map_change_receipt(current_payload_value)
-        for current_invalid_payload in ({}, {**current_payload_value,'expectedGeneration':True}, {**current_payload_value,'documents':[]}, {**current_payload_value,'documents':[float('nan')]}):
-            with current_test_case.subTest(payload=current_invalid_payload), patch('workflow.domains.map_assets.database_client.execute_content_api_request') as current_request_mock:
-                with current_test_case.assertRaises(ValueError):read_content_map_change_receipt(current_invalid_payload)
+                with current_test_case.assertRaises(ValueError):read_content_map_receipt_by_hash(current_request_id,current_hash)
+        for current_invalid_id,current_invalid_hash in (('',current_hash),('x'*181,current_hash),('id','INVALID'),('id',None)):
+            with current_test_case.subTest(request_id=current_invalid_id,request_hash=current_invalid_hash), patch('workflow.domains.map_assets.database_client.execute_content_api_request') as current_request_mock:
+                with current_test_case.assertRaises(ValueError):read_content_map_receipt_by_hash(current_invalid_id,current_invalid_hash)
                 current_request_mock.assert_not_called()
         for current_state_name in ('not_found','mismatch'):
             with patch('workflow.domains.map_assets.database_client.execute_content_api_request',return_value={'state':current_state_name}):
-                current_test_case.assertEqual(read_content_map_change_receipt(current_payload_value)['state'],current_state_name)
+                current_test_case.assertEqual(read_content_map_receipt_by_hash(current_request_id,current_hash)['state'],current_state_name)
 
 
 if __name__=='__main__':unittest.main()

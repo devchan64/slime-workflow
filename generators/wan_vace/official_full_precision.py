@@ -1,9 +1,9 @@
-"""고정된 공식 VACE 비양자화 전문가의 준비·GPU 로딩 도구.
+"""고정된 공식 VACE 비양자화 전문가의 무결성 검증과 GPU 로딩.
 """
 from pathlib import Path
 import hashlib
 
-from generators.wan_vace.contracts import VACE_WORKSPACE_ROOT, VACE_ENCODER_IDENTIFIER, VACE_ENCODER_REVISION
+from generators.wan_vace.contracts import VACE_WORKSPACE_ROOT
 
 VACE_FULL_PRECISION_FILES = {
     'high': ('high_noise_model/diffusion_pytorch_model.safetensors', 34675325000,
@@ -29,19 +29,6 @@ def verify_full_precision_file(current_expert_name):
         if hashlib.file_digest(current_file_stream, 'sha256').hexdigest() != expected_file_hash:
             raise ValueError(f'공식 전문가 SHA-256 불일치: {current_expert_name}')
     return current_expert_path
-
-
-def download_full_precision_file(current_expert_name):
-    from workflow.common.model_http_download import download_verified_http
-    current_expert_path = get_full_precision_path(current_expert_name)
-    current_remote_name, expected_file_size, expected_file_hash = VACE_FULL_PRECISION_FILES[current_expert_name]
-    current_expert_path.parent.mkdir(parents=True, exist_ok=True)
-    current_remote_url = f'https://huggingface.co/{VACE_ENCODER_IDENTIFIER}/resolve/{VACE_ENCODER_REVISION}/{current_remote_name}'
-    download_verified_http(current_remote_url, current_expert_path, expected_file_hash,
-                           'wan-vace/full-precision-' + current_expert_name,
-                           current_partial_path=current_expert_path.with_suffix('.partial'),
-                           expected_total_bytes=expected_file_size)
-    return verify_full_precision_file(current_expert_name)
 
 
 def assign_vace_bf16_weight(current_setter_function, current_model_object, current_tensor_name, current_file_tensor, current_torch_module):

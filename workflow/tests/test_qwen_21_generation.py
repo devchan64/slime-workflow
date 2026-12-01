@@ -12,10 +12,8 @@ from workflow.domains.image.three_reference_generation import save_three_referen
 
 
 class QwenPlainGenerationTests(unittest.TestCase):
-    def test_retired_runtime_rejects_inference_and_download(self):
-        from generators.image.qwen_21_runtime import download_qwen_model_assets, execute_qwen_reference_generation
-        with self.assertRaisesRegex(RuntimeError, '라이선스'):
-            execute_qwen_reference_generation(None, None, None)
+    def test_retired_runtime_rejects_download(self):
+        from generators.image.qwen_21_runtime import download_qwen_model_assets
         with self.assertRaisesRegex(RuntimeError, '라이선스'):
             download_qwen_model_assets()
         from workflow.domains.image.expression_generation import download_expression_adapter

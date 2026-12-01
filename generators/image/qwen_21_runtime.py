@@ -12,15 +12,6 @@ def reject_retired_qwen_usage():
     raise RuntimeError('Qwen 2.1은 라이선스 사유로 사용이 중단되었습니다. 기존 이력만 조회할 수 있습니다.')
 
 
-
-
-
-
 def download_qwen_model_assets():
-    """공식 비양자화 스냅샷을 기존 로컬 모델 경로에 준비한다."""
-    reject_retired_qwen_usage()
-
-
-def execute_qwen_reference_generation(current_job_root, current_request_record, reference_image_paths):
-    """로컬 모델만 로드하며 실패 시 다른 모델로 대체하지 않는다."""
+    """이전 모델 준비 요청을 거절한다."""
     reject_retired_qwen_usage()

@@ -1,6 +1,5 @@
 """Wan 2.1 Fun 1.3B 가중치와 참조 인코더의 고정 출처 및 무결성 검증."""
 import hashlib
-import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -50,21 +49,3 @@ def validate_wan13_generation_assets():
     current_revision_path = FUN_RUNTIME_DIRECTORY / 'ComfyUI/PINNED_REVISION'
     if not FUN_PYTHON_EXECUTABLE.is_file() or not current_revision_path.is_file() or current_revision_path.read_text().strip() != 'b8730510db30c8858e1e5d8e126ef19eac395560':
         raise ValueError('Wan Fun ROCm 실행 환경을 먼저 준비하세요.')
-
-
-def download_wan13_model_files():
-    os.environ['HF_HUB_DISABLE_XET'] = '1'
-    import huggingface_hub.constants as current_hub_constants
-    current_hub_constants.HF_HUB_DISABLE_XET = True
-    from workflow.common.model_huggingface_download import tracked_hf_hub_download
-    for current_file_name, (current_file_size, current_file_hash) in WAN13_MODEL_FILES.items():
-        current_file_path = WAN13_MODEL_DIRECTORY / current_file_name
-        if not verify_wan13_model_file(current_file_path, current_file_size, current_file_hash):
-            if current_file_path.exists():
-                raise ValueError(f'기존 모델 파일의 크기 또는 해시가 다릅니다: {current_file_name}')
-            current_repository_name = WAN13_CLIP_REPOSITORY_NAME if current_file_name.startswith('split_files/') else WAN13_REPOSITORY_NAME
-            current_revision_hash = WAN13_CLIP_REVISION_HASH if current_file_name.startswith('split_files/') else WAN13_REVISION_HASH
-            tracked_hf_hub_download(repo_id=current_repository_name, revision=current_revision_hash,
-                                    filename=current_file_name, local_dir=WAN13_MODEL_DIRECTORY)
-            if not verify_wan13_model_file(current_file_path, current_file_size, current_file_hash):
-                raise ValueError(f'다운로드한 모델 파일의 크기 또는 해시가 다릅니다: {current_file_name}')

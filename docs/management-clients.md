@@ -713,14 +713,14 @@ GUI 결과 조회와 CLI `status`의 `audio_stems`로 MR·보컬을 조회합니
 `SLIME_CONTENT_STORAGE=database`일 때 빌보드 공용 속성·맵 편집·빌보드 크롭·축소는 콘텐츠 API에 저장한다. 이미지 파일은 에셋 저장소에 유지한다. 아래 로컬 전환 검증과 배포 환경의 CDN 게시 절차를 구분한다.
 
 - `map-assets database-seed --payload-file <파일>`: `assetRoot` 절대 경로와 `publicAssetPrefix` 정적 게시 경로를 받는다. 등록 이미지 해시를 검사하고 최초 빌보드 시드와 맵 시드를 전달한다. 이미지 파일을 DB로 복사하지 않는다.
-- `map-assets database-status --payload-file <빈 객체 파일>`: DB 세대와 파일 스냅샷 완료 세대를 조회한다.
-- `map-assets database-snapshot --payload-file <빈 객체 파일>`: 변경이 있으면 새 파일 세대를 완성하고 manifest를 공개한다. 외부에서 수정한 이전 스냅샷은 덮어쓰지 않는다.
+- `map-assets database-status --payload-file <빈 객체 파일>`: 콘텐츠 DB와 원장 동기화 상태를 조회한다.
+- `map-assets database-snapshot --payload-file <빈 객체 파일>`: 기존 명령 이름으로 원장 동기화를 실행한다. `database-sync`와 같은 동작이며 세대별 파일 스냅샷은 생성하지 않는다.
 
 게이트웨이는 `SLIME_CONTENT_SERVICE_ORIGIN`, `SLIME_CONTENT_SERVICE_SECRET_FILE`, `SLIME_CONTENT_SNAPSHOT_ROOT`를 사용한다. 비밀값은 환경변수에 넣지 않고 비밀 파일 경로만 지정한다. 신규 개발 편집 연결은 slime-assets의 `asset_service.api:ASSET_INTERNAL_API_APP`을 사용하며 공개 ingress에 노출하지 않는다. 에셋 DB의 별도 마이그레이션과 런타임 역할 준비는 해당 저장소의 database/README.md 및 asset_service/README.md를 따른다. 기존 backend API는 이전 연결의 호환 구현이며 신규 독립 에셋 서비스 실행 대상이 아니다.
 
 주기 실행은 `python workflow/maintenance/content_snapshot_worker.py --server <관리 게이트웨이 주소> --interval 60`이다. GUI와 독립된 프로세스이며 공용 게이트웨이 명령을 호출한다. `--once`는 같은 경로로 한 번 실행한다. 실행 로그는 `.tmp/content-snapshot-worker/worker.log`에 일별 회전·7일 보관하고 5초 heartbeat를 기록한다. 자동 시작 기능은 없으므로 독립 실행기를 명시적으로 시작한다.
 
-스냅샷 복구는 `map-assets database-restore --payload-file <요청 파일>`로 실행합니다. 요청은 `{"snapshotRoot":"/절대/스냅샷/경로"}`입니다. `current.yaml`이 지정한 파일들의 해시·세대·에셋 순서·맵 revision을 검증한 뒤 빈 콘텐츠 DB에만 에셋과 맵을 한 트랜잭션으로 복구합니다. 같은 입력 재시도는 같은 결과를 반환하며 기존 운영 데이터가 있는 DB를 덮어쓰지 않습니다. 복구 후 세대는 원본보다 증가하고 새 스냅샷 게시 대상이 됩니다. 이미지 파일은 복구 명령이 복사하지 않으므로 등록된 이미지 원본을 별도로 보존해야 합니다. 복구 검증은 격리 DB에서 수행하며 실제 서비스 DB에는 복구를 실행하지 않습니다.
+`map-assets database-restore`는 폐기되어 파일 스냅샷을 읽거나 DB에 복구하지 않는다. 보관된 스냅샷은 전환 자료이며, 현재 복구 작업에 이 명령을 사용하지 않는다.
 
 백엔드 스키마 준비는 관리자 DB 연결로 `python -m app.content_database_admin --writer-role <관리 역할> --reader-role <게임 조회 역할>`을 실행합니다. 두 역할은 미리 생성한 서로 다른 비관리자 역할이어야 합니다. 관리 API에는 쓰기 역할, 게임 서버에는 읽기 역할의 DB 연결을 설정합니다. 이 명령은 콘텐츠 스키마에만 권한을 부여하며 서비스 역할에 DDL 권한이나 감사 기록 수정·삭제 권한을 부여하지 않습니다. 운영 스키마에 자동 적용하지 않으며 롤아웃 전에 명시적으로 수행합니다.
 

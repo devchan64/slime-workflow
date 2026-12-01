@@ -57,22 +57,6 @@ def execute_content_api_request(current_http_method,current_relative_route,curre
         raise RuntimeError(f'콘텐츠 API 연결 실패: {current_service_origin} · {current_transport_error.reason}. 콘텐츠 API를 먼저 실행하고 연결 설정(serviceOrigin)을 확인한 뒤 관리도구를 다시 시작하세요.') from current_transport_error
 
 
-def read_content_map_change_receipt(current_request_payload):
-    """저장 요청을 재전송하지 않고 같은 입력의 DB 접수 기록만 확인한다."""
-    import hashlib
-    if not isinstance(current_request_payload,dict) or set(current_request_payload)!={'requestId','expectedGeneration','documents'}:
-        raise ValueError('맵 변경 원본 요청이 필요합니다.')
-    current_request_identifier=current_request_payload['requestId']
-    if not isinstance(current_request_identifier,str) or not 1<=len(current_request_identifier)<=180 or type(current_request_payload['expectedGeneration']) is not int or not isinstance(current_request_payload['documents'],list) or not 1<=len(current_request_payload['documents'])<=10:
-        raise ValueError('맵 변경 요청 형식 오류')
-    try:
-        current_request_bytes=json.dumps(current_request_payload,sort_keys=True,ensure_ascii=False,allow_nan=False).encode()
-    except (ValueError,TypeError) as current_serialization_error:
-        raise ValueError('맵 변경 요청 직렬화 오류') from current_serialization_error
-    current_request_hash=hashlib.sha256(current_request_bytes).hexdigest()
-    return read_content_map_receipt_by_hash(current_request_identifier,current_request_hash)
-
-
 def read_content_map_receipt_by_hash(current_request_identifier,current_request_hash):
     """보관한 요청 ID·해시로 DB 기록만 읽는다. 저장이나 재접수는 하지 않는다."""
     import re

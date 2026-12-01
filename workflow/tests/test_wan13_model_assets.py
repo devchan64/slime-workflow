@@ -20,7 +20,7 @@ class Wan13ModelAssetsTests(unittest.TestCase):
             with patch.object(prepare_worker, 'FUN_JOB_STORAGE', root), \
                  patch('sys.argv', ['prepare_worker', '--job-dir', str(job)]), \
                  patch.object(prepare_worker, 'setup_fun_rocm_environment') as setup, \
-                 patch.object(wan13_model_assets, 'download_wan13_model_files') as download, \
+                 patch('workflow.common.model_huggingface_download.tracked_hf_hub_download') as download, \
                  patch.object(prepare_worker.traceback, 'print_exc'):
                 with self.assertRaisesRegex(ValueError, '폐기'):
                     prepare_worker.run_fun_prepare_worker()
