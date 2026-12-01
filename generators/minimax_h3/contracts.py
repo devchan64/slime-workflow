@@ -55,7 +55,7 @@ def inspect_runtime():
 
 
 def validate_request(request, *, allow_legacy=False):
-    if not isinstance(request,dict) or (not {'action','prompt','images','width','height','frames','steps','seed'} <= set(request) or set(request)-{'action','prompt','images','width','height','frames','steps','seed','mode','turbo','weapon_combat_weight','motion_lora','motion_lora_weight'}) or request.get('action')!='generate':
+    if not isinstance(request,dict) or (not {'action','prompt','images','width','height','frames','steps','seed'} <= set(request) or set(request)-{'action','prompt','images','width','height','frames','steps','seed','mode','turbo','weapon_combat_weight','motion_lora','motion_lora_weight','step_convention'}) or request.get('action')!='generate':
         raise ValueError('MiniMax H3 요청 필드가 올바르지 않습니다.')
     name,_=selected_motion_lora(request)
     if name == 'motion_repair_v2' and not allow_legacy:
@@ -65,12 +65,12 @@ def validate_request(request, *, allow_legacy=False):
     if (type(request['width']) is not int or type(request['height']) is not int
             or (request['width'],request['height']) not in {(832,480),(768,448)}
             or type(request['frames']) is not int or (request['frames'] not in range(124, 346, 17) and request['frames'] not in (22, 39) and not (allow_legacy and request['frames'] in (39,48,56,90)))
-            or type(request['steps']) is not int or not 1 <= request['steps'] <= 50):
-        raise ValueError('832×480 또는 기존 768×448, 22·39프레임(실험) 또는 124~345프레임(17프레임 간격) · 1~50스텝 설정을 사용하세요.')
+            or type(request['steps']) is not int or not 2 <= request['steps'] <= 51):
+        raise ValueError('832×480 또는 기존 768×448, 22·39프레임(실험) 또는 124~345프레임(17프레임 간격) · 2~51스텝 설정을 사용하세요.')
     if type(request.get('turbo', True)) is not bool:
         raise ValueError('Turbo 사용 여부는 참 또는 거짓이어야 합니다.')
-    if request.get('turbo', True) and request['steps'] not in (4, 8) and not allow_legacy:
-        raise ValueError('Turbo 사용 시 스텝은 4 또는 8이어야 합니다.')
+    if request.get('turbo', True) and request['steps'] not in (4, 5, 7, 8, 9) and not allow_legacy:
+        raise ValueError('Turbo 사용 시 스텝은 4, 5, 7, 8 또는 9여야 합니다.')
     if type(request['seed']) is not int or not 0<=request['seed']<=2147483647:
         raise ValueError('시드는 0~2147483647의 정수여야 합니다.')
     mode=request.get('mode','first')
@@ -83,8 +83,15 @@ def validate_request(request, *, allow_legacy=False):
         with Image.open(io.BytesIO(decode_reference_image(encoded))) as image:
             if image.size!=(832,480): raise ValueError('참조 이미지는 832×480이어야 합니다.')
     prompt=request['prompt'].strip()
-    if not allow_legacy and name == 'weapon_combat' and not re.search(r'(?<![A-Za-z0-9_])BUNNY(?![A-Za-z0-9_])', prompt, re.IGNORECASE):
-        prompt='BUNNY ' + prompt
+    if not allow_legacy:
+        lines = prompt.splitlines()
+        has_trigger = name == 'weapon_combat' and bool(lines) and lines[0].strip().upper() == 'BUNNY'
+        body = '\n'.join(lines[1:]) if has_trigger else prompt
+        if re.search(r'bunny|버니', body, re.IGNORECASE):
+            raise ValueError('BUNNY는 Weapon Combat 트리거로 맨 윗줄에만 사용할 수 있습니다. 본문의 bunny 또는 버니를 제거하세요.')
+        if name == 'weapon_combat' and not has_trigger:
+            prompt = 'BUNNY\n\n' + prompt
     if len(prompt)>8000:
         raise ValueError('트리거를 포함한 동작 프롬프트는 8000자 이하여야 합니다.')
-    return {**request,'prompt':prompt,'tag':'minimax-h3-i2v'}
+    if request.get('step_convention', 'diffusers') != 'diffusers': raise ValueError('스텝 기준 오류')
+    return {**request,'prompt':prompt,'step_convention':'diffusers','tag':'minimax-h3-i2v'}

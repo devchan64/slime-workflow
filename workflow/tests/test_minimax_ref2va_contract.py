@@ -96,11 +96,11 @@ class Ref2VAContractTest(unittest.TestCase):
     def test_output_frames_and_turbo_settings(self):
         with patch('workflow.generators.minimax_h3_ref2va.contracts.validate_video_content'):
             for frames in (124, 141, 345):
-                for turbo, steps in ((True, 4), (True, 8), (False, 1), (False, 50)):
+                for turbo, steps in ((True, 4), (True, 8), (False, 2), (False, 50)):
                     result = validate_request({**self.request, 'frames': frames, 'turbo': turbo, 'steps': steps})
                     self.assertEqual((result['frames'], result['turbo'], result['steps']), (frames, turbo, steps))
             self.assertTrue(validate_request(self.request).get('turbo', True))
-            for overrides in ({'frames': 125}, {'frames': 107}, {'frames': 362}, {'turbo': True, 'steps': 6}, {'turbo': False, 'steps': 51}, {'turbo': 'true'}):
+            for overrides in ({'frames': 125}, {'frames': 107}, {'frames': 362}, {'turbo': True, 'steps': 6}, {'turbo': False, 'steps': 52}, {'turbo': 'true'}):
                 with self.subTest(overrides=overrides), self.assertRaises(ValueError):
                     validate_request({**self.request, **overrides})
 

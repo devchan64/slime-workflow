@@ -118,12 +118,12 @@ def execute(job,attempt,request,metrics):
   check(output);step[0]+=1;metrics.record_generation_step(step[0])
  hook=model.register_forward_hook(check_output)
  with torch.no_grad():
-  result=pipe(prompt=request['prompt'],image=image,last_image=last_image,width=request['width'],height=request['height'],num_frames=request['frames'],num_inference_steps=request['steps']+1,generator=torch.Generator(device='cpu').manual_seed(request['seed']),output_type='np',output=['videos','audio','sampling_rate'])
+  result=pipe(prompt=request['prompt'],image=image,last_image=last_image,width=request['width'],height=request['height'],num_frames=request['frames'],num_inference_steps=request['steps']+(0 if request.get('step_convention')=='diffusers' else 1),generator=torch.Generator(device='cpu').manual_seed(request['seed']),output_type='np',output=['videos','audio','sampling_rate'])
  hook.remove()
  videos=result['videos'];frames=np.asarray(videos[0])
  if not np.isfinite(frames).all():raise ValueError('영상에 비유한 값이 있습니다.')
  frames=(np.clip(frames,0,1)*255).round().astype(np.uint8)
- if len(frames)!=request['frames'] or step[0]!=request['steps']:raise ValueError(f'프레임 또는 스텝 수 불일치: {len(frames)}, {step[0]}')
+ if len(frames)!=request['frames'] or step[0]!=request['steps']-(1 if request.get('step_convention')=='diffusers' else 0):raise ValueError(f'프레임 또는 스텝 수 불일치: {len(frames)}, {step[0]}')
  metrics.update_generation_stage('saving');hashes=save_video_outputs(attempt,frames,24)
  import soundfile as sf,subprocess,imageio_ffmpeg
  audio=result['audio'];audio=audio.detach().cpu().numpy() if torch.is_tensor(audio) else np.asarray(audio)

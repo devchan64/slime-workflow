@@ -53,7 +53,7 @@ def validate_video_content(data):
 
 def validate_request(request):
     fields = {'action', 'prompt', 'images', 'edit_video', 'width', 'height', 'frames', 'steps', 'seed'}
-    if not isinstance(request, dict) or not fields <= set(request) or set(request)-fields-{'motion_repair_weight','turbo'} or request.get('action') != 'generate':
+    if not isinstance(request, dict) or not fields <= set(request) or set(request)-fields-{'motion_repair_weight','turbo','step_convention'} or request.get('action') != 'generate':
         raise ValueError('Ref2VA 요청 필드가 올바르지 않습니다.')
     weight=request.get('motion_repair_weight',0)
     if type(weight) not in (int,float) or not 0 <= weight <= 1:
@@ -68,12 +68,13 @@ def validate_request(request):
     if any(type(request[k]) is not int or request[k] != v for k,v in {'width':832,'height':480}.items()) or type(request['frames']) is not int or request['frames'] not in range(124,346,17):
         raise ValueError('832×480, 출력 124~345프레임(17프레임 간격)을 사용하세요.')
     turbo=request.get('turbo',True)
-    if type(turbo) is not bool or type(request['steps']) is not int or not 1 <= request['steps'] <= 50 or (turbo and request['steps'] not in (4,8)):
-        raise ValueError('Turbo 사용 시 4 또는 8스텝, 미사용 시 1~50스텝을 사용하세요.')
+    if type(turbo) is not bool or type(request['steps']) is not int or not 2 <= request['steps'] <= 51 or (turbo and request['steps'] not in (4,5,7,8,9)):
+        raise ValueError('Turbo 사용 시 4, 5, 7, 8 또는 9스텝, 미사용 시 2~51스텝을 사용하세요.')
     if type(request['seed']) is not int or not 0 <= request['seed'] <= 2147483647:
         raise ValueError('시드는 0~2147483647의 정수여야 합니다.')
     validate_video_content(decode_video_attachment(request['edit_video']))
-    return {**request, 'prompt': request['prompt'].strip(), 'tag': 'minimax-h3-ref2va'}
+    if request.get('step_convention','diffusers') != 'diffusers': raise ValueError('스텝 기준 오류')
+    return {**request, 'prompt': request['prompt'].strip(), 'step_convention':'diffusers', 'tag': 'minimax-h3-ref2va'}
 
 
 def save_video_input(job_root, request):

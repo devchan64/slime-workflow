@@ -45,12 +45,12 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
     def test_steps_and_optional_turbo(self):
         for steps in (4, 8):
             self.assertEqual(validate_request({**self.request,'steps':steps,'turbo':True})['steps'],steps)
-        for steps in (1, 6, 20, 50):
+        for steps in (2, 6, 20, 50):
             with self.subTest(steps=steps):
                 self.assertEqual(validate_request({**self.request,'steps':steps,'turbo':False})['steps'],steps)
                 with self.assertRaises(ValueError): validate_request({**self.request,'steps':steps,'turbo':True})
         self.assertEqual(validate_request({**self.request,'steps':6,'turbo':True},allow_legacy=True)['steps'],6)
-        for steps in (0, 51, True, 1.5):
+        for steps in (0, 1, 52, True, 1.5):
             with self.subTest(steps=steps), self.assertRaises(ValueError):
                 validate_request({**self.request,'steps':steps,'turbo':False})
         with self.assertRaises(ValueError): validate_request({**self.request,'turbo':'false'})
@@ -70,9 +70,11 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
 
     def test_weapon_trigger_is_added_once_for_new_requests(self):
         request={**self.request,'motion_lora':'weapon_combat','motion_lora_weight':0.45}
-        self.assertEqual(validate_request(request)['prompt'], 'BUNNY Step and slash.')
-        self.assertEqual(validate_request({**request,'prompt':'bunny, slash'})['prompt'], 'bunny, slash')
-        self.assertEqual(validate_request({**request,'prompt':'bunnyman'})['prompt'], 'BUNNY bunnyman')
+        self.assertEqual(validate_request(request)['prompt'], 'BUNNY\n\nStep and slash.')
+        self.assertEqual(validate_request({**request,'prompt':'BUNNY\n\nslash'})['prompt'], 'BUNNY\n\nslash')
+        for prompt in ('bunny, slash', 'bunnyman', 'BUNNY\n\nA bunny', '버니가 나온다'):
+            with self.subTest(prompt=prompt), self.assertRaises(ValueError): validate_request({**request,'prompt':prompt})
+        with self.assertRaises(ValueError): validate_request({**self.request,'prompt':'BUNNY\nScene'})
         self.assertEqual(validate_request(request,allow_legacy=True)['prompt'], 'Step and slash.')
         with self.assertRaises(ValueError): validate_request({**request,'prompt':'x'*8000})
 
@@ -111,7 +113,21 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
                 if mode: request['mode']=mode
                 saved=save_three_reference_inputs(path,validate_request(request))
                 (path/'request.json').write_text(json.dumps(saved))
-                self.assertEqual(load_saved_input(Path(tmp),job)['request'],request)
+                self.assertEqual(load_saved_input(Path(tmp),job)['request'],{**request,'step_convention':'diffusers'})
+
+    def test_legacy_evaluation_count_restores_equivalent_diffusers_argument(self):
+        import json, tempfile
+        from pathlib import Path
+        from workflow.domains.image.three_reference_generation import save_three_reference_inputs
+        from workflow.domains.minimax_h3.input_restore import load_saved_input
+        job='2026-11-27_11-07-54-bd6804c6'
+        with tempfile.TemporaryDirectory() as tmp:
+            directory=Path(tmp)/job; directory.mkdir()
+            request={**self.request,'prompt':'Step and slash.','steps':4}
+            saved=save_three_reference_inputs(directory,request)
+            (directory/'request.json').write_text(json.dumps(saved))
+            restored=load_saved_input(Path(tmp),job)['request']
+            self.assertEqual((restored['steps'], restored['step_convention']), (5, 'diffusers'))
 
     def test_short_legacy_job_remains_readable(self):
         import json, tempfile
@@ -124,7 +140,7 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
             request={**self.request,'prompt':'Step and slash.','frames':39,'mode':'first'}
             saved=save_three_reference_inputs(directory,validate_request(request,allow_legacy=True))
             (directory/'request.json').write_text(json.dumps(saved))
-            self.assertEqual(load_saved_input(Path(tmp),job)['request'],request)
+            self.assertEqual(load_saved_input(Path(tmp),job)['request'],{**request,'step_convention':'diffusers'})
 
     def test_motion_lora_saved_inputs_restore(self):
         import json, tempfile
@@ -137,7 +153,7 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
                 directory=Path(tmp)/job;directory.mkdir()
                 request={**self.request,'prompt':'Step and slash.',**fields}
                 (directory/'request.json').write_text(json.dumps(save_three_reference_inputs(directory,validate_request(request,allow_legacy=True))))
-                self.assertEqual(load_saved_input(Path(tmp),job)['request'],request)
+                self.assertEqual(load_saved_input(Path(tmp),job)['request'],{**request,'step_convention':'diffusers'})
 
     def test_registered_commands_source_and_gpu_reservation(self):
         self.assertEqual(MANAGEMENT_SERVICE_ROUTES['minimax-h3-i2v'],'/minimax-h3-i2v')

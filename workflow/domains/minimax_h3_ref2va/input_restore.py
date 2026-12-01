@@ -38,6 +38,8 @@ def load_saved_input(root, job):
         request['motion_repair_weight']=saved['motion_repair_weight']
     if 'turbo' in saved:
         request['turbo']=saved['turbo']
+    request['steps'] += 0 if saved.get('step_convention') == 'diffusers' else 1
+    request['step_convention'] = 'diffusers'
     request.update(images=images, edit_video=base64.b64encode(content).decode('ascii'))
     validate_request(request)
     return {'id': job, 'request': request}

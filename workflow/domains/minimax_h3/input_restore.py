@@ -14,7 +14,7 @@ def load_saved_input(root, job):
     if root.is_symlink() or directory.is_symlink() or metadata.is_symlink() or not metadata.is_file():
         raise ValueError('저장된 입력을 찾을 수 없습니다.')
     saved=json.loads(metadata.read_bytes())
-    allowed={'action','prompt','width','height','frames','steps','seed','mode','turbo','weapon_combat_weight','motion_lora','motion_lora_weight'}
+    allowed={'action','prompt','width','height','frames','steps','seed','mode','turbo','weapon_combat_weight','motion_lora','motion_lora_weight','step_convention'}
     if not isinstance(saved,dict) or set(saved)-allowed-{'tag','references','reference_snapshots'}:
         raise ValueError('지원하지 않는 저장 입력이 있습니다.')
     verify_reference_snapshots(directory,saved)
@@ -22,5 +22,8 @@ def load_saved_input(root, job):
         raise ValueError('참조 이미지 무결성 기록이 없습니다.')
     request={k:v for k,v in saved.items() if k in allowed}
     request['images']=[base64.b64encode((directory/name).read_bytes()).decode('ascii') for name in saved['references']]
+    if 'step_convention' not in request:
+        request['steps'] += 1
+        request['step_convention'] = 'diffusers'
     validate_request(request, allow_legacy=True)
     return {'id':job,'request':request}
