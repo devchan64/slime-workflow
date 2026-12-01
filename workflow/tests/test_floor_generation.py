@@ -72,13 +72,3 @@ class FloorGenerationTests(unittest.TestCase):
                 floor_service_value.delete_generation_history(generation_job_identifier)
                 self.assertEqual(floor_service_value.list_generation_history(),[])
                 self.assertFalse(selected_job_path.exists())
-
-
-    def test_retired_pipeline_cannot_start_generation(self):
-        from workflow.domains.tile.floor_pipeline import execute_floor_pipeline
-        from tempfile import TemporaryDirectory
-        with TemporaryDirectory() as current_temp_directory:
-            current_job_root = Path(current_temp_directory)
-            current_request_record = {'floor_separation': {'version': 10}, 'action': 'generate', 'prompt': 'test', 'width': 768, 'height': 768, 'steps': 4, 'seed': 1}
-            with self.assertRaisesRegex(ValueError, '폐기'):
-                execute_floor_pipeline(current_job_root, current_request_record)

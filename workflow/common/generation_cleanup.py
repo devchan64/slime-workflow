@@ -171,8 +171,3 @@ def read_cleanup_confirmation(current_request_record, current_allow_empty=False)
     if not isinstance(current_expected_jobs,list) or any(not isinstance(current_job_record,dict) or set(current_job_record)!={'path','status'} or not all(isinstance(current_job_record[current_field_name],str) for current_field_name in ('path','status')) for current_job_record in current_expected_jobs):
         raise ValueError('확인한 삭제 대상 목록 형식 오류')
     return current_expected_jobs
-
-
-def describe_cleanup_blocked_jobs(current_blocked_jobs):
-    """Python 및 브라우저 이력 UI의 삭제 차단 사유를 동일하게 표시한다."""
-    return ', '.join(current_job_record['path'] + ' (' + current_job_record.get('reason', current_job_record['status']) + ')' for current_job_record in current_blocked_jobs)

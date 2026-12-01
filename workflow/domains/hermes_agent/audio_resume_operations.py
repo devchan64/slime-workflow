@@ -30,11 +30,6 @@ def preview_hermes_audio_resume(current_service_name,current_job_identifier):
     return {'service':current_service_name,'job_id':current_job_identifier,'status':current_preview_value['status'],'expected_resume_fingerprint':current_fingerprint_value,'resume_availability':current_resume_availability,'note':'검토 시점 기록입니다. 모델 다운로드를 확인하며, 대상이 모델 준비 작업이면 다른 준비 작업도 확인합니다. 접수 시 다시 확인하며 실제 GPU 사용 가능 여부는 보장하지 않습니다.'}
 
 
-def inspect_audio_resume_receipt(current_record_value,current_request_identifier):
-    from workflow.domains.hermes_agent.resume_receipt_store import inspect_resume_receipt_record
-    return inspect_resume_receipt_record(current_record_value,current_request_identifier,validate_audio_resume_target)
-
-
 def read_hermes_audio_resume_receipt(current_request_identifier):
     from workflow.domains.hermes_agent.resume_receipt_store import read_resume_receipt_record
     return read_resume_receipt_record(AUDIO_RESUME_RECEIPT_ROOT,current_request_identifier,validate_audio_resume_target)

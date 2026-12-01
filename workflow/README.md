@@ -287,14 +287,6 @@ ASSET_LEDGER_SOURCE_ROOT=../slime-assets ASSET_LEDGER_EXPORT_FILE="$fixture_dire
 
 `scripts/workflow.sh gui --watch`는 연속 변경이 1초 동안 멈춘 뒤 한 번 재시작한다. 변경 대기 중에는 기존 GUI를 유지하며 독립 게이트웨이·GPU 작업은 중단하지 않는다.
 
-Hermes 화면에서 `predict` 요청이 반복될 때는 GUI를 다음 진단 옵션으로 실행해 이벤트 번호를 확인할 수 있다.
-
-```bash
-SLIME_HERMES_PREDICT_DIAGNOSTIC=1 ./scripts/workflow.sh gui --watch
-```
-
-
-
 로그의 `watch`에서 변경 파일과 재사용 여부, `prepare`에서 준비 방식과 소요 시간, `ready`에서 서버 준비 시간을 확인한다. 공식 실행기는 `.tmp/management-launcher-logs/`에 로그를 보존한다. 이 최적화는 전체 GUI 재시작을 화면별 재시작이나 무중단 전환으로 바꾸지는 않는다. 워치 구현 자체를 수정한 경우 실행기를 한 번 다시 시작해야 새 감시 로직이 적용된다.
 
 ### 관리 화면 시작 시 맵 준비

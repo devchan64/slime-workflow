@@ -107,17 +107,6 @@ def load_manager_page_records(source_file_path, current_animation_catalog=False)
     # 분류 접두어와 등록 순서 대신 도구 이름 오름차순을 모든 탐색에 공유한다.
     return sorted(validated_page_records,key=lambda current_page_record:(current_page_record['label'].casefold(),current_page_record['id']))
 
-def filter_manager_page_records(page_record_values, search_text_value, category_name_value):
-    search_token_values=search_text_value.casefold().split()
-    return [current_page_record for current_page_record in page_record_values if (category_name_value=='all' or current_page_record['category']==category_name_value) and all(current_search_token in f"{current_page_record['label']} {current_page_record['description']} {current_page_record['id']}".casefold() for current_search_token in search_token_values)]
-
-def create_tool_choice_values(page_record_values):
-    """분류를 함께 표시해 긴 도구 목록에서도 찾기 쉽게 만든다."""
-    return [
-        (f"{CATEGORY_LABEL_VALUES.get(current_page_record['category'],current_page_record['category'])} · {current_page_record['label'].split(' · ')[0] if current_page_record['id'].startswith('map-review-') else current_page_record['label']}",current_page_record['id'])
-        for current_page_record in page_record_values
-    ]
-
 def game_review_document_path(page_path):
     """게시한 게임 UI 번들의 독립 검수 문서 경로를 반환한다."""
     import re
@@ -140,7 +129,3 @@ def resolve_management_page_path(current_page_record):
             current_query_suffix=current_page_record.get('frameQuery')
             return f'{MANAGEMENT_FRAME_PATH_PREFIX}{current_application_name}/'+(f'?{current_query_suffix}' if current_query_suffix else '')
     return None
-
-
-def serialize_manager_navigation(page_record_values):
-    return json.dumps([{**current_page_record,'nativePath':resolve_management_page_path(current_page_record)} for current_page_record in page_record_values],ensure_ascii=False).replace('<','\\u003c')

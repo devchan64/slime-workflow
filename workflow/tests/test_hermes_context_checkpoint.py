@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from workflow.domains.hermes_agent.context_checkpoint import build_context_messages, build_coding_context_messages, context_prefix_digest, make_context_checkpoint
+from workflow.domains.hermes_agent.context_checkpoint import build_context_messages, build_coding_context_messages, context_prefix_digest
 from workflow.domains.hermes_agent.context_runtime import compress_context, format_context_query, prepare_context_request
 from workflow.domains.hermes_agent.session_store import HermesSessionStore
 
@@ -124,7 +124,8 @@ class HermesContextCheckpointTest(unittest.TestCase):
             result = store.read_session_record(session_id)
             self.assertEqual(len(result['messages']), 2)
             self.assertEqual(result['context_checkpoint'], checkpoint)
-            next_checkpoint = make_context_checkpoint(result, [{'role': 'assistant', 'content': '새 요약'}])
+            next_checkpoint = {'count': len(result['messages']), 'digest': context_prefix_digest(result['messages'], len(result['messages'])),
+                               'messages': [{'role': 'assistant', 'content': '새 요약'}]}
             store.set_context_automatic(session_id, False)
             self.assertFalse(store.read_session_record(session_id)['context_automatic'])
             store.commit_context_checkpoint(session_id, next_checkpoint, checkpoint)

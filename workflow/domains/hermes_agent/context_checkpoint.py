@@ -76,11 +76,3 @@ def build_coding_context_messages(session, read_job):
     if omitted:
         selected.insert(0, {'role': 'system', 'content': f'코딩 작업 문맥에서 이전 Hermes 답변 {omitted}건을 생략했습니다. 원본 대화는 보존됩니다. 생략된 답변 내용은 확인되지 않았습니다.'})
     return selected, omitted
-
-
-def make_context_checkpoint(session, compressed_messages):
-    """압축에 사용된 원문 경계를 고정하고 결과를 저장 가능한 형식으로 검사한다."""
-    records = session['messages']
-    checkpoint = {'count': len(records), 'digest': context_prefix_digest(records, len(records)),
-                  'messages': compressed_messages}
-    return validate_context_checkpoint(checkpoint, records)

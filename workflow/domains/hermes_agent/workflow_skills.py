@@ -79,12 +79,3 @@ def select_workflow_skills(prompt, context=None, workspace=DEFAULT_WORKSPACE):
             chosen = {*selected, 'generation-result-lookup'}
             selected = [name for name, _ in registry if name in chosen]
     return selected
-
-
-def build_workflow_guidance(workspace, prompt, context=None):
-    root = Path(workspace) / SKILL_ROOT
-    selected = select_workflow_skills(prompt, context, workspace)
-    guidance = '\n\n[워크플로우 공통 입문]\n' + _read_file(root / 'workflow-introduction.md')
-    for name in selected:
-        guidance += '\n\n[워크플로우 스킬: ' + name + ']\n' + _read_file(root / name / 'SKILL.md')
-    return guidance

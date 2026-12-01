@@ -9,11 +9,6 @@ def require_finite_tensor(current_tensor_value, current_torch_module, current_st
         raise RuntimeError(f'{current_stage_name}: NaN 또는 무한대가 발생했습니다.')
 
 
-def check_denoise_latents(current_callback_values, current_torch_module, current_stage_name):
-    require_finite_tensor(current_callback_values.get('latents'), current_torch_module, current_stage_name)
-    return current_callback_values
-
-
 def install_vae_decode_guard(current_vae_module, current_torch_module):
     current_original_decode = current_vae_module.decode
 

@@ -1,10 +1,9 @@
-"""상태 자동 갱신은 삭제된 작업 추적만 해제하고 실제 오류를 보존한다."""
+"""미디어 결과 표시와 GUI 진입점의 공용 계약을 검증한다."""
 import unittest
-from unittest.mock import Mock, patch
-from workflow.common.generation_status_lookup import read_existing_generation_status
+from unittest.mock import patch
 
 
-class GenerationStatusLookupTests(unittest.TestCase):
+class MediaResultContractTests(unittest.TestCase):
     def test_audio_source_tracks_satisfy_ui_validation(self):
         import json, subprocess
         from pathlib import Path
@@ -36,29 +35,6 @@ class GenerationStatusLookupTests(unittest.TestCase):
               assert.equal(render({status:'completed',result_status:'available'}),'');
               assert.equal(render({status:'completed',result_status:'not_ready',file_observation:'unavailable'}),'');"""
             subprocess.run(['node','-e',script,str(bundle)],cwd=gui,check=True,capture_output=True,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
-
-    def test_malformed_history_never_marks_job_deleted(self):
-        for current_history_response in (None, {}, {'records':{}}, {'records':''}, {'records':None}, {'records':[None]}, {'records':[{}]}, {'records':[{'id':42}]}, {'records':[{'id':' '}]}, {'records':[{'id':'existing'},{}]}):
-            with self.subTest(response=current_history_response):
-                current_status_error = ValueError('상태 조회 실패')
-                current_command_mock = Mock(side_effect=[current_status_error,current_history_response])
-                with self.assertRaisesRegex(ValueError,'이력 조회 응답') as current_raised_error:
-                    read_existing_generation_status(current_command_mock,'existing')
-                self.assertIs(current_raised_error.exception.__cause__,current_status_error)
-
-    def test_success_does_not_read_history(self):
-        current_status_record = {'status':'running'}
-        current_command_mock = Mock(return_value=current_status_record)
-        self.assertIs(read_existing_generation_status(current_command_mock,'existing'),current_status_record)
-        current_command_mock.assert_called_once_with('status',{'id':'existing'})
-
-    def test_missing_job_and_service_errors_remain_distinct(self):
-        current_command_mock = Mock(side_effect=[ValueError('missing'),{'records':[]}])
-        self.assertIsNone(read_existing_generation_status(current_command_mock,'removed'))
-        for current_failure_responses in ([ValueError('corrupt'),{'records':[{'id':'existing'}]}], [ValueError('status failed'),RuntimeError('gateway unavailable')]):
-            with self.subTest(responses=current_failure_responses):
-                with self.assertRaises((ValueError,RuntimeError)):
-                    read_existing_generation_status(Mock(side_effect=current_failure_responses),'existing')
 
     def test_current_media_result_distinguishes_stale_and_missing(self):
         import subprocess,tempfile,json

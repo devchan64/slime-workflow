@@ -5,18 +5,6 @@ import base64
 import binascii
 import hashlib
 
-def resolve_operations_queue_identity(current_service_name):
-    """검증된 전용 대기열 이름을 반환하고 공용 image 소유권은 추정하지 않는다."""
-    current_shared_services={'kimodo','dwpose','wan22-vace','wan22-animate2','qwen-21','qwen-21-circular','mannequin-generator','billboard-generator','prop-generator','vegetation-generator','building-generator','expression','seamless-tile','floor-tile'}
-    from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
-    if current_service_name in current_shared_services or current_service_name in FLUX_IMAGE_PROFILE_RECORDS:
-        return None
-    if current_service_name=='wan22-fun-control':
-        return 'wan-fun'
-    return current_service_name
-
-
-
 def read_operations_verified_source(current_service_name,current_source_value):
     """GPU 관측 응답에서 허용된 공유 대기열의 원 서비스만 표시한다."""
     from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
@@ -131,24 +119,6 @@ def label_operations_shared_reservation_record(current_reservation_index,current
             current_label+=' · 다른 서비스 동일 ID'
         return current_label+current_uncertainty_suffix
     return '공용 '+current_pool_name+' 예약 · 소유 확인 필요'+current_uncertainty_suffix
-
-
-def label_operations_verified_dedicated_queue(current_queue_counts,current_source_counts,current_queue_service,current_source_service,current_job_identifier):
-    """경로로 확인된 독립 서비스 대기 기록만 원본 작업에 연결한다."""
-    current_result_label=label_operations_shared_queue_record(current_queue_counts,current_source_counts,current_queue_service,current_source_service,current_job_identifier)
-    if current_queue_service=='wan-fun' and current_source_service=='wan22-fun-control':
-        current_prepare_label=label_operations_shared_queue_record(current_queue_counts,current_source_counts,'wan-fun-prepare',current_source_service,current_job_identifier)
-        return '생성: '+current_result_label+' / 준비: '+current_prepare_label
-    return current_result_label.replace('공용 '+current_queue_service+' 대기열 · 소유 확인 필요','대기 기록 · 원 서비스 확인 필요')
-
-
-def label_operations_verified_dedicated_reservation(current_reservation_index,current_unmatched_record,current_queue_service,current_source_service,current_job_identifier):
-    """경로로 확인된 독립 서비스 예약만 원본 작업에 연결한다."""
-    current_result_label=label_operations_shared_reservation_record(current_reservation_index,current_unmatched_record,current_queue_service,current_source_service,current_job_identifier)
-    if current_queue_service=='wan-fun' and current_source_service=='wan22-fun-control':
-        current_prepare_label=label_operations_shared_reservation_record(current_reservation_index,current_unmatched_record,'wan-fun-prepare',current_source_service,current_job_identifier)
-        return '생성: '+current_result_label+' / 준비: '+current_prepare_label
-    return current_result_label.replace('공용 '+current_queue_service+' 예약 · 소유 확인 필요','예약 기록 · 원 서비스 확인 필요')
 
 
 from workflow.domains.hermes_agent.history_catalog import HERMES_HISTORY_STATUS_LABELS as OPERATIONS_HISTORY_STATUS_LABELS, normalize_hermes_history_status

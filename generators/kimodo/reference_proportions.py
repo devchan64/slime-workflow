@@ -15,13 +15,6 @@ REFERENCE_AXIS_GAIN_MAXIMUM = 1.5
 REFERENCE_ARM_OVERLAP_FRACTION = 0.25
 
 
-def calculate_weighted_median(current_sample_values,current_sample_weights):
-    current_sort_indices=np.argsort(current_sample_values)
-    current_sorted_weights=np.asarray(current_sample_weights)[current_sort_indices]
-    current_median_index=np.searchsorted(np.cumsum(current_sorted_weights),current_sorted_weights.sum()/2)
-    return float(np.asarray(current_sample_values)[current_sort_indices[current_median_index]])
-
-
 def estimate_reference_proportions(current_reference_records,current_observation_heights=None):
     if current_observation_heights is not None and (len(current_observation_heights)!=len(current_reference_records) or any(type(current_height_value) not in (int,float) or not np.isfinite(current_height_value) or current_height_value<=0 for current_height_value in current_observation_heights)):
         raise ValueError('인물 검출 상자 높이 형식 오류')

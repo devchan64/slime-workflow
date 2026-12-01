@@ -106,12 +106,6 @@ def prepare_reviewed_kimodo_keyframe_source(current_job_identifier,current_attem
     return current_review_record,current_prepared_value
 
 
-def review_kimodo_keyframe_source(current_job_identifier,current_attempt_identifier,current_frame_number,current_tag_text,*,current_job_storage=None):
-    """저장 없이 키프레임 원본 검토 결과를 반환한다."""
-    return prepare_reviewed_kimodo_keyframe_source(current_job_identifier,current_attempt_identifier,current_frame_number,current_tag_text,current_job_storage=current_job_storage)[0]
-
-
-
 def validate_kimodo_source_frame_response(current_job_identifier,current_attempt_identifier,current_frame_number,current_response_value):
     """전달된 프레임 응답의 신원과 고정 경로를 재검증한다."""
     if not validate_service_job_identifier('kimodo',current_job_identifier) or not isinstance(current_attempt_identifier,str) or not re.fullmatch(r'[a-f0-9]{32}',current_attempt_identifier) or type(current_frame_number) is not int or not 1<=current_frame_number<=1000 or not isinstance(current_response_value,dict):raise ValueError('Kimodo 프레임 응답 형식 오류')

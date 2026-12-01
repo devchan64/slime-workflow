@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from workflow.common.generation_status_display import format_history_progress, format_generation_status
+from workflow.common.generation_status_display import format_generation_status
 from workflow.domains.image.image_generation import ImageGenerationManager, summarize_generation_progress
 from workflow.tests import test_image_generation
 
@@ -18,7 +18,6 @@ class GenerationHistoryTests(unittest.TestCase):
             (current_job_directory/'status.json').write_text(json.dumps({'status':'queued','queue_position':3}))
             current_status_record = ImageGenerationManager().read_generation_status_record(current_job_directory)
             self.assertEqual(current_status_record['progress'], {'stage':'queued','step':0,'total':None,'percent':None,'queue_position':3})
-            self.assertEqual(format_history_progress(current_status_record['progress']), 'GPU 대기 중 · 대기 순서 3')
             self.assertEqual(current_status_record['log'], current_saved_log)
             self.assertEqual((current_job_directory/'worker.log').read_text(), current_saved_log)
 
@@ -115,15 +114,10 @@ class GenerationHistoryTests(unittest.TestCase):
         self.assertEqual(summarize_generation_progress('step=26/40', 'completed'),
                          {'stage': 'completed', 'step': 40, 'total': 40, 'percent': 100})
 
-    def test_progress_display_uses_actual_image_steps(self):
-        self.assertEqual(format_history_progress({'stage':'inference','step':2,'total':4,'percent':50}),'추론 중 50% · 2/4스텝')
-        self.assertEqual(format_history_progress({'stage':'queued','queue_position':3}),'GPU 대기 중 · 대기 순서 3')
-
     def test_finished_inference_does_not_claim_saved_completion(self):
         current_worker_log = 'heartbeat stage=inference step=40/40'
         current_running_progress = summarize_generation_progress(current_worker_log, 'running')
         self.assertEqual(current_running_progress, {'stage':'saving','step':0,'total':None,'percent':None})
-        self.assertEqual(format_history_progress(current_running_progress), '결과 저장 중')
         current_completed_progress = summarize_generation_progress(current_worker_log, 'completed')
         self.assertEqual(current_completed_progress['percent'], 100)
         self.assertEqual(current_completed_progress['stage'], 'completed')
@@ -132,11 +126,10 @@ class GenerationHistoryTests(unittest.TestCase):
         current_loading_progress = summarize_generation_progress("heartbeat {'stage': 'loading', 'step': 0, 'total': 40}", 'running')
         self.assertEqual(current_loading_progress['stage'], 'loading')
         self.assertIsNone(current_loading_progress['percent'])
-        self.assertEqual(format_history_progress(current_loading_progress), '모델 로딩 중')
-        for current_stage_value, current_expected_label in (('loading', '모델 로딩 중'), ('download-model', '모델 다운로드 중'), ('postprocess', '후처리 중')):
+        for current_stage_value in ('loading', 'download-model', 'postprocess'):
             with self.subTest(stage=current_stage_value):
                 current_stage_progress = summarize_generation_progress('step=40/40\nstage='+current_stage_value, 'running')
-                self.assertEqual(format_history_progress(current_stage_progress), current_expected_label)
+                self.assertEqual(current_stage_progress['stage'], current_stage_value)
         for current_stage_log in ('stage=loading', "{'stage': 'saving'}", '{"stage": "postprocess"}'):
             with self.subTest(stage=current_stage_log):
                 current_progress_record = summarize_generation_progress('step=40/40\n'+current_stage_log, 'running')

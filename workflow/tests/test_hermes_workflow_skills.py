@@ -4,13 +4,20 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from workflow.domains.hermes_agent.workflow_skills import build_workflow_guidance, select_workflow_skills, load_skill_registry, SKILL_ROOT
+from workflow.domains.hermes_agent.workflow_skills import select_workflow_skills, load_skill_registry, SKILL_ROOT
+
+
+def selected_skill_content(workspace, prompt, context=None):
+    """실제 작업자처럼 선택된 파일의 내용을 확인한다."""
+    root = Path(workspace) / SKILL_ROOT
+    names = select_workflow_skills(prompt, context, workspace)
+    return '\n'.join((root / name / 'SKILL.md').read_text(encoding='utf-8') for name in names)
 
 
 class WorkflowSkillTests(unittest.TestCase):
     def test_writer_document_skill_is_selected_and_describes_current_limits(self):
-        guidance = build_workflow_guidance(Path(__file__).resolve().parents[2], '세계관 문서를 수정해줘')
-        self.assertIn('[워크플로우 스킬: writer-document]', guidance)
+        guidance = selected_skill_content(Path(__file__).resolve().parents[2], '세계관 문서를 수정해줘')
+        self.assertIn('writer-document', select_workflow_skills('세계관 문서를 수정해줘'))
         self.assertIn('target_path', guidance)
         self.assertIn('기존 문단 한 개의 교체 제안', guidance)
         self.assertIn('원본 적용은 전체 변경안과 근거를 검토', guidance)
@@ -25,8 +32,8 @@ class WorkflowSkillTests(unittest.TestCase):
         self.assertIn('generation-request', select_workflow_skills('대기열에 추가해줘'))
     def test_building_anchor_guidance_requires_observation_and_confirmation(self):
         root=Path(__file__).resolve().parents[2]
-        guidance=build_workflow_guidance(root,'건물 앵커를 변경해줘')
-        self.assertIn('[워크플로우 스킬: map-asset-review]',guidance)
+        guidance=selected_skill_content(root,'건물 앵커를 변경해줘')
+        self.assertIn('map-asset-review', select_workflow_skills('건물 앵커를 변경해줘'))
         self.assertIn('HERMES_BUILDING_PROPOSAL',guidance)
         self.assertIn('저장을 명시적으로 확인',guidance)
         self.assertIn('자동 재저장하지 않는다',guidance)
@@ -35,8 +42,8 @@ class WorkflowSkillTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         for prompt in ('GPU 메모리를 확보해줘', 'VRAM이 부족해', '상주 모델을 내려줘'):
             with self.subTest(prompt=prompt):
-                guidance = build_workflow_guidance(root, prompt)
-                self.assertIn('[워크플로우 스킬: generation-request]', guidance)
+                guidance = selected_skill_content(root, prompt)
+                self.assertIn('generation-request', select_workflow_skills(prompt))
                 self.assertIn('GPU 자원 관리는 스케줄러의 역할', guidance)
                 self.assertIn('다른 프로세스를 종료하지 않는다', guidance)
                 self.assertIn('재적재를 보장하지 않는다', guidance)
@@ -60,7 +67,7 @@ class WorkflowSkillTests(unittest.TestCase):
         selected = select_workflow_skills('결과를 확인해줘', context)
         self.assertIn('generation-request', selected)
         self.assertIn('generation-result-lookup', selected)
-        guidance = build_workflow_guidance(root, '결과를 확인해줘', context)
+        guidance = selected_skill_content(root, '결과를 확인해줘', context)
         self.assertIn('16스텝', guidance)
         self.assertIn('자동 연결되지', guidance)
         self.assertIn('flux-source-status', guidance)
@@ -85,15 +92,15 @@ class WorkflowSkillTests(unittest.TestCase):
             path.write_text(json.dumps(registry,ensure_ascii=False))
             context={'messages':[{'role':'user','content':'FLUX 이미지를 생성해줘'}]}
             self.assertNotIn('generation-result-lookup',select_workflow_skills('그거 보여줘',context,workspace))
-            self.assertNotIn('[워크플로우 스킬: generation-result-lookup]',build_workflow_guidance(workspace,'그거 보여줘',context))
 
     def test_guidance_reads_only_selected_snapshot_files(self):
         root = Path(__file__).resolve().parents[2]
-        guidance = build_workflow_guidance(root, '기존 작업 이력 조회')
-        self.assertIn('[워크플로우 공통 입문]', guidance)
-        self.assertIn('[워크플로우 스킬: history-operations]', guidance)
-        self.assertNotIn('[워크플로우 스킬: map-asset-review]', guidance)
-        self.assertNotIn('[워크플로우 스킬: generation-result-lookup]', guidance)
+        guidance = selected_skill_content(root, '기존 작업 이력 조회')
+        selected = select_workflow_skills('기존 작업 이력 조회', workspace=root)
+        self.assertIn('history-operations', selected)
+        self.assertNotIn('map-asset-review', selected)
+        self.assertNotIn('generation-result-lookup', selected)
+        self.assertTrue(guidance)
 
     def test_snapshot_registry_controls_selection_and_rejects_invalid_entries(self):
         source = Path(__file__).resolve().parents[2] / SKILL_ROOT

@@ -133,11 +133,6 @@ def source_history_summary(page):
     return "\n".join([*lines, *(f"- `{row['id']}` · {row['status']}" for row in page["rows"])])
 
 
-def summarize_source_history(output):
-    page = parse_source_history_page(output)
-    return source_history_summary(page) if page else None
-
-
 def read_hermes_tool_activity(hermes_job_path):
     """최근 도구 호출과 결과를 크기 제한하여 시간순으로 제공한다."""
     current_event_path = hermes_job_path / 'hermes-events.jsonl'

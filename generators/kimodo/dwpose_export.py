@@ -79,27 +79,6 @@ def calculate_projected_segment_gains(current_attempt_root, current_ratio_record
     return current_gains
 
 
-def calculate_soma_segment_gains(current_attempt_root, current_ratio_record):
-    """2D 단축을 실제 뼈 길이로 오인하지 않도록 SOMA 3D 길이로 보정 배율을 정한다."""
-    current_skeleton_record = json.loads((current_attempt_root/'skeleton.json').read_text())
-    current_motion_path = current_attempt_root/('motion-in-place.npz' if (current_attempt_root/'motion-in-place.npz').exists() else 'motion.npz')
-    with np.load(current_motion_path, allow_pickle=False) as current_motion_archive:
-        current_joint_positions = current_motion_archive['posed_joints']
-    current_body_positions = np.zeros((len(current_joint_positions),18,3))
-    for current_joint_index, current_joint_name in enumerate(SOMA_BODY_JOINT_NAMES):
-        if current_joint_name:
-            current_body_positions[:,current_joint_index] = current_joint_positions[:,current_skeleton_record['joint_names'].index(current_joint_name)]
-    current_torso_length = np.median(np.linalg.norm(current_body_positions[:,[2,5]].mean(1)-current_body_positions[:,[8,11]].mean(1),axis=-1))
-    current_segment_gains = {}
-    for current_group_name, current_joint_pairs in REFERENCE_SEGMENT_GROUPS.items():
-        current_source_length = np.median([np.linalg.norm(current_body_positions[:,current_child_index]-current_body_positions[:,current_parent_index],axis=-1) for current_parent_index,current_child_index in current_joint_pairs])
-        current_target_ratio = current_ratio_record['ratios'][current_group_name]
-        if not np.isfinite(current_target_ratio) or current_target_ratio <= 0 or current_source_length <= 0 or current_torso_length <= 0:
-            raise ValueError('관절 길이 보정 기준 오류')
-        current_segment_gains[current_group_name] = float(current_target_ratio*current_torso_length/current_source_length)
-    return current_segment_gains
-
-
 def adjust_detected_pose_frames(current_detected_frames, current_image_shape, current_segment_gains, current_scale_percent, current_ratio_record=None, current_axis_measurements=None):
     """검출된 2D 벡터에 클립 전체 고정 배율을 적용하여 투영 단축과 동작을 보존한다."""
     current_output_frames = []

@@ -16,7 +16,7 @@ MANAGEMENT_AUDIT_MODULES = tuple('workflow.tests.' + current_module_name for cur
     'test_content_launch_config', 'test_gateway_existing_process', 'test_gateway_trace', 'test_gateway_watch',
     'test_review_startup', 'test_review_startup_menu', 'test_review_watch', 'test_management_menu_offline',
     'test_regression_runner', 'test_docker_audit', 'test_management_browser_scripts', 'test_landmarks_retirement', 'test_host_memory_guard',
-    'test_generation_status_display', 'test_generation_status_lookup', 'test_generation_estimates',
+    'test_generation_status_display', 'test_media_result_contract', 'test_generation_estimates',
     'test_generation_cleanup', 'test_queue_generation_telemetry', 'test_generation_history', 'test_gpu_queue_priority',
     'test_gpu_job_queue', 'test_gpu_queue_source_identity', 'test_kimodo_cache_queue_integration', 'test_gpu_memory_history', 'test_gpu_status', 'test_anny_retirement',
     'test_history_summaries', 'test_anchor_history', 'test_anchor_asset_update', 'test_history_preservation', 'test_management_single_port', 'test_management_heartbeat_bridge', 'test_review_server_takeover',
