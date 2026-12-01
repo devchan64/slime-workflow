@@ -15,7 +15,7 @@
 
 - Turbo LoRA는 선택 사항이며 기본적으로 켜져 있습니다. 켜면 4 또는 8스텝을 선택하고 기본값은 4입니다. 현재 설치된 가중치는 **8스텝용**이므로 4스텝은 품질과 GPU 실행을 검증해야 하는 실험 설정입니다.
 - Turbo를 끄면 1~50스텝을 입력할 수 있습니다. Turbo 미사용 경로의 GPU 실행과 품질은 검증 전입니다. 기존 이력에 Turbo 설정이 없으면 기존과 같이 Turbo 사용으로 복원합니다.
-- Motion Repair V2는 선택 사항이며 기본적으로 꺼져 있습니다. 켜면 강도를 0 초과 1 이하로 입력하고 Turbo 사용 여부와 조합할 수 있습니다. 기본값 0.4는 [Ref2VA 사용 사례](https://huggingface.co/spaces/taowright/minimax-h3-ref2va/blob/main/README.md)를 참고한 실험값입니다. ComfyUI 가중치 변환 시 alpha와 rank가 같다고 가정합니다. Diffusers·FP8 환경에서 조합의 GPU 실행과 보정 효과는 검증 전입니다.
+- Motion Repair V2는 선택 사항이며 기본적으로 꺼져 있습니다. 켜면 강도를 0 초과 1 이하로 입력하고 Turbo 사용 여부와 조합할 수 있습니다. 선택적 트리거 `bunny_crisp_motion`은 체크하면 최종 프롬프트에 추가되며, 이미 포함되어 있으면 중복하지 않습니다. 적용된 프롬프트는 요청 검토와 이력에서 확인할 수 있습니다. 기본값 0.4는 [Ref2VA 사용 사례](https://huggingface.co/spaces/taowright/minimax-h3-ref2va/blob/main/README.md)를 참고한 실험값입니다. ComfyUI 가중치 변환 시 alpha와 rank가 같다고 가정합니다. Diffusers·FP8 환경에서 조합의 GPU 실행과 보정 효과는 검증 전입니다.
 
 스텝 표시는 실제 추론 횟수 기준입니다. Diffusers에 전달하는 스케줄 길이에는 종료 지점을 포함합니다. FP8 저장·BF16 GPU 계산, INT8 텍스트 인코더와 연속 배치 어텐션을 사용합니다. 입력 조건이 지원 범위를 벗어나거나 GPU 여유 메모리가 부족하면 작업을 중단합니다. 480p는 실험 설정이며 생성 완료와 출력 품질은 별도로 확인해야 합니다. 입력 파일의 사본과 해시는 작업 기록에 보관됩니다.
 

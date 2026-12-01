@@ -25,6 +25,7 @@ import SeedInput from "./SeedInput.jsx";
 import PromptWordCount from "./PromptWordCount.jsx";
 import InputVideoPreview from "./InputVideoPreview.jsx";
 import ReferenceImageInput from "./ReferenceImageInput.jsx";
+import {ref2vaFinalPrompt} from "./ref2vaMotionTrigger.mjs";
 
 function imageBase64(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=()=>reject(new Error("참조 이미지를 읽을 수 없습니다."));reader.readAsDataURL(file);});}
 
@@ -39,7 +40,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
   const inputLockId=useId(),videoHelpId=useId(),videoErrorId=useId();
   const session=embeddedSession || new URLSearchParams(location.search).get("session") || "";
   const [frames,setFrames]=useState(124),[steps,setSteps]=useState(4),[turbo,setTurbo]=useState(true);
-  const [motionRepair,setMotionRepair]=useState(false),[motionWeight,setMotionWeight]=useState(0.4);
+  const [motionRepair,setMotionRepair]=useState(false),[motionWeight,setMotionWeight]=useState(0.4),[motionTrigger,setMotionTrigger]=useState(false);
   const [prompt,setPrompt]=useState(""),[seed,setSeed]=useState(45),[file,setFile]=useState(null);
   const [references,setReferences]=useState(Array(9).fill(null)),[checking,setChecking]=useState(Array(9).fill(false));
   const [model,setModel]=useState(null),[modelError,setModelError]=useState(""),[fileError,setFileError]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState("");
@@ -62,8 +63,9 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
   const invalidSeed=!Number.isInteger(seed) || seed<0 || seed>2147483647;
   const needsProposal=new URLSearchParams(location.search).has('proposal_job');
   const invalidSteps=!Number.isInteger(steps) || steps<1 || steps>50 || (turbo && ![4,8].includes(steps));
+  const finalPrompt=ref2vaFinalPrompt(prompt,motionRepair && motionTrigger);
   const invalidMotion=motionRepair && (typeof motionWeight!=='number' || !Number.isFinite(motionWeight) || motionWeight<=0 || motionWeight>1);
-  const reasons=[invalidSteps && (turbo ? 'Turbo 사용 시 4 또는 8스텝을 선택하세요.' : '스텝은 1~50의 정수여야 합니다.'),turbo && model?.turbo_ready===false && 'Turbo LoRA 파일을 준비하세요.',invalidMotion && 'Motion Repair 강도는 0 초과 1 이하로 입력하세요.',checking.some(Boolean) && '참조 이미지 확인이 끝날 때까지 기다리세요.',!generationReady(model) && '모델 준비 상태를 확인하세요.',needsProposal && (!proposalScope || receipt.state!=='editing') && '대화 제안의 접수 상태를 확인하세요.',!file && '원본 MP4를 선택하세요.',!prompt.trim() && '편집 프롬프트를 입력하세요.',invalidSeed && '시드는 0~2147483647의 정수여야 합니다.'];
+  const reasons=[finalPrompt.length>8000 && '최종 프롬프트는 8000자 이하여야 합니다.',invalidSteps && (turbo ? 'Turbo 사용 시 4 또는 8스텝을 선택하세요.' : '스텝은 1~50의 정수여야 합니다.'),turbo && model?.turbo_ready===false && 'Turbo LoRA 파일을 준비하세요.',invalidMotion && 'Motion Repair 강도는 0 초과 1 이하로 입력하세요.',checking.some(Boolean) && '참조 이미지 확인이 끝날 때까지 기다리세요.',!generationReady(model) && '모델 준비 상태를 확인하세요.',needsProposal && (!proposalScope || receipt.state!=='editing') && '대화 제안의 접수 상태를 확인하세요.',!file && '원본 MP4를 선택하세요.',!prompt.trim() && '편집 프롬프트를 입력하세요.',invalidSeed && '시드는 0~2147483647의 정수여야 합니다.'];
   function choose(event){
     const chosen=event.target.files?.[0];event.target.value="";if(!chosen)return;
     setNotice('');
@@ -83,7 +85,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
     try{
       const [video,images]=await untilAborted(Promise.all([videoData(file),Promise.all(references.filter(Boolean).map(imageBase64))]),controller.signal);
       if(version!==editVersion.current)throw new Error('입력이 바뀌었습니다. 다시 검토하세요.');
-      setPending({action:'generate',prompt:prompt.trim(),images,edit_video:video,width:832,height:480,frames,steps,turbo,seed,...(motionRepair ? {motion_repair_weight:motionWeight} : {})});
+      setPending({action:'generate',prompt:finalPrompt,images,edit_video:video,width:832,height:480,frames,steps,turbo,seed,...(motionRepair ? {motion_repair_weight:motionWeight} : {})});
     }catch(problem){if(activeRead.current===controller)setError(controller.signal.aborted ? '영상 읽기 시간이 초과됐습니다. 다시 시도하세요.' : problem.message || '영상을 읽을 수 없습니다.');}
     finally{clearTimeout(timer);if(activeRead.current===controller){activeRead.current=null;setBusy(false);}}
   }
@@ -119,7 +121,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
     const images=request.images.map((image,index)=>{const bytes=Uint8Array.from(atob(image),c=>c.charCodeAt(0));if(!bytes.length)throw new Error('저장된 참조 이미지를 확인할 수 없습니다.');return new File([bytes],`reference-${index+1}.png`,{type:'image/png'});});
     const decoded=atob(request.edit_video),bytes=new Uint8Array(decoded.length);
     for(let index=0;index<decoded.length;index++)bytes[index]=decoded.charCodeAt(index);
-    editVersion.current++;promptEdited.current=true;setReferences([...images,...Array(9-images.length).fill(null)]);setPrompt(request.prompt);setSeed(request.seed);setFrames(request.frames);setSteps(request.steps);setTurbo(request.turbo ?? true);setMotionRepair(Boolean(request.motion_repair_weight));setMotionWeight(request.motion_repair_weight || 0.4);setFile(new File([bytes],'edit-video.mp4',{type:'video/mp4'}));setFileError('');setError('');setNotice(record.id+'의 입력을 적용했습니다.');
+    editVersion.current++;promptEdited.current=true;setReferences([...images,...Array(9-images.length).fill(null)]);setPrompt(request.prompt);setSeed(request.seed);setFrames(request.frames);setSteps(request.steps);setTurbo(request.turbo ?? true);setMotionRepair(Boolean(request.motion_repair_weight));setMotionTrigger(false);setMotionWeight(request.motion_repair_weight || 0.4);setFile(new File([bytes],'edit-video.mp4',{type:'video/mp4'}));setFileError('');setError('');setNotice(record.id+'의 입력을 적용했습니다.');
     if(inputRef.current)inputRef.current.open=true;
     const appliedVersion=editVersion.current;requestAnimationFrame(()=>{if(editVersion.current===appliedVersion && !activeRead.current && !interactionRef.current.busy && !interactionRef.current.pending && (document.activeElement===document.body || document.activeElement===record.focusAtStart) && formRef.current?.isConnected)formRef.current.focus();});
   }
@@ -139,12 +141,12 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
       {file && <button type="button" onClick={removeVideo}>원본 영상 제거</button>}
       <InputVideoPreview file={file} label="원본 영상"/>
       <section aria-label="참조 이미지"><p>선택 사항 · 불투명 PNG 최대 9장 · 파일당 3MB 이하</p><div className="reference-image-slots">{references.map((reference,index)=>(index===0 || reference || references.slice(0,index).every(Boolean)) && <ReferenceImageInput key={index} label={"참조 이미지 "+(index+1)} accept="image/png" maxBytes={3000000} source={reference} disabled={busy || !!pending} onSelectionStart={()=>{editVersion.current++;}} onCheckingChange={value=>setChecking(previous=>{const next=[...previous];next[index]=value;return next;})} onChange={value=>{editVersion.current++;setReferences(previous=>{const next=[...previous];next[index]=value;return value ? next : [...next.filter(Boolean),...Array(9-next.filter(Boolean).length).fill(null)];});}}/>)}</div></section>
-      <label>편집 프롬프트<textarea required maxLength={8000} value={prompt} onChange={event=>{editVersion.current++;promptEdited.current=true;setPrompt(event.target.value);}}/></label><PromptWordCount text={prompt} final/>
+      <label>편집 프롬프트<textarea required maxLength={8000} value={prompt} onChange={event=>{editVersion.current++;promptEdited.current=true;setPrompt(event.target.value);}}/></label><PromptWordCount text={prompt}/> · <PromptWordCount text={finalPrompt} label="최종"/>
       <label>출력 영상 길이<select value={frames} onChange={event=>{editVersion.current++;setFrames(Number(event.target.value));}}>{Array.from({length:14},(_,i)=>124+17*i).map(n=><option key={n} value={n}>{n}프레임 · 약 {(n/24).toFixed(2)}초</option>)}</select></label>
       <label><input type="checkbox" checked={turbo} onChange={event=>{editVersion.current++;const enabled=event.target.checked;setTurbo(enabled);if(enabled && ![4,8].includes(steps))setSteps(4);}}/> Turbo LoRA 사용</label>
       <label>스텝{turbo ? <select value={steps} onChange={event=>{editVersion.current++;setSteps(Number(event.target.value));}}><option value={4}>4스텝</option><option value={8}>8스텝</option></select> : <input type="number" min="1" max="50" step="1" value={steps} aria-invalid={invalidSteps} onChange={event=>{editVersion.current++;setSteps(event.target.value==="" ? "" : Number(event.target.value));}}/>}</label><p>{turbo ? "기존 Ref2VA Turbo 8스텝 LoRA를 사용합니다. 4스텝은 검증 전 실험 설정입니다." : "Turbo 미사용은 1~50스텝이며 GPU 실행과 품질은 검증 전입니다."}</p>
       <label><input type="checkbox" checked={motionRepair} onChange={event=>{editVersion.current++;setMotionRepair(event.target.checked);}}/> Motion Repair V2 사용</label>
-      {motionRepair && <><label>Motion Repair 강도<input type="number" min="0.01" max="1" step="0.01" value={motionWeight} aria-invalid={invalidMotion} onChange={event=>{editVersion.current++;setMotionWeight(event.target.value==="" ? "" : Number(event.target.value));}}/></label><p>참조 영상 동작의 연결을 보정하는 실험 설정입니다. 선택한 Turbo 설정과 함께 적용하며 결과와 원본 동작의 일치 여부는 직접 확인해야 합니다.</p></>}
+      {motionRepair && <><label>Motion Repair 강도<input type="number" min="0.01" max="1" step="0.01" value={motionWeight} aria-invalid={invalidMotion} onChange={event=>{editVersion.current++;setMotionWeight(event.target.value==="" ? "" : Number(event.target.value));}}/></label><label><input type="checkbox" checked={motionTrigger} onChange={event=>{editVersion.current++;setMotionTrigger(event.target.checked);}}/> 트리거 bunny_crisp_motion 추가</label><p>트리거는 선택 사항이며 최종 프롬프트에 한 번 추가됩니다. 참조 영상 동작의 연결을 보정하는 실험 설정입니다. 선택한 Turbo 설정과 함께 적용하며 결과와 원본 동작의 일치 여부는 직접 확인해야 합니다.</p></>}
       <SeedInput value={seed} max={2147483647} error={invalidSeed ? '0~2147483647의 정수를 입력하세요.' : ''} onChange={value=>{editVersion.current++;setSeed(value===''?'':Number(value));}}/>
       <p>출력 832×480 · 24fps · 124~345프레임(17n+5). 원본 영상이 출력보다 길면 잘리며, 짧으면 그 이후는 참조 영상이 없습니다. 원본 오디오는 유지되지 않습니다.</p>
       <ActionButton type="submit" reasons={reasons}>편집 요청 검토</ActionButton>
