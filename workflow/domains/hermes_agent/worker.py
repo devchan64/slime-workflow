@@ -19,7 +19,7 @@ WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
 from generators.writer_agent.prepare import RUNTIME_INSTALL_ROOT, RUNTIME_SERVER_PATH, calculate_file_digest
 from workflow.common.generation_records import write_record_atomically
-from workflow.common.hermes_model_download import HERMES_MODEL_DIRECTORY, HERMES_MODEL_FILENAME, current_hermes_model_directory, verify_hermes_model_integrity
+from workflow.common.hermes_model_download import HERMES_MODEL_FILENAME, current_hermes_model_directory, verify_hermes_model_integrity
 from workflow.domains.hermes_agent.runtime_integrity import verify_hermes_runtime_integrity
 from workflow.domains.hermes_agent.verification import validate_hermes_verification_modules
 from workflow.domains.hermes_agent.workspace_snapshot import copy_snapshot_source_files, collect_snapshot_change_diff

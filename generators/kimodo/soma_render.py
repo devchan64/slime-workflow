@@ -2,7 +2,6 @@
 import importlib.util
 import math
 import os
-from pathlib import Path
 
 SOMA_RENDER_WIDTH = 832
 SOMA_RENDER_HEIGHT = 480

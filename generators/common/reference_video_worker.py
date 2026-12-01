@@ -1,6 +1,5 @@
 """공용 대기열 영상 작업자의 기록·종료·출력 저장."""
 import argparse
-import gc
 import hashlib
 import json
 from pathlib import Path

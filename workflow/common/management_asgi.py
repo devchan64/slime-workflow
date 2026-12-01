@@ -5,7 +5,6 @@ import io
 import os
 from types import SimpleNamespace
 from urllib.parse import parse_qs
-import logging
 import json
 from pathlib import Path
 from urllib.parse import urlsplit

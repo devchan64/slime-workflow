@@ -1,6 +1,5 @@
 """Narrow session-bound mutation socket for MiniMax form editing."""
 import json
-import socket
 
 from workflow.domains.hermes_agent.minimax_form_action import apply_requested_form_update, submit_requested_form, confirm_question_handoff
 

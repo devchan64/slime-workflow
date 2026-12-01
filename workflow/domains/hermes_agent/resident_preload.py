@@ -1,7 +1,6 @@
 """선택한 대화의 Qwen 상주 선적재 정책. 판단이 불확실하면 접수하지 않는다."""
 from contextlib import contextmanager
 import fcntl
-import json
 import os
 from pathlib import Path
 import re

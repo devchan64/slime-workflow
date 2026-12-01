@@ -3,8 +3,6 @@ from contextlib import contextmanager, nullcontext
 from workflow.common.generation_cleanup import delete_generation_job_files, describe_generation_cleanup, hold_cleanup_preview_guard, read_cleanup_confirmation
 from datetime import datetime
 import fcntl
-import json
-from pathlib import Path
 import re
 import subprocess
 import threading

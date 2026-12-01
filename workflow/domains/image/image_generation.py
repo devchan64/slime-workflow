@@ -10,9 +10,6 @@ import re
 import subprocess
 import threading
 import uuid
-import os
-import signal
-import shutil
 from workflow.common.generation_cleanup import delete_generation_job_files, describe_generation_cleanup, hold_cleanup_preview_guard, read_cleanup_confirmation
 from workflow.common.generation_records import load_generation_history_records, write_record_atomically
 from workflow.domains.image.image_runtime import validate_image_runtime

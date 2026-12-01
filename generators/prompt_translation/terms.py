@@ -1,7 +1,6 @@
 """승인 용어와 번역 결과의 불일치를 검토한다."""
 from pathlib import Path
 import re
-import yaml
 
 TRANSLATION_GLOSSARY_PATH = Path(__file__).with_name('glossary.yaml')
 

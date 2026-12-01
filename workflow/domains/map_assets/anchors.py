@@ -3,7 +3,6 @@ from workflow.common.sprite_display_properties import normalize_sprite_property_
 import hashlib
 import math
 import re
-from pathlib import Path
 import yaml
 from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset, UniqueAssetYamlLoader
 

@@ -1,5 +1,4 @@
 """문단 벡터·원문 해시·참조 그래프를 원자적으로 학습하고 혼합 검색한다."""
-from collections import Counter
 from contextlib import closing
 from hashlib import sha256
 from pathlib import Path

@@ -7,7 +7,6 @@ import io
 from PIL import Image
 import math
 import hashlib
-import json
 import yaml
 
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[3]

@@ -1,6 +1,5 @@
 """격리 Hermes에 한정된 읽기 전용 관측만 제공한다."""
 import json
-import socket
 
 from workflow.domains.hermes_agent.management_observer import read_hermes_management_snapshot, read_hermes_model_inventory, read_hermes_model_readiness, read_hermes_content_database_status, read_hermes_kimodo_build_status
 
