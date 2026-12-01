@@ -1,6 +1,7 @@
 """MiniMax H3 I2V의 입력 및 준비 상태 계약."""
 from pathlib import Path
 import io
+import re
 from PIL import Image
 from workflow.domains.image.three_reference_generation import decode_reference_image
 from generators.minimax_h3.assets import FILES, current_files
@@ -81,4 +82,9 @@ def validate_request(request, *, allow_legacy=False):
     for encoded in request['images']:
         with Image.open(io.BytesIO(decode_reference_image(encoded))) as image:
             if image.size!=(832,480): raise ValueError('참조 이미지는 832×480이어야 합니다.')
-    return {**request,'prompt':request['prompt'].strip(),'tag':'minimax-h3-i2v'}
+    prompt=request['prompt'].strip()
+    if not allow_legacy and name == 'weapon_combat' and not re.search(r'(?<![A-Za-z0-9_])BUNNY(?![A-Za-z0-9_])', prompt, re.IGNORECASE):
+        prompt='BUNNY ' + prompt
+    if len(prompt)>8000:
+        raise ValueError('트리거를 포함한 동작 프롬프트는 8000자 이하여야 합니다.')
+    return {**request,'prompt':prompt,'tag':'minimax-h3-i2v'}

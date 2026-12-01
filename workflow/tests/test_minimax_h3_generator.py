@@ -68,6 +68,14 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
         for changes in ({'motion_lora':'other','motion_lora_weight':0.5}, {'motion_lora':'weapon_combat','motion_lora_weight':0}, {'motion_lora':'none','motion_lora_weight':0.5}, {'motion_lora':'weapon_combat','motion_lora_weight':True}, {'motion_lora':'weapon_combat','motion_lora_weight':float('nan')}, {'weapon_combat_weight':0.5,'motion_lora':'weapon_combat','motion_lora_weight':0.5}):
             with self.subTest(changes=changes), self.assertRaises(ValueError): validate_request({**self.request,**changes})
 
+    def test_weapon_trigger_is_added_once_for_new_requests(self):
+        request={**self.request,'motion_lora':'weapon_combat','motion_lora_weight':0.45}
+        self.assertEqual(validate_request(request)['prompt'], 'BUNNY Step and slash.')
+        self.assertEqual(validate_request({**request,'prompt':'bunny, slash'})['prompt'], 'bunny, slash')
+        self.assertEqual(validate_request({**request,'prompt':'bunnyman'})['prompt'], 'BUNNY bunnyman')
+        self.assertEqual(validate_request(request,allow_legacy=True)['prompt'], 'Step and slash.')
+        with self.assertRaises(ValueError): validate_request({**request,'prompt':'x'*8000})
+
     def test_modes_and_frame_lengths(self):
         for mode,images in [('text',[]),('first',[png()]),('last',[png()]),('first_last',[png(),png()])]:
             with self.subTest(mode=mode):
@@ -128,7 +136,7 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
             with self.subTest(fields=fields), tempfile.TemporaryDirectory() as tmp:
                 directory=Path(tmp)/job;directory.mkdir()
                 request={**self.request,'prompt':'Step and slash.',**fields}
-                (directory/'request.json').write_text(json.dumps(save_three_reference_inputs(directory,validate_request(request))))
+                (directory/'request.json').write_text(json.dumps(save_three_reference_inputs(directory,validate_request(request,allow_legacy=True))))
                 self.assertEqual(load_saved_input(Path(tmp),job)['request'],request)
 
     def test_registered_commands_source_and_gpu_reservation(self):
