@@ -5,7 +5,6 @@ from urllib.parse import urlsplit,parse_qs
 import json
 import fcntl
 import os
-import signal
 import sqlite3
 import subprocess
 import sys
@@ -16,7 +15,7 @@ from .documents import (DEFAULT_WORKSPACE_CONFIG,WORKFLOW_REPOSITORY_ROOT,load_w
 from .jobs import JOB_IDENTIFIER_PATTERN,create_writer_job,resolve_job_directory,update_job_status,read_process_identity
 from .agent import apply_reviewed_proposal
 from . import prepare
-from workflow.common.model_prepare_process import inspect_detached_preparation, start_detached_preparation
+from workflow.common.model_prepare_process import inspect_detached_preparation
 from workflow.common.gpu_job_queue import launch_gpu_process, cancel_gpu_generation
 from workflow.common.generation_records import write_record_atomically, hold_history_observation_guard
 

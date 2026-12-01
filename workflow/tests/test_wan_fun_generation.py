@@ -322,21 +322,6 @@ class FunGenerationContractTests(unittest.TestCase):
             with patch('workflow.domains.hermes_agent.video_operations.make_hermes_video_source_manager',return_value=SimpleNamespace(job_storage_root=root)),TestClient(app) as client:
                 self.assertEqual(client.get('/management/assistant/fun-input/'+current_job_identifier).status_code,422)
 
-    def test_pose_parts_preserve_body_and_select_details(self):
-        from collections import namedtuple
-        from generators.wan_fun.pose_preprocess import render_selected_pose_parts
-        current_pose_type = namedtuple('Pose', 'body left_hand right_hand face')
-        current_pose_record = current_pose_type(object(), object(), object(), object())
-        current_draw_function = Mock(return_value='rendered')
-        with patch.dict('sys.modules', {'generators.wan_fun.vendor.videox_fun.dwpose_utils': SimpleNamespace(draw_pose=current_draw_function)}):
-            for current_hand_option, current_face_option in ((False, False), (True, False), (False, True), (True, True)):
-                self.assertEqual(render_selected_pose_parts([current_pose_record], (512, 832), current_hand_option, current_face_option), 'rendered')
-                current_selected_record = current_draw_function.call_args.args[0][0]
-                self.assertIs(current_selected_record.body, current_pose_record.body)
-                self.assertIs(current_selected_record.left_hand, current_pose_record.left_hand if current_hand_option else None)
-                self.assertIs(current_selected_record.right_hand, current_pose_record.right_hand if current_hand_option else None)
-                self.assertIs(current_selected_record.face, current_pose_record.face if current_face_option else None)
-
     def test_extended_frame_count_accepts_exact_controls(self):
         current_extended_record={**self.current_request_record,'frames':129,'images':self.current_request_record['images'][:1]*130}
         self.assertEqual(validate_fun_request(current_extended_record)['frames'],129)

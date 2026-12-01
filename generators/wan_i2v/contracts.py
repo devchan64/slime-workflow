@@ -1,9 +1,8 @@
 """Wan 2.2 I2V의 독립 요청 및 준비 상태 계약."""
-from pathlib import Path
 import io
 import math
 from PIL import Image
-from generators.wan_i2v.assets import ROOT, DIRECTORY, FILES, inspect_assets, asset_path
+from generators.wan_i2v.assets import ROOT, FILES, inspect_assets, asset_path
 from workflow.domains.image.three_reference_generation import decode_reference_image
 
 JOB_STORAGE = ROOT / '.tmp/test/wan22-i2v'
