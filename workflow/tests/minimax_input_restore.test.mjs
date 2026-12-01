@@ -55,8 +55,8 @@ test('MiniMax 검토 중 중복 요청과 입력 변경을 차단하고 지연 �
  const review=source.slice(source.indexOf('  async function review(event)'),source.indexOf('  useEffect(()=>{if(embedded)return;',source.indexOf('  async function review(event)')));
  for(const scenario of ['timeout','changed','success']){
   let finish,timer,calls=0,pending=null,error='',busy=false;
-  const file={},current={current:{prompt:'move',seed:42,file,lastFile:null,mode:'first',frames:124,steps:8,turbo:true,checking:false,lastChecking:false}};
-  const context=vm.createContext({AbortController,untilAborted,document:{activeElement:{}},current,file,lastFile:null,mode:'first',frames:124,steps:8,turbo:true,prompt:'move',seed:42,busy:false,pending:null,reasons:[],reviewRequest:{current:null},reviewOrigin:{current:null},imageVersion:{current:0},
+  const file={},current={current:{prompt:'move',seed:42,file,lastFile:null,mode:'first',frames:124,steps:8,turbo:true,motionLora:'none',motionWeight:0.45,checking:false,lastChecking:false}};
+  const context=vm.createContext({AbortController,untilAborted,document:{activeElement:{}},current,file,lastFile:null,mode:'first',frames:124,steps:8,turbo:true,prompt:'move',finalPrompt:'move',motionLora:'none',motionWeight:0.45,seed:42,busy:false,pending:null,reasons:[],reviewRequest:{current:null},reviewOrigin:{current:null},imageVersion:{current:0},
    referencePng:()=>{calls++;return new Promise(resolve=>finish=resolve);},setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{},setBusy:value=>busy=value,setError:value=>error=value,setPending:value=>pending=value,requestAnimationFrame:()=>{},reviewRef:{current:null}});
   vm.runInContext(review,context);const first=context.review({preventDefault(){}});await context.review({preventDefault(){}});assert.equal(calls,1);
   if(scenario==='timeout')timer();else {if(scenario==='changed')current.current={...current.current,prompt:'new'};finish('png');}
@@ -100,7 +100,7 @@ test('MiniMax 검토가 열릴 때 사용자가 옮긴 초점은 유지한다',a
  for(const moved of [false,true]){
   const origin={},other={},body={},file={};let run,focused=0;
   const document={activeElement:origin,body};
-  const context=vm.createContext({AbortController,untilAborted,document,file,lastFile:null,mode:'first',frames:124,steps:8,turbo:true,prompt:'move',seed:42,busy:false,pending:null,reasons:[],reviewRequest:{current:null},reviewOrigin:{current:null},imageVersion:{current:0},current:{current:{prompt:'move',seed:42,file,lastFile:null,mode:'first',frames:124,steps:8,turbo:true,checking:false,lastChecking:false}},referencePng:async()=> 'png',setTimeout:()=>1,clearTimeout:()=>{},setBusy:()=>{},setError:()=>{},setPending:value=>context.pending=value,useEffect:fn=>run=fn,reviewRef:{current:{focus:()=>focused++}}});
+  const context=vm.createContext({AbortController,untilAborted,document,file,lastFile:null,mode:'first',frames:124,steps:8,turbo:true,prompt:'move',finalPrompt:'move',motionLora:'none',motionWeight:0.45,seed:42,busy:false,pending:null,reasons:[],reviewRequest:{current:null},reviewOrigin:{current:null},imageVersion:{current:0},current:{current:{prompt:'move',seed:42,file,lastFile:null,mode:'first',frames:124,steps:8,turbo:true,motionLora:'none',motionWeight:0.45,checking:false,lastChecking:false}},referencePng:async()=> 'png',setTimeout:()=>1,clearTimeout:()=>{},setBusy:()=>{},setError:()=>{},setPending:value=>context.pending=value,useEffect:fn=>run=fn,reviewRef:{current:{focus:()=>focused++}}});
   vm.runInContext(review,context);await context.review({preventDefault(){}});document.activeElement=moved?other:body;vm.runInContext(effect,context);run();assert.equal(focused,moved?0:1);
  }
 });
@@ -131,7 +131,7 @@ test('MiniMax 저장 입력 적용은 조회 중 이동한 초점을 빼앗지 �
  for(const moved of [false,true]){
   const body={},origin={},other={},file={};let frame,focused=0;const document={body,activeElement:origin};
   const start={busy:false,pending:null,checking:false,prompt:'old',seed:1,file};
-  const context=vm.createContext({document,embedded:true,current:{current:start},reviewRequest:{current:null},imageVersion:{current:0},promptEdited:{current:false},inputRef:{current:{open:false}},formRef:{current:{focus:()=>focused++}},requestAnimationFrame:fn=>frame=fn,setPrompt:()=>{},setSeed:()=>{},setMode:()=>{},setFrames:()=>{},setSteps:()=>{},setTurbo:()=>{},setFile:()=>{},setLastFile:()=>{},setNotice:()=>{},setError:()=>{}});
+  const context=vm.createContext({document,embedded:true,current:{current:start},reviewRequest:{current:null},imageVersion:{current:0},promptEdited:{current:false},inputRef:{current:{open:false}},formRef:{current:{focus:()=>focused++}},requestAnimationFrame:fn=>frame=fn,setPrompt:()=>{},setSeed:()=>{},setMode:()=>{},setFrames:()=>{},setSteps:()=>{},setTurbo:()=>{},setMotionLora:()=>{},setMotionWeight:()=>{},setFile:()=>{},setLastFile:()=>{},setNotice:()=>{},setError:()=>{}});
   vm.runInContext(code,context);context.restoreSavedInput({prompt:'new',seed:42},{id:'job',inputAtStart:start,version:0,focusAtStart:origin,restoredFiles:[{}]});
   document.activeElement=moved?other:origin;frame();assert.equal(focused,moved?0:1);assert.equal(context.inputRef.current.open,true);
  }
@@ -141,7 +141,7 @@ test('MiniMax 제안이 늦게 도착해도 사용자가 수정 후 비운 프�
  const effect=source.match(/useEffect\(\(\)=>\{let active=true;\(async\(\)=>\{try\{const scope=generationProposalScope.*?\},\[session\]\);/)[0];
  for(const edited of [false,true]){
   let finish,prompt='',cleanup;
-  const context=vm.createContext({useEffect:fn=>cleanup=fn(),location:{search:''},session:'session',service:'minimax-h3-i2v',promptEdited:{current:edited},generationProposalScope:()=>({}),managementCommand:()=>{},readGenerationProposal:()=>new Promise(resolve=>finish=resolve),setPrompt:fn=>prompt=fn(prompt),setProposalScope:()=>{},setError:()=>{}});
+  const context=vm.createContext({useEffect:fn=>cleanup=fn(),location:{search:''},session:'session',service:'minimax-h3-i2v',promptEdited:{current:edited},generationProposalScope:()=>({}),managementCommand:()=>{},readGenerationProposal:()=>new Promise(resolve=>finish=resolve),setPromptFields:fn=>{const result=fn({scene:prompt});prompt=result.scene;},splitMinimaxPrompt:value=>({scene:value}),setProposalScope:()=>{},setError:()=>{}});
   vm.runInContext(effect,context);finish({service:'minimax-h3-i2v',mode:'first_frame',prompt:'제안'});await new Promise(done=>setImmediate(done));
   assert.equal(prompt,edited?'':'제안');cleanup();
  }

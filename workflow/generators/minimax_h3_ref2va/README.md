@@ -11,6 +11,12 @@
 
 [공식 모델 카드](https://huggingface.co/MiniMaxAI/MiniMax-H3)는 4~15초 출력을 설명합니다. 현재 [Diffusers 파이프라인](https://huggingface.co/docs/diffusers/main/en/api/pipelines/minimax_h3)은 5~15초 범위와 `17n+5` 프레임 정렬을 적용하므로 선택 가능한 출력은 124~345프레임입니다. 더 긴 출력은 GPU 메모리와 실행 시간이 늘며 실제 실행 검증이 필요합니다.
 
+## 프롬프트 작성
+
+[공식 Ref2VA 프롬프트 가이드](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_ref_en.md)는 참조 대상 정의(`subject_definitions`), 작업 요약(`summary`), 참조 유지 관계(`retention_analysis`), 상세 장면(`detailed_description`), 장면의 소리(`overall_soundscape`), 배경음악(`non_diegetic_music`)을 순서대로 작성하도록 안내합니다. 화면에서 항목별로 입력하면 비어 있지 않은 항목을 순서대로 합쳐 요청 검토와 이력에 표시합니다. 상세 장면만 필수이며, 단순한 지시도 사용할 수 있습니다. 소리나 음악을 생략하면 이를 금지한다는 의미는 아닙니다. 없애고 싶다면 해당 항목에 `N/A`를 입력합니다.
+
+원본 편집 영상은 `<Video 1>`, 이미지 출처는 선택 순서대로 `<Picture 1>`, `<Picture 2>` 등으로 설명할 수 있습니다. 인물·화풍·동작 등 실제 참조할 대상은 `<Subject 1>`처럼 정의하고 출처와 관계를 직접 설명합니다. 예를 들어 원본 영상은 `<Video 1> is the source video for the target video edit.`로 지정할 수 있습니다. 이미지가 영상의 실제 첫 프레임이라는 의미를 자동으로 부여하지 않으며, 이미지가 제공하는 특징과 유지·변경 여부를 사용자가 결정합니다. 이 화면의 원본 오디오는 입력으로 사용되지 않으므로 오디오 복사·참조를 지정해도 원본 음원이 전달되지 않습니다. 각 표기의 특별한 토큰 처리 여부와 효과는 현재 실행 경로에서 검증되지 않았습니다. 기존 자유 형식 프롬프트는 상세 장면 입력란으로 복원됩니다.
+
 ## Turbo와 Motion Repair
 
 - Turbo LoRA는 선택 사항이며 기본적으로 켜져 있습니다. 켜면 4·8 또는 기존 이력 복원용 5·7·9를 선택하며 기본값은 4입니다. 현재 설치된 가중치는 **8스텝용**이므로 4스텝은 품질과 GPU 실행을 검증해야 하는 실험 설정입니다.
