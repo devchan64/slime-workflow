@@ -64,9 +64,9 @@ def validate_request(request, *, allow_legacy=False):
         raise ValueError('동작 프롬프트를 1~8000자로 입력하세요.')
     if (type(request['width']) is not int or type(request['height']) is not int
             or (request['width'],request['height']) not in {(832,480),(768,448)}
-            or type(request['frames']) is not int or (request['frames'] not in range(124, 346, 17) and not (allow_legacy and request['frames'] in (39,48,56,90)))
+            or type(request['frames']) is not int or (request['frames'] not in range(124, 346, 17) and request['frames'] not in (22, 39) and not (allow_legacy and request['frames'] in (39,48,56,90)))
             or type(request['steps']) is not int or not 1 <= request['steps'] <= 50):
-        raise ValueError('832×480 또는 기존 768×448, 124~345프레임(약 5.17~14.38초, 17프레임 간격) · 1~50스텝 설정을 사용하세요.')
+        raise ValueError('832×480 또는 기존 768×448, 22·39프레임(실험) 또는 124~345프레임(17프레임 간격) · 1~50스텝 설정을 사용하세요.')
     if type(request.get('turbo', True)) is not bool:
         raise ValueError('Turbo 사용 여부는 참 또는 거짓이어야 합니다.')
     if request.get('turbo', True) and request['steps'] not in (4, 8) and not allow_legacy:

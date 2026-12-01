@@ -24,11 +24,29 @@ MiniMax H3 FL2VA로 프롬프트와 선택한 이미지에 따라 영상과 오�
 
 ## 영상 길이와 해상도
 
-- **영상 길이:** 124\~345프레임을 17프레임 간격으로 선택합니다. 24fps에서 약 5.17\~14.38초입니다.
-- **길이 제한:** [모델 카드](https://huggingface.co/MiniMaxAI/MiniMax-H3)는 4\~15초를 명시하지만, 현재 [Diffusers 파이프라인](https://huggingface.co/docs/diffusers/main/en/api/pipelines/minimax_h3)은 5\~15초와 `17n+5` 프레임 정렬을 적용합니다. 이전의 짧은 실험 이력은 조회할 수 있으나 새 생성 입력으로 복원할 수 없습니다.
+- **영상 길이:** 22·39프레임(약 0.92·1.63초, 실험) 또는 124\~345프레임을 17프레임 간격으로 선택합니다. 24fps에서 약 5.17\~14.38초입니다.
+- **길이 제한:** [모델 카드](https://huggingface.co/MiniMaxAI/MiniMax-H3)는 4\~15초를 명시하지만, 현재 [Diffusers 파이프라인](https://huggingface.co/docs/diffusers/main/en/api/pipelines/minimax_h3)은 5\~15초와 `17n+5` 프레임 정렬을 적용합니다. 22·39프레임은 공식 범위 밖이며 실행 시 해당 작업에 한해 Diffusers 최소 길이 검사를 완화하는 미검증 실험입니다. 이외의 과거 짧은 실험 이력은 조회만 가능합니다.
 - **해상도:** 화면의 새 생성은 832×480입니다. 기존 768×448 이력도 조회할 수 있습니다. 두 해상도는 모델의 일반 학습 해상도보다 낮은 실험 설정이며 2K 재생성은 제공하지 않습니다.
 
 기록된 GPU 성공 사례와 다른 길이·모드의 결과는 별도 검증이 필요하며, 메모리 부족이나 실행 실패가 발생할 수 있습니다.
+
+## 소리와 음악 프롬프트
+
+[공식 FL2VA 프롬프트 작성 가이드](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_base_en.md)는 장면·동작을 `integrated_multimodal_description`, 환경음과 발소리·검소리 같은 동작음을 `overall_soundscape`, 장면 밖 배경음악을 `non_diegetic_music`으로 구분해 설명합니다. 예를 들어 효과음은 원하고 배경음악은 원하지 않으면 다음처럼 작성할 수 있습니다.
+
+```text
+For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.
+
+integrated_multimodal_description: [Shot 1] The swordsman advances and slashes once.
+
+overall_soundscape: Footsteps and one sword swish.
+
+non_diegetic_music: N/A
+```
+
+`non_diegetic_music: N/A`는 배경음악이 없다는 지시이며 효과음까지 음소거하는 뜻은 아닙니다. `overall_soundscape: N/A`는 전체 영상에 완전한 무음을 명시적으로 원하는 경우에만 사용합니다. 장면 속 인물이 실제로 듣는 음악은 장면 설명에 기술합니다. 간단한 자유 문장 `No music`도 입력할 수 있지만 공식 가이드의 구조화된 표기와는 다르며, 효과음의 유무를 명확히 지정하지 않습니다.
+
+현재 생성기는 영상과 오디오를 함께 생성합니다. 프롬프트는 소리를 원하는 방향으로 유도하는 지시이며 음악 배제나 완전한 무음을 보장하지 않으므로 결과를 직접 확인해야 합니다. 완전한 무음 파일이 필요하면 생성 후 오디오 트랙을 제거합니다.
 
 ## 스텝과 Turbo
 

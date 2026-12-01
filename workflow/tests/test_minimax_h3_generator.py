@@ -88,10 +88,10 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
                 validate_request({**self.request,'frames':frames})
 
     def test_output_duration_limits_and_legacy_read(self):
-        for frames in (39,48,56,90,96,107,120,123,346,362):
+        for frames in (48,56,90,96,107,120,123,346,362):
             with self.subTest(frames=frames), self.assertRaises(ValueError):
                 validate_request({**self.request,'frames':frames})
-        for frames in (124,141,345):
+        for frames in (22,39,124,141,345):
             with self.subTest(frames=frames):
                 self.assertEqual(validate_request({**self.request,'frames':frames})['frames'],frames)
         for frames in (39,48,56,90):

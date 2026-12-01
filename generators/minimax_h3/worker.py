@@ -103,6 +103,11 @@ def execute(job,attempt,request,metrics):
    im=im.convert('RGB');im.thumbnail((request['width'],request['height']),Image.Resampling.LANCZOS);out=Image.new('RGB',(request['width'],request['height']),'white');out.paste(im,((out.width-im.width)//2,(out.height-im.height)//2));return out
  image=load_reference(1) if mode in ('first','first_last') else None
  last_image=load_reference(2 if mode=='first_last' else 1) if mode in ('last','first_last') else None
+ if request['frames'] in (22,39):
+  # Explicit opt-in experiment: the checkpoint's documented minimum is longer.
+  from diffusers.modular_pipelines.minimax_h3.modular_pipeline import MiniMaxH3ModularPipeline
+  MiniMaxH3ModularPipeline.min_duration=property(lambda self: 22 / 24)
+  print(f"{request['frames']}프레임 실험: Diffusers 최소 길이 검사를 이 작업에서 완화합니다.",flush=True)
  metrics.update_generation_stage('inference')
  step=[0]
  def check_output(_module,_args,output):
