@@ -65,6 +65,36 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
             self.assertEqual((loaded['width'],loaded['height']),(1024,1024))
             self.assertEqual(len(loaded['images']),2)
 
+    def test_1216_square_input_and_saved_restore(self):
+        import json, tempfile
+        from pathlib import Path
+        from workflow.domains.image.three_reference_generation import save_three_reference_inputs
+        from workflow.domains.minimax_h3.input_restore import load_saved_input
+        request={**self.request,'width':1216,'height':1216,'mode':'first_last','images':[png(1216,1216),png(1216,1216)]}
+        validated=validate_request(request)
+        self.assertEqual((validated['width'],validated['height']),(1216,1216))
+        with self.assertRaises(ValueError): validate_request({**request,'images':[png(1024,1024),png(1216,1216)]})
+        with tempfile.TemporaryDirectory() as tmp:
+            job='2026-11-27_11-07-54-bd6804c6'; directory=Path(tmp)/job;directory.mkdir()
+            (directory/'request.json').write_text(json.dumps(save_three_reference_inputs(directory,validated)))
+            restored=load_saved_input(Path(tmp),job)['request']
+            self.assertEqual((restored['width'],restored['height']),(1216,1216))
+            self.assertEqual(len(restored['images']),2)
+
+    def test_512_square_first_frame_and_restore(self):
+        import json, tempfile
+        from pathlib import Path
+        from workflow.domains.image.three_reference_generation import save_three_reference_inputs
+        from workflow.domains.minimax_h3.input_restore import load_saved_input
+        request={**self.request,'width':512,'height':512,'mode':'first','images':[png(512,512)]}
+        valid=validate_request(request)
+        with self.assertRaises(ValueError): validate_request({**request,'images':[png()]})
+        with tempfile.TemporaryDirectory() as tmp:
+            job='2026-11-27_11-07-54-bd6804c6';directory=Path(tmp)/job;directory.mkdir()
+            (directory/'request.json').write_text(json.dumps(save_three_reference_inputs(directory,valid)))
+            restored=load_saved_input(Path(tmp),job)['request']
+            self.assertEqual((restored['width'],restored['height']),(512,512))
+
     def test_steps_and_optional_turbo(self):
         for steps in (4, 8):
             self.assertEqual(validate_request({**self.request,'steps':steps,'turbo':True})['steps'],steps)
