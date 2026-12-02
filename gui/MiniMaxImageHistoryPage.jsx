@@ -4,6 +4,7 @@ import {SendBuildingReview} from './BuildingReviewCandidate.jsx';
 import GeneratorHistory from './GeneratorHistory.jsx';
 import HistoryCleanup from './HistoryCleanup.jsx';
 import MediaJobResult from './MediaJobResult.jsx';
+import GeneratorJobControls from './GeneratorJobControls.jsx';
 import {validGenerationJobId} from './generationJobId.mjs';
 import {untilAborted} from './managementCommand.js';
 
@@ -11,7 +12,7 @@ export const MINI_MAX_IMAGE_HISTORY='/management/frame/minimax-h3-image-history/
 export function minimaxImageHistoryUrl(building,id,session='',mannequin=false){const q=new URLSearchParams();if(building)q.set('form','building');else if(mannequin)q.set('form','mannequin');if(session)q.set('session',session);if(id)q.set('job',id);return MINI_MAX_IMAGE_HISTORY+(q.size?'?'+q:'')+(id?'#job-result':'');}
 export function MiniMaxImageHistory({job,setJob,revision,setRevision,readJob,restore,historyRef,resultRef,building=false}){
   useEffect(()=>{const details=historyRef.current?.querySelector('details.generator-history');if(details)details.open=true;},[historyRef]);
-  return <div ref={historyRef} tabIndex={-1}><GeneratorHistory key={revision} service="minimax-h3-image" statusCommand="status" card allowPriority toggleResult renderSelectionAction={building ? record=><SendBuildingReview key={record.id} id={record.id} status={record.recorded_status}/> : undefined} readJobWithSignal={readJob} restore={restore} openResult={setJob} resultId={job} onCloseResult={()=>setJob('')} onSelectedDeleted={id=>{if(id===job)setJob('');setRevision(n=>n+1);}} footer={<HistoryCleanup service="minimax-h3-image" allowSelected={false} onDeleted={()=>{setJob('');setRevision(n=>n+1);}}/>} renderResult={id=><section id="job-result" ref={resultRef} tabIndex={-1} aria-label="선택한 이미지 작업 결과"><MediaJobResult kind="image" service="minimax-h3-image" id={id} historyOrder/></section>}/></div>;
+  return <div ref={historyRef} tabIndex={-1}><GeneratorHistory key={revision} service="minimax-h3-image" statusCommand="status" card allowPriority toggleResult renderSelectionAction={building ? record=><SendBuildingReview key={record.id} id={record.id} status={record.recorded_status}/> : undefined} readJobWithSignal={readJob} restore={restore} openResult={setJob} resultId={job} onCloseResult={()=>setJob('')} onSelectedDeleted={id=>{if(id===job)setJob('');setRevision(n=>n+1);}} footer={<HistoryCleanup service="minimax-h3-image" allowSelected={false} onDeleted={()=>{setJob('');setRevision(n=>n+1);}}/>} renderResult={id=><section id="job-result" ref={resultRef} tabIndex={-1} aria-label="선택한 이미지 작업 결과"><MediaJobResult kind="image" service="minimax-h3-image" id={id} historyOrder>{(record,refresh,{stale})=>record && <GeneratorJobControls service="minimax-h3-image" id={id} state={record.status} refresh={refresh} disabled={stale} showActions={false}/>}</MediaJobResult></section>}/></div>;
 }
 export default function MiniMaxImageHistoryPage({building:legacyBuilding=false,mannequin:legacyMannequin=false}={}){
   const q=new URLSearchParams(location.search),building=legacyBuilding || q.get('form')==='building',mannequin=legacyMannequin || q.get('form')==='mannequin',session=q.get('session')||'';

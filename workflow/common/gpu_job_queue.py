@@ -11,6 +11,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+import traceback
 import signal
 import stat
 import uuid
@@ -1249,6 +1250,8 @@ def execute_locked_generation(generation_job_path):
     except Exception as generation_error_value:
         write_record_atomically(generation_job_path/'status.json', {'status':'failed', 'error':str(generation_error_value)})
         print(f'GPU 대기 실행 실패: {generation_error_value}', flush=True)
+        if generation_command_record.get('service') == 'minimax-h3-image':
+            traceback.print_exc()
         return 1
     finally:
         if current_memory_guard is not None:

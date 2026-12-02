@@ -188,6 +188,7 @@ MANAGEMENT_COMMAND_ROUTES.update({'download-model': ('POST', '/model-download'),
 
 MANAGEMENT_COMMAND_ROUTES['resume-reviewed'] = ('POST', '/resume/reviewed')
 MANAGEMENT_SERVICE_COMMANDS['kimodo'] += ('resume-reviewed',)
+MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image'] += ('resume-preview','resume-reviewed')
 for current_video_service in ('dwpose','wan22-animate2','wan22-vace','wan22-fun-control'):
     MANAGEMENT_SERVICE_COMMANDS[current_video_service] += ('resume-reviewed',)
 for current_flux_profile in FLUX_IMAGE_PROFILE_RECORDS:

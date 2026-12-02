@@ -1,5 +1,7 @@
 """H3 Image requests use the common image history and GPU queue."""
 import json
+import re
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from generators.minimax_h3_image.contracts import STORAGE, PYTHON, inspect_runtime, validate_request
@@ -32,6 +34,47 @@ class MiniMaxH3ImageManager(ImageGenerationManager):
         state = inspect_runtime()
         if not state['generation_ready']:
             raise ValueError(state['message'])
+
+    def _resume_directory(self, directory):
+        directory = Path(directory)
+        root = Path(self.job_storage_root)
+        if (root.is_symlink() or directory.is_symlink() or not directory.is_dir()
+                or not re.fullmatch(r"\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}", directory.name)
+                or directory.parent.resolve() != root.resolve()):
+            raise ValueError('MiniMax 이미지 재개 작업 경로 오류')
+        return directory
+
+    def _resume_command(self, directory):
+        from workflow.domains.image.image_generation import WORKFLOW_ROOT_PATH
+        return [str(self.select_generation_python()), str(WORKFLOW_ROOT_PATH / self.select_generation_runner()), '--job-dir', str(directory)]
+
+    def _validate_resume_input(self, directory):
+        from workflow.domains.minimax_h3_image.input_restore import load_saved_input
+        if any((directory / name).exists() or (directory / name).is_symlink()
+               for name in ('result.png', 'raw-result.png', 'result.json')):
+            raise ValueError('기존 결과 파일을 보존하기 위해 이 작업은 재개할 수 없습니다.')
+        try:
+            load_saved_input(self.job_storage_root, directory.name)
+        except (KeyError, IndexError) as error:
+            raise ValueError('저장된 입력이 불완전하여 재개할 수 없습니다.') from error
+        self.validate_generation_runtime()
+
+    def preview_generation_resume(self, directory):
+        from workflow.common.gpu_job_queue import preview_gpu_resume_records
+        directory = self._resume_directory(directory)
+        result = preview_gpu_resume_records(directory, self.select_generation_service(), self._resume_command(directory),
+                                             lambda _request: self._validate_resume_input(directory))
+        return {'id': directory.name, 'service': 'minimax-h3-image', **result,
+                'note': '저장된 입력·참조·상태와 실행 명령을 확인했습니다. GPU 가용성은 별도입니다.'}
+
+    def resume_reviewed_generation_job(self, directory, fingerprint):
+        from workflow.common.gpu_job_queue import resume_gpu_generation
+        directory = self._resume_directory(directory)
+        command = self._resume_command(directory)
+        return resume_gpu_generation(directory, expected_resume_fingerprint=fingerprint,
+                                     expected_resume_service=self.select_generation_service(),
+                                     expected_resume_command=command,
+                                     resume_validation_callback=lambda current: self._validate_resume_input(current))
 
     def enrich_generation_status(self, job_root, status):
         path = job_root / 'request.json'

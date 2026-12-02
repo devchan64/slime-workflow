@@ -1,7 +1,7 @@
 // The gateway exposes reviewed resume for these services; audio and translation
 // validate the same fingerprint on their regular resume command.
 const reviewedServices = new Set([
-  "kimodo", "dwpose", "wan22-animate2", "wan22-vace", "wan22-fun-control",
+  "minimax-h3-image", "kimodo", "dwpose", "wan22-animate2", "wan22-vace", "wan22-fun-control",
   "flux-image", "flux-character", "flux-mannequin", "flux-billboard", "flux-prop",
   "flux-vegetation", "flux-building", "flux-seamless",
 ]);
