@@ -196,6 +196,9 @@ def create_management_runtime(writer_workspace_config=None):
             'momask': ManagementServiceBinding(momask_generation_service.handle, Path(__file__).resolve().parents[2]/'.tmp/momask-generator/jobs', reject_retired_record_access),
             'character-animation': ManagementServiceBinding(character_animation_service.handle, GENERATION_ROOT_DIRECTORY, resolve_generation_directory),
         }
+        for service_name in ('minimax-h3-ref2va-licenses', 'minimax-h3-image-licenses'):
+            if service_name in MANAGEMENT_SERVICE_ROUTES:
+                service_binding_records[service_name] = ManagementServiceBinding(handle_model_download_request, MODEL_DOWNLOAD_RECORD_ROOT, reject_model_download_folder)
         current_translation_service = TranslationServiceManager()
         service_binding_records['prompt-translation'] = bind_stored_management_service(current_translation_service.handle_translation_request, current_translation_service.job_storage_root)
         current_hermes_service = HermesServiceManager()
