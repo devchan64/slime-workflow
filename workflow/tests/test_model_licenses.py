@@ -26,6 +26,23 @@ class ModelLicenseTest(unittest.TestCase):
         # Fun Control runs its own GPU-queue preparation worker.
         self.assertEqual(profiles - set(MODEL_PREPARATION_PROFILES), {'wan22-fun-control'})
 
+    def test_wan_shared_files_use_the_later_matching_distribution_card(self):
+        from generators.wan_fun.prepare import FUN_SHARED_MODEL_SOURCES
+        from workflow.common.model_catalog import read_catalog
+        from workflow.common.model_download_progress import matches_model_download
+        components = {c['id']: c for c in read_catalog()['components']}
+        for identifier, file_key, digest, profiles in (
+            ('wan-umt5-fp16', 'encoder', '7b8850f1961e1cf8a77cca4c964a358d303f490833c6c087d0cff4b2f99db2af', {'wan22-fun-control', 'wan22-i2v-assets'}),
+            ('wan-21-vae', 'vae', '2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b', {'wan22-fun-control', 'wan22-i2v-assets', 'wan-vace'}),
+        ):
+            with self.subTest(component=identifier):
+                item = components[identifier]
+                self.assertEqual(FUN_SHARED_MODEL_SOURCES[file_key][3], digest)
+                self.assertEqual(set(item['license_download']['profiles']), profiles)
+                self.assertEqual(item['license_download']['files'][0]['source']['revision'], 'd6258323e18f14c60d37899da97ca555f3118259')
+        for service in ('wan22-fun-control', 'wan22-i2v-assets', 'wan22-vace'):
+            self.assertTrue(matches_model_download(service, 'Comfy-Org/Wan-2.1/README.md'))
+
     def test_download_is_pinned_verified_and_reused(self):
         calls = []
         def download(**options):

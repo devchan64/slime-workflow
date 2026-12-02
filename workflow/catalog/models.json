@@ -507,7 +507,15 @@
       "services": ["wan22-fun-control", "wan22-i2v"],
       "source": "Comfy-Org/Wan-2.1",
       "revision": "2bb519992ec7fb8ca66f6807335f67a92bf13e0b",
-      "usage_note": "독립 경로로 이관된 모델이다. 이관 전 상위 wan22-animate-components 스냅샷은 개별 대상 이력과 별도다. 고정 공급처의 모델 카드에는 라이선스 선언이 없어 이 변환 파일의 라이선스는 미확인이다."
+      "license_download": {
+        "profiles": ["wan22-fun-control", "wan22-i2v-assets"],
+        "license": "apache-2.0",
+        "files": [
+          {"path": "README.md", "size": 5672, "sha256": "5cbd5cc378f1842184fffe43e81fdeb68b8541e0ad9e31d27beb677e15e8b634", "source": {"repository": "Comfy-Org/Wan-2.1", "revision": "d6258323e18f14c60d37899da97ca555f3118259", "path": "README.md"}},
+          {"path": "LICENSE.apache-2.0.txt", "size": 11358, "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30", "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"}
+        ]
+      },
+      "usage_note": "이관 전 상위 스냅샷은 별도다. 가중치 코드 고정 해시는 Apache 2.0을 선언한 2026-12-03 배포 카드의 리비전에 있는 파일과 일치한다. 카드는 가중치 준비에 고정된 리비전보다 나중의 문서이며 추가 조건은 별도 확인한다."
     },
     {
       "id": "wan-21-vae",
@@ -517,7 +525,15 @@
       "services": ["wan22-fun-control", "wan22-vace", "wan22-i2v"],
       "source": "Comfy-Org/Wan-2.1",
       "revision": "2bb519992ec7fb8ca66f6807335f67a92bf13e0b",
-      "usage_note": "Wan 2.2 서비스가 사용하는 VAE다. 상위 wan22-animate-components 스냅샷에 포함되며 개별 대상 이력과는 별도다. 고정 공급처의 모델 카드에는 라이선스 선언이 없어 이 변환 파일의 라이선스는 미확인이다."
+      "license_download": {
+        "profiles": ["wan22-fun-control", "wan22-i2v-assets", "wan-vace"],
+        "license": "apache-2.0",
+        "files": [
+          {"path": "README.md", "size": 5672, "sha256": "5cbd5cc378f1842184fffe43e81fdeb68b8541e0ad9e31d27beb677e15e8b634", "source": {"repository": "Comfy-Org/Wan-2.1", "revision": "d6258323e18f14c60d37899da97ca555f3118259", "path": "README.md"}},
+          {"path": "LICENSE.apache-2.0.txt", "size": 11358, "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30", "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"}
+        ]
+      },
+      "usage_note": "Wan 2.2 서비스의 VAE다. 가중치 코드 고정 해시는 Apache 2.0을 선언한 2026-12-03 배포 카드의 리비전에 있는 파일과 일치한다. 카드는 가중치 준비에 고정된 리비전보다 나중의 문서이며 추가 조건은 별도 확인한다."
     },
     {
       "id": "wan-fun-control",
