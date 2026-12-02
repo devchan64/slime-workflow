@@ -58,25 +58,22 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
     def test_motion_lora_selection_and_legacy(self):
         from generators.minimax_h3.contracts import selected_motion_lora
         self.assertEqual(selected_motion_lora(validate_request(self.request)), ('none', 0))
-        for name in ('weapon_combat', 'combat_base_v2'):
+        for name in ('combat_base_v2',):
             request={**self.request,'motion_lora':name,'motion_lora_weight':0.45}
             self.assertEqual(selected_motion_lora(validate_request(request)), (name, 0.45))
         legacy={**self.request,'motion_lora':'motion_repair_v2','motion_lora_weight':0.45}
         with self.assertRaises(ValueError): validate_request(legacy)
         self.assertEqual(selected_motion_lora(validate_request(legacy,allow_legacy=True)), ('motion_repair_v2',0.45))
-        self.assertEqual(selected_motion_lora(validate_request({**self.request,'weapon_combat_weight':0.45})), ('weapon_combat', 0.45))
+        with self.assertRaisesRegex(ValueError, '폐기'): validate_request({**self.request,'weapon_combat_weight':0.45})
+        self.assertEqual(selected_motion_lora(validate_request({**self.request,'weapon_combat_weight':0.45},allow_legacy=True)), ('weapon_combat', 0.45))
         for changes in ({'motion_lora':'other','motion_lora_weight':0.5}, {'motion_lora':'weapon_combat','motion_lora_weight':0}, {'motion_lora':'none','motion_lora_weight':0.5}, {'motion_lora':'weapon_combat','motion_lora_weight':True}, {'motion_lora':'weapon_combat','motion_lora_weight':float('nan')}, {'weapon_combat_weight':0.5,'motion_lora':'weapon_combat','motion_lora_weight':0.5}):
             with self.subTest(changes=changes), self.assertRaises(ValueError): validate_request({**self.request,**changes})
 
-    def test_weapon_trigger_is_added_once_for_new_requests(self):
+    def test_weapon_combat_is_retired_for_new_requests(self):
         request={**self.request,'motion_lora':'weapon_combat','motion_lora_weight':0.45}
-        self.assertEqual(validate_request(request)['prompt'], 'BUNNY\n\nStep and slash.')
-        self.assertEqual(validate_request({**request,'prompt':'BUNNY\n\nslash'})['prompt'], 'BUNNY\n\nslash')
-        for prompt in ('bunny, slash', 'bunnyman', 'BUNNY\n\nA bunny', '버니가 나온다'):
-            with self.subTest(prompt=prompt), self.assertRaises(ValueError): validate_request({**request,'prompt':prompt})
-        with self.assertRaises(ValueError): validate_request({**self.request,'prompt':'BUNNY\nScene'})
+        with self.assertRaisesRegex(ValueError, '폐기'): validate_request(request)
         self.assertEqual(validate_request(request,allow_legacy=True)['prompt'], 'Step and slash.')
-        with self.assertRaises(ValueError): validate_request({**request,'prompt':'x'*8000})
+        self.assertEqual(validate_request({**self.request,'prompt':'A bunny moves.'})['prompt'], 'A bunny moves.')
 
     def test_modes_and_frame_lengths(self):
         for mode,images in [('text',[]),('first',[png()]),('last',[png()]),('first_last',[png(),png()])]:

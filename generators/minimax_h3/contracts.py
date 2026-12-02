@@ -1,7 +1,6 @@
 """MiniMax H3 I2V의 입력 및 준비 상태 계약."""
 from pathlib import Path
 import io
-import re
 from PIL import Image
 from workflow.domains.image.three_reference_generation import decode_reference_image
 from generators.minimax_h3.assets import FILES, current_files
@@ -58,6 +57,8 @@ def validate_request(request, *, allow_legacy=False):
     if not isinstance(request,dict) or (not {'action','prompt','images','width','height','frames','steps','seed'} <= set(request) or set(request)-{'action','prompt','images','width','height','frames','steps','seed','mode','turbo','weapon_combat_weight','motion_lora','motion_lora_weight','step_convention'}) or request.get('action')!='generate':
         raise ValueError('MiniMax H3 요청 필드가 올바르지 않습니다.')
     name,_=selected_motion_lora(request)
+    if name == 'weapon_combat' and not allow_legacy:
+        raise ValueError('Weapon Combat LoRA는 실험 결과에 따라 폐기되어 새 작업에 사용할 수 없습니다. 기존 이력은 조회할 수 있습니다.')
     if name == 'motion_repair_v2' and not allow_legacy:
         raise ValueError('Motion Repair는 Ref2VA 영상 편집기에서 사용하세요.')
     if not isinstance(request['prompt'],str) or not request['prompt'].strip() or len(request['prompt'])>8000:
@@ -83,14 +84,6 @@ def validate_request(request, *, allow_legacy=False):
         with Image.open(io.BytesIO(decode_reference_image(encoded))) as image:
             if image.size!=(832,480): raise ValueError('참조 이미지는 832×480이어야 합니다.')
     prompt=request['prompt'].strip()
-    if not allow_legacy:
-        lines = prompt.splitlines()
-        has_trigger = name == 'weapon_combat' and bool(lines) and lines[0].strip().upper() == 'BUNNY'
-        body = '\n'.join(lines[1:]) if has_trigger else prompt
-        if re.search(r'bunny|버니', body, re.IGNORECASE):
-            raise ValueError('BUNNY는 Weapon Combat 트리거로 맨 윗줄에만 사용할 수 있습니다. 본문의 bunny 또는 버니를 제거하세요.')
-        if name == 'weapon_combat' and not has_trigger:
-            prompt = 'BUNNY\n\n' + prompt
     if len(prompt)>8000:
         raise ValueError('트리거를 포함한 동작 프롬프트는 8000자 이하여야 합니다.')
     if request.get('step_convention', 'diffusers') != 'diffusers': raise ValueError('스텝 기준 오류')

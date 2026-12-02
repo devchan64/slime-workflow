@@ -1,5 +1,4 @@
 import {splitMinimaxPrompt,combineMinimaxPrompt,addMinimaxFrameAlignment} from "./minimaxPromptFields.mjs";
-import {weaponTriggerPrompt} from "./minimaxWeaponTrigger.mjs";
 import MiniMaxVideoHistoryPage,{miniMaxVideoHistoryUrl} from "./MiniMaxVideoHistoryPage.jsx";
 import {MiniMaxPageNavigation} from "./MiniMaxPageNavigation.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
@@ -26,7 +25,7 @@ import SeedInput from "./SeedInput.jsx";
 import PromptWordCount from "./PromptWordCount.jsx";
 
 const service="minimax-h3-i2v";
-const motionLoraNames={none:"사용 안 함",weapon_combat:"Weapon Combat V1",combat_base_v2:"Combat Base V2"};
+const motionLoraNames={none:"사용 안 함",combat_base_v2:"Combat Base V2"};
 export default function MiniMaxH3Page(props={}){
   const query=new URLSearchParams(location.search);
   if(!props.embedded && (query.has('job') || query.get('view')==='history'))return <MiniMaxVideoHistoryPage service="minimax-h3-i2v"/>;
@@ -65,11 +64,11 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
   useEffect(()=>{if(busy || pending || !error || !reviewOrigin.current)return;const origin=reviewOrigin.current;reviewOrigin.current=null;const frame=requestAnimationFrame(()=>restoreLostFocus(document,visibleFocusTarget(origin)));return ()=>cancelAnimationFrame(frame);},[busy,pending,error]);
   useEffect(()=>{let active=true;(async()=>{try{const scope=generationProposalScope(location.search,session,'video');if(!scope)return;const proposal=await readGenerationProposal(managementCommand,scope);if(proposal.service!==service || proposal.mode!=='first_frame' || !proposal.prompt.trim())throw new Error('MiniMax 영상 제안을 확인할 수 없습니다.');if(active){setProposalScope(scope);if(!promptEdited.current)setPromptFields(old=>old.scene ? old : splitMinimaxPrompt(proposal.prompt));}}catch(e){if(active)setError(e.message || '대화 제안을 확인할 수 없습니다.');}})();return ()=>{active=false;};},[session]);
   useEffect(()=>{if(receipt.state==="accepted" && receipt.job)setJob(receipt.job);},[receipt.state,receipt.job]);
-  const {prompt:finalPrompt,invalid:invalidTrigger}=weaponTriggerPrompt(addMinimaxFrameAlignment(prompt,mode,frames),motionLora==="weapon_combat");
+  const finalPrompt=addMinimaxFrameAlignment(prompt,mode,frames);
   const invalidSeed=!Number.isInteger(seed) || seed<0 || seed>2147483647;
   const invalidSteps=!Number.isInteger(steps) || steps<2 || steps>51 || (turbo && ![4,5,7,8,9].includes(steps));
   const invalidMotion=motionLora!=="none" && (typeof motionWeight!=="number" || !Number.isFinite(motionWeight) || motionWeight<=0 || motionWeight>1);
-  const reasons=[invalidTrigger && "BUNNY는 Weapon Combat 트리거로 맨 윗줄에만 사용할 수 있습니다. 본문의 bunny 또는 버니를 제거하세요.",finalPrompt.length>8000 && "트리거를 포함한 프롬프트는 8000자 이하여야 합니다.",invalidMotion && "동작 LoRA 강도는 0 초과 1 이하로 입력하세요.",invalidSteps && (turbo ? "Turbo 사용 시 4, 5, 7, 8 또는 9스텝을 선택하세요." : "스텝은 2~51의 정수를 입력하세요."),hasProposal && (!proposalScope || receipt.state!=="editing") && "대화 접수 상태를 확인하세요.",!generationReady(model) && "모델 준비 상태를 확인하세요.",(checking || lastChecking) && "이미지 확인이 끝날 때까지 기다리세요.",(["first","first_last"].includes(mode) && !file) && "첫 프레임 이미지를 선택하세요.",(["last","first_last"].includes(mode) && !lastFile) && "마지막 프레임 이미지를 선택하세요.",(["last","first_last"].includes(mode) && lastError) && "마지막 이미지를 확인하세요.",!promptFields.scene.trim() && "동작 프롬프트를 입력하세요.",invalidSeed && "시드는 0~2147483647의 정수여야 합니다."];
+  const reasons=[finalPrompt.length>8000 && "최종 프롬프트는 8000자 이하여야 합니다.",invalidMotion && "동작 LoRA 강도는 0 초과 1 이하로 입력하세요.",invalidSteps && (turbo ? "Turbo 사용 시 4, 5, 7, 8 또는 9스텝을 선택하세요." : "스텝은 2~51의 정수를 입력하세요."),hasProposal && (!proposalScope || receipt.state!=="editing") && "대화 접수 상태를 확인하세요.",!generationReady(model) && "모델 준비 상태를 확인하세요.",(checking || lastChecking) && "이미지 확인이 끝날 때까지 기다리세요.",(["first","first_last"].includes(mode) && !file) && "첫 프레임 이미지를 선택하세요.",(["last","first_last"].includes(mode) && !lastFile) && "마지막 프레임 이미지를 선택하세요.",(["last","first_last"].includes(mode) && lastError) && "마지막 이미지를 확인하세요.",!promptFields.scene.trim() && "동작 프롬프트를 입력하세요.",invalidSeed && "시드는 0~2147483647의 정수여야 합니다."];
   useEffect(()=>{if(embedded)return;const id=new URLSearchParams(location.search).get('restore');if(!id)return;const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('restore');history.replaceState(history.state,'',cleanUrl);if(!validVideoJobId(id)){setError('저장 입력의 작업 ID를 확인할 수 없습니다.');return;}const controller=new AbortController();(async()=>{try{const record=await readSavedInput(id,true,{signal:controller.signal});if(!controller.signal.aborted)restoreSavedInput(record.request,record);}catch(problem){if(!controller.signal.aborted)setError(problem.message || '저장 입력을 복원할 수 없습니다.');}})();return ()=>controller.abort();},[embedded]);
   async function review(event){
     event.preventDefault();if(busy || pending || reviewRequest.current || reasons.some(Boolean))return;
@@ -117,6 +116,7 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
     } catch(problem){if(timedOut)throw new Error('저장 입력 조회 시간이 초과됐습니다. 다시 시도하세요.');throw problem;} finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel);}
   }
   function restoreSavedInput(request,record){
+    if(request.motion_lora==='weapon_combat' || request.weapon_combat_weight)throw new Error('Weapon Combat은 폐기되어 입력에 적용할 수 없습니다. 저장된 입력은 이력에서 확인하세요.');
     if(request.motion_lora==='motion_repair_v2')throw new Error('이 과거 입력의 Motion Repair는 Ref2VA에서 사용합니다. 저장 입력은 이력에서 확인하세요.');
     const now=current.current,start=record.inputAtStart;
     if(now.busy || now.pending || now.checking || now.lastChecking || reviewRequest.current || now.prompt!==start.prompt || now.seed!==start.seed || now.file!==start.file || now.lastFile!==start.lastFile || now.mode!==start.mode || now.frames!==start.frames || now.steps!==start.steps || now.turbo!==start.turbo || now.motionLora!==start.motionLora || now.motionWeight!==start.motionWeight || imageVersion.current!==record.version)throw new Error('조회 중 입력이 바뀌어 적용하지 않았습니다. 다시 시도하세요.');
@@ -154,7 +154,7 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
       <label>스텝{turbo ? <select value={steps} onChange={event=>setSteps(Number(event.target.value))}><option value={4}>4</option><option value={5}>5</option><option value={7}>7</option><option value={8}>8</option><option value={9}>9</option></select> : <input type="number" min="2" max="51" step="1" value={steps} onChange={event=>setSteps(event.target.value==="" ? "" : Number(event.target.value))} aria-invalid={invalidSteps}/>}</label></div><p className="generator-group-help">{turbo ? "스텝은 Diffusers 인자값입니다. 실제 모델 평가는 이 값보다 1회 적습니다. 5·7·9는 기존 4·6·8회 평가 이력 복원용입니다." : "Turbo 미사용은 2~51스텝을 입력할 수 있으며 실제 성능과 품질은 검증이 필요합니다."}</p>
       <div className="generator-settings-grid minimax-motion-grid"><label>동작 LoRA<select value={motionLora} onChange={event=>setMotionLora(event.target.value)}>{Object.entries(motionLoraNames).map(([value,label])=><option value={value} key={value}>{label}</option>)}</select></label>
       {motionLora!=="none" && <label>동작 LoRA 강도<input type="number" min="0.01" max="1" step="0.01" value={motionWeight} aria-invalid={invalidMotion} onChange={event=>setMotionWeight(event.target.value==="" ? "" : Number(event.target.value))}/></label>}</div>
-      {motionLora!=="none" && <p className="generator-group-help">동작 LoRA 적용은 실험 기능입니다. Turbo와 조합한 품질과 GPU 실행은 별도 검증이 필요합니다. Weapon Combat 선택 시 트리거 BUNNY가 없으면 최종 프롬프트 맨 윗줄에 자동으로 추가됩니다. Weapon Combat 제작자는 다른 동작 LoRA와의 중첩보다 단독 사용을 권장합니다.</p>}
+      {motionLora!=="none" && <p className="generator-group-help">동작 LoRA 적용은 실험 기능입니다. Turbo와 조합한 품질과 GPU 실행은 별도 검증이 필요합니다.</p>}
       <SeedInput value={seed} max={2147483647} error={invalidSeed ? "0~2147483647의 정수를 입력하세요." : ""} onChange={value=>setSeed(value===""?"":Number(value))}/>
       <p>모델 카드의 출력 범위는 4~15초이며, 현재 Diffusers 파이프라인은 5~15초와 프레임 정렬을 적용합니다. 선택 가능한 길이는 약 5.17~14.38초입니다.</p><p>832×480 · 24fps. 긴 영상은 GPU 메모리와 실행 시간이 더 필요하며 검증 전 실험 설정입니다. 480p 생성과 동작 품질은 별도 확인이 필요합니다.</p>
       </section>
