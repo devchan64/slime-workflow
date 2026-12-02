@@ -12,7 +12,7 @@ MODEL_DOWNLOAD_PREFIXES = {
     'wan21-i2v-attack-lora': ('wan21-i2v-attack-lora/',),
     'wan22-i2v-assets': ('wan22-i2v-assets/', 'Comfy-Org/Wan-2.1/README.md'),
     'wan22-fighting-lora': ('wan22-fighting-lora/',),
-    'wan22-vace-q8': ('wan22-vace-q8/',),
+    'wan22-vace-q8': ('wan22-vace-q8/', 'alibaba-pai/Wan2.2-VACE-Fun-A14B/README.md', 'Comfy-Org/Wan-2.1/README.md'),
     'wan22-vace-lightning': ('wan22-vace-lightning/',),
     'animationgpt': ('animationgpt/',),
     'flux-image': ('black-forest-labs/flux-3-image-klein',),

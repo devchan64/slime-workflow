@@ -33,7 +33,7 @@ class ModelLicenseTest(unittest.TestCase):
         components = {c['id']: c for c in read_catalog()['components']}
         for identifier, file_key, digest, profiles in (
             ('wan-umt5-fp16', 'encoder', '7b8850f1961e1cf8a77cca4c964a358d303f490833c6c087d0cff4b2f99db2af', {'wan22-fun-control', 'wan22-i2v-assets'}),
-            ('wan-21-vae', 'vae', '2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b', {'wan22-fun-control', 'wan22-i2v-assets', 'wan-vace'}),
+            ('wan-21-vae', 'vae', '2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b', {'wan22-fun-control', 'wan22-i2v-assets', 'wan-vace', 'wan22-vace-q8'}),
         ):
             with self.subTest(component=identifier):
                 item = components[identifier]
@@ -42,6 +42,16 @@ class ModelLicenseTest(unittest.TestCase):
                 self.assertEqual(item['license_download']['files'][0]['source']['revision'], 'd6258323e18f14c60d37899da97ca555f3118259')
         for service in ('wan22-fun-control', 'wan22-i2v-assets', 'wan22-vace'):
             self.assertTrue(matches_model_download(service, 'Comfy-Org/Wan-2.1/README.md'))
+
+    def test_vace_q8_registers_its_shared_runtime_documents(self):
+        from generators.wan_vace.contracts import VACE_MODEL_FILES, VACE_ENCODER_IDENTIFIER, VACE_ENCODER_REVISION
+        from workflow.common.model_catalog import read_catalog
+        components = {c['id']: c for c in read_catalog()['components']}
+        self.assertEqual(VACE_MODEL_FILES['tokenizer'][2], 'e3909a67b780650b35cf529ac782ad2b6b26e6d1f849d3fbb6a872905f452458')
+        source = components['wan-vace-assets']['license_download']['files'][0]['source']
+        self.assertEqual((source['repository'], source['revision']), (VACE_ENCODER_IDENTIFIER, VACE_ENCODER_REVISION))
+        for identifier in ('wan-vace-assets', 'umt5-xxl-encoder-bf16', 'umt5-xxl-tokenizer-vace', 'wan-21-vae'):
+            self.assertIn('wan22-vace-q8', components[identifier]['license_download']['profiles'])
 
     def test_download_is_pinned_verified_and_reused(self):
         calls = []
