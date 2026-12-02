@@ -4,7 +4,7 @@
 
 이 문서는 건물 이미지 생성과 에셋 교체 절차를 정리한다. 건물·소품·자연물 스프라이트를 대상으로 하며, 지형 타일 생성은 [맵 타일 생성](map-tile-generation.md)을 따른다. 건물과 빌보드는 지형 타일로 분류하지 않는다.
 
-신규 수동 이미지 생성의 결과·후보·참조·검수 기록은 `.tmp/YYYY-MM-DD_HH-mm-ss/`에 보관한다. 시각은 한국 시간(Asia/Seoul)을 사용한다. 저장소 루트의 `output/`은 폐기한 과거 경로이며 새로 만들거나 복원하지 않는다. 후보 폴더는 게임의 원본 저장소나 자동 등록 대기열이 아니다. 채택된 게임 에셋의 유일한 원본은 `slime-assets`이며 프론트엔드와 검수 도구는 등록된 동일 버전·해시를 사용한다.
+신규 수동 이미지 생성의 결과·후보·참조·검수 기록은 `.tmp/test/<experiment-name>/<YYYY-MM-DD_HH-mm-ss>/`에 보관한다. 실험명은 목적과 실행 도구를 식별하는 안정적인 이름으로 정하고, 시각은 한국 시간(Asia/Seoul)을 사용한다. 같은 경로의 기존 결과는 덮어쓰지 않는다. 저장소 루트의 `output/`은 폐기한 과거 경로이며 새로 만들거나 복원하지 않는다. 후보 폴더는 게임의 원본 저장소나 자동 등록 대기열이 아니다. 채택된 게임 에셋의 유일한 원본은 `slime-assets`이며 프론트엔드와 검수 도구는 등록된 동일 버전·해시를 사용한다.
 
 | 자료 | 관리 위치 |
 | --- | --- |
@@ -14,7 +14,7 @@
 | ID·버전·경로·출처·SHA-256 | `slime-assets/asset-registry.yaml` |
 | 도시 배치·크기·앵커·건물 점유 영역 | `slime-assets/assets/maps/city_layouts/` |
 | 제작 베이스라인 | 이 저장소의 `prompts/` 등 Git 추적 경로 |
-| 수동 생성 후보·프롬프트·비교 결과 | `.tmp/YYYY-MM-DD_HH-mm-ss/` |
+| 수동 생성 후보·프롬프트·비교 결과 | `.tmp/test/<experiment-name>/<YYYY-MM-DD_HH-mm-ss>/` |
 
 세계관 설계 원본은 비공개 `slime-backend/docs/design/`에서 확인한다. 공개 저장소에 설계 원본·복제본·요약본을 옮기지 않는다. 이 가이드에는 제작·전달에 필요한 기술 절차만 기록한다.
 
@@ -119,7 +119,7 @@ Transparent background. Hand-painted fantasy game illustration, soft broad shadi
 
 ## 실행 폴더와 기록
 
-신규 수동 생성은 `.tmp/YYYY-MM-DD_HH-mm-ss/`를 만들고 해당 작업의 자료를 함께 보관한다. 내장 이미지젠 결과를 작업 공간에 복사할 때도 이 경로를 사용한다. 후보·실행 기록은 자동 커밋하거나 런타임 참조로 사용하지 않는다.
+신규 수동 생성은 목적과 실행 도구를 식별할 수 있는 실험명과 한국 시간의 실행 시각으로 `.tmp/test/<experiment-name>/<YYYY-MM-DD_HH-mm-ss>/`를 만들고 해당 작업의 자료를 함께 보관한다. 기존 실행 폴더는 덮어쓰지 않는다. 내장 이미지젠 결과를 작업 공간에 복사할 때도 이 경로를 사용한다. 후보·실행 기록은 자동 커밋하거나 런타임 참조로 사용하지 않는다.
 
 관리도구 생성기의 기존 작업·이력 저장 경로는 [관리도구 클라이언트 가이드](management-clients.md)를 유지한다. 이 규칙을 이유로 생성기 이력을 이동하거나 저장 구조를 변경하지 않는다.
 
@@ -128,7 +128,7 @@ Transparent background. Hand-painted fantasy game illustration, soft broad shadi
 다음은 신규 기록의 권장 구성이다. 현재 모든 과거 폴더가 이 구조로 작성된 것은 아니며, 문서 추가만으로 자동 생성·검증기가 구현되는 것은 아니다.
 
 ```text
-.tmp/YYYY-MM-DD_HH-mm-ss/
+.tmp/test/<experiment-name>/<YYYY-MM-DD_HH-mm-ss>/
   generation.yaml        # 입력·실행·결과 기록
   projection-reference.png
   <에셋 ID>-candidate.png

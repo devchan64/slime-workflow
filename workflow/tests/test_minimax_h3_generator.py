@@ -42,6 +42,29 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
         with self.assertRaises(ValueError):validate_request({**self.request,'images':[png(640,480)]})
         with self.assertRaises(ValueError):validate_request({**self.request,'prompt':'  '})
 
+    def test_736p_inputs_match_output_size(self):
+        request={**self.request,'width':1280,'height':736,'images':[png(1280,736)]}
+        self.assertEqual(validate_request(request)['width'],1280)
+        with self.assertRaises(ValueError): validate_request({**request,'height':720,'images':[png(1280,720)]})
+        self.assertEqual(validate_request({**request,'height':720,'images':[png(1280,720)]},allow_legacy=True)['height'],720)
+        with self.assertRaises(ValueError): validate_request({**request,'images':[png()]})
+
+    def test_square_inputs_match_output_size_and_legacy_restore(self):
+        from workflow.domains.image.three_reference_generation import save_three_reference_inputs
+        from workflow.domains.minimax_h3.input_restore import load_saved_input
+        import json, tempfile
+        from pathlib import Path
+        request={**self.request,'mode':'first_last','width':1024,'height':1024,'images':[png(1024,1024),png(1024,1024)]}
+        validated=validate_request(request)
+        self.assertEqual((validated['width'],validated['height']),(1024,1024))
+        with self.assertRaises(ValueError): validate_request({**request,'images':[png(1024,1024),png()]})
+        with tempfile.TemporaryDirectory() as tmp:
+            job='2026-11-27_11-07-54-bd6804c6'; directory=Path(tmp)/job;directory.mkdir()
+            (directory/'request.json').write_text(json.dumps(save_three_reference_inputs(directory,validated)))
+            loaded=load_saved_input(Path(tmp),job)['request']
+            self.assertEqual((loaded['width'],loaded['height']),(1024,1024))
+            self.assertEqual(len(loaded['images']),2)
+
     def test_steps_and_optional_turbo(self):
         for steps in (4, 8):
             self.assertEqual(validate_request({**self.request,'steps':steps,'turbo':True})['steps'],steps)

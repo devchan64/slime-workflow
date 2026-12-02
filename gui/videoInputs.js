@@ -1,13 +1,13 @@
-export async function referencePng(file){
+export async function referencePng(file,width=832,height=480){
   const image=await createImageBitmap(file);
   try{
     const canvas=document.createElement("canvas");
-    canvas.width=832;canvas.height=480;
+    canvas.width=width;canvas.height=height;
     const ctx=canvas.getContext("2d");
-    ctx.fillStyle="white";ctx.fillRect(0,0,832,480);
-    const scale=Math.min(832/image.width,480/image.height);
+    ctx.fillStyle="white";ctx.fillRect(0,0,width,height);
+    const scale=Math.min(width/image.width,height/image.height);
     const w=Math.round(image.width*scale),h=Math.round(image.height*scale);
-    ctx.drawImage(image,Math.floor((832-w)/2),Math.floor((480-h)/2),w,h);
+    ctx.drawImage(image,Math.floor((width-w)/2),Math.floor((height-h)/2),w,h);
     return canvas.toDataURL("image/png").split(",")[1];
   }finally{image.close();}
 }
