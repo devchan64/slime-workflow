@@ -47,25 +47,34 @@ class FluxImageGenerationManager(FluxTranslationQueueMixin, ImageGenerationManag
 
     def inspect_flux_model_status(self):
         from generators.image.flux_model_prepare import FLUX_MODEL_DIRECTORY, read_flux_model_lock, inspect_flux_model_file_sizes
+        from workflow.common.model_licenses import inspect_model_licenses
         from workflow.common.model_prepare_process import inspect_registered_preparation
         current_preparation_status = inspect_registered_preparation(WORKFLOW_ROOT_PATH, 'flux-image')
         current_model_exists = FLUX_MODEL_DIRECTORY.exists() or FLUX_MODEL_DIRECTORY.is_symlink()
         current_model_ready = False
         if current_model_exists:
             current_model_ready = inspect_flux_model_file_sizes(FLUX_MODEL_DIRECTORY, read_flux_model_lock())
+        license_status = inspect_model_licenses('flux-image')
         current_status_message = ('공식 모델 파일 크기 확인 · 전체 해시와 GPU 실행은 별도 확인' if current_model_ready else
             '기존 모델이 불완전합니다. 자동으로 덮어쓰지 않습니다.' if current_model_exists else '공식 모델 파일 준비가 필요합니다.')
         if current_preparation_status == 'failed':
             current_status_message += ' 준비 실패: .local/model-preparation/flux-image/worker.log를 확인하세요.'
-        return {'ready': current_model_ready, 'generation_ready': current_model_ready,
-                'can_prepare': not current_model_exists or current_model_ready, 'message': current_status_message,
-                'prepare_blocked_reason': '기존 모델은 자동 변경하지 않습니다.', 'preparation_status': current_preparation_status}
+        if license_status != 'ready':
+            current_status_message += ' · 등록된 라이선스 파일 ' + {'missing': '다운로드 필요', 'invalid': '불일치 · 기존 파일 확인 필요', 'undeclared': '출처 미등록'}[license_status]
+        return {'ready': current_model_ready and license_status == 'ready', 'generation_ready': current_model_ready,
+                'license_status': license_status,
+                'can_prepare': (not current_model_exists or current_model_ready) and license_status != 'invalid', 'message': current_status_message,
+                'prepare_blocked_reason': '라이선스 파일이 다릅니다. 기존 파일을 확인하세요.' if license_status == 'invalid' else '기존 모델은 자동 변경하지 않습니다.', 'preparation_status': current_preparation_status}
 
     def start_flux_model_preparation(self):
         from workflow.common.model_prepare_process import inspect_registered_preparation, start_registered_preparation
+        from workflow.common.model_licenses import inspect_model_licenses
         with self.current_request_lock:
             if inspect_registered_preparation(WORKFLOW_ROOT_PATH, 'flux-image') == 'running':
                 return {'preparation_status': 'running'}
+            status = self.inspect_flux_model_status()
+            if status['generation_ready'] and inspect_model_licenses('flux-image') != 'ready':
+                return start_registered_preparation(WORKFLOW_ROOT_PATH, 'flux-image', licenses_only=True)
             return start_registered_preparation(WORKFLOW_ROOT_PATH, 'flux-image')
 
     def handle_image_request(self, current_http_handler):

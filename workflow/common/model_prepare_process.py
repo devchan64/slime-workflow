@@ -137,8 +137,11 @@ def inspect_registered_preparation_strict(current_working_root, current_profile_
             fcntl.flock(current_lock_handle, fcntl.LOCK_UN)
 
 
-def start_registered_preparation(current_working_root, current_profile_name):
+def start_registered_preparation(current_working_root, current_profile_name, *, licenses_only=False):
     import sys
     current_state_root = resolve_model_preparation_root(current_working_root, current_profile_name)
     current_usage_guard = hold_hermes_model_usage_guard(current_working_root) if current_profile_name == 'hermes-model' else None
-    return start_detached_preparation(current_state_root, [sys.executable, '-m', 'workflow.common.model_prepare_worker', '--profile', current_profile_name], current_working_root, current_usage_guard=current_usage_guard)
+    command = [sys.executable, '-m', 'workflow.common.model_prepare_worker', '--profile', current_profile_name]
+    if licenses_only:
+        command.append('--licenses-only')
+    return start_detached_preparation(current_state_root, command, current_working_root, current_usage_guard=current_usage_guard)

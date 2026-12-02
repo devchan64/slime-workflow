@@ -54,6 +54,8 @@ export function validCatalogOverview(value) {
   return value.components.every(component=>{
     const item=component.declaration;
     return object(item) && ['id','label','kind','path'].every(key=>typeof item[key]==='string') && optionalText(item,['source','revision','usage_note']) && Array.isArray(item.services) && item.services.every(service=>typeof service==='string') &&
+      (component.license_status==null || ['ready','missing','invalid','undeclared'].includes(component.license_status)) &&
+      (item.license_download==null || (object(item.license_download) && Array.isArray(item.license_download.files) && item.license_download.files.every(file=>object(file) && typeof file.path==='string') && (item.license_download.license==null || typeof item.license_download.license==='string'))) &&
       (item.optional_services==null || (Array.isArray(item.optional_services) && item.optional_services.every(service=>typeof service==='string'))) &&
       (component.alternate_installations===undefined || objects(component.alternate_installations)) && optionalObjects(component.observed_links) &&
       (component.declared_version==null || (object(component.declared_version) && optionalText(component.declared_version,['id']))) &&

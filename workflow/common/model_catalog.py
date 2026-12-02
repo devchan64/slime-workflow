@@ -14,6 +14,20 @@ SERVICE_IDENTIFIER = re.compile(r'^[a-z0-9]+(?:[.-][a-z0-9]+)*$')
 KINDS = {'model', 'shared', 'cache', 'collection'}
 
 
+def valid_license_source_url(url):
+    """공식 Apache 원문, 고정 GitHub 원본 또는 Ollama 해시 블롭을 허용한다."""
+    if url == 'https://www.apache.org/licenses/LICENSE-2.0.txt':
+        return True
+    if url == 'https://gemma.ai/resources/terms/':
+        return True
+    if not isinstance(url, str):
+        return False
+    if re.fullmatch(r'https://registry\.ollama\.ai/v2/library/[a-z0-9][a-z0-9_-]*/blobs/sha256:[0-9a-f]{64}', url):
+        return True
+    match = re.fullmatch(r'https://raw\.githubusercontent\.com/([A-Za-z0-9][A-Za-z0-9_.-]*)/([A-Za-z0-9][A-Za-z0-9_.-]*)/([0-9a-f]{40})/([A-Za-z0-9_.\-/]+)', url)
+    return bool(match and all(part not in ('', '.', '..') for part in match.group(4).split('/')))
+
+
 def validate_catalog(value):
     if not isinstance(value, dict) or value.get('schema_version') != 1 or not isinstance(value.get('components'), list):
         raise ValueError('지원하지 않는 카탈로그 형식입니다.')
@@ -41,6 +55,41 @@ def validate_catalog(value):
             raise ValueError('출처 또는 리비전이 올바르지 않습니다.')
         if component.get('usage_note') is not None and (not isinstance(component['usage_note'], str) or not component['usage_note'].strip()):
             raise ValueError('사용 설명이 올바르지 않습니다.')
+        license_download = component.get('license_download')
+        if license_download is not None:
+            if (not isinstance(license_download, dict) or set(license_download) not in ({'profiles', 'files'}, {'profiles', 'files', 'license'})
+                    or (license_download.get('license') is not None and license_download['license'] not in ('apache-2.0', 'mit', 'gemma'))
+                    or not isinstance(license_download['profiles'], list) or not license_download['profiles']
+                    or any(not isinstance(p, str) or not IDENTIFIER.fullmatch(p) for p in license_download['profiles'])
+                    or len(set(license_download['profiles'])) != len(license_download['profiles'])
+                    or not isinstance(license_download['files'], list) or not license_download['files']):
+                raise ValueError('라이선스 다운로드 선언이 올바르지 않습니다.')
+            names = set()
+            for entry in license_download['files']:
+                if (not isinstance(entry, dict) or set(entry) not in ({'path', 'size', 'sha256'}, {'path', 'size', 'sha256', 'source_url'}, {'path', 'size', 'sha256', 'source'})
+                        or ('source_url' in entry and not valid_license_source_url(entry['source_url']))
+                        or (isinstance(entry.get('source_url'), str) and entry['source_url'].startswith('https://registry.ollama.ai/')
+                            and entry['source_url'].rsplit(':', 1)[-1] != entry.get('sha256'))):
+                    raise ValueError('라이선스 파일 선언이 올바르지 않습니다.')
+                source = entry.get('source')
+                if source is not None:
+                    if (not isinstance(source, dict) or set(source) != {'repository', 'revision', 'path'}
+                            or not isinstance(source['repository'], str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*', source['repository'])
+                            or not isinstance(source['revision'], str) or not re.fullmatch(r'[0-9a-f]{40}', source['revision'])
+                            or not isinstance(source['path'], str) or not source['path'] or '\\' in source['path'] or '\x00' in source['path']
+                            or PurePosixPath(source['path']).is_absolute() or PurePosixPath(source['path']).as_posix() != source['path']
+                            or any(part in ('', '.', '..') for part in source['path'].split('/'))):
+                        raise ValueError('라이선스 파일 공급처가 올바르지 않습니다.')
+                elif 'source_url' not in entry and (not component.get('source') or not re.fullmatch(r'[0-9a-f]{40}', component.get('revision') or '')):
+                    raise ValueError('라이선스 파일의 공급처 또는 리비전이 없습니다.')
+                name = entry['path']
+                if (not isinstance(name, str) or not name or '\\' in name or '\x00' in name
+                        or PurePosixPath(name).is_absolute() or PurePosixPath(name).as_posix() != name
+                        or any(part in ('', '.', '..') for part in name.split('/')) or name in names
+                        or type(entry['size']) is not int or not 0 < entry['size'] <= 1024 * 1024
+                        or not isinstance(entry['sha256'], str) or not re.fullmatch(r'[0-9a-f]{64}', entry['sha256'])):
+                    raise ValueError('라이선스 파일 경로 또는 해시가 올바르지 않습니다.')
+                names.add(name)
         ids.add(identifier)
         paths.add(path)
     return value
@@ -498,7 +547,9 @@ def catalog_overview(catalog=None, listing=None, *, include_manifests=True):
                                   'backup_present': None, 'snapshot_present': None,
                                   'external_cache': True})
         link_roots = [item['path'], *(entry['path'] for entry in alternate if not entry.get('retained_original'))]
+        from workflow.common.model_licenses import inspect_component_licenses
         components.append({'declaration': item, 'declared_version': declared_version(item),
+                           'license_status': inspect_component_licenses(item),
                            'presence': state, 'installation_metadata': install,
                            'restore_record': observed_restore(item['path']) if '/' not in item['path'] else None,
                            'storage_observation': survey['entries'].get(item['path']) if survey else None,

@@ -5,7 +5,7 @@ import ModelInventory from "./ModelInventory.jsx";
 import {startModelReadinessPoller} from "./modelReadinessPoller.mjs";
 
 export function modelPrepareReason(status,error,sending,checking=false) {
-  return sending ? "다운로드 요청을 접수하고 있습니다." : checking ? "모델 준비 상태를 확인하고 있습니다." : error ? "모델 준비 상태를 다시 확인하세요." : !status ? "모델 준비 상태를 확인하고 있습니다." : ["queued","running"].includes(status.preparation_status) ? "모델 준비가 진행 중입니다." : status.verification_status === "verifying" ? "파일 SHA-256 검증이 진행 중입니다. 완료 후 다시 확인합니다." : status.ready ? "모델 파일이 이미 준비되어 있습니다." : status.can_prepare===false || !status.prepare_request ? (status.prepare_blocked_reason || "현재 상태에서는 다운로드 요청을 사용할 수 없습니다.") : "";
+  return sending ? "다운로드 요청을 접수하고 있습니다." : checking ? "모델 준비 상태를 확인하고 있습니다." : error ? "모델 준비 상태를 다시 확인하세요." : !status ? "모델 준비 상태를 확인하고 있습니다." : ["queued","running"].includes(status.preparation_status) ? "모델 준비가 진행 중입니다." : status.verification_status === "verifying" ? "파일 SHA-256 검증이 진행 중입니다. 완료 후 다시 확인합니다." : status.ready ? (status.license_only ? "등록된 라이선스 문서가 이미 준비되어 있습니다." : "모델 파일이 이미 준비되어 있습니다.") : status.can_prepare===false || !status.prepare_request ? (status.prepare_blocked_reason || "현재 상태에서는 다운로드 요청을 사용할 수 없습니다.") : "";
 }
 
 export function modelReadinessPollDelay(status,manage) {
@@ -15,6 +15,7 @@ export function modelReadinessPollDelay(status,manage) {
 export function validModelReadiness(status) {
   if(!status || typeof status!=="object" || Array.isArray(status) || typeof status.ready!=="boolean" || typeof status.message!=="string" ||
      (status.generation_ready!=null && typeof status.generation_ready!=="boolean") ||
+     (status.license_only!=null && typeof status.license_only!=="boolean") ||
      (status.can_prepare!=null && typeof status.can_prepare!=="boolean") ||
      (status.preparation_status!=null && typeof status.preparation_status!=="string") ||
      (status.verification_status!=null && !["missing","unverified","verifying","verified","invalid"].includes(status.verification_status)) ||
@@ -36,6 +37,7 @@ export function modelReadinessText(service,status,error,hasStatusSummary=false) 
   let text="모델 상태 확인 중…";
   if(error) text="모델 상태 조회 실패 · "+error;
   else if(status) {
+    if(status.license_only) return "라이선스 문서 · "+status.message;
     const ready=["minimax-h3-int8-encoder","wan22-i2v-assets","wan21-t2v-assets","wan21-i2v-assets","wan21-i2v-attack-lora"].includes(service) ? status.ready : (status.generation_ready ?? status.ready);
     if(hasStatusSummary) {
       text=status.message.replace(/^(?:모델 파일 준비 완료 · |모델 준비 필요: )/,"");
@@ -131,7 +133,7 @@ function ModelReadinessForService({service, modelManagementService=service, mana
     {sending ? <p id={pendingId} role="status">모델 준비 요청을 접수하고 있습니다.</p> : checking && status && <p id={pendingId} role="status">모델 준비 상태를 다시 확인하고 있습니다. 위 상태는 마지막 조회 결과입니다.</p>}
     <button type="button" aria-disabled={checking || sending} aria-describedby={checking || sending ? pendingId : undefined} onClick={refreshReadiness}>{sending ? "준비 요청 접수 중…" : checking ? "모델 준비 상태 확인 중…" : "모델 준비 상태 확인"}</button>
     {manage && <>
-      <ModelDownloadButton sending={sending} reason={prepareReason} reasonId={reasonId} onPrepare={prepare} label={service==="minimax-h3-int8-encoder"?(status?.verification_status==="missing"?"Samba 백업에서 복원":"인코더 SHA-256 검증"):"모델 다운로드 · 이어받기"}/>
+      <ModelDownloadButton sending={sending} reason={prepareReason} reasonId={reasonId} onPrepare={prepare} label={status?.license_only || service.endsWith("-licenses")?"라이선스 문서 다운로드":service==="minimax-h3-int8-encoder"?(status?.verification_status==="missing"?"Samba 백업에서 복원":"인코더 SHA-256 검증"):"모델 다운로드 · 이어받기"}/>
       {notice && <p role={noticeError ? "alert" : "status"}>{notice}</p>}
     </>}
     <ModelInventory service={modelManagementService}/>

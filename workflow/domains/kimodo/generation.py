@@ -46,6 +46,7 @@ class KimodoGenerationManager(ReferenceVideoGenerationManager):
         return KIMODO_ENVIRONMENT_PYTHON
 
     def inspect_model_preparation(self):
+        from workflow.common.model_licenses import add_license_status
         with self.current_request_lock:
             current_asset_status = inspect_kimodo_assets()
             current_prepare_state = inspect_registered_preparation(Path(__file__).resolve().parents[3], 'kimodo')
@@ -53,15 +54,19 @@ class KimodoGenerationManager(ReferenceVideoGenerationManager):
                 current_asset_status.update(ready=False, message='모델 다운로드 및 무결성 확인 중입니다.')
             elif current_prepare_state == 'failed' and not current_asset_status['ready']:
                 current_asset_status['message'] = '모델 준비 실패. 상세 오류는 .local/model-preparation/kimodo/worker.log 및 .tmp/test/kimodo-prepare/ 로그를 확인하세요.'
-            return {**current_asset_status, 'preparation_status': current_prepare_state}
+            return add_license_status({**current_asset_status, 'preparation_status': current_prepare_state}, 'kimodo')
 
     def start_model_preparation(self):
+        from workflow.common.model_licenses import license_preparation_needed
         with self.current_request_lock:
             current_workflow_root = Path(__file__).resolve().parents[3]
             if inspect_registered_preparation(current_workflow_root, 'kimodo') == 'running':
                 return {'preparation_status': 'running'}
             if inspect_kimodo_assets()['ready']:
+                if license_preparation_needed('kimodo'):
+                    return start_registered_preparation(current_workflow_root, 'kimodo', licenses_only=True)
                 return {'preparation_status': 'completed'}
+            license_preparation_needed('kimodo')
             try:
                 return start_registered_preparation(current_workflow_root, 'kimodo')
             except OSError as current_start_error:

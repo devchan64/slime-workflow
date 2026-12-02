@@ -24,6 +24,23 @@ class ManagementRuntimeTests(unittest.TestCase):
         current_http_handler.send_response.assert_called_once_with(200)
         self.assertIn(b'running',current_http_handler.wfile.getvalue())
 
+    def test_real_runtime_registers_and_dispatches_license_services(self):
+        import json
+        from workflow.common.management_gateway import LICENSE_ONLY_SERVICES
+        from workflow.common.management_runtime import create_management_runtime
+        from workflow.tests.test_management_gateway import GatewayContractTest
+        runtime = create_management_runtime()
+        self.addCleanup(runtime.close_runtime_services)
+        for service in LICENSE_ONLY_SERVICES:
+            with self.subTest(service=service), \
+                 patch('workflow.common.model_licenses.inspect_model_licenses', return_value='missing'), \
+                 patch('workflow.common.model_prepare_process.inspect_registered_preparation', return_value='idle'):
+                handler = GatewayContractTest().create_request_handler('/management/command', {
+                    'service': service, 'command': 'model-status', 'payload': {}})
+                self.assertTrue(runtime.dispatch_runtime_request(handler))
+                self.assertEqual(handler.responses, [200])
+                self.assertTrue(json.loads(handler.wfile.getvalue())['license_only'])
+
     def create_service_bindings(self):
         return {
             service_command_name: bind_stored_management_service(Mock(return_value=True), Path('/tmp')/service_command_name)

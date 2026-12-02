@@ -21,7 +21,8 @@ def execute_model_preparation_command(current_service_name, current_command_name
         current_file_status = execute_remote_management_command(current_service_name, 'download-model-status', {})
         current_original_ready = current_result_record['ready']
         current_result_record = {**current_file_status, 'generation_ready': current_original_ready,
-                                 'ready': current_file_status['ready'] or current_result_record.get('artifacts_ready', False) or current_original_ready,
+                                 'ready': (current_file_status['ready'] or current_result_record.get('artifacts_ready', False) or current_original_ready)
+                                          and current_file_status.get('license_status') not in ('missing', 'invalid'),
                                  'message': current_file_status['message'] + ' · ' + current_result_record['message']}
     current_history_record = execute_remote_management_command(current_service_name, 'history', {})
     current_prepare_records = [current_job_record for current_job_record in current_history_record.get('records', [])

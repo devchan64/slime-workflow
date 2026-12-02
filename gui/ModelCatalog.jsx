@@ -162,7 +162,7 @@ export default function ModelCatalog({onCompare}) {
       {query && <button type="button" onClick={() => {setQuery(''); searchRef.current?.focus();}}>카탈로그 검색 지우기</button>}
       <p role="status">검색 결과 {visibleComponents.length}개 / 등록 {result.components.length}개 · 미분류 디렉터리 {result.unclassified.length}개</p>
       {visibleComponents.length===0 && <p>{result.components.length===0 ? '등록된 카탈로그 항목이 없습니다.' : '일치하는 등록 항목이 없습니다. 검색어나 필터를 확인하세요.'}</p>}
-      {visibleComponents.length>0 && <ul>{visibleComponents.map(({declaration: item, declared_version: version, presence: state, installation_metadata: installed, restore_record: restoreRecord, storage_observation: storage, observed_links: links, alternate_installations: alternates}) => {
+      {visibleComponents.length>0 && <ul>{visibleComponents.map(({declaration: item, declared_version: version, license_status: licenseStatus, presence: state, installation_metadata: installed, restore_record: restoreRecord, storage_observation: storage, observed_links: links, alternate_installations: alternates}) => {
         const current = preferredCurrentInstallation(alternates);
         const legacy = current && state?.local_present !== true;
         const currentTarget = legacy ? current.backup_target : (!item.path.includes('/') ? item.path : null);
@@ -176,6 +176,7 @@ export default function ModelCatalog({onCompare}) {
           이관 전 경로 · {item.path} · 로컬 {present(state?.local_present)} · 이전 경로의 기존 백업 {present(current.legacy_backup_present ?? state?.backup_present)} · 이전 경로 스냅샷 {present(state?.snapshot_present)}<br/></>
           : <>경로 · {item.path} · 서비스 · {item.services.map(service => service + (item.optional_services?.includes(service) ? ' (선택)' : '')).join(', ') || '확인되지 않음'}<br/></>}
         출처 · {item.source || '확인되지 않음'} · 선언 리비전 · {item.revision || '확인되지 않음'}<br/>
+        라이선스 문서 · {({ready:'등록 파일 해시 확인',missing:'등록 파일 다운로드 필요',invalid:'등록 파일 확인 실패',undeclared:'출처 미등록'})[licenseStatus] || '확인 불가'}{item.license_download && <> · {item.license_download.license || '별도 약관'} · 저장 위치 .local/model-catalog/licenses/{item.id}/<br/>등록 파일 · {item.license_download.files.map(file => file.path).join(', ')}</>}<br/>
         선언 버전 · {version?.id || '확인되지 않음'}{version && ' · 설치본과의 일치 여부는 별도 확인'}<br/>
         {item.usage_note && <>안내 · {item.usage_note}<br/></>}
         {result.activity && (activity.queued.length > 0 || activity.reservations.length > 0) && <p>등록된 관련 서비스의 관측 기록 · 대기 {activity.queued.length}건 · 예약 {activity.reservations.length}건 · 해당 모델의 실제 사용 여부는 별도 확인</p>}

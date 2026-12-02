@@ -28,6 +28,7 @@ class AnimateTwoGenerationManager(ReferenceVideoGenerationManager):
         verify_saved_video_attachments(selected_job_directory, saved_request_record, ('driving_video',))
 
     def inspect_model_download(self):
+        from workflow.common.model_licenses import add_license_status
         with self.current_request_lock:
             current_download_status = inspect_registered_preparation(Path(__file__).resolve().parents[3], 'wan-animate2')
             if current_download_status == 'running':
@@ -35,15 +36,19 @@ class AnimateTwoGenerationManager(ReferenceVideoGenerationManager):
             current_asset_status = inspect_animate_assets()
             if current_download_status == 'failed' and not current_asset_status['ready']:
                 current_asset_status['message'] = '모델 다운로드 실패. .local/model-preparation/wan-animate2/worker.log에서 디스크 공간, 모델 접근 권한, Diffusers 리비전을 확인하세요.'
-            return {**current_asset_status, 'preparation_status': current_download_status}
+            return add_license_status({**current_asset_status, 'preparation_status': current_download_status}, 'wan-animate2')
 
     def start_model_download(self):
+        from workflow.common.model_licenses import license_preparation_needed
         with self.current_request_lock:
             current_workflow_root = Path(__file__).resolve().parents[3]
             if inspect_registered_preparation(current_workflow_root, 'wan-animate2') == 'running':
                 return {'preparation_status': 'running'}
             if inspect_animate_assets()['ready']:
+                if license_preparation_needed('wan-animate2'):
+                    return start_registered_preparation(current_workflow_root, 'wan-animate2', licenses_only=True)
                 return {'preparation_status': 'completed'}
+            license_preparation_needed('wan-animate2')
             try:
                 return start_registered_preparation(current_workflow_root, 'wan-animate2')
             except OSError as current_start_error:

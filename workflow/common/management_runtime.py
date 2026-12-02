@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import urlsplit
 
-from workflow.common.management_gateway import MANAGEMENT_SERVICE_ROUTES, ManagementCommandGateway
+from workflow.common.management_gateway import LICENSE_ONLY_SERVICES, MANAGEMENT_SERVICE_ROUTES, ManagementCommandGateway
 from workflow.common.record_folders import handle_record_folder_request
 from workflow.common.history_summaries import handle_history_summaries_request
 
@@ -196,7 +196,7 @@ def create_management_runtime(writer_workspace_config=None):
             'momask': ManagementServiceBinding(momask_generation_service.handle, Path(__file__).resolve().parents[2]/'.tmp/momask-generator/jobs', reject_retired_record_access),
             'character-animation': ManagementServiceBinding(character_animation_service.handle, GENERATION_ROOT_DIRECTORY, resolve_generation_directory),
         }
-        for service_name in ('minimax-h3-ref2va-licenses', 'minimax-h3-image-licenses'):
+        for service_name in LICENSE_ONLY_SERVICES:
             if service_name in MANAGEMENT_SERVICE_ROUTES:
                 service_binding_records[service_name] = ManagementServiceBinding(handle_model_download_request, MODEL_DOWNLOAD_RECORD_ROOT, reject_model_download_folder)
         current_translation_service = TranslationServiceManager()

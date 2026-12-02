@@ -40,6 +40,7 @@ class VaceVideoGenerationManager(ReferenceVideoGenerationManager):
                 raise ValueError('격투 LoRA를 모델 관리에서 준비하세요.')
 
     def inspect_model_download(self):
+        from workflow.common.model_licenses import add_license_status
         current_root_path = Path(__file__).resolve().parents[3]
         current_preparation_status = inspect_registered_preparation(current_root_path, 'wan-vace')
         if current_preparation_status == 'running':
@@ -47,15 +48,19 @@ class VaceVideoGenerationManager(ReferenceVideoGenerationManager):
         current_asset_status = inspect_vace_assets()
         if current_preparation_status == 'failed' and not current_asset_status['ready']:
             current_asset_status['message'] = '모델 준비 실패. .local/model-preparation/wan-vace/worker.log를 확인하세요. ' + current_asset_status['message']
-        return {**current_asset_status, 'preparation_status': current_preparation_status}
+        return add_license_status({**current_asset_status, 'preparation_status': current_preparation_status}, 'wan-vace')
 
     def start_model_download(self):
+        from workflow.common.model_licenses import license_preparation_needed
         with self.current_request_lock:
             current_root_path = Path(__file__).resolve().parents[3]
             if inspect_registered_preparation(current_root_path, 'wan-vace') == 'running':
                 return {'preparation_status': 'running'}
             if inspect_vace_assets()['ready']:
+                if license_preparation_needed('wan-vace'):
+                    return start_registered_preparation(current_root_path, 'wan-vace', licenses_only=True)
                 return {'preparation_status': 'completed'}
+            license_preparation_needed('wan-vace')
             return start_registered_preparation(current_root_path, 'wan-vace')
 
     def handle_image_request(self, current_http_handler):

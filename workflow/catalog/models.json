@@ -10,7 +10,29 @@
         "flux-image"
       ],
       "source": "black-forest-labs/flux-3-image-klein",
-      "revision": "09561231f44e41381c461caf53d5452005a60ac9"
+      "revision": "09561231f44e41381c461caf53d5452005a60ac9",
+      "license_download": {
+        "profiles": [
+          "flux-image"
+        ],
+        "files": [
+          {
+            "path": "LICENSE.md",
+            "size": 19593,
+            "sha256": "100a3a5af8f1a2943dca0d127671bcaa93ad894a63330825219f1a0a44451f22"
+          },
+          {
+            "path": "NOTICE.md",
+            "size": 330,
+            "sha256": "a12f7eb0cab87ed210ffb0921425589a1c88abded6ba0c4285b4d32cbaf5f35c"
+          },
+          {
+            "path": "text_encoder/LICENSE",
+            "size": 11357,
+            "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          }
+        ]
+      }
     },
     {
       "id": "kimodo",
@@ -22,7 +44,18 @@
       ],
       "source": null,
       "revision": null,
-      "usage_note": "여러 공급처의 모델을 함께 사용한다. 구성요소별 저장소·리비전과 파일 해시는 generators/kimodo/config/assets.yaml을 따른다. Llama 3 FP16 인코더는 Ollama 레지스트리의 고정 SHA-256 블롭을 받아 변환한다. 단일 공급처나 전체 설치본의 안전성을 뜻하지 않는다."
+      "license_download": {
+        "profiles": ["kimodo"],
+        "files": [
+          {"path": "motion/LICENSE", "size": 10229, "sha256": "11ccdcb47db87ac30b63765b5e5154403026c4fbb52c19919d99d912ec454e19", "source": {"repository": "nvidia/Kimodo-SOMA-RP-v1.2", "revision": "0e3c89024d896064b6851201373f7834784a386b", "path": "LICENSE"}},
+          {"path": "motion/README.md", "size": 13003, "sha256": "59bea6e02b9c6d25472f75312ee45831594856fe02108ae4a59f9a681ba13405", "source": {"repository": "nvidia/Kimodo-SOMA-RP-v1.2", "revision": "0e3c89024d896064b6851201373f7834784a386b", "path": "README.md"}},
+          {"path": "adapter-mntp/README.md", "size": 3315, "sha256": "a5e6ec837f09b94f5acd585e67c83fae843ed80769ec3e565b3a6b4b81ca085b", "source": {"repository": "McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp", "revision": "31474e395ada192e8ed1586db6be79fb3b70c9c0", "path": "README.md"}},
+          {"path": "adapter-supervised/README.md", "size": 62702, "sha256": "e821992eb2485dcbab0f8903ae3819d806db6f587dfd179adafe31ef28fdda1d", "source": {"repository": "McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp-supervised", "revision": "baa8ebf04a1c2500e61288e7dad65e8ae42601a7", "path": "README.md"}},
+          {"path": "llm2vec/LICENSE", "size": 1067, "sha256": "e69268828e67ffd1d3393a2d3530f97df6deaa0b961039fc971abea28cec8715", "source_url": "https://raw.githubusercontent.com/McGill-NLP/llm2vec/6bbd52528bee4936786ff0e9eb8a569698b1c731/LICENSE"},
+          {"path": "llama3/LICENSE", "size": 12403, "sha256": "4fa551d4f938f68b8c1e6afa9d28befb70e3f33f75d0753248d530364aeea40f", "source_url": "https://registry.ollama.ai/v2/library/llama3/blobs/sha256:4fa551d4f938f68b8c1e6afa9d28befb70e3f33f75d0753248d530364aeea40f"}
+        ]
+      },
+      "usage_note": "여러 공급처의 모델을 함께 사용한다. 구성요소별 저장소·리비전과 파일 해시는 generators/kimodo/config/assets.yaml을 따른다. Llama 3 FP16 인코더는 Ollama 레지스트리의 고정 SHA-256 블롭을 받아 변환한다. 문서 출처와 가중치의 전체 무결성·안전성은 별도 확인한다."
     },
     {
       "id": "wan-fun-pose",
@@ -42,6 +75,27 @@
       "services": ["kimodo", "dwpose", "wan22-fun-control"],
       "source": "yzd-v/DWPose",
       "revision": "1a7144101628d69ee7a3768d1ee3a094070dc388",
+      "license_download": {
+        "profiles": [
+          "kimodo",
+          "dwpose-pose",
+          "wan22-fun-control"
+        ],
+        "license": "apache-2.0",
+        "files": [
+          {
+            "path": "README.md",
+            "size": 28,
+            "sha256": "98b45ea81164d1e1a1dd82255207053b15cd6c69d922a1c5cf3387ce604d4b74"
+          },
+          {
+            "path": "LICENSE.apache-2.0.txt",
+            "size": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+          }
+        ]
+      },
       "usage_note": "원본 ONNX와 입력 형상 고정 변환본을 함께 보관한다. 이관 전 wan22-fun-pose 스냅샷에서 로컬 준비 기록 해시로 복원한 이력이 있으며 독립 경로의 새 백업과 구분한다."
     },
     {
@@ -52,6 +106,27 @@
       "services": ["kimodo", "dwpose", "wan22-fun-control"],
       "source": "yzd-v/DWPose",
       "revision": "1a7144101628d69ee7a3768d1ee3a094070dc388",
+      "license_download": {
+        "profiles": [
+          "kimodo",
+          "dwpose-pose",
+          "wan22-fun-control"
+        ],
+        "license": "apache-2.0",
+        "files": [
+          {
+            "path": "README.md",
+            "size": 28,
+            "sha256": "98b45ea81164d1e1a1dd82255207053b15cd6c69d922a1c5cf3387ce604d4b74"
+          },
+          {
+            "path": "LICENSE.apache-2.0.txt",
+            "size": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+          }
+        ]
+      },
       "usage_note": "관절 추정용 원본 ONNX와 입력 형상 고정 변환본을 함께 보관한다. 이관 전 wan22-fun-pose 스냅샷에서 로컬 준비 기록 해시로 복원한 이력이 있으며 독립 경로의 새 백업과 구분한다."
     },
     {
@@ -78,6 +153,26 @@
       ],
       "source": "unsloth/Qwen3.8-27B-GGUF",
       "revision": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9",
+      "license_download": {
+        "profiles": [
+          "hermes-model",
+          "writer-model"
+        ],
+        "license": "apache-2.0",
+        "files": [
+          {
+            "path": "README.md",
+            "size": 6945,
+            "sha256": "68884946cd5043f191733b0acf7714dc6a1aeb055ee911ec4c487515178b69a2"
+          },
+          {
+            "path": "LICENSE.apache-2.0.txt",
+            "size": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+          }
+        ]
+      },
       "usage_note": "Hermes와 작가 AI가 공유하는 Unsloth UD-IQ4_XS 제3자 양자화본이다. 고정 해시 일치는 배포 파일과의 동일성이지 안전성 검증이 아니다."
     },
     {
@@ -89,6 +184,25 @@
       "optional_services": ["hermes-model"],
       "source": "incoai/Qwen3.8-27B-DFlash2-GGUF",
       "revision": "144eb06583b4fb0b6e54bc814b16a206a240f4d2",
+      "license_download": {
+        "profiles": [
+          "hermes-model"
+        ],
+        "license": "apache-2.0",
+        "files": [
+          {
+            "path": "README.md",
+            "size": 3604,
+            "sha256": "559b820cc24e2653a940a5aba4777cd61ffba8d028893be0e88811bf51e7c465"
+          },
+          {
+            "path": "LICENSE.apache-2.0.txt",
+            "size": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+          }
+        ]
+      },
       "usage_note": "Inco AI의 DFlash2 GGUF 저장소에 있는 Q4_K_M 파일의 LFS SHA-256과 로컬 파일 해시가 2026-11-30 일치했다. 실행 시 고정 SHA-256을 확인한다. 파일의 최초 다운로드 경로나 안전성은 이 일치만으로 증명되지 않는다."
     },
     {
@@ -101,6 +215,15 @@
       ],
       "source": "Kijai/AnimationGPT_pruned",
       "revision": "511d227763e63acb1efbe28992636e3dd31d5f87",
+      "license_download": {
+        "profiles": ["animationgpt"],
+        "license": "mit",
+        "files": [
+          {"path": "README.md", "size": 107, "sha256": "09a4f9d387e272e1951bd4c4b951641b55e354116e182f2518053a68263fc181"},
+          {"path": "LICENSE.animationGPT", "size": 1066, "sha256": "1d49a4d5b3358b18461db998ad12795b74726ea673c6ab53ff2a292101c2fe42", "source_url": "https://raw.githubusercontent.com/fyyakaxyy/animationGPT/a660b28fecaa4e65c19d7df54fdd2fed16a5e5fb/LICENSE"},
+          {"path": "LICENSE.MotionGPT", "size": 1070, "sha256": "37d8dee3fc9ee67e64375b5988461304a789ec8da2bbf2be5c37594e9338b41d", "source_url": "https://raw.githubusercontent.com/OpenMotionLab/MotionGPT/001aaca8d0ee218fc17f8265d11ac124044fe42f/LICENSE"}
+        ]
+      },
       "usage_note": "주 FP16 가중치의 제3자 배포본과 고정 리비전입니다. 같은 설치 경로의 FLAN-T5 토크나이저와 모션 통계는 별도 출처·리비전입니다."
     },
     {
@@ -113,7 +236,18 @@
         "minimax-h3-ref2va"
       ],
       "source": null,
-      "revision": null
+      "revision": null,
+      "license_download": {
+        "profiles": ["minimax-h3-i2v-licenses", "minimax-h3-ref2va"],
+        "files": [
+          {"path": "official/LICENSE", "size": 17604, "sha256": "59b99642b95ea21630e311198ddbfffbfe05aadba0c2f5d884cbdf4efcc90f44", "source": {"repository": "MiniMaxAI/MiniMax-H3", "revision": "12253298adb81e36757eabebb81d2ba1c0cc70cc", "path": "LICENSE"}},
+          {"path": "official/README.md", "size": 38489, "sha256": "059f4722e2e9331c8c128fd9b11e53e5afab8c002076329cfff1a12c6b3b8f2e", "source": {"repository": "MiniMaxAI/MiniMax-H3", "revision": "12253298adb81e36757eabebb81d2ba1c0cc70cc", "path": "README.md"}},
+          {"path": "turbo/LICENSE", "size": 17604, "sha256": "59b99642b95ea21630e311198ddbfffbfe05aadba0c2f5d884cbdf4efcc90f44", "source": {"repository": "lightx2v/Minimax-h3-Turbo", "revision": "ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e", "path": "LICENSE"}},
+          {"path": "turbo/NOTICE", "size": 120, "sha256": "b71af12a18ea99ccbecdfc7ffab57c8f79d76fc11b15a40c7a39c704292847ab", "source": {"repository": "lightx2v/Minimax-h3-Turbo", "revision": "ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e", "path": "NOTICE"}},
+          {"path": "turbo/README.md", "size": 7810, "sha256": "38ca7f6747936b88ff12f3c4172a36a292584a0bc3b11ecb98f3cacc14cc1aab", "source": {"repository": "lightx2v/Minimax-h3-Turbo", "revision": "ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e", "path": "README.md"}}
+        ]
+      },
+      "usage_note": "공유 VAE와 오디오 VAE의 코드 고정 해시가 공식 저장소 파일과 일치하며 Turbo LoRA는 별도 저장소의 고정 해시와 일치한다. 이 근거는 다른 FP8 파일의 출처를 확인하지 않는다."
     },
     {
       "id": "minimax-h3-i2v",
@@ -125,9 +259,16 @@
         "minimax-h3-image",
         "minimax-h3-ref2va"
       ],
-      "source": null,
-      "revision": null,
-      "usage_note": "I2V 본체, NVFP4 텍스트 인코더, VAE 및 Turbo LoRA 파일 모음이다. INT8 인코더는 별도 경로에서 이미지·영상·Ref2VA가 공유한다. 일부 파일의 현재 소비 여부는 확인되지 않아 보존한다."
+      "source": "Comfy-Org/MiniMax-H3",
+      "revision": "4b53a35191437de05370da548e59aeabe2a5a09a",
+      "license_download": {
+        "profiles": ["minimax-h3-i2v-licenses"],
+        "files": [
+          {"path": "README.md", "size": 12531, "sha256": "7bcfde0239294cf48a2a49c6cc70c4f513dd406634b259de89eaef6a434322bb"},
+          {"path": "LICENSE.MiniMax-H3", "size": 17604, "sha256": "59b99642b95ea21630e311198ddbfffbfe05aadba0c2f5d884cbdf4efcc90f44", "source": {"repository": "MiniMaxAI/MiniMax-H3", "revision": "12253298adb81e36757eabebb81d2ba1c0cc70cc", "path": "LICENSE"}}
+        ]
+      },
+      "usage_note": "I2V 본체, NVFP4 텍스트 인코더, VAE 및 Turbo LoRA 파일 모음이다. I2V 본체의 코드 고정 해시는 이 배포 저장소의 LFS 해시와 일치하며 모델 카드는 공식 MiniMax H3 약관을 연결한다. 이 일치는 다른 파일의 출처나 최초 다운로드 경로를 보증하지 않는다."
     },
     {
       "id": "qwen3vl-32b-minimax-h3-int8-convrot",
@@ -135,9 +276,16 @@
       "kind": "shared",
       "path": "qwen3vl-32b-minimax-h3-int8-convrot",
       "services": ["minimax-h3-i2v", "minimax-h3-image", "minimax-h3-ref2va"],
-      "source": null,
-      "revision": null,
-      "usage_note": "세 MiniMax 서비스가 공유하는 인코더다. 기존 I2V 상위 스냅샷에서 코드 고정 SHA-256으로 복원을 확인했으며 독립 경로의 새 백업과 구분한다."
+      "source": "Comfy-Org/MiniMax-H3-Image",
+      "revision": "a70325ac34ca5c0c83df578bb5e02237460c1d8d",
+      "license_download": {
+        "profiles": ["minimax-h3-image-licenses", "minimax-h3-i2v-licenses", "minimax-h3-ref2va"],
+        "files": [
+          {"path": "README.md", "size": 4494, "sha256": "fa7947319705812cdd6207a510611184be853dd1f891dca70d96939b91401170"},
+          {"path": "LICENSE.MiniMax-H3-Image", "size": 18208, "sha256": "0ec3bb5e6d9e885fa2aaf15e84689e50fd51f42b53fa24d3a64ed9d8c76d423b", "source": {"repository": "MiniMaxAI/MiniMax-H3-Image", "revision": "8ced60068623def5b74b4d10558117cb61d6482d", "path": "LICENSE"}}
+        ]
+      },
+      "usage_note": "세 MiniMax 서비스가 공유하는 인코더다. 코드 고정 SHA-256이 이 저장소의 인코더 LFS 해시와 일치한다. 저장소 카드는 MiniMax H3 Image 약관을 연결하며 보관한 약관은 별도 고정 리비전의 문서다. 파일 최초 다운로드 경로 및 다른 구성요소의 조건은 이 일치로 증명되지 않는다."
     },
     {
       "id": "minimax-h3-image",
@@ -147,8 +295,16 @@
       "services": [
         "minimax-h3-image"
       ],
-      "source": null,
-      "revision": null
+      "source": "MiniMaxAI/MiniMax-H3-Image",
+      "revision": "8ced60068623def5b74b4d10558117cb61d6482d",
+      "license_download": {
+        "profiles": ["minimax-h3-image-licenses"],
+        "files": [
+          {"path": "LICENSE", "size": 18208, "sha256": "0ec3bb5e6d9e885fa2aaf15e84689e50fd51f42b53fa24d3a64ed9d8c76d423b"},
+          {"path": "README.md", "size": 23492, "sha256": "511c02298d7115694e0d5ad3b3be87b36bdbde30fcf37eebfa7573b197d66990"}
+        ]
+      },
+      "usage_note": "설치본 model_index.json이 이 리비전의 파일과 일치했다. 로컬 다운로드 메타데이터도 같은 리비전을 가리키지만 나머지 설치 파일과 양자화 모델의 출처를 보증하지 않는다."
     },
     {
       "id": "minimax-h3-image-quant",
@@ -158,8 +314,17 @@
       "services": [
         "minimax-h3-image"
       ],
-      "source": null,
-      "revision": null
+      "source": "unsloth/MiniMax-H3-Image-FP8",
+      "revision": "cae8483940f3ab5aafb242d0c6d2abccbcc6d6a2",
+      "license_download": {
+        "profiles": ["minimax-h3-image-licenses"],
+        "files": [
+          {"path": "README.md", "size": 28390, "sha256": "da1283d85aa1ae0a561f2768b03873288f3b795d970c7d6eee796eb7773a3382"},
+          {"path": "LICENSE", "size": 18200, "sha256": "edfab8ece9d0ccd39106c4fe44105ce599b27ca7dd22601b736a8e9219cb4d26"},
+          {"path": "NOTICE", "size": 2294, "sha256": "2b379129a83d5c9002f3a56ba5276d9788612c7d4877d12ac88c02a8918d73a1"}
+        ]
+      },
+      "usage_note": "코드 고정 SHA-256이 배포 저장소의 INT8 가중치 LFS 해시와 일치한다. 이 일치는 최초 다운로드 경로를 보증하지 않는다."
     },
     {
       "id": "translation-model",
@@ -170,7 +335,16 @@
         "prompt-translation"
       ],
       "source": "google/translategemma-4b-it",
-      "revision": "10042cb0e6e7fdce748996a71dc3dc432a4e0c89"
+      "revision": "10042cb0e6e7fdce748996a71dc3dc432a4e0c89",
+      "license_download": {
+        "profiles": ["prompt-translation-model"],
+        "license": "gemma",
+        "files": [
+          {"path": "README.md", "size": 17508, "sha256": "8bd86d0039f6122b91f7bf8007a77e35f5ec11339841e2e80b709f3edae68c22"},
+          {"path": "GEMMA-TERMS.html", "size": 123767, "sha256": "1fcded8c53229f5114ea0b2c25cf2072651f7d08424125fb51985014e2d59c49", "source_url": "https://gemma.ai/resources/terms/"}
+        ]
+      },
+      "usage_note": "고정 모델 카드는 Gemma 약관을 연결한다. 보관한 약관 페이지는 2026-12-03 관측본이며 모델 리비전의 불변 파일이 아니다. 약관 변경 여부와 접근 조건은 별도 확인한다."
     },
     {
       "id": "writer-agent",
@@ -181,7 +355,26 @@
         "writer-agent"
       ],
       "source": "Qwen/Qwen3-Embedding-0.6B-GGUF",
-      "revision": "370f27d7550e0def9b39c1f16d3fbaa13aa67728"
+      "revision": "370f27d7550e0def9b39c1f16d3fbaa13aa67728",
+      "license_download": {
+        "profiles": [
+          "writer-model"
+        ],
+        "license": "apache-2.0",
+        "files": [
+          {
+            "path": "README.md",
+            "size": 11889,
+            "sha256": "5dc596e802ce79342678281d42ec4b98fbee2fee241758df330cdc35cc15d29f"
+          },
+          {
+            "path": "LICENSE.apache-2.0.txt",
+            "size": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+          }
+        ]
+      }
     },
     {
       "id": "wan-animate2",
@@ -193,6 +386,25 @@
       ],
       "source": "Wan-AI/Wan2.2-Animate-2-14B-Diffusers",
       "revision": "7d48412d7b903ff3a89f4f5a960d99e1899605a1",
+      "license_download": {
+        "profiles": [
+          "wan-animate2"
+        ],
+        "license": "apache-2.0",
+        "files": [
+          {
+            "path": "README.md",
+            "size": 959,
+            "sha256": "4a42025401821a337df3a837effa8bc98b2c9dcacf44f8c52fffae697f90455f"
+          },
+          {
+            "path": "LICENSE.apache-2.0.txt",
+            "size": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+          }
+        ]
+      },
       "usage_note": "준비 코드가 지정한 모델 저장소와 고정 리비전이다. 로컬 설치본의 현재 무결성이나 공급처의 안전성을 보증하지 않는다."
     },
     {
@@ -205,6 +417,25 @@
       ],
       "source": "Comfy-Org/Wan-Animate-2",
       "revision": "924563469bb8ac056e6171c3123a12903317606d",
+      "license_download": {
+        "profiles": [
+          "wan22-animate2-lightx2v"
+        ],
+        "license": "apache-2.0",
+        "files": [
+          {
+            "path": "README.md",
+            "size": 956,
+            "sha256": "40d4b5dbac937aa5d657322dd549cc44b006cb3e8c955cbd724d354713732540"
+          },
+          {
+            "path": "LICENSE.apache-2.0.txt",
+            "size": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+          }
+        ]
+      },
       "usage_note": "LightX2V LoRA 파일의 준비 코드상 배포 저장소와 고정 리비전이다. 로컬 설치본의 현재 무결성이나 공급처의 안전성을 보증하지 않는다."
     },
     {
@@ -217,6 +448,25 @@
       ],
       "source": "QuantStack/Wan2.2-VACE-Fun-A14B-GGUF",
       "revision": "93b339260b1d819e2c171dd7ca9e66a761d4a84d",
+      "license_download": {
+        "profiles": [
+          "wan22-vace-q8"
+        ],
+        "license": "apache-2.0",
+        "files": [
+          {
+            "path": "README.md",
+            "size": 144,
+            "sha256": "fbef83adced30670be3339141d5e0cfc825f05d4feadab5989dd687cf0dc9e5c"
+          },
+          {
+            "path": "LICENSE.apache-2.0.txt",
+            "size": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+          }
+        ]
+      },
       "usage_note": "Q8 GGUF 가중치의 제3자 변환·배포 저장소와 고정 리비전이다. 파일별 고정 SHA-256은 generators/wan_vace/q8_assets.py에 있다. 선언만으로 설치본의 진본이나 안전성을 보증하지 않는다."
     },
     {
@@ -227,8 +477,17 @@
       "services": [
         "wan22-vace"
       ],
-      "source": null,
-      "revision": null
+      "source": "alibaba-pai/Wan2.2-VACE-Fun-A14B",
+      "revision": "4438caabbfdd7437bbb0283d86cb200d1b7223ba",
+      "license_download": {
+        "profiles": ["wan-vace"],
+        "license": "apache-2.0",
+        "files": [
+          {"path": "README.md", "size": 18813, "sha256": "b2c3a0426342044fb091dd02573ebc69a832bb159b0f306ba738b1f174b70142"},
+          {"path": "LICENSE.apache-2.0.txt", "size": 11358, "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30", "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"}
+        ]
+      },
+      "usage_note": "VACE 본체 고·저 가중치의 준비 코드 출처다. 인코더·토크나이저와 VAE는 별도 구성요소로 관리한다."
     },
     {
       "id": "wan-animate-components",
@@ -248,7 +507,7 @@
       "services": ["wan22-fun-control", "wan22-i2v"],
       "source": "Comfy-Org/Wan-2.1",
       "revision": "2bb519992ec7fb8ca66f6807335f67a92bf13e0b",
-      "usage_note": "독립 경로로 이관된 모델이다. 이관 전 상위 wan22-animate-components 스냅샷은 개별 대상 이력과 별도다."
+      "usage_note": "독립 경로로 이관된 모델이다. 이관 전 상위 wan22-animate-components 스냅샷은 개별 대상 이력과 별도다. 고정 공급처의 모델 카드에는 라이선스 선언이 없어 이 변환 파일의 라이선스는 미확인이다."
     },
     {
       "id": "wan-21-vae",
@@ -258,7 +517,7 @@
       "services": ["wan22-fun-control", "wan22-vace", "wan22-i2v"],
       "source": "Comfy-Org/Wan-2.1",
       "revision": "2bb519992ec7fb8ca66f6807335f67a92bf13e0b",
-      "usage_note": "Wan 2.2 서비스가 사용하는 VAE다. 상위 wan22-animate-components 스냅샷에 포함되며 개별 대상 이력과는 별도다."
+      "usage_note": "Wan 2.2 서비스가 사용하는 VAE다. 상위 wan22-animate-components 스냅샷에 포함되며 개별 대상 이력과는 별도다. 고정 공급처의 모델 카드에는 라이선스 선언이 없어 이 변환 파일의 라이선스는 미확인이다."
     },
     {
       "id": "wan-fun-control",
@@ -268,8 +527,17 @@
       "services": [
         "wan22-fun-control"
       ],
-      "source": null,
-      "revision": null
+      "source": "Comfy-Org/Wan-2.2",
+      "revision": "ee6f4a40737a995bf5818954cfce6d59443b0f04",
+      "license_download": {
+        "profiles": ["wan22-fun-control"],
+        "license": "apache-2.0",
+        "files": [
+          {"path": "README.md", "size": 5976, "sha256": "c5f31703b82a568ca7aaa49482d1698e74f665e1cf92b47148ad22c01305084d"},
+          {"path": "LICENSE.apache-2.0.txt", "size": 11358, "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30", "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"}
+        ]
+      },
+      "usage_note": "Fun Control 본체 가중치의 준비 코드 출처다. 공용 VAE·인코더와 포즈 모델은 별도 구성요소다."
     },
     {
       "id": "wan22-i2v-assets",
@@ -280,9 +548,17 @@
         "wan22-i2v-assets",
         "wan22-i2v"
       ],
-      "source": null,
-      "revision": null,
-      "usage_note": "I2V 본체 고·저 가중치를 포함한다. Lightning과 이전 KungFu LoRA 쌍은 각각 독립 경로로 이관했다."
+      "source": "Comfy-Org/Wan-2.2",
+      "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
+      "license_download": {
+        "profiles": ["wan22-i2v-assets"],
+        "license": "apache-2.0",
+        "files": [
+          {"path": "README.md", "size": 6032, "sha256": "77af588d5dc45010499416bdd77e7f1299e1c0a01b6a3bc098a9746a2c86eb39"},
+          {"path": "LICENSE.apache-2.0.txt", "size": 11358, "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30", "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"}
+        ]
+      },
+      "usage_note": "I2V 본체 고·저 가중치의 준비 코드 출처와 리비전이다. Lightning과 이전 KungFu LoRA 쌍은 각각 독립 경로로 이관했다."
     },
     {
       "id": "wan22-lightning-i2v-seko-v1",
@@ -292,6 +568,25 @@
       "services": ["wan22-i2v-assets", "wan22-i2v"],
       "source": "lightx2v/Wan2.2-Lightning",
       "revision": "18bccf8884ec0a078eed79785eb4ef13ea16ce1e",
+      "license_download": {
+        "profiles": [
+          "wan22-i2v-assets"
+        ],
+        "license": "apache-2.0",
+        "files": [
+          {
+            "path": "README.md",
+            "size": 19309,
+            "sha256": "64b4ea3438f4712e9a58c31e1cde57bb5a0bf6dee825d7a4ef63f75dbb78303c"
+          },
+          {
+            "path": "LICENSE.apache-2.0.txt",
+            "size": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+          }
+        ]
+      },
       "usage_note": "I2V용 고·저 LoRA 쌍이며 T2V용과 다르다. 이전 wan22-i2v 스냅샷을 보존한다."
     },
     {
@@ -324,6 +619,25 @@
       "services": ["wan22-vace"],
       "source": "alibaba-pai/Wan2.2-VACE-Fun-A14B",
       "revision": "4438caabbfdd7437bbb0283d86cb200d1b7223ba",
+      "license_download": {
+        "profiles": [
+          "wan-vace"
+        ],
+        "license": "apache-2.0",
+        "files": [
+          {
+            "path": "README.md",
+            "size": 18813,
+            "sha256": "b2c3a0426342044fb091dd02573ebc69a832bb159b0f306ba738b1f174b70142"
+          },
+          {
+            "path": "LICENSE.apache-2.0.txt",
+            "size": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+          }
+        ]
+      },
       "usage_note": "VACE용 BF16 인코더이며 별도의 UMT5 FP16 파일과 다르다. 이관 전 wan22-vace 스냅샷에서 코드 고정 해시로 복원한 이력이 있다."
     },
     {
@@ -334,6 +648,25 @@
       "services": ["wan22-vace"],
       "source": "alibaba-pai/Wan2.2-VACE-Fun-A14B",
       "revision": "4438caabbfdd7437bbb0283d86cb200d1b7223ba",
+      "license_download": {
+        "profiles": [
+          "wan-vace"
+        ],
+        "license": "apache-2.0",
+        "files": [
+          {
+            "path": "README.md",
+            "size": 18813,
+            "sha256": "b2c3a0426342044fb091dd02573ebc69a832bb159b0f306ba738b1f174b70142"
+          },
+          {
+            "path": "LICENSE.apache-2.0.txt",
+            "size": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+          }
+        ]
+      },
       "usage_note": "공식 토크나이저 파일 묶음이다. 기존 상위 스냅샷과 별도 SentencePiece 사본은 보존한다."
     },
     {
@@ -354,6 +687,26 @@
       "services": ["wan22-fighting-lora", "wan22-vace"],
       "source": "r4tn4/Bubble",
       "revision": "338e12cb179abf0573b61c310db6163018effdde",
+      "license_download": {
+        "profiles": [
+          "wan22-fighting-lora",
+          "wan-vace"
+        ],
+        "license": "apache-2.0",
+        "files": [
+          {
+            "path": "README.md",
+            "size": 31,
+            "sha256": "4bcf87ecfbbb8e07a01b21415a970c8b53a5283bf6872b657040d3f45c9241f7"
+          },
+          {
+            "path": "LICENSE.apache-2.0.txt",
+            "size": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+          }
+        ]
+      },
       "usage_note": "이전 wan22-vace-loras 상위 스냅샷을 보존한다."
     },
     {
@@ -364,6 +717,26 @@
       "services": ["wan22-vace-lightning", "wan22-vace"],
       "source": "lightx2v/Wan2.2-Lightning",
       "revision": "18bccf8884ec0a078eed79785eb4ef13ea16ce1e",
+      "license_download": {
+        "profiles": [
+          "wan22-vace-lightning",
+          "wan-vace"
+        ],
+        "license": "apache-2.0",
+        "files": [
+          {
+            "path": "README.md",
+            "size": 19309,
+            "sha256": "64b4ea3438f4712e9a58c31e1cde57bb5a0bf6dee825d7a4ef63f75dbb78303c"
+          },
+          {
+            "path": "LICENSE.apache-2.0.txt",
+            "size": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+          }
+        ]
+      },
       "usage_note": "고·저 노이즈 LoRA 쌍이다. 이전 wan22-vace-loras 상위 스냅샷을 보존한다."
     },
     {
@@ -374,6 +747,25 @@
       "services": ["music-heartmula"],
       "source": "HeartMuLa/HeartMuLa-oss-3B-happy-new-year",
       "revision": "41f6fc68490e11dc43fdabaa6b5767946408c903",
+      "license_download": {
+        "profiles": [
+          "heartmula-model"
+        ],
+        "license": "apache-2.0",
+        "files": [
+          {
+            "path": "README.md",
+            "size": 2184,
+            "sha256": "f243fc15258130c36d17223046057f12a52c05971f0f48b131cbd87f2f484a35"
+          },
+          {
+            "path": "LICENSE.apache-2.0.txt",
+            "size": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+          }
+        ]
+      },
       "usage_note": "음악 생성 모델이다. 토크나이저와 생성 설정은 generation 하위 폴더에 있다."
     },
     {
@@ -384,6 +776,25 @@
       "services": ["music-heartmula"],
       "source": "HeartMuLa/HeartCodec-oss-20260123",
       "revision": "f889dab0532cfa4bf459f2a3367eb6d346b8eeda",
+      "license_download": {
+        "profiles": [
+          "heartmula-model"
+        ],
+        "license": "apache-2.0",
+        "files": [
+          {
+            "path": "README.md",
+            "size": 31,
+            "sha256": "4bcf87ecfbbb8e07a01b21415a970c8b53a5283bf6872b657040d3f45c9241f7"
+          },
+          {
+            "path": "LICENSE.apache-2.0.txt",
+            "size": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+          }
+        ]
+      },
       "usage_note": "HeartMuLa 음악 생성의 오디오 디코더다."
     },
     {
@@ -394,7 +805,17 @@
       "services": ["music-heartmula"],
       "source": "demucs/htdemucs",
       "revision": null,
-      "usage_note": "HeartMuLa 생성 후 보컬과 반주 분리에 사용한다. demucs/htdemucs는 모델 식별자이며 실제 파일은 dl.fbaipublicfiles.com에서 고정 SHA-256으로 받는다. 리비전과 현재 설치본의 무결성은 별도다."
+      "license_download": {
+        "profiles": ["heartmula-model"],
+        "license": "mit",
+        "files": [
+          {"path": "LICENSE", "size": 1087, "sha256": "cf9b17822d1fcd4ff32ccbe14183386fb3adf6f2ff92dc184130823f7fc28173", "source_url": "https://raw.githubusercontent.com/facebookresearch/demucs/ef66d254cd6d558e207eeff2c4b8d053db2e77dd/LICENSE"},
+          {"path": "README.md", "size": 17818, "sha256": "767f9892bc65c02b159f4d60eadc1aca36f171a73532fa2ebe9b4ddb0b9ed7d0", "source_url": "https://raw.githubusercontent.com/facebookresearch/demucs/ef66d254cd6d558e207eeff2c4b8d053db2e77dd/README.md"},
+          {"path": "files.txt", "size": 682, "sha256": "7258eee911e5963e6270983d7072832e90e1ed96b25bb26aadf12f9867109bf9", "source_url": "https://raw.githubusercontent.com/facebookresearch/demucs/ef66d254cd6d558e207eeff2c4b8d053db2e77dd/demucs/remote/files.txt"},
+          {"path": "htdemucs.yaml", "size": 21, "sha256": "239c445d0b14454d541ad8bd9bb271c9e536d267e8a4625208744cbb2e7bb66c", "source_url": "https://raw.githubusercontent.com/facebookresearch/demucs/ef66d254cd6d558e207eeff2c4b8d053db2e77dd/demucs/remote/htdemucs.yaml"}
+        ]
+      },
+      "usage_note": "HeartMuLa 생성 후 보컬과 반주 분리에 사용한다. demucs/htdemucs는 모델 식별자이며 가중치는 dl.fbaipublicfiles.com에서 고정 SHA-256으로 받는다. Demucs 4.0.1의 고정 코드 리비전이 같은 모델 ID와 파일명을 연결한다. 설치본 무결성은 별도다."
     },
     {
       "id": "heartmula-reference-encoder",
@@ -414,6 +835,18 @@
       "services": ["sfx-dasheng-audiogen"],
       "source": "mispeech/Dasheng-AudioGen",
       "revision": "e269f58e700d627b67600cbced86316c6585eae3",
+      "license_download": {
+        "profiles": [
+          "dasheng-model"
+        ],
+        "files": [
+          {
+            "path": "LICENSE",
+            "size": 11356,
+            "sha256": "097f0c4a37da4f13e087f1fa607473cfec342bd49da93626325084c80caa69f1"
+          }
+        ]
+      },
       "usage_note": "Dasheng 효과음 생성의 본체 가중치와 로컬 모델 코드다. 실행 시 trust_remote_code=True로 모델 코드를 불러오므로 고정 리비전이라도 해당 코드를 검수해야 한다."
     },
     {
@@ -424,6 +857,25 @@
       "services": ["sfx-dasheng-audiogen"],
       "source": "google/flan-t5-large",
       "revision": "0613663d0d48ea86ba8cb3d7a44f0f65dc596a2a",
+      "license_download": {
+        "profiles": [
+          "dasheng-model"
+        ],
+        "license": "apache-2.0",
+        "files": [
+          {
+            "path": "README.md",
+            "size": 10820,
+            "sha256": "a16c1cd524e581deea429ff4895d5822d4781df8e6f3c9ac1158d4103d4392d1"
+          },
+          {
+            "path": "LICENSE.apache-2.0.txt",
+            "size": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+          }
+        ]
+      },
       "usage_note": "Dasheng 효과음 생성의 텍스트 조건 인코더다."
     },
     {
@@ -434,6 +886,25 @@
       "services": ["sfx-dasheng-audiogen"],
       "source": "mispeech/dashengtokenizer",
       "revision": "46a0902499644aaf63bc7ba18698eea04ef160f9",
+      "license_download": {
+        "profiles": [
+          "dasheng-model"
+        ],
+        "license": "apache-2.0",
+        "files": [
+          {
+            "path": "README.md",
+            "size": 3814,
+            "sha256": "dba2cf5fa28088565306d55af31312b4621314e52d863e9153a28e5c286ed497"
+          },
+          {
+            "path": "LICENSE.apache-2.0.txt",
+            "size": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+          }
+        ]
+      },
       "usage_note": "Dasheng 효과음 생성에 필요한 토크나이저다."
     },
     {
@@ -444,6 +915,25 @@
       "services": ["animationgpt"],
       "source": "google/flan-t5-base",
       "revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+      "license_download": {
+        "profiles": [
+          "animationgpt"
+        ],
+        "license": "apache-2.0",
+        "files": [
+          {
+            "path": "README.md",
+            "size": 13377,
+            "sha256": "b6fb54f6831f3677f537cdb83d6f822e8705d203c605a9ec4c8192bda5a89828"
+          },
+          {
+            "path": "LICENSE.apache-2.0.txt",
+            "size": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+          }
+        ]
+      },
       "usage_note": "AnimationGPT 제작자 방식 CPU 생성이 사용하는 별도 가중치와 토크나이저다. 고정 리비전의 가중치 LFS SHA-256 및 구성 파일 해시를 대조했다. 이전 .local 설치는 복구를 위해 보존한다."
     },
     {
@@ -466,6 +956,14 @@
       ],
       "source": "HuggingFaceTB/SmolVLM-500M-Instruct",
       "revision": "753c1752602b5e739af7a7fa6947a635051897a3",
+      "license_download": {
+        "profiles": ["flux-report-vision-licenses"],
+        "license": "apache-2.0",
+        "files": [
+          {"path": "README.md", "size": 9918, "sha256": "8465c1a46b0db5d5d0d0945df04032d1b405bb2fa12cdab3da1652bd75fca4b9"},
+          {"path": "LICENSE.apache-2.0.txt", "size": 11358, "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30", "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"}
+        ]
+      },
       "optional_services": [
         "hermes-agent"
       ],
@@ -500,7 +998,18 @@
         "minimax-h3-ref2va"
       ],
       "source": null,
-      "revision": null
+      "revision": null,
+      "license_download": {
+        "profiles": ["minimax-h3-ref2va"],
+        "files": [
+          {"path": "official/LICENSE", "size": 17604, "sha256": "59b99642b95ea21630e311198ddbfffbfe05aadba0c2f5d884cbdf4efcc90f44", "source": {"repository": "MiniMaxAI/MiniMax-H3", "revision": "12253298adb81e36757eabebb81d2ba1c0cc70cc", "path": "LICENSE"}},
+          {"path": "official/README.md", "size": 38489, "sha256": "059f4722e2e9331c8c128fd9b11e53e5afab8c002076329cfff1a12c6b3b8f2e", "source": {"repository": "MiniMaxAI/MiniMax-H3", "revision": "12253298adb81e36757eabebb81d2ba1c0cc70cc", "path": "README.md"}},
+          {"path": "turbo/LICENSE", "size": 17604, "sha256": "59b99642b95ea21630e311198ddbfffbfe05aadba0c2f5d884cbdf4efcc90f44", "source": {"repository": "lightx2v/Minimax-h3-Turbo", "revision": "ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e", "path": "LICENSE"}},
+          {"path": "turbo/NOTICE", "size": 120, "sha256": "b71af12a18ea99ccbecdfc7ffab57c8f79d76fc11b15a40c7a39c704292847ab", "source": {"repository": "lightx2v/Minimax-h3-Turbo", "revision": "ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e", "path": "NOTICE"}},
+          {"path": "turbo/README.md", "size": 7810, "sha256": "38ca7f6747936b88ff12f3c4172a36a292584a0bc3b11ecb98f3cacc14cc1aab", "source": {"repository": "lightx2v/Minimax-h3-Turbo", "revision": "ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e", "path": "README.md"}}
+        ]
+      },
+      "usage_note": "공식 설정과 Turbo LoRA의 고정 출처 문서를 등록했다. 별도 제3자 변환 가중치의 저장소는 확인 시 접근할 수 없어 라이선스를 미확인으로 둔다."
     },
     {
       "id": "wan-animate-preprocess",

@@ -1,5 +1,11 @@
 """모델 서비스별 다운로드 이력과 전송량 표시."""
 MODEL_DOWNLOAD_PREFIXES = {
+    'flux-report-vision-licenses': ('HuggingFaceTB/SmolVLM-500M-Instruct/README.md',),
+    'minimax-h3-image-licenses': ('MiniMaxAI/MiniMax-H3-Image/LICENSE', 'MiniMaxAI/MiniMax-H3-Image/README.md', 'Comfy-Org/MiniMax-H3-Image/README.md', 'unsloth/MiniMax-H3-Image-FP8/README.md', 'unsloth/MiniMax-H3-Image-FP8/LICENSE', 'unsloth/MiniMax-H3-Image-FP8/NOTICE'),
+    'minimax-h3-ref2va-licenses': ('MiniMaxAI/MiniMax-H3/LICENSE', 'MiniMaxAI/MiniMax-H3/README.md',
+                                  'lightx2v/Minimax-h3-Turbo/LICENSE', 'lightx2v/Minimax-h3-Turbo/NOTICE', 'lightx2v/Minimax-h3-Turbo/README.md', 'Comfy-Org/MiniMax-H3-Image/README.md', 'MiniMaxAI/MiniMax-H3-Image/LICENSE'),
+    'minimax-h3-i2v-licenses': ('MiniMaxAI/MiniMax-H3/LICENSE', 'MiniMaxAI/MiniMax-H3/README.md',
+                               'lightx2v/Minimax-h3-Turbo/LICENSE', 'lightx2v/Minimax-h3-Turbo/NOTICE', 'lightx2v/Minimax-h3-Turbo/README.md', 'Comfy-Org/MiniMax-H3-Image/README.md', 'MiniMaxAI/MiniMax-H3-Image/LICENSE', 'Comfy-Org/MiniMax-H3/README.md'),
     'minimax-h3-int8-encoder': ('minimax-h3-int8-encoder/',),
     'wan21-t2v-assets': ('wan21-t2v-assets/',),
     'wan21-i2v-assets': ('wan21-i2v-assets/',),
@@ -26,9 +32,28 @@ MODEL_DOWNLOAD_PREFIXES = {
     'prompt-translation': ('google/translategemma-4b-it',),
 }
 
+MODEL_LICENSE_PROFILES = {
+    'animationgpt': 'animationgpt', 'flux-image': 'flux-image', 'hermes-model': 'hermes-model',
+    'writer-agent': 'writer-model', 'kimodo': 'kimodo', 'dwpose': 'dwpose-pose',
+    'prompt-translation': 'prompt-translation-model',
+    'wan22-animate2': 'wan-animate2', 'wan22-animate2-lightx2v': 'wan22-animate2-lightx2v',
+    'wan22-fun-control': 'wan22-fun-control', 'wan22-vace': 'wan-vace',
+    'wan22-vace-q8': 'wan22-vace-q8', 'wan22-vace-lightning': 'wan22-vace-lightning',
+    'wan22-fighting-lora': 'wan22-fighting-lora', 'wan22-i2v-assets': 'wan22-i2v-assets',
+    'music-heartmula': 'heartmula-model', 'sfx-dasheng-audiogen': 'dasheng-model',
+    'minimax-h3-ref2va-licenses': 'minimax-h3-ref2va', 'minimax-h3-image-licenses': 'minimax-h3-image-licenses',
+    'minimax-h3-i2v-licenses': 'minimax-h3-i2v-licenses',
+    'flux-report-vision-licenses': 'flux-report-vision-licenses',
+}
+
 
 def matches_model_download(model_service_name, model_name):
-    return isinstance(model_name, str) and (model_service_name == 'wan22-vace' and model_name == 'wan22-vace' or model_name.startswith(MODEL_DOWNLOAD_PREFIXES[model_service_name]))
+    if not isinstance(model_name, str):
+        return False
+    profile = MODEL_LICENSE_PROFILES.get(model_service_name)
+    return bool((profile and model_name.startswith('licenses/' + profile + '/')) or
+                (model_service_name == 'wan22-vace' and model_name == 'wan22-vace') or
+                model_name.startswith(MODEL_DOWNLOAD_PREFIXES[model_service_name]))
 
 
 def format_model_download_status(current_status_values, model_service_name):

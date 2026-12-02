@@ -11,6 +11,22 @@ from unittest.mock import patch
 
 
 class FrontendReviewTests(unittest.TestCase):
+    def test_frontend_build_holds_shared_lock(self):
+        import fcntl
+        from workflow import build_frontend_review as builder
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            def inspect_lock(*args):
+                with (root / '.tmp/frontend-review-build.lock').open('a') as other:
+                    with self.assertRaises(BlockingIOError):
+                        fcntl.flock(other.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return root / 'result'
+            with patch.object(builder, 'WORKFLOW_REPO_ROOT', root), \
+                 patch.object(builder, '_build_frontend_review_locked', side_effect=inspect_lock):
+                self.assertEqual(builder.build_frontend_review(root), root / 'result')
+            with (root / '.tmp/frontend-review-build.lock').open('a') as other:
+                fcntl.flock(other.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
     def test_review_rebuild_preserves_generator_histories(self):
         from workflow.build_frontend_review import clear_generated_review_files
         with tempfile.TemporaryDirectory() as temporary_directory_name:

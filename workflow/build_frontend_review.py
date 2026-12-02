@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 import hashlib
 import json
 import math
+import fcntl
 import shutil
 import threading
 import traceback
@@ -289,6 +290,15 @@ def clear_generated_review_files(output_review_directory):
 
 
 def build_frontend_review(frontend_repository_path, ui_bundle_directory=None):
+    # 독립 GUI 실행들이 공유 산출물을 동시에 지우거나 작성하지 않도록 한다.
+    lock_directory = WORKFLOW_REPO_ROOT / '.tmp'
+    lock_directory.mkdir(parents=True, exist_ok=True)
+    with (lock_directory / 'frontend-review-build.lock').open('a') as lock_handle:
+        fcntl.flock(lock_handle.fileno(), fcntl.LOCK_EX)
+        return _build_frontend_review_locked(frontend_repository_path, ui_bundle_directory)
+
+
+def _build_frontend_review_locked(frontend_repository_path, ui_bundle_directory=None):
     frontend_repository_path = frontend_repository_path.resolve()
     frontend_asset_root = frontend_repository_path.parent/'slime-assets/assets/ui'
     if not (frontend_repository_path/'package.json').is_file() or not frontend_asset_root.is_dir():

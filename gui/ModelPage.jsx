@@ -177,6 +177,10 @@ export default function ModelPage() {
     {service === "flux-image" && <p>약 20.32GB · <a href="https://huggingface.co/black-forest-labs/flux-3-image-klein">FLUX 접근 조건</a>을 확인하고 Hugging Face에 로그인하세요.</p>}
     {service === "hermes-model" && <p>아래는 모델 파일과 실행 구성의 준비 상태입니다. 세션별 GPU 로딩 여부는 대화 입력창의 Qwen 3.8 상태에서 확인하세요.</p>}
     {service === "prompt-translation" && <p><a href="https://huggingface.co/google/translategemma-4b-it">Gemma 접근 조건</a>에 동의하고 Hugging Face에 로그인하세요.</p>}
+    {service === "minimax-h3-ref2va-licenses" && <p>공식 설정과 Turbo LoRA의 등록된 문서만 준비합니다. 제3자 변환 가중치의 출처는 별도 확인이 필요합니다.</p>}
+    {service === "minimax-h3-image-licenses" && <p>공식 이미지 모델과 해시가 일치하는 양자화 배포본, 공유 인코더의 등록된 문서를 준비합니다. 최초 다운로드 경로는 별도 확인이 필요합니다.</p>}
+    {service === "minimax-h3-i2v-licenses" && <p>영상 본체, 공유 인코더와 VAE, Turbo LoRA의 등록된 문서를 준비합니다. 그 밖의 파일 출처는 별도 확인이 필요합니다.</p>}
+    {service === "flux-report-vision-licenses" && <p>선택적 시각 관찰 모델의 등록된 문서만 준비합니다. 모델 파일과 실행 환경은 별도입니다.</p>}
     {service === "animationgpt" && <p>제3자 FP16 변환본, FLAN-T5 Base 및 제작자 방식 가중치를 준비합니다. 모델 파일은 합계 약 2.8 GiB이며, 제작자 가중치는 Samba 백업으로 복원합니다. <a href="https://huggingface.co/Kijai/AnimationGPT_pruned">FP16 출처와 라이선스</a> · Python 실행 환경과 무기 출력은 별도입니다.</p>}
     {service === "wan22-fighting-lora" && <p>High Noise LoRA 약 38MB · <a href="https://www.runninghub.ai/model/public/1984976690503958530">모델 정보</a> · <a href="https://huggingface.co/r4tn4/Bubble/blob/338e12cb179abf0573b61c310db6163018effdde/wan2.2fighting_high_noise.safetensors">다운로드 사본</a> · VACE 생성기 연결과 실제 동작은 별도 검증이 필요합니다.</p>}
     {service === "wan21-fun-1.3b" && <p>공용 텍스트 인코더와 VAE는 14B 준비 환경을 사용합니다.</p>}

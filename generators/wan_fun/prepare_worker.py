@@ -31,6 +31,8 @@ def run_fun_prepare_worker():
             raise ValueError('Wan 2.1 Fun Control 모델 준비 기능은 폐기되었습니다.')
         else:
             setup_fun_rocm_environment()
+            from workflow.common.model_licenses import prepare_model_licenses
+            prepare_model_licenses('wan22-fun-control')
         write_record_atomically(current_job_directory / 'result.json', {'prepared': True})
         write_record_atomically(current_job_directory / 'status.json', {'status': 'completed', 'message': '모델 준비 완료'})
     except BaseException as current_prepare_error:

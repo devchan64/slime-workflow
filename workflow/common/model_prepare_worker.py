@@ -8,6 +8,10 @@ import traceback
 from workflow.common.generation_records import write_record_atomically
 
 MODEL_PREPARATION_PROFILES = {
+    'minimax-h3-ref2va': (),  # 모델 준비는 지원하지 않으며 등록 문서만 준비한다.
+    'minimax-h3-image-licenses': (),  # 모델 준비는 지원하지 않으며 등록 문서만 준비한다.
+    'minimax-h3-i2v-licenses': (),  # 공유 VAE와 Turbo 문서만 준비한다.
+    'flux-report-vision-licenses': (),  # 선택적 시각 관찰 모델의 문서만 준비한다.
     'minimax-h3-int8-encoder': (('generators.minimax_h3.assets', 'prepare_int8_encoder_from_backup'),),
     'animationgpt': (('workflow.common.animationgpt_model_download', 'prepare_animationgpt_model_files'),
                      ('workflow.common.animationgpt_model_download', 'prepare_author_t5_model_files'),
@@ -40,12 +44,16 @@ def run_registered_model_preparation():
     current_parser_value.add_argument('--profile', required=True, choices=tuple(MODEL_PREPARATION_PROFILES))
     current_parser_value.add_argument('--status-path', type=Path, required=True)
     current_parser_value.add_argument('--lock-fd', type=int, required=True)
+    current_parser_value.add_argument('--licenses-only', action='store_true')
     current_argument_values = current_parser_value.parse_args()
     with os.fdopen(current_argument_values.lock_fd, 'a'):
         write_record_atomically(current_argument_values.status_path, {'status': 'running'})
         try:
-            for current_module_name, current_function_name in MODEL_PREPARATION_PROFILES[current_argument_values.profile]:
-                getattr(importlib.import_module(current_module_name), current_function_name)()
+            if not current_argument_values.licenses_only:
+                for current_module_name, current_function_name in MODEL_PREPARATION_PROFILES[current_argument_values.profile]:
+                    getattr(importlib.import_module(current_module_name), current_function_name)()
+            from workflow.common.model_licenses import prepare_model_licenses
+            prepare_model_licenses(current_argument_values.profile)
         except BaseException:
             traceback.print_exc()
             write_record_atomically(current_argument_values.status_path, {'status': 'failed'})

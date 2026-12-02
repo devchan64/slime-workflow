@@ -245,9 +245,11 @@ class FunGenerationContractTests(unittest.TestCase):
             (current_job_directory / 'request.json').write_text(json.dumps({'action': 'prepare'}))
             with patch.object(prepare_worker, 'FUN_JOB_STORAGE', Path(current_temp_directory)), \
                     patch.object(prepare_worker, 'setup_fun_rocm_environment'), \
+                    patch('workflow.common.model_licenses.prepare_model_licenses') as license_prepare, \
                     patch('sys.argv', ['prepare_worker', '--job-dir', str(current_job_directory)]), \
                     patch('signal.signal'):
                 prepare_worker.run_fun_prepare_worker()
+            license_prepare.assert_called_once_with('wan22-fun-control')
             current_status = FunControlGenerationManager().read_generation_status_record(current_job_directory)
             self.assertEqual(current_status['status'], 'completed')
             self.assertNotIn('result_error', current_status)
