@@ -960,7 +960,15 @@
       "services": ["animationgpt"],
       "source": null,
       "revision": null,
-      "usage_note": "AnimationGPT 생성기의 제작자 방식 CPU 실행이 이 경로의 FP32 가중치를 사용한다. FLAN-T5 Base는 독립 모델 경로와 별도 백업 대상으로 관리한다. 실행 환경은 별도다."
+      "license_download": {
+        "profiles": ["animationgpt"],
+        "license": "mit",
+        "files": [
+          {"path": "README.Kijai.md", "size": 107, "sha256": "09a4f9d387e272e1951bd4c4b951641b55e354116e182f2518053a68263fc181", "source": {"repository": "Kijai/AnimationGPT_pruned", "revision": "511d227763e63acb1efbe28992636e3dd31d5f87", "path": "README.md"}},
+          {"path": "LICENSE.animationGPT", "size": 1066, "sha256": "1d49a4d5b3358b18461db998ad12795b74726ea673c6ab53ff2a292101c2fe42", "source_url": "https://raw.githubusercontent.com/fyyakaxyy/animationGPT/a660b28fecaa4e65c19d7df54fdd2fed16a5e5fb/LICENSE"}
+        ]
+      },
+      "usage_note": "제작자 방식 CPU 실행의 FP32 텐서 351개를 FP16으로 변환한 값이 Kijai 고정 배포본의 같은 이름 텐서와 일치했다. 그 배포본은 MIT를 선언하고 제작자 저장소를 연결한다. 이 비교는 FP32 가중치의 최초 출처나 FP16에서 손실된 값의 일치를 증명하지 않는다. FLAN-T5와 실행 환경은 별도다."
     },
     {
       "id": "flux-report-vision",

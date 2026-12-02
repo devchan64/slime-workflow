@@ -251,6 +251,14 @@ class ModelLicenseTest(unittest.TestCase):
         from workflow.common.animationgpt_model_download import MOTIONGPT_REVISION
         self.assertIn('/' + MOTIONGPT_REVISION + '/LICENSE', documents['LICENSE.MotionGPT']['source_url'])
 
+    def test_animationgpt_author_documents_identify_reference_distribution(self):
+        from workflow.common.model_catalog import read_catalog
+        item = next(c for c in read_catalog()['components'] if c['id'] == 'animationgpt-author')
+        self.assertIn('animationgpt', item['license_download']['profiles'])
+        files = {f['path']: f for f in item['license_download']['files']}
+        self.assertEqual(files['README.Kijai.md']['source']['repository'], 'Kijai/AnimationGPT_pruned')
+        self.assertIn('FP16', item['usage_note'])
+
     def test_shared_minimax_encoder_documents_follow_all_consumers(self):
         from generators.minimax_h3.assets import FILES
         from workflow.common.model_catalog import read_catalog
