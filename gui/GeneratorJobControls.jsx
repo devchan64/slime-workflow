@@ -46,7 +46,7 @@ function GeneratorJobControlsForJob({service,id,state,refresh,showLog=true,showA
   const canResume=resumeEnabled && Boolean(resumeCommand) && ["failed","cancelled","paused"].includes(state);
   const canStop=["queued","running","paused"].includes(state);
   const reviewOutdated=Boolean(review && review.state!==state);
-  const resumeReason=!state ? "현재 작업 상태를 확인하세요." : !resumeEnabled ? "이 생성기의 재개는 보류 중입니다." : !resumeCommand ? "이 생성기는 검토 기반 재개를 제공하지 않습니다." : "실패·중단된 작업만 재개할 수 있습니다.";
+  const resumeReason=!state ? "현재 작업 상태를 확인하세요." : !resumeEnabled ? (service === "flux-mannequin" ? "폐기된 생성기는 재개할 수 없습니다. MiniMax 마네킨 생성기를 이용하세요." : "이 생성기의 재개는 보류 중입니다.") : !resumeCommand ? "이 생성기는 검토 기반 재개를 제공하지 않습니다." : "실패·중단된 작업만 재개할 수 있습니다.";
   const stopReason=!state ? "현재 작업 상태를 확인하세요." : "대기·실행·검수 대기 중인 작업만 중지할 수 있습니다.";
   async function perform(action) {
     setBusy(true);setNotice("");

@@ -44,6 +44,7 @@ import MiniMaxH3Page from "./MiniMaxH3Page.jsx";
 import MiniMaxH3Ref2VAPage from "./MiniMaxH3Ref2VAPage.jsx";
 import MiniMaxH3ImagePage from "./MiniMaxH3ImagePage.jsx";
 import MiniMaxImageHistoryPage from "./MiniMaxImageHistoryPage.jsx";
+const RetiredFluxMannequinPage = () => <article className="generator-page-common"><h1>FLUX 마네킨 생성기 폐기</h1><p>이 생성기의 신규 생성과 재개는 중단되었습니다.</p><p><a href="/management/frame/minimax-h3-mannequin-generator/">MiniMax H3 마네킨 생성기</a> · <a href="/management/frame/flux-image-history/?service=flux-mannequin">기존 FLUX 마네킨 이력</a></p></article>;
 const MiniMaxH3MannequinPage = props => <MiniMaxH3ImagePage {...props} mannequin/>;
 const MiniMaxH3BuildingPage = props => <MiniMaxH3ImagePage {...props} building/>;
 import {Wan21T2VPage,Wan21I2VPage} from "./Wan21VideoPage.jsx";
@@ -96,7 +97,8 @@ const embeddedGenerators={
   "sfx-dasheng-audiogen":SoundEffectPage,"music-heartmula":HeartmulaPage,
   "dwpose-generator":DwposePage,"prompt-translation":TranslationPage,"writer-agent":WriterPage,
 };
-for(const name of ["image","building","mannequin","billboard","prop","vegetation","seamless","character","expression"]){
+embeddedGenerators["flux-mannequin-generator"]=RetiredFluxMannequinPage;
+for(const name of ["image","building","billboard","prop","vegetation","seamless","character","expression"]){
   const service="flux-"+name;
   embeddedGenerators[service+"-generator"]=props=><FluxImagePage {...props} serviceOverride={service}/>;
 }
@@ -1178,7 +1180,7 @@ const pages = {
   "/management/frame/flux-character-generator": FluxImagePage,
   "/management/frame/flux-image-history": FluxHistoryPage,
   "/management/frame/flux-building-generator": FluxImagePage,
-  "/management/frame/flux-mannequin-generator": FluxImagePage,
+  "/management/frame/flux-mannequin-generator": RetiredFluxMannequinPage,
   "/management/frame/flux-billboard-generator": FluxImagePage,
   "/management/frame/flux-prop-generator": FluxImagePage,
   "/management/frame/flux-vegetation-generator": FluxImagePage,

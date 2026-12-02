@@ -27,7 +27,7 @@ REACT_REVIEW_PATHS['minimax-h3-image-generator'] = '/management/frame/minimax-h3
 REACT_REVIEW_PATHS['wan22-i2v-generator'] = '/management/frame/wan22-i2v-generator/'
 REACT_REVIEW_PATHS.update({name: '/management/frame/'+name+'/' for name in ('wan21-t2v-generator','wan21-i2v-generator')})
 DEFAULT_PAGE_RECORDS=(
-    *({'id':name+'-generator','label':'FLUX 3 '+label+' 생성기','path':'/management/frame/'+name+'-generator/','category':'image-generation','uiMode':'react','description':'공용 화풍 · FLUX 이력 및 입력 복원'} for name,label in (('flux-image','일반 이미지'),('flux-character','캐릭터'),('flux-mannequin','마네킨'),('flux-billboard','빌보드 가이드'),('flux-prop','소품'),('flux-vegetation','식생'),('flux-building','건물'),('flux-seamless','심리스 타일'))),
+    *({'id':name+'-generator','label':'FLUX 3 '+label+' 생성기','path':'/management/frame/'+name+'-generator/','category':'image-generation','uiMode':'react','description':'공용 화풍 · FLUX 이력 및 입력 복원'} for name,label in (('flux-image','일반 이미지'),('flux-character','캐릭터'),('flux-billboard','빌보드 가이드'),('flux-prop','소품'),('flux-vegetation','식생'),('flux-building','건물'),('flux-seamless','심리스 타일'))),
     {'id':'flux-expression-generator','label':'FLUX 3 표정 생성기','path':'/management/frame/flux-expression-generator/','category':'image-generation','uiMode':'react','description':'얼굴 참조 1장 · 표정 프리셋 · 이력 입력 복원'},
     {'id':'model-management','label':'모델 다운로드·빌드 상태','path':REACT_REVIEW_PATHS['model-management'],'category':'model-management','uiMode':'react','description':'생성기 모델 다운로드와 GPU 빌드 상태'},
     {'id':'sprite-sheet-editor','label':'스프라이트 시트 편집기','path':REACT_REVIEW_PATHS['sprite-sheet-editor'],'category':'animation-tool','uiMode':'react','description':'프레임 크롭 · 앵커 정렬 · 시트와 좌표맵 출력'},

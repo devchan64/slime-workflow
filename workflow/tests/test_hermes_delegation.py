@@ -120,11 +120,11 @@ class HermesDelegationTests(unittest.TestCase):
 
     def test_flux_proposal_supports_registered_image_profiles(self):
         import json
-        for current_service in ('flux-image','flux-character','flux-prop','flux-vegetation','flux-seamless','flux-building','flux-billboard','flux-mannequin'):
+        for current_service in ('flux-image','flux-character','flux-prop','flux-vegetation','flux-seamless','flux-building','flux-billboard'):
             current_payload={'service':current_service,'prompt':'blue sky','width':512,'height':512,'seed':42}
             current_answer='HERMES_FLUX_PROPOSAL\n'+json.dumps(current_payload)+'\nEND_HERMES_FLUX_PROPOSAL'
             self.assertEqual(select_image_proposal(parse_hermes_image_proposal(current_answer), {})['service'],current_service)
-        for current_service in ('flux-expression','unknown'):
+        for current_service in ('flux-expression','flux-mannequin','unknown'):
             current_payload={'service':current_service,'prompt':'blue sky','width':512,'height':512,'seed':42}
             with self.assertRaises(ValueError):select_image_proposal(parse_hermes_image_proposal('HERMES_FLUX_PROPOSAL\n'+json.dumps(current_payload)+'\nEND_HERMES_FLUX_PROPOSAL'), {})
         current_payload={'service':'flux-seamless','prompt':'blue sky','width':768,'height':512,'seed':42}

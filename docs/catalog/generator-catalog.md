@@ -26,7 +26,7 @@
 | Dasheng-AudioGen 효과음 생성기 | Dasheng-AudioGen 효과음 생성기 | 생성기 | `sfx-dasheng-audiogen` | `/management/frame/sfx-dasheng-audiogen/` |
 | DWPose 이미지 추출 | DWPose 포즈 추출 | 포즈 추출 | `dwpose-generator` | `/management/frame/dwpose-generator/` |
 | FLUX 3 건물 생성기 | FLUX 3 건물 생성기 | 생성기 | `flux-building-generator` | `/management/frame/flux-building-generator/` |
-| FLUX 3 마네킨 생성기 | FLUX 3 마네킨 생성기 | 생성기 | `flux-mannequin-generator` | `/management/frame/flux-mannequin-generator/` |
+| FLUX 3 마네킨 생성기 · 폐기 | 기존 이력 조회 · MiniMax 대체 | 폐기 | `flux-mannequin-generator` | `/management/frame/flux-mannequin-generator/` |
 | FLUX 3 빌보드 가이드 생성기 | FLUX 3 빌보드 가이드 생성기 | 생성기 | `flux-billboard-generator` | `/management/frame/flux-billboard-generator/` |
 | FLUX 3 소품 생성기 | FLUX 3 소품 생성기 | 생성기 | `flux-prop-generator` | `/management/frame/flux-prop-generator/` |
 | FLUX 3 식생 생성기 | FLUX 3 식생 생성기 | 생성기 | `flux-vegetation-generator` | `/management/frame/flux-vegetation-generator/` |

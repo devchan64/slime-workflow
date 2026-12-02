@@ -355,7 +355,7 @@ def list_hermes_capability_catalog():
             current_payload_schema['properties']['service']={'type':'string','enum':['dwpose','wan22-animate2','wan22-vace','wan22-fun-control']}
         if current_command_name in ('hermes-flux-resume-preview','hermes-flux-resume-submit'):
             from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
-            current_payload_schema['properties']['service']={'type':'string','enum':list(FLUX_IMAGE_PROFILE_RECORDS)}
+            current_payload_schema['properties']['service']={'type':'string','enum':[name for name in FLUX_IMAGE_PROFILE_RECORDS if name != 'flux-mannequin']}
         if current_command_name in ('hermes-audio-source-history','hermes-generator-source-history'):
             current_payload_schema['properties']['query']={'type':'string','maxLength':80,'pattern':'^[A-Za-z0-9_-]*$','note':'작업 ID 일부만 검색한다.'}
         if current_command_name == 'hermes-service-registration':
@@ -463,7 +463,7 @@ def list_hermes_capability_catalog():
             current_payload_schema['properties']['request'] = {'type':'object','validation':'generators.music.contracts.validate_music_request'}
         if 'service' in current_field_names and (current_command_name.startswith('hermes-flux-profile-') or current_command_name in ('hermes-delegate-flux-profile','hermes-flux-source-status')):
             from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
-            current_payload_schema['properties']['service'] = {'type':'string','enum':[*FLUX_IMAGE_PROFILE_RECORDS,'flux-expression']}
+            current_payload_schema['properties']['service'] = {'type':'string','enum':[name for name in (*FLUX_IMAGE_PROFILE_RECORDS,'flux-expression') if name != 'flux-mannequin']}
         if current_command_name == 'hermes-delegate-flux-profile':
             current_payload_schema['properties']['request'] = {'type':'object','validation':'해당 FLUX 이미지 프로필 또는 표정 생성기의 validate_generation_request'}
         if current_command_name in ('hermes-model-readiness','hermes-model-prepare','hermes-model-prepare-status'):
@@ -630,6 +630,8 @@ def list_management_service_registration():
             if current_rejection_reason:
                 current_blocked_commands.append({'command':current_command_name,'reason':current_rejection_reason})
         current_owner_blocks=[]
+        if current_service_name == 'flux-mannequin':
+            current_owner_blocks.extend({'command': command, 'reason': 'FLUX 마네킨 생성기는 폐기되어 신규 생성과 재개를 지원하지 않습니다.'} for command in ('generate','resume','resume-preview','resume-reviewed') if command in current_command_names)
         for current_command_name in current_command_names:
             current_owner_reason=(inspect_animation_retirement_policy(current_command_name) if current_service_name=='character-animation' else inspect_retired_audio_rejection(current_service_name,current_command_name))
             if current_owner_reason:
@@ -671,7 +673,7 @@ def list_management_service_registration():
         for current_unlinked_command in ('resume','history-delete','history-reset','writer-delete'):
             if current_unlinked_command in current_command_names and not (current_unlinked_command=='resume' and current_service_name in ('music-heartmula','sfx-dasheng-audiogen','prompt-translation','kimodo')):
                 current_unlinked_note='Hermes에서는 이 명령을 직접 실행할 수 없습니다. 원 서비스의 정책과 대상을 확인하세요.'
-                if current_unlinked_command=='resume' and (current_service_name in HERMES_VIDEO_SERVICES or current_service_name in FLUX_IMAGE_PROFILE_RECORDS):
+                if current_unlinked_command=='resume' and (current_service_name in HERMES_VIDEO_SERVICES or (current_service_name in FLUX_IMAGE_PROFILE_RECORDS and current_service_name != 'flux-mannequin')):
                     current_unlinked_note+=' 저장 입력을 확인하는 별도 재개 검토와 확인 후 접수는 Hermes에서 지원합니다.'
                 if current_service_name=='writer-agent' and current_unlinked_command=='writer-delete':
                     current_unlinked_note='Hermes에서는 이 명령을 직접 실행할 수 없습니다. 원 서비스는 작업과 대기열 종료 상태 및 실행 잠금을 확인하고 기록을 휴지통으로 이동합니다. 원본 적용 복구 중인 기록은 삭제할 수 없습니다.'
@@ -684,7 +686,7 @@ def list_management_service_registration():
             current_limit_records.append({'command':'history-observe','note':'통합 빌보드 작업 경로는 빌보드 서비스로 확인하며 건물 호환 요청인지 구분하지 못한다. 과거 건물 전용 경로는 건물 서비스로 확인한다. 경로가 다른 예약은 직접 확인한다.'})
         if current_priority_reason:
             current_limit_records.append({'command':'prioritize','note':'Hermes는 폐기된 작업을 우선 실행하지 않습니다. '+current_priority_reason})
-        if current_service_name in FLUX_IMAGE_PROFILE_RECORDS and current_service_name!='flux-seamless' and 'generate' in current_command_names:
+        if current_service_name in FLUX_IMAGE_PROFILE_RECORDS and current_service_name not in ('flux-seamless','flux-mannequin') and 'generate' in current_command_names:
             current_minimum_references=FLUX_IMAGE_PROFILE_RECORDS[current_service_name][4]
             current_reference_note='첫 참조 이미지가 필요하며 최대 2장' if current_minimum_references else '참조 이미지는 최대 2장'
             current_step_note='이고 1~50스텝을 허용한다.' if current_service_name=='flux-character' else '이고 16스텝만 허용한다.'
@@ -702,8 +704,9 @@ def list_management_service_registration():
         elif current_service_name in ('wan21-t2v','wan21-i2v'):
             current_hermes_links=['hermes-video-source-status']
         elif current_service_name in FLUX_IMAGE_PROFILE_RECORDS or current_service_name=='flux-expression':
-            current_hermes_links=['hermes-delegate-flux-profile','hermes-flux-source-status','hermes-flux-profile-status','hermes-flux-profile-history','hermes-flux-profile-cancel','hermes-service-receipt']
-            if current_service_name!='flux-image':current_hermes_links.append('hermes-flux-proposal')
+            current_hermes_links=['hermes-flux-source-status','hermes-flux-profile-status','hermes-flux-profile-history','hermes-flux-profile-cancel','hermes-service-receipt']
+            if current_service_name!='flux-mannequin':current_hermes_links.append('hermes-delegate-flux-profile')
+            if current_service_name not in ('flux-image','flux-mannequin'):current_hermes_links.append('hermes-flux-proposal')
             if current_service_name=='flux-expression':current_hermes_links.append('hermes-expression-catalog')
         elif current_service_name=='kimodo':
             current_hermes_links=['hermes-kimodo-keyframe-source-review','hermes-kimodo-keyframe-save','hermes-kimodo-keyframe-receipt','hermes-video-source-status','hermes-kimodo-source-frame','hermes-kimodo-resume-proposal','hermes-kimodo-resume-preview','hermes-kimodo-resume-submit','hermes-kimodo-resume-receipt','hermes-kimodo-proposal','hermes-kimodo-build-status','hermes-delegate-kimodo','hermes-delegation-status','hermes-delegation-job-status','hermes-delegation-history','hermes-delegation-cancel','hermes-kimodo-keyframes','hermes-kimodo-keyframe-preview','hermes-kimodo-keyframe-validate']
@@ -722,7 +725,7 @@ def list_management_service_registration():
             current_hermes_links=['hermes-model-inventory','hermes-model-download-status']
         if current_service_name in ('dwpose','wan22-animate2','wan22-vace','wan22-fun-control'):
             current_hermes_links.extend(['hermes-video-resume-proposal','hermes-video-resume-preview','hermes-video-resume-submit','hermes-video-resume-receipt'])
-        if current_service_name in FLUX_IMAGE_PROFILE_RECORDS:
+        if current_service_name in FLUX_IMAGE_PROFILE_RECORDS and current_service_name != 'flux-mannequin':
             current_hermes_links.extend(['hermes-flux-resume-proposal','hermes-flux-resume-preview','hermes-flux-resume-submit','hermes-flux-resume-receipt'])
         from workflow.domains.hermes_agent.delegation_store import list_hermes_service_receipt_names
         if current_service_name in list_hermes_service_receipt_names() and 'hermes-service-receipt' not in current_hermes_links:

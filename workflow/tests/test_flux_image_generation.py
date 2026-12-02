@@ -73,7 +73,7 @@ class FluxImageGenerationTests(unittest.TestCase):
 
     def test_transparent_reference_is_composited_on_white(self):
         current_image_buffer=io.BytesIO(); Image.new('RGBA',(16,16),(0,0,0,0)).save(current_image_buffer,format='PNG')
-        current_request_record=FluxImageGenerationManager('flux-mannequin').validate_generation_request({'action':'generate','prompt':'A figure','images':[base64.b64encode(current_image_buffer.getvalue()).decode()],'width':768,'height':1152,'steps':16,'seed':42})
+        current_request_record=FluxImageGenerationManager('flux-character').validate_generation_request({'action':'generate','prompt':'A figure','images':[base64.b64encode(current_image_buffer.getvalue()).decode()],'width':768,'height':1152,'steps':16,'seed':42})
         with Image.open(io.BytesIO(base64.b64decode(current_request_record['images'][0]))) as current_image_value:
             self.assertEqual(current_image_value.convert('RGB').getpixel((0,0)),(255,255,255))
     def test_seamless_boundary_and_preview(self):
@@ -100,6 +100,7 @@ class FluxImageGenerationTests(unittest.TestCase):
         current_image_buffer=io.BytesIO(); Image.new('RGB',(16,16),'white').save(current_image_buffer,format='PNG')
         current_image_text=base64.b64encode(current_image_buffer.getvalue()).decode()
         for current_profile_name,current_profile_record in FLUX_IMAGE_PROFILE_RECORDS.items():
+            if current_profile_name == 'flux-mannequin': continue
             with self.subTest(profile=current_profile_name):
                 current_manager_value=FluxImageGenerationManager(current_profile_name)
                 current_size_value=512 if current_profile_name=='flux-seamless' else 768
@@ -176,7 +177,7 @@ class FluxBuildingGuideGalleryTests(unittest.TestCase):
         Image.new('RGB',(16,16),'white').save(current_image_buffer,format='PNG')
         current_encoded_image=base64.b64encode(current_image_buffer.getvalue()).decode()
         for current_profile_name,current_profile_record in FLUX_IMAGE_PROFILE_RECORDS.items():
-            if current_profile_name=='flux-building':
+            if current_profile_name in ('flux-building','flux-mannequin'):
                 continue
             with self.subTest(profile=current_profile_name):
                 current_size_value=512 if current_profile_name=='flux-seamless' else 768

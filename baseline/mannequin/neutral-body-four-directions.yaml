@@ -1,13 +1,12 @@
 schema_version: 1
-version: 2.0.0
+version: 3.0.0
 title: 중성형 기본 신체 마네킨
 status: 사용자 지정 · 현재 기준
 image: neutral-body-four-directions.png
-image_sha256: ba091b8110f8b4b56907e7ead9678136327ff83a0cf668cccf6aae36f811c7ad
+image_sha256: b548386f1471671c3aea2c21e186bdb10aa88fb4c5fb2565cc66cdde64fcafa0
 source_type: 사용자 채택 생성 결과
-generation_id: 2026-11-15_22-03-24-845cd0c3
-generator: Qwen/Qwen-Image-2.1
-model_revision: d26bb61231c349cf6b7896fa83353113880e1ba3
+generation_id: 2026-12-03_00-16-02-40781b36
+generator: MiniMax H3 Image INT8 ConvRot
 prompt: 'Edit image 1 as an articulated neutral body mannequin. Preserve head size, body proportions and
   pose unless requested. Four views: front, front-quarter, profile, back, in a 2x2 grid. Plain background.
   Refined 2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify small
@@ -16,26 +15,66 @@ prompt: 'Edit image 1 as an articulated neutral body mannequin. Preserve head si
 word_count: 71
 prompt_sha256: 44297608906fd079e396434fbb6c473c237a8559daf5ca2e9bcb930e6c1c8cea
 reference_images:
-- role: 편집 대상 · 이전 마네킨 기준
-  source: baseline/mannequin/neutral-body-four-directions.png
-  version: 1.1.0
-  sha256: acd57ff3ef1a5081777808e4fe6bfc6152650947db8b695dd16728e2402af972
+- role: 생성 참조 이미지
+  source: 생성 작업의 reference-1.png
+  sha256: cb124936a7bd3878219f5a8e6eb72d85c5365f5d8bc34619e07f57069b983324
 common_style:
   id: slime_common_art_style
   version: 1.5.0
   sha256: ca366d541fda72a98d6746a0cbf8d01c008398b15f8dcc0226a49cc3231000c7
-width: 768
-height: 1152
-steps: 40
-seed: 10107
+width: 1536
+height: 1536
+steps: 6
+sampler: lcm
+seed: 42
 layout: 2x2
 order:
 - front
 - front-quarter
 - profile
 - back
-updated_on: '2026-11-15'
-review_note: 사용자가 생성 결과를 현재 기준으로 지정했다. 신체 비율의 원본 일치 여부는 실측하지 않았다.
+updated_on: '2026-12-03'
+review_note: 사용자가 생성 결과를 현재 기준으로 지정했다. 신체 비율과 방향의 일치 여부는 실측하지 않았다.
+previous_baseline:
+  schema_version: 1
+  version: 2.0.0
+  title: 중성형 기본 신체 마네킨
+  status: 교체된 이전 기준
+  image: neutral-body-four-directions.png
+  image_sha256: ba091b8110f8b4b56907e7ead9678136327ff83a0cf668cccf6aae36f811c7ad
+  source_type: 사용자 채택 생성 결과
+  generation_id: 2026-11-15_22-03-24-845cd0c3
+  generator: Qwen/Qwen-Image-2.1
+  model_revision: d26bb61231c349cf6b7896fa83353113880e1ba3
+  prompt: 'Edit image 1 as an articulated neutral body mannequin. Preserve head size, body proportions
+    and pose unless requested. Four views: front, front-quarter, profile, back, in a 2x2 grid. Plain background.
+    Refined 2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify
+    small details into clear grouped shapes while preserving subtle painted texture. Use gently softened
+    shadow transitions, restrained highlights and material-appropriate texture. Keep silhouettes clear
+    and readable.'
+  word_count: 71
+  prompt_sha256: 44297608906fd079e396434fbb6c473c237a8559daf5ca2e9bcb930e6c1c8cea
+  reference_images:
+  - role: 편집 대상 · 이전 마네킨 기준
+    source: baseline/mannequin/neutral-body-four-directions.png
+    version: 1.1.0
+    sha256: acd57ff3ef1a5081777808e4fe6bfc6152650947db8b695dd16728e2402af972
+  common_style:
+    id: slime_common_art_style
+    version: 1.5.0
+    sha256: ca366d541fda72a98d6746a0cbf8d01c008398b15f8dcc0226a49cc3231000c7
+  width: 768
+  height: 1152
+  steps: 40
+  seed: 10107
+  layout: 2x2
+  order:
+  - front
+  - front-quarter
+  - profile
+  - back
+  updated_on: '2026-11-15'
+  review_note: 사용자가 생성 결과를 현재 기준으로 지정했다. 신체 비율의 원본 일치 여부는 실측하지 않았다.
 historical_baseline:
   schema_version: 1
   title: 중성형 기본 신체 마네킨

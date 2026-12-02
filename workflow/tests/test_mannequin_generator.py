@@ -16,7 +16,7 @@ class MannequinGeneratorTests(unittest.TestCase):
 
     def test_presets_produce_valid_requests(self):
         import io
-        from workflow.domains.image.flux_image_generation import FluxImageGenerationManager
+        from generators.minimax_h3_image.contracts import validate_request
         current_module = importlib.import_module('generators.mannequin-generator.page.interface')
         for current_key in current_module.MANNEQUIN_PRESET_RECORDS:
             with self.subTest(preset=current_key):
@@ -24,8 +24,8 @@ class MannequinGeneratorTests(unittest.TestCase):
                 current_bytes=[]
                 for image in filter(None,current_images):
                     buffer=io.BytesIO();image.save(buffer,format='PNG');current_bytes.append(base64.b64encode(buffer.getvalue()).decode())
-                current_request = FluxImageGenerationManager('flux-mannequin').validate_generation_request({'action':'generate','prompt':current_prompt,'images':current_bytes,'width':768,'height':768,'steps':16,'seed':10107})
-                self.assertEqual(current_request['steps'],16)
+                current_request = validate_request({'action':'generate','prompt':current_prompt,'images':current_bytes,'width':1024,'height':1024,'steps':6,'seed':10107})
+                self.assertEqual(current_request['steps'],6)
                 self.assertEqual(len(current_bytes), 2 if current_key == 'face-on-body' else 1)
         _, current_body_preview, current_face_preview = current_module.load_mannequin_preset('face-on-body')
         self.assertEqual(current_module.MANNEQUIN_PRESET_RECORDS['face-on-body'][1:3], ('neutral-body-four-directions.png', 'neutral-head-basic-four-directions.png'))
@@ -57,10 +57,12 @@ class MannequinGeneratorTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             root=Path(directory);app=build_management_application(SimpleHTTPRequestHandler,root,root/'source.json',8770,[])
             with TestClient(app) as client:
-                defaults=client.get('/management/assistant/flux-defaults/flux-mannequin').json()
+                defaults=client.get('/management/assistant/mannequin-stages').json()
+                self.assertEqual(defaults['stages'],client.get('/management/assistant/flux-defaults/flux-mannequin').json()['stages'])
                 self.assertEqual({stage['id'] for stage in defaults['stages']},set(current_module.MANNEQUIN_PRESET_RECORDS))
                 for stage,record in current_module.MANNEQUIN_PRESET_RECORDS.items():
-                    response=client.get('/management/assistant/flux-mannequin-stage/'+stage)
+                    response=client.get('/management/assistant/mannequin-stage/'+stage)
+                    self.assertEqual(response.json(),client.get('/management/assistant/flux-mannequin-stage/'+stage).json())
                     self.assertEqual(response.status_code,200,response.text)
                     data=response.json();self.assertEqual(data['prompt'],record[3])
                     self.assertEqual(len(data['images']),2 if stage=='face-on-body' else 1)

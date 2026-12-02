@@ -333,6 +333,12 @@ def build_management_application(current_handler_class, current_root_path, curre
         except ValueError as error:
             raise HTTPException(404, str(error)) from error
 
+    @current_root_application.get('/management/assistant/mannequin-stages')
+    def mannequin_stages():
+        presets = importlib.import_module('generators.mannequin-generator.page.interface').MANNEQUIN_PRESET_RECORDS
+        return {'stages': [{'id': key, 'label': row[0]} for key, row in presets.items()]}
+
+    @current_root_application.get('/management/assistant/mannequin-stage/{stage}')
     @current_root_application.get('/management/assistant/flux-mannequin-stage/{stage}')
     def flux_mannequin_stage(stage: str):
         import base64

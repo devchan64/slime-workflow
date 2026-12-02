@@ -83,7 +83,19 @@ class FluxImageGenerationManager(FluxTranslationQueueMixin, ImageGenerationManag
                 return True
         return super().handle_image_request(current_http_handler)
 
+    def ensure_profile_generation_active(self):
+        if self.current_profile_name == 'flux-mannequin':
+            raise ValueError('FLUX 마네킨 생성기는 폐기되었습니다. MiniMax H3 마네킨 생성기를 이용하세요.')
+
+    def validate_generation_resume_target(self, selected_job_directory):
+        self.ensure_profile_generation_active()
+
+    def resume_generation_job(self, selected_job_directory, saved_request_record, legacy_command_record):
+        self.ensure_profile_generation_active()
+        return super().resume_generation_job(selected_job_directory, saved_request_record, legacy_command_record)
+
     def validate_generation_request(self, request_record_value):
+        self.ensure_profile_generation_active()
         current_seamless_method = None
         current_building_design = None
         current_translation_source = None
@@ -156,6 +168,7 @@ class FluxImageGenerationManager(FluxTranslationQueueMixin, ImageGenerationManag
 
     def preview_generation_resume(self, current_job_directory):
         """공용 잠금 아래 원 서비스 검증과 재개 입력 지문을 확인한다."""
+        self.ensure_profile_generation_active()
         import fcntl
         import os
         import re
@@ -190,6 +203,7 @@ class FluxImageGenerationManager(FluxTranslationQueueMixin, ImageGenerationManag
 
     def resume_reviewed_generation_job(self,current_job_directory,current_expected_fingerprint):
         """모델 준비 충돌을 막는 동안 검토 지문을 재확인하고 접수한다."""
+        self.ensure_profile_generation_active()
         from workflow.common.model_prepare_process import hold_registered_preparation_guard
         if self.inspect_flux_resume_availability()!='available':raise ValueError('FLUX 모델 준비 충돌 상태를 확인할 수 없거나 준비 중입니다.')
         with hold_registered_preparation_guard(WORKFLOW_ROOT_PATH,'flux-image'):
@@ -197,6 +211,7 @@ class FluxImageGenerationManager(FluxTranslationQueueMixin, ImageGenerationManag
 
     def resume_reviewed_generation_guarded(self,current_job_directory,current_expected_fingerprint):
         """모델 준비 잠금을 잡은 상태에서 저장 요청과 참조를 재검증한다."""
+        self.ensure_profile_generation_active()
         import fcntl
         import os
         import re
@@ -234,6 +249,7 @@ class FluxImageGenerationManager(FluxTranslationQueueMixin, ImageGenerationManag
         return resume_gpu_generation(current_job_directory,legacy_command_record=current_legacy_record,expected_resume_service=current_expected_service,expected_resume_command=current_expected_command,resume_locked_preflight_callback=validate_locked_flux_resume)
 
     def resume_reviewed_untranslated_generation(self,current_job_directory,current_request_value,current_expected_fingerprint):
+        self.ensure_profile_generation_active()
         """번역 전 FLUX 작업의 입력을 잠금 안에서 재검증한 뒤 연결 작업자를 시작한다."""
         import fcntl
         import os
@@ -270,6 +286,7 @@ class FluxImageGenerationManager(FluxTranslationQueueMixin, ImageGenerationManag
         return {'id':current_job_directory.name,'status':'queued'}
 
     def validate_generation_resume(self, selected_job_directory):
+        self.ensure_profile_generation_active()
         current_request_record = json.loads((selected_job_directory/'request.json').read_text())
         if self.current_profile_name == 'flux-seamless' and current_request_record.get('seamless_method','edge-blend') not in FLUX_SEAMLESS_METHOD_VALUES:
             raise ValueError('저장된 심리스 처리 방식이 올바르지 않습니다.')

@@ -61,6 +61,8 @@ def parse_hermes_image_proposal(current_answer_text):
     from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
     if not isinstance(current_service_name,str) or current_service_name not in (*FLUX_IMAGE_PROFILE_RECORDS,'flux-expression'):
         raise ValueError('지원하는 FLUX 이미지 프로필이 아닙니다.')
+    if current_service_name == 'flux-mannequin':
+        raise ValueError('FLUX 마네킨 생성기는 폐기되었습니다. MiniMax H3 마네킨 생성기를 이용하세요.')
     prompt = current_proposal_record['prompt']
     if not isinstance(prompt, str) or not 1 <= len(prompt.strip()) <= 8000:
         raise ValueError('이미지 프롬프트 형식 오류')
