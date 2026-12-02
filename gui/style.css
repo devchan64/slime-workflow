@@ -1312,3 +1312,23 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent,#a8a5f4
 .auto-grow-textarea > textarea {resize:none;overflow:hidden}
 
 .history-cleanup button:not(:disabled) {color:var(--text, #eee)}
+
+/* 스프라이트 편집 단계와 작업 영역 */
+.sprite-editor-page .sprite-intro {max-width:70rem;line-height:1.6;margin:.25rem 0 .75rem}
+.sprite-editor-page .sprite-search-results {width:100%;margin-block:.75rem}
+.sprite-editor-page .sprite-search-results > summary {cursor:pointer;min-height:var(--control-height,44px);display:list-item;padding-block:.65rem;box-sizing:border-box;font-weight:600}
+.sprite-editor-page .sprite-sheet-view {margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line)}
+.sprite-editor-page .sprite-sheet-view > h2 {margin-bottom:.25rem}
+.sprite-editor-page .sprite-source-path {overflow-wrap:anywhere;opacity:.8;margin:.25rem 0 1rem}
+.sprite-editor-page .sprite-workspace {display:grid;grid-template-columns:minmax(0,1fr) minmax(20rem,1fr);gap:1.5rem;align-items:start}
+.sprite-editor-page .sprite-workspace > fieldset {grid-column:2;grid-row:1;min-width:0}
+.sprite-editor-page .sprite-coordinate-panel {grid-column:1;grid-row:1;min-width:0}
+.sprite-editor-page .sprite-frame-table {overflow-x:auto}
+.sprite-editor-page .sprite-export {border-top:1px solid var(--line);margin-top:1.5rem;padding-top:1rem}
+.sprite-editor-page .sprite-export h2 {font-size:1.15rem}
+.sprite-editor-page .sprite-edit-form > fieldset {border:0;padding:0;margin:1.5rem 0;min-width:0}
+.sprite-editor-page .sprite-edit-form > fieldset > legend {font-size:1.25rem;font-weight:700;margin-bottom:1rem}
+@media (max-width: 850px) {
+  .sprite-editor-page .sprite-workspace {display:flex;flex-direction:column}
+  .sprite-editor-page .sprite-workspace > * {width:100%}
+}

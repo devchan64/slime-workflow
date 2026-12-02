@@ -16,7 +16,7 @@ test('시트 내보내기 지연은 중복을 막고 시간 초과 후 재시도
 test('원본 갱신 지연은 중복을 막고 결과 확인을 안내한다',async()=>{
  const source=readFileSync(new URL('../../gui/SpriteSheetEditor.jsx',import.meta.url),'utf8');
  const start=source.indexOf('  async function save(){');
- const code=source.slice(start,source.indexOf('  return <form onSubmit={exportSheet}>',start));
+ const code=source.slice(start,source.indexOf('  return <form onSubmit={exportSheet}',start));
  let timer,busy=false,error='',review={payload:{},bodyReference:null},calls=0,saved=0;
  const button={},controllerRef={current:null};
  const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,document:{activeElement:button},reviewRef:{current:{contains:value=>value===button}},exportFocus:{current:false},saving:controllerRef,review,original:{path:'source.png',metadataSha256:'hash'},readBodyReference:()=>null,setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{},setBusy:value=>busy=value,setError:value=>error=value,setReview:value=>review=value,onSaved:()=>saved++,managementCommand:()=>{calls++;return new Promise(()=>{});}});

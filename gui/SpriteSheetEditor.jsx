@@ -200,17 +200,17 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     }catch(problem){if(saving.current===controller && (!controller.signal.aborted || timedOut))setError((requested ? "원본 갱신 결과를 확인하지 못했습니다. 다시 요청하기 전에 원본과 갱신 기록을 확인하세요. · " : "")+(timedOut ? "응답 시간이 초과됐습니다." : requestErrorMessage(problem)));}
     finally{clearTimeout(timeout);if(saving.current===controller){saving.current=null;setBusy(false);setReview(null);}}
   }
-  return <form onSubmit={exportSheet}><fieldset disabled={busy} aria-describedby={busy ? busyId : undefined}><legend>크롭과 앵커 편집</legend>
-    <div ref={frameTableRef} className="sprite-frame-table"><ResultTable table={{title:"등록 프레임 좌표",summary:frames.length+"프레임",columns:["프레임",...labels],
+  return <form onSubmit={exportSheet} className="sprite-edit-form"><fieldset disabled={busy} aria-describedby={busy ? busyId : undefined}><legend>크롭과 앵커 편집</legend>
+    <div className="sprite-workspace"><div className="sprite-coordinate-panel"><div ref={frameTableRef} className="sprite-frame-table"><ResultTable table={{title:"등록 프레임 좌표",summary:frames.length+"프레임",columns:["프레임",...labels],
       rows:rows.map((row,i)=>[i+1,...fields.map((field,j)=><input aria-label={(i+1)+"번 "+labels[j]} type="number"
         step="any" aria-invalid={Boolean(frameFieldIssues[i][field]) || undefined} aria-describedby={frameFieldIssues[i][field] ? `${frameErrorId}-${i}-${field}` : undefined} value={row[field]} onChange={e=>update(i,field,e.target.value)}/>)])}}/></div>
     {hasFrameIssues && <p><span id={frameErrorId}>프레임 크롭과 앵커 입력을 확인하세요.</span> <button type="button" onClick={()=>frameTableRef.current?.querySelector('input[aria-invalid="true"]')?.focus()}>첫 오류로 이동</button></p>}
     {frameFieldIssues.map((issues,i)=>Object.entries(issues).map(([field,issue])=><p id={`${frameErrorId}-${i}-${field}`} key={`${i}-${field}`}>{i+1}번 {labels[fields.indexOf(field)]}: {issue}</p>))}
     <BulkEdit rows={rows} onEdit={editRows}/>
     {original?.animation?.animationId && original.animation.version && <SpriteAnchorRestore original={original} rows={rows}
-      onRestore={snapshot=>{editRows(snapshot.rows);setRestoredFeet(snapshot.feet);}}/>}
-    <SpritePreview restoredFeet={restoredFeet} canvas={canvas} onReferenceEdit={()=>setReview(null)} onEdit={editRows} rows={rows} image={image} bounds={bounds} fps={fps} original={original}/>
-    <div><label>출력 열 수<input type="number" step="any" aria-invalid={invalidOutputColumns || undefined} aria-describedby={invalidOutputColumns ? outputColumnsErrorId : undefined} value={columns}
+      onRestore={snapshot=>{editRows(snapshot.rows);setRestoredFeet(snapshot.feet);}}/>}</div>
+    <SpritePreview restoredFeet={restoredFeet} canvas={canvas} onReferenceEdit={()=>setReview(null)} onEdit={editRows} rows={rows} image={image} bounds={bounds} fps={fps} original={original}/></div>
+    <section className="sprite-export"><h2>내보내기</h2><div><label>출력 열 수<input type="number" step="any" aria-invalid={invalidOutputColumns || undefined} aria-describedby={invalidOutputColumns ? outputColumnsErrorId : undefined} value={columns}
       onChange={e=>{setColumns(e.target.value);setReview(null);setResult(null);}}/></label>{invalidOutputColumns && <small id={outputColumnsErrorId}>1~128의 정수를 입력하세요.</small>}</div>
     {sheetSizeIssues.length>0 && <p id={sheetSizeErrorId}>{sheetSizeIssues.join(" ")}</p>}
     <div className="choice-buttons sprite-output-actions"><button disabled={invalidOutputColumns || hasFrameIssues || sheetSizeIssues.length>0} aria-describedby={[invalidOutputColumns && outputColumnsErrorId,hasFrameIssues && frameErrorId,sheetSizeIssues.length>0 && sheetSizeErrorId].filter(Boolean).join(" ") || undefined}>시트와 좌표맵 내보내기</button>
@@ -227,7 +227,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
         {[4,6,8,12,16,24,30].map(rate=><option key={rate}>{rate}</option>)}</select></label>
       {gifSizeIssues.length>0 && <p id={gifSizeErrorId}>{gifSizeIssues.join(" ")}</p>}
       <button value="gif" disabled={invalidRange || gifSizeIssues.length>0 || (!invalidRange && frameIssues.slice(Number(first)-1,Number(last)).some(Boolean))} aria-describedby={[invalidRange && rangeErrorId,gifSizeIssues.length>0 && gifSizeErrorId,!invalidRange && frameIssues.slice(Number(first)-1,Number(last)).some(Boolean) && frameErrorId].filter(Boolean).join(" ") || undefined}>선택 범위 GIF 내보내기</button>
-    </fieldset></fieldset>
+    </fieldset></section></fieldset>
     {busy && <p id={busyId} role="status">내보내기 또는 원본 갱신을 처리하고 있습니다. 완료 후 편집할 수 있습니다.</p>}
     {error && <p ref={exportErrorRef} tabIndex={-1} role="alert">{error}</p>}
     {result && <section ref={exportResultRef} tabIndex={-1} aria-label="내보내기 결과"><p role="status">내보내기 완료 · {result.id}</p>
@@ -364,7 +364,7 @@ function SheetView({path,detail,onSaved}){
     setDetected({frames:next,columns:result.columns,bounds:result.sourceFrames});setRevision(n=>n+1);
     if(restore)requestAnimationFrame(()=>{if(editorRegion.current?.isConnected && (document.activeElement===document.body || document.activeElement===origin))editorRegion.current.focus();});
   }
-  return <section><h2>{path}</h2><img src={"data:image/png;base64,"+detail.image} onLoad={e=>{setImageError(false);setSize({width:e.target.naturalWidth,height:e.target.naturalHeight});}} onError={()=>{setSize(null);setImageError(true);}} alt="원본 스프라이트 시트" style={{maxWidth:"100%"}}/>
+  return <section className="sprite-sheet-view"><h2>{path.split("/").pop()}</h2><p className="sprite-source-path">{path}</p><img src={"data:image/png;base64,"+detail.image} onLoad={e=>{setImageError(false);setSize({width:e.target.naturalWidth,height:e.target.naturalHeight});}} onError={()=>{setSize(null);setImageError(true);}} alt="원본 스프라이트 시트" style={{maxWidth:"100%"}}/>
     {imageError && <p role="alert">원본 이미지를 표시할 수 없습니다. 파일을 확인하거나 다른 시트를 선택하세요.</p>}
     {detail.layout && <p>{detail.layout.columns}열 × {detail.layout.rows}행</p>}
     <AutoCrop image={detail.image} size={size} onApply={apply}/>
@@ -438,7 +438,7 @@ export default function SpriteSheetEditor(){
   const [items,setItems]=useState(null),[selected,select]=useState(link.path || "");
   const [error,setError]=useState(link.error || ""),[searchBusy,setSearchBusy]=useState(Boolean(link.animation));
   const [linkNotice,setLinkNotice]=useState("");
-  const [pendingChange,setPendingChange]=useState(null);
+  const [pendingChange,setPendingChange]=useState(null),[resultsOpen,setResultsOpen]=useState(true);
   const changeDescriptionId=useId(),searchStatusId=useId();
   const changeTrigger=useRef(null),searchRef=useRef(null),selectionFocus=useRef(null),sheetRegion=useRef(null);
   useEffect(()=>{
@@ -453,7 +453,7 @@ export default function SpriteSheetEditor(){
       setItems(result.items);
       if(request.linked){
         const match=findLinkedSprite(result.items,request.query);
-        if(match)select(match);
+        if(match){select(match);setResultsOpen(false);}
         else setLinkNotice(result.items.length ? "동작 ID에 연결된 시트를 하나로 확인할 수 없습니다. 검색 결과에서 원본을 선택하세요." : "동작 ID에 연결된 시트가 없습니다. 검색어를 바꾸고 원본 검색을 눌러 주세요.");
       }
     }).catch(problem=>{if(active)setError(timedOut ? "스프라이트 검색 시간이 초과됐습니다." : requestErrorMessage(problem));}).finally(()=>{clearTimeout(timeout);if(active)setSearchBusy(false);});
@@ -463,9 +463,9 @@ export default function SpriteSheetEditor(){
     if(change.kind==="select"){
       setLinkNotice("");
       if(change.path===selected){sheetRegion.current?.focus();return;}
-      selectionFocus.current=document.activeElement;select(change.path);return;
+      selectionFocus.current=document.activeElement;select(change.path);setResultsOpen(false);return;
     }
-    if(change.source!==source)setItems(null);setSource(change.source);setSearchBusy(true);setError("");setLinkNotice("");select("");setRequest({source:change.source,query:change.query});
+    setResultsOpen(true);if(change.source!==source)setItems(null);setSource(change.source);setSearchBusy(true);setError("");setLinkNotice("");select("");setRequest({source:change.source,query:change.query});
   }
   function requestChange(change){
     if(selected && (change.kind!=="select" || change.path!==selected)){changeTrigger.current=document.activeElement;setPendingChange(change);}
@@ -474,7 +474,7 @@ export default function SpriteSheetEditor(){
   function search(nextSource){
     requestChange({kind:"search",source:nextSource,query});
   }
-  return <article className="sprite-editor-page"><ConversationLink/><h1>스프라이트 시트 편집기</h1><LocalSheet/>
+  return <article className="sprite-editor-page"><ConversationLink/><h1>스프라이트 시트 편집기</h1><p className="sprite-intro">원본을 선택하고 프레임을 나눈 뒤 크롭과 앵커를 편집하세요. 미리보기로 확인한 결과를 시트·좌표맵 또는 GIF로 내보낼 수 있습니다.</p><LocalSheet/>
     <form className="sprite-search" aria-busy={searchBusy} onSubmit={event=>{event.preventDefault();search(source);}}>
       <label>검색 원본<select value={source} disabled={!!pendingChange} aria-describedby={pendingChange?changeDescriptionId:undefined} onChange={event=>search(event.target.value)}>
         <option value="assets">에셋 스프라이트</option><option value="baseline">베이스라인 스프라이트</option></select></label>
@@ -488,8 +488,8 @@ export default function SpriteSheetEditor(){
     {searchBusy && <p id={searchStatusId} role="status">스프라이트 검색 중…{items && (items.length ? " 이전 검색 결과를 표시합니다." : " 이전 검색 결과는 없습니다.")}</p>}
     {error && items && <p role="status">{items.length ? "이전 검색 결과를 표시합니다. 검색 결과를 다시 확인하세요." : "이전 검색 결과가 없습니다. 검색을 다시 시도하세요."}</p>}
     {!searchBusy && !error && !linkNotice && items?.length === 0 && query===request?.query && <p role="status">일치하는 시트가 없습니다. 검색어를 바꾸거나 지운 후 원본 검색을 누르세요.</p>}
-    {items && <ResultTable table={{title:"검색 결과",summary:items.length+"개 시트",columns:["스프라이트","원본 경로"],
-      rows:items.map(item=>[<button type="button" disabled={!!pendingChange || searchBusy} aria-describedby={pendingChange?changeDescriptionId:searchBusy?searchStatusId:undefined} aria-current={selected===item.path ? "true" : undefined} onClick={()=>requestChange({kind:"select",path:item.path})}>{item.label}{selected===item.path && " · 선택됨"}</button>,item.path])}}/>}
+    {items && <details className="sprite-search-results" open={resultsOpen} onToggle={e=>setResultsOpen(e.currentTarget.open)}><summary>검색 결과 · {items.length}개 시트{selected && " · 원본 선택됨"}</summary><ResultTable table={{title:"검색 결과",summary:items.length+"개 시트",columns:["스프라이트","원본 경로"],
+      rows:items.map(item=>[<button type="button" disabled={!!pendingChange || searchBusy} aria-describedby={pendingChange?changeDescriptionId:searchBusy?searchStatusId:undefined} aria-current={selected===item.path ? "true" : undefined} onClick={()=>requestChange({kind:"select",path:item.path})}>{item.label}{selected===item.path && " · 선택됨"}</button>,item.path])}}/></details>}
     {pendingChange && <SheetSourceChangeConfirmation change={pendingChange} returnFocus={changeTrigger.current} descriptionId={changeDescriptionId} onConfirm={()=>{const change=pendingChange;setPendingChange(null);applyChange(change);}} onCancel={()=>setPendingChange(null)}/>}
     {selected && <Sheet key={source+":"+selected} path={selected} source={source} focusFrom={selectionFocus.current} region={sheetRegion}/>}
   </article>;
