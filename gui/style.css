@@ -570,7 +570,7 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent,#a8a5f4
 .generator-history-selection .generator-history-actions,.generator-history-selection .history-selected-actions,.generator-history-selection .history-job-actions {display:contents}
 .generator-history-selection .history-input-error {grid-column:1/-1;order:0;min-width:0;margin:0;overflow-wrap:anywhere}
 .generator-history-selection :is(.history-action-result,.history-action-input,.history-action-resume,.history-action-priority,.history-action-stop,.history-action-delete) {min-width:0;width:100%;overflow-wrap:anywhere}
-.history-action-result {order:1}.history-action-input {order:2}.history-action-resume {order:3}.history-action-priority {order:4}.history-action-stop {order:5}.history-action-delete {order:6}
+.history-action-result {order:1}.history-action-input {order:2}.history-action-resume {order:3}.history-action-priority {order:4}.history-action-stop {order:5}.history-action-delete {order:6}.history-action-review {order:7}
 .generator-history-selection .history-action-detail {grid-column:1/-1;order:10;min-width:0}
 .generator-history-selection .history-action-detail:empty {display:none}
 .queue-priority-notice {overflow-wrap:anywhere}

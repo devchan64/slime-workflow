@@ -20,7 +20,7 @@ class CharacterBodyReferenceTests(unittest.TestCase):
         self.request_values = {'action': 'generate', 'prompt': 'A character. ' + self.body_module.BODY_REFERENCE_ROLE_PROMPT, 'images': [], 'width': 768, 'height': 768, 'steps': 40, 'seed': 1}
 
     def test_catalog_images_and_version(self):
-        self.assertEqual({current_record['id'] for current_record in self.body_catalog}, {'neutral-body-clothed'})
+        self.assertEqual(self.body_catalog, [])
         for current_record in self.body_catalog:
             self.assertEqual(self.body_module.load_body_reference_image(current_record['id']).size, (768, 1152))
         with self.assertRaises(ValueError):
@@ -52,7 +52,7 @@ class CharacterBodyReferenceTests(unittest.TestCase):
         root=Path(__file__).resolve().parents[2]
         script="""import {filterFluxGuides,addFluxRolePrompt} from './gui/fluxGuides.mjs';
           const [guides,role]=JSON.parse(process.argv[1]);
-          if(filterFluxGuides(guides,'NEUTRAL-BODY-CLOTHED')[0]?.id!=='neutral-body-clothed')throw Error('search');
+          if(filterFluxGuides(guides,'NEUTRAL-BODY-CLOTHED').length)throw Error('retired guide');
           if(filterFluxGuides(guides,'검색불가').length)throw Error('unknown');
           const prompt=addFluxRolePrompt('character',role);
           if(addFluxRolePrompt(prompt,role)!==prompt)throw Error('duplicate');"""
@@ -70,9 +70,7 @@ class CharacterBodyReferenceTests(unittest.TestCase):
                 self.assertEqual(defaults['guides'],self.body_catalog)
                 self.assertEqual(defaults['rolePrompt'],self.body_module.BODY_REFERENCE_ROLE_PROMPT)
                 response=client.get('/management/assistant/flux-character-guide/neutral-body-clothed')
-                self.assertEqual(response.status_code,200)
-                with Image.open(io.BytesIO(response.content)) as actual, self.body_module.load_body_reference_image('neutral-body-clothed') as original:
-                    self.assertEqual(actual.tobytes(),original.tobytes())
+                self.assertEqual(response.status_code,404)
                 self.assertEqual(client.get('/management/assistant/flux-character-guide/unknown').status_code,404)
 
 

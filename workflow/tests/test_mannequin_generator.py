@@ -5,14 +5,11 @@ import io
 import unittest
 
 class MannequinGeneratorTests(unittest.TestCase):
-    def test_clothed_preset_uses_faced_body_and_preserves_face(self):
+    def test_retired_clothed_preset_is_unavailable(self):
         current_module = importlib.import_module('generators.mannequin-generator.page.interface')
-        current_prompt, current_first_image, current_second_image = current_module.load_mannequin_preset('clothed')
-        self.assertEqual(current_module.MANNEQUIN_PRESET_RECORDS['clothed'][1], 'neutral-body-faced-four-directions.png')
-        self.assertIn('Preserve the existing facial features and expression', current_prompt)
-        self.assertNotIn('no facial features', current_prompt.lower())
-        self.assertIsNone(current_second_image)
-        self.assertEqual(current_first_image.mode,'RGB')
+        self.assertNotIn('clothed', current_module.MANNEQUIN_PRESET_RECORDS)
+        with self.assertRaises(ValueError):
+            current_module.load_mannequin_preset('clothed')
 
     def test_presets_produce_valid_requests(self):
         import io

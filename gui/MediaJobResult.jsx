@@ -125,7 +125,7 @@ export default function MediaJobResult(props) {
   return <MediaJobResultForSelection key={JSON.stringify([props.service,props.id,props.kind || "video"])} {...props}/>;
 }
 
-function MediaJobResultForSelection({service,id,kind="video",children,folderLink=false,onReuse,hideProgress=false,onStatusChange,inGenerator=false}) {
+function MediaJobResultForSelection({service,id,kind="video",children,folderLink=false,onReuse,hideProgress=false,onStatusChange,inGenerator=false,historyOrder=false}) {
   const loadingId=useId();
   const [job,setJob]=useState(null);
   const [error,setError]=useState("");
@@ -186,12 +186,13 @@ function MediaJobResultForSelection({service,id,kind="video",children,folderLink
   function renderResultImage(alt,className){
     return imageError ? <div><p role="alert">결과 이미지를 불러오지 못했습니다. 파일 상태를 확인하세요.</p><button ref={imageRetryRef} type="button" onClick={()=>{restoreImageFocus.current=document.activeElement===imageRetryRef.current;setImageError(false);retryMedia(value=>value+1);}}>이미지 다시 불러오기</button></div> : <img ref={imageRef} tabIndex={-1} className={`${className} recoverable-image`} key={mediaRevision} src={imageRetryUrl(job.image,mediaRevision)} alt={alt} onError={event=>{if(event.currentTarget!==imageRef.current)return;restoreImageFocus.current=document.activeElement===imageRef.current;setImageError(true);}}/>;
   }
-  return <section ref={!job || hideProgress ? live.ref : undefined} className="media-result-card" aria-label="작업 결과"><div className="media-result-heading"><div><strong>작업 결과</strong></div>{job && <JobStatus state={job.status}/>}</div>
+  return <section ref={!job || hideProgress ? live.ref : undefined} className="media-result-card" aria-label="작업 결과">{!historyOrder && <div className="media-result-heading"><div><strong>작업 결과</strong></div>{job && <JobStatus state={job.status}/>}</div>}
     {(!job || hideProgress) && <LiveRefreshControl live={live} label="결과 자동 갱신" inactiveReason="작업 종료로 중지"/>}
-    {checkedAt && <p className="media-result-checked">마지막 조회 성공 · <time dateTime={checkedAt.toISOString()}>{checkedAt.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false})}</time></p>}
+    {!historyOrder && checkedAt && <p className="media-result-checked">마지막 조회 성공 · <time dateTime={checkedAt.toISOString()}>{checkedAt.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false})}</time></p>}
     <JobIdentifier id={id} action={<button ref={refreshRef} type="button" disabled={loading} aria-describedby={loading ? loadingId : undefined} onClick={()=>{restoreRefreshFocus.current=true;refresh(value=>value+1);}}>{loading?"조회 중…":"결과 새로고침"}</button>}/>
     {kind==="flux" && job?.status==="completed" && job.report_state && <p role="status">{job.report_state==="completed" && /^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(job.report_job_id) ? <a href={"/management/frame/hermes-agent/?panel=jobs&job="+encodeURIComponent(job.report_job_id)}>Hermes 검수 보고서 보기</a> : ({waiting:"자동 검수 대기",queued:"보고서 접수 중",writing:"Hermes 보고서 작성 중",delivering:"대화에 보고서 전달 중",failed:"보고서 작성 실패"}[job.report_state] || "보고서 상태 확인 필요")}{job.report_error && " · "+job.report_error}</p>}
-    {!directFolder && <RecordFolder key={service+"/"+id} service={service} id={id}/>}
+    {historyOrder && <><div className="media-result-heading"><div><strong>작업 결과</strong></div>{job && <JobStatus state={job.status}/>}</div>{checkedAt && <p className="media-result-checked">마지막 조회 성공 · <time dateTime={checkedAt.toISOString()}>{checkedAt.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false})}</time></p>}</>}
+    {!directFolder && !historyOrder && <RecordFolder key={service+"/"+id} service={service} id={id}/>}
     <MediaResultError error={error} stale={Boolean(job)}/>
     {error && attemptedAt && <p className="media-result-checked">조회 실패 시각 · <time dateTime={attemptedAt.toISOString()}>{attemptedAt.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false})}</time></p>}
     {loading && <p id={loadingId} role="status">{job ? "작업 결과를 다시 조회하고 있습니다." : "작업 결과를 조회하고 있습니다."}</p>}
@@ -223,6 +224,7 @@ function MediaJobResultForSelection({service,id,kind="video",children,folderLink
       <MediaResultPending job={job}/>
       {job.result_status==="partial" && job.file_observation!=="unavailable" && <p role="status">완료 기록의 결과 파일 일부만 확인되었습니다. 기록 폴더에서 결과를 확인하세요.</p>}
     </> : !error && !loading && <p role="status">결과를 확인할 수 없습니다.</p>}
+    {historyOrder && <RecordFolder key={service+"/"+id} service={service} id={id}/>}
     {children?.(job,()=>refresh(value=>value+1),{stale:Boolean(error)})}
     {onReuse && job && <div className="media-result-actions"><button type="button" onClick={onReuse}>입력 다시 사용</button></div>}
   </section>;

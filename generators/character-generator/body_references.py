@@ -33,8 +33,6 @@ def load_body_reference_catalog():
         current_image_path = BODY_REFERENCE_DIRECTORY / current_image_name
         if current_image_path.is_symlink() or hashlib.sha256(current_image_path.read_bytes()).hexdigest() != current_reference_record['sha256']:
             raise ValueError('신체 비율 참조 이미지 해시 불일치')
-    if not current_seen_ids:
-        raise ValueError('신체 비율 참조 목록이 비었습니다.')
     return current_catalog_record['references']
 
 

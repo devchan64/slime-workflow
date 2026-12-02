@@ -358,7 +358,7 @@ function FluxImagePageForService({serviceOverride,embedded=false,initialInputs=n
         {guideQuery && <button type="button" onClick={resetGuideSearch}>검색 초기화</button>}
         </div>
         <p aria-live="polite">검색 결과 {guides.length}건</p>
-        {!guides.length && <p role="status">일치하는 가이드가 없습니다. 검색어를 바꿔 보세요.</p>}
+        {!guides.length && <p role="status">{profile.guides.length===0 ? "등록된 신체 비율 참조가 없습니다. 직접 참조 이미지를 선택할 수 있습니다." : "일치하는 가이드가 없습니다. 검색어를 바꿔 보세요."}</p>}
         <div className="flux-guides-list">
         {guides.slice(guidePage*pageSize,(guidePage+1)*pageSize).map(item=><button type="button" key={item.id} aria-pressed={selectedGuide===item.id} onClick={()=>setSelectedGuide(item.id)}>
           <GuideThumbnail key={item.id+":"+guideThumbnailRevision} src={imageRetryUrl(guideUrl(item.id)+"?thumbnail=true",guideThumbnailRevision)}/><span>{item.label} · {item.id}</span></button>)}
