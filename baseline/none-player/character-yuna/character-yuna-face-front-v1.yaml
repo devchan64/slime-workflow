@@ -5,4 +5,4 @@ image: character-yuna-face-front-v1.png
 sha256: 37125e190b735bd2f7def166dbaed89a6ddf4825cbc9d210130157ebe89c7e52
 background: transparent
 generator: Codex imagegen
-source_reference: ../body-front-v2/character-yuna-body-front-v2.png
+source_reference: character-yuna-body-front-v2.png

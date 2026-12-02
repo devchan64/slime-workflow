@@ -44,6 +44,7 @@ import MiniMaxH3Page from "./MiniMaxH3Page.jsx";
 import MiniMaxH3Ref2VAPage from "./MiniMaxH3Ref2VAPage.jsx";
 import MiniMaxH3ImagePage from "./MiniMaxH3ImagePage.jsx";
 import MiniMaxImageHistoryPage from "./MiniMaxImageHistoryPage.jsx";
+const MiniMaxH3MannequinPage = props => <MiniMaxH3ImagePage {...props} mannequin/>;
 const MiniMaxH3BuildingPage = props => <MiniMaxH3ImagePage {...props} building/>;
 import {Wan21T2VPage,Wan21I2VPage} from "./Wan21VideoPage.jsx";
 import AnimatePage from "./AnimatePage.jsx";
@@ -91,7 +92,7 @@ import {createRoot} from "react-dom/client";
 import {AssistantRuntimeProvider, ThreadPrimitive, MessagePrimitive, useAuiState, useExternalStoreRuntime} from "@assistant-ui/react";
 
 const embeddedGenerators={
-  "wan22-vace-generator":VacePage,"wan22-i2v-generator":I2VPage,"minimax-h3-i2v-generator":MiniMaxH3Page,"minimax-h3-ref2va-generator":MiniMaxH3Ref2VAPage,"minimax-h3-image-generator":MiniMaxH3ImagePage,"minimax-h3-building-generator":MiniMaxH3BuildingPage,"wan21-t2v-generator":Wan21T2VPage,"wan21-i2v-generator":Wan21I2VPage,"wan22-animate2-generator":AnimatePage,
+  "wan22-vace-generator":VacePage,"wan22-i2v-generator":I2VPage,"minimax-h3-i2v-generator":MiniMaxH3Page,"minimax-h3-ref2va-generator":MiniMaxH3Ref2VAPage,"minimax-h3-image-generator":MiniMaxH3ImagePage,"minimax-h3-building-generator":MiniMaxH3BuildingPage,"minimax-h3-mannequin-generator":MiniMaxH3MannequinPage,"wan21-t2v-generator":Wan21T2VPage,"wan21-i2v-generator":Wan21I2VPage,"wan22-animate2-generator":AnimatePage,
   "sfx-dasheng-audiogen":SoundEffectPage,"music-heartmula":HeartmulaPage,
   "dwpose-generator":DwposePage,"prompt-translation":TranslationPage,"writer-agent":WriterPage,
 };
@@ -1165,6 +1166,7 @@ const pages = {
   "/management/frame/minimax-h3-image-history": MiniMaxImageHistoryPage,
   "/management/frame/minimax-h3-image-generator": MiniMaxH3ImagePage,
   "/management/frame/minimax-h3-building-generator": MiniMaxH3BuildingPage,
+  "/management/frame/minimax-h3-mannequin-generator": MiniMaxH3MannequinPage,
   "/management/frame/wan21-t2v-generator": Wan21T2VPage,
   "/management/frame/wan21-i2v-generator": Wan21I2VPage,
   "/management/assistant/vace": VacePage,

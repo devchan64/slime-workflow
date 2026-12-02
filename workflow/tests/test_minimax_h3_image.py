@@ -33,6 +33,12 @@ class MiniMaxH3ImageTests(unittest.TestCase):
         result = validate_request({**self.request, 'width': 512, 'height': 512})
         self.assertEqual((result['width'], result['height']), (512, 512))
         verify_saved_request(result)
+        new_size = validate_request({**self.request, 'width': 1216, 'height': 1216})
+        self.assertEqual((new_size['width'], new_size['height']), (1216, 1216))
+        verify_saved_request(new_size)
+        square = validate_request({**self.request, 'width': 1536, 'height': 1536})
+        self.assertEqual((square['width'], square['height']), (1536, 1536))
+        verify_saved_request(square)
         landscape = validate_request({**self.request, 'width': 832, 'height': 480})
         self.assertEqual((landscape['width'], landscape['height']), (832, 480))
         for changes in ({'steps': 8}, {'width': 1040}, {'width': 448}, {'images': ['not-an-image']},

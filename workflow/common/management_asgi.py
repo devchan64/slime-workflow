@@ -1205,6 +1205,8 @@ def build_management_application(current_handler_class, current_root_path, curre
     @current_root_application.get('/management/frame/wan22-vace-history/')
     @current_root_application.get('/management/frame/wan22-vace-generator')
     @current_root_application.get('/management/frame/wan22-vace-generator/')
+    @current_root_application.get('/management/frame/minimax-h3-mannequin-generator')
+    @current_root_application.get('/management/frame/minimax-h3-mannequin-generator/')
     @current_root_application.get('/management/frame/minimax-h3-building-generator')
     @current_root_application.get('/management/frame/minimax-h3-building-generator/')
     @current_root_application.get('/management/frame/minimax-h3-image-history')
