@@ -15,6 +15,8 @@ class ChatReferenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'일치하지 않습니다'):
             chat.proposal_reference_paths({'text':'프롬프트 수정'},detail,'참조: /workspace/baseline/other.png')
         self.assertEqual(chat.proposal_reference_paths({'text':'/workspace/baseline/a.png'},detail,''),['baseline/a.png'])
+        self.assertEqual(chat.proposal_reference_paths({'text':'참조 baseline/mannequin/male.png'},detail,''),['baseline/mannequin/male.png'])
+        self.assertEqual(chat._reference_paths('/outside/baseline/a.png'),[])
         with self.assertRaises(ValueError): chat._reference_paths('/workspace/baseline/../secret.png')
 
     def test_missing_required_reference_stops_before_gpu_or_submission(self):

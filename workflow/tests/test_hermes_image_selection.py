@@ -51,6 +51,12 @@ class ImageSelectionTests(unittest.TestCase):
         with self.assertRaises(ValueError): select_image_proposal(self.proposal,{**self.request,'prompt':'FLUX로 집 이미지'})
         with self.assertRaises(ValueError): select_image_proposal({**self.proposal,'width':512,'explicit_service':True},{**self.request,'prompt':'미니맥스로 집'})
 
+    def test_mannequin_square_sizes_select_minimax(self):
+        for size in (1216, 1536):
+            with self.subTest(size=size):
+                proposal = {**self.proposal, 'width':size, 'height':size, 'explicit_service':True}
+                self.assertEqual(select_image_proposal(proposal, {**self.request, 'prompt':'MiniMax 마네킹 생성'})['service'], 'minimax-h3-image')
+
     def test_report_context_does_not_become_explicit_user_choice(self):
         request = {**self.request, 'context': {'messages': [
             {'role': 'user', 'content': 'MiniMax 자동 검수 보고서 · minimax-h3-image'},

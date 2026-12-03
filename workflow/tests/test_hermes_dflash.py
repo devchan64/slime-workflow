@@ -16,7 +16,7 @@ class ResidentDflashTests(unittest.TestCase):
             with patch.object(resident_worker, 'dflash_model_present', return_value=True), \
                  patch('workflow.domains.hermes_agent.resident_queue.find_session_resident', side_effect=AssertionError('unexpected resident lookup')):
                 self.assertEqual(manager.execute_hermes_command('hermes-dflash-status', {'session_id':session}),
-                                 {'session_id':session,'enabled':False,'available':True})
+                                 {'session_id':session,'enabled':True,'available':True})
                 with self.assertRaises(ValueError):
                     manager.execute_hermes_command('hermes-dflash-status', {'session_id':session,'extra':True})
 
@@ -30,7 +30,8 @@ class ResidentDflashTests(unittest.TestCase):
                     return manager.execute_hermes_command('hermes-resident-status', {'session_id':session})['dflash_enabled']
                 def save(enabled):
                     return manager.execute_hermes_command('hermes-resident-dflash', {'session_id':session, 'enabled':enabled})
-                self.assertFalse(state())
+                self.assertTrue(state())
+                save(False)
                 with patch.object(resident_worker,'DFLASH_MODEL',Path(root)/'missing'):
                     with self.assertRaises(ValueError):
                         save(True)
@@ -50,7 +51,6 @@ class ResidentDflashTests(unittest.TestCase):
             store = HermesSessionStore(Path(root))
             session = 'a' * 32
             store.create_session_record(session)
-            store.set_dflash(session, True)
             first = enqueue(store, session, 'request_001', '확인', require_resident=True)
             store.set_dflash(session, False)
             retry = enqueue(store, session, 'request_001', '확인', require_resident=True)

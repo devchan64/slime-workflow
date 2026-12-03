@@ -218,22 +218,6 @@ def read_hermes_tool_activity(hermes_job_path):
 
 
 
-def seed_form_proposal(text, prior_sources):
-    """시드 변경 요청을 사용자 지정 또는 확인된 원본에만 연결한다."""
-    if not isinstance(text, str) or not re.search(r'(시드|seed)', text, re.I) or not re.search(r'(다른|대른|새|변경|바꿔|바꾸|다시|재생성|생성|different|new|change)', text, re.I):
-        return None
-    ids = set(re.findall(r'(?<![0-9A-Za-z_-])\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}(?![0-9A-Za-z_-])', text))
-    if len(ids) > 1:
-        return {'reason':'원본 작업이 여러 개입니다. 사용할 작업 ID를 하나 지정하세요.'}
-    if ids: source = next(iter(ids))
-    elif len(prior_sources) == 1: source = next(iter(prior_sources))
-    else: return {'reason':'원본 작업을 확실히 선택할 수 없습니다. Wan Fun Control 작업 ID를 지정하세요.'}
-    matches = re.findall(r'(?:시드|seed)\s*(?:값\s*)?(?:를|는|을|은)?\s*(?:=|:|로)?\s*([-+]?\d+(?:\.\d+)?)', text, re.I)
-    if len(matches) > 1 or (matches and (not matches[0].isdigit() or int(matches[0]) > 2147483647)):
-        return {'reason':'시드는 0부터 2147483647 사이의 값 하나를 지정하세요.'}
-    return {'job_id':source, 'seed':int(matches[0]) if matches else None}
-
-
 def ordered_pending_chat_sessions(root):
     """각 세션의 첫 대기 요청을 접수 시각 순으로 정렬한다."""
     root = Path(root)
@@ -758,23 +742,6 @@ class HermesServiceManager:
         current_end_index=len(hermes_session_record['messages'])-current_offset_value
         current_start_index=max(0,current_end_index-current_limit_value)
         hermes_view_messages = []
-        prior_sources = set()
-        def collect_source(message):
-            if message.get('job_id'):
-                try:
-                    source = read_hermes_tool_activity(self.resolve_hermes_job_path(message['job_id'])).get('video_source')
-                    if source and source.get('service') == 'wan22-fun-control': prior_sources.add(source['job_id'])
-                except (OSError, ValueError, TypeError, KeyError): pass
-            form_id = message.get('form_id')
-            if isinstance(form_id, str) and re.fullmatch(r'[a-f0-9]{32}', form_id):
-                try:
-                    from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
-                    receipt_id = 'vf_' + hashlib.sha256((hermes_session_record['id'] + ':' + form_id).encode()).hexdigest()
-                    receipt = HermesDelegationStore().read_service_delegation(receipt_id, 'wan22-fun-control')
-                    if receipt.get('state') == 'accepted': prior_sources.add(receipt['job_id'])
-                except (OSError, ValueError, TypeError, KeyError): pass
-        for earlier in hermes_session_record['messages'][:current_start_index]:
-            collect_source(earlier)
         for current_message_record in hermes_session_record['messages'][current_start_index:current_end_index]:
             current_view_record = {'text': current_message_record['text'], 'created_at':current_message_record.get('created_at'), 'job_id': current_message_record.get('job_id'), 'session_job_unique':current_session_job_counts[current_message_record['job_id']]==1 if isinstance(current_message_record.get('job_id'),str) else None, 'context_truncated': current_message_record.get('context_truncated', False), 'job': None}
             if current_message_record.get('result_notice'):
@@ -809,8 +776,6 @@ class HermesServiceManager:
                         pass
             if current_message_record.get('report_job_id') and current_message_record['report_job_id'] == current_view_record['job_id']:
                 current_view_record['report_job_id'] = current_message_record['report_job_id']
-            proposal = seed_form_proposal(current_message_record.get('text'), prior_sources)
-            if proposal: current_view_record['seed_form_proposal'] = proposal
             if current_message_record.get('form_id'):
                 current_view_record['form_id'] = current_message_record['form_id']
             if current_view_record['job_id']:
@@ -846,7 +811,6 @@ class HermesServiceManager:
                 except (OSError, ValueError, TypeError, KeyError):
                     current_view_record['job'] = {'status': {'status':'unavailable', 'message':'작업 상태를 읽을 수 없습니다.'}, 'final_response': None, 'final_response_truncated': False}
             hermes_view_messages.append(current_view_record)
-            collect_source(current_message_record)
         context_view = {'automatic': hermes_session_record.get('context_automatic', True), 'threshold': hermes_session_record.get('context_threshold'), 'checkpoint': None, 'operation': None, 'usage': None}
         checkpoint = hermes_session_record.get('context_checkpoint')
         if checkpoint:

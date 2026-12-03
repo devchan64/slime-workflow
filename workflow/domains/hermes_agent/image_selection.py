@@ -21,9 +21,9 @@ def select_image_proposal(proposal, request):
         raise ValueError('지정한 이미지 생성기를 확정할 수 없습니다. 다시 확인해 주세요.')
     result = {key: value for key, value in proposal.items() if key != 'explicit_service'}
     service = result.get('service', 'flux-image')
-    compatible = (service == 'flux-image' or (service == 'flux-character' and '/workspace/baseline/' in request.get('prompt',''))) and (result['width'], result['height']) in ((512, 512), (1024, 1024), (832, 480))
+    compatible = (service == 'flux-image' or (service == 'flux-character' and '/workspace/baseline/' in request.get('prompt',''))) and (result['width'], result['height']) in ((512, 512), (1024, 1024), (1216, 1216), (1536, 1536), (832, 480))
     if has_mini and not compatible:
-        raise ValueError('MiniMax 이미지 폼은 512×512, 1024×1024 또는 832×480 생성을 지원합니다. 입력을 다시 확인하세요.')
+        raise ValueError('MiniMax 이미지 폼은 512×512, 1024×1024, 1216×1216, 1536×1536 또는 832×480을 지원합니다. 입력을 다시 확인하세요.')
     if compatible and (has_mini or (preferred and not explicit)):
         result['service'] = 'minimax-h3-image'
         result['selection_reason'] = '사용자가 MiniMax를 지정했습니다.' if has_mini else 'MiniMax 우선 정책을 적용했습니다.'

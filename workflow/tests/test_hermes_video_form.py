@@ -12,16 +12,6 @@ def sample_request():
 
 
 class VideoFormTests(unittest.TestCase):
-    def test_seed_request_selects_only_unambiguous_source(self):
-        from workflow.domains.hermes_agent.service import seed_form_proposal
-        job='2026-11-21_10-21-48-00e8c029'
-        self.assertEqual(seed_form_proposal('다른 시드로 생성해보자',{job}),{'job_id':job,'seed':None})
-        self.assertEqual(seed_form_proposal('시드 123으로 생성', {job})['seed'],123)
-        self.assertIn('reason',seed_form_proposal('다른 시드로 생성',set()))
-        self.assertIn('reason',seed_form_proposal('다른 시드로 생성',{job,'2026-11-21_09-06-11-3446aabc'}))
-        self.assertIn('reason',seed_form_proposal('시드 -1로 생성',{job}))
-        self.assertIsNone(seed_form_proposal('생성 이력 조회',{job}))
-
     def test_save_retry_and_reopen_are_bound_to_session_and_content(self):
         with tempfile.TemporaryDirectory() as root:
             store = HermesSessionStore(Path(root))

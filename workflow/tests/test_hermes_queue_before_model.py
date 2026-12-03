@@ -513,9 +513,9 @@ class QueueBeforeModelTests(unittest.TestCase):
                     manager.dispatch_chat_queue(session)
                 self.assertEqual(store.read_session_record(session)['chat_queue'][0]['state'], 'queued')
                 submit.assert_not_called()
-                inspect.return_value = {'state':'ready'}
+                inspect.return_value = {'state':'ready', 'dflash':True}
                 manager.dispatch_chat_queue(session)
                 self.assertEqual(resident.call_count, 3)
-                resident.assert_called_with(session, 'request_123', queue_order_ns=first['request']['queue_order_ns'], runtime_prevalidated=True, defer_runtime_validation=True, dflash_enabled=False)
+                resident.assert_called_with(session, 'request_123', queue_order_ns=first['request']['queue_order_ns'], runtime_prevalidated=True, defer_runtime_validation=True, dflash_enabled=True)
             self.assertEqual(store.read_session_record(session)['chat_queue'][0]['state'], 'dispatched')
             self.assertFalse(queue_intent_path.exists())

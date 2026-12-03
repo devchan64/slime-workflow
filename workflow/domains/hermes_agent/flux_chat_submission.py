@@ -20,7 +20,7 @@ def _reference_paths(text):
     if not isinstance(text, str):
         return []
     prefixes = ('/workspace/', str(WORKFLOW_ROOT) + '/')
-    pattern = r'(?:' + '|'.join(re.escape(prefix) for prefix in prefixes) + r')(baseline/[A-Za-z0-9_./-]+\.png)'
+    pattern = r'(?<![A-Za-z0-9_./-])(?:' + '|'.join(re.escape(prefix) for prefix in prefixes) + r')?(baseline/[A-Za-z0-9_./-]+\.png)(?![A-Za-z0-9_./-])'
     paths = list(dict.fromkeys(re.findall(pattern,text)))
     if any('..' in path.split('/') or '.' in path.split('/') for path in paths):
         raise ValueError('참조 이미지 경로를 확인하세요.')

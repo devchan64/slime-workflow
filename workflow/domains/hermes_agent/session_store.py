@@ -147,7 +147,7 @@ class HermesSessionStore:
         with self.hold_session_storage_lock():
             current_session_identifier = session_identifier_value if session_identifier_value is not None else uuid.uuid4().hex
             current_created_timestamp = datetime.now(timezone.utc).isoformat()
-            current_session_record = {'version': 1, 'id': current_session_identifier, 'created_at': current_created_timestamp, 'updated_at': current_created_timestamp, 'messages': [], 'title': '새 대화'}
+            current_session_record = {'version': 1, 'id': current_session_identifier, 'created_at': current_created_timestamp, 'updated_at': current_created_timestamp, 'messages': [], 'title': '새 대화', 'dflash_enabled': True}
             current_record_path = self.resolve_session_record_path(current_session_identifier)
             if current_record_path.with_suffix(".archived").exists():
                 raise ValueError("보관된 세션입니다. 먼저 복원하세요.")
