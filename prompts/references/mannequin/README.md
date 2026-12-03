@@ -2,12 +2,13 @@
 
 캐릭터 생성에 사용하는 신체·얼굴 비율 참고 이미지다. 현재 캐릭터 생성 신체 비율 기준은 [현재 전신 참조 목록](../../../baseline/mannequin/body-reference-catalog.yaml)이다. 아래 연구 이미지는 과거 후보이며 생성기에서 자동 채택하지 않는다. 각 YAML에는 실제 생성 프롬프트와 생성 기록을 보존한다.
 
-## 현재 중성형 신체 기준
+## 현재 신체 기준
 
-사용자가 지정한 첨부 이미지를 `baseline/mannequin/`에 보관한다. 중성형 신체 참조에는 아래 파일을 사용하며, 보존된 연구 후보는 [연구 기록](research/README.md)에서 확인한다.
+사용자가 지정한 신체 참조를 `baseline/mannequin/`에 보관하며, 보존된 연구 후보는 [연구 기록](research/README.md)에서 확인한다.
 
 - [중성형 신체 4방향](../../../baseline/mannequin/neutral-body-four-directions.png)
 - [출처·해시 기록](../../../baseline/mannequin/neutral-body-four-directions.yaml)
+- [남성형 관절 신체 4방향](../../../baseline/mannequin/male-body-four-directions-v1.png) · [출처 기록](../../../baseline/mannequin/male-body-four-directions-v1.yaml)
 
 ## 비율 기준
 

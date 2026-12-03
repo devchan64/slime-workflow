@@ -15,6 +15,14 @@ def selected_skill_content(workspace, prompt, context=None):
 
 
 class WorkflowSkillTests(unittest.TestCase):
+    def test_body_mannequin_skill_selection_and_followup(self):
+        for prompt in ('남성형 마네킹을 만들어줘', '관절 신체를 여성형으로 조정해줘', 'body mannequin image'):
+            with self.subTest(prompt=prompt):
+                self.assertIn('body-mannequin', select_workflow_skills(prompt))
+        context = {'messages': [{'role': 'user', 'content': '남성형 마네킹을 만들어줘'}]}
+        self.assertIn('body-mannequin', select_workflow_skills('결과를 확인해줘', context))
+        self.assertNotIn('body-mannequin', select_workflow_skills('건물 이미지를 만들어줘'))
+
     def test_writer_document_skill_is_selected_and_describes_current_limits(self):
         guidance = selected_skill_content(Path(__file__).resolve().parents[2], '세계관 문서를 수정해줘')
         self.assertIn('writer-document', select_workflow_skills('세계관 문서를 수정해줘'))
