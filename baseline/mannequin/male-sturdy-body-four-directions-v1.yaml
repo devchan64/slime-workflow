@@ -1,0 +1,32 @@
+schema_version: 1
+version: 1.0.0
+title: 단단한 체격의 범용 남성 관절 마네킨
+status: 사용자 지정 · 보관
+image: male-sturdy-body-four-directions-v1.png
+image_sha256: 01938c8aafbcc4a6ab81e5876a2761bbd9254b37eb191ea5c33d6529df868631
+generator: ImageGen
+prompt: 'Edit this square 2x2 articulated male mannequin reference sheet. Make a reusable
+  sturdy working adult male fantasy game body template for Doyun and other ordinary
+  escorts. Preserve the reference''s compact ~4.7-head proportions, same head scale,
+  limb lengths, joint centers, shoulder width and legs. One targeted anatomy edit
+  across views: fill in the pinched waist slightly below rib cage and soften abdominal
+  muscle segmentation; straighten the abdomen in profile for a sturdy practical silhouette.
+  Neutral articulated wooden art mannequin, smooth featureless face with simple nose
+  plane, bald, no character identity, clothes, accessories, weapons or text. Same
+  scale throughout: upper left true front, upper right rightward front 3/4, lower
+  left true right-facing profile, lower right straight back. Neutral arms and stance
+  consistent. Cream background, warm fine outlines and soft cel shading. Full four
+  bodies with clear margins and gap between rows.'
+word_count: 139
+prompt_sha256: 21fee8c33455efedbf4fdbbc96506d435adaa3b82057304ab2590ef9d9d549f3
+reference_images:
+- source: baseline/mannequin/male-body-four-directions-v1.png
+  sha256: ae51ca5e72a3bf91de2dd8f6323c00209de26d1264842dbe1ddcd8131d3db977
+width: 1254
+height: 1254
+layout: 2x2
+order:
+- front
+- front-quarter
+- profile
+- back

@@ -9,6 +9,7 @@
 - [중성형 신체 4방향](../../../baseline/mannequin/neutral-body-four-directions.png)
 - [출처·해시 기록](../../../baseline/mannequin/neutral-body-four-directions.yaml)
 - [남성형 관절 신체 4방향](../../../baseline/mannequin/male-body-four-directions-v1.png) · [출처 기록](../../../baseline/mannequin/male-body-four-directions-v1.yaml)
+- [범용 남성 마네킨 4방향 · 도윤 체형](../../../baseline/mannequin/male-sturdy-body-four-directions-v1.png) · [출처 기록](../../../baseline/mannequin/male-sturdy-body-four-directions-v1.yaml)
 
 ## 비율 기준
 

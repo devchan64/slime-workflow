@@ -4,6 +4,7 @@
 
 - [중성형 관절 마네킨 4방향](neutral-body-four-directions.png) · [출처 기록](neutral-body-four-directions.yaml)
 - [여성형 관절 마네킹 4방향](female-body-four-directions-v1.png) · [출처 기록](female-body-four-directions-v1.yaml)
+- [범용 남성 마네킨 4방향 · 도윤 체형](male-sturdy-body-four-directions-v1.png) · [출처 기록](male-sturdy-body-four-directions-v1.yaml)
 - [남성형 관절 마네킹 4방향](male-body-four-directions-v1.png) · [출처 기록](male-body-four-directions-v1.yaml)
 - [중성형 기본 얼굴 4방향](neutral-head-basic-four-directions.png) · [출처 및 버전 기록](neutral-head-basic-four-directions.yaml)
 - [캐릭터 생성기 신체 비율 참조 목록](body-reference-catalog.yaml)
