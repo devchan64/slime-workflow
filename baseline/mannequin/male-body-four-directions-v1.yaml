@@ -1,26 +1,28 @@
 schema_version: 1
-version: 1.0.0
+version: 2.0.0
 title: 남성형 관절 신체 마네킹
 status: 사용자 지정 · 현재 기준
 image: male-body-four-directions-v1.png
-image_sha256: e426bea534067feed87872fc30a9841379a53a0dd5896a25c89bca05c228f9bb
+image_sha256: ae51ca5e72a3bf91de2dd8f6323c00209de26d1264842dbe1ddcd8131d3db977
 source_type: 사용자 채택 생성 결과
-generation_id: 2026-12-03_07-27-28-bb0dc83f
+generation_id: 2026-12-03_19-46-22-142e9b2a
 generator: MiniMax H3 Image INT8 ConvRot
-prompt: 'Edit image 1 into an articulated male body mannequin. Adjust the torso, chest, waist and pelvis
-  to a masculine body shape while preserving the reference head size, overall height, limb lengths, joint
-  positions, neutral stance, materials and illustration style. Keep consistent proportions in all four
-  views: front, front-quarter, profile, back, in the same 2x2 layout. Full body, plain background. Refined
-  2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify small details
-  into clear grouped shapes while preserving subtle painted texture. Use gently softened shadow transitions,
-  restrained highlights and material-appropriate texture. Keep silhouettes clear and readable.'
-word_count: 100
-prompt_sha256: 5a4185a7eabb92a61b79dabac23591a21d5e44f125f1e206fdbfc89b565519e3
+prompt: 'Edit image 1 as an articulated body mannequin. Preserve the reference head size, overall height,
+  limb lengths, joint positions, neutral stance, materials and illustration style. Keep consistent proportions
+  in all four views: front, front-quarter, profile, back, in the same 2x2 layout. Full body, plain background.
+  Adjust the torso, chest, waist and pelvis to a masculine body shape. Refine the waist line in the back
+  view and the waist and chest lines in the profile view into smooth, natural curves consistent with the
+  other three views. Refined 2D fantasy game illustration with fine warm brown outlines and soft cel shading.
+  Simplify small details into clear grouped shapes while preserving subtle painted texture. Use gently
+  softened shadow transitions, restrained highlights and material-appropriate texture. Keep silhouettes
+  clear and readable.'
+word_count: 126
+prompt_sha256: c896477195c75b0fb4f22fd8feebe94ad2f8fcd88b01f57ba27db02a7d480132
 reference_images:
-- role: 중성형 관절 신체 참조
-  source: baseline/mannequin/neutral-body-four-directions.png
+- role: 이전 남성형 관절 신체 참조
+  source: 교체 전 baseline/mannequin/male-body-four-directions-v1.png
   snapshot: 생성 작업의 reference-1.png
-  sha256: b548386f1471671c3aea2c21e186bdb10aa88fb4c5fb2565cc66cdde64fcafa0
+  sha256: e426bea534067feed87872fc30a9841379a53a0dd5896a25c89bca05c228f9bb
 common_style:
   id: slime_common_art_style
   version: 1.5.0
@@ -36,5 +38,47 @@ order:
 - front-quarter
 - profile
 - back
-updated_on: '2026-12-03'
-review_note: 사용자가 생성 결과의 추가를 지정했다. 신체 비율과 관절 위치의 원본 일치 여부는 실측하지 않았다.
+updated_on: '2026-12-04'
+review_note: 사용자가 생성 결과를 현재 기준으로 지정했다. 신체 비율과 관절 위치의 원본 일치 여부는 실측하지 않았다.
+previous_baseline:
+  schema_version: 1
+  version: 1.0.0
+  title: 남성형 관절 신체 마네킹
+  status: 교체된 이전 기준
+  image: male-body-four-directions-v1.png
+  image_sha256: e426bea534067feed87872fc30a9841379a53a0dd5896a25c89bca05c228f9bb
+  source_type: 사용자 채택 생성 결과
+  generation_id: 2026-12-03_07-27-28-bb0dc83f
+  generator: MiniMax H3 Image INT8 ConvRot
+  prompt: 'Edit image 1 into an articulated male body mannequin. Adjust the torso, chest, waist and pelvis
+    to a masculine body shape while preserving the reference head size, overall height, limb lengths,
+    joint positions, neutral stance, materials and illustration style. Keep consistent proportions in
+    all four views: front, front-quarter, profile, back, in the same 2x2 layout. Full body, plain background.
+    Refined 2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify
+    small details into clear grouped shapes while preserving subtle painted texture. Use gently softened
+    shadow transitions, restrained highlights and material-appropriate texture. Keep silhouettes clear
+    and readable.'
+  word_count: 100
+  prompt_sha256: 5a4185a7eabb92a61b79dabac23591a21d5e44f125f1e206fdbfc89b565519e3
+  reference_images:
+  - role: 중성형 관절 신체 참조
+    source: baseline/mannequin/neutral-body-four-directions.png
+    snapshot: 생성 작업의 reference-1.png
+    sha256: b548386f1471671c3aea2c21e186bdb10aa88fb4c5fb2565cc66cdde64fcafa0
+  common_style:
+    id: slime_common_art_style
+    version: 1.5.0
+    sha256: ca366d541fda72a98d6746a0cbf8d01c008398b15f8dcc0226a49cc3231000c7
+  width: 1536
+  height: 1536
+  steps: 6
+  sampler: lcm
+  seed: 42
+  layout: 2x2
+  order:
+  - front
+  - front-quarter
+  - profile
+  - back
+  updated_on: '2026-12-03'
+  review_note: 사용자가 생성 결과의 추가를 지정했다. 신체 비율과 관절 위치의 원본 일치 여부는 실측하지 않았다.
