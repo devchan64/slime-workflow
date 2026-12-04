@@ -40,6 +40,8 @@ export default function MiniMaxH3Ref2VAPage(props={}){
 function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}={}){
   const inputLockId=useId(),videoHelpId=useId(),videoErrorId=useId();
   const session=embeddedSession || new URLSearchParams(location.search).get("session") || "";
+  const [resolution,setResolution]=useState("832x480"),[textEncoderOffload,setTextEncoderOffload]=useState(false);
+  const [width,height]=resolution.split("x").map(Number);
   const [frames,setFrames]=useState(124),[steps,setSteps]=useState(4),[turbo,setTurbo]=useState(true);
   const [motionRepair,setMotionRepair]=useState(false),[motionWeight,setMotionWeight]=useState(0.4),[motionTrigger,setMotionTrigger]=useState(false);
   const [promptFields,setPromptFields]=useState(()=>({...splitRef2vaPrompt(""),raw:false})),[seed,setSeed]=useState(45),[file,setFile]=useState(null);
@@ -88,7 +90,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
     try{
       const [video,images]=await untilAborted(Promise.all([videoData(file),Promise.all(references.filter(Boolean).map(imageBase64))]),controller.signal);
       if(version!==editVersion.current)throw new Error('입력이 바뀌었습니다. 다시 검토하세요.');
-      setPending({action:'generate',prompt:finalPrompt,images,edit_video:video,width:832,height:480,frames,steps,turbo,seed,...(motionRepair ? {motion_repair_weight:motionWeight} : {})});
+      setPending({action:'generate',prompt:finalPrompt,images,edit_video:video,width,height,frames,steps,turbo,seed,text_encoder_offload:textEncoderOffload,...(motionRepair ? {motion_repair_weight:motionWeight} : {})});
     }catch(problem){if(activeRead.current===controller)setError(controller.signal.aborted ? '영상 읽기 시간이 초과됐습니다. 다시 시도하세요.' : problem.message || '영상을 읽을 수 없습니다.');}
     finally{clearTimeout(timer);if(activeRead.current===controller){activeRead.current=null;setBusy(false);}}
   }
@@ -116,7 +118,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
     const response=await untilAborted(fetch('/management/assistant/minimax-h3-ref2va-input/'+encodeURIComponent(id),{cache:'no-store',signal}),signal);
     if(!response.ok)throw new Error('저장된 입력 또는 원본 영상 사본을 확인할 수 없습니다.');
     let record;try{record=await untilAborted(response.json(),signal);}catch(problem){signal?.throwIfAborted();throw new Error('저장 입력 형식을 확인할 수 없습니다. 다시 조회하세요.');}const request=record?.request;
-    if(record?.id!==id || !request || !Array.isArray(request.images) || request.images.length>9 || request.images.some(image=>typeof image!=='string') || request.action!=='generate' || typeof request.prompt!=='string' || !request.prompt.trim() || typeof request.edit_video!=='string' || request.width!==832 || request.height!==480 || (!Number.isInteger(request.frames) || request.frames<124 || request.frames>345 || (request.frames-124)%17!==0) || (request.turbo!==undefined && typeof request.turbo!=='boolean') || (!Number.isInteger(request.steps) || request.steps<2 || request.steps>51 || ((request.turbo ?? true) && ![4,5,7,8,9].includes(request.steps))) || !Number.isInteger(request.seed) || request.seed<0 || request.seed>2147483647)throw new Error('저장 입력 형식을 확인할 수 없습니다.');
+    if(record?.id!==id || !request || !Array.isArray(request.images) || request.images.length>9 || request.images.some(image=>typeof image!=='string') || request.action!=='generate' || typeof request.prompt!=='string' || !request.prompt.trim() || typeof request.edit_video!=='string' || !['832x480','1344x768','1920x1088'].includes(request.width+'x'+request.height) || (!Number.isInteger(request.frames) || request.frames<124 || request.frames>345 || (request.frames-124)%17!==0) || (request.turbo!==undefined && typeof request.turbo!=='boolean') || (request.text_encoder_offload!==undefined && typeof request.text_encoder_offload!=='boolean') || (!Number.isInteger(request.steps) || request.steps<2 || request.steps>51 || ((request.turbo ?? true) && ![4,5,7,8,9].includes(request.steps))) || !Number.isInteger(request.seed) || request.seed<0 || request.seed>2147483647)throw new Error('저장 입력 형식을 확인할 수 없습니다.');
     return {...record,version,focusAtStart};
   }
   function restoreSavedInput(request,record){
@@ -124,7 +126,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
     const images=request.images.map((image,index)=>{const bytes=Uint8Array.from(atob(image),c=>c.charCodeAt(0));if(!bytes.length)throw new Error('저장된 참조 이미지를 확인할 수 없습니다.');return new File([bytes],`reference-${index+1}.png`,{type:'image/png'});});
     const decoded=atob(request.edit_video),bytes=new Uint8Array(decoded.length);
     for(let index=0;index<decoded.length;index++)bytes[index]=decoded.charCodeAt(index);
-    editVersion.current++;promptEdited.current=true;setReferences([...images,...Array(9-images.length).fill(null)]);setPrompt(request.prompt);setSeed(request.seed);setFrames(request.frames);setSteps(request.steps);setTurbo(request.turbo ?? true);setMotionRepair(Boolean(request.motion_repair_weight));setMotionTrigger(false);setMotionWeight(request.motion_repair_weight || 0.4);setFile(new File([bytes],'edit-video.mp4',{type:'video/mp4'}));setFileError('');setError('');setNotice(record.id+'의 입력을 적용했습니다.');
+    editVersion.current++;promptEdited.current=true;setReferences([...images,...Array(9-images.length).fill(null)]);setPrompt(request.prompt);setSeed(request.seed);setResolution(request.width+'x'+request.height);setTextEncoderOffload(request.text_encoder_offload ?? false);setFrames(request.frames);setSteps(request.steps);setTurbo(request.turbo ?? true);setMotionRepair(Boolean(request.motion_repair_weight));setMotionTrigger(false);setMotionWeight(request.motion_repair_weight || 0.4);setFile(new File([bytes],'edit-video.mp4',{type:'video/mp4'}));setFileError('');setError('');setNotice(record.id+'의 입력을 적용했습니다.');
     if(inputRef.current)inputRef.current.open=true;
     const appliedVersion=editVersion.current;requestAnimationFrame(()=>{if(editVersion.current===appliedVersion && !activeRead.current && !interactionRef.current.busy && !interactionRef.current.pending && (document.activeElement===document.body || document.activeElement===record.focusAtStart) && formRef.current?.isConnected)formRef.current.focus();});
   }
@@ -139,7 +141,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
     <div><GeneratorSectionCard title="편집 입력" summary={fileError ? "원본 영상 확인 실패" : "원본 영상과 편집 지시"} defaultOpen cardRef={inputRef} className="vace-input-card"><form ref={formRef} tabIndex={-1} onSubmit={review}><fieldset disabled={busy || !!pending} aria-describedby={busy || pending ? inputLockId : undefined}>
       <legend className="generator-visually-hidden">영상 편집 입력</legend>
       <label>원본 MP4<input ref={videoInputRef} type="file" accept="video/mp4" aria-invalid={Boolean(fileError)} aria-describedby={[videoHelpId,fileError && videoErrorId].filter(Boolean).join(" ")} onChange={choose}/></label>
-      <p id={videoHelpId}>{'832×480 · 24fps · 22~345프레임 · 최대 27MiB'+(file ? ' · 선택: '+file.name : '')+'. 입력 조건은 접수 시 검증합니다.'}</p>
+      <p id={videoHelpId}>{'832×480 또는 1344×768 · 24fps · 22~345프레임 · 최대 27MiB'+(file ? ' · 선택: '+file.name : '')+'. 입력 조건은 접수 시 검증합니다.'}</p>
       {fileError && <p id={videoErrorId} role="alert">{fileError}</p>}
       {file && <button type="button" onClick={removeVideo}>원본 영상 제거</button>}
       <InputVideoPreview file={file} label="원본 영상"/>
@@ -149,13 +151,15 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
       <label>출력 영상 길이<select value={frames} onChange={event=>{editVersion.current++;setFrames(Number(event.target.value));}}>{Array.from({length:14},(_,i)=>124+17*i).map(n=><option key={n} value={n}>{n}프레임 · 약 {(n/24).toFixed(2)}초</option>)}</select></label>
       <label><input type="checkbox" checked={turbo} onChange={event=>{editVersion.current++;const enabled=event.target.checked;setTurbo(enabled);if(enabled && ![4,5,7,8,9].includes(steps))setSteps(4);}}/> Turbo LoRA 사용</label>
       <label>스텝{turbo ? <select value={steps} onChange={event=>{editVersion.current++;setSteps(Number(event.target.value));}}><option value={4}>4</option><option value={5}>5</option><option value={7}>7</option><option value={8}>8</option><option value={9}>9</option></select> : <input type="number" min="2" max="51" step="1" value={steps} aria-invalid={invalidSteps} onChange={event=>{editVersion.current++;setSteps(event.target.value==="" ? "" : Number(event.target.value));}}/>}</label><p>{turbo ? "스텝은 Diffusers 인자값이며 실제 모델 평가는 1회 적습니다. 5·7·9는 기존 이력 복원용입니다. 기존 8스텝 LoRA 조합의 품질은 확인이 필요합니다." : "Turbo 미사용은 2~51스텝이며 GPU 실행과 품질은 검증 전입니다."}</p>
+      <label><input type="checkbox" checked={textEncoderOffload} onChange={event=>{editVersion.current++;setTextEncoderOffload(event.target.checked);}}/> 인코딩 후 텍스트 인코더 해제 · 실험</label><p>텍스트 인코딩 후 인코더를 메모리에서 해제합니다. GPU 여유 확보 및 전체 생성은 검증이 필요합니다.</p>
       <label><input type="checkbox" checked={motionRepair} onChange={event=>{editVersion.current++;setMotionRepair(event.target.checked);}}/> Motion Repair V2 사용</label>
       {motionRepair && <><label>Motion Repair 강도<input type="number" min="0.01" max="1" step="0.01" value={motionWeight} aria-invalid={invalidMotion} onChange={event=>{editVersion.current++;setMotionWeight(event.target.value==="" ? "" : Number(event.target.value));}}/></label><label><input type="checkbox" checked={motionTrigger} onChange={event=>{editVersion.current++;setMotionTrigger(event.target.checked);}}/> 트리거 bunny_crisp_motion 추가</label><p>트리거는 선택 사항이며 최종 프롬프트에 한 번 추가됩니다. 참조 영상 동작의 연결을 보정하는 실험 설정입니다. 선택한 Turbo 설정과 함께 적용하며 결과와 원본 동작의 일치 여부는 직접 확인해야 합니다.</p></>}
       <SeedInput value={seed} max={2147483647} error={invalidSeed ? '0~2147483647의 정수를 입력하세요.' : ''} onChange={value=>{editVersion.current++;setSeed(value===''?'':Number(value));}}/>
-      <p>출력 832×480 · 24fps · 124~345프레임(17n+5). 원본 영상이 출력보다 길면 잘리며, 짧으면 그 이후는 참조 영상이 없습니다. 원본 오디오는 유지되지 않습니다.</p>
+      <label>출력 해상도<select value={resolution} onChange={event=>{editVersion.current++;setResolution(event.target.value);}}><option value="832x480">832 × 480</option><option value="1344x768">1344 × 768 · 실험</option><option value="1920x1088">1920 × 1088 · 실험</option></select></label>
+      <p>출력 {width}×{height} · 24fps · 124~345프레임(17n+5). 원본 영상이 출력보다 길면 잘리며, 짧으면 그 이후는 참조 영상이 없습니다. 원본 오디오는 유지되지 않습니다.</p>
       <ActionButton type="submit" reasons={reasons}>편집 요청 검토</ActionButton>
     </fieldset>{(busy || pending) && <p id={inputLockId} role="status">{busy ? "요청을 처리하고 있습니다. 잠시 기다려 주세요." : "입력을 수정하려면 편집 요청 검토에서 입력 수정을 선택하세요."}</p>}</form></GeneratorSectionCard>
-    {pending && <section ref={reviewRef} tabIndex={-1} className="fun-request-review" aria-label="편집 요청 확인"><h2>편집 요청 확인</h2><GpuQueueSummary/><p>참조 이미지 {pending.images.length}장{references.filter(Boolean).length>0 ? " · "+references.filter(Boolean).map(item=>item.name).join(", ") : ""}</p><p>{file?.name} · 832×480 · {pending.frames}프레임 · 24fps · {pending.steps}스텝 · Turbo {pending.turbo ? "사용" : "미사용"} · Motion Repair {pending.motion_repair_weight ? `사용 (${pending.motion_repair_weight})` : "사용 안 함"} · 시드 {pending.seed}</p><ReviewPrompt label="최종 프롬프트" text={pending.prompt}/><GenerationReviewActions busy={busy} disabledReason={!generationReady(model) ? '모델 준비 상태를 확인하세요.' : ''} onCancel={cancelReview} onConfirm={submit}/></section>}
+    {pending && <section ref={reviewRef} tabIndex={-1} className="fun-request-review" aria-label="편집 요청 확인"><h2>편집 요청 확인</h2><GpuQueueSummary/><p>참조 이미지 {pending.images.length}장{references.filter(Boolean).length>0 ? " · "+references.filter(Boolean).map(item=>item.name).join(", ") : ""}</p><p>{file?.name} · 출력 {pending.width}×{pending.height} · {pending.frames}프레임 · 24fps · {pending.steps}스텝 · Turbo {pending.turbo ? "사용" : "미사용"} · 인코더 해제 {pending.text_encoder_offload ? "사용" : "사용 안 함"} · Motion Repair {pending.motion_repair_weight ? `사용 (${pending.motion_repair_weight})` : "사용 안 함"} · 시드 {pending.seed}</p><ReviewPrompt label="최종 프롬프트" text={pending.prompt}/><GenerationReviewActions busy={busy} disabledReason={!generationReady(model) ? '모델 준비 상태를 확인하세요.' : ''} onCancel={cancelReview} onConfirm={submit}/></section>}
     </div>
     {embedded && <MiniMaxVideoHistory allowPriority service={service} job={job} setJob={setJob} revision={revision} setRevision={setRevision} readJob={readSavedInput} restore={restoreSavedInput} historyRef={historyRef} resultRef={resultRef} onNotice={setNotice} resultLabel="선택한 영상 편집 결과"/>}
   </article>;

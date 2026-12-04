@@ -132,6 +132,21 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
             self.assertEqual((restored['width'],restored['height']),(1344,768))
             self.assertEqual(len(restored['images']),2)
 
+    def test_1920_by_1088_input_and_saved_restore(self):
+        import json, tempfile
+        from pathlib import Path
+        from workflow.domains.image.three_reference_generation import save_three_reference_inputs
+        from workflow.domains.minimax_h3.input_restore import load_saved_input
+        request={**self.request,'width':1920,'height':1088,'mode':'first_last','images':[png(1920,1088),png(1920,1088)]}
+        with self.assertRaises(ValueError): validate_request(request)
+        validated=validate_request(request,allow_legacy=True)
+        with self.assertRaises(ValueError): validate_request({**request,'images':[png(1344,768),png(1920,1088)]},allow_legacy=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            job='2026-11-27_11-07-54-bd6804c6';directory=Path(tmp)/job;directory.mkdir()
+            (directory/'request.json').write_text(json.dumps(save_three_reference_inputs(directory,validated)))
+            restored=load_saved_input(Path(tmp),job)['request']
+            self.assertEqual((restored['width'],restored['height'],len(restored['images'])),(1920,1088,2))
+
     def test_768_by_1344_input_and_saved_restore(self):
         import json, tempfile
         from pathlib import Path

@@ -36,6 +36,8 @@ def load_saved_input(root, job):
     request = {key: saved[key] for key in fields}
     if 'motion_repair_weight' in saved:
         request['motion_repair_weight']=saved['motion_repair_weight']
+    if 'text_encoder_offload' in saved:
+        request['text_encoder_offload']=saved['text_encoder_offload']
     if 'turbo' in saved:
         request['turbo']=saved['turbo']
     request['steps'] += 0 if saved.get('step_convention') == 'diffusers' else 1

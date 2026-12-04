@@ -70,5 +70,25 @@ class AttentionPolicyTests(unittest.TestCase):
                          ['stopped', 'stopped'])
 
 
+class EncoderReleaseTests(unittest.TestCase):
+    def test_release_and_retained_reference_detection(self):
+        import weakref
+        from workflow.generators.minimax_h3_ref2va.encoder_release import release_text_encoder
+        class Encoder: pass
+        class Pipeline:
+            def __init__(self, value): self.encoder=value
+            def unload_components(self, name):
+                self.assert_name=name
+                self.encoder=None
+        cuda=types.SimpleNamespace(mem_get_info=Mock(side_effect=[(10,100),(20,100)]),empty_cache=Mock(),synchronize=Mock())
+        encoder=Encoder();ref=weakref.ref(encoder);pipe=Pipeline(encoder);del encoder
+        self.assertEqual(release_text_encoder(pipe,ref,cuda),(10,20))
+        self.assertEqual(pipe.assert_name,'text_encoder')
+        self.assertIsNone(ref())
+        held=Encoder();pipe=Pipeline(held);cuda.mem_get_info=Mock(side_effect=[(10,100),(20,100)])
+        with self.assertRaisesRegex(RuntimeError,'참조가 남아'):
+            release_text_encoder(pipe,weakref.ref(held),cuda)
+
+
 if __name__ == '__main__':
     unittest.main()

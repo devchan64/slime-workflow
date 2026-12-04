@@ -9,6 +9,8 @@ ROOT = Path(__file__).resolve().parents[3]
 JOB_STORAGE = ROOT / '.tmp/test/minimax-h3-ref2va'
 PYTHON = ROOT / '.local/venvs/wan-fun-rocm/bin/python'
 MAX_VIDEO_BYTES = 27 * 1024 * 1024
+SOURCE_RESOLUTIONS = {(832, 480), (1344, 768)}
+OUTPUT_RESOLUTIONS = {(832, 480), (1344, 768), (1920, 1088)}
 
 
 def decode_video_attachment(value):
@@ -33,8 +35,9 @@ def validate_video_content(data):
         try:
             if not capture.isOpened():
                 raise ValueError('입력 영상을 열 수 없습니다.')
-            if (int(capture.get(cv2.CAP_PROP_FRAME_WIDTH)), int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT))) != (832, 480):
-                raise ValueError('입력 영상은 832×480이어야 합니다.')
+            width, height = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH)), int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
+            if (width, height) not in SOURCE_RESOLUTIONS:
+                raise ValueError('입력 영상은 832×480 또는 1344×768이어야 합니다.')
             if abs(capture.get(cv2.CAP_PROP_FPS) - 24) > .01:
                 raise ValueError('입력 영상은 24fps여야 합니다.')
             count = 0
@@ -42,7 +45,7 @@ def validate_video_content(data):
                 ok, frame = capture.read()
                 if not ok:
                     break
-                if frame is None or frame.shape[:2] != (480, 832):
+                if frame is None or frame.shape[:2] != (height, width):
                     raise ValueError('입력 영상 프레임이 올바르지 않습니다.')
                 count += 1
             if not 22 <= count <= 345:
@@ -53,8 +56,10 @@ def validate_video_content(data):
 
 def validate_request(request):
     fields = {'action', 'prompt', 'images', 'edit_video', 'width', 'height', 'frames', 'steps', 'seed'}
-    if not isinstance(request, dict) or not fields <= set(request) or set(request)-fields-{'motion_repair_weight','turbo','step_convention'} or request.get('action') != 'generate':
+    if not isinstance(request, dict) or not fields <= set(request) or set(request)-fields-{'motion_repair_weight','turbo','step_convention','text_encoder_offload'} or request.get('action') != 'generate':
         raise ValueError('Ref2VA 요청 필드가 올바르지 않습니다.')
+    if type(request.get('text_encoder_offload',False)) is not bool:
+        raise ValueError('텍스트 인코더 해제 설정을 확인하세요.')
     weight=request.get('motion_repair_weight',0)
     if type(weight) not in (int,float) or not 0 <= weight <= 1:
         raise ValueError('Motion Repair 강도는 0~1이어야 합니다.')
@@ -65,8 +70,8 @@ def validate_request(request):
         raise ValueError('참조 이미지는 0~9장이어야 합니다.')
     for image in request['images']:
         decode_reference_image(image)
-    if any(type(request[k]) is not int or request[k] != v for k,v in {'width':832,'height':480}.items()) or type(request['frames']) is not int or request['frames'] not in range(124,346,17):
-        raise ValueError('832×480, 출력 124~345프레임(17프레임 간격)을 사용하세요.')
+    if any(type(request[k]) is not int for k in ('width','height')) or (request['width'],request['height']) not in OUTPUT_RESOLUTIONS or type(request['frames']) is not int or request['frames'] not in range(124,346,17):
+        raise ValueError('출력은 832×480, 1344×768 또는 1920×1088 및 124~345프레임(17프레임 간격)을 사용하세요.')
     turbo=request.get('turbo',True)
     if type(turbo) is not bool or type(request['steps']) is not int or not 2 <= request['steps'] <= 51 or (turbo and request['steps'] not in (4,5,7,8,9)):
         raise ValueError('Turbo 사용 시 4, 5, 7, 8 또는 9스텝, 미사용 시 2~51스텝을 사용하세요.')

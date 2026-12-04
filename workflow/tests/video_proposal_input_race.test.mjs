@@ -10,7 +10,7 @@ test('영상 편집 검토는 중복 읽기를 막고 시간 초과 후 다시 �
  const source=readFileSync(new URL('../../gui/MiniMaxH3Ref2VAPage.jsx',import.meta.url),'utf8');
  const start=source.indexOf('  async function review(event)'),end=source.indexOf('  useEffect(()=>{if(embedded)return;',start);
  let timer,error='',pending=null,reads=0,slow=true;
- const activeRead={current:null},context=vm.createContext({AbortController,untilAborted,activeRead,reviewOrigin:{current:null},document:{activeElement:{}},busy:false,pending:null,reasons:[],editVersion:{current:0},file:{},prompt:'편집',seed:45,setBusy:()=>{},setError:value=>error=value,setPending:value=>pending=value,setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{},videoData:()=>{reads++;return slow ? new Promise(()=>{}) : Promise.resolve('video');}});
+ const activeRead={current:null},context=vm.createContext({AbortController,untilAborted,activeRead,reviewOrigin:{current:null},document:{activeElement:{}},busy:false,pending:null,reasons:[],editVersion:{current:0},file:{},references:[],imageBase64:()=>{},finalPrompt:'편집',width:832,height:480,frames:124,steps:4,turbo:true,motionRepair:false,textEncoderOffload:false,seed:45,setBusy:()=>{},setError:value=>error=value,setPending:value=>pending=value,setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{},videoData:()=>{reads++;return slow ? new Promise(()=>{}) : Promise.resolve('video');}});
  vm.runInContext(source.slice(start,end),context);
  const event={preventDefault(){}};const first=context.review(event);await context.review(event);assert.equal(reads,1);timer();await first;
  assert.match(error,/시간이 초과/);assert.equal(activeRead.current,null);assert.equal(pending,null);

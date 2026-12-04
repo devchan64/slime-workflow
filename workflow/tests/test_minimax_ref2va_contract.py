@@ -93,6 +93,31 @@ class Ref2VAContractTest(unittest.TestCase):
                 else:
                     with self.assertRaises(ValueError): validate_video_content(b'video')
 
+    def test_reference_and_output_resolutions_are_independent(self):
+        from types import SimpleNamespace
+        from workflow.generators.minimax_h3_ref2va.contracts import validate_video_content
+        cv2 = SimpleNamespace(CAP_PROP_FRAME_WIDTH=1, CAP_PROP_FRAME_HEIGHT=2, CAP_PROP_FPS=3)
+        class Capture:
+            def __init__(self, size): self.size=size; self.remaining=22
+            def isOpened(self): return True
+            def get(self, prop): return {1:self.size[0],2:self.size[1],3:24}.get(prop,0)
+            def read(self):
+                if not self.remaining: return False, None
+                self.remaining-=1
+                return True, SimpleNamespace(shape=(self.size[1],self.size[0],3))
+            def release(self): pass
+        for size in ((832,480),(1344,768),(1920,1088)):
+            cv2.VideoCapture=lambda path: Capture(size)
+            with self.subTest(source=size), patch.dict('sys.modules',{'cv2':cv2}):
+                if size==(1920,1088):
+                    with self.assertRaises(ValueError): validate_video_content(b'video')
+                else: validate_video_content(b'video')
+        with patch('workflow.generators.minimax_h3_ref2va.contracts.validate_video_content'):
+            for width,height in ((832,480),(1344,768),(1920,1088)):
+                result=validate_request({**self.request,'width':width,'height':height})
+                self.assertEqual((result['width'],result['height']),(width,height))
+            with self.assertRaises(ValueError): validate_request({**self.request,'width':1920,'height':1080})
+
     def test_output_frames_and_turbo_settings(self):
         with patch('workflow.generators.minimax_h3_ref2va.contracts.validate_video_content'):
             for frames in (124, 141, 345):
@@ -111,10 +136,12 @@ class Ref2VAContractTest(unittest.TestCase):
         job='2026-11-24_22-18-44-dd9b846b'
         with tempfile.TemporaryDirectory() as directory, patch('workflow.generators.minimax_h3_ref2va.contracts.validate_video_content'):
             root=Path(directory);target=root/job;target.mkdir()
-            request={**self.request,'motion_repair_weight':0.4}
+            request={**self.request,'motion_repair_weight':0.4,'text_encoder_offload':True}
             saved=save_video_input(target,save_three_reference_inputs(target,validate_request(request)))
             (target/'request.json').write_text(json.dumps(saved))
             self.assertEqual(load_saved_input(root,job)['request']['motion_repair_weight'],0.4)
+            self.assertTrue(load_saved_input(root,job)['request']['text_encoder_offload'])
+            with self.assertRaises(ValueError): validate_request({**self.request,'text_encoder_offload':'true'})
             for value in (-0.1,1.1,True,float('nan'),'0.4'):
                 with self.subTest(value=value),self.assertRaises(ValueError): validate_request({**self.request,'motion_repair_weight':value})
 
