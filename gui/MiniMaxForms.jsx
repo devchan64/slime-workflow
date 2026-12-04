@@ -17,8 +17,8 @@ function ImageFields({selected,size,setSize,references,setReferences,setReferenc
 
 function imageBase64(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(new Error('참조 이미지를 읽을 수 없습니다.'));reader.readAsDataURL(file);});}
 
-function VideoFields({selected,file,setFile,setChecking,busy}){
-  return <><ReferenceImageInput label="첫 프레임 이미지 변경" source={file} onCheckingChange={setChecking} onChange={setFile} disabled={busy}/><p>저장된 참조 이미지: {selected.request.images?.length ? '첨부됨' : '첨부 필요'}{file && ' · 새 이미지 선택됨'}</p></>;
+function VideoFields({selected,file,setFile,setChecking,busy,size,setSize}){
+  return <><label>영상 크기<select value={size} onChange={event=>setSize(event.target.value)}><option value="1344x768">1344×768 · 가로</option><option value="768x1344">768×1344 · 세로</option><option value="768x768">768×768 · 정사각형</option>{!['1344x768','768x1344','768x768'].includes(size) && <option value={size}>{size.replace('x','×')} · 기존 설정</option>}</select></label><ReferenceImageInput label="첫 프레임 이미지 변경" source={file} onCheckingChange={setChecking} onChange={setFile} disabled={busy}/><p>저장된 참조 이미지: {selected.request.images?.length ? '첨부됨' : '첨부 필요'}{file && ' · 새 이미지 선택됨'}</p></>;
 }
 
 const editors={"minimax-h3-image":ImageFields,"minimax-h3-i2v":VideoFields};
@@ -59,7 +59,13 @@ export default function MiniMaxForms({session,initialFormId=''}) {
         request.images=await Promise.all(references.filter(Boolean).map(value=>typeof value==='string' ? value.split(',')[1] : imageBase64(value)));
         if(!active.current)return;
       }
-      if(selected.service==='minimax-h3-i2v' && file){request.images=[await referencePng(file)];if(!active.current)return;}
+      if(selected.service==='minimax-h3-i2v'){
+        if(!['1344x768','768x1344','768x768'].includes(size))throw Error('지원되는 영상 크기를 선택하세요.');
+        const [width,height]=size.split('x').map(Number);
+        if(!file && selected.request.images?.length && (width!==selected.request.width || height!==selected.request.height))throw Error('영상 크기를 변경하려면 첫 프레임 이미지를 다시 선택하세요.');
+        request.width=width;request.height=height;
+        if(file){request.images=[await referencePng(file,width,height)];if(!active.current)return;}
+      }
       const result=await call('hermes-minimax-form-save',{session_id:session,form_id:selected.form_id,revision:selected.revision,request});
       if(result?.session_id!==session || result?.form_id!==selected.form_id || result?.revision!==selected.revision+1 || !result?.request)throw Error('저장 결과가 선택한 폼과 일치하지 않습니다.');
       if(active.current){setSelected(result);setPrompt(result.request.prompt);setSeed(String(result.request.seed ?? ''));setSize(result.request.width+'x'+result.request.height);setFile(null);setReferences([0,1].map(i=>result.request.images?.[i] ? 'data:image/png;base64,'+result.request.images[i] : null));setNotice('폼을 저장했습니다.');}
@@ -70,7 +76,7 @@ export default function MiniMaxForms({session,initialFormId=''}) {
   const seedMax=selected?.service==='minimax-h3-i2v'?2147483647:4294967295;
   const invalidSeed=seed.trim()==='' || !Number.isInteger(Number(seed)) || Number(seed)<0 || Number(seed)>seedMax;
   const dirty=selected && (prompt!==selected.request.prompt || seed!==String(selected.request.seed ?? '') ||
-    (selected.service==='minimax-h3-image' && (size!==selected.request.width+'x'+selected.request.height || references.some((value,i)=>value!== (selected.request.images?.[i] ? 'data:image/png;base64,'+selected.request.images[i] : null)))) || !!file);
+    (size!==selected.request.width+'x'+selected.request.height) || (selected.service==='minimax-h3-image' && references.some((value,i)=>value!== (selected.request.images?.[i] ? 'data:image/png;base64,'+selected.request.images[i] : null))) || !!file);
   const Fields=selected && Object.hasOwn(editors,selected.service) && editors[selected.service];
   return <section className="minimax-review" aria-label="저장된 접수폼">
     <p>폼 ID · <code>{initialFormId}</code></p>
@@ -92,7 +98,7 @@ export default function MiniMaxForms({session,initialFormId=''}) {
       <fieldset disabled={busy || selected.state!=='editing'} aria-describedby={busy ? busyId : undefined}><label>프롬프트<textarea required maxLength={8000} value={prompt} onChange={event=>setPrompt(event.target.value)}/></label>
       <SeedInput value={seed} max={seedMax} error={invalidSeed ? `0~${seedMax}의 정수를 입력하세요.` : ""} onChange={setSeed}/>
       <Fields {...{selected,size,setSize,file,setFile,setChecking,busy,references,setReferences,setReferenceChecking}}/>
-      <p>설정: {selected.request.steps}스텝{selected.service==='minimax-h3-image' && ' · 샘플러 LCM · 기본 · 실험'}{selected.request.frames && ' · '+selected.request.frames+'프레임'}{selected.service==='minimax-h3-i2v' && ' · '+selected.request.width+'×'+selected.request.height}</p>
+      <p>설정: {selected.request.steps}스텝{selected.service==='minimax-h3-image' && ' · 샘플러 LCM · 기본 · 실험'}{selected.request.frames && ' · '+selected.request.frames+'프레임'}{selected.service==='minimax-h3-i2v' && ' · '+size.replace('x','×')}</p>
       <button type="submit" disabled={checking || referenceChecking.some(Boolean)} aria-describedby={checking || referenceChecking.some(Boolean) ? checkingId : undefined}>{checking || referenceChecking.some(Boolean)?'이미지 확인 중':'폼 수정 저장'}</button></fieldset>
       {busy && <p id={busyId} role="status">접수폼 요청을 처리하고 있습니다. 완료 후 수정할 수 있습니다.</p>}
       {(checking || referenceChecking.some(Boolean)) && <p id={checkingId} role="status">이미지 확인이 끝난 뒤 폼을 저장할 수 있습니다.</p>}

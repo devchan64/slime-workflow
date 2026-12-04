@@ -53,6 +53,8 @@ def inspect_runtime():
     return {'ready':not missing,'missing':missing,'message':'Diffusers I2V 파일 준비 완료 · 실행 시 SHA-256 검증' if not missing else '준비 필요: '+', '.join(missing)}
 
 
+SUPPORTED_VIDEO_RESOLUTIONS = frozenset({(1344,768),(768,1344),(768,768)})
+
 def validate_request(request, *, allow_legacy=False):
     if not isinstance(request,dict) or (not {'action','prompt','images','width','height','frames','steps','seed'} <= set(request) or set(request)-{'action','prompt','images','width','height','frames','steps','seed','mode','turbo','weapon_combat_weight','motion_lora','motion_lora_weight','step_convention'}) or request.get('action')!='generate':
         raise ValueError('MiniMax H3 요청 필드가 올바르지 않습니다.')
@@ -64,10 +66,10 @@ def validate_request(request, *, allow_legacy=False):
     if not isinstance(request['prompt'],str) or not request['prompt'].strip() or len(request['prompt'])>8000:
         raise ValueError('동작 프롬프트를 1~8000자로 입력하세요.')
     if (type(request['width']) is not int or type(request['height']) is not int
-            or (request['width'],request['height']) not in ({(832,480),(768,448),(1280,736),(1344,768),(768,768),(1024,1024),(1216,1216),(1216,1024),(512,512)} | ({(1280,720)} if allow_legacy else set()))
+            or (request['width'],request['height']) not in (SUPPORTED_VIDEO_RESOLUTIONS | ({(1216,1216),(1024,1024),(1216,1024),(832,480),(768,448),(1280,736),(1280,720),(512,512)} if allow_legacy else set()))
             or type(request['frames']) is not int or (request['frames'] not in range(124, 346, 17) and request['frames'] not in (22, 39) and not (allow_legacy and request['frames'] in (39,48,56,90)))
             or type(request['steps']) is not int or not 2 <= request['steps'] <= 51):
-        raise ValueError('832×480·1280×736·1344×768·768×768·1024×1024·1216×1216·1216×1024·512×512 또는 기존 768×448, 22·39프레임(실험) 또는 124~345프레임(17프레임 간격) · 2~51스텝 설정을 사용하세요.')
+        raise ValueError('1344×768·768×1344·768×768, 22·39프레임(실험) 또는 124~345프레임(17프레임 간격) · 2~51스텝 설정을 사용하세요.')
     if type(request.get('turbo', True)) is not bool:
         raise ValueError('Turbo 사용 여부는 참 또는 거짓이어야 합니다.')
     if request.get('turbo', True) and request['steps'] not in (4, 5, 7, 8, 9) and not allow_legacy:

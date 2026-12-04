@@ -59,8 +59,8 @@ def execute_minimax_form_command(command, payload, *, sessions, read_job, dispat
             request = {'action':'generate', 'prompt':proposal['prompt'], 'images':[], 'width':proposal['width'],
                        'height':proposal['height'], 'steps':6, 'seed':proposal['seed']}
         else:
-            request = {'action':'generate', 'prompt':proposal['prompt'], 'images':[], 'width':832, 'height':480,
-                       'frames':124, 'steps':8, 'seed':42}
+            request = {'action':'generate', 'prompt':proposal['prompt'], 'images':[], 'width':1344, 'height':768,
+                       'frames':124, 'steps':4, 'turbo':True, 'seed':42}
         # A previous submission through the legacy proposal path must not appear
         # as a fresh editable form.  Unknown/rejected receipts need reconciliation.
         existing = next((item for item in forms.list(session_id) if item['form_id'] == form_id), None)
@@ -116,8 +116,10 @@ def execute_minimax_form_command(command, payload, *, sessions, read_job, dispat
         if form['service'] == 'minimax-h3-image':
             if any(type(size) is not int or not 480 <= size <= 2048 or size % 32 for size in (width, height)):
                 raise ValueError('이미지 크기는 480~2048의 32배수여야 합니다.')
-        elif (type(width) is not int or type(height) is not int or (width, height) not in ((832, 480), (768, 448))):
-            raise ValueError('영상 크기는 832×480 또는 768×448이어야 합니다.')
+        else:
+            from generators.minimax_h3.contracts import SUPPORTED_VIDEO_RESOLUTIONS
+            if type(width) is not int or type(height) is not int or (width, height) not in SUPPORTED_VIDEO_RESOLUTIONS:
+                raise ValueError('영상 크기는 1344×768, 768×1344 또는 768×768이어야 합니다.')
         if 'prompt' in changes:
             request.pop('expected_prompt_sha256', None)
         return forms.save(session_id, form_id, payload['revision'], request)

@@ -109,12 +109,13 @@ class MiniMaxFormCommandsTests(unittest.TestCase):
                 return execute_minimax_form_command('hermes-minimax-form-'+operation, {'session_id':session,**payload},
                     sessions=sessions,read_job=lambda _:detail,dispatch=dispatch,forms=forms,receipts=receipts)
             form = call('prepare',proposal_job_id=job,service='minimax-h3-i2v')
-            with self.assertRaisesRegex(ValueError,'첫 프레임'):
+            self.assertEqual((form['request']['width'],form['request']['height'],form['request']['steps']),(1344,768,4))
+            with self.assertRaisesRegex(ValueError,'참조 이미지'):
                 call('submit',form_id=form['form_id'],revision=1)
             self.assertEqual(forms.read(session,form['form_id'])['state'],'editing')
             dispatch.assert_not_called()
             image = io.BytesIO()
-            Image.new('RGB',(832,480),'red').save(image,format='PNG')
+            Image.new('RGB',(1344,768),'red').save(image,format='PNG')
             request = {**form['request'],'images':[base64.b64encode(image.getvalue()).decode()]}
             saved = call('save',form_id=form['form_id'],revision=1,request=request)
             edited = call('update',form_id=form['form_id'],revision=saved['revision'],request={'prompt':'천천히 달린다'})
@@ -134,7 +135,7 @@ class MiniMaxFormCommandsTests(unittest.TestCase):
             forms = MiniMaxFormStore(Path(directory) / 'forms.sqlite3')
             session, form = 'a'*32, 'b'*32
             job = '2026-11-24_22-01-26-b482d868'
-            original = {'action':'generate','prompt':'집','images':['첨부'], 'width':832,'height':480,'frames':124,'steps':8,'seed':42}
+            original = {'action':'generate','prompt':'집','images':['첨부'], 'width':1344,'height':768,'frames':124,'steps':8,'seed':42}
             forms.create(session, form, 'minimax-h3-i2v', job, original)
             def update(revision, changes):
                 return execute_minimax_form_command('hermes-minimax-form-update', {'session_id':session,'form_id':form,'revision':revision,'request':changes},

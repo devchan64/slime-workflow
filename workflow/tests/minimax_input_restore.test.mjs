@@ -8,7 +8,7 @@ import {restoreLostFocus,visibleFocusTarget} from '../../gui/restoreLostFocus.mj
 
 const source=readFileSync(new URL('../../gui/MiniMaxH3Page.jsx',import.meta.url),'utf8');
 const code=source.slice(source.indexOf('  async function readSavedInput('),source.indexOf('  function restoreSavedInput('));
-const request={action:'generate',prompt:'move',images:['YQ=='],width:832,height:480,frames:124,steps:8,seed:42};
+const request={action:'generate',prompt:'move',images:['YQ=='],width:768,height:768,frames:124,steps:8,seed:42};
 function contextFor(response,timer){
  return vm.createContext({AbortController,untilAborted,Uint8Array,atob,File,encodeURIComponent,document:{activeElement:{}},current:{current:{busy:false,pending:null,checking:false}},reviewRequest:{current:null},imageVersion:{current:0},fetch:()=>response,setTimeout:timer,clearTimeout:()=>{}});
 }
@@ -18,6 +18,8 @@ test('MiniMax 저장 입력은 지원 설정만 적용 대상으로 읽고 구�
   const context=contextFor(Promise.resolve({ok:true,json:async()=>({id:'job',request:bad})}),()=>1);
   vm.runInContext(code,context);await assert.rejects(context.readSavedInput('job'),/지원하지 않는 저장 설정/);
  }
+ const portrait=contextFor(Promise.resolve({ok:true,json:async()=>({id:'job',request:{...request,width:768,height:1344}})}),()=>1);
+ vm.runInContext(code,portrait);assert.equal((await portrait.readSavedInput('job')).request.height,1344);
  const legacy={...request,width:768,height:448};
  const context=contextFor(Promise.resolve({ok:true,json:async()=>({id:'job',request:legacy})}),()=>1);
  vm.runInContext(code,context);assert.equal((await context.readSavedInput('job',false)).request.width,768);

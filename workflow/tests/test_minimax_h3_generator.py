@@ -10,7 +10,7 @@ from workflow.common.gpu_job_queue import GPU_EXCLUSIVE_SERVICES, GPU_MEMORY_REQ
 from workflow.domains.hermes_agent.video_operations import make_hermes_video_source_manager, validate_hermes_video_service
 
 
-def png(width=832,height=480):
+def png(width=768,height=768):
     buffer=io.BytesIO();Image.new('RGB',(width,height),'white').save(buffer,format='PNG')
     return base64.b64encode(buffer.getvalue()).decode('ascii')
 
@@ -29,13 +29,13 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
                     self.assertFalse(result['generation_ready'])
 
     def setUp(self):
-        self.request={'action':'generate','prompt':'  Step and slash.  ','images':[png()],'width':832,'height':480,'frames':124,'steps':8,'seed':42}
+        self.request={'action':'generate','prompt':'  Step and slash.  ','images':[png()],'width':768,'height':768,'frames':124,'steps':8,'seed':42}
 
     def test_request_preserves_validated_fixed_settings(self):
         result=validate_request(self.request)
         self.assertEqual(result['prompt'],'Step and slash.')
         self.assertEqual(result['tag'],'minimax-h3-i2v')
-        self.assertEqual(validate_request({**self.request,'width':768,'height':448})['width'],768)
+        self.assertEqual(validate_request({**self.request,'width':768,'height':448,'images':[png(832,480)]},allow_legacy=True)['width'],768)
         for name,value in (('width',800),('height',432),('frames',73),('steps',0),('seed',True)):
             with self.subTest(name=name),self.assertRaises(ValueError):
                 validate_request({**self.request,name:value})
@@ -44,7 +44,8 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
 
     def test_736p_inputs_match_output_size(self):
         request={**self.request,'width':1280,'height':736,'images':[png(1280,736)]}
-        self.assertEqual(validate_request(request)['width'],1280)
+        with self.assertRaises(ValueError): validate_request(request)
+        self.assertEqual(validate_request(request,allow_legacy=True)['width'],1280)
         with self.assertRaises(ValueError): validate_request({**request,'height':720,'images':[png(1280,720)]})
         self.assertEqual(validate_request({**request,'height':720,'images':[png(1280,720)]},allow_legacy=True)['height'],720)
         with self.assertRaises(ValueError): validate_request({**request,'images':[png()]})
@@ -55,9 +56,10 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
         import json, tempfile
         from pathlib import Path
         request={**self.request,'mode':'first_last','width':1024,'height':1024,'images':[png(1024,1024),png(1024,1024)]}
-        validated=validate_request(request)
+        with self.assertRaises(ValueError): validate_request(request)
+        validated=validate_request(request,allow_legacy=True)
         self.assertEqual((validated['width'],validated['height']),(1024,1024))
-        with self.assertRaises(ValueError): validate_request({**request,'images':[png(1024,1024),png()]})
+        with self.assertRaises(ValueError): validate_request({**request,'images':[png(1024,1024),png()]},allow_legacy=True)
         with tempfile.TemporaryDirectory() as tmp:
             job='2026-11-27_11-07-54-bd6804c6'; directory=Path(tmp)/job;directory.mkdir()
             (directory/'request.json').write_text(json.dumps(save_three_reference_inputs(directory,validated)))
@@ -71,9 +73,10 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
         from workflow.domains.image.three_reference_generation import save_three_reference_inputs
         from workflow.domains.minimax_h3.input_restore import load_saved_input
         request={**self.request,'width':1216,'height':1216,'mode':'first_last','images':[png(1216,1216),png(1216,1216)]}
-        validated=validate_request(request)
+        with self.assertRaises(ValueError): validate_request(request)
+        validated=validate_request(request,allow_legacy=True)
         self.assertEqual((validated['width'],validated['height']),(1216,1216))
-        with self.assertRaises(ValueError): validate_request({**request,'images':[png(1024,1024),png(1216,1216)]})
+        with self.assertRaises(ValueError): validate_request({**request,'images':[png(1024,1024),png(1216,1216)]},allow_legacy=True)
         with tempfile.TemporaryDirectory() as tmp:
             job='2026-11-27_11-07-54-bd6804c6'; directory=Path(tmp)/job;directory.mkdir()
             (directory/'request.json').write_text(json.dumps(save_three_reference_inputs(directory,validated)))
@@ -87,8 +90,9 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
         from workflow.domains.image.three_reference_generation import save_three_reference_inputs
         from workflow.domains.minimax_h3.input_restore import load_saved_input
         request={**self.request,'width':512,'height':512,'mode':'first','images':[png(512,512)]}
-        valid=validate_request(request)
-        with self.assertRaises(ValueError): validate_request({**request,'images':[png()]})
+        with self.assertRaises(ValueError): validate_request(request)
+        valid=validate_request(request,allow_legacy=True)
+        with self.assertRaises(ValueError): validate_request({**request,'images':[png()]},allow_legacy=True)
         with tempfile.TemporaryDirectory() as tmp:
             job='2026-11-27_11-07-54-bd6804c6';directory=Path(tmp)/job;directory.mkdir()
             (directory/'request.json').write_text(json.dumps(save_three_reference_inputs(directory,valid)))
@@ -101,9 +105,10 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
         from workflow.domains.image.three_reference_generation import save_three_reference_inputs
         from workflow.domains.minimax_h3.input_restore import load_saved_input
         request={**self.request,'width':1216,'height':1024,'mode':'first_last','images':[png(1216,1024),png(1216,1024)]}
-        validated=validate_request(request)
+        with self.assertRaises(ValueError): validate_request(request)
+        validated=validate_request(request,allow_legacy=True)
         self.assertEqual((validated['width'],validated['height']),(1216,1024))
-        with self.assertRaises(ValueError): validate_request({**request,'images':[png(1024,1024),png(1216,1024)]})
+        with self.assertRaises(ValueError): validate_request({**request,'images':[png(1024,1024),png(1216,1024)]},allow_legacy=True)
         with tempfile.TemporaryDirectory() as tmp:
             job='2026-11-27_11-07-54-bd6804c6';directory=Path(tmp)/job;directory.mkdir()
             (directory/'request.json').write_text(json.dumps(save_three_reference_inputs(directory,validated)))
@@ -125,6 +130,22 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
             (directory/'request.json').write_text(json.dumps(save_three_reference_inputs(directory,validated)))
             restored=load_saved_input(Path(tmp),job)['request']
             self.assertEqual((restored['width'],restored['height']),(1344,768))
+            self.assertEqual(len(restored['images']),2)
+
+    def test_768_by_1344_input_and_saved_restore(self):
+        import json, tempfile
+        from pathlib import Path
+        from workflow.domains.image.three_reference_generation import save_three_reference_inputs
+        from workflow.domains.minimax_h3.input_restore import load_saved_input
+        request={**self.request,'width':768,'height':1344,'mode':'first_last','images':[png(768,1344),png(768,1344)]}
+        validated=validate_request(request)
+        self.assertEqual((validated['width'],validated['height']),(768,1344))
+        with self.assertRaises(ValueError): validate_request({**request,'images':[png(1344,768),png(768,1344)]})
+        with tempfile.TemporaryDirectory() as tmp:
+            job='2026-11-27_11-07-54-bd6804c6';directory=Path(tmp)/job;directory.mkdir()
+            (directory/'request.json').write_text(json.dumps(save_three_reference_inputs(directory,validated)))
+            restored=load_saved_input(Path(tmp),job)['request']
+            self.assertEqual((restored['width'],restored['height']),(768,1344))
             self.assertEqual(len(restored['images']),2)
 
     def test_768_by_768_input_and_saved_restore(self):
