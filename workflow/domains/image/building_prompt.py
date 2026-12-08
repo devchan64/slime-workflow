@@ -1,22 +1,4 @@
 """건물 Qwen 페이지의 추적 기본 문구와 입력 준비 상태."""
-from pathlib import Path
-
-BUILDING_PROMPT_SOURCE_PATH = Path(__file__).resolve().parents[3] / 'generators/image/config/building-qwen-prompt.txt'
-
-
-def load_building_base_prompt():
-    current_prompt_text = BUILDING_PROMPT_SOURCE_PATH.read_text(encoding='utf-8').strip()
-    if not 0 < len(current_prompt_text.split()) < 100:
-        raise ValueError('건물 기본 프롬프트는 1~99단어여야 합니다.')
-    return current_prompt_text
-
-
-
-
-
-
-
-
 from workflow.domains.image.building_structure_guides import BUILDING_STRUCTURE_CATALOG, BUILDING_STRUCTURE_ROOT
 import yaml
 

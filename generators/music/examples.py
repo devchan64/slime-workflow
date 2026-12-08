@@ -33,10 +33,3 @@ def load_music_examples(current_service_name="music-minimax"):
             raise ValueError('음악 예제 입력 필드 오류')
         validate_music_request(current_service_name,current_request_record)
     return current_example_records
-
-
-def resolve_music_example(current_example_identifier,current_service_name="music-minimax"):
-    for current_example_record in load_music_examples(current_service_name):
-        if current_example_record['id'] == current_example_identifier:
-            return current_example_record
-    raise ValueError('예제를 목록에서 선택하세요.')

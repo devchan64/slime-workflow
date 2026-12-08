@@ -1612,7 +1612,7 @@ class HermesServiceManager:
                 raise ValueError('접수 ID·오디오 서비스·작업 ID가 필요합니다.')
             return cancel_hermes_audio_request(hermes_payload_record['request_id'],hermes_payload_record['service'],hermes_payload_record['job_id'])
         if hermes_command_name in ('hermes-delegate-flux-profile','hermes-flux-profile-status','hermes-flux-profile-history','hermes-flux-profile-cancel'):
-            from workflow.domains.hermes_agent.flux_profile_operations import submit_hermes_flux_profile, read_hermes_flux_profile_status, list_hermes_flux_profile_receipts, cancel_hermes_flux_profile
+            from workflow.domains.hermes_agent.flux_profile_operations import read_hermes_flux_profile_status, list_hermes_flux_profile_receipts, cancel_hermes_flux_profile
             if hermes_command_name=='hermes-flux-profile-history':
                 if set(hermes_payload_record)!={'service'}:
                     raise ValueError('생성기 서비스만 전달하세요.')

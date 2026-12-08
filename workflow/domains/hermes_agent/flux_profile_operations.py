@@ -18,16 +18,6 @@ def call_hermes_flux_profile(current_profile_name,current_command_name,current_p
     return execute_management_command(current_profile_name,current_command_name,current_payload_record,current_gateway_address)
 
 
-def submit_hermes_flux_profile(current_request_identifier,current_profile_name,current_request_record, *, origin=None):
-    from workflow.domains.image.flux_image_generation import FluxImageGenerationManager
-    from workflow.domains.image.flux_expression_generation import FluxExpressionGenerationManager
-    validate_hermes_flux_profile(current_profile_name)
-    current_manager_value=FluxExpressionGenerationManager() if current_profile_name=='flux-expression' else FluxImageGenerationManager(current_profile_name)
-    return HermesDelegationStore().execute_service_delegation_once(current_request_identifier,current_profile_name,current_request_record,
-        lambda current_request_value:call_hermes_flux_profile(current_profile_name,'generate',current_request_value if origin is None else {**current_request_value, '_report_origin':origin}),
-        current_manager_value.validate_generation_request)
-
-
 def inspect_hermes_flux_result(current_profile_name,current_job_identifier,current_job_value):
     """기존 상태 응답을 바꾸지 않고 동일 서비스·작업의 완료 이미지 경로만 확인한다."""
     validate_hermes_flux_profile(current_profile_name)

@@ -40,32 +40,21 @@ class HermesFluxProfileOperationsTests(unittest.TestCase):
                 result=subprocess.run(['node','--input-type=module','-e',script,json.dumps([view,proposal,kind],ensure_ascii=False)],cwd=root_repo,capture_output=True,text=True)
                 self.assertEqual(result.returncode,0,result.stderr)
 
-    def test_all_flux_proposals_use_current_profiles_and_fixed_review_steps(self):
-        from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
-        from workflow.domains.image.flux_image_generation import FluxImageGenerationManager
-        from workflow.domains.image.flux_expression_generation import FluxExpressionGenerationManager
+    def test_archived_profiles_reject_new_proposals(self):
         import json
-        for service in (*FLUX_IMAGE_PROFILE_RECORDS,'flux-expression'):
-            proposal={'service':service,'prompt':'joy' if service=='flux-expression' else 'a blue object',
-                      'width':512,'height':512,'seed':42}
-            answer='HERMES_FLUX_PROPOSAL\n'+json.dumps(proposal)+'\nEND_HERMES_FLUX_PROPOSAL'
-            manager=FluxExpressionGenerationManager if service=='flux-expression' else FluxImageGenerationManager
-            original=manager.validate_generation_request
-            observed=[]
-            def validate(instance,request):
-                observed.append(request)
-                return original(instance,request)
-            with self.subTest(service=service),patch.object(manager,'validate_generation_request',new=validate):
-                self.assertEqual(select_image_proposal(parse_hermes_image_proposal(answer), {}),proposal)
-                self.assertEqual(observed[0]['steps'],16)
-                self.assertEqual(len(observed[0]['images']),1 if service=='flux-expression' or FLUX_IMAGE_PROFILE_RECORDS[service][4] else 0)
+        for service in (*FLUX_IMAGE_PROFILE_RECORDS, 'flux-expression'):
+            draft = dict(service=service, prompt='blue object', width=512, height=512, seed=42)
+            answer = 'HERMES_FLUX_PROPOSAL\n'+json.dumps(draft)+'\nEND_HERMES_FLUX_PROPOSAL'
+            with self.subTest(service=service), self.assertRaisesRegex(ValueError, '폐기'):
+                select_image_proposal(parse_hermes_image_proposal(answer), {})
+
     def test_real_session_proposal_matches_frontend_verification(self):
         import json
         import subprocess
         from workflow.domains.hermes_agent.service import HermesServiceManager
         from workflow.domains.hermes_agent.session_store import HermesSessionStore
         session='a'*32;job='2026-11-18_00-00-00-12345678'
-        draft={'service':'flux-image','prompt':'A small blue teapot','width':512,'height':512,'seed':42}
+        draft={'service':'minimax-h3-image','prompt':'A small blue teapot','width':512,'height':512,'seed':42}
         answer='HERMES_FLUX_PROPOSAL\n'+json.dumps(draft)+'\nEND_HERMES_FLUX_PROPOSAL'
         with TemporaryDirectory() as directory:
             root=Path(directory);sessions=HermesSessionStore(root/'sessions');sessions.create_session_record(session)
@@ -82,7 +71,7 @@ class HermesFluxProfileOperationsTests(unittest.TestCase):
               const command=async(_,name)=>name==='hermes-session-view'?view:proposal;
               const scope={session:view.id,job:proposal.job_id,snapshot:view.snapshot,offset:view.offset};
               const result=await verifyFluxProposal(command,scope);
-              if(result.service!=='flux-image' || result.seed!==42)throw Error('proposal mismatch');
+              if(result.service!=='minimax-h3-image' || result.seed!==42)throw Error('proposal mismatch');
               await verifyFluxProposal(command,scope,result);"""
             repository=Path(__file__).resolve().parents[2]
             result=subprocess.run(['node','--input-type=module','-e',script,json.dumps([view,proposal],ensure_ascii=False)],cwd=repository,capture_output=True,text=True,timeout=30)
@@ -90,31 +79,6 @@ class HermesFluxProfileOperationsTests(unittest.TestCase):
             sessions.append_session_request(session,'request_87654321','후속 대화')
             with self.assertRaisesRegex(ValueError,'세션 이력이 변경'):
                 manager.execute_hermes_command('hermes-session-view',{'session_id':session,'offset':0,'limit':6,'snapshot':view['snapshot']})
-
-    def test_concurrent_changed_input_cannot_duplicate_profile_submission(self):
-        from concurrent.futures import ThreadPoolExecutor
-        from threading import Event
-        request_id='flux_'+('a'*64); job='2026-11-22_09-33-14-f9df6f1e'
-        entered=Event(); release=Event(); calls=[]
-        def dispatch(service,command,payload):
-            calls.append((service,command,payload))
-            entered.set()
-            if not release.wait(3): raise RuntimeError('test release timed out')
-            return {'id':job}
-        with TemporaryDirectory() as directory, \
-             patch.object(flux_profile_operations,'HermesDelegationStore',return_value=HermesDelegationStore(Path(directory))), \
-             patch('workflow.domains.image.flux_image_generation.FluxImageGenerationManager.validate_generation_request'), \
-             patch.object(flux_profile_operations,'call_hermes_flux_profile',side_effect=dispatch):
-            with ThreadPoolExecutor(max_workers=2) as pool:
-                first=pool.submit(flux_profile_operations.submit_hermes_flux_profile,request_id,'flux-image',{'prompt':'first'})
-                try:
-                    self.assertTrue(entered.wait(2))
-                    second=pool.submit(flux_profile_operations.submit_hermes_flux_profile,request_id,'flux-image',{'prompt':'changed'})
-                finally:
-                    release.set()
-                self.assertEqual(first.result(timeout=3)['job_id'],job)
-                with self.assertRaises(ValueError): second.result(timeout=3)
-            self.assertEqual(len(calls),1)
 
     def test_flux_source_observation_reads_only_selected_profile_storage(self):
         import json
@@ -290,46 +254,6 @@ class HermesFluxProfileOperationsTests(unittest.TestCase):
         self.assertEqual(flux_profile_operations.validate_hermes_flux_source_response('flux-building',current_job_identifier,current_response_value)['image'],current_path_value)
         for current_bad_response in ({**current_response_value,'service':'flux-character'}, {**current_response_value,'job_id':'other'}, {**current_response_value,'job':{'status':'completed','image':'/private/secret','result_status':'available'}}, {**current_response_value,'job':{'status':'running','image':current_path_value,'result_status':'available'}}, {**current_response_value,'job':{'status':'completed','image':None,'result_status':'available'}}):
             with self.subTest(response=current_bad_response),self.assertRaises(ValueError):flux_profile_operations.validate_hermes_flux_source_response('flux-building',current_job_identifier,current_bad_response)
-
-    def test_every_profile_delegates_to_own_service_and_isolates_receipts(self):
-        current_job_identifier='2026-11-18_00-00-00-12345678'
-        with TemporaryDirectory() as current_root_name, patch.object(flux_profile_operations,'HermesDelegationStore',return_value=HermesDelegationStore(Path(current_root_name))), patch('workflow.domains.image.flux_image_generation.FluxImageGenerationManager.validate_generation_request') as current_validate_mock, patch.object(flux_profile_operations,'call_hermes_flux_profile',return_value={'id':current_job_identifier}) as current_gateway_mock:
-            for current_index_value,current_profile_name in enumerate(FLUX_IMAGE_PROFILE_RECORDS):
-                current_request_identifier='profile_request_'+str(current_index_value)
-                current_request_value={'profile':current_profile_name}
-                self.assertFalse(flux_profile_operations.submit_hermes_flux_profile(current_request_identifier,current_profile_name,current_request_value)['duplicate'])
-                self.assertTrue(flux_profile_operations.submit_hermes_flux_profile(current_request_identifier,current_profile_name,current_request_value)['duplicate'])
-                self.assertEqual(flux_profile_operations.list_hermes_flux_profile_receipts(current_profile_name)['records'][0]['request_id'],current_request_identifier)
-            self.assertEqual(current_validate_mock.call_count,len(FLUX_IMAGE_PROFILE_RECORDS))
-            self.assertEqual(current_gateway_mock.call_count,len(FLUX_IMAGE_PROFILE_RECORDS))
-            with self.assertRaises(ValueError):
-                flux_profile_operations.read_hermes_flux_profile_status('profile_request_0','flux-building')
-            with self.assertRaises(ValueError):
-                flux_profile_operations.list_hermes_flux_profile_receipts('arbitrary-service')
-
-    def test_uncertain_profile_receipt_does_not_resubmit(self):
-        request_id='profile_uncertain_123'
-        with TemporaryDirectory() as directory, patch.object(flux_profile_operations,'HermesDelegationStore',return_value=HermesDelegationStore(Path(directory))), patch('workflow.domains.image.flux_image_generation.FluxImageGenerationManager.validate_generation_request'), patch.object(flux_profile_operations,'call_hermes_flux_profile',side_effect=OSError('response lost')) as gateway:
-            with self.assertRaises(OSError):
-                flux_profile_operations.submit_hermes_flux_profile(request_id,'flux-building',{'prompt':'house'})
-            receipt=flux_profile_operations.submit_hermes_flux_profile(request_id,'flux-building',{'prompt':'house'})
-            self.assertEqual(receipt['state'],'unknown')
-            self.assertTrue(receipt['duplicate'])
-            gateway.assert_called_once()
-            with self.assertRaises(ValueError):
-                flux_profile_operations.submit_hermes_flux_profile(request_id,'flux-building',{'prompt':'changed'})
-
-    def test_expression_uses_its_own_manager_and_service(self):
-        current_job_identifier='2026-11-18_00-00-00-12345678'
-        with TemporaryDirectory() as current_root_name, patch.object(flux_profile_operations,'HermesDelegationStore',return_value=HermesDelegationStore(Path(current_root_name))), patch('workflow.domains.image.flux_expression_generation.FluxExpressionGenerationManager.validate_generation_request') as current_validate_mock, patch.object(flux_profile_operations,'call_hermes_flux_profile',return_value={'id':current_job_identifier}) as current_gateway_mock:
-            current_request_value={'prompt':'joy'}
-            self.assertFalse(flux_profile_operations.submit_hermes_flux_profile('expression_request_123','flux-expression',current_request_value)['duplicate'])
-            self.assertTrue(flux_profile_operations.submit_hermes_flux_profile('expression_request_123','flux-expression',current_request_value)['duplicate'])
-            current_validate_mock.assert_called_once_with(current_request_value)
-            current_gateway_mock.assert_called_once_with('flux-expression','generate',current_request_value)
-            self.assertEqual(flux_profile_operations.list_hermes_flux_profile_receipts('flux-expression')['records'][0]['job_id'],current_job_identifier)
-            with self.assertRaises(ValueError):
-                flux_profile_operations.read_hermes_flux_profile_status('expression_request_123','flux-image')
 
     def test_completed_image_link_requires_exact_service_job_and_path(self):
         current_job_identifier='2026-11-18_00-00-00-12345678'

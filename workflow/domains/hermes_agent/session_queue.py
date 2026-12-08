@@ -124,7 +124,7 @@ def append_session_flux_proposals(result, payload, job_reader, session_root=None
             continue
         try:
             from .image_selection import select_image_proposal
-            proposal = select_image_proposal(parse_hermes_image_proposal(answer), record.get('request') or {})
+            proposal = select_image_proposal(parse_hermes_image_proposal(answer), record.get('request') or {}, for_history=True)
             service = proposal.get('service', 'flux-image')
             encoded = json.dumps([session_id, proposal_job, service], ensure_ascii=False, separators=(',', ':')).encode('utf-8')
             request_id = 'flux_' + hashlib.sha256(encoded).hexdigest()

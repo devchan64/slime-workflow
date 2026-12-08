@@ -82,24 +82,8 @@ def validate_image_proposal_for_service(proposal):
         current_generation_record.update(action='generate', images=[], steps=6)
         MiniMaxH3ImageManager().validate_generation_request(current_generation_record)
         return proposal
-    from workflow.domains.image.flux_image_generation import FluxImageGenerationManager
-    from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
-    current_placeholder_images=[]
-    if current_service_name=='flux-expression' or FLUX_IMAGE_PROFILE_RECORDS[current_service_name][4]:
-        import base64
-        import io
-        from PIL import Image
-        current_placeholder_buffer=io.BytesIO()
-        Image.new('RGB',(16,16)).save(current_placeholder_buffer,format='PNG')
-        current_placeholder_images=[base64.b64encode(current_placeholder_buffer.getvalue()).decode('ascii')]
-    current_generation_record.update(action='generate',images=current_placeholder_images,steps=16)
-    if current_service_name=='flux-expression':
-        from workflow.domains.image.flux_expression_generation import FluxExpressionGenerationManager
-        current_generation_record['tag']=''
-        FluxExpressionGenerationManager().validate_generation_request(current_generation_record)
-    else:
-        FluxImageGenerationManager(current_service_name).validate_generation_request(current_generation_record)
-    return proposal
+    from workflow.domains.image.flux_profiles import reject_archived_flux_execution
+    reject_archived_flux_execution()
 
 
 HERMES_FIELD_PROPOSAL_START = 'HERMES_FIELD_PROPOSAL'
