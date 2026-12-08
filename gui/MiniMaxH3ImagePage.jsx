@@ -57,7 +57,7 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
   }
   const session=embeddedSession || new URLSearchParams(window.location.search).get("session") || "";
   const scaleHintId=useId(),inputLockId=useId(),secondReferenceId=useId(),samplerHintId=useId();
-  const [prompt,setPrompt]=useState(initialInputs?.prompt || (building ? "완전한 판타지 건물 스프라이트 하나. <Picture 1>의 직교 아이소메트릭 바닥 범위, 평행한 타일 축, 수직선과 출입구를 따른다. 일정한 크기, 왼쪽 위에서 비치는 부드러운 조명, 단색 배경. 가이드와 지형은 그리지 않는다. 건물 디자인: " : preset?.prompt || "")), [seed,setSeed]=useState(initialInputs?.seed ?? 42), [model,setModel]=useState(null), [modelError,setModelError]=useState("");
+  const [prompt,setPrompt]=useState(initialInputs?.prompt || (building ? "첫 번째 참조 <Picture 1>을 같은 프레이밍의 건물 구조 원본으로 사용한다. 캔버스에서 왼쪽·앞쪽·오른쪽 벽의 접지 모서리 세 곳을 참조와 같은 위치에 고정한다. 참조의 여백과 건물 크기, 벽의 수직선, 지붕 형태와 용마루 방향, 문의 벽면과 위치를 유지한다. 재질과 장식은 이 구조에 맞춰 그리며 부속물은 바닥 점유를 넓히지 않는다. 건물 전체가 보이는 직교 아이소메트릭 스프라이트 하나, 왼쪽 위 조명, 단색 배경. 가이드 선과 지형은 생략한다. 건물 디자인: " : preset?.prompt || "")), [seed,setSeed]=useState(initialInputs?.seed ?? 42), [model,setModel]=useState(null), [modelError,setModelError]=useState("");
   const [size,setSize]=useState(initialInputs?.width===1216 && initialInputs?.height===1216 ? 1216 : initialInputs?.width===1536 && initialInputs?.height===1536 ? 1536 : initialInputs?.width===832 && initialInputs?.height===480 ? 832 : initialInputs?.width===512 && initialInputs?.height===512 ? 512 : 1024);
   const [downscale,setDownscale]=useState(false), [sampler,setSampler]=useState("lcm");
   const [notice,setNotice]=useState("");
