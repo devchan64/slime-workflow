@@ -319,8 +319,8 @@ function Sheet({path,source,focusFrom,region}){
     }}/>:<p role="status">원본 시트를 불러오는 중…</p>}</section>;
 }
 
-function AutoCrop({image,size,onApply}){
-  const [padding,setPadding]=useState(30),[busy,setBusy]=useState(false);
+function AutoCrop({image,size,onApply,initialCropPadding=30}){
+  const [padding,setPadding]=useState(initialCropPadding),[busy,setBusy]=useState(false);
   const [candidate,setCandidate]=useState(null),[error,setError]=useState("");
   const request=useRef(null),detectButton=useRef(null),paddingErrorId=useId(),busyId=useId();
   const invalidPadding=String(padding).trim()==="" || !Number.isInteger(Number(padding)) || Number(padding)<0 || Number(padding)>500;
@@ -358,6 +358,7 @@ function SheetView({path,detail,onSaved}){
   const [detected,setDetected]=useState(null),[revision,setRevision]=useState(0);
   const editorRegion=useRef(null);
   const frames=detected?.frames || detail.animation?.frames;
+  const isMonsterAttackSheet=path.startsWith("assets/sprites/monsters/attack-v1/");
   function apply(result,origin){
     const restore=document.activeElement===origin;
     const next=result.frames.map(({x,y,width,height,anchorX,anchorY})=>({rect:{x,y,width,height},anchor:{x:anchorX,y:anchorY}}));
@@ -367,8 +368,9 @@ function SheetView({path,detail,onSaved}){
   return <section className="sprite-sheet-view"><h2>{path.split("/").pop()}</h2><p className="sprite-source-path">{path}</p><img src={"data:image/png;base64,"+detail.image} onLoad={e=>{setImageError(false);setSize({width:e.target.naturalWidth,height:e.target.naturalHeight});}} onError={()=>{setSize(null);setImageError(true);}} alt="원본 스프라이트 시트" style={{maxWidth:"100%"}}/>
     {imageError && <p role="alert">원본 이미지를 표시할 수 없습니다. 파일을 확인하거나 다른 시트를 선택하세요.</p>}
     {detail.layout && <p>{detail.layout.columns}열 × {detail.layout.rows}행</p>}
-    <AutoCrop image={detail.image} size={size} onApply={apply}/>
-    <section ref={editorRegion} tabIndex={-1} className="ui-focus-target" aria-label="프레임 편집">{frames?.length>0?<FrameEditor key={revision} frames={frames} image={detail.image} initialColumns={detected?.columns} bounds={detected?.bounds} original={detail} onSaved={onSaved}/>:<GridEditor detail={detail} size={size} onSaved={onSaved}/>}</section>
+    {isMonsterAttackSheet && <p>공격은 4열 × 2행, 6fps의 8프레임입니다. 5번째 프레임이 타격 자세입니다. 실루엣 둘레에 4px를 남기고 공통 앵커 미리보기에서 지상형의 발밑, 비행형의 몸통 아래 기준선을 맞추세요.</p>}
+    <AutoCrop image={detail.image} size={size} onApply={apply} initialCropPadding={isMonsterAttackSheet?4:30}/>
+    <section ref={editorRegion} tabIndex={-1} className="ui-focus-target" aria-label="프레임 편집">{frames?.length>0?<FrameEditor key={revision} frames={frames} image={detail.image} initialColumns={detected?.columns ?? (isMonsterAttackSheet?4:undefined)} bounds={detected?.bounds} original={detail} onSaved={onSaved}/>:<GridEditor detail={detail} size={size} onSaved={onSaved}/>}</section>
   </section>;
 }
 
