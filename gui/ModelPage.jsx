@@ -165,7 +165,7 @@ export default function ModelPage() {
     {missingModel && <p id={missingModelId} role="status">요청한 모델 ‘{missingModel}’을 목록에서 찾지 못했습니다. 모델을 선택해 주세요.</p>}
     {models.length>0 && <section className="model-finder" aria-labelledby="model-list-heading"><h2 id="model-list-heading">모델 찾기</h2>
       <p>목록에서 모델을 선택하면 아래에 준비 상태와 다운로드 기록이 표시됩니다. 이름이나 서비스 ID로 검색할 수도 있습니다.</p>
-      <label>모델 검색 <input ref={searchRef} type="search" value={modelQuery} onChange={event=>setModelQuery(event.target.value)} placeholder="예: FLUX, 번역, wan22"/></label>
+      <label>모델 검색 <input ref={searchRef} type="search" value={modelQuery} onChange={event=>setModelQuery(event.target.value)} placeholder="예: 이미지, 번역, wan22"/></label>
       {modelQuery && <button type="button" onClick={()=>{setModelQuery("");searchRef.current?.focus();}}>검색 지우기</button>}
       {selectedModel && <p>선택한 모델 · <strong>{selectedModel.label}</strong> <small>({selectedModel.id})</small></p>}
       <p role="status">{modelQuery.trim() ? `검색 결과 ${matchingModels.length}개 / 전체 ${models.length}개` : `등록 모델 ${models.length}개`}{service && searchTerms.length>0 && !matchingModels.some(model=>model.id===service) ? " · 현재 선택은 유지됩니다." : ""}</p>
@@ -174,7 +174,6 @@ export default function ModelPage() {
       </div>}
       {modelQuery.trim() && matchingModels.length===0 && <p>일치하는 모델이 없습니다. 다른 이름이나 서비스 ID로 검색하세요.</p>}
     </section>}
-    {service === "flux-image" && <p>약 20.32GB · <a href="https://huggingface.co/black-forest-labs/flux-3-image-klein">FLUX 접근 조건</a>을 확인하고 Hugging Face에 로그인하세요.</p>}
     {service === "hermes-model" && <p>아래는 모델 파일과 실행 구성의 준비 상태입니다. 세션별 GPU 로딩 여부는 대화 입력창의 Qwen 3.8 상태에서 확인하세요.</p>}
     {service === "prompt-translation" && <p><a href="https://huggingface.co/google/translategemma-4b-it">Gemma 접근 조건</a>에 동의하고 Hugging Face에 로그인하세요.</p>}
     {service === "minimax-h3-ref2va-licenses" && <p>공식 설정과 Turbo LoRA의 등록된 문서만 준비합니다. 제3자 변환 가중치의 출처는 별도 확인이 필요합니다.</p>}

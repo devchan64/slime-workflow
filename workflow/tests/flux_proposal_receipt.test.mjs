@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fluxProposalRequestId,classifyFluxProposalReceipt} from '../../gui/fluxProposalReceipt.mjs';
+import {fluxProposalRequestId} from '../../gui/fluxProposalReceipt.mjs';
 
 test('a proposal shares a receipt across tabs but separates sessions and services', async () => {
   const session='a'.repeat(32), job='2026-11-22_09-33-14-f9df6f1e';
@@ -11,16 +11,6 @@ test('a proposal shares a receipt across tabs but separates sessions and service
   assert.notEqual(first,await fluxProposalRequestId('b'.repeat(32),job,'flux-image'));
   assert.notEqual(first,await fluxProposalRequestId(session,job,'flux-character'));
   await assert.rejects(fluxProposalRequestId(session,'../bad','flux-image'));
-});
-
-test('receipt recovery accepts only matching service, request and valid job', () => {
-  const request_id='flux_'+ 'a'.repeat(64), service='flux-image', job_id='2026-11-22_09-33-14-f9df6f1e';
-  assert.deepEqual(classifyFluxProposalReceipt({request_id,service,state:'accepted',job_id},request_id,service),{state:'accepted',job:job_id});
-  assert.deepEqual(classifyFluxProposalReceipt({request_id,service,state:'not_found'},request_id,service),{state:'editing'});
-  for(const value of [{request_id,service,state:'unknown'}, {request_id,service,state:'accepted',job_id:'bad'}])
-    assert.deepEqual(classifyFluxProposalReceipt(value,request_id,service),{state:'unknown'});
-  assert.throws(()=>classifyFluxProposalReceipt({request_id,service:'flux-prop',state:'accepted',job_id},request_id,service));
-  assert.throws(()=>classifyFluxProposalReceipt({request_id:'other',service,state:'accepted',job_id},request_id,service));
 });
 
 test('an insecure browser receives an actionable error instead of submitting', async () => {
@@ -49,10 +39,6 @@ test('FLUX proposal must belong to the same unchanged session and job',async()=>
   await assert.rejects(verifyFluxProposal(command,scope,proposal),/확인할 수 없습니다/);
 });
 
-
-test('rejected receipt is distinct from an uncertain submission',()=>{
-  assert.deepEqual(classifyFluxProposalReceipt({request_id:'x',service:'flux-image',state:'rejected'},'x','flux-image'),{state:'rejected'});
-});
 
 test('MiniMax proposal identifiers match the gateway receipt contract',async()=>{
   assert.equal(await fluxProposalRequestId('a'.repeat(32),'2026-11-24_10-00-00-12345678','minimax-h3-image'),

@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 from PIL import Image
 from workflow.common.management_gateway import ManagementCommandGateway
 from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
-from workflow.domains.hermes_agent.flux_reports import proposal_request_id
+from workflow.domains.hermes_agent.proposal_receipt import proposal_request_id
 from workflow.domains.hermes_agent.minimax_form_commands import execute_minimax_form_command
 from workflow.domains.hermes_agent.minimax_submission import submit_from_proposal, read_report_status
 from workflow.domains.hermes_agent.minimax_report_lifecycle import advance_minimax_report
@@ -49,8 +49,8 @@ class MiniMaxReportFlowTests(unittest.TestCase):
                     proposal_data={'service':'wan22-i2v','mode':'first_frame','prompt':'walk','explicit_service':False}
                     answer='HERMES_VIDEO_PROPOSAL\n'+json.dumps(proposal_data)+'\nEND_HERMES_VIDEO_PROPOSAL'
                     job_request={'prompt':'animate this image','minimax_preferred':True}
-                    image=io.BytesIO();Image.new('RGB',(832,480)).save(image,format='PNG')
-                    generation={'action':'generate','prompt':'walk','images':[base64.b64encode(image.getvalue()).decode()],'width':832,'height':480,'frames':124,'steps':8,'seed':42}
+                    image=io.BytesIO();Image.new('RGB',(1344,768)).save(image,format='PNG')
+                    generation={'action':'generate','prompt':'walk','images':[base64.b64encode(image.getvalue()).decode()],'width':1344,'height':768,'frames':124,'steps':8,'seed':42}
                 manager.job_storage_root=root/'jobs';manager.job_storage_root.mkdir()
                 detail={'status':{'status':'completed'},'final_response':answer,'final_response_truncated':False,'request':job_request}
                 request_id=proposal_request_id(session,proposal,service);payload={'session_id':session,'proposal_job_id':proposal,'request_id':request_id,'service':service,'request':generation}

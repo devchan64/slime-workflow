@@ -1618,27 +1618,8 @@ class HermesServiceManager:
                     raise ValueError('생성기 서비스만 전달하세요.')
                 return list_hermes_flux_profile_receipts(hermes_payload_record['service'])
             if hermes_command_name=='hermes-delegate-flux-profile':
-                base_fields = {'request_id', 'service', 'request'}
-                if set(hermes_payload_record) in (base_fields | {'session_id','proposal_job_id'}, base_fields | {'session_id','handoff_id'}):
-                    from .flux_reports import validate_origin
-                    origin = {k:v for k,v in hermes_payload_record.items() if k not in ('service','request')}
-                    validate_origin(origin, hermes_payload_record['service'])
-                    if 'proposal_job_id' in origin:
-                        from .session_store import HermesSessionStore
-                        from .delegation_proposal import parse_hermes_image_proposal
-                        from .image_selection import select_image_proposal
-                        sessions = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
-                        session = sessions.read_session_record(origin['session_id'])
-                        if sum(m.get('job_id') == origin['proposal_job_id'] for m in session['messages']) != 1:
-                            raise ValueError('대화의 FLUX 제안 작업을 확인할 수 없습니다.')
-                        proposal_job = self.read_context_job(origin['proposal_job_id'])
-                        if (proposal_job['status']['status'] != 'completed' or proposal_job.get('final_response_truncated')
-                                or select_image_proposal(parse_hermes_image_proposal(proposal_job['final_response']), proposal_job['request']).get('service','flux-image') != hermes_payload_record['service']):
-                            raise ValueError('완료된 FLUX 제안과 서비스가 일치하지 않습니다.')
-                    return submit_hermes_flux_profile(hermes_payload_record['request_id'],hermes_payload_record['service'],hermes_payload_record['request'],origin=origin)
-                if set(hermes_payload_record)!=base_fields:
-                    raise ValueError('접수 ID·생성기 서비스·요청이 필요합니다.')
-                return submit_hermes_flux_profile(hermes_payload_record['request_id'],hermes_payload_record['service'],hermes_payload_record['request'])
+                from workflow.domains.image.flux_profiles import reject_archived_flux_execution
+                reject_archived_flux_execution()
             if hermes_command_name=='hermes-flux-profile-status':
                 if set(hermes_payload_record)!={'request_id','service'}:
                     raise ValueError('접수 ID와 생성기 서비스가 필요합니다.')
@@ -1657,16 +1638,8 @@ class HermesServiceManager:
                     raise ValueError('FLUX 위임 이력에는 입력을 전달할 수 없습니다.')
                 return current_delegation_store.list_service_delegations('flux-image')
             if hermes_command_name == 'hermes-delegate-flux-image':
-                if set(hermes_payload_record) != {'request_id', 'request'} or not isinstance(hermes_payload_record['request'], dict):
-                    raise ValueError('위임 접수 ID와 FLUX 요청 객체가 필요합니다.')
-                from workflow.domains.image.flux_image_generation import FluxImageGenerationManager
-                current_gateway_address = validate_gateway_address(os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL', DEFAULT_GATEWAY_ADDRESS))
-                from .flux_reports import workflow_origin
-                origin = workflow_origin(hermes_payload_record['request_id'])
-                return current_delegation_store.execute_service_delegation_once(
-                    hermes_payload_record['request_id'], 'flux-image', hermes_payload_record['request'],
-                    lambda current_request_record: execute_management_command('flux-image', 'generate', {**current_request_record, '_report_origin':origin} if origin else current_request_record, current_gateway_address),
-                    lambda current_request_record: FluxImageGenerationManager('flux-image').validate_generation_request(current_request_record))
+                from workflow.domains.image.flux_profiles import reject_archived_flux_execution
+                reject_archived_flux_execution()
             if hermes_command_name == 'hermes-flux-delegation-status':
                 if set(hermes_payload_record) != {'request_id'}:
                     raise ValueError('위임 접수 ID만 전달하세요.')

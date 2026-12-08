@@ -7,14 +7,6 @@ export async function fluxProposalRequestId(session,job,service) {
   return "flux_"+Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("");
 }
 
-export function classifyFluxProposalReceipt(value,requestId,service) {
-  if(!value || value.request_id!==requestId || value.service!==service) throw new Error("접수 기록이 일치하지 않습니다.");
-  if(value.state==="not_found")return {state:"editing"};
-  if(value.state==="rejected")return {state:"rejected"};
-  if(value.state==="accepted" && /^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(value.job_id || ""))return {state:"accepted",job:value.job_id};
-  return {state:"unknown"};
-}
-
 export async function verifyFluxProposal(command,scope,proposal){
   const {session,job,snapshot,offset}=scope || {};
   if(!/^[a-f0-9]{32}$/.test(session || '') || !/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(job || '') || !/^[a-f0-9]{64}$/.test(snapshot || '') || !Number.isInteger(offset) || offset<0)throw new Error('대화 이력 정보를 확인할 수 없습니다. 대화를 다시 조회하세요.');

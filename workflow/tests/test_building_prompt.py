@@ -32,7 +32,7 @@ class BuildingPromptContractTests(unittest.TestCase):
 
 
 
-    def test_flux_profiles_preserve_required_and_optional_references(self):
+    def test_archived_defaults_remain_readable_and_generation_is_rejected(self):
         import base64
         from io import BytesIO
         from pathlib import Path
@@ -54,10 +54,6 @@ class BuildingPromptContractTests(unittest.TestCase):
                         profile=response.json();self.assertEqual(profile['minimum'],minimum)
                         payload={'action':'generate','prompt':profile['prompt'] or 'wooden house','width':profile['width'],'height':profile['height'],'steps':16,'seed':42,'images':[]}
                         manager=FluxImageGenerationManager(service)
-                        if minimum:
-                            with self.assertRaises(ValueError):manager.validate_generation_request(payload)
-                        else:
-                            self.assertTrue(profile['prompt'])
-                            self.assertEqual(manager.validate_generation_request(payload)['profile'],service)
-                        payload['images']=[encoded]
-                        self.assertEqual(manager.validate_generation_request(payload)['profile'],service)
+                        for images in ([], [encoded]):
+                            with self.assertRaisesRegex(ValueError, '폐기'):
+                                manager.validate_generation_request({**payload, 'images': images})

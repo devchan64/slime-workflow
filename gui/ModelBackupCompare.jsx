@@ -257,7 +257,7 @@ export default function ModelBackupCompare({requestedSelection}) {
     {(modelsLoading || modelsError) && (comparison || metadata) && <p role="status">비교·메타정보는 마지막으로 확인한 결과입니다. 모델 목록 확인 후 다시 조회하세요.</p>}
     <h3>1. 대상 선택</h3>
     <p>로컬 모델 폴더와 Samba 백업의 최상위 디렉터리입니다. 아래 목록에서 비교할 디렉터리를 선택하세요.</p>
-    <label>디렉터리 검색 <input ref={searchRef} type="search" value={modelQuery} onChange={event => setModelQuery(event.target.value)} placeholder="예: flux, wan22, kimodo"/></label>
+    <label>디렉터리 검색 <input ref={searchRef} type="search" value={modelQuery} onChange={event => setModelQuery(event.target.value)} placeholder="예: minimax, wan22, kimodo"/></label>
     {modelQuery && <button type="button" onClick={() => {setModelQuery(''); searchRef.current?.focus();}}>디렉터리 검색 지우기</button>}
     {selectedModel && <p>선택한 디렉터리 · <strong>{directoryLabel(selectedModel.name, selectedModel.relative_path)}</strong>{selectionNeedsConfirmation && ' · 직접 선택 확인 필요'} · 로컬 {presence(selectedModel.local_present)} · 기존 공유 {presence(selectedModel.backup_present)} · 완료 스냅샷 {presence(selectedModel.snapshot_present)}</p>}
     {selectedModel?.included_targets?.length > 0 && <p>이 폴더에는 개별 백업 대상 {selectedModel.included_targets.map(name => directoryLabel(name)).join(', ')}이 포함됩니다. 전체 폴더와 개별 대상을 각각 백업하면 내용이 여러 스냅샷에 저장됩니다.</p>}

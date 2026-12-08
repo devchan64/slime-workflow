@@ -38,7 +38,7 @@ class MiniMaxFormObserverTests(unittest.TestCase):
 
     def test_observer_reconciles_accepted_receipt_after_restart(self):
         from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
-        from workflow.domains.hermes_agent.flux_reports import proposal_request_id
+        from workflow.domains.hermes_agent.proposal_receipt import proposal_request_id
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);forms=MiniMaxFormStore(root/'forms.sqlite3');receipts=HermesDelegationStore(root/'receipts')
             session,form='a'*32,'b'*32

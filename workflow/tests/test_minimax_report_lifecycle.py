@@ -104,7 +104,7 @@ class MiniMaxReportLifecycleTests(unittest.TestCase):
 
     def test_real_session_record_receives_report_once_after_writer_restart(self):
         from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
-        from workflow.domains.hermes_agent.flux_reports import proposal_request_id
+        from workflow.domains.hermes_agent.proposal_receipt import proposal_request_id
         from workflow.domains.hermes_agent.session_store import HermesSessionStore
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);service='minimax-h3-i2v';job='2026-11-24_12-00-00-12345678';proposal='2026-11-24_11-00-00-12345678';session='b'*32

@@ -137,7 +137,7 @@ def confirm_question_handoff(session_id, user_prompt, payload, dispatch):
     owner = dispatch('hermes-resident-status',{'session_id':session_id})
     if not isinstance(owner,dict) or owner.get('resident_id')!=payload['resident_id'] or owner.get('resident',{}).get('state')!='ready':
         raise ValueError('상주 모델이 변경되었거나 준비되지 않았습니다.')
-    from .flux_reports import proposal_request_id
+    from .proposal_receipt import proposal_request_id
     request = {'form_id':payload['form_id'],'revision':payload['revision'],'request':form['request']}
     result = dispatch('hermes-gpu-handoff-approve', {'request_id':proposal_request_id(session_id,form['source_job_id'],form['service']),
         'session_id':session_id,'resident_id':payload['resident_id'],'service':form['service'],'request':request,

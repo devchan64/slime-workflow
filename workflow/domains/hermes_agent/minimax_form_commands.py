@@ -2,7 +2,7 @@
 from pathlib import Path
 import hashlib
 
-from workflow.domains.hermes_agent.flux_reports import proposal_request_id
+from workflow.domains.hermes_agent.proposal_receipt import proposal_request_id
 from workflow.domains.hermes_agent.minimax_form_store import MiniMaxFormStore
 from workflow.domains.hermes_agent.minimax_submission import resolve_proposal, submission_digest, submit_from_proposal
 from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore

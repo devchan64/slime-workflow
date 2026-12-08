@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 from .delegation_store import HermesDelegationStore
-from .flux_reports import proposal_request_id
+from .proposal_receipt import proposal_request_id
 from .gpu_handoff_store import GpuHandoffStore
 from .session_store import HermesSessionStore
 from .reference_intent import requires_reference, without_reference
