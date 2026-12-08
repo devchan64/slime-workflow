@@ -8,6 +8,7 @@ ARCHIVED_IMAGE_PAGE_IDENTIFIERS=frozenset(('mannequin-generator','character-gene
 LEGACY_SOUND_CATEGORY_NAMES=('music-generation','sound-effects')
 MANAGEMENT_FRAME_PATH_PREFIX='/management/frame/'
 MANAGEMENT_FRAME_IDENTIFIER_VALUES={}
+MINIMAX_IMAGE_PROFILES = {'character': '캐릭터', 'expression': '표정', 'prop': '소품', 'vegetation': '식생', 'billboard': '빌보드 가이드', 'seamless': '심리스 타일'}
 NATIVE_MANAGEMENT_APPLICATIONS=frozenset(('mannequin-generator','character-generator','model-management','dwpose-generator','wan22-animate2-generator','kimodo-generator','wan22-vace-generator','wan22-fun-control-generator','billboard-generator','effect-editor','asset-editor','building-editor','world-map','vegetation-generator','prop-generator','building-generator','sfx-dasheng-audiogen','music-heartmula','qwen-21-circular-generator','qwen-21-generator','expression-generator','map-review','writer-agent','sprite-sheet-editor'))
 NATIVE_MANAGEMENT_APPLICATIONS = NATIVE_MANAGEMENT_APPLICATIONS | {'prompt-translation'}
 NATIVE_MANAGEMENT_APPLICATIONS = NATIVE_MANAGEMENT_APPLICATIONS | {'flux-expression-generator'}
@@ -26,7 +27,11 @@ REACT_REVIEW_PATHS['minimax-h3-building-generator'] = '/management/frame/minimax
 REACT_REVIEW_PATHS['minimax-h3-image-generator'] = '/management/frame/minimax-h3-image-generator/'
 REACT_REVIEW_PATHS['wan22-i2v-generator'] = '/management/frame/wan22-i2v-generator/'
 REACT_REVIEW_PATHS.update({name: '/management/frame/'+name+'/' for name in ('wan21-t2v-generator','wan21-i2v-generator')})
+MINIMAX_PROFILE_PATHS = {f'minimax-h3-{name}-generator': f'/management/frame/minimax-h3-{name}-generator/' for name in MINIMAX_IMAGE_PROFILES}
+REACT_REVIEW_PATHS.update(MINIMAX_PROFILE_PATHS)
+NATIVE_MANAGEMENT_APPLICATIONS |= MINIMAX_PROFILE_PATHS.keys()
 DEFAULT_PAGE_RECORDS=(
+    *({'id': f'minimax-h3-{name}-generator', 'label': f'MiniMax H3 {label} 생성기', 'path': MINIMAX_PROFILE_PATHS[f'minimax-h3-{name}-generator'], 'category': 'image-generation', 'uiMode': 'react', 'description': f'{label} 프롬프트 · MiniMax 이미지 이력 공유'} for name, label in MINIMAX_IMAGE_PROFILES.items()),
     *({'id':name+'-generator','label':'FLUX 3 '+label+' 생성기','path':'/management/frame/'+name+'-generator/','category':'image-generation','uiMode':'react','description':'공용 화풍 · FLUX 이력 및 입력 복원'} for name,label in (('flux-image','일반 이미지'),('flux-character','캐릭터'),('flux-billboard','빌보드 가이드'),('flux-prop','소품'),('flux-vegetation','식생'),('flux-building','건물'),('flux-seamless','심리스 타일'))),
     {'id':'flux-expression-generator','label':'FLUX 3 표정 생성기','path':'/management/frame/flux-expression-generator/','category':'image-generation','uiMode':'react','description':'얼굴 참조 1장 · 표정 프리셋 · 이력 입력 복원'},
     {'id':'model-management','label':'모델 다운로드·빌드 상태','path':REACT_REVIEW_PATHS['model-management'],'category':'model-management','uiMode':'react','description':'생성기 모델 다운로드와 GPU 빌드 상태'},

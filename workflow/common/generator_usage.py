@@ -1,5 +1,6 @@
 """생성기 사용설명의 명시적 도메인 원본."""
 from pathlib import Path
+from workflow.common.management_catalog import MINIMAX_IMAGE_PROFILES
 
 ROOT = Path(__file__).resolve().parents[2]
 GENERATOR_USAGE_PATHS = {
@@ -15,6 +16,9 @@ GENERATOR_USAGE_PATHS = {
     'wan21-i2v': ROOT / 'generators/wan21_i2v/README.md',
     'kimodo': ROOT / 'generators/kimodo/README.md',
 }
+
+for name in MINIMAX_IMAGE_PROFILES:
+    GENERATOR_USAGE_PATHS[f'minimax-h3-{name}'] = ROOT / 'generators' / f'minimax_h3_{name}' / 'README.md'
 
 def read_generator_usage(generator):
     path = GENERATOR_USAGE_PATHS.get(generator)

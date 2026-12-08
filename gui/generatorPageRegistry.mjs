@@ -1,5 +1,9 @@
 /** 공통 페이지 식별 정보. 이 등록은 기능 구현·전환 완료를 의미하지 않는다. */
+import {minimaxProfiles} from './minimaxProfiles.mjs';
 export const generatorPages=Object.freeze({
+  ...Object.fromEntries(Object.entries(minimaxProfiles).map(([name,{label}]) => [
+    'minimax-h3-'+name, Object.freeze({title: 'MiniMax H3 '+label+' 생성', changelog: 'minimax-h3-'+name+'-generator'})
+  ])),
   dwpose:Object.freeze({title:'DWPose 이미지 추출',changelog:'dwpose-generator'}),
   kimodo:Object.freeze({title:'Kimodo 모션 생성기',changelog:'kimodo-generator'}),
   'wan22-vace':Object.freeze({title:'Wan VACE 영상 생성',changelog:'wan22-vace-generator'}),

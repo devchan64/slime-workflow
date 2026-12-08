@@ -125,7 +125,7 @@ export default function MediaJobResult(props) {
   return <MediaJobResultForSelection key={JSON.stringify([props.service,props.id,props.kind || "video"])} {...props}/>;
 }
 
-function MediaJobResultForSelection({service,id,kind="video",children,folderLink=false,onReuse,hideProgress=false,onStatusChange,inGenerator=false,historyOrder=false}) {
+function MediaJobResultForSelection({service,id,kind="video",children,folderLink=false,onReuse,hideProgress=false,onStatusChange,inGenerator=false,historyOrder=false,tilePreview=false}) {
   const loadingId=useId();
   const [job,setJob]=useState(null);
   const [error,setError]=useState("");
@@ -206,6 +206,12 @@ function MediaJobResultForSelection({service,id,kind="video",children,folderLink
       {kind==="character" && job.result_status==="available" && <figure><figcaption>마지막 완료 프레임</figcaption>{renderResultImage("마지막 완료 캐릭터 프레임","media-result-image")}</figure>}
       {["flux","image"].includes(kind) && job.result_status==="available" && <section>
         {renderResultImage(service+" 생성 결과","media-result-image")}
+        {tilePreview && !imageError && <figure>
+          <figcaption>3×3 반복 미리보기</figcaption>
+          <div className="generation-tile-preview" role="img" aria-label="타일을 가로와 세로로 세 번 반복한 모습">
+            {Array.from({length:9},(_,index)=><img key={index} alt="" src={imageRetryUrl(job.image,mediaRevision)}/>)}
+          </div>
+        </figure>}
         {service==="flux-seamless" && <SeamlessComparison key={id+":"+revision} id={id}/>}
         <a className="media-result-link" href={job.image} download>결과 PNG 다운로드</a>
       </section>}
