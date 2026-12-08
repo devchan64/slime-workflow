@@ -178,7 +178,7 @@ def observe_minimax_result(directory, evidence, *, runner=None, lock_fd=None, me
         for marker, path, digest in targets:
             ensure_memory()
             try:
-                args = [str(root / '.venv/bin/python'), str(root / 'workflow/domains/image/flux_visual_review.py'), str(path), digest]
+                args = [str(root / '.venv/bin/python'), str(root / 'workflow/domains/image/visual_review.py'), str(path), digest]
                 if marker['source'] == 'reference_comparison':
                     args.extend([str(directory / f"reference-{marker['reference_index']}.png"), marker['reference_sha256']])
                 result = run(args, 180)

@@ -125,16 +125,10 @@ class ModelLicenseTest(unittest.TestCase):
             installed.write_bytes(b'edited')
             self.assertEqual(Path(result[0]).read_bytes(), self.data)
 
-    def test_flux_prepared_model_can_prepare_only_licenses(self):
-        from unittest.mock import patch
+    def test_archived_flux_generator_cannot_prepare_model(self):
         from workflow.domains.image.flux_image_generation import FluxImageGenerationManager
-        manager = FluxImageGenerationManager('flux-image')
-        with patch.object(manager, 'inspect_flux_model_status', return_value={'generation_ready': True}), \
-             patch('workflow.common.model_licenses.inspect_model_licenses', return_value='missing'), \
-             patch('workflow.common.model_prepare_process.inspect_registered_preparation', return_value='idle'), \
-             patch('workflow.common.model_prepare_process.start_registered_preparation', return_value={'preparation_status': 'running'}) as start:
-            manager.start_flux_model_preparation()
-        self.assertTrue(start.call_args.kwargs['licenses_only'])
+        with self.assertRaisesRegex(ValueError, '폐기'):
+            FluxImageGenerationManager('flux-image').start_flux_model_preparation()
 
     def test_official_license_source_is_bounded_and_verified(self):
         from io import BytesIO
@@ -452,11 +446,11 @@ class ModelLicenseTest(unittest.TestCase):
         from unittest.mock import Mock, patch
         from workflow.common.management_gateway import ManagementCommandGateway
         from workflow.common.model_catalog import read_catalog
-        from workflow.domains.image.flux_visual_review import MODEL_ID, REVISION
+        from workflow.domains.image.visual_review import MODEL_ID, REVISION
         from workflow.tests.test_management_gateway import GatewayContractTest
-        item = next(item for item in read_catalog()['components'] if item['id'] == 'flux-report-vision')
+        item = next(item for item in read_catalog()['components'] if item['id'] == 'visual-review-smolvlm-500m')
         self.assertEqual((item['source'], item['revision']), (MODEL_ID, REVISION))
-        service = 'flux-report-vision-licenses'
+        service = 'visual-review-licenses'
         self.assertIn(service, item['license_download']['profiles'])
         gateway = ManagementCommandGateway({service: Mock()})
         handler = GatewayContractTest().create_request_handler('/management/command', {

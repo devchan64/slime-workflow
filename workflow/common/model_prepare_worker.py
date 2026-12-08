@@ -11,13 +11,13 @@ MODEL_PREPARATION_PROFILES = {
     'minimax-h3-ref2va': (),  # 모델 준비는 지원하지 않으며 등록 문서만 준비한다.
     'minimax-h3-image-licenses': (),  # 모델 준비는 지원하지 않으며 등록 문서만 준비한다.
     'minimax-h3-i2v-licenses': (),  # 공유 VAE와 Turbo 문서만 준비한다.
+    'visual-review-licenses': (),  # 선택적 시각 관찰 모델의 문서만 준비한다.
     'flux-report-vision-licenses': (),  # 선택적 시각 관찰 모델의 문서만 준비한다.
     'minimax-h3-int8-encoder': (('generators.minimax_h3.assets', 'prepare_int8_encoder_from_backup'),),
     'animationgpt': (('workflow.common.animationgpt_model_download', 'prepare_animationgpt_model_files'),
                      ('workflow.common.animationgpt_model_download', 'prepare_author_t5_model_files'),
                      ('workflow.common.animationgpt_model_download', 'prepare_author_weight')),
     'hermes-model': (('workflow.common.hermes_model_download', 'prepare_hermes_model_files'),),
-    'flux-image': (('generators.image.flux_model_prepare', 'prepare_flux_model_files'),),
     'expression-lora': (('workflow.domains.image.expression_generation', 'download_expression_adapter'),),
     'qwen-21': (('generators.image.qwen_21_runtime', 'download_qwen_model_assets'),),
     'kimodo': (('generators.kimodo.prepare', 'prepare_kimodo_assets'),),

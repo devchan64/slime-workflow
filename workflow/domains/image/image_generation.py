@@ -343,13 +343,7 @@ class ImageGenerationManager:
             elif current_url_path == self.route_prefix_value+'/history':
                 send_response_data(200,{'records':self.list_generation_history()})
             elif current_url_path == self.route_prefix_value+'/model-status':
-                if self.select_generation_runner().endswith(('run_flux_expression.py','run_flux_image.py')):
-                    try:
-                        self.validate_generation_runtime()
-                        send_response_data(200, {'ready': True, 'message': 'FLUX 3 Image Klein 로컬 모델 파일 준비됨 · GPU 실행 시 확인'})
-                    except (ValueError, OSError) as current_model_error:
-                        send_response_data(200, {'ready': False, 'message': str(current_model_error)})
-                elif self.select_generation_runner().endswith('run_qwen_21_reference.py'):
+                if self.select_generation_runner().endswith('run_qwen_21_reference.py'):
                     send_response_data(200, {'ready': False, 'message': 'Qwen Image 2.1 생성기는 폐기되었습니다.'})
                 elif self.select_generation_runner().endswith('run_qwen_2511_three_reference.py'):
                     send_response_data(200,{'ready':False,'message':'Qwen Image Edit 2511 생성기는 폐기되었습니다.'})

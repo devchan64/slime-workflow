@@ -138,6 +138,9 @@ def inspect_registered_preparation_strict(current_working_root, current_profile_
 
 
 def start_registered_preparation(current_working_root, current_profile_name, *, licenses_only=False):
+    if current_profile_name == 'flux-image':
+        from workflow.domains.image.flux_profiles import reject_archived_flux_execution
+        reject_archived_flux_execution()
     import sys
     current_state_root = resolve_model_preparation_root(current_working_root, current_profile_name)
     current_usage_guard = hold_hermes_model_usage_guard(current_working_root) if current_profile_name == 'hermes-model' else None

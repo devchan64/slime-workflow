@@ -1,5 +1,6 @@
 """모델 서비스별 다운로드 이력과 전송량 표시."""
 MODEL_DOWNLOAD_PREFIXES = {
+    'visual-review-licenses': ('HuggingFaceTB/SmolVLM-500M-Instruct/README.md',),
     'flux-report-vision-licenses': ('HuggingFaceTB/SmolVLM-500M-Instruct/README.md',),
     'minimax-h3-image-licenses': ('MiniMaxAI/MiniMax-H3-Image/LICENSE', 'MiniMaxAI/MiniMax-H3-Image/README.md', 'Comfy-Org/MiniMax-H3-Image/README.md', 'unsloth/MiniMax-H3-Image-FP8/README.md', 'unsloth/MiniMax-H3-Image-FP8/LICENSE', 'unsloth/MiniMax-H3-Image-FP8/NOTICE'),
     'minimax-h3-ref2va-licenses': ('MiniMaxAI/MiniMax-H3/LICENSE', 'MiniMaxAI/MiniMax-H3/README.md',
@@ -43,6 +44,7 @@ MODEL_LICENSE_PROFILES = {
     'music-heartmula': 'heartmula-model', 'sfx-dasheng-audiogen': 'dasheng-model',
     'minimax-h3-ref2va-licenses': 'minimax-h3-ref2va', 'minimax-h3-image-licenses': 'minimax-h3-image-licenses',
     'minimax-h3-i2v-licenses': 'minimax-h3-i2v-licenses',
+    'visual-review-licenses': 'visual-review-licenses',
     'flux-report-vision-licenses': 'flux-report-vision-licenses',
 }
 

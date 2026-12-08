@@ -5,7 +5,7 @@ from pathlib import Path
 
 from workflow.common.model_backup_inventory import inventory_model_tree
 from workflow.common.model_visual_migration import _scan_no_links
-from workflow.domains.image.flux_visual_review import resolve_visual_model
+from workflow.domains.image.visual_review import resolve_visual_model
 from workflow.domains.trellis_experiment.offline_loader import resolve_trellis_model
 
 

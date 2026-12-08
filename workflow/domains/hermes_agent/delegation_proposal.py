@@ -59,8 +59,8 @@ def parse_hermes_image_proposal(current_answer_text):
         raise ValueError('생성기 명시 여부 형식 오류')
     current_service_name=current_proposal_record.get('service','flux-image')
     from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
-    if not isinstance(current_service_name,str) or current_service_name not in (*FLUX_IMAGE_PROFILE_RECORDS,'flux-expression'):
-        raise ValueError('지원하는 FLUX 이미지 프로필이 아닙니다.')
+    if not isinstance(current_service_name,str) or current_service_name not in (*FLUX_IMAGE_PROFILE_RECORDS,'flux-expression','minimax-h3-image'):
+        raise ValueError('지원하는 이미지 생성기 프로필이 아닙니다.')
     if current_service_name == 'flux-mannequin':
         raise ValueError('FLUX 마네킨 생성기는 폐기되었습니다. MiniMax H3 마네킨 생성기를 이용하세요.')
     prompt = current_proposal_record['prompt']

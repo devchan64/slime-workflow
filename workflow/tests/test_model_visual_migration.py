@@ -3,7 +3,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from workflow.common.model_visual_migration import copy_visual_model, copy_published_model
-from workflow.domains.image.flux_visual_review import resolve_visual_model
+from workflow.domains.image.visual_review import resolve_visual_model
 from workflow.domains.trellis_experiment.offline_loader import TRELLIS_ID, TRELLIS_REVISION, resolve_trellis_model
 
 

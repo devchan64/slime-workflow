@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from workflow.domains.image.flux_visual_review import MODEL_ID, REVISION, resolve_visual_model
+from workflow.domains.image.visual_review import MODEL_ID, REVISION, resolve_visual_model
 
 
 class VisualModelLocationTest(unittest.TestCase):
@@ -13,6 +13,7 @@ class VisualModelLocationTest(unittest.TestCase):
             new = root / 'models' / 'flux-report-vision'
             new.mkdir(parents=True)
             old = root / 'flux-report-vision'
+            old.mkdir()
             (new / 'config.json').write_text('{}')
             (new / 'model.safetensors').write_bytes(b'model')
             self.assertEqual(resolve_visual_model(root), old)
@@ -29,4 +30,4 @@ class VisualModelLocationTest(unittest.TestCase):
             elsewhere = root / 'elsewhere'
             elsewhere.mkdir()
             (root / 'models').symlink_to(elsewhere, target_is_directory=True)
-            self.assertEqual(resolve_visual_model(root), root / 'flux-report-vision')
+            self.assertEqual(resolve_visual_model(root), root / 'visual-review-smolvlm-500m')

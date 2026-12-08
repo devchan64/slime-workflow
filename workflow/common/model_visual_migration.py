@@ -7,7 +7,7 @@ import stat
 from datetime import datetime, timezone
 
 from workflow.common.model_backup_inventory import inventory_model_tree
-from workflow.domains.image.flux_visual_review import MODEL_ID, REVISION
+from workflow.domains.image.visual_review import MODEL_ID, REVISION
 
 
 def _scan_no_links(root):

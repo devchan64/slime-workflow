@@ -9,3 +9,11 @@ FLUX_IMAGE_PROFILE_RECORDS = {
     'flux-building': ('건물', '첫 참조에 건물 배치 가이드를 선택하고 용도와 재질을 설명하세요.', 768, 768, 1),
     'flux-seamless': ('심리스 타일', '전역 주기 어텐션과 순환 VAE로 생성하고 3×3으로 확인합니다. 새 작업은 512×512 무참조만 지원합니다.', 512, 512, 0),
 }
+
+
+ARCHIVED_FLUX_SERVICES = frozenset((*FLUX_IMAGE_PROFILE_RECORDS, 'flux-expression'))
+FLUX_RETIREMENT_MESSAGE = 'FLUX 이미지 생성기는 폐기되었습니다. 기존 이력은 조회할 수 있습니다. 새 작업은 MiniMax H3 생성기를 이용하세요.'
+
+
+def reject_archived_flux_execution():
+    raise ValueError(FLUX_RETIREMENT_MESSAGE)

@@ -54,6 +54,12 @@ def target_parts(root, name):
         if len(existing) > 1:
             raise ValueError('이전 경로와 새 경로가 모두 존재해 모델 설치본을 결정할 수 없습니다.')
         return existing[0] if existing else flat
+    if name == 'catalog-flux-report-vision':
+        canonical = ('visual-review-smolvlm-500m',)
+        existing = [parts for parts in (nested, flat, canonical) if _checked_path(root, parts).exists()]
+        if len(existing) > 1:
+            raise ValueError('시각 검수 모델 설치본이 여러 경로에 존재합니다.')
+        return existing[0] if existing else canonical
     nested_path = _checked_path(root, nested)
     flat_path = _checked_path(root, flat)
     if nested_path.exists() and flat_path.exists():

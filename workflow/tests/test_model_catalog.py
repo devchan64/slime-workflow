@@ -34,15 +34,12 @@ class CatalogTest(unittest.TestCase):
             path.symlink_to(Path(directory)/'missing')
             self.assertIsNone(read_external_weight_survey(path))
 
-    def test_retired_wan21_entries_and_flux_upsampler_provenance(self):
+    def test_retired_wan21_and_flux_entries(self):
         entries = {item['id']: item for item in read_catalog()['components']}
         for identifier in ('wan-fun-21', 'wan21-i2v-assets', 'wan21-t2v-assets', 'wan-move'):
             self.assertNotIn(identifier, entries)
         self.assertIn('wan-21-vae', entries)  # Wan 2.2 services still share it.
-        pup = entries['flux-klein-prompt-upsampler']
-        self.assertEqual(pup['source'], 'black-forest-labs/flux-3-image-klein-pup')
-        self.assertIsNone(pup['revision'])
-        self.assertIn('로컬 README', pup['usage_note'])
+        self.assertNotIn('flux-klein-prompt-upsampler', entries)
 
     def test_animationgpt_declares_primary_weight_source_only(self):
         from workflow.common.animationgpt_model_download import REVISION, URL
@@ -216,7 +213,7 @@ class CatalogTest(unittest.TestCase):
             with patch('workflow.common.model_backup_service.list_backup_models', side_effect=ValueError('no config')), \
                     patch('workflow.common.model_catalog.DEFAULT_MODEL_ROOT', root):
                 result = catalog_overview(read_catalog(), include_manifests=False)
-            item = next(x for x in result['components'] if x['declaration']['id'] == 'flux-report-vision')
+            item = next(x for x in result['components'] if x['declaration']['id'] == 'visual-review-smolvlm-500m')
             original = next(x for x in item['alternate_installations'] if x.get('retained_original'))
             self.assertEqual(original['storage_observation']['logical_bytes'], 5)
             self.assertNotIn('safe_to_delete', original)
@@ -299,7 +296,7 @@ class CatalogTest(unittest.TestCase):
         kimodo = next(item for item in result['components'] if item['declaration']['id'] == 'kimodo')
         self.assertEqual(kimodo['observation']['files'], 1)
         self.assertEqual(result['unclassified'][0]['path'], 'unregistered')
-        self.assertIsNone(next(item for item in result['components'] if item['declaration']['id'] == 'flux-klein')['observation'])
+        self.assertIsNone(next(item for item in result['components'] if item['declaration']['id'] == 'hermes-coding')['observation'])
 
     def test_rejects_duplicate_and_escaping_paths(self):
         base = read_catalog()
@@ -318,7 +315,7 @@ class CatalogTest(unittest.TestCase):
 
     def test_optional_service_is_registered_and_must_be_related(self):
         catalog = read_catalog()
-        visual = next(item for item in catalog['components'] if item['id'] == 'flux-report-vision')
+        visual = next(item for item in catalog['components'] if item['id'] == 'visual-review-smolvlm-500m')
         self.assertIn('hermes-agent', visual['optional_services'])
         visual['optional_services'] = ['unrelated-service']
         with self.assertRaises(ValueError):
@@ -350,8 +347,8 @@ class CatalogTest(unittest.TestCase):
 
     def test_version_identity_is_declared_separately_from_installation(self):
         result = catalog_overview(read_catalog(), {'models': []}, include_manifests=False)
-        flux = next(item for item in result['components'] if item['declaration']['id'] == 'flux-klein')
-        version = flux['declared_version']
+        model = next(item for item in result['components'] if item['declaration']['id'] == 'hermes-coding')
+        version = model['declared_version']
         self.assertIn(version['source'], version['id'])
         self.assertIn(version['revision'], version['id'])
         self.assertEqual(version['installation_match'], 'unknown')
@@ -359,11 +356,9 @@ class CatalogTest(unittest.TestCase):
         self.assertIsNone(unknown['declared_version'])
 
     def test_declared_pins_match_consumers(self):
-        from generators.image.flux_model_prepare import FLUX_MODEL_REPOSITORY, FLUX_MODEL_REVISION
         from workflow.common.hermes_model_download import HERMES_MODEL_REVISION
         components = {item['id']: item for item in read_catalog()['components']}
-        self.assertEqual((components['flux-klein']['source'], components['flux-klein']['revision']),
-                         (FLUX_MODEL_REPOSITORY, FLUX_MODEL_REVISION))
+        self.assertNotIn('flux-klein', components)
         self.assertEqual(components['hermes-coding']['revision'], HERMES_MODEL_REVISION)
 
     def test_overview_keeps_backup_only_and_unknown_unclassified(self):

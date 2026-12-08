@@ -92,7 +92,7 @@ GUI와 CLI는 공용 명령 게이트웨이, 작업 서비스, GPU 대기열과 
 
 ## 주요 기능
 
-- **이미지**: [FLUX 이미지 생성기](docs/flux-image-generators.md)는 일반 이미지, 캐릭터, 빌보드, 소품, 식생, 건물, 심리스 타일과 표정 작업을 다룬다. 현행 8종의 MiniMax 대체 경로는 [FLUX 폐기 준비 문서](docs/flux-image-retirement-plan.md)에 정리했다. 마네킨은 이미 폐기됐다. 생성 결과의 품질과 반복 경계는 직접 검수한다.
+- **이미지** 생성은 MiniMax H3를 사용한다. FLUX 9종은 아카이브로 전환했다. [용도별 대체 화면과 기존 이력](docs/flux-image-retirement-plan.md)
 - **모션**: [Kimodo 사용 설명](generators/kimodo/README.md)은 텍스트 모션 생성과 SOMA 렌더·포즈 출력을 설명한다.
 - **음악·효과음·영상**: `generators/`의 해당 생성기별 README와 워크플로우 화면에서 준비 및 실행 조건을 확인한다.
 - **검수·편집**: [공통 검수 절차](docs/asset-review.md)와 [워크플로우 소스 구조](workflow/README.md)를 참고한다. 맵·타일은 에셋 저장소의 등록 원본을 검증해 직접 읽는다.

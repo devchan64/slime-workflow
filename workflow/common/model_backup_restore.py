@@ -51,6 +51,7 @@ FLATTENED_BACKUP_PREFIXES = {
     ('translategemma-4b',): (('models', 'translategemma-4b'), ('prompt-translation',)),
     ('audio', 'heartmula'): (('models', 'audio', 'heartmula'), ('music', 'music-heartmula')),
     ('audio', 'dasheng-audiogen'): (('models', 'audio', 'dasheng-audiogen'), ('music', 'sfx-dasheng-audiogen')),
+    ('visual-review-smolvlm-500m',): (('flux-report-vision',), ('models', 'flux-report-vision')),
     ('flux-report-vision',): (('models', 'flux-report-vision'),),
 }
 
