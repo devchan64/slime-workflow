@@ -484,7 +484,7 @@ def catalog_overview(catalog=None, listing=None, *, include_manifests=True):
                            'declared_sources': [], 'declared_file_count': None}
         alternate = []
         from workflow.common.model_backup_targets import CATALOG_TARGETS
-        target_name = 'catalog-flux-report-vision' if item['id'] == 'visual-review-smolvlm-500m' else 'catalog-' + item['id']
+        target_name = 'catalog-' + item['id']
         if target_name in CATALOG_TARGETS:
             target_state = observed.get(target_name)
             if target_state is not None:
@@ -521,8 +521,8 @@ def catalog_overview(catalog=None, listing=None, *, include_manifests=True):
                                       'installation_metadata': alternate_metadata,
                                       'restore_record': observed_restore(path),
                                       'storage_observation': survey['entries'].get(path) if survey else None})
-        if item['id'] in ('trellis-dinov2', 'visual-review-smolvlm-500m', 'trellis-image-large') and survey_root == DEFAULT_MODEL_ROOT:
-            retained_name = 'flux-report-vision' if item['id'] == 'visual-review-smolvlm-500m' else item['id']
+        if item['id'] in ('trellis-dinov2', 'trellis-image-large') and survey_root == DEFAULT_MODEL_ROOT:
+            retained_name = item['id']
             retained_path = f".local/model-catalog/retained/{retained_name}/original"
             retained = DEFAULT_MODEL_ROOT.parent / retained_path
             if retained.is_dir() and not retained.is_symlink():

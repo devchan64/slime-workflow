@@ -24,7 +24,7 @@ test('snapshot integrity verification keeps its target when restored', () => {
 });
 
 test('legacy verification keeps its target after reload', () => {
-  const request = {command: 'backup-verify', payload: {model: 'catalog-flux-report-vision', target: 'legacy', request_id: 'c'.repeat(32)}};
+  const request = {command: 'backup-verify', payload: {model: 'catalog-trellis-image-large', target: 'legacy', request_id: 'c'.repeat(32)}};
   assert.deepEqual(readPendingBackupRequest({getItem: () => JSON.stringify(request)}), request);
   assert.equal(validateBackupReceipt(request, {job_id: 'c'.repeat(32), model: request.payload.model, operation: 'verify', status: 'running', target: 'legacy'}).target, 'legacy');
 });

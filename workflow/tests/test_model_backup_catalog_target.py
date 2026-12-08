@@ -504,8 +504,8 @@ class CatalogBackupTargetTest(unittest.TestCase):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             source, backup = root / 'local', root / 'backup'
-            model = source / 'models/flux-report-vision'
-            legacy = backup / 'flux-report-vision'
+            model = source / 'models/trellis-image-large'
+            legacy = backup / 'trellis-image-large'
             model.mkdir(parents=True); legacy.mkdir(parents=True)
             (model / 'weights').write_bytes(b'weights')
             (legacy / 'weights').write_bytes(b'weights')
@@ -514,7 +514,7 @@ class CatalogBackupTargetTest(unittest.TestCase):
                 start_backup_job('unregistered', target='legacy', state_root=root / 'state')
             with (root / 'worker.lock').open('a') as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX)
-                arguments = ['worker', '--model', 'catalog-flux-report-vision', '--target', 'legacy',
+                arguments = ['worker', '--model', 'catalog-trellis-image-large', '--target', 'legacy',
                              '--job-id', job_id, '--state-root', str(root), '--status-path', str(root / 'status.json'),
                              '--lock-fd', str(os.dup(lock.fileno()))]
                 with patch('sys.argv', arguments), patch('workflow.common.model_backup_service.read_backup_roots', return_value=(source, backup, None)):
@@ -527,25 +527,24 @@ class CatalogBackupTargetTest(unittest.TestCase):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             source, backup = root / 'local', root / 'backup'
-            model = source / 'models/flux-report-vision'
-            legacy = backup / 'flux-report-vision'
+            model = source / 'models/trellis-image-large'
+            legacy = backup / 'trellis-image-large'
             model.mkdir(parents=True); legacy.mkdir(parents=True)
             (model / 'weights').write_bytes(b'weights')
             (legacy / 'weights').write_bytes(b'weights')
             config = root / 'config.json'
             config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
-            old = compare_backup_model('catalog-flux-report-vision', config, hash_content=True, target='legacy')
+            old = compare_backup_model('catalog-trellis-image-large', config, hash_content=True, target='legacy')
             self.assertEqual(old['target'], 'legacy')
             self.assertEqual(old['files'][0]['status'], 'verified')
-            current = compare_backup_model('catalog-flux-report-vision', config, target='canonical')
+            current = compare_backup_model('catalog-trellis-image-large', config, target='canonical')
             self.assertEqual(current['files'][0]['status'], 'missing')
             (source / 'unregistered').mkdir()
             with self.assertRaises(ValueError):
                 compare_backup_model('unregistered', config, target='legacy')
 
     def test_nested_target_snapshot_and_restore(self):
-        for target, name in [('catalog-flux-report-vision', 'flux-report-vision'),
-                             ('catalog-trellis-dinov2', 'trellis-dinov2'),
+        for target, name in [('catalog-trellis-dinov2', 'trellis-dinov2'),
                              ('catalog-trellis-image-large', 'trellis-image-large'),
                              ('catalog-hermes-coding', 'hermes-coding'),
                              ('catalog-writer-agent', 'qwen3-embedding-0.6b')]:
@@ -583,7 +582,7 @@ class CatalogBackupTargetTest(unittest.TestCase):
             source.mkdir(); backup.mkdir(); outside.mkdir()
             (source / 'models').symlink_to(outside, target_is_directory=True)
             with self.assertRaises(ValueError):
-                sync_snapshot('catalog-flux-report-vision', 'a' * 32, roots=(source, backup, None))
+                sync_snapshot('catalog-trellis-image-large', 'a' * 32, roots=(source, backup, None))
 
     def test_verified_manifest_is_declaration_not_live_hash_check(self):
         with TemporaryDirectory() as temporary:

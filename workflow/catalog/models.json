@@ -172,7 +172,10 @@
       "path": "qwen3.8-27b-iq4-xs",
       "services": [
         "hermes-model",
-        "writer-agent"
+        "writer-agent",
+        "hermes-agent",
+        "minimax-h3-image",
+        "minimax-h3-i2v"
       ],
       "source": "unsloth/Qwen3.8-27B-GGUF",
       "revision": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9",
@@ -196,7 +199,12 @@
           }
         ]
       },
-      "usage_note": "Hermes와 작가 AI가 공유하는 Unsloth UD-IQ4_XS 제3자 양자화본이다. 고정 해시 일치는 배포 파일과의 동일성이지 안전성 검증이 아니다."
+      "usage_note": "Hermes와 작가 AI가 공유하는 Unsloth UD-IQ4_XS 제3자 양자화본이다. 고정 해시 일치는 배포 파일과의 동일성이지 안전성 검증이 아니다. 시각 검수는 같은 리비전의 mmproj-F16.gguf를 함께 사용한다.",
+      "optional_services": [
+        "hermes-agent",
+        "minimax-h3-image",
+        "minimax-h3-i2v"
+      ]
     },
     {
       "id": "qwen3-8-27b-dflash2",
@@ -1301,45 +1309,6 @@
         ]
       },
       "usage_note": "제작자 방식 CPU 실행의 FP32 텐서 351개를 FP16으로 변환한 값이 Kijai 고정 배포본의 같은 이름 텐서와 일치했다. 그 배포본은 MIT를 선언하고 제작자 저장소를 연결한다. 이 비교는 FP32 가중치의 최초 출처나 FP16에서 손실된 값의 일치를 증명하지 않는다. FLAN-T5와 실행 환경은 별도다."
-    },
-    {
-      "id": "visual-review-smolvlm-500m",
-      "label": "시각 검수 · SmolVLM-500M-Instruct",
-      "kind": "model",
-      "path": "visual-review-smolvlm-500m",
-      "services": [
-        "hermes-agent",
-        "minimax-h3-image",
-        "minimax-h3-i2v"
-      ],
-      "source": "HuggingFaceTB/SmolVLM-500M-Instruct",
-      "revision": "753c1752602b5e739af7a7fa6947a635051897a3",
-      "license_download": {
-        "profiles": [
-          "visual-review-licenses",
-          "flux-report-vision-licenses"
-        ],
-        "license": "apache-2.0",
-        "files": [
-          {
-            "path": "README.md",
-            "size": 9918,
-            "sha256": "8465c1a46b0db5d5d0d0945df04032d1b405bb2fa12cdab3da1652bd75fca4b9"
-          },
-          {
-            "path": "LICENSE.apache-2.0.txt",
-            "size": 11358,
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-          }
-        ]
-      },
-      "optional_services": [
-        "hermes-agent",
-        "minimax-h3-image",
-        "minimax-h3-i2v"
-      ],
-      "usage_note": "이미지의 피사체·구도 설명, 참조 이미지와 결과 비교, 영상 표본 프레임 관찰에 사용한다. Hermes가 검수 보고서를 작성할 때 선택적으로 호출한다."
     },
     {
       "id": "trellis-image-large",

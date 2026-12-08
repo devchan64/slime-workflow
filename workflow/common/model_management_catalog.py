@@ -2,7 +2,6 @@
 
 MODEL_PREPARATION_SERVICES = (
     ('AnimationGPT · 모델 파일', 'animationgpt'),
-    ('시각 검수 · SmolVLM-500M 라이선스 문서', 'visual-review-licenses'),
     ('Qwen3.8 27B IQ4_XS · Hermes·작가 AI', 'hermes-model'),
     ('Qwen Image 2.1', 'prop-generator'),
     ('Qwen 2.1 표정 LoRA', 'expression-lora'),

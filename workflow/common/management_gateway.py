@@ -42,13 +42,9 @@ MANAGEMENT_SERVICE_ROUTES['minimax-h3-ref2va-licenses'] = '/minimax-h3-ref2va-li
 MANAGEMENT_SERVICE_COMMANDS['minimax-h3-ref2va-licenses'] = ('model-status', 'prepare')
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-image-licenses'] = '/minimax-h3-image-licenses'
 MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image-licenses'] = ('model-status', 'prepare')
-MANAGEMENT_SERVICE_ROUTES['visual-review-licenses'] = '/visual-review-licenses'
-MANAGEMENT_SERVICE_ROUTES['flux-report-vision-licenses'] = '/flux-report-vision-licenses'
-MANAGEMENT_SERVICE_COMMANDS['visual-review-licenses'] = ('model-status', 'prepare')
-MANAGEMENT_SERVICE_COMMANDS['flux-report-vision-licenses'] = ('model-status', 'prepare')
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-i2v-licenses'] = '/minimax-h3-i2v-licenses'
 MANAGEMENT_SERVICE_COMMANDS['minimax-h3-i2v-licenses'] = ('model-status', 'prepare')
-LICENSE_ONLY_SERVICES = ('minimax-h3-ref2va-licenses', 'minimax-h3-image-licenses', 'minimax-h3-i2v-licenses', 'visual-review-licenses', 'flux-report-vision-licenses')
+LICENSE_ONLY_SERVICES = ('minimax-h3-ref2va-licenses', 'minimax-h3-image-licenses', 'minimax-h3-i2v-licenses')
 for _wan21_assets_service in ('wan21-t2v-assets', 'wan21-i2v-assets', 'wan21-i2v-attack-lora'):
     MANAGEMENT_SERVICE_ROUTES[_wan21_assets_service] = '/' + _wan21_assets_service
     MANAGEMENT_SERVICE_COMMANDS[_wan21_assets_service] = ('model-status', 'prepare')
@@ -433,8 +429,6 @@ MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-int8-encoder']='MiniMax 공유 INT8 
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-image-licenses']='MiniMax H3 Image 공식 라이선스 문서 준비와 SHA-256 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-ref2va-licenses']='MiniMax H3 Ref2VA 공식·Turbo 라이선스 문서 준비와 SHA-256 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-i2v-licenses']='MiniMax H3 공유 VAE·Turbo 라이선스 문서 준비와 SHA-256 검증'
-MANAGEMENT_COMMAND_DESCRIPTIONS['visual-review-licenses']='시각 관찰 모델 라이선스 문서 준비와 SHA-256 검증'
-MANAGEMENT_COMMAND_DESCRIPTIONS['flux-report-vision-licenses']='시각 관찰 모델 라이선스 문서 준비와 SHA-256 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['wan21-t2v-assets']='폐기 · Wan 2.1 T2V 모델 상태 기록 조회 · 새 준비 차단'
 MANAGEMENT_COMMAND_DESCRIPTIONS['wan21-i2v-assets']='폐기 · Wan 2.1 I2V 모델 상태 기록 조회 · 새 준비 차단'
 MANAGEMENT_COMMAND_DESCRIPTIONS['wan21-i2v-attack-lora']='폐기 · Wan 2.1 공격 LoRA 상태 기록 조회 · 새 준비 차단'
@@ -518,7 +512,7 @@ def execute_management_command(service_command_name, operation_command_name, com
             result = {'ready': ready, 'preparation_status': preparation, 'can_prepare': preparation != 'unknown', 'message': 'FP16·FLAN-T5 Base·제작자 가중치 해시 검증 기록 확인 · 실행 환경은 별도' if ready else 'FP16·FLAN-T5 Base 또는 제작자 가중치 준비 필요 · 실행 환경은 별도'}
             return send_management_json_response(gateway_request_handler, 200, add_license_status(result, 'animationgpt'))
         if service_command_name == 'hermes-model':
-            from workflow.common.hermes_model_download import WORKFLOW_ROOT_DIRECTORY, inspect_hermes_model_files
+            from workflow.common.hermes_model_download import WORKFLOW_ROOT_DIRECTORY, inspect_hermes_model_files, inspect_qwen_projector
             from workflow.common.model_prepare_process import inspect_registered_preparation_strict, start_registered_preparation
             from workflow.common.management_transport import send_management_json_response
             from workflow.common.model_licenses import add_license_status, license_preparation_needed
@@ -531,10 +525,12 @@ def execute_management_command(service_command_name, operation_command_name, com
                 raise ValueError('Hermes 모델 준비 상태를 확인할 수 없어 준비 요청을 보류합니다.')
             if operation_command_name == 'prepare' and current_preparation_status != 'running':
                 licenses_needed = license_preparation_needed('hermes-model')
-                if not current_model_ready or licenses_needed:
-                    current_preparation_status = start_registered_preparation(WORKFLOW_ROOT_DIRECTORY, 'hermes-model', licenses_only=True)['preparation_status'] if current_model_ready else start_registered_preparation(WORKFLOW_ROOT_DIRECTORY, 'hermes-model')['preparation_status']
+                files_ready = current_model_ready and inspect_qwen_projector()
+                if not files_ready or licenses_needed:
+                    current_preparation_status = start_registered_preparation(WORKFLOW_ROOT_DIRECTORY, 'hermes-model', licenses_only=True)['preparation_status'] if files_ready else start_registered_preparation(WORKFLOW_ROOT_DIRECTORY, 'hermes-model')['preparation_status']
             from workflow.domains.hermes_agent.management_observer import inspect_hermes_model_status
             current_model_status = inspect_hermes_model_status(current_model_ready, current_preparation_status)
+            current_model_status['ready'] = current_model_ready and current_model_status['visual_projector_ready']
             return send_management_json_response(gateway_request_handler, 200, add_license_status(current_model_status, 'hermes-model'))
         if service_command_name == 'prompt-translation' and operation_command_name in ('model-status', 'prepare'):
             if operation_command_name == 'model-status' and command_payload_value:

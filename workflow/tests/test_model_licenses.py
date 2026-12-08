@@ -441,28 +441,6 @@ class ModelLicenseTest(unittest.TestCase):
         self.assertTrue(result['license_only'])
         self.assertFalse(result['ready'])
 
-    def test_visual_model_license_matches_pinned_model_and_service(self):
-        import json
-        from unittest.mock import Mock, patch
-        from workflow.common.management_gateway import ManagementCommandGateway
-        from workflow.common.model_catalog import read_catalog
-        from workflow.domains.image.visual_review import MODEL_ID, REVISION
-        from workflow.tests.test_management_gateway import GatewayContractTest
-        item = next(item for item in read_catalog()['components'] if item['id'] == 'visual-review-smolvlm-500m')
-        self.assertEqual((item['source'], item['revision']), (MODEL_ID, REVISION))
-        service = 'visual-review-licenses'
-        self.assertIn(service, item['license_download']['profiles'])
-        gateway = ManagementCommandGateway({service: Mock()})
-        handler = GatewayContractTest().create_request_handler('/management/command', {
-            'service': service, 'command': 'prepare', 'payload': {'action': 'prepare'}})
-        with patch('workflow.common.model_licenses.inspect_model_licenses', return_value='missing'), \
-             patch('workflow.common.model_prepare_process.inspect_registered_preparation', return_value='idle'), \
-             patch('workflow.common.model_prepare_process.start_registered_preparation', return_value={'preparation_status': 'running'}) as start:
-            self.assertTrue(gateway.handle(handler))
-        self.assertEqual(start.call_args.args[1], service)
-        self.assertTrue(start.call_args.kwargs['licenses_only'])
-        self.assertTrue(json.loads(handler.wfile.getvalue())['license_only'])
-
     def test_license_only_cli_uses_registered_gateway_commands(self):
         import contextlib
         import io
@@ -478,8 +456,6 @@ class ModelLicenseTest(unittest.TestCase):
 
     def test_license_progress_identifies_documents_without_weights(self):
         from workflow.common.model_download_progress import matches_model_download
-        self.assertTrue(matches_model_download('flux-report-vision-licenses', 'HuggingFaceTB/SmolVLM-500M-Instruct/README.md'))
-        self.assertFalse(matches_model_download('flux-report-vision-licenses', 'HuggingFaceTB/SmolVLM-500M-Instruct/model.safetensors'))
         self.assertTrue(matches_model_download('minimax-h3-image-licenses', 'MiniMaxAI/MiniMax-H3-Image/LICENSE'))
         self.assertTrue(matches_model_download('minimax-h3-ref2va-licenses', 'lightx2v/Minimax-h3-Turbo/NOTICE'))
         self.assertTrue(matches_model_download('wan22-vace', 'licenses/wan-vace/wan-vace-official/LICENSE.apache-2.0.txt'))

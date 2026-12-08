@@ -38,7 +38,6 @@ class LegacyAliasTest(unittest.TestCase):
             ('translategemma-4b', 'models/translategemma-4b', 'prompt-translation'),
             ('audio/heartmula', 'models/audio/heartmula', 'music/music-heartmula'),
             ('audio/dasheng-audiogen', 'models/audio/dasheng-audiogen', 'music/sfx-dasheng-audiogen'),
-            ('flux-report-vision', 'models/flux-report-vision', 'flux-report-vision'),
         ]
         for flat, nested, legacy in mappings:
             for backup_path in (nested, legacy):
@@ -60,12 +59,12 @@ class LegacyAliasTest(unittest.TestCase):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             source, backup = root / 'local', root / 'backup'
-            target = source / 'models/flux-report-vision/weight'
+            target = source / 'models/trellis-image-large/weight'
             target.parent.mkdir(parents=True)
-            (backup / 'models/flux-report-vision').mkdir(parents=True)
+            (backup / 'models/trellis-image-large').mkdir(parents=True)
             external = root / 'external'
             external.write_bytes(b'known')
-            link = backup / 'models/flux-report-vision/weight'
+            link = backup / 'models/trellis-image-large/weight'
             link.symlink_to(external)
             config = root / 'config.json'
             config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
@@ -85,9 +84,9 @@ class LegacyAliasTest(unittest.TestCase):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             source, backup = root / 'local', root / 'backup'
-            target = source / 'models/flux-report-vision'
+            target = source / 'models/trellis-image-large'
             target.mkdir(parents=True)
-            legacy = backup / 'flux-report-vision'
+            legacy = backup / 'trellis-image-large'
             legacy.mkdir(parents=True)
             (legacy / 'config.json').write_bytes(b'wrong')
             config = root / 'backup.json'
@@ -110,9 +109,9 @@ class LegacyAliasTest(unittest.TestCase):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             source, backup = root / 'local', root / 'backup'
-            target = source / 'models/flux-report-vision'
+            target = source / 'models/trellis-image-large'
             target.mkdir(parents=True)
-            legacy = backup / 'flux-report-vision'
+            legacy = backup / 'trellis-image-large'
             legacy.mkdir(parents=True)
             content = b'{"model_type":"example"}'
             (legacy / 'config.json').write_bytes(content)
@@ -164,9 +163,9 @@ class LegacyAliasTest(unittest.TestCase):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             source, backup = root / 'local', root / 'backup'
-            target_root = source / 'models/flux-report-vision'
+            target_root = source / 'models/trellis-image-large'
             target_root.mkdir(parents=True)
-            legacy = backup / 'flux-report-vision'
+            legacy = backup / 'trellis-image-large'
             legacy.mkdir(parents=True)
             content = b'known model weights'
             (legacy / 'weights.bin').write_bytes(content)
@@ -190,9 +189,9 @@ class LegacyAliasTest(unittest.TestCase):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             source, backup = root / 'local', root / 'backup'
-            target_root = source / 'models/flux-report-vision'
+            target_root = source / 'models/trellis-image-large'
             target_root.mkdir(parents=True)
-            legacy = backup / 'flux-report-vision'
+            legacy = backup / 'trellis-image-large'
             legacy.mkdir(parents=True)
             (legacy / 'weights.bin').write_bytes(b'not the expected weights')
             config = root / 'config.json'
@@ -212,10 +211,10 @@ class LegacyAliasTest(unittest.TestCase):
             base = Path(temporary)
             source = base / 'models'
             backup = base / 'backup'
-            target = source / 'models/flux-report-vision/model.bin'
+            target = source / 'models/trellis-image-large/model.bin'
             target.parent.mkdir(parents=True)
-            (backup / 'flux-report-vision').mkdir(parents=True)
-            (backup / 'flux-report-vision/model.bin').write_bytes(b'original')
+            (backup / 'trellis-image-large').mkdir(parents=True)
+            (backup / 'trellis-image-large/model.bin').write_bytes(b'original')
             config = base / 'config.json'
             config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
             with patch('workflow.common.model_backup_restore.CONFIG_PATH', config):

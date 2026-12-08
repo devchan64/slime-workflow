@@ -5,19 +5,16 @@ from pathlib import Path
 
 from workflow.common.model_backup_inventory import inventory_model_tree
 from workflow.common.model_visual_migration import _scan_no_links
-from workflow.domains.image.visual_review import resolve_visual_model
 from workflow.domains.trellis_experiment.offline_loader import resolve_trellis_model
 
 
 def retain_published_original(root, name):
-    resolvers = {'flux-report-vision': resolve_visual_model, 'trellis-image-large': resolve_trellis_model}
-    if name not in resolvers:
+    if name != 'trellis-image-large':
         raise ValueError('지원하지 않는 모델입니다.')
     root = Path(root)
     source = root / name
     active = root / 'models' / name
-    resolver = resolvers[name]
-    if root.is_symlink() or source.is_symlink() or not source.is_dir() or resolver(root) != active:
+    if root.is_symlink() or source.is_symlink() or not source.is_dir() or resolve_trellis_model(root) != active:
         raise ValueError('원본 또는 게시된 활성 설치본을 확인할 수 없습니다.')
     _scan_no_links(source)
     _scan_no_links(active)
@@ -50,11 +47,7 @@ def retain_published_original(root, name):
     _scan_no_links(active)
     active_after = inventory_model_tree(active, hash_content=True)
     if (not after['complete'] or not active_after['complete'] or before['files'] != after['files']
-            or copied['files'] != active_after['files'] or resolver(root) != active):
+            or copied['files'] != active_after['files'] or resolve_trellis_model(root) != active):
         raise ValueError('원본 또는 활성 설치본이 확인 중 변경됐습니다.')
     os.rename(source, reservation / 'original')
     return record
-
-
-def retain_visual_original(root):
-    return retain_published_original(root, 'flux-report-vision')

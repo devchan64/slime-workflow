@@ -9,7 +9,7 @@ import tempfile
 CONFIG_PATH = Path(__file__).resolve().parents[2] / '.local/hermes/model-backup.json'
 # Existing backup data predates the reorganized installation. This is a
 # one-way lookup alias only; content still has to match the caller's hash.
-LEGACY_BACKUP_PREFIXES = {('models', 'flux-report-vision'): ('flux-report-vision',),
+LEGACY_BACKUP_PREFIXES = {
                           ('models', 'trellis-dinov2'): ('trellis-dinov2',),
                           ('models', 'trellis-image-large'): ('trellis-image-large',),
                           ('models', 'hermes-coding'): ('hermes-agent',),
@@ -51,8 +51,6 @@ FLATTENED_BACKUP_PREFIXES = {
     ('translategemma-4b',): (('models', 'translategemma-4b'), ('prompt-translation',)),
     ('audio', 'heartmula'): (('models', 'audio', 'heartmula'), ('music', 'music-heartmula')),
     ('audio', 'dasheng-audiogen'): (('models', 'audio', 'dasheng-audiogen'), ('music', 'sfx-dasheng-audiogen')),
-    ('visual-review-smolvlm-500m',): (('flux-report-vision',), ('models', 'flux-report-vision')),
-    ('flux-report-vision',): (('models', 'flux-report-vision'),),
 }
 
 
