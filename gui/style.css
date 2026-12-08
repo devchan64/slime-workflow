@@ -1332,3 +1332,13 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent,#a8a5f4
   .sprite-editor-page .sprite-workspace {display:flex;flex-direction:column}
   .sprite-editor-page .sprite-workspace > * {width:100%}
 }
+
+.generation-tile-preview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.generation-tile-preview > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}

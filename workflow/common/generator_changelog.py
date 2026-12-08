@@ -1,5 +1,6 @@
 """생성기 변경 기록의 고정 경로와 날짜별 페이지."""
 from pathlib import Path
+from workflow.common.management_catalog import MINIMAX_IMAGE_PROFILES
 import re
 
 
@@ -33,6 +34,9 @@ GENERATOR_CHANGELOG_PATHS = {
     'wan22-fun-control-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/wan_fun/CHANGELOG.md',
     'kimodo-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/kimodo/CHANGELOG.md',
 }
+for name in MINIMAX_IMAGE_PROFILES:
+    GENERATOR_CHANGELOG_PATHS[f'minimax-h3-{name}-generator'] = WORKFLOW_ROOT_DIRECTORY / 'generators' / f'minimax_h3_{name}' / 'CHANGELOG.md'
+
 for current_flux_profile in ('flux-image','flux-character','flux-mannequin','flux-billboard','flux-prop','flux-vegetation','flux-building','flux-seamless'):
     GENERATOR_CHANGELOG_PATHS[current_flux_profile+'-generator'] = WORKFLOW_ROOT_DIRECTORY/'generators'/current_flux_profile/'CHANGELOG.md'
 

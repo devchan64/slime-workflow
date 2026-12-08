@@ -41,10 +41,14 @@ import VacePage from "./VacePage.jsx";
 import I2VPage from "./I2VPage.jsx";
 import MiniMaxH3Page from "./MiniMaxH3Page.jsx";
 import MiniMaxH3Ref2VAPage from "./MiniMaxH3Ref2VAPage.jsx";
+import {minimaxProfiles} from './minimaxProfiles.mjs';
 import MiniMaxH3ImagePage from "./MiniMaxH3ImagePage.jsx";
 import MiniMaxImageHistoryPage from "./MiniMaxImageHistoryPage.jsx";
 const RetiredFluxMannequinPage = () => <article className="generator-page-common"><h1>FLUX 마네킨 생성기 폐기</h1><p>이 생성기의 신규 생성과 재개는 중단되었습니다.</p><p><a href="/management/frame/minimax-h3-mannequin-generator/">MiniMax H3 마네킨 생성기</a> · <a href="/management/frame/flux-image-history/?service=flux-mannequin">기존 FLUX 마네킨 이력</a></p></article>;
 const MiniMaxH3MannequinPage = props => <MiniMaxH3ImagePage {...props} mannequin/>;
+const minimaxProfilePages = Object.fromEntries(Object.keys(minimaxProfiles).map(profile => [
+  'minimax-h3-'+profile+'-generator', props => <MiniMaxH3ImagePage {...props} profile={profile}/>
+]));
 const MiniMaxH3BuildingPage = props => <MiniMaxH3ImagePage {...props} building/>;
 import {Wan21T2VPage,Wan21I2VPage} from "./Wan21VideoPage.jsx";
 import AnimatePage from "./AnimatePage.jsx";
@@ -92,6 +96,7 @@ import {createRoot} from "react-dom/client";
 import {AssistantRuntimeProvider, ThreadPrimitive, MessagePrimitive, useAuiState, useExternalStoreRuntime} from "@assistant-ui/react";
 
 const embeddedGenerators={
+  ...minimaxProfilePages,
   "wan22-vace-generator":VacePage,"wan22-i2v-generator":I2VPage,"minimax-h3-i2v-generator":MiniMaxH3Page,"minimax-h3-ref2va-generator":MiniMaxH3Ref2VAPage,"minimax-h3-image-generator":MiniMaxH3ImagePage,"minimax-h3-building-generator":MiniMaxH3BuildingPage,"minimax-h3-mannequin-generator":MiniMaxH3MannequinPage,"wan21-t2v-generator":Wan21T2VPage,"wan21-i2v-generator":Wan21I2VPage,"wan22-animate2-generator":AnimatePage,
   "sfx-dasheng-audiogen":SoundEffectPage,"music-heartmula":HeartmulaPage,
   "dwpose-generator":DwposePage,"prompt-translation":TranslationPage,"writer-agent":WriterPage,
@@ -1164,6 +1169,7 @@ const pages = {
   "/management/frame/minimax-h3-i2v-generator": MiniMaxH3Page,
   "/management/frame/minimax-h3-ref2va-generator": MiniMaxH3Ref2VAPage,
   "/management/frame/minimax-h3-image-history": MiniMaxImageHistoryPage,
+  ...Object.fromEntries(Object.entries(minimaxProfilePages).map(([name,page]) => ["/management/frame/"+name,page])),
   "/management/frame/minimax-h3-image-generator": MiniMaxH3ImagePage,
   "/management/frame/minimax-h3-building-generator": MiniMaxH3BuildingPage,
   "/management/frame/minimax-h3-mannequin-generator": MiniMaxH3MannequinPage,
