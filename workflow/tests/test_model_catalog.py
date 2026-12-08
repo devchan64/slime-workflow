@@ -207,13 +207,13 @@ class CatalogTest(unittest.TestCase):
             project = Path(directory)
             root = project / '.model'
             root.mkdir()
-            retained = project / '.local/model-catalog/retained/flux-report-vision/original'
+            retained = project / '.local/model-catalog/retained/trellis-image-large/original'
             retained.mkdir(parents=True)
             (retained / 'weight').write_bytes(b'model')
             with patch('workflow.common.model_backup_service.list_backup_models', side_effect=ValueError('no config')), \
                     patch('workflow.common.model_catalog.DEFAULT_MODEL_ROOT', root):
                 result = catalog_overview(read_catalog(), include_manifests=False)
-            item = next(x for x in result['components'] if x['declaration']['id'] == 'visual-review-smolvlm-500m')
+            item = next(x for x in result['components'] if x['declaration']['id'] == 'trellis-image-large')
             original = next(x for x in item['alternate_installations'] if x.get('retained_original'))
             self.assertEqual(original['storage_observation']['logical_bytes'], 5)
             self.assertNotIn('safe_to_delete', original)
@@ -315,7 +315,7 @@ class CatalogTest(unittest.TestCase):
 
     def test_optional_service_is_registered_and_must_be_related(self):
         catalog = read_catalog()
-        visual = next(item for item in catalog['components'] if item['id'] == 'visual-review-smolvlm-500m')
+        visual = next(item for item in catalog['components'] if item['id'] == 'hermes-coding')
         self.assertIn('hermes-agent', visual['optional_services'])
         visual['optional_services'] = ['unrelated-service']
         with self.assertRaises(ValueError):

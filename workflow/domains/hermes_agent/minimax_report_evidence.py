@@ -135,13 +135,13 @@ def observe_minimax_result(directory, evidence, *, runner=None, lock_fd=None, me
         from workflow.common.host_memory_guard import read_memory_field_kib
         memory_reader = lambda: read_memory_field_kib('/proc/meminfo', 'MemAvailable')
     def ensure_memory():
-        if memory_reader() < 10 * 1024 * 1024:
+        if memory_reader() < 20 * 1024 * 1024:
             raise RuntimeError('시각 분석에 필요한 시스템 메모리 여유가 부족해 대기 중입니다.')
     def run(args, timeout):
         # GPU 작업과 함께 실행되는 CPU 검수는 낮은 우선순위로 실행한다.
         nice = Path('/usr/bin/nice')
         command = [str(nice), '-n', '10', *args] if nice.is_file() else args
-        return runner(command, capture_output=True, text=True, check=True, timeout=timeout,
+        return runner(command, capture_output=True, text=True, check=True, timeout=timeout, cwd=root,
                       **({'pass_fds': lock_fd if isinstance(lock_fd, tuple) else (lock_fd,)} if lock_fd is not None else {}))
     observations = []
     with tempfile.TemporaryDirectory(prefix='minimax-report-frames-') as temporary:
@@ -178,10 +178,10 @@ def observe_minimax_result(directory, evidence, *, runner=None, lock_fd=None, me
         for marker, path, digest in targets:
             ensure_memory()
             try:
-                args = [str(root / '.venv/bin/python'), str(root / 'workflow/domains/image/visual_review.py'), str(path), digest]
+                args = [str(root / '.venv/bin/python'), '-m', 'workflow.domains.image.visual_review', str(path), digest]
                 if marker['source'] == 'reference_comparison':
                     args.extend([str(directory / f"reference-{marker['reference_index']}.png"), marker['reference_sha256']])
-                result = run(args, 180)
+                result = run(args, 360)
                 observation = json.loads(result.stdout)
                 if not isinstance(observation, dict) or observation.get('image_sha256') != digest or not isinstance(observation.get('observation'), str):
                     raise ValueError('시각 관찰 응답 오류')

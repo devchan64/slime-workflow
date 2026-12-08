@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 def inspect_hermes_model_status(current_model_ready=None, current_preparation_status=None):
     """기존 모델 관리와 같은 준비 판정을 읽는다. 모델을 적재하지 않는다."""
-    from workflow.common.hermes_model_download import WORKFLOW_ROOT_DIRECTORY, inspect_hermes_model_files
+    from workflow.common.hermes_model_download import WORKFLOW_ROOT_DIRECTORY, inspect_hermes_model_files, inspect_qwen_projector
     from workflow.common.model_prepare_process import inspect_registered_preparation_strict
     from workflow.domains.hermes_agent.service import validate_hermes_runtime_ready
     if current_model_ready is None:
@@ -31,7 +31,10 @@ def inspect_hermes_model_status(current_model_ready=None, current_preparation_st
         current_status_message = '모델 준비 상태 확인 불가 · 상태 기록을 확인'
     elif current_preparation_status == 'failed':
         current_status_message += ' · 다운로드 실패: 준비 로그 확인 후 재시도'
-    return {'ready': current_model_ready, 'generation_ready': current_runtime_ready, 'message': current_status_message, 'preparation_status': current_preparation_status}
+    projector_ready = inspect_qwen_projector()
+    if current_model_ready and not projector_ready:
+        current_status_message += ' · 시각 검수 프로젝터 준비 필요'
+    return {'visual_projector_ready': projector_ready, 'ready': current_model_ready, 'generation_ready': current_runtime_ready, 'message': current_status_message, 'preparation_status': current_preparation_status}
 
 
 def read_hermes_generator_snapshot():

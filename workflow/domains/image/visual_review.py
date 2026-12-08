@@ -1,90 +1,126 @@
-"""격리된 CPU 프로세스에서 결과 이미지와 참조 이미지의 시각 관찰을 생성한다."""
+"""로컬 Qwen3.8 GGUF와 비전 프로젝터로 PNG를 검수한다."""
+import base64
+import ctypes
 import hashlib
+import http.client
 import io
 import json
-import sys
+import os
 from pathlib import Path
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import time
 
-MODEL_ROOT = Path(__file__).resolve().parents[3] / ".model"
-MODEL_ID = "HuggingFaceTB/SmolVLM-500M-Instruct"
-REVISION = "753c1752602b5e739af7a7fa6947a635051897a3"
+from PIL import Image
+
+from workflow.common import hermes_model_download as assets
+
+ROOT = Path(__file__).resolve().parents[3]
+MODEL_ID = 'Qwen/Qwen3.8-27B'
 
 
-def resolve_visual_model(root=MODEL_ROOT):
-    """Use a published migration only; keep existing installs working."""
-    root = Path(root)
-    shared = root / 'visual-review-smolvlm-500m'
-    if shared.exists() or shared.is_symlink():
-        if (shared.is_symlink() or not shared.is_dir() or
-                any(not (shared / name).is_file() or (shared / name).is_symlink()
-                    for name in ('config.json', 'model.safetensors'))):
-            raise ValueError('공용 시각 검수 모델 설치 경로를 확인하세요.')
-        return shared
-    candidate = root / 'models' / 'flux-report-vision'
-    marker = candidate / '.catalog-migration.json'
-    original = root / 'flux-report-vision'
-    retained = root.parent / '.local/model-catalog/retained/flux-report-vision/original'
-    def fallback():
-        if original.is_dir() and not original.is_symlink():
-            return original
-        if retained.is_dir() and not any(p.is_symlink() for p in (retained, *retained.parents)):
-            return retained
-        return shared
-    try:
-        if (candidate.parent.is_symlink() or candidate.is_symlink() or not candidate.is_dir()
-                or marker.is_symlink() or not marker.is_file()):
-            return fallback()
-        if marker.stat().st_size > 4096:
-            return fallback()
-        record = json.loads(marker.read_text(encoding='utf-8'))
-        if (record.get('schema_version') == 1 and record.get('model_id') == MODEL_ID
-                and record.get('revision') == REVISION and record.get('state') == 'verified'
-                and all((candidate / name).is_file() and not (candidate / name).is_symlink()
-                        for name in ('config.json', 'model.safetensors'))):
-            return candidate
-    except (OSError, ValueError, TypeError, AttributeError):
-        pass
-    return fallback()
+class ReviewConnection(http.client.HTTPConnection):
+    def __init__(self, endpoint, timeout):
+        super().__init__('localhost', timeout=timeout)
+        self.endpoint = endpoint
+
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX)
+        self.sock.settimeout(self.timeout)
+        self.sock.connect(self.endpoint)
+
+
+def image_input(path, digest):
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError('검수할 이미지 해시 불일치')
+    with Image.open(io.BytesIO(data), formats=['PNG']) as image:
+        image.thumbnail((768, 768))
+        output = io.BytesIO()
+        image.convert('RGB').save(output, format='PNG')
+    encoded = base64.b64encode(output.getvalue()).decode('ascii')
+    return {'type': 'image_url', 'image_url': {'url': 'data:image/png;base64,' + encoded}}
 
 
 def observe(path, expected_hash, reference=None, reference_hash=None):
-    import torch
-    from PIL import Image
-    from transformers import AutoModelForImageTextToText, AutoProcessor
-
-    data = path.read_bytes()
-    if hashlib.sha256(data).hexdigest() != expected_hash:
-        raise ValueError("검수할 이미지 해시 불일치")
-    with Image.open(io.BytesIO(data), formats=["PNG"]) as source:
-        image = source.convert("RGB")
-    torch.set_num_threads(6)
-    model_dir = resolve_visual_model()
-    processor = AutoProcessor.from_pretrained(model_dir, local_files_only=True)
-    model = AutoModelForImageTextToText.from_pretrained(model_dir, local_files_only=True, dtype=torch.float32).eval()
-    question = "Describe the visible image. Identify the main subject, number, colors, background, composition and art style. Describe only what you can see."
-    images = [image]
+    result = image_input(path, expected_hash)
+    content = [result]
+    question = 'Describe visible subjects, count, colors, composition, background and style.'
     if reference is not None:
-        data = reference.read_bytes()
-        if hashlib.sha256(data).hexdigest() != reference_hash:
-            raise ValueError("검수할 참조 이미지 해시 불일치")
-        with Image.open(io.BytesIO(data), formats=["PNG"]) as source:
-            images.insert(0, source.convert("RGB"))
-        question = ("Image 1 is the reference and image 2 is the generated result. Compare their visible subjects, "
-                    "poses and composition. If a sword is visible, for each image identify the hand touching the grip, "
-                    "where the other hand is, and where the blade tip is relative to the grip in screen coordinates. "
-                    "Say unclear when contact or endpoints are obscured.")
-    content = [{"type":"image"} for _ in images] + [{"type":"text","text":question}]
-    messages = [{"role":"user","content":content}]
-    prompt = processor.apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
-    inputs = processor(text=prompt, images=images, return_tensors="pt",
-                       do_image_splitting=False, size={"longest_edge":512})
-    with torch.inference_mode():
-        tokens = model.generate(**inputs, max_new_tokens=180, do_sample=False)
-    caption = processor.decode(tokens[0, inputs.input_ids.shape[1]:], skip_special_tokens=True).strip()
-    if not caption:
-        raise ValueError("시각 모델 관찰 결과 누락")
-    return {"model":MODEL_ID, "revision":REVISION, "image_sha256":expected_hash, "observation":caption}
+        content.insert(0, image_input(reference, reference_hash))
+        question = ('Image 1 is the reference and image 2 the result. Compare their subjects, poses, '
+                    'layout and visible differences. For a visible sword compare grip, hand and tip positions.')
+    content.append({'type': 'text', 'text': question + ' Report only visible evidence. Say when unclear.'})
+    if not assets.inspect_hermes_model_files():
+        raise ValueError('Qwen 모델 준비 상태를 확인하세요.')
+    folder = assets.current_hermes_model_directory()
+    weights = folder / assets.HERMES_MODEL_FILENAME
+    projector = folder / assets.QWEN_PROJECTOR_FILENAME
+    with projector.open('rb') as source:
+        if hashlib.file_digest(source, 'sha256').hexdigest() != assets.QWEN_PROJECTOR_SHA256:
+            raise ValueError('Qwen 비전 프로젝터 해시 불일치')
+    runtime = ROOT / '.local/writer-agent'
+    manifest = json.loads((runtime / 'prepared.json').read_text())
+    binary = runtime / ('llama.cpp-' + manifest['server_release_name']) / 'build-rocm/bin/llama-server'
+    with binary.open('rb') as source:
+        if hashlib.file_digest(source, 'sha256').hexdigest() != manifest['server_binary_sha256']:
+            raise ValueError('검수 실행기 해시 불일치')
+    env = dict(os.environ, LD_LIBRARY_PATH=os.pathsep.join([str(binary.parent), *manifest['runtime_library_paths']]))
+    payload = json.dumps({'messages': [{'role': 'user', 'content': content}], 'temperature': 0,
+                          'max_tokens': 250, 'chat_template_kwargs': {'enable_thinking': False}})
+    parent = os.getpid()
+    def stop_with_worker():
+        # The scheduler may kill the worker on timeout. Release the model with it.
+        ctypes.CDLL(None).prctl(1, signal.SIGKILL, 0, 0, 0)
+        if os.getppid() != parent:
+            os._exit(1)
+
+    with tempfile.TemporaryDirectory(prefix='qwen-review-') as temporary:
+        endpoint = str(Path(temporary) / 'review.sock')
+        args = [str(binary), '-m', str(weights), '--mmproj', str(projector), '--host', endpoint,
+                '--device', 'none', '-ngl', '0', '--no-mmproj-offload', '-t', '6', '-c', '4096',
+                '-np', '1', '--no-warmup', '--reasoning-budget', '0']
+        process = subprocess.Popen(args, env=env, stdout=subprocess.DEVNULL, stderr=sys.stderr,
+                                   preexec_fn=stop_with_worker)
+        try:
+            deadline = time.monotonic() + 90
+            while True:
+                if process.poll() is not None:
+                    raise RuntimeError('Qwen 검수 실행기 시작 실패')
+                connection = ReviewConnection(endpoint, timeout=3)
+                try:
+                    connection.request('GET', '/health')
+                    response = connection.getresponse()
+                    response.read()
+                    if response.status == 200:
+                        break
+                except (FileNotFoundError, ConnectionRefusedError):
+                    pass
+                finally:
+                    connection.close()
+                if time.monotonic() >= deadline:
+                    raise TimeoutError('Qwen 검수 실행기 시작 시간 초과')
+                time.sleep(0.25)
+            connection = ReviewConnection(endpoint, timeout=240)
+            try:
+                connection.request('POST', '/v1/chat/completions', payload, {'Content-Type': 'application/json'})
+                response = connection.getresponse()
+                if response.status != 200:
+                    raise RuntimeError(f'Qwen 이미지 검수 응답 오류 ({response.status})')
+                caption = json.load(response)['choices'][0]['message']['content']
+            finally:
+                connection.close()
+        finally:
+            process.kill()
+            process.wait()
+    if not isinstance(caption, str) or not caption.strip():
+        raise ValueError('시각 모델 관찰 결과 누락')
+    return {'model': MODEL_ID, 'revision': assets.HERMES_MODEL_REVISION, 'image_sha256': expected_hash, 'observation': caption.strip()}
 
 
-if __name__ == "__main__":
-    print(json.dumps(observe(Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]) if len(sys.argv)>3 else None, sys.argv[4] if len(sys.argv)>3 else None), ensure_ascii=False))
+if __name__ == '__main__':
+    print(json.dumps(observe(Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]) if len(sys.argv)>3 else None,
+                             sys.argv[4] if len(sys.argv)>3 else None), ensure_ascii=False))

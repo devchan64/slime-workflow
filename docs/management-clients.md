@@ -1097,7 +1097,7 @@ GUI와 `map-assets building-save`는 `shadowShape`(`circle`/`rectangle`), `shado
 
 모델 관리의 `MiniMax Qwen3VL INT8 · Samba 복원`은 공유 인코더가 없으면 설정된 Samba 스냅샷에서 코드 고정 크기·SHA-256으로 복원한다. 파일이 있으면 덮어쓰지 않고 SHA-256을 검증하며 불일치나 경로 충돌은 실패한다. 일치하는 백업이 없으면 실패하며 공급처 다운로드로 자동 전환하지 않는다. 상태 조회는 대용량 파일을 읽지 않고 과거 검증 기록과 현재 파일 식별 정보를 비교하므로 이후 내용의 무결성을 보증하지 않는다. 파일이 없을 때는 `Samba 백업에서 복원`, 검증 기록이 없을 때는 `인코더 SHA-256 검증`을 선택한다. CLI는 `python3 tools/manager.py command minimax-h3-int8-encoder model-status`와 `python3 tools/manager.py command minimax-h3-int8-encoder prepare`를 사용한다. 인코더 외 모델과 실행 환경은 별도다.
 
-이관된 설치본은 `catalog-flux-report-vision`, `catalog-trellis-dinov2`, `catalog-trellis-image-large`, `catalog-hermes-coding`, `catalog-writer-agent`, `catalog-translation-model`, `catalog-heartmula`, `catalog-dasheng-audiogen`으로 개별 선택할 수 있다. 상위 `models`를 백업하면 이 설치본들도 포함되므로 상위와 개별 대상을 모두 백업하면 내용이 별도 스냅샷에 중복 저장된다. `.local/model-catalog/retained`의 보존 원본은 모델 백업 루트 밖에 있다. 모델 루트 내부 심볼릭 링크는 대상 파일을 따라 복사하므로 링크 구조는 복원되지 않는다. 폴더 정리가 끝난 뒤 사용자가 백업을 시작하며, 완료 상태와 파일별 검증·복원 결과를 확인하기 전에는 보존 원본을 제거하지 않는다.
+이관된 설치본은 `catalog-trellis-dinov2`, `catalog-trellis-image-large`, `catalog-hermes-coding`, `catalog-writer-agent`, `catalog-translation-model`, `catalog-heartmula`, `catalog-dasheng-audiogen`으로 개별 선택할 수 있다. 상위 `models`를 백업하면 이 설치본들도 포함되므로 상위와 개별 대상을 모두 백업하면 내용이 별도 스냅샷에 중복 저장된다. `.local/model-catalog/retained`의 보존 원본은 모델 백업 루트 밖에 있다. 모델 루트 내부 심볼릭 링크는 대상 파일을 따라 복사하므로 링크 구조는 복원되지 않는다. 폴더 정리가 끝난 뒤 사용자가 백업을 시작하며, 완료 상태와 파일별 검증·복원 결과를 확인하기 전에는 보존 원본을 제거하지 않는다.
 
 MiniMax가 참조하는 Hugging Face 캐시는 프로젝트의 `.cache/huggingface`에 있으며 Git과 `.model` 백업 대상에서 제외된다. 이전 Samba의 `huggingface` 디렉터리나 과거 스냅샷은 별도로 보존된다. 캐시 전체의 백업·복원과 심볼릭 링크 보존은 모델 스냅샷의 보장 범위가 아니다.
 

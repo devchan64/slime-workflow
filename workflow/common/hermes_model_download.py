@@ -15,6 +15,9 @@ HERMES_MODEL_REVISION = '4af51b3542f775b0a8e4b310bfb3f17e01c306c9'
 HERMES_MODEL_SHA256 = '4b194b34ecec99fdfb74caef84445ccd01c987de87d96ae8ca50dc434b4b0a38'
 HERMES_MODEL_DOWNLOAD_URL = f'https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/{HERMES_MODEL_REVISION}/{HERMES_MODEL_FILENAME}'
 
+QWEN_PROJECTOR_FILENAME = "mmproj-F16.gguf"
+QWEN_PROJECTOR_SHA256 = "cbb841a9ee0636b2ec172f5bb8df2ea8dfeb01e90fe7c6126581d662a0b4e43e"
+
 
 def current_hermes_model_directory():
     """Resolve again so long-lived management processes observe a completed move."""
@@ -55,3 +58,28 @@ def prepare_hermes_model_files():
     verify_hermes_model_integrity()
     current_model_stat = current_model_path.stat()
     write_record_atomically(current_directory / 'ready.sha256', {'sha256': HERMES_MODEL_SHA256, 'size': current_model_stat.st_size, 'mtime_ns': current_model_stat.st_mtime_ns})
+    prepare_qwen_projector()
+
+
+def prepare_qwen_projector():
+    directory = current_hermes_model_directory()
+    path = directory / QWEN_PROJECTOR_FILENAME
+    url = HERMES_MODEL_DOWNLOAD_URL.rsplit('/', 1)[0] + '/' + QWEN_PROJECTOR_FILENAME
+    download_verified_http(url, path, QWEN_PROJECTOR_SHA256, 'hermes-agent/' + QWEN_PROJECTOR_FILENAME,
+                           expected_total_bytes=927607488)
+    stat = path.stat()
+    write_record_atomically(directory / 'mmproj-ready.json',
+                            {'sha256': QWEN_PROJECTOR_SHA256, 'size': stat.st_size, 'mtime_ns': stat.st_mtime_ns})
+
+
+def inspect_qwen_projector():
+    directory = current_hermes_model_directory()
+    path = directory / QWEN_PROJECTOR_FILENAME
+    marker = directory / 'mmproj-ready.json'
+    try:
+        stat = path.stat()
+        return (not path.is_symlink() and not marker.is_symlink() and stat.st_size == 927607488
+                and json.loads(marker.read_text()) == {'sha256': QWEN_PROJECTOR_SHA256,
+                    'size': stat.st_size, 'mtime_ns': stat.st_mtime_ns})
+    except (OSError, ValueError):
+        return False

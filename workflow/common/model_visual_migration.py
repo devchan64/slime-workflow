@@ -7,7 +7,6 @@ import stat
 from datetime import datetime, timezone
 
 from workflow.common.model_backup_inventory import inventory_model_tree
-from workflow.domains.image.visual_review import MODEL_ID, REVISION
 
 
 def _scan_no_links(root):
@@ -61,8 +60,3 @@ def copy_published_model(root, name, model_id, revision, required_files):
     temporary.unlink()
     return {'source': str(source), 'destination': str(destination), 'files': len(copied['files']),
             'bytes': sum(item['size'] for item in copied['files'].values()), 'source_preserved': True}
-
-
-def copy_visual_model(root):
-    return copy_published_model(root, 'flux-report-vision', MODEL_ID, REVISION,
-                                ('config.json', 'model.safetensors'))

@@ -70,13 +70,13 @@ class MiniMaxEvidenceTests(unittest.TestCase):
             def ok(args, **kwargs):
                 observed_kwargs.append(kwargs)
                 return SimpleNamespace(stdout=json.dumps({'image_sha256':args[-1],'observation':'house'}))
-            self.assertEqual(observe_minimax_result(root,evidence,runner=ok,lock_fd=123,memory_reader=lambda:11*1024*1024)[0]['observation'],'house')
+            self.assertEqual(observe_minimax_result(root,evidence,runner=ok,lock_fd=123,memory_reader=lambda:21*1024*1024)[0]['observation'],'house')
             self.assertEqual(observed_kwargs[0]['pass_fds'],(123,))
             def failed(*args, **kwargs): raise OSError('unavailable')
-            self.assertIn('unavailable',observe_minimax_result(root,evidence,runner=failed,memory_reader=lambda:11*1024*1024)[0])
+            self.assertIn('unavailable',observe_minimax_result(root,evidence,runner=failed,memory_reader=lambda:21*1024*1024)[0])
             with self.assertRaises(RuntimeError): observe_minimax_result(root,evidence,runner=ok,memory_reader=lambda:0)
             Image.new('RGB',(16,16),'red').save(root/'result.png')
-            with self.assertRaises(ValueError): observe_minimax_result(root,evidence,runner=ok,memory_reader=lambda:11*1024*1024)
+            with self.assertRaises(ValueError): observe_minimax_result(root,evidence,runner=ok,memory_reader=lambda:21*1024*1024)
 
     def test_video_observation_uses_decoded_mp4_samples(self):
         from types import SimpleNamespace
@@ -90,7 +90,7 @@ class MiniMaxEvidenceTests(unittest.TestCase):
                 return SimpleNamespace(stdout=json.dumps({'frames':1,'duration_seconds':1,'fps':1,'dimensions':[8,8],'samples':[{'filename':path.name,'sha256':digest,'seconds':0,'frame':0}]}))
             return SimpleNamespace(stdout=json.dumps({'image_sha256':args[-1],'observation':'frame content'}))
         with tempfile.TemporaryDirectory() as temp, patch('workflow.domains.hermes_agent.minimax_report_evidence.inspect_minimax_result',return_value=evidence):
-            observations=observe_minimax_result(Path(temp),evidence,runner=run,memory_reader=lambda:11*1024*1024)
+            observations=observe_minimax_result(Path(temp),evidence,runner=run,memory_reader=lambda:21*1024*1024)
         self.assertEqual([item['source'] for item in observations],['reference','final_video'])
         self.assertEqual(observations[1]['video_frames'],1)
         self.assertEqual(observations[1]['observation'],'frame content')
@@ -106,6 +106,6 @@ class MiniMaxEvidenceTests(unittest.TestCase):
                 raise subprocess.CalledProcessError(1,args)
             return SimpleNamespace(stdout=json.dumps({'image_sha256':args[-1],'observation':'reference'}))
         with tempfile.TemporaryDirectory() as temp, patch('workflow.domains.hermes_agent.minimax_report_evidence.inspect_minimax_result',return_value=evidence):
-            values=observe_minimax_result(Path(temp),evidence,runner=run,memory_reader=lambda:11*1024*1024)
+            values=observe_minimax_result(Path(temp),evidence,runner=run,memory_reader=lambda:21*1024*1024)
         self.assertTrue(any(item['source']=='final_video' and 'unavailable' in item for item in values))
         self.assertTrue(any(item['source']=='reference' and item.get('observation')=='reference' for item in values))

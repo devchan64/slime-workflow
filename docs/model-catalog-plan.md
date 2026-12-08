@@ -6,9 +6,10 @@
 
 | 작업 | 카탈로그 ID 및 설치 폴더 | 모델 | 사용처 |
 | --- | --- | --- | --- |
-| 시각 검수 | `visual-review-smolvlm-500m` | HuggingFaceTB/SmolVLM-500M-Instruct | Hermes 검수 보고서, MiniMax 이미지·참조 비교, MiniMax I2V 결과 프레임 관찰 |
+| 시각 검수 | `hermes-coding` / `qwen3.8-27b-iq4-xs` | Qwen3.8-27B UD-IQ4_XS + mmproj-F16 | Hermes 검수 보고서, MiniMax 이미지·참조 비교, MiniMax I2V 결과 프레임 관찰 |
 
-2026-12-08에 기존 `.model/flux-report-vision`을 `.model/visual-review-smolvlm-500m`으로 이동했다. 라이선스 문서 준비는 `visual-review-licenses`를 사용한다. 기존 백업 대상 ID `catalog-flux-report-vision`은 스냅샷 이력 연결용으로 유지한다. 아래 날짜별 이관 기록의 이전 폴더명은 당시 경로다.
+시각 검수에는 Hermes와 공유하는 Qwen 가중치와 같은 리비전의 mmproj-F16.gguf를 사용한다. 별도 SmolVLM 설치와 관리 등록은 폐기했다. 아래 이관 기록의 이전 이름은 당시 경로다.
+
 
 
 상태: 실행 목표 · 2026-11-24
@@ -219,7 +220,7 @@ python3 -m workflow.common.model_offline_audio_check music-heartmula
 - Hermes 준비 상태·무결성 확인, 모델 목록, 실행기와 작가 AI는 이제 호출 시 경로를 다시 해석하도록 수정했다. 임시 경로 이동 테스트는 통과했지만 수정 전 코드를 이미 로드한 프로세스까지 자동으로 갱신되지는 않는다. 실제 이관 전에는 관련 작업을 확인하고 새 코드가 적용된 서비스를 사용해야 한다.
 
 - 2026-11-24 `flux-report-vision`을 `.model/models/flux-report-vision`에 복사했다. 원본 39개 파일과 복사본의 SHA-256이 일치함을 확인하고 원본을 그대로 보존했다. 파일별 관측 해시는 Git에서 제외된 `.local/model-catalog/surveys/flux-report-vision-copy-check.json`에 기록했다. 공급처 진본 검증은 별도다.
-- 이후 FLUX 시각 모델 원본 39개 파일과 활성 설치본을 SHA-256으로 다시 대조하고 원본 디렉터리를 `.local/model-catalog/retained/flux-report-vision/original`로 이름 변경해 보존했다. 되돌리려면 해당 `original` 디렉터리를 `.model/flux-report-vision`으로 이동한다. 새 경로가 유효하지 않으면 실행기는 기존 경로 다음으로 보존 원본을 찾는다. 두 사본을 유지하므로 디스크 공간은 아직 회수되지 않았다.
+- 이후 FLUX 시각 모델 원본 39개 파일과 활성 설치본을 SHA-256으로 다시 대조하고 원본 디렉터리를 `.local/model-catalog/retained/flux-report-vision/original`로 이름 변경해 보존했다. 폐기 전에는 해당 `original` 디렉터리를 `.model/flux-report-vision`으로 이동한다. 새 경로가 유효하지 않으면 실행기는 기존 경로 다음으로 보존 원본을 찾는다. 두 사본을 유지하므로 디스크 공간은 아직 회수되지 않았다.
 - 새 시각 모델 실행기는 완성된 복사본을 우선 사용하고 표시나 필수 파일이 없으면 기존 경로로 돌아간다. 기존 경로와 새 경로는 별도 설치본이다. 구형 백업 경로는 이전 위치를 가리키며 새 위치의 백업을 보장하지 않는다. 공용 해시 검증 복원기는 새 경로에서 이전 백업 경로를 대체 후보로 확인할 수 있지만, 호출자가 기대 해시를 제공해야 한다. 시각 모델 실행 자체가 이 복원기를 자동 호출하는 것은 아니다. 새 구조를 사용하는 백업을 마치고 복원을 검증하기 전에는 원본을 제거하지 않는다.
 - `models/flux-report-vision`은 안정된 백업 대상 ID `catalog-flux-report-vision`으로 개별 비교·스냅샷·복원할 수 있다. 기존 상위 `models` 단위 작업도 계속 별도로 존재하며, 두 대상의 이력과 스냅샷은 서로 섞지 않는다.
 - 2026-11-24 TRELLIS DINOv2 가중치를 `.model/models/trellis-dinov2`에 복사했다. 원본 및 복사본은 소비 코드의 고정 SHA-256과 대조했으며 기존 파일은 보존했다. 새 경로는 `catalog-trellis-dinov2`로 개별 백업할 수 있다. 전체 TRELLIS 파이프라인과 GPU 실행 확인은 별도다.
