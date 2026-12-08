@@ -13,11 +13,11 @@ class PollingEfficiencyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);app=build_management_application(SimpleHTTPRequestHandler,root,root/'source.json',8770,[])
             records={'records':[{'model':'HeartMuLa/model','status':'running','bytes':2,'total_bytes':10},
-                                {'model':'black-forest-labs/flux-3-image-klein','status':'completed','bytes':10,'total_bytes':10}]}
+                                {'model':'yzd-v/DWPose/model','status':'completed','bytes':10,'total_bytes':10}]}
             with patch('workflow.common.management_client.execute_remote_management_command',return_value=records),TestClient(app) as client:
-                self.assertFalse(client.get('/management/assistant/model-downloads/flux-image').json()['active'])
+                self.assertFalse(client.get('/management/assistant/model-downloads/dwpose').json()['active'])
                 self.assertTrue(client.get('/management/assistant/model-downloads/music-heartmula').json()['active'])
                 records['records'][1]['status']='running'
-                self.assertTrue(client.get('/management/assistant/model-downloads/flux-image').json()['active'])
+                self.assertTrue(client.get('/management/assistant/model-downloads/dwpose').json()['active'])
                 records['records'][1]['status']='failed'
-                self.assertFalse(client.get('/management/assistant/model-downloads/flux-image').json()['active'])
+                self.assertFalse(client.get('/management/assistant/model-downloads/dwpose').json()['active'])

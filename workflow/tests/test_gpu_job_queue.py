@@ -597,23 +597,6 @@ class GpuJobQueueTests(unittest.TestCase):
         self.assertEqual(current_status_record['status'], 'failed')
         self.assertIn('시스템 RAM 보호', current_status_record['error'])
 
-    def test_flux_workers_use_host_memory_guard_and_record_failure(self):
-        for current_runner_name in ('run_flux_image.py','run_flux_expression.py'):
-            with self.subTest(runner=current_runner_name):
-                current_worker_path = queue_module.WORKFLOW_ROOT_DIRECTORY / 'generators/image' / current_runner_name
-                (self.current_job_path / 'gpu-command.json').write_text(json.dumps({'command':['python',str(current_worker_path)],'service':'flux-image'}))
-                (self.current_job_path / 'status.json').write_text('{"status":"running"}')
-                (self.current_job_path / 'request.json').write_text(json.dumps({'width':512, 'height':512, 'steps':16, 'images':[]}))
-                current_worker_mock = Mock(returncode=-9)
-                current_worker_mock.poll.return_value = -9
-                current_guard_event, current_guard_thread = Mock(), Mock()
-                with patch.dict(queue_module.GPU_MEMORY_REQUIREMENTS, {'flux-image':2048}), patch.object(queue_module,'read_gpu_memory',return_value=(98304,98304)), patch.object(queue_module.subprocess,'Popen',return_value=current_worker_mock), patch.object(queue_module,'start_animate_memory_guard',return_value=(current_guard_event,current_guard_thread,{'error':'시스템 RAM 보호: 시험'})) as current_guard_mock:
-                    self.assertEqual(queue_module.execute_queued_generation(self.current_job_path),-9)
-                current_guard_mock.assert_called_once_with(current_worker_mock)
-                current_status_record = json.loads((self.current_job_path / 'status.json').read_text())
-                self.assertEqual(current_status_record['status'],'failed')
-                self.assertIn('시스템 RAM 보호',current_status_record['error'])
-
     def test_audio_and_translation_use_host_memory_guard(self):
         for current_worker_name,current_service_name in (('generators/music/worker.py','music-heartmula'),('generators/music/worker.py','sfx-dasheng-audiogen'),('generators/prompt_translation/worker.py','prompt-translation')):
             with self.subTest(service=current_service_name):

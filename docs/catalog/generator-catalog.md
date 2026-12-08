@@ -25,15 +25,15 @@
 | --- | --- | --- | --- | --- |
 | Dasheng-AudioGen 효과음 생성기 | Dasheng-AudioGen 효과음 생성기 | 생성기 | `sfx-dasheng-audiogen` | `/management/frame/sfx-dasheng-audiogen/` |
 | DWPose 이미지 추출 | DWPose 포즈 추출 | 포즈 추출 | `dwpose-generator` | `/management/frame/dwpose-generator/` |
-| FLUX 3 건물 생성기 | FLUX 3 건물 생성기 | 생성기 | `flux-building-generator` | `/management/frame/flux-building-generator/` |
-| FLUX 3 마네킨 생성기 · 폐기 | 기존 이력 조회 · MiniMax 대체 | 폐기 | `flux-mannequin-generator` | `/management/frame/flux-mannequin-generator/` |
-| FLUX 3 빌보드 가이드 생성기 | FLUX 3 빌보드 가이드 생성기 | 생성기 | `flux-billboard-generator` | `/management/frame/flux-billboard-generator/` |
-| FLUX 3 소품 생성기 | FLUX 3 소품 생성기 | 생성기 | `flux-prop-generator` | `/management/frame/flux-prop-generator/` |
-| FLUX 3 식생 생성기 | FLUX 3 식생 생성기 | 생성기 | `flux-vegetation-generator` | `/management/frame/flux-vegetation-generator/` |
-| FLUX 3 심리스 타일 생성기 | FLUX 3 심리스 타일 생성기 | 생성기 | `flux-seamless-generator` | `/management/frame/flux-seamless-generator/` |
-| FLUX 3 일반 이미지 생성기 | FLUX 3 일반 이미지 생성기 | 생성기 | `flux-image-generator` | `/management/frame/flux-image-generator/` |
-| FLUX 3 캐릭터 생성기 | FLUX 3 캐릭터 생성기 | 생성기 | `flux-character-generator` | `/management/frame/flux-character-generator/` |
-| FLUX 3 표정 생성기 | FLUX 3 표정 생성기 | 생성기 | `flux-expression-generator` | `/management/frame/flux-expression-generator/` |
+| FLUX 3 건물 생성기 | FLUX 3 건물 생성기 | 폐기 | `flux-building-generator` | `/management/frame/flux-image-history/?service=flux-building` |
+| FLUX 3 마네킨 생성기 · 폐기 | 기존 이력 조회 · MiniMax 대체 | 폐기 | `flux-mannequin-generator` | `/management/frame/flux-image-history/?service=flux-mannequin` |
+| FLUX 3 빌보드 가이드 생성기 | FLUX 3 빌보드 가이드 생성기 | 폐기 | `flux-billboard-generator` | `/management/frame/flux-image-history/?service=flux-billboard` |
+| FLUX 3 소품 생성기 | FLUX 3 소품 생성기 | 폐기 | `flux-prop-generator` | `/management/frame/flux-image-history/?service=flux-prop` |
+| FLUX 3 식생 생성기 | FLUX 3 식생 생성기 | 폐기 | `flux-vegetation-generator` | `/management/frame/flux-image-history/?service=flux-vegetation` |
+| FLUX 3 심리스 타일 생성기 | FLUX 3 심리스 타일 생성기 | 폐기 | `flux-seamless-generator` | `/management/frame/flux-image-history/?service=flux-seamless` |
+| FLUX 3 일반 이미지 생성기 | FLUX 3 일반 이미지 생성기 | 폐기 | `flux-image-generator` | `/management/frame/flux-image-history/?service=flux-image` |
+| FLUX 3 캐릭터 생성기 | FLUX 3 캐릭터 생성기 | 폐기 | `flux-character-generator` | `/management/frame/flux-image-history/?service=flux-character` |
+| FLUX 3 표정 생성기 | FLUX 3 표정 생성기 | 폐기 | `flux-expression-generator` | `/management/frame/flux-image-history/?service=flux-expression` |
 | HeartMuLa 3B 음악 생성기 | HeartMuLa 3B 음악 생성기 | 생성기 | `music-heartmula` | `/management/frame/music-heartmula/` |
 | Kimodo 모션 생성기 | Kimodo 모션 생성기 | 생성기 | `kimodo-generator` | `/management/frame/kimodo-generator/` |
 | MiniMax H3 I2V 영상 생성기 | MiniMax H3 I2V 영상 생성기 | 생성기 | `minimax-h3-i2v-generator` | `/management/frame/minimax-h3-i2v-generator/` |
