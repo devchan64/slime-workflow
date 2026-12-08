@@ -16,7 +16,6 @@ MODEL_DOWNLOAD_PREFIXES = {
     'wan22-vace-q8': ('wan22-vace-q8/', 'alibaba-pai/Wan2.2-VACE-Fun-A14B/README.md', 'Comfy-Org/Wan-2.1/README.md'),
     'wan22-vace-lightning': ('wan22-vace-lightning/',),
     'animationgpt': ('animationgpt/',),
-    'flux-image': ('black-forest-labs/flux-3-image-klein',),
     'prop-generator': ('Qwen/Qwen-Image-2.1',),
     'expression-lora': ('WarmBloodAban/Qwen-Image-2.1-LoRAs',),
     'dwpose': ('yzd-v/DWPose',),
@@ -34,7 +33,7 @@ MODEL_DOWNLOAD_PREFIXES = {
 }
 
 MODEL_LICENSE_PROFILES = {
-    'animationgpt': 'animationgpt', 'flux-image': 'flux-image', 'hermes-model': 'hermes-model',
+    'animationgpt': 'animationgpt', 'hermes-model': 'hermes-model',
     'writer-agent': 'writer-model', 'kimodo': 'kimodo', 'dwpose': 'dwpose-pose',
     'prompt-translation': 'prompt-translation-model',
     'wan22-animate2': 'wan-animate2', 'wan22-animate2-lightx2v': 'wan22-animate2-lightx2v',

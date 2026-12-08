@@ -1,6 +1,6 @@
 # FLUX 이미지 생성기 아카이브
 
-2026-12-08에 남은 FLUX 이미지 생성기 8종을 폐기했다. 이전에 폐기한 마네킨을 포함해 9종의 기존 URL에서 이력과 MiniMax 대체 화면을 확인할 수 있다. 기존 작업·참조·결과 파일은 보존한다. 공용 이력 주소는 `/management/frame/flux-image-history/?service=flux-image`이며 service에 아래 기존 서비스 ID를 지정한다.
+2026-12-08에 남은 FLUX 이미지 생성기 8종을 폐기했다. 이전에 폐기한 마네킨을 포함해 9종의 생성기 화면을 삭제했다. 기존 URL은 서비스별 이력으로 이동하며 작업 ID와 세션을 유지한다. 기존 작업·참조·결과 파일은 보존한다. 공용 이력 주소는 `/management/frame/flux-image-history/?service=flux-image`이며 service에 아래 기존 서비스 ID를 지정한다.
 
 FLUX Klein과 프롬프트 확장 모델의 로컬 설치본, 모델 준비기, 추론·번역 작업자, 전용 생성 입력폼을 삭제했다. 이력 조회와 MiniMax 건물 가이드 API는 계속 제공한다. 별도 보고서 시각 모델은 이미지 생성 모델 삭제 범위에서 제외했다.
 

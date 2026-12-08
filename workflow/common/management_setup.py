@@ -59,8 +59,7 @@ def prepare_image_runtime_environment(image_python_path, launcher_trace_logger):
     run_logged_management_command([str(image_python_path), '-c',
         "import sys, torch, accelerate, transformers, safetensors, einops, imageio, imageio_ffmpeg, ftfy, librosa, func_timeout, cv2, av; from diffusers import QwenImage21Pipeline, ModularPipeline; "
         "from diffusers.modular_pipelines.components_manager import ComponentsManager; "
-        "from diffusers.models.transformers.transformer_flux3 import Flux3PosEmbed, _get_qkv_projections; "
-        "sys.exit('ROCm PyTorch가 아닙니다') if not torch.version.hip else None; print('FLUX 및 기존 이미지 실행 의존성 확인 완료')"], launcher_trace_logger)
+        "sys.exit('ROCm PyTorch가 아닙니다') if not torch.version.hip else None; print('이미지 실행 의존성 확인 완료')"], launcher_trace_logger)
     run_logged_management_command([str(image_python_path), '-m', 'pip', 'check'], launcher_trace_logger)
 
 

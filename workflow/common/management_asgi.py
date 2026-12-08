@@ -119,6 +119,13 @@ def build_management_application(current_handler_class, current_root_path, curre
             page = (current_query_values.get('review') or current_query_values.get('tool') or [''])[0]
         else:
             page = path.removeprefix('/management/frame/') if path.startswith('/management/frame/') else LEGACY_MANAGEMENT_PATHS.get(path + '/', path.lstrip('/'))
+        from workflow.domains.image.flux_profiles import ARCHIVED_FLUX_SERVICES
+        service = 'flux-image' if path == '/management/assistant/flux-image' else page.removesuffix('-generator')
+        if (page.endswith('-generator') or path == '/management/assistant/flux-image') and service in ARCHIVED_FLUX_SERVICES and current_request_scope['method'] in ('GET', 'HEAD'):
+            from urllib.parse import urlencode
+            parameters = {key: values[0] for key, values in current_query_values.items() if key in ('session', 'job')}
+            parameters['service'] = service
+            return await RedirectResponse('/management/frame/flux-image-history/?' + urlencode(parameters))(current_request_scope, current_receive_call, current_send_call)
         if page in archive_services and current_request_scope['method'] in ('GET', 'HEAD'):
             from urllib.parse import urlencode
             parameters = {key: values[0] for key, values in current_query_values.items() if key in ('session', 'job')}
@@ -1184,27 +1191,8 @@ def build_management_application(current_handler_class, current_root_path, curre
     @current_root_application.get('/management/frame/sfx-dasheng-audiogen/')
     @current_root_application.get('/management/frame/music-heartmula')
     @current_root_application.get('/management/frame/music-heartmula/')
-    @current_root_application.get('/management/frame/flux-expression-generator')
-    @current_root_application.get('/management/frame/flux-expression-generator/')
-    @current_root_application.get('/management/frame/flux-seamless-generator')
-    @current_root_application.get('/management/frame/flux-seamless-generator/')
-    @current_root_application.get('/management/frame/flux-character-generator')
-    @current_root_application.get('/management/frame/flux-character-generator/')
-    @current_root_application.get('/management/frame/flux-building-generator')
-    @current_root_application.get('/management/frame/flux-building-generator/')
-    @current_root_application.get('/management/frame/flux-mannequin-generator')
-    @current_root_application.get('/management/frame/flux-mannequin-generator/')
-    @current_root_application.get('/management/frame/flux-billboard-generator')
-    @current_root_application.get('/management/frame/flux-billboard-generator/')
-    @current_root_application.get('/management/frame/flux-prop-generator')
-    @current_root_application.get('/management/frame/flux-prop-generator/')
-    @current_root_application.get('/management/frame/flux-vegetation-generator')
-    @current_root_application.get('/management/frame/flux-vegetation-generator/')
     @current_root_application.get('/management/frame/flux-image-history')
     @current_root_application.get('/management/frame/flux-image-history/')
-    @current_root_application.get('/management/frame/flux-image-generator')
-    @current_root_application.get('/management/frame/flux-image-generator/')
-    @current_root_application.get('/management/assistant/flux-image/')
     @current_root_application.get('/management/assistant/heartmula/')
     @current_root_application.get('/management/assistant/sound-effect/')
     @current_root_application.get('/management/frame/wan22-vace-history')

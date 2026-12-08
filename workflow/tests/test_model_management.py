@@ -64,17 +64,17 @@ class ModelManagementTest(unittest.TestCase):
         from unittest.mock import patch
         from fastapi.testclient import TestClient
         from workflow.common.management_asgi import build_management_application
-        records={'records':[{'model':'black-forest-labs/flux-3-image-klein','status':'completed','bytes':10,'total_bytes':10},
+        records={'records':[{'model':'yzd-v/DWPose/model','status':'completed','bytes':10,'total_bytes':10},
                             {'model':'HeartMuLa/model','status':'running','bytes':2,'total_bytes':10}]}
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
             app=build_management_application(SimpleHTTPRequestHandler,root,root/'source.json',8770,[])
             with patch('workflow.common.management_client.execute_remote_management_command',return_value=records) as gateway, TestClient(app) as client:
-                response=client.get('/management/assistant/model-downloads/flux-image')
+                response=client.get('/management/assistant/model-downloads/dwpose')
                 self.assertEqual(response.status_code,200)
                 lines=response.json()['lines']
                 self.assertEqual(len(lines),1)
-                self.assertIn('flux-3-image-klein',lines[0])
+                self.assertIn('DWPose',lines[0])
                 self.assertNotIn('HeartMuLa',lines[0])
                 gateway.assert_called_once_with('model-downloads','download-status',{})
 
@@ -433,7 +433,7 @@ class ModelManagementTest(unittest.TestCase):
         self.assertTrue(labels)
         self.assertEqual(labels, sorted(labels, key=str.casefold))
 
-    def test_flux_prepare_gateway_uses_single_detached_worker(self):
+    def test_flux_prepare_gateway_rejects_retired_model(self):
         import json
         from unittest.mock import patch
         from workflow.common.management_gateway import ManagementCommandGateway
@@ -442,16 +442,10 @@ class ModelManagementTest(unittest.TestCase):
         current_flux_manager = FluxImageGenerationManager('flux-image')
         current_gateway_value = ManagementCommandGateway({'flux-image': current_flux_manager.handle_image_request})
         current_handler_value = GatewayContractTest().create_request_handler('/management/command', {'service': 'flux-image', 'command': 'prepare', 'payload': {'action': 'prepare'}})
-        with patch('workflow.common.model_prepare_process.inspect_registered_preparation', return_value='idle'), \
-             patch('workflow.common.model_prepare_process.start_registered_preparation', return_value={'preparation_status': 'running'}) as current_start_mock:
+        with patch('workflow.common.model_prepare_process.start_registered_preparation') as start:
             self.assertTrue(current_gateway_value.handle(current_handler_value))
-        self.assertEqual(current_handler_value.responses, [200])
-        self.assertEqual(json.loads(current_handler_value.wfile.getvalue())['preparation_status'], 'running')
-        self.assertEqual(current_start_mock.call_args.args[1], 'flux-image')
-        with patch('workflow.common.model_prepare_process.inspect_registered_preparation', return_value='running'), \
-             patch('workflow.common.model_prepare_process.start_registered_preparation') as current_duplicate_mock:
-            self.assertEqual(current_flux_manager.start_flux_model_preparation(), {'preparation_status': 'running'})
-            current_duplicate_mock.assert_not_called()
+        self.assertEqual(current_handler_value.responses, [400])
+        start.assert_not_called()
 
     def test_flux_model_observation_uses_service_status_and_propagates_failures(self):
         from workflow.common.model_preparation_controls import execute_model_preparation_command
@@ -465,11 +459,11 @@ class ModelManagementTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'연결 실패'):
             execute_model_preparation_command('flux-image','model-status',{},execute_failed_command)
 
-    def test_flux_model_is_available_for_inventory_observation(self):
+    def test_retired_flux_model_is_absent_from_inventory_and_preparation(self):
         from workflow.common.model_file_inventory import resolve_model_inventory_paths
         from workflow.common.model_management_catalog import MODEL_PREPARATION_SERVICES
         self.assertNotIn('flux-image', resolve_model_inventory_paths())
-        self.assertIn(('FLUX 3 Image Klein', 'flux-image'), MODEL_PREPARATION_SERVICES)
+        self.assertNotIn('flux-image', [service for _, service in MODEL_PREPARATION_SERVICES])
 
     def test_model_inventory_tracks_shared_minimax_encoder_after_move(self):
         from pathlib import Path
