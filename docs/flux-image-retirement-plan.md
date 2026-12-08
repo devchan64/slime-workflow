@@ -15,7 +15,7 @@
 | `flux-vegetation` | `/management/frame/minimax-h3-vegetation-generator/` | 식생의 실루엣, 지면 접점과 배경 분리 확인 |
 | `flux-billboard` | `/management/frame/minimax-h3-billboard-generator/` | 첫 참조 슬롯에 배치 가이드 PNG를 넣고 결과의 점유 범위 확인 |
 | `flux-building` | `/management/frame/minimax-h3-building-generator/` | 가이드 선택·적용, 건물 배치와 검수 페이지 전달 확인 |
-| `flux-seamless` | `/management/frame/minimax-h3-seamless-generator/` | MiniMax가 생성한 원본을 3×3으로 반복해 좌우·상하 경계 확인. FLUX의 순환 패딩 VAE와 MiniMax의 반복 미리보기는 별도 기능이다. |
+| `flux-seamless` | `/management/frame/minimax-h3-seamless-generator/` | MiniMax가 생성한 원본을 3×3으로 반복해 좌우·상하 경계 확인. MiniMax의 디코더 실험과 제작 전환 기준은 [네 변 연결성 검수](minimax-h3-seamless-vae-evaluation.md)를 따른다. |
 
 MiniMax 신규 6종은 데스크톱과 좁은 화면에서 입력폼·이력 이동을 확인했다. 공용 모델의 과거 실행 시간 자료도 있다. 신규 6종의 대표 입력별 GPU 출력 품질은 미검증이다. 전환 판단 시 각 용도의 참조, 프롬프트, 시드, 결과 ID와 검수 의견을 함께 기록한다.
 
