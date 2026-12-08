@@ -139,41 +139,28 @@ class HermesServiceTests(unittest.TestCase):
             self.assertEqual(self.hermes_service_manager.execute_hermes_command('hermes-flux-resume-receipt',{'request_id':'flux_request_123'}),{'state':'unknown'})
             current_read_mock.assert_called_once_with('flux_request_123')
 
-    def test_flux_resume_receipt_preflight_deduplicates_and_preserves_unknown(self):
-        from workflow.domains.hermes_agent import flux_resume_operations
-        current_job_identifier='2026-11-20_00-00-00-12345678'
-        current_preview_value={'service':'flux-character','job_id':current_job_identifier,'status':'failed','expected_resume_fingerprint':'a'*64,'resume_availability':'available'}
-        with patch.object(flux_resume_operations,'FLUX_RESUME_RECEIPT_ROOT',Path(self.hermes_temporary_root.name)/'flux-receipts'),patch.object(flux_resume_operations,'preview_hermes_flux_resume',return_value=current_preview_value) as current_preview_mock,patch.object(flux_resume_operations,'execute_remote_management_command',return_value={'id':current_job_identifier,'status':'queued'}) as current_gateway_mock:
-            for current_availability_value in ('download_running','unknown'):
-                current_preview_value['resume_availability']=current_availability_value
-                current_result_value=flux_resume_operations.submit_hermes_flux_resume_once('flux_request_123','flux-character',current_job_identifier,'a'*64)
-                self.assertEqual(current_result_value['state'],'blocked')
-                current_gateway_mock.assert_not_called()
-            current_preview_value['resume_availability']='available'
-            current_result_value=flux_resume_operations.submit_hermes_flux_resume_once('flux_request_123','flux-character',current_job_identifier,'a'*64)
-            self.assertEqual(current_result_value['state'],'accepted')
-            self.assertTrue(flux_resume_operations.submit_hermes_flux_resume_once('flux_request_123','flux-character',current_job_identifier,'a'*64)['duplicate'])
-            current_gateway_mock.assert_called_once_with('flux-character','resume-reviewed',{'id':current_job_identifier,'expected_resume_fingerprint':'a'*64})
-            current_other_identifier='2026-11-20_00-00-01-87654321'
-            current_preview_value['job_id']=current_other_identifier
-            current_gateway_mock.side_effect=OSError('response lost')
-            with self.assertRaises(OSError):flux_resume_operations.submit_hermes_flux_resume_once('flux_request_lost','flux-character',current_other_identifier,'a'*64)
-            self.assertEqual(flux_resume_operations.read_hermes_flux_resume_receipt('flux_request_lost')['state'],'unknown')
-            with self.assertRaisesRegex(ValueError,'기존 접수'):
-                flux_resume_operations.submit_hermes_flux_resume_once('flux_request_again','flux-character',current_other_identifier,'b'*64)
-
-    def test_flux_resume_preview_validates_identity_and_never_submits(self):
-        from workflow.domains.hermes_agent import flux_resume_operations
-        current_job_identifier='2026-11-20_00-00-00-12345678'
-        current_response_value={'service':'flux-character','id':current_job_identifier,'status':'failed','expected_resume_fingerprint':'a'*64}
-        with patch.object(flux_resume_operations,'execute_remote_management_command',return_value=current_response_value) as current_gateway_mock:
-            current_result_value=self.hermes_service_manager.execute_hermes_command('hermes-flux-resume-preview',{'service':'flux-character','job_id':current_job_identifier})
-            self.assertEqual(current_result_value['expected_resume_fingerprint'],'a'*64)
-            current_gateway_mock.assert_called_once_with('flux-character','resume-preview',{'id':current_job_identifier})
-        for current_invalid_value in ({**current_response_value,'id':'other'},{**current_response_value,'service':'flux-image'},{**current_response_value,'expected_resume_fingerprint':'bad'}):
-            with self.subTest(response=current_invalid_value),patch.object(flux_resume_operations,'execute_remote_management_command',return_value=current_invalid_value),self.assertRaises(ValueError):
-                flux_resume_operations.preview_hermes_flux_resume('flux-character',current_job_identifier)
-        with self.assertRaises(ValueError):flux_resume_operations.preview_hermes_flux_resume('kimodo',current_job_identifier)
+    def test_archived_flux_commands_reject_new_work_and_preserve_receipts(self):
+        from workflow.domains.hermes_agent import flux_resume_operations as resume
+        identifier = '2026-11-20_00-00-00-12345678'
+        with self.assertRaisesRegex(ValueError, '폐기'):
+            self.hermes_service_manager.execute_hermes_command('hermes-delegate-flux-profile', {'service':'flux-character'})
+        with self.assertRaisesRegex(ValueError, '폐기'):
+            resume.preview_hermes_flux_resume('flux-character', identifier)
+        with self.assertRaisesRegex(ValueError, '대상 오류'):
+            resume.preview_hermes_flux_resume('kimodo', identifier)
+        root = Path(self.hermes_temporary_root.name) / 'receipts'
+        with patch.object(resume, 'FLUX_RESUME_RECEIPT_ROOT', root):
+            request = 'flux_request_123'
+            args = (request, 'flux-character', identifier, 'a'*64)
+            blocked = resume.submit_hermes_flux_resume_once(*args)
+            self.assertEqual((blocked['state'], blocked['reason']), ('blocked', 'unavailable'))
+            self.assertEqual(resume.read_hermes_flux_resume_receipt(request)['state'], 'not_found')
+            for state, expected in [('accepted','accepted'), ('dispatching','unknown')]:
+                (root / (request + '.json')).write_text(json.dumps(dict(version=1, id=request, service=args[1],
+                    job_id=identifier, fingerprint=args[3], state=state)))
+                duplicate = resume.submit_hermes_flux_resume_once(*args)
+                self.assertTrue(duplicate['duplicate'])
+                self.assertEqual(duplicate['state'], expected)
 
     def test_isolated_cleanup_preview_returns_only_summary(self):
         import json

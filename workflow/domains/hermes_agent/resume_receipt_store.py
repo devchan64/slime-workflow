@@ -40,8 +40,9 @@ def submit_resume_receipt_once(current_receipt_root,current_request_identifier,c
                 raise ValueError(f'같은 작업에 결과가 확인되지 않은 기존 접수가 있습니다 (접수 ID: {current_existing_identifier}). 해당 접수와 원 서비스 상태를 확인하세요. 자동 재접수하지 마세요.')
             if (current_existing_value['service'],current_existing_value['job_id'],current_existing_value['expected_resume_fingerprint'])==(current_service_name,current_job_identifier,current_fingerprint_value):
                 raise ValueError(f'같은 재개 검토의 기존 접수가 있습니다 (접수 ID: {current_existing_identifier}). 해당 접수와 원 서비스 상태를 확인하세요.')
-        if current_preflight_callback is not None:
-            current_preflight_result=current_preflight_callback(current_service_name,current_job_identifier,current_fingerprint_value)
+        if current_submit_callback is None or current_preflight_callback is not None:
+            current_preflight_result = ('unavailable' if current_submit_callback is None else
+                                        current_preflight_callback(current_service_name,current_job_identifier,current_fingerprint_value))
             if current_preflight_result is not None:
                 if current_preflight_result not in ('download_running','other_preparation','unavailable','fingerprint_changed'):
                     raise ValueError('재개 사전 확인 결과 오류')

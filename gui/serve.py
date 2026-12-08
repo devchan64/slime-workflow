@@ -279,21 +279,6 @@ def calculate_frontend_review_source_hash(frontend_repository_path):
             digest_builder.update(source_file_path.read_bytes())
     return digest_builder.hexdigest()
 
-def find_latest_ui_review_bundle(frontend_repository_path):
-    workflow_temporary_root = Path(__file__).resolve().parents[1]/'.tmp'
-    from workflow.import_ui_bundle import load_ui_bundle
-    candidate_bundle_paths = sorted((current_path for current_path in workflow_temporary_root.glob('*/ui-review') if current_path.is_dir()), reverse=True)
-    validation_errors = []
-    for candidate_bundle_path in candidate_bundle_paths:
-        try:
-            load_ui_bundle(candidate_bundle_path)
-            return candidate_bundle_path
-        except (OSError, ValueError) as current_validation_error:
-            validation_errors.append(f'{candidate_bundle_path}: {current_validation_error}')
-    if not candidate_bundle_paths:
-        raise ValueError('검증 가능한 UI 검수 빌드를 찾지 못했습니다.')
-    raise ValueError('검증 가능한 UI 검수 빌드를 찾지 못했습니다. '+validation_errors[-1])
-
 def ensure_frontend_ui_review_bundle(frontend_repository_path):
     from workflow.import_ui_bundle import load_ui_bundle
     frontend_repository_path = Path(frontend_repository_path).resolve()

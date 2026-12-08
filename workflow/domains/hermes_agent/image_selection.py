@@ -2,9 +2,11 @@
 import re
 
 
-def select_image_proposal(proposal, request):
+def select_image_proposal(proposal, request, *, for_history=False):
     from workflow.domains.hermes_agent.delegation_proposal import validate_image_proposal_for_service
     if request.get('image_selection_version') != 1:
+        if for_history and proposal.get('service', 'flux-image').startswith('flux-'):
+            return proposal
         return validate_image_proposal_for_service(proposal)
     preferred = request.get('minimax_preferred')
     explicit = proposal.get('explicit_service')
@@ -27,4 +29,6 @@ def select_image_proposal(proposal, request):
     if compatible and not has_flux:
         result['service'] = 'minimax-h3-image'
         result['selection_reason'] = 'MiniMax H3 이미지 생성기를 사용합니다.'
+    if for_history and result.get('service', 'flux-image').startswith('flux-'):
+        return result
     return validate_image_proposal_for_service(result)

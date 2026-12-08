@@ -233,7 +233,6 @@ class SessionQueueTests(unittest.TestCase):
         from workflow.domains.hermes_agent.session_store import HermesSessionStore
         from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
         from workflow.domains.hermes_agent.service import HermesServiceManager
-        from workflow.domains.hermes_agent.flux_profile_operations import submit_hermes_flux_profile
         session='a'*32; other='b'*32
         proposal_job='2026-11-22_00-00-00-12345678'; generated='2026-11-22_09-33-14-f9df6f1e'
         request_id='flux_'+hashlib.sha256(json.dumps([session,proposal_job,'flux-image'],separators=(',',':')).encode()).hexdigest()
@@ -249,14 +248,10 @@ class SessionQueueTests(unittest.TestCase):
             (job_path/'status.json').write_text(json.dumps({'status':'completed'}))
             (job_path/'hermes-events.jsonl').write_text(json.dumps({'type':'result','text':answer})+'\n')
             manager=HermesServiceManager(hermes_storage_root=root/'jobs',hermes_session_root=root/'sessions')
-            with patch('workflow.domains.hermes_agent.flux_profile_operations.HermesDelegationStore',return_value=receipts), \
-                 patch('workflow.domains.hermes_agent.flux_profile_operations.call_hermes_flux_profile',return_value={'id':generated}) as dispatch, \
-                 patch('workflow.domains.hermes_agent.session_queue.HermesDelegationStore',return_value=receipts), \
+            receipts.execute_service_delegation_once(request_id, 'flux-image', request, lambda _: {'id':generated}, lambda _: None)
+            with patch('workflow.domains.hermes_agent.session_queue.HermesDelegationStore',return_value=receipts), \
                  patch('workflow.domains.hermes_agent.flux_profile_operations.read_hermes_flux_source_job',return_value={'status':'completed'}), \
                  patch('workflow.domains.hermes_agent.workflow_commands.execute_workflow_command',return_value={'steps':[],'truncated':False}):
-                self.assertEqual(submit_hermes_flux_profile(request_id,'flux-image',request)['job_id'],generated)
-                self.assertTrue(submit_hermes_flux_profile(request_id,'flux-image',request)['duplicate'])
-                dispatch.assert_called_once()
                 def list_session(sid):
                     return manager.execute_hermes_command('hermes-workflow-list',{'session_id':sid,'category':'','state':'','search_filters':{}})
                 rows=list_session(session)['direct_jobs']
