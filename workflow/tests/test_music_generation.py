@@ -119,9 +119,10 @@ class MusicGenerationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_music_request('sfx-dasheng-audiogen',{'prompt':'punch','max_new_tokens':750})
 
-    def test_minimax_generation_is_planned_and_history_remains(self):
+    def test_minimax_uses_shared_runtime(self):
         from generators.music.service_constants import inspect_retired_audio_rejection
-        self.assertIn('구현 예정',inspect_retired_audio_rejection('music-minimax','generate'))
+        self.assertIsNone(inspect_retired_audio_rejection('music-minimax','generate'))
+        self.assertEqual(MusicGenerationManager('music-minimax').runtime_python_path, Path(__file__).resolve().parents[2]/'.venv/bin/python')
         self.assertIsNone(inspect_retired_audio_rejection('music-minimax','history'))
 
     def setUp(self):
@@ -217,9 +218,8 @@ class MusicGenerationTests(unittest.TestCase):
     def test_resume_cancel_and_queue_use_common_executor(self):
         current_job_root = self.create_test_job('failed')
         with patch('workflow.domains.music.generation.resume_gpu_generation') as current_resume_mock:
-            with self.assertRaisesRegex(ValueError,'구현 예정'):
-                self.current_music_service.execute_music_command('resume',{'id':current_job_root.name})
-            current_resume_mock.assert_not_called()
+            self.current_music_service.execute_music_command('resume',{'id':current_job_root.name})
+            current_resume_mock.assert_called_once_with(current_job_root)
         with patch('workflow.domains.music.generation.cancel_gpu_generation') as current_cancel_mock:
             self.current_music_service.execute_music_command('cancel',{'id':current_job_root.name})
             current_cancel_mock.assert_called_once_with(current_job_root)
@@ -395,8 +395,8 @@ class MusicGenerationTests(unittest.TestCase):
         self.assertEqual(int(validate_music_request('music-minimax',current_command_payload)['duration_seconds']*25),751)
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             execute_gateway_arguments('music-minimax',['generate','--prompt','soft flute','--max-new-tokens','750','--duration-seconds','30','--detach'])
-        with self.assertRaisesRegex(ValueError,'구현 예정'):
-            self.current_music_service.execute_music_command('generate',{'prompt':'soft flute','max_new_tokens':751})
+        job = self.current_music_service.execute_music_command('generate',{'prompt':'soft flute','max_new_tokens':751})
+        self.assertEqual(job['status'], 'queued')
 
     def test_music_source_logs_return_only_last_16000_bytes(self):
         current_job_root=self.create_test_job('completed')
@@ -443,8 +443,8 @@ class MusicGenerationTests(unittest.TestCase):
         current_request_bytes = json.dumps({'service':'music-minimax','command':'generate','payload':{'prompt':'soft flute'}}).encode()
         current_http_handler = SimpleNamespace(command='POST',path='/management/command',server=SimpleNamespace(server_port=9999),headers={'Host':'127.0.0.1:9999','Origin':'http://127.0.0.1:9999','Content-Type':'application/json','Content-Length':str(len(current_request_bytes))},rfile=io.BytesIO(current_request_bytes),wfile=io.BytesIO(),send_response=Mock(),send_header=Mock(),end_headers=Mock())
         self.assertTrue(current_gateway_manager.handle(current_http_handler))
-        current_http_handler.send_response.assert_called_once_with(400)
-        self.current_launcher_mock.assert_not_called()
+        current_http_handler.send_response.assert_called_once_with(200)
+        self.current_launcher_mock.assert_called_once()
         current_http_handler.headers['Host']='evil.example'
         current_http_handler.send_response.reset_mock()
         current_gateway_manager.handle(current_http_handler)

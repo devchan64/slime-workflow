@@ -99,14 +99,25 @@ def load_minimax_music(current_model_root):
     import torch
     from diffusers import ComponentsManager, ModularPipeline
     from diffusers.hooks import apply_group_offloading
-    current_component_manager = ComponentsManager()
-    current_component_manager.enable_auto_cpu_offload(device='cuda')
-    current_music_pipeline = ModularPipeline.from_pretrained(str(current_model_root/'model'),components_manager=current_component_manager)
-    current_music_pipeline.load_components(dtype=torch.bfloat16,pretrained_model_name_or_path=str(current_model_root/'model'),local_files_only=True)
+    model_path = str(current_model_root/'model')
+    load_options = dict(dtype=torch.bfloat16, pretrained_model_name_or_path=model_path, local_files_only=True)
+    free_bytes, _ = torch.cuda.mem_get_info()
+    if free_bytes >= 32 * 1024**3:
+        current_music_pipeline = ModularPipeline.from_pretrained(model_path)
+        for name in current_music_pipeline.pretrained_component_names:
+            current_music_pipeline.load_components(names=name, **load_options)
+            component = getattr(current_music_pipeline, name)
+            if isinstance(component, torch.nn.Module):
+                component.to('cuda')
+    else:
+        current_component_manager = ComponentsManager()
+        current_component_manager.enable_auto_cpu_offload(device='cuda')
+        current_music_pipeline = ModularPipeline.from_pretrained(model_path, components_manager=current_component_manager)
+        current_music_pipeline.load_components(**load_options)
+        apply_group_offloading(current_music_pipeline.language_model, onload_device=torch.device('cuda'),
+                               offload_type='leaf_level', use_stream=True)
     if current_music_pipeline.null_component_names:
         raise RuntimeError(f'MiniMax 구성요소 로딩 실패: {current_music_pipeline.null_component_names}')
-    apply_group_offloading(current_music_pipeline.language_model,onload_device=torch.device('cuda'),offload_type='leaf_level',use_stream=True)
-    # Diffusers의 offload hook가 forward 안에서 이동하므로 외부 pre-hook로 간섭하지 않는다.
     return current_music_pipeline
 
 
@@ -140,6 +151,12 @@ def prepare_music_model(current_service_name,current_metrics_recorder,current_re
         for current_repository_name,current_target_path in current_download_specs:
             current_revision_value = HfApi().model_info(current_repository_name).sha
             current_download_options = {'repo_id':current_repository_name,'revision':current_revision_value}
+            if current_service_name == 'music-minimax':
+                current_download_options['allow_patterns'] = [
+                    'modular_model_index.json', 'condition_encoder/*', 'language_model/*',
+                    'rvq_depth_decoder/*', 'scheduler/*', 'tokenizer/*', 'transformer/*',
+                    'vocoder/*', 'LICENSE',
+                ]
             if current_target_path is not None:
                 current_download_options['local_dir'] = str(current_target_path)
             current_resolved_path = snapshot_download(**current_download_options)
@@ -150,7 +167,8 @@ def prepare_music_model(current_service_name,current_metrics_recorder,current_re
         del current_loaded_model
         require_music_cuda().cuda.empty_cache()
         current_file_records = []
-        for current_artifact_path in sorted(current_model_root.rglob('*')):
+        artifact_root = current_model_root/'model' if current_service_name == 'music-minimax' else current_model_root
+        for current_artifact_path in sorted(artifact_root.rglob('*')):
             if not current_artifact_path.is_file() or current_artifact_path.name.endswith(('.lock','.incomplete')) or '.cache' in current_artifact_path.parts:
                 continue
             if not current_artifact_path.resolve().is_relative_to(current_model_root.resolve()):

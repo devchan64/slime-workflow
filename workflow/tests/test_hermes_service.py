@@ -546,8 +546,8 @@ class HermesServiceTests(unittest.TestCase):
         self.assertNotIn('music-magenta',{item['service'] for item in current_catalog_record['services']})
         current_music_record=next(item for item in current_catalog_record['services'] if item['service']=='music-minimax')
         current_music_blocks={item['command']:item['reason'] for item in current_music_record['known_service_blocked']}
-        self.assertIn('generate',current_music_blocks)
-        self.assertIn('resume',current_music_blocks)
+        self.assertNotIn('generate',current_music_blocks)
+        self.assertNotIn('resume',current_music_blocks)
         self.assertNotIn('history',current_music_blocks)
         current_animation_record=next(item for item in current_catalog_record['services'] if item['service']=='character-animation')
         current_animation_blocks={item['command']:item['reason'] for item in current_animation_record['known_service_blocked']}
@@ -559,12 +559,6 @@ class HermesServiceTests(unittest.TestCase):
             with self.assertRaises(ValueError) as current_error_value:
                 execute_animation_command(current_command_name,{})
             self.assertIn('폐기',str(current_error_value.exception))
-        from workflow.domains.music.generation import MusicGenerationManager
-        current_music_manager=MusicGenerationManager('music-minimax')
-        for current_command_name in ('generate','resume'):
-            with self.assertRaises(ValueError) as current_error_value:
-                current_music_manager.execute_music_command(current_command_name,{})
-            self.assertEqual(str(current_error_value.exception),current_music_blocks[current_command_name])
         self.assertNotIn('momask',{item['service'] for item in current_catalog_record['services']})
         self.assertNotIn('qwen-21',{item['service'] for item in current_catalog_record['services']})
         self.assertNotIn('qwen-21-circular',{item['service'] for item in current_catalog_record['services']})

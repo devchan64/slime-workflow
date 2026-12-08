@@ -48,7 +48,7 @@ class GatewayContractTest(unittest.TestCase):
                     current_payload_value = {'action':'prepare'} if current_operation_name == 'prepare' else {}
                     resolve_management_command(current_service_name, current_operation_name, current_payload_value)
         self.assertFalse(current_model_list['music-minimax']['retired'])
-        self.assertIsNone(current_model_list['music-minimax']['prepare'])
+        self.assertEqual(current_model_list['music-minimax']['prepare'], 'prepare')
         for current_retired_name in ('music-magenta',):
             self.assertTrue(current_model_list[current_retired_name]['retired'])
             self.assertIsNone(current_model_list[current_retired_name]['prepare'])
@@ -62,8 +62,9 @@ class GatewayContractTest(unittest.TestCase):
             execute_gateway_cli(['model', 'prepare', 'not-a-service'])
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             execute_gateway_cli(['model', 'prepare', 'qwen-21'])
-        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+        with patch('workflow.common.management_gateway.execute_gateway_arguments') as dispatch:
             execute_gateway_cli(['model', 'prepare', 'music-minimax'])
+            dispatch.assert_called_once_with('music-minimax', ['prepare'])
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             execute_gateway_cli(['model', 'prepare', 'expression-lora'])
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):

@@ -95,6 +95,7 @@ def resolve_music_profile(current_service_name):
     current_profile_record = load_music_defaults(current_service_name)['profiles'][current_service_name]
     if current_service_name == 'music-minimax':
         # 기존 요청의 defaults_sha256 보존: 운영 상한은 기본 입력 파일과 분리한다.
+        current_profile_record['runtime_directory'] = '.venv'
         current_profile_record['max_duration_seconds'] = MINIMAX_MAXIMUM_AUDIO_FRAMES // MINIMAX_AUDIO_FRAME_RATE
     return current_profile_record
 

@@ -1,6 +1,8 @@
 # 배경음악 생성 워크플로우
 
-현행 음악 생성기는 **HeartMuLa 3B → Demucs htdemucs**다. 가사가 있는 원곡을 생성하고 MR을 분리해 두 버전을 비교한다. 최종 WAV와 320kbps MP3를 보관한다. MIDI는 출력하지 않는다. MiniMax·Magenta·ACE-Step은 현행 생성 경로가 아니다. [과거 전환·실험 기록](HISTORY.md)은 재현 참고용이다.
+현행 음악 생성기는 **HeartMuLa 3B → Demucs htdemucs**다. 가사가 있는 원곡을 생성하고 MR을 분리해 두 버전을 비교한다. 최종 WAV와 320kbps MP3를 보관한다. MIDI는 출력하지 않는다.
+
+MiniMax-Music3는 공용 `.venv`의 ROCm PyTorch와 Wan용 Diffusers를 사용한다. 가용 VRAM이 32GiB 이상이면 구성요소를 하나씩 GPU에 올리고, 그 미만이면 CPU 오프로딩과 언어 모델 레이어 스트리밍을 사용한다. 모델 준비는 `.venv/bin/python tools/manager.py model prepare music-minimax`, 5초 생성은 `.venv/bin/python tools/manager.py command music-minimax generate --prompt "soft flute" --duration-seconds 5 --seed 7`을 사용한다. Magenta·ACE-Step은 현행 생성 경로가 아니다. [과거 전환·실험 기록](HISTORY.md)은 재현 참고용이다.
 
 ## 1. 준비
 

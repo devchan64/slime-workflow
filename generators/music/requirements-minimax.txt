@@ -1,5 +1,6 @@
-diffusers @ git+https://github.com/huggingface/diffusers@dafe3733fcfdbf3c48915fe77be3aef65b5d6a2d
+# 공용 .venv에는 Wan과 같은 리비전의 Diffusers 및 ROCm PyTorch를 먼저 준비한다.
+diffusers==0.42.0.dev0
 transformers>=5,<6
 accelerate>=1.10,<2
 PyYAML>=6,<7
-soundfile>=0.13,<0.14
+soundfile>=0.13,<0.15
