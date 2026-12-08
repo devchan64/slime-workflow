@@ -18,7 +18,7 @@ function ImageFields({selected,size,setSize,references,setReferences,setReferenc
 function imageBase64(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(new Error('참조 이미지를 읽을 수 없습니다.'));reader.readAsDataURL(file);});}
 
 function VideoFields({selected,file,setFile,setChecking,busy,size,setSize}){
-  return <><label>영상 크기<select value={size} onChange={event=>setSize(event.target.value)}><option value="1344x768">1344×768 · 가로</option><option value="768x1344">768×1344 · 세로</option><option value="768x768">768×768 · 정사각형</option>{!['1344x768','768x1344','768x768'].includes(size) && <option value={size}>{size.replace('x','×')} · 기존 설정</option>}</select></label><ReferenceImageInput label="첫 프레임 이미지 변경" source={file} onCheckingChange={setChecking} onChange={setFile} disabled={busy}/><p>저장된 참조 이미지: {selected.request.images?.length ? '첨부됨' : '첨부 필요'}{file && ' · 새 이미지 선택됨'}</p></>;
+  return <><label>영상 크기<select value={size} onChange={event=>setSize(event.target.value)}><option value="1344x768">1344×768 · 가로</option><option value="1280x1024">1280×1024 · 실험</option><option value="1920x1088">1920×1088 · 실험</option><option value="768x1344">768×1344 · 세로</option><option value="768x768">768×768 · 정사각형</option>{!['1344x768','1280x1024','1920x1088','768x1344','768x768'].includes(size) && <option value={size}>{size.replace('x','×')} · 기존 설정</option>}</select></label><ReferenceImageInput label="첫 프레임 이미지 변경" source={file} onCheckingChange={setChecking} onChange={setFile} disabled={busy}/><p>저장된 참조 이미지: {selected.request.images?.length ? '첨부됨' : '첨부 필요'}{file && ' · 새 이미지 선택됨'}</p></>;
 }
 
 const editors={"minimax-h3-image":ImageFields,"minimax-h3-i2v":VideoFields};
@@ -60,7 +60,7 @@ export default function MiniMaxForms({session,initialFormId=''}) {
         if(!active.current)return;
       }
       if(selected.service==='minimax-h3-i2v'){
-        if(!['1344x768','768x1344','768x768'].includes(size))throw Error('지원되는 영상 크기를 선택하세요.');
+        if(!['1344x768','1280x1024','1920x1088','768x1344','768x768'].includes(size))throw Error('지원되는 영상 크기를 선택하세요.');
         const [width,height]=size.split('x').map(Number);
         if(!file && selected.request.images?.length && (width!==selected.request.width || height!==selected.request.height))throw Error('영상 크기를 변경하려면 첫 프레임 이미지를 다시 선택하세요.');
         request.width=width;request.height=height;

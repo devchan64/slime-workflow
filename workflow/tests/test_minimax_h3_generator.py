@@ -138,14 +138,19 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
         from workflow.domains.image.three_reference_generation import save_three_reference_inputs
         from workflow.domains.minimax_h3.input_restore import load_saved_input
         request={**self.request,'width':1920,'height':1088,'mode':'first_last','images':[png(1920,1088),png(1920,1088)]}
-        with self.assertRaises(ValueError): validate_request(request)
-        validated=validate_request(request,allow_legacy=True)
-        with self.assertRaises(ValueError): validate_request({**request,'images':[png(1344,768),png(1920,1088)]},allow_legacy=True)
+        validated=validate_request(request)
+        with self.assertRaises(ValueError): validate_request({**request,'images':[png(1344,768),png(1920,1088)]})
         with tempfile.TemporaryDirectory() as tmp:
             job='2026-11-27_11-07-54-bd6804c6';directory=Path(tmp)/job;directory.mkdir()
             (directory/'request.json').write_text(json.dumps(save_three_reference_inputs(directory,validated)))
             restored=load_saved_input(Path(tmp),job)['request']
             self.assertEqual((restored['width'],restored['height'],len(restored['images'])),(1920,1088,2))
+
+    def test_1280_by_1024_107_frame_first_last(self):
+        request={**self.request,'width':1280,'height':1024,'frames':107,'mode':'first_last','images':[png(1280,1024),png(1280,1024)]}
+        result=validate_request(request)
+        self.assertEqual((result['width'],result['height'],result['frames']),(1280,1024,107))
+        with self.assertRaises(ValueError): validate_request({**request,'images':[png(768,768),png(1280,1024)]})
 
     def test_768_by_1344_input_and_saved_restore(self):
         import json, tempfile
@@ -224,10 +229,10 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
                 validate_request({**self.request,'frames':frames})
 
     def test_output_duration_limits_and_legacy_read(self):
-        for frames in (48,56,90,96,107,120,123,346,362):
+        for frames in (48,56,90,96,120,123,346,362):
             with self.subTest(frames=frames), self.assertRaises(ValueError):
                 validate_request({**self.request,'frames':frames})
-        for frames in (22,39,124,141,345):
+        for frames in (22,39,107,124,141,345):
             with self.subTest(frames=frames):
                 self.assertEqual(validate_request({**self.request,'frames':frames})['frames'],frames)
         for frames in (39,48,56,90):

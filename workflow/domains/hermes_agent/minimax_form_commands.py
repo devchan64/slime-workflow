@@ -119,7 +119,7 @@ def execute_minimax_form_command(command, payload, *, sessions, read_job, dispat
         else:
             from generators.minimax_h3.contracts import SUPPORTED_VIDEO_RESOLUTIONS
             if type(width) is not int or type(height) is not int or (width, height) not in SUPPORTED_VIDEO_RESOLUTIONS:
-                raise ValueError('영상 크기는 1344×768, 768×1344 또는 768×768이어야 합니다.')
+                raise ValueError('영상 크기는 1920×1088, 1280×1024, 1344×768, 768×1344 또는 768×768이어야 합니다.')
         if 'prompt' in changes:
             request.pop('expected_prompt_sha256', None)
         return forms.save(session_id, form_id, payload['revision'], request)
