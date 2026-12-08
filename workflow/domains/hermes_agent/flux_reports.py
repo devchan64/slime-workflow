@@ -108,7 +108,7 @@ def visual_observation(directory, evidence):
     root = Path(__file__).resolve().parents[3]
     try:
         result = subprocess.run([str(root / ".venv/bin/python"),
-            str(root / "workflow/domains/image/flux_visual_review.py"), str(directory / "result.png"),
+            str(root / "workflow/domains/image/visual_review.py"), str(directory / "result.png"),
             evidence["sha256"]], capture_output=True, text=True, check=True, timeout=180)
         return json.loads(result.stdout)
     except (OSError, subprocess.SubprocessError, ValueError) as error:

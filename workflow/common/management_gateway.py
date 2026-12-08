@@ -42,11 +42,13 @@ MANAGEMENT_SERVICE_ROUTES['minimax-h3-ref2va-licenses'] = '/minimax-h3-ref2va-li
 MANAGEMENT_SERVICE_COMMANDS['minimax-h3-ref2va-licenses'] = ('model-status', 'prepare')
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-image-licenses'] = '/minimax-h3-image-licenses'
 MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image-licenses'] = ('model-status', 'prepare')
+MANAGEMENT_SERVICE_ROUTES['visual-review-licenses'] = '/visual-review-licenses'
 MANAGEMENT_SERVICE_ROUTES['flux-report-vision-licenses'] = '/flux-report-vision-licenses'
+MANAGEMENT_SERVICE_COMMANDS['visual-review-licenses'] = ('model-status', 'prepare')
 MANAGEMENT_SERVICE_COMMANDS['flux-report-vision-licenses'] = ('model-status', 'prepare')
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-i2v-licenses'] = '/minimax-h3-i2v-licenses'
 MANAGEMENT_SERVICE_COMMANDS['minimax-h3-i2v-licenses'] = ('model-status', 'prepare')
-LICENSE_ONLY_SERVICES = ('minimax-h3-ref2va-licenses', 'minimax-h3-image-licenses', 'minimax-h3-i2v-licenses', 'flux-report-vision-licenses')
+LICENSE_ONLY_SERVICES = ('minimax-h3-ref2va-licenses', 'minimax-h3-image-licenses', 'minimax-h3-i2v-licenses', 'visual-review-licenses', 'flux-report-vision-licenses')
 for _wan21_assets_service in ('wan21-t2v-assets', 'wan21-i2v-assets', 'wan21-i2v-attack-lora'):
     MANAGEMENT_SERVICE_ROUTES[_wan21_assets_service] = '/' + _wan21_assets_service
     MANAGEMENT_SERVICE_COMMANDS[_wan21_assets_service] = ('model-status', 'prepare')
@@ -169,7 +171,7 @@ MANAGEMENT_SERVICE_ROUTES['expression-lora'] = '/expression-lora'
 MANAGEMENT_SERVICE_COMMANDS['expression-lora'] = ('model-status', 'prepare')
 MANAGEMENT_SERVICE_ROUTES['flux-expression'] = '/flux-expression-generator'
 MANAGEMENT_SERVICE_COMMANDS['flux-expression'] = ('history-delete', 'resume', 'generate', 'status', 'logs', 'history', 'active', 'model-status', 'cancel', 'history-reset')
-from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
+from workflow.domains.image.flux_profiles import ARCHIVED_FLUX_SERVICES, FLUX_RETIREMENT_MESSAGE, FLUX_IMAGE_PROFILE_RECORDS
 for current_flux_profile in FLUX_IMAGE_PROFILE_RECORDS:
     MANAGEMENT_SERVICE_ROUTES[current_flux_profile] = '/' + current_flux_profile + '-generator'
     MANAGEMENT_SERVICE_COMMANDS[current_flux_profile] = MANAGEMENT_SERVICE_COMMANDS['flux-expression']
@@ -219,6 +221,12 @@ for _minimax_video_service in ('minimax-h3-i2v', 'minimax-h3-ref2va'):
 
 def inspect_management_policy_rejection(service_command_name, operation_command_name):
     """게이트웨이의 명시적 차단 사유만 반환하며 서비스의 실행 가능성을 판정하지 않는다."""
+    if service_command_name == 'hermes-agent' and operation_command_name in (
+            'hermes-delegate-flux-profile', 'hermes-delegate-flux-image', 'hermes-flux-resume-preview',
+            'hermes-flux-resume-submit', 'hermes-flux-resume-proposal'):
+        return FLUX_RETIREMENT_MESSAGE
+    if service_command_name in ARCHIVED_FLUX_SERVICES and operation_command_name in ('generate', 'queue', 'prepare', 'resume', 'resume-preview', 'resume-reviewed', 'prioritize'):
+        return FLUX_RETIREMENT_MESSAGE
     if service_command_name in ('wan21-t2v', 'wan21-i2v') and operation_command_name in ('generate', 'queue', 'prepare', 'resume', 'prioritize'):
         return 'Wan 2.1 실험 생성기는 폐기되어 새 생성과 재개를 지원하지 않습니다.'
     if service_command_name in ('wan21-t2v-assets', 'wan21-i2v-assets', 'wan21-i2v-attack-lora') and operation_command_name == 'prepare':
@@ -425,6 +433,7 @@ MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-int8-encoder']='MiniMax 공유 INT8 
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-image-licenses']='MiniMax H3 Image 공식 라이선스 문서 준비와 SHA-256 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-ref2va-licenses']='MiniMax H3 Ref2VA 공식·Turbo 라이선스 문서 준비와 SHA-256 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-i2v-licenses']='MiniMax H3 공유 VAE·Turbo 라이선스 문서 준비와 SHA-256 검증'
+MANAGEMENT_COMMAND_DESCRIPTIONS['visual-review-licenses']='시각 관찰 모델 라이선스 문서 준비와 SHA-256 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['flux-report-vision-licenses']='시각 관찰 모델 라이선스 문서 준비와 SHA-256 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['wan21-t2v-assets']='폐기 · Wan 2.1 T2V 모델 상태 기록 조회 · 새 준비 차단'
 MANAGEMENT_COMMAND_DESCRIPTIONS['wan21-i2v-assets']='폐기 · Wan 2.1 I2V 모델 상태 기록 조회 · 새 준비 차단'
@@ -438,7 +447,8 @@ MANAGEMENT_COMMAND_DESCRIPTIONS['wan21-i2v']='폐기 · Wan 2.1 I2V 기존 이�
 MANAGEMENT_COMMAND_DESCRIPTIONS['hermes-agent']='격리 Hermes 작업 접수·상태·이력·취소 --payload-file'
 for current_flux_profile, current_flux_values in FLUX_IMAGE_PROFILE_RECORDS.items():
     MANAGEMENT_COMMAND_DESCRIPTIONS[current_flux_profile] = 'FLUX 3 ' + current_flux_values[0] + ' 이미지 생성'
-MANAGEMENT_COMMAND_DESCRIPTIONS['flux-mannequin']='폐기 · 기존 이력 조회 · 신규 생성과 재개 차단'
+for archived_service in ARCHIVED_FLUX_SERVICES:
+    MANAGEMENT_COMMAND_DESCRIPTIONS[archived_service] = FLUX_RETIREMENT_MESSAGE
 MANAGEMENT_COMMAND_DESCRIPTIONS['writer-agent']='작가 문서 학습·제안·조회·해시 확인 적용 · --payload-file · 기존 문서/기록 경로 유지'
 MANAGEMENT_COMMAND_DESCRIPTIONS['prompt-translation']='한국어 프롬프트 번역 · 요청·상태·취소·이력 --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['map-assets']='맵 PNG 축소·투명 여백 크롭(asset-crop-preview / asset-crop)·빌보드 속성·야외·도시 맵 편집 · map-edit-load / map-edit-preview / map-edit-save / city-edit-load / city-edit-preview / city-edit-save / asset-list(category: vegetation·herbaceous·large-trees·rocks-minerals·props) / asset-preview / asset-save / asset-retire-preview / asset-retire / building-list / building-save / building-register / building-retire / database-seed / database-status / database-sync / database-restore(폐기) --payload-file'
@@ -1061,7 +1071,7 @@ def execute_gateway_cli(command_argument_list=None):
             print(json.dumps({current_service_name: {'status': inspect_registered_model_operation(current_service_name, current_command_names, 'status'),
                   'prepare': inspect_registered_model_operation(current_service_name, current_command_names, 'prepare'),
                   'qwen_archived': current_service_name in ARCHIVED_QWEN_IMAGE_SERVICES,
-                  'retired': current_service_name in ARCHIVED_QWEN_IMAGE_SERVICES or (current_service_name in RETIRED_AUDIO_SERVICE_NAMES and current_service_name != 'music-minimax') or current_service_name in ('qwen-2511', 'floor-tile', 'expression-lora')}
+                  'retired': current_service_name in ARCHIVED_FLUX_SERVICES or current_service_name in ARCHIVED_QWEN_IMAGE_SERVICES or (current_service_name in RETIRED_AUDIO_SERVICE_NAMES and current_service_name != 'music-minimax') or current_service_name in ('qwen-2511', 'floor-tile', 'expression-lora')}
                 for current_service_name, current_command_names in current_model_services.items()}, ensure_ascii=False, indent=2))
             return 0
         current_service_name = management_argument_values.service

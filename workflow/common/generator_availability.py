@@ -12,7 +12,7 @@ STATUS_PATH = ROOT / '.local/model-catalog/generator-availability.json'
 PRIORITY_PATH = ROOT / 'workflow/config/generator-priorities.json'
 INTERVAL_SECONDS = 300
 MAX_AGE_SECONDS = 600
-_ALLOWED = {'image': {'minimax-h3-image', 'flux-image'},
+_ALLOWED = {'image': {'minimax-h3-image'},
             'video_first_frame': {'minimax-h3-i2v', 'wan22-i2v', 'wan22-vace'}}
 
 
@@ -36,13 +36,9 @@ def collect_availability():
     from generators.minimax_h3.contracts import inspect_runtime as inspect_video
     from generators.minimax_h3_image.contracts import inspect_runtime as inspect_image
     from workflow.generators.minimax_h3_ref2va.assets import inspect_runtime as inspect_ref2va
-    from generators.image.flux_model_prepare import FLUX_MODEL_DIRECTORY, inspect_flux_model_file_sizes, read_flux_model_lock
-    def inspect_flux():
-        ready = inspect_flux_model_file_sizes(FLUX_MODEL_DIRECTORY, read_flux_model_lock())
-        return {'ready': ready, 'message': 'FLUX 모델 파일 크기 확인 · 실행 환경은 별도' if ready else 'FLUX 모델 파일 누락 또는 크기 불일치'}
     services = {}
     paths = resolve_model_inventory_paths()
-    inspectors = {'minimax-h3-image': inspect_image, 'minimax-h3-i2v': inspect_video, 'minimax-h3-ref2va': inspect_ref2va, 'flux-image': inspect_flux}
+    inspectors = {'minimax-h3-image': inspect_image, 'minimax-h3-i2v': inspect_video, 'minimax-h3-ref2va': inspect_ref2va}
     for name, entries in paths.items():
         try:
             missing = [str(Path(p).relative_to(ROOT)) for p in entries if not Path(p).exists()]

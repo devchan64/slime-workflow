@@ -1,5 +1,16 @@
 # 모델 카탈로그와 `.model` 관리 계획
 
+## 공용 모델의 이름과 사용처
+
+여러 서비스가 공유하는 모델은 수행하는 작업과 모델명을 조합해 카탈로그 ID와 설치 폴더를 정한다. 화면에는 작업명과 실제 모델명을 함께 표시한다. 공급자·원본 모델·고정 리비전은 `source`와 `revision`에 기록한다. 호출 서비스는 `services`에, 해당 기능 없이도 핵심 작업을 수행할 수 있는 서비스는 `optional_services`에도 기록한다. 새 사용처는 같은 항목에 추가하며 가중치는 한 번 설치한다.
+
+| 작업 | 카탈로그 ID 및 설치 폴더 | 모델 | 사용처 |
+| --- | --- | --- | --- |
+| 시각 검수 | `visual-review-smolvlm-500m` | HuggingFaceTB/SmolVLM-500M-Instruct | Hermes 검수 보고서, MiniMax 이미지·참조 비교, MiniMax I2V 결과 프레임 관찰 |
+
+2026-12-08에 기존 `.model/flux-report-vision`을 `.model/visual-review-smolvlm-500m`으로 이동했다. 라이선스 문서 준비는 `visual-review-licenses`를 사용한다. 기존 백업 대상 ID `catalog-flux-report-vision`은 스냅샷 이력 연결용으로 유지한다. 아래 날짜별 이관 기록의 이전 폴더명은 당시 경로다.
+
+
 상태: 실행 목표 · 2026-11-24
 
 ## 현재 상태와 이전 관측 · 2026-11-27

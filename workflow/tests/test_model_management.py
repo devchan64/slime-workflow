@@ -467,9 +467,8 @@ class ModelManagementTest(unittest.TestCase):
 
     def test_flux_model_is_available_for_inventory_observation(self):
         from workflow.common.model_file_inventory import resolve_model_inventory_paths
-        from workflow.domains.image.flux_expression_generation import FLUX_MODEL_ROOT_DIRECTORY
         from workflow.common.model_management_catalog import MODEL_PREPARATION_SERVICES
-        self.assertEqual(resolve_model_inventory_paths()['flux-image'], [FLUX_MODEL_ROOT_DIRECTORY])
+        self.assertNotIn('flux-image', resolve_model_inventory_paths())
         self.assertIn(('FLUX 3 Image Klein', 'flux-image'), MODEL_PREPARATION_SERVICES)
 
     def test_model_inventory_tracks_shared_minimax_encoder_after_move(self):

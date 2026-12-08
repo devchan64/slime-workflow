@@ -31,6 +31,7 @@ LAYOUTS = {'vace-tokenizer-top': ('wan22-vace/official-tokenizer', 'umt5-xxl-tok
            'qwen-model-name': ('hermes-coding', 'qwen3.8-27b-iq4-xs'),
            'flatten-writer-embedding': ('models/qwen3-embedding-0.6b', 'qwen3-embedding-0.6b'),
            'flatten-translation': ('models/translategemma-4b', 'translategemma-4b'),
+           'visual-review-model-name': ('flux-report-vision', 'visual-review-smolvlm-500m'),
            'flatten-visual': ('models/flux-report-vision', 'flux-report-vision'),
            'flatten-audio': ('models/audio', 'audio'),
            'audio-demucs': ('audio/heartmula/demucs', 'audio/demucs'),

@@ -34,7 +34,8 @@ class GatewayContractTest(unittest.TestCase):
         self.assertEqual(current_model_list['hermes-model']['prepare'], 'prepare')
         self.assertEqual(current_model_list['music-heartmula']['prepare'], 'download-model')
         self.assertEqual(current_model_list['dwpose']['prepare'], 'prepare')
-        self.assertEqual(current_model_list['flux-image']['prepare'], 'prepare')
+        self.assertIsNone(current_model_list['flux-image']['prepare'])
+        self.assertTrue(current_model_list['flux-image']['retired'])
         self.assertTrue(current_model_list['qwen-21']['qwen_archived'])
         self.assertIsNone(current_model_list['qwen-21']['prepare'])
         self.assertIsNone(current_model_list['qwen-2511']['status'])
@@ -244,10 +245,10 @@ class GatewayContractTest(unittest.TestCase):
         def backend_handler(request):
             calls.append((request.command,request.path,json.load(request.rfile)))
             return True
-        gateway=ManagementCommandGateway({'flux-image':backend_handler})
+        gateway=ManagementCommandGateway({'minimax-h3-image':backend_handler})
         payload={'action':'generate','prompt':'test','steps':4,'width':512,'height':512,'seed':1}
-        gateway.handle(self.create_request_handler('/flux-image-generator/jobs',payload))
-        gateway.handle(self.create_request_handler('/management/command',{'service':'flux-image','command':'generate','payload':payload}))
+        gateway.handle(self.create_request_handler('/minimax-h3-image/jobs',payload))
+        gateway.handle(self.create_request_handler('/management/command',{'service':'minimax-h3-image','command':'generate','payload':payload}))
         self.assertEqual(calls[0],calls[1])
 
 

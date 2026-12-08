@@ -9,7 +9,6 @@ MODEL_INVENTORY_LIMIT = 500
 def resolve_model_inventory_paths():
     """생성기 계약에 등록된 모델만 조회하며 실행 환경·시험 파일은 제외한다."""
     from generators.image.qwen_21_runtime import QWEN_MODEL_DIRECTORY
-    from workflow.domains.image.flux_expression_generation import FLUX_MODEL_ROOT_DIRECTORY
     from workflow.domains.image.expression_generation import EXPRESSION_ADAPTER_PATH
     from generators.kimodo.contracts import KIMODO_MODEL_ROOT
     from generators.kimodo.dwpose_runtime import FUN_POSE_MODEL_DIRECTORY, FUN_POSE_MODEL_NAMES, pose_model_path
@@ -40,7 +39,6 @@ def resolve_model_inventory_paths():
     from generators.minimax_h3_image.contracts import BASE as MINIMAX_IMAGE_CONFIG, current_files as minimax_image_paths
     return {
         'animationgpt': [ANIMATIONGPT_MODEL_DIRECTORY, AUTHOR_T5_DIRECTORY, MODEL_INVENTORY_ROOT / '.model/animationgpt-author'],
-        'flux-image': [FLUX_MODEL_ROOT_DIRECTORY],
         'prop-generator': [QWEN_MODEL_DIRECTORY],
         'expression-lora': [EXPRESSION_ADAPTER_PATH],
         'kimodo': [KIMODO_MODEL_ROOT, *(pose_model_path(Path(name).with_suffix('.cuda.onnx').name) for name in FUN_POSE_MODEL_NAMES)],

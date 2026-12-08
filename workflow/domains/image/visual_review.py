@@ -1,4 +1,4 @@
-"""격리된 CPU 프로세스에서 FLUX PNG의 시각 관찰을 생성한다."""
+"""격리된 CPU 프로세스에서 결과 이미지와 참조 이미지의 시각 관찰을 생성한다."""
 import hashlib
 import io
 import json
@@ -13,6 +13,13 @@ REVISION = "753c1752602b5e739af7a7fa6947a635051897a3"
 def resolve_visual_model(root=MODEL_ROOT):
     """Use a published migration only; keep existing installs working."""
     root = Path(root)
+    shared = root / 'visual-review-smolvlm-500m'
+    if shared.exists() or shared.is_symlink():
+        if (shared.is_symlink() or not shared.is_dir() or
+                any(not (shared / name).is_file() or (shared / name).is_symlink()
+                    for name in ('config.json', 'model.safetensors'))):
+            raise ValueError('공용 시각 검수 모델 설치 경로를 확인하세요.')
+        return shared
     candidate = root / 'models' / 'flux-report-vision'
     marker = candidate / '.catalog-migration.json'
     original = root / 'flux-report-vision'
@@ -22,7 +29,7 @@ def resolve_visual_model(root=MODEL_ROOT):
             return original
         if retained.is_dir() and not any(p.is_symlink() for p in (retained, *retained.parents)):
             return retained
-        return original
+        return shared
     try:
         if (candidate.parent.is_symlink() or candidate.is_symlink() or not candidate.is_dir()
                 or marker.is_symlink() or not marker.is_file()):

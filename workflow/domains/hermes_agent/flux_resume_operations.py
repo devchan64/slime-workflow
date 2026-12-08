@@ -6,8 +6,8 @@ from workflow.domains.hermes_agent.delegation_store import validate_service_job_
 
 def preview_hermes_flux_resume(current_service_name,current_job_identifier):
     from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
-    if current_service_name == 'flux-mannequin':
-        raise ValueError('FLUX 마네킨 생성기는 폐기되어 재개할 수 없습니다.')
+    if current_service_name in FLUX_IMAGE_PROFILE_RECORDS or current_service_name == 'flux-expression':
+        raise ValueError('FLUX 생성기는 폐기되어 재개할 수 없습니다.')
     if not isinstance(current_service_name,str) or current_service_name not in FLUX_IMAGE_PROFILE_RECORDS or not validate_service_job_identifier(current_service_name,current_job_identifier):
         raise ValueError('FLUX 재개 검토 대상 오류')
     current_preview_value=execute_remote_management_command(current_service_name,'resume-preview',{'id':current_job_identifier})

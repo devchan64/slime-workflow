@@ -14,9 +14,14 @@ class FluxMannequinRetirementTests(unittest.TestCase):
         for call in calls:
             with self.subTest(call=call),self.assertRaisesRegex(ValueError,'폐기'):
                 call()
-    def test_other_flux_profile_remains_valid(self):
-        request={'action':'generate','prompt':'a tree','images':[],'width':768,'height':768,'steps':16,'seed':42}
-        self.assertEqual(FluxImageGenerationManager('flux-image').validate_generation_request(request)['profile'],'flux-image')
+    def test_all_flux_profiles_reject_generation(self):
+        from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
+        from workflow.domains.image.flux_expression_generation import FluxExpressionGenerationManager
+        managers = [FluxImageGenerationManager(name) for name in FLUX_IMAGE_PROFILE_RECORDS]
+        for manager in [*managers, FluxExpressionGenerationManager()]:
+            with self.subTest(manager=manager.route_prefix_value), self.assertRaisesRegex(ValueError, '폐기'):
+                manager.validate_generation_request({})
+
     def test_history_paths_preserved(self):
         manager=FluxImageGenerationManager('flux-mannequin')
         self.assertEqual(manager.job_storage_root.name,'flux-mannequin-generator')

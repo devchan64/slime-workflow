@@ -630,8 +630,8 @@ def list_management_service_registration():
             if current_rejection_reason:
                 current_blocked_commands.append({'command':current_command_name,'reason':current_rejection_reason})
         current_owner_blocks=[]
-        if current_service_name == 'flux-mannequin':
-            current_owner_blocks.extend({'command': command, 'reason': 'FLUX 마네킨 생성기는 폐기되어 신규 생성과 재개를 지원하지 않습니다.'} for command in ('generate','resume','resume-preview','resume-reviewed') if command in current_command_names)
+        if current_service_name in FLUX_IMAGE_PROFILE_RECORDS or current_service_name == 'flux-expression':
+            current_owner_blocks.extend({'command': command, 'reason': 'FLUX 생성기는 폐기되어 신규 생성과 재개를 지원하지 않습니다.'} for command in ('generate','resume','resume-preview','resume-reviewed') if command in current_command_names)
         for current_command_name in current_command_names:
             current_owner_reason=(inspect_animation_retirement_policy(current_command_name) if current_service_name=='character-animation' else inspect_retired_audio_rejection(current_service_name,current_command_name))
             if current_owner_reason:
@@ -673,7 +673,7 @@ def list_management_service_registration():
         for current_unlinked_command in ('resume','history-delete','history-reset','writer-delete'):
             if current_unlinked_command in current_command_names and not (current_unlinked_command=='resume' and current_service_name in ('music-heartmula','sfx-dasheng-audiogen','prompt-translation','kimodo')):
                 current_unlinked_note='Hermes에서는 이 명령을 직접 실행할 수 없습니다. 원 서비스의 정책과 대상을 확인하세요.'
-                if current_unlinked_command=='resume' and (current_service_name in HERMES_VIDEO_SERVICES or (current_service_name in FLUX_IMAGE_PROFILE_RECORDS and current_service_name != 'flux-mannequin')):
+                if current_unlinked_command=='resume' and current_service_name in HERMES_VIDEO_SERVICES:
                     current_unlinked_note+=' 저장 입력을 확인하는 별도 재개 검토와 확인 후 접수는 Hermes에서 지원합니다.'
                 if current_service_name=='writer-agent' and current_unlinked_command=='writer-delete':
                     current_unlinked_note='Hermes에서는 이 명령을 직접 실행할 수 없습니다. 원 서비스는 작업과 대기열 종료 상태 및 실행 잠금을 확인하고 기록을 휴지통으로 이동합니다. 원본 적용 복구 중인 기록은 삭제할 수 없습니다.'
