@@ -58,8 +58,5 @@ def start_gateway_workflow_scheduler(workflow_root_directory, server_port_number
     from .minimax_form_scheduler import watch_form_markers
     Thread(target=watch_form_markers, args=(workflow_root_directory, scheduler_stop_event, dispatch_gateway_command),
            name='minimax-form-scheduler', daemon=True).start()
-    from .flux_reports import watch_reports
-    Thread(target=watch_reports, args=(workflow_root_directory, scheduler_stop_event, dispatch_gateway_command),
-           name="flux-report-scheduler", daemon=True).start()
     workflow_scheduler_thread.start()
     return workflow_scheduler_thread

@@ -1,7 +1,7 @@
 """Run a confirmed revision of the MiniMax image form after resident release."""
 from .gpu_handoff_flux import FluxHandoffAdapter
 from .gpu_handoff_kimodo import inspect_target_release
-from .flux_reports import proposal_request_id
+from .proposal_receipt import proposal_request_id
 from .minimax_form_store import MiniMaxFormStore
 from .session_store import HermesSessionStore
 from generators.minimax_h3_image.contracts import STORAGE, validate_request

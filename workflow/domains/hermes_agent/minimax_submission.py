@@ -1,7 +1,7 @@
 """헤르메스 대화의 MiniMax 제안과 생성 접수를 한 번만 연결한다."""
 import re
 from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore, validate_service_job_identifier
-from workflow.domains.hermes_agent.flux_reports import proposal_request_id
+from workflow.domains.hermes_agent.proposal_receipt import proposal_request_id
 
 SERVICES = ('minimax-h3-image', 'minimax-h3-i2v')
 

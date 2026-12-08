@@ -1,8 +1,7 @@
 """자동 보고서의 원 서비스 ID로 검수 지침을 선택한다."""
 from pathlib import Path
-from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
 
-REPORT_SERVICES = frozenset((*FLUX_IMAGE_PROFILE_RECORDS, 'flux-expression', 'minimax-h3-image', 'minimax-h3-i2v'))
+REPORT_SERVICES = frozenset(('minimax-h3-image', 'minimax-h3-i2v'))
 
 
 def report_instructions(service):

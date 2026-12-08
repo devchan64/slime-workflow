@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 from PIL import Image
-from workflow.domains.hermes_agent.flux_reports import proposal_request_id
+from workflow.domains.hermes_agent.proposal_receipt import proposal_request_id
 from workflow.domains.hermes_agent.minimax_submission import read_report_status, retry_report
 from workflow.domains.hermes_agent.minimax_report_lifecycle import advance_minimax_report
 

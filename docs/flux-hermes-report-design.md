@@ -1,5 +1,7 @@
 # FLUX 생성 결과의 Hermes 자동 검수·보고서 설계
 
+2026-12-08에 자동 작성 기능을 폐기했다. 이 문서는 당시 설계 기록이다. 기존 보고서 조회는 [결과 조회 스킬](../workflow/domains/hermes_agent/skills/generation-result-lookup/SKILL.md)을 따른다.
+
 사용자가 이미지만 요청해도 생성 완료 시 검수와 Hermes 보고서 작성을 자동으로 시작한다. 대화창은 보고서의 FLUX 원본 이미지 링크에 클릭 가능한 썸네일을 표시한다.
 
 신규 FLUX 작업은 원 작업 폴더의 `hermes-report.json`에 검수 접수를 저장한다. 대화 제안·GPU 양도·워크플로우 단계에는 출처와 세션 ID를 보조데이터로 기록한다. 게이트웨이는 완료된 PNG를 검사하고 Hermes에 보고서 작성을 접수한다. 대화 경로에서는 원 세션 메시지에 보고서 작업을 연결하고 독립 결과 보기에서는 Hermes 상세로 연결한다. 기존 FLUX 제안과 결과 조회의 실제 동작은 [생성 요청 스킬](../workflow/domains/hermes_agent/skills/generation-request/SKILL.md), [결과 조회 스킬](../workflow/domains/hermes_agent/skills/generation-result-lookup/SKILL.md)과 [FLUX 안내](flux-image-generators.md)를 따른다. 이 문서는 `flux-image`와 용도별 현행 `flux-*` 이미지 서비스에 적용할 공통 기준이다. 서비스별 검수 규칙이 준비되지 않으면 공통 검사만 수행하고 미지원 항목을 표시한다.

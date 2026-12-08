@@ -59,7 +59,7 @@ class ChatReferenceTests(unittest.TestCase):
             if name=='hermes-resident-status':return {'resident':{'state':'ready'},'resident_id':'resident_123'}
             if name=='hermes-gpu-handoff-preview':return {'review_hash':'b'*64}
             raise AssertionError('unexpected command '+name)
-        from workflow.domains.hermes_agent.flux_reports import proposal_request_id
+        from workflow.domains.hermes_agent.proposal_receipt import proposal_request_id
         import hashlib
         rid=proposal_request_id(session,job,'minimax-h3-image');form_id=hashlib.sha256(('minimax-form:'+rid).encode()).hexdigest()[:32]
         manager.execute_hermes_command.side_effect=command

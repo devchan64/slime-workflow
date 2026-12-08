@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
-from workflow.domains.hermes_agent.flux_reports import proposal_request_id
+from workflow.domains.hermes_agent.proposal_receipt import proposal_request_id
 from workflow.domains.hermes_agent.minimax_submission import submit_from_proposal
 
 

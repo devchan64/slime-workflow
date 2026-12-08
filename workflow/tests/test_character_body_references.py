@@ -50,13 +50,12 @@ class CharacterBodyReferenceTests(unittest.TestCase):
         import json
         import subprocess
         root=Path(__file__).resolve().parents[2]
-        script="""import {filterFluxGuides,addFluxRolePrompt} from './gui/fluxGuides.mjs';
-          const [guides,role]=JSON.parse(process.argv[1]);
+        script="""import {filterFluxGuides} from './gui/fluxGuides.mjs';
+          const guides=JSON.parse(process.argv[1]);
           if(filterFluxGuides(guides,'NEUTRAL-BODY-CLOTHED').length)throw Error('retired guide');
           if(filterFluxGuides(guides,'검색불가').length)throw Error('unknown');
-          const prompt=addFluxRolePrompt('character',role);
-          if(addFluxRolePrompt(prompt,role)!==prompt)throw Error('duplicate');"""
-        result=subprocess.run(['node','--input-type=module','-e',script,json.dumps([self.body_catalog,self.body_module.BODY_REFERENCE_ROLE_PROMPT],ensure_ascii=False)],cwd=root,capture_output=True,text=True)
+"""
+        result=subprocess.run(['node','--input-type=module','-e',script,json.dumps(self.body_catalog,ensure_ascii=False)],cwd=root,capture_output=True,text=True)
         self.assertEqual(result.returncode,0,result.stderr)
 
     def test_character_page_has_reference_selection(self):

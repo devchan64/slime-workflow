@@ -9,7 +9,7 @@ from workflow.domains.hermes_agent.minimax_form_store import MiniMaxFormStore
 
 class MiniMaxFormCommandsTests(unittest.TestCase):
     def test_prepare_restores_snapshot_reference_only_on_pristine_form(self):
-        from workflow.domains.hermes_agent.flux_reports import proposal_request_id
+        from workflow.domains.hermes_agent.proposal_receipt import proposal_request_id
         import hashlib
         with tempfile.TemporaryDirectory() as directory:
             session, job = 'a'*32, '2026-11-25_23-24-11-76adffd1'
@@ -68,7 +68,7 @@ class MiniMaxFormCommandsTests(unittest.TestCase):
 
     def test_legacy_receipt_after_form_creation_is_not_shown_as_editable(self):
         from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
-        from workflow.domains.hermes_agent.flux_reports import proposal_request_id
+        from workflow.domains.hermes_agent.proposal_receipt import proposal_request_id
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             forms, receipts = MiniMaxFormStore(root/'forms.sqlite3'), HermesDelegationStore(root/'receipts')
@@ -164,7 +164,7 @@ class MiniMaxFormCommandsTests(unittest.TestCase):
                 self.assertEqual(prepare(payload)['form_id'], first['form_id'])
                 receipts.read_service_delegation.return_value = {'state':'accepted'}
                 with self.assertRaises(ValueError): prepare({**payload, 'proposal_job_id':'2026-11-24_22-01-26-aaaaaaaa'})
-                from workflow.domains.hermes_agent.flux_reports import proposal_request_id
+                from workflow.domains.hermes_agent.proposal_receipt import proposal_request_id
                 import hashlib
                 other = {**payload, 'proposal_job_id':'2026-11-24_22-01-26-aaaaaaaa'}
                 form_id = hashlib.sha256(('minimax-form:' + proposal_request_id(other['session_id'],other['proposal_job_id'],other['service'])).encode()).hexdigest()[:32]
@@ -181,7 +181,7 @@ class MiniMaxFormCommandsTests(unittest.TestCase):
             receipts.read_service_delegation.return_value = {'state':'not_found'}
             session = 'a' * 32
             job = '2026-11-24_22-01-26-b482d868'
-            from workflow.domains.hermes_agent.flux_reports import proposal_request_id
+            from workflow.domains.hermes_agent.proposal_receipt import proposal_request_id
             import hashlib
             form = hashlib.sha256(('minimax-form:' + proposal_request_id(session,job,'minimax-h3-image')).encode()).hexdigest()[:32]
             def invoke(command, **payload):
@@ -212,7 +212,7 @@ class MiniMaxFormCommandsTests(unittest.TestCase):
             forms = MiniMaxFormStore(Path(directory) / 'forms.sqlite3')
             session, form = 'a'*32, 'b'*32
             job = '2026-11-24_22-01-26-b482d868'
-            from workflow.domains.hermes_agent.flux_reports import proposal_request_id
+            from workflow.domains.hermes_agent.proposal_receipt import proposal_request_id
             request_id = proposal_request_id(session, job, 'minimax-h3-image')
             forms.create(session, form, 'minimax-h3-image', job, {'prompt':'성당'})
             forms.pin_submission(session, form, 1, request_id)
@@ -229,7 +229,7 @@ class MiniMaxFormCommandsTests(unittest.TestCase):
 
     def test_recovery_rejects_receipt_for_different_input(self):
         from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
-        from workflow.domains.hermes_agent.flux_reports import proposal_request_id
+        from workflow.domains.hermes_agent.proposal_receipt import proposal_request_id
         with tempfile.TemporaryDirectory() as directory:
             forms = MiniMaxFormStore(Path(directory) / 'forms.sqlite3')
             receipts = HermesDelegationStore(Path(directory) / 'receipts')
