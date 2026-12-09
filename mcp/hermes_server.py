@@ -1221,5 +1221,61 @@ def cancel_hermes_coding_task(job_identifier_value: str) -> dict:
     return current_cancel_response
 
 
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def read_hermes_story_scene(scene_id: str) -> dict:
+    """현행 장면의 소속 사건·순서·원고 구간·판본과 원문을 조회한다."""
+    return run_hermes_mcp_command('hermes-story-scene', {'scene_id': scene_id})
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False))
+def propose_hermes_story_body_edit(scene_id: str, revision: str, source_hash: str, before: str, after: str) -> dict:
+    """조회 판본과 일치하는 장면 본문 구절의 수정 차이와 제안 해시를 생성한다."""
+    return run_hermes_mcp_command('hermes-story-body-proposal', {
+        'scene_id': scene_id, 'revision': revision, 'source_hash': source_hash, 'before': before, 'after': after})
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=False))
+def apply_hermes_story_edit(job_identifier_value: str, proposal_hash_value: str) -> dict:
+    """검토한 장면 변경 제안을 원고에 적용한다. 재호출에는 같은 작업 ID·해시를 사용한다."""
+    return run_hermes_mcp_command('hermes-story-apply', {'id': job_identifier_value, 'proposal_hash': proposal_hash_value})
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False))
+def propose_hermes_scene_membership(scene_id: str, revision: str, source_hash: str, event_id: str) -> dict:
+    """장면의 소속 사건 변경에 필요한 등록부·원고·관련 문서 차이를 생성한다."""
+    return run_hermes_mcp_command('hermes-story-membership-proposal', {
+        'scene_id': scene_id, 'revision': revision, 'source_hash': source_hash, 'event_id': event_id})
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def read_design_document_references(target: str, offset: int = 0) -> dict:
+    """현행 설계 문서 상대 경로나 SYS 규칙 ID의 참조 방향·원문 줄·판본을 조회한다."""
+    return run_hermes_mcp_command('hermes-design-references', {'target':target,'offset':offset})
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def list_hermes_document_relations(offset: int = 0) -> dict:
+    """문서의 관계 제안과 검토 이력을 조회한다."""
+    return run_hermes_mcp_command('hermes-relation-list', {'offset': offset})
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def approve_hermes_document_relations(id: str) -> dict:
+    """원문과 규칙 판본을 확인하고 관계를 승인한다."""
+    return run_hermes_mcp_command('hermes-relation-approve', {'id': id})
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def reject_hermes_document_relations(id: str) -> dict:
+    """관계 제안을 기각한다."""
+    return run_hermes_mcp_command('hermes-relation-reject', {'id': id})
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def retry_hermes_document_relations(id: str) -> dict:
+    """문서 수정을 유지하고 관계 추출을 재시도한다."""
+    return run_hermes_mcp_command('hermes-relation-retry', {'id': id})
+
+
 if __name__ == '__main__':
     hermes_mcp_server.run(transport='stdio')

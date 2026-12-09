@@ -1,0 +1,10 @@
+@prefix story: <urn:slime:story:> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+story:SceneShape a sh:NodeShape ;
+    sh:targetClass story:Scene ;
+    sh:property [ sh:path story:parent ; sh:minCount 1 ; sh:maxCount 1 ; sh:class story:Event ] ;
+    sh:property [ sh:path story:order ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path story:source ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .

@@ -53,7 +53,7 @@
 | 발광 이펙트 좌표 검수 | 발광 이펙트 좌표 검수 | 검수 | `effect-editor` | `/management/frame/effect-editor/` |
 | 스프라이트 시트 편집기 | 스프라이트 시트 편집기 | 편집 | `sprite-sheet-editor` | `/management/frame/sprite-sheet-editor/` |
 | 월드맵 검수 | 월드맵 검수 | 검수 | `world-map` | `/management/frame/world-map/` |
-| 작가 AI 에이전트 | 작가 AI 에이전트 | 작가 에이전트 | `writer-agent` | `/management/frame/writer-agent/` |
+| 헤르메스 문서 작업 | 헤르메스 문서 작업 | 헤르메스 | `hermes-agent` | `/management/frame/hermes-agent/documents/` |
 | 전투 레이아웃 · 전체 전장 | 전투 레이아웃 · 전체 전장 | 검수 | `ui-62838d08dcbc31e6-battlefield-layout` | `/ui-62838d08dcbc31e6/review/battlefield-preview.html` |
 | 프롬프트 번역 | 프롬프트 번역 | 번역 | `prompt-translation` | `/management/frame/prompt-translation/` |
 

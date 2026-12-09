@@ -91,8 +91,8 @@ def create_management_runtime(writer_workspace_config=None):
     from workflow.domains.image.expression_generation import ExpressionGenerationManager
     from workflow.domains.image.flux_expression_generation import FluxExpressionGenerationManager
     from workflow.domains.image.flux_image_generation import FluxImageGenerationManager, FLUX_IMAGE_PROFILE_RECORDS
-    from generators.writer_agent.management import WriterAgentManager
-    from generators.writer_agent.documents import DEFAULT_WORKSPACE_CONFIG
+    from workflow.domains.hermes_agent.documents.management import HermesDocumentManager
+    from workflow.domains.hermes_agent.documents.documents import DEFAULT_WORKSPACE_CONFIG
     from workflow.domains.tile.floor_generation import FloorGenerationManager
     from workflow.common.retired_momask import RetiredMoMaskHandler, reject_retired_record_access
     from workflow.domains.character_animation.character_animation import CharacterAnimationManager
@@ -117,7 +117,7 @@ def create_management_runtime(writer_workspace_config=None):
     from workflow.domains.translation.service import TranslationServiceManager
     from workflow.domains.hermes_agent.service import HermesServiceManager
     from workflow.common.model_download_records import MODEL_DOWNLOAD_RECORD_ROOT
-    writer_agent_service = WriterAgentManager(writer_workspace_config or DEFAULT_WORKSPACE_CONFIG)
+    hermes_document_service = HermesDocumentManager(writer_workspace_config or DEFAULT_WORKSPACE_CONFIG)
     current_chat_dispatcher_stop = None
     current_handoff_scheduler_stop = None
     try:
@@ -166,7 +166,7 @@ def create_management_runtime(writer_workspace_config=None):
             'wan21-t2v-assets': ManagementServiceBinding(handle_model_download_request, MODEL_DOWNLOAD_RECORD_ROOT, reject_model_download_folder),
             'wan21-i2v-assets': ManagementServiceBinding(handle_model_download_request, MODEL_DOWNLOAD_RECORD_ROOT, reject_model_download_folder),
             'wan21-i2v-attack-lora': ManagementServiceBinding(handle_model_download_request, MODEL_DOWNLOAD_RECORD_ROOT, reject_model_download_folder),
-            'writer-agent': ManagementServiceBinding(writer_agent_service.handle_writer_request,writer_agent_service.workspace_config_path.parent,reject_writer_folder_access),
+            'writer-agent': ManagementServiceBinding(hermes_document_service.handle_writer_request,hermes_document_service.workspace_config_path.parent,reject_writer_folder_access),
             'wan22-animate2': bind_stored_management_service(animate_two_service.handle_image_request,animate_two_service.job_storage_root),
             'dwpose': bind_stored_management_service(dwpose_generation_service.handle_image_request,dwpose_generation_service.job_storage_root),
             'wan22-fun-control': bind_stored_management_service(fun_generation_service.handle_image_request,fun_generation_service.job_storage_root),
@@ -201,7 +201,7 @@ def create_management_runtime(writer_workspace_config=None):
                 service_binding_records[service_name] = ManagementServiceBinding(handle_model_download_request, MODEL_DOWNLOAD_RECORD_ROOT, reject_model_download_folder)
         current_translation_service = TranslationServiceManager()
         service_binding_records['prompt-translation'] = bind_stored_management_service(current_translation_service.handle_translation_request, current_translation_service.job_storage_root)
-        current_hermes_service = HermesServiceManager()
+        current_hermes_service = HermesServiceManager(document_service=hermes_document_service)
         current_chat_dispatcher_stop = current_hermes_service.start_chat_queue_dispatcher()
         service_binding_records['hermes-agent'] = bind_stored_management_service(current_hermes_service.handle_hermes_request, current_hermes_service.hermes_storage_root)
         for current_flux_profile in FLUX_IMAGE_PROFILE_RECORDS:
@@ -214,8 +214,8 @@ def create_management_runtime(writer_workspace_config=None):
             current_chat_dispatcher_stop.set()
             if current_handoff_scheduler_stop is not None:
                 current_handoff_scheduler_stop.set()
-            writer_agent_service.close_writer_worker()
-        current_runtime = ManagementServiceRuntime(service_binding_records, writer_agent_service.handle_writer_request, close_services)
+            hermes_document_service.close_writer_worker()
+        current_runtime = ManagementServiceRuntime(service_binding_records, hermes_document_service.handle_writer_request, close_services)
         from workflow.domains.hermes_agent.gpu_handoff_scheduler import start_gpu_handoff_scheduler
         current_handoff_scheduler_stop = start_gpu_handoff_scheduler(current_hermes_service)
         return current_runtime
@@ -224,5 +224,5 @@ def create_management_runtime(writer_workspace_config=None):
             current_chat_dispatcher_stop.set()
         if current_handoff_scheduler_stop is not None:
             current_handoff_scheduler_stop.set()
-        writer_agent_service.close_writer_worker()
+        hermes_document_service.close_writer_worker()
         raise

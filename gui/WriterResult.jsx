@@ -135,6 +135,17 @@ function WriterResultForJob({id,onDeleted}) {
           {id}의 입력·제안·로그를 휴지통으로 옮기는 데 동의합니다.</label>
         <ActionButton buttonRef={deleteButton} reasons={[!deleteConfirmed && "휴지통으로 옮길 기록을 확인하고 동의란을 선택하세요."]} onClick={trash}>실행 기록 휴지통으로 이동</ActionButton>
       </fieldset>}
+      {detail.search?.results?.some(chunk=>chunk?.approved_relations?.length>0) && <section aria-label="검색 시점의 승인 근거">
+        <h4>검색 시점의 승인 근거</h4>
+        {detail.search.results.map(chunk=>chunk?.approved_relations?.length>0 && <div key={chunk.id}>
+          <h5>{chunk.path} · {chunk.heading}</h5>
+          <ul>{chunk.approved_relations.map(relation=><li key={relation.id}>
+            <strong>{relation.rule}</strong> · {relation.line}행 <q>{relation.citation}</q>
+            <details><summary>근거 판본</summary><p>원고 <code>{relation.source_revision}</code></p>
+              <p>{relation.rule_path} <code>{relation.rule_revision}</code></p></details>
+          </li>)}</ul>
+        </div>)}
+      </section>}
       {Object.entries({"실행 입력":detail.request,"검토 범위":proposal?.coverage,"탐색 근거":proposal?.evidence,
         "경고":proposal?.warnings,"보존 판단":proposal?.retained,"적용 결과":detail.application,"검색 결과":detail.search,"실행 로그":detail.log})
         .filter(([,value])=>value!=null).map(([label,value])=><details key={label}><summary>{label}</summary>

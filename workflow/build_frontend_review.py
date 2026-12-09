@@ -26,7 +26,7 @@ REVIEW_DIRECTION_NAMES = ('down_left', 'down_right', 'up_left', 'up_right')
 REVIEW_IMAGE_SUFFIXES = {'.png', '.jpg', '.jpeg', '.webp'}
 REVIEW_HEARTBEAT_SECONDS = 5
 DEFAULT_MANAGEMENT_TOOL_PAGE_RECORDS = (
-    {'id':'writer-agent','label':'작가 AI 에이전트','path':'/writer-agent/','anchorEditor':False,'category':'writer-agent','uiMode':'react','description':'React · 문서 학습 · 아이디어 작성 · 실행 기록'},
+    {'id':'writer-agent','label':'헤르메스 문서 작업','path':'/writer-agent/','anchorEditor':False,'category':'writer-agent','uiMode':'react','description':'React · 문서 학습 · 아이디어 작성 · 실행 기록'},
     {'id':'expression-generator','label':'Qwen 2.1 표정 생성기','path':'/expression-generator/','category':'image-generation','uiMode':'react','description':'Qwen 2.1 · AU 표정 39종 · 참조 1~3장'},
 )
 

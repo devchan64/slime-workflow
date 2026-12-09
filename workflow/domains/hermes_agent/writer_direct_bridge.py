@@ -13,9 +13,28 @@ def writer_direct_request_id(job_id):
 def submit_requested_edit(user_prompt, job_id, dispatch):
     if not isinstance(user_prompt, str) or not 0 < len(user_prompt) <= 6000:
         raise ValueError('사용자 지시 오류')
+    action_header_text, _, action_payload_text = user_prompt.partition('\n')
+    if action_header_text in ('장면 본문 제안', '장면 소속 제안', '장면 제안 적용'):
+        from generators.writer_agent.documents import parse_unique_json
+        action_payload_record = parse_unique_json(action_payload_text)
+        if not isinstance(action_payload_record, dict):
+            raise ValueError('장면 요청 JSON 객체가 필요합니다.')
+        if action_header_text == '장면 소속 제안':
+            if set(action_payload_record) != {'scene_id','revision','source_hash','event_id'}:
+                raise ValueError('장면 소속 제안 필드 오류')
+            proposal_result_record = dispatch('hermes-story-membership-proposal', action_payload_record)
+            return {key: proposal_result_record[key] for key in ('scene_id', 'id', 'proposal_hash')}
+        if action_header_text == '장면 본문 제안':
+            if set(action_payload_record) != {'scene_id','revision','source_hash','before','after'}:
+                raise ValueError('장면 본문 제안 필드 오류')
+            proposal_result_record = dispatch('hermes-story-body-proposal', action_payload_record)
+            return {key: proposal_result_record[key] for key in ('scene_id', 'id', 'proposal_hash')}
+        if set(action_payload_record) != {'id','proposal_hash'}:
+            raise ValueError('장면 적용 필드 오류')
+        return dispatch('hermes-story-apply', action_payload_record)
     # Authorization is a structured user-authored first line, never a phrase
     # inferred from an arbitrary quoted sentence or model-generated tool input.
-    match = re.fullmatch(r'작가 AI 직접 접수: ([A-Za-z0-9_-]+(?:/[A-Za-z0-9_.-]+)+\.md)\n수정 지시: ([^\n]+)', user_prompt.strip())
+    match = re.fullmatch(r'(?:헤르메스 문서 수정|작가 AI 직접 접수): ([A-Za-z0-9_-]+(?:/[A-Za-z0-9_.-]+)+\.md)\n수정 지시: ([^\n]+)', user_prompt.strip())
     if not match:
         raise ValueError('직접 접수에는 대상 경로와 수정 지시를 정해진 형식으로 명시해야 합니다.')
     path, instruction = match.groups()
@@ -32,7 +51,7 @@ def submit_requested_edit(user_prompt, job_id, dispatch):
 
 
 def dispatch_session_writer(session_id, dispatch, command, payload):
-    if session_id is None:
+    if session_id is None or command in ('hermes-story-membership-proposal', 'hermes-story-body-proposal', 'hermes-story-apply'):
         return dispatch(command, payload)
     from workflow.domains.hermes_agent.gpu_handoff_store import GpuHandoffStore
     from workflow.domains.hermes_agent.resident_queue import find_session_resident
@@ -44,6 +63,7 @@ def dispatch_session_writer(session_id, dispatch, command, payload):
 
 
 def serve_writer_connections(listener, user_prompt, job_id, dispatch):
+    accepted_scene_receipt = None
     while True:
         try:
             client, _ = listener.accept()
@@ -60,7 +80,12 @@ def serve_writer_connections(listener, user_prompt, job_id, dispatch):
                     data += chunk
                 if data != b'submit\n':
                     raise ValueError('요청 형식 오류')
-                result = submit_requested_edit(user_prompt, job_id, dispatch)
+                if accepted_scene_receipt is None:
+                    result = submit_requested_edit(user_prompt, job_id, dispatch)
+                    if user_prompt.partition('\n')[0] in ('장면 본문 제안', '장면 소속 제안', '장면 제안 적용'):
+                        accepted_scene_receipt = result
+                else:
+                    result = accepted_scene_receipt
             except ValueError as error:
                 if str(error) == '상주 모델의 GPU 양도 절차가 필요합니다. 작가 제안을 검토하세요.':
                     result = {'error':'상주 모델의 GPU 양도 절차가 필요합니다. 작가 제안을 검토하세요.'}

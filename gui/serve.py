@@ -132,7 +132,7 @@ def collect_review_watch_paths(parsed_argument_values):
     watch_paths.extend(workflow_repo_root/'gui'/name for name in ('index.html', 'style.css', 'dist'))
     watch_paths.extend(current_page_directory for current_page_directory in (workflow_repo_root/'generators').glob('*/page') if current_page_directory.is_dir())
     watch_paths.extend(current_config_directory for current_config_directory in (workflow_repo_root/'generators').rglob('config') if current_config_directory.is_dir())
-    watch_paths.extend(workflow_repo_root/'generators/writer_agent'/current_file_name for current_file_name in ('manager.html','manager.js'))
+    watch_paths.append(workflow_repo_root/'workflow/domains/hermes_agent/documents')
     watch_paths.extend((workflow_repo_root/'workflow').glob('build_*.py'))
     watch_paths.append(workflow_repo_root/'workflow/domains/map_assets')
     watch_paths.extend((workflow_repo_root/'workflow/common').glob('map_*.py'))

@@ -1,13 +1,13 @@
-# 로컬 작가 AI 에이전트 실행
+# 헤르메스 문서 작업 실행
 
-관리도구의 `#writer-agent` 메뉴 또는 `/writer-agent/`에서 실행한다. 생성 모델은 헤르메스와 공유하는 Qwen 3.8 27B IQ4_XS, 임베딩은 Qwen3-Embedding-0.6B F16으로 고정한다. 모델 변경 요청은 API 입력으로 받지 않는다. Linux의 ROCm 및 AMD gfx1151 GPU가 필요하며 CPU 추론은 지원하지 않는다. 환경 준비와 추론은 샌드박스 밖에서 실행한다. Qwen 3.8 전환 후 작가 추론의 실제 GPU 검증은 대기 중이다.
+헤르메스 대화 화면의 **문서 작업** 또는 `/management/frame/hermes-agent/documents/`에서 실행한다. 생성 모델은 헤르메스와 공유하는 Qwen 3.8 27B IQ4_XS, 임베딩은 Qwen3-Embedding-0.6B F16으로 고정한다. 모델 변경 요청은 API 입력으로 받지 않는다. Linux의 ROCm 및 AMD gfx1151 GPU가 필요하며 CPU 추론은 지원하지 않는다. 환경 준비와 추론은 샌드박스 밖에서 실행한다. Qwen 3.8 전환 후 작가 추론의 실제 GPU 검증은 대기 중이다.
 
 ## 작업 공간 연결
 
 문서·상태 루트는 운영자가 명시적으로 연결하는 입력이며 특정 비공개 저장소 소스에 의존하지 않는다. 설정은 `.local/writer-agent/workspace.yaml`에 저장하고 Git에 추가하지 않는다. 비공개 원문·색인·검색 결과·사용자 프롬프트·변경 제안·실행 기록은 비공개 문서 저장소에 둔다.
 
 ```bash
-python3 -m generators.writer_agent.cli configure \
+python3 -m workflow.domains.hermes_agent.documents.cli configure \
   --document-root /absolute/private/documents \
   --state-root /absolute/private/documents/.writer-agent \
   --write-root world --write-root ideas \
@@ -46,7 +46,7 @@ F16 임베딩 도입 전 Q8 색인은 검색에 사용하지 않는다. 환경�
 .local/writer-agent/venv/bin/python -m generators.writer_agent.cli learn
 .local/writer-agent/venv/bin/python -m generators.writer_agent.cli write --prompt '작성 지시'
 .local/writer-agent/venv/bin/python -m generators.writer_agent.cli deduplicate --prompt '정리할 주제'
-python3 -m generators.writer_agent.cli show --job-id YYYYMMDD-HHMMSS-xxxxxxxx
+python3 -m workflow.domains.hermes_agent.documents.cli show --job-id YYYYMMDD-HHMMSS-xxxxxxxx
 ```
 
 작업은 공용 GPU 대기열에 접수하고 4초 간격으로 진행 로그를 남긴다. 작가 작업끼리는 상태·GPU 잠금으로 동시 실행을 차단한다. 게이트웨이와 GUI 종료 후에도 대기·실행 작업을 유지한다. 실행 중 문서가 바뀌면 실패하며 이전 색인을 유지한다. 부분 적용의 처리 중 예외는 이미 쓴 파일을 원복하되, 외부 편집이 감지된 파일은 덮어쓰지 않고 충돌을 기록한다. 전원 중단 등으로 application 상태가 `applying` 또는 `rollback_conflict`이면 재적용하지 말고 proposal의 before/after 및 해시와 실제 파일을 비교해 복구한다.

@@ -59,8 +59,7 @@ DEFAULT_PAGE_RECORDS=(
     {'id':'mannequin-generator','label':'Qwen 2.1 마네킨 생성기','path':'/mannequin-generator/','category':'image-generation','uiMode':'archive','description':'관절 신체·피부·기본복·얼굴 기준 후보 생성 · 마네킨 전용 이력'},
     {'id':'character-generator','label':'Qwen 2.1 캐릭터 이미지 생성기','path':'/character-generator/','category':'image-generation','uiMode':'archive','description':'공용 화풍 v1.5.0 원문 · 캐릭터 외관 예시 · Qwen 이력 공유'},
     {'id':'qwen-21-generator','label':'Qwen 2.1 이미지 생성기','path':'/image-generation-21/','category':'image-generation','uiMode':'archive','description':'공용 화풍 v1.5.0 기본 적용 · 투명 배경·참조 이미지 선택'},
-    {'id':'writer-agent','label':'작가 AI 에이전트','path':REACT_REVIEW_PATHS['writer-agent'],'category':'writer-agent','uiMode':'react','description':' 문서 학습 · 아이디어 작성 · 실행 기록'},
-    {'id':'hermes-agent','label':'운영 대화','path':REACT_REVIEW_PATHS['hermes-agent'],'category':'writer-agent','uiMode':'react','description':'대화로 관리 상태 확인과 작업 요청'},
+    {'id':'hermes-agent','label':'헤르메스','path':REACT_REVIEW_PATHS['hermes-agent'],'category':'writer-agent','uiMode':'react','description':'운영 대화 · 설계 문서 조회 · 변경 제안과 적용'},
     {'id':'prompt-translation','label':'프롬프트 번역','path':REACT_REVIEW_PATHS['prompt-translation'],'category':'writer-agent','uiMode':'react','description':'한국어 프롬프트 번역 · 작업 이력과 결과 검토'},
     {'id':'expression-generator','label':'Qwen 2.1 표정 생성기','path':'/expression-generator/','category':'image-generation','uiMode':'archive','description':'Qwen 2.1 · AU 표정 39종 · 참조 1~3장'},
 )

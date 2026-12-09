@@ -1175,6 +1175,8 @@ def build_management_application(current_handler_class, current_root_path, curre
     @current_root_application.get('/management/frame/model-management')
     @current_root_application.get('/management/frame/model-management/')
     @current_root_application.get('/management/assistant/models/')
+    @current_root_application.get('/management/frame/hermes-agent/documents')
+    @current_root_application.get('/management/frame/hermes-agent/documents/')
     @current_root_application.get('/management/frame/writer-agent')
     @current_root_application.get('/management/frame/writer-agent/')
     @current_root_application.get('/management/frame/wan22-animate2-history')

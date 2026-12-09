@@ -170,6 +170,18 @@ def handle_hermes_observer_connection(current_client_socket, session_id=None):
                     current_response_record=read_writer_job_search_paths(current_writer_request['job_id'])
                 except (OSError,RuntimeError,ValueError,TypeError,KeyError,UnicodeDecodeError):
                     current_response_record={'error':'작가 검색 경로 조회 실패: 작업 ID와 검색 기록을 확인하세요.'}
+            elif current_request_bytes.startswith((b'story-scene ', b'design-references ')):
+                from workflow.common.management_gateway import parse_management_request_json
+                from workflow.common.management_environment import DEFAULT_GATEWAY_ADDRESS, validate_gateway_address
+                from workflow.common.management_gateway import execute_management_command
+                import os
+                try:
+                    lookup_command_bytes, lookup_payload_bytes = current_request_bytes.split(b' ', 1)
+                    scene_lookup_request = parse_management_request_json(lookup_payload_bytes.decode())
+                    current_gateway_address = validate_gateway_address(os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL', DEFAULT_GATEWAY_ADDRESS))
+                    current_response_record = execute_management_command('hermes-agent', 'hermes-' + lookup_command_bytes.decode(), scene_lookup_request, current_gateway_address)
+                except (OSError, RuntimeError, ValueError, TypeError, KeyError):
+                    current_response_record = {'error': '장면 조회 실패: 현행 장면 ID와 작가 서비스 상태를 확인하세요.'}
             elif current_request_bytes.startswith(b'writer-job-material ') and current_request_bytes.endswith(b'\n') and current_request_bytes.count(b'\n')==1:
                 try:
                     from workflow.common.management_gateway import parse_management_request_json

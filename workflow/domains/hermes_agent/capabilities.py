@@ -105,6 +105,15 @@ HERMES_CAPABILITY_RECORDS = (
     {'command':'hermes-writer-proposal-submit','label':'대화 작가 제안 접수','required':['session_id','request_id','job_id','snapshot','offset','request','confirmed'],'optional':[],'effect':'enqueue','gpu':'queued','retry':'request_id_or_unknown','interfaces':['gui'],'result':'writer_receipt','note':'세션 제안과 작업공간을 재확인하고 동일 제안의 GPU 양도와 직접 접수를 한 번만 허용한다.'},
     {'command':'hermes-writer-proposal-receipt','label':'대화 작가 제안 접수 조회','required':['session_id','request_id','job_id'],'optional':[],'effect':'read','gpu':'none','retry':'safe','interfaces':['gui'],'result':'writer_receipt','note':'대화에 연결된 제안의 직접 접수 상태를 조회한다.'},
     {'command':'hermes-writer-search-paths','label':'작가 검색 결과 경로 조회','required':['request_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['mcp','isolated_fixed_bridge'],'result':'writer_search_paths','note':'검증된 상대 경로와 누락 여부만 반환한다. 실패 작업의 검색 기록도 포함하므로 작업 성공을 뜻하지 않으며, 파일 접근 시 문서 루트 포함 여부를 다시 확인한다. 현재 파일이 검색 당시 문서와 같은지는 확인되지 않는다.'},
+    {'command':'hermes-story-membership-proposal','label':'장면 소속 변경 제안','required':['scene_id','revision','source_hash','event_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'new_proposal','interfaces':['mcp','isolated_fixed_bridge'],'result':'scene_edit_proposal','note':'판본을 확인하고 관련 원고와 등록부의 변경 차이를 생성한다.'},
+    {'command':'hermes-story-body-proposal','label':'장면 본문 변경 제안','required':['scene_id','revision','source_hash','before','after'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'new_proposal','interfaces':['mcp'],'result':'scene_edit_proposal','note':'조회한 장면의 구절을 치환하는 검토용 차이와 적용 해시를 반환한다.'},
+    {'command': 'hermes-relation-list', 'label': '문서 관계 검토 목록', 'required': [], 'optional': ['offset'], 'effect': 'local_bookkeeping', 'gpu': 'none', 'retry': 'safe', 'interfaces': ['mcp'], 'result': 'relation_review', 'note': '문서 관계 검토 목록'},
+    {'command': 'hermes-relation-approve', 'label': '문서 관계 승인', 'required': ['id'], 'optional': [], 'effect': 'write', 'gpu': 'none', 'retry': 'safe', 'interfaces': ['mcp'], 'result': 'relation_review', 'note': '문서 관계 승인'},
+    {'command': 'hermes-relation-reject', 'label': '문서 관계 기각', 'required': ['id'], 'optional': [], 'effect': 'write', 'gpu': 'none', 'retry': 'safe', 'interfaces': ['mcp'], 'result': 'relation_review', 'note': '문서 관계 기각'},
+    {'command': 'hermes-relation-retry', 'label': '문서 관계 재추출', 'required': ['id'], 'optional': [], 'effect': 'write', 'gpu': 'required', 'retry': 'safe', 'interfaces': ['mcp'], 'result': 'relation_review', 'note': '문서 관계 재추출'},
+    {'command':'hermes-story-apply','label':'장면 본문 변경 적용','required':['id','proposal_hash'],'optional':[],'effect':'write','gpu':'none','retry':'safe','interfaces':['mcp'],'result':'scene_edit_receipt','note':'검토한 장면 제안의 해시를 확인하고 같은 요청은 기존 적용 기록을 반환한다.'},
+    {'command':'hermes-design-references','label':'설계 문서 참조 근거 조회','required':['target'],'optional':['offset'],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['mcp','isolated_fixed_bridge'],'result':'design_references','note':'설계 경로 또는 규칙 ID로 유입·유출 참조의 원문 줄과 해시를 읽는다.'},
+    {'command':'hermes-story-scene','label':'세계관 장면 원문 조회','required':['scene_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['mcp','isolated_fixed_bridge'],'result':'scene_evidence','note':'현행 등록부와 원고에서 소속·순서·판본·원문을 읽는다.'},
     {'command':'hermes-writer-job-material','label':'작가 검색·제안 원본 페이지','required':['job_id','section'],'optional':['offset','limit','snapshot'],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp','isolated_fixed_bridge'],'result':'writer_material_page','note':'원 서비스가 제공한 검색 또는 제안 JSON을 잘라내지 않고 이어 읽는다. 실행·적용이나 현재 문서 일치는 확인하지 않는다.'},
     {'command':'hermes-writer-job-review','label':'작가 작업 상태·제안 조회','required':['job_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp','isolated_fixed_bridge'],'result':'writer_job_review','note':'직접 생성한 작업도 조회한다. 실패·중단의 원 서비스 오류와 제한된 로그 끝부분을 포함한다. 제안 diff와 근거에도 크기 제한이 있으며 적용하지 않는다.'},
     {'command':'hermes-writer-job-search-paths','label':'작가 작업 검색 경로 조회','required':['job_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['mcp','isolated_fixed_bridge'],'result':'writer_search_paths','note':'작가 서비스에서 직접 생성한 작업을 포함한다. 현재 문서 루트 기준 상대 경로이며 검색 당시 문서 동일성은 확인되지 않는다.'},
@@ -229,6 +238,12 @@ HERMES_CAPABILITY_RECORDS = (
 
 
 HERMES_FIELD_SCHEMAS = {
+    'event_id': {'type':'string','pattern':'^MS-EV[0-9]+$'},
+    'target': {'type':'string','minLength':1,'maxLength':512},
+    'scene_id': {'type':'string','pattern':'^MS-SC[0-9]{4}$'},
+    'source_hash': {'type':'string','pattern':'^[a-f0-9]{64}$'},
+    'before': {'type':'string','minLength':1},
+    'after': {'type':'string'},
     'action': {'type':'string'},
     'resident_id': {'type':'string','pattern':'^[A-Za-z0-9_-]{8,80}$'},
     'review_hash': {'type':'string','pattern':'^[a-f0-9]{64}$'},
@@ -389,6 +404,12 @@ def list_hermes_capability_catalog():
             current_payload_schema['properties']['snapshot'] = {'type':'string','pattern':'^[a-f0-9]{64}$','note':'후속 작업 이력 페이지에 첫 조회에서 받은 목록 확인값'}
             from workflow.domains.hermes_agent.history_catalog import HERMES_HISTORY_STATUS_LABELS
             current_payload_schema['properties']['status'] = {'type':'string','enum':['전체',*HERMES_HISTORY_STATUS_LABELS]}
+        if current_command_name in ('hermes-relation-retry','hermes-relation-approve','hermes-relation-reject'):
+            current_payload_schema['properties']['id'] = HERMES_FIELD_SCHEMAS['source_hash']
+        if current_command_name == 'hermes-story-apply':
+            current_payload_schema['properties']['id'] = {'type':'string','pattern':'^[0-9]{8}-[0-9]{6}-[a-f0-9]{8}$'}
+        if current_command_name in ('hermes-story-body-proposal', 'hermes-story-membership-proposal'):
+            current_payload_schema['properties']['revision'] = HERMES_FIELD_SCHEMAS['source_hash']
         if current_command_name == 'hermes-writer-job-material':
             current_payload_schema['properties'].update({'job_id':{'type':'string','pattern':'^[0-9]{8}-[0-9]{6}-[a-f0-9]{8}$'},'section':{'type':'string','enum':['search','proposal']},'offset':{'type':'integer','minimum':0},'limit':{'type':'integer','minimum':1,'maximum':40000},'snapshot':{'anyOf':[{'type':'string','pattern':'^[a-f0-9]{64}$'},{'type':'null'}]}})
             current_payload_schema['allOf']=[{'if':{'required':['offset'],'properties':{'offset':{'minimum':1}}},'then':{'required':['snapshot'],'properties':{'snapshot':{'type':'string','pattern':'^[a-f0-9]{64}$'}}}}]

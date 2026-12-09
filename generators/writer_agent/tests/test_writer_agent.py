@@ -344,6 +344,41 @@ class WriterAgentContracts(TestCase):
         self.assertFalse((self.document_root_path/'world/new-topic.md').exists())
         self.assertIn('rolled_back',(self.job_record_root/'application.yaml').read_text())
 
+    def interrupt_after_first_file(self, current_proposal_values):
+        import multiprocessing
+        import os
+        from generators.writer_agent.documents import write_atomic_bytes
+
+        def interrupt_document_write(current_target_path, current_source_bytes):
+            write_atomic_bytes(current_target_path, current_source_bytes)
+            os._exit(73)
+
+        def run_interrupted_application():
+            with patch('generators.writer_agent.agent.write_atomic_bytes', side_effect=interrupt_document_write):
+                apply_reviewed_proposal(self.workspace_config_values, self.job_record_root, current_proposal_values)
+
+        current_worker_process = multiprocessing.get_context('fork').Process(target=run_interrupted_application)
+        current_worker_process.start()
+        current_worker_process.join(10)
+        self.assertEqual(current_worker_process.exitcode, 73)
+
+    def test_interrupted_application_recovers_and_reapplies(self):
+        current_proposal_values = self.create_test_proposal('create')
+        self.interrupt_after_first_file(current_proposal_values)
+        current_application_record = apply_reviewed_proposal(self.workspace_config_values, self.job_record_root, current_proposal_values)
+        self.assertEqual(current_application_record['status'], 'applied')
+        for current_change_entry in current_proposal_values['changes']:
+            self.assertEqual((self.document_root_path / current_change_entry['path']).read_text(), current_change_entry['after'])
+
+    def test_interrupted_application_preserves_external_change(self):
+        current_proposal_values = self.create_test_proposal('create')
+        self.interrupt_after_first_file(current_proposal_values)
+        current_target_path = self.document_root_path / current_proposal_values['changes'][0]['path']
+        current_target_path.write_text('다른 편집자가 저장한 내용')
+        with self.assertRaisesRegex(ValueError, '외부 변경'):
+            apply_reviewed_proposal(self.workspace_config_values, self.job_record_root, current_proposal_values)
+        self.assertEqual(current_target_path.read_text(), '다른 편집자가 저장한 내용')
+
     def test_catalog_tampering_rejected(self):
         current_proposal_values=self.create_test_proposal('create')
         current_proposal_values['changes'][1]['after']='arbitrary overwrite'

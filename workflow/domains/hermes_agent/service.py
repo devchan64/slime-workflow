@@ -251,7 +251,8 @@ def ordered_pending_chat_sessions(root):
 
 
 class HermesServiceManager:
-    def __init__(self, hermes_storage_root=HERMES_JOB_DIRECTORY, hermes_session_root=None):
+    def __init__(self, hermes_storage_root=HERMES_JOB_DIRECTORY, hermes_session_root=None, document_service=None):
+        self.document_service = document_service
         self.hermes_storage_root = Path(hermes_storage_root)
         self.hermes_session_root = hermes_session_root
         self.hermes_thread_lock = threading.RLock()
@@ -1429,6 +1430,12 @@ class HermesServiceManager:
             if set(hermes_payload_record) != {'request_id'}:raise ValueError('작가 위임 접수 ID만 전달하세요.')
             from workflow.domains.hermes_agent.writer_operations import read_hermes_writer_search_paths
             return read_hermes_writer_search_paths(hermes_payload_record['request_id'])
+        if hermes_command_name in ('hermes-relation-list','hermes-relation-approve','hermes-relation-reject','hermes-relation-retry','hermes-design-references','hermes-story-membership-proposal','hermes-story-scene', 'hermes-story-body-proposal', 'hermes-story-apply'):
+            if self.document_service is None:
+                from .documents.management import HermesDocumentManager
+                from .documents.documents import DEFAULT_WORKSPACE_CONFIG
+                self.document_service = HermesDocumentManager(os.environ.get('SLIME_WRITER_WORKSPACE_CONFIG') or DEFAULT_WORKSPACE_CONFIG)
+            return self.document_service.execute_document_command(hermes_command_name.removeprefix('hermes-'), hermes_payload_record)
         if hermes_command_name == 'hermes-writer-job-material':
             from workflow.domains.hermes_agent.writer_operations import read_writer_job_material_page
             return read_writer_job_material_page(hermes_payload_record)
