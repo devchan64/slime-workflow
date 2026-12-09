@@ -11,6 +11,20 @@ BASE=resolve_minimax_snapshot(ROOT / '.model')
 from generators.minimax_h3.assets import ASSETS, FILES, current_files
 from generators.minimax_h3.contracts import MOTION_LORAS, selected_motion_lora
 
+def mux_preview_audio(attempt_root, frame_count, frame_rate):
+    import imageio_ffmpeg
+    import subprocess
+
+    video_path = attempt_root / 'preview.mp4'
+    merged_path = attempt_root / 'preview-audio.mp4'
+    subprocess.run([
+        imageio_ffmpeg.get_ffmpeg_exe(), '-y', '-i', str(video_path),
+        '-i', str(attempt_root / 'audio.wav'), '-c:v', 'copy', '-af', 'apad',
+        '-c:a', 'aac', '-t', str(frame_count / frame_rate), str(merged_path),
+    ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    os.replace(merged_path, video_path)
+
+
 def validate(request):
  for path,size,digest in current_files(FILES):
   if path.is_symlink() or not path.is_file() or path.stat().st_size!=size:raise ValueError(f'파일 준비 오류: {path}')
@@ -125,13 +139,12 @@ def execute(job,attempt,request,metrics):
  frames=(np.clip(frames,0,1)*255).round().astype(np.uint8)
  if len(frames)!=request['frames'] or step[0]!=request['steps']-(1 if request.get('step_convention')=='diffusers' else 0):raise ValueError(f'프레임 또는 스텝 수 불일치: {len(frames)}, {step[0]}')
  metrics.update_generation_stage('saving');hashes=save_video_outputs(attempt,frames,24)
- import soundfile as sf,subprocess,imageio_ffmpeg
+ import soundfile as sf
  audio=result['audio'];audio=audio.detach().cpu().numpy() if torch.is_tensor(audio) else np.asarray(audio)
  if not np.isfinite(audio).all():raise ValueError('오디오 비유한 값')
  audio=np.squeeze(audio)
  if audio.ndim==2 and audio.shape[0]<=2:audio=audio.T
  sf.write(str(attempt/'audio.wav'),audio,int(result['sampling_rate']))
- subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-y','-i',str(attempt/'preview.mp4'),'-i',str(attempt/'audio.wav'),'-c:v','copy','-c:a','aac','-shortest',str(attempt/'preview-audio.mp4')],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
- os.replace(attempt/'preview-audio.mp4',attempt/'preview.mp4')
+ mux_preview_audio(attempt,len(frames),24)
  return {'attempt':attempt.name,'frames':len(frames),'fps':24,'video':'preview.mp4','output_sha256':hashes,'video_sha256':hashlib.sha256((attempt/'preview.mp4').read_bytes()).hexdigest(),'turbo':request.get('turbo',True),'steps':request['steps'],'model_id':'MiniMax H3 Diffusers FP8' + (' + Turbo' if request.get('turbo',True) else ''),'quality_status':'사용자 검수 대기'}
 if __name__=='__main__':run_reference_video_worker(ROOT/'.tmp/test/minimax-h3-i2v',Path(__file__),validate,execute,assets_validator_takes_request=True)
