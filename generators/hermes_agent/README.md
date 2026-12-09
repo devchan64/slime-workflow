@@ -136,14 +136,15 @@ Codex MCP의 `read_hermes_writer_search_paths`는 수락한 작가 접수 ID를 
 
 ## Codex MCP 연결
 
-`setup --scope hermes-mcp`가 성공한 뒤 `codex`가 PATH에 없으면 `CODEX_CLI_PATH`와 알려진 Codex 앱 실행 경로를 확인해 등록 확인·추가 명령을 안내한다. 명령은 자동 실행하지 않으며 이미 등록된 서버는 다시 추가하지 않는다. 실행 파일을 찾지 못하면 Codex 설치·경로 확인을 안내한다.
-
-[Codex MCP 안내](https://developers.openai.com/codex/mcp)의 로컬 stdio 구성을 사용한다. 서버는 `.local/hermes-mcp/bin/python`으로 `workflow/domains/hermes_agent/mcp_server.py`를 실행한다. 저장소 루트에서 실행하면 다음 명령이 현재 경로를 절대 경로로 등록한다. 이미 같은 이름이 등록되어 있으면 기존 설정을 먼저 확인한다.
+저장소 루트에서 다음 명령을 실행한다. 설치에는 Python 3.14와 잠금 파일의 패키지가 필요하다. 등록에는 Codex CLI가 필요하고 연결 검사에는 관리 게이트웨이가 실행 중이어야 한다.
 
 ```bash
-codex mcp add slime-hermes -- "$PWD/.local/hermes-mcp/bin/python" "$PWD/workflow/domains/hermes_agent/mcp_server.py"
-codex mcp get slime-hermes
+scripts/workflow.sh setup --scope hermes-mcp
+scripts/workflow.sh mcp register
+scripts/workflow.sh mcp doctor
 ```
+
+등록은 현재 체크아웃의 `.local/hermes-mcp/bin/python`과 `mcp/hermes_server.py`를 사용한다. 같은 등록은 다시 실행해도 유지된다. 기존 STDIO 등록을 이 체크아웃으로 옮길 때는 표시된 경로를 확인하고 `mcp register --replace`를 사용한다. 연결 검사는 코덱스 등록을 읽어 STDIO 서버를 시작하고 관리 명령 목록과 문서 관계 목록을 조회한다. 관계가 0건이어도 정상이다.
 
 세션 생성은 호출자가 유지하는 32자리 소문자 16진수 ID를 사용하고 동일 ID 재시도는 기존 세션을 반환한다. 세션 메시지는 `submit_hermes_session_message`로 기존 격리 작업에 접수한다. 이전 작업이 종료된 뒤 다음 요청을 보낼 수 있다. 모델의 대화 템플릿과 시스템·도구 지시를 포함해 입력 토큰을 추정하고, Hermes 런타임의 기본 임계값에 도달하면 이전 대화를 압축한다. 64,000토큰 창을 사용하는 현재 런타임의 임계값은 54,400토큰이다. 대화 화면에서 자동 정리를 끄거나 GPU 대기열을 거쳐 수동 정리를 요청하고 요약과 상태를 확인할 수 있다. 정리된 문맥과 그 이후 대화를 다음 요청에 포함하며 원문 기록은 보존한다. 요약 실패나 정리 대상 변경 시 결과를 적용하지 않는다. 입력 토큰은 별도 실행에서 구성한 시스템·도구 지시를 포함한 추정치이므로 실제 추론 요청과 차이가 날 수 있다. 이전 작업의 파일 변경은 다음 작업 공간에 자동 반영되지 않으며 각 작업은 기존처럼 원본의 새 격리 사본에서 시작한다. 관리 화면의 대화 세션에서 세션을 만들고 선택해 메시지와 작업 상태를 조회할 수 있다. 접수 확인이 유실되어 작업 연결이 비어 있으면 미확인 요청 복원으로 원래 식별자와 입력을 되살린 뒤 재시도한다. 선택한 세션에 대기·실행 중인 작업이 있으면 10초마다 상태를 갱신하고, 종료되면 자동 조회를 멈춘다. 대화에는 최근 도구 호출·대상·결과를 시간순으로 표시하며 긴 기록은 최근 일부만 보여 준다. 상세 출력은 기존 작업 로그에서 확인한다. 확인 시각을 표시하며 수동 새로고침도 가능하다. 접수·취소에는 Codex의 승인 정책이 적용될 수 있다. 설정 변경을 기존 대화에서 바로 사용할 수 있는지는 클라이언트 세션에 따라 확인한다. 격리 HTTP 게이트웨이 재시작 시험에서 세션과 위임 접수의 기존 ID 유지, 중복 실행 방지 및 불확실 상태 보존을 확인했다.
 

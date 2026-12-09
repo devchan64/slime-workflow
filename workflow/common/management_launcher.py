@@ -71,14 +71,19 @@ def run_management_launcher(command_argument_values=None):
   ./workflow.sh start                      게이트웨이와 관리 화면 시작
   ./workflow.sh doctor                     설치 및 서비스 상태 조회
   ./workflow.sh setup --scope management   관리 Python 환경 준비
+  ./workflow.sh mcp register               현재 체크아웃의 Codex MCP 등록
+  ./workflow.sh mcp doctor                 실제 STDIO와 게이트웨이 연결 검사
   ./workflow.sh gui --watch                관리 화면 실행 및 변경 감시
   ./workflow.sh gateway                    게이트웨이 단독 실행
   ./workflow.sh command kimodo history     Kimodo 생성 이력 조회
 
 개별 명령의 옵션은 ./workflow.sh <명령> --help 로 확인하세요.""")
-    launcher_argument_parser.add_argument('mode', choices=('setup', 'gui', 'gateway', 'snapshot', 'doctor', 'test', 'command', 'help', 'start', 'model'))
+    launcher_argument_parser.add_argument('mode', choices=('setup', 'gui', 'gateway', 'snapshot', 'doctor', 'test', 'command', 'help', 'start', 'model', 'mcp'))
     launcher_argument_parser.add_argument('arguments', nargs=argparse.REMAINDER)
     launcher_argument_values = launcher_argument_parser.parse_args(command_argument_values)
+    if launcher_argument_values.mode == 'mcp':
+        from workflow.common.mcp_deployment import run
+        return run(launcher_argument_values.arguments)
     if launcher_argument_values.mode == 'start':
         start_argument_parser = argparse.ArgumentParser(prog='workflow start', description='비어 있는 포트에서 게이트웨이와 GUI를 독립 실행합니다.')
         start_argument_parser.add_argument('--minimax', action='store_true', help='헤르메스가 MiniMax를 우선 선택')
