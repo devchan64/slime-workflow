@@ -240,8 +240,12 @@ def load_animation_review(frontend_asset_root, animation_metadata_path):
         for clip_frame_record in current_clip_record['frames']:
             require_record_fields(clip_frame_record, ('frameId', 'durationMs'), '클립 프레임')
             current_frame_identifier = clip_frame_record['frameId']
-            if not current_frame_identifier.startswith(current_direction_name+'.') or current_frame_identifier not in source_frame_lookup:
-                raise ValueError('방향별 순차 프레임 참조가 잘못되었습니다.')
+            if not isinstance(current_frame_identifier, str) or current_frame_identifier not in source_frame_lookup:
+                raise ValueError(f'{animation_metadata_path}: 등록되지 않은 프레임 참조 {current_frame_identifier!r}')
+            frame_prefix, _, frame_index = current_frame_identifier.rpartition('.')
+            single_direction_frame = len(selected_clip_directions) == 1 and frame_prefix == 'frame' and frame_index.isdecimal()
+            if not single_direction_frame and not current_frame_identifier.startswith(current_direction_name + '.'):
+                raise ValueError(f'{animation_metadata_path}: {current_direction_name} 방향과 프레임 {current_frame_identifier!r} 불일치')
             if type(clip_frame_record['durationMs']) is not int or clip_frame_record['durationMs'] < 1:
                 raise ValueError('프레임 시간은 양의 정수여야 합니다.')
             frame_duration_values.add(clip_frame_record['durationMs'])
