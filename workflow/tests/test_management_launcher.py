@@ -205,7 +205,7 @@ class ManagementLauncherTests(unittest.TestCase):
         self.assertTrue(any(management_setup.IMAGE_ROCM_INDEX_URL in current_command for current_command in current_image_commands))
         self.assertTrue(any(str(management_setup.IMAGE_REQUIREMENTS_PATH) in current_command and str(management_setup.IMAGE_CONSTRAINTS_PATH) in current_command for current_command in current_image_commands))
         self.assertTrue(any('QwenImage21Pipeline' in ' '.join(current_command) for current_command in current_image_commands))
-        self.assertTrue(any('ModularPipeline' in ' '.join(current_command) and '_get_qkv_projections' in ' '.join(current_command) for current_command in current_image_commands))
+        self.assertTrue(any('ModularPipeline' in ' '.join(current_command) and 'from diffusers.modular_pipelines.components_manager import ComponentsManager' in ' '.join(current_command) for current_command in current_image_commands))
         self.assertTrue(any(str(management_setup.WORKFLOW_ROOT_DIRECTORY / 'workflow/requirements.txt') in current_command for current_command in current_shared_commands))
         self.assertFalse(any(management_setup.IMAGE_ROCM_INDEX_URL in current_command for current_command in current_shared_commands))
         self.assertIn(['npm', '--prefix', str(current_frontend_path), 'run', 'build:field-renderer'], command_argument_records)
@@ -266,7 +266,13 @@ class ManagementLauncherTests(unittest.TestCase):
             current_metadata_directory = current_site_directory / 'trial_package-1.0.dist-info'
             current_metadata_directory.mkdir()
             (current_metadata_directory / 'METADATA').write_text('Metadata-Version: 2.1\nName: trial-package\nVersion: 1.0\nRequires-Dist: packaging\n')
-            with patch.object(management_diagnostics, 'resolve_management_environment', return_value=Path(sys.prefix)):
+            checker_path = Path(temporary_directory_name) / 'checker'
+            subprocess.run([sys.executable, '-m', 'venv', str(checker_path)], check=True)
+            checker_site = next(checker_path.glob('lib/python*/site-packages'))
+            packaging_metadata = checker_site / 'packaging-1.0.dist-info'
+            packaging_metadata.mkdir()
+            (packaging_metadata / 'METADATA').write_text('Metadata-Version: 2.1\nName: packaging\nVersion: 1.0\n')
+            with patch.object(management_diagnostics, 'resolve_management_environment', return_value=checker_path):
                 current_conflict_record = management_diagnostics.inspect_environment_dependencies(current_environment_path)
             self.assertEqual(current_conflict_record['status'], 'inconsistent')
             self.assertTrue(any('packaging' in current_issue for current_issue in current_conflict_record['issues']))
