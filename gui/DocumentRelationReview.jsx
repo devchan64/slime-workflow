@@ -32,7 +32,7 @@ export default function DocumentRelationReview(){
       {row.error && <p>{row.error}</p>}
       {row.status==="pending" && <><button disabled={busy} onClick={()=>run(offset,"approve",row.id)}>승인</button>
         <button disabled={busy} onClick={()=>run(offset,"reject",row.id)}>기각</button></>}
-      {["queued","failed"].includes(row.status) && <button disabled={busy} onClick={()=>run(offset,"retry",row.id)}>관계 추출 재시도</button>}
+      {(["queued","failed"].includes(row.status) || row.can_retry) && <button disabled={busy} onClick={()=>run(offset,"retry",row.id)}>관계 추출 재시도</button>}
     </article>)}
     {offset>0 && <button disabled={busy} onClick={()=>run(Math.max(0,offset-20))}>이전</button>}
     {page?.next_offset!=null && <button disabled={busy} onClick={()=>run(page.next_offset)}>다음</button>}

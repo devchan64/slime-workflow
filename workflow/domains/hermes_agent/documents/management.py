@@ -417,8 +417,8 @@ class HermesDocumentManager:
                                           apply_reviewed_proposal(current_config_values,current_job_root,current_proposal_values))
             from .relation_review import register_revision, schedule_relations
             passages = current_application_values.get('relation_passages', [])
-            register_revision(current_config_values, current_proposal_values['changes'], passages)
-            schedule_relations(current_config_values, [p['id'] for p in passages])
+            identifiers = register_revision(current_config_values, current_proposal_values['changes'], passages)
+            schedule_relations(current_config_values, identifiers)
             update_job_status(current_job_root,'applied',summary='변경 적용 완료 · 다음 작업 전 학습 갱신 필요')
             return current_application_values
 

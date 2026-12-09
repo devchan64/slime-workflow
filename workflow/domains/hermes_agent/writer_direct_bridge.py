@@ -41,7 +41,13 @@ def submit_requested_edit(user_prompt, job_id, dispatch):
             return {key: proposal_result_record[key] for key in ('scene_id', 'id', 'proposal_hash')}
         if set(action_payload_record) != {'id','proposal_hash'}:
             raise ValueError('장면 적용 필드 오류')
-        return dispatch('hermes-story-apply', action_payload_record)
+        identifier = action_payload_record['id']
+        if not isinstance(identifier, str) or not re.fullmatch(r'[0-9]{8}-[0-9]{6}-[0-9a-f]{8}', identifier):
+            raise ValueError('장면 제안 ID 오류')
+        receipt = dispatch('hermes-story-apply', action_payload_record)
+        if receipt.get('status') != 'applied':
+            raise ValueError('장면 적용 완료를 확인할 수 없습니다.')
+        return {'id': identifier, 'status': 'applied'}
     # Authorization is a structured user-authored first line, never a phrase
     # inferred from an arbitrary quoted sentence or model-generated tool input.
     match = re.fullmatch(r'(?:헤르메스 문서 수정|작가 AI 직접 접수): ([A-Za-z0-9_-]+(?:/[A-Za-z0-9_.-]+)+\.md)\n수정 지시: ([^\n]+)', user_prompt.strip())
