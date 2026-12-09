@@ -170,7 +170,7 @@ def handle_hermes_observer_connection(current_client_socket, session_id=None):
                     current_response_record=read_writer_job_search_paths(current_writer_request['job_id'])
                 except (OSError,RuntimeError,ValueError,TypeError,KeyError,UnicodeDecodeError):
                     current_response_record={'error':'작가 검색 경로 조회 실패: 작업 ID와 검색 기록을 확인하세요.'}
-            elif current_request_bytes.startswith((b'story-scene ', b'design-references ')):
+            elif current_request_bytes.startswith((b'story-scene ', b'design-references ', b'relation-list ')):
                 from workflow.common.management_gateway import parse_management_request_json
                 from workflow.common.management_environment import DEFAULT_GATEWAY_ADDRESS, validate_gateway_address
                 from workflow.common.management_gateway import execute_management_command

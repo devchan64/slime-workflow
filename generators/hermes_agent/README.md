@@ -1107,3 +1107,11 @@ MiniMax H3 이미지의 LCM은 새 요청의 기본 실험 샘플러다. 대화 
 장면 소속 변경은 격리 헤르메스의 `장면 소속 제안` 또는 MCP `propose_hermes_scene_membership`으로 제안한다. 조회 응답에서 가져온 `scene_id`, `revision`, `source_hash`와 대상 사건 `event_id`를 전달한다. 장면 번호의 진행 순서를 보존하는 이동을 지원한다. 등록부·원고·분류 색인·에피소드 편성표·분량 산정의 변경 차이를 검토한 뒤 본문 변경과 같은 적용 도구를 호출한다.
 
 설계 문서 전체의 명시적 참조는 외부 MCP의 `read_design_document_references` 또는 격리 헤르메스의 `management-status.py design-references '{"target":"SYS-0068"}'`로 조회한다. `target`에는 현재 색인 범위의 문서 상대 경로도 지정할 수 있다. 각 결과는 참조를 작성한 문서와 대상 문서, 원문 줄 번호·링크·원문 해시를 제공한다. 후속 페이지에는 반환된 `next_offset`을 사용한다.
+
+### 통합 MCP 게이트웨이
+
+코덱스는 `slime-hermes` STDIO 서버 하나에 연결한다. 헤르메스 작업 도구, 문서 조회·검토 도구, 관리 서비스 제어 도구가 같은 서버에서 제공된다. 서비스 명령의 실행 경로는 로컬 관리 게이트웨이의 `POST /management/command`다. 격리 헤르메스는 사용자 요청에 연결된 고정 브리지로 같은 게이트웨이에 접근한다.
+
+- `list_management_gateway_commands({})`로 서비스 이름을, `{"service":"hermes-agent"}`로 해당 서비스의 명령을 조회한다. 목록은 MCP와 함께 배포된 게이트웨이 등록부와 차단 정책을 반영한다. 실행 중인 서비스의 준비 상태는 개별 상태 명령에서 확인한다.
+- `execute_management_gateway_command({"service":"hermes-agent","command":"hermes-relation-list","payload":{"offset":0}})`는 관리 GUI와 같은 명령을 전송하고 `result`에 원래 응답을 반환한다. 변경 명령에는 서비스가 요구하는 대상 ID, 검토 해시, 확인 필드를 전달한다.
+- 전용 문서 도구는 기존 응답 형식을 유지한다. 예를 들어 `list_hermes_document_relations`의 응답은 위 통합 호출의 `result`와 같다.

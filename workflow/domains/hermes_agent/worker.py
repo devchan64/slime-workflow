@@ -337,8 +337,9 @@ def prepare_task_guidance(worker_job_directory, worker_workspace_path, worker_re
     guidance = ('작업 전 /workspace/AGENTS.md의 해당 규칙과 /workspace/' + str(SKILL_ROOT / 'workflow-introduction.md')
                 + '를 확인하세요. 생성기는 직접 실행하지 말고 요청에 해당하는 제안·접수 절차를 따르세요. '
                 + '작업별 지침은 /control/task-guides/에서 읽을 수 있습니다.')
-    if prompt.partition('\n')[0] in ('장면 본문 제안', '장면 소속 제안', '장면 제안 적용'):
-        guidance += ('\n현재 사용자 메시지의 장면 작업은 /runtime/.venv/bin/python /control/writer-edit.py 를 '
+    from workflow.domains.hermes_agent.writer_direct_bridge import DOCUMENT_ACTION_HEADERS
+    if prompt.partition('\n')[0] in DOCUMENT_ACTION_HEADERS:
+        guidance += ('\n현재 사용자 메시지의 문서 작업은 /runtime/.venv/bin/python /control/writer-edit.py 를 '
                      '인자 없이 호출하세요. 서버가 사용자 메시지의 JSON과 조회 판본 또는 제안 해시를 확인합니다. '
                      '반환된 제안 식별자와 해시 또는 적용 결과를 보고하세요.')
     if prompt.startswith(('헤르메스 문서 수정: ', '작가 AI 직접 접수: ')):

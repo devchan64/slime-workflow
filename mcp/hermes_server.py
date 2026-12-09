@@ -25,9 +25,18 @@ class RejectHermesGatewayRedirect(urllib.request.HTTPRedirectHandler):
 
 def call_hermes_management_gateway(hermes_command_name, hermes_payload_record):
     """임의 원격지 연결이나 셸 실행 없이 관리 명령 봉투만 전송한다."""
+    result = send_gateway_command('hermes-agent', hermes_command_name, hermes_payload_record)
+    if not isinstance(result, dict):
+        raise ValueError('관리 게이트웨이 응답이 객체가 아닙니다.')
+    return result
+
+
+def send_gateway_command(service, command, payload, writer_token=None):
     hermes_gateway_address = validate_gateway_address(os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL', DEFAULT_GATEWAY_ADDRESS))
-    hermes_request_bytes = json.dumps({'service':'hermes-agent', 'command':hermes_command_name, 'payload':hermes_payload_record}, ensure_ascii=False, allow_nan=False).encode('utf-8')
+    hermes_request_bytes = json.dumps({'service':service, 'command':command, 'payload':payload}, ensure_ascii=False, allow_nan=False).encode('utf-8')
     hermes_http_request = urllib.request.Request(hermes_gateway_address + '/management/command', data=hermes_request_bytes, headers={'Content-Type':'application/json', 'Origin':hermes_gateway_address}, method='POST')
+    if writer_token:
+        hermes_http_request.add_header('X-Writer-Token', writer_token)
     hermes_http_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), RejectHermesGatewayRedirect())
     try:
         with hermes_http_opener.open(hermes_http_request, timeout=30) as hermes_http_response:
@@ -45,10 +54,9 @@ def call_hermes_management_gateway(hermes_command_name, hermes_payload_record):
         raise ValueError(f'{hermes_http_error.code}: {hermes_error_message}') from hermes_http_error
     if len(hermes_response_bytes) > 2_000_000:
         raise ValueError('관리 게이트웨이 응답이 너무 큽니다.')
-    hermes_response_record = json.loads(hermes_response_bytes)
-    if not isinstance(hermes_response_record, dict):
-        raise ValueError('관리 게이트웨이 응답이 객체가 아닙니다.')
-    return hermes_response_record
+    if command == 'logs' and 'application/json' not in hermes_http_response.headers.get('Content-Type', ''):
+        return hermes_response_bytes.decode()
+    return json.loads(hermes_response_bytes)
 
 
 def run_hermes_mcp_command(hermes_command_name, hermes_payload_record):
@@ -1271,10 +1279,37 @@ def reject_hermes_document_relations(id: str) -> dict:
     return run_hermes_mcp_command('hermes-relation-reject', {'id': id})
 
 
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False))
 def retry_hermes_document_relations(id: str) -> dict:
-    """문서 수정을 유지하고 관계 추출을 재시도한다."""
+    """실패 또는 대기 건의 관계 추출을 접수한다. queued 응답 뒤에는 목록에서 상태를 확인한다."""
     return run_hermes_mcp_command('hermes-relation-retry', {'id': id})
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def list_management_gateway_commands(service: str | None = None) -> dict:
+    """통합 MCP가 사용하는 관리 게이트웨이의 서비스 또는 선택한 서비스의 활성 명령을 조회한다. 헤르메스와 문서 명령은 hermes-agent에 속한다."""
+    from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS, inspect_management_policy_rejection
+    if service is None:
+        return {'services': sorted(name for name, commands in MANAGEMENT_SERVICE_COMMANDS.items()
+                                   if any(not inspect_management_policy_rejection(name, cmd) for cmd in commands))}
+    if service not in MANAGEMENT_SERVICE_COMMANDS:
+        raise ToolError('등록되지 않은 관리 서비스입니다.')
+    return {'service': service, 'commands': sorted(cmd for cmd in MANAGEMENT_SERVICE_COMMANDS[service]
+                                                  if not inspect_management_policy_rejection(service, cmd))}
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=False))
+def execute_management_gateway_command(service: str, command: str, payload: dict) -> dict:
+    """등록된 서비스 명령을 /management/command로 한 번 전송한다. GUI와 같은 입력·검토 해시·확인 필드를 사용한다. 응답 유실 시 접수 이력을 먼저 확인한다. 응답은 result에 담긴다."""
+    from workflow.common.management_gateway import WRITER_PAYLOAD_COMMAND_NAMES, resolve_management_command
+    try:
+        resolve_management_command(service, command, payload)
+        token = None
+        if service == 'writer-agent' and command in WRITER_PAYLOAD_COMMAND_NAMES:
+            token = send_gateway_command(service, 'writer-token', {})['csrf_token']
+        return {'result': send_gateway_command(service, command, payload, token)}
+    except (KeyError, OSError, TypeError, ValueError) as error:
+        raise ToolError('관리 게이트웨이 명령 실패: ' + str(error)) from error
 
 
 if __name__ == '__main__':

@@ -4,6 +4,11 @@ import json
 import re
 
 
+RELATION_ACTIONS = {'관계 승인': 'hermes-relation-approve', '관계 기각': 'hermes-relation-reject',
+                    '관계 재추출': 'hermes-relation-retry'}
+DOCUMENT_ACTION_HEADERS = ('장면 본문 제안', '장면 소속 제안', '장면 제안 적용', *RELATION_ACTIONS)
+
+
 def writer_direct_request_id(job_id):
     if not isinstance(job_id, str) or not job_id:
         raise ValueError('작업 식별자 오류')
@@ -14,11 +19,16 @@ def submit_requested_edit(user_prompt, job_id, dispatch):
     if not isinstance(user_prompt, str) or not 0 < len(user_prompt) <= 6000:
         raise ValueError('사용자 지시 오류')
     action_header_text, _, action_payload_text = user_prompt.partition('\n')
-    if action_header_text in ('장면 본문 제안', '장면 소속 제안', '장면 제안 적용'):
+    if action_header_text in DOCUMENT_ACTION_HEADERS:
         from generators.writer_agent.documents import parse_unique_json
         action_payload_record = parse_unique_json(action_payload_text)
         if not isinstance(action_payload_record, dict):
             raise ValueError('장면 요청 JSON 객체가 필요합니다.')
+        if action_header_text in RELATION_ACTIONS:
+            identifier = action_payload_record.get('id')
+            if set(action_payload_record) != {'id'} or not isinstance(identifier, str) or not re.fullmatch('[0-9a-f]{64}', identifier):
+                raise ValueError('조회한 관계 ID가 필요합니다.')
+            return dispatch(RELATION_ACTIONS[action_header_text], {'id': identifier})
         if action_header_text == '장면 소속 제안':
             if set(action_payload_record) != {'scene_id','revision','source_hash','event_id'}:
                 raise ValueError('장면 소속 제안 필드 오류')
@@ -51,7 +61,7 @@ def submit_requested_edit(user_prompt, job_id, dispatch):
 
 
 def dispatch_session_writer(session_id, dispatch, command, payload):
-    if session_id is None or command in ('hermes-story-membership-proposal', 'hermes-story-body-proposal', 'hermes-story-apply'):
+    if session_id is None or command in ('hermes-story-membership-proposal', 'hermes-story-body-proposal', 'hermes-story-apply', 'hermes-relation-approve', 'hermes-relation-reject'):
         return dispatch(command, payload)
     from workflow.domains.hermes_agent.gpu_handoff_store import GpuHandoffStore
     from workflow.domains.hermes_agent.resident_queue import find_session_resident
@@ -82,7 +92,7 @@ def serve_writer_connections(listener, user_prompt, job_id, dispatch):
                     raise ValueError('요청 형식 오류')
                 if accepted_scene_receipt is None:
                     result = submit_requested_edit(user_prompt, job_id, dispatch)
-                    if user_prompt.partition('\n')[0] in ('장면 본문 제안', '장면 소속 제안', '장면 제안 적용'):
+                    if user_prompt.partition('\n')[0] in DOCUMENT_ACTION_HEADERS:
                         accepted_scene_receipt = result
                 else:
                     result = accepted_scene_receipt
