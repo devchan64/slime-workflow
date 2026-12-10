@@ -5,6 +5,7 @@ ROOT=Path(__file__).resolve().parents[3]
 sys.path[:0]=[str(ROOT),str(ROOT/'.local/minimax-h3-diffusers/deps'),str(ROOT/'.local/minimax-h3-diffusers/backend')]
 os.environ['HF_HUB_OFFLINE']='1';os.environ['UNSLOTH_DIFFUSION_FP8_STORAGE']='1';os.environ['PYTORCH_ALLOC_CONF']='expandable_segments:False'
 from generators.common.reference_video_worker import run_reference_video_worker,save_video_outputs
+from workflow.generators.minimax_h3_ref2va.contracts import validate_source_fps
 from workflow.common.generation_records import write_record_atomically
 from workflow.generators.minimax_h3_ref2va.assets import PIPELINE as BASE, prepare_pipeline_config
 from generators.minimax_h3.assets import ASSETS, FILES, current_files
@@ -88,32 +89,32 @@ def execute(job,attempt,request,metrics):
      motion_count+=1
   if motion_count!=312:raise ValueError(f'Motion Repair LoRA 대상 수 불일치: {motion_count}')
  pipe.update_components(transformer_ref=model)
- write_record_atomically(attempt/'runtime-environment.json',{'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'Ref2VA FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_enabled':request.get('turbo',True),'turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128 if names else None,'motion_repair_weight':motion_weight,'motion_repair_targets':motion_count,'motion_repair_scale_assumption':'alpha equals rank','unsloth_revision':'e9e031d2fabec27d62269623737fbc0ba611862c','memory_management':{'release_text_encoder':request.get('text_encoder_offload',False)},'experimental_resolution':True,'reference_canvas':'480p for 832x480 input; otherwise native 768p normalization','vae_clip_profiling':True,'pytorch_alloc_conf':os.environ.get('PYTORCH_ALLOC_CONF')})
+ write_record_atomically(attempt/'runtime-environment.json',{'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'Ref2VA FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_enabled':request.get('turbo',True),'turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128 if names else None,'motion_repair_weight':motion_weight,'motion_repair_targets':motion_count,'motion_repair_scale_assumption':'alpha equals rank','unsloth_revision':'e9e031d2fabec27d62269623737fbc0ba611862c','memory_management':{'release_text_encoder':request.get('text_encoder_offload',False)},'experimental_resolution':True,'reference_canvas':'source dimensions for small inputs; native normalization for 1344x768','vae_clip_profiling':True,'pytorch_alloc_conf':os.environ.get('PYTORCH_ALLOC_CONF')})
  from diffusers.modular_pipelines.minimax_h3 import MiniMaxH3ImageReference, MiniMaxH3VideoReference
  from workflow.common.video_attachment_verification import verify_saved_video_attachments
  verify_saved_video_attachments(job,request,('edit_video',))
  source=job/'edit-video.mp4'
  if not source.is_file() or request.get('edit_video_file')!='edit-video.mp4' or hashlib.sha256(source.read_bytes()).hexdigest()!=request['edit_video_sha256']:raise ValueError('영상 참조 해시 불일치')
  video_reference=MiniMaxH3VideoReference.from_file(str(source))
- if not 22<=len(video_reference.frames)<=345 or abs(video_reference.fps-24.0)>.01:raise ValueError('영상 참조 프레임 또는 FPS 불일치')
+ validate_source_fps(video_reference.fps)
+ if not 22<=len(video_reference.frames)<=345:raise ValueError('영상 참조 프레임 또는 FPS 불일치')
  video_reference.audio=None;video_reference.sample_rate=None
- # Keep the proven 480p encoding path for old inputs; use the pipeline's native
- # 768p normalization for 1344×768 sources instead of silently shrinking them.
+ # Preserve small reference canvases, including previously queued 480p jobs.
  import cv2
  capture=cv2.VideoCapture(str(source))
  try:
   source_size=(int(capture.get(cv2.CAP_PROP_FRAME_WIDTH)),int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT)))
  finally:
   capture.release()
- if source_size==(832,480):
+ if min(source_size) in (480,512):
   from diffusers.modular_pipelines.minimax_h3.before_encoder import MiniMaxH3Ref2VASetupStep
   normalize_original=MiniMaxH3Ref2VASetupStep._normalize_video_condition
-  def normalize_480p(frames,fps,num_frames,canvas_multiple,canvas_short_edge,canvas_max_pixels,target_fps):
-   result=normalize_original(frames,fps,num_frames,canvas_multiple,480,832*480,target_fps)
-   if result.shape[1:3]!=(480,832):raise ValueError(f'참조 영상 정규화 크기 오류: {result.shape}')
+  def normalize_small_reference(frames,fps,num_frames,canvas_multiple,canvas_short_edge,canvas_max_pixels,target_fps):
+   result=normalize_original(frames,fps,num_frames,canvas_multiple,min(source_size),source_size[0]*source_size[1],target_fps)
+   if result.shape[1:3]!=source_size[::-1]:raise ValueError(f'참조 영상 정규화 크기 오류: {result.shape}')
    print(f'REF2VA_REFERENCE_NORMALIZED shape={result.shape} original_rule={canvas_short_edge}/{canvas_max_pixels}',flush=True)
    return result
-  MiniMaxH3Ref2VASetupStep._normalize_video_condition=staticmethod(normalize_480p)
+  MiniMaxH3Ref2VASetupStep._normalize_video_condition=staticmethod(normalize_small_reference)
  else:
   print(f'REF2VA_REFERENCE_NATIVE_NORMALIZATION source={source_size}',flush=True)
  # Profile the boundaries independently; progress used to say inference even during reference encoding.

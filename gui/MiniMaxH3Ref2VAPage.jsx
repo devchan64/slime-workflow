@@ -31,6 +31,8 @@ import {ref2vaFinalPrompt} from "./ref2vaMotionTrigger.mjs";
 function imageBase64(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=()=>reject(new Error("참조 이미지를 읽을 수 없습니다."));reader.readAsDataURL(file);});}
 
 const service="minimax-h3-ref2va";
+const outputResolutions = ['512x512','768x512','512x768','1344x768','1920x1088'];
+
 export default function MiniMaxH3Ref2VAPage(props={}){
   const query=new URLSearchParams(location.search);
   if(!props.embedded && (query.has('job') || query.get('view')==='history'))return <MiniMaxVideoHistoryPage service="minimax-h3-ref2va"/>;
@@ -40,7 +42,7 @@ export default function MiniMaxH3Ref2VAPage(props={}){
 function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}={}){
   const inputLockId=useId(),videoHelpId=useId(),videoErrorId=useId();
   const session=embeddedSession || new URLSearchParams(location.search).get("session") || "";
-  const [resolution,setResolution]=useState("832x480"),[textEncoderOffload,setTextEncoderOffload]=useState(false);
+  const [resolution,setResolution]=useState(outputResolutions[0]),[textEncoderOffload,setTextEncoderOffload]=useState(false);
   const [width,height]=resolution.split("x").map(Number);
   const [frames,setFrames]=useState(124),[steps,setSteps]=useState(4),[turbo,setTurbo]=useState(true);
   const [motionRepair,setMotionRepair]=useState(false),[motionWeight,setMotionWeight]=useState(0.4),[motionTrigger,setMotionTrigger]=useState(false);
@@ -118,7 +120,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
     const response=await untilAborted(fetch('/management/assistant/minimax-h3-ref2va-input/'+encodeURIComponent(id),{cache:'no-store',signal}),signal);
     if(!response.ok)throw new Error('저장된 입력 또는 원본 영상 사본을 확인할 수 없습니다.');
     let record;try{record=await untilAborted(response.json(),signal);}catch(problem){signal?.throwIfAborted();throw new Error('저장 입력 형식을 확인할 수 없습니다. 다시 조회하세요.');}const request=record?.request;
-    if(record?.id!==id || !request || !Array.isArray(request.images) || request.images.length>9 || request.images.some(image=>typeof image!=='string') || request.action!=='generate' || typeof request.prompt!=='string' || !request.prompt.trim() || typeof request.edit_video!=='string' || !['832x480','1344x768','1920x1088'].includes(request.width+'x'+request.height) || (!Number.isInteger(request.frames) || request.frames<124 || request.frames>345 || (request.frames-124)%17!==0) || (request.turbo!==undefined && typeof request.turbo!=='boolean') || (request.text_encoder_offload!==undefined && typeof request.text_encoder_offload!=='boolean') || (!Number.isInteger(request.steps) || request.steps<2 || request.steps>51 || ((request.turbo ?? true) && ![4,5,7,8,9].includes(request.steps))) || !Number.isInteger(request.seed) || request.seed<0 || request.seed>2147483647)throw new Error('저장 입력 형식을 확인할 수 없습니다.');
+    if(record?.id!==id || !request || !Array.isArray(request.images) || request.images.length>9 || request.images.some(image=>typeof image!=='string') || request.action!=='generate' || typeof request.prompt!=='string' || !request.prompt.trim() || typeof request.edit_video!=='string' || !outputResolutions.includes(request.width+'x'+request.height) || (!Number.isInteger(request.frames) || request.frames<124 || request.frames>345 || (request.frames-124)%17!==0) || (request.turbo!==undefined && typeof request.turbo!=='boolean') || (request.text_encoder_offload!==undefined && typeof request.text_encoder_offload!=='boolean') || (!Number.isInteger(request.steps) || request.steps<2 || request.steps>51 || ((request.turbo ?? true) && ![4,5,7,8,9].includes(request.steps))) || !Number.isInteger(request.seed) || request.seed<0 || request.seed>2147483647)throw new Error('저장 입력 형식을 확인할 수 없습니다.');
     return {...record,version,focusAtStart};
   }
   function restoreSavedInput(request,record){
@@ -141,7 +143,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
     <div><GeneratorSectionCard title="편집 입력" summary={fileError ? "원본 영상 확인 실패" : "원본 영상과 편집 지시"} defaultOpen cardRef={inputRef} className="vace-input-card"><form ref={formRef} tabIndex={-1} onSubmit={review}><fieldset disabled={busy || !!pending} aria-describedby={busy || pending ? inputLockId : undefined}>
       <legend className="generator-visually-hidden">영상 편집 입력</legend>
       <label>원본 MP4<input ref={videoInputRef} type="file" accept="video/mp4" aria-invalid={Boolean(fileError)} aria-describedby={[videoHelpId,fileError && videoErrorId].filter(Boolean).join(" ")} onChange={choose}/></label>
-      <p id={videoHelpId}>{'832×480 또는 1344×768 · 24fps · 22~345프레임 · 최대 27MiB'+(file ? ' · 선택: '+file.name : '')+'. 입력 조건은 접수 시 검증합니다.'}</p>
+      <p id={videoHelpId}>{'512×512, 768×512, 512×768 또는 1344×768 · 원본 12fps 또는 24fps · 22~345프레임 · 최대 27MiB'+(file ? ' · 선택: '+file.name : '')+'. 입력 조건은 접수 시 검증합니다.'}</p>
       {fileError && <p id={videoErrorId} role="alert">{fileError}</p>}
       {file && <button type="button" onClick={removeVideo}>원본 영상 제거</button>}
       <InputVideoPreview file={file} label="원본 영상"/>
@@ -155,7 +157,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
       <label><input type="checkbox" checked={motionRepair} onChange={event=>{editVersion.current++;setMotionRepair(event.target.checked);}}/> Motion Repair V2 사용</label>
       {motionRepair && <><label>Motion Repair 강도<input type="number" min="0.01" max="1" step="0.01" value={motionWeight} aria-invalid={invalidMotion} onChange={event=>{editVersion.current++;setMotionWeight(event.target.value==="" ? "" : Number(event.target.value));}}/></label><label><input type="checkbox" checked={motionTrigger} onChange={event=>{editVersion.current++;setMotionTrigger(event.target.checked);}}/> 트리거 bunny_crisp_motion 추가</label><p>트리거는 선택 사항이며 최종 프롬프트에 한 번 추가됩니다. 참조 영상 동작의 연결을 보정하는 실험 설정입니다. 선택한 Turbo 설정과 함께 적용하며 결과와 원본 동작의 일치 여부는 직접 확인해야 합니다.</p></>}
       <SeedInput value={seed} max={2147483647} error={invalidSeed ? '0~2147483647의 정수를 입력하세요.' : ''} onChange={value=>{editVersion.current++;setSeed(value===''?'':Number(value));}}/>
-      <label>출력 해상도<select value={resolution} onChange={event=>{editVersion.current++;setResolution(event.target.value);}}><option value="832x480">832 × 480</option><option value="1344x768">1344 × 768 · 실험</option><option value="1920x1088">1920 × 1088 · 실험</option></select></label>
+      <label>출력 해상도<select value={resolution} onChange={event=>{editVersion.current++;setResolution(event.target.value);}}>{outputResolutions.map(size=><option key={size} value={size}>{size.replace('x',' × ')} · 실험</option>)}</select></label>
       <p>출력 {width}×{height} · 24fps · 124~345프레임(17n+5). 원본 영상이 출력보다 길면 잘리며, 짧으면 그 이후는 참조 영상이 없습니다. 원본 오디오는 유지되지 않습니다.</p>
       <ActionButton type="submit" reasons={reasons}>편집 요청 검토</ActionButton>
     </fieldset>{(busy || pending) && <p id={inputLockId} role="status">{busy ? "요청을 처리하고 있습니다. 잠시 기다려 주세요." : "입력을 수정하려면 편집 요청 검토에서 입력 수정을 선택하세요."}</p>}</form></GeneratorSectionCard>

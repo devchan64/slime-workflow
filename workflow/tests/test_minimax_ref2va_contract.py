@@ -12,8 +12,8 @@ class Ref2VAContractTest(unittest.TestCase):
     def setUp(self):
         self.data = b'\x00\x00\x00\x18ftypisom' + b'test video'
         self.request = dict(action='generate', prompt='  Remove the trail.  ', images=[],
-                            edit_video=base64.b64encode(self.data).decode(), width=832,
-                            height=480, frames=124, steps=8, seed=45)
+                            edit_video=base64.b64encode(self.data).decode(), width=512,
+                            height=512, frames=124, steps=8, seed=45)
 
     def test_validate_and_verify_saved_video(self):
         with patch('workflow.generators.minimax_h3_ref2va.contracts.validate_video_content') as inspect:
@@ -71,16 +71,24 @@ class Ref2VAContractTest(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 validate_request({**self.request, key: value})
 
+    def test_source_fps(self):
+        from workflow.generators.minimax_h3_ref2va.contracts import validate_source_fps
+        for fps in (12, 24):
+            validate_source_fps(fps)
+        for fps in (None, 0, 15, 30, float('nan')):
+            with self.subTest(fps=fps), self.assertRaises(ValueError):
+                validate_source_fps(fps)
+
     def test_source_video_frame_boundaries(self):
         from types import SimpleNamespace
         from workflow.generators.minimax_h3_ref2va.contracts import validate_video_content
         cv2 = SimpleNamespace(CAP_PROP_FRAME_WIDTH=1, CAP_PROP_FRAME_HEIGHT=2, CAP_PROP_FPS=3)
-        frame = SimpleNamespace(shape=(480, 832, 3))
+        frame = SimpleNamespace(shape=(512, 512, 3))
         class Capture:
             def __init__(self, count): self.remaining = count
             def isOpened(self): return True
             def get(self, prop):
-                return {cv2.CAP_PROP_FRAME_WIDTH: 832, cv2.CAP_PROP_FRAME_HEIGHT: 480, cv2.CAP_PROP_FPS: 24}.get(prop, 0)
+                return {cv2.CAP_PROP_FRAME_WIDTH: 512, cv2.CAP_PROP_FRAME_HEIGHT: 512, cv2.CAP_PROP_FPS: 24}.get(prop, 0)
             def read(self):
                 if not self.remaining: return False, None
                 self.remaining -= 1
@@ -106,16 +114,17 @@ class Ref2VAContractTest(unittest.TestCase):
                 self.remaining-=1
                 return True, SimpleNamespace(shape=(self.size[1],self.size[0],3))
             def release(self): pass
-        for size in ((832,480),(1344,768),(1920,1088)):
+        for size in ((832,480),(512,512),(768,512),(512,768),(1344,768),(1920,1088)):
             cv2.VideoCapture=lambda path: Capture(size)
             with self.subTest(source=size), patch.dict('sys.modules',{'cv2':cv2}):
-                if size==(1920,1088):
+                if size in ((832,480),(1920,1088)):
                     with self.assertRaises(ValueError): validate_video_content(b'video')
                 else: validate_video_content(b'video')
         with patch('workflow.generators.minimax_h3_ref2va.contracts.validate_video_content'):
-            for width,height in ((832,480),(1344,768),(1920,1088)):
+            for width,height in ((512,512),(768,512),(512,768),(1344,768),(1920,1088)):
                 result=validate_request({**self.request,'width':width,'height':height})
                 self.assertEqual((result['width'],result['height']),(width,height))
+            with self.assertRaises(ValueError): validate_request({**self.request,'width':832,'height':480})
             with self.assertRaises(ValueError): validate_request({**self.request,'width':1920,'height':1080})
 
     def test_output_frames_and_turbo_settings(self):
@@ -223,7 +232,7 @@ class Ref2VAIntegrationTest(unittest.TestCase):
         service = 'minimax-h3-ref2va'
         video = b'\x00\x00\x00\x18ftypisom' + b'decoder is mocked'
         payload = {'action':'generate', 'prompt':'Remove the trail', 'images':[],
-                   'edit_video':base64.b64encode(video).decode(), 'width':832, 'height':480,
+                   'edit_video':base64.b64encode(video).decode(), 'width':512, 'height':512,
                    'frames':124, 'steps':8, 'seed':45}
         body = json.dumps({'service':service,'command':'generate','payload':payload}).encode()
         handler = SimpleNamespace(path='/management/command', command='POST',
@@ -257,7 +266,7 @@ class Ref2VAIntegrationTest(unittest.TestCase):
         service = 'minimax-h3-ref2va'; job = '2026-11-24_22-38-58-ec4f928e'
         video = base64.b64encode(b'\x00\x00\x00\x18ftypisom' + b'video').decode()
         request = dict(action='generate', prompt='remove trail', images=[], edit_video=video,
-                       width=832, height=480, frames=124, steps=8, seed=45)
+                       width=512, height=512, frames=124, steps=8, seed=45)
         with tempfile.TemporaryDirectory() as directory:
             store = HermesDelegationStore(Path(directory))
             dispatch = Mock(return_value={'id':job})
