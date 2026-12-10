@@ -5,7 +5,7 @@ from PIL import Image
 
 MANNEQUIN_BASELINE_DIRECTORY = Path(__file__).resolve().parents[3] / 'baseline/mannequin'
 MANNEQUIN_PRESET_RECORDS = {
-    'jointed': ('관절 신체 조정', 'neutral-body-four-directions.png', None, 'Edit image 1 as an articulated neutral body mannequin. Preserve head size, body proportions and pose unless requested. Four views: front, front-quarter, profile, back, in a 2x2 grid. Plain background.'),
+    'jointed': ('관절 신체 조정', 'neutral-body-four-directions-6.3heads-v1.png', None, 'Edit image 1 as an articulated neutral body mannequin. Preserve head size, body proportions and pose unless requested. Four views: front, front-quarter, profile, back, in a 2x2 grid. Plain background.'),
 }
 
 

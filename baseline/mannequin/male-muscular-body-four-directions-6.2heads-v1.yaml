@@ -1,0 +1,39 @@
+label: 근육형 남성 4방향 표준 마네킨
+generator: ImageGen
+image: male-muscular-body-four-directions-6.2heads-v1.png
+dimensions_px:
+- 1254
+- 1254
+target_heads: 6.5
+measured_heads: 6.2
+front_landmarks_y_px:
+  crown: 15
+  chin: 107
+  sole: 584
+panel_crown_sole_y_px:
+  front:
+  - 15
+  - 584
+  front_quarter:
+  - 15
+  - 584
+  side:
+  - 16
+  - 587
+  back:
+  - 16
+  - 588
+reference_image_at_generation: neutral-body-front-6.4heads-v1.png
+reference_sha256: b2211292f5d50c5865c3fff3cbe10b7bff3cfc52e82d206bff0e6b0c35b03360
+prompt: Draw the supplied compact articulated beechwood mannequin as a powerfully
+  built adult man. Deliberately keep its large head and adult compact length of approximately
+  six and one half heads in every view. Broaden deltoids, upper arms, chest, thighs
+  and calves, keep substantial neck. The head must retain its size even as the torso
+  broadens. 2D painted production turnaround, identical cream sleeveless shirt, cuffed
+  taupe shorts and bare feet. Square page, 2 by 2, orthographic front, front three-quarter
+  right, true right profile, back. Four full figures with generous white space, matched
+  crown and foot levels; upper figures remain entirely above midline. Fine brown outlines,
+  soft cel shading, warm wood joints. No text.
+word_count: 111
+prompt_sha256: b3aa7ce08aa595b6362ad2fcb963be8639f14a92e4ba6220533a5e65f44c3e8a
+sha256: 400cf139f774ef3e31d897ffa801391adebcb008641709a12bac249efef33f3f

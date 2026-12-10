@@ -1,58 +1,79 @@
 schema_version: 1
 references:
 - id: male-muscular-body
-  version: 1.1.0
+  version: 2.0.0
   label: 근육형 남성 4방향 표준 마네킨
-  image: male-muscular-body-four-directions-v1.png
-  sha256: 88114cd5fac56f16be7eb9e73671b8124898738e230a7880f8770282faf85860
-  source: baseline/mannequin/male-muscular-body-four-directions-v1.yaml
+  image: male-muscular-body-four-directions-6.2heads-v1.png
+  sha256: 400cf139f774ef3e31d897ffa801391adebcb008641709a12bac249efef33f3f
+  source: baseline/mannequin/male-muscular-body-four-directions-6.2heads-v1.yaml
   role: 넓은 어깨와 깊은 흉곽, 굵은 팔다리를 가진 근육형 남성의 신체 비율 참고
 - id: female-body
-  version: 2.1.0
+  version: 3.0.0
   label: 여성 기본형 4방향 표준 마네킨
-  image: female-body-four-directions-v1.png
-  sha256: 8f0cb393e0bf8af58035eca92cc73a68585bc2208abdc1e74c38223643c53b31
-  source: baseline/mannequin/female-body-four-directions-v1.yaml
+  image: female-body-four-directions-6.8heads-v1.png
+  sha256: 3b1fe52b5f24a1be3bfbac0a997a65e5da70b3b010ec6d39e99aa969b3002c70
+  source: baseline/mannequin/female-body-four-directions-6.8heads-v1.yaml
   role: 여성 기본형의 몸통·골반 비율과 팔다리 길이 참고
 - id: female-compact-sturdy-body
-  version: 1.1.0
+  version: 2.0.0
   label: 아담하고 다부한 여성형 4방향 표준 마네킨
-  image: female-compact-sturdy-four-directions-v1.png
-  sha256: e9c11b19882bf41a19be9972aba0a2e6667654b2234ec20966de3a6180afb313
-  source: baseline/mannequin/female-compact-sturdy-four-directions-v1.yaml
+  image: female-compact-sturdy-four-directions-6.7heads-v1.png
+  sha256: ebe47d00801cf734c5406b41497bd76e055f91479054dc5c0e8eb6f3906a40d8
+  source: baseline/mannequin/female-compact-sturdy-four-directions-6.7heads-v1.yaml
   role: 아담한 체격과 탄탄한 하체를 가진 여성형 신체 비율 참고
 - id: female-broad-sturdy-body
-  version: 1.1.0
+  version: 2.0.0
   label: 등판이 넓고 전완이 발달한 여성형 4방향 표준 마네킨
-  image: female-broad-sturdy-four-directions-v1.png
-  sha256: 9891301e61cb46f66525204f7829f386ea494ab6550383b332b3ca93e07d9e36
-  source: baseline/mannequin/female-broad-sturdy-four-directions-v1.yaml
+  image: female-broad-sturdy-four-directions-7.1heads-v1.png
+  sha256: 266580b791e80a51cb91fb063714df52c5b2f9b3cc4a676d43b21a5564bb64da
+  source: baseline/mannequin/female-broad-sturdy-four-directions-7.1heads-v1.yaml
   role: 넓은 등판, 두툼한 허리와 발달한 전완을 가진 여성형 신체 비율 참고
 - id: male-athletic-body
-  version: 1.1.0
+  version: 2.0.0
   label: 운동형 남성 4방향 표준 마네킨
-  image: male-athletic-body-four-directions-v1.png
-  sha256: 201c0aba928f4e634361e25fee554b18a2315351386d04bcf3d73964e3fa44ed
-  source: baseline/mannequin/male-athletic-body-four-directions-v1.yaml
+  image: male-athletic-body-four-directions-7.2heads-v1.png
+  sha256: 7f513a538da1e4952a15d2e1a9598f84d03f92c440ddef9d2831f21e3d773828
+  source: baseline/mannequin/male-athletic-body-four-directions-7.2heads-v1.yaml
   role: 적당히 넓은 어깨에서 허리로 좁아지는 몸통과 단단한 전완·종아리를 가진 운동형 남성의 신체 비율 참고
 - id: female-slim-body
-  version: 1.0.0
+  version: 2.0.0
   label: 여성 슬림형 4방향 표준 마네킨
-  image: female-slim-four-directions-v1.png
-  sha256: 7786060e8dfdef63cc79594fc431002cc1397a00440afc379396f48d658073b3
-  source: baseline/mannequin/female-slim-four-directions-v1.yaml
+  image: female-slim-four-directions-6.8heads-v1.png
+  sha256: 46e52ac4ffbe89d6a8d8b31d6d2cf37943e6ecc02ffd95c67bf623a3e3185fc7
+  source: baseline/mannequin/female-slim-four-directions-6.8heads-v1.yaml
   role: 좁은 어깨와 가는 팔다리, 완만한 골반선을 가진 여성형 신체 비율 참고
 - id: female-warrior-body
-  version: 1.0.0
+  version: 2.0.0
   label: 여성 전사형 4방향 표준 마네킨
-  image: female-warrior-four-directions-v1.png
-  sha256: 32ec937f1662e2e66edbe64dc71c702a39f37e6e56ded7e30f99ef8997d46899
-  source: baseline/mannequin/female-warrior-four-directions-v1.yaml
+  image: female-warrior-four-directions-7.0heads-v1.png
+  sha256: 504a0c2dfe39df1d9cee0aff14bcdd5e97fc65039a68c3a0d9ea3fd43f5964ff
+  source: baseline/mannequin/female-warrior-four-directions-7.0heads-v1.yaml
   role: 발달한 등과 상완, 허벅지와 종아리를 가진 여성 전사형의 신체 비율 참고
 - id: male-obese-body
-  version: 1.0.0
+  version: 2.0.0
   label: 비만형 남성 4방향 표준 마네킨
-  image: male-obese-four-directions-v1.png
-  sha256: effb6d161ff8351b786ed430cec4cd87508f8b1b57fbfdd6a5b882de27173593
-  source: baseline/mannequin/male-obese-four-directions-v1.yaml
+  image: male-obese-four-directions-7.4heads-v1.png
+  sha256: 25ebd39972148a1200683e53abfbd53dae3b92380019ebea27a598da2a2cfba6
+  source: baseline/mannequin/male-obese-four-directions-7.4heads-v1.yaml
   role: 둥근 아랫배와 넓은 허리, 두꺼운 허벅지를 가진 비만형 남성의 신체 비율 참고
+- id: male-body
+  label: 남성 기본형 4방향 표준 마네킨
+  version: 2.0.0
+  image: male-body-four-directions-7.1heads-v1.png
+  role: 남성 기본형의 전신 비율과 관절 위치 참고
+  source: baseline/mannequin/male-body-four-directions-7.1heads-v1.yaml
+  sha256: 67a4b365bb97f2a51186bde6241e7d806e4f0d89d529d1cc20cebed5cc08383f
+- id: male-sturdy-body
+  label: 남성 다부형 4방향 표준 마네킨
+  version: 2.0.0
+  image: male-sturdy-body-four-directions-7.4heads-v1.png
+  role: 남성 다부형의 전신 비율과 관절 위치 참고
+  source: baseline/mannequin/male-sturdy-body-four-directions-7.4heads-v1.yaml
+  sha256: 243adf52b0b46e866a98eea592895338256066017d1f0958c3ad35504151186a
+- id: neutral-body
+  label: 중성 기본형 4방향 표준 마네킨
+  version: 2.0.0
+  image: neutral-body-four-directions-6.3heads-v1.png
+  role: 중성 기본형의 전신 비율과 관절 위치 참고
+  source: baseline/mannequin/neutral-body-four-directions-6.3heads-v1.yaml
+  sha256: 1b25743466a6f04cafc207134361e8a4f4dc104ebd0075d35a6abb8e324de4e7
