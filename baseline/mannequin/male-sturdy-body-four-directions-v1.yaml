@@ -1,32 +1,65 @@
 schema_version: 1
-version: 1.0.0
 title: 단단한 체격의 범용 남성 관절 마네킨
 status: 사용자 지정 · 보관
 image: male-sturdy-body-four-directions-v1.png
-image_sha256: 01938c8aafbcc4a6ab81e5876a2761bbd9254b37eb191ea5c33d6529df868631
-generator: ImageGen
-prompt: 'Edit this square 2x2 articulated male mannequin reference sheet. Make a reusable
-  sturdy working adult male fantasy game body template for Doyun and other ordinary
-  escorts. Preserve the reference''s compact ~4.7-head proportions, same head scale,
-  limb lengths, joint centers, shoulder width and legs. One targeted anatomy edit
-  across views: fill in the pinched waist slightly below rib cage and soften abdominal
-  muscle segmentation; straighten the abdomen in profile for a sturdy practical silhouette.
-  Neutral articulated wooden art mannequin, smooth featureless face with simple nose
-  plane, bald, no character identity, clothes, accessories, weapons or text. Same
-  scale throughout: upper left true front, upper right rightward front 3/4, lower
-  left true right-facing profile, lower right straight back. Neutral arms and stance
-  consistent. Cream background, warm fine outlines and soft cel shading. Full four
-  bodies with clear margins and gap between rows.'
-word_count: 139
-prompt_sha256: 21fee8c33455efedbf4fdbbc96506d435adaa3b82057304ab2590ef9d9d549f3
-reference_images:
-- source: baseline/mannequin/male-body-four-directions-v1.png
-  sha256: ae51ca5e72a3bf91de2dd8f6323c00209de26d1264842dbe1ddcd8131d3db977
-width: 1254
-height: 1254
 layout: 2x2
-order:
+order: &id001
 - front
 - front-quarter
 - profile
 - back
+version: 1.1.0
+image_sha256: 427053433e8e1470e7927889730f4465cd283ca27f8f6a642a22968c749c3244
+width: 1254
+height: 1254
+generator: ImageGen
+source: .tmp/test/male-neutral-mannequin-clothing/2026-12-10_15-48-23/male-sturdy-body-clothed.png
+updated_on: '2026-12-10'
+reference_images:
+- source: .tmp/test/male-neutral-mannequin-clothing/2026-12-10_15-48-23/male-sturdy-body-four-directions-v1.png
+  sha256: 01938c8aafbcc4a6ab81e5876a2761bbd9254b37eb191ea5c33d6529df868631
+  role: 체형
+- source: baseline/mannequin/female-slim-four-directions-v1.png
+  sha256: 7786060e8dfdef63cc79594fc431002cc1397a00440afc379396f48d658073b3
+  role: 복장
+prompt: 'Edit ONLY the outfit of image 1, a four-direction sheet of a stocky sturdy
+  male wooden articulated artist''s mannequin. Preserve first sheet''s exact head,
+  neck, torso and shoulder widths, arm and leg sizes, joint placements, proportions,
+  silhouette, poses, framing and rendering; all four are the identical original FIRST
+  model. Dress every figure in a plain opaque warm ivory sleeveless crewneck tank
+  top and matching fitted short shorts. Use image 2 ONLY to match garment cut, hem
+  lengths, trim and color. Tailor clothes to original mannequin; do not copy body
+  shape from garment reference. Wooden hinges at shoulders, elbows, knees remain visible.
+  One square sheet: front, right-facing three-quarter, right profile, back. Full figures,
+  cream background. No lettering.'
+word_count: 116
+prompt_sha256: 32a1d9e8d2a19c3f1477b7f6aa90f36af0a16d548f132019e9ce40ec80a1546d
+previous_baseline:
+  schema_version: 1
+  version: 1.0.0
+  title: 단단한 체격의 범용 남성 관절 마네킨
+  status: 사용자 지정 · 보관
+  image: male-sturdy-body-four-directions-v1.png
+  image_sha256: 01938c8aafbcc4a6ab81e5876a2761bbd9254b37eb191ea5c33d6529df868631
+  generator: ImageGen
+  prompt: 'Edit this square 2x2 articulated male mannequin reference sheet. Make a
+    reusable sturdy working adult male fantasy game body template for Doyun and other
+    ordinary escorts. Preserve the reference''s compact ~4.7-head proportions, same
+    head scale, limb lengths, joint centers, shoulder width and legs. One targeted
+    anatomy edit across views: fill in the pinched waist slightly below rib cage and
+    soften abdominal muscle segmentation; straighten the abdomen in profile for a
+    sturdy practical silhouette. Neutral articulated wooden art mannequin, smooth
+    featureless face with simple nose plane, bald, no character identity, clothes,
+    accessories, weapons or text. Same scale throughout: upper left true front, upper
+    right rightward front 3/4, lower left true right-facing profile, lower right straight
+    back. Neutral arms and stance consistent. Cream background, warm fine outlines
+    and soft cel shading. Full four bodies with clear margins and gap between rows.'
+  word_count: 139
+  prompt_sha256: 21fee8c33455efedbf4fdbbc96506d435adaa3b82057304ab2590ef9d9d549f3
+  reference_images:
+  - source: baseline/mannequin/male-body-four-directions-v1.png
+    sha256: ae51ca5e72a3bf91de2dd8f6323c00209de26d1264842dbe1ddcd8131d3db977
+  width: 1254
+  height: 1254
+  layout: 2x2
+  order: *id001

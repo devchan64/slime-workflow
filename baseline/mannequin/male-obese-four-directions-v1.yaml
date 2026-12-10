@@ -1,0 +1,36 @@
+schema_version: 1
+version: 1.0.0
+title: 비만형 남성 4방향 표준 마네킨
+status: 사용자 채택 · 현재 기준
+image: male-obese-four-directions-v1.png
+image_sha256: effb6d161ff8351b786ed430cec4cd87508f8b1b57fbfdd6a5b882de27173593
+generator: ImageGen
+source: .tmp/test/male-obese-mannequin/2026-12-10_16-16-03/male-obese-four-directions-v1.png
+reference_images:
+- source: baseline/mannequin/male-body-four-directions-v1.png
+  sha256: e030629265ee8374da8229e90d877534e706b156a842af5bc9d5fec760093dab
+prompt: 'Edit this exact approved four-view wooden male drawing mannequin sheet, using
+  it as the ONLY reference. Create a moderately obese adult male body-type variant
+  for a fantasy game art library. Maintain same stylized head with carved facial planes,
+  crown-to-sole about 4.8 crown-to-chin lengths, vertical joint heights, shoulder
+  joint spacing, neutral stance and open relaxed hands. Keep the original warm wood
+  limbs with visible round joints, plain opaque ivory tank top and matching ivory
+  shorts. Clearly rounded full lower belly, broad soft waist and flanks extending
+  around the back to full hips; profile shows belly forward of chest and realistic
+  lower back volume. Full upper arms and substantial upper thighs taper to visible
+  wrists, knees and ankles. Distribute volume consistently in front, side, quarter
+  and rear; avoid muscular abdominal definition. Fabric drapes smoothly over the belly,
+  same hem and waistband around the body. Square 2x2: upper left front, upper right
+  front three-quarter facing viewer right, lower left true right-facing profile, lower
+  right back. Four full figures same scale. Preserve warm outlines, neutral light
+  backdrop and original framing. No text or accessories.'
+word_count: 180
+prompt_sha256: e63a7a48e243ae9ac1dd3d1553ce03800081c0d5bf5a4e06819437375fb50488
+width: 1254
+height: 1254
+layout: 2x2
+order:
+- front
+- front-quarter
+- profile
+- back
