@@ -1,62 +1,98 @@
 schema_version: 1
-version: 2.0.0
+version: 2.1.0
 title: 여성형 관절 신체 마네킹
-status: 사용자 지정 · 현재 기준
+status: 사용자 채택 · 현재 기준
 image: female-body-four-directions-v1.png
-image_sha256: 56334eac94ad1cb56a1e759c6bd8eb1e3e01e302fffd8825c4f8e91c015d57da
-source_type: 사용자 채택 생성 결과
-generation_id: 2026-12-03_07-17-19-6d89040b
-generator: MiniMax H3 Image INT8 ConvRot
-prompt: 'Edit image 1 into an articulated female body mannequin. Adjust the torso, chest, waist and pelvis
-  to a feminine body shape while preserving the reference head size, overall height, limb lengths, joint
-  positions, neutral stance, materials and illustration style. Keep consistent proportions in all four
-  views: front, front-quarter, profile, back, in the same 2x2 layout. Full body, plain background. Refined
-  2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify small details
-  into clear grouped shapes while preserving subtle painted texture. Use gently softened shadow transitions,
-  restrained highlights and material-appropriate texture. Keep silhouettes clear and readable.'
-word_count: 100
-prompt_sha256: 18dbc70dcf90c632fa68c56033cd2ec8c7015dd848f7316f531b91f87fd4c9b4
-reference_images:
-- role: 중성형 관절 신체 참조
-  source: 생성 작업의 reference-1.png
-  sha256: b548386f1471671c3aea2c21e186bdb10aa88fb4c5fb2565cc66cdde64fcafa0
-common_style:
-  id: slime_common_art_style
-  version: 1.5.0
-  sha256: ca366d541fda72a98d6746a0cbf8d01c008398b15f8dcc0226a49cc3231000c7
-width: 1536
-height: 1536
-steps: 6
-sampler: lcm
-seed: 42
+image_sha256: 8f0cb393e0bf8af58035eca92cc73a68585bc2208abdc1e74c38223643c53b31
+width: 1254
+height: 1254
 layout: 2x2
-order:
+order: &id001
 - front
 - front-quarter
 - profile
 - back
-updated_on: '2026-12-03'
-review_note: 사용자가 생성 결과를 현재 기준으로 지정했다. 신체 비율과 관절 위치의 원본 일치 여부는 실측하지 않았다.
+generator: ImageGen
+source: .tmp/test/female-mannequin-clothing/2026-12-10_15-45-28/female-body-four-directions-v2.png
+prompt: 'Edit the FIRST supplied sheet (standard female articulated wooden drawing
+  dummy). Exact garment overlay only: place plain opaque ivory fitted sleeveless crew-neck
+  training top with narrow edging and simple matching fitted short shorts on every
+  wooden figure, garment styling only from SECOND sheet. Retain FIRST sheet''s exact
+  physique including head scale, shoulder width, waist and pelvis widths, forearm
+  thickness, thigh/calf thickness, height, stance, hands, feet, joint positions, colors
+  and rendering. Do not transfer the second sheet''s slim physique. Keep four complete
+  figures in the identical square two-by-two layout, front, rightward three quarter,
+  right profile and back. No writing, accessories or extra figures.'
+word_count: 102
+prompt_sha256: 9f45be70fc86d535639b9fda8c2ac67e8b3fa56a2773f3339ddc2d29d7c77db6
+reference_images:
+- source: .tmp/test/female-mannequin-clothing/2026-12-10_15-45-28/female-body-four-directions-v1.png
+  sha256: 56334eac94ad1cb56a1e759c6bd8eb1e3e01e302fffd8825c4f8e91c015d57da
+  role: 체형
+- source: baseline/mannequin/female-slim-four-directions-v1.png
+  sha256: 7786060e8dfdef63cc79594fc431002cc1397a00440afc379396f48d658073b3
+  role: 복장
 previous_baseline:
   schema_version: 1
-  version: 1.0.0
-  status: 교체된 이전 기준
+  version: 2.0.0
+  title: 여성형 관절 신체 마네킹
+  status: 사용자 지정 · 현재 기준
   image: female-body-four-directions-v1.png
-  generator: image_gen_builtin
+  image_sha256: 56334eac94ad1cb56a1e759c6bd8eb1e3e01e302fffd8825c4f8e91c015d57da
+  source_type: 사용자 채택 생성 결과
+  generation_id: 2026-12-03_07-17-19-6d89040b
+  generator: MiniMax H3 Image INT8 ConvRot
+  prompt: 'Edit image 1 into an articulated female body mannequin. Adjust the torso,
+    chest, waist and pelvis to a feminine body shape while preserving the reference
+    head size, overall height, limb lengths, joint positions, neutral stance, materials
+    and illustration style. Keep consistent proportions in all four views: front,
+    front-quarter, profile, back, in the same 2x2 layout. Full body, plain background.
+    Refined 2D fantasy game illustration with fine warm brown outlines and soft cel
+    shading. Simplify small details into clear grouped shapes while preserving subtle
+    painted texture. Use gently softened shadow transitions, restrained highlights
+    and material-appropriate texture. Keep silhouettes clear and readable.'
+  word_count: 100
+  prompt_sha256: 18dbc70dcf90c632fa68c56033cd2ec8c7015dd848f7316f531b91f87fd4c9b4
+  reference_images:
+  - role: 중성형 관절 신체 참조
+    source: 생성 작업의 reference-1.png
+    sha256: b548386f1471671c3aea2c21e186bdb10aa88fb4c5fb2565cc66cdde64fcafa0
+  common_style:
+    id: slime_common_art_style
+    version: 1.5.0
+    sha256: ca366d541fda72a98d6746a0cbf8d01c008398b15f8dcc0226a49cc3231000c7
+  width: 1536
+  height: 1536
+  steps: 6
+  sampler: lcm
+  seed: 42
   layout: 2x2
-  order:
-  - front
-  - front-quarter
-  - profile
-  - back
-  body_head_units_target: 5
-  body_proportion_source: baseline/character-baselines/old/light-armor-idle-1-4.png
-  prompt: Recompose this exact articulated female mannequin into ONLY FOUR VIEWS, 2 columns x 2 rows.
-    Top-left exact FRONT, top-right FRONT THREE-QUARTER rotated 45 degrees facing screen right, bottom-left
-    exact PROFILE facing screen right, bottom-right exact BACK. Preserve gray material, head/body ratio,
-    limb lengths, silhouette and segmented mechanical joints. Same neutral pose and orthographic eye-level
-    camera, full body, equal scale and foot level per row, white background. No other views, text, grid,
-    props. Keep the compact five-head proportion target; no anatomy redesign.
-  word_count: 81
-  image_sha256: 92dedba6e394b5d6803a34312d96a2e6f8936d42ac9f00e5de32fe581e76b254
-  review_note: 정확한 5등신 수치 미검증. 헤드 시트와 여성 신체는 쿼터가 화면 왼쪽, 측면은 오른쪽을 향함. 동일 회전 방향으로 자동 처리하지 말 것.
+  order: *id001
+  updated_on: '2026-12-03'
+  review_note: 사용자가 생성 결과를 현재 기준으로 지정했다. 신체 비율과 관절 위치의 원본 일치 여부는 실측하지 않았다.
+  previous_baseline:
+    schema_version: 1
+    version: 1.0.0
+    status: 교체된 이전 기준
+    image: female-body-four-directions-v1.png
+    generator: image_gen_builtin
+    layout: 2x2
+    order:
+    - front
+    - front-quarter
+    - profile
+    - back
+    body_head_units_target: 5
+    body_proportion_source: baseline/character-baselines/old/light-armor-idle-1-4.png
+    prompt: Recompose this exact articulated female mannequin into ONLY FOUR VIEWS,
+      2 columns x 2 rows. Top-left exact FRONT, top-right FRONT THREE-QUARTER rotated
+      45 degrees facing screen right, bottom-left exact PROFILE facing screen right,
+      bottom-right exact BACK. Preserve gray material, head/body ratio, limb lengths,
+      silhouette and segmented mechanical joints. Same neutral pose and orthographic
+      eye-level camera, full body, equal scale and foot level per row, white background.
+      No other views, text, grid, props. Keep the compact five-head proportion target;
+      no anatomy redesign.
+    word_count: 81
+    image_sha256: 92dedba6e394b5d6803a34312d96a2e6f8936d42ac9f00e5de32fe581e76b254
+    review_note: 정확한 5등신 수치 미검증. 헤드 시트와 여성 신체는 쿼터가 화면 왼쪽, 측면은 오른쪽을 향함. 동일 회전 방향으로
+      자동 처리하지 말 것.
