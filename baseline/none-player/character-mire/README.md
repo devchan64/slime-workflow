@@ -1,5 +1,9 @@
 # 미레 제작 참조
 
-체형·방어복 수정 후 사용자가 승인한 정면 전신 v2를 `body-front-v2/`에 등록했다. 기존 얼굴 v2는 삭제 상태이며 폐기 이력을 보존한다. 얼굴과 4방향은 전신에서 파생하여 별도 제작·검수 후 등록한다.
+| 이미지 | 크기 |
+| --- | --- |
+| [4방향 전신](character-mire-four-directions-v1.png) | 1254 × 1254 |
+| [정면 얼굴](character-mire-face-front-square-v1.png) | 1254 × 1254 |
+| [양손 조사봉 전투 자세](character-mire-staff-combat-side-v1.png) | 1254 × 1254 |
 
-ANNY v4에서 시작한 제작 참조이며 리그 기하 제약이나 정확한 등신 측정 검증은 적용되지 않았다. 게임 런타임 채택과는 구분한다. 출처·SHA-256은 개별 manifest에, 기존 폐기 이력은 루트 manifest에 보존한다.
+[관리 목록](manifest.yaml)
