@@ -1,0 +1,15 @@
+schema_version: 1
+character_id: roen
+status: user_approved
+four_directions_reference:
+  path: character-roen-four-directions-v1.png
+  sha256: fa8b47828dde5833fda931cb6a87c05ea306349fa34156780f00895730c48cc7
+  width: 1254
+  height: 1254
+  source_path: .tmp/test/first-trace-five/2026-12-10_15-52-23/roen/four-directions.png
+face_reference:
+  path: character-roen-face-front-square-v1.png
+  sha256: 947a903c0d29d3c4f953e8fcbbff9bdb5d812020e99ce353dad2f2536f9df60b
+  width: 1254
+  height: 1254
+  source_path: .tmp/test/first-trace-five/2026-12-10_15-52-23/roen/face-front.png

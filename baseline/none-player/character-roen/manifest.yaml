@@ -1,15 +1,99 @@
 schema_version: 1
 character_id: roen
 status: user_approved
+previous_manifest: ../../archive/none-player-legacy-20261210/character-roen/manifest.yaml
+body_proportion_reference:
+  path: ../../mannequin/male-body-four-directions-6.7heads-v1.png
+  sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+  metadata: ../../mannequin/male-body-four-directions-6.7heads-v1.yaml
 four_directions_reference:
   path: character-roen-four-directions-v1.png
-  sha256: fa8b47828dde5833fda931cb6a87c05ea306349fa34156780f00895730c48cc7
+  sha256: e7d3b5df5732018e42aa31f9d915f35c89d734ccf21506872ca62f3386345ee1
   width: 1254
   height: 1254
-  source_path: .tmp/test/first-trace-five/2026-12-10_15-52-23/roen/four-directions.png
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - ../../mannequin/male-body-four-directions-6.7heads-v1.png
+    generation_prompt: Make a proportion correction to image 1 using mannequin image
+      2. Current anatomical head length 75px, target 84px; enlarge the whole head
+      including skull width, facial features and jaw by 12% in ALL four views. NOT
+      more hair volume. Keep skull crown and boot soles approximately fixed; lower
+      chin, shoulder line and elbow positions accordingly. Weighty limbs and same
+      shoulder-to-height and pelvis-to-height ratios as mannequin. Maintain individual
+      facial identity, colors, outfit, 2x2 correct directions and square canvas. Leave
+      visible white margin above hair in every panel, including any headband. Feet
+      fully visible. Exact 2D hand-painted game art. No guides or text.
+    iterations:
+    - sha256: 7198dfcbc0096102ac717c61ddcfed7b357edc6f68a40c91d440222771164246
+      prompt: Edit this square wooden mannequin directly, painting human skin and
+        the described identity and clothes over its exact joint positions, shoulder
+        span, torso and pelvis, limbs, anatomical head size and sole levels. Match
+        mannequin's adult 6.5-ish heads, no chibi.  Roen, adult male trade liaison,
+        average build, relaxed shoulders, narrow chin, gentle dark olive eyes, chestnut
+        smoothly side-parted hair, clean shaven. Short slate-green traveling coat,
+        pale linen shirt, umber trousers and ankle boots. Compact folding russet document
+        case secured at anatomical left hip (front viewer right, back viewer left);
+        empty hands.  All four consistent full bodies in 2x2 front, screen-right front
+        oblique, right profile, straight back. Soft painted 2D RPG game art, fine
+        warm brown contours, plain ivory ground, calm idle, empty hands, uncropped,
+        no lettering.
+      selected: false
+    - sha256: e7d3b5df5732018e42aa31f9d915f35c89d734ccf21506872ca62f3386345ee1
+      prompt: Make a proportion correction to image 1 using mannequin image 2. Current
+        anatomical head length 75px, target 84px; enlarge the whole head including
+        skull width, facial features and jaw by 12% in ALL four views. NOT more hair
+        volume. Keep skull crown and boot soles approximately fixed; lower chin, shoulder
+        line and elbow positions accordingly. Weighty limbs and same shoulder-to-height
+        and pelvis-to-height ratios as mannequin. Maintain individual facial identity,
+        colors, outfit, 2x2 correct directions and square canvas. Leave visible white
+        margin above hair in every panel, including any headband. Feet fully visible.
+        Exact 2D hand-painted game art. No guides or text.
+      selected: true
+    - sha256: ed5152fd57f5c54f34a5364aac5b4b1a4aec018a5b03c22736ec5224e4bf9f66
+      prompt: Edit this four-direction illustration. The head is now slightly too
+        large. Shrink each full head including face and hair by exactly 5% around
+        its top/crown; raise chin and leave neck visible. Match the silhouette of
+        reference 2. Preserve all remaining body outlines, pose, colors, costume,
+        lighting, alignment and margins, unlabelled. Four anatomically consistent
+        adult views.
+      selected: false
+  review:
+    front_landmarks_y_px:
+      estimated_crown: 23
+      chin: 112
+      sole: 581
+      estimated_knee: 414
+    estimated_heads: 6.3
+    mannequin_heads: 6.7
+    width_percent:
+      shoulder: 27.6
+      pelvis: null
+      one_thigh: 10.0
+    mannequin_width_percent:
+      shoulder: 28.7
+      pelvis: 21.0
+      one_thigh: 9.8
+    knee_from_crown_percent: 70.1
+    measurement_note: 의복 포함 정면 실루엣. 분리가 불가능한 부위는 null. 신발 굽과 추정 정수리로 인한 오차가 있다.
+    first_pass:
+      estimated_crown: 16
+      chin: 91
+      sole: 581
+      estimated_heads: 7.5
 face_reference:
   path: character-roen-face-front-square-v1.png
-  sha256: 947a903c0d29d3c4f953e8fcbbff9bdb5d812020e99ce353dad2f2536f9df60b
+  sha256: c90dc12ee5b7b5626ebec5e67ba31d10eb1fa0e4ae97b9bf59e93ebb455ab649
   width: 1254
   height: 1254
-  source_path: .tmp/test/first-trace-five/2026-12-10_15-52-23/roen/face-front.png
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - character-roen-four-directions-v1.png
+    generation_prompt: Create one square 2D painted fantasy dialogue portrait of the
+      same person in the front view of this sheet. Direct front centered at eye level.
+      Full hair with margin, face, collar and upper shoulders on warm ivory. Accurately
+      retain age, build, eyes, hair, skin tone, expression and collar. Fine warm brown
+      contours. Readable at 80px. No text or border.

@@ -1,0 +1,15 @@
+schema_version: 1
+character_id: seorin
+status: user_approved
+four_directions_reference:
+  path: character-seorin-four-directions-v1.png
+  sha256: ca670800b90fe293875ec454fb7b9f195c5708e9aa6b475753ae29402feb22c3
+  width: 1254
+  height: 1254
+  source_path: .tmp/test/first-trace-five/2026-12-10_15-52-23/seorin/four-directions.png
+face_reference:
+  path: character-seorin-face-front-square-v1.png
+  sha256: ae9cfaf26cb80ae3647d6ce2862e7d49af8cc3a3a620065b67dc9054cca5fa23
+  width: 1254
+  height: 1254
+  source_path: .tmp/test/first-trace-five/2026-12-10_15-52-23/seorin/face-front.png

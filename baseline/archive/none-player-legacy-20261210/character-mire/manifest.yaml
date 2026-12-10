@@ -1,0 +1,21 @@
+schema_version: 1
+character_id: mire
+status: user_approved
+four_directions_reference:
+  path: character-mire-four-directions-v1.png
+  sha256: 358c47c11513bc83ae48ede89972ba0a51b241036104afb9639e193c03377165
+  width: 1254
+  height: 1254
+  source_path: .tmp/test/first-trace-five/2026-12-10_15-52-23/mire/four-directions.png
+face_reference:
+  path: character-mire-face-front-square-v1.png
+  sha256: 92942f97457a3e281587cc8d3561a865b5e97afe2c5afc4a0c1c6e889258d91a
+  width: 1254
+  height: 1254
+  source_path: .tmp/test/first-trace-five/2026-12-10_15-52-23/mire/face-front.png
+combat_side_reference:
+  path: character-mire-staff-combat-side-v1.png
+  sha256: 43974eec154b0ca93743d18e363231ba7b9acc4acf3731ce30966fadc586d4d2
+  width: 1254
+  height: 1254
+  source_path: .tmp/test/first-trace-five/2026-12-10_15-52-23/mire/combat-side.png

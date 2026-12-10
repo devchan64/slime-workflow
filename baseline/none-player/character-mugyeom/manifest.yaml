@@ -1,15 +1,90 @@
 schema_version: 1
 character_id: mugyeom
 status: user_approved
+previous_manifest: ../../archive/none-player-legacy-20261210/character-mugyeom/manifest.yaml
+body_proportion_reference:
+  path: ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+  sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+  metadata: ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.yaml
 four_directions_reference:
   path: character-mugyeom-four-directions-v1.png
-  sha256: bbf37c8f1e1e6f2837b0281048535d4c94babafdd8cc5bd85b558088cf3f568b
+  sha256: 59831aad6d4044c2342e0676bb882994e2a92f8d7d0237211a2697d2f5dcb02d
   width: 1254
   height: 1254
-  source_path: .tmp/test/first-trace-five/2026-12-10_15-52-23/mugyeom/four-directions-revised.png
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    generation_prompt: Make a proportion correction to image 1 using mannequin image
+      2. Current anatomical head length 78px, target 89px; enlarge the whole head
+      including skull width, facial features and jaw by 14% in ALL four views. NOT
+      more hair volume. Keep skull crown and boot soles approximately fixed; lower
+      chin, shoulder line and elbow positions accordingly. Weighty limbs and same
+      shoulder-to-height and pelvis-to-height ratios as mannequin. Maintain individual
+      facial identity, colors, outfit, 2x2 correct directions and square canvas. Leave
+      visible white margin above hair in every panel, including any headband. Feet
+      fully visible. Exact 2D hand-painted game art. No guides or text.
+    iterations:
+    - sha256: 0f88a2c1666d6ca7989128b27a34b1fbba59ddfc2b14c564e98cfb567d361a30
+      prompt: Edit this square wooden mannequin directly, painting human skin and
+        the described identity and clothes over its exact joint positions, shoulder
+        span, torso and pelvis, limbs, anatomical head size and sole levels. Match
+        mannequin's adult 6.5-ish heads, no chibi.  Mugyeom, adult workshop artisan.
+        Athletic compact frame, strong forearms, sleeves rolled up to elbow. Broad
+        nose, deep-set dark eyes, thick level eyebrows, dark short hair swept back
+        with gray at temples, short neat beard, practical charcoal shirt, dark umber
+        waist apron with tool loops, clay trousers and sturdy boots. Empty hands.  All
+        four consistent full bodies in 2x2 front, screen-right front oblique, right
+        profile, straight back. Soft painted 2D RPG game art, fine warm brown contours,
+        plain ivory ground, calm idle, empty hands, uncropped, no lettering.
+      selected: false
+    - sha256: 59831aad6d4044c2342e0676bb882994e2a92f8d7d0237211a2697d2f5dcb02d
+      prompt: Make a proportion correction to image 1 using mannequin image 2. Current
+        anatomical head length 78px, target 89px; enlarge the whole head including
+        skull width, facial features and jaw by 14% in ALL four views. NOT more hair
+        volume. Keep skull crown and boot soles approximately fixed; lower chin, shoulder
+        line and elbow positions accordingly. Weighty limbs and same shoulder-to-height
+        and pelvis-to-height ratios as mannequin. Maintain individual facial identity,
+        colors, outfit, 2x2 correct directions and square canvas. Leave visible white
+        margin above hair in every panel, including any headband. Feet fully visible.
+        Exact 2D hand-painted game art. No guides or text.
+      selected: true
+  review:
+    front_landmarks_y_px:
+      estimated_crown: 22
+      chin: 112
+      sole: 588
+      estimated_knee: null
+    estimated_heads: 6.3
+    mannequin_heads: 6.4
+    width_percent:
+      shoulder: 32.0
+      pelvis: 23.1
+      one_thigh: null
+    mannequin_width_percent:
+      shoulder: 31.1
+      pelvis: 20.8
+      one_thigh: 10.9
+    knee_from_crown_percent: null
+    measurement_note: 의복 포함 정면 실루엣. 분리가 불가능한 부위는 null. 신발 굽과 추정 정수리로 인한 오차가 있다.
+    first_pass:
+      estimated_crown: 16
+      chin: 94
+      sole: 587
+      estimated_heads: 7.3
 face_reference:
   path: character-mugyeom-face-front-square-v1.png
-  sha256: 14cb49151754d29655c29af832deab2bdebca6dc5d8530f4f895469d74750721
+  sha256: 91e9a43ad4f57245cb2571acdbb22720011f055106144ce689359484dd46d76f
   width: 1254
   height: 1254
-  source_path: .tmp/test/first-trace-five/2026-12-10_15-52-23/mugyeom/face-front.png
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - character-mugyeom-four-directions-v1.png
+    generation_prompt: Create one square 2D painted fantasy dialogue portrait of the
+      same person in the front view of this sheet. Direct front centered at eye level.
+      Full hair with margin, face, collar and upper shoulders on warm ivory. Accurately
+      retain age, build, eyes, hair, skin tone, expression and collar. Fine warm brown
+      contours. Readable at 80px. No text or border.

@@ -1,0 +1,17 @@
+schema_version: 1
+character_id: yuna
+four_directions_reference:
+  path: character-yuna-four-directions-v1.png
+  sha256: dd9e4a8979e2401812d7b407989927235b2bec68dbba99d9998f136ab83407ca
+  width: 1254
+  height: 1254
+face_reference:
+  path: character-yuna-face-front-square-v1.png
+  sha256: eea91314ed190135d3d730e067c9107ea01919163b47080bccc92463f2283f9f
+  width: 1254
+  height: 1254
+combat_side_reference:
+  path: character-yuna-longgun-combat-side-v1.png
+  sha256: 3bf892faa0012455c61ab6426ac19e3856ddef4909dfdf1142cbb1ef09a5aeae
+  width: 1199
+  height: 1312

@@ -1,17 +1,111 @@
 schema_version: 1
 character_id: doyun
+status: user_approved
+previous_manifest: ../../archive/none-player-legacy-20261210/character-doyun/manifest.yaml
+body_proportion_reference:
+  path: ../../mannequin/male-body-four-directions-6.7heads-v1.png
+  sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+  metadata: ../../mannequin/male-body-four-directions-6.7heads-v1.yaml
 four_directions_reference:
   path: character-doyun-four-directions-v1.png
-  sha256: e766353af12d9b66736233ebc9fe6c56ccd1d4fd94fa821912bd34d70088b43d
+  sha256: 8c53553967f2fef397900e1d8bead9f5cc46b46dd154b12f817e485c5a50743f
   width: 1254
   height: 1254
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - ../../mannequin/male-body-four-directions-6.7heads-v1.png
+    generation_prompt: Make a proportion correction to image 1 using mannequin image
+      2. Current anatomical head length 78px, target 85px; enlarge the whole head
+      including skull width, facial features and jaw by 9% in ALL four views. NOT
+      more hair volume. Keep skull crown and boot soles approximately fixed; lower
+      chin, shoulder line and elbow positions accordingly. Weighty limbs and same
+      shoulder-to-height and pelvis-to-height ratios as mannequin. Maintain individual
+      facial identity, colors, outfit, 2x2 correct directions and square canvas. Leave
+      visible white margin above hair in every panel, including any headband. Feet
+      fully visible. Exact 2D hand-painted game art. No guides or text.
+    iterations:
+    - sha256: d83b9f8d828a5e70747ecafd70cfdfba23db6ae4b95ee310ce228c9a1995bee5
+      prompt: Edit this square wooden mannequin directly, painting human skin and
+        the described identity and clothes over its exact joint positions, shoulder
+        span, torso and pelvis, limbs, anatomical head size and sole levels. Match
+        mannequin's adult 6.5-ish heads, no chibi. Male adult escort, warm brown short
+        tousled swept hair, dark brown almond eyes, light beard shadow, brown leather
+        vest over rolled blue shirt sleeves, belt, dark pants, worn knee guards and
+        boots. All four consistent full bodies in 2x2 front, screen-right front oblique,
+        right profile, straight back. Soft painted 2D RPG game art, fine warm brown
+        contours, plain ivory ground, calm idle, empty hands, uncropped, no lettering.
+      selected: false
+    - sha256: 8c53553967f2fef397900e1d8bead9f5cc46b46dd154b12f817e485c5a50743f
+      prompt: Make a proportion correction to image 1 using mannequin image 2. Current
+        anatomical head length 78px, target 85px; enlarge the whole head including
+        skull width, facial features and jaw by 9% in ALL four views. NOT more hair
+        volume. Keep skull crown and boot soles approximately fixed; lower chin, shoulder
+        line and elbow positions accordingly. Weighty limbs and same shoulder-to-height
+        and pelvis-to-height ratios as mannequin. Maintain individual facial identity,
+        colors, outfit, 2x2 correct directions and square canvas. Leave visible white
+        margin above hair in every panel, including any headband. Feet fully visible.
+        Exact 2D hand-painted game art. No guides or text.
+      selected: true
+  review:
+    front_landmarks_y_px:
+      estimated_crown: 20
+      chin: 110
+      sole: 590
+      estimated_knee: 414
+    estimated_heads: 6.3
+    mannequin_heads: 6.7
+    width_percent:
+      shoulder: 29.3
+      pelvis: 21.1
+      one_thigh: 10.5
+    mannequin_width_percent:
+      shoulder: 28.7
+      pelvis: 21.0
+      one_thigh: 9.8
+    knee_from_crown_percent: 69.1
+    measurement_note: 의복 포함 정면 실루엣. 분리가 불가능한 부위는 null. 신발 굽과 추정 정수리로 인한 오차가 있다.
+    first_pass:
+      estimated_crown: 18
+      chin: 96
+      sole: 590
+      estimated_heads: 7.3
 face_reference:
   path: character-doyun-face-front-square-v1.png
-  sha256: 73de907d36fb70624591106b118775843197e1b8bc5aef0b7c4db6f8bc432a46
+  sha256: 3c827e399977cfbdeb106cd8048f4beb3cf80efe734a6caea4293d41b6fdcdd3
   width: 1254
   height: 1254
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - character-doyun-four-directions-v1.png
+    generation_prompt: Create one square 2D painted fantasy dialogue portrait of the
+      same person in the front view of this sheet. Direct front centered at eye level.
+      Full hair with margin, face, collar and upper shoulders on warm ivory. Accurately
+      retain age, build, eyes, hair, skin tone, expression and collar. Fine warm brown
+      contours. Readable at 80px. No text or border.
 combat_side_reference:
   path: character-doyun-longsword-eye-line-guard-v1.png
-  sha256: 2c490b2e96ca517848fdc0164c15374191128d9508a4ac21d2e9afc1ed2bf91e
-  width: 1536
-  height: 1024
+  sha256: aebb417ff2d53febe276e2557732e4d383b6e7557b9d4313f052df453aa5d3ff
+  width: 1199
+  height: 1312
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - character-doyun-four-directions-v1.png
+    - ../character-raon/character-raon-combat-side-v1.png
+    generation_prompt: 'Single full-body RPG character illustration of Doyun from
+      image 1 in the exact quiet standing idle pose and tall composition of image
+      2. Copy image 2''s upright silhouette, modest distance between planted boots,
+      lightly bent knees, gaze to screen right, sword rising diagonally to upper right.
+      Use image 1 as sole identity, anatomy and costume reference: warm brown swept
+      hair, light stubble, adult facial features, rolled blue sleeves, fitted brass-button
+      brown leather waistcoat, brown trousers, knee guards and lace-up boots. Image
+      3 supplies Doyun''s plain silver longsword with steel crossguard and round pommel
+      only. Both bare hands on its leather grip. Preserve character-scale head and
+      shoulders. Off-white ground, complete boots and entire blade within frame, fine
+      warm outlines and soft painted fantasy art. No other character, labels or scenery.'
+    previous_weapon_reference_sha256: b3c7bb00d845ccc078b71fd1fef972f1c4e433597e512ae4994d1c2bc71a33ed

@@ -1,25 +1,127 @@
 schema_version: 1
 character_id: serk
 status: user_approved
+previous_manifest: ../../archive/none-player-legacy-20261210/character-serk/manifest.yaml
+body_proportion_reference:
+  path: ../../mannequin/male-muscular-body-four-directions-6.7heads-v1.png
+  sha256: 200f2cabb018496d7c98834d9e4ec130a2d05e1294968dff902762fba737cfe6
+  metadata: ../../mannequin/male-muscular-body-four-directions-6.7heads-v1.yaml
 four_directions_reference:
   path: character-serk-four-directions-v1.png
-  sha256: ef3d303205af16ba77fb81440ce8cf6c8a8a27e27fd7dca3fc3010d7898c7855
+  sha256: 215e63c011de08f53f4631f0e9030b4015025d79ad87bddc019d8db6ddda810e
   width: 1254
   height: 1254
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - ../../mannequin/male-muscular-body-four-directions-6.7heads-v1.png
+    generation_prompt: Enlarge the entire head by 8 percent on these four adult character
+      views. Keep the position of chin, feet, all joints and body the same; slightly
+      expand cranium UPWARD and sidewards, leaving top margin (allow a bit more white
+      margin around each full figure). Keep the precise face identity, outfit, adult
+      sturdy proportions and all existing weapon-free four directions. Match exact
+      square framing, no writing.
+    iterations:
+    - sha256: 750bea4fd63bcb477f37bb32654f3e9f7ea7339c7d56787781680adec671a706
+      prompt: Edit this square wooden mannequin directly, painting human skin and
+        the described identity and clothes over its exact joint positions, shoulder
+        span, torso and pelvis, limbs, anatomical head size and sole levels. Match
+        mannequin's adult 6.5-ish heads, no chibi. Muscular adult man with very short
+        ash brown buzz cut, angular broad jaw, dark amber eyes, reddish tan complexion.
+        Stacked horizontal reddish-brown hide torso bands, rounded pauldrons, thick
+        bracers, short squared thigh panels, charcoal trousers, square-toe boots.
+        All four consistent full bodies in 2x2 front, screen-right front oblique,
+        right profile, straight back. Soft painted 2D RPG game art, fine warm brown
+        contours, plain ivory ground, calm idle, empty hands, uncropped, no lettering.
+      selected: false
+    - sha256: 83bf068461e90d0dbfd4727cce56a14070418964c91bee2bb0b086e516961d7b
+      prompt: Make a proportion correction to image 1 using mannequin image 2. Current
+        anatomical head length 76px, target 85px; enlarge the whole head including
+        skull width, facial features and jaw by 12% in ALL four views. NOT more hair
+        volume. Keep skull crown and boot soles approximately fixed; lower chin, shoulder
+        line and elbow positions accordingly. Weighty limbs and same shoulder-to-height
+        and pelvis-to-height ratios as mannequin. Maintain individual facial identity,
+        colors, outfit, 2x2 correct directions and square canvas. Leave visible white
+        margin above hair in every panel, including any headband. Feet fully visible.
+        Exact 2D hand-painted game art. No guides or text.
+      selected: false
+    - sha256: 63d4cbaa7bc120f3cc845898f14f41d2cd9942456623eda5a41f5f314ea9800a
+      prompt: Edit this four-direction illustration. The head is now slightly too
+        large. Shrink each full head including face and hair by exactly 10% around
+        its top/crown; raise chin and leave neck visible. Match the silhouette of
+        reference 2. Preserve all remaining body outlines, pose, colors, costume,
+        lighting, alignment and margins, unlabelled. Four anatomically consistent
+        adult views.
+      selected: false
+    - sha256: e4d40757af86f2fd0b3bef1e918492e8eb796c48d1ed09d378e4ae2b5550e9d1
+      prompt: Repaint the character in reference 1 using reference 2 mannequin for
+        actual proportions. Increase head height by 4 percent with unchanged hair,
+        face and body height, visible neck. Match the mannequin's shoulder width,
+        pelvis, relaxed leg and calf thickness and knee location. Keep all four clear
+        directions, original costume details, face identity and same color rendering.  No
+        text or held items.
+      selected: false
+    - sha256: 215e63c011de08f53f4631f0e9030b4015025d79ad87bddc019d8db6ddda810e
+      prompt: Enlarge the entire head by 8 percent on these four adult character views.
+        Keep the position of chin, feet, all joints and body the same; slightly expand
+        cranium UPWARD and sidewards, leaving top margin (allow a bit more white margin
+        around each full figure). Keep the precise face identity, outfit, adult sturdy
+        proportions and all existing weapon-free four directions. Match exact square
+        framing, no writing.
+      selected: true
+  review:
+    front_landmarks_y_px:
+      estimated_crown: 23
+      chin: 113
+      sole: 599
+      estimated_knee: 420
+    estimated_heads: 6.4
+    mannequin_heads: 6.7
+    width_percent:
+      shoulder: 37.2
+      pelvis: 24.5
+      one_thigh: null
+    mannequin_width_percent:
+      shoulder: 33.6
+      pelvis: 24.2
+      one_thigh: 12.8
+    knee_from_crown_percent: 68.9
+    measurement_note: 의복 포함 정면 실루엣. 분리가 불가능한 부위는 null. 신발 굽과 추정 정수리로 인한 오차가 있다.
+    first_pass:
+      estimated_crown: 22
+      chin: 98
+      sole: 591
+      estimated_heads: 7.5
 face_reference:
   path: character-serk-face-front-square-v1.png
-  sha256: ccc373503c93011a58047f2170292554878289c918f55010a820ecc256e83a8f
+  sha256: ee1c5f2ffc361302d4359e36cf6c2576fe9133a595589922e3290e0479003f8f
   width: 1254
   height: 1254
-  source: character-serk-four-directions-v1.png
-  generator: ImageGen
-body_proportion_reference: male-muscular-body
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - character-serk-four-directions-v1.png
+    generation_prompt: Create one square 2D painted fantasy dialogue portrait of the
+      same person in the front view of this sheet. Direct front centered at eye level.
+      Full hair with margin, face, collar and upper shoulders on warm ivory. Accurately
+      retain age, build, eyes, hair, skin tone, expression and collar. Fine warm brown
+      contours. Readable at 80px. No text or border.
 combat_side_reference:
   path: character-serk-two-handed-axe-combat-side-v1.png
-  sha256: e58a82e9b5a99258614e4e18fe2c79b89f451f6964c3e953d95ded9ac8b71e35
+  sha256: ac1f78730cda2458727e8317437d7d859c6fd2b75181e35561ee174ad7cfd0c6
   width: 1254
   height: 1254
-  source_description: 삭제한 세르크 맨손 전투 자세 v1
-  generator: ImageGen
-  weapon: 양손도끼
-  source_sha256: 3a83cf3a4294939f293fe12b388d2836deb7ec9d099646bb40198883ea1a5b52
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - character-serk-four-directions-v1.png
+    - ../../archive/none-player-legacy-20261210/character-serk/character-serk-two-handed-axe-combat-side-v1.png
+    generation_prompt: A single full-body side-view RPG idle battle illustration facing
+      screen right, in a relaxed alert pose holding one massive two-handed axe in
+      both hands. Use image 1 as authoritative actual adult body, same age, face,
+      haircut, outfit, joint heights, proportions and colors. Image 2 is old prop
+      and pose design ONLY. Keep both feet and whole prop visible, clean off-white
+      ground, hand painted 2D. No target, injury, text or diagram.

@@ -1,0 +1,15 @@
+schema_version: 1
+character_id: mugyeom
+status: user_approved
+four_directions_reference:
+  path: character-mugyeom-four-directions-v1.png
+  sha256: bbf37c8f1e1e6f2837b0281048535d4c94babafdd8cc5bd85b558088cf3f568b
+  width: 1254
+  height: 1254
+  source_path: .tmp/test/first-trace-five/2026-12-10_15-52-23/mugyeom/four-directions-revised.png
+face_reference:
+  path: character-mugyeom-face-front-square-v1.png
+  sha256: 14cb49151754d29655c29af832deab2bdebca6dc5d8530f4f895469d74750721
+  width: 1254
+  height: 1254
+  source_path: .tmp/test/first-trace-five/2026-12-10_15-52-23/mugyeom/face-front.png

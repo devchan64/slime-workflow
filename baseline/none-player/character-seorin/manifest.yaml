@@ -1,15 +1,90 @@
 schema_version: 1
 character_id: seorin
 status: user_approved
+previous_manifest: ../../archive/none-player-legacy-20261210/character-seorin/manifest.yaml
+body_proportion_reference:
+  path: ../../mannequin/female-body-four-directions-6.7heads-v1.png
+  sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+  metadata: ../../mannequin/female-body-four-directions-6.7heads-v1.yaml
 four_directions_reference:
   path: character-seorin-four-directions-v1.png
-  sha256: ca670800b90fe293875ec454fb7b9f195c5708e9aa6b475753ae29402feb22c3
+  sha256: 49fff80a80221967deee22c3f85a93f7cfe5ead2ce3bd1b83debbe2143f14620
   width: 1254
   height: 1254
-  source_path: .tmp/test/first-trace-five/2026-12-10_15-52-23/seorin/four-directions.png
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - ../../mannequin/female-body-four-directions-6.7heads-v1.png
+    generation_prompt: Make a proportion correction to image 1 using mannequin image
+      2. Current anatomical head length 77px, target 86px; enlarge the whole head
+      including skull width, facial features and jaw by 11% in ALL four views. NOT
+      more hair volume. Keep skull crown and boot soles approximately fixed; lower
+      chin, shoulder line and elbow positions accordingly. Weighty limbs and same
+      shoulder-to-height and pelvis-to-height ratios as mannequin. Maintain individual
+      facial identity, colors, outfit, 2x2 correct directions and square canvas. Leave
+      visible white margin above hair in every panel, including any headband. Feet
+      fully visible. Exact 2D hand-painted game art. No guides or text.
+    iterations:
+    - sha256: e8d8fb52e2bfc58fd2bc24fee7516ac8479e2cf61fbbc40b79d0d2b0a682400b
+      prompt: Edit this square wooden mannequin directly, painting human skin and
+        the described identity and clothes over its exact joint positions, shoulder
+        span, torso and pelvis, limbs, anatomical head size and sole levels. Match
+        mannequin's adult 6.5-ish heads, no chibi.  Seorin, adult woman archivist.
+        Straight posture, elongated oval face, dark narrow almond eyes, black hair
+        in low neat bun, long muted indigo open-front overcoat over pale gray linen
+        high-cuffed sleeves, straight charcoal skirt, flat shoes. Quiet thoughtful
+        expression; no books in hands.  All four consistent full bodies in 2x2 front,
+        screen-right front oblique, right profile, straight back. Soft painted 2D
+        RPG game art, fine warm brown contours, plain ivory ground, calm idle, empty
+        hands, uncropped, no lettering.
+      selected: false
+    - sha256: 49fff80a80221967deee22c3f85a93f7cfe5ead2ce3bd1b83debbe2143f14620
+      prompt: Make a proportion correction to image 1 using mannequin image 2. Current
+        anatomical head length 77px, target 86px; enlarge the whole head including
+        skull width, facial features and jaw by 11% in ALL four views. NOT more hair
+        volume. Keep skull crown and boot soles approximately fixed; lower chin, shoulder
+        line and elbow positions accordingly. Weighty limbs and same shoulder-to-height
+        and pelvis-to-height ratios as mannequin. Maintain individual facial identity,
+        colors, outfit, 2x2 correct directions and square canvas. Leave visible white
+        margin above hair in every panel, including any headband. Feet fully visible.
+        Exact 2D hand-painted game art. No guides or text.
+      selected: true
+  review:
+    front_landmarks_y_px:
+      estimated_crown: 17
+      chin: 105
+      sole: 589
+      estimated_knee: null
+    estimated_heads: 6.5
+    mannequin_heads: 6.7
+    width_percent:
+      shoulder: 24.3
+      pelvis: null
+      one_thigh: null
+    mannequin_width_percent:
+      shoulder: 24.6
+      pelvis: 23.0
+      one_thigh: 9.5
+    knee_from_crown_percent: null
+    measurement_note: 의복 포함 정면 실루엣. 분리가 불가능한 부위는 null. 신발 굽과 추정 정수리로 인한 오차가 있다.
+    first_pass:
+      estimated_crown: 15
+      chin: 92
+      sole: 588
+      estimated_heads: 7.4
 face_reference:
   path: character-seorin-face-front-square-v1.png
-  sha256: ae9cfaf26cb80ae3647d6ce2862e7d49af8cc3a3a620065b67dc9054cca5fa23
+  sha256: 2721793664a72a6766e4b8abec222a0328d90e4a891814d878f40e05b2c61f3f
   width: 1254
   height: 1254
-  source_path: .tmp/test/first-trace-five/2026-12-10_15-52-23/seorin/face-front.png
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - character-seorin-four-directions-v1.png
+    generation_prompt: Create one square 2D painted fantasy dialogue portrait of the
+      same person in the front view of this sheet. Direct front centered at eye level.
+      Full hair with margin, face, collar and upper shoulders on warm ivory. Accurately
+      retain age, build, eyes, hair, skin tone, expression and collar. Fine warm brown
+      contours. Readable at 80px. No text or border.

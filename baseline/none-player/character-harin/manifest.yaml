@@ -1,28 +1,94 @@
 schema_version: 1
 character_id: harin
 npc_id: iseulon-registrar
-body_proportion_reference:
-  status: 제작 참조
-  path: ../../mannequin/female-compact-sturdy-four-directions-v1.png
-  metadata: ../../mannequin/female-compact-sturdy-four-directions-v1.yaml
-  version: 1.0.0
-  sha256: ef677337d667619e74b2201c6c06dc5f346aadf6c91dbfa14f52bef7837ff77c
-four_directions_reference:
-  status: 제작 기준
-  path: character-harin-four-directions-v1.png
-  width: 1254
-  height: 1254
-  sha256: ac645a8b34be9bd7ae78647e7d39490b94c084e3f37d5af3fd0e3aafbf916691
-  source: ../../mannequin/female-compact-sturdy-four-directions-v1.png
-  source_sha256: ef677337d667619e74b2201c6c06dc5f346aadf6c91dbfa14f52bef7837ff77c
-  generator: ImageGen
-face_reference:
-  status: 제작 기준
-  path: character-harin-face-front-square-v1.webp
-  width: 1254
-  height: 1254
-  sha256: 155a7844f30c0ec3cf6fcad48765c00413788b6062f8c234a8954c3af0ac11ac
-  source: character-harin-four-directions-v1.png
-  source_sha256: ac645a8b34be9bd7ae78647e7d39490b94c084e3f37d5af3fd0e3aafbf916691
-  generator: ImageGen
 status: user_approved
+previous_manifest: ../../archive/none-player-legacy-20261210/character-harin/manifest.yaml
+body_proportion_reference:
+  path: ../../mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+  sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+  metadata: ../../mannequin/female-compact-sturdy-four-directions-6.4heads-v1.yaml
+four_directions_reference:
+  path: character-harin-four-directions-v1.png
+  sha256: 40f0516c1e46a4285361a42e2981714d381ee71a10aeb66553c1f4ab1fa9d4b0
+  width: 1254
+  height: 1254
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - ../../mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+    generation_prompt: Edit this four-direction illustration. The head is now slightly
+      too large. Shrink each full head including face and hair by exactly 8% around
+      its top/crown; raise chin and leave neck visible. Match the silhouette of reference
+      2. Preserve all remaining body outlines, pose, colors, costume, lighting, alignment
+      and margins, unlabelled. Four anatomically consistent adult views.
+    iterations:
+    - sha256: 6d3ca6f3f0f5289d2945014af169f99ba0085901209e3132e1dee3b91341369a
+      prompt: Edit this square wooden mannequin directly, painting human skin and
+        the described identity and clothes over its exact joint positions, shoulder
+        span, torso and pelvis, limbs, anatomical head size and sole levels. Match
+        mannequin's adult 6.5-ish heads, no chibi. Adult woman guild receptionist.
+        Short tidy side-part chestnut bob, warm brown eyes, cream collar, dark long
+        sleeves under fitted brown button waistcoat, practical charcoal trousers,
+        short leather boots. All four consistent full bodies in 2x2 front, screen-right
+        front oblique, right profile, straight back. Soft painted 2D RPG game art,
+        fine warm brown contours, plain ivory ground, calm idle, empty hands, uncropped,
+        no lettering.
+      selected: false
+    - sha256: fef960b6d4416c1e9ae6d8e3c27ed46ac694f9bc9a3e304a802e0c56a6d80aff
+      prompt: Make a proportion correction to image 1 using mannequin image 2. Current
+        anatomical head length 80px, target 90px; enlarge the whole head including
+        skull width, facial features and jaw by 12% in ALL four views. NOT more hair
+        volume. Keep skull crown and boot soles approximately fixed; lower chin, shoulder
+        line and elbow positions accordingly. Weighty limbs and same shoulder-to-height
+        and pelvis-to-height ratios as mannequin. Maintain individual facial identity,
+        colors, outfit, 2x2 correct directions and square canvas. Leave visible white
+        margin above hair in every panel, including any headband. Feet fully visible.
+        Exact 2D hand-painted game art. No guides or text.
+      selected: false
+    - sha256: 40f0516c1e46a4285361a42e2981714d381ee71a10aeb66553c1f4ab1fa9d4b0
+      prompt: Edit this four-direction illustration. The head is now slightly too
+        large. Shrink each full head including face and hair by exactly 8% around
+        its top/crown; raise chin and leave neck visible. Match the silhouette of
+        reference 2. Preserve all remaining body outlines, pose, colors, costume,
+        lighting, alignment and margins, unlabelled. Four anatomically consistent
+        adult views.
+      selected: true
+  review:
+    front_landmarks_y_px:
+      estimated_crown: 26
+      chin: 115
+      sole: 591
+      estimated_knee: 423
+    estimated_heads: 6.3
+    mannequin_heads: 6.4
+    width_percent:
+      shoulder: 24.8
+      pelvis: 24.1
+      one_thigh: null
+    mannequin_width_percent:
+      shoulder: 23.3
+      pelvis: 22.8
+      one_thigh: 9.8
+    knee_from_crown_percent: 70.3
+    measurement_note: 의복 포함 정면 실루엣. 분리가 불가능한 부위는 null. 신발 굽과 추정 정수리로 인한 오차가 있다.
+    first_pass:
+      estimated_crown: 16
+      chin: 96
+      sole: 591
+      estimated_heads: 7.2
+face_reference:
+  path: character-harin-face-front-square-v1.webp
+  sha256: 8132b73551c8aa548e7c302a228c5f275d6dd10cd992b59eeee44d5fdd655b8d
+  width: 1254
+  height: 1254
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - character-harin-four-directions-v1.png
+    generation_prompt: Create one square 2D painted fantasy dialogue portrait of the
+      same person in the front view of this sheet. Direct front centered at eye level.
+      Full hair with margin, face, collar and upper shoulders on warm ivory. Accurately
+      retain age, build, eyes, hair, skin tone, expression and collar. Fine warm brown
+      contours. Readable at 80px. No text or border.

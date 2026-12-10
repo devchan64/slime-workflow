@@ -1,15 +1,89 @@
 schema_version: 1
 character_id: daon
 status: user_approved
+previous_manifest: ../../archive/none-player-legacy-20261210/character-daon/manifest.yaml
+body_proportion_reference:
+  path: ../../mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+  sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+  metadata: ../../mannequin/female-compact-sturdy-four-directions-6.4heads-v1.yaml
 four_directions_reference:
   path: character-daon-four-directions-v1.png
-  sha256: 72a8ee6d9ae25a3612de3a39659eeacf8090a3b578febdb67e2aa86ca93e8722
+  sha256: 37f555b272d21001b7c9ec588d376e73b0a162fcfcdd6eee67ccb02ae74f1103
   width: 1254
   height: 1254
-  source_path: .tmp/test/first-trace-five/2026-12-10_15-52-23/daon/four-directions.png
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - ../../mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+    generation_prompt: Make a proportion correction to image 1 using mannequin image
+      2. Current anatomical head length 76px, target 89px; enlarge the whole head
+      including skull width, facial features and jaw by 17% in ALL four views. NOT
+      more hair volume. Keep skull crown and boot soles approximately fixed; lower
+      chin, shoulder line and elbow positions accordingly. Weighty limbs and same
+      shoulder-to-height and pelvis-to-height ratios as mannequin. Maintain individual
+      facial identity, colors, outfit, 2x2 correct directions and square canvas. Leave
+      visible white margin above hair in every panel, including any headband. Feet
+      fully visible. Exact 2D hand-painted game art. No guides or text.
+    iterations:
+    - sha256: 71567d6a44307df3555591e64330f270b31da25fb8b21eb9421ed8fe702e1180
+      prompt: Edit this square wooden mannequin directly, painting human skin and
+        the described identity and clothes over its exact joint positions, shoulder
+        span, torso and pelvis, limbs, anatomical head size and sole levels. Match
+        mannequin's adult 6.5-ish heads, no chibi.  Daon, adult woman, compact wetland
+        route steward with sturdy calves. Warm brown skin, short dark chestnut wavy
+        hair cut at nape, square soft jaw, warm hazel eyes, rust-red short work jacket,
+        faded moss trousers rolled securely below knees, low muddy work shoes, unencumbered
+        hands.  All four consistent full bodies in 2x2 front, screen-right front oblique,
+        right profile, straight back. Soft painted 2D RPG game art, fine warm brown
+        contours, plain ivory ground, calm idle, empty hands, uncropped, no lettering.
+      selected: false
+    - sha256: 37f555b272d21001b7c9ec588d376e73b0a162fcfcdd6eee67ccb02ae74f1103
+      prompt: Make a proportion correction to image 1 using mannequin image 2. Current
+        anatomical head length 76px, target 89px; enlarge the whole head including
+        skull width, facial features and jaw by 17% in ALL four views. NOT more hair
+        volume. Keep skull crown and boot soles approximately fixed; lower chin, shoulder
+        line and elbow positions accordingly. Weighty limbs and same shoulder-to-height
+        and pelvis-to-height ratios as mannequin. Maintain individual facial identity,
+        colors, outfit, 2x2 correct directions and square canvas. Leave visible white
+        margin above hair in every panel, including any headband. Feet fully visible.
+        Exact 2D hand-painted game art. No guides or text.
+      selected: true
+  review:
+    front_landmarks_y_px:
+      estimated_crown: 26
+      chin: 113
+      sole: 587
+      estimated_knee: 404
+    estimated_heads: 6.4
+    mannequin_heads: 6.4
+    width_percent:
+      shoulder: 24.1
+      pelvis: 23.2
+      one_thigh: 10.3
+    mannequin_width_percent:
+      shoulder: 23.3
+      pelvis: 22.8
+      one_thigh: 9.8
+    knee_from_crown_percent: 67.4
+    measurement_note: 의복 포함 정면 실루엣. 분리가 불가능한 부위는 null. 신발 굽과 추정 정수리로 인한 오차가 있다.
+    first_pass:
+      estimated_crown: 17
+      chin: 93
+      sole: 587
+      estimated_heads: 7.5
 face_reference:
   path: character-daon-face-front-square-v1.png
-  sha256: 81e0270a38785313a923e31403cb19bdf1fb5c50ac53c93b40ca0f4670b70e4c
+  sha256: 519ea15ceed33de4419c5c388514a043a20c05ff36427dd221b6e75ee376015f
   width: 1254
   height: 1254
-  source_path: .tmp/test/first-trace-five/2026-12-10_15-52-23/daon/face-front.png
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - character-daon-four-directions-v1.png
+    generation_prompt: Create one square 2D painted fantasy dialogue portrait of the
+      same person in the front view of this sheet. Direct front centered at eye level.
+      Full hair with margin, face, collar and upper shoulders on warm ivory. Accurately
+      retain age, build, eyes, hair, skin tone, expression and collar. Fine warm brown
+      contours. Readable at 80px. No text or border.

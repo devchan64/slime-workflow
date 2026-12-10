@@ -1,45 +1,90 @@
 schema_version: 1
 character_id: mora
 npc_id: iseulon-grocer
-body_proportion_reference:
-  path: ../../mannequin/female-broad-sturdy-four-directions-v1.png
-  metadata: ../../mannequin/female-broad-sturdy-four-directions-v1.yaml
-  version: 1.0.0
-  sha256: bc7850c8d8e488fdbc1b3305b08aa0a067a200142db328b43171690f7073fb3d
-four_directions_reference:
-  status: 사용자 채택 · 현재 기준
-  path: character-mora-four-directions-v1.png
-  width: 1254
-  height: 1254
-  sha256: 7b2b467b48b9032b78172a5f5c75b85f70edbc0cbfd839fb759e973f27e9c381
-  generator: ImageGen
-  prompt: Two near-identical model sheets showing the same grocer. Create the precise
-    midpoint between their proportions. In sheet ONE the head is slightly too large.
-    Reduce it 12 percent about each chin; preserve this sheet's broad waist, thick
-    forearms, body volume, stance and clothes. In sheet TWO the head is slightly too
-    small; use it only as the other end of interpolation. Aim for 4.8 head lengths
-    in standing height. All four rotations of the SAME woman. Front, rightward 3/4,
-    right profile, back. Same square background, margins, boots, hair volume relative
-    to face and costume design as the supplied originals. No labels.
-  review_note: 정면의 머리카락 윗선·턱끝·신발 바닥은 약 29·151·609px로 약 4.8등신. 허리띠의 정면·후면 폭을 보강했다.
 status: user_approved
-face_reference:
-  status: 사용자 채택 · 현재 기준
-  path: character-mora-face-front-square-v1.webp
+previous_manifest: ../../archive/none-player-legacy-20261210/character-mora/manifest.yaml
+body_proportion_reference:
+  path: ../../mannequin/female-broad-sturdy-four-directions-6.5heads-v1.png
+  sha256: d0943472c9340e3ec957797088fe34fa4d862e8560d8a33cd13e09e941b93815
+  metadata: ../../mannequin/female-broad-sturdy-four-directions-6.5heads-v1.yaml
+four_directions_reference:
+  path: character-mora-four-directions-v1.png
+  sha256: 19a6e030b5342b1a8bb8d038f355d883dd5a9afe0ac0cc159adee5e0bb937dba
   width: 1254
   height: 1254
-  sha256: 101e9ecf0bd674ccd6d6a679c19bd707c74af67726a0f1e0811072d666b9b82b
-  source: character-mora-four-directions-v1.png
-  source_sha256: 7b2b467b48b9032b78172a5f5c75b85f70edbc0cbfd839fb759e973f27e9c381
-  generator: ImageGen
-  prompt: 'Create one square straight-on portrait of the exact grocer Mora in the
-    upper-left figure of this single approved turnaround. Treat its front head as
-    a design to enlarge faithfully: match the width and fold of the ochre kerchief,
-    the uneven curled locks framing her forehead and ears, the parting, the subdued
-    smile, broad cheeks, dark brows and rounded nose. Consult the side and back figures
-    to understand the hair is gathered at the back of the head with scarf ends tied
-    behind; draw only the curls visible from the front. Preserve the age, skin color
-    and stylized proportions and clean, softly shaded illustration style visible in
-    the approved sheet. Give comfortable margin around the entire head and include
-    neck and a small ivory shirt collar. Blank soft cream ground. No extra views or
-    labels.'
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - ../../mannequin/female-broad-sturdy-four-directions-6.5heads-v1.png
+    generation_prompt: Make a proportion correction to image 1 using mannequin image
+      2. Current anatomical head length 88px, target 91px; enlarge the whole head
+      including skull width, facial features and jaw by 4% in ALL four views. NOT
+      more hair volume. Keep skull crown and boot soles approximately fixed; lower
+      chin, shoulder line and elbow positions accordingly. Weighty limbs and same
+      shoulder-to-height and pelvis-to-height ratios as mannequin. Maintain individual
+      facial identity, colors, outfit, 2x2 correct directions and square canvas. Leave
+      visible white margin above hair in every panel, including any headband. Feet
+      fully visible. Exact 2D hand-painted game art. No guides or text.
+    iterations:
+    - sha256: 28068843b99a56a02b1f9ab8f59c6b62e2739600c135faf68c25761571f389a1
+      prompt: Edit this square wooden mannequin directly, painting human skin and
+        the described identity and clothes over its exact joint positions, shoulder
+        span, torso and pelvis, limbs, anatomical head size and sole levels. Match
+        mannequin's adult 6.5-ish heads, no chibi. Adult working woman with warm deep
+        golden skin, dark tight curls contained by mustard yellow tied headband, cream
+        rolled-sleeve work shirt, olive apron over brown trousers, rope loop at hip,
+        work boots. All four consistent full bodies in 2x2 front, screen-right front
+        oblique, right profile, straight back. Soft painted 2D RPG game art, fine
+        warm brown contours, plain ivory ground, calm idle, empty hands, uncropped,
+        no lettering.
+      selected: false
+    - sha256: 19a6e030b5342b1a8bb8d038f355d883dd5a9afe0ac0cc159adee5e0bb937dba
+      prompt: Make a proportion correction to image 1 using mannequin image 2. Current
+        anatomical head length 88px, target 91px; enlarge the whole head including
+        skull width, facial features and jaw by 4% in ALL four views. NOT more hair
+        volume. Keep skull crown and boot soles approximately fixed; lower chin, shoulder
+        line and elbow positions accordingly. Weighty limbs and same shoulder-to-height
+        and pelvis-to-height ratios as mannequin. Maintain individual facial identity,
+        colors, outfit, 2x2 correct directions and square canvas. Leave visible white
+        margin above hair in every panel, including any headband. Feet fully visible.
+        Exact 2D hand-painted game art. No guides or text.
+      selected: true
+  review:
+    front_landmarks_y_px:
+      estimated_crown: 23
+      chin: 115
+      sole: 605
+      estimated_knee: 418
+    estimated_heads: 6.3
+    mannequin_heads: 6.5
+    width_percent:
+      shoulder: 29.0
+      pelvis: 27.0
+      one_thigh: null
+    mannequin_width_percent:
+      shoulder: 30.1
+      pelvis: 25.6
+      one_thigh: 10.9
+    knee_from_crown_percent: 67.9
+    measurement_note: 의복 포함 정면 실루엣. 분리가 불가능한 부위는 null. 신발 굽과 추정 정수리로 인한 오차가 있다.
+    first_pass:
+      estimated_crown: 11
+      chin: 99
+      sole: 604
+      estimated_heads: 6.7
+face_reference:
+  path: character-mora-face-front-square-v1.webp
+  sha256: bf63f508218467e3128afc45c38df1cdb4a017053b95bd08aae3510a19554133
+  width: 1254
+  height: 1254
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - character-mora-four-directions-v1.png
+    generation_prompt: Create one square 2D painted fantasy dialogue portrait of the
+      same person in the front view of this sheet. Direct front centered at eye level.
+      Full hair with margin, face, collar and upper shoulders on warm ivory. Accurately
+      retain age, build, eyes, hair, skin tone, expression and collar. Fine warm brown
+      contours. Readable at 80px. No text or border.

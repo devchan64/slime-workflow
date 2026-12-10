@@ -1,17 +1,128 @@
 schema_version: 1
 character_id: yuna
+status: user_approved
+previous_manifest: ../../archive/none-player-legacy-20261210/character-yuna/manifest.yaml
+body_proportion_reference:
+  path: ../../mannequin/female-body-four-directions-6.7heads-v1.png
+  sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+  metadata: ../../mannequin/female-body-four-directions-6.7heads-v1.yaml
 four_directions_reference:
   path: character-yuna-four-directions-v1.png
-  sha256: dd9e4a8979e2401812d7b407989927235b2bec68dbba99d9998f136ab83407ca
+  sha256: f429cf59ee9fcaa25d761dc76430b0fb26e54aa7789d27b69ae84ea19b627485
   width: 1254
   height: 1254
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - ../../mannequin/female-body-four-directions-6.7heads-v1.png
+    - ../../archive/none-player-legacy-20261210/character-yuna/character-yuna-four-directions-v1.png
+    generation_prompt: 'Wardrobe and identity continuity correction on the first sheet.
+      Keep its exact body dimensions, head height, face positions, hand and foot positions
+      and 2x2 arrangement. Use image 2 solely for approved clothing colors and design:
+      olive-green cropped leather lace-front jacket over ivory sleeves, broad brown
+      waist wrap, DARK FULL LENGTH CHARCOAL TROUSERS under independent rounded knee
+      guards and brown calf boots. Preserve chestnut low ponytail, copper highlights,
+      bright green eyes and freckles, all four views consistent. No weapon or text.'
+    iterations:
+    - sha256: 5876aa9e8a16a714c3e5474cc182d7822c161c793a2c0c90a6136fdc8be7c1a9
+      prompt: Edit this square wooden mannequin directly, painting human skin and
+        the described identity and clothes over its exact joint positions, shoulder
+        span, torso and pelvis, limbs, anatomical head size and sole levels. Match
+        mannequin's adult 6.5-ish heads, no chibi. Adult woman with copper chestnut
+        side fringe and low ponytail, bright green eyes, peach skin and freckles,
+        olive lace-front short leather jacket, cream sleeves, brown waist wrap, knee
+        guards and calf boots. All four consistent full bodies in 2x2 front, screen-right
+        front oblique, right profile, straight back. Soft painted 2D RPG game art,
+        fine warm brown contours, plain ivory ground, calm idle, empty hands, uncropped,
+        no lettering.
+      selected: false
+    - sha256: 3570c18336a78ea930200e68382f2880142064e6a306ac61da1b87fc531ec083
+      prompt: Repaint the character in reference 1 using reference 2 mannequin for
+        actual proportions. Increase head height by 10 percent with unchanged hair,
+        face and body height, visible neck. Match the mannequin's shoulder width,
+        pelvis, relaxed leg and calf thickness and knee location. Keep all four clear
+        directions, original costume details, face identity and same color rendering.
+        Green eyes and light freckles, low copper brown ponytail, olive SHORT leather
+        jacket with waist wrap and independent kneepads. No text or held items.
+      selected: false
+    - sha256: 7c85adc611cef96bad4b5192cc86deaa2a857373debd5de6cb68d8878e847e43
+      prompt: Enlarge the entire head by 8 percent on these four adult character views.
+        Keep the position of chin, feet, all joints and body the same; slightly expand
+        cranium UPWARD and sidewards, leaving top margin (allow a bit more white margin
+        around each full figure). Keep the precise face identity, outfit, adult sturdy
+        proportions and all existing weapon-free four directions. Match exact square
+        framing, no writing.
+      selected: false
+    - sha256: f429cf59ee9fcaa25d761dc76430b0fb26e54aa7789d27b69ae84ea19b627485
+      prompt: 'Wardrobe and identity continuity correction on the first sheet. Keep
+        its exact body dimensions, head height, face positions, hand and foot positions
+        and 2x2 arrangement. Use image 2 solely for approved clothing colors and design:
+        olive-green cropped leather lace-front jacket over ivory sleeves, broad brown
+        waist wrap, DARK FULL LENGTH CHARCOAL TROUSERS under independent rounded knee
+        guards and brown calf boots. Preserve chestnut low ponytail, copper highlights,
+        bright green eyes and freckles, all four views consistent. No weapon or text.'
+      selected: true
+  review:
+    front_landmarks_y_px:
+      estimated_crown: 12
+      chin: 102
+      sole: 607
+      estimated_knee: 422
+    estimated_heads: 6.6
+    mannequin_heads: 6.7
+    width_percent:
+      shoulder: 25.4
+      pelvis: 24.0
+      one_thigh: 9.2
+    mannequin_width_percent:
+      shoulder: 24.6
+      pelvis: 23.0
+      one_thigh: 9.5
+    knee_from_crown_percent: 68.9
+    measurement_note: 의복 포함 정면 실루엣. 분리가 불가능한 부위는 null. 신발 굽과 추정 정수리로 인한 오차가 있다.
+    first_pass:
+      estimated_crown: 16
+      chin: 94
+      sole: 582
+      estimated_heads: 7.3
 face_reference:
   path: character-yuna-face-front-square-v1.png
-  sha256: eea91314ed190135d3d730e067c9107ea01919163b47080bccc92463f2283f9f
+  sha256: f8661a1beba3d6cf9d2f4a4e5b1cc9c75a8140d228297ec3946a9029ac92333e
   width: 1254
   height: 1254
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - character-yuna-four-directions-v1.png
+    generation_prompt: Zoom out this single painted game dialogue bust portrait by
+      18 percent. Center Yuna straight on with clear warm ivory breathing space of
+      at least 8 percent canvas above highest ponytail/hair and both sides, show top
+      of shoulders and olive jacket collar. Preserve existing face, skin tone, green
+      eyes, freckles, hair and calm expression. Square canvas, only the single character.
+    intermediate:
+      sha256: 5a5abaf80acad27110ca22cbf59b9361ae2034b23d831fc326ae85597c064030
+      prompt: 'Make one single centered square conversation icon: a close-up of Yuna''s
+        face, straight front from the upper left of this sheet. Green eyes, freckles,
+        low chestnut ponytail and olive collar, neutral friendly expression. Ivory
+        ground, hair fully inside canvas. Crop below the collarbone. One face only,
+        edge-to-edge bust portrait. No inset, additional figures, or turnaround.'
 combat_side_reference:
   path: character-yuna-longgun-combat-side-v1.png
-  sha256: 3bf892faa0012455c61ab6426ac19e3856ddef4909dfdf1142cbb1ef09a5aeae
+  sha256: 758683f2a533838a6f842e6ade1445952983f2b7bd0eebabd290b7c0888bca70
   width: 1199
   height: 1312
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - character-yuna-four-directions-v1.png
+    - ../../archive/none-player-legacy-20261210/character-yuna/character-yuna-longgun-combat-side-v1.png
+    generation_prompt: A single full-body side-view RPG idle battle illustration facing
+      screen right, in a relaxed alert pose holding her fantasy long gun in both hands.
+      Use image 1 as authoritative actual adult body, same age, face, haircut, outfit,
+      joint heights, proportions and colors. Image 2 is old prop and pose design ONLY.
+      Keep both feet and whole prop visible, clean off-white ground, hand painted
+      2D. No target, injury, text or diagram. Preserve low chestnut ponytail, green
+      eyes, freckles, olive jacket, full charcoal trousers and boots.

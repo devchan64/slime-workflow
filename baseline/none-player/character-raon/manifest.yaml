@@ -1,49 +1,5 @@
 schema_version: 1
 character_id: raon
-four_directions_reference:
-  path: character-raon-four-directions-v1.png
-  sha256: 3f7d2d6279afe8ace09ba1cd2248a9d4a78f6d393a2c07f89b9d6ed356f60abd
-  width: 1254
-  height: 1254
-  provenance:
-    asset_id: character-raon-four-directions
-    version: 2
-    status: user_approved
-    role: baseline_reference_sheet
-    background: opaque
-    generator: Codex imagegen
-    source_reference:
-      path: ../../mannequin/male-athletic-body-four-directions-v1.png
-      sha256: b5be2987a5c681f33ef1b753ae9e2f358a602b0471843ce76540aa543cab1a50
-    edit_reference_sha256: 5c4072b393faa4134e14e2e7fae92371e68e25ec5b6dd428d9d165de912fc898
-    layout: 2x2
-    direction_order:
-    - front
-    - front-quarter
-    - profile
-    - back
-    rig_geometry_constrained: false
-    runtime_adopted: false
-    generation_prompt: 'Revise Raon''s four-view character sheet. Image 1 is the approved
-      body shape template; image 2 is the current sheet to correct. Keep the exact
-      2x2 framing, overall figure height and each foot line. Rebuild the head/body
-      silhouette of image 2 toward image 1 in ALL views. On the front figure the head
-      from top of hair to chin should occupy about 118 of the 568 pixels of standing
-      height (current character around 96). Make his whole head wider and larger,
-      not taller hair, set chin lower, shoulder line lower and neck short; shorten
-      the lower body visually to match joint heights in template. Athletic adult convoy
-      escort, moderately broad shoulder width and tapered ribcage, full working forearms,
-      substantial calves, sturdy human limbs. Short wide square lower jaw with softly
-      rounded corners, wide low bridge and broad rounded nose tip, thick level short
-      eyebrows, horizontal amber-brown eyes, warm deep golden-brown skin, short upright
-      blue-black hair, close clipped sides, calm alert expression. Preserve image
-      2''s asymmetrical equipment strictly: left pauldron and bracer (viewer right
-      in front, viewer left in back), bare right forearm after sand short sleeve and
-      wrapped wrist; quilted dark navy leather vest with vertical seams and side ties,
-      one belt, dark pants, oval kneepads, calf-high lace-up boots. Feet and hands
-      fully in frame, matching front, rightward three-quarter, exact right-facing
-      profile, straight back. Soft painted warm character sheet on ivory, no labels
-      or equipment in hands.'
 retired_assets:
 - path: baseline-source-v1/character-raon-four-directions-v1.png
   sha256: d64325d34b62c61a348acdd450605521d61c76b9e8429287a2efd7a2b72bdb97
@@ -63,29 +19,107 @@ retired_assets:
 - path: character-raon-body-front-v3.png
   sha256: 9ff18e549a8fafe48cac9b8881ceb5ad649267d13937a38e7a862eae572486f7
   retired_at: '2026-12-10'
-face_reference:
-  path: character-raon-face-front-square-v1.webp
-  sha256: fd849877294e6cbbf2813944870a0a3029ef2e480d328e88caf1e7a3beb3e4ac
+status: user_approved
+previous_manifest: ../../archive/none-player-legacy-20261210/character-raon/manifest.yaml
+body_proportion_reference:
+  path: ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+  sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+  metadata: ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.yaml
+four_directions_reference:
+  path: character-raon-four-directions-v1.png
+  sha256: 0544dc52b49ace863a0546a300d18e7aa7637b62edfc8edc7c7d3726d6667938
   width: 1254
   height: 1254
   provenance:
-    status: user_approved
     generator: ImageGen
-    source_path: .tmp/test/raon-face-front/2026-12-10_15-14-53/character-raon-face-front-square.png
-    source_reference:
-      path: character-raon-four-directions-v1.png
-      sha256: 3f7d2d6279afe8ace09ba1cd2248a9d4a78f6d393a2c07f89b9d6ed356f60abd
+    status: user_approved
+    references:
+    - ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    generation_prompt: Make a proportion correction to image 1 using mannequin image
+      2. Current anatomical head length 68px, target 87px; enlarge the whole head
+      including skull width, facial features and jaw by 28% in ALL four views. NOT
+      more hair volume. Keep skull crown and boot soles approximately fixed; lower
+      chin, shoulder line and elbow positions accordingly. Weighty limbs and same
+      shoulder-to-height and pelvis-to-height ratios as mannequin. Maintain individual
+      facial identity, colors, outfit, 2x2 correct directions and square canvas. Leave
+      visible white margin above hair in every panel, including any headband. Feet
+      fully visible. Exact 2D hand-painted game art. No guides or text.
+    iterations:
+    - sha256: eb9dbe74fb8ae678f50bbf1958b0a4dd09aa56358f1f8f3f77be050873d6709e
+      prompt: Edit this square wooden mannequin directly, painting human skin and
+        the described identity and clothes over its exact joint positions, shoulder
+        span, torso and pelvis, limbs, anatomical head size and sole levels. Match
+        mannequin's adult 6.5-ish heads, no chibi. Convoy escort, deep golden brown
+        skin, cropped upright blue-black hair, thick straight brows, amber brown eyes,
+        short square jaw. Navy quilted vest, sand sleeves, left leather pauldron and
+        left bracer, right wrist wrap, dark pants, oval knee guards and calf boots.
+        All four consistent full bodies in 2x2 front, screen-right front oblique,
+        right profile, straight back. Soft painted 2D RPG game art, fine warm brown
+        contours, plain ivory ground, calm idle, empty hands, uncropped, no lettering.
+      selected: false
+    - sha256: 0544dc52b49ace863a0546a300d18e7aa7637b62edfc8edc7c7d3726d6667938
+      prompt: Make a proportion correction to image 1 using mannequin image 2. Current
+        anatomical head length 68px, target 87px; enlarge the whole head including
+        skull width, facial features and jaw by 28% in ALL four views. NOT more hair
+        volume. Keep skull crown and boot soles approximately fixed; lower chin, shoulder
+        line and elbow positions accordingly. Weighty limbs and same shoulder-to-height
+        and pelvis-to-height ratios as mannequin. Maintain individual facial identity,
+        colors, outfit, 2x2 correct directions and square canvas. Leave visible white
+        margin above hair in every panel, including any headband. Feet fully visible.
+        Exact 2D hand-painted game art. No guides or text.
+      selected: true
+  review:
+    front_landmarks_y_px:
+      estimated_crown: 31
+      chin: 117
+      sole: 581
+      estimated_knee: 409
+    estimated_heads: 6.4
+    mannequin_heads: 6.4
+    width_percent:
+      shoulder: 33.1
+      pelvis: 23.1
+      one_thigh: 12.0
+    mannequin_width_percent:
+      shoulder: 31.1
+      pelvis: 20.8
+      one_thigh: 10.9
+    knee_from_crown_percent: 68.7
+    measurement_note: 의복 포함 정면 실루엣. 분리가 불가능한 부위는 null. 신발 굽과 추정 정수리로 인한 오차가 있다.
+    first_pass:
+      estimated_crown: 23
+      chin: 91
+      sole: 580
+      estimated_heads: 8.2
+face_reference:
+  path: character-raon-face-front-square-v1.webp
+  sha256: 1f82d3f5f6fa0d945c869cba89c1f542bcdd816ea4a916d8dca2d5a99df82256
+  width: 1254
+  height: 1254
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    references:
+    - character-raon-four-directions-v1.png
+    generation_prompt: Create one square 2D painted fantasy dialogue portrait of the
+      same person in the front view of this sheet. Direct front centered at eye level.
+      Full hair with margin, face, collar and upper shoulders on warm ivory. Accurately
+      retain age, build, eyes, hair, skin tone, expression and collar. Fine warm brown
+      contours. Readable at 80px. No text or border.
 combat_side_reference:
   path: character-raon-combat-side-v1.png
-  sha256: 3afcb54c2a231d1ce9bf9c990f45e76b1aa76dd0c2e262f0e3be5daf9f1fff4a
+  sha256: 44774bf59c07a788820b8765993b805bc1574e9c904761475d603f2ab13f46d0
   width: 1199
   height: 1312
   provenance:
-    status: user_approved
     generator: ImageGen
-    source_path: .tmp/test/raon-combat-side/2026-12-10_15-21-43/character-raon-combat-side-v4.png
-    source_references:
-    - path: character-raon-four-directions-v1.png
-      sha256: 3f7d2d6279afe8ace09ba1cd2248a9d4a78f6d393a2c07f89b9d6ed356f60abd
-    - path: character-raon-face-front-square-v1.webp
-      sha256: fd849877294e6cbbf2813944870a0a3029ef2e480d328e88caf1e7a3beb3e4ac
+    status: user_approved
+    references:
+    - character-raon-four-directions-v1.png
+    - ../../archive/none-player-legacy-20261210/character-raon/character-raon-combat-side-v1.png
+    generation_prompt: A single full-body side-view RPG idle battle illustration facing
+      screen right, in a relaxed alert pose holding his two-handed longsword in both
+      hands. Use image 1 as authoritative actual adult body, same age, face, haircut,
+      outfit, joint heights, proportions and colors. Image 2 is old prop and pose
+      design ONLY. Keep both feet and whole prop visible, clean off-white ground,
+      hand painted 2D. No target, injury, text or diagram.

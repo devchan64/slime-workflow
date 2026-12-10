@@ -1,0 +1,17 @@
+schema_version: 1
+character_id: doyun
+four_directions_reference:
+  path: character-doyun-four-directions-v1.png
+  sha256: e766353af12d9b66736233ebc9fe6c56ccd1d4fd94fa821912bd34d70088b43d
+  width: 1254
+  height: 1254
+face_reference:
+  path: character-doyun-face-front-square-v1.png
+  sha256: 73de907d36fb70624591106b118775843197e1b8bc5aef0b7c4db6f8bc432a46
+  width: 1254
+  height: 1254
+combat_side_reference:
+  path: character-doyun-longsword-eye-line-guard-v1.png
+  sha256: 2c490b2e96ca517848fdc0164c15374191128d9508a4ac21d2e9afc1ed2bf91e
+  width: 1536
+  height: 1024

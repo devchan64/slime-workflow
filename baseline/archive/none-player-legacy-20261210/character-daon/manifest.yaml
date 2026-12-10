@@ -1,0 +1,15 @@
+schema_version: 1
+character_id: daon
+status: user_approved
+four_directions_reference:
+  path: character-daon-four-directions-v1.png
+  sha256: 72a8ee6d9ae25a3612de3a39659eeacf8090a3b578febdb67e2aa86ca93e8722
+  width: 1254
+  height: 1254
+  source_path: .tmp/test/first-trace-five/2026-12-10_15-52-23/daon/four-directions.png
+face_reference:
+  path: character-daon-face-front-square-v1.png
+  sha256: 81e0270a38785313a923e31403cb19bdf1fb5c50ac53c93b40ca0f4670b70e4c
+  width: 1254
+  height: 1254
+  source_path: .tmp/test/first-trace-five/2026-12-10_15-52-23/daon/face-front.png
