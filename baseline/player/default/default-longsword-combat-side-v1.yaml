@@ -1,0 +1,96 @@
+schema_version: 1
+description: 기본 캐릭터 양손 장검 경계 자세
+status: 정식 채택
+image: default-longsword-combat-side-v1.png
+image_sha256: fef52d48cf882aff2b90c2381775abd0ab215aa0f2650a248db603dfafae0440
+image_size:
+- 1024
+- 1536
+references:
+- image: baseline/player/default/default-outfit-four-directions-v1.png
+  sha256: a8706652fda60ad4a5bfc1a390b0b713261518e8be51c70c25bb3650d640876d
+  role: 체형과 기본복장
+- image: baseline/none-player/character-raon/character-raon-combat-side-v1.png
+  sha256: 44774bf59c07a788820b8765993b805bc1574e9c904761475d603f2ab13f46d0
+  role: 라온의 경계 자세
+- image: baseline/player/default/default-face-front-v1.png
+  sha256: 4f6c517b6c7ffc3d57af4e8b3a36b24bd59349bf5ad323eca516255d0ef199d9
+  role: 기본 캐릭터 얼굴
+generator: image_gen_builtin
+prompt: 'Draw ONE complete full-body 2D fantasy RPG idle illustration. Use reference
+  1 for the exact adult default player identity, compact androgynous mannequin proportions,
+  shoulder span, hip and leg mass, gray sleeveless cropped tank, fitted charcoal short
+  shorts and bare feet. Reference 3 identifies the face, amber eyes and distinctive
+  short swept chestnut hair. Use reference 2 solely for the pose: quiet upright alert
+  stance turned screen right, feet apart like Raon, knees gently bent, gaze right,
+  both hands resting on the grip of a plain silver fantasy longsword angled diagonally
+  up to screen right. No armor. Off-white backdrop, matching fine warm outlines, painterly
+  soft shading. Vertical composition; head, both bare feet, pommel and tip fully inside
+  image with clean margins. No lettering, other figure or panels.'
+pose_adjustment:
+  previous_sha256: 4b141ef53881141f42a2b26e23ea1510987ed59032c074e8eedf983f89471c1f
+  prompt: Localized correction to a 1024x1536 game illustration. Lower just the height
+    of the upward pointing silver sword tip by 110 pixels, from about (983,92) to
+    (981,202). Its VERY TIP must be exactly on the horizontal line through the center
+    of the character's visible amber pupil (y=202), at the far right with same safe
+    margin. Keep the blade straight, wrist and hilt aligned, both hands around grip.
+    Keep original portrait canvas, eyes, hair, clothing, feet, stance, off-white backdrop
+    and pose unchanged. No guide line, no text.
+  previous_tip_y_px: 92
+  tip_y_px: 198
+  estimated_pupil_center_y_px: 202
+blade_alignment_revision:
+  previous_sha256: dc844871eaa2796e89db8f892e77314ad69074c091ab22de62f76bd20d44b319
+  prompt: 'Redraw just the sword and both hands. Single perfectly straight rigid longsword:
+    draw an imaginary straight line from the tip at (957,202) through the middle of
+    the crossguard at (607,579) and CONTINUE THE SAME LINE to a new pommel at (412,789),
+    moving the lower hand left as needed. The pommel currently sits much too far RIGHT
+    of this axis, making the sword bend at the crossguard. Move the lower fist left
+    together with pommel. Keep simple straight tapered blade, centered ridge. Keep
+    face body clothes eyes stance and original 1024 by 1536 crop. ONE clean single
+    unbroken straight sword silhouette, no diagrams, lettering or guidelines.'
+  tip_y_px: 207
+  estimated_pupil_y_px: 202
+blade_length_revision:
+  reference: default-longsword-combat-side-v1.png
+  source_sha256: 18c283e1d6d6ba0560a6607c7b472b5d00d3165570c37b1a1b95358607c73cf4
+  prompt: Edit this existing portrait in its exact original framing 1024x1536. Keep
+    sword TIP at same location near x957 y202 on pupil level. To LENGTHEN the blade,
+    shift CROSSGUARD lower and left along the existing straight sword axis to x535
+    y670 (currently x592 y592). Move both hands together accordingly. This makes the
+    blade about 630 pixels instead of 530, about 45 percent of standing character
+    height. Reduce the excessively long handle by about 25 percent. This is an ordinary
+    medium-sized fantasy longsword, not an oversized fantasy weapon. Align pommel,
+    handle, guard and tip on a single perfectly straight line. Draw two straight tapered
+    steel edges and a crisp symmetrical tip. Preserve whole figure placement, pose,
+    clothing, face, head height, bare feet and original background. No annotations.
+  review:
+    blade_length_px: 640
+    estimated_pupil_y_px: 202
+    tip_y_px: 207
+    max_midline_deviation_px: 1.0
+    sampled_rows:
+    - 216
+    - 654
+blade_straightening_revision:
+  reference: default-longsword-combat-side-v1.png
+  source_sha256: a70d2db9b4b8a5acda8973f28322e0367754e9c300ea67be142cc1ea36261149
+  edit: Straighten the longsword edges and central ridge through the base of the blade.
+  review:
+    approximate_tip_y_px: 208
+    estimated_pupil_y_px: 202
+    approximate_blade_length_px: 640
+    sampled_rows:
+    - 220
+    - 669
+    max_fitted_midline_deviation_px: 2.2
+extended_blade_revision:
+  edit: Extend the blade and widen the framing.
+  review:
+    approximate_blade_length_px: 790
+    tip_y_px: 341
+    estimated_pupil_y_px: 357
+latest_revision:
+  references: [default-longsword-combat-side-v1.png, default-outfit-four-directions-v1.png, default-face-front-v1.png]
+  edit: Match the default outfit and portrait, preserving the extended blade.
+  review: {approximate_blade_length_px: 775, tip_y_px: 349, estimated_pupil_y_px: 357}
