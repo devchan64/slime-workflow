@@ -64,8 +64,8 @@ retired_assets:
   sha256: 9ff18e549a8fafe48cac9b8881ceb5ad649267d13937a38e7a862eae572486f7
   retired_at: '2026-12-10'
 face_reference:
-  path: character-raon-face-front-square-v1.png
-  sha256: ae19f61320144f1db19d41c8b2fc9bbac714f90eff67e42399a91cba614e4242
+  path: character-raon-face-front-square-v1.webp
+  sha256: fd849877294e6cbbf2813944870a0a3029ef2e480d328e88caf1e7a3beb3e4ac
   width: 1254
   height: 1254
   provenance:
@@ -87,5 +87,5 @@ combat_side_reference:
     source_references:
     - path: character-raon-four-directions-v1.png
       sha256: 3f7d2d6279afe8ace09ba1cd2248a9d4a78f6d393a2c07f89b9d6ed356f60abd
-    - path: character-raon-face-front-square-v1.png
-      sha256: ae19f61320144f1db19d41c8b2fc9bbac714f90eff67e42399a91cba614e4242
+    - path: character-raon-face-front-square-v1.webp
+      sha256: fd849877294e6cbbf2813944870a0a3029ef2e480d328e88caf1e7a3beb3e4ac

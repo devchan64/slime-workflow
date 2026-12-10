@@ -18,10 +18,10 @@ four_directions_reference:
   generator: ImageGen
 face_reference:
   status: 제작 기준
-  path: character-harin-face-front-square-v1.png
+  path: character-harin-face-front-square-v1.webp
   width: 1254
   height: 1254
-  sha256: 24f385cd08e776e464c464718e33627d68b728c93bf39389050ef41b7db47585
+  sha256: 155a7844f30c0ec3cf6fcad48765c00413788b6062f8c234a8954c3af0ac11ac
   source: character-harin-four-directions-v1.png
   source_sha256: ac645a8b34be9bd7ae78647e7d39490b94c084e3f37d5af3fd0e3aafbf916691
   generator: ImageGen

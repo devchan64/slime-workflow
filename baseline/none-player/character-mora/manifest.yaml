@@ -25,10 +25,10 @@ four_directions_reference:
 status: user_approved
 face_reference:
   status: 사용자 채택 · 현재 기준
-  path: character-mora-face-front-square-v1.png
+  path: character-mora-face-front-square-v1.webp
   width: 1254
   height: 1254
-  sha256: 7a5fbf65291033a14fd80fb57631494c61cd3334ab2e44a7c40a6d171cb98da2
+  sha256: 101e9ecf0bd674ccd6d6a679c19bd707c74af67726a0f1e0811072d666b9b82b
   source: character-mora-four-directions-v1.png
   source_sha256: 7b2b467b48b9032b78172a5f5c75b85f70edbc0cbfd839fb759e973f27e9c381
   generator: ImageGen
