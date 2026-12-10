@@ -2,20 +2,20 @@ schema_version: 1
 character_id: serk
 status: user_approved
 four_directions_reference:
-  path: character-serk-four-directions-v2.png
+  path: character-serk-four-directions-v1.png
   sha256: ef3d303205af16ba77fb81440ce8cf6c8a8a27e27fd7dca3fc3010d7898c7855
   width: 1254
   height: 1254
 face_reference:
-  path: character-serk-face-front-square-v3.png
+  path: character-serk-face-front-square-v1.png
   sha256: ccc373503c93011a58047f2170292554878289c918f55010a820ecc256e83a8f
   width: 1254
   height: 1254
-  source: character-serk-four-directions-v2.png
+  source: character-serk-four-directions-v1.png
   generator: ImageGen
 body_proportion_reference: male-muscular-body
 combat_side_reference:
-  path: character-serk-two-handed-axe-combat-side-v2.png
+  path: character-serk-two-handed-axe-combat-side-v1.png
   sha256: e58a82e9b5a99258614e4e18fe2c79b89f451f6964c3e953d95ded9ac8b71e35
   width: 1254
   height: 1254

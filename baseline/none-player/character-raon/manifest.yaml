@@ -1,7 +1,7 @@
 schema_version: 1
 character_id: raon
 four_directions_reference:
-  path: character-raon-four-directions-v2.png
+  path: character-raon-four-directions-v1.png
   sha256: 3f7d2d6279afe8ace09ba1cd2248a9d4a78f6d393a2c07f89b9d6ed356f60abd
   width: 1254
   height: 1254
@@ -73,10 +73,10 @@ face_reference:
     generator: ImageGen
     source_path: .tmp/test/raon-face-front/2026-12-10_15-14-53/character-raon-face-front-square.png
     source_reference:
-      path: character-raon-four-directions-v2.png
+      path: character-raon-four-directions-v1.png
       sha256: 3f7d2d6279afe8ace09ba1cd2248a9d4a78f6d393a2c07f89b9d6ed356f60abd
 combat_side_reference:
-  path: character-raon-combat-side-v4.png
+  path: character-raon-combat-side-v1.png
   sha256: 3afcb54c2a231d1ce9bf9c990f45e76b1aa76dd0c2e262f0e3be5daf9f1fff4a
   width: 1199
   height: 1312
@@ -85,7 +85,7 @@ combat_side_reference:
     generator: ImageGen
     source_path: .tmp/test/raon-combat-side/2026-12-10_15-21-43/character-raon-combat-side-v4.png
     source_references:
-    - path: character-raon-four-directions-v2.png
+    - path: character-raon-four-directions-v1.png
       sha256: 3f7d2d6279afe8ace09ba1cd2248a9d4a78f6d393a2c07f89b9d6ed356f60abd
     - path: character-raon-face-front-square-v1.png
       sha256: ae19f61320144f1db19d41c8b2fc9bbac714f90eff67e42399a91cba614e4242
