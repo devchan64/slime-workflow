@@ -1,0 +1,54 @@
+label: 여성 전사형 4방향 표준 마네킨
+generator: ImageGen
+image: female-warrior-four-directions-6.5heads-v1.png
+dimensions_px:
+- 1254
+- 1254
+target_heads: 6.5
+measured_heads: 6.5
+front_landmarks_y_px:
+  crown: 7
+  chin: 95
+  sole: 579
+panel_crown_sole_y_px:
+  front:
+  - 7
+  - 579
+  front_quarter:
+  - 7
+  - 580
+  side:
+  - 0
+  - 585
+  back:
+  - 0
+  - 586
+reference_image_at_generation: candidate-7.png
+reference_sha256: 999a5b366f1620eec3e1c258ba4dcb7984cc3444d7ec4a22723af75b955c81b5
+prompt: 'Keep this explicitly muscular adult female warrior''s thick shoulders, arms,
+  back, quads and calves and long visible neck EXACTLY. Refine only the blank wooden
+  cranium in all four views: make head 10 percent larger in height AND width, expanding
+  mostly upward, do not lower chin or reduce the space between jaw and shoulders.
+  Final compact 6.5-head adult; aim head 88 pixels high for 570 pixels standing height.
+  Allow enough top margin. Preserve current four 2D full-body angles, white page,
+  tank and shorts and all joint details. No text.'
+word_count: 88
+prompt_sha256: 06cb0995b8464d1cf80eca84812f351fbd984e7e4c5207efaa71179110095515
+sha256: f2bc114270bc50fd98d7aba4433aab10499377cb2821d864f8be449930bec6b2
+previous_generation:
+  reference_image: female-warrior-four-directions-6.4heads-v1.png
+  reference_sha256: c5cba5c7a3aecdc5fe181116b7d4afafff96800921047731919494bfdbd4ae73
+  prompt: Redesign the attached female warrior mannequin into a visibly MUSCULAR female
+    strength athlete while restoring her neck length. This is the muscular women's
+    standard. Thick rounded deltoids, powerful biceps and triceps, broad strong upper
+    back and lats, developed forearms, clearly substantial quadriceps and calves.
+    Visible muscle volume and contours on the wooden limbs and through the fitted
+    cream tank; adult female pelvis, mature proportions; no exaggerated bodybuilder
+    cuts. A strong neck with a clearly visible neck column; shoulders down, leave
+    at least 12 pixels MORE between jaw and shoulders than reference at the same scale.
+    Keep full-sized bald head with jaw tip. Target 6.5 heads, original head vertical
+    dimension should be retained, avoid shrinking head. Compact robust silhouette
+    in every angle. Same hand-painted 2D wood mannequin style and articulated joints,
+    cuffed taupe shorts. Square 2x2 sheet, front, front three quarter, right profile,
+    back. Match stature within rows, entire figures including feet, white margins,
+    no text. All views must show muscular proportions and neck clearance.

@@ -43,12 +43,12 @@ references:
   source: baseline/mannequin/female-slim-four-directions-6.7heads-v1.yaml
   role: 좁은 어깨와 가는 팔다리, 완만한 골반선을 가진 여성형 신체 비율 참고
 - id: female-warrior-body
-  version: 2.1.0
+  version: 2.2.0
   label: 여성 전사형 4방향 표준 마네킨
-  image: female-warrior-four-directions-6.4heads-v1.png
-  sha256: c5cba5c7a3aecdc5fe181116b7d4afafff96800921047731919494bfdbd4ae73
-  source: baseline/mannequin/female-warrior-four-directions-6.4heads-v1.yaml
-  role: 발달한 등과 상완, 허벅지와 종아리를 가진 여성 전사형의 신체 비율 참고
+  image: female-warrior-four-directions-6.5heads-v1.png
+  sha256: f2bc114270bc50fd98d7aba4433aab10499377cb2821d864f8be449930bec6b2
+  source: baseline/mannequin/female-warrior-four-directions-6.5heads-v1.yaml
+  role: 근육질 여성 전사형의 발달한 어깨·상완·등·허벅지·종아리와 턱 아래 드러나는 목 길이 참고
 - id: male-body
   label: 남성 기본형 4방향 표준 마네킨
   version: 2.1.0
