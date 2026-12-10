@@ -9,7 +9,7 @@
 | 기준 문서 | 버전 원문 | 상태 |
 | --- | --- | --- |
 | [화풍 관리](common/art-style.md) | [1.5.0](common/art-style-v1.5.0.yaml) | 현재 문서 기준 · 원문 생성 검증 전; 1.0.0 폐기 |
-| [캐릭터 외관 기준](common/character-appearance.md) | [1.2.0](common/character-appearance-v1.2.0.yaml) | 현재 문서 기준 · 원문 생성 검증 전 |
+| [캐릭터 외관 기준](common/character-appearance.md) | [1.3.0](common/character-appearance-v1.3.0.yaml) | 현재 문서 기준 · 원문 생성 검증 전 |
 
 [변경 이력](common/CHANGELOG.md)을 누적하며 기존 생성기에 자동 연결하지 않는다.
 
@@ -19,7 +19,7 @@
 
 | 파일 | 선택할 원문 키 | 용도·입력 | 상태 |
 | --- | --- | --- | --- |
-| [art-style.yaml](art-style.yaml) | `common`, `categories`, `outputs`, `subject_template`, `negative` | 공통 화풍·대상·출력별 조합. 캐릭터 5등신 기준 포함 | 제작 기준 정의 |
+| [art-style.yaml](art-style.yaml) | `common`, `categories`, `outputs`, `subject_template`, `negative` | 공통 화풍·대상·출력별 조합. 캐릭터 실사 인체 비율 포함 | 제작 기준 정의 |
 | [building-orthographic-v1.yaml](building-orthographic-v1.yaml) | `prompt` + `required_inputs` | 실제 바닥 그리드·점유 밑면·출입구를 참조하는 단일 건물 | 채택 기준 v1 |
 | [character-default-standing-v4.yaml](character-default-standing-v4.yaml) | `prompt_template` + `directions.<방향>.direction_instruction` | 전체 2×2 참조 → 방향별 4×1 호흡 시트 4장 | 기록상 채택된 스탠딩 버전 |
 | [character-default-standing-v3.yaml](character-default-standing-v3.yaml) | `prompt` | 전체 2×2 참조 → 4×4 스탠딩 시트 | 과거 기록. YAML은 adopted이나 대응 에셋은 폐기 기록; 신규 기본값으로 사용하지 않음 |
@@ -34,7 +34,7 @@
 - `categories`: `monster`, `character`, `terrain`, `ui` 중 용도 선택.
 - `outputs`: `sprite`, `portrait`, `ground_texture`, `terrain_object`, `ui_asset`, `ui_concept`. 허용 조합은 `allowed_outputs`를 따른다.
 - 조합 순서는 `common → category → output → subject → negative`. 완성형 전용 프롬프트에 중복 결합하지 않는다.
-- 캐릭터의 5등신은 목표 조건이다. 문구 포함만으로 실제 이미지가 충족했다고 판단하지 않는다.
+- 캐릭터의 인체 비율은 설정된 나이와 체격에 맞춰 검수한다.
 
 ## 이미지와 함께 관리하는 프롬프트
 

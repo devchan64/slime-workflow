@@ -1,0 +1,15 @@
+schema_version: 1
+prompt_id: slime_common_character_appearance
+version: 1.3.0
+title: 캐릭터 외관 공통 프롬프트
+status: 현재 문서 기준 · 원문 생성 검증 전
+created_on: '2026-12-10'
+language: en
+prompt: Use realistic human body proportions appropriate to the character’s age and
+  build. Keep the character recognizable across portraits, full-body views and poses.
+  Follow the character design for hair, skin tone, clothing and individual features.
+word_count: 34
+sha256: c7c7a0ef0e4b5f5c3ac1eff40c26f8e15747f853c0fe5ce2f80c24c9a0c26818
+translation_language: ko
+prompt_ko: 캐릭터의 나이와 체격에 맞는 실사 인체 비율을 적용한다. 초상과 전신, 여러 방향과 자세에서 같은 인물로 식별되도록 한다. 머리,
+  피부색, 복장과 개인별 특징은 캐릭터 설정을 따른다.

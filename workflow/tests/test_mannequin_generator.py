@@ -23,11 +23,10 @@ class MannequinGeneratorTests(unittest.TestCase):
                     buffer=io.BytesIO();image.save(buffer,format='PNG');current_bytes.append(base64.b64encode(buffer.getvalue()).decode())
                 current_request = validate_request({'action':'generate','prompt':current_prompt,'images':current_bytes,'width':1024,'height':1024,'steps':6,'seed':10107})
                 self.assertEqual(current_request['steps'],6)
-                self.assertEqual(len(current_bytes), 2 if current_key == 'face-on-body' else 1)
-        _, current_body_preview, current_face_preview = current_module.load_mannequin_preset('face-on-body')
-        self.assertEqual(current_module.MANNEQUIN_PRESET_RECORDS['face-on-body'][1:3], ('neutral-body-four-directions.png', 'neutral-head-basic-four-directions.png'))
-        self.assertEqual(current_body_preview.tobytes(), current_module.load_mannequin_preset('jointed')[1].tobytes())
-        self.assertEqual(current_face_preview.tobytes(), current_module.load_mannequin_preset('face')[1].tobytes())
+                self.assertEqual(len(current_bytes), 1)
+        for retired in ('face', 'face-on-body'):
+            with self.subTest(preset=retired), self.assertRaises(ValueError):
+                current_module.load_mannequin_preset(retired)
         with self.assertRaises(ValueError):
             current_module.load_mannequin_preset('../outside')
 
@@ -62,8 +61,8 @@ class MannequinGeneratorTests(unittest.TestCase):
                     self.assertEqual(response.json(),client.get('/management/assistant/flux-mannequin-stage/'+stage).json())
                     self.assertEqual(response.status_code,200,response.text)
                     data=response.json();self.assertEqual(data['prompt'],record[3])
-                    self.assertEqual(len(data['images']),2 if stage=='face-on-body' else 1)
-                    self.assertEqual((data['width'],data['height']),(1024,1024) if stage=='face' else (768,1152))
+                    self.assertEqual(len(data['images']),1)
+                    self.assertEqual((data['width'],data['height']),(768,1152))
 
 
 if __name__ == '__main__':

@@ -1,0 +1,34 @@
+schema_version: 1
+version: 1.0.0
+title: 여성 전사형 4방향 표준 마네킨
+status: 사용자 채택 · 현재 기준
+image: female-warrior-four-directions-v1.png
+image_sha256: 32ec937f1662e2e66edbe64dc71c702a39f37e6e56ded7e30f99ef8997d46899
+generator: ImageGen
+source: .tmp/test/female-warrior-mannequin/2026-12-10_16-13-01/female-warrior-four-directions-v3.png
+reference_images:
+- source: baseline/mannequin/female-body-four-directions-v1.png
+  sha256: 8f0cb393e0bf8af58035eca92cc73a68585bc2208abdc1e74c38223643c53b31
+prompt: 'Direct edit of the supplied female basic mannequin sheet as the ONLY visual
+  reference. Draw the SAME clothed wooden artist''s mannequin in the SAME four poses
+  and positions. Keep head shapes with facial planes, neck, hands and feet, hinge
+  positions, ivory tank top and ivory short shorts, outlines, materials, lighting
+  and ground from the original. Transform physique into athletic feminine warrior:
+  broader shoulder caps, clearly fuller upper back, sturdy upper arms and forearms,
+  strong waist, athletic outer thighs and developed calves tapering to ankles. In
+  side profile give upper back depth; in back view define shoulder blades subtly under
+  the cloth. Do not lengthen the limbs. Full standing height about 568 pixels and
+  crown-to-chin height 118–119 pixels at 1254 square, for 4.8 heads tall. Precise
+  front, front three-quarter facing to viewer''s right, true right-facing side, and
+  rear, 2x2 square, full body, relaxed open hands, no additional objects or text.'
+word_count: 149
+prompt_sha256: c543dadffdcc232badead89dc65d8938182a8c06f101ab61b6c086585de37b38
+width: 1254
+height: 1254
+layout: 2x2
+order:
+- front
+- front-quarter
+- profile
+- back
+review_note: 정면 전신 약 568px, 머리 약 120px로 약 4.73등신.
