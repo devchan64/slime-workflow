@@ -1,0 +1,39 @@
+label: 남성 다부형 4방향 표준 마네킨
+generator: ImageGen
+image: male-sturdy-body-four-directions-6.6heads-v1.png
+dimensions_px:
+- 1254
+- 1254
+target_heads: 6.5
+measured_heads: 6.6
+front_landmarks_y_px:
+  crown: 12
+  chin: 100
+  sole: 594
+panel_crown_sole_y_px:
+  front:
+  - 12
+  - 594
+  front_quarter:
+  - 12
+  - 595
+  side:
+  - 9
+  - 596
+  back:
+  - 10
+  - 598
+reference_image_at_generation: male-sturdy-body-four-directions-7.4heads-v1.png
+reference_sha256: 243adf52b0b46e866a98eea592895338256066017d1f0958c3ad35504151186a
+prompt: Rebuild the supplied stocky adult male articulated wooden mannequin in these
+  same four orientations. Carefully increase head length (bottom of jaw to crown)
+  in every view by exactly 13%, and reduce below-chin body height by about 2%. This
+  must be a 6.5-heads-tall regular adult with solid build, broad trunk, moderate waist,
+  thick forearms and calves. Neutral stance, cream tank, rolled taupe shorts, wood
+  material, layout, orthographic white background all match original. Upper left front,
+  upper right front three quarter, lower left side facing right, lower right rear.
+  Fine brown outlines and soft painted shadow. No text.
+word_count: 96
+prompt_sha256: fb674530666c285c2af309f12b78ef40fc760c5b24da9b69ae471faee502ac75
+sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+status: adopted
