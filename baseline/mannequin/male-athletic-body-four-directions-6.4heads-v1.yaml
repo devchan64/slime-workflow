@@ -1,0 +1,36 @@
+label: 운동형 남성 4방향 표준 마네킨
+generator: ImageGen
+image: male-athletic-body-four-directions-6.4heads-v1.png
+dimensions_px:
+- 1254
+- 1254
+target_heads: 6.5
+measured_heads: 6.4
+front_landmarks_y_px:
+  crown: 10
+  chin: 98
+  sole: 572
+panel_crown_sole_y_px:
+  front:
+  - 10
+  - 572
+  front_quarter:
+  - 10
+  - 573
+  side:
+  - 9
+  - 572
+  back:
+  - 9
+  - 573
+reference_image_at_generation: male-athletic-body-5.png
+reference_sha256: 2661148af83cffbb58d1bcdb99c2a404e253bf73546916a0e938a9e4968ba032
+prompt: Refine the front head shape and its rotational counterparts on this athletic
+  wooden artist mannequin. Give the jaw a slightly wider, softly squared shape, shift
+  the chin upwards by three pixels (3 percent of head length) and restore the subtle
+  curved wooden jaw seam. Keep crown and feet fixed. Keep four muscular but balanced
+  silhouettes, the neck visible above tank top, artwork, outfit, identical framing.
+  No text.
+word_count: 67
+prompt_sha256: 3cea9cf479913f9e50de22b71ff2b2ec9a4a98ba27e13dfd84b6850c744167b3
+sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9

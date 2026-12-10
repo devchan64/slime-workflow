@@ -1,0 +1,41 @@
+label: 남성 기본형 4방향 표준 마네킨
+generator: ImageGen
+image: male-body-four-directions-6.7heads-v1.png
+dimensions_px:
+- 1254
+- 1254
+target_heads: 6.5
+measured_heads: 6.7
+front_landmarks_y_px:
+  crown: 12
+  chin: 97
+  sole: 583
+panel_crown_sole_y_px:
+  front:
+  - 12
+  - 583
+  front_quarter:
+  - 12
+  - 583
+  side:
+  - 10
+  - 590
+  back:
+  - 10
+  - 590
+reference_image_at_generation: male-body-four-directions-6.6heads-v1.png
+reference_sha256: 5810bd77d07eef52a9bfaefa3fde727991a65a6585431ae222fa6893331335fe
+prompt: Edit this exact square four-view 2D wooden mannequin sheet. Keep the same
+  head, neck length, limb lengths, joint heights, orthographic cameras, four placements,
+  painted wood, articulated joints, ivory tank and cuffed brown shorts. Preserve crown-to-chin
+  size and full height at 6.5 heads. Redesign the adult male baseline as an everyday
+  adventurer with visibly trained functional strength. Broaden the shoulder girdle
+  modestly, deepen ribcage and upper back beneath the loosely draped fabric, give
+  forearms a stronger taper, substantial quadriceps, developed glutes in profile and
+  balanced calves. Moderate muscle volume distributed through the whole silhouette,
+  between untrained and specialist athlete. Keep head blank, neutral stance and relaxed
+  hands, white ground. No equipment, text or guides. Match the same person exactly
+  across all views.
+word_count: 121
+prompt_sha256: 27a87f3bdcc7a749bce9c80ea4a5484c3852c6f51234560fc5df99bb045e6240
+sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
