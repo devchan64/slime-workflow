@@ -2,6 +2,7 @@
 
 캐릭터 제작에 사용하는 현재 마네킨 기준 원본과 출처 기록을 이 경로에서 관리한다. 전체 유형과 연구 후보는 [마네킨 색인](../../prompts/references/mannequin/README.md)을 따른다.
 
+- [운동형 남성 4방향 표준 마네킨](male-athletic-body-four-directions-v1.png) · [출처 기록](male-athletic-body-four-directions-v1.yaml)
 - [중성형 관절 마네킨 4방향](neutral-body-four-directions.png) · [출처 기록](neutral-body-four-directions.yaml)
 - [여성형 관절 마네킹 4방향](female-body-four-directions-v1.png) · [출처 기록](female-body-four-directions-v1.yaml)
 - [범용 남성 마네킨 4방향 · 도윤 체형](male-sturdy-body-four-directions-v1.png) · [출처 기록](male-sturdy-body-four-directions-v1.yaml)

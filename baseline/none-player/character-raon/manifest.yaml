@@ -1,20 +1,49 @@
 schema_version: 1
 character_id: raon
-status: user_approved
-baseline_source:
-  path: baseline-source-v1/character-raon-four-directions-v1.png
-  metadata: baseline-source-v1/character-raon-four-directions-v1.yaml
-  sha256: cafd8c1e256a4ce72992b466643daa58774c866b29b34e0ec323e93ac17b4ed1
-face_reference:
-  path: face-front-v1/character-raon-face-front-v1.png
-  manifest: face-front-v1/manifest.yaml
-  sha256: d195833c33606562ad6cf3d85235e232a223be5bd9eaded0db761c66b9215e01
-body_reference:
-  path: body-front-v3/character-raon-body-front-v3.png
-  manifest: body-front-v3/manifest.yaml
-  sha256: 9ff18e549a8fafe48cac9b8881ceb5ad649267d13937a38e7a862eae572486f7
-body_proportion_reference: anny-neutral-v4
-replacement_status: body_v3_four_directions_v1_adopted_face_pending
+four_directions_reference:
+  path: character-raon-four-directions-v2.png
+  sha256: 3f7d2d6279afe8ace09ba1cd2248a9d4a78f6d393a2c07f89b9d6ed356f60abd
+  width: 1254
+  height: 1254
+  provenance:
+    asset_id: character-raon-four-directions
+    version: 2
+    status: user_approved
+    role: baseline_reference_sheet
+    background: opaque
+    generator: Codex imagegen
+    source_reference:
+      path: ../../mannequin/male-athletic-body-four-directions-v1.png
+      sha256: b5be2987a5c681f33ef1b753ae9e2f358a602b0471843ce76540aa543cab1a50
+    edit_reference_sha256: 5c4072b393faa4134e14e2e7fae92371e68e25ec5b6dd428d9d165de912fc898
+    layout: 2x2
+    direction_order:
+    - front
+    - front-quarter
+    - profile
+    - back
+    rig_geometry_constrained: false
+    runtime_adopted: false
+    generation_prompt: 'Revise Raon''s four-view character sheet. Image 1 is the approved
+      body shape template; image 2 is the current sheet to correct. Keep the exact
+      2x2 framing, overall figure height and each foot line. Rebuild the head/body
+      silhouette of image 2 toward image 1 in ALL views. On the front figure the head
+      from top of hair to chin should occupy about 118 of the 568 pixels of standing
+      height (current character around 96). Make his whole head wider and larger,
+      not taller hair, set chin lower, shoulder line lower and neck short; shorten
+      the lower body visually to match joint heights in template. Athletic adult convoy
+      escort, moderately broad shoulder width and tapered ribcage, full working forearms,
+      substantial calves, sturdy human limbs. Short wide square lower jaw with softly
+      rounded corners, wide low bridge and broad rounded nose tip, thick level short
+      eyebrows, horizontal amber-brown eyes, warm deep golden-brown skin, short upright
+      blue-black hair, close clipped sides, calm alert expression. Preserve image
+      2''s asymmetrical equipment strictly: left pauldron and bracer (viewer right
+      in front, viewer left in back), bare right forearm after sand short sleeve and
+      wrapped wrist; quilted dark navy leather vest with vertical seams and side ties,
+      one belt, dark pants, oval kneepads, calf-high lace-up boots. Feet and hands
+      fully in frame, matching front, rightward three-quarter, exact right-facing
+      profile, straight back. Soft painted warm character sheet on ivory, no labels
+      or equipment in hands.'
 retired_assets:
 - path: baseline-source-v1/character-raon-four-directions-v1.png
   sha256: d64325d34b62c61a348acdd450605521d61c76b9e8429287a2efd7a2b72bdb97
@@ -28,3 +57,35 @@ retired_assets:
   sha256: 5b88fea49dcac35de42968be0cc576795c6ad220a96ae43794a8b6d05c7650ce
   reason: 새 전신 등록 전 작업 트리에서 삭제된 기존 제작 자산. 복원하지 않고 이력 보존.
   retired_at: '2026-10-04'
+- path: character-raon-face-front-v1.png
+  sha256: d195833c33606562ad6cf3d85235e232a223be5bd9eaded0db761c66b9215e01
+  retired_at: '2026-12-10'
+- path: character-raon-body-front-v3.png
+  sha256: 9ff18e549a8fafe48cac9b8881ceb5ad649267d13937a38e7a862eae572486f7
+  retired_at: '2026-12-10'
+face_reference:
+  path: character-raon-face-front-square-v1.png
+  sha256: ae19f61320144f1db19d41c8b2fc9bbac714f90eff67e42399a91cba614e4242
+  width: 1254
+  height: 1254
+  provenance:
+    status: user_approved
+    generator: ImageGen
+    source_path: .tmp/test/raon-face-front/2026-12-10_15-14-53/character-raon-face-front-square.png
+    source_reference:
+      path: character-raon-four-directions-v2.png
+      sha256: 3f7d2d6279afe8ace09ba1cd2248a9d4a78f6d393a2c07f89b9d6ed356f60abd
+combat_side_reference:
+  path: character-raon-combat-side-v4.png
+  sha256: 3afcb54c2a231d1ce9bf9c990f45e76b1aa76dd0c2e262f0e3be5daf9f1fff4a
+  width: 1199
+  height: 1312
+  provenance:
+    status: user_approved
+    generator: ImageGen
+    source_path: .tmp/test/raon-combat-side/2026-12-10_15-21-43/character-raon-combat-side-v4.png
+    source_references:
+    - path: character-raon-four-directions-v2.png
+      sha256: 3f7d2d6279afe8ace09ba1cd2248a9d4a78f6d393a2c07f89b9d6ed356f60abd
+    - path: character-raon-face-front-square-v1.png
+      sha256: ae19f61320144f1db19d41c8b2fc9bbac714f90eff67e42399a91cba614e4242

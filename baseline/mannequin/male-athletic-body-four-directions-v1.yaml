@@ -1,0 +1,35 @@
+schema_version: 1
+version: 1.0.0
+title: 운동형 남성 4방향 표준 마네킨
+status: 사용자 채택 · 현재 표준
+image: male-athletic-body-four-directions-v1.png
+image_sha256: b5be2987a5c681f33ef1b753ae9e2f358a602b0471843ce76540aa543cab1a50
+generator: ImageGen
+source: .tmp/test/male-athletic-mannequin/2026-12-10_15-07-21/male-athletic-four-directions.png
+prompt: 'Create a square four-view model sheet based exclusively on the supplied basic
+  male articulated mannequin. Preserve its head scale, limb lengths and vertical joint
+  positions, wooden segment construction, blank head, warm outlines, softly shaded
+  pale timber and cream background. Transform its build to a working convoy escort''s
+  athletic physique: moderately wider shoulders and deeper ribcage taper gradually
+  toward a firm waist, substantial functional upper arms, visibly full forearms just
+  below each elbow narrowing to slim wrists, solid thighs and prominent rear calf
+  bellies tapering toward ankles. Restrained smooth shapes, not a bodybuilder. Identical
+  build, relaxed neutral symmetrical stance and scale in four orthographic full body
+  views in 2x2: front, front three-quarter facing right, exact right-facing profile,
+  straight back. Comfortable clear margins, no lettering, clothing, action, equipment
+  or extra figures.'
+word_count: 129
+prompt_sha256: 2847a0cfa78df0a18ea847bdd820b5cd1239290fee17dbd2e73aad8f01e055f9
+reference_images:
+- source: baseline/mannequin/male-body-four-directions-v1.png
+  sha256: ae51ca5e72a3bf91de2dd8f6323c00209de26d1264842dbe1ddcd8131d3db977
+character_setting: slime-server-private/docs/design/world/main-story/characters.md
+  · 라온 전신 재생성 기준
+width: 1254
+height: 1254
+layout: 2x2
+order:
+- front
+- front-quarter
+- profile
+- back

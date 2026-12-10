@@ -6,6 +6,7 @@
 
 사용자가 지정한 신체 참조를 `baseline/mannequin/`에 보관하며, 보존된 연구 후보는 [연구 기록](research/README.md)에서 확인한다.
 
+- [운동형 남성 4방향 표준 마네킨](../../../baseline/mannequin/male-athletic-body-four-directions-v1.png) · [출처 기록](../../../baseline/mannequin/male-athletic-body-four-directions-v1.yaml)
 - [중성형 신체 4방향](../../../baseline/mannequin/neutral-body-four-directions.png)
 - [출처·해시 기록](../../../baseline/mannequin/neutral-body-four-directions.yaml)
 - [남성형 관절 신체 4방향](../../../baseline/mannequin/male-body-four-directions-v1.png) · [출처 기록](../../../baseline/mannequin/male-body-four-directions-v1.yaml)
