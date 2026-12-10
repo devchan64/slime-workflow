@@ -1,0 +1,35 @@
+label: 여성 슬림형 4방향 표준 마네킨
+generator: ImageGen
+image: female-slim-four-directions-6.7heads-v1.png
+dimensions_px:
+- 1254
+- 1254
+target_heads: 6.5
+measured_heads: 6.7
+front_landmarks_y_px:
+  crown: 14
+  chin: 98
+  sole: 576
+panel_crown_sole_y_px:
+  front:
+  - 14
+  - 576
+  front_quarter:
+  - 14
+  - 576
+  side:
+  - 13
+  - 577
+  back:
+  - 13
+  - 577
+reference_image_at_generation: female-slim-four-directions-6.8heads-v1.png
+reference_sha256: 46e52ac4ffbe89d6a8d8b31d6d2cf37943e6ecc02ffd95c67bf623a3e3185fc7
+prompt: 'Draw the same slim adult female wooden mannequin in all four orthographic
+  views. Keep the slender limbs, ivory tank and taupe shorts. Refine the head size:
+  it should be just 4% larger than the original, maintaining the original stature,
+  for 6.5-head proportions. Preserve the wood grain, joint construction, natural pose
+  and 2x2 layout as in reference. No new details, labels or guide lines.'
+word_count: 63
+prompt_sha256: 53c16a36de33e7350b206cb1973f86c622d492a36556b02f81ec7a5fef318ef3
+sha256: 3d46b60a0b58abcf2451ea1f82bd432f589d187ba8651f21cd6f9f6fde56265d

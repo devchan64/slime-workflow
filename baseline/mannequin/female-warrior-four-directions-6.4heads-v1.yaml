@@ -1,0 +1,39 @@
+label: 여성 전사형 4방향 표준 마네킨
+generator: ImageGen
+image: female-warrior-four-directions-6.4heads-v1.png
+dimensions_px:
+- 1254
+- 1254
+target_heads: 6.5
+measured_heads: 6.4
+front_landmarks_y_px:
+  crown: 11
+  chin: 99
+  sole: 576
+panel_crown_sole_y_px:
+  front:
+  - 11
+  - 576
+  front_quarter:
+  - 11
+  - 576
+  side:
+  - 8
+  - 582
+  back:
+  - 8
+  - 582
+reference_image_at_generation: female-warrior-four-directions-7.0heads-v1.png
+reference_sha256: 504a0c2dfe39df1d9cee0aff14bcdd5e97fc65039a68c3a0d9ea3fd43f5964ff
+prompt: 'Edit the attached hand-painted wooden mannequin orthographic four-view sheet
+  to precisely 6.5 heads tall. Change just the blank head scale consistently across
+  all four views; increase crown-to-chin size by about 8 percent to reach one sixth
+  and a half of standing height. Preserve the individual character build, stance,
+  shoulder and hip width, rounded wood joints, ivory tank, cuffed taupe shorts and
+  natural feet. Straight front upper left, front-quarter upper right, right-facing
+  side lower left, back lower right. No cropping, altered drawing style, text or grid.
+  Ratio pass 1: for a figure 585 units tall, the full head from crown to chin is 90
+  units. Match crown and foot levels in each row.'
+word_count: 112
+prompt_sha256: f2a9e37ba5eff795895a203cc0d30f74e17ebdf978035835b3f07c899026b9f4
+sha256: c5cba5c7a3aecdc5fe181116b7d4afafff96800921047731919494bfdbd4ae73

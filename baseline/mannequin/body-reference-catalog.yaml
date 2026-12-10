@@ -1,18 +1,18 @@
 schema_version: 1
 references:
 - id: male-muscular-body
-  version: 2.0.0
+  version: 2.1.0
   label: 근육형 남성 4방향 표준 마네킨
-  image: male-muscular-body-four-directions-6.2heads-v1.png
-  sha256: 400cf139f774ef3e31d897ffa801391adebcb008641709a12bac249efef33f3f
-  source: baseline/mannequin/male-muscular-body-four-directions-6.2heads-v1.yaml
+  image: male-muscular-body-four-directions-6.7heads-v1.png
+  sha256: 200f2cabb018496d7c98834d9e4ec130a2d05e1294968dff902762fba737cfe6
+  source: baseline/mannequin/male-muscular-body-four-directions-6.7heads-v1.yaml
   role: 넓은 어깨와 깊은 흉곽, 굵은 팔다리를 가진 근육형 남성의 신체 비율 참고
 - id: female-body
-  version: 3.0.0
+  version: 3.1.0
   label: 여성 기본형 4방향 표준 마네킨
-  image: female-body-four-directions-6.8heads-v1.png
-  sha256: 3b1fe52b5f24a1be3bfbac0a997a65e5da70b3b010ec6d39e99aa969b3002c70
-  source: baseline/mannequin/female-body-four-directions-6.8heads-v1.yaml
+  image: female-body-four-directions-6.6heads-v1.png
+  sha256: 9decedb8d1a862b58466b0bfe534c57c891de6005336505c5adbeeacf45b1d41
+  source: baseline/mannequin/female-body-four-directions-6.6heads-v1.yaml
   role: 여성 기본형의 몸통·골반 비율과 팔다리 길이 참고
 - id: female-compact-sturdy-body
   version: 2.0.0
@@ -22,40 +22,40 @@ references:
   source: baseline/mannequin/female-compact-sturdy-four-directions-6.7heads-v1.yaml
   role: 아담한 체격과 탄탄한 하체를 가진 여성형 신체 비율 참고
 - id: female-broad-sturdy-body
-  version: 2.0.0
+  version: 2.1.0
   label: 등판이 넓고 전완이 발달한 여성형 4방향 표준 마네킨
-  image: female-broad-sturdy-four-directions-7.1heads-v1.png
-  sha256: 266580b791e80a51cb91fb063714df52c5b2f9b3cc4a676d43b21a5564bb64da
-  source: baseline/mannequin/female-broad-sturdy-four-directions-7.1heads-v1.yaml
+  image: female-broad-sturdy-four-directions-6.3heads-v1.png
+  sha256: 4b5f50f4011d8e2c6779d1fa5dfe9134139db9eab80b8908ed23cba4daeab4d8
+  source: baseline/mannequin/female-broad-sturdy-four-directions-6.3heads-v1.yaml
   role: 넓은 등판, 두툼한 허리와 발달한 전완을 가진 여성형 신체 비율 참고
 - id: male-athletic-body
-  version: 2.0.0
+  version: 2.1.0
   label: 운동형 남성 4방향 표준 마네킨
-  image: male-athletic-body-four-directions-7.2heads-v1.png
-  sha256: 7f513a538da1e4952a15d2e1a9598f84d03f92c440ddef9d2831f21e3d773828
-  source: baseline/mannequin/male-athletic-body-four-directions-7.2heads-v1.yaml
+  image: male-athletic-body-four-directions-6.7heads-v1.png
+  sha256: 4e1d2ed381fd1e5b4067da2762b2f8263b6fefbebc8845c539896da6396af4ad
+  source: baseline/mannequin/male-athletic-body-four-directions-6.7heads-v1.yaml
   role: 적당히 넓은 어깨에서 허리로 좁아지는 몸통과 단단한 전완·종아리를 가진 운동형 남성의 신체 비율 참고
 - id: female-slim-body
-  version: 2.0.0
+  version: 2.1.0
   label: 여성 슬림형 4방향 표준 마네킨
-  image: female-slim-four-directions-6.8heads-v1.png
-  sha256: 46e52ac4ffbe89d6a8d8b31d6d2cf37943e6ecc02ffd95c67bf623a3e3185fc7
-  source: baseline/mannequin/female-slim-four-directions-6.8heads-v1.yaml
+  image: female-slim-four-directions-6.7heads-v1.png
+  sha256: 3d46b60a0b58abcf2451ea1f82bd432f589d187ba8651f21cd6f9f6fde56265d
+  source: baseline/mannequin/female-slim-four-directions-6.7heads-v1.yaml
   role: 좁은 어깨와 가는 팔다리, 완만한 골반선을 가진 여성형 신체 비율 참고
 - id: female-warrior-body
-  version: 2.0.0
+  version: 2.1.0
   label: 여성 전사형 4방향 표준 마네킨
-  image: female-warrior-four-directions-7.0heads-v1.png
-  sha256: 504a0c2dfe39df1d9cee0aff14bcdd5e97fc65039a68c3a0d9ea3fd43f5964ff
-  source: baseline/mannequin/female-warrior-four-directions-7.0heads-v1.yaml
+  image: female-warrior-four-directions-6.4heads-v1.png
+  sha256: c5cba5c7a3aecdc5fe181116b7d4afafff96800921047731919494bfdbd4ae73
+  source: baseline/mannequin/female-warrior-four-directions-6.4heads-v1.yaml
   role: 발달한 등과 상완, 허벅지와 종아리를 가진 여성 전사형의 신체 비율 참고
 - id: male-body
   label: 남성 기본형 4방향 표준 마네킨
-  version: 2.0.0
-  image: male-body-four-directions-7.1heads-v1.png
+  version: 2.1.0
+  image: male-body-four-directions-6.6heads-v1.png
   role: 남성 기본형의 전신 비율과 관절 위치 참고
-  source: baseline/mannequin/male-body-four-directions-7.1heads-v1.yaml
-  sha256: 67a4b365bb97f2a51186bde6241e7d806e4f0d89d529d1cc20cebed5cc08383f
+  source: baseline/mannequin/male-body-four-directions-6.6heads-v1.yaml
+  sha256: 5810bd77d07eef52a9bfaefa3fde727991a65a6585431ae222fa6893331335fe
 - id: male-sturdy-body
   label: 남성 다부형 4방향 표준 마네킨
   version: 2.1.0

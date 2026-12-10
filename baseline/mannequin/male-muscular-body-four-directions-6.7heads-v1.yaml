@@ -1,0 +1,36 @@
+label: 근육형 남성 4방향 표준 마네킨
+generator: ImageGen
+image: male-muscular-body-four-directions-6.7heads-v1.png
+dimensions_px:
+- 1254
+- 1254
+target_heads: 6.5
+measured_heads: 6.7
+front_landmarks_y_px:
+  crown: 22
+  chin: 106
+  sole: 584
+panel_crown_sole_y_px:
+  front:
+  - 22
+  - 584
+  front_quarter:
+  - 22
+  - 584
+  side:
+  - 23
+  - 588
+  back:
+  - 23
+  - 588
+reference_image_at_generation: male-muscular-body-four-directions-6.2heads-v1.png
+reference_sha256: 400cf139f774ef3e31d897ffa801391adebcb008641709a12bac249efef33f3f
+prompt: 'Make a modest proportional adjustment to this approved four-view character:
+  slightly reduce the head width and height, just 2%. Keep the physique, camera and
+  all joint details. Draw as a compact 6.5-head tall adult in all four views. The
+  remainder of the body below chin is precisely 5.5 head lengths. Soft 2D warm wooden
+  mannequin art in ivory tank, cuffed shorts. Retain layout, head and foot alignment
+  and neutral pose. No labels.'
+word_count: 72
+prompt_sha256: 33cf40d4b3fb786c9f55b1c1c8c0def59fb5889ae7a9864b906940b6285464e0
+sha256: 200f2cabb018496d7c98834d9e4ec130a2d05e1294968dff902762fba737cfe6
