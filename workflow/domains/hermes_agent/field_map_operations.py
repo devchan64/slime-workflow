@@ -74,7 +74,7 @@ def preview_hermes_field_map(current_draft_record):
             current_database_record=load_hermes_field_map(current_draft_record['map'])
             if current_database_record['revision']==current_draft_record['revision']:
                 current_asset_root=Path(os.environ.get('SLIME_ASSETS_ROOT',DEFAULT_ASSET_REPOSITORY)).resolve()
-                current_alignment_record=inspect_field_source_alignment(current_asset_root,current_asset_root.parent/'slime-backend/map-data.lock.yaml',current_draft_record['map'],current_database_record['tiles'],current_database_record['terrain'])
+                current_alignment_record=inspect_field_source_alignment(current_asset_root,current_asset_root.parent/'slime-server-private/map-data.lock.yaml',current_draft_record['map'],current_database_record['tiles'],current_database_record['terrain'])
                 current_final_database=load_hermes_field_map(current_draft_record['map'])
                 if current_final_database['revision']!=current_database_record['revision']:
                     current_alignment_record={'status':'unavailable','note':'야외 맵 DB 문서가 비교 중 변경되어 확인할 수 없습니다.'}

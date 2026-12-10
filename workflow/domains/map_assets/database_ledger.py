@@ -145,7 +145,7 @@ def publish_content_asset_ledger(current_asset_root, current_payload_record):
         if current_path.is_relative_to(current_asset_root/'assets/maps')}
     current_backend_lock=None
     if (current_asset_root/'assets/maps').is_dir():
-        current_backend_lock=current_asset_root.parent/'slime-backend/map-data.lock.yaml'
+        current_backend_lock=current_asset_root.parent/'slime-server-private/map-data.lock.yaml'
         if current_backend_lock.is_symlink() or not current_backend_lock.is_file():
             raise ValueError('백엔드 맵 잠금 목록을 확인할 수 없습니다.')
         current_original_lock=current_backend_lock.read_bytes()

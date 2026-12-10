@@ -30,7 +30,7 @@ def read_hermes_city_source(current_map_identifier):
     from workflow.common.map_tile_assets import DEFAULT_ASSET_REPOSITORY
     from workflow.domains.map_assets.source_consistency import read_registered_city_source
     current_asset_root=Path(os.environ.get('SLIME_ASSETS_ROOT',DEFAULT_ASSET_REPOSITORY))
-    return read_registered_city_source(current_asset_root,current_asset_root.parent/'slime-backend/map-data.lock.yaml',current_map_identifier)
+    return read_registered_city_source(current_asset_root,current_asset_root.parent/'slime-server-private/map-data.lock.yaml',current_map_identifier)
 
 
 def load_hermes_city_map(current_map_identifier):
@@ -60,7 +60,7 @@ def preview_hermes_city_map(current_draft_record):
         current_database_record=load_hermes_city_map(current_draft_record['map'])
         if (current_database_record['generation'],current_database_record['revision'])==(current_draft_record['generation'],current_draft_record['revision']):
             current_asset_root=Path(os.environ.get('SLIME_ASSETS_ROOT',DEFAULT_ASSET_REPOSITORY)).resolve()
-            current_alignment_record=inspect_city_source_alignment(current_asset_root,current_asset_root.parent/'slime-backend/map-data.lock.yaml',current_draft_record['map'],current_database_record['document'])
+            current_alignment_record=inspect_city_source_alignment(current_asset_root,current_asset_root.parent/'slime-server-private/map-data.lock.yaml',current_draft_record['map'],current_database_record['document'])
             current_final_database=load_hermes_city_map(current_draft_record['map'])
             if (current_final_database['generation'],current_final_database['revision'])!=(current_database_record['generation'],current_database_record['revision']):
                 current_alignment_record={'status':'unavailable','note':'도시 DB 문서가 비교 중 변경되어 확인할 수 없습니다.'}

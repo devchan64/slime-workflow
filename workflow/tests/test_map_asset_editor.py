@@ -20,7 +20,7 @@ class MapAssetEditorTests(unittest.TestCase):
         (self.current_asset_root/'asset-registry.yaml').write_text(yaml.safe_dump({'assets':[{'path':'assets/maps/sprite-display-properties.yaml','sha256':self.current_original_hash},{'path':'assets/maps/other.yaml','sha256':self.current_original_hash}]},sort_keys=False))
         self.current_catalog_path=self.current_asset_root/'assets/billboards/catalog.yaml'
         self.current_catalog_path.parent.mkdir(parents=True);self.current_catalog_path.write_text('original: true\n')
-        self.current_backend_path=self.current_asset_root.parent/'slime-backend/map-data.lock.yaml'
+        self.current_backend_path=self.current_asset_root.parent/'slime-server-private/map-data.lock.yaml'
         self.current_backend_path.parent.mkdir();self.current_backend_path.write_text(yaml.safe_dump({'files':[{'path':'assets/maps/sprite-display-properties.yaml','sha256':self.current_original_hash},{'path':'assets/maps/other.yaml','sha256':self.current_original_hash}]},sort_keys=False))
         self.current_catalog_record={'billboards':[{'texture_key':'sample'}]}
         self.current_catalog_path.write_text(yaml.safe_dump(self.current_catalog_record))

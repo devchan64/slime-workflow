@@ -19,7 +19,7 @@ def read_editor_snapshot(current_asset_root=None,current_category_name=None):
         from workflow.common.map_tile_assets import load_registered_tiles
         current_asset_root = load_registered_tiles()[0]
     current_asset_root = Path(current_asset_root)
-    current_source_paths = [current_asset_root/'assets/maps/sprite-display-properties.yaml',current_asset_root/'asset-registry.yaml',current_asset_root/'assets/billboards/catalog.yaml',current_asset_root.parent/'slime-backend/map-data.lock.yaml']
+    current_source_paths = [current_asset_root/'assets/maps/sprite-display-properties.yaml',current_asset_root/'asset-registry.yaml',current_asset_root/'assets/billboards/catalog.yaml',current_asset_root.parent/'slime-server-private/map-data.lock.yaml']
     current_source_paths.extend(list_billboard_catalog_paths(current_asset_root)[1:])
     current_source_bytes = {current_source_path:current_source_path.read_bytes() for current_source_path in current_source_paths}
     current_revision_hash = hashlib.sha256(b''.join(hashlib.sha256(current_content_bytes).digest() for current_content_bytes in current_source_bytes.values())).hexdigest()

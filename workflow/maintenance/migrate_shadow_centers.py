@@ -31,7 +31,7 @@ def execute_shadow_center_migration(current_asset_root,current_backup_root,curre
     current_properties_path=current_asset_root/'assets/maps/sprite-display-properties.yaml'
     current_registry_path=current_asset_root/'asset-registry.yaml'
     current_catalog_path=current_asset_root/'assets/billboards/catalog.yaml'
-    current_backend_path=current_asset_root.parent/'slime-backend/map-data.lock.yaml'
+    current_backend_path=current_asset_root.parent/'slime-server-private/map-data.lock.yaml'
     current_source_bytes={current_path:current_path.read_bytes() for current_path in [current_properties_path,current_registry_path,current_catalog_path,current_backend_path]}
     current_source_bytes.update({current_path:current_path.read_bytes() for current_path in list_billboard_catalog_paths(current_asset_root)[1:]})
     current_property_document=load_unique_yaml_document(current_properties_path)

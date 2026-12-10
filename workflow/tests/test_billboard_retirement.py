@@ -25,7 +25,7 @@ class BillboardRetirementTests(unittest.TestCase):
         for current_relative_name in ['assets/maps/sprite-display-properties.yaml','assets/maps/field_tiles/sample.yaml','assets/billboards/sample.png']:
             current_records.append({'path':current_relative_name,'sha256':hashlib.sha256((self.current_asset_root/current_relative_name).read_bytes()).hexdigest(),'source':{}})
         self.write_test_document('asset-registry.yaml',{'assets':current_records})
-        self.write_test_document('../slime-backend/map-data.lock.yaml',{'files':current_records[:2]})
+        self.write_test_document('../slime-server-private/map-data.lock.yaml',{'files':current_records[:2]})
         self.write_test_document('../slime-frontend/sprite-assets.lock.yaml',{'files':[current_records[2]]})
         self.write_test_document('../slime-frontend/src/game/terrain/scenery.asset-list.yaml',{'sample':'assets/billboards/sample.png'})
         self.current_editor_patch=patch.object(editor,'build_catalog_reference',side_effect=lambda current_asset_root:copy.deepcopy(self.current_catalog_document))

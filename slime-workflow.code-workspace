@@ -7,7 +7,7 @@
 			"path": "../slime-assets"
 		},
 		{
-			"path": "../slime-backend"
+			"path": "../slime-server-private"
 		},
 		{
 			"path": "../slime-frontend"

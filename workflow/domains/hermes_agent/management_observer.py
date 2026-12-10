@@ -387,7 +387,7 @@ def read_hermes_content_database_status():
     from workflow.common.management_gateway import execute_management_command
     current_query_time = datetime.now(timezone.utc).isoformat()
     current_asset_root = Path(os.environ.get('SLIME_ASSETS_ROOT', DEFAULT_ASSET_REPOSITORY))
-    current_map_sources = inspect_hermes_map_sources(current_asset_root, current_asset_root.parent / 'slime-backend/map-data.lock.yaml')
+    current_map_sources = inspect_hermes_map_sources(current_asset_root, current_asset_root.parent / 'slime-server-private/map-data.lock.yaml')
     from workflow.domains.hermes_agent.map_pending_observer import inspect_hermes_map_pending_status
     current_map_save = inspect_hermes_map_pending_status()
     current_map_mode = 'database' if os.environ.get('SLIME_CONTENT_STORAGE')=='database' else 'files'

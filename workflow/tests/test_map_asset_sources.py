@@ -170,7 +170,7 @@ class MapAssetSourceTests(unittest.TestCase):
         self.assertEqual(len(current_city_identifiers),5)
         self.assertEqual(len(current_map_identifiers),30)
         current_asset_root = WORKFLOW_REPOSITORY_ROOT.parent/'slime-assets'
-        current_map_lock = yaml.safe_load((WORKFLOW_REPOSITORY_ROOT.parent/'slime-backend/map-data.lock.yaml').read_text())
+        current_map_lock = yaml.safe_load((WORKFLOW_REPOSITORY_ROOT.parent/'slime-server-private/map-data.lock.yaml').read_text())
         current_locked_hashes = {current_file_record['path']:current_file_record['sha256'] for current_file_record in current_map_lock['files']}
         for current_map_identifier in ('grainstead','saltford','windrow-road','granary-flats','mill-ridge','brine-bank','salt-flat'):
             current_map_bytes,_ = read_map_asset_response('/management/map-assets/maps/'+current_map_identifier)

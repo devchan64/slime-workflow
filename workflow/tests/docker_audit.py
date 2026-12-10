@@ -68,7 +68,7 @@ def result(run_id):
 
 
 def prepare_workspace(destination):
-    for name in ('slime-workflow', 'slime-assets', 'slime-backend', 'slime-frontend'):
+    for name in ('slime-workflow', 'slime-assets', 'slime-server-private', 'slime-frontend'):
         repo = ROOT.parent / name
         files = subprocess.check_output(['git', '-C', str(repo), 'ls-files', '--cached', '--others',
                                          '--exclude-standard', '-z']).split(b'\0')

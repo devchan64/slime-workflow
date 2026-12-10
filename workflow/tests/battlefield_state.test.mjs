@@ -21,7 +21,7 @@ test('표시 내용이 같으면 새 목록 객체도 같은 상태로 본다',(
 });
 
 test('게임에 등록된 전장 선택 목록과 초기 상태를 허용한다',()=>{
-  const fixtures=JSON.parse(readFileSync(new URL('../../../slime-frontend/src/dev/battlefield-fixtures.json',import.meta.url),'utf8'));
+  const fixtures=JSON.parse(readFileSync(new URL('../../../slime-frontend/src/dev/community-battlefield.json',import.meta.url),'utf8'));
   const choices=fixtures.map(({battle})=>[battle.field.name,battle.field.id]);
   assert.ok(choices.length>0);
   for(const [,field] of choices)

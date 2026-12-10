@@ -63,7 +63,7 @@ class CityEditorTests(unittest.TestCase):
         current_source_path.parent.mkdir(parents=True)
         current_source_path.write_text(yaml.safe_dump(self.document,allow_unicode=True,sort_keys=False))
         current_registry_path=current_asset_root/'asset-registry.yaml'
-        current_backend_path=Path(self.temporary.name)/'slime-backend/map-data.lock.yaml'
+        current_backend_path=Path(self.temporary.name)/'slime-server-private/map-data.lock.yaml'
         current_backend_path.parent.mkdir(parents=True)
         current_source_hash=hashlib.sha256(current_source_path.read_bytes()).hexdigest()
         current_relative_path='assets/maps/city_layouts/stonewarm.yaml'

@@ -62,7 +62,7 @@ def inspect_hermes_map_pending_status():
             current_manifest_records=json.loads(current_manifest_bytes)
             if not isinstance(current_manifest_records,list) or len(current_manifest_records)!=len(current_marker_record['before_sha256']) or any(not isinstance(current_path_text,str) for current_path_text in current_manifest_records):raise ValueError('백업 목록 형식 오류')
             current_asset_root=Path(os.environ.get('SLIME_ASSETS_ROOT',str(DEFAULT_ASSET_REPOSITORY))).resolve()
-            current_backend_lock=current_asset_root.parent/'slime-backend/map-data.lock.yaml'
+            current_backend_lock=current_asset_root.parent/'slime-server-private/map-data.lock.yaml'
             current_seen_paths=set()
             current_valid_backups=0
             current_invalid_backups=0

@@ -267,7 +267,7 @@ def save_locked_map_editor_changes(current_request_payload):
         raise ValueError('완료되지 않은 야외 맵 저장이 있습니다. 백업과 원본·등록부·잠금을 확인하세요.')
     (current_asset_root,current_source_paths,current_documents,current_source_bytes),current_preview_result=validate_map_editor_changes(current_validation_payload)
     if not current_preview_result['changed']:return {'saved':False,'unchanged':True,'map':current_request_payload['map']}
-    current_metadata_paths=[current_asset_root/'asset-registry.yaml',current_asset_root.parent/'slime-backend/map-data.lock.yaml',current_asset_root/'assets/billboards/catalog.yaml']
+    current_metadata_paths=[current_asset_root/'asset-registry.yaml',current_asset_root.parent/'slime-server-private/map-data.lock.yaml',current_asset_root/'assets/billboards/catalog.yaml']
     current_metadata_paths.extend(list_billboard_catalog_paths(current_asset_root)[1:])
     for current_metadata_path in current_metadata_paths:current_source_bytes[current_metadata_path]=current_metadata_path.read_bytes()
     current_pending_files=prepare_registered_map_update_files(current_asset_root,current_source_paths,current_documents,current_source_bytes,current_metadata_paths[:2])

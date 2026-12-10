@@ -35,7 +35,7 @@ class MapLayoutEditorTests(unittest.TestCase):
         for current_source_path,current_document_value in zip(self.current_source_paths,self.current_map_documents):current_source_path.parent.mkdir(parents=True,exist_ok=True);current_source_path.write_text(yaml.safe_dump(current_document_value))
         (self.current_asset_root/'assets/maps/field_tiles/codes.yaml').write_text('data: {K: angular-quarry-scree, H: dirt-road}\n')
         self.current_property_path=self.current_asset_root/'assets/maps/sprite-display-properties.yaml';self.current_property_path.write_text('data: {}\n')
-        self.current_metadata_paths=[self.current_asset_root/'asset-registry.yaml',self.current_asset_root.parent/'slime-backend/map-data.lock.yaml',self.current_asset_root/'assets/billboards/catalog.yaml']
+        self.current_metadata_paths=[self.current_asset_root/'asset-registry.yaml',self.current_asset_root.parent/'slime-server-private/map-data.lock.yaml',self.current_asset_root/'assets/billboards/catalog.yaml']
         for current_metadata_path in self.current_metadata_paths:
             current_metadata_path.parent.mkdir(parents=True,exist_ok=True)
             current_entries=[{'path':current_source_path.relative_to(self.current_asset_root).as_posix(),'sha256':hashlib.sha256(current_source_path.read_bytes()).hexdigest()} for current_source_path in self.current_source_paths]

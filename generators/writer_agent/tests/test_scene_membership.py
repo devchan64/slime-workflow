@@ -17,7 +17,7 @@ from generators.writer_agent.story_ontology import STORY_REGISTER_PATH, read_sto
 
 class StoryMembershipIntegration(unittest.TestCase):
     def test_recover_membership_and_reject_obsolete_proposal(self):
-        source_design_root = Path(__file__).resolve().parents[4] / 'slime-backend/docs/design'
+        source_design_root = Path(__file__).resolve().parents[4] / 'slime-server-private/docs/design'
         if not (source_design_root / STORY_REGISTER_PATH).exists():
             self.skipTest('본편 등록부가 포함된 작업공간에서 실행하세요.')
         with TemporaryDirectory() as temporary_directory:

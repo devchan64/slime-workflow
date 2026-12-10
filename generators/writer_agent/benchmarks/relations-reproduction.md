@@ -37,7 +37,7 @@ model=.model/qwen3.8-27b-iq4-xs/Qwen3.8-27B-UD-IQ4_XS.gguf
 서버 준비 후 각 모델의 결과를 별도 파일에 저장한다.
 
 ```bash
-python3 -m generators.writer_agent.benchmarks.implicit_impact ../slime-backend/docs/design \
+python3 -m generators.writer_agent.benchmarks.implicit_impact ../slime-server-private/docs/design \
   http://127.0.0.1:18275 http://127.0.0.1:18274 > qwen.json
 # Llama 서버로 교체한 뒤 동일 명령의 출력 파일을 llama.json으로 변경한다.
 python3 -m generators.writer_agent.benchmarks.score_relations qwen.json llama.json

@@ -23,7 +23,7 @@ class AssetLedgerRoundtripTests(unittest.TestCase):
             shutil.copy2(current_source_root/'asset-registry.yaml',current_asset_root/'asset-registry.yaml')
             for current_relative_path in ('assets/maps','assets/billboards','assets/sprites/effects'):
                 shutil.copytree(current_source_root/current_relative_path,current_asset_root/current_relative_path)
-            current_lock_path=current_asset_root.parent/'slime-backend/map-data.lock.yaml'
+            current_lock_path=current_asset_root.parent/'slime-server-private/map-data.lock.yaml'
             current_lock_path.parent.mkdir()
             current_map_files=sorted((current_asset_root/'assets/maps').rglob('*.yaml'))
             current_lock_path.write_text(yaml.safe_dump({'schema_version':1,'repository':'slime-assets','files':[{'path':current_file.relative_to(current_asset_root).as_posix(),'sha256':hashlib.sha256(current_file.read_bytes()).hexdigest()} for current_file in current_map_files]}))

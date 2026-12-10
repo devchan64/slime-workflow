@@ -60,7 +60,7 @@ class MapAssetCropTests(unittest.TestCase):
         (self.current_asset_root / 'asset-registry.yaml').write_text(yaml.safe_dump({'assets': [{'path': 'assets/billboards/sample.png', 'sha256': current_image_hash}, {'path': 'assets/maps/sprite-display-properties.yaml', 'sha256': current_property_hash}]}))
         self.current_catalog_record = {'billboards': [{'texture_key': 'sample', 'source_file': {'path': 'assets/billboards/sample.png'}}]}
         (self.current_image_path.parent / 'catalog.yaml').write_text(yaml.safe_dump(self.current_catalog_record))
-        current_backend_path = self.current_asset_root.parent / 'slime-backend/map-data.lock.yaml'
+        current_backend_path = self.current_asset_root.parent / 'slime-server-private/map-data.lock.yaml'
         current_backend_path.parent.mkdir();current_backend_path.write_text('sha256: ' + current_property_hash)
         current_frontend_root = self.current_asset_root.parent / 'slime-frontend'
         current_frontend_root.mkdir()

@@ -9,7 +9,7 @@ import unittest
 class EffectAlignmentServiceContractTests(unittest.TestCase):
     def test_ui_bounds_match_content_service_for_normalized_values(self):
         root = Path(__file__).resolve().parents[2]
-        service = root.parent / 'slime-backend' / 'app' / 'content_effect_assets.py'
+        service = root.parent / 'slime-server-private' / 'app' / 'content_effect_assets.py'
         if not service.is_file():
             self.skipTest('콘텐츠 서비스 소스가 없습니다.')
         try:

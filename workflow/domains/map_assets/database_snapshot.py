@@ -66,7 +66,7 @@ def execute_content_snapshot_cycle(current_snapshot_root):
         if not current_export_record['needed']:
             if current_receipt_path.exists() and yaml.safe_load(current_receipt_path.read_text())['generation']==current_export_record['generation']:
                 from workflow.domains.map_assets.source_consistency import inspect_hermes_map_sources
-                current_map_status=inspect_hermes_map_sources(current_asset_root,current_asset_root.parent/'slime-backend/map-data.lock.yaml')
+                current_map_status=inspect_hermes_map_sources(current_asset_root,current_asset_root.parent/'slime-server-private/map-data.lock.yaml')
                 if current_map_status.get('status')!='matched':
                     raise ValueError('맵 원본·등록부·백엔드 잠금 일치를 확인할 수 없습니다.')
                 return {**current_export_record,'ledgerSynced':True}

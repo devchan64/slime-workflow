@@ -63,7 +63,7 @@ def save_map_sprite_anchor(current_request_payload):
     current_map_bytes=yaml.safe_dump(current_properties_document,allow_unicode=True,sort_keys=False).encode()
     current_map_hash=hashlib.sha256(current_map_bytes).hexdigest()
     current_registry_path=current_asset_root/'asset-registry.yaml'
-    current_backend_lock=current_asset_root.parent/'slime-backend/map-data.lock.yaml'
+    current_backend_lock=current_asset_root.parent/'slime-server-private/map-data.lock.yaml'
     current_pending_files={current_properties_path:current_map_bytes}
     for current_metadata_path in (current_registry_path,current_backend_lock):
         current_metadata_text=current_metadata_path.read_text()

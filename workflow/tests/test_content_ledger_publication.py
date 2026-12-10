@@ -30,7 +30,7 @@ class ContentLedgerPublicationTests(unittest.TestCase):
             current_document_path.write_bytes(current_document_bytes)
             current_registry_entries.append({'path':current_relative_name,'sha256':hashlib.sha256(current_document_bytes).hexdigest()})
         (current_test_case.current_asset_root/'asset-registry.yaml').write_text(yaml.safe_dump({'assets':current_registry_entries}))
-        current_test_case.current_backend_lock=current_test_case.current_asset_root.parent/'slime-backend/map-data.lock.yaml'
+        current_test_case.current_backend_lock=current_test_case.current_asset_root.parent/'slime-server-private/map-data.lock.yaml'
         current_test_case.current_backend_lock.parent.mkdir()
         current_test_case.current_backend_lock.write_text(yaml.safe_dump({'schema_version':1,'repository':'slime-assets','files':current_registry_entries.copy()}))
         current_test_case.current_payload_record={
