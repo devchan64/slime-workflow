@@ -43,7 +43,7 @@
 
 | 경로 | 용도 |
 | --- | --- |
-| `prompts/references/mannequin/research/<버전>/` | 마네킨·피부·얼굴 조정 실험과 생성 기록 |
+| `.tmp/test/<실험명>/<날짜시간>/` | 마네킨·피부·얼굴 조정 실험과 생성 기록 |
 | `baseline/mannequin/` | 캐릭터 생성의 현재 신체 비율 베이스라인·얼굴 기준과 신체 참조 목록 |
 | `baseline/character-baselines/<캐릭터>/baseline-v<번호>/` | 캐릭터별 시트, 얼굴·전신 파생 이미지와 등록 기록 |
 
@@ -56,7 +56,6 @@
 ## 현재 자료와 관련 문서
 
 - [현재 신체·피부·얼굴 참조](../baseline/mannequin/README.md)
-- [마네킨 연구 기록](../prompts/references/mannequin/research/README.md)
 - 기본 캐릭터 베이스라인은 사용자 요청으로 폐기했다.
 - [공통 화풍](../prompts/common/art-style.md), [캐릭터 외관 기준](../prompts/common/character-appearance.md)
 - [이전 전신 우선 제작 사례](character-baseline-body-first.md): 과거 리그 기반 사례이며 현재 마네킨 저장 위치·방향 배치는 이 문서를 따른다.
