@@ -1,0 +1,36 @@
+label: 아담하고 다부한 여성형 4방향 표준 마네킨
+generator: ImageGen
+image: female-compact-sturdy-four-directions-6.4heads-v1.png
+dimensions_px:
+- 1254
+- 1254
+target_heads: 6.5
+measured_heads: 6.4
+front_landmarks_y_px:
+  crown: 12
+  chin: 101
+  sole: 586
+panel_crown_sole_y_px:
+  front:
+  - 12
+  - 586
+  front_quarter:
+  - 12
+  - 588
+  side:
+  - 14
+  - 591
+  back:
+  - 14
+  - 592
+reference_image_at_generation: female-compact-sturdy-1.png
+reference_sha256: 98af7ee4ce166f9f654c74925b879621a62d5457e114c462f354009e12ee0422
+prompt: Keep this exact illustrated wooden mannequin sheet and pose. Adjust all four
+  heads by slightly elongating jaw downward 3 to 4 pixels and giving skull slightly
+  fuller cheeks. Aim for front crown y12, tip of chin y100, soles y586 at native 1254
+  square scale, for 6.5 heads. Keep compact solid arms, strong thighs, chest depth,
+  narrow shoulders, visible neck, clothing and all other body geometry exactly as
+  source. No labels.
+word_count: 70
+prompt_sha256: 4a74f1609bd06dcd83d2bc22ea73f911549582a468080db7e01643e460f6f300
+sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106

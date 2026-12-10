@@ -1,0 +1,38 @@
+label: 등판이 넓고 전완이 발달한 여성형 4방향 표준 마네킨
+generator: ImageGen
+image: female-broad-sturdy-four-directions-6.5heads-v1.png
+dimensions_px:
+- 1254
+- 1254
+target_heads: 6.5
+measured_heads: 6.5
+front_landmarks_y_px:
+  crown: 9
+  chin: 100
+  sole: 598
+panel_crown_sole_y_px:
+  front:
+  - 9
+  - 598
+  front_quarter:
+  - 9
+  - 601
+  side:
+  - 7
+  - 597
+  back:
+  - 7
+  - 598
+reference_image_at_generation: female-broad-sturdy-four-directions-6.5heads-v1.png
+reference_sha256: 8b85d1c01e699f4ad87af81b968730c8374539b1e07ce29d9253419aca955723
+prompt: Localized silhouette edit of the upper arms only in all four views of this
+  particular sturdy female wooden mannequin. Add substantial but soft posterior triceps
+  fullness, most apparent in side and back, gentle biceps fullness in front. At mid
+  upper arm make the arm visibly slightly thicker than its developed forearm, smoothly
+  tapered to the articulated elbow. Preserve shoulder width, forearms, same exact
+  head scale, height, neck length, leggings-free original shorts, legs, feet, stance,
+  framing, original hand painted wood and four view arrangement. No carved muscle
+  striations, no lettering.
+word_count: 89
+prompt_sha256: fa64f355cb4e1af774d4475fbf98a2bff64f16728925b4177902cf3868be1bf9
+sha256: d0943472c9340e3ec957797088fe34fa4d862e8560d8a33cd13e09e941b93815
