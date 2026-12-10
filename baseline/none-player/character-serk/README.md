@@ -1,5 +1,9 @@
 # 세르크 제작 참조
 
-체형·방어복 수정 후 사용자가 승인한 정면 전신 v2를 `body-front-v2/`에 등록했다. 얼굴과 4방향은 승인 전신에서 파생하여 별도 검수 후 등록한다.
+| 이미지 | 용도 | 크기 |
+| --- | --- | --- |
+| [4방향 전신](character-serk-four-directions-v2.png) | 근육형 남성 표준 마네킨과 세르크의 인물 설정으로 제작한 정식 체형·복장 기준 | 1254 × 1254 |
+| [정면 얼굴](character-serk-face-front-square-v3.png) | 정면 초상 | 1254 × 1254 |
+| [전투 자세](character-serk-two-handed-axe-combat-side-v2.png) | 오른쪽을 향해 양손도끼를 든 전투 자세 | 1254 × 1254 |
 
-ANNY v4에서 시작한 제작 참조이며 리그 기하 제약이나 정확한 등신 측정 검증은 적용되지 않았다. 게임 런타임 채택과는 구분한다. 출처·SHA-256은 개별 manifest에, 기존 폐기 이력은 루트 manifest에 보존한다.
+[관리 목록](manifest.yaml)

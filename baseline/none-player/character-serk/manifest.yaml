@@ -1,23 +1,25 @@
 schema_version: 1
 character_id: serk
 status: user_approved
-baseline_source:
-  path: baseline-source-v1/character-serk-four-directions-v1.png
-  metadata: baseline-source-v1/character-serk-four-directions-v1.yaml
-  sha256: b8d1c20ab2eccedc4f7adf3c97e8e145404d5616b1af2ddd411bf05b0dfcc125
+four_directions_reference:
+  path: character-serk-four-directions-v2.png
+  sha256: ef3d303205af16ba77fb81440ce8cf6c8a8a27e27fd7dca3fc3010d7898c7855
+  width: 1254
+  height: 1254
 face_reference:
-  path: face-front-v1/character-serk-face-front-v1.png
-  manifest: face-front-v1/manifest.yaml
-  sha256: 50089b047033c468dbf1ec88c341a03310ab95a2dc56ccc4991d25dd364da3bc
-retired_assets:
-- path: baseline-source-v1/character-serk-four-directions-v1.png
-  sha256: 947987953c523d5f4dbeb45c04ab5256b63d081a2544d946758f32ac201b120d
-- path: face-front-v1/character-serk-face-front-v1.png
-  sha256: a07f3a6549ff3de30763332c81fc4bd1501fa63ea1000fbb31606e27968ed5ea
-replacement_status: body_v2_four_directions_v1_adopted_face_pending
-retirement_reason: '사용자 검수: 성인 5등신 기준 미준수. 전신 및 파생 얼굴 베이스라인 전량 폐기.'
-body_proportion_reference: anny-neutral-v4
-body_reference:
-  path: body-front-v2/character-serk-body-front-v2.png
-  manifest: body-front-v2/manifest.yaml
-  sha256: e5ad1afea509fc1d3348fb35ea38717d9f4ecf04763dc636aa231cf717faee6d
+  path: character-serk-face-front-square-v3.png
+  sha256: ccc373503c93011a58047f2170292554878289c918f55010a820ecc256e83a8f
+  width: 1254
+  height: 1254
+  source: character-serk-four-directions-v2.png
+  generator: ImageGen
+body_proportion_reference: male-muscular-body
+combat_side_reference:
+  path: character-serk-two-handed-axe-combat-side-v2.png
+  sha256: e58a82e9b5a99258614e4e18fe2c79b89f451f6964c3e953d95ded9ac8b71e35
+  width: 1254
+  height: 1254
+  source_description: 삭제한 세르크 맨손 전투 자세 v1
+  generator: ImageGen
+  weapon: 양손도끼
+  source_sha256: 3a83cf3a4294939f293fe12b388d2836deb7ec9d099646bb40198883ea1a5b52
