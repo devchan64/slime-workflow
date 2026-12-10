@@ -1,0 +1,44 @@
+label: 여성 기본형 4방향 표준 마네킨
+generator: ImageGen
+image: female-body-four-directions-6.7heads-v1.png
+dimensions_px:
+- 1254
+- 1254
+target_heads: 6.5
+measured_heads: 6.7
+front_landmarks_y_px:
+  crown: 12
+  chin: 96
+  sole: 572
+panel_crown_sole_y_px:
+  front:
+  - 12
+  - 572
+  front_quarter:
+  - 12
+  - 573
+  side:
+  - 9
+  - 573
+  back:
+  - 9
+  - 573
+reference_image_at_generation: female-body-four-directions-6.7heads-v1.png
+reference_sha256: 55c0aa85f8934fae9ae7ca9512a3d8dd8a29113d1aa718ccd7c712f6e3524e22
+prompt: 'Edit the pictured basic female articulated wooden mannequin. Give the character
+  the compact conditioning of a regularly trained all-round athlete: gently shaped
+  but clearly stronger rear deltoids and upper back, visibly tapered strong forearms,
+  stable midsection, well developed glutes, hamstrings, quads and calves. Strength
+  should read especially in side and rear silhouettes; moderate muscle contours appropriate
+  for a female adventurer basic build, less bulky than a muscular warrior specialist.
+  Preserve existing shoulder and hip breadth, neutral stance with grounded feet, readable
+  neck, adult female anatomy and blank wooden head. Keep the crown to chin a little
+  larger, aim 6.5 heads. EXACT same square four-view orthographic 2x2 sheet: front,
+  front three quarter facing right, right profile, back. Identical cream tank top
+  and cuffed taupe shorts, articulated wooden elbows and knees and bare feet. Fine
+  warm outlines, restrained shading, matte wood grain, white background; no additional
+  items or text.'
+word_count: 147
+prompt_sha256: 757b90bdaede5be7a5e2f230403d88a204f8c106432081c4a53c066a940a7497
+sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+design_height_cm: 150

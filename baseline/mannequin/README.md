@@ -7,7 +7,7 @@
 | 체형 | 실측 등신 | 파일 |
 | --- | ---: | --- |
 | 근육형 남성 4방향 표준 마네킨 | 6.7 | [PNG](male-muscular-body-four-directions-6.7heads-v1.png) · [측정 기록](male-muscular-body-four-directions-6.7heads-v1.yaml) |
-| 여성 기본형 4방향 표준 마네킨 | 6.6 | [PNG](female-body-four-directions-6.6heads-v1.png) · [측정 기록](female-body-four-directions-6.6heads-v1.yaml) |
+| 여성 기본형 4방향 표준 마네킨 | 6.7 | [PNG](female-body-four-directions-6.7heads-v1.png) · [측정 기록](female-body-four-directions-6.7heads-v1.yaml) |
 | 아담하고 다부한 여성형 4방향 표준 마네킨 | 6.7 | [PNG](female-compact-sturdy-four-directions-6.7heads-v1.png) · [측정 기록](female-compact-sturdy-four-directions-6.7heads-v1.yaml) |
 | 등판이 넓고 전완이 발달한 여성형 4방향 표준 마네킨 | 6.3 | [PNG](female-broad-sturdy-four-directions-6.3heads-v1.png) · [측정 기록](female-broad-sturdy-four-directions-6.3heads-v1.yaml) |
 | 운동형 남성 4방향 표준 마네킨 | 6.7 | [PNG](male-athletic-body-four-directions-6.7heads-v1.png) · [측정 기록](male-athletic-body-four-directions-6.7heads-v1.yaml) |
@@ -15,6 +15,6 @@
 | 여성 전사형 4방향 표준 마네킨 | 6.5 | [PNG](female-warrior-four-directions-6.5heads-v1.png) · [측정 기록](female-warrior-four-directions-6.5heads-v1.yaml) |
 | 남성 기본형 4방향 표준 마네킨 | 6.6 | [PNG](male-body-four-directions-6.6heads-v1.png) · [측정 기록](male-body-four-directions-6.6heads-v1.yaml) |
 | 남성 다부형 4방향 표준 마네킨 | 6.6 | [PNG](male-sturdy-body-four-directions-6.6heads-v1.png) · [측정 기록](male-sturdy-body-four-directions-6.6heads-v1.yaml) |
-| 중성 기본형 4방향 표준 마네킨 | 6.3 | [PNG](neutral-body-four-directions-6.3heads-v1.png) · [측정 기록](neutral-body-four-directions-6.3heads-v1.yaml) |
+| 중성 기본형 4방향 표준 마네킨 | 6.4 | [PNG](neutral-body-four-directions-6.4heads-v1.png) · [측정 기록](neutral-body-four-directions-6.4heads-v1.yaml) |
 
 [생성기 참조 목록](body-reference-catalog.yaml) · [이전 표준 아카이브](../archive/mannequin-legacy-20261210/README.md) · [제작 및 검수 절차](../../docs/character-baseline-mannequin.md)

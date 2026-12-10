@@ -1,0 +1,42 @@
+label: 중성 기본형 4방향 표준 마네킨
+generator: ImageGen
+image: neutral-body-four-directions-6.4heads-v1.png
+dimensions_px:
+- 1254
+- 1254
+target_heads: 6.5
+measured_heads: 6.4
+front_landmarks_y_px:
+  crown: 15
+  chin: 103
+  sole: 575
+panel_crown_sole_y_px:
+  front:
+  - 15
+  - 575
+  front_quarter:
+  - 14
+  - 579
+  side:
+  - 16
+  - 584
+  back:
+  - 15
+  - 584
+reference_image_at_generation: neutral-body-four-directions-6.4heads-v1.png
+reference_sha256: 9036b10d349df7800478d9189f3f8a75385978bf0a13476b9dd9e93d9ae785d7
+prompt: Precisely edit only the upper torso of the attached neutral wooden mannequin
+  4-view model sheet. Completely remove paired breast volumes, underbust lines, arcing
+  folds, cup-like shading and forward bust projection in ALL views. In profile the
+  tank front must descend in a nearly straight line from upper sternum toward waist;
+  front and three-quarter show one unbroken softly shaded fabric plane across a neutral
+  flat rib cage. Avoid defined male pectoral shapes too. Shape the shallow chest like
+  a simple flat artisan display torso. Everything else matches the reference exactly
+  including broad shoulders and hips, muscular limbs and back, blank head, neck length,
+  6.4 heads, full height, facial seam, ivory tank and taupe shorts. Preserve exact
+  front, 3/4, profile, back, positioning, pixel scale, wooden joint construction,
+  warm outlines and white background, 2D paint. No letters.
+word_count: 134
+prompt_sha256: 77c2df87553687dec8199bfac6d6bcd40c0b0f175698c06c8d9a2ba7cc5065e2
+sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+design_height_cm: 150

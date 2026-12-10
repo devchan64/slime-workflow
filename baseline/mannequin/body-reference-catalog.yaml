@@ -8,11 +8,11 @@ references:
   source: baseline/mannequin/male-muscular-body-four-directions-6.7heads-v1.yaml
   role: 넓은 어깨와 깊은 흉곽, 굵은 팔다리를 가진 근육형 남성의 신체 비율 참고
 - id: female-body
-  version: 3.1.0
+  version: 3.3.0
   label: 여성 기본형 4방향 표준 마네킨
-  image: female-body-four-directions-6.6heads-v1.png
-  sha256: 9decedb8d1a862b58466b0bfe534c57c891de6005336505c5adbeeacf45b1d41
-  source: baseline/mannequin/female-body-four-directions-6.6heads-v1.yaml
+  image: female-body-four-directions-6.7heads-v1.png
+  sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+  source: baseline/mannequin/female-body-four-directions-6.7heads-v1.yaml
   role: 여성 기본형의 몸통·골반 비율과 팔다리 길이 참고
 - id: female-compact-sturdy-body
   version: 2.0.0
@@ -65,8 +65,8 @@ references:
   sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
 - id: neutral-body
   label: 중성 기본형 4방향 표준 마네킨
-  version: 2.0.0
-  image: neutral-body-four-directions-6.3heads-v1.png
-  role: 중성 기본형의 전신 비율과 관절 위치 참고
-  source: baseline/mannequin/neutral-body-four-directions-6.3heads-v1.yaml
-  sha256: 1b25743466a6f04cafc207134361e8a4f4dc104ebd0075d35a6abb8e324de4e7
+  version: 2.2.0
+  image: neutral-body-four-directions-6.4heads-v1.png
+  role: 어깨와 골반이 넓고 등·팔·다리 근육이 발달한 중성형의 평평한 가슴 윤곽과 신체 비율 참고
+  source: baseline/mannequin/neutral-body-four-directions-6.4heads-v1.yaml
+  sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
