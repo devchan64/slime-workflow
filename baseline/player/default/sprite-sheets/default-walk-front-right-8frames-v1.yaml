@@ -43,7 +43,7 @@ source:
 note: 이미지젠 보강본을 CV로 재크롭. 최소 20px 여백, 가로 동일·세로 행별 동일. 회색 상의 몸통 중심 X·Y 앵커를 새로 계산. 발
   바닥 앵커가 아니다. 리사이즈 없음.
 reference:
-  image: default-eight-directions-v1.png
+  image: ../default-eight-directions-v1.png
   sha256: c276adde5fb528cb406fe58bad176d5c4856d824ac6b62ad5bc8af7d155231ab
   role: 캐릭터 일관성 보강 기준
 sha256: 3276217c8bd29095199c695cc60a3c96f120b9009160da0db2aa93e30039a399

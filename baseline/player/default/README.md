@@ -1,8 +1,10 @@
 # 기본 캐릭터 기준 자료
 
+동작별 베이스라인은 [스프라이트 시트 폴더](sprite-sheets/)에 보관한다. 각 시트의 PNG, 프레임 좌표 JSON, 설정 YAML을 함께 관리한다.
+
 버클러가 포함된 자세 자료는 과거 생성 기록으로 보존하며 현행 전투 에셋의 기준으로 사용하지 않는다.
 
-- [휴식 16프레임 v3](default-rest-front-right-16frames-v3.png) · [기록](default-rest-front-right-16frames-v3.yaml): 8방향 시트를 외형 기준으로 보정한 사용자 지정 베이스라인. 프레임 좌표·앵커, 접지와 동작 연결은 추가 검수가 필요하다.
+- [휴식 16프레임 v3](sprite-sheets/default-rest-front-right-16frames-v3.png) · [기록](sprite-sheets/default-rest-front-right-16frames-v3.yaml): 8방향 시트를 외형 기준으로 보정한 사용자 지정 베이스라인. 프레임 좌표·앵커, 접지와 동작 연결은 추가 검수가 필요하다.
 - [전신 8방향 시트](default-eight-directions-v1.png) · [생성 기록](default-eight-directions-v1.yaml): 사용자 지정 기본 자료. 아래 행 두 번째의 방향과 참조 대비 신체 비율은 추가 검수가 필요하다.
 - [쇼트소드 전투 기본자세 · 오른쪽 방향 480p v1](480p-combat/default-shortsword-combat-right-480p-v1.png) · [생성 기록](480p-combat/default-shortsword-combat-right-480p-v1.yaml): 현행 기준. 왼손에 쇼트소드를 들고 화면 오른쪽의 허수아비를 바라보는 자세다.
 - [쇼트소드 허수아비 한손 내려베기와 복귀 · 12fps 프레임 시트](480p-combat/default-shortsword-dummy-downward-slash-return-480p-12fps-sheet-v1.png) · [배치 기록](480p-combat/default-shortsword-dummy-downward-slash-return-480p-12fps-sheet-v1.yaml): 24fps 생성 영상에서 일정 간격으로 추출한 46프레임을 8열×6행으로 배치했다.

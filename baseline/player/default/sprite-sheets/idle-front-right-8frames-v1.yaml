@@ -33,6 +33,6 @@ sha256: 9d0cb0af0ab574d68a87712147dbaa2b8c1ea98c6b181cdb4db457f8208f065b
 width: 1173
 height: 1341
 reference:
-  image: default-eight-directions-v1.png
+  image: ../default-eight-directions-v1.png
   sha256: c276adde5fb528cb406fe58bad176d5c4856d824ac6b62ad5bc8af7d155231ab
   role: 캐릭터 외형 기준

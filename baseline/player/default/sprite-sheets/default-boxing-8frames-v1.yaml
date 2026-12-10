@@ -43,9 +43,9 @@ generation_source:
   - 24
   - 27
   - 29
-  reference_image: 480p/default-body-front-right-480p-v1.png
+  reference_image: ../480p/default-body-front-right-480p-v1.png
   reference_sha256: 55fa29f410a7ebd42eeb4e39a291bc391cda43d40aa480d7b3aeda86518d486f
 consistency_reference:
-  image: default-eight-directions-v1.png
+  image: ../default-eight-directions-v1.png
   sha256: c276adde5fb528cb406fe58bad176d5c4856d824ac6b62ad5bc8af7d155231ab
   note: 이미지젠으로 얼굴·헤어·피부색·신체비율 보강
