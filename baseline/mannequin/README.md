@@ -4,12 +4,13 @@
 
 - [중성형 관절 마네킨 4방향](neutral-body-four-directions.png) · [출처 기록](neutral-body-four-directions.yaml)
 - [여성형 관절 마네킹 4방향](female-body-four-directions-v1.png) · [출처 기록](female-body-four-directions-v1.yaml)
+- [등판이 넓고 전완이 발달한 여성형 4방향 표준 마네킨](female-broad-sturdy-four-directions-v1.png) · [출처 기록](female-broad-sturdy-four-directions-v1.yaml)
 - [범용 남성 마네킨 4방향 · 도윤 체형](male-sturdy-body-four-directions-v1.png) · [출처 기록](male-sturdy-body-four-directions-v1.yaml)
 - [남성형 관절 마네킹 4방향](male-body-four-directions-v1.png) · [출처 기록](male-body-four-directions-v1.yaml)
 - [중성형 기본 얼굴 4방향](neutral-head-basic-four-directions.png) · [출처 및 버전 기록](neutral-head-basic-four-directions.yaml)
 - [캐릭터 생성기 신체 비율 참조 목록](body-reference-catalog.yaml)
 
-관절 마네킨은 보존된 기준 자료이며 캐릭터 생성기의 신체 비율 참조 목록은 현재 비어 있다. 실험과 이전 버전은 [마네킨 연구 기록](../../prompts/references/mannequin/research/README.md)에 보관한다.
+관절 마네킨은 보존된 기준 자료이며 캐릭터 생성기의 신체 비율 참조 목록에서 등판이 넓고 전완이 발달한 여성형을 선택할 수 있다. 실험과 이전 버전은 [마네킨 연구 기록](../../prompts/references/mannequin/research/README.md)에 보관한다.
 
 ## 기준과 사용
 

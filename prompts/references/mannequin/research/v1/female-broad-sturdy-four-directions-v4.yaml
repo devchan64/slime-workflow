@@ -1,0 +1,33 @@
+schema_version: 1
+version: 4.0.0
+title: 등판이 넓고 전완이 발달한 여성형 4방향 마네킨
+status: 검수 후보
+image: female-broad-sturdy-four-directions-v4.png
+image_sha256: bc7850c8d8e488fdbc1b3305b08aa0a067a200142db328b43171690f7073fb3d
+width: 1254
+height: 1254
+layout: 2x2
+order:
+- front
+- front-quarter
+- profile
+- back
+generator: ImageGen
+prompt: 'Make a localized industrial design revision to this four-view wooden workwear
+  fitting dummy. Change the shape of the WOODEN TRUNK only between lower ribs and
+  top of pelvis. In front and back views fill the sharply tapered waist on both sides,
+  so its lower edge is about 90 percent of ribcage width: softly squared stocky trunk
+  with nearly parallel side contours. In true side view replace the slanted angular
+  flat front plate and sharp waist indentation by one gently convex continuous lower-rib-to-belly
+  contour; add a small rounded forward projection at the lower abdomen, blending naturally
+  into pelvis. Apply same volume in three-quarter. Waist swivel seam still visible.
+  Preserve the wooden figurine''s 4.8-head proportion, joint heights, broad upper
+  back, robust forearms, substantial palms, legs, stance and head size, same warm
+  pale wood, neutral blank featureless design, cream background, same exact square
+  two-by-two four directions with full figures.'
+word_count: 146
+prompt_sha256: ca3c48818c1f0700447673551c96fb7567fb7d85880ebf741c49ab91e8e9e4e1
+reference_images:
+- source: prompts/references/mannequin/research/v1/female-broad-sturdy-four-directions-v3.png
+  sha256: 67fd35adf4a638fbcf618526ed933080895a5faec45a8922fc13105226ea4c75
+review_note: 정면과 후면의 허리 폭을 넓히고, 측면에서 아랫배가 완만하게 볼록해지는 윤곽을 적용했다. 정면 등신은 약 4.8이다.

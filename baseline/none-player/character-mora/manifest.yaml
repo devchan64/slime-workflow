@@ -1,0 +1,45 @@
+schema_version: 1
+character_id: mora
+npc_id: iseulon-grocer
+body_proportion_reference:
+  path: ../../mannequin/female-broad-sturdy-four-directions-v1.png
+  metadata: ../../mannequin/female-broad-sturdy-four-directions-v1.yaml
+  version: 1.0.0
+  sha256: bc7850c8d8e488fdbc1b3305b08aa0a067a200142db328b43171690f7073fb3d
+four_directions_reference:
+  status: 사용자 채택 · 현재 기준
+  path: character-mora-four-directions-v2.png
+  width: 1254
+  height: 1254
+  sha256: 7b2b467b48b9032b78172a5f5c75b85f70edbc0cbfd839fb759e973f27e9c381
+  generator: ImageGen
+  prompt: Two near-identical model sheets showing the same grocer. Create the precise
+    midpoint between their proportions. In sheet ONE the head is slightly too large.
+    Reduce it 12 percent about each chin; preserve this sheet's broad waist, thick
+    forearms, body volume, stance and clothes. In sheet TWO the head is slightly too
+    small; use it only as the other end of interpolation. Aim for 4.8 head lengths
+    in standing height. All four rotations of the SAME woman. Front, rightward 3/4,
+    right profile, back. Same square background, margins, boots, hair volume relative
+    to face and costume design as the supplied originals. No labels.
+  review_note: 정면의 머리카락 윗선·턱끝·신발 바닥은 약 29·151·609px로 약 4.8등신. 허리띠의 정면·후면 폭을 보강했다.
+status: user_approved
+face_reference:
+  status: 사용자 채택 · 현재 기준
+  path: character-mora-face-front-square-v4.png
+  width: 1254
+  height: 1254
+  sha256: 7a5fbf65291033a14fd80fb57631494c61cd3334ab2e44a7c40a6d171cb98da2
+  source: character-mora-four-directions-v2.png
+  source_sha256: 7b2b467b48b9032b78172a5f5c75b85f70edbc0cbfd839fb759e973f27e9c381
+  generator: ImageGen
+  prompt: 'Create one square straight-on portrait of the exact grocer Mora in the
+    upper-left figure of this single approved turnaround. Treat its front head as
+    a design to enlarge faithfully: match the width and fold of the ochre kerchief,
+    the uneven curled locks framing her forehead and ears, the parting, the subdued
+    smile, broad cheeks, dark brows and rounded nose. Consult the side and back figures
+    to understand the hair is gathered at the back of the head with scarf ends tied
+    behind; draw only the curls visible from the front. Preserve the age, skin color
+    and stylized proportions and clean, softly shaded illustration style visible in
+    the approved sheet. Give comfortable margin around the entire head and include
+    neck and a small ivory shirt collar. Blank soft cream ground. No extra views or
+    labels.'

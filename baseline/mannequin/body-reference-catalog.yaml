@@ -1,2 +1,9 @@
 schema_version: 1
-references: []
+references:
+- id: female-broad-sturdy-body
+  version: 1.0.0
+  label: 등판이 넓고 전완이 발달한 여성형 4방향 표준 마네킨
+  image: female-broad-sturdy-four-directions-v1.png
+  sha256: bc7850c8d8e488fdbc1b3305b08aa0a067a200142db328b43171690f7073fb3d
+  source: baseline/mannequin/female-broad-sturdy-four-directions-v1.yaml
+  role: 넓은 등판, 두툼한 허리와 발달한 전완을 가진 여성형 신체 비율 참고
