@@ -1,35 +1,26 @@
 schema_version: 1
 description: 기본 캐릭터 라이트아머 복장 4방향
-status: 사용자 지정 · 라이트아머 복장 기준
-image: default-light-armor-four-directions-v1.png
-image_sha256: eb007d0b4c8558acaf0741b9aced096d145ef7f146e006b99e1e2f462ba499e5
-registered_on: '2026-11-09'
-registration_note: 사용자 지시에 따라 가죽 갑옷 v3 후보를 라이트아머 복장으로 등록했다.
-source_image: default-leather-armor-four-directions-v3.png
-source_record: default-leather-armor-four-directions-v3.yaml
-source_image_sha256: 0447b25ee9c0dace40998f4088e0f01751df62535579eca6b2602973135c76d2
-review_note: 허벅지와 전체 체형의 기준 대비 정밀 비율은 측정하지 않았다.
-source_status: 원본 후보 이미지와 개별 생성 기록은 현재 보관하지 않음
+status: 대체 시트 · 채택 검토용
 generator: image_gen_builtin
-generation_references:
-- image: default-leather-armor-four-directions-v2.png
-  role: 수정 대상 복장 · 현재 미보관
-- image: default-outfit-four-directions-v1.png
-  role: 허벅지·다리 비율 기준
-  sha256: d4083d01ca5f9c6ee01e17c58d3329aeace431ea3f8febcd757e66b309f4f473
-prompt: Edit image 1, the four-view leather armor outfit sheet. Use image 2 as the authoritative body
-  proportion reference. Restore the thick, muscular upper thighs and leg proportions of the matching figure
-  in image 2 in all four views; the trousers should fit over the full thigh volume without concealing
-  it. Keep leg length and body scale consistent with image 2. Preserve image 1's long trousers, shirt,
-  leather chest armor, leather gauntlets, buckles, boots, face, hairstyle, poses, 2x2 layout and white
-  background. Change only the leg and trouser silhouette needed to match the reference physique.
-word_count: 94
-prompt_sha256: 65a1d0e3c2d8375faeb4fec975584756689a6faa8a43989101af181710f852a4
-
-style_color_correction:
-  generator: image_gen_builtin
-  previous_image_sha256: 0447b25ee9c0dace40998f4088e0f01751df62535579eca6b2602973135c76d2
-  style_reference: default-outfit-four-directions-v1.png
-  style_reference_sha256: d4083d01ca5f9c6ee01e17c58d3329aeace431ea3f8febcd757e66b309f4f473
-  change: 기본복장 기준으로 화풍·색감·음영 보정, 라이트아머와 4방향 구성 유지
-  review: 복장 세부와 체형·색감 일치는 사용자 검수 필요
+image: default-light-armor-four-directions-v1.png
+image_sha256: 653f509a98fec074bad5400ba248b1eb366aaed7585e30e50d00db9b1dc45051
+image_size:
+- 1254
+- 1254
+references:
+- image: baseline/player/default/default-outfit-four-directions-v1.png
+  sha256: a8706652fda60ad4a5bfc1a390b0b713261518e8be51c70c25bb3650d640876d
+  role: 현재 기본 체형과 자세
+- image: baseline/player/default/default-light-armor-four-directions-v1.png
+  git_commit: 17f88bdeaba04eb7b0de0dafdc67229643b8f4cb
+  sha256: eb007d0b4c8558acaf0741b9aced096d145ef7f146e006b99e1e2f462ba499e5
+  role: 교체 전 방어구 디자인
+prompt: Wardrobe replacement ONLY on reference 1. Precisely retain its neutral 6.4-head
+  adult character, face, hair, shoulder and hip breadth, human joint heights, close-set
+  comfortable feet, stance, square 2x2 layout with front, right front quarter, right
+  profile, back; white background. Image 2 supplies ONLY the armor design, disregard
+  its stockier proportions and framing. Dress all four views consistently in brown
+  leather chest and abdominal cuirass with small brass buckles over ivory long-sleeved
+  shirt, charcoal brown full trousers, buckled leather gauntlets, gloves and ankle
+  boots. Head uncovered, no weapons, no text, full boots visible. Warm fine-lined
+  painted 2D game art of ref 1.

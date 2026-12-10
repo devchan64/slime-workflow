@@ -1,31 +1,18 @@
 schema_version: 1
 image: default-outfit-four-directions-v1.png
-image_sha256: ccac2693ac99bcb6c830b670dc2280627aa6f599ac258ba47f19151c9792c78c
+image_sha256: a8706652fda60ad4a5bfc1a390b0b713261518e8be51c70c25bb3650d640876d
 image_size:
 - 1254
 - 1254
-status: 정식 채택
-description: 중성형 마네킨 직접 참조 기본복장 4방향
+description: 기본복장 4방향 · 발 간격을 좁힌 대기 자세
+generator: image_gen_builtin
 references:
-- image: baseline/mannequin/neutral-body-four-directions-6.4heads-v1.png
-  sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
-- image: baseline/player/default/default-face-front-v1.png
-  sha256: c3af457ecb6e72b90e5efc9d4732b1ced44b9c7f23ec0c2c671bf20df951d32a
-prompt: 'Edit image one directly. Paint human skin, face and clothes over the four
-  wooden figures as an anatomical tracing. Keep exactly their broad shoulders, upper
-  arm/forearm girths, hip breadth, thigh and calf outline, joint centers, torso depth,
-  compact adult 6.4 head scale and pose. Remove wooden joints. Give each figure the
-  same human identity as image two: amber eyes, brown tousled cropped hairstyle, neutral
-  expression. Gray sleeveless cropped tank ending above navel and fitted charcoal
-  short shorts, bare feet. Flat androgynous chest. Do not make a male bodybuilder
-  or narrow the waist. Keep each figure''s size and position in the original square
-  two by two front, right front three quarter, right profile, back sheet. Clean soft
-  painted 2D game illustration. White background. No text.'
-front_width_percent:
-  shoulder: 28.2
-  hip: 23.6
-  thigh: 10.8
-estimated_crown_chin_sole_y:
-- 23
-- 113
-- 590
+- image: baseline/player/default/default-outfit-four-directions-v1.png
+  sha256: 037d28339fdef325e8fa4de97cd4254d2e09e71936676078708743a0c59fd8f6
+prompt: Correct foot placement only on these exact four views. Relaxed upright compact
+  neutral standing, feet almost parallel, bring ankles inward so their centers are
+  only 65 percent of hip breadth apart; visible small gap of about half a foot width
+  between inner feet. No pronounced turnout, no splayed foot. Slightly unlocked knees
+  stacked over ankles, feet flat, one foot a little forward, gentle natural stance
+  consistent in rear and quarter views. Preserve entire upper body, musculature, thickness
+  of legs, head, clothing, camera placements and exact square canvas 2x2 layout.
