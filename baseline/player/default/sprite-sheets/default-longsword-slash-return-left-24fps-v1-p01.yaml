@@ -2,23 +2,23 @@ schema_version: 1
 description: 기본 캐릭터 롱소드 왼쪽 전진·베기·복귀 2배속 (1/4)
 image: default-longsword-slash-return-left-24fps-v1-p01.png
 coordinates: default-longsword-slash-return-left-24fps-v1-p01.coordinates.json
-image_sha256: 479dd3c3607c10c98aab4d75ecf08fa73b3fc74d460ad1b58e2091c6797d0492
+image_sha256: 0979839079683d146b6cce76365d49b2bfbb544fd8197c8ae04b2a6c8620c29e
 image_size:
-- 2604
-- 2832
+- 2440
+- 2826
 layout:
   columns: 4
   rows: 6
   frame_count: 24
-  frame_width: 651
-  frame_height: 472
+  frame_width: 610
+  frame_height: 471
   row_heights:
-  - 472
-  - 472
-  - 472
-  - 472
-  - 472
-  - 472
+  - 471
+  - 471
+  - 471
+  - 471
+  - 471
+  - 471
   minimum_padding_px: 20
 animation:
   action: slash-return
@@ -51,8 +51,8 @@ animation:
   page: 1
   page_count: 4
 generation_source:
-  id: 2026-12-09_21-54-13-07ca2bea
-  video_sha256: 48f057bbc6943ed3e3dce086745cb2165617d8bf30cce43c662cd6c194b9b084
+  id: 2026-12-10_09-24-37-6ca82b9a
+  video_sha256: f980fb645b5611557d4ae3fa551532b9dfdaf975eb5c7876d34e777e2fed265c
   frames_one_based:
   - 1
   - 3
@@ -81,51 +81,51 @@ generation_source:
   source_fps: 24
   frame_stride: 2
   frame_origins_in_640x512:
-  - - 96
-    - 13
-  - - 96
-    - 13
-  - - 96
-    - 13
-  - - 96
-    - 13
-  - - 96
-    - 13
-  - - 96
-    - 13
-  - - 96
-    - 13
-  - - 96
-    - 13
-  - - 96
-    - 13
-  - - 94
-    - 13
-  - - 92
-    - 13
-  - - 90
-    - 14
-  - - 86
-    - 14
-  - - 83
-    - 14
-  - - 81
-    - 14
-  - - 67
-    - 15
-  - - 55
-    - 16
-  - - 55
-    - 17
-  - - 61
-    - 17
-  - - 60
-    - 17
-  - - 44
-    - 17
-  - - 24
-    - 17
-  - - 22
-    - 18
-  - - 21
-    - 18
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31
+  - - -17
+    - 31

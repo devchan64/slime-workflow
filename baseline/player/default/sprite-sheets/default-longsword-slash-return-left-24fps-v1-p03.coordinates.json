@@ -2,321 +2,321 @@
   "schemaVersion": 1,
   "image": "default-longsword-slash-return-left-24fps-v1-p03.png",
   "sheet": {
-    "width": 2604,
-    "height": 2832
+    "width": 2440,
+    "height": 2826
   },
-  "sha256": "6f68d3765abbe79bcd43dab14bc6d475c6386406b8d8ca2ae067318ed6d6ec0a",
+  "sha256": "b61a601f22d434f743cc7105e74bf18d980c7d006c271efbcafbd49e712843ea",
   "frames": [
     {
       "frameId": "frame.48",
       "rect": {
         "x": 0,
         "y": 0,
-        "width": 651,
-        "height": 472
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 441,
-        "y": 443
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.49",
       "rect": {
-        "x": 651,
+        "x": 610,
         "y": 0,
-        "width": 651,
-        "height": 472
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 518,
-        "y": 444
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.50",
       "rect": {
-        "x": 1302,
+        "x": 1220,
         "y": 0,
-        "width": 651,
-        "height": 472
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 513,
-        "y": 443
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.51",
       "rect": {
-        "x": 1953,
+        "x": 1830,
         "y": 0,
-        "width": 651,
-        "height": 472
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 505,
-        "y": 443
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.52",
       "rect": {
         "x": 0,
-        "y": 472,
-        "width": 651,
-        "height": 472
+        "y": 471,
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 499,
-        "y": 443
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.53",
       "rect": {
-        "x": 651,
-        "y": 472,
-        "width": 651,
-        "height": 472
+        "x": 610,
+        "y": 471,
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 490,
-        "y": 444
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.54",
       "rect": {
-        "x": 1302,
-        "y": 472,
-        "width": 651,
-        "height": 472
+        "x": 1220,
+        "y": 471,
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 482,
-        "y": 444
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.55",
       "rect": {
-        "x": 1953,
-        "y": 472,
-        "width": 651,
-        "height": 472
+        "x": 1830,
+        "y": 471,
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 469,
-        "y": 445
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.56",
       "rect": {
         "x": 0,
-        "y": 944,
-        "width": 651,
-        "height": 472
+        "y": 942,
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 457,
-        "y": 446
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.57",
       "rect": {
-        "x": 651,
-        "y": 944,
-        "width": 651,
-        "height": 472
+        "x": 610,
+        "y": 942,
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 427,
-        "y": 448
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.58",
       "rect": {
-        "x": 1302,
-        "y": 944,
-        "width": 651,
-        "height": 472
+        "x": 1220,
+        "y": 942,
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 409,
-        "y": 448
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.59",
       "rect": {
-        "x": 1953,
-        "y": 944,
-        "width": 651,
-        "height": 472
+        "x": 1830,
+        "y": 942,
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 389,
-        "y": 448
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.60",
       "rect": {
         "x": 0,
-        "y": 1416,
-        "width": 651,
-        "height": 472
+        "y": 1413,
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 381,
-        "y": 449
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.61",
       "rect": {
-        "x": 651,
-        "y": 1416,
-        "width": 651,
-        "height": 472
+        "x": 610,
+        "y": 1413,
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 376,
-        "y": 449
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.62",
       "rect": {
-        "x": 1302,
-        "y": 1416,
-        "width": 651,
-        "height": 472
+        "x": 1220,
+        "y": 1413,
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 375,
-        "y": 449
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.63",
       "rect": {
-        "x": 1953,
-        "y": 1416,
-        "width": 651,
-        "height": 472
+        "x": 1830,
+        "y": 1413,
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 374,
-        "y": 449
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.64",
       "rect": {
         "x": 0,
-        "y": 1888,
-        "width": 651,
-        "height": 472
+        "y": 1884,
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 373,
-        "y": 450
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.65",
       "rect": {
-        "x": 651,
-        "y": 1888,
-        "width": 651,
-        "height": 472
+        "x": 610,
+        "y": 1884,
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 373,
-        "y": 450
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.66",
       "rect": {
-        "x": 1302,
-        "y": 1888,
-        "width": 651,
-        "height": 472
+        "x": 1220,
+        "y": 1884,
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 373,
-        "y": 450
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.67",
       "rect": {
-        "x": 1953,
-        "y": 1888,
-        "width": 651,
-        "height": 472
+        "x": 1830,
+        "y": 1884,
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 373,
-        "y": 450
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.68",
       "rect": {
         "x": 0,
-        "y": 2360,
-        "width": 651,
-        "height": 472
+        "y": 2355,
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 373,
-        "y": 450
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.69",
       "rect": {
-        "x": 651,
-        "y": 2360,
-        "width": 651,
-        "height": 472
+        "x": 610,
+        "y": 2355,
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 373,
-        "y": 450
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.70",
       "rect": {
-        "x": 1302,
-        "y": 2360,
-        "width": 651,
-        "height": 472
+        "x": 1220,
+        "y": 2355,
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 373,
-        "y": 450
+        "x": 486,
+        "y": 432
       }
     },
     {
       "frameId": "frame.71",
       "rect": {
-        "x": 1953,
-        "y": 2360,
-        "width": 651,
-        "height": 472
+        "x": 1830,
+        "y": 2355,
+        "width": 610,
+        "height": 471
       },
       "anchor": {
-        "x": 373,
-        "y": 450
+        "x": 486,
+        "y": 432
       }
     }
   ]
