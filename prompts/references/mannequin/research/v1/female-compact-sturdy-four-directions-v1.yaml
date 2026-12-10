@@ -1,0 +1,29 @@
+schema_version: 1
+version: 1.0.0
+title: 아담하고 다부한 여성형 4방향 마네킨
+status: 검수 후보
+image: female-compact-sturdy-four-directions-v1.png
+image_sha256: ef677337d667619e74b2201c6c06dc5f346aadf6c91dbfa14f52bef7837ff77c
+width: 1254
+height: 1254
+layout: 2x2
+order:
+- front
+- front-quarter
+- profile
+- back
+generator: ImageGen
+prompt: Product illustration of four views of a poseable wooden artist's dummy for
+  an adult woman's workwear fitting. Use the supplied turnaround as the layout and
+  proportions guide. A short, sturdy adult build with compact trunk, softly sloping
+  shoulders and solid lower body. Keep head scale and arm length consistent with the
+  guide. Simple opaque solid wooden blocks, smooth abstract closed torso and pelvis
+  shells, ball joints, plain blank head. Show identical model from front, front three-quarter
+  right, right profile, and back in a square two-by-two technical reference plate.
+  Warm ivory wood and light brown contour lines on the original cream background.
+  Whole figure with space around it in every view.
+word_count: 110
+prompt_sha256: b2fa526c21907d5cf64a6247c56a732eed53d8dc024d7d597fa5b5df0563f5bf
+reference_images:
+- source: baseline/mannequin/female-body-four-directions-v1.png
+  sha256: 56334eac94ad1cb56a1e759c6bd8eb1e3e01e302fffd8825c4f8e91c015d57da

@@ -1,0 +1,28 @@
+schema_version: 1
+character_id: harin
+npc_id: iseulon-registrar
+body_proportion_reference:
+  status: 제작 참조
+  path: ../../mannequin/female-compact-sturdy-four-directions-v1.png
+  metadata: ../../mannequin/female-compact-sturdy-four-directions-v1.yaml
+  version: 1.0.0
+  sha256: ef677337d667619e74b2201c6c06dc5f346aadf6c91dbfa14f52bef7837ff77c
+four_directions_reference:
+  status: 제작 기준
+  path: character-harin-four-directions-v1.png
+  width: 1254
+  height: 1254
+  sha256: ac645a8b34be9bd7ae78647e7d39490b94c084e3f37d5af3fd0e3aafbf916691
+  source: ../../mannequin/female-compact-sturdy-four-directions-v1.png
+  source_sha256: ef677337d667619e74b2201c6c06dc5f346aadf6c91dbfa14f52bef7837ff77c
+  generator: ImageGen
+face_reference:
+  status: 제작 기준
+  path: character-harin-face-front-square-v1.png
+  width: 1254
+  height: 1254
+  sha256: 24f385cd08e776e464c464718e33627d68b728c93bf39389050ef41b7db47585
+  source: character-harin-four-directions-v1.png
+  source_sha256: ac645a8b34be9bd7ae78647e7d39490b94c084e3f37d5af3fd0e3aafbf916691
+  generator: ImageGen
+status: user_approved
