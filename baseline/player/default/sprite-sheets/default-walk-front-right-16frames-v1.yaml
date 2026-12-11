@@ -1,11 +1,11 @@
 schema_version: 1
 description: 기본복장 오른쪽 앞 제자리 걷기 · 16프레임 반복
-image: default-walk-front-right-16frames-v2.png
+image: default-walk-front-right-16frames-v1.png
 image_size:
 - 1536
 - 2048
 image_sha256: 093fb9b5ab74170c6ff209ee81d23ef06d5df742a950391f6b67f22466d40712
-coordinates: default-walk-front-right-16frames-v2.coordinates.json
+coordinates: default-walk-front-right-16frames-v1.coordinates.json
 layout:
   columns: 4
   rows: 4

@@ -1,0 +1,63 @@
+schema_version: 1
+description: 기본 캐릭터 롱소드 왼쪽 전진·베기·복귀 2배속
+image: default-longsword-slash-return-left-12fps-v1-p02.png
+coordinates: default-longsword-slash-return-left-12fps-v1-p02.coordinates.json
+image_sha256: 8a8c5e45ed943d77f2b7d118102595fc095982537403bc60562b7a341eec4755
+image_size:
+- 4600
+- 1890
+layout:
+  columns: 4
+  rows: 2
+  frame_count: 8
+  frame_width: 1150
+  frame_height: 945
+  row_heights:
+  - 945
+  - 945
+  minimum_padding_px: 20
+animation:
+  action: slash-return
+  fps: 12
+  frame_order:
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+  - 6
+  - 7
+  - 8
+  page: 2
+  page_count: 5
+generation_source:
+  id: 2026-12-11_08-56-57-b37d78ba
+  video_sha256: d7969886756757330a4786680ccf9b288d8829e19ded137e74e9bbaa952eeebb
+  frames_one_based:
+  - 33
+  - 37
+  - 41
+  - 45
+  - 49
+  - 53
+  - 57
+  - 61
+  source_fps: 24
+  frame_stride: 4
+  frame_origins_in_1280x1024:
+  - - 35
+    - 80
+  - - 35
+    - 80
+  - - 35
+    - 80
+  - - 35
+    - 80
+  - - 35
+    - 80
+  - - 35
+    - 80
+  - - 35
+    - 80
+  - - 35
+    - 80

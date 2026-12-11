@@ -1,0 +1,121 @@
+schema_version: 1
+description: 기본복장 오른쪽 앞 제자리 대기 · 38프레임 반복
+image: idle-front-right-38frames-v1.png
+image_size:
+- 1536
+- 5120
+image_sha256: 01f40adc97f1ae708467152ffda8f1d50ff7acebf55686ec0a70544248e246bd
+coordinates: idle-front-right-38frames-v1.coordinates.json
+layout:
+  columns: 4
+  rows: 10
+  frame_count: 38
+  frame_width: 384
+  frame_height: 512
+  row_heights:
+  - 512
+  - 512
+  - 512
+  - 512
+  - 512
+  - 512
+  - 512
+  - 512
+  - 512
+  - 512
+  minimum_padding_px: 20
+animation:
+  action: idle
+  direction: front-right
+  fps: 12
+  loop: true
+  page: 1
+  page_count: 1
+  frame_order:
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+  - 6
+  - 7
+  - 8
+  - 9
+  - 10
+  - 11
+  - 12
+  - 13
+  - 14
+  - 15
+  - 16
+  - 17
+  - 18
+  - 19
+  - 20
+  - 21
+  - 22
+  - 23
+  - 24
+  - 25
+  - 26
+  - 27
+  - 28
+  - 29
+  - 30
+  - 31
+  - 32
+  - 33
+  - 34
+  - 35
+  - 36
+  - 37
+  - 38
+generation_source:
+  id: 2026-12-11_11-51-27-e5932234
+  video_sha256: 5ab939c761fa81ef940f811505f4508ff86f2c70042957330a79f16c6fdb3654
+  source_fps: 24
+  frame_stride: 2
+  frames_one_based:
+  - 15
+  - 17
+  - 19
+  - 21
+  - 23
+  - 25
+  - 27
+  - 29
+  - 31
+  - 33
+  - 35
+  - 37
+  - 39
+  - 41
+  - 43
+  - 45
+  - 47
+  - 49
+  - 51
+  - 53
+  - 55
+  - 57
+  - 59
+  - 61
+  - 63
+  - 65
+  - 67
+  - 69
+  - 71
+  - 73
+  - 75
+  - 77
+  - 79
+  - 81
+  - 83
+  - 85
+  - 87
+  - 89
+  fixed_crop_xywh:
+  - 170
+  - 95
+  - 431
+  - 1102
