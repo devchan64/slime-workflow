@@ -8,84 +8,28 @@ body_proportion_reference:
   metadata: ../../mannequin/male-body-four-directions-6.7heads-v1.yaml
 four_directions_reference:
   path: character-doyun-four-directions-v1.png
-  sha256: 8c53553967f2fef397900e1d8bead9f5cc46b46dd154b12f817e485c5a50743f
+  sha256: 6bbcf701bfe6cdc0f13209b4246321fd0b4728be414303559b445e3df83dd2ac
   width: 1254
   height: 1254
   provenance:
     generator: ImageGen
     status: user_approved
-    references:
-    - ../../mannequin/male-body-four-directions-6.7heads-v1.png
-    generation_prompt: Make a proportion correction to image 1 using mannequin image
-      2. Current anatomical head length 78px, target 85px; enlarge the whole head
-      including skull width, facial features and jaw by 9% in ALL four views. NOT
-      more hair volume. Keep skull crown and boot soles approximately fixed; lower
-      chin, shoulder line and elbow positions accordingly. Weighty limbs and same
-      shoulder-to-height and pelvis-to-height ratios as mannequin. Maintain individual
-      facial identity, colors, outfit, 2x2 correct directions and square canvas. Leave
-      visible white margin above hair in every panel, including any headband. Feet
-      fully visible. Exact 2D hand-painted game art. No guides or text.
-    iterations:
-    - sha256: d83b9f8d828a5e70747ecafd70cfdfba23db6ae4b95ee310ce228c9a1995bee5
-      prompt: Edit this square wooden mannequin directly, painting human skin and
-        the described identity and clothes over its exact joint positions, shoulder
-        span, torso and pelvis, limbs, anatomical head size and sole levels. Match
-        mannequin's adult 6.5-ish heads, no chibi. Male adult escort, warm brown short
-        tousled swept hair, dark brown almond eyes, light beard shadow, brown leather
-        vest over rolled blue shirt sleeves, belt, dark pants, worn knee guards and
-        boots. All four consistent full bodies in 2x2 front, screen-right front oblique,
-        right profile, straight back. Soft painted 2D RPG game art, fine warm brown
-        contours, plain ivory ground, calm idle, empty hands, uncropped, no lettering.
-      selected: false
-    - sha256: 8c53553967f2fef397900e1d8bead9f5cc46b46dd154b12f817e485c5a50743f
-      prompt: Make a proportion correction to image 1 using mannequin image 2. Current
-        anatomical head length 78px, target 85px; enlarge the whole head including
-        skull width, facial features and jaw by 9% in ALL four views. NOT more hair
-        volume. Keep skull crown and boot soles approximately fixed; lower chin, shoulder
-        line and elbow positions accordingly. Weighty limbs and same shoulder-to-height
-        and pelvis-to-height ratios as mannequin. Maintain individual facial identity,
-        colors, outfit, 2x2 correct directions and square canvas. Leave visible white
-        margin above hair in every panel, including any headband. Feet fully visible.
-        Exact 2D hand-painted game art. No guides or text.
-      selected: true
+    art_style: slime_common_art_style 1.5.0
+    input_character_sheet_sha256: bc95ee7a41ad4638c93b9f37771f19d9828b0426b3cd377de3fad0a3a6c2ab1f
   review:
-    front_landmarks_y_px:
-      estimated_crown: 20
-      chin: 110
-      sole: 590
-      estimated_knee: 414
-    estimated_heads: 6.3
-    mannequin_heads: 6.7
-    width_percent:
-      shoulder: 29.3
-      pelvis: 21.1
-      one_thigh: 10.5
-    mannequin_width_percent:
-      shoulder: 28.7
-      pelvis: 21.0
-      one_thigh: 9.8
-    knee_from_crown_percent: 69.1
-    measurement_note: 의복 포함 정면 실루엣. 분리가 불가능한 부위는 null. 신발 굽과 추정 정수리로 인한 오차가 있다.
-    first_pass:
-      estimated_crown: 18
-      chin: 96
-      sole: 590
-      estimated_heads: 7.3
+    front_head_silhouette_width_px: 79
 face_reference:
   path: character-doyun-face-front-square-v1.png
-  sha256: 3c827e399977cfbdeb106cd8048f4beb3cf80efe734a6caea4293d41b6fdcdd3
+  sha256: ae5d358d188aae0ab583038bf078dce47a7e36d193ff877880e24470cebbc6ad
   width: 1254
   height: 1254
   provenance:
     generator: ImageGen
     status: user_approved
+    art_style: slime_common_art_style 1.5.0
     references:
     - character-doyun-four-directions-v1.png
-    generation_prompt: Create one square 2D painted fantasy dialogue portrait of the
-      same person in the front view of this sheet. Direct front centered at eye level.
-      Full hair with margin, face, collar and upper shoulders on warm ivory. Accurately
-      retain age, build, eyes, hair, skin tone, expression and collar. Fine warm brown
-      contours. Readable at 80px. No text or border.
+    input_four_directions_sha256: 6bbcf701bfe6cdc0f13209b4246321fd0b4728be414303559b445e3df83dd2ac
 combat_side_reference:
   path: character-doyun-longsword-eye-line-guard-v1.png
   sha256: aebb417ff2d53febe276e2557732e4d383b6e7557b9d4313f052df453aa5d3ff
@@ -94,6 +38,7 @@ combat_side_reference:
   provenance:
     generator: ImageGen
     status: user_approved
+    input_four_directions_sha256: 8c53553967f2fef397900e1d8bead9f5cc46b46dd154b12f817e485c5a50743f
     references:
     - character-doyun-four-directions-v1.png
     - ../character-raon/character-raon-combat-side-v1.png
