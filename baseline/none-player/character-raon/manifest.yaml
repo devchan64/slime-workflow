@@ -27,85 +27,34 @@ body_proportion_reference:
   metadata: ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.yaml
 four_directions_reference:
   path: character-raon-four-directions-v1.png
-  sha256: 0544dc52b49ace863a0546a300d18e7aa7637b62edfc8edc7c7d3726d6667938
+  sha256: 03b595b4b8583f0437963982f0a17ea34c417e4b861794c851d861c150a4542c
   width: 1254
   height: 1254
   provenance:
     generator: ImageGen
     status: user_approved
+    art_style: slime_common_art_style 1.5.0
     references:
     - ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.png
-    generation_prompt: Make a proportion correction to image 1 using mannequin image
-      2. Current anatomical head length 68px, target 87px; enlarge the whole head
-      including skull width, facial features and jaw by 28% in ALL four views. NOT
-      more hair volume. Keep skull crown and boot soles approximately fixed; lower
-      chin, shoulder line and elbow positions accordingly. Weighty limbs and same
-      shoulder-to-height and pelvis-to-height ratios as mannequin. Maintain individual
-      facial identity, colors, outfit, 2x2 correct directions and square canvas. Leave
-      visible white margin above hair in every panel, including any headband. Feet
-      fully visible. Exact 2D hand-painted game art. No guides or text.
-    iterations:
-    - sha256: eb9dbe74fb8ae678f50bbf1958b0a4dd09aa56358f1f8f3f77be050873d6709e
-      prompt: Edit this square wooden mannequin directly, painting human skin and
-        the described identity and clothes over its exact joint positions, shoulder
-        span, torso and pelvis, limbs, anatomical head size and sole levels. Match
-        mannequin's adult 6.5-ish heads, no chibi. Convoy escort, deep golden brown
-        skin, cropped upright blue-black hair, thick straight brows, amber brown eyes,
-        short square jaw. Navy quilted vest, sand sleeves, left leather pauldron and
-        left bracer, right wrist wrap, dark pants, oval knee guards and calf boots.
-        All four consistent full bodies in 2x2 front, screen-right front oblique,
-        right profile, straight back. Soft painted 2D RPG game art, fine warm brown
-        contours, plain ivory ground, calm idle, empty hands, uncropped, no lettering.
-      selected: false
-    - sha256: 0544dc52b49ace863a0546a300d18e7aa7637b62edfc8edc7c7d3726d6667938
-      prompt: Make a proportion correction to image 1 using mannequin image 2. Current
-        anatomical head length 68px, target 87px; enlarge the whole head including
-        skull width, facial features and jaw by 28% in ALL four views. NOT more hair
-        volume. Keep skull crown and boot soles approximately fixed; lower chin, shoulder
-        line and elbow positions accordingly. Weighty limbs and same shoulder-to-height
-        and pelvis-to-height ratios as mannequin. Maintain individual facial identity,
-        colors, outfit, 2x2 correct directions and square canvas. Leave visible white
-        margin above hair in every panel, including any headband. Feet fully visible.
-        Exact 2D hand-painted game art. No guides or text.
-      selected: true
   review:
-    front_landmarks_y_px:
-      estimated_crown: 31
-      chin: 117
-      sole: 581
-      estimated_knee: 409
-    estimated_heads: 6.4
     mannequin_heads: 6.4
-    width_percent:
-      shoulder: 33.1
-      pelvis: 23.1
-      one_thigh: 12.0
-    mannequin_width_percent:
-      shoulder: 31.1
-      pelvis: 20.8
-      one_thigh: 10.9
-    knee_from_crown_percent: 68.7
-    measurement_note: 의복 포함 정면 실루엣. 분리가 불가능한 부위는 null. 신발 굽과 추정 정수리로 인한 오차가 있다.
-    first_pass:
-      estimated_crown: 23
-      chin: 91
-      sole: 580
-      estimated_heads: 8.2
+    front_silhouette_percent:
+      head_height: 15.0
+      width_at_quarter_height: 32.6
+      width_at_seven_tenths_height: 19.1
 face_reference:
   path: character-raon-face-front-square-v1.webp
-  sha256: 1f82d3f5f6fa0d945c869cba89c1f542bcdd816ea4a916d8dca2d5a99df82256
+  sha256: e6acdb9a9c975739a10e0f7bb8cf38385061cd3a35eedba769ed93d377b2bc5f
   width: 1254
   height: 1254
   provenance:
     generator: ImageGen
     status: user_approved
+    art_style: slime_common_art_style 1.5.0
     references:
     - character-raon-four-directions-v1.png
-    generation_prompt: Create one square 2D painted fantasy dialogue portrait of the
-      same person in the front view of this sheet. Direct front centered at eye level.
-      Full hair with margin, face, collar and upper shoulders on warm ivory. Accurately
-      retain age, build, eyes, hair, skin tone, expression and collar. Fine warm brown
-      contours. Readable at 80px. No text or border.
+    input_four_directions_sha256: 03b595b4b8583f0437963982f0a17ea34c417e4b861794c851d861c150a4542c
+    source_png_sha256: cb0637af31e66c1ee53eed2c12069c9830513fcb19c11598c319b7893672d78d
 combat_side_reference:
   path: character-raon-combat-side-v1.png
   sha256: 44774bf59c07a788820b8765993b805bc1574e9c904761475d603f2ab13f46d0
@@ -114,6 +63,7 @@ combat_side_reference:
   provenance:
     generator: ImageGen
     status: user_approved
+    input_four_directions_sha256: 0544dc52b49ace863a0546a300d18e7aa7637b62edfc8edc7c7d3726d6667938
     references:
     - character-raon-four-directions-v1.png
     - ../../archive/none-player-legacy-20261210/character-raon/character-raon-combat-side-v1.png
