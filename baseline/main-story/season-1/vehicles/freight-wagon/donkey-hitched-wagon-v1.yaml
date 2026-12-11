@@ -1,0 +1,15 @@
+schema_version: 1
+reference_id: donkey-hitched-wagon
+version: v1
+status: user_approved
+subject: 회색 나귀와 네 바퀴 짐수레의 결착 상태
+path: donkey-hitched-wagon-v1.png
+width: 1448
+height: 1086
+sha256: c25660e9a739a19b7e6c4d69d74405213f85efb86444eaa644bb8665bd13d7b1
+source:
+  generator: ImageGen
+  artifact: exec-b558aa56-9c36-44a4-9dd9-0c0a9e7985ee.png
+  art_style: slime_common_art_style 1.5.0
+  reference_artifact: codex-clipboard-bdaa7f1e-6a47-433e-9248-2653303fbb21.png
+  reference_sha256: 1b56b1d39a1323a292770b318c7f666238bd9f6d0471356b6146c104d3cba9ed

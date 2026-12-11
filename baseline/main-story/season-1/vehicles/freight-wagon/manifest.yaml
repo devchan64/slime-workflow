@@ -1,0 +1,19 @@
+schema_version: 1
+reference_id: freight-wagon
+version: v1
+subject: 빈 목제 짐칸과 금속 앞차대, 두 끌채를 갖춘 네 바퀴 짐수레
+path: freight-wagon-v1.png
+width: 1448
+height: 1086
+sha256: af3d7da791687a7520783c242a5fc833f68905a2abe76be798dd41782167c80c
+source:
+  generator: ImageGen
+  artifact: exec-4059f430-f755-4053-9e37-0402ed71c139.png
+  art_style: slime_common_art_style 1.5.0
+  reference_image: donkey-hitched-wagon-v1.png
+  reference_sha256: c25660e9a739a19b7e6c4d69d74405213f85efb86444eaa644bb8665bd13d7b1
+  style_prompt:
+    path: ../../../../../prompts/common/art-style-v1.5.0.yaml
+    field: prompt
+    sha256: ca366d541fda72a98d6746a0cbf8d01c008398b15f8dcc0226a49cc3231000c7
+status: user_approved

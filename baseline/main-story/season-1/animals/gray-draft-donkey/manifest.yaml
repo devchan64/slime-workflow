@@ -1,0 +1,19 @@
+schema_version: 1
+reference_id: gray-draft-donkey
+version: v1
+subject: 갈색 가죽 마구를 착용한 회색 나귀의 보행 전신
+path: gray-draft-donkey-v1.png
+width: 1448
+height: 1086
+sha256: b7736f04d61110b9bbb90ed21ff3fcc6468abe1a25cada4190c119730fea89db
+source:
+  generator: ImageGen
+  artifact: exec-559066ef-82e0-4769-ad3a-d7e940fb4467.png
+  art_style: slime_common_art_style 1.5.0
+  reference_image: ../../vehicles/freight-wagon/donkey-hitched-wagon-v1.png
+  reference_sha256: c25660e9a739a19b7e6c4d69d74405213f85efb86444eaa644bb8665bd13d7b1
+  style_prompt:
+    path: ../../../../../prompts/common/art-style-v1.5.0.yaml
+    field: prompt
+    sha256: ca366d541fda72a98d6746a0cbf8d01c008398b15f8dcc0226a49cc3231000c7
+status: user_approved
