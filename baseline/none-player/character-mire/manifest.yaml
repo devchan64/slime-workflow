@@ -8,7 +8,7 @@ body_proportion_reference:
   metadata: ../../mannequin/female-slim-four-directions-6.7heads-v1.yaml
 four_directions_reference:
   path: character-mire-four-directions-v1.png
-  sha256: 497ccc279920b5d989aedf778d7851c0209bf8757a37b43fe2228ced4dfe6be0
+  sha256: 86e8a57d737ab129ba78e2c84c2a28f4b1ce62470247bb86d365be6d8c1554c8
   width: 1254
   height: 1254
   provenance:
@@ -17,9 +17,17 @@ four_directions_reference:
     references:
     - ../../mannequin/female-slim-four-directions-6.7heads-v1.png
     art_style: slime_common_art_style 1.5.0
+    input_character_sheet_sha256: 497ccc279920b5d989aedf778d7851c0209bf8757a37b43fe2228ced4dfe6be0
+  review:
+    mannequin_heads: 6.7
+    upper_body_width_percent_at_quarter_height:
+      front: 22.5
+      three_quarter: 20.0
+      side: 14.0
+      back: 22.0
 face_reference:
   path: character-mire-face-front-square-v1.png
-  sha256: 7604ff695cf10f8da2f89bf115122068032b31eed17ccfa88c92ec1d329fc733
+  sha256: b234904a34f8918d783d66a7fe8b15e9448f04f848a92226d2882217bef700e3
   width: 1254
   height: 1254
   provenance:
@@ -28,6 +36,7 @@ face_reference:
     references:
     - character-mire-four-directions-v1.png
     art_style: slime_common_art_style 1.5.0
+    input_four_directions_sha256: 86e8a57d737ab129ba78e2c84c2a28f4b1ce62470247bb86d365be6d8c1554c8
 combat_side_reference:
   path: character-mire-staff-combat-side-v1.png
   sha256: d77968d84738cf05ad8052a2933ac2c47e76339d1edc758c9980e811c9640f26
