@@ -6,6 +6,7 @@
 
 - 중성형 6.4등신 마네킨 기준 정식 채택본 · [전신 8방향](default-eight-directions-v1.png) · [기본복장 4방향](default-outfit-four-directions-v1.png)
 - [양손 장검 경계 자세](default-longsword-combat-side-v1.png) · [생성 기록](default-longsword-combat-side-v1.yaml) · 기본 캐릭터 양손 장검 자세, 정식 채택본
+- 기본 캐릭터 롱소드 전진·베기·복귀의 현행 베이스라인은 40프레임을 12fps·2배속으로 재생한다. [스프라이트 시트](sprite-sheets/default-longsword-slash-return-left-12fps-v1.png) · [프레임 좌표와 앵커](sprite-sheets/default-longsword-slash-return-left-12fps-v1.coordinates.json) · [재생 설정](sprite-sheets/default-longsword-slash-return-left-12fps-v1.yaml)
 - [휴식 16프레임 v3](sprite-sheets/default-rest-front-right-16frames-v3.png) · [기록](sprite-sheets/default-rest-front-right-16frames-v3.yaml): 8방향 시트를 외형 기준으로 보정한 사용자 지정 베이스라인. 프레임 좌표·앵커, 접지와 동작 연결은 추가 검수가 필요하다.
 - [쇼트소드 전투 기본자세 · 오른쪽 방향 480p v1](480p-combat/default-shortsword-combat-right-480p-v1.png) · [생성 기록](480p-combat/default-shortsword-combat-right-480p-v1.yaml): 현행 기준. 왼손에 쇼트소드를 들고 화면 오른쪽의 허수아비를 바라보는 자세다.
 - [쇼트소드 허수아비 한손 내려베기와 복귀 · 12fps 프레임 시트](480p-combat/default-shortsword-dummy-downward-slash-return-480p-12fps-sheet-v1.png) · [배치 기록](480p-combat/default-shortsword-dummy-downward-slash-return-480p-12fps-sheet-v1.yaml): 24fps 생성 영상에서 일정 간격으로 추출한 46프레임을 8열×6행으로 배치했다.
