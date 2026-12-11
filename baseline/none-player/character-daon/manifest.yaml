@@ -8,7 +8,7 @@ body_proportion_reference:
   metadata: ../../mannequin/female-compact-sturdy-four-directions-6.4heads-v1.yaml
 four_directions_reference:
   path: character-daon-four-directions-v1.png
-  sha256: 37f555b272d21001b7c9ec588d376e73b0a162fcfcdd6eee67ccb02ae74f1103
+  sha256: 8c55b9b08790daee7a8c65dbd1effb4015233ffcaa544fa8d04387e216d4db05
   width: 1254
   height: 1254
   provenance:
@@ -16,15 +16,9 @@ four_directions_reference:
     status: user_approved
     references:
     - ../../mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
-    generation_prompt: Make a proportion correction to image 1 using mannequin image
-      2. Current anatomical head length 76px, target 89px; enlarge the whole head
-      including skull width, facial features and jaw by 17% in ALL four views. NOT
-      more hair volume. Keep skull crown and boot soles approximately fixed; lower
-      chin, shoulder line and elbow positions accordingly. Weighty limbs and same
-      shoulder-to-height and pelvis-to-height ratios as mannequin. Maintain individual
-      facial identity, colors, outfit, 2x2 correct directions and square canvas. Leave
-      visible white margin above hair in every panel, including any headband. Feet
-      fully visible. Exact 2D hand-painted game art. No guides or text.
+    generation_prompt: Enlarge skull, face and hair together by approximately 8 percent
+      in all four views around the crown. Match the female compact sturdy mannequin
+      and preserve identity, outfit and stance.
     iterations:
     - sha256: 71567d6a44307df3555591e64330f270b31da25fb8b21eb9421ed8fe702e1180
       prompt: Edit this square wooden mannequin directly, painting human skin and
@@ -48,33 +42,21 @@ four_directions_reference:
         colors, outfit, 2x2 correct directions and square canvas. Leave visible white
         margin above hair in every panel, including any headband. Feet fully visible.
         Exact 2D hand-painted game art. No guides or text.
+      selected: false
+    - sha256: 8c55b9b08790daee7a8c65dbd1effb4015233ffcaa544fa8d04387e216d4db05
+      prompt: Enlarge skull, face and hair together by approximately 8 percent in
+        all four views around the crown. Match the female compact sturdy mannequin
+        and preserve identity, outfit and stance.
       selected: true
+    art_style_version: 1.5.0
+    edit_source_sha256: 98755fa5843dffd309ec71c43f71e22955856194e9663fa7facb442277220d24
   review:
-    front_landmarks_y_px:
-      estimated_crown: 26
-      chin: 113
-      sole: 587
-      estimated_knee: 404
-    estimated_heads: 6.4
+    estimated_heads: 6.3
     mannequin_heads: 6.4
-    width_percent:
-      shoulder: 24.1
-      pelvis: 23.2
-      one_thigh: 10.3
-    mannequin_width_percent:
-      shoulder: 23.3
-      pelvis: 22.8
-      one_thigh: 9.8
-    knee_from_crown_percent: 67.4
-    measurement_note: 의복 포함 정면 실루엣. 분리가 불가능한 부위는 null. 신발 굽과 추정 정수리로 인한 오차가 있다.
-    first_pass:
-      estimated_crown: 17
-      chin: 93
-      sole: 587
-      estimated_heads: 7.5
+    measurement_note: 정면에서 머리카락 최고점부터 턱끝 기준 근삿값. 전신 높이를 맞춘 네 방향 비교 후 채택.
 face_reference:
   path: character-daon-face-front-square-v1.png
-  sha256: 519ea15ceed33de4419c5c388514a043a20c05ff36427dd221b6e75ee376015f
+  sha256: 9679a91db4d28c8cafc49200c7b2c1d6bedaec69629fc2ac35d5e104a58b86c0
   width: 1254
   height: 1254
   provenance:
@@ -82,8 +64,13 @@ face_reference:
     status: user_approved
     references:
     - character-daon-four-directions-v1.png
-    generation_prompt: Create one square 2D painted fantasy dialogue portrait of the
-      same person in the front view of this sheet. Direct front centered at eye level.
-      Full hair with margin, face, collar and upper shoulders on warm ivory. Accurately
-      retain age, build, eyes, hair, skin tone, expression and collar. Fine warm brown
-      contours. Readable at 80px. No text or border.
+    generation_prompt: Faithfully redraw the approved front-view bust crop of Daon.
+      Preserve facial geometry, warm brown complexion, softly square jaw, hazel eyes,
+      asymmetric chestnut waves, rust work jacket and cream round-neck undershirt.
+    source_sha256: 8c55b9b08790daee7a8c65dbd1effb4015233ffcaa544fa8d04387e216d4db05
+    source_crop_xyxy:
+    - 238
+    - 0
+    - 398
+    - 160
+    art_style_version: 1.5.0
