@@ -8,7 +8,7 @@ body_proportion_reference:
   metadata: ../../mannequin/female-slim-four-directions-6.7heads-v1.yaml
 four_directions_reference:
   path: character-mire-four-directions-v1.png
-  sha256: ca7d0e9d6c1bcc2b874c6e01da627e0ee9617e30c2bf222dba6e8841737a7a61
+  sha256: 497ccc279920b5d989aedf778d7851c0209bf8757a37b43fe2228ced4dfe6be0
   width: 1254
   height: 1254
   provenance:
@@ -16,70 +16,10 @@ four_directions_reference:
     status: user_approved
     references:
     - ../../mannequin/female-slim-four-directions-6.7heads-v1.png
-    generation_prompt: Make a proportion correction to image 1 using mannequin image
-      2. Current anatomical head length 79px, target 84px; enlarge the whole head
-      including skull width, facial features and jaw by 6% in ALL four views. NOT
-      more hair volume. Keep skull crown and boot soles approximately fixed; lower
-      chin, shoulder line and elbow positions accordingly. Weighty limbs and same
-      shoulder-to-height and pelvis-to-height ratios as mannequin. Maintain individual
-      facial identity, colors, outfit, 2x2 correct directions and square canvas. Leave
-      visible white margin above hair in every panel, including any headband. Feet
-      fully visible. Exact 2D hand-painted game art. No guides or text.
-    iterations:
-    - sha256: cef61fcc5cdabcf28d0c1f3eaf5c6972f5c662335061a69ef262998151c60ca6
-      prompt: Edit this square wooden mannequin directly, painting human skin and
-        the described identity and clothes over its exact joint positions, shoulder
-        span, torso and pelvis, limbs, anatomical head size and sole levels. Match
-        mannequin's adult 6.5-ish heads, no chibi.  Mire, adult slender field investigator.
-        Rounded honey-blonde chin-length bob, short even bangs, hair at both ears
-        tucked back, large gray-blue eyes with vertical oval irises, slightly downturned
-        corners, fine short curved brows, small slightly upturned nose, soft cheeks/short
-        U-shaped jaw, light neutral beige skin no freckles. Short light ochre brown
-        leather vest with SQUARE quilt panels and central vertical toggle fastenings,
-        EXACTLY TWO flat document pockets on lower FRONT of vest, teal tunic with
-        cloth sleeves, slim belt, short wrist wraps, dark trousers, lace-up ankle
-        boots, empty hands.  All four consistent full bodies in 2x2 front, screen-right
-        front oblique, right profile, straight back. Soft painted 2D RPG game art,
-        fine warm brown contours, plain ivory ground, calm idle, empty hands, uncropped,
-        no lettering.
-      selected: false
-    - sha256: ca7d0e9d6c1bcc2b874c6e01da627e0ee9617e30c2bf222dba6e8841737a7a61
-      prompt: Make a proportion correction to image 1 using mannequin image 2. Current
-        anatomical head length 79px, target 84px; enlarge the whole head including
-        skull width, facial features and jaw by 6% in ALL four views. NOT more hair
-        volume. Keep skull crown and boot soles approximately fixed; lower chin, shoulder
-        line and elbow positions accordingly. Weighty limbs and same shoulder-to-height
-        and pelvis-to-height ratios as mannequin. Maintain individual facial identity,
-        colors, outfit, 2x2 correct directions and square canvas. Leave visible white
-        margin above hair in every panel, including any headband. Feet fully visible.
-        Exact 2D hand-painted game art. No guides or text.
-      selected: true
-  review:
-    front_landmarks_y_px:
-      estimated_crown: 24
-      chin: 110
-      sole: 579
-      estimated_knee: 402
-    estimated_heads: 6.5
-    mannequin_heads: 6.7
-    width_percent:
-      shoulder: 24.0
-      pelvis: 20.2
-      one_thigh: 8.1
-    mannequin_width_percent:
-      shoulder: 24.8
-      pelvis: 20.0
-      one_thigh: 7.3
-    knee_from_crown_percent: 68.1
-    measurement_note: 의복 포함 정면 실루엣. 분리가 불가능한 부위는 null. 신발 굽과 추정 정수리로 인한 오차가 있다.
-    first_pass:
-      estimated_crown: 18
-      chin: 97
-      sole: 579
-      estimated_heads: 7.1
+    art_style: slime_common_art_style 1.5.0
 face_reference:
   path: character-mire-face-front-square-v1.png
-  sha256: fa7bf7843e5cb766a5c01c9f59b70efcc7559dae49198073897477df2133a210
+  sha256: 7604ff695cf10f8da2f89bf115122068032b31eed17ccfa88c92ec1d329fc733
   width: 1254
   height: 1254
   provenance:
@@ -87,11 +27,7 @@ face_reference:
     status: user_approved
     references:
     - character-mire-four-directions-v1.png
-    generation_prompt: Create one square 2D painted fantasy dialogue portrait of the
-      same person in the front view of this sheet. Direct front centered at eye level.
-      Full hair with margin, face, collar and upper shoulders on warm ivory. Accurately
-      retain age, build, eyes, hair, skin tone, expression and collar. Fine warm brown
-      contours. Readable at 80px. No text or border.
+    art_style: slime_common_art_style 1.5.0
 combat_side_reference:
   path: character-mire-staff-combat-side-v1.png
   sha256: d77968d84738cf05ad8052a2933ac2c47e76339d1edc758c9980e811c9640f26
@@ -100,6 +36,7 @@ combat_side_reference:
   provenance:
     generator: ImageGen
     status: user_approved
+    input_four_directions_sha256: ca7d0e9d6c1bcc2b874c6e01da627e0ee9617e30c2bf222dba6e8841737a7a61
     references:
     - character-mire-four-directions-v1.png
     - ../../archive/none-player-legacy-20261210/character-mire/character-mire-staff-combat-side-v1.png
