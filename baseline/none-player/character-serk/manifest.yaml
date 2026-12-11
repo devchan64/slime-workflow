@@ -8,7 +8,7 @@ body_proportion_reference:
   metadata: ../../mannequin/male-muscular-body-four-directions-6.7heads-v1.yaml
 four_directions_reference:
   path: character-serk-four-directions-v1.png
-  sha256: 215e63c011de08f53f4631f0e9030b4015025d79ad87bddc019d8db6ddda810e
+  sha256: 597af463cda3177e9efa3ddc35267d40520da049d99a4e1af8c2e8f0556fa53f
   width: 1254
   height: 1254
   provenance:
@@ -16,12 +16,9 @@ four_directions_reference:
     status: user_approved
     references:
     - ../../mannequin/male-muscular-body-four-directions-6.7heads-v1.png
-    generation_prompt: Enlarge the entire head by 8 percent on these four adult character
-      views. Keep the position of chin, feet, all joints and body the same; slightly
-      expand cranium UPWARD and sidewards, leaving top margin (allow a bit more white
-      margin around each full figure). Keep the precise face identity, outfit, adult
-      sturdy proportions and all existing weapon-free four directions. Match exact
-      square framing, no writing.
+    generation_prompt: Reduce the entire head in all four views by 5 percent around
+      the neck junction. Match the 6.7-head male muscular mannequin and preserve the
+      character, costume, body, stance and layout.
     iterations:
     - sha256: 750bea4fd63bcb477f37bb32654f3e9f7ea7339c7d56787781680adec671a706
       prompt: Edit this square wooden mannequin directly, painting human skin and
@@ -69,33 +66,21 @@ four_directions_reference:
         around each full figure). Keep the precise face identity, outfit, adult sturdy
         proportions and all existing weapon-free four directions. Match exact square
         framing, no writing.
+      selected: false
+    - sha256: 597af463cda3177e9efa3ddc35267d40520da049d99a4e1af8c2e8f0556fa53f
+      prompt: Reduce the entire head in all four views by 5 percent around the neck
+        junction. Match the 6.7-head male muscular mannequin and preserve the character,
+        costume, body, stance and layout.
       selected: true
+    art_style_version: 1.5.0
+    edit_source_sha256: 411b91fc775f7f0a4266a6361a51fde95b8ddee7dff2d22053de22cfbecdeb6b
   review:
-    front_landmarks_y_px:
-      estimated_crown: 23
-      chin: 113
-      sole: 599
-      estimated_knee: 420
-    estimated_heads: 6.4
+    estimated_heads: 6.9
     mannequin_heads: 6.7
-    width_percent:
-      shoulder: 37.2
-      pelvis: 24.5
-      one_thigh: null
-    mannequin_width_percent:
-      shoulder: 33.6
-      pelvis: 24.2
-      one_thigh: 12.8
-    knee_from_crown_percent: 68.9
-    measurement_note: 의복 포함 정면 실루엣. 분리가 불가능한 부위는 null. 신발 굽과 추정 정수리로 인한 오차가 있다.
-    first_pass:
-      estimated_crown: 22
-      chin: 98
-      sole: 591
-      estimated_heads: 7.5
+    measurement_note: 정면 머리카락 최상단부터 턱끝까지를 기준으로 한 근삿값. 같은 전신 높이에서 마네킨과 나란히 비교한 뒤 채택.
 face_reference:
   path: character-serk-face-front-square-v1.png
-  sha256: ee1c5f2ffc361302d4359e36cf6c2576fe9133a595589922e3290e0479003f8f
+  sha256: 8305c58c2ecf3abe9e087eaa946b5cf201dd8e13733d449f1ce6efc589d241e2
   width: 1254
   height: 1254
   provenance:
@@ -103,11 +88,12 @@ face_reference:
     status: user_approved
     references:
     - character-serk-four-directions-v1.png
-    generation_prompt: Create one square 2D painted fantasy dialogue portrait of the
-      same person in the front view of this sheet. Direct front centered at eye level.
-      Full hair with margin, face, collar and upper shoulders on warm ivory. Accurately
-      retain age, build, eyes, hair, skin tone, expression and collar. Fine warm brown
-      contours. Readable at 80px. No text or border.
+    generation_prompt: Create a square front-facing dialogue portrait of Serk from
+      the approved full-body sheet. Use the previous portrait for framing. Match the
+      cropped hair, angular brows, broad jaw, curved leather neck binding, shoulder
+      guards and horizontal chest bands.
+    framing_reference_sha256: ee1c5f2ffc361302d4359e36cf6c2576fe9133a595589922e3290e0479003f8f
+    art_style_version: 1.5.0
 combat_side_reference:
   path: character-serk-two-handed-axe-combat-side-v1.png
   sha256: ac1f78730cda2458727e8317437d7d859c6fd2b75181e35561ee174ad7cfd0c6

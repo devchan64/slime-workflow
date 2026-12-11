@@ -8,7 +8,7 @@ body_proportion_reference:
   metadata: ../../mannequin/female-body-four-directions-6.7heads-v1.yaml
 four_directions_reference:
   path: character-seorin-four-directions-v1.png
-  sha256: 49fff80a80221967deee22c3f85a93f7cfe5ead2ce3bd1b83debbe2143f14620
+  sha256: 3c81a0f854e322511396c3cdb864a4baddce0fdf4d7f98c28869b56855ad2581
   width: 1254
   height: 1254
   provenance:
@@ -16,15 +16,10 @@ four_directions_reference:
     status: user_approved
     references:
     - ../../mannequin/female-body-four-directions-6.7heads-v1.png
-    generation_prompt: Make a proportion correction to image 1 using mannequin image
-      2. Current anatomical head length 77px, target 86px; enlarge the whole head
-      including skull width, facial features and jaw by 11% in ALL four views. NOT
-      more hair volume. Keep skull crown and boot soles approximately fixed; lower
-      chin, shoulder line and elbow positions accordingly. Weighty limbs and same
-      shoulder-to-height and pelvis-to-height ratios as mannequin. Maintain individual
-      facial identity, colors, outfit, 2x2 correct directions and square canvas. Leave
-      visible white margin above hair in every panel, including any headband. Feet
-      fully visible. Exact 2D hand-painted game art. No guides or text.
+    generation_prompt: Reduce the entire head including face, hair and bun across
+      all four views by 11 percent around the neck junction, using the female basic
+      6.7-head mannequin. Preserve character identity, costume, body dimensions and
+      pose.
     iterations:
     - sha256: e8d8fb52e2bfc58fd2bc24fee7516ac8479e2cf61fbbc40b79d0d2b0a682400b
       prompt: Edit this square wooden mannequin directly, painting human skin and
@@ -49,33 +44,21 @@ four_directions_reference:
         colors, outfit, 2x2 correct directions and square canvas. Leave visible white
         margin above hair in every panel, including any headband. Feet fully visible.
         Exact 2D hand-painted game art. No guides or text.
+      selected: false
+    - sha256: 3c81a0f854e322511396c3cdb864a4baddce0fdf4d7f98c28869b56855ad2581
+      prompt: Reduce the entire head including face, hair and bun across all four
+        views by 11 percent around the neck junction, using the female basic 6.7-head
+        mannequin. Preserve character identity, costume, body dimensions and pose.
       selected: true
+    art_style_version: 1.5.0
+    edit_source_sha256: 3298a22d1f23aa7cff01a032bd306aecc59a968982b0f73114516d926fb1c48e
   review:
-    front_landmarks_y_px:
-      estimated_crown: 17
-      chin: 105
-      sole: 589
-      estimated_knee: null
-    estimated_heads: 6.5
+    estimated_heads: 6.8
     mannequin_heads: 6.7
-    width_percent:
-      shoulder: 24.3
-      pelvis: null
-      one_thigh: null
-    mannequin_width_percent:
-      shoulder: 24.6
-      pelvis: 23.0
-      one_thigh: 9.5
-    knee_from_crown_percent: null
-    measurement_note: 의복 포함 정면 실루엣. 분리가 불가능한 부위는 null. 신발 굽과 추정 정수리로 인한 오차가 있다.
-    first_pass:
-      estimated_crown: 15
-      chin: 92
-      sole: 588
-      estimated_heads: 7.4
+    measurement_note: 머리카락 최상단부터 턱끝 기준 정면 근삿값. 방향별 동일 전신 높이 비교 후 사용자 채택.
 face_reference:
   path: character-seorin-face-front-square-v1.png
-  sha256: 2721793664a72a6766e4b8abec222a0328d90e4a891814d878f40e05b2c61f3f
+  sha256: 59a15eb85b22b0bcd2d41e4ef162119f058e51075ad9a745bbd24655daa09289
   width: 1254
   height: 1254
   provenance:
@@ -83,8 +66,14 @@ face_reference:
     status: user_approved
     references:
     - character-seorin-four-directions-v1.png
-    generation_prompt: Create one square 2D painted fantasy dialogue portrait of the
-      same person in the front view of this sheet. Direct front centered at eye level.
-      Full hair with margin, face, collar and upper shoulders on warm ivory. Accurately
-      retain age, build, eyes, hair, skin tone, expression and collar. Fine warm brown
-      contours. Readable at 80px. No text or border.
+    generation_prompt: Redraw the approved front-view bust crop as a square dialogue
+      portrait. Preserve the face, center part, low bun, soft painted skin, muted
+      mauve coat and overlapping beige collar. Use the front crop as the sole image
+      reference.
+    art_style_version: 1.5.0
+    source_sha256: 3c81a0f854e322511396c3cdb864a4baddce0fdf4d7f98c28869b56855ad2581
+    source_crop_xyxy:
+    - 215
+    - 7
+    - 401
+    - 193
