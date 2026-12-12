@@ -15,7 +15,7 @@ merge_note: beast 중복은 현재 beast-idle-v2에 대응하는 확장판 개�
 reference_policy: 종별 실제 참조 이미지와 해시를 실행 기록에 지정한다. 원래 호출의 입력 경로·해시는 복구되지 않아 최종 시트를 원래 입력으로 추정하지 않는다.
 monsters:
   slime:
-    prompt: 'Use case: stylized-concept. Create a production game IDLE STANDING animation sprite sheet using the attached image as strict identity, materials, palette and painterly lighting reference. The same faceless translucent teal-green gelatinous blob with internal bubbles. Absolutely no eyes, mouth, face, limbs. Idle motion: small volume-conserving squish and rise, base planted.
+    prompt: 'Use case: stylized-concept. Create a production game IDLE STANDING animation sprite sheet using the attached image as strict identity, materials, palette and painterly lighting reference. The same translucent teal-green gelatinous blob with two cores maintained as a pair at the same height, resembling eyes. No actual eyes, mouth or limbs. Idle motion: small volume-conserving squish and rise, base planted.
 
       Output one square transparent PNG, precisely 4 equal columns by 4 equal rows, exactly 16 isolated full-body sprites. No text, gridlines, labels, scenery, floor or cast shadows. Genuine transparent alpha background.
 
