@@ -106,6 +106,22 @@ class FrontendReviewTests(unittest.TestCase):
         self.assertEqual(len(source_image_paths), 1)
         self.assertEqual(self.animation_metadata_path.read_bytes(), original_metadata_bytes)
 
+    def test_single_direction_action_numbered_frames(self):
+        frame = self.animation_source_data['frames'][1]
+        clip = self.animation_source_data['clips'][1]
+        self.animation_source_data.update(frames=[frame], clips=[clip])
+        clip.update(action='slash', clipId='slash.down_right')
+        for identifier in ('slash.0', 'walk.0', 'down_left.0'):
+            with self.subTest(identifier=identifier):
+                frame['frameId'] = clip['frames'][0]['frameId'] = identifier
+                self.write_source_fixture()
+                if identifier == 'slash.0':
+                    frames, _, _ = load_animation_review(self.frontend_asset_root, self.animation_metadata_path)
+                    self.assertEqual((frames[0]['frameId'], frames[0]['direction']), ('slash.0', 'down_right'))
+                else:
+                    with self.assertRaisesRegex(ValueError, '불일치'):
+                        load_animation_review(self.frontend_asset_root, self.animation_metadata_path)
+
     def test_front_right_single_direction_loads(self):
         self.animation_source_data['frames'] = [self.animation_source_data['frames'][1]]
         self.animation_source_data['clips'] = [self.animation_source_data['clips'][1]]
