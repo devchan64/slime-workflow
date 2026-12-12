@@ -7,6 +7,14 @@ from unittest.mock import patch, Mock
 from workflow.common import gpu_job_queue as queue_module
 
 class GpuJobQueueTests(unittest.TestCase):
+    def test_exclusive_gpu_workers_have_initial_memory_reservations(self):
+        # management-setup은 워커를 실행하지 않고 메모리 0인 독점 잠금만 등록한다.
+        workers = queue_module.GPU_EXCLUSIVE_SERVICES - {'management-setup'}
+        self.assertIn('qwen-image-layered', workers)
+        for service in workers:
+            with self.subTest(service=service):
+                self.assertGreater(queue_module.GPU_MEMORY_REQUIREMENTS[service], 0)
+
     def test_minimax_h3_image_uses_exclusive_confined_reservation(self):
         service = 'minimax-h3-image'
         self.assertIn(service, queue_module.GPU_EXCLUSIVE_SERVICES)

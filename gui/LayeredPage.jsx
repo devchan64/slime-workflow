@@ -89,7 +89,7 @@ function LayerInput(){
     readJob(id,{signal:controller.signal}).then(({request:r})=>{
       const bytes=Uint8Array.from(atob(r.images[0]),c=>c.charCodeAt(0));
       setFile(new File([bytes],"reference-1.png",{type:"image/png"}));setEngine(r.engine);setLayers(r.layers);setPrompt(r.prompt);setSeed(String(r.seed));
-      setNotice("작업 "+id+"의 입력을 복원했습니다.");inputBox.current?.focus();
+      setNotice(r.lightning ? "4스텝 LoRA는 폐기되어 복원한 입력은 50스텝으로 생성합니다." : "작업 "+id+"의 입력을 복원했습니다.");inputBox.current?.focus();
     }).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{
       if(!controller.signal.aborted){setRestoring(false);const url=new URL(location.href);url.searchParams.delete("restore");history.replaceState(history.state,"",url);}
     });

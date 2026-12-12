@@ -38,6 +38,7 @@ GPU_MEMORY_REQUIREMENTS['minimax-h3-i2v'] = 81920
 GPU_MEMORY_REQUIREMENTS['minimax-h3-ref2va'] = 81920
 GPU_MEMORY_REQUIREMENTS['minimax-h3-experiment'] = 81920  # H3 최초 실행 전 보수적 GPU 단독 예약.
 GPU_MEMORY_REQUIREMENTS['minimax-h3-image'] = 81920  # 이미지 모델 실측 전 단독 예약.
+GPU_MEMORY_REQUIREMENTS['qwen-image-layered'] = 64 * 1024  # 공유 가중치 약 54 GiB 기반의 실측 전 초기 예약.
 GPU_MEMORY_REQUIREMENTS['unirig-experiment'] = 32768  # 초기 실측 전 보수적 단독 예약.
 GPU_EXCLUSIVE_SERVICES = frozenset(('qwen-image-layered', 'music-minimax', 'hermes-agent', 'wan-fun-prepare', 'management-setup', 'kimodo-cache-check', 'trellis-experiment', 'pixal-experiment', 'minimax-h3-experiment', 'minimax-h3-i2v', 'minimax-h3-ref2va', 'minimax-h3-image', 'unirig-experiment', 'wan22-i2v', 'wan21-t2v', 'wan21-i2v'))
 GPU_MEMORY_REQUIREMENTS['prompt-translation'] = 32768  # 번역 후 작가 AI 의미 검토 모델을 순차 사용한다.
