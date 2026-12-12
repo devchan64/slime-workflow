@@ -1268,6 +1268,8 @@ def build_management_application(current_handler_class, current_root_path, curre
     @current_root_application.get('/management/assistant/translation/')
     @current_root_application.get('/management/frame/world-map')
     @current_root_application.get('/management/frame/world-map/')
+    @current_root_application.get('/management/frame/agent-hub')
+    @current_root_application.get('/management/frame/agent-hub/')
     @current_root_application.get('/management/frame/hermes-agent')
     @current_root_application.get('/management/frame/hermes-agent/')
     @current_root_application.get('/management/assistant/')

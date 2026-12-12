@@ -39,6 +39,7 @@ gui/ui_assets.py                  UI 파일의 명시적 경로 레지스트리
      image_borders.py            검출 경계 기반 보더 크롭
      management_log_viewer.py    공용 로그 동작
    domains/
+     agent_hub/                  협업 보드·CLI 위임·이전 호환 구현
      character_animation/        스프라이트·앵커 편집·과거 기록 호환
      kimodo/                     모션 생성·SOMA 렌더·작업 서비스
      anny/                       체형 속성·미리보기·렌더 API

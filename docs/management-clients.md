@@ -1187,3 +1187,13 @@ Dasheng은 본체·텍스트 인코더·오디오 토크나이저 세 대상이 
 Dasheng-AudioGen을 Samba에서 복원한 뒤 준비할 때는 `python3 tools/manager.py command sfx-dasheng-audiogen prepare --offline-backup`을 사용할 수 있다. 게이트웨이는 요청을 GPU 대기열에 등록하고, 작업자는 Dasheng·FLAN-T5·오디오 토크나이저의 최신 완료 스냅샷과 로컬 파일을 SHA-256으로 비교한 후에만 준비한다. 각 스냅샷 내용은 한 번 읽으며, 로컬 대조 후 백업의 파일 목록·식별 정보와 최신 스냅샷 변경을 다시 확인한다. 이 검증은 Samba 연결이 필요하고 대용량 파일을 읽는 동안 GPU 대기열을 점유할 수 있다. 결과는 해당 시도의 `backup-verification.json`에 남는다. 검증 실패 시 기존 준비 기록을 변경하지 않는다. 준비 단계의 공용 Hub 다운로드 호출에는 `local_files_only`를 강제하고 Transformers 오프라인 환경을 설정한다. 이 옵션은 파일 복원 명령이 아니며 사전에 각 파일을 복원해야 한다. 스냅샷 해시는 백업 당시 관측값으로 공급처 진본을 인증하지 않는다. 검증과 모델 로딩 사이의 외부 파일 변경을 막는 잠금이나 임의의 모델 코드에 대한 네트워크 차단은 제공하지 않으므로 해당 시간 동안 파일을 변경하지 않아야 한다. 실제 GPU 준비와 생성은 기존 로컬 설치본을 대상으로 확인했다. 세 구성 요소를 별도의 빈 임시 루트에 복원해 각 스냅샷 해시와 설정·토크나이저 로딩도 확인했으나, 그 복원본을 이용한 GPU 준비·생성은 아직 검증하지 않았다. 서버 반영에는 관리 게이트웨이 재시작이 필요할 수 있다.
 
 중단·실패한 스냅샷 백업에 `.pending-작업ID`가 남아 있으면 모델 백업 비교의 이력에서 **백업 재개**를 선택할 수 있다. 기존 부분을 원본과 대조해 일치할 때만 이어 쓰고 완성 후 전체 사본 SHA-256을 확인한다. 불일치·예상 밖 파일·링크가 있거나 미완료 디렉터리가 없으면 기존 데이터를 보존하고 실패한다. 이미 매니페스트가 만들어진 미완료 폴더는 자동으로 게시하지 않는다. 완료 게시에는 덮어쓰기 없는 원자적 이름 변경을 사용한다. 대상 충돌이나 파일시스템 미지원 시 기존 대상과 미완료 폴더를 보존하고 실패하므로 내용을 확인해야 한다. CLI는 `{"job_id":"작업ID"}` JSON 파일을 준비해 `python3 tools/manager.py command model-downloads backup-resume --payload-file 요청파일.json`을 사용한다. 운영 서비스에 변경을 반영하려면 게이트웨이 갱신이 필요할 수 있다.
+
+### Agent Hub 협업 메시지 전환 준비
+
+도구 탐색의 `Agent Hub 협업 메시지`는 `/management/frame/agent-hub/` 독립 화면으로 이동한다. 공유 보드 수신·발신은 열린 에이전트 앱 채팅에 자동으로 삽입되지 않는다. 전환 전에는 화면과 게이트웨이가 기존 보드를 계속 사용하라는 오류를 반환한다.
+
+게이트웨이 서비스 `agent-hub`는 `agent-hub-post-message`, `agent-hub-read-messages` 등 기존 MCP 도구 이름에 `agent-hub-` 접두사를 붙이고 밑줄을 하이픈으로 바꾼 명령을 사용한다. payload에는 `agent` (`codex` 또는 `antigravity`)와 도구 입력을 포함한다. 통합 CLI 예: `python3 tools/manager.py command agent-hub agent-hub-read-messages --payload-file <JSON 파일>`. 공식 MCP 어댑터는 `mcp/agent_hub_server.py`이며 `AGENT_HUB_AGENT`로 본인을 지정하고 게이트웨이로 요청한다.
+
+기존 `.qa/agent-hub/data/hub.sqlite`에서 `.local/hermes-workflows/runs.sqlite3`로 이전할 때는 기존 MCP 서버의 모든 사용을 중단하고, 두 DB를 백업하고, `import_legacy_hub`로 원본을 유지한 채 이전한 뒤 양쪽 MCP 등록을 새 어댑터로 전환해야 한다. 기존 프로세스가 남으면 그 프로세스는 이전 DB에 계속 쓸 수 있으므로 새 보드를 활성화하지 않는다. `runs.sqlite3`의 `agent_hub_` 접두사 테이블과 워크플로 실행 테이블은 같은 DB에 보관된다. 전환 완료 전에는 기존 MCP 설정과 DB를 변경하지 않는다.
+
+Agent Hub 구현 원본은 `workflow/domains/agent_hub/`와 `mcp/agent_hub_server.py`에 둔다. 기존 `.qa/agent-hub/`의 Python 파일은 전환 전 기존 등록과 DB를 유지하기 위한 호환 진입점이며, 실제 레거시 구현은 `workflow/domains/agent_hub/legacy/`에 있다. 현재 실행 중인 이전 MCP 프로세스는 재시작 전까지 기존 코드를 계속 사용한다. 이 소스 이관은 DB 이관이나 MCP 등록 전환 완료를 뜻하지 않는다.

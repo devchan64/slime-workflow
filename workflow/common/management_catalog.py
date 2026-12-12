@@ -13,13 +13,14 @@ MANAGEMENT_FRAME_IDENTIFIER_VALUES={}
 MINIMAX_IMAGE_PROFILES = {'character': '캐릭터', 'expression': '표정', 'prop': '소품', 'vegetation': '식생', 'billboard': '빌보드 가이드', 'seamless': '심리스 타일'}
 NATIVE_MANAGEMENT_APPLICATIONS=frozenset(('mannequin-generator','character-generator','model-management','dwpose-generator','wan22-animate2-generator','kimodo-generator','wan22-vace-generator','wan22-fun-control-generator','billboard-generator','effect-editor','asset-editor','building-editor','world-map','vegetation-generator','prop-generator','building-generator','sfx-dasheng-audiogen','music-heartmula','qwen-21-circular-generator','qwen-21-generator','expression-generator','map-review','writer-agent','sprite-sheet-editor'))
 NATIVE_MANAGEMENT_APPLICATIONS = NATIVE_MANAGEMENT_APPLICATIONS | {'prompt-translation'}
-NATIVE_MANAGEMENT_APPLICATIONS = NATIVE_MANAGEMENT_APPLICATIONS | {'hermes-agent'}
+NATIVE_MANAGEMENT_APPLICATIONS = NATIVE_MANAGEMENT_APPLICATIONS | {'hermes-agent', 'agent-hub'}
 NATIVE_MANAGEMENT_APPLICATIONS = NATIVE_MANAGEMENT_APPLICATIONS | {'wan22-i2v-generator','minimax-h3-i2v-generator'}
 NATIVE_MANAGEMENT_APPLICATIONS = NATIVE_MANAGEMENT_APPLICATIONS | {'minimax-h3-image-generator', 'minimax-h3-building-generator', 'minimax-h3-mannequin-generator'}
 NATIVE_MANAGEMENT_APPLICATIONS = NATIVE_MANAGEMENT_APPLICATIONS | {'minimax-h3-ref2va-generator'}
 NATIVE_MANAGEMENT_APPLICATIONS = NATIVE_MANAGEMENT_APPLICATIONS | {'wan21-t2v-generator','wan21-i2v-generator'}
 LEGACY_PAGE_IDENTIFIER_VALUES={'map-review':'map-review-iseulon','animation-2':'animation-1','animation-3':'animation-1'}
 REACT_REVIEW_PATHS = {"kimodo-generator": "/management/frame/kimodo-generator/", "asset-editor": "/management/frame/asset-editor/", "sprite-sheet-editor": "/management/frame/sprite-sheet-editor/", "effect-editor": "/management/frame/effect-editor/", "building-editor": "/management/frame/building-editor/", "map-review": "/management/frame/map-review/", "wan22-fun-control-generator":"/management/frame/wan22-fun-control-generator/", "wan22-vace-generator":"/management/frame/wan22-vace-generator/", "wan22-animate2-generator":"/management/frame/wan22-animate2-generator/", "writer-agent":"/management/frame/writer-agent/", "music-heartmula": "/management/frame/music-heartmula/", "sfx-dasheng-audiogen": "/management/frame/sfx-dasheng-audiogen/", "dwpose-generator": "/management/frame/dwpose-generator/", "hermes-agent": "/management/frame/hermes-agent/", "model-management": "/management/frame/model-management/", "world-map": "/management/frame/world-map/", "prompt-translation": "/management/frame/prompt-translation/"}
+REACT_REVIEW_PATHS['agent-hub'] = '/management/frame/agent-hub/'
 REACT_REVIEW_PATHS['minimax-h3-i2v-generator'] = '/management/frame/minimax-h3-i2v-generator/'
 REACT_REVIEW_PATHS['minimax-h3-ref2va-generator'] = '/management/frame/minimax-h3-ref2va-generator/'
 REACT_REVIEW_PATHS['minimax-h3-mannequin-generator'] = '/management/frame/minimax-h3-mannequin-generator/'
@@ -59,6 +60,7 @@ DEFAULT_PAGE_RECORDS=(
     {'id':'mannequin-generator','label':'Qwen 2.1 마네킨 생성기','path':'/mannequin-generator/','category':'image-generation','uiMode':'archive','description':'관절 신체·피부·기본복·얼굴 기준 후보 생성 · 마네킨 전용 이력'},
     {'id':'character-generator','label':'Qwen 2.1 캐릭터 이미지 생성기','path':'/character-generator/','category':'image-generation','uiMode':'archive','description':'공용 화풍 v1.5.0 원문 · 캐릭터 외관 예시 · Qwen 이력 공유'},
     {'id':'qwen-21-generator','label':'Qwen 2.1 이미지 생성기','path':'/image-generation-21/','category':'image-generation','uiMode':'archive','description':'공용 화풍 v1.5.0 기본 적용 · 투명 배경·참조 이미지 선택'},
+    {'id':'agent-hub','label':'Agent Hub 협업 메시지','path':REACT_REVIEW_PATHS['agent-hub'],'category':'writer-agent','uiMode':'react','description':'Codex·Antigravity 공유 보드 메시지'},
     {'id':'hermes-agent','label':'헤르메스','path':REACT_REVIEW_PATHS['hermes-agent'],'category':'writer-agent','uiMode':'react','description':'운영 대화 · 설계 문서 조회 · 변경 제안과 적용'},
     {'id':'prompt-translation','label':'프롬프트 번역','path':REACT_REVIEW_PATHS['prompt-translation'],'category':'writer-agent','uiMode':'react','description':'한국어 프롬프트 번역 · 작업 이력과 결과 검토'},
     {'id':'expression-generator','label':'Qwen 2.1 표정 생성기','path':'/expression-generator/','category':'image-generation','uiMode':'archive','description':'Qwen 2.1 · AU 표정 39종 · 참조 1~3장'},

@@ -204,6 +204,7 @@ def create_management_runtime(writer_workspace_config=None):
         current_hermes_service = HermesServiceManager(document_service=hermes_document_service)
         current_chat_dispatcher_stop = current_hermes_service.start_chat_queue_dispatcher()
         service_binding_records['hermes-agent'] = bind_stored_management_service(current_hermes_service.handle_hermes_request, current_hermes_service.hermes_storage_root)
+        service_binding_records['agent-hub'] = ManagementServiceBinding(handle_model_download_request, Path(__file__).resolve().parents[2] / '.local/hermes-workflows', reject_model_download_folder)
         for current_flux_profile in FLUX_IMAGE_PROFILE_RECORDS:
             current_flux_manager = FluxImageGenerationManager(current_flux_profile)
             service_binding_records[current_flux_profile] = bind_stored_management_service(current_flux_manager.handle_image_request, current_flux_manager.job_storage_root)

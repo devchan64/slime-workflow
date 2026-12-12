@@ -1,3 +1,4 @@
+import AgentHubPanel from "./AgentHubPanel.jsx";
 import FunControlHistoryPage from "./FunControlHistoryPage.jsx";
 import VaceHistoryPage from "./VaceHistoryPage.jsx";
 import AnimateHistoryPage from "./AnimateHistoryPage.jsx";
@@ -1124,6 +1125,7 @@ function App() {
     </main>
 }
 const pages = {
+  "/management/frame/agent-hub": AgentHubPanel,
   "/management/frame/kimodo-generator": KimodoPage,
   "/management/frame/kimodo-history": KimodoHistoryPage,
   "/management/assistant/qwen-archive": QwenArchive,

@@ -118,6 +118,11 @@ HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-city-source',)
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-city-proposal','hermes-building-proposal')
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-audio-resume-preview','hermes-audio-resume-submit','hermes-audio-resume-receipt')
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-translation-resume-preview','hermes-translation-resume-submit','hermes-translation-resume-receipt')
+from workflow.domains.agent_hub.service import HUB_COMMANDS
+AGENT_HUB_COMMAND_NAMES = tuple('agent-hub-' + name.replace('_', '-') for name in HUB_COMMANDS)
+MANAGEMENT_SERVICE_ROUTES['agent-hub'] = '/agent-hub'
+MANAGEMENT_SERVICE_COMMANDS['agent-hub'] = AGENT_HUB_COMMAND_NAMES
+MANAGEMENT_COMMAND_ROUTES.update({name: ('POST', '/' + name) for name in AGENT_HUB_COMMAND_NAMES})
 MANAGEMENT_SERVICE_ROUTES['hermes-agent'] = '/hermes-agent'
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-model-preparation-proposal',)
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-kimodo-resume-preview','hermes-kimodo-resume-submit','hermes-kimodo-resume-receipt','hermes-kimodo-resume-proposal')
@@ -436,6 +441,7 @@ MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-image']='MiniMax H3 Image INT8 · �
 MANAGEMENT_COMMAND_DESCRIPTIONS['wan22-i2v']='Wan 2.2 I2V 실험 · 참조 1장 · --payload-file · GPU 품질 미검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['wan21-t2v']='폐기 · Wan 2.1 T2V 기존 이력 조회 · 생성과 재개 차단'
 MANAGEMENT_COMMAND_DESCRIPTIONS['wan21-i2v']='폐기 · Wan 2.1 I2V 기존 이력 조회 · 생성과 재개 차단'
+MANAGEMENT_COMMAND_DESCRIPTIONS['agent-hub']='에이전트 협업 보드 및 CLI 대화 · --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['hermes-agent']='격리 Hermes 작업 접수·상태·이력·취소 --payload-file'
 for current_flux_profile, current_flux_values in FLUX_IMAGE_PROFILE_RECORDS.items():
     MANAGEMENT_COMMAND_DESCRIPTIONS[current_flux_profile] = 'FLUX 3 ' + current_flux_values[0] + ' 이미지 생성'
@@ -474,6 +480,25 @@ MANAGEMENT_COMMAND_DESCRIPTIONS['wan22-vace']='Wan2.2 VACE-Fun A14B BF16 · 텍�
 def execute_management_command(service_command_name, operation_command_name, command_payload_value, server_base_address=None, *, gateway_request_handler=None, service_handler_values=None):
     request_method_value,request_route_value=resolve_management_command(service_command_name,operation_command_name,command_payload_value)
     if gateway_request_handler is not None:
+        if service_command_name == 'agent-hub':
+            from pathlib import Path
+            from workflow.domains.agent_hub.service import execute_hub_command
+            from workflow.common.management_transport import send_management_json_response
+            workflow_root = Path(__file__).resolve().parents[2]
+            import sqlite3
+            hub_database = workflow_root / '.local/hermes-workflows/runs.sqlite3'
+            legacy_database = workflow_root.parent / '.qa/agent-hub/data/hub.sqlite'
+            if legacy_database.exists():
+                from contextlib import closing
+                try:
+                    with closing(sqlite3.connect(hub_database.resolve().as_uri() + '?mode=ro', uri=True)) as conn:
+                        migrated = conn.execute('SELECT 1 FROM agent_hub_migration WHERE source=?', (str(legacy_database.resolve()),)).fetchone()
+                except sqlite3.Error:
+                    migrated = None
+                if not migrated:
+                    raise ValueError('기존 Agent Hub 데이터 전환 전입니다. 기존 보드를 계속 사용하세요.')
+            result = execute_hub_command(operation_command_name.removeprefix('agent-hub-').replace('-', '_'), command_payload_value, hub_database, workflow_root.parent)
+            return send_management_json_response(gateway_request_handler, 200, result)
         if service_command_name in LICENSE_ONLY_SERVICES:
             from workflow.common.model_catalog import DEFAULT_MODEL_ROOT
             from workflow.common.model_licenses import inspect_model_licenses, license_preparation_needed
@@ -789,7 +814,7 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
             operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='폐기할 키프레임 ID 배열을 담은 JSON')
         if service_command_name=='momask' and operation_command_name=='generate':
             operation_argument_parser.add_argument('--face',action=argparse.BooleanOptionalAction,default=False,help='ANNY 얼굴 5점 포함')
-        if operation_command_name in WRITER_PAYLOAD_COMMAND_NAMES + TRANSLATION_PAYLOAD_COMMAND_NAMES + HERMES_PAYLOAD_COMMAND_NAMES or operation_command_name in ('building-review-send','building-review-read','sheet-auto','sheet-export','sheet-gif','sheet-search','sheet-image','sheet-update','capture','export-vnccs','resize','map-anchor-save','effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','asset-list','asset-register','asset-preview','asset-save','asset-save-reviewed','asset-crop-preview','asset-crop','asset-retire-preview','asset-retire','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save','building-list','building-save','building-register','building-retire','database-seed','database-status','database-sync','database-snapshot','database-restore'):
+        if operation_command_name in WRITER_PAYLOAD_COMMAND_NAMES + TRANSLATION_PAYLOAD_COMMAND_NAMES + HERMES_PAYLOAD_COMMAND_NAMES + AGENT_HUB_COMMAND_NAMES or operation_command_name in ('building-review-send','building-review-read','sheet-auto','sheet-export','sheet-gif','sheet-search','sheet-image','sheet-update','capture','export-vnccs','resize','map-anchor-save','effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','asset-list','asset-register','asset-preview','asset-save','asset-save-reviewed','asset-crop-preview','asset-crop','asset-retire-preview','asset-retire','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save','building-list','building-save','building-register','building-retire','database-seed','database-status','database-sync','database-snapshot','database-restore'):
             operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='GUI와 동일한 명령 JSON 입력 파일')
         if operation_command_name=='anchor-save':operation_argument_parser.add_argument('--document-file',type=Path,required=True)
         if operation_command_name=='anchor-load':operation_argument_parser.add_argument('id')
@@ -920,7 +945,7 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
         command_payload_value={'id':command_argument_values.id}
         if operation_command_name=='sprite-history-delete':command_payload_value['revision']=command_argument_values.revision
         if operation_command_name=='sprite-save':command_payload_value['document']=parse_management_request_json(command_argument_values.document_file.read_text())
-    if operation_command_name in WRITER_PAYLOAD_COMMAND_NAMES + TRANSLATION_PAYLOAD_COMMAND_NAMES + HERMES_PAYLOAD_COMMAND_NAMES or operation_command_name in ('building-review-send','building-review-read','sheet-auto','sheet-export','sheet-gif','sheet-search','sheet-image','sheet-update','capture','export-vnccs','resize','map-anchor-save','effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','asset-list','asset-register','asset-preview','asset-save','asset-save-reviewed','asset-crop-preview','asset-crop','asset-retire-preview','asset-retire','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save','building-list','building-save','building-register','building-retire','database-seed','database-status','database-sync','database-snapshot','database-restore'):command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text())
+    if operation_command_name in WRITER_PAYLOAD_COMMAND_NAMES + TRANSLATION_PAYLOAD_COMMAND_NAMES + HERMES_PAYLOAD_COMMAND_NAMES + AGENT_HUB_COMMAND_NAMES or operation_command_name in ('building-review-send','building-review-read','sheet-auto','sheet-export','sheet-gif','sheet-search','sheet-image','sheet-update','capture','export-vnccs','resize','map-anchor-save','effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','asset-list','asset-register','asset-preview','asset-save','asset-save-reviewed','asset-crop-preview','asset-crop','asset-retire-preview','asset-retire','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save','building-list','building-save','building-register','building-retire','database-seed','database-status','database-sync','database-snapshot','database-restore'):command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text())
     if service_command_name == 'model-downloads' and operation_command_name in ('backup-compare', 'backup-metadata', 'backup-sync', 'backup-resume', 'backup-verify', 'backup-verify-status'):
         command_payload_value = parse_management_request_json(command_argument_values.payload_file.read_text(encoding='utf-8'))
     if operation_command_name == 'preview': command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text(encoding='utf-8'))
@@ -1109,7 +1134,7 @@ def call_management_api(server_base_address, request_route_path, request_body_va
     management_request_value = urllib.request.Request(server_base_address+request_route_path, data=request_body_bytes, headers=request_header_values)
     current_request_started = time.monotonic()
     try:
-        with urllib.request.urlopen(management_request_value, timeout=180 if operation_command_name=='capture' else 30) as management_response_handle:
+        with urllib.request.urlopen(management_request_value, timeout=1230 if service_command_name == 'agent-hub' else (180 if operation_command_name=='capture' else 30)) as management_response_handle:
             response_body_text = management_response_handle.read().decode()
         return json.loads(response_body_text) if expect_json_response else response_body_text
     except urllib.error.HTTPError as management_http_error:
