@@ -17,3 +17,17 @@ export function sameBattlefieldState(previous,next){
   if(["field","status","cameraReady","spawnRegionsVisible"].some(key=>previous[key]!==next[key]) || previous.choices.length!==next.choices.length)return false;
   return previous.choices.every((row,index)=>row[0]===next.choices[index][0] && row[1]===next.choices[index][1]);
 }
+
+export function readBattlefieldMap(currentLocation){
+  const currentMapIdentifier=new URL(currentLocation).searchParams.get("map") ?? "";
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(currentMapIdentifier) ? currentMapIdentifier : "";
+}
+
+export function updateBattlefieldMap(currentLocation,currentMapIdentifier){
+  if(currentMapIdentifier!=="" && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(currentMapIdentifier))throw new Error("전장 맵 ID가 올바르지 않습니다.");
+  const currentUpdatedLocation=new URL(currentLocation);
+  if(currentMapIdentifier)currentUpdatedLocation.searchParams.set("map",currentMapIdentifier);
+  else currentUpdatedLocation.searchParams.delete("map");
+  currentUpdatedLocation.searchParams.delete("field");
+  return currentUpdatedLocation;
+}

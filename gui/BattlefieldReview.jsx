@@ -2,7 +2,7 @@ import React,{useEffect,useId,useRef,useState} from "react";
 import ConversationLink from "./ConversationLink.jsx";
 import {untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
-import {validBattlefieldState,battlefieldLoadFailed,sameBattlefieldState} from "./battlefieldState.mjs";
+import {validBattlefieldState,battlefieldLoadFailed,sameBattlefieldState,readBattlefieldMap,updateBattlefieldMap} from "./battlefieldState.mjs";
 import {restoreLostFocus} from "./restoreLostFocus.mjs";
 import {choiceLabels} from "./choiceLabels.mjs";
 
@@ -34,7 +34,7 @@ export default function BattlefieldReview(){
   const [state,setState]=useState(null),[error,setError]=useState(""),[revision,retry]=useState(0);
   const [cleanupFailed,setCleanupFailed]=useState(false);
   const [mapRecords,setMapRecords]=useState([]),[mapError,setMapError]=useState("");
-  const [selectedMap,setSelectedMap]=useState("");
+  const [selectedMap,setSelectedMap]=useState(()=>readBattlefieldMap(location.href));
   useEffect(()=>{
     const abort=new AbortController();
     fetch("/management/map-assets/battlefield-maps",{signal:abort.signal,cache:"no-store"})
@@ -119,9 +119,10 @@ export default function BattlefieldReview(){
   const defaultField=new URL(location.href);const hasField=defaultField.searchParams.has("field");defaultField.searchParams.delete("field");
   return <article className="battlefield-review"><ConversationLink/><a href={back.href}>지도 검수로 돌아가기</a><h1>전투필드 검수</h1>
     <label className="battlefield-select">전장 데이터<select value={selectedMap} onChange={event=>{
-      const url=new URL(location.href);url.searchParams.delete("field");history.replaceState(history.state,"",url);
-      setSelectedMap(event.target.value);
-    }}><option value="">공개 샘플</option>{mapRecords.map(record=><option key={record.id} value={record.id}>{record.name} · 공식 서버</option>)}</select></label>
+      const currentMapIdentifier=event.target.value;
+      history.replaceState(history.state,"",updateBattlefieldMap(location.href,currentMapIdentifier));
+      setSelectedMap(currentMapIdentifier);
+    }}><option value="">공개 샘플</option>{selectedMap && !mapRecords.some(record=>record.id===selectedMap) && <option value={selectedMap} disabled>{mapError ? "공식 맵 정보 확인 불가" : "공식 맵 정보 불러오는 중"}</option>}{mapRecords.map(record=><option key={record.id} value={record.id}>{record.name} · 공식 서버</option>)}</select></label>
     {mapError && <p role="status">공식 맵 목록을 사용할 수 없습니다: {mapError}</p>}
     {selectedMap && <p>공식 서버의 실행 중 전장 카탈로그를 표시합니다. 게임 중인 전투나 맵 저장 상태와는 별개입니다.</p>}
     {error && <BattlefieldError error={error} cleanupFailed={cleanupFailed} retryRef={retryRef} href={location.href} defaultHref={hasField ? defaultField.href : undefined} onRetry={event=>{if(retryPending.current)return;retryPending.current=true;restoreFocus.current=document.activeElement===event.currentTarget;setError("");retry(value=>value+1);}}/>}
