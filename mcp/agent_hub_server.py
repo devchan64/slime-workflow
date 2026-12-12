@@ -409,6 +409,27 @@ def delegate_peer_edit(
     return call_gateway("delegate_peer_edit", locals())
 
 
+@hub_mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,
+                                          idempotent_hint=False, open_world_hint=True))
+def create_app_chat(message: str, title: str) -> dict[str, Any]:
+    """현재 워크스페이스에 Antigravity 앱 대화를 생성하고 프로젝트 목록 등재 여부를 반환한다."""
+    return call_gateway("create_app_chat", locals())
+
+
+@hub_mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,
+                                          idempotent_hint=False, open_world_hint=True))
+def send_app_message(session_id: str, request_id: str, message: str) -> dict[str, Any]:
+    """앱 대화 UUID에 후속 메시지를 보낸다. 새 요청 UUID를 지정하고 같은 두 ID로 회신을 조회한다."""
+    return call_gateway("send_app_message", locals())
+
+
+@hub_mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False,
+                                          idempotent_hint=True, open_world_hint=False))
+def read_app_reply(session_id: str, request_id: str) -> dict[str, Any]:
+    """앱 대화 UUID와 요청 UUID에 해당하는 회신을 조회한다. pending이면 전송 없이 다시 조회한다."""
+    return call_gateway("read_app_reply", locals())
+
+
 if __name__ == "__main__":
     from unified_server import unified_mcp_server
     unified_mcp_server.run(transport="stdio")
