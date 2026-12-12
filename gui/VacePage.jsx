@@ -282,7 +282,7 @@ function VacePageContent({embedded=false,session:embeddedSession=""}={}){
       {["lightning","fighting_lightning"].includes(values.lora_mode) && <p>Lightning은 High·Low 전문가에 적용합니다. {values.lora_mode==="fighting_lightning" && "격투 LoRA는 High 전문가에 적용합니다. "}4스텝·shift 5를 사용합니다. CFG 1이 기본이며 더 높은 CFG는 실험 설정입니다. 동작 품질은 검수해야 합니다. {values.lora_mode==="fighting_lightning" && <><a href={"/management/frame/model-management/?"+new URLSearchParams({model:"wan22-fighting-lora",...(session?{session}:{})})}>격투 LoRA 준비</a> · </>}<a href={"/management/frame/model-management/?"+new URLSearchParams({model:"wan22-vace-lightning",...(session?{session}:{})})}>Lightning 준비</a></p>}
       <p>832×480 · 16fps · {invalidFrameValue || invalidFrames ? "예상 길이 계산 불가" : `${(Number(values.frames)/16).toFixed(2)}초`} · VACE-Fun A14B BF16 · Euler/FlowMatch</p>
       <SeedInput value={values.seed} max={template.maximum_seed} error={invalidSeed ? `0~${template.maximum_seed}의 정수로 입력하세요.` : ""} onChange={value=>field("seed",value===""?"":Number(value))}/>
-      </div><ActionButton type="submit" reasons={[
+      </div><ActionButton variant="primary" type="submit" reasons={[
         !generationReady(model) && "모델 준비 상태를 확인하세요.",
         invalidFrameValue && "출력 프레임의 입력 범위를 확인하세요.",
         Object.values(invalidSettings).some(Boolean) && "생성 설정의 입력 범위를 확인하세요.",

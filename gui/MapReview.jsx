@@ -410,7 +410,7 @@ export default function MapReview(){
         </div>
         <label><input type="checkbox" checked={cell.blocked} onChange={e=>editCell("blocked",e.target.checked)}/>이동 금지</label>
         {cellDirty && <p role="status">이 셀 입력은 검증 전이라 초안 자동 보관과 JSON 다운로드에 포함되지 않습니다.</p>}
-        <div className="ui-action-row"><ActionButton type="submit" reasons={[invalidMapCellHeight(cell.height) && "높이를 0~20의 정수로 수정하세요."]}>초안 검증 및 미리보기</ActionButton>{cellDirty && <button type="button" onClick={event=>{if(document.activeElement===event.currentTarget)cellFormRef.current?.focus({preventScroll:true});setCell(cellOriginal);setFeedback("셀 입력을 이전 값으로 되돌렸습니다.");}}>셀 입력 취소</button>}</div></form>}
+        <div className="ui-action-row"><ActionButton variant="primary" type="submit" reasons={[invalidMapCellHeight(cell.height) && "높이를 0~20의 정수로 수정하세요."]}>초안 검증 및 미리보기</ActionButton>{cellDirty && <button type="button" onClick={event=>{if(document.activeElement===event.currentTarget)cellFormRef.current?.focus({preventScroll:true});setCell(cellOriginal);setFeedback("셀 입력을 이전 값으로 되돌렸습니다.");}}>셀 입력 취소</button>}</div></form>}
       {recovery && <section aria-label="임시본 복구"><p>복원하지 못한 임시본을 파일로 보관하거나 삭제할 수 있습니다.</p>
         <div className="ui-action-row"><button onClick={()=>downloadDraft(recovery.map,recovery.raw)}>임시본 JSON 다운로드</button>
         <button onClick={()=>{if(window.confirm("이 탭에 보관한 "+recovery.map+" 임시본을 삭제할까요?"))discardRecovery();}}>임시본 삭제</button></div>

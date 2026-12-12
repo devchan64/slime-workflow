@@ -294,7 +294,7 @@ function GridEditor({detail,size,onSaved}){
   return <><form onSubmit={split}><fieldset disabled={!!pending} aria-describedby={pending?confirmId:undefined}><legend>원본 시트 분할</legend>
     <div><label>원본 열<input type="number" min="1" max="128" required aria-invalid={invalidColumns || undefined} aria-describedby={invalidColumns ? columnsError : undefined} value={columns} onChange={e=>setColumns(e.target.value)}/></label>{invalidColumns && <small id={columnsError}>1~128의 정수를 입력하세요.</small>}</div>
     <div><label>원본 행<input type="number" min="1" max="128" required aria-invalid={invalidRows || undefined} aria-describedby={invalidRows ? rowsError : undefined} value={rows} onChange={e=>setRows(e.target.value)}/></label>{invalidRows && <small id={rowsError}>1~128의 정수를 입력하세요.</small>}</div>
-    <ActionButton type="submit" reasons={[!size && "원본 이미지가 열리면 나눌 수 있습니다.",(invalidColumns || invalidRows) && "원본 열과 행을 확인하세요.",invalidGrid && "최대 128프레임이며 각 셀은 최소 1픽셀이어야 합니다."]}>프레임 나누기</ActionButton>
+    <ActionButton variant="primary" type="submit" reasons={[!size && "원본 이미지가 열리면 나눌 수 있습니다.",(invalidColumns || invalidRows) && "원본 열과 행을 확인하세요.",invalidGrid && "최대 128프레임이며 각 셀은 최소 1픽셀이어야 합니다."]}>프레임 나누기</ActionButton>
     {error && <p role="alert">{error}</p>}</fieldset></form>
     {pending && <GridReplaceConfirmation dimensions={pending.key} returnFocus={changeTrigger.current} descriptionId={confirmId} onConfirm={()=>{setGrid(pending);setPending(null);}} onCancel={()=>setPending(null)}/>}
     {grid && <FrameEditor key={grid.key+"/"+grid.revision} frames={grid.frames} image={detail.image} original={detail} onSaved={onSaved}/>}</>;
@@ -346,7 +346,7 @@ function AutoCrop({image,size,onApply,initialCropPadding=30}){
   return <details><summary>자동 크롭{invalidPadding && " · 입력 확인 필요"}</summary><form onSubmit={detect}><fieldset disabled={busy} aria-describedby={busy?busyId:undefined}><legend className="generator-visually-hidden">자동 크롭 입력</legend>
     <div><label>상하좌우 최소 여백 (px)<input type="number" min="0" max="500" required aria-invalid={invalidPadding || undefined} aria-describedby={invalidPadding ? paddingErrorId : undefined} value={padding}
       onChange={e=>{setPadding(e.target.value);setCandidate(null);setError("");}}/></label>{invalidPadding && <small id={paddingErrorId}>0~500의 정수를 입력하세요.</small>}</div>
-    <ActionButton type="submit" buttonRef={detectButton} reasons={[!size && "원본 이미지가 열리면 크롭 후보를 검출할 수 있습니다.",invalidPadding && "최소 여백을 확인하세요."]}>크롭 후보 검출</ActionButton></fieldset></form>
+    <ActionButton variant="primary" type="submit" buttonRef={detectButton} reasons={[!size && "원본 이미지가 열리면 크롭 후보를 검출할 수 있습니다.",invalidPadding && "최소 여백을 확인하세요."]}>크롭 후보 검출</ActionButton></fieldset></form>
     {busy && <p id={busyId} role="status">크롭 후보를 검출하고 있습니다.</p>}
     {error && <p role="alert">{error}</p>}
     {candidate && <><svg viewBox={`0 0 ${size.width} ${size.height}`} style={{width:"100%",maxWidth:size.width}} aria-label="크롭 후보 영역">

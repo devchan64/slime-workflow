@@ -173,7 +173,7 @@ export default function TranslationPage({embedded=false,session:embeddedSession=
       {termsError && <p id={termsErrorId} role="alert">{termsError}</p>}
       <p><PromptWordCount text={text} final/></p>
       <TranslationEvidence source={text} call={callHermes}/>
-      <ActionButton reasons={[!text.trim() && "번역할 한국어 원문을 입력하세요."]} onClick={review}>번역 요청 검토</ActionButton></div></GeneratorSectionCard>
+      <ActionButton variant="primary" reasons={[!text.trim() && "번역할 한국어 원문을 입력하세요."]} onClick={review}>번역 요청 검토</ActionButton></div></GeneratorSectionCard>
       <div ref={historyRegion} aria-label="번역 이력"><GeneratorHistory card allowPriority toggleResult onSelectedDeleted={(id,message)=>{if(job===id){setJob("");setRecord(null);}setNotice(message);setHistoryRevision(v=>v+1);}} key={historyRevision} service={service} statusCommand="translation-status" readJobWithSignal={readJob} resultId={job} openResult={id=>{setRecord(null);setJob(id);}} onCloseResult={()=>{setJob("");setRecord(null);}} restore={restore} footer={<HistoryCleanup allowSelected={false} key={job+"/"+(record?.status?.status || "")} service={service} job={job} state={record?.status?.status} onDeleted={message=>{setJob("");setRecord(null);setNotice(message);setHistoryRevision(v=>v+1);}}/>} renderResult={id=><TranslationHistoryResult key={id} id={id}/>}/></div>
     </fieldset>
     {pending && <section ref={reviewRef} tabIndex={-1} className="translation-request-review" aria-label="번역 요청 확인"><h2>번역 요청 확인</h2><GpuQueueSummary/>

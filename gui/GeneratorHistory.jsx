@@ -76,6 +76,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
   const searchRef=useRef(null);
   const inputReviewRef=useRef(null);
   const [filter,setFilter]=useState("");
+  const appliedCondition = filter ? <>작업 ID ‘<span style={{overflowWrap:"anywhere"}}>{filter}</span>’</> : "전체 이력";
   const [pageSize,setPageSize]=useState(10);
   const [selected,setSelected]=useState(null);
   const [job,setJob]=useState(null);
@@ -185,7 +186,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
       },50);}
     }
   }
-  async function list(offset, search, size=pageSize) {
+  async function list(offset, search, size=pageSize, pageAction="") {
     if(search && !/^[A-Za-z0-9_-]+$/.test(search))throw new Error("작업 ID 검색에는 영문, 숫자, 하이픈(-), 밑줄(_)만 사용할 수 있습니다.");
     cancelLookup();
     const payload={limit:size,offset,query:search};
@@ -208,7 +209,8 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
     } catch(problem) {
       if(request.superseded)return;
       const message=timedOut ? "이력 조회 시간이 초과됐습니다." : requestErrorMessage(problem);
-      throw new Error(message+(page ? page.records.length ? selected ? " · 이전 이력과 선택을 유지합니다." : " · 이전 이력을 유지합니다." : " · 이전 조회에서 이력이 없었습니다." : "")+(/다시 (시도|조회|확인)하세요[.!]?/.test(message) ? "" : " 다시 조회하세요."));
+      const retryHint=pageAction ? ` ${Math.floor(offset/size)+1}페이지로 이동하려면 ‘${pageAction}’를 다시 누르세요.` : /다시 (시도|조회|확인)하세요[.!]?/.test(message) ? "" : " 다시 조회하세요.";
+      throw new Error(message+(page ? page.records.length ? selected ? " · 이전 이력과 선택을 유지합니다." : " · 이전 이력을 유지합니다." : " · 이전 조회에서 이력이 없었습니다." : "")+retryHint);
     } finally {clearTimeout(timeout);if(listRequest.current===request)listRequest.current=null;}
   }
   function deleted(id,message) {
@@ -278,19 +280,19 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
       <button type="button" onClick={submitHistoryQuery}>{busy?"조회 중…":page && query.trim()===filter?"이력 새로고침":"이력 조회"}</button>
       {(query || filter) && <button type="button" onClick={()=>{setQuery("");perform(()=>list(0,"")).then(()=>requestAnimationFrame(()=>{if(document.activeElement===document.body)searchRef.current?.focus();}));}}>검색 초기화</button>}
     </div>
-      {error && (!selected || errorScope!=="input") && <p id={searchErrorId} role="alert">{error}</p>}
+      {error && errorScope!=="pagination" && (!selected || errorScope!=="input") && <p id={searchErrorId} role="alert">{error}</p>}
       {!page && !busy && !error && !resultId && <p>이력 조회를 눌러 작업 목록을 확인하세요.</p>}
       {resultId && resultLookup?.id===resultId && resultLookup.loading && <p role="status">선택한 작업을 이력에서 찾고 있습니다.</p>}
       {resultId && manualExpanded.current===resultId && resultLookup?.id===resultId && resultLookup.error && <section ref={resultPanelRef} tabIndex={-1} className="history-action-detail" aria-label="이력 밖 선택 결과"><p role="alert">{resultLookup.error}</p><button type="button" onClick={retryResultLookup}>이력에서 다시 찾기</button>{toggleResult && <button type="button" onClick={()=>{onCloseResult?.();requestAnimationFrame(()=>restoreLostFocus(document,detailsRef.current?.querySelector('summary')));}}>결과 접기</button>}{renderResult?.(resultId,()=>{onCloseResult?.();requestAnimationFrame(()=>restoreLostFocus(document,detailsRef.current?.querySelector('summary')));})}</section>}
       {resultId && manualExpanded.current===resultId && resultLookup?.id===resultId && !resultLookup.loading && !resultLookup.error && page && !page.records.some(record=>record.id===resultId) && <section ref={resultPanelRef} tabIndex={-1} className="history-action-detail" aria-label="이력 범위 밖 선택 결과"><p>선택한 작업이 현재 이력 검색 또는 페이지 범위 밖에 있습니다.</p>{toggleResult && <button type="button" onClick={()=>{onCloseResult?.();requestAnimationFrame(()=>restoreLostFocus(document,detailsRef.current?.querySelector('summary')));}}>결과 접기</button>}{renderResult?.(resultId,()=>{onCloseResult?.();requestAnimationFrame(()=>restoreLostFocus(document,detailsRef.current?.querySelector('summary')));})}</section>}
       {!openResult && expanded && page && !page.records.some(record=>record.id===expanded) && <section className="history-action-detail" aria-label="이력 범위 밖 선택 결과"><p>선택한 작업이 현재 이력 검색 또는 페이지 범위 밖에 있습니다.</p><button type="button" onClick={()=>{setExpanded(null);requestAnimationFrame(()=>restoreLostFocus(document,searchRef.current));}}>결과 닫기</button>{renderResult?.(expanded)}</section>}
       {page && <>
-        {busy && !busyInSelection ? <p role="status">이력 조회 중입니다. {page.records.length ? "아래는 이전 조회 결과입니다." : "이전 조회에서 표시할 이력이 없었습니다."}</p> : query.trim()!==filter && <p role="status">검색어가 변경되었습니다. {page.records.length ? "아래는 이전 조회 결과입니다." : "이전 조회에서 표시할 이력이 없었습니다."} 이력 조회를 눌러 적용하세요.</p>}
+        {busy && !busyInSelection ? <p role="status">이력 조회 중입니다. 마지막 조회 조건은 {appliedCondition}입니다.</p> : query.trim()!==filter && <p role="status">현재 목록의 조회 조건은 {appliedCondition}입니다. 변경한 검색어를 적용하려면 이력 조회를 누르세요.</p>}
         {externalResultId && !page.records.some(record=>record.id===externalResultId) && <p role="status">열린 작업 결과는 현재 이력 검색 또는 페이지 범위 밖에 있습니다.</p>}
         {externalResultId && selected && selected.id!==externalResultId && <p role="status">아래 열린 결과는 현재 선택한 이력과 다른 작업입니다.</p>}
         <p role="status">총 {page.total}건 · 이번 조회 {page.records.length}건</p>
         {summaryNotice && <p role="status">{summaryNotice}</p>}
-        {page.records.length===0 && !error && !(busy && !busyInSelection) && query.trim()===filter && <p>{filter ? (emptySearchMessage || emptyMessage || "검색 조건에 맞는 이력이 없습니다. 검색 조건을 바꾸거나 초기화하세요.") : (emptyMessage || "조회된 이력이 없습니다. 작업을 생성하면 이력이 표시됩니다.")}</p>}
+        {page.records.length===0 && !error && !(busy && !busyInSelection) && query.trim()===filter && <p>{filter ? <>{appliedCondition} 검색 결과가 없습니다. {emptySearchMessage || "전체 이력으로 돌아가려면 검색 초기화를 누르세요."}</> : (emptyMessage || "조회된 이력이 없습니다. 작업을 생성하면 이력이 표시됩니다.")}</p>}
         <div className="generator-history-list">{page.records.map(record=><div className="generator-history-item" data-history-id={record.id} key={record.id}>
           <div className="generator-history-select">
             <HistoryImage key={record.id} service={service} record={record} summary={summaries[record.id]} unavailable={Boolean(summaryNotice)} revision={summaryVersion}/><span className="history-card-content"><span className="history-card-heading"><JobStatus state={record.recorded_status}/>{recordedTime(record.id) && <span>{recordedTime(record.id)}</span>}</span>{historyInputSummary(summaries[record.id],service).length>0 && <span className="history-card-summary">{historyInputSummary(summaries[record.id],service).join(" · ")}</span>}{record.recorded_status==="completed" && videoServices.has(service) && !["dwpose","kimodo"].includes(service) && /^[a-f0-9]{32}$/.test(summaries[record.id]?.image_attempt || "") && <VideoFileSize inline url={`/${service}/jobs/${encodeURIComponent(record.id)}/attempts/${summaries[record.id].image_attempt}/preview.mp4`}/>}</span>
@@ -311,7 +313,8 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
             {renderResult && <div tabIndex={-1} aria-label={"선택 이력의 작업 결과 · "+record.id} className="history-action-detail history-inline-result">{renderResult(record.id,()=>setExpandedIds(current=>{const next=new Set(current);next.delete(record.id);return next;}))}</div>}
           </section>}
         </div>)}</div>
-        <HistoryPagination page={page} query={query} filter={filter} pageSize={pageSize} hintId={paginationHintId} onPage={offset=>perform(()=>list(offset,filter))}/>
+        {error && errorScope==="pagination" && <p className="history-page-error" role="alert">{error}</p>}
+        <HistoryPagination page={page} query={query} filter={filter} pageSize={pageSize} hintId={paginationHintId} onPage={offset=>perform(()=>list(offset,filter,pageSize,offset>page.offset ? "다음 이력 페이지" : "이전 이력 페이지"),"pagination")}/>
       </>}
     </fieldset>
     {footer && <div className="generator-section-card-body">{footer}</div>}
