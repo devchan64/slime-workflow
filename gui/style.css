@@ -522,9 +522,12 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .map-review p {word-break:keep-all;overflow-wrap:anywhere}
 .map-review > h1 {font-size:1.5rem;line-height:1.3}
 .map-review fieldset {min-width:0;margin:0;padding:.8rem;border:1px solid var(--line);border-radius:.6rem}
-.map-selection-row:not([hidden]) {display:flex;flex-wrap:wrap;align-items:end;gap:.5rem;margin-bottom:.65rem}
+.ui-select-action, .map-selection-row:not([hidden]) {display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
 .map-selection-row label {display:grid;gap:.3rem;min-width:0;flex:1 1 12rem;max-width:24rem}
-.map-selection-row select {box-sizing:border-box;width:100%;min-width:0;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem}
+.ui-select-action {max-width:36rem;}
+.ui-select-action label {display:grid;gap:4px;flex:1 1 12rem;min-width:0;margin:0;}
+.ui-select-action > button {margin:0;}
+.ui-select-action select, .map-selection-row select {box-sizing:border-box;width:100%;min-width:0;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem}
 .map-review :is(.map-cell-inspect-form,.map-cell-editor) {display:grid;gap:.65rem;box-sizing:border-box;width:100%;min-width:0;max-width:none;margin:.75rem 0 0;padding:0}
 .map-review :is(.map-cell-inspect-form,.map-cell-editor) .generator-settings-grid {min-width:0}
 .map-review :is(.map-cell-inspect-form,.map-cell-editor) .generator-settings-grid label {display:grid;gap:.3rem;min-width:0}
@@ -627,11 +630,22 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 :is(.writer-action-row,.ui-action-row) {display:flex;flex-wrap:wrap;gap:.5rem}
 .action-value-pair {display:inline-flex;align-items:center;align-self:center;gap:8px;}
 .action-value-pair output {white-space:nowrap;font-variant-numeric:tabular-nums;}
-.map-view-controls {min-width:0;overflow-wrap:anywhere}
-.map-view-controls :is(select,button) {max-width:100%}
-.map-display-options {display:flex;flex-wrap:wrap;gap:.5rem;margin:.65rem 0}
-.map-display-options label {display:flex;align-items:center;gap:.4rem;min-width:0}
-.map-display-options input[type=checkbox] {width:auto;flex:none;margin:0}
+.ui-control-panel {container:control-panel / inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;overflow-wrap:anywhere}
+.ui-control-panel :is(select,button) {max-width:100%}
+.ui-option-grid {
+  display:grid;
+  grid-template-columns:minmax(0,auto);
+  justify-content:start;
+  gap:8px;
+}
+@container control-panel (min-width:20rem) {
+  .ui-option-grid {grid-template-columns:repeat(2,minmax(0,auto));}
+}
+@container control-panel (min-width:30rem) {
+  .ui-option-grid {grid-template-columns:repeat(3,minmax(0,auto));}
+}
+.ui-option-grid label:not([hidden]) {display:flex;align-items:center;gap:8px;min-width:0;min-height:var(--control-height);margin:0}
+.ui-option-grid input[type=checkbox] {width:18px;height:18px;flex:none;margin:0}
 .battlefield-review {display:grid;gap:.65rem;padding:1rem;min-width:0;overflow-wrap:anywhere}
 .battlefield-review > a {justify-self:start}
 .battlefield-review > h1 {margin:0;font-size:1.5rem;line-height:1.3}

@@ -29,7 +29,7 @@ assert.match(html,/열 3 · 행 4 · 배치 tree/);assert.match(html,/브러시 
             script="""global.location={pathname:'/management/frame/field-map',search:'',href:'http://localhost/management/frame/field-map',origin:'http://localhost'};
 const React=require('react'),server=require('react-dom/server'),assert=require('node:assert/strict'),{default:MapReview,mapSelectionReasons}=require(process.argv[1]);
 const html=server.renderToStaticMarkup(React.createElement(MapReview));
-assert.match(html,/<fieldset class="map-view-controls" disabled="" aria-describedby="status"/);
+assert.match(html,/<fieldset class="map-view-controls ui-control-panel" disabled="" aria-describedby="status"/);
 assert.match(html,/<p role="status" id="status">지도를 불러오는 중입니다[.]<\\/p>/);
 assert.equal(mapSelectionReasons({draft:{},field:true,reading:true,saving:true}),'map-change-reason map-saving-status');
 assert.equal(mapSelectionReasons({draft:null,field:true,reading:true,saving:false}),'map-reading-status');
