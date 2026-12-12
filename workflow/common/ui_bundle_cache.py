@@ -1,0 +1,64 @@
+"""열린 검수 화면이 이전 불변 번들을 계속 읽도록 기존 캐시를 검증한다."""
+from functools import lru_cache
+from hashlib import sha256
+import json
+import mimetypes
+from pathlib import Path
+import re
+import threading
+from urllib.parse import unquote
+from workflow.import_ui_bundle import reject_manifest_duplicates, validate_bundle_path
+
+BUNDLE_CACHE_SCAN_LOCK = threading.Lock()
+BUNDLE_REQUEST_PATTERN = re.compile(r'^/ui-([a-f0-9]{16})/(assets/[^?#]+|manifest\.json)$')
+
+
+@lru_cache(maxsize=32)
+def find_cached_review_bundle(current_cache_root, current_bundle_digest):
+    current_cache_path = Path(current_cache_root)
+    if current_cache_path.is_symlink() or not current_cache_path.is_dir():
+        raise LookupError('검수 번들 캐시가 없습니다.')
+    for current_manifest_path in sorted(current_cache_path.glob('*/ui-review/manifest.json'), reverse=True):
+        try:
+            if any(current_path.is_symlink() for current_path in (current_manifest_path, current_manifest_path.parent, current_manifest_path.parent.parent)):
+                continue
+            current_manifest_bytes = current_manifest_path.read_bytes()
+            if sha256(current_manifest_bytes).hexdigest()[:16] == current_bundle_digest:
+                return current_manifest_path.parent
+        except OSError:
+            continue
+    raise LookupError('요청한 검수 번들을 캐시에서 찾지 못했습니다.')
+
+
+def read_cached_review_asset(current_request_path, current_cache_root):
+    """주소의 manifest 해시와 파일 해시를 모두 확인해 기존 캐시에서 읽는다."""
+    current_match = BUNDLE_REQUEST_PATTERN.fullmatch(unquote(current_request_path))
+    if not current_match:
+        return None
+    current_digest, current_relative_name = current_match.groups()
+    try:
+        validate_bundle_path(current_relative_name)
+        with BUNDLE_CACHE_SCAN_LOCK:
+            current_bundle_path = find_cached_review_bundle(str(Path(current_cache_root).resolve()), current_digest)
+        current_manifest_path = current_bundle_path/'manifest.json'
+        current_manifest_bytes = current_manifest_path.read_bytes()
+        if sha256(current_manifest_bytes).hexdigest()[:16] != current_digest:
+            raise ValueError('검수 번들 manifest가 변경되었습니다.')
+        if current_relative_name == 'manifest.json':
+            return current_manifest_bytes, 'application/json; charset=utf-8'
+        current_manifest_record = json.loads(current_manifest_bytes, object_pairs_hook=reject_manifest_duplicates)
+        if not isinstance(current_manifest_record, dict) or current_manifest_record.get('kind') != 'slime-ui-review' or current_manifest_record.get('schemaVersion') not in (1, 2) or not isinstance(current_manifest_record.get('files'), list):
+            raise ValueError('검수 번들 manifest 형식 오류')
+        current_matching_files = [current_record for current_record in current_manifest_record['files']
+                                  if isinstance(current_record, dict) and current_record.get('path') == current_relative_name]
+        if len(current_matching_files) != 1 or set(current_matching_files[0]) != {'path', 'sha256'} or not re.fullmatch(r'[a-f0-9]{64}', current_matching_files[0]['sha256']):
+            raise ValueError('검수 번들 파일 등록 오류')
+        current_source_path = current_bundle_path/current_relative_name
+        if not current_source_path.resolve().is_relative_to(current_bundle_path) or any(current_path.is_symlink() for current_path in (current_source_path, *current_source_path.parents) if current_path != current_bundle_path.parent):
+            raise ValueError('검수 번들 파일 경로 오류')
+        current_source_bytes = current_source_path.read_bytes()
+        if sha256(current_source_bytes).hexdigest() != current_matching_files[0]['sha256']:
+            raise ValueError('검수 번들 파일 해시 불일치')
+        return current_source_bytes, mimetypes.guess_type(current_relative_name)[0] or 'application/octet-stream'
+    except (LookupError, OSError, ValueError, TypeError, json.JSONDecodeError):
+        return None

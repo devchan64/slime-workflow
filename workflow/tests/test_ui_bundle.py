@@ -26,6 +26,36 @@ class UiBundleTests(unittest.TestCase):
         (bundle_directory_path/'manifest.json').write_text(json.dumps(manifest_value))
         return bundle_directory_path
 
+    def test_open_review_recovers_only_verified_cached_assets(self):
+        from workflow.common.ui_bundle_cache import find_cached_review_bundle, read_cached_review_asset
+        with tempfile.TemporaryDirectory() as current_temporary_directory:
+            current_cache_root = Path(current_temporary_directory)/'cache'
+            current_cache_root.mkdir()
+            current_bundle_path = self.make_bundle(current_cache_root)
+            current_asset_path = current_bundle_path/'assets'/'field.png'
+            current_asset_path.parent.mkdir()
+            current_asset_path.write_bytes(b'valid-image-data')
+            current_manifest_path = current_bundle_path/'manifest.json'
+            current_manifest = json.loads(current_manifest_path.read_text())
+            current_manifest['files'].append({'path':'assets/field.png', 'sha256':hashlib.sha256(current_asset_path.read_bytes()).hexdigest()})
+            current_manifest_path.write_text(json.dumps(current_manifest))
+            current_snapshot_path = current_cache_root/'snapshot'/'ui-review'
+            current_snapshot_path.parent.mkdir()
+            current_bundle_path.rename(current_snapshot_path)
+            current_digest = hashlib.sha256((current_snapshot_path/'manifest.json').read_bytes()).hexdigest()[:16]
+            current_url = '/ui-'+current_digest+'/assets/field.png'
+            try:
+                self.assertEqual(read_cached_review_asset(current_url,current_cache_root), (b'valid-image-data','image/png'))
+                self.assertIsNotNone(read_cached_review_asset('/ui-'+current_digest+'/manifest.json',current_cache_root))
+                self.assertIsNone(read_cached_review_asset('/ui-'+current_digest+'/assets/../manifest.json',current_cache_root))
+                self.assertIsNone(read_cached_review_asset('/ui-'+current_digest+'/assets/missing.png',current_cache_root))
+                (current_snapshot_path/'assets'/'field.png').write_bytes(b'tampered')
+                self.assertIsNone(read_cached_review_asset(current_url,current_cache_root))
+                (current_snapshot_path/'manifest.json').write_text('{}')
+                self.assertIsNone(read_cached_review_asset(current_url,current_cache_root))
+            finally:
+                find_cached_review_bundle.cache_clear()
+
     def test_imports_verified_bundle_as_independent_copy(self):
         with tempfile.TemporaryDirectory() as temporary_directory_name:
             temporary_directory_path = Path(temporary_directory_name)

@@ -404,6 +404,17 @@ def run_review_server(parsed_argument_values):
             if handle_capture_asset_request(self):return
             if self.reject_retired_generator():return
             current_asset_request_path = urlsplit(self.path).path
+            if current_asset_request_path.startswith('/ui-'):
+                from workflow.common.ui_bundle_cache import read_cached_review_asset
+                current_relative_asset = unquote(current_asset_request_path).lstrip('/')
+                current_published_asset = review_root_directory/current_relative_asset
+                if not current_published_asset.is_file():
+                    current_cached_asset = read_cached_review_asset(current_asset_request_path,
+                        Path(__file__).resolve().parents[1]/'.tmp/ui-review')
+                    if current_cached_asset is not None:
+                        current_asset_bytes,current_asset_type = current_cached_asset
+                        self.send_response(200);self.send_header('Content-Type',current_asset_type);self.send_header('Content-Length',str(len(current_asset_bytes)));self.end_headers();self.wfile.write(current_asset_bytes)
+                        return
             if current_asset_request_path.startswith('/management/map-assets/'):
                 from workflow.common.map_asset_http import read_map_asset_response
                 try:
