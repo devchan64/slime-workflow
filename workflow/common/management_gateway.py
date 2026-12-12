@@ -413,9 +413,15 @@ class ManagementCommandGateway:
             request_method_value,request_route_value=resolve_management_command(service_command_name,operation_command_name,command_payload_value)
             # 작업 파일 조회 이외의 임의 URL·프로그램 실행을 허용하지 않는다.
             execute_management_command(service_command_name,operation_command_name,command_payload_value,gateway_request_handler=current_http_handler,service_handler_values=self.service_handler_values)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            # 응답 도중 연결이 종료되면 이미 보낸 응답 뒤에 400을 다시 쓰지 않는다.
+            return True
         except (ValueError,KeyError,TypeError,OSError) as gateway_error_value:
             response_payload_bytes=json.dumps({'error':str(gateway_error_value)},ensure_ascii=False).encode()
-            current_http_handler.send_response(400);current_http_handler.send_header('Content-Type','application/json; charset=utf-8');current_http_handler.send_header('Content-Length',str(len(response_payload_bytes)));current_http_handler.end_headers();current_http_handler.wfile.write(response_payload_bytes)
+            try:
+                current_http_handler.send_response(400);current_http_handler.send_header('Content-Type','application/json; charset=utf-8');current_http_handler.send_header('Content-Length',str(len(response_payload_bytes)));current_http_handler.end_headers();current_http_handler.wfile.write(response_payload_bytes)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass
         return True
 
 

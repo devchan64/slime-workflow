@@ -39,7 +39,8 @@ def send_gateway_command(service, command, payload, writer_token=None):
         hermes_http_request.add_header('X-Writer-Token', writer_token)
     hermes_http_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), RejectHermesGatewayRedirect())
     try:
-        with hermes_http_opener.open(hermes_http_request, timeout=30) as hermes_http_response:
+        current_timeout = 1230 if service == 'agent-hub' and command in ('agent-hub-chat-with-peer', 'agent-hub-ask-peer-review') else 30
+        with hermes_http_opener.open(hermes_http_request, timeout=current_timeout) as hermes_http_response:
             hermes_response_bytes = hermes_http_response.read(2_000_001)
     except urllib.error.HTTPError as hermes_http_error:
         with hermes_http_error:
