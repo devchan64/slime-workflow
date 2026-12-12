@@ -50,8 +50,11 @@ GPU_MEMORY_REQUIREMENTS.update({'music-minimax':7000,'music-magenta':7000,'music
 GPU_POLL_INTERVAL = 2
 KIMODO_MAX_CONCURRENT_JOBS = 2
 HERMES_RESIDENT_HOST_FLOOR_MIB = 12 * 1024  # Qwen 3.8 실측 약 9.6 GiB와 로딩 여유를 포함한 초기 추정.
+FL2VA_HOST_START_MIB = 20 * 1024
+FL2VA_HOST_STABLE_SECONDS = 30
+FL2VA_HOST_WAIT = 'FL2VA 모델 로딩용 RAM 대기 · 예약 제외 20 GiB 이상을 30초간 확인합니다.'
 GPU_QUEUE_PUBLIC_WAIT_MESSAGES = frozenset((
-    'GPU 실행 대기', 'GPU 대기열 잠금을 기다리는 중입니다.',
+    FL2VA_HOST_WAIT, 'GPU 실행 대기', 'GPU 대기열 잠금을 기다리는 중입니다.',
     'GPU 대기열 순서를 확인할 수 없어 대기 중입니다. 기록을 확인하세요.',
     'GPU 대기열 예약을 확인하는 중입니다.', '대기열 실행 조건을 확인할 수 없어 대기 중입니다.',
     '실행 중인 GPU 예약을 확인할 수 없어 대기 중입니다.',
@@ -567,6 +570,12 @@ def is_hermes_resident_job(waiting_job_directory):
     return Path(waiting_job_directory).parent == WORKFLOW_ROOT_DIRECTORY / '.local/hermes-agent/residents'
 
 
+def fl2va_host_memory_ready(available_after_reserve_mib):
+    # 호출자가 이미 공통 보호 여유를 차감했다. 20 GiB에는 그 여유가 포함된다.
+    return (available_after_reserve_mib is not None and
+            available_after_reserve_mib >= FL2VA_HOST_START_MIB - HOST_MEMORY_RESERVE_KIB // 1024)
+
+
 def select_runnable_ticket(available_memory_mib, current_memory_domain=None, active_service_names=(), active_hermes_sessions=None, active_kimodo_count=0, available_host_memory_mib=None):
     """잠금 안에서 접수 순서대로 확인해 메모리가 맞는 첫 작업을 선택한다."""
     if (GPU_EXCLUSIVE_SERVICES - {'hermes-agent', 'pixal-experiment', 'minimax-h3-image'}).intersection(active_service_names) or 'unreadable' in active_service_names:
@@ -620,6 +629,8 @@ def select_runnable_ticket(available_memory_mib, current_memory_domain=None, act
         if not isinstance(waiting_command_record,dict) or not isinstance(waiting_command_record.get('service'),str) or waiting_command_record['service'] not in GPU_MEMORY_REQUIREMENTS or not isinstance(waiting_command_record.get('command'),list):
             return None
         waiting_service = waiting_command_record['service']
+        if waiting_service == 'minimax-h3-i2v' and not fl2va_host_memory_ready(available_host_memory_mib):
+            continue
         if 'minimax-h3-image' in active_service_names and waiting_service != 'hermes-agent':
             continue
         if (current_memory_domain == 'vram' and available_host_memory_mib is not None
@@ -946,6 +957,7 @@ def execute_locked_generation(generation_job_path):
     current_memory_guard = None
     current_telemetry_recorder = None
     current_memory_domain = None
+    fl2va_ready_since = None
     try:
         with (GPU_QUEUE_DIRECTORY/'execution.lock').open('a') as gpu_execution_handle:
             while True:
@@ -978,6 +990,8 @@ def execute_locked_generation(generation_job_path):
                 required_memory_value = memory_estimate_record['required_memory_mib']
                 if memory_total_value < required_memory_value:
                     raise ValueError(f'GPU 전체 메모리 {memory_total_value} MiB: 요구량 {required_memory_value} MiB보다 작습니다.')
+                host_available_memory = None
+                ram_wait = None
                 execution_lock_acquired = False
                 available_memory_value = 0
                 reserved_memory_value = 0
@@ -1092,6 +1106,26 @@ def execute_locked_generation(generation_job_path):
                         if (selected_ticket is not None and selected_ticket != queue_ticket_path
                                 and wait_message != 'Qwen 적재에 필요한 시스템 메모리와 보호 여유가 부족해 대기 중입니다.'):
                             wait_message = '실행 가능한 앞선 작업이 예약되기를 기다리는 중입니다.'
+                        if generation_command_record['service'] == 'minimax-h3-i2v':
+                            if selected_ticket != queue_ticket_path:
+                                fl2va_ready_since = None
+                                if not fl2va_host_memory_ready(available_host_memory):
+                                    wait_message = FL2VA_HOST_WAIT
+                            else:
+                                now = time.monotonic()
+                                if fl2va_ready_since is None:
+                                    fl2va_ready_since = now
+                                if now - fl2va_ready_since < FL2VA_HOST_STABLE_SECONDS:
+                                    wait_message = FL2VA_HOST_WAIT
+                                    selected_ticket = None
+                            if wait_message == FL2VA_HOST_WAIT:
+                                ram_wait = {
+                                    'available_mib': host_available_memory, 'reserved_mib': reserved_host_memory_value,
+                                    'usable_mib': unreserved_host_memory, 'required_mib': FL2VA_HOST_START_MIB,
+                                    'shortfall_mib': max(0, FL2VA_HOST_START_MIB - unreserved_host_memory),
+                                    'stable_seconds': int(time.monotonic() - fl2va_ready_since) if fl2va_ready_since is not None else 0,
+                                    'target_seconds': FL2VA_HOST_STABLE_SECONDS,
+                                }
                         if selected_ticket == queue_ticket_path:
                             current_queue_stat = Path(f'/proc/{os.getpid()}/stat').read_text().rpartition(') ')[2].split()
                             current_reservation_record={'pid':os.getpid(), 'pid_start_token':current_queue_stat[19], 'path':str(generation_job_path), 'service':generation_command_record['service'], 'required_memory_mib':required_memory_value}
@@ -1101,7 +1135,9 @@ def execute_locked_generation(generation_job_path):
                             break
                     finally:
                         fcntl.flock(gpu_execution_handle, fcntl.LOCK_UN)
-                queue_status_record = {'status':'queued', 'queue_position':queue_position_value, 'memory_domain':current_memory_domain, 'free_memory_mib':memory_free_value, 'host_available_memory_mib':read_host_available_memory(), 'required_memory_mib':required_memory_value, 'reserved_memory_mib':reserved_memory_value, 'reserved_host_memory_mib':reserved_host_memory_value, 'available_memory_mib':available_memory_value, 'memory_estimate':memory_estimate_record, 'message':wait_message}
+                queue_status_record = {'status':'queued', 'queue_position':queue_position_value, 'memory_domain':current_memory_domain, 'free_memory_mib':memory_free_value, 'host_available_memory_mib':host_available_memory if host_available_memory is not None else read_host_available_memory(), 'required_memory_mib':required_memory_value, 'reserved_memory_mib':reserved_memory_value, 'reserved_host_memory_mib':reserved_host_memory_value, 'available_memory_mib':available_memory_value, 'memory_estimate':memory_estimate_record, 'message':wait_message}
+                if ram_wait is not None:
+                    queue_status_record['ram_wait'] = ram_wait
                 write_record_atomically(generation_job_path/'status.json', queue_status_record)
                 print(f'{time.strftime("%Y-%m-%dT%H:%M:%S")}/gpu-queue/wait {queue_status_record}', flush=True)
                 time.sleep(GPU_POLL_INTERVAL)
@@ -1442,6 +1478,12 @@ def list_waiting_gpu_jobs(include_source_identity=False,observation_limits=False
                 queue_wait_message = waiting_status_record.get('message')
                 if isinstance(queue_wait_message, str) and queue_wait_message in GPU_QUEUE_PUBLIC_WAIT_MESSAGES:
                     waiting_job_record['wait_reason'] = queue_wait_message
+                    ram = waiting_status_record.get('ram_wait')
+                    keys = ('available_mib', 'reserved_mib', 'usable_mib', 'required_mib', 'shortfall_mib', 'stable_seconds', 'target_seconds')
+                    if queue_wait_message == FL2VA_HOST_WAIT and isinstance(ram, dict) and all(type(ram.get(k)) is int and ram[k] >= 0 for k in keys):
+                        waiting_job_record['wait_reason'] += (
+                            ' 가용 {available_mib} − 예약 {reserved_mib} = {usable_mib} MiB · 기준 {required_mib} MiB'
+                            ' · 부족 {shortfall_mib} MiB · 안정화 {stable_seconds}/{target_seconds}초'.format(**ram))
                 hermes_session_job_root = WORKFLOW_ROOT_DIRECTORY / '.tmp/test/hermes-agent/jobs'
                 waiting_job_record['session_job'] = (waiting_command_record['service'] == 'hermes-agent'
                     and waiting_job_directory.parent == hermes_session_job_root and not waiting_job_directory.is_symlink()

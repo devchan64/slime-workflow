@@ -251,6 +251,25 @@ class GpuJobQueueTests(unittest.TestCase):
                 if current_status_value=='paused':
                     with self.assertRaises(ValueError):queue_module.cancel_gpu_generation(current_job_path)
 
+    def test_fl2va_host_floor_skips_only_blocked_ticket(self):
+        import os
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            tickets = []
+            for service in ('minimax-h3-i2v', 'music-magenta'):
+                job = root / service
+                job.mkdir()
+                (job / 'gpu-command.json').write_text(json.dumps({'service': service, 'command': ['worker']}))
+                ticket = root / (service + '.json')
+                ticket.write_text(json.dumps({'pid': os.getpid(), 'path': str(job)}))
+                tickets.append(ticket)
+            floor = 20 * 1024 - queue_module.HOST_MEMORY_RESERVE_KIB // 1024
+            with patch.object(queue_module, 'read_priority_tickets', return_value=tickets), patch.object(
+                    queue_module, 'estimate_required_memory', return_value={'required_memory_mib': 1}):
+                for memory, expected in ((floor - 1, tickets[1]), (floor, tickets[0])):
+                    self.assertEqual(queue_module.select_runnable_ticket(
+                        100, 'vram', available_host_memory_mib=memory), expected)
+
     def test_shared_environment_preparation_waits_for_other_jobs_and_blocks_new_work(self):
         with tempfile.TemporaryDirectory() as current_temp_directory:
             current_root_path = Path(current_temp_directory)

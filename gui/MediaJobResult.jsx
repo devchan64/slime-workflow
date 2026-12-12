@@ -143,7 +143,7 @@ function MediaJobResultForSelection({service,id,kind="video",children,folderLink
   useEffect(()=>{onStatusChange?.({id,status:job?.status || null,error});},[id,job?.status,error,onStatusChange]);
   const refreshRef=useRef(null),restoreRefreshFocus=useRef(false);
   useEffect(()=>{if(!loading && restoreRefreshFocus.current){restoreRefreshFocus.current=false;if(document.activeElement===document.body)refreshRef.current?.focus();}},[loading]);
-  const live=useLiveRefresh(()=>refresh(value=>value+1),liveJobStatus(job) || (kind==="flux" && job?.status==="completed" && ["waiting","queued","writing","delivering"].includes(job.report_state)));
+  const live=useLiveRefresh(()=>refresh(value=>value+1),liveJobStatus(job) || (kind==="flux" && job?.status==="completed" && ["waiting","queued","writing","delivering"].includes(job.report_state)),service==="minimax-h3-i2v" && job?.status==="queued" ? 5000 : undefined);
   useEffect(()=>{
     let active=true,deadline;const controller=new AbortController();
     if(document.activeElement===refreshRef.current)restoreRefreshFocus.current=true;
@@ -161,20 +161,21 @@ function MediaJobResultForSelection({service,id,kind="video",children,folderLink
         }
         let estimate=validGenerationEstimate(response.job.estimate) ? response.job.estimate : null;
         setJob({...response.job,estimate});setCheckedAt(new Date());setError("");
-        let referenceEncoding=null;
-        if(kind==="audio" || kind==="flux" || service==="minimax-h3-ref2va"){
+        let referenceEncoding=null, ramWait=null;
+        if(kind==="audio" || kind==="flux" || service==="minimax-h3-ref2va" || (service==="minimax-h3-i2v" && response.job.status==="queued")){
           const optionalController=new AbortController();let optionalDeadline;
           const abortOptional=()=>optionalController.abort();
           controller.signal.addEventListener("abort",abortOptional,{once:true});
           try {
             const detail=await Promise.race([managementCommand(service,"status",{id},{signal:optionalController.signal}),new Promise(resolve=>{optionalDeadline=setTimeout(()=>{resolve(null);optionalController.abort();},5000);})]);
+            if(service==="minimax-h3-i2v" && detail?.status==="queued")ramWait=detail.ram_wait;
             if(service==="minimax-h3-ref2va" && detail?.status===response.job.status)referenceEncoding=ref2vaEncodingObservation(detail);
             if(detail && (detail.id===id || (kind==="flux" && detail.id===undefined)) && detail.status===response.job.status && validGenerationEstimate(detail.estimate)) estimate=detail.estimate;
           } catch { /* Keep the observed result even if the optional estimate is unavailable. */ }
           finally{clearTimeout(optionalDeadline);controller.signal.removeEventListener("abort",abortOptional);}
         }
         if(!active || controller.signal.aborted)return;
-        setJob({...response.job,estimate,referenceEncoding});
+        setJob({...response.job,estimate,referenceEncoding,ramWait});
 
       }catch(problem){if(active && !controller.signal.aborted)setError(mediaResultErrorMessage(problem,"작업 결과를 확인할 수 없습니다."));}
       finally{clearTimeout(deadline);if(active && !controller.signal.aborted){setAttemptedAt(new Date());setLoading(false);}}

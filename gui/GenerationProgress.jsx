@@ -13,11 +13,16 @@ export default function GenerationProgress({job,jobId,service,live,supportsProgr
   const stageName=observed && (Object.hasOwn(stages,observed.stage) ? stages[observed.stage] : observed.stage);
   const queryTime=referenceTime || job.queried_at;
   const running=job.status==="running" || job.status==="queued";
+  const ram=job.ramWait || job.ram_wait;
+  const showRam=job.status==="queued" && ram && ["available_mib","reserved_mib","usable_mib","required_mib","shortfall_mib","stable_seconds","target_seconds"].every(key=>Number.isSafeInteger(ram[key]) && ram[key]>=0);
   const inference=observed?.estimate;
   const pendingEstimate=estimate && estimate.total_seconds===null && estimate.remaining===null && estimate.completion===null && estimate.estimated_progress===null;
   return <section ref={live?.ref} className="generation-progress" aria-label="생성 진행 상황">
     <strong>생성 진행 상황</strong>
     {live && <LiveRefreshControl live={live} label="진행 상황 자동 갱신" inactiveReason={["completed","failed","cancelled","canceled"].includes(job.status) ? "작업 종료로 중지" : ["missing","unknown"].includes(job.status) ? "작업 상태 확인 불가" : "일시 중지"}/>}
+    {showRam && <div><p>호스트 가용 {ram.available_mib} − 예약 {ram.reserved_mib} = {ram.usable_mib} MiB · 기준 {ram.required_mib} MiB · 부족 {ram.shortfall_mib} MiB</p>
+      <p>RAM 안정화 {ram.stable_seconds}/{ram.target_seconds}초 · 마지막 관측 기준</p>
+      <progress aria-label="RAM 안정화" value={ram.stable_seconds} max={ram.target_seconds}/></div>}
     {showQueryTime && job.queried_at && <p>조회 시각 · {time(job.queried_at)}</p>}
     {estimate && running && <div className="generation-estimate">{showObservationTime(estimate.updated_at,queryTime) || completionPassed(estimate.completion,queryTime) ? <p>전체 예상 정보가 오래됐거나 유효하지 않습니다. 최신 진행을 확인하세요.</p> : pendingEstimate ? <p>전체 예상 시간·남은 시간·완료 시각·진행률 · 계산 중 · {estimate.basis} · 표본 {estimate.sample_count}개</p> : <><p>예상 총 소요 시간 · {estimate.total_seconds===null ? "계산 중" : `약 ${Math.ceil(estimate.total_seconds/60)}분`}</p>
       <p>예상 남은 시간 · {estimate.remaining===null ? "계산 중" : `조회 시점 기준 약 ${Math.ceil(estimate.remaining/60)}분`} · 예상 완료 · {estimate.completion ? time(estimate.completion) : "계산 중"}</p>
