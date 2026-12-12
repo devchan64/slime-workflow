@@ -13,6 +13,8 @@ CONTENT_CONFIG_ENVIRONMENT_FIELDS = {
     'assetRoot': 'SLIME_ASSETS_ROOT',
     'snapshotRoot': 'SLIME_CONTENT_SNAPSHOT_ROOT',
     'gatewayOrigin': 'SLIME_MANAGEMENT_GATEWAY_URL',
+    'gameServiceOrigin': 'SLIME_GAME_CONTENT_ORIGIN',
+    'gameSecretFile': 'SLIME_GAME_CONTENT_SECRET_FILE',
 }
 
 
@@ -48,6 +50,19 @@ def read_content_launch_environment(current_config_path):
             or (current_origin_parts.scheme == 'http' and current_origin_parts.hostname not in ('localhost', '127.0.0.1', '::1'))):
         raise ValueError('콘텐츠 API 주소는 외부 HTTPS 또는 로컬 HTTP origin이어야 합니다.')
     validate_gateway_address(current_config_record['gatewayOrigin'])
+    current_game_fields = {'gameServiceOrigin', 'gameSecretFile'}.intersection(current_config_record)
+    if current_game_fields and len(current_game_fields) != 2:
+        raise ValueError('게임 콘텐츠 API 주소와 인증 파일을 함께 지정하세요.')
+    if current_game_fields:
+        current_game_origin = urlsplit(current_config_record['gameServiceOrigin'])
+        if (current_game_origin.scheme not in ('http', 'https') or not current_game_origin.hostname
+                or current_game_origin.username or current_game_origin.password
+                or current_game_origin.path not in ('', '/') or current_game_origin.query or current_game_origin.fragment
+                or (current_game_origin.scheme == 'http' and current_game_origin.hostname not in ('localhost', '127.0.0.1', '::1'))):
+            raise ValueError('게임 콘텐츠 API 주소는 외부 HTTPS 또는 로컬 HTTP origin이어야 합니다.')
+        current_game_secret = Path(current_config_record['gameSecretFile'])
+        if not current_game_secret.is_absolute() or not current_game_secret.is_file():
+            raise ValueError('게임 콘텐츠 API 인증 파일의 절대 경로가 필요합니다.')
     if 'secretFile' not in current_config_record and current_origin_parts.hostname not in ('localhost','127.0.0.1','::1'):
         raise ValueError('원격 콘텐츠 API에는 secretFile이 필요합니다.')
     for current_path_field in ('assetRoot', *(current_optional_field for current_optional_field in ('snapshotRoot', 'secretFile') if current_optional_field in current_config_record)):
@@ -59,7 +74,8 @@ def read_content_launch_environment(current_config_path):
         raise ValueError('에셋 원본 디렉터리가 없습니다.')
     return {'SLIME_CONTENT_STORAGE': 'database', **{
         current_environment_name: current_config_record.get(current_field_name, '')
-        for current_field_name, current_environment_name in CONTENT_CONFIG_ENVIRONMENT_FIELDS.items()}}
+        for current_field_name, current_environment_name in CONTENT_CONFIG_ENVIRONMENT_FIELDS.items()
+        if current_field_name not in ('gameServiceOrigin', 'gameSecretFile') or current_field_name in current_config_record}}
 
 
 def apply_content_launch_configuration():

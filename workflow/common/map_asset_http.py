@@ -25,6 +25,14 @@ def read_map_asset_response(request_path_value):
             raise ValueError('전장 원본 맵 ID 오류')
         current_game_service_origin = os.environ.get('SLIME_GAME_CONTENT_ORIGIN')
         current_game_service_secret = os.environ.get('SLIME_GAME_CONTENT_SECRET_FILE')
+        if not current_game_service_origin and not current_game_service_secret:
+            # 기존 관리 GUI의 다른 설정을 갱신하지 않고 전장 조회에 필요한 연결만 다시 읽는다.
+            from workflow.common.content_launch_config import DEFAULT_CONTENT_CONFIG_PATH, read_content_launch_environment
+            current_connection_path = os.environ.get('SLIME_CONTENT_CONFIG_FILE') or DEFAULT_CONTENT_CONFIG_PATH
+            if os.path.isfile(current_connection_path):
+                current_launch_environment = read_content_launch_environment(current_connection_path)
+                current_game_service_origin = current_launch_environment.get('SLIME_GAME_CONTENT_ORIGIN')
+                current_game_service_secret = current_launch_environment.get('SLIME_GAME_CONTENT_SECRET_FILE')
         if not current_game_service_origin or not current_game_service_secret:
             raise ValueError('게임 콘텐츠 API 주소와 인증 파일 설정이 필요합니다.')
         try:

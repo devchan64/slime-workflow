@@ -26,11 +26,30 @@ class MapAssetSourceTests(unittest.TestCase):
     def test_battlefield_proxy_does_not_send_asset_credentials_to_game_service(self):
         from workflow.common.map_asset_http import read_map_asset_response
         with patch.dict(os.environ, {'SLIME_CONTENT_SERVICE_ORIGIN':'http://127.0.0.1:8791',
-                                    'SLIME_CONTENT_SERVICE_SECRET_FILE':'/test/asset-secret'}, clear=True), \
+                                    'SLIME_CONTENT_SERVICE_SECRET_FILE':'/test/asset-secret',
+                                    'SLIME_CONTENT_CONFIG_FILE':'/test/missing-config'}, clear=True), \
              patch('workflow.domains.map_assets.database_client.execute_content_api_request') as current_request:
             with self.assertRaisesRegex(ValueError, '게임 콘텐츠 API'):
                 read_map_asset_response('/management/map-assets/battlefields/broken-quarry')
             current_request.assert_not_called()
+
+    def test_battlefield_proxy_reads_game_connection_without_gui_restart(self):
+        from workflow.common.map_asset_http import read_map_asset_response
+        with TemporaryDirectory() as current_directory_name:
+            current_root = Path(current_directory_name)
+            current_secret = current_root/'game-secret'
+            current_secret.write_text('test-secret')
+            current_configuration = current_root/'connection.yaml'
+            current_configuration.write_text(yaml.safe_dump({'serviceOrigin':'http://127.0.0.1:8791',
+                'assetRoot':current_directory_name, 'gatewayOrigin':'http://127.0.0.1:8771',
+                'gameServiceOrigin':'http://127.0.0.1:18083', 'gameSecretFile':str(current_secret)}))
+            current_result = {'mapId':'broken-quarry','source':'runtime-catalog','fields':[{'id':'field'}]}
+            with patch.dict(os.environ, {'SLIME_CONTENT_CONFIG_FILE':str(current_configuration)}, clear=True), \
+                 patch('workflow.domains.map_assets.database_client.execute_content_api_request', return_value=current_result) as current_request:
+                current_bytes,_ = read_map_asset_response('/management/map-assets/battlefields/broken-quarry')
+                self.assertEqual(json.loads(current_bytes), current_result)
+                self.assertEqual(current_request.call_args.kwargs['current_service_origin_override'], 'http://127.0.0.1:18083')
+                self.assertEqual(current_request.call_args.kwargs['current_service_secret_override'], str(current_secret))
 
     def test_battlefield_proxy_reports_game_service_disconnect(self):
         from workflow.common.map_asset_http import read_map_asset_response
