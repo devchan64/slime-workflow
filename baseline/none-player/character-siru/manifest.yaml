@@ -1,6 +1,6 @@
 schema_version: 1
 character_id: siru
-status: user_approved_front_and_four_directions
+status: user_approved_front_four_directions_and_face
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
@@ -34,3 +34,27 @@ four_directions_reference:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
     note: 사용자가 4방향 후보를 채택. 방향별 실제 등신과 관절 높이는 미측정.
+face_reference:
+  path: character-siru-face-front-square-v1.png
+  version: v1
+  sha256: 3fc85a394d5d4950a4fb66e1a6dcb3543bfce19d21e4bf0e23e34b3a16702586
+  width: 1193
+  height: 1193
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-12'
+    art_style: slime_common_art_style 1.5.0
+    input_four_directions_sha256: ff5b24baa1e2c25578d71fce374985ff624be4dc7c64c64ff500ab4edeadb9f1
+    source_crop_xyxy:
+    - 214
+    - 12
+    - 409
+    - 207
+    input_sha256: a33bf2b7fd841d18947b2f5d9a481bcbbb3f2082ab0897a1f11528592a18f3e6
+    prompt_sha256: 1af71c5898e2bf1657c2f0953202777c25d873296912fcd4e329ed7b35c4078b
+    output_crop_xywh:
+    - 30
+    - 12
+    - 1193
+    - 1193

@@ -1,6 +1,6 @@
 schema_version: 1
 character_id: barden
-status: user_approved_front_and_four_directions
+status: user_approved_front_four_directions_and_face
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
@@ -34,3 +34,27 @@ four_directions_reference:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
     note: 사용자가 4방향 후보를 채택. 방향별 실제 등신과 관절 높이는 미측정.
+face_reference:
+  path: character-barden-face-front-square-v1.png
+  version: v1
+  sha256: 6356f53d05fdfaa31a08b0452fe490e6dce9f84c875686a9c20ef3dbe091f25c
+  width: 1053
+  height: 1053
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-12'
+    art_style: slime_common_art_style 1.5.0
+    input_four_directions_sha256: e90194bedfec98e2035c7a424cecab9532f731918206fda20e7b5992f590ec04
+    source_crop_xyxy:
+    - 218
+    - 6
+    - 409
+    - 197
+    input_sha256: b8d4e131167c61efe3868f3f220daee29b8fa43ff1f1fa2b89a355b20ad540cb
+    prompt_sha256: f9a09205e3420816fcb50c70d4d197d011751106d8899d5846b98b7514a2d296
+    output_crop_xywh:
+    - 100
+    - 47
+    - 1053
+    - 1053

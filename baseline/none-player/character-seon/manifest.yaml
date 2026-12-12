@@ -1,6 +1,6 @@
 schema_version: 1
 character_id: seon
-status: user_approved_front_and_four_directions
+status: user_approved_front_four_directions_and_face
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
@@ -33,3 +33,27 @@ four_directions_reference:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
     note: 사용자가 4방향 시트를 채택했다. 6.3~6.7등신 기준 충족 여부는 미확인이다.
+face_reference:
+  path: character-seon-face-front-square-v1.png
+  version: v1
+  sha256: 687da75f90ec2896862253127ec96810648fa5ae9027f3b94cc6ccc6a67d907e
+  width: 1103
+  height: 1103
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-12'
+    art_style: slime_common_art_style 1.5.0
+    input_four_directions_sha256: 94785d3cb83733deb1805c8e543fa13f38a677ef8eac8a339432f238e6324bb1
+    source_crop_xyxy:
+    - 214
+    - 9
+    - 415
+    - 210
+    input_sha256: 4714e77c10ab8f2e3fbb0399ede3801efcdef5fe37c7bf33b365e96f791e0bee
+    prompt_sha256: 4857c041df4a41581acaf903ef537f11760383d2149778ca5eebf42398919599
+    output_crop_xywh:
+    - 75
+    - 37
+    - 1103
+    - 1103

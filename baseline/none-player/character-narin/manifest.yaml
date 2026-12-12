@@ -1,6 +1,6 @@
 schema_version: 1
 character_id: narin
-status: user_approved_front_and_four_directions
+status: user_approved_front_four_directions_and_face
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
@@ -33,3 +33,27 @@ four_directions_reference:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
     note: 사용자가 우측 측면 수정본을 채택했다. 측면의 6.3~6.7등신 충족 여부는 미확인이다.
+face_reference:
+  path: character-narin-face-front-square-v1.png
+  version: v1
+  sha256: f9596fdbc66b307b0c4e12e472a57ca4e7611c893c07977df6b7eb94acc20a3d
+  width: 1098
+  height: 1098
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-12'
+    art_style: slime_common_art_style 1.5.0
+    input_four_directions_sha256: 0b11a8b6d91426c5c61c4d597c36675d6cd8d970940ec70345a9021e0a804972
+    source_crop_xyxy:
+    - 218
+    - 4
+    - 407
+    - 193
+    input_sha256: b7f01bdd8100be804779dd32a18be123db9b30f7d71c598320bfe2626d069574
+    prompt_sha256: 284ef9d4803dd1287204c02a46bb8ad21096e35d83d2d7a26602c4af93fdf4be
+    output_crop_xywh:
+    - 78
+    - 70
+    - 1098
+    - 1098

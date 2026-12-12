@@ -1,6 +1,6 @@
 schema_version: 1
 character_id: isol
-status: user_approved_front_and_four_directions
+status: user_approved_front_four_directions_and_face
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
@@ -35,3 +35,27 @@ four_directions_reference:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
     note: 사용자가 수정 후보를 채택. 실제 등신과 관절 높이는 미측정.
+face_reference:
+  path: character-isol-face-front-square-v1.png
+  version: v1
+  sha256: 1a49a9c23016684525c216985c9ecd4386b364c198705a5d970cb93d8dde0606
+  width: 1155
+  height: 1155
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-12'
+    art_style: slime_common_art_style 1.5.0
+    input_four_directions_sha256: df10beb5d06879a1c19c508f6de75f34d068c9d55e4c69df77fbc52e63b301d2
+    source_crop_xyxy:
+    - 214
+    - 8
+    - 413
+    - 207
+    input_sha256: 92544677bc58bdeaad0df68e25103f646c9553df7c4db2826178110f31b6ad06
+    prompt_sha256: 0ceae2987b7d48b243a5d3aaa269a6111a9319994e776249cb2012c0e5d867c3
+    output_crop_xywh:
+    - 49
+    - 14
+    - 1155
+    - 1155

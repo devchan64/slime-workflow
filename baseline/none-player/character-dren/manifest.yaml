@@ -1,6 +1,6 @@
 schema_version: 1
 character_id: dren
-status: user_approved_front_and_four_directions
+status: user_approved_front_four_directions_and_face
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
@@ -36,3 +36,27 @@ four_directions_reference:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
     note: 사용자가 수정 후보를 채택. 실제 등신과 관절 높이는 미측정.
+face_reference:
+  path: character-dren-face-front-square-v1.png
+  version: v1
+  sha256: c08f6925061223b010dfc94951736d85f36a69999592a7b16360abe9f11d4142
+  width: 1083
+  height: 1083
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-12'
+    art_style: slime_common_art_style 1.5.0
+    input_four_directions_sha256: 14ad231473457d62e5fc03e5bf333e14a33ae4810d7f864e7a598867c8fa62f9
+    source_crop_xyxy:
+    - 213
+    - 0
+    - 407
+    - 194
+    input_sha256: 3f8960b7c19c64207d662253ec057e8af9d530adad4f8d848e281d0890104b98
+    prompt_sha256: 7275fb857718beec4a6a6b3b3d3fab5f3e55b1f6038b2fc785e574c513cf6d88
+    output_crop_xywh:
+    - 85
+    - 36
+    - 1083
+    - 1083

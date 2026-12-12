@@ -1,6 +1,6 @@
 schema_version: 1
 character_id: goram
-status: user_approved_front_and_four_directions
+status: user_approved_front_four_directions_and_face
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
@@ -35,3 +35,27 @@ four_directions_reference:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
     note: 사용자가 수정 후보를 채택. 실제 등신과 관절 높이는 미측정.
+face_reference:
+  path: character-goram-face-front-square-v1.png
+  version: v1
+  sha256: 06a12d209db0ce738454250d0f7b536f912c43de840546171cf1de21b541d2d7
+  width: 1109
+  height: 1109
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-12'
+    art_style: slime_common_art_style 1.5.0
+    input_four_directions_sha256: 6a4bcb333a280b917fd54d5b61298c3f56462f63426ccd88a1afb6c5ba2a6db3
+    source_crop_xyxy:
+    - 212
+    - 3
+    - 411
+    - 202
+    input_sha256: 4ca31368f4e7e7ac2f8bcbd933c9a50283510451e7d4ff2325507a6a40e9bcb1
+    prompt_sha256: c41c5d9f0c650f7601144a4faa677ea0a9a58f435fa49c785d26fcf3aa687547
+    output_crop_xywh:
+    - 72
+    - 55
+    - 1109
+    - 1109

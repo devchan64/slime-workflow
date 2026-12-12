@@ -1,6 +1,6 @@
 schema_version: 1
 character_id: yeonsu
-status: user_approved_front_and_four_directions
+status: user_approved_front_four_directions_and_face
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
@@ -33,3 +33,27 @@ four_directions_reference:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
     note: 사용자가 4방향 시트를 채택했다. 6.3~6.7등신 기준 충족 여부는 미확인이다.
+face_reference:
+  path: character-yeonsu-face-front-square-v1.png
+  version: v1
+  sha256: cc7f27a0b60af410827c5182edfe00ab162bb096202b245fb197718296230f79
+  width: 1101
+  height: 1101
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-12'
+    art_style: slime_common_art_style 1.5.0
+    input_four_directions_sha256: ae8cf88287d7d9ef9176c0f944e5e792494990942fed336159e2d1aa8318cb01
+    source_crop_xyxy:
+    - 213
+    - 6
+    - 411
+    - 204
+    input_sha256: e4295a46cf36c63135c8165b5e8d66fc946197be82ee76e2a5ceca4fdf24bd8b
+    prompt_sha256: 00e26408abb45ddad4af59418d11e63322cc8609230b7a725a8773e855250d65
+    output_crop_xywh:
+    - 76
+    - 52
+    - 1101
+    - 1101

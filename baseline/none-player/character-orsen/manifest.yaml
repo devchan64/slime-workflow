@@ -1,6 +1,6 @@
 schema_version: 1
 character_id: orsen
-status: user_approved_front_and_four_directions
+status: user_approved_front_four_directions_and_face
 body_proportion_reference:
   path: ../../mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
   sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
@@ -34,3 +34,27 @@ four_directions_reference:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
     note: 사용자가 4방향 후보를 채택. 방향별 실제 등신과 관절 높이는 미측정.
+face_reference:
+  path: character-orsen-face-front-square-v1.png
+  version: v1
+  sha256: 349f4d9461af1670dee6059a14bddfbb19a6b62a308c4ed405cb9fa81238ef0b
+  width: 1065
+  height: 1065
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-12'
+    art_style: slime_common_art_style 1.5.0
+    input_four_directions_sha256: dc125ce81cd7d81d11adfd22550bdc8b96e98d9c3232401d70096bd4a6d1eb03
+    source_crop_xyxy:
+    - 138
+    - 14
+    - 373
+    - 249
+    input_sha256: 5928476fcb2d817a2dd54a15727412ff19c86816e5679be70abc5a811507401c
+    prompt_sha256: a9429a2bcacf8bb696f512e64187c91027503a51dbaee1e4785a99467180827c
+    output_crop_xywh:
+    - 94
+    - 47
+    - 1065
+    - 1065

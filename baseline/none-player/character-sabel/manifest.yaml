@@ -1,6 +1,6 @@
 schema_version: 1
 character_id: sabel
-status: user_approved_front_and_four_directions
+status: user_approved_front_four_directions_and_face
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
@@ -34,3 +34,27 @@ four_directions_reference:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
     note: 사용자가 4방향 후보를 채택. 방향별 실제 등신과 관절 높이는 미측정.
+face_reference:
+  path: character-sabel-face-front-square-v1.png
+  version: v1
+  sha256: 7354343a2c9cb2c75b2ddaf0f48141e04d1b64444ebdfa0dd50db0459ff1a5f2
+  width: 994
+  height: 994
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-12'
+    art_style: slime_common_art_style 1.5.0
+    input_four_directions_sha256: dad5d58157cc32989a8e62475c31e05d1048428c0fcea18f889c150580d3ab01
+    source_crop_xyxy:
+    - 112
+    - 4
+    - 347
+    - 239
+    input_sha256: 126e6c1cddc737778e8e1a6c29e97bda2b0df42c3e687b1c3e9359a6673b654a
+    prompt_sha256: d666482fce337ed2e12963f2ae165c57ce220c5a9f900d2624c17e52ae836322
+    output_crop_xywh:
+    - 130
+    - 27
+    - 994
+    - 994

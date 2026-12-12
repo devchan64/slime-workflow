@@ -1,6 +1,6 @@
 schema_version: 1
 character_id: eungyeol
-status: user_approved_front_and_four_directions
+status: user_approved_front_four_directions_and_face
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
@@ -35,3 +35,27 @@ four_directions_reference:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
     note: 사용자가 4방향 후보를 채택. 방향별 실제 등신과 관절 높이는 미측정.
+face_reference:
+  path: character-eungyeol-face-front-square-v1.png
+  version: v1
+  sha256: 398cf6ed0a776213c20b7b8c51190c1fde85a249fed66bfd93e6ddc81e624ead
+  width: 1127
+  height: 1127
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-12'
+    art_style: slime_common_art_style 1.5.0
+    input_four_directions_sha256: cea702b0d30fac995ab1df92586b1fb0cca670a3a5e243a6c26a0efd3091f078
+    source_crop_xyxy:
+    - 136
+    - 6
+    - 388
+    - 258
+    input_sha256: 3cf95a8fd613cb4455a9ce97e3d040d5ab57eead2ffde41f99d9152da09473d4
+    prompt_sha256: 5a426e099c50055931a3595501382583eee4520d698c461b38e9034b6accfa05
+    output_crop_xywh:
+    - 63
+    - 44
+    - 1127
+    - 1127

@@ -1,6 +1,6 @@
 schema_version: 1
 character_id: damho
-status: user_approved_front_and_four_directions
+status: user_approved_front_four_directions_and_face
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
@@ -33,3 +33,27 @@ four_directions_reference:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
     note: 사용자가 4방향 시트를 채택했다. 6.3~6.7등신 기준 충족 여부는 미확인이다.
+face_reference:
+  path: character-damho-face-front-square-v1.png
+  version: v1
+  sha256: 769729155a17741c4625e72cc2e0262b93161166f7c5254b3e7a271e6e1e9fca
+  width: 1003
+  height: 1003
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-12'
+    art_style: slime_common_art_style 1.5.0
+    input_four_directions_sha256: a84652798551fa5aa52ff543cf0d447d410b90b14240240f8bd54a5ae30835ac
+    source_crop_xyxy:
+    - 216
+    - 7
+    - 409
+    - 200
+    input_sha256: 30b3c9112b22be6c798ed2faa87e8dbe01b85eec10b19d55182b48f24e78988e
+    prompt_sha256: 6d665de3c5a630d28fb9589c60f4bd3c5636a7f6e68393e3c0e899096d760709
+    output_crop_xywh:
+    - 125
+    - 83
+    - 1003
+    - 1003

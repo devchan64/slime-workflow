@@ -1,6 +1,6 @@
 schema_version: 1
 character_id: romi
-status: user_approved_front_and_four_directions
+status: user_approved_front_four_directions_and_face
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
@@ -33,3 +33,27 @@ four_directions_reference:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
     note: 사용자가 4방향 시트를 채택했다. 6.3~6.7등신 기준 충족 여부는 미확인이다.
+face_reference:
+  path: character-romi-face-front-square-v1.png
+  version: v1
+  sha256: 48d0db5ccd10f403c5aabfee9158f12bf625c115242ac6bd0373e99ad46519d4
+  width: 1112
+  height: 1112
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-12'
+    art_style: slime_common_art_style 1.5.0
+    input_four_directions_sha256: bb716a944d693c043f39998a2a42848696b400b79982a1266280c7815794bd07
+    source_crop_xyxy:
+    - 216
+    - 6
+    - 411
+    - 201
+    input_sha256: 505b40d03e49dffd227d27d1672353fe3727b5d4025ee1736d23652780d1a7ce
+    prompt_sha256: e29f45f0a6a2e0918375ecaedc04cd774ae58d641e9d5a87ff0726d8dcaa343a
+    output_crop_xywh:
+    - 71
+    - 59
+    - 1112
+    - 1112

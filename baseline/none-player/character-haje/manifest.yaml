@@ -1,6 +1,6 @@
 schema_version: 1
 character_id: haje
-status: user_approved_front_and_four_directions
+status: user_approved_front_four_directions_and_face
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
@@ -35,3 +35,27 @@ four_directions_reference:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
     note: 사용자가 4방향 후보를 채택. 방향별 실제 등신과 관절 높이는 미측정. 정면·우측 쿼터·측면에 발가락 노출 오류가 확인됨.
+face_reference:
+  path: character-haje-face-front-square-v1.png
+  version: v1
+  sha256: ec9c841682bd23fecb7f9e4a25b37f0e14f5345655873b0ebe04b1bdd628a4df
+  width: 999
+  height: 999
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-12'
+    art_style: slime_common_art_style 1.5.0
+    input_four_directions_sha256: c000ce594329d0c7499763f707000672f69b978dfcd0780b8883ce6714e55332
+    source_crop_xyxy:
+    - 128
+    - 6
+    - 370
+    - 248
+    input_sha256: 435fd407b9cf78a3f7970a87c0ea1868781f2c44f7e0e073145d8faeec99edae
+    prompt_sha256: 1a8145bc8a435e4a07f2a0b1e843f6ea0ce4764550d3651e4a7b3d67aa6dec2a
+    output_crop_xywh:
+    - 127
+    - 68
+    - 999
+    - 999

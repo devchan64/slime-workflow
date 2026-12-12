@@ -1,6 +1,6 @@
 schema_version: 1
 character_id: edran
-status: user_approved_front_and_four_directions
+status: user_approved_front_four_directions_and_face
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
@@ -33,3 +33,27 @@ four_directions_reference:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
     note: 사용자가 4방향 시트를 채택했다. 6.3~6.7등신 기준 충족 여부는 미확인이다.
+face_reference:
+  path: character-edran-face-front-square-v1.png
+  version: v1
+  sha256: 7376ca496ebe046d7f33fa3c4dffe6876e1955b77c84b848bf969896cc6f4bbb
+  width: 1131
+  height: 1131
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-12'
+    art_style: slime_common_art_style 1.5.0
+    input_four_directions_sha256: 3c262b37f135ae32064f505117e8301e6a3059abb18f170b0c9deceaaf436880
+    source_crop_xyxy:
+    - 211
+    - 10
+    - 409
+    - 208
+    input_sha256: 446c24ddd796630a5db7b215d1da89388537e3badc347c9226d93c993b9e1592
+    prompt_sha256: 4a190342718fccd6ec1241813018bdff083b555846921a97ef439a6e6fe4808f
+    output_crop_xywh:
+    - 61
+    - 15
+    - 1131
+    - 1131

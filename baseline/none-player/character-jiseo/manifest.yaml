@@ -1,6 +1,6 @@
 schema_version: 1
 character_id: jiseo
-status: user_approved_front_and_four_directions
+status: user_approved_front_four_directions_and_face
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
@@ -34,3 +34,27 @@ four_directions_reference:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
     note: 사용자가 4방향 후보를 채택. 방향별 실제 등신과 관절 높이는 미측정.
+face_reference:
+  path: character-jiseo-face-front-square-v1.png
+  version: v1
+  sha256: f44cad495a0a3f2aafb91f711f24659c845c6d493ebf525fbf286ea737c3f706
+  width: 1183
+  height: 1183
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-12'
+    art_style: slime_common_art_style 1.5.0
+    input_four_directions_sha256: 0be41f9d7bd16b0e2b798ab4299406cddb7c1a62394162224b3cc023652e2a16
+    source_crop_xyxy:
+    - 138
+    - 8
+    - 375
+    - 245
+    input_sha256: 4524287ac114fe6f9310fcc1ac564004b220d527375ca6a8c209f5b550c17446
+    prompt_sha256: 13bf832e6ed3b7515d92f90d852964be737daf9f7b13465b3e12706d5e15930f
+    output_crop_xywh:
+    - 35
+    - 52
+    - 1183
+    - 1183

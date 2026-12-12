@@ -1,6 +1,6 @@
 schema_version: 1
 character_id: irek
-status: user_approved_front_and_four_directions
+status: user_approved_front_four_directions_and_face
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
@@ -34,3 +34,27 @@ four_directions_reference:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
     note: 사용자가 수정 후보를 채택했다. 정면·우측 쿼터·측면 추정값은 각각 6.9·6.9·7.3등신으로 기준 밖이며 후면은 미측정이다.
+face_reference:
+  path: character-irek-face-front-square-v1.png
+  version: v1
+  sha256: 15395368d10b7a01ab391f43cd9cb437c978ad6d5ae56f29ebdc5bcbfbc43c8f
+  width: 1109
+  height: 1109
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-12'
+    art_style: slime_common_art_style 1.5.0
+    input_four_directions_sha256: 4d891895aeecb22a21fe757f28ed235ae245f10666c9e6832550d31531847727
+    source_crop_xyxy:
+    - 214
+    - 14
+    - 406
+    - 206
+    input_sha256: 707740ad368640051321a20e7563c5e5b3839d67e1b6d56afd6cd13e27570e2a
+    prompt_sha256: b2610a9498f6293afed5360681b520bbaadc042187f5140ab02adad4e9a7e556
+    output_crop_xywh:
+    - 72
+    - 55
+    - 1109
+    - 1109

@@ -1,6 +1,6 @@
 schema_version: 1
 character_id: jiwan
-status: user_approved_front_and_four_directions
+status: user_approved_front_four_directions_and_face
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
@@ -36,3 +36,27 @@ four_directions_reference:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
     note: 사용자가 수정 후보를 채택. 실제 등신과 관절 높이는 미측정.
+face_reference:
+  path: character-jiwan-face-front-square-v1.png
+  version: v1
+  sha256: a2e60133f06e4c14423f7a517324664c5df67c39498a69cf9fc36c910dc8f4e8
+  width: 1152
+  height: 1152
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-12'
+    art_style: slime_common_art_style 1.5.0
+    input_four_directions_sha256: a461e4393f9f14aec336e0893c3cbfd4bd8be4d680959f9e78decb104d8490a0
+    source_crop_xyxy:
+    - 214
+    - 4
+    - 409
+    - 199
+    input_sha256: b0f63cd6ae3ecdaed5ca22f1d46d5737929d167dc9933bbffe575b259cb42413
+    prompt_sha256: 759b7d1726e0cd2a592712ea2407e1eec2e289049ff47a5ae692acc0fb82d833
+    output_crop_xywh:
+    - 51
+    - 9
+    - 1152
+    - 1152
