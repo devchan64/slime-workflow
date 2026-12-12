@@ -71,9 +71,9 @@ export default function BattlefieldReview(){
     let active=true,timedOut=false,mountIncomplete=false;
     const timeout=setTimeout(()=>{timedOut=true;abort.abort();},30000);
     setState(null);setError("");setCleanupFailed(false);
-    async function read(url){
+    async function read(url,errorMessage="전장 검수 번들을 불러올 수 없습니다."){
       const response=await untilAborted(fetch(url,{signal:abort.signal,cache:"no-store"}),abort.signal);
-      if(!response.ok)throw new Error("전장 검수 번들을 불러올 수 없습니다.");
+      if(!response.ok)throw new Error(errorMessage);
       return untilAborted(response.json(),abort.signal);
     }
     async function mount(){
@@ -95,7 +95,8 @@ export default function BattlefieldReview(){
       const query=new URLSearchParams(location.search);
       let battlefields;
       if(selectedMap){
-        const source=await read("/management/map-assets/battlefields/"+encodeURIComponent(selectedMap));
+        const source=await read("/management/map-assets/battlefields/"+encodeURIComponent(selectedMap),
+          "공식 전장을 불러오지 못했습니다. 게임 콘텐츠 API 주소·인증 파일과 서버 버전을 확인하세요.");
         if(source.mapId!==selectedMap || source.source!=="runtime-catalog" || !Array.isArray(source.fields) || !source.fields.length)throw new Error("공식 전장 목록을 확인할 수 없습니다.");
         battlefields=source.fields;
       }
