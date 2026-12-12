@@ -160,6 +160,10 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
         frames:rows.slice(start,end).map(row=>Object.fromEntries(fields.map(key=>[key,Number(row[key])]))),
         sourceFrames:bounds?bounds.slice(start,end):frames.slice(start,end).map(({rect})=>[rect.x,rect.y,rect.width,rect.height])
       };
+      if(event.nativeEvent.submitter?.value==="aligned"){
+        if(rows.some(row=>!Number.isInteger(Number(row.anchorX)) || !Number.isInteger(Number(row.anchorY))))throw new Error("앵커 기준 정렬 저장은 정수 픽셀 앵커만 지원합니다.");
+        payload.alignAnchors=true;
+      }
       if(event.nativeEvent.submitter?.value==="review"){
         reviewTrigger.current=document.activeElement;
         const registered=original.animation?.frames;
@@ -214,7 +218,9 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
       onChange={e=>{setColumns(e.target.value);setReview(null);setResult(null);}}/></label>{invalidOutputColumns && <small id={outputColumnsErrorId}>1~128의 정수를 입력하세요.</small>}</div>
     {sheetSizeIssues.length>0 && <p id={sheetSizeErrorId}>{sheetSizeIssues.join(" ")}</p>}
     <div className="choice-buttons sprite-output-actions"><button disabled={invalidOutputColumns || hasFrameIssues || sheetSizeIssues.length>0} aria-describedby={[invalidOutputColumns && outputColumnsErrorId,hasFrameIssues && frameErrorId,sheetSizeIssues.length>0 && sheetSizeErrorId].filter(Boolean).join(" ") || undefined}>시트와 좌표맵 내보내기</button>
+    <button value="aligned" disabled={invalidOutputColumns || hasFrameIssues || sheetSizeIssues.length>0} aria-describedby={[invalidOutputColumns && outputColumnsErrorId,hasFrameIssues && frameErrorId,sheetSizeIssues.length>0 && sheetSizeErrorId].filter(Boolean).join(" ") || undefined}>앵커 기준 정렬 시트 저장</button>
     {original?.metadataSha256 && <button value="review" disabled={invalidOutputColumns || hasFrameIssues || sheetSizeIssues.length>0} aria-describedby={[invalidOutputColumns && outputColumnsErrorId,hasFrameIssues && frameErrorId,sheetSizeIssues.length>0 && sheetSizeErrorId].filter(Boolean).join(" ") || undefined}>원본 갱신 검토</button>}</div>
+    <p>앵커 기준 정렬 저장은 프레임마다 투명 여백을 추가해 같은 크기의 셀과 공통 앵커를 만듭니다. 정수 픽셀 앵커가 필요합니다.</p>
     {review && <section ref={reviewRef} className="sprite-update-review" tabIndex={-1} aria-label="원본 갱신 검토"><h3>{original.path}</h3><p>좌표 변경 {review.changed} / {rows.length}프레임 · 출력 {columns}열</p>
       {review.bodyReference && <p>머리 기준 · {review.bodyReference.frame}번 프레임 · Y {review.bodyReference.headY}px</p>}
       <p>{original.source==="baseline"?"베이스라인 이미지·좌표맵·YAML":"등록 이미지·좌표맵·등록부와 잠금 해시"}를 갱신합니다.</p>

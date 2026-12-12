@@ -54,8 +54,11 @@ def execute_sprite_gif_export(command_payload_value):
 
 
 def execute_sprite_sheet_export(command_payload_value):
-    if not isinstance(command_payload_value, dict) or set(command_payload_value) not in ({'image','frames','columns'}, {'image','frames','columns','sourceFrames'}):
+    if not isinstance(command_payload_value, dict) or not {'image','frames','columns'} <= set(command_payload_value) or set(command_payload_value)-{'image','frames','columns','sourceFrames','alignAnchors'}:
         raise ValueError('시트 내보내기 입력 필드가 올바르지 않습니다.')
+    current_align_anchors = command_payload_value.get('alignAnchors', False)
+    if type(current_align_anchors) is not bool:
+        raise ValueError('앵커 정렬 옵션은 불리언이어야 합니다.')
     try:
         current_image_bytes = base64.b64decode(command_payload_value['image'], validate=True)
     except (ValueError, TypeError, binascii.Error) as current_decode_error:
@@ -92,6 +95,18 @@ def execute_sprite_sheet_export(command_payload_value):
         if not (current_width > 0 and current_height > 0 and abs(current_left)<=SPRITE_SHEET_PIXEL_LIMIT and abs(current_top)<=SPRITE_SHEET_PIXEL_LIMIT and 0 <= current_frame_anchor_x < current_width and 0 <= current_frame_anchor_y < current_height):
             raise ValueError(f'{current_frame_index+1}번 프레임 크롭 또는 앵커가 원본 범위를 벗어났습니다.')
         current_output_frames.append({'frameId':f'frame.{current_frame_index}','rect':{'x':0,'y':0,'width':current_width,'height':current_height},'anchor':{'x':current_frame_anchor_x,'y':current_frame_anchor_y},'source':current_frame_record})
+    if current_align_anchors:
+        if any(not float(current_frame_record['anchor'][current_axis_name]).is_integer() for current_frame_record in current_output_frames for current_axis_name in ('x','y')):
+            raise ValueError('앵커 정렬 저장은 정수 픽셀 앵커만 지원합니다.')
+        current_common_anchor_x = max(int(current_frame_record['anchor']['x']) for current_frame_record in current_output_frames)
+        current_common_anchor_y = max(int(current_frame_record['anchor']['y']) for current_frame_record in current_output_frames)
+        current_cell_width = current_common_anchor_x + max(current_frame_record['rect']['width']-int(current_frame_record['anchor']['x']) for current_frame_record in current_output_frames)
+        current_cell_height = current_common_anchor_y + max(current_frame_record['rect']['height']-int(current_frame_record['anchor']['y']) for current_frame_record in current_output_frames)
+        for current_frame_record in current_output_frames:
+            current_frame_record['offset'] = (current_common_anchor_x-int(current_frame_record['anchor']['x']), current_common_anchor_y-int(current_frame_record['anchor']['y']))
+            current_frame_record['rect']['width'] = current_cell_width
+            current_frame_record['rect']['height'] = current_cell_height
+            current_frame_record['anchor'] = {'x':current_common_anchor_x,'y':current_common_anchor_y}
     current_sheet_width=0
     current_sheet_height=0
     for current_row_start in range(0,len(current_output_frames),current_column_count):
@@ -113,7 +128,10 @@ def execute_sprite_sheet_export(command_payload_value):
         current_clip_right=min(current_source_rect['x']+current_source_rect['width'],current_bound_left+current_bound_width)
         current_clip_bottom=min(current_source_rect['y']+current_source_rect['height'],current_bound_top+current_bound_height)
         if current_clip_right>current_clip_left and current_clip_bottom>current_clip_top:
-            current_output_image.paste(current_source_image.crop((current_clip_left,current_clip_top,current_clip_right,current_clip_bottom)),(current_frame_record['rect']['x']+current_clip_left-current_source_rect['x'],current_frame_record['rect']['y']+current_clip_top-current_source_rect['y']))
+            current_offset_x,current_offset_y=current_frame_record.pop('offset',(0,0))
+            current_output_image.paste(current_source_image.crop((current_clip_left,current_clip_top,current_clip_right,current_clip_bottom)),(current_frame_record['rect']['x']+current_offset_x+current_clip_left-current_source_rect['x'],current_frame_record['rect']['y']+current_offset_y+current_clip_top-current_source_rect['y']))
+        else:
+            current_frame_record.pop('offset',None)
     current_output_stream = BytesIO()
     current_output_image.save(current_output_stream,format='PNG')
     current_output_bytes = current_output_stream.getvalue()

@@ -11,6 +11,23 @@ from workflow.domains.character_animation import sprite_sheet_editor
 
 
 class SpriteSheetEditorTests(unittest.TestCase):
+    def test_anchor_aligned_sheet_preserves_pixels_and_common_anchor(self):
+        current_source_image=Image.new('RGBA',(8,4))
+        current_source_image.putpixel((1,1),(255,0,0,255))
+        current_source_image.putpixel((6,2),(0,255,0,255))
+        current_stream=BytesIO();current_source_image.save(current_stream,format='PNG')
+        current_payload={'image':base64.b64encode(current_stream.getvalue()).decode(),'frames':[{'x':0,'y':0,'width':4,'height':4,'anchorX':1,'anchorY':1},{'x':4,'y':0,'width':4,'height':4,'anchorX':2,'anchorY':2}],'columns':2,'alignAnchors':True}
+        with TemporaryDirectory() as current_directory_name, patch.object(sprite_sheet_editor,'SPRITE_SHEET_JOB_ROOT',Path(current_directory_name)):
+            current_result=execute_management_command('character-animation','sheet-export',current_payload)
+            current_image=Image.open(BytesIO(base64.b64decode(current_result['image'])))
+            self.assertEqual(current_image.size,(10,5))
+            self.assertEqual(current_image.getpixel((2,2)),(255,0,0,255))
+            self.assertEqual(current_image.getpixel((7,2)),(0,255,0,255))
+            self.assertEqual([current_frame['anchor'] for current_frame in current_result['coordinates']['frames']],[{'x':2,'y':2}]*2)
+            current_payload['frames'][0]['anchorX']=1.5
+            with self.assertRaisesRegex(ValueError,'정수 픽셀'):
+                execute_management_command('character-animation','sheet-export',current_payload)
+
     def test_gif_gateway_aligns_anchors_and_rejects_invalid_fps(self):
         current_source_image=Image.new('RGB',(8,4),'white')
         current_source_image.putpixel((1,1),(255,0,0))
