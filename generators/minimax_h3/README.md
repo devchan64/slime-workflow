@@ -121,6 +121,14 @@ The character moves parallel to the image plane and stays the same size in the f
 
 비교할 때는 참조 이미지·시드·프레임 수·슬로우모션 등 나머지 조건을 유지합니다. 두 결과에서 시작·전진·마무리·복귀의 비슷한 자세를 골라 머리 너비를 비교하세요. 무릎을 굽히면 전신 높이도 줄어들므로 전신 높이만으로 확대 여부를 판단하기 어렵습니다.
 
+**화면 왼쪽으로 수평 전진하는 장면.** 작업 `2026-12-12_09-39-25-40c271fd`에서는 발 모양 때문에 인물이 사선으로 다가와 구도가 달라지는 듯한 인상이 있었습니다. 측면 구도가 필요하면 장면 입력에 화면 기준 방향, 카메라와 평행한 이동 경로, 같은 경로를 따르는 복귀를 함께 적습니다. 아래는 같은 시드로 접수한 비교 작업 `2026-12-12_11-31-47-a4156319`의 예문이며 효과는 아직 검증되지 않았습니다.
+
+```text
+Fixed camera, full-body side view. The character advances horizontally toward screen left, parallel to the camera plane, and makes one downward slash. After a brief pause, the character steps back along the same line to the starting pose. The character stays the same size in frame throughout.
+```
+
+검수할 때는 같은 발이 바닥을 딛는 프레임끼리 비교하세요. 화면 왼쪽으로 이동하면서 발바닥의 접지점이 화면 아래쪽으로도 점차 이동하는지, 비슷한 얼굴 각도에서 머리 너비도 함께 커지는지 확인합니다. 복귀 구간에서는 접지점이 전진 때와 같은 높이를 따라 시작 위치로 돌아오는지 봅니다. 발끝 방향만으로는 이동 경로나 카메라 줌을 판정하기 어렵습니다.
+
 ### 상세 동작 지시의 한계와 비교 방법
 
 공식 가이드의 구체적인 장면 서술은 프롬프트 작성 방법이지, 발 순서나 관절 움직임을 정확히 수행한다는 보장은 아닙니다. 세부 지시를 더 길게 적는 것만으로 결과가 개선된다고 가정하지 않습니다. 예를 들어 `2026-12-01_20-31-21-b79f04a5`에서는 앞발이 먼저 움직이고 뒷발이 따라오도록 지시했지만, 표본 검수에서는 뒷발을 먼저 모은 뒤 앞발을 내미는 모습에 가까웠습니다. 이는 해당 입력·설정의 단일 사례이며 모든 상세 지시가 실패한다는 뜻은 아닙니다.

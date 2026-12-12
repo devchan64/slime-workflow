@@ -251,6 +251,19 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
     setJob(result);
     requestAnimationFrame(()=>{if(document.activeElement===focused || document.activeElement===document.body)inputReviewRef.current?.focus();});
   }
+  function submitHistoryQuery() {
+    const search=query.trim();
+    return perform(async()=>{
+      if(page && search===filter){
+        manualExpanded.current=null;
+        setExpandedIds(new Set());
+        setExpanded(null);
+        setSelected(null);
+        setJob(null);
+      }
+      await list(0,search);
+    });
+  }
   function toggleHistory(event){
     if(event.currentTarget.open){if(!page && !error && !resultId)perform(()=>list(0,query.trim()));return;}
     historyEpoch.current++;
@@ -260,9 +273,9 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
   return <details ref={detailsRef} className={`generator-history${card ? ' generator-section-card' : ''}`} onToggle={toggleHistory}><summary>{card ? <><span className="generator-section-card-heading" role="heading" aria-level="2">생성 이력</span><span className="generator-section-card-summary">{historySummary}</span></> : <>생성 이력 · {historySummary}</>}</summary>
     {busy && !busyInSelection && <p id={busyId} role="status">이력 요청을 처리하고 있습니다.</p>}
     <fieldset className={card ? 'generator-section-card-body' : undefined} aria-label="생성 이력 조회와 선택" disabled={busy} aria-describedby={busy ? busyId : undefined}><div className="generator-history-toolbar">
-      <label>작업 ID 검색 <input ref={searchRef} value={query} maxLength={80} placeholder="ID 일부 입력" aria-describedby={error.startsWith("작업 ID 검색에는 영문") ? searchErrorId : undefined} aria-invalid={error.startsWith("작업 ID 검색에는 영문") || undefined} onChange={e=>{cancelLookup();setQuery(e.target.value);setError(value=>value.startsWith("작업 ID 검색에는 영문") ? "" : value);}} onKeyDown={e=>{if(e.key==="Enter" && !e.nativeEvent.isComposing){e.preventDefault();perform(()=>list(0,query.trim()));}}}/></label>
+      <label>작업 ID 검색 <input ref={searchRef} value={query} maxLength={80} placeholder="ID 일부 입력" aria-describedby={error.startsWith("작업 ID 검색에는 영문") ? searchErrorId : undefined} aria-invalid={error.startsWith("작업 ID 검색에는 영문") || undefined} onChange={e=>{cancelLookup();setQuery(e.target.value);setError(value=>value.startsWith("작업 ID 검색에는 영문") ? "" : value);}} onKeyDown={e=>{if(e.key==="Enter" && !e.nativeEvent.isComposing){e.preventDefault();submitHistoryQuery();}}}/></label>
       <label>페이지당 이력 <select value={pageSize} onChange={e=>{const size=Number(e.target.value);perform(()=>list(0,query.trim(),size));}}>{[5,10,20,30].map(size=><option key={size} value={size}>{size}건</option>)}</select></label>
-      <button type="button" onClick={()=>perform(()=>list(0,query.trim()))}>{busy?"조회 중…":page && query.trim()===filter?"이력 새로고침":"이력 조회"}</button>
+      <button type="button" onClick={submitHistoryQuery}>{busy?"조회 중…":page && query.trim()===filter?"이력 새로고침":"이력 조회"}</button>
       {(query || filter) && <button type="button" onClick={()=>{setQuery("");perform(()=>list(0,"")).then(()=>requestAnimationFrame(()=>{if(document.activeElement===document.body)searchRef.current?.focus();}));}}>검색 초기화</button>}
     </div>
       {error && (!selected || errorScope!=="input") && <p id={searchErrorId} role="alert">{error}</p>}
