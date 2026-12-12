@@ -10,6 +10,41 @@ from workflow.common import host_memory_guard as guard_module
 
 
 class HostMemoryGuardTests(unittest.TestCase):
+    def test_ref2va_pause_recovery_and_emergency(self):
+        gib = 1024 * 1024
+        cases = [
+            # Short-lived recovery resets the timer. A later warning can pause again.
+            ([4, 3.5, 6, 6, 5, 6, 6, 6, 3.5],
+             [None, signal.SIGSTOP, None, None, None, None, None, signal.SIGCONT, signal.SIGSTOP]),
+            ([3.5, 2.9], [signal.SIGSTOP, signal.SIGKILL]),
+            ([2.9], [signal.SIGKILL]),
+        ]
+        for samples, expected in cases:
+            with self.subTest(samples=samples):
+                worker = Mock(pid=1234)
+                worker.poll.return_value = None
+                stop = threading.Event()
+                result = {}
+                index = 0
+                signals = []
+                def read_field(path, field):
+                    return int(samples[index] * gib) if field == 'MemAvailable' else 0
+                def advance(_):
+                    nonlocal index
+                    index += 1
+                    if index == len(samples):
+                        stop.set()
+                with (patch.object(guard_module, 'read_memory_field_kib', side_effect=read_field),
+                      patch.object(guard_module, 'read_worker_group_rss_kib', return_value=9 * gib),
+                      patch.object(guard_module, 'report_process_memory_breakdown', return_value=''),
+                      patch.object(guard_module.time, 'monotonic', side_effect=lambda: index * 5),
+                      patch.object(stop, 'wait', side_effect=advance),
+                      patch.object(guard_module.os, 'killpg', side_effect=lambda pid, sig: signals.append((index, pid, sig)))):
+                    guard_module.monitor_animate_host_memory(worker, stop, result, current_include_group=True,
+                        current_swap_aware=True, low_swap_reserve_kib=3 * gib, pause_on_warning=True)
+                self.assertEqual(signals, [(i, worker.pid, sig) for i, sig in enumerate(expected) if sig])
+                self.assertEqual('error' in result, signal.SIGKILL in expected)
+
     def test_memory_field_requires_valid_units(self):
         with tempfile.TemporaryDirectory() as current_directory_name:
             current_memory_path = Path(current_directory_name) / 'memory'

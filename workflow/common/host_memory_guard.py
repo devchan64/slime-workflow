@@ -9,6 +9,9 @@ HOST_MEMORY_RESERVE_KIB = 6 * 1024 * 1024
 HOST_WORKER_MINIMUM_RSS_KIB = 8 * 1024 * 1024
 HOST_MEMORY_POLL_SECONDS = 0.2
 HOST_GROUP_READ_ATTEMPTS = 10
+RAM_PAUSE_KIB = 4 * 1024 * 1024
+RAM_RESUME_KIB = 6 * 1024 * 1024
+RAM_RECOVERY_SECONDS = 10
 
 
 def report_process_memory_breakdown(current_pid):
@@ -79,8 +82,10 @@ def read_worker_group_rss_kib(current_worker_identifier):
     return current_total_rss
 
 
-def monitor_animate_host_memory(current_worker_process, current_stop_event, current_guard_result, current_include_group=False, current_terminate_callback=None, current_swap_aware=False, low_swap_reserve_kib=HOST_MEMORY_RESERVE_KIB):
+def monitor_animate_host_memory(current_worker_process, current_stop_event, current_guard_result, current_include_group=False, current_terminate_callback=None, current_swap_aware=False, low_swap_reserve_kib=HOST_MEMORY_RESERVE_KIB, pause_on_warning=False):
     """시스템 RAM 부족 시 해당 작업 프로세스 그룹만 종료한다."""
+    paused = False
+    recovery_started = None
     current_next_report = 0.0
     while not current_stop_event.is_set() and current_worker_process.poll() is None:
         current_host_read_complete = False
@@ -119,6 +124,25 @@ def monitor_animate_host_memory(current_worker_process, current_stop_event, curr
                     if current_stop_event.wait(0.1) or current_worker_process.poll() is not None:
                         return
                     current_worker_rss_kib = read_memory_field_kib(f'/proc/{current_worker_process.pid}/status', 'VmRSS')
+            if pause_on_warning:
+                emergency = current_available_kib < current_reserve_kib and current_worker_rss_kib >= HOST_WORKER_MINIMUM_RSS_KIB
+                if not emergency and not paused and current_available_kib < RAM_PAUSE_KIB:
+                    os.killpg(current_worker_process.pid, signal.SIGSTOP)
+                    paused = True
+                    print(f'{time.strftime("%Y-%m-%dT%H:%M:%S")}/host-memory-guard/pause '
+                          f'RAM 회복 대기: 사용 가능 {current_available_kib // 1024} MiB', flush=True)
+                elif paused and current_available_kib >= RAM_RESUME_KIB:
+                    now = time.monotonic()
+                    if recovery_started is None:
+                        recovery_started = now
+                    elif now - recovery_started >= RAM_RECOVERY_SECONDS:
+                        os.killpg(current_worker_process.pid, signal.SIGCONT)
+                        paused = False
+                        recovery_started = None
+                        print(f'{time.strftime("%Y-%m-%dT%H:%M:%S")}/host-memory-guard/resume '
+                              f'RAM 회복 후 재개: 사용 가능 {current_available_kib // 1024} MiB', flush=True)
+                else:
+                    recovery_started = None
         except (OSError, ValueError) as current_read_error:
             if current_worker_process.poll() is not None:
                 return
@@ -161,11 +185,11 @@ def monitor_animate_host_memory(current_worker_process, current_stop_event, curr
         return
 
 
-def start_animate_memory_guard(current_worker_process, current_include_group=False, current_terminate_callback=None, current_swap_aware=False, low_swap_reserve_kib=HOST_MEMORY_RESERVE_KIB):
+def start_animate_memory_guard(current_worker_process, current_include_group=False, current_terminate_callback=None, current_swap_aware=False, low_swap_reserve_kib=HOST_MEMORY_RESERVE_KIB, pause_on_warning=False):
     """GPU 조회가 지연되어도 RAM 감시가 독립적으로 진행되게 한다."""
     current_stop_event = threading.Event()
     current_guard_result = {}
     current_guard_thread = threading.Thread(target=monitor_animate_host_memory,
-        args=(current_worker_process, current_stop_event, current_guard_result, current_include_group, current_terminate_callback, current_swap_aware, low_swap_reserve_kib), daemon=True)
+        args=(current_worker_process, current_stop_event, current_guard_result, current_include_group, current_terminate_callback, current_swap_aware, low_swap_reserve_kib, pause_on_warning), daemon=True)
     current_guard_thread.start()
     return current_stop_event, current_guard_thread, current_guard_result

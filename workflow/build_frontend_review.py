@@ -243,7 +243,7 @@ def load_animation_review(frontend_asset_root, animation_metadata_path):
             if not isinstance(current_frame_identifier, str) or current_frame_identifier not in source_frame_lookup:
                 raise ValueError(f'{animation_metadata_path}: 등록되지 않은 프레임 참조 {current_frame_identifier!r}')
             frame_prefix, _, frame_index = current_frame_identifier.rpartition('.')
-            single_direction_frame = len(selected_clip_directions) == 1 and frame_prefix == 'frame' and frame_index.isdecimal()
+            single_direction_frame = len(selected_clip_directions) == 1 and frame_prefix in ('frame', current_clip_record['action']) and frame_prefix not in REVIEW_DIRECTION_NAMES and frame_index.isdecimal()
             if not single_direction_frame and not current_frame_identifier.startswith(current_direction_name + '.'):
                 raise ValueError(f'{animation_metadata_path}: {current_direction_name} 방향과 프레임 {current_frame_identifier!r} 불일치')
             if type(clip_frame_record['durationMs']) is not int or clip_frame_record['durationMs'] < 1:

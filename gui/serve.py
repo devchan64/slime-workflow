@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import quote, unquote, urlsplit, parse_qs
 import argparse
+import errno
 import os
 from workflow.common.management_environment import DEFAULT_GATEWAY_ADDRESS, validate_gateway_address
 from workflow.common.management_transport import proxy_management_request
@@ -507,7 +508,14 @@ def run_review_server(parsed_argument_values):
         import uvicorn
         current_management_app = build_management_application(ReviewRequestHandler, review_root_directory, manager_source_path, parsed_argument_values.port, static_review_route_identifiers)
         if current_prepared_record:
-            Path(current_prepared_record).write_text(json.dumps({'root':str(review_root_directory)}))
+            prepared_path = Path(current_prepared_record)
+            try:
+                prepared_path.write_text(json.dumps({'root': str(review_root_directory)}))
+            except OSError as error:
+                if error.errno not in (errno.EDQUOT, errno.ENOSPC):
+                    raise
+                prepared_path.unlink(missing_ok=True)
+                emit_server_trace('cache', f'준비 캐시 저장 공간 부족. 다음 변경 시 전체 빌드: {error}')
         emit_server_trace('ready', f'단일 포트 {parsed_argument_values.port} · 화면별 내부 포트 없음')
         heartbeat_worker_thread = threading.Thread(target=emit_server_heartbeat,daemon=True)
         heartbeat_worker_thread.start()
