@@ -634,15 +634,17 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .ui-control-panel :is(select,button) {max-width:100%}
 .ui-option-grid {
   display:grid;
-  grid-template-columns:minmax(0,auto);
-  justify-content:start;
+  grid-template-columns:minmax(0,1fr);
+  inline-size:max-content;
+  max-inline-size:100%;
+  grid-auto-rows:1fr;
   gap:8px;
 }
 @container control-panel (min-width:20rem) {
-  .ui-option-grid {grid-template-columns:repeat(2,minmax(0,auto));}
+  .ui-option-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 @container control-panel (min-width:30rem) {
-  .ui-option-grid {grid-template-columns:repeat(3,minmax(0,auto));}
+  .ui-option-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
 }
 .ui-option-grid label:not([hidden]) {display:flex;align-items:center;gap:8px;min-width:0;min-height:var(--control-height);margin:0}
 .ui-option-grid input[type=checkbox] {width:18px;height:18px;flex:none;margin:0}
