@@ -1,0 +1,28 @@
+schema_version: 1
+character_id: haje
+status: user_approved_front_only
+body_proportion_reference:
+  path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+  sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+  metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
+  note: 생성 입력으로 사용했으며 결과 이미지의 비율 일치를 검증한 것은 아님.
+body_front_reference:
+  id: character-haje-body-front
+  version: v1
+  path: ../../../assets/animation-references/character-haje/body-front-v1/character-haje-body-front-v1.png
+  sha256: feb3fb1b0599f7883269204853f13fe7fdb1e9bc4469bb40cae40ea0cc956a25
+  width: 1024
+  height: 1536
+  provenance:
+    generator: ImageGen
+    prompt_sha256: 7f3b9f5d0f2ff64980a1f3d8810f1853e8e489898970a34888672f205bdcafb3
+    prompt_word_count: 155
+    body_reference_sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+    appearance_reference_sha256: 88e24da792d15878eb2b48caf946a5c1762edaf9abd8f9941a8b82552c2bd30c
+    note: 기존 후보는 얼굴·머리·복장 참고로 사용; 신체 비율 기준 아님.
+  review:
+    status: user_approved
+    approved_on: '2026-12-12'
+    measurement_status: unmeasured
+    note: 정면 전신만 채택. 사용자 지적에 따른 비율 재검증 미완료; 정수리와 맨발이 가려 등신 실측 미완료. 부츠 앞부분에 발가락이 노출된
+      오류가 확인됨.

@@ -1,0 +1,25 @@
+schema_version: 1
+character_id: sabel
+status: user_approved_front_only
+body_proportion_reference:
+  path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+  sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+  metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
+body_front_reference:
+  id: character-sabel-body-front
+  version: v1
+  path: ../../../assets/animation-references/character-sabel/body-front-v1/character-sabel-body-front-v1.png
+  sha256: c67a450879027104fc44ceca6d91417f828f54d389e1021df561a377bc2512c6
+  width: 1024
+  height: 1536
+  provenance:
+    generator: ImageGen
+    art_style: slime_common_art_style 1.5.0
+    prompt_sha256: 01845d7b2c63f1c0900f011f0aab5d05e404770f70314587258f04f3a2c0c127
+    prompt_word_count: 178
+    reference_sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+  review:
+    status: user_approved
+    approved_on: '2026-12-12'
+    measurement_status: unmeasured
+    note: 정면 전신만 채택. 머리카락과 신발로 정수리와 맨발이 가려져 등신 실측은 미완료.

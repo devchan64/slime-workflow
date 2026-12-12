@@ -1,0 +1,27 @@
+schema_version: 1
+character_id: damho
+status: user_approved_front_only
+body_proportion_reference:
+  path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+  sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+  metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
+  note: 생성 입력으로 사용했으며 결과 이미지의 비율 일치를 검증한 것은 아님.
+body_front_reference:
+  id: character-damho-body-front
+  version: v1
+  path: ../../../assets/animation-references/character-damho/body-front-v1/character-damho-body-front-v1.png
+  sha256: edd710e1f872309de4149c92aa2736194c16387aede4d9007c242d0517ed2aac
+  width: 1254
+  height: 1254
+  provenance:
+    generator: ImageGen
+    prompt_sha256: ff1aa119ebdb900710bd85a1bc0f8ae05b04a1f9586aa5eb23fdb4170ed6a4a2
+    prompt_word_count: 155
+    body_reference_sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+    appearance_reference_sha256: ffd9fe1cefa9a48b7f5e33915065675b4a534df4ed595cda17f1f49ceed969d3
+    note: 기존 후보는 얼굴·머리·복장 참고로 사용; 신체 비율 기준 아님.
+  review:
+    status: user_approved
+    approved_on: '2026-12-12'
+    measurement_status: unmeasured
+    note: 정면 전신만 채택. 사용자 지적에 따른 비율 재검증 미완료; 정수리와 맨발이 가려 등신 실측 미완료.

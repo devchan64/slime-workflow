@@ -1,0 +1,5 @@
+# 마엘 정면 전신 베이스라인 v1
+
+2026-12-12 사용자가 비율 재생성 후보를 정면 전신 v1으로 채택했다. [전신 원본](../../../assets/animation-references/character-mael/body-front-v1/character-mael-body-front-v1.png)과 [매니페스트](manifest.yaml)에 버전·해시·참조를 기록한다.
+
+정면 전신만 채택. 사용자 지적에 따른 비율 재검증 미완료; 정수리와 맨발이 가려 등신 실측 미완료. 4방향·얼굴·대화 초상화는 별도 제작·검수가 필요하며 게임 런타임 등록을 뜻하지 않는다.

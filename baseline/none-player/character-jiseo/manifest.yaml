@@ -1,0 +1,25 @@
+schema_version: 1
+character_id: jiseo
+status: user_approved_front_only
+body_proportion_reference:
+  path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+  sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+  metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
+body_front_reference:
+  id: character-jiseo-body-front
+  version: v1
+  path: ../../../assets/animation-references/character-jiseo/body-front-v1/character-jiseo-body-front-v1.png
+  sha256: 0524c98af87d489ac5ffde94a11a2982825fe2b8b1bc4dc0b9433add5b0b8d97
+  width: 1024
+  height: 1536
+  provenance:
+    generator: ImageGen
+    art_style: slime_common_art_style 1.5.0
+    prompt_sha256: ea4651b307dc349b47c1cc756c6474b0d236dbd134df5d604a39fe4c8012451e
+    prompt_word_count: 134
+    reference_sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+  review:
+    status: user_approved
+    approved_on: '2026-12-12'
+    measurement_status: unmeasured
+    note: 정면 전신만 채택. 머리카락과 신발로 정수리와 맨발이 가려져 등신 실측은 미완료.

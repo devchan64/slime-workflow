@@ -1,0 +1,27 @@
+schema_version: 1
+character_id: dren
+status: user_approved_front_only
+body_proportion_reference:
+  path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+  sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+  metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
+  note: 생성 입력으로 사용했으며 결과 이미지의 비율 일치를 검증한 것은 아님.
+body_front_reference:
+  id: character-dren-body-front
+  version: v1
+  path: ../../../assets/animation-references/character-dren/body-front-v1/character-dren-body-front-v1.png
+  sha256: c59e31f222327736a9e4530d40a0da3e84f210c92fbbbc06f8f53a37dfd77c73
+  width: 1254
+  height: 1254
+  provenance:
+    generator: ImageGen
+    prompt_sha256: 9b1119118f511678fe101c958671b66540198020a43dd639d72f7854fe91a552
+    prompt_word_count: 155
+    body_reference_sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+    appearance_reference_sha256: f3c96c45324807f76e06619316c70dbad4ba706fba868daa6886c29ede2b92e0
+    note: 기존 후보는 얼굴·머리·복장 참고로 사용; 신체 비율 기준 아님.
+  review:
+    status: user_approved
+    approved_on: '2026-12-12'
+    measurement_status: unmeasured
+    note: 정면 전신만 채택. 사용자 지적에 따른 비율 재검증 미완료; 정수리와 맨발이 가려 등신 실측 미완료.

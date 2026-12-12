@@ -1,0 +1,25 @@
+schema_version: 1
+character_id: orsen
+status: user_approved_front_only
+body_proportion_reference:
+  path: ../../mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+  sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+  metadata: ../../mannequin/male-sturdy-body-four-directions-6.6heads-v1.yaml
+body_front_reference:
+  id: character-orsen-body-front
+  version: v1
+  path: ../../../assets/animation-references/character-orsen/body-front-v1/character-orsen-body-front-v1.png
+  sha256: 3583e8b7856a2d24f5f8d7b2efc817a8986603fbeaa3d828dda0bde6e23d7ebc
+  width: 1024
+  height: 1536
+  provenance:
+    generator: ImageGen
+    prompt_sha256: e804837425602f4e819b295c906d7faa1c7171af17a748639a19a67cedc1fcc6
+    prompt_word_count: 147
+    input_image_sha256: 0e893894b72dad8f3af534e51de213117830b95c7af6d7d1ed59ca0cd219cef7
+    reference_sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+  review:
+    status: user_approved
+    approved_on: '2026-12-12'
+    measurement_status: unmeasured
+    note: 정면 전신만 채택. 정수리와 맨발이 가려져 등신 실측은 미완료이며 손목 경계와 관절 비율은 추가 검토 필요.

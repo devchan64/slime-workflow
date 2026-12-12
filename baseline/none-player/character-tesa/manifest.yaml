@@ -1,0 +1,27 @@
+schema_version: 1
+character_id: tesa
+status: user_approved_front_only
+body_proportion_reference:
+  path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+  sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+  metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
+  note: 생성 입력으로 사용했으며 결과 이미지의 비율 일치를 검증한 것은 아님.
+body_front_reference:
+  id: character-tesa-body-front
+  version: v1
+  path: ../../../assets/animation-references/character-tesa/body-front-v1/character-tesa-body-front-v1.png
+  sha256: c958742b5a0e787a3ac4df977c157ca1942a413a1a5e0fff82803712cedf8a8a
+  width: 1254
+  height: 1254
+  provenance:
+    generator: ImageGen
+    prompt_sha256: 2f2439213ac48538a064389d9786afda8a1d387144199bc75474e94ae43b335c
+    prompt_word_count: 154
+    body_reference_sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+    appearance_reference_sha256: 76c1da439689e716f5d1fdd2a4c8943b0264c30f56219604129682337abf0500
+    note: 기존 후보는 얼굴·머리·복장 참고로 사용; 신체 비율 기준 아님.
+  review:
+    status: user_approved
+    approved_on: '2026-12-12'
+    measurement_status: unmeasured
+    note: 정면 전신만 채택. 사용자 지적에 따른 비율 재검증 미완료; 정수리와 맨발이 가려 등신 실측 미완료.

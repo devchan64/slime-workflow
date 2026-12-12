@@ -1,0 +1,27 @@
+schema_version: 1
+character_id: eungyeol
+status: user_approved_front_only
+body_proportion_reference:
+  path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+  sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+  metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
+  note: 초기 후보 생성 시 체형과 자세 참고로 사용함. 채택본은 초기 후보를 수정한 결과임.
+body_front_reference:
+  id: character-eungyeol-body-front
+  version: v1
+  path: ../../../assets/animation-references/character-eungyeol/body-front-v1/character-eungyeol-body-front-v1.png
+  sha256: 44f91dbf359fab3643e7b1d379c3fc1676e1c185d530697510c762675c889533
+  width: 1024
+  height: 1536
+  provenance:
+    generator: ImageGen
+    art_style: slime_common_art_style 1.5.0
+    prompt_sha256: 98d9819e8a6aaf6a1bf4c70aff06c322c5fe863d4780602d31618831b6d3bc2d
+    prompt_word_count: 43
+    input_image_sha256: 5c38b713b63bb7d17bdb9cc7dc5999fbf870b651eca6d05c856ea1399da26ac4
+    note: 정면 후보에서 표정과 기록 주머니 위치를 수정한 결과.
+  review:
+    status: user_approved
+    approved_on: '2026-12-12'
+    measurement_status: unmeasured
+    note: 정면 전신만 채택. 머리카락과 신발로 정수리와 맨발이 가려져 등신 실측은 미완료.

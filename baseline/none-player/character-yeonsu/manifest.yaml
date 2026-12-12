@@ -1,0 +1,27 @@
+schema_version: 1
+character_id: yeonsu
+status: user_approved_front_only
+body_proportion_reference:
+  path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+  sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+  metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
+  note: 생성 입력으로 사용했으며 결과 이미지의 비율 일치를 검증한 것은 아님.
+body_front_reference:
+  id: character-yeonsu-body-front
+  version: v1
+  path: ../../../assets/animation-references/character-yeonsu/body-front-v1/character-yeonsu-body-front-v1.png
+  sha256: 422aea53b7b91ca68217a3771da1ee9d09f30042b073dc00c2183c93872ec968
+  width: 1254
+  height: 1254
+  provenance:
+    generator: ImageGen
+    prompt_sha256: 1eef4b458fba85d86ad37e8ab7902a765f42c25bf8d6aec238053ff4f73a151c
+    prompt_word_count: 155
+    body_reference_sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+    appearance_reference_sha256: e5fadaecf1d1eacb34ad08ed552758a8ef94f51325849824cc43f1a2b46ec082
+    note: 기존 후보는 얼굴·머리·복장 참고로 사용; 신체 비율 기준 아님.
+  review:
+    status: user_approved
+    approved_on: '2026-12-12'
+    measurement_status: unmeasured
+    note: 정면 전신만 채택. 사용자 지적에 따른 비율 재검증 미완료; 정수리와 맨발이 가려 등신 실측 미완료.

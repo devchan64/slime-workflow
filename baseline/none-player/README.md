@@ -17,3 +17,23 @@
 | 유나 | 6.7 | 6.6 | [채택본](character-yuna/README.md) · [좌표](character-yuna/manifest.yaml) |
 
 [이전 원본과 당시 기록](../archive/none-player-legacy-20261210/)
+
+## 정면 전신만 채택된 인물
+
+- [지서 v1](character-jiseo/README.md): 정면 전신 채택, 등신 미측정. 4방향·얼굴은 별도 검수 대상이다.
+- [은결 v1](character-eungyeol/README.md): 정면 전신 채택, 등신 미측정. 4방향·얼굴은 별도 검수 대상이다.
+- [사벨 v1](character-sabel/README.md): 정면 전신 채택, 등신 미측정. 4방향·얼굴은 별도 검수 대상이다.
+- [오르센 v1](character-orsen/README.md): 정면 전신 채택, 등신 미측정. 손목 경계·관절 비율과 4방향·얼굴은 별도 검수 대상이다.
+
+- [테사 v1](character-tesa/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
+- [드렌 v1](character-dren/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
+- [하제 v1](character-haje/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요. 신발 발가락 노출 오류 확인.
+- [지완 v1](character-jiwan/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
+- [수안 v1](character-suan/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
+- [로미 v1](character-romi/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
+- [에드란 v1](character-edran/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
+- [연수 v1](character-yeonsu/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
+- [세온 v1](character-seon/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
+- [마엘 v1](character-mael/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
+- [이레크 v1](character-irek/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
+- [담호 v1](character-damho/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.

@@ -1,0 +1,27 @@
+schema_version: 1
+character_id: jiwan
+status: user_approved_front_only
+body_proportion_reference:
+  path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+  sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+  metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
+  note: 생성 입력으로 사용했으며 결과 이미지의 비율 일치를 검증한 것은 아님.
+body_front_reference:
+  id: character-jiwan-body-front
+  version: v1
+  path: ../../../assets/animation-references/character-jiwan/body-front-v1/character-jiwan-body-front-v1.png
+  sha256: 0eb7e2fd62d015d4ad07b72fc1652c64cd5c994a23e89a3ef898b4dd07e3f2df
+  width: 1254
+  height: 1254
+  provenance:
+    generator: ImageGen
+    prompt_sha256: 22eae9970d9db4f8c33109e766fb7e50f8e0200b523f8d47647fdbbf51f47bf4
+    prompt_word_count: 153
+    body_reference_sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+    appearance_reference_sha256: 80be12783660aca5ebcf28712863c93155f3b6e835a48a6bada0c7629316830f
+    note: 기존 후보는 얼굴·머리·복장 참고로 사용; 신체 비율 기준 아님.
+  review:
+    status: user_approved
+    approved_on: '2026-12-12'
+    measurement_status: unmeasured
+    note: 정면 전신만 채택. 사용자 지적에 따른 비율 재검증 미완료; 정수리와 맨발이 가려 등신 실측 미완료.
