@@ -8,6 +8,7 @@
 - [양손 장검 경계 자세](default-longsword-combat-side-v1.png) · [생성 기록](default-longsword-combat-side-v1.yaml) · 기본 캐릭터 양손 장검 자세, 정식 채택본
 - 기본복장 오른쪽 앞 제자리 대기 · 12fps, 38프레임 반복 · [대기 시트](sprite-sheets/idle-front-right-38frames-v1.png)
 - 기본복장 오른쪽 앞 제자리 걷기 · 12fps, 16프레임 반복 · [걷기 시트](sprite-sheets/default-walk-front-right-16frames-v1.png)
+- [복싱 원투 v1](sprite-sheets/default-boxing-one-two-right-12fps-v1.png) · 오른쪽 방향, 20프레임, 12fps·1배속, 4열×5행.
 - 기본 캐릭터 롱소드 전진·베기·복귀 v1은 원본 영상의 동일한 고정 영역을 무축소로 추출한 1150×986px 셀 32개를 4장에 담아 12fps·2배속으로 재생한다. 시작 자세를 한 칸 반복한다. [1쪽](sprite-sheets/default-longsword-slash-return-left-12fps-v1-p01.png) · [2쪽](sprite-sheets/default-longsword-slash-return-left-12fps-v1-p02.png) · [3쪽](sprite-sheets/default-longsword-slash-return-left-12fps-v1-p03.png) · [4쪽](sprite-sheets/default-longsword-slash-return-left-12fps-v1-p04.png)
 - [휴식 60프레임 v1](sprite-sheets/default-rest-front-right-60frames-v1.png) · [재생 설정](sprite-sheets/default-rest-front-right-60frames-v1.yaml) · 384×512px, 4열, 12fps로 앉기·정지·일어서기를 재생합니다.
 - [쇼트소드 전투 기본자세 · 오른쪽 방향 480p v1](480p-combat/default-shortsword-combat-right-480p-v1.png) · [생성 기록](480p-combat/default-shortsword-combat-right-480p-v1.yaml): 현행 기준. 왼손에 쇼트소드를 들고 화면 오른쪽의 허수아비를 바라보는 자세다.

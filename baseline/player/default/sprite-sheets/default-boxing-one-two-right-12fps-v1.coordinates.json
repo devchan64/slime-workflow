@@ -1,0 +1,271 @@
+{
+  "schemaVersion": 1,
+  "image": "default-boxing-one-two-right-12fps-v1.png",
+  "sheet": {
+    "width": 3072,
+    "height": 3840
+  },
+  "sha256": "73ef1615fa2735ecb3f8e9759b237db134a714a8eba70747b9372469f172a979",
+  "frames": [
+    {
+      "frameId": "frame.0",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 768,
+        "height": 768
+      },
+      "anchor": {
+        "x": 190,
+        "y": 741
+      }
+    },
+    {
+      "frameId": "frame.1",
+      "rect": {
+        "x": 768,
+        "y": 0,
+        "width": 768,
+        "height": 768
+      },
+      "anchor": {
+        "x": 190,
+        "y": 741
+      }
+    },
+    {
+      "frameId": "frame.2",
+      "rect": {
+        "x": 1536,
+        "y": 0,
+        "width": 768,
+        "height": 768
+      },
+      "anchor": {
+        "x": 190,
+        "y": 741
+      }
+    },
+    {
+      "frameId": "frame.3",
+      "rect": {
+        "x": 2304,
+        "y": 0,
+        "width": 768,
+        "height": 768
+      },
+      "anchor": {
+        "x": 190,
+        "y": 741
+      }
+    },
+    {
+      "frameId": "frame.4",
+      "rect": {
+        "x": 0,
+        "y": 768,
+        "width": 768,
+        "height": 768
+      },
+      "anchor": {
+        "x": 190,
+        "y": 741
+      }
+    },
+    {
+      "frameId": "frame.5",
+      "rect": {
+        "x": 768,
+        "y": 768,
+        "width": 768,
+        "height": 768
+      },
+      "anchor": {
+        "x": 190,
+        "y": 741
+      }
+    },
+    {
+      "frameId": "frame.6",
+      "rect": {
+        "x": 1536,
+        "y": 768,
+        "width": 768,
+        "height": 768
+      },
+      "anchor": {
+        "x": 190,
+        "y": 741
+      }
+    },
+    {
+      "frameId": "frame.7",
+      "rect": {
+        "x": 2304,
+        "y": 768,
+        "width": 768,
+        "height": 768
+      },
+      "anchor": {
+        "x": 190,
+        "y": 741
+      }
+    },
+    {
+      "frameId": "frame.8",
+      "rect": {
+        "x": 0,
+        "y": 1536,
+        "width": 768,
+        "height": 768
+      },
+      "anchor": {
+        "x": 190,
+        "y": 741
+      }
+    },
+    {
+      "frameId": "frame.9",
+      "rect": {
+        "x": 768,
+        "y": 1536,
+        "width": 768,
+        "height": 768
+      },
+      "anchor": {
+        "x": 190,
+        "y": 741
+      }
+    },
+    {
+      "frameId": "frame.10",
+      "rect": {
+        "x": 1536,
+        "y": 1536,
+        "width": 768,
+        "height": 768
+      },
+      "anchor": {
+        "x": 190,
+        "y": 741
+      }
+    },
+    {
+      "frameId": "frame.11",
+      "rect": {
+        "x": 2304,
+        "y": 1536,
+        "width": 768,
+        "height": 768
+      },
+      "anchor": {
+        "x": 190,
+        "y": 741
+      }
+    },
+    {
+      "frameId": "frame.12",
+      "rect": {
+        "x": 0,
+        "y": 2304,
+        "width": 768,
+        "height": 768
+      },
+      "anchor": {
+        "x": 190,
+        "y": 741
+      }
+    },
+    {
+      "frameId": "frame.13",
+      "rect": {
+        "x": 768,
+        "y": 2304,
+        "width": 768,
+        "height": 768
+      },
+      "anchor": {
+        "x": 190,
+        "y": 741
+      }
+    },
+    {
+      "frameId": "frame.14",
+      "rect": {
+        "x": 1536,
+        "y": 2304,
+        "width": 768,
+        "height": 768
+      },
+      "anchor": {
+        "x": 190,
+        "y": 741
+      }
+    },
+    {
+      "frameId": "frame.15",
+      "rect": {
+        "x": 2304,
+        "y": 2304,
+        "width": 768,
+        "height": 768
+      },
+      "anchor": {
+        "x": 190,
+        "y": 741
+      }
+    },
+    {
+      "frameId": "frame.16",
+      "rect": {
+        "x": 0,
+        "y": 3072,
+        "width": 768,
+        "height": 768
+      },
+      "anchor": {
+        "x": 190,
+        "y": 741
+      }
+    },
+    {
+      "frameId": "frame.17",
+      "rect": {
+        "x": 768,
+        "y": 3072,
+        "width": 768,
+        "height": 768
+      },
+      "anchor": {
+        "x": 190,
+        "y": 741
+      }
+    },
+    {
+      "frameId": "frame.18",
+      "rect": {
+        "x": 1536,
+        "y": 3072,
+        "width": 768,
+        "height": 768
+      },
+      "anchor": {
+        "x": 190,
+        "y": 741
+      }
+    },
+    {
+      "frameId": "frame.19",
+      "rect": {
+        "x": 2304,
+        "y": 3072,
+        "width": 768,
+        "height": 768
+      },
+      "anchor": {
+        "x": 190,
+        "y": 741
+      }
+    }
+  ]
+}
