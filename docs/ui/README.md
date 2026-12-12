@@ -14,3 +14,5 @@ UI를 신규 작성하거나 변경할 때 적용하는 공통 기준이다. 관
 기존 [워크플로우 UI 가이드](../management-ui.md)는 이전 링크 및 아직 분리하지 않은 공통 규칙의 기준 문서로 유지한다. 구체적인 글자·간격과 카드 규칙은 위 전문 문서를 기준으로 하며, 기존 문서의 같은 주제 요약은 이를 가리킨다. 과거 계획 및 검수 기록은 현행 구현이나 규칙의 근거로 자동 승격하지 않는다. 기능별 실행·저장 계약은 [클라이언트 가이드](../management-clients.md), 생성기 문서 관리는 [생성기 구성 가이드](../generator-structure.md)를 따른다.
 
 수치와 사용 흐름은 목표 계약이다. 각 화면이 실제로 준수하는지는 적용 현황 및 검수 기록에서 확인한다. 문서 이동 시 기존 제목 앵커와 외부 참조를 유지하거나 함께 수정한다.
+
+효과음 생성 버튼의 기본·키보드 초점·비활성 상태는 [실제 화면 검수 절차](accessibility-review.md#효과음-생성-요청-검토)를 따른다. 게임과 관리도구의 시각 사례는 공유 작업공간의 [SLIME UI 가이드 · 화면별 사례](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/case-sfx.html#workflow-sfx)에서 함께 관리한다.

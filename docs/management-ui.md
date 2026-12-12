@@ -169,12 +169,12 @@ Wan Fun Control의 머리말은 `GeneratorPageHeader`가 복귀 링크, 제목·
 
 | 토큰 | 기본값 | 용도 |
 | --- | --- | --- |
-| `--page` | `#10151f` | 페이지 배경 |
-| `--panel` | `#192230` | 설정·검수 패널 |
-| `--line` | `#314055` | 경계선 |
-| `--muted` | `#a7b5c8` | 보조 설명 |
-| `--accent` | `#a7c8ff` | 주요 동작·강조 |
-| `--danger` | `#ffc2bf` | 취소·초기화 안내 |
+| `--page` | `#081f23` | 페이지 배경 |
+| `--panel` | `#112d31` | 설정·검수 패널 |
+| `--line` | `#2a494d` | 경계선 |
+| `--muted` | `#a9c0c4` | 보조 설명 |
+| `--accent` | `#55d6be` | 주요 동작·강조 |
+| `--danger` | `#ffb4b4` | 취소·초기화 안내 |
 
 공용 클래스는 `.studio-grid`, `.studio-panel`, `.setting-field`, `.generation-actions`, `.result-canvas`, `.playback-controls` 등의 기존 사용처를 확인해 활용한다. 클래스가 페이지에만 정의되어 있다면 공용 제공으로 가정하지 않는다. 여러 페이지에 같은 배치가 필요할 때 공용 CSS로 추출한다.
 
