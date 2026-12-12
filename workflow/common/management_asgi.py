@@ -1041,6 +1041,30 @@ def build_management_application(current_handler_class, current_root_path, curre
             return Response(status_code=404)
         return FileResponse(path, media_type='image/png')
 
+    @current_root_application.get('/management/assistant/layered-input/{job}')
+    def layered_input(job: str):
+        import base64
+        from workflow.generators.qwen_image_layered.assets import JOBS
+        from workflow.generators.qwen_image_layered.service import validate_request
+        from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
+        if not validate_service_job_identifier('qwen-image-layered', job):
+            return Response(status_code=404)
+        directory = JOBS / job
+        metadata = directory / 'request.json'
+        if directory.is_symlink() or metadata.is_symlink() or not metadata.is_file():
+            return Response(status_code=404)
+        try:
+            saved = json.loads(metadata.read_bytes())
+            if saved['references'] != ['reference-1.png']:
+                raise ValueError('참조 이미지 기록 오류')
+            verify_history_reference_snapshots(directory, saved)
+            image = base64.b64encode((directory / 'reference-1.png').read_bytes()).decode('ascii')
+            args = {k: saved[k] for k in ('action','prompt','engine','layers','seed') if k in saved}
+            request = validate_request({**args, 'images': [image]})
+        except (OSError, ValueError, KeyError, TypeError):
+            return Response(status_code=422)
+        return JSONResponse({'id': job, 'request': request}, headers={'Cache-Control':'no-store'})
+
     @current_root_application.get('/management/assistant/dwpose-input/{job}')
     def dwpose_input(job: str):
         from generators.dwpose.contracts import DWPOSE_JOB_STORAGE

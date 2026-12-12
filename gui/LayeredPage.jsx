@@ -3,77 +3,140 @@ import GeneratorPageIdentity from "./GeneratorPageIdentity.jsx";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import GeneratorUsage from "./GeneratorUsage.jsx";
 import ModelReadiness from "./ModelReadiness.jsx";
+import ReferenceImageInput from "./ReferenceImageInput.jsx";
+import SeedInput from "./SeedInput.jsx";
+import ActionButton from "./ActionButton.jsx";
+import ReviewPrompt from "./ReviewPrompt.jsx";
+import PromptWordCount from "./PromptWordCount.jsx";
+import GenerationReviewActions from "./GenerationReviewActions.jsx";
+import GpuQueueSummary from "./GpuQueueSummary.jsx";
+import JobIdentifier from "./JobIdentifier.jsx";
+import JobStatus from "./JobStatus.jsx";
+import GenerationProgress from "./GenerationProgress.jsx";
+import GeneratorJobControls from "./GeneratorJobControls.jsx";
+import StandaloneGeneratorHistory from "./StandaloneGeneratorHistory.jsx";
+import {validGenerationJobId} from "./generationJobId.mjs";
 import {managementCommand} from "./managementCommand.js";
 
 const service="qwen-image-layered";
-function readImage(file) {
-  return new Promise((resolve,reject)=>{
-    const reader=new FileReader();
-    reader.onload=()=>resolve(reader.result.split(",")[1]);
-    reader.onerror=()=>reject(new Error("PNG 파일을 읽을 수 없습니다."));
-    reader.readAsDataURL(file);
-  });
+const page="/management/frame/qwen-image-layered-generator/";
+const engineLabels={diffusers:"Diffusers",lightx2v:"LightX2V"};
+async function readJob(id,{signal}={}){
+  if(!validGenerationJobId(id))throw new Error("작업 ID를 확인하세요.");
+  const response=await fetch("/management/assistant/layered-input/"+id,{signal,cache:"no-store"});
+  if(!response.ok)throw new Error("저장 입력과 참조 이미지의 무결성을 확인할 수 없습니다.");
+  return response.json();
 }
 
-export default function LayeredPage(){
-  const [file,setFile]=useState(null),[prompt,setPrompt]=useState(""),[layers,setLayers]=useState(4),[seed,setSeed]=useState(42);
-  const [job,setJob]=useState(new URLSearchParams(location.search).get("job") || "");
-  const [result,setResult]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
-  const [model,setModel]=useState(null),[review,setReview]=useState(false);
-  const [engine,setEngine]=useState("diffusers");
-  const layerCount=engine==="lightx2v" ? 4 : layers;
-  const engineIssue=engine==="lightx2v" ? model?.lightx2v_issue : "";
-  const submitting=useRef(false);
+function LayerResult({id}){
+  const [result,setResult]=useState(null),[error,setError]=useState(""),[revision,refresh]=useState(0);
   useEffect(()=>{
-    if(!job)return;
     const controller=new AbortController();
     let timer;
     async function poll(){
       try{
-        const next=await managementCommand(service,"status",{id:job},{signal:controller.signal});
+        const next=await managementCommand(service,"status",{id},{signal:controller.signal});
+        if(controller.signal.aborted)return;
         setResult(next);setError("");
-        if(["completed","cancelled","failed","missing"].includes(next.status))return;
-      }catch(problem){if(controller.signal.aborted)return;setError(problem.message);}
+        if(!["running","queued"].includes(next.status))return;
+      }catch(problem){if(controller.signal.aborted)return;setError(problem.message);return;}
       timer=setTimeout(poll,5000);
     }
     poll();
     return ()=>{controller.abort();clearTimeout(timer);};
-  },[job]);
-  async function submit(){
-    if(submitting.current)return;
-    submitting.current=true;setBusy(true);setError("");
-    try{
-      const next=await managementCommand(service,"generate",{action:"generate",images:[await readImage(file)],prompt,layers:layerCount,seed,engine});
-      if(!next.id)throw new Error("접수된 작업 ID를 확인할 수 없습니다.");
-      setResult(null);setJob(next.id);setReview(false);
-      const url=new URL(location.href);url.searchParams.set("job",next.id);history.replaceState(history.state,"",url);
-    }catch(problem){setError(problem.message);}
-    finally{submitting.current=false;setBusy(false);}
-  }
-  return <article className="generator-page-common">
-    <GeneratorPageIdentity service={service} returnHref="/management/" returnLabel="관리 화면" changelogCard/>
-    <GeneratorUsage generator={service}/>
-    <GeneratorSectionCard title="모델 준비"><ModelReadiness service={service} onStatus={setModel}/></GeneratorSectionCard>
-    <GeneratorSectionCard title="레이어 분리 입력" defaultOpen>
-      <form onSubmit={e=>{e.preventDefault();setReview(true);}}>
-        <fieldset disabled={review || busy}>
-          <label>실행 엔진<select value={engine} onChange={e=>setEngine(e.target.value)}>
-            <option value="diffusers">Diffusers</option><option value="lightx2v">LightX2V · 실험</option>
-          </select></label>
-          {engine==="lightx2v" && <p>{engineIssue || "공식 4레이어 · 50스텝 설정. ROCm 추론 미검증."}</p>}
-          <label>원본 PNG<input type="file" accept="image/png" required onChange={e=>setFile(e.target.files[0])}/></label>
-          <label>이미지 설명<textarea required value={prompt} onChange={e=>setPrompt(e.target.value)}/></label>
-          <label>레이어 수<select disabled={engine==="lightx2v"} value={layerCount} onChange={e=>setLayers(Number(e.target.value))}>{[2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>
-          <label>시드<input type="number" required min="0" max="2147483647" value={seed} onChange={e=>setSeed(e.target.valueAsNumber)}/></label>
-          <button disabled={!model?.generation_ready || Boolean(engineIssue)}>요청 검토</button>
-        </fieldset>
-      </form>
-      {review && <div><p>{file?.name} · {engine} · 레이어 {layerCount}개 · 50스텝 · 시드 {seed}</p><button disabled={busy} onClick={submit}>GPU 대기열에 추가</button> <button disabled={busy} onClick={()=>setReview(false)}>입력 수정</button></div>}
-    </GeneratorSectionCard>
+  },[id,revision]);
+  return <section className="media-result-card"><h3>분리 결과</h3>
+    <JobIdentifier id={id} action={<button onClick={()=>refresh(n=>n+1)}>결과 새로고침</button>}/>
     {error && <p role="alert">{error}</p>}
-    {job && <section><h2>분리 결과</h2><p>{job} · {result?.status || "조회 중"}</p>
-      {result?.status==="failed" && <pre>{result.log}</pre>}
-      {result?.layers?.map((url,i)=><figure key={url}><img src={url} alt={`레이어 ${i+1}`} style={{maxWidth:"100%",maxHeight:320}}/><figcaption><a href={url} download={`layer-${i+1}.png`}>레이어 {i+1} PNG 저장</a></figcaption></figure>)}
-    </section>}
+    {result && <><JobStatus state={result.status}/><GenerationProgress job={result} jobId={id} service={service}/>
+      <GeneratorJobControls service={service} id={id} state={result.status} showActions={false} refresh={()=>refresh(n=>n+1)}/>
+      <div className="history-input-media">{result.layers?.map((url,i)=><figure key={url}><img src={url} alt={`분리 레이어 ${i+1}`}/><figcaption><a href={url} download={`layer-${i+1}.png`}>레이어 {i+1} PNG 저장</a></figcaption></figure>)}</div></>}
+  </section>;
+}
+
+export default function LayeredPage({embedded=false}){
+  const query=new URLSearchParams(location.search);
+  const historyView=query.get("view")==="history";
+  return <article className="vace-page generator-page-common">
+    <GeneratorPageIdentity service={service} embedded={embedded} returnHref="/management/" returnLabel="관리 화면" changelogCard/>
+    <nav className="generator-section-navigation" aria-label="생성기 페이지 이동">
+      {historyView ? <><a href={page}>생성기 입력폼</a><span aria-current="page">생성 이력</span></> :
+        <><span aria-current="page">생성기 입력폼</span><a href={page+"?view=history"} target="_blank" rel="noopener">생성 이력 (새 탭)</a></>}
+    </nav>
+    {historyView ? <StandaloneGeneratorHistory service={service} readJob={readJob}
+      restore={(_,record)=>location.assign(page+"?restore="+encodeURIComponent(record.id))}
+      renderResult={id=><LayerResult key={id} id={id}/>}/> : <LayerInput/>}
   </article>;
+}
+
+function LayerInput(){
+  const [file,setFile]=useState(null),[prompt,setPrompt]=useState(""),[layers,setLayers]=useState(4),[seed,setSeed]=useState("42");
+  const [engine,setEngine]=useState("diffusers"),[model,setModel]=useState(null);
+  const [pending,setPending]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+  const [checking,setChecking]=useState(false),[imageError,setImageError]=useState(false),[previewError,setPreviewError]=useState(false);
+  const [job,setJob]=useState(()=>new URLSearchParams(location.search).get("job"));
+  const [restoring,setRestoring]=useState(()=>new URLSearchParams(location.search).has("restore"));
+  const submitLock=useRef(false),reviewButton=useRef(null),reviewBox=useRef(null),inputBox=useRef(null);
+  const count=engine==="lightx2v" ? 4 : layers;
+  const seedValid=seed.trim()!=="" && Number.isInteger(Number(seed)) && Number(seed)>=0 && Number(seed)<=2147483647;
+  const engineIssue=engine==="lightx2v" && model?.lightx2v_issue;
+  const reasons=[!model?.generation_ready && "모델 준비 상태를 확인하세요.",engineIssue,checking && "이미지를 확인하고 있습니다.",
+    (imageError || previewError) && "이미지를 다시 확인하세요.",!file && "원본 PNG 한 장을 선택하세요.",!prompt.trim() && "이미지 설명을 입력하세요.",!seedValid && "시드 범위를 확인하세요."];
+  useEffect(()=>{
+    const id=new URLSearchParams(location.search).get("restore");
+    if(!id)return;
+    const controller=new AbortController();
+    readJob(id,{signal:controller.signal}).then(({request:r})=>{
+      const bytes=Uint8Array.from(atob(r.images[0]),c=>c.charCodeAt(0));
+      setFile(new File([bytes],"reference-1.png",{type:"image/png"}));setEngine(r.engine);setLayers(r.layers);setPrompt(r.prompt);setSeed(String(r.seed));
+      setNotice("작업 "+id+"의 입력을 복원했습니다.");inputBox.current?.focus();
+    }).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{
+      if(!controller.signal.aborted){setRestoring(false);const url=new URL(location.href);url.searchParams.delete("restore");history.replaceState(history.state,"",url);}
+    });
+    return ()=>controller.abort();
+  },[]);
+  useEffect(()=>{if(pending)reviewBox.current?.focus();},[pending]);
+  async function review(){
+    if(reasons.some(Boolean) || submitLock.current)return;
+    submitLock.current=true;setBusy(true);setError("");
+    try{
+      const bitmap=await createImageBitmap(file);
+      const size=bitmap.width+"×"+bitmap.height;bitmap.close();
+      const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(",")[1]);reader.onerror=()=>reject(new Error("PNG를 다시 선택하세요."));reader.readAsDataURL(file);});
+      setPending({name:file.name,size,payload:{action:"generate",images:[data],prompt,engine,layers:count,seed:Number(seed)}});
+    }catch(e){setError(e.message);}finally{submitLock.current=false;setBusy(false);}
+  }
+  async function submit(){
+    if(!pending || submitLock.current || reasons.some(Boolean))return;
+    submitLock.current=true;setBusy(true);setError("");
+    try{
+      const next=await managementCommand(service,"generate",pending.payload);
+      if(!validGenerationJobId(next.id))throw new Error("접수 여부를 생성 이력에서 확인하세요.");
+      setJob(next.id);setPending(null);setNotice("GPU 대기열에 접수했습니다.");
+      const url=new URL(location.href);url.searchParams.set("job",next.id);history.replaceState(history.state,"",url);
+    }catch(e){setError(e.message);}finally{submitLock.current=false;setBusy(false);}
+  }
+  const locked=busy || Boolean(pending) || restoring;
+  return <><GeneratorUsage generator={service}/>
+    <GeneratorSectionCard title="모델 준비"><ModelReadiness service={service} onStatus={setModel}/></GeneratorSectionCard>
+    <GeneratorSectionCard title="생성 입력" summary="원본 PNG와 레이어 분리 설정" defaultOpen>
+      <div tabIndex={-1} ref={inputBox}><fieldset className="dwpose-workflow" disabled={locked}><legend className="generator-visually-hidden">레이어 분리 입력</legend>
+        <ReferenceImageInput label="원본 PNG 한 장 (필수) · 불투명 RGB/RGBA" accept="image/png" maxBytes={3000000} source={file} disabled={locked} onChange={setFile} onCheckingChange={setChecking} onErrorChange={setImageError} onPreviewErrorChange={setPreviewError}/>
+        <label>이미지 설명<span className="auto-grow-textarea" data-value={prompt}><textarea required value={prompt} onChange={e=>setPrompt(e.target.value)}/></span></label>
+        <PromptWordCount text={prompt} final/>
+        <label>실행 엔진<select value={engine} onChange={e=>setEngine(e.target.value)}><option value="diffusers">Diffusers</option><option value="lightx2v">LightX2V · 실험</option></select></label>
+        {engine==="lightx2v" ? <p>공식 설정 · 레이어 4개 · ROCm 추론 미검증</p> : <label>레이어 수<select value={layers} onChange={e=>setLayers(Number(e.target.value))}>{[2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>}
+        <p>640×640 추론 · 50스텝 · 결과는 원본 크기로 저장</p>
+        <SeedInput value={seed} onChange={setSeed} max={2147483647}/>
+        <ActionButton variant="primary" buttonRef={reviewButton} reasons={reasons} onClick={review}>생성 요청 검토</ActionButton>
+      </fieldset></div>
+    </GeneratorSectionCard>
+    {pending && <section className="fun-request-review" ref={reviewBox} tabIndex={-1} aria-label="생성 요청 확인"><h2>생성 요청 확인</h2>
+      <p>원본 1장 · {pending.name} · {engineLabels[engine]} · 레이어 {count}개 · 시드 {seed}</p><p>640×640 추론 · 50스텝 · 최종 {pending.size}</p>
+      <ReviewPrompt text={pending.payload.prompt} label="최종 프롬프트"/><GpuQueueSummary/>
+      <GenerationReviewActions busy={busy} disabledReason={reasons.filter(Boolean).join(" ")} onConfirm={submit} onCancel={()=>{setPending(null);requestAnimationFrame(()=>reviewButton.current?.focus());}}/>
+    </section>}
+    {notice && <p role="status">{notice}</p>}{error && <p role="alert">{error}</p>}
+    {validGenerationJobId(job) && <LayerResult key={job} id={job}/>}
+  </>;
 }

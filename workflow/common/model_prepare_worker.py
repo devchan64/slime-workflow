@@ -19,6 +19,7 @@ MODEL_PREPARATION_PROFILES = {
     'expression-lora': (('workflow.domains.image.expression_generation', 'download_expression_adapter'),),
     'qwen-21': (('generators.image.qwen_21_runtime', 'download_qwen_model_assets'),),
     'kimodo': (('generators.kimodo.prepare', 'prepare_kimodo_assets'),),
+    'lightx2v-runtime': (('workflow.generators.qwen_image_layered.lightx2v_runtime','prepare'),),
     'lightx2v-qwen-layered': (('workflow.generators.qwen_image_layered.lightx2v', 'prepare'),),
     'qwen-image-layered': (('workflow.generators.qwen_image_layered.assets', 'prepare'),),
     'dwpose-pose': (('generators.dwpose.prepare', 'prepare_dwpose_model_files'),),

@@ -8,6 +8,7 @@ MODEL_INVENTORY_LIMIT = 500
 
 def resolve_model_inventory_paths():
     """생성기 계약에 등록된 모델만 조회하며 실행 환경·시험 파일은 제외한다."""
+    from workflow.generators.qwen_image_layered.lightx2v_runtime import DIRECTORY as LIGHTX2V_RUNTIME
     from generators.image.qwen_21_runtime import QWEN_MODEL_DIRECTORY
     from workflow.domains.image.expression_generation import EXPRESSION_ADAPTER_PATH
     from generators.kimodo.contracts import KIMODO_MODEL_ROOT
@@ -39,6 +40,7 @@ def resolve_model_inventory_paths():
     from generators.minimax_h3_image.contracts import BASE as MINIMAX_IMAGE_CONFIG, current_files as minimax_image_paths
     return {
         'animationgpt': [ANIMATIONGPT_MODEL_DIRECTORY, AUTHOR_T5_DIRECTORY, MODEL_INVENTORY_ROOT / '.model/animationgpt-author'],
+        'lightx2v-runtime': [LIGHTX2V_RUNTIME / 'lightx2v/infer.py'],
         'lightx2v-qwen-layered': [MODEL_INVENTORY_ROOT / '.model/lightx2v-qwen-layered/qwen_image_i2i_layered.json'],
         'qwen-image-layered': [MODEL_INVENTORY_ROOT / '.model/qwen-image-layered'],
         'prop-generator': [QWEN_MODEL_DIRECTORY],

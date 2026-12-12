@@ -80,10 +80,12 @@ MANAGEMENT_SERVICE_ROUTES['wan22-animate2-lightx2v']='/wan22-animate2-lightx2v'
 MANAGEMENT_SERVICE_COMMANDS['wan22-animate2-lightx2v']=('model-status','prepare')
 MANAGEMENT_SERVICE_ROUTES['wan22-fun-control']='/wan22-fun-control'
 MANAGEMENT_SERVICE_COMMANDS['wan22-fun-control']=('history-delete','resume','generate','prepare','status','logs','history','active','model-status','cancel','history-reset')
+MANAGEMENT_SERVICE_ROUTES['lightx2v-runtime']='/lightx2v-runtime'
+MANAGEMENT_SERVICE_COMMANDS['lightx2v-runtime']=('model-status','prepare')
 MANAGEMENT_SERVICE_ROUTES['lightx2v-qwen-layered']='/lightx2v-qwen-layered'
 MANAGEMENT_SERVICE_COMMANDS['lightx2v-qwen-layered']=('model-status','prepare')
 MANAGEMENT_SERVICE_ROUTES['qwen-image-layered']='/qwen-image-layered'
-MANAGEMENT_SERVICE_COMMANDS['qwen-image-layered']=('generate','prepare','model-status','status','logs','history','active','cancel')
+MANAGEMENT_SERVICE_COMMANDS['qwen-image-layered']=('history-observe','history-delete','history-reset','generate','prepare','model-status','status','logs','history','active','cancel')
 MANAGEMENT_SERVICE_ROUTES['dwpose']='/dwpose'
 MANAGEMENT_SERVICE_COMMANDS['dwpose']=('history-delete','resume','generate','prepare','status','logs','history','active','model-status','cancel','history-reset')
 MANAGEMENT_SERVICE_ROUTES['kimodo']='/kimodo'
@@ -311,9 +313,9 @@ def resolve_management_command(service_command_name, operation_command_name, com
         raise ValueError('소품 모델 준비에는 action=prepare만 허용합니다.')
     if service_command_name == 'wan22-fun-control' and operation_command_name == 'prepare' and command_payload_value not in ({'action': 'prepare'}, {'action': 'prepare', 'model_profile': 'wan21-1.3b'}):
         raise ValueError('Fun Control 준비 프로필이 올바르지 않습니다.')
-    if service_command_name in ('lightx2v-qwen-layered', 'minimax-h3-int8-encoder', 'wan22-vace', 'wan22-vace-q8', 'wan22-fighting-lora', 'wan22-vace-lightning', 'wan22-animate2-lightx2v', 'wan22-i2v-assets', 'wan21-t2v-assets', 'wan21-i2v-assets', 'wan21-i2v-attack-lora', 'writer-agent', 'prompt-translation', 'hermes-model', 'animationgpt', 'dwpose', 'qwen-image-layered') and operation_command_name == 'prepare' and command_payload_value != {'action': 'prepare'}:
+    if service_command_name in ('lightx2v-runtime', 'lightx2v-qwen-layered', 'minimax-h3-int8-encoder', 'wan22-vace', 'wan22-vace-q8', 'wan22-fighting-lora', 'wan22-vace-lightning', 'wan22-animate2-lightx2v', 'wan22-i2v-assets', 'wan21-t2v-assets', 'wan21-i2v-assets', 'wan21-i2v-attack-lora', 'writer-agent', 'prompt-translation', 'hermes-model', 'animationgpt', 'dwpose', 'qwen-image-layered') and operation_command_name == 'prepare' and command_payload_value != {'action': 'prepare'}:
         raise ValueError('모델 준비에는 action=prepare만 허용합니다.')
-    if service_command_name in ('lightx2v-qwen-layered', 'minimax-h3-int8-encoder', 'hermes-model', 'animationgpt', 'wan22-vace-q8', 'wan22-fighting-lora', 'wan22-vace-lightning', 'wan22-animate2-lightx2v', 'wan22-i2v-assets', 'wan21-t2v-assets', 'wan21-i2v-assets', 'wan21-i2v-attack-lora') and operation_command_name == 'model-status' and command_payload_value:
+    if service_command_name in ('lightx2v-runtime', 'lightx2v-qwen-layered', 'minimax-h3-int8-encoder', 'hermes-model', 'animationgpt', 'wan22-vace-q8', 'wan22-fighting-lora', 'wan22-vace-lightning', 'wan22-animate2-lightx2v', 'wan22-i2v-assets', 'wan21-t2v-assets', 'wan21-i2v-assets', 'wan21-i2v-attack-lora') and operation_command_name == 'model-status' and command_payload_value:
         raise ValueError('모델 상태 조회에는 입력을 전달할 수 없습니다.')
     request_method_value, request_suffix_value = MANAGEMENT_COMMAND_ROUTES[operation_command_name]
     if '{id}' in request_suffix_value:
@@ -578,6 +580,10 @@ def execute_management_command(service_command_name, operation_command_name, com
             current_model_status = inspect_hermes_model_status(current_model_ready, current_preparation_status)
             current_model_status['ready'] = current_model_ready and current_model_status['visual_projector_ready']
             return send_management_json_response(gateway_request_handler, 200, add_license_status(current_model_status, 'hermes-model'))
+        if service_command_name == 'lightx2v-runtime':
+            from workflow.generators.qwen_image_layered.lightx2v_runtime import manage
+            from workflow.common.management_transport import send_management_json_response
+            return send_management_json_response(gateway_request_handler,200,manage(operation_command_name))
         if service_command_name == 'lightx2v-qwen-layered':
             from workflow.generators.qwen_image_layered.lightx2v import manage
             from workflow.common.management_transport import send_management_json_response

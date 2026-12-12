@@ -16,6 +16,7 @@ MODEL_DOWNLOAD_PREFIXES = {
     'animationgpt': ('animationgpt/',),
     'prop-generator': ('Qwen/Qwen-Image-2.1',),
     'expression-lora': ('WarmBloodAban/Qwen-Image-2.1-LoRAs',),
+    'lightx2v-runtime': ('lightx2v-runtime/',),
     'lightx2v-qwen-layered': ('lightx2v-qwen-layered/',),
     'qwen-image-layered': ('Qwen/Qwen-Image-Layered',),
     'dwpose': ('yzd-v/DWPose',),

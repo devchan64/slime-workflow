@@ -1,5 +1,7 @@
 """LightX2V의 공식 Layered 추론 설정을 독립적으로 준비한다."""
+import json
 from hashlib import sha256
+from .lightx2v_runtime import DEPS, DIRECTORY as RUNTIME
 from .assets import ROOT, missing_files
 from workflow.common.model_http_download import download_verified_http
 from workflow.common.model_prepare_process import inspect_registered_preparation_strict, start_registered_preparation
@@ -25,35 +27,45 @@ def runtime_issue():
     try:
         check = subprocess.run(
             [str(FUN_PYTHON_EXECUTABLE), '-c',
-             'import importlib.util, sys; sys.exit(importlib.util.find_spec("lightx2v.infer") is None)'],
-            capture_output=True, timeout=5, check=False)
+             'import sys; sys.path[:0]=sys.argv[1:]; import lightx2v.infer', str(RUNTIME), str(DEPS)],
+            capture_output=True, timeout=20, check=False)
     except (OSError, subprocess.TimeoutExpired):
         return 'LightX2V 작업자 Python 환경을 확인할 수 없습니다.'
     if check.returncode:
-        return 'ROCm 작업자 환경에 LightX2V 실행 모듈(lightx2v.infer)이 필요합니다.'
+        return 'LightX2V 작업자 로딩 실패 · ' + (check.stderr.decode(errors='replace').strip().splitlines() or ['모델 관리에서 런타임을 준비하세요.'])[-1]
     return ''
 
 
 def infer(canvas, attempt, request):
     import runpy
+    import torch
     import sys
     from PIL import Image
     from .assets import DIRECTORY
     if not config_ready():
         raise ValueError('LightX2V 설정 파일 검증 실패')
     work = attempt / 'runtime-tmp'
+    config_path = PATH
+    if torch.version.hip:
+        config = json.loads(PATH.read_text(encoding='utf-8'))
+        config['attn_type'] = 'torch_sdpa'
+        config_path = attempt / 'lightx2v-rocm.json'
+        config_path.write_text(json.dumps(config, indent=2), encoding='utf-8')
     source = work / 'input.png'
     canvas.save(source)
+    sys.path[:0] = [str(RUNTIME), str(DEPS)]
     original = sys.argv
     try:
         sys.argv = ['lightx2v.infer', '--model_cls', 'qwen_image', '--task', 'i2i',
-                    '--model_path', str(DIRECTORY), '--config_json', str(PATH),
+                    '--model_path', str(DIRECTORY), '--config_json', str(config_path),
                     '--prompt', request['prompt'], '--negative_prompt', ' ',
                     '--image_path', str(source), '--save_result_path', str(work / 'layer.png'),
                     '--seed', str(request['seed'])]
         runpy.run_module('lightx2v.infer', run_name='__main__')
     finally:
         sys.argv = original
+        sys.path.remove(str(RUNTIME))
+        sys.path.remove(str(DEPS))
     layers = []
     for path in sorted(work.glob('layer_*.png')):
         with Image.open(path) as image:
