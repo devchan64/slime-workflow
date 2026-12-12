@@ -27,10 +27,13 @@ def read_map_asset_response(request_path_value):
         current_game_service_secret = os.environ.get('SLIME_GAME_CONTENT_SECRET_FILE')
         if not current_game_service_origin or not current_game_service_secret:
             raise ValueError('게임 콘텐츠 API 주소와 인증 파일 설정이 필요합니다.')
-        current_battlefield_catalog = execute_content_api_request('GET',
-            '/internal/v1/content/battlefields?' + urlencode({'map': current_map_identifier}),
-            current_service_origin_override=current_game_service_origin,
-            current_service_secret_override=current_game_service_secret)
+        try:
+            current_battlefield_catalog = execute_content_api_request('GET',
+                '/internal/v1/content/battlefields?' + urlencode({'map': current_map_identifier}),
+                current_service_origin_override=current_game_service_origin,
+                current_service_secret_override=current_game_service_secret)
+        except (RuntimeError, OSError) as current_connection_error:
+            raise ValueError('게임 콘텐츠 API에 연결할 수 없습니다. 서비스와 연결 설정을 확인하세요.') from current_connection_error
         if (current_battlefield_catalog.get('mapId') != current_map_identifier
                 or current_battlefield_catalog.get('source') != 'runtime-catalog'
                 or not isinstance(current_battlefield_catalog.get('fields'), list)
