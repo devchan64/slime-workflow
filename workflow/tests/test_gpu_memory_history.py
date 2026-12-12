@@ -6,6 +6,23 @@ from unittest.mock import patch
 from workflow.common import gpu_memory_history as memory
 
 class MemoryHistoryTests(unittest.TestCase):
+    def test_deleted_fl2va_job_is_excluded_before_prune_and_removed_from_summary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch.object(memory, 'FL2VA_JOB_DIRECTORY', root), patch.object(memory, 'MEMORY_HISTORY_DIRECTORY', root / 'metrics'):
+                for job, peak in [('removed', 9000), ('kept', 7000)]:
+                    (root / job).mkdir()
+                    memory.save_memory_observation('minimax-h3-i2v', root / job, peak, 2, 'completed', command_identity_name='worker.py')
+                memory.save_memory_observation('wan-fun', 'removed', 8000, 2, 'completed')
+                (root / 'removed').rmdir()
+                estimate = memory.estimate_required_memory('minimax-h3-i2v', 81920, 'worker.py')
+                self.assertEqual((estimate['samples'], estimate['required_memory_mib']), (1, 7000))
+                self.assertEqual(memory.prune_deleted_fl2va_observations(), 1)
+                summary = json.loads((root / 'metrics/summary.json').read_text())
+                self.assertEqual([r['job_id'] for r in summary['minimax-h3-i2v:worker.py']['runs']], ['kept'])
+                self.assertEqual(summary['wan-fun']['usable_runs'], 1)
+                self.assertEqual(memory.prune_deleted_fl2va_observations(), 0)
+
     def test_animate_short_run_does_not_reduce_long_run_reservation(self):
         with tempfile.TemporaryDirectory() as current_directory_name:
             current_root_path=Path(current_directory_name)

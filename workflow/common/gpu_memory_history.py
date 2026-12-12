@@ -12,6 +12,7 @@ IMAGE_MEMORY_WORKER_NAMES = {'run_qwen_2511_three_reference.py', 'run_qwen_21_re
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
 IMAGE_HISTORY_ROOT_PATHS = tuple(WORKFLOW_ROOT_DIRECTORY/current_relative_path for current_relative_path in ('.tmp/test/mannequin-generator', '.tmp/test/billboard-generator', '.tmp/test/prop-generator', '.tmp/test/vegetation-generator', '.tmp/test/building-generator', '.tmp/test/qwen-image-2512/tile-map', '.tmp/test/qwen-image-2512/floor-tile', '.tmp/test/qwen-image-2511-three-reference', '.tmp/test/qwen-image-21', '.tmp/test/seamless-tile-generator'))
 
+FL2VA_JOB_DIRECTORY = WORKFLOW_ROOT_DIRECTORY / '.tmp/test/minimax-h3-i2v'
 MEMORY_HISTORY_DIRECTORY = Path(__file__).resolve().parents[2]/'.tmp/gpu-memory-history'
 
 
@@ -51,6 +52,44 @@ def read_worker_memory(worker_pid, current_memory_domain='combined'):
     return total_memory_mib
 
 
+def fl2va_job_exists(record):
+    job_id = record.get('job_id')
+    return (isinstance(job_id, str) and job_id not in ('', '.', '..')
+            and Path(job_id).name == job_id and (FL2VA_JOB_DIRECTORY / job_id).is_dir())
+
+
+def prune_deleted_fl2va_observations():
+    """삭제된 작업의 원시 측정과 요약을 기록기와 같은 잠금으로 정리한다."""
+    if not MEMORY_HISTORY_DIRECTORY.is_dir():
+        return 0
+    service = 'minimax-h3-i2v'
+    with (MEMORY_HISTORY_DIRECTORY / 'update.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        summary_path = MEMORY_HISTORY_DIRECTORY / 'summary.json'
+        summary = json.loads(summary_path.read_text()) if summary_path.exists() else {}
+        profiles = {}
+        removed = 0
+        for path in MEMORY_HISTORY_DIRECTORY.glob('[0-9]*.json'):
+            record = json.loads(path.read_text())
+            if record['service'] != service:
+                continue
+            if not fl2va_job_exists(record):
+                path.unlink()
+                removed += 1
+                continue
+            identity = resolve_observation_identity(record)
+            key = service if identity is None else f'{service}:{identity}'
+            profiles.setdefault(key, []).append(record)
+        for key in list(summary):
+            if key == service or key.startswith(service + ':'):
+                del summary[key]
+        for key, records in profiles.items():
+            records.sort(key=lambda record: record['observed_at_ns'], reverse=True)
+            summary[key] = summarize_memory_observations(service, records[:20])
+        write_record_atomically(summary_path, summary)
+        return removed
+
+
 def load_recent_observations(service, command_identity_name=None):
     records = []
     for record_path in MEMORY_HISTORY_DIRECTORY.glob('[0-9]*.json'):
@@ -59,6 +98,8 @@ def load_recent_observations(service, command_identity_name=None):
         except FileNotFoundError:
             continue
         if record['service']==service and resolve_observation_identity(record)==command_identity_name:
+            if service == 'minimax-h3-i2v' and not fl2va_job_exists(record):
+                continue
             records.append((record_path, record))
     return sorted(records, key=lambda item:item[1]['observed_at_ns'], reverse=True)
 

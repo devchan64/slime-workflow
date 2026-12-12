@@ -1,5 +1,6 @@
 """MiniMax H3 I2V를 공용 관리 서비스와 GPU 대기열에 연결한다."""
 from generators.minimax_h3.contracts import JOB_STORAGE, PYTHON, ROOT, MOTION_LORAS, inspect_runtime, validate_request, selected_motion_lora
+from workflow.common.gpu_memory_history import prune_deleted_fl2va_observations
 from workflow.common.reference_video_generation import ReferenceVideoGenerationManager
 from workflow.common.selective_generation_cleanup import SelectiveGenerationCleanup
 
@@ -13,6 +14,18 @@ def validate_runtime():
 class MiniMaxH3GenerationManager(SelectiveGenerationCleanup, ReferenceVideoGenerationManager):
     def __init__(self):
         super().__init__('/minimax-h3-i2v',JOB_STORAGE,'generators/minimax_h3/worker.py',validate_request,validate_runtime,inspect_runtime)
+
+    def delete_generation_history(self, generation_job_identifier):
+        result = super().delete_generation_history(generation_job_identifier)
+        if self.job_storage_root == JOB_STORAGE:
+            prune_deleted_fl2va_observations()
+        return result
+
+    def clear_image_generation_files(self, current_expected_jobs=None):
+        result = super().clear_image_generation_files(current_expected_jobs)
+        if self.job_storage_root == JOB_STORAGE:
+            prune_deleted_fl2va_observations()
+        return result
 
     def select_generation_python(self,saved_request_record=None):
         return PYTHON
