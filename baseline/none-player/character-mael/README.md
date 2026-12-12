@@ -7,3 +7,7 @@
 ## 4방향 시트 v1
 
 2026-12-12 사용자가 [4방향 수정 시트](character-mael-four-directions-v1.png)를 v1으로 채택했다. 실제 등신과 관절 높이는 미측정이다.
+
+## 대화 초상화 v1
+
+2026-12-12 사용자가 [정면 초상화 최종 크롭](character-mael-face-front-square-v1.png)을 채택했다.

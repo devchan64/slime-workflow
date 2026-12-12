@@ -20,14 +20,14 @@
 
 ## 정면 전신과 4방향 채택
 
-- [지서 v1](character-jiseo/README.md): 정면 전신과 4방향 채택, 등신 미측정. 얼굴은 별도 검수 대상이다.
+- [지서 v1](character-jiseo/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
 
-- [은결 v1](character-eungyeol/README.md): 정면 전신과 4방향 채택, 등신 미측정. 얼굴은 별도 검수 대상이다.
-- [사벨 v1](character-sabel/README.md): 정면 전신과 4방향 채택, 등신 미측정. 얼굴은 별도 검수 대상이다.
-- [오르센 v1](character-orsen/README.md): 정면 전신과 4방향 채택, 등신 미측정. 얼굴은 별도 검수 대상이다.
-- [하제 v1](character-haje/README.md): 정면 전신과 4방향 채택, 등신 미측정. 얼굴은 별도 검수 대상이다. 발가락 노출 오류 확인.
-- [바르덴 v1](character-barden/README.md): 정면 전신과 4방향 채택, 등신 미측정. 얼굴은 별도 검수 대상이다.
-- [시루 v1](character-siru/README.md): 정면 전신과 4방향 채택, 등신 미측정. 얼굴은 별도 검수 대상이다.
+- [은결 v1](character-eungyeol/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
+- [사벨 v1](character-sabel/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
+- [오르센 v1](character-orsen/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
+- [하제 v1](character-haje/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택. 발가락 노출 오류 확인.
+- [바르덴 v1](character-barden/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
+- [시루 v1](character-siru/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
 
 ## 정면 전신만 채택된 인물
 
@@ -43,6 +43,10 @@
 - [마엘 v1](character-mael/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
 - [이레크 v1](character-irek/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
 - [담호 v1](character-damho/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
-- [이솔 v1](character-isol/README.md): 정면 전신 채택, 등신 미측정. 4방향·얼굴은 별도 검수 대상이다.
-- [나린 v1](character-narin/README.md): 정면 전신 채택, 등신 미측정. 4방향·얼굴은 별도 검수 대상이다.
-- [고람 v1](character-goram/README.md): 정면 전신 채택, 등신 미측정. 4방향·얼굴은 별도 검수 대상이다.
+- [이솔 v1](character-isol/README.md): 정면 전신 채택, 등신 미측정. 4방향·대화 초상화 v1 채택.
+- [나린 v1](character-narin/README.md): 정면 전신 채택, 등신 미측정. 4방향·대화 초상화 v1 채택.
+- [고람 v1](character-goram/README.md): 정면 전신 채택, 등신 미측정. 4방향·대화 초상화 v1 채택.
+
+## 시즌 1 대화 초상화 v1
+
+[지서](character-jiseo/character-jiseo-face-front-square-v1.png) · [은결](character-eungyeol/character-eungyeol-face-front-square-v1.png) · [사벨](character-sabel/character-sabel-face-front-square-v1.png) · [오르센](character-orsen/character-orsen-face-front-square-v1.png) · [테사](character-tesa/character-tesa-face-front-square-v1.png) · [드렌](character-dren/character-dren-face-front-square-v1.png) · [하제](character-haje/character-haje-face-front-square-v1.png) · [지완](character-jiwan/character-jiwan-face-front-square-v1.png) · [수안](character-suan/character-suan-face-front-square-v1.png) · [로미](character-romi/character-romi-face-front-square-v1.png) · [에드란](character-edran/character-edran-face-front-square-v1.png) · [연수](character-yeonsu/character-yeonsu-face-front-square-v1.png) · [세온](character-seon/character-seon-face-front-square-v1.png) · [마엘](character-mael/character-mael-face-front-square-v1.png) · [이레크](character-irek/character-irek-face-front-square-v1.png) · [담호](character-damho/character-damho-face-front-square-v1.png) · [이솔](character-isol/character-isol-face-front-square-v1.png) · [바르덴](character-barden/character-barden-face-front-square-v1.png) · [나린](character-narin/character-narin-face-front-square-v1.png) · [고람](character-goram/character-goram-face-front-square-v1.png) · [시루](character-siru/character-siru-face-front-square-v1.png)

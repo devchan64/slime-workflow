@@ -11,3 +11,7 @@
 ## 4방향 시트 v2
 
 2026-12-12 사용자가 [수정 시트](character-irek-four-directions-v2.png)를 채택했다. 방향별 검토 결과는 매니페스트에 기록했다.
+
+## 대화 초상화 v1
+
+2026-12-12 사용자가 [정면 초상화 최종 크롭](character-irek-face-front-square-v1.png)을 채택했다.

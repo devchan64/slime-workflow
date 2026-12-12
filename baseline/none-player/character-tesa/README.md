@@ -7,3 +7,7 @@
 ## 4방향 시트 v1
 
 2026-12-12 사용자가 [4방향 수정 시트](character-tesa-four-directions-v1.png)를 v1으로 채택했다. 6.3~6.7등신 기준 충족 여부는 미확인이다.
+
+## 대화 초상화 v1
+
+2026-12-12 사용자가 [정면 초상화 최종 크롭](character-tesa-face-front-square-v1.png)을 채택했다.

@@ -12,3 +12,7 @@
 ## 4방향 시트 v2
 
 2026-12-12 사용자가 [우측 측면 수정본](character-narin-four-directions-v2.png)을 채택했다.
+
+## 대화 초상화 v1
+
+2026-12-12 사용자가 [정면 초상화 최종 크롭](character-narin-face-front-square-v1.png)을 채택했다.
