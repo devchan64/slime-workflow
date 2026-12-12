@@ -77,20 +77,23 @@ renderCurrentPreview('image',currentFrameRows,1,false,false,'크롭',null,6,fals
 currentAssertModule.strictEqual(currentAnchorCalls.length,1);
 console.log('등록 발 중심 표시 및 미등록 시 임의 좌표 생성 방지 검증');
 
-// 80px 가이드는 게임 배율을 원본 좌표에 환산하며, 기준 높이가 없으면 선을 그리지 않는다.
+// 세 크기 기준선은 같은 앵커와 게임 배율을 사용하며, 기준 높이가 없으면 안내한다.
 let currentGuideMoves=[],currentGuideLabels=[];
 currentCanvasContext.moveTo=(...currentArguments)=>currentGuideMoves.push(currentArguments);
 currentCanvasContext.lineTo=()=>{};
 currentCanvasContext.fillText=(...currentArguments)=>currentGuideLabels.push(currentArguments[0]);
 renderCurrentPreview('image',currentFrameRows,1,false,false,'크롭',null,6,false,false,'',{},true,400,80,false,{},true);
-currentAssertModule.ok(currentGuideLabels.includes('게임 80px · 앵커 기준'));
-currentAssertModule.ok(currentGuideMoves.some(currentPoint=>currentPoint[0]===32));
+for(const label of ['소형 40px','중형 80px','대형 120px'])currentAssertModule.ok(currentGuideLabels.includes(label));
+const currentHeightLines=currentGuideMoves.filter(currentPoint=>currentPoint[0]===0);
+currentAssertModule.strictEqual(currentHeightLines.length,3);
+currentAssertModule.ok(Math.abs(currentHeightLines[0][1]-currentHeightLines[1][1]-40)<1e-9);
+currentAssertModule.ok(Math.abs(currentHeightLines[1][1]-currentHeightLines[2][1]-40)<1e-9);
 currentGuideMoves=[];currentGuideLabels=[];
 renderCurrentPreview('image',currentFrameRows,1,false,false,'크롭',null,6,false,false,'',{},false,null,null,false,{},true);
 currentAssertModule.ok(currentGuideLabels.some(currentLabel=>currentLabel.includes('원본 신체 높이와 게임 출력 높이')));
-currentAssertModule.ok(!currentGuideMoves.some(currentPoint=>currentPoint[0]===32));
+currentAssertModule.ok(!currentGuideMoves.some(currentPoint=>currentPoint[0]===0));
 currentAssertModule.strictEqual(JSON.stringify(currentFrameRows),currentOriginalRows);
-console.log('80px 가이드 표시·기준 누락 안내·좌표 불변 검증');
+console.log('40·80·120px 기준선 배율·기준 누락 안내·좌표 불변 검증');
 
 currentCanvasElement.getBoundingClientRect=()=>({left:0,top:0,width:640,height:640});
 currentCanvasElement.setPointerCapture=()=>{};
@@ -117,3 +120,7 @@ renderCurrentPreview('saved-image',currentFrameRows,1,false,false,'크롭',null,
 currentAssertModule.strictEqual(currentCanvasElement.spriteEditorState.bodyReference.height,300);
 currentAssertModule.ok(Math.abs(currentImageCalls[0][7]/232-80/300)<1e-9);
 console.log('저장한 머리 기준 복원과 80px 배율 검증');
+currentImageCalls=[];
+renderCurrentPreview('saved-image',currentFrameRows,1,false,false,'크롭',null,6,false,false,'',currentSavedReferenceSource,true,null,40);
+currentAssertModule.ok(Math.abs(currentImageCalls[0][7]/232-40/300)<1e-9);
+console.log('저장된 머리 기준과 지정 출력 높이 적용 검증');

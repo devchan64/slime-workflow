@@ -76,11 +76,12 @@ function SpritePreview({rows,image,bounds,fps,original,onEdit,canvas,onReference
       onChange={e=>setFrame(Number(e.target.value))}/></label>
     {original?.animation?.clips?.length>0 && <label>검수 동작<select value={clip} onChange={e=>selectClip(e.target.value)}>
       <option value="">전체 시트</option>{original.animation.clips.map(item=><option key={item.clipId} value={item.clipId}>{item.action} · {item.direction}</option>)}</select></label>}
-    <details><summary>게임 출력 크기 검수</summary>
+    <label><input type="checkbox" checked={guide} onChange={e=>setGuide(e.target.checked)}/>소형 40px · 중형 80px · 대형 120px 높이 기준선</label>
+    <details open><summary>게임 출력 크기 검수</summary>
       <label><input type="checkbox" checked={gameSize} onChange={e=>setGameSize(e.target.checked)}/>게임 픽셀 크기로 표시</label>
       <label>원본 신체 높이 (px)<input inputMode="decimal" value={referenceHeight} onChange={e=>setReferenceHeight(e.target.value)}/></label>
       <label>게임 출력 신체 높이 (px)<input inputMode="decimal" value={gameHeight} onChange={e=>setGameHeight(e.target.value)}/></label>
-      <label><input type="checkbox" checked={guide} onChange={e=>setGuide(e.target.checked)}/>게임 80px 높이 기준</label>
+      <p>머리 기준을 지정하거나 원본 신체 높이와 게임 출력 높이를 입력하면 앵커를 바닥으로 하여 기준선을 표시합니다.</p>
       <label><input type="checkbox" checked={feet} onChange={e=>setFeet(e.target.checked)}/>등록된 양발 중심</label>
     </details>
     <label><input type="checkbox" checked={shadow} onChange={e=>setShadow(e.target.checked)}/>바닥 그림자</label>

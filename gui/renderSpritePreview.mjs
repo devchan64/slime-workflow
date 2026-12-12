@@ -31,7 +31,8 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
  }
  const currentBodyReference=currentEditorState.bodyReference||{};
  const currentEffectiveHeight=currentBodyReference.height??Number(currentReferenceHeight);
- const currentEffectiveGameHeight=currentBodyReference.height?80:Number(currentGameBodyHeight);
+ const currentConfiguredGameHeight=Number(currentGameBodyHeight);
+ const currentEffectiveGameHeight=Number.isFinite(currentConfiguredGameHeight)&&currentConfiguredGameHeight>0?currentConfiguredGameHeight:(currentBodyReference.height?80:currentConfiguredGameHeight);
  if(currentGameSizeEnabled&&(!Number.isFinite(currentEffectiveHeight)||currentEffectiveHeight<=0||!Number.isFinite(currentEffectiveGameHeight)||currentEffectiveGameHeight<=0))return '원본 신체 높이와 게임 출력 높이는 양수여야 합니다.';
  const currentOriginalRow=currentRows[currentSelectedIndex];
  const currentDraftRow=currentEditorState.drafts[currentSelectedIndex]??[...currentOriginalRow];
@@ -102,13 +103,17 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
    if(currentBaselineEnabled){currentCanvasContext.strokeStyle='#e5bd24';currentCanvasContext.beginPath();currentCanvasContext.moveTo(0,currentFixedAnchorTop);currentCanvasContext.lineTo(currentCanvasSize,currentFixedAnchorTop);currentCanvasContext.stroke();}
    if(currentShadowEnabled){currentCanvasContext.fillStyle='rgba(0,0,0,.22)';currentCanvasContext.beginPath();currentCanvasContext.ellipse(currentAnchorLeft,currentAnchorTop,currentOriginalRow[2]*currentDrawScale*.24,currentOriginalRow[3]*currentDrawScale*.06,0,0,Math.PI*2);currentCanvasContext.fill();}
    if(currentHeightGuideEnabled){
-    const currentSourceHeight=currentEffectiveHeight,currentOutputHeight=currentEffectiveGameHeight,currentGuidePixels=80;
+    const currentSourceHeight=currentEffectiveHeight,currentOutputHeight=currentEffectiveGameHeight;
     if(Number.isFinite(currentSourceHeight)&&currentSourceHeight>0&&Number.isFinite(currentOutputHeight)&&currentOutputHeight>0){
-     const currentGuideHeight=currentGuidePixels*currentSourceHeight/currentOutputHeight*currentDrawScale;
-     const currentGuideX=32,currentGuideTop=currentAnchorTop-currentGuideHeight;
-     currentCanvasContext.strokeStyle='#087e8b';currentCanvasContext.lineWidth=2;currentCanvasContext.beginPath();currentCanvasContext.moveTo(currentGuideX,currentAnchorTop);currentCanvasContext.lineTo(currentGuideX,currentGuideTop);currentCanvasContext.moveTo(currentGuideX-6,currentAnchorTop);currentCanvasContext.lineTo(currentGuideX+6,currentAnchorTop);currentCanvasContext.moveTo(currentGuideX-6,currentGuideTop);currentCanvasContext.lineTo(currentGuideX+6,currentGuideTop);currentCanvasContext.stroke();
-     currentCanvasContext.fillStyle='#075b65';currentCanvasContext.fillText('게임 80px · 앵커 기준',currentGuideX+10,Math.max(42,currentGuideTop-8));
-    }else{currentCanvasContext.fillStyle='#222';currentCanvasContext.fillText('80px 기준 표시: 원본 신체 높이와 게임 출력 높이를 입력하세요.',16,44);}
+     const currentUnitsPerGamePixel=currentSourceHeight/currentOutputHeight*currentDrawScale;
+     for(const [currentPixels,currentLabel,currentColor] of [[40,'소형 40px','#145c8a'],[80,'중형 80px','#075b65'],[120,'대형 120px','#704500']]){
+      const currentGuideTop=currentAnchorTop-currentPixels*currentUnitsPerGamePixel;
+      if(currentGuideTop<32||currentGuideTop>currentCanvasSize-32){currentCanvasContext.fillStyle=currentColor;currentCanvasContext.fillText(`${currentLabel} · 화면 밖`,16,currentGuideTop<32?32+currentPixels/40*16:currentCanvasSize-32);continue;}
+      currentCanvasContext.strokeStyle=currentColor;currentCanvasContext.lineWidth=2;
+      currentCanvasContext.beginPath();currentCanvasContext.moveTo(0,currentGuideTop);currentCanvasContext.lineTo(currentCanvasSize,currentGuideTop);currentCanvasContext.stroke();
+      currentCanvasContext.fillStyle=currentColor;currentCanvasContext.fillText(currentLabel,16,currentGuideTop-5);
+     }
+    }else{currentCanvasContext.fillStyle='#222';currentCanvasContext.fillText('크기 기준선: 원본 신체 높이와 게임 출력 높이를 입력하세요.',16,44);}
    }
    if(currentBodyReference?.frame===currentActiveIndex+1){
     if(JSON.stringify(currentBodyReference.row)===JSON.stringify(currentDrawRow)){
@@ -121,7 +126,7 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
    if(!currentPlayEnabled&&currentEditMode==='머리 기준'&&Number.isFinite(currentEditorState.headValues?.[currentSelectedIndex])){
     const currentHeadLine=currentDrawTop+currentCropOffsetTop+currentEditorState.headValues[currentSelectedIndex]*currentDrawScale;
     currentCanvasContext.strokeStyle='#176e38';currentCanvasContext.lineWidth=2;currentCanvasContext.beginPath();currentCanvasContext.moveTo(currentDrawLeft+currentCropOffsetLeft,currentHeadLine);currentCanvasContext.lineTo(currentDrawLeft+currentCropOffsetLeft+currentDrawRow[2]*currentDrawScale,currentHeadLine);currentCanvasContext.stroke();currentCanvasContext.fillStyle='#135b2f';currentCanvasContext.fillText(`머리끝 Y ${currentEditorState.headValues[currentSelectedIndex]}`,currentDrawLeft+currentCropOffsetLeft+4,currentHeadLine-4);
-    if(currentBodyReference.height)currentCanvasContext.fillText(`신체 높이 ${currentBodyReference.height}px · 80px 배율 ${(80/currentBodyReference.height).toFixed(4)}`,16,60);
+    if(currentBodyReference.height)currentCanvasContext.fillText(`신체 높이 ${currentBodyReference.height}px · ${currentEffectiveGameHeight}px 배율 ${(currentEffectiveGameHeight/currentBodyReference.height).toFixed(4)}`,16,60);
    }
    if(!currentPlayEnabled){currentCanvasContext.strokeStyle='#987000';currentCanvasContext.lineWidth=2;currentCanvasContext.strokeRect(currentOriginLeft+(currentDraftRow[0]-currentOriginalRow[0])*currentScaleValue,currentOriginTop+(currentDraftRow[1]-currentOriginalRow[1])*currentScaleValue,currentDraftRow[2]*currentScaleValue,currentDraftRow[3]*currentScaleValue);}
    currentCanvasContext.strokeStyle='#e22';currentCanvasContext.beginPath();currentCanvasContext.arc(currentAnchorLeft,currentAnchorTop,currentAnchorRadius,0,Math.PI*2);currentCanvasContext.moveTo(currentAnchorLeft-14,currentAnchorTop);currentCanvasContext.lineTo(currentAnchorLeft+14,currentAnchorTop);currentCanvasContext.moveTo(currentAnchorLeft,currentAnchorTop-14);currentCanvasContext.lineTo(currentAnchorLeft,currentAnchorTop+14);currentCanvasContext.stroke();
