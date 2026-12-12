@@ -329,7 +329,7 @@ function FunControlPageContent({embedded=false,session="",restoreFormId="",seedP
     </fieldset>
       <FunControlFields request={request} numericIssues={funNumericIssues(request,frameLimit,template.maximum_seed)} setRequest={setRequest} attach={attach} onImageSelectionStart={()=>{attachmentRevision.current++;setError(current=>current.startsWith("참조 이미지를 적용하지 못했습니다.") ? "" : current);}} onImageCheckingChange={value=>{imageChecking.current=value;setImageCheckPending(value);}} removePose={()=>{setRequest(current=>({...current,pose_video:""}));setVideoInfo(null);setError(current=>current===poseError?"":current);setPoseError("");}} videoInfo={videoInfo} imageCheckPending={imageCheckPending} imageError={imageError} referenceReset={referenceReset} onImagePreviewErrorChange={setReferencePreviewError} onImageErrorChange={setReferenceError} poseChecking={poseChecking} poseError={poseError} frameLimit={frameLimit} template={template} sourceSeed={sourceSeed} busy={busy || !!pending || Boolean(handoffId)}/>
       {embedded && <button type="button" onClick={saveDraft}>폼을 대화에 저장</button>}
-      <ActionButton type="submit" reasons={[
+      <ActionButton variant="primary" type="submit" reasons={[
         imageCheckPending && "선택한 이미지 확인이 끝날 때까지 기다리세요.",
         !request.prompt.trim() && "동작 프롬프트를 입력하세요.",
         !request.images[0] && "외형 참조 이미지를 선택하세요.",

@@ -161,7 +161,7 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
       <SeedInput value={seed} max={2147483647} error={invalidSeed ? "0~2147483647의 정수를 입력하세요." : ""} onChange={value=>setSeed(value===""?"":Number(value))}/>
       <p>모델 카드의 출력 범위는 4~15초이며, 현재 Diffusers 파이프라인은 5~15초와 프레임 정렬을 적용합니다. 선택 가능한 길이는 약 5.17~14.38초입니다.</p><p>{width}×{height} · 24fps. 긴 영상은 GPU 메모리와 실행 시간이 더 필요하며 검증 전 실험 설정입니다. 480p 생성과 동작 품질은 별도 확인이 필요합니다.</p>
       </section>
-      <ActionButton type="submit" reasons={reasons}>생성 요청 검토</ActionButton>
+      <ActionButton variant="primary" type="submit" reasons={reasons}>생성 요청 검토</ActionButton>
     </fieldset>{(busy || pending) && <p id={inputLockId} role="status">{busy ? "요청을 처리하고 있습니다. 잠시 기다려 주세요." : "입력을 수정하려면 생성 요청 검토에서 입력 수정을 선택하세요."}</p>}</form></GeneratorSectionCard>
     {pending && <section ref={reviewRef} tabIndex={-1} className="fun-request-review" aria-label="생성 요청 확인"><h2>생성 요청 확인</h2><GpuQueueSummary/><p>{pending.mode} · {[file?.name,lastFile?.name].filter(Boolean).join(" / ")} · {pending.width}×{pending.height} · {pending.frames}프레임 · 24fps · {pending.steps}스텝 · Turbo {pending.turbo ? "사용" : "미사용"} · 동작 LoRA {motionLoraNames[pending.motion_lora || "none"]}{pending.motion_lora && ` (${pending.motion_lora_weight})`} · 시드 {pending.seed}</p><ReviewPrompt label="최종 프롬프트" text={pending.prompt}/><GenerationReviewActions busy={busy} disabledReason={!generationReady(model) ? "모델 준비 상태를 확인하세요." : ""} onCancel={cancelReview} onConfirm={submit}/></section>}
     </div>

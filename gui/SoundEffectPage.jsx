@@ -230,7 +230,7 @@ function AudioGeneratorPage({music=false,embedded=false,session:embeddedSession=
         <div className="audio-duration-field"><label>최대 출력 시간(초) <input type="number" min="5" max="300" step="any" required aria-invalid={!audioDurationValid(form.duration_seconds) || undefined} aria-describedby={!audioDurationValid(form.duration_seconds) ? durationErrorId : undefined} value={form.duration_seconds} onChange={e=>edit("duration_seconds",e.target.value)}/></label>{!audioDurationValid(form.duration_seconds) && <small id={durationErrorId}>5~300초로 입력하세요.</small>}</div>
       </> : <label className="sound-loop"><input type="checkbox" checked={form.loop_request} onChange={e=>edit("loop_request",e.target.checked)}/>반복 구조 요청</label>}
       <label>이력 태그 <input value={form.tag} onChange={e=>edit("tag",e.target.value)}/></label>
-      <ActionButton type="submit" reasons={audioInputIssues(form,music,model)}>생성 요청 검토</ActionButton>
+      <ActionButton variant="primary" type="submit" reasons={audioInputIssues(form,music,model)}>생성 요청 검토</ActionButton>
     </fieldset></form>}
     {(busy || review || handoff.id || !form) && <p id={inputLockId} role="status">{!form ? "기본 입력을 확인하세요." : busy ? "요청을 처리하고 있습니다." : review ? "입력을 수정하려면 생성 요청 검토에서 입력 수정을 선택하세요." : "진행 중인 GPU 양도 요청을 확인하세요."}</p>}
     </GeneratorSectionCard>

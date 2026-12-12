@@ -151,7 +151,7 @@ export default function AnimateInputs({saved,onSelectionStart,onJob,session,mode
       </div>{!invalidFrames && !exceedsVideo && <p>출력 16fps · 예상 재생 길이 {(frameNumber/16).toFixed(2)}초</p>}
       <p>{lora === 'lightx2v' ? 'LightX2V 강도 1 · LCM · shift 5 · CFG 1 · 생성 품질 검증 필요' : '공식 Base BF16 · 공식 스케줄러 및 CFG'} · AMD ROCm GPU 연산</p>
       </div>
-      <ActionButton type="submit" reasons={reviewReasons}>생성 요청 검토</ActionButton>
+      <ActionButton variant="primary" type="submit" reasons={reviewReasons}>생성 요청 검토</ActionButton>
     </fieldset>{(busy || pending) && <p id={inputLockId} role="status">{busy ? "요청을 처리하고 있습니다. 잠시 기다려 주세요." : "입력을 수정하려면 생성 요청 검토에서 입력 수정을 선택하세요."}</p>}</form>
     {pending && sameScope(pendingScope.current,currentReviewScope.current) && <section ref={reviewRef} tabIndex={-1} className="fun-request-review" aria-label="생성 요청 확인"><h2>생성 요청 확인</h2><GpuQueueSummary/><p>{pending.frames}프레임 · 16fps · {pending.steps}스텝 · 시드 {pending.seed} · {pending.lora_mode==='lightx2v' ? 'LightX2V 강도 1 · CFG 1 · shift 5 · LCM' : 'Base'}</p><ReviewPrompt label="캐릭터 외형·배경 설명" text={pending.prompt}/>{handoff.review && <p>동의하면 진행 중인 대화가 끝난 뒤 대화 모델을 해제하고, 생성 후 다시 적재합니다.</p>}<GenerationReviewActions busy={busy} onCancel={()=>{const focused=document.activeElement;pendingScope.current=null;setPending(null);handoff.clearReview();requestAnimationFrame(()=>{if(document.activeElement===document.body || document.activeElement===focused)formRef.current?.focus();});}} onConfirm={submit} confirmLabel={handoff.review ? '해제·생성·재적재에 동의' : undefined} disabledReason={!generationReady(model) ? '기본 모델 준비 상태를 확인하세요.' : pending.lora_mode==='lightx2v' && !loraModel?.ready ? 'LightX2V LoRA를 먼저 준비하세요.' : ''}/></section>}
     {error && <p role="alert">{error}</p>}

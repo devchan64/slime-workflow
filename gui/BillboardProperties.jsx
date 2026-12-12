@@ -129,7 +129,7 @@ export default function BillboardProperties({texture,onCrop,onDirtyChange=()=>{}
       <label className="billboard-checkbox"><input type="checkbox" checked={properties.billboardBlocksMovement ?? false} onChange={e=>edit("billboardBlocksMovement",e.target.checked)}/>통행 차단</label></div>
       <BillboardGroundPreview source={source} edits={edits}/>
       {saveWarning && <p role="alert">{saveWarning}</p>}
-      <ActionButton type="submit" reasons={[!source.initial && !hasEdits && "변경한 속성이 없습니다.",Object.keys(labels).filter(key=>!key.startsWith("billboard")).some(key=>fieldError(key)) && "숫자 속성의 입력을 확인하세요."]}>변경 검토</ActionButton>
+      <ActionButton variant="primary" type="submit" reasons={[!source.initial && !hasEdits && "변경한 속성이 없습니다.",Object.keys(labels).filter(key=>!key.startsWith("billboard")).some(key=>fieldError(key)) && "숫자 속성의 입력을 확인하세요."]}>변경 검토</ActionButton>
       {review && <section ref={reviewRef} tabIndex={-1} className="ui-focus-target" aria-label="빌보드 속성 변경 확인"><BillboardReviewSummary result={review.result}/>
         <button ref={saveButton} type="button" onClick={save}>검토한 속성 저장</button><button type="button" onClick={()=>{const focused=document.activeElement;setReview(null);requestAnimationFrame(()=>{if((document.activeElement===document.body || document.activeElement===focused) && reviewTrigger.current?.isConnected)reviewTrigger.current.focus();});}}>취소</button></section>}
     </fieldset></form>}
