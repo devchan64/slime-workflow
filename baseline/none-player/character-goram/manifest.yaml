@@ -1,0 +1,24 @@
+schema_version: 1
+character_id: goram
+status: user_approved_front_only
+body_proportion_reference:
+  path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+  sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+  metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
+body_front_reference:
+  id: character-goram-body-front
+  version: v1
+  path: ../../../assets/animation-references/character-goram/body-front-v1/character-goram-body-front-v1.png
+  sha256: 0de0c6834041a3bc828b986b7e54352a8d556e5bae53a83c8a0b08cd2cae999e
+  width: 1254
+  height: 1254
+  provenance:
+    generator: ImageGen
+    prompt_sha256: 293a462ce97fb97f3a28b1f2fe50c120533fa6557401c8f0a3f26a2a6a855b80
+    reference_sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+    character_reference_sha256: 52f8565bb6357ef00d7453decc329e30e820eb7628bec61788fab9f271d6db4d
+  review:
+    status: user_approved
+    approved_on: '2026-12-12'
+    measurement_status: unmeasured
+    note: 정면 전신만 채택. 머리카락과 신발·복장으로 실제 등신과 관절 높이 실측은 미완료.

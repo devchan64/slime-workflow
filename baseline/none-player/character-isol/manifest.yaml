@@ -1,0 +1,24 @@
+schema_version: 1
+character_id: isol
+status: user_approved_front_only
+body_proportion_reference:
+  path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+  sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+  metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
+body_front_reference:
+  id: character-isol-body-front
+  version: v1
+  path: ../../../assets/animation-references/character-isol/body-front-v1/character-isol-body-front-v1.png
+  sha256: f04c3dfb135a183df82ebeee239518c4063ed6973fa93cdf08a84d869ef0fa0d
+  width: 1254
+  height: 1254
+  provenance:
+    generator: ImageGen
+    prompt_sha256: 5529e9e32d9c6dd3fa3831ea5cb3dafca6102f0ad618122368b2ae8ca0652853
+    prompt_word_count: 145
+    reference_sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+  review:
+    status: user_approved
+    approved_on: '2026-12-12'
+    measurement_status: unmeasured
+    note: 정면 전신만 채택. 머리카락과 신발로 정수리와 맨발이 가려져 등신 실측은 미완료.

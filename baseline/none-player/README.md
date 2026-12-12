@@ -37,3 +37,8 @@
 - [마엘 v1](character-mael/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
 - [이레크 v1](character-irek/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
 - [담호 v1](character-damho/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
+- [이솔 v1](character-isol/README.md): 정면 전신 채택, 등신 미측정. 4방향·얼굴은 별도 검수 대상이다.
+- [바르덴 v1](character-barden/README.md): 정면 전신 채택, 등신 미측정. 4방향·얼굴은 별도 검수 대상이다.
+- [나린 v1](character-narin/README.md): 정면 전신 채택, 등신 미측정. 4방향·얼굴은 별도 검수 대상이다.
+- [고람 v1](character-goram/README.md): 정면 전신 채택, 등신 미측정. 4방향·얼굴은 별도 검수 대상이다.
+- [시루 v1](character-siru/README.md): 정면 전신 채택, 등신 미측정. 4방향·얼굴은 별도 검수 대상이다.

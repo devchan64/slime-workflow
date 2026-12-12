@@ -1,0 +1,24 @@
+schema_version: 1
+character_id: siru
+status: user_approved_front_only
+body_proportion_reference:
+  path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+  sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+  metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
+body_front_reference:
+  id: character-siru-body-front
+  version: v1
+  path: ../../../assets/animation-references/character-siru/body-front-v1/character-siru-body-front-v1.png
+  sha256: 39acbe98cf986ddfa56656863639b9f5db74f0be72005cbd058ed85d47459408
+  width: 1254
+  height: 1254
+  provenance:
+    generator: ImageGen
+    prompt_sha256: 293a462ce97fb97f3a28b1f2fe50c120533fa6557401c8f0a3f26a2a6a855b80
+    reference_sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+    character_reference_sha256: d7f794b8ff1e6144b09a85230ac52f4c5c0b0fb45b3442940eaeb80c2fa274cc
+  review:
+    status: user_approved
+    approved_on: '2026-12-12'
+    measurement_status: unmeasured
+    note: 정면 전신만 채택. 머리카락과 신발·복장으로 실제 등신과 관절 높이 실측은 미완료.

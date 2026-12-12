@@ -1,0 +1,24 @@
+schema_version: 1
+character_id: barden
+status: user_approved_front_only
+body_proportion_reference:
+  path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+  sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+  metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
+body_front_reference:
+  id: character-barden-body-front
+  version: v1
+  path: ../../../assets/animation-references/character-barden/body-front-v1/character-barden-body-front-v1.png
+  sha256: e195cb7ac3069abb9255427510aac16f8e7527eb10c51c2d48b4388bea6ce638
+  width: 1254
+  height: 1254
+  provenance:
+    generator: ImageGen
+    prompt_sha256: 52d685552c04f98207ca5d8b59435ce5f187408c2c2aa282e3f0140619cdf40d
+    reference_sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+    character_reference_sha256: 49f7bac62d953801dcc21e3b9187d174a8e143e29da46fc7ecc4d3e8c9afb880
+  review:
+    status: user_approved
+    approved_on: '2026-12-12'
+    measurement_status: unmeasured
+    note: 정면 전신만 채택. 머리카락과 신발·복장으로 실제 등신과 관절 높이 실측은 미완료.
