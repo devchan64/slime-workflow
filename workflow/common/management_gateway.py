@@ -80,6 +80,10 @@ MANAGEMENT_SERVICE_ROUTES['wan22-animate2-lightx2v']='/wan22-animate2-lightx2v'
 MANAGEMENT_SERVICE_COMMANDS['wan22-animate2-lightx2v']=('model-status','prepare')
 MANAGEMENT_SERVICE_ROUTES['wan22-fun-control']='/wan22-fun-control'
 MANAGEMENT_SERVICE_COMMANDS['wan22-fun-control']=('history-delete','resume','generate','prepare','status','logs','history','active','model-status','cancel','history-reset')
+MANAGEMENT_SERVICE_ROUTES['lightx2v-qwen-layered']='/lightx2v-qwen-layered'
+MANAGEMENT_SERVICE_COMMANDS['lightx2v-qwen-layered']=('model-status','prepare')
+MANAGEMENT_SERVICE_ROUTES['qwen-image-layered']='/qwen-image-layered'
+MANAGEMENT_SERVICE_COMMANDS['qwen-image-layered']=('generate','prepare','model-status','status','logs','history','active','cancel')
 MANAGEMENT_SERVICE_ROUTES['dwpose']='/dwpose'
 MANAGEMENT_SERVICE_COMMANDS['dwpose']=('history-delete','resume','generate','prepare','status','logs','history','active','model-status','cancel','history-reset')
 MANAGEMENT_SERVICE_ROUTES['kimodo']='/kimodo'
@@ -307,9 +311,9 @@ def resolve_management_command(service_command_name, operation_command_name, com
         raise ValueError('소품 모델 준비에는 action=prepare만 허용합니다.')
     if service_command_name == 'wan22-fun-control' and operation_command_name == 'prepare' and command_payload_value not in ({'action': 'prepare'}, {'action': 'prepare', 'model_profile': 'wan21-1.3b'}):
         raise ValueError('Fun Control 준비 프로필이 올바르지 않습니다.')
-    if service_command_name in ('minimax-h3-int8-encoder', 'wan22-vace', 'wan22-vace-q8', 'wan22-fighting-lora', 'wan22-vace-lightning', 'wan22-animate2-lightx2v', 'wan22-i2v-assets', 'wan21-t2v-assets', 'wan21-i2v-assets', 'wan21-i2v-attack-lora', 'writer-agent', 'prompt-translation', 'hermes-model', 'animationgpt', 'dwpose') and operation_command_name == 'prepare' and command_payload_value != {'action': 'prepare'}:
+    if service_command_name in ('lightx2v-qwen-layered', 'minimax-h3-int8-encoder', 'wan22-vace', 'wan22-vace-q8', 'wan22-fighting-lora', 'wan22-vace-lightning', 'wan22-animate2-lightx2v', 'wan22-i2v-assets', 'wan21-t2v-assets', 'wan21-i2v-assets', 'wan21-i2v-attack-lora', 'writer-agent', 'prompt-translation', 'hermes-model', 'animationgpt', 'dwpose', 'qwen-image-layered') and operation_command_name == 'prepare' and command_payload_value != {'action': 'prepare'}:
         raise ValueError('모델 준비에는 action=prepare만 허용합니다.')
-    if service_command_name in ('minimax-h3-int8-encoder', 'hermes-model', 'animationgpt', 'wan22-vace-q8', 'wan22-fighting-lora', 'wan22-vace-lightning', 'wan22-animate2-lightx2v', 'wan22-i2v-assets', 'wan21-t2v-assets', 'wan21-i2v-assets', 'wan21-i2v-attack-lora') and operation_command_name == 'model-status' and command_payload_value:
+    if service_command_name in ('lightx2v-qwen-layered', 'minimax-h3-int8-encoder', 'hermes-model', 'animationgpt', 'wan22-vace-q8', 'wan22-fighting-lora', 'wan22-vace-lightning', 'wan22-animate2-lightx2v', 'wan22-i2v-assets', 'wan21-t2v-assets', 'wan21-i2v-assets', 'wan21-i2v-attack-lora') and operation_command_name == 'model-status' and command_payload_value:
         raise ValueError('모델 상태 조회에는 입력을 전달할 수 없습니다.')
     request_method_value, request_suffix_value = MANAGEMENT_COMMAND_ROUTES[operation_command_name]
     if '{id}' in request_suffix_value:
@@ -574,6 +578,10 @@ def execute_management_command(service_command_name, operation_command_name, com
             current_model_status = inspect_hermes_model_status(current_model_ready, current_preparation_status)
             current_model_status['ready'] = current_model_ready and current_model_status['visual_projector_ready']
             return send_management_json_response(gateway_request_handler, 200, add_license_status(current_model_status, 'hermes-model'))
+        if service_command_name == 'lightx2v-qwen-layered':
+            from workflow.generators.qwen_image_layered.lightx2v import manage
+            from workflow.common.management_transport import send_management_json_response
+            return send_management_json_response(gateway_request_handler, 200, manage(operation_command_name))
         if service_command_name == 'prompt-translation' and operation_command_name in ('model-status', 'prepare'):
             if operation_command_name == 'model-status' and command_payload_value:
                 raise ValueError('모델 상태 조회에는 입력을 전달할 수 없습니다.')
@@ -879,8 +887,8 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
                     current_duration_group.add_argument('--max-new-tokens',type=int,help='MiniMax 오디오 프레임 상한 125~3000; 25개≈1초, 조기 종료 가능')
                 operation_argument_parser.add_argument('--seed',type=int,default=current_music_defaults['seed'])
                 operation_argument_parser.add_argument('--loop-request',action=argparse.BooleanOptionalAction,default=current_music_defaults['loop_request'],help='반복 구조 요청; 심리스 연결 보장 없음')
-            elif service_command_name in ('wan22-fun-control','wan22-vace','wan22-i2v','minimax-h3-i2v','minimax-h3-ref2va','wan21-t2v','wan21-i2v','kimodo','wan22-animate2','dwpose'):
-                operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='action=generate, images=[선택 PNG base64 최대 9장], edit_video=MP4 base64, prompt, width, height, frames, steps, seed JSON 요청' if service_command_name=='minimax-h3-ref2va' else 'action=generate, images=[PNG base64], pose_include_hands/pose_include_face bool JSON' if service_command_name=='dwpose' else 'Kimodo 텍스트·프레임·샘플링·키프레임 배치 JSON 요청' if service_command_name=='kimodo' else 'images PNG base64와 driving_video MP4 base64, prompt, frames, steps, seed, width, height JSON 요청' if service_command_name=='wan22-animate2' else 'images PNG base64와 frame_entries를 포함한 JSON 요청')
+            elif service_command_name in ('wan22-fun-control','wan22-vace','wan22-i2v','minimax-h3-i2v','minimax-h3-ref2va','wan21-t2v','wan21-i2v','kimodo','wan22-animate2','dwpose','qwen-image-layered'):
+                operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='PNG 한 장, prompt, layers, seed JSON 요청' if service_command_name=='qwen-image-layered' else 'action=generate, images=[선택 PNG base64 최대 9장], edit_video=MP4 base64, prompt, width, height, frames, steps, seed JSON 요청' if service_command_name=='minimax-h3-ref2va' else 'action=generate, images=[PNG base64], pose_include_hands/pose_include_face bool JSON' if service_command_name=='dwpose' else 'Kimodo 텍스트·프레임·샘플링·키프레임 배치 JSON 요청' if service_command_name=='kimodo' else 'images PNG base64와 driving_video MP4 base64, prompt, frames, steps, seed, width, height JSON 요청' if service_command_name=='wan22-animate2' else 'images PNG base64와 frame_entries를 포함한 JSON 요청')
             elif service_command_name=='character-animation':
                 operation_argument_parser.add_argument('--steps',type=int,choices=(4,30),default=None,help='4: Lightning, 30: 표준 생성 (기본 4)')
                 operation_argument_parser.add_argument('--resolution',type=int,choices=(512,768,1024,1280),default=512)
@@ -988,7 +996,7 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
             if getattr(command_argument_values,'max_new_tokens',None) is not None:
                 command_payload_value.pop('duration_seconds')
                 command_payload_value['max_new_tokens'] = command_argument_values.max_new_tokens
-        elif service_command_name in ('wan22-fun-control','wan22-vace','wan22-i2v','minimax-h3-i2v','minimax-h3-ref2va','wan21-t2v','wan21-i2v','kimodo','wan22-animate2','dwpose'):
+        elif service_command_name in ('wan22-fun-control','wan22-vace','wan22-i2v','minimax-h3-i2v','minimax-h3-ref2va','wan21-t2v','wan21-i2v','kimodo','wan22-animate2','dwpose','qwen-image-layered'):
             command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text())
         elif service_command_name=='character-animation':
             command_payload_value={'motion':command_argument_values.motion,'character':command_argument_values.character,'source':command_argument_values.source,'directions':command_argument_values.directions}

@@ -16,6 +16,8 @@ MODEL_DOWNLOAD_PREFIXES = {
     'animationgpt': ('animationgpt/',),
     'prop-generator': ('Qwen/Qwen-Image-2.1',),
     'expression-lora': ('WarmBloodAban/Qwen-Image-2.1-LoRAs',),
+    'lightx2v-qwen-layered': ('lightx2v-qwen-layered/',),
+    'qwen-image-layered': ('Qwen/Qwen-Image-Layered',),
     'dwpose': ('yzd-v/DWPose',),
     'kimodo': ('nvidia/Kimodo', 'McGill-NLP/LLM2Vec', 'ollama/llama3', 'Wan-AI/Wan2.2-Animate-14B'),
     'wan22-animate2': ('Wan-AI/Wan2.2-Animate-2-14B-Diffusers',),
@@ -32,6 +34,7 @@ MODEL_DOWNLOAD_PREFIXES = {
 
 MODEL_LICENSE_PROFILES = {
     'animationgpt': 'animationgpt', 'hermes-model': 'hermes-model',
+    'qwen-image-layered': 'qwen-image-layered',
     'writer-agent': 'writer-model', 'kimodo': 'kimodo', 'dwpose': 'dwpose-pose',
     'prompt-translation': 'prompt-translation-model',
     'wan22-animate2': 'wan-animate2', 'wan22-animate2-lightx2v': 'wan22-animate2-lightx2v',

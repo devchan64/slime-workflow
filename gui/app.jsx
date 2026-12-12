@@ -61,6 +61,7 @@ import EffectProposal from "./EffectProposal.jsx";
 import CityProposal from "./CityProposal.jsx";
 import FieldProposal from "./FieldProposal.jsx";
 import SoundEffectPage, {HeartmulaPage} from "./SoundEffectPage.jsx";
+import LayeredPage from "./LayeredPage.jsx";
 import DwposePage from "./DwposePage.jsx";
 import SourceHistory from "./SourceHistory.jsx";
 import MediaJobResult from "./MediaJobResult.jsx";
@@ -98,6 +99,7 @@ const embeddedGenerators={
   ...minimaxProfilePages,
   "wan22-vace-generator":VacePage,"wan22-i2v-generator":I2VPage,"minimax-h3-i2v-generator":MiniMaxH3Page,"minimax-h3-ref2va-generator":MiniMaxH3Ref2VAPage,"minimax-h3-image-generator":MiniMaxH3ImagePage,"minimax-h3-building-generator":MiniMaxH3BuildingPage,"minimax-h3-mannequin-generator":MiniMaxH3MannequinPage,"wan21-t2v-generator":Wan21T2VPage,"wan21-i2v-generator":Wan21I2VPage,"wan22-animate2-generator":AnimatePage,
   "sfx-dasheng-audiogen":SoundEffectPage,"music-heartmula":HeartmulaPage,
+  "qwen-image-layered-generator":LayeredPage,
   "dwpose-generator":DwposePage,"prompt-translation":TranslationPage,"writer-agent":WriterPage,
 };
 const base = "/management/assistant/";
@@ -1171,6 +1173,7 @@ const pages = {
   "/management/frame/sfx-dasheng-audiogen": SoundEffectPage,
   "/management/assistant/sound-effect": SoundEffectPage,
   "/management/assistant/dwpose": DwposePage,
+  "/management/frame/qwen-image-layered-generator":LayeredPage,
   "/management/frame/dwpose-generator": DwposePage,
   "/management/frame/dwpose-history": DwposeHistoryPage,
   "/management/assistant/models": ModelPage,

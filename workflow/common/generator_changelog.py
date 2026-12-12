@@ -20,6 +20,7 @@ GENERATOR_CHANGELOG_PATHS = {
     'prompt-translation': WORKFLOW_ROOT_DIRECTORY / 'generators/prompt_translation/CHANGELOG.md',
     'writer-agent': WORKFLOW_ROOT_DIRECTORY / 'generators/writer_agent/CHANGELOG.md',
     'hermes-agent': WORKFLOW_ROOT_DIRECTORY / 'generators/hermes_agent/CHANGELOG.md',
+    'qwen-image-layered-generator': WORKFLOW_ROOT_DIRECTORY / 'workflow/generators/qwen_image_layered/CHANGELOG.md',
     'dwpose-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/dwpose/CHANGELOG.md',
     'wan22-animate2-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/wan_animate2/CHANGELOG.md',
     'wan22-vace-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/wan_vace/CHANGELOG.md',

@@ -5,6 +5,8 @@ MODEL_PREPARATION_SERVICES = (
     ('Qwen3.8 27B IQ4_XS · Hermes·작가 AI', 'hermes-model'),
     ('Qwen Image 2.1', 'prop-generator'),
     ('Qwen 2.1 표정 LoRA', 'expression-lora'),
+    ('LightX2V · Qwen-Image-Layered 실행 설정', 'lightx2v-qwen-layered'),
+    ('Qwen-Image-Layered · RGBA 레이어 분리', 'qwen-image-layered'),
     ('Kimodo', 'kimodo'),
     ('MiniMax H3 이미지 · 파일 상태', 'minimax-h3-image'),
     ('MiniMax Qwen3VL INT8 · Samba 복원', 'minimax-h3-int8-encoder'),

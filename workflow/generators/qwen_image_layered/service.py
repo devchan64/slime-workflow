@@ -1,0 +1,76 @@
+import io
+import json
+import re
+from urllib.parse import urlsplit
+from PIL import Image
+from generators.wan_fun.contracts import FUN_PYTHON_EXECUTABLE
+from workflow.common.management_transport import send_management_json_response
+from workflow.common.model_prepare_process import inspect_registered_preparation, start_registered_preparation
+from workflow.common.reference_video_generation import ReferenceVideoGenerationManager
+from workflow.domains.image.image_generation import ImageGenerationManager
+from workflow.domains.image.three_reference_generation import decode_reference_image
+from .lightx2v import runtime_issue
+from .assets import FILES, JOBS, ROOT, SERVICE, missing_files, validate
+
+
+def inspect_model():
+    missing = missing_files()
+    return {'ready': not missing, 'generation_ready': not missing and FUN_PYTHON_EXECUTABLE.is_file(),
+            'lightx2v_issue': runtime_issue(), 'missing': missing, 'message': f'파일 크기 확인 {len(FILES)-len(missing)}/{len(FILES)}',
+            'preparation_status': inspect_registered_preparation(ROOT, SERVICE)}
+
+
+def validate_request(payload):
+    if not isinstance(payload, dict) or set(payload)-{'action','images','prompt','seed','layers','engine'} or payload.get('action') != 'generate':
+        raise ValueError('레이어 분리 요청 필드를 확인하세요.')
+    engine = payload.get('engine', 'diffusers')
+    if engine not in ('diffusers', 'lightx2v'):
+        raise ValueError('지원하지 않는 실행 엔진입니다.')
+    if engine == 'lightx2v' and payload.get('layers', 4) != 4:
+        raise ValueError('LightX2V 공식 설정은 4레이어입니다.')
+    images = payload.get('images')
+    if not isinstance(images, list) or len(images) != 1:
+        raise ValueError('PNG 이미지 한 장이 필요합니다.')
+    with Image.open(io.BytesIO(decode_reference_image(images[0]))) as image:
+        width, height = image.size
+    layers, seed, prompt = payload.get('layers',4), payload.get('seed',42), payload.get('prompt','')
+    if type(layers) != int or not 2 <= layers <= 4 or type(seed) != int or not 0 <= seed <= 2147483647:
+        raise ValueError('레이어 수 또는 시드 범위를 확인하세요.')
+    if not isinstance(prompt,str) or not prompt.strip():
+        raise ValueError('이미지 설명을 입력하세요.')
+    return {**payload,'engine':engine,'layers':layers,'seed':seed,'steps':50,'width':width,'height':height,'frames':1}
+
+
+class LayeredManager(ReferenceVideoGenerationManager):
+    def __init__(self):
+        super().__init__('/'+SERVICE, JOBS, 'workflow/generators/qwen_image_layered/worker.py',
+                         validate_request, validate, inspect_model)
+
+    def validate_generation_runtime(self, saved_request_record=None):
+        super().validate_generation_runtime(saved_request_record)
+        if (saved_request_record or {}).get('engine') == 'lightx2v':
+            issue = runtime_issue()
+            if issue:
+                raise ValueError(issue)
+
+    def select_generation_python(self, saved_request_record=None):
+        return FUN_PYTHON_EXECUTABLE
+
+    def select_generation_service(self, saved_request_record=None):
+        return SERVICE
+
+    def handle_image_request(self, handler):
+        if (handler.command == 'POST' and urlsplit(handler.path).path == '/'+SERVICE+'/jobs'
+                and getattr(handler,'management_command_payload',None) == {'action':'prepare'}):
+            send_management_json_response(handler,200,start_registered_preparation(ROOT,SERVICE))
+            return True
+        return super().handle_image_request(handler)
+
+    def read_generation_status_record(self, current_job_root, fallback_status_record=None, include_log_value=False):
+        status = ImageGenerationManager.read_generation_status_record(self,current_job_root,fallback_status_record,include_log_value)
+        attempt = status.get('attempt','')
+        if status['status']=='completed' and re.fullmatch('[a-f0-9]{32}',attempt):
+            record = json.loads((current_job_root/'attempts'/attempt/'result.json').read_text())
+            status['layers'] = [f'/management/assistant/layered-output/{current_job_root.name}/{attempt}/{i}'
+                                for i in range(record['layers'])]
+        return status

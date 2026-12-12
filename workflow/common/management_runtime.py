@@ -103,6 +103,7 @@ def create_management_runtime(writer_workspace_config=None):
     from workflow.domains.character_review.capture import handle_character_capture_request, CAPTURE_STORAGE_DIRECTORY
 
     from workflow.domains.wan_animate2.generation import AnimateTwoGenerationManager
+    from workflow.generators.qwen_image_layered.service import LayeredManager
     from workflow.domains.dwpose.generation import DwposeGenerationManager
     from workflow.domains.wan_fun.generation import FunControlGenerationManager
     from workflow.domains.kimodo.generation import KimodoGenerationManager
@@ -122,6 +123,7 @@ def create_management_runtime(writer_workspace_config=None):
     current_handoff_scheduler_stop = None
     try:
         animate_two_service = AnimateTwoGenerationManager()
+        layered_service = LayeredManager()
         dwpose_generation_service = DwposeGenerationManager()
         fun_generation_service = FunControlGenerationManager()
         kimodo_generation_service = KimodoGenerationManager()
@@ -159,6 +161,7 @@ def create_management_runtime(writer_workspace_config=None):
             'minimax-h3-int8-encoder': ManagementServiceBinding(handle_model_download_request, MODEL_DOWNLOAD_RECORD_ROOT, reject_model_download_folder),
             'expression-lora': ManagementServiceBinding(handle_model_download_request, MODEL_DOWNLOAD_RECORD_ROOT, reject_model_download_folder),
             'wan22-vace-q8': ManagementServiceBinding(handle_model_download_request, MODEL_DOWNLOAD_RECORD_ROOT, reject_model_download_folder),
+            'lightx2v-qwen-layered': ManagementServiceBinding(handle_model_download_request, MODEL_DOWNLOAD_RECORD_ROOT, reject_model_download_folder),
             'wan22-fighting-lora': ManagementServiceBinding(handle_model_download_request, MODEL_DOWNLOAD_RECORD_ROOT, reject_model_download_folder),
             'wan22-vace-lightning': ManagementServiceBinding(handle_model_download_request, MODEL_DOWNLOAD_RECORD_ROOT, reject_model_download_folder),
             'wan22-animate2-lightx2v': ManagementServiceBinding(handle_model_download_request, MODEL_DOWNLOAD_RECORD_ROOT, reject_model_download_folder),
@@ -168,6 +171,7 @@ def create_management_runtime(writer_workspace_config=None):
             'wan21-i2v-attack-lora': ManagementServiceBinding(handle_model_download_request, MODEL_DOWNLOAD_RECORD_ROOT, reject_model_download_folder),
             'writer-agent': ManagementServiceBinding(hermes_document_service.handle_writer_request,hermes_document_service.workspace_config_path.parent,reject_writer_folder_access),
             'wan22-animate2': bind_stored_management_service(animate_two_service.handle_image_request,animate_two_service.job_storage_root),
+            'qwen-image-layered': bind_stored_management_service(layered_service.handle_image_request, layered_service.job_storage_root),
             'dwpose': bind_stored_management_service(dwpose_generation_service.handle_image_request,dwpose_generation_service.job_storage_root),
             'wan22-fun-control': bind_stored_management_service(fun_generation_service.handle_image_request,fun_generation_service.job_storage_root),
             'kimodo': bind_stored_management_service(kimodo_generation_service.handle_image_request,kimodo_generation_service.job_storage_root),

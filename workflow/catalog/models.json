@@ -2,6 +2,29 @@
   "schema_version": 1,
   "components": [
     {
+      "id": "lightx2v-qwen-layered",
+      "label": "LightX2V · Qwen-Image-Layered 실행 설정",
+      "kind": "collection",
+      "path": "lightx2v-qwen-layered",
+      "services": [
+        "lightx2v-qwen-layered"
+      ],
+      "source": "https://github.com/ModelTC/LightX2V",
+      "revision": "3bcb8f9603fc196919443dba0ca863885dc14a92",
+      "usage_note": "640 해상도, 4레이어, 50스텝. Qwen-Image-Layered 가중치를 공유하며 LightX2V 실행 환경은 별도 검증이 필요합니다."
+    },
+    {
+      "id": "qwen-image-layered",
+      "label": "Qwen-Image-Layered",
+      "kind": "model",
+      "path": "qwen-image-layered",
+      "services": [
+        "qwen-image-layered"
+      ],
+      "source": "Qwen/Qwen-Image-Layered",
+      "revision": "8f0ca708dfff6ba1dd5f2d85d78f8c108a040bcf"
+    },
+    {
       "id": "kimodo",
       "label": "Kimodo",
       "kind": "model",

@@ -1030,6 +1030,17 @@ def build_management_application(current_handler_class, current_root_path, curre
                 "modes": [{"id": mode, "label": label, "help": VACE_MODE_HELP_TEXT[mode]}
                           for label, mode in VACE_INPUT_CHOICES]}
 
+    @current_root_application.get('/management/assistant/layered-output/{job}/{attempt}/{index}')
+    def layered_output(job: str, attempt: str, index: int):
+        import re
+        from workflow.generators.qwen_image_layered.assets import JOBS
+        if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}-[a-f0-9]{8}', job) or not re.fullmatch('[a-f0-9]{32}', attempt) or not 0 <= index < 16:
+            return Response(status_code=404)
+        path = JOBS / job / 'attempts' / attempt / f'output-{index:03d}.png'
+        if not path.resolve().is_relative_to(JOBS.resolve()) or not path.is_file():
+            return Response(status_code=404)
+        return FileResponse(path, media_type='image/png')
+
     @current_root_application.get('/management/assistant/dwpose-input/{job}')
     def dwpose_input(job: str):
         from generators.dwpose.contracts import DWPOSE_JOB_STORAGE
@@ -1198,6 +1209,8 @@ def build_management_application(current_handler_class, current_root_path, curre
     @current_root_application.get('/management/frame/wan22-animate2-generator/')
     @current_root_application.get('/management/frame/dwpose-history')
     @current_root_application.get('/management/frame/dwpose-history/')
+    @current_root_application.get('/management/frame/qwen-image-layered-generator')
+    @current_root_application.get('/management/frame/qwen-image-layered-generator/')
     @current_root_application.get('/management/frame/dwpose-generator')
     @current_root_application.get('/management/frame/dwpose-generator/')
     @current_root_application.get('/management/frame/audio-history')

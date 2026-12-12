@@ -1,0 +1,130 @@
+{
+  "README.md": [
+    5492,
+    "0dff092a61139502c1a103818cc8ed9274ca5077"
+  ],
+  "model_index.json": [
+    515,
+    "45cfa3ce3fa644ed513bab7fde32dc1c4beb5ae0"
+  ],
+  "processor/added_tokens.json": [
+    605,
+    "482ced4679301bf287ebb310bdd1790eb4514232"
+  ],
+  "processor/chat_template.json": [
+    1049,
+    "13303be6f396b038cf397b34a8096819d403836b"
+  ],
+  "processor/merges.txt": [
+    1671853,
+    "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7"
+  ],
+  "processor/preprocessor_config.json": [
+    572,
+    "6775a5f42a55a6562cc312e44d38ffa6e6bca1f9"
+  ],
+  "processor/special_tokens_map.json": [
+    613,
+    "ac23c0aaa2434523c494330aeb79c58395378103"
+  ],
+  "processor/tokenizer.json": [
+    11421896,
+    "9c5ae00e602b8860cbd784ba82a8aa14e8feecec692e7076590d014d7b7fdafa"
+  ],
+  "processor/tokenizer_config.json": [
+    7297,
+    "069efae42af549e7f671f13ee55d94c2beced4c9"
+  ],
+  "processor/vocab.json": [
+    2776833,
+    "4783fe10ac3adce15ac8f358ef5462739852c569"
+  ],
+  "scheduler/scheduler_config.json": [
+    482,
+    "a8cc26658324461daaf5c901e8ae19961fe30f92"
+  ],
+  "text_encoder/config.json": [
+    1489,
+    "e87ef729d45c383344ce71ddebd49594c13412d3"
+  ],
+  "text_encoder/generation_config.json": [
+    244,
+    "c8359985ed38370e68f9ff1b7986b71b00b1b342"
+  ],
+  "text_encoder/model-00001-of-00004.safetensors": [
+    4968243304,
+    "d725335e4ea2399be706469e4b8807716a8fa64bd03468252e9f7acf2415fee4"
+  ],
+  "text_encoder/model-00002-of-00004.safetensors": [
+    4991495816,
+    "b1830db6908dcc76df3a71492acbcf2b8cac130114cf1f3c2d9edae8de8c6de3"
+  ],
+  "text_encoder/model-00003-of-00004.safetensors": [
+    4932751040,
+    "09c1807c6d00d7cab94f7db39d4c02ebb8537225ccde383861ac48db97945aa6"
+  ],
+  "text_encoder/model-00004-of-00004.safetensors": [
+    1691924384,
+    "5dd068336d14d45ffb43cef374d286cc6ba9d8741b028f90a7d040d847961f4a"
+  ],
+  "text_encoder/model.safetensors.index.json": [
+    57619,
+    "6a84000f74f7809388c808edf0c022f71e09b5ff"
+  ],
+  "tokenizer/added_tokens.json": [
+    605,
+    "482ced4679301bf287ebb310bdd1790eb4514232"
+  ],
+  "tokenizer/merges.txt": [
+    1671853,
+    "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7"
+  ],
+  "tokenizer/special_tokens_map.json": [
+    613,
+    "ac23c0aaa2434523c494330aeb79c58395378103"
+  ],
+  "tokenizer/tokenizer_config.json": [
+    7256,
+    "df3a9d96759529ca1006eb6db024bbb099a97578"
+  ],
+  "tokenizer/vocab.json": [
+    3383407,
+    "6bce3a0a3866c4791a74d83d78f6824c3af64ec3"
+  ],
+  "transformer/config.json": [
+    424,
+    "aae60c80c9d9e07c1080866bbd417cc1cbd0a7f9"
+  ],
+  "transformer/diffusion_pytorch_model-00001-of-00005.safetensors": [
+    9973590992,
+    "87ae7a48b40c19a5892561a7a85db6b0ecdd7511d7f22c5e3858e9b3d989f0b7"
+  ],
+  "transformer/diffusion_pytorch_model-00002-of-00005.safetensors": [
+    9987326072,
+    "e6c0ceb312b751cdbe223df67c1418d9034842498366259839c0be9d3823e785"
+  ],
+  "transformer/diffusion_pytorch_model-00003-of-00005.safetensors": [
+    9987307440,
+    "06209de9a20b09e8614cea33f977d5f1b11971d830bffaf62d699a72910d434f"
+  ],
+  "transformer/diffusion_pytorch_model-00004-of-00005.safetensors": [
+    9930685712,
+    "24170259dd8c0f6720cae06a545108125f4fa41079f12f49ac3ce05d16806f85"
+  ],
+  "transformer/diffusion_pytorch_model-00005-of-00005.safetensors": [
+    982130472,
+    "54095afda4f5b117d66bb6db14123b069678aeff7c665f485524c4fea5e8c1ce"
+  ],
+  "transformer/diffusion_pytorch_model.safetensors.index.json": [
+    198992,
+    "672706ed7c6ef81d1474081f0f57f74ea441f757"
+  ],
+  "vae/config.json": [
+    753,
+    "9ca8f79d0fdc3c86f7b4d0d896052b655b4f53b3"
+  ],
+  "vae/diffusion_pytorch_model.safetensors": [
+    253817336,
+    "06520463778e64dca1039c7447890065ee220bc408d15412182e5c3e06f304f1"
+  ]
+}
