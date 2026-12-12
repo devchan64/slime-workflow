@@ -1,27 +1,38 @@
 schema_version: 1
 character_id: suan
-status: user_approved_front_only
+status: user_approved_front_and_four_directions
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
   metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
   note: 생성 입력으로 사용했으며 결과 이미지의 비율 일치를 검증한 것은 아님.
 body_front_reference:
-  id: character-suan-body-front
+  source: four_directions_reference
+  panel: top_left
+  crop_xywh_px:
+  - 0
+  - 0
+  - 627
+  - 627
+four_directions_reference:
+  path: character-suan-four-directions-v1.png
   version: v1
-  path: ../../../assets/animation-references/character-suan/body-front-v1/character-suan-body-front-v1.png
-  sha256: 85594ca7cb95fc534b5e435f57c10bedae60fb55afc94c22b83e68f290823b5c
+  sha256: 1474d48d2f8ddb24ade8f9a448f026bb423bf1f3fd89f8f89c5c00db6684030f
   width: 1254
   height: 1254
+  layout:
+    top_left: front
+    top_right: right_three_quarter
+    bottom_left: right_profile
+    bottom_right: back
   provenance:
     generator: ImageGen
-    prompt_sha256: 9b1119118f511678fe101c958671b66540198020a43dd639d72f7854fe91a552
-    prompt_word_count: 155
-    body_reference_sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
-    appearance_reference_sha256: 041a01a0e714319b361cc352326840cff5b348c46ad35bdffd371c1327ff07d3
-    note: 기존 후보는 얼굴·머리·복장 참고로 사용; 신체 비율 기준 아님.
-  review:
+    input_body_front_sha256: 85594ca7cb95fc534b5e435f57c10bedae60fb55afc94c22b83e68f290823b5c
+    input_previous_sheet_sha256: 3cf280ef83032c002e59ea747dafc2936b9825b41af154c91191f894e952d95c
+    prompt_sha256: 417b3d12acaaca2ef2f70bc28485e6f761ce71e179355780c6c9ef3e30ce9f76
+    prompt_word_count: 137
     status: user_approved
+  review:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
-    note: 정면 전신만 채택. 사용자 지적에 따른 비율 재검증 미완료; 정수리와 맨발이 가려 등신 실측 미완료.
+    note: 사용자가 수정 후보를 채택. 실제 등신과 관절 높이는 미측정.

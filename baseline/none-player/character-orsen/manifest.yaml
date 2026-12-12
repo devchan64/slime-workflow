@@ -1,25 +1,36 @@
 schema_version: 1
 character_id: orsen
-status: user_approved_front_only
+status: user_approved_front_and_four_directions
 body_proportion_reference:
   path: ../../mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
   sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
   metadata: ../../mannequin/male-sturdy-body-four-directions-6.6heads-v1.yaml
 body_front_reference:
-  id: character-orsen-body-front
+  source: four_directions_reference
+  panel: top_left
+  crop_xywh_px:
+  - 0
+  - 0
+  - 512
+  - 768
+four_directions_reference:
+  path: character-orsen-four-directions-v1.png
   version: v1
-  path: ../../../assets/animation-references/character-orsen/body-front-v1/character-orsen-body-front-v1.png
-  sha256: 3583e8b7856a2d24f5f8d7b2efc817a8986603fbeaa3d828dda0bde6e23d7ebc
+  sha256: dc125ce81cd7d81d11adfd22550bdc8b96e98d9c3232401d70096bd4a6d1eb03
   width: 1024
   height: 1536
+  layout:
+    top_left: front
+    top_right: right_three_quarter
+    bottom_left: right_profile
+    bottom_right: back
   provenance:
     generator: ImageGen
-    prompt_sha256: e804837425602f4e819b295c906d7faa1c7171af17a748639a19a67cedc1fcc6
-    prompt_word_count: 147
-    input_image_sha256: 0e893894b72dad8f3af534e51de213117830b95c7af6d7d1ed59ca0cd219cef7
-    reference_sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
-  review:
+    input_body_front_sha256: 3583e8b7856a2d24f5f8d7b2efc817a8986603fbeaa3d828dda0bde6e23d7ebc
+    prompt_sha256: cc8710ff3674849e2958d2cb78792839c8d6df9b8ec27584f39ba05c93d7057b
+    prompt_word_count: 155
     status: user_approved
+  review:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
-    note: 정면 전신만 채택. 정수리와 맨발이 가려져 등신 실측은 미완료이며 손목 경계와 관절 비율은 추가 검토 필요.
+    note: 사용자가 4방향 후보를 채택. 방향별 실제 등신과 관절 높이는 미측정.

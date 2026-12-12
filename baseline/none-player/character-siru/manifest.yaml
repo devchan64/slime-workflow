@@ -1,24 +1,36 @@
 schema_version: 1
 character_id: siru
-status: user_approved_front_only
+status: user_approved_front_and_four_directions
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
   metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
 body_front_reference:
-  id: character-siru-body-front
+  source: four_directions_reference
+  panel: top_left
+  crop_xywh_px:
+  - 0
+  - 0
+  - 627
+  - 627
+four_directions_reference:
+  path: character-siru-four-directions-v1.png
   version: v1
-  path: ../../../assets/animation-references/character-siru/body-front-v1/character-siru-body-front-v1.png
-  sha256: 39acbe98cf986ddfa56656863639b9f5db74f0be72005cbd058ed85d47459408
+  sha256: ff5b24baa1e2c25578d71fce374985ff624be4dc7c64c64ff500ab4edeadb9f1
   width: 1254
   height: 1254
+  layout:
+    top_left: front
+    top_right: right_three_quarter
+    bottom_left: right_profile
+    bottom_right: back
   provenance:
     generator: ImageGen
-    prompt_sha256: 293a462ce97fb97f3a28b1f2fe50c120533fa6557401c8f0a3f26a2a6a855b80
-    reference_sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
-    character_reference_sha256: d7f794b8ff1e6144b09a85230ac52f4c5c0b0fb45b3442940eaeb80c2fa274cc
-  review:
+    input_body_front_sha256: 39acbe98cf986ddfa56656863639b9f5db74f0be72005cbd058ed85d47459408
+    prompt_sha256: cc8710ff3674849e2958d2cb78792839c8d6df9b8ec27584f39ba05c93d7057b
+    prompt_word_count: 155
     status: user_approved
+  review:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
-    note: 정면 전신만 채택. 머리카락과 신발·복장으로 실제 등신과 관절 높이 실측은 미완료.
+    note: 사용자가 4방향 후보를 채택. 방향별 실제 등신과 관절 높이는 미측정.

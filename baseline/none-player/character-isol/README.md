@@ -4,3 +4,7 @@
 
 - [채택 기록](manifest.yaml)
 - [정면 전신 이미지](../../../assets/animation-references/character-isol/body-front-v1/character-isol-body-front-v1.png)
+
+## 4방향 시트 v1
+
+2026-12-12 사용자가 [4방향 수정 시트](character-isol-four-directions-v1.png)를 v1으로 채택했다. 실제 등신과 관절 높이는 미측정이다.

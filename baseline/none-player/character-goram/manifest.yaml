@@ -1,24 +1,37 @@
 schema_version: 1
 character_id: goram
-status: user_approved_front_only
+status: user_approved_front_and_four_directions
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
   metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
 body_front_reference:
-  id: character-goram-body-front
+  source: four_directions_reference
+  panel: top_left
+  crop_xywh_px:
+  - 0
+  - 0
+  - 627
+  - 627
+four_directions_reference:
+  path: character-goram-four-directions-v1.png
   version: v1
-  path: ../../../assets/animation-references/character-goram/body-front-v1/character-goram-body-front-v1.png
-  sha256: 0de0c6834041a3bc828b986b7e54352a8d556e5bae53a83c8a0b08cd2cae999e
+  sha256: 6a4bcb333a280b917fd54d5b61298c3f56462f63426ccd88a1afb6c5ba2a6db3
   width: 1254
   height: 1254
+  layout:
+    top_left: front
+    top_right: right_three_quarter
+    bottom_left: right_profile
+    bottom_right: back
   provenance:
     generator: ImageGen
-    prompt_sha256: 293a462ce97fb97f3a28b1f2fe50c120533fa6557401c8f0a3f26a2a6a855b80
-    reference_sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
-    character_reference_sha256: 52f8565bb6357ef00d7453decc329e30e820eb7628bec61788fab9f271d6db4d
-  review:
+    input_body_front_sha256: 0de0c6834041a3bc828b986b7e54352a8d556e5bae53a83c8a0b08cd2cae999e
+    input_previous_sheet_sha256: 8ab4eec6cc80093307e4070c57f41a609e2a86948d706eeacfbb49461a5614d5
+    prompt_sha256: 417b3d12acaaca2ef2f70bc28485e6f761ce71e179355780c6c9ef3e30ce9f76
+    prompt_word_count: 137
     status: user_approved
+  review:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
-    note: 정면 전신만 채택. 머리카락과 신발·복장으로 실제 등신과 관절 높이 실측은 미완료.
+    note: 사용자가 수정 후보를 채택. 실제 등신과 관절 높이는 미측정.

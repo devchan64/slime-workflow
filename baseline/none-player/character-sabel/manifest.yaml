@@ -1,25 +1,36 @@
 schema_version: 1
 character_id: sabel
-status: user_approved_front_only
+status: user_approved_front_and_four_directions
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
   metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
 body_front_reference:
-  id: character-sabel-body-front
+  source: four_directions_reference
+  panel: top_left
+  crop_xywh_px:
+  - 0
+  - 0
+  - 512
+  - 768
+four_directions_reference:
+  path: character-sabel-four-directions-v1.png
   version: v1
-  path: ../../../assets/animation-references/character-sabel/body-front-v1/character-sabel-body-front-v1.png
-  sha256: c67a450879027104fc44ceca6d91417f828f54d389e1021df561a377bc2512c6
+  sha256: dad5d58157cc32989a8e62475c31e05d1048428c0fcea18f889c150580d3ab01
   width: 1024
   height: 1536
+  layout:
+    top_left: front
+    top_right: right_three_quarter
+    bottom_left: right_profile
+    bottom_right: back
   provenance:
     generator: ImageGen
-    art_style: slime_common_art_style 1.5.0
-    prompt_sha256: 01845d7b2c63f1c0900f011f0aab5d05e404770f70314587258f04f3a2c0c127
-    prompt_word_count: 178
-    reference_sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
-  review:
+    input_body_front_sha256: c67a450879027104fc44ceca6d91417f828f54d389e1021df561a377bc2512c6
+    prompt_sha256: cc8710ff3674849e2958d2cb78792839c8d6df9b8ec27584f39ba05c93d7057b
+    prompt_word_count: 155
     status: user_approved
+  review:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
-    note: 정면 전신만 채택. 머리카락과 신발로 정수리와 맨발이 가려져 등신 실측은 미완료.
+    note: 사용자가 4방향 후보를 채택. 방향별 실제 등신과 관절 높이는 미측정.

@@ -1,28 +1,37 @@
 schema_version: 1
 character_id: haje
-status: user_approved_front_only
+status: user_approved_front_and_four_directions
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
   metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
   note: 생성 입력으로 사용했으며 결과 이미지의 비율 일치를 검증한 것은 아님.
 body_front_reference:
-  id: character-haje-body-front
+  source: four_directions_reference
+  panel: top_left
+  crop_xywh_px:
+  - 0
+  - 0
+  - 512
+  - 768
+four_directions_reference:
+  path: character-haje-four-directions-v1.png
   version: v1
-  path: ../../../assets/animation-references/character-haje/body-front-v1/character-haje-body-front-v1.png
-  sha256: feb3fb1b0599f7883269204853f13fe7fdb1e9bc4469bb40cae40ea0cc956a25
+  sha256: c000ce594329d0c7499763f707000672f69b978dfcd0780b8883ce6714e55332
   width: 1024
   height: 1536
+  layout:
+    top_left: front
+    top_right: right_three_quarter
+    bottom_left: right_profile
+    bottom_right: back
   provenance:
     generator: ImageGen
-    prompt_sha256: 7f3b9f5d0f2ff64980a1f3d8810f1853e8e489898970a34888672f205bdcafb3
-    prompt_word_count: 155
-    body_reference_sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
-    appearance_reference_sha256: 88e24da792d15878eb2b48caf946a5c1762edaf9abd8f9941a8b82552c2bd30c
-    note: 기존 후보는 얼굴·머리·복장 참고로 사용; 신체 비율 기준 아님.
-  review:
+    input_body_front_sha256: feb3fb1b0599f7883269204853f13fe7fdb1e9bc4469bb40cae40ea0cc956a25
+    prompt_sha256: 04b2cd8bf48148432e1372415c2a54706df8a833abee0f5e07dd740e785f9e02
+    prompt_word_count: 163
     status: user_approved
+  review:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
-    note: 정면 전신만 채택. 사용자 지적에 따른 비율 재검증 미완료; 정수리와 맨발이 가려 등신 실측 미완료. 부츠 앞부분에 발가락이 노출된
-      오류가 확인됨.
+    note: 사용자가 4방향 후보를 채택. 방향별 실제 등신과 관절 높이는 미측정. 정면·우측 쿼터·측면에 발가락 노출 오류가 확인됨.

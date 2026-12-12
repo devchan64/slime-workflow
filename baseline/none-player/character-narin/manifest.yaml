@@ -1,24 +1,35 @@
 schema_version: 1
 character_id: narin
-status: user_approved_front_only
+status: user_approved_front_and_four_directions
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
   metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
 body_front_reference:
-  id: character-narin-body-front
-  version: v1
-  path: ../../../assets/animation-references/character-narin/body-front-v1/character-narin-body-front-v1.png
-  sha256: 84c4b02160cbbbdf3eab2a669578df8d3ed63aebe622b913f1abc53075768f74
-  width: 1024
-  height: 1536
+  source: four_directions_reference
+  panel: top_left
+  crop_xywh_px:
+  - 0
+  - 0
+  - 627
+  - 627
+four_directions_reference:
+  path: character-narin-four-directions-v2.png
+  version: v2
+  sha256: 0b11a8b6d91426c5c61c4d597c36675d6cd8d970940ec70345a9021e0a804972
+  width: 1254
+  height: 1254
+  layout:
+    top_left: front
+    top_right: right_three_quarter
+    bottom_left: right_profile
+    bottom_right: back
   provenance:
     generator: ImageGen
-    prompt_sha256: 293a462ce97fb97f3a28b1f2fe50c120533fa6557401c8f0a3f26a2a6a855b80
-    reference_sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
-    character_reference_sha256: 84d9fcadaec3fc7b1eec3af2125394805b548587501e7e7fb4710d422e452006
-  review:
+    input_previous_sheet_sha256: 46b3314790384c108045642fcb3155b3f11a295c355bd498b8a00d82c4fa4d7a
+    edited_view: right_profile
     status: user_approved
+  review:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
-    note: 정면 전신만 채택. 머리카락과 신발·복장으로 실제 등신과 관절 높이 실측은 미완료.
+    note: 사용자가 우측 측면 수정본을 채택했다. 측면의 6.3~6.7등신 충족 여부는 미확인이다.

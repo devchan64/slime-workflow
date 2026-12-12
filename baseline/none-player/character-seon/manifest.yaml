@@ -1,27 +1,35 @@
 schema_version: 1
 character_id: seon
-status: user_approved_front_only
+status: user_approved_front_and_four_directions
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
   metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
   note: 생성 입력으로 사용했으며 결과 이미지의 비율 일치를 검증한 것은 아님.
 body_front_reference:
-  id: character-seon-body-front
+  source: four_directions_reference
+  panel: top_left
+  crop_xywh_px:
+  - 0
+  - 0
+  - 627
+  - 627
+four_directions_reference:
+  path: character-seon-four-directions-v1.png
   version: v1
-  path: ../../../assets/animation-references/character-seon/body-front-v1/character-seon-body-front-v1.png
-  sha256: 5595ff523f26d3dc0bc262be504f511b352838a7f65567f19d9fd39c48ba9f2d
+  sha256: 94785d3cb83733deb1805c8e543fa13f38a677ef8eac8a339432f238e6324bb1
   width: 1254
   height: 1254
+  layout:
+    top_left: front
+    top_right: right_three_quarter
+    bottom_left: right_profile
+    bottom_right: back
   provenance:
     generator: ImageGen
-    prompt_sha256: 4041a599987e02d3957d6017640cc82c9c984f74ad87d6df989b5b6c3f0dc76c
-    prompt_word_count: 155
-    body_reference_sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
-    appearance_reference_sha256: b968f54a95a616410faaf56fd62a5e9d06dc4c22d36d7f9bdccea0f2cad4065d
-    note: 기존 후보는 얼굴·머리·복장 참고로 사용; 신체 비율 기준 아님.
-  review:
+    input_body_front_sha256: 5595ff523f26d3dc0bc262be504f511b352838a7f65567f19d9fd39c48ba9f2d
     status: user_approved
+  review:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
-    note: 정면 전신만 채택. 사용자 지적에 따른 비율 재검증 미완료; 정수리와 맨발이 가려 등신 실측 미완료.
+    note: 사용자가 4방향 시트를 채택했다. 6.3~6.7등신 기준 충족 여부는 미확인이다.

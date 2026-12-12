@@ -1,24 +1,37 @@
 schema_version: 1
 character_id: isol
-status: user_approved_front_only
+status: user_approved_front_and_four_directions
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
   metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
 body_front_reference:
-  id: character-isol-body-front
+  source: four_directions_reference
+  panel: top_left
+  crop_xywh_px:
+  - 0
+  - 0
+  - 627
+  - 627
+four_directions_reference:
+  path: character-isol-four-directions-v1.png
   version: v1
-  path: ../../../assets/animation-references/character-isol/body-front-v1/character-isol-body-front-v1.png
-  sha256: f04c3dfb135a183df82ebeee239518c4063ed6973fa93cdf08a84d869ef0fa0d
+  sha256: df10beb5d06879a1c19c508f6de75f34d068c9d55e4c69df77fbc52e63b301d2
   width: 1254
   height: 1254
+  layout:
+    top_left: front
+    top_right: right_three_quarter
+    bottom_left: right_profile
+    bottom_right: back
   provenance:
     generator: ImageGen
-    prompt_sha256: 5529e9e32d9c6dd3fa3831ea5cb3dafca6102f0ad618122368b2ae8ca0652853
-    prompt_word_count: 145
-    reference_sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
-  review:
+    input_body_front_sha256: f04c3dfb135a183df82ebeee239518c4063ed6973fa93cdf08a84d869ef0fa0d
+    input_previous_sheet_sha256: f032e26c39ed1c9ee74b9cac545f574e9b78838e3c15dcd57a31e3cec96c3cf5
+    prompt_sha256: 417b3d12acaaca2ef2f70bc28485e6f761ce71e179355780c6c9ef3e30ce9f76
+    prompt_word_count: 137
     status: user_approved
+  review:
     approved_on: '2026-12-12'
     measurement_status: unmeasured
-    note: 정면 전신만 채택. 머리카락과 신발로 정수리와 맨발이 가려져 등신 실측은 미완료.
+    note: 사용자가 수정 후보를 채택. 실제 등신과 관절 높이는 미측정.
