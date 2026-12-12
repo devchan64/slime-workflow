@@ -282,6 +282,8 @@ def save_locked_map_editor_changes(current_request_payload):
     write_record_atomically(current_pending_marker,{'version':2,'map':current_request_payload['map'],'backup':current_preview_token+'-backup','before_sha256':[hashlib.sha256(current_source_content).hexdigest() for current_source_content in current_source_bytes.values()],'after_sha256':[hashlib.sha256(current_pending_files[current_source_path]).hexdigest() if current_source_path in current_pending_files else None for current_source_path in current_source_bytes]})
     try:
         for current_source_path,current_output_bytes in current_pending_files.items():
+            if current_source_path.read_bytes()!=current_source_bytes[current_source_path]:
+                raise ValueError('저장 중 원본이 변경되었습니다. 변경 파일과 백업을 확인하세요.')
             current_temporary_descriptor,current_temporary_name=tempfile.mkstemp(prefix='.'+current_source_path.name+'.map-',dir=current_source_path.parent)
             current_temporary_path=Path(current_temporary_name)
             try:
@@ -295,10 +297,17 @@ def save_locked_map_editor_changes(current_request_payload):
     except Exception as current_save_error:
         current_failed_paths=[]
         for current_source_path,current_source_content in current_source_bytes.items():
-            try:current_source_path.write_bytes(current_source_content)
+            try:
+                current_file_bytes=current_source_path.read_bytes()
+                if current_file_bytes==current_source_content:
+                    continue
+                if current_source_path not in current_pending_files or current_file_bytes!=current_pending_files[current_source_path]:
+                    current_failed_paths.append(current_source_path.name)
+                    continue
+                current_source_path.write_bytes(current_source_content)
             except Exception:current_failed_paths.append(current_source_path.name)
         if current_failed_paths:
-            raise RuntimeError('야외 맵 저장 실패 후 일부 복원에 실패했습니다. 백업을 확인하세요: '+', '.join(current_failed_paths)) from current_save_error
+            raise RuntimeError('야외 맵 저장 실패 후 변경된 파일을 안전하게 복원하지 못했습니다. 백업과 원본을 확인하세요: '+', '.join(current_failed_paths)) from current_save_error
         current_pending_marker.unlink()
         raise
     current_pending_marker.unlink()

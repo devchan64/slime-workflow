@@ -103,6 +103,24 @@ class MapLayoutEditorTests(unittest.TestCase):
         for current_file_path in current_test_case.current_source_paths+current_test_case.current_metadata_paths[:2]:
             current_test_case.assertEqual(current_file_path.stat().st_mode & 0o777,0o640)
 
+    def test_failed_save_preserves_external_edits_and_pending_marker(current_test_case):
+        import os
+        current_preview=map_editor.preview_map_editor_changes(current_test_case.current_input_payload)
+        current_request={**current_test_case.current_input_payload,'token':current_preview['token']}
+        current_original_other=current_test_case.current_source_paths[1].read_bytes()
+        current_original_replace=os.replace
+        def fail_after_external_edit(current_source,current_destination):
+            if Path(current_destination)==current_test_case.current_source_paths[1]:
+                current_test_case.current_source_paths[0].write_text('다른 작업의 변경')
+                raise OSError('모의 저장 실패')
+            return current_original_replace(current_source,current_destination)
+        with patch.object(map_editor.os,'replace',side_effect=fail_after_external_edit):
+            with current_test_case.assertRaisesRegex(RuntimeError,'안전하게 복원하지 못했습니다'):
+                map_editor.save_map_editor_changes(current_request)
+        current_test_case.assertEqual(current_test_case.current_source_paths[0].read_text(),'다른 작업의 변경')
+        current_test_case.assertEqual(current_test_case.current_source_paths[1].read_bytes(),current_original_other)
+        current_test_case.assertTrue((map_editor.MAP_EDITOR_STORAGE_ROOT/'map-save-pending.json').is_file())
+
     def test_parallel_map_saves_are_serialized(current_test_case):
         from concurrent.futures import ThreadPoolExecutor
         import threading
