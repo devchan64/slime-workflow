@@ -1153,7 +1153,8 @@ def execute_locked_generation(generation_job_path):
                 current_memory_guard = start_animate_memory_guard(generation_worker_process, current_include_group=True)
             elif generation_command_record['service'] in ('minimax-h3-i2v', 'minimax-h3-ref2va'):
                 current_memory_guard = start_animate_memory_guard(generation_worker_process, current_include_group=True,
-                    current_swap_aware=True, low_swap_reserve_kib=3 * 1024 * 1024)
+                    current_swap_aware=True, low_swap_reserve_kib=3 * 1024 * 1024,
+                    pause_on_warning=generation_command_record['service'] == 'minimax-h3-ref2va')
             elif generation_command_record['service'] in ('minimax-h3-experiment','minimax-h3-image'):
                 current_memory_guard = start_animate_memory_guard(generation_worker_process, current_include_group=True, current_swap_aware=True)
             elif len(generation_command_record['command'])>1 and Path(generation_command_record['command'][1]).resolve()==WORKFLOW_ROOT_DIRECTORY/'generators/kimodo/migraphx_build_worker.py':

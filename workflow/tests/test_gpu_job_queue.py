@@ -704,6 +704,15 @@ class GpuJobQueueTests(unittest.TestCase):
         current_guard_mock.assert_called_once_with(current_worker_mock,current_include_group=True)
         self.assertEqual(json.loads((self.current_job_path/'status.json').read_text())['status'],'failed')
 
+    def test_ref2va_enables_warning_pause(self):
+        (self.current_job_path/'gpu-command.json').write_text(json.dumps({'command':['python','h3-worker'],'service':'minimax-h3-ref2va'}))
+        worker = Mock(returncode=0)
+        worker.poll.return_value = 0
+        with patch.object(queue_module,'read_gpu_memory',return_value=(98304,98304)), patch.object(queue_module.subprocess,'Popen',return_value=worker), patch.object(queue_module,'start_animate_memory_guard',return_value=(Mock(),Mock(),{})) as guard:
+            self.assertEqual(queue_module.execute_queued_generation(self.current_job_path), 0)
+            guard.assert_called_once_with(worker, current_include_group=True, current_swap_aware=True,
+                                          low_swap_reserve_kib=3 * 1024 * 1024, pause_on_warning=True)
+
     def test_minimax_h3_experiment_uses_group_host_memory_guard(self):
         (self.current_job_path/'gpu-command.json').write_text(json.dumps({'command':['python','h3-worker'],'service':'minimax-h3-experiment'}))
         current_worker_mock=Mock(returncode=0)
