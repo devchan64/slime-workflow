@@ -15,8 +15,8 @@ class RejectContentServiceRedirect(HTTPRedirectHandler):
         return None
 
 
-def execute_content_api_request(current_http_method,current_relative_route,current_request_payload=None):
-    current_service_origin=os.environ.get('SLIME_CONTENT_SERVICE_ORIGIN','')
+def execute_content_api_request(current_http_method,current_relative_route,current_request_payload=None, *, current_service_origin_override=None, current_service_secret_override=None):
+    current_service_origin=(os.environ.get('SLIME_CONTENT_SERVICE_ORIGIN','') if current_service_origin_override is None else current_service_origin_override)
     current_origin_parts=urlsplit(current_service_origin)
     if (current_origin_parts.scheme not in ('http','https') or not current_origin_parts.hostname
             or current_origin_parts.username or current_origin_parts.password
@@ -26,7 +26,7 @@ def execute_content_api_request(current_http_method,current_relative_route,curre
         raise ValueError('외부 콘텐츠 API에는 HTTPS가 필요합니다.')
     if not current_relative_route.startswith('/internal/v1/content/'):
         raise ValueError('허용되지 않은 콘텐츠 API 경로입니다.')
-    current_secret_path=os.environ.get('SLIME_CONTENT_SERVICE_SECRET_FILE')
+    current_secret_path=(os.environ.get('SLIME_CONTENT_SERVICE_SECRET_FILE') if current_service_origin_override is None else current_service_secret_override)
     current_request_headers={'Content-Type':'application/json'}
     if current_secret_path:
         current_service_secret=Path(current_secret_path).read_text().strip()

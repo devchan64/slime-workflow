@@ -1,6 +1,8 @@
 """맵·타일 원본의 제한된 읽기 전용 HTTP 제공 계약."""
 import json
 import mimetypes
+import os
+import re
 from urllib.parse import unquote
 from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_tile, resolve_registered_asset
 
@@ -10,6 +12,31 @@ def read_map_asset_response(request_path_value):
     if current_request_path.startswith('/management/map-assets/database-images/'):
         from workflow.domains.map_assets.database_images import read_database_published_image
         return read_database_published_image(current_request_path.removeprefix('/management/map-assets/database-images/'))
+    if current_request_path == '/management/map-assets/battlefield-maps':
+        from workflow.common.map_asset_sources import load_review_map_menu
+        current_map_records = [current_map_record for current_map_record in load_review_map_menu()
+                               if current_map_record['kind'] == 'field']
+        return json.dumps(current_map_records, ensure_ascii=False).encode(), 'application/json; charset=utf-8'
+    if current_request_path.startswith('/management/map-assets/battlefields/'):
+        from urllib.parse import urlencode
+        from workflow.domains.map_assets.database_client import execute_content_api_request
+        current_map_identifier = current_request_path.removeprefix('/management/map-assets/battlefields/')
+        if not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', current_map_identifier):
+            raise ValueError('전장 원본 맵 ID 오류')
+        current_game_service_origin = os.environ.get('SLIME_GAME_CONTENT_ORIGIN')
+        current_game_service_secret = os.environ.get('SLIME_GAME_CONTENT_SECRET_FILE')
+        if not current_game_service_origin or not current_game_service_secret:
+            raise ValueError('게임 콘텐츠 API 주소와 인증 파일 설정이 필요합니다.')
+        current_battlefield_catalog = execute_content_api_request('GET',
+            '/internal/v1/content/battlefields?' + urlencode({'map': current_map_identifier}),
+            current_service_origin_override=current_game_service_origin,
+            current_service_secret_override=current_game_service_secret)
+        if (current_battlefield_catalog.get('mapId') != current_map_identifier
+                or current_battlefield_catalog.get('source') != 'runtime-catalog'
+                or not isinstance(current_battlefield_catalog.get('fields'), list)
+                or not current_battlefield_catalog['fields']):
+            raise ValueError('서버 전장 카탈로그 응답 오류')
+        return json.dumps(current_battlefield_catalog, ensure_ascii=False, allow_nan=False).encode(), 'application/json; charset=utf-8'
     if current_request_path == '/management/map-assets/world':
         from workflow.domains.world_map.catalog import load_world_review_catalog
         return json.dumps(load_world_review_catalog(),ensure_ascii=False).encode(),'application/json; charset=utf-8'

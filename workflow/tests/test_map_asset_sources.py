@@ -23,6 +23,32 @@ def allow_extended_map_regression(current_test_function):
 
 
 class MapAssetSourceTests(unittest.TestCase):
+    def test_battlefield_proxy_does_not_send_asset_credentials_to_game_service(self):
+        from workflow.common.map_asset_http import read_map_asset_response
+        with patch.dict(os.environ, {'SLIME_CONTENT_SERVICE_ORIGIN':'http://127.0.0.1:8791',
+                                    'SLIME_CONTENT_SERVICE_SECRET_FILE':'/test/asset-secret'}, clear=True), \
+             patch('workflow.domains.map_assets.database_client.execute_content_api_request') as current_request:
+            with self.assertRaisesRegex(ValueError, '게임 콘텐츠 API'):
+                read_map_asset_response('/management/map-assets/battlefields/broken-quarry')
+            current_request.assert_not_called()
+
+    def test_battlefield_proxy_preserves_runtime_source_and_rejects_wrong_map(self):
+        from workflow.common.map_asset_http import read_map_asset_response
+        current_reply = {'mapId':'broken-quarry', 'source':'runtime-catalog',
+                         'fields':[{'id':'broken-quarry-field-3'}]}
+        with patch.dict(os.environ, {'SLIME_GAME_CONTENT_ORIGIN':'http://127.0.0.1:18083',
+                                    'SLIME_GAME_CONTENT_SECRET_FILE':'/test/game-content-secret'}), \
+             patch('workflow.domains.map_assets.database_client.execute_content_api_request', return_value=current_reply) as current_request:
+            current_bytes,current_media_type = read_map_asset_response('/management/map-assets/battlefields/broken-quarry')
+            self.assertEqual(json.loads(current_bytes), current_reply)
+            self.assertEqual(current_media_type, 'application/json; charset=utf-8')
+            current_request.assert_called_once_with('GET', '/internal/v1/content/battlefields?map=broken-quarry',
+                current_service_origin_override='http://127.0.0.1:18083', current_service_secret_override='/test/game-content-secret')
+            with self.assertRaises(ValueError):
+                read_map_asset_response('/management/map-assets/battlefields/../meadow')
+            with self.assertRaises(ValueError):
+                read_map_asset_response('/management/map-assets/battlefields/meadow')
+
 
     def test_database_review_uses_asset_data_without_database(self):
         with patch.dict(os.environ,{'SLIME_CONTENT_STORAGE':'database'}), patch(

@@ -33,6 +33,16 @@ export default function BattlefieldReview(){
   const host=useRef(null),controller=useRef(null),pollTimer=useRef(null),controls=useRef(null),selectRef=useRef(null),retryRef=useRef(null),restoreFocus=useRef(false),retryPending=useRef(false);
   const [state,setState]=useState(null),[error,setError]=useState(""),[revision,retry]=useState(0);
   const [cleanupFailed,setCleanupFailed]=useState(false);
+  const [mapRecords,setMapRecords]=useState([]),[mapError,setMapError]=useState("");
+  const [selectedMap,setSelectedMap]=useState("");
+  useEffect(()=>{
+    const abort=new AbortController();
+    fetch("/management/map-assets/battlefield-maps",{signal:abort.signal,cache:"no-store"})
+      .then(response=>{if(!response.ok)throw new Error("공식 맵 목록을 불러오지 못했습니다.");return response.json();})
+      .then(records=>{if(!Array.isArray(records)||records.some(record=>!record || typeof record.id!=="string" || typeof record.name!=="string"))throw new Error("공식 맵 목록 형식 오류");setMapRecords(records);})
+      .catch(problem=>{if(!abort.signal.aborted)setMapError(requestErrorMessage(problem));});
+    return ()=>abort.abort();
+  },[]);
   const cameraReasonId=useId();
   useEffect(()=>{document.title="전투필드 검수";},[]);
   useEffect(()=>{
@@ -83,15 +93,23 @@ export default function BattlefieldReview(){
       if(abort.signal.aborted)return;
       if(typeof module.mountReviewPage!=="function")throw new Error("전장 검수 화면을 시작할 수 없습니다.");
       const query=new URLSearchParams(location.search);
+      let battlefields;
+      if(selectedMap){
+        const source=await read("/management/map-assets/battlefields/"+encodeURIComponent(selectedMap));
+        if(source.mapId!==selectedMap || source.source!=="runtime-catalog" || !Array.isArray(source.fields) || !source.fields.length)throw new Error("공식 전장 목록을 확인할 수 없습니다.");
+        battlefields=source.fields;
+      }
+      if(abort.signal.aborted)return;
       mountIncomplete=true;
-      controller.current=module.mountReviewPage(host.current,{locale:query.get("locale") || "ko",field:query.get("field") || "all",overview:query.has("overview")});
+      controller.current=module.mountReviewPage(host.current,{locale:query.get("locale") || "ko",field:query.get("field") || "all",overview:query.has("overview"),battlefields});
       if(!controller.current || ["dispose","readState","selectField","setSpawnRegionsVisible","adjustCamera"].some(name=>typeof controller.current[name]!=="function"))throw new Error("전장 검수 조작을 확인할 수 없습니다.");
       mountIncomplete=false;
+      if(battlefields && !battlefields.every(field=>controller.current.readState().choices.some(choice=>choice[1]===field.id)))throw new Error("공식 전장 입력을 지원하는 검수 번들이 필요합니다.");
       refresh();pollTimer.current=setInterval(()=>{try{refresh();}catch(problem){fail(problem);}},1000);
     }
     untilAborted(mount(),abort.signal).catch(problem=>{if(active)fail(timedOut ? new Error("전장 검수 조회 시간이 초과됐습니다.") : problem,mountIncomplete);}).finally(()=>{clearTimeout(timeout);if(active)retryPending.current=false;});
     return ()=>{active=false;abort.abort();clearTimeout(timeout);clearInterval(pollTimer.current);pollTimer.current=null;dispose();};
-  },[revision]);
+  },[revision,selectedMap]);
   function select(field){
     try{controller.current.selectField(field);refresh(field);const url=new URL(location.href);url.searchParams.set("field",field);history.replaceState(history.state,"",url);}
     catch(problem){fail(problem);}
@@ -99,12 +117,18 @@ export default function BattlefieldReview(){
   const back=new URL(location.href);back.pathname="/management/frame/map-review/";back.searchParams.set("mapKind","field");back.searchParams.delete("field");
   const defaultField=new URL(location.href);const hasField=defaultField.searchParams.has("field");defaultField.searchParams.delete("field");
   return <article className="battlefield-review"><ConversationLink/><a href={back.href}>지도 검수로 돌아가기</a><h1>전투필드 검수</h1>
+    <label className="battlefield-select">전장 데이터<select value={selectedMap} onChange={event=>{
+      const url=new URL(location.href);url.searchParams.delete("field");history.replaceState(history.state,"",url);
+      setSelectedMap(event.target.value);
+    }}><option value="">공개 샘플</option>{mapRecords.map(record=><option key={record.id} value={record.id}>{record.name} · 공식 서버</option>)}</select></label>
+    {mapError && <p role="status">공식 맵 목록을 사용할 수 없습니다: {mapError}</p>}
+    {selectedMap && <p>공식 서버의 실행 중 전장 카탈로그를 표시합니다. 게임 중인 전투나 맵 저장 상태와는 별개입니다.</p>}
     {error && <BattlefieldError error={error} cleanupFailed={cleanupFailed} retryRef={retryRef} href={location.href} defaultHref={hasField ? defaultField.href : undefined} onRetry={event=>{if(retryPending.current)return;retryPending.current=true;restoreFocus.current=document.activeElement===event.currentTarget;setError("");retry(value=>value+1);}}/>}
     {!state && !error && <p role="status">전장 검수 화면을 불러오는 중입니다.</p>}
     {state && <BattlefieldControls state={state} controlsRef={controls} selectRef={selectRef} cameraReasonId={cameraReasonId} onSelect={select}
       onRetry={event=>{const restore=document.activeElement===event.currentTarget;select(state.field);if(restore)requestAnimationFrame(()=>restoreLostFocus(document,selectRef.current));}}
       onSpawn={visible=>{try{controller.current.setSpawnRegionsVisible(visible);refresh();}catch(problem){fail(problem);}}}
       onCamera={action=>{try{controller.current.adjustCamera(action);}catch(problem){fail(problem);}}}/>}
-    <BattlefieldHost key={revision} hostRef={host} state={state} error={error}/>
+    <BattlefieldHost key={`${revision}:${selectedMap}`} hostRef={host} state={state} error={error}/>
   </article>;
 }
