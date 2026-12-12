@@ -285,16 +285,19 @@ export default function MapReview(){
   const recoverySession=new URLSearchParams(location.search).get("session");
   if(recoverySession)recoveryParams.set("session",recoverySession);
   useEffect(()=>{
-    let active=true,timedOut=false;
+    let active=true,timeoutStage="";
     const controller=new AbortController();
-    const cancelDeadline=progressDeadline(window,"map-review-load-progress",()=>{timedOut=true;controller.abort();});
+    const cancelDeadline=progressDeadline(window,"map-review-load-progress",()=>{
+      timeoutStage=document.getElementById("status")?.textContent || "지도 초기화 중";
+      controller.abort();
+    });
     setLoadError("");setReady(false);
     const url=new URL(location.href);
     url.searchParams.set("mapKind",field?"field":"town");
     history.replaceState(history.state,"",url);
     untilAborted(import(new URL("/isloon-map-review/block-map-review.js",location.origin).href),controller.signal).then(()=>{
       if(active)setReady(true);
-    }).catch(error=>{if(active)setLoadError(timedOut ? "지도 검수 화면을 불러오는 시간이 초과됐습니다." : requestErrorMessage(error));}).finally(cancelDeadline);
+    }).catch(error=>{if(active)setLoadError(timeoutStage ? "30초 동안 로딩 진행이 없어 중단했습니다. 마지막 단계 · "+timeoutStage : requestErrorMessage(error));}).finally(cancelDeadline);
     return ()=>{active=false;cancelDeadline();controller.abort();};
   },[field]);
   useEffect(()=>{
@@ -369,6 +372,14 @@ export default function MapReview(){
   }
   return <article className="map-review"><ConversationLink/><MapReviewNavigation field={field} destination={destination} onNavigate={guardNavigation} saving={saving} cellDirty={cellDirty} unsafeAutosave={unsafeAutosave}/>
     <h1 id="map-title" tabIndex={-1}>{title} 검수</h1>
+    {loadError && <section className="map-load-error" role="alert">
+      <h2>지도를 불러오지 못했습니다</h2>
+      <p>{loadError}</p>
+      <div className="ui-action-row">
+        <button type="button" onClick={()=>location.reload()}>다시 불러오기</button>
+        <a href={"/management/frame/map-review/?"+recoveryParams} target="_blank" rel="noopener noreferrer">새 탭에서 지도 검수 열기</a>
+      </div>
+    </section>}
     <fieldset className="map-view-controls" disabled={!ready} aria-describedby={!ready ? "status" : undefined}><legend>지도와 시점</legend>
       <div className="map-selection-row"><label>맵 선택<select id="map-select" disabled={Boolean(draft) || reading} aria-describedby={mapSelectionReasons({draft,field,reading,saving})}/></label><button id="load-map" disabled={Boolean(draft) || reading} aria-describedby={mapSelectionReasons({draft,field,reading,saving})}>맵 불러오기</button></div>
       {draft && <p id="map-change-reason">현재 지도 초안이 열려 있습니다. 지도를 바꾸려면 초안을 저장하거나 초안 보관 및 복원에서 원본으로 되돌리세요.</p>}
@@ -385,7 +396,6 @@ export default function MapReview(){
       <button onClick={exportImage}>전체 맵 PNG 내보내기</button><a id="map-export-download" hidden>PNG 다운로드</a>
     </fieldset>
     <p role="status" id="status">{loadError ? "지도 검수 화면을 불러오지 못했습니다." : "지도를 불러오는 중입니다."}</p>
-    {loadError && <div role="alert"><p>{loadError} 새 탭에서 지도 검수를 다시 열 수 있습니다.</p><a href={"/management/frame/map-review/?"+recoveryParams} target="_blank" rel="noopener noreferrer">새 탭에서 지도 검수 열기</a></div>}
     {feedback && <p ref={feedbackRef} className="map-review-feedback" role="status" tabIndex={-1}>{feedback}</p>}
     <MapBrushErrors errors={brushErrors} onDismiss={event=>{if(document.activeElement===event.currentTarget)document.getElementById("map-title")?.focus();setBrushErrors([]);}}/>
     {field && reading && <p id={saving ? "map-saving-status" : "map-reading-status"} role="status">{saving ? "지도 저장 결과를 확인하고 있습니다." : "지도 조회 또는 초안 처리를 진행하고 있습니다."}</p>}

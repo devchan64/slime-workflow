@@ -20,6 +20,57 @@ class ManagementSinglePortTests(unittest.TestCase):
                     self.assertEqual(response.status_code,307)
                     self.assertEqual(response.headers['location'],f'/management/assistant/{surface}/?mapKind={kind}&map=example')
 
+    def test_published_map_link_routes_by_index_and_keeps_selection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            index = root / 'isloon-map-review' / 'block-map-index.json'
+            index.parent.mkdir()
+            index.write_text(json.dumps([{'id': 'iseulon', 'kind': 'town'}, {'id': 'meadow', 'kind': 'field'}]))
+            app = build_management_application(SimpleHTTPRequestHandler, root, root / 'source.json', 8770, {})
+            with TestClient(app) as client:
+                for name, surface in [('iseulon', 'town-map'), ('meadow', 'field-map')]:
+                    query = f'map={name}&townPage=1'
+                    response = client.get('/isloon-map-review/map-review.html?' + query, follow_redirects=False)
+                    self.assertEqual(response.headers['location'], f'/management/assistant/{surface}/?{query}')
+
+    def test_default_map_tool_uses_the_catalog_alias(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / 'manager-source.json'
+            source.write_text(json.dumps({'pages': [{
+                'id': 'map-review-iseulon', 'label': '이슬온', 'description': '도시맵',
+                'category': 'town-map-review', 'uiMode': 'react', 'frameIdentifier': 'map-review',
+                'path': 'isloon-map-review/map-review.html?map=iseulon', 'frameQuery': 'map=iseulon',
+            }]}))
+            app = build_management_application(SimpleHTTPRequestHandler, root, source, 8770, {})
+            with TestClient(app) as client:
+                for key in ('review', 'tool'):
+                    response = client.get(f'/management/?{key}=map-review', follow_redirects=False)
+                    self.assertEqual(response.headers['location'], '/management/frame/map-review/?map=iseulon')
+                explicit = client.get('/management/?tool=map-review&map=meadow', follow_redirects=False)
+                self.assertEqual(explicit.headers['location'], '/management/frame/map-review/?map=meadow')
+
+    def test_native_review_entry_uses_the_registered_bundle(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / 'manager-source.json'
+            app = build_management_application(SimpleHTTPRequestHandler, root, source, 8770, {})
+            for digest in ('a' * 16, 'b' * 16):
+                bundle = root / ('ui-' + digest)
+                bundle.mkdir()
+                (bundle / 'manifest.json').write_text(json.dumps({'schemaVersion': 2}))
+                for page, filename in [('design-system', 'design-system.html'), ('battlefield-layout', 'battlefield-preview.html')]:
+                    path = f'/{bundle.name}/review/{filename}'
+                    identifier = f'{bundle.name}-{page}'
+                    source.write_text(json.dumps({'pages': [{'id': identifier, 'path': path.lstrip('/'), 'uiMode': 'static'}]}))
+                    with TestClient(app) as client:
+                        for menu in ('/management?review=', '/management/frame/static-review/?review='):
+                            result = client.get(menu + identifier + '&locale=en', follow_redirects=False)
+                            self.assertEqual(result.headers['location'], path + '?locale=en')
+                        response = client.get(path)
+                        self.assertEqual(response.status_code, 200)
+                        self.assertIn("mountNativeGameReview(document.getElementById", response.text)
+
     def test_gui_health_exposes_only_its_own_launch_identity(self):
         import os
         with tempfile.TemporaryDirectory() as temporary_directory_name, \

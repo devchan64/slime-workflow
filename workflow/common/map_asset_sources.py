@@ -182,6 +182,20 @@ def build_registered_map_review(map_identifier_value):
         current_map_record['objects'] = current_field_tile_data.get('objects', [])
         from workflow.domains.map_assets.terrain_effects import validate_terrain_effect_records
         validate_terrain_effect_records(current_map_record.get('terrainEffects',[]),current_map_record['columns'],current_map_record['rows'],current_map_record['objects'])
+        if current_map_record.get('terrainEffects'):
+            effect_path, provenance = resolve_registered_asset(
+                'assets/sprites/effects/catalog.yaml', *current_source_catalog, 'assets/sprites/effects')
+            effect_catalog = yaml.load(effect_path.read_bytes(), Loader=UniqueMapSourceLoader)
+            profiles = {}
+            for effect in effect_catalog['effects']:
+                alignment = effect.get('alignment')
+                if alignment is not None:
+                    texture = alignment['texture']
+                    if texture in profiles:
+                        raise ValueError('이펙트 정렬 텍스처 중복: ' + texture)
+                    profiles[texture] = alignment
+            current_map_record['effectProfiles'] = profiles
+            current_map_record['effectProfileProvenance'] = provenance
         current_map_record['groundDecals'] = current_field_tile_data.get('groundDecals', [])
         from workflow.domains.map_assets.decals import validate_ground_decal_records
         validate_ground_decal_records(current_map_record['groundDecals'],current_map_record['columns'],current_map_record['rows'])

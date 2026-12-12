@@ -95,7 +95,7 @@ def build_management_application(current_handler_class, current_root_path, curre
             return await current_send_call({'type': 'websocket.close', 'code': 1008})
         current_query_values = parse_qs(current_request_scope.get('query_string', b'').decode())
         if (current_request_scope.get('method') in ('GET', 'HEAD')
-                and current_request_path.rstrip('/') == '/management/frame/map-review'):
+                and current_request_path.rstrip('/') in ('/management/frame/map-review', '/isloon-map-review/map-review.html')):
             kind = current_query_values.get('mapKind', [None])[0]
             if kind is None and current_query_values.get('map'):
                 index = current_root_path / 'isloon-map-review' / 'block-map-index.json'
@@ -165,7 +165,8 @@ def build_management_application(current_handler_class, current_root_path, curre
             tool = current_query_values.get('tool', [''])[0]
             if not tool and set(current_query_values) <= {'session', 'category'}:
                 tool = 'hermes-agent'
-            if tool in REACT_REVIEW_PATHS:
+            default_map_alias = tool == 'map-review' and not ('map' in current_query_values or 'mapKind' in current_query_values)
+            if tool in REACT_REVIEW_PATHS and not default_map_alias:
                 from urllib.parse import urlencode
                 omitted = {'tool'} if tool == 'hermes-agent' else {'tool', 'category'}
                 query = urlencode({key: values for key, values in current_query_values.items() if key not in omitted}, doseq=True)
@@ -202,20 +203,32 @@ def build_management_application(current_handler_class, current_root_path, curre
                 return await RedirectResponse(current_sprite_redirect)(current_request_scope,current_receive_call,current_send_call)
         if current_request_scope.get('method') in ('GET', 'HEAD'):
             from workflow.common.management_catalog import game_review_document_path
-            if current_request_path in current_static_routes and game_review_document_path(current_request_path):
-                document = current_root_path / current_request_path.lstrip('/')
-                if document.is_file():
-                    return await FileResponse(document)(current_request_scope, current_receive_call, current_send_call)
-            if current_request_path.rstrip('/') in ('/management', '/management/frame/static-review'):
-                identifier = (current_query_values.get('review') or current_query_values.get('tool') or [''])[0]
-                document_path = next((path for path, name in current_static_routes.items()
-                                      if name == identifier and game_review_document_path(path)), None) if isinstance(current_static_routes, dict) else None
-                if document_path:
-                    from urllib.parse import urlencode
-                    parameters = parse_qs(current_request_scope['query_string'].decode(), keep_blank_values=True)
-                    query = urlencode({key: values for key, values in parameters.items()
-                                       if key in ('locale', 'session', 'field', 'overview')}, doseq=True)
-                    return await RedirectResponse(document_path + ('?' + query if query else ''))(current_request_scope, current_receive_call, current_send_call)
+            document_path = game_review_document_path(current_request_path)
+            menu = current_request_path.rstrip('/') in ('/management', '/management/frame/static-review')
+            identifier = (current_query_values.get('review') or current_query_values.get('tool') or [''])[0]
+            if document_path or (menu and identifier.startswith('ui-')):
+                from workflow.common.static_review_registry import load_static_review_paths
+                registered = load_static_review_paths(current_source_path) if current_source_path.is_file() else {}
+                if menu:
+                    document_path = game_review_document_path(registered.get(identifier, ''))
+                    if document_path:
+                        from urllib.parse import urlencode
+                        parameters = parse_qs(current_request_scope['query_string'].decode(), keep_blank_values=True)
+                        query = urlencode({key: values for key, values in parameters.items()
+                                           if key in ('locale', 'session', 'field', 'overview')}, doseq=True)
+                        return await RedirectResponse(document_path + ('?' + query if query else ''))(current_request_scope, current_receive_call, current_send_call)
+                elif any(game_review_document_path(path) == document_path for path in registered.values()):
+                    document = current_root_path / document_path.lstrip('/')
+                    if document.is_file():
+                        return await FileResponse(document)(current_request_scope, current_receive_call, current_send_call)
+                    # Native v2 bundles ship a module entry for each review rather than a physical HTML file.
+                    if (document.parent.parent / 'manifest.json').is_file():
+                        from gui.ui_assets import native_game_review_document
+                        title = '게임 디자인 시스템' if document.name == 'design-system.html' else '전투 레이아웃'
+                        response = Response(native_game_review_document(title), media_type='text/html')
+                        return await response(current_request_scope, current_receive_call, current_send_call)
+                if not menu:
+                    return await Response('게시된 게임 검수 문서를 찾을 수 없습니다.', status_code=404)(current_request_scope, current_receive_call, current_send_call)
         if current_request_scope.get('method') in ('GET', 'HEAD') and current_request_path.rstrip('/') == '/management':
             from urllib.parse import urlencode
             from workflow.common.management_catalog import LEGACY_PAGE_IDENTIFIER_VALUES, load_manager_page_records, resolve_management_page_path
@@ -246,7 +259,7 @@ def build_management_application(current_handler_class, current_root_path, curre
             current_query_text = current_request_scope.get('query_string', b'').decode()
             current_redirect_value = RedirectResponse('/management/' + '?' + current_query_text if current_query_text else '/management/frame/hermes-agent/')
             return await current_redirect_value(current_request_scope, current_receive_call, current_send_call)
-        elif (current_request_path in current_static_routes and current_query_values.get('embedded') != ['static']) or current_request_path == '/isloon-map-review/map-review.html':
+        elif current_request_path in current_static_routes and current_query_values.get('embedded') != ['static']:
             current_redirect_value = RedirectResponse('/management/?' + current_request_scope.get('query_string', b'').decode())
             return await current_redirect_value(current_request_scope, current_receive_call, current_send_call)
         current_request_body = bytearray()

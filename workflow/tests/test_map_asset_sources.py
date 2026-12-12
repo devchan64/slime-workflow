@@ -175,6 +175,25 @@ class MapAssetSourceTests(unittest.TestCase):
         self.assertEqual(current_map_record['terrainRows'], current_source_rows)
         self.assertTrue(all(record['source'].startswith('assets/maps/') for record in current_map_record['provenance']))
 
+    def test_mist_lake_review_uses_registered_fog_alignment(self):
+        record = load_registered_map_review('mist-lake')
+        root, _ = load_registered_tiles()
+        catalog = yaml.safe_load((root / 'assets/sprites/effects/catalog.yaml').read_bytes())
+        fog = next(effect['alignment'] for effect in catalog['effects'] if effect['renderer'] == 'fog' and effect['alignment']['texture'] == 'fog')
+        self.assertTrue(any(effect['kind'] == 'fog' for effect in record['terrainEffects']))
+        self.assertEqual(record['effectProfiles']['fog'], fog)
+
+    def test_versioned_billboard_url_serves_registered_image(self):
+        textures = load_current_texture_records()
+        versioned = [record for record in textures.values() if record['source'].startswith('assets/billboards/versions/')]
+        self.assertTrue(versioned)
+        for record in versioned:
+            self.assertEqual(record['path'].split('?')[0], '/management/map-assets/' + record['source'].removeprefix('assets/'))
+        record = versioned[0]
+        image, media_type = read_map_asset_response(record['path'].split('?')[0])
+        self.assertEqual(media_type, 'image/png')
+        self.assertEqual(hashlib.sha256(image).hexdigest(), record['sha256'])
+
     def test_texture_metadata_is_loaded_on_every_request(self):
         with patch('workflow.build_block_map_review.load_current_texture_records', side_effect=[{'tile': {'sha256': 'before'}}, {'tile': {'sha256': 'after'}}]):
             first_response_bytes, _ = read_map_asset_response('/management/map-assets/textures')

@@ -22,3 +22,15 @@ def read_animation_anchor_template():
     component_script_text = (component_directory.parent/'saved-record-history.js').read_text()+'\n'+(component_directory/'editor.js').read_text()
     component_style_text = (component_directory/'editor.css').read_text()
     return template_source_text.replace('<style></style>', '<style>'+component_style_text+'</style>', 1).replace('__ANCHOR_EDITOR_SCRIPT__', component_script_text)
+
+def native_game_review_document(title):
+    """게시된 v2 번들의 직접 마운트 모듈을 현재 문서 주소에서 연다."""
+    from html import escape
+    loader = (REVIEW_UI_DIRECTORY / 'ui/game/game_native_loader.js').read_text(encoding='utf-8')
+    return f"""<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{escape(title)}</title><link rel="stylesheet" href="/management/style.css"></head>
+<body><div id="game-review" aria-busy="true">게임 검수 화면을 불러오는 중입니다.</div>
+<script type="module">{loader}
+mountNativeGameReview(document.getElementById('game-review'), new URL(location.href));
+</script></body></html>"""

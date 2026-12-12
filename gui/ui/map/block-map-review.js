@@ -12,15 +12,19 @@ let activeMapPointer=null,suppressMarkerClick=false;
 const currentMapCanvas=document.querySelector('#map');
 async function fetchMapReviewRecord(currentFilePath){
  const currentRequestUrl=new URL(currentFilePath,import.meta.url);
+ document.querySelector('#status').textContent='지도 데이터 요청 중 · '+currentRequestUrl.pathname;
  let currentFetchResponse;
  try{currentFetchResponse=await fetch(currentRequestUrl,{cache:'no-store'});}
  catch(currentNetworkError){throw Error(`맵 서버 연결 실패: ${currentRequestUrl.pathname}. 서버 실행 상태를 확인한 뒤 검수 화면을 새로고침하세요.`,{cause:currentNetworkError});}
  if(!currentFetchResponse.ok){
   const currentResponseType=currentFetchResponse.headers.get('content-type')??'';
-  const currentFailureDetail=currentResponseType.includes('application/json')?(await currentFetchResponse.json()).error:'';
+  const failure=currentResponseType.includes('application/json')?await currentFetchResponse.json().catch(()=>null):null;
+  const currentFailureDetail=[failure?.error,failure?.detail].find(value=>typeof value==='string');
   throw Error(`맵 데이터 로드 실패 (${currentFetchResponse.status}): ${currentRequestUrl.pathname}${currentFailureDetail?' · '+currentFailureDetail:''}`);
  }
- return currentFetchResponse.json();
+ const record=await currentFetchResponse.json();
+ window.dispatchEvent(new Event('map-review-load-progress'));
+ return record;
 }
 const gameRenderMetrics=await fetchMapReviewRecord('game-render-metrics.json');
 const blockRenderProfile=await fetchMapReviewRecord('block-render-profile.json');
@@ -85,8 +89,10 @@ const isFieldMapReview=currentMapRecord.safeTown===false;
 const currentMapRenderOptions=resolveMapRenderOptions(currentMapRecord);
 const currentDrawingContext=isCharacterReviewPage?currentMapCanvas.getContext('2d'):null;
 const currentSafeVisualRecords=isFieldMapReview?await fetchMapReviewRecord('field-safe-visuals.json'):{};
+if(isFieldMapReview)document.querySelector('#status').textContent='필드 결계 이미지 불러오는 중';
 const currentSafeVisualImages=await loadMapResourceImages(Object.entries(currentSafeVisualRecords).map(([currentVisualName,currentVisualRecord])=>({key:currentVisualName,url:new URL(currentVisualRecord.image,import.meta.url).href})),{signal:currentMapLoadController.signal});
 if(document.querySelector('#show-safe-boundary'))document.querySelector('#show-safe-boundary').closest('label').hidden=!isFieldMapReview;
+if(currentMapRecord.guardCenters?.length)document.querySelector('#status').textContent='경비병 이미지 불러오는 중';
 const loadedGuardImages=await loadMapResourceImages((currentMapRecord.guardCenters??[]).map(currentGuardRecord=>({key:currentGuardRecord.path,url:new URL(currentGuardRecord.image,import.meta.url).href})),{signal:currentMapLoadController.signal});
 let currentFieldFrame=null;
 const currentReviewTitle=currentMapRecord.name+' · '+currentMapRecord.reviewLabel;
@@ -121,6 +127,7 @@ const loadedTextureImages=await loadMapResourceImages(Object.entries(currentSele
 const currentResourceSummary=document.createElement('p');currentResourceSummary.setAttribute('role','status');currentResourceSummary.textContent=`선택 맵 타일·오브젝트 ${Object.keys(currentSelectedTextureRecords).length}종 로드 · 전체 카탈로그 ${Object.keys(currentTextureRecords).length}종`;document.querySelector('#status').after(currentResourceSummary);
 document.querySelector('#status').textContent='기본 캐릭터 원본 불러오는 중';
 const reviewCharacterRecord=await fetchMapReviewRecord('review-character.json');
+document.querySelector('#status').textContent='기본 캐릭터 이미지 불러오는 중';
 const {character:reviewCharacterImage}=await loadMapResourceImages([{key:'character',url:new URL(reviewCharacterRecord.image,import.meta.url).href}],{signal:currentMapLoadController.signal});
 document.querySelector('#status').textContent='맵 렌더러 초기화 중';
 const currentSharedFieldModule=!isCharacterReviewPage?await import('./field-map-view.js'):null;

@@ -1383,3 +1383,6 @@ input, textarea, select, .hermes-chat input, .hermes-chat textarea, .hermes-chat
 .fun-drawer-header strong { color: var(--heading); }
 
 .generator-history .history-page-error { word-break: keep-all; overflow-wrap: anywhere; }
+
+.map-load-error {display:grid;gap:8px;overflow-wrap:anywhere;}
+.map-load-error .ui-action-row {align-items:center;}
