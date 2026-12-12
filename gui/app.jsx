@@ -1,3 +1,4 @@
+import "./equal-blocks.js";
 import AgentHubPanel from "./AgentHubPanel.jsx";
 import FunControlHistoryPage from "./FunControlHistoryPage.jsx";
 import VaceHistoryPage from "./VaceHistoryPage.jsx";

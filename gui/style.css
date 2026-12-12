@@ -634,20 +634,39 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .ui-control-panel :is(select,button) {max-width:100%}
 .ui-option-grid {
   display:grid;
-  grid-template-columns:minmax(0,1fr);
-  inline-size:max-content;
-  max-inline-size:100%;
+  min-inline-size:0;
+  grid-template-columns:repeat(auto-fit,min(100%,var(--block-width,100%)));
   grid-auto-rows:1fr;
+  justify-content:start;
   gap:8px;
+  overflow-wrap:anywhere;
 }
-@container control-panel (min-width:20rem) {
-  .ui-option-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
-}
-@container control-panel (min-width:30rem) {
-  .ui-option-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
-}
+.ui-option-grid[data-measuring] > :not([hidden]) {inline-size:max-content;max-inline-size:none;}
 .ui-option-grid label:not([hidden]) {display:flex;align-items:center;gap:8px;min-width:0;min-height:var(--control-height);margin:0}
 .ui-option-grid input[type=checkbox] {width:18px;height:18px;flex:none;margin:0}
+/* 8px 여백 중앙에 지름 2px 원을 8px 주기로 그린다. */
+.ui-option-grid {--guide-dot:radial-gradient(circle, var(--muted) 0 1px, transparent 1px);}
+.ui-option-grid > label {position:relative;}
+.ui-option-grid > label::before,
+.ui-option-grid > label::after {
+  content:"";
+  position:absolute;
+  pointer-events:none;
+}
+.ui-option-grid > label::before {
+  inset:var(--edge-top,0) 0 var(--edge-bottom,0);
+  background:var(--top-line,none) left top / 8px 2px repeat-x,
+             var(--bottom-line,none) left bottom / 8px 2px repeat-x;
+}
+.ui-option-grid > label::after {
+  inset:0 var(--edge-right,0) 0 var(--edge-left,0);
+  background:var(--left-line,none) left top / 2px 8px repeat-y,
+             var(--right-line,none) right top / 2px 8px repeat-y;
+}
+.ui-option-grid > [data-edges~="top"] {--top-line:var(--guide-dot);--edge-top:-5px;}
+.ui-option-grid > [data-edges~="left"] {--left-line:var(--guide-dot);--edge-left:-5px;}
+.ui-option-grid > [data-edges~="bottom"] {--bottom-line:var(--guide-dot);--edge-bottom:-5px;}
+.ui-option-grid > [data-edges~="right"] {--right-line:var(--guide-dot);--edge-right:-5px;}
 .battlefield-review {display:grid;gap:.65rem;padding:1rem;min-width:0;overflow-wrap:anywhere}
 .battlefield-review > a {justify-self:start}
 .battlefield-review > h1 {margin:0;font-size:1.5rem;line-height:1.3}
