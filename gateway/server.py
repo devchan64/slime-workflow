@@ -29,6 +29,9 @@ def create_gateway_request_handler(dispatch_runtime_request):
             request_route_path = urlsplit(self.path).path
             if self.command == 'GET' and request_route_path == '/management/health':
                 current_health_record = {'status': 'ok', 'role': 'management-gateway', 'pid': os.getpid(), 'features': ['hermes-gpu-queue-v1'], 'minimax_preferred': getattr(self.server, 'minimax_preferred', False)}
+                current_mcp_runtime = getattr(self.server, 'agent_hub_mcp', None)
+                if current_mcp_runtime is not None:
+                    current_health_record['agent_hub_mcp'] = ('ready' if len(current_mcp_runtime.children) == 2 and all(child.poll() is None for child in current_mcp_runtime.children) else 'unavailable')
                 if os.environ.get('SLIME_MANAGEMENT_STACK_TOKEN'):
                     current_health_record['launch_token'] = os.environ['SLIME_MANAGEMENT_STACK_TOKEN']
                 send_management_json_response(self, 200, current_health_record)
@@ -111,6 +114,7 @@ def run_management_gateway(server_port_number, writer_workspace_config=None, min
         raise KeyboardInterrupt
 
     management_service_runtime = None
+    hub_http_runtime = None
     current_writer_config_path=str(Path(writer_workspace_config or DEFAULT_WORKSPACE_CONFIG).absolute())
     previous_signal_handler = signal.signal(signal.SIGTERM, terminate_gateway_server)
     current_writer_environment=os.environ.get('SLIME_WRITER_WORKSPACE_CONFIG')
@@ -124,6 +128,11 @@ def run_management_gateway(server_port_number, writer_workspace_config=None, min
         with ThreadingHTTPServer((GATEWAY_SERVER_HOST, server_port_number), create_gateway_request_handler(management_service_runtime.dispatch_runtime_request)) as gateway_http_server:
             gateway_http_server.minimax_preferred = minimax_preferred
             gateway_http_server.emit_gateway_trace = emit_gateway_trace
+            from workflow.common.agent_hub_http_runtime import HubHttpRuntime
+            hub_http_runtime = HubHttpRuntime(server_port_number)
+            hub_ports = hub_http_runtime.start()
+            gateway_http_server.agent_hub_mcp = hub_http_runtime
+            emit_gateway_trace('mcp', f'Agent Hub HTTP MCP started: codex={hub_ports["codex"]}, antigravity={hub_ports["antigravity"]}')
             emit_gateway_trace('start', f'http://{GATEWAY_SERVER_HOST}:{server_port_number} pid={os.getpid()} log={gateway_log_path}')
             from workflow.domains.hermes_agent.workflow_scheduler import start_gateway_workflow_scheduler
             workflow_scheduler_thread = start_gateway_workflow_scheduler(
@@ -147,6 +156,8 @@ def run_management_gateway(server_port_number, writer_workspace_config=None, min
         raise
     finally:
         try:
+            if hub_http_runtime is not None:
+                hub_http_runtime.close()
             if management_service_runtime is not None:
                 management_service_runtime.close_runtime_services()
         finally:

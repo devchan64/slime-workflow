@@ -1313,4 +1313,6 @@ def execute_management_gateway_command(service: str, command: str, payload: dict
 
 
 if __name__ == '__main__':
-    hermes_mcp_server.run(transport='stdio')
+    os.environ.setdefault('AGENT_HUB_AGENT', 'codex')
+    from unified_server import unified_mcp_server
+    unified_mcp_server.run(transport='stdio')

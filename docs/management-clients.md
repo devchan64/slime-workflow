@@ -1197,3 +1197,22 @@ Dasheng-AudioGen을 Samba에서 복원한 뒤 준비할 때는 `python3 tools/ma
 기존 `.qa/agent-hub/data/hub.sqlite`에서 `.local/hermes-workflows/runs.sqlite3`로 이전할 때는 기존 MCP 서버의 모든 사용을 중단하고, 두 DB를 백업하고, `import_legacy_hub`로 원본을 유지한 채 이전한 뒤 양쪽 MCP 등록을 새 어댑터로 전환해야 한다. 기존 프로세스가 남으면 그 프로세스는 이전 DB에 계속 쓸 수 있으므로 새 보드를 활성화하지 않는다. `runs.sqlite3`의 `agent_hub_` 접두사 테이블과 워크플로 실행 테이블은 같은 DB에 보관된다. 전환 완료 전에는 기존 MCP 설정과 DB를 변경하지 않는다.
 
 Agent Hub 구현 원본은 `workflow/domains/agent_hub/`와 `mcp/agent_hub_server.py`에 둔다. 기존 `.qa/agent-hub/`의 Python 파일은 전환 전 기존 등록과 DB를 유지하기 위한 호환 진입점이며, 실제 레거시 구현은 `workflow/domains/agent_hub/legacy/`에 있다. 현재 실행 중인 이전 MCP 프로세스는 재시작 전까지 기존 코드를 계속 사용한다. 이 소스 이관은 DB 이관이나 MCP 등록 전환 완료를 뜻하지 않는다.
+
+#### Agent Hub 권한·경계 정책
+
+- **피어 직접 호출**: `ask_peer_review`와 `chat_with_peer`는 읽기 전용 샌드박스로만 실행한다. Codex는 `-s read-only`, Antigravity는 `--mode plan --sandbox`를 적용하며, CLI가 `--sandbox`를 지원하지 않거나 헤드리스 권한 거부(`denied_actions`)로 빈 응답이 돌아오면 성공으로 간주하지 않고 즉시 실패한다.
+- **파일 수정 위임 기본 비활성화**: `delegate_peer_edit`는 기본 비활성화되어 있으며, GUI·HTTP 게이트웨이(`POST /management/command`) 경로에서는 환경변수와 무관하게 항상 차단한다.
+- **경로·비공개 자료 보호**: `working_dir`와 `images`는 심볼릭 링크를 해석한 실제 경로 기준으로 `ws_slime` 하위로 제한한다. `slime-server-private/`, `slime-backend/`, `backend-archive-prep/`은 피어 호출에서 기본 차단되며, 사용자가 해당 자료와 피어를 명시해 요청한 경우에만 `allow_private_paths`에 구체적 비공개 하위 경로를 지정해 예외 허용할 수 있다.
+- **태스크 소유권 및 재귀 차단**: 선점(`claimed_by`) 중인 태스크는 소유자만 `update_task`로 수정할 수 있으며, `done`/`cancelled` 태스크는 명시적 재오픈(`status="todo"`) 외에는 수정을 차단한다. `AGENT_HUB_DEPTH`는 MCP 어댑터(`X-Agent-Hub-Depth` 헤더) → 게이트웨이 → 자식 피어 CLI 전체 경로로 전파되며, `AGENT_HUB_DEPTH >= 1`에서는 피어 직접 호출을 차단하고 보드 기록만 허용한다.
+
+#### Agent Hub 로컬 HTTP MCP
+
+관리 게이트웨이는 시작할 때 Agent Hub HTTP MCP를 로컬 루프백에 함께 실행하고 종료할 때 함께 중지한다. 기본 주소는 Codex용 `http://127.0.0.1:8772/mcp`, Antigravity용 `http://127.0.0.1:8773/mcp`다. `SLIME_AGENT_HUB_CODEX_MCP_PORT`, `SLIME_AGENT_HUB_ANTIGRAVITY_MCP_PORT`로 포트를 변경할 수 있다. 포트가 이미 사용 중이거나 MCP 환경이 없으면 게이트웨이 시작이 실패하며 오류를 확인해야 한다. 상태는 `/management/health`의 `agent_hub_mcp`에서 확인한다. 기존 STDIO MCP 등록은 그대로 사용할 수 있다.
+
+두 HTTP 서버는 각각 별도 Bearer 토큰이 필요하고, 자신의 에이전트 정체성으로만 요청을 보낸다. 토큰은 각각 `.local/agent-hub-http/codex.token`, `antigravity.token`에 소유자 전용 권한으로 저장한다. 토큰을 Git·로그·대화에 공개하지 않는다. Codex의 HTTP MCP 설정에는 URL과 `bearer_token_env_var`를 지정하고 해당 환경변수에 토큰을 넣는다. Antigravity의 HTTP MCP 설정에는 해당 URL과 `Authorization: Bearer <토큰>` 헤더가 필요하므로 설정 파일의 접근 권한을 제한한다. 토큰은 같은 OS 사용자에게 접근 가능한 자격 정보이며, 각 앱에서 새 연결 또는 새 채팅이 필요하다. 기존 STDIO 등록과 중복해 두 전송을 동시에 사용하면 도구가 중복 표시될 수 있다.
+
+연결 시험은 Codex와 Antigravity가 각각 자기 토큰으로 MCP에 연결하고 `hub_status`의 `current_agent`와 `post_message`·`read_messages`의 양방향 결과를 확인한다. 이는 열린 앱 채팅에 메시지가 자동 삽입된다는 의미는 아니다.
+
+#### 통합 워크플로우 MCP
+
+`mcp/unified_server.py`는 Hermes와 Agent Hub 도구를 하나의 MCP 연결에서 제공한다. 기존 `mcp/hermes_server.py`와 `mcp/agent_hub_server.py` STDIO 실행 경로도 같은 통합 도구를 노출하므로 기존 등록을 변경할 필요가 없다. HTTP 주소와 에이전트별 토큰은 그대로 유지된다. 이미 열려 있는 MCP 세션은 재연결해야 새 도구 목록이 나타나며, 게이트웨이 실행 중에 MCP 코드가 바뀐 경우 HTTP 프로세스가 새 코드를 사용하려면 게이트웨이를 재시작해야 한다. 각 도구의 권한 메타데이터와 게이트웨이 정책은 통합 전과 같다. 앱별 정체성은 기존 Agent Hub 설정·토큰으로 구분한다. 두 옛 등록을 동시에 활성화하면 동일한 통합 도구가 중복 표시될 수 있으므로 클라이언트에서 한 등록만 활성화할 수 있다. STDIO `hermes_server.py`는 `AGENT_HUB_AGENT`를 지정하지 않으면 Codex로 동작한다.

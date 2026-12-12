@@ -35,12 +35,15 @@ def normalize_lock_path(raw_path: str, workspace_root: Path) -> str:
         resolved = candidate.resolve(strict=False)
     else:
         resolved = (workspace_root / candidate).resolve(strict=False)
+    resolved_workspace = workspace_root.resolve(strict=False)
     try:
-        rel = resolved.relative_to(workspace_root.resolve(strict=False))
+        rel = resolved.relative_to(resolved_workspace)
         rel_str = rel.as_posix()
         return "." if rel_str == "" else rel_str
-    except ValueError:
-        return resolved.as_posix()
+    except ValueError as exc:
+        raise ValueError(
+            f"경로는 워크스페이스({resolved_workspace}) 하위여야 합니다: {raw_path}"
+        ) from exc
 
 
 def paths_overlap(path_a: str, path_b: str) -> bool:
@@ -468,6 +471,18 @@ class HubStore:
             row = conn.execute("SELECT * FROM agent_hub_tasks WHERE id = ?", (task_id,)).fetchone()
             if row is None:
                 raise ValueError(f"태스크 #{task_id}를 찾을 수 없습니다.")
+            current_claimed_by = (row["claimed_by"] or "").strip()
+            current_status = row["status"]
+            if current_claimed_by and current_claimed_by != agent_name:
+                raise ValueError(
+                    f"태스크 #{task_id}는 현재 '{current_claimed_by}'가 선점 중이므로 "
+                    f"'{agent_name}'가 수정할 수 없습니다. 핸드오프 이후에 진행하세요."
+                )
+            if current_status in ("done", "cancelled") and status != "todo":
+                raise ValueError(
+                    f"태스크 #{task_id}는 이미 '{current_status}' 상태입니다. "
+                    "다시 작업하려면 status='todo'로 명시적으로 재오픈하세요."
+                )
             new_status = status if status is not None else row["status"]
             new_summary = (
                 result_summary.strip()

@@ -15,7 +15,13 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-from .peer import call_peer, resolve_images, resolve_working_dir
+from .peer import (
+    call_peer,
+    ensure_depth_allowed,
+    is_peer_edit_delegation_enabled,
+    resolve_images,
+    resolve_working_dir,
+)
 from .store import HubStore
 
 DEFAULT_WORKSPACE_ROOT = HUB_DIR.parent.parent
@@ -38,8 +44,8 @@ INSTRUCTIONS = (
     "두 에이전트가 각자의 창에서 함께 작업할 때 이 공유 협업 보드로 태스크·핸드오프 메시지·공유 노트·파일 경로 잠금을 동기화하세요. "
     "작업 시작 시 hub_status와 read_messages로 상대의 진행 상황과 미확인 핸드오프를 먼저 확인하고, "
     "파일을 수정하기 전에 lock_paths로 수정 영역을 선점해 충돌을 방지하세요. "
-    "상대 에이전트의 즉각적인 응답이 필요하면 읽기 전용 검토/토론에는 ask_peer_review를, "
-    "실제 파일 수정 위임에는 delegate_peer_edit를 목적에 맞게 구분해 사용하세요."
+    "상대 에이전트의 즉각적인 응답이 필요하면 읽기 전용 검토/토론에는 ask_peer_review 또는 chat_with_peer를 사용하세요. "
+    "파일 수정 위임(delegate_peer_edit)은 기본 비활성화되어 있습니다."
 )
 
 hub_mcp = MCPServer("agent-hub", instructions=INSTRUCTIONS)
@@ -92,7 +98,9 @@ def register_presence(
 ) -> dict[str, Any]:
     """현재 에이전트가 어느 디렉터리·브랜치·파일 영역에서 무엇을 작업 중인지 보드에 등록/갱신한다."""
     try:
-        resolved_dir = resolve_working_dir(working_dir, WORKSPACE_ROOT)
+        resolved_dir = resolve_working_dir(
+            working_dir, WORKSPACE_ROOT, enforce_private_policy=False
+        )
         return store.register_presence(
             agent_name=AGENT_NAME,
             working_dir=str(resolved_dir),
@@ -487,12 +495,16 @@ def chat_with_peer(
     working_dir: str = "",
     session_id: str = "",
     timeout_seconds: int = 300,
+    allow_private_paths: list[str] | None = None,
 ) -> dict[str, Any]:
-    """상대 CLI에 질문하고 답변을 받는다. session_id를 지정하면 해당 CLI 대화를 이어간다. 열린 앱 채팅으로 배달되지는 않는다. 질문과 답변은 공유 보드에 기록한다."""
+    """상대 CLI에 읽기 전용 샌드박스로 질문하고 답변을 받는다. session_id를 지정하면 해당 CLI 대화를 이어간다. 열린 앱 채팅으로 배달되지는 않는다. 질문과 답변은 공유 보드에 기록한다."""
     if not message.strip():
         raise ToolError("message는 비어 있을 수 없습니다.")
     try:
-        target_dir = resolve_working_dir(working_dir, WORKSPACE_ROOT)
+        ensure_depth_allowed()
+        target_dir = resolve_working_dir(
+            working_dir, WORKSPACE_ROOT, allow_private_paths=allow_private_paths
+        )
         question = store.post_message(
             from_agent=AGENT_NAME, to_agent=DEFAULT_PEER, kind="question",
             subject="[CLI 대화 질문]", body=message.strip(),
@@ -501,7 +513,11 @@ def chat_with_peer(
         try:
             result = call_peer(
                 peer_name=DEFAULT_PEER,
-                prompt="질의응답 요청입니다. 파일이나 설정을 변경하지 마세요.\n\n" + message.strip(),
+                prompt=(
+                    "읽기 전용 질의응답 요청입니다. 파일·설정 변경과 셸 명령 실행을 하지 말고, "
+                    "지정된 작업 디렉터리 내 파일 읽기만 사용해 답하세요.\n\n"
+                    + message.strip()
+                ),
                 working_dir=target_dir, read_only=True,
                 session_id=session_id.strip() or None,
                 timeout_seconds=timeout_seconds,
@@ -519,16 +535,16 @@ def chat_with_peer(
         )
         result.update(question_message_id=question["id"], answer_message_id=answer["id"])
         return result
-    except (OSError, ValueError) as exc:
+    except (OSError, RuntimeError, ValueError) as exc:
         raise ToolError(f"상대 대화 실패: {exc}") from exc
 
 
 @hub_mcp.tool(
     annotations=ToolAnnotations(
-        read_only_hint=True,
+        read_only_hint=False,
         destructive_hint=False,
         idempotent_hint=False,
-        open_world_hint=False,
+        open_world_hint=True,
     )
 )
 def ask_peer_review(
@@ -539,16 +555,22 @@ def ask_peer_review(
     task_id: int | None = None,
     timeout_seconds: int = 300,
     record_to_hub: bool = True,
+    allow_private_paths: list[str] | None = None,
 ) -> dict[str, Any]:
-    """[읽기 전용] 상대 에이전트(Codex ↔ Antigravity)를 읽기 전용 모드(read-only / plan)로 호출해 코드 리뷰·설계 토론·질의응답을 받는다. 파일 수정은 금지된다."""
+    """[읽기 전용] 상대 에이전트(Codex ↔ Antigravity)를 읽기 전용 샌드박스 모드(read-only / plan+sandbox)로 호출해 코드 리뷰·설계 토론·질의응답을 받는다. 파일 수정은 금지된다."""
     if not prompt.strip():
         raise ToolError("prompt는 비어 있을 수 없습니다.")
     try:
-        target_dir = resolve_working_dir(working_dir, WORKSPACE_ROOT)
-        resolved_imgs = resolve_images(images, WORKSPACE_ROOT)
+        ensure_depth_allowed()
+        target_dir = resolve_working_dir(
+            working_dir, WORKSPACE_ROOT, allow_private_paths=allow_private_paths
+        )
+        resolved_imgs = resolve_images(
+            images, WORKSPACE_ROOT, allow_private_paths=allow_private_paths
+        )
         guarded_prompt = (
-            "읽기 전용 검토/토론 요청입니다. 파일 수정, 설정 변경, 외부 전송 또는 파괴적 명령 실행을 하지 마세요. "
-            "근거와 파일 경로·줄 번호, 불확실성을 밝혀 한국어로 간결하게 답하세요.\n\n"
+            "읽기 전용 검토/토론 요청입니다. 파일 수정, 설정 변경, 셸 명령 실행, 외부 전송을 하지 말고 "
+            "지정 작업 디렉터리 내 파일 읽기만 사용해 근거와 파일 경로·줄 번호, 불확실성을 밝혀 한국어로 간결하게 답하세요.\n\n"
             + prompt.strip()
         )
         result = call_peer(
@@ -579,9 +601,9 @@ def ask_peer_review(
 @hub_mcp.tool(
     annotations=ToolAnnotations(
         read_only_hint=False,
-        destructive_hint=False,
+        destructive_hint=True,
         idempotent_hint=False,
-        open_world_hint=False,
+        open_world_hint=True,
     )
 )
 def delegate_peer_edit(
@@ -593,46 +615,63 @@ def delegate_peer_edit(
     session_id: str = "",
     timeout_seconds: int = 600,
     record_to_hub: bool = True,
+    allow_private_paths: list[str] | None = None,
 ) -> dict[str, Any]:
-    """[파일 수정 위임] 상대 에이전트(Codex ↔ Antigravity)에게 지정 작업 디렉터리에서 실제 코드 수정·구현을 위임한다. Codex는 workspace-write(--worktree 옵션 가능), Antigravity는 accept-edits 모드로 실행된다."""
+    """[기본 비활성화] 파일 수정 위임은 실제 격리·경로 제한 검증 전까지 비활성화되어 있다."""
+    if not is_peer_edit_delegation_enabled():
+        raise ToolError(
+            "파일 수정 위임(delegate_peer_edit)은 기본 비활성화되어 있습니다. "
+            "읽기 전용 검토(ask_peer_review) 또는 공유 보드 핸드오프를 사용하세요."
+        )
     if not prompt.strip():
         raise ToolError("prompt는 비어 있을 수 없습니다.")
     if not working_dir.strip():
         raise ToolError("파일 수정 위임 시 working_dir(대상 저장소/디렉터리)을 반드시 지정해야 합니다.")
+    cleaned_allowed_paths = [p.strip() for p in (allowed_paths or []) if p.strip()]
+    if not cleaned_allowed_paths:
+        raise ToolError("파일 수정 위임 시 allowed_paths를 1개 이상 명시해야 합니다.")
     try:
-        target_dir = resolve_working_dir(working_dir, WORKSPACE_ROOT)
-        if allowed_paths:
-            conflicts = store.find_lock_conflicts(
-                allowed_paths, requester=DEFAULT_PEER
-            )
-            if conflicts:
-                raise ValueError(
-                    "요청한 allowed_paths가 기존 파일 잠금과 충돌합니다: "
-                    + ", ".join(
-                        f"{c['locked_path']} (소유: {c['owner_agent']})"
-                        for c in conflicts
-                    )
-                )
-
-        scope_lines = [
-            f"구현 위임 요청입니다. 작업 디렉터리: {target_dir}",
-            "요청된 범위 내에서만 파일을 수정하고, 수정한 파일과 검증 결과를 한국어로 요약하세요.",
-        ]
-        if allowed_paths:
-            scope_lines.append("허용된 수정 경로: " + ", ".join(allowed_paths))
-        if task_id is not None:
-            scope_lines.append(f"연결된 협업 보드 태스크 ID: #{task_id}")
-        full_prompt = "\n".join(scope_lines) + "\n\n" + prompt.strip()
-
-        result = call_peer(
-            peer_name=DEFAULT_PEER,
-            prompt=full_prompt,
-            working_dir=target_dir,
-            read_only=False,
-            session_id=session_id.strip() or None,
-            use_worktree=use_worktree,
-            timeout_seconds=timeout_seconds,
+        ensure_depth_allowed()
+        target_dir = resolve_working_dir(
+            working_dir, WORKSPACE_ROOT, allow_private_paths=allow_private_paths
         )
+        lock_result = store.lock_paths(
+            owner_agent=DEFAULT_PEER,
+            paths=cleaned_allowed_paths,
+            reason=f"delegate_peer_edit from {AGENT_NAME}",
+            task_id=task_id,
+            ttl_minutes=max(10, min(int(timeout_seconds) // 60 + 5, 240)),
+        )
+        if not lock_result.get("acquired"):
+            conflicts = lock_result.get("conflicts", [])
+            raise ValueError(
+                "요청한 allowed_paths가 기존 파일 잠금과 충돌합니다: "
+                + ", ".join(
+                    f"{c['locked_path']} (소유: {c['owner_agent']})"
+                    for c in conflicts
+                )
+            )
+        try:
+            scope_lines = [
+                f"구현 위임 요청입니다. 작업 디렉터리: {target_dir}",
+                "요청된 범위 내에서만 파일을 수정하고, 수정한 파일과 검증 결과를 한국어로 요약하세요.",
+                "허용된 수정 경로: " + ", ".join(cleaned_allowed_paths),
+            ]
+            if task_id is not None:
+                scope_lines.append(f"연결된 협업 보드 태스크 ID: #{task_id}")
+            full_prompt = "\n".join(scope_lines) + "\n\n" + prompt.strip()
+
+            result = call_peer(
+                peer_name=DEFAULT_PEER,
+                prompt=full_prompt,
+                working_dir=target_dir,
+                read_only=False,
+                session_id=session_id.strip() or None,
+                use_worktree=use_worktree,
+                timeout_seconds=timeout_seconds,
+            )
+        finally:
+            store.unlock_paths(owner_agent=DEFAULT_PEER, paths=cleaned_allowed_paths)
         if record_to_hub:
             msg = store.post_message(
                 from_agent=DEFAULT_PEER,

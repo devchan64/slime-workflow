@@ -482,8 +482,14 @@ def execute_management_command(service_command_name, operation_command_name, com
     if gateway_request_handler is not None:
         if service_command_name == 'agent-hub':
             from pathlib import Path
+            from workflow.domains.agent_hub.peer import parse_delegation_depth_value
             from workflow.domains.agent_hub.service import execute_hub_command
             from workflow.common.management_transport import send_management_json_response
+            if operation_command_name == 'agent-hub-delegate-peer-edit':
+                raise ValueError('게이트웨이(GUI/HTTP)에서는 파일 수정 위임(delegate_peer_edit)이 비활성화되어 있습니다. 읽기 전용 검토(ask_peer_review) 또는 공유 보드 핸드오프를 사용하세요.')
+            request_headers = getattr(gateway_request_handler, 'headers', None)
+            raw_depth_header = request_headers.get('X-Agent-Hub-Depth', '') if request_headers is not None else ''
+            request_delegation_depth = parse_delegation_depth_value(raw_depth_header, source_label='X-Agent-Hub-Depth')
             workflow_root = Path(__file__).resolve().parents[2]
             import sqlite3
             hub_database = workflow_root / '.local/hermes-workflows/runs.sqlite3'
@@ -497,7 +503,14 @@ def execute_management_command(service_command_name, operation_command_name, com
                     migrated = None
                 if not migrated:
                     raise ValueError('기존 Agent Hub 데이터 전환 전입니다. 기존 보드를 계속 사용하세요.')
-            result = execute_hub_command(operation_command_name.removeprefix('agent-hub-').replace('-', '_'), command_payload_value, hub_database, workflow_root.parent)
+            result = execute_hub_command(
+                operation_command_name.removeprefix('agent-hub-').replace('-', '_'),
+                command_payload_value,
+                hub_database,
+                workflow_root.parent,
+                delegation_depth=request_delegation_depth,
+                allow_peer_edit=False,
+            )
             return send_management_json_response(gateway_request_handler, 200, result)
         if service_command_name in LICENSE_ONLY_SERVICES:
             from workflow.common.model_catalog import DEFAULT_MODEL_ROOT
