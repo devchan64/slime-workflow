@@ -385,8 +385,8 @@ export default function MapReview(){
       {draft && <p id="map-change-reason">현재 지도 초안이 열려 있습니다. 지도를 바꾸려면 초안을 저장하거나 초안 보관 및 복원에서 원본으로 되돌리세요.</p>}
       <section className="map-selection-row" hidden={field}><label>건물 선택<select id="building"><option value="">건물 선택</option></select></label></section>
       <div className="ui-action-row" role="group" aria-label="지도 시점">
-        {[["zoom-out","축소"],["zoom-in","확대"],["actual-size","사람 중심 · 100%"],["fit","전체 보기"]].map(([id,label])=><button key={id} id={id}>{label}</button>)}
-        <output id="zoom-level" aria-live="polite"/>
+        {[["zoom-out","축소"],["zoom-in","확대"],["actual-size","사람 중심 · 100%"]].map(([id,label])=><button key={id} id={id}>{label}</button>)}
+        <span className="action-value-pair"><button id="fit">전체 보기</button><output id="zoom-level" aria-label="현재 지도 배율" aria-live="polite"/></span>
         <span id="zoom-minimum-help" className="generator-visually-hidden">최소 배율입니다.</span><span id="zoom-maximum-help" className="generator-visually-hidden">최대 배율입니다.</span>
       </div>
       <div className="map-display-options" role="group" aria-label="지도 표시 옵션">

@@ -625,6 +625,8 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .writer-page fieldset label {display:grid;gap:.35rem;margin:.75rem 0}
 .writer-page fieldset textarea {width:100%;min-height:6rem;resize:vertical}
 :is(.writer-action-row,.ui-action-row) {display:flex;flex-wrap:wrap;gap:.5rem}
+.action-value-pair {display:inline-flex;align-items:center;align-self:center;gap:8px;}
+.action-value-pair output {white-space:nowrap;font-variant-numeric:tabular-nums;}
 .map-view-controls {min-width:0;overflow-wrap:anywhere}
 .map-view-controls :is(select,button) {max-width:100%}
 .map-display-options {display:flex;flex-wrap:wrap;gap:.5rem;margin:.65rem 0}
