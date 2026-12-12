@@ -121,6 +121,19 @@ class MapLayoutEditorTests(unittest.TestCase):
         current_test_case.assertEqual(current_test_case.current_source_paths[1].read_bytes(),current_original_other)
         current_test_case.assertTrue((map_editor.MAP_EDITOR_STORAGE_ROOT/'map-save-pending.json').is_file())
 
+    def test_external_edit_during_catalog_write_cannot_report_success(current_test_case):
+        current_preview=map_editor.preview_map_editor_changes(current_test_case.current_input_payload)
+        current_request={**current_test_case.current_input_payload,'token':current_preview['token']}
+        current_other_original=current_test_case.current_source_paths[1].read_bytes()
+        def edit_after_map_write(*current_arguments):
+            current_test_case.current_source_paths[0].write_text('다른 작업의 변경')
+        with patch.object(map_editor,'write_billboard_catalog',side_effect=edit_after_map_write):
+            with current_test_case.assertRaisesRegex(RuntimeError,'안전하게 복원하지 못했습니다'):
+                map_editor.save_map_editor_changes(current_request)
+        current_test_case.assertEqual(current_test_case.current_source_paths[0].read_text(),'다른 작업의 변경')
+        current_test_case.assertEqual(current_test_case.current_source_paths[1].read_bytes(),current_other_original)
+        current_test_case.assertTrue((map_editor.MAP_EDITOR_STORAGE_ROOT/'map-save-pending.json').is_file())
+
     def test_parallel_map_saves_are_serialized(current_test_case):
         from concurrent.futures import ThreadPoolExecutor
         import threading

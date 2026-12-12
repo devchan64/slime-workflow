@@ -294,6 +294,14 @@ def save_locked_map_editor_changes(current_request_payload):
             finally:
                 current_temporary_path.unlink(missing_ok=True)
         write_billboard_catalog(current_asset_root,build_catalog_reference(current_asset_root))
+        # 게시 중 다른 작업이 원본을 변경했다면 성공으로 확정하지 않는다.
+        current_catalog_paths=set(current_metadata_paths[2:])
+        for current_source_path,current_source_content in current_source_bytes.items():
+            if current_source_path in current_catalog_paths:
+                continue
+            current_expected_content=current_pending_files.get(current_source_path,current_source_content)
+            if current_source_path.read_bytes()!=current_expected_content:
+                raise ValueError('저장 중 원본이 변경되었습니다. 변경 파일과 백업을 확인하세요.')
     except Exception as current_save_error:
         current_failed_paths=[]
         for current_source_path,current_source_content in current_source_bytes.items():
