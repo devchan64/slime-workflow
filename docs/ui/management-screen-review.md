@@ -2,6 +2,22 @@
 
 [관리 GUI 화면 목록](screen-inventory.md)에서 이어지는 실제 브라우저 검수 기록이다. 공식 관리 GUI의 게시 메뉴와 대화 도구, 관리 카탈로그, React 라우트, 서비스별 이력 주소를 대조했다. 같은 화면에 도달하는 서로 다른 경로도 각각 기록한다.
 
+## 최종 검수 범위
+
+| 검수 단위 | 결과 |
+|---|---|
+| 독립 진입 주소 | 470개. 게시 ID, 카탈로그의 직접 주소, 원본 HTML, 이전 메뉴와 종료 경로 포함 |
+| 실제 브라우저 표시 | 418개 주소를 기본 배율·200%에서 실측. 오연결된 응답 화면 포함 |
+| 대화 패널 | 32개를 두 배율에서 실측. 이력 탐색 패널에서는 서비스 36개를 별도로 선택 |
+| 목적 화면 접근 차단 | 최초 조사에서 오연결 42개, HTTP 404 12개. 이후 구버전 문서 주소와 메뉴 ID 4개가 오연결에서 404로 변경 |
+| 종료 응답 | 40개 주소가 HTTP 410을 반환 |
+| 제목·가로 넘침 불일치 | 독립 주소 246개. 같은 화면의 별칭 포함. 제목 24px 244개, Agent Hub 가로 넘침 2개 |
+| 이력 카드 불일치 | 대화 패널의 이미지·효과음 이력에서 간격 9.6px 확인. MiniMax 이미지의 다음 버튼은 두 배율에서 목록 아래에 표시 |
+
+렌더 실패, 데이터가 없는 상태와 실제 쓰기가 필요한 조작은 통과로 집계하지 않았다. 아래 집계는 주소·패널·상태별 측정 단위를 유지한다.
+
+[우선 개선 목록](#등록-목록-대조와-우선순위) · [지도 재검 집계](#지도-재검-집계) · [독립 이력과 대화 패널 비교](#독립-이력과-대화-패널의-차이)
+
 ## 순회 집계
 
 | 항목 | 관측 수 |
@@ -14,7 +30,7 @@
 | 두 배율 모두 페이지 제목이 24px인 경로 | 77 |
 | 전체 문서 가로 넘침 재현 경로 | 1 |
 
-게시 원본·게이트웨이 별칭·종료 주소까지 포함한 조사 대상은 독립 주소 275개와 대화 패널 32개다. 독립 주소 중 두 배율에서 응답 화면이 표시된 곳은 254개다. 종료 응답 20개, 매개변수 없는 정적 검수 진입점의 404 응답 1개를 별도 확인했다. 두 게시 버전과 지도 원본 주소를 포함해 목적 화면이 운영 대화로 바뀐 경로는 38개다.
+게시 원본·게이트웨이 별칭·종료 주소까지 포함한 조사 대상은 독립 주소 470개와 대화 패널 32개다. 독립 주소 중 두 배율에서 응답 화면이 표시된 곳은 418개다. 종료 응답 40개, 정적 검수·이전 도구의 404 응답 12개를 별도 확인했다. 두 게시 버전과 지도 원본 주소를 포함해 목적 화면이 운영 대화로 바뀐 경로는 42개다.
 
 같은 목적 화면의 메뉴와 직접 주소는 중복 집계된다. 아래 표에서 도달 주소와 제목을 확인할 수 있다.
 
@@ -448,34 +464,34 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 |---|---|---|
 | map-review-iseulon | 게임 공용 마을 렌더러 · 내부 해상도 2배 · 건물 14개 · 고정 시점 | 지도 검수 화면을 불러오지 못했습니다. |
 | map-review-reedhaven | 지도 검수 화면을 불러오지 못했습니다. | 게임 공용 마을 렌더러 · 내부 해상도 2배 · 건물 13개 · 고정 시점 |
-| map-review-stonewarm | 지도 검수 화면을 불러오지 못했습니다. | 대기 |
-| map-review-grainstead | 게임 공용 마을 렌더러 · 내부 해상도 2배 · 건물 16개 · 고정 시점 | 대기 |
-| map-review-saltford | 지도 검수 화면을 불러오지 못했습니다. | 대기 |
-| map-review-grove | 지도 검수 화면을 불러오지 못했습니다. | 대기 |
-| map-review-meadow | Error: document.querySelector('#status') | 대기 |
-| map-review-ash-edge | Error: document.querySelector('#status') | 대기 |
-| map-review-dry-creek | 선택 맵 리소스 불러오는 중 · 11 / 17 | 대기 |
-| map-review-mist-lake | 선택 맵 리소스 불러오는 중 · 10 / 23 | 대기 |
-| map-review-salt-flat | 선택 맵 리소스 불러오는 중 · 6 / 20 | 대기 |
-| map-review-boar-ridge | 선택 맵 리소스 불러오는 중 · 8 / 26 | 대기 |
-| map-review-brine-bank | 선택 맵 리소스 불러오는 중 · 6 / 25 | 대기 |
-| map-review-mill-ridge | 지도를 불러오는 중입니다. | 대기 |
-| map-review-root-trail | 지도를 불러오는 중입니다. | 대기 |
-| map-review-wind-hills | 지도를 불러오는 중입니다. | 대기 |
-| map-review-cinder-path | 지도를 불러오는 중입니다. | 대기 |
-| map-review-clover-bank | 지도를 불러오는 중입니다. | 대기 |
-| map-review-crystal-cut | 지도를 불러오는 중입니다. | 대기 |
-| map-review-old-orchard | 지도를 불러오는 중입니다. | 대기 |
-| map-review-lantern-wood | 지도를 불러오는 중입니다. | 대기 |
-| map-review-pebble-shore | 지도를 불러오는 중입니다. | 대기 |
-| map-review-silver-marsh | 선택 맵 리소스 불러오는 중 · 0 / 17 | 대기 |
-| map-review-windrow-road | 선택 맵 리소스 불러오는 중 · 6 / 11 | 대기 |
-| map-review-broken-quarry | 선택 맵 리소스 불러오는 중 · 6 / 24 | 대기 |
-| map-review-dawn-overlook | 지도를 불러오는 중입니다. | 대기 |
-| map-review-granary-flats | 지도를 불러오는 중입니다. | 대기 |
-| map-review-moss-clearing | 지도를 불러오는 중입니다. | 대기 |
-| map-review-reed-crossing | 지도를 불러오는 중입니다. | 대기 |
-| map-review-old-boundary-gate | 선택 맵 리소스 불러오는 중 · 0 / 21 | 대기 |
+| map-review-stonewarm | 지도 검수 화면을 불러오지 못했습니다. | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-grainstead | 게임 공용 마을 렌더러 · 내부 해상도 2배 · 건물 16개 · 고정 시점 | 게임 공용 마을 렌더러 · 내부 해상도 2배 · 건물 16개 · 고정 시점 |
+| map-review-saltford | 지도 검수 화면을 불러오지 못했습니다. | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-grove | 지도 검수 화면을 불러오지 못했습니다. | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-meadow | 지도 검수 화면을 불러오지 못했습니다. | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-ash-edge | 지도 검수 화면을 불러오지 못했습니다. | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-dry-creek | 지도 검수 화면을 불러오지 못했습니다. | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-mist-lake | 지도 검수 화면을 불러오지 못했습니다. | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-salt-flat | 게임 공용 필드 렌더러 · 내부 해상도 2배 · 높이 단위 10px · 타일 80×40 · 빌보드 0.5배 · 결계 높이 7.5px · 고정 시점 | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-boar-ridge | 게임 공용 필드 렌더러 · 내부 해상도 2배 · 높이 단위 10px · 타일 80×40 · 빌보드 0.5배 · 결계 높이 7.5px · 고정 시점 | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-brine-bank | 게임 공용 필드 렌더러 · 내부 해상도 2배 · 높이 단위 10px · 타일 80×40 · 빌보드 0.5배 · 결계 높이 7.5px · 고정 시점 | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-mill-ridge | 지도 검수 화면을 불러오지 못했습니다. | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-root-trail | 지도 검수 화면을 불러오지 못했습니다. | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-wind-hills | 지도 검수 화면을 불러오지 못했습니다. | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-cinder-path | 지도 검수 화면을 불러오지 못했습니다. | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-clover-bank | 지도 검수 화면을 불러오지 못했습니다. | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-crystal-cut | 지도 검수 화면을 불러오지 못했습니다. | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-old-orchard | 지도 검수 화면을 불러오지 못했습니다. | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-lantern-wood | 지도 검수 화면을 불러오지 못했습니다. | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-pebble-shore | 지도 검수 화면을 불러오지 못했습니다. | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-silver-marsh | 지도 검수 화면을 불러오지 못했습니다. | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-windrow-road | 지도 검수 화면을 불러오지 못했습니다. | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-broken-quarry | 지도 검수 화면을 불러오지 못했습니다. | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-dawn-overlook | 지도 검수 화면을 불러오지 못했습니다. | 지도 검수 화면을 불러오지 못했습니다. |
+| map-review-granary-flats | 지도 검수 화면을 불러오지 못했습니다. | 게임 공용 필드 렌더러 · 내부 해상도 2배 · 높이 단위 10px · 타일 80×40 · 빌보드 0.5배 · 결계 높이 7.5px · 고정 시점 |
+| map-review-moss-clearing | 지도 검수 화면을 불러오지 못했습니다. | 게임 공용 필드 렌더러 · 내부 해상도 2배 · 높이 단위 10px · 타일 80×40 · 빌보드 0.5배 · 결계 높이 7.5px · 고정 시점 |
+| map-review-reed-crossing | 지도 검수 화면을 불러오지 못했습니다. | 게임 공용 필드 렌더러 · 내부 해상도 2배 · 높이 단위 10px · 타일 80×40 · 빌보드 0.5배 · 결계 높이 7.5px · 고정 시점 |
+| map-review-old-boundary-gate | 지도 검수 화면을 불러오지 못했습니다. | 게임 공용 필드 렌더러 · 내부 해상도 2배 · 높이 단위 10px · 타일 80×40 · 빌보드 0.5배 · 결계 높이 7.5px · 고정 시점 |
 
 ## 패널 컴포넌트 대조
 
@@ -650,6 +666,201 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | 게이트웨이 호환 | /management/frame/wan22-animate-generator/ | 410 | /management/frame/wan22-animate-generator/ | 종료 | 종료 |
 | 게이트웨이 호환 | /prop-generator/ | 200 | /management/assistant/qwen-archive/?service=prop-generator | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
 | 게이트웨이 호환 | /vegetation-generator/ | 200 | /management/assistant/qwen-archive/?service=vegetation-generator | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| agent-hub | /?tool=agent-hub&category=writer-agent | 200 | /management/frame/agent-hub/ | 18px / 638px / A | 18px / 1089px / A |
+| sfx-dasheng-audiogen | /?tool=sfx-dasheng-audiogen&category=sound-management | 200 | /management/frame/sfx-dasheng-audiogen/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| dwpose-generator | /?tool=dwpose-generator&category=animation-tool | 200 | /management/frame/dwpose-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| music-heartmula | /?tool=music-heartmula&category=sound-management | 200 | /management/frame/music-heartmula/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| kimodo-generator | /?tool=kimodo-generator&category=animation-tool | 200 | /management/frame/kimodo-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| minimax-h3-i2v-generator | /?tool=minimax-h3-i2v-generator&category=animation-tool | 200 | /management/frame/minimax-h3-i2v-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| minimax-h3-ref2va-generator | /?tool=minimax-h3-ref2va-generator&category=animation-tool | 200 | /management/frame/minimax-h3-ref2va-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| minimax-h3-building-generator | /?tool=minimax-h3-building-generator&category=image-generation | 200 | /management/frame/minimax-h3-building-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| minimax-h3-mannequin-generator | /?tool=minimax-h3-mannequin-generator&category=image-generation | 200 | /management/frame/minimax-h3-mannequin-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| minimax-h3-billboard-generator | /?tool=minimax-h3-billboard-generator&category=image-generation | 200 | /management/frame/minimax-h3-billboard-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| minimax-h3-prop-generator | /?tool=minimax-h3-prop-generator&category=image-generation | 200 | /management/frame/minimax-h3-prop-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| minimax-h3-vegetation-generator | /?tool=minimax-h3-vegetation-generator&category=image-generation | 200 | /management/frame/minimax-h3-vegetation-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| minimax-h3-seamless-generator | /?tool=minimax-h3-seamless-generator&category=image-generation | 200 | /management/frame/minimax-h3-seamless-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| minimax-h3-image-generator | /?tool=minimax-h3-image-generator&category=image-generation | 200 | /management/frame/minimax-h3-image-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| minimax-h3-character-generator | /?tool=minimax-h3-character-generator&category=image-generation | 200 | /management/frame/minimax-h3-character-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| minimax-h3-expression-generator | /?tool=minimax-h3-expression-generator&category=image-generation | 200 | /management/frame/minimax-h3-expression-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| wan22-animate2-generator | /?tool=wan22-animate2-generator&category=animation-tool | 200 | /management/frame/wan22-animate2-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| wan22-fun-control-generator | /?tool=wan22-fun-control-generator&category=animation-tool | 200 | /management/frame/wan22-fun-control-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| wan22-i2v-generator | /?tool=wan22-i2v-generator&category=animation-tool | 200 | /management/frame/wan22-i2v-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| wan22-vace-generator | /?tool=wan22-vace-generator&category=animation-tool | 200 | /management/frame/wan22-vace-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| map-review-reed-crossing | /?tool=map-review-reed-crossing&category=map-review | 200 | /management/assistant/field-map/?map=reed-crossing&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| map-review-reedhaven | /?tool=map-review-reedhaven&category=map-review | 200 | /management/assistant/town-map/?map=reedhaven&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| animation-21 | /?tool=animation-21&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.reed-crawler.attack | 24px / 0px / A | 24px / 0px / A |
+| animation-36 | /?tool=animation-36&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.reed-crawler.idle | 24px / 0px / A | 24px / 0px / A |
+| map-review-boar-ridge | /?tool=map-review-boar-ridge&category=map-review | 200 | /management/assistant/field-map/?map=boar-ridge&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| building-editor | /?tool=building-editor&category=map-review | 200 | /management/frame/building-editor/ | 24px / 0px / A | 24px / 0px / A |
+| map-review-crystal-cut | /?tool=map-review-crystal-cut&category=map-review | 200 | /management/assistant/field-map/?map=crystal-cut&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| animation-14 | /?tool=animation-14&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.crystal-lizard.attack | 24px / 0px / A | 24px / 0px / A |
+| animation-29 | /?tool=animation-29&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.crystal-lizard.idle | 24px / 0px / A | 24px / 0px / A |
+| animation-17 | /?tool=animation-17&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.giant.attack | 24px / 0px / A | 24px / 0px / A |
+| animation-32 | /?tool=animation-32&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.giant.idle | 24px / 0px / A | 24px / 0px / A |
+| map-review-grainstead | /?tool=map-review-grainstead&category=map-review | 200 | /management/assistant/town-map/?map=grainstead&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| map-review-granary-flats | /?tool=map-review-granary-flats&category=map-review | 200 | /management/assistant/field-map/?map=granary-flats&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| asset-editor | /?tool=asset-editor&category=map-review | 200 | /management/frame/asset-editor/ | 24px / 0px / A | 24px / 0px / A |
+| animation-1 | /?tool=animation-1&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool | 24px / 0px / A | 24px / 0px / A |
+| map-review-broken-quarry | /?tool=map-review-broken-quarry&category=map-review | 200 | /management/assistant/field-map/?map=broken-quarry&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| animation-12 | /?tool=animation-12&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.beast.attack | 24px / 0px / A | 24px / 0px / A |
+| animation-27 | /?tool=animation-27&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.beast.idle | 24px / 0px / A | 24px / 0px / A |
+| animation-25 | /?tool=animation-25&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.stone-crab.attack | 24px / 0px / A | 24px / 0px / A |
+| animation-40 | /?tool=animation-40&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.stone-crab.idle | 24px / 0px / A | 24px / 0px / A |
+| map-review-stonewarm | /?tool=map-review-stonewarm&category=map-review | 200 | /management/assistant/town-map/?map=stonewarm&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| animation-16 | /?tool=animation-16&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.field-rabbit.attack | 24px / 0px / A | 24px / 0px / A |
+| animation-31 | /?tool=animation-31&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.field-rabbit.idle | 24px / 0px / A | 24px / 0px / A |
+| map-review-lantern-wood | /?tool=map-review-lantern-wood&category=map-review | 200 | /management/assistant/field-map/?map=lantern-wood&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| animation-18 | /?tool=animation-18&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.lantern-moth.attack | 24px / 0px / A | 24px / 0px / A |
+| animation-33 | /?tool=animation-33&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.lantern-moth.idle | 24px / 0px / A | 24px / 0px / A |
+| animation-22 | /?tool=animation-22&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.ridge-boar.attack | 24px / 0px / A | 24px / 0px / A |
+| animation-37 | /?tool=animation-37&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.ridge-boar.idle | 24px / 0px / A | 24px / 0px / A |
+| ui-a3b61d8cded87c7f-design-system | /?tool=ui-a3b61d8cded87c7f-design-system&category=game-ui | 200 | /management/frame/hermes-agent/ | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON |
+| map-review-dry-creek | /?tool=map-review-dry-creek&category=map-review | 200 | /management/assistant/field-map/?map=dry-creek&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| map-review-mill-ridge | /?tool=map-review-mill-ridge&category=map-review | 200 | /management/assistant/field-map/?map=mill-ridge&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| model-management | /?tool=model-management&category=model-management | 200 | /management/frame/model-management/ | 18px / 0px / A | 18px / 0px / A |
+| animation-23 | /?tool=animation-23&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.sand-scorpion.attack | 24px / 0px / A | 24px / 0px / A |
+| animation-38 | /?tool=animation-38&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.sand-scorpion.idle | 24px / 0px / A | 24px / 0px / A |
+| map-review-old-orchard | /?tool=map-review-old-orchard&category=map-review | 200 | /management/assistant/field-map/?map=old-orchard&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| animation-19 | /?tool=animation-19&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.mist-frog.attack | 24px / 0px / A | 24px / 0px / A |
+| animation-34 | /?tool=animation-34&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.mist-frog.idle | 24px / 0px / A | 24px / 0px / A |
+| map-review-wind-hills | /?tool=map-review-wind-hills&category=map-review | 200 | /management/assistant/field-map/?map=wind-hills&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| effect-editor | /?tool=effect-editor&category=map-review | 200 | /management/frame/effect-editor/ | 24px / 0px / A | 24px / 0px / A |
+| animation-15 | /?tool=animation-15&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.ember-hedgehog.attack | 24px / 0px / A | 24px / 0px / A |
+| animation-30 | /?tool=animation-30&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.ember-hedgehog.idle | 24px / 0px / A | 24px / 0px / A |
+| map-review-root-trail | /?tool=map-review-root-trail&category=map-review | 200 | /management/assistant/field-map/?map=root-trail&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| map-review-dawn-overlook | /?tool=map-review-dawn-overlook&category=map-review | 200 | /management/assistant/field-map/?map=dawn-overlook&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| map-review-saltford | /?tool=map-review-saltford&category=map-review | 200 | /management/assistant/town-map/?map=saltford&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| animation-13 | /?tool=animation-13&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.crystal-bat.attack | 24px / 0px / A | 24px / 0px / A |
+| animation-28 | /?tool=animation-28&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.crystal-bat.idle | 24px / 0px / A | 24px / 0px / A |
+| sprite-sheet-editor | /?tool=sprite-sheet-editor&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/ | 24px / 0px / A | 24px / 0px / A |
+| animation-24 | /?tool=animation-24&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.slime.attack | 24px / 0px / A | 24px / 0px / A |
+| animation-39 | /?tool=animation-39&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.slime.idle | 24px / 0px / A | 24px / 0px / A |
+| map-review-cinder-path | /?tool=map-review-cinder-path&category=map-review | 200 | /management/assistant/field-map/?map=cinder-path&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| map-review-mist-lake | /?tool=map-review-mist-lake&category=map-review | 200 | /management/assistant/field-map/?map=mist-lake&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| animation-8 | /?tool=animation-8&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool | 24px / 0px / A | 24px / 0px / A |
+| map-review-old-boundary-gate | /?tool=map-review-old-boundary-gate&category=map-review | 200 | /management/assistant/field-map/?map=old-boundary-gate&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| world-map | /?tool=world-map&category=map-review | 200 | /management/frame/world-map/ | 18px / 0px / A | 18px / 0px / A |
+| animation-41 | /?tool=animation-41&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Ascenery.waypoint.guide | 24px / 0px / A | 24px / 0px / A |
+| map-review-silver-marsh | /?tool=map-review-silver-marsh&category=map-review | 200 | /management/assistant/field-map/?map=silver-marsh&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| map-review-moss-clearing | /?tool=map-review-moss-clearing&category=map-review | 200 | /management/assistant/field-map/?map=moss-clearing&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| animation-20 | /?tool=animation-20&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.moss-turtle.attack | 24px / 0px / A | 24px / 0px / A |
+| animation-35 | /?tool=animation-35&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.moss-turtle.idle | 24px / 0px / A | 24px / 0px / A |
+| map-review-windrow-road | /?tool=map-review-windrow-road&category=map-review | 200 | /management/assistant/field-map/?map=windrow-road&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| map-review-meadow | /?tool=map-review-meadow&category=map-review | 200 | /management/assistant/field-map/?map=meadow&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| map-review-iseulon | /?tool=map-review-iseulon&category=map-review | 200 | /management/assistant/town-map/?map=iseulon&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| map-review-ash-edge | /?tool=map-review-ash-edge&category=map-review | 200 | /management/assistant/field-map/?map=ash-edge&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| animation-11 | /?tool=animation-11&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.ash-fox.attack | 24px / 0px / A | 24px / 0px / A |
+| animation-26 | /?tool=animation-26&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.ash-fox.idle | 24px / 0px / A | 24px / 0px / A |
+| ui-a3b61d8cded87c7f-battlefield-layout | /?tool=ui-a3b61d8cded87c7f-battlefield-layout&category=game-ui | 200 | /management/frame/hermes-agent/ | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON |
+| map-review-pebble-shore | /?tool=map-review-pebble-shore&category=map-review | 200 | /management/assistant/field-map/?map=pebble-shore&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| map-review-brine-bank | /?tool=map-review-brine-bank&category=map-review | 200 | /management/assistant/field-map/?map=brine-bank&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| map-review-clover-bank | /?tool=map-review-clover-bank&category=map-review | 200 | /management/assistant/field-map/?map=clover-bank&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| map-review-grove | /?tool=map-review-grove&category=map-review | 200 | /management/assistant/field-map/?map=grove&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| prompt-translation | /?tool=prompt-translation&category=writer-agent | 200 | /management/frame/prompt-translation/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
+| hermes-agent | /?tool=hermes-agent&category=writer-agent | 200 | /management/frame/hermes-agent/?category=writer-agent | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON |
+| writer-agent | /?tool=writer-agent&category=writer-agent | 200 | /management/frame/writer-agent/ | 18px / 0px / BUTTON | 18px / 0px / BUTTON |
+| map-review-salt-flat | /?tool=map-review-salt-flat&category=map-review | 200 | /management/assistant/field-map/?map=salt-flat&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 이전 ID → map-review-iseulon | /management/?tool=map-review | 200 | /management/assistant/field-map/ | 24px / 0px / A | 24px / 0px / A |
+| 이전 ID → animation-1 | /management/?tool=animation-2 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool | 24px / 0px / A | 24px / 0px / A |
+| 이전 ID → animation-1 | /management/?tool=animation-3 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool | 24px / 0px / A | 24px / 0px / A |
+| 이전 지형 검수 링크 | /?tool=map-review-meadow&category=field-map-review | 200 | /management/assistant/field-map/?map=meadow&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| ui-a3b61d8cded87c7f-design-system | /management/frame/static-review/?review=ui-a3b61d8cded87c7f-design-system | 200 | /management/frame/hermes-agent/ | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON |
+| ui-a3b61d8cded87c7f-battlefield-layout | /management/frame/static-review/?review=ui-a3b61d8cded87c7f-battlefield-layout | 200 | /management/frame/hermes-agent/ | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON |
+| 이전 도구 ID pose-transfer-generator | /?tool=pose-transfer-generator | 410 | / | 종료 | 종료 |
+| 이전 도구 ID hy-motion-generator | /?tool=hy-motion-generator | 410 | / | 종료 | 종료 |
+| 이전 도구 ID momask-generator | /?tool=momask-generator | 404 | /management/ | HTTP 404 | HTTP 404 |
+| 이전 도구 ID character-animation | /?tool=character-animation | 404 | /management/ | HTTP 404 | HTTP 404 |
+| 이전 도구 ID character-review | /?tool=character-review | 410 | / | 종료 | 종료 |
+| 이전 도구 ID sprite-editor | /?tool=sprite-editor | 404 | /management/ | HTTP 404 | HTTP 404 |
+| 이전 도구 ID image-generator | /?tool=image-generator | 404 | /management/ | HTTP 404 | HTTP 404 |
+| 이전 도구 ID three-reference-generator | /?tool=three-reference-generator | 404 | /management/ | HTTP 404 | HTTP 404 |
+| 이전 도구 ID floor-tile-generator | /?tool=floor-tile-generator | 404 | /management/ | HTTP 404 | HTTP 404 |
+| 이전 도구 ID seamless-tile-generator | /?tool=seamless-tile-generator | 404 | /management/ | HTTP 404 | HTTP 404 |
+| 이전 도구 ID animation-separation | /?tool=animation-separation | 410 | / | 종료 | 종료 |
+| 이전 도구 ID anny-attribute-renderer | /?tool=anny-attribute-renderer | 410 | / | 종료 | 종료 |
+| 이전 도구 ID anny-attributes | /?tool=anny-attributes | 410 | / | 종료 | 종료 |
+| 이전 도구 ID anny-landmarks | /?tool=anny-landmarks | 410 | / | 종료 | 종료 |
+| 이전 도구 ID hermes-direct | /?tool=hermes-direct | 200 | /management/frame/hermes-agent/?panel=capabilities | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON |
+| 이전 도구 ID mock-animate-validation | /?tool=mock-animate-validation | 404 | /management/ | HTTP 404 | HTTP 404 |
+| 이전 도구 ID mock-dwpose-validation | /?tool=mock-dwpose-validation | 404 | /management/ | HTTP 404 | HTTP 404 |
+| 이전 도구 ID mock-progress-validation | /?tool=mock-progress-validation | 404 | /management/ | HTTP 404 | HTTP 404 |
+| 이전 도구 ID operations-history | /?tool=operations-history | 200 | /management/frame/hermes-agent/?panel=jobs | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON |
+| 이전 도구 ID outfit-transfer-generator | /?tool=outfit-transfer-generator | 410 | / | 종료 | 종료 |
+| 이전 도구 ID sprite-editor-v2 | /?tool=sprite-editor-v2 | 404 | /management/ | HTTP 404 | HTTP 404 |
+| 이전 도구 ID wan22-animate-generator | /?tool=wan22-animate-generator | 410 | / | 종료 | 종료 |
+| 이전 서비스 루트 | /pose-transfer/ | 410 | /pose-transfer/ | 종료 | 종료 |
+| 이전 서비스 루트 | /hy-motion-generator/ | 410 | /hy-motion-generator/ | 종료 | 종료 |
+| 이전 서비스 루트 | /momask-generator/ | 410 | /momask-generator/ | 종료 | 종료 |
+| 이전 서비스 루트 | /character-animation/ | 410 | /character-animation/ | 종료 | 종료 |
+| 이전 서비스 루트 | /character-animation/sprite-editor/ | 410 | /character-animation/sprite-editor/ | 종료 | 종료 |
+| 이전 서비스 루트 | /image-generation/ | 410 | /image-generation/ | 종료 | 종료 |
+| 이전 서비스 루트 | /image-generation-2511/ | 410 | /image-generation-2511/ | 종료 | 종료 |
+| 이전 서비스 루트 | /floor-tile-generator/ | 410 | /floor-tile-generator/ | 종료 | 종료 |
+| 이전 서비스 루트 | /seamless-tile-generator/ | 410 | /seamless-tile-generator/ | 종료 | 종료 |
+| 이전 서비스 루트 | /animation-separation/ | 410 | /animation-separation/ | 종료 | 종료 |
+| 이전 서비스 루트 | /outfit-transfer/ | 410 | /outfit-transfer/ | 종료 | 종료 |
+| 동적 카탈로그 map-review-reed-crossing | /management/frame/map-review/?map=reed-crossing&townPage=1 | 200 | /management/assistant/field-map/?map=reed-crossing&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-reedhaven | /management/frame/map-review/?map=reedhaven&townPage=1 | 200 | /management/assistant/town-map/?map=reedhaven&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-21 | /management/frame/static-review/?review=animation-21 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.reed-crawler.attack | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-36 | /management/frame/static-review/?review=animation-36 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.reed-crawler.idle | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-boar-ridge | /management/frame/map-review/?map=boar-ridge&townPage=1 | 200 | /management/assistant/field-map/?map=boar-ridge&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-crystal-cut | /management/frame/map-review/?map=crystal-cut&townPage=1 | 200 | /management/assistant/field-map/?map=crystal-cut&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-14 | /management/frame/static-review/?review=animation-14 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.crystal-lizard.attack | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-29 | /management/frame/static-review/?review=animation-29 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.crystal-lizard.idle | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-17 | /management/frame/static-review/?review=animation-17 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.giant.attack | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-32 | /management/frame/static-review/?review=animation-32 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.giant.idle | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-grainstead | /management/frame/map-review/?map=grainstead&townPage=1 | 200 | /management/assistant/town-map/?map=grainstead&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-granary-flats | /management/frame/map-review/?map=granary-flats&townPage=1 | 200 | /management/assistant/field-map/?map=granary-flats&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-1 | /management/frame/static-review/?review=animation-1 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-broken-quarry | /management/frame/map-review/?map=broken-quarry&townPage=1 | 200 | /management/assistant/field-map/?map=broken-quarry&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-12 | /management/frame/static-review/?review=animation-12 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.beast.attack | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-27 | /management/frame/static-review/?review=animation-27 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.beast.idle | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-25 | /management/frame/static-review/?review=animation-25 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.stone-crab.attack | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-40 | /management/frame/static-review/?review=animation-40 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.stone-crab.idle | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-stonewarm | /management/frame/map-review/?map=stonewarm&townPage=1 | 200 | /management/assistant/town-map/?map=stonewarm&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-16 | /management/frame/static-review/?review=animation-16 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.field-rabbit.attack | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-31 | /management/frame/static-review/?review=animation-31 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.field-rabbit.idle | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-lantern-wood | /management/frame/map-review/?map=lantern-wood&townPage=1 | 200 | /management/assistant/field-map/?map=lantern-wood&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-18 | /management/frame/static-review/?review=animation-18 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.lantern-moth.attack | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-33 | /management/frame/static-review/?review=animation-33 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.lantern-moth.idle | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-22 | /management/frame/static-review/?review=animation-22 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.ridge-boar.attack | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-37 | /management/frame/static-review/?review=animation-37 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.ridge-boar.idle | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-dry-creek | /management/frame/map-review/?map=dry-creek&townPage=1 | 200 | /management/assistant/field-map/?map=dry-creek&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-mill-ridge | /management/frame/map-review/?map=mill-ridge&townPage=1 | 200 | /management/assistant/field-map/?map=mill-ridge&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-23 | /management/frame/static-review/?review=animation-23 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.sand-scorpion.attack | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-38 | /management/frame/static-review/?review=animation-38 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.sand-scorpion.idle | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-old-orchard | /management/frame/map-review/?map=old-orchard&townPage=1 | 200 | /management/assistant/field-map/?map=old-orchard&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-19 | /management/frame/static-review/?review=animation-19 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.mist-frog.attack | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-34 | /management/frame/static-review/?review=animation-34 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.mist-frog.idle | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-wind-hills | /management/frame/map-review/?map=wind-hills&townPage=1 | 200 | /management/assistant/field-map/?map=wind-hills&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-15 | /management/frame/static-review/?review=animation-15 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.ember-hedgehog.attack | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-30 | /management/frame/static-review/?review=animation-30 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.ember-hedgehog.idle | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-root-trail | /management/frame/map-review/?map=root-trail&townPage=1 | 200 | /management/assistant/field-map/?map=root-trail&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-dawn-overlook | /management/frame/map-review/?map=dawn-overlook&townPage=1 | 200 | /management/assistant/field-map/?map=dawn-overlook&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-saltford | /management/frame/map-review/?map=saltford&townPage=1 | 200 | /management/assistant/town-map/?map=saltford&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-13 | /management/frame/static-review/?review=animation-13 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.crystal-bat.attack | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-28 | /management/frame/static-review/?review=animation-28 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.crystal-bat.idle | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-24 | /management/frame/static-review/?review=animation-24 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.slime.attack | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-39 | /management/frame/static-review/?review=animation-39 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.slime.idle | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-cinder-path | /management/frame/map-review/?map=cinder-path&townPage=1 | 200 | /management/assistant/field-map/?map=cinder-path&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-mist-lake | /management/frame/map-review/?map=mist-lake&townPage=1 | 200 | /management/assistant/field-map/?map=mist-lake&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-8 | /management/frame/static-review/?review=animation-8 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-old-boundary-gate | /management/frame/map-review/?map=old-boundary-gate&townPage=1 | 200 | /management/assistant/field-map/?map=old-boundary-gate&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-41 | /management/frame/static-review/?review=animation-41 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Ascenery.waypoint.guide | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-silver-marsh | /management/frame/map-review/?map=silver-marsh&townPage=1 | 200 | /management/assistant/field-map/?map=silver-marsh&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-moss-clearing | /management/frame/map-review/?map=moss-clearing&townPage=1 | 200 | /management/assistant/field-map/?map=moss-clearing&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-20 | /management/frame/static-review/?review=animation-20 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.moss-turtle.attack | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-35 | /management/frame/static-review/?review=animation-35 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.moss-turtle.idle | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-windrow-road | /management/frame/map-review/?map=windrow-road&townPage=1 | 200 | /management/assistant/field-map/?map=windrow-road&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-meadow | /management/frame/map-review/?map=meadow&townPage=1 | 200 | /management/assistant/field-map/?map=meadow&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-ash-edge | /management/frame/map-review/?map=ash-edge&townPage=1 | 200 | /management/assistant/field-map/?map=ash-edge&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-11 | /management/frame/static-review/?review=animation-11 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.ash-fox.attack | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 animation-26 | /management/frame/static-review/?review=animation-26 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.ash-fox.idle | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-pebble-shore | /management/frame/map-review/?map=pebble-shore&townPage=1 | 200 | /management/assistant/field-map/?map=pebble-shore&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-brine-bank | /management/frame/map-review/?map=brine-bank&townPage=1 | 200 | /management/assistant/field-map/?map=brine-bank&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-clover-bank | /management/frame/map-review/?map=clover-bank&townPage=1 | 200 | /management/assistant/field-map/?map=clover-bank&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-grove | /management/frame/map-review/?map=grove&townPage=1 | 200 | /management/assistant/field-map/?map=grove&townPage=1 | 24px / 0px / A | 24px / 0px / A |
+| 동적 카탈로그 map-review-salt-flat | /management/frame/map-review/?map=salt-flat&townPage=1 | 200 | /management/assistant/field-map/?map=salt-flat&townPage=1 | 24px / 0px / A | 24px / 0px / A |
 
 ## 운영 대화 조건부 화면
 
@@ -667,11 +878,185 @@ Antigravity에서 두 화면의 기본 배율과 200% 캡처를 확인했다. �
 
 게시 메뉴 68개와 대화 도구 31개의 진입 주소를 다시 대조했다. 게시 버전 식별자를 정규화했을 때 미방문은 0개다. 최신 이력 서비스 36개 중 두 배율의 선택 기록이 빠진 서비스는 0개다.
 
-두 배율에서 표시된 독립 주소 254개 중 목적 화면으로 연결되지 않은 주소는 38개다. 올바른 목적 화면에서 제목 24px 또는 문서 가로 넘침을 실측한 독립 주소는 중복 제거 후 112개다(제목 111개, 가로 넘침 1개). 별칭을 포함한 주소 단위 집계이며 측정하지 못한 상태는 통과 수에 넣지 않았다.
+두 배율에서 표시된 독립 주소 418개 중 목적 화면으로 연결되지 않은 주소는 42개다. 올바른 목적 화면에서 제목 24px 또는 문서 가로 넘침을 실측한 독립 주소는 중복 제거 후 246개다(제목 244개, 가로 넘침 2개). 별칭을 포함한 주소 단위 집계이며 측정하지 못한 상태는 통과 수에 넣지 않았다.
 
 1. 게시 메뉴와 원본 HTML의 연결을 복구한다. 두 UI 문서와 30개 지도에서 선택한 문서·지도가 그대로 열리는지 재검한다.
 2. Agent Hub에서 긴 입력과 조작 행이 창 너비 안에 들어오도록 배치를 수정하고 200%에서 오른쪽 버튼의 초점과 조작을 확인한다.
 3. 도시·필드 검수의 지도 리소스 로드 실패와 시간 초과를 해소하고, 각 지도의 렌더 완료와 재시도 결과를 다시 확인한다.
-4. 편집기와 검수 화면의 페이지 제목에 공통 18px 서식을 적용하고 확대 시 제목·도움말이 첫 조작을 과도하게 밀어내는 화면을 다시 확인한다.
+4. 대화 이력 패널의 카드 간격을 독립 이력과 같은 8px로 맞추고, 검색과 페이지 이동을 카드 목록 위로 올린다. 첫 카드의 결과나 대체 상태를 확인할 수 있도록 표시한다.
+5. 편집기와 검수 화면의 페이지 제목에 공통 18px 서식을 적용하고 확대 시 제목·도움말이 첫 조작을 과도하게 밀어내는 화면을 다시 확인한다.
 
 새 메뉴·별칭·패널 또는 새 상태가 추가되면 이 대장에 진입점을 먼저 등록한다. 같은 기능군에서 기본 배율과 200% 방문, 키보드·상태·복구 확인, 가이드 대조와 기록을 마친 뒤 다음 기능군으로 진행한다.
+
+## 독립 이력의 카드와 페이지 이동
+
+[통합 가이드의 카드 갤러리](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-history.html)와 [생성 이력 사례](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/case-history.html)를 기준으로 독립 이력의 첫 페이지를 열었다. 같은 서비스에서도 독립 화면과 대화 패널은 따로 확인했다.
+
+| 주소 | 첫 페이지 카드 수(기본/200%) | 카드 간격 | 검색과 페이지 이동 버튼 | 카드 펼침·복귀 | 다음·이전 페이지 왕복 |
+|---|---|---|---|---|---|
+| /management/frame/kimodo-history/ | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
+| /management/frame/wan22-fun-control-history/ | 8 / 8 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/frame/wan22-vace-history/ | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
+| /management/frame/wan-video-history/ | 4 / 4 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/frame/wan22-i2v-history/ | 4 / 4 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/frame/minimax-h3-video-history/ | 7 / 7 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/frame/minimax-h3-image-history/ | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
+| /management/frame/wan22-animate2-history/ | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
+| /management/frame/flux-image-history/ | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
+| /management/frame/audio-history/ | 8 / 8 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/frame/dwpose-history/ | 9 / 9 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/frame/flux-image-history/?service=flux-image | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
+| /management/frame/flux-image-history/?service=flux-character | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
+| /management/frame/flux-image-history/?service=flux-mannequin | 1 / 1 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/frame/flux-image-history/?service=flux-billboard | 0 / 0 | 8px / 8px | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/frame/flux-image-history/?service=flux-prop | 0 / 0 | 8px / 8px | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/frame/flux-image-history/?service=flux-vegetation | 0 / 0 | 8px / 8px | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/frame/flux-image-history/?service=flux-building | 2 / 2 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/frame/flux-image-history/?service=flux-seamless | 7 / 7 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/frame/flux-image-history/?service=flux-expression | 2 / 2 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/frame/minimax-h3-image-history/?form=building | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
+| /management/frame/minimax-h3-image-history/?form=mannequin | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
+| /management/frame/minimax-h3-image-history/?form=character | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
+| /management/frame/minimax-h3-image-history/?form=expression | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
+| /management/frame/minimax-h3-image-history/?form=prop | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
+| /management/frame/minimax-h3-image-history/?form=vegetation | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
+| /management/frame/minimax-h3-image-history/?form=billboard | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
+| /management/frame/minimax-h3-image-history/?form=seamless | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
+| /management/frame/minimax-h3-video-history/?service=minimax-h3-i2v | 7 / 7 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/frame/minimax-h3-video-history/?service=minimax-h3-ref2va | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
+| /management/frame/audio-history/?service=sfx-dasheng-audiogen | 8 / 8 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/frame/audio-history/?service=music-heartmula | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/frame/wan-video-history/?service=wan22-i2v | 4 / 4 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/frame/wan-video-history/?service=wan22-vace | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
+| /management/frame/wan-video-history/?service=wan22-fun-control | 8 / 8 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/frame/wan-video-history/?service=wan22-animate2 | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
+| /management/assistant/qwen-archive/?service=expression | 0 / 0 | 8px / 8px | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/assistant/qwen-archive/?service=billboard-generator | 0 / 0 | 8px / 8px | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/assistant/qwen-archive/?service=qwen-21 | 0 / 0 | 8px / 8px | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/assistant/qwen-archive/?service=mannequin-generator | 0 / 0 | 8px / 8px | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/assistant/qwen-archive/?service=prop-generator | 0 / 0 | 8px / 8px | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/assistant/qwen-archive/?service=qwen-21-circular | 0 / 0 | 8px / 8px | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 | 해당 상태 없음 / 해당 상태 없음 |
+| /management/assistant/qwen-archive/?service=vegetation-generator | 0 / 0 | 8px / 8px | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 | 해당 상태 없음 / 해당 상태 없음 |
+
+## 대화 이력의 카드와 결과
+
+대화의 이력 서비스 선택란에서 첫 페이지를 조회했다. 미리보기 수는 첫 카드 안의 이미지·영상·오디오·캔버스 요소 수다. 결과 보기가 있는 카드는 키보드로 열고 닫았다.
+
+| 서비스 | 카드 수(기본/200%) | 첫 카드 미리보기 수 | 결과 열기 |
+|---|---|---|---|
+| billboard-generator | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
+| building-generator | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
+| character-animation | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
+| dwpose | 9 / 9 | 0 / 0 | 확인 / 확인 |
+| expression | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
+| floor-tile | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
+| flux-billboard | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
+| flux-building | 2 / 2 | 0 / 0 | 확인 / 확인 |
+| flux-character | 10 / 10 | 0 / 0 | 확인 / 확인 |
+| flux-expression | 2 / 2 | 0 / 0 | 확인 / 확인 |
+| flux-image | 10 / 10 | 0 / 0 | 확인 / 확인 |
+| flux-mannequin | 1 / 1 | 0 / 0 | 확인 / 확인 |
+| flux-prop | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
+| flux-seamless | 7 / 7 | 0 / 0 | 확인 / 확인 |
+| flux-vegetation | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
+| kimodo | 10 / 10 | 0 / 0 | 확인 / 확인 |
+| mannequin-generator | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
+| minimax-h3-i2v | 7 / 7 | 0 / 0 | 확인 / 확인 |
+| minimax-h3-image | 10 / 10 | 0 / 0 | 확인 / 확인 |
+| minimax-h3-ref2va | 10 / 10 | 0 / 0 | 확인 / 확인 |
+| music-heartmula | 10 / 10 | 0 / 0 | 확인 / 확인 |
+| music-minimax | 1 / 1 | 0 / 0 | 확인 / 확인 |
+| prompt-translation | 10 / 10 | 0 / 0 | 해당 조작 없음 / 해당 조작 없음 |
+| prop-generator | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
+| qwen-21 | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
+| qwen-21-circular | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
+| seamless-tile | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
+| sfx-dasheng-audiogen | 8 / 8 | 0 / 0 | 확인 / 확인 |
+| vegetation-generator | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
+| wan21-i2v | 10 / 10 | 0 / 0 | 확인 / 확인 |
+| wan21-t2v | 2 / 2 | 0 / 0 | 확인 / 확인 |
+| wan22-animate2 | 10 / 10 | 0 / 0 | 확인 / 확인 |
+| wan22-fun-control | 8 / 8 | 0 / 0 | 확인 / 확인 |
+| wan22-i2v | 4 / 4 | 0 / 0 | 확인 / 확인 |
+| wan22-vace | 10 / 10 | 0 / 0 | 확인 / 확인 |
+| writer-agent | 조회 실패 / 조회 실패 | — / — | 조회 실패 / 조회 실패 |
+
+활성 대화 3개를 각각 선택해 확인했다. 두 배율 모두 저장 접수폼 링크·도구 실행 결과 링크·대기 편집 행의 노출 건수는 0이었다. 보관 목록의 첫 조회에서 두 배율 모두 30행이 표시됐다.
+
+## 지도 재검 집계
+
+각 지도 메뉴에는 두 배율에서 진입했다. 아래 수치는 메뉴가 열린 뒤 지도 본문이 최종 렌더 단계에 도달했는지를 나타낸다. 실측 중 다른 화면의 조회와 지도 리소스 요청이 겹칠 수 있어 시간 초과 수치는 운영 환경의 평상시 실패율로 해석할 수 없다.
+
+| 관측 결과 | 기본 배율 | 200% |
+|---|---:|---:|
+| 렌더 완료 | 5 | 6 |
+| 시간 초과 | 23 | 21 |
+| 리소스 실패 | 2 | 2 |
+| 화면 오류 | 0 | 1 |
+
+stonewarm와 소금여울(saltford)에서 빌보드 리소스 로드 실패가 관측됐다. 같은 PNG 주소를 직접 GET한 결과는 HTTP 422였고 서버는 미등록 맵 타일이라고 응답했다. 200%에서 stonewarm의 새 탭 재시도 링크를 Enter로 실행하자 같은 도시가 선택된 새 탭이 열렸고, 그 탭에서는 시간 초과 안내가 표시됐다.
+
+## 팔레트와 초점 실측
+
+[관리도구 색상 기준](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/palette-workflow-colors.html)에 맞춰 등록 주소별 루트 배경, 카드 배경·테두리, 강조색 버튼 글자를 계산된 CSS 색으로 확인했다. 루트와 카드의 수치는 해당 요소의 CSS 색이며 전체 화면의 픽셀 색을 뜻하지 않는다. 표에서 분모는 목적 화면에 도달해 해당 요소의 색을 실제로 읽은 주소 수다.
+
+| 관측 항목 | 기준 | 기본 배율 일치/측정 | 200% 일치/측정 |
+|---|---|---|---|
+| 페이지 루트 배경 | rgb(8, 31, 35) | 154/154 | 154/154 |
+| 첫 구역 카드 또는 이력 카드 배경 | rgb(17, 45, 49) | 69/69 | 69/69 |
+| 해당 카드 위쪽 테두리 색 | rgb(42, 73, 77) | 69/69 | 69/69 |
+| 강조색 버튼의 글자 | rgb(8, 44, 41) | 28/28 | 29/29 |
+
+## 종료·미등록 응답의 안내
+
+대체 도구가 명시된 경우 응답 문구에 그 이름을 남겼다. 같은 응답을 보낸 진입 주소를 한 행에 모았다.
+
+| HTTP | 실제 안내 | 해당 주소 |
+|---:|---|---|
+| 404 | 등록된 검수 화면을 찾을 수 없습니다. | `/management/frame/static-review/` |
+| 404 | 등록된 관리 도구를 찾을 수 없습니다. | `/?tool=character-animation` · `/?tool=floor-tile-generator` · `/?tool=image-generator` · `/?tool=mock-animate-validation` · `/?tool=mock-dwpose-validation` · `/?tool=mock-progress-validation` · `/?tool=momask-generator` · `/?tool=seamless-tile-generator` · `/?tool=sprite-editor` · `/?tool=sprite-editor-v2` · `/?tool=three-reference-generator` |
+| 410 | ANNY 속성 렌더러·모델·결과는 폐기되었습니다. | `/?tool=anny-attribute-renderer` · `/?tool=anny-attributes` · `/management/frame/anny-attribute-renderer/` · `/management/frame/anny-attributes/` |
+| 410 | ANNY 해부학 기준점 페이지와 기능은 폐기되었습니다. | `/?tool=anny-landmarks` · `/management/frame/anny-landmarks/` |
+| 410 | HY-Motion 생성기와 결과는 폐기되었습니다. Kimodo를 사용하세요. | `/?tool=hy-motion-generator` · `/hy-motion-generator/` · `/management/frame/hy-motion-generator/` |
+| 410 | MoMask has been retired. Use Kimodo.. | `/management/frame/momask-generator/` · `/momask-generator/` |
+| 410 | This animation generator has been retired. Use VNCCS pose transfer.. | `/character-animation/` · `/management/frame/character-animation/` |
+| 410 | This editor has been retired.. | `/character-animation/sprite-editor/` · `/management/frame/sprite-editor/` |
+| 410 | This generator has been retired.. | `/floor-tile-generator/` · `/image-generation-2511/` · `/image-generation/` · `/management/frame/floor-tile-generator/` · `/management/frame/image-generator/` · `/management/frame/seamless-tile-generator/` · `/management/frame/three-reference-generator/` · `/seamless-tile-generator/` |
+| 410 | Wan2.2 Animate 생성기·모델·결과는 폐기되었습니다. | `/?tool=wan22-animate-generator` · `/management/frame/wan22-animate-generator/` |
+| 410 | 모의 검수 기능은 폐기되었습니다. | `/management/frame/mock-animate-validation/` · `/management/frame/mock-dwpose-validation/` · `/management/frame/mock-progress-validation/` |
+| 410 | 복장 착용 생성기와 이력은 폐기되었습니다. | `/?tool=outfit-transfer-generator` · `/management/frame/outfit-transfer-generator/` · `/outfit-transfer/` |
+| 410 | 스프라이트 정규화 편집기 v2는 폐기되었습니다. | `/management/frame/sprite-editor-v2/` |
+| 410 | 캐릭터 레퍼런스 복장 분리 생성기와 이력은 폐기되었습니다. | `/?tool=animation-separation` · `/animation-separation/` · `/management/frame/animation-separation/` |
+| 410 | 캐릭터 표현 검수 페이지는 폐기되었습니다. | `/?tool=character-review` · `/management/frame/character-review/` |
+| 410 | 포즈 변환 생성기와 결과는 폐기되었습니다. | `/?tool=pose-transfer-generator` · `/management/frame/pose-transfer-generator/` · `/pose-transfer/` |
+
+## 독립 이력과 대화 패널의 차이
+
+동일한 화면 역할을 비교하기 위해 이미지·효과음 이력을 다시 조회했다. 간격은 목록의 계산된 CSS gap이다. 페이지 이동 위치는 실제 첫 페이지에 다음 버튼이 있을 때 목록의 아래 경계와 버튼의 위쪽 경계를 비교했다.
+
+| 패널 서비스 | 기본 배율 | 200% |
+|---|---|---|
+| flux-character | 카드 10개 · 간격 9.6px · 첫 카드 미리보기 0개 · 다음 버튼이 목록 아래 | 해당 원본 이력을 조회 중입니다. 완료 후 다시 조회하세요. |
+| flux-building | 해당 원본 이력을 조회 중입니다. 완료 후 다시 조회하세요. | 카드 2개 · 간격 9.6px · 첫 카드 미리보기 0개 |
+| sfx-dasheng-audiogen | 카드 8개 · 간격 9.6px · 첫 카드 미리보기 0개 | 카드 8개 · 간격 9.6px · 첫 카드 미리보기 0개 |
+| minimax-h3-image | 카드 10개 · 간격 9.6px · 첫 카드 미리보기 0개 · 다음 버튼이 목록 아래 | 카드 10개 · 간격 9.6px · 첫 카드 미리보기 0개 · 다음 버튼이 목록 아래 |
+
+대화 패널의 이미지·효과음 이력에도 8px 카드 간격을 적용하고, 카드 안에서 결과나 대체 상태를 식별할 수 있게 한다. 다음 이력 버튼이 목록 아래에 있는 이미지 패널은 검색 조건과 페이지 이동을 갤러리 위에 모은 가이드와 다르다. 독립 이력 43개 주소에서는 두 배율 모두 8px 그리드와 검색·페이지 이동 컨트롤을 확인했다. 첫 페이지에 다음이 활성화된 18개 주소에서 다음 페이지로 이동한 뒤 첫 페이지로 복귀했다.
+
+## 최종 등록부 대조
+
+게시 메뉴 68개, 메뉴 API의 대화 도구 31개, 생성기 식별 등록 19개, 네이티브 등록 41개, React의 정적 경로 52개와 프로필별 동적 경로를 대조했다. 게시된 개별 지도·스프라이트의 카탈로그 직접 주소도 별도로 방문했다. 이력 서비스 36개를 포함해 대장에서 누락된 등록 항목은 0개다.
+
+구 게시본에서 처음 실측한 문서 원본·메뉴 주소 4개는 게시본 교체 뒤 모두 404였다. 현 게시본의 디자인 시스템·전투 레이아웃 원본 주소 2개를 다시 GET한 결과는 모두 HTTP 200이었고 최종 경로는 헤르메스 운영 대화였다. 현재 게시본의 메뉴와 원본 연결을 우선 복구해야 한다.
+
+기존 데이터로 실행 가능한 카드는 각 서비스의 첫 페이지에서 확인했다. 준비된 입력 없이 생성·취소·삭제·복원을 실행해야 하는 상태, 활성 대화에 없는 저장 폼·실행 결과 링크·대기 편집 행, 문서 폴더 설정 오류로 막힌 작가 이력, 지도 렌더 실패로 실행할 수 없었던 시점·셀 조작은 별도 재검 대상이다.
+
+100% 브라우저에서 reed-crossing 지도의 확대·축소 버튼을 Enter로 실행했다. 지도 배율 표시는 200% → 250% → 200%였고 마지막 초점은 축소 버튼에 있었다.
+
+100% 브라우저에서 grainstead 지도의 확대·축소 버튼을 Enter로 실행했다. 지도 배율 표시는 200% → 250% → 200%였고 마지막 초점은 축소 버튼에 있었다.
+
+200% 브라우저에서 reed-crossing 지도의 확대·축소 버튼을 Enter로 실행했다. 지도 배율 표시는 200% → 250% → 200%였고 마지막 초점은 축소 버튼에 있었다.
+
+200% 브라우저에서 grainstead 지도의 확대·축소 버튼을 Enter로 실행했다. 지도 배율 표시는 200% → 250% → 200%였고 마지막 초점은 축소 버튼에 있었다.
+
+개별 재진입을 포함하면 30개 지도 중 기본 배율에서 6개, 200%에서 6개가 렌더 완료 문구를 표시했다. 두 배율 모두에서 확인한 지도는 2개다. 두 배율 중 어느 쪽에서도 렌더 완료를 관찰하지 못한 지도는 20개다.
