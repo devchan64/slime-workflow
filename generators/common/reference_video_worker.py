@@ -2,6 +2,8 @@
 import argparse
 import hashlib
 import json
+import os
+import tempfile
 from pathlib import Path
 import signal
 import traceback
@@ -30,7 +32,7 @@ def save_video_outputs(current_attempt_root, current_frame_arrays, current_frame
     return output_frame_hashes
 
 
-def run_reference_video_worker(current_storage_root, current_worker_path, current_assets_validator, current_inference_callback, recorder_class=GenerationTelemetryRecorder, *, assets_validator_takes_request=False):
+def run_reference_video_worker(current_storage_root, current_worker_path, current_assets_validator, current_inference_callback, recorder_class=GenerationTelemetryRecorder, *, assets_validator_takes_request=False, use_attempt_temp=False):
     current_argument_parser = argparse.ArgumentParser(description=__doc__)
     current_argument_parser.add_argument('--job-dir', type=Path, required=True)
     current_job_root = current_argument_parser.parse_args().job_dir.resolve()
@@ -40,6 +42,13 @@ def run_reference_video_worker(current_storage_root, current_worker_path, curren
     verify_reference_snapshots(current_job_root, current_request_record)
     current_attempt_root = current_job_root / 'attempts' / uuid.uuid4().hex
     current_attempt_root.mkdir(parents=True)
+    if use_attempt_temp:
+        temp_root = current_attempt_root / 'runtime-tmp'
+        temp_root.mkdir(mode=0o700)
+        for variable in ('TMPDIR', 'TMP', 'TEMP'):
+            os.environ[variable] = str(temp_root)
+        tempfile.tempdir = str(temp_root)
+        print('임시 작업 경로:', temp_root, flush=True)
     write_record_atomically(current_job_root / 'current-attempt.json', {'id': current_attempt_root.name})
     write_record_atomically(current_attempt_root / 'request.json', current_request_record)
     (current_attempt_root / 'executor-source.py').write_bytes(current_worker_path.read_bytes())

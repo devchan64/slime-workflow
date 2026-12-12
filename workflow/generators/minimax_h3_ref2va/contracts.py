@@ -33,7 +33,9 @@ def validate_source_fps(fps):
 def validate_video_content(data):
     # 영상 디코더의 결과를 검사하며 컨테이너 헤더만으로 입력을 승인하지 않는다.
     import cv2
-    with tempfile.NamedTemporaryFile(suffix='.mp4') as temporary:
+    validation_root = ROOT / '.tmp' / 'minimax-h3-ref2va-validation'
+    validation_root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=validation_root, suffix='.mp4') as temporary:
         temporary.write(data)
         temporary.flush()
         capture = cv2.VideoCapture(temporary.name)

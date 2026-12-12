@@ -95,11 +95,18 @@ class Ref2VAContractTest(unittest.TestCase):
                 return True, frame
             def release(self): pass
         for count in (21, 22, 109, 345, 346):
-            cv2.VideoCapture = lambda path: Capture(count)
+            opened_paths = []
+            def open_capture(path):
+                opened_paths.append(Path(path))
+                return Capture(count)
+            cv2.VideoCapture = open_capture
             with self.subTest(count=count), patch.dict('sys.modules', {'cv2': cv2}):
                 if 22 <= count <= 345: validate_video_content(b'video')
                 else:
                     with self.assertRaises(ValueError): validate_video_content(b'video')
+                [temporary_video] = opened_paths
+                self.assertEqual(temporary_video.parent, Path(__file__).resolve().parents[2] / '.tmp/minimax-h3-ref2va-validation')
+                self.assertFalse(temporary_video.exists())
 
     def test_reference_and_output_resolutions_are_independent(self):
         from types import SimpleNamespace

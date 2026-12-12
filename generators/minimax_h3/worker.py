@@ -40,14 +40,6 @@ def validate(request):
 
 def execute(job,attempt,request,metrics):
  files=current_files(FILES)
- # Keep compiler temporary files in this attempt, away from quota-limited /tmp.
- temp_root=attempt/'runtime-tmp'
- if temp_root.is_symlink():raise ValueError('임시 작업 경로 오류')
- temp_root.mkdir(mode=0o700,exist_ok=True)
- os.environ['TMPDIR']=str(temp_root.resolve())
- import tempfile
- tempfile.tempdir=None
- print('임시 작업 경로:',temp_root.resolve(),flush=True)
  import logging,torch,numpy as np
  from PIL import Image
  import diffusers,utils.hf_xet_fallback as helper
@@ -149,4 +141,4 @@ def execute(job,attempt,request,metrics):
  sf.write(str(attempt/'audio.wav'),audio,int(result['sampling_rate']))
  mux_preview_audio(attempt,len(frames),24)
  return {'attempt':attempt.name,'frames':len(frames),'fps':24,'video':'preview.mp4','output_sha256':hashes,'video_sha256':hashlib.sha256((attempt/'preview.mp4').read_bytes()).hexdigest(),'turbo':request.get('turbo',True),'steps':request['steps'],'model_id':'MiniMax H3 Diffusers FP8' + (' + Turbo' if request.get('turbo',True) else ''),'quality_status':'사용자 검수 대기'}
-if __name__=='__main__':run_reference_video_worker(ROOT/'.tmp/test/minimax-h3-i2v',Path(__file__),validate,execute,assets_validator_takes_request=True)
+if __name__=='__main__':run_reference_video_worker(ROOT/'.tmp/test/minimax-h3-i2v',Path(__file__),validate,execute,assets_validator_takes_request=True,use_attempt_temp=True)
