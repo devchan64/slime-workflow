@@ -4,11 +4,10 @@ import json
 import os
 from pathlib import Path
 import stat
+import uuid
 
 
-def create_app_chat(workspace, message, title):
-    if not message.strip() or not title.strip():
-        raise ValueError("대화 제목과 메시지가 필요합니다.")
+def _desktop(workspace):
     projects = []
     for path in (Path.home() / ".gemini/config/projects").glob("*.json"):
         project = json.loads(path.read_text())
@@ -27,10 +26,10 @@ def create_app_chat(workspace, message, title):
             raise ValueError("앱 데몬 연결 파일 권한 오류")
         daemon = json.load(stream)
 
-    def call(method, payload):
+    def call(method, payload, service="product.v1.ConversationService"):
         conn = http.client.HTTPConnection("127.0.0.1", int(daemon["httpPort"]), timeout=30)
         try:
-            conn.request("POST", "/product.v1.ConversationService/" + method,
+            conn.request("POST", f"/{service}/{method}",
                          json.dumps(payload).encode(), {"Content-Type": "application/json",
                          "Connect-Protocol-Version": "1", "x-antigravity-csrf-token": daemon["csrfToken"]})
             response = conn.getresponse()
@@ -40,7 +39,13 @@ def create_app_chat(workspace, message, title):
         finally:
             conn.close()
 
-    scope = {"projectId": projects[0]}
+    return call, {"projectId": projects[0]}
+
+
+def create_app_chat(workspace, message, title):
+    if not message.strip() or not title.strip():
+        raise ValueError("대화 제목과 메시지가 필요합니다.")
+    call, scope = _desktop(workspace)
     result = call("CreateConversation", {**scope, "title": title, "model": "flash",
                   "tags": ["agent-hub", "cli-handoff"], "prompt": [{"text": message}]})
     session = result.get("conversationId") or result.get("id") or result.get("conversation", {}).get("id")
@@ -50,5 +55,37 @@ def create_app_chat(workspace, message, title):
         rows = call("ListConversations", scope).get("conversations", [])
     except (ValueError, OSError, http.client.HTTPException) as exc:
         raise ValueError(f"대화 {session} 생성 후 목록 조회 실패") from exc
-    return {"conversation_id": session, "project_id": projects[0], "listed": any(
+    return {"conversation_id": session, "project_id": scope["projectId"], "listed": any(
         row.get("id") == session for row in rows), "source": "antigravity-desktop"}
+
+
+def app_turn(workspace, session_id, request_id, message=None):
+    if any(str(uuid.UUID(value)) != value for value in (session_id, request_id)):
+        raise ValueError("올바른 대화 및 요청 UUID가 필요합니다.")
+    call, scope = _desktop(workspace)
+    rows = call("ListConversations", scope).get("conversations", [])
+    if not any(row.get("id") == session_id for row in rows):
+        raise ValueError("현재 프로젝트에 속한 대화가 아닙니다.")
+    marker = f"[Agent Hub {request_id}]"
+    result = {"conversation_id": session_id, "request_id": request_id, "status": "pending"}
+    if message is not None:
+        if not message.strip():
+            raise ValueError("후속 메시지가 필요합니다.")
+        call("SendUserCascadeMessage", {"cascadeId": session_id, "clientMessageId": request_id,
+             "items": [{"text": marker + "\n" + message}]}, "exa.language_server_pb.LanguageServerService")
+        return result
+
+    log = Path.home() / ".gemini/antigravity/brain" / session_id / ".system_generated/logs/transcript.jsonl"
+    matched = False
+    if log.is_file():
+        with log.open(encoding="utf-8") as stream:
+            for line in stream:
+                if not line.endswith("\n"):
+                    break
+                step = json.loads(line)
+                content = step.get("content", "")
+                if step.get("type") == "USER_INPUT":
+                    matched = content.startswith("<USER_REQUEST>\n" + marker + "\n")
+                elif matched and step.get("source") == "MODEL" and step.get("type") == "PLANNER_RESPONSE" and step.get("status") == "DONE" and content:
+                    return {**result, "status": "answered", "response": content, "step_index": step["step_index"]}
+    return result

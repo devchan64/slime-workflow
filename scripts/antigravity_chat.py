@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
+import uuid
 import urllib.error
 import urllib.request
 
@@ -64,6 +66,12 @@ def run_via_gateway(args: argparse.Namespace) -> dict:
     if args.app:
         command = "agent-hub-create-app-chat"
         payload = {"agent": "codex", "message": args.message, "title": args.title}
+
+    if args.app and args.session:
+        command = "agent-hub-read-app-reply" if args.read_reply else "agent-hub-send-app-message"
+        payload = {"agent": "codex", "session_id": args.session, "request_id": args.request_id}
+        if not args.read_reply:
+            payload["message"] = args.message
 
     body = json.dumps(
         {
@@ -196,7 +204,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Antigravity 채팅 생성 및 이어가기 (기본: Agent Hub 게이트웨이 통합 기록)"
     )
-    parser.add_argument("message", help="Antigravity에 전달할 메시지")
+    parser.add_argument("message", nargs="?", help="Antigravity에 전달할 메시지")
     parser.add_argument("--session", metavar="ID", help="이어갈 대화 ID; 생략하면 새 대화")
     parser.add_argument("--timeout", default="5m", help="응답 제한 시간 (기본 5m)")
     parser.add_argument(
@@ -212,11 +220,26 @@ def main() -> None:
     parser.add_argument("--json", action="store_true", help="CLI JSON 응답 출력")
     parser.add_argument("--app", action="store_true", help="게이트웨이 워크스페이스에 데스크톱 앱 대화 생성")
     parser.add_argument("--title", default="Agent Hub 협업")
+    parser.add_argument("--read-reply", metavar="REQUEST_ID", help="기존 앱 요청의 회신 조회")
     args = parser.parse_args()
-    if args.app and (args.direct or args.session or args.project != DEFAULT_PROJECT):
+    if args.read_reply and (not args.app or not args.session or args.message):
+        parser.error("--read-reply에는 --app --session이 필요하며 메시지는 생략합니다.")
+    if not args.read_reply and not args.message:
+        parser.error("메시지가 필요합니다.")
+    args.request_id = args.read_reply or str(uuid.uuid4())
+    if args.app and (args.direct or args.project != DEFAULT_PROJECT):
         parser.error("--app은 ws_slime 새 앱 대화 생성에 사용합니다.")
 
+    wait_reply = args.app and args.session and not args.read_reply
+    if wait_reply:
+        print(f"회신 조회: --app --session {args.session} --read-reply {args.request_id}", file=sys.stderr, flush=True)
     data = run_direct_cli(args) if args.direct else run_via_gateway(args)
+    if wait_reply:
+        args.read_reply = args.request_id
+        deadline = time.monotonic() + parse_timeout_seconds(args.timeout)
+        while data.get("status") == "pending" and time.monotonic() < deadline:
+            time.sleep(1)
+            data = run_via_gateway(args)
     if args.json or args.app:
         print(json.dumps(data, ensure_ascii=False))
     else:

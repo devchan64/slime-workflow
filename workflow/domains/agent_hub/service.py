@@ -316,6 +316,15 @@ class HubService:
         except (OSError, ValueError) as exc:
             raise ValueError(f"잠금 목록 조회 실패: {exc}") from exc
 
+    def send_app_message(self, session_id: str, request_id: str, message: str) -> dict:
+        from .app_chat import app_turn
+        ensure_depth_allowed(self.delegation_depth)
+        return app_turn(self.WORKSPACE_ROOT, session_id, request_id, message)
+
+    def read_app_reply(self, session_id: str, request_id: str) -> dict:
+        from .app_chat import app_turn
+        return app_turn(self.WORKSPACE_ROOT, session_id, request_id)
+
     def create_app_chat(self, message: str, title: str) -> dict:
         from .app_chat import create_app_chat
         ensure_depth_allowed(self.delegation_depth)
