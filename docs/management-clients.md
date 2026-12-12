@@ -1200,7 +1200,7 @@ Agent Hub 구현 원본은 `workflow/domains/agent_hub/`와 `mcp/agent_hub_serve
 
 #### Agent Hub 권한·경계 정책
 
-- **피어 직접 호출**: `ask_peer_review`와 `chat_with_peer`는 읽기 전용 샌드박스로만 실행한다. Codex는 `-s read-only`, Antigravity는 `--mode plan --sandbox`를 적용하며, CLI가 `--sandbox`를 지원하지 않거나 헤드리스 권한 거부(`denied_actions`)로 빈 응답이 돌아오면 성공으로 간주하지 않고 즉시 실패한다.
+- **피어 직접 호출**: `ask_peer_review`와 `chat_with_peer`는 읽기 전용 샌드박스로만 실행한다. Codex는 `-s read-only`, Antigravity는 `--mode plan --sandbox`를 적용하며, 새 Antigravity CLI 세션에는 기본 프로젝트(`--project ws_slime`, `AGENT_HUB_ANTIGRAVITY_PROJECT`로 재정의 가능)를 지정한다. CLI가 `--sandbox`를 지원하지 않거나 헤드리스 권한 거부(`denied_actions`)로 빈 응답이 돌아오면 성공으로 간주하지 않고 즉시 실패한다. `.qa/antigravity-chat/chat.py`와 `.qa/antigravity-review/review.py`도 기본적으로 공용 게이트웨이를 통해 실행·기록되며, 독립 화면(`/management/frame/agent-hub/`)에서 CLI 세션별 스레드 묶기·필터·읽음 처리·읽기 전용 후속 질문 이어가기를 지원한다.
 - **파일 수정 위임 기본 비활성화**: `delegate_peer_edit`는 기본 비활성화되어 있으며, GUI·HTTP 게이트웨이(`POST /management/command`) 경로에서는 환경변수와 무관하게 항상 차단한다.
 - **경로·비공개 자료 보호**: `working_dir`와 `images`는 심볼릭 링크를 해석한 실제 경로 기준으로 `ws_slime` 하위로 제한한다. `slime-server-private/`, `slime-backend/`, `backend-archive-prep/`은 피어 호출에서 기본 차단되며, 사용자가 해당 자료와 피어를 명시해 요청한 경우에만 `allow_private_paths`에 구체적 비공개 하위 경로를 지정해 예외 허용할 수 있다.
 - **태스크 소유권 및 재귀 차단**: 선점(`claimed_by`) 중인 태스크는 소유자만 `update_task`로 수정할 수 있으며, `done`/`cancelled` 태스크는 명시적 재오픈(`status="todo"`) 외에는 수정을 차단한다. `AGENT_HUB_DEPTH`는 MCP 어댑터(`X-Agent-Hub-Depth` 헤더) → 게이트웨이 → 자식 피어 CLI 전체 경로로 전파되며, `AGENT_HUB_DEPTH >= 1`에서는 피어 직접 호출을 차단하고 보드 기록만 허용한다.
@@ -1216,3 +1216,5 @@ Agent Hub 구현 원본은 `workflow/domains/agent_hub/`와 `mcp/agent_hub_serve
 #### 통합 워크플로우 MCP
 
 `mcp/unified_server.py`는 Hermes와 Agent Hub 도구를 하나의 MCP 연결에서 제공한다. 기존 `mcp/hermes_server.py`와 `mcp/agent_hub_server.py` STDIO 실행 경로도 같은 통합 도구를 노출하므로 기존 등록을 변경할 필요가 없다. HTTP 주소와 에이전트별 토큰은 그대로 유지된다. 이미 열려 있는 MCP 세션은 재연결해야 새 도구 목록이 나타나며, 게이트웨이 실행 중에 MCP 코드가 바뀐 경우 HTTP 프로세스가 새 코드를 사용하려면 게이트웨이를 재시작해야 한다. 각 도구의 권한 메타데이터와 게이트웨이 정책은 통합 전과 같다. 앱별 정체성은 기존 Agent Hub 설정·토큰으로 구분한다. 두 옛 등록을 동시에 활성화하면 동일한 통합 도구가 중복 표시될 수 있으므로 클라이언트에서 한 등록만 활성화할 수 있다. STDIO `hermes_server.py`는 `AGENT_HUB_AGENT`를 지정하지 않으면 Codex로 동작한다.
+
+Agent Hub 요청·답변의 공통 필수 작성 항목과 Codex·Antigravity·Hermes의 현재 지원 범위는 [협업 메시지 템플릿](agent-hub-message-template.md)을 따른다. 서버는 새 메시지의 본문 필수 항목을 검증하며, 본문 자체는 출처 인증을 의미하지 않는다.

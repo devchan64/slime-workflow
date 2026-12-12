@@ -6,6 +6,8 @@ import unittest
 
 from workflow.domains.agent_hub.migration import import_legacy_hub
 from workflow.domains.agent_hub.store import HubStore
+from workflow.domains.agent_hub.legacy.store import HubStore as LegacyHubStore
+from workflow.tests.test_agent_hub_gateway import template
 
 
 class AgentHubMigrationTest(unittest.TestCase):
@@ -18,11 +20,7 @@ class AgentHubMigrationTest(unittest.TestCase):
             conn.execute('CREATE TABLE workflow_run (run_id TEXT PRIMARY KEY)')
             conn.execute("INSERT INTO workflow_run VALUES ('existing')")
         self.legacy_path = self.root / 'legacy.sqlite'
-        HubStore(self.legacy_path, self.root).post_message(from_agent='codex', to_agent='antigravity', body='hello')
-        with closing(sqlite3.connect(self.legacy_path)) as conn, conn:
-            conn.execute('PRAGMA foreign_keys=OFF')
-            for table in ('messages', 'notes', 'path_locks', 'tasks', 'agents'):
-                conn.execute(f'ALTER TABLE agent_hub_{table} RENAME TO {table}')
+        LegacyHubStore(self.legacy_path, self.root).post_message(from_agent='codex', to_agent='antigravity', body='hello')
 
     def test_import_preserves_existing_workflow_and_messages(self):
         result = import_legacy_hub(self.legacy_path, self.destination, self.root)
@@ -34,11 +32,11 @@ class AgentHubMigrationTest(unittest.TestCase):
             self.assertEqual(conn.execute('SELECT run_id FROM workflow_run').fetchone()[0], 'existing')
 
     def test_import_rejects_existing_hub_data(self):
-        HubStore(self.destination, self.root).post_message(from_agent='codex', to_agent='antigravity', body='new')
+        HubStore(self.destination, self.root).post_message(from_agent='codex', to_agent='antigravity', body=template('Codex','new'))
         with self.assertRaises(ValueError):
             import_legacy_hub(self.legacy_path, self.destination, self.root)
         with closing(sqlite3.connect(self.destination)) as conn, conn:
-            self.assertEqual(conn.execute('SELECT body FROM agent_hub_messages').fetchone()[0], 'new')
+            self.assertIn('new', conn.execute('SELECT body FROM agent_hub_messages').fetchone()[0])
 
 if __name__ == '__main__':
     unittest.main()

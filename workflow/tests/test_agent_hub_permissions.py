@@ -254,10 +254,26 @@ class AgentHubPermissionTest(unittest.TestCase):
         exec_cmd, exec_env = recorded_calls[-1]
         self.assertIn("--sandbox", exec_cmd)
         self.assertIn("plan", exec_cmd)
+        self.assertIn("--project", exec_cmd)
+        self.assertEqual(exec_cmd[exec_cmd.index("--project") + 1], "ws_slime")
         self.assertIsNotNone(exec_env)
         self.assertEqual(exec_env["AGENT_HUB_DEPTH"], "1")
         self.assertNotIn("AGENT_HUB_AGENT", exec_env)
         self.assertNotIn("AGENT_HUB_PEER", exec_env)
+
+        # 기존 세션을 이어갈 때는 --conversation을 전달하고 --project는 중복 지정하지 않는다.
+        with patch.dict(
+            os.environ, {"AGENT_HUB_ANTIGRAVITY_CLI": str(fake_cli)}, clear=False
+        ), patch("subprocess.run", side_effect=fake_subprocess_run):
+            agent_hub_peer.run_antigravity_peer(
+                prompt="후속 검토",
+                working_dir=self.public_repo_dir,
+                read_only=True,
+                session_id="conv-123",
+            )
+        resume_cmd, _ = recorded_calls[-1]
+        self.assertIn("--conversation", resume_cmd)
+        self.assertNotIn("--project", resume_cmd)
 
         # 헤드리스 권한 거부로 빈 응답이 오면 성공으로 간주하지 않고 거부된 작업 목록과 함께 실패한다.
         denied_response = SimpleNamespace(
@@ -488,12 +504,12 @@ class AgentHubPermissionTest(unittest.TestCase):
         with patch.dict(os.environ, {"AGENT_HUB_DEPTH": "1"}, clear=False):
             msg = execute_hub_command(
                 "post_message",
-                {"agent": "codex", "body": "하위 에이전트 결과 보고"},
+                {"agent": "codex", "body": "[Agent Hub 협업 요청 v1]\n작업 주체: Codex\n출처 화면: 확인 불가\n출처 세션 ID: 확인 불가\n응답 대상·기대 결과: 검토\n목적·내용: 하위 에이전트 결과 보고\n관련 기록: 없음\n확인 상태: 확인"},
                 self.db_path,
                 self.workspace_root,
                 delegation_depth=1,
             )
-        self.assertEqual(msg["body"], "하위 에이전트 결과 보고")
+        self.assertIn("하위 에이전트 결과 보고", msg["body"])
 
         # 게이트웨이 헤더 파싱 오류는 즉시 거절된다.
         bad_header_handler = _RecordingGatewayHandler(headers={"X-Agent-Hub-Depth": "bad"})
@@ -521,6 +537,60 @@ class AgentHubPermissionTest(unittest.TestCase):
             self.assertFalse(edit_annotations.read_only_hint)
             self.assertTrue(edit_annotations.destructive_hint)
             self.assertTrue(edit_annotations.open_world_hint)
+
+    def test_chat_with_peer_records_session_id_in_followup_question_body(self) -> None:
+        def fake_call_peer(**kwargs):
+            return {
+                "peer": "antigravity",
+                "mode": "plan+sandbox",
+                "sandbox_enforced": True,
+                "session_id": kwargs.get("session_id") or "sess-chat-1",
+                "response": "응답",
+                "working_dir": str(self.public_repo_dir),
+                "git_status_after": [],
+            }
+
+        with patch(
+            "workflow.domains.agent_hub.service.call_peer", side_effect=fake_call_peer
+        ):
+            first = execute_hub_command(
+                "chat_with_peer",
+                {
+                    "agent": "codex",
+                    "message": "첫 질문",
+                    "working_dir": "slime-workflow",
+                },
+                self.db_path,
+                self.workspace_root,
+            )
+            followup = execute_hub_command(
+                "chat_with_peer",
+                {
+                    "agent": "codex",
+                    "message": "후속 질문",
+                    "working_dir": "slime-workflow",
+                    "session_id": first["session_id"],
+                },
+                self.db_path,
+                self.workspace_root,
+            )
+
+        store = HubStore(self.db_path, self.workspace_root)
+        msgs = {
+            m["id"]: m
+            for m in store.read_messages(
+                agent_name="codex", only_unread=False, include_sent=True, limit=10
+            )
+        }
+        self.assertIn("출처 세션 ID: 확인 불가", msgs[first["question_message_id"]]["body"])
+        self.assertIn(
+            f"출처 세션 ID: {first['session_id']}",
+            msgs[followup["question_message_id"]]["body"],
+        )
+        self.assertEqual(
+            msgs[followup["question_message_id"]]["peer_session_id"],
+            first["session_id"],
+        )
 
 
 if __name__ == "__main__":

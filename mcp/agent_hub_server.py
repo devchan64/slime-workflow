@@ -206,8 +206,9 @@ def post_message(
     subject: str = "",
     task_id: int | None = None,
     refs: list[str] | None = None,
+    request_id: str = "",
 ) -> dict[str, Any]:
-    """상대 에이전트(또는 'all')에게 핸드오프·검토 요청·질문·결과 메시지를 보낸다. kind: handoff|review_request|review_result|question|info."""
+    """body는 '[Agent Hub 협업 요청 v1]' 또는 '[Agent Hub 협업 답변 v1]' 다음에 작업 주체, 출처 화면, 출처 세션 ID, 응답 대상·기대 결과, 목적·내용, 관련 기록, 확인 상태를 각각 '항목: 값' 한 줄로 포함한다. 답변의 관련 기록에는 message:숫자 ID가 필요하다. 확인할 수 없는 출처는 '확인 불가'로 적는다. request_id를 지정하면 동일 요청 재시 중복을 방지한다."""
     return call_gateway("post_message", locals())
 
 
@@ -428,6 +429,13 @@ def send_app_message(session_id: str, request_id: str, message: str) -> dict[str
 def read_app_reply(session_id: str, request_id: str) -> dict[str, Any]:
     """앱 대화 UUID와 요청 UUID에 해당하는 회신을 조회한다. pending이면 전송 없이 다시 조회한다."""
     return call_gateway("read_app_reply", locals())
+
+
+@hub_mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False,
+                                          idempotent_hint=True, open_world_hint=False))
+def list_app_chats(query: str = "") -> dict[str, Any]:
+    """현재 프로젝트의 Antigravity 앱 대화를 제목으로 검색해 ID와 제목을 반환한다."""
+    return call_gateway("list_app_chats", locals())
 
 
 if __name__ == "__main__":

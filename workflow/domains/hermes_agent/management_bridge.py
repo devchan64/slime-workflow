@@ -22,7 +22,7 @@ def handle_hermes_observer_connection(current_client_socket, session_id=None):
                 if not current_next_bytes:
                     break
                 current_request_bytes += current_next_bytes
-            if len(current_request_bytes)>HERMES_OBSERVER_MAX_REQUEST or (len(current_request_bytes)>1024 and not current_request_bytes.startswith(b'translation-evidence ') and not (current_request_bytes.startswith(b'map-database-receipt ') and len(current_request_bytes)<=4096)):
+            if len(current_request_bytes)>HERMES_OBSERVER_MAX_REQUEST or (len(current_request_bytes)>1024 and not current_request_bytes.startswith(b'translation-evidence ') and not (current_request_bytes.startswith(b'map-database-receipt ') and len(current_request_bytes)<=4096) and not (current_request_bytes.startswith(b'agent-hub-send ') and len(current_request_bytes)<=32000)):
                 current_response_record={'error':'지원하지 않는 조회 요청'}
             elif current_request_bytes == HERMES_OBSERVER_REQUEST:
                 current_response_record = read_hermes_management_snapshot()
@@ -61,6 +61,15 @@ def handle_hermes_observer_connection(current_client_socket, session_id=None):
                     current_response_record=read_content_map_receipt_by_hash(current_receipt_request['database_request_id'],current_receipt_request['request_sha256'])
                 except (OSError,RuntimeError,ValueError,TypeError,KeyError,UnicodeDecodeError):
                     current_response_record={'error':'맵 DB 접수 조회 실패: 요청 ID·해시와 에셋 서비스를 확인하세요.'}
+            elif current_request_bytes == b'agent-hub-read\n' or (current_request_bytes.startswith(b'agent-hub-send ') and current_request_bytes.endswith(b'\n') and current_request_bytes.count(b'\n') == 1):
+                try:
+                    from workflow.domains.hermes_agent.agent_hub_bridge import execute_hermes_hub_bridge
+                    from workflow.common.management_gateway import parse_management_request_json
+                    sending = current_request_bytes.startswith(b'agent-hub-send ')
+                    payload = parse_management_request_json(current_request_bytes[len(b'agent-hub-send '):-1].decode('utf-8')) if sending else {}
+                    current_response_record = execute_hermes_hub_bridge('send' if sending else 'read', payload, session_id)
+                except (OSError, RuntimeError, ValueError, TypeError, KeyError, UnicodeDecodeError):
+                    current_response_record = {'error':'Agent Hub 요청 실패: 세션, 입력과 게이트웨이를 확인하세요.'}
             elif current_request_bytes == b'content-database-status\n':
                 current_response_record = read_hermes_content_database_status()
             elif current_request_bytes == b'kimodo-build-status\n':

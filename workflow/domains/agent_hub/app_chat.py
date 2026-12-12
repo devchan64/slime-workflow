@@ -42,6 +42,17 @@ def _desktop(workspace):
     return call, {"projectId": projects[0]}
 
 
+def list_app_chats(workspace, query):
+    call, scope = _desktop(workspace)
+    rows = call("ListConversations", scope).get("conversations", [])
+    matches = []
+    for row in rows:
+        title = row.get("annotations", {}).get("title", "")
+        if query.casefold() in title.casefold():
+            matches.append({"conversation_id": row["id"], "title": title})
+    return {"project_id": scope["projectId"], "conversations": matches}
+
+
 def create_app_chat(workspace, message, title):
     if not message.strip() or not title.strip():
         raise ValueError("대화 제목과 메시지가 필요합니다.")

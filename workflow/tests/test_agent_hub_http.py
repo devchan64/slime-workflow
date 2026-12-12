@@ -1,6 +1,7 @@
 from contextlib import contextmanager
 from pathlib import Path
 import importlib.util
+import asyncio
 import os
 import socket
 import tempfile
@@ -42,6 +43,46 @@ class TokenTest(unittest.TestCase):
                     finally:
                         current.close()
                     self.assertEqual(current.children, [])
+
+
+    def test_fresh_http_sessions_after_runtime_restart(self):
+        from mcp import ClientSession
+        from mcp.client.streamable_http import streamable_http_client
+        import httpx2
+
+        async def check_connections(ports, tokens):
+            for agent in ('codex', 'antigravity'):
+                async with httpx2.AsyncClient(headers={'Authorization': 'Bearer ' + tokens[agent]}, timeout=10) as client:
+                    async with streamable_http_client(f'http://127.0.0.1:{ports[agent]}/mcp', http_client=client) as streams:
+                        async with ClientSession(streams[0], streams[1]) as session:
+                            await session.initialize()
+                            names = {tool.name for tool in (await session.list_tools()).tools}
+                            self.assertIn('hub_status', names)
+                            self.assertIn('list_hermes_generator_source_history', names)
+
+        with tempfile.TemporaryDirectory() as d, patch.object(runtime, 'TOKEN_DIR', Path(d) / 'tokens'):
+            with socket.socket() as first, socket.socket() as second:
+                first.bind(('127.0.0.1', 0)); second.bind(('127.0.0.1', 0))
+                port_values = [first.getsockname()[1], second.getsockname()[1]]
+            env = {'SLIME_AGENT_HUB_CODEX_MCP_PORT': str(port_values[0]),
+                   'SLIME_AGENT_HUB_ANTIGRAVITY_MCP_PORT': str(port_values[1])}
+            with patch.dict(os.environ, env):
+                first_runtime = runtime.HubHttpRuntime(8771)
+                try:
+                    ports = first_runtime.start()
+                    tokens = {agent: (runtime.TOKEN_DIR / f'{agent}.token').read_text().strip() for agent in ports}
+                    first_pids = [child.pid for child in first_runtime.children]
+                    asyncio.run(check_connections(ports, tokens))
+                finally:
+                    first_runtime.close()
+                second_runtime = runtime.HubHttpRuntime(8771)
+                try:
+                    self.assertEqual(second_runtime.start(), ports)
+                    self.assertNotEqual([child.pid for child in second_runtime.children], first_pids)
+                    self.assertEqual(tokens, {agent: (runtime.TOKEN_DIR / f'{agent}.token').read_text().strip() for agent in ports})
+                    asyncio.run(check_connections(ports, tokens))
+                finally:
+                    second_runtime.close()
 
 
 class GuardTest(unittest.IsolatedAsyncioTestCase):

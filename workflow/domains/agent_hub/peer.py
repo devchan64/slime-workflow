@@ -18,6 +18,8 @@ DEFAULT_CODEX_CLI = "/usr/lib/chatgpt/resources/codex"
 DEFAULT_ANTIGRAVITY_CLI = str(
     Path(__file__).resolve().parents[4] / ".qa/antigravity-cli/antigravity"
 )
+DEFAULT_ANTIGRAVITY_PROJECT = "ws_slime"
+ANTIGRAVITY_PROJECT_ENV_VAR = "AGENT_HUB_ANTIGRAVITY_PROJECT"
 MAX_DELEGATION_DEPTH = 1
 PEER_EDIT_ENABLE_ENV_VAR = "AGENT_HUB_ENABLE_PEER_EDIT"
 DEFAULT_PRIVATE_ROOT_NAMES = (
@@ -478,6 +480,7 @@ def run_antigravity_peer(
     images: list[str] | None = None,
     timeout_seconds: int = 300,
     delegation_depth: int | None = None,
+    project: str | None = None,
 ) -> dict[str, Any]:
     depth = ensure_depth_allowed(delegation_depth)
     cli = Path(os.environ.get("AGENT_HUB_ANTIGRAVITY_CLI", DEFAULT_ANTIGRAVITY_CLI))
@@ -498,6 +501,13 @@ def run_antigravity_peer(
 
     bounded_timeout = max(30, min(int(timeout_seconds), 1200))
     mode = "plan" if read_only else "accept-edits"
+    resolved_project = (
+        project.strip()
+        if project is not None
+        else os.environ.get(
+            ANTIGRAVITY_PROJECT_ENV_VAR, DEFAULT_ANTIGRAVITY_PROJECT
+        ).strip()
+    )
     cmd = [
         str(cli),
         "-p",
@@ -513,6 +523,9 @@ def run_antigravity_peer(
         cmd.append("--sandbox")
     if session_id and session_id.strip():
         cmd.extend(["--conversation", session_id.strip()])
+    elif resolved_project:
+        # 새 CLI 세션 생성 시 기본 프로젝트(ws_slime)를 명시해 default-cli-project 분산을 줄인다.
+        cmd.extend(["--project", resolved_project])
 
     try:
         proc = subprocess.run(

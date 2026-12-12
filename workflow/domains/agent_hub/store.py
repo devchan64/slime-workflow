@@ -8,9 +8,13 @@ from __future__ import annotations
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import json
+import hashlib
+import re
 from pathlib import Path
 import sqlite3
 from typing import Any
+
+from .message_contract import validate_message_body, format_system_message
 
 VALID_TASK_MODES = ("review", "discuss", "implement")
 VALID_TASK_STATUSES = ("todo", "in_progress", "review", "blocked", "done", "cancelled")
@@ -100,6 +104,10 @@ class HubStore:
 
     def _init_schema(self) -> None:
         statements = [
+            """CREATE TABLE IF NOT EXISTS agent_hub_message_requests (
+                sender TEXT NOT NULL, request_id TEXT NOT NULL, digest TEXT NOT NULL,
+                message_id INTEGER NOT NULL REFERENCES agent_hub_messages(id),
+                PRIMARY KEY(sender, request_id))""",
             """
             CREATE TABLE IF NOT EXISTS agent_hub_agents (
                 agent_name TEXT PRIMARY KEY,
@@ -446,7 +454,7 @@ class HubStore:
                         task_id, from_agent, to_agent, kind, subject, body, refs_json, created_at
                     ) VALUES (?, ?, 'all', 'info', ?, ?, '[]', ?)
                     """,
-                    (task_id, agent_name, f"태스크 #{task_id} 착수", note.strip(), now),
+                    (task_id, agent_name, f"태스크 #{task_id} 착수", format_system_message(agent_name, "all", note, related=f"task:{task_id}"), now),
                 )
             updated = conn.execute(
                 "SELECT * FROM agent_hub_tasks WHERE id = ?", (task_id,)
@@ -562,7 +570,7 @@ class HubStore:
                         agent_name,
                         handoff_to.strip(),
                         f"[핸드오프] #{task_id} {row['title']}",
-                        "\n".join(body_parts),
+                        format_system_message(agent_name, handoff_to.strip(), "\n".join(body_parts), related=f"task:{task_id}"),
                         json.dumps(merged_files, ensure_ascii=False),
                         now,
                     ),
@@ -599,13 +607,22 @@ class HubStore:
         task_id: int | None = None,
         refs: list[str] | None = None,
         peer_session_id: str = "",
+        request_id: str = "",
     ) -> dict[str, Any]:
         if kind not in VALID_MESSAGE_KINDS:
             raise ValueError(f"kind는 {VALID_MESSAGE_KINDS} 중 하나여야 합니다.")
-        if not body.strip():
-            raise ValueError("body는 비어 있을 수 없습니다.")
+        validate_message_body(body)
+        if request_id and not re.fullmatch(r"[a-zA-Z0-9_-]{8,128}", request_id):
+            raise ValueError("요청 ID 형식 오류")
+        digest = hashlib.sha256(json.dumps([to_agent, body, kind, subject, task_id, refs, peer_session_id], ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
         now = iso_now()
         with self._write_tx() as conn:
+            if request_id:
+                existing = conn.execute("SELECT digest, message_id FROM agent_hub_message_requests WHERE sender=? AND request_id=?", (from_agent, request_id)).fetchone()
+                if existing:
+                    if existing['digest'] != digest:
+                        raise ValueError("같은 요청 ID에 다른 메시지가 전달되었습니다.")
+                    return self._row_to_message(conn.execute("SELECT * FROM agent_hub_messages WHERE id=?", (existing['message_id'],)).fetchone())
             if task_id is not None:
                 exists = conn.execute(
                     "SELECT 1 FROM agent_hub_tasks WHERE id = ?", (task_id,)
@@ -634,6 +651,8 @@ class HubStore:
             row = conn.execute(
                 "SELECT * FROM agent_hub_messages WHERE id = ?", (cursor.lastrowid,)
             ).fetchone()
+            if request_id:
+                conn.execute("INSERT INTO agent_hub_message_requests(sender,request_id,digest,message_id) VALUES(?,?,?,?)", (from_agent, request_id, digest, cursor.lastrowid))
         return self._row_to_message(row)
 
     def read_messages(

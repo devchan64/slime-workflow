@@ -13,6 +13,7 @@ from .peer import (
     resolve_working_dir,
 )
 from .store import HubStore
+from .message_contract import validate_message_body, format_system_message
 
 
 class HubService:
@@ -25,10 +26,10 @@ class HubService:
         delegation_depth: int = 0,
         allow_peer_edit: bool | None = None,
     ):
-        if agent not in ("codex", "antigravity"):
-            raise ValueError("agent는 codex 또는 antigravity여야 합니다.")
+        if agent not in ("codex", "antigravity", "hermes"):
+            raise ValueError("agent는 codex, antigravity 또는 hermes여야 합니다.")
         self.AGENT_NAME = agent
-        self.DEFAULT_PEER = "antigravity" if agent == "codex" else "codex"
+        self.DEFAULT_PEER = {"codex": "antigravity", "antigravity": "codex", "hermes": None}[agent]
         self.WORKSPACE_ROOT = Path(workspace_root).resolve()
         self.delegation_depth = parse_delegation_depth_value(
             delegation_depth, source_label="서비스"
@@ -43,7 +44,11 @@ class HubService:
     def _resolve_target_agent(self, raw: str) -> str:
         cleaned = raw.strip().lower()
         if cleaned in ("", "peer"):
+            if self.DEFAULT_PEER is None:
+                raise ValueError("Hermes는 수신자를 명시해야 합니다.")
             return self.DEFAULT_PEER
+        if cleaned not in ("codex", "antigravity", "hermes", "all"):
+            raise ValueError("지원하지 않는 수신자입니다.")
         return cleaned
 
     def hub_status(self, repo: str = "") -> dict[str, Any]:
@@ -185,9 +190,11 @@ class HubService:
         subject: str = "",
         task_id: int | None = None,
         refs: list[str] | None = None,
+        request_id: str = "",
     ) -> dict[str, Any]:
         """상대 에이전트(또는 'all')에게 핸드오프·검토 요청·질문·결과 메시지를 보낸다. kind: handoff|review_request|review_result|question|info."""
         try:
+            validate_message_body(body)
             target = (
                 "all"
                 if to_agent.strip().lower() == "all"
@@ -201,6 +208,7 @@ class HubService:
                 subject=subject,
                 task_id=task_id,
                 refs=refs,
+                request_id=request_id,
             )
         except (OSError, ValueError) as exc:
             raise ValueError(f"메시지 전송 실패: {exc}") from exc
@@ -325,6 +333,10 @@ class HubService:
         from .app_chat import app_turn
         return app_turn(self.WORKSPACE_ROOT, session_id, request_id)
 
+    def list_app_chats(self, query: str = "") -> dict:
+        from .app_chat import list_app_chats
+        return list_app_chats(self.WORKSPACE_ROOT, query)
+
     def create_app_chat(self, message: str, title: str) -> dict:
         from .app_chat import create_app_chat
         ensure_depth_allowed(self.delegation_depth)
@@ -343,6 +355,8 @@ class HubService:
             raise ValueError("message는 비어 있을 수 없습니다.")
         try:
             ensure_depth_allowed(self.delegation_depth)
+            if self.DEFAULT_PEER is None:
+                raise ValueError("Hermes는 직접 CLI 피어를 호출할 수 없습니다. 보드 메시지를 사용하세요.")
             target_dir = resolve_working_dir(
                 working_dir,
                 self.WORKSPACE_ROOT,
@@ -353,7 +367,12 @@ class HubService:
                 to_agent=self.DEFAULT_PEER,
                 kind="question",
                 subject="[CLI 대화 질문]",
-                body=message.strip(),
+                body=format_system_message(
+                    self.AGENT_NAME,
+                    self.DEFAULT_PEER,
+                    message,
+                    session=session_id.strip(),
+                ),
                 peer_session_id=session_id.strip(),
             )
             try:
@@ -387,7 +406,7 @@ class HubService:
                 to_agent=self.AGENT_NAME,
                 kind="info",
                 subject=f"[CLI 대화 답변] 질문 #{question['id']}",
-                body=result["response"],
+                body=format_system_message(self.DEFAULT_PEER, self.AGENT_NAME, result["response"], related=f"message:{question['id']}", session=result["session_id"], reply=True),
                 refs=[f"message:{question['id']}"],
                 peer_session_id=result["session_id"],
             )
@@ -414,6 +433,8 @@ class HubService:
             raise ValueError("prompt는 비어 있을 수 없습니다.")
         try:
             ensure_depth_allowed(self.delegation_depth)
+            if self.DEFAULT_PEER is None:
+                raise ValueError("Hermes는 직접 CLI 피어를 호출할 수 없습니다. 보드 메시지를 사용하세요.")
             target_dir = resolve_working_dir(
                 working_dir,
                 self.WORKSPACE_ROOT,
@@ -445,7 +466,7 @@ class HubService:
                     to_agent=self.AGENT_NAME,
                     kind="review_result",
                     subject=f"[즉시 검토 응답] {target_dir.name}",
-                    body=result["response"] or "(빈 응답)",
+                    body=format_system_message(self.DEFAULT_PEER, self.AGENT_NAME, result["response"] or "(빈 응답)", session=result["session_id"]),
                     task_id=task_id,
                     peer_session_id=result["session_id"],
                 )
@@ -485,6 +506,8 @@ class HubService:
             )
         try:
             ensure_depth_allowed(self.delegation_depth)
+            if self.DEFAULT_PEER is None:
+                raise ValueError("Hermes는 직접 CLI 피어를 호출할 수 없습니다. 보드 메시지를 사용하세요.")
             target_dir = resolve_working_dir(
                 working_dir,
                 self.WORKSPACE_ROOT,
@@ -535,7 +558,7 @@ class HubService:
                     to_agent=self.AGENT_NAME,
                     kind="handoff",
                     subject=f"[구현 위임 완료] {target_dir.name}",
-                    body=result["response"] or "(빈 응답)",
+                    body=format_system_message(self.DEFAULT_PEER, self.AGENT_NAME, result["response"] or "(빈 응답)", session=result["session_id"]),
                     task_id=task_id,
                     refs=result.get("git_status_after", []),
                     peer_session_id=result["session_id"],
