@@ -79,7 +79,7 @@ def read_worker_group_rss_kib(current_worker_identifier):
     return current_total_rss
 
 
-def monitor_animate_host_memory(current_worker_process, current_stop_event, current_guard_result, current_include_group=False, current_terminate_callback=None, current_swap_aware=False):
+def monitor_animate_host_memory(current_worker_process, current_stop_event, current_guard_result, current_include_group=False, current_terminate_callback=None, current_swap_aware=False, low_swap_reserve_kib=HOST_MEMORY_RESERVE_KIB):
     """시스템 RAM 부족 시 해당 작업 프로세스 그룹만 종료한다."""
     current_next_report = 0.0
     while not current_stop_event.is_set() and current_worker_process.poll() is None:
@@ -90,8 +90,7 @@ def monitor_animate_host_memory(current_worker_process, current_stop_event, curr
             current_swap_free_kib = None
             if current_swap_aware:
                 current_swap_free_kib = read_memory_field_kib('/proc/meminfo', 'SwapFree')
-                if current_swap_free_kib >= 2 * 1024 * 1024:
-                    current_reserve_kib = 3 * 1024 * 1024
+                current_reserve_kib = 3 * 1024 * 1024 if current_swap_free_kib >= 2 * 1024 * 1024 else low_swap_reserve_kib
             current_host_read_complete = True
             if current_include_group:
                 # /proc 항목은 프로세스 생성·종료 중 잠시 불완전할 수 있다.
@@ -108,7 +107,7 @@ def monitor_animate_host_memory(current_worker_process, current_stop_event, curr
                         current_available_kib = read_memory_field_kib('/proc/meminfo', 'MemAvailable')
                         if current_swap_aware:
                             current_swap_free_kib = read_memory_field_kib('/proc/meminfo', 'SwapFree')
-                            current_reserve_kib = (3 if current_swap_free_kib >= 2 * 1024 * 1024 else 6) * 1024 * 1024
+                            current_reserve_kib = 3 * 1024 * 1024 if current_swap_free_kib >= 2 * 1024 * 1024 else low_swap_reserve_kib
                         if current_available_kib < current_reserve_kib:
                             raise ValueError(f'프로세스 메모리 재확인 중 시스템 여유 부족: {current_available_kib // 1024} MiB (기준 {current_reserve_kib // 1024} MiB)')
             else:
@@ -162,11 +161,11 @@ def monitor_animate_host_memory(current_worker_process, current_stop_event, curr
         return
 
 
-def start_animate_memory_guard(current_worker_process, current_include_group=False, current_terminate_callback=None, current_swap_aware=False):
+def start_animate_memory_guard(current_worker_process, current_include_group=False, current_terminate_callback=None, current_swap_aware=False, low_swap_reserve_kib=HOST_MEMORY_RESERVE_KIB):
     """GPU 조회가 지연되어도 RAM 감시가 독립적으로 진행되게 한다."""
     current_stop_event = threading.Event()
     current_guard_result = {}
     current_guard_thread = threading.Thread(target=monitor_animate_host_memory,
-        args=(current_worker_process, current_stop_event, current_guard_result, current_include_group, current_terminate_callback, current_swap_aware), daemon=True)
+        args=(current_worker_process, current_stop_event, current_guard_result, current_include_group, current_terminate_callback, current_swap_aware, low_swap_reserve_kib), daemon=True)
     current_guard_thread.start()
     return current_stop_event, current_guard_thread, current_guard_result

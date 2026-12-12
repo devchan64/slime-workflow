@@ -1151,7 +1151,10 @@ def execute_locked_generation(generation_job_path):
                     current_terminate_callback=lambda:signal.pidfd_send_signal(hermes_worker_pid_descriptor,signal.SIGKILL,None,HERMES_PIDFD_GROUP_FLAG))
             elif generation_command_record['service']=='writer-agent' and generation_command_record['command'][1:3]==['-m','generators.writer_agent.jobs']:
                 current_memory_guard = start_animate_memory_guard(generation_worker_process, current_include_group=True)
-            elif generation_command_record['service'] in ('minimax-h3-experiment','minimax-h3-i2v','minimax-h3-ref2va','minimax-h3-image'):
+            elif generation_command_record['service'] == 'minimax-h3-i2v':
+                current_memory_guard = start_animate_memory_guard(generation_worker_process, current_include_group=True,
+                    current_swap_aware=True, low_swap_reserve_kib=3 * 1024 * 1024)
+            elif generation_command_record['service'] in ('minimax-h3-experiment','minimax-h3-ref2va','minimax-h3-image'):
                 current_memory_guard = start_animate_memory_guard(generation_worker_process, current_include_group=True, current_swap_aware=True)
             elif len(generation_command_record['command'])>1 and Path(generation_command_record['command'][1]).resolve()==WORKFLOW_ROOT_DIRECTORY/'generators/kimodo/migraphx_build_worker.py':
                 current_memory_guard = start_animate_memory_guard(generation_worker_process, current_include_group=True)
