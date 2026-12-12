@@ -158,6 +158,43 @@ class MapReviewSourceAlignmentTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'에셋 원본과 다릅니다'):
                 read_city_editor_snapshot({'map':'stonewarm'})
 
+    def test_editor_rejects_source_changed_during_final_bundle_check(self):
+        """검수 도중 바뀐 파일을 이전 초안의 원본으로 반환하지 않는다."""
+        import hashlib
+        import os
+        from workflow.domains.map_assets import city_editor, map_editor
+        with TemporaryDirectory() as current_directory_name:
+            current_asset_root=Path(current_directory_name)
+            current_documents={}
+            for current_relative_path in ('field_tiles/test.yaml','terrain/maps/test.yaml',
+                                          'city_layouts/test.yaml','sprite-display-properties.yaml'):
+                current_document={'managementId':current_relative_path,'data':{}}
+                current_path=current_asset_root/'assets/maps'/current_relative_path
+                current_path.parent.mkdir(parents=True,exist_ok=True)
+                current_path.write_text(yaml.safe_dump(current_document))
+                current_documents[current_relative_path]=current_document
+            current_bundle={'generation':1,'revisions':{name:1 for name in current_documents},'documents':current_documents}
+            def resolve_current_source(current_relative_path,current_root_value,current_records_value,current_prefix_value):
+                current_path=current_root_value/current_relative_path
+                return current_path,{'sha256':hashlib.sha256(current_path.read_bytes()).hexdigest()}
+            current_mutated_path=current_asset_root/'assets/maps/sprite-display-properties.yaml'
+            def change_source_during_validation(_bundle):
+                current_mutated_path.write_text('managementId: changed\ndata: {}\n')
+            for current_kind in ('field','city'):
+                current_mutated_path.write_text(yaml.safe_dump(current_documents['sprite-display-properties.yaml']))
+                with self.subTest(kind=current_kind),patch.dict(os.environ,{'SLIME_CONTENT_STORAGE':'database'}), \
+                     patch('workflow.common.map_tile_assets.load_registered_tiles',return_value=(current_asset_root,{})), \
+                     patch('workflow.common.map_tile_assets.resolve_registered_asset',side_effect=resolve_current_source), \
+                     patch.object(map_editor,'load_registered_tiles',return_value=(current_asset_root,{})), \
+                     patch.object(map_editor,'resolve_registered_asset',side_effect=resolve_current_source), \
+                     patch('workflow.domains.map_assets.database_client.execute_content_api_request',return_value=current_bundle), \
+                     patch('workflow.common.map_asset_sources.validate_review_bundle_map_sources',side_effect=change_source_during_validation):
+                    with self.assertRaisesRegex(ValueError,'읽는 중 변경'):
+                        if current_kind=='field':
+                            map_editor.read_map_editor_snapshot('test')
+                        else:
+                            city_editor.read_validated_city_editor_sources(current_bundle,'city_layouts/test.yaml')
+
     def test_database_editor_auxiliary_data_uses_registered_source(self):
         import copy
         import os

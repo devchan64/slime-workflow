@@ -41,7 +41,6 @@ def read_map_editor_snapshot(current_map_identifier):
         from urllib.parse import urlencode
         current_database_bundle=execute_content_api_request('GET','/internal/v1/content/review-bundle?'+urlencode({'map':current_map_identifier}))
         from workflow.common.map_asset_sources import UniqueMapSourceLoader, validate_review_bundle_map_sources
-        validate_review_bundle_map_sources(current_database_bundle)
         current_relative_documents=[f'field_tiles/{current_map_identifier}.yaml',f'terrain/maps/{current_map_identifier}.yaml']
         current_registered_sources=[resolve_registered_asset('assets/maps/'+current_relative_path,current_asset_root,current_asset_records,'assets/maps') for current_relative_path in current_relative_documents]
         current_source_paths=[current_source_path for current_source_path,current_source_record in current_registered_sources]
@@ -56,7 +55,10 @@ def read_map_editor_snapshot(current_map_identifier):
         for current_relative_path,current_document_value in zip(current_relative_documents,current_documents):
             if json.dumps(current_document_value,sort_keys=True,ensure_ascii=False,allow_nan=False,separators=(',',':'))!=json.dumps(current_database_bundle['documents'][current_relative_path],sort_keys=True,ensure_ascii=False,allow_nan=False,separators=(',',':')):
                 raise ValueError('DB 맵 편집 문서가 에셋 원본과 다릅니다: '+current_relative_path)
+        # 공용 검증은 자체적으로 원장과 잠금을 전후 비교한다. 그 뒤 앞서 읽은 바이트도 대조한다.
         validate_review_bundle_map_sources(current_database_bundle)
+        if any(current_source_path.read_bytes()!=current_source_content for current_source_path,current_source_content in current_source_bytes.items()):
+            raise ValueError('맵 편집 원본이 읽는 중 변경되었습니다.')
         current_revision_hash=json.dumps({'generation':current_database_bundle['generation'],'revisions':{current_relative_path:current_database_bundle['revisions'][current_relative_path] for current_relative_path in current_relative_documents},'asset_sha256':{current_source_path.relative_to(current_asset_root/'assets/maps').as_posix():hashlib.sha256(current_bytes_value).hexdigest() for current_source_path,current_bytes_value in current_source_bytes.items()}},sort_keys=True)
         return current_asset_root,current_source_paths,current_documents,current_source_bytes,current_revision_hash
     current_relative_paths=[f'assets/maps/field_tiles/{current_map_identifier}.yaml',f'assets/maps/terrain/maps/{current_map_identifier}.yaml']
@@ -311,7 +313,6 @@ def read_map_editor_source_data(current_asset_root,current_relative_path):
         from workflow.common.map_asset_sources import UniqueMapSourceLoader, validate_review_bundle_map_sources
         current_database_document=execute_content_api_request('GET','/internal/v1/content/map-document?'+urlencode({'path':current_relative_path}))
         current_database_bundle={'documents':{current_relative_path:current_database_document}}
-        validate_review_bundle_map_sources(current_database_bundle)
         current_registered_root,current_registered_records=load_registered_tiles()
         if Path(current_asset_root).resolve()!=current_registered_root.resolve():raise ValueError('맵 편집 에셋 저장소가 변경되었습니다.')
         current_source_path,current_source_record=resolve_registered_asset('assets/maps/'+current_relative_path,current_registered_root,current_registered_records,'assets/maps')
@@ -320,7 +321,10 @@ def read_map_editor_source_data(current_asset_root,current_relative_path):
         current_source_document=yaml.load(current_source_bytes,Loader=UniqueMapSourceLoader)
         if json.dumps(current_source_document,sort_keys=True,ensure_ascii=False,allow_nan=False,separators=(',',':'))!=json.dumps(current_database_document,sort_keys=True,ensure_ascii=False,allow_nan=False,separators=(',',':')):
             raise ValueError('DB 맵 편집 문서가 에셋 원본과 다릅니다: '+current_relative_path)
+        # 공용 검증 후 실제로 읽은 원본도 바뀌지 않았는지 확인한다.
         validate_review_bundle_map_sources(current_database_bundle)
+        if current_source_path.read_bytes()!=current_source_bytes:
+            raise ValueError('맵 편집 원본이 읽는 중 변경되었습니다.')
         return current_source_document['data']
     return load_unique_yaml_document(current_asset_root/'assets/maps'/current_relative_path)['data']
 

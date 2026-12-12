@@ -17,21 +17,25 @@ def read_validated_city_editor_sources(current_database_bundle,current_document_
     import yaml
     from workflow.common.map_asset_sources import UniqueMapSourceLoader, validate_review_bundle_map_sources
     from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset
-    validate_review_bundle_map_sources(current_database_bundle)
     current_asset_root,current_asset_records=load_registered_tiles()
     current_source_documents=[]
+    current_original_source_bytes={}
     for current_relative_path in (current_document_path,'sprite-display-properties.yaml'):
         current_source_path,current_source_record=resolve_registered_asset('assets/maps/'+current_relative_path,current_asset_root,current_asset_records,'assets/maps')
         current_source_bytes=current_source_path.read_bytes()
         if hashlib.sha256(current_source_bytes).hexdigest()!=current_source_record['sha256']:
             raise ValueError('도시 맵 편집 원본이 읽는 중 변경되었습니다.')
+        current_original_source_bytes[current_source_path]=current_source_bytes
         current_source_document=yaml.load(current_source_bytes,Loader=UniqueMapSourceLoader)
         current_source_json=json.dumps(current_source_document,sort_keys=True,ensure_ascii=False,allow_nan=False,separators=(',',':'))
         current_database_json=json.dumps(current_database_bundle['documents'][current_relative_path],sort_keys=True,ensure_ascii=False,allow_nan=False,separators=(',',':'))
         if current_source_json!=current_database_json:
             raise ValueError('도시 DB 문서가 에셋 원본과 다릅니다: '+current_relative_path)
         current_source_documents.append(current_source_document)
+    # 공용 검증의 전후 일치 확인과 별도로 처음 읽은 바이트의 변경을 확인한다.
     validate_review_bundle_map_sources(current_database_bundle)
+    if any(current_source_path.read_bytes()!=current_source_bytes for current_source_path,current_source_bytes in current_original_source_bytes.items()):
+        raise ValueError('도시 맵 편집 원본이 읽는 중 변경되었습니다.')
     return current_source_documents[0],current_source_documents[1]['data']
 
 
