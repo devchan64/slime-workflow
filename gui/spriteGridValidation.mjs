@@ -18,6 +18,14 @@ export function invalidSpriteFrameRange(first,last,count){
   return issues.first || issues.last;
 }
 
+export function markedGifRange(first,last,count,edge,frame){
+  if(edge==="all")return [1,count];
+  const start=edge==="first" ? frame : Number(first);
+  const end=edge==="last" ? frame : Number(last);
+  // 반대쪽 경계가 비었거나 순서가 뒤집히면 현재 프레임부터 다시 잡는다.
+  return invalidSpriteFrameRange(start,end,count) ? [frame,frame] : [start,end];
+}
+
 const coordinateLimit=16777216;
 const coordinateInput={min:-coordinateLimit,max:coordinateLimit,step:1};
 const dimensionInput={min:1,step:1};

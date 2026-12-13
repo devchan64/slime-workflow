@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {invalidSpriteGrid,invalidSpriteGridCount,invalidSpriteFrameRange,spriteFrameIssue,spriteFrameFieldIssues,spriteOutputSizeIssues,alignedSpriteSizeExceeded,packedSpriteColumnCount} from '../../gui/spriteGridValidation.mjs';
+import {markedGifRange,invalidSpriteGrid,invalidSpriteGridCount,invalidSpriteFrameRange,spriteFrameIssue,spriteFrameFieldIssues,spriteOutputSizeIssues,alignedSpriteSizeExceeded,packedSpriteColumnCount} from '../../gui/spriteGridValidation.mjs';
 
 test('분할 행과 열은 양의 정수이며 셀과 전체 프레임 제한을 지킨다',()=>{
  for(const value of ['',null,0,1.5,129])assert.equal(invalidSpriteGridCount(value),true);
@@ -58,4 +58,14 @@ test('원본 패킹의 열 수는 마지막 줄이 짧아도 복원하고 불규
  assert.equal(packedSpriteColumnCount(frames.slice(0,2)),2);
  assert.equal(packedSpriteColumnCount([...frames.slice(0,2),rect(1,5,2,1)]),undefined);
  assert.equal(packedSpriteColumnCount([rect(0,1,1,1)]),undefined);
+});
+
+test('정지 프레임으로 GIF 양 끝을 지정하고 잘못된 범위는 한 프레임으로 복구한다',()=>{
+  assert.deepEqual(markedGifRange("1","16",16,"first",2),[2,16]);
+  assert.deepEqual(markedGifRange("2","16",16,"last",3),[2,3]);
+  assert.deepEqual(markedGifRange(2,3,16,"first",4),[4,4]);
+  assert.deepEqual(markedGifRange(2,3,16,"last",1),[1,1]);
+  assert.deepEqual(markedGifRange("",3,16,"last",2),[2,2]);
+  assert.deepEqual(markedGifRange(3,3,16,"all"),[1,16]);
+  assert.deepEqual(markedGifRange(1,1,1,"first",1),[1,1]);
 });

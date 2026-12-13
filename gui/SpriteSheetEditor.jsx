@@ -1,7 +1,7 @@
 import GeneratorChangelog from "./GeneratorChangelog.jsx";
 import GeneratorUsage from "./GeneratorUsage.jsx";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
-import {invalidSpriteGridCount,invalidSpriteGrid,invalidSpriteFrameRange,spriteFrameRangeIssues,spriteFrameIssue,spriteFrameInputs,spriteFrameFieldIssues,spriteOutputSizeIssues,alignedSpriteSizeExceeded,packedSpriteColumnCount} from "./spriteGridValidation.mjs";
+import {markedGifRange,invalidSpriteGridCount,invalidSpriteGrid,invalidSpriteFrameRange,spriteFrameRangeIssues,spriteFrameIssue,spriteFrameInputs,spriteFrameFieldIssues,spriteOutputSizeIssues,alignedSpriteSizeExceeded,packedSpriteColumnCount} from "./spriteGridValidation.mjs";
 import SpriteAnchorRestore from "./SpriteAnchorRestore.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 import usePageTitle from "./usePageTitle.js";
@@ -25,7 +25,7 @@ import {linkedSpriteSheet,findLinkedSprite,sheetCategoryNames,sheetSource,sheetC
 const fields=["x","y","width","height","anchorX","anchorY"];
 const labels=["X","Y","너비","높이","앵커 X","앵커 Y"];
 
-function SpritePreview({gameHeight,setGameHeight,rows,image,bounds,fps,original,onEdit,canvas,onReferenceEdit,canvasIssue,setCanvasIssue,restoredFeet}){
+function SpritePreview({gifRange,onGifRange,gameHeight,setGameHeight,rows,image,bounds,fps,original,onEdit,canvas,onReferenceEdit,canvasIssue,setCanvasIssue,restoredFeet}){
   const playbackHelpId=useId(),previewStatusId=useId();
   const [gameSize,setGameSize]=useState(false),[guide,setGuide]=useState(true),[feet,setFeet]=useState(false);
   const [referenceHeight,setReferenceHeight]=useState(original?.runtimeDimensions?.referenceBodyHeight ?? original?.animation?.referenceBodyHeight ?? "");
@@ -83,10 +83,21 @@ function SpritePreview({gameHeight,setGameHeight,rows,image,bounds,fps,original,
     {reference && <p role="status">머리 기준 · {reference.frame}번 프레임 · Y {reference.headY}px · {isSaved ? "저장됨" : original?.metadataSha256 ? "원본 갱신 전" : "미리보기 전용"}</p>}
     <div className="ui-action-row" role="group" aria-label="프레임 재생">
     <button type="button" disabled={hasDraft} onClick={togglePlayback}>{playing?"정지":"재생"}</button>
-    <label className="sprite-frame-slider">정지 프레임 <span aria-hidden="true">{frame}</span><input type="range" min="1" max={rows.length} aria-valuetext={`${frame} / ${rows.length} 프레임`} disabled={playing || hasDraft} aria-describedby={playing ? playbackHelpId : undefined} value={frame}
-      onChange={e=>setFrame(Number(e.target.value))}/></label>
+    <div className="ui-action-row sprite-frame-slider" role="group" aria-label="정지 프레임">
+      <GalleryIconButton icon="previous" label="이전 프레임" disabled={playing || hasDraft || frame<=1} onClick={()=>setFrame(frame-1)}/>
+      <input type="range" aria-label="정지 프레임" min="1" max={rows.length} aria-valuetext={`${frame} / ${rows.length} 프레임`} disabled={playing || hasDraft} aria-describedby={playing ? playbackHelpId : undefined} value={frame}
+      onChange={e=>setFrame(Number(e.target.value))}/>
+      <GalleryIconButton icon="next" label="다음 프레임" disabled={playing || hasDraft || frame>=rows.length} onClick={()=>setFrame(frame+1)}/>
+      <span aria-hidden="true">{playing ? "재생 중" : frame+" / "+rows.length}</span>
+    </div>
     {original?.animation?.clips?.length>0 && <label>검수 동작<select disabled={hasDraft} value={clip} onChange={e=>selectClip(e.target.value)}>
       <option value="">전체 시트</option>{original.animation.clips.map(item=><option key={item.clipId} value={item.clipId}>{item.action} · {item.direction}</option>)}</select></label>}
+    </div>
+    <div className="ui-action-row" role="group" aria-label="미리보기에서 GIF 범위 지정">
+      <span role="status">{gifRange}</span>
+      <button type="button" disabled={playing || hasDraft} onClick={()=>onGifRange("first",frame)}>현재부터</button>
+      <button type="button" disabled={playing || hasDraft} onClick={()=>onGifRange("last",frame)}>현재까지</button>
+      <button type="button" onClick={()=>onGifRange("all")}>전체 범위</button>
     </div>
     <p id={previewStatusId} role="status">{previewStatus}</p>
     {playing && <p id={playbackHelpId} role="status">재생을 정지하면 캔버스 편집과 프레임 선택을 사용할 수 있습니다.</p>}
@@ -213,6 +224,13 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     if(result?.gif)setResult(null);
     setError("");
   }
+  function markGifRange(edge,frame){
+    const [nextFirst,nextLast]=markedGifRange(first,last,rows.length,edge,frame);
+    if(nextFirst===Number(first) && nextLast===Number(last))return;
+    setFirst(nextFirst);
+    setLast(nextLast);
+    clearGifResult();
+  }
   function readBodyReference(){
     if(!original?.metadataSha256)return null;
     const reference=canvas.current?.spriteEditorState?.bodyReference;
@@ -309,7 +327,8 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     <BulkEdit rows={rows} onEdit={editRows}/>
     {original?.animation?.animationId && original.animation.version && <SpriteAnchorRestore original={original} rows={rows}
       onRestore={snapshot=>{editRows(snapshot.rows);setRestoredFeet(snapshot.feet);}}/>}
-    <SpritePreview gameHeight={gameHeight} setGameHeight={value=>{setGameHeight(value);setReview(null);}} restoredFeet={restoredFeet} canvas={canvas} onReferenceEdit={()=>{setReview(null);setResult(null);}} canvasIssue={canvasIssue} setCanvasIssue={setCanvasIssue} onEdit={editRows} rows={rows} image={image} bounds={bounds} fps={fps} original={original}/></div>
+    <SpritePreview gifRange={invalidRange ? "GIF 범위 확인 필요" : `GIF ${first}–${last} · ${Number(last)-Number(first)+1}프레임`} onGifRange={markGifRange}
+      gameHeight={gameHeight} setGameHeight={value=>{setGameHeight(value);setReview(null);}} restoredFeet={restoredFeet} canvas={canvas} onReferenceEdit={()=>{setReview(null);setResult(null);}} canvasIssue={canvasIssue} setCanvasIssue={setCanvasIssue} onEdit={editRows} rows={rows} image={image} bounds={bounds} fps={fps} original={original}/></div>
     <section className="sprite-export ui-control-panel"><h2>내보내기</h2><div className="ui-action-row ui-field-row"><DecimalStepField label="출력 열 수" min={1} max={128} increment={1} inputStep={1}
       value={columns} invalid={invalidOutputColumns} description={invalidOutputColumns ? outputColumnsErrorId : undefined}
       onChange={value=>{setColumns(value);setReview(null);if(result && !result.gif)setResult(null);}}>
@@ -608,7 +627,11 @@ export default function SpriteSheetEditor(){
   function applyChange(change){
     if(change.kind==="select"){
       setLinkNotice("");
-      if(change.path===selected){sheetRegion.current?.focus();return;}
+      if(change.path===selected){
+        setResultsOpen(false);
+        sheetRegion.current?.focus();
+        return;
+      }
       selectionFocus.current=document.activeElement;select(change.path);setResultsOpen(false);return;
     }
     if(change.reset){setQuery("");searchRef.current?.focus();}
