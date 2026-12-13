@@ -11,6 +11,21 @@ from workflow.domains.character_animation import sprite_sheet_editor
 
 
 class SpriteSheetEditorTests(unittest.TestCase):
+    def test_outside_anchor_exports_and_aligns_without_clipping(self):
+        current_stream=BytesIO();Image.new('RGBA',(2,2),'red').save(current_stream,format='PNG')
+        current_payload={'image':base64.b64encode(current_stream.getvalue()).decode(),'frames':[{'x':0,'y':0,'width':2,'height':2,'anchorX':-3,'anchorY':5}],'columns':1}
+        with TemporaryDirectory() as current_directory, patch.object(sprite_sheet_editor,'SPRITE_SHEET_JOB_ROOT',Path(current_directory)):
+            current_plain=execute_management_command('character-animation','sheet-export',current_payload)
+            self.assertEqual(current_plain['coordinates']['frames'][0]['anchor'],{'x':-3,'y':5})
+            current_aligned=execute_management_command('character-animation','sheet-export',{**current_payload,'alignAnchors':True})
+            self.assertEqual(current_aligned['coordinates']['frames'][0]['anchor'],{'x':0,'y':5})
+            with Image.open(BytesIO(base64.b64decode(current_aligned['image']))) as current_image:
+                self.assertEqual(current_image.size,(5,5))
+                self.assertEqual(current_image.getpixel((3,0)),(255,0,0,255))
+            current_gif=execute_management_command('character-animation','sheet-gif',{**current_payload,'fps':6})
+            with Image.open(BytesIO(base64.b64decode(current_gif['gif']))) as current_image:
+                self.assertEqual(current_image.size,(5,5))
+
     def test_anchor_aligned_sheet_preserves_pixels_and_common_anchor(self):
         current_source_image=Image.new('RGBA',(8,4))
         current_source_image.putpixel((1,1),(255,0,0,255))
@@ -87,9 +102,11 @@ class SpriteSheetEditorTests(unittest.TestCase):
             self.assertEqual(current_result['coordinates']['frames'][1]['anchor'],{'x':2.25,'y':2.75})
             self.assertEqual(current_result['coordinates']['frames'][1]['rect'],{'x':4,'y':0,'width':3,'height':3})
             self.assertTrue((current_job_path/'coordinates.json').is_file())
-            current_payload['frames'][0]['anchorX']=5
+            current_payload['frames'][0]['anchorX']=-5
+            current_outside=execute_management_command('character-animation','sheet-export',current_payload)
+            self.assertEqual(current_outside['coordinates']['frames'][0]['anchor']['x'],-5)
+            current_payload['frames'][0]['anchorX']=float('inf')
             with self.assertRaises(ValueError):execute_management_command('character-animation','sheet-export',current_payload)
-            self.assertEqual(len(list(Path(current_directory_name).glob('*/*'))),1)
 
     def test_expanded_frames_pad_transparently_without_neighbor_pixels(self):
         current_source_image=Image.new('RGBA',(8,4),(0,255,0,255))

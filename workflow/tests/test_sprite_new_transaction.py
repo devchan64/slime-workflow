@@ -86,6 +86,12 @@ class SpriteNewTransactionTests(TestCase):
                 with self.assertRaisesRegex(ValueError, '등록'):
                     execute_management_command('character-animation', 'sheet-register', current_request)
                 self.assertEqual(len(yaml.safe_load((current_assets / 'asset-registry.yaml').read_text())['assets']), 3)
+                current_hurt_request = {**current_request, 'action': 'hurt'}
+                current_hurt_result = execute_management_command('character-animation', 'sheet-register', current_hurt_request)
+                current_hurt_animation = json.loads((current_assets / current_hurt_result['metadata']).read_text())
+                self.assertEqual(current_hurt_animation['clips'][0]['action'], 'hurt')
+                self.assertFalse(current_hurt_animation['clips'][0]['loop'])
+                self.assertEqual(len(yaml.safe_load((current_frontend / 'sprite-assets.lock.yaml').read_text())['files']), 6)
 
     def test_registration_rolls_back_all_files_when_registry_write_fails(self):
         import base64

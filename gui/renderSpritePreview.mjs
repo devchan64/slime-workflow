@@ -229,11 +229,11 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
    if(currentEditMode==='머리 기준'){
     currentEditorState.headValues[currentSelectedIndex]=Math.max(0,Math.min(currentDraftRow[3]-1,currentOriginalRow[1]+currentPoint[1]-currentDraftRow[1]));
    }else if(currentEditMode==='배치 앵커'){
-    currentDraftRow[4]=Math.max(0,Math.min(currentDraftRow[2]-1,currentOriginalRow[0]+currentPoint[0]-currentDraftRow[0]));currentDraftRow[5]=Math.max(0,Math.min(currentDraftRow[3]-1,currentOriginalRow[1]+currentPoint[1]-currentDraftRow[1]));
+    currentDraftRow[4]=currentOriginalRow[0]+currentPoint[0]-currentDraftRow[0];currentDraftRow[5]=currentOriginalRow[1]+currentPoint[1]-currentDraftRow[1];
    }else{
     const currentLeft=Math.min(currentDragStart[0],currentPoint[0]),currentTop=Math.min(currentDragStart[1],currentPoint[1]);
     const currentWidth=Math.abs(currentPoint[0]-currentDragStart[0]),currentHeight=Math.abs(currentPoint[1]-currentDragStart[1]);
-    if(currentWidth&&currentHeight){const currentAnchorX=currentDragBackup[0]+currentDragBackup[4],currentAnchorY=currentDragBackup[1]+currentDragBackup[5];currentDraftRow.splice(0,6,currentOriginalRow[0]+currentLeft,currentOriginalRow[1]+currentTop,currentWidth,currentHeight,Math.max(0,Math.min(currentWidth-1,currentAnchorX-currentOriginalRow[0]-currentLeft)),Math.max(0,Math.min(currentHeight-1,currentAnchorY-currentOriginalRow[1]-currentTop)));}
+    if(currentWidth&&currentHeight){const currentAnchorX=currentDragBackup[0]+currentDragBackup[4],currentAnchorY=currentDragBackup[1]+currentDragBackup[5];currentDraftRow.splice(0,6,currentOriginalRow[0]+currentLeft,currentOriginalRow[1]+currentTop,currentWidth,currentHeight,currentAnchorX-currentOriginalRow[0]-currentLeft,currentAnchorY-currentOriginalRow[1]-currentTop);}
    }
    drawCurrentEditorFrame(performance.now());
   };

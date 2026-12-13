@@ -29,7 +29,7 @@ export function markedGifRange(first,last,count,edge,frame){
 const coordinateLimit=16777216;
 const coordinateInput={min:-coordinateLimit,max:coordinateLimit,step:1};
 const dimensionInput={min:1,step:1};
-const anchorInput={min:0,step:"any"};
+const anchorInput={min:-coordinateLimit,max:coordinateLimit,step:"any"};
 export const spriteFrameInputs={
   x:coordinateInput,y:coordinateInput,width:dimensionInput,height:dimensionInput,
   anchorX:anchorInput,anchorY:anchorInput,
@@ -41,7 +41,7 @@ export function spriteFrameFieldIssues(row){
   const issues={};
   for(const key of ['x','y'])if(!Number.isInteger(values[key]) || Math.abs(values[key])>coordinateLimit)issues[key]='좌표는 허용 범위의 정수여야 합니다.';
   for(const key of ['width','height'])if(!Number.isInteger(values[key]) || values[key]<=0)issues[key]='크기는 양의 정수여야 합니다.';
-  for(const [key,dimension] of [['anchorX','width'],['anchorY','height']])if(!Number.isFinite(values[key]) || values[key]<0 || (!issues[dimension] && values[key]>=values[dimension]))issues[key]='앵커는 프레임 크기 안에 있어야 합니다.';
+  for(const key of ['anchorX','anchorY'])if(!Number.isFinite(values[key]) || Math.abs(values[key])>coordinateLimit)issues[key]='앵커는 허용 범위의 유한한 숫자여야 합니다.';
   return issues;
 }
 export function spriteFrameIssue(row){return Object.values(spriteFrameFieldIssues(row))[0] || '';}
@@ -49,8 +49,8 @@ export function spriteFrameIssue(row){return Object.values(spriteFrameFieldIssue
 const sheetPixelLimit=16_777_216;
 
 function spriteAnchorCanvasSize(rows){
-  const canvasWidth=Math.ceil(Math.max(...rows.map(frame=>Number(frame.anchorX))))+Math.ceil(Math.max(...rows.map(frame=>Number(frame.width)-Number(frame.anchorX))));
-  const canvasHeight=Math.ceil(Math.max(...rows.map(frame=>Number(frame.anchorY))))+Math.ceil(Math.max(...rows.map(frame=>Number(frame.height)-Number(frame.anchorY))));
+  const canvasWidth=Math.ceil(Math.max(0,...rows.map(frame=>Number(frame.anchorX))))+Math.ceil(Math.max(0,...rows.map(frame=>Number(frame.width)-Number(frame.anchorX))));
+  const canvasHeight=Math.ceil(Math.max(0,...rows.map(frame=>Number(frame.anchorY))))+Math.ceil(Math.max(0,...rows.map(frame=>Number(frame.height)-Number(frame.anchorY))));
   return {canvasWidth,canvasHeight};
 }
 

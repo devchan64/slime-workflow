@@ -32,7 +32,7 @@ export default (currentFrameRows,currentTargetMode,currentSelectedFrames,current
    const currentTargetRow=currentUpdatedRows[currentIndex];
    currentTargetRow[0]+=currentLeftMargin;currentTargetRow[1]+=currentTopMargin;currentTargetRow[2]-=currentLeftMargin+currentRightMargin;currentTargetRow[3]-=currentTopMargin+currentBottomMargin;
    currentTargetRow[4]+=currentDraftRow[4]-currentOriginalRow[4];currentTargetRow[5]+=currentDraftRow[5]-currentOriginalRow[5];
-   if(currentTargetRow[2]<=0||currentTargetRow[3]<=0||currentTargetRow[4]<0||currentTargetRow[5]<0||currentTargetRow[4]>=currentTargetRow[2]||currentTargetRow[5]>=currentTargetRow[3])throw Error(`${currentIndex+1}번 프레임 범위 오류 · 아무 프레임도 변경하지 않았습니다. 크롭 안으로 앵커를 옮기세요.`);
+   if(currentTargetRow[2]<=0||currentTargetRow[3]<=0||currentTargetRow.slice(4).some(value=>!Number.isFinite(value)||Math.abs(value)>16777216))throw Error(`${currentIndex+1}번 프레임 범위 오류 · 적용 후 크롭 ${currentTargetRow[2]}×${currentTargetRow[3]}px, 앵커 (${currentTargetRow[4]}, ${currentTargetRow[5]})px. 아무 프레임도 변경하지 않았습니다. 변경량을 줄이거나 반영 대상을 ‘현재 프레임’으로 바꾸세요.`);
   }
   currentEditorState.undo.push(currentRows);if(currentEditorState.undo.length>30)currentEditorState.undo.shift();
   currentEditorState.expectedSignature=JSON.stringify(currentUpdatedRows);

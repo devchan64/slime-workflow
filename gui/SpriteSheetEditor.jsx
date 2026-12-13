@@ -77,7 +77,7 @@ function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeigh
   const savedReference=original?.runtimeDimensions?.bodyReference;
   const isSaved=reference && savedReference && savedReference.frameId===original.animation?.frames?.[reference.frame-1]?.frameId && savedReference.headY===reference.headY;
   const [previewStatus,setPreviewStatus]=useState("");
-  const [mode,setMode]=useState("크롭"),[target,setTarget]=useState("전체"),[selection,setSelection]=useState([]);
+  const [mode,setMode]=useState("크롭"),[target,setTarget]=useState("현재 프레임"),[selection,setSelection]=useState([]);
   const [notice,setNotice]=useState(null),[revision,refresh]=useState(0);
   function togglePlayback(){
     if(playing)setFrame((canvas.current?.spriteEditorState?.displayedIndex ?? frame-1)+1);
@@ -178,6 +178,7 @@ function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeigh
       <label>반영 대상<select value={target} onChange={e=>{setTarget(e.target.value);setNotice(null);}}>
         <option>현재 프레임</option><option>선택 프레임</option><option>전체</option></select></label>}
       </div>
+      {mode!=="머리 기준" && <p>선택·전체 반영은 현재 프레임의 변경량을 각 대상에 더합니다. 앵커는 크롭 영역 밖에도 지정할 수 있습니다.</p>}
       {showTargets && <FrameTargets count={rows.length} selection={selection} helpId={targetHelpId}
         onChange={next=>{setSelection(next);setNotice(null);}}/>}
       {mode==="머리 기준" && <p role="status">
@@ -270,8 +271,8 @@ function BulkEdit({rows,onEdit}){
     </div>
     <div className="ui-action-row ui-field-row">
     {(mode==="크롭"?[0,1,2,3]:[4,5]).map(i=><DecimalStepField key={i} label={names[i]} unit="px"
-      min={i>=4 ? 0 : undefined} increment={1} inputStep={i>=4 ? "any" : 1} value={values[i]}
-      invalid={values[i]==="" || (i>=4 ? Number(values[i])<0 : !Number.isSafeInteger(Number(values[i])))}
+      min={i>=4 ? -16777216 : undefined} max={i>=4 ? 16777216 : undefined} increment={1} inputStep={i>=4 ? "any" : 1} value={values[i]}
+      invalid={values[i]==="" || (i>=4 ? !Number.isFinite(Number(values[i])) || Math.abs(Number(values[i]))>16777216 : !Number.isSafeInteger(Number(values[i])))}
       onChange={value=>{setValues(values.map((v,j)=>j===i?value:v));setNotice(null);}}/>)}
     </div>
     <div className="ui-action-row"><ActionButton onClick={apply} reasons={[currentNotice ? "" : reason]} disabled={!result.changed}>
@@ -314,13 +315,13 @@ function NewMonsterRegistration({image,rows,frames,bounds,columns,disabled}){
     <fieldset className="ui-control-panel" disabled={busy}><legend className="generator-visually-hidden">몬스터 등록 정보</legend>
     <p>시트·앵커·재생 정보와 등록부·프런트엔드 잠금을 함께 저장합니다. 기존 버전은 덮어쓰지 않습니다.</p>
     <div className="ui-action-row ui-field-row"><label>몬스터 ID<input value={monster} onChange={e=>invalidate(setMonster,e.target.value)} placeholder="slime"/></label>
-    <label>동작<select value={action} onChange={e=>invalidate(setAction,e.target.value)}><option value="idle">대기</option><option value="attack">공격</option></select></label>
+    <label>동작<select value={action} onChange={e=>invalidate(setAction,e.target.value)}><option value="idle">대기</option><option value="attack">공격</option><option value="hurt">피격</option></select></label>
     <label>버전<input value={version} onChange={e=>invalidate(setVersion,e.target.value)}/></label>
     <label>공개 출처<input value={source} onChange={e=>invalidate(setSource,e.target.value)}/></label></div>
     <div className="ui-option-grid"><label><input type="checkbox" checked={rights} onChange={e=>invalidate(setRights,e.target.checked)}/>공개 및 사용 권한을 확인했습니다</label></div>
     {busy ? <p role="status">몬스터 시트를 등록하고 있습니다.</p> : currentReview ?
       <section className="ui-control-panel sprite-update-review" aria-label="몬스터 등록 검토">
-        <p>{monster} · {action==="idle"?"대기":"공격"} · {version} · 8프레임 · 출력 {columns}열 · 출처 {source.trim()}</p>
+        <p>{monster} · {action==="idle"?"대기":action==="hurt"?"피격":"공격"} · {version} · 8프레임 · 출력 {columns}열 · 출처 {source.trim()}</p>
         <div className="ui-action-row">
           <button type="button" data-variant="primary" onClick={register}>등록하기</button>
           <button type="button" onClick={()=>setReview(null)}>검토 취소</button>

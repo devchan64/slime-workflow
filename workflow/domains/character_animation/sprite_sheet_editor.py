@@ -30,10 +30,10 @@ def execute_sprite_gif_export(command_payload_value):
     current_sheet_request = {current_field_name: current_field_value for current_field_name,current_field_value in command_payload_value.items() if current_field_name != 'fps'}
     current_sheet_result = execute_sprite_sheet_export(current_sheet_request)
     current_frame_records = current_sheet_result['coordinates']['frames']
-    current_anchor_left = math.ceil(max(current_frame_record['anchor']['x'] for current_frame_record in current_frame_records))
-    current_anchor_top = math.ceil(max(current_frame_record['anchor']['y'] for current_frame_record in current_frame_records))
-    current_canvas_width = current_anchor_left + math.ceil(max(current_frame_record['rect']['width'] - current_frame_record['anchor']['x'] for current_frame_record in current_frame_records))
-    current_canvas_height = current_anchor_top + math.ceil(max(current_frame_record['rect']['height'] - current_frame_record['anchor']['y'] for current_frame_record in current_frame_records))
+    current_anchor_left = math.ceil(max(0, *(current_frame_record['anchor']['x'] for current_frame_record in current_frame_records)))
+    current_anchor_top = math.ceil(max(0, *(current_frame_record['anchor']['y'] for current_frame_record in current_frame_records)))
+    current_canvas_width = current_anchor_left + math.ceil(max(0, *(current_frame_record['rect']['width'] - current_frame_record['anchor']['x'] for current_frame_record in current_frame_records)))
+    current_canvas_height = current_anchor_top + math.ceil(max(0, *(current_frame_record['rect']['height'] - current_frame_record['anchor']['y'] for current_frame_record in current_frame_records)))
     if current_canvas_width * current_canvas_height * len(current_frame_records) > SPRITE_GIF_PIXEL_BUDGET:
         raise ValueError('GIF 전체 프레임 크기가 허용 범위를 초과합니다.')
     current_sheet_image = Image.open(BytesIO(base64.b64decode(current_sheet_result['image']))).convert('RGBA')
@@ -92,16 +92,16 @@ def execute_sprite_sheet_export(command_payload_value):
         current_left, current_top = current_frame_record['x'], current_frame_record['y']
         current_width, current_height = current_frame_record['width'], current_frame_record['height']
         current_frame_anchor_x, current_frame_anchor_y = current_frame_record['anchorX'], current_frame_record['anchorY']
-        if not (current_width > 0 and current_height > 0 and abs(current_left)<=SPRITE_SHEET_PIXEL_LIMIT and abs(current_top)<=SPRITE_SHEET_PIXEL_LIMIT and 0 <= current_frame_anchor_x < current_width and 0 <= current_frame_anchor_y < current_height):
+        if not (current_width > 0 and current_height > 0 and abs(current_left)<=SPRITE_SHEET_PIXEL_LIMIT and abs(current_top)<=SPRITE_SHEET_PIXEL_LIMIT and abs(current_frame_anchor_x)<=SPRITE_SHEET_PIXEL_LIMIT and abs(current_frame_anchor_y)<=SPRITE_SHEET_PIXEL_LIMIT):
             raise ValueError(f'{current_frame_index+1}번 프레임 크롭 또는 앵커가 원본 범위를 벗어났습니다.')
         current_output_frames.append({'frameId':f'frame.{current_frame_index}','rect':{'x':0,'y':0,'width':current_width,'height':current_height},'anchor':{'x':current_frame_anchor_x,'y':current_frame_anchor_y},'source':current_frame_record})
     if current_align_anchors:
         if any(not float(current_frame_record['anchor'][current_axis_name]).is_integer() for current_frame_record in current_output_frames for current_axis_name in ('x','y')):
             raise ValueError('앵커 정렬 저장은 정수 픽셀 앵커만 지원합니다.')
-        current_common_anchor_x = max(int(current_frame_record['anchor']['x']) for current_frame_record in current_output_frames)
-        current_common_anchor_y = max(int(current_frame_record['anchor']['y']) for current_frame_record in current_output_frames)
-        current_cell_width = current_common_anchor_x + max(current_frame_record['rect']['width']-int(current_frame_record['anchor']['x']) for current_frame_record in current_output_frames)
-        current_cell_height = current_common_anchor_y + max(current_frame_record['rect']['height']-int(current_frame_record['anchor']['y']) for current_frame_record in current_output_frames)
+        current_common_anchor_x = max(0, *(int(current_frame_record['anchor']['x']) for current_frame_record in current_output_frames))
+        current_common_anchor_y = max(0, *(int(current_frame_record['anchor']['y']) for current_frame_record in current_output_frames))
+        current_cell_width = current_common_anchor_x + max(0, *(current_frame_record['rect']['width']-int(current_frame_record['anchor']['x']) for current_frame_record in current_output_frames))
+        current_cell_height = current_common_anchor_y + max(0, *(current_frame_record['rect']['height']-int(current_frame_record['anchor']['y']) for current_frame_record in current_output_frames))
         for current_frame_record in current_output_frames:
             current_frame_record['offset'] = (current_common_anchor_x-int(current_frame_record['anchor']['x']), current_common_anchor_y-int(current_frame_record['anchor']['y']))
             current_frame_record['rect']['width'] = current_cell_width
@@ -195,7 +195,7 @@ def validate_body_reference(reference, frames):
             or type(reference['headY']) not in (int, float) or not math.isfinite(reference['headY'])):
         raise ValueError('머리 기준 메타데이터 형식 오류')
     matches = [frame for frame in frames if frame['frameId'] == reference['frameId']]
-    if len(matches) != 1 or not 0 <= reference['headY'] < matches[0]['anchor']['y'] < matches[0]['rect']['height']:
+    if len(matches) != 1 or not (0 <= reference['headY'] < matches[0]['rect']['height'] and reference['headY'] < matches[0]['anchor']['y']):
         raise ValueError('머리 기준은 배치 앵커보다 위의 프레임 내부여야 합니다.')
 
 
@@ -700,7 +700,7 @@ def register_new_monster_sprite(current_request_record):
     current_source_name = current_request_record['source']
     if not isinstance(current_monster_name, str) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', current_monster_name):
         raise ValueError('몬스터 ID는 영문 소문자·숫자·하이픈만 허용합니다.')
-    if current_action_name not in ('idle', 'attack') or not isinstance(current_version_name, str) or not re.fullmatch(r'v[1-9][0-9]*', current_version_name):
+    if current_action_name not in ('idle', 'attack', 'hurt') or not isinstance(current_version_name, str) or not re.fullmatch(r'v[1-9][0-9]*', current_version_name):
         raise ValueError('동작 또는 버전 형식이 올바르지 않습니다.')
     if not isinstance(current_source_name, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', current_source_name):
         raise ValueError('공개 출처는 영문·숫자·점·하이픈·밑줄로 입력하세요.')

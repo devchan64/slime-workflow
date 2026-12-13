@@ -74,7 +74,7 @@ function SpriteAnchorRestoreForSource({original,rows,onRestore}){
         }
         if(row.anchorX==="" || row.anchorY==="")throw new Error("앵커 좌표를 입력하세요.");
         const anchor={x:Number(row.anchorX),y:Number(row.anchorY)};
-        if(!Number.isFinite(anchor.x) || !Number.isFinite(anchor.y) || anchor.x<0 || anchor.y<0 || anchor.x>=rect.width || anchor.y>=rect.height)throw new Error((index+1)+"번 프레임의 앵커 좌표는 크롭 영역 안의 유한한 숫자여야 합니다.");
+        if(!Number.isFinite(anchor.x) || !Number.isFinite(anchor.y) || Math.abs(anchor.x)>16777216 || Math.abs(anchor.y)>16777216)throw new Error((index+1)+"번 프레임의 앵커 좌표는 허용 범위의 유한한 숫자여야 합니다.");
         return {frameId,rect,direction,image,anchor,points:[anchor]};
       });
       const document={schemaVersion:1,artifactType:"character-animation-anchor-review",coordinateMode:"anchor",

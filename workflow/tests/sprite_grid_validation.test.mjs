@@ -40,15 +40,16 @@ test('GIF 범위는 1부터 전체 프레임까지의 순서 있는 정수다',(
 test('프레임 크롭과 앵커는 서버가 허용하는 형식과 범위를 따른다',()=>{
  const frame={x:0,y:0,width:10,height:20,anchorX:5,anchorY:19};
  assert.equal(spriteFrameIssue(frame),'');
- for(const changed of [{width:0},{x:1.5},{anchorX:10},{anchorY:-1},{height:''}])assert.ok(spriteFrameIssue({...frame,...changed}));
+ for(const changed of [{width:0},{x:1.5},{anchorX:Infinity},{anchorY:16777217},{height:''}])assert.ok(spriteFrameIssue({...frame,...changed}));
 });
 
 
 test('크기 오류는 관련 없는 좌표를 표시하지 않고 유효한 크기에서 앵커 범위를 검사한다',()=>{
  const row={x:0,y:0,width:10,height:20,anchorX:5,anchorY:19};
  assert.deepEqual(Object.keys(spriteFrameFieldIssues({...row,width:0})),['width']);
- assert.deepEqual(Object.keys(spriteFrameFieldIssues({...row,width:5})),['anchorX']);
- assert.deepEqual(Object.keys(spriteFrameFieldIssues({...row,x:1.5,anchorY:20})),['x','anchorY']);
+ assert.deepEqual(Object.keys(spriteFrameFieldIssues({...row,width:5})),[]);
+ assert.deepEqual(Object.keys(spriteFrameFieldIssues({...row,x:1.5,anchorY:20})),['x']);
+ assert.equal(spriteFrameIssue({...row,anchorX:-5,anchorY:30}),'');
 });
 
 test('원본 패킹의 열 수는 마지막 줄이 짧아도 복원하고 불규칙한 배치는 제외한다',()=>{

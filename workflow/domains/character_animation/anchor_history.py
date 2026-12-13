@@ -56,7 +56,8 @@ def validate_anchor_document(document_record_value):
             if not isinstance(point_record_value,dict) or set(point_record_value)!={'x','y'}:raise ValueError('좌표 필드 오류')
             for axis_name_value,size_name_value in [('x','width'),('y','height')]:
                 number_value=point_record_value[axis_name_value]
-                if type(number_value) not in (int,float) or not math.isfinite(number_value) or not 0<=number_value<rect_record_value[size_name_value]:raise ValueError('셀 내부 유한 좌표 필요')
+                if type(number_value) not in (int,float) or not math.isfinite(number_value) or abs(number_value)>16777216:raise ValueError('허용 범위의 유한 좌표 필요')
+                if document_record_value['coordinateMode'] != 'anchor' and point_record_value is not frame_record_value['anchor'] and not 0<=number_value<rect_record_value[size_name_value]:raise ValueError('셀 내부 유한 좌표 필요')
     return document_record_value
 
 def execute_anchor_history_command(operation_command_name,command_payload_value):

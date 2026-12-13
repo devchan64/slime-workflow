@@ -995,7 +995,7 @@ Fun Control 신규 GUI는 처리된 832×480 · 16fps MP4만 입력합니다. GU
 
 ## 스프라이트 시트 편집기
 
-몬스터 전투 액션은 같은 방향의 측면 대기와 측면 공격을 각각 한 시트로 준비한다. 측면 대기는 상대의 공격을 받는 동안에도 사용하는 기본 모션이며 별도의 피격 동작을 지시하거나 제작하지 않는다. 야외필드의 쿼터뷰 대기와 전투용 측면 대기를 구분하고, 쿼터뷰 공격은 전투용으로 채택하지 않는다. 기존 측면 공격은 유지한다. 현재 검색 분류와 등록 기능은 실제 이미지의 측면 여부를 판별하지 않으므로 이미지를 직접 검수한다.
+몬스터 전투 액션은 같은 방향의 공격과 피격을 각각 한 시트로 준비한다. 별도 전투 대기 시트 제작 계획은 철회한다. 슬라임은 두 눈이 보이는 왼쪽 방향을 사용한다. 신규 등록은 대기·공격·피격을 지원하며 게임 재생 연결은 시트별로 적용한다. 검색 분류와 등록 기능은 실제 이미지의 방향을 판별하지 않으므로 이미지를 직접 검수한다.
 
 등록 애니메이션 검수는 이 편집기로 통합한다. 관리 메뉴의 중복 등록 애니메이션 항목은 제거하고 기존 `static-review`의 등록 애니메이션 문서 링크는 편집기로 전환한다. `action=asset:<animationId>`를 보존하여 등록부에서 정확히 일치하는 단일 시트를 불러온다. 여러 시트가 연결되어 있으면 검색 선택을 안내하며 임의 방향을 불러오지 않는다. 맵 등 다른 정적 검수와 기존 서비스 명령·기록 경로는 유지한다. 직접 링크는 `sprite_source=assets|baseline&sprite_path=<등록 상대 경로>`도 지원한다.
 
@@ -1012,7 +1012,7 @@ Fun Control 신규 GUI는 처리된 832×480 · 16fps MP4만 입력합니다. GU
 
 GUI와 CLI는 `character-animation sheet-export`를 공유한다. CLI는 `--payload-file`로 `image`(PNG base64), `frames`(각각 `x`, `y`, `width`, `height`, `anchorX`, `anchorY`), `columns`가 포함된 JSON을 전달한다. 선택 필드 `sourceFrames`는 프레임별 원본 셀 경계 `[x,y,width,height]` 목록이며, 생략하면 전체 이미지 경계를 사용한다. 원본 PNG는 최대 24MB·1600만 픽셀, 프레임은 최대 128개다. 출력은 승인된 에셋에 자동 등록하지 않는다.
 
-몬스터 신규 등록은 `python3 tools/manager.py command character-animation sheet-register --payload-file 요청.json`으로 실행한다. 입력은 `monster`(영문 소문자·숫자·하이픈), `action`(`idle` 또는 `attack`), `version`(`v1` 형식), `source`(공개 가능한 출처 식별자), `rightsConfirmed: true`, `payload`(8프레임 `sheet-export` 입력)다. 이미지·6fps 애니메이션과 출처를 신규 경로에 저장하고 등록부와 프런트엔드 잠금을 갱신한다. 중복 ID·경로는 거절하며 게임의 활성 시트 선택은 별도로 수행한다.
+몬스터 신규 등록은 `python3 tools/manager.py command character-animation sheet-register --payload-file 요청.json`으로 실행한다. 입력은 `monster`(영문 소문자·숫자·하이픈), `action`(`idle`, `attack` 또는 `hurt`), `version`(`v1` 형식), `source`(공개 가능한 출처 식별자), `rightsConfirmed: true`, `payload`(8프레임 `sheet-export` 입력)다. 이미지·6fps 애니메이션과 출처를 신규 경로에 저장하고 등록부와 프런트엔드 잠금을 갱신한다. 중복 ID·경로는 거절하며 게임의 활성 시트 선택은 별도로 수행한다.
 
 편집기의 **에셋 저장소에서 찾기**에서 이름·관리 ID·경로를 검색해 등록 PNG를 원본 입력으로 가져올 수 있다. 검색 대상은 등록부의 캐릭터 애니메이션과 `assets/sprites/`이며 폐기 표시는 제외한다. 선택 시 SHA-256과 저장소 내부 경로를 검증한다. 등록 좌표맵이 있으면 원본 열·행·크롭·앵커를 자동 반영하며 기존 편집 교체에는 확인 단계가 적용된다. 직접 PNG에만 원본 열·행을 지정한다. 공용 명령은 `character-animation sheet-search` (`{"query":"rest"}`)와 `sheet-image` (`{"path":"등록 경로"}`)이며 CLI의 `--payload-file`을 지원한다.
 

@@ -62,7 +62,12 @@ class AnchorHistoryTests(unittest.TestCase):
             history_record_value=execute_management_command('character-animation','anchor-history',{'animation_id':'test.idle','animation_version':'1'})
             self.assertEqual(len(history_record_value['items']),2)
             self.assertEqual(execute_management_command('character-animation','anchor-load',{'id':first_record_value['id']})['document'],document_record_value)
-            for invalid_coordinate_value in [float('nan'),-1,100,True]:
+            outside_document_value=copy.deepcopy(document_record_value)
+            outside_document_value['frames'][0]['anchor']['x']=-1
+            outside_document_value['frames'][0]['points'][0]['x']=-1
+            outside_record_value=execute_management_command('character-animation','anchor-save',{'document':outside_document_value})
+            self.assertEqual(execute_management_command('character-animation','anchor-load',{'id':outside_record_value['id']})['document'],outside_document_value)
+            for invalid_coordinate_value in [float('nan'),16777217,True]:
                 invalid_document_value=copy.deepcopy(document_record_value);invalid_document_value['frames'][0]['anchor']['x']=invalid_coordinate_value
                 with self.assertRaises(ValueError):execute_management_command('character-animation','anchor-save',{'document':invalid_document_value})
             for invalid_version_value in (True, 1.0, '1', None):
@@ -96,10 +101,10 @@ class AnchorHistoryTests(unittest.TestCase):
             directional_document_value['source']['sheets'][0]['direction']='down_left'
             self.assertEqual(anchor_history.validate_anchor_document(directional_document_value),directional_document_value)
             with self.assertRaises(ValueError):execute_management_command('character-animation','anchor-load',{'id':'../outside'})
-            self.assertEqual(len(list(Path(temporary_directory_value).glob('*/*/result.json'))),2)
+            self.assertEqual(len(list(Path(temporary_directory_value).glob('*/*/result.json'))),3)
 
             reset_scope_value={'animation_id':'test.idle','animation_version':'1'}
-            self.assertEqual(execute_management_command('character-animation','anchor-history-reset',reset_scope_value)['cleared'],2)
+            self.assertEqual(execute_management_command('character-animation','anchor-history-reset',reset_scope_value)['cleared'],3)
             self.assertEqual(execute_management_command('character-animation','anchor-history',reset_scope_value)['items'],[])
             self.assertEqual(execute_management_command('character-animation','anchor-load',{'id':first_record_value['id']})['document'],document_record_value)
             execute_management_command('character-animation','anchor-save',{'document':document_record_value})
