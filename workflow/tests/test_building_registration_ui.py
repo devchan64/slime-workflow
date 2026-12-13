@@ -21,7 +21,7 @@ class BuildingRegistrationUiTests(unittest.TestCase):
             identifier = re.search(r'aria-describedby="([^"]+)"', element).group(1)
             self.assertRegex(markup, r'id="'+re.escape(identifier)+r'">[^<]*'+text)
 
-    def test_asset_list_exposes_selected_state(self):
+    def test_asset_list_uses_card_gallery_and_exposes_selected_state(self):
         gui = Path(__file__).resolve().parents[2] / 'gui'
         with tempfile.TemporaryDirectory() as directory:
             bundle = Path(directory) / 'building.cjs'
@@ -30,6 +30,10 @@ class BuildingRegistrationUiTests(unittest.TestCase):
               const assets=[{texture:'town-long-building-v1',maps:[{name:'서점'}]},{texture:'town-other-v1'}];
               process.stdout.write(server.renderToStaticMarkup(React.createElement(List,{assets,selected:assets[0].texture,disabled:false,image:id=>'/image/'+id,onSelect:()=>{}})));"""
             markup = subprocess.check_output(['node', '-e', script, str(bundle)], cwd=gui, text=True, env={**os.environ, 'NODE_PATH':str(gui/'node_modules')})
+        card_container = re.search(r'<div class="([^"]+)"><button type="button" aria-pressed=', markup)
+        self.assertIsNotNone(card_container)
+        self.assertIn('ui-card-gallery', card_container[1].split())
+        self.assertNotIn('ui-option-grid', card_container[1].split())
         self.assertIn('aria-label="건물 카드 갤러리"', markup)
         self.assertIn('placeholder="건물 이름 또는 ID 검색"', markup)
         self.assertIn('aria-label="건물 페이지 이동"', markup)

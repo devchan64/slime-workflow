@@ -35,6 +35,8 @@
   new MutationObserver(records => {
     const changed = new Set();
     for (const record of records) {
+      // Numeric controls resize as their display precision changes.
+      if (record.attributeName === 'style' && !record.target.matches('.number-control,input[type=number]')) continue;
       const parent = record.target.parentElement;
       const group = (record.target.closest?.(selector) || parent?.closest(selector));
       if (group) changed.add(group);
@@ -50,6 +52,6 @@
       }
     }
     changed.forEach(group => { if (group.isConnected) layout(group); });
-  }).observe(document.documentElement, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:['hidden']});
+  }).observe(document.documentElement, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:['hidden','style']});
   document.fonts.addEventListener('loadingdone', () => groups.forEach(layout));
 })();

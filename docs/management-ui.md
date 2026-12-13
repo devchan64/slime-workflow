@@ -79,6 +79,8 @@ Kimodo에서 검수해 온 단일 본문 열을 시작 기준으로 사용한다
 | 이력과 행동 | `gui/GeneratorHistory.jsx`, `gui/GeneratorJobControls.jsx`, `gui/HistoryCleanup.jsx`의 공용 동작을 사용한다. 선택 대상과 행동 순서, 삭제 확인 및 비활성 사유는 이 문서의 생성 이력 규칙을 따른다. |
 | 결과와 기록 | 결과 유형에 맞게 `gui/MediaJobResult.jsx` 또는 `gui/GeneratorJobResult.jsx`를 사용하고, `gui/GeneratorChangelog.jsx`로 해당 생성기의 변경 기록 원문을 표시한다. 작업 이력과 변경 기록은 구분한다. |
 
+목록 조회 화면은 [카드 갤러리 기준](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-history.html#workflow-history)을 따른다. 건물 목록 회귀 검사에서는 조회 결과가 공통 카드 갤러리로 렌더링되는지 확인한다. 같은 화면의 반복 입력과 표시 옵션에는 [균등 블록 기준](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-equal-blocks.html#equal-blocks)을 적용한다.
+
 공용 컴포넌트가 요구 기능을 지원하지 않으면 페이지에 같은 기능을 복제하지 않고 공용 인터페이스를 확장한다. 기존 소비 화면의 동작과 서비스별 입력 검증을 함께 확인한다. React 화면은 `gui/style.css`와 공용 React 컴포넌트를 기준으로 하며, 미전환 독립 HTML은 아래 전역 스타일 계약을 따른다. 과거 Gradio 빌더 이름은 해당 구현의 호환 기준이며 React에서 별도 Gradio UI를 새로 도입하라는 뜻이 아니다.
 
 화면 흐름은 목적 설명 → 입력과 검증 → 생성 확인·상태 → 이력 선택·결과를 기본으로 한다. 생성 전 미리보기가 유용한 화면은 넓은 화면에서 입력 옆에 둘 수 있고, 미리보기가 없거나 긴 모션 검수는 한 열로 구성한다. 좁은 화면은 논리 순서대로 쌓고 가로 넘침을 방지한다. 빈 결과 공간은 예약하지 않는다. 동일 역할의 버튼은 문구와 강조 수준을 통일하고, 오류에는 원인과 다음 조치를 표시한다. 키보드 접근, 보이는 초점, 상태의 텍스트 표현과 보조기기 이름을 유지한다.

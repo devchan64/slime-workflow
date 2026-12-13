@@ -6,6 +6,17 @@ from workflow.common.management_gateway import resolve_management_command
 
 
 class BuildingEditorTest(unittest.TestCase):
+    def test_new_anchors_use_hundredths_and_unchanged_legacy_axes_are_allowed(self):
+        from workflow.domains.map_assets.building_editor import validate_anchor_precision
+        expected = {'anchorX': .49522, 'anchorY': .72408}
+        validate_anchor_precision({'anchorX': .51, 'anchorY': .72408}, expected)
+        validate_anchor_precision({'anchorX': 0, 'anchorY': 16})
+        for key in expected:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                validate_anchor_precision({**expected, key: .375}, expected)
+        with self.assertRaises(ValueError):
+            validate_anchor_precision(expected)
+
     def test_disabled_editing_controls_explain_their_state(self):
         import os, subprocess, tempfile
         from pathlib import Path

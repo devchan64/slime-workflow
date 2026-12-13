@@ -476,6 +476,8 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .building-editor-page :is(.building-properties-form,.building-registration-form) label {display:grid;gap:.3rem;min-width:0}
 .building-editor-page :is(.building-properties-form,.building-registration-form) :is(input,select) {width:100%;min-width:0}
 .building-editor-page :is(.building-properties-form,.building-registration-form) fieldset > button {justify-self:start}
+.building-editor-page .building-property-blocks label > input[type=number] {inline-size:max(44px,calc(var(--number-content-width) + 2rem));max-inline-size:100%}
+.building-property-blocks small {max-inline-size:100%;word-break:keep-all;overflow-wrap:anywhere}
 .building-property-blocks > * {min-width:0;align-content:start}
 .building-editor-page .building-registration-form {margin:0;word-break:keep-all;overflow-wrap:anywhere}
 .building-editor-page .building-registration-form fieldset {padding:0;border:0;margin:0}
@@ -648,9 +650,10 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .ui-control-panel {container:control-panel / inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;overflow-wrap:anywhere}
 .ui-control-panel :is(select,button) {max-width:100%}
 .ratio-input-field {display:grid;gap:8px;min-width:0}
-.number-control {display:grid;grid-template-columns:minmax(0,1fr) repeat(2,var(--control-height));align-items:stretch;min-width:0;max-width:22rem;background:var(--input-bg);border:1px solid var(--control-line);border-radius:8px}
-.number-control .number-value {display:flex;align-items:center;min-width:0;gap:8px;padding-inline-end:8px;color:var(--muted);white-space:nowrap}
-.number-control .number-value input[type=number] {min-width:0;width:100%;min-height:var(--control-height);margin:0;padding:6px 8px;background:transparent;border:0;border-radius:7px 0 0 7px;font-variant-numeric:tabular-nums}
+.number-control {display:grid;grid-template-columns:minmax(0,1fr) repeat(2,var(--control-height));align-items:stretch;min-width:0;inline-size:fit-content;max-inline-size:100%;background:var(--input-bg);border:1px solid var(--control-line);border-radius:8px}
+.number-control .number-value {display:flex;align-items:center;min-width:0;gap:0;color:var(--muted);white-space:nowrap}
+.number-control .number-value input[type=number] {min-width:0;inline-size:max(44px,calc(var(--number-content-width,5ch) + 12px));max-inline-size:100%;min-height:var(--control-height);margin:0;padding:6px;background:transparent;border:0;border-radius:7px 0 0 7px;font-variant-numeric:tabular-nums}
+.number-control .number-value > span {padding-inline-end:6px}
 .number-control button {width:var(--control-height);min-width:0;margin:0;padding:0;border:0;border-inline-start:1px solid var(--control-line);border-radius:0}
 .number-control button:last-child {border-radius:0 7px 7px 0}
 .number-control :focus-visible {position:relative;z-index:1;outline:2px solid var(--accent);outline-offset:0}

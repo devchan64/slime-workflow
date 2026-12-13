@@ -46,6 +46,15 @@ def load_building_editor_catalog(current_request_payload):
     return {'generation':current_generation_number,'assets':current_catalog_rows}
 
 
+def validate_anchor_precision(properties, expected=None):
+    for key in ('anchorX', 'anchorY'):
+        value = properties[key]
+        if expected is not None and value == expected[key]:
+            continue
+        if value != round(value, 2):
+            raise ValueError('건물 앵커는 소수점 이하 두 자리까지 입력하세요.')
+
+
 def validate_building_editor_anchor(current_request_payload):
     if not isinstance(current_request_payload,dict) or set(current_request_payload)!={'texture','generation','expected','properties'}:raise ValueError('건물 ID·세대·기존 앵커·새 앵커가 필요합니다.')
     current_identifier=current_request_payload['texture']
@@ -58,6 +67,7 @@ def validate_building_editor_anchor(current_request_payload):
         if not isinstance(current_value,dict) or set(current_value)-BUILDING_SHADOW_PROPERTY_FIELDS not in ({'anchorX','anchorY'}, {'anchorX','anchorY','displayWidthAdjustment','displayHeightAdjustment'}):raise ValueError('건물 공용 속성 형식 오류')
         if any(type(current_value[k]) not in (int,float) or not math.isfinite(current_value[k]) or not 0<=current_value[k]<=16 for k in ('anchorX','anchorY')):raise ValueError('앵커는 0~16 범위여야 합니다.')
         if any(type(current_value[k]) is not int or not -2048<=current_value[k]<=2048 for k in ('displayWidthAdjustment','displayHeightAdjustment') if k in current_value):raise ValueError('크기 보정은 -2048~2048 정수여야 합니다.')
+    validate_anchor_precision(current_request_payload['properties'], current_request_payload['expected'])
     if current_identifier == 'ward-tower-v1' and any(current_request_payload['properties'].get(current_field_name,0) < -138 for current_field_name in ('displayWidthAdjustment','displayHeightAdjustment')):raise ValueError('결계탑 크기 보정은 -138px 이상이어야 합니다.')
     if type(current_request_payload['generation']) is not int:raise ValueError('세대 오류')
     return current_request_payload
@@ -116,6 +126,7 @@ def execute_building_lifecycle(current_request_payload, current_action_name):
         if current_action_name=='register':
             current_property_values=current_request_payload['properties']
             if not isinstance(current_property_values,dict) or set(current_property_values)!={'anchorX','anchorY'} or any(type(v) not in (int,float) or not math.isfinite(v) or not 0<=v<=16 for v in current_property_values.values()):raise ValueError('앵커는 0~16 범위여야 합니다.')
+            validate_anchor_precision(current_property_values)
             try:current_image_bytes=base64.b64decode(current_request_payload['imageBase64'],validate=True)
             except (binascii.Error,TypeError,ValueError) as current_error:raise ValueError('PNG 입력 형식 오류') from current_error
             if not 0<len(current_image_bytes)<=16*1024*1024:raise ValueError('PNG 크기 제한 초과')
