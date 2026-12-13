@@ -50,22 +50,22 @@ Kimodo에서 검수해 온 단일 본문 열을 시작 기준으로 사용한다
 | 본문 배치 | 단일 열 최대 `56rem`, 좌우 여백 각 `1rem`, 주요 영역 간 간격은 아래 섹션 계층 기준을 따른다. 제목·입력·이력의 바깥 경계를 같은 열에 두고 선택 결과는 해당 이력 안에 둔다. |
 | 제목·글꼴 | 기본 글꼴은 공용 시스템 글꼴을 상속하고 본문 `1rem`, 페이지 제목 `1.5rem`·줄 높이 `1.25`를 사용한다. 상태·버튼·입력의 의미가 같은 경우 공용 컴포넌트의 서체와 크기를 따른다. |
 | 조작 요소 높이 | 공용 `--control-height`(기본 44px)를 한 줄 입력, 버튼, 단일 선택과 생성기 접기 제목의 최소 높이 기준으로 사용한다. 같은 행의 ID 입력과 복사 버튼도 이 기준으로 정렬한다. 문구가 길거나 확대할 때는 내용에 맞춰 높이가 늘어날 수 있다. 체크박스·라디오·범위·파일·색상 입력과 여러 줄 입력·영상 등은 용도에 맞는 자체 크기를 사용한다. |
-| 입력 여백 | 입력 그룹과 라벨의 수치는 [레이아웃별 여백 계약](ui/typography-spacing.md#레이아웃별-여백-계약)을 따른다. 첨부·라디오 등 공용 입력의 내부 규칙은 보존한다. |
+| 입력 여백 | 입력 그룹과 라벨의 수치는 [레이아웃별 여백 계약](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#generator-spacing)을 따른다. 첨부·라디오 등 공용 입력의 내부 규칙은 보존한다. |
 | 상태·행동 | 진행·결과·이력·확인 버튼은 공용 구현을 사용하고 순서·비활성 사유·선택 대상·자동 갱신을 유지한다. 같은 기능을 페이지별 문구나 구현으로 복제하지 않는다. |
 | 반응형·접근성 | 좁은 화면은 같은 논리 순서로 쌓고 가로 넘침 없이 읽혀야 한다. 보이는 초점과 의미 있는 라벨을 유지한다. |
 | 접기·펼치기 | 생성기 화면의 모든 `details > summary`는 1rem·줄 높이 1.5, 최소 높이 `--control-height`, 테두리·배경·기본 방향 표시와 키보드 초점을 제공한다. 펼침 상태의 테두리를 구분하고 상태는 네이티브 `details`로 전달한다. 크기·행간·최소 높이·내부 여백은 `gui/style.css`의 `--generator-disclosure-*` 공용 토큰에서 관리한다. |
 
 #### 생성기 섹션 카드와 접기 계약
 
-[카드와 접기·펼치기 기준](ui/layout-components.md)을 따른다.
+[카드와 접기·펼치기 기준](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-disclosure.html#card-boundary)을 따른다.
 
 #### 섹션 구분·행간 관리 기준
 
-[글자·행간과 레이아웃 여백 기준](ui/typography-spacing.md)을 따른다. 표의 수치는 공통 목표이며 실제 적용 여부는 [적용 현황](ui/adoption-status.md)에서 구분한다.
+[글자·행간과 레이아웃 여백 기준](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#section-spacing)을 따른다. 표의 수치는 공통 목표이며 실제 적용 여부는 [적용 현황](ui/adoption-status.md)에서 구분한다.
 
 ##### 레이아웃별 여백 계약
 
-[레이아웃별 여백 계약](ui/typography-spacing.md#레이아웃별-여백-계약)에서 수치를 관리한다.
+[레이아웃별 여백 계약](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#generator-spacing)에서 수치를 관리한다.
 
 ### 생성기 공통 컴포넌트와 UX 적용 기준
 
@@ -955,7 +955,7 @@ Stable Audio Small SFX의 서비스·메뉴·진입점은 폐기하고 Dasheng-A
 - 검증 상태 (2026-11-12): 확인 영역이 행동 버튼과 같은 선택 이력 패널에 속하는 구조 테스트 통과. 실제 워크플로우 문서의 표시·확인·취소 검증은 미완료이며, 관련 전체 테스트 실행은 완료되지 않아 중단했다. 브라우저 검증 완료로 간주하지 않는다.
 # 테이블 UI 규칙
 
-상태 표시는 [공통 상태 태그 규칙](ui/layout-components.md#공통-상태-태그-규칙)을 따른다.
+상태 표시는 [공통 상태 태그 규칙](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components-feedback.html#status-tags)을 따른다.
 
 - 같은 속성을 가진 항목은 의미 있는 열 제목과 함께 표로 정리한다. 헤더는 `th`와 `scope`를 사용하고 상태는 색상만이 아닌 텍스트로 표시한다.
 - 좁은 패널에서는 중요한 열을 먼저 배치하고 긴 식별자는 필요한 위치에서 줄바꿈한다. 내용을 잘라 숨기지 않으며 상세 열기와 기존 작업 조작을 유지한다.

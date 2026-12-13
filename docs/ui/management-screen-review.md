@@ -1260,7 +1260,7 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 
 ## 검수 기준과 범위
 
-서식은 페이지 제목 18px, 주요 구역 제목 16px를 기준으로 비교했다. 같은 화면 역할을 가진 별칭은 행 수에 포함되므로 경로 건수와 개별 제목 수를 함께 본다. 일반 조작의 최소 높이는 44 CSS px이고, 패널 내부의 독립 스크롤과 문서 전체의 가로 스크롤을 구분했다. [글자·행간 기준](typography-spacing.md) · [레이아웃과 카드 경계](layout-components.md)
+서식은 페이지 제목 18px, 주요 구역 제목 16px를 기준으로 비교했다. 같은 화면 역할을 가진 별칭은 행 수에 포함되므로 경로 건수와 개별 제목 수를 함께 본다. 일반 조작의 최소 높이는 44 CSS px이고, 패널 내부의 독립 스크롤과 문서 전체의 가로 스크롤을 구분했다. [글자·행간 기준](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#section-spacing) · [레이아웃과 카드 경계](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-disclosure.html#card-boundary)
 
 게시본 교체 전후 두 버전에서 게임 UI 문서 2개의 메뉴와 직접 주소를 재조회했다. 두 버전 모두 운영 대화로 이동했다. 소스에 남은 종료 경로는 별도 표에 기록했다. 생성·발송·삭제·원본 덮어쓰기를 수반하는 상태와 기존 기록에서 도달하지 못한 결과는 실측 통계에서 제외한다.
 
