@@ -8,6 +8,6 @@ export default function GenerationReviewActions({busy=false,onCancel,onConfirm,d
     {disabledReason && <p id={reasonId}>{disabledReason}</p>}
     {busy && <p id={busyId} role="status">요청을 접수하고 있습니다. 잠시 기다려 주세요.</p>}
     <button type="button" aria-disabled={busy} aria-describedby={busy ? busyId : undefined} onClick={()=>{if(!busy)onCancel?.();}}>입력 수정</button>
-    <button type="button" aria-disabled={busy || Boolean(disabledReason)} aria-describedby={descriptions} onClick={()=>{if(!busy && !disabledReason)onConfirm?.();}}>{busy ? "접수 중…" : confirmLabel}</button>
+    <button type="button" data-variant="primary" aria-disabled={busy || Boolean(disabledReason)} aria-describedby={descriptions} onClick={()=>{if(!busy && !disabledReason)onConfirm?.();}}>{busy ? "접수 중…" : confirmLabel}</button>
   </div>;
 }

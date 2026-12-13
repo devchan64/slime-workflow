@@ -647,14 +647,32 @@ function readPendingSubmission(raw,session){
   }catch{}
   return null;
 }
+function usePanelDividerDrag(width,direction,resize){
+  const origin=useRef(null);
+  return {
+    onPointerDown(event){
+      if(event.button!==0 || !event.isPrimary)return;
+      event.preventDefault();
+      event.currentTarget.focus();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      origin.current={x:event.clientX,width};
+    },
+    onPointerMove(event){
+      if(origin.current && event.currentTarget.hasPointerCapture(event.pointerId)){
+        resize(origin.current.width+direction*(event.clientX-origin.current.x));
+      }
+    },
+    onLostPointerCapture(){origin.current=null;}
+  };
+}
 function SidePanel({title,subtitle,onClose,onKeyDown,width,minWidth,maxWidth,onResize,hidden=false,children}) {
   const body=useRef(null),heading=useRef(null);
+  const drag=usePanelDividerDrag(width,-1,onResize);
   useEffect(()=>{if(body.current)body.current.scrollTop=0;},[title]);
   useEffect(()=>{if(!hidden && title!=="도구 탐색")heading.current?.focus();},[title,hidden]);
   return <section id="hermes-side-panel" className="fun-drawer" style={hidden?{display:"none"}:undefined} aria-labelledby="hermes-side-panel-title" onKeyDown={onKeyDown}>
     <div className="fun-drawer-divider" role="separator" tabIndex={0} aria-label="오른쪽 패널 너비" aria-describedby="side-panel-resize-help" title="드래그하거나 좌우 화살표로 너비 조절 · Home 최소 · End 최대" aria-controls="hermes-side-panel" aria-orientation="vertical" aria-valuemin={minWidth} aria-valuemax={maxWidth} aria-valuenow={width}
-      onPointerDown={event=>{if(event.button===0){event.preventDefault();event.currentTarget.focus();event.currentTarget.setPointerCapture(event.pointerId);}}}
-      onPointerMove={event=>{if(event.currentTarget.hasPointerCapture(event.pointerId))onResize(event.currentTarget.parentElement.getBoundingClientRect().right-event.clientX);}}
+      {...drag}
       onKeyDown={event=>{const sizes={ArrowLeft:width+16,ArrowRight:width-16,Home:minWidth,End:maxWidth};if(Object.hasOwn(sizes,event.key)){event.preventDefault();event.stopPropagation();onResize(sizes[event.key]);}}}/>
     <span id="side-panel-resize-help" className="generator-visually-hidden">드래그하거나 좌우 화살표로 너비를 조절합니다. Home은 최소, End는 최대 너비입니다.</span>
     <header className="fun-drawer-header"><div><h2 id="hermes-side-panel-title" ref={heading} tabIndex={-1}>{title}</h2><small>{subtitle}</small></div>
@@ -974,6 +992,10 @@ function App() {
   const [viewportWidth,setViewportWidth]=useState(()=>window.innerWidth);
   useEffect(()=>{const update=()=>setViewportWidth(window.innerWidth);window.addEventListener("resize",update);return()=>window.removeEventListener("resize",update);},[]);
   const panelOpen=Boolean(showFunControl || showKimodo || showTools || showGpu || queue || generatorPanel);
+  const overlaySessions=viewportWidth<=700;
+  useEffect(()=>{
+    if(panelOpen && overlaySessions)setFolded(true);
+  },[panelOpen,overlaySessions]);
   const sidebarMax=Math.min(600,Math.floor(viewportWidth*.48),panelOpen && viewportWidth>=1000 ? Math.max(200,viewportWidth-340-320-8) : 600);
   const sidebarActual=Math.min(sidebarWidth,sidebarMax);
   const panelMin=Math.min(260,viewportWidth);
@@ -985,11 +1007,11 @@ function App() {
   function resizeSidebar(width){
     setSidebarWidth(Math.max(200,Math.min(sidebarMax,Math.round(width))));
   }
+  const sidebarDrag=usePanelDividerDrag(sidebarActual,1,resizeSidebar);
   useEffect(()=>{localStorage.setItem("hermes-session-width",String(sidebarWidth));},[sidebarWidth]);
   return <main className={"hermes-chat"+(folded?" sessions-folded":"")+(panelOpen?" fun-panel-open":"")} style={{"--sessions-width":sidebarActual+"px","--panel-width":panelActual+"px"}}>
     <aside id="hermes-session-list" hidden={folded} aria-label="대화 세션">
       <div className="session-sidebar-heading"><h2>{archived?"보관된 대화":"대화 세션"}</h2><button type="button" disabled={busy} onClick={()=>{select("");setArchived(false);resetSessionList();if(window.innerWidth<=700)closeMobileSessions();}}>+ 새 대화</button><button type="button" className="session-sidebar-close" onClick={closeMobileSessions}>닫기</button></div>
-      <a href="/management/frame/hermes-agent/documents/">문서 작업</a>
       <div className="session-sidebar-tabs" role="group" aria-label="대화 목록 선택"><button type="button" disabled={busy} aria-pressed={!archived} onClick={()=>{if(archived){resetSessionList();setArchived(false);}}}>대화 목록</button><button type="button" disabled={busy} aria-pressed={archived} onClick={()=>{if(!archived){resetSessionList();setArchived(true);}}}>보관함</button></div>
       <form className="session-search" onSubmit={e=>{e.preventDefault();setListRequest({offset:0,query:sessionQuery.trim()});}}>
         <label htmlFor="hermes-session-search">대화 검색</label>
@@ -1013,14 +1035,16 @@ function App() {
     {!folded && <div className="session-divider" role="separator" tabIndex={0} aria-label="세션 목록 너비" aria-describedby="session-resize-help" title="드래그하거나 좌우 화살표로 너비 조절 · Home 최소 · End 최대"
       aria-controls="hermes-session-list" aria-orientation="vertical" aria-valuemin={200} aria-valuemax={sidebarMax}
       aria-valuenow={sidebarActual}
-      onPointerDown={event=>{if(event.button===0){event.preventDefault();event.currentTarget.focus();event.currentTarget.setPointerCapture(event.pointerId);}}}
-      onPointerMove={event=>{if(event.currentTarget.hasPointerCapture(event.pointerId))resizeSidebar(event.clientX-event.currentTarget.parentElement.getBoundingClientRect().left);}}
+      {...sidebarDrag}
       onKeyDown={event=>{
         const current=event.currentTarget.previousElementSibling.getBoundingClientRect().width;
         const widths={ArrowLeft:current-16,ArrowRight:current+16,Home:200,End:600};
         if(Object.hasOwn(widths,event.key)){event.preventDefault();resizeSidebar(widths[event.key]);}
       }}><span id="session-resize-help" className="generator-visually-hidden">드래그하거나 좌우 화살표로 너비를 조절합니다. Home은 최소, End는 최대 너비입니다.</span></div>}
     <article><header><button ref={sessionToggle} aria-controls="hermes-session-list" aria-expanded={!folded} onClick={()=>{
+      if(folded && overlaySessions && panelOpen){
+        setShowTools(false);setShowGpu(false);setShowFunControl(false);setShowKimodo(false);setQueue(null);setGeneratorPanel(null);
+      }
       localStorage.setItem("hermes-session-folded",String(!folded));setFolded(!folded);
     }}>{folded?"세션 목록 펼치기":"세션 목록 접기"}</button><h1>{view.title || "헤르메스와 대화"}</h1></header>
 
@@ -1106,9 +1130,9 @@ function App() {
         <Command.List label="검색 결과">
           {matchedTools.map(tool=><Command.Group className="tool-match" key={tool.id} heading={tool.label}>
             <Command.Item aria-label={tool.label+" · 대화에 추가"} value={tool.id+"/chat"} onSelect={()=>chooseTool(tool.label,tool.id)}>대화에 추가</Command.Item>
-            {session && tool.id==="wan22-fun-control-generator" && <Command.Item aria-label={tool.label+" · 생성 폼 열기"} value={tool.id+"/video-form"} onSelect={openFunFromTools}>생성 폼 열기</Command.Item>}
-            {session && embeddedGenerators[tool.id] && <Command.Item aria-label={tool.label+" · 생성 폼 열기"} value={tool.id+"/generator-form"} onSelect={()=>openGenerator(tool)}>생성 폼 열기</Command.Item>}
-            {session && tool.id==="kimodo-generator" && <Command.Item aria-label={tool.label+" · 생성 폼 열기"} value={tool.id+"/generator-form"} onSelect={()=>openKimodo()}>생성 폼 열기</Command.Item>}
+            {session && tool.id==="wan22-fun-control-generator" && <Command.Item aria-label={tool.label+" · 패널에서 열기"} value={tool.id+"/video-form"} onSelect={openFunFromTools}>패널에서 열기</Command.Item>}
+            {session && embeddedGenerators[tool.id] && <Command.Item aria-label={tool.label+" · 패널에서 열기"} value={tool.id+"/generator-form"} onSelect={()=>openGenerator(tool)}>패널에서 열기</Command.Item>}
+            {session && tool.id==="kimodo-generator" && <Command.Item aria-label={tool.label+" · 패널에서 열기"} value={tool.id+"/generator-form"} onSelect={()=>openKimodo()}>패널에서 열기</Command.Item>}
             {tool.review_path && <Command.Item aria-label={tool.label+" · 화면 열기"} value={tool.id+"/page"} onSelect={()=>location.assign(reviewLink(tool.review_path))}>화면 열기</Command.Item>}
           </Command.Group>)}
         </Command.List>

@@ -222,11 +222,13 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .composer-menu-panel .resident-model-status-panel {width:min(27rem,calc(100vw - 2rem))}
 .composer-token-count {white-space:nowrap;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .composer-token-number {display:inline-block;min-width:6ch;text-align:right}
-.gpu-handoff-history {overflow-wrap:anywhere}
+.gpu-handoff-history {padding-block-start:8px;overflow-wrap:anywhere}
+.gpu-handoff-history > p {word-break:keep-all}
 .gpu-handoff-history .handoff-history-table {width:100%;table-layout:fixed;border-collapse:collapse}
 .gpu-handoff-history .handoff-history-table :is(th,td) {padding:.5rem .3rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .gpu-handoff-history .handoff-history-table th:first-child {width:6rem}
 .gpu-handoff-history .handoff-history-table small {display:block}
+.gpu-handoff-history .handoff-history-table details[open] > summary {margin-block-end:8px}
 .gpu-handoff-history .queue-pagination {margin-top:.6rem}
 .gpu-handoff-history-items {min-width:0;margin:0;padding:0;border:0}
 .gpu-handoff-history > button[aria-disabled="true"] {opacity:.65;cursor:wait}
@@ -1056,6 +1058,8 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 :is(.vace-group-help,.generator-group-help) {font-size:.85rem;color:var(--muted);margin:0 0 .55rem;line-height:1.5}
 :is(.vace-settings-grid,.generator-settings-grid) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:0 .8rem}
 .generator-settings-grid {align-items:start}
+.generator-settings-grid.layered-settings {gap:8px}
+.generator-settings-grid.layered-settings > label {display:grid;gap:4px;margin:0;min-width:0}
 .minimax-settings-grid .minimax-turbo-setting {align-self:end;min-height:var(--control-height,44px);display:flex;align-items:center}
 .minimax-settings-grid .minimax-turbo-setting label {display:flex;align-items:center;gap:.45rem;margin:0}
 .minimax-settings-grid > *, .minimax-motion-grid > * {min-width:0}
@@ -1413,12 +1417,12 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 /* 게임의 보조 조작부와 주요 제출 동작 색상 */
 button, .hermes-chat button { background-color: var(--control); border-color: var(--control-line); }
 input, textarea, select, .hermes-chat input, .hermes-chat textarea, .hermes-chat select { background-color: var(--input-bg); border-color: var(--input-line); color: var(--ink); }
-.action-button button[data-variant="primary"], .hermes-chat .action-button button[data-variant="primary"] {
+:is(.action-button,.generation-review-actions) button[data-variant="primary"], .hermes-chat :is(.action-button,.generation-review-actions) button[data-variant="primary"] {
   background-color: var(--accent);
   color: var(--on-primary);
   border-color: transparent;
 }
-.action-button button[data-variant="primary"]:enabled:hover { filter: brightness(1.1); }
+:is(.action-button,.generation-review-actions) button[data-variant="primary"]:enabled:not([aria-disabled="true"]):hover { filter: brightness(1.1); }
 
 .writer-page h2 { font-size: var(--ui-font-section); line-height: 1.3; }
 

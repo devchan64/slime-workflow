@@ -136,13 +136,15 @@ function LayerInput({inputBox}){
         <ReferenceImageInput label="원본 PNG 한 장 (필수) · 불투명 RGB/RGBA" accept="image/png" maxBytes={3000000} source={file} disabled={locked} onChange={setFile} onCheckingChange={setChecking} onErrorChange={setImageError} onPreviewErrorChange={setPreviewError}/>
         <label>이미지 설명<span className="auto-grow-textarea" data-value={prompt}><textarea required value={prompt} onChange={e=>setPrompt(e.target.value)}/></span></label>
         <PromptWordCount text={prompt} final/>
-        <label>실행 엔진<select value={engine} onChange={e=>setEngine(e.target.value)}><option value="diffusers">Diffusers</option><option value="lightx2v">LightX2V · 실험</option></select></label>
-        {engine==="lightx2v" ? <p>공식 설정 · 레이어 4개 · ROCm 추론 미검증</p> : <label>레이어 수<select value={layers} onChange={e=>setLayers(Number(e.target.value))}>{[2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>}
-        {engine==="diffusers" && <label>추론 스텝<select value={steps} onChange={e=>setSteps(Number(e.target.value))}><option value={10}>10스텝 · 기본</option><option value={20}>20스텝</option><option value={50}>50스텝</option></select></label>}
+        <div className="generator-settings-grid layered-settings">
+          <label>실행 엔진<select value={engine} onChange={e=>setEngine(e.target.value)}><option value="diffusers">Diffusers</option><option value="lightx2v">LightX2V · 실험</option></select></label>
+          {engine==="lightx2v" ? <p>공식 설정 · 레이어 4개 · ROCm 추론 미검증</p> : <label>레이어 수<select value={layers} onChange={e=>setLayers(Number(e.target.value))}>{[2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>}
+          {engine==="diffusers" && <label>추론 스텝<select value={steps} onChange={e=>setSteps(Number(e.target.value))}><option value={10}>10스텝 · 기본</option><option value={20}>20스텝</option><option value={50}>50스텝</option></select></label>}
+        </div>
         <p>640×640 추론 · {effectiveSteps}스텝 · 결과는 원본 크기로 저장</p>
         <label><input type="checkbox" checked={mergeEdges} onChange={e=>setMergeEdges(e.target.checked)}/> 전신 경계 병합본 추가</label>
         <SeedInput value={seed} onChange={setSeed} max={2147483647} error={seedValid ? "" : "0부터 2,147,483,647까지의 정수로 입력하세요."}/>
-        <ActionButton variant="primary" buttonRef={reviewButton} reasons={reasons} onClick={review}>생성 요청 검토</ActionButton>
+        <ActionButton variant={pending ? undefined : "primary"} buttonRef={reviewButton} reasons={reasons} onClick={review}>생성 요청 검토</ActionButton>
       </fieldset></div>
     </GeneratorSectionCard>
     {pending && <section className="fun-request-review" ref={reviewBox} tabIndex={-1} aria-label="생성 요청 확인"><h2>생성 요청 확인</h2>
