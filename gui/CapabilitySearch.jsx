@@ -1,3 +1,5 @@
+import {GalleryList,GalleryListItem} from "./GalleryCard.jsx";
+import GalleryPagination from "./GalleryPagination.jsx";
 import React, {useEffect, useRef, useState} from "react";
 import {untilAborted} from "./managementCommand.js";
 
@@ -53,19 +55,20 @@ export default function CapabilitySearch({search, choose}) {
     {loading && catalog && <p role="status">관리 기능을 다시 조회하고 있습니다.</p>}
     {catalog ? <>
       <p>화면 수신 시각 · {receivedAt?.toLocaleString("ko-KR")}</p>
-      <h3 ref={headingRef} tabIndex={-1}>관리 기능</h3><p>{rows.length}개 검색됨 · {catalog.summary}</p>
-      {rows.length>0 && <p>{safePage+1} / {pageCount} 페이지 · {visibleRows.length}개 표시</p>}
+      <h3 ref={headingRef} tabIndex={-1}>관리 기능</h3><p>{catalog.summary}</p>
+      <GalleryPagination label="관리 기능 페이지 이동" count={`${rows.length}개 검색됨`}
+        range={`${rows.length ? safePage+1 : 0} / ${rows.length ? pageCount : 0} 페이지`}
+        previous={{label:"이전 기능",disabled:safePage===0,onClick:event=>changePage(event,safePage-1)}}
+        next={{label:"다음 기능",disabled:safePage+1>=pageCount,onClick:event=>changePage(event,safePage+1)}}/>
       {rows.length===0 && <p role="status">{catalog.rows.length===0 ? "등록된 관리 기능이 없습니다." : "검색 조건에 맞는 관리 기능이 없습니다. 검색어를 바꾸거나 지워 주세요."}</p>}
-      <ul className="service-registry-list">{visibleRows.map(([label,command,...fields]) => <li key={command}>
+      <GalleryList>{visibleRows.map(([label,command,...fields]) => <GalleryListItem key={command}>
         <button type="button" onClick={() => choose(label,command)}>{label}</button>
         <details><summary>{command}</summary><dl>
           {["연결","입력","영향","GPU","재시도","확인 사항"].map((name,index) =>
             <React.Fragment key={name}><dt>{name}</dt><dd>{fields[index]}</dd></React.Fragment>
           )}
         </dl></details>
-      </li>)}</ul>
-      {safePage>0 && <button type="button" onClick={event=>changePage(event,safePage-1)}>이전 기능</button>}
-      {safePage+1<pageCount && <button type="button" onClick={event=>changePage(event,safePage+1)}>다음 기능</button>}
+      </GalleryListItem>)}</GalleryList>
     </> : !error && <p role="status">관리 기능 조회 중…</p>}
   </section>;
 }

@@ -1,3 +1,4 @@
+import {GalleryList, GalleryListItem} from "./GalleryCard.jsx";
 import React, {useEffect, useId, useRef, useState} from 'react';
 import {managementCommand, untilAborted} from './managementCommand.js';
 import {requestErrorMessage} from './requestError.mjs';
@@ -73,63 +74,63 @@ export default function ModelCatalog({onCompare}) {
       {result.activity && <details><summary>GPU 대기열과 예약 관측</summary>
         <p>조회 시점의 공용 대기열과 예약 기록입니다. 직접 실행한 작업이나 모델 파일 사용 여부는 확인할 수 없으며, 항목이 없어도 정리 가능을 뜻하지 않습니다.</p>
         <p>대기열 · {result.activity.queue?.status === 'available' ? `${result.activity.queue.jobs.length}건` : '확인 불가'} · 예약 기록 · {result.activity.reservations?.status === 'available' ? `${result.activity.reservations.records.length}건${result.activity.reservations.truncated ? ' 이상' : ''}` : '확인 불가'}</p>
-        <ul>{(result.activity.queue?.jobs || []).map(job => <li key={`queue-${job.service}-${job.id}`}>대기 · {job.source_service || job.service} · {job.id} · 실행기 {job.executor_identity === 'verified' ? '확인됨' : '확인 불가'}</li>)}
-          {(result.activity.reservations?.records || []).map((job, index) => <li key={`reservation-${index}`}>예약 기록 · {job.source_service || job.service || '서비스 확인 불가'} · {job.job_id || '작업 확인 불가'} · {job.state === 'recorded' ? '기록됨' : '상태 확인 필요'}</li>)}</ul>
+        <GalleryList>{(result.activity.queue?.jobs || []).map(job => <GalleryListItem key={`queue-${job.service}-${job.id}`}>대기 · {job.source_service || job.service} · {job.id} · 실행기 {job.executor_identity === 'verified' ? '확인됨' : '확인 불가'}</GalleryListItem>)}
+          {(result.activity.reservations?.records || []).map((job, index) => <GalleryListItem key={`reservation-${index}`}>예약 기록 · {job.source_service || job.service || '서비스 확인 불가'} · {job.job_id || '작업 확인 불가'} · {job.state === 'recorded' ? '기록됨' : '상태 확인 필요'}</GalleryListItem>)}</GalleryList>
       </details>}
-      {jobs && <details><summary>최근 백업·검증 작업 {jobs.length}건</summary><p>최근 20건 기준이며 완료는 해시 일치를 뜻하지 않습니다. 복원 시험과 생성기 작업 상태는 여기에 포함되지 않습니다.</p><ul>{jobs.map(job => <li key={job.job_id}>{job.model || '대상 확인 불가'} · {job.operation === 'sync' ? '백업' : '검증'} · {({running: '진행 중', completed: '완료', failed: '실패', interrupted: '중단됨'}[job.status] || '상태 확인 불가')} · {job.started_at || '시각 확인 불가'} {job.model && <button type="button" aria-label={`${job.model} · ${job.job_id} 이 작업의 상태·결과 보기`} onClick={() => onCompare?.(job.model, job.job_id)}>이 작업의 상태·결과 보기</button>}</li>)}</ul></details>}
+      {jobs && <details><summary>최근 백업·검증 작업 {jobs.length}건</summary><p>최근 20건 기준이며 완료는 해시 일치를 뜻하지 않습니다. 복원 시험과 생성기 작업 상태는 여기에 포함되지 않습니다.</p><GalleryList>{jobs.map(job => <GalleryListItem key={job.job_id}>{job.model || '대상 확인 불가'} · {job.operation === 'sync' ? '백업' : '검증'} · {({running: '진행 중', completed: '완료', failed: '실패', interrupted: '중단됨'}[job.status] || '상태 확인 불가')} · {job.started_at || '시각 확인 불가'} {job.model && <button type="button" aria-label={`${job.model} · ${job.job_id} 이 작업의 상태·결과 보기`} onClick={() => onCompare?.(job.model, job.job_id)}>이 작업의 상태·결과 보기</button>}</GalleryListItem>)}</GalleryList></details>}
       <section aria-labelledby="model-cleanup-heading">
         <h3 id="model-cleanup-heading">정리 후보 검토</h3>
         <p>미완료 다운로드, 보존 원본과 동일 내용 관측을 함께 확인합니다. 각 항목에서 관측 용량, 등록된 의존성, 관련 작업, 백업과 복원 기록을 살펴보세요. 서로 겹치는 항목이 있어 용량을 합산하지 않으며 실제 회수 가능 용량은 확인되지 않았습니다.</p>
       <details><summary>모델 백업 범위 밖 실험 가중치 · {result.external_weight_survey ? `${result.external_weight_survey.groups.length}개 경로` : '조사 기록 확인 불가'}</summary>
         <p>아래는 `.model` 밖 로컬 실험·보존 경로의 과거 조사입니다. 현재 모델 백업 대상에 포함되지 않으며 다른 이름의 백업 사본은 확인되지 않았습니다. 100 MiB 초과 지정 확장자의 일반 파일만 포함하므로 전체 크기나 회수 가능 용량이 아닙니다. 하드링크나 공유 블록은 중복 집계될 수 있고 파일 내용과 실제 사용 여부는 확인하지 않았습니다.</p>
-        {result.external_weight_survey ? <><p>조사 시각 {result.external_weight_survey.observed_at} · 조사 오류 {result.external_weight_survey.error_count}건</p><ul>{result.external_weight_survey.groups.map(group => <li key={group.path}><strong>{group.path}</strong> · 조사 파일 {group.files}개 · 당시 논리 크기 {gib(group.logical_bytes)} · 당시 할당 크기 합계 {gib(group.allocated_bytes)}{group.changed > 0 && ` · 조사 중 변경 ${group.changed}개`}{group.error_count > 0 && ` · 조사 오류 ${group.error_count}건, 결과 불완전`} · 백업 및 사용 관계 별도 확인</li>)}</ul></> : <p>조사 기록을 사용할 수 없습니다. 기록 부재는 외부 모델이 없다는 뜻이 아닙니다.</p>}
+        {result.external_weight_survey ? <><p>조사 시각 {result.external_weight_survey.observed_at} · 조사 오류 {result.external_weight_survey.error_count}건</p><GalleryList>{result.external_weight_survey.groups.map(group => <GalleryListItem key={group.path}><strong>{group.path}</strong> · 조사 파일 {group.files}개 · 당시 논리 크기 {gib(group.logical_bytes)} · 당시 할당 크기 합계 {gib(group.allocated_bytes)}{group.changed > 0 && ` · 조사 중 변경 ${group.changed}개`}{group.error_count > 0 && ` · 조사 오류 ${group.error_count}건, 결과 불완전`} · 백업 및 사용 관계 별도 확인</GalleryListItem>)}</GalleryList></> : <p>조사 기록을 사용할 수 없습니다. 기록 부재는 외부 모델이 없다는 뜻이 아닙니다.</p>}
       </details>
       <details><summary>후보별 관측 요약 · {cleanupCandidates(result).length}개 경로</summary>
         <p>서로 다른 조사 시점의 정보를 경로별로 모은 요약입니다. 등록 서비스만 표시하며 직접 실행 중인 작업, 전체 의존성, 삭제 안전성과 실제 회수 가능 용량은 확인되지 않았습니다. 보존 원본의 백업과 복원 기록은 현재 설치본 기준입니다.</p>
         {!result.storage_survey && <p>저장 공간 조사 기록을 확인할 수 없습니다.</p>}
         {!result.duplicate_survey && <p>동일 내용 조사 기록을 확인할 수 없습니다.</p>}
-        <ul>{cleanupCandidates(result).map(candidate => {
+        <GalleryList>{cleanupCandidates(result).map(candidate => {
           const related = relatedActivity(result.activity, candidate.services);
           const matchingJobs = installationJobs(jobs, candidate.target);
           const verification = candidate.target && verificationRecords[candidate.target];
           const duplicateCounts = duplicateObservationCounts(candidate.duplicates);
-          return <li key={`${candidate.path}:${candidate.target || ''}`}><strong>{candidate.path}</strong> · {candidate.reasons.join(', ')}{candidate.current && ` · 현재 설치본 ${candidate.current}`}<br/>
+          return <GalleryListItem key={`${candidate.path}:${candidate.target || ''}`}><strong>{candidate.path}</strong> · {candidate.reasons.join(', ')}{candidate.current && ` · 현재 설치본 ${candidate.current}`}<br/>
             관측 크기 {candidate.partial ? `${gib(candidate.partial.partial_allocated_bytes)} (미완료 확장자 ${candidate.partial.partial_files}개)` : candidate.observation ? `${gib(candidate.observation.allocated_bytes)} (보존 원본)` : '확인 불가'} · 등록 서비스 {candidate.services.join(', ') || '확인되지 않음'}<br/>
             {(candidate.partial || candidate.observation) && <>용량 조사 시각 · {candidate.observation?.observed_at || result.storage_survey?.finished_at || '확인 불가'}{(candidate.observation?.errors || candidate.observation?.changed || candidate.partial?.errors || candidate.partial?.changed || (candidate.partial && (result.storage_survey?.errors || result.storage_survey?.changed))) ? ' · 조사 오류 또는 변경 감지' : ''}<br/></>}
             {result.duplicate_survey ? <>동일 내용 조사 · {result.duplicate_survey.observed_at} · 이 경로의 일치 {duplicateCounts.matches}개, 다름 {duplicateCounts.different}개, 확인 불가 {duplicateCounts.unavailable}개 · 전체 조사 오류 {result.duplicate_survey.error_count}건<br/></> : <>동일 내용 조사 · 확인 불가<br/></>}
             대기 {candidate.services.length && result.activity?.queue?.status === 'available' ? `${related.queued.length}건` : '확인 불가'} · 예약 {candidate.services.length && result.activity?.reservations?.status === 'available' && !result.activity.reservations.truncated ? `${related.reservations.length}건` : '확인 불가'} · 백업 대상 {candidate.target || '확인 불가'} · 완료 스냅샷 {present(candidate.snapshot)} · 최근 20건 중 대상 작업 {jobs && candidate.target ? `${matchingJobs.length}건` : '확인 불가'}<br/>
             최근 검증 기록 · {verification ? <>{verification.status === 'completed' ? verificationSummary(verification.result) || '상세 결과 확인 필요' : ({running:'진행 중', failed:'실패', interrupted:'중단됨'}[verification.status] || '확인 불가')} · {backupTargetLabel(verification.target)} · {verification.finished_at || verification.started_at || '시각 확인 불가'}</> : jobs && candidate.target ? '최근 20건에 없음' : '확인 불가'}<br/>
             과거 복원 기록 · {restoreLabel(candidate.restore)} · 실제 회수 가능 용량 확인 불가
-            {candidate.duplicates.length > 0 && <details><summary>{candidate.path} 조사 파일 상세</summary><ul>{candidate.duplicates.map(item => <li key={item.path}>{item.path} · {({matches:'조사 당시 해시 일치',different:'조사 당시 해시 다름',unavailable:'확인 불가'}[item.state])}{item.via_link && ' · 링크 경유'}</li>)}</ul></details>}
+            {candidate.duplicates.length > 0 && <details><summary>{candidate.path} 조사 파일 상세</summary><GalleryList>{candidate.duplicates.map(item => <GalleryListItem key={item.path}>{item.path} · {({matches:'조사 당시 해시 일치',different:'조사 당시 해시 다름',unavailable:'확인 불가'}[item.state])}{item.via_link && ' · 링크 경유'}</GalleryListItem>)}</GalleryList></details>}
             {candidate.target && <button type="button" aria-label={`${candidate.path} 백업 비교로 이동`} onClick={() => onCompare?.(candidate.target)}>백업 비교로 이동</button>}
-          </li>;
-        })}</ul>
+          </GalleryListItem>;
+        })}</GalleryList>
       </details>
       <details><summary>미완료 다운로드 관측 · {result.storage_survey ? `${partialDownloadCandidates(result.components).length}개 경로` : '조사 기록 확인 불가'}</summary>
         <p>이전 조사에서 확장자로 식별한 파일입니다. 대기열과 예약은 등록 서비스 기준이며 직접 실행한 작업이나 실제 파일 사용 여부는 포함하지 않습니다. 현재 다운로드 진행 여부, 재사용 필요성과 실제 회수 가능 용량은 확인되지 않았습니다. 공유 의존성과 백업·복원 상태를 확인하기 전에는 삭제하지 마세요.</p>
-        {!result.storage_survey ? <p>조사 기록을 사용할 수 없습니다.</p> : <ul>{partialDownloadCandidates(result.components).map(candidate => {
+        {!result.storage_survey ? <p>조사 기록을 사용할 수 없습니다.</p> : <GalleryList>{partialDownloadCandidates(result.components).map(candidate => {
           const activity = relatedActivity(result.activity, candidate.declaration.services);
           const matchingJobs = installationJobs(jobs, candidate.backup_target);
           const prefix = result.partial_prefix_survey?.records.find(item => item.model === candidate.path);
           const full = result.minimax_complete_observation?.files.find(item => item.model === candidate.path);
-          return <li key={`${candidate.declaration.id}:${candidate.path}`}><strong>{candidate.declaration.label}</strong> · {candidate.path} · 미완료 확장자 {candidate.storage_observation.partial_files}개 · 당시 할당 크기 {gib(candidate.storage_observation.partial_allocated_bytes)} · 등록 서비스 {candidate.declaration.services.join(', ') || '확인되지 않음'}<br/>
+          return <GalleryListItem key={`${candidate.declaration.id}:${candidate.path}`}><strong>{candidate.declaration.label}</strong> · {candidate.path} · 미완료 확장자 {candidate.storage_observation.partial_files}개 · 당시 할당 크기 {gib(candidate.storage_observation.partial_allocated_bytes)} · 등록 서비스 {candidate.declaration.services.join(', ') || '확인되지 않음'}<br/>
             관련 서비스 대기 {candidate.declaration.services.length && result.activity?.queue?.status === 'available' ? `${activity.queued.length}건` : '확인 불가'} · 예약 {candidate.declaration.services.length && result.activity?.reservations?.status === 'available' && !result.activity.reservations.truncated ? `${activity.reservations.length}건` : '확인 불가'} · 최근 20건 중 백업·검증 작업 {jobs && candidate.backup_target ? `${matchingJobs.length}건 (진행 중 ${matchingJobs.filter(job => job.status === 'running').length}건)` : '확인 불가'}<br/>
             {prefix && <><br/>앞부분 대조 · {result.partial_prefix_survey.observed_at} · {prefix.status === 'matches' ? `${gib(prefix.prefix_bytes)} 일치` : prefix.status === 'different' ? '내용 다름' : '확인 불가'} · 최종 파일 {prefix.final_path} · 현재 파일 식별 정보 {({matches:'기록과 일치',changed:'변경됨',unavailable:'확인 불가'}[prefix.current_identity] || '확인 불가')} · 전체 해시·삭제 가능 여부는 별도</>}
             {prefix?.partial_path && <details><summary aria-label={`${candidate.path} 대조한 부분 파일 경로`}>대조한 부분 파일 경로</summary><p>{prefix.partial_path}</p></details>}
             {full && <><br/>완성 파일 SHA-256 · {result.minimax_complete_observation.observed_at} · 코드 고정값 {full.matches_pinned ? '일치' : '불일치'} · 백업 당시 기록 {full.matches_recorded_snapshot_hash ? '일치' : '불일치'} · 스냅샷 {full.snapshot_id} · 현재 백업 파일을 다시 읽은 결과는 아님</>}
-            <br/>백업 대상 {candidate.backup_target || '확인 불가'} · 완료 스냅샷 {present(candidate.snapshot_present)} · 과거 복원 기록 {restoreLabel(candidate.restore_record)} {candidate.backup_target && <button type="button" aria-label={`${candidate.path} 미완료 파일의 백업 비교로 이동`} onClick={() => onCompare?.(candidate.backup_target)}>백업 비교로 이동</button>}</li>;
-        })}</ul>}
+            <br/>백업 대상 {candidate.backup_target || '확인 불가'} · 완료 스냅샷 {present(candidate.snapshot_present)} · 과거 복원 기록 {restoreLabel(candidate.restore_record)} {candidate.backup_target && <button type="button" aria-label={`${candidate.path} 미완료 파일의 백업 비교로 이동`} onClick={() => onCompare?.(candidate.backup_target)}>백업 비교로 이동</button>}</GalleryListItem>;
+        })}</GalleryList>}
       </details>
       <details><summary>이관 후 보존 원본 확인</summary>
         <p>되돌리기용 원본입니다. 관측 크기는 회수 가능 용량이나 삭제 가능 판정이 아닙니다. 백업·검증 작업 수는 전체 대상의 최근 20건 중 해당 설치 경로의 기록이며, 상위 폴더나 이전 경로의 기록은 포함하지 않습니다. 복원 기록은 해당 대상의 과거 관측이며 현재 스냅샷의 상태를 보장하지 않습니다. 실제 파일 사용 여부는 확인되지 않았습니다.</p>
-        <ul>{result.components.flatMap(({declaration: item, presence, restore_record: restoreRecord, alternate_installations: alternates = []}) => {
+        <GalleryList>{result.components.flatMap(({declaration: item, presence, restore_record: restoreRecord, alternate_installations: alternates = []}) => {
           const current = presence?.local_present === true && !item.path.includes('/')
             ? {...presence, path: item.path, backup_target: item.path, restore_record: restoreRecord}
             : preferredCurrentInstallation(alternates);
           const activity = relatedActivity(result.activity, item.services);
           const matchingJobs = installationJobs(jobs, current?.backup_target);
           const verification = current && verificationRecords[current.backup_target];
-          return alternates.filter(alt => alt.retained_original).map(alt => <li key={alt.path}>
+          return alternates.filter(alt => alt.retained_original).map(alt => <GalleryListItem key={alt.path}>
             <strong>{item.label}</strong> · 보존 원본 {alt.path} · 관측 할당 크기 {alt.storage_observation ? gib(alt.storage_observation.allocated_bytes) : '확인 불가'} · 관측 시각 {alt.storage_observation?.observed_at || '확인 불가'}{alt.storage_observation?.errors || alt.storage_observation?.changed ? ' · 조사 오류 또는 변경 감지' : ''}<br/>
             이관 기록 · {alt.copy_record?.kind === 'recorded_source_copy_sha256' ? `원본과 복사본 SHA-256 대조 ${alt.copy_record.file_count}개 파일 기록됨 · 현재 일치 여부 별도 확인` : alt.copy_record?.kind === 'recorded_fixed_sha256' ? `고정 SHA-256 ${alt.copy_record.sha256} 기록됨 · 현재 일치 여부 별도 확인` : '복사본 대조 기록 확인 불가'}<br/>
             현재 설치본 {current?.path || '확인 불가'} · 백업 대상 {current?.backup_target || '확인 불가'} · 현재 경로의 기존 백업 {present(current?.backup_present)} · 완료 스냅샷 {present(current?.snapshot_present)} · 서비스 {item.services.join(', ') || '확인되지 않음'}
@@ -138,17 +139,17 @@ export default function ModelCatalog({onCompare}) {
             {matchingJobs.length > 0 && <button type="button" aria-label={`${item.label} · ${current.path} 최근 작업 결과 보기`} onClick={() => onCompare?.(current.backup_target, matchingJobs[0].job_id)}>최근 작업 결과 보기</button>}
             <br/>최근 검증 기록 · {verification ? <>{verification.status === 'completed' ? verificationSummary(verification.result) || '상세 결과 확인 필요' : ({running:'진행 중', failed:'실패', interrupted:'중단됨'}[verification.status] || '확인 불가')} · 대상 {backupTargetLabel(verification.target)} · 시각 {verification.finished_at || verification.started_at || '확인 불가'} · 과거 결과이며 현재 상태는 별도 확인</> : jobs ? '최근 20건에 없음' : '확인 불가'}
             <br/>이 백업 대상의 과거 복원 기록 · {restoreLabel(current?.restore_record)} · 현재 내용 무결성과 추론 성공은 별도 확인
-          </li>);
-        })}</ul>
+          </GalleryListItem>);
+        })}</GalleryList>
       </details>
       {result.duplicate_survey && <details><summary>동일 내용 조사 · {result.duplicate_survey.groups.length}개 그룹</summary>
         <p>조사 시각 {result.duplicate_survey.observed_at} · 조사 오류 {result.duplicate_survey.error_count}건. 스냅샷 기록을 후보로 당시 로컬 파일을 읽은 결과입니다. 서비스와 백업 상태는 카탈로그 조회 시점이며 작업 이력은 최근 20건에 한정됩니다. 대기·예약 관측은 직접 실행한 작업이나 실제 파일 사용 여부를 포함하지 않습니다. 동일 해시 파일을 하나 남겼다고 가정한 논리 크기는 실제 회수 용량이나 삭제 가능성, 공유 호환성을 뜻하지 않습니다.</p>
-        {result.duplicate_survey.groups.map((group, index) => <details key={index}><summary>{group.paths[0]?.path.split('/').pop() || '파일'} · 파일당 {fileSize(group.size)} · {group.paths.length}개 경로</summary><p>조사 당시 서로 다른 파일 {group.distinct_files == null ? '확인 불가' : `${group.distinct_files}개`} · 하나만 남긴다고 가정한 나머지 논리 크기 {group.duplicate_logical_bytes == null ? '확인 불가' : fileSize(group.duplicate_logical_bytes)} · 실제 회수 용량 확인 불가</p><ul>{group.paths.map(path => {
+        {result.duplicate_survey.groups.map((group, index) => <details key={index}><summary>{group.paths[0]?.path.split('/').pop() || '파일'} · 파일당 {fileSize(group.size)} · {group.paths.length}개 경로</summary><p>조사 당시 서로 다른 파일 {group.distinct_files == null ? '확인 불가' : `${group.distinct_files}개`} · 하나만 남긴다고 가정한 나머지 논리 크기 {group.duplicate_logical_bytes == null ? '확인 불가' : fileSize(group.duplicate_logical_bytes)} · 실제 회수 용량 확인 불가</p><GalleryList>{group.paths.map(path => {
           const target = path.path.split('/')[0];
           const matchingJobs = installationJobs(jobs, target);
           const related = relatedActivity(result.activity, path.services || []);
-          return <li key={path.path}>{path.path} · {({matches:'조사 당시 해시 일치',different:'조사 당시 해시 다름',unavailable:'확인 불가'}[path.state])}{path.via_link === true && ' · 링크 경유'} · 등록 서비스 {path.services?.join(', ') || '확인되지 않음'} · 해당 모델 일반 대상의 완료 스냅샷 {present(path.snapshot_present)} · 최근 20건 중 이 대상 작업 {jobs ? `${matchingJobs.length}건` : '확인 불가'} · 등록 서비스 관련 대기 {path.services?.length && result.activity?.queue?.status === 'available' ? `${related.queued.length}건` : '확인 불가'} · 예약 {path.services?.length && result.activity?.reservations?.status === 'available' && !result.activity.reservations.truncated ? `${related.reservations.length}건` : '확인 불가'} · 과거 복원 기록 {restoreLabel(path.restore_record)} {matchingJobs.length > 0 && <button type="button" aria-label={`${path.path} · ${target} 최근 백업 작업 보기`} onClick={() => onCompare?.(target, matchingJobs[0].job_id)}>최근 작업 보기</button>}</li>;
-        })}</ul></details>)}
+          return <GalleryListItem key={path.path}>{path.path} · {({matches:'조사 당시 해시 일치',different:'조사 당시 해시 다름',unavailable:'확인 불가'}[path.state])}{path.via_link === true && ' · 링크 경유'} · 등록 서비스 {path.services?.join(', ') || '확인되지 않음'} · 해당 모델 일반 대상의 완료 스냅샷 {present(path.snapshot_present)} · 최근 20건 중 이 대상 작업 {jobs ? `${matchingJobs.length}건` : '확인 불가'} · 등록 서비스 관련 대기 {path.services?.length && result.activity?.queue?.status === 'available' ? `${related.queued.length}건` : '확인 불가'} · 예약 {path.services?.length && result.activity?.reservations?.status === 'available' && !result.activity.reservations.truncated ? `${related.reservations.length}건` : '확인 불가'} · 과거 복원 기록 {restoreLabel(path.restore_record)} {matchingJobs.length > 0 && <button type="button" aria-label={`${path.path} · ${target} 최근 백업 작업 보기`} onClick={() => onCompare?.(target, matchingJobs[0].job_id)}>최근 작업 보기</button>}</GalleryListItem>;
+        })}</GalleryList></details>)}
       </details>}
       {!result.duplicate_survey && <p>동일 내용 조사 기록을 사용할 수 없습니다. 기록이 없거나 읽을 수 없는 경우이며 중복이 없다는 뜻은 아닙니다.</p>}
       </section>
@@ -162,13 +163,13 @@ export default function ModelCatalog({onCompare}) {
       {query && <button type="button" onClick={() => {setQuery(''); searchRef.current?.focus();}}>카탈로그 검색 지우기</button>}
       <p role="status">검색 결과 {visibleComponents.length}개 / 등록 {result.components.length}개 · 미분류 디렉터리 {result.unclassified.length}개</p>
       {visibleComponents.length===0 && <p>{result.components.length===0 ? '등록된 카탈로그 항목이 없습니다.' : '일치하는 등록 항목이 없습니다. 검색어나 필터를 확인하세요.'}</p>}
-      {visibleComponents.length>0 && <ul>{visibleComponents.map(({declaration: item, declared_version: version, license_status: licenseStatus, presence: state, installation_metadata: installed, restore_record: restoreRecord, storage_observation: storage, observed_links: links, alternate_installations: alternates}) => {
+      {visibleComponents.length>0 && <GalleryList>{visibleComponents.map(({declaration: item, declared_version: version, license_status: licenseStatus, presence: state, installation_metadata: installed, restore_record: restoreRecord, storage_observation: storage, observed_links: links, alternate_installations: alternates}) => {
         const current = preferredCurrentInstallation(alternates);
         const legacy = current && state?.local_present !== true;
         const currentTarget = legacy ? current.backup_target : (!item.path.includes('/') ? item.path : null);
         const matchingJobs = installationJobs(jobs, currentTarget);
         const activity = relatedActivity(result.activity, item.services);
-        return <li key={item.id}>
+        return <GalleryListItem key={item.id}>
         <strong>{item.label}</strong> · {kindLabels[item.kind] || item.kind} · {item.id}<br/>
         {legacy ? <>현재 설치 경로 · {current.path} · 서비스 · {item.services.map(service => service + (item.optional_services?.includes(service) ? ' (선택)' : '')).join(', ') || '확인되지 않음'}<br/>
           백업 대상 {current.backup_target} · 로컬 {present(current.local_present)} · 현재 경로의 기존 백업 {present(current.backup_present)} · 완료 스냅샷 {present(current.snapshot_present)}
@@ -187,22 +188,22 @@ export default function ModelCatalog({onCompare}) {
         <p>이 백업 대상의 과거 복원 기록 · {restoreLabel(legacy ? current?.restore_record : restoreRecord)} · 현재 내용 무결성과 추론 성공은 별도</p>
         {currentTarget && jobs && <p>이 설치 경로의 최근 작업 · {matchingJobs.length ? <>{matchingJobs.length}건 <button type="button" aria-label={`${item.label} · ${currentTarget} 가장 최근 작업 결과 보기`} onClick={() => onCompare?.(currentTarget, matchingJobs[0].job_id)}>가장 최근 작업 결과 보기</button></> : '최근 20건에 없음'} · 다른 경로나 상위 폴더의 작업은 포함하지 않음</p>}
         {storage && <p>이전 조사 · 논리 크기 {gib(storage.logical_bytes)} · 할당 크기 {gib(storage.allocated_bytes)} · 파일 {storage.files}개 · 링크 {storage.links}개 · 오류 {storage.errors}개{storage.partial_files > 0 && <> · 미완료 확장자 파일 {storage.partial_files}개 · 관측 할당 크기 {gib(storage.partial_allocated_bytes)} · 삭제 가능 여부 별도 확인</>}</p>}
-        {links?.length > 0 && <details><summary aria-label={`${item.label} · ${item.path} 조사에서 발견한 관련 링크 ${links.length}개`}>조사에서 발견한 관련 링크 {links.length}개</summary><p>링크와 대상 경로는 조사 당시의 관측값입니다. 폴더를 이동하면 참조가 끊어질 수 있습니다.</p><ul>{links.map(link => <li key={link.path}>{link.path} → {link.resolved} · {({present: '대상 있음', missing: '대상 없음', outside: '모델 루트 밖', unknown: '상태 확인 불가'}[link.status] || '상태 확인 불가')}</li>)}</ul></details>}
+        {links?.length > 0 && <details><summary aria-label={`${item.label} · ${item.path} 조사에서 발견한 관련 링크 ${links.length}개`}>조사에서 발견한 관련 링크 {links.length}개</summary><p>링크와 대상 경로는 조사 당시의 관측값입니다. 폴더를 이동하면 참조가 끊어질 수 있습니다.</p><GalleryList>{links.map(link => <GalleryListItem key={link.path}>{link.path} → {link.resolved} · {({present: '대상 있음', missing: '대상 없음', outside: '모델 루트 밖', unknown: '상태 확인 불가'}[link.status] || '상태 확인 불가')}</GalleryListItem>)}</GalleryList></details>}
         {legacy && current.storage_observation && <p>현재 설치본의 이전 조사 · 할당 크기 {gib(current.storage_observation.allocated_bytes)}</p>}
         {alternates?.filter(alt => !legacy || alt !== current).map(alt => <p key={`${alt.path}:${alt.backup_target || ''}`}>{alt.retained_original ? '별도 보존 원본' : alt.external_cache ? '별도 캐시' : alt.path === item.path || alt.path === current?.path ? '동일 경로의 백업 대상' : '추가 설치본'} · {alt.path} · {alt.retained_original ? <>모델 백업 대상 경로 밖에 보존됨 · 정리 보류{alt.storage_observation && ` · 관측 할당 크기 ${gib(alt.storage_observation.allocated_bytes)} · ${alt.storage_observation.observed_at}${alt.storage_observation.errors || alt.storage_observation.changed ? ' · 조사 오류 또는 변경 감지' : ''}`} · 새 백업과 복원 검증 전에는 보존</> : alt.external_cache ? '모델 백업 대상 경로 밖에 있음' : <>백업 대상 {alt.backup_target} · 로컬 {present(alt.local_present)} · 기존 백업 {present(alt.backup_present)} · 완료 스냅샷 {present(alt.snapshot_present)}{alt.storage_observation && ` · 이전 조사 할당 크기 ${gib(alt.storage_observation.allocated_bytes)}`}{alt.installation_metadata && ` · 설치 매니페스트 ${manifestLabel(alt.installation_metadata.manifest_state)} · 선언 파일 ${fileCount(alt.installation_metadata.declared_file_count)}`} <button type="button" aria-label={`${item.label} · ${alt.path} · 백업 대상 ${alt.backup_target} 이 설치본의 백업 비교로 이동`} onClick={() => onCompare?.(alt.backup_target)}>이 설치본의 백업 비교로 이동</button></>}</p>)}
-      </li>})}</ul>}
+      </GalleryListItem>})}</GalleryList>}
       <details><summary>미분류 디렉터리 {result.unclassified.length}개 보기</summary>
         <p>미분류는 미사용이나 삭제 가능을 뜻하지 않습니다.</p>
-        <ul>{result.unclassified.map(item => <li key={item.name}>{item.name} · {item.partially_classified && '일부 구성요소 등록됨 · '}로컬 {present(item.local_present)} · 기존 백업 {present(item.backup_present)} · 완료 스냅샷 {present(item.snapshot_present)} <button type="button" aria-label={`${item.name} 미분류 대상의 백업 비교로 이동`} onClick={() => onCompare?.(item.name)}>백업 비교로 이동</button></li>)}</ul>
+        <GalleryList>{result.unclassified.map(item => <GalleryListItem key={item.name}>{item.name} · {item.partially_classified && '일부 구성요소 등록됨 · '}로컬 {present(item.local_present)} · 기존 백업 {present(item.backup_present)} · 완료 스냅샷 {present(item.snapshot_present)} <button type="button" aria-label={`${item.name} 미분류 대상의 백업 비교로 이동`} onClick={() => onCompare?.(item.name)}>백업 비교로 이동</button></GalleryListItem>)}</GalleryList>
         {result.storage_survey && <><p>아래 `models/` 하위 항목은 {result.storage_survey.finished_at || '시각 확인 불가'} 조사 기준이며 현재 파일 존재나 사용 여부를 확정하지 않습니다.</p>
-          {!result.nested_survey_available ? <p>이전 `models/` 경로의 하위 조사 정보가 없어 해당 경로의 분류 여부를 확인할 수 없습니다.</p> : result.unclassified_nested?.length ? <ul>{result.unclassified_nested.map(item => <li key={item.path}>{item.path} · 조사 당시 할당 크기 {gib(item.storage_observation.allocated_bytes)} · 파일 {item.storage_observation.files}개</li>)}</ul> : <p>조사된 `models/` 하위 경로 중 별도 미분류 항목이 없습니다.</p>}</>}
+          {!result.nested_survey_available ? <p>이전 `models/` 경로의 하위 조사 정보가 없어 해당 경로의 분류 여부를 확인할 수 없습니다.</p> : result.unclassified_nested?.length ? <GalleryList>{result.unclassified_nested.map(item => <GalleryListItem key={item.path}>{item.path} · 조사 당시 할당 크기 {gib(item.storage_observation.allocated_bytes)} · 파일 {item.storage_observation.files}개</GalleryListItem>)}</GalleryList> : <p>조사된 `models/` 하위 경로 중 별도 미분류 항목이 없습니다.</p>}</>}
       </details>
       {result.surveyed_model_roots?.length > 0 && <details><summary>모델 디렉터리 내부 조사 · {result.surveyed_model_roots.length}개 모델</summary>
         <p>조사 당시 직계 항목입니다. 이 목록만으로 모델의 사용 여부나 삭제 가능 여부를 판단할 수 없습니다. 링크는 대상을 따라 용량을 더하지 않습니다.</p>
         {result.surveyed_model_roots.map(root => {
           const children = (result.surveyed_model_children || []).filter(item => item.path.startsWith(`${root}/`));
           return <details key={root}><summary>{root} · 직계 항목 {children.length}개</summary>
-            {children.length ? <ul>{children.map(item => <li key={item.path}>{item.path} · 조사 당시 할당 크기 {gib(item.storage_observation.allocated_bytes)} · 파일 {item.storage_observation.files}개 · 링크 {item.storage_observation.links}개 · 오류 {item.storage_observation.errors}개{item.storage_observation.changed && ' · 조사 중 변경 감지'}{item.storage_observation.partial_files > 0 && ` · 미완료 확장자 ${item.storage_observation.partial_files}개 · 할당 크기 ${gib(item.storage_observation.partial_allocated_bytes)}`}</li>)}</ul> : <p>표시할 직계 항목 기록이 없습니다. 조사 누락이나 오류 여부를 확인하세요.</p>}
+            {children.length ? <GalleryList>{children.map(item => <GalleryListItem key={item.path}>{item.path} · 조사 당시 할당 크기 {gib(item.storage_observation.allocated_bytes)} · 파일 {item.storage_observation.files}개 · 링크 {item.storage_observation.links}개 · 오류 {item.storage_observation.errors}개{item.storage_observation.changed && ' · 조사 중 변경 감지'}{item.storage_observation.partial_files > 0 && ` · 미완료 확장자 ${item.storage_observation.partial_files}개 · 할당 크기 ${gib(item.storage_observation.partial_allocated_bytes)}`}</GalleryListItem>)}</GalleryList> : <p>표시할 직계 항목 기록이 없습니다. 조사 누락이나 오류 여부를 확인하세요.</p>}
           </details>;
         })}
       </details>}

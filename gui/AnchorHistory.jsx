@@ -1,6 +1,6 @@
 import React, {useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
-import ResultTable from "./ResultTable.jsx";
+import {RecordGallery} from "./GalleryCard.jsx";
 import {latestRequest} from "./latestRequest.mjs";
 import {anchorHistoryRequest,validAnchorHistoryPage} from "./anchorHistoryPage.mjs";
 
@@ -79,7 +79,7 @@ export default function AnchorHistory() {
     {!page && !busy && !error && <p>애니메이션 ID와 버전을 입력한 뒤 이력을 조회하세요.</p>}
     {page && <p>화면 수신 시각 · {receivedAt?.toLocaleString("ko-KR")}</p>}
     {pagination("상단")}
-    {page && <div ref={resultRef} tabIndex={-1} className="ui-focus-target" aria-label="앵커 검수 이력 결과"><div className="anchor-history-table"><ResultTable table={{title:"과거 좌표 검수 기록",emptyMessage:busy || error || filtersChanged ? "마지막 조회에서 표시할 이력이 없었습니다." : page.total ? "현재 페이지에 표시할 이력이 없습니다. 이전 페이지를 확인하세요." : "조회한 조건에 맞는 좌표 검수 이력이 없습니다.",summary:"전체 "+page.total+"건",
+    {page && <div ref={resultRef} tabIndex={-1} className="ui-focus-target" aria-label="앵커 검수 이력 결과"><div className="anchor-history-table"><RecordGallery records={{title:"과거 좌표 검수 기록",emptyMessage:busy || error || filtersChanged ? "마지막 조회에서 표시할 이력이 없었습니다." : page.total ? "현재 페이지에 표시할 이력이 없습니다. 이전 페이지를 확인하세요." : "조회한 조건에 맞는 좌표 검수 이력이 없습니다.",summary:"전체 "+page.total+"건",
       columns:["이력 ID","저장 시각","프레임 수"],rows:page.records.map(row=>[row.id,row.created_at,row.frames])}}/></div></div>}
     {page?.note && <p>{page.note}</p>}
     {page?.records.length>5 && pagination("하단")}

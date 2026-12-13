@@ -1,3 +1,5 @@
+import {GalleryList,GalleryListItem} from "./GalleryCard.jsx";
+import GalleryPagination from "./GalleryPagination.jsx";
 import React, {useEffect, useId, useRef, useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 
@@ -37,6 +39,11 @@ export default function ServiceRegistry({query}) {
     }, 200);
     return () => {active = false; clearTimeout(timer);clearTimeout(timeoutId);controller.abort();};
   }, [query,offset,revision]);
+  const pageLocked = loading || Boolean(error) || query!==pageQuery;
+  function changePage(event, nextOffset) {
+    focusNextPage.current = document.activeElement === event.currentTarget;
+    setOffset(nextOffset);
+  }
   return <section aria-label="서비스 등록 목록">
     <button ref={refreshRef} type="button" disabled={loading} aria-describedby={loading ? loadingId : undefined} onClick={event => {if(refreshPending.current)return;refreshPending.current=true;restoreFocus.current=document.activeElement===event.currentTarget;setLoading(true);refresh(value => value+1);}}>{loading?"조회 중…":"등록 목록 새로고침"}</button>
     {error && <p role="alert">{error}{page && (page.services.length ? " · 이전 조회 결과를 유지합니다." : " · 이전 조회에서 표시할 서비스가 없었습니다.")}</p>}
@@ -47,9 +54,13 @@ export default function ServiceRegistry({query}) {
       <h3 ref={listRef} tabIndex={-1}>등록 서비스</h3>
       <p>{pageQuery?.trim() ? <>검색어 · <strong>{pageQuery.trim()}</strong></> : "검색 조건 · 전체 서비스"}</p>
       {query!==pageQuery && !loading && <p role="status">검색 조건이 변경되었습니다. {page.services.length ? "아래는 이전 검색 결과입니다." : "이전 검색에서 표시할 서비스가 없었습니다."}</p>}
-      <p>전체 {page.total}개 · {page.services.length}개 표시</p>
+      <GalleryPagination label="등록 서비스 페이지 이동" count={`전체 ${page.total}개 · ${page.services.length}개 표시`}
+        range={`${page.total ? Math.floor(page.offset/10)+1 : 0} / ${Math.ceil(page.total/10)} 페이지`}
+        previous={{label:"이전 서비스",disabled:pageLocked || page.offset===0,onClick:event=>changePage(event,Math.max(0,page.offset-10))}}
+        next={{label:"다음 서비스",disabled:pageLocked || page.next_offset==null,onClick:event=>changePage(event,page.next_offset)}}
+        hintId={pageReasonId} hint={pageLocked ? "목록 조회가 완료되면 페이지를 이동할 수 있습니다. 오류가 발생하면 다시 조회하세요." : ""}/>
       {page.services.length===0 && <p role="status">{loading || error || query!==pageQuery ? "이전 조회에서 표시할 서비스가 없었습니다." : pageQuery?.trim() ? "검색 조건에 맞는 서비스가 없습니다. 검색어를 바꾸거나 지워 주세요." : "등록된 서비스가 없습니다."}</p>}
-      <ul className="service-registry-list">{page.services.map(record=><li key={record.service}>
+      <GalleryList>{page.services.map(record=><GalleryListItem key={record.service}>
         <strong>{record.service}</strong>
         <details><summary>명령과 제한 확인</summary><dl>
           <dt>등록 명령</dt><dd>{record.commands.join(", ") || "기록 없음"}</dd>
@@ -58,11 +69,8 @@ export default function ServiceRegistry({query}) {
           <dt>조건부 제한</dt><dd>{restrictions(record.conditional_limitations) || "기록 없음"}</dd>
           <dt>헤르메스 연결 기능</dt><dd>{record.hermes_links.join(", ") || "기록 없음"}</dd>
         </dl></details>
-      </li>)}</ul>
+      </GalleryListItem>)}</GalleryList>
       <p>{page.note}</p>
-      {(offset>0 || page.next_offset!=null) && (loading || error || query!==pageQuery) && <p id={pageReasonId}>{loading ? "목록 조회가 끝나면 페이지를 이동할 수 있습니다." : error ? "목록을 다시 조회한 뒤 페이지를 이동하세요." : "변경된 검색 결과를 확인한 뒤 페이지를 이동하세요."}</p>}
-      {offset>0 && <button type="button" disabled={loading || !!error || query!==pageQuery} aria-describedby={loading || error || query!==pageQuery ? pageReasonId : undefined} onClick={event => {focusNextPage.current=document.activeElement===event.currentTarget;setOffset(Math.max(0,offset-10));}}>이전 서비스</button>}
-      {page.next_offset!=null && <button type="button" disabled={loading || !!error || query!==pageQuery} aria-describedby={loading || error || query!==pageQuery ? pageReasonId : undefined} onClick={event => {focusNextPage.current=document.activeElement===event.currentTarget;setOffset(page.next_offset);}}>다음 서비스</button>}
     </> : null}
   </section>;
 }

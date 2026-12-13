@@ -1,3 +1,4 @@
+import {GalleryLayout, GalleryListItem} from "./GalleryCard.jsx";
 import React, {useEffect, useMemo, useState} from 'react';
 import {managementCommand} from './managementCommand.js';
 
@@ -239,6 +240,9 @@ export default function AgentHubPanel() {
     return items;
   }, [filteredMessages, groupByCliSession, messageSessionMap]);
 
+  const MessageList = groupByCliSession ? GalleryLayout : 'ol';
+  const MessageItem = groupByCliSession ? GalleryListItem : 'li';
+
   function renderMessageRecord(messageRecord) {
     const isUnreadForMe = (messageRecord.to_agent === agent || messageRecord.to_agent === 'all') && !messageRecord.read_at;
     const resolvedSessionId = messageSessionMap.get(messageRecord.id) || '';
@@ -323,10 +327,10 @@ export default function AgentHubPanel() {
           {groupedDisplayItems.length === 0 ? (
             <p>표시할 메시지가 없습니다.</p>
           ) : (
-            <ol>
+            <MessageList {...(groupByCliSession ? {as:"ul",className:"gallery-result-list","aria-label":"세션별 메시지"} : {})}>
               {groupedDisplayItems.map(item => {
                 if (item.type !== 'session') {
-                  return <li key={item.key}>{renderMessageRecord(item.messages[0])}</li>;
+                  return <MessageItem key={item.key}>{renderMessageRecord(item.messages[0])}</MessageItem>;
                 }
                 const {callerAgent, peerCliAgent} = resolveSessionCallerAgent(item.messages);
                 const isHermesAgent = agent === 'hermes';
@@ -338,7 +342,7 @@ export default function AgentHubPanel() {
                     : '';
                 const isExpanded = activeFollowupSession === item.sessionId;
                 return (
-                  <li key={item.key}>
+                  <MessageItem key={item.key}>
                     <div>
                       <strong>CLI 세션 스레드: {item.sessionId}</strong>
                       {' '}<span>({item.messages.length}건)</span>
@@ -377,11 +381,13 @@ export default function AgentHubPanel() {
                         </button>
                       </form>
                     )}
-                    <div>{item.messages.map(renderMessageRecord)}</div>
-                  </li>
+                    <details><summary>세션 메시지 · {item.messages.length}건</summary>
+                      {item.messages.map(renderMessageRecord)}
+                    </details>
+                  </MessageItem>
                 );
               })}
-            </ol>
+            </MessageList>
           )}
 
           <h2>보드 메시지 발신 (v1 형식)</h2>

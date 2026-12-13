@@ -1,3 +1,4 @@
+import {GalleryList, GalleryListItem} from "./GalleryCard.jsx";
 import React,{useEffect,useState} from "react";
 import {managementCommand} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
@@ -30,10 +31,10 @@ export default function BillboardHistory({texture,labels,refresh}){
   return <details onToggle={event=>setOpen(event.currentTarget.open)}><summary>속성 수정 이력</summary>
     <button type="button" onClick={()=>setAttempt(n=>n+1)}>이력 다시 조회</button>
     {status && <p role="status">{status}</p>}
-    <ul>{items.map(item=><li key={item.request_id}>
+    <GalleryList>{items.map(item=><GalleryListItem key={item.request_id}>
       <strong>{receiptLabel(item)}</strong> · {item.time ? new Date(item.time).toLocaleString("ko-KR") : "시각 미기록"}
       <div>접수 <code>{item.request_id}</code></div>
       {item.change ? <ul>{Object.entries(item.change.after).filter(([key,value])=>value!==item.change.before[key]).map(([key,value])=><li key={key}>{labels[key] || key} · {String(item.change.before[key] ?? "미지정")} → {String(value)}</li>)}</ul> : <p>이 접수에는 변경 전후 값이 기록되지 않았습니다.</p>}
-    </li>)}</ul>
+    </GalleryListItem>)}</GalleryList>
   </details>;
 }

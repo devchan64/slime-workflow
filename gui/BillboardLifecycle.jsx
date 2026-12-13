@@ -1,6 +1,6 @@
 import React,{useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
-import ResultTable from "./ResultTable.jsx";
+import {RecordGallery} from "./GalleryCard.jsx";
 import {restoreLostFocus} from "./restoreLostFocus.mjs";
 import {requestErrorMessage} from "./requestError.mjs";
 
@@ -82,7 +82,7 @@ export default function BillboardLifecycle({texture,onComplete,onInteractionChan
     <button type="button" onClick={()=>prepare("resize")}>축소 내용 확인</button><button type="button" onClick={()=>prepare("retire")}>폐기 영향 조회</button>
     {busy && <p id={busyId} role="status">에셋 요청을 처리하고 있습니다.</p>}
     {plan && <section><h3 ref={planHeading} tabIndex={-1}>{texture}</h3>{plan.kind==="retire"?<>
-      <ResultTable table={{title:"제거될 맵 배치",summary:plan.maps.reduce((n,m)=>n+m.removed,0)+"개 배치",
+      <RecordGallery records={{title:"제거될 맵 배치",summary:plan.maps.reduce((n,m)=>n+m.removed,0)+"개 배치",
         columns:["맵","제거 수"],rows:plan.maps.map(m=>[m.map,m.removed])}}/>
       <p>{plan.storage==="database"?"원본 파일을 보존하고 DB에서 폐기합니다.":"원본과 생성 이력을 폐기 경로에 보존합니다."}</p></>:
       <p>{plan.before.join(" × ")} px → 긴 변 {plan.request.size}px</p>}

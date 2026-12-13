@@ -1,3 +1,4 @@
+import {GalleryList, GalleryListItem} from "./GalleryCard.jsx";
 import React, {useState} from "react";
 import WriterWorkspaceHelp from "./WriterWorkspaceHelp.jsx";
 import {managementCommand} from "./managementCommand.js";
@@ -26,7 +27,7 @@ export default function DocumentRelationReview(){
     {error && <p role="alert">{error}{page && " 표시된 목록은 마지막 조회 결과입니다."}</p>}
     {error.includes("문서 폴더") && <WriterWorkspaceHelp/>}
     {!error && !busy && page?.items.length===0 && <p>검토 기록이 없습니다.</p>}
-    {page?.items.map(row=><article key={row.id}>
+    {page?.items.length>0 && <GalleryList>{page.items.map(row=><GalleryListItem key={row.id}>
       <h3>{row.path} · {row.line}행</h3>
       <p>{labels[row.status]} · {row.model}</p>
       <p>원문 판본 <code>{row.revision}</code></p>
@@ -37,7 +38,7 @@ export default function DocumentRelationReview(){
       {row.status==="pending" && <><button disabled={busy} onClick={()=>run(offset,"approve",row.id)}>승인</button>
         <button disabled={busy} onClick={()=>run(offset,"reject",row.id)}>기각</button></>}
       {(["queued","failed"].includes(row.status) || row.can_retry) && <button disabled={busy} onClick={()=>run(offset,"retry",row.id)}>관계 추출 재시도</button>}
-    </article>)}
+    </GalleryListItem>)}</GalleryList>}
     {offset>0 && <button disabled={busy} onClick={()=>run(Math.max(0,offset-20))}>이전</button>}
     {page?.next_offset!=null && <button disabled={busy} onClick={()=>run(page.next_offset)}>다음</button>}
   </section>;

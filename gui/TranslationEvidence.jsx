@@ -1,3 +1,4 @@
+import {GalleryList, GalleryListItem} from "./GalleryCard.jsx";
 import React, {useEffect,useRef,useState} from "react";
 import ActionButton from "./ActionButton.jsx";
 import {untilAborted} from "./managementCommand.js";
@@ -35,7 +36,7 @@ export default function TranslationEvidence({source,call}) {
     {busy && <p role="status">문서를 검색하고 있습니다.</p>}
     {error && <p role="alert">{error}</p>}
     {result?.source===source && <><p role="status">{result.value.candidates.length ? `${result.value.candidates.length}건` : "검색된 문서 후보가 없습니다."} · {result.value.note}</p>
-      {result.value.candidates.map((item,index)=><section key={index}><h3>{item.heading}</h3>
-        <p>{item.path} · {item.matched_terms.join(", ")}</p><p>{item.text}</p></section>)}</>}
+      <GalleryList>{result.value.candidates.map((item,index)=><GalleryListItem key={index}><h3>{item.heading}</h3>
+        <p>{item.path} · {item.matched_terms.join(", ")}</p><p>{item.text}</p></GalleryListItem>)}</GalleryList></>}
   </details>;
 }

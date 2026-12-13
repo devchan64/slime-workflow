@@ -1,3 +1,4 @@
+import {GalleryList, GalleryListItem} from "./GalleryCard.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
@@ -77,11 +78,11 @@ function SearchResults({query,choose,add,disabled,disabledReason,sectionRef}){
     {!error && !page && <p role="status">키프레임 조회 중…</p>}
     {page && <><p>화면 수신 시각 · {receivedAt?.toLocaleString("ko-KR")}</p><h3 ref={listHeading} tabIndex={-1}>등록 키프레임</h3><p>검색 결과 {page.total}개{page.items.length>0 && ` · ${page.offset+1}–${page.offset+page.items.length}번째`}</p>
       {page.items.length===0 && <p>검색 조건에 맞는 키프레임이 없습니다.</p>}
-      <ul className="keyframe-catalog-list">{page.items.map(row=><li key={row.id}>
+      <GalleryList className="keyframe-catalog-list">{page.items.map(row=><GalleryListItem key={row.id}>
         <strong>{row.tag || "키프레임"}</strong><p>원본 프레임 · {row.source_frame}</p>
         <p className="keyframe-id">ID · <code>{row.id}</code></p>
         <KeyframeActions row={row} selected={selected} loading={loading} loadingReasonId={loadingReasonId} disabled={disabled} disabledReasonId={disabledReason ? disabledReasonId : undefined} choose={choose} add={add} onPreview={event=>{triggerRef.current=event.currentTarget;if(selected===row.id)closePreview();else select(row.id);}}/>
-      </li>)}</ul>
+      </GalleryListItem>)}</GalleryList>
       {page.note && <p>{page.note}</p>}
       <KeyframePagination page={page} loading={loading} error={error} reasonId={pageReasonId} onMove={changePage}/>
       {selected && <section ref={previewRef} tabIndex={-1} aria-label="선택한 키프레임 미리보기"><button type="button" onClick={closePreview}>미리보기 닫기</button><Preview key={selected} id={selected}/></section>}</>}

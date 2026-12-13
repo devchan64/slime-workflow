@@ -1,6 +1,6 @@
 import React, {useEffect, useId, useRef, useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
-import ResultTable from "./ResultTable.jsx";
+import {RecordGallery} from "./GalleryCard.jsx";
 import {validModelInventory} from "./modelInventoryValidation.mjs";
 import {LiveRefreshControl,useLiveRefresh} from "./LiveRefresh.jsx";
 import {requestErrorMessage} from "./requestError.mjs";
@@ -15,7 +15,7 @@ function formatBytes(bytes) {
 }
 
 export function InventoryContents({inventory}) {
-  return <><div className="model-inventory-table"><ResultTable table={{
+  return <><div className="model-inventory-table"><RecordGallery records={{
     title: "저장된 모델 파일",
     emptyMessage: inventory.count>0 ? "확인된 파일은 있지만 표시할 목록이 없습니다. 다시 확인하세요." : inventory.incomplete ? "확인된 파일이 없습니다. 일부 저장 위치를 확인하지 못했습니다." : "저장된 모델 파일이 없습니다.",
     summary: [

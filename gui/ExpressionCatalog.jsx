@@ -1,7 +1,7 @@
 import React, {useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
-import ResultTable from "./ResultTable.jsx";
+import {RecordGallery} from "./GalleryCard.jsx";
 import {validExpressionCatalogPage,firstExpressionPage,expressionCursorForQuery,resetExpressionQuery} from "./expressionCatalogPage.mjs";
 
 export default function ExpressionCatalog({query,choose}) {
@@ -49,7 +49,7 @@ export default function ExpressionCatalog({query,choose}) {
       <p>화면 수신 시각 · {receivedAt?.toLocaleString("ko-KR")}</p>
       {pageQuery!==query && !loading && <p role="status">검색 조건이 변경되었습니다. {page.records.length ? "아래는 이전 검색 결과입니다." : "이전 검색에서 표시할 표정이 없었습니다."}</p>}
 
-      <div ref={listRef} tabIndex={-1} aria-label="등록 표정 결과">{page.records.length===0 ? <><h3>등록 표정</h3><p role="status">{loading || error || pageQuery!==query ? "이전 조회에서 표시할 표정이 없었습니다." : "검색 조건에 맞는 표정이 없습니다."}</p></> : <ResultTable table={{title:"등록 표정",summary:"전체 "+page.total+"개 · "+(page.offset+1)+"–"+(page.offset+page.records.length)+"번째",columns:["표정","ID와 동작"],
+      <div ref={listRef} tabIndex={-1} aria-label="등록 표정 결과">{page.records.length===0 ? <><h3>등록 표정</h3><p role="status">{loading || error || pageQuery!==query ? "이전 조회에서 표시할 표정이 없었습니다." : "검색 조건에 맞는 표정이 없습니다."}</p></> : <RecordGallery records={{title:"등록 표정",summary:"전체 "+page.total+"개 · "+(page.offset+1)+"–"+(page.offset+page.records.length)+"번째",columns:["표정","ID와 동작"],
         rows:page.records.map(row=>[row.label,<div className="expression-catalog-action"><code>{row.id}</code><button type="button" aria-label={row.label+" 표정을 대화 입력에 추가"} onClick={()=>choose("표정 "+row.label,row.id)}>입력에 추가</button></div>])}}/>}</div>
       {(page.offset>0 || page.next_offset!=null) && <nav className="expression-catalog-pagination" aria-label="표정 목록 페이지">
       {(loading || error || pageQuery!==query) && <p id={pageReasonId}>{loading ? "목록 조회가 끝나면 페이지를 이동할 수 있습니다." : error ? "목록을 다시 조회한 뒤 페이지를 이동하세요." : "변경된 검색 결과를 확인한 뒤 페이지를 이동하세요."}</p>}

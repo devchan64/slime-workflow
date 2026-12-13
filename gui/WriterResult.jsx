@@ -1,3 +1,4 @@
+import {GalleryList, GalleryListItem} from "./GalleryCard.jsx";
 import React, {useEffect,useId,useRef,useState} from "react";
 import JobIdentifier from "./JobIdentifier.jsx";
 import {managementCommand,untilAborted} from "./managementCommand.js";
@@ -139,11 +140,11 @@ function WriterResultForJob({id,onDeleted}) {
         <h4>검색 시점의 승인 근거</h4>
         {detail.search.results.map(chunk=>chunk?.approved_relations?.length>0 && <div key={chunk.id}>
           <h5>{chunk.path} · {chunk.heading}</h5>
-          <ul>{chunk.approved_relations.map(relation=><li key={relation.id}>
+          <GalleryList>{chunk.approved_relations.map(relation=><GalleryListItem key={relation.id}>
             <strong>{relation.rule}</strong> · {relation.line}행 <q>{relation.citation}</q>
             <details><summary>근거 판본</summary><p>원고 <code>{relation.source_revision}</code></p>
               <p>{relation.rule_path} <code>{relation.rule_revision}</code></p></details>
-          </li>)}</ul>
+          </GalleryListItem>)}</GalleryList>
         </div>)}
       </section>}
       {Object.entries({"실행 입력":detail.request,"검토 범위":proposal?.coverage,"탐색 근거":proposal?.evidence,

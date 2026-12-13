@@ -1,7 +1,7 @@
 import React, {useEffect, useId, useRef, useState} from "react";
 import {untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
-import ResultTable from "./ResultTable.jsx";
+import {RecordGallery} from "./GalleryCard.jsx";
 import RecoverableImage from "./RecoverableImage.jsx";
 import {validWorldMap,worldMapLinks,worldMapDirectionLabel} from "./worldMapValidation.mjs";
 import {restoreLostFocus} from "./restoreLostFocus.mjs";
@@ -124,7 +124,7 @@ export default function WorldMap() {
       </div>
       {selected && <><h2>{labels.get(selected.id)}</h2><div className="world-map-thumbnail"><RecoverableImage src={selected.thumbnail.url} name={labels.get(selected.id)+" 특징"} kind="썸네일"/></div>
         <p>{selected.thumbnail.managementId} · {selected.thumbnail.version}</p><p>SHA-256 · {selected.thumbnail.sha256}</p><p>{selected.thumbnail.path}</p>
-        <div className="world-map-connections"><ResultTable table={{title:"선택 맵의 이동 연결",emptyMessage:"이 맵에 등록된 이동 연결이 없습니다.",columns:["연결 맵","방향","출발 웨이포인트","도착 웨이포인트"],rows:selected.connections.map(edge=>[labels.get(edge.target),worldMapDirectionLabel(edge.direction),edge.id,edge.targetWaypointId ?? "없음"])}}/></div>
+        <div className="world-map-connections"><RecordGallery records={{title:"선택 맵의 이동 연결",emptyMessage:"이 맵에 등록된 이동 연결이 없습니다.",columns:["연결 맵","방향","출발 웨이포인트","도착 웨이포인트"],rows:selected.connections.map(edge=>[labels.get(edge.target),worldMapDirectionLabel(edge.direction),edge.id,edge.targetWaypointId ?? "없음"])}}/></div>
       </>}
     </>}
   </section>;
