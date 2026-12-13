@@ -468,7 +468,7 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .effect-waypoint-replacement label {display:grid;gap:.3rem;min-width:0}
 .effect-waypoint-replacement textarea {width:100%;min-width:0;max-width:100%}
 .effect-waypoint-replacement fieldset > button {justify-self:start}
-.building-editor-page {width:min(100% - 2rem,90rem);margin:1.5rem auto;gap:.8rem}
+.building-editor-page {width:min(100% - 2rem,56rem);margin:1.5rem auto;gap:.8rem}
 .building-editor-page > h1 {flex:none;font-size:var(--ui-font-page)}
 .building-editor-page > button {align-self:flex-start}
 .building-editor-page :is(.building-properties-form,.building-registration-form) {display:block;width:100%;max-width:none;margin:.5rem 0;padding:0}
@@ -476,7 +476,13 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .building-editor-page :is(.building-properties-form,.building-registration-form) label {display:grid;gap:.3rem;min-width:0}
 .building-editor-page :is(.building-properties-form,.building-registration-form) :is(input,select) {width:100%;min-width:0}
 .building-editor-page :is(.building-properties-form,.building-registration-form) fieldset > button {justify-self:start}
-.building-properties-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.65rem;min-width:0}
+.building-property-blocks > * {min-width:0;align-content:start}
+.building-editor-page .building-registration-form {margin:0;word-break:keep-all;overflow-wrap:anywhere}
+.building-editor-page .building-registration-form fieldset {padding:0;border:0;margin:0}
+.building-editor-page label:has(> input[type=checkbox]) {display:flex;align-items:center;gap:8px;min-height:var(--control-height)}
+.building-editor-page label > input[type=checkbox] {width:18px;height:18px;flex:none;margin:0}
+.building-editor-page .conversation-return-link {display:inline-flex;align-items:center;min-height:var(--control-height)}
+.building-editor-page input[type=file] {max-width:100%;min-height:var(--control-height)}
 .building-editor-page :where([tabindex="-1"]):focus,.billboard-catalog :where([tabindex="-1"]):focus {outline:2px solid var(--accent);outline-offset:3px}
 .expression-catalog :where([tabindex="-1"]):focus {outline:2px solid var(--accent);outline-offset:3px}
 .expression-catalog-pagination {display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
@@ -561,11 +567,12 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .flux-guides-toolbar {display:flex;flex-wrap:wrap;gap:.5rem;align-items:end;margin:.5rem 0}
 .flux-guides-toolbar label {display:grid;gap:.3rem;flex:1 1 10rem;min-width:0;margin:0}
 .flux-guides-toolbar :is(input,select) {width:100%;min-width:0;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem}
-.flux-guides-list {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));gap:.5rem;margin:.5rem 0}
-.flux-guides-list button {display:flex;align-items:center;gap:.65rem;min-width:0;text-align:left;overflow-wrap:anywhere}
+.gallery-card-caption {display:grid;gap:.25rem;min-width:0}
+.gallery-card-caption small {color:var(--muted)}
+.flux-guides-list button {display:flex;align-items:center;gap:.5rem;min-width:0;width:100%;text-align:left;overflow-wrap:anywhere}
 .flux-guides-list button[aria-pressed="true"] {border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-.flux-guides-list img {max-width:40%;height:auto;flex:none}
-.flux-guides-pages {display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin:.5rem 0}
+.flux-guides-list img {width:5rem;height:5rem;max-width:40%;object-fit:contain;flex:none}
+.flux-guides-pages {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0}
 .flux-guides-pages small {flex-basis:100%;overflow-wrap:anywhere}.flux-guides-pages small:empty {display:none}
 
 .flux-page :is(input,textarea,select,button,img) {max-width:100%}.flux-page figure {margin-inline:0;min-width:0}.flux-page figcaption {overflow-wrap:anywhere}.flux-page section > button {overflow-wrap:anywhere}
@@ -661,23 +668,23 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
   overflow-wrap:anywhere;
 }
 .ui-option-grid[data-measuring] > :not([hidden]) {inline-size:max-content;max-inline-size:none;}
-.ui-option-grid label:not([hidden]) {display:flex;align-items:center;gap:8px;min-width:0;min-height:var(--control-height);margin:0}
+.ui-option-grid > label:has(>input[type=checkbox]):not([hidden]) {display:flex;align-items:center;gap:8px;min-width:0;min-height:var(--control-height);margin:0}
 .ui-option-grid input[type=checkbox] {width:18px;height:18px;flex:none;margin:0}
 /* 8px 여백 중앙에 지름 2px 원을 8px 주기로 그린다. */
 .ui-option-grid {--guide-dot:radial-gradient(circle, var(--muted) 0 1px, transparent 1px);}
-.ui-option-grid > label {position:relative;}
-.ui-option-grid > label::before,
-.ui-option-grid > label::after {
+.ui-option-grid > * {position:relative;}
+.ui-option-grid > *::before,
+.ui-option-grid > *::after {
   content:"";
   position:absolute;
   pointer-events:none;
 }
-.ui-option-grid > label::before {
+.ui-option-grid > *::before {
   inset:var(--edge-top,0) 0 var(--edge-bottom,0);
   background:var(--top-line,none) left top / 8px 2px repeat-x,
              var(--bottom-line,none) left bottom / 8px 2px repeat-x;
 }
-.ui-option-grid > label::after {
+.ui-option-grid > *::after {
   inset:0 var(--edge-right,0) 0 var(--edge-left,0);
   background:var(--left-line,none) left top / 2px 8px repeat-y,
              var(--right-line,none) right top / 2px 8px repeat-y;
@@ -1194,8 +1201,8 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 
 /* 하나의 테두리 안에서 머리말과 본문이 접히는 공용 생성기 카드 */
 .generator-section-card {min-width:0;margin:0;border:1px solid var(--line);border-radius:.6rem;background:var(--surface);overflow-wrap:anywhere;color:inherit;font-size:1rem;line-height:1.5}
-:is(.generator-page-common,.fun-control-page) details.generator-section-card > summary {border:0;border-radius:.6rem;background:transparent;padding:.8rem;min-height:2.75rem;color:inherit}
-:is(.generator-page-common,.fun-control-page) details.generator-section-card[open] > summary {border-bottom:1px solid var(--line);border-radius:.6rem .6rem 0 0}
+:is(.generator-page-common,.fun-control-page,.building-editor-page) details.generator-section-card > summary {border:0;border-radius:.6rem;background:transparent;padding:.8rem;min-height:2.75rem;color:inherit}
+:is(.generator-page-common,.fun-control-page,.building-editor-page) details.generator-section-card[open] > summary {border-bottom:1px solid var(--line);border-radius:.6rem .6rem 0 0}
 .generator-section-card-heading {font-size:1.125rem;line-height:1.3;font-weight:700}
 .generator-section-card-summary {margin-inline-start:.7rem;font-size:.85rem;font-weight:400;line-height:1.5;overflow-wrap:anywhere}
 .generator-section-card-body {padding:.8rem;min-width:0}
@@ -1368,7 +1375,7 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 :where(button,select:not([multiple]):not([size]),input[type="number"],details > summary),select[size="1"] {min-height:var(--control-height)}
 :where(details > summary) {align-content:center;cursor:pointer}
 /* 한 줄 입력은 버튼과 같은 최소 높이를 사용한다. 여러 줄·특수 입력은 자체 크기를 유지한다. */
-:where(.generator-page-common,.fun-control-page) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="color"]) {box-sizing:border-box;min-height:var(--control-height)}
+:where(.generator-page-common,.fun-control-page,.building-editor-page) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="color"]) {box-sizing:border-box;min-height:var(--control-height)}
 
 .gpu-util-icon {display:inline-block;width:1em;height:1em;vertical-align:-.12em;border:1px solid currentColor;border-radius:50%;background:conic-gradient(currentColor var(--gpu-fill),transparent 0)}
 
@@ -1518,3 +1525,8 @@ input, textarea, select, .hermes-chat input, .hermes-chat textarea, .hermes-chat
 .gpu-memory-table thead th {color:var(--muted);font-size:.8125rem}
 .gpu-memory-table tbody th {font-weight:400}
 .gpu-memory-table tbody tr:last-child > * {border-bottom:0}
+
+.building-editor-page details.generator-section-card > summary {padding:9px 12px;font-size:1rem;line-height:1.5}
+.building-editor-page .generator-section-card-heading {font-size:var(--ui-font-section)}
+.building-editor-page .generator-section-card > summary:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.building-editor-page .generator-section-card[open] > summary {box-shadow:inset 0 0 0 1px var(--accent)}

@@ -43,8 +43,11 @@ class BuildingEditorTest(unittest.TestCase):
               assert.equal((height.match(/aria-invalid=\"true\"/g)||[]).length,1);
               const mixed=server.renderToStaticMarkup(React.createElement(BuildingProperties,{building:{...building,properties:{...building.properties,anchorX:17}},generation:1,busy:false,setBusy:()=>{},onSaved:()=>{},onDirtyChange:()=>{}}));
               assert.match(mixed,/narrow에서 표시 너비가 0 이하입니다/);assert.match(mixed,/0~16 사이로 입력하세요/);
-              const anchor=mixed.match(/<label>앵커 X<input[^>]*aria-describedby="([^"]+)"/);
-              assert.ok(anchor);assert.ok(mixed.includes('<small id="'+anchor[1]+'">0~16 사이로 입력하세요.'));
+              const label=mixed.match(/<label for="([^"]+)">앵커 X<[/]label>/);
+              assert.ok(label);
+              const anchor=mixed.match(new RegExp('<input[^>]*id="'+label[1]+'"[^>]*>'))[0];
+              const descriptions=anchor.match(/aria-describedby="([^"]+)"/)[1].split(' ');
+              assert.ok(descriptions.some(id=>mixed.includes('<small id="'+id+'">0~16 사이로 입력하세요.')));
               assert.equal((mixed.match(/aria-invalid=\"true\"/g)||[]).length,2);
               const otherAxis=server.renderToStaticMarkup(React.createElement(BuildingProperties,{building:{...building,properties:{...building.properties,displayWidthAdjustment:0.5,displayHeightAdjustment:-250}},generation:1,busy:false,setBusy:()=>{},onSaved:()=>{},onDirtyChange:()=>{}}));
               assert.match(otherAxis,/narrow에서 표시 높이가 0 이하입니다/);assert.equal((otherAxis.match(/aria-invalid=\"true\"/g)||[]).length,2);"""

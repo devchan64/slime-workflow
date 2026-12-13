@@ -11,6 +11,7 @@ import {readLocalImageBase64} from "./readLocalImage.mjs";
 import {imageRetryUrl} from "./imageRetryUrl.mjs";
 import {DecimalStepField} from "./RatioField.jsx";
 import ResultTable from "./ResultTable.jsx";
+import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import CardGallery from "./CardGallery.jsx";
 
 export function buildingCatalogError(problem){
@@ -162,7 +163,7 @@ export function BuildingProperties({building,generation,busy,disabledReason,setB
     {previewStatus==="invalid" && <p ref={previewInvalid} tabIndex={-1} role="status">입력값과 표시 크기를 확인하면 미리보기를 볼 수 있습니다.</p>}
     {previewStatus==="image-error" && <p role="alert">건물 이미지를 불러오지 못했습니다. <button ref={previewRetryButton} type="button" onClick={()=>{restorePreviewFocus.current=document.activeElement===previewRetryButton.current;retryPreview(value=>value+1);}}>미리보기 다시 불러오기</button></p>}
     {previewStatus==="ready" && <p>{!building.maps.length ? "등록된 맵 배치가 없어 원본 이미지를 표시합니다." : tileOverlay ? "노란 윤곽은 점유 타일, 빨간 십자는 앵커, 점선은 주변 타일입니다." : "바닥 타일 격자가 꺼져 있습니다. 빨간 십자는 앵커입니다."}</p>}
-    <div className="building-properties-grid">{fields.map(([key,label,min,max,step])=>{
+    <div className="ui-option-grid building-property-blocks">{fields.map(([key,label,min,max,step])=>{
       const minimum=fieldMinimum(key,min);
       const sizeError=key==="displayWidthAdjustment" ? widthSizeError : key==="displayHeightAdjustment" ? heightSizeError : "";
       const invalid=Boolean(fieldIssues[key] || sizeError);
@@ -234,13 +235,14 @@ export function BuildingRegistration({generation,busy,disabledReason,setBusy,onR
     }catch(problem){if(problem?.name!=="AbortError")setError((requested ? "등록 결과를 확인하지 못했습니다. 다시 등록하기 전에 건물 목록에서 처리 여부를 확인하세요. · " : "")+requestErrorMessage(problem));}
     finally{if(prepareRequest.current===controller)prepareRequest.current=null;submitting.current=false;setBusy(false);}
   }
-  return <details onToggle={event=>{if(!event.currentTarget.open)restoreSubmitFocus.current=false;}}><summary>건물 등록{hasAnchorError ? " · 입력 확인 필요" : error || fileError ? " · 확인 필요" : submitting.current && busy ? " · 처리 중" : ""}</summary>{busy && disabledReason && <p id={disabledHelp}>{disabledReason}</p>}<form className="building-registration-form" onSubmit={submit}><fieldset disabled={busy} aria-describedby={busy && disabledReason ? disabledHelp : undefined}>
+  const summary=hasAnchorError ? "입력 확인 필요" : error || fileError ? "등록 확인 필요" : submitting.current && busy ? "등록 처리 중" : "";
+  return <GeneratorSectionCard title="건물 등록" summary={summary} onOpenChange={open=>{if(!open)restoreSubmitFocus.current=false;}}>{busy && disabledReason && <p id={disabledHelp}>{disabledReason}</p>}<form className="building-registration-form" onSubmit={submit}><fieldset disabled={busy} aria-describedby={busy && disabledReason ? disabledHelp : undefined}>
     <label>건물 ID<input name="texture" required pattern="town-[a-z0-9\x2d]+-v[1-9][0-9]*" placeholder="town-iseulon-house-v1" aria-describedby={idHelp}/></label>
     <small id={idHelp}>town-으로 시작하고 -v1처럼 양의 버전 번호로 끝나는 영문 소문자·숫자·하이픈 ID를 입력하세요.</small>
     <label>투명 PNG<input name="image" required type="file" accept="image/png" aria-invalid={fileError ? true : undefined} aria-describedby={[imageHelp,fileError ? fileErrorId : null].filter(Boolean).join(" ")} onChange={()=>setFileError("")}/></label>
     <small id={imageHelp}>투명 PNG · 최대 16MiB</small>
     {fileError && <p id={fileErrorId} role="alert">{fileError}</p>}
-    {[["x","앵커 X"],["y","앵커 Y"]].map(([name,label])=>{
+    <div className="ui-option-grid building-property-blocks">{[["x","앵커 X"],["y","앵커 Y"]].map(([name,label])=>{
       const invalid=invalidAnchor(anchors[name]);
       return <DecimalStepField key={name} name={name} label={label} min={0} max={16} increment={0.01}
         value={anchors[name]} onChange={value=>setAnchors(previous=>({...previous,[name]:value}))}
@@ -248,12 +250,13 @@ export function BuildingRegistration({generation,busy,disabledReason,setBusy,onR
         {invalid && <small id={anchorErrorId+name}>0~16 범위의 숫자를 입력하세요.</small>}
       </DecimalStepField>;
     })}
+    </div>
     <button ref={submitButton} type="submit">건물 등록</button>{error && <p ref={errorRef} tabIndex={-1} role="alert">{error}</p>}
-  </fieldset></form></details>;
+  </fieldset></form></GeneratorSectionCard>;
 }
 
 export function BuildingAssetList({assets,selected,disabled,disabledReason,onSelect,image,revealSelection}){
-  return <CardGallery items={assets.map(item=>({id:item.texture,label:item.texture}))} selected={selected} onSelect={onSelect} imageUrl={item=>image(item.id)} matches={(item,query)=>item.id.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())} label="건물" pageSize={10} pageSizeOptions={[10,20,40]} placeholder="건물 ID 검색" disabled={disabled} disabledReason={disabledReason} revealSelection={revealSelection}/>;
+  return <CardGallery equalBlocks items={assets.map(item=>({id:item.texture,label:item.maps?.find(usage=>usage.name)?.name || item.texture}))} selected={selected} onSelect={onSelect} imageUrl={item=>image(item.id)} matches={(item,query)=>[item.label,item.id].some(value=>value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))} label="건물" pageSize={10} pageSizeOptions={[10,20,40]} placeholder="건물 이름 또는 ID 검색" disabled={disabled} disabledReason={disabledReason} revealSelection={revealSelection}/>;
 }
 
 export default function BuildingEditor(){
@@ -268,6 +271,15 @@ export default function BuildingEditor(){
   const [dirty,setDirty]=useState(false);
   const [loading,setLoading]=useState(true),[checkedAt,setCheckedAt]=useState(null),[catalogVersion,setCatalogVersion]=useState(0);
   const reloadButton=useRef(null),listHeading=useRef(null),catalogError=useRef(null),restoreCatalogFocus=useRef(false),retiring=useRef(null),retireButton=useRef(null),restoreRetireFocus=useRef(false);
+  const detailHeading=useRef(null),selectedCard=useRef(null),focusDetail=useRef(false);
+  function openBuilding(id,event){
+    selectedCard.current=event.currentTarget;
+    if(selected===id)detailHeading.current?.focus();
+    else {focusDetail.current=true;setSelected(id);}
+  }
+  useEffect(()=>{
+    if(focusDetail.current){focusDetail.current=false;detailHeading.current?.focus();}
+  },[selected]);
   useEffect(()=>{document.title="건물 에셋 관리";},[]);
   useEffect(()=>()=>{const request=retiring.current;retiring.current=null;request?.abort();},[]);
   useEffect(()=>{if(!busy && error && restoreRetireFocus.current){restoreRetireFocus.current=false;restoreLostFocus(document,catalogError.current);}},[busy,error]);
@@ -318,6 +330,7 @@ export default function BuildingEditor(){
   }
   const image=id=>"/management/assistant/building-image/"+encodeURIComponent(id);
   return <article className="building-editor-page"><ConversationLink/><h1>건물 에셋 관리</h1><BuildingReviewCandidate/>
+    <h2 ref={listHeading} tabIndex={-1}>건물 목록</h2>
     <button ref={reloadButton} type="button" disabled={busy || dirty || loading} aria-describedby={[busy && busyId,dirty && dirtyId,loading && loadingId].filter(Boolean).join(" ") || undefined} onClick={()=>refreshCatalog(document.activeElement===reloadButton.current)}>{loading ? "건물 목록 조회 중…" : "건물 목록 다시 읽기"}</button>
     {busy && <p id={busyId} role="status">건물 요청을 처리하고 있습니다.</p>}
     {dirty && <p id={dirtyId} role="status">저장하지 않은 건물 속성이 있습니다. 저장하거나 편집을 취소한 뒤 목록을 다시 읽거나 다른 건물을 선택하세요.</p>}
@@ -327,17 +340,22 @@ export default function BuildingEditor(){
     {checkedAt && <p>마지막 조회 성공 · {checkedAt.toLocaleString("ko-KR")}</p>}
     {error && <p ref={catalogError} tabIndex={-1} role="alert">{error}{catalog && (catalog.assets.length ? " 아래는 마지막 조회 결과이며, 다시 확인하기 전에는 변경할 수 없습니다." : " 마지막 조회에서 등록된 건물이 없었습니다. 다시 확인하기 전에는 변경할 수 없습니다.")}</p>}
     {loading && <p id={loadingId} role="status">{catalog ? (catalog.assets.length ? "목록 조회 중입니다. 아래는 마지막 조회 결과입니다." : "목록 조회 중입니다. 마지막 조회에서 등록된 건물이 없었습니다.") : "건물 목록을 읽고 있습니다."}</p>}
-    {catalog ? <><h2 ref={listHeading} tabIndex={-1}>건물 목록</h2><p>건물 {catalog.assets.length}종 · DB 세대 {catalog.generation}</p>
+    {catalog ? <><p>건물 {catalog.assets.length}종 · DB 세대 {catalog.generation}</p>
       <BuildingRegistration generation={catalog.generation} busy={busy || dirty || unavailable} disabledReason={busy ? "건물 요청이 끝날 때까지 기다리세요." : dirty ? "변경한 건물 속성을 저장하거나 편집을 취소하세요." : loading ? "건물 목록 확인이 끝날 때까지 기다리세요." : error ? "건물 목록을 다시 확인한 뒤 등록하세요." : ""} setBusy={setBusy} onRegistered={id=>{
         setNotice(id+" 등록 완료");setSelected(id);registeredSelection.current=id;refreshCatalog(document.activeElement===document.body);
       }}/>
       {!catalog.assets.length && !unavailable && <p>등록된 건물이 없습니다.</p>}
       {selected && !building && <p role="status">선택한 건물을 현재 목록에서 찾지 못했습니다. 다른 건물을 선택하세요.</p>}
-      <BuildingAssetList assets={catalog.assets} selected={selected} disabled={busy || dirty || loading} disabledReason={busy ? "건물 요청이 끝날 때까지 기다리세요." : dirty ? "변경한 건물 속성을 저장하거나 편집을 취소하세요." : loading ? "건물 목록 확인이 끝날 때까지 기다리세요." : ""} onSelect={setSelected} image={image} revealSelection={revealSelection}/>
+      <BuildingAssetList assets={catalog.assets} selected={selected} disabled={busy || dirty || loading} disabledReason={busy ? "건물 요청이 끝날 때까지 기다리세요." : dirty ? "변경한 건물 속성을 저장하거나 편집을 취소하세요." : loading ? "건물 목록 확인이 끝날 때까지 기다리세요." : ""} onSelect={openBuilding} image={image} revealSelection={revealSelection}/>
     </> : null}
-    {building && <section><h2>{building.texture}</h2>
+    {building && <section><h2 id="building-detail-title" ref={detailHeading} tabIndex={-1}>{building.maps.find(usage=>usage.name)?.name || building.texture}</h2>
+      <button type="button" onClick={()=>{
+        const card=selectedCard.current;
+        if(card?.isConnected && !card.disabled && card.getAttribute("aria-pressed")==="true")card.focus();
+        else listHeading.current?.focus();
+      }}>건물 목록으로</button>
       <RecoverableImage key={selected+":"+catalogVersion} src={image(selected)} name={selected}/>
-      <p>{building.width}×{building.height} px · 앵커 X {building.properties.anchorX} · Y {building.properties.anchorY}</p>
+      <p>{building.texture} · {building.width}×{building.height} px · 앵커 X {building.properties.anchorX} · Y {building.properties.anchorY}</p>
       <BuildingProperties key={building.texture+"/"+catalogVersion} building={building} generation={catalog.generation} busy={busy || unavailable} disabledReason={busy ? "건물 요청이 끝날 때까지 기다리세요." : loading ? "건물 목록 확인이 끝날 때까지 기다리세요." : error ? "건물 목록을 다시 확인한 뒤 속성을 편집하세요." : ""} setBusy={setBusy} onDirtyChange={setDirty}
         onSaveUncertain={(texture,properties)=>setUncertainSaves(items=>[...items.filter(item=>item.texture!==texture),{texture,properties,sequence:(items.find(item=>item.texture===texture)?.sequence ?? 0)+1}])}
         onSaved={id=>{setDirty(false);setNotice(id+" 표시 속성을 저장했습니다.");refreshCatalog(document.activeElement===document.body);}}/>

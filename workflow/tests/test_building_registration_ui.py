@@ -27,15 +27,17 @@ class BuildingRegistrationUiTests(unittest.TestCase):
             bundle = Path(directory) / 'building.cjs'
             subprocess.run([str(gui/'node_modules/.bin/esbuild'), 'BuildingEditor.jsx', '--bundle', '--platform=node', '--format=cjs', '--external:react', '--outfile='+str(bundle)], cwd=gui, check=True, capture_output=True)
             script = """const React=require('react'),server=require('react-dom/server'),List=require(process.argv[1]).BuildingAssetList;
-              const assets=[{texture:'town-long-building-v1'},{texture:'town-other-v1'}];
+              const assets=[{texture:'town-long-building-v1',maps:[{name:'서점'}]},{texture:'town-other-v1'}];
               process.stdout.write(server.renderToStaticMarkup(React.createElement(List,{assets,selected:assets[0].texture,disabled:false,image:id=>'/image/'+id,onSelect:()=>{}})));"""
             markup = subprocess.check_output(['node', '-e', script, str(bundle)], cwd=gui, text=True, env={**os.environ, 'NODE_PATH':str(gui/'node_modules')})
         self.assertIn('aria-label="건물 카드 갤러리"', markup)
-        self.assertIn('placeholder="건물 ID 검색"', markup)
+        self.assertIn('placeholder="건물 이름 또는 ID 검색"', markup)
         self.assertIn('aria-label="건물 페이지 이동"', markup)
         self.assertEqual(markup.count('aria-pressed="true"'), 1)
         self.assertEqual(markup.count('aria-pressed="false"'), 1)
-        self.assertIn('선택한 건물 · town-long-building-v1', markup)
+        self.assertIn('선택한 건물 · 서점 · town-long-building-v1', markup)
+        self.assertIn('<strong>서점</strong><small>town-long-building-v1</small>', markup)
+        self.assertIn('<strong>town-other-v1</strong>', markup)
 
 
 if __name__ == '__main__':
