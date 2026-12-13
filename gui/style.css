@@ -519,7 +519,10 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .sprite-editor-page .sprite-sheet-view form:not(.sprite-edit-form) {display:block;width:100%;max-width:none;margin:0;padding:0}
 .sprite-editor-page .sprite-sheet-view :is(input,select) {box-sizing:border-box;max-width:100%;min-width:0}
 .sprite-editor-page .sprite-frame-slider input[type="range"] {min-height:var(--control-height);min-width:0;width:9rem;margin:0}
-.sprite-editor-page [aria-label="내보내기 결과"] {margin-top:8px;justify-items:start}
+.ui-export-result {padding:.75rem;border:1px solid var(--line);border-radius:.5rem;background:var(--surface)}
+.ui-export-result .ui-action-row {align-items:center}
+.ui-export-result .job-identifier {margin:0;max-width:100%}
+.ui-export-result a[download] {display:inline-flex;align-items:center;min-height:44px;color:var(--accent-light);text-underline-offset:3px}
 .sprite-editor-page select {box-sizing:border-box;max-width:100%;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem}
 .sprite-editor-page .sprite-frame-slider span {font-variant-numeric:tabular-nums;white-space:nowrap}
 .sprite-frame-table {max-width:100%;min-width:0}

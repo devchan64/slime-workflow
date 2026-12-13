@@ -8,6 +8,7 @@ import usePageTitle from "./usePageTitle.js";
 import ConversationLink from "./ConversationLink.jsx";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
+import JobIdentifier from "./JobIdentifier.jsx";
 import CardGallery from "./CardGallery.jsx";
 import GalleryToolbar from "./GalleryToolbar.jsx";
 import GalleryIconButton from "./GalleryIconButton.jsx";
@@ -224,6 +225,7 @@ function NewMonsterRegistration({image,rows,frames,bounds,columns,disabled}){
 function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
   const [rows,setRows]=useState(()=>frames.map(({rect,anchor})=>({...rect,anchorX:anchor.x,anchorY:anchor.y})));
   const [columns,setColumns]=useState(initialColumns),[busy,setBusy]=useState(false);
+  const [operation,setOperation]=useState("sheet");
   const [result,setResult]=useState(null),[error,setError]=useState("");
   const [first,setFirst]=useState(1),[last,setLast]=useState(rows.length),[fps,setFps]=useState(6);
   const rangeErrorId=useId(),outputColumnsErrorId=useId(),frameErrorId=useId(),sheetSizeErrorId=useId(),gifSizeErrorId=useId(),busyId=useId();
@@ -284,6 +286,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     const controller=new AbortController();let timedOut=false;exportRequest.current=controller;exportFocus.current=event.currentTarget.contains(document.activeElement);
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     const action=event.nativeEvent.submitter?.value;
+    setOperation(action || "sheet");
     setBusy(true);setError("");
     if(action!=="review")setResult(null);
     try{
@@ -323,7 +326,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
       const record=await untilAborted(managementCommand("character-animation",gif?"sheet-gif":"sheet-export",payload,{signal:controller.signal}),controller.signal);
       if(exportRequest.current!==controller)return;
       if(!record.id || (gif?!record.gif:!record.image || !record.coordinates))throw new Error("내보내기 결과를 확인할 수 없습니다.");
-      setResult(record);
+      setResult({...record,aligned:action==="aligned"});
     }catch(problem){if(exportRequest.current===controller && (!controller.signal.aborted || timedOut))setError(timedOut ? "내보내기 응답 시간이 초과됐습니다. 다시 시도하세요." : requestErrorMessage(problem));}
     finally{clearTimeout(timeout);if(exportRequest.current===controller){exportRequest.current=null;setBusy(false);}}
   }
@@ -349,6 +352,22 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     }catch(problem){if(saving.current===controller && (!controller.signal.aborted || timedOut))setError((requested ? "원본 갱신 결과를 확인하지 못했습니다. 다시 요청하기 전에 원본과 갱신 기록을 확인하세요. · " : "")+(timedOut ? "응답 시간이 초과됐습니다." : requestErrorMessage(problem)));}
     finally{clearTimeout(timeout);if(saving.current===controller){saving.current=null;setBusy(false);setReview(null);}}
   }
+  const feedback=busy
+    ? <p id={busyId} role="status">{operation==="review"?"원본 갱신을 처리하고 있습니다.":"내보내는 중입니다."}</p>
+    : error && <p ref={exportErrorRef} tabIndex={-1} role="alert">{error}</p>;
+  const output=result && <section className="ui-control-panel ui-export-result" ref={exportResultRef} tabIndex={-1} aria-label="내보내기 결과">
+    <div className="ui-action-row">
+      <strong role="status">{result.gif?"GIF":result.aligned?"앵커 정렬 시트":"시트와 좌표맵"} 내보내기 완료</strong>
+      <JobIdentifier compact id={result.id}/>
+    </div>
+    {result.gif && <small>{result.frameCount}프레임 · 프레임당 {result.durationMs}ms</small>}
+    <div className="ui-action-row">
+      {result.gif ? <a download="preview.gif" href={"data:image/gif;base64,"+result.gif}>GIF 다운로드</a> : <>
+        <a href={"data:image/png;base64,"+result.image} download="sprite-sheet.png">시트 PNG 다운로드</a>
+        <a href={"data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(result.coordinates,null,2))} download="coordinates.json">좌표맵 JSON 다운로드</a>
+      </>}
+    </div>
+  </section>;
   return <form noValidate onSubmit={event=>canvasIssue ? event.preventDefault() : exportSheet(event)} className="sprite-edit-form"><fieldset disabled={busy} aria-describedby={busy ? busyId : undefined}><legend className="generator-visually-hidden">시트 편집과 내보내기</legend>
     <h2>크롭과 앵커 편집</h2>
     <div className="ui-control-panel">
@@ -375,6 +394,8 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     <div className="ui-action-row"><button disabled={!!canvasIssue || invalidOutputColumns || hasFrameIssues || sheetSizeIssues.length>0} aria-describedby={[canvasIssue && canvasIssueId,invalidOutputColumns && outputColumnsErrorId,hasFrameIssues && frameErrorId,sheetSizeIssues.length>0 && sheetSizeErrorId].filter(Boolean).join(" ") || undefined}>시트와 좌표맵 내보내기</button>
     <button value="aligned" disabled={!!canvasIssue || Boolean(alignedSizeError) || firstNonIntegerAnchor>=0 || invalidOutputColumns || hasFrameIssues || sheetSizeIssues.length>0} aria-describedby={[canvasIssue && canvasIssueId,invalidOutputColumns && outputColumnsErrorId,hasFrameIssues && frameErrorId,sheetSizeIssues.length>0 && sheetSizeErrorId,firstNonIntegerAnchor>=0 && alignedAnchorErrorId,alignedSizeError && alignedSizeErrorId].filter(Boolean).join(" ") || undefined}>앵커 정렬 시트 내보내기</button>
     {original?.metadataSha256 && <button value="review" disabled={!!canvasIssue || Boolean(sourceCountError) || invalidOutputColumns || hasFrameIssues || sheetSizeIssues.length>0} aria-describedby={[canvasIssue && canvasIssueId,sourceCountError && sourceCountErrorId,invalidOutputColumns && outputColumnsErrorId,hasFrameIssues && frameErrorId,sheetSizeIssues.length>0 && sheetSizeErrorId].filter(Boolean).join(" ") || undefined}>원본 갱신 검토</button>}</div>
+    {operation!=="gif" && feedback}
+    {!result?.gif && output}
     {sourceCountError && <p id={sourceCountErrorId}>{sourceCountError}</p>}
     {alignedSizeError && <p id={alignedSizeErrorId}>{alignedSizeError}</p>}
     {firstNonIntegerAnchor>=0 && <p id={alignedAnchorErrorId}>정렬 시트를 내보내려면 {firstNonIntegerAnchor+1}번 프레임부터 소수 앵커 좌표를 정수 픽셀로 수정하세요.</p>}
@@ -404,14 +425,9 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
       {gifFrameError && <p>선택 범위의 등록 프레임 좌표를 확인하세요.</p>}
       {gifSizeIssues.length>0 && <p id={gifSizeErrorId}>{gifSizeIssues.join(" ")}</p>}
       <div className="ui-action-row"><button value="gif" disabled={!!canvasIssue || invalidRange || gifSizeIssues.length>0 || gifFrameError} aria-describedby={[canvasIssue && canvasIssueId,invalidRange && rangeErrorId,gifSizeIssues.length>0 && gifSizeErrorId,gifFrameError && frameErrorId].filter(Boolean).join(" ") || undefined}>선택 범위 GIF 내보내기</button></div>
+      {operation==="gif" && feedback}
+      {result?.gif && output}
     </fieldset></section></fieldset>
-    {busy && <p id={busyId} role="status">내보내기 또는 원본 갱신을 처리하고 있습니다. 완료 후 편집할 수 있습니다.</p>}
-    {error && <p ref={exportErrorRef} tabIndex={-1} role="alert">{error}</p>}
-    {result && <section className="ui-control-panel" ref={exportResultRef} tabIndex={-1} aria-label="내보내기 결과"><p role="status">내보내기 완료 · {result.id}</p>
-      {result.gif?<><p>{result.frameCount}프레임 · 프레임당 {result.durationMs}ms</p>
-        <a download="preview.gif" href={"data:image/gif;base64,"+result.gif}>GIF 다운로드</a></>:<><a href={"data:image/png;base64,"+result.image} download="sprite-sheet.png">시트 PNG 다운로드</a>{" · "}
-      <a href={"data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(result.coordinates,null,2))} download="coordinates.json">좌표맵 JSON 다운로드</a></>}
-    </section>}
   </form>;
 }
 
