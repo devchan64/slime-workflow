@@ -47,13 +47,13 @@ Kimodo에서 검수해 온 단일 본문 열을 시작 기준으로 사용한다
 | 대상 | 공용 기준 |
 | --- | --- |
 | 페이지 식별 | `GeneratorPageIdentity`와 `generatorPageRegistry.mjs`에서 제목·변경 기록의 연결을 관리한다. 복귀 링크의 세션·임베디드 여부를 보존한다. |
-| 본문 배치 | 단일 열 최대 `56rem`, 좌우 여백 각 `1rem`, 주요 영역 간 간격은 아래 섹션 계층 기준을 따른다. 제목·입력·이력의 바깥 경계를 같은 열에 두고 선택 결과는 해당 이력 안에 둔다. |
-| 제목·글꼴 | 기본 글꼴은 공용 시스템 글꼴을 상속하고 본문 `1rem`, 페이지 제목 `1.5rem`·줄 높이 `1.25`를 사용한다. 상태·버튼·입력의 의미가 같은 경우 공용 컴포넌트의 서체와 크기를 따른다. |
-| 조작 요소 높이 | 공용 `--control-height`(기본 44px)를 한 줄 입력, 버튼, 단일 선택과 생성기 접기 제목의 최소 높이 기준으로 사용한다. 같은 행의 ID 입력과 복사 버튼도 이 기준으로 정렬한다. 문구가 길거나 확대할 때는 내용에 맞춰 높이가 늘어날 수 있다. 체크박스·라디오·범위·파일·색상 입력과 여러 줄 입력·영상 등은 용도에 맞는 자체 크기를 사용한다. |
+| 본문 배치 | [생성기 본문과 입력 영역](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#generator-spacing) |
+| 제목·글꼴 | [공용 글자 크기와 위계](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#type-scale) |
+| 조작 요소 높이 | [공용 조작 최소 높이와 예외](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components-controls.html#control-height) |
 | 입력 여백 | 입력 그룹과 라벨의 수치는 [레이아웃별 여백 계약](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#generator-spacing)을 따른다. 첨부·라디오 등 공용 입력의 내부 규칙은 보존한다. |
 | 상태·행동 | 진행·결과·이력·확인 버튼은 공용 구현을 사용하고 순서·비활성 사유·선택 대상·자동 갱신을 유지한다. 같은 기능을 페이지별 문구나 구현으로 복제하지 않는다. |
 | 반응형·접근성 | 좁은 화면은 같은 논리 순서로 쌓고 가로 넘침 없이 읽혀야 한다. 보이는 초점과 의미 있는 라벨을 유지한다. |
-| 접기·펼치기 | 생성기 화면의 모든 `details > summary`는 1rem·줄 높이 1.5, 최소 높이 `--control-height`, 테두리·배경·기본 방향 표시와 키보드 초점을 제공한다. 펼침 상태의 테두리를 구분하고 상태는 네이티브 `details`로 전달한다. 크기·행간·최소 높이·내부 여백은 `gui/style.css`의 `--generator-disclosure-*` 공용 토큰에서 관리한다. |
+| 접기·펼치기 | [펼침 조작](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components-controls.html#disclosure) |
 
 #### 생성기 섹션 카드와 접기 계약
 
@@ -451,7 +451,7 @@ HY-Motion의 렌더 프레임 스텝·원본 FPS·선택한 원본 프레임 번
 - 첫 페이지의 이전, 마지막 페이지의 다음은 비활성화한다. 한 페이지뿐이면 페이지 입력도 비활성화하고, 직접 입력한 페이지는 유효 범위로 제한한다.
 - 좁은 화면에서는 건수 안내를 별도 줄로 배치하고 이동 버튼의 글자를 줄바꿈하지 않는다. 페이지 변경·초기화·자동 갱신 모두 같은 공용 상태 갱신을 사용한다.
 
-- 페이지네이션은 보조 탐색 도구이므로 건수·페이지·버튼 글자는 **12px, 보통 굵기**, 버튼·입력 높이는 **32px**로 통일한다. 제목·생성 실행 버튼처럼 크게 강조하지 않는다. 이 기준은 공용 `.generation-history-toolbar`에만 적용하며 이력 카드 본문과 주요 실행 버튼에는 적용하지 않는다.
+- 생성 이력 도구 모음의 배치와 조작은 [갤러리의 검색·페이지 이동](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-history.html#history-navigation)과 [페이지 이동 버튼](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components-controls.html#page-controls)을 따른다.
 
 ### 모션·포즈 검수 영역
 
