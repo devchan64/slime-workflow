@@ -19,10 +19,12 @@ test('시트 경로와 검색 분류가 원본 저장 위치를 유지한다',()
     ['character','assets/characters/default/animations/light-leather/idle/idle-19frames-v1.png'],
     ['characterBattle','assets/characters/default/animations/light-leather/boxing/boxing-v1.png'],
     ['monster','assets/sprites/monsters/standing-v1/down-left-v1/slime-idle-v1.png'],
+    ['monsterBattle','assets/sprites/monsters/registered/slime/attack-v1/sheet.png'],
+    ['monster','assets/sprites/monsters/registered/slime/idle-v1/sheet.png'],
     ['monsterBattle','assets/sprites/monsters/attack-v1/slime/attack-v1.png'],
     ['effect','assets/sprites/effects/field-battle/field-battle-active-v1.png'],
   ];
-  assert.deepEqual(Object.keys(sheetCategoryNames),samples.map(([category])=>category));
+  assert.deepEqual(Object.keys(sheetCategoryNames),[...new Set(samples.map(([category])=>category))]);
   for(const [category,path] of samples){
     const source=path.startsWith('player/')?'baseline':'assets';
     assert.equal(sheetCategory(path,source),category);

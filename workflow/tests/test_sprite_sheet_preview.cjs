@@ -183,3 +183,28 @@ for(const operation of ['discard','apply']){
   currentAssertModule.strictEqual(state.bodyReference.height,anchor-head);
  }
 }
+
+// 같은 머리 높이에서 체급에 따라 타일의 한 변과 점유 칸 수가 달라진다.
+const {groundTileGuide}=require('../../gui/renderSpritePreview.mjs');
+const metrics={tileWidth:80,tileHeight:40};
+for(const [height,count,halfWidth] of [[40,1,240],[80,1,120],[120,2,160]]){
+ currentAssertModule.deepStrictEqual(groundTileGuide(metrics,240,height),{count,halfWidth,halfHeight:halfWidth/2});
+ currentAssertModule.strictEqual(groundTileGuide(metrics,120,height).halfWidth,halfWidth/2);
+}
+currentAssertModule.strictEqual(groundTileGuide(null,240,40),null);
+currentAssertModule.strictEqual(groundTileGuide(metrics,240,0),null);
+
+// 프레임별 앵커가 달라도 타일과 두 그림자 타원은 같은 배치점을 공유한다.
+const ellipses=[],vertices=[];
+currentCanvasContext.ellipse=(...args)=>ellipses.push(args);
+currentCanvasContext.moveTo=(x,y)=>vertices.push([x,y]);
+currentAnchorCalls=[];
+const layer={width:44,height:22,alpha:.2};
+renderCurrentPreview('tile',currentFrameRows,1,false,true,'크롭',null,6,false,false,'',{
+ tileMetrics:metrics,fieldShadow:{kind:'air',width:1.1,height:.55},
+ resolveMonsterFieldShadow:()=>({color:0,outer:layer,core:layer}),
+ animation:{frames:[{frameId:'first'}]},runtimeDimensions:{bodyReference:{frameId:'first',headY:87}}
+},true,240,40);
+const [ax,ay]=currentAnchorCalls[0];
+currentAssertModule.deepStrictEqual(ellipses.map(e=>e.slice(0,2)),[[ax,ay],[ax,ay]]);
+currentAssertModule.deepStrictEqual(vertices[0],[ax-40,ay]);

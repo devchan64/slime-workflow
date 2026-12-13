@@ -1,6 +1,35 @@
 export const referenceHeightError="원본 신체 높이(px)에 0보다 큰 수를 입력하세요.";
 export const gameHeightError="게임 출력 신체 높이(px)에 0보다 큰 수를 입력하세요.";
 
+// 머리부터 앵커까지의 길이를 선택한 체급의 출력 높이로 환산한다.
+export function groundTileGuide(metrics,headHeight,outputHeight){
+ if(!metrics || !Number.isFinite(headHeight) || headHeight<=0 || !Number.isFinite(outputHeight) || outputHeight<=0)return null;
+ const count=outputHeight>=120 ? 2 : 1;
+ const scale=headHeight/outputHeight;
+ return {count,halfWidth:metrics.tileWidth*scale*count/2,halfHeight:metrics.tileHeight*scale*count/2};
+}
+
+function drawGroundTileGuide(ctx,guide,x,y,scale){
+ const w=guide.halfWidth*scale,h=guide.halfHeight*scale;
+ ctx.save();
+ ctx.beginPath();
+ for(let i=0;i<=guide.count;i++){
+  const t=i/guide.count;
+  ctx.moveTo(x-w*(1-t),y-h*t);
+  ctx.lineTo(x+w*t,y+h*(1-t));
+  ctx.moveTo(x-w*(1-t),y+h*t);
+  ctx.lineTo(x+w*t,y-h*(1-t));
+ }
+ ctx.lineWidth=3;
+ ctx.strokeStyle="#19384a";
+ ctx.stroke();
+ ctx.lineWidth=1.5;
+ ctx.strokeStyle="#ffed98";
+ ctx.setLineDash([6,4]);
+ ctx.stroke();
+ ctx.restore();
+}
+
 export default function renderSpriteSheetPreview(currentImageData,currentFrameRows,currentFrameIndex,currentPlayEnabled,currentShadowEnabled,currentEditMode,currentSourceBounds,currentPlaybackRate=6,currentBaselineEnabled=false,currentOnionEnabled=false,currentPreviewClip='',currentSourceRecord={},currentGameSizeEnabled=false,currentReferenceHeight=480,currentGameBodyHeight=80,currentFeetEnabled=false,currentRestoredFeet={},currentHeightGuideEnabled=false,currentCanvasElement=document.getElementById('sprite-sheet-alignment-preview')){
  if(!currentCanvasElement)return '미리보기 캔버스가 없습니다.';
  const currentRows=(Array.isArray(currentFrameRows)?currentFrameRows:currentFrameRows?.data)?.map(currentFrameRow=>currentFrameRow.map(value=>value==null || String(value).trim()==='' ? NaN : Number(value)));
@@ -43,7 +72,7 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
   currentEditorState.referenceLoaded=true;
  }
  const currentBodyReference=currentEditorState.bodyReference||{};
- const currentEffectiveHeight=currentBodyReference.height??Number(currentReferenceHeight);
+ const currentEffectiveHeight=currentSourceRecord.fieldShadow ? Number(currentReferenceHeight) : currentBodyReference.height??Number(currentReferenceHeight);
  const currentConfiguredGameHeight=Number(currentGameBodyHeight);
  const useDefaultGameHeight=currentBodyReference.height && String(currentGameBodyHeight??'').trim()==='';
  const currentEffectiveGameHeight=useDefaultGameHeight ? 80 : currentConfiguredGameHeight;
@@ -61,10 +90,14 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
  currentImageElement.onload=()=>{
   if(currentCanvasElement.spritePreviewRevision!==currentPreviewRevision)return;
   // 수동 이동과 재생은 전체 프레임의 공통 배율과 화면 앵커를 사용한다.
-  const currentMaxLeft=Math.max(...currentRows.map(currentFrameRow=>currentFrameRow[4]));
-  const currentMaxTop=Math.max(...currentRows.map(currentFrameRow=>currentFrameRow[5]));
-  const currentBoundsWidth=currentMaxLeft+Math.max(...currentRows.map(currentFrameRow=>currentFrameRow[2]-currentFrameRow[4]));
-  const currentBoundsHeight=currentMaxTop+Math.max(...currentRows.map(currentFrameRow=>currentFrameRow[3]-currentFrameRow[5]));
+  // 비행형의 바닥과 넓은 그림자까지 포함해 재생 중 같은 앵커를 유지한다.
+  const tiles=groundTileGuide(currentSourceRecord.tileMetrics,currentBodyReference.height ?? currentEffectiveHeight,currentEffectiveGameHeight);
+  const field=currentShadowEnabled && currentSourceRecord.fieldShadow;
+  const extent=dimension=>field ? field[dimension]*currentEffectiveHeight/2 : 0;
+  const currentMaxLeft=Math.max(tiles?.halfWidth ?? 0,extent("width"),...currentRows.map(row=>row[4]));
+  const currentMaxTop=Math.max(tiles?.halfHeight ?? 0,extent("height"),...currentRows.map(row=>row[5]));
+  const currentBoundsWidth=currentMaxLeft+Math.max(tiles?.halfWidth ?? 0,extent("width"),...currentRows.map(row=>row[2]-row[4]));
+  const currentBoundsHeight=currentMaxTop+Math.max(tiles?.halfHeight ?? 0,extent("height"),...currentRows.map(row=>row[3]-row[5]));
   const currentScaleValue=currentGameSizeEnabled?currentEffectiveGameHeight/currentEffectiveHeight:Math.min((currentCanvasSize-currentCanvasPadding*2)/currentBoundsWidth,(currentCanvasSize-currentCanvasPadding*2)/currentBoundsHeight);
   const currentFixedAnchorLeft=(currentCanvasSize-currentBoundsWidth*currentScaleValue)/2+currentMaxLeft*currentScaleValue;
   const currentFixedAnchorTop=(currentCanvasSize-currentBoundsHeight*currentScaleValue)/2+currentMaxTop*currentScaleValue;
@@ -91,6 +124,26 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
    const currentSourceRect=currentSourceBounds?.[currentActiveIndex]??[0,0,currentImageElement.width,currentImageElement.height];
    const currentClipLeft=Math.max(currentDrawRow[0],currentSourceRect[0]),currentClipTop=Math.max(currentDrawRow[1],currentSourceRect[1]);
    const currentClipRight=Math.min(currentDrawRow[0]+currentDrawRow[2],currentSourceRect[0]+currentSourceRect[2]),currentClipBottom=Math.min(currentDrawRow[1]+currentDrawRow[3],currentSourceRect[1]+currentSourceRect[3]);
+   if(currentShadowEnabled && currentSourceRecord.fieldShadow && currentSourceRecord.resolveMonsterFieldShadow){
+    const shadow=currentSourceRecord.resolveMonsterFieldShadow(currentSourceRecord.fieldShadow,currentEffectiveHeight*currentDrawScale);
+    currentCanvasContext.save();
+    currentCanvasContext.fillStyle='#'+shadow.color.toString(16).padStart(6,'0');
+    for(const layer of [shadow.outer,shadow.core]){
+     currentCanvasContext.globalAlpha=layer.alpha;
+     currentCanvasContext.beginPath();
+     currentCanvasContext.ellipse(currentAnchorLeft,currentAnchorTop,layer.width/2,layer.height/2,0,0,Math.PI*2);
+     currentCanvasContext.fill();
+    }
+    currentCanvasContext.restore();
+   }
+   if(currentShadowEnabled && !currentSourceRecord.fieldShadow){
+    const radiusX=currentOriginalRow[2]*currentDrawScale*.24;
+    currentCanvasContext.fillStyle='rgba(0,0,0,.22)';
+    currentCanvasContext.beginPath();
+    currentCanvasContext.ellipse(currentAnchorLeft,currentAnchorTop,radiusX,radiusX/2,0,0,Math.PI*2);
+    currentCanvasContext.fill();
+   }
+   if(tiles)drawGroundTileGuide(currentCanvasContext,tiles,currentAnchorLeft,currentAnchorTop,currentDrawScale);
    if(currentClipRight>currentClipLeft&&currentClipBottom>currentClipTop)currentCanvasContext.drawImage(currentImageElement,currentClipLeft,currentClipTop,currentClipRight-currentClipLeft,currentClipBottom-currentClipTop,currentDrawLeft+currentCropOffsetLeft+(currentClipLeft-currentDrawRow[0])*currentDrawScale,currentDrawTop+currentCropOffsetTop+(currentClipTop-currentDrawRow[1])*currentDrawScale,(currentClipRight-currentClipLeft)*currentDrawScale,(currentClipBottom-currentClipTop)*currentDrawScale);
    const currentClipPosition=currentPlaybackIndices.indexOf(currentActiveIndex);
    const currentPreviousIndex=currentClipPosition>0?currentPlaybackIndices[currentClipPosition-1]:-1;
@@ -120,7 +173,6 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
     }else{currentCanvasContext.fillStyle='#222';currentCanvasContext.fillText('발 중심 좌표 미등록 · 앵커와 별도 데이터입니다.',16,44);}
    }
    if(currentBaselineEnabled&&currentPlayEnabled){currentCanvasContext.strokeStyle='#e5bd24';currentCanvasContext.beginPath();currentCanvasContext.moveTo(0,currentFixedAnchorTop);currentCanvasContext.lineTo(currentCanvasSize,currentFixedAnchorTop);currentCanvasContext.stroke();}
-   if(currentShadowEnabled){currentCanvasContext.fillStyle='rgba(0,0,0,.22)';currentCanvasContext.beginPath();currentCanvasContext.ellipse(currentAnchorLeft,currentAnchorTop,currentOriginalRow[2]*currentDrawScale*.24,currentOriginalRow[3]*currentDrawScale*.06,0,0,Math.PI*2);currentCanvasContext.fill();}
    if(currentHeightGuideEnabled){
     const currentSourceHeight=currentEffectiveHeight,currentOutputHeight=currentEffectiveGameHeight;
     if(Number.isFinite(currentSourceHeight)&&currentSourceHeight>0&&Number.isFinite(currentOutputHeight)&&currentOutputHeight>0){
@@ -145,7 +197,7 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
    if(!currentPlayEnabled&&currentEditMode==='머리 기준'&&Number.isFinite(currentEditorState.headValues?.[currentSelectedIndex])){
     const currentHeadLine=currentDrawTop+currentCropOffsetTop+currentEditorState.headValues[currentSelectedIndex]*currentDrawScale;
     currentCanvasContext.strokeStyle='#176e38';currentCanvasContext.lineWidth=2;currentCanvasContext.beginPath();currentCanvasContext.moveTo(currentDrawLeft+currentCropOffsetLeft,currentHeadLine);currentCanvasContext.lineTo(currentDrawLeft+currentCropOffsetLeft+currentDrawRow[2]*currentDrawScale,currentHeadLine);currentCanvasContext.stroke();currentCanvasContext.fillStyle='#135b2f';currentCanvasContext.fillText(`머리끝 Y ${currentEditorState.headValues[currentSelectedIndex]}`,currentDrawLeft+currentCropOffsetLeft+4,currentHeadLine-4);
-    if(currentBodyReference.height)currentCanvasContext.fillText(`신체 높이 ${currentBodyReference.height}px · ${currentEffectiveGameHeight}px 배율 ${(currentEffectiveGameHeight/currentBodyReference.height).toFixed(4)}`,16,60);
+    if(currentBodyReference.height)currentCanvasContext.fillText(`신체 높이 ${currentBodyReference.height}px · ${currentEffectiveGameHeight}px 배율 ${(currentEffectiveGameHeight/currentEffectiveHeight).toFixed(4)}`,16,60);
    }
    if(!currentPlayEnabled){currentCanvasContext.strokeStyle='#987000';currentCanvasContext.lineWidth=2;currentCanvasContext.strokeRect(currentOriginLeft+(currentDraftRow[0]-currentOriginalRow[0])*currentScaleValue,currentOriginTop+(currentDraftRow[1]-currentOriginalRow[1])*currentScaleValue,currentDraftRow[2]*currentScaleValue,currentDraftRow[3]*currentScaleValue);}
    if(currentBaselineEnabled&&!currentPlayEnabled){
@@ -203,6 +255,7 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
   drawCurrentEditorFrame(currentStartTime);
  };
  currentImageElement.src=currentImageData;
+ if(currentEditMode==='머리 기준' && currentSourceRecord.fieldShadow)return '배치 앵커에서 머리 윗선까지의 높이를 측정합니다.';
  if(currentEditMode==='머리 기준')return '배치 앵커를 바닥으로 사용합니다. 머리끝을 다시 지정해 높이를 조정하세요.';
  return '크롭: 영역을 드래그 · 앵커: 클릭 또는 드래그 · 적용 전까지 출력에 반영되지 않습니다.';
 }

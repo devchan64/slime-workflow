@@ -27,7 +27,15 @@ import {linkedSpriteSheet,findLinkedSprite,sheetCategoryNames,sheetSource,sheetC
 const fields=["x","y","width","height","anchorX","anchorY"];
 const labels=["X","Y","너비","높이","앵커 X","앵커 Y"];
 
-function SpritePreview({gifRange,onGifRange,gameHeight,setGameHeight,rows,image,bounds,fps,original,onEdit,canvas,onReferenceEdit,canvasIssue,setCanvasIssue,restoredFeet}){
+const rendererModule="/management/assistant/field-renderer.mjs";
+function normalizedShadow(draft){
+  if(!draft)return null;
+  const width=Number(draft.width);
+  if(!Number.isFinite(width) || width<0.05 || width>3)return null;
+  return {kind:draft.kind,width,height:width/2};
+}
+
+function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeight,setGameHeight,rows,image,bounds,fps,original,onEdit,canvas,onReferenceEdit,canvasIssue,setCanvasIssue,restoredFeet}){
   const playbackHelpId=useId(),previewStatusId=useId();
   const [gameSize,setGameSize]=useState(false),[guide,setGuide]=useState(true),[feet,setFeet]=useState(false);
   const [referenceHeight,setReferenceHeight]=useState(original?.runtimeDimensions?.referenceBodyHeight ?? original?.animation?.referenceBodyHeight ?? "");
@@ -70,20 +78,30 @@ function SpritePreview({gifRange,onGifRange,gameHeight,setGameHeight,rows,image,
     setNotice({message,rows:nextRows});
   }
   const [frame,setFrame]=useState(1),[playing,setPlaying]=useState(false),[clip,setClip]=useState("");
-  const [shadow,setShadow]=useState(false),[baseline,setBaseline]=useState(true),[onion,setOnion]=useState(false);
+  const [shadow,setShadow]=useState(true),[baseline,setBaseline]=useState(true),[onion,setOnion]=useState(false);
+  const [tileGuide,setTileGuide]=useState(true);
+  const [renderer,setRenderer]=useState(null);
+  useEffect(()=>{
+    import(rendererModule).then(setRenderer).catch(()=>setRenderer(false));
+  },[]);
   useEffect(()=>{
     const el=canvas.current;
+    const source={...original,tileMetrics:tileGuide && renderer?.FIELD_RENDER_METRICS};
+    if(fieldShadow){
+      source.fieldShadow=normalizedShadow(fieldShadow) || original.runtimeDimensions.fieldShadow;
+      source.resolveMonsterFieldShadow=renderer?.resolveMonsterFieldShadow;
+    }
     const message=renderSpritePreview("data:image/png;base64,"+image,rows.map(row=>fields.map(field=>row[field])),frame,
-      playing,shadow,mode,bounds,fps,baseline,onion,clip,original || {},gameSize,referenceHeight,gameHeight,feet,restoredFeet,guide,el);
+      playing,shadow,mode,bounds,fps,baseline,onion,clip,source,gameSize,referenceHeight,gameHeight,feet,restoredFeet,guide,el);
     syncCanvas();
     setPreviewStatus(message);
     return ()=>{el.spritePreviewRevision++;};
-  },[image,rows,frame,playing,shadow,bounds,fps,baseline,onion,clip,original,mode,revision,gameSize,referenceHeight,gameHeight,feet,restoredFeet,guide]);
+  },[image,rows,frame,playing,shadow,bounds,fps,baseline,onion,clip,original,mode,revision,gameSize,referenceHeight,gameHeight,feet,restoredFeet,guide,fieldShadow,renderer,tileGuide]);
   const invalidReferenceHeight=previewStatus.includes(referenceHeightError);
   const invalidGameHeight=previewStatus.includes(gameHeightError);
   return <>
     <canvas ref={canvas} onPointerUp={()=>{if(!playing){syncCanvas();setNotice(null);onReferenceEdit();}}} width="640" height="640" aria-label="크롭과 앵커 미리보기" style={{width:"100%",maxWidth:640,touchAction:"none"}}/>
-    {reference && <p role="status">머리 기준 · {reference.frame}번 프레임 · Y {reference.headY}px · {isSaved ? "저장됨" : original?.metadataSha256 ? "원본 갱신 전" : "미리보기 전용"}</p>}
+    {reference && <p role="status">머리 기준 · {reference.frame}번 프레임 · Y {reference.headY}px · {fieldShadow && <>앵커까지 {Number(reference.height.toFixed(2))}px · </>}{isSaved ? "저장됨" : original?.metadataSha256 ? "원본 갱신 전" : "미리보기 전용"}</p>}
     <div className="ui-action-row" role="group" aria-label="프레임 재생">
     <button type="button" disabled={hasDraft} onClick={togglePlayback}>{playing?"정지":"재생"}</button>
     <div className="ui-action-row sprite-frame-slider" role="group" aria-label="정지 프레임">
@@ -117,7 +135,7 @@ function SpritePreview({gifRange,onGifRange,gameHeight,setGameHeight,rows,image,
       </>}
       </div>
       {mode==="머리 기준" && <p role="status">
-        머리끝을 클릭하거나 드래그하면 시트 전체의 미리보기 배율에 즉시 반영됩니다.
+        {fieldShadow ? "귀·날개를 제외한 머리 윗선을 지정하세요. 체급별 출력 배율은 유지됩니다." : "머리끝을 클릭하거나 드래그하면 시트 전체의 미리보기 배율에 즉시 반영됩니다."}
         {original?.metadataSha256 ? " ‘원본 갱신 검토’에서 좌표를 확인한 뒤 ‘원본에 저장’을 눌러 저장하세요." : " 이 원본에서는 미리보기에만 적용됩니다."}
       </p>}
       {canvasIssue && <p role="alert">{canvasIssue}</p>}
@@ -130,10 +148,15 @@ function SpritePreview({gifRange,onGifRange,gameHeight,setGameHeight,rows,image,
     </fieldset>
       <div className="ui-option-grid" role="group" aria-label="프레임 표시 옵션">
         <label><input type="checkbox" checked={guide} onChange={e=>setGuide(e.target.checked)}/>높이 기준선</label>
+        <label><input type="checkbox" checked={tileGuide} onChange={e=>setTileGuide(e.target.checked)}/>바닥 타일 가이드선</label>
         <label><input type="checkbox" checked={shadow} onChange={e=>setShadow(e.target.checked)}/>바닥 그림자</label>
         <label><input type="checkbox" checked={baseline} onChange={e=>setBaseline(e.target.checked)}/>앵커 기준선</label>
         <label><input type="checkbox" checked={onion} onChange={e=>setOnion(e.target.checked)}/>이전 프레임 겹쳐보기</label>
       </div>
+      {tileGuide && (renderer===false ? <p role="alert">바닥 타일 규격을 불러오지 못했습니다.</p> :
+        <small>{Number(gameHeight)>0 && (reference?.height || Number(referenceHeight)>0)
+          ? "바닥 타일 · "+(Number(gameHeight)>=120 ? "2×2" : "1×1")+" · "+(reference?.height ? "머리부터 앵커까지의 높이 기준" : "원본 높이 기준 · 머리 기준 미지정")
+          : "바닥 타일을 보려면 머리 기준 또는 원본 높이와 게임 출력 높이를 지정하세요."}</small>)}
       <GeneratorSectionCard title="게임 출력 크기 검수" defaultOpen summary={(invalidReferenceHeight || invalidGameHeight) && "입력 확인 필요"}>
         <div className="ui-control-panel">
         <div className="ui-option-grid" role="group" aria-label="게임 출력 표시 옵션">
@@ -141,8 +164,8 @@ function SpritePreview({gifRange,onGifRange,gameHeight,setGameHeight,rows,image,
           <label><input type="checkbox" checked={feet} onChange={e=>setFeet(e.target.checked)}/>등록된 양발 중심</label>
         </div>
         <div className="ui-action-row ui-field-row">
-        <DecimalStepField label="원본 신체 높이 (px)" min={0} positive increment={1} unit="px" required={false}
-          value={reference?.height ?? referenceHeight} readOnly={!!reference} onChange={setReferenceHeight}
+        <DecimalStepField label={fieldShadow ? "배율 기준 높이 (px)" : "원본 신체 높이 (px)"} min={0} positive increment={1} unit="px" required={false}
+          value={fieldShadow ? referenceHeight : reference?.height ?? referenceHeight} readOnly={!!fieldShadow || !!reference} onChange={setReferenceHeight}
           invalid={invalidReferenceHeight} description={invalidReferenceHeight ? previewStatusId : undefined}/>
         <label>스프라이트 크기<select value={[40,80,120].includes(Number(gameHeight)) ? gameHeight : ""} onChange={e=>setGameHeight(e.target.value)}>
           <option value="" disabled>직접 입력</option>
@@ -153,7 +176,24 @@ function SpritePreview({gifRange,onGifRange,gameHeight,setGameHeight,rows,image,
         <DecimalStepField label="게임 출력 신체 높이 (px)" min={0} positive increment={1} unit="px" required={false}
           value={gameHeight} onChange={setGameHeight} invalid={invalidGameHeight} description={invalidGameHeight ? previewStatusId : undefined}/>
         </div>
-        <p>높이 기준선은 앵커를 바닥으로 삼아 40·80·120px 높이를 표시합니다. 머리 기준을 지정하거나 원본과 게임 출력 높이를 입력하세요.</p>
+        {fieldShadow && <fieldset className="ui-control-panel">
+          <legend>야외필드 그림자</legend>
+          <p>머리 기준은 검수용입니다. 게임 배율은 원본 기준 높이와 출현 체급으로 정합니다. 그림자의 중심은 배치 앵커입니다. 너비는 체급 높이의 배수입니다. 높이는 너비의 절반으로 자동 계산합니다.</p>
+          <div className="ui-action-row ui-field-row">
+            <label>유형<select value={fieldShadow.kind} onChange={e=>onShadowChange({...fieldShadow,kind:e.target.value})}>
+              <option value="ground">지상</option><option value="air">비행</option>
+            </select></label>
+            <DecimalStepField label="그림자 너비" min={0.05} max={3} value={fieldShadow.width}
+              increment={0.05} decimalPlaces={2} unit="배" onChange={width=>onShadowChange({...fieldShadow,width})}/>
+            <DecimalStepField label="그림자 높이 (2:1)" readOnly value={normalizedShadow(fieldShadow)?.height ?? ""}
+              min={0.025} max={1.5} increment={0.025} decimalPlaces={3} unit="배"/>
+          </div>
+          {!normalizedShadow(fieldShadow) && <p role="alert">너비는 0.05~3 사이로 입력하세요.</p>}
+          {renderer===false && <p role="alert">필드 그림자를 불러오지 못했습니다. 페이지를 다시 열어 주세요.</p>}
+          <div className="ui-action-row"><button type="button" onClick={()=>onShadowChange(original.runtimeDimensions.fieldShadow)}>저장한 그림자로 복원</button></div>
+          <small>원본 갱신 검토 후 저장하세요. PNG와 GIF에는 그림자를 합성하지 않습니다.</small>
+        </fieldset>}
+        <p>높이 기준선은 앵커를 바닥으로 삼아 40·80·120px 높이를 표시합니다. {!fieldShadow && "머리 기준을 지정하거나 원본과 게임 출력 높이를 입력하세요."}</p>
         </div>
       </GeneratorSectionCard>
   </>;
@@ -274,6 +314,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
   const alignedSizeError=firstNonIntegerAnchor<0 && !sheetSizeIssues.length && alignedSpriteSizeExceeded(rows,columns)
     ? "앵커 정렬 후 출력 시트가 16,777,216픽셀을 초과합니다. 프레임 크기나 앵커 위치, 출력 열 수를 조정하세요." : "";
   const gifSizeIssues=invalidRange ? [] : spriteOutputSizeIssues(rows.slice(Number(first)-1,Number(last)),4,true);
+  const [fieldShadow,setFieldShadow]=useState(original?.runtimeDimensions?.fieldShadow ?? null);
   const savedHeight=original?.runtimeDimensions?.gameBodyHeight ?? original?.animation?.gameBodyHeight ?? "";
   const [gameHeight,setGameHeight]=useState(savedHeight);
   const canvasIssueId=useId();
@@ -345,7 +386,8 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
         const height=Number(gameHeight);
         const heightChanged=height!==Number(savedHeight);
         if(heightChanged && (!Number.isFinite(height) || height<=0))throw new Error(gameHeightError);
-        exportFocus.current=false;setReview({payload,changed,gameBodyHeight:heightChanged ? height : undefined,bodyReference:readBodyReference()});return;
+        if(fieldShadow && !normalizedShadow(fieldShadow))throw new Error("야외필드 그림자 범위를 확인하세요.");
+        exportFocus.current=false;setReview({payload,changed,fieldShadow:normalizedShadow(fieldShadow),gameBodyHeight:heightChanged ? height : undefined,bodyReference:readBodyReference()});return;
       }
       if(gif)payload.fps=Number(fps);
       const record=await untilAborted(managementCommand("character-animation",gif?"sheet-gif":"sheet-export",payload,{signal:controller.signal}),controller.signal);
@@ -366,6 +408,10 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
       const request={path:original.path,metadataSha256:original.metadataSha256,payload:review.payload,confirm:true};
       if(JSON.stringify(review.bodyReference)!==JSON.stringify(readBodyReference())){
         throw new Error("머리 기준이 바뀌었습니다. 원본 갱신 내용을 다시 검토하세요.");
+      }
+      if(review.fieldShadow){
+        request.fieldShadow=review.fieldShadow;
+        request.sourceSha256=original.runtimeDimensions.sourceSha256;
       }
       if(review.gameBodyHeight)request.gameBodyHeight=review.gameBodyHeight;
       if(review.bodyReference)request.bodyReference=review.bodyReference;
@@ -412,7 +458,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     <BulkEdit rows={rows} onEdit={editRows}/>
     {original?.animation?.animationId && original.animation.version && <SpriteAnchorRestore original={original} rows={rows}
       onRestore={snapshot=>{editRows(snapshot.rows);setRestoredFeet(snapshot.feet);}}/>}
-    <SpritePreview gifRange={invalidRange ? "GIF 범위 확인 필요" : `GIF ${first}–${last} · ${Number(last)-Number(first)+1}프레임`} onGifRange={markGifRange}
+    <SpritePreview fieldShadow={fieldShadow} onShadowChange={value=>{setFieldShadow(value);setReview(null);}} gifRange={invalidRange ? "GIF 범위 확인 필요" : `GIF ${first}–${last} · ${Number(last)-Number(first)+1}프레임`} onGifRange={markGifRange}
       gameHeight={gameHeight} setGameHeight={value=>{setGameHeight(value);setReview(null);}} restoredFeet={restoredFeet} canvas={canvas} onReferenceEdit={()=>{setReview(null);setResult(null);}} canvasIssue={canvasIssue} setCanvasIssue={setCanvasIssue} onEdit={editRows} rows={rows} image={image} bounds={bounds} fps={fps} original={original}/></div>
     <section className="sprite-export ui-control-panel"><h2>내보내기</h2><div className="ui-action-row ui-field-row"><DecimalStepField label="출력 열 수" min={1} max={128} increment={1} inputStep={1}
       value={columns} invalid={invalidOutputColumns} description={invalidOutputColumns ? outputColumnsErrorId : undefined}
@@ -432,6 +478,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     <p>두 내보내기 모두 원본을 유지하고 PNG와 좌표맵을 만듭니다. 앵커 정렬은 정수 픽셀 앵커에 맞춰 투명 여백을 추가합니다.</p>
     {review && <section ref={reviewRef} className="sprite-update-review ui-control-panel" tabIndex={-1} aria-label="원본 갱신 검토"><h3>{original.path}</h3><p>좌표 변경 {review.changed} / {rows.length}프레임 · 출력 {columns}열</p>
       {review.bodyReference && <p>기준 프레임 앵커 · X {review.payload.frames[review.bodyReference.frame-1].anchorX} · Y {review.payload.frames[review.bodyReference.frame-1].anchorY}</p>}
+      {review.fieldShadow && <p>그림자 · {review.fieldShadow.kind==="air" ? "비행" : "지상"} · 배치 앵커 중심 · 너비 {review.fieldShadow.width}배 · 높이 {review.fieldShadow.height}배</p>}
       {review.gameBodyHeight && <p>게임 출력 신체 높이 · {review.gameBodyHeight}px</p>}
       {review.bodyReference && <p>머리 기준 · {review.bodyReference.frame}번 프레임 · Y {review.bodyReference.headY}px</p>}
       <p>{original.source==="baseline"?"베이스라인 이미지·좌표맵·YAML 파일":"등록 이미지·좌표맵·등록부와 잠금 해시"} 갱신합니다.</p>
@@ -711,6 +758,7 @@ export default function SpriteSheetEditor(){
       const candidate=request.linked && (match || result.items[0]?.path);
       const resultCategory=candidate ? sheetCategory(candidate,resultSource) : request.category;
       const results=result.items.filter(item=>sheetCategory(item.path,resultSource)===resultCategory);
+      if(resultCategory==="monster")results.sort((a,b)=>Number(b.path.includes("/registered/"))-Number(a.path.includes("/registered/")));
       setItems(results);
       if(request.linked){
         setCategory(resultCategory);

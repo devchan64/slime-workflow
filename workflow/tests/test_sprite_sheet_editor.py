@@ -185,6 +185,13 @@ class SpriteSheetEditorTests(unittest.TestCase):
                 with self.assertRaises(ValueError):execute_management_command('character-animation','sheet-update',current_request)
 
     def test_yaml_source_update_preserves_runtime_dimensions(self):
+        self.check_source_update('assets/characters/default/animations/test')
+
+    def test_monster_shadow_update(self):
+        self.check_source_update('assets/sprites/monsters/registered/slime/idle-v1',
+                                 dict(kind='ground', width=1, height=.5))
+
+    def check_source_update(self, directory, shadow=None):
         import json
         import hashlib
         import yaml
@@ -193,7 +200,7 @@ class SpriteSheetEditorTests(unittest.TestCase):
         with TemporaryDirectory() as current_directory_name:
             current_root_path=Path(current_directory_name)
             current_asset_root=current_root_path/'slime-assets';current_frontend_root=current_root_path/'slime-frontend'
-            current_sprite_directory=current_asset_root/'assets/characters/default/animations/test'
+            current_sprite_directory=current_asset_root/directory
             current_sprite_directory.mkdir(parents=True);current_frontend_root.mkdir()
             current_image_path=current_sprite_directory/'sheet.png'
             Image.new('RGBA',(4,4),(10,20,30,255)).save(current_image_path)
@@ -202,12 +209,20 @@ class SpriteSheetEditorTests(unittest.TestCase):
             current_metadata_path.write_text(json.dumps(current_metadata_record))
             current_source_path=current_sprite_directory/'source.yaml'
             current_source_path.write_text(yaml.safe_dump({'image':'sheet.png','width':4,'height':4,'sha256':hashlib.sha256(current_image_path.read_bytes()).hexdigest(),'referenceBodyHeight':3.5,'gameBodyHeight':80}))
+            if shadow:
+                source=yaml.safe_load(current_source_path.read_text())
+                current_source_path.write_text(yaml.safe_dump(dict(source,fieldShadow=shadow)))
             current_records=[{'managementId':current_file_path.name,'version':'v1','path':current_file_path.relative_to(current_asset_root).as_posix(),'sha256':hashlib.sha256(current_file_path.read_bytes()).hexdigest(),'source':{}} for current_file_path in (current_image_path,current_metadata_path,current_source_path)]
             (current_asset_root/'asset-registry.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':current_records}))
             (current_frontend_root/'sprite-assets.lock.yaml').write_text(yaml.safe_dump({'files':[{'path':current_record['path'],'source_path':current_record['path'],'sha256':current_record['sha256']} for current_record in current_records]}))
             current_payload={'image':base64.b64encode(current_image_path.read_bytes()).decode(),'frames':[{'x':1,'y':1,'width':2,'height':2,'anchorX':0,'anchorY':1}],'columns':1}
             current_request={'path':current_records[0]['path'],'metadataSha256':current_records[1]['sha256'],'payload':current_payload,'confirm':True,'gameBodyHeight':120,'bodyReference':{'frame':1,'headY':0}}
             with patch.dict(os.environ,{'SLIME_ASSETS_ROOT':str(current_asset_root)}),patch.object(sprite_sheet_editor,'SPRITE_SHEET_JOB_ROOT',current_root_path/'jobs'):
+                if shadow:
+                    current_request.update(fieldShadow=dict(shadow,width=1.1,height=.55),sourceSha256=current_records[2]['sha256'])
+                    for change in [dict(sourceSha256='0'*64),dict(fieldShadow=dict(shadow,height=0)),dict(fieldShadow=dict(shadow,height=.25)),dict(fieldShadow=dict(shadow,offsetX=.05))]:
+                        with self.assertRaisesRegex(ValueError,'몬스터'):
+                            execute_management_command('character-animation','sheet-update',dict(current_request,**change))
                 current_invalid_request={**current_request,'bodyReference':{'frame':1,'headY':1}}
                 with self.assertRaisesRegex(ValueError,'머리 기준'):
                     execute_management_command('character-animation','sheet-update',current_invalid_request)
@@ -219,6 +234,10 @@ class SpriteSheetEditorTests(unittest.TestCase):
                 self.assertEqual((current_source_document['width'],current_source_document['height']),(2,2))
                 self.assertEqual(current_source_document['sha256'],hashlib.sha256(current_image_path.read_bytes()).hexdigest())
                 current_loaded_image=execute_management_command('character-animation','sheet-image',{'path':current_records[0]['path']})
+                if shadow:
+                    dimensions=current_loaded_image['runtimeDimensions']
+                    self.assertEqual(dimensions.pop('fieldShadow'),current_request['fieldShadow'])
+                    self.assertEqual(dimensions.pop('sourceSha256'),hashlib.sha256(current_source_path.read_bytes()).hexdigest())
                 self.assertEqual(current_loaded_image['runtimeDimensions'],{'referenceBodyHeight':3.5,'gameBodyHeight':120,'bodyReference':{'frameId':'idle.0','headY':0}})
 
                 self.assertEqual(current_updated_metadata['frames'][0]['frameId'],'idle.0')

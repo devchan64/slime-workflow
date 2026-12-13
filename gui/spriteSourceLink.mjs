@@ -20,7 +20,7 @@ export function sheetCategory(path="",source="assets"){
   }
   if(path.startsWith("assets/sprites/effects/"))return "effect";
   if(path.startsWith("assets/sprites/monsters/")){
-    return path.startsWith("assets/sprites/monsters/attack-") ? "monsterBattle" : "monster";
+    return /^assets\/sprites\/monsters\/(?:registered\/[^/]+\/)?attack-[^/]+\//.test(path) ? "monsterBattle" : "monster";
   }
   return /\/(?:boxing|longsword-slash|attack)\//.test(path) ? "characterBattle" : "character";
 }
