@@ -1,3 +1,4 @@
+import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {isSpriteAnchorHistoryId,restoreSpriteAnchors} from "./spriteAnchorRestore.mjs";
@@ -103,7 +104,7 @@ function SpriteAnchorRestoreForSource({original,rows,onRestore}){
     }catch(problem){if(readRequest.current===controller && selectedId.current===chosenId){setFailed(true);setNotice(problem.message || "복원 이력을 확인할 수 없습니다.");}}
     finally{if(readRequest.current===controller){readRequest.current=null;setBusy(false);}}
   }
-  return <details><summary>앵커 이력 저장·복원</summary><fieldset disabled={busy}>
+  return <GeneratorSectionCard title="앵커 이력 저장·복원"><fieldset disabled={busy}>
     <SpriteAnchorRestoreHelp/>
     <button type="button" disabled={saveUncertain} aria-describedby={saveUncertain ? uncertainHelp : undefined} onClick={save}>현재 앵커를 이력으로 저장</button>
     {saveUncertain && <p id={uncertainHelp}>저장 결과 확인이 필요해 다시 저장할 수 없습니다. 이력을 조회하고 편집기를 다시 여세요.</p>}
@@ -118,5 +119,5 @@ function SpriteAnchorRestoreForSource({original,rows,onRestore}){
       <button type="button" onClick={event=>{beginFocus(event);if(focusPending.current)focusPending.current.target="prepare";setReview(null);}}>복원 취소</button></section>}
     {busy && <p role="status">앵커 이력을 처리하고 있습니다.</p>}
     {notice && <p ref={noticeRef} tabIndex={-1} className="ui-focus-target" role={failed ? "alert" : "status"}>{notice}</p>}
-  </fieldset></details>;
+  </fieldset></GeneratorSectionCard>;
 }

@@ -388,7 +388,6 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .generator-history-pagination small {flex-basis:100%;overflow-wrap:anywhere}
 .generator-history-pagination small:empty {display:none}
 .gallery-toolbar label {display:flex;flex-direction:column;gap:.25rem;min-width:0;flex:0 0 auto}
-.gallery-toolbar label:first-child {flex:1 1 12rem}
 .gallery-toolbar input {width:100%;max-width:100%}
 .gallery-toolbar select {max-width:100%;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem}
 .gallery-toolbar label small {display:block;font-size:.85rem;line-height:1.5}
@@ -505,7 +504,9 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .billboard-usage-table {min-width:0;max-width:100%}
 .billboard-usage-table table {min-width:28rem}
 .sprite-editor-page {width:min(100% - 2rem,90rem);margin:1.5rem auto;gap:.8rem}
-.sprite-editor-page > h1 {flex:none;font-size:var(--ui-font-page)}
+.sprite-editor-page > .sprite-browser {width:min(100%,var(--generator-page-width,56rem));margin-inline:auto;display:grid;gap:.5rem}
+.sprite-browser > * {min-width:0}
+.sprite-browser > h1 {flex:none;font-size:var(--ui-font-page)}
 .sprite-editor-page :is(form,fieldset,section,details) {min-width:0;box-sizing:border-box;max-width:100%}
 .sprite-editor-page :is(h2,h3) {overflow-wrap:anywhere}
 .sprite-editor-page .sprite-canvas-controls {display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
@@ -558,13 +559,12 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .map-brush-errors summary {cursor:pointer}
 .map-brush-errors summary:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 .map-cell-inspect-form > button {justify-self:start}
-.sprite-editor-page > .sprite-search {width:100%;max-width:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
-.sprite-search label {display:grid;gap:.35rem;min-width:0;flex:1 1 12rem}
-.sprite-search :is(input,select) {box-sizing:border-box;width:100%;min-width:0;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem}
+.sprite-browser > .sprite-search {width:100%;max-width:none;margin:0;padding:0;display:block}
+.sprite-search input {box-sizing:border-box;width:100%;min-width:0;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem}
 .sprite-local-sheet {font-size:1rem;color:inherit}
-.sprite-local-sheet > fieldset {min-width:0;padding:.8rem;border:1px solid var(--line);border-radius:.6rem}
-.sprite-local-sheet > fieldset label {display:inline-grid;gap:.35rem;min-width:0;width:min(100%,22rem);max-width:100%;margin-right:.5rem}
-.sprite-local-sheet > fieldset input {box-sizing:border-box;min-width:0;width:100%;max-width:100%}
+.sprite-local-sheet > .generator-section-card-body > fieldset {min-width:0;margin:0;padding:0;border:0}
+.sprite-local-sheet > .generator-section-card-body > fieldset label {display:inline-grid;gap:.35rem;min-width:0;width:min(100%,22rem);max-width:100%;margin-right:.5rem}
+.sprite-local-sheet > .generator-section-card-body > fieldset input {box-sizing:border-box;min-width:0;width:100%;max-width:100%}
 .flux-standalone {width:min(100% - 2rem,56rem);margin:1.5rem auto;gap:.8rem}
 .flux-standalone > h1 {flex:none;font-size:var(--ui-font-page)}
 .flux-page > h1 {word-break:keep-all;overflow-wrap:anywhere}
@@ -1209,8 +1209,8 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 
 /* 하나의 테두리 안에서 머리말과 본문이 접히는 공용 생성기 카드 */
 .generator-section-card {min-width:0;margin:0;border:1px solid var(--line);border-radius:.6rem;background:var(--surface);overflow-wrap:anywhere;color:inherit;font-size:1rem;line-height:1.5}
-:is(.generator-page-common,.fun-control-page,.building-editor-page,.billboard-catalog,.effect-editor-page) details.generator-section-card > summary {border:0;border-radius:.6rem;background:transparent;padding:.8rem;min-height:2.75rem;color:inherit}
-:is(.generator-page-common,.fun-control-page,.building-editor-page,.billboard-catalog,.effect-editor-page) details.generator-section-card[open] > summary {border-bottom:1px solid var(--line);border-radius:.6rem .6rem 0 0}
+:is(.generator-page-common,.fun-control-page,.building-editor-page,.billboard-catalog,.effect-editor-page,.sprite-editor-page) details.generator-section-card > summary {border:0;border-radius:.6rem;background:transparent;padding:.8rem;min-height:2.75rem;color:inherit}
+:is(.generator-page-common,.fun-control-page,.building-editor-page,.billboard-catalog,.effect-editor-page,.sprite-editor-page) details.generator-section-card[open] > summary {border-bottom:1px solid var(--line);border-radius:.6rem .6rem 0 0}
 .generator-section-card-heading {font-size:1.125rem;line-height:1.3;font-weight:700}
 .generator-section-card-summary {margin-inline-start:.7rem;font-size:.85rem;font-weight:400;line-height:1.5;overflow-wrap:anywhere}
 .generator-section-card-body {padding:.8rem;min-width:0}
@@ -1380,6 +1380,7 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .composer-context-panel .context-threshold select {box-sizing:border-box;width:100%;min-width:0;padding:.5rem .75rem;font:inherit}
 
 :root {--control-height:44px}
+:where(.sprite-search) input[type=search],
 :where(button,select:not([multiple]):not([size]),input[type="number"],details > summary),select[size="1"] {min-height:var(--control-height)}
 :where(details > summary) {align-content:center;cursor:pointer}
 /* 한 줄 입력은 버튼과 같은 최소 높이를 사용한다. 여러 줄·특수 입력은 자체 크기를 유지한다. */
@@ -1413,10 +1414,22 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .saved-input-media [hidden] {display:none}
 
 /* 이력 식별자와 펼침 버튼을 카드 하단에 배치한다. */
-.card-identifier-footer {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;min-width:0}
-.card-identifier-footer .job-identifier {min-width:0;max-width:100%;overflow-wrap:anywhere}
+.card-identifier-footer {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:.5rem;min-width:0}
+.card-identifier-footer .job-identifier {display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:.5rem;min-width:0;margin:0}
+.job-identifier-compact .identifier-copy-button {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:.5rem;
+  width:100%;
+  max-width:100%;
+  text-align:left;
+  white-space:normal;
+}
+.identifier-copy-button code {user-select:text;overflow-wrap:anywhere}
+.card-identifier-footer [role=status] {grid-column:1/-1}
 .ui-gallery-card > .card-identifier-footer {padding:0 .85rem .85rem}
-.card-identifier-footer > button {margin-left:auto;flex-shrink:0}
+.card-identifier-footer > button {white-space:nowrap}
 
 /* 입력 내용과 같은 줄바꿈으로 프롬프트 높이를 자동 조절한다. */
 .auto-grow-textarea {display:grid;min-width:0;width:100%}
@@ -1428,8 +1441,6 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 
 /* 스프라이트 편집 단계와 작업 영역 */
 .sprite-editor-page .sprite-intro {word-break:keep-all;overflow-wrap:anywhere;max-width:70rem;line-height:1.6;margin:.25rem 0 .75rem}
-.sprite-editor-page .sprite-search-results {width:100%;margin-block:.75rem}
-.sprite-editor-page .sprite-search-results > summary {display:list-item;padding-block:.65rem;box-sizing:border-box;font-weight:600}
 .sprite-editor-page .sprite-sheet-view {margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line)}
 .sprite-editor-page .sprite-sheet-view > h2 {margin-bottom:.25rem}
 .sprite-editor-page .sprite-source-path {overflow-wrap:anywhere;opacity:.8;margin:.25rem 0 1rem}
@@ -1535,15 +1546,16 @@ input, textarea, select, .hermes-chat input, .hermes-chat textarea, .hermes-chat
 .gpu-memory-table tbody th {font-weight:400}
 .gpu-memory-table tbody tr:last-child > * {border-bottom:0}
 
-.building-editor-page details.generator-section-card > summary {padding:9px 12px;font-size:1rem;line-height:1.5}
-.building-editor-page .generator-section-card-heading {font-size:var(--ui-font-section)}
-.building-editor-page .generator-section-card > summary:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
-.building-editor-page .generator-section-card[open] > summary {box-shadow:inset 0 0 0 1px var(--accent)}
+:is(.building-editor-page,.sprite-editor-page) details.generator-section-card > summary {padding:9px 12px;font-size:1rem;line-height:1.5}
+:is(.building-editor-page,.sprite-editor-page) .generator-section-card-heading {font-size:var(--ui-font-section)}
+:is(.building-editor-page,.sprite-editor-page) .generator-section-card > summary:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+:is(.building-editor-page,.sprite-editor-page) .generator-section-card[open] > summary {box-shadow:inset 0 0 0 1px var(--accent)}
 
 button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:border-box;flex:0 0 44px;width:44px;min-width:44px;height:44px;padding:0}
 
 .gallery-toolbar {display:flex;flex-wrap:wrap;align-items:end;gap:8px}
 .gallery-toolbar .gallery-search-controls {display:flex;align-items:end;flex:1 1 18rem;min-width:0;gap:8px}
+.gallery-toolbar > label + .gallery-search-controls {flex-basis:14rem}
 .gallery-toolbar .gallery-search-controls > label {flex:1 1 0;min-width:0}
 .gallery-toolbar > label {flex:0 0 auto}
 

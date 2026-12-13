@@ -22,7 +22,7 @@ test('스프라이트 앵커 이력 조회는 지연·손상 시 이전 목록�
 });
 test('앵커 복원 내용 조회는 시간 초과와 화면 종료 뒤 늦은 결과를 적용하지 않는다',async()=>{
   const readStart=source.indexOf('  async function read(operation,payload){'),readEnd=source.indexOf('\n  async function list(event)',readStart);
-  const start=source.indexOf('  async function prepare(event){'),end=source.indexOf('\n  return <details>',start);assert.ok(readStart>=0 && start>=0 && end>start);
+  const start=source.indexOf('  async function prepare(event){'),end=source.indexOf('\n  return <GeneratorSectionCard',start);assert.ok(readStart>=0 && start>=0 && end>start);
   for(const reason of ['timeout','unmount']){
     let timer,finish,review='이전',notice='',busy=false;const readRequest={current:null};
     const context=vm.createContext({AbortController,untilAborted,beginFocus:()=>{},focusPending:{current:null},readRequest,saving:{current:false},selectedId:{current:'old'},original:{},rows:[],
@@ -35,7 +35,7 @@ test('앵커 복원 내용 조회는 시간 초과와 화면 종료 뒤 늦은 �
   }
 });
 test('복원 조회 중 선택이 바뀌면 이전 이력의 성공과 오류를 표시하지 않는다',async()=>{
-  const start=source.indexOf('  async function prepare(event){'),end=source.indexOf('\n  return <details>',start);
+  const start=source.indexOf('  async function prepare(event){'),end=source.indexOf('\n  return <GeneratorSectionCard',start);
   for(const outcome of ['success','failure']){
     let resolveRead,rejectRead,review=null,notice='',busy=false,requested;
     const context=vm.createContext({AbortController,beginFocus:()=>{},focusPending:{current:null},readRequest:{current:null},saving:{current:false},selectedId:{current:'old'},original:{},rows:[],

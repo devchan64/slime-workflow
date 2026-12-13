@@ -128,3 +128,12 @@ currentImageCalls=[];
 renderCurrentPreview('saved-image',currentFrameRows,1,false,false,'크롭',null,6,false,false,'',currentSavedReferenceSource,true,null,40);
 currentAssertModule.ok(Math.abs(currentImageCalls[0][7]/232-40/300)<1e-9);
 console.log('저장된 머리 기준과 지정 출력 높이 적용 검증');
+
+const otherFrameEdited=currentFrameRows.map(row=>[...row]);
+otherFrameEdited[1][4]+=1;
+renderCurrentPreview('saved-image',otherFrameEdited,1,false,false,'머리 기준',null,6,false,false,'',currentSavedReferenceSource);
+currentAssertModule.strictEqual(currentCanvasElement.spriteEditorState.bodyReference.headY,27);
+otherFrameEdited[0][5]-=1;
+renderCurrentPreview('saved-image',otherFrameEdited,1,false,false,'머리 기준',null,6,false,false,'',currentSavedReferenceSource);
+currentAssertModule.strictEqual(currentCanvasElement.spriteEditorState.bodyReference,null);
+console.log('다른 프레임 편집 시 머리 기준 유지와 기준 앵커 변경 시 재지정 검증');

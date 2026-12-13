@@ -43,3 +43,33 @@ class BaselineSearchTests(unittest.TestCase):
     def test_unknown_source_rejected(self):
         with self.assertRaises(ValueError):
             editor.execute_sprite_asset_command('sheet-search',{'query':'','source':'unknown'})
+
+    def test_head_reference_round_trip_and_validation(self):
+        from workflow.common.management_gateway import execute_management_command
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            Image.new('RGBA', (12, 10), 'white').save(root / 'walk.png')
+            (root / 'walk.yaml').write_text('layout: {columns: 2, rows: 1}\n')
+            with patch.object(editor, 'SPRITE_BASELINE_ROOT', root), patch.object(editor, 'SPRITE_SHEET_JOB_ROOT', root / 'jobs'):
+                target = {'source': 'baseline', 'path': 'walk.png'}
+                def load():
+                    return execute_management_command('character-animation', 'sheet-image', target)
+                def save(record, **changes):
+                    payload = {'image': record['image'], 'columns': 2, 'frames': [
+                        {'x': x, 'y': 0, 'width': 6, 'height': 10, 'anchorX': 3, 'anchorY': 9}
+                        for x in (0, 6)]}
+                    return execute_management_command('character-animation', 'sheet-update', {
+                        **target, 'metadataSha256': record['metadataSha256'], 'payload': payload, 'confirm': True, **changes})
+                save(load(), bodyReference={'frame': 2, 'headY': 1.5})
+                result = load()
+                expected = {'frameId': result['animation']['frames'][1]['frameId'], 'headY': 1.5}
+                self.assertEqual(result['runtimeDimensions']['bodyReference'], expected)
+                save(result, gameBodyHeight=80)
+                result = load()
+                self.assertEqual(result['runtimeDimensions'], {'gameBodyHeight': 80, 'bodyReference': expected})
+                for frame, head in [(0, 1), (3, 1), (1, -1), (2, 9), (1, True)]:
+                    with self.assertRaisesRegex(ValueError, '머리 기준'):
+                        save(result, bodyReference={'frame': frame, 'headY': head})
+                self.assertEqual(load()['metadataSha256'], result['metadataSha256'])
+                save(result, bodyReference={'frame': 1, 'headY': 0})
+                self.assertEqual(load()['runtimeDimensions']['bodyReference'], {'frameId': 'frame.0', 'headY': 0})

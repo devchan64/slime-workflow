@@ -1,3 +1,4 @@
+import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import {invalidSpriteGridCount,invalidSpriteGrid,invalidSpriteFrameRange,spriteFrameRangeIssues,spriteFrameIssue,spriteFrameInputs,spriteFrameFieldIssues,spriteOutputSizeIssues,alignedSpriteSizeExceeded,packedSpriteColumnCount} from "./spriteGridValidation.mjs";
 import SpriteAnchorRestore from "./SpriteAnchorRestore.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
@@ -5,6 +6,8 @@ import ConversationLink from "./ConversationLink.jsx";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
 import CardGallery from "./CardGallery.jsx";
+import GalleryToolbar from "./GalleryToolbar.jsx";
+import GalleryIconButton from "./GalleryIconButton.jsx";
 import ResultTable from "./ResultTable.jsx";
 import ActionButton from "./ActionButton.jsx";
 import {restoreLostFocus,visibleFocusTarget} from "./restoreLostFocus.mjs";
@@ -22,6 +25,9 @@ function SpritePreview({gameHeight,setGameHeight,rows,image,bounds,fps,original,
   const playbackHelpId=useId(),previewStatusId=useId();
   const [gameSize,setGameSize]=useState(false),[guide,setGuide]=useState(true),[feet,setFeet]=useState(false);
   const [referenceHeight,setReferenceHeight]=useState(original?.runtimeDimensions?.referenceBodyHeight ?? original?.animation?.referenceBodyHeight ?? "");
+  const [reference,setReference]=useState(null);
+  const savedReference=original?.runtimeDimensions?.bodyReference;
+  const isSaved=reference && savedReference && savedReference.frameId===original.animation?.frames?.[reference.frame-1]?.frameId && savedReference.headY===reference.headY;
   const [previewStatus,setPreviewStatus]=useState("");
   const [mode,setMode]=useState("크롭"),[target,setTarget]=useState("전체"),[selection,setSelection]=useState([]);
   const [notice,setNotice]=useState(null),[revision,refresh]=useState(0);
@@ -51,13 +57,15 @@ function SpritePreview({gameHeight,setGameHeight,rows,image,bounds,fps,original,
     const el=canvas.current;
     const message=renderSpritePreview("data:image/png;base64,"+image,rows.map(row=>fields.map(field=>row[field])),frame,
       playing,shadow,mode,bounds,fps,baseline,onion,clip,original || {},gameSize,referenceHeight,gameHeight,feet,restoredFeet,guide,el);
+    setReference(el.spriteEditorState?.bodyReference ?? null);
     setPreviewStatus(message);
     return ()=>{el.spritePreviewRevision++;};
   },[image,rows,frame,playing,shadow,bounds,fps,baseline,onion,clip,original,mode,revision,gameSize,referenceHeight,gameHeight,feet,restoredFeet,guide]);
   const invalidReferenceHeight=previewStatus.includes(referenceHeightError);
   const invalidGameHeight=previewStatus.includes(gameHeightError);
   return <fieldset><legend>프레임 재생 미리보기</legend>
-    <canvas ref={canvas} onPointerUp={()=>{if(mode==="머리 기준")onReferenceEdit();}} width="640" height="640" aria-label="크롭과 앵커 미리보기" style={{width:"100%",maxWidth:640,touchAction:"none"}}/>
+    <canvas ref={canvas} onPointerUp={()=>{if(!playing && mode==="머리 기준"){setReference(canvas.current.spriteEditorState?.bodyReference ?? null);onReferenceEdit();}}} width="640" height="640" aria-label="크롭과 앵커 미리보기" style={{width:"100%",maxWidth:640,touchAction:"none"}}/>
+    {reference && <p role="status">머리 기준 · {reference.frame}번 프레임 · Y {reference.headY}px · {isSaved ? "저장됨" : original?.metadataSha256 ? "원본 갱신 전" : "미리보기 전용"}</p>}
     <p id={previewStatusId} role="status">{previewStatus}</p>
     <button type="button" onClick={togglePlayback}>{playing?"정지":"재생"}</button>
     {playing && <p id={playbackHelpId} role="status">재생을 정지하면 캔버스 편집과 프레임 선택을 사용할 수 있습니다.</p>}
@@ -66,7 +74,7 @@ function SpritePreview({gameHeight,setGameHeight,rows,image,bounds,fps,original,
         <option>크롭</option><option>배치 앵커</option><option>머리 기준</option></select></label>
       {mode==="머리 기준" ? <p role="status">
         머리끝을 클릭하거나 드래그하면 시트 전체의 미리보기 배율에 즉시 반영됩니다.
-        {original?.source==="assets" && " 원본 갱신 시 머리 기준을 저장합니다."}
+        {original?.metadataSha256 ? " ‘원본 갱신 검토’에서 좌표를 확인한 뒤 ‘확인 후 원본 갱신’을 눌러 저장하세요." : " 이 원본에서는 미리보기에만 적용됩니다."}
       </p> : <>
       <label>반영 대상<select value={target} onChange={e=>setTarget(e.target.value)}>
         <option>현재 프레임</option><option>선택 프레임</option><option>전체</option></select></label>
@@ -90,12 +98,12 @@ function SpritePreview({gameHeight,setGameHeight,rows,image,bounds,fps,original,
         <label><input type="checkbox" checked={baseline} onChange={e=>setBaseline(e.target.checked)}/>앵커 기준선</label>
         <label><input type="checkbox" checked={onion} onChange={e=>setOnion(e.target.checked)}/>이전 프레임 겹쳐보기</label>
       </div>
-      <details open><summary>게임 출력 크기 검수{(invalidReferenceHeight || invalidGameHeight) && " · 입력 확인 필요"}</summary>
+      <GeneratorSectionCard title="게임 출력 크기 검수" defaultOpen summary={(invalidReferenceHeight || invalidGameHeight) && "입력 확인 필요"}>
         <div className="ui-option-grid" role="group" aria-label="게임 출력 표시 옵션">
           <label><input type="checkbox" checked={gameSize} onChange={e=>setGameSize(e.target.checked)}/>게임 픽셀 크기로 표시</label>
           <label><input type="checkbox" checked={feet} onChange={e=>setFeet(e.target.checked)}/>등록된 양발 중심</label>
         </div>
-        <label>원본 신체 높이 (px)<input inputMode="decimal" aria-invalid={invalidReferenceHeight || undefined} aria-describedby={invalidReferenceHeight ? previewStatusId : undefined} value={referenceHeight} onChange={e=>setReferenceHeight(e.target.value)}/></label>
+        <label>원본 신체 높이 (px)<input inputMode="decimal" aria-invalid={invalidReferenceHeight || undefined} aria-describedby={invalidReferenceHeight ? previewStatusId : undefined} readOnly={!!reference} value={reference?.height ?? referenceHeight} onChange={e=>setReferenceHeight(e.target.value)}/></label>
         <label>스프라이트 크기<select value={[40,80,120].includes(Number(gameHeight)) ? gameHeight : ""} onChange={e=>setGameHeight(e.target.value)}>
           <option value="" disabled>직접 입력</option>
           <option value="40">소형 · 40px</option>
@@ -104,7 +112,7 @@ function SpritePreview({gameHeight,setGameHeight,rows,image,bounds,fps,original,
         </select></label>
         <label>게임 출력 신체 높이 (px)<input inputMode="decimal" aria-invalid={invalidGameHeight || undefined} aria-describedby={invalidGameHeight ? previewStatusId : undefined} value={gameHeight} onChange={e=>setGameHeight(e.target.value)}/></label>
         <p>머리 기준을 지정하거나 원본 신체 높이와 게임 출력 높이를 입력하면 앵커를 바닥으로 하여 기준선을 표시합니다.</p>
-      </details>
+      </GeneratorSectionCard>
     </div>
   </fieldset>;
 }
@@ -121,14 +129,14 @@ function BulkEdit({rows,onEdit}){
     setNotice({message,rows:nextRows,failed:!result.data});
   }
   const currentNotice=notice?.rows===rows ? notice : null;
-  return <details><summary>프레임 일괄 편집{currentNotice?.failed && " · 입력 확인 필요"}</summary>
+  return <GeneratorSectionCard title="프레임 일괄 편집" summary={currentNotice?.failed && "입력 확인 필요"}>
     <label>적용 대상<select value={target} onChange={e=>{setTarget(e.target.value);setNotice(null);}}><option>전체</option><option>지정 프레임</option></select></label>
     {target==="지정 프레임" && <label>프레임 번호<input placeholder="1,3-5" value={range} onChange={e=>{setRange(e.target.value);setNotice(null);}}/></label>}
     <label>편집 종류<select value={mode} onChange={e=>{setMode(e.target.value);setNotice(null);}}><option>크롭</option><option>앵커</option></select></label>
     {(mode==="크롭"?[0,1,2,3]:[4,5]).map(i=><label key={i}>{names[i]}<input type="number" step={mode==="크롭" ? 1 : "any"} min={mode==="앵커" ? 0 : undefined} value={values[i]}
       onChange={e=>{setValues(values.map((v,j)=>j===i?e.target.value:v));setNotice(null);}}/></label>)}
     <button type="button" onClick={apply}>일괄 적용</button>{currentNotice && <p role="status">{currentNotice.message}</p>}
-  </details>;
+  </GeneratorSectionCard>;
 }
 
 function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
@@ -164,7 +172,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
   useEffect(()=>{if(busy || (!error && !result) || !exportFocus.current)return;exportFocus.current=false;const frame=requestAnimationFrame(()=>restoreLostFocus(document,visibleFocusTarget(error ? exportErrorRef.current : exportResultRef.current)));return ()=>cancelAnimationFrame(frame);},[busy,error,result]);
   useEffect(()=>{if(review && (document.activeElement===reviewTrigger.current || document.activeElement===document.body))reviewRef.current?.focus();},[review]);
   function readBodyReference(){
-    if(original?.source!=="assets")return null;
+    if(!original?.metadataSha256)return null;
     const reference=canvas.current?.spriteEditorState?.bodyReference;
     return reference?{frame:reference.frame,headY:reference.headY}:null;
   }
@@ -268,7 +276,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     {review && <section ref={reviewRef} className="sprite-update-review" tabIndex={-1} aria-label="원본 갱신 검토"><h3>{original.path}</h3><p>좌표 변경 {review.changed} / {rows.length}프레임 · 출력 {columns}열</p>
       {review.gameBodyHeight && <p>게임 출력 신체 높이 · {review.gameBodyHeight}px</p>}
       {review.bodyReference && <p>머리 기준 · {review.bodyReference.frame}번 프레임 · Y {review.bodyReference.headY}px</p>}
-      <p>{original.source==="baseline"?"베이스라인 이미지·좌표맵·YAML":"등록 이미지·좌표맵·등록부와 잠금 해시"}를 갱신합니다.</p>
+      <p>{original.source==="baseline"?"베이스라인 이미지·좌표맵·YAML 파일":"등록 이미지·좌표맵·등록부와 잠금 해시"} 갱신합니다.</p>
       <div className="choice-buttons"><button type="button" onClick={save}>확인 후 원본 갱신</button>
       <button type="button" onClick={()=>{const focused=document.activeElement;setReview(null);requestAnimationFrame(()=>{if((document.activeElement===document.body || document.activeElement===focused) && reviewTrigger.current?.isConnected)reviewTrigger.current.focus();});}}>취소</button></div></section>}
     <fieldset onChange={()=>{if(result?.gif)setResult(null);setError("");}}><legend>GIF 내보내기</legend>
@@ -388,7 +396,7 @@ function AutoCrop({image,size,onApply,originalFrameCount,initialCropPadding=30})
     }catch(problem){if(!controller.signal.aborted || timedOut)setError(timedOut ? "크롭 후보 검출 시간이 초과됐습니다. 다시 시도하세요." : requestErrorMessage(problem));}
     finally{clearTimeout(timeout);if(request.current===controller)request.current=null;if(!controller.signal.aborted || timedOut){setBusy(false);if(restoreFocus)requestAnimationFrame(()=>{if(document.activeElement===document.body && detectButton.current?.isConnected && !detectButton.current.disabled)detectButton.current.focus();});}}
   }
-  return <details><summary>자동 크롭{invalidPadding && " · 입력 확인 필요"}</summary><form onSubmit={detect}><fieldset disabled={busy} aria-describedby={busy?busyId:undefined}><legend className="generator-visually-hidden">자동 크롭 입력</legend>
+  return <GeneratorSectionCard title="자동 크롭" summary={invalidPadding && "입력 확인 필요"}><form onSubmit={detect}><fieldset disabled={busy} aria-describedby={busy?busyId:undefined}><legend className="generator-visually-hidden">자동 크롭 입력</legend>
     <div><label>상하좌우 최소 여백 (px)<input type="number" min="0" max="500" required aria-invalid={invalidPadding || undefined} aria-describedby={invalidPadding ? paddingErrorId : undefined} value={padding}
       onChange={e=>{setPadding(e.target.value);setCandidate(null);setError("");}}/></label>{invalidPadding && <small id={paddingErrorId}>0~500의 정수를 입력하세요.</small>}</div>
     <ActionButton variant="primary" type="submit" buttonRef={detectButton} reasons={[!size && "원본 이미지가 열리면 크롭 후보를 검출할 수 있습니다.",invalidPadding && "최소 여백을 확인하세요."]}>크롭 후보 검출</ActionButton></fieldset></form>
@@ -402,7 +410,7 @@ function AutoCrop({image,size,onApply,originalFrameCount,initialCropPadding=30})
       {originalFrameCount>0 && candidate.result.frames.length!==originalFrameCount && <p>등록 원본은 {originalFrameCount}프레임입니다. 후보 {candidate.result.frames.length}개를 적용하면 새 시트로 내보낼 수 있습니다. 원본을 갱신하려면 기존 프레임 수를 유지하세요.</p>}
       <div className="choice-buttons"><button type="button" onClick={event=>{try{onApply(confirmCropCandidate(candidate,image,padding),event.currentTarget);setCandidate(null);}catch(problem){setCandidate(null);setError(requestErrorMessage(problem));}}}>검출 결과 적용</button>
       <button type="button" onClick={event=>{const focused=document.activeElement===event.currentTarget;setCandidate(null);if(focused)requestAnimationFrame(()=>{if(document.activeElement===document.body && detectButton.current?.isConnected && !detectButton.current.disabled)detectButton.current.focus();});}}>취소</button></div></>}
-  </details>;
+  </GeneratorSectionCard>;
 }
 
 function SheetView({path,detail,onSaved}){
@@ -467,7 +475,7 @@ function LocalSheet(){
     }catch(problem){if(loadRequest.current===controller && (!controller.signal.aborted || timedOut))setError(timedOut ? "로컬 시트 확인 시간이 초과됐습니다. 다시 시도하세요." : problem?.message ? requestErrorMessage(problem) : "PNG 시트를 읽을 수 없습니다. 다시 시도하세요.");}
     finally{clearTimeout(timeout);if(loadRequest.current===controller){loadRequest.current=null;setBusy(false);}}
   }
-  return <details className="sprite-local-sheet"><summary>로컬 PNG 편집{error && " · 파일 오류"}</summary>
+  return <GeneratorSectionCard className="sprite-local-sheet" title="로컬 PNG 편집" summary={error && "파일 오류"}>
     <fieldset disabled={busy || !!pending} aria-describedby={busy?busyId:pending?confirmId:undefined}><legend className="generator-visually-hidden">로컬 시트 파일</legend><label>시트 PNG<input type="file" accept="image/png" onChange={e=>{
       setFile(e.target.files[0] || null);setError("");
     }}/></label>
@@ -476,7 +484,7 @@ function LocalSheet(){
     {pending && <LocalSheetReplaceConfirmation name={pending.name} busy={busy} returnFocus={changeTrigger.current} descriptionId={confirmId} onConfirm={event=>load(pending,document.activeElement===event.currentTarget)} onCancel={()=>{setPending(null);setError("");}}/>}
     {error && <p ref={loadErrorRef} tabIndex={-1} role="alert">{error}{detail && " 기존 편집 내용은 유지됩니다."}</p>}
     {detail && <SheetView key={revision} path={detail.path} detail={detail}/>}
-  </details>;
+  </GeneratorSectionCard>;
 }
 
 const sheetCategoryNames = {character:"캐릭터 에셋", effect:"이펙트 에셋", baseline:"베이스라인 스프라이트"};
@@ -494,9 +502,11 @@ export default function SpriteSheetEditor(){
   const [category,setCategory]=useState(link.source==="baseline" ? "baseline" : assetCategory(link.path));
   const source=sheetSource(category);
   const [query,setQuery]=useState(link.animation || "");
-  const [request,setRequest]=useState(link.animation?{category:"character",query:link.animation,linked:true}:null);
+  const [pageSize,setPageSize]=useState(10);
+  const [request,setRequest]=useState(()=>link.animation ? {category:"character",query:link.animation,linked:true}
+    : link.path || link.error ? null : {category,query:""});
   const [items,setItems]=useState(null),[selected,select]=useState(link.path || "");
-  const [error,setError]=useState(link.error || ""),[searchBusy,setSearchBusy]=useState(Boolean(link.animation));
+  const [error,setError]=useState(link.error || ""),[searchBusy,setSearchBusy]=useState(Boolean(request));
   const [linkNotice,setLinkNotice]=useState("");
   const [pendingChange,setPendingChange]=useState(null),[resultsOpen,setResultsOpen]=useState(true);
   const changeDescriptionId=useId(),searchStatusId=useId();
@@ -528,6 +538,7 @@ export default function SpriteSheetEditor(){
       if(change.path===selected){sheetRegion.current?.focus();return;}
       selectionFocus.current=document.activeElement;select(change.path);setResultsOpen(false);return;
     }
+    if(change.reset){setQuery("");searchRef.current?.focus();}
     setResultsOpen(true);if(change.category!==category)setItems(null);setCategory(change.category);setSearchBusy(true);setError("");setLinkNotice("");select("");setRequest({category:change.category,query:change.query});
   }
   function requestChange(change){
@@ -537,28 +548,36 @@ export default function SpriteSheetEditor(){
   function search(nextCategory){
     requestChange({kind:"search",category:nextCategory,query});
   }
-  return <article className="sprite-editor-page"><ConversationLink/><h1>스프라이트 시트 편집기</h1><p className="sprite-intro">원본을 선택하고 프레임을 나눈 뒤 크롭과 앵커를 편집하세요. 미리보기로 확인한 결과를 시트·좌표맵 또는 GIF로 내보낼 수 있습니다.</p><LocalSheet/>
+  return <article className="sprite-editor-page"><div className="sprite-browser"><ConversationLink/><h1>스프라이트 시트 편집기</h1><p className="sprite-intro">원본을 선택하고 프레임을 나눈 뒤 크롭과 앵커를 편집하세요. 미리보기로 확인한 결과를 시트·좌표맵 또는 GIF로 내보낼 수 있습니다.</p><LocalSheet/>
     <form className="sprite-search" aria-busy={searchBusy} onSubmit={event=>{event.preventDefault();search(category);}}>
-      <label>검색 원본<select value={category} disabled={!!pendingChange} aria-describedby={pendingChange?changeDescriptionId:undefined} onChange={event=>search(event.target.value)}>
-        {Object.entries(sheetCategoryNames).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
-      <label>스프라이트 검색<input ref={searchRef} value={query} disabled={!!pendingChange} aria-describedby={pendingChange?changeDescriptionId:undefined} onChange={event=>setQuery(event.target.value)}/></label>
-      {query && <button type="button" disabled={!!pendingChange} aria-describedby={pendingChange?changeDescriptionId:undefined} onClick={()=>{setQuery("");searchRef.current?.focus();}}>검색어 지우기</button>}
-      <button disabled={!!pendingChange} aria-describedby={pendingChange?changeDescriptionId:searchBusy?searchStatusId:undefined}>원본 검색</button>
+      <GalleryToolbar
+        filter={<label>검색 원본<select value={category} disabled={!!pendingChange} aria-describedby={pendingChange?changeDescriptionId:undefined} onChange={event=>search(event.target.value)}>
+          {Object.entries(sheetCategoryNames).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>}
+        search={<label>스프라이트 검색<input type="search" ref={searchRef} value={query} placeholder="이름 또는 경로" disabled={!!pendingChange} aria-describedby={pendingChange?changeDescriptionId:undefined} onChange={event=>setQuery(event.target.value)}/></label>}
+        actions={<>
+          <GalleryIconButton type="submit" icon="search" label="원본 검색" disabled={!!pendingChange} aria-describedby={pendingChange?changeDescriptionId:searchBusy?searchStatusId:undefined}/>
+          {(query || request?.query) && <GalleryIconButton icon="clear" label="검색 초기화" disabled={!!pendingChange} aria-describedby={pendingChange?changeDescriptionId:undefined}
+            onClick={()=>requestChange({kind:"search",category,query:"",reset:true})}/>}
+        </>}
+        pageSize={<label>페이지 크기<select value={pageSize} disabled={!!pendingChange} onChange={event=>setPageSize(Number(event.target.value))}>
+          {[10,20,40].map(size=><option key={size} value={size}>{size}개</option>)}</select></label>}/>
     </form>
     {request && query!==request.query && <p role="status">검색어가 변경되었습니다. {items?.length === 0 ? "이전 검색 조건에 일치하는 시트가 없었습니다." : items?.length ? "아래 결과는 이전 검색 조건입니다." : "표시된 검색 결과가 없습니다."} 원본 검색을 눌러 적용하세요.</p>}
     {linkNotice && <p role="status">{linkNotice}</p>}
     {error && <div role="alert"><p>{error}</p>{request && <button type="button" disabled={!!pendingChange} aria-describedby={pendingChange?changeDescriptionId:undefined} onClick={event=>{if(document.activeElement===event.currentTarget)searchRef.current?.focus();setSearchBusy(true);setError("");setRequest({...request});}}>이전 조건으로 다시 검색</button>}</div>}
     {searchBusy && <p id={searchStatusId} role="status">스프라이트 검색 중…{items && (items.length ? " 이전 검색 결과를 표시합니다." : " 이전 검색 결과는 없습니다.")}</p>}
     {error && items && <p role="status">{items.length ? "이전 검색 결과를 표시합니다. 검색 결과를 다시 확인하세요." : "이전 검색 결과가 없습니다. 검색을 다시 시도하세요."}</p>}
-    {!searchBusy && !error && !linkNotice && items?.length === 0 && query===request?.query && <p role="status">일치하는 시트가 없습니다. 검색어를 바꾸거나 지운 후 원본 검색을 누르세요.</p>}
-    {items && <details className="sprite-search-results" open={resultsOpen} onToggle={e=>setResultsOpen(e.currentTarget.open)}><summary>검색 결과 · {items.length}개 시트{selected && " · 원본 선택됨"}</summary>
-      <CardGallery key={JSON.stringify([category,request?.query])} label="스프라이트 시트" showSearch={false} searchFocusRef={searchRef}
+    {!searchBusy && !error && !linkNotice && items?.length === 0 && query===request?.query && <p role="status">일치하는 시트가 없습니다. 검색어를 바꾸거나 검색을 초기화하세요.</p>}
+    {items?.length > 0 && <GeneratorSectionCard title="검색 결과" open={resultsOpen} onOpenChange={setResultsOpen}
+      summary={!resultsOpen && `${items.length}개 시트${selected ? " · 원본 선택됨" : ""}`}>
+      <CardGallery key={JSON.stringify([category,request?.query,pageSize])} label="스프라이트 시트" showDetail pageSize={pageSize} showSearch={false} searchFocusRef={searchRef}
         items={items.map(item=>({id:item.path,label:item.label}))} selected={selected}
         imageUrl={item=>"/management/map-assets/sprite-thumbnails/"+source+"/"+item.id.split("/").map(encodeURIComponent).join("/")}
         disabled={!!pendingChange || searchBusy} disabledReason={pendingChange ? "원본 변경을 확인하세요." : "검색 결과를 불러오는 중입니다."}
         onSelect={path=>requestChange({kind:"select",path})}/>
-    </details>}
+    </GeneratorSectionCard>}
     {pendingChange && <SheetSourceChangeConfirmation change={pendingChange} returnFocus={changeTrigger.current} descriptionId={changeDescriptionId} onConfirm={()=>{const change=pendingChange;setPendingChange(null);applyChange(change);}} onCancel={()=>setPendingChange(null)}/>}
+    </div>
     {selected && <Sheet key={source+":"+selected} path={selected} source={source} focusFrom={selectionFocus.current} region={sheetRegion}/>}
   </article>;
 }

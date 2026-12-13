@@ -22,7 +22,13 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
  const currentSelectedIndex=Math.max(0,Math.min(currentRows.length-1,Number(currentFrameIndex)-1));
  let currentEditorState=currentCanvasElement.spriteEditorState;
  if(!currentEditorState||currentEditorState.image!==currentImageData){currentEditorState={image:currentImageData,signature:currentSignature,undo:[],drafts:{},headValues:{}};currentCanvasElement.spriteEditorState=currentEditorState;}
- if(currentEditorState.signature!==currentSignature){if(currentEditorState.expectedSignature!==currentSignature)currentEditorState.undo=[];currentEditorState.expectedSignature=null;currentEditorState.signature=currentSignature;currentEditorState.drafts={};currentEditorState.headValues={};currentEditorState.bodyReference=null;}
+ if(currentEditorState.signature!==currentSignature){if(currentEditorState.expectedSignature!==currentSignature)currentEditorState.undo=[];currentEditorState.expectedSignature=null;currentEditorState.signature=currentSignature;currentEditorState.drafts={};
+  const reference=currentEditorState.bodyReference;
+  const row=reference && currentRows[reference.frame-1];
+  if(!row || reference.row.some((value,index)=>index!==4 && value!==row[index])){
+   currentEditorState.headValues={};currentEditorState.bodyReference=null;
+  }
+ }
  if(!currentEditorState.referenceLoaded&&currentSourceRecord?.runtimeDimensions?.bodyReference){
   const currentSavedReference=currentSourceRecord.runtimeDimensions.bodyReference;
   const currentReferenceIndex=(currentSourceRecord.animation?.frames||[]).findIndex(currentFrame=>currentFrame.frameId===currentSavedReference.frameId);
@@ -165,6 +171,7 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
     const currentHeadY=currentEditorState.headValues[currentSelectedIndex];
     if(JSON.stringify(currentDraftRow)!==JSON.stringify(currentOriginalRow)){currentEditorState.bodyReference=null;currentCanvasContext.fillStyle='#222';currentCanvasContext.fillText('크롭·배치 앵커를 먼저 반영하세요.',16,60);return;}
     if(!Number.isFinite(currentHeadY)||currentHeadY>=currentOriginalRow[5]){currentEditorState.bodyReference=null;currentCanvasContext.fillStyle='#222';currentCanvasContext.fillText('머리끝을 배치 앵커보다 위에 지정하세요.',16,60);return;}
+    currentEditorState.headValues={[currentSelectedIndex]:currentHeadY};
     currentEditorState.bodyReference={frame:currentSelectedIndex+1,row:[...currentOriginalRow],headY:currentHeadY,floorY:currentOriginalRow[5],height:currentOriginalRow[5]-currentHeadY};
     renderSpriteSheetPreview(currentImageData,currentFrameRows,currentFrameIndex,currentPlayEnabled,currentShadowEnabled,currentEditMode,currentSourceBounds,currentPlaybackRate,currentBaselineEnabled,currentOnionEnabled,currentPreviewClip,currentSourceRecord,currentGameSizeEnabled,currentReferenceHeight,currentGameBodyHeight,currentFeetEnabled,currentRestoredFeet,currentHeightGuideEnabled,currentCanvasElement);
    }

@@ -287,7 +287,7 @@ export function BuildingAssetList({assets,selected,disabled,disabledReason,onSel
       return [{...item,matchedName,description:aliases.length ? "일치한 배치 이름 · "+aliases.join(", ") : ""}];
     });
   }
-  return <CardGallery items={items} selected={selected} onSelect={onSelect} imageUrl={item=>image(item.id)} searchItems={searchItems} label="건물" detailActionLabel="상세 보기" pageSize={10} pageSizeOptions={[10,20,40]} placeholder="건물 이름 또는 ID 검색" disabled={disabled} disabledReason={disabledReason} revealSelection={revealSelection}/>;
+  return <CardGallery items={items} selected={selected} onSelect={onSelect} imageUrl={item=>image(item.id)} searchItems={searchItems} label="건물" showDetail pageSize={10} pageSizeOptions={[10,20,40]} placeholder="건물 이름 또는 ID 검색" disabled={disabled} disabledReason={disabledReason} revealSelection={revealSelection}/>;
 }
 
 export default function BuildingEditor(){

@@ -175,6 +175,39 @@ def sprite_source_paths(metadata_path):
     return []
 
 
+def validate_body_reference(reference, frames):
+    """저장한 머리 기준이 한 프레임의 앵커 위에 있는지 검사한다."""
+    if (not isinstance(reference, dict) or set(reference) != {'frameId', 'headY'}
+            or not isinstance(reference['frameId'], str)
+            or type(reference['headY']) not in (int, float) or not math.isfinite(reference['headY'])):
+        raise ValueError('머리 기준 메타데이터 형식 오류')
+    matches = [frame for frame in frames if frame['frameId'] == reference['frameId']]
+    if len(matches) != 1 or not 0 <= reference['headY'] < matches[0]['anchor']['y'] < matches[0]['rect']['height']:
+        raise ValueError('머리 기준은 배치 앵커보다 위의 프레임 내부여야 합니다.')
+
+
+def update_body_reference(metadata, request, frames, previous_frames, exported_frames):
+    """화면의 1부터 시작하는 프레임 번호를 영구 프레임 ID에 연결한다."""
+    if 'bodyReference' in request:
+        value = request['bodyReference']
+        if (not isinstance(value, dict) or set(value) != {'frame', 'headY'}
+                or type(value['frame']) is not int or not 1 <= value['frame'] <= len(frames)):
+            raise ValueError('머리 기준 프레임 또는 Y가 올바르지 않습니다.')
+        reference = {'frameId': frames[value['frame'] - 1]['frameId'], 'headY': value['headY']}
+        validate_body_reference(reference, frames)
+        metadata['bodyReference'] = reference
+        return True
+    if 'bodyReference' in metadata:
+        reference = metadata['bodyReference']
+        validate_body_reference(reference, previous_frames)
+        index = next(i for i, frame in enumerate(previous_frames) if frame['frameId'] == reference['frameId'])
+        old, source = previous_frames[index], exported_frames[index]['source']
+        if (any(old['rect'][k] != source[k] for k in ('x', 'y', 'width', 'height'))
+                or old['anchor']['y'] != source['anchorY']):
+            raise ValueError('머리 기준 프레임의 크롭·앵커를 변경했습니다. 머리 기준을 다시 지정하세요.')
+    return False
+
+
 def execute_baseline_sheet_command(current_command_name,current_payload_record):
     import json
     current_root_path = SPRITE_BASELINE_ROOT.resolve()
@@ -200,7 +233,10 @@ def execute_baseline_sheet_command(current_command_name,current_payload_record):
         current_coordinate_record=json.loads(current_coordinate_path.read_text())
         if current_coordinate_record.get('sha256')!=sha256(current_image_bytes).hexdigest():
             raise ValueError('베이스라인 이미지와 좌표맵 해시 불일치')
-    return {'runtimeDimensions':{key:current_sidecar_record[key] for key in ('gameBodyHeight','referenceBodyHeight') if key in current_sidecar_record},'imageSha256':sha256(current_image_bytes).hexdigest(),'path':current_payload_record['path'],'image':base64.b64encode(current_image_bytes).decode(),'animation':current_coordinate_record,'layout':current_layout_record,'metadataSha256':sha256(current_image_path.with_suffix('.yaml').read_bytes()+(current_coordinate_path.read_bytes() if current_coordinate_name else b'')).hexdigest()}
+    dimensions = {key:current_sidecar_record[key] for key in ('gameBodyHeight','referenceBodyHeight','bodyReference') if key in current_sidecar_record}
+    if 'bodyReference' in dimensions:
+        validate_body_reference(dimensions['bodyReference'], (current_coordinate_record or {}).get('frames', []))
+    return {'runtimeDimensions':dimensions,'imageSha256':sha256(current_image_bytes).hexdigest(),'path':current_payload_record['path'],'image':base64.b64encode(current_image_bytes).decode(),'animation':current_coordinate_record,'layout':current_layout_record,'metadataSha256':sha256(current_image_path.with_suffix('.yaml').read_bytes()+(current_coordinate_path.read_bytes() if current_coordinate_name else b'')).hexdigest()}
 
 
 def sprite_sheet_thumbnail(source, path):
@@ -326,9 +362,7 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
             current_runtime_dimensions.update({current_field_name:current_manifest_record[current_field_name] for current_field_name in ('referenceBodyHeight','gameBodyHeight') if current_field_name in current_manifest_record})
             current_body_reference=current_manifest_record.get('bodyReference')
             if current_body_reference is not None:
-                if not isinstance(current_body_reference,dict) or set(current_body_reference)!={'frameId','headY'} or not isinstance(current_body_reference['frameId'],str) or type(current_body_reference['headY']) not in (int,float) or not math.isfinite(current_body_reference['headY']):raise ValueError('머리 기준 메타데이터 형식 오류')
-                current_reference_frames=[current_frame_record for current_frame_record in current_animation_record['frames'] if current_frame_record['frameId']==current_body_reference['frameId']]
-                if len(current_reference_frames)!=1 or not 0<=current_body_reference['headY']<current_reference_frames[0]['anchor']['y']<current_reference_frames[0]['rect']['height']:raise ValueError('머리 기준이 프레임 또는 배치 앵커 범위를 벗어났습니다.')
+                validate_body_reference(current_body_reference, current_animation_record['frames'])
                 current_runtime_dimensions['bodyReference']=current_body_reference
         for current_dimension_value in (current_runtime_dimensions[current_dimension_name] for current_dimension_name in ('referenceBodyHeight','gameBodyHeight') if current_dimension_name in current_runtime_dimensions):
             if type(current_dimension_value) not in (int,float) or not math.isfinite(current_dimension_value) or current_dimension_value<=0:raise ValueError('게임 신체 높이는 유한한 양수여야 합니다.')
@@ -340,7 +374,7 @@ def update_baseline_sprite_sheet(current_request_record):
     import json
     import yaml
     from workflow.common.strict_yaml import UniqueConfigLoader
-    if set(current_request_record)-{'gameBodyHeight'}!={'path','source','metadataSha256','payload','confirm'} or current_request_record['confirm'] is not True:
+    if set(current_request_record)-{'gameBodyHeight','bodyReference'}!={'path','source','metadataSha256','payload','confirm'} or current_request_record['confirm'] is not True:
         raise ValueError('베이스라인 대상·해시·편집 입력·확인이 필요합니다.')
     with SPRITE_SHEET_UPDATE_LOCK:
         current_loaded_record=execute_sprite_asset_command('sheet-image',{'path':current_request_record['path'],'source':'baseline'})
@@ -366,6 +400,8 @@ def update_baseline_sprite_sheet(current_request_record):
                 current_new_frame['frameId']=current_old_frame['frameId']
         current_column_count=current_request_record['payload']['columns']
         current_frame_records=current_coordinate_record['frames']
+        update_body_reference(current_metadata_record, current_request_record, current_frame_records,
+                              current_previous_frames or [], current_frame_records)
         current_metadata_record.update(image=current_image_path.name,coordinates=current_coordinate_path.name,sha256=current_coordinate_record['sha256'],**current_coordinate_record['sheet'])
         current_layout_record=current_metadata_record['layout']
         for current_field_name in ('frame_width','frame_height','row_heights'):
@@ -448,23 +484,9 @@ def update_registered_sprite_sheet(current_request_record):
             if 'gameBodyHeight' in current_request_record:
                 current_source_document['gameBodyHeight']=current_request_record['gameBodyHeight']
                 current_source_changed=True
-            current_new_body_reference=current_request_record.get('bodyReference')
-            if current_new_body_reference is not None:
-                if not isinstance(current_new_body_reference,dict) or set(current_new_body_reference)!={'frame','headY'} or type(current_new_body_reference['frame']) is not int or not 1<=current_new_body_reference['frame']<=len(current_target_frames) or type(current_new_body_reference['headY']) not in (int,float) or not math.isfinite(current_new_body_reference['headY']):raise ValueError('머리 기준 프레임 또는 Y가 올바르지 않습니다.')
-                current_reference_index=current_new_body_reference['frame']-1
-                current_reference_frame=current_export_record['coordinates']['frames'][current_reference_index]
-                current_reference_head=current_new_body_reference['headY']
-                if not 0<=current_reference_head<current_reference_frame['anchor']['y']<current_reference_frame['rect']['height']:raise ValueError('머리 기준은 배치 앵커보다 위의 프레임 내부여야 합니다.')
-                current_source_document['bodyReference']={'frameId':current_target_frames[current_reference_index]['frameId'],'headY':current_reference_head}
+            if update_body_reference(current_source_document, current_request_record, current_target_frames,
+                                     current_previous_frames, current_export_record['coordinates']['frames']):
                 current_source_changed=True
-            elif 'bodyReference' in current_source_document:
-                current_previous_reference=current_source_document['bodyReference']
-                current_previous_index=next((current_frame_index for current_frame_index,current_frame_record in enumerate(current_target_frames) if current_frame_record['frameId']==current_previous_reference.get('frameId')),None)
-                if current_previous_index is None:raise ValueError('저장된 머리 기준 프레임을 찾을 수 없습니다.')
-                current_previous_frame=current_previous_frames[current_previous_index]
-                current_candidate_frame=current_export_record['coordinates']['frames'][current_previous_index]
-                current_source_rect=current_candidate_frame['source']
-                if any(current_previous_frame['rect'][current_field_name]!=current_source_rect[current_field_name] for current_field_name in ('x','y','width','height')) or current_previous_frame['anchor']['y']!=current_source_rect['anchorY']:raise ValueError('머리 기준 프레임의 크롭·앵커를 변경했습니다. 머리 기준을 다시 지정하세요.')
             if current_source_document.get('image')==Path(current_asset_path).name:
                 for current_dimension_name in ('width','height'):
                     if current_dimension_name in current_source_document:current_source_document[current_dimension_name]=current_export_record['coordinates']['sheet'][current_dimension_name]

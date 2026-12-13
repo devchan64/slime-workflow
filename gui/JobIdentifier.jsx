@@ -21,14 +21,15 @@ function JobIdentifierForValue({id,compact=false,label="작업 ID",action=null})
       if(currentId.current!==id || request.current!==sequence)return;
       const value=valueRef.current;
       if(document.activeElement===document.body || document.activeElement===buttonRef.current){
-        value?.focus();
+        if (compact) buttonRef.current?.focus();
+        else value?.focus();
         if(compact && value){const selection=window.getSelection?.();if(selection){const range=document.createRange();range.selectNodeContents(value);selection.removeAllRanges();selection.addRange(range);}}
         else value?.select();
       }
       setNotice("ID를 선택해 복사 단축키를 사용하세요.");
     }
   }
-  if(compact)return <span className="job-identifier job-identifier-compact"><code ref={valueRef} tabIndex={-1}>{id}</code><ClipboardCopyButton ref={buttonRef} onClick={copy} label={label+" 복사 · "+id} title={label+" 복사"}/><span role="status">{notice}</span></span>;
+  if(compact)return <span className="job-identifier job-identifier-compact"><ClipboardCopyButton ref={buttonRef} onClick={copy} label={label+" 복사 · "+id} title={label+" 복사"} className="identifier-copy-button"><code ref={valueRef}>{id}</code></ClipboardCopyButton><span role="status">{notice}</span></span>;
   return <div className="job-identifier"><label>{label}<input ref={valueRef} aria-label={label} type="text" readOnly value={id} onFocus={event=>event.currentTarget.select()}/></label>
     <ClipboardCopyButton ref={buttonRef} onClick={copy} label={label+" 복사 · "+id} title={label+" 복사"}/>{action}<span role="status">{notice}</span></div>;
 }

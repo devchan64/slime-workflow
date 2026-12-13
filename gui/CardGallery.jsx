@@ -2,7 +2,7 @@ import React, {useEffect, useId, useRef, useState} from "react";
 import GalleryPagination from "./GalleryPagination.jsx";
 import GalleryToolbar from "./GalleryToolbar.jsx";
 import GalleryIconButton from "./GalleryIconButton.jsx";
-import GalleryCard,{GalleryLayout} from "./GalleryCard.jsx";
+import GalleryCard,{GalleryDetailButton,GalleryLayout} from "./GalleryCard.jsx";
 import {restoreLostFocus} from "./restoreLostFocus.mjs";
 import {imageRetryUrl} from "./imageRetryUrl.mjs";
 import {startVisibleImageLoadDeadline} from "./imageLoadDeadline.mjs";
@@ -20,7 +20,7 @@ function GalleryThumbnail({src,onFailure}) {
 }
 
 /** 검색·페이지 이동·선택을 제공하는 재사용 가능한 썸네일 카드 목록. */
-export default function CardGallery({items, selected, onSelect, imageUrl, matches=()=>true, searchItems, label="항목", pageSize=8, pageSizeOptions, placeholder="이름, 크기, 지붕 또는 입구", disabled=false, disabledReason="", revealSelection="", showSearch=true, detailActionLabel, searchFocusRef, external=null}) {
+export default function CardGallery({items, selected, onSelect, imageUrl, matches=()=>true, searchItems, label="항목", pageSize=8, pageSizeOptions, placeholder="이름, 크기, 지붕 또는 입구", disabled=false, disabledReason="", revealSelection="", showSearch=true, showDetail, searchFocusRef, external=null}) {
   const [query,setQuery]=useState(""), [page,setPage]=useState(0), [failed,setFailed]=useState({});
   const [size,setSize]=useState(pageSize);
   const [imageRevisions,setImageRevisions]=useState({});
@@ -53,11 +53,11 @@ export default function CardGallery({items, selected, onSelect, imageUrl, matche
     const src=imageUrl(item),blocked=disabled || Boolean(external?.disabledItem?.(item));
     const actionProps={type:"button",disabled:blocked,"aria-describedby":blocked ? (external?.disabledReasonId || (disabledReason ? disabledId : undefined)) : undefined,
       "aria-pressed":selected===item.id,onClick:event=>onSelect(item.id,event,item)};
-    const caption=<span className="gallery-card-caption"><strong>{item.label}</strong>{!detailActionLabel && item.label!==item.id && <small>{item.id}</small>}{item.description && <small>{item.description}</small>}</span>;
+    const caption=<span className="gallery-card-caption"><strong>{item.label}</strong>{!showDetail && item.label!==item.id && <small>{item.id}</small>}{item.description && <small>{item.description}</small>}</span>;
     const preview=<>{failed[item.id] ? <span>미리보기 없음</span> : <GalleryThumbnail key={src+':'+(imageRevisions[item.id] || 0)} src={imageRevisions[item.id] ? imageRetryUrl(src,imageRevisions[item.id]) : src} onFailure={()=>setFailed(value=>({...value,[item.id]:true}))}/>}{caption}</>;
-    if(!detailActionLabel)return <button key={item.id} {...actionProps}>{preview}</button>;
+    if(!showDetail)return <button key={item.id} {...actionProps}>{preview}</button>;
     return <GalleryCard key={item.id} id={item.id} identifierLabel={label+" ID"} aria-label={item.label} preview={preview}
-      action={<button {...actionProps} aria-label={item.label+" "+detailActionLabel}>{detailActionLabel}</button>}/>;
+      action={<GalleryDetailButton {...actionProps} itemName={item.label}/>}/>;
   })}</GalleryLayout>;
   if(external)return <section className="card-gallery" aria-label={label+" 카드 갤러리"}>{!items.length && <p>{external.emptyMessage}</p>}{failures}{cards}</section>;
   const pagination=<GalleryPagination navRef={pagesRef} label={label+" 페이지 이동"} className="flux-guides-pages" hintId={hintId}
