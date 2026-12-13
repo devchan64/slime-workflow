@@ -1,7 +1,10 @@
 import {useHistorySummaries} from "./useHistorySummaries.js";
 import VideoFileSize from "./VideoFileSize.jsx";
 import JobStatus from "./JobStatus.jsx";
-import JobIdentifier from "./JobIdentifier.jsx";
+import GalleryPagination from "./GalleryPagination.jsx";
+import GalleryToolbar from "./GalleryToolbar.jsx";
+import GalleryIconButton from "./GalleryIconButton.jsx";
+import GalleryCard,{GalleryLayout} from "./GalleryCard.jsx";
 import React, {useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import SelectedHistoryDeletion from "./SelectedHistoryDeletion.jsx";
@@ -58,12 +61,11 @@ function HistoryThumbnail({src,alt}) {
 export function HistoryPagination({page,query,filter,pageSize,hintId,onPage}) {
   const changed=query.trim()!==filter,previousDisabled=changed || !page.offset,nextDisabled=changed || page.next_offset==null;
   const hint=changed ? "변경한 검색어를 조회하면 페이지를 이동할 수 있습니다." : !page.offset && page.next_offset==null ? "표시할 다른 이력 페이지가 없습니다." : !page.offset ? "첫 번째 이력 페이지입니다." : page.next_offset==null ? "마지막 이력 페이지입니다." : "";
-  return <nav className="generator-history-pagination" aria-label="생성 이력 페이지">
-    <button type="button" disabled={previousDisabled} aria-describedby={previousDisabled ? hintId : undefined} onClick={()=>onPage(Math.max(0,page.offset-pageSize))}>이전 이력 페이지</button>
-    <span aria-live="polite">{page.records.length ? `${page.offset+1}–${page.offset+page.records.length}` : "0"} / {page.total}건</span>
-    <button type="button" disabled={nextDisabled} aria-describedby={nextDisabled ? hintId : undefined} onClick={()=>onPage(page.next_offset)}>다음 이력 페이지</button>
-    <small id={hintId}>{hint}</small>
-  </nav>;
+  return <GalleryPagination label="생성 이력 페이지" className="generator-history-pagination" hintId={hintId} hint={hint}
+    count={`총 ${page.total}건 · 이번 조회 ${page.records.length}건`}
+    range={`${page.records.length ? (page.offset+1)+"–"+(page.offset+page.records.length) : "0"} / ${page.total}건`}
+    previous={{label:"이전 이력 페이지",disabled:previousDisabled,onClick:()=>onPage(Math.max(0,page.offset-pageSize))}}
+    next={{label:"다음 이력 페이지",disabled:nextDisabled,onClick:()=>onPage(page.next_offset)}}/>;
 }
 
 export default function GeneratorHistory(props){
@@ -262,12 +264,14 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
   }
   return <details ref={detailsRef} className={`generator-history${card ? ' generator-section-card' : ''}`} onToggle={toggleHistory}><summary>{card ? <><span className="generator-section-card-heading" role="heading" aria-level="2">생성 이력</span><span className="generator-section-card-summary">{historySummary}</span></> : <>생성 이력 · {historySummary}</>}</summary>
     {busy && !busyInSelection && <p id={busyId} role="status">이력 요청을 처리하고 있습니다.</p>}
-    <fieldset className={card ? 'generator-section-card-body' : undefined} aria-label="생성 이력 조회와 선택" disabled={busy} aria-describedby={busy ? busyId : undefined}><div className="generator-history-toolbar">
-      <label>작업 ID 검색 <input ref={searchRef} value={query} maxLength={80} placeholder="ID 일부 입력" aria-describedby={error.startsWith("작업 ID 검색에는 영문") ? searchErrorId : undefined} aria-invalid={error.startsWith("작업 ID 검색에는 영문") || undefined} onChange={e=>{cancelLookup();setQuery(e.target.value);setError(value=>value.startsWith("작업 ID 검색에는 영문") ? "" : value);}} onKeyDown={e=>{if(e.key==="Enter" && !e.nativeEvent.isComposing){e.preventDefault();submitHistoryQuery();}}}/></label>
-      <label>페이지당 이력 <select value={pageSize} onChange={e=>{const size=Number(e.target.value);perform(()=>list(0,query.trim(),size));}}>{[5,10,20,30].map(size=><option key={size} value={size}>{size}건</option>)}</select></label>
-      <button type="button" onClick={submitHistoryQuery}>{busy?"조회 중…":page && query.trim()===filter?"이력 새로고침":"이력 조회"}</button>
-      {(query || filter) && <button type="button" onClick={()=>{setQuery("");perform(()=>list(0,"")).then(()=>requestAnimationFrame(()=>{if(document.activeElement===document.body)searchRef.current?.focus();}));}}>검색 초기화</button>}
-    </div>
+    <fieldset className={card ? 'generator-section-card-body' : undefined} aria-label="생성 이력 조회와 선택" disabled={busy} aria-describedby={busy ? busyId : undefined}>
+    <GalleryToolbar
+      search={<label>작업 ID 검색 <input ref={searchRef} value={query} maxLength={80} placeholder="ID 일부 입력" aria-describedby={error.startsWith("작업 ID 검색에는 영문") ? searchErrorId : undefined} aria-invalid={error.startsWith("작업 ID 검색에는 영문") || undefined} onChange={e=>{cancelLookup();setQuery(e.target.value);setError(value=>value.startsWith("작업 ID 검색에는 영문") ? "" : value);}} onKeyDown={e=>{if(e.key==="Enter" && !e.nativeEvent.isComposing){e.preventDefault();submitHistoryQuery();}}}/></label>}
+      actions={<>
+      <GalleryIconButton icon={page && query.trim()===filter ? "refresh" : "search"} label={busy?"조회 중…":page && query.trim()===filter?"이력 새로고침":"이력 조회"} onClick={submitHistoryQuery}/>
+      {(query || filter) && <GalleryIconButton icon="clear" label="검색 초기화" onClick={()=>{setQuery("");perform(()=>list(0,"")).then(()=>requestAnimationFrame(()=>{if(document.activeElement===document.body)searchRef.current?.focus();}));}}/>}
+      </>}
+      pageSize={<label>페이지당 이력 <select value={pageSize} onChange={e=>{const size=Number(e.target.value);perform(()=>list(0,query.trim(),size));}}>{[5,10,20,30].map(size=><option key={size} value={size}>{size}건</option>)}</select></label>}/>
       {error && errorScope!=="pagination" && (!selected || errorScope!=="input") && <p id={searchErrorId} role="alert">{error}</p>}
       {!page && !busy && !error && !resultId && <p>이력 조회를 눌러 작업 목록을 확인하세요.</p>}
       {resultId && resultLookup?.id===resultId && resultLookup.loading && <p role="status">선택한 작업을 이력에서 찾고 있습니다.</p>}
@@ -278,17 +282,16 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
         {busy && !busyInSelection ? <p role="status">이력 조회 중입니다. 마지막 조회 조건은 {appliedCondition}입니다.</p> : query.trim()!==filter && <p role="status">현재 목록의 조회 조건은 {appliedCondition}입니다. 변경한 검색어를 적용하려면 이력 조회를 누르세요.</p>}
         {externalResultId && !page.records.some(record=>record.id===externalResultId) && <p role="status">열린 작업 결과는 현재 이력 검색 또는 페이지 범위 밖에 있습니다.</p>}
         {externalResultId && selected && selected.id!==externalResultId && <p role="status">아래 열린 결과는 현재 선택한 이력과 다른 작업입니다.</p>}
-        <p role="status">총 {page.total}건 · 이번 조회 {page.records.length}건</p>
         {error && errorScope==="pagination" && <p className="history-page-error" role="alert">{error}</p>}
         <HistoryPagination page={page} query={query} filter={filter} pageSize={pageSize} hintId={paginationHintId} onPage={offset=>perform(()=>list(offset,filter,pageSize,offset>page.offset ? "다음 이력 페이지" : "이전 이력 페이지"),"pagination")}/>
         {summaryNotice && <p role="status">{summaryNotice}</p>}
         {page.records.length===0 && !error && !(busy && !busyInSelection) && query.trim()===filter && <p>{filter ? <>{appliedCondition} 검색 결과가 없습니다. {emptySearchMessage || "전체 이력으로 돌아가려면 검색 초기화를 누르세요."}</> : (emptyMessage || "조회된 이력이 없습니다. 작업을 생성하면 이력이 표시됩니다.")}</p>}
-        <div className="generator-history-list">{page.records.map(record=><div className="generator-history-item" data-history-id={record.id} key={record.id}>
-          <div className="generator-history-select">
+        <GalleryLayout className="generator-history-list">{page.records.map(record=><GalleryCard key={record.id} id={record.id} className="generator-history-item" data-history-id={record.id}
+          preview={<>
             <HistoryImage key={record.id} service={service} record={record} summary={summaries[record.id]} unavailable={Boolean(summaryNotice)} revision={summaryVersion}/><span className="history-card-content"><span className="history-card-heading"><JobStatus state={record.recorded_status}/>{recordedTime(record.id) && <span>{recordedTime(record.id)}</span>}</span>{historyInputSummary(summaries[record.id],service).length>0 && <span className="history-card-summary">{historyInputSummary(summaries[record.id],service).join(" · ")}</span>}{record.recorded_status==="completed" && videoServices.has(service) && !["dwpose","kimodo"].includes(service) && /^[a-f0-9]{32}$/.test(summaries[record.id]?.image_attempt || "") && <VideoFileSize inline url={`/${service}/jobs/${encodeURIComponent(record.id)}/attempts/${summaries[record.id].image_attempt}/preview.mp4`}/>}</span>
 
-          </div>
-          <div className="history-card-footer"><JobIdentifier id={record.id} compact/><button type="button" className="history-item-toggle" aria-expanded={expandedIds.has(record.id)} aria-controls={`${resultPanelId}-${record.id}`} onClick={()=>{const closing=expandedIds.has(record.id);setExpandedIds(current=>{const next=new Set(current);if(closing)next.delete(record.id);else next.add(record.id);return next;});if(closing){if(job?.id===record.id){cancelInput();setJob(null);}if(selected?.id===record.id)setSelected(null);return;}setSelected(record);if(errorScope==="input")setError("");if(!renderResult && inspectResult)perform(()=>showResult(record.id));}}>{expandedIds.has(record.id) ? "접기" : "펼치기"}<span className="generator-visually-hidden"> · 작업 ID {record.id}</span></button></div>
+          </>}
+          action={<button type="button" className="history-item-toggle" aria-expanded={expandedIds.has(record.id)} aria-controls={`${resultPanelId}-${record.id}`} onClick={()=>{const closing=expandedIds.has(record.id);setExpandedIds(current=>{const next=new Set(current);if(closing)next.delete(record.id);else next.add(record.id);return next;});if(closing){if(job?.id===record.id){cancelInput();setJob(null);}if(selected?.id===record.id)setSelected(null);return;}setSelected(record);if(errorScope==="input")setError("");if(!renderResult && inspectResult)perform(()=>showResult(record.id));}}>{expandedIds.has(record.id) ? "접기" : "펼치기"}<span className="generator-visually-hidden"> · 작업 ID {record.id}</span></button>}>
           <section hidden={!expandedIds.has(record.id)} id={`${resultPanelId}-${record.id}`} className="generator-history-selection" aria-label={"선택 이력 · "+record.id}>{expandedIds.has(record.id) && <>
             <div className="generator-history-actions">
               {showInputs && <button className="history-action-input" type="button" aria-expanded={job?.id===record.id} onClick={()=>{if(job?.id===record.id){setJob(null);return;}perform(()=>showInput(record.id),"input");}}>{job?.id===record.id ? '입력 접기' : '입력 보기'}<span className="generator-visually-hidden"> · 작업 ID {record.id}</span></button>}
@@ -302,7 +305,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
             {renderSelectionAction?.(record)}
             {renderResult && <div tabIndex={-1} aria-label={"선택 이력의 작업 결과 · "+record.id} className="history-action-detail history-inline-result">{renderResult(record.id,()=>setExpandedIds(current=>{const next=new Set(current);next.delete(record.id);return next;}))}</div>}
           </>}</section>
-        </div>)}</div>
+        </GalleryCard>)}</GalleryLayout>
       </>}
     </fieldset>
     {footer && <div className="generator-section-card-body">{footer}</div>}

@@ -1,4 +1,5 @@
 import unittest,json
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -28,6 +29,17 @@ class BaselineSearchTests(unittest.TestCase):
                 (current_root_path/'rest.json').write_text(json.dumps(current_coordinate_record))
                 with self.assertRaises(ValueError):
                     editor.execute_sprite_asset_command('sheet-image',{'path':'rest.png','source':'baseline'})
+    def test_thumbnail_uses_registered_source_and_preserves_aspect_ratio(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            Image.new('RGB', (400, 200)).save(root / 'rest.png')
+            (root / 'rest.yaml').write_text('layout: {columns: 4, rows: 2}')
+            with patch.object(editor, 'SPRITE_BASELINE_ROOT', root):
+                with Image.open(BytesIO(editor.sprite_sheet_thumbnail('baseline', 'rest.png'))) as preview:
+                    self.assertEqual(preview.size, (160, 80))
+                with self.assertRaises(ValueError):
+                    editor.sprite_sheet_thumbnail('baseline', '../rest.png')
+
     def test_unknown_source_rejected(self):
         with self.assertRaises(ValueError):
             editor.execute_sprite_asset_command('sheet-search',{'query':'','source':'unknown'})

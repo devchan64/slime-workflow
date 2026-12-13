@@ -287,7 +287,7 @@ export function BuildingAssetList({assets,selected,disabled,disabledReason,onSel
       return [{...item,matchedName,description:aliases.length ? "일치한 배치 이름 · "+aliases.join(", ") : ""}];
     });
   }
-  return <CardGallery items={items} selected={selected} onSelect={onSelect} imageUrl={item=>image(item.id)} searchItems={searchItems} label="건물" pageSize={10} pageSizeOptions={[10,20,40]} placeholder="건물 이름 또는 ID 검색" disabled={disabled} disabledReason={disabledReason} revealSelection={revealSelection}/>;
+  return <CardGallery items={items} selected={selected} onSelect={onSelect} imageUrl={item=>image(item.id)} searchItems={searchItems} label="건물" detailActionLabel="상세 보기" pageSize={10} pageSizeOptions={[10,20,40]} placeholder="건물 이름 또는 ID 검색" disabled={disabled} disabledReason={disabledReason} revealSelection={revealSelection}/>;
 }
 
 export default function BuildingEditor(){
@@ -304,16 +304,17 @@ export default function BuildingEditor(){
   const reloadButton=useRef(null),listHeading=useRef(null),catalogError=useRef(null),restoreCatalogFocus=useRef(false),retiring=useRef(null),retireButton=useRef(null),restoreRetireFocus=useRef(false);
   const editTarget=useRef(null),detailHeading=useRef(null),selectedCard=useRef(null),focusDetail=useRef(false);
   const [previewIndex,setPreviewIndex]=useState(0);
+  const [detailOpen,setDetailOpen]=useState(false);
   function openBuilding(id,event,item){
     const asset=catalog.assets.find(row=>row.texture===id);
     setPreviewIndex(Math.max(0,asset.maps.findIndex(usage=>usage.name===item.matchedName)));
     selectedCard.current=event.currentTarget;
-    if(selected===id)detailHeading.current?.focus();
-    else {focusDetail.current=true;setSelected(id);}
+    if(selected===id && detailOpen)detailHeading.current?.focus();
+    else {focusDetail.current=true;setSelected(id);setDetailOpen(true);}
   }
   useEffect(()=>{
     if(focusDetail.current){focusDetail.current=false;detailHeading.current?.focus();}
-  },[selected]);
+  },[selected,detailOpen]);
   useEffect(()=>{document.title="건물 에셋 관리";},[]);
   useEffect(()=>()=>{const request=retiring.current;retiring.current=null;request?.abort();},[]);
   useEffect(()=>{if(!busy && error && restoreRetireFocus.current){restoreRetireFocus.current=false;restoreLostFocus(document,catalogError.current);}},[busy,error]);
@@ -340,7 +341,6 @@ export default function BuildingEditor(){
       if(active){
         setPreviewIndex(0);setCatalog(result);setCatalogVersion(value=>value+1);setCheckedAt(new Date());
         if(registeredSelection.current){if(result.assets.some(item=>item.texture===registeredSelection.current))setRevealSelection(registeredSelection.current);registeredSelection.current="";}
-        setSelected(previous=>previous || result.assets[0]?.texture || "");
       }
     }).catch(problem=>{if(active)setError(timedOut ? "건물 목록 조회 시간이 초과됐습니다. 다시 읽어 주세요." : buildingCatalogError(problem));}).finally(()=>{clearTimeout(timeout);if(active)setLoading(false);});
     return ()=>{active=false;clearTimeout(timeout);controller.abort();};
@@ -364,8 +364,8 @@ export default function BuildingEditor(){
   }
   const image=id=>"/management/assistant/building-image/"+encodeURIComponent(id);
   return <article className="building-editor-page"><ConversationLink/><h1>건물 에셋 관리</h1><BuildingReviewCandidate/>
-    <h2 ref={listHeading} tabIndex={-1}>건물 목록</h2>
-    <button ref={reloadButton} type="button" disabled={busy || dirty || loading} aria-describedby={[busy && busyId,dirty && dirtyId,loading && loadingId].filter(Boolean).join(" ") || undefined} onClick={()=>refreshCatalog(document.activeElement===reloadButton.current)}>{loading ? "건물 목록 조회 중…" : "건물 목록 다시 읽기"}</button>
+    <div className="ui-action-row"><h2 ref={listHeading} tabIndex={-1}>건물 목록</h2>
+    <button ref={reloadButton} type="button" disabled={busy || dirty || loading} aria-describedby={[busy && busyId,dirty && dirtyId,loading && loadingId].filter(Boolean).join(" ") || undefined} onClick={()=>refreshCatalog(document.activeElement===reloadButton.current)}>{loading ? "건물 목록 조회 중…" : "건물 목록 다시 읽기"}</button></div>
     {busy && <p id={busyId} role="status">건물 요청을 처리하고 있습니다.</p>}
     {dirty && <div><p id={dirtyId} role="status">저장하지 않은 건물 속성이 있습니다. 저장하거나 편집을 취소한 뒤 목록을 다시 읽거나 다른 건물을 선택하세요.</p>
       <button type="button" disabled={busy || unavailable} onClick={()=>{
@@ -381,25 +381,33 @@ export default function BuildingEditor(){
     {loading && <p id={loadingId} role="status">{catalog ? (catalog.assets.length ? "목록 조회 중입니다. 아래는 마지막 조회 결과입니다." : "목록 조회 중입니다. 마지막 조회에서 등록된 건물이 없었습니다.") : "건물 목록을 읽고 있습니다."}</p>}
     {catalog ? <><p>건물 {catalog.assets.length}종 · DB 세대 {catalog.generation}</p>
       <BuildingRegistration generation={catalog.generation} busy={busy || dirty || unavailable} disabledReason={busy ? "건물 요청이 끝날 때까지 기다리세요." : dirty ? "변경한 건물 속성을 저장하거나 편집을 취소하세요." : loading ? "건물 목록 확인이 끝날 때까지 기다리세요." : error ? "건물 목록을 다시 확인한 뒤 등록하세요." : ""} setBusy={setBusy} onRegistered={id=>{
-        setNotice(id+" 등록 완료");setSelected(id);registeredSelection.current=id;refreshCatalog(document.activeElement===document.body);
+        setNotice(id+" 등록 완료");setSelected(id);setDetailOpen(true);registeredSelection.current=id;refreshCatalog(document.activeElement===document.body);
       }}/>
       {!catalog.assets.length && !unavailable && <p>등록된 건물이 없습니다.</p>}
       {selected && !building && <p role="status">선택한 건물을 현재 목록에서 찾지 못했습니다. 다른 건물을 선택하세요.</p>}
       <BuildingAssetList assets={catalog.assets} selected={selected} disabled={busy || dirty || loading} disabledReason={busy ? "건물 요청이 끝날 때까지 기다리세요." : dirty ? "변경한 건물 속성을 저장하거나 편집을 취소하세요." : loading ? "건물 목록 확인이 끝날 때까지 기다리세요." : ""} onSelect={openBuilding} image={image} revealSelection={revealSelection}/>
     </> : null}
-    {building && <section><h2 id="building-detail-title" ref={detailHeading} tabIndex={-1}>{building.maps[previewIndex]?.name || building.texture}</h2>
+    {building && detailOpen && <section className="building-detail"><div className="ui-action-row"><h2 id="building-detail-title" ref={detailHeading} tabIndex={-1}>{building.maps[previewIndex]?.name || building.texture}</h2>
       <button type="button" onClick={()=>{
         const card=selectedCard.current;
         if(card?.isConnected && !card.disabled && card.getAttribute("aria-pressed")==="true")card.focus();
         else listHeading.current?.focus();
-      }}>건물 목록으로</button>
-      <RecoverableImage key={selected+":"+catalogVersion} src={image(selected)} name={selected}/>
-      <p>{building.texture} · {building.width}×{building.height} px · 앵커 X {roundedAnchor(building.properties.anchorX)} · Y {roundedAnchor(building.properties.anchorY)}</p>
+        if(!dirty && !busy)setDetailOpen(false);
+      }}>건물 목록으로</button></div>
+      <GeneratorSectionCard key={"original:"+selected} title="원본 이미지" summary={building.width+"×"+building.height+" px"}>
+        <RecoverableImage key={selected+":"+catalogVersion} src={image(selected)} name={selected}/>
+      </GeneratorSectionCard>
+      <p>{building.texture} · 앵커 X {roundedAnchor(building.properties.anchorX)} · Y {roundedAnchor(building.properties.anchorY)}</p>
       <BuildingProperties key={building.texture+"/"+catalogVersion} building={building} generation={catalog.generation} busy={busy || unavailable} disabledReason={busy ? "건물 요청이 끝날 때까지 기다리세요." : loading ? "건물 목록 확인이 끝날 때까지 기다리세요." : error ? "건물 목록을 다시 확인한 뒤 속성을 편집하세요." : ""} setBusy={setBusy} onDirtyChange={setDirty} editTarget={editTarget} placement={previewIndex} onPlacementChange={setPreviewIndex}
         onSaveUncertain={(texture,properties)=>setUncertainSaves(items=>[...items.filter(item=>item.texture!==texture),{texture,properties,sequence:(items.find(item=>item.texture===texture)?.sequence ?? 0)+1}])}
         onSaved={id=>{setDirty(false);setNotice(id+" 표시 속성을 저장했습니다.");refreshCatalog(document.activeElement===document.body);}}/>
       {uncertainSaves.filter(item=>item.texture===building.texture).map(renderSaveCheck)}
-      <h3>사용 맵</h3>{building.maps.length ? <ul>{building.maps.map((usage,i)=><li key={i}>{usage.map} · {usage.name} · {usage.width}×{usage.height} · {usage.facing}</li>)}</ul> : <p>사용 맵 없음</p>}
+      <GeneratorSectionCard key={"maps:"+selected} title="사용 맵" summary={`배치 ${building.maps.length}곳`}>
+        <CardGallery label="사용 맵 배치" external={{emptyMessage:"사용 맵 없음"}}
+          items={building.maps.map((usage,index)=>({id:`${usage.map} · 배치 ${index+1}`,label:usage.name,description:`${usage.width}×${usage.height} · ${usage.facing}`,index}))}
+          selected={building.maps[previewIndex] && `${building.maps[previewIndex].map} · 배치 ${previewIndex+1}`}
+          imageUrl={()=>image(selected)} onSelect={(_id,_event,item)=>setPreviewIndex(item.index)}/>
+      </GeneratorSectionCard>
       <ActionButton buttonRef={retireButton} reasons={[
         busy && "건물 요청이 끝날 때까지 기다리세요.",
         dirty && "저장하지 않은 건물 속성을 저장하거나 편집을 취소하세요.",

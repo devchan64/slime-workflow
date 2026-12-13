@@ -31,7 +31,7 @@ class BuildingEditorTest(unittest.TestCase):
               const building={texture:'house',width:100,height:200,properties:{anchorX:.5,anchorY:1},maps:[]},reason='목록을 다시 확인하세요.';
               const props={busy:true,disabledReason:reason,setBusy:()=>{}};
               const entries=[React.createElement(BuildingProperties,{...props,building,generation:1,onSaved:()=>{},onDirtyChange:()=>{}}),React.createElement(BuildingRegistration,{...props,generation:1,onRegistered:()=>{}}),React.createElement(BuildingAssetList,{assets:[{texture:'house'}],selected:'',disabled:true,disabledReason:reason,onSelect:()=>{},image:()=>'/house.png'})];
-              for(const entry of entries){const html=server.renderToStaticMarkup(entry),id=html.match(/aria-describedby="([^"]+)"/)[1];assert.ok(html.includes('id="'+id+'">'+reason));assert.match(html,/disabled=""/);}"""
+              for(const entry of entries){const html=server.renderToStaticMarkup(entry),descriptions=[...html.matchAll(/aria-describedby="([^"]+)"/g)];assert.ok(descriptions.some(([,id])=>html.includes('id="'+id+'">'+reason)));assert.match(html,/disabled=""/);}"""
             subprocess.run(['node','-e',script,str(bundle)],cwd=gui,check=True,capture_output=True,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
 
     def test_size_error_is_exposed_as_boolean_aria_invalid(self):

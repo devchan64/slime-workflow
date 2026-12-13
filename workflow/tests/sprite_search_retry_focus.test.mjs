@@ -30,12 +30,12 @@ test('명시적 시트 선택은 다른 곳으로 이동한 초점을 빼앗지 
 test('같은 원본 재검색은 이전 결과를 유지하고 원본이 바뀌면 비운다',()=>{
   const sourceText=readFileSync(new URL('../../gui/SpriteSheetEditor.jsx',import.meta.url),'utf8');
   const start=sourceText.indexOf('  function applyChange(change){'),end=sourceText.indexOf('\n  function requestChange(',start);
-  for(const nextSource of ['assets','baseline']){
+  for(const nextCategory of ['character','effect','baseline']){
     let items=['이전 결과'],busy=false,request;
-    const context=vm.createContext({source:'assets',selected:'',setResultsOpen:()=>{},setItems:value=>items=value,setSource:()=>{},setSearchBusy:value=>busy=value,setError:()=>{},setLinkNotice:()=>{},select:()=>{},setRequest:value=>request=value});
+    const context=vm.createContext({category:'character',selected:'',setResultsOpen:()=>{},setItems:value=>items=value,setCategory:()=>{},setSearchBusy:value=>busy=value,setError:()=>{},setLinkNotice:()=>{},select:()=>{},setRequest:value=>request=value});
     vm.runInContext(sourceText.slice(start,end)+'\nthis.applyChange=applyChange;',context);
-    context.applyChange({kind:'search',source:nextSource,query:'rest'});
-    assert.equal(items===null,nextSource==='baseline');assert.equal(busy,true);assert.equal(request.source,nextSource);
+    context.applyChange({kind:'search',category:nextCategory,query:'rest'});
+    assert.equal(items===null,nextCategory!=='character');assert.equal(busy,true);assert.equal(request.category,nextCategory);
   }
 });
 

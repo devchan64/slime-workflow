@@ -384,23 +384,23 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 /* 생성기 공용 이력: 선택한 카드 안에서 동작하고 좁은 화면에서도 ID를 읽는다. */
 .generator-history, .generator-history fieldset, .generator-history-item {min-width:0}
 .flux-page > .flux-history-controls {min-width:0;margin:0;padding:0;border:0}
-.generator-history-toolbar, .generator-history-actions, .generator-history-pagination {display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
+.generator-history-actions, .generator-history-pagination {display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
 .generator-history-pagination small {flex-basis:100%;overflow-wrap:anywhere}
 .generator-history-pagination small:empty {display:none}
-.generator-history-toolbar label {display:flex;flex-direction:column;gap:.25rem;min-width:0;flex:0 0 auto}
-.generator-history-toolbar label:first-child {flex:1 1 12rem}
-.generator-history-toolbar input {width:100%;max-width:100%}
-.generator-history-toolbar select {max-width:100%;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem}
-.generator-history-toolbar label small {display:block;font-size:.85rem;line-height:1.5}
+.gallery-toolbar label {display:flex;flex-direction:column;gap:.25rem;min-width:0;flex:0 0 auto}
+.gallery-toolbar label:first-child {flex:1 1 12rem}
+.gallery-toolbar input {width:100%;max-width:100%}
+.gallery-toolbar select {max-width:100%;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem}
+.gallery-toolbar label small {display:block;font-size:.85rem;line-height:1.5}
 .conversation-error-actions {display:flex;flex-wrap:wrap;gap:.5rem}
-.ui-card-gallery, .generator-history-list {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));align-items:start;gap:.5rem;margin:.5rem 0}
-.ui-gallery-card, .generator-history-item {border:1px solid var(--line);border-radius:.5rem;overflow:hidden}
+.ui-card-gallery {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));align-items:start;gap:.5rem;margin:.5rem 0}
+.ui-gallery-card {min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;overflow:hidden}
 .generator-history-item:has(.history-item-toggle[aria-expanded="true"]) {border-color:var(--accent-light);box-shadow:inset 3px 0 var(--accent-light)}
-.generator-history-select {width:100%;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.3rem;text-align:left;border:0;border-radius:0}
-.generator-history-select span {min-width:0;overflow-wrap:anywhere}
-.generator-history-select .history-card-heading {display:flex;flex:1 1 100%;flex-wrap:wrap;justify-content:space-between;gap:.3rem}.generator-history-select :is(.history-card-summary,.history-card-id) {flex:1 1 100%;font-size:.85rem;color:var(--muted)}
-.generator-history-select .history-card-content {display:flex;flex:1 1 12rem;min-width:0;flex-wrap:wrap;gap:.3rem}.history-card-image,.history-card-image-placeholder {flex:0 0 5rem;width:5rem;height:5rem;border-radius:.3rem}.history-card-image {object-fit:contain;background:var(--canvas)}.history-card-image-placeholder {display:grid;place-items:center;text-align:center;font-size:.75rem;color:var(--muted);background:#202428}
-.generator-history-select[aria-pressed="true"] {outline:2px solid var(--accent);outline-offset:-2px}
+:is(.gallery-card-preview,.generator-history-select) {width:100%;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.3rem;text-align:left;border:0;border-radius:0}
+:is(.gallery-card-preview,.generator-history-select) span {min-width:0;overflow-wrap:anywhere}
+:is(.gallery-card-preview,.generator-history-select) .history-card-heading {display:flex;flex:1 1 100%;flex-wrap:wrap;justify-content:space-between;gap:.3rem}:is(.gallery-card-preview,.generator-history-select) :is(.history-card-summary,.history-card-id) {flex:1 1 100%;font-size:.85rem;color:var(--muted)}
+:is(.gallery-card-preview,.generator-history-select) .history-card-content {display:flex;flex:1 1 12rem;min-width:0;flex-wrap:wrap;gap:.3rem}.history-card-image,.history-card-image-placeholder {flex:0 0 5rem;width:5rem;height:5rem;border-radius:.3rem}.history-card-image {object-fit:contain;background:var(--canvas)}.history-card-image-placeholder {display:grid;place-items:center;text-align:center;font-size:.75rem;color:var(--muted);background:#202428}
+:is(.gallery-card-preview,.generator-history-select)[aria-pressed="true"] {outline:2px solid var(--accent);outline-offset:-2px}
 .generator-history-selection {padding:.65rem;overflow-wrap:anywhere}
 .generator-history-selection pre {max-width:100%;max-height:20rem;overflow:auto;overflow-wrap:anywhere}
 .generator-history-actions {margin-top:.5rem}
@@ -469,6 +469,9 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .effect-waypoint-replacement textarea {width:100%;min-width:0;max-width:100%}
 .effect-waypoint-replacement fieldset > button {justify-self:start}
 .building-editor-page {width:min(100% - 2rem,56rem);margin:1.5rem auto;gap:.8rem}
+.building-detail {display:grid;gap:8px;min-width:0;align-content:start}
+.building-detail > :is(p,details,.building-properties-form),.building-detail > .ui-action-row h2 {margin:0}
+.building-detail > button {justify-self:start}
 .building-editor-page > h1 {flex:none;font-size:var(--ui-font-page)}
 .building-editor-page > button {align-self:flex-start}
 .building-editor-page :is(.building-properties-form,.building-registration-form) {display:block;width:100%;max-width:none;margin:.5rem 0;padding:0}
@@ -571,8 +574,10 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .flux-guides-toolbar :is(input,select) {width:100%;min-width:0;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem}
 .gallery-card-caption {display:grid;gap:.25rem;min-width:0}
 .gallery-card-caption small {color:var(--muted)}
-.flux-guides-list button {display:flex;align-items:center;gap:.5rem;min-width:0;width:100%;text-align:left;overflow-wrap:anywhere}
+.flux-guides-list > button {display:flex;align-items:center;gap:.5rem;min-width:0;width:100%;text-align:left;overflow-wrap:anywhere}
 .flux-guides-list button[aria-pressed="true"] {border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.gallery-card-preview .gallery-card-caption {flex:1 1 8rem}
+.flux-guides-list > .ui-gallery-card:has([aria-pressed=true]) {border-color:var(--accent)}
 .flux-guides-list img {width:5rem;height:5rem;max-width:40%;object-fit:contain;flex:none}
 .flux-guides-pages {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0}
 .flux-guides-pages small {flex-basis:100%;overflow-wrap:anywhere}.flux-guides-pages small:empty {display:none}
@@ -831,10 +836,10 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
   .generator-page-header nav a {display:inline-flex;align-items:center;min-height:44px}
 }
 
-.generator-history-select {align-items:center;justify-content:flex-start;gap:.85rem;padding:.85rem}
-.generator-history-select .history-card-content {row-gap:.45rem}
-.generator-history-select .history-card-heading {align-items:center;column-gap:.75rem}
-.history-card-heading > span,.generator-history-select .history-card-id {font-size:var(--ui-font-meta);color:var(--meta-ink)}
+:is(.gallery-card-preview,.generator-history-select) {align-items:center;justify-content:flex-start;gap:.85rem;padding:.85rem}
+:is(.gallery-card-preview,.generator-history-select) .history-card-content {row-gap:.45rem}
+:is(.gallery-card-preview,.generator-history-select) .history-card-heading {align-items:center;column-gap:.75rem}
+.history-card-heading > span,:is(.gallery-card-preview,.generator-history-select) .history-card-id {font-size:var(--ui-font-meta);color:var(--meta-ink)}
 .history-card-id {font-variant-numeric:tabular-nums}
 .job-status {display:inline-flex;align-items:center;gap:.4rem}
 .job-status::before {content:"";width:.5rem;height:.5rem;border-radius:50%;background:var(--meta-ink)}
@@ -842,17 +847,17 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .job-status[data-state="running"]::before {background:var(--state-info)}
 .job-status[data-state="queued"]::before {background:var(--state-warning)}
 .job-status[data-state="failed"]::before {background:var(--state-danger)}
-.generator-history-select[aria-pressed="true"] {background:#24333a;outline:none;box-shadow:inset 3px 0 #99c8ff}
-.generator-history-select:focus-visible {outline:2px solid var(--accent);outline-offset:-3px}
+:is(.gallery-card-preview,.generator-history-select)[aria-pressed="true"] {background:#24333a;outline:none;box-shadow:inset 3px 0 #99c8ff}
+:is(.gallery-card-preview,.generator-history-select):focus-visible {outline:2px solid var(--accent);outline-offset:-3px}
 .generator-history-selection {padding:.85rem;border-top:1px solid var(--line)}
 .history-action-result[aria-expanded] {border-color:#709aad;color:#d8effb}
 .history-action-result[aria-expanded="true"] {background:#2c424d}
 .history-inline-result {padding:clamp(.65rem,2vw,1rem);border:1px solid var(--line);border-radius:.6rem;background:var(--surface)}
 .history-inline-result:focus {outline:2px solid var(--accent);outline-offset:3px}
 @media(max-width:400px){
-  .generator-history-select {gap:.65rem;padding:.7rem}
-  .generator-history-select :is(.history-card-image,.history-card-image-placeholder) {flex-basis:3.25rem;width:3.25rem;height:3.25rem}
-  .generator-history-select .history-card-content {flex-basis:min(10rem,100%)}
+  :is(.gallery-card-preview,.generator-history-select) {gap:.65rem;padding:.7rem}
+  :is(.gallery-card-preview,.generator-history-select) :is(.history-card-image,.history-card-image-placeholder) {flex-basis:3.25rem;width:3.25rem;height:3.25rem}
+  :is(.gallery-card-preview,.generator-history-select) .history-card-content {flex-basis:min(10rem,100%)}
 }
 
 /* 관리 도구의 입력과 작업 상세를 패널 안에서 일관되게 표시합니다. */
@@ -1204,8 +1209,8 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 
 /* 하나의 테두리 안에서 머리말과 본문이 접히는 공용 생성기 카드 */
 .generator-section-card {min-width:0;margin:0;border:1px solid var(--line);border-radius:.6rem;background:var(--surface);overflow-wrap:anywhere;color:inherit;font-size:1rem;line-height:1.5}
-:is(.generator-page-common,.fun-control-page,.building-editor-page) details.generator-section-card > summary {border:0;border-radius:.6rem;background:transparent;padding:.8rem;min-height:2.75rem;color:inherit}
-:is(.generator-page-common,.fun-control-page,.building-editor-page) details.generator-section-card[open] > summary {border-bottom:1px solid var(--line);border-radius:.6rem .6rem 0 0}
+:is(.generator-page-common,.fun-control-page,.building-editor-page,.billboard-catalog,.effect-editor-page) details.generator-section-card > summary {border:0;border-radius:.6rem;background:transparent;padding:.8rem;min-height:2.75rem;color:inherit}
+:is(.generator-page-common,.fun-control-page,.building-editor-page,.billboard-catalog,.effect-editor-page) details.generator-section-card[open] > summary {border-bottom:1px solid var(--line);border-radius:.6rem .6rem 0 0}
 .generator-section-card-heading {font-size:1.125rem;line-height:1.3;font-weight:700}
 .generator-section-card-summary {margin-inline-start:.7rem;font-size:.85rem;font-weight:400;line-height:1.5;overflow-wrap:anywhere}
 .generator-section-card-body {padding:.8rem;min-width:0}
@@ -1408,9 +1413,10 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .saved-input-media [hidden] {display:none}
 
 /* 이력 식별자와 펼침 버튼을 카드 하단에 배치한다. */
-.history-card-footer {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;padding:0 .85rem .85rem;min-width:0}
-.history-card-footer .job-identifier {min-width:0;max-width:100%;overflow-wrap:anywhere}
-.history-card-footer .history-item-toggle {margin-left:auto;flex-shrink:0}
+.card-identifier-footer {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;min-width:0}
+.card-identifier-footer .job-identifier {min-width:0;max-width:100%;overflow-wrap:anywhere}
+.ui-gallery-card > .card-identifier-footer {padding:0 .85rem .85rem}
+.card-identifier-footer > button {margin-left:auto;flex-shrink:0}
 
 /* 입력 내용과 같은 줄바꿈으로 프롬프트 높이를 자동 조절한다. */
 .auto-grow-textarea {display:grid;min-width:0;width:100%}
@@ -1533,3 +1539,18 @@ input, textarea, select, .hermes-chat input, .hermes-chat textarea, .hermes-chat
 .building-editor-page .generator-section-card-heading {font-size:var(--ui-font-section)}
 .building-editor-page .generator-section-card > summary:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 .building-editor-page .generator-section-card[open] > summary {box-shadow:inset 0 0 0 1px var(--accent)}
+
+button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:border-box;flex:0 0 44px;width:44px;min-width:44px;height:44px;padding:0}
+
+.gallery-toolbar {display:flex;flex-wrap:wrap;align-items:end;gap:8px}
+.gallery-toolbar .gallery-search-controls {display:flex;align-items:end;flex:1 1 18rem;min-width:0;gap:8px}
+.gallery-toolbar .gallery-search-controls > label {flex:1 1 0;min-width:0}
+.gallery-toolbar > label {flex:0 0 auto}
+
+.gallery-toolbar label {margin:0}
+.gallery-toolbar input {min-width:0}
+
+.gallery-results-bar {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-block:8px;min-width:0}
+.gallery-results-bar > nav {display:flex;align-items:center;gap:8px;flex-wrap:nowrap;margin:0;margin-inline-start:auto}
+.gallery-results-bar > [role=status] {margin:0}
+.gallery-page-hint:empty {display:none}

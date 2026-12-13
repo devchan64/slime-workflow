@@ -3,6 +3,7 @@ import SnapshotStatus from "./SnapshotStatus.jsx";
 import BillboardLifecycle from "./BillboardLifecycle.jsx";
 import BillboardRegistration from "./BillboardRegistration.jsx";
 import BillboardProperties from "./BillboardProperties.jsx";
+import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import RecoverableImage from "./RecoverableImage.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 import ConversationLink from "./ConversationLink.jsx";
@@ -101,8 +102,10 @@ export default function BillboardCatalog({choose}){
       <fieldset disabled={lifecycleActive} style={{border:0,padding:0,margin:0}}><BillboardProperties key={selected.id} texture={selected.id} onDirtyChange={setEditingProperties} onSaveResolved={id=>setUncertainNotices(previous=>previous.filter(item=>item.requestId!==id))} onSaveUncertain={warning=>setUncertainNotices(previous=>previous.some(item=>item.texture===warning.texture && item.requestId===warning.requestId) ? previous : [...previous,warning])} onCrop={()=>setImageRevision(n=>n+1)}/></fieldset>
       <RecoverableImage key={selected.id+":"+imageRevision} src={imageUrl(selected.id)+"?r="+imageRevision} name={selected.name}/>
       <p>{selected.modeling.purpose}</p><p>{selected.modeling.composition}</p>
-      <div className="billboard-usage-table"><ResultTable table={{title:"사용 맵",emptyMessage:selected.maps_truncated ? "표시할 사용 맵 정보가 없습니다. 다시 검색하세요." : "이 빌보드가 배치된 맵이 없습니다.",summary:selected.maps_truncated?"처음 20개 맵":selected.maps.length+"개 맵",
+      <GeneratorSectionCard key={selected.id} title="사용 맵" summary={selected.maps_truncated ? "처음 20개 맵" : selected.maps.length+"개 맵"}>
+        <div className="billboard-usage-table"><ResultTable table={{title:"사용 맵",emptyMessage:selected.maps_truncated ? "표시할 사용 맵 정보가 없습니다. 다시 검색하세요." : "이 빌보드가 배치된 맵이 없습니다.",summary:selected.maps_truncated?"처음 20개 맵":selected.maps.length+"개 맵",
         columns:["맵","원본 경로","사용 횟수"],rows:selected.maps.map(map=>[map.map,map.source_path,map.occurrences ?? "미확인"])}}/></div>
+      </GeneratorSectionCard>
       <fieldset disabled={editingProperties} style={{border:0,padding:0,margin:0}}><BillboardLifecycle key={selected.id} texture={selected.id} onInteractionChange={setLifecycleActive} onComplete={(msg,{retired})=>{setNotice(msg);if(retired){restoreSearchFocus.current=document.activeElement===document.body || Boolean(detailRef.current?.contains(document.activeElement));select(null);}setImageRevision(n=>n+1);setRequest({...request,offset:0});}}/></fieldset>
       {choose && <button onClick={()=>choose("빌보드 "+selected.name,selected.id)}>대화 입력에 추가</button>}
     </section>}

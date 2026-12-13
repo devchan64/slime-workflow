@@ -7,6 +7,7 @@ import {requestErrorMessage} from "./requestError.mjs";
 import {validEffectDetail,validWaypointFrames} from "./effectDetailValidation.mjs";
 import {restoreLostFocus} from "./restoreLostFocus.mjs";
 import {checkAlignmentForSave} from "./effectAlignmentBounds.mjs";
+import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import RecoverableImage from "./RecoverableImage.jsx";
 import {validEffectList} from "./effectListValidation.mjs";
 import {initialMotionPlaying} from "./initialMotionPlaying.mjs";
@@ -308,8 +309,10 @@ export default function EffectEditor(){
     {detailLoading && detail && <p role="status">상세를 다시 읽는 중입니다. 아래는 마지막 조회 결과입니다.</p>}
     {dirty && <p id={dirtyHelpId} role="status">저장하지 않은 편집이 있습니다. 다른 이펙트를 선택하려면 저장하거나 편집을 취소하세요. <button type="button" disabled={editorBusy} onClick={event=>{if(document.activeElement===event.currentTarget)restorePickerFocus.current="list";setDirty(false);setEditorVersion(n=>n+1);}}>편집 취소</button></p>}
     {detail && <section><h2 ref={detailHeading} tabIndex={-1}>{detail.document.name}</h2><p>{detail.document.renderer} · {detail.document.frames}프레임</p><fieldset ref={detailFields} disabled={detailLoading || detailStale || detailMissing} aria-describedby={detailStale || detailMissing ? staleDetailId : undefined} style={{border:0,padding:0,margin:0}} aria-label="이펙트 상세와 편집">
+      <GeneratorSectionCard key={detail.document.id} title="원본 이미지" summary={detail.hostImage ? "이펙트 시트 · 빌보드" : "이펙트 시트"}>
       <RecoverableImage src={detail.sheetImage} name="이펙트 시트" maxHeight="none"/>
       {detail.hostImage && <RecoverableImage src={detail.hostImage} name="빌보드" maxHeight="none"/>}
+      </GeneratorSectionCard>
       {detail.document.renderer==="waypoint-animation"?<><WaypointPreview detail={detail}/><WaypointReplacement key={editorVersion} detail={detail} onDirtyChange={setDirty} onBusyChange={setEditorBusy} onUncertain={(id,requestId)=>setUncertainReplacements(items=>items.some(item=>item.requestId===requestId) ? items : [...items,{id,requestId}])} onSaved={id=>{if(document.activeElement===document.body)restorePickerFocus.current="list";setDirty(false);setEditorBusy(false);setBusy(true);setNotice("웨이포인트 교체 완료 · "+id);select(id);setDetail(null);reload(n=>n+1);}}/></>:<Alignment key={editorVersion} detail={detail}
         onSaved={(alignment,revision)=>setDetail(current=>({...current,revision,document:{...current.document,alignment}}))}
         onDirtyChange={setDirty} onBusyChange={setEditorBusy} onUncertain={(id,requestId)=>setUncertainAlignments(items=>items.some(item=>item.requestId===requestId) ? items : [...items,{id,requestId}])}/>}

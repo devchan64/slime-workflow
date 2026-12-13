@@ -1,0 +1,15 @@
+import React from "react";
+
+const paths = {
+  "previous": "M15 5l-7 7 7 7",
+  "next": "M9 5l7 7-7 7",
+  "search": "M16 16l5 5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0",
+  "clear": "M6 6l12 12 M18 6L6 18",
+  "refresh": "M20 10a8 8 0 1 0-1 7 M20 4v6h-6"
+};
+
+export default function GalleryIconButton({icon,label,...props}) {
+  return <button type="button" className="gallery-icon-button" aria-label={label} title={label} {...props}>
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={paths[icon]}/></svg>
+  </button>;
+}

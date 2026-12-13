@@ -9,6 +9,10 @@ from workflow.common.map_tile_assets import load_registered_tiles, resolve_regis
 
 def read_map_asset_response(request_path_value):
     current_request_path = unquote(request_path_value)
+    if current_request_path.startswith('/management/map-assets/sprite-thumbnails/'):
+        from workflow.domains.character_animation.sprite_sheet_editor import sprite_sheet_thumbnail
+        source, _, path = current_request_path.removeprefix('/management/map-assets/sprite-thumbnails/').partition('/')
+        return sprite_sheet_thumbnail(source, path), 'image/png'
     if current_request_path.startswith('/management/map-assets/database-images/'):
         from workflow.domains.map_assets.database_images import read_database_published_image
         return read_database_published_image(current_request_path.removeprefix('/management/map-assets/database-images/'))

@@ -4,6 +4,7 @@ import React,{useEffect,useId,useRef,useState} from "react";
 import ConversationLink from "./ConversationLink.jsx";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
+import CardGallery from "./CardGallery.jsx";
 import ResultTable from "./ResultTable.jsx";
 import ActionButton from "./ActionButton.jsx";
 import {restoreLostFocus,visibleFocusTarget} from "./restoreLostFocus.mjs";
@@ -461,16 +462,22 @@ function LocalSheet(){
   </details>;
 }
 
+const sheetCategoryNames = {character:"캐릭터 에셋", effect:"이펙트 에셋", baseline:"베이스라인 스프라이트"};
+const assetCategory = path => path?.startsWith("assets/sprites/effects/") ? "effect" : "character";
+const sheetSource = category => category === "baseline" ? "baseline" : "assets";
+
 export function SheetSourceChangeConfirmation({change,onConfirm,onCancel,returnFocus,descriptionId}){
-  const label=change.kind==="select" ? change.path : (change.source==="baseline" ? "베이스라인" : "에셋")+" 검색 · "+(change.query || "전체");
+  const label=change.kind==="select" ? change.path : sheetCategoryNames[change.category]+" 검색 · "+(change.query || "전체");
   return <SpriteChangeConfirmation label="편집 원본 변경 확인" onConfirm={onConfirm} onCancel={onCancel} returnFocus={returnFocus} descriptionId={descriptionId} confirmLabel="변경 확인" cancelLabel="변경 취소">{label} 변경 시 현재 프레임 편집 내용이 사라집니다.</SpriteChangeConfirmation>;
 }
 
 export default function SpriteSheetEditor(){
   useEffect(()=>{document.title="스프라이트 시트 편집기";},[]);
   const [link]=useState(()=>linkedSpriteSheet(location.search));
-  const [source,setSource]=useState(link.source || "assets"),[query,setQuery]=useState(link.animation || "");
-  const [request,setRequest]=useState(link.animation?{source:"assets",query:link.animation,linked:true}:null);
+  const [category,setCategory]=useState(link.source==="baseline" ? "baseline" : assetCategory(link.path));
+  const source=sheetSource(category);
+  const [query,setQuery]=useState(link.animation || "");
+  const [request,setRequest]=useState(link.animation?{category:"character",query:link.animation,linked:true}:null);
   const [items,setItems]=useState(null),[selected,select]=useState(link.path || "");
   const [error,setError]=useState(link.error || ""),[searchBusy,setSearchBusy]=useState(Boolean(link.animation));
   const [linkNotice,setLinkNotice]=useState("");
@@ -483,12 +490,15 @@ export default function SpriteSheetEditor(){
     const controller=new AbortController();
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setSearchBusy(true);
-    untilAborted(managementCommand("character-animation","sheet-search",{source:request.source,query:request.query},{signal:controller.signal}),controller.signal).then(result=>{
+    untilAborted(managementCommand("character-animation","sheet-search",{source:sheetSource(request.category),query:request.query},{signal:controller.signal}),controller.signal).then(result=>{
       if(!active)return;
       if(!Array.isArray(result?.items) || result.items.some(item=>!item || typeof item.path!=="string" || !item.path || typeof item.label!=="string"))throw new Error("스프라이트 검색 결과 형식을 확인할 수 없습니다.");
-      setItems(result.items);
+      const match=request.linked && findLinkedSprite(result.items,request.query);
+      const resultCategory=match ? assetCategory(match) : request.category;
+      const results=resultCategory==="baseline" ? result.items : result.items.filter(item=>assetCategory(item.path)===resultCategory);
+      setItems(results);
       if(request.linked){
-        const match=findLinkedSprite(result.items,request.query);
+        setCategory(resultCategory);
         if(match){select(match);setResultsOpen(false);}
         else setLinkNotice(result.items.length ? "동작 ID에 연결된 시트를 하나로 확인할 수 없습니다. 검색 결과에서 원본을 선택하세요." : "동작 ID에 연결된 시트가 없습니다. 검색어를 바꾸고 원본 검색을 눌러 주세요.");
       }
@@ -501,19 +511,19 @@ export default function SpriteSheetEditor(){
       if(change.path===selected){sheetRegion.current?.focus();return;}
       selectionFocus.current=document.activeElement;select(change.path);setResultsOpen(false);return;
     }
-    setResultsOpen(true);if(change.source!==source)setItems(null);setSource(change.source);setSearchBusy(true);setError("");setLinkNotice("");select("");setRequest({source:change.source,query:change.query});
+    setResultsOpen(true);if(change.category!==category)setItems(null);setCategory(change.category);setSearchBusy(true);setError("");setLinkNotice("");select("");setRequest({category:change.category,query:change.query});
   }
   function requestChange(change){
     if(selected && (change.kind!=="select" || change.path!==selected)){changeTrigger.current=document.activeElement;setPendingChange(change);}
     else applyChange(change);
   }
-  function search(nextSource){
-    requestChange({kind:"search",source:nextSource,query});
+  function search(nextCategory){
+    requestChange({kind:"search",category:nextCategory,query});
   }
   return <article className="sprite-editor-page"><ConversationLink/><h1>스프라이트 시트 편집기</h1><p className="sprite-intro">원본을 선택하고 프레임을 나눈 뒤 크롭과 앵커를 편집하세요. 미리보기로 확인한 결과를 시트·좌표맵 또는 GIF로 내보낼 수 있습니다.</p><LocalSheet/>
-    <form className="sprite-search" aria-busy={searchBusy} onSubmit={event=>{event.preventDefault();search(source);}}>
-      <label>검색 원본<select value={source} disabled={!!pendingChange} aria-describedby={pendingChange?changeDescriptionId:undefined} onChange={event=>search(event.target.value)}>
-        <option value="assets">에셋 스프라이트</option><option value="baseline">베이스라인 스프라이트</option></select></label>
+    <form className="sprite-search" aria-busy={searchBusy} onSubmit={event=>{event.preventDefault();search(category);}}>
+      <label>검색 원본<select value={category} disabled={!!pendingChange} aria-describedby={pendingChange?changeDescriptionId:undefined} onChange={event=>search(event.target.value)}>
+        {Object.entries(sheetCategoryNames).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
       <label>스프라이트 검색<input ref={searchRef} value={query} disabled={!!pendingChange} aria-describedby={pendingChange?changeDescriptionId:undefined} onChange={event=>setQuery(event.target.value)}/></label>
       {query && <button type="button" disabled={!!pendingChange} aria-describedby={pendingChange?changeDescriptionId:undefined} onClick={()=>{setQuery("");searchRef.current?.focus();}}>검색어 지우기</button>}
       <button disabled={!!pendingChange} aria-describedby={pendingChange?changeDescriptionId:searchBusy?searchStatusId:undefined}>원본 검색</button>
@@ -524,8 +534,13 @@ export default function SpriteSheetEditor(){
     {searchBusy && <p id={searchStatusId} role="status">스프라이트 검색 중…{items && (items.length ? " 이전 검색 결과를 표시합니다." : " 이전 검색 결과는 없습니다.")}</p>}
     {error && items && <p role="status">{items.length ? "이전 검색 결과를 표시합니다. 검색 결과를 다시 확인하세요." : "이전 검색 결과가 없습니다. 검색을 다시 시도하세요."}</p>}
     {!searchBusy && !error && !linkNotice && items?.length === 0 && query===request?.query && <p role="status">일치하는 시트가 없습니다. 검색어를 바꾸거나 지운 후 원본 검색을 누르세요.</p>}
-    {items && <details className="sprite-search-results" open={resultsOpen} onToggle={e=>setResultsOpen(e.currentTarget.open)}><summary>검색 결과 · {items.length}개 시트{selected && " · 원본 선택됨"}</summary><ResultTable table={{title:"검색 결과",summary:items.length+"개 시트",columns:["스프라이트","원본 경로"],
-      rows:items.map(item=>[<button type="button" disabled={!!pendingChange || searchBusy} aria-describedby={pendingChange?changeDescriptionId:searchBusy?searchStatusId:undefined} aria-current={selected===item.path ? "true" : undefined} onClick={()=>requestChange({kind:"select",path:item.path})}>{item.label}{selected===item.path && " · 선택됨"}</button>,item.path])}}/></details>}
+    {items && <details className="sprite-search-results" open={resultsOpen} onToggle={e=>setResultsOpen(e.currentTarget.open)}><summary>검색 결과 · {items.length}개 시트{selected && " · 원본 선택됨"}</summary>
+      <CardGallery key={JSON.stringify([category,request?.query])} label="스프라이트 시트" showSearch={false} searchFocusRef={searchRef}
+        items={items.map(item=>({id:item.path,label:item.label}))} selected={selected}
+        imageUrl={item=>"/management/map-assets/sprite-thumbnails/"+source+"/"+item.id.split("/").map(encodeURIComponent).join("/")}
+        disabled={!!pendingChange || searchBusy} disabledReason={pendingChange ? "원본 변경을 확인하세요." : "검색 결과를 불러오는 중입니다."}
+        onSelect={path=>requestChange({kind:"select",path})}/>
+    </details>}
     {pendingChange && <SheetSourceChangeConfirmation change={pendingChange} returnFocus={changeTrigger.current} descriptionId={changeDescriptionId} onConfirm={()=>{const change=pendingChange;setPendingChange(null);applyChange(change);}} onCancel={()=>setPendingChange(null)}/>}
     {selected && <Sheet key={source+":"+selected} path={selected} source={source} focusFrom={selectionFocus.current} region={sheetRegion}/>}
   </article>;

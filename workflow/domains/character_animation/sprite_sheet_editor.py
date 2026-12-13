@@ -146,9 +146,7 @@ def execute_sprite_sheet_export(command_payload_value):
     return {'id':current_identifier,'image':base64.b64encode(current_output_bytes).decode(),'coordinates':current_coordinate_map}
 
 
-def execute_baseline_sheet_command(current_command_name,current_payload_record):
-    """제작 기준 시트를 에셋 등록부와 분리하여 읽는다."""
-    import json
+def registered_baseline_sheets():
     import yaml
     from workflow.common.strict_yaml import UniqueConfigLoader
     current_root_path=SPRITE_BASELINE_ROOT.resolve()
@@ -164,6 +162,13 @@ def execute_baseline_sheet_command(current_command_name,current_payload_record):
             continue
         current_relative_path=current_image_path.relative_to(current_root_path).as_posix()
         current_sheet_records[current_relative_path]=(current_image_path,current_sidecar_record)
+    return current_sheet_records
+
+
+def execute_baseline_sheet_command(current_command_name,current_payload_record):
+    import json
+    current_root_path = SPRITE_BASELINE_ROOT.resolve()
+    current_sheet_records = registered_baseline_sheets()
     if current_command_name=='sheet-search':
         current_search_tokens=current_payload_record['query'].casefold().split()
         return {'items':[{'path':current_relative_path,'label':str(current_sidecar_record.get('description',current_image_path.stem)),'sha256':sha256(current_image_path.read_bytes()).hexdigest()} for current_relative_path,(current_image_path,current_sidecar_record) in current_sheet_records.items() if all(current_search_token in (current_relative_path+' '+str(current_sidecar_record.get('description',''))).casefold() for current_search_token in current_search_tokens)]}
@@ -186,6 +191,31 @@ def execute_baseline_sheet_command(current_command_name,current_payload_record):
         if current_coordinate_record.get('sha256')!=sha256(current_image_bytes).hexdigest():
             raise ValueError('베이스라인 이미지와 좌표맵 해시 불일치')
     return {'imageSha256':sha256(current_image_bytes).hexdigest(),'path':current_payload_record['path'],'image':base64.b64encode(current_image_bytes).decode(),'animation':current_coordinate_record,'layout':current_layout_record,'metadataSha256':sha256(current_image_path.with_suffix('.yaml').read_bytes()+(current_coordinate_path.read_bytes() if current_coordinate_name else b'')).hexdigest()}
+
+
+def sprite_sheet_thumbnail(source, path):
+    """검색에 등록된 시트만 읽고 카드에 맞는 PNG를 반환한다."""
+    from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset
+    if source == 'baseline':
+        sheet = registered_baseline_sheets().get(path)
+        if sheet is None:
+            raise ValueError('목록에 있는 베이스라인 시트를 선택하세요.')
+        image_path = sheet[0]
+    elif source == 'assets':
+        root, records = load_registered_tiles()
+        if path not in records or not is_sprite_sheet(path, records[path]):
+            raise ValueError('등록된 스프라이트 PNG를 선택하세요.')
+        prefix = 'assets/sprites' if path.startswith('assets/sprites/') else 'assets/characters'
+        image_path, _ = resolve_registered_asset(path, root, records, prefix)
+    else:
+        raise ValueError('지원하지 않는 스프라이트 원본입니다.')
+    with Image.open(image_path) as image:
+        if image.width * image.height > SPRITE_SHEET_PIXEL_LIMIT:
+            raise ValueError('시트 미리보기 픽셀 한도를 초과했습니다.')
+        image.thumbnail((160, 160))
+        output = BytesIO()
+        image.save(output, format='PNG')
+        return output.getvalue()
 
 
 def select_sprite_texture_frames(current_animation_record,current_image_name):
@@ -217,6 +247,11 @@ def registered_sprite_metadata_paths(asset_path, directories):
     return [own_metadata] if own_metadata in candidates else []
 
 
+def is_sprite_sheet(path, record):
+    return (path.endswith('.png') and not record['source'].get('retirement_reason')
+            and (path.startswith('assets/sprites/') or (path.startswith('assets/characters/') and '/animations/' in path)))
+
+
 def execute_sprite_asset_command(current_command_name,current_payload_record):
     import json
     from workflow.common.map_tile_assets import load_registered_tiles
@@ -227,7 +262,7 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
     if current_source_kind not in ('assets','baseline'):raise ValueError('지원하지 않는 스프라이트 원본입니다.')
     if current_source_kind=='baseline':return execute_baseline_sheet_command(current_command_name,current_payload_record)
     current_repository_path,current_registry_records=load_registered_tiles()
-    current_sprite_records={current_asset_path:current_asset_record for current_asset_path,current_asset_record in current_registry_records.items() if current_asset_path.endswith('.png') and (current_asset_path.startswith('assets/sprites/') or (current_asset_path.startswith('assets/characters/') and '/animations/' in current_asset_path)) and not current_asset_record['source'].get('retirement_reason')}
+    current_sprite_records={current_asset_path:current_asset_record for current_asset_path,current_asset_record in current_registry_records.items() if is_sprite_sheet(current_asset_path, current_asset_record)}
     directories = sprite_metadata_by_directory(current_registry_records)
     if current_command_name=='sheet-search':
         current_search_tokens=current_payload_record['query'].casefold().split()

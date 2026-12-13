@@ -30,7 +30,7 @@ class BuildingRegistrationUiTests(unittest.TestCase):
               const assets=[{texture:'town-long-building-v1',maps:[{name:'서점'}]},{texture:'town-other-v1'}];
               process.stdout.write(server.renderToStaticMarkup(React.createElement(List,{assets,selected:assets[0].texture,disabled:false,image:id=>'/image/'+id,onSelect:()=>{}})));"""
             markup = subprocess.check_output(['node', '-e', script, str(bundle)], cwd=gui, text=True, env={**os.environ, 'NODE_PATH':str(gui/'node_modules')})
-        card_container = re.search(r'<div class="([^"]+)"><button type="button" aria-pressed=', markup)
+        card_container = re.search(r'<div class="([^"]+)"><article class="ui-gallery-card"', markup)
         self.assertIsNotNone(card_container)
         self.assertIn('ui-card-gallery', card_container[1].split())
         self.assertNotIn('ui-option-grid', card_container[1].split())
@@ -40,7 +40,12 @@ class BuildingRegistrationUiTests(unittest.TestCase):
         self.assertEqual(markup.count('aria-pressed="true"'), 1)
         self.assertEqual(markup.count('aria-pressed="false"'), 1)
         self.assertIn('선택한 건물 · 서점 · town-long-building-v1', markup)
-        self.assertIn('<strong>서점</strong><small>town-long-building-v1</small>', markup)
+        self.assertLess(markup.index('aria-label="건물 페이지 이동"'), card_container.start())
+        self.assertEqual(markup.count('<article class="ui-gallery-card"'), 2)
+        self.assertIn('<strong>서점</strong>', markup)
+        self.assertIn('tabindex="-1">town-long-building-v1</code>', markup)
+        self.assertIn('aria-label="건물 ID 복사 · town-long-building-v1"', markup)
+        self.assertIn('aria-label="서점 상세 보기"', markup)
         self.assertIn('<strong>town-other-v1</strong>', markup)
 
 
