@@ -83,6 +83,7 @@ const currentMapRecord=isCharacterReviewPage?{
  terrainCodes:{p:'paving'},terrainRows:Array(CHARACTER_REVIEW_GRID_SIZE).fill('p'.repeat(CHARACTER_REVIEW_GRID_SIZE)),
  startPoint:{column:Math.floor(CHARACTER_REVIEW_GRID_SIZE/2),row:Math.floor(CHARACTER_REVIEW_GRID_SIZE/2)},blocked:[],buildings:[],
 }:prepareBridgeTraversalSurface(await fetchMapReviewRecord(selectedMapRecord.path));
+export const mapGridSize={columns:currentMapRecord.columns,rows:currentMapRecord.rows};
 const currentMapLoadController=new AbortController();
 window.addEventListener('pagehide',()=>currentMapLoadController.abort(),{once:true});
 const isFieldMapReview=currentMapRecord.safeTown===false;
@@ -359,13 +360,14 @@ function updateReviewZoomControls(){
   else{button.removeAttribute('aria-disabled');button.removeAttribute('aria-describedby');}
  }
 }
+let currentTemporaryBillboard=null,currentTemporaryBillboardSequence=0;
 function renderSharedReviewMap(currentFitRequested,currentOptionOverrides={}){
  if(isFieldMapReview&&(!currentFieldFrame||currentFieldFrame.options.rotation!==currentCameraRotation))currentFieldFrame=createFieldReviewFrame(currentMapRecord,currentCameraRotation);
  if(currentFitRequested){
   const currentCornerPoints=isFieldMapReview?currentFieldFrame.points:[{column:0,row:0},{column:currentMapRecord.columns,row:0},{column:0,row:currentMapRecord.rows},{column:currentMapRecord.columns,row:currentMapRecord.rows}].map(projectBlockVertex);
   fitReviewMapCamera(currentCornerPoints,isFieldMapReview?FIELD_FIT_TOP_MARGIN:TOWN_BLOCK_HEIGHT*2);
  }
- const currentRenderOptions={edges:readReviewOption('edges'),tileEdges:readReviewOption('tile-edges'),blockedAreas:readReviewOption('blocked-areas'),scale:currentScaleValue,offsetX:currentOffsetX,offsetY:currentOffsetY,character:readReviewOption('show-character'),characterCell:currentCharacterCell,...currentOptionOverrides};
+ const currentRenderOptions={edges:readReviewOption('edges'),tileEdges:readReviewOption('tile-edges'),blockedAreas:readReviewOption('blocked-areas'),scale:currentScaleValue,offsetX:currentOffsetX,offsetY:currentOffsetY,character:readReviewOption('show-character'),characterCell:currentCharacterCell,temporaryBillboard:currentTemporaryBillboard,...currentOptionOverrides};
  if(isFieldMapReview){
   currentSharedFieldView.render(currentFieldFrame,currentMapRecord,{...currentRenderOptions,safe:readReviewOption('show-safe-boundary'),shadowProfile:currentDisplayOptions['shadow-profile']});
  }else{
@@ -489,6 +491,20 @@ for(const currentActionName of Object.keys(currentCameraActions)){
 // 표준 UI는 상태만 전달하고 모든 렌더링·시점 갱신은 브라우저에서 수행한다.
 window.mapReviewSelectMap=selectReviewMap;
 window.mapReviewFocusBuilding=focusReviewBuilding;
+window.mapReviewPreviewBillboard=(image,column,row,displayHeight,properties=null)=>{
+ if(image===null){const previous=currentTemporaryBillboard;currentTemporaryBillboard=null;renderBlockMap();if(previous)currentSharedFieldView.removeTemporaryTexture(previous.textureKey);return;}
+ if(!Number.isInteger(column)||!Number.isInteger(row)||column<0||row<0||column>=currentMapRecord.columns||row>=currentMapRecord.rows||!Number.isFinite(displayHeight)||displayHeight<=0||displayHeight>1000)throw Error('맵 범위의 좌표와 1–1000 높이를 입력하세요.');
+ if(properties!==null){
+  const keys=['anchorX','anchorY','groundFootprintColumns','groundFootprintRows','shadowOffsetColumn','shadowOffsetRow','shadowScaleX','shadowScaleY'];
+  if(typeof properties!=='object'||Array.isArray(properties)||Object.keys(properties).some(k=>!keys.includes(k))||keys.some(k=>!Number.isFinite(properties[k]))||Math.abs(properties.anchorX)>16||Math.abs(properties.anchorY)>16||!['groundFootprintColumns','groundFootprintRows'].every(k=>Number.isInteger(properties[k])&&properties[k]>=1&&properties[k]<=8)||!['shadowOffsetColumn','shadowOffsetRow'].every(k=>Math.abs(properties[k])<=4)||!['shadowScaleX','shadowScaleY'].every(k=>properties[k]>=.001&&properties[k]<=4))throw Error('빌보드 앵커·점유·그림자 속성을 확인하세요.');
+ }
+ const textureKey='review-temporary-billboard-'+(++currentTemporaryBillboardSequence);
+ currentSharedFieldView.addEditorTextures({[textureKey]:image},{});
+ const previous=currentTemporaryBillboard;currentTemporaryBillboard={textureKey,column,row,displayHeight,properties};
+ const center=isFieldMapReview?projectSurfaceCell({column,row},currentMapRecord,{...currentMapRenderOptions,rotation:currentCameraRotation}):projectBlockVertex({column,row});
+ currentScaleValue=1;currentOffsetX=currentMapCanvas.clientWidth/2-center.x;currentOffsetY=currentMapCanvas.clientHeight/2-center.y;
+ try{renderBlockMap();if(previous)currentSharedFieldView.removeTemporaryTexture(previous.textureKey);}catch(error){currentTemporaryBillboard=previous;renderBlockMap();currentSharedFieldView.removeTemporaryTexture(textureKey);throw error;}
+};
 window.mapReviewDisplayOptions=(currentCharacterVisible,currentBoundaryVisible,currentEdgesVisible,currentShadowProfileName='contrast',currentTileEdgesVisible=false,currentBlockedVisible=false)=>{
  const currentOptionValues=[currentCharacterVisible,currentBoundaryVisible,currentEdgesVisible,currentTileEdgesVisible,currentBlockedVisible];
  if(currentOptionValues.some(currentOptionValue=>typeof currentOptionValue!=='boolean'))throw Error('맵 표시 옵션은 참/거짓 값이어야 합니다.');

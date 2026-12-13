@@ -9,6 +9,7 @@ import {restoreLostFocus} from "./restoreLostFocus.mjs";
 import RecoverableImage from "./RecoverableImage.jsx";
 import {readLocalImageBase64} from "./readLocalImage.mjs";
 import {imageRetryUrl} from "./imageRetryUrl.mjs";
+import {DecimalStepField} from "./RatioField.jsx";
 import CardGallery from "./CardGallery.jsx";
 
 export function buildingCatalogError(problem){
@@ -17,11 +18,11 @@ export function buildingCatalogError(problem){
 }
 
 const fields=[
-  ["anchorX","앵커 X",0,16],["anchorY","앵커 Y",0,16],
+  ["anchorX","앵커 X",0,16,0.01],["anchorY","앵커 Y",0,16,0.01],
   ["displayWidthAdjustment","가로 크기 보정 (px)",-2048,2048,1],
   ["displayHeightAdjustment","세로 크기 보정 (px)",-2048,2048,1],
-  ["shadowOffsetColumn","그림자 열 이동 (타일)",-4,4],["shadowOffsetRow","그림자 행 이동 (타일)",-4,4],
-  ["shadowScaleX","그림자 열 배율",0.1,4],["shadowScaleY","그림자 행 배율",0.1,4],
+  ["shadowOffsetColumn","그림자 열 이동 (타일)",-4,4,0.1],["shadowOffsetRow","그림자 행 이동 (타일)",-4,4,0.1],
+  ["shadowScaleX","그림자 열 배율",0.1,4,0.1],["shadowScaleY","그림자 행 배율",0.1,4,0.1],
 ];
 
 export function validBuildingCatalog(result){
@@ -113,13 +114,26 @@ export function BuildingProperties({building,generation,busy,disabledReason,setB
   return <form className="building-properties-form" onSubmit={save}>{busy && disabledReason && <p id={disabledHelp}>{disabledReason}</p>}<fieldset disabled={busy} aria-describedby={busy && disabledReason ? disabledHelp : undefined}><legend>건물 표시 속성</legend>
     {building.maps.length>0 && <label>미리보기 맵 배치<select value={placement} onChange={e=>selectPlacement(Number(e.target.value))}>
       {building.maps.map((item,i)=><option key={i} value={i}>{item.map} · {item.name} · {item.width}×{item.height} · {item.facing}</option>)}</select></label>}
-    <label><input type="checkbox" checked={tileOverlay} onChange={event=>setTileOverlay(event.target.checked)}/> 바닥 타일 격자 오버레이</label>
+    {building.maps.length>0 && <label><input type="checkbox" checked={tileOverlay} onChange={event=>setTileOverlay(event.target.checked)}/> 바닥 타일 격자 오버레이</label>}
     <canvas ref={canvas} tabIndex={-1} width="480" height="360" aria-label="건물 타일 배치 미리보기" style={{maxWidth:"100%",height:"auto"}}/>
     {previewStatus==="loading" && <p role="status">건물 미리보기를 불러오는 중입니다.</p>}
     {previewStatus==="invalid" && <p ref={previewInvalid} tabIndex={-1} role="status">입력값과 표시 크기를 확인하면 미리보기를 볼 수 있습니다.</p>}
     {previewStatus==="image-error" && <p role="alert">건물 이미지를 불러오지 못했습니다. <button ref={previewRetryButton} type="button" onClick={()=>{restorePreviewFocus.current=document.activeElement===previewRetryButton.current;retryPreview(value=>value+1);}}>미리보기 다시 불러오기</button></p>}
-    <p>{building.maps.length?"노란 윤곽은 점유 타일, 빨간 십자는 앵커, 점선은 주변 타일입니다.":"등록된 맵 배치가 없어 원본 이미지를 표시합니다."}</p>
-    <div className="building-properties-grid">{fields.map(([key,label,min,max,step])=>{const sizeFieldError=key==="displayWidthAdjustment" ? widthSizeError : key==="displayHeightAdjustment" ? heightSizeError : "";return <div key={key}><label>{label}<input ref={key==="anchorX" ? firstField : undefined} type="number" required min={fieldMinimum(key,min)} max={max} step={step || "any"} value={values[key]} aria-invalid={Boolean(fieldIssues[key] || sizeFieldError) || undefined} aria-describedby={[fieldIssues[key] && `${fieldErrorId}-${key}`,sizeFieldError && `${sizeErrorId}-${key}`].filter(Boolean).join(" ") || undefined} onChange={e=>edit({...values,[key]:e.target.value})}/></label>{fieldIssues[key] && <small id={`${fieldErrorId}-${key}`}>{fieldMinimum(key,min)}~{max}{step===1 ? "의 정수" : " 사이"}로 입력하세요.</small>}</div>;})}
+    {previewStatus==="ready" && <p>{!building.maps.length ? "등록된 맵 배치가 없어 원본 이미지를 표시합니다." : tileOverlay ? "노란 윤곽은 점유 타일, 빨간 십자는 앵커, 점선은 주변 타일입니다." : "바닥 타일 격자가 꺼져 있습니다. 빨간 십자는 앵커입니다."}</p>}
+    <div className="building-properties-grid">{fields.map(([key,label,min,max,step])=>{
+      const minimum=fieldMinimum(key,min);
+      const sizeError=key==="displayWidthAdjustment" ? widthSizeError : key==="displayHeightAdjustment" ? heightSizeError : "";
+      const invalid=Boolean(fieldIssues[key] || sizeError);
+      const description=[fieldIssues[key] && `${fieldErrorId}-${key}`,sizeError && `${sizeErrorId}-${key}`].filter(Boolean).join(" ") || undefined;
+      const onChange=value=>edit({...values,[key]:value});
+      const message=fieldIssues[key] && <small id={`${fieldErrorId}-${key}`}>{minimum}~{max}{step===1 ? "의 정수" : " 사이"}로 입력하세요.</small>;
+      if(step!==1)return <DecimalStepField key={key} label={label} value={values[key]} onChange={onChange}
+        inputRef={key==="anchorX" ? firstField : undefined} min={minimum} max={max} increment={step}
+        invalid={invalid} description={description}>{message}</DecimalStepField>;
+      return <div key={key}><label>{label}<input type="number" required min={minimum} max={max} step={step}
+        value={values[key]} aria-invalid={invalid || undefined} aria-describedby={description}
+        onChange={event=>onChange(event.target.value)}/></label>{message}</div>;
+    })}
     <label>그림자 형태<select value={values.shadowShape} onChange={e=>edit({...values,shadowShape:e.target.value})}>
       <option value="circle">원형</option><option value="rectangle">사각형</option></select></label></div>
     {widthSizeError && <p id={`${sizeErrorId}-displayWidthAdjustment`} role="alert">{widthSizeError}</p>}
@@ -150,6 +164,9 @@ export async function buildingCommand(action,payload,{signal,onDispatch}={}){
 
 export function BuildingRegistration({generation,busy,disabledReason,setBusy,onRegistered}){
   const [error,setError]=useState(""),[fileError,setFileError]=useState("");
+  const [anchors,setAnchors]=useState({x:"0.5",y:"1"});
+  const invalidAnchor=value=>value.trim()==="" || !Number.isFinite(Number(value)) || Number(value)<0 || Number(value)>16;
+  const anchorErrorId=useId(),hasAnchorError=Object.values(anchors).some(invalidAnchor);
   const idHelp=useId(),imageHelp=useId(),fileErrorId=useId(),disabledHelp=useId(),submitting=useRef(false),prepareRequest=useRef(null);
   const submitButton=useRef(null),errorRef=useRef(null),restoreSubmitFocus=useRef(false);
   useEffect(()=>()=>{prepareRequest.current?.abort();},[]);
@@ -173,13 +190,20 @@ export function BuildingRegistration({generation,busy,disabledReason,setBusy,onR
     }catch(problem){if(problem?.name!=="AbortError")setError((requested ? "등록 결과를 확인하지 못했습니다. 다시 등록하기 전에 건물 목록에서 처리 여부를 확인하세요. · " : "")+requestErrorMessage(problem));}
     finally{if(prepareRequest.current===controller)prepareRequest.current=null;submitting.current=false;setBusy(false);}
   }
-  return <details onToggle={event=>{if(!event.currentTarget.open)restoreSubmitFocus.current=false;}}><summary>건물 등록{error || fileError ? " · 확인 필요" : submitting.current && busy ? " · 처리 중" : ""}</summary>{busy && disabledReason && <p id={disabledHelp}>{disabledReason}</p>}<form className="building-registration-form" onSubmit={submit}><fieldset disabled={busy} aria-describedby={busy && disabledReason ? disabledHelp : undefined}>
+  return <details onToggle={event=>{if(!event.currentTarget.open)restoreSubmitFocus.current=false;}}><summary>건물 등록{hasAnchorError ? " · 입력 확인 필요" : error || fileError ? " · 확인 필요" : submitting.current && busy ? " · 처리 중" : ""}</summary>{busy && disabledReason && <p id={disabledHelp}>{disabledReason}</p>}<form className="building-registration-form" onSubmit={submit}><fieldset disabled={busy} aria-describedby={busy && disabledReason ? disabledHelp : undefined}>
     <label>건물 ID<input name="texture" required pattern="town-[a-z0-9\x2d]+-v[1-9][0-9]*" placeholder="town-iseulon-house-v1" aria-describedby={idHelp}/></label>
     <small id={idHelp}>town-으로 시작하고 -v1처럼 양의 버전 번호로 끝나는 영문 소문자·숫자·하이픈 ID를 입력하세요.</small>
     <label>투명 PNG<input name="image" required type="file" accept="image/png" aria-invalid={fileError ? true : undefined} aria-describedby={[imageHelp,fileError ? fileErrorId : null].filter(Boolean).join(" ")} onChange={()=>setFileError("")}/></label>
     <small id={imageHelp}>투명 PNG · 최대 16MiB</small>
     {fileError && <p id={fileErrorId} role="alert">{fileError}</p>}
-    {[["x","앵커 X",0.5],["y","앵커 Y",1]].map(([name,label,value])=><label key={name}>{label}<input name={name} type="number" required min="0" max="16" step="any" defaultValue={value}/></label>)}
+    {[["x","앵커 X"],["y","앵커 Y"]].map(([name,label])=>{
+      const invalid=invalidAnchor(anchors[name]);
+      return <DecimalStepField key={name} name={name} label={label} min={0} max={16} increment={0.01}
+        value={anchors[name]} onChange={value=>setAnchors(previous=>({...previous,[name]:value}))}
+        invalid={invalid} description={invalid ? anchorErrorId+name : undefined}>
+        {invalid && <small id={anchorErrorId+name}>0~16 범위의 숫자를 입력하세요.</small>}
+      </DecimalStepField>;
+    })}
     <button ref={submitButton} type="submit">건물 등록</button>{error && <p ref={errorRef} tabIndex={-1} role="alert">{error}</p>}
   </fieldset></form></details>;
 }

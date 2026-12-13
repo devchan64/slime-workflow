@@ -43,9 +43,11 @@ assert.equal(mapSelectionReasons({draft:null,field:false,reading:false}),undefin
             subprocess.run([str(gui/'node_modules/.bin/esbuild'),'MapReview.jsx','--bundle','--platform=node','--format=cjs','--external:react','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
             script="""const React=require('react'),server=require('react-dom/server'),assert=require('node:assert/strict');
 const Input=require(process.argv[1]).MapCoordinateInput;
-const render=value=>server.renderToStaticMarkup(React.createElement(Input,{axis:'열',value,onChange:()=>{}}));
-for(const value of ['', '-1', '1.5']){const html=render(value);const id=html.match(/aria-describedby=\"([^\"]+)\"/)[1];assert.match(html,/aria-invalid=\"true\"/);assert.ok(html.includes('id=\"'+id+'\">0 이상의 정수를 입력하세요.'));}
-for(const value of ['0','12'])assert.doesNotMatch(render(value),/aria-invalid|aria-describedby|0 이상의 정수를 입력하세요/);"""
+const render=(value,max)=>server.renderToStaticMarkup(React.createElement(Input,{axis:'열',value,max,onChange:()=>{}}));
+for(const value of ['', '-1', '1.5']){const html=render(value);const id=html.match(/aria-describedby=\"([^\"]+)\"/)[1];assert.match(html,/aria-invalid=\"true\"/);assert.ok(html.includes('id=\"'+id+'\">열 입력에는 0 이상의 정수를 입력하세요.'));}
+for(const value of ['0','12'])assert.doesNotMatch(render(value),/aria-invalid|aria-describedby|0 이상의 정수를 입력하세요/);
+const edge=render('31',31);assert.match(edge,/max="31"/);assert.doesNotMatch(edge,/aria-invalid/);
+const outside=render('32',31);assert.match(outside,/aria-invalid="true"/);assert.match(outside,/0~31의 정수를 입력하세요/);"""
             subprocess.run(['node','-e',script,str(bundle)],cwd=gui,check=True,capture_output=True,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
 
     def test_map_canvas_exposes_visible_keyboard_help(self):

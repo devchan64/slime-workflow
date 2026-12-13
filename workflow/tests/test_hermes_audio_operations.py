@@ -8,6 +8,17 @@ from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
 
 
 class HermesAudioOperationsTests(unittest.TestCase):
+    def test_minimax_history_reads_music_file_with_no_generation_delegation(self):
+        current_job_identifier = '2026-12-08_23-33-44-f50c9a8b'
+        current_audio_path = f"/music-minimax/jobs/{current_job_identifier}/attempts/{'a'*32}/music.wav"
+        current_service_reply = {'id': current_job_identifier, 'status': 'completed', 'audio': current_audio_path}
+        with patch.object(audio_operations, 'execute_management_command', return_value=current_service_reply), patch.object(audio_operations, 'observe_hermes_audio_file', return_value='present'):
+            current_source_job = audio_operations.read_hermes_audio_source_job('music-minimax', current_job_identifier)
+        self.assertEqual(current_source_job['audio'], current_audio_path)
+        self.assertEqual(current_source_job['result_status'], 'available')
+        with self.assertRaises(ValueError):
+            audio_operations.validate_hermes_audio_request('music-minimax', {'action': 'generate'})
+
     def test_services_validate_and_reuse_independent_receipts(self):
         current_job_identifier='2026-11-18_00-00-00-12345678'
         current_requests_value={'music-heartmula':{'prompt':'piano','lyrics':'[Verse]\nHello','duration_seconds':10,'seed':7},'sfx-dasheng-audiogen':{'prompt':'water splash','seed':42}}

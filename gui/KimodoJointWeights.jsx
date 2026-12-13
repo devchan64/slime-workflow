@@ -15,11 +15,18 @@ export default function KimodoJointWeights({initial,view,onViewChange,onDirtyCha
   useEffect(()=>{if(focusTarget && focusTarget.view===view){inputRefs.current[focusTarget.joint+":"+focusTarget.field]?.focus();setFocusTarget(null);}},[focusTarget,view]);
   function edit(index,field,value){
     if(pending.current || disabled)return;
-    onDirtyChange?.(true);
     setDownload("");
-    if(!invalidTarget || (invalidTarget.view===view && invalidTarget.joint===weights.views[view].joints[index].joint && invalidTarget.field===field)){setError("");setInvalidTarget(null);}
-    setWeights({...weights,views:weights.views.map((row,i)=>i!==view?row:{...row,joints:row.joints.map((joint,j)=>
-      j===index?{...joint,[field]:value}:joint)})});
+    const editingError=invalidTarget?.view===view && invalidTarget.joint===weights.views[view].joints[index].joint && invalidTarget.field===field;
+    const corrected=field==="weight" ? Number.isFinite(value) && value>=0 && value<=1 : Boolean(value.trim());
+    if(!invalidTarget || (editingError && corrected)){setError("");setInvalidTarget(null);}
+    const views=weights.views.map((row,i)=>i!==view ? row : {...row,joints:row.joints.map((joint,j)=>
+      j===index ? {...joint,[field]:value} : joint)});
+    const changed=views.some((row,i)=>row.joints.some((joint,j)=>{
+      const original=initial.views[i].joints[j];
+      return joint.weight!==original.weight || joint.reason!==original.reason;
+    }));
+    setWeights({...weights,views});
+    onDirtyChange?.(changed);
   }
   function reset(){
     if(pending.current || disabled)return;

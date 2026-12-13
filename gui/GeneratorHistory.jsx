@@ -1,3 +1,4 @@
+import {useHistorySummaries} from "./useHistorySummaries.js";
 import VideoFileSize from "./VideoFileSize.jsx";
 import JobStatus from "./JobStatus.jsx";
 import JobIdentifier from "./JobIdentifier.jsx";
@@ -84,9 +85,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
   const pending=useRef(false);
   const [error,setError]=useState("");
   const [errorScope,setErrorScope]=useState("");
-  const [summaries,setSummaries]=useState({});
-  const [summaryVersion,setSummaryVersion]=useState(0);
-  const [summaryNotice,setSummaryNotice]=useState("");
+  const {summaries,summaryVersion,summaryNotice}=useHistorySummaries(service,page);
   const [resultLookup,setResultLookup]=useState(null);
   const [lookupRevision,retryLookup]=useState(0);
   const lookupRequest=useRef(null),listRequest=useRef(null),inputRequest=useRef(null);
@@ -152,21 +151,6 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
   useEffect(()=>{
     if(!resultId && detailsRef.current?.open && !page && !error)perform(()=>list(0,query.trim()));
   },[resultId]);
-  useEffect(()=>{
-    setSummaries({});setSummaryNotice("");
-    if(!page?.records.length)return;
-    const controller=new AbortController();
-    let timedOut=false,active=true;
-    const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
-    const ids=page.records.map(record=>record.id).filter(id=>/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(id));
-    if(!ids.length){clearTimeout(timeout);return ()=>controller.abort();}
-    untilAborted(fetch("/management/history-summaries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({service,ids}),signal:controller.signal})
-      .then(response=>{if(!response.ok)throw new Error();return response.json();}),controller.signal)
-      .then(result=>{if(!result?.summaries || typeof result.summaries!=="object" || Array.isArray(result.summaries))throw new Error();if(!controller.signal.aborted){const valid=ids.filter(id=>Object.hasOwn(result.summaries,id) && result.summaries[id] && typeof result.summaries[id]==="object" && !Array.isArray(result.summaries[id]));setSummaries(Object.fromEntries(valid.map(id=>[id,result.summaries[id]])));setSummaryVersion(value=>value+1);if(valid.length!==ids.length)setSummaryNotice("일부 저장 입력 요약을 확인할 수 없습니다. 작업을 선택해 입력을 확인하세요.");}})
-      .catch(()=>{if(active && (timedOut || !controller.signal.aborted))setSummaryNotice("저장 입력 요약을 불러오지 못했습니다. 이력을 새로고침하거나 작업을 선택해 입력을 확인하세요.");})
-      .finally(()=>clearTimeout(timeout));
-    return ()=>{active=false;clearTimeout(timeout);controller.abort();};
-  },[page,service]);
   async function perform(operation, scope="history") {
     if(pending.current)return;
     const epoch=historyEpoch.current;
@@ -301,7 +285,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
 
           </div>
           <div className="history-card-footer"><JobIdentifier id={record.id} compact/><button type="button" className="history-item-toggle" aria-expanded={expandedIds.has(record.id)} aria-controls={`${resultPanelId}-${record.id}`} onClick={()=>{const closing=expandedIds.has(record.id);setExpandedIds(current=>{const next=new Set(current);if(closing)next.delete(record.id);else next.add(record.id);return next;});if(closing){if(job?.id===record.id){cancelInput();setJob(null);}if(selected?.id===record.id)setSelected(null);return;}setSelected(record);if(errorScope==="input")setError("");if(!renderResult && inspectResult)perform(()=>showResult(record.id));}}>{expandedIds.has(record.id) ? "접기" : "펼치기"}<span className="generator-visually-hidden"> · 작업 ID {record.id}</span></button></div>
-          {expandedIds.has(record.id) && <section id={`${resultPanelId}-${record.id}`} className="generator-history-selection" aria-label={"선택 이력 · "+record.id}>
+          <section hidden={!expandedIds.has(record.id)} id={`${resultPanelId}-${record.id}`} className="generator-history-selection" aria-label={"선택 이력 · "+record.id}>{expandedIds.has(record.id) && <>
             <div className="generator-history-actions">
               {showInputs && <button className="history-action-input" type="button" aria-expanded={job?.id===record.id} onClick={()=>{if(job?.id===record.id){setJob(null);return;}perform(()=>showInput(record.id),"input");}}>{job?.id===record.id ? '입력 접기' : '입력 보기'}<span className="generator-visually-hidden"> · 작업 ID {record.id}</span></button>}
             </div>
@@ -313,7 +297,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
             {onSelectedDeleted && <SelectedHistoryDeletion key={service+"/"+record.id} service={service} id={record.id} allowPriority={allowPriority} onDeleted={deleted}/>}
             {renderSelectionAction?.(record)}
             {renderResult && <div tabIndex={-1} aria-label={"선택 이력의 작업 결과 · "+record.id} className="history-action-detail history-inline-result">{renderResult(record.id,()=>setExpandedIds(current=>{const next=new Set(current);next.delete(record.id);return next;}))}</div>}
-          </section>}
+          </>}</section>
         </div>)}</div>
       </>}
     </fieldset>

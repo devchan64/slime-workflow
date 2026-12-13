@@ -105,6 +105,7 @@ export default function AgentHubPanel() {
   }, [agent]);
 
   async function handleRefreshMessages() {
+    if (busy) return;
     setBusy(true);
     setError('');
     try {
@@ -270,7 +271,7 @@ export default function AgentHubPanel() {
 
   return (
     <main className="single-generator-shell">
-      <article className="single-generator-page generator-page-common">
+      <article className="single-generator-page generator-page-common agent-hub-page">
         <h1>Agent Hub 협업 메시지</h1>
         <a href="/management/frame/hermes-agent/">헤르메스 대화로 돌아가기</a>
         <section aria-label="Agent Hub 협업 메시지">
@@ -311,7 +312,7 @@ export default function AgentHubPanel() {
               />{' '}
               CLI 세션별 묶기
             </label>{' '}
-            <button type="button" disabled={busy} onClick={handleRefreshMessages}>
+            <button type="button" aria-disabled={busy} onClick={handleRefreshMessages}>
               메시지 조회
             </button>
           </div>

@@ -21,13 +21,16 @@ def inspect_model():
 
 
 def validate_request(payload):
-    if not isinstance(payload, dict) or set(payload)-{'action','images','prompt','seed','layers','engine'} or payload.get('action') != 'generate':
+    if not isinstance(payload, dict) or set(payload)-{'action','images','prompt','seed','layers','engine','steps'} or payload.get('action') != 'generate':
         raise ValueError('레이어 분리 요청 필드를 확인하세요.')
     engine = payload.get('engine', 'diffusers')
     if engine not in ('diffusers', 'lightx2v'):
         raise ValueError('지원하지 않는 실행 엔진입니다.')
     if engine == 'lightx2v' and payload.get('layers', 4) != 4:
         raise ValueError('LightX2V 공식 설정은 4레이어입니다.')
+    steps = payload.get('steps', 50)
+    if type(steps) is not int or steps not in (20, 50) or (engine == 'lightx2v' and steps != 50):
+        raise ValueError('Diffusers는 20 또는 50스텝, LightX2V는 50스텝을 사용합니다.')
     images = payload.get('images')
     if not isinstance(images, list) or len(images) != 1:
         raise ValueError('PNG 이미지 한 장이 필요합니다.')
@@ -38,7 +41,7 @@ def validate_request(payload):
         raise ValueError('레이어 수 또는 시드 범위를 확인하세요.')
     if not isinstance(prompt,str) or not prompt.strip():
         raise ValueError('이미지 설명을 입력하세요.')
-    return {**payload,'engine':engine,'layers':layers,'seed':seed,'steps':50,'width':width,'height':height,'frames':1}
+    return {**payload,'engine':engine,'layers':layers,'seed':seed,'steps':steps,'width':width,'height':height,'frames':1}
 
 
 class LayeredManager(ReferenceVideoGenerationManager):

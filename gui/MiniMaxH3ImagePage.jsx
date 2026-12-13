@@ -64,12 +64,13 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
   const [bodyOption,setBodyOption]=useState(mannequinBodyOptions.neutral);
   const [stages,setStages]=useState([]),[stage,setStage]=useState(""),[stageError,setStageError]=useState("");
   useEffect(()=>{if(!mannequin)return;const controller=new AbortController();fetch("/management/assistant/mannequin-stages",{signal:controller.signal}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{if(!Array.isArray(data.stages) || !data.stages.length || data.stages.some(x=>typeof x.id!=="string" || typeof x.label!=="string"))throw Error();setStages(data.stages);setStage(data.stages[0].id);}).catch(()=>{if(!controller.signal.aborted)setStageError("제작 단계 목록을 불러오지 못했습니다. 새로고침 후 다시 시도하세요.");});return ()=>controller.abort();},[mannequin]);
-  async function applyStage(){
+  async function applyStage(event){
     if(!stage || busy || pending || checkingSlots.current.size || guideRequest.current)return;
-    const version=++inputRevision.current,controller=new AbortController();guideRequest.current=controller;let timedOut=false;const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);setBusy(true);setStageError("");
+    guideApplyFocus.current=document.activeElement===event.currentTarget ? event.currentTarget : null;
+    const version=++inputRevision.current,controller=new AbortController();guideRequest.current=controller;let timedOut=false;const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);setBusyMessage("제작 단계의 참조 이미지와 프롬프트를 불러오고 있습니다.");setStageError("");
     try{const response=await untilAborted(fetch("/management/assistant/mannequin-stage/"+encodeURIComponent(stage),{signal:controller.signal}),controller.signal);if(!response.ok)throw Error();const data=await untilAborted(response.json(),controller.signal);if(typeof data.prompt!=="string" || !data.prompt.trim() || data.prompt.length>8000 || !Array.isArray(data.images) || data.images.length>2)throw Error();const files=await Promise.all(data.images.map(async (encoded,index)=>{if(typeof encoded!=="string")throw Error();const file=new File([Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))],`mannequin-${index+1}.png`,{type:"image/png"});if(referenceImageError(file,"image/png",3000000))throw Error();await untilAborted(verifyReferenceImage(file,"image/png"),controller.signal);return file;}));if(controller.signal.aborted || guideRequest.current!==controller)return;if(inputRevision.current!==version)throw Error();setPrompt(data.prompt);setReferences([files[0] || null,files[1] || null]);setReferenceReset(n=>n+1);setNotice("제작 단계의 프롬프트와 참조 이미지를 적용했습니다. 이미지 크기는 MiniMax 설정에서 선택하세요.");}
     catch{if(guideRequest.current===controller && (!controller.signal.aborted || timedOut))setStageError(timedOut ? "제작 단계 조회 시간이 초과됐습니다." : "제작 단계를 적용하지 못했습니다. 기존 입력을 유지합니다.");}
-    finally{clearTimeout(timeout);if(guideRequest.current===controller){guideRequest.current=null;setBusy(false);}}
+    finally{clearTimeout(timeout);if(guideRequest.current===controller){guideRequest.current=null;setBusyMessage("");}}
   }
   const [guides,setGuides]=useState([]),[guide,setGuide]=useState(""),[guideError,setGuideError]=useState("");
   const [guideListError,setGuideListError]=useState(""),[guideLoading,setGuideLoading]=useState(building),[guideAttempt,setGuideAttempt]=useState(0);
@@ -90,7 +91,7 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
     guideApplyFocus.current=document.activeElement===event.currentTarget ? event.currentTarget : null;
     const version=++inputRevision.current,controller=new AbortController();guideRequest.current=controller;
     let timedOut=false;const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
-    setBusy(true);setGuideError("");setNotice("");
+    setBusyMessage("선택한 건물 가이드를 첫 번째 참조에 적용하고 있습니다.");setGuideError("");setNotice("");
     try{
       const blob=await untilAborted((async()=>{const response=await fetch("/management/assistant/flux-building-guide/"+encodeURIComponent(guide),{signal:controller.signal});if(!response.ok)throw Error();return await response.blob();})(),controller.signal);
       if(guideRequest.current!==controller || controller.signal.aborted)return;
@@ -100,11 +101,12 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
       if(inputRevision.current!==version)throw Error();
       setReferences(current=>[new File([blob],guide+".png",{type:"image/png"}),current[1]]);setReferenceReset(value=>value+1);setNotice("선택한 가이드를 첫 번째 참조에 적용했습니다.");
     }catch{if(guideRequest.current===controller && (!controller.signal.aborted || timedOut))setGuideError((timedOut ? "가이드 적용 시간이 초과됐습니다. 다시 시도하세요." : "가이드를 적용하지 못했습니다. 다시 시도하세요.")+(references[0] ? " 기존 참조는 유지됩니다." : ""));}
-    finally{clearTimeout(timeout);if(guideRequest.current===controller){guideRequest.current=null;setBusy(false);}}
+    finally{clearTimeout(timeout);if(guideRequest.current===controller){guideRequest.current=null;setBusyMessage("");}}
   }
   const inputRevision=useRef(0),checkingSlots=useRef(new Set()),interaction=useRef(null);
   const [references,setReferences]=useState([null,null]),[checking,setChecking]=useState([false,false]),[referenceErrors,setReferenceErrors]=useState([false,false]),[previewErrors,setPreviewErrors]=useState([false,false]),[referenceReset,setReferenceReset]=useState(0);
-  const [pending,setPending]=useState(null), [preview,setPreview]=useState(""), [busy,setBusy]=useState(false), [error,setError]=useState("");
+  const [pending,setPending]=useState(null), [preview,setPreview]=useState(""), [busyMessage,setBusyMessage]=useState(""), [error,setError]=useState("");
+  const busy=Boolean(busyMessage);
   const [job,setJob]=useState(()=>{
     const linked=new URLSearchParams(window.location.search).get("job");
     return !embedded && validGenerationJobId(linked) ? linked : "";
@@ -128,7 +130,7 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
     if((proposalScope && receipt.state!=="editing") || sending.current || busy || pending || checking.some(Boolean) || ((building || preset?.reference) && !references[0]) || !model?.generation_ready || !prompt.trim() || !Number.isInteger(seed) || seed<0 || seed>4294967295)return;
     inputRevision.current++;
     const focused=document.activeElement;previewFocus.current=focused;
-    sending.current=true;setBusy(true);setError("");
+    sending.current=true;setBusyMessage("최종 프롬프트를 확인하고 있습니다.");setError("");
     const height=size===832?480:size;
     const request={action:"generate",prompt:prompt.trim(),images:[],width:downscale?size*2:size,height:downscale?height*2:height,steps:6,seed,...(!proposalScope?{sampler}:{}),...(downscale?{output_size:{width:size,height}}:{})};
     const controller=new AbortController();previewRequest.current=controller;let timedOut=false;
@@ -142,7 +144,7 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
       if(typeof result?.prompt!=="string" || !result.prompt || !/^[a-f0-9]{64}$/.test(result?.prompt_sha256 || ""))throw new Error("최종 프롬프트를 확인할 수 없습니다.");
       setPreview(result.prompt);setPending({...request,expected_prompt_sha256:result.prompt_sha256});
     }catch(problem){if(previewRequest.current===controller)setError(timedOut ? "프롬프트 검토 시간이 초과됐습니다. 다시 시도하세요." : requestErrorMessage(problem));}
-    finally{clearTimeout(timeout);if(previewRequest.current===controller){previewRequest.current=null;sending.current=false;setBusy(false);}}
+    finally{clearTimeout(timeout);if(previewRequest.current===controller){previewRequest.current=null;sending.current=false;setBusyMessage("");}}
   }
   async function readSavedInput(id,{signal}={}){
     const revisionAtStart=inputRevision.current,checkingAtStart=checkingSlots.current.size>0,focusAtStart=document.activeElement;
@@ -183,7 +185,7 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
   useEffect(()=>{if(embedded)return;const syncJob=()=>{const id=new URLSearchParams(location.search).get("job");setJob(id || "");};window.addEventListener("popstate",syncJob);return ()=>window.removeEventListener("popstate",syncJob);},[embedded]);
   async function submit(){
     if(!pending || sending.current || !modelStatus.current?.generation_ready || (proposalScope && receipt.state!=="editing"))return;
-    sending.current=true;setBusy(true);setError("");
+    sending.current=true;setBusyMessage("생성 요청을 접수하고 있습니다.");setError("");
     const controller=new AbortController();submissionRequest.current=controller;let timedOut=false;
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     try{
@@ -195,7 +197,7 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
       if(proposalScope)receipt.refresh();
       setJob(resultId);setRevision(n=>n+1);setPending(null);if(separatePages)navigatePage("history",resultId);
     }catch(problem){if(proposalScope)receipt.unknown();if(submissionRequest.current===controller)setError((timedOut ? "응답 시간이 초과됐습니다." : problem?.message ? requestErrorMessage(problem) : "응답을 확인할 수 없습니다.")+" 접수 여부가 불확실합니다. 재접수 전에 이력을 확인하세요.");}
-    finally{clearTimeout(timeout);if(submissionRequest.current===controller){submissionRequest.current=null;sending.current=false;setBusy(false);}}
+    finally{clearTimeout(timeout);if(submissionRequest.current===controller){submissionRequest.current=null;sending.current=false;setBusyMessage("");}}
   }
   return <article className={"vace-page generator-page-common"+(embedded ? "" : " vace-standalone")}>
     <GeneratorPageIdentity service={pageService} embedded={embedded} session={session} changelogCard/>
@@ -221,7 +223,7 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
       <section aria-label="참조 이미지"><p>참조 PNG · 최대 2장</p><div className="reference-image-slots">{[0,1].map(index=><ReferenceImageInput key={index===1 ? "second-"+Boolean(references[0]) : "first"} resetErrorKey={referenceReset} label={index===0 && preset?.reference ? "참조 이미지 1 · "+preset.reference+" (필수)" : "참조 이미지 "+(index+1)+(preset ? " (선택)" : "")} accept="image/png" maxBytes={3000000} source={references[index]} disabled={busy || !!pending || (index===1 && !references[0])} describedBy={index===1 && !references[0] ? secondReferenceId : undefined} onSelectionStart={()=>{inputRevision.current++;setNotice("");}} onPreviewErrorChange={value=>setPreviewErrors(previous=>{const next=[...previous];next[index]=value;return next;})} onErrorChange={value=>setReferenceErrors(previous=>{const next=[...previous];next[index]=value;return next;})} onCheckingChange={value=>{if(value)checkingSlots.current.add(index);else checkingSlots.current.delete(index);setChecking(previous=>{const next=[...previous];next[index]=value;return next;});}} onChange={value=>{inputRevision.current++;setNotice("");setReferences(previous=>{const next=[...previous];next[index]=value;if(index===0 && !value)next[1]=null;return next;});}}/>)}</div>{!references[0] && <p id={secondReferenceId}>두 번째 참조를 추가하려면 먼저 첫 번째 참조를 선택하세요.</p>}</section>
       <p>직접 생성 · 6스텝 · INT8{size===512 && " · 512×512 실제 생성 미검증"}</p>
       <ActionButton variant="primary" type="submit" reasons={reasons}>생성 요청 검토</ActionButton>
-    </fieldset>{(busy || pending) && <p id={inputLockId} role="status">{pending ? "입력을 수정하려면 아래 검토에서 입력 수정을 선택하세요." : "최종 프롬프트를 확인하고 있습니다. 잠시 기다려 주세요."}</p>}</form></GeneratorSectionCard>
+    </fieldset>{(busy || pending) && <p id={inputLockId} role="status">{busyMessage || "입력을 수정하려면 아래 검토에서 입력 수정을 선택하세요."}</p>}</form></GeneratorSectionCard>
     {pending && <section ref={reviewRef} tabIndex={-1} className="fun-request-review minimax-image-review" aria-label="생성 요청 확인"><h2>공용 화풍 적용 프롬프트</h2><GpuQueueSummary/><pre className="generation-review-text" tabIndex={0} aria-label="검토할 프롬프트">{preview}</pre><PromptWordCount text={preview} label="최종 프롬프트"/><p>생성 {pending.width}×{pending.height}{pending.output_size && ` · 최종 ${pending.output_size.width}×${pending.output_size.height} (OpenCV)`} · 6스텝 · {(pending.sampler ?? "lcm") === "lcm" ? "LCM · 기본 · 실험" : "Euler"} · 시드 {pending.seed} · 참조 {pending.images.length}장</p><GenerationReviewActions busy={busy} disabledReason={!model?.generation_ready ? "모델 준비 상태를 확인하세요." : proposalScope && receipt.state!=="editing" ? "대화 접수 상태를 확인하세요." : ""} onCancel={closeReview} onConfirm={submit}/></section>}
     </div>
     {!separatePages && <MiniMaxImageHistory job={job} setJob={setJob} revision={revision} setRevision={setRevision} readJob={readSavedInput} restore={restoreSavedInput} historyRef={historyRef} resultRef={resultRef} building={building} profile={profile}/>}

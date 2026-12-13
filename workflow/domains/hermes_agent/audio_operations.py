@@ -11,13 +11,15 @@ from workflow.domains.hermes_agent.failure_observer import observe_hermes_genera
 HERMES_AUDIO_SERVICES = ('music-heartmula','sfx-dasheng-audiogen')
 
 
-def validate_hermes_audio_service(current_service_name):
-    if not isinstance(current_service_name,str) or current_service_name not in HERMES_AUDIO_SERVICES:
+def validate_hermes_audio_service(current_service_name, *, source_status=False):
+    from workflow.common.source_history_catalog import SOURCE_HISTORY_AUDIO_SERVICES
+    supported_services = SOURCE_HISTORY_AUDIO_SERVICES if source_status else HERMES_AUDIO_SERVICES
+    if not isinstance(current_service_name,str) or current_service_name not in supported_services:
         raise ValueError('지원하는 음악 또는 효과음 서비스가 아닙니다.')
 
 
 def call_hermes_audio_service(current_service_name,current_command_name,current_payload_record):
-    validate_hermes_audio_service(current_service_name)
+    validate_hermes_audio_service(current_service_name, source_status=current_command_name=="status")
     current_gateway_address=validate_gateway_address(os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL',DEFAULT_GATEWAY_ADDRESS))
     return execute_management_command(current_service_name,current_command_name,current_payload_record,current_gateway_address)
 
@@ -51,7 +53,11 @@ def observe_hermes_audio_file(current_service_name,current_job_identifier,curren
     from workflow.domains.hermes_agent.delegation_store import read_bounded_delegation_record
     from workflow.domains.music.generation import MusicGenerationManager
     try:
-        filenames = r'(music\.wav|mr\.wav|vocals\.wav|music\.mp3|mr\.mp3|vocals\.mp3)' if current_service_name == 'music-heartmula' else r'(sound\.wav)'
+        filenames = {
+            'music-heartmula': r'(music\.wav|mr\.wav|vocals\.wav|music\.mp3|mr\.mp3|vocals\.mp3)',
+            'music-minimax': r'(music\.wav)',
+            'sfx-dasheng-audiogen': r'(sound\.wav)',
+        }[current_service_name]
         current_path_match=re.fullmatch('/'+re.escape(current_service_name)+'/jobs/'+re.escape(current_job_identifier)+r'/attempts/([a-f0-9]{32})/'+filenames,current_audio_path)
         if not current_path_match:return 'unknown'
         current_storage_root=Path(MusicGenerationManager(current_service_name).job_storage_root)
@@ -77,7 +83,7 @@ def observe_hermes_audio_file(current_service_name,current_job_identifier,curren
 def read_hermes_audio_source_job(current_service_name,current_job_identifier):
     """원 서비스 작업 ID를 검증하고 상태와 동일 출처 결과 경로만 반환한다."""
     from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
-    validate_hermes_audio_service(current_service_name)
+    validate_hermes_audio_service(current_service_name, source_status=True)
     if not validate_service_job_identifier(current_service_name,current_job_identifier):
         raise ValueError('음악 또는 효과음 작업 ID 형식 오류')
     current_job_value=call_hermes_audio_service(current_service_name,'status',{'id':current_job_identifier})
@@ -114,7 +120,7 @@ def validate_hermes_audio_source_response(current_service_name,current_job_ident
     """서비스·작업 ID와 상태별 결과 경로의 일관성을 검사한다."""
     from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
     from workflow.domains.hermes_agent.media_result_paths import validate_hermes_audio_result_path
-    validate_hermes_audio_service(current_service_name)
+    validate_hermes_audio_service(current_service_name, source_status=True)
     if not validate_service_job_identifier(current_service_name,current_job_identifier):raise ValueError('오디오 작업 ID 형식 오류')
     if not isinstance(current_response_value,dict) or current_response_value.get('service')!=current_service_name or current_response_value.get('job_id')!=current_job_identifier or not isinstance(current_response_value.get('job'),dict):raise ValueError('오디오 상태 응답 불일치')
     current_job_record=current_response_value['job']

@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from "react";
 import GeneratorPageIdentity from "./GeneratorPageIdentity.jsx";
+import {focusGeneratorRegion} from "./GeneratorSectionNavigation.jsx";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import GeneratorUsage from "./GeneratorUsage.jsx";
 import ModelReadiness from "./ModelReadiness.jsx";
@@ -56,27 +57,36 @@ function LayerResult({id}){
 
 export default function LayeredPage({embedded=false}){
   const query=new URLSearchParams(location.search);
-  const historyView=query.get("view")==="history";
+  const historyView=!embedded && query.get("view")==="history";
+  const inputBox=useRef(null);
+  function focusInput(){
+    const region=inputBox.current;
+    if(!region)return;
+    region.closest("details").open=true;
+    focusGeneratorRegion(region);
+  }
   return <article className="vace-page generator-page-common">
     <GeneratorPageIdentity service={service} embedded={embedded} returnHref="/management/" returnLabel="관리 화면" changelogCard/>
     <nav className="generator-section-navigation" aria-label="생성기 페이지 이동">
       {historyView ? <><a href={page}>생성기 입력폼</a><span aria-current="page">생성 이력</span></> :
-        <><span aria-current="page">생성기 입력폼</span><a href={page+"?view=history"} target="_blank" rel="noopener">생성 이력 (새 탭)</a></>}
+        <>{embedded ? <button type="button" onClick={focusInput}>생성 입력</button> : <span aria-current="page">생성기 입력폼</span>}<a href={page+"?view=history"} target="_blank" rel="noopener">생성 이력 (새 탭)</a></>}
     </nav>
     {historyView ? <StandaloneGeneratorHistory service={service} readJob={readJob}
       restore={(_,record)=>location.assign(page+"?restore="+encodeURIComponent(record.id))}
-      renderResult={id=><LayerResult key={id} id={id}/>}/> : <LayerInput/>}
+      renderResult={id=><LayerResult key={id} id={id}/>}/> : <LayerInput inputBox={inputBox}/>}
   </article>;
 }
 
-function LayerInput(){
+function LayerInput({inputBox}){
   const [file,setFile]=useState(null),[prompt,setPrompt]=useState(""),[layers,setLayers]=useState(4),[seed,setSeed]=useState("42");
   const [engine,setEngine]=useState("diffusers"),[model,setModel]=useState(null);
   const [pending,setPending]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
   const [checking,setChecking]=useState(false),[imageError,setImageError]=useState(false),[previewError,setPreviewError]=useState(false);
   const [job,setJob]=useState(()=>new URLSearchParams(location.search).get("job"));
   const [restoring,setRestoring]=useState(()=>new URLSearchParams(location.search).has("restore"));
-  const submitLock=useRef(false),reviewButton=useRef(null),reviewBox=useRef(null),inputBox=useRef(null);
+  const submitLock=useRef(false),reviewButton=useRef(null),reviewBox=useRef(null);
+  const [steps,setSteps]=useState(50);
+  const effectiveSteps=engine==="diffusers" ? steps : 50;
   const count=engine==="lightx2v" ? 4 : layers;
   const seedValid=seed.trim()!=="" && Number.isInteger(Number(seed)) && Number(seed)>=0 && Number(seed)<=2147483647;
   const engineIssue=engine==="lightx2v" && model?.lightx2v_issue;
@@ -88,7 +98,7 @@ function LayerInput(){
     const controller=new AbortController();
     readJob(id,{signal:controller.signal}).then(({request:r})=>{
       const bytes=Uint8Array.from(atob(r.images[0]),c=>c.charCodeAt(0));
-      setFile(new File([bytes],"reference-1.png",{type:"image/png"}));setEngine(r.engine);setLayers(r.layers);setPrompt(r.prompt);setSeed(String(r.seed));
+      setFile(new File([bytes],"reference-1.png",{type:"image/png"}));setEngine(r.engine);setSteps(r.steps===20 ? 20 : 50);setLayers(r.layers);setPrompt(r.prompt);setSeed(String(r.seed));
       setNotice(r.lightning ? "4스텝 LoRA는 폐기되어 복원한 입력은 50스텝으로 생성합니다." : "작업 "+id+"의 입력을 복원했습니다.");inputBox.current?.focus();
     }).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{
       if(!controller.signal.aborted){setRestoring(false);const url=new URL(location.href);url.searchParams.delete("restore");history.replaceState(history.state,"",url);}
@@ -103,7 +113,7 @@ function LayerInput(){
       const bitmap=await createImageBitmap(file);
       const size=bitmap.width+"×"+bitmap.height;bitmap.close();
       const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(",")[1]);reader.onerror=()=>reject(new Error("PNG를 다시 선택하세요."));reader.readAsDataURL(file);});
-      setPending({name:file.name,size,payload:{action:"generate",images:[data],prompt,engine,layers:count,seed:Number(seed)}});
+      setPending({name:file.name,size,payload:{action:"generate",images:[data],prompt,engine,steps:effectiveSteps,layers:count,seed:Number(seed)}});
     }catch(e){setError(e.message);}finally{submitLock.current=false;setBusy(false);}
   }
   async function submit(){
@@ -120,19 +130,20 @@ function LayerInput(){
   return <><GeneratorUsage generator={service}/>
     <GeneratorSectionCard title="모델 준비"><ModelReadiness service={service} onStatus={setModel}/></GeneratorSectionCard>
     <GeneratorSectionCard title="생성 입력" summary="원본 PNG와 레이어 분리 설정" defaultOpen>
-      <div tabIndex={-1} ref={inputBox}><fieldset className="dwpose-workflow" disabled={locked}><legend className="generator-visually-hidden">레이어 분리 입력</legend>
+      <div role="group" aria-label="레이어 분리 입력" tabIndex={-1} ref={inputBox}><fieldset className="dwpose-workflow" disabled={locked}><legend className="generator-visually-hidden">레이어 분리 입력</legend>
         <ReferenceImageInput label="원본 PNG 한 장 (필수) · 불투명 RGB/RGBA" accept="image/png" maxBytes={3000000} source={file} disabled={locked} onChange={setFile} onCheckingChange={setChecking} onErrorChange={setImageError} onPreviewErrorChange={setPreviewError}/>
         <label>이미지 설명<span className="auto-grow-textarea" data-value={prompt}><textarea required value={prompt} onChange={e=>setPrompt(e.target.value)}/></span></label>
         <PromptWordCount text={prompt} final/>
         <label>실행 엔진<select value={engine} onChange={e=>setEngine(e.target.value)}><option value="diffusers">Diffusers</option><option value="lightx2v">LightX2V · 실험</option></select></label>
         {engine==="lightx2v" ? <p>공식 설정 · 레이어 4개 · ROCm 추론 미검증</p> : <label>레이어 수<select value={layers} onChange={e=>setLayers(Number(e.target.value))}>{[2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>}
-        <p>640×640 추론 · 50스텝 · 결과는 원본 크기로 저장</p>
-        <SeedInput value={seed} onChange={setSeed} max={2147483647}/>
+        {engine==="diffusers" && <label>추론 스텝<select value={steps} onChange={e=>setSteps(Number(e.target.value))}><option value={50}>50스텝</option><option value={20}>20스텝 · 실험</option></select></label>}
+        <p>640×640 추론 · {effectiveSteps}스텝 · 결과는 원본 크기로 저장</p>
+        <SeedInput value={seed} onChange={setSeed} max={2147483647} error={seedValid ? "" : "0부터 2,147,483,647까지의 정수로 입력하세요."}/>
         <ActionButton variant="primary" buttonRef={reviewButton} reasons={reasons} onClick={review}>생성 요청 검토</ActionButton>
       </fieldset></div>
     </GeneratorSectionCard>
     {pending && <section className="fun-request-review" ref={reviewBox} tabIndex={-1} aria-label="생성 요청 확인"><h2>생성 요청 확인</h2>
-      <p>원본 1장 · {pending.name} · {engineLabels[engine]} · 레이어 {count}개 · 시드 {seed}</p><p>640×640 추론 · 50스텝 · 최종 {pending.size}</p>
+      <p>원본 1장 · {pending.name} · {engineLabels[engine]} · 레이어 {count}개 · 시드 {seed}</p><p>640×640 추론 · {effectiveSteps}스텝 · 최종 {pending.size}</p>
       <ReviewPrompt text={pending.payload.prompt} label="최종 프롬프트"/><GpuQueueSummary/>
       <GenerationReviewActions busy={busy} disabledReason={reasons.filter(Boolean).join(" ")} onConfirm={submit} onCancel={()=>{setPending(null);requestAnimationFrame(()=>reviewButton.current?.focus());}}/>
     </section>}

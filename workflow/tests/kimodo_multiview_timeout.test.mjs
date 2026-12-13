@@ -195,8 +195,9 @@ test('다른 입력을 고쳐도 가중치 오류 안내는 유지하고 해당 
  const code=source.slice(source.indexOf('  function edit('),source.indexOf('  async function validate()'));
  let error='오류',target={view:0,joint:0,field:'reason'};
  const weights={views:[{joints:[{joint:0,weight:0.5,reason:''},{joint:1,weight:0.5,reason:'ok'}]}]};
- const context=vm.createContext({pending:{current:null},disabled:false,weights,view:0,invalidTarget:target,setWeights:()=>{},setDownload:()=>{},setInvalidTarget:value=>target=value,setError:value=>error=value,onDirtyChange:()=>{}});
+ const context=vm.createContext({pending:{current:null},disabled:false,initial:weights,weights,view:0,invalidTarget:target,setWeights:()=>{},setDownload:()=>{},setInvalidTarget:value=>target=value,setError:value=>error=value,onDirtyChange:()=>{}});
  vm.runInContext(code,context);context.edit(1,'reason','수정');assert.equal(error,'오류');assert.notEqual(target,null);
+ context.edit(0,'reason','  ');assert.equal(error,'오류');assert.notEqual(target,null);
  context.edit(0,'reason','수정');assert.equal(error,'');assert.equal(target,null);
 });
 

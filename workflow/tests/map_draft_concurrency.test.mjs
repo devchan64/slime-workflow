@@ -30,9 +30,18 @@ test('브러시 검증 실패 안내는 이후 성공해도 유지된다',async(
   fail=false;await context.applyDraft({cells:[]},'brush');assert.match(feedback,/검증 완료/);assert.equal(brushErrors.length,2);
 });
 
+test('파일 초안의 검증 오류는 파일 입력에서 처리할 수 있도록 전달한다',async()=>{
+  const source=readFileSync(new URL('../../gui/MapReview.jsx',import.meta.url),'utf8');
+  const code=source.slice(source.indexOf('  async function applyDraft('),source.indexOf('  async function save(event)'));
+  const context=vm.createContext({window:{},readRequest:{current:null},savingRef:{current:false},importRequest:{current:{}},cellDirty:false,
+    setReading:()=>{},setPreview:()=>{},setFeedback:()=>{},readMap:async()=>{throw Error('고도 범위 오류');}});
+  vm.runInContext(code,context);
+  await assert.rejects(context.applyDraft({cells:[]},'import'),/고도 범위 오류/);
+});
+
 test('지도 처리 중 원본 복원·리비전·셀 조회를 시작하지 않는다',async()=>{
   const source=readFileSync(new URL('../../gui/MapReview.jsx',import.meta.url),'utf8');
-  const parts=[['discardDraft','  async function discardDraft(event){','  function discardRecovery()'],['inspectSaveRevision','  async function inspectSaveRevision(event){','  async function inspectCell('],['inspectCell','  async function inspectCell(','  const [ready,']];
+  const parts=[['discardDraft','  async function discardDraft(event){','  function discardRecovery()'],['inspectSaveRevision','  async function inspectSaveRevision(event){','  async function inspectCell('],['inspectCell','  async function inspectCell(','  const [mapSize,']];
   for(const blocked of ['read','import','save'])for(const [name,start,end] of parts){
     let called=0;const context=vm.createContext({readRequest:{current:blocked==='read'?{}:null},importRequest:{current:blocked==='import'?{}:null},savingRef:{current:blocked==='save'},draft:{map:'map'},window:{confirm:()=>{called++;return true;}},setReading:()=>called++,readMap:()=>{called++;}});
     vm.runInContext(source.slice(source.indexOf(start),source.indexOf(end)),context);await context[name]();assert.equal(called,0,`${name} · ${blocked}`);
@@ -75,7 +84,7 @@ test('대기 획은 다른 편집과 가져오기보다 먼저 처리하고 셀 
 test('처리되지 않은 브러시 획은 화면 이동과 새로고침에서 보호한다',()=>{
   const source=readFileSync(new URL('../../gui/MapReview.jsx',import.meta.url),'utf8');
   const start=source.indexOf('  useEffect(()=>{\n    const warn=event=>'),end=source.indexOf('  const atCell=',start);
-  const navigation=source.slice(source.indexOf('  function guardNavigation(event){'),source.indexOf('  return <article className="map-review">'));
+  const navigation=source.slice(source.indexOf('  function guardNavigation(event){'),source.indexOf('  const maxColumn='));
   for(const state of ['active','busy','queued','idle']){
     let warn,feedback='',prevented=0;
     const context=vm.createContext({field:true,cellDirty:false,unsafeAutosave:false,saving:false,saveUncertain:false,

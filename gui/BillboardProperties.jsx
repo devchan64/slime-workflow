@@ -1,4 +1,6 @@
+import {billboardNumberInput} from "./billboardNumberInput.mjs";
 import BillboardGroundPreview from "./BillboardGroundPreview.jsx";
+import {DecimalStepField} from "./RatioField.jsx";
 import ActionButton from "./ActionButton.jsx";
 import BillboardCrop from "./BillboardCrop.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
@@ -17,11 +19,29 @@ export function invalidShadowOffset(value){return value!=="" && (!Number.isFinit
 export function shadowScaleMinimum(key,version){return version===2 ? 0.001 : key==="shadowScaleY" ? 0.05 : 0.1;}
 export function invalidShadowScale(value,key,version){return value!=="" && (!Number.isFinite(Number(value)) || Number(value)<shadowScaleMinimum(key,version) || Number(value)>4);}
 export function invalidBillboardAnchor(value,automatic){return value!=="" && (!Number.isFinite(Number(value)) || Number(value)<(automatic ? -16 : 0) || Number(value)>(automatic ? 16 : 1));}
-export function billboardPreviewError(problem){const message=requestErrorMessage(problem);return message.includes("변경 없는 에셋은 제외하세요") ? "반올림 후 기존 값과 같아 변경할 내용이 없습니다. 다른 값을 입력하거나 편집을 취소하세요." : message;}
+export function billboardPreviewError(problem){
+  const message=requestErrorMessage(problem);
+  const missingName=message.match(/DB 맵 문서가 없습니다: map_names\/([a-z][a-z0-9-]*)\.yaml/);
+  if(missingName)return `사용 맵 ‘${missingName[1]}’의 이름 문서가 없어 배치 영향을 검토할 수 없습니다. 입력값은 유지됩니다. 사용 맵 등록 정보를 확인한 뒤 다시 검토하거나 편집을 취소하세요.`;
+  return message.includes("변경 없는 에셋은 제외하세요") ? "반올림 후 기존 값과 같아 변경할 내용이 없습니다. 다른 값을 입력하거나 편집을 취소하세요." : message;
+}
+
 
 export function validBillboardReview(result,texture){
   const object=value=>value && typeof value==="object" && !Array.isArray(value);
   return Boolean(result && typeof result.token==="string" && result.token && /^[a-f0-9]{64}$/.test(result.review_sha256 || "") && Array.isArray(result.changes) && result.changes.length===1 && result.changes[0]?.texture===texture && object(result.changes[0].before) && object(result.changes[0].after) && Array.isArray(result.maps) && result.maps.every(map=>typeof map==="string") && Array.isArray(result.map_warnings) && result.map_warnings.every(warning=>warning && typeof warning.map==="string" && typeof warning.message==="string") && typeof result.note==="string");
+}
+
+export function BillboardMapReview({preview}){
+  return <ResultTable table={{
+    title:"빌보드 배치 참조",
+    columns:["맵 경로","배치 검토 결과"],
+    rows:preview.maps.map(path=>{
+      const warnings=preview.map_warnings.filter(warning=>warning.map===path);
+      return [path,warnings.length ? warnings.map(warning=>warning.message).join(" ") : "배치 경고 없음"];
+    }),
+    emptyMessage:"이 빌보드를 참조하는 맵이 없습니다."
+  }}/>;
 }
 
 export function BillboardReviewSummary({result}){
@@ -29,13 +49,24 @@ export function BillboardReviewSummary({result}){
   return <><p>에셋: {change.texture}</p><ResultTable table={{title:"공용 속성 변경",summary:result.note,columns:["속성","기존","변경 후"],
     rows:Object.entries(change.after).filter(([key,value])=>value!==change.before[key])
       .map(([key,value])=>[labels[key] || key,String(change.before[key] ?? ""),String(value)])}}/>
-    <p>영향 맵 · {result.maps.join(", ") || "없음"}</p>
-    {result.map_warnings.map((warning,index)=><p key={index}>{warning.map} · {warning.message}</p>)}
+    <BillboardMapReview preview={result}/>
   </>;
 }
 
-export function BillboardNumericField({label,value,required,error,onChange}){
-  return <div><label>{label}<input type="number" step="any" required={required} aria-invalid={error ? true : undefined} aria-describedby={error?.[0]} value={value ?? ""} onChange={event=>onChange(event.target.value)}/></label>{error && <span id={error[0]}>{error[1]}</span>}</div>;
+export function BillboardNumericField({property,tileAnchor,shadowVersion,label,value,required,error,onChange}){
+  const helpId=useId();
+  const limits=billboardNumberInput(property,{tileAnchor,shadowVersion});
+  if(limits.step==="any" && limits.min!==undefined){
+    const increment=property==="displayHeight" ? 1 : 0.1;
+    const unit=property==="displayHeight" ? "px" : property.startsWith("shadowOffset") ? "타일" : property.startsWith("shadowScale") ? "배" : "";
+    return <DecimalStepField label={label} value={value ?? ""} min={limits.min} max={limits.max}
+      increment={increment} required={Boolean(required)} onChange={onChange}
+      invalid={Boolean(error)} description={[helpId,error?.[0]].filter(Boolean).join(" ")}>
+      <small id={helpId}>{limits.min}~{limits.max}{unit} · {increment}{unit}씩 조정</small>
+      {error && <span id={error[0]}>{error[1]}</span>}
+    </DecimalStepField>;
+  }
+  return <div><label>{label}<input type="number" {...limits} required={required} aria-invalid={error ? true : undefined} aria-describedby={error?.[0]} value={value ?? ""} onChange={event=>onChange(event.target.value)}/></label>{error && <span id={error[0]}>{error[1]}</span>}</div>;
 }
 
 export default function BillboardProperties({texture,onCrop,onDirtyChange=()=>{},onSaveUncertain=()=>{}}){
@@ -116,20 +147,21 @@ export default function BillboardProperties({texture,onCrop,onDirtyChange=()=>{}
   const automaticPlacement=source?.initial || ["tile-intersection","tile-bottom-center"].includes(properties.billboardAnchorMode);
   const shadowVersion=source?.initial ? 2 : properties.shadowSizeVersion;
   const fieldError=key=>Object.hasOwn(edits,key) && String(edits[key]).trim()==="" ? [`${emptyErrorId}-${key}`,"값을 입력하세요."] : key==="displayHeight" && heightInvalid ? [heightErrorId,"0.005부터 1024까지 입력하세요. 소수 둘째 자리로 반올림됩니다."] : key==="groundFootprintColumns" && Object.hasOwn(edits,key) && invalidFootprint(edits[key]) ? [columnsErrorId,"1부터 8까지의 정수여야 합니다."] : key==="groundFootprintRows" && Object.hasOwn(edits,key) && invalidFootprint(edits[key]) ? [rowsErrorId,"1부터 8까지의 정수여야 합니다."] : key==="shadowOffsetColumn" && Object.hasOwn(edits,key) && invalidShadowOffset(edits[key]) ? [shadowColumnErrorId,"-4부터 4까지 입력하세요."] : key==="shadowOffsetRow" && Object.hasOwn(edits,key) && invalidShadowOffset(edits[key]) ? [shadowRowErrorId,"-4부터 4까지 입력하세요."] : ["shadowScaleX","shadowScaleY"].includes(key) && Object.hasOwn(edits,key) && invalidShadowScale(edits[key],key,shadowVersion) ? [key==="shadowScaleX" ? scaleXErrorId : scaleYErrorId,`${shadowScaleMinimum(key,shadowVersion)}부터 4까지 입력하세요.`] : ["anchorX","anchorY"].includes(key) && Object.hasOwn(edits,key) && invalidBillboardAnchor(edits[key],automaticPlacement) ? [key==="anchorX" ? anchorXErrorId : anchorYErrorId,automaticPlacement ? "-16부터 16까지 입력하세요." : "0부터 1까지 입력하세요."] : null;
+  const invalidNumericEdits=Object.keys(edits).some(key=>fieldError(key));
   return <section><button ref={loadButton} type="button" disabled={busy || hasEdits} aria-describedby={[busy && busyReasonId,hasEdits && reloadReasonId].filter(Boolean).join(" ") || undefined} onClick={load}>{source?"공용 속성 다시 불러오기":"공용 속성 불러오기"}</button>
     {busy && <p id={busyReasonId} role="status">빌보드 요청을 처리하고 있습니다. 완료될 때까지 기다리세요.</p>}
     {hasEdits && <p id={reloadReasonId} role="status">변경 사항이 있습니다. 다시 불러오려면 편집을 취소하거나 저장하세요. <button type="button" disabled={busy} onClick={event=>{restoreLoadFocus.current=document.activeElement===event.currentTarget;setEdits({});onDirtyChange(false);setReview(null);setNotice("");}}>편집 취소</button></p>}
     {source && <form className="billboard-properties-form" onSubmit={preview}><fieldset disabled={busy} aria-describedby={busy ? busyReasonId : undefined}><legend>빌보드 공용 속성</legend>
       {source.initial && <p>최초 설정 초안 · 기본 점유 1×1, 표시 높이 128px입니다. 원본을 확인한 뒤 검토하세요.</p>}
       <p>앵커·높이·그림자 이동은 소수 둘째 자리로 반올림됩니다. {shadowVersion===2 ? "그림자 배율은 소수 여섯째 자리로 반올림됩니다." : "그림자 배율도 소수 둘째 자리로 반올림됩니다."}</p>
-      <div className="billboard-properties-grid">{Object.keys(labels).filter(key=>!key.startsWith("billboard")).map(key=><BillboardNumericField key={key} label={labels[key]} value={properties[key]} required={key in edits} error={fieldError(key)} onChange={value=>edit(key,value)}/>)}
+      <div className="billboard-properties-grid">{Object.keys(labels).filter(key=>!key.startsWith("billboard")).map(key=><BillboardNumericField key={key} property={key} tileAnchor={automaticPlacement} shadowVersion={shadowVersion} label={labels[key]} value={properties[key]} required={key in edits} error={fieldError(key)} onChange={value=>edit(key,value)}/>)}
       <label>배치 기준<select disabled={automaticPlacement} aria-describedby={automaticPlacement ? placementReasonId : undefined} value={automaticPlacement?(Number(properties.anchorY)<0.5?"top":"bottom"):(properties.billboardPlacementAnchor ?? "")} onChange={e=>edit("billboardPlacementAnchor",e.target.value)}>
         <option value="" disabled>미지정</option><option value="top">위쪽</option><option value="bottom">아래쪽</option></select></label>
       {automaticPlacement && <p id={placementReasonId}>현재 앵커 설정에 따라 배치 기준이 자동으로 결정됩니다.</p>}
       <label className="billboard-checkbox"><input type="checkbox" checked={properties.billboardBlocksMovement ?? false} onChange={e=>edit("billboardBlocksMovement",e.target.checked)}/>통행 차단</label></div>
-      <BillboardGroundPreview source={source} edits={edits}/>
+      <BillboardGroundPreview source={source} edits={edits} invalidInputs={invalidNumericEdits}/>
       {saveWarning && <p role="alert">{saveWarning}</p>}
-      <ActionButton variant="primary" type="submit" reasons={[!source.initial && !hasEdits && "변경한 속성이 없습니다.",Object.keys(labels).filter(key=>!key.startsWith("billboard")).some(key=>fieldError(key)) && "숫자 속성의 입력을 확인하세요."]}>변경 검토</ActionButton>
+      <ActionButton variant="primary" type="submit" reasons={[!source.initial && !hasEdits && "변경한 속성이 없습니다.",invalidNumericEdits && "숫자 속성의 입력을 확인하세요."]}>변경 검토</ActionButton>
       {review && <section ref={reviewRef} tabIndex={-1} className="ui-focus-target" aria-label="빌보드 속성 변경 확인"><BillboardReviewSummary result={review.result}/>
         <button ref={saveButton} type="button" onClick={save}>검토한 속성 저장</button><button type="button" onClick={()=>{const focused=document.activeElement;setReview(null);requestAnimationFrame(()=>{if((document.activeElement===document.body || document.activeElement===focused) && reviewTrigger.current?.isConnected)reviewTrigger.current.focus();});}}>취소</button></section>}
     </fieldset></form>}

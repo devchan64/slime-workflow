@@ -1,3 +1,6 @@
+export const referenceHeightError="원본 신체 높이(px)에 0보다 큰 수를 입력하세요.";
+export const gameHeightError="게임 출력 신체 높이(px)에 0보다 큰 수를 입력하세요.";
+
 export default function renderSpriteSheetPreview(currentImageData,currentFrameRows,currentFrameIndex,currentPlayEnabled,currentShadowEnabled,currentEditMode,currentSourceBounds,currentPlaybackRate=6,currentBaselineEnabled=false,currentOnionEnabled=false,currentPreviewClip='',currentSourceRecord={},currentGameSizeEnabled=false,currentReferenceHeight=480,currentGameBodyHeight=80,currentFeetEnabled=false,currentRestoredFeet={},currentHeightGuideEnabled=false,currentCanvasElement=document.getElementById('sprite-sheet-alignment-preview')){
  if(!currentCanvasElement)return '미리보기 캔버스가 없습니다.';
  const currentRows=(Array.isArray(currentFrameRows)?currentFrameRows:currentFrameRows?.data)?.map(currentFrameRow=>currentFrameRow.map(value=>value==null || String(value).trim()==='' ? NaN : Number(value)));
@@ -32,8 +35,14 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
  const currentBodyReference=currentEditorState.bodyReference||{};
  const currentEffectiveHeight=currentBodyReference.height??Number(currentReferenceHeight);
  const currentConfiguredGameHeight=Number(currentGameBodyHeight);
- const currentEffectiveGameHeight=Number.isFinite(currentConfiguredGameHeight)&&currentConfiguredGameHeight>0?currentConfiguredGameHeight:(currentBodyReference.height?80:currentConfiguredGameHeight);
- if(currentGameSizeEnabled&&(!Number.isFinite(currentEffectiveHeight)||currentEffectiveHeight<=0||!Number.isFinite(currentEffectiveGameHeight)||currentEffectiveGameHeight<=0))return '원본 신체 높이와 게임 출력 높이는 양수여야 합니다.';
+ const useDefaultGameHeight=currentBodyReference.height && String(currentGameBodyHeight??'').trim()==='';
+ const currentEffectiveGameHeight=useDefaultGameHeight ? 80 : currentConfiguredGameHeight;
+ if(currentGameSizeEnabled){
+  const issues=[];
+  if(!Number.isFinite(currentEffectiveHeight)||currentEffectiveHeight<=0)issues.push(referenceHeightError);
+  if(!Number.isFinite(currentEffectiveGameHeight)||currentEffectiveGameHeight<=0)issues.push(gameHeightError);
+  if(issues.length)return issues.join(' ');
+ }
  const currentOriginalRow=currentRows[currentSelectedIndex];
  const currentDraftRow=currentEditorState.drafts[currentSelectedIndex]??[...currentOriginalRow];
  currentEditorState.drafts[currentSelectedIndex]=currentDraftRow;

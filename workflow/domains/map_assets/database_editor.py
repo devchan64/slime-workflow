@@ -58,9 +58,20 @@ def inspect_database_billboard_maps(current_asset_records, current_preview_chang
                 raise ValueError('지원하지 않는 빌보드 사용 맵 경로입니다.')
             current_map_paths.add(current_map_path)
     current_map_warnings=[]
+    active_maps_by_directory={}
     for current_map_path in sorted(current_map_paths):
         current_relative_path=current_map_path.removeprefix('assets/maps/')
         current_map_identifier=Path(current_map_path).stem
+        directory=Path(current_relative_path).parent.name
+        if directory not in active_maps_by_directory:
+            index=execute_content_api_request('GET','/internal/v1/content/map-document?'+urlencode({'path':directory+'/index.yaml'}))
+            entries=index['data']['includes']['maps' if directory=='field_tiles' else 'layouts']
+            if not isinstance(entries,dict) or any(filename!=identifier+'.yaml' for identifier,filename in entries.items()):
+                raise ValueError('현행 맵 목록의 경로를 확인할 수 없습니다.')
+            active_maps_by_directory[directory]=entries
+        if current_map_identifier not in active_maps_by_directory[directory]:
+            current_map_warnings.append({'map':current_map_path,'message':'현행 맵 목록 밖의 배치 참조입니다. 이 맵의 배치 영향은 검사하지 않았습니다.'})
+            continue
         current_bundle_record=execute_content_api_request('GET','/internal/v1/content/review-bundle?'+urlencode({'map':current_map_identifier}))
         current_documents_record=current_bundle_record['documents']
         current_property_catalog=dict(current_documents_record['sprite-display-properties.yaml']['data'])
@@ -126,7 +137,7 @@ def preview_database_editor_changes(current_request_payload):
     current_pending_path=EDITOR_STORAGE_DIRECTORY/(current_preview_token+'-database.json')
     current_pending_path.write_text(json.dumps({'changes':current_backend_changes},ensure_ascii=False))
     return {'token':current_preview_token,'changes':current_preview_changes,'maps':current_affected_maps,'map_warnings':current_map_warnings,
-        'note':'각 맵의 미리보기 시점 접지·장식 충돌만 검사합니다. 이후 맵 변경이나 전체 게임 통행 검증은 보장하지 않습니다. DB 저장 후 파일은 주기적으로 스냅샷됩니다.'}
+        'note':'현행 맵의 접지·장식 충돌을 미리보기 시점에 검사합니다. 이후 맵 변경이나 전체 게임 통행 검증은 보장하지 않습니다. DB 저장 후 파일은 주기적으로 스냅샷됩니다.'}
 
 
 def save_database_editor_changes(current_request_payload):

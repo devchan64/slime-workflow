@@ -81,6 +81,7 @@ class DatabaseAssetEditorTests(unittest.TestCase):
         current_bundle_record={'documents':{'sprite-display-properties.yaml':{'data':{'grass-v1':current_property_values}},
             'field_tiles/meadow.yaml':{'data':{'objects':current_map_objects}},'terrain/maps/meadow.yaml':{'data':{'elevations':[[0]*5 for current_row_index in range(5)]}}}}
         def execute_test_api_request(current_method_name,current_route_path):
+            if 'map-document?' in current_route_path:return {'data':{'includes':{'maps':{'meadow':'meadow.yaml'}}}}
             return current_bundle_record if 'review-bundle' in current_route_path else current_asset_record
         with TemporaryDirectory() as current_directory_name, patch.object(database_editor,'EDITOR_STORAGE_DIRECTORY',Path(current_directory_name)), patch.object(database_editor,'execute_content_api_request',side_effect=execute_test_api_request):
             current_result_record=database_editor.preview_database_editor_changes({'revision':json.dumps({'grass-v1':3}),
@@ -97,6 +98,15 @@ class DatabaseAssetEditorTests(unittest.TestCase):
             with self.subTest(metadata=current_metadata_record), self.assertRaises(ValueError):
                 database_editor.inspect_database_billboard_maps([{'metadata':current_metadata_record}],[])
 
+    def test_unlisted_map_reports_unchecked_placement(self):
+        path='assets/maps/field_tiles/old-field.yaml'
+        with patch.object(database_editor,'execute_content_api_request',return_value={'data':{'includes':{'maps':{'meadow':'meadow.yaml'}}}}) as api:
+            paths,warnings=database_editor.inspect_database_billboard_maps([{'metadata':{'mapReferences':[{'path':path}]}}],[])
+        self.assertEqual(paths,[path])
+        self.assertEqual(warnings[0]['map'],path)
+        self.assertIn('검사하지 않았습니다',warnings[0]['message'])
+        api.assert_called_once()
+
     def test_city_review_uses_zero_elevation_when_not_declared(self):
         current_property_values=dict(anchorX=0,anchorY=0,groundFootprintColumns=1,groundFootprintRows=1,
             displayHeight=128,billboardBlocksMovement=False,billboardAnchorMode='tile-intersection',
@@ -104,7 +114,7 @@ class DatabaseAssetEditorTests(unittest.TestCase):
         current_asset_records=[{'metadata':{'mapReferences':[{'path':'assets/maps/city_layouts/iseulon.yaml'}]}}]
         current_bundle_record={'documents':{'sprite-display-properties.yaml':{'data':{'grass-v1':current_property_values}},
             'city_layouts/iseulon.yaml':{'data':{'columns':4,'rows':4,'objects':[{'id':'one','kind':'decoration','textureKey':'grass-v1','position':{'column':1,'row':1}}]}}}}
-        with patch.object(database_editor,'execute_content_api_request',return_value=current_bundle_record):
+        with patch.object(database_editor,'execute_content_api_request',side_effect=[{'data':{'includes':{'layouts':{'iseulon':'iseulon.yaml'}}}},current_bundle_record]):
             current_map_paths,current_map_warnings=database_editor.inspect_database_billboard_maps(current_asset_records,
                 [{'texture':'grass-v1','before':current_property_values,'after':{**current_property_values,'displayHeight':130}}])
         self.assertEqual(current_map_paths,['assets/maps/city_layouts/iseulon.yaml'])
@@ -115,7 +125,7 @@ class DatabaseAssetEditorTests(unittest.TestCase):
             displayHeight=128,billboardBlocksMovement=False,billboardAnchorMode='tile-intersection',
             shadowOffsetColumn=0,shadowOffsetRow=0,shadowScaleX=1,shadowScaleY=1,shadowCoordinateVersion=2,shadowSizeVersion=2)
         current_asset_record={'revision':3,'properties':current_property_values,'metadata':{'mapReferences':[{'path':'assets/maps/field_tiles/meadow.yaml'}]}}
-        with TemporaryDirectory() as current_directory_name, patch.object(database_editor,'EDITOR_STORAGE_DIRECTORY',Path(current_directory_name)), patch.object(database_editor,'execute_content_api_request',side_effect=[current_asset_record,RuntimeError('맵 조회 실패')]):
+        with TemporaryDirectory() as current_directory_name, patch.object(database_editor,'EDITOR_STORAGE_DIRECTORY',Path(current_directory_name)), patch.object(database_editor,'execute_content_api_request',side_effect=[current_asset_record,{'data':{'includes':{'maps':{'meadow':'meadow.yaml'}}}},RuntimeError('맵 조회 실패')]):
             with self.assertRaisesRegex(RuntimeError,'맵 조회 실패'):
                 database_editor.preview_database_editor_changes({'revision':json.dumps({'grass-v1':3}),
                     'changes':[{'texture':'grass-v1','values':{'anchorY':-0.2}}]})

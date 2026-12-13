@@ -471,7 +471,7 @@ def list_hermes_capability_catalog():
         if current_command_name in ('hermes-generator-reservation-inspect','hermes-generator-reservation-recover'):
             from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERVICES,SOURCE_HISTORY_AUDIO_SERVICES
             current_payload_schema['properties']['service'] = {'type':'string','enum':sorted((set(SOURCE_HISTORY_GENERATOR_SERVICES)|set(SOURCE_HISTORY_AUDIO_SERVICES)) - {'writer-agent'})}
-        if current_command_name == 'hermes-audio-source-history':
+        if current_command_name in ('hermes-audio-source-history','hermes-audio-source-status'):
             from workflow.common.source_history_catalog import SOURCE_HISTORY_AUDIO_SERVICES
             current_payload_schema['properties']['service'] = {'type':'string','enum':list(SOURCE_HISTORY_AUDIO_SERVICES)}
         if current_command_name == 'hermes-video-source-status':

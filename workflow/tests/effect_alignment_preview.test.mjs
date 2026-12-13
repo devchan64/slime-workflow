@@ -1,3 +1,4 @@
+import {checkAlignmentForSave} from '../../gui/effectAlignmentBounds.mjs';
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {drawAlignment} from "../../gui/drawAlignment.js";
@@ -19,7 +20,7 @@ test("좌표 검증 실패는 이전 성공 안내만 지우고 저장 결과 �
   const code=source.slice(source.indexOf('  async function save(event){',source.indexOf('export function Alignment(')),source.indexOf('  const alphaInvalid=',source.indexOf('export function Alignment(')));
   for(const saveError of [false,true]){
     let message='이전 저장 안내',error=null,calls=0;const button={};
-    const context=vm.createContext({values:{target:[0,0,1,1],frames:[],alpha:1},submitting:{current:false},saveError,setMessage:value=>message=value,restoreInputFocus:{current:false},saveButton:{current:button},document:{activeElement:button},setInputError:value=>error=value,effectAlignmentBoundsIssue:()=>({group:null,message:'좌표 오류'}),managementCommand:()=>calls++});
+    const context=vm.createContext({values:{target:[0,0,1,1],frames:[],alpha:1},submitting:{current:false},saveError,setMessage:value=>message=value,restoreInputFocus:{current:false},saveButton:{current:button},document:{activeElement:button},setInputError:value=>error=value,checkAlignmentForSave,managementCommand:()=>calls++});
     vm.runInContext(code,context);await context.save({preventDefault(){}});
     assert.equal(message,saveError?'이전 저장 안내':'');assert.match(error.message,/저장하지 않았습니다/);assert.equal(calls,0);
   }

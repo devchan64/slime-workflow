@@ -1,3 +1,5 @@
+import RatioField from "./RatioField.jsx";
+import useMiniMaxSteps from "./useMiniMaxSteps.js";
 import {splitMinimaxPrompt,combineMinimaxPrompt,addMinimaxFrameAlignment} from "./minimaxPromptFields.mjs";
 import MiniMaxVideoHistoryPage,{miniMaxVideoHistoryUrl} from "./MiniMaxVideoHistoryPage.jsx";
 import {MiniMaxPageNavigation} from "./MiniMaxPageNavigation.jsx";
@@ -33,6 +35,8 @@ export default function MiniMaxH3Page(props={}){
 }
 
 function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
+  const {steps,turbo,setSteps,changeTurboMode,restoreSteps}=useMiniMaxSteps(4);
+  const stepHelpId=useId(),motionHelpId=useId();
   const inputLockId=useId();
   const session=embeddedSession || new URLSearchParams(location.search).get("session") || "";
   const [proposalScope,setProposalScope]=useState(null);
@@ -53,7 +57,7 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
   },[policyRevision]);
   const [resolution,setResolution]=useState("1344x768");
   const [width,height]=resolution.split("x").map(Number);
-  const [mode,setMode]=useState("first"),[frames,setFrames]=useState(124),[steps,setSteps]=useState(4),[turbo,setTurbo]=useState(true),[lastFile,setLastFile]=useState(null),[lastChecking,setLastChecking]=useState(false),[lastError,setLastError]=useState(false);
+  const [mode,setMode]=useState("first"),[frames,setFrames]=useState(124),[lastFile,setLastFile]=useState(null),[lastChecking,setLastChecking]=useState(false),[lastError,setLastError]=useState(false);
   const [motionLora,setMotionLora]=useState("none"),[motionWeight,setMotionWeight]=useState(0.45);
   const [promptFields,setPromptFields]=useState({scene:"",sound:"",music:"",trigger:false,raw:false}),[seed,setSeed]=useState(42),[file,setFile]=useState(null),[model,setModel]=useState(null),[modelError,setModelError]=useState("");
   const prompt=combineMinimaxPrompt(promptFields);
@@ -122,7 +126,7 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
     if(request.motion_lora==='motion_repair_v2')throw new Error('이 과거 입력의 Motion Repair는 Ref2VA에서 사용합니다. 저장 입력은 이력에서 확인하세요.');
     const now=current.current,start=record.inputAtStart;
     if(now.busy || now.pending || now.checking || now.lastChecking || reviewRequest.current || now.resolution!==start.resolution || now.prompt!==start.prompt || now.seed!==start.seed || now.file!==start.file || now.lastFile!==start.lastFile || now.mode!==start.mode || now.frames!==start.frames || now.steps!==start.steps || now.turbo!==start.turbo || now.motionLora!==start.motionLora || now.motionWeight!==start.motionWeight || imageVersion.current!==record.version)throw new Error('조회 중 입력이 바뀌어 적용하지 않았습니다. 다시 시도하세요.');
-    promptEdited.current=true;setResolution(request.width+"x"+request.height);setPrompt(request.prompt);setSeed(request.seed);setMode(request.mode || "first");setFrames(request.frames);setSteps(request.steps);setTurbo(request.turbo ?? true);setMotionLora(request.motion_lora || (request.weapon_combat_weight ? "weapon_combat" : "none"));setMotionWeight(request.motion_lora_weight ?? request.weapon_combat_weight ?? 0.45);setFile(["first","first_last"].includes(request.mode || "first") ? record.restoredFiles[0] : null);setLastFile(request.mode==="first_last" ? record.restoredFiles[1] : request.mode==="last" ? record.restoredFiles[0] : null);setNotice(record.id+'의 입력을 적용했습니다.');setError('');
+    promptEdited.current=true;setResolution(request.width+"x"+request.height);setPrompt(request.prompt);setSeed(request.seed);setMode(request.mode || "first");setFrames(request.frames);restoreSteps(request.steps,request.turbo ?? true);setMotionLora(request.motion_lora || (request.weapon_combat_weight ? "weapon_combat" : "none"));setMotionWeight(request.motion_lora_weight ?? request.weapon_combat_weight ?? 0.45);setFile(["first","first_last"].includes(request.mode || "first") ? record.restoredFiles[0] : null);setLastFile(request.mode==="first_last" ? record.restoredFiles[1] : request.mode==="last" ? record.restoredFiles[0] : null);setNotice(record.id+'의 입력을 적용했습니다.');setError('');
     if(inputRef.current)inputRef.current.open=true;requestAnimationFrame(()=>{if(document.activeElement===document.body || document.activeElement===record.focusAtStart)formRef.current?.focus();});
   }
   function cancelReview(){
@@ -153,10 +157,13 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
       <section className="generator-input-group" aria-label="생성 설정"><h2>생성 설정</h2>
       <label>해상도<select value={resolution} onChange={event=>setResolution(event.target.value)}><option value="1344x768">1344 × 768 · 실험</option><option value="1280x1024">1280 × 1024 · 정식 지원</option><option value="1920x1088">1920 × 1088 · 실험</option><option value="768x1024">768 × 1024 · 실험</option><option value="768x1344">768 × 1344 · 실험</option><option value="768x768">768 × 768 · 정식 지원</option></select></label>
       <div className="generator-settings-grid minimax-settings-grid"><label>영상 길이<select value={frames} onChange={e=>setFrames(Number(e.target.value))}>{[22,39,107,...Array.from({length:14},(_,i)=>124+17*i)].map(n=><option key={n} value={n}>{n}프레임 · 약 {(n/24).toFixed(2)}초{n<124 ? " · 실험" : ""}</option>)}</select></label>
-      <div className="minimax-turbo-setting"><label><input type="checkbox" checked={turbo} onChange={event=>{const enabled=event.target.checked;setTurbo(enabled);if(enabled && ![4,5,7,8,9].includes(steps))setSteps(4);}}/> Turbo LoRA 사용</label></div>
-      <label>스텝{turbo ? <select value={steps} onChange={event=>setSteps(Number(event.target.value))}><option value={4}>4</option><option value={5}>5</option><option value={7}>7</option><option value={8}>8</option><option value={9}>9</option></select> : <input type="number" min="2" max="51" step="1" value={steps} onChange={event=>setSteps(event.target.value==="" ? "" : Number(event.target.value))} aria-invalid={invalidSteps}/>}</label></div><p className="generator-group-help">{turbo ? "스텝은 Diffusers 인자값입니다. 실제 모델 평가는 이 값보다 1회 적습니다. 5·7·9는 기존 4·6·8회 평가 이력 복원용입니다." : "Turbo 미사용은 2~51스텝을 입력할 수 있으며 실제 성능과 품질은 검증이 필요합니다."}</p>
+      <div className="minimax-turbo-setting"><label><input type="checkbox" checked={turbo} onChange={event=>{changeTurboMode(event.target.checked);}}/> Turbo LoRA 사용</label></div>
+      <label>스텝{turbo ? <select value={steps} onChange={event=>setSteps(Number(event.target.value))}><option value={4}>4</option><option value={5}>5</option><option value={7}>7</option><option value={8}>8</option><option value={9}>9</option></select> : <input type="number" min="2" max="51" step="1" value={steps} onChange={event=>setSteps(event.target.value==="" ? "" : Number(event.target.value))} aria-invalid={invalidSteps} aria-describedby={stepHelpId}/>}</label></div><p id={stepHelpId} className="generator-group-help">{turbo ? "스텝은 Diffusers 인자값입니다. 실제 모델 평가는 이 값보다 1회 적습니다. 5·7·9는 기존 4·6·8회 평가 이력 복원용입니다." : "Turbo 미사용은 2~51의 정수를 입력합니다. 실제 성능과 품질은 검증이 필요합니다."}</p>
       <div className="generator-settings-grid minimax-motion-grid"><label>동작 LoRA<select value={motionLora} onChange={event=>setMotionLora(event.target.value)}>{Object.entries(motionLoraNames).map(([value,label])=><option value={value} key={value}>{label}</option>)}</select></label>
-      {motionLora!=="none" && <label>동작 LoRA 강도<input type="number" min="0.01" max="1" step="0.01" value={motionWeight} aria-invalid={invalidMotion} onChange={event=>setMotionWeight(event.target.value==="" ? "" : Number(event.target.value))}/></label>}</div>
+      {motionLora!=="none" && <RatioField label="동작 LoRA 강도" positive value={motionWeight} invalid={invalidMotion} description={motionHelpId}
+        onChange={value=>{setMotionWeight(value==="" ? "" : Number(value));}}>
+        <small id={motionHelpId}>0 초과 1 이하로 입력하세요. 방향키와 증감 버튼은 0.01씩 조정합니다.</small>
+      </RatioField>}</div>
       {motionLora!=="none" && <p className="generator-group-help">동작 LoRA 적용은 실험 기능입니다. Turbo와 조합한 품질과 GPU 실행은 별도 검증이 필요합니다.</p>}
       <SeedInput value={seed} max={2147483647} error={invalidSeed ? "0~2147483647의 정수를 입력하세요." : ""} onChange={value=>setSeed(value===""?"":Number(value))}/>
       <p>모델 카드의 출력 범위는 4~15초이며, 현재 Diffusers 파이프라인은 5~15초와 프레임 정렬을 적용합니다. 선택 가능한 길이는 약 5.17~14.38초입니다.</p><p>{width}×{height} · 24fps. 긴 영상은 GPU 메모리와 실행 시간이 더 필요하며 검증 전 실험 설정입니다. 480p 생성과 동작 품질은 별도 확인이 필요합니다.</p>

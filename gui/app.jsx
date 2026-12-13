@@ -468,7 +468,7 @@ function AssistantText({text}){
     table:MarkdownTable,
     img:({alt})=><span>{alt || "이미지"}</span>,
   }}>{marker ? text.slice(0,marker.index) : text}</Markdown>
-    {marker && <button type="button" className="saved-form-link" aria-controls="hermes-side-panel" onClick={()=>actions.openMinimaxForm(marker[1])}>접수폼 보기</button>}
+    {marker && <button type="button" className="saved-form-link" aria-controls="hermes-side-panel" onClick={event=>actions.openMinimaxForm(marker[1],event.currentTarget)}>접수폼 보기</button>}
   </div>;
 }
 function ActivityOutput({output}){
@@ -651,13 +651,13 @@ function SidePanel({title,subtitle,onClose,onKeyDown,width,minWidth,maxWidth,onR
   const body=useRef(null),heading=useRef(null);
   useEffect(()=>{if(body.current)body.current.scrollTop=0;},[title]);
   useEffect(()=>{if(!hidden && title!=="도구 탐색")heading.current?.focus();},[title,hidden]);
-  return <section id="hermes-side-panel" className="fun-drawer" style={hidden?{display:"none"}:undefined} aria-label={title} onKeyDown={onKeyDown}>
+  return <section id="hermes-side-panel" className="fun-drawer" style={hidden?{display:"none"}:undefined} aria-labelledby="hermes-side-panel-title" onKeyDown={onKeyDown}>
     <div className="fun-drawer-divider" role="separator" tabIndex={0} aria-label="오른쪽 패널 너비" aria-describedby="side-panel-resize-help" title="드래그하거나 좌우 화살표로 너비 조절 · Home 최소 · End 최대" aria-controls="hermes-side-panel" aria-orientation="vertical" aria-valuemin={minWidth} aria-valuemax={maxWidth} aria-valuenow={width}
       onPointerDown={event=>{if(event.button===0){event.preventDefault();event.currentTarget.focus();event.currentTarget.setPointerCapture(event.pointerId);}}}
       onPointerMove={event=>{if(event.currentTarget.hasPointerCapture(event.pointerId))onResize(event.currentTarget.parentElement.getBoundingClientRect().right-event.clientX);}}
       onKeyDown={event=>{const sizes={ArrowLeft:width+16,ArrowRight:width-16,Home:minWidth,End:maxWidth};if(Object.hasOwn(sizes,event.key)){event.preventDefault();event.stopPropagation();onResize(sizes[event.key]);}}}/>
     <span id="side-panel-resize-help" className="generator-visually-hidden">드래그하거나 좌우 화살표로 너비를 조절합니다. Home은 최소, End는 최대 너비입니다.</span>
-    <header className="fun-drawer-header"><div ref={heading} tabIndex={-1} aria-label={title}><strong>{title}</strong><small>{subtitle}</small></div>
+    <header className="fun-drawer-header"><div><h2 id="hermes-side-panel-title" ref={heading} tabIndex={-1}>{title}</h2><small>{subtitle}</small></div>
       <button type="button" aria-label={title+" 닫기"} onClick={onClose}>닫기</button></header>
     <div className="fun-drawer-body" ref={body}>{children}</div>
   </section>;
@@ -924,12 +924,16 @@ function App() {
     setMountedGenerators(items=>items.includes(tool.id)?items:[...items,tool.id]);
     setGeneratorPanel({id:tool.id,label:tool.label});
   }
-  function closeGenerator(){const target=generatorPanel?.id==="tool-result" ? generatorPanel.selection.focusTarget : toolToggle.current;setGeneratorPanel(null);target?.focus();}
+  function closeGenerator(){
+    const origin=generatorPanel?.id==="tool-result" ? generatorPanel.selection.focusTarget : generatorPanel?.focusTarget;
+    setGeneratorPanel(null);
+    (origin?.isConnected ? origin : toolToggle.current)?.focus();
+  }
   function closeGpu(){setShowGpu(false);gpuToggle.current?.focus();}
-  function openMinimaxForm(formId){
+  function openMinimaxForm(formId,focusTarget){
     if(!/^[a-f0-9]{32}$/.test(formId))return;
     setShowTools(false);setShowGpu(false);setQueue(null);setShowKimodo(false);setShowFunControl(false);
-    setGeneratorPanel({id:"saved-form",label:"생성 접수폼",formId,session});
+    setGeneratorPanel({id:"saved-form",label:"생성 접수폼",formId,session,focusTarget});
   }
   function closeQueue(){if(scheduleFromUrl()){const url=new URL(location.href);url.searchParams.delete("job");url.searchParams.delete("panel");history.replaceState(history.state,"",url);}setQueue(null);queueToggle.current?.focus();}
   function openKimodo(inputs=null) {
@@ -996,7 +1000,7 @@ function App() {
       {sessionQuery.trim()!==listRequest.query && <p className="session-list-count" role="status">검색어가 변경되었습니다. 검색을 눌러 목록에 적용하세요.</p>}
       {listError && <div ref={listErrorRef} tabIndex={-1} role="alert"><p>{listError.includes("시간이 초과") ? listError : listRequest.snapshot ? "목록이 변경되었거나 페이지를 불러오지 못했습니다. 처음부터 다시 조회하세요." : "목록을 불러오지 못했습니다."}</p><button type="button" onClick={()=>{listFocusPending.current=true;if(listRequest.snapshot)setListRequest({offset:0,query:listRequest.query});else setRefresh(n=>n+1);}}>{listRequest.snapshot ? "처음부터 다시 조회" : "다시 시도"}</button></div>}
       {listLoading && <p role="status">대화 목록을 불러오는 중…</p>}
-      {listPage && Number.isInteger(listPage.total) && <p ref={listResultRef} tabIndex={-1} className="session-list-count" role="status">{listRequest.query?<>‘{listRequest.query}’ 검색 결과</>:archived?"보관된 대화":"전체 대화"} {listPage.total}개{listPage.unreadable_count>0 && " · 읽을 수 없는 세션 "+listPage.unreadable_count+"개 제외"}</p>}
+      {listPage && Number.isInteger(listPage.total) && <p ref={listResultRef} tabIndex={-1} className="session-list-count" role="status">{listRequest.query?<>‘{listRequest.query}’ 검색 결과</>:archived?"보관된 대화":"전체 대화"} {listPage.total}개{(listRequest.offset>0 || listPage.next_offset!=null) && ` · ${Math.floor(listPage.offset/30)+1}페이지`}{listPage.unreadable_count>0 && " · 읽을 수 없는 세션 "+listPage.unreadable_count+"개 제외"}</p>}
       {listRequest.query && sessions.some(s=>!s.title) && <p className="session-list-count">검색 결과는 세션 ID로 표시됩니다. 선택하면 대화 제목과 내용을 확인할 수 있습니다.</p>}
       {!listLoading && !listError && listPage && sessions.length===0 && <p className="session-list-empty">{listRequest.query?"검색 결과가 없습니다. 검색어를 바꿔 보세요.":archived?"보관된 대화가 없습니다.":"아직 대화가 없습니다. 새 대화를 시작해 보세요."}</p>}
       <div className="session-list-items">{sessions.map(s=><div className="session" key={s.id}><button type="button" className="session-select" disabled={busy} aria-current={s.id===session?"page":undefined} onClick={()=>{if(archived)lifecycle(s,"restore");else{select(s.id);if(window.innerWidth<=700)closeMobileSessions();}}}><span>{s.title || "세션 ID · "+s.id}</span>{s.updated_at && !Number.isNaN(new Date(s.updated_at).getTime()) && <small>최근 변경 · {new Date(s.updated_at).toLocaleString("ko-KR",{dateStyle:"short",timeStyle:"short"})}</small>}</button>

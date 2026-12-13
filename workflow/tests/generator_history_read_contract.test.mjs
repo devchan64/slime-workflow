@@ -79,8 +79,8 @@ test('조회 중 이력을 접었다 다시 열어도 이전 버튼에 초점을
 });
 
 test('이력 요약의 손상된 항목은 제외하고 일부 확인 불가를 표시한다',async()=>{
- const source=readFileSync(new URL('../../gui/GeneratorHistory.jsx',import.meta.url),'utf8');
- const effect=source.slice(source.indexOf('  useEffect(()=>{\n    setSummaries({})'),source.indexOf('  async function perform('));
+ const source=readFileSync(new URL('../../gui/useHistorySummaries.js',import.meta.url),'utf8');
+ const effect=source.slice(source.indexOf('  useEffect(()=>{\n    setSummaries({})'),source.indexOf('  return {summaries,'));
  const good='2026-11-24_12-34-56-1234abcd',bad='2026-11-24_12-34-57-1234abcd';let summaries,notice='',cleanup;
  const context=vm.createContext({AbortController,untilAborted,page:{records:[{id:good},{id:bad}]},service:'service',useEffect:fn=>cleanup=fn(),setSummaries:value=>summaries=value,setSummaryVersion:()=>{},setSummaryNotice:value=>notice=value,setTimeout:()=>1,clearTimeout:()=>{},fetch:async()=>({ok:true,json:async()=>({summaries:{[good]:{width:1024},[bad]:[]}})})});
  vm.runInContext(effect,context);await new Promise(done=>setImmediate(done));
@@ -88,8 +88,8 @@ test('이력 요약의 손상된 항목은 제외하고 일부 확인 불가를 
 });
 
 test('이력 요약 조회가 종료된 뒤 늦은 응답은 카드에 반영되지 않는다',async()=>{
- const source=readFileSync(new URL('../../gui/GeneratorHistory.jsx',import.meta.url),'utf8');
- const effect=source.slice(source.indexOf('  useEffect(()=>{\n    setSummaries({})'),source.indexOf('  async function perform('));
+ const source=readFileSync(new URL('../../gui/useHistorySummaries.js',import.meta.url),'utf8');
+ const effect=source.slice(source.indexOf('  useEffect(()=>{\n    setSummaries({})'),source.indexOf('  return {summaries,'));
  const id='2026-11-24_12-34-56-1234abcd';let finish,cleanup,updates=0,notices=0;
  const context=vm.createContext({AbortController,untilAborted,page:{records:[{id}]},service:'service',useEffect:fn=>cleanup=fn(),setSummaries:()=>updates++,setSummaryVersion:()=>updates++,setSummaryNotice:()=>notices++,setTimeout:()=>1,clearTimeout:()=>{},fetch:()=>new Promise(resolve=>finish=resolve)});
  vm.runInContext(effect,context);cleanup();const initialUpdates=updates,initialNotices=notices;

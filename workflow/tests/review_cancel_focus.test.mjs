@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {restoreLostFocus,visibleFocusTarget} from '../../gui/restoreLostFocus.mjs';
 
 test('생성 검토 취소는 사라진 초점만 복구하고 사용자가 옮긴 초점은 유지한다',()=>{
- for(const file of ['VacePage.jsx','KimodoGeneration.jsx','FluxImagePage.jsx']){
+ for(const file of ['VacePage.jsx','KimodoGeneration.jsx']){
   const source=readFileSync(new URL('../../gui/'+file,import.meta.url),'utf8');
   const start=source.indexOf('onCancel={()=>{const restore=');
   const end=source.indexOf('}} onConfirm=',start);

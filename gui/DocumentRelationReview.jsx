@@ -1,4 +1,5 @@
 import React, {useState} from "react";
+import WriterWorkspaceHelp from "./WriterWorkspaceHelp.jsx";
 import {managementCommand} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
 
@@ -8,6 +9,7 @@ export default function DocumentRelationReview(){
   const [page,setPage]=useState(null), [offset,setOffset]=useState(0);
   const [error,setError]=useState(""), [busy,setBusy]=useState(false);
   async function run(nextOffset,action,id){
+    if(busy)return;
     setBusy(true);
     setError("");
     try {
@@ -19,9 +21,11 @@ export default function DocumentRelationReview(){
     finally{setBusy(false);}
   }
   return <section aria-label="세계관 규칙 관계 검토"><h2>세계관 규칙 관계 검토</h2>
-    <button disabled={busy} onClick={()=>run(0)}>검토 목록 조회</button>
-    {error && <p role="alert">{error}</p>}
-    {page?.items.length===0 && <p>검토 기록이 없습니다.</p>}
+    <button type="button" aria-disabled={busy} onClick={()=>run(0)}>검토 목록 조회</button>
+    {busy && <p role="status">검토 요청을 처리하고 목록을 조회하고 있습니다.</p>}
+    {error && <p role="alert">{error}{page && " 표시된 목록은 마지막 조회 결과입니다."}</p>}
+    {error.includes("문서 폴더") && <WriterWorkspaceHelp/>}
+    {!error && !busy && page?.items.length===0 && <p>검토 기록이 없습니다.</p>}
     {page?.items.map(row=><article key={row.id}>
       <h3>{row.path} · {row.line}행</h3>
       <p>{labels[row.status]} · {row.model}</p>

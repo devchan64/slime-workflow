@@ -178,6 +178,13 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
   resizeReviewViewport(currentFieldGame,currentMapCanvas);
   currentFieldScene.cameras.main.setOrigin(0,0).setZoom(currentViewSettings.scale*GAME_INTERNAL_RESOLUTION_SCALE).setScroll(-currentViewSettings.offsetX/currentViewSettings.scale,-currentViewSettings.offsetY/currentViewSettings.scale);
  }
+ function drawTemporaryBillboard(currentPreview,currentMapRecord,currentCenter,currentOptions){
+  if(!currentPreview)return;
+  const currentRecord={id:'review-temporary-billboard',kind:'decoration',textureKey:currentPreview.textureKey,position:{column:currentPreview.column,row:currentPreview.row},tileAnchor:'center',anchorX:.5,anchorY:1,displayHeight:currentPreview.displayHeight};
+  if(currentPreview.properties)Object.assign(currentRecord,currentPreview.properties,{billboardAnchorMode:'tile-intersection',shadowCoordinateVersion:2,shadowSizeVersion:2});
+  const currentPlacement=resolveFieldSceneryPlacement(currentRecord,currentCenter,currentOptions);
+  drawFieldSceneryObject(currentFieldScene,currentRecord,currentPlacement.screen,resolveFieldSceneryDepth(currentRecord,currentMapRecord,currentOptions),'safe-tower',{...currentOptions,shadowSurface:currentMapRecord});
+ }
 
  return {
   async exportWholeMapImage(currentGroundPoints){
@@ -253,10 +260,11 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
    for(const [currentGameTexture,currentCatalogKey] of Object.entries(currentNewGameKeys))if(!currentFieldScene.textures.exists(currentGameTexture))currentFieldScene.textures.addImage(currentGameTexture,currentNewImages[currentCatalogKey]);
    currentRenderSignature='';
   },
+  removeTemporaryTexture(currentTextureName){if(currentFieldScene.textures.exists(currentTextureName))currentFieldScene.textures.remove(currentTextureName);},
   render(currentFieldFrame,currentMapRecord,currentViewSettings){
    if(currentReviewDisposed)throw Error('맵 검수 화면이 닫혔습니다.');
    updateSharedReviewCamera(currentViewSettings);
-   const currentNextSignature=JSON.stringify([currentMapRecord.id,currentMapRecord.ambientTint,currentMapRecord.terrainEffects,currentFieldFrame.options.rotation,currentViewSettings.edges,currentViewSettings.tileEdges,currentViewSettings.blockedAreas,currentViewSettings.safe]);
+   const currentNextSignature=JSON.stringify([currentMapRecord.id,currentMapRecord.ambientTint,currentMapRecord.terrainEffects,currentFieldFrame.options.rotation,currentViewSettings.edges,currentViewSettings.tileEdges,currentViewSettings.blockedAreas,currentViewSettings.safe,currentViewSettings.temporaryBillboard]);
    if(currentNextSignature!==currentRenderSignature){
     for(const currentRenderObject of [...currentFieldScene.children.list])if(currentRenderObject.scene)currentRenderObject.destroy();
     currentFieldActorSignature='';currentFieldActorObjects=[];currentFieldWaypointObjects=[];
@@ -307,6 +315,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      if(!currentWaypointCell)throw Error('웨이포인트가 맵 범위를 벗어났습니다.');
      currentFieldWaypointObjects.push(drawWaypoint(currentFieldScene,currentConnectionRecord,currentWaypointCell.center.x,currentWaypointCell.center.y).setDepth(mapAnnotationDepth(currentMapRecord)));
     }
+    if(currentViewSettings.temporaryBillboard){const p=currentViewSettings.temporaryBillboard;const cell=currentFieldFrame.cells.find(c=>c.cell.column===p.column&&c.cell.row===p.row);if(!cell)throw Error('임시 빌보드 좌표가 맵 범위를 벗어났습니다.');drawTemporaryBillboard(p,currentMapRecord,cell.center,currentFieldFrame.options);}
     mountTerrainEffectLayer(currentFieldScene,currentMapRecord,currentCellPosition=>currentFieldFrame.cells.find(currentCellRecord=>currentCellRecord.cell.column===currentCellPosition.column&&currentCellRecord.cell.row===currentCellPosition.row)?.center);
     currentRenderSignature=currentNextSignature;
    }
@@ -324,7 +333,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
   readAppliedBuildingTextures(){return [...currentAppliedBuildingTextures].sort();},
   renderTown(currentMapRecord,currentViewSettings,currentProjectPosition){
    if(currentReviewDisposed)throw Error('맵 검수 화면이 닫혔습니다.');
-   const currentMapSignature=JSON.stringify([currentMapRecord.id,currentViewSettings.rotation,currentViewSettings.edges,currentViewSettings.tileEdges,currentViewSettings.blockedAreas]);
+   const currentMapSignature=JSON.stringify([currentMapRecord.id,currentViewSettings.rotation,currentViewSettings.edges,currentViewSettings.tileEdges,currentViewSettings.blockedAreas,currentViewSettings.temporaryBillboard]);
    const currentDepthPosition=currentCellPosition=>resolveFieldSurfaceDepth(currentCellPosition,currentMapRecord,{...FIELD_RENDER_METRICS,rotation:currentViewSettings.rotation});
    if(currentMapSignature!==currentTownMapSignature){
     for(const currentRenderObject of [...currentFieldScene.children.list])if(currentRenderObject.scene)currentRenderObject.destroy();
@@ -366,6 +375,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      const currentWaypointPoint=currentProjectPosition(currentConnectionRecord);
      currentTownWaypointObjects.push(drawWaypoint(currentFieldScene,currentConnectionRecord,currentWaypointPoint.x,currentWaypointPoint.y).setDepth(mapAnnotationDepth(currentMapRecord)));
     }
+    if(currentViewSettings.temporaryBillboard){const p=currentViewSettings.temporaryBillboard;drawTemporaryBillboard(p,currentMapRecord,currentProjectPosition(p),{...FIELD_RENDER_METRICS,tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,rotation:currentViewSettings.rotation});}
     currentTownMapSignature=currentMapSignature;
    }
    const currentActorSignature=JSON.stringify([currentViewSettings.character,currentViewSettings.characterCell,currentMapRecord.ambientTint]);

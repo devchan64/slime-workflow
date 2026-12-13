@@ -45,7 +45,7 @@ def normalize_field_surface_data(current_map_record):
 
 
 
-class UniqueMapSourceLoader(yaml.SafeLoader):
+class UniqueMapSourceLoader(getattr(yaml, 'CSafeLoader', yaml.SafeLoader)):
     def construct_mapping(self, node, deep=False):
         result_mapping_value = {}
         for source_key_node,source_value_node in node.value:

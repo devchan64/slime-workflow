@@ -7,6 +7,9 @@ test('대상과 모든 프레임의 범위·순서를 확인한다',()=>{
   assert.equal(error(value),'');
   assert.match(error({...value,target:[0,0,0,1]}),/대상 영역.*왼쪽/);
   assert.equal(issue({...value,target:[0,0,0,1]}).group,'target');
+  assert.deepEqual(issue({...value,target:[0,0,0,1]}).indices,[0,2]);
+  assert.deepEqual(issue({...value,target:[0,1,1,0]}).indices,[1,3]);
+  assert.deepEqual(issue({...value,target:[0,0,1.1,1]}).indices,[2]);
   const frames=value.frames.map(row=>[...row]);frames[2][0]='';
   assert.match(error({...value,frames}),/프레임 3.*왼쪽/);
   assert.equal(issue({...value,frames}).group,'frame:2');

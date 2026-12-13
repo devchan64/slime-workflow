@@ -1,3 +1,5 @@
+import {HistoryImage} from "./GeneratorHistory.jsx";
+import {useHistorySummaries} from "./useHistorySummaries.js";
 import HistoryCleanup from "./HistoryCleanup.jsx";
 import JobIdentifier from "./JobIdentifier.jsx";
 import JobStatus from "./JobStatus.jsx";
@@ -11,6 +13,12 @@ import {latestRequest} from "./latestRequest.mjs";
 import {validSourceHistoryPage} from "./sourceHistoryPage.mjs";
 import {orderHistorySources} from "./historySourceOrder.mjs";
 import {focusGeneratorRegion} from "./GeneratorSectionNavigation.jsx";
+
+function audioResultLabel(summary,unavailable){
+  if(summary?.audio_available===true)return "WAV 오디오 결과";
+  if(summary?.audio_available===false)return "오디오 결과 없음";
+  return summary || unavailable ? "오디오 확인 불가" : "오디오 확인 중";
+}
 
 export function HistoryPage({source, choose, session, initialJob="", label=source.service}) {
   const [selectedJob,setSelectedJob]=useState(initialJob);
@@ -32,6 +40,8 @@ export function HistoryPage({source, choose, session, initialJob="", label=sourc
   const mediaKind=source.result_kind;
   const writer=source.service==="writer-agent";
   const kimodo=source.service==="kimodo";
+  const hasMediaSummary=["flux","audio","video"].includes(mediaKind) || source.service==="minimax-h3-image";
+  const {summaries,summaryVersion,summaryNotice}=useHistorySummaries(source.service,hasMediaSummary ? page : null);
   const hasResult=source.result_path || mediaKind || writer || kimodo;
   function focusResult(){resultRef.current?.focus({preventScroll:true});resultRef.current?.scrollIntoView({block:"start",inline:"nearest"});}
   useEffect(()=>{if(selectedJob && (mediaKind || writer || kimodo) && resultTrigger.current && (document.activeElement===document.body || document.activeElement===resultTrigger.current))focusResult();},[selectedJob,mediaKind,writer,kimodo]);
@@ -74,9 +84,17 @@ export function HistoryPage({source, choose, session, initialJob="", label=sourc
         <p>{filter ? <>검색어 · <strong>{filter}</strong></> : "검색 조건 · 전체 이력"}</p>
         <p>전체 {page.total}건 · 조회 {page.records.length}건 · 확인 불가 {page.unavailable_count}건</p>
         <button type="button" onClick={()=>{searchRef.current?.focus({preventScroll:true});searchRef.current?.scrollIntoView({block:"center",inline:"nearest"});}}>검색 조건으로 이동</button>
+        {(page.offset>0 || page.next_offset!=null) && <nav className="ui-action-row" aria-label="생성 이력 페이지">
+          {page.offset>0 && <button disabled={query.trim()!==filter} aria-describedby={query.trim()!==filter ? filterChangedId : undefined} onClick={event=>load(Math.max(0,page.offset-10),page.snapshot,true,event.currentTarget)}>이전 이력</button>}
+          {page.next_offset!=null && <button disabled={query.trim()!==filter} aria-describedby={query.trim()!==filter ? filterChangedId : undefined} onClick={event=>load(page.next_offset,page.snapshot,true,event.currentTarget)}>다음 이력</button>}
+        </nav>}
         {page.records.length===0 && <div><p>{busy || error || query.trim()!==filter ? "마지막 조회에서 표시할 이력이 없었습니다." : filter ? "검색 조건에 맞는 이력이 없습니다." : "조회된 이력이 없습니다."}</p>{filter && <button type="button" onClick={event=>{setQuery("");load(0,undefined,true,event.currentTarget,"");}}>전체 이력 보기</button>}</div>}
         <div className="session-job-list source-history-list">{page.records.map(record=><article className="session-job" key={record.id}>
           <div className="session-job-heading"><JobIdentifier id={record.id} compact/><div className="source-history-recorded-status"><small>기록 상태</small><JobStatus state={record.recorded_status}/></div></div>
+          {mediaKind==="image" && !hasMediaSummary && <p>이미지는 결과 보기에서 확인하세요.</p>}
+          {hasMediaSummary && (mediaKind==="audio"
+            ? <p>{audioResultLabel(summaries[record.id],summaryNotice || !/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(record.id))}</p>
+            : <HistoryImage service={source.service} record={record} summary={summaries[record.id]} unavailable={Boolean(summaryNotice)} revision={summaryVersion}/>)}
           <div className="session-job-actions"><button type="button" aria-label={record.id+" 작업을 대화에 추가"} onClick={()=>choose(source.service+" 작업",record.id)}>대화에 추가</button>
             {hasResult && <>
               {kimodo && <a href={"/management/assistant/kimodo/?"+new URLSearchParams({restore:record.id,...(session?{session}:{})})}>입력 재사용</a>}
@@ -93,8 +111,7 @@ export function HistoryPage({source, choose, session, initialJob="", label=sourc
           <button onClick={()=>choose(source.service+" 생성 결과",selectedJob)}>이 결과를 대화 입력에 추가</button>}
       </MediaJobResult><button type="button" onClick={closeResult}>결과 닫기</button></div>}
       <p>{page.note}</p>
-      {page.offset>0 && <button disabled={query.trim()!==filter} aria-describedby={query.trim()!==filter ? filterChangedId : undefined} onClick={event=>load(Math.max(0,page.offset-10),page.snapshot,true,event.currentTarget)}>이전 이력</button>}
-      {page.next_offset!=null && <button disabled={query.trim()!==filter} aria-describedby={query.trim()!==filter ? filterChangedId : undefined} onClick={event=>load(page.next_offset,page.snapshot,true,event.currentTarget)}>다음 이력</button>}
+
     </>}
     {kimodo && (selectedJob ? <div ref={resultRef} tabIndex={-1} aria-label="선택한 이력 결과"><button type="button" onClick={closeResult}>결과 닫기</button><KimodoFrames key={selectedJob} id={selectedJob} choose={choose} onDeleted={cleaned}/><button type="button" onClick={closeResult}>결과 닫기</button></div> :
       <HistoryCleanup service="kimodo" onDeleted={cleaned}/>)}

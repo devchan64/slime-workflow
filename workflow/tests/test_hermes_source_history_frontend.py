@@ -19,10 +19,11 @@ class SourceHistoryFrontendTests(unittest.TestCase):
                 response=client.get('/management/assistant/history-services')
         self.assertEqual(response.status_code,200)
         rows={row['service']:row for row in response.json()}
-        for service in ('seamless-tile','floor-tile','qwen-21','music-minimax'):
+        for service in ('seamless-tile','floor-tile','qwen-21'):
             self.assertTrue(rows[service]['archived']);self.assertIn(rows[service]['result_kind'],('image','audio'))
-        for service in ('flux-seamless','flux-image','music-heartmula'):
+        for service in ('flux-seamless','flux-image','music-heartmula','music-minimax'):
             self.assertFalse(rows[service]['archived'])
+        self.assertEqual(rows['music-minimax']['result_kind'],'audio')
         self.assertTrue(rows['character-animation']['archived'])
         self.assertEqual(rows['character-animation']['result_kind'],'character')
         root=Path(__file__).resolve().parents[2]

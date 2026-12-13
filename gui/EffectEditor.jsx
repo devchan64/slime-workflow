@@ -1,3 +1,4 @@
+import RatioField from "./RatioField.jsx";
 import SnapshotStatus from "./SnapshotStatus.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 import ConversationLink from "./ConversationLink.jsx";
@@ -5,7 +6,7 @@ import {managementCommand,untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
 import {validEffectDetail,validWaypointFrames} from "./effectDetailValidation.mjs";
 import {restoreLostFocus} from "./restoreLostFocus.mjs";
-import {effectAlignmentBoundsIssue} from "./effectAlignmentBounds.mjs";
+import {checkAlignmentForSave} from "./effectAlignmentBounds.mjs";
 import RecoverableImage from "./RecoverableImage.jsx";
 import {validEffectList} from "./effectListValidation.mjs";
 import {initialMotionPlaying} from "./initialMotionPlaying.mjs";
@@ -42,8 +43,10 @@ export function AlignmentPreview({detail,values}){
     <label>정지 프레임<input type="range" min="0" max={values.frames.length-1} value={frame} disabled={play} aria-valuetext={`${frame+1} / ${values.frames.length} 프레임`} aria-describedby={frameHelpId}
       onChange={e=>setFrame(Number(e.target.value))}/></label>
     <small id={frameHelpId}>{play ? "재생을 멈추면 프레임을 선택할 수 있습니다." : `${frame+1} / ${values.frames.length} 프레임`}</small>
-    {detail.hostImage && <label><input type="checkbox" checked={host} onChange={e=>setHost(e.target.checked)}/>빌보드 표시</label>}
-    <label><input type="checkbox" checked={guides} onChange={e=>setGuides(e.target.checked)}/>영역 가이드</label>
+    <div className="ui-control-panel"><div className="ui-option-grid" role="group" aria-label="정렬 표시 옵션">
+      {detail.hostImage && <label><input type="checkbox" checked={host} onChange={e=>setHost(e.target.checked)}/>빌보드 표시</label>}
+      <label><input type="checkbox" checked={guides} onChange={e=>setGuides(e.target.checked)}/>영역 가이드</label>
+    </div></div>
     <canvas ref={canvas} tabIndex={-1} width="640" height="640" style={{width:"100%",maxWidth:640}} aria-label="정렬 미리보기" aria-busy={loading}/>
     <p role="status">{status}</p>
     <PreviewError error={error} retryButton={retryButton} onRetry={()=>{restoreFocus.current=document.activeElement===retryButton.current;retry(value=>value+1);}}/>
@@ -53,9 +56,17 @@ export function AlignmentPreview({detail,values}){
 const sides=["왼쪽","위쪽","오른쪽","아래쪽"];
 
 export function AlignmentRectangleInputs({row,group,helpId,error,errorId,onChange}){
-  const invalid=error?.group===group;
-  return sides.map((side,index)=><label key={side}>{side}<input type="number" required min="0" max="1" step="any" aria-invalid={invalid || undefined} aria-describedby={[helpId,invalid ? errorId : null].filter(Boolean).join(" ")} value={row[index]}
-    onChange={event=>onChange(row.map((value,position)=>index===position ? event.target.value : value))}/></label>);
+  const rangeId=useId();
+  return sides.map((side,index)=>{
+    const outOfRange=String(row[index]).trim()==="" || !Number.isFinite(Number(row[index])) || Number(row[index])<0 || Number(row[index])>1;
+    const saveIssue=error?.group===group && (!error.indices || error.indices.includes(index));
+    const hint=rangeId+"-"+index;
+    return <RatioField key={side} label={side} value={row[index]} invalid={outOfRange || saveIssue}
+      description={[helpId,outOfRange && hint,saveIssue && errorId].filter(Boolean).join(" ")}
+      onChange={next=>onChange(row.map((value,position)=>index===position ? next : value))}>
+      {outOfRange && <small id={hint}>0~1 사이의 수를 입력하세요.</small>}
+    </RatioField>;
+  });
 }
 
 export function WaypointPreview({detail}){
@@ -160,7 +171,7 @@ export function WaypointReplacement({detail,onSaved,onDirtyChange,onBusyChange,o
   }
   return <details ref={details} className="effect-waypoint-replacement" onToggle={event=>{if(!event.currentTarget.open)restoreFocus.current=false;}}><summary>웨이포인트 이펙트 교체{error ? " · 확인 필요" : busy ? " · 처리 중" : ""}</summary><fieldset disabled={busy}>
     <label>새 이펙트 JSON<textarea rows={10} value={source} aria-invalid={jsonError || undefined} aria-describedby={[helpId,jsonError ? errorId : null].filter(Boolean).join(" ")} onChange={e=>{sourceRevision.current++;setSource(e.target.value);setPending(null);setError("");setJsonError(false);}}/></label>
-    <p id={helpId}>JSON 형식으로 편집한 뒤 교체 내용을 확인하세요.</p>
+    <p id={helpId}>현재 이펙트의 JSON을 불러왔습니다. 교체할 이펙트에는 현재 ID와 다른 새 ID를 입력한 뒤 교체 내용을 확인하세요.</p>
     <button ref={reviewButton} type="button" onClick={review}>교체 내용 확인</button>
     {pending && <section><h3 ref={reviewHeading} tabIndex={-1}>{detail.document.id} → {pending.result.after.id}</h3>
       <p>이미지 · {pending.result.after.image}</p><p>애니메이션 · {pending.result.after.animation}</p>
@@ -170,7 +181,7 @@ export function WaypointReplacement({detail,onSaved,onDirtyChange,onBusyChange,o
   </fieldset>{busy && <p role="status">웨이포인트 요청을 처리하고 있습니다.</p>}</details>;
 }
 
-export function Alignment({detail,onDirtyChange,onBusyChange,onUncertain}){
+export function Alignment({detail,onDirtyChange,onBusyChange,onUncertain,onSaved}){
   const [values,setValues]=useState(detail.document.alignment);
   const [savedValues,setSavedValues]=useState(detail.document.alignment);
   const [revision,setRevision]=useState(detail.revision),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[saveError,setSaveError]=useState(false);
@@ -186,15 +197,21 @@ export function Alignment({detail,onDirtyChange,onBusyChange,onUncertain}){
     const row=key==="target"?values.target:values.frames[index];
     const group=key==="target" ? "target" : `frame:${index}`;
     return <AlignmentRectangleInputs row={row} group={group} helpId={coordinatesHelpId} error={inputError} errorId={inputErrorId} onChange={next=>{
-      if(!saveError)setMessage("");setInputError(previous=>previous?.group===group ? null : previous);setValues({...values,[key]:key==="target"?next:values.frames.map((v,j)=>index===j?next:v)});
+      const updated={...values,[key]:key==="target"?next:values.frames.map((v,j)=>index===j?next:v)};
+      if(!saveError)setMessage("");
+      if(inputError)setInputError(checkAlignmentForSave(updated).issue);
+      setValues(updated);
     }}/>;
   }
   async function save(event){
     event.preventDefault();if(submitting.current)return;
-    const alignment={...values,target:values.target.map(Number),alpha:Number(values.alpha),
-      frames:values.frames.map(row=>row.map(v=>Math.round(Number(v)*100)/100))};
-    const originalIssue=effectAlignmentBoundsIssue(values),roundedIssue=originalIssue ? null : effectAlignmentBoundsIssue(alignment);
-    if(originalIssue || roundedIssue){const issue=originalIssue || roundedIssue;if(!saveError)setMessage("");restoreInputFocus.current=document.activeElement===saveButton.current;setInputError({...issue,message:issue.message+(roundedIssue ? " 프레임 좌표는 소수 둘째 자리로 저장됩니다." : "")+" 저장하지 않았습니다."});return;}
+    const {alignment,issue}=checkAlignmentForSave(values);
+    if(issue){
+      if(!saveError)setMessage("");
+      restoreInputFocus.current=document.activeElement===saveButton.current;
+      setInputError(issue);
+      return;
+    }
     restoreSaveFocus.current=document.activeElement===saveButton.current;
     const controller=new AbortController();submitting.current=controller;let timedOut=false;
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
@@ -205,16 +222,23 @@ export function Alignment({detail,onDirtyChange,onBusyChange,onUncertain}){
       const result=await untilAborted(managementCommand("map-assets","effect-save",{id:detail.document.id,expectedRevision:revision,requestId,alignment},{signal:controller.signal}),controller.signal);
       if(submitting.current!==controller)return;
       if(!validEffectSaveResponse(result))throw new Error("저장 응답의 상태·리비전·세대를 확인할 수 없습니다.");
-      setRevision(result.revision);setValues(alignment);setSavedValues(alignment);setMessage(effectSaveNotice(result));
+      setRevision(result.revision);setValues(alignment);setSavedValues(alignment);
+      onSaved?.(alignment,result.revision);setMessage(effectSaveNotice(result));
     }catch(problem){if(submitting.current===controller && (!controller.signal.aborted || timedOut)){if(dispatched)onUncertain?.(detail.document.id,requestId);setSaveError(true);setMessage(effectSaveFailure(timedOut ? new Error("응답 시간이 초과됐습니다.") : problem,dispatched)+(requestId ? " · 요청 ID "+requestId : ""));}}
     finally{clearTimeout(timeout);if(submitting.current===controller){submitting.current=null;setBusy(false);}}
   }
   const alphaInvalid=String(values.alpha).trim()==="" || !Number.isFinite(Number(values.alpha)) || Number(values.alpha)<0 || Number(values.alpha)>1;
+  function changeAlpha(value){
+    if(!saveError)setMessage("");
+    setValues(previous=>({...previous,alpha:value}));
+  }
   return <form className="effect-alignment-form" onSubmit={save}><fieldset disabled={busy} aria-busy={busy} aria-describedby={[inputError && inputErrorId,busy && busyHelpId].filter(Boolean).join(" ") || undefined}><legend>공용 이펙트 정렬</legend>
-    <p id={coordinatesHelpId}>좌표는 0부터 1까지의 비율입니다. 왼쪽은 오른쪽보다, 위쪽은 아래쪽보다 작아야 합니다.</p>
+    <p id={coordinatesHelpId}>좌표는 0부터 1까지의 비율이며 방향키나 증감 버튼으로 0.01씩 조정합니다. 왼쪽은 오른쪽보다, 위쪽은 아래쪽보다 작아야 합니다.</p>
     {inputError && <p ref={inputErrorRef} tabIndex={-1} id={inputErrorId} role="alert">{inputError.message}</p>}
     <fieldset className="effect-rectangle"><legend>대상 영역</legend>{rectangle("target")}</fieldset>
-    <div><label>불투명도<input type="number" min="0" max="1" step="any" required aria-invalid={alphaInvalid || undefined} aria-describedby={alphaInvalid ? alphaErrorId : undefined} value={values.alpha} onChange={e=>{if(!saveError)setMessage("");setValues({...values,alpha:e.target.value});}}/></label>{alphaInvalid && <small id={alphaErrorId}>0~1 사이로 입력하세요.</small>}</div>
+    <RatioField label="불투명도" value={values.alpha} onChange={changeAlpha} invalid={alphaInvalid} description={alphaInvalid ? alphaErrorId : undefined}>
+      {alphaInvalid && <small id={alphaErrorId}>0~1 사이로 입력하세요.</small>}
+    </RatioField>
     {values.frames.map((_,index)=><fieldset className="effect-rectangle" key={index}><legend>{index+1}번 프레임</legend>{rectangle("frames",index)}</fieldset>)}
     <AlignmentPreview detail={detail} values={values}/><button ref={saveButton} type="submit">정렬 저장</button></fieldset>{busy && <p id={busyHelpId} role="status">이펙트 정렬을 저장 중입니다. 완료될 때까지 기다리세요.</p>}{message && <p ref={messageRef} tabIndex={-1} role={saveError ? "alert" : "status"}>{message}</p>}</form>;
 }
@@ -286,7 +310,9 @@ export default function EffectEditor(){
     {detail && <section><h2 ref={detailHeading} tabIndex={-1}>{detail.document.name}</h2><p>{detail.document.renderer} · {detail.document.frames}프레임</p><fieldset ref={detailFields} disabled={detailLoading || detailStale || detailMissing} aria-describedby={detailStale || detailMissing ? staleDetailId : undefined} style={{border:0,padding:0,margin:0}} aria-label="이펙트 상세와 편집">
       <RecoverableImage src={detail.sheetImage} name="이펙트 시트" maxHeight="none"/>
       {detail.hostImage && <RecoverableImage src={detail.hostImage} name="빌보드" maxHeight="none"/>}
-      {detail.document.renderer==="waypoint-animation"?<><WaypointPreview detail={detail}/><WaypointReplacement key={editorVersion} detail={detail} onDirtyChange={setDirty} onBusyChange={setEditorBusy} onUncertain={(id,requestId)=>setUncertainReplacements(items=>items.some(item=>item.requestId===requestId) ? items : [...items,{id,requestId}])} onSaved={id=>{if(document.activeElement===document.body)restorePickerFocus.current="list";setDirty(false);setEditorBusy(false);setBusy(true);setNotice("웨이포인트 교체 완료 · "+id);select(id);setDetail(null);reload(n=>n+1);}}/></>:<Alignment key={editorVersion} detail={detail} onDirtyChange={setDirty} onBusyChange={setEditorBusy} onUncertain={(id,requestId)=>setUncertainAlignments(items=>items.some(item=>item.requestId===requestId) ? items : [...items,{id,requestId}])}/>}
+      {detail.document.renderer==="waypoint-animation"?<><WaypointPreview detail={detail}/><WaypointReplacement key={editorVersion} detail={detail} onDirtyChange={setDirty} onBusyChange={setEditorBusy} onUncertain={(id,requestId)=>setUncertainReplacements(items=>items.some(item=>item.requestId===requestId) ? items : [...items,{id,requestId}])} onSaved={id=>{if(document.activeElement===document.body)restorePickerFocus.current="list";setDirty(false);setEditorBusy(false);setBusy(true);setNotice("웨이포인트 교체 완료 · "+id);select(id);setDetail(null);reload(n=>n+1);}}/></>:<Alignment key={editorVersion} detail={detail}
+        onSaved={(alignment,revision)=>setDetail(current=>({...current,revision,document:{...current.document,alignment}}))}
+        onDirtyChange={setDirty} onBusyChange={setEditorBusy} onUncertain={(id,requestId)=>setUncertainAlignments(items=>items.some(item=>item.requestId===requestId) ? items : [...items,{id,requestId}])}/>}
     </fieldset></section>}
     <SnapshotStatus/>
   </article>;

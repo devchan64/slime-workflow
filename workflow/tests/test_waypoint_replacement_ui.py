@@ -17,7 +17,7 @@ class WaypointReplacementUiTests(unittest.TestCase):
               process.stdout.write(server.renderToStaticMarkup(React.createElement(Form,{detail:{document:{id:'waypoint'},revision:'r'},onDirtyChange:()=>{},onBusyChange:()=>{},onSaved:()=>{}})));"""
             markup = subprocess.check_output(['node', '-e', script, str(bundle)], cwd=gui, text=True, env={**os.environ, 'NODE_PATH':str(gui/'node_modules')})
         identifier = re.search(r'<textarea[^>]*aria-describedby="([^"]+)"', markup).group(1)
-        self.assertIn(f'id="{identifier}">JSON 형식으로 편집한 뒤', markup)
+        self.assertIn(f'id="{identifier}">현재 이펙트의 JSON을 불러왔습니다.', markup)
         self.assertIn('<button type="button">교체 내용 확인</button>', markup)
 
     def test_preview_frame_controls_explain_playback_lock(self):
@@ -80,8 +80,9 @@ class WaypointReplacementUiTests(unittest.TestCase):
               const row=[0,0,1,1],detail={document:{alignment:{target:row,frames:Array(8).fill(row),alpha:2}},revision:'r'};
               process.stdout.write(server.renderToStaticMarkup(React.createElement(Form,{detail,onDirtyChange:()=>{},onBusyChange:()=>{}})));"""
             markup = subprocess.check_output(['node', '-e', script, str(bundle)], cwd=gui, text=True, env={**os.environ, 'NODE_PATH':str(gui/'node_modules')})
-        match = re.search(r'<label>불투명도<input[^>]*aria-invalid="true"[^>]*aria-describedby="([^"]+)"[^>]*/></label><small id="\1">0~1 사이로 입력하세요[.]</small>', markup)
+        match = re.search(r'<label>불투명도<input[^>]*aria-invalid="true"[^>]*aria-describedby="([^"]+)"[^>]*/></label>', markup)
         self.assertIsNotNone(match)
+        self.assertIn(f'<small id="{match.group(1)}">0~1 사이로 입력하세요.</small>', markup)
 
     def test_alignment_error_is_attached_only_to_affected_rectangle(self):
         gui = Path(__file__).resolve().parents[2] / 'gui'
@@ -89,12 +90,12 @@ class WaypointReplacementUiTests(unittest.TestCase):
             bundle = Path(directory) / 'effect.cjs'
             subprocess.run([str(gui/'node_modules/.bin/esbuild'), 'EffectEditor.jsx', '--bundle', '--platform=node', '--format=cjs', '--external:react', '--outfile='+str(bundle)], cwd=gui, check=True, capture_output=True)
             script = """const React=require('react'),server=require('react-dom/server'),Inputs=require(process.argv[1]).AlignmentRectangleInputs,e=React.createElement;
-              const props={row:[0,0,1,1],helpId:'help',errorId:'error',error:{group:'frame:1',message:'오류'},onChange:()=>{}};
+              const props={row:[0,0,1,1],helpId:'help',errorId:'error',error:{group:'frame:1',indices:[0,2],message:'오류'},onChange:()=>{}};
               process.stdout.write(server.renderToStaticMarkup(e(React.Fragment,null,e(Inputs,{...props,group:'target'}),e(Inputs,{...props,group:'frame:1'}))));"""
             markup = subprocess.check_output(['node', '-e', script, str(bundle)], cwd=gui, text=True, env={**os.environ, 'NODE_PATH':str(gui/'node_modules')})
-        self.assertEqual(markup.count('aria-invalid="true"'), 4)
-        self.assertEqual(markup.count('aria-describedby="help error"'), 4)
-        self.assertEqual(markup.count('aria-describedby="help"'), 4)
+        self.assertEqual(markup.count('aria-invalid="true"'), 2)
+        self.assertEqual(markup.count('aria-describedby="help error"'), 2)
+        self.assertEqual(markup.count('aria-describedby="help"'), 6)
 
 
 if __name__ == '__main__':

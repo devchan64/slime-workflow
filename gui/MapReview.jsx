@@ -15,10 +15,15 @@ export function MapDraftFileInput({cellDirty,error,onFile,inputRef}){
   }}/></label>{error && <p id="map-import-error" role="alert">{error}</p>}</>;
 }
 
-export function MapCoordinateInput({axis,value,onChange}){
+function invalidMapCoordinate(value,max){
+  return value.trim()==="" || !Number.isInteger(Number(value)) || Number(value)<0 || (max!==undefined && Number(value)>max);
+}
+
+export function MapCoordinateInput({axis,value,max,onChange,label,descriptionId}){
   const errorId=useId();
-  const invalid=value.trim()==="" || !Number.isInteger(Number(value)) || Number(value)<0;
-  return <div><label>셀 {axis} (0부터 시작)<input type="number" required min="0" step="1" value={value} aria-invalid={invalid || undefined} aria-describedby={invalid ? errorId : undefined} onChange={event=>onChange(event.target.value)}/></label>{invalid && <small id={errorId}>0 이상의 정수를 입력하세요.</small>}</div>;
+  const invalid=invalidMapCoordinate(value,max);
+  const hint=descriptionId || errorId;
+  return <div><label>{label || `셀 ${axis} (0부터 시작)`}<input type="number" required min="0" max={max} step="1" value={value} aria-invalid={invalid || undefined} aria-describedby={invalid ? hint : undefined} onChange={event=>onChange(event.target.value)}/></label>{invalid && <small id={hint}>{label || axis} 입력에는 {max===undefined ? "0 이상의 정수를 입력하세요." : `0~${max}의 정수를 입력하세요.`}</small>}</div>;
 }
 
 export function MapReviewNavigation({field,destination,onNavigate,saving,cellDirty,unsafeAutosave}){
@@ -47,13 +52,15 @@ export default function MapReview(){
   const title=field?"야외필드":"도시맵";
   usePageTitle(title+" 검수",false);
   const [cell,setCell]=useState(null),[reading,setReading]=useState(false);
-  const heightErrorId=useId();
+  const heightHelpId=useId();
   const [cellOriginal,setCellOriginal]=useState(null);
   const [source,setSource]=useState(null),[draft,setDraft]=useState(null),[preview,setPreview]=useState(null);
   const [past,setPast]=useState([]),[future,setFuture]=useState([]);
   const [texture,setTexture]=useState(""),[objectId,setObjectId]=useState("");
   const [cellColumn,setCellColumn]=useState("0"),[cellRow,setCellRow]=useState("0");
   const [editing,setEditing]=useState(false);
+  const [billboardFile,setBillboardFile]=useState(null),[billboardColumn,setBillboardColumn]=useState('0'),[billboardRow,setBillboardRow]=useState('0'),[billboardHeight,setBillboardHeight]=useState('160'),[billboardPreview,setBillboardPreview]=useState(false);
+  const [billboardProperties,setBillboardProperties]=useState('');
   const [wall,setWall]=useState("");
   const [floor,setFloor]=useState("");
   const [brush,setBrush]=useState("pan"),[strokeCount,setStrokeCount]=useState(0);
@@ -144,6 +151,7 @@ export default function MapReview(){
   },[draft,past,future,source]);
   useEffect(()=>{if(!draft)setImportError("");},[draft]);
   const placed=draft?.objects || [];
+  const sourceHeight=cell && source.terrain.elevations[cell.row][cell.column];
   const cellDirty=isMapCellDirty(cell,cellOriginal);
   const unsafeAutosave=Boolean(draft && (past.length || future.length) && storageFailed);
   useEffect(()=>{
@@ -200,7 +208,11 @@ export default function MapReview(){
       }
       setStorageFailed(true);setDraft(next);setPreview(result);
       setFeedback("검증 완료 · 변경 셀 "+result.cells+"개"+(Number.isInteger(result.objects) && result.objects>=0 ? " · 배치물 총 "+result.objects+"개" : "")+" · 도달 가능 "+result.reachable+"칸");
-    }catch(error){if(action==="brush")setBrushErrors(errors=>[...errors,mapBrushFailure(stroke,error)]);else setFeedback(requestErrorMessage(error));}
+    }catch(error){
+      if(action==="import")throw error;
+      if(action==="brush")setBrushErrors(errors=>[...errors,mapBrushFailure(stroke,error)]);
+      else setFeedback(requestErrorMessage(error));
+    }
     finally{setReading(false);}
   }
   async function save(event){
@@ -273,7 +285,8 @@ export default function MapReview(){
     }catch(error){feedbackFocusOrigin.current=focusAtStart;setFeedback(requestErrorMessage(error));requestAnimationFrame(()=>{if(document.activeElement===focusAtStart || document.activeElement===document.body)feedbackRef.current?.focus();});}
     finally{setReading(false);}
   }
-  const [ready,setReady]=useState(false),[feedback,setFeedback]=useState("");
+  const [mapSize,setMapSize]=useState(null),[feedback,setFeedback]=useState("");
+  const ready=Boolean(mapSize);
   useEffect(()=>{if(reading || !cellFocusOrigin.current)return;const origin=cellFocusOrigin.current;cellFocusOrigin.current=null;if(document.activeElement===origin || document.activeElement===document.body)cellFormRef.current?.focus({preventScroll:true});},[reading,cell]);
   useEffect(()=>{if(reading || !feedback || !feedbackFocusOrigin.current)return;const origin=feedbackFocusOrigin.current;feedbackFocusOrigin.current=null;if(document.activeElement===origin || document.activeElement===document.body)feedbackRef.current?.focus();},[reading,feedback]);
   useEffect(()=>{if(!reading && feedback && restorePreviewFocus.current){restorePreviewFocus.current=false;restoreLostFocus(document,feedbackRef.current);}},[reading,feedback]);
@@ -291,12 +304,12 @@ export default function MapReview(){
       timeoutStage=document.getElementById("status")?.textContent || "지도 초기화 중";
       controller.abort();
     });
-    setLoadError("");setReady(false);
+    setLoadError("");setMapSize(null);
     const url=new URL(location.href);
     url.searchParams.set("mapKind",field?"field":"town");
     history.replaceState(history.state,"",url);
-    untilAborted(import(new URL("/isloon-map-review/block-map-review.js",location.origin).href),controller.signal).then(()=>{
-      if(active)setReady(true);
+    untilAborted(import(new URL("/isloon-map-review/block-map-review.js",location.origin).href),controller.signal).then(({mapGridSize})=>{
+      if(active)setMapSize(mapGridSize);
     }).catch(error=>{if(active)setLoadError(timeoutStage ? "30초 동안 로딩 진행이 없어 중단했습니다. 마지막 단계 · "+timeoutStage : requestErrorMessage(error));}).finally(cancelDeadline);
     return ()=>{active=false;cancelDeadline();controller.abort();};
   },[field]);
@@ -370,6 +383,14 @@ export default function MapReview(){
     const brushPending=field && (window.mapReviewBrushActive || window.mapReviewBrushBusy || window.mapReviewBrushQueue?.length);
     if((cellDirty || unsafeAutosave || saving || brushPending) && event.button===0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey){event.preventDefault();setFeedback(saving ? "지도 저장 결과를 확인하는 중입니다." : brushPending ? "진행 중이거나 대기 중인 브러시 편집을 먼저 처리하세요. 셀 입력이 변경됐다면 취소한 뒤 다시 시도하세요." : cellDirty ? "변경한 셀 입력을 먼저 검증하거나 셀 입력 취소를 선택하세요." : "탭 임시저장을 확인하지 못했습니다. 이동 전 초안을 저장하거나 JSON으로 내려받으세요.");}
   }
+  const maxColumn=mapSize ? mapSize.columns-1 : undefined,maxRow=mapSize ? mapSize.rows-1 : undefined;
+  const coordinateErrors=[
+    invalidMapCoordinate(cellColumn,maxColumn) && "map-cell-column-error",
+    invalidMapCoordinate(cellRow,maxRow) && "map-cell-row-error"
+  ].filter(Boolean);
+  const height=Number(billboardHeight);
+  const invalidBillboardHeight=!Number.isInteger(height) || height<1 || height>1000;
+  const billboardReasons=[!billboardFile && "temporary-billboard-file-help",invalidMapCoordinate(billboardColumn,maxColumn) && "temporary-billboard-column-error",invalidMapCoordinate(billboardRow,maxRow) && "temporary-billboard-row-error",invalidBillboardHeight && "temporary-billboard-height-error"].filter(Boolean);
   return <article className="map-review"><ConversationLink/><MapReviewNavigation field={field} destination={destination} onNavigate={guardNavigation} saving={saving} cellDirty={cellDirty} unsafeAutosave={unsafeAutosave}/>
     <h1 id="map-title" tabIndex={-1}>{title} 검수</h1>
     {loadError && <section className="map-load-error" role="alert">
@@ -396,6 +417,17 @@ export default function MapReview(){
       <div className="ui-action-row"><button onClick={exportImage}>전체 맵 PNG 내보내기</button><a id="map-export-download" hidden>PNG 다운로드</a></div>
     </fieldset>
     <p role="status" id="status">{loadError ? "지도 검수 화면을 불러오지 못했습니다." : "지도를 불러오는 중입니다."}</p>
+    <details><summary>임시 빌보드 외형 검수</summary><fieldset disabled={!ready}><legend>임시 이미지 배치</legend>
+      <p>이미지는 현재 화면에서만 표시되며 맵·에셋 등록과 통행 판정에는 반영되지 않습니다.</p>
+      <label>투명 PNG 이미지<input type="file" accept="image/png" onChange={event=>setBillboardFile(event.target.files?.[0]||null)}/></label>
+      <MapCoordinateInput label="열" max={maxColumn} value={billboardColumn} onChange={setBillboardColumn} descriptionId="temporary-billboard-column-error"/>
+      <MapCoordinateInput label="행" max={maxRow} value={billboardRow} onChange={setBillboardRow} descriptionId="temporary-billboard-row-error"/>
+      <div><label>표시 높이<input type="number" required min="1" max="1000" step="1" aria-invalid={invalidBillboardHeight || undefined} aria-describedby={invalidBillboardHeight ? "temporary-billboard-height-error" : undefined} value={billboardHeight} onChange={event=>setBillboardHeight(event.target.value)}/></label>{invalidBillboardHeight && <small id="temporary-billboard-height-error">1~1000의 정수를 입력하세요.</small>}</div>
+      <label>공용 빌보드 속성 JSON (선택)<textarea value={billboardProperties} onChange={event=>setBillboardProperties(event.target.value)}/></label><p>앵커·점유·그림자 속성을 입력하면 임시 미리보기에만 반영합니다.</p>
+      {!billboardFile && <p id="temporary-billboard-file-help">임시 배치를 보려면 PNG 이미지를 선택하세요.</p>}
+      <button type="button" disabled={billboardReasons.length>0} aria-describedby={billboardReasons.join(" ") || undefined} onClick={()=>{if(!billboardColumn.trim()||!billboardRow.trim()||!billboardHeight.trim()){setFeedback('열·행·표시 높이를 입력하세요.');return;}const url=URL.createObjectURL(billboardFile),image=new Image();image.onload=()=>{URL.revokeObjectURL(url);try{window.mapReviewPreviewBillboard(image,Number(billboardColumn),Number(billboardRow),Number(billboardHeight),billboardProperties.trim()?JSON.parse(billboardProperties):null);setBillboardPreview(true);}catch(error){setFeedback(requestErrorMessage(error));}};image.onerror=()=>{URL.revokeObjectURL(url);setFeedback('이미지를 불러오지 못했습니다.');};image.src=url;}}>임시 배치 보기</button>
+      {billboardPreview && <button type="button" onClick={()=>{window.mapReviewPreviewBillboard(null);setBillboardPreview(false);}}>임시 배치 지우기</button>}
+    </fieldset></details>
     {feedback && <p ref={feedbackRef} className="map-review-feedback" role="status" tabIndex={-1}>{feedback}</p>}
     <MapBrushErrors errors={brushErrors} onDismiss={event=>{if(document.activeElement===event.currentTarget)document.getElementById("map-title")?.focus();setBrushErrors([]);}}/>
     {field && reading && <p id={saving ? "map-saving-status" : "map-reading-status"} role="status">{saving ? "지도 저장 결과를 확인하고 있습니다." : "지도 조회 또는 초안 처리를 진행하고 있습니다."}</p>}
@@ -406,17 +438,17 @@ export default function MapReview(){
       <button aria-describedby={["map-cell-selection-help",cellDirty && "map-cell-pending-reason"].filter(Boolean).join(" ")} onClick={()=>inspectCell()}>선택 셀 속성 조회</button>
       <form className="map-cell-inspect-form" onSubmit={event=>{event.preventDefault();inspectCell({column:Number(cellColumn),row:Number(cellRow)});}}>
         <div className="generator-settings-grid">
-        <MapCoordinateInput axis="열" value={cellColumn} onChange={setCellColumn}/>
-        <MapCoordinateInput axis="행" value={cellRow} onChange={setCellRow}/>
+        <MapCoordinateInput axis="열" max={maxColumn} descriptionId="map-cell-column-error" value={cellColumn} onChange={setCellColumn}/>
+        <MapCoordinateInput axis="행" max={maxRow} descriptionId="map-cell-row-error" value={cellRow} onChange={setCellRow}/>
         </div>
-        <button type="submit" aria-describedby={cellDirty ? "map-cell-pending-reason" : undefined}>입력한 셀 속성 조회</button>
+        <button type="submit" disabled={coordinateErrors.length>0} aria-describedby={[...coordinateErrors,cellDirty && "map-cell-pending-reason"].filter(Boolean).join(" ") || undefined}>입력한 셀 속성 조회</button>
         {cellDirty && <p id="map-cell-pending-reason">다른 초안 조작을 하려면 셀 입력을 먼저 검증하거나 취소하세요.</p>}
       </form>
-      {cell && <form ref={cellFormRef} className="map-cell-editor" tabIndex={-1} aria-label="선택 셀 편집" onSubmit={previewCell}><p>열 {cell.column} · 행 {cell.row} · {cell.tile} · 높이 {cell.height} · {cell.blocked?"이동 금지":"이동 가능"} · 배치물 {placed.filter(atCell).map(item=>item.id).join(", ") || "없음"}</p>
+      {cell && <form ref={cellFormRef} className="map-cell-editor" tabIndex={-1} aria-label="선택 셀 편집" onSubmit={previewCell}><p>현재 지도 · 열 {cell.column} · 행 {cell.row} · {cellOriginal.tile} · 높이 {cellOriginal.height}{cellOriginal.height!==sourceHeight && ` (원본 ${sourceHeight})`} · {cellOriginal.blocked?"이동 금지":"이동 가능"} · 배치물 {placed.filter(atCell).map(item=>item.id).join(", ") || "없음"}</p>
         <div className="generator-settings-grid">
         <label>지형<select value={cell.tile} onChange={e=>editCell("tile",e.target.value)}>
           {Object.entries(source.codes).map(([code,name])=><option key={code} value={code}>{name} · {code}</option>)}</select></label>
-        <div><label>높이<input type="number" required min="0" max="20" step="1" value={cell.height} aria-invalid={invalidMapCellHeight(cell.height) || undefined} aria-describedby={invalidMapCellHeight(cell.height) ? heightErrorId : undefined} onChange={e=>editCell("height",e.target.value)}/></label>{invalidMapCellHeight(cell.height) && <small id={heightErrorId}>0~20의 정수를 입력하세요.</small>}</div>
+        <div><label>높이<input type="number" required min="0" max="20" step="1" value={cell.height} aria-invalid={invalidMapCellHeight(cell.height) || undefined} aria-describedby={heightHelpId} onChange={e=>editCell("height",e.target.value)}/></label><small id={heightHelpId}>{invalidMapCellHeight(cell.height) ? "0~20의 정수를 입력하세요." : "높이 0~20 · 1단계씩 조정"}</small></div>
         </div>
         <label><input type="checkbox" checked={cell.blocked} onChange={e=>editCell("blocked",e.target.checked)}/>이동 금지</label>
         {cellDirty && <p role="status">이 셀 입력은 검증 전이라 초안 자동 보관과 JSON 다운로드에 포함되지 않습니다.</p>}
@@ -460,7 +492,9 @@ export default function MapReview(){
       {preview && <ActionButton reasons={[mapDraftSaveReason(preview)]} onClick={save}>검증된 초안 저장</ActionButton>}
     </fieldset>}
     <p id="map-keyboard-help">지도에 초점을 둔 뒤 방향키로 화면 이동, Shift+방향키로 캐릭터 이동, +·−로 확대·축소, 0으로 전체 보기를 사용할 수 있습니다.{field && " 셀은 위의 열·행 입력으로도 조회할 수 있습니다."}</p>
-    <canvas id="map" className="map-review-canvas" width="768" height="576" tabIndex="0" aria-label={title+" 지도"} aria-describedby="map-keyboard-help" style={{width:"100%",aspectRatio:"4/3",touchAction:"none"}}/>
+    <div className="map-review-viewport">
+      <canvas id="map" className="map-review-canvas" width="768" height="576" tabIndex="0" aria-label={title+" 지도"} aria-describedby="map-keyboard-help"/>
+    </div>
     {[["tile","지형 타일"],["building","건물 스프라이트"],["billboard","빌보드"],["structure","결계·경비 구조물"]].map(([id,label])=>
       <details key={id}><summary>{label} 원본</summary><div id={"applied-"+id+"-list"}/></details>)}
   </article>;

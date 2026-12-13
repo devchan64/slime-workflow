@@ -1,3 +1,5 @@
+import {spriteFrameInputs} from "./spriteGridValidation.mjs";
+
 export default (currentFrameRows,currentTargetMode,currentTargetText,currentEditMode,currentLeftMargin,currentTopMargin,currentRightMargin,currentBottomMargin,currentAnchorX,currentAnchorY)=>{
  const currentOriginalRows=Array.isArray(currentFrameRows)?currentFrameRows:currentFrameRows?.data;
  try{
@@ -26,6 +28,11 @@ export default (currentFrameRows,currentTargetMode,currentTargetText,currentEdit
     currentFrameRow[2]-=currentLeftMargin+currentRightMargin;currentFrameRow[3]-=currentTopMargin+currentBottomMargin;
     currentFrameRow[4]-=currentLeftMargin;currentFrameRow[5]-=currentTopMargin;
    }else{currentFrameRow[4]=currentAnchorX;currentFrameRow[5]=currentAnchorY;}
+   if(currentEditMode==='크롭'){
+    const [x,y]=currentFrameRow;
+    const {min,max}=spriteFrameInputs.x;
+    if(x<min || x>max || y<min || y>max)throw Error(`${currentFrameIndex+1}번 프레임의 크롭 좌표가 허용 범위를 벗어납니다. 전체 적용을 취소했습니다.`);
+   }
    if(currentFrameRow[2]<=0||currentFrameRow[3]<=0||currentFrameRow[4]<0||currentFrameRow[5]<0||currentFrameRow[4]>=currentFrameRow[2]||currentFrameRow[5]>=currentFrameRow[3])throw Error(`${currentFrameIndex+1}번 프레임의 크롭 크기 또는 앵커가 범위를 벗어납니다. 전체 적용을 취소했습니다.`);
   }
   return [{...(!Array.isArray(currentFrameRows)?currentFrameRows:{}),data:currentEditedRows},`${currentTargetIndices.size}개 프레임에 ${currentEditMode} 적용 · 미저장 편집입니다.`];

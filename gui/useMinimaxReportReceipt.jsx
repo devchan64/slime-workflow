@@ -74,7 +74,7 @@ export function PreparedMinimaxForm({form,label,onOpenForm,receipt}){
     <div className="prepared-minimax-heading">
       <div><strong>MiniMax {label} 접수폼</strong>
         <small>버전 {form.revision} · {formStateLabel(form.state,form.receipt_state)}</small></div>
-      {onOpenForm && <button type="button" onClick={()=>onOpenForm(form.form_id)}>접수폼 열기</button>}
+      {onOpenForm && <button type="button" onClick={event=>onOpenForm(form.form_id,event.currentTarget)}>접수폼 열기</button>}
     </div>
     <MinimaxReportStatus receipt={receipt} formId={form.form_id}/>
   </div>;

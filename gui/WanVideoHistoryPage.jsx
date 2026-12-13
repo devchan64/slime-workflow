@@ -1,5 +1,6 @@
+import HistoryServiceSelect from "./HistoryServiceSelect.jsx";
 import InvalidHistoryJobNotice from './InvalidHistoryJobNotice.jsx';
-import WanHistoryNavigation,{wanHistoryUrl} from "./WanHistoryNavigation.jsx";
+import WanHistoryNavigation,{WAN_HISTORY_SERVICES,wanHistoryUrl} from "./WanHistoryNavigation.jsx";
 import VaceHistoryPage from "./VaceHistoryPage.jsx";
 import FunControlHistoryPage from "./FunControlHistoryPage.jsx";
 import AnimateHistoryPage from "./AnimateHistoryPage.jsx";
@@ -10,7 +11,7 @@ import {validVideoJobId} from './videoJobId.mjs';
 
 const service='wan22-i2v';
 export function wanVideoHistoryUrl(session,id){return wanHistoryUrl(service,session,id);}
-export default function WanVideoHistoryPage(){const requested=new URLSearchParams(location.search).get('service')||service;const pages={'wan22-i2v':WanI2VHistoryPage,'wan22-vace':VaceHistoryPage,'wan22-fun-control':FunControlHistoryPage,'wan22-animate2':AnimateHistoryPage};const Page=Object.hasOwn(pages,requested) ? pages[requested] : null;return Page ? <Page key={requested}/> : <article><h1>Wan 영상 생성이력</h1><p role="alert">지원하지 않는 생성기입니다.</p></article>;}
+export default function WanVideoHistoryPage(){const params=new URLSearchParams(location.search),requested=params.get('service')||service;const pages={'wan22-i2v':WanI2VHistoryPage,'wan22-vace':VaceHistoryPage,'wan22-fun-control':FunControlHistoryPage,'wan22-animate2':AnimateHistoryPage};const Page=Object.hasOwn(pages,requested) ? pages[requested] : null;return Page ? <Page key={requested}/> : <article><h1>Wan 영상 생성이력</h1><HistoryServiceSelect service="" options={Object.entries(WAN_HISTORY_SERVICES)} urlForService={id=>wanHistoryUrl(id,params.get("session"))}/></article>;}
 export function WanI2VHistoryPage(){
  const q=new URLSearchParams(location.search),session=q.get('session')||'';
  const [job,setJob]=useState(validVideoJobId(q.get('job'))?q.get('job'):''),[revision,setRevision]=useState(0),[notice,setNotice]=useState('');const historyRef=useRef(null),resultRef=useRef(null);

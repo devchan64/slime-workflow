@@ -27,6 +27,25 @@ class MapLayoutEditorTests(unittest.TestCase):
           assert.equal(validMapDraftPreview(preview),true);"""
         subprocess.run(['node','--input-type=module','-e',script],input=json.dumps({'source':source,'preview':preview}),cwd=root,check=True,capture_output=True,text=True)
 
+    def test_preview_counts_only_cells_different_from_source(self):
+        unchanged={'column':2,'row':2,'tile':'K','height':0,'blocked':False}
+        with patch.object(map_editor,'read_map_editor_billboard_identifiers',return_value=set()):
+            for cells,expected in [([unchanged],0),([unchanged,*self.current_input_payload['cells']],1)]:
+                with self.subTest(cells=cells):
+                    _,preview=map_editor.validate_map_editor_changes({**self.current_input_payload,'cells':cells})
+                    self.assertEqual(preview['cells'],expected)
+
+    def test_load_converts_compact_heights_without_rewriting_source(self):
+        current_surface_path = self.current_source_paths[1]
+        current_surface_document = yaml.safe_load(current_surface_path.read_text())
+        current_surface_document['data']['elevations'] = ['090', '200', '010']
+        current_source_text = yaml.safe_dump(current_surface_document)
+        current_surface_path.write_text(current_source_text)
+        with patch.object(map_editor, 'read_map_editor_billboard_identifiers', return_value=set()), patch.object(map_editor, 'map_wall_tile_records', return_value={}):
+            current_editor_document = map_editor.load_map_editor_document({'map': 'sample'})
+        self.assertEqual(current_editor_document['terrain']['elevations'], [[0, 9, 0], [2, 0, 0], [0, 1, 0]])
+        self.assertEqual(current_surface_path.read_text(), current_source_text)
+
     def setUp(self):
         self.current_temp_root=tempfile.TemporaryDirectory();self.addCleanup(self.current_temp_root.cleanup)
         self.current_asset_root=Path(self.current_temp_root.name)/'slime-assets'

@@ -251,7 +251,7 @@ export default function ModelBackupCompare({requestedSelection}) {
     <p>크기와 수정 시각을 비교합니다. 내용의 해시 검증은 별도로 필요합니다. 진행 중인 백업은 결과에 반영될 수 있습니다.</p>
     {error && <p role="alert">{error}</p>}
     {modelsError && <p role="alert">{modelsError}{models.length > 0 && ' 아래 목록은 마지막 조회 결과입니다.'}</p>}
-    {backupError && <p role="status">{backupError} 로컬 모델 목록과 메타정보는 조회할 수 있습니다.</p>}
+    {backupError && <p role="status">{backupError} <code>.local/hermes/model-backup.json</code>의 <code>local_mount_path</code>에 공유 폴더가 연결되면 ‘모델과 백업 목록 새로고침’을 누르세요. 로컬 모델의 메타정보는 조회할 수 있습니다.</p>}
     <button type="button" aria-disabled={modelsLoading || busy} aria-describedby={modelsLoading ? modelsLoadingId : busy ? busyId : undefined} onClick={() => {if (modelsRequestInFlight.current || busy) return; modelsRequestInFlight.current = true; setError(''); setModelsRevision(value => value + 1);}}>{modelsLoading ? '모델 목록 조회 중…' : '모델과 백업 목록 새로고침'}</button>
     {modelsLoading && <p id={modelsLoadingId} role="status">모델과 백업 목록을 확인하고 있습니다.{models.length > 0 && ' 아래는 마지막 조회 결과입니다.'}</p>}
     {(modelsLoading || modelsError) && (comparison || metadata) && <p role="status">비교·메타정보는 마지막으로 확인한 결과입니다. 모델 목록 확인 후 다시 조회하세요.</p>}
@@ -290,7 +290,7 @@ export default function ModelBackupCompare({requestedSelection}) {
     <button type="button" onClick={() => beginRequest('backup-sync')} disabled={Boolean(syncReason)} aria-describedby={reasonDescription(syncReason)}>선택한 모델 백업</button>
     </div>
     {actionReasons.map((reason,index)=><p key={reason} id={`${actionReasonId}-${index}`}>{reason}</p>)}
-    {target === 'snapshot_manifest' && <p>자체 무결성은 크기·시간 비교를 지원하지 않습니다. SHA-256 검증을 시작하세요.</p>}
+    {target === 'snapshot_manifest' && !verifyReason && <p>스냅샷의 파일을 확인하려면 SHA-256 검증을 시작하세요.</p>}
     {!selected && <p>모델 목록을 불러온 뒤 디렉터리를 선택하세요. 목록 조회에 실패했다면 백업 연결을 확인하고 페이지를 다시 여세요.</p>}
     {busy && <p id={busyId} role="status">요청을 처리하고 있습니다. 완료된 뒤 다시 선택할 수 있습니다.</p>}
     {pendingRequest && <div role="status"><p>{pendingRequest.model || pendingRequest.payload.model} 접수 확인 필요 · {pendingRequest.payload.job_id || pendingRequest.payload.request_id}</p>

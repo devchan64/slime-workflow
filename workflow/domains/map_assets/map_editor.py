@@ -82,7 +82,9 @@ def load_map_editor_document(current_request_payload):
     current_asset_root,current_source_paths,current_documents,current_source_bytes,current_revision_hash=read_map_editor_snapshot(current_request_payload['map'])
     current_render_record=load_registered_map_review(current_request_payload['map'])
     current_render_record['terrainCodes']=read_map_editor_source_data(current_asset_root,'field_tiles/codes.yaml')
-    return {'map':current_request_payload['map'],'revision':current_revision_hash,'tiles':current_documents[0]['data'],'terrain':current_documents[1]['data'],'render':current_render_record,'textures':sorted(read_map_editor_billboard_identifiers(current_asset_root)),'codes':current_render_record['terrainCodes'],
+    current_terrain_data=current_documents[1]['data']
+    normalize_field_surface_data(current_terrain_data)
+    return {'map':current_request_payload['map'],'revision':current_revision_hash,'tiles':current_documents[0]['data'],'terrain':current_terrain_data,'render':current_render_record,'textures':sorted(read_map_editor_billboard_identifiers(current_asset_root)),'codes':current_render_record['terrainCodes'],
             'wall_tiles':list(map_wall_tile_records()),
             'blocked_tile_codes':[code for code,name in current_render_record['terrainCodes'].items() if name in MAP_BLOCKED_TERRAIN_NAMES]}
 
@@ -100,6 +102,7 @@ def validate_map_editor_changes(current_request_payload):
     current_changed_cells=current_request_payload['cells']
     if not isinstance(current_changed_cells,list) or len(current_changed_cells)>current_column_count*current_row_count:raise ValueError('셀 변경 목록 오류')
     current_seen_positions=set();current_blocked_positions={tuple(current_position) for current_position in current_terrain_data['blocked']}
+    changed_cell_count=0
     for current_cell_record in current_changed_cells:
         if not isinstance(current_cell_record,dict) or set(current_cell_record) not in ({'column','row','tile','height','blocked'},{'column','row','tile','height','blocked','wall'}):raise ValueError('셀 변경 필드 오류')
         current_cell_column=current_cell_record['column'];current_cell_row=current_cell_record['row']
@@ -109,7 +112,15 @@ def validate_map_editor_changes(current_request_payload):
         current_seen_positions.add(current_cell_position)
         if current_cell_record['tile'] not in current_allowed_codes or type(current_cell_record['height']) is not int or not 0<=current_cell_record['height']<=20 or type(current_cell_record['blocked']) is not bool:raise ValueError('타일·고도(0~20)·통행 차단 값 오류')
         if current_allowed_codes[current_cell_record['tile']] in MAP_BLOCKED_TERRAIN_NAMES and not current_cell_record['blocked']:raise ValueError('물·벽·바위 등 차단 타일은 통행 차단을 켜세요.')
-        if 'wall' in current_cell_record:
+        position={'column':current_cell_column,'row':current_cell_row}
+        wall_changed=('wall' in current_cell_record and
+                      {'position':position,'textureKey':current_cell_record['wall']} not in current_tile_data.get('cliffOverrides',[]))
+        if (current_tile_data['rows'][current_cell_row][current_cell_column]!=current_cell_record['tile']
+                or current_terrain_data['elevations'][current_cell_row][current_cell_column]!=current_cell_record['height']
+                or (current_cell_position in current_blocked_positions)!=current_cell_record['blocked']
+                or wall_changed):
+            changed_cell_count+=1
+        if wall_changed:
             current_wall_records=[current_wall_record for current_wall_record in current_tile_data.get('cliffOverrides',[]) if current_wall_record['position']!={'column':current_cell_column,'row':current_cell_row}]
             current_wall_records.append({'position':{'column':current_cell_column,'row':current_cell_row},'textureKey':current_cell_record['wall']})
             current_tile_data['cliffOverrides']=current_wall_records
@@ -169,7 +180,7 @@ def validate_map_editor_changes(current_request_payload):
     current_walkable_count=current_column_count*current_row_count-len(current_blocked_positions)
     if len(current_reachable_cells)!=current_walkable_count:raise ValueError(f'고립된 통행 셀 {current_walkable_count-len(current_reachable_cells)}칸이 있습니다.')
     current_documents_changed=any(current_document!=yaml.safe_load(current_source_bytes[current_source_path]) for current_source_path,current_document in zip(current_source_paths,current_documents))
-    current_preview_result={'changed':current_documents_changed,'render':current_render_record,'reachable':len(current_reachable_cells),'objects':len(current_object_records),'cells':len(current_changed_cells)}
+    current_preview_result={'changed':current_documents_changed,'render':current_render_record,'reachable':len(current_reachable_cells),'objects':len(current_object_records),'cells':changed_cell_count}
     return (current_asset_root,current_source_paths,current_documents,current_source_bytes),current_preview_result
 
 

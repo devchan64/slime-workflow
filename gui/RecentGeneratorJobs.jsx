@@ -1,3 +1,4 @@
+import WriterWorkspaceHelp from "./WriterWorkspaceHelp.jsx";
 import React,{useEffect,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import JobIdentifier from "./JobIdentifier.jsx";
@@ -101,7 +102,7 @@ export default function RecentGeneratorJobs({session,filters,filterSummary,revis
     <p>세션 외 작업도 포함 · 생성기별 최근 10건 중 최대 20건 · 기록 상태 기준{checked && ' · 조회 '+checked.toLocaleString('ko-KR')}</p>
     {loading && <p role="status">최근 작업 조회 중…{checked && " 아래에는 이전 조회 결과가 표시됩니다."}</p>}
     {listUnavailable && checked && <p role="status">최근 작업을 조회하지 못해 이전 결과를 표시합니다. 최근 작업 새로고침으로 다시 확인하세요.</p>}
-    {errors.length>0 && <div>{!(listUnavailable && checked) && <p role="status">{listUnavailable ? "최근 작업을 확인하지 못했습니다" : "일부 이력을 확인하지 못했습니다"} · {errors.length}곳</p>}<details open={errorsOpen} onToggle={event=>setErrorsOpen(event.currentTarget.open)}><summary>조회 실패 원인과 조치</summary><p>문제를 확인한 뒤 최근 작업을 새로고침하세요.</p><ul>{errors.map(({service,reason},index)=><li key={service+"/"+index}>{service} · {reason}{service==='writer-agent' && reason.includes('문서 폴더') && <> 운영자에게 <code>.local/writer-agent/workspace.yaml</code>의 문서 폴더 설정과 접근 권한 확인을 요청하세요.</>}</li>)}</ul></details></div>}
+    {errors.length>0 && <div>{!(listUnavailable && checked) && <p role="status">{listUnavailable ? "최근 작업을 확인하지 못했습니다" : "일부 이력을 확인하지 못했습니다"} · {errors.length}곳</p>}<details open={errorsOpen} onToggle={event=>setErrorsOpen(event.currentTarget.open)}><summary>조회 실패 원인과 조치</summary><p>문제를 확인한 뒤 최근 작업을 새로고침하세요.</p><ul>{errors.map(({service,reason},index)=><li key={service+"/"+index}>{service} · {reason}{service==='writer-agent' && reason.includes('문서 폴더') && <WriterWorkspaceHelp/>}</li>)}</ul></details></div>}
     {!loading && !matching.length && !listUnavailable && <p>{errors.length ? "확인된 이력에는 조건에 맞는 최근 작업이 없습니다. 조회하지 못한 이력은 포함되지 않았습니다." : "조건에 맞는 최근 작업이 없습니다."}</p>}
     <div className="session-job-list">{matching.slice(currentPage*pageSize,(currentPage+1)*pageSize).map(({source,record})=><article className="session-job" key={source.service+'/'+record.id}>
       <div className="session-job-heading"><strong>{source.service}</strong><span>기록 · {sessionQueueStateLabel(labels,record.recorded_status)}</span></div>

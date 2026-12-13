@@ -1,3 +1,4 @@
+import BillboardCandidatePreview from './BillboardCandidatePreview.jsx';
 import SnapshotStatus from "./SnapshotStatus.jsx";
 import BillboardLifecycle from "./BillboardLifecycle.jsx";
 import BillboardRegistration from "./BillboardRegistration.jsx";
@@ -56,7 +57,8 @@ export default function BillboardCatalog({choose}){
   }
   function movePage(offset,event){restoreSearchFocus.current=document.activeElement===event.currentTarget;setRequest({...request,offset});}
   function closeDetail(){
-    const epoch=++focusEpoch.current,target=triggerRef.current;
+    const epoch=++focusEpoch.current;
+    const target=resultsRef.current?.querySelector('button[aria-pressed="true"]') ?? triggerRef.current;
     select(null);
     requestAnimationFrame(()=>{if(epoch!==focusEpoch.current)return;if(!restoreLostFocus(document,target))restoreLostFocus(document,searchRef.current);});
   }
@@ -70,8 +72,10 @@ export default function BillboardCatalog({choose}){
     focusEpoch.current++;triggerRef.current=event.currentTarget;
     if(selected?.id===id)detailRef.current?.focus();else select(asset);
   }
-  const DetailHeading=choose ? "h3" : "h2";
-  return <section className={"billboard-catalog"+(!choose ? " billboard-standalone" : "")}>{!choose && <ConversationLink/>}{choose ? <h2>공용 빌보드 에셋</h2> : <h1>공용 빌보드 에셋</h1>}
+  const CatalogHeading=choose ? "h3" : "h1";
+  const SectionHeading=choose ? "h4" : "h2";
+  return <section className={"billboard-catalog"+(!choose ? " billboard-standalone" : "")}>{!choose && <ConversationLink/>}<CatalogHeading>공용 빌보드 에셋</CatalogHeading>
+    {!choose && <BillboardCandidatePreview/>}
     <fieldset disabled={locked} style={{border:0,padding:0,margin:0}}><BillboardRegistration onSaved={()=>setRequest({...request,offset:0})}/></fieldset>
     {editingProperties && <p id={editingReasonId} role="status">공용 속성 편집 중입니다. 다른 에셋을 열거나 검색하려면 편집을 취소하거나 저장하세요.</p>}
     {lifecycleActive && <p id={lifecycleReasonId} role="status">원본 축소 또는 폐기를 검토 중입니다. 다른 에셋을 열거나 검색하려면 검토를 취소하거나 완료하세요.</p>}
@@ -87,12 +91,12 @@ export default function BillboardCatalog({choose}){
     {uncertainNotices.map(warning=><div key={warning.texture+"/"+warning.requestId}><p role="alert">{warning.texture} · {warning.message}</p><button type="button" aria-label={"확인 안내 닫기 · "+warning.texture+" · 접수 "+warning.requestId} onClick={event=>{const focused=document.activeElement===event.currentTarget;setUncertainNotices(previous=>previous.filter(item=>item!==warning));if(focused)requestAnimationFrame(()=>restoreLostFocus(document,searchRef.current?.disabled ? detailRef.current : searchRef.current));}}>확인 안내 닫기</button></div>)}
     {error && <p ref={errorRef} tabIndex={-1} role="alert">{error}</p>}
     {page && pageReason && (page.offset>0 || page.next_offset!=null) && <p id={pageReasonId}>{pageReason}</p>}
-    {page && <><div ref={resultsRef} tabIndex={-1} aria-label="빌보드 검색 결과"><h2>검색 결과</h2><p aria-live="polite">{page.total}종{page.items.length ? " · "+(page.offset+1)+"–"+(page.offset+page.items.length)+"번째" : ""}</p>
+    {page && <><div ref={resultsRef} tabIndex={-1} aria-label="빌보드 검색 결과"><SectionHeading className="billboard-section-heading">검색 결과</SectionHeading><p aria-live="polite">{page.total}종{page.items.length ? " · "+(page.offset+1)+"–"+(page.offset+page.items.length)+"번째" : ""}</p>
       <CardGallery label="빌보드" items={page.items.map(asset=>({id:asset.id,label:asset.name,description:billboardCategoryLabel(categories,asset.category)}))} selected={selected?.id} imageUrl={item=>imageUrl(item.id)+"?r="+imageRevision} onSelect={selectAsset} external={{emptyMessage:emptyResults,disabledItem:item=>loading || (locked && selected?.id!==item.id),disabledReasonId:[locked && lockDescription,loading && loadingId].filter(Boolean).join(" ") || undefined,focusFallback:searchRef}}/>
     </div>
       {page.offset>0 && <button type="button" disabled={filtersChanged || resultsStale || loading || locked} aria-describedby={[lockDescription,pageReason && pageReasonId].filter(Boolean).join(" ") || undefined} onClick={event=>movePage(Math.max(0,page.offset-page.limit),event)}>이전 페이지</button>}
       {page.next_offset!=null && <button type="button" disabled={filtersChanged || resultsStale || loading || locked} aria-describedby={[lockDescription,pageReason && pageReasonId].filter(Boolean).join(" ") || undefined} onClick={event=>movePage(page.next_offset,event)}>다음 페이지</button>}</>}
-    {selected && <section ref={detailRef} tabIndex={-1} aria-label="선택한 빌보드 상세"><button type="button" disabled={locked} aria-describedby={lockDescription} onClick={closeDetail}>상세 닫기</button><DetailHeading>{selected.name}</DetailHeading>
+    {selected && <section ref={detailRef} tabIndex={-1} aria-label="선택한 빌보드 상세"><button type="button" disabled={locked} aria-describedby={lockDescription} onClick={closeDetail}>상세 닫기</button><SectionHeading className="billboard-section-heading">{selected.name}</SectionHeading>
       {page && !page.items.some(item=>item.id===selected.id) && <p role="status">열린 빌보드는 현재 검색 결과에 없습니다. 마지막으로 선택한 상세를 유지합니다.</p>}
       <RecoverableImage key={selected.id+":"+imageRevision} src={imageUrl(selected.id)+"?r="+imageRevision} name={selected.name}/>
       <p>{selected.modeling.purpose}</p><p>{selected.modeling.composition}</p>

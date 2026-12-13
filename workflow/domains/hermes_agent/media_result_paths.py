@@ -22,6 +22,6 @@ def validate_hermes_audio_result_path(current_service_name,current_job_identifie
     """완료된 오디오 작업의 지정 음원 경로만 반환한다."""
     if not isinstance(current_job_record,dict) or current_job_record.get('status')!='completed':return None
     current_path_value=current_job_record.get('audio')
-    current_file_name='music.wav' if current_service_name=='music-heartmula' else 'sound.wav'
+    current_file_name='music.wav' if current_service_name in ('music-heartmula','music-minimax') else 'sound.wav'
     current_path_pattern='/'+re.escape(current_service_name)+'/jobs/'+re.escape(current_job_identifier)+r'/attempts/[a-f0-9]{32}/'+re.escape(current_file_name)
     return current_path_value if isinstance(current_path_value,str) and re.fullmatch(current_path_pattern,current_path_value) else None

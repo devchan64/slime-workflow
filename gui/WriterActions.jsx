@@ -1,3 +1,4 @@
+import WriterWorkspaceHelp from "./WriterWorkspaceHelp.jsx";
 import React, {useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import GpuHandoffStatus from "./GpuHandoffStatus.jsx";
@@ -23,6 +24,8 @@ export function writerProposalModeLabel(mode){
   const labels={write:"작성 제안",edit:"지정 문서 수정",deduplicate:"중복 검토",learn:"학습 · 색인 갱신",prepare:"환경 준비"};
   return typeof mode!=="string" || !mode.trim() ? "작업 종류 확인 불가" : Object.hasOwn(labels,mode) ? labels[mode] : mode;
 }
+
+
 
 export function WriterWorkspaceState({workspace,stale}){
   if(!workspace)return null;
@@ -175,7 +178,7 @@ export default function WriterActions({session="",onAccepted,onWorkspace,onHisto
     {stateChecking && <p id={stateCheckId} role="status">작업 준비 상태를 확인하고 있습니다.{workspace && " 아래는 마지막 조회 결과입니다."}</p>}
     {stateError && <p role="alert">작업 준비 상태를 확인하지 못했습니다 · {stateError}{workspace && " · 표시된 상태는 마지막으로 확인한 정보입니다."}</p>}
     {stateCheckedAt && <p>마지막 준비 상태 확인 · <time dateTime={stateCheckedAt.toISOString()}>{stateCheckedAt.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false})}</time>{(stateChecking || stateError) && " · 이전 관측"}</p>}
-    {(stateError.includes("문서 폴더") || (workspace && !workspace.configured)) && <p>운영자에게 <code>.local/writer-agent/workspace.yaml</code>의 문서 폴더 설정과 접근 권한 확인을 요청하세요.</p>}
+    {(stateError.includes("문서 폴더") || (workspace && !workspace.configured)) && <WriterWorkspaceHelp/>}
     {workspace?.configured && <details><summary>문서·색인·기록 경로</summary><pre>{[workspace.document_root,workspace.index_path,workspace.state_root].join("\n")}</pre></details>}
     <WriterWorkspaceState workspace={workspace} stale={Boolean(stateChecking || stateError)}/>
     <div className="writer-action-row"><ActionButton reasons={[!prepare && readinessReason,proposalScope && "대화 제안에서는 환경 준비를 요청할 수 없습니다."]} onClick={()=>submit("prepare")}>환경 준비</ActionButton>

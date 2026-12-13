@@ -24,8 +24,15 @@ class SpriteEditorSourceFlowTests(unittest.TestCase):
             current_metadata_path.parent.mkdir(parents=True)
             current_metadata_path.write_text(json.dumps({'animationId':'character.rest'}))
             current_registry_records={current_image_name:{'source':{},'sha256':'a'*64,'managementId':'image.rest'},current_metadata_name:{'source':{},'sha256':hashlib.sha256(current_metadata_path.read_bytes()).hexdigest()}}
+            second_image=current_image_name.replace('sheet.png','other.png')
+            second_metadata=current_metadata_name.replace('sheet.animation','other.animation')
+            second_bytes=json.dumps({'animationId':'character.other'}).encode()
+            (current_root_path/second_metadata).write_bytes(second_bytes)
+            current_registry_records[second_image]={'source':{},'sha256':'b'*64,'managementId':'image.other'}
+            current_registry_records[second_metadata]={'source':{},'sha256':hashlib.sha256(second_bytes).hexdigest()}
             with patch('workflow.common.map_tile_assets.load_registered_tiles',return_value=(current_root_path,current_registry_records)):
                 current_search_result=execute_sprite_asset_command('sheet-search',{'query':'character.rest'})
+                self.assertEqual([item['path'] for item in current_search_result['items']],[current_image_name])
                 self.assertEqual(current_search_result['items'][0]['animationIds'],['character.rest'])
                 current_metadata_path.write_text('{}')
                 with self.assertRaises(ValueError):execute_sprite_asset_command('sheet-search',{'query':'character.rest'})

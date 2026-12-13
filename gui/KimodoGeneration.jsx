@@ -402,19 +402,23 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
         </fieldset>}
       </details>
       <details ref={advancedRef}><summary>모션 및 포즈 출력 설정{(invalidCfg || invalidScale) && " · 입력 확인 필요"}</summary>
-        <fieldset><legend>카메라 방향</legend>{Object.entries(directions).map(([id,direction])=>
+        <fieldset className="ui-control-panel"><legend>카메라 방향</legend>
+          <div className="ui-option-grid">{Object.entries(directions).map(([id,direction])=>
           <label key={id}><input type="checkbox" checked={inputs.directions.includes(id)}
             onChange={e=>edit("directions",e.target.checked?[...inputs.directions,id]:inputs.directions.filter(item=>item!==id))}/>
-            {direction.label} ({direction.angle}°)</label>)}</fieldset>
+            {direction.label} ({direction.angle}°)</label>)}</div>
+        </fieldset>
         <label>카메라 고도 <select value={inputs.camera_elevation_degrees} onChange={e=>edit("camera_elevation_degrees",Number(e.target.value))}>
           {[0,15,30].map(value=><option key={value} value={value}>{value}°</option>)}</select></label>
         <label>텍스트 CFG <input type="number" required min="0" max="10" step="any" aria-invalid={invalidCfg || undefined} aria-describedby={invalidCfg ? cfgErrorId : undefined} value={inputs.guidance_scale}
           onChange={e=>edit("guidance_scale",e.target.value)}/></label>{invalidCfg && <small id={cfgErrorId}>0~10 사이로 입력하세요.</small>}
         <label>OpenPose 출력 크기 (%) <input type="number" required min="10" max="100" step="any" aria-invalid={invalidScale || undefined} aria-describedby={invalidScale ? scaleErrorId : undefined} value={inputs.openpose_scale_percent}
           onChange={e=>edit("openpose_scale_percent",e.target.value)}/></label>{invalidScale && <small id={scaleErrorId}>10~100 사이로 입력하세요.</small>}
+        <div className="ui-control-panel"><div className="ui-option-grid" role="group" aria-label="모션 및 포즈 옵션">
         {[["post_processing","공식 후처리"],["remove_horizontal_motion","수평 이동 제거"],["pose_include_hands","손 포즈 포함"],
           ["pose_include_face","얼굴 포즈 포함"]].map(([field,label])=>
           <label key={field}><input type="checkbox" disabled={Boolean(placement) && ["post_processing","remove_horizontal_motion"].includes(field)} aria-describedby={placement && ["post_processing","remove_horizontal_motion"].includes(field) ? placementHelpId : undefined} checked={inputs[field]} onChange={e=>edit(field,e.target.checked)}/>{label}</label>)}
+        </div></div>
         {placement && <p id={placementHelpId}>키프레임 좌표를 유지하기 위해 공식 후처리를 켜고 수평 이동 제거를 끕니다. 변경하려면 키프레임 배치를 해제하세요.</p>}
       </details>
       {imagesChecking && <p role="status">선택한 이미지 확인이 끝날 때까지 기다리세요.</p>}

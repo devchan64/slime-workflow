@@ -56,5 +56,8 @@ export async function drawAlignment(currentCanvasElement,currentDetailRecord,ali
   if(currentPlayEnabled)requestAnimationFrame(drawCurrentEffectFrame);
  };
  requestAnimationFrame(drawCurrentEffectFrame);
- return currentDetailRecord.document.alignment.texture==='moths'?'나방 · 초당 6프레임 · 검수 비행 주기 4초 · 정지하면 이동 없이 좌표를 확인합니다.':'초당 6프레임 · 미저장 미리보기 · 분홍선: 대상 영역 · 정지하면 프레임을 개별 확인할 수 있습니다.';
+ const motionHelp=currentDetailRecord.document.alignment.texture==='moths'
+  ? '나방 · 초당 6프레임 · 검수 비행 주기 4초 · 정지하면 이동 없이 좌표를 확인합니다.'
+  : '초당 6프레임 · 미저장 미리보기 · 정지하면 프레임을 개별 확인할 수 있습니다.';
+ return motionHelp+' '+(currentBoundsEnabled?'분홍선은 대상 영역입니다.':'영역 가이드 꺼짐');
 }

@@ -199,6 +199,24 @@ def select_sprite_texture_frames(current_animation_record,current_image_name):
     return current_selected_frames
 
 
+def sprite_metadata_by_directory(registry):
+    directories = {}
+    for path, record in registry.items():
+        if path.endswith('.animation.json') and not record.get('source', {}).get('retirement_reason'):
+            directories.setdefault(Path(path).parent, []).append(path)
+    return directories
+
+
+def registered_sprite_metadata_paths(asset_path, directories):
+    """여러 좌표맵이 함께 있으면 같은 파일명의 시트와 연결한다."""
+    image = Path(asset_path)
+    candidates = directories.get(image.parent, [])
+    if len(candidates) <= 1:
+        return candidates
+    own_metadata = image.with_suffix('.animation.json').as_posix()
+    return [own_metadata] if own_metadata in candidates else []
+
+
 def execute_sprite_asset_command(current_command_name,current_payload_record):
     import json
     from workflow.common.map_tile_assets import load_registered_tiles
@@ -210,12 +228,13 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
     if current_source_kind=='baseline':return execute_baseline_sheet_command(current_command_name,current_payload_record)
     current_repository_path,current_registry_records=load_registered_tiles()
     current_sprite_records={current_asset_path:current_asset_record for current_asset_path,current_asset_record in current_registry_records.items() if current_asset_path.endswith('.png') and (current_asset_path.startswith('assets/sprites/') or (current_asset_path.startswith('assets/characters/') and '/animations/' in current_asset_path)) and not current_asset_record['source'].get('retirement_reason')}
+    directories = sprite_metadata_by_directory(current_registry_records)
     if current_command_name=='sheet-search':
         current_search_tokens=current_payload_record['query'].casefold().split()
         current_animation_lookup={}
-        for current_metadata_path,current_metadata_record in current_registry_records.items():
-            if not current_metadata_path.endswith('.animation.json') or current_metadata_record['source'].get('retirement_reason'):continue
-            if not any(Path(current_sprite_path).parent==Path(current_metadata_path).parent for current_sprite_path in current_sprite_records):continue
+        metadata_by_image = {path: registered_sprite_metadata_paths(path, directories) for path in current_sprite_records}
+        for current_metadata_path in {path for matches in metadata_by_image.values() for path in matches}:
+            current_metadata_record = current_registry_records[current_metadata_path]
             current_metadata_file=(current_repository_path/current_metadata_path).resolve()
             if not current_metadata_file.is_relative_to(current_repository_path):raise ValueError('애니메이션 메타데이터 경로 이탈')
             current_metadata_bytes=current_metadata_file.read_bytes()
@@ -223,8 +242,9 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
             current_metadata_value=json.loads(current_metadata_bytes)
             current_animation_identifier=current_metadata_value.get('animationId')
             if not isinstance(current_animation_identifier,str) or not current_animation_identifier:raise ValueError('애니메이션 식별자 누락')
-            current_animation_lookup.setdefault(Path(current_metadata_path).parent,[]).append(current_animation_identifier)
-        return {'items':[{'path':current_asset_path,'label':current_asset_record.get('name') or ' · '.join(Path(current_asset_path).parts[2:-1])+' · '+Path(current_asset_path).stem,'sha256':current_asset_record['sha256'],'animationIds':current_animation_lookup.get(Path(current_asset_path).parent,[])} for current_asset_path,current_asset_record in current_sprite_records.items() if all(current_search_token in (current_asset_path+' '+str(current_asset_record.get('name',''))+' '+current_asset_record['managementId']+' '+' '.join(current_animation_lookup.get(Path(current_asset_path).parent,[]))).casefold() for current_search_token in current_search_tokens)]}
+            current_animation_lookup[current_metadata_path] = current_animation_identifier
+        image_ids = {image: [current_animation_lookup[path] for path in paths] for image, paths in metadata_by_image.items()}
+        return {'items':[{'path':current_asset_path,'label':current_asset_record.get('name') or ' · '.join(Path(current_asset_path).parts[2:-1])+' · '+Path(current_asset_path).stem,'sha256':current_asset_record['sha256'],'animationIds':image_ids[current_asset_path]} for current_asset_path,current_asset_record in current_sprite_records.items() if all(current_search_token in (current_asset_path+' '+str(current_asset_record.get('name',''))+' '+current_asset_record['managementId']+' '+' '.join(image_ids[current_asset_path])).casefold() for current_search_token in current_search_tokens)]}
     current_asset_path=current_payload_record['path']
     if current_asset_path not in current_sprite_records:raise ValueError('등록된 스프라이트 PNG를 선택하세요.')
     current_image_path=(current_repository_path/current_asset_path).resolve()
@@ -232,7 +252,7 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
     if current_image_path.stat().st_size>SPRITE_SHEET_IMAGE_LIMIT:raise ValueError('편집기는 8MB 이하 PNG만 지원합니다.')
     current_image_bytes=current_image_path.read_bytes()
     if sha256(current_image_bytes).hexdigest()!=current_sprite_records[current_asset_path]['sha256']:raise ValueError('등록부와 스프라이트 해시가 다릅니다.')
-    current_metadata_matches=[current_record for current_path,current_record in current_registry_records.items() if Path(current_path).parent==Path(current_asset_path).parent and current_path.endswith('.animation.json')]
+    current_metadata_matches=[current_registry_records[path] for path in registered_sprite_metadata_paths(current_asset_path,directories)]
     current_animation_record=None
     if len(current_metadata_matches)==1:
         current_metadata_file=(current_repository_path/current_metadata_matches[0]['path']).resolve()
@@ -339,8 +359,8 @@ def update_registered_sprite_sheet(current_request_record):
         current_asset_path=current_request_record['path']
         current_verified_image=execute_sprite_asset_command('sheet-image',{'path':current_asset_path})
         if current_verified_image['image']!=current_request_record['payload']['image']:raise ValueError('원본이 변경되었거나 선택한 에셋과 편집 이미지가 다릅니다. 다시 불러오세요.')
-        current_metadata_paths=[current_path for current_path in current_asset_records if Path(current_path).parent==Path(current_asset_path).parent and current_path.endswith('.animation.json')]
-        if len(current_metadata_paths)!=1:raise ValueError('같은 폴더에 등록된 애니메이션 좌표맵이 정확히 하나여야 합니다.')
+        current_metadata_paths=registered_sprite_metadata_paths(current_asset_path,sprite_metadata_by_directory(current_asset_records))
+        if len(current_metadata_paths)!=1:raise ValueError('선택한 시트에 연결된 애니메이션 좌표맵이 정확히 하나여야 합니다.')
         current_metadata_path=current_asset_root/current_metadata_paths[0]
         if not current_metadata_path.resolve().is_relative_to(current_asset_root):raise ValueError('좌표맵 경로 이탈')
         current_metadata_bytes=current_metadata_path.read_bytes()

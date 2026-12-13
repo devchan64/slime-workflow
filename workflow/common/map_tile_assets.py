@@ -9,7 +9,7 @@ import yaml
 DEFAULT_ASSET_REPOSITORY = Path(__file__).resolve().parents[3] / 'slime-assets'
 
 
-class UniqueAssetYamlLoader(yaml.SafeLoader):
+class UniqueAssetYamlLoader(getattr(yaml, 'CSafeLoader', yaml.SafeLoader)):
     """등록부의 중복 키를 거절한다."""
 
 

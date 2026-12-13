@@ -1,6 +1,7 @@
 import DocumentRelationReview from "./DocumentRelationReview.jsx";
 import usePageTitle from "./usePageTitle.js";
 import React,{useEffect,useId,useRef,useState} from "react";
+import WriterWorkspaceHelp from "./WriterWorkspaceHelp.jsx";
 import WriterActions from "./WriterActions.jsx";
 import JobIdentifier from "./JobIdentifier.jsx";
 import WriterResult from "./WriterResult.jsx";
@@ -94,7 +95,7 @@ export default function WriterPage({embedded=false,session:embeddedSession=""}={
     <GeneratorSectionCard title="모델 준비" summary={modelError ? "상태 조회 실패" : !model ? "상태 확인 중" : model.ready ? "모델 파일 준비 완료" : "모델 파일 준비 필요"}><ModelReadiness session={session} service="writer-agent" onStatus={setModel} onError={setModelError}/><DownloadProgress service="writer-agent"/></GeneratorSectionCard>
     {proposalError && <p role="alert">{proposalError} · 기본 입력으로 계속할 수 있습니다.</p>}
     <GeneratorSectionCard title="작가 작업 입력" summary={writerInputSummary(workspaceState,proposalLoading)} defaultOpen className="writer-input-card"><div ref={inputRegion} tabIndex={-1} aria-label="작가 작업 입력">{proposalLoading ? <p role="status">대화 제안 확인 중…</p> : <WriterActions hideLegend session={session} proposalScope={proposalScope} initialPrompt={proposal?.prompt || ""} initialTargetPath={proposal?.target_path || ""} proposedMode={proposal?.mode || ""} onWorkspace={setRecent} onState={setWorkspaceState} onHistory={()=>{if(historyCard.current)historyCard.current.open=true;if(searchInput.current?.isConnected && !searchInput.current.matches(':disabled'))focusGeneratorRegion(searchInput.current);}} onAccepted={id=>{resultTrigger.current=null;select(id);setMatches(null);setNotice(id+" 작업을 접수했습니다.");}}/>}</div></GeneratorSectionCard>
-    <GeneratorSectionCard title="작가 작업 이력" summary="검색과 선택 결과" cardRef={historyCard}>
+    <GeneratorSectionCard title="작가 작업 이력" summary={busy ? "이력 검색 중" : noticeError ? "이력 검색 실패" : "검색과 선택 결과"} cardRef={historyCard}>
     <div ref={historyRegion} tabIndex={-1} aria-label="작가 작업 이력">
     <form onSubmit={event=>{event.preventDefault();search();}}><label>이력 검색<input ref={searchInput} maxLength={200} value={query} disabled={busy} aria-describedby={busy ? searchStatusId : undefined} onChange={event=>setQuery(event.target.value)}/></label>
       <button ref={searchButton} disabled={busy} aria-describedby={busy ? searchStatusId : undefined}>{busy ? "이력 검색 중…" : query.trim()?"이력 검색":"전체 이력 검색"}</button></form>
@@ -102,7 +103,8 @@ export default function WriterPage({embedded=false,session:embeddedSession=""}={
     {!busy && matches && query!==searchedQuery && <p role="status">검색어가 변경되었습니다. {matches.length ? "아래 결과는 이전 검색 조건으로 조회했습니다." : "이전 검색 결과는 0건이었습니다."} {query.trim()?"이력 검색":"전체 이력 검색"}을 눌러 적용하세요.</p>}
     {matches || recent ? <div className="writer-history-table"><ResultTable table={{title:"작가 실행 기록",emptyMessage:busy || noticeError || (matches && query!==searchedQuery) ? "마지막 조회에서 표시할 작업이 없었습니다." : matches ? searchedQuery.trim() ? "조회한 검색어와 일치하는 작업이 없습니다." : "조회한 작업 이력이 없습니다." : "최근 작업 기록이 없습니다.",summary:(matches?"검색 결과 ":"최근 기록 ")+jobs.length+"건",columns:["작업 ID","작업","상태","요약"],
       rows:jobs.map(job=>[<><JobIdentifier id={job.id} compact/><button type="button" disabled={busy} aria-describedby={busy ? searchStatusId : undefined} onClick={event=>{resultTrigger.current=event.currentTarget;if(selected===job.id)focusResult();else select(job.id);}}>작업 보기</button></>,writerModeLabel(job.mode),writerStageLabel(job.stage),job.summary || job.error])}}/></div> : <p>최근 기록을 확인하지 못했습니다. 준비 상태를 다시 확인하거나 전체 이력을 검색하세요.</p>}
-    {notice && <p role={noticeError ? "alert" : "status"}>{notice}</p>}</div>
+    {notice && <p role={noticeError ? "alert" : "status"}>{notice}</p>}
+    {noticeError && notice.includes("문서 폴더") && <WriterWorkspaceHelp/>}</div>
     {selected && <div ref={resultRef} tabIndex={-1} aria-label="선택한 작가 작업"><button type="button" onClick={closeResult}>결과 닫기</button><WriterResult key={selected} id={selected} onDeleted={(id,{restoreFocus}={})=>{select("");setRecent(rows=>rows?.filter(row=>row.id!==id) ?? null);setMatches(rows=>rows?.filter(row=>row.id!==id) ?? null);setNotice(id+" 기록을 휴지통으로 이동했습니다.");if(restoreFocus)requestAnimationFrame(()=>{if(document.activeElement===document.body)searchButton.current?.focus();});}}/></div>}
     </GeneratorSectionCard>
   </article></main>;

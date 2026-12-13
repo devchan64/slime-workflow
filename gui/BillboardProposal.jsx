@@ -3,13 +3,13 @@ import {managementCommand} from './managementCommand.js';
 import {readProposalPreview,verifyProposalWithDeadline} from './readProposalPreview.mjs';
 import ResultTable from './ResultTable.jsx';
 import {prepareBillboardProposal,validateBillboardReceipt,verifyBillboardBeforeSave} from './billboardProposalProtocol.mjs';
-import {billboardPropertyLabels} from './BillboardProperties.jsx';
+import {BillboardMapReview,billboardPropertyLabels} from './BillboardProperties.jsx';
 import {requestErrorMessage} from './requestError.mjs';
 import {restoreLostFocus} from './restoreLostFocus.mjs';
 
 export function BillboardProposalReview({preview,busy,busyId,onSave,onCancel}){
   return <>{preview.changes.map(change=><ResultTable key={change.texture} table={{title:'에셋: '+change.texture,columns:['속성','기존','변경 후'],rows:Object.entries(change.after).filter(([key,value])=>value!==change.before[key]).map(([key,value])=>[billboardPropertyLabels[key] || key,String(change.before[key] ?? ''),String(value)])}}/>)}
-    <p>영향 맵: {preview.maps.join(', ') || '없음'}</p>{preview.map_warnings.map((warning,index)=><p key={index}>{warning.map} · {warning.message}</p>)}<p>{preview.note}</p>
+    <BillboardMapReview preview={preview}/><p>{preview.note}</p>
     <p>확인하면 빌보드 속성을 저장합니다.</p><button type="button" disabled={busy} aria-describedby={busy ? busyId : undefined} onClick={onSave}>확인 후 저장</button><button type="button" disabled={busy} aria-describedby={busy ? busyId : undefined} onClick={onCancel}>취소</button></>;
 }
 

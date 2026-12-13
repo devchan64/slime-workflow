@@ -48,7 +48,7 @@ currentImageCalls=[];
 for(let currentFrameIndex=1;currentFrameIndex<=2;currentFrameIndex++)renderCurrentPreview('image',currentFrameRows,currentFrameIndex,false,false,'크롭',null,6,false,false,'',{},true,400,80);
 currentAssertModule.strictEqual(currentImageCalls[0][7]/232,.2);
 currentAssertModule.strictEqual(currentImageCalls[1][7]/232,.2);
-currentAssertModule.match(renderCurrentPreview('image',currentFrameRows,1,false,false,'크롭',null,6,false,false,'',{},true,null,80),/양수/);
+currentAssertModule.match(renderCurrentPreview('image',currentFrameRows,1,false,false,'크롭',null,6,false,false,'',{},true,null,80),/원본 신체 높이.*0보다 큰 수/);
 console.log('게임 출력 공통 배율과 누락 값 거절 검증');
 
 currentAssertModule.strictEqual(currentCanvasElement.spriteEditorState.displayedIndex,1);
@@ -119,6 +119,10 @@ currentImageCalls=[];
 renderCurrentPreview('saved-image',currentFrameRows,1,false,false,'크롭',null,6,false,false,'',currentSavedReferenceSource,true,null,null);
 currentAssertModule.strictEqual(currentCanvasElement.spriteEditorState.bodyReference.height,300);
 currentAssertModule.ok(Math.abs(currentImageCalls[0][7]/232-80/300)<1e-9);
+for(const invalidHeight of [0,-1,'abc']){
+ currentAssertModule.match(renderCurrentPreview('saved-image',currentFrameRows,1,false,false,'크롭',null,6,false,false,'',currentSavedReferenceSource,true,null,invalidHeight),/게임 출력 신체 높이.*0보다 큰 수/);
+ currentAssertModule.strictEqual(currentCanvasElement.onpointerdown,null);
+}
 console.log('저장한 머리 기준 복원과 80px 배율 검증');
 currentImageCalls=[];
 renderCurrentPreview('saved-image',currentFrameRows,1,false,false,'크롭',null,6,false,false,'',currentSavedReferenceSource,true,null,40);

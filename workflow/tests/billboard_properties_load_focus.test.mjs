@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 test('반올림 후 변경 없음 오류는 수정 가능한 안내로 표시한다',()=>{
   const code=readFileSync(new URL('../../gui/BillboardProperties.jsx',import.meta.url),'utf8');
-  const match=code.match(/export function billboardPreviewError\(problem\)\{[^\n]+\}/);assert.ok(match);
+  const match=code.match(/export function billboardPreviewError\(problem\)\{[\s\S]*?\n\}/);assert.ok(match);
   const context=vm.createContext({requestErrorMessage:problem=>problem.message});
   const format=vm.runInContext('('+match[0].replace('export ','')+')',context);
   assert.match(format({message:'관리 API 오류 (400): 변경 없는 에셋은 제외하세요: sample'}),/반올림 후 기존 값과 같아/);

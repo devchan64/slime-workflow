@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {invalidSpriteGrid,invalidSpriteGridCount,invalidSpriteFrameRange,spriteFrameIssue,spriteFrameFieldIssues,spriteOutputSizeIssues} from '../../gui/spriteGridValidation.mjs';
+import {invalidSpriteGrid,invalidSpriteGridCount,invalidSpriteFrameRange,spriteFrameIssue,spriteFrameFieldIssues,spriteOutputSizeIssues,alignedSpriteSizeExceeded,packedSpriteColumnCount} from '../../gui/spriteGridValidation.mjs';
 
 test('분할 행과 열은 양의 정수이며 셀과 전체 프레임 제한을 지킨다',()=>{
  for(const value of ['',null,0,1.5,129])assert.equal(invalidSpriteGridCount(value),true);
@@ -17,6 +17,11 @@ test('출력 시트와 GIF는 각각 서버의 픽셀 제한을 따른다',()=>{
  assert.equal(spriteOutputSizeIssues([frame(4097,4096)],1).length,1);
  assert.equal(spriteOutputSizeIssues([frame(3000,1000),frame(1000,3000),frame(1000,1000)],2).length,0);
  assert.equal(spriteOutputSizeIssues([frame(3000,1000),frame(1000,3000),frame(1000,2000)],2).length,1);
+ assert.equal(alignedSpriteSizeExceeded([frame(4096,4096)],128),false);
+ assert.equal(alignedSpriteSizeExceeded([frame(4097,4096)],1),true);
+ const padded=[frame(2048,2048),frame(2048,2048,2047,2047)];
+ assert.deepEqual(spriteOutputSizeIssues(padded,2),[]);
+ assert.equal(alignedSpriteSizeExceeded(padded,2),true);
  const frames=Array.from({length:4},()=>frame(4000,4000,0,0));
  assert.equal(spriteOutputSizeIssues(frames,4,true).length,1);
  assert.equal(spriteOutputSizeIssues(frames.slice(0,1),4,true).length,0);
@@ -44,4 +49,13 @@ test('크기 오류는 관련 없는 좌표를 표시하지 않고 유효한 크
  assert.deepEqual(Object.keys(spriteFrameFieldIssues({...row,width:0})),['width']);
  assert.deepEqual(Object.keys(spriteFrameFieldIssues({...row,width:5})),['anchorX']);
  assert.deepEqual(Object.keys(spriteFrameFieldIssues({...row,x:1.5,anchorY:20})),['x','anchorY']);
+});
+
+test('원본 패킹의 열 수는 마지막 줄이 짧아도 복원하고 불규칙한 배치는 제외한다',()=>{
+ const rect=(x,y,width,height)=>({rect:{x,y,width,height}});
+ const frames=[rect(0,0,3,2),rect(3,0,4,5),rect(0,5,2,1)];
+ assert.equal(packedSpriteColumnCount(frames),2);
+ assert.equal(packedSpriteColumnCount(frames.slice(0,2)),2);
+ assert.equal(packedSpriteColumnCount([...frames.slice(0,2),rect(1,5,2,1)]),undefined);
+ assert.equal(packedSpriteColumnCount([rect(0,1,1,1)]),undefined);
 });

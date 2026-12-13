@@ -133,8 +133,8 @@ test('MiniMax 저장 입력 적용은 조회 중 이동한 초점을 빼앗지 �
  for(const moved of [false,true]){
   const body={},origin={},other={},file={};let frame,focused=0;const document={body,activeElement:origin};
   const start={busy:false,pending:null,checking:false,prompt:'old',seed:1,file};
-  const context=vm.createContext({document,embedded:true,current:{current:start},reviewRequest:{current:null},imageVersion:{current:0},promptEdited:{current:false},inputRef:{current:{open:false}},formRef:{current:{focus:()=>focused++}},requestAnimationFrame:fn=>frame=fn,setPrompt:()=>{},setSeed:()=>{},setMode:()=>{},setFrames:()=>{},setSteps:()=>{},setTurbo:()=>{},setMotionLora:()=>{},setMotionWeight:()=>{},setResolution:()=>{},setFile:()=>{},setLastFile:()=>{},setNotice:()=>{},setError:()=>{}});
-  vm.runInContext(code,context);context.restoreSavedInput({prompt:'new',seed:42},{id:'job',inputAtStart:start,version:0,focusAtStart:origin,restoredFiles:[{}]});
+  const context=vm.createContext({document,embedded:true,current:{current:start},reviewRequest:{current:null},imageVersion:{current:0},promptEdited:{current:false},inputRef:{current:{open:false}},formRef:{current:{focus:()=>focused++}},requestAnimationFrame:fn=>frame=fn,setPrompt:()=>{},setSeed:()=>{},setMode:()=>{},setFrames:()=>{},restoreSteps:(steps,turbo)=>{assert.equal(steps,51);assert.equal(turbo,false);},setMotionLora:()=>{},setMotionWeight:()=>{},setResolution:()=>{},setFile:()=>{},setLastFile:()=>{},setNotice:()=>{},setError:()=>{}});
+  vm.runInContext(code,context);context.restoreSavedInput({prompt:'new',seed:42,steps:51,turbo:false},{id:'job',inputAtStart:start,version:0,focusAtStart:origin,restoredFiles:[{}]});
   document.activeElement=moved?other:origin;frame();assert.equal(focused,moved?0:1);assert.equal(context.inputRef.current.open,true);
  }
 });
