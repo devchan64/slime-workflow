@@ -7,7 +7,7 @@ import {readHandoffHistoryResult} from "./handoffHistoryResult.mjs";
 
 export function GpuHandoffDisclosure({session}){
   const [opened,setOpened]=useState(false);
-  return <details onToggle={event=>{
+  return <details className="gpu-handoff-disclosure" onToggle={event=>{
     if(event.target===event.currentTarget && event.currentTarget.open)setOpened(true);
   }}>
     <summary>이 대화의 GPU 양도 이력</summary>

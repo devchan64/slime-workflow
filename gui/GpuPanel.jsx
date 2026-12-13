@@ -10,6 +10,15 @@ function memoryPercent(used,total) {
   return Number.isFinite(used) && Number.isFinite(total) && used >= 0 && total > 0 && used <= total ? (used / total * 100).toFixed(1) + "%" : null;
 }
 
+function UsageMeter({label, value, max=100, text}) {
+  const measured=Number.isFinite(value) && Number.isFinite(max) && max>0 && value>=0 && value<=max;
+  const reading=measured ? text ?? value+"%" : "미측정";
+  return <div className="usage-meter">
+    <span>{label} · {reading}</span>
+    {measured && <meter className="ui-level-bar" aria-label={label} aria-valuetext={reading} min={0} max={max} value={value}/>}
+  </div>;
+}
+
 function processJobLink(process) {
   const pages={"Wan2.2 VACE":"wan22-vace-generator","Wan2.2 Fun Control":"wan22-fun-control-generator","Kimodo 모션·SOMA 렌더":"kimodo-generator","헤르메스 작업":"hermes-agent"};
   const page=pages[process.command];
@@ -64,8 +73,9 @@ export default function GpuPanel({embedded=false,telemetry}) {
     {!embedded && <h2>GPU 프로세스 정보</h2>}
     {status && <>
       <p>{status.status==="idle" && !processes ? "GPU 상태 확인 불가" : ({busy:"GPU 사용 중",idle:"실행 중인 GPU 작업 없음"}[status.status] || "GPU 상태 확인 불가")}</p>
-      <p>GPU 연산 사용률 · {status.gpu_activity_percent == null ? "미측정" : status.gpu_activity_percent+"%"}</p>
-      {vramPercent && <div className="gpu-memory-meter"><span>VRAM 사용률 · {vramPercent}</span><meter aria-label="VRAM 사용률" min="0" max={status.vram_total_mib} value={status.vram_used_mib} aria-valuetext={vramPercent}/></div>}
+      <UsageMeter label="GPU 연산 사용률" value={status.gpu_activity_percent}/>
+      <UsageMeter label="VRAM 사용률" value={status.vram_used_mib} max={status.vram_total_mib ?? null} text={vramPercent}/>
+
     </>}
     <div className="gpu-refresh"><LiveRefreshControl live={live} label="GPU 상태 자동 갱신"/>{!live.enabled && <button type="button" aria-disabled={loading} onClick={requestRefresh}>{loading?"조회 중…":"새로고침"}</button>}</div>
     {checkedAt && <p className="gpu-checked">최근 확인 · <time dateTime={checkedAt.toISOString()}>{checkedAt.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false})}</time></p>}
