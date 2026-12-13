@@ -96,6 +96,11 @@ class HermesBillboardOperationTests(unittest.TestCase):
             self.assertTrue(billboard_operations.save_hermes_billboard_edit_once(*current_save_args)['duplicate'])
             self.assertEqual(sum(current_call.args[0]=='asset-save-reviewed' for current_call in current_editor_mock.call_args_list),1)
             self.assertEqual(billboard_operations.read_hermes_billboard_edit_receipt('request_123')['state'],'completed')
+            entry,=billboard_operations.list_billboard_edit_history('grass-v1')['items']
+            self.assertEqual(entry['request_id'],'request_123')
+            self.assertTrue(entry['time'])
+            self.assertEqual(entry['change'],self.current_preview_record['changes'][0])
+            self.assertEqual(billboard_operations.list_billboard_edit_history('other-v1')['items'],[])
 
     def test_database_ledger_status_survives_receipt_and_duplicate(self):
         def execute_test_editor(current_command_name,current_payload_record):

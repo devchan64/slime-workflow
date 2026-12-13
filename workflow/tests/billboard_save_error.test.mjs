@@ -11,7 +11,7 @@ test('빌보드 저장 결과가 불명확하면 검토와 접수 ID를 유지�
   assert.ok(start>=0 && end>start);
   for(const problem of [null,new Error('')]){
     let notice='',busy=false,reviewCleared=false;
-    const context=vm.createContext({requestErrorMessage,untilAborted,AbortController,setTimeout,clearTimeout,document:{activeElement:null},saveButton:{current:null},restoreSaveFocus:{current:false},saving:{current:null},texture:'asset',onSaveUncertain:()=>{},review:{id:'fixture-request',draft:{},result:{}},
+    const context=vm.createContext({requestErrorMessage,untilAborted,AbortController,setTimeout,clearTimeout,document:{activeElement:null},saveButton:{current:null},restoreSaveFocus:{current:false},saving:{current:null},texture:'asset',setRequestId:id=>assert.equal(id,'fixture-request'),onSaveUncertain:()=>{},review:{id:'fixture-request',draft:{},result:{}},
       managementCommand:async()=>{throw problem;},setBusy:value=>busy=value,setNotice:()=>{},setSaveWarning:value=>notice=value,
       setReview:()=>{reviewCleared=true;},setSource:()=>{},setEdits:()=>{},onDirtyChange:()=>{}});
     vm.runInContext(source.slice(start,end)+'\nthis.save=save;',context);await context.save();

@@ -1,10 +1,11 @@
 """빌보드 공용 속성을 기존 편집기로 검토하고 중복 없이 저장한다."""
+from datetime import datetime, timezone
 import hashlib
 import json
 import re
 
 from workflow.common.generation_records import write_record_atomically
-from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore, check_delegation_record_exists, read_bounded_delegation_record
+from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore, check_delegation_record_exists, list_delegation_record_paths, read_bounded_delegation_record
 from workflow.domains.hermes_agent.field_map_operations import call_field_map_editor, HERMES_FIELD_TOKEN_PATTERN
 from workflow.domains.map_assets.editor import EDITOR_MUTABLE_FIELDS, hash_billboard_review_result
 
@@ -58,7 +59,7 @@ def load_hermes_billboard_edit(current_asset_identifier):
                                       shadowScaleX=1, shadowScaleY=1, billboardBlocksMovement=False)
     if not isinstance(current_revision_value,str) or len(current_revision_value)>100000 or not isinstance(current_property_values,dict):
         raise ValueError('빌보드 속성 또는 revision을 확인할 수 없습니다.')
-    return {'texture':current_asset_identifier,'revision':current_revision_value,'properties':current_property_values,**({'initial':True} if initial else {})}
+    return {'texture':current_asset_identifier,'revision':current_revision_value,'properties':current_property_values,**({'hasFrames':True} if current_match_records[0].get('metadata') else {}),**({'initial':True} if initial else {})}
 
 
 def preview_hermes_billboard_edit(current_draft_record):
@@ -112,12 +113,14 @@ def save_hermes_billboard_edit_once(current_request_identifier,current_draft_rec
         if current_review_record['review_sha256']!=current_review_digest:
             raise ValueError('맵 경고 또는 검수 결과가 변경되었습니다. 다시 확인하세요.')
         current_receipt_record={'version':7,'id':current_request_identifier,'token':current_preview_token,'review_sha256':current_review_digest,'state':'dispatching','textures':sorted(current_change_record['texture'] for current_change_record in current_draft_record['changes'])}
+        current_receipt_record['requested_at']=datetime.now(timezone.utc).isoformat()
+        current_receipt_record['changes']=current_review_record['changes']
         write_record_atomically(current_receipt_path,current_receipt_record)
         current_save_record=call_field_map_editor('asset-save-reviewed',{**current_draft_record,'token':current_preview_token,'review_sha256':current_review_digest})
         if not isinstance(current_save_record,dict) or type(current_save_record.get('saved')) is not bool:
             raise ValueError('빌보드 저장 결과 확인 필요. 자동 재접수하지 않습니다.')
         if read_bounded_delegation_record(current_receipt_path)!=current_receipt_record:raise ValueError('저장 중 접수 기록이 변경됐습니다. 원본과 이력을 확인하고 자동 재저장하지 마세요.')
-        current_receipt_record.update(state='completed',saved=current_save_record['saved'])
+        current_receipt_record.update(state='completed',saved=current_save_record['saved'],completed_at=datetime.now(timezone.utc).isoformat())
         if current_save_record['saved'] is True and current_save_record.get('snapshot')=='pending':
             current_receipt_record['ledger_status_at_save']='pending'
         write_record_atomically(current_receipt_path,current_receipt_record)
@@ -131,3 +134,20 @@ def read_hermes_billboard_edit_receipt(current_request_identifier):
         if not check_delegation_record_exists(current_receipt_path):
             return {'state':'not_found'}
         return inspect_billboard_edit_receipt(read_bounded_delegation_record(current_receipt_path),current_request_identifier)
+
+
+def list_billboard_edit_history(texture):
+    if not isinstance(texture,str) or not BILLBOARD_IDENTIFIER_PATTERN.fullmatch(texture):
+        raise ValueError('빌보드 ID 오류')
+    store=HermesDelegationStore()
+    items=[]
+    with store.hold_delegation_storage_lock():
+        for path in list_delegation_record_paths(store.delegation_storage_root):
+            record=read_bounded_delegation_record(path)
+            if record.get('version')!=7 or texture not in (record.get('textures') or []):
+                continue
+            receipt=inspect_billboard_edit_receipt(record,path.stem)
+            change=next((item for item in record.get('changes',[]) if item['texture']==texture),None)
+            timestamp=record.get('completed_at') or record.get('requested_at')
+            items.append({**receipt,'time':timestamp,'change':change})
+    return {'texture':texture,'items':sorted(items,key=lambda item:item['time'] or '',reverse=True)}

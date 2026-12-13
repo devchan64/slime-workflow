@@ -1,4 +1,5 @@
 import {billboardNumberInput} from "./billboardNumberInput.mjs";
+import BillboardHistory,{receiptLabel} from "./BillboardHistory.jsx";
 import BillboardGroundPreview from "./BillboardGroundPreview.jsx";
 import {DecimalStepField} from "./RatioField.jsx";
 import ActionButton from "./ActionButton.jsx";
@@ -57,7 +58,7 @@ export function BillboardNumericField({property,tileAnchor,shadowVersion,label,v
   const helpId=useId();
   const limits=billboardNumberInput(property,{tileAnchor,shadowVersion});
   if(limits.step==="any" && limits.min!==undefined){
-    const increment=property==="displayHeight" ? 1 : 0.1;
+    const increment=property.startsWith("shadow") ? 0.05 : property==="displayHeight" ? 1 : 0.1;
     const unit=property==="displayHeight" ? "px" : property.startsWith("shadowOffset") ? "타일" : property.startsWith("shadowScale") ? "배" : "";
     return <DecimalStepField label={label} value={value ?? ""} min={limits.min} max={limits.max}
       increment={increment} required={Boolean(required)} onChange={onChange}
@@ -69,7 +70,8 @@ export function BillboardNumericField({property,tileAnchor,shadowVersion,label,v
   return <div><label>{label}<input type="number" {...limits} required={required} aria-invalid={error ? true : undefined} aria-describedby={error?.[0]} value={value ?? ""} onChange={event=>onChange(event.target.value)}/></label>{error && <span id={error[0]}>{error[1]}</span>}</div>;
 }
 
-export default function BillboardProperties({texture,onCrop,onDirtyChange=()=>{},onSaveUncertain=()=>{}}){
+export default function BillboardProperties({texture,onCrop,onDirtyChange=()=>{},onSaveUncertain=()=>{},onSaveResolved=()=>{}}){
+  const [requestId,setRequestId]=useState(""),[historyRefresh,setHistoryRefresh]=useState(0);
   const [source,setSource]=useState(null),[edits,setEdits]=useState({}),[review,setReview]=useState(null);
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[saveWarning,setSaveWarning]=useState("");
   const readRequest=useRef(null),saving=useRef(null),reviewRef=useRef(null),reviewTrigger=useRef(null),saveButton=useRef(null),restoreSaveFocus=useRef(false),loadButton=useRef(null),restoreLoadFocus=useRef(false),restoreReviewFocus=useRef(false);
@@ -98,10 +100,16 @@ export default function BillboardProperties({texture,onCrop,onDirtyChange=()=>{}
     finally{setBusy(false);}
   }
   function edit(key,value){
-    const next={...edits},original=source?.properties?.[key];
-    const numeric=!key.startsWith("billboard");
-    const unchanged=numeric ? String(value).trim()!=="" && original!=null && Number.isFinite(Number(value)) && Number(value)===original : value===(key==="billboardBlocksMovement" ? original ?? false : original ?? "");
-    if(unchanged)delete next[key];else next[key]=value;
+    editFields({[key]:value});
+  }
+  function editFields(values){
+    const next={...edits};
+    for(const [key,value] of Object.entries(values)){
+      const original=source?.properties?.[key];
+      const numeric=!key.startsWith("billboard");
+      const unchanged=numeric ? String(value).trim()!=="" && original!=null && Number.isFinite(Number(value)) && Number(value)===original : value===(key==="billboardBlocksMovement" ? original ?? false : original ?? "");
+      if(unchanged)delete next[key];else next[key]=value;
+    }
     setEdits(next);onDirtyChange(Object.keys(next).length>0);setReview(null);setNotice("");
   }
   async function preview(event){
@@ -122,6 +130,7 @@ export default function BillboardProperties({texture,onCrop,onDirtyChange=()=>{}
       const draft={revision:source.revision,changes:[{texture,values}]};
       const result=await read("hermes-billboard-preview",{draft});
       if(!validBillboardReview(result,texture))throw new Error("검토 결과가 선택한 에셋과 다르거나 형식이 올바르지 않습니다.");
+      setSaveWarning("");
       setReview({result,draft,id:crypto.randomUUID().replaceAll("-","")});
     }catch(problem){if(problem?.name!=="AbortError")setNotice(billboardPreviewError(problem));}
     finally{setBusy(false);}
@@ -131,15 +140,30 @@ export default function BillboardProperties({texture,onCrop,onDirtyChange=()=>{}
     restoreSaveFocus.current=document.activeElement===saveButton.current;
     const controller=new AbortController();saving.current=controller;let timedOut=false;
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
-    setBusy(true);setNotice("");setSaveWarning("");
+    setRequestId(review.id);setBusy(true);setNotice("");setSaveWarning("");
     try{
       const record=await untilAborted(managementCommand("hermes-agent","hermes-billboard-save",{request_id:review.id,draft:review.draft,
         token:review.result.token,review_sha256:review.result.review_sha256},{signal:controller.signal}),controller.signal);
       if(saving.current!==controller)return;
-      if(record.state!=="completed" || !record.saved)throw new Error("저장 결과 확인 필요 · 접수 "+review.id);
-      setReview(null);setSource(null);setEdits({});onDirtyChange(false);setNotice(billboardSaveNotice(record,review.id));
+      if(record.state!=="completed" || record.request_id!==review.id || typeof record.saved!=="boolean")throw new Error("저장 결과 확인 필요 · 접수 "+review.id);
+      if(!record.saved){setReview(null);setHistoryRefresh(n=>n+1);setNotice("저장되지 않음 · 접수 "+review.id);return;}
+      setReview(null);setSource(null);setEdits({});onDirtyChange(false);setNotice(billboardSaveNotice(record,review.id));setHistoryRefresh(n=>n+1);
     }catch(problem){if(saving.current===controller && (!controller.signal.aborted || timedOut)){const warning=`저장 결과를 확인하지 못했습니다. 다시 저장하기 전에 접수 ID ${review.id}를 기록하고 원본과 이력을 확인하세요. · ${timedOut ? "응답 시간이 초과됐습니다." : problem?.message ? requestErrorMessage(problem) : "오류 내용이 제공되지 않았습니다."}`;setSaveWarning(warning);onSaveUncertain({texture,requestId:review.id,message:warning});}}
     finally{clearTimeout(timeout);if(saving.current===controller){saving.current=null;setBusy(false);}}
+  }
+  async function checkReceipt(){
+    if(!requestId || busy)return;
+    setBusy(true);
+    try{
+      const result=await read("hermes-billboard-receipt",{request_id:requestId});
+      if(result.state!=="not_found" && (result.request_id!==requestId || (result.textures && !result.textures.includes(texture))))throw new Error("접수 대상이 일치하지 않습니다.");
+      setNotice(receiptLabel(result)+" · 접수 "+requestId);
+      if(result.state==="completed"){
+        setSaveWarning("");onSaveResolved(requestId);setHistoryRefresh(n=>n+1);
+        if(result.saved && review?.id===requestId){setReview(null);setSource(null);setEdits({});onDirtyChange(false);}
+      }
+    }catch(error){setNotice(requestErrorMessage(error));}
+    finally{setBusy(false);}
   }
   const hasEdits=Object.keys(edits).length>0;
   const properties=source?{...source.properties,...edits}:{};
@@ -148,7 +172,10 @@ export default function BillboardProperties({texture,onCrop,onDirtyChange=()=>{}
   const shadowVersion=source?.initial ? 2 : properties.shadowSizeVersion;
   const fieldError=key=>Object.hasOwn(edits,key) && String(edits[key]).trim()==="" ? [`${emptyErrorId}-${key}`,"값을 입력하세요."] : key==="displayHeight" && heightInvalid ? [heightErrorId,"0.005부터 1024까지 입력하세요. 소수 둘째 자리로 반올림됩니다."] : key==="groundFootprintColumns" && Object.hasOwn(edits,key) && invalidFootprint(edits[key]) ? [columnsErrorId,"1부터 8까지의 정수여야 합니다."] : key==="groundFootprintRows" && Object.hasOwn(edits,key) && invalidFootprint(edits[key]) ? [rowsErrorId,"1부터 8까지의 정수여야 합니다."] : key==="shadowOffsetColumn" && Object.hasOwn(edits,key) && invalidShadowOffset(edits[key]) ? [shadowColumnErrorId,"-4부터 4까지 입력하세요."] : key==="shadowOffsetRow" && Object.hasOwn(edits,key) && invalidShadowOffset(edits[key]) ? [shadowRowErrorId,"-4부터 4까지 입력하세요."] : ["shadowScaleX","shadowScaleY"].includes(key) && Object.hasOwn(edits,key) && invalidShadowScale(edits[key],key,shadowVersion) ? [key==="shadowScaleX" ? scaleXErrorId : scaleYErrorId,`${shadowScaleMinimum(key,shadowVersion)}부터 4까지 입력하세요.`] : ["anchorX","anchorY"].includes(key) && Object.hasOwn(edits,key) && invalidBillboardAnchor(edits[key],automaticPlacement) ? [key==="anchorX" ? anchorXErrorId : anchorYErrorId,automaticPlacement ? "-16부터 16까지 입력하세요." : "0부터 1까지 입력하세요."] : null;
   const invalidNumericEdits=Object.keys(edits).some(key=>fieldError(key));
-  return <section><button ref={loadButton} type="button" disabled={busy || hasEdits} aria-describedby={[busy && busyReasonId,hasEdits && reloadReasonId].filter(Boolean).join(" ") || undefined} onClick={load}>{source?"공용 속성 다시 불러오기":"공용 속성 불러오기"}</button>
+  return <section><div className="action-button"><button data-variant={source ? undefined : "primary"} ref={loadButton} type="button" disabled={busy || hasEdits} aria-describedby={[busy && busyReasonId,hasEdits && reloadReasonId].filter(Boolean).join(" ") || undefined} onClick={load}>{source?"공용 속성 다시 불러오기":"앵커·크기·그림자 수정"}</button></div>
+    {notice && <p role="status">{notice}</p>}
+    {requestId && <button type="button" disabled={busy} onClick={checkReceipt}>저장 결과 다시 확인</button>}
+    <BillboardHistory texture={texture} labels={labels} refresh={historyRefresh}/>
     {busy && <p id={busyReasonId} role="status">빌보드 요청을 처리하고 있습니다. 완료될 때까지 기다리세요.</p>}
     {hasEdits && <p id={reloadReasonId} role="status">변경 사항이 있습니다. 다시 불러오려면 편집을 취소하거나 저장하세요. <button type="button" disabled={busy} onClick={event=>{restoreLoadFocus.current=document.activeElement===event.currentTarget;setEdits({});onDirtyChange(false);setReview(null);setNotice("");}}>편집 취소</button></p>}
     {source && <form className="billboard-properties-form" onSubmit={preview}><fieldset disabled={busy} aria-describedby={busy ? busyReasonId : undefined}><legend>빌보드 공용 속성</legend>
@@ -159,14 +186,13 @@ export default function BillboardProperties({texture,onCrop,onDirtyChange=()=>{}
         <option value="" disabled>미지정</option><option value="top">위쪽</option><option value="bottom">아래쪽</option></select></label>
       {automaticPlacement && <p id={placementReasonId}>현재 앵커 설정에 따라 배치 기준이 자동으로 결정됩니다.</p>}
       <label className="billboard-checkbox"><input type="checkbox" checked={properties.billboardBlocksMovement ?? false} onChange={e=>edit("billboardBlocksMovement",e.target.checked)}/>통행 차단</label></div>
-      <BillboardGroundPreview source={source} edits={edits} invalidInputs={invalidNumericEdits}/>
       {saveWarning && <p role="alert">{saveWarning}</p>}
-      <ActionButton variant="primary" type="submit" reasons={[!source.initial && !hasEdits && "변경한 속성이 없습니다.",invalidNumericEdits && "숫자 속성의 입력을 확인하세요."]}>변경 검토</ActionButton>
+      <ActionButton variant="primary" type="submit" reasons={[!source.initial && !hasEdits && "변경한 속성이 없습니다.",invalidNumericEdits && "숫자 속성의 입력을 확인하세요."]}>속성 변경 검토</ActionButton>
       {review && <section ref={reviewRef} tabIndex={-1} className="ui-focus-target" aria-label="빌보드 속성 변경 확인"><BillboardReviewSummary result={review.result}/>
-        <button ref={saveButton} type="button" onClick={save}>검토한 속성 저장</button><button type="button" onClick={()=>{const focused=document.activeElement;setReview(null);requestAnimationFrame(()=>{if((document.activeElement===document.body || document.activeElement===focused) && reviewTrigger.current?.isConnected)reviewTrigger.current.focus();});}}>취소</button></section>}
+        <button ref={saveButton} type="button" disabled={Boolean(saveWarning)} onClick={save}>검토한 속성 저장</button><button type="button" onClick={()=>{const focused=document.activeElement;setReview(null);requestAnimationFrame(()=>{if((document.activeElement===document.body || document.activeElement===focused) && reviewTrigger.current?.isConnected)reviewTrigger.current.focus();});}}>취소</button></section>}
+      <BillboardGroundPreview source={source} edits={edits} invalidInputs={invalidNumericEdits} onFit={editFields}/>
     </fieldset></form>}
     {source && !source.initial && !hasEdits && <BillboardCrop key={source.revision} source={source} busy={busy} setBusy={setBusy}
       onSaved={({restoreFocus}={})=>{restoreLoadFocus.current=Boolean(restoreFocus);setSource(null);setReview(null);setNotice("원본 크롭 저장 완료");onCrop();}}/>}
-    {notice && <p role="status">{notice}</p>}
   </section>;
 }

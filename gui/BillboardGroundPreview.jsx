@@ -3,6 +3,8 @@ import {untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
 import {imageRetryUrl} from "./imageRetryUrl.mjs";
 
+import {fitBillboardShadow} from "./billboardShadowFit.mjs";
+
 const groundModule="/isloon-map-review/source-size-preview.js";
 const rendererModule="/management/assistant/field-renderer.mjs";
 
@@ -13,7 +15,8 @@ async function loadImage(url){
   return image;
 }
 
-export default function BillboardGroundPreview({source,edits,invalidInputs=false}){
+export default function BillboardGroundPreview({source,edits,invalidInputs=false,onFit}){
+  const [fitNotice,setFitNotice]=useState("");
   const canvas=useRef(null),status=useRef(null),retryButton=useRef(null),[assets,setAssets]=useState(null),[error,setError]=useState(""),[warning,setWarning]=useState(""),[retry,setRetry]=useState(0);
   const [zoom,setZoom]=useState(2),[blocking,setBlocking]=useState(true),[guides,setGuides]=useState(true);
   const [character,setCharacter]=useState(true),[summary,setSummary]=useState("");
@@ -79,6 +82,15 @@ export default function BillboardGroundPreview({source,edits,invalidInputs=false
         <label><input type="checkbox" checked={guides} onChange={e=>setGuides(e.target.checked)}/>높이 기준선</label>
       </div>
     </div>
+    <button type="button" disabled={!assets || source.hasFrames} onClick={()=>{
+      try {
+        const scales=fitBillboardShadow(assets.image,{...source.properties,...edits},source.initial ? 2 : source.properties.shadowSizeVersion);
+        onFit(scales);
+        setFitNotice("그림자 크기를 맞췄습니다. 가로 "+scales.shadowScaleX+"배 · 세로 "+scales.shadowScaleY+"배");
+      } catch(problem){setFitNotice(requestErrorMessage(problem));}
+    }}>그림자 크기 자동 맞춤</button>
+    {source.hasFrames && <p>프레임 시트는 그림자 크기를 수동으로 조정하세요.</p>}
+    {fitNotice && <p role="status">{fitNotice}</p>}
     <canvas ref={canvas} hidden={!assets} aria-label="빌보드 점유와 그림자" style={{maxWidth:"100%"}}/>
     <p ref={status} tabIndex={-1} role="status">{error || (assets?summary:"원본과 렌더러를 불러오는 중…")}</p>
     {characterLoading && <p role="status">캐릭터 기준 이미지를 불러오는 중입니다.</p>}

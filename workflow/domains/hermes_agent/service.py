@@ -1187,8 +1187,10 @@ class HermesServiceManager:
             if hermes_command_name=='hermes-kimodo-keyframe-receipt' and set(hermes_payload_record)=={'request_id'}:
                 return read_hermes_keyframe_receipt(hermes_payload_record['request_id'])
             raise ValueError('Kimodo 키프레임 요청 필드 오류')
-        if hermes_command_name in ('hermes-billboard-load','hermes-billboard-preview','hermes-billboard-save','hermes-billboard-receipt'):
-            from workflow.domains.hermes_agent.billboard_operations import load_hermes_billboard_edit, preview_hermes_billboard_edit, save_hermes_billboard_edit_once, read_hermes_billboard_edit_receipt
+        if hermes_command_name in ('hermes-billboard-load','hermes-billboard-preview','hermes-billboard-save','hermes-billboard-receipt','hermes-billboard-history'):
+            from workflow.domains.hermes_agent.billboard_operations import load_hermes_billboard_edit, preview_hermes_billboard_edit, save_hermes_billboard_edit_once, read_hermes_billboard_edit_receipt, list_billboard_edit_history
+            if hermes_command_name == 'hermes-billboard-history' and set(hermes_payload_record)=={'texture'}:
+                return list_billboard_edit_history(hermes_payload_record['texture'])
             if hermes_command_name == 'hermes-billboard-load' and set(hermes_payload_record)=={'texture'}:
                 return load_hermes_billboard_edit(hermes_payload_record['texture'])
             if hermes_command_name == 'hermes-billboard-preview' and set(hermes_payload_record)=={'draft'}:
