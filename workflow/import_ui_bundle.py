@@ -1,4 +1,5 @@
 """명시적으로 전달한 게임 UI 검수 빌드를 검증하고 독립 사본으로 가져온다."""
+from workflow.common.static_review_registry import retired_design_review
 from gui.ui_assets import resolve_review_ui_asset, read_review_shared_styles
 import hashlib
 import json
@@ -97,4 +98,5 @@ def import_ui_bundle(source_bundle_directory, output_review_directory, emit_revi
         manager_layout_template = resolve_review_ui_asset('terrain-layout.html').read_text()
         (destination_bundle_root/'review'/'terrain-layout-manager.html').write_text(manager_layout_template.replace('__SHARED_REVIEW_STYLES__', read_review_shared_styles()))
     emit_review_trace('ui-bundle', f'{destination_bundle_name} files={len(validated_bundle_files)} commit={bundle_manifest_data["sourceCommit"]}')
-    return [{'id': destination_bundle_name+'-'+current_page_record['id'], 'label': current_page_record['label'], 'path': destination_bundle_name+'/'+('review/terrain-layout-manager.html' if current_page_record['id']=='terrain-layout' else current_page_record['path']), 'category': 'game-ui', 'anchorEditor': False, 'uiMode':'static', 'description': f'React · {bundle_manifest_data["sourceCommit"]} · {"로컬 수정 포함" if bundle_manifest_data["sourceDirty"] else "커밋 원본"} · {bundle_manifest_data["createdAt"]} · {bundle_content_digest}'} for current_page_record in bundle_manifest_data['pages']]
+    return [{'id': destination_bundle_name+'-'+current_page_record['id'], 'label': current_page_record['label'], 'path': destination_bundle_name+'/'+('review/terrain-layout-manager.html' if current_page_record['id']=='terrain-layout' else current_page_record['path']), 'category': 'game-ui', 'anchorEditor': False, 'uiMode':'static', 'description': f'React · {bundle_manifest_data["sourceCommit"]} · {"로컬 수정 포함" if bundle_manifest_data["sourceDirty"] else "커밋 원본"} · {bundle_manifest_data["createdAt"]} · {bundle_content_digest}'} for current_page_record in bundle_manifest_data['pages']
+            if not retired_design_review(current_page_record['id'], current_page_record['path'])]

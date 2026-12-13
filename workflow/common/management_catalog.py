@@ -1,9 +1,10 @@
 """운영 대화와 관리 메뉴가 공유하는 도구 카탈로그."""
 import json
 from urllib.parse import quote
+from workflow.common.static_review_registry import retired_design_review
 
 
-CATEGORY_LABEL_VALUES={'all':'전체','model-management':'모델 관리','map-review':'맵 검수','sound-management':'소리 관리','writer-agent':'텍스트 기반','image-generation':'이미지 생성','animation-tool':'애니메이션 도구','game-ui':'게임 UI · 디자인 시스템'}
+CATEGORY_LABEL_VALUES={'all':'전체','model-management':'모델 관리','map-review':'맵 검수','sound-management':'소리 관리','writer-agent':'텍스트 기반','image-generation':'이미지 생성','animation-tool':'애니메이션 도구','game-ui':'게임 UI'}
 ARCHIVED_IMAGE_PAGE_IDENTIFIERS=frozenset(('mannequin-generator','character-generator','qwen-21-generator','qwen-21-circular-generator','expression-generator','vegetation-generator','prop-generator','billboard-generator'))
 from workflow.domains.image.flux_profiles import ARCHIVED_FLUX_SERVICES
 ARCHIVED_IMAGE_PAGE_IDENTIFIERS |= {name+'-generator' for name in ARCHIVED_FLUX_SERVICES}
@@ -79,6 +80,8 @@ def load_manager_page_records(source_file_path, current_animation_catalog=False)
         if current_invalid_fields:
             raise ValueError('관리 메뉴 페이지 필드는 문자열이어야 합니다: '+', '.join(current_invalid_fields))
         if any(current_page_record.get(current_field_name) is not None and not isinstance(current_page_record[current_field_name],str) for current_field_name in ('frameIdentifier','frameQuery')):raise ValueError('관리 메뉴 프레임 항목 형식 오류')
+        if retired_design_review(current_page_record['id'], current_page_record['path']):
+            continue
         if current_page_record['category'] in LEGACY_SOUND_CATEGORY_NAMES:
             current_page_record={**current_page_record,'category':'sound-management'}
         if current_page_record['id'].startswith(('wan21-', 'wan22-')) or current_page_record['id'] in ARCHIVED_IMAGE_PAGE_IDENTIFIERS: continue
@@ -114,7 +117,7 @@ def game_review_document_path(page_path):
     """게시한 게임 UI 번들의 독립 검수 문서 경로를 반환한다."""
     import re
     path = '/' + page_path.lstrip('/')
-    return path if re.fullmatch(r'/ui-[a-f0-9]{16}/review/(?:design-system|battlefield-preview)\.html', path) else None
+    return path if re.fullmatch(r'/ui-[a-f0-9]{16}/review/battlefield-preview\.html', path) else None
 
 
 def resolve_management_page_path(current_page_record):

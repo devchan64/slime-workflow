@@ -117,7 +117,7 @@ let pendingAnchorRestoreConfirmation=null;
         current_loader_source=(Path(__file__).resolve().parents[2]/'gui/ui/game/game_native_loader.js').read_text()
         current_script_source="""
 const assert=require('node:assert/strict'),vm=require('node:vm');
-const currentManifestRecord={schemaVersion:2,kind:'slime-ui-review',pages:[{id:'design-system',path:'review/design-system.html'}],componentModules:{'design-system':'assets/native.js'},files:[{path:'assets/native.js',sha256:'a'.repeat(64)}]};
+const currentManifestRecord={schemaVersion:2,kind:'slime-ui-review',pages:[{id:'battlefield-layout',path:'review/battlefield-preview.html'}],componentModules:{'battlefield-layout':'assets/native.js'},files:[{path:'assets/native.js',sha256:'a'.repeat(64)}]};
 let currentMountCount=0,currentDisposeCount=0,currentObserverCallback,currentDisconnectCount=0;
 const currentWindowEvents=new Map();
 global.window={addEventListener:(name,callback)=>currentWindowEvents.set(name,callback),removeEventListener:name=>currentWindowEvents.delete(name)};
@@ -125,11 +125,11 @@ global.document={body:{},createElement:()=>({setAttribute(){}})};
 global.MutationObserver=class{constructor(callback){currentObserverCallback=callback;}observe(){}disconnect(){currentDisconnectCount++;}};
 const createReviewRoot=()=>({isConnected:true,children:[],attributes:{},replaceChildren(...children){this.children=children;},setAttribute(name,value){this.attributes[name]=value;}});
 (async()=>{
- let currentModuleController={dispose(){currentDisposeCount++;}};
+ let currentModuleController={dispose(){currentDisposeCount++;},readState:()=>({field:'all'}),selectField(){}};
  const currentModuleInstance=new vm.SyntheticModule(['mountReviewPage'],function(){this.setExport('mountReviewPage',()=>{currentMountCount++;return currentModuleController;});});
  await currentModuleInstance.link(()=>{});await currentModuleInstance.evaluate();
  const mountNativeGameReview=vm.compileFunction("""+json.dumps(current_loader_source+'\nreturn mountNativeGameReview;')+""",[],{importModuleDynamically:()=>currentModuleInstance})();
- const currentPageLocation=new URL('http://localhost/ui-aaaaaaaaaaaaaaaa/review/design-system.html');
+ const currentPageLocation=new URL('http://localhost/ui-aaaaaaaaaaaaaaaa/review/battlefield-preview.html');
  global.fetch=async()=>({ok:true,json:async()=>currentManifestRecord});
  const currentFirstRoot=createReviewRoot();
  await mountNativeGameReview(currentFirstRoot,currentPageLocation);
@@ -143,7 +143,7 @@ const createReviewRoot=()=>({isConnected:true,children:[],attributes:{},replaceC
  currentDetachedRoot.isConnected=false;currentObserverCallback();assert.equal(currentRequestSignal.aborted,true);
  currentResolveRequest({ok:true,json:async()=>currentManifestRecord});await currentPendingMount;
  assert.equal(currentMountCount,1);assert.equal(currentDetachedRoot.children.length,0);
- global.fetch=async()=>({ok:true,json:async()=>({...currentManifestRecord,componentModules:{'design-system':'https://outside.test/native.js'}})});
+ global.fetch=async()=>({ok:true,json:async()=>({...currentManifestRecord,componentModules:{'battlefield-layout':'https://outside.test/native.js'}})});
  const currentInvalidRoot=createReviewRoot();await mountNativeGameReview(currentInvalidRoot,currentPageLocation);
  assert.match(currentInvalidRoot.children[0].textContent,/검증된 검수 컴포넌트/);assert.equal(currentMountCount,1);assert.equal(currentWindowEvents.size,0);
  let currentBattlefieldChoice='all';const currentBrowserChanges=[];const currentCameraActions=[];let currentSpawnRegionsVisible=false;

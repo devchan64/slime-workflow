@@ -59,17 +59,23 @@ class ManagementSinglePortTests(unittest.TestCase):
                 bundle = root / ('ui-' + digest)
                 bundle.mkdir()
                 (bundle / 'manifest.json').write_text(json.dumps({'schemaVersion': 2}))
-                for page, filename in [('design-system', 'design-system.html'), ('battlefield-layout', 'battlefield-preview.html')]:
-                    path = f'/{bundle.name}/review/{filename}'
-                    identifier = f'{bundle.name}-{page}'
-                    source.write_text(json.dumps({'pages': [{'id': identifier, 'path': path.lstrip('/'), 'uiMode': 'static'}]}))
-                    with TestClient(app) as client:
-                        for menu in ('/management?review=', '/management/frame/static-review/?review='):
-                            result = client.get(menu + identifier + '&locale=en', follow_redirects=False)
-                            self.assertEqual(result.headers['location'], path + '?locale=en')
-                        response = client.get(path)
-                        self.assertEqual(response.status_code, 200)
-                        self.assertIn("mountNativeGameReview(document.getElementById", response.text)
+                retired = f'{bundle.name}-design-system'
+                old_path = f'/{bundle.name}/review/design-system.html'
+                source.write_text(json.dumps({'pages': [{'id': retired, 'path': old_path, 'uiMode': 'static'}]}))
+                with TestClient(app) as client:
+                    for url in (old_path + '?session=example', '/?tool=' + retired, '/management?review=' + retired,
+                                '/management/frame/static-review/?review=' + retired):
+                        self.assertEqual(client.get(url, follow_redirects=False).status_code, 410)
+                path = f'/{bundle.name}/review/battlefield-preview.html'
+                identifier = f'{bundle.name}-battlefield-layout'
+                source.write_text(json.dumps({'pages': [{'id': identifier, 'path': path.lstrip('/'), 'uiMode': 'static'}]}))
+                with TestClient(app) as client:
+                    for menu in ('/management?review=', '/management/frame/static-review/?review='):
+                        result = client.get(menu + identifier + '&locale=en', follow_redirects=False)
+                        self.assertEqual(result.headers['location'], path + '?locale=en')
+                    response = client.get(path)
+                    self.assertEqual(response.status_code, 200)
+                    self.assertIn("mountNativeGameReview(document.getElementById", response.text)
 
     def test_gui_health_exposes_only_its_own_launch_identity(self):
         import os

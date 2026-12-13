@@ -27,7 +27,7 @@
 | 음악·효과음 | 음악과 효과음 생성 |
 | 에셋 편집·검수 | 스프라이트 시트, 빌보드, 건물, 발광 이펙트 편집 |
 | 지도 검수 | 통합 맵 검수와 월드맵 검수 |
-| 게임 UI | 디자인 시스템과 전투 레이아웃 검수 |
+| 게임 UI | 전투 레이아웃 검수 |
 | 문서·번역·협업 | 문서 작업, 프롬프트 번역, Agent Hub 메시지 |
 | 시스템 운영 | 모델 다운로드·빌드 상태, 관리 명령, 서비스 등록, 콘텐츠 DB 상태 |
 
@@ -63,7 +63,6 @@ Wan 2.1·2.2 영상 생성기와 전용 모델은 폐기했다. 이전 작업은
 | MiniMax H3 Ref2VA 영상 편집기 | MiniMax H3 영상 편집 | 생성기 | `minimax-h3-ref2va-generator` | `/management/frame/minimax-h3-ref2va-generator/` |
 | 건물 에셋 관리 | 건물 에셋 관리 | 관리 | `building-editor` | `/management/frame/building-editor/` |
 | 공용 빌보드 에셋 관리 | 공용 빌보드 에셋 관리 | 관리 | `asset-editor` | `/management/frame/asset-editor/` |
-| 디자인 시스템 · 토큰과 기본 컴포넌트 | 디자인 시스템 · 토큰과 기본 컴포넌트 | 검수 | `ui-62838d08dcbc31e6-design-system` | `/ui-62838d08dcbc31e6/review/design-system.html` |
 | 맵 통합 검수 | 맵 통합 검수 | 검수 | `map-review-iseulon` | `/management/frame/map-review/?map=iseulon&townPage=1` |
 | 모델 다운로드·빌드 상태 | 모델 관리 | 관리 | `model-management` | `/management/frame/model-management/` |
 | 발광 이펙트 좌표 검수 | 발광 이펙트 좌표 검수 | 검수 | `effect-editor` | `/management/frame/effect-editor/` |

@@ -4,6 +4,7 @@ import importlib
 import io
 import os
 from types import SimpleNamespace
+from workflow.common.static_review_registry import retired_design_review
 from urllib.parse import parse_qs
 import json
 from pathlib import Path
@@ -189,6 +190,11 @@ def build_management_application(current_handler_class, current_root_path, curre
         if current_request_path.rstrip('/') == '/animation-separation' or current_request_path.startswith(('/animation-separation/', '/management/frame/animation-separation')) or 'animation-separation' in current_query_values.get('tool', []):
             current_retired_response = Response('캐릭터 레퍼런스 복장 분리 생성기와 이력은 폐기되었습니다.', status_code=410)
             return await current_retired_response(current_request_scope, current_receive_call, current_send_call)
+        if retired_design_review('', current_request_path) or (
+            current_request_path.rstrip('/') in ('', '/management', '/management/frame/static-review')
+            and any(retired_design_review(value, '') for key in ('review', 'tool') for value in current_query_values.get(key, []))
+        ):
+            return await PlainTextResponse('디자인 시스템 검수 도구는 폐기되었습니다.', status_code=410)(current_request_scope, current_receive_call, current_send_call)
         if current_request_path.rstrip('/') == '/outfit-transfer' or current_request_path.startswith(('/outfit-transfer/', '/management/frame/outfit-transfer-generator')) or 'outfit-transfer-generator' in current_query_values.get('tool', []):
             current_retired_response = Response('복장 착용 생성기와 이력은 폐기되었습니다.', status_code=410)
             return await current_retired_response(current_request_scope, current_receive_call, current_send_call)
@@ -224,7 +230,7 @@ def build_management_application(current_handler_class, current_root_path, curre
                     # Native v2 bundles ship a module entry for each review rather than a physical HTML file.
                     if (document.parent.parent / 'manifest.json').is_file():
                         from gui.ui_assets import native_game_review_document
-                        title = '게임 디자인 시스템' if document.name == 'design-system.html' else '전투 레이아웃'
+                        title = '전투 레이아웃'
                         response = Response(native_game_review_document(title), media_type='text/html')
                         return await response(current_request_scope, current_receive_call, current_send_call)
                 if not menu:
