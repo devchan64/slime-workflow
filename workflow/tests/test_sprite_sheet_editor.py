@@ -51,8 +51,15 @@ class SpriteSheetEditorTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             bundle=Path(directory)/'sprite.cjs'
             subprocess.run([str(gui/'node_modules/.bin/esbuild'),'SpriteSheetEditor.jsx','--bundle','--platform=node','--format=cjs','--external:react','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
-            script="""const React=require('react'),server=require('react-dom/server');const {gridEdges,LocalSheetReplaceConfirmation,GridReplaceConfirmation,SheetSourceChangeConfirmation}=require(process.argv[1]);
+            script="""const React=require('react'),server=require('react-dom/server');const {FrameTargets,gridEdges,LocalSheetReplaceConfirmation,GridReplaceConfirmation,SheetSourceChangeConfirmation}=require(process.argv[1]);
               for(const [size,count] of [[17,4],[13,3]]){const edges=gridEdges(size,count), widths=edges.slice(1).map((x,i)=>x-edges[i]);if(edges[0]!==0 || edges.at(-1)!==size || Math.max(...widths)-Math.min(...widths)>1)throw Error(JSON.stringify(edges));}
+              for(const count of [8,16,17]){
+                const selection=count>16?[1,17]:[1,3];
+                const targets=server.renderToStaticMarkup(React.createElement(FrameTargets,{count,selection,helpId:'target-help'}));
+                if((targets.match(/type="checkbox"/g)||[]).length!==Math.min(count,16)
+                  || !targets.includes('2 / '+count+'개 선택') || !targets.includes('ui-option-grid')
+                  || targets.includes('다음 대상 페이지')!==(count>16))throw Error(targets);
+              }
               const markup=server.renderToStaticMarkup(React.createElement(LocalSheetReplaceConfirmation,{name:'new.png'}));
               if(!markup.includes('new.png') || !markup.includes('편집 내용이 사라집니다') || !markup.includes('>편집 버리고 파일 열기<') || !markup.includes('>편집 유지<'))throw Error(markup);
               const grid=server.renderToStaticMarkup(React.createElement(GridReplaceConfirmation,{dimensions:'4x3'}));

@@ -11,6 +11,7 @@ import {requestErrorMessage} from "./requestError.mjs";
 import {registrationIssues,isRegistrationCurrent} from "./spriteRegistration.mjs";
 import JobIdentifier from "./JobIdentifier.jsx";
 import CardGallery from "./CardGallery.jsx";
+import GalleryPagination from "./GalleryPagination.jsx";
 import GalleryToolbar from "./GalleryToolbar.jsx";
 import GalleryIconButton from "./GalleryIconButton.jsx";
 import {DecimalStepField} from "./RatioField.jsx";
@@ -35,8 +36,41 @@ function normalizedShadow(draft){
   return {kind:draft.kind,width,height:width/2};
 }
 
+export function FrameTargets({count,selection,onChange,helpId}){
+  const [page,setPage]=useState(0);
+  const group=useRef(null),hintId=useId();
+  const size=16,pages=Math.ceil(count/size),start=page*size;
+  const summary=selection.length+" / "+count+"개 선택";
+  function focusFirst(){
+    group.current?.querySelector("input")?.focus();
+  }
+  function move(next){
+    setPage(next);
+    requestAnimationFrame(focusFirst);
+  }
+  return <div className="ui-control-panel">
+    {pages>1 ? <GalleryPagination label="반영 대상 페이지 이동" className="flux-guides-pages" hintId={hintId}
+      count={summary} range={`${page+1} / ${pages} 페이지`}
+      hint={page===0?"첫 페이지입니다.":page===pages-1?"마지막 페이지입니다.":""}
+      previous={{label:"이전 대상 페이지",disabled:page===0,onClick:()=>move(page-1)}}
+      next={{label:"다음 대상 페이지",disabled:page===pages-1,onClick:()=>move(page+1)}}/>
+      : <span role="status">{summary}</span>}
+    <div ref={group} className="ui-option-grid" role="group" aria-label="대상 프레임" aria-describedby={helpId}>
+      {Array.from({length:Math.min(size,count-start)},(_,i)=>{
+        const number=start+i+1;
+        return <label key={number}><input type="checkbox" checked={selection.includes(number)}
+          onChange={e=>onChange(e.target.checked ? [...selection,number] : selection.filter(n=>n!==number))}/>{number}번</label>;
+      })}
+    </div>
+    <div className="ui-action-row">
+      <button type="button" disabled={!selection.length} onClick={()=>{focusFirst();onChange([]);}}>모든 선택 해제</button>
+      <small id={helpId}>{selection.length ? "체크한 프레임에만 반영합니다." : "반영할 프레임을 하나 이상 선택하세요."}</small>
+    </div>
+  </div>;
+}
+
 function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeight,setGameHeight,rows,image,bounds,fps,original,onEdit,canvas,onReferenceEdit,canvasIssue,setCanvasIssue,restoredFeet}){
-  const playbackHelpId=useId(),previewStatusId=useId();
+  const playbackHelpId=useId(),previewStatusId=useId(),targetHelpId=useId();
   const [gameSize,setGameSize]=useState(false),[guide,setGuide]=useState(true),[feet,setFeet]=useState(false);
   const [referenceHeight,setReferenceHeight]=useState(original?.runtimeDimensions?.referenceBodyHeight ?? original?.animation?.referenceBodyHeight ?? "");
   const [reference,setReference]=useState(null);
@@ -58,6 +92,8 @@ function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeigh
     else if(first>=0)setFrame(first+1);
   }
   const [hasDraft,setHasDraft]=useState(false),[canUndo,setCanUndo]=useState(false);
+  const showTargets=target==="선택 프레임" && (mode!=="머리 기준" || hasDraft);
+  const missingTargets=showTargets && !selection.length;
   function syncCanvas(){
     const state=canvas.current?.spriteEditorState;
     if(!state)return;
@@ -116,9 +152,9 @@ function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeigh
     </div>
     <div className="ui-action-row" role="group" aria-label="미리보기에서 GIF 범위 지정">
       <span role="status">{gifRange}</span>
-      <button type="button" disabled={playing || hasDraft} onClick={()=>onGifRange("first",frame)}>시작 프레임 지정</button>
-      <button type="button" disabled={playing || hasDraft} onClick={()=>onGifRange("last",frame)}>끝 프레임 지정</button>
-      <button type="button" onClick={()=>onGifRange("all")}>전체 프레임 선택</button>
+      <button type="button" disabled={playing || hasDraft} onClick={()=>onGifRange("first",frame)}>GIF 시작 지정</button>
+      <button type="button" disabled={playing || hasDraft} onClick={()=>onGifRange("last",frame)}>GIF 끝 지정</button>
+      <button type="button" onClick={()=>onGifRange("all")}>GIF 전체 범위</button>
     </div>
     <p id={previewStatusId} role="status">{previewStatus}</p>
     {playing && <p id={playbackHelpId} role="status">재생을 정지하면 캔버스 편집과 프레임 선택을 사용할 수 있습니다.</p>}
@@ -126,21 +162,19 @@ function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeigh
       <div className="ui-action-row ui-field-row">
       <label>편집 도구<select value={mode} onChange={e=>{setMode(e.target.value);setNotice(null);}}>
         <option>크롭</option><option>배치 앵커</option><option>머리 기준</option></select></label>
-      {(mode!=="머리 기준" || hasDraft) && <>
-      <label>반영 대상<select value={target} onChange={e=>setTarget(e.target.value)}>
-        <option>현재 프레임</option><option>선택 프레임</option><option>전체</option></select></label>
-      {target==="선택 프레임" && <label>대상 프레임<select multiple value={selection}
-        onChange={e=>setSelection(Array.from(e.target.selectedOptions,option=>option.value))}>
-        {rows.map((_,i)=><option key={i} value={i+1}>{i+1}</option>)}</select></label>}
-      </>}
+      {(mode!=="머리 기준" || hasDraft) &&
+      <label>반영 대상<select value={target} onChange={e=>{setTarget(e.target.value);setNotice(null);}}>
+        <option>현재 프레임</option><option>선택 프레임</option><option>전체</option></select></label>}
       </div>
+      {showTargets && <FrameTargets count={rows.length} selection={selection} helpId={targetHelpId}
+        onChange={next=>{setSelection(next);setNotice(null);}}/>}
       {mode==="머리 기준" && <p role="status">
         {fieldShadow ? "귀·날개를 제외한 머리 윗선을 지정하세요. 체급별 출력 배율은 유지됩니다." : "머리끝을 클릭하거나 드래그하면 시트 전체의 미리보기 배율에 즉시 반영됩니다."}
         {original?.metadataSha256 ? " ‘원본 갱신 검토’에서 좌표를 확인한 뒤 ‘원본에 저장’을 눌러 저장하세요." : " 이 원본에서는 미리보기에만 적용됩니다."}
       </p>}
       {canvasIssue && <p role="alert">{canvasIssue}</p>}
       {(mode!=="머리 기준" || hasDraft) && <div className="ui-action-row">
-      <button type="button" disabled={!hasDraft} onClick={()=>apply("apply")}>캔버스 편집 반영</button>
+      <button type="button" disabled={!hasDraft || missingTargets} aria-describedby={missingTargets ? targetHelpId : undefined} onClick={()=>apply("apply")}>캔버스 편집 반영</button>
       <button type="button" disabled={hasDraft || !canUndo} onClick={()=>apply("undo")}>직전 반영 되돌리기</button>
       <button type="button" disabled={!hasDraft} onClick={()=>apply("discard")}>미반영 변경 취소</button>
       </div>}
