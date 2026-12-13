@@ -1896,3 +1896,7 @@ MiniMax H3 이미지→영상의 동작 LoRA와 영상 편집의 Motion Repair V
 Antigravity ‘UI 검수 세션’에서 589px의 실제 패널과 HTML 사례를 비교했다. 요약 두 열과 프로세스 점유량을 구분할 수 있었고 텍스트 잘림이나 겹침은 없었다. 사례의 미식별 프로세스 이름을 실제 화면 문구와 맞췄다.
 
 589 CSS px에서 GPU 프로세스 행을 Enter로 펼쳐 PID 2805574의 전용 메모리 55,497 MiB와 공유 메모리 8 MiB, 추정 작업 ID와 복사 버튼을 확인했다. 자동 갱신 및 상태 조회 차단·복구 뒤에도 펼침과 초점이 유지됐다. 이 프로세스는 실제 복사 재검 전에 종료됐다. HTML 사례에서는 같은 배율에서 Tab으로 복사 버튼에 도달하고 Enter로 복사 성공 안내를 확인했다.
+
+### GPU 메모리 상세
+
+기본 배율(1178 CSS px)과 200%(589 CSS px)에서 Enter로 ‘메모리 상세’를 열었다. VRAM 사용률 아래에서 사용·여유·총량을 행으로, 전용 VRAM과 공유 GTT를 열로 읽었다. 589px에서 사용량은 각각 58,918 MiB와 126 MiB였다. 자동 갱신 주기가 지난 뒤에도 상세는 열린 상태였고 초점은 펼침 제목에 남았다. 두 폭 모두 실제 패널과 [HTML 사례](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/case-gpu.html#gpu-memory-detail)의 상세 영역 가로 넘침은 0px였다.

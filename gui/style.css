@@ -1498,12 +1498,21 @@ input, textarea, select, .hermes-chat input, .hermes-chat textarea, .hermes-chat
 .management-lookup-page { width:min(calc(100% - 2rem),56rem); margin:1rem auto; display:grid; align-content:start; gap:1rem; }
 .management-lookup-page > label { display:grid; gap:4px; }
 
-#gpu-panel details.gpu-process-card {border:1px solid var(--line);border-radius:8px;background:var(--surface)}
-#gpu-panel .gpu-process-card > summary {border:0;box-shadow:none;padding:10px 12px}
-#gpu-panel .gpu-process-card > .gpu-process-body {display:grid;gap:12px;margin:0;padding:12px;border:0;border-top:1px solid var(--line);font-size:.875rem}
+#gpu-panel details.gpu-detail-card {border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+#gpu-panel .gpu-detail-card > summary {border:0;box-shadow:none;padding:10px 12px}
+#gpu-panel .gpu-detail-card > .gpu-detail-body {display:grid;gap:12px;margin:0;padding:12px;border:0;border-top:1px solid var(--line);font-size:.875rem}
 .gpu-process-facts {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:8px;margin:0}
 .gpu-process-facts dt,.gpu-process-job small {color:var(--muted);font-weight:400}
 .gpu-process-facts dd {margin:0;text-align:end;font-variant-numeric:tabular-nums}
 .gpu-process-job {display:grid;gap:4px;min-width:0;padding-top:8px;border-top:1px solid var(--line)}
 .gpu-process-job small {font-size:.8125rem}
 .gpu-process-job [role="status"]:empty {display:none}
+
+.gpu-memory-detail .usage-meter {margin:0;min-width:0}
+.gpu-memory-detail .gpu-reading {display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.gpu-memory-detail .gpu-memory-table {width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:.875rem;font-variant-numeric:tabular-nums}
+.gpu-memory-table :is(th,td) {padding:6px 4px;border:0;border-bottom:1px solid var(--line);text-align:end;overflow-wrap:anywhere}
+.gpu-memory-table th:first-child {text-align:start}
+.gpu-memory-table thead th {color:var(--muted);font-size:.8125rem}
+.gpu-memory-table tbody th {font-weight:400}
+.gpu-memory-table tbody tr:last-child > * {border-bottom:0}

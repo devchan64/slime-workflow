@@ -3,8 +3,8 @@ import JobIdentifier from "./JobIdentifier.jsx";
 import {LiveRefreshControl, useLiveRefresh} from "./LiveRefresh.jsx";
 import {requestErrorMessage} from "./requestError.mjs";
 
-function memory(value) {
-  return Number.isInteger(value) && value >= 0 ? value.toLocaleString() + " MiB" : "미측정";
+function memory(value, suffix=" MiB") {
+  return Number.isInteger(value) && value >= 0 ? value.toLocaleString("ko-KR") + suffix : "미측정";
 }
 function gib(value) {
   if (!Number.isInteger(value) || value < 0) return "미측정";
@@ -72,7 +72,7 @@ export default function GpuPanel({embedded=false,telemetry}) {
   const {status,error,checkedAt,loading,live,requestRefresh}=telemetry;
   const processes = Array.isArray(status?.processes) ? status.processes : null;
   const rankedProcesses = processes?.slice().sort((a,b)=>(b.vram_memory_mib ?? -1) - (a.vram_memory_mib ?? -1));
-  const domains = ["vram","gtt"].filter(domain=>status?.[domain+"_total_mib"] != null);
+  const domains = ["vram","gtt"].filter(domain=>["used","free","total"].some(field=>status?.[domain+"_"+field+"_mib"] != null));
   const vramPercent=memoryPercent(status?.vram_used_mib,status?.vram_total_mib);
   const vramMismatch=Number.isFinite(status?.vram_used_mib) && Number.isFinite(status?.vram_total_mib) && status.vram_total_mib>0 && status.vram_used_mib>status.vram_total_mib;
   return <section id="gpu-panel" className={embedded?"gpu-panel-content":"floating-panel"} aria-label="GPU 프로세스 정보">
@@ -95,12 +95,12 @@ export default function GpuPanel({embedded=false,telemetry}) {
           const named=process.command && process.command!=="식별되지 않은 GPU 프로세스";
           const pid=process.pid!=null ? "PID "+process.pid : "PID 미확인";
           const jobLink=processJobLink(process);
-          return <details className="gpu-process-card" key={process.pid ?? process.id ?? index}>
+          return <details className="gpu-detail-card" key={process.pid ?? process.id ?? index}>
             <summary><span>{named ? process.command : pid}</span>
               <strong className="gpu-process-memory">{gib(process.vram_memory_mib)}</strong>
               <small className="gpu-process-meta">{named ? pid : "이름 미확인"} · 연산 유닛 점유율 {process.cu_occupancy_percent == null ? "미측정" : process.cu_occupancy_percent+"%"}</small>
             </summary>
-            <div className="gpu-process-body">
+            <div className="gpu-detail-body">
               <dl className="gpu-process-facts">
                 <dt>전용 메모리 (VRAM)</dt><dd>{memory(process.vram_memory_mib)}</dd>
                 <dt>공유 메모리 (GTT)</dt><dd>{memory(process.gtt_memory_mib)}</dd>
@@ -115,10 +115,16 @@ export default function GpuPanel({embedded=false,telemetry}) {
           </details>;
         })}
       </section>
-      <details><summary>메모리 상세</summary>
-        <UsageMeter label="VRAM 사용률" value={status.vram_used_mib} max={status.vram_total_mib ?? null} text={vramPercent}/>
-        {domains.length===0 && <p>측정된 메모리 정보 없음</p>}
-        {domains.map(domain=><p key={domain}>{domain.toUpperCase()} · 사용 {memory(status[domain+"_used_mib"])} · 여유 {memory(status[domain+"_free_mib"])} · 총 {memory(status[domain+"_total_mib"])}</p>)}
+      <details className="gpu-detail-card"><summary>메모리 상세</summary>
+        <div className="gpu-detail-body gpu-memory-detail">
+          <UsageMeter label="VRAM 사용률" value={status.vram_used_mib} max={status.vram_total_mib ?? null} text={vramPercent}/>
+          {domains.length ? <table className="gpu-memory-table" aria-label="메모리 용량 비교 (MiB)">
+            <thead><tr><th scope="col">용량 (MiB)</th>{domains.map(domain=><th key={domain} scope="col">{domain==="vram" ? "전용 (VRAM)" : "공유 (GTT)"}</th>)}</tr></thead>
+            <tbody>{[["used","사용"],["free","여유"],["total","총량"]].map(([field,label])=><tr key={field}>
+              <th scope="row">{label}</th>{domains.map(domain=><td key={domain}>{memory(status[domain+"_"+field+"_mib"],"")}</td>)}
+            </tr>)}</tbody>
+          </table> : <p>측정된 메모리 정보 없음</p>}
+        </div>
       </details>
     </>}
     <div className="gpu-refresh"><LiveRefreshControl live={live} label="GPU 상태 자동 갱신"/>{!live.enabled && <button type="button" aria-disabled={loading} onClick={requestRefresh}>{loading?"조회 중…":"새로고침"}</button>}</div>
