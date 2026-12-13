@@ -86,7 +86,8 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
   const detailsRef=useRef(null),selectedRef=useRef(null),resultPanelRef=useRef(null),focusOpenedResult=useRef(false),focusTimer=useRef(null),historyEpoch=useRef(0),mounted=useRef(true);
   const [expanded,setExpanded]=useState(null);
   const [expandedIds,setExpandedIds]=useState(()=>new Set());
-  const bottomDetail = service === "qwen-image-layered";
+  const layeredHistory = service === "qwen-image-layered";
+  const bottomDetail = layeredHistory || service === "minimax-h3-i2v" || service === "minimax-h3-ref2va";
   const bottomDetailRef = useRef(null);
   const detailTriggerRef = useRef(null);
   const manualExpanded=useRef(null);
@@ -105,7 +106,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
   const [errorScope,setErrorScope]=useState("");
   const {summaries,summaryVersion,summaryNotice}=useHistorySummaries(service,page);
   useEffect(()=>{
-    if(!bottomDetail || !page)return;
+    if(!layeredHistory || !page)return;
     const ids=page.records.filter(item=>["running","queued"].includes(item.recorded_status)).map(item=>item.id);
     if(!ids.length)return;
     const controller=new AbortController();
@@ -134,7 +135,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
     }
     timer=setTimeout(refreshStatuses,5000);
     return ()=>{clearTimeout(timer);controller.abort();};
-  },[bottomDetail,page,service]);
+  },[layeredHistory,page,service]);
   const [resultLookup,setResultLookup]=useState(null);
   const [lookupRevision,retryLookup]=useState(0);
   const lookupRequest=useRef(null),listRequest=useRef(null),inputRequest=useRef(null);
