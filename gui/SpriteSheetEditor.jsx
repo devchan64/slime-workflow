@@ -47,15 +47,16 @@ function SpritePreview({gifRange,onGifRange,gameHeight,setGameHeight,rows,image,
     if(!id)setFrame(1);
     else if(first>=0)setFrame(first+1);
   }
-  const [hasDraft,setHasDraft]=useState(false);
+  const [hasDraft,setHasDraft]=useState(false),[canUndo,setCanUndo]=useState(false);
   function syncCanvas(){
     const state=canvas.current?.spriteEditorState;
     if(!state)return;
     const pending=Object.entries(state.drafts).filter(([i,row])=>row.some((v,j)=>v!==state.rows?.[i]?.[j]));
     setHasDraft(pending.length>0);
+    setCanUndo(state.undo.length>0);
     setReference(state.bodyReference ?? null);
     setCanvasIssue(state.referenceError || (pending.length
-      ? pending.map(([i])=>Number(i)+1).join(", ")+"번 프레임에 미반영 좌표가 있습니다. 반영 대상을 확인하고 ‘캔버스 편집 반영’을 누르거나 드래그를 취소하세요."
+      ? pending.map(([i])=>Number(i)+1).join(", ")+"번 프레임에 미반영 좌표가 있습니다. 반영 대상을 확인하고 ‘캔버스 편집 반영’을 누르거나 ‘미반영 변경 취소’를 누르세요."
       : ""));
   }
   function apply(operation){
@@ -95,9 +96,9 @@ function SpritePreview({gifRange,onGifRange,gameHeight,setGameHeight,rows,image,
     </div>
     <div className="ui-action-row" role="group" aria-label="미리보기에서 GIF 범위 지정">
       <span role="status">{gifRange}</span>
-      <button type="button" disabled={playing || hasDraft} onClick={()=>onGifRange("first",frame)}>현재부터</button>
-      <button type="button" disabled={playing || hasDraft} onClick={()=>onGifRange("last",frame)}>현재까지</button>
-      <button type="button" onClick={()=>onGifRange("all")}>전체 범위</button>
+      <button type="button" disabled={playing || hasDraft} onClick={()=>onGifRange("first",frame)}>시작 프레임 지정</button>
+      <button type="button" disabled={playing || hasDraft} onClick={()=>onGifRange("last",frame)}>끝 프레임 지정</button>
+      <button type="button" onClick={()=>onGifRange("all")}>전체 프레임 선택</button>
     </div>
     <p id={previewStatusId} role="status">{previewStatus}</p>
     {playing && <p id={playbackHelpId} role="status">재생을 정지하면 캔버스 편집과 프레임 선택을 사용할 수 있습니다.</p>}
@@ -115,13 +116,13 @@ function SpritePreview({gifRange,onGifRange,gameHeight,setGameHeight,rows,image,
       </div>
       {mode==="머리 기준" && <p role="status">
         머리끝을 클릭하거나 드래그하면 시트 전체의 미리보기 배율에 즉시 반영됩니다.
-        {original?.metadataSha256 ? " ‘원본 갱신 검토’에서 좌표를 확인한 뒤 ‘확인 후 원본 갱신’을 눌러 저장하세요." : " 이 원본에서는 미리보기에만 적용됩니다."}
+        {original?.metadataSha256 ? " ‘원본 갱신 검토’에서 좌표를 확인한 뒤 ‘원본에 저장’을 눌러 저장하세요." : " 이 원본에서는 미리보기에만 적용됩니다."}
       </p>}
       {canvasIssue && <p role="alert">{canvasIssue}</p>}
       {(mode!=="머리 기준" || hasDraft) && <div className="ui-action-row">
-      <button type="button" onClick={()=>apply("apply")}>캔버스 편집 반영</button>
-      <button type="button" disabled={hasDraft} onClick={()=>apply("undo")}>직전 반영 되돌리기</button>
-      <button type="button" onClick={()=>apply("discard")}>드래그 취소</button>
+      <button type="button" disabled={!hasDraft} onClick={()=>apply("apply")}>캔버스 편집 반영</button>
+      <button type="button" disabled={hasDraft || !canUndo} onClick={()=>apply("undo")}>직전 반영 되돌리기</button>
+      <button type="button" disabled={!hasDraft} onClick={()=>apply("discard")}>미반영 변경 취소</button>
       </div>}
       {notice?.rows===rows && <p role="status">{notice.message}</p>}
     </fieldset>
@@ -266,7 +267,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
         sourceFrames:bounds?bounds.slice(start,end):frames.slice(start,end).map(({rect})=>[rect.x,rect.y,rect.width,rect.height])
       };
       if(action==="aligned"){
-        if(firstNonIntegerAnchor>=0)throw new Error("앵커 기준 정렬 저장은 정수 픽셀 앵커만 지원합니다.");
+        if(firstNonIntegerAnchor>=0)throw new Error("앵커 정렬 시트를 내보내려면 앵커 좌표를 정수 픽셀로 입력하세요.");
         if(alignedSizeError)throw new Error(alignedSizeError);
         payload.alignAnchors=true;
       }
@@ -337,19 +338,19 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     {sheetSizeIssues.length>0 && <p id={sheetSizeErrorId}>{sheetSizeIssues.join(" ")}</p>}
     {canvasIssue && <p id={canvasIssueId}>{canvasIssue}</p>}
     <div className="ui-action-row"><button disabled={!!canvasIssue || invalidOutputColumns || hasFrameIssues || sheetSizeIssues.length>0} aria-describedby={[canvasIssue && canvasIssueId,invalidOutputColumns && outputColumnsErrorId,hasFrameIssues && frameErrorId,sheetSizeIssues.length>0 && sheetSizeErrorId].filter(Boolean).join(" ") || undefined}>시트와 좌표맵 내보내기</button>
-    <button value="aligned" disabled={!!canvasIssue || Boolean(alignedSizeError) || firstNonIntegerAnchor>=0 || invalidOutputColumns || hasFrameIssues || sheetSizeIssues.length>0} aria-describedby={[canvasIssue && canvasIssueId,invalidOutputColumns && outputColumnsErrorId,hasFrameIssues && frameErrorId,sheetSizeIssues.length>0 && sheetSizeErrorId,firstNonIntegerAnchor>=0 && alignedAnchorErrorId,alignedSizeError && alignedSizeErrorId].filter(Boolean).join(" ") || undefined}>앵커 기준 정렬 시트 저장</button>
+    <button value="aligned" disabled={!!canvasIssue || Boolean(alignedSizeError) || firstNonIntegerAnchor>=0 || invalidOutputColumns || hasFrameIssues || sheetSizeIssues.length>0} aria-describedby={[canvasIssue && canvasIssueId,invalidOutputColumns && outputColumnsErrorId,hasFrameIssues && frameErrorId,sheetSizeIssues.length>0 && sheetSizeErrorId,firstNonIntegerAnchor>=0 && alignedAnchorErrorId,alignedSizeError && alignedSizeErrorId].filter(Boolean).join(" ") || undefined}>앵커 정렬 시트 내보내기</button>
     {original?.metadataSha256 && <button value="review" disabled={!!canvasIssue || Boolean(sourceCountError) || invalidOutputColumns || hasFrameIssues || sheetSizeIssues.length>0} aria-describedby={[canvasIssue && canvasIssueId,sourceCountError && sourceCountErrorId,invalidOutputColumns && outputColumnsErrorId,hasFrameIssues && frameErrorId,sheetSizeIssues.length>0 && sheetSizeErrorId].filter(Boolean).join(" ") || undefined}>원본 갱신 검토</button>}</div>
     {sourceCountError && <p id={sourceCountErrorId}>{sourceCountError}</p>}
     {alignedSizeError && <p id={alignedSizeErrorId}>{alignedSizeError}</p>}
-    {firstNonIntegerAnchor>=0 && <p id={alignedAnchorErrorId}>정렬 시트를 저장하려면 {firstNonIntegerAnchor+1}번 프레임부터 소수 앵커 좌표를 정수 픽셀로 수정하세요.</p>}
-    <p>앵커 기준 정렬 저장은 프레임마다 투명 여백을 추가해 같은 크기의 셀과 공통 앵커를 만듭니다. 정수 픽셀 앵커가 필요합니다.</p>
+    {firstNonIntegerAnchor>=0 && <p id={alignedAnchorErrorId}>정렬 시트를 내보내려면 {firstNonIntegerAnchor+1}번 프레임부터 소수 앵커 좌표를 정수 픽셀로 수정하세요.</p>}
+    <p>두 내보내기 모두 원본을 유지하고 PNG와 좌표맵을 만듭니다. 앵커 정렬은 정수 픽셀 앵커에 맞춰 투명 여백을 추가합니다.</p>
     {review && <section ref={reviewRef} className="sprite-update-review" tabIndex={-1} aria-label="원본 갱신 검토"><h3>{original.path}</h3><p>좌표 변경 {review.changed} / {rows.length}프레임 · 출력 {columns}열</p>
       {review.bodyReference && <p>기준 프레임 앵커 · X {review.payload.frames[review.bodyReference.frame-1].anchorX} · Y {review.payload.frames[review.bodyReference.frame-1].anchorY}</p>}
       {review.gameBodyHeight && <p>게임 출력 신체 높이 · {review.gameBodyHeight}px</p>}
       {review.bodyReference && <p>머리 기준 · {review.bodyReference.frame}번 프레임 · Y {review.bodyReference.headY}px</p>}
       <p>{original.source==="baseline"?"베이스라인 이미지·좌표맵·YAML 파일":"등록 이미지·좌표맵·등록부와 잠금 해시"} 갱신합니다.</p>
-      <div className="ui-action-row generation-review-actions"><button type="button" data-variant="primary" onClick={save}>확인 후 원본 갱신</button>
-      <button type="button" onClick={()=>{const focused=document.activeElement;setReview(null);requestAnimationFrame(()=>{if((document.activeElement===document.body || document.activeElement===focused) && reviewTrigger.current?.isConnected)reviewTrigger.current.focus();});}}>취소</button></div></section>}
+      <div className="ui-action-row generation-review-actions"><button type="button" data-variant="primary" onClick={save}>원본에 저장</button>
+      <button type="button" onClick={()=>{const focused=document.activeElement;setReview(null);requestAnimationFrame(()=>{if((document.activeElement===document.body || document.activeElement===focused) && reviewTrigger.current?.isConnected)reviewTrigger.current.focus();});}}>검토 취소</button></div></section>}
     <fieldset className="ui-control-panel"><legend>GIF 내보내기</legend>
       <div className="ui-action-row ui-field-row">
       <DecimalStepField label="시작 프레임" min={1} max={rows.length} increment={1} inputStep={1}
@@ -386,7 +387,7 @@ export function gridEdges(size,count){
   });
 }
 
-function SpriteChangeConfirmation({label,children,busy=false,onConfirm,onCancel,confirmLabel,cancelLabel,returnFocus,descriptionId,restoreOnConfirm=false,scrollIntoView=false}){
+function SpriteChangeConfirmation({label,children,busy=false,onConfirm,onCancel,confirmLabel,returnFocus,descriptionId,restoreOnConfirm=false,scrollIntoView=false}){
   const container=useRef(null),trigger=useRef(null);
   useEffect(()=>{
     trigger.current=returnFocus || document.activeElement;
@@ -400,11 +401,11 @@ function SpriteChangeConfirmation({label,children,busy=false,onConfirm,onCancel,
   }
   return <section ref={container} tabIndex={-1} className="ui-focus-target ui-control-panel" aria-label={label}><p id={descriptionId}>{children}</p>
     <div className="ui-action-row">
-    <button type="button" disabled={busy} onClick={restoreOnConfirm ? ()=>finish(onConfirm) : onConfirm}>{confirmLabel}</button><button type="button" disabled={busy} onClick={()=>finish(onCancel)}>{cancelLabel}</button></div></section>;
+    <button type="button" disabled={busy} onClick={restoreOnConfirm ? ()=>finish(onConfirm) : onConfirm}>{confirmLabel}</button><button type="button" disabled={busy} onClick={()=>finish(onCancel)}>편집 유지</button></div></section>;
 }
 
 export function GridReplaceConfirmation({dimensions,onConfirm,onCancel,returnFocus,descriptionId}){
-  return <SpriteChangeConfirmation restoreOnConfirm label="프레임 재분할 확인" onConfirm={onConfirm} onCancel={onCancel} returnFocus={returnFocus} descriptionId={descriptionId} confirmLabel="다시 나누기 확인" cancelLabel="취소">{dimensions}로 다시 나누면 현재 프레임 편집 내용이 사라집니다. GIF 범위는 새 시트의 첫 프레임부터 마지막 프레임까지로 설정됩니다.</SpriteChangeConfirmation>;
+  return <SpriteChangeConfirmation restoreOnConfirm label="프레임 재분할 확인" onConfirm={onConfirm} onCancel={onCancel} returnFocus={returnFocus} descriptionId={descriptionId} confirmLabel="편집 버리고 다시 나누기">{dimensions}로 다시 나누면 현재 프레임 편집 내용이 사라집니다. GIF 범위는 새 시트의 첫 프레임부터 마지막 프레임까지로 설정됩니다.</SpriteChangeConfirmation>;
 }
 
 function GridEditor({detail,size,onSaved}){
@@ -497,8 +498,8 @@ function AutoCrop({image,size,onApply,originalFrameCount,initialCropPadding=30})
         <text x={Math.max(0,x)+3} y={Math.max(0,y)+14} fill="red">{i+1}</text></g>)}</svg>
       <p>{candidate.result.frames.length}개 후보 · 적용하면 현재 프레임 편집을 교체합니다.</p>
       {originalFrameCount>0 && candidate.result.frames.length!==originalFrameCount && <p>등록 원본은 {originalFrameCount}프레임입니다. 후보 {candidate.result.frames.length}개를 적용하면 새 시트로 내보낼 수 있습니다. 원본을 갱신하려면 기존 프레임 수를 유지하세요.</p>}
-      <div className="choice-buttons"><button type="button" onClick={event=>{try{onApply(confirmCropCandidate(candidate,image,padding),event.currentTarget);setCandidate(null);}catch(problem){setCandidate(null);setError(requestErrorMessage(problem));}}}>검출 결과 적용</button>
-      <button type="button" onClick={event=>{const focused=document.activeElement===event.currentTarget;setCandidate(null);if(focused)requestAnimationFrame(()=>{if(document.activeElement===document.body && detectButton.current?.isConnected && !detectButton.current.disabled)detectButton.current.focus();});}}>취소</button></div></>}
+      <div className="choice-buttons"><button type="button" onClick={event=>{try{onApply(confirmCropCandidate(candidate,image,padding),event.currentTarget);setCandidate(null);}catch(problem){setCandidate(null);setError(requestErrorMessage(problem));}}}>검출한 프레임으로 교체</button>
+      <button type="button" onClick={event=>{const focused=document.activeElement===event.currentTarget;setCandidate(null);if(focused)requestAnimationFrame(()=>{if(document.activeElement===document.body && detectButton.current?.isConnected && !detectButton.current.disabled)detectButton.current.focus();});}}>후보 닫기</button></div></>}
   </GeneratorSectionCard>;
 }
 
@@ -547,7 +548,7 @@ async function readLocalSheet(file){
 }
 
 export function LocalSheetReplaceConfirmation({name,busy,onConfirm,onCancel,returnFocus,descriptionId}){
-  return <SpriteChangeConfirmation label="로컬 시트 교체 확인" busy={busy} onConfirm={onConfirm} onCancel={onCancel} returnFocus={returnFocus} descriptionId={descriptionId} confirmLabel="교체 확인" cancelLabel="교체 취소">{name} 파일로 교체하면 현재 프레임 편집 내용이 사라집니다.</SpriteChangeConfirmation>;
+  return <SpriteChangeConfirmation label="로컬 시트 교체 확인" busy={busy} onConfirm={onConfirm} onCancel={onCancel} returnFocus={returnFocus} descriptionId={descriptionId} confirmLabel="편집 버리고 파일 열기">{name} 파일로 교체하면 현재 프레임 편집 내용이 사라집니다.</SpriteChangeConfirmation>;
 }
 
 function LocalSheet(){
@@ -583,7 +584,7 @@ function LocalSheet(){
 
 export function SheetSourceChangeConfirmation({change,onConfirm,onCancel,returnFocus,descriptionId}){
   const label=change.kind==="select" ? change.path : sheetCategoryNames[change.category]+" 검색 · "+(change.query || "전체");
-  return <SpriteChangeConfirmation scrollIntoView label="편집 원본 변경 확인" onConfirm={onConfirm} onCancel={onCancel} returnFocus={returnFocus} descriptionId={descriptionId} confirmLabel="변경 확인" cancelLabel="변경 취소">{label} 변경 시 현재 프레임 편집 내용이 사라집니다.</SpriteChangeConfirmation>;
+  return <SpriteChangeConfirmation scrollIntoView label="편집 원본 변경 확인" onConfirm={onConfirm} onCancel={onCancel} returnFocus={returnFocus} descriptionId={descriptionId} confirmLabel={change.kind==="select" ? "편집 버리고 시트 열기" : "편집 버리고 검색"}>{label} · 계속하면 저장하지 않은 프레임 편집 내용이 사라집니다.</SpriteChangeConfirmation>;
 }
 
 export default function SpriteSheetEditor(){

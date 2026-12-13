@@ -54,11 +54,13 @@ class SpriteSheetEditorTests(unittest.TestCase):
             script="""const React=require('react'),server=require('react-dom/server');const {gridEdges,LocalSheetReplaceConfirmation,GridReplaceConfirmation,SheetSourceChangeConfirmation}=require(process.argv[1]);
               for(const [size,count] of [[17,4],[13,3]]){const edges=gridEdges(size,count), widths=edges.slice(1).map((x,i)=>x-edges[i]);if(edges[0]!==0 || edges.at(-1)!==size || Math.max(...widths)-Math.min(...widths)>1)throw Error(JSON.stringify(edges));}
               const markup=server.renderToStaticMarkup(React.createElement(LocalSheetReplaceConfirmation,{name:'new.png'}));
-              if(!markup.includes('new.png') || !markup.includes('편집 내용이 사라집니다') || !markup.includes('교체 확인') || !markup.includes('교체 취소'))throw Error(markup);
+              if(!markup.includes('new.png') || !markup.includes('편집 내용이 사라집니다') || !markup.includes('>편집 버리고 파일 열기<') || !markup.includes('>편집 유지<'))throw Error(markup);
               const grid=server.renderToStaticMarkup(React.createElement(GridReplaceConfirmation,{dimensions:'4x3'}));
-              if(!grid.includes('4x3') || !grid.includes('편집 내용이 사라집니다') || !grid.includes('다시 나누기 확인') || !grid.includes('취소'))throw Error(grid);
+              if(!grid.includes('4x3') || !grid.includes('편집 내용이 사라집니다') || !grid.includes('>편집 버리고 다시 나누기<') || !grid.includes('>편집 유지<'))throw Error(grid);
               const change=server.renderToStaticMarkup(React.createElement(SheetSourceChangeConfirmation,{change:{kind:'select',path:'new/sheet.png'}}));
-              if(!change.includes('new/sheet.png') || !change.includes('변경 확인') || !change.includes('변경 취소'))throw Error(change);"""
+              if(!change.includes('new/sheet.png') || !change.includes('>편집 버리고 시트 열기<') || !change.includes('>편집 유지<'))throw Error(change);
+              const search=server.renderToStaticMarkup(React.createElement(SheetSourceChangeConfirmation,{change:{kind:'search',category:'character',query:'walk'}}));
+              if(!search.includes('walk') || !search.includes('>편집 버리고 검색<') || !search.includes('>편집 유지<'))throw Error(search);"""
             subprocess.run(['node','-e',script,str(bundle)],cwd=gui,check=True,capture_output=True,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
 
     def test_export_aligns_crops_and_preserves_source(self):
