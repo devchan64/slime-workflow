@@ -37,7 +37,7 @@ class ReferenceVideoGenerationManager(ImageGenerationManager):
  def inspect_video_resume_availability(self):
   from workflow.common.model_prepare_process import inspect_registered_preparation_strict
   from workflow.domains.image.image_generation import WORKFLOW_ROOT_PATH
-  current_preparation_profiles={'/dwpose':'dwpose-pose','/wan22-animate2':'wan-animate2','/wan22-vace':'wan-vace'}
+  current_preparation_profiles={'/dwpose':'dwpose-pose','/wan22-animate2':'wan-animate2','/wan22-vace':'wan-vace','/minimax-h3-ref2va':'minimax-h3-ref2va'}
   if self.route_prefix_value not in current_preparation_profiles:return 'unknown'
   try:
    current_preparation_state=inspect_registered_preparation_strict(WORKFLOW_ROOT_PATH,current_preparation_profiles[self.route_prefix_value])
@@ -56,7 +56,7 @@ class ReferenceVideoGenerationManager(ImageGenerationManager):
   from pathlib import Path
   from workflow.common.gpu_job_queue import open_gpu_resume_lock
   selected_job_directory=Path(selected_job_directory)
-  if self.route_prefix_value not in ('/dwpose','/wan22-animate2','/wan22-vace','/wan22-fun-control'):
+  if self.route_prefix_value not in ('/minimax-h3-ref2va','/dwpose','/wan22-animate2','/wan22-vace','/wan22-fun-control'):
    raise ValueError('이 영상 서비스는 재개 검토를 지원하지 않습니다.')
   if (not re.fullmatch(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}',selected_job_directory.name)
       or selected_job_directory.is_symlink() or not selected_job_directory.is_dir()
@@ -108,7 +108,7 @@ class ReferenceVideoGenerationManager(ImageGenerationManager):
   from workflow.common.gpu_job_queue import resume_gpu_generation
   from workflow.common.model_prepare_process import hold_registered_preparation_guard
   selected_job_directory=Path(selected_job_directory)
-  current_preparation_profiles={'/dwpose':'dwpose-pose','/wan22-animate2':'wan-animate2','/wan22-vace':'wan-vace'}
+  current_preparation_profiles={'/dwpose':'dwpose-pose','/wan22-animate2':'wan-animate2','/wan22-vace':'wan-vace','/minimax-h3-ref2va':'minimax-h3-ref2va'}
   if (self.route_prefix_value not in current_preparation_profiles
       or not re.fullmatch(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}',selected_job_directory.name)
       or selected_job_directory.is_symlink() or not selected_job_directory.is_dir()
