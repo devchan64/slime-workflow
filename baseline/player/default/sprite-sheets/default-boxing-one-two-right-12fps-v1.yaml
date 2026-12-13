@@ -1,15 +1,13 @@
 schema_version: 1
 image: default-boxing-one-two-right-12fps-v1.png
 coordinates: default-boxing-one-two-right-12fps-v1.coordinates.json
-image_sha256: 73ef1615fa2735ecb3f8e9759b237db134a714a8eba70747b9372469f172a979
+image_sha256: 1efd91dedccae1a4fe32410f16daf286aaf538c2434f7c1dd9f6b1b49861dd4c
 image_size:
 - 3072
 - 3840
 layout:
   columns: 4
   rows: 5
-  frame_width: 768
-  frame_height: 768
   frame_count: 20
   row_heights:
   - 768
@@ -17,6 +15,7 @@ layout:
   - 768
   - 768
   - 768
+  frame_width: 768
 animation:
   action: boxing-one-two
   fps: 12
@@ -66,3 +65,10 @@ generation_source:
   - 111
   - 113
   - 115
+sha256: 1efd91dedccae1a4fe32410f16daf286aaf538c2434f7c1dd9f6b1b49861dd4c
+width: 3072
+height: 3840
+gameBodyHeight: 80
+bodyReference:
+  frameId: frame.0
+  headY: 123

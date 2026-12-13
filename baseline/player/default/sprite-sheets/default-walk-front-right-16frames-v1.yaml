@@ -4,20 +4,19 @@ image: default-walk-front-right-16frames-v1.png
 image_size:
 - 1536
 - 2048
-image_sha256: 093fb9b5ab74170c6ff209ee81d23ef06d5df742a950391f6b67f22466d40712
+image_sha256: b18e511e35df57515ee6d3cfcc46cb30c9926911f08ca10103d2149f83a79efd
 coordinates: default-walk-front-right-16frames-v1.coordinates.json
 layout:
   columns: 4
   rows: 4
   frame_count: 16
-  frame_width: 384
-  frame_height: 512
+  minimum_padding_px: 20
   row_heights:
   - 512
   - 512
   - 512
   - 512
-  minimum_padding_px: 20
+  frame_width: 384
 animation:
   action: walk
   direction: front-right
@@ -69,3 +68,10 @@ generation_source:
   - 97
   - 608
   - 1140
+sha256: b18e511e35df57515ee6d3cfcc46cb30c9926911f08ca10103d2149f83a79efd
+width: 1536
+height: 2048
+gameBodyHeight: 80
+bodyReference:
+  frameId: frame.0
+  headY: 42

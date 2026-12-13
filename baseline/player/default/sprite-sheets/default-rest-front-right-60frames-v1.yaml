@@ -1,7 +1,7 @@
 schema_version: 1
 description: 기본복장 오른쪽 앞 휴식 · 앉기와 일어서기
 image: default-rest-front-right-60frames-v1.png
-image_sha256: 4c8fdcf20c579d7e0d911f39b2942b62cb8b28220fe1d2813261ab0138f0b10d
+image_sha256: b074d718a7524bcc9ef900392c3ed080734a84ba47d2db9505d5dd7c882aa9d7
 image_size:
 - 1536
 - 7680
@@ -10,8 +10,6 @@ layout:
   columns: 4
   rows: 15
   frame_count: 60
-  frame_width: 384
-  frame_height: 512
   row_heights:
   - 512
   - 512
@@ -28,6 +26,7 @@ layout:
   - 512
   - 512
   - 512
+  frame_width: 384
 animation:
   action: rest
   direction: front-right
@@ -159,3 +158,10 @@ generation_source:
   - 105
   - 107
   - 107
+gameBodyHeight: 80
+sha256: b074d718a7524bcc9ef900392c3ed080734a84ba47d2db9505d5dd7c882aa9d7
+width: 1536
+height: 7680
+bodyReference:
+  frameId: frame.0
+  headY: 48
