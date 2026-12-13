@@ -35,12 +35,22 @@ def separate(job, attempt, request, recorder):
                           callback_on_step_end=record_step,generator=torch.Generator('cpu').manual_seed(request['seed']))
         layers = result.images[0]
     recorder.update_generation_stage("save")
+    merged_indices = []
+    def save_output(image_layer, index):
+        image_layer.crop((x,y,x+image.width,y+image.height)).resize(original_size,Image.Resampling.LANCZOS).save(
+            attempt/f'output-{index:03d}.png')
+
     for index, layer in enumerate(layers):
         if layer.mode != 'RGBA' or layer.size != canvas.size:
             raise ValueError('출력 레이어 규격 오류')
-        layer.crop((x,y,x+image.width,y+image.height)).resize(original_size,Image.Resampling.LANCZOS).save(
-            attempt/f'output-{index:03d}.png')
-    return {'attempt':attempt.name,'layers':len(layers)}
+        save_output(layer, index)
+        if request.get('merge_edges', True):
+            from workflow.generators.qwen_image_layered.edge_merge import merge_source_edges
+            merged = merge_source_edges(canvas, layer)
+            if merged is not None:
+                save_output(merged, len(layers) + index)
+                merged_indices.append(index)
+    return {'attempt':attempt.name,'layers':len(layers),'merged_indices':merged_indices}
 
 
 if __name__ == '__main__':

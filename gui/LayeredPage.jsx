@@ -51,7 +51,8 @@ function LayerResult({id}){
     {error && <p role="alert">{error}</p>}
     {result && <><JobStatus state={result.status}/><GenerationProgress job={result} jobId={id} service={service}/>
       <GeneratorJobControls service={service} id={id} state={result.status} showActions={false} refresh={()=>refresh(n=>n+1)}/>
-      <div className="history-input-media">{result.layers?.map((url,i)=><figure key={url}><img src={url} alt={`분리 레이어 ${i+1}`}/><figcaption><a href={url} download={`layer-${i+1}.png`}>레이어 {i+1} PNG 저장</a></figcaption></figure>)}</div></>}
+      <div className="history-input-media">{result.layers?.map((url,i)=><figure key={url}><img src={url} alt={`분리 레이어 ${i+1}`}/><figcaption><a href={url} download={`layer-${i+1}.png`}>레이어 {i+1} PNG 저장</a></figcaption></figure>)}</div>
+      {result.edge_merges?.length > 0 && <><h4>전신 경계 병합본</h4><div className="history-input-media">{result.edge_merges.map(({layer,url})=><figure key={url}><img src={url} alt={`레이어 ${layer} 경계 병합본`}/><figcaption><a href={url} download={`layer-${layer}-merged.png`}>레이어 {layer} 병합 PNG 저장</a></figcaption></figure>)}</div></>}</>}
   </section>;
 }
 
@@ -85,6 +86,7 @@ function LayerInput({inputBox}){
   const [job,setJob]=useState(()=>new URLSearchParams(location.search).get("job"));
   const [restoring,setRestoring]=useState(()=>new URLSearchParams(location.search).has("restore"));
   const submitLock=useRef(false),reviewButton=useRef(null),reviewBox=useRef(null);
+  const [mergeEdges,setMergeEdges]=useState(true);
   const [steps,setSteps]=useState(50);
   const effectiveSteps=engine==="diffusers" ? steps : 50;
   const count=engine==="lightx2v" ? 4 : layers;
@@ -98,7 +100,7 @@ function LayerInput({inputBox}){
     const controller=new AbortController();
     readJob(id,{signal:controller.signal}).then(({request:r})=>{
       const bytes=Uint8Array.from(atob(r.images[0]),c=>c.charCodeAt(0));
-      setFile(new File([bytes],"reference-1.png",{type:"image/png"}));setEngine(r.engine);setSteps(r.steps===20 ? 20 : 50);setLayers(r.layers);setPrompt(r.prompt);setSeed(String(r.seed));
+      setFile(new File([bytes],"reference-1.png",{type:"image/png"}));setEngine(r.engine);setSteps([10,20].includes(r.steps) ? r.steps : 50);setLayers(r.layers);setMergeEdges(r.merge_edges ?? true);setPrompt(r.prompt);setSeed(String(r.seed));
       setNotice(r.lightning ? "4스텝 LoRA는 폐기되어 복원한 입력은 50스텝으로 생성합니다." : "작업 "+id+"의 입력을 복원했습니다.");inputBox.current?.focus();
     }).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{
       if(!controller.signal.aborted){setRestoring(false);const url=new URL(location.href);url.searchParams.delete("restore");history.replaceState(history.state,"",url);}
@@ -113,7 +115,7 @@ function LayerInput({inputBox}){
       const bitmap=await createImageBitmap(file);
       const size=bitmap.width+"×"+bitmap.height;bitmap.close();
       const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(",")[1]);reader.onerror=()=>reject(new Error("PNG를 다시 선택하세요."));reader.readAsDataURL(file);});
-      setPending({name:file.name,size,payload:{action:"generate",images:[data],prompt,engine,steps:effectiveSteps,layers:count,seed:Number(seed)}});
+      setPending({name:file.name,size,payload:{action:"generate",images:[data],prompt,engine,steps:effectiveSteps,layers:count,merge_edges:mergeEdges,seed:Number(seed)}});
     }catch(e){setError(e.message);}finally{submitLock.current=false;setBusy(false);}
   }
   async function submit(){
@@ -136,14 +138,16 @@ function LayerInput({inputBox}){
         <PromptWordCount text={prompt} final/>
         <label>실행 엔진<select value={engine} onChange={e=>setEngine(e.target.value)}><option value="diffusers">Diffusers</option><option value="lightx2v">LightX2V · 실험</option></select></label>
         {engine==="lightx2v" ? <p>공식 설정 · 레이어 4개 · ROCm 추론 미검증</p> : <label>레이어 수<select value={layers} onChange={e=>setLayers(Number(e.target.value))}>{[2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>}
-        {engine==="diffusers" && <label>추론 스텝<select value={steps} onChange={e=>setSteps(Number(e.target.value))}><option value={50}>50스텝</option><option value={20}>20스텝 · 실험</option></select></label>}
+        {engine==="diffusers" && <label>추론 스텝<select value={steps} onChange={e=>setSteps(Number(e.target.value))}><option value={50}>50스텝</option><option value={20}>20스텝 · 실험</option><option value={10}>10스텝 · 실험</option></select></label>}
         <p>640×640 추론 · {effectiveSteps}스텝 · 결과는 원본 크기로 저장</p>
+        <label><input type="checkbox" checked={mergeEdges} onChange={e=>setMergeEdges(e.target.checked)}/> 전신 경계 병합본 추가</label>
         <SeedInput value={seed} onChange={setSeed} max={2147483647} error={seedValid ? "" : "0부터 2,147,483,647까지의 정수로 입력하세요."}/>
         <ActionButton variant="primary" buttonRef={reviewButton} reasons={reasons} onClick={review}>생성 요청 검토</ActionButton>
       </fieldset></div>
     </GeneratorSectionCard>
     {pending && <section className="fun-request-review" ref={reviewBox} tabIndex={-1} aria-label="생성 요청 확인"><h2>생성 요청 확인</h2>
       <p>원본 1장 · {pending.name} · {engineLabels[engine]} · 레이어 {count}개 · 시드 {seed}</p><p>640×640 추론 · {effectiveSteps}스텝 · 최종 {pending.size}</p>
+      <p>전신 경계 병합 · {pending.payload.merge_edges ? "사용" : "미사용"}</p>
       <ReviewPrompt text={pending.payload.prompt} label="최종 프롬프트"/><GpuQueueSummary/>
       <GenerationReviewActions busy={busy} disabledReason={reasons.filter(Boolean).join(" ")} onConfirm={submit} onCancel={()=>{setPending(null);requestAnimationFrame(()=>reviewButton.current?.focus());}}/>
     </section>}
