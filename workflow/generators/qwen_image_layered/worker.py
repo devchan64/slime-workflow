@@ -36,9 +36,12 @@ def separate(job, attempt, request, recorder):
         layers = result.images[0]
     recorder.update_generation_stage("save")
     merged_indices = []
-    def save_output(image_layer, index):
-        image_layer.crop((x,y,x+image.width,y+image.height)).resize(original_size,Image.Resampling.LANCZOS).save(
-            attempt/f'output-{index:03d}.png')
+    def save_output(image_layer, index, *, clean_edges=False):
+        final_layer_image = image_layer.crop((x,y,x+image.width,y+image.height)).resize(original_size,Image.Resampling.LANCZOS)
+        if clean_edges:
+            from workflow.generators.qwen_image_layered.edge_merge import clean_merged_edges
+            final_layer_image = clean_merged_edges(final_layer_image)
+        final_layer_image.save(attempt/f'output-{index:03d}.png')
 
     for index, layer in enumerate(layers):
         if layer.mode != 'RGBA' or layer.size != canvas.size:
@@ -48,7 +51,7 @@ def separate(job, attempt, request, recorder):
             from workflow.generators.qwen_image_layered.edge_merge import merge_source_edges
             merged = merge_source_edges(canvas, layer)
             if merged is not None:
-                save_output(merged, len(layers) + index)
+                save_output(merged, len(layers) + index, clean_edges=True)
                 merged_indices.append(index)
     return {'attempt':attempt.name,'layers':len(layers),'merged_indices':merged_indices}
 
