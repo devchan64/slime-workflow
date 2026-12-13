@@ -847,7 +847,7 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .job-status[data-state="completed"]::before {background:var(--accent-light)}
 .job-status[data-state="running"]::before {background:var(--state-info)}
 .job-status[data-state="queued"]::before {background:var(--state-warning)}
-.job-status[data-state="failed"]::before {background:var(--state-danger)}
+.job-status[data-quality="error"]::before, .job-status[data-state="failed"]::before {background:var(--state-danger)}
 :is(.gallery-card-preview,.generator-history-select)[aria-pressed="true"] {background:#24333a;outline:none;box-shadow:inset 3px 0 #99c8ff}
 :is(.gallery-card-preview,.generator-history-select):focus-visible {outline:2px solid var(--accent);outline-offset:-3px}
 .generator-history-selection {padding:.85rem;border-top:1px solid var(--line)}

@@ -86,7 +86,7 @@ function LayerResult({id}){
   return <section className="media-result-card"><h3>분리 결과</h3>
     <JobIdentifier id={id} action={<button onClick={()=>refresh(n=>n+1)}>결과 새로고침</button>}/>
     {error && <p role="alert">{error}</p>}
-    {result && <><JobStatus state={result.status}/><GenerationProgress job={result} jobId={id} service={service}/>
+    {result && <><JobStatus state={result.status} quality={result.quality}/><GenerationProgress job={result} jobId={id} service={service}/>
       <GeneratorJobControls service={service} id={id} state={result.status} showActions={false} refresh={()=>refresh(n=>n+1)}/>
       {result.layers && <RepresentativeLayer id={id} result={result} onChange={quality=>setResult(current=>({...current,quality}))}/>}
       <div className="history-input-media">{result.layers?.map((url,i)=><figure key={url}><img src={url} alt={`분리 레이어 ${i+1}`}/><figcaption><a href={url} download={`layer-${i+1}.png`}>레이어 {i+1} PNG 저장</a></figcaption></figure>)}</div>
