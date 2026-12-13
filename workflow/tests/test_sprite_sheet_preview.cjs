@@ -58,6 +58,22 @@ currentImageCalls=[];
 renderCurrentPreview('image',currentFrameRows,2,false,false,'크롭',null,6,false,true,'exit.left',currentClipSource);
 currentAssertModule.strictEqual(currentImageCalls.length,1);
 const currentReverseSource={animation:{frames:[{frameId:'a'},{frameId:'b'}],clips:[{clipId:'reverse',loop:false,frames:[{frameId:'b'},{frameId:'a'}]}]}};
+{
+ const previousRAF=global.requestAnimationFrame;
+ let nextFrame,endedAt;
+ global.requestAnimationFrame=callback=>{nextFrame=callback};
+ for(const previewLoop of [true,false]){
+  const source={...currentReverseSource,previewLoop,onPlaybackEnd:index=>{endedAt=index}};
+  renderCurrentPreview('image',currentFrameRows,1,true,false,'크롭',null,6,false,false,'reverse',source);
+  const tick=nextFrame;
+  nextFrame=null;
+  tick(performance.now()+1000);
+  currentAssertModule.strictEqual(Boolean(nextFrame),previewLoop);
+  currentAssertModule.strictEqual(endedAt,previewLoop?undefined:0);
+  currentAssertModule.strictEqual(currentReverseSource.animation.clips[0].loop,false);
+ }
+ global.requestAnimationFrame=previousRAF;
+}
 currentImageCalls=[];
 renderCurrentPreview('image',currentFrameRows,1,false,false,'크롭',null,6,false,true,'reverse',currentReverseSource);
 currentAssertModule.strictEqual(currentImageCalls.length,2);

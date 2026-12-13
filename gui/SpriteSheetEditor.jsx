@@ -114,6 +114,9 @@ function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeigh
     setNotice({message,rows:nextRows});
   }
   const [frame,setFrame]=useState(1),[playing,setPlaying]=useState(false),[clip,setClip]=useState("");
+  const [repeat,setRepeat]=useState(true);
+  const clips=original?.animation?.clips;
+  const singleClip=clips?.length===1 ? clips[0] : null;
   const [shadow,setShadow]=useState(true),[baseline,setBaseline]=useState(true),[onion,setOnion]=useState(false);
   const [tileGuide,setTileGuide]=useState(true);
   const [renderer,setRenderer]=useState(null);
@@ -123,16 +126,23 @@ function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeigh
   useEffect(()=>{
     const el=canvas.current;
     const source={...original,tileMetrics:tileGuide && renderer?.FIELD_RENDER_METRICS};
+    if(singleClip){
+      source.previewLoop=repeat;
+      source.onPlaybackEnd=index=>{
+        setFrame(index+1);
+        setPlaying(false);
+      };
+    }
     if(fieldShadow){
       source.fieldShadow=normalizedShadow(fieldShadow) || original.runtimeDimensions.fieldShadow;
       source.resolveMonsterFieldShadow=renderer?.resolveMonsterFieldShadow;
     }
     const message=renderSpritePreview("data:image/png;base64,"+image,rows.map(row=>fields.map(field=>row[field])),frame,
-      playing,shadow,mode,bounds,fps,baseline,onion,clip,source,gameSize,referenceHeight,gameHeight,feet,restoredFeet,guide,el);
+      playing,shadow,mode,bounds,fps,baseline,onion,singleClip?.clipId ?? clip,source,gameSize,referenceHeight,gameHeight,feet,restoredFeet,guide,el);
     syncCanvas();
     setPreviewStatus(message);
     return ()=>{el.spritePreviewRevision++;};
-  },[image,rows,frame,playing,shadow,bounds,fps,baseline,onion,clip,original,mode,revision,gameSize,referenceHeight,gameHeight,feet,restoredFeet,guide,fieldShadow,renderer,tileGuide]);
+  },[image,rows,frame,playing,shadow,bounds,fps,baseline,onion,clip,singleClip,repeat,original,mode,revision,gameSize,referenceHeight,gameHeight,feet,restoredFeet,guide,fieldShadow,renderer,tileGuide]);
   const invalidReferenceHeight=previewStatus.includes(referenceHeightError);
   const invalidGameHeight=previewStatus.includes(gameHeightError);
   return <>
@@ -147,7 +157,9 @@ function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeigh
       <GalleryIconButton icon="next" label="다음 프레임" disabled={playing || hasDraft || frame>=rows.length} onClick={()=>setFrame(frame+1)}/>
       <span aria-hidden="true">{playing ? "재생 중" : frame+" / "+rows.length}</span>
     </div>
-    {original?.animation?.clips?.length>0 && <label>검수 동작<select disabled={hasDraft} value={clip} onChange={e=>selectClip(e.target.value)}>
+    {singleClip && <label><input type="checkbox" checked={repeat} disabled={hasDraft}
+      onChange={e=>setRepeat(e.target.checked)}/>반복 재생</label>}
+    {clips?.length>1 && <label>검수 동작<select disabled={hasDraft} value={clip} onChange={e=>selectClip(e.target.value)}>
       <option value="">전체 시트</option>{original.animation.clips.map(item=><option key={item.clipId} value={item.clipId}>{item.action} · {item.direction}</option>)}</select></label>}
     </div>
     <div className="ui-action-row" role="group" aria-label="미리보기에서 GIF 범위 지정">

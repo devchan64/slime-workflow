@@ -45,6 +45,7 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
  if(currentRows.some(currentFrameRow=>currentFrameRow.length!==6||currentFrameRow.some(currentValue=>!Number.isFinite(currentValue))||currentFrameRow[2]<=0||currentFrameRow[3]<=0))return '유효한 프레임 좌표가 필요합니다.';
  const currentClipRecord=currentPreviewClip?(currentSourceRecord.animation?.clips||[]).find(currentClipValue=>currentClipValue.clipId===currentPreviewClip):null;
  if(currentPreviewClip&&!currentClipRecord)return '선택한 동작을 다시 확인하세요.';
+ const repeatPlayback=currentSourceRecord.previewLoop ?? (currentClipRecord?.loop!==false);
  const currentPlaybackIndices=currentClipRecord?currentClipRecord.frames.map(currentClipFrame=>(currentSourceRecord.animation.frames||[]).findIndex(currentSourceFrame=>currentSourceFrame.frameId===currentClipFrame.frameId)):currentRows.map((currentFrameRow,currentFrameNumber)=>currentFrameNumber);
  if(!currentPlaybackIndices.length||currentPlaybackIndices.some(currentFrameNumber=>currentFrameNumber<0||currentFrameNumber>=currentRows.length))return '클립의 프레임 참조가 유효하지 않습니다.';
  const currentSignature=JSON.stringify(currentRows);
@@ -107,7 +108,8 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
    if(!currentCanvasElement.isConnected||currentCanvasElement.spritePreviewRevision!==currentPreviewRevision)return;
    currentCanvasContext.fillStyle='#888';currentCanvasContext.fillRect(0,0,currentCanvasSize,currentCanvasSize);
    const currentPlaybackStep=Math.floor(Math.max(0,currentTime-currentStartTime)*currentPlaybackFps/1000);
-   const currentPlaybackPosition=currentClipRecord?.loop===false?Math.min(currentPlaybackStep,currentPlaybackIndices.length-1):currentPlaybackStep%currentPlaybackIndices.length;
+   const currentPlaybackPosition=!repeatPlayback?Math.min(currentPlaybackStep,currentPlaybackIndices.length-1):currentPlaybackStep%currentPlaybackIndices.length;
+   const playbackEnded=!repeatPlayback && currentPlaybackStep>=currentPlaybackIndices.length-1;
    const currentActiveIndex=currentPlayEnabled?currentPlaybackIndices[currentPlaybackPosition]:currentSelectedIndex;
    currentEditorState.displayedIndex=currentActiveIndex;
    const currentActiveRow=currentPlayEnabled?currentRows[currentActiveIndex]:currentDraftRow;
@@ -214,9 +216,10 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
     currentCanvasContext.restore();
    }
    currentCanvasContext.strokeStyle='#e22';currentCanvasContext.beginPath();currentCanvasContext.arc(currentAnchorLeft,currentAnchorTop,currentAnchorRadius,0,Math.PI*2);currentCanvasContext.moveTo(currentAnchorLeft-14,currentAnchorTop);currentCanvasContext.lineTo(currentAnchorLeft+14,currentAnchorTop);currentCanvasContext.moveTo(currentAnchorLeft,currentAnchorTop-14);currentCanvasContext.lineTo(currentAnchorLeft,currentAnchorTop+14);currentCanvasContext.stroke();
-   currentCanvasContext.fillStyle='#222';currentCanvasContext.fillText(`프레임 ${currentActiveIndex+1}/${currentRows.length} · ${currentPlayEnabled?(currentClipRecord?.loop===false&&currentPlaybackStep>=currentPlaybackIndices.length-1?'재생 완료 · 정지를 눌러 마지막 프레임을 편집하세요.':'재생 중에는 편집할 수 없습니다.'):(currentEditMode==='머리 기준'?'머리끝을 지정하면 신체 높이를 계산합니다.':currentEditMode+' 드래그 후 적용 버튼을 누르세요.')}`,16,24);
+   currentCanvasContext.fillStyle='#222';currentCanvasContext.fillText(`프레임 ${currentActiveIndex+1}/${currentRows.length} · ${currentPlayEnabled?(playbackEnded?'재생 완료 · 정지를 눌러 마지막 프레임을 편집하세요.':'재생 중에는 편집할 수 없습니다.'):(currentEditMode==='머리 기준'?'머리끝을 지정하면 신체 높이를 계산합니다.':currentEditMode+' 드래그 후 적용 버튼을 누르세요.')}`,16,24);
    currentCanvasContext.fillText(`크롭 X ${currentActiveRow[0]} · Y ${currentActiveRow[1]} · ${currentActiveRow[2]}×${currentActiveRow[3]} / 앵커 X ${currentActiveRow[4]} · Y ${currentActiveRow[5]}`,16,currentCanvasSize-16);
-   if(currentPlayEnabled&&!(currentClipRecord?.loop===false&&currentPlaybackStep>=currentPlaybackIndices.length-1))requestAnimationFrame(drawCurrentEditorFrame);
+   if(currentPlayEnabled && playbackEnded)currentSourceRecord.onPlaybackEnd?.(currentActiveIndex);
+   else if(currentPlayEnabled)requestAnimationFrame(drawCurrentEditorFrame);
   };
   const readCurrentPointer=currentEvent=>{const currentBounds=currentCanvasElement.getBoundingClientRect();return [Math.round(((currentEvent.clientX-currentBounds.left)*currentCanvasSize/currentBounds.width-currentOriginLeft)/currentScaleValue),Math.round(((currentEvent.clientY-currentBounds.top)*currentCanvasSize/currentBounds.height-currentOriginTop)/currentScaleValue)];};
   let currentDragStart=null,currentDragBackup=null;
