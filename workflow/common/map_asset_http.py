@@ -36,8 +36,9 @@ def read_map_asset_response(request_path_value):
         if not current_game_service_origin or not current_game_service_secret:
             raise ValueError('게임 콘텐츠 API 주소와 인증 파일 설정이 필요합니다.')
         try:
-            current_battlefield_catalog = execute_content_api_request('GET',
-                '/internal/v1/content/battlefields?' + urlencode({'map': current_map_identifier}),
+            current_catalog_path = ('/internal/v1/content/unassigned-battlefields' if current_map_identifier == 'unassigned'
+                                    else '/internal/v1/content/battlefields?' + urlencode({'map': current_map_identifier}))
+            current_battlefield_catalog = execute_content_api_request('GET', current_catalog_path,
                 current_service_origin_override=current_game_service_origin,
                 current_service_secret_override=current_game_service_secret)
         except (RuntimeError, OSError) as current_connection_error:

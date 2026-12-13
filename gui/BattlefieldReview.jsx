@@ -6,7 +6,7 @@ import {validBattlefieldState,battlefieldLoadFailed,sameBattlefieldState,readBat
 import {restoreLostFocus} from "./restoreLostFocus.mjs";
 import {choiceLabels} from "./choiceLabels.mjs";
 
-export function BattlefieldControls({state,controlsRef,selectRef,cameraReasonId,onSelect,onRetry,onSpawn,onCamera}){
+export function BattlefieldControls({state,controlsRef,selectRef,cameraReasonId,onSelect,onRetry,onSpawn,onBlocked,onCamera}){
   const failed=battlefieldLoadFailed(state);
   const choices=choiceLabels(state.choices);
   return <div ref={controlsRef} className="battlefield-controls"><label className="battlefield-select">전투필드 선택<select ref={selectRef} value={state.field} onChange={event=>onSelect(event.target.value)}>
@@ -15,8 +15,9 @@ export function BattlefieldControls({state,controlsRef,selectRef,cameraReasonId,
     {failed && <button type="button" onClick={onRetry}>현재 전장 다시 불러오기</button>}
     <fieldset disabled={!state.cameraReady} aria-describedby={!state.cameraReady ? cameraReasonId : undefined}><legend>전장 표시</legend>
       <label className="battlefield-checkbox"><input type="checkbox" checked={state.spawnRegionsVisible} onChange={event=>onSpawn(event.target.checked)}/>스폰지역 보기</label>
+      <label className="battlefield-checkbox"><input type="checkbox" checked={state.blockedMarksVisible} onChange={event=>onBlocked(event.target.checked)}/>차단 표시 보기</label>
       <div className="ui-action-row" role="group" aria-label="전장 시점">
-        {[["zoom-out","축소"],["zoom-in","확대"],["reset","시점 복귀"]].map(([action,label])=><button key={action} type="button" onClick={()=>onCamera(action)}>{label}</button>)}
+        {[["zoom-out","축소"],["zoom-in","확대"],["fit","전체 보기"],["reset","시점 복귀"]].map(([action,label])=><button key={action} type="button" onClick={()=>onCamera(action)}>{label}</button>)}
       </div>
     </fieldset><p role={failed ? "alert" : "status"}>{state.status.trim() || "전장 상태를 확인할 수 없습니다."}</p></div>;
 }
@@ -122,14 +123,16 @@ export default function BattlefieldReview(){
       const currentMapIdentifier=event.target.value;
       history.replaceState(history.state,"",updateBattlefieldMap(location.href,currentMapIdentifier));
       setSelectedMap(currentMapIdentifier);
-    }}><option value="">공개 샘플</option>{selectedMap && !mapRecords.some(record=>record.id===selectedMap) && <option value={selectedMap} disabled>{mapError ? "공식 맵 정보 확인 불가" : "공식 맵 정보 불러오는 중"}</option>}{mapRecords.map(record=><option key={record.id} value={record.id}>{record.name} · 공식 서버</option>)}</select></label>
+    }}><option value="">공개 샘플</option><option value="unassigned">일반 조우 미연결 전장 · 공식 서버</option>{selectedMap && selectedMap!=="unassigned" && !mapRecords.some(record=>record.id===selectedMap) && <option value={selectedMap} disabled>{mapError ? "공식 맵 정보 확인 불가" : "공식 맵 정보 불러오는 중"}</option>}{mapRecords.map(record=><option key={record.id} value={record.id}>{record.name} · 공식 서버</option>)}</select></label>
     {mapError && <p role="status">공식 맵 목록을 사용할 수 없습니다: {mapError}</p>}
     {selectedMap && <p>공식 서버의 실행 중 전장 카탈로그를 표시합니다. 게임 중인 전투나 맵 저장 상태와는 별개입니다.</p>}
+    {selectedMap==="unassigned" && <p>일반 조우 목록에 없는 등록 전장입니다. 주변 배경은 검수용이며 실제 조우 지역을 뜻하지 않습니다.</p>}
     {error && <BattlefieldError error={error} cleanupFailed={cleanupFailed} retryRef={retryRef} href={location.href} defaultHref={hasField ? defaultField.href : undefined} onRetry={event=>{if(retryPending.current)return;retryPending.current=true;restoreFocus.current=document.activeElement===event.currentTarget;setError("");retry(value=>value+1);}}/>}
     {!state && !error && <p role="status">전장 검수 화면을 불러오는 중입니다.</p>}
     {state && <BattlefieldControls state={state} controlsRef={controls} selectRef={selectRef} cameraReasonId={cameraReasonId} onSelect={select}
       onRetry={event=>{const restore=document.activeElement===event.currentTarget;select(state.field);if(restore)requestAnimationFrame(()=>restoreLostFocus(document,selectRef.current));}}
       onSpawn={visible=>{try{controller.current.setSpawnRegionsVisible(visible);refresh();}catch(problem){fail(problem);}}}
+      onBlocked={visible=>{try{controller.current.setBlockedMarksVisible(visible);refresh();}catch(problem){fail(problem);}}}
       onCamera={action=>{try{controller.current.adjustCamera(action);}catch(problem){fail(problem);}}}/>}
     <BattlefieldHost key={`${revision}:${selectedMap}`} hostRef={host} state={state} error={error}/>
   </article>;

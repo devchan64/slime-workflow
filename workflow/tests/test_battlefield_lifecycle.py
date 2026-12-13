@@ -46,7 +46,7 @@ result={field:'new'};failure='';select('new');assert.equal(new URL(changed).sear
             subprocess.run([str(gui/'node_modules/.bin/esbuild'),'BattlefieldReview.jsx','--bundle','--platform=node','--format=cjs','--external:react','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
             script="""const React=require('react'),server=require('react-dom/server'),assert=require('node:assert/strict');
 const Controls=require(process.argv[1]).BattlefieldControls;
-const state={choices:[['전장','field-a']],field:'field-a',status:'준비 중',cameraReady:false,spawnRegionsVisible:false};
+const state={choices:[['전장','field-a']],field:'field-a',status:'준비 중',cameraReady:false,spawnRegionsVisible:false,blockedMarksVisible:true};
 const render=s=>server.renderToStaticMarkup(React.createElement(Controls,{state:s,cameraReasonId:'reason'}));
 const waiting=render(state);assert.match(waiting,/<fieldset disabled="" aria-describedby="reason"/);assert.doesNotMatch(waiting,/현재 전장 다시 불러오기/);
 const failed=render({...state,status:'전장 로드 실패: 오류'});assert.match(failed,/현재 전장 다시 불러오기/);assert.match(failed,/<p role="alert">전장 로드 실패/);

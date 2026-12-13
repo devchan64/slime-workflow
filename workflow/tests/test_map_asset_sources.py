@@ -59,6 +59,16 @@ class MapAssetSourceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, '게임 콘텐츠 API에 연결할 수 없습니다'):
                 read_map_asset_response('/management/map-assets/battlefields/broken-quarry')
 
+    def test_unassigned_battlefield_proxy_uses_separate_catalog(self):
+        current_reply = {'mapId':'unassigned', 'source':'runtime-catalog', 'fields':[{'id':'desert-basic-1'}]}
+        with patch.dict(os.environ, {'SLIME_GAME_CONTENT_ORIGIN':'http://127.0.0.1:18083',
+                                    'SLIME_GAME_CONTENT_SECRET_FILE':'/test/game-content-secret'}), \
+             patch('workflow.domains.map_assets.database_client.execute_content_api_request', return_value=current_reply) as current_request:
+            current_bytes,_ = read_map_asset_response('/management/map-assets/battlefields/unassigned')
+            self.assertEqual(json.loads(current_bytes), current_reply)
+            current_request.assert_called_once_with('GET', '/internal/v1/content/unassigned-battlefields',
+                current_service_origin_override='http://127.0.0.1:18083', current_service_secret_override='/test/game-content-secret')
+
     def test_battlefield_proxy_preserves_runtime_source_and_rejects_wrong_map(self):
         from workflow.common.map_asset_http import read_map_asset_response
         current_reply = {'mapId':'broken-quarry', 'source':'runtime-catalog',
