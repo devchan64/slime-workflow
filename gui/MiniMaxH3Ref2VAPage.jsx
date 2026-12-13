@@ -147,7 +147,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
     <div><GeneratorSectionCard title="편집 입력" summary={fileError ? "원본 영상 확인 실패" : "원본 영상과 편집 지시"} defaultOpen cardRef={inputRef} className="vace-input-card"><form ref={formRef} tabIndex={-1} onSubmit={review}><fieldset disabled={busy || !!pending} aria-describedby={busy || pending ? inputLockId : undefined}>
       <legend className="generator-visually-hidden">영상 편집 입력</legend>
       <label>원본 MP4<input ref={videoInputRef} type="file" accept="video/mp4" aria-invalid={Boolean(fileError)} aria-describedby={[videoHelpId,fileError && videoErrorId].filter(Boolean).join(" ")} onChange={choose}/></label>
-      <p id={videoHelpId}>{'512×512, 768×512, 512×768 또는 1344×768 · 원본 12fps 또는 24fps · 22~345프레임 · 최대 27MiB'+(file ? ' · 선택: '+file.name : '')+'. 입력 조건은 접수 시 검증합니다.'}</p>
+      <p id={videoHelpId}>{'512×512, 768×512, 512×768, 1024×1024 또는 1344×768 · 원본 12fps 또는 24fps · 22~345프레임 · 최대 27MiB'+(file ? ' · 선택: '+file.name : '')+'. 입력 조건은 접수 시 검증합니다.'}</p>
       {fileError && <p id={videoErrorId} role="alert">{fileError}</p>}
       {file && <button type="button" onClick={removeVideo}>원본 영상 제거</button>}
       <InputVideoPreview file={file} label="원본 영상"/>

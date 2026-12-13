@@ -9,8 +9,8 @@ ROOT = Path(__file__).resolve().parents[3]
 JOB_STORAGE = ROOT / '.tmp/test/minimax-h3-ref2va'
 PYTHON = ROOT / '.local/venvs/wan-fun-rocm/bin/python'
 MAX_VIDEO_BYTES = 27 * 1024 * 1024
-SOURCE_RESOLUTIONS = {(512, 512), (768, 512), (512, 768), (1344, 768)}
-OUTPUT_RESOLUTIONS = SOURCE_RESOLUTIONS | {(1024, 1024), (1920, 1088)}
+SOURCE_RESOLUTIONS = {(512, 512), (768, 512), (512, 768), (1024, 1024), (1344, 768)}
+OUTPUT_RESOLUTIONS = SOURCE_RESOLUTIONS | {(1920, 1088)}
 
 
 def decode_video_attachment(value):
@@ -44,7 +44,7 @@ def validate_video_content(data):
                 raise ValueError('입력 영상을 열 수 없습니다.')
             width, height = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH)), int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
             if (width, height) not in SOURCE_RESOLUTIONS:
-                raise ValueError('입력 영상은 512×512, 768×512, 512×768 또는 1344×768이어야 합니다.')
+                raise ValueError('입력 영상은 512×512, 768×512, 512×768, 1024×1024 또는 1344×768이어야 합니다.')
             validate_source_fps(capture.get(cv2.CAP_PROP_FPS))
             count = 0
             while count <= 345:
