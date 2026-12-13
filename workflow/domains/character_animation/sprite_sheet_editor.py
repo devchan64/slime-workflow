@@ -12,7 +12,7 @@ from PIL import Image
 from workflow.common.generation_records import write_record_atomically
 
 SPRITE_SHEET_JOB_ROOT = Path(__file__).resolve().parents[3] / '.tmp/test/sprite-sheet-editor'
-SPRITE_SHEET_IMAGE_LIMIT = 8_000_000
+SPRITE_SHEET_IMAGE_LIMIT = 24_000_000
 SPRITE_SHEET_PIXEL_LIMIT = 16_777_216
 SPRITE_SHEET_FRAME_LIMIT = 128
 SPRITE_BASELINE_ROOT = Path(__file__).resolve().parents[3] / 'baseline'
@@ -64,7 +64,7 @@ def execute_sprite_sheet_export(command_payload_value):
     except (ValueError, TypeError, binascii.Error) as current_decode_error:
         raise ValueError('PNG 이미지의 base64 형식이 올바르지 않습니다.') from current_decode_error
     if not current_image_bytes or len(current_image_bytes) > SPRITE_SHEET_IMAGE_LIMIT:
-        raise ValueError('PNG 이미지는 8MB 이하여야 합니다.')
+        raise ValueError('PNG 이미지는 24MB 이하여야 합니다.')
     with Image.open(BytesIO(current_image_bytes)) as current_source_image:
         if current_source_image.format != 'PNG' or current_source_image.width * current_source_image.height > SPRITE_SHEET_PIXEL_LIMIT or getattr(current_source_image, 'n_frames', 1) != 1:
             raise ValueError('단일 프레임 PNG와 1600만 픽셀 이하 이미지만 지원합니다.')
@@ -165,6 +165,16 @@ def registered_baseline_sheets():
     return current_sheet_records
 
 
+def sprite_source_paths(metadata_path):
+    stem = metadata_path.name.removesuffix('.animation.json')
+    for name in (stem + '.source', 'source'):
+        paths = [metadata_path.with_name(name + ext) for ext in ('.yaml', '.json')]
+        existing = [path for path in paths if path.exists()]
+        if existing:
+            return existing
+    return []
+
+
 def execute_baseline_sheet_command(current_command_name,current_payload_record):
     import json
     current_root_path = SPRITE_BASELINE_ROOT.resolve()
@@ -176,7 +186,7 @@ def execute_baseline_sheet_command(current_command_name,current_payload_record):
         raise ValueError('목록에 있는 베이스라인 시트를 선택하세요.')
     current_image_path,current_sidecar_record=current_sheet_records[current_payload_record['path']]
     if current_image_path.stat().st_size>SPRITE_SHEET_IMAGE_LIMIT:
-        raise ValueError('편집기는 8MB 이하 PNG만 지원합니다.')
+        raise ValueError('편집기는 24MB 이하 PNG만 지원합니다.')
     current_image_bytes=current_image_path.read_bytes()
     current_layout_record=current_sidecar_record['layout']
     if any(type(current_layout_record.get(current_field_name)) is not int or current_layout_record[current_field_name]<1 for current_field_name in ('columns','rows')):
@@ -190,7 +200,7 @@ def execute_baseline_sheet_command(current_command_name,current_payload_record):
         current_coordinate_record=json.loads(current_coordinate_path.read_text())
         if current_coordinate_record.get('sha256')!=sha256(current_image_bytes).hexdigest():
             raise ValueError('베이스라인 이미지와 좌표맵 해시 불일치')
-    return {'imageSha256':sha256(current_image_bytes).hexdigest(),'path':current_payload_record['path'],'image':base64.b64encode(current_image_bytes).decode(),'animation':current_coordinate_record,'layout':current_layout_record,'metadataSha256':sha256(current_image_path.with_suffix('.yaml').read_bytes()+(current_coordinate_path.read_bytes() if current_coordinate_name else b'')).hexdigest()}
+    return {'runtimeDimensions':{key:current_sidecar_record[key] for key in ('gameBodyHeight','referenceBodyHeight') if key in current_sidecar_record},'imageSha256':sha256(current_image_bytes).hexdigest(),'path':current_payload_record['path'],'image':base64.b64encode(current_image_bytes).decode(),'animation':current_coordinate_record,'layout':current_layout_record,'metadataSha256':sha256(current_image_path.with_suffix('.yaml').read_bytes()+(current_coordinate_path.read_bytes() if current_coordinate_name else b'')).hexdigest()}
 
 
 def sprite_sheet_thumbnail(source, path):
@@ -284,7 +294,7 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
     if current_asset_path not in current_sprite_records:raise ValueError('등록된 스프라이트 PNG를 선택하세요.')
     current_image_path=(current_repository_path/current_asset_path).resolve()
     if not current_image_path.is_relative_to(current_repository_path):raise ValueError('에셋 경로가 저장소 밖을 가리킵니다.')
-    if current_image_path.stat().st_size>SPRITE_SHEET_IMAGE_LIMIT:raise ValueError('편집기는 8MB 이하 PNG만 지원합니다.')
+    if current_image_path.stat().st_size>SPRITE_SHEET_IMAGE_LIMIT:raise ValueError('편집기는 24MB 이하 PNG만 지원합니다.')
     current_image_bytes=current_image_path.read_bytes()
     if sha256(current_image_bytes).hexdigest()!=current_sprite_records[current_asset_path]['sha256']:raise ValueError('등록부와 스프라이트 해시가 다릅니다.')
     current_metadata_matches=[current_registry_records[path] for path in registered_sprite_metadata_paths(current_asset_path,directories)]
@@ -304,7 +314,7 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
     current_runtime_dimensions={}
     if current_animation_record:
         current_runtime_dimensions={current_field_name:current_animation_record[current_field_name] for current_field_name in ('referenceBodyHeight','gameBodyHeight') if current_field_name in current_animation_record}
-        current_manifest_paths=[current_image_path.with_name(current_manifest_name) for current_manifest_name in ('source.yaml','source.json') if current_image_path.with_name(current_manifest_name).exists()]
+        current_manifest_paths=sprite_source_paths(current_metadata_file)
         if len(current_manifest_paths)>1:raise ValueError('source.yaml과 source.json이 중복되었습니다.')
         if current_manifest_paths:
             import yaml
@@ -330,7 +340,7 @@ def update_baseline_sprite_sheet(current_request_record):
     import json
     import yaml
     from workflow.common.strict_yaml import UniqueConfigLoader
-    if set(current_request_record)!={'path','source','metadataSha256','payload','confirm'} or current_request_record['confirm'] is not True:
+    if set(current_request_record)-{'gameBodyHeight'}!={'path','source','metadataSha256','payload','confirm'} or current_request_record['confirm'] is not True:
         raise ValueError('베이스라인 대상·해시·편집 입력·확인이 필요합니다.')
     with SPRITE_SHEET_UPDATE_LOCK:
         current_loaded_record=execute_sprite_asset_command('sheet-image',{'path':current_request_record['path'],'source':'baseline'})
@@ -347,6 +357,8 @@ def update_baseline_sprite_sheet(current_request_record):
         if not current_coordinate_path.resolve().is_relative_to(SPRITE_BASELINE_ROOT.resolve()) or current_coordinate_path.resolve() in (current_image_path.resolve(),current_metadata_path.resolve()):
             raise ValueError('베이스라인 좌표맵 경로 오류')
         current_export_record=execute_sprite_sheet_export(current_request_record['payload'])
+        if 'gameBodyHeight' in current_request_record:
+            current_metadata_record['gameBodyHeight']=current_request_record['gameBodyHeight']
         current_coordinate_record=current_export_record['coordinates']
         current_coordinate_record['image']=current_image_path.name
         if current_previous_frames:
@@ -380,6 +392,10 @@ def update_baseline_sprite_sheet(current_request_record):
 
 def update_registered_sprite_sheet(current_request_record):
     """등록 시트와 기존 애니메이션 좌표를 보존 계약에 따라 함께 갱신한다."""
+    if isinstance(current_request_record,dict) and 'gameBodyHeight' in current_request_record:
+        height = current_request_record['gameBodyHeight']
+        if type(height) not in (int,float) or not math.isfinite(height) or height <= 0:
+            raise ValueError('게임 출력 신체 높이는 양의 유한 숫자여야 합니다.')
     if isinstance(current_request_record,dict) and current_request_record.get('source')=='baseline':
         return update_baseline_sprite_sheet(current_request_record)
     import json
@@ -387,7 +403,7 @@ def update_registered_sprite_sheet(current_request_record):
     import yaml
     from workflow.common.strict_yaml import UniqueConfigLoader
     from workflow.common.map_tile_assets import load_registered_tiles, UniqueAssetYamlLoader
-    if not isinstance(current_request_record,dict) or set(current_request_record) not in ({'path','metadataSha256','payload','confirm'},{'path','metadataSha256','payload','confirm','bodyReference'}) or current_request_record['confirm'] is not True:
+    if not isinstance(current_request_record,dict) or set(current_request_record)-{'gameBodyHeight'} not in ({'path','metadataSha256','payload','confirm'},{'path','metadataSha256','payload','confirm','bodyReference'}) or current_request_record['confirm'] is not True:
         raise ValueError('대상·좌표맵 해시·편집 입력·확인이 필요합니다.')
     with hold_sprite_asset_update_lock() as current_asset_root:
         current_asset_root,current_asset_records=load_registered_tiles(current_asset_root)
@@ -414,10 +430,11 @@ def update_registered_sprite_sheet(current_request_record):
             current_metadata_record['sheet']=current_export_record['coordinates']['sheet']
         for current_original_frame,current_new_frame in zip(current_target_frames,current_export_record['coordinates']['frames']):
             current_original_frame['rect']=current_new_frame['rect'];current_original_frame['anchor']=current_new_frame['anchor']
+        if 'gameBodyHeight' in current_request_record and ('gameBodyHeight' in current_metadata_record or not sprite_source_paths(current_metadata_path)):
+            current_metadata_record['gameBodyHeight']=current_request_record['gameBodyHeight']
         current_metadata_record['version']=current_metadata_record['version']+'.edit-'+current_export_record['id']
         current_pending_files={current_asset_root/current_asset_path:base64.b64decode(current_export_record['image']),current_metadata_path:(json.dumps(current_metadata_record,ensure_ascii=False,indent=2)+'\n').encode()}
-        current_source_candidates=[current_asset_root/Path(current_asset_path).parent/current_source_name for current_source_name in ('source.yaml','source.json')]
-        current_source_candidates=[current_source_path for current_source_path in current_source_candidates if current_source_path.exists()]
+        current_source_candidates=sprite_source_paths(current_metadata_path)
         if len(current_source_candidates)>1:raise ValueError('source.yaml과 source.json이 중복되었습니다.')
         if 'bodyReference' in current_request_record and not current_source_candidates:raise ValueError('머리 기준을 저장할 등록 출처 메타데이터가 없습니다.')
         for current_source_path in current_source_candidates:
@@ -428,6 +445,9 @@ def update_registered_sprite_sheet(current_request_record):
             if sha256(current_source_bytes).hexdigest()!=current_asset_records[current_source_relative]['sha256']:raise ValueError('출처 메타데이터 해시 불일치')
             current_source_document=yaml.load(current_source_bytes,Loader=UniqueAssetYamlLoader) if current_source_path.suffix=='.yaml' else json.loads(current_source_bytes)
             current_source_changed=False
+            if 'gameBodyHeight' in current_request_record:
+                current_source_document['gameBodyHeight']=current_request_record['gameBodyHeight']
+                current_source_changed=True
             current_new_body_reference=current_request_record.get('bodyReference')
             if current_new_body_reference is not None:
                 if not isinstance(current_new_body_reference,dict) or set(current_new_body_reference)!={'frame','headY'} or type(current_new_body_reference['frame']) is not int or not 1<=current_new_body_reference['frame']<=len(current_target_frames) or type(current_new_body_reference['headY']) not in (int,float) or not math.isfinite(current_new_body_reference['headY']):raise ValueError('머리 기준 프레임 또는 Y가 올바르지 않습니다.')

@@ -18,13 +18,12 @@ import {linkedSpriteSheet,findLinkedSprite} from "./spriteSourceLink.mjs";
 const fields=["x","y","width","height","anchorX","anchorY"];
 const labels=["X","Y","너비","높이","앵커 X","앵커 Y"];
 
-function SpritePreview({rows,image,bounds,fps,original,onEdit,canvas,onReferenceEdit,restoredFeet}){
+function SpritePreview({gameHeight,setGameHeight,rows,image,bounds,fps,original,onEdit,canvas,onReferenceEdit,restoredFeet}){
   const playbackHelpId=useId(),previewStatusId=useId();
   const [gameSize,setGameSize]=useState(false),[guide,setGuide]=useState(true),[feet,setFeet]=useState(false);
   const [referenceHeight,setReferenceHeight]=useState(original?.runtimeDimensions?.referenceBodyHeight ?? original?.animation?.referenceBodyHeight ?? "");
-  const [gameHeight,setGameHeight]=useState(original?.runtimeDimensions?.gameBodyHeight ?? original?.animation?.gameBodyHeight ?? "");
   const [previewStatus,setPreviewStatus]=useState("");
-  const [mode,setMode]=useState("크롭"),[target,setTarget]=useState("현재 프레임"),[selection,setSelection]=useState([]);
+  const [mode,setMode]=useState("크롭"),[target,setTarget]=useState("전체"),[selection,setSelection]=useState([]);
   const [notice,setNotice]=useState(null),[revision,refresh]=useState(0);
   function togglePlayback(){
     if(playing)setFrame((canvas.current?.spriteEditorState?.displayedIndex ?? frame-1)+1);
@@ -92,6 +91,12 @@ function SpritePreview({rows,image,bounds,fps,original,onEdit,canvas,onReference
           <label><input type="checkbox" checked={feet} onChange={e=>setFeet(e.target.checked)}/>등록된 양발 중심</label>
         </div>
         <label>원본 신체 높이 (px)<input inputMode="decimal" aria-invalid={invalidReferenceHeight || undefined} aria-describedby={invalidReferenceHeight ? previewStatusId : undefined} value={referenceHeight} onChange={e=>setReferenceHeight(e.target.value)}/></label>
+        <label>스프라이트 크기<select value={[40,80,120].includes(Number(gameHeight)) ? gameHeight : ""} onChange={e=>setGameHeight(e.target.value)}>
+          <option value="" disabled>직접 입력</option>
+          <option value="40">소형 · 40px</option>
+          <option value="80">중형 · 80px</option>
+          <option value="120">대형 · 120px</option>
+        </select></label>
         <label>게임 출력 신체 높이 (px)<input inputMode="decimal" aria-invalid={invalidGameHeight || undefined} aria-describedby={invalidGameHeight ? previewStatusId : undefined} value={gameHeight} onChange={e=>setGameHeight(e.target.value)}/></label>
         <p>머리 기준을 지정하거나 원본 신체 높이와 게임 출력 높이를 입력하면 앵커를 바닥으로 하여 기준선을 표시합니다.</p>
       </details>
@@ -146,6 +151,8 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
   const alignedSizeError=firstNonIntegerAnchor<0 && !sheetSizeIssues.length && alignedSpriteSizeExceeded(rows,columns)
     ? "앵커 정렬 후 출력 시트가 16,777,216픽셀을 초과합니다. 프레임 크기나 앵커 위치, 출력 열 수를 조정하세요." : "";
   const gifSizeIssues=invalidRange ? [] : spriteOutputSizeIssues(rows.slice(Number(first)-1,Number(last)),4,true);
+  const savedHeight=original?.runtimeDimensions?.gameBodyHeight ?? original?.animation?.gameBodyHeight ?? "";
+  const [gameHeight,setGameHeight]=useState(savedHeight);
   const [review,setReview]=useState(null),[restoredFeet,setRestoredFeet]=useState({});
   const canvas=useRef(null),frameTableRef=useRef(null),reviewRef=useRef(null),reviewTrigger=useRef(null),saving=useRef(null),exportRequest=useRef(null),exportFocus=useRef(false),exportErrorRef=useRef(null),exportResultRef=useRef(null);
   useEffect(()=>()=>{const request=exportRequest.current,saveRequest=saving.current;exportRequest.current=null;saving.current=null;request?.abort();saveRequest?.abort();},[]);
@@ -198,7 +205,10 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
           const next=payload.frames[i];
           return ["x","y","width","height"].some(key=>rect[key]!==next[key]) || anchor.x!==next.anchorX || anchor.y!==next.anchorY;
         }).length:sourceFrameCount;
-        exportFocus.current=false;setReview({payload,changed,bodyReference:readBodyReference()});return;
+        const height=Number(gameHeight);
+        const heightChanged=height!==Number(savedHeight);
+        if(heightChanged && (!Number.isFinite(height) || height<=0))throw new Error(gameHeightError);
+        exportFocus.current=false;setReview({payload,changed,gameBodyHeight:heightChanged ? height : undefined,bodyReference:readBodyReference()});return;
       }
       if(gif)payload.fps=Number(fps);
       const record=await untilAborted(managementCommand("character-animation",gif?"sheet-gif":"sheet-export",payload,{signal:controller.signal}),controller.signal);
@@ -220,6 +230,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
       if(JSON.stringify(review.bodyReference)!==JSON.stringify(readBodyReference())){
         throw new Error("머리 기준이 바뀌었습니다. 원본 갱신 내용을 다시 검토하세요.");
       }
+      if(review.gameBodyHeight)request.gameBodyHeight=review.gameBodyHeight;
       if(review.bodyReference)request.bodyReference=review.bodyReference;
       if(original.source==="baseline")request.source="baseline";
       requested=true;const record=await untilAborted(managementCommand("character-animation","sheet-update",request,{signal:controller.signal}),controller.signal);
@@ -238,7 +249,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     <BulkEdit rows={rows} onEdit={editRows}/>
     {original?.animation?.animationId && original.animation.version && <SpriteAnchorRestore original={original} rows={rows}
       onRestore={snapshot=>{editRows(snapshot.rows);setRestoredFeet(snapshot.feet);}}/>}</div>
-    <SpritePreview restoredFeet={restoredFeet} canvas={canvas} onReferenceEdit={()=>setReview(null)} onEdit={editRows} rows={rows} image={image} bounds={bounds} fps={fps} original={original}/></div>
+    <SpritePreview gameHeight={gameHeight} setGameHeight={value=>{setGameHeight(value);setReview(null);}} restoredFeet={restoredFeet} canvas={canvas} onReferenceEdit={()=>setReview(null)} onEdit={editRows} rows={rows} image={image} bounds={bounds} fps={fps} original={original}/></div>
     <section className="sprite-export"><h2>내보내기</h2><div><label>출력 열 수<input type="number" min="1" max="128" step="1" aria-invalid={invalidOutputColumns || undefined} aria-describedby={invalidOutputColumns ? outputColumnsErrorId : undefined} value={columns}
       onChange={e=>{setColumns(e.target.value);setReview(null);if(result && !result.gif)setResult(null);}}/></label>{invalidOutputColumns && <small id={outputColumnsErrorId}>1~128의 정수를 입력하세요.</small>}</div>
     {sheetSizeIssues.length>0 && <p id={sheetSizeErrorId}>{sheetSizeIssues.join(" ")}</p>}
@@ -250,6 +261,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     {firstNonIntegerAnchor>=0 && <p id={alignedAnchorErrorId}>정렬 시트를 저장하려면 {firstNonIntegerAnchor+1}번 프레임부터 소수 앵커 좌표를 정수 픽셀로 수정하세요.</p>}
     <p>앵커 기준 정렬 저장은 프레임마다 투명 여백을 추가해 같은 크기의 셀과 공통 앵커를 만듭니다. 정수 픽셀 앵커가 필요합니다.</p>
     {review && <section ref={reviewRef} className="sprite-update-review" tabIndex={-1} aria-label="원본 갱신 검토"><h3>{original.path}</h3><p>좌표 변경 {review.changed} / {rows.length}프레임 · 출력 {columns}열</p>
+      {review.gameBodyHeight && <p>게임 출력 신체 높이 · {review.gameBodyHeight}px</p>}
       {review.bodyReference && <p>머리 기준 · {review.bodyReference.frame}번 프레임 · Y {review.bodyReference.headY}px</p>}
       <p>{original.source==="baseline"?"베이스라인 이미지·좌표맵·YAML":"등록 이미지·좌표맵·등록부와 잠금 해시"}를 갱신합니다.</p>
       <div className="choice-buttons"><button type="button" onClick={save}>확인 후 원본 갱신</button>
@@ -410,7 +422,7 @@ function SheetView({path,detail,onSaved}){
 }
 
 async function readLocalSheet(file){
-  if(file.size>8_000_000)throw new Error("PNG 시트는 8MB 이하여야 합니다.");
+  if(file.size>24_000_000)throw new Error("PNG 시트는 24MB 이하여야 합니다.");
   const header=new Uint8Array(await file.slice(0,24).arrayBuffer());
   if(header.length!==24 || ![137,80,78,71,13,10,26,10].every((v,i)=>header[i]===v)){
     throw new Error("PNG 시트를 선택하세요.");

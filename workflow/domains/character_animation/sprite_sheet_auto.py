@@ -26,7 +26,7 @@ def execute_sprite_sheet_automatic(current_payload_record):
         raise ValueError('여백은 0~500px 정수여야 합니다.')
     current_source_bytes = base64.b64decode(current_payload_record['image'], validate=True)
     if not 0 < len(current_source_bytes) <= SPRITE_SHEET_IMAGE_LIMIT:
-        raise ValueError('원본 PNG는 8MB 이하여야 합니다.')
+        raise ValueError('원본 PNG는 24MB 이하여야 합니다.')
     with Image.open(BytesIO(current_source_bytes)) as current_source_image:
         if current_source_image.format != 'PNG' or current_source_image.width*current_source_image.height > SPRITE_SHEET_PIXEL_LIMIT or getattr(current_source_image,'n_frames',1)!=1:
             raise ValueError('1600만 픽셀 이하 단일 PNG가 필요합니다.')
