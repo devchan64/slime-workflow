@@ -23,21 +23,30 @@ function recordedTime(id) {
 }
 const fluxServices=new Set(["minimax-h3-image","flux-image","flux-character","flux-mannequin","flux-billboard","flux-prop","flux-vegetation","flux-building","flux-seamless","flux-expression"]);
 const videoServices=new Set(["wan22-fun-control","wan22-vace","wan22-i2v","minimax-h3-i2v","minimax-h3-ref2va","wan21-t2v","wan21-i2v","wan22-animate2","dwpose","kimodo"]);
+function layeredQualityLabel(quality){
+  if(!quality)return null;
+  return <span>{quality.manual ? "수동 지정" : quality.index===null ? "분리 실패 · 입력 표시" : quality.state}</span>;
+}
+
 export function HistoryImage({service,record,summary,unavailable,revision=0}) {
 
   const flux=fluxServices.has(service), layered=service==="qwen-image-layered";
   const hasAttempt=videoServices.has(service) || layered;
   if(!flux && !hasAttempt)return null;
+  if(layered && ["queued","running"].includes(record.recorded_status)){
+    const src=imageRetryUrl(`/management/assistant/layered-input-preview/${encodeURIComponent(record.id)}`,revision);
+    return <HistoryThumbnail key={src} src={src} alt="레이어 분리 입력 이미지"/>;
+  }
   if(layered && record.recorded_status!=="completed")return null;
   if(!summary)return <span className="history-card-image-placeholder">{unavailable || !/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(record.id) ? "이미지 확인 불가" : "이미지 확인 중"}</span>;
   if((flux && typeof summary.image_available!=="boolean") || (hasAttempt && (!Object.hasOwn(summary,"image_attempt") || (summary.image_attempt!==null && (typeof summary.image_attempt!=="string" || !/^[a-f0-9]{32}$/.test(summary.image_attempt))))))return <span className="history-card-image-placeholder">이미지 확인 불가</span>;
   const attempt=typeof summary.image_attempt==="string" && /^[a-f0-9]{32}$/.test(summary.image_attempt) ? summary.image_attempt : "";
   if((flux && !summary.image_available) || (hasAttempt && !attempt))return <span className="history-card-image-placeholder">{["queued","running"].includes(record.recorded_status) ? "결과 준비 중" : "이미지 없음"}</span>;
   let src;
-  if(layered)src=`/management/assistant/layered-preview/${encodeURIComponent(record.id)}/${attempt}`;
+  if(layered)src=`/management/assistant/layered-preview/${encodeURIComponent(record.id)}/${attempt}?representative=${summary.quality?.index ?? "input"}`;
   else src=flux ? `/${service}${service === "minimax-h3-image" ? "" : "-generator"}/jobs/${encodeURIComponent(record.id)}/result.png` : `/${service}/jobs/${encodeURIComponent(record.id)}/attempts/${attempt}/output-000.png`;
   const retrySrc=imageRetryUrl(src,revision);
-  return <HistoryThumbnail key={retrySrc} src={retrySrc} alt={layered ? "분리 레이어 합성 미리보기" : "생성 결과 미리보기"}/>;
+  return <HistoryThumbnail key={retrySrc} src={retrySrc} alt={layered ? (summary.quality?.index===null ? "분리 실패 · 입력 이미지" : "분리 결과 미리보기") : "생성 결과 미리보기"}/>;
 }
 
 function HistoryThumbnail({src,alt}) {
@@ -92,6 +101,37 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
   const [error,setError]=useState("");
   const [errorScope,setErrorScope]=useState("");
   const {summaries,summaryVersion,summaryNotice}=useHistorySummaries(service,page);
+  useEffect(()=>{
+    if(service!=="qwen-image-layered" || !page)return;
+    const ids=page.records.filter(item=>["running","queued"].includes(item.recorded_status)).map(item=>item.id);
+    if(!ids.length)return;
+    const controller=new AbortController();
+    let timer;
+    async function refreshStatuses(){
+      try{
+        const response=await fetch("/management/history-summaries",{
+          method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({service,ids}),signal:controller.signal
+        });
+        if(!response.ok)return;
+        const {summaries}=await response.json();
+        if(controller.signal.aborted || !summaries)return;
+        const records=page.records.map(item=>{
+          const status=summaries[item.id]?.layered_status;
+          return status && status!==item.recorded_status ? {...item,recorded_status:status} : item;
+        });
+        if(records.some((item,index)=>item!==page.records[index])){
+          setPage(current=>current===page ? {...page,records} : current);
+        }
+      }catch{
+        // 일시적인 조회 실패 시 기존 카드와 선택을 유지하고 다음 주기에 재시도한다.
+      }finally{
+        if(!controller.signal.aborted)timer=setTimeout(refreshStatuses,5000);
+      }
+    }
+    timer=setTimeout(refreshStatuses,5000);
+    return ()=>{clearTimeout(timer);controller.abort();};
+  },[page,service]);
   const [resultLookup,setResultLookup]=useState(null);
   const [lookupRevision,retryLookup]=useState(0);
   const lookupRequest=useRef(null),listRequest=useRef(null),inputRequest=useRef(null);
@@ -288,7 +328,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
         {page.records.length===0 && !error && !(busy && !busyInSelection) && query.trim()===filter && <p>{filter ? <>{appliedCondition} 검색 결과가 없습니다. {emptySearchMessage || "전체 이력으로 돌아가려면 검색 초기화를 누르세요."}</> : (emptyMessage || "조회된 이력이 없습니다. 작업을 생성하면 이력이 표시됩니다.")}</p>}
         <GalleryLayout className="generator-history-list">{page.records.map(record=><GalleryCard key={record.id} id={record.id} className="generator-history-item" data-history-id={record.id}
           preview={<>
-            <HistoryImage key={record.id} service={service} record={record} summary={summaries[record.id]} unavailable={Boolean(summaryNotice)} revision={summaryVersion}/><span className="history-card-content"><span className="history-card-heading"><JobStatus state={record.recorded_status}/>{recordedTime(record.id) && <span>{recordedTime(record.id)}</span>}</span>{historyInputSummary(summaries[record.id],service).length>0 && <span className="history-card-summary">{historyInputSummary(summaries[record.id],service).join(" · ")}</span>}{record.recorded_status==="completed" && videoServices.has(service) && !["dwpose","kimodo"].includes(service) && /^[a-f0-9]{32}$/.test(summaries[record.id]?.image_attempt || "") && <VideoFileSize inline url={`/${service}/jobs/${encodeURIComponent(record.id)}/attempts/${summaries[record.id].image_attempt}/preview.mp4`}/>}</span>
+            <HistoryImage key={record.id} service={service} record={record} summary={summaries[record.id]} unavailable={Boolean(summaryNotice)} revision={summaryVersion}/><span className="history-card-content"><span className="history-card-heading"><JobStatus state={record.recorded_status}/>{layeredQualityLabel(summaries[record.id]?.quality)}{recordedTime(record.id) && <span>{recordedTime(record.id)}</span>}</span>{historyInputSummary(summaries[record.id],service).length>0 && <span className="history-card-summary">{historyInputSummary(summaries[record.id],service).join(" · ")}</span>}{record.recorded_status==="completed" && videoServices.has(service) && !["dwpose","kimodo"].includes(service) && /^[a-f0-9]{32}$/.test(summaries[record.id]?.image_attempt || "") && <VideoFileSize inline url={`/${service}/jobs/${encodeURIComponent(record.id)}/attempts/${summaries[record.id].image_attempt}/preview.mp4`}/>}</span>
 
           </>}
           action={<button type="button" className="history-item-toggle" aria-expanded={expandedIds.has(record.id)} aria-controls={`${resultPanelId}-${record.id}`} onClick={()=>{const closing=expandedIds.has(record.id);setExpandedIds(current=>{const next=new Set(current);if(closing)next.delete(record.id);else next.add(record.id);return next;});if(closing){if(job?.id===record.id){cancelInput();setJob(null);}if(selected?.id===record.id)setSelected(null);return;}setSelected(record);if(errorScope==="input")setError("");if(!renderResult && inspectResult)perform(()=>showResult(record.id));}}>{expandedIds.has(record.id) ? "접기" : "펼치기"}<span className="generator-visually-hidden"> · 작업 ID {record.id}</span></button>}>

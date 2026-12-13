@@ -29,6 +29,43 @@ async function readJob(id,{signal}={}){
   return response.json();
 }
 
+function RepresentativeLayer({id,result,onChange}){
+  const [saving,setSaving]=useState(false);
+  const [error,setError]=useState("");
+  const {quality,layers,attempt}=result;
+  if(!quality)return <p>전경 판정 자료를 확인할 수 없습니다.</p>;
+  const options=layers.map((url,index)=>({url,index,label:`레이어 ${index+1}`}));
+  for(const {layer,url} of result.edge_merges ?? []){
+    options.push({url,index:layers.length+layer-1,label:`레이어 ${layer} 경계 병합본`});
+  }
+  const chosen=options.find(option=>option.index===quality.index);
+  async function select(value){
+    setSaving(true);setError("");
+    try{
+      const response=await fetch(`/management/assistant/layered-choice/${id}/${attempt}`,{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({index:value==="auto" ? null : Number(value)})
+      });
+      if(!response.ok)throw new Error();
+      const next=await response.json();
+      onChange(next);
+      window.dispatchEvent(new CustomEvent("layered-choice",{detail:{id,attempt,quality:next}}));
+    }catch{
+      setError("대표 결과를 저장하지 못했습니다. 결과를 새로고침하고 다시 선택하세요.");
+    }finally{setSaving(false);}
+  }
+  return <section aria-label="전경 검수">
+    <p role="status">자동 판정 · {quality.state} · 전경 일치율 {quality.score}%</p>
+    <label>대표 결과<select disabled={saving} value={quality.manual ? quality.index : "auto"} onChange={e=>select(e.target.value)}>
+      <option value="auto">자동 선택</option>
+      {options.map(option=><option key={option.index} value={option.index}>{option.label}</option>)}
+    </select></label>
+    {error && <p role="alert">{error}</p>}
+    {chosen ? <div className="history-input-media"><figure><img src={chosen.url} alt={chosen.label}/><figcaption><a href={chosen.url} download>대표 결과 · {chosen.label} 저장</a></figcaption></figure></div>
+      : <p>전신 후보를 찾지 못해 이력 카드에 입력 이미지를 표시합니다. 아래 결과를 검수하고 직접 선택할 수 있습니다.</p>}
+  </section>;
+}
+
 function LayerResult({id}){
   const [result,setResult]=useState(null),[error,setError]=useState(""),[revision,refresh]=useState(0);
   useEffect(()=>{
@@ -51,6 +88,7 @@ function LayerResult({id}){
     {error && <p role="alert">{error}</p>}
     {result && <><JobStatus state={result.status}/><GenerationProgress job={result} jobId={id} service={service}/>
       <GeneratorJobControls service={service} id={id} state={result.status} showActions={false} refresh={()=>refresh(n=>n+1)}/>
+      {result.layers && <RepresentativeLayer id={id} result={result} onChange={quality=>setResult(current=>({...current,quality}))}/>}
       <div className="history-input-media">{result.layers?.map((url,i)=><figure key={url}><img src={url} alt={`분리 레이어 ${i+1}`}/><figcaption><a href={url} download={`layer-${i+1}.png`}>레이어 {i+1} PNG 저장</a></figcaption></figure>)}</div>
       {result.edge_merges?.length > 0 && <><h4>전신 경계 병합본</h4><div className="history-input-media">{result.edge_merges.map(({layer,url})=><figure key={url}><img src={url} alt={`레이어 ${layer} 경계 병합본`}/><figcaption><a href={url} download={`layer-${layer}-merged.png`}>레이어 {layer} 병합 PNG 저장</a></figcaption></figure>)}</div></>}</>}
   </section>;

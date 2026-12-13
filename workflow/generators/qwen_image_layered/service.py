@@ -77,6 +77,11 @@ class LayeredManager(ReferenceVideoGenerationManager):
         attempt = status.get('attempt','')
         if status['status']=='completed' and re.fullmatch('[a-f0-9]{32}',attempt):
             record = json.loads((current_job_root/'attempts'/attempt/'result.json').read_text())
+            from workflow.generators.qwen_image_layered.quality import layer_quality
+            try:
+                status['quality'] = layer_quality(current_job_root/'attempts'/attempt)
+            except (ValueError, OSError, KeyError, TypeError):
+                status['quality'] = None
             status['layers'] = [f'/management/assistant/layered-output/{current_job_root.name}/{attempt}/{i}'
                                 for i in range(record['layers'])]
             status['edge_merges'] = [

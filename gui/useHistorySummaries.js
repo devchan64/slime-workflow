@@ -6,6 +6,15 @@ export function useHistorySummaries(service,page){
   const [summaryVersion,setSummaryVersion]=useState(0);
   const [summaryNotice,setSummaryNotice]=useState("");
   useEffect(()=>{
+    if(service!=="qwen-image-layered")return;
+    function updateChoice({detail:{id,attempt,quality}}){
+      setSummaries(previous=>previous[id]?.image_attempt===attempt
+        ? {...previous,[id]:{...previous[id],quality}} : previous);
+    }
+    window.addEventListener("layered-choice",updateChoice);
+    return ()=>window.removeEventListener("layered-choice",updateChoice);
+  },[service]);
+  useEffect(()=>{
     setSummaries({});setSummaryNotice("");
     if(!page?.records.length)return;
     const controller=new AbortController();
