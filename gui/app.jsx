@@ -1,3 +1,5 @@
+import {toolField, toolFieldLabels, matchesToolField} from "./toolFields.mjs";
+import ManagementLookupPage, {lookupPages} from "./ManagementLookupPage.jsx";
 import "./equal-blocks.js";
 import AgentHubPanel from "./AgentHubPanel.jsx";
 import FunControlHistoryPage from "./FunControlHistoryPage.jsx";
@@ -31,8 +33,6 @@ import GenerationProposal from "./GenerationProposal.jsx";
 import KimodoFrames from "./KimodoFrames.jsx";
 import BillboardCatalog from "./BillboardCatalog.jsx";
 import SpriteSheetEditor from "./SpriteSheetEditor.jsx";
-import KeyframeCatalog from "./KeyframeCatalog.jsx";
-import ContentDatabaseStatus from "./ContentDatabaseStatus.jsx";
 import EffectEditor from "./EffectEditor.jsx";
 import BuildingEditor from "./BuildingEditor.jsx";
 import MapReview from "./MapReview.jsx";
@@ -64,14 +64,9 @@ import FieldProposal from "./FieldProposal.jsx";
 import SoundEffectPage, {HeartmulaPage} from "./SoundEffectPage.jsx";
 import LayeredPage from "./LayeredPage.jsx";
 import DwposePage from "./DwposePage.jsx";
-import SourceHistory from "./SourceHistory.jsx";
 import MediaJobResult from "./MediaJobResult.jsx";
 import {videoLookupSuggestion} from "./videoLookupSuggestion.mjs";
-import ExpressionCatalog from "./ExpressionCatalog.jsx";
-import AnchorHistory from "./AnchorHistory.jsx";
-import ServiceRegistry from "./ServiceRegistry.jsx";
 import OperationsJobs from "./OperationsJobs.jsx";
-import CapabilitySearch from "./CapabilitySearch.jsx";
 import ModelPage from "./ModelPage.jsx";
 import TranslationPage from "./TranslationPage.jsx";
 import {managementCommand,untilAborted} from "./managementCommand.js";
@@ -702,7 +697,7 @@ function App() {
   const formInputSession=useRef(session),currentFormInputs=formInputSession.current===session;
   useEffect(()=>{setGeneratorPanel(null);setMountedGenerators([]);setKimodoProposal(null);setVideoFormId("");setSeedProposal(null);setKimodoMounted(showKimodo);setFunMounted(showFunControl);formInputSession.current=session;},[session]);
   const [sessions,setSessions]=useState([]), [view,setView]=useState({}), [tools,setTools]=useState([]);
-  const [draft,setDraft]=useState(""),[search,setSearch]=useState(()=>query().get("search") || ""),[showTools,setShowTools]=useState(()=>!scheduleFromUrl() && (query().has("category") || query().has("search") || query().get("panel")==="capabilities"));
+  const [draft,setDraft]=useState(""),[search,setSearch]=useState(()=>query().get("search") || ""),[showTools,setShowTools]=useState(()=>!scheduleFromUrl() && (query().has("category") || query().has("search")));
   const [catalogError,setCatalogError]=useState(""),[catalogLoading,setCatalogLoading]=useState(true),[catalogRevision,retryCatalog]=useState(0);
   const [category,setCategory]=useState(initialToolCategory);
   const [archived,setArchived]=useState(false),[error,setError]=useState(""),[busy,setBusy]=useState(false);
@@ -732,9 +727,9 @@ function App() {
     observer.observe(node);
     return()=>observer.disconnect();
   },[draft,session]);
-  const toolToggle=useRef(null),composerMenu=useRef(null),toolSearch=useRef(null),toolScope=useRef(null),gpuToggle=useRef(null),queueToggle=useRef(null),sessionToggle=useRef(null),sessionSearch=useRef(null);
+  const toolToggle=useRef(null),composerMenu=useRef(null),toolSearch=useRef(null),gpuToggle=useRef(null),queueToggle=useRef(null),sessionToggle=useRef(null),sessionSearch=useRef(null);
   const [dflashTarget,setDflashTarget]=useState(null);
-  useEffect(()=>{if(showTools)(toolSearch.current || toolScope.current)?.focus({preventScroll:true});},[showTools]);
+  useEffect(()=>{if(showTools)toolSearch.current?.focus({preventScroll:true});},[showTools]);
   function closeTools(focusTarget=toolToggle) {
     const url=new URL(location.href);
     if(url.searchParams.get("panel")==="jobs")url.searchParams.delete("job");
@@ -759,8 +754,8 @@ function App() {
     if(next)url.searchParams.set("session",next);else url.searchParams.delete("session");
     history.pushState(null,"",url);setSession(next);setView({});setHistoryPage(null);setQueue(null);setError("");setViewError("");setViewLoading(false);setTargetForm("");setTargetProposal("");
   }
-  useEffect(()=>{const cb=()=>{setSearchMode(query().get("panel")==="capabilities"?query().get("panel"):"tools");setCategory(initialToolCategory());setSearch(query().get("search") || "");setShowTools(!scheduleFromUrl() && (query().has("category") || query().has("search") || query().get("panel")==="capabilities"));setShowFunControl(false);setShowKimodo(false);setKimodoProposal(null);setSeedProposal(null);setVideoFormId("");setSession(query().get("session")||"");setView({});setHistoryPage(null);setShowGpu(false);setQueue(scheduleFromUrl());setError("");setViewError("");setViewLoading(false);setTargetForm("");setTargetProposal("");};window.addEventListener("popstate",cb);return()=>window.removeEventListener("popstate",cb);},[]);
-  useEffect(()=>{let active=true,timedOut=false;const controller=new AbortController();const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);setCatalogLoading(true);setCatalogError("");fetch(base+"tools",{signal:controller.signal}).then(r=>{if(!r.ok)throw new Error("도구 목록을 불러올 수 없습니다.");return r.json();}).then(v=>{if(!Array.isArray(v) || v.some(item=>!item || typeof item!=="object" || ["id","label","category"].some(key=>typeof item[key]!=="string" || !item[key])))throw new Error("도구 목록 응답을 읽을 수 없습니다.");if(active)setTools(v)}).catch(e=>{if(active)setCatalogError(timedOut ? "도구 목록 조회 시간이 초과됐습니다. 다시 조회하세요." : e.message || "도구 목록을 불러올 수 없습니다.")}).finally(()=>{clearTimeout(timeout);if(active)setCatalogLoading(false)});
+  useEffect(()=>{const cb=()=>{setCategory(initialToolCategory());setSearch(query().get("search") || "");setShowTools(!scheduleFromUrl() && (query().has("category") || query().has("search")));setShowFunControl(false);setShowKimodo(false);setKimodoProposal(null);setSeedProposal(null);setVideoFormId("");setSession(query().get("session")||"");setView({});setHistoryPage(null);setShowGpu(false);setQueue(scheduleFromUrl());setError("");setViewError("");setViewLoading(false);setTargetForm("");setTargetProposal("");};window.addEventListener("popstate",cb);return()=>window.removeEventListener("popstate",cb);},[]);
+  useEffect(()=>{let active=true,timedOut=false;const controller=new AbortController();const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);setCatalogLoading(true);setCatalogError("");fetch(base+"tools",{signal:controller.signal}).then(r=>{if(!r.ok)throw new Error("도구 목록을 불러올 수 없습니다.");return r.json();}).then(v=>{if(!Array.isArray(v) || v.some(item=>!item || typeof item!=="object" || ["id","label","category"].some(key=>typeof item[key]!=="string" || !item[key])))throw new Error("도구 목록 응답을 읽을 수 없습니다.");if(active)setTools([...v,...lookupPages].sort((a,b)=>a.label.localeCompare(b.label,"ko")))}).catch(e=>{if(active)setCatalogError(timedOut ? "도구 목록 조회 시간이 초과됐습니다. 다시 조회하세요." : e.message || "도구 목록을 불러올 수 없습니다.")}).finally(()=>{clearTimeout(timeout);if(active)setCatalogLoading(false)});
     return()=>{active=false;clearTimeout(timeout);controller.abort();};},[catalogRevision]);
   useEffect(()=>{
     let active=true,timedOut=false;const controller=new AbortController();
@@ -928,7 +923,6 @@ function App() {
     }catch(e){setError(e.message)}finally{setBusy(false);}
   }
   const [showGpu,setShowGpu]=useState(false);
-  const [searchMode,setSearchMode]=useState(()=>query().get("panel")==="capabilities"?query().get("panel"):"tools");
   const appendSelection=(label,id)=>{edit([draft,label+" "+id].filter(Boolean).join("\n"));closeTools(text);};
   const writeQuestionAnswer=answer=>{edit([draft,answer].filter(Boolean).join("\n\n"));text.current?.focus();};
   function openFunFromTools(){
@@ -975,11 +969,13 @@ function App() {
     url.searchParams.set("category",value);
     history.replaceState(null,"",url);setCategory(value);
   }
-  const toolFieldLabels={"sound-management":"음악·효과음","animation-tool":"모션·포즈·영상·편집","image-generation":"이미지 생성","map-review":"맵·에셋 관리","game-ui":"게임 UI","model-management":"모델 관리","writer-agent":"텍스트·번역"};
-  const categories=new Map(tools.map(tool=>[tool.category,toolFieldLabels[tool.category] || tool.category_label]));
+  const availableFields=new Map(tools.map(tool=>[toolField(tool),tool.category_label || tool.category]));
+  const categories=new Map([...toolFieldLabels].filter(([id])=>availableFields.has(id)));
+  for(const [id,label] of availableFields)if(!categories.has(id))categories.set(id,label);
+  const previousCategory=tools.find(tool=>tool.category===category);
   const terms=search.trim().toLowerCase().split(/\s+/);
   const toolSearchAliases={"kimodo-generator":"키모도 김도", "wan22-fun-control-generator":"완 펀 컨트롤 원 펀 콘트롤", "wan21-t2v-generator":"wan2.1 wan21 완 2.1 텍스트 영상", "wan21-i2v-generator":"wan2.1 wan21 완 2.1 이미지 영상"};
-  const matchedTools=tools.filter(tool=>(category==="all" || tool.category===category) &&
+  const matchedTools=tools.filter(tool=>matchesToolField(tool,category) &&
     terms.every(term=>[tool.label,tool.id,tool.description,toolSearchAliases[tool.id] || ""].join(" ").toLowerCase().includes(term)));
   const chosen=query().get("tool");
   const [folded,setFolded]=useState(()=>localStorage.getItem("hermes-session-folded")==="true");
@@ -1093,50 +1089,34 @@ function App() {
     {pending && pending.prompt===draft && <small className="composer-reason" role="status">이전 요청의 접수 여부를 같은 요청 ID로 다시 확인합니다.</small>}
     {submitDisabledReason && <small id="composer-submit-reason" className={submitDisabledReason === "메시지를 입력해 주세요." ? "composer-reason-hidden" : "composer-reason"} role="status">{submitDisabledReason}</small>}
     <button type="submit" disabled={Boolean(submitDisabledReason)} title={submitDisabledReason || undefined}>{busy?"접수 중":pending && pending.prompt===draft?"접수 다시 확인":"보내기"}</button></form></article>
-    {(showFunControl || showKimodo || showTools || showGpu || queue || generatorPanel || funMounted || kimodoMounted || mountedGenerators.length>0) && <SidePanel hidden={!panelOpen} width={panelActual} minWidth={panelMin} maxWidth={panelMax} onResize={resizePanel} title={showTools?"도구 탐색":showGpu?"GPU 현황":queue?"작업 일정":generatorPanel?generatorPanel.label:showKimodo?"Kimodo 모션 생성":"Wan Fun Control"} subtitle={showTools?"도구와 관리 기능 찾기":showGpu?"프로세스 정보와 이 대화의 양도 이력":queue?"현재 진행 · 다음 후보 · 완료":generatorPanel?.id==="tool-result"?"도구 호출과 원문 결과":"생성 입력 검토"} onClose={showTools?()=>closeTools():showGpu?closeGpu:queue?closeQueue:generatorPanel?closeGenerator:showKimodo?closeKimodo:closeFun} onKeyDown={showTools?handleToolKeys:event=>{if(event.key==="Escape" && !event.nativeEvent.isComposing){event.preventDefault();showGpu?closeGpu():queue?closeQueue():generatorPanel?closeGenerator():showKimodo?closeKimodo():closeFun();}}}>
+    {(showFunControl || showKimodo || showTools || showGpu || queue || generatorPanel || funMounted || kimodoMounted || mountedGenerators.length>0) && <SidePanel hidden={!panelOpen} width={panelActual} minWidth={panelMin} maxWidth={panelMax} onResize={resizePanel} title={showTools?"도구 탐색":showGpu?"GPU 현황":queue?"작업 일정":generatorPanel?generatorPanel.label:showKimodo?"Kimodo 모션 생성":"Wan Fun Control"} subtitle={showTools?"이름·기능으로 도구 검색":showGpu?"프로세스 정보와 이 대화의 양도 이력":queue?"현재 진행 · 다음 후보 · 완료":generatorPanel?.id==="tool-result"?"도구 호출과 원문 결과":"생성 입력 검토"} onClose={showTools?()=>closeTools():showGpu?closeGpu:queue?closeQueue:generatorPanel?closeGenerator:showKimodo?closeKimodo:closeFun} onKeyDown={showTools?handleToolKeys:event=>{if(event.key==="Escape" && !event.nativeEvent.isComposing){event.preventDefault();showGpu?closeGpu():queue?closeQueue():generatorPanel?closeGenerator():showKimodo?closeKimodo():closeFun();}}}>
     {generatorPanel?.id==="tool-result" && !showTools && !showGpu && !queue && <ToolResultPanel key={generatorPanel.selection.job+":"+generatorPanel.selection.result?.call_id} selection={generatorPanel.selection}/>}
     {showTools && <div className="tool-drawer-content">
-      <label className="search-scope">탐색 대상 <select ref={toolScope} value={searchMode} onChange={e=>setSearchMode(e.target.value)}>
-        <optgroup label="도구와 기능"><option value="tools">도구 목록</option><option value="capabilities">관리 명령 검색</option></optgroup>
-        <optgroup label="저장된 자료"><option value="expressions">표정 프리셋</option><option value="billboards">빌보드 에셋</option><option value="keyframes">Kimodo 키프레임</option></optgroup>
-        <optgroup label="작업과 검수 이력"><option value="history">생성 이력</option><option value="anchors">앵커 검수 이력</option></optgroup>
-        <optgroup label="시스템 상태"><option value="services">서비스 등록 상태</option><option value="content">콘텐츠 DB 상태</option></optgroup>
-      </select></label>
-      <p className="generator-help-text">탐색 대상은 찾을 정보의 종류입니다.{searchMode==="tools" && " 도구 분야는 목록을 작업 영역별로 좁힙니다."}</p>
-      {["capabilities","expressions","keyframes","services"].includes(searchMode) && <input ref={toolSearch} aria-label={{capabilities:"관리 기능 검색",expressions:"표정 프리셋 검색",keyframes:"Kimodo 키프레임 검색",services:"서비스 검색"}[searchMode]} maxLength={100} placeholder="이름·기능 검색" value={search} onChange={e=>setSearch(e.target.value)}/>}
-      {["capabilities","expressions","keyframes","services"].includes(searchMode) && search && <button type="button" onClick={()=>{setSearch("");requestAnimationFrame(()=>toolSearch.current?.focus());}}>검색어 지우기</button>}
-      {searchMode==="expressions" && <ExpressionCatalog query={search} choose={appendSelection}/>}
-      {searchMode==="anchors" && <AnchorHistory/>}
-      {searchMode==="billboards" && <BillboardCatalog choose={appendSelection}/>}
-      {searchMode==="keyframes" && <KeyframeCatalog query={search} choose={appendSelection}/>}
-      {searchMode==="content" && <ContentDatabaseStatus/>}
-
-      {searchMode==="history" && <SourceHistory session={session} choose={appendSelection} tools={tools}/>}
-      {searchMode==="services" && <ServiceRegistry query={search}/>}
-      {searchMode==="capabilities" && <CapabilitySearch search={search} choose={chooseTool}/>}
-      {searchMode==="tools" && <label>도구 분야 <select value={category} onChange={e=>changeCategory(e.target.value)}>
+      <label>도구 분야 <select value={category} onChange={e=>changeCategory(e.target.value)}>
         <option value="all">전체</option>
-        {category!=="all" && !categories.has(category) && <option value={category}>{category}</option>}
+        {category!=="all" && !categories.has(category) && <option value={category}>{previousCategory ? "이전 분야 · "+(previousCategory.category_label || category) : category}</option>}
         {Array.from(categories,([id,label])=><option key={id} value={id}>{label || id}</option>)}
-      </select></label>}
-      {searchMode==="tools" && catalogError && <div role="alert"><p>{catalogError}</p><button type="button" onClick={()=>{toolSearch.current?.focus();retryCatalog(value=>value+1);}}>도구 목록 다시 조회</button></div>}
-      {searchMode==="tools" && <Command label="도구 검색" shouldFilter={false} loop onKeyDownCapture={e=>{
+      </select></label>
+      {catalogError && <div role="alert"><p>{catalogError}</p><button type="button" onClick={()=>{toolSearch.current?.focus();retryCatalog(value=>value+1);}}>도구 목록 다시 조회</button></div>}
+      <Command label="도구 검색" shouldFilter={false} loop onKeyDownCapture={e=>{
         if(e.key==="Enter" && (e.nativeEvent.isComposing || e.nativeEvent.keyCode===229))e.stopPropagation();
       }}>
         <Command.Input ref={toolSearch} aria-label="도구 검색" placeholder="이름·기능 검색" maxLength={100} value={search} onValueChange={setSearch}/>
         {!catalogError && <p role="status">{catalogLoading ? "도구 목록을 불러오는 중입니다." : tools.length===0 ? "등록된 도구가 없습니다." : <>검색 결과 {matchedTools.length}건{!matchedTools.length && " · 검색어나 도구 분야를 바꿔 보세요."}</>}</p>}
         {search && <button type="button" onKeyDown={event=>{if(event.key==="Enter" || event.key===" ")event.stopPropagation();}} onClick={()=>{setSearch("");requestAnimationFrame(()=>toolSearch.current?.focus());}}>검색어 지우기</button>}
         {category!=="all" && <button type="button" onKeyDown={event=>{if(event.key==="Enter" || event.key===" ")event.stopPropagation();}} onClick={()=>{changeCategory("all");requestAnimationFrame(()=>toolSearch.current?.focus());}}>도구 분야 초기화</button>}
-        <Command.List label="검색 결과">
-          {matchedTools.map(tool=><Command.Group className="tool-match" key={tool.id} heading={tool.label}>
-            <Command.Item aria-label={tool.label+" · 대화에 추가"} value={tool.id+"/chat"} onSelect={()=>chooseTool(tool.label,tool.id)}>대화에 추가</Command.Item>
-            {session && tool.id==="wan22-fun-control-generator" && <Command.Item aria-label={tool.label+" · 패널에서 열기"} value={tool.id+"/video-form"} onSelect={openFunFromTools}>패널에서 열기</Command.Item>}
-            {session && embeddedGenerators[tool.id] && <Command.Item aria-label={tool.label+" · 패널에서 열기"} value={tool.id+"/generator-form"} onSelect={()=>openGenerator(tool)}>패널에서 열기</Command.Item>}
-            {session && tool.id==="kimodo-generator" && <Command.Item aria-label={tool.label+" · 패널에서 열기"} value={tool.id+"/generator-form"} onSelect={()=>openKimodo()}>패널에서 열기</Command.Item>}
-            {tool.review_path && <Command.Item aria-label={tool.label+" · 화면 열기"} value={tool.id+"/page"} onSelect={()=>location.assign(reviewLink(tool.review_path))}>화면 열기</Command.Item>}
-          </Command.Group>)}
+        <Command.List label="도구 카드 검색 결과">
+          <div className="ui-card-gallery">
+            {matchedTools.map(tool=><Command.Group className="tool-match ui-gallery-card" key={tool.id} heading={tool.label}>
+              {!tool.pageOnly && <Command.Item aria-label={tool.label+" · 대화에 추가"} value={tool.id+"/chat"} onSelect={()=>chooseTool(tool.label,tool.id)}>대화에 추가</Command.Item>}
+              {session && tool.id==="wan22-fun-control-generator" && <Command.Item aria-label={tool.label+" · 패널에서 열기"} value={tool.id+"/video-form"} onSelect={openFunFromTools}>패널에서 열기</Command.Item>}
+              {session && embeddedGenerators[tool.id] && <Command.Item aria-label={tool.label+" · 패널에서 열기"} value={tool.id+"/generator-form"} onSelect={()=>openGenerator(tool)}>패널에서 열기</Command.Item>}
+              {session && tool.id==="kimodo-generator" && <Command.Item aria-label={tool.label+" · 패널에서 열기"} value={tool.id+"/generator-form"} onSelect={()=>openKimodo()}>패널에서 열기</Command.Item>}
+              {tool.review_path && <Command.Item aria-label={tool.label+" · 새 창에서 화면 열기"} value={tool.id+"/page"} onSelect={()=>window.open(reviewLink(tool.review_path),"_blank","noopener,noreferrer")}>새 창에서 열기</Command.Item>}
+            </Command.Group>)}
+          </div>
         </Command.List>
-      </Command>}
+      </Command>
     </div>}
       {showGpu && !showTools && <>
         <GpuPanel embedded telemetry={gpuTelemetry}/>
@@ -1212,4 +1192,5 @@ const pages = {
   "/management/assistant/translation": TranslationPage,
 };
 const Page = pages[location.pathname.replace(/\/$/, "")] || App;
-createRoot(document.getElementById("root")).render(<Page/>);
+const lookup = Page===App && lookupPages.find(page=>page.id===(query().get("page") || (query().get("panel")==="capabilities" ? "capabilities" : "")));
+createRoot(document.getElementById("root")).render(lookup ? <ManagementLookupPage page={lookup}/> : <Page/>);
