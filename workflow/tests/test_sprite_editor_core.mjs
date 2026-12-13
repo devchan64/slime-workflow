@@ -1,8 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createRequire} from 'node:module';
-const loadSpriteCoreModule=createRequire(import.meta.url);
-const {upgradeSpriteProjectDocument,calculateSpriteOutputAnchor,calculateSpriteScaleNudge,calculateSpriteDrawRectangle,createSpriteDefaultSettings,calculateSpritePointerPosition,createSpriteSheetLayout,validateSpriteFrameSettings}=loadSpriteCoreModule('../ui/character_animation/sprite-editor.js');
+import {readFileSync} from 'node:fs';
+import {compileFunction} from 'node:vm';
+
+// GUI 패키지는 ESM이지만 이 브라우저 스크립트는 테스트용 CommonJS 내보내기를 제공한다.
+const coreFile=new URL('../../gui/ui/character_animation/sprite-editor.js',import.meta.url);
+const coreModule={exports:{}};
+compileFunction(readFileSync(coreFile,'utf8'),['module'],{filename:coreFile.pathname})(coreModule);
+const {upgradeSpriteProjectDocument,calculateSpriteOutputAnchor,calculateSpriteScaleNudge,calculateSpriteDrawRectangle,createSpriteDefaultSettings,calculateSpritePointerPosition,createSpriteSheetLayout,validateSpriteFrameSettings}=coreModule.exports;
 const sampleSourceFrame={frameId:'down_left.0',direction:'down_left',rect:{x:0,y:0,width:384,height:384},anchor:{x:192,y:374}};
 test('384px 원본 배치는 발 기준점 때문에 위로 잘리지 않는다',()=>{
  const defaultFrameSettings=createSpriteDefaultSettings(sampleSourceFrame,384,{top:1,bottom:375});
@@ -68,7 +73,7 @@ test('기존 v2 저장본은 v3 변환 후 원래 배치를 유지한다',()=>{
 });
 
 test('적용 범위는 선택 프레임·현재 방향·전체를 구분하고 잘못된 범위를 거절한다',()=>{
- const {selectSpriteScopeFrames}=loadSpriteCoreModule('../ui/character_animation/sprite-editor.js');
+ const {selectSpriteScopeFrames}=coreModule.exports;
  const currentFrameRecords=[sampleSourceFrame,{...sampleSourceFrame,frameId:'down_left.1'},{...sampleSourceFrame,frameId:'up_left.0',direction:'up_left'}];
  assert.deepEqual(selectSpriteScopeFrames(currentFrameRecords,'down_left.1','selected').map(currentFrameRecord=>currentFrameRecord.frameId),['down_left.1']);
  assert.equal(selectSpriteScopeFrames(currentFrameRecords,'down_left.1','direction').length,2);
@@ -78,7 +83,7 @@ test('적용 범위는 선택 프레임·현재 방향·전체를 구분하고 �
 });
 
 test('일괄 변경은 다른 설정을 보존하고 실패하면 원본 전체를 유지한다',()=>{
- const {buildSpriteBatchSettings}=loadSpriteCoreModule('../ui/character_animation/sprite-editor.js');
+ const {buildSpriteBatchSettings}=coreModule.exports;
  const currentFrameRecords=[sampleSourceFrame,{...sampleSourceFrame,frameId:'down_left.1'}];
  const currentDefaultSettings=createSpriteDefaultSettings(sampleSourceFrame,384,{top:1,bottom:375});
  const currentSettingsLookup={'down_left.0':{...currentDefaultSettings,x:2},'down_left.1':{...currentDefaultSettings,x:8}};
@@ -92,7 +97,7 @@ test('일괄 변경은 다른 설정을 보존하고 실패하면 원본 전체�
 });
 
 test('바닥 정렬은 358px 몸체를 잘라내지 않고 원본 기준점을 유지한다',()=>{
- const {calculateSpriteFloorSettings}=loadSpriteCoreModule('../ui/character_animation/sprite-editor.js');
+ const {calculateSpriteFloorSettings}=coreModule.exports;
  const currentFrameSettings={center:192,head:17,floor:375,anchorX:192,anchorY:376,x:0,y:0,scale:1};
  const nextFrameSettings=calculateSpriteFloorSettings(currentFrameSettings,384,376);
  const nextDrawRectangle=calculateSpriteDrawRectangle(sampleSourceFrame,nextFrameSettings,384);
@@ -103,7 +108,7 @@ test('바닥 정렬은 358px 몸체를 잘라내지 않고 원본 기준점을 �
 });
 
 test('높이 맞춤은 중심과 발의 출력 위치를 유지한다',()=>{
- const {calculateSpriteHeightSettings}=loadSpriteCoreModule('../ui/character_animation/sprite-editor.js');
+ const {calculateSpriteHeightSettings}=coreModule.exports;
  const currentFrameSettings={center:190,head:17,floor:375,anchorX:192,anchorY:346,x:9,y:4,scale:1};
  const nextFrameSettings=calculateSpriteHeightSettings(currentFrameSettings,320);
  for(const [currentCoordinateKey,currentAnchorKey,currentOffsetKey] of [['center','anchorX','x'],['floor','anchorY','y']])assert.ok(Math.abs((currentFrameSettings[currentCoordinateKey]-currentFrameSettings[currentAnchorKey])*currentFrameSettings.scale+currentFrameSettings[currentOffsetKey]-(nextFrameSettings[currentCoordinateKey]-nextFrameSettings[currentAnchorKey])*nextFrameSettings.scale-nextFrameSettings[currentOffsetKey])<1e-8);
@@ -115,7 +120,7 @@ test('높이 맞춤은 중심과 발의 출력 위치를 유지한다',()=>{
 
 
 test('일부 프레임 선택은 방향과 무관하게 지정한 대상만 변경한다',()=>{
- const {selectSpriteScopeFrames,buildSpriteBatchSettings}=loadSpriteCoreModule('../ui/character_animation/sprite-editor.js');
+ const {selectSpriteScopeFrames,buildSpriteBatchSettings}=coreModule.exports;
  const currentFrameRecords=[sampleSourceFrame,{...sampleSourceFrame,frameId:'down_left.1'},{...sampleSourceFrame,frameId:'up_left.0',direction:'up_left'}];
  const selectedFrameRecords=selectSpriteScopeFrames(currentFrameRecords,'down_left.1','custom',['down_left.0','up_left.0']);
  assert.deepEqual(selectedFrameRecords.map(currentFrameRecord=>currentFrameRecord.frameId),['down_left.0','up_left.0']);
@@ -131,7 +136,7 @@ test('일부 프레임 선택은 방향과 무관하게 지정한 대상만 변�
 
 
 test('X 중심 정렬과 Y 바닥 정렬은 다른 축과 기준점·배율을 유지한다',()=>{
- const {calculateSpriteCenterSettings,calculateSpriteFloorSettings}=loadSpriteCoreModule('../ui/character_animation/sprite-editor.js');
+ const {calculateSpriteCenterSettings,calculateSpriteFloorSettings}=coreModule.exports;
  const currentFrameSettings={center:180,head:17,floor:375,anchorX:192,anchorY:346,x:11,y:24,scale:.8};
  const centerAlignedSettings=calculateSpriteCenterSettings(currentFrameSettings,384);
  assert.deepEqual({...centerAlignedSettings,x:11},currentFrameSettings);

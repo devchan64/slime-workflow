@@ -527,9 +527,9 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .sprite-editor-page .sprite-frame-slider span {font-variant-numeric:tabular-nums;white-space:nowrap}
 .sprite-frame-table {max-width:100%;min-width:0}
 .sprite-frame-table th {white-space:nowrap}
-.sprite-frame-table input {min-width:5rem;width:6rem}
-.sprite-update-review {margin-block:.75rem;padding:.8rem;border:1px solid var(--line);border-radius:.5rem;background:var(--surface)}
-.sprite-update-review > :is(h3,p) {margin:0 0 .65rem;overflow-wrap:anywhere}
+.result-table-scroll .ratio-input-field {position:relative;min-inline-size:max-content}
+.sprite-update-review {padding:.8rem;border:1px solid var(--line);border-radius:.5rem;background:var(--surface)}
+.sprite-update-review > :is(h3,p) {margin:0;overflow-wrap:anywhere}
 .sprite-update-review:focus {outline:2px solid var(--accent);outline-offset:3px}
 .world-map-connections {max-width:100%;min-width:0}
 .world-map-review {display:grid;gap:.65rem;padding:1rem;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
@@ -572,8 +572,8 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .sprite-browser > .sprite-search {width:100%;max-width:none;margin:0;padding:0;display:block}
 .sprite-search input {box-sizing:border-box;width:100%;min-width:0;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem}
 .sprite-local-sheet {font-size:1rem;color:inherit}
-.sprite-local-sheet > .generator-section-card-body > fieldset {min-width:0;margin:0;padding:0;border:0}
-.sprite-local-sheet > .generator-section-card-body > fieldset label {display:inline-grid;gap:.35rem;min-width:0;width:min(100%,22rem);max-width:100%;margin-right:.5rem}
+.sprite-editor-page .sprite-local-sheet > .generator-section-card-body > fieldset.ui-control-panel {min-width:0;margin:0;padding:0;border:0}
+.sprite-local-sheet > .generator-section-card-body > fieldset label {display:inline-grid;gap:.35rem;min-width:0;width:min(100%,22rem);max-width:100%}
 .sprite-local-sheet > .generator-section-card-body > fieldset input {box-sizing:border-box;min-width:0;width:100%;max-width:100%}
 .flux-standalone {width:min(100% - 2rem,56rem);margin:1.5rem auto;gap:.8rem}
 .flux-standalone > h1 {flex:none;font-size:var(--ui-font-page)}
@@ -1478,7 +1478,6 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .sprite-editor-page .sprite-sheet-view {gap:var(--generator-section-gap)}
 .sprite-editor-page .sprite-source-path {overflow-wrap:anywhere;color:var(--muted);font-size:var(--ui-font-label);margin:.25rem 0 0}
 .sprite-editor-page .sprite-edit-form > fieldset > h2 {margin:0 0 .5rem}
-.sprite-editor-page .sprite-frame-table {overflow-x:auto}
 .sprite-editor-page .sprite-export {border-top:1px solid var(--line);margin-top:var(--generator-section-gap);padding-top:1rem}
 .sprite-editor-page .sprite-export > fieldset {margin-top:calc(var(--generator-section-gap) - 8px)}
 .sprite-editor-page .sprite-edit-form {width:100%;display:block;margin:0;padding:0}

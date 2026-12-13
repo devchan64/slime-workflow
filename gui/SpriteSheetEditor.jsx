@@ -8,6 +8,7 @@ import usePageTitle from "./usePageTitle.js";
 import ConversationLink from "./ConversationLink.jsx";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
+import {registrationIssues,isRegistrationCurrent} from "./spriteRegistration.mjs";
 import JobIdentifier from "./JobIdentifier.jsx";
 import CardGallery from "./CardGallery.jsx";
 import GalleryToolbar from "./GalleryToolbar.jsx";
@@ -104,7 +105,7 @@ function SpritePreview({gifRange,onGifRange,gameHeight,setGameHeight,rows,image,
     <p id={previewStatusId} role="status">{previewStatus}</p>
     {playing && <p id={playbackHelpId} role="status">재생을 정지하면 캔버스 편집과 프레임 선택을 사용할 수 있습니다.</p>}
     <fieldset className="ui-control-panel sprite-canvas-controls" disabled={playing} aria-describedby={playing ? playbackHelpId : undefined}><legend>캔버스 편집</legend>
-      <div className="ui-select-action">
+      <div className="ui-action-row ui-field-row">
       <label>편집 도구<select value={mode} onChange={e=>{setMode(e.target.value);setNotice(null);}}>
         <option>크롭</option><option>배치 앵커</option><option>머리 기준</option></select></label>
       {(mode!=="머리 기준" || hasDraft) && <>
@@ -176,14 +177,16 @@ function BulkEdit({rows,onEdit}){
   const currentNotice=notice?.rows===rows ? notice : null;
   return <GeneratorSectionCard title="프레임 일괄 편집">
     <div className="ui-control-panel">
-    <div className="ui-select-action">
+    <div className="ui-action-row ui-field-row">
     <label>적용 대상<select value={target} onChange={e=>{setTarget(e.target.value);setNotice(null);}}><option>전체</option><option>지정 프레임</option></select></label>
     {target==="지정 프레임" && <label>프레임 번호<input placeholder="1,3-5" value={range} onChange={e=>{setRange(e.target.value);setNotice(null);}}/></label>}
     <label>편집 종류<select value={mode} onChange={e=>{setMode(e.target.value);setNotice(null);}}><option>크롭</option><option>앵커</option></select></label>
     </div>
     <div className="ui-action-row ui-field-row">
-    {(mode==="크롭"?[0,1,2,3]:[4,5]).map(i=><label key={i}>{names[i]}<input type="number" step={mode==="크롭" ? 1 : "any"} min={mode==="앵커" ? 0 : undefined} value={values[i]}
-      onChange={e=>{setValues(values.map((v,j)=>j===i?e.target.value:v));setNotice(null);}}/></label>)}
+    {(mode==="크롭"?[0,1,2,3]:[4,5]).map(i=><DecimalStepField key={i} label={names[i]} unit="px"
+      min={i>=4 ? 0 : undefined} increment={1} inputStep={i>=4 ? "any" : 1} value={values[i]}
+      invalid={values[i]==="" || (i>=4 ? Number(values[i])<0 : !Number.isSafeInteger(Number(values[i])))}
+      onChange={value=>{setValues(values.map((v,j)=>j===i?value:v));setNotice(null);}}/>)}
     </div>
     <div className="ui-action-row"><ActionButton onClick={apply} reasons={[currentNotice ? "" : reason]} disabled={!result.changed}>
       {scope} {result.targetCount ? result.targetCount+"개 " : ""}프레임에 {mode} 적용
@@ -197,34 +200,56 @@ function NewMonsterRegistration({image,rows,frames,bounds,columns,disabled}){
   const [monster,setMonster]=useState(""),[action,setAction]=useState("idle"),[version,setVersion]=useState("v1"),[source,setSource]=useState(""),[rights,setRights]=useState(false);
   const [review,setReview]=useState(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
   const pending=useRef(false);
+  const reasons=registrationIssues({rows,disabled,monster,version,source,rights});
+  const currentReview=isRegistrationCurrent(review,rows,columns,reasons);
+  useEffect(()=>{
+    if(review && !currentReview && !busy){
+      setReview(null);
+      setNotice("편집 내용이 변경되었습니다. 신규 등록 내용을 다시 검토하세요.");
+    }
+  },[review,currentReview,busy]);
   function prepare(){
-    if(disabled || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(monster) || !/^v[1-9][0-9]*$/.test(version) || !source.trim() || !rights || rows.length!==8){setNotice("8프레임과 몬스터 ID·버전·공개 출처·권한 확인이 필요합니다.");return;}
-    setNotice("");setReview({monster,action,version,source:source.trim(),rightsConfirmed:true,payload:{image,columns:Number(columns),frames:rows.map(row=>Object.fromEntries(fields.map(key=>[key,Number(row[key])]))),sourceFrames:bounds || frames.map(({rect})=>[rect.x,rect.y,rect.width,rect.height])}});
+    if(busy || reasons.length)return;
+    setNotice("");setReview({rows,columns});
   }
   async function register(){
-    if(pending.current || !review)return;pending.current=true;setBusy(true);setNotice("");
-    try{const record=await managementCommand("character-animation","sheet-register",review);if(!record?.path)throw new Error("등록 결과를 확인할 수 없습니다.");setNotice("등록 완료: "+record.path);setReview(null);}
-    catch(problem){setNotice("등록 결과를 확인하세요: "+requestErrorMessage(problem));setReview(null);}
-    finally{pending.current=false;setBusy(false);}
+    if(pending.current || !currentReview)return;
+    pending.current=true;setBusy(true);setNotice("");
+    const request={monster,action,version,source:source.trim(),rightsConfirmed:rights,payload:{
+      image,columns:Number(columns),frames:rows.map(row=>Object.fromEntries(fields.map(key=>[key,Number(row[key])]))),
+      sourceFrames:bounds || frames.map(({rect})=>[rect.x,rect.y,rect.width,rect.height])
+    }};
+    try{const record=await managementCommand("character-animation","sheet-register",request);if(!record?.path)throw new Error("등록 결과를 확인할 수 없습니다.");setNotice("등록 완료 · "+record.path);}
+    catch(problem){setNotice("등록 결과를 확인하세요. "+requestErrorMessage(problem));}
+    finally{pending.current=false;setBusy(false);setReview(null);}
   }
   function invalidate(setter,value){setter(value);setReview(null);setNotice("");}
-  return <section className="ui-control-panel" aria-label="몬스터 시트 신규 등록"><h2>몬스터 시트 신규 등록</h2>
+  return <GeneratorSectionCard title="몬스터 시트 신규 등록" summary={busy ? "등록 중" : rows.length===8 ? "8프레임" : "8프레임 필요"}>
+    <fieldset className="ui-control-panel" disabled={busy}><legend className="generator-visually-hidden">몬스터 등록 정보</legend>
     <p>시트·앵커·재생 정보와 등록부·프런트엔드 잠금을 함께 저장합니다. 기존 버전은 덮어쓰지 않습니다.</p>
     <div className="ui-action-row ui-field-row"><label>몬스터 ID<input value={monster} onChange={e=>invalidate(setMonster,e.target.value)} placeholder="slime"/></label>
     <label>동작<select value={action} onChange={e=>invalidate(setAction,e.target.value)}><option value="idle">대기</option><option value="attack">공격</option></select></label>
     <label>버전<input value={version} onChange={e=>invalidate(setVersion,e.target.value)}/></label>
     <label>공개 출처<input value={source} onChange={e=>invalidate(setSource,e.target.value)}/></label></div>
-    <label><input type="checkbox" checked={rights} onChange={e=>invalidate(setRights,e.target.checked)}/>공개 및 사용 권한을 확인했습니다</label>
-    <div className="ui-action-row"><button type="button" disabled={busy || disabled} onClick={prepare}>신규 등록 검토</button></div>
-    {disabled && <p>프레임과 출력 설정을 확인하세요.</p>}
-    {review && <div><p>{review.monster} · {review.action} · {review.version} · 8프레임 · 출처 {review.source}</p><button type="button" disabled={busy} onClick={register}>등록하기</button><button type="button" disabled={busy} onClick={()=>setReview(null)}>취소</button></div>}
+    <div className="ui-option-grid"><label><input type="checkbox" checked={rights} onChange={e=>invalidate(setRights,e.target.checked)}/>공개 및 사용 권한을 확인했습니다</label></div>
+    {busy ? <p role="status">몬스터 시트를 등록하고 있습니다.</p> : currentReview ?
+      <section className="ui-control-panel sprite-update-review" aria-label="몬스터 등록 검토">
+        <p>{monster} · {action==="idle"?"대기":"공격"} · {version} · 8프레임 · 출력 {columns}열 · 출처 {source.trim()}</p>
+        <div className="ui-action-row">
+          <button type="button" data-variant="primary" onClick={register}>등록하기</button>
+          <button type="button" onClick={()=>setReview(null)}>검토 취소</button>
+        </div>
+      </section> : <ActionButton onClick={prepare} reasons={reasons}>신규 등록 검토</ActionButton>}
     {notice && <p role="status">{notice}</p>}
-  </section>;
+    </fieldset>
+  </GeneratorSectionCard>;
 }
 
 function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
   const [rows,setRows]=useState(()=>frames.map(({rect,anchor})=>({...rect,anchorX:anchor.x,anchorY:anchor.y})));
   const [columns,setColumns]=useState(initialColumns),[busy,setBusy]=useState(false);
+  const canRegisterMonster=!original?.metadataSha256 && (!original?.source ||
+    ["monster","monsterBattle"].includes(sheetCategory(original.path,original.source)));
   const [operation,setOperation]=useState("sheet");
   const [result,setResult]=useState(null),[error,setError]=useState("");
   const [first,setFirst]=useState(1),[last,setLast]=useState(rows.length),[fps,setFps]=useState(6);
@@ -373,9 +398,14 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     <div className="ui-control-panel">
     <GeneratorSectionCard title="등록 프레임 좌표"
       summary={rows.length+"프레임"+(hasFrameIssues ? " · 입력 확인 필요" : "")}>
+    <p>크롭 좌표와 크기는 정수로 입력하세요. 앵커는 소수를 직접 입력할 수 있습니다. 모든 증감 버튼은 1px씩 조정합니다.</p>
     <div ref={frameTableRef} className="sprite-frame-table"><ResultTable hideTitle table={{title:"등록 프레임 좌표",columns:["프레임",...labels],
-      rows:rows.map((row,i)=>[i+1,...fields.map((field,j)=><input aria-label={(i+1)+"번 "+labels[j]} type="number"
-        {...spriteFrameInputs[field]} aria-invalid={Boolean(frameFieldIssues[i][field]) || undefined} aria-describedby={frameFieldIssues[i][field] ? `${frameErrorId}-${i}-${field}` : undefined} value={row[field]} onChange={e=>update(i,field,e.target.value)}/>)])}}/></div>
+      rows:rows.map((row,i)=>[i+1,...fields.map((field,j)=>{
+        const {min,max,step}=spriteFrameInputs[field];
+        return <DecimalStepField tableCell label={(i+1)+"번 "+labels[j]} min={min} max={max} increment={1} inputStep={step}
+          invalid={!!frameFieldIssues[i][field]} description={frameFieldIssues[i][field] ? `${frameErrorId}-${i}-${field}` : undefined}
+          value={row[field]} onChange={value=>update(i,field,value)}/>;
+      })])}}/></div>
     {hasFrameIssues && <p><span id={frameErrorId}>프레임 크롭과 앵커 입력을 확인하세요.</span> <button type="button" onClick={()=>frameTableRef.current?.querySelector('input[aria-invalid="true"]')?.focus()}>첫 오류로 이동</button></p>}
     {frameFieldIssues.map((issues,i)=>Object.entries(issues).map(([field,issue])=><p id={`${frameErrorId}-${i}-${field}`} key={`${i}-${field}`}>{i+1}번 {labels[fields.indexOf(field)]}: {issue}</p>))}
     </GeneratorSectionCard>
@@ -400,14 +430,13 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     {alignedSizeError && <p id={alignedSizeErrorId}>{alignedSizeError}</p>}
     {firstNonIntegerAnchor>=0 && <p id={alignedAnchorErrorId}>정렬 시트를 내보내려면 {firstNonIntegerAnchor+1}번 프레임부터 소수 앵커 좌표를 정수 픽셀로 수정하세요.</p>}
     <p>두 내보내기 모두 원본을 유지하고 PNG와 좌표맵을 만듭니다. 앵커 정렬은 정수 픽셀 앵커에 맞춰 투명 여백을 추가합니다.</p>
-    {review && <section ref={reviewRef} className="sprite-update-review" tabIndex={-1} aria-label="원본 갱신 검토"><h3>{original.path}</h3><p>좌표 변경 {review.changed} / {rows.length}프레임 · 출력 {columns}열</p>
+    {review && <section ref={reviewRef} className="sprite-update-review ui-control-panel" tabIndex={-1} aria-label="원본 갱신 검토"><h3>{original.path}</h3><p>좌표 변경 {review.changed} / {rows.length}프레임 · 출력 {columns}열</p>
       {review.bodyReference && <p>기준 프레임 앵커 · X {review.payload.frames[review.bodyReference.frame-1].anchorX} · Y {review.payload.frames[review.bodyReference.frame-1].anchorY}</p>}
       {review.gameBodyHeight && <p>게임 출력 신체 높이 · {review.gameBodyHeight}px</p>}
       {review.bodyReference && <p>머리 기준 · {review.bodyReference.frame}번 프레임 · Y {review.bodyReference.headY}px</p>}
       <p>{original.source==="baseline"?"베이스라인 이미지·좌표맵·YAML 파일":"등록 이미지·좌표맵·등록부와 잠금 해시"} 갱신합니다.</p>
       <div className="ui-action-row generation-review-actions"><button type="button" data-variant="primary" onClick={save}>원본에 저장</button>
       <button type="button" onClick={()=>{const focused=document.activeElement;setReview(null);requestAnimationFrame(()=>{if((document.activeElement===document.body || document.activeElement===focused) && reviewTrigger.current?.isConnected)reviewTrigger.current.focus();});}}>검토 취소</button></div></section>}
-    {!original?.metadataSha256 && <NewMonsterRegistration key={JSON.stringify(rows)+columns} image={image} rows={rows} frames={frames} bounds={bounds} columns={columns} disabled={busy || !!canvasIssue || invalidOutputColumns || hasFrameIssues || sheetSizeIssues.length>0}/>}
     <fieldset className="ui-control-panel"><legend>GIF 내보내기</legend>
       <div className="ui-action-row ui-field-row">
       <DecimalStepField label="시작 프레임" min={1} max={rows.length} increment={1} inputStep={1}
@@ -427,7 +456,9 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
       <div className="ui-action-row"><button value="gif" disabled={!!canvasIssue || invalidRange || gifSizeIssues.length>0 || gifFrameError} aria-describedby={[canvasIssue && canvasIssueId,invalidRange && rangeErrorId,gifSizeIssues.length>0 && gifSizeErrorId,gifFrameError && frameErrorId].filter(Boolean).join(" ") || undefined}>선택 범위 GIF 내보내기</button></div>
       {operation==="gif" && feedback}
       {result?.gif && output}
-    </fieldset></section></fieldset>
+    </fieldset>
+    {canRegisterMonster && <NewMonsterRegistration image={image} rows={rows} frames={frames} bounds={bounds} columns={columns} disabled={busy || !!canvasIssue || invalidOutputColumns || hasFrameIssues || sheetSizeIssues.length>0}/>}
+    </section></fieldset>
   </form>;
 }
 
@@ -486,8 +517,14 @@ function GridEditor({detail,size,onSaved}){
   }
   return <><form onSubmit={split}><fieldset className="ui-control-panel" disabled={!!pending} aria-describedby={pending?confirmId:undefined}><legend>원본 시트 분할</legend>
     <div className="ui-action-row ui-field-row">
-    <div><label>원본 열<input type="number" min="1" max="128" required aria-invalid={invalidColumns || undefined} aria-describedby={invalidColumns ? columnsError : undefined} value={columns} onChange={e=>setColumns(e.target.value)}/></label>{invalidColumns && <small id={columnsError}>1~128의 정수를 입력하세요.</small>}</div>
-    <div><label>원본 행<input type="number" min="1" max="128" required aria-invalid={invalidRows || undefined} aria-describedby={invalidRows ? rowsError : undefined} value={rows} onChange={e=>setRows(e.target.value)}/></label>{invalidRows && <small id={rowsError}>1~128의 정수를 입력하세요.</small>}</div>
+    <DecimalStepField label="원본 열" min={1} max={128} increment={1} inputStep={1} value={columns} onChange={setColumns}
+      invalid={invalidColumns} description={invalidColumns ? columnsError : undefined}>
+      {invalidColumns && <small id={columnsError}>1~128의 정수를 입력하세요.</small>}
+    </DecimalStepField>
+    <DecimalStepField label="원본 행" min={1} max={128} increment={1} inputStep={1} value={rows} onChange={setRows}
+      invalid={invalidRows} description={invalidRows ? rowsError : undefined}>
+      {invalidRows && <small id={rowsError}>1~128의 정수를 입력하세요.</small>}
+    </DecimalStepField>
     </div>
     <ActionButton variant="primary" type="submit" reasons={[!size && "원본 이미지가 열리면 나눌 수 있습니다.",(invalidColumns || invalidRows) && "원본 열과 행을 확인하세요.",invalidGrid && "최대 128프레임이며 각 셀은 최소 1픽셀이어야 합니다."]}>
       {invalidGrid || invalidColumns || invalidRows ? "프레임" : Number(columns)*Number(rows)+"개 프레임으로"} {grid ? "다시 나누기" : "나누기"}
@@ -516,7 +553,8 @@ function Sheet({path,source,focusFrom,region}){
     }).catch(problem=>{if(active)setError(timedOut ? "시트 조회 시간이 초과됐습니다." : requestErrorMessage(problem));}).finally(()=>clearTimeout(timeout));
     return ()=>{active=false;clearTimeout(timeout);controller.abort();};
   },[path,source,saved,revision]);
-  return <section ref={region} tabIndex={-1} className="ui-focus-target" aria-label="원본 시트" aria-busy={!detail && !error}>{saved && <p role="status">원본 갱신 완료 · {saved.path} · 기록 {saved.id}</p>}
+  return <section ref={region} tabIndex={-1} className="ui-focus-target" aria-label="원본 시트" aria-busy={!detail && !error}>{saved && <p role="status">원본 갱신 완료 · {saved.path}</p>}
+    {saved && <div className="ui-action-row"><JobIdentifier compact label="갱신 기록 ID" id={saved.id}/></div>}
     {error?<div><p role="alert">{error}</p><button ref={retryButton} type="button" onClick={()=>{if(document.activeElement===retryButton.current)region.current?.focus();retry(value=>value+1);}}>원본 시트 다시 불러오기</button></div>:detail?<SheetView path={path} detail={detail} onSaved={record=>{
       setDetail(null);setSaved(record);
     }}/>:<p role="status">원본 시트를 불러오는 중…</p>}</section>;
@@ -541,8 +579,11 @@ function AutoCrop({image,size,onApply,originalFrameCount,initialCropPadding=30})
     finally{clearTimeout(timeout);if(request.current===controller)request.current=null;if(!controller.signal.aborted || timedOut){setBusy(false);if(restoreFocus)requestAnimationFrame(()=>{if(document.activeElement===document.body && detectButton.current?.isConnected && !detectButton.current.disabled)detectButton.current.focus();});}}
   }
   return <GeneratorSectionCard title="자동 크롭" summary={invalidPadding && "입력 확인 필요"}><form onSubmit={detect}><fieldset className="ui-control-panel" disabled={busy} aria-describedby={busy?busyId:undefined}><legend className="generator-visually-hidden">자동 크롭 입력</legend>
-    <div className="ui-action-row ui-field-row"><label>상하좌우 최소 여백 (px)<input type="number" min="0" max="500" required aria-invalid={invalidPadding || undefined} aria-describedby={invalidPadding ? paddingErrorId : undefined} value={padding}
-      onChange={e=>{setPadding(e.target.value);setCandidate(null);setError("");}}/></label>{invalidPadding && <small id={paddingErrorId}>0~500의 정수를 입력하세요.</small>}</div>
+    <div className="ui-action-row ui-field-row"><DecimalStepField label="상하좌우 최소 여백 (px)" min={0} max={500} unit="px" increment={1} inputStep={1}
+      invalid={invalidPadding} description={invalidPadding ? paddingErrorId : undefined} value={padding}
+      onChange={value=>{setPadding(value);setCandidate(null);setError("");}}>
+      {invalidPadding && <small id={paddingErrorId}>0~500의 정수를 입력하세요.</small>}
+    </DecimalStepField></div>
     <ActionButton variant="primary" type="submit" buttonRef={detectButton} reasons={[!size && "원본 이미지가 열리면 크롭 후보를 검출할 수 있습니다.",invalidPadding && "최소 여백을 확인하세요."]}>크롭 후보 찾기</ActionButton></fieldset></form>
     {busy && <p id={busyId} role="status">크롭 후보를 검출하고 있습니다.</p>}
     {error && <p role="alert">{error}</p>}
@@ -552,7 +593,7 @@ function AutoCrop({image,size,onApply,originalFrameCount,initialCropPadding=30})
         <text x={Math.max(0,x)+3} y={Math.max(0,y)+14} fill="red">{i+1}</text></g>)}</svg>
       <p>{candidate.result.frames.length}개 후보 · 적용하면 현재 프레임 편집을 교체합니다.</p>
       {originalFrameCount>0 && candidate.result.frames.length!==originalFrameCount && <p>등록 원본은 {originalFrameCount}프레임입니다. 후보 {candidate.result.frames.length}개를 적용하면 새 시트로 내보낼 수 있습니다. 원본을 갱신하려면 기존 프레임 수를 유지하세요.</p>}
-      <div className="choice-buttons"><button type="button" onClick={event=>{try{onApply(confirmCropCandidate(candidate,image,padding),event.currentTarget);setCandidate(null);}catch(problem){setCandidate(null);setError(requestErrorMessage(problem));}}}>검출한 프레임으로 교체</button>
+      <div className="ui-action-row"><button type="button" onClick={event=>{try{onApply(confirmCropCandidate(candidate,image,padding),event.currentTarget);setCandidate(null);}catch(problem){setCandidate(null);setError(requestErrorMessage(problem));}}}>검출한 프레임으로 교체</button>
       <button type="button" onClick={event=>{const focused=document.activeElement===event.currentTarget;setCandidate(null);if(focused)requestAnimationFrame(()=>{if(document.activeElement===document.body && detectButton.current?.isConnected && !detectButton.current.disabled)detectButton.current.focus();});}}>후보 닫기</button></div></>}
   </GeneratorSectionCard>;
 }
@@ -625,7 +666,7 @@ function LocalSheet(){
     finally{clearTimeout(timeout);if(loadRequest.current===controller){loadRequest.current=null;setBusy(false);}}
   }
   return <GeneratorSectionCard className="sprite-local-sheet" title="로컬 PNG 편집" summary={error && "파일 오류"}>
-    <fieldset disabled={busy || !!pending} aria-describedby={busy?busyId:pending?confirmId:undefined}><legend className="generator-visually-hidden">로컬 시트 파일</legend><label>시트 PNG<input type="file" accept="image/png" onChange={e=>{
+    <fieldset className="ui-control-panel" disabled={busy || !!pending} aria-describedby={busy?busyId:pending?confirmId:undefined}><legend className="generator-visually-hidden">로컬 시트 파일</legend><label>시트 PNG<input type="file" accept="image/png" onChange={e=>{
       setFile(e.target.files[0] || null);setError("");
     }}/></label>
     <ActionButton buttonRef={loadButtonRef} type="button" reasons={[!file && "열려면 PNG 시트 파일을 선택하세요."]} onClick={event=>{if(detail){changeTrigger.current=document.activeElement;setPending(file);}else load(file,document.activeElement===event.currentTarget);}}>{busy ? "시트 확인 중…" : detail?"PNG 교체 검토":"선택한 PNG 열기"}</ActionButton></fieldset>

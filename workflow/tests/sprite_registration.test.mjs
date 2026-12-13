@@ -1,0 +1,24 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {registrationIssues,isRegistrationCurrent} from "../../gui/spriteRegistration.mjs";
+
+const rows=Array.from({length:8},()=>({anchorX:12}));
+const valid={rows,disabled:false,monster:"ash-fox",version:"v1",source:"sample_1.png",rights:true};
+
+test("몬스터 등록 조건을 충족할 때만 검토를 허용한다",()=>{
+  assert.deepEqual(registrationIssues(valid),[]);
+  assert.deepEqual(registrationIssues({...valid,source:"a".repeat(80)}),[]);
+  for(const change of [{rows:rows.slice(1)},{disabled:true},{monster:"-bad"},{version:"v0"},
+    {source:".hidden"},{source:"a".repeat(81)},{source:"invalid name"},{rights:false}]){
+    assert.equal(registrationIssues({...valid,...change}).length,1);
+  }
+});
+
+test("좌표, 출력 열 수 또는 등록 조건이 바뀌면 이전 검토로 등록할 수 없다",()=>{
+  const review={rows,columns:4};
+  assert.ok(isRegistrationCurrent(review,rows,4,[]));
+  assert.ok(!isRegistrationCurrent(null,rows,4,[]));
+  assert.ok(!isRegistrationCurrent(review,rows.map(row=>({...row,anchorX:13})),4,[]));
+  assert.ok(!isRegistrationCurrent(review,rows,5,[]));
+  assert.ok(!isRegistrationCurrent(review,rows,4,["미반영"]));
+});
