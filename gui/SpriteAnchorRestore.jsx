@@ -104,19 +104,24 @@ function SpriteAnchorRestoreForSource({original,rows,onRestore}){
     }catch(problem){if(readRequest.current===controller && selectedId.current===chosenId){setFailed(true);setNotice(problem.message || "복원 이력을 확인할 수 없습니다.");}}
     finally{if(readRequest.current===controller){readRequest.current=null;setBusy(false);}}
   }
-  return <GeneratorSectionCard title="앵커 이력 저장·복원"><fieldset disabled={busy}>
+  return <GeneratorSectionCard title="앵커 이력 저장·복원"><fieldset className="ui-control-panel" disabled={busy}>
     <SpriteAnchorRestoreHelp/>
-    <button type="button" disabled={saveUncertain} aria-describedby={saveUncertain ? uncertainHelp : undefined} onClick={save}>현재 앵커를 이력으로 저장</button>
+    <div className="ui-action-row">
+    <button type="button" disabled={saveUncertain} aria-describedby={saveUncertain ? uncertainHelp : undefined} onClick={save}>앵커 이력 저장</button>
+    <button type="button" onClick={list}>{loaded ? "이력 새로고침" : "앵커 이력 조회"}</button>
+    </div>
     {saveUncertain && <p id={uncertainHelp}>저장 결과 확인이 필요해 다시 저장할 수 없습니다. 이력을 조회하고 편집기를 다시 여세요.</p>}
-    <button type="button" onClick={list}>좌표 이력 조회</button>
-    <label>좌표 이력<select ref={selectRef} value={id} onChange={e=>{selectId(e.target.value);setReview(null);}}>
+    <div className="ui-select-action">
+    <label>복원할 이력<select disabled={!items.length} ref={selectRef} value={id} onChange={e=>{selectId(e.target.value);setReview(null);}}>
       {!items.length && <option value="">{loaded ? "조회된 이력이 없습니다" : "먼저 이력을 조회하세요"}</option>}
       {items.map(item=><option key={item.id}>{item.id}</option>)}</select></label>
-    <button ref={prepareRef} type="button" disabled={!id} onClick={prepare}>복원 내용 확인</button>
+    <button ref={prepareRef} type="button" disabled={!id} onClick={prepare}>복원 내용 검토</button>
+    </div>
     <SpriteAnchorRestoreExpired review={review} rows={rows} noticeRef={expiredRef}/>
-    {review?.before===rows && <section ref={reviewRef} tabIndex={-1} className="ui-focus-target" aria-label="앵커 복원 검토"><p>{id} · {review.rows.length}프레임의 크롭과 앵커를 편집표에 복원합니다.</p>
+    {review?.before===rows && <section ref={reviewRef} tabIndex={-1} className="ui-focus-target" aria-label="앵커 복원 검토"><p>{id} · {review.rows.length}프레임의 크롭과 앵커를 복원하면 현재 편집표의 좌표가 교체됩니다.</p>
+      <div className="ui-action-row">
       <button type="button" onClick={event=>{beginFocus(event);if(focusPending.current)focusPending.current.target="notice";onRestore(review);setReview(null);setFailed(false);setNotice("편집표에 복원했습니다.");}}>편집표에 복원</button>
-      <button type="button" onClick={event=>{beginFocus(event);if(focusPending.current)focusPending.current.target="prepare";setReview(null);}}>복원 취소</button></section>}
+      <button type="button" onClick={event=>{beginFocus(event);if(focusPending.current)focusPending.current.target="prepare";setReview(null);}}>복원 취소</button></div></section>}
     {busy && <p role="status">앵커 이력을 처리하고 있습니다.</p>}
     {notice && <p ref={noticeRef} tabIndex={-1} className="ui-focus-target" role={failed ? "alert" : "status"}>{notice}</p>}
   </fieldset></GeneratorSectionCard>;

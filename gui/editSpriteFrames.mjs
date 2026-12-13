@@ -35,6 +35,7 @@ export default (currentFrameRows,currentTargetMode,currentTargetText,currentEdit
    }
    if(currentFrameRow[2]<=0||currentFrameRow[3]<=0||currentFrameRow[4]<0||currentFrameRow[5]<0||currentFrameRow[4]>=currentFrameRow[2]||currentFrameRow[5]>=currentFrameRow[3])throw Error(`${currentFrameIndex+1}번 프레임의 크롭 크기 또는 앵커가 범위를 벗어납니다. 전체 적용을 취소했습니다.`);
   }
-  return [{...(!Array.isArray(currentFrameRows)?currentFrameRows:{}),data:currentEditedRows},`${currentTargetIndices.size}개 프레임에 ${currentEditMode} 적용 · 미저장 편집입니다.`];
+  const changed=currentEditedRows.some((row,i)=>row.some((value,j)=>value!==Number(currentOriginalRows[i][j])));
+  return [{...(!Array.isArray(currentFrameRows)?currentFrameRows:{}),data:currentEditedRows,changed,targetCount:currentTargetIndices.size},`${currentTargetIndices.size}개 프레임에 ${currentEditMode} 적용 · 미저장 편집입니다.`];
  }catch(currentEditError){return [currentFrameRows,currentEditError.message];}
 }

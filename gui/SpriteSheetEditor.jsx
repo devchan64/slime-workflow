@@ -161,15 +161,19 @@ function BulkEdit({rows,onEdit}){
   const [target,setTarget]=useState("전체"),[range,setRange]=useState(""),[mode,setMode]=useState("크롭");
   const [values,setValues]=useState([0,0,0,0,rows[0].anchorX,rows[0].anchorY]),[notice,setNotice]=useState(null);
   const names=["왼쪽 여백","위쪽 여백","오른쪽 여백","아래쪽 여백","공통 앵커 X","공통 앵커 Y"];
+  const [result,message]=editSpriteFrames(rows.map(row=>fields.map(field=>row[field])),target,range,mode,
+    ...values.map(value=>value===""?NaN:Number(value)));
+  const scope=target==="전체" ? "전체" : "지정한";
+  const reason=!result.data ? message : result.changed ? "" :
+    mode==="크롭" ? "변경할 여백을 입력하세요. 양수는 자르고 음수는 늘립니다." : "대상 프레임의 앵커가 입력값과 같습니다.";
   function apply(){
-    const [result,message]=editSpriteFrames(rows.map(row=>fields.map(field=>row[field])),target,range,mode,
-      ...values.map(value=>value===""?NaN:Number(value)));
-    const nextRows=result.data ? result.data.map(row=>Object.fromEntries(fields.map((field,i)=>[field,row[i]]))) : rows;
-    if(result.data)onEdit(nextRows);
-    setNotice({message,rows:nextRows,failed:!result.data});
+    if(!result.changed)return;
+    const nextRows=result.data.map(row=>Object.fromEntries(fields.map((field,i)=>[field,row[i]])));
+    onEdit(nextRows);
+    setNotice({message,rows:nextRows});
   }
   const currentNotice=notice?.rows===rows ? notice : null;
-  return <GeneratorSectionCard title="프레임 일괄 편집" summary={currentNotice?.failed && "입력 확인 필요"}>
+  return <GeneratorSectionCard title="프레임 일괄 편집">
     <div className="ui-control-panel">
     <div className="ui-select-action">
     <label>적용 대상<select value={target} onChange={e=>{setTarget(e.target.value);setNotice(null);}}><option>전체</option><option>지정 프레임</option></select></label>
@@ -180,7 +184,9 @@ function BulkEdit({rows,onEdit}){
     {(mode==="크롭"?[0,1,2,3]:[4,5]).map(i=><label key={i}>{names[i]}<input type="number" step={mode==="크롭" ? 1 : "any"} min={mode==="앵커" ? 0 : undefined} value={values[i]}
       onChange={e=>{setValues(values.map((v,j)=>j===i?e.target.value:v));setNotice(null);}}/></label>)}
     </div>
-    <div className="ui-action-row"><button type="button" onClick={apply}>일괄 적용</button></div>
+    <div className="ui-action-row"><ActionButton onClick={apply} reasons={[currentNotice ? "" : reason]} disabled={!result.changed}>
+      {scope} {result.targetCount ? result.targetCount+"개 " : ""}프레임에 {mode} 적용
+    </ActionButton></div>
     {currentNotice && <p role="status">{currentNotice.message}</p>}
     </div>
   </GeneratorSectionCard>;
@@ -437,7 +443,9 @@ function GridEditor({detail,size,onSaved}){
     <div><label>원본 열<input type="number" min="1" max="128" required aria-invalid={invalidColumns || undefined} aria-describedby={invalidColumns ? columnsError : undefined} value={columns} onChange={e=>setColumns(e.target.value)}/></label>{invalidColumns && <small id={columnsError}>1~128의 정수를 입력하세요.</small>}</div>
     <div><label>원본 행<input type="number" min="1" max="128" required aria-invalid={invalidRows || undefined} aria-describedby={invalidRows ? rowsError : undefined} value={rows} onChange={e=>setRows(e.target.value)}/></label>{invalidRows && <small id={rowsError}>1~128의 정수를 입력하세요.</small>}</div>
     </div>
-    <ActionButton variant="primary" type="submit" reasons={[!size && "원본 이미지가 열리면 나눌 수 있습니다.",(invalidColumns || invalidRows) && "원본 열과 행을 확인하세요.",invalidGrid && "최대 128프레임이며 각 셀은 최소 1픽셀이어야 합니다."]}>프레임 나누기</ActionButton>
+    <ActionButton variant="primary" type="submit" reasons={[!size && "원본 이미지가 열리면 나눌 수 있습니다.",(invalidColumns || invalidRows) && "원본 열과 행을 확인하세요.",invalidGrid && "최대 128프레임이며 각 셀은 최소 1픽셀이어야 합니다."]}>
+      {invalidGrid || invalidColumns || invalidRows ? "프레임" : Number(columns)*Number(rows)+"개 프레임으로"} {grid ? "다시 나누기" : "나누기"}
+    </ActionButton>
     {error && <p role="alert">{error}</p>}</fieldset></form>
     {pending && <GridReplaceConfirmation dimensions={pending.key} returnFocus={changeTrigger.current} descriptionId={confirmId} onConfirm={()=>{setGrid(pending);setPending(null);}} onCancel={()=>setPending(null)}/>}
     {grid && <FrameEditor key={grid.key+"/"+grid.revision} frames={grid.frames} initialColumns={grid.columns} image={detail.image} original={detail} onSaved={onSaved}/>}</>;
@@ -489,7 +497,7 @@ function AutoCrop({image,size,onApply,originalFrameCount,initialCropPadding=30})
   return <GeneratorSectionCard title="자동 크롭" summary={invalidPadding && "입력 확인 필요"}><form onSubmit={detect}><fieldset className="ui-control-panel" disabled={busy} aria-describedby={busy?busyId:undefined}><legend className="generator-visually-hidden">자동 크롭 입력</legend>
     <div className="ui-action-row ui-field-row"><label>상하좌우 최소 여백 (px)<input type="number" min="0" max="500" required aria-invalid={invalidPadding || undefined} aria-describedby={invalidPadding ? paddingErrorId : undefined} value={padding}
       onChange={e=>{setPadding(e.target.value);setCandidate(null);setError("");}}/></label>{invalidPadding && <small id={paddingErrorId}>0~500의 정수를 입력하세요.</small>}</div>
-    <ActionButton variant="primary" type="submit" buttonRef={detectButton} reasons={[!size && "원본 이미지가 열리면 크롭 후보를 검출할 수 있습니다.",invalidPadding && "최소 여백을 확인하세요."]}>크롭 후보 검출</ActionButton></fieldset></form>
+    <ActionButton variant="primary" type="submit" buttonRef={detectButton} reasons={[!size && "원본 이미지가 열리면 크롭 후보를 검출할 수 있습니다.",invalidPadding && "최소 여백을 확인하세요."]}>크롭 후보 찾기</ActionButton></fieldset></form>
     {busy && <p id={busyId} role="status">크롭 후보를 검출하고 있습니다.</p>}
     {error && <p role="alert">{error}</p>}
     {candidate && <><svg viewBox={`0 0 ${size.width} ${size.height}`} style={{width:"100%",maxWidth:size.width}} aria-label="크롭 후보 영역">
@@ -574,7 +582,7 @@ function LocalSheet(){
     <fieldset disabled={busy || !!pending} aria-describedby={busy?busyId:pending?confirmId:undefined}><legend className="generator-visually-hidden">로컬 시트 파일</legend><label>시트 PNG<input type="file" accept="image/png" onChange={e=>{
       setFile(e.target.files[0] || null);setError("");
     }}/></label>
-    <ActionButton buttonRef={loadButtonRef} type="button" reasons={[!file && "열려면 PNG 시트 파일을 선택하세요."]} onClick={event=>{if(detail){changeTrigger.current=document.activeElement;setPending(file);}else load(file,document.activeElement===event.currentTarget);}}>{busy ? "시트 확인 중…" : detail?"편집 중인 로컬 시트 교체":"로컬 시트 열기"}</ActionButton></fieldset>
+    <ActionButton buttonRef={loadButtonRef} type="button" reasons={[!file && "열려면 PNG 시트 파일을 선택하세요."]} onClick={event=>{if(detail){changeTrigger.current=document.activeElement;setPending(file);}else load(file,document.activeElement===event.currentTarget);}}>{busy ? "시트 확인 중…" : detail?"PNG 교체 검토":"선택한 PNG 열기"}</ActionButton></fieldset>
     {busy && <p id={busyId} role="status">로컬 시트 파일을 확인하고 있습니다.</p>}
     {pending && <LocalSheetReplaceConfirmation name={pending.name} busy={busy} returnFocus={changeTrigger.current} descriptionId={confirmId} onConfirm={event=>load(pending,document.activeElement===event.currentTarget)} onCancel={()=>{setPending(null);setError("");}}/>}
     {error && <p ref={loadErrorRef} tabIndex={-1} role="alert">{error}{detail && " 기존 편집 내용은 유지됩니다."}</p>}
