@@ -139,7 +139,7 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
    }
    if(!currentPlayEnabled){currentCanvasContext.strokeStyle='#987000';currentCanvasContext.lineWidth=2;currentCanvasContext.strokeRect(currentOriginLeft+(currentDraftRow[0]-currentOriginalRow[0])*currentScaleValue,currentOriginTop+(currentDraftRow[1]-currentOriginalRow[1])*currentScaleValue,currentDraftRow[2]*currentScaleValue,currentDraftRow[3]*currentScaleValue);}
    currentCanvasContext.strokeStyle='#e22';currentCanvasContext.beginPath();currentCanvasContext.arc(currentAnchorLeft,currentAnchorTop,currentAnchorRadius,0,Math.PI*2);currentCanvasContext.moveTo(currentAnchorLeft-14,currentAnchorTop);currentCanvasContext.lineTo(currentAnchorLeft+14,currentAnchorTop);currentCanvasContext.moveTo(currentAnchorLeft,currentAnchorTop-14);currentCanvasContext.lineTo(currentAnchorLeft,currentAnchorTop+14);currentCanvasContext.stroke();
-   currentCanvasContext.fillStyle='#222';currentCanvasContext.fillText(`프레임 ${currentActiveIndex+1}/${currentRows.length} · ${currentPlayEnabled?(currentClipRecord?.loop===false&&currentPlaybackStep>=currentPlaybackIndices.length-1?'재생 완료 · 정지를 눌러 마지막 프레임을 편집하세요.':'재생 중에는 편집할 수 없습니다.'):(currentEditMode==='머리 기준'?'머리끝을 지정하면 80px 기준을 계산합니다.':currentEditMode+' 드래그 후 적용 버튼을 누르세요.')}`,16,24);
+   currentCanvasContext.fillStyle='#222';currentCanvasContext.fillText(`프레임 ${currentActiveIndex+1}/${currentRows.length} · ${currentPlayEnabled?(currentClipRecord?.loop===false&&currentPlaybackStep>=currentPlaybackIndices.length-1?'재생 완료 · 정지를 눌러 마지막 프레임을 편집하세요.':'재생 중에는 편집할 수 없습니다.'):(currentEditMode==='머리 기준'?'머리끝을 지정하면 신체 높이를 계산합니다.':currentEditMode+' 드래그 후 적용 버튼을 누르세요.')}`,16,24);
    currentCanvasContext.fillText(`크롭 X ${currentActiveRow[0]} · Y ${currentActiveRow[1]} · ${currentActiveRow[2]}×${currentActiveRow[3]} / 앵커 X ${currentActiveRow[4]} · Y ${currentActiveRow[5]}`,16,currentCanvasSize-16);
    if(currentPlayEnabled&&!(currentClipRecord?.loop===false&&currentPlaybackStep>=currentPlaybackIndices.length-1))requestAnimationFrame(drawCurrentEditorFrame);
   };
@@ -173,5 +173,6 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
   drawCurrentEditorFrame(currentStartTime);
  };
  currentImageElement.src=currentImageData;
+ if(currentEditMode==='머리 기준')return '배치 앵커를 바닥으로 사용합니다. 머리끝을 다시 지정해 높이를 조정하세요.';
  return '크롭: 영역을 드래그 · 앵커: 클릭 또는 드래그 · 적용 전까지 출력에 반영되지 않습니다.';
 }

@@ -62,8 +62,12 @@ function SpritePreview({gameHeight,setGameHeight,rows,image,bounds,fps,original,
     <button type="button" onClick={togglePlayback}>{playing?"정지":"재생"}</button>
     {playing && <p id={playbackHelpId} role="status">재생을 정지하면 캔버스 편집과 프레임 선택을 사용할 수 있습니다.</p>}
     <fieldset className="sprite-canvas-controls" disabled={playing} aria-describedby={playing ? playbackHelpId : undefined}><legend>캔버스 편집</legend>
-      <label>편집 도구<select value={mode} onChange={e=>setMode(e.target.value)}>
+      <label>편집 도구<select value={mode} onChange={e=>{setMode(e.target.value);setNotice(null);}}>
         <option>크롭</option><option>배치 앵커</option><option>머리 기준</option></select></label>
+      {mode==="머리 기준" ? <p role="status">
+        머리끝을 클릭하거나 드래그하면 시트 전체의 미리보기 배율에 즉시 반영됩니다.
+        {original?.source==="assets" && " 원본 갱신 시 머리 기준을 저장합니다."}
+      </p> : <>
       <label>반영 대상<select value={target} onChange={e=>setTarget(e.target.value)}>
         <option>현재 프레임</option><option>선택 프레임</option><option>전체</option></select></label>
       {target==="선택 프레임" && <label>대상 프레임<select multiple value={selection}
@@ -73,6 +77,7 @@ function SpritePreview({gameHeight,setGameHeight,rows,image,bounds,fps,original,
       <button type="button" onClick={()=>apply("undo")}>직전 반영 되돌리기</button>
       <button type="button" onClick={()=>apply("discard")}>드래그 취소</button>
       {notice?.rows===rows && <p role="status">{notice.message}</p>}
+      </>}
     </fieldset>
     <label className="sprite-frame-slider">정지 프레임 <span aria-hidden="true">{frame}</span><input type="range" min="1" max={rows.length} aria-valuetext={`${frame} / ${rows.length} 프레임`} disabled={playing} aria-describedby={playing ? playbackHelpId : undefined} value={frame}
       onChange={e=>setFrame(Number(e.target.value))}/></label>
