@@ -1,9 +1,26 @@
+export function historyImageSource(value) {
+  if (typeof value !== 'string') return '';
+  if (value.startsWith('data:image/') || /^\/management\/assistant\/(?:animate-input|vace-input)\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}\/reference$/.test(value)) return value;
+  if (value.startsWith('iVBORw0KGgo') || value.startsWith('/9j/')) return `data:${value.startsWith('/9j/') ? 'image/jpeg' : 'image/png'};base64,${value}`;
+  return '';
+}
+
+export function historyVideoSource(value) {
+  if (typeof value !== 'string') return '';
+  if (value.startsWith('data:video/') || /^\/management\/assistant\/(?:animate-input\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}\/motion|vace-input\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}\/(?:pose_video|edit_video|edit_mask)|fun-pose\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8})$/.test(value)) return value;
+  return value.length>100 && /^[A-Za-z0-9+/=]+$/.test(value) ? `data:video/mp4;base64,${value}` : '';
+}
+
+export function isTranslationCheckTerms(value) {
+  return Array.isArray(value) && value.every(term=>term && typeof term.source==='string' && typeof term.target==='string' && typeof term.source_ref==='string' && Object.keys(term).every(key=>['source','target','source_ref'].includes(key)));
+}
+
 export function historyInputSummary(request, service="") {
   if (!request || typeof request!=="object" || Array.isArray(request)) return [];
   const result=[];
   if (typeof request.tag==="string" && request.tag.trim()) result.push(`태그 ${request.tag.trim()}`);
   if (Number.isInteger(request.width) && request.width>0 && Number.isInteger(request.height) && request.height>0) result.push(`${request.width} × ${request.height}`);
-  if (typeof request.duration_seconds==="number" && Number.isFinite(request.duration_seconds) && request.duration_seconds>0) result.push(`길이 ${request.duration_seconds}초`);
+  if (typeof request.duration_seconds==="number" && Number.isFinite(request.duration_seconds) && request.duration_seconds>0) result.push(`${service==="music-heartmula" ? "최대 출력 시간" : "길이"} ${request.duration_seconds}초`);
   if (request.audio_available===true) result.push("WAV 오디오 결과");
   if (service!=="dwpose" && Number.isInteger(request.frames) && request.frames>0) result.push(`${request.frames}프레임`);
   if (service!=="dwpose" && Number.isInteger(request.steps) && request.steps>0) result.push(`${request.steps}스텝`);
@@ -37,12 +54,21 @@ export function historyInputDetails(request){
 export function historyInputAdditionalSettings(request, service="") {
   if (!request || typeof request !== "object" || Array.isArray(request)) return {};
   const rest={...request};
+  if (service==='prompt-translation') {
+    if (typeof request.text==='string' && request.text.trim()) delete rest.text;
+    if (['en','zh-CN'].includes(request.target_language)) delete rest.target_language;
+    if (Array.isArray(request.glossary) && request.glossary.every(term=>term && typeof term.source==='string' && typeof term.target==='string' && Object.keys(term).every(key=>['source','target'].includes(key)))) delete rest.glossary;
+    if (isTranslationCheckTerms(request.check_terms)) delete rest.check_terms;
+    if (typeof request.model_id==='string' && request.model_id.trim()) delete rest.model_id;
+  }
+  if (service==='music-heartmula' && typeof request.lyrics==='string') delete rest.lyrics;
+  if (service==='sfx-dasheng-audiogen' && typeof request.loop_request==='boolean') delete rest.loop_request;
   for (const key of ["user_prompt","prompt","negative_prompt","translation_source_ko"]) {
     if (typeof request[key] === "string" && request[key].trim()) delete rest[key];
   }
-  if (Array.isArray(request.images) && request.images.length && request.images.every(value=>typeof value==="string" && value)) delete rest.images;
+  if (Array.isArray(request.images) && request.images.length && request.images.every(value=>Boolean(historyImageSource(value)))) delete rest.images;
   for (const key of ["edit_video","driving_video","pose_video","edit_mask"]) {
-    if (typeof request[key] === "string" && request[key]) delete rest[key];
+    if (historyVideoSource(request[key])) delete rest[key];
   }
   if (typeof request.tag === "string" && request.tag.trim()) delete rest.tag;
   if (Number.isInteger(request.width) && request.width>0 && Number.isInteger(request.height) && request.height>0) { delete rest.width; delete rest.height; }
@@ -52,6 +78,6 @@ export function historyInputAdditionalSettings(request, service="") {
   if (service!=="dwpose" && Number.isInteger(request.seed) && request.seed>=0) delete rest.seed;
   if (typeof request.pose_include_hands==="boolean") delete rest.pose_include_hands;
   if (typeof request.pose_include_face==="boolean") delete rest.pose_include_face;
-  if (service==="minimax-h3-image") delete rest.sampler;
+  if (service==="minimax-h3-image" && ["euler","lcm"].includes(request.sampler)) delete rest.sampler;
   return rest;
 }

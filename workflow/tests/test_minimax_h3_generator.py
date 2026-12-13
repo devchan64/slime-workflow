@@ -16,6 +16,14 @@ def png(width=768,height=768):
 
 
 class MiniMaxH3GeneratorTests(unittest.TestCase):
+    def test_portrait_first_last_512x768(self):
+        image = png(512, 768)
+        request = dict(action="generate", mode="first_last", images=[image, image], prompt="Idle",
+                       width=512, height=768, frames=124, steps=4, turbo=True, seed=42)
+        self.assertEqual(validate_request(request)["images"], [image, image])
+        with self.assertRaises(ValueError):
+            validate_request({**request, "images": [image, png()]})
+
     def test_encoder_path_conflict_reports_not_ready_for_all_consumers(self):
         from generators.minimax_h3 import contracts as video
         from generators.minimax_h3_image import contracts as image

@@ -1,4 +1,4 @@
-// 도구 탐색에서 실제 이력 전용 화면이 있는 생성기의 경로만 제공한다.
+// 생성 이력을 새 창으로 열 경로를 제공한다. 별도 페이지가 없는 도구는 이력 보기 상태로 연다.
 export function toolHistoryLink(id, session = '') {
   let path, params = new URLSearchParams();
   const image = /^minimax-h3-(character|expression|prop|vegetation|billboard|seamless|building|mannequin|image)-generator$/.exec(id);
@@ -13,6 +13,10 @@ export function toolHistoryLink(id, session = '') {
     params.set('service', id);
   } else if (id === 'kimodo-generator') path = '/management/frame/kimodo-history/';
   else if (id === 'dwpose-generator') path = '/management/frame/dwpose-history/';
+  else if (id === 'prompt-translation') {
+    path = '/management/frame/prompt-translation/';
+    params.set('view', 'history');
+  }
   else if (id === 'qwen-image-layered-generator') {
     path = '/management/frame/qwen-image-layered-generator/';
     params.set('view', 'history');

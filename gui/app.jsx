@@ -88,13 +88,7 @@ import MarkdownTable from "./MarkdownTable.jsx";
 import {createRoot} from "react-dom/client";
 import {AssistantRuntimeProvider, ThreadPrimitive, MessagePrimitive, useAuiState, useExternalStoreRuntime} from "@assistant-ui/react";
 
-const embeddedGenerators={
-  ...minimaxProfilePages,
-  "minimax-h3-i2v-generator":MiniMaxH3Page,"minimax-h3-ref2va-generator":MiniMaxH3Ref2VAPage,"minimax-h3-image-generator":MiniMaxH3ImagePage,"minimax-h3-building-generator":MiniMaxH3BuildingPage,"minimax-h3-mannequin-generator":MiniMaxH3MannequinPage,
-  "sfx-dasheng-audiogen":SoundEffectPage,"music-heartmula":HeartmulaPage,
-  "qwen-image-layered-generator":LayeredPage,
-  "dwpose-generator":DwposePage,"prompt-translation":TranslationPage,"writer-agent":WriterPage,
-};
+const embeddedTools={"writer-agent":WriterPage};
 const base = "/management/assistant/";
 const CONVERSATION_PAGE_SIZE=6;
 const id = () => crypto.randomUUID().replaceAll("-", "");
@@ -1094,8 +1088,7 @@ function App() {
           <div className="ui-card-gallery">
             {matchedTools.map(tool=><Command.Group className="tool-match ui-gallery-card" key={tool.id} heading={tool.label}>
               {!tool.pageOnly && <Command.Item aria-label={tool.label+" · 대화에 추가"} value={tool.id+"/chat"} onSelect={()=>chooseTool(tool.label,tool.id)}>대화에 추가</Command.Item>}
-              {session && embeddedGenerators[tool.id] && <Command.Item aria-label={tool.label+" · 패널에서 열기"} value={tool.id+"/generator-form"} onSelect={()=>openGenerator(tool)}>패널에서 열기</Command.Item>}
-              {session && tool.id==="kimodo-generator" && <Command.Item aria-label={tool.label+" · 패널에서 열기"} value={tool.id+"/generator-form"} onSelect={()=>openKimodo()}>패널에서 열기</Command.Item>}
+              {session && tool.id==="writer-agent" && <Command.Item aria-label={tool.label+" · 패널에서 열기"} value={tool.id+"/generator-form"} onSelect={()=>openGenerator(tool)}>패널에서 열기</Command.Item>}
               {tool.review_path && <Command.Item aria-label={tool.label+(toolHistoryLink(tool.id) ? " · 생성 입력 새 창에서 열기" : " · 새 창에서 화면 열기")} value={tool.id+"/page"} onSelect={()=>window.open(reviewLink(tool.review_path),"_blank","noopener,noreferrer")}>{toolHistoryLink(tool.id) ? "생성 입력 새 창" : "새 창에서 열기"}</Command.Item>}
               {toolHistoryLink(tool.id) && <Command.Item aria-label={tool.label+" · 생성 이력 새 창에서 열기"} value={tool.id+"/history"} onSelect={()=>window.open(toolHistoryLink(tool.id,session),"_blank","noopener,noreferrer")}>생성 이력 새 창</Command.Item>}
             </Command.Group>)}
@@ -1114,7 +1107,7 @@ function App() {
       {queue?.job && !session && !showTools && !showGpu && <UnifiedQueueOverview linkedRow={linkedQueueRow(queue.job,session)} session={session}/>}
       {generatorPanel?.id==="saved-form" && generatorPanel.session===session && !showTools && !showGpu && !queue &&
         <MiniMaxForms key={session+generatorPanel.formId} session={session} initialFormId={generatorPanel.formId}/>}
-      {mountedGenerators.map(id=>{const Generator=embeddedGenerators[id];return <div key={id} hidden={showTools || showGpu || Boolean(queue) || generatorPanel?.id!==id} className="embedded-generator"><Generator embedded session={session}/></div>;})}
+      {mountedGenerators.map(id=>{const Tool=embeddedTools[id];return <div key={id} hidden={showTools || showGpu || Boolean(queue) || generatorPanel?.id!==id} className="embedded-generator"><Tool embedded session={session}/></div>;})}
       {kimodoMounted && <div hidden={!showKimodo || showTools || showGpu || Boolean(queue) || Boolean(generatorPanel)} className="embedded-generator"><KimodoPage key={session+":"+kimodoRevision} embedded session={session} initialInputs={currentFormInputs ? kimodoProposal : null} onChoose={(label,value)=>{edit([draft,label+" "+value].filter(Boolean).join("\n"));text.current?.focus();}}/></div>}
     </SidePanel>}
     </main>

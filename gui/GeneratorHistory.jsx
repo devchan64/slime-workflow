@@ -46,7 +46,7 @@ export function HistoryImage({service,record,summary,unavailable,revision=0}) {
   if(layered)src=`/management/assistant/layered-preview/${encodeURIComponent(record.id)}/${attempt}?representative=${summary.quality?.index ?? "input"}`;
   else src=flux ? `/${service}${service === "minimax-h3-image" ? "" : "-generator"}/jobs/${encodeURIComponent(record.id)}/result.png` : `/${service}/jobs/${encodeURIComponent(record.id)}/attempts/${attempt}/output-000.png`;
   const retrySrc=imageRetryUrl(src,revision);
-  return <HistoryThumbnail key={retrySrc} src={retrySrc} alt={layered ? (summary.quality?.index===null ? "분리 실패 · 입력 이미지" : "분리 결과 미리보기") : "생성 결과 미리보기"}/>;
+  return <HistoryThumbnail key={retrySrc} src={retrySrc} alt={layered ? (summary.quality?.index===null ? "분리 실패 · 입력 이미지" : "분리 결과 대표 레이어 미리보기") : "생성 결과 미리보기"}/>;
 }
 
 function HistoryThumbnail({src,alt}) {
@@ -84,13 +84,9 @@ export default function GeneratorHistory(props){
 function GeneratorHistoryForService({service, statusCommand, restore, showInputs=Boolean(restore), inspectResult, openResult, renderResult, readJob, readJobWithSignal, allowPriority=false, onSelectedDeleted, card=false, resultId='', externalResultId='', onCloseResult, footer, renderSelectionAction, toggleResult=false, emptyMessage, emptySearchMessage}) {
   const resultPanelId=useId(),searchErrorId=useId(),paginationHintId=useId(),busyId=useId();
   const detailsRef=useRef(null),selectedRef=useRef(null),resultPanelRef=useRef(null),focusOpenedResult=useRef(false),focusTimer=useRef(null),historyEpoch=useRef(0),mounted=useRef(true);
-  const [expanded,setExpanded]=useState(null);
-  const [expandedIds,setExpandedIds]=useState(()=>new Set());
   const layeredHistory = service === "qwen-image-layered";
-  const bottomDetail = layeredHistory || service === "minimax-h3-i2v" || service === "minimax-h3-ref2va";
   const bottomDetailRef = useRef(null);
   const detailTriggerRef = useRef(null);
-  const manualExpanded=useRef(null);
   const [page,setPage]=useState(null);
   const [query,setQuery]=useState("");
   const searchRef=useRef(null);
@@ -174,7 +170,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
     if(!resultId)return;
     if(detailsRef.current)detailsRef.current.open=true;
     const visible=page?.records.find(record=>record.id===resultId);
-    if(visible){if(bottomDetail || manualExpanded.current===resultId)setSelected(visible);setResultLookup({id:resultId});return;}
+    if(visible){setSelected(visible);setResultLookup({id:resultId});return;}
     let active=true,timedOut=false;
     const controller=new AbortController();
     const request={id:resultId,cancel:()=>{active=false;controller.abort();}};
@@ -192,7 +188,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
         if(!active)return;
         const match=result.records.find(record=>record.id===resultId);
         if(!match){setResultLookup({id:resultId,error:'이력에서 해당 작업을 찾지 못했습니다. 작업 결과를 직접 확인합니다.'});return;}
-        setPage(result);setQuery(resultId);setFilter(resultId);setPageSize(30);if(bottomDetail || manualExpanded.current===resultId)setSelected(match);setJob(null);setResultLookup({id:resultId});
+        setPage(result);setQuery(resultId);setFilter(resultId);setPageSize(30);setSelected(match);setJob(null);setResultLookup({id:resultId});
       }catch(problem){if(active)setResultLookup({id:resultId,error:'이력 조회 실패 · '+(timedOut?'조회 시간이 초과됐습니다.':requestErrorMessage(problem))+' · 작업 결과를 직접 확인합니다.'});}
       finally{clearTimeout(timeout);if(lookupRequest.current===request)lookupRequest.current=null;}
     })();
@@ -235,7 +231,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
       const ids=new Set(result.records.map(record=>record.id));
       setSelected(current=>{
         if(current && ids.has(current.id))return result.records.find(record=>record.id===current.id);
-        return result.records.find(record=>record.id===manualExpanded.current) || null;
+        return null;
       });
       setJob(current=>current && ids.has(current.id) ? current : null);
       setPage(result);setFilter(search);setPageSize(size);
@@ -248,8 +244,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
     } finally {clearTimeout(timeout);if(listRequest.current===request)listRequest.current=null;}
   }
   function deleted(id,message) {
-    manualExpanded.current=null;setExpanded(null);setSelected(null);
-    setExpandedIds(current=>{const next=new Set(current);next.delete(id);return next;});
+    setSelected(null);
     setJob(current=>current?.id===id ? null : current);
     setPage(previous=>({...previous,records:previous.records.filter(record=>record.id!==id),total:Math.max(0,previous.total-1)}));
     onSelectedDeleted(id,message);
@@ -277,7 +272,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
     else if(inspectResult){const result=await read(id);if(result)inspectResult(result);}
   }
   const currentLookup=resultId && resultLookup?.id===resultId ? resultLookup : null;
-  const selectedResultId=resultId || externalResultId || (!openResult && expanded);
+  const selectedResultId=resultId || externalResultId || selected?.id;
   const resultOutside=selectedResultId && page && !currentLookup?.loading && !currentLookup?.error && !page.records.some(record=>record.id===selectedResultId);
   const historySummary=[(busy || currentLookup?.loading) && "조회 중",(error || currentLookup?.error) && "확인 필요",summaryNotice && "입력 요약 확인 필요",page && !busy && query.trim()!==filter && "검색 조건 미적용",selectedResultId && (resultOutside ? "선택 결과 범위 밖" : "결과 선택됨"),page && `마지막 ${filter ? "검색" : "전체 이력"} ${page.total}건`].filter(Boolean).join(" · ") || "이력 미조회";
   async function showInput(id) {
@@ -291,10 +286,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
     const search=query.trim();
     return perform(async()=>{
       if(page && search===filter){
-        if(bottomDetail)onCloseResult?.();
-        manualExpanded.current=null;
-        setExpandedIds(new Set());
-        setExpanded(null);
+        onCloseResult?.();
         setSelected(null);
         setJob(null);
       }
@@ -307,51 +299,34 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
     cancelInput();
     event.currentTarget.querySelectorAll('video,audio').forEach(media=>media.pause());
   }
-  function toggleCardDetail(record) {
-    const closing = expandedIds.has(record.id);
-    setExpandedIds(current => {
-      const next = new Set(current);
-      if (closing) next.delete(record.id);
-      else next.add(record.id);
-      return next;
-    });
-    if (closing) {
-      if (job?.id === record.id) {
-        cancelInput();
-        setJob(null);
-      }
-      if (selected?.id === record.id) setSelected(null);
-      return;
-    }
-    setSelected(record);
-    if (errorScope === "input") setError("");
-    if (!renderResult && inspectResult) perform(() => showResult(record.id));
-  }
   function openBottomDetail(record, trigger) {
     detailTriggerRef.current = trigger;
     cancelInput();
     if (selected?.id !== record.id) setJob(null);
     setError("");
     setSelected(record);
-    openResult?.(record.id);
+    if (openResult) openResult(record.id);
+    else if (!renderResult && inspectResult) perform(() => showResult(record.id));
     requestAnimationFrame(() => {
       bottomDetailRef.current?.focus({preventScroll:true});
       bottomDetailRef.current?.scrollIntoView({block:"start"});
     });
   }
   function returnToHistory() {
+    const selectedId=selected?.id;
     cancelInput();
     setSelected(null);
     setJob(null);
     onCloseResult?.();
     requestAnimationFrame(() => {
       const trigger = detailTriggerRef.current;
-      (trigger?.isConnected ? trigger : searchRef.current)?.focus();
+      const card = selectedId && [...(detailsRef.current?.querySelectorAll('[data-history-id]') || [])].find(item=>item.dataset.historyId===selectedId);
+      (trigger?.isConnected && trigger.closest('[data-history-id]')?.dataset.historyId===selectedId ? trigger : card?.querySelector('.history-item-toggle') || searchRef.current)?.focus();
     });
   }
   function renderDetail(record, visible) {
-    return (<section ref={bottomDetail ? bottomDetailRef : undefined} tabIndex={bottomDetail ? -1 : undefined} hidden={!visible} id={`${resultPanelId}-${record.id}`} className="generator-history-selection" aria-label={"선택 이력 · "+record.id}>{visible && <>
-            {bottomDetail && <header className="history-detail-heading"><h3>작업 상세 <code>{record.id}</code></h3><button type="button" onClick={returnToHistory}>이력 목록으로</button></header>}
+    return (<section ref={bottomDetailRef} tabIndex={-1} hidden={!visible} id={`${resultPanelId}-${record.id}`} className="generator-history-selection" aria-label={"선택 이력 · "+record.id}>{visible && <>
+            <header className="history-detail-heading"><h3>작업 상세 <code>{record.id}</code></h3><button type="button" onClick={returnToHistory}>이력 목록으로</button></header>
             <div className="generator-history-actions">
               {showInputs && <button className="history-action-input" type="button" aria-expanded={job?.id===record.id} onClick={()=>{if(job?.id===record.id){setJob(null);return;}perform(()=>showInput(record.id),"input");}}>{job?.id===record.id ? '입력 접기' : '입력 보기'}<span className="generator-visually-hidden"> · 작업 ID {record.id}</span></button>}
             </div>
@@ -362,7 +337,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
             </section>}
             {onSelectedDeleted && <SelectedHistoryDeletion key={service+"/"+record.id} service={service} id={record.id} allowPriority={allowPriority} onDeleted={deleted}/>}
             {renderSelectionAction?.(record)}
-            {renderResult && <div tabIndex={-1} aria-label={"선택 이력의 작업 결과 · "+record.id} className="history-action-detail history-inline-result">{renderResult(record.id,bottomDetail ? returnToHistory : ()=>setExpandedIds(current=>{const next=new Set(current);next.delete(record.id);return next;}))}</div>}
+            {renderResult && <div tabIndex={-1} aria-label={"선택 이력의 작업 결과 · "+record.id} className="history-action-detail history-inline-result">{renderResult(record.id,returnToHistory)}</div>}
           </>}</section>);
   }
   return <details ref={detailsRef} className={`generator-history${card ? ' generator-section-card' : ''}`} onToggle={toggleHistory}><summary>{card ? <><span className="generator-section-card-heading" role="heading" aria-level="2">생성 이력</span><span className="generator-section-card-summary">{historySummary}</span></> : <>생성 이력 · {historySummary}</>}</summary>
@@ -378,9 +353,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
       {error && errorScope!=="pagination" && (!selected || errorScope!=="input") && <p id={searchErrorId} role="alert">{error}</p>}
       {!page && !busy && !error && !resultId && <p>이력 조회를 눌러 작업 목록을 확인하세요.</p>}
       {resultId && resultLookup?.id===resultId && resultLookup.loading && <p role="status">선택한 작업을 이력에서 찾고 있습니다.</p>}
-      {resultId && manualExpanded.current===resultId && resultLookup?.id===resultId && resultLookup.error && <section ref={resultPanelRef} tabIndex={-1} className="history-action-detail" aria-label="이력 밖 선택 결과"><p role="alert">{resultLookup.error}</p><button type="button" onClick={retryResultLookup}>이력에서 다시 찾기</button>{toggleResult && <button type="button" onClick={()=>{onCloseResult?.();requestAnimationFrame(()=>restoreLostFocus(document,detailsRef.current?.querySelector('summary')));}}>결과 접기</button>}{renderResult?.(resultId,()=>{onCloseResult?.();requestAnimationFrame(()=>restoreLostFocus(document,detailsRef.current?.querySelector('summary')));})}</section>}
-      {resultId && manualExpanded.current===resultId && resultLookup?.id===resultId && !resultLookup.loading && !resultLookup.error && page && !page.records.some(record=>record.id===resultId) && <section ref={resultPanelRef} tabIndex={-1} className="history-action-detail" aria-label="이력 범위 밖 선택 결과"><p>선택한 작업이 현재 이력 검색 또는 페이지 범위 밖에 있습니다.</p>{toggleResult && <button type="button" onClick={()=>{onCloseResult?.();requestAnimationFrame(()=>restoreLostFocus(document,detailsRef.current?.querySelector('summary')));}}>결과 접기</button>}{renderResult?.(resultId,()=>{onCloseResult?.();requestAnimationFrame(()=>restoreLostFocus(document,detailsRef.current?.querySelector('summary')));})}</section>}
-      {!openResult && expanded && page && !page.records.some(record=>record.id===expanded) && <section className="history-action-detail" aria-label="이력 범위 밖 선택 결과"><p>선택한 작업이 현재 이력 검색 또는 페이지 범위 밖에 있습니다.</p><button type="button" onClick={()=>{setExpanded(null);requestAnimationFrame(()=>restoreLostFocus(document,searchRef.current));}}>결과 닫기</button>{renderResult?.(expanded)}</section>}
+      {resultId && resultLookup?.id===resultId && resultLookup.error && <section ref={resultPanelRef} tabIndex={-1} className="history-action-detail" aria-label="이력 밖 선택 결과"><p role="alert">{resultLookup.error}</p><button type="button" onClick={retryResultLookup}>이력에서 다시 찾기</button>{toggleResult && <button type="button" onClick={()=>{onCloseResult?.();requestAnimationFrame(()=>restoreLostFocus(document,detailsRef.current?.querySelector('summary')));}}>결과 닫기</button>}{renderResult?.(resultId,()=>{onCloseResult?.();requestAnimationFrame(()=>restoreLostFocus(document,detailsRef.current?.querySelector('summary')));})}</section>}
       {page && <>
         {busy && !busyInSelection ? <p role="status">이력 조회 중입니다. 마지막 조회 조건은 {appliedCondition}입니다.</p> : query.trim()!==filter && <p role="status">현재 목록의 조회 조건은 {appliedCondition}입니다. 변경한 검색어를 적용하려면 이력 조회를 누르세요.</p>}
         {externalResultId && !page.records.some(record=>record.id===externalResultId) && <p role="status">열린 작업 결과는 현재 이력 검색 또는 페이지 범위 밖에 있습니다.</p>}
@@ -397,13 +370,11 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
           action={<GalleryDetailButton
             itemName={"작업 ID "+record.id}
             className="history-item-toggle"
-            aria-expanded={bottomDetail ? undefined : expandedIds.has(record.id)}
-            aria-controls={!bottomDetail || selected?.id===record.id ? `${resultPanelId}-${record.id}` : undefined}
-            onClick={event=>bottomDetail ? openBottomDetail(record, event.currentTarget) : toggleCardDetail(record)}
-          />}>
-          {!bottomDetail && renderDetail(record, expandedIds.has(record.id))}
-        </GalleryCard>)}</GalleryLayout>
-        {bottomDetail && selected && renderDetail(selected, true)}
+            aria-controls={selected?.id===record.id ? `${resultPanelId}-${record.id}` : undefined}
+            onClick={event=>openBottomDetail(record, event.currentTarget)}
+          />}/>)}</GalleryLayout>
+        {selected && renderDetail(selected, true)}
+        {resultId && resultLookup?.id===resultId && !resultLookup.loading && !resultLookup.error && !page.records.some(record=>record.id===resultId) && <section ref={resultPanelRef} tabIndex={-1} className="history-action-detail" aria-label="이력 범위 밖 선택 결과"><p>선택한 작업이 현재 이력 검색 또는 페이지 범위 밖에 있습니다.</p>{toggleResult && <button type="button" onClick={()=>{onCloseResult?.();requestAnimationFrame(()=>restoreLostFocus(document,detailsRef.current?.querySelector('summary')));}}>결과 닫기</button>}{renderResult?.(resultId,()=>{onCloseResult?.();requestAnimationFrame(()=>restoreLostFocus(document,detailsRef.current?.querySelector('summary')));})}</section>}
       </>}
     </fieldset>
     {footer && <div className="generator-section-card-body">{footer}</div>}

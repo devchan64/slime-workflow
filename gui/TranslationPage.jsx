@@ -74,6 +74,15 @@ export default function TranslationPage({embedded=false,session:embeddedSession=
   const sending=useRef(false),submitRequest=useRef(null);
   const live=useLiveRefresh(()=>setRevision(value=>value+1),Boolean(job) && (!record || ["queued","running"].includes(record.status?.status)));
   usePageTitle("프롬프트 번역",embedded);
+  useEffect(()=>{
+    if(embedded || query.get("view")!=="history")return;
+    const frame=requestAnimationFrame(()=>{
+      const region=historyRegion.current;
+      const detail=region?.querySelector("details.generator-history");
+      if(detail){detail.open=true;detail.querySelector("summary")?.focus();detail.scrollIntoView({block:"start"});}
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[]);
   useEffect(()=>()=>{if(restoreFrame.current!==null)cancelAnimationFrame(restoreFrame.current);const current=submitRequest.current;submitRequest.current=null;current?.controller.abort();},[]);
   useEffect(()=>{setStatusError("");setStatusCheckedAt(null);setStatusFailedAt(null);},[job]);
   useEffect(()=>{if(!pending)return;const origin=reviewOrigin.current;reviewOrigin.current=null;const frame=requestAnimationFrame(()=>{if((document.activeElement===document.body || document.activeElement===origin) && reviewRef.current?.isConnected)reviewRef.current.focus();});return ()=>cancelAnimationFrame(frame);},[pending]);

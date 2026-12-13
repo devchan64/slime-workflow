@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {historyInputDetails,historyInputSummary} from "../../gui/historyInputSummary.mjs";
+import {historyInputAdditionalSettings,historyInputDetails,historyInputSummary} from "../../gui/historyInputSummary.mjs";
 
 test('저장 입력 상세는 이미지 데이터만 생략하고 경로와 설정을 유지한다',()=>{
   const request={prompt:'움직임',images:['iVBORw0KGgoAAAANSUhEUg==','data:image/png;base64,AAAA','reference-1.png','/saved/reference.png'],seed:42};
@@ -13,6 +13,7 @@ test('저장 입력 상세는 짧은 영상 데이터도 생략하고 저장 경
  const encoded='AAAA'.repeat(40),path='/management/assistant/vace-input/2026-11-24_11-17-24-15f79014/edit_video';
  const detail=JSON.parse(historyInputDetails({edit_video:encoded,pose_video:path,prompt:'장면'}));
  assert.deepEqual(detail,{edit_video:'[영상 데이터 생략]',pose_video:path,prompt:'장면'});
+ assert.deepEqual(historyInputAdditionalSettings({images:['reference-1.png'],edit_video:'/saved/source.mp4'}),{images:['reference-1.png'],edit_video:'/saved/source.mp4'});
 });
 
 test("Wan 2.1 저장 입력의 동작 LoRA 선택을 구분한다",()=>{
@@ -50,4 +51,6 @@ test("MiniMax 이미지 이력의 샘플러와 미확인 상태를 구분한다"
   assert.deepEqual(historyInputSummary({sampler:"euler"},"minimax-h3-image"),["Euler"]);
   assert.deepEqual(historyInputSummary({sampler:"lcm"},"minimax-h3-image"),["LCM · 실험"]);
   assert.deepEqual(historyInputSummary({sampler:"unknown"},"minimax-h3-image"),["샘플러 확인 필요"]);
+  assert.deepEqual(historyInputAdditionalSettings({sampler:"unknown"},"minimax-h3-image"),{sampler:"unknown"});
+  assert.deepEqual(historyInputAdditionalSettings({sampler:"euler"},"minimax-h3-image"),{});
 });

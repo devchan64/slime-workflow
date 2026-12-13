@@ -19,6 +19,19 @@ test('MiniMax 이미지 이력 관리는 이미지 원본 상태를 조회한다
  assert.equal(context.statusCommand('flux-prop'),'hermes-flux-source-status');
 });
 
+test('이력 상세 복귀는 같은 카드에 초점을 돌리고 카드가 없으면 검색창을 사용한다',()=>{
+ const source=readFileSync(new URL('../../gui/GeneratorHistory.jsx',import.meta.url),'utf8');
+ const method=source.slice(source.indexOf('  function returnToHistory()'),source.indexOf('  function renderDetail(',source.indexOf('  function returnToHistory()')));
+ for(const scenario of ['original','direct','stale','missing']){
+  let focused='',closed=false;const id='job-a';
+  const selectedCard={dataset:{historyId:id},querySelector:()=>({focus:()=>focused='card'})};
+  const oldTrigger={isConnected:true,closest:()=>({dataset:{historyId:scenario==='stale'?'other':id}}),focus:()=>focused='original'};
+  const context=vm.createContext({selected:{id},cancelInput:()=>{},setSelected:()=>{},setJob:()=>{},onCloseResult:()=>closed=true,requestAnimationFrame:fn=>fn(),detailTriggerRef:{current:['original','stale'].includes(scenario)?oldTrigger:null},detailsRef:{current:{querySelectorAll:()=>scenario==='missing'?[]:[selectedCard]}},searchRef:{current:{focus:()=>focused='search'}}});
+  vm.runInContext(method,context);context.returnToHistory();
+  assert.equal(closed,true);assert.equal(focused,scenario==='original'?'original':scenario==='missing'?'search':'card');
+ }
+});
+
 test('직접 연결 결과를 닫은 뒤 늦게 끝난 이력 검색은 화면을 바꾸지 않는다',async()=>{
  const source=readFileSync(new URL('../../gui/GeneratorHistory.jsx',import.meta.url),'utf8');
  const effect=source.slice(source.indexOf('  useEffect(()=>{\n    cancelList();'),source.indexOf('  useEffect(()=>{\n    if(!resultId && detailsRef.current?.open'));
@@ -217,7 +230,7 @@ test('닫거나 전환한 결과의 이전 조회 오류는 이력 요약에 남
   const start=source.indexOf('  const currentLookup='),end=source.indexOf('  async function showInput',start);
   const code=source.slice(start,end)+'\nthis.summary=historySummary;';
   for(const [resultId,expected] of [['old',true],['new',false],['',false]]){
-    const context=vm.createContext({resultId,resultLookup:{id:'old',error:'오류'},busy:false,error:'',summaryNotice:'',externalResultId:'',openResult:null,expanded:null,page:null});
+    const context=vm.createContext({resultId,resultLookup:{id:'old',error:'오류'},busy:false,error:'',summaryNotice:'',externalResultId:'',selected:null,page:null});
     vm.runInContext(code,context);assert.equal(context.summary.includes('확인 필요'),expected);
   }
 });
