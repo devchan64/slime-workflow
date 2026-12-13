@@ -10,6 +10,7 @@ import RecoverableImage from "./RecoverableImage.jsx";
 import {readLocalImageBase64} from "./readLocalImage.mjs";
 import {imageRetryUrl} from "./imageRetryUrl.mjs";
 import {DecimalStepField} from "./RatioField.jsx";
+import ResultTable from "./ResultTable.jsx";
 import CardGallery from "./CardGallery.jsx";
 
 export function buildingCatalogError(problem){
@@ -24,6 +25,47 @@ const fields=[
   ["shadowOffsetColumn","그림자 열 이동 (타일)",-4,4,0.1],["shadowOffsetRow","그림자 행 이동 (타일)",-4,4,0.1],
   ["shadowScaleX","그림자 열 배율",0.1,4,0.1],["shadowScaleY","그림자 행 배율",0.1,4,0.1],
 ];
+
+const propertyLabels={...Object.fromEntries(fields.map(([key,label])=>[key,label])),shadowShape:"그림자 형태"};
+function displayProperty(key,value){
+  if(key==="shadowShape")return {circle:"원형",rectangle:"사각형"}[value] ?? value;
+  return value==null || value==="" ? "미입력" : String(value);
+}
+function propertyChanges(original,values){
+  return Object.entries(propertyLabels).filter(([key])=>buildingPropertiesChanged({[key]:original[key]},values))
+    .map(([key,label])=>[label,displayProperty(key,original[key]),displayProperty(key,values[key])]);
+}
+
+function BuildingSaveCheck({request,onDismiss}){
+  const [message,setMessage]=useState(""),[checking,setChecking]=useState(false),[differences,setDifferences]=useState([]);
+  const pending=useRef(null);
+  useEffect(()=>()=>{pending.current?.abort();pending.current=null;},[]);
+  async function check(){
+    if(pending.current)return;
+    const controller=new AbortController();
+    pending.current=controller;
+    const timer=setTimeout(()=>controller.abort(),30000);
+    setChecking(true);setMessage("");setDifferences([]);
+    try{
+      const catalog=await managementCommand("map-assets","building-list",{},{signal:controller.signal});
+      if(pending.current!==controller)return;
+      if(!validBuildingCatalog(catalog))throw new Error("건물 목록 응답을 확인할 수 없습니다.");
+      const building=catalog.assets.find(asset=>asset.texture===request.texture);
+      if(!building)throw new Error("현재 목록에 해당 건물이 없습니다.");
+      const actual={displayWidthAdjustment:0,displayHeightAdjustment:0,shadowShape:"circle",shadowOffsetColumn:0,shadowOffsetRow:0,shadowScaleX:1,shadowScaleY:1,...building.properties};
+      const rows=propertyChanges(request.properties,actual);
+      setDifferences(rows);
+      const matches=rows.length===0;
+      setMessage(matches ? "현재 저장된 속성이 요청값과 일치합니다." : "현재 저장된 속성이 요청값과 다릅니다.");
+    }catch(problem){if(pending.current===controller)setMessage(controller.signal.aborted ? "조회 시간이 초과됐습니다. 다시 확인하세요." : requestErrorMessage(problem));}
+    finally{clearTimeout(timer);if(pending.current===controller){pending.current=null;setChecking(false);}}
+  }
+  return <section><p>{request.texture} · 표시 속성 저장 결과 미확인</p>
+    <div className="ui-action-row"><button type="button" disabled={checking} onClick={check}>저장된 속성과 비교</button>
+    <button type="button" onClick={onDismiss}>{request.texture} 확인 안내 닫기</button></div>
+    <p role="status">{checking ? "현재 저장된 속성을 확인하고 있습니다." : message}</p>
+    {differences.length>0 && <ResultTable table={{title:"저장 요청과 현재 속성",columns:["항목","요청값","현재 저장값"],rows:differences}}/>}</section>;
+}
 
 export function validBuildingCatalog(result){
   if(!Number.isInteger(result?.generation) || result.generation<0 || !Array.isArray(result.assets))return false;
@@ -108,7 +150,7 @@ export function BuildingProperties({building,generation,busy,disabledReason,setB
       if(saving.current!==controller)return;
       if(!validBuildingChange(result,building.texture,generation,null,properties))throw new Error("저장 응답의 대상이나 속성을 확인할 수 없습니다.");
       onSaved(building.texture);
-    }catch(problem){if(saving.current===controller && (!controller.signal.aborted || timedOut)){setError("저장 결과를 확인하지 못했습니다. 다시 저장하기 전에 편집 내용을 기록하고 목록을 다시 읽어 실제 속성을 확인하세요. · "+(timedOut ? "응답 시간이 초과됐습니다." : requestErrorMessage(problem)));onSaveUncertain?.(building.texture);}}
+    }catch(problem){if(saving.current===controller && (!controller.signal.aborted || timedOut)){setError("저장 결과를 확인하지 못했습니다. ‘저장된 속성과 비교’를 눌러 실제 속성을 확인하세요. · "+(timedOut ? "응답 시간이 초과됐습니다." : requestErrorMessage(problem)));onSaveUncertain?.(building.texture,properties);}}
     finally{clearTimeout(timeout);if(saving.current===controller){saving.current=null;setBusy(false);}}
   }
   return <form className="building-properties-form" onSubmit={save}>{busy && disabledReason && <p id={disabledHelp}>{disabledReason}</p>}<fieldset disabled={busy} aria-describedby={busy && disabledReason ? disabledHelp : undefined}><legend>건물 표시 속성</legend>
@@ -140,6 +182,7 @@ export function BuildingProperties({building,generation,busy,disabledReason,setB
     {heightSizeError && <p id={`${sizeErrorId}-displayHeightAdjustment`} role="alert">{heightSizeError}</p>}
     <button type="button" onClick={()=>edit({...values,displayWidthAdjustment:0,displayHeightAdjustment:0})}>크기 보정 초기화</button>
     {changed && <button type="button" onClick={event=>{restoreCancelFocus.current=document.activeElement===event.currentTarget;edit(original);}}>편집 취소</button>}
+    {changed && <ResultTable table={{title:"저장할 표시 속성",summary:building.texture,columns:["항목","기존 값","편집값"],rows:propertyChanges(original,values)}}/>}
     <ActionButton variant="primary" type="submit" buttonRef={saveButton} reasons={[!changed && "변경한 속성이 없습니다.",Object.values(fieldIssues).some(Boolean) && "범위를 벗어난 속성을 수정하세요.",sizeError && "표시 크기 보정을 수정하세요."]}>표시 속성 저장</ActionButton>
     {error && <p ref={saveErrorRef} tabIndex={-1} role="alert">{error}</p>}
   </fieldset></form>;
@@ -227,6 +270,9 @@ export default function BuildingEditor(){
   useEffect(()=>{document.title="건물 에셋 관리";},[]);
   useEffect(()=>()=>{const request=retiring.current;retiring.current=null;request?.abort();},[]);
   useEffect(()=>{if(!busy && error && restoreRetireFocus.current){restoreRetireFocus.current=false;restoreLostFocus(document,catalogError.current);}},[busy,error]);
+  function renderSaveCheck(item){
+    return <BuildingSaveCheck key={item.texture+"/"+item.sequence} request={item} onDismiss={event=>dismissUncertainty(event,setUncertainSaves,item)}/>;
+  }
   function dismissUncertainty(event,setItems,id){
     if(document.activeElement===event.currentTarget)listHeading.current?.focus();
     setItems(items=>items.filter(item=>item!==id));
@@ -275,7 +321,7 @@ export default function BuildingEditor(){
     {busy && <p id={busyId} role="status">건물 요청을 처리하고 있습니다.</p>}
     {dirty && <p id={dirtyId} role="status">저장하지 않은 건물 속성이 있습니다. 저장하거나 편집을 취소한 뒤 목록을 다시 읽거나 다른 건물을 선택하세요.</p>}
     {notice && <p role="status">{notice}</p>}
-    {uncertainSaves.map(id=><div key={id}><p role="status">{id} 표시 속성의 저장 결과를 확인하지 못했습니다. 목록을 다시 읽고 실제 속성을 확인하세요.</p><button type="button" onClick={event=>dismissUncertainty(event,setUncertainSaves,id)}>{id} 확인 안내 닫기</button></div>)}
+    {uncertainSaves.filter(item=>item.texture!==building?.texture).map(renderSaveCheck)}
     {uncertainRetirements.map(id=><div key={id}><p role="status">{id} 삭제 결과를 확인하지 못했습니다. 목록을 다시 읽고 해당 건물의 삭제 여부를 확인하세요.</p><button type="button" onClick={event=>dismissUncertainty(event,setUncertainRetirements,id)}>{id} 삭제 확인 안내 닫기</button></div>)}
     {checkedAt && <p>마지막 조회 성공 · {checkedAt.toLocaleString("ko-KR")}</p>}
     {error && <p ref={catalogError} tabIndex={-1} role="alert">{error}{catalog && (catalog.assets.length ? " 아래는 마지막 조회 결과이며, 다시 확인하기 전에는 변경할 수 없습니다." : " 마지막 조회에서 등록된 건물이 없었습니다. 다시 확인하기 전에는 변경할 수 없습니다.")}</p>}
@@ -292,8 +338,9 @@ export default function BuildingEditor(){
       <RecoverableImage key={selected+":"+catalogVersion} src={image(selected)} name={selected}/>
       <p>{building.width}×{building.height} px · 앵커 X {building.properties.anchorX} · Y {building.properties.anchorY}</p>
       <BuildingProperties key={building.texture+"/"+catalogVersion} building={building} generation={catalog.generation} busy={busy || unavailable} disabledReason={busy ? "건물 요청이 끝날 때까지 기다리세요." : loading ? "건물 목록 확인이 끝날 때까지 기다리세요." : error ? "건물 목록을 다시 확인한 뒤 속성을 편집하세요." : ""} setBusy={setBusy} onDirtyChange={setDirty}
-        onSaveUncertain={id=>setUncertainSaves(items=>items.includes(id) ? items : [...items,id])}
+        onSaveUncertain={(texture,properties)=>setUncertainSaves(items=>[...items.filter(item=>item.texture!==texture),{texture,properties,sequence:(items.find(item=>item.texture===texture)?.sequence ?? 0)+1}])}
         onSaved={id=>{setDirty(false);setNotice(id+" 표시 속성을 저장했습니다.");refreshCatalog(document.activeElement===document.body);}}/>
+      {uncertainSaves.filter(item=>item.texture===building.texture).map(renderSaveCheck)}
       <h3>사용 맵</h3>{building.maps.length ? <ul>{building.maps.map((usage,i)=><li key={i}>{usage.map} · {usage.name} · {usage.width}×{usage.height} · {usage.facing}</li>)}</ul> : <p>사용 맵 없음</p>}
       <ActionButton buttonRef={retireButton} reasons={[
         busy && "건물 요청이 끝날 때까지 기다리세요.",
