@@ -9,7 +9,7 @@ from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
 from workflow.domains.hermes_agent.failure_observer import observe_hermes_generator_failure
 
 from workflow.common.source_history_catalog import SOURCE_HISTORY_VIDEO_SERVICES
-HERMES_VIDEO_SERVICES = tuple(service for service in SOURCE_HISTORY_VIDEO_SERVICES if service not in ('wan21-t2v','wan21-i2v'))
+HERMES_VIDEO_SERVICES = tuple(service for service in SOURCE_HISTORY_VIDEO_SERVICES if not service.startswith(('wan21-', 'wan22-')))
 HERMES_VIDEO_SOURCE_SERVICES = (*SOURCE_HISTORY_VIDEO_SERVICES,'kimodo')
 HERMES_VIDEO_REQUEST_LIMIT = 39_000_000
 
@@ -24,23 +24,13 @@ def make_hermes_video_manager(current_service_name):
     if current_service_name=='dwpose':
         from workflow.domains.dwpose.generation import DwposeGenerationManager
         return DwposeGenerationManager()
-    if current_service_name=='wan22-animate2':
-        from workflow.domains.wan_animate2.generation import AnimateTwoGenerationManager
-        return AnimateTwoGenerationManager()
-    if current_service_name=='wan22-fun-control':
-        from workflow.domains.wan_fun.generation import FunControlGenerationManager
-        return FunControlGenerationManager()
     if current_service_name=='minimax-h3-ref2va':
         from workflow.domains.minimax_h3_ref2va.generation import MiniMaxH3Ref2VAManager
         return MiniMaxH3Ref2VAManager()
     if current_service_name=='minimax-h3-i2v':
         from workflow.domains.minimax_h3.generation import MiniMaxH3GenerationManager
         return MiniMaxH3GenerationManager()
-    if current_service_name=='wan22-i2v':
-        from workflow.domains.wan_i2v.generation import I2VGenerationManager
-        return I2VGenerationManager()
-    from workflow.domains.wan_vace.generation import VaceVideoGenerationManager
-    return VaceVideoGenerationManager()
+
 
 
 def validate_hermes_video_request(current_service_name,current_request_record):
@@ -57,7 +47,10 @@ def validate_hermes_video_request(current_service_name,current_request_record):
 
 
 def call_hermes_video_service(current_service_name,current_command_name,current_payload_record):
-    validate_hermes_video_service(current_service_name)
+    if current_command_name == 'status':
+        validate_hermes_video_source_service(current_service_name)
+    else:
+        validate_hermes_video_service(current_service_name)
     current_gateway_address=validate_gateway_address(os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL',DEFAULT_GATEWAY_ADDRESS))
     return execute_management_command(current_service_name,current_command_name,current_payload_record,current_gateway_address)
 
@@ -70,7 +63,7 @@ def submit_hermes_video_request(current_request_identifier,current_service_name,
 
 
 def read_hermes_video_status(current_request_identifier,current_service_name):
-    validate_hermes_video_service(current_service_name)
+    validate_hermes_video_source_service(current_service_name)
     current_receipt_value=HermesDelegationStore().read_service_delegation(current_request_identifier,current_service_name)
     if current_receipt_value.get('state')!='accepted':
         return {'receipt':current_receipt_value}
@@ -109,6 +102,18 @@ def make_hermes_video_source_manager(current_service_name):
     if current_service_name=='kimodo':
         from workflow.domains.kimodo.generation import KimodoGenerationManager
         return KimodoGenerationManager()
+    if current_service_name=='wan22-animate2':
+        from workflow.domains.wan_animate2.generation import AnimateTwoGenerationManager
+        return AnimateTwoGenerationManager()
+    if current_service_name=='wan22-fun-control':
+        from workflow.domains.wan_fun.generation import FunControlGenerationManager
+        return FunControlGenerationManager()
+    if current_service_name=='wan22-i2v':
+        from workflow.domains.wan_i2v.generation import I2VGenerationManager
+        return I2VGenerationManager()
+    if current_service_name=='wan22-vace':
+        from workflow.domains.wan_vace.generation import VaceVideoGenerationManager
+        return VaceVideoGenerationManager()
     return make_hermes_video_manager(current_service_name)
 
 
@@ -219,7 +224,7 @@ def list_hermes_video_receipts(current_service_name):
 
 
 def cancel_hermes_video_request(current_request_identifier,current_service_name,current_job_identifier):
-    validate_hermes_video_service(current_service_name)
+    validate_hermes_video_source_service(current_service_name)
     current_receipt_value=HermesDelegationStore().read_service_delegation(current_request_identifier,current_service_name)
     if current_receipt_value.get('state')!='accepted' or current_receipt_value.get('job_id')!=current_job_identifier:
         raise ValueError('접수 기록과 확인한 영상 작업 ID가 일치하지 않습니다.')

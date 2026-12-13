@@ -27,6 +27,4 @@ def validate_lightx2v():
 
 
 def prepare_lightx2v():
-    from workflow.common.model_http_download import download_verified_http
-    download_verified_http(URL, PATH, SHA256, 'wan22-animate2-lightx2v/lora', expected_total_bytes=SIZE)
-    validate_lightx2v()
+    raise ValueError('Wan 모델 준비 기능은 폐기되었습니다.')

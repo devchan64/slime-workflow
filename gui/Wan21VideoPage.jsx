@@ -3,9 +3,7 @@ import GeneratorHistory from "./GeneratorHistory.jsx";
 import MediaJobResult from "./MediaJobResult.jsx";
 import usePageTitle from "./usePageTitle.js";
 
-function RetiredWan21Page({mode,embedded=false,session:embeddedSession=""}) {
-  const service=`wan21-${mode}`;
-  const title=`Wan 2.1 ${mode.toUpperCase()} 실험 종료`;
+function WanArchive({service,title,embedded=false,session:embeddedSession=""}) {
   const session=embeddedSession || new URLSearchParams(location.search).get("session") || "";
   const [job,setJob]=useState("");
   usePageTitle(title,embedded);
@@ -17,5 +15,9 @@ function RetiredWan21Page({mode,embedded=false,session:embeddedSession=""}) {
       renderResult={id=><section aria-label="선택한 작업 결과"><MediaJobResult service={service} id={id}/></section>}/>
   </article></main>;
 }
-export function Wan21T2VPage(props){return <RetiredWan21Page {...props} mode="t2v"/>;}
-export function Wan21I2VPage(props){return <RetiredWan21Page {...props} mode="i2v"/>;}
+export function Wan21T2VPage(props){return <WanArchive {...props} service="wan21-t2v" title="Wan 2.1 T2V 이력"/>;}
+export function Wan21I2VPage(props){return <WanArchive {...props} service="wan21-i2v" title="Wan 2.1 I2V 이력"/>;}
+export function FunControlArchive(props){return <WanArchive {...props} service="wan22-fun-control" title="Wan Fun Control 이력"/>;}
+export function VaceArchive(props){return <WanArchive {...props} service="wan22-vace" title="Wan VACE 이력"/>;}
+export function I2VArchive(props){return <WanArchive {...props} service="wan22-i2v" title="Wan 2.2 I2V 이력"/>;}
+export function AnimateArchive(props){return <WanArchive {...props} service="wan22-animate2" title="Wan Animate-2 이력"/>;}

@@ -102,9 +102,4 @@ def inspect_assets_nonblocking():
 
 
 def prepare_assets():
-    from workflow.common.model_http_download import download_verified_http
-    for relative, repo, revision, remote, size, digest in FILES:
-        url = f'https://huggingface.co/{repo}/resolve/{revision}/{remote}'
-        download_verified_http(url, asset_path(relative), digest, 'wan22-i2v-assets/' + relative, expected_total_bytes=size)
-    if not inspect_assets():
-        raise ValueError('I2V 모델 또는 LoRA 파일 검증 실패')
+    raise ValueError('Wan 모델 준비 기능은 폐기되었습니다.')

@@ -26,7 +26,4 @@ def inspect_fighting_lora():
 
 
 def prepare_fighting_lora():
-    from workflow.common.model_http_download import download_verified_http
-    download_verified_http(URL, current_fighting_lora_path(), SHA256, 'wan22-fighting-lora/high', expected_total_bytes=SIZE)
-    if not inspect_fighting_lora():
-        raise ValueError('격투 LoRA 파일 검증 실패')
+    raise ValueError('Wan 모델 준비 기능은 폐기되었습니다.')

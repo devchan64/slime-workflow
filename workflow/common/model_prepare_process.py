@@ -138,6 +138,8 @@ def inspect_registered_preparation_strict(current_working_root, current_profile_
 
 
 def start_registered_preparation(current_working_root, current_profile_name, *, licenses_only=False):
+    if current_profile_name.startswith(('wan-', 'wan21-', 'wan22-')):
+        raise ValueError('Wan 모델 준비 기능은 폐기되었습니다.')
     if current_profile_name == 'flux-image':
         from workflow.domains.image.flux_profiles import reject_archived_flux_execution
         reject_archived_flux_execution()

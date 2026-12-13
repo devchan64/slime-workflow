@@ -226,6 +226,12 @@ for _minimax_video_service in ('minimax-h3-i2v', 'minimax-h3-ref2va'):
     MANAGEMENT_SERVICE_COMMANDS[_minimax_video_service] += ('prioritize',)
 
 
+WAN_RETIRED_OPERATIONS = ('generate', 'queue', 'prepare', 'resume', 'resume-preview', 'resume-reviewed', 'prioritize')
+for service, operations in MANAGEMENT_SERVICE_COMMANDS.items():
+    if service.startswith(('wan21-', 'wan22-')):
+        MANAGEMENT_SERVICE_COMMANDS[service] = tuple(op for op in operations if op not in WAN_RETIRED_OPERATIONS)
+
+
 def inspect_management_policy_rejection(service_command_name, operation_command_name):
     """게이트웨이의 명시적 차단 사유만 반환하며 서비스의 실행 가능성을 판정하지 않는다."""
     if service_command_name == 'hermes-agent' and operation_command_name in (
@@ -234,10 +240,10 @@ def inspect_management_policy_rejection(service_command_name, operation_command_
         return FLUX_RETIREMENT_MESSAGE
     if service_command_name in ARCHIVED_FLUX_SERVICES and operation_command_name in ('generate', 'queue', 'prepare', 'resume', 'resume-preview', 'resume-reviewed', 'prioritize'):
         return FLUX_RETIREMENT_MESSAGE
-    if service_command_name in ('wan21-t2v', 'wan21-i2v') and operation_command_name in ('generate', 'queue', 'prepare', 'resume', 'prioritize'):
-        return 'Wan 2.1 실험 생성기는 폐기되어 새 생성과 재개를 지원하지 않습니다.'
-    if service_command_name in ('wan21-t2v-assets', 'wan21-i2v-assets', 'wan21-i2v-attack-lora') and operation_command_name == 'prepare':
-        return 'Wan 2.1 모델 준비 기능은 폐기되었습니다.'
+    if isinstance(service_command_name, str) and service_command_name.startswith(('wan21-', 'wan22-')) and operation_command_name in WAN_RETIRED_OPERATIONS:
+        return 'Wan 영상 생성과 모델 준비 기능은 폐기되었습니다.'
+    if service_command_name == 'hermes-agent' and operation_command_name in ('hermes-video-form-save', 'hermes-video-form-submit'):
+        return 'Wan 영상 생성 폼은 폐기되었습니다.'
     if service_command_name=='map-assets' and operation_command_name=='database-restore':
         return '폐기된 파일 스냅샷 복구는 지원하지 않습니다. 에셋 원본과 현재 콘텐츠 DB 상태를 확인하세요.'
     if service_command_name in RETIRED_AUDIO_SERVICE_NAMES and operation_command_name == 'prepare':
@@ -1123,7 +1129,7 @@ def execute_gateway_cli(command_argument_list=None):
             print(json.dumps({current_service_name: {'status': inspect_registered_model_operation(current_service_name, current_command_names, 'status'),
                   'prepare': inspect_registered_model_operation(current_service_name, current_command_names, 'prepare'),
                   'qwen_archived': current_service_name in ARCHIVED_QWEN_IMAGE_SERVICES,
-                  'retired': current_service_name in ARCHIVED_FLUX_SERVICES or current_service_name in ARCHIVED_QWEN_IMAGE_SERVICES or current_service_name in RETIRED_AUDIO_SERVICE_NAMES or current_service_name in ('qwen-2511', 'floor-tile', 'expression-lora')}
+                  'retired': current_service_name.startswith(('wan21-', 'wan22-')) or current_service_name in ARCHIVED_FLUX_SERVICES or current_service_name in ARCHIVED_QWEN_IMAGE_SERVICES or current_service_name in RETIRED_AUDIO_SERVICE_NAMES or current_service_name in ('qwen-2511', 'floor-tile', 'expression-lora')}
                 for current_service_name, current_command_names in current_model_services.items()}, ensure_ascii=False, indent=2))
             return 0
         current_service_name = management_argument_values.service

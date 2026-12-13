@@ -134,9 +134,10 @@ export default function ModelPage() {
     async function load() {
       setLoading(true);setError("");
       try {
-        const items=await untilAborted((async()=>{const response=await fetch("/management/assistant/model-services",{signal:controller.signal});if(!response.ok)throw new Error("모델 목록을 조회할 수 없습니다.");return response.json();})(),controller.signal);
-        if(!Array.isArray(items) || items.some(item=>!item || typeof item.id!=="string" || !item.id.trim() || typeof item.label!=="string" || !item.label.trim()) || new Set(items.map(item=>item.id)).size!==items.length)throw new Error("모델 목록 형식을 확인할 수 없습니다.");
+        const responseItems=await untilAborted((async()=>{const response=await fetch("/management/assistant/model-services",{signal:controller.signal});if(!response.ok)throw new Error("모델 목록을 조회할 수 없습니다.");return response.json();})(),controller.signal);
+        if(!Array.isArray(responseItems) || responseItems.some(item=>!item || typeof item.id!=="string" || !item.id.trim() || typeof item.label!=="string" || !item.label.trim()) || new Set(responseItems.map(item=>item.id)).size!==responseItems.length)throw new Error("모델 목록 형식을 확인할 수 없습니다.");
         if(!active)return;
+        const items=responseItems.filter(item=>!/^wan2[12]-/.test(item.id));
         setModels(items);setCheckedAt(new Date());
         const requested = new URLSearchParams(location.search).get("model");
         const choice=resolveModelSelection(items,selectedRef.current || missingRef.current,requested);
@@ -165,7 +166,7 @@ export default function ModelPage() {
     {missingModel && <p id={missingModelId} role="status">요청한 모델 ‘{missingModel}’을 목록에서 찾지 못했습니다. 모델을 선택해 주세요.</p>}
     {models.length>0 && <section className="model-finder" aria-labelledby="model-list-heading"><h2 id="model-list-heading">모델 찾기</h2>
       <p>목록에서 모델을 선택하면 아래에 준비 상태와 다운로드 기록이 표시됩니다. 이름이나 서비스 ID로 검색할 수도 있습니다.</p>
-      <label>모델 검색 <input ref={searchRef} type="search" value={modelQuery} onChange={event=>setModelQuery(event.target.value)} placeholder="예: 이미지, 번역, wan22"/></label>
+      <label>모델 검색 <input ref={searchRef} type="search" value={modelQuery} onChange={event=>setModelQuery(event.target.value)} placeholder="예: 이미지, 번역, MiniMax"/></label>
       {modelQuery && <button type="button" onClick={()=>{setModelQuery("");searchRef.current?.focus();}}>검색 지우기</button>}
       {selectedModel && <p>선택한 모델 · <strong>{selectedModel.label}</strong> <small>({selectedModel.id})</small></p>}
       <p role="status">{modelQuery.trim() ? `검색 결과 ${matchingModels.length}개 / 전체 ${models.length}개` : `등록 모델 ${models.length}개`}{service && searchTerms.length>0 && !matchingModels.some(model=>model.id===service) ? " · 현재 선택은 유지됩니다." : ""}</p>
@@ -180,8 +181,6 @@ export default function ModelPage() {
     {service === "minimax-h3-image-licenses" && <p>공식 이미지 모델과 해시가 일치하는 양자화 배포본, 공유 인코더의 등록된 문서를 준비합니다. 최초 다운로드 경로는 별도 확인이 필요합니다.</p>}
     {service === "minimax-h3-i2v-licenses" && <p>영상 본체, 공유 인코더와 VAE, Turbo LoRA의 등록된 문서를 준비합니다. 그 밖의 파일 출처는 별도 확인이 필요합니다.</p>}
     {service === "animationgpt" && <p>제3자 FP16 변환본, FLAN-T5 Base 및 제작자 방식 가중치를 준비합니다. 모델 파일은 합계 약 2.8 GiB이며, 제작자 가중치는 Samba 백업으로 복원합니다. <a href="https://huggingface.co/Kijai/AnimationGPT_pruned">FP16 출처와 라이선스</a> · Python 실행 환경과 무기 출력은 별도입니다.</p>}
-    {service === "wan22-fighting-lora" && <p>High Noise LoRA 약 38MB · <a href="https://www.runninghub.ai/model/public/1984976690503958530">모델 정보</a> · <a href="https://huggingface.co/r4tn4/Bubble/blob/338e12cb179abf0573b61c310db6163018effdde/wan2.2fighting_high_noise.safetensors">다운로드 사본</a> · VACE 생성기 연결과 실제 동작은 별도 검증이 필요합니다.</p>}
-    {service === "wan21-fun-1.3b" && <p>공용 텍스트 인코더와 VAE는 14B 준비 환경을 사용합니다.</p>}
     {service && <ModelReadiness key={service} service={service} manage/>}
     {service === "minimax-h3-image" ? <p>이 모델은 관리 화면에서 다운로드할 수 없으며 다운로드 기록이 없습니다. 위 파일 상태를 확인하세요.</p> : service && <DownloadProgress key={"progress-" + service} service={service}/>}
     <ModelCatalog onCompare={(name, jobId) => setBackupSelection({name, jobId, focusAtStart:document.activeElement, request: Symbol()})}/>

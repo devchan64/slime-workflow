@@ -6,7 +6,7 @@ export const toolFieldLabels = new Map([
 ]);
 
 const fieldByTool = new Map([
-  ["dwpose-generator","motion"], ["kimodo-generator","motion"], ["wan22-animate2-generator","motion"],
+  ["dwpose-generator","motion"], ["kimodo-generator","motion"],
   ["sprite-sheet-editor","assets"], ["asset-editor","assets"], ["building-editor","assets"], ["effect-editor","assets"],
 ]);
 

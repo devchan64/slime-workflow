@@ -42,17 +42,13 @@ DEFAULT_PAGE_RECORDS=(
     {'id': 'sfx-dasheng-audiogen', 'label': 'Dasheng-AudioGen 효과음 생성기', 'path': REACT_REVIEW_PATHS['sfx-dasheng-audiogen'], 'category': 'sound-management', 'uiMode': 'react', 'description': '로컬 ROCm · 길이 자동 예측 · 시드 · 16kHz WAV'},
     {'id': 'music-heartmula', 'label': 'HeartMuLa 3B 음악 생성기', 'path': REACT_REVIEW_PATHS['music-heartmula'], 'category': 'sound-management', 'uiMode': 'react', 'description': 'tags·lyrics 입력 · 무보컬 보장 없음'},
     {'id':'kimodo-generator','label':'Kimodo 모션 생성기','path':'/management/frame/kimodo-generator/','category':'animation-tool','uiMode':'react','description':'ROCm · SOMA v1.2 · 텍스트→3D 모션 · 비양자화 BF16 인코더'},
-    {'id':'wan22-vace-generator','label':'Wan2.2 VACE-Fun 영상 생성기','path':'/management/frame/wan22-vace-generator/','category':'animation-tool','uiMode':'react','description':'A14B BF16 · 텍스트·외형 참조·첫 프레임'},
     {'id':'minimax-h3-i2v-generator','label':'MiniMax H3 FL2VA 영상 생성기','path':'/management/frame/minimax-h3-i2v-generator/','category':'animation-tool','uiMode':'react','description':'첫 프레임 모드 · Turbo 8스텝'},
     {'id':'minimax-h3-ref2va-generator','label':'MiniMax H3 Ref2VA 영상 편집기','path':'/management/frame/minimax-h3-ref2va-generator/','category':'animation-tool','uiMode':'react','description':'원본 영상 + 편집 프롬프트 · Turbo 8스텝'},
     {'id':'minimax-h3-mannequin-generator','label':'MiniMax H3 마네킨 생성기','path':'/management/frame/minimax-h3-mannequin-generator/','category':'image-generation','uiMode':'react','description':'마네킨 제작 단계 · MiniMax 이미지 이력 공유'},
     {'id':'minimax-h3-building-generator','label':'MiniMax H3 건물 생성기','path':'/management/frame/minimax-h3-building-generator/','category':'image-generation','uiMode':'react','description':'건물 배치 가이드 · MiniMax 이미지 이력 공유'},
     {'id':'minimax-h3-image-generator','label':'MiniMax H3 이미지 생성기','path':'/management/frame/minimax-h3-image-generator/','category':'image-generation','uiMode':'react','description':'INT8 · 텍스트 이미지 실험'},
-    {'id':'wan22-i2v-generator','label':'Wan2.2 I2V 영상 생성기','path':'/management/frame/wan22-i2v-generator/','category':'animation-tool','uiMode':'react','description':'첫 이미지 + 프롬프트 · Lightning'},
-    {'id':'wan22-animate2-generator','label':'Wan Animate-2 캐릭터 동작 전사','path':'/management/frame/wan22-animate2-generator/','category':'animation-tool','uiMode':'react','description':'RGB 동작 영상 + 캐릭터 참조 · 일관성 실험'},
     {'id':'qwen-image-layered-generator','label':'Qwen 이미지 레이어 분리','path':REACT_REVIEW_PATHS['qwen-image-layered-generator'],'category':'image-generation','uiMode':'react','description':'PNG 한 장에서 RGBA 레이어를 생성합니다.'},
     {'id':'dwpose-generator','label':'DWPose 이미지 추출','path':REACT_REVIEW_PATHS['dwpose-generator'],'category':'animation-tool','uiMode':'react','description':'단일 PNG · 포즈와 좌표 추출 · ROCm 대기열'},
-    {'id':'wan22-fun-control-generator','label':'Wan Fun Control 영상 생성기','path':'/management/frame/wan22-fun-control-generator/','category':'animation-tool','uiMode':'react','description':'2.2 A14B·2.1 1.3B · 외형 참조+제어 영상'},
     {'id':'qwen-21-circular-generator','label':'Qwen 2.1 순환 VAE 생성기','path':'/image-generation-21-circular/','category':'image-generation','uiMode':'archive','description':'XY 순환 디코더 · 3×3 반복 검수'},
     {'id':'vegetation-generator','label':'Qwen 2.1 빌보드 자연물타입 생성기','path':'/vegetation-generator/','category':'image-generation','uiMode':'archive','description':'자연물 빌보드 기본 문구 · 레이아웃·외형 참조 · 전용 대기열·이력'},
     {'id':'billboard-generator','label':'Qwen2.1 빌보드 가이드참조 생성기','path':'/billboard-generator/','category':'image-generation','uiMode':'archive','description':'높은형·중간형·바닥형 점유 가이드 · 80% 채움 · 벽면 밀착·낮은 판형 · 빌보드 독립 대기열·이력'},
@@ -85,7 +81,7 @@ def load_manager_page_records(source_file_path, current_animation_catalog=False)
         if any(current_page_record.get(current_field_name) is not None and not isinstance(current_page_record[current_field_name],str) for current_field_name in ('frameIdentifier','frameQuery')):raise ValueError('관리 메뉴 프레임 항목 형식 오류')
         if current_page_record['category'] in LEGACY_SOUND_CATEGORY_NAMES:
             current_page_record={**current_page_record,'category':'sound-management'}
-        if current_page_record['id'] in ARCHIVED_IMAGE_PAGE_IDENTIFIERS: continue
+        if current_page_record['id'].startswith(('wan21-', 'wan22-')) or current_page_record['id'] in ARCHIVED_IMAGE_PAGE_IDENTIFIERS: continue
         if current_page_record['id'] in ('tile-map-generator','sprite-editor-v2','character-review'):continue
         if current_page_record['id'] in ('wan22-animate-generator', 'anny-attribute-renderer', 'anny-attributes', 'anny-landmarks', 'pose-transfer-generator', 'animation-separation', 'outfit-transfer-generator', 'hy-motion-generator', 'character-animation', 'momask-generator', 'wan21-vace-generator', 'music-stable-audio', 'music-ace-step', 'sfx-stable-audio'):continue
         if current_page_record['id'] in ('qwen-21-generator','expression-generator','vegetation-generator','prop-generator','billboard-generator'):

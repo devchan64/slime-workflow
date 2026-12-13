@@ -37,10 +37,7 @@ import EffectEditor from "./EffectEditor.jsx";
 import BuildingEditor from "./BuildingEditor.jsx";
 import MapReview from "./MapReview.jsx";
 import BattlefieldReview from "./BattlefieldReview.jsx";
-import FunControlPage from "./FunControlPage.jsx";
 import ConversationVideoForm from "./ConversationVideoForm.jsx";
-import VacePage from "./VacePage.jsx";
-import I2VPage from "./I2VPage.jsx";
 import MiniMaxH3Page from "./MiniMaxH3Page.jsx";
 import MiniMaxH3Ref2VAPage from "./MiniMaxH3Ref2VAPage.jsx";
 import {minimaxProfiles} from './minimaxProfiles.mjs';
@@ -51,8 +48,7 @@ const minimaxProfilePages = Object.fromEntries(Object.keys(minimaxProfiles).map(
   'minimax-h3-'+profile+'-generator', props => <MiniMaxH3ImagePage {...props} profile={profile}/>
 ]));
 const MiniMaxH3BuildingPage = props => <MiniMaxH3ImagePage {...props} building/>;
-import {Wan21T2VPage,Wan21I2VPage} from "./Wan21VideoPage.jsx";
-import AnimatePage from "./AnimatePage.jsx";
+import {Wan21T2VPage,Wan21I2VPage,FunControlArchive,VaceArchive,I2VArchive,AnimateArchive} from "./Wan21VideoPage.jsx";
 import WriterPage from "./WriterPage.jsx";
 import ImageProposal from "./ImageProposal.jsx";
 import BuildingProposal from "./BuildingProposal.jsx";
@@ -93,7 +89,7 @@ import {AssistantRuntimeProvider, ThreadPrimitive, MessagePrimitive, useAuiState
 
 const embeddedGenerators={
   ...minimaxProfilePages,
-  "wan22-vace-generator":VacePage,"wan22-i2v-generator":I2VPage,"minimax-h3-i2v-generator":MiniMaxH3Page,"minimax-h3-ref2va-generator":MiniMaxH3Ref2VAPage,"minimax-h3-image-generator":MiniMaxH3ImagePage,"minimax-h3-building-generator":MiniMaxH3BuildingPage,"minimax-h3-mannequin-generator":MiniMaxH3MannequinPage,"wan21-t2v-generator":Wan21T2VPage,"wan21-i2v-generator":Wan21I2VPage,"wan22-animate2-generator":AnimatePage,
+  "minimax-h3-i2v-generator":MiniMaxH3Page,"minimax-h3-ref2va-generator":MiniMaxH3Ref2VAPage,"minimax-h3-image-generator":MiniMaxH3ImagePage,"minimax-h3-building-generator":MiniMaxH3BuildingPage,"minimax-h3-mannequin-generator":MiniMaxH3MannequinPage,
   "sfx-dasheng-audiogen":SoundEffectPage,"music-heartmula":HeartmulaPage,
   "qwen-image-layered-generator":LayeredPage,
   "dwpose-generator":DwposePage,"prompt-translation":TranslationPage,"writer-agent":WriterPage,
@@ -171,12 +167,12 @@ function jobLink(id,session){
   return "/management/frame/hermes-agent/?"+params;
 }
 const statusLabels={completed:"완료",failed:"실패",running:"실행 중",queued:"대기 중",pending:"접수 확인 중",unknown:"확인 불가",cancelled:"취소",canceled:"취소"};
-function SuggestedVideoResult({suggestion,onReuse}){
+function SuggestedVideoResult({suggestion}){
   const [open,setOpen]=useState(false),[service,setService]=useState(suggestion.service);
-  const choices={"wan22-fun-control":"Wan Fun Control","wan22-vace":"Wan VACE","wan22-animate2":"Wan Animate-2",dwpose:"DWPose",kimodo:"Kimodo"};
+  const choices={"wan22-fun-control":"Wan Fun Control 이력","wan22-vace":"Wan VACE 이력","wan22-animate2":"Wan Animate-2 이력",dwpose:"DWPose",kimodo:"Kimodo"};
   return <section aria-label="작업 결과 조회 안내"><p>헤르메스가 조회 명령만 제시해 결과는 아직 확인되지 않았습니다. 제안된 생성기가 맞는지 확인하세요.</p>
     <label>조회할 생성기 <select value={service} onChange={event=>{setService(event.target.value);setOpen(false);}}>{Object.entries(choices).map(([value,label])=><option value={value} key={value}>{label}</option>)}</select></label>
-    <button type="button" onClick={()=>setOpen(value=>!value)}>{open ? "결과 닫기" : "작업 상태와 결과 조회"}</button>{open && (service==="kimodo" ? <KimodoFrames key={service} id={suggestion.job_id} selectionControls/> : <MediaJobResult key={service} kind="video" folderLink service={service} id={suggestion.job_id} onReuse={service==="wan22-fun-control" ? onReuse : undefined}/>)}</section>;
+    <button type="button" onClick={()=>setOpen(value=>!value)}>{open ? "결과 닫기" : "작업 상태와 결과 조회"}</button>{open && (service==="kimodo" ? <KimodoFrames key={service} id={suggestion.job_id} selectionControls/> : <MediaJobResult key={service} kind="video" folderLink service={service} id={suggestion.job_id}/>)}</section>;
 }
 const HistoryRoutes=React.createContext({});
 const ProposalActions=React.createContext(null);
@@ -562,7 +558,7 @@ function Message() {
       {copyText.trim() && <details><summary>헤르메스 응답 원문</summary><MessagePrimitive.Parts components={{Text:AssistantText}}/><CopyTextButton value={copyText} label="헤르메스 응답 원문 복사" buttonLabel="원문 복사"/></details>}
     </section> : <MessagePrimitive.Parts components={message.role==="assistant" ? {Text:AssistantText} : undefined}/>}
     {message.role==="assistant" && ["cancelled","canceled"].includes(meta.status) && !message.content?.some(part=>part.type==="text" && part.text?.trim()) && <p className="assistant-cancelled" role="status">이 요청은 취소되었습니다.</p>}
-    {meta.formId && <ConversationVideoForm key={meta.session+":"+meta.formId} session={meta.session} formId={meta.formId} open={actions.openVideoForm} reuse={actions.openJobForm}/>}
+    {meta.formId && <ConversationVideoForm key={meta.session+":"+meta.formId} session={meta.session} formId={meta.formId}/>}
     {meta.kimodoProposal && meta.job && <KimodoProposal key={meta.job} job={meta.job} session={meta.session} snapshot={meta.sessionSnapshot} offset={meta.sessionOffset} append={actions.append} openStep={actions.openStep}/>}
     {meta.generationProposal && meta.job && <GenerationProposal key={meta.job} kind={meta.generationProposal} job={meta.job} session={meta.session} snapshot={meta.sessionSnapshot} offset={meta.sessionOffset} onOpenForm={actions.openMinimaxForm}/>}
     {meta.captureProposal && meta.job && <CaptureProposal key={meta.job} job={meta.job} session={meta.session} snapshot={meta.sessionSnapshot} offset={meta.sessionOffset}/>}
@@ -575,8 +571,8 @@ function Message() {
     {meta.cityProposal && meta.job && <CityProposal key={meta.job} job={meta.job} session={meta.session} snapshot={meta.sessionSnapshot} offset={meta.sessionOffset}/>}
     {meta.fieldProposal && meta.job && <FieldProposal key={meta.job} job={meta.job} session={meta.session} snapshot={meta.sessionSnapshot} offset={meta.sessionOffset}/>}
     {table && <ResultTable table={table}/>}
-    {meta.videoSuggestion && <SuggestedVideoResult suggestion={meta.videoSuggestion} onReuse={()=>actions.openJobForm(meta.videoSuggestion.job_id)}/>}
-    {meta.activity?.video_source && <MediaJobResult kind="video" folderLink service={meta.activity.video_source.service} id={meta.activity.video_source.job_id} onReuse={meta.activity.video_source.service==="wan22-fun-control" ? ()=>actions.openJobForm(meta.activity.video_source.job_id) : undefined}/>}
+    {meta.videoSuggestion && <SuggestedVideoResult suggestion={meta.videoSuggestion}/>}
+    {meta.activity?.video_source && <MediaJobResult kind="video" folderLink service={meta.activity.video_source.service} id={meta.activity.video_source.job_id}/>}
     {!meta.table && meta.activity?.source_history_summary && <pre>{meta.activity.source_history_summary}</pre>}
     {(meta.status==="running" || meta.activity?.events?.length>0) && <ActivitySection activity={meta.activity} running={meta.status==="running"} job={meta.job} session={meta.session}/>}
     {meta.queueMessage && <p role="status">{meta.queueMessage}</p>}
@@ -681,21 +677,15 @@ function scheduleFromUrl(){
 function App() {
   const gpuTelemetry=useGpuTelemetry();
   const gpuPercent=gpuTelemetry.error ? null : gpuTelemetry.status?.gpu_activity_percent;
-  const [showFunControl,setShowFunControl]=useState(false);
-  const [funMounted,setFunMounted]=useState(false);
-  useEffect(()=>{if(showFunControl)setFunMounted(true);},[showFunControl]);
   const [showKimodo,setShowKimodo]=useState(false);
   const [kimodoMounted,setKimodoMounted]=useState(false);
   const [generatorPanel,setGeneratorPanel]=useState(null);
   const [mountedGenerators,setMountedGenerators]=useState([]);
   const [kimodoProposal,setKimodoProposal]=useState(null);
   const [kimodoRevision,setKimodoRevision]=useState(0);
-  const [videoFormId,setVideoFormId]=useState("");
-  const [videoFormRevision,setVideoFormRevision]=useState(0);
-  const [seedProposal,setSeedProposal]=useState(null);
   const [session,setSession]=useState(query().get("session") || "");
   const formInputSession=useRef(session),currentFormInputs=formInputSession.current===session;
-  useEffect(()=>{setGeneratorPanel(null);setMountedGenerators([]);setKimodoProposal(null);setVideoFormId("");setSeedProposal(null);setKimodoMounted(showKimodo);setFunMounted(showFunControl);formInputSession.current=session;},[session]);
+  useEffect(()=>{setGeneratorPanel(null);setMountedGenerators([]);setKimodoProposal(null);setKimodoMounted(showKimodo);formInputSession.current=session;},[session]);
   const [sessions,setSessions]=useState([]), [view,setView]=useState({}), [tools,setTools]=useState([]);
   const [draft,setDraft]=useState(""),[search,setSearch]=useState(()=>query().get("search") || ""),[showTools,setShowTools]=useState(()=>!scheduleFromUrl() && (query().has("category") || query().has("search")));
   const [catalogError,setCatalogError]=useState(""),[catalogLoading,setCatalogLoading]=useState(true),[catalogRevision,retryCatalog]=useState(0);
@@ -745,17 +735,16 @@ function App() {
       event.preventDefault();closeTools();
     }
   }
-  function closeFun(){setShowFunControl(false);toolToggle.current?.focus();}
   function select(next) {
     if(next && next===session)return;
     const url=new URL(location.href);
-    if(next!==session){setShowFunControl(false);setShowKimodo(false);setKimodoProposal(null);setSeedProposal(null);setVideoFormId("");}
+    if(next!==session){setShowKimodo(false);setKimodoProposal(null);}
     if(next!==session && url.searchParams.get("panel")==="jobs")url.searchParams.delete("job");
     if(next)url.searchParams.set("session",next);else url.searchParams.delete("session");
     history.pushState(null,"",url);setSession(next);setView({});setHistoryPage(null);setQueue(null);setError("");setViewError("");setViewLoading(false);setTargetForm("");setTargetProposal("");
   }
-  useEffect(()=>{const cb=()=>{setCategory(initialToolCategory());setSearch(query().get("search") || "");setShowTools(!scheduleFromUrl() && (query().has("category") || query().has("search")));setShowFunControl(false);setShowKimodo(false);setKimodoProposal(null);setSeedProposal(null);setVideoFormId("");setSession(query().get("session")||"");setView({});setHistoryPage(null);setShowGpu(false);setQueue(scheduleFromUrl());setError("");setViewError("");setViewLoading(false);setTargetForm("");setTargetProposal("");};window.addEventListener("popstate",cb);return()=>window.removeEventListener("popstate",cb);},[]);
-  useEffect(()=>{let active=true,timedOut=false;const controller=new AbortController();const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);setCatalogLoading(true);setCatalogError("");fetch(base+"tools",{signal:controller.signal}).then(r=>{if(!r.ok)throw new Error("도구 목록을 불러올 수 없습니다.");return r.json();}).then(v=>{if(!Array.isArray(v) || v.some(item=>!item || typeof item!=="object" || ["id","label","category"].some(key=>typeof item[key]!=="string" || !item[key])))throw new Error("도구 목록 응답을 읽을 수 없습니다.");if(active)setTools([...v,...lookupPages].sort((a,b)=>a.label.localeCompare(b.label,"ko")))}).catch(e=>{if(active)setCatalogError(timedOut ? "도구 목록 조회 시간이 초과됐습니다. 다시 조회하세요." : e.message || "도구 목록을 불러올 수 없습니다.")}).finally(()=>{clearTimeout(timeout);if(active)setCatalogLoading(false)});
+  useEffect(()=>{const cb=()=>{setCategory(initialToolCategory());setSearch(query().get("search") || "");setShowTools(!scheduleFromUrl() && (query().has("category") || query().has("search")));setShowKimodo(false);setKimodoProposal(null);setSession(query().get("session")||"");setView({});setHistoryPage(null);setShowGpu(false);setQueue(scheduleFromUrl());setError("");setViewError("");setViewLoading(false);setTargetForm("");setTargetProposal("");};window.addEventListener("popstate",cb);return()=>window.removeEventListener("popstate",cb);},[]);
+  useEffect(()=>{let active=true,timedOut=false;const controller=new AbortController();const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);setCatalogLoading(true);setCatalogError("");fetch(base+"tools",{signal:controller.signal}).then(r=>{if(!r.ok)throw new Error("도구 목록을 불러올 수 없습니다.");return r.json();}).then(v=>{if(!Array.isArray(v) || v.some(item=>!item || typeof item!=="object" || ["id","label","category"].some(key=>typeof item[key]!=="string" || !item[key])))throw new Error("도구 목록 응답을 읽을 수 없습니다.");if(active)setTools([...v.filter(tool=>!/^wan2[12]-/.test(tool.id)),...lookupPages].sort((a,b)=>a.label.localeCompare(b.label,"ko")))}).catch(e=>{if(active)setCatalogError(timedOut ? "도구 목록 조회 시간이 초과됐습니다. 다시 조회하세요." : e.message || "도구 목록을 불러올 수 없습니다.")}).finally(()=>{clearTimeout(timeout);if(active)setCatalogLoading(false)});
     return()=>{active=false;clearTimeout(timeout);controller.abort();};},[catalogRevision]);
   useEffect(()=>{
     let active=true,timedOut=false;const controller=new AbortController();
@@ -925,14 +914,9 @@ function App() {
   const [showGpu,setShowGpu]=useState(false);
   const appendSelection=(label,id)=>{edit([draft,label+" "+id].filter(Boolean).join("\n"));closeTools(text);};
   const writeQuestionAnswer=answer=>{edit([draft,answer].filter(Boolean).join("\n\n"));text.current?.focus();};
-  function openFunFromTools(){
-    if(showTools)closeTools();
-    setShowGpu(false);setShowKimodo(false);setGeneratorPanel(null);setQueue(null);
-    if(!showFunControl){setSeedProposal(null);setVideoFormId("");setShowFunControl(true);}
-  }
   function openGenerator(tool){
     if(showTools)closeTools();
-    setShowGpu(false);setQueue(null);setShowKimodo(false);setShowFunControl(false);
+    setShowGpu(false);setQueue(null);setShowKimodo(false);
     setMountedGenerators(items=>items.includes(tool.id)?items:[...items,tool.id]);
     setGeneratorPanel({id:tool.id,label:tool.label});
   }
@@ -944,13 +928,13 @@ function App() {
   function closeGpu(){setShowGpu(false);gpuToggle.current?.focus();}
   function openMinimaxForm(formId,focusTarget){
     if(!/^[a-f0-9]{32}$/.test(formId))return;
-    setShowTools(false);setShowGpu(false);setQueue(null);setShowKimodo(false);setShowFunControl(false);
+    setShowTools(false);setShowGpu(false);setQueue(null);setShowKimodo(false);
     setGeneratorPanel({id:"saved-form",label:"생성 접수폼",formId,session,focusTarget});
   }
   function closeQueue(){if(scheduleFromUrl()){const url=new URL(location.href);url.searchParams.delete("job");url.searchParams.delete("panel");history.replaceState(history.state,"",url);}setQueue(null);queueToggle.current?.focus();}
   function openKimodo(inputs=null) {
     if(showTools)closeTools();
-    setShowGpu(false);setQueue(null);setGeneratorPanel(null);setShowFunControl(false);
+    setShowGpu(false);setQueue(null);setGeneratorPanel(null);
     if(inputs){setKimodoProposal(inputs);setKimodoRevision(n=>n+1);}
     setKimodoMounted(true);setShowKimodo(true);
   }
@@ -974,7 +958,7 @@ function App() {
   for(const [id,label] of availableFields)if(!categories.has(id))categories.set(id,label);
   const previousCategory=tools.find(tool=>tool.category===category);
   const terms=search.trim().toLowerCase().split(/\s+/);
-  const toolSearchAliases={"kimodo-generator":"키모도 김도", "wan22-fun-control-generator":"완 펀 컨트롤 원 펀 콘트롤", "wan21-t2v-generator":"wan2.1 wan21 완 2.1 텍스트 영상", "wan21-i2v-generator":"wan2.1 wan21 완 2.1 이미지 영상"};
+  const toolSearchAliases={"kimodo-generator":"키모도 김도"};
   const matchedTools=tools.filter(tool=>matchesToolField(tool,category) &&
     terms.every(term=>[tool.label,tool.id,tool.description,toolSearchAliases[tool.id] || ""].join(" ").toLowerCase().includes(term)));
   const chosen=query().get("tool");
@@ -987,7 +971,7 @@ function App() {
   const [panelWidth,setPanelWidth]=useState(()=>{const saved=Number(localStorage.getItem("hermes-panel-width"));return saved>=260 && saved<=1200?saved:480;});
   const [viewportWidth,setViewportWidth]=useState(()=>window.innerWidth);
   useEffect(()=>{const update=()=>setViewportWidth(window.innerWidth);window.addEventListener("resize",update);return()=>window.removeEventListener("resize",update);},[]);
-  const panelOpen=Boolean(showFunControl || showKimodo || showTools || showGpu || queue || generatorPanel);
+  const panelOpen=Boolean(showKimodo || showTools || showGpu || queue || generatorPanel);
   const overlaySessions=viewportWidth<=700;
   useEffect(()=>{
     if(panelOpen && overlaySessions)setFolded(true);
@@ -1039,13 +1023,13 @@ function App() {
       }}><span id="session-resize-help" className="generator-visually-hidden">드래그하거나 좌우 화살표로 너비를 조절합니다. Home은 최소, End는 최대 너비입니다.</span></div>}
     <article><header><button ref={sessionToggle} aria-controls="hermes-session-list" aria-expanded={!folded} onClick={()=>{
       if(folded && overlaySessions && panelOpen){
-        setShowTools(false);setShowGpu(false);setShowFunControl(false);setShowKimodo(false);setQueue(null);setGeneratorPanel(null);
+        setShowTools(false);setShowGpu(false);setShowKimodo(false);setQueue(null);setGeneratorPanel(null);
       }
       localStorage.setItem("hermes-session-folded",String(!folded));setFolded(!folded);
     }}>{folded?"세션 목록 펼치기":"세션 목록 접기"}</button><h1>{view.title || "헤르메스와 대화"}</h1></header>
 
 
-    <ProposalActions.Provider value={{openToolResult:selection=>{setShowTools(false);setShowGpu(false);setQueue(null);setShowKimodo(false);setShowFunControl(false);setGeneratorPanel({id:"tool-result",label:"도구 결과",selection});},append:appendSelection,writeQuestionAnswer,openStep:inputs=>openKimodo(inputs),openMinimaxForm,openQueue:()=>{if(showTools)closeTools();setShowGpu(false);setShowKimodo(false);setShowFunControl(false);setGeneratorPanel(null);setQueue({run:""});},openVideoForm:formId=>{if(showTools)closeTools();setShowGpu(false);setQueue(null);setShowKimodo(false);setGeneratorPanel(null);setSeedProposal(null);setVideoFormId(formId);setVideoFormRevision(n=>n+1);setShowFunControl(true);},openJobForm:job_id=>{if(showTools)closeTools();setShowGpu(false);setQueue(null);setShowKimodo(false);setGeneratorPanel(null);setVideoFormId("");setSeedProposal({job_id,reuse:true});setVideoFormRevision(n=>n+1);setShowFunControl(true);}}}><Conversation key={session} view={view} historyPage={view.offset>0 ? {offset:view.offset,snapshot:view.snapshot} : null} changeHistory={changeHistory} refreshPending={()=>retryView(n=>n+1)}/></ProposalActions.Provider>{viewLoading && <p role="status">대화를 불러오는 중입니다. 현재 화면은 이전 조회 결과입니다.</p>}{viewError && <div role="alert"><p>{viewError.includes("세션 이력이 변경") ? (historyPage ? "대화 이력이 변경되었습니다. 최신 대화를 다시 불러온 뒤 이전 메시지를 조회하세요." : "대화 이력이 변경되었습니다. 작업·대기열을 다시 조회한 뒤 관련 대화를 열어 주세요.") : viewError.includes("조회 시간이 초과") ? "대화 조회 시간이 초과됐습니다. 다시 시도하세요." : "대화를 불러오지 못했습니다. 연결 상태를 확인해 주세요."}{view.id && " 표시된 대화는 마지막으로 조회한 내용입니다."}</p><div className="conversation-error-actions"><button type="button" onClick={()=>{document.querySelector(".thread .viewport")?.focus({preventScroll:true});retryView(n=>n+1);}}>다시 시도</button>{historyPage && <button type="button" onClick={()=>{changeHistory(null);document.querySelector(".thread .viewport")?.focus({preventScroll:true});}}>최신 대화 불러오기</button>}</div></div>}{error&&<p role="alert">{error}</p>}
+    <ProposalActions.Provider value={{openToolResult:selection=>{setShowTools(false);setShowGpu(false);setQueue(null);setShowKimodo(false);setGeneratorPanel({id:"tool-result",label:"도구 결과",selection});},append:appendSelection,writeQuestionAnswer,openStep:inputs=>openKimodo(inputs),openMinimaxForm,openQueue:()=>{if(showTools)closeTools();setShowGpu(false);setShowKimodo(false);setGeneratorPanel(null);setQueue({run:""});}}}><Conversation key={session} view={view} historyPage={view.offset>0 ? {offset:view.offset,snapshot:view.snapshot} : null} changeHistory={changeHistory} refreshPending={()=>retryView(n=>n+1)}/></ProposalActions.Provider>{viewLoading && <p role="status">대화를 불러오는 중입니다. 현재 화면은 이전 조회 결과입니다.</p>}{viewError && <div role="alert"><p>{viewError.includes("세션 이력이 변경") ? (historyPage ? "대화 이력이 변경되었습니다. 최신 대화를 다시 불러온 뒤 이전 메시지를 조회하세요." : "대화 이력이 변경되었습니다. 작업·대기열을 다시 조회한 뒤 관련 대화를 열어 주세요.") : viewError.includes("조회 시간이 초과") ? "대화 조회 시간이 초과됐습니다. 다시 시도하세요." : "대화를 불러오지 못했습니다. 연결 상태를 확인해 주세요."}{view.id && " 표시된 대화는 마지막으로 조회한 내용입니다."}</p><div className="conversation-error-actions"><button type="button" onClick={()=>{document.querySelector(".thread .viewport")?.focus({preventScroll:true});retryView(n=>n+1);}}>다시 시도</button>{historyPage && <button type="button" onClick={()=>{changeHistory(null);document.querySelector(".thread .viewport")?.focus({preventScroll:true});}}>최신 대화 불러오기</button>}</div></div>}{error&&<p role="alert">{error}</p>}
 
     <form onSubmit={e=>{e.preventDefault();send()}}>
     <details className="composer-menu" ref={composerMenu} onKeyDown={event=>{if(event.key==='Escape' && !event.nativeEvent.isComposing){event.preventDefault();event.stopPropagation();composerMenu.current.open=false;toolToggle.current?.focus();}}}><summary ref={toolToggle}>메뉴</summary><div className="composer-menu-panel">
@@ -1089,7 +1073,7 @@ function App() {
     {pending && pending.prompt===draft && <small className="composer-reason" role="status">이전 요청의 접수 여부를 같은 요청 ID로 다시 확인합니다.</small>}
     {submitDisabledReason && <small id="composer-submit-reason" className={submitDisabledReason === "메시지를 입력해 주세요." ? "composer-reason-hidden" : "composer-reason"} role="status">{submitDisabledReason}</small>}
     <button type="submit" disabled={Boolean(submitDisabledReason)} title={submitDisabledReason || undefined}>{busy?"접수 중":pending && pending.prompt===draft?"접수 다시 확인":"보내기"}</button></form></article>
-    {(showFunControl || showKimodo || showTools || showGpu || queue || generatorPanel || funMounted || kimodoMounted || mountedGenerators.length>0) && <SidePanel hidden={!panelOpen} width={panelActual} minWidth={panelMin} maxWidth={panelMax} onResize={resizePanel} title={showTools?"도구 탐색":showGpu?"GPU 현황":queue?"작업 일정":generatorPanel?generatorPanel.label:showKimodo?"Kimodo 모션 생성":"Wan Fun Control"} subtitle={showTools?"이름·기능으로 도구 검색":showGpu?"프로세스 정보와 이 대화의 양도 이력":queue?"현재 진행 · 다음 후보 · 완료":generatorPanel?.id==="tool-result"?"도구 호출과 원문 결과":"생성 입력 검토"} onClose={showTools?()=>closeTools():showGpu?closeGpu:queue?closeQueue:generatorPanel?closeGenerator:showKimodo?closeKimodo:closeFun} onKeyDown={showTools?handleToolKeys:event=>{if(event.key==="Escape" && !event.nativeEvent.isComposing){event.preventDefault();showGpu?closeGpu():queue?closeQueue():generatorPanel?closeGenerator():showKimodo?closeKimodo():closeFun();}}}>
+    {(showKimodo || showTools || showGpu || queue || generatorPanel || kimodoMounted || mountedGenerators.length>0) && <SidePanel hidden={!panelOpen} width={panelActual} minWidth={panelMin} maxWidth={panelMax} onResize={resizePanel} title={showTools?"도구 탐색":showGpu?"GPU 현황":queue?"작업 일정":generatorPanel?generatorPanel.label:"Kimodo 모션 생성"} subtitle={showTools?"이름·기능으로 도구 검색":showGpu?"프로세스 정보와 이 대화의 양도 이력":queue?"현재 진행 · 다음 후보 · 완료":generatorPanel?.id==="tool-result"?"도구 호출과 원문 결과":"생성 입력 검토"} onClose={showTools?()=>closeTools():showGpu?closeGpu:queue?closeQueue:generatorPanel?closeGenerator:closeKimodo} onKeyDown={showTools?handleToolKeys:event=>{if(event.key==="Escape" && !event.nativeEvent.isComposing){event.preventDefault();showGpu?closeGpu():queue?closeQueue():generatorPanel?closeGenerator():closeKimodo();}}}>
     {generatorPanel?.id==="tool-result" && !showTools && !showGpu && !queue && <ToolResultPanel key={generatorPanel.selection.job+":"+generatorPanel.selection.result?.call_id} selection={generatorPanel.selection}/>}
     {showTools && <div className="tool-drawer-content">
       <label>도구 분야 <select value={category} onChange={e=>changeCategory(e.target.value)}>
@@ -1109,7 +1093,6 @@ function App() {
           <div className="ui-card-gallery">
             {matchedTools.map(tool=><Command.Group className="tool-match ui-gallery-card" key={tool.id} heading={tool.label}>
               {!tool.pageOnly && <Command.Item aria-label={tool.label+" · 대화에 추가"} value={tool.id+"/chat"} onSelect={()=>chooseTool(tool.label,tool.id)}>대화에 추가</Command.Item>}
-              {session && tool.id==="wan22-fun-control-generator" && <Command.Item aria-label={tool.label+" · 패널에서 열기"} value={tool.id+"/video-form"} onSelect={openFunFromTools}>패널에서 열기</Command.Item>}
               {session && embeddedGenerators[tool.id] && <Command.Item aria-label={tool.label+" · 패널에서 열기"} value={tool.id+"/generator-form"} onSelect={()=>openGenerator(tool)}>패널에서 열기</Command.Item>}
               {session && tool.id==="kimodo-generator" && <Command.Item aria-label={tool.label+" · 패널에서 열기"} value={tool.id+"/generator-form"} onSelect={()=>openKimodo()}>패널에서 열기</Command.Item>}
               {tool.review_path && <Command.Item aria-label={tool.label+" · 새 창에서 화면 열기"} value={tool.id+"/page"} onSelect={()=>window.open(reviewLink(tool.review_path),"_blank","noopener,noreferrer")}>새 창에서 열기</Command.Item>}
@@ -1131,7 +1114,6 @@ function App() {
         <MiniMaxForms key={session+generatorPanel.formId} session={session} initialFormId={generatorPanel.formId}/>}
       {mountedGenerators.map(id=>{const Generator=embeddedGenerators[id];return <div key={id} hidden={showTools || showGpu || Boolean(queue) || generatorPanel?.id!==id} className="embedded-generator"><Generator embedded session={session}/></div>;})}
       {kimodoMounted && <div hidden={!showKimodo || showTools || showGpu || Boolean(queue) || Boolean(generatorPanel)} className="embedded-generator"><KimodoPage key={session+":"+kimodoRevision} embedded session={session} initialInputs={currentFormInputs ? kimodoProposal : null} onChoose={(label,value)=>{edit([draft,label+" "+value].filter(Boolean).join("\n"));text.current?.focus();}}/></div>}
-      {funMounted && <div hidden={!showFunControl || showTools || showGpu || Boolean(queue) || showKimodo || Boolean(generatorPanel)}><FunControlPage key={session+(currentFormInputs ? videoFormId : "")+videoFormRevision} embedded session={session} restoreFormId={currentFormInputs ? videoFormId : ""} seedProposal={currentFormInputs ? seedProposal : null} onSaved={()=>setRefresh(n=>n+1)}/></div>}
     </SidePanel>}
     </main>
 }
@@ -1152,12 +1134,12 @@ const pages = {
   "/management/assistant/field-map": MapReview,
   "/management/assistant/town-map": MapReview,
   "/management/assistant/battlefield": BattlefieldReview,
-  "/management/frame/wan22-fun-control-generator": FunControlPage,
+  "/management/frame/wan22-fun-control-generator": FunControlArchive,
   "/management/frame/wan22-fun-control-history": FunControlHistoryPage,
-  "/management/assistant/fun-control": FunControlPage,
-  "/management/frame/wan22-vace-generator": VacePage,
+  "/management/assistant/fun-control": FunControlArchive,
+  "/management/frame/wan22-vace-generator": VaceArchive,
   "/management/frame/wan22-vace-history": VaceHistoryPage,
-  "/management/frame/wan22-i2v-generator": I2VPage,
+  "/management/frame/wan22-i2v-generator": I2VArchive,
   "/management/frame/wan-video-history": WanVideoHistoryPage,
   "/management/frame/wan22-i2v-history": WanI2VHistoryPage,
   "/management/frame/minimax-h3-video-history": MiniMaxVideoHistoryPage,
@@ -1170,8 +1152,8 @@ const pages = {
   "/management/frame/minimax-h3-mannequin-generator": MiniMaxH3MannequinPage,
   "/management/frame/wan21-t2v-generator": Wan21T2VPage,
   "/management/frame/wan21-i2v-generator": Wan21I2VPage,
-  "/management/assistant/vace": VacePage,
-  "/management/frame/wan22-animate2-generator": AnimatePage,
+  "/management/assistant/vace": VaceArchive,
+  "/management/frame/wan22-animate2-generator": AnimateArchive,
   "/management/frame/wan22-animate2-history": AnimateHistoryPage,
   "/management/frame/hermes-agent/documents": WriterPage,
   "/management/frame/writer-agent": WriterPage,

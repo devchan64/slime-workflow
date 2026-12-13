@@ -13,7 +13,8 @@ export function GenerationProposalReview({kind,proposal,session,job,snapshot,off
   const minimaxReceipt=useMinimaxReportReceipt(kind==='video' && service==='minimax-h3-i2v' ? {session,job} : null,'minimax-h3-i2v');
   const editReceipt=useVideoDelegationReceipt(kind==='video' && service==='minimax-h3-ref2va' ? {session,job} : null,'minimax-h3-ref2va');
   const route=routes[service];
-  const transfer=kind==='audio' || kind==='writer' || (kind==='video' && (service==='wan22-vace' || (service==='minimax-h3-ref2va' && proposal.mode==='video_edit') || (['wan22-i2v','minimax-h3-i2v'].includes(service) && proposal.mode==='first_frame') || (service==='wan21-t2v' && proposal.mode==='text') || (service==='wan21-i2v' && proposal.mode==='first_frame') || (service==='wan22-fun-control' && proposal.mode==='pose_video')));
+  if(kind==='video' && /^wan2[12]-/.test(service))return <p>종료된 Wan 생성기에 저장된 제안입니다. <a href={'/management/frame/'+route+'/'}>작업 이력 보기</a></p>;
+  const transfer=kind==='audio' || kind==='writer' || (service==='minimax-h3-ref2va' && proposal.mode==='video_edit');
   if(kind==='video' && service==='minimax-h3-i2v')return <><p>이 제안에 연결된 MiniMax 영상 접수폼이 아직 확인되지 않았습니다. 준비된 폼은 이 대화의 우측 패널에서 확인할 수 있습니다.</p><MinimaxReportStatus receipt={minimaxReceipt}/></>;
   return <><p>{service}{kind==='video' && ' · 입력 방식 '+proposal.mode}{kind==='writer' && ' · 요청 방식 '+proposal.mode}</p>{kind==='writer' && proposal.target_path && <p>수정 대상 · {proposal.target_path}</p>}
     {proposal.selection_reason && <p>선택 이유: {proposal.selection_reason}</p>}
@@ -22,8 +23,6 @@ export function GenerationProposalReview({kind,proposal,session,job,snapshot,off
     {request.prompt && <><strong>요청 내용</strong><p style={{whiteSpace:'pre-wrap'}}>{request.prompt}</p></>}
     {kind==='audio' && <><p>시드 {request.seed}{request.duration_seconds!=null && ' · 최대 '+request.duration_seconds+'초'} · 반복 요청 {request.loop_request?'켜짐':'꺼짐'}</p>{request.lyrics && <><strong>가사</strong><p style={{whiteSpace:'pre-wrap'}}>{request.lyrics}</p></>}</>}
     {service!=='minimax-h3-ref2va' && <p>{kind==='video' && service==='minimax-h3-i2v' && minimaxReceipt.state==='accepted' ? '이 제안은 이미 접수되었습니다.' : kind==='video' && service==='minimax-h3-i2v' && minimaxReceipt.state!=='editing' ? '접수 상태를 확인하세요.' : <>아직 접수되지 않았습니다. {service==='wan22-animate2' ? '현재 생성 가능 상태를 확인하세요.' : '도구에서 입력과 필요한 첨부를 확인한 뒤 접수하세요.'}</>}</p>}
-    {kind==='video' && service==='wan22-fun-control' && !transfer && <p>현재 생성 폼은 처리된 포즈 영상 입력만 지원하므로 이 입력 방식은 그대로 접수할 수 없습니다.</p>}
-    {kind==='video' && service==='wan22-animate2' && <p>도구에서 참조 이미지와 동작 영상을 선택하고 생성 설정을 확인하세요.</p>}
     {route && <a href={'/management/frame/'+route+'/?'+new URLSearchParams({session,...(transfer?{proposal_job:job,proposal_snapshot:snapshot,proposal_offset:String(offset)}:{})})}>{transfer?'제안 입력으로 도구 열기':'해당 도구 열기'}</a>}
   </>;
 }

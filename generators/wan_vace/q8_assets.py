@@ -46,9 +46,4 @@ def inspect_q8_assets():
 
 
 def prepare_q8_assets():
-    from workflow.common.model_http_download import download_verified_http
-    for stage, (name, size, digest) in FILES.items():
-        url = f'https://huggingface.co/{REPOSITORY}/resolve/{REVISION}/{name}'
-        download_verified_http(url, DIRECTORY / name, digest, 'wan22-vace-q8/' + stage, expected_total_bytes=size)
-    if not inspect_q8_assets():
-        raise ValueError('VACE Q8 모델 파일 검증 실패')
+    raise ValueError('Wan 모델 준비 기능은 폐기되었습니다.')

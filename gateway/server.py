@@ -27,6 +27,10 @@ def create_gateway_request_handler(dispatch_runtime_request):
                 send_management_json_response(self, 400, {'error': str(request_validation_error)})
                 return
             request_route_path = urlsplit(self.path).path
+            segments = request_route_path.strip('/').split('/')
+            if self.command == 'POST' and segments[0].startswith(('wan21-', 'wan22-')) and (segments[1:2] == ['resume'] or segments[-1] in ('jobs', 'prepare', 'generate', 'queue', 'resume', 'resume-reviewed', 'prioritize')):
+                send_management_json_response(self, 410, {'error': 'Wan 영상 생성과 모델 준비 기능은 폐기되었습니다.'})
+                return
             if self.command == 'GET' and request_route_path == '/management/health':
                 current_health_record = {'status': 'ok', 'role': 'management-gateway', 'pid': os.getpid(), 'features': ['hermes-gpu-queue-v1'], 'minimax_preferred': getattr(self.server, 'minimax_preferred', False)}
                 current_mcp_runtime = getattr(self.server, 'agent_hub_mcp', None)

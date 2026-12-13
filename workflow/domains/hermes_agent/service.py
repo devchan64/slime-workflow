@@ -1036,20 +1036,17 @@ class HermesServiceManager:
             else:
                 record = approve_kimodo_handoff(hermes_payload_record['request_id'], hermes_payload_record['session_id'], hermes_payload_record['resident_id'], hermes_payload_record['request'], hermes_payload_record['review_hash'], confirmed=hermes_payload_record['confirmed'], session_store=sessions)
             return {key:value for key,value in record.items() if key != 'target_request'}
-        if hermes_command_name in ('hermes-video-form-save', 'hermes-video-form-read', 'hermes-video-form-submit', 'hermes-video-form-status'):
+        if hermes_command_name in ('hermes-video-form-save', 'hermes-video-form-submit'):
+            raise ValueError('Wan 영상 생성 폼은 폐기되었습니다.')
+        if hermes_command_name in ('hermes-video-form-read', 'hermes-video-form-status'):
             from workflow.domains.hermes_agent.session_store import HermesSessionStore
             store = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
-            expected = {'session_id', 'form_id', 'request', 'video_info'} if hermes_command_name == 'hermes-video-form-save' else {'session_id', 'form_id'}
+            expected = {'session_id', 'form_id'}
             if set(hermes_payload_record) != expected: raise ValueError('폼 요청 필드 오류')
             session_id, form_id = hermes_payload_record['session_id'], hermes_payload_record['form_id']
-            if hermes_command_name == 'hermes-video-form-save':
-                return store.save_video_form(session_id, form_id, hermes_payload_record['request'], hermes_payload_record['video_info'])
             snapshot = store.read_video_form(session_id, form_id)
             request_id = 'vf_' + hashlib.sha256((session_id + ':' + form_id).encode()).hexdigest()
             if hermes_command_name == 'hermes-video-form-read': return {'form_id':form_id, **snapshot}
-            if hermes_command_name == 'hermes-video-form-submit':
-                from workflow.domains.hermes_agent.video_operations import submit_hermes_video_request
-                return submit_hermes_video_request(request_id, 'wan22-fun-control', snapshot['request'])
             from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
             return HermesDelegationStore().read_service_delegation(request_id, 'wan22-fun-control')
         if not isinstance(hermes_payload_record, dict):

@@ -32,9 +32,4 @@ def inspect_lightning_loras():
 
 
 def prepare_lightning_loras():
-    from workflow.common.model_http_download import download_verified_http
-    for name, (filename, size, digest) in FILES.items():
-        url = f'https://huggingface.co/lightx2v/Wan2.2-Lightning/resolve/{REVISION}/{MODEL_FOLDER}/{filename}'
-        download_verified_http(url, current_lightning_lora_directory() / filename, digest, 'wan22-vace-lightning/' + name, expected_total_bytes=size)
-    if not inspect_lightning_loras():
-        raise ValueError('Lightning LoRA 파일 검증 실패')
+    raise ValueError('Wan 모델 준비 기능은 폐기되었습니다.')

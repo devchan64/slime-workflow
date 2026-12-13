@@ -26,13 +26,7 @@ def prepare_shared_vae(path, size, expected_hash, repository, revision, remote_n
 
 
 def prepare_vace_models():
-    from workflow.common.model_download_records import track_model_download
-    current_lock_path = VACE_WORKSPACE_ROOT/'.model/wan22-vace/.prepare.lock'
-    current_lock_path.parent.mkdir(parents=True, exist_ok=True)
-    with current_lock_path.open('a') as current_lock_stream:
-        fcntl.flock(current_lock_stream, fcntl.LOCK_EX)
-        with track_model_download('wan22-vace') as current_shared_record:
-            return execute_vace_preparation(current_shared_record)
+    raise ValueError('Wan 모델 준비 기능은 폐기되었습니다.')
 
 
 def execute_vace_preparation(current_shared_record):

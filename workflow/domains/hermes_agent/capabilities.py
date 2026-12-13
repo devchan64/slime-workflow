@@ -368,7 +368,7 @@ def list_hermes_capability_catalog():
         if current_command_name=='hermes-cleanup-preview':
             current_payload_schema['properties']['service']={'type':'string','enum':[current_name for current_name,current_commands in MANAGEMENT_SERVICE_COMMANDS.items() if 'history-reset-preview' in current_commands]}
         if current_command_name in ('hermes-video-resume-preview','hermes-video-resume-submit'):
-            current_payload_schema['properties']['service']={'type':'string','enum':['dwpose','wan22-animate2','wan22-vace','wan22-fun-control']}
+            current_payload_schema['properties']['service']={'type':'string','enum':['dwpose']}
         if current_command_name in ('hermes-flux-resume-preview','hermes-flux-resume-submit'):
             from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
             current_payload_schema['properties']['service']={'type':'string','enum':[name for name in FLUX_IMAGE_PROFILE_RECORDS if name != 'flux-mannequin']}
@@ -463,6 +463,8 @@ def list_hermes_capability_catalog():
         if 'service' in current_field_names and current_command_name not in ('hermes-video-resume-preview','hermes-video-resume-submit') and (current_command_name.startswith('hermes-video-') or current_command_name == 'hermes-delegate-video'):
             current_payload_schema['properties']['service'] = {'type':'string','enum':['dwpose','wan22-animate2','wan22-fun-control','wan22-vace','wan22-i2v','minimax-h3-i2v','minimax-h3-ref2va']}
         if current_command_name == 'hermes-delegate-video':
+            from workflow.domains.hermes_agent.video_operations import HERMES_VIDEO_SERVICES
+            current_payload_schema['properties']['service'] = {'type':'string', 'enum':list(HERMES_VIDEO_SERVICES)}
             current_payload_schema['properties']['request'] = {'type':'object','validation':'해당 동작·영상 생성기의 validate_generation_request'}
         if 'service' in current_field_names and (current_command_name.startswith('hermes-audio-') or current_command_name == 'hermes-delegate-audio'):
             current_payload_schema['properties']['service'] = {'type':'string','enum':['music-heartmula','sfx-dasheng-audiogen']}
