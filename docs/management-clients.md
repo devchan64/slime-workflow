@@ -1010,6 +1010,8 @@ Fun Control 신규 GUI는 처리된 832×480 · 16fps MP4만 입력합니다. GU
 
 GUI와 CLI는 `character-animation sheet-export`를 공유한다. CLI는 `--payload-file`로 `image`(PNG base64), `frames`(각각 `x`, `y`, `width`, `height`, `anchorX`, `anchorY`), `columns`가 포함된 JSON을 전달한다. 선택 필드 `sourceFrames`는 프레임별 원본 셀 경계 `[x,y,width,height]` 목록이며, 생략하면 전체 이미지 경계를 사용한다. 원본 PNG는 최대 24MB·1600만 픽셀, 프레임은 최대 128개다. 출력은 승인된 에셋에 자동 등록하지 않는다.
 
+몬스터 신규 등록은 `python3 tools/manager.py command character-animation sheet-register --payload-file 요청.json`으로 실행한다. 입력은 `monster`(영문 소문자·숫자·하이픈), `action`(`idle` 또는 `attack`), `version`(`v1` 형식), `source`(공개 가능한 출처 식별자), `rightsConfirmed: true`, `payload`(8프레임 `sheet-export` 입력)다. 이미지·6fps 애니메이션과 출처를 신규 경로에 저장하고 등록부와 프런트엔드 잠금을 갱신한다. 중복 ID·경로는 거절하며 게임의 활성 시트 선택은 별도로 수행한다.
+
 편집기의 **에셋 저장소에서 찾기**에서 이름·관리 ID·경로를 검색해 등록 PNG를 원본 입력으로 가져올 수 있다. 검색 대상은 등록부의 캐릭터 애니메이션과 `assets/sprites/`이며 폐기 표시는 제외한다. 선택 시 SHA-256과 저장소 내부 경로를 검증한다. 등록 좌표맵이 있으면 원본 열·행·크롭·앵커를 자동 반영하며 기존 편집 교체에는 확인 단계가 적용된다. 직접 PNG에만 원본 열·행을 지정한다. 공용 명령은 `character-animation sheet-search` (`{"query":"rest"}`)와 `sheet-image` (`{"path":"등록 경로"}`)이며 CLI의 `--payload-file`을 지원한다.
 
 **원본 업데이트**는 검색해서 가져온 등록 이미지와 같은 폴더의 단일 등록 `.animation.json`을 갱신한다. 등록 좌표맵의 프레임·앵커를 불러오며, 업데이트는 별도의 인라인 확인·취소를 거친다. 확인 후 선택·입력이 바뀌거나 이미지·좌표맵 해시가 달라지면 거절한다. 기존 프레임 ID·클립을 유지하므로 프레임 수 변경은 지원하지 않는다. 이미지·좌표맵·출처 이미지 해시·등록부·프론트 잠금 목록을 함께 갱신하고 작업 기록의 `before/`에 변경 전 파일을 보관한다. 좌표맵이 없거나 여러 개 등록된 경우 업데이트를 거절하며 다운로드만 사용할 수 있다. CLI `sheet-update` 입력은 `path`, `metadataSha256`, `payload`(sheet-export 입력), `confirm: true`다.

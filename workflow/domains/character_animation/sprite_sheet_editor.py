@@ -577,6 +577,57 @@ def write_sprite_asset_transaction(current_pending_files,current_previous_files,
     if current_transaction_marker is not None:current_transaction_marker.unlink()
 
 
+def write_new_sprite_transaction(current_pending_files, current_transaction_marker, current_backup_root):
+    """신규 파일과 기존 목록을 함께 기록하고 실패 시 이전 상태를 복원한다."""
+    import os
+    current_previous_files = {}
+    for current_file_path in current_pending_files:
+        if current_file_path.is_symlink():
+            raise ValueError('심볼릭 링크에는 스프라이트를 등록할 수 없습니다.')
+        current_previous_files[current_file_path] = current_file_path.read_bytes() if current_file_path.exists() else None
+    if check_sprite_transaction_presence(current_transaction_marker):
+        raise ValueError('완료되지 않은 스프라이트 저장이 있습니다.')
+    current_backup_root.mkdir(parents=True, exist_ok=False)
+    current_marker_files = []
+    for current_file_index, (current_file_path, current_file_bytes) in enumerate(current_pending_files.items()):
+        current_previous_bytes = current_previous_files[current_file_path]
+        if current_previous_bytes is not None:
+            (current_backup_root / str(current_file_index)).write_bytes(current_previous_bytes)
+        current_marker_files.append({'path': str(current_file_path), 'before_sha256': sha256(current_previous_bytes).hexdigest() if current_previous_bytes is not None else None, 'after_sha256': sha256(current_file_bytes).hexdigest(), 'backup_index': current_file_index})
+    write_record_atomically(current_transaction_marker, {'version': 2, 'backup_root': str(current_backup_root), 'files': current_marker_files})
+    current_updated_paths = []
+    def replace_new_sprite_file(current_file_path, current_file_bytes):
+        current_temp_path = current_file_path.with_name('.' + current_file_path.name + '.sprite-' + uuid4().hex + '.tmp')
+        try:
+            with current_temp_path.open('xb') as current_temp_handle:
+                if current_previous_files[current_file_path] is not None:
+                    os.fchmod(current_temp_handle.fileno(), current_file_path.stat().st_mode & 0o7777)
+                current_temp_handle.write(current_file_bytes)
+            os.replace(current_temp_path, current_file_path)
+        finally:
+            current_temp_path.unlink(missing_ok=True)
+    try:
+        for current_file_path, current_file_bytes in current_pending_files.items():
+            replace_new_sprite_file(current_file_path, current_file_bytes)
+            current_updated_paths.append(current_file_path)
+    except Exception as current_write_error:
+        current_rollback_failures = []
+        for current_file_path in reversed(current_updated_paths):
+            try:
+                current_previous_bytes = current_previous_files[current_file_path]
+                if current_previous_bytes is None:
+                    current_file_path.unlink()
+                else:
+                    replace_new_sprite_file(current_file_path, current_previous_bytes)
+            except Exception:
+                current_rollback_failures.append(current_file_path.name)
+        if current_rollback_failures:
+            raise RuntimeError('신규 스프라이트 저장 실패 후 복원 실패: ' + ', '.join(current_rollback_failures)) from current_write_error
+        current_transaction_marker.unlink()
+        raise
+    current_transaction_marker.unlink()
+
+
 def hold_sprite_asset_update_lock():
     """등록 스프라이트 변경을 같은 에셋 저장소의 프로세스 사이에서 직렬화한다."""
     from contextlib import contextmanager
@@ -605,3 +656,78 @@ def hold_sprite_asset_update_lock():
             finally:
                 os.close(current_lock_descriptor)
     return acquire_sprite_update_lock()
+
+
+def register_new_monster_sprite(current_request_record):
+    """몬스터 시트와 재생 메타데이터를 불변 경로에 함께 등록한다."""
+    import json
+    import re
+    import yaml
+    from workflow.common.map_tile_assets import UniqueAssetYamlLoader, load_registered_tiles
+    current_required_fields = {'monster', 'action', 'version', 'source', 'rightsConfirmed', 'payload'}
+    if not isinstance(current_request_record, dict) or set(current_request_record) != current_required_fields:
+        raise ValueError('몬스터·동작·버전·공개 출처·권한 확인·시트 입력이 필요합니다.')
+    current_monster_name = current_request_record['monster']
+    current_action_name = current_request_record['action']
+    current_version_name = current_request_record['version']
+    current_source_name = current_request_record['source']
+    if not isinstance(current_monster_name, str) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', current_monster_name):
+        raise ValueError('몬스터 ID는 영문 소문자·숫자·하이픈만 허용합니다.')
+    if current_action_name not in ('idle', 'attack') or not isinstance(current_version_name, str) or not re.fullmatch(r'v[1-9][0-9]*', current_version_name):
+        raise ValueError('동작 또는 버전 형식이 올바르지 않습니다.')
+    if not isinstance(current_source_name, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', current_source_name):
+        raise ValueError('공개 출처는 영문·숫자·점·하이픈·밑줄로 입력하세요.')
+    if current_request_record['rightsConfirmed'] is not True:
+        raise ValueError('공개 및 사용 권한 확인이 필요합니다.')
+    current_export_result = execute_sprite_sheet_export(current_request_record['payload'])
+    current_output_frames = current_export_result['coordinates']['frames']
+    if len(current_output_frames) != 8:
+        raise ValueError('몬스터 전투 시트는 8프레임이어야 합니다.')
+    current_asset_directory = f'assets/sprites/monsters/registered/{current_monster_name}/{current_action_name}-{current_version_name}'
+    current_logical_directory = f'assets/monsters/registered/{current_monster_name}/{current_action_name}-{current_version_name}'
+    current_names = ('sheet.png', 'sheet.animation.json', 'sheet.source.yaml')
+    current_asset_paths = [f'{current_asset_directory}/{current_name}' for current_name in current_names]
+    current_logical_paths = [f'{current_logical_directory}/{current_name}' for current_name in current_names]
+    current_frame_ids = [current_frame['frameId'] for current_frame in current_output_frames]
+    current_frame_durations = [167, 166, 167, 167, 166, 167, 167, 166]
+    current_animation_record = {'animationId': f'monster.{current_monster_name}.{current_action_name}', 'version': current_version_name,
+        'sheet': current_export_result['coordinates']['sheet'],
+        'frames': [{key: value for key, value in current_frame.items() if key in ('frameId', 'rect', 'anchor')} for current_frame in current_output_frames],
+        'clips': [{'clipId': f'{current_action_name}.down_left', 'action': current_action_name, 'direction': 'down_left',
+            'frames': [{'frameId': current_frame_id, 'durationMs': current_duration} for current_frame_id, current_duration in zip(current_frame_ids, current_frame_durations)],
+            'loop': current_action_name == 'idle', 'nextClipId': None}]}
+    current_image_bytes = base64.b64decode(current_export_result['image'])
+    current_metadata_bytes = (json.dumps(current_animation_record, ensure_ascii=False, indent=2) + '\n').encode()
+    current_source_bytes = yaml.safe_dump({'image': 'sheet.png', 'sha256': sha256(current_image_bytes).hexdigest(), 'source': current_source_name.strip()}, allow_unicode=True, sort_keys=False).encode()
+    with hold_sprite_asset_update_lock() as current_asset_root:
+        _, current_asset_records = load_registered_tiles(current_asset_root)
+        current_registry_path = current_asset_root / 'asset-registry.yaml'
+        current_lock_path = current_asset_root.parent / 'slime-frontend/sprite-assets.lock.yaml'
+        current_registry_document = yaml.load(current_registry_path.read_text(), Loader=UniqueAssetYamlLoader)
+        current_lock_document = yaml.load(current_lock_path.read_text(), Loader=UniqueAssetYamlLoader)
+        if not isinstance(current_lock_document, dict) or not isinstance(current_lock_document.get('files'), list):
+            raise ValueError('프런트엔드 잠금 목록 형식 오류')
+        current_ids = [f'sprite.monster.{current_monster_name}.{current_action_name}.{current_version_name}.{current_suffix}' for current_suffix in ('image', 'animation', 'source')]
+        if any(current_path in current_asset_records for current_path in current_asset_paths) or any(current_record.get('managementId') in current_ids for current_record in current_registry_document['assets']):
+            raise ValueError('이미 등록된 몬스터 시트 ID 또는 경로입니다.')
+        if any(current_entry.get('path') in current_logical_paths or current_entry.get('source_path') in current_asset_paths for current_entry in current_lock_document['files']):
+            raise ValueError('프런트엔드 잠금 경로가 중복됩니다.')
+        current_parent = current_asset_root
+        for current_component in Path(current_asset_directory).parts:
+            current_parent = current_parent / current_component
+            if current_parent.is_symlink():
+                raise ValueError('등록 경로에 심볼릭 링크를 사용할 수 없습니다.')
+            current_parent.mkdir(exist_ok=True)
+        if any((current_asset_root / current_path).exists() or (current_asset_root / current_path).is_symlink() for current_path in current_asset_paths):
+            raise ValueError('등록할 파일이 이미 존재합니다.')
+        current_bytes_list = (current_image_bytes, current_metadata_bytes, current_source_bytes)
+        for current_id, current_path, current_logical_path, current_bytes in zip(current_ids, current_asset_paths, current_logical_paths, current_bytes_list):
+            current_hash = sha256(current_bytes).hexdigest()
+            current_registry_document['assets'].append({'managementId': current_id, 'version': current_version_name, 'path': current_path, 'sha256': current_hash, 'source': {'repository': current_source_name.strip()}})
+            current_lock_document['files'].append({'path': current_logical_path, 'source_path': current_path, 'sha256': current_hash})
+        current_pending_files = {current_asset_root / current_path: current_bytes for current_path, current_bytes in zip(current_asset_paths, current_bytes_list)}
+        current_pending_files[current_registry_path] = yaml.safe_dump(current_registry_document, allow_unicode=True, sort_keys=False).encode()
+        current_pending_files[current_lock_path] = yaml.safe_dump(current_lock_document, allow_unicode=True, sort_keys=False).encode()
+        current_job_path = SPRITE_SHEET_JOB_ROOT / current_export_result['id'][:19] / current_export_result['id']
+        write_new_sprite_transaction(current_pending_files, current_asset_root / '.local/content-ledger/sprite-update-pending.json', current_job_path / 'before-register')
+    return {'id': current_export_result['id'], 'path': current_asset_paths[0], 'metadata': current_asset_paths[1]}

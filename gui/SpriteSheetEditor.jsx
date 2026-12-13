@@ -192,6 +192,35 @@ function BulkEdit({rows,onEdit}){
   </GeneratorSectionCard>;
 }
 
+function NewMonsterRegistration({image,rows,frames,bounds,columns,disabled}){
+  const [monster,setMonster]=useState(""),[action,setAction]=useState("idle"),[version,setVersion]=useState("v1"),[source,setSource]=useState(""),[rights,setRights]=useState(false);
+  const [review,setReview]=useState(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
+  const pending=useRef(false);
+  function prepare(){
+    if(disabled || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(monster) || !/^v[1-9][0-9]*$/.test(version) || !source.trim() || !rights || rows.length!==8){setNotice("8프레임과 몬스터 ID·버전·공개 출처·권한 확인이 필요합니다.");return;}
+    setNotice("");setReview({monster,action,version,source:source.trim(),rightsConfirmed:true,payload:{image,columns:Number(columns),frames:rows.map(row=>Object.fromEntries(fields.map(key=>[key,Number(row[key])]))),sourceFrames:bounds || frames.map(({rect})=>[rect.x,rect.y,rect.width,rect.height])}});
+  }
+  async function register(){
+    if(pending.current || !review)return;pending.current=true;setBusy(true);setNotice("");
+    try{const record=await managementCommand("character-animation","sheet-register",review);if(!record?.path)throw new Error("등록 결과를 확인할 수 없습니다.");setNotice("등록 완료: "+record.path);setReview(null);}
+    catch(problem){setNotice("등록 결과를 확인하세요: "+requestErrorMessage(problem));setReview(null);}
+    finally{pending.current=false;setBusy(false);}
+  }
+  function invalidate(setter,value){setter(value);setReview(null);setNotice("");}
+  return <section className="ui-control-panel" aria-label="몬스터 시트 신규 등록"><h2>몬스터 시트 신규 등록</h2>
+    <p>시트·앵커·재생 정보와 등록부·프런트엔드 잠금을 함께 저장합니다. 기존 버전은 덮어쓰지 않습니다.</p>
+    <div className="ui-action-row ui-field-row"><label>몬스터 ID<input value={monster} onChange={e=>invalidate(setMonster,e.target.value)} placeholder="slime"/></label>
+    <label>동작<select value={action} onChange={e=>invalidate(setAction,e.target.value)}><option value="idle">대기</option><option value="attack">공격</option></select></label>
+    <label>버전<input value={version} onChange={e=>invalidate(setVersion,e.target.value)}/></label>
+    <label>공개 출처<input value={source} onChange={e=>invalidate(setSource,e.target.value)}/></label></div>
+    <label><input type="checkbox" checked={rights} onChange={e=>invalidate(setRights,e.target.checked)}/>공개 및 사용 권한을 확인했습니다</label>
+    <div className="ui-action-row"><button type="button" disabled={busy || disabled} onClick={prepare}>신규 등록 검토</button></div>
+    {disabled && <p>프레임과 출력 설정을 확인하세요.</p>}
+    {review && <div><p>{review.monster} · {review.action} · {review.version} · 8프레임 · 출처 {review.source}</p><button type="button" disabled={busy} onClick={register}>등록하기</button><button type="button" disabled={busy} onClick={()=>setReview(null)}>취소</button></div>}
+    {notice && <p role="status">{notice}</p>}
+  </section>;
+}
+
 function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
   const [rows,setRows]=useState(()=>frames.map(({rect,anchor})=>({...rect,anchorX:anchor.x,anchorY:anchor.y})));
   const [columns,setColumns]=useState(initialColumns),[busy,setBusy]=useState(false);
@@ -357,6 +386,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
       <p>{original.source==="baseline"?"베이스라인 이미지·좌표맵·YAML 파일":"등록 이미지·좌표맵·등록부와 잠금 해시"} 갱신합니다.</p>
       <div className="ui-action-row generation-review-actions"><button type="button" data-variant="primary" onClick={save}>원본에 저장</button>
       <button type="button" onClick={()=>{const focused=document.activeElement;setReview(null);requestAnimationFrame(()=>{if((document.activeElement===document.body || document.activeElement===focused) && reviewTrigger.current?.isConnected)reviewTrigger.current.focus();});}}>검토 취소</button></div></section>}
+    {!original?.metadataSha256 && <NewMonsterRegistration key={JSON.stringify(rows)+columns} image={image} rows={rows} frames={frames} bounds={bounds} columns={columns} disabled={busy || !!canvasIssue || invalidOutputColumns || hasFrameIssues || sheetSizeIssues.length>0}/>}
     <fieldset className="ui-control-panel"><legend>GIF 내보내기</legend>
       <div className="ui-action-row ui-field-row">
       <DecimalStepField label="시작 프레임" min={1} max={rows.length} increment={1} inputStep={1}

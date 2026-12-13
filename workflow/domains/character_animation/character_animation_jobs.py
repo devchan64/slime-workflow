@@ -142,6 +142,9 @@ def record_vnccs_alpha_pilot(command_payload_value):
     raise ValueError(inspect_animation_retirement_policy('record-alpha-vnccs'))
 
 def execute_animation_command(operation_command_name,command_payload_value):
+    if operation_command_name == 'sheet-register':
+        from .sprite_sheet_editor import register_new_monster_sprite
+        return register_new_monster_sprite(command_payload_value)
     if operation_command_name == 'sheet-update':
         from .sprite_sheet_editor import update_registered_sprite_sheet
         return update_registered_sprite_sheet(command_payload_value)
