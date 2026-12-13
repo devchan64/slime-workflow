@@ -54,9 +54,9 @@ class BaselineSearchTests(unittest.TestCase):
                 target = {'source': 'baseline', 'path': 'walk.png'}
                 def load():
                     return execute_management_command('character-animation', 'sheet-image', target)
-                def save(record, **changes):
+                def save(record, anchor=(3, 9), **changes):
                     payload = {'image': record['image'], 'columns': 2, 'frames': [
-                        {'x': x, 'y': 0, 'width': 6, 'height': 10, 'anchorX': 3, 'anchorY': 9}
+                        {'x': x, 'y': 0, 'width': 6, 'height': 10, 'anchorX': anchor[0], 'anchorY': anchor[1]}
                         for x in (0, 6)]}
                     return execute_management_command('character-animation', 'sheet-update', {
                         **target, 'metadataSha256': record['metadataSha256'], 'payload': payload, 'confirm': True, **changes})
@@ -71,5 +71,6 @@ class BaselineSearchTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, '머리 기준'):
                         save(result, bodyReference={'frame': frame, 'headY': head})
                 self.assertEqual(load()['metadataSha256'], result['metadataSha256'])
-                save(result, bodyReference={'frame': 1, 'headY': 0})
+                save(result, anchor=(2, 8), bodyReference={'frame': 1, 'headY': 0})
+                self.assertEqual(load()['animation']['frames'][0]['anchor'], {'x': 2, 'y': 8})
                 self.assertEqual(load()['runtimeDimensions']['bodyReference'], {'frameId': 'frame.0', 'headY': 0})

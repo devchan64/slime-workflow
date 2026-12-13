@@ -135,5 +135,51 @@ renderCurrentPreview('saved-image',otherFrameEdited,1,false,false,'머리 기준
 currentAssertModule.strictEqual(currentCanvasElement.spriteEditorState.bodyReference.headY,27);
 otherFrameEdited[0][5]-=1;
 renderCurrentPreview('saved-image',otherFrameEdited,1,false,false,'머리 기준',null,6,false,false,'',currentSavedReferenceSource);
+currentAssertModule.strictEqual(currentCanvasElement.spriteEditorState.bodyReference.height,299);
+otherFrameEdited[0][5]=27;
+renderCurrentPreview('saved-image',otherFrameEdited,1,false,false,'머리 기준',null,6,false,false,'',currentSavedReferenceSource);
 currentAssertModule.strictEqual(currentCanvasElement.spriteEditorState.bodyReference,null);
+currentAssertModule.match(currentCanvasElement.spriteEditorState.referenceError,/다시 지정/);
 console.log('다른 프레임 편집 시 머리 기준 유지와 기준 앵커 변경 시 재지정 검증');
+
+const guides=[];
+let dashed=false;
+currentCanvasContext.setLineDash=pattern=>{dashed=pattern.length>0;};
+currentCanvasContext.restore=()=>{dashed=false;};
+currentCanvasContext.moveTo=currentCanvasContext.lineTo=(x,y)=>{if(dashed)guides.push([x,y]);};
+function checkAnchorGuides(){
+ const [x,y]=currentAnchorCalls.at(-1);
+ currentAssertModule.deepStrictEqual(guides.splice(0),[[0,y],[640,y],[x,0],[x,640]]);
+ currentAssertModule.strictEqual(dashed,false);
+}
+renderCurrentPreview('anchor-guides',currentFrameRows,1,false,false,'배치 앵커',null,6,true);
+checkAnchorGuides();
+currentCanvasElement.onpointerdown({clientX:260,clientY:330,pointerId:1,preventDefault(){}});
+checkAnchorGuides();
+currentCanvasElement.onpointerup();
+renderCurrentPreview('anchor-guides',currentFrameRows,1,false,false,'배치 앵커',null,6,false);
+renderCurrentPreview('anchor-guides',currentFrameRows,1,true,false,'배치 앵커',null,6,true);
+currentAssertModule.deepStrictEqual(guides,[]);
+console.log('배치 앵커의 가로·세로 점선 이동과 기준선 숨김 및 재생 검증');
+
+const applyCanvasChanges=require('../../gui/applySpriteCanvas.mjs').default;
+for(const operation of ['discard','apply']){
+ const image='combined-'+operation;
+ function point(mode,y){
+  renderCurrentPreview(image,currentFrameRows,1,false,false,mode,null,6);
+  currentCanvasElement.onpointerdown({clientX:320,clientY:y,pointerId:1,preventDefault(){}});
+  currentCanvasElement.onpointerup();
+ }
+ point('배치 앵커',380);
+ point('머리 기준',200);
+ const state=currentCanvasElement.spriteEditorState;
+ const anchor=state.drafts[0][5],head=state.bodyReference.headY;
+ currentAssertModule.notStrictEqual(anchor,327);
+ const [updated]=applyCanvasChanges(currentFrameRows,'현재 프레임',[],operation,currentCanvasElement);
+ renderCurrentPreview(image,updated.data??currentFrameRows,1,false,false,'머리 기준',null,6);
+ if(operation==='discard')currentAssertModule.strictEqual(state.bodyReference,null);
+ else{
+  currentAssertModule.strictEqual(updated.data[0][5],anchor);
+  currentAssertModule.strictEqual(state.bodyReference.height,anchor-head);
+ }
+}

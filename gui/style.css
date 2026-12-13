@@ -503,16 +503,17 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .billboard-search :is(input,select) {width:100%;min-width:0;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem}
 .billboard-usage-table {min-width:0;max-width:100%}
 .billboard-usage-table table {min-width:28rem}
-.sprite-editor-page {width:min(100% - 2rem,90rem);margin:1.5rem auto;gap:.8rem}
+.sprite-editor-page {width:min(100% - 2rem,var(--generator-page-width,56rem));margin:1.5rem auto;gap:.8rem}
 .sprite-editor-page > .sprite-browser {width:min(100%,var(--generator-page-width,56rem));margin-inline:auto;display:grid;gap:.5rem}
 .sprite-browser > * {min-width:0}
 .sprite-browser > h1 {flex:none;font-size:var(--ui-font-page)}
 .sprite-editor-page :is(form,fieldset,section,details) {min-width:0;box-sizing:border-box;max-width:100%}
 .sprite-editor-page :is(h2,h3) {overflow-wrap:anywhere}
-.sprite-editor-page .sprite-canvas-controls {display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
-.sprite-editor-page .sprite-canvas-controls label {display:grid;gap:.3rem;min-width:0}
+.sprite-edit-form .ui-control-panel > p {margin:0}
+.sprite-edit-form canvas {justify-self:center}
+.sprite-editor-page .sprite-canvas-controls {margin:0;border:1px solid var(--line);border-radius:.5rem;padding:.75rem}
 .sprite-editor-page select {box-sizing:border-box;max-width:100%;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem}
-.sprite-editor-page .sprite-frame-slider {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin-block:.75rem}
+.sprite-editor-page .sprite-frame-slider {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:0}
 .sprite-frame-table {max-width:100%;min-width:0}
 .sprite-frame-table th {white-space:nowrap}
 .sprite-frame-table input {min-width:5rem;width:6rem}
@@ -1444,18 +1445,13 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .sprite-editor-page .sprite-sheet-view {margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line)}
 .sprite-editor-page .sprite-sheet-view > h2 {margin-bottom:.25rem}
 .sprite-editor-page .sprite-source-path {overflow-wrap:anywhere;opacity:.8;margin:.25rem 0 1rem}
-.sprite-editor-page .sprite-workspace {display:grid;grid-template-columns:minmax(0,1fr) minmax(20rem,1fr);gap:1.5rem;align-items:start}
-.sprite-editor-page .sprite-workspace > fieldset {grid-column:2;grid-row:1;min-width:0}
-.sprite-editor-page .sprite-coordinate-panel {grid-column:1;grid-row:1;min-width:0}
+.sprite-editor-page .sprite-edit-form > fieldset > h2 {font-size:var(--ui-font-section);margin:0 0 .5rem}
 .sprite-editor-page .sprite-frame-table {overflow-x:auto}
 .sprite-editor-page .sprite-export {border-top:1px solid var(--line);margin-top:1.5rem;padding-top:1rem}
 .sprite-editor-page .sprite-export h2 {font-size:1.15rem}
-.sprite-editor-page .sprite-edit-form > fieldset {border:0;padding:0;margin:1.5rem 0;min-width:0}
-.sprite-editor-page .sprite-edit-form > fieldset > legend {font-size:1.25rem;font-weight:700;margin-bottom:1rem}
-@media (max-width: 850px) {
-  .sprite-editor-page .sprite-workspace {display:flex;flex-direction:column}
-  .sprite-editor-page .sprite-workspace > * {width:100%}
-}
+.sprite-editor-page .sprite-edit-form {width:100%;display:block;margin:0;padding:0}
+.sprite-editor-page .sprite-edit-form > fieldset {border:0;padding:0;margin:1rem 0;min-width:0;width:100%}
+.sprite-sheet-view > .generator-section-card + .generator-section-card {margin-top:.5rem}
 
 .generation-tile-preview {
   display: grid;

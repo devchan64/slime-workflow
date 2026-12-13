@@ -23,10 +23,14 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
  let currentEditorState=currentCanvasElement.spriteEditorState;
  if(!currentEditorState||currentEditorState.image!==currentImageData){currentEditorState={image:currentImageData,signature:currentSignature,undo:[],drafts:{},headValues:{}};currentCanvasElement.spriteEditorState=currentEditorState;}
  if(currentEditorState.signature!==currentSignature){if(currentEditorState.expectedSignature!==currentSignature)currentEditorState.undo=[];currentEditorState.expectedSignature=null;currentEditorState.signature=currentSignature;currentEditorState.drafts={};
+  delete currentEditorState.referenceBeforeDraft;
   const reference=currentEditorState.bodyReference;
   const row=reference && currentRows[reference.frame-1];
-  if(!row || reference.row.some((value,index)=>index!==4 && value!==row[index])){
+  if(reference && (!row || reference.row.slice(0,4).some((value,index)=>value!==row[index]) || reference.headY>=row[5])){
    currentEditorState.headValues={};currentEditorState.bodyReference=null;
+   currentEditorState.referenceError='기준 프레임이 바뀌었습니다. 머리 기준을 다시 지정하세요.';
+  }else if(reference){
+   currentEditorState.bodyReference={...reference,row:[...row],floorY:row[5],height:row[5]-reference.headY};
   }
  }
  if(!currentEditorState.referenceLoaded&&currentSourceRecord?.runtimeDimensions?.bodyReference){
@@ -115,7 +119,7 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
      }
     }else{currentCanvasContext.fillStyle='#222';currentCanvasContext.fillText('발 중심 좌표 미등록 · 앵커와 별도 데이터입니다.',16,44);}
    }
-   if(currentBaselineEnabled){currentCanvasContext.strokeStyle='#e5bd24';currentCanvasContext.beginPath();currentCanvasContext.moveTo(0,currentFixedAnchorTop);currentCanvasContext.lineTo(currentCanvasSize,currentFixedAnchorTop);currentCanvasContext.stroke();}
+   if(currentBaselineEnabled&&currentPlayEnabled){currentCanvasContext.strokeStyle='#e5bd24';currentCanvasContext.beginPath();currentCanvasContext.moveTo(0,currentFixedAnchorTop);currentCanvasContext.lineTo(currentCanvasSize,currentFixedAnchorTop);currentCanvasContext.stroke();}
    if(currentShadowEnabled){currentCanvasContext.fillStyle='rgba(0,0,0,.22)';currentCanvasContext.beginPath();currentCanvasContext.ellipse(currentAnchorLeft,currentAnchorTop,currentOriginalRow[2]*currentDrawScale*.24,currentOriginalRow[3]*currentDrawScale*.06,0,0,Math.PI*2);currentCanvasContext.fill();}
    if(currentHeightGuideEnabled){
     const currentSourceHeight=currentEffectiveHeight,currentOutputHeight=currentEffectiveGameHeight;
@@ -144,6 +148,19 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
     if(currentBodyReference.height)currentCanvasContext.fillText(`신체 높이 ${currentBodyReference.height}px · ${currentEffectiveGameHeight}px 배율 ${(currentEffectiveGameHeight/currentBodyReference.height).toFixed(4)}`,16,60);
    }
    if(!currentPlayEnabled){currentCanvasContext.strokeStyle='#987000';currentCanvasContext.lineWidth=2;currentCanvasContext.strokeRect(currentOriginLeft+(currentDraftRow[0]-currentOriginalRow[0])*currentScaleValue,currentOriginTop+(currentDraftRow[1]-currentOriginalRow[1])*currentScaleValue,currentDraftRow[2]*currentScaleValue,currentDraftRow[3]*currentScaleValue);}
+   if(currentBaselineEnabled&&!currentPlayEnabled){
+    currentCanvasContext.save();
+    currentCanvasContext.strokeStyle='#e22';
+    currentCanvasContext.lineWidth=1.5;
+    currentCanvasContext.setLineDash([6,5]);
+    currentCanvasContext.beginPath();
+    currentCanvasContext.moveTo(0,currentAnchorTop);
+    currentCanvasContext.lineTo(currentCanvasSize,currentAnchorTop);
+    currentCanvasContext.moveTo(currentAnchorLeft,0);
+    currentCanvasContext.lineTo(currentAnchorLeft,currentCanvasSize);
+    currentCanvasContext.stroke();
+    currentCanvasContext.restore();
+   }
    currentCanvasContext.strokeStyle='#e22';currentCanvasContext.beginPath();currentCanvasContext.arc(currentAnchorLeft,currentAnchorTop,currentAnchorRadius,0,Math.PI*2);currentCanvasContext.moveTo(currentAnchorLeft-14,currentAnchorTop);currentCanvasContext.lineTo(currentAnchorLeft+14,currentAnchorTop);currentCanvasContext.moveTo(currentAnchorLeft,currentAnchorTop-14);currentCanvasContext.lineTo(currentAnchorLeft,currentAnchorTop+14);currentCanvasContext.stroke();
    currentCanvasContext.fillStyle='#222';currentCanvasContext.fillText(`프레임 ${currentActiveIndex+1}/${currentRows.length} · ${currentPlayEnabled?(currentClipRecord?.loop===false&&currentPlaybackStep>=currentPlaybackIndices.length-1?'재생 완료 · 정지를 눌러 마지막 프레임을 편집하세요.':'재생 중에는 편집할 수 없습니다.'):(currentEditMode==='머리 기준'?'머리끝을 지정하면 신체 높이를 계산합니다.':currentEditMode+' 드래그 후 적용 버튼을 누르세요.')}`,16,24);
    currentCanvasContext.fillText(`크롭 X ${currentActiveRow[0]} · Y ${currentActiveRow[1]} · ${currentActiveRow[2]}×${currentActiveRow[3]} / 앵커 X ${currentActiveRow[4]} · Y ${currentActiveRow[5]}`,16,currentCanvasSize-16);
@@ -169,10 +186,16 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
    currentDragStart=null;
    if(currentEditMode==='머리 기준'){
     const currentHeadY=currentEditorState.headValues[currentSelectedIndex];
-    if(JSON.stringify(currentDraftRow)!==JSON.stringify(currentOriginalRow)){currentEditorState.bodyReference=null;currentCanvasContext.fillStyle='#222';currentCanvasContext.fillText('크롭·배치 앵커를 먼저 반영하세요.',16,60);return;}
-    if(!Number.isFinite(currentHeadY)||currentHeadY>=currentOriginalRow[5]){currentEditorState.bodyReference=null;currentCanvasContext.fillStyle='#222';currentCanvasContext.fillText('머리끝을 배치 앵커보다 위에 지정하세요.',16,60);return;}
+    if(!Number.isFinite(currentHeadY)||currentHeadY>=currentDraftRow[5]){
+     currentEditorState.referenceError='머리끝을 배치 앵커보다 위에 지정하세요.';
+     return;
+    }
+    if(currentDraftRow.some((v,i)=>v!==currentOriginalRow[i]) && !('referenceBeforeDraft' in currentEditorState)){
+     currentEditorState.referenceBeforeDraft=currentEditorState.bodyReference??null;
+    }
+    currentEditorState.referenceError='';
     currentEditorState.headValues={[currentSelectedIndex]:currentHeadY};
-    currentEditorState.bodyReference={frame:currentSelectedIndex+1,row:[...currentOriginalRow],headY:currentHeadY,floorY:currentOriginalRow[5],height:currentOriginalRow[5]-currentHeadY};
+    currentEditorState.bodyReference={frame:currentSelectedIndex+1,row:[...currentDraftRow],headY:currentHeadY,floorY:currentDraftRow[5],height:currentDraftRow[5]-currentHeadY};
     renderSpriteSheetPreview(currentImageData,currentFrameRows,currentFrameIndex,currentPlayEnabled,currentShadowEnabled,currentEditMode,currentSourceBounds,currentPlaybackRate,currentBaselineEnabled,currentOnionEnabled,currentPreviewClip,currentSourceRecord,currentGameSizeEnabled,currentReferenceHeight,currentGameBodyHeight,currentFeetEnabled,currentRestoredFeet,currentHeightGuideEnabled,currentCanvasElement);
    }
   };

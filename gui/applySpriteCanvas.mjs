@@ -8,6 +8,12 @@ export default (currentFrameRows,currentTargetMode,currentSelectedFrames,current
   const formatCurrentRows=currentValues=>({...(!Array.isArray(currentFrameRows)?currentFrameRows:{}),data:currentValues});
   if(currentOperation==='discard'){
    currentEditorState.drafts={};
+   if('referenceBeforeDraft' in currentEditorState){
+    const previous=currentEditorState.referenceBeforeDraft;
+    currentEditorState.bodyReference=previous;
+    currentEditorState.headValues=previous?{[previous.frame-1]:previous.headY}:{};
+    delete currentEditorState.referenceBeforeDraft;
+   }
    return [currentFrameRows,'적용 전 드래그를 취소했습니다. 반영된 좌표는 유지됩니다.'];
   }
   if(currentOperation==='undo'){
