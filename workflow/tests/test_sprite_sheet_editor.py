@@ -58,9 +58,7 @@ class SpriteSheetEditorTests(unittest.TestCase):
               const grid=server.renderToStaticMarkup(React.createElement(GridReplaceConfirmation,{dimensions:'4x3'}));
               if(!grid.includes('4x3') || !grid.includes('편집 내용이 사라집니다') || !grid.includes('>편집 버리고 다시 나누기<') || !grid.includes('>편집 유지<'))throw Error(grid);
               const change=server.renderToStaticMarkup(React.createElement(SheetSourceChangeConfirmation,{change:{kind:'select',path:'new/sheet.png'}}));
-              if(!change.includes('new/sheet.png') || !change.includes('>편집 버리고 시트 열기<') || !change.includes('>편집 유지<'))throw Error(change);
-              const search=server.renderToStaticMarkup(React.createElement(SheetSourceChangeConfirmation,{change:{kind:'search',category:'character',query:'walk'}}));
-              if(!search.includes('walk') || !search.includes('>편집 버리고 검색<') || !search.includes('>편집 유지<'))throw Error(search);"""
+              if(!change.includes('new/sheet.png') || !change.includes('>편집 버리고 시트 열기<') || !change.includes('>편집 유지<'))throw Error(change);"""
             subprocess.run(['node','-e',script,str(bundle)],cwd=gui,check=True,capture_output=True,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
 
     def test_export_aligns_crops_and_preserves_source(self):

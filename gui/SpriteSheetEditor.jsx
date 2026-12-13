@@ -22,7 +22,7 @@ import editSpriteFrames from "./editSpriteFrames.mjs";
 import applySpriteCanvas from "./applySpriteCanvas.mjs";
 import renderSpritePreview,{referenceHeightError,gameHeightError} from "./renderSpritePreview.mjs";
 import {cropCandidate,confirmCropCandidate} from "./spriteCropCandidate.mjs";
-import {linkedSpriteSheet,findLinkedSprite,sheetCategoryNames,sheetSource,sheetCategory} from "./spriteSourceLink.mjs";
+import {linkedSpriteSheet,findLinkedSprite,sheetCategoryNames,sheetSource,sheetCategory,sheetTitle} from "./spriteSourceLink.mjs";
 
 const fields=["x","y","width","height","anchorX","anchorY"];
 const labels=["X","Y","너비","높이","앵커 X","앵커 Y"];
@@ -587,7 +587,10 @@ function Sheet({path,source,focusFrom,region}){
   const [revision,retry]=useState(0);
   const retryButton=useRef(null);
   useEffect(()=>{
-    if(focusFrom && (document.activeElement===focusFrom || document.activeElement===document.body))region.current?.focus();
+    if(focusFrom && (document.activeElement===focusFrom || document.activeElement===document.body)){
+      region.current?.focus({preventScroll:true});
+      region.current?.scrollIntoView({block:"start"});
+    }
   },[]);
   useEffect(()=>{
     let active=true,timedOut=false;
@@ -658,7 +661,7 @@ function SheetView({path,detail,onSaved}){
     if(restore)requestAnimationFrame(()=>{if(editorRegion.current?.isConnected && (document.activeElement===document.body || document.activeElement===origin))editorRegion.current.focus();});
   }
   return <section className="sprite-sheet-view">
-    <div><h2>{path.split("/").pop()}</h2>{path.includes("/") && <p className="sprite-source-path">{path}</p>}</div>
+    <div><h2>{sheetTitle(path)}</h2>{path.includes("/") && <p className="sprite-source-path">{path}</p>}</div>
     <div className="ui-control-panel">
     <GeneratorSectionCard title="원본 시트 이미지" summary={imageError ? "불러오기 실패" : size ? `${size.width} × ${size.height} px`+(detail.layout ? ` · ${detail.layout.columns}열 × ${detail.layout.rows}행` : "") : "불러오는 중…"}>
       <img src={"data:image/png;base64,"+detail.image} onLoad={e=>{setImageError(false);setSize({width:e.target.naturalWidth,height:e.target.naturalHeight});}} onError={()=>{setSize(null);setImageError(true);}} alt="원본 스프라이트 시트" style={{display:"block",maxWidth:"100%",height:"auto"}}/>
@@ -725,8 +728,8 @@ function LocalSheet(){
 }
 
 export function SheetSourceChangeConfirmation({change,onConfirm,onCancel,returnFocus,descriptionId}){
-  const label=change.kind==="select" ? change.path : sheetCategoryNames[change.category]+" 검색 · "+(change.query || "전체");
-  return <SpriteChangeConfirmation scrollIntoView label="편집 원본 변경 확인" onConfirm={onConfirm} onCancel={onCancel} returnFocus={returnFocus} descriptionId={descriptionId} confirmLabel={change.kind==="select" ? "편집 버리고 시트 열기" : "편집 버리고 검색"}>{label} · 계속하면 저장하지 않은 프레임 편집 내용이 사라집니다.</SpriteChangeConfirmation>;
+  const label=change.path;
+  return <SpriteChangeConfirmation scrollIntoView label="편집 원본 변경 확인" onConfirm={onConfirm} onCancel={onCancel} returnFocus={returnFocus} descriptionId={descriptionId} confirmLabel="편집 버리고 시트 열기">{label} · 계속하면 저장하지 않은 프레임 편집 내용이 사라집니다.</SpriteChangeConfirmation>;
 }
 
 export default function SpriteSheetEditor(){
@@ -738,7 +741,8 @@ export default function SpriteSheetEditor(){
   const [pageSize,setPageSize]=useState(10);
   const [request,setRequest]=useState(()=>link.animation ? {category:"character",query:link.animation,linked:true}
     : link.path || link.error ? null : {category,query:""});
-  const [items,setItems]=useState(null),[selected,select]=useState(link.path || "");
+  const [items,setItems]=useState(null),[selection,select]=useState(link.path ? {path:link.path,source:link.source} : null);
+  const selected=selection?.source===source ? selection.path : "";
   const [error,setError]=useState(link.error || ""),[searchBusy,setSearchBusy]=useState(Boolean(request));
   const [linkNotice,setLinkNotice]=useState("");
   const [pendingChange,setPendingChange]=useState(null),[resultsOpen,setResultsOpen]=useState(true);
@@ -758,31 +762,38 @@ export default function SpriteSheetEditor(){
       const candidate=request.linked && (match || result.items[0]?.path);
       const resultCategory=candidate ? sheetCategory(candidate,resultSource) : request.category;
       const results=result.items.filter(item=>sheetCategory(item.path,resultSource)===resultCategory);
-      if(resultCategory==="monster")results.sort((a,b)=>Number(b.path.includes("/registered/"))-Number(a.path.includes("/registered/")));
+      if(resultCategory==="monster" || resultCategory==="monsterBattle")results.sort((a,b)=>Number(b.path.includes("/registered/"))-Number(a.path.includes("/registered/")));
       setItems(results);
       if(request.linked){
         setCategory(resultCategory);
-        if(match){select(match);setResultsOpen(false);}
+        if(match){select({path:match,source:resultSource});setResultsOpen(false);}
         else setLinkNotice(result.items.length ? "동작 ID에 연결된 시트를 하나로 확인할 수 없습니다. 검색 결과에서 원본을 선택하세요." : "동작 ID에 연결된 시트가 없습니다. 검색어를 바꾸고 원본 검색을 눌러 주세요.");
       }
     }).catch(problem=>{if(active)setError(timedOut ? "스프라이트 검색 시간이 초과됐습니다." : requestErrorMessage(problem));}).finally(()=>{clearTimeout(timeout);if(active)setSearchBusy(false);});
     return ()=>{active=false;clearTimeout(timeout);controller.abort();};
   },[request]);
+  function returnToSheet(){
+    setResultsOpen(false);
+    const target=sheetRegion.current;
+    target?.focus({preventScroll:true});
+    requestAnimationFrame(()=>{
+      if(target?.isConnected && document.activeElement===target)target.scrollIntoView({block:"start"});
+    });
+  }
   function applyChange(change){
     if(change.kind==="select"){
       setLinkNotice("");
       if(change.path===selected){
-        setResultsOpen(false);
-        sheetRegion.current?.focus();
+        returnToSheet();
         return;
       }
-      selectionFocus.current=document.activeElement;select(change.path);setResultsOpen(false);return;
+      selectionFocus.current=document.activeElement;select({path:change.path,source});setResultsOpen(false);return;
     }
     if(change.reset){setQuery("");searchRef.current?.focus();}
-    setResultsOpen(true);if(change.category!==category)setItems(null);setCategory(change.category);setSearchBusy(true);setError("");setLinkNotice("");select("");setRequest({category:change.category,query:change.query});
+    setResultsOpen(true);if(change.category!==category)setItems(null);setCategory(change.category);setSearchBusy(true);setError("");setLinkNotice("");setRequest({category:change.category,query:change.query});
   }
   function requestChange(change){
-    if(selected && (change.kind!=="select" || change.path!==selected)){
+    if(change.kind==="select" && selection && change.path!==selected){
       changeTrigger.current=document.activeElement;
       setPendingChange({...change,resultsOpen});
       setResultsOpen(false);
@@ -815,6 +826,10 @@ export default function SpriteSheetEditor(){
         pageSize={<label>페이지 크기<select value={pageSize} disabled={!!pendingChange} onChange={event=>setPageSize(Number(event.target.value))}>
           {[10,20,40].map(size=><option key={size} value={size}>{size}개</option>)}</select></label>}/>
     </form>
+    {selection && !pendingChange && <div className="ui-action-row">
+      <button type="button" onClick={returnToSheet}>편집으로 돌아가기</button>
+      <span className="sprite-source-path">편집 중 · {sheetTitle(selection.path)}</span>
+    </div>}
     {request && query!==request.query && <p role="status">검색어가 변경되었습니다. {items?.length === 0 ? "이전 검색 조건에 일치하는 시트가 없었습니다." : items?.length ? "아래 결과는 이전 검색 조건입니다." : "표시된 검색 결과가 없습니다."} 원본 검색을 눌러 적용하세요.</p>}
     {linkNotice && <p role="status">{linkNotice}</p>}
     {error && <div role="alert"><p>{error}</p>{request && <button type="button" disabled={!!pendingChange} aria-describedby={pendingChange?changeDescriptionId:undefined} onClick={event=>{if(document.activeElement===event.currentTarget)searchRef.current?.focus();setSearchBusy(true);setError("");setRequest({...request});}}>이전 조건으로 다시 검색</button>}</div>}
@@ -822,15 +837,15 @@ export default function SpriteSheetEditor(){
     {error && items && <p role="status">{items.length ? "이전 검색 결과를 표시합니다. 검색 결과를 다시 확인하세요." : "이전 검색 결과가 없습니다. 검색을 다시 시도하세요."}</p>}
     {!searchBusy && !error && !linkNotice && items?.length === 0 && query===request?.query && <p role="status">일치하는 시트가 없습니다. 검색어를 바꾸거나 검색을 초기화하세요.</p>}
     {items?.length > 0 && <GeneratorSectionCard title="검색 결과" open={resultsOpen} onOpenChange={setResultsOpen}
-      summary={!resultsOpen && `${items.length}개 시트${selected ? " · 원본 선택됨" : ""}`}>
+      summary={!resultsOpen && `${items.length}개 시트${items.some(item=>item.path===selected) ? " · 원본 선택됨" : ""}`}>
       <CardGallery key={JSON.stringify([category,request?.query,pageSize])} label="스프라이트 시트" showDetail pageSize={pageSize} showSearch={false} searchFocusRef={searchRef}
-        items={items.map(item=>({id:item.path,label:item.label}))} selected={selected}
+        items={items.map(item=>({id:item.path,label:sheetTitle(item.path,item.label)}))} selected={selected}
         imageUrl={item=>"/management/map-assets/sprite-thumbnails/"+source+"/"+item.id.split("/").map(encodeURIComponent).join("/")}
         disabled={!!pendingChange || searchBusy} disabledReason={pendingChange ? "원본 변경을 확인하세요." : "검색 결과를 불러오는 중입니다."}
         onSelect={path=>requestChange({kind:"select",path})}/>
     </GeneratorSectionCard>}
     {pendingChange && <SheetSourceChangeConfirmation change={pendingChange} returnFocus={changeTrigger.current} descriptionId={changeDescriptionId} onConfirm={()=>{const change=pendingChange;setPendingChange(null);applyChange(change);}} onCancel={()=>{setResultsOpen(pendingChange.resultsOpen);setPendingChange(null);}}/>}
     </div>
-    {selected && <Sheet key={source+":"+selected} path={selected} source={source} focusFrom={selectionFocus.current} region={sheetRegion}/>}
+    {selection && <Sheet key={selection.source+":"+selection.path} path={selection.path} source={selection.source} focusFrom={selectionFocus.current} region={sheetRegion}/>}
   </article>;
 }

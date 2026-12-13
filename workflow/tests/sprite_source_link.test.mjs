@@ -21,7 +21,7 @@ test('시트 경로와 검색 분류가 원본 저장 위치를 유지한다',()
     ['monster','assets/sprites/monsters/standing-v1/down-left-v1/slime-idle-v1.png'],
     ['monsterBattle','assets/sprites/monsters/registered/slime/attack-v1/sheet.png'],
     ['monster','assets/sprites/monsters/registered/slime/idle-v1/sheet.png'],
-    ['monsterBattle','assets/sprites/monsters/attack-v1/slime/attack-v1.png'],
+    ['monsterBattle','assets/sprites/monsters/attack-v1/field-rabbit/attack-v1.png'],
     ['effect','assets/sprites/effects/field-battle/field-battle-active-v1.png'],
   ];
   assert.deepEqual(Object.keys(sheetCategoryNames),[...new Set(samples.map(([category])=>category))]);
