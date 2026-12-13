@@ -1223,6 +1223,14 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .vace-page .generator-section-card-body .download-progress :is(p,li) {font-size:.85rem;line-height:1.5}
 
 .usage-meter {display:grid;gap:8px;margin:8px 0;font-size:.875rem}
+.gpu-overview {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:8px}
+.gpu-overview > * {margin:0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.gpu-reading {display:grid;align-content:start;gap:4px;font-size:.875rem}
+.gpu-reading strong {font-size:1.125rem;font-variant-numeric:tabular-nums}
+.gpu-reading small,.gpu-process-meta {font-size:.8125rem;font-weight:400;color:var(--muted)}
+.gpu-process-memory {float:inline-end;margin-inline-start:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gpu-process-meta {display:block;clear:both}
+
 
 
 .anchor-history-pagination {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.65rem 0}
@@ -1489,3 +1497,13 @@ input, textarea, select, .hermes-chat input, .hermes-chat textarea, .hermes-chat
 
 .management-lookup-page { width:min(calc(100% - 2rem),56rem); margin:1rem auto; display:grid; align-content:start; gap:1rem; }
 .management-lookup-page > label { display:grid; gap:4px; }
+
+#gpu-panel details.gpu-process-card {border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+#gpu-panel .gpu-process-card > summary {border:0;box-shadow:none;padding:10px 12px}
+#gpu-panel .gpu-process-card > .gpu-process-body {display:grid;gap:12px;margin:0;padding:12px;border:0;border-top:1px solid var(--line);font-size:.875rem}
+.gpu-process-facts {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:8px;margin:0}
+.gpu-process-facts dt,.gpu-process-job small {color:var(--muted);font-weight:400}
+.gpu-process-facts dd {margin:0;text-align:end;font-variant-numeric:tabular-nums}
+.gpu-process-job {display:grid;gap:4px;min-width:0;padding-top:8px;border-top:1px solid var(--line)}
+.gpu-process-job small {font-size:.8125rem}
+.gpu-process-job [role="status"]:empty {display:none}

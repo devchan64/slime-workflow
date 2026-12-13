@@ -1888,3 +1888,11 @@ MiniMax H3 이미지→영상의 동작 LoRA와 영상 편집의 Motion Repair V
 589 CSS px에서 GPU 패널을 다시 열었다. 상세를 접은 상태에서 여유 VRAM 7 GiB와 첫 프로세스의 VRAM 84.2 GiB가 보였다. Enter로 프로세스를 펼친 뒤 자동 갱신, 브라우저의 상태 요청 차단, 차단 해제를 차례로 실행했다. 세 단계 모두 펼침과 키보드 초점이 유지됐고 조회 실패 중에는 마지막 측정값이라는 안내가 보였다. 복구 후 오류가 사라졌다. 같은 폭의 GPU HTML 사례와 실제 화면 모두 문서 가로 넘침은 없었다.
 
 공통 기준은 [컴포넌트](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components.html), [레이아웃](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout.html), [화면별 사례](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/cases.html)에서 확인한다. 산출물 저장·삭제, 운영 작업 접수, 대기 요청 데이터가 필요한 시나리오는 각 화면 기록에 명시한 확인 범위를 따른다.
+
+### GPU 현황의 장치 요약과 프로세스 비교
+
+헤르메스 GPU 패널을 기본 배율과 200%에서 열었다. 장치 요약에서 연산 사용률 100%와 남은 VRAM 7 GiB(전체 96 GiB), 닫힌 프로세스 행에서 해당 작업의 VRAM 84.2 GiB를 읽었다. 두 배율 모두 Enter로 상세를 열고 자동 갱신과 연결 실패·복구를 거쳐도 열림과 초점이 유지됐다. 검수 중 연결 차단은 해당 브라우저의 GPU 상태 조회에만 적용했다. [통합 가이드 사례](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/case-gpu.html)와 실제 화면에서 문서 가로 넘침은 없었다.
+
+Antigravity ‘UI 검수 세션’에서 589px의 실제 패널과 HTML 사례를 비교했다. 요약 두 열과 프로세스 점유량을 구분할 수 있었고 텍스트 잘림이나 겹침은 없었다. 사례의 미식별 프로세스 이름을 실제 화면 문구와 맞췄다.
+
+589 CSS px에서 GPU 프로세스 행을 Enter로 펼쳐 PID 2805574의 전용 메모리 55,497 MiB와 공유 메모리 8 MiB, 추정 작업 ID와 복사 버튼을 확인했다. 자동 갱신 및 상태 조회 차단·복구 뒤에도 펼침과 초점이 유지됐다. 이 프로세스는 실제 복사 재검 전에 종료됐다. HTML 사례에서는 같은 배율에서 Tab으로 복사 버튼에 도달하고 Enter로 복사 성공 안내를 확인했다.

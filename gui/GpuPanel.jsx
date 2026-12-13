@@ -19,7 +19,7 @@ function UsageMeter({label, value, max=100, text}) {
   const measured=Number.isFinite(value) && Number.isFinite(max) && max>0 && value>=0 && value<=max;
   const reading=measured ? text ?? value+"%" : "미측정";
   return <div className="usage-meter">
-    <span>{label} · {reading}</span>
+    <span className="gpu-reading">{label}<strong>{reading}</strong></span>
     {measured && <meter className="ui-level-bar" aria-label={label} aria-valuetext={reading} min={0} max={max} value={value}/>}
   </div>;
 }
@@ -79,31 +79,49 @@ export default function GpuPanel({embedded=false,telemetry}) {
     {!embedded && <h2>GPU 프로세스 정보</h2>}
     {status && <>
       <p>{status.status==="idle" && !processes ? "GPU 상태 확인 불가" : ({busy:"GPU 사용 중",idle:"실행 중인 GPU 작업 없음"}[status.status] || "GPU 상태 확인 불가")}</p>
-      <UsageMeter label="GPU 연산 사용률" value={status.gpu_activity_percent}/>
-      <UsageMeter label="VRAM 사용률" value={status.vram_used_mib} max={status.vram_total_mib ?? null} text={vramPercent}/>
-      <p className="gpu-checked">사용 {gib(status.vram_used_mib)} / 총 {gib(status.vram_total_mib)} · 여유 {gib(status.vram_free_mib)}</p>
-
+      <div className="gpu-overview">
+        <UsageMeter label="GPU 연산 사용률" value={status.gpu_activity_percent}/>
+        <div className="gpu-reading">남은 VRAM<strong>{gib(status.vram_free_mib)}</strong><small>전체 {gib(status.vram_total_mib)}</small></div>
+      </div>
     </>}
-    <div className="gpu-refresh"><LiveRefreshControl live={live} label="GPU 상태 자동 갱신"/>{!live.enabled && <button type="button" aria-disabled={loading} onClick={requestRefresh}>{loading?"조회 중…":"새로고침"}</button>}</div>
-    {checkedAt && <p className="gpu-checked">최근 확인 · <time dateTime={checkedAt.toISOString()}>{checkedAt.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false})}</time></p>}
     {error && <p role="alert">{error}{status && " · 마지막으로 조회한 수치를 표시합니다."}</p>}
     {loading && (!status || !live.enabled) && <p role="status">{status ? "GPU 상태를 다시 조회하고 있습니다. 현재 수치는 마지막 조회 결과입니다." : "GPU 상태를 조회하고 있습니다."}</p>}
     {status && <>
       {vramMismatch && <p role="status">VRAM 사용량이 총량보다 커서 사용률을 계산할 수 없습니다. 다시 조회해 주세요.</p>}
-      <section aria-labelledby="gpu-processes"><h3 id="gpu-processes">프로세스 · {processes ? `${processes.length}개` : "확인 불가"}</h3>
+      <section aria-labelledby="gpu-processes"><h3 id="gpu-processes">프로세스별 VRAM · {processes ? `${processes.length}개` : "확인 불가"}</h3>
         {!processes && <p>프로세스 목록을 제공받지 못했습니다. 다시 조회해 주세요.</p>}
         {processes?.length===0 && <p>조회된 프로세스 없음</p>}
-        {rankedProcesses?.map((process,index)=><details key={process.pid ?? process.id ?? index}>
-          <summary>{process.command || "식별되지 않은 GPU 프로세스"} · PID {process.pid ?? "?"}<br/>VRAM {gib(process.vram_memory_mib)} · 연산 유닛 점유율 {process.cu_occupancy_percent == null ? "미측정" : process.cu_occupancy_percent+"%"}</summary>
-          {process.gpu_parent_pid && <p>부모 PID {process.gpu_parent_pid}</p>}
-          <p>VRAM {memory(process.vram_memory_mib)} · GTT {memory(process.gtt_memory_mib)}</p>
-          {process.id && <><p>프로세스 명령에서 추정한 작업 ID</p><JobIdentifier id={process.id} compact/>{processJobLink(process) && <p><a href={processJobLink(process)}>생성기 작업 진행 상세 보기</a></p>}</>}
-        </details>)}
+        {rankedProcesses?.map((process,index)=>{
+          const named=process.command && process.command!=="식별되지 않은 GPU 프로세스";
+          const pid=process.pid!=null ? "PID "+process.pid : "PID 미확인";
+          const jobLink=processJobLink(process);
+          return <details className="gpu-process-card" key={process.pid ?? process.id ?? index}>
+            <summary><span>{named ? process.command : pid}</span>
+              <strong className="gpu-process-memory">{gib(process.vram_memory_mib)}</strong>
+              <small className="gpu-process-meta">{named ? pid : "이름 미확인"} · 연산 유닛 점유율 {process.cu_occupancy_percent == null ? "미측정" : process.cu_occupancy_percent+"%"}</small>
+            </summary>
+            <div className="gpu-process-body">
+              <dl className="gpu-process-facts">
+                <dt>전용 메모리 (VRAM)</dt><dd>{memory(process.vram_memory_mib)}</dd>
+                <dt>공유 메모리 (GTT)</dt><dd>{memory(process.gtt_memory_mib)}</dd>
+                {process.gpu_parent_pid!=null && <><dt>부모 PID</dt><dd>{process.gpu_parent_pid}</dd></>}
+              </dl>
+              {process.id && <div className="gpu-process-job">
+                <strong>작업 ID <small>(프로세스 명령에서 추정)</small></strong>
+                <JobIdentifier id={process.id} compact/>
+                {jobLink && <a href={jobLink}>생성기 작업 진행 상세 보기</a>}
+              </div>}
+            </div>
+          </details>;
+        })}
       </section>
       <details><summary>메모리 상세</summary>
+        <UsageMeter label="VRAM 사용률" value={status.vram_used_mib} max={status.vram_total_mib ?? null} text={vramPercent}/>
         {domains.length===0 && <p>측정된 메모리 정보 없음</p>}
         {domains.map(domain=><p key={domain}>{domain.toUpperCase()} · 사용 {memory(status[domain+"_used_mib"])} · 여유 {memory(status[domain+"_free_mib"])} · 총 {memory(status[domain+"_total_mib"])}</p>)}
       </details>
     </>}
+    <div className="gpu-refresh"><LiveRefreshControl live={live} label="GPU 상태 자동 갱신"/>{!live.enabled && <button type="button" aria-disabled={loading} onClick={requestRefresh}>{loading?"조회 중…":"새로고침"}</button>}</div>
+    {checkedAt && <p className="gpu-checked">최근 확인 · <time dateTime={checkedAt.toISOString()}>{checkedAt.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false})}</time></p>}
   </section>;
 }
