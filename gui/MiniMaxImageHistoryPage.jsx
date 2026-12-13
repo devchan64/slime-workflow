@@ -18,7 +18,7 @@ export function MiniMaxImageHistory({job,setJob,revision,setRevision,readJob,res
 export default function MiniMaxImageHistoryPage({building:legacyBuilding=false,mannequin:legacyMannequin=false,profile:legacyProfile=""}={}){
   const q=new URLSearchParams(location.search),building=legacyBuilding || q.get('form')==='building',mannequin=legacyMannequin || q.get('form')==='mannequin',session=q.get('session')||'';
   const profile=legacyProfile || q.get("form");
-  const title=Object.hasOwn(minimaxProfiles,profile) ? "MiniMax H3 "+minimaxProfiles[profile].label+" 생성이력" : "MiniMax H3 이미지 생성이력";
+  const title=Object.hasOwn(minimaxProfiles,profile) ? "MiniMax H3 "+minimaxProfiles[profile].label+" 생성이력" : building ? "MiniMax H3 건물 생성이력" : mannequin ? "MiniMax H3 마네킨 생성이력" : "MiniMax H3 이미지 생성이력";
   const form=Object.hasOwn(minimaxProfiles,profile) ? "/management/frame/minimax-h3-"+profile+"-generator/" : building ? '/management/frame/minimax-h3-building-generator/' : mannequin ? '/management/frame/minimax-h3-mannequin-generator/' : '/management/frame/minimax-h3-image-generator/';
   const [job,setJob]=useState(validGenerationJobId(q.get('job')) ? q.get('job') : ''),[revision,setRevision]=useState(0);
   const historyRef=useRef(null),resultRef=useRef(null);

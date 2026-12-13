@@ -40,6 +40,7 @@ class SeparatedGeneratorNavigationTests(unittest.TestCase):
     def test_history_input_links_keep_session_for_each_generator_family(self):
         gui=Path(__file__).resolve().parents[2]/'gui'
         cases=[('MiniMaxImageHistoryPage.jsx','?form=building&session=abc','/management/frame/minimax-h3-building-generator/?session=abc'),
+               ('MiniMaxImageHistoryPage.jsx','?form=mannequin&session=abc','/management/frame/minimax-h3-mannequin-generator/?session=abc'),
                ('MiniMaxVideoHistoryPage.jsx','?service=minimax-h3-ref2va&session=abc','/management/frame/minimax-h3-ref2va-generator/?session=abc'),
                ('WanVideoHistoryPage.jsx','?service=wan22-vace&session=abc','/management/frame/wan22-vace-generator/?session=abc'),
                ('WanVideoHistoryPage.jsx','?service=wan22-i2v&session=abc','/management/frame/wan22-i2v-generator/?session=abc'),
