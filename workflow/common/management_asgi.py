@@ -1060,8 +1060,7 @@ def build_management_application(current_handler_class, current_root_path, curre
             verify_history_reference_snapshots(directory, saved)
             image = base64.b64encode((directory / 'reference-1.png').read_bytes()).decode('ascii')
             args = {k: saved[k] for k in ('action','prompt','engine','layers','seed','merge_edges') if k in saved}
-            if not saved.get('lightning') and 'steps' in saved:
-                args['steps'] = saved['steps']
+            args['steps'] = 50 if saved.get('lightning') else saved.get('steps', 50)
             request = validate_request({**args, 'images': [image]})
             if saved.get('lightning') is True:
                 request.update(lightning=True, steps=4)
