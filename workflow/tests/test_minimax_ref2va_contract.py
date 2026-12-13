@@ -128,7 +128,7 @@ class Ref2VAContractTest(unittest.TestCase):
                     with self.assertRaises(ValueError): validate_video_content(b'video')
                 else: validate_video_content(b'video')
         with patch('workflow.generators.minimax_h3_ref2va.contracts.validate_video_content'):
-            for width,height in ((512,512),(768,512),(512,768),(1344,768),(1920,1088)):
+            for width,height in ((512,512),(768,512),(512,768),(1024,1024),(1344,768),(1920,1088)):
                 result=validate_request({**self.request,'width':width,'height':height})
                 self.assertEqual((result['width'],result['height']),(width,height))
             with self.assertRaises(ValueError): validate_request({**self.request,'width':832,'height':480})

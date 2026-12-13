@@ -33,7 +33,7 @@ import {ref2vaFinalPrompt} from "./ref2vaMotionTrigger.mjs";
 function imageBase64(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=()=>reject(new Error("참조 이미지를 읽을 수 없습니다."));reader.readAsDataURL(file);});}
 
 const service="minimax-h3-ref2va";
-const outputResolutions = ['512x512','768x512','512x768','1344x768','1920x1088'];
+const outputResolutions = ['512x512','768x512','512x768','1024x1024','1344x768','1920x1088'];
 
 export default function MiniMaxH3Ref2VAPage(props={}){
   const query=new URLSearchParams(location.search);
@@ -164,7 +164,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
         <small id={motionHelpId}>0 초과 1 이하로 입력하세요. 방향키와 증감 버튼은 0.01씩 조정합니다.</small>
       </RatioField><label><input type="checkbox" checked={motionTrigger} onChange={event=>{editVersion.current++;setMotionTrigger(event.target.checked);}}/> 트리거 bunny_crisp_motion 추가</label><p>트리거는 선택 사항이며 최종 프롬프트에 한 번 추가됩니다. 참조 영상 동작의 연결을 보정하는 실험 설정입니다. 선택한 Turbo 설정과 함께 적용하며 결과와 원본 동작의 일치 여부는 직접 확인해야 합니다.</p></>}
       <SeedInput value={seed} max={2147483647} error={invalidSeed ? '0~2147483647의 정수를 입력하세요.' : ''} onChange={value=>{editVersion.current++;setSeed(value===''?'':Number(value));}}/>
-      <label>출력 해상도<select value={resolution} onChange={event=>{editVersion.current++;setResolution(event.target.value);}}>{outputResolutions.map(size=><option key={size} value={size}>{size.replace('x',' × ')} · 실험</option>)}</select></label>
+      <label>출력 해상도<select value={resolution} onChange={event=>{editVersion.current++;setResolution(event.target.value);}}>{outputResolutions.map(size=><option key={size} value={size}>{size.replace('x',' × ')}{['512x512','1024x1024'].includes(size) ? '' : ' · 실험'}</option>)}</select></label>
       <p>출력 {width}×{height} · 24fps · 124~345프레임(17n+5). 원본 영상이 출력보다 길면 잘리며, 짧으면 그 이후는 참조 영상이 없습니다. 원본 오디오는 유지되지 않습니다.</p>
       <ActionButton variant="primary" type="submit" reasons={reasons}>편집 요청 검토</ActionButton>
     </fieldset>{(busy || pending) && <p id={inputLockId} role="status">{busy ? "요청을 처리하고 있습니다. 잠시 기다려 주세요." : "입력을 수정하려면 편집 요청 검토에서 입력 수정을 선택하세요."}</p>}</form></GeneratorSectionCard>
