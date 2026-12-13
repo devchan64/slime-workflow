@@ -6,6 +6,11 @@ import {requestErrorMessage} from "./requestError.mjs";
 function memory(value) {
   return Number.isInteger(value) && value >= 0 ? value.toLocaleString() + " MiB" : "미측정";
 }
+function gib(value) {
+  if (!Number.isInteger(value) || value < 0) return "미측정";
+  if (value > 0 && value < 1024) return memory(value);
+  return (value / 1024).toLocaleString("ko-KR", {maximumFractionDigits:1}) + " GiB";
+}
 function memoryPercent(used,total) {
   return Number.isFinite(used) && Number.isFinite(total) && used >= 0 && total > 0 && used <= total ? (used / total * 100).toFixed(1) + "%" : null;
 }
@@ -66,6 +71,7 @@ export function useGpuTelemetry() {
 export default function GpuPanel({embedded=false,telemetry}) {
   const {status,error,checkedAt,loading,live,requestRefresh}=telemetry;
   const processes = Array.isArray(status?.processes) ? status.processes : null;
+  const rankedProcesses = processes?.slice().sort((a,b)=>(b.vram_memory_mib ?? -1) - (a.vram_memory_mib ?? -1));
   const domains = ["vram","gtt"].filter(domain=>status?.[domain+"_total_mib"] != null);
   const vramPercent=memoryPercent(status?.vram_used_mib,status?.vram_total_mib);
   const vramMismatch=Number.isFinite(status?.vram_used_mib) && Number.isFinite(status?.vram_total_mib) && status.vram_total_mib>0 && status.vram_used_mib>status.vram_total_mib;
@@ -75,27 +81,28 @@ export default function GpuPanel({embedded=false,telemetry}) {
       <p>{status.status==="idle" && !processes ? "GPU 상태 확인 불가" : ({busy:"GPU 사용 중",idle:"실행 중인 GPU 작업 없음"}[status.status] || "GPU 상태 확인 불가")}</p>
       <UsageMeter label="GPU 연산 사용률" value={status.gpu_activity_percent}/>
       <UsageMeter label="VRAM 사용률" value={status.vram_used_mib} max={status.vram_total_mib ?? null} text={vramPercent}/>
+      <p className="gpu-checked">사용 {gib(status.vram_used_mib)} / 총 {gib(status.vram_total_mib)} · 여유 {gib(status.vram_free_mib)}</p>
 
     </>}
     <div className="gpu-refresh"><LiveRefreshControl live={live} label="GPU 상태 자동 갱신"/>{!live.enabled && <button type="button" aria-disabled={loading} onClick={requestRefresh}>{loading?"조회 중…":"새로고침"}</button>}</div>
     {checkedAt && <p className="gpu-checked">최근 확인 · <time dateTime={checkedAt.toISOString()}>{checkedAt.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false})}</time></p>}
-    {error && <p role="alert">{error}{status && " · 아래는 마지막으로 조회한 정보입니다."}</p>}
+    {error && <p role="alert">{error}{status && " · 마지막으로 조회한 수치를 표시합니다."}</p>}
     {loading && (!status || !live.enabled) && <p role="status">{status ? "GPU 상태를 다시 조회하고 있습니다. 현재 수치는 마지막 조회 결과입니다." : "GPU 상태를 조회하고 있습니다."}</p>}
     {status && <>
       {vramMismatch && <p role="status">VRAM 사용량이 총량보다 커서 사용률을 계산할 수 없습니다. 다시 조회해 주세요.</p>}
-      <details><summary>메모리{status.vram_total_mib != null && <> · VRAM {memory(status.vram_used_mib)} / {memory(status.vram_total_mib)}{vramPercent && ` · ${vramPercent}`}</>}</summary>
-        {domains.length===0 && <p>측정된 메모리 정보 없음</p>}
-        {domains.map(domain=><p key={domain}>{domain.toUpperCase()} · 사용 {memory(status[domain+"_used_mib"])} · 여유 {memory(status[domain+"_free_mib"])} · 총 {memory(status[domain+"_total_mib"])}</p>)}
-      </details>
-      <details><summary>프로세스 · {processes ? `${processes.length}개` : "확인 불가"}</summary>
+      <section aria-labelledby="gpu-processes"><h3 id="gpu-processes">프로세스 · {processes ? `${processes.length}개` : "확인 불가"}</h3>
         {!processes && <p>프로세스 목록을 제공받지 못했습니다. 다시 조회해 주세요.</p>}
         {processes?.length===0 && <p>조회된 프로세스 없음</p>}
-        {processes?.map((process,index)=><details key={process.pid ?? process.id ?? index}>
-          <summary>{process.command || "식별되지 않은 GPU 프로세스"} · PID {process.pid ?? "?"} · 연산 유닛 점유율 {process.cu_occupancy_percent == null ? "미측정" : process.cu_occupancy_percent+"%"}</summary>
+        {rankedProcesses?.map((process,index)=><details key={process.pid ?? process.id ?? index}>
+          <summary>{process.command || "식별되지 않은 GPU 프로세스"} · PID {process.pid ?? "?"}<br/>VRAM {gib(process.vram_memory_mib)} · 연산 유닛 점유율 {process.cu_occupancy_percent == null ? "미측정" : process.cu_occupancy_percent+"%"}</summary>
           {process.gpu_parent_pid && <p>부모 PID {process.gpu_parent_pid}</p>}
           <p>VRAM {memory(process.vram_memory_mib)} · GTT {memory(process.gtt_memory_mib)}</p>
           {process.id && <><p>프로세스 명령에서 추정한 작업 ID</p><JobIdentifier id={process.id} compact/>{processJobLink(process) && <p><a href={processJobLink(process)}>생성기 작업 진행 상세 보기</a></p>}</>}
         </details>)}
+      </section>
+      <details><summary>메모리 상세</summary>
+        {domains.length===0 && <p>측정된 메모리 정보 없음</p>}
+        {domains.map(domain=><p key={domain}>{domain.toUpperCase()} · 사용 {memory(status[domain+"_used_mib"])} · 여유 {memory(status[domain+"_free_mib"])} · 총 {memory(status[domain+"_total_mib"])}</p>)}
       </details>
     </>}
   </section>;

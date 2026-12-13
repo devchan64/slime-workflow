@@ -86,7 +86,6 @@ article {position:relative;}
 
 #gpu-panel summary,.gpu-handoff-disclosure > summary {word-break:keep-all;}
 #gpu-panel details,.gpu-handoff-disclosure {min-inline-size:0;margin-block:8px;}
-#gpu-panel details > details {margin-inline:12px;}
 #gpu-panel .gpu-refresh {display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
 #gpu-panel .live-refresh {gap:8px;min-height:var(--control-height);max-width:100%;margin:0;word-break:keep-all;overflow-wrap:anywhere}
 #gpu-panel .live-refresh input {flex:none;width:18px;height:18px;margin:0;padding:0;accent-color:var(--accent)}
@@ -290,8 +289,8 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .fun-drawer-body {overflow:auto;min-height:0;padding:1rem}.fun-drawer .fun-embedded {display:block}.fun-drawer .fun-embedded > * {margin-bottom:.8rem}
 .fun-drawer .fun-embedded form {display:block;width:100%;padding:0;margin:0 0 .8rem}.fun-drawer fieldset {min-width:0;border:1px solid var(--line);border-radius:.7rem;padding:.8rem}
 .fun-drawer label {display:grid;gap:.3rem;margin:.65rem 0;color:var(--muted);font-size:.9rem}.fun-drawer :is(input,textarea,select,video,img) {max-width:100%;min-width:0}.fun-drawer input:not([type=file]):not([type=checkbox]):not([type=radio]),.fun-drawer textarea,.fun-drawer select {width:100%}
-.fun-drawer label:has(> input[type=checkbox]),.conversation-kimodo-form label:has(> input[type=checkbox]) {display:flex;align-items:center;gap:.45rem}
-.fun-drawer label > input[type=checkbox],.conversation-kimodo-form label > input[type=checkbox] {width:auto;flex:none;margin:0}
+:is(.fun-drawer,.conversation-kimodo-form,.map-cell-inspect-form,.map-cell-editor) label:has(> input[type=checkbox]) {display:flex;align-items:center;gap:8px;min-height:var(--control-height)}
+:is(.fun-drawer,.conversation-kimodo-form,.map-cell-inspect-form,.map-cell-editor) label > input[type=checkbox] {width:auto;flex:none;margin:0}
 .fun-drawer .live-refresh {display:flex;align-items:center;gap:.4rem}.fun-drawer .live-refresh input {width:auto;flex:none}
 .fun-drawer button {margin:.2rem .25rem .2rem 0}.fun-drawer legend {padding:0 .3rem}.fun-drawer p {line-height:1.5;overflow-wrap:anywhere}
 .hermes-chat .fun-drawer .session-queue {max-height:none;overflow:visible;border:0;padding:0}
@@ -639,7 +638,14 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .action-value-pair output {white-space:nowrap;font-variant-numeric:tabular-nums;}
 .ui-control-panel {container:control-panel / inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;overflow-wrap:anywhere}
 .ui-control-panel :is(select,button) {max-width:100%}
-.ratio-input-field {display:grid;gap:8px}
+.ratio-input-field {display:grid;gap:8px;min-width:0}
+.number-control {display:grid;grid-template-columns:minmax(0,1fr) repeat(2,var(--control-height));align-items:stretch;min-width:0;max-width:22rem;background:var(--input-bg);border:1px solid var(--control-line);border-radius:8px}
+.number-control .number-value {display:flex;align-items:center;min-width:0;gap:8px;padding-inline-end:8px;color:var(--muted);white-space:nowrap}
+.number-control .number-value input[type=number] {min-width:0;width:100%;min-height:var(--control-height);margin:0;padding:6px 8px;background:transparent;border:0;border-radius:7px 0 0 7px;font-variant-numeric:tabular-nums}
+.number-control button {width:var(--control-height);min-width:0;margin:0;padding:0;border:0;border-inline-start:1px solid var(--control-line);border-radius:0}
+.number-control button:last-child {border-radius:0 7px 7px 0}
+.number-control :focus-visible {position:relative;z-index:1;outline:2px solid var(--accent);outline-offset:0}
+.number-control:has([aria-invalid=true]) {border-color:var(--danger)}
 .ratio-input-field input[type=number] {appearance:textfield}
 .ratio-input-field input::-webkit-inner-spin-button,
 .ratio-input-field input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0}
@@ -1349,7 +1355,8 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .composer-context-panel .context-threshold select {box-sizing:border-box;width:100%;min-width:0;padding:.5rem .75rem;font:inherit}
 
 :root {--control-height:44px}
-:where(button,select:not([multiple]):not([size])),select[size="1"] {min-height:var(--control-height)}
+:where(button,select:not([multiple]):not([size]),input[type="number"],details > summary),select[size="1"] {min-height:var(--control-height)}
+:where(details > summary) {align-content:center;cursor:pointer}
 /* 한 줄 입력은 버튼과 같은 최소 높이를 사용한다. 여러 줄·특수 입력은 자체 크기를 유지한다. */
 :where(.generator-page-common,.fun-control-page) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="color"]) {box-sizing:border-box;min-height:var(--control-height)}
 
@@ -1394,9 +1401,9 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .history-cleanup button:not(:disabled) {color:var(--text, var(--ink))}
 
 /* 스프라이트 편집 단계와 작업 영역 */
-.sprite-editor-page .sprite-intro {max-width:70rem;line-height:1.6;margin:.25rem 0 .75rem}
+.sprite-editor-page .sprite-intro {word-break:keep-all;overflow-wrap:anywhere;max-width:70rem;line-height:1.6;margin:.25rem 0 .75rem}
 .sprite-editor-page .sprite-search-results {width:100%;margin-block:.75rem}
-.sprite-editor-page .sprite-search-results > summary {cursor:pointer;min-height:var(--control-height,44px);display:list-item;padding-block:.65rem;box-sizing:border-box;font-weight:600}
+.sprite-editor-page .sprite-search-results > summary {display:list-item;padding-block:.65rem;box-sizing:border-box;font-weight:600}
 .sprite-editor-page .sprite-sheet-view {margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line)}
 .sprite-editor-page .sprite-sheet-view > h2 {margin-bottom:.25rem}
 .sprite-editor-page .sprite-source-path {overflow-wrap:anywhere;opacity:.8;margin:.25rem 0 1rem}

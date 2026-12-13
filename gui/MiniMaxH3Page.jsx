@@ -36,7 +36,7 @@ export default function MiniMaxH3Page(props={}){
 
 function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
   const {steps,turbo,setSteps,changeTurboMode,restoreSteps}=useMiniMaxSteps(4);
-  const stepHelpId=useId(),motionHelpId=useId();
+  const stepHelpId=useId();
   const inputLockId=useId();
   const session=embeddedSession || new URLSearchParams(location.search).get("session") || "";
   const [proposalScope,setProposalScope]=useState(null);
@@ -160,10 +160,8 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
       <div className="minimax-turbo-setting"><label><input type="checkbox" checked={turbo} onChange={event=>{changeTurboMode(event.target.checked);}}/> Turbo LoRA 사용</label></div>
       <label>스텝{turbo ? <select value={steps} onChange={event=>setSteps(Number(event.target.value))}><option value={4}>4</option><option value={5}>5</option><option value={7}>7</option><option value={8}>8</option><option value={9}>9</option></select> : <input type="number" min="2" max="51" step="1" value={steps} onChange={event=>setSteps(event.target.value==="" ? "" : Number(event.target.value))} aria-invalid={invalidSteps} aria-describedby={stepHelpId}/>}</label></div><p id={stepHelpId} className="generator-group-help">{turbo ? "스텝은 Diffusers 인자값입니다. 실제 모델 평가는 이 값보다 1회 적습니다. 5·7·9는 기존 4·6·8회 평가 이력 복원용입니다." : "Turbo 미사용은 2~51의 정수를 입력합니다. 실제 성능과 품질은 검증이 필요합니다."}</p>
       <div className="generator-settings-grid minimax-motion-grid"><label>동작 LoRA<select value={motionLora} onChange={event=>setMotionLora(event.target.value)}>{Object.entries(motionLoraNames).map(([value,label])=><option value={value} key={value}>{label}</option>)}</select></label>
-      {motionLora!=="none" && <RatioField label="동작 LoRA 강도" positive value={motionWeight} invalid={invalidMotion} description={motionHelpId}
-        onChange={value=>{setMotionWeight(value==="" ? "" : Number(value));}}>
-        <small id={motionHelpId}>0 초과 1 이하로 입력하세요. 방향키와 증감 버튼은 0.01씩 조정합니다.</small>
-      </RatioField>}</div>
+      {motionLora!=="none" && <RatioField label="동작 LoRA 강도" positive value={motionWeight} invalid={invalidMotion}
+        onChange={value=>{setMotionWeight(value==="" ? "" : Number(value));}}/>}</div>
       {motionLora!=="none" && <p className="generator-group-help">동작 LoRA 적용은 실험 기능입니다. Turbo와 조합한 품질과 GPU 실행은 별도 검증이 필요합니다.</p>}
       <SeedInput value={seed} max={2147483647} error={invalidSeed ? "0~2147483647의 정수를 입력하세요." : ""} onChange={value=>setSeed(value===""?"":Number(value))}/>
       <p>모델 카드의 출력 범위는 4~15초이며, 현재 Diffusers 파이프라인은 5~15초와 프레임 정렬을 적용합니다. 선택 가능한 길이는 약 5.17~14.38초입니다.</p><p>{width}×{height} · 24fps. 긴 영상은 GPU 메모리와 실행 시간이 더 필요하며 검증 전 실험 설정입니다. 480p 생성과 동작 품질은 별도 확인이 필요합니다.</p>

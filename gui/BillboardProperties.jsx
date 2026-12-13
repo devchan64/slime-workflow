@@ -55,15 +55,13 @@ export function BillboardReviewSummary({result}){
 }
 
 export function BillboardNumericField({property,tileAnchor,shadowVersion,label,value,required,error,onChange}){
-  const helpId=useId();
   const limits=billboardNumberInput(property,{tileAnchor,shadowVersion});
   if(limits.step==="any" && limits.min!==undefined){
     const increment=property.startsWith("shadow") ? 0.05 : property==="displayHeight" ? 1 : 0.1;
     const unit=property==="displayHeight" ? "px" : property.startsWith("shadowOffset") ? "타일" : property.startsWith("shadowScale") ? "배" : "";
     return <DecimalStepField label={label} value={value ?? ""} min={limits.min} max={limits.max}
-      increment={increment} required={Boolean(required)} onChange={onChange}
-      invalid={Boolean(error)} description={[helpId,error?.[0]].filter(Boolean).join(" ")}>
-      <small id={helpId}>{limits.min}~{limits.max}{unit} · {increment}{unit}씩 조정</small>
+      increment={increment} unit={unit} required={Boolean(required)} onChange={onChange}
+      invalid={Boolean(error)} description={error?.[0]}>
       {error && <span id={error[0]}>{error[1]}</span>}
     </DecimalStepField>;
   }

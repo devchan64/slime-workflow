@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
-from starlette.responses import Response, RedirectResponse, JSONResponse
+from starlette.responses import Response, RedirectResponse, JSONResponse, PlainTextResponse
 
 LEGACY_MANAGEMENT_PATHS = {'/image-generation-21/': 'qwen-21-generator', '/image-generation-21-circular/': 'qwen-21-circular-generator', '/vegetation-generator/': 'vegetation-generator', '/prop-generator/': 'prop-generator', '/billboard-generator/': 'billboard-generator', '/building-generator/': 'building-generator', '/writer-agent/': 'writer-agent'}
 GENERATOR_PAGE_PACKAGES = {'mannequin-generator': 'mannequin-generator', 'character-generator': 'character-generator', 'qwen-21-generator': 'qwen-21', 'qwen-21-circular-generator': 'qwen-21-circular', 'expression-generator': 'expression', 'vegetation-generator': 'vegetation-generator', 'prop-generator': 'prop-generator', 'billboard-generator': 'billboard-generator', 'building-generator': 'billboard-generator'}
@@ -105,7 +105,7 @@ def build_management_application(current_handler_class, current_root_path, curre
                     kind = next((row['kind'] for row in records if row['id'] == current_query_values['map'][0]), None)
             surface = {'battle': 'battlefield', 'town': 'town-map', 'field': 'field-map'}.get(kind or 'field')
             if surface is None:
-                return await Response('지원하지 않는 지도 종류입니다.', status_code=400)(current_request_scope, current_receive_call, current_send_call)
+                return await PlainTextResponse('지원하지 않는 지도 종류입니다.', status_code=400)(current_request_scope, current_receive_call, current_send_call)
             query = current_request_scope.get('query_string', b'').decode()
             target = '/management/assistant/' + surface + '/' + ('?' + query if query else '')
             return await RedirectResponse(target)(current_request_scope, current_receive_call, current_send_call)
@@ -159,7 +159,7 @@ def build_management_application(current_handler_class, current_root_path, curre
         if current_request_path.startswith(history_path + '/'):
             return await Response(status_code=404)(current_request_scope, current_receive_call, current_send_call)
         if current_request_path.rstrip('/') == '/management/frame/character-review' or current_request_path.startswith('/management/frame/character-review/') or 'character-review' in current_query_values.get('tool', []):
-            return await Response('캐릭터 표현 검수 페이지는 폐기되었습니다.', status_code=410)(current_request_scope, current_receive_call, current_send_call)
+            return await PlainTextResponse('캐릭터 표현 검수 페이지는 폐기되었습니다.', status_code=410)(current_request_scope, current_receive_call, current_send_call)
         if current_request_scope.get('method') == 'GET' and current_request_path.rstrip('/') == '/management':
             from workflow.common.management_catalog import REACT_REVIEW_PATHS
             tool = current_query_values.get('tool', [''])[0]
@@ -176,7 +176,7 @@ def build_management_application(current_handler_class, current_root_path, curre
             current_retired_response = Response('스프라이트 정규화 편집기 v2는 폐기되었습니다.', status_code=410)
             return await current_retired_response(current_request_scope, current_receive_call, current_send_call)
         if current_request_path.rstrip('/') in ('/wan22-animate', '/wan22-animate-generator') or current_request_path.startswith(('/wan22-animate/', '/wan22-animate-generator/', '/management/frame/wan22-animate-generator')) or 'wan22-animate-generator' in current_query_values.get('tool', []):
-            return await Response('Wan2.2 Animate 생성기·모델·결과는 폐기되었습니다.', status_code=410, media_type='text/plain')(current_request_scope, current_receive_call, current_send_call)
+            return await PlainTextResponse('Wan2.2 Animate 생성기·모델·결과는 폐기되었습니다.', status_code=410)(current_request_scope, current_receive_call, current_send_call)
         if current_request_path.rstrip('/') == '/hy-motion-generator' or current_request_path.startswith(('/hy-motion-generator/', '/management/frame/hy-motion-generator')) or 'hy-motion-generator' in current_query_values.get('tool', []):
             current_retired_response = Response('HY-Motion 생성기와 결과는 폐기되었습니다. Kimodo를 사용하세요.', status_code=410)
             return await current_retired_response(current_request_scope, current_receive_call, current_send_call)
@@ -228,7 +228,7 @@ def build_management_application(current_handler_class, current_root_path, curre
                         response = Response(native_game_review_document(title), media_type='text/html')
                         return await response(current_request_scope, current_receive_call, current_send_call)
                 if not menu:
-                    return await Response('게시된 게임 검수 문서를 찾을 수 없습니다.', status_code=404)(current_request_scope, current_receive_call, current_send_call)
+                    return await PlainTextResponse('게시된 게임 검수 문서를 찾을 수 없습니다.', status_code=404)(current_request_scope, current_receive_call, current_send_call)
         if current_request_scope.get('method') in ('GET', 'HEAD') and current_request_path.rstrip('/') == '/management':
             from urllib.parse import urlencode
             from workflow.common.management_catalog import LEGACY_PAGE_IDENTIFIER_VALUES, load_manager_page_records, resolve_management_page_path
@@ -238,7 +238,7 @@ def build_management_application(current_handler_class, current_root_path, curre
             selected = next((row for row in records if row['id'] == identifier), None)
             target = resolve_management_page_path(selected) if selected else None
             if identifier and not target:
-                return await Response('등록된 관리 도구를 찾을 수 없습니다.', status_code=404)(current_request_scope, current_receive_call, current_send_call)
+                return await PlainTextResponse('등록된 관리 도구를 찾을 수 없습니다.', status_code=404)(current_request_scope, current_receive_call, current_send_call)
             destination = urlsplit(target or '/management/frame/hermes-agent/')
             parameters = parse_qs(destination.query, keep_blank_values=True)
             for key, values in current_query_values.items():
@@ -247,7 +247,7 @@ def build_management_application(current_handler_class, current_root_path, curre
             query = urlencode(parameters, doseq=True)
             return await RedirectResponse(destination.path + ('?' + query if query else ''))(current_request_scope, current_receive_call, current_send_call)
         if current_request_path.rstrip('/') == '/management/frame/static-review' or current_request_path.startswith('/management/frame/static-review/'):
-            return await Response('등록된 검수 화면을 찾을 수 없습니다.', status_code=404)(current_request_scope, current_receive_call, current_send_call)
+            return await PlainTextResponse('등록된 검수 화면을 찾을 수 없습니다.', status_code=404)(current_request_scope, current_receive_call, current_send_call)
         if current_request_path in LEGACY_MANAGEMENT_PATHS:
             current_redirect_value = RedirectResponse('/management/frame/' + LEGACY_MANAGEMENT_PATHS[current_request_path] + '/?' + current_request_scope.get('query_string', b'').decode())
             return await current_redirect_value(current_request_scope, current_receive_call, current_send_call)

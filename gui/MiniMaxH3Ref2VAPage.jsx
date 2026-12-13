@@ -43,7 +43,7 @@ export default function MiniMaxH3Ref2VAPage(props={}){
 
 function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}={}){
   const {steps,turbo,setSteps,changeTurboMode,restoreSteps}=useMiniMaxSteps(8);
-  const stepHelpId=useId(),motionHelpId=useId();
+  const stepHelpId=useId();
   const inputLockId=useId(),videoHelpId=useId(),videoErrorId=useId();
   const session=embeddedSession || new URLSearchParams(location.search).get("session") || "";
   const [resolution,setResolution]=useState(outputResolutions[0]),[textEncoderOffload,setTextEncoderOffload]=useState(false);
@@ -159,10 +159,8 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
       <label>스텝{turbo ? <select value={steps} onChange={event=>{editVersion.current++;setSteps(Number(event.target.value));}}><option value={4}>4</option><option value={5}>5</option><option value={7}>7</option><option value={8}>8 · 권장</option><option value={9}>9</option></select> : <input type="number" min="2" max="51" step="1" value={steps} aria-invalid={invalidSteps} aria-describedby={stepHelpId} onChange={event=>{editVersion.current++;setSteps(event.target.value==="" ? "" : Number(event.target.value));}}/>}</label><p id={stepHelpId}>{turbo ? "스텝은 Diffusers 인자값이며 실제 모델 평가는 1회 적습니다. 5·7·9는 기존 이력 복원용입니다. 설치된 Turbo LoRA의 권장값은 8스텝입니다." : "Turbo 미사용은 2~51의 정수를 입력합니다. GPU 실행과 품질은 검증 전입니다."}</p>
       <label><input type="checkbox" checked={textEncoderOffload} onChange={event=>{editVersion.current++;setTextEncoderOffload(event.target.checked);}}/> 인코딩 후 텍스트 인코더 해제 · 실험</label><p>텍스트 인코딩 후 인코더를 메모리에서 해제합니다. GPU 여유 확보 및 전체 생성은 검증이 필요합니다.</p>
       <label><input type="checkbox" checked={motionRepair} onChange={event=>{editVersion.current++;setMotionRepair(event.target.checked);}}/> Motion Repair V2 사용</label>
-      {motionRepair && <><RatioField label="Motion Repair 강도" positive value={motionWeight} invalid={invalidMotion} description={motionHelpId}
-        onChange={value=>{editVersion.current++;setMotionWeight(value==="" ? "" : Number(value));}}>
-        <small id={motionHelpId}>0 초과 1 이하로 입력하세요. 방향키와 증감 버튼은 0.01씩 조정합니다.</small>
-      </RatioField><label><input type="checkbox" checked={motionTrigger} onChange={event=>{editVersion.current++;setMotionTrigger(event.target.checked);}}/> 트리거 bunny_crisp_motion 추가</label><p>트리거는 선택 사항이며 최종 프롬프트에 한 번 추가됩니다. 참조 영상 동작의 연결을 보정하는 실험 설정입니다. 선택한 Turbo 설정과 함께 적용하며 결과와 원본 동작의 일치 여부는 직접 확인해야 합니다.</p></>}
+      {motionRepair && <><RatioField label="Motion Repair 강도" positive value={motionWeight} invalid={invalidMotion}
+        onChange={value=>{editVersion.current++;setMotionWeight(value==="" ? "" : Number(value));}}/><label><input type="checkbox" checked={motionTrigger} onChange={event=>{editVersion.current++;setMotionTrigger(event.target.checked);}}/> 트리거 bunny_crisp_motion 추가</label><p>트리거는 선택 사항이며 최종 프롬프트에 한 번 추가됩니다. 참조 영상 동작의 연결을 보정하는 실험 설정입니다. 선택한 Turbo 설정과 함께 적용하며 결과와 원본 동작의 일치 여부는 직접 확인해야 합니다.</p></>}
       <SeedInput value={seed} max={2147483647} error={invalidSeed ? '0~2147483647의 정수를 입력하세요.' : ''} onChange={value=>{editVersion.current++;setSeed(value===''?'':Number(value));}}/>
       <label>출력 해상도<select value={resolution} onChange={event=>{editVersion.current++;setResolution(event.target.value);}}>{outputResolutions.map(size=><option key={size} value={size}>{size.replace('x',' × ')}{['512x512','1024x1024'].includes(size) ? '' : ' · 실험'}</option>)}</select></label>
       <p>출력 {width}×{height} · 24fps · 124~345프레임(17n+5). 원본 영상이 출력보다 길면 잘리며, 짧으면 그 이후는 참조 영상이 없습니다. 원본 오디오는 유지되지 않습니다.</p>

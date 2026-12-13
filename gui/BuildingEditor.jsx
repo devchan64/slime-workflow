@@ -22,11 +22,11 @@ const fields=[
   ["anchorX","앵커 X",0,16,0.01],["anchorY","앵커 Y",0,16,0.01],
   ["displayWidthAdjustment","가로 크기 보정 (px)",-2048,2048,1],
   ["displayHeightAdjustment","세로 크기 보정 (px)",-2048,2048,1],
-  ["shadowOffsetColumn","그림자 열 이동 (타일)",-4,4,0.1],["shadowOffsetRow","그림자 행 이동 (타일)",-4,4,0.1],
+  ["shadowOffsetColumn","그림자 열 이동",-4,4,0.1],["shadowOffsetRow","그림자 행 이동",-4,4,0.1],
   ["shadowScaleX","그림자 열 배율",0.1,4,0.1],["shadowScaleY","그림자 행 배율",0.1,4,0.1],
 ];
 
-const propertyLabels={...Object.fromEntries(fields.map(([key,label])=>[key,label])),shadowShape:"그림자 형태"};
+const propertyLabels={...Object.fromEntries(fields.map(([key,label])=>[key,label])),shadowOffsetColumn:"그림자 열 이동 (타일)",shadowOffsetRow:"그림자 행 이동 (타일)",shadowShape:"그림자 형태"};
 function displayProperty(key,value){
   if(key==="shadowShape")return {circle:"원형",rectangle:"사각형"}[value] ?? value;
   return value==null || value==="" ? "미입력" : String(value);
@@ -171,6 +171,7 @@ export function BuildingProperties({building,generation,busy,disabledReason,setB
       const message=fieldIssues[key] && <small id={`${fieldErrorId}-${key}`}>{minimum}~{max}{step===1 ? "의 정수" : " 사이"}로 입력하세요.</small>;
       if(step!==1)return <DecimalStepField key={key} label={label} value={values[key]} onChange={onChange}
         inputRef={key==="anchorX" ? firstField : undefined} min={minimum} max={max} increment={step}
+        unit={key.startsWith("shadowOffset") ? "타일" : key.startsWith("shadowScale") ? "배" : ""}
         invalid={invalid} description={description}>{message}</DecimalStepField>;
       return <div key={key}><label>{label}<input type="number" required min={minimum} max={max} step={step}
         value={values[key]} aria-invalid={invalid || undefined} aria-describedby={description}

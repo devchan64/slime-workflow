@@ -233,7 +233,7 @@ export function Alignment({detail,onDirtyChange,onBusyChange,onUncertain,onSaved
     setValues(previous=>({...previous,alpha:value}));
   }
   return <form className="effect-alignment-form" onSubmit={save}><fieldset disabled={busy} aria-busy={busy} aria-describedby={[inputError && inputErrorId,busy && busyHelpId].filter(Boolean).join(" ") || undefined}><legend>공용 이펙트 정렬</legend>
-    <p id={coordinatesHelpId}>좌표는 0부터 1까지의 비율이며 방향키나 증감 버튼으로 0.01씩 조정합니다. 왼쪽은 오른쪽보다, 위쪽은 아래쪽보다 작아야 합니다.</p>
+    <p id={coordinatesHelpId}>좌표는 비율로 입력합니다. 왼쪽은 오른쪽보다, 위쪽은 아래쪽보다 작아야 합니다.</p>
     {inputError && <p ref={inputErrorRef} tabIndex={-1} id={inputErrorId} role="alert">{inputError.message}</p>}
     <fieldset className="effect-rectangle"><legend>대상 영역</legend>{rectangle("target")}</fieldset>
     <RatioField label="불투명도" value={values.alpha} onChange={changeAlpha} invalid={alphaInvalid} description={alphaInvalid ? alphaErrorId : undefined}>
