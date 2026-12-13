@@ -31,7 +31,7 @@ def validate_request(payload):
         raise ValueError('지원하지 않는 실행 엔진입니다.')
     if engine == 'lightx2v' and payload.get('layers', 4) != 4:
         raise ValueError('LightX2V 공식 설정은 4레이어입니다.')
-    steps = payload.get('steps', 50 if engine == 'lightx2v' else 10)
+    steps = payload.get('steps', 50 if engine == 'lightx2v' else 20)
     if type(steps) is not int or steps not in (10, 20, 50) or (engine == 'lightx2v' and steps != 50):
         raise ValueError('Diffusers는 10, 20 또는 50스텝, LightX2V는 50스텝을 사용합니다.')
     images = payload.get('images')

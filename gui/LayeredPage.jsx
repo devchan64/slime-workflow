@@ -125,7 +125,7 @@ function LayerInput({inputBox}){
   const [restoring,setRestoring]=useState(()=>new URLSearchParams(location.search).has("restore"));
   const submitLock=useRef(false),reviewButton=useRef(null),reviewBox=useRef(null);
   const [mergeEdges,setMergeEdges]=useState(true);
-  const [steps,setSteps]=useState(10);
+  const [steps,setSteps]=useState(20);
   const effectiveSteps=engine==="diffusers" ? steps : 50;
   const count=engine==="lightx2v" ? 4 : layers;
   const seedValid=seed.trim()!=="" && Number.isInteger(Number(seed)) && Number(seed)>=0 && Number(seed)<=2147483647;
@@ -177,7 +177,7 @@ function LayerInput({inputBox}){
         <div className="generator-settings-grid layered-settings">
           <label>실행 엔진<select value={engine} onChange={e=>setEngine(e.target.value)}><option value="diffusers">Diffusers</option><option value="lightx2v">LightX2V · 실험</option></select></label>
           {engine==="lightx2v" ? <p>공식 설정 · 레이어 4개 · ROCm 추론 미검증</p> : <label>레이어 수<select value={layers} onChange={e=>setLayers(Number(e.target.value))}>{[2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>}
-          {engine==="diffusers" && <label>추론 스텝<select value={steps} onChange={e=>setSteps(Number(e.target.value))}><option value={10}>10스텝 · 기본</option><option value={20}>20스텝</option><option value={50}>50스텝</option></select></label>}
+          {engine==="diffusers" && <label>추론 스텝<select value={steps} onChange={e=>setSteps(Number(e.target.value))}><option value={10}>10스텝</option><option value={20}>20스텝 · 기본</option><option value={50}>50스텝</option></select></label>}
         </div>
         <p>640×640 추론 · {effectiveSteps}스텝 · 결과는 원본 크기로 저장</p>
         <label><input type="checkbox" checked={mergeEdges} onChange={e=>setMergeEdges(e.target.checked)}/> 전신 경계 병합본 추가</label>
