@@ -299,8 +299,10 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .session-job-list {display:grid;gap:.6rem;margin:.8rem 0}.session-job {min-width:0;padding:.75rem;border:1px solid var(--line);border-radius:.7rem;background:var(--surface)}
 .session-job-heading {display:flex;justify-content:space-between;align-items:start;gap:.5rem}.session-job-heading strong {min-width:0;overflow-wrap:anywhere}.session-job-heading > span:not(.job-identifier) {flex-shrink:0;padding:.1rem .5rem;border:1px solid var(--line);border-radius:999px;font-size:.75rem}
 .session-job p {margin:.4rem 0;font-size:.85rem;overflow-wrap:anywhere}.session-job small {color:var(--muted);overflow-wrap:anywhere}.session-job-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin-top:.6rem}.session-job-actions:empty {display:none}.session-job-actions a {font-size:.85rem}
-.tool-drawer-content > label {display:grid;gap:.35rem;margin:0 0 .8rem;color:var(--muted);font-size:.9rem}
+.tool-drawer-content > label,.tool-search-label {display:grid;gap:.35rem;margin:0 0 .8rem;color:var(--muted);font-size:.9rem}
 .tool-drawer-content > label select,.tool-drawer-content > input {width:100%;min-width:0;padding:.55rem .7rem}
+.tool-drawer-content > [role="alert"] {display:grid;justify-items:start;gap:8px}
+.tool-drawer-content > [role="alert"] > :is(p,button) {margin:0}
 .tool-drawer-content > p {margin:.65rem 0;color:var(--muted);font-size:.85rem}
 .hermes-chat .tool-drawer-content [cmdk-input] {margin:.3rem 0 .7rem}
 .hermes-chat .tool-drawer-content [cmdk-list] {max-height:none;overflow:visible}

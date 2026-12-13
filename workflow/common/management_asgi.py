@@ -1041,6 +1041,24 @@ def build_management_application(current_handler_class, current_root_path, curre
             return Response(status_code=404)
         return FileResponse(path, media_type='image/png')
 
+    @current_root_application.get('/management/assistant/layered-preview/{job}/{attempt}')
+    def layered_preview(job: str, attempt: str):
+        import re
+        from PIL import Image
+        from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
+        from workflow.generators.qwen_image_layered.assets import JOBS
+        from workflow.generators.qwen_image_layered.preview import history_preview
+        if not validate_service_job_identifier('qwen-image-layered', job) or not re.fullmatch('[a-f0-9]{32}', attempt):
+            return Response(status_code=404)
+        directory = JOBS / job / 'attempts' / attempt
+        if directory.resolve() != JOBS.resolve() / job / 'attempts' / attempt:
+            return Response(status_code=404)
+        try:
+            png = history_preview(directory)
+        except (KeyError, TypeError, ValueError, OSError, Image.DecompressionBombError):
+            return Response(status_code=404, headers={'Cache-Control': 'no-store'})
+        return Response(png, media_type='image/png', headers={'Cache-Control': 'private, max-age=86400'})
+
     @current_root_application.get('/management/assistant/layered-input/{job}')
     def layered_input(job: str):
         import base64

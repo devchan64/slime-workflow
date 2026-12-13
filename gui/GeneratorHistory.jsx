@@ -22,18 +22,22 @@ const fluxServices=new Set(["minimax-h3-image","flux-image","flux-character","fl
 const videoServices=new Set(["wan22-fun-control","wan22-vace","wan22-i2v","minimax-h3-i2v","minimax-h3-ref2va","wan21-t2v","wan21-i2v","wan22-animate2","dwpose","kimodo"]);
 export function HistoryImage({service,record,summary,unavailable,revision=0}) {
 
-  const flux=fluxServices.has(service), video=videoServices.has(service);
-  if(!flux && !video)return null;
+  const flux=fluxServices.has(service), layered=service==="qwen-image-layered";
+  const hasAttempt=videoServices.has(service) || layered;
+  if(!flux && !hasAttempt)return null;
+  if(layered && record.recorded_status!=="completed")return null;
   if(!summary)return <span className="history-card-image-placeholder">{unavailable || !/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(record.id) ? "이미지 확인 불가" : "이미지 확인 중"}</span>;
-  if((flux && typeof summary.image_available!=="boolean") || (video && (!Object.hasOwn(summary,"image_attempt") || (summary.image_attempt!==null && (typeof summary.image_attempt!=="string" || !/^[a-f0-9]{32}$/.test(summary.image_attempt))))))return <span className="history-card-image-placeholder">이미지 확인 불가</span>;
+  if((flux && typeof summary.image_available!=="boolean") || (hasAttempt && (!Object.hasOwn(summary,"image_attempt") || (summary.image_attempt!==null && (typeof summary.image_attempt!=="string" || !/^[a-f0-9]{32}$/.test(summary.image_attempt))))))return <span className="history-card-image-placeholder">이미지 확인 불가</span>;
   const attempt=typeof summary.image_attempt==="string" && /^[a-f0-9]{32}$/.test(summary.image_attempt) ? summary.image_attempt : "";
-  if((flux && !summary.image_available) || (video && !attempt))return <span className="history-card-image-placeholder">{["queued","running"].includes(record.recorded_status) ? "결과 준비 중" : "이미지 없음"}</span>;
-  const src=flux ? `/${service}${service === "minimax-h3-image" ? "" : "-generator"}/jobs/${encodeURIComponent(record.id)}/result.png` : `/${service}/jobs/${encodeURIComponent(record.id)}/attempts/${attempt}/output-000.png`;
+  if((flux && !summary.image_available) || (hasAttempt && !attempt))return <span className="history-card-image-placeholder">{["queued","running"].includes(record.recorded_status) ? "결과 준비 중" : "이미지 없음"}</span>;
+  let src;
+  if(layered)src=`/management/assistant/layered-preview/${encodeURIComponent(record.id)}/${attempt}`;
+  else src=flux ? `/${service}${service === "minimax-h3-image" ? "" : "-generator"}/jobs/${encodeURIComponent(record.id)}/result.png` : `/${service}/jobs/${encodeURIComponent(record.id)}/attempts/${attempt}/output-000.png`;
   const retrySrc=imageRetryUrl(src,revision);
-  return <HistoryThumbnail key={retrySrc} src={retrySrc}/>;
+  return <HistoryThumbnail key={retrySrc} src={retrySrc} alt={layered ? "분리 레이어 합성 미리보기" : "생성 결과 미리보기"}/>;
 }
 
-function HistoryThumbnail({src}) {
+function HistoryThumbnail({src,alt}) {
   const [failed,setFailed]=useState(false);
   const image=useRef(null),cancelDeadline=useRef(null),settled=useRef(false);
   useEffect(()=>{
@@ -48,7 +52,7 @@ function HistoryThumbnail({src}) {
     if(error)setFailed("error");
   }
   if(failed)return <span className="history-card-image-placeholder">{failed==="timeout" ? "미리보기 시간 초과" : "미리보기 실패"} · 이력 새로고침</span>;
-  return <img ref={image} className="history-card-image" loading="lazy" decoding="async" src={src} alt="생성 결과 미리보기" onLoad={()=>finish(false)} onError={()=>finish(true)}/>;
+  return <img ref={image} className="history-card-image" loading="lazy" decoding="async" src={src} alt={alt} onLoad={()=>finish(false)} onError={()=>finish(true)}/>;
 }
 
 export function HistoryPagination({page,query,filter,pageSize,hintId,onPage}) {
