@@ -4,7 +4,7 @@ import JobStatus from "./JobStatus.jsx";
 import GalleryPagination from "./GalleryPagination.jsx";
 import GalleryToolbar from "./GalleryToolbar.jsx";
 import GalleryIconButton from "./GalleryIconButton.jsx";
-import GalleryCard,{GalleryLayout} from "./GalleryCard.jsx";
+import GalleryCard,{GalleryDetailButton,GalleryLayout} from "./GalleryCard.jsx";
 import React, {useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import SelectedHistoryDeletion from "./SelectedHistoryDeletion.jsx";
@@ -86,6 +86,9 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
   const detailsRef=useRef(null),selectedRef=useRef(null),resultPanelRef=useRef(null),focusOpenedResult=useRef(false),focusTimer=useRef(null),historyEpoch=useRef(0),mounted=useRef(true);
   const [expanded,setExpanded]=useState(null);
   const [expandedIds,setExpandedIds]=useState(()=>new Set());
+  const bottomDetail = service === "qwen-image-layered";
+  const bottomDetailRef = useRef(null);
+  const detailTriggerRef = useRef(null);
   const manualExpanded=useRef(null);
   const [page,setPage]=useState(null);
   const [query,setQuery]=useState("");
@@ -102,7 +105,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
   const [errorScope,setErrorScope]=useState("");
   const {summaries,summaryVersion,summaryNotice}=useHistorySummaries(service,page);
   useEffect(()=>{
-    if(service!=="qwen-image-layered" || !page)return;
+    if(!bottomDetail || !page)return;
     const ids=page.records.filter(item=>["running","queued"].includes(item.recorded_status)).map(item=>item.id);
     if(!ids.length)return;
     const controller=new AbortController();
@@ -131,7 +134,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
     }
     timer=setTimeout(refreshStatuses,5000);
     return ()=>{clearTimeout(timer);controller.abort();};
-  },[page,service]);
+  },[bottomDetail,page,service]);
   const [resultLookup,setResultLookup]=useState(null);
   const [lookupRevision,retryLookup]=useState(0);
   const lookupRequest=useRef(null),listRequest=useRef(null),inputRequest=useRef(null);
@@ -170,7 +173,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
     if(!resultId)return;
     if(detailsRef.current)detailsRef.current.open=true;
     const visible=page?.records.find(record=>record.id===resultId);
-    if(visible){if(manualExpanded.current===resultId)setSelected(visible);setResultLookup({id:resultId});return;}
+    if(visible){if(bottomDetail || manualExpanded.current===resultId)setSelected(visible);setResultLookup({id:resultId});return;}
     let active=true,timedOut=false;
     const controller=new AbortController();
     const request={id:resultId,cancel:()=>{active=false;controller.abort();}};
@@ -188,7 +191,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
         if(!active)return;
         const match=result.records.find(record=>record.id===resultId);
         if(!match){setResultLookup({id:resultId,error:'이력에서 해당 작업을 찾지 못했습니다. 작업 결과를 직접 확인합니다.'});return;}
-        setPage(result);setQuery(resultId);setFilter(resultId);setPageSize(30);if(manualExpanded.current===resultId)setSelected(match);setJob(null);setResultLookup({id:resultId});
+        setPage(result);setQuery(resultId);setFilter(resultId);setPageSize(30);if(bottomDetail || manualExpanded.current===resultId)setSelected(match);setJob(null);setResultLookup({id:resultId});
       }catch(problem){if(active)setResultLookup({id:resultId,error:'이력 조회 실패 · '+(timedOut?'조회 시간이 초과됐습니다.':requestErrorMessage(problem))+' · 작업 결과를 직접 확인합니다.'});}
       finally{clearTimeout(timeout);if(lookupRequest.current===request)lookupRequest.current=null;}
     })();
@@ -287,6 +290,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
     const search=query.trim();
     return perform(async()=>{
       if(page && search===filter){
+        if(bottomDetail)onCloseResult?.();
         manualExpanded.current=null;
         setExpandedIds(new Set());
         setExpanded(null);
@@ -301,6 +305,64 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
     historyEpoch.current++;
     cancelInput();
     event.currentTarget.querySelectorAll('video,audio').forEach(media=>media.pause());
+  }
+  function toggleCardDetail(record) {
+    const closing = expandedIds.has(record.id);
+    setExpandedIds(current => {
+      const next = new Set(current);
+      if (closing) next.delete(record.id);
+      else next.add(record.id);
+      return next;
+    });
+    if (closing) {
+      if (job?.id === record.id) {
+        cancelInput();
+        setJob(null);
+      }
+      if (selected?.id === record.id) setSelected(null);
+      return;
+    }
+    setSelected(record);
+    if (errorScope === "input") setError("");
+    if (!renderResult && inspectResult) perform(() => showResult(record.id));
+  }
+  function openBottomDetail(record, trigger) {
+    detailTriggerRef.current = trigger;
+    cancelInput();
+    if (selected?.id !== record.id) setJob(null);
+    setError("");
+    setSelected(record);
+    openResult?.(record.id);
+    requestAnimationFrame(() => {
+      bottomDetailRef.current?.focus({preventScroll:true});
+      bottomDetailRef.current?.scrollIntoView({block:"start"});
+    });
+  }
+  function returnToHistory() {
+    cancelInput();
+    setSelected(null);
+    setJob(null);
+    onCloseResult?.();
+    requestAnimationFrame(() => {
+      const trigger = detailTriggerRef.current;
+      (trigger?.isConnected ? trigger : searchRef.current)?.focus();
+    });
+  }
+  function renderDetail(record, visible) {
+    return (<section ref={bottomDetail ? bottomDetailRef : undefined} tabIndex={bottomDetail ? -1 : undefined} hidden={!visible} id={`${resultPanelId}-${record.id}`} className="generator-history-selection" aria-label={"선택 이력 · "+record.id}>{visible && <>
+            {bottomDetail && <header className="history-detail-heading"><h3>작업 상세 <code>{record.id}</code></h3><button type="button" onClick={returnToHistory}>이력 목록으로</button></header>}
+            <div className="generator-history-actions">
+              {showInputs && <button className="history-action-input" type="button" aria-expanded={job?.id===record.id} onClick={()=>{if(job?.id===record.id){setJob(null);return;}perform(()=>showInput(record.id),"input");}}>{job?.id===record.id ? '입력 접기' : '입력 보기'}<span className="generator-visually-hidden"> · 작업 ID {record.id}</span></button>}
+            </div>
+            {busy && busyInSelection && <p id={busyId} className="history-action-detail" role="status">이력 요청을 처리하고 있습니다.</p>}
+            {errorScope==="input" && error && <p className="history-input-error" role="alert">{error}{!/다시\s*(시도|조회|검색)/.test(error) && " · 입력 상태를 확인한 후 다시 시도하세요."}</p>}
+            {job?.id===record.id && <section ref={inputReviewRef} tabIndex={-1} aria-label="불러온 입력 확인" className="history-action-detail"><HistoryInputPreview request={job.request} service={service} jobId={job.id}/>
+              {restore && !service.startsWith("flux-") && <button type="button" onClick={()=>perform(()=>restore(job.request,job),"input")}>이 입력으로 생성하기</button>}
+            </section>}
+            {onSelectedDeleted && <SelectedHistoryDeletion key={service+"/"+record.id} service={service} id={record.id} allowPriority={allowPriority} onDeleted={deleted}/>}
+            {renderSelectionAction?.(record)}
+            {renderResult && <div tabIndex={-1} aria-label={"선택 이력의 작업 결과 · "+record.id} className="history-action-detail history-inline-result">{renderResult(record.id,bottomDetail ? returnToHistory : ()=>setExpandedIds(current=>{const next=new Set(current);next.delete(record.id);return next;}))}</div>}
+          </>}</section>);
   }
   return <details ref={detailsRef} className={`generator-history${card ? ' generator-section-card' : ''}`} onToggle={toggleHistory}><summary>{card ? <><span className="generator-section-card-heading" role="heading" aria-level="2">생성 이력</span><span className="generator-section-card-summary">{historySummary}</span></> : <>생성 이력 · {historySummary}</>}</summary>
     {busy && !busyInSelection && <p id={busyId} role="status">이력 요청을 처리하고 있습니다.</p>}
@@ -331,21 +393,16 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
             <HistoryImage key={record.id} service={service} record={record} summary={summaries[record.id]} unavailable={Boolean(summaryNotice)} revision={summaryVersion}/><span className="history-card-content"><span className="history-card-heading"><JobStatus state={record.recorded_status} quality={summaries[record.id]?.quality}/>{layeredQualityLabel(summaries[record.id]?.quality)}{recordedTime(record.id) && <span>{recordedTime(record.id)}</span>}</span>{historyInputSummary(summaries[record.id],service).length>0 && <span className="history-card-summary">{historyInputSummary(summaries[record.id],service).join(" · ")}</span>}{record.recorded_status==="completed" && videoServices.has(service) && !["dwpose","kimodo"].includes(service) && /^[a-f0-9]{32}$/.test(summaries[record.id]?.image_attempt || "") && <VideoFileSize inline url={`/${service}/jobs/${encodeURIComponent(record.id)}/attempts/${summaries[record.id].image_attempt}/preview.mp4`}/>}</span>
 
           </>}
-          action={<button type="button" className="history-item-toggle" aria-expanded={expandedIds.has(record.id)} aria-controls={`${resultPanelId}-${record.id}`} onClick={()=>{const closing=expandedIds.has(record.id);setExpandedIds(current=>{const next=new Set(current);if(closing)next.delete(record.id);else next.add(record.id);return next;});if(closing){if(job?.id===record.id){cancelInput();setJob(null);}if(selected?.id===record.id)setSelected(null);return;}setSelected(record);if(errorScope==="input")setError("");if(!renderResult && inspectResult)perform(()=>showResult(record.id));}}>{expandedIds.has(record.id) ? "접기" : "펼치기"}<span className="generator-visually-hidden"> · 작업 ID {record.id}</span></button>}>
-          <section hidden={!expandedIds.has(record.id)} id={`${resultPanelId}-${record.id}`} className="generator-history-selection" aria-label={"선택 이력 · "+record.id}>{expandedIds.has(record.id) && <>
-            <div className="generator-history-actions">
-              {showInputs && <button className="history-action-input" type="button" aria-expanded={job?.id===record.id} onClick={()=>{if(job?.id===record.id){setJob(null);return;}perform(()=>showInput(record.id),"input");}}>{job?.id===record.id ? '입력 접기' : '입력 보기'}<span className="generator-visually-hidden"> · 작업 ID {record.id}</span></button>}
-            </div>
-            {busy && busyInSelection && <p id={busyId} className="history-action-detail" role="status">이력 요청을 처리하고 있습니다.</p>}
-            {errorScope==="input" && error && <p className="history-input-error" role="alert">{error}{!/다시\s*(시도|조회|검색)/.test(error) && " · 입력 상태를 확인한 후 다시 시도하세요."}</p>}
-            {job?.id===record.id && <section ref={inputReviewRef} tabIndex={-1} aria-label="불러온 입력 확인" className="history-action-detail"><HistoryInputPreview request={job.request} service={service} jobId={job.id}/>
-              {restore && !service.startsWith("flux-") && <button type="button" onClick={()=>perform(()=>restore(job.request,job),"input")}>이 입력으로 생성하기</button>}
-            </section>}
-            {onSelectedDeleted && <SelectedHistoryDeletion key={service+"/"+record.id} service={service} id={record.id} allowPriority={allowPriority} onDeleted={deleted}/>}
-            {renderSelectionAction?.(record)}
-            {renderResult && <div tabIndex={-1} aria-label={"선택 이력의 작업 결과 · "+record.id} className="history-action-detail history-inline-result">{renderResult(record.id,()=>setExpandedIds(current=>{const next=new Set(current);next.delete(record.id);return next;}))}</div>}
-          </>}</section>
+          action={<GalleryDetailButton
+            itemName={"작업 ID "+record.id}
+            className="history-item-toggle"
+            aria-expanded={bottomDetail ? undefined : expandedIds.has(record.id)}
+            aria-controls={!bottomDetail || selected?.id===record.id ? `${resultPanelId}-${record.id}` : undefined}
+            onClick={event=>bottomDetail ? openBottomDetail(record, event.currentTarget) : toggleCardDetail(record)}
+          />}>
+          {!bottomDetail && renderDetail(record, expandedIds.has(record.id))}
         </GalleryCard>)}</GalleryLayout>
+        {bottomDetail && selected && renderDetail(selected, true)}
       </>}
     </fieldset>
     {footer && <div className="generator-section-card-body">{footer}</div>}

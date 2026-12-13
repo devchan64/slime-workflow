@@ -591,7 +591,7 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 
 .flux-page :is(input,textarea,select,button,img) {max-width:100%}.flux-page figure {margin-inline:0;min-width:0}.flux-page figcaption {overflow-wrap:anywhere}.flux-page section > button {overflow-wrap:anywhere}
 
-.reference-image-input {min-width:0;border:1px dashed var(--line);border-radius:.6rem;padding:.65rem;display:grid;align-content:start;gap:.5rem}.reference-image-input img {display:block;width:100%;max-height:18rem;object-fit:contain;background:var(--canvas);border-radius:.4rem}.reference-image-input p {word-break:keep-all;overflow-wrap:anywhere}.reference-image-file {position:relative;display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem;cursor:pointer}.reference-image-file input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.reference-image-file:focus-within {outline:2px solid var(--accent);outline-offset:2px}
+.reference-image-input {min-width:0;border:1px dashed var(--line);border-radius:.6rem;padding:.65rem;display:grid;align-content:start;gap:.5rem}.reference-image-input img {display:block;width:100%;max-height:18rem;object-fit:contain;background:var(--canvas);border-radius:.4rem}.reference-image-input p {word-break:keep-all;overflow-wrap:anywhere}.reference-image-file {box-sizing:border-box;min-height:var(--control-height);position:relative;display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem;cursor:pointer}.reference-image-file input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.reference-image-file:focus-within {outline:2px solid var(--accent);outline-offset:2px}
 .reference-image-input img:focus {outline:2px solid var(--accent);outline-offset:3px}
 .reference-image-input.is-empty:not(.is-disabled):has(input[type=file]:not(:disabled)) {cursor:pointer}
 
@@ -605,6 +605,9 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 
 /* 선택 행동은 같은 크기로 정렬하고 확인·사유는 바로 아래에 표시한다. */
 .generator-history-selection:not([hidden]) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.5rem}
+.history-detail-heading {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+.history-detail-heading h3 {display:flex;align-items:baseline;flex-wrap:wrap;gap:.4rem;min-width:0;margin:0}
+.history-detail-heading code {font-size:.875rem;font-weight:normal;color:var(--meta-ink);overflow-wrap:anywhere}
 .generator-history-selection .generator-history-actions,.generator-history-selection .history-selected-actions,.generator-history-selection .history-job-actions {display:contents}
 .generator-history-selection .history-input-error {grid-column:1/-1;order:0;min-width:0;margin:0;overflow-wrap:anywhere}
 .generator-history-selection :is(.history-action-result,.history-action-input,.history-action-resume,.history-action-priority,.history-action-stop,.history-action-delete) {min-width:0;width:100%;overflow-wrap:anywhere}
@@ -1447,6 +1450,18 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .card-identifier-footer [role=status] {grid-column:1/-1}
 .ui-gallery-card > .card-identifier-footer {padding:0 .85rem .85rem}
 .card-identifier-footer > button {white-space:nowrap}
+.generator-history-item > .card-identifier-footer {
+  padding-top:.55rem;
+  border-top:1px solid var(--line);
+  align-items:start;
+}
+.generator-history-item .card-identifier-footer code {
+  font-size:var(--ui-font-meta);
+  line-height:1.4;
+  font-variant-numeric:tabular-nums;
+  align-self:center;
+}
+
 
 /* 입력 내용과 같은 줄바꿈으로 프롬프트 높이를 자동 조절한다. */
 .auto-grow-textarea {display:grid;min-width:0;width:100%}

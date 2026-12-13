@@ -147,7 +147,7 @@ test('결과를 닫으면 대기 중인 결과 초점 예약을 지운다',()=>{
 
 test('이력 접기는 열린 결과를 보존하고 다시 열 때 필요한 경우만 목록을 조회한다',()=>{
  const source=readFileSync(new URL('../../gui/GeneratorHistory.jsx',import.meta.url),'utf8');
- const method=source.slice(source.indexOf('  function toggleHistory(event){'),source.indexOf('  return <details ref={detailsRef}'));
+ const method=source.slice(source.indexOf('  function toggleHistory(event){')).split('\n  }',1)[0]+'\n  }';
  assert.ok(method);let closed=0,expanded='job',queries=0,cancelled=0;
  let pauses=0;const context=vm.createContext({resultId:'job',expanded,page:{},error:'',query:'',historyEpoch:{current:0},cancelInput:()=>cancelled++,onCloseResult:()=>closed++,setExpanded:value=>expanded=value,perform:fn=>fn(),list:()=>queries++});
  vm.runInContext(method+'\nthis.toggleHistory=toggleHistory;',context);
@@ -169,7 +169,7 @@ test('이력 밖 결과 영역도 결과 초점 이동 대상으로 연결된다
 
 test('이력 입력을 읽는 동안 이동한 초점을 유지한다',async()=>{
  const source=readFileSync(new URL('../../gui/GeneratorHistory.jsx',import.meta.url),'utf8');
- const method=source.slice(source.indexOf('  async function showInput(id)'),source.indexOf('  return <details ref={detailsRef}'));
+ const method=source.slice(source.indexOf('  async function showInput(id)')).split('\n  }',1)[0]+'\n  }';
  for(const moved of [false,true]){
   let frame,focused=0;const body={},button={},other={},document={body,activeElement:button};
   const context=vm.createContext({document,read:async()=>({id:'job',request:{}}),setJob:()=>{},requestAnimationFrame:fn=>frame=fn,inputReviewRef:{current:{focus:()=>focused++}}});
