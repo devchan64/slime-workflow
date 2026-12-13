@@ -34,6 +34,8 @@ def load_review_sprite_sources(frontend_repository_path):
     existing_source_paths = {current_source_path for current_source_path, _ in review_source_records.values()}
     locked_animation_identifiers = {json.loads(current_source_path.read_text())['animationId'] for current_source_path, _ in locked_source_records.values() if current_source_path.name.endswith('.animation.json')}
     for current_relative_path in sorted(registered_asset_records):
+        if registered_asset_records[current_relative_path].get('source', {}).get('lifecycle_status') == 'retired':
+            continue
         current_path_parts = Path(current_relative_path).parts
         if len(current_path_parts) < 5 or current_path_parts[:2] != ('assets', 'characters') or current_path_parts[3] != 'animations':
             continue

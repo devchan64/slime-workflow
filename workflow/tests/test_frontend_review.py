@@ -57,6 +57,13 @@ class FrontendReviewTests(unittest.TestCase):
     def write_source_fixture(self):
         self.animation_metadata_path.write_text(json.dumps(self.animation_source_data))
 
+    def test_monster_review_uses_registered_size_once(self):
+        for height, size, base in [(40, 'small', 80), (80, 'medium', 80), (120, 'large', 80), (92, 'medium', 92)]:
+            (self.frontend_asset_root/'idle.source.yaml').write_text(f'gameBodyHeight: {height}\nreferenceBodyHeight: 11.25\n')
+            _, metadata, _ = load_animation_review(self.frontend_asset_root, self.animation_metadata_path)
+            self.assertEqual(metadata['runtimeScale'], {'actorKind': 'monster', 'sourceHeight': 11.25,
+                                                        'baseHeight': base, 'defaultSizeClass': size})
+
     def test_integer_fps_rounding_preserves_original_clip_durations(self):
         current_duration_values = [167,166,167,167]
         for current_clip_record,current_duration_value in zip(self.animation_source_data['clips'],current_duration_values):

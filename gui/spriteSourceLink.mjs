@@ -1,3 +1,30 @@
+export const sheetCategoryNames = {
+  baseline: "캐릭터 베이스라인 야외필드",
+  baselineBattle: "캐릭터 베이스라인 전투액션",
+  character: "캐릭터 에셋 야외필드",
+  characterBattle: "캐릭터 에셋 전투액션",
+  monster: "몬스터 에셋 야외필드",
+  monsterBattle: "몬스터 에셋 전투액션",
+  effect: "이펙트 에셋",
+};
+
+export function sheetSource(category){
+  return category==="baseline" || category==="baselineBattle" ? "baseline" : "assets";
+}
+
+// 검색어와 표시 이름에 관계없이 경로 바로가기와 검색 카드에 같은 분류를 적용한다.
+export function sheetCategory(path="",source="assets"){
+  if(source==="baseline"){
+    const file=path.split("/").pop();
+    return /(?:^|-)(?:boxing|slash|attack)(?:-|[.])/.test(file) ? "baselineBattle" : "baseline";
+  }
+  if(path.startsWith("assets/sprites/effects/"))return "effect";
+  if(path.startsWith("assets/sprites/monsters/")){
+    return path.startsWith("assets/sprites/monsters/attack-") ? "monsterBattle" : "monster";
+  }
+  return /\/(?:boxing|longsword-slash|attack)\//.test(path) ? "characterBattle" : "character";
+}
+
 export function linkedSpriteSheet(search){
   const params=new URLSearchParams(search);
   const path=params.get('sprite_path') || '',action=params.get('action') || '';

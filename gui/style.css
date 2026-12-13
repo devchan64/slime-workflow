@@ -503,21 +503,30 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .billboard-search :is(input,select) {width:100%;min-width:0;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem}
 .billboard-usage-table {min-width:0;max-width:100%}
 .billboard-usage-table table {min-width:28rem}
-.sprite-editor-page {width:min(100% - 2rem,var(--generator-page-width,56rem));margin:1.5rem auto;gap:.8rem}
-.sprite-editor-page > .sprite-browser {width:min(100%,var(--generator-page-width,56rem));margin-inline:auto;display:grid;gap:.5rem}
+.sprite-editor-page.generator-page-common {
+  --generator-section-gap:1.25rem;
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:start;
+  width:min(100% - 2rem,var(--generator-page-width));margin:1.5rem auto;
+}
+.sprite-browser,.sprite-sheet-view {display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .sprite-browser > * {min-width:0}
-.sprite-browser > h1 {flex:none;font-size:var(--ui-font-page)}
+.sprite-editor-page .generator-page-header {gap:var(--generator-section-gap)}
+.sprite-editor-page .generator-page-identity p {word-break:keep-all;overflow-wrap:anywhere}
+.sprite-editor-page :is(h2,h3,legend) {font-size:var(--ui-font-section);font-weight:700;line-height:1.35}
 .sprite-editor-page :is(form,fieldset,section,details) {min-width:0;box-sizing:border-box;max-width:100%}
 .sprite-editor-page :is(h2,h3) {overflow-wrap:anywhere}
 .sprite-edit-form .ui-control-panel > p {margin:0}
 .sprite-edit-form canvas {justify-self:center}
-.sprite-editor-page .sprite-canvas-controls {margin:0;border:1px solid var(--line);border-radius:.5rem;padding:.75rem}
+.sprite-editor-page fieldset.ui-control-panel {margin:0;border:1px solid var(--line);border-radius:.5rem;padding:.75rem}
+.sprite-editor-page .sprite-sheet-view form:not(.sprite-edit-form) {display:block;width:100%;max-width:none;margin:0;padding:0}
+.sprite-editor-page .sprite-sheet-view :is(input,select) {box-sizing:border-box;max-width:100%;min-width:0}
+.sprite-editor-page .sprite-frame-slider input {min-height:var(--control-height)}
+.sprite-editor-page [aria-label="내보내기 결과"] {margin-top:8px;justify-items:start}
 .sprite-editor-page select {box-sizing:border-box;max-width:100%;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem}
 .sprite-editor-page .sprite-frame-slider {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:0}
 .sprite-frame-table {max-width:100%;min-width:0}
 .sprite-frame-table th {white-space:nowrap}
 .sprite-frame-table input {min-width:5rem;width:6rem}
-.sprite-output-actions {margin-block:.65rem}
 .sprite-update-review {margin-block:.75rem;padding:.8rem;border:1px solid var(--line);border-radius:.5rem;background:var(--surface)}
 .sprite-update-review > :is(h3,p) {margin:0 0 .65rem;overflow-wrap:anywhere}
 .sprite-update-review:focus {outline:2px solid var(--accent);outline-offset:3px}
@@ -655,15 +664,22 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .action-value-pair output {white-space:nowrap;font-variant-numeric:tabular-nums;}
 .ui-control-panel {container:control-panel / inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;overflow-wrap:anywhere}
 .ui-control-panel :is(select,button) {max-width:100%}
+.ui-field-row {align-items:start}
+.ui-field-row label {display:grid;gap:4px;min-width:0;max-width:100%;margin:0}
+.ui-field-row :is(input,select) {margin:0;max-width:100%;min-width:0;min-height:var(--control-height)}
+.ui-field-row label > input {width:12ch}
+.ui-field-row input[aria-invalid=true] {border-color:var(--state-danger)}
+.ui-field-row > .ratio-input-field {gap:4px}
+.ui-field-row > .ratio-input-field small {overflow-wrap:anywhere;color:var(--muted)}
 .ratio-input-field {display:grid;gap:8px;min-width:0}
-.number-control {display:grid;grid-template-columns:minmax(0,1fr) repeat(2,var(--control-height));align-items:stretch;min-width:0;inline-size:fit-content;max-inline-size:100%;background:var(--input-bg);border:1px solid var(--control-line);border-radius:8px}
+.number-control {display:grid;grid-template-columns:minmax(0,1fr) repeat(2,var(--control-height));align-items:stretch;min-width:0;inline-size:fit-content;max-inline-size:100%;background:var(--input-bg);outline:1px solid var(--control-line);outline-offset:-1px;border-radius:8px}
 .number-control .number-value {display:flex;align-items:center;min-width:0;gap:0;color:var(--muted);white-space:nowrap}
 .number-control .number-value input[type=number] {min-width:0;inline-size:max(44px,calc(var(--number-content-width,5ch) + 12px));max-inline-size:100%;min-height:var(--control-height);margin:0;padding:6px;background:transparent;border:0;border-radius:7px 0 0 7px;font-variant-numeric:tabular-nums}
 .number-control .number-value > span {padding-inline-end:6px}
 .number-control button {width:var(--control-height);min-width:0;margin:0;padding:0;border:0;border-inline-start:1px solid var(--control-line);border-radius:0}
 .number-control button:last-child {border-radius:0 7px 7px 0}
 .number-control :focus-visible {position:relative;z-index:1;outline:2px solid var(--accent);outline-offset:0}
-.number-control:has([aria-invalid=true]) {border-color:var(--danger)}
+.number-control:has([aria-invalid=true]) {outline-color:var(--state-danger)}
 .ratio-input-field input[type=number] {appearance:textfield}
 .ratio-input-field input::-webkit-inner-spin-button,
 .ratio-input-field input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0}
@@ -1441,17 +1457,14 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .history-cleanup button:not(:disabled) {color:var(--text, var(--ink))}
 
 /* 스프라이트 편집 단계와 작업 영역 */
-.sprite-editor-page .sprite-intro {word-break:keep-all;overflow-wrap:anywhere;max-width:70rem;line-height:1.6;margin:.25rem 0 .75rem}
-.sprite-editor-page .sprite-sheet-view {margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line)}
-.sprite-editor-page .sprite-sheet-view > h2 {margin-bottom:.25rem}
-.sprite-editor-page .sprite-source-path {overflow-wrap:anywhere;opacity:.8;margin:.25rem 0 1rem}
-.sprite-editor-page .sprite-edit-form > fieldset > h2 {font-size:var(--ui-font-section);margin:0 0 .5rem}
+.sprite-editor-page .sprite-sheet-view {gap:var(--generator-section-gap)}
+.sprite-editor-page .sprite-source-path {overflow-wrap:anywhere;color:var(--muted);font-size:var(--ui-font-label);margin:.25rem 0 0}
+.sprite-editor-page .sprite-edit-form > fieldset > h2 {margin:0 0 .5rem}
 .sprite-editor-page .sprite-frame-table {overflow-x:auto}
-.sprite-editor-page .sprite-export {border-top:1px solid var(--line);margin-top:1.5rem;padding-top:1rem}
-.sprite-editor-page .sprite-export h2 {font-size:1.15rem}
+.sprite-editor-page .sprite-export {border-top:1px solid var(--line);margin-top:var(--generator-section-gap);padding-top:1rem}
+.sprite-editor-page .sprite-export > fieldset {margin-top:calc(var(--generator-section-gap) - 8px)}
 .sprite-editor-page .sprite-edit-form {width:100%;display:block;margin:0;padding:0}
-.sprite-editor-page .sprite-edit-form > fieldset {border:0;padding:0;margin:1rem 0;min-width:0;width:100%}
-.sprite-sheet-view > .generator-section-card + .generator-section-card {margin-top:.5rem}
+.sprite-editor-page .sprite-edit-form > fieldset {border:0;padding:0;margin:0;min-width:0;width:100%}
 
 .generation-tile-preview {
   display: grid;

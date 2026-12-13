@@ -87,6 +87,7 @@ class RegisteredCharacterSourceTests(unittest.TestCase):
                 current_source_path.parent.mkdir(parents=True, exist_ok=True)
                 current_source_path.write_text('{}')
                 registered_source_records[current_relative_path] = {'managementId': current_relative_path, 'version': 'v1', 'sha256': hashlib.sha256(b'{}').hexdigest()}
+            registered_source_records['assets/characters/old/animations/idle/old.animation.json'] = {'source': {'lifecycle_status': 'retired'}}
             with patch('workflow.common.sprite_asset_sources.load_locked_sprite_sources', return_value=(temporary_root_path/'assets', {})), patch('workflow.common.sprite_asset_sources.load_registered_tiles', return_value=(temporary_root_path, registered_source_records)), patch('workflow.common.map_tile_assets.load_registered_tiles', return_value=(temporary_root_path, registered_source_records)):
                 _, review_source_records = load_review_sprite_sources(temporary_root_path)
                 self.assertEqual(list(review_source_records), ['assets/characters/female-a/animations/idle/v1.animation.json'])

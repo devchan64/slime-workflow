@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {linkedSpriteSheet,findLinkedSprite} from '../../gui/spriteSourceLink.mjs';
+import {linkedSpriteSheet,findLinkedSprite,sheetCategory,sheetSource,sheetCategoryNames} from '../../gui/spriteSourceLink.mjs';
 test('links preserve valid source and select only one exact animation match',()=>{
   assert.deepEqual(linkedSpriteSheet('?sprite_path=rest.png&sprite_source=baseline'),{path:'rest.png',source:'baseline'});
   assert.ok(linkedSpriteSheet('?sprite_path=rest.png&sprite_source=outside').error);
@@ -10,4 +10,22 @@ test('links preserve valid source and select only one exact animation match',()=
   assert.equal(findLinkedSprite(rows,'character.rest'),'rest.png');
   assert.equal(findLinkedSprite([...rows,{path:'another.png',animationIds:['character.rest']}],'character.rest'),null);
   assert.equal(findLinkedSprite([null,{path:'bad',animationIds:'character.rest'}],'character.rest'),null);
+});
+
+test('시트 경로와 검색 분류가 원본 저장 위치를 유지한다',()=>{
+  const samples=[
+    ['baseline','player/default/sprite-sheets/default-rest-front-right-60frames-v1.png'],
+    ['baselineBattle','player/default/sprite-sheets/default-longsword-slash-return-left-12fps-v1-p04.png'],
+    ['character','assets/characters/default/animations/light-leather/idle/idle-19frames-v1.png'],
+    ['characterBattle','assets/characters/default/animations/light-leather/boxing/boxing-v1.png'],
+    ['monster','assets/sprites/monsters/standing-v1/down-left-v1/slime-idle-v1.png'],
+    ['monsterBattle','assets/sprites/monsters/attack-v1/slime/attack-v1.png'],
+    ['effect','assets/sprites/effects/field-battle/field-battle-active-v1.png'],
+  ];
+  assert.deepEqual(Object.keys(sheetCategoryNames),samples.map(([category])=>category));
+  for(const [category,path] of samples){
+    const source=path.startsWith('player/')?'baseline':'assets';
+    assert.equal(sheetCategory(path,source),category);
+    assert.equal(sheetSource(category),source);
+  }
 });

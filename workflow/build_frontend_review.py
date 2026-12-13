@@ -268,8 +268,19 @@ def load_animation_review(frontend_asset_root, animation_metadata_path):
     elif animation_identifier_text.startswith('scenery.'):
         runtime_scale_metadata = {'actorKind': 'scenery', 'baseHeight': 80, 'sourceHeight': animation_source_data['frames'][0]['rect']['height'], 'defaultSizeClass': 'medium'}
     elif animation_identifier_text.startswith('monster.'):
-        default_size_class = {'monster.slime.idle': 'small', 'monster.giant.idle': 'large'}.get(animation_identifier_text, 'medium')
-        runtime_scale_metadata = {'actorKind': 'monster', 'baseHeight': 60, 'sourceHeightMultiplier': 0.75, 'defaultSizeClass': default_size_class}
+        # 등록 높이는 체급 배율이 이미 적용된 값이다. 검수기의 체급 선택에서 한 번만 곱한다.
+        size_classes = {40: 'small', 80: 'medium', 120: 'large', 160: 'huge'}
+        default_size_class = size_classes.get(source_game_body_height, 'medium')
+        if source_game_body_height is None:
+            default_size_class = {'slime': 'small', 'giant': 'large'}.get(animation_identifier_text.split('.')[1], 'medium')
+        runtime_scale_metadata = {'actorKind': 'monster', 'baseHeight': 80 if source_game_body_height in size_classes else source_game_body_height or 80,
+                                  'defaultSizeClass': default_size_class}
+        if source_reference_body_height is None:
+            runtime_scale_metadata['sourceHeightMultiplier'] = 0.75
+        elif type(source_reference_body_height) in (int, float) and math.isfinite(source_reference_body_height) and source_reference_body_height > 0:
+            runtime_scale_metadata['sourceHeight'] = source_reference_body_height
+        else:
+            raise ValueError(f'{animation_metadata_path}: 몬스터 referenceBodyHeight는 양의 유한 숫자이어야 합니다.')
     else:
         if type(source_reference_body_height) not in (int, float) or not math.isfinite(source_reference_body_height) or source_reference_body_height <= 0:
             raise ValueError(f'{animation_metadata_path}: 게임 출력 비율에 필요한 referenceBodyHeight가 없습니다.')
@@ -350,7 +361,7 @@ def _build_frontend_review_locked(frontend_repository_path, ui_bundle_directory=
             }
             review_source_metadata['gameRenderMetrics'] = game_render_metrics
             runtime_scale_metadata = review_source_metadata['runtimeScale']
-            if runtime_scale_metadata['actorKind'] != 'scenery':
+            if runtime_scale_metadata['actorKind'] not in ('scenery', 'monster'):
                 runtime_scale_metadata['baseHeight'] = game_render_metrics['characterHeight'] * (game_render_metrics['restHeightRatio'] if runtime_scale_metadata['actorKind'] == 'human-rest' else 1)
             animation_identifier_text = review_source_metadata['animationId']
             if animation_identifier_text not in animation_label_lookup:

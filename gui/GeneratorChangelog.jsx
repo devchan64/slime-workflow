@@ -4,7 +4,7 @@ import {requestErrorMessage} from "./requestError.mjs";
 import {untilAborted} from "./managementCommand.js";
 import {validChangelogPage} from "./changelogPage.mjs";
 
-export default function GeneratorChangelog({generator,card=false}) {
+export default function GeneratorChangelog({generator,card=false,title="생성기 변경 기록"}) {
   const paginationHelpId=useId();
   const [open,setOpen]=useState(false);
   const [position,setPosition]=useState({generator,index:0});
@@ -63,6 +63,6 @@ export default function GeneratorChangelog({generator,card=false}) {
       </div>
       {visiblePage && <><p role="status">{visiblePage.date || "날짜 없음"} · {visiblePage.index+1} / {visiblePage.count}</p>{visiblePage.content.trim() ? <pre tabIndex={0} aria-label="변경 기록 내용">{visiblePage.content}</pre> : <p role="status">등록된 변경 기록 내용이 없습니다.</p>}</>}
     </>;
-  if(card)return <GeneratorSectionCard title="생성기 변경 기록" summary="업데이트 내역" className="generator-changelog" onOpenChange={setOpen}>{open && content}</GeneratorSectionCard>;
-  return <details className="generator-changelog" onToggle={event=>setOpen(event.currentTarget.open)}><summary>생성기 변경 기록</summary>{open && content}</details>;
+  if(card)return <GeneratorSectionCard title={title} summary="업데이트 내역" className="generator-changelog" onOpenChange={setOpen}>{open && content}</GeneratorSectionCard>;
+  return <details className="generator-changelog" onToggle={event=>setOpen(event.currentTarget.open)}><summary>{title}</summary>{open && content}</details>;
 }
