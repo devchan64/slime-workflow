@@ -88,7 +88,6 @@ import MarkdownTable from "./MarkdownTable.jsx";
 import {createRoot} from "react-dom/client";
 import {AssistantRuntimeProvider, ThreadPrimitive, MessagePrimitive, useAuiState, useExternalStoreRuntime} from "@assistant-ui/react";
 
-const embeddedTools={"writer-agent":WriterPage};
 const base = "/management/assistant/";
 const CONVERSATION_PAGE_SIZE=6;
 const id = () => crypto.randomUUID().replaceAll("-", "");
@@ -675,12 +674,11 @@ function App() {
   const [showKimodo,setShowKimodo]=useState(false);
   const [kimodoMounted,setKimodoMounted]=useState(false);
   const [generatorPanel,setGeneratorPanel]=useState(null);
-  const [mountedGenerators,setMountedGenerators]=useState([]);
   const [kimodoProposal,setKimodoProposal]=useState(null);
   const [kimodoRevision,setKimodoRevision]=useState(0);
   const [session,setSession]=useState(query().get("session") || "");
   const formInputSession=useRef(session),currentFormInputs=formInputSession.current===session;
-  useEffect(()=>{setGeneratorPanel(null);setMountedGenerators([]);setKimodoProposal(null);setKimodoMounted(showKimodo);formInputSession.current=session;},[session]);
+  useEffect(()=>{setGeneratorPanel(null);setKimodoProposal(null);setKimodoMounted(showKimodo);formInputSession.current=session;},[session]);
   const [sessions,setSessions]=useState([]), [view,setView]=useState({}), [tools,setTools]=useState([]);
   const [draft,setDraft]=useState(""),[search,setSearch]=useState(()=>query().get("search") || ""),[showTools,setShowTools]=useState(()=>!scheduleFromUrl() && (query().has("category") || query().has("search")));
   const [catalogError,setCatalogError]=useState(""),[catalogLoading,setCatalogLoading]=useState(true),[catalogRevision,retryCatalog]=useState(0);
@@ -909,12 +907,6 @@ function App() {
   const [showGpu,setShowGpu]=useState(false);
   const appendSelection=(label,id)=>{edit([draft,label+" "+id].filter(Boolean).join("\n"));closeTools(text);};
   const writeQuestionAnswer=answer=>{edit([draft,answer].filter(Boolean).join("\n\n"));text.current?.focus();};
-  function openGenerator(tool){
-    if(showTools)closeTools();
-    setShowGpu(false);setQueue(null);setShowKimodo(false);
-    setMountedGenerators(items=>items.includes(tool.id)?items:[...items,tool.id]);
-    setGeneratorPanel({id:tool.id,label:tool.label});
-  }
   function closeGenerator(){
     const origin=generatorPanel?.id==="tool-result" ? generatorPanel.selection.focusTarget : generatorPanel?.focusTarget;
     setGeneratorPanel(null);
@@ -1068,7 +1060,7 @@ function App() {
     {pending && pending.prompt===draft && <small className="composer-reason" role="status">이전 요청의 접수 여부를 같은 요청 ID로 다시 확인합니다.</small>}
     {submitDisabledReason && <small id="composer-submit-reason" className={submitDisabledReason === "메시지를 입력해 주세요." ? "composer-reason-hidden" : "composer-reason"} role="status">{submitDisabledReason}</small>}
     <button type="submit" disabled={Boolean(submitDisabledReason)} title={submitDisabledReason || undefined}>{busy?"접수 중":pending && pending.prompt===draft?"접수 다시 확인":"보내기"}</button></form></article>
-    {(showKimodo || showTools || showGpu || queue || generatorPanel || kimodoMounted || mountedGenerators.length>0) && <SidePanel hidden={!panelOpen} width={panelActual} minWidth={panelMin} maxWidth={panelMax} onResize={resizePanel} title={showTools?"도구 탐색":showGpu?"GPU 현황":queue?"작업 일정":generatorPanel?generatorPanel.label:"Kimodo 모션 생성"} subtitle={showTools?"이름·기능으로 도구 검색":showGpu?"프로세스 정보와 이 대화의 양도 이력":queue?"현재 진행 · 다음 후보 · 완료":generatorPanel?.id==="tool-result"?"도구 호출과 원문 결과":"생성 입력 검토"} onClose={showTools?()=>closeTools():showGpu?closeGpu:queue?closeQueue:generatorPanel?closeGenerator:closeKimodo} onKeyDown={showTools?handleToolKeys:event=>{if(event.key==="Escape" && !event.nativeEvent.isComposing){event.preventDefault();showGpu?closeGpu():queue?closeQueue():generatorPanel?closeGenerator():closeKimodo();}}}>
+    {(showKimodo || showTools || showGpu || queue || generatorPanel || kimodoMounted) && <SidePanel hidden={!panelOpen} width={panelActual} minWidth={panelMin} maxWidth={panelMax} onResize={resizePanel} title={showTools?"도구 탐색":showGpu?"GPU 현황":queue?"작업 일정":generatorPanel?generatorPanel.label:"Kimodo 모션 생성"} subtitle={showTools?"이름·기능으로 도구 검색":showGpu?"프로세스 정보와 이 대화의 양도 이력":queue?"현재 진행 · 다음 후보 · 완료":generatorPanel?.id==="tool-result"?"도구 호출과 원문 결과":"생성 입력 검토"} onClose={showTools?()=>closeTools():showGpu?closeGpu:queue?closeQueue:generatorPanel?closeGenerator:closeKimodo} onKeyDown={showTools?handleToolKeys:event=>{if(event.key==="Escape" && !event.nativeEvent.isComposing){event.preventDefault();showGpu?closeGpu():queue?closeQueue():generatorPanel?closeGenerator():closeKimodo();}}}>
     {generatorPanel?.id==="tool-result" && !showTools && !showGpu && !queue && <ToolResultPanel key={generatorPanel.selection.job+":"+generatorPanel.selection.result?.call_id} selection={generatorPanel.selection}/>}
     {showTools && <div className="tool-drawer-content">
       <label>도구 분야 <select value={category} onChange={e=>changeCategory(e.target.value)}>
@@ -1088,7 +1080,6 @@ function App() {
           <div className="ui-card-gallery">
             {matchedTools.map(tool=><Command.Group className="tool-match ui-gallery-card" key={tool.id} heading={tool.label}>
               {!tool.pageOnly && <Command.Item aria-label={tool.label+" · 대화에 추가"} value={tool.id+"/chat"} onSelect={()=>chooseTool(tool.label,tool.id)}>대화에 추가</Command.Item>}
-              {session && tool.id==="writer-agent" && <Command.Item aria-label={tool.label+" · 패널에서 열기"} value={tool.id+"/generator-form"} onSelect={()=>openGenerator(tool)}>패널에서 열기</Command.Item>}
               {tool.review_path && <Command.Item aria-label={tool.label+(toolHistoryLink(tool.id) ? " · 생성 입력 새 창에서 열기" : " · 새 창에서 화면 열기")} value={tool.id+"/page"} onSelect={()=>window.open(reviewLink(tool.review_path),"_blank","noopener,noreferrer")}>{toolHistoryLink(tool.id) ? "생성 입력 새 창" : "새 창에서 열기"}</Command.Item>}
               {toolHistoryLink(tool.id) && <Command.Item aria-label={tool.label+" · 생성 이력 새 창에서 열기"} value={tool.id+"/history"} onSelect={()=>window.open(toolHistoryLink(tool.id,session),"_blank","noopener,noreferrer")}>생성 이력 새 창</Command.Item>}
             </Command.Group>)}
@@ -1107,7 +1098,6 @@ function App() {
       {queue?.job && !session && !showTools && !showGpu && <UnifiedQueueOverview linkedRow={linkedQueueRow(queue.job,session)} session={session}/>}
       {generatorPanel?.id==="saved-form" && generatorPanel.session===session && !showTools && !showGpu && !queue &&
         <MiniMaxForms key={session+generatorPanel.formId} session={session} initialFormId={generatorPanel.formId}/>}
-      {mountedGenerators.map(id=>{const Tool=embeddedTools[id];return <div key={id} hidden={showTools || showGpu || Boolean(queue) || generatorPanel?.id!==id} className="embedded-generator"><Tool embedded session={session}/></div>;})}
       {kimodoMounted && <div hidden={!showKimodo || showTools || showGpu || Boolean(queue) || Boolean(generatorPanel)} className="embedded-generator"><KimodoPage key={session+":"+kimodoRevision} embedded session={session} initialInputs={currentFormInputs ? kimodoProposal : null} onChoose={(label,value)=>{edit([draft,label+" "+value].filter(Boolean).join("\n"));text.current?.focus();}}/></div>}
     </SidePanel>}
     </main>
