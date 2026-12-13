@@ -25,6 +25,7 @@ import {validSessionListPage} from "./sessionListPage.mjs";
 import {formatActivityOutput} from "./formatActivityOutput.mjs";
 import {matchesLiveInstructionReceipt,matchesLiveInstructionRecovery,validLiveInstructionRows} from "./liveInstructionReceipt.mjs";
 import {Command} from "cmdk";
+import {toolHistoryLink} from "./toolHistoryLink.mjs";
 import QwenArchive from "./QwenArchive.jsx";
 import KimodoPage from "./KimodoPage.jsx";
 import KimodoProposal from "./KimodoProposal.jsx";
@@ -1095,7 +1096,8 @@ function App() {
               {!tool.pageOnly && <Command.Item aria-label={tool.label+" · 대화에 추가"} value={tool.id+"/chat"} onSelect={()=>chooseTool(tool.label,tool.id)}>대화에 추가</Command.Item>}
               {session && embeddedGenerators[tool.id] && <Command.Item aria-label={tool.label+" · 패널에서 열기"} value={tool.id+"/generator-form"} onSelect={()=>openGenerator(tool)}>패널에서 열기</Command.Item>}
               {session && tool.id==="kimodo-generator" && <Command.Item aria-label={tool.label+" · 패널에서 열기"} value={tool.id+"/generator-form"} onSelect={()=>openKimodo()}>패널에서 열기</Command.Item>}
-              {tool.review_path && <Command.Item aria-label={tool.label+" · 새 창에서 화면 열기"} value={tool.id+"/page"} onSelect={()=>window.open(reviewLink(tool.review_path),"_blank","noopener,noreferrer")}>새 창에서 열기</Command.Item>}
+              {tool.review_path && <Command.Item aria-label={tool.label+(toolHistoryLink(tool.id) ? " · 생성 입력 새 창에서 열기" : " · 새 창에서 화면 열기")} value={tool.id+"/page"} onSelect={()=>window.open(reviewLink(tool.review_path),"_blank","noopener,noreferrer")}>{toolHistoryLink(tool.id) ? "생성 입력 새 창" : "새 창에서 열기"}</Command.Item>}
+              {toolHistoryLink(tool.id) && <Command.Item aria-label={tool.label+" · 생성 이력 새 창에서 열기"} value={tool.id+"/history"} onSelect={()=>window.open(toolHistoryLink(tool.id,session),"_blank","noopener,noreferrer")}>생성 이력 새 창</Command.Item>}
             </Command.Group>)}
           </div>
         </Command.List>
