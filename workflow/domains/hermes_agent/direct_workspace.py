@@ -81,6 +81,7 @@ def prepare_direct_workspace(root, control, multi):
     if multi:
         for name, _ in repos:
             (control / name).mkdir()
+        (control / 'slime-workflow' / '.venv').mkdir()
     (control / '.venv').mkdir(exist_ok=True)
     run_snapshot_git_command(control, ['init', '-q'])
     run_snapshot_git_command(control, ['config', 'user.name', 'Hermes baseline'])

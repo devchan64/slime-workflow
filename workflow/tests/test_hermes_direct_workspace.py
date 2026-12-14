@@ -43,6 +43,7 @@ class DirectWorkspaceTest(unittest.TestCase):
             subprocess.run(['git', '-C', str(repo), 'add', 'file'], check=True)
             control = Path(temporary) / 'control'
             baseline, repos = prepare_direct_workspace(root, control, True)
+            self.assertTrue((control / 'slime-workflow' / '.venv').is_dir())
             (repo / 'file').write_text('new')
             diff = collect_direct_diff(root, control, baseline['baseline_commit'], repos)
             self.assertIn(b'slime-workflow/file', diff)
