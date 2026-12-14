@@ -125,8 +125,7 @@ function LayerInput({inputBox}){
   const [restoring,setRestoring]=useState(()=>new URLSearchParams(location.search).has("restore"));
   const submitLock=useRef(false),reviewButton=useRef(null),reviewBox=useRef(null);
   const [mergeEdges,setMergeEdges]=useState(true);
-  const [steps,setSteps]=useState(10);
-  const effectiveSteps=engine==="diffusers" ? steps : 50;
+  const effectiveSteps=engine==="lightx2v" ? 50 : 10;
   const count=engine==="lightx2v" ? 4 : layers;
   const seedValid=seed.trim()!=="" && Number.isInteger(Number(seed)) && Number(seed)>=0 && Number(seed)<=2147483647;
   const engineIssue=engine==="lightx2v" && model?.lightx2v_issue;
@@ -138,8 +137,8 @@ function LayerInput({inputBox}){
     const controller=new AbortController();
     readJob(id,{signal:controller.signal}).then(({request:r})=>{
       const bytes=Uint8Array.from(atob(r.images[0]),c=>c.charCodeAt(0));
-      setFile(new File([bytes],"reference-1.png",{type:"image/png"}));setEngine(r.engine);setSteps([10,20].includes(r.steps) ? r.steps : 50);setLayers(r.layers);setMergeEdges(r.merge_edges ?? true);setPrompt(r.prompt);setSeed(String(r.seed));
-      setNotice(r.lightning ? "4스텝 LoRA는 폐기되어 복원한 입력은 50스텝으로 생성합니다." : "작업 "+id+"의 입력을 복원했습니다.");inputBox.current?.focus();
+      setFile(new File([bytes],"reference-1.png",{type:"image/png"}));setEngine(r.engine ?? "diffusers");setLayers(r.layers);setMergeEdges(r.merge_edges ?? true);setPrompt(r.prompt);setSeed(String(r.seed));
+      setNotice(r.engine!=="lightx2v" && r.steps!==10 ? "입력을 복원했습니다. 새 작업은 Diffusers 10스텝으로 생성합니다." : "작업 "+id+"의 입력을 복원했습니다.");inputBox.current?.focus();
     }).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{
       if(!controller.signal.aborted){setRestoring(false);const url=new URL(location.href);url.searchParams.delete("restore");history.replaceState(history.state,"",url);}
     });
@@ -177,7 +176,6 @@ function LayerInput({inputBox}){
         <div className="generator-settings-grid layered-settings">
           <label>실행 엔진<select value={engine} onChange={e=>setEngine(e.target.value)}><option value="diffusers">Diffusers</option><option value="lightx2v">LightX2V · 실험</option></select></label>
           {engine==="lightx2v" ? <p>공식 설정 · 레이어 4개 · ROCm 추론 미검증</p> : <label>레이어 수<select value={layers} onChange={e=>setLayers(Number(e.target.value))}>{[2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>}
-          {engine==="diffusers" && <label>추론 스텝<select value={steps} onChange={e=>setSteps(Number(e.target.value))}><option value={10}>10스텝 · 기본</option><option value={20}>20스텝</option><option value={50}>50스텝</option></select></label>}
         </div>
         <p>640×640 추론 · {effectiveSteps}스텝 · 결과는 원본 크기로 저장</p>
         <label><input type="checkbox" checked={mergeEdges} onChange={e=>setMergeEdges(e.target.checked)}/> 전신 경계 병합본 추가</label>
