@@ -132,8 +132,11 @@ def execute_sprite_gif_export(command_payload_value):
 
 
 def execute_sprite_sheet_export(command_payload_value):
-    if not isinstance(command_payload_value, dict) or not {'image','frames','columns'} <= set(command_payload_value) or set(command_payload_value)-{'image','frames','columns','sourceFrames','alignAnchors'}:
+    if not isinstance(command_payload_value, dict) or not {'image','frames','columns'} <= set(command_payload_value) or set(command_payload_value)-{'image','frames','columns','sourceFrames','alignAnchors','fps'}:
         raise ValueError('시트 내보내기 입력 필드가 올바르지 않습니다.')
+    current_playback_fps = command_payload_value.get('fps', 6)
+    if type(current_playback_fps) is not int or current_playback_fps not in SPRITE_GIF_ALLOWED_FPS:
+        raise ValueError('지원하지 않는 FPS입니다.')
     current_align_anchors = command_payload_value.get('alignAnchors', False)
     if type(current_align_anchors) is not bool:
         raise ValueError('앵커 정렬 옵션은 불리언이어야 합니다.')
@@ -216,7 +219,7 @@ def execute_sprite_sheet_export(command_payload_value):
     current_identifier = datetime.now(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d_%H-%M-%S')+'-'+uuid4().hex[:8]
     current_job_directory = SPRITE_SHEET_JOB_ROOT / current_identifier[:19] / current_identifier
     current_job_directory.mkdir(parents=True,exist_ok=False)
-    current_coordinate_map = {'schemaVersion':1,'image':'sprite-sheet.png','sheet':{'width':current_output_image.width,'height':current_output_image.height},'sourceSha256':sha256(current_image_bytes).hexdigest(),'sha256':sha256(current_output_bytes).hexdigest(),'frames':current_output_frames}
+    current_coordinate_map = {'schemaVersion':1,'fps':current_playback_fps,'image':'sprite-sheet.png','sheet':{'width':current_output_image.width,'height':current_output_image.height},'sourceSha256':sha256(current_image_bytes).hexdigest(),'sha256':sha256(current_output_bytes).hexdigest(),'frames':current_output_frames}
     (current_job_directory/'source.png').write_bytes(current_image_bytes)
     (current_job_directory/'sprite-sheet.png').write_bytes(current_output_bytes)
     write_record_atomically(current_job_directory/'coordinates.json',current_coordinate_map)
@@ -530,6 +533,8 @@ def update_baseline_sprite_sheet(current_request_record):
             current_metadata_record['gameBodyHeight']=current_request_record['gameBodyHeight']
         current_coordinate_record=current_export_record['coordinates']
         current_coordinate_record['image']=current_image_path.name
+        if isinstance(current_metadata_record.get('animation'), dict):
+            current_metadata_record['animation']['fps']=current_coordinate_record['fps']
         if current_previous_frames:
             for current_old_frame,current_new_frame in zip(current_previous_frames,current_coordinate_record['frames']):
                 current_new_frame['frameId']=current_old_frame['frameId']
@@ -854,7 +859,7 @@ def register_new_monster_sprite(current_request_record):
     current_logical_paths = [f'{current_logical_directory}/{current_name}' for current_name in current_names]
     current_frame_ids = [current_frame['frameId'] for current_frame in current_output_frames]
     current_frame_durations = [167, 166, 167, 167, 166, 167, 167, 166]
-    current_animation_record = {'animationId': f'monster.{current_monster_name}.{current_action_name}', 'version': current_version_name,
+    current_animation_record = {'animationId': f'monster.{current_monster_name}.{current_action_name}', 'version': current_version_name, 'fps': 6,
         'sheet': current_export_result['coordinates']['sheet'],
         'frames': [{key: value for key, value in current_frame.items() if key in ('frameId', 'rect', 'anchor')} for current_frame in current_output_frames],
         'clips': [{'clipId': f'{current_action_name}.down_left', 'action': current_action_name, 'direction': 'down_left',

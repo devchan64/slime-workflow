@@ -1,5 +1,6 @@
 {
   "schemaVersion": 1,
+  "fps": 12,
   "image": "default-walk-front-right-38frames-v1.png",
   "sheet": {
     "width": 2048,

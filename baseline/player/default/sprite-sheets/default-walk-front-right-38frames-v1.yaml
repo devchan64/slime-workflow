@@ -25,7 +25,7 @@ layout:
 animation:
   action: walk
   direction: front-right
-  fps: 24
+  fps: 12
   loop: true
   page: 1
   page_count: 1

@@ -33,7 +33,8 @@ class SpriteSheetEditorTests(unittest.TestCase):
         current_stream=BytesIO();current_source_image.save(current_stream,format='PNG')
         current_payload={'image':base64.b64encode(current_stream.getvalue()).decode(),'frames':[{'x':0,'y':0,'width':4,'height':4,'anchorX':1,'anchorY':1},{'x':4,'y':0,'width':4,'height':4,'anchorX':2,'anchorY':2}],'columns':2,'alignAnchors':True}
         with TemporaryDirectory() as current_directory_name, patch.object(sprite_sheet_editor,'SPRITE_SHEET_JOB_ROOT',Path(current_directory_name)):
-            current_result=execute_management_command('character-animation','sheet-export',current_payload)
+            current_result=execute_management_command('character-animation','sheet-export',{**current_payload,'fps':12})
+            self.assertEqual(current_result['coordinates']['fps'],12)
             current_image=Image.open(BytesIO(base64.b64decode(current_result['image'])))
             self.assertEqual(current_image.size,(10,5))
             self.assertEqual(current_image.getpixel((2,2)),(255,0,0,255))

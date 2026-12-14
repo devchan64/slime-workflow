@@ -1,5 +1,6 @@
 {
   "schemaVersion": 1,
+  "fps": 12,
   "image": "default-longsword-ready-right-29frames-v1.png",
   "sheet": {
     "width": 3072,

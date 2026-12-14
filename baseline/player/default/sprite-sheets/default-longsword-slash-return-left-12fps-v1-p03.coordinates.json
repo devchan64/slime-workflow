@@ -1,5 +1,6 @@
 {
   "schemaVersion": 1,
+  "fps": 12,
   "image": "default-longsword-slash-return-left-12fps-v1-p03.png",
   "sheet": {
     "width": 4600,

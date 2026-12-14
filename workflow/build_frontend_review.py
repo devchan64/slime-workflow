@@ -144,8 +144,10 @@ def load_animation_review(frontend_asset_root, animation_metadata_path):
         animation_source_data = {'animationId': animation_source_data['animationId'], 'version': animation_source_data['version'], 'sheet': {'width': packed_sheet_size[0], 'height': packed_sheet_size[1]}, 'frames': normalized_frame_records, 'clips': animation_source_data['clips'], **({'markers': animation_source_data['markers']} if 'markers' in animation_source_data else {})}
         packed_sheet_manifest_data = {'sheets': packed_direction_records}
     animation_fields = {'animationId', 'version', 'sheet', 'frames', 'clips'}
-    if not isinstance(animation_source_data, dict) or set(animation_source_data) not in (animation_fields, animation_fields | {'markers'}):
+    if not isinstance(animation_source_data, dict) or not animation_fields.issubset(animation_source_data) or set(animation_source_data) - animation_fields - {'markers', 'fps'}:
         raise ValueError(f'{animation_metadata_path}: 필수 필드 누락 또는 알 수 없는 필드')
+    if 'fps' in animation_source_data and (type(animation_source_data['fps']) is not int or animation_source_data['fps'] < 1):
+        raise ValueError(f'{animation_metadata_path}: fps는 양의 정수여야 합니다.')
     for identity_field_name in ('animationId', 'version'):
         if not isinstance(animation_source_data[identity_field_name], str) or not animation_source_data[identity_field_name].strip():
             raise ValueError(f'{animation_metadata_path}: {identity_field_name} 문자열이 필요합니다.')

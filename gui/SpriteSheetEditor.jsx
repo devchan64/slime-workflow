@@ -347,7 +347,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     ["monster","monsterBattle"].includes(sheetCategory(original.path,original.source)));
   const [operation,setOperation]=useState("sheet");
   const [result,setResult]=useState(null),[error,setError]=useState("");
-  const [first,setFirst]=useState(1),[last,setLast]=useState(rows.length),[fps,setFps]=useState(6);
+  const [first,setFirst]=useState(1),[last,setLast]=useState(rows.length),[fps,setFps]=useState(()=>original?.animation?.fps ?? (original?.source==="baseline" ? 12 : 6));
   const rangeErrorId=useId(),outputColumnsErrorId=useId(),frameErrorId=useId(),sheetSizeErrorId=useId(),gifSizeErrorId=useId(),busyId=useId();
   const frameFieldIssues=rows.map(spriteFrameFieldIssues);
   const frameIssues=frameFieldIssues.map(issue=>Object.values(issue).join(" "));
@@ -424,7 +424,8 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
       }
       const payload={image,columns:gif?4:Number(columns),
         frames:rows.slice(start,end).map(row=>Object.fromEntries(fields.map(key=>[key,Number(row[key])]))),
-        sourceFrames:bounds?bounds.slice(start,end):frames.slice(start,end).map(({rect})=>[rect.x,rect.y,rect.width,rect.height])
+        sourceFrames:bounds?bounds.slice(start,end):frames.slice(start,end).map(({rect})=>[rect.x,rect.y,rect.width,rect.height]),
+        fps:Number(fps)
       };
       if(action==="aligned"){
         if(firstNonIntegerAnchor>=0)throw new Error("앵커 정렬 시트를 내보내려면 앵커 좌표를 정수 픽셀로 입력하세요.");
@@ -446,7 +447,6 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
         if(battleShadow && !normalizedBattleSpriteShadow(battleShadow))throw new Error("전투 그림자 범위를 확인하세요.");
         exportFocus.current=false;setReview({payload,changed,markers:structuredClone(markers),fieldShadow:normalizedShadow(fieldShadow),battleShadow:normalizedBattleSpriteShadow(battleShadow),gameBodyHeight:heightChanged ? height : undefined,bodyReference:readBodyReference()});return;
       }
-      if(gif)payload.fps=Number(fps);
       const record=await untilAborted(managementCommand("character-animation",gif?"sheet-gif":"sheet-export",payload,{signal:controller.signal}),controller.signal);
       if(exportRequest.current!==controller)return;
       if(!record.id || (gif?!record.gif:!record.image || !record.coordinates))throw new Error("내보내기 결과를 확인할 수 없습니다.");
