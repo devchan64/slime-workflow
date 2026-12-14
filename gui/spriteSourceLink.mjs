@@ -22,7 +22,7 @@ export function sheetCategory(path="",source="assets"){
   if(path.startsWith("assets/sprites/monsters/")){
     return /^assets\/sprites\/monsters\/(?:registered\/[^/]+\/)?(?:attack|hurt|ready)-[^/]+\//.test(path) ? "monsterBattle" : "monster";
   }
-  return /\/(?:boxing|longsword-slash|attack)\//.test(path) ? "characterBattle" : "character";
+  return /\/(?:boxing|longsword-(?:slash|ready)|attack)\//.test(path) ? "characterBattle" : "character";
 }
 
 // 파일명이 sheet.png로 같은 등록 원본도 목록과 편집 화면에서 구분한다.
