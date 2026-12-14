@@ -30,6 +30,25 @@ function drawGroundTileGuide(ctx,guide,x,y,scale){
  ctx.restore();
 }
 
+export function maximumSpriteHeadY(currentFrameRow){
+ if(!currentFrameRow)return -1;
+ // 머리끝은 크롭 안의 정수 픽셀이며 소수 앵커보다도 엄격히 위에 있어야 한다.
+ return Math.min(Math.floor(currentFrameRow[3])-1,Math.ceil(currentFrameRow[5])-1);
+}
+
+export function commitSpriteHeadReference(currentEditorState,currentFrameIndex,currentHeadY){
+ const currentOriginalRow=currentEditorState.rows?.[currentFrameIndex];
+ const currentDraftRow=currentEditorState.drafts[currentFrameIndex] ?? currentOriginalRow;
+ if(!currentOriginalRow || !Number.isInteger(currentHeadY) || currentHeadY<0 || !(currentHeadY<=maximumSpriteHeadY(currentDraftRow)))return false;
+ if(currentDraftRow.some((currentValue,currentIndex)=>currentValue!==currentOriginalRow[currentIndex]) && !('referenceBeforeDraft' in currentEditorState)){
+  currentEditorState.referenceBeforeDraft=currentEditorState.bodyReference??null;
+ }
+ currentEditorState.referenceError='';
+ currentEditorState.headValues={[currentFrameIndex]:currentHeadY};
+ currentEditorState.bodyReference={frame:currentFrameIndex+1,row:[...currentDraftRow],headY:currentHeadY,floorY:currentDraftRow[5],height:currentDraftRow[5]-currentHeadY};
+ return true;
+}
+
 export default function renderSpriteSheetPreview(currentImageData,currentFrameRows,currentFrameIndex,currentPlayEnabled,currentShadowEnabled,currentEditMode,currentSourceBounds,currentPlaybackRate=6,currentBaselineEnabled=false,currentOnionEnabled=false,currentPreviewClip='',currentSourceRecord={},currentGameSizeEnabled=false,currentReferenceHeight=480,currentGameBodyHeight=80,currentFeetEnabled=false,currentRestoredFeet={},currentHeightGuideEnabled=false,currentCanvasElement=document.getElementById('sprite-sheet-alignment-preview')){
  if(!currentCanvasElement)return '미리보기 캔버스가 없습니다.';
  const currentRows=(Array.isArray(currentFrameRows)?currentFrameRows:currentFrameRows?.data)?.map(currentFrameRow=>currentFrameRow.map(value=>value==null || String(value).trim()==='' ? NaN : Number(value)));
@@ -77,16 +96,16 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
  const currentConfiguredGameHeight=Number(currentGameBodyHeight);
  const useDefaultGameHeight=currentBodyReference.height && String(currentGameBodyHeight??'').trim()==='';
  const currentEffectiveGameHeight=useDefaultGameHeight ? 80 : currentConfiguredGameHeight;
+ const currentOriginalRow=currentRows[currentSelectedIndex];
+ const currentDraftRow=currentEditorState.drafts[currentSelectedIndex]??[...currentOriginalRow];
+ currentEditorState.drafts[currentSelectedIndex]=currentDraftRow;
+ currentEditorState.index=currentSelectedIndex;currentEditorState.rows=currentRows;
  if(currentGameSizeEnabled){
   const issues=[];
   if(!Number.isFinite(currentEffectiveHeight)||currentEffectiveHeight<=0)issues.push(referenceHeightError);
   if(!Number.isFinite(currentEffectiveGameHeight)||currentEffectiveGameHeight<=0)issues.push(gameHeightError);
   if(issues.length)return issues.join(' ');
  }
- const currentOriginalRow=currentRows[currentSelectedIndex];
- const currentDraftRow=currentEditorState.drafts[currentSelectedIndex]??[...currentOriginalRow];
- currentEditorState.drafts[currentSelectedIndex]=currentDraftRow;
- currentEditorState.index=currentSelectedIndex;currentEditorState.rows=currentRows;
  const currentImageElement=new Image();
  currentImageElement.onload=()=>{
   if(currentCanvasElement.spritePreviewRevision!==currentPreviewRevision)return;
@@ -241,16 +260,10 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
    currentDragStart=null;
    if(currentEditMode==='머리 기준'){
     const currentHeadY=currentEditorState.headValues[currentSelectedIndex];
-    if(!Number.isFinite(currentHeadY)||currentHeadY>=currentDraftRow[5]){
+    if(!commitSpriteHeadReference(currentEditorState,currentSelectedIndex,currentHeadY)){
      currentEditorState.referenceError='머리끝을 배치 앵커보다 위에 지정하세요.';
      return;
     }
-    if(currentDraftRow.some((v,i)=>v!==currentOriginalRow[i]) && !('referenceBeforeDraft' in currentEditorState)){
-     currentEditorState.referenceBeforeDraft=currentEditorState.bodyReference??null;
-    }
-    currentEditorState.referenceError='';
-    currentEditorState.headValues={[currentSelectedIndex]:currentHeadY};
-    currentEditorState.bodyReference={frame:currentSelectedIndex+1,row:[...currentDraftRow],headY:currentHeadY,floorY:currentDraftRow[5],height:currentDraftRow[5]-currentHeadY};
     renderSpriteSheetPreview(currentImageData,currentFrameRows,currentFrameIndex,currentPlayEnabled,currentShadowEnabled,currentEditMode,currentSourceBounds,currentPlaybackRate,currentBaselineEnabled,currentOnionEnabled,currentPreviewClip,currentSourceRecord,currentGameSizeEnabled,currentReferenceHeight,currentGameBodyHeight,currentFeetEnabled,currentRestoredFeet,currentHeightGuideEnabled,currentCanvasElement);
    }
   };

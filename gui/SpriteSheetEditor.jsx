@@ -22,7 +22,7 @@ import {restoreLostFocus,visibleFocusTarget} from "./restoreLostFocus.mjs";
 
 import editSpriteFrames from "./editSpriteFrames.mjs";
 import applySpriteCanvas from "./applySpriteCanvas.mjs";
-import renderSpritePreview,{referenceHeightError,gameHeightError} from "./renderSpritePreview.mjs";
+import renderSpritePreview,{referenceHeightError,gameHeightError,maximumSpriteHeadY,commitSpriteHeadReference} from "./renderSpritePreview.mjs";
 import {cropCandidate,confirmCropCandidate} from "./spriteCropCandidate.mjs";
 import {linkedSpriteSheet,findLinkedSprite,sheetCategoryNames,sheetSource,sheetCategory,sheetTitle} from "./spriteSourceLink.mjs";
 
@@ -108,6 +108,7 @@ function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeigh
     setHasDraft(pending.length>0);
     setCanUndo(state.undo.length>0);
     setReference(state.bodyReference ?? null);
+    setHeadCoordinateMax(rows.some(spriteFrameIssue) ? -1 : maximumSpriteHeadY(state.drafts[frame-1] ?? state.rows?.[frame-1]));
     setCanvasIssue(state.referenceError || (pending.length
       ? pending.map(([i])=>Number(i)+1).join(", ")+"번 프레임에 미반영 좌표가 있습니다. 반영 대상을 확인하고 ‘캔버스 편집 반영’을 누르거나 ‘미반영 변경 취소’를 누르세요."
       : ""));
@@ -121,6 +122,19 @@ function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeigh
     setNotice({message,rows:nextRows});
   }
   const [frame,setFrame]=useState(1),[playing,setPlaying]=useState(false),[clip,setClip]=useState("");
+  const [headCoordinateDraft,setHeadCoordinateDraft]=useState(null);
+  const [headCoordinateMax,setHeadCoordinateMax]=useState(-1);
+  const headCoordinateHelpId=useId();
+  const headCoordinateValue=headCoordinateDraft?.frame===frame ? headCoordinateDraft.value : reference?.frame===frame ? reference.headY : "";
+  const headCoordinateNumber=Number(headCoordinateValue);
+  const headCoordinateIssue=headCoordinateMax<0 ? "현재 크롭과 배치 앵커를 확인하세요. 크롭 안에서 앵커보다 위에 있는 픽셀이 필요합니다."
+    : String(headCoordinateValue).trim()==="" ? "크롭 위쪽을 0으로 하여 머리끝 Y를 입력하세요."
+    : !Number.isInteger(headCoordinateNumber) || headCoordinateNumber<0 || headCoordinateNumber>headCoordinateMax ? `크롭 안에서 배치 앵커보다 위인 0~${headCoordinateMax}px의 정수를 입력하세요.` : "";
+  function applyHeadCoordinate(){
+    const currentEditorState=canvas.current?.spriteEditorState;
+    if(playing || headCoordinateIssue || !currentEditorState || !commitSpriteHeadReference(currentEditorState,frame-1,headCoordinateNumber))return;
+    syncCanvas();setHeadCoordinateDraft(null);setNotice(null);onReferenceEdit();refresh(previousRevision=>previousRevision+1);
+  }
   const [repeat,setRepeat]=useState(true);
   const clips=original?.animation?.clips;
   const singleClip=clips?.length===1 ? clips[0] : null;
@@ -153,7 +167,7 @@ function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeigh
   const invalidReferenceHeight=previewStatus.includes(referenceHeightError);
   const invalidGameHeight=previewStatus.includes(gameHeightError);
   return <>
-    <canvas ref={canvas} onPointerUp={()=>{if(!playing){syncCanvas();setNotice(null);onReferenceEdit();}}} width="640" height="640" aria-label="크롭과 앵커 미리보기" style={{width:"100%",maxWidth:640,touchAction:"none"}}/>
+    <canvas ref={canvas} onPointerUp={()=>{if(!playing){syncCanvas();setHeadCoordinateDraft(null);setNotice(null);onReferenceEdit();}}} width="640" height="640" aria-label="크롭과 앵커 미리보기" style={{width:"100%",maxWidth:640,touchAction:"none"}}/>
     {reference && <p role="status">머리 기준 · {reference.frame}번 프레임 · Y {reference.headY}px · {fieldShadow && <>앵커까지 {Number(reference.height.toFixed(2))}px · </>}{isSaved ? "저장됨" : original?.metadataSha256 ? "원본 갱신 전" : "미리보기 전용"}</p>}
     <div className="ui-action-row" role="group" aria-label="프레임 재생">
     <button type="button" disabled={hasDraft} onClick={togglePlayback}>{playing?"정지":"재생"}</button>
@@ -188,10 +202,20 @@ function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeigh
       {mode!=="머리 기준" && <p>선택·전체 반영은 현재 프레임의 변경량을 각 대상에 더합니다. 앵커는 크롭 영역 밖에도 지정할 수 있습니다.</p>}
       {showTargets && <FrameTargets count={rows.length} selection={selection} helpId={targetHelpId}
         onChange={next=>{setSelection(next);setNotice(null);}}/>}
-      {mode==="머리 기준" && <p role="status">
-        {fieldShadow ? "귀·날개를 제외한 머리 윗선을 지정하세요. 체급별 출력 배율은 유지됩니다." : "머리끝을 클릭하거나 드래그하면 시트 전체의 미리보기 배율에 즉시 반영됩니다."}
-        {original?.metadataSha256 ? " ‘원본 갱신 검토’에서 좌표를 확인한 뒤 ‘원본에 저장’을 눌러 저장하세요." : " 이 원본에서는 미리보기에만 적용됩니다."}
-      </p>}
+      {mode==="머리 기준" && <>
+        <p>{fieldShadow ? "귀·날개를 제외한 머리 윗선을 지정하세요. 체급별 출력 배율은 유지됩니다." : "캔버스에서 머리끝을 지정하거나 아래에 Y를 입력하세요."}
+          {original?.metadataSha256 ? " ‘원본 갱신 검토’에서 좌표를 확인한 뒤 ‘원본에 저장’을 눌러 저장하세요." : " 이 원본에서는 미리보기에만 적용됩니다."}</p>
+        <div className="ui-action-row ui-field-row" onKeyDown={event=>{
+          if(event.key==="Enter" && event.target.tagName==="INPUT"){event.preventDefault();applyHeadCoordinate();}
+        }}>
+          <DecimalStepField label={`${frame}번 프레임 머리끝 Y (px)`} min={0} max={Math.max(0,headCoordinateMax)} unit="px"
+            increment={1} inputStep={1} required={false} readOnly={headCoordinateMax<0} value={headCoordinateValue}
+            invalid={headCoordinateMax>=0 && headCoordinateValue!=="" && Boolean(headCoordinateIssue)} description={headCoordinateHelpId}
+            onChange={nextValue=>setHeadCoordinateDraft({frame,value:nextValue})}/>
+          <button type="button" disabled={!!headCoordinateIssue} aria-describedby={headCoordinateHelpId} onClick={applyHeadCoordinate}>머리 기준 적용</button>
+        </div>
+        <small id={headCoordinateHelpId}>{headCoordinateIssue || "크롭 위쪽이 0px입니다. 적용하면 시트의 머리 기준이 바뀝니다."}</small>
+      </>}
       {canvasIssue && <p role="alert">{canvasIssue}</p>}
       {(mode!=="머리 기준" || hasDraft) && <div className="ui-action-row">
       <button type="button" disabled={!hasDraft || missingTargets} aria-describedby={missingTargets ? targetHelpId : undefined} onClick={()=>apply("apply")}>캔버스 편집 반영</button>
@@ -600,7 +624,7 @@ export function GridReplaceConfirmation({dimensions,onConfirm,onCancel,returnFoc
   return <SpriteChangeConfirmation restoreOnConfirm label="프레임 재분할 확인" onConfirm={onConfirm} onCancel={onCancel} returnFocus={returnFocus} descriptionId={descriptionId} confirmLabel="편집 버리고 다시 나누기">{dimensions}로 다시 나누면 현재 프레임 편집 내용이 사라집니다. GIF 범위는 새 시트의 첫 프레임부터 마지막 프레임까지로 설정됩니다.</SpriteChangeConfirmation>;
 }
 
-function GridEditor({detail,size,onSaved}){
+function GridEditor({detail,size,onSaved,onGridCreated}){
   const [columns,setColumns]=useState(detail.layout?.columns ?? 4),[rows,setRows]=useState(detail.layout?.rows ?? 2);
   const [grid,setGrid]=useState(null),[pending,setPending]=useState(null),[error,setError]=useState("");
   const changeTrigger=useRef(null),columnsError=useId(),rowsError=useId(),confirmId=useId();
@@ -621,7 +645,7 @@ function GridEditor({detail,size,onSaved}){
       }
     }
     const next={key:cols+"x"+lines,frames,columns:cols,revision:(grid?.revision ?? -1)+1};
-    if(grid){changeTrigger.current=document.activeElement;setPending(next);}else setGrid(next);
+    if(grid){changeTrigger.current=document.activeElement;setPending(next);}else{setGrid(next);onGridCreated();}
     setError("");
   }
   return <><form onSubmit={split}><fieldset className="ui-control-panel" disabled={!!pending} aria-describedby={pending?confirmId:undefined}><legend>원본 시트 분할</legend>
@@ -672,10 +696,20 @@ function Sheet({path,source,focusFrom,region}){
     }}/>:<p role="status">원본 시트를 불러오는 중…</p>}</section>;
 }
 
-function AutoCrop({image,size,onApply,originalFrameCount,initialCropPadding=30}){
+function AutoCrop({image,size,onApply,originalFrameCount,hasFrameEditor,initialCropPadding=30}){
   const [padding,setPadding]=useState(initialCropPadding),[busy,setBusy]=useState(false);
   const [candidate,setCandidate]=useState(null),[error,setError]=useState("");
+  const [replacePending,setReplacePending]=useState(false);
   const request=useRef(null),detectButton=useRef(null),paddingErrorId=useId(),busyId=useId();
+  const replaceCropTrigger=useRef(null),replaceCropDescriptionId=useId();
+  function applyCropCandidate(event){
+    const cropActionOrigin=event.currentTarget;
+    try{onApply(confirmCropCandidate(candidate,image,padding),cropActionOrigin);}
+    catch(problem){
+      setError(requestErrorMessage(problem));
+      if(document.activeElement===cropActionOrigin)requestAnimationFrame(()=>restoreLostFocus(document,visibleFocusTarget(detectButton.current)));
+    }finally{setReplacePending(false);setCandidate(null);}
+  }
   const invalidPadding=String(padding).trim()==="" || !Number.isInteger(Number(padding)) || Number(padding)<0 || Number(padding)>500;
   useEffect(()=>()=>request.current?.abort(),[]);
   async function detect(event){
@@ -690,7 +724,7 @@ function AutoCrop({image,size,onApply,originalFrameCount,initialCropPadding=30})
     }catch(problem){if(!controller.signal.aborted || timedOut)setError(timedOut ? "크롭 후보 검출 시간이 초과됐습니다. 다시 시도하세요." : requestErrorMessage(problem));}
     finally{clearTimeout(timeout);if(request.current===controller)request.current=null;if(!controller.signal.aborted || timedOut){setBusy(false);if(restoreFocus)requestAnimationFrame(()=>{if(document.activeElement===document.body && detectButton.current?.isConnected && !detectButton.current.disabled)detectButton.current.focus();});}}
   }
-  return <GeneratorSectionCard title="자동 크롭" summary={invalidPadding && "입력 확인 필요"}><form onSubmit={detect}><fieldset className="ui-control-panel" disabled={busy} aria-describedby={busy?busyId:undefined}><legend className="generator-visually-hidden">자동 크롭 입력</legend>
+  return <GeneratorSectionCard title="자동 크롭" summary={invalidPadding && "입력 확인 필요"}><form onSubmit={detect}><fieldset className="ui-control-panel" disabled={busy || replacePending} aria-describedby={busy?busyId:replacePending?replaceCropDescriptionId:undefined}><legend className="generator-visually-hidden">자동 크롭 입력</legend>
     <div className="ui-action-row ui-field-row"><DecimalStepField label="상하좌우 최소 여백 (px)" min={0} max={500} unit="px" increment={1} inputStep={1}
       invalid={invalidPadding} description={invalidPadding ? paddingErrorId : undefined} value={padding}
       onChange={value=>{setPadding(value);setCandidate(null);setError("");}}>
@@ -703,16 +737,25 @@ function AutoCrop({image,size,onApply,originalFrameCount,initialCropPadding=30})
       <image href={"data:image/png;base64,"+image} width={size.width} height={size.height}/>
       {candidate.result.frames.map(({x,y,width,height},i)=><g key={i}><rect x={x} y={y} width={width} height={height} fill="none" stroke="red" strokeWidth="2"/>
         <text x={Math.max(0,x)+3} y={Math.max(0,y)+14} fill="red">{i+1}</text></g>)}</svg>
-      <p>{candidate.result.frames.length}개 후보 · 적용하면 현재 프레임 편집을 교체합니다.</p>
+      <p>{candidate.result.frames.length}개 후보 · 적용해도 원본 파일은 바뀌지 않습니다.</p>
       {originalFrameCount>0 && candidate.result.frames.length!==originalFrameCount && <p>등록 원본은 {originalFrameCount}프레임입니다. 후보 {candidate.result.frames.length}개를 적용하면 새 시트로 내보낼 수 있습니다. 원본을 갱신하려면 기존 프레임 수를 유지하세요.</p>}
-      <div className="ui-action-row"><button type="button" onClick={event=>{try{onApply(confirmCropCandidate(candidate,image,padding),event.currentTarget);setCandidate(null);}catch(problem){setCandidate(null);setError(requestErrorMessage(problem));}}}>검출한 프레임으로 교체</button>
-      <button type="button" onClick={event=>{const focused=document.activeElement===event.currentTarget;setCandidate(null);if(focused)requestAnimationFrame(()=>{if(document.activeElement===document.body && detectButton.current?.isConnected && !detectButton.current.disabled)detectButton.current.focus();});}}>후보 닫기</button></div></>}
+      <div className="ui-action-row"><button type="button" disabled={replacePending} aria-describedby={replacePending ? replaceCropDescriptionId : undefined} onClick={event=>{
+        if(hasFrameEditor){replaceCropTrigger.current=event.currentTarget;setReplacePending(true);}
+        else applyCropCandidate(event);
+      }}>{hasFrameEditor ? "크롭 교체 검토" : "검출한 프레임 사용"}</button>
+      <button type="button" disabled={replacePending} aria-describedby={replacePending ? replaceCropDescriptionId : undefined} onClick={event=>{const focused=document.activeElement===event.currentTarget;setCandidate(null);if(focused)requestAnimationFrame(()=>{if(document.activeElement===document.body && detectButton.current?.isConnected && !detectButton.current.disabled)detectButton.current.focus();});}}>후보 닫기</button></div>
+      {replacePending && <SpriteChangeConfirmation label="자동 크롭 교체 확인" confirmLabel="편집 버리고 크롭 적용"
+        returnFocus={replaceCropTrigger.current} descriptionId={replaceCropDescriptionId}
+        onConfirm={applyCropCandidate} onCancel={()=>setReplacePending(false)}>
+        후보 {candidate.result.frames.length}개로 교체하면 저장하지 않은 프레임 편집이 사라집니다. 원본 파일은 바뀌지 않습니다.
+      </SpriteChangeConfirmation>}</>}
   </GeneratorSectionCard>;
 }
 
 function SheetView({path,detail,onSaved}){
   const [size,setSize]=useState(null),[imageError,setImageError]=useState(false);
   const [detected,setDetected]=useState(null),[revision,setRevision]=useState(0);
+  const [hasGridFrames,setHasGridFrames]=useState(false);
   const editorRegion=useRef(null);
   const frames=detected?.frames || detail.animation?.frames;
   const isMonsterAttackSheet=path.startsWith("assets/sprites/monsters/attack-v1/");
@@ -730,9 +773,9 @@ function SheetView({path,detail,onSaved}){
     </GeneratorSectionCard>
     {imageError && <p role="alert">원본 이미지를 표시할 수 없습니다. 파일을 확인하거나 다른 시트를 선택하세요.</p>}
     {isMonsterAttackSheet && <p>공격은 4열 × 2행, 6fps의 8프레임입니다. 5번째 프레임이 타격 자세입니다. 실루엣 둘레에 4px를 남기고 공통 앵커 미리보기에서 지상형의 발밑, 비행형의 몸통 아래 기준선을 맞추세요.</p>}
-    <AutoCrop image={detail.image} size={size} onApply={apply} originalFrameCount={detail.animation?.frames?.length} initialCropPadding={isMonsterAttackSheet?4:30}/>
+    <AutoCrop image={detail.image} size={size} onApply={apply} hasFrameEditor={hasGridFrames || Boolean(frames?.length)} originalFrameCount={detail.animation?.frames?.length} initialCropPadding={isMonsterAttackSheet?4:30}/>
     </div>
-    <section ref={editorRegion} tabIndex={-1} className="ui-focus-target" aria-label="프레임 편집">{frames?.length>0?<FrameEditor key={revision} frames={frames} image={detail.image} initialColumns={detected?.columns ?? detail.layout?.columns ?? (isMonsterAttackSheet ? 4 : packedSpriteColumnCount(frames))} bounds={detected?.bounds} original={detail} onSaved={onSaved}/>:<GridEditor detail={detail} size={size} onSaved={onSaved}/>}</section>
+    <section ref={editorRegion} tabIndex={-1} className="ui-focus-target" aria-label="프레임 편집">{frames?.length>0?<FrameEditor key={revision} frames={frames} image={detail.image} initialColumns={detected?.columns ?? detail.layout?.columns ?? (isMonsterAttackSheet ? 4 : packedSpriteColumnCount(frames))} bounds={detected?.bounds} original={detail} onSaved={onSaved}/>:<GridEditor detail={detail} size={size} onSaved={onSaved} onGridCreated={()=>setHasGridFrames(true)}/>}</section>
   </section>;
 }
 
