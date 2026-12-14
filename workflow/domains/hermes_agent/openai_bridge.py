@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import shlex
 import stat
 import urllib.error
 import urllib.request
@@ -13,16 +14,33 @@ MAX_REQUEST_BYTES = 8 * 1024 * 1024
 
 
 def read_api_key(path):
-    """링크와 다른 사용자가 접근 가능한 키 파일은 거부한다."""
+    """권한이 제한된 .env에서 OpenAI 키만 읽고 셸로 실행하지 않는다."""
     descriptor = os.open(Path(path), os.O_RDONLY | os.O_NOFOLLOW)
     try:
         info = os.fstat(descriptor)
-        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077 or info.st_size > 4096:
-            raise ValueError('OpenAI 키 파일 소유권 또는 권한을 확인하세요.')
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077 or info.st_size > 65536:
+            raise ValueError('OpenAI .env 파일 소유권 또는 권한을 확인하세요.')
         with os.fdopen(descriptor, 'rb', closefd=False) as stream:
-            key = stream.read(4097).decode('ascii').strip()
-        if not key.startswith('sk-') or any(c.isspace() for c in key):
-            raise ValueError('OpenAI 키 파일 형식 오류')
+            contents = stream.read(65537).decode('utf-8')
+        key = None
+        for line in contents.splitlines():
+            line = line.strip()
+            if not line or line.startswith('#') or '=' not in line:
+                continue
+            name, raw = line.split('=', 1)
+            if name.strip().removeprefix('export ').strip() != 'OPENAI_API_KEY':
+                continue
+            if key is not None:
+                raise ValueError('OpenAI API 키 설정이 중복되었습니다.')
+            try:
+                parts = shlex.split(raw, comments=True, posix=True)
+            except ValueError:
+                raise ValueError('OpenAI API 키 설정 형식 오류') from None
+            if len(parts) != 1:
+                raise ValueError('OpenAI API 키 설정 형식 오류')
+            key = parts[0]
+        if not key or not key.startswith('sk-') or not key.isascii() or any(c.isspace() for c in key):
+            raise ValueError('.env에 유효한 OPENAI_API_KEY가 없습니다.')
         return key
     finally:
         os.close(descriptor)

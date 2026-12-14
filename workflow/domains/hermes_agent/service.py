@@ -40,7 +40,7 @@ def validate_hermes_runtime_ready(model_profile=COMPLEX_MODEL):
         raise ValueError('폐기된 대화 모델입니다. Qwen 3.8을 사용하세요.')
     elif model_profile in OPENAI_MODELS:
         from workflow.domains.hermes_agent.openai_bridge import read_api_key
-        read_api_key(WORKFLOW_ROOT_DIRECTORY / '.open-api-key')
+        read_api_key(WORKFLOW_ROOT_DIRECTORY / '.env')
         hermes_project_environment = WORKFLOW_ROOT_DIRECTORY / '.venv'
         if not (hermes_project_environment / 'bin/python').is_file() or not shutil.which('bwrap'):
             raise ValueError('Hermes 실행환경 또는 bubblewrap이 준비되지 않았습니다.')

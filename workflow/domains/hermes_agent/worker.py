@@ -470,7 +470,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                 if openai_mode:
                     from workflow.domains.hermes_agent.openai_bridge import serve_chat_proxy, read_api_key
                     from workflow.domains.hermes_agent.resident_client import ModelRequestObservation
-                    key_path = WORKFLOW_ROOT_DIRECTORY / '.open-api-key'
+                    key_path = WORKFLOW_ROOT_DIRECTORY / '.env'
                     read_api_key(key_path)
                     model_observation = ModelRequestObservation(worker_job_directory / 'model-observation.json')
                     threading.Thread(target=serve_chat_proxy, args=(worker_listen_socket, None, key_path, model_observation, OPENAI_MODELS[profile]), daemon=True).start()
@@ -481,7 +481,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                     model_observation = ModelRequestObservation(worker_job_directory / 'model-observation.json')
                     if profile in OPENAI_MODELS:
                         from workflow.domains.hermes_agent.openai_bridge import serve_chat_proxy, read_api_key
-                        key_path = WORKFLOW_ROOT_DIRECTORY / '.open-api-key'
+                        key_path = WORKFLOW_ROOT_DIRECTORY / '.env'
                         read_api_key(key_path)
                         threading.Thread(target=serve_chat_proxy, args=(worker_listen_socket, resident_directory, key_path, model_observation, OPENAI_MODELS[profile]), daemon=True).start()
                     else:

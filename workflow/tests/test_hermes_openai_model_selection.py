@@ -4,10 +4,28 @@ import tempfile
 import unittest
 from pathlib import Path
 from workflow.common.hermes_model_routing import OPENAI_MODELS, saved_model_profile
-from workflow.domains.hermes_agent.openai_bridge import prepare_chat_request, open_chat
+from workflow.domains.hermes_agent.openai_bridge import prepare_chat_request, open_chat, read_api_key
 
 
 class OpenAIModelSelectionTests(unittest.TestCase):
+    def test_env_key_requires_private_file_and_unambiguous_value(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / '.env'
+            path.write_text('SLIME_HERMES_WORKSPACE=~/ws_slime\nOPENAI_API_KEY="sk-test"\n')
+            path.chmod(0o600)
+            self.assertEqual(read_api_key(path), 'sk-test')
+            path.write_text('OPENAI_API_KEY=sk-test\nOPENAI_API_KEY=sk-other\n')
+            with self.assertRaisesRegex(ValueError, '중복'):
+                read_api_key(path)
+            path.write_text('OPENAI_API_KEY=sk-test\n')
+            path.chmod(0o644)
+            with self.assertRaises(ValueError):
+                read_api_key(path)
+            link = Path(directory) / 'link'
+            link.symlink_to(path)
+            with self.assertRaises(OSError):
+                read_api_key(link)
+
     def test_selected_profile_controls_request_model(self):
         for profile, model in OPENAI_MODELS.items():
             with self.subTest(profile=profile):
@@ -28,7 +46,7 @@ class OpenAIModelSelectionTests(unittest.TestCase):
     def test_sol_responses_bind_model_and_valid_reasoning(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'key'
-            path.write_text('sk-test')
+            path.write_text('OPENAI_API_KEY=sk-test\n')
             path.chmod(0o600)
             requests = []
             def opener(request, timeout):
