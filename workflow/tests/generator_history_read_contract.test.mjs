@@ -21,7 +21,7 @@ test('MiniMax 이미지 이력 관리는 이미지 원본 상태를 조회한다
 
 test('이력 상세 복귀는 같은 카드에 초점을 돌리고 카드가 없으면 검색창을 사용한다',()=>{
  const source=readFileSync(new URL('../../gui/GeneratorHistory.jsx',import.meta.url),'utf8');
- const method=source.slice(source.indexOf('  function returnToHistory()'),source.indexOf('  function renderDetail(',source.indexOf('  function returnToHistory()')));
+ const method=source.slice(source.indexOf('  function returnToHistory()'),source.indexOf('  function renderHistoryHeading(',source.indexOf('  function returnToHistory()')));
  for(const scenario of ['original','direct','stale','missing']){
   let focused='',closed=false;const id='job-a';
   const selectedCard={dataset:{historyId:id},querySelector:()=>({focus:()=>focused='card'})};
@@ -243,4 +243,26 @@ test('결과 자동 조회 중과 실패 시 범위 밖으로 단정하지 않�
     const context=vm.createContext({resultId:'job',resultLookup:lookup,busy:false,error:'',summaryNotice:'',externalResultId:'',openResult:()=>{},expanded:null,page:{records:[],total:0},query:'',filter:''});
     vm.runInContext(code,context);assert.ok(context.summary.includes(expected));assert.equal(context.summary.includes('선택 결과 범위 밖'),expected==='선택 결과 범위 밖');
   }
+});
+
+test('새로고침은 선택과 입력을 보존하고 검색 범위에 돌아온 작업은 최신 상세로 복귀한다',async()=>{
+ const source=readFileSync(new URL('../../gui/GeneratorHistory.jsx',import.meta.url),'utf8');
+ const methods=source.slice(source.indexOf('  async function list('),source.indexOf('  function deleted('))
+   +source.slice(source.indexOf('  function submitHistoryQuery('),source.indexOf('  function toggleHistory('));
+ const original={id:'selected',recorded_status:'queued'},latest={...original,recorded_status:'completed'};
+ let selected=original,job={id:original.id},closed=false;
+ const context=vm.createContext({
+   AbortController,historyObserveRetry,validGeneratorHistoryPage,requestErrorMessage,query:'',filter:'',page:{},pageSize:10,
+   resultId:original.id,service:'service',listRequest:{current:null},cancelLookup:()=>{},setTimeout:()=>1,clearTimeout:()=>{},
+   perform:fn=>fn(),onCloseResult:()=>closed=true,
+   managementCommand:async(service,command,{query})=>({records:query?[]:[latest],total:query?0:1,offset:0,next_offset:null,snapshot:'a'.repeat(64)}),
+   setSelected:fn=>selected=typeof fn==='function'?fn(selected):fn,setJob:fn=>job=typeof fn==='function'?fn(job):fn,
+   setPage:value=>context.page=value,setFilter:value=>context.filter=value,setPageSize:()=>{},setResultLookup:()=>{}
+ });
+ vm.runInContext(methods,context);
+ await context.submitHistoryQuery();
+ assert.equal(closed,false);assert.equal(selected,latest);assert.equal(job.id,original.id);
+ context.query='missing';await context.submitHistoryQuery();
+ assert.equal(selected,null);assert.equal(job,null);
+ await context.list(0,'');assert.equal(selected,latest);assert.equal(closed,false);
 });
