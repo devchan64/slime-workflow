@@ -55,3 +55,26 @@ combat_side_reference:
       face, haircut, outfit, joint heights, proportions and colors. Image 2 is old
       prop and pose design ONLY. Keep both feet and whole prop visible, clean off-white
       ground, hand painted 2D. No target, injury, text or diagram.
+field_motion_inputs:
+  idle:
+    path: character-mire-field-idle-quarter-512x768-v1.png
+    sha256: f71ffee4d25a12833dc9bbd3c439a1a50138f6b66b7f5067097f152ebbec7eab
+    width: 512
+    height: 768
+    direction: front-right
+    status: user_approved
+    generation_job_id: 2026-12-14_23-29-50-1f03d4b1
+    reference: four_directions_reference
+    method: ImageGen; 512×768 입력용 비율 유지 조정
+    note: 시작·종료 동일 이미지; 영상 결과는 별도 검수
+  walk:
+    path: character-mire-field-walk-quarter-512x768-v1.png
+    sha256: 1d54b6d8347b3814a8a0c0cc600d02cfe323c006ca08f62a369a2d94b625a1b6
+    width: 512
+    height: 768
+    direction: front-right
+    status: user_approved
+    generation_job_id: 2026-12-14_23-29-51-39afaaa6
+    reference: four_directions_reference
+    method: ImageGen; 512×768 입력용 비율 유지 조정
+    note: 시작·종료 동일 이미지; 영상 결과는 별도 검수

@@ -54,3 +54,26 @@ combat_side_reference:
       shoulders. Off-white ground, complete boots and entire blade within frame, fine
       warm outlines and soft painted fantasy art. No other character, labels or scenery.'
     previous_weapon_reference_sha256: b3c7bb00d845ccc078b71fd1fef972f1c4e433597e512ae4994d1c2bc71a33ed
+field_motion_inputs:
+  idle:
+    path: character-doyun-field-idle-quarter-512x768-v1.png
+    sha256: 2718858382fddf38a51929bb82fa7bd643c075490f7a402dbeec2e13ec4f3f34
+    width: 512
+    height: 768
+    direction: front-right
+    status: user_approved
+    generation_job_id: 2026-12-14_23-24-13-2d6e6d45
+    reference: four_directions_reference
+    method: ImageGen; 512×768 입력용 비율 유지 조정
+    note: 시작·종료 동일 이미지; 영상 결과는 별도 검수
+  walk:
+    path: character-doyun-field-walk-quarter-512x768-v1.png
+    sha256: c07dac52f3f9336e425c764ad9a66435f98593b7267dd8d36d9eb691c40580b9
+    width: 512
+    height: 768
+    direction: front-right
+    status: user_approved
+    generation_job_id: 2026-12-14_23-24-21-c22be928
+    reference: four_directions_reference
+    method: ImageGen; 512×768 입력용 비율 유지 조정
+    note: 시작·종료 동일 이미지; 영상 결과는 별도 검수

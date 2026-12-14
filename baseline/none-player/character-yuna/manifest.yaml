@@ -51,3 +51,26 @@ combat_side_reference:
       Keep both feet and whole prop visible, clean off-white ground, hand painted
       2D. No target, injury, text or diagram. Preserve low chestnut ponytail, green
       eyes, freckles, olive jacket, full charcoal trousers and boots.
+field_motion_inputs:
+  idle:
+    path: character-yuna-field-idle-quarter-512x768-v1.png
+    sha256: 662e4150f5b7451caa40fde029253a92581bbf4f7188e23429d3c99818e99b48
+    width: 512
+    height: 768
+    direction: front-right
+    status: user_approved
+    generation_job_id: 2026-12-14_23-22-20-4fde26c4
+    reference: four_directions_reference
+    method: ImageGen; 512×768 입력용 비율 유지 조정
+    note: 시작·종료 동일 이미지; 영상 결과는 별도 검수
+  walk:
+    path: character-yuna-field-walk-quarter-512x768-v1.png
+    sha256: 16f6c411d067d82d05f69f4afbb975127ad822d6e899db57a7fba3640cc38b15
+    width: 512
+    height: 768
+    direction: front-right
+    status: user_approved
+    generation_job_id: 2026-12-14_23-19-53-203ef443
+    reference: four_directions_reference
+    method: ImageGen; 512×768 입력용 비율 유지 조정
+    note: 시작·종료 동일 이미지; 영상 결과는 별도 검수

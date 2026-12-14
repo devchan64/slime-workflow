@@ -73,3 +73,26 @@ combat_side_reference:
       outfit, joint heights, proportions and colors. Image 2 is old prop and pose
       design ONLY. Keep both feet and whole prop visible, clean off-white ground,
       hand painted 2D. No target, injury, text or diagram.
+field_motion_inputs:
+  idle:
+    path: character-raon-field-idle-quarter-512x768-v1.png
+    sha256: 8ee701344d1d68a8db3941de4573521b67264039207f1be144efe9be0e84abde
+    width: 512
+    height: 768
+    direction: front-right
+    status: user_approved
+    generation_job_id: 2026-12-14_23-29-52-b3f019df
+    reference: four_directions_reference
+    method: ImageGen; 512×768 입력용 비율 유지 조정
+    note: 시작·종료 동일 이미지; 영상 결과는 별도 검수
+  walk:
+    path: character-raon-field-walk-quarter-512x768-v1.png
+    sha256: 601a07b54dcd49d831dcf2630629002135faf66d4bd1126ce3dc2febab9d9291
+    width: 512
+    height: 768
+    direction: front-right
+    status: user_approved
+    generation_job_id: 2026-12-14_23-29-53-45d6c874
+    reference: four_directions_reference
+    method: ImageGen; 512×768 입력용 비율 유지 조정
+    note: 시작·종료 동일 이미지; 영상 결과는 별도 검수
