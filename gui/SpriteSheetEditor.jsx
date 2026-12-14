@@ -36,6 +36,12 @@ function normalizedShadow(draft){
   if(!Number.isFinite(width) || width<0.05 || width>3)return null;
   return {kind:draft.kind,width,height:width/2};
 }
+function normalizedBattleSpriteShadow(draft){
+  if(!draft || Object.values(draft).some(value=>value===''))return null;
+  const {width,height,opacity}=Object.fromEntries(Object.entries(draft).map(([key,value])=>[key,Number(value)]));
+  if(!Number.isFinite(width)||width<0.05||width>3||!Number.isFinite(height)||height<0.01||height>1.5||!Number.isFinite(opacity)||opacity<0||opacity>1)return null;
+  return {width,height,opacity};
+}
 
 export function FrameTargets({count,selection,onChange,helpId}){
   const [page,setPage]=useState(0);
@@ -363,6 +369,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     ? "앵커 정렬 후 출력 시트가 16,777,216픽셀을 초과합니다. 프레임 크기나 앵커 위치, 출력 열 수를 조정하세요." : "";
   const gifSizeIssues=invalidRange ? [] : spriteOutputSizeIssues(rows.slice(Number(first)-1,Number(last)),4,true);
   const [fieldShadow,setFieldShadow]=useState(original?.runtimeDimensions?.fieldShadow ?? null);
+  const [battleShadow,setBattleShadow]=useState(original?.runtimeDimensions?.battleShadow ?? null);
   const savedHeight=original?.runtimeDimensions?.gameBodyHeight ?? original?.animation?.gameBodyHeight ?? "";
   const [gameHeight,setGameHeight]=useState(savedHeight);
   const canvasIssueId=useId();
@@ -435,7 +442,8 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
         const heightChanged=height!==Number(savedHeight);
         if(heightChanged && (!Number.isFinite(height) || height<=0))throw new Error(gameHeightError);
         if(fieldShadow && !normalizedShadow(fieldShadow))throw new Error("야외필드 그림자 범위를 확인하세요.");
-        exportFocus.current=false;setReview({payload,changed,fieldShadow:normalizedShadow(fieldShadow),gameBodyHeight:heightChanged ? height : undefined,bodyReference:readBodyReference()});return;
+        if(battleShadow && !normalizedBattleSpriteShadow(battleShadow))throw new Error("전투 그림자 범위를 확인하세요.");
+        exportFocus.current=false;setReview({payload,changed,fieldShadow:normalizedShadow(fieldShadow),battleShadow:normalizedBattleSpriteShadow(battleShadow),gameBodyHeight:heightChanged ? height : undefined,bodyReference:readBodyReference()});return;
       }
       if(gif)payload.fps=Number(fps);
       const record=await untilAborted(managementCommand("character-animation",gif?"sheet-gif":"sheet-export",payload,{signal:controller.signal}),controller.signal);
@@ -461,6 +469,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
         request.fieldShadow=review.fieldShadow;
         request.sourceSha256=original.runtimeDimensions.sourceSha256;
       }
+      if(review.battleShadow){request.battleShadow=review.battleShadow;request.sourceSha256=original.runtimeDimensions.sourceSha256;}
       if(review.gameBodyHeight)request.gameBodyHeight=review.gameBodyHeight;
       if(review.bodyReference)request.bodyReference=review.bodyReference;
       if(original.source==="baseline")request.source="baseline";
@@ -508,6 +517,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
       onRestore={snapshot=>{editRows(snapshot.rows);setRestoredFeet(snapshot.feet);}}/>}
     <SpritePreview fieldShadow={fieldShadow} onShadowChange={value=>{setFieldShadow(value);setReview(null);}} gifRange={invalidRange ? "GIF 범위 확인 필요" : `GIF ${first}–${last} · ${Number(last)-Number(first)+1}프레임`} onGifRange={markGifRange}
       gameHeight={gameHeight} setGameHeight={value=>{setGameHeight(value);setReview(null);}} restoredFeet={restoredFeet} canvas={canvas} onReferenceEdit={()=>{setReview(null);setResult(null);}} canvasIssue={canvasIssue} setCanvasIssue={setCanvasIssue} onEdit={editRows} rows={rows} image={image} bounds={bounds} fps={fps} original={original}/></div>
+    {battleShadow && <fieldset className="ui-control-panel"><legend>이 스프라이트의 전투 그림자</legend><p>시트별 속성입니다. 전투에서 이 시트가 표시될 때 적용되며 크기는 전투자 높이의 배수입니다.</p><div className="ui-action-row ui-field-row">{[['width','너비',0.05,3],['height','높이',0.01,1.5],['opacity','불투명도',0,1]].map(([key,label,min,max])=><DecimalStepField key={key} label={label} min={min} max={max} increment={0.01} inputStep={0.01} decimalPlaces={2} value={battleShadow[key]} onChange={value=>{setBattleShadow(previous=>({...previous,[key]:value}));setReview(null);}}/>)}</div>{!normalizedBattleSpriteShadow(battleShadow)&&<p role="alert">너비 0.05~3, 높이 0.01~1.5, 불투명도 0~1을 입력하세요.</p>}<button type="button" onClick={()=>{setBattleShadow(original.runtimeDimensions.battleShadow);setReview(null);}}>저장값으로 복원</button><p>원본 갱신 검토 후 저장하면 이 시트의 출처와 등록 해시가 함께 갱신됩니다.</p></fieldset>}
     <section className="sprite-export ui-control-panel"><h2>내보내기</h2><div className="ui-action-row ui-field-row"><DecimalStepField label="출력 열 수" min={1} max={128} increment={1} inputStep={1}
       value={columns} invalid={invalidOutputColumns} description={invalidOutputColumns ? outputColumnsErrorId : undefined}
       onChange={value=>{setColumns(value);setReview(null);if(result && !result.gif)setResult(null);}}>
@@ -527,6 +537,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     {review && <section ref={reviewRef} className="sprite-update-review ui-control-panel" tabIndex={-1} aria-label="원본 갱신 검토"><h3>{original.path}</h3><p>좌표 변경 {review.changed} / {rows.length}프레임 · 출력 {columns}열</p>
       {review.bodyReference && <p>기준 프레임 앵커 · X {review.payload.frames[review.bodyReference.frame-1].anchorX} · Y {review.payload.frames[review.bodyReference.frame-1].anchorY}</p>}
       {review.fieldShadow && <p>그림자 · {review.fieldShadow.kind==="air" ? "비행" : "지상"} · 배치 앵커 중심 · 너비 {review.fieldShadow.width}배 · 높이 {review.fieldShadow.height}배</p>}
+      {review.battleShadow && <p>이 스프라이트의 전투 그림자 · 너비 {review.battleShadow.width}배 · 높이 {review.battleShadow.height}배 · 불투명도 {review.battleShadow.opacity}</p>}
       {review.gameBodyHeight && <p>게임 출력 신체 높이 · {review.gameBodyHeight}px</p>}
       {review.bodyReference && <p>머리 기준 · {review.bodyReference.frame}번 프레임 · Y {review.bodyReference.headY}px</p>}
       <p>{original.source==="baseline"?"베이스라인 이미지·좌표맵·YAML 파일":"등록 이미지·좌표맵·등록부와 잠금 해시"} 갱신합니다.</p>

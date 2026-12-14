@@ -242,9 +242,12 @@ class SpriteSheetEditorTests(unittest.TestCase):
             with patch.dict(os.environ,{'SLIME_ASSETS_ROOT':str(current_asset_root)}),patch.object(sprite_sheet_editor,'SPRITE_SHEET_JOB_ROOT',current_root_path/'jobs'):
                 if shadow:
                     current_request.update(fieldShadow=dict(shadow,width=1.1,height=.55),sourceSha256=current_records[2]['sha256'])
+                    current_request['battleShadow']={'width':0.7,'height':0.2,'opacity':0.8}
                     for change in [dict(sourceSha256='0'*64),dict(fieldShadow=dict(shadow,height=0)),dict(fieldShadow=dict(shadow,height=.25)),dict(fieldShadow=dict(shadow,offsetX=.05))]:
                         with self.assertRaisesRegex(ValueError,'몬스터'):
                             execute_management_command('character-animation','sheet-update',dict(current_request,**change))
+                    with self.assertRaises(ValueError):
+                        execute_management_command('character-animation','sheet-update',dict(current_request,battleShadow={'width':0.7,'height':0.2,'opacity':2}))
                 current_invalid_request={**current_request,'bodyReference':{'frame':1,'headY':1}}
                 with self.assertRaisesRegex(ValueError,'머리 기준'):
                     execute_management_command('character-animation','sheet-update',current_invalid_request)
@@ -259,6 +262,8 @@ class SpriteSheetEditorTests(unittest.TestCase):
                 if shadow:
                     dimensions=current_loaded_image['runtimeDimensions']
                     self.assertEqual(dimensions.pop('fieldShadow'),current_request['fieldShadow'])
+                    self.assertEqual(dimensions.pop('battleShadow'),current_request['battleShadow'])
+                    self.assertEqual(current_source_document['battleShadow'],current_request['battleShadow'])
                     self.assertEqual(dimensions.pop('sourceSha256'),hashlib.sha256(current_source_path.read_bytes()).hexdigest())
                 self.assertEqual(current_loaded_image['runtimeDimensions'],{'referenceBodyHeight':3.5,'gameBodyHeight':120,'bodyReference':{'frameId':'idle.0','headY':0}})
 

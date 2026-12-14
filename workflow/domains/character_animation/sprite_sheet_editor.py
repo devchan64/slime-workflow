@@ -227,6 +227,16 @@ def validate_field_shadow(profile):
         raise ValueError('몬스터 그림자의 너비와 높이는 2:1이어야 합니다.')
 
 
+def validate_battle_sprite_shadow(profile):
+    limits = {'width': (0.05, 3), 'height': (0.01, 1.5), 'opacity': (0, 1)}
+    if not isinstance(profile, dict) or set(profile) != set(limits):
+        raise ValueError('전투 그림자의 너비·높이·불투명도가 필요합니다.')
+    for key, (low, high) in limits.items():
+        value = profile[key]
+        if type(value) not in (int, float) or not math.isfinite(value) or not low <= value <= high:
+            raise ValueError('전투 그림자 범위 오류 · ' + key)
+
+
 def validate_body_reference(reference, frames):
     """저장한 머리 기준이 한 프레임의 앵커 위에 있는지 검사한다."""
     if (not isinstance(reference, dict) or set(reference) != {'frameId', 'headY'}
@@ -418,6 +428,11 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
                 validate_field_shadow(current_manifest_record['fieldShadow'])
                 current_runtime_dimensions['fieldShadow']=current_manifest_record['fieldShadow']
                 current_runtime_dimensions['sourceSha256']=current_registry_records[current_manifest_path.relative_to(current_repository_path).as_posix()]['sha256']
+            if current_asset_path.startswith('assets/sprites/monsters/registered/'):
+                current_battle_shadow=current_manifest_record.get('battleShadow', {'width':0.48,'height':0.1,'opacity':0.45})
+                validate_battle_sprite_shadow(current_battle_shadow)
+                current_runtime_dimensions['battleShadow']=current_battle_shadow
+                current_runtime_dimensions['sourceSha256']=current_registry_records[current_manifest_path.relative_to(current_repository_path).as_posix()]['sha256']
             current_body_reference=current_manifest_record.get('bodyReference')
             if current_body_reference is not None:
                 validate_body_reference(current_body_reference, current_animation_record['frames'])
@@ -497,17 +512,22 @@ def update_registered_sprite_sheet(current_request_record):
     import yaml
     from workflow.common.strict_yaml import UniqueConfigLoader
     from workflow.common.map_tile_assets import load_registered_tiles, UniqueAssetYamlLoader
-    if not isinstance(current_request_record,dict) or set(current_request_record)-{'gameBodyHeight','fieldShadow','sourceSha256'} not in ({'path','metadataSha256','payload','confirm'},{'path','metadataSha256','payload','confirm','bodyReference'}) or current_request_record['confirm'] is not True:
+    if not isinstance(current_request_record,dict) or set(current_request_record)-{'gameBodyHeight','fieldShadow','battleShadow','sourceSha256'} not in ({'path','metadataSha256','payload','confirm'},{'path','metadataSha256','payload','confirm','bodyReference'}) or current_request_record['confirm'] is not True:
         raise ValueError('대상·좌표맵 해시·편집 입력·확인이 필요합니다.')
     with hold_sprite_asset_update_lock() as current_asset_root:
         current_asset_root,current_asset_records=load_registered_tiles(current_asset_root)
         current_asset_path=current_request_record['path']
         current_verified_image=execute_sprite_asset_command('sheet-image',{'path':current_asset_path})
-        if 'fieldShadow' in current_request_record or 'sourceSha256' in current_request_record:
+        if 'fieldShadow' in current_request_record or 'battleShadow' in current_request_record or 'sourceSha256' in current_request_record:
             dimensions=current_verified_image['runtimeDimensions']
-            if 'fieldShadow' not in dimensions or current_request_record.get('sourceSha256')!=dimensions['sourceSha256']:
+            if not dimensions.get('sourceSha256') or current_request_record.get('sourceSha256')!=dimensions['sourceSha256']:
                 raise ValueError('몬스터 출처가 변경되었거나 그림자가 없는 시트입니다. 다시 불러오세요.')
-            validate_field_shadow(current_request_record.get('fieldShadow'))
+            if 'fieldShadow' in current_request_record:
+                if 'fieldShadow' not in dimensions:raise ValueError('야외필드 그림자가 없는 시트입니다.')
+                validate_field_shadow(current_request_record['fieldShadow'])
+            if 'battleShadow' in current_request_record:
+                if 'battleShadow' not in dimensions:raise ValueError('전투 그림자를 저장할 몬스터 시트가 아닙니다.')
+                validate_battle_sprite_shadow(current_request_record['battleShadow'])
         if current_verified_image['image']!=current_request_record['payload']['image']:raise ValueError('원본이 변경되었거나 선택한 에셋과 편집 이미지가 다릅니다. 다시 불러오세요.')
         current_metadata_paths=registered_sprite_metadata_paths(current_asset_path,sprite_metadata_by_directory(current_asset_records))
         if len(current_metadata_paths)!=1:raise ValueError('선택한 시트에 연결된 애니메이션 좌표맵이 정확히 하나여야 합니다.')
@@ -548,6 +568,11 @@ def update_registered_sprite_sheet(current_request_record):
                 if sha256(current_source_bytes).hexdigest()!=current_request_record['sourceSha256']:
                     raise ValueError('몬스터 출처가 변경되었습니다. 다시 불러오세요.')
                 current_source_document['fieldShadow']=current_request_record['fieldShadow']
+                current_source_changed=True
+            if 'battleShadow' in current_request_record:
+                if sha256(current_source_bytes).hexdigest()!=current_request_record['sourceSha256']:
+                    raise ValueError('몬스터 출처가 변경되었습니다. 다시 불러오세요.')
+                current_source_document['battleShadow']=current_request_record['battleShadow']
                 current_source_changed=True
             if 'gameBodyHeight' in current_request_record:
                 current_source_document['gameBodyHeight']=current_request_record['gameBodyHeight']
