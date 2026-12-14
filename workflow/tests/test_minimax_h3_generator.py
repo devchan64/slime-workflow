@@ -50,7 +50,7 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
         self.assertEqual(result['prompt'],'Step and slash.')
         self.assertEqual(result['tag'],'minimax-h3-i2v')
         self.assertEqual(validate_request({**self.request,'width':768,'height':448,'images':[png(832,480)]},allow_legacy=True)['width'],768)
-        for name,value in (('width',800),('height',432),('frames',73),('steps',0),('seed',True)):
+        for name,value in (('width',800),('height',432),('frames',74),('steps',0),('seed',True)):
             with self.subTest(name=name),self.assertRaises(ValueError):
                 validate_request({**self.request,name:value})
         with self.assertRaises(ValueError):validate_request({**self.request,'images':[png(640,480)]})
@@ -246,7 +246,7 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
         for frames in (48,56,90,96,120,123,346,362):
             with self.subTest(frames=frames), self.assertRaises(ValueError):
                 validate_request({**self.request,'frames':frames})
-        for frames in (22,39,107,124,141,345):
+        for frames in (22,39,73,107,124,141,345):
             with self.subTest(frames=frames):
                 self.assertEqual(validate_request({**self.request,'frames':frames})['frames'],frames)
         for frames in (39,48,56,90):
