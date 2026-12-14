@@ -813,6 +813,52 @@ def recover_stale_hermes_reservation(reservation_record_value):
     return True
 
 
+def reservation_release_reason(record):
+    """잠금 안에서만 호출한다. 신원을 확인할 수 없으면 회수하지 않는다."""
+    boot = record.get('boot_id')
+    if boot is not None:
+        current = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+        if not isinstance(boot, str) or str(uuid.UUID(boot)) != boot or str(uuid.UUID(current)) != current:
+            raise ValueError('GPU 예약 부팅 식별 오류')
+        if current != boot:
+            return 'previous-boot'
+    if 'pid_namespace' in record and not gpu_ticket_same_pid_namespace(record):
+        raise ValueError('GPU 예약 PID 네임스페이스 미확인')
+    if is_gpu_queue_executor_alive(record['pid'], record.get('pid_start_token')):
+        return None
+    if record.get('cleanup_unverified'):
+        raise ValueError('작업 그룹 정리 미확인')
+    pgid = record.get('worker_pgid')
+    if (boot and 'pid_namespace' in record and record.get('pid_start_token')
+            and type(pgid) is int and 1 < pgid <= 2147483647
+            and isinstance(record.get('worker_start_token'), str)
+            and re.fullmatch('[0-9]+', record['worker_start_token'])):
+        # 그룹 리더가 종료되어도 하위 프로세스가 남아 있을 수 있다.
+        try:
+            os.killpg(pgid, 0)
+        except ProcessLookupError:
+            return 'executor-and-group-gone'
+    if record.get('service') == 'hermes-agent' and recover_stale_hermes_reservation(record):
+        return 'hermes-cleanup'
+    raise ValueError('실행기 종료 후 작업 그룹 종료 미확인')
+
+
+def archive_gpu_reservation(path, reason):
+    archive = path.parent.parent / 'recovered'
+    archive.mkdir(exist_ok=True)
+    if archive.is_symlink():
+        raise ValueError('GPU 회수 기록 경로 오류')
+    timestamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ')
+    path.rename(archive / f'{timestamp}-{reason}-{path.name}')
+    print(f'{timestamp}/gpu-queue/recovered {path.name} {reason}', flush=True)
+
+
+def public_reservation_job_id(value):
+    if isinstance(value, str) and re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}-[a-f0-9]{8}', value):
+        return value
+    return None
+
+
 def is_gpu_queue_executor_alive(queue_process_identifier, queue_start_token=None):
     """종료된 좀비와 PID 재사용을 살아 있는 실행기로 간주하지 않는다."""
     if type(queue_process_identifier) is not int or not 0<queue_process_identifier<=2147483647:
@@ -980,6 +1026,7 @@ def execute_locked_generation(generation_job_path):
                 if memory_total_value < required_memory_value:
                     raise ValueError(f'GPU 전체 메모리 {memory_total_value} MiB: 요구량 {required_memory_value} MiB보다 작습니다.')
                 host_available_memory = None
+                blocking_job_id = exclusive_job_id = None
                 execution_lock_acquired = False
                 available_memory_value = 0
                 reserved_memory_value = 0
@@ -1016,15 +1063,14 @@ def execute_locked_generation(generation_job_path):
                                 active_service_names.append('unreadable')
                                 continue
                             try:
-                                current_reservation_alive=is_gpu_queue_executor_alive(reservation_record['pid'], reservation_record.get('pid_start_token'))
-                                if not current_reservation_alive:
-                                    if not recover_stale_hermes_reservation(reservation_record):
-                                        active_service_names.append('unreadable')
-                                        continue
-                                    reservation_path.unlink(missing_ok=True)
+                                reason = reservation_release_reason(reservation_record)
+                                if reason:
+                                    archive_gpu_reservation(reservation_path, reason)
                                     continue
-                            except (OSError,ValueError,TypeError,KeyError):
+                            except (OSError, ValueError, TypeError, KeyError):
                                 active_service_names.append('unreadable')
+                                if not blocking_job_id:
+                                    blocking_job_id = public_reservation_job_id(Path(reservation_record.get('path', '')).name)
                                 continue
                             # 구형 실행기의 고정 예약도 완료된 동일 명령 측정값으로 갱신한다.
                             reservation_job_directory = Path(reservation_record['path']) if 'path' in reservation_record else None
@@ -1037,11 +1083,14 @@ def execute_locked_generation(generation_job_path):
                                         write_record_atomically(reservation_path, reservation_record)
                                 except (OSError,ValueError,TypeError,KeyError,AttributeError):
                                     active_service_names.append('unreadable')
+                                    blocking_job_id = blocking_job_id or public_reservation_job_id(reservation_job_directory.name)
                                     continue
                             else:
                                 reservation_command_record = {}
                             reservation_service = reservation_record.get('service') or reservation_command_record.get('service') or 'unknown'
                             active_service_names.append(reservation_service)
+                            if reservation_service in GPU_EXCLUSIVE_SERVICES and reservation_job_directory and not exclusive_job_id:
+                                exclusive_job_id = public_reservation_job_id(reservation_job_directory.name)
                             if reservation_service == 'image' and (reservation_job_directory is None or is_kimodo_queue_job(reservation_job_directory)):
                                 active_kimodo_count += 1
                             if reservation_service == 'hermes-agent':
@@ -1097,6 +1146,8 @@ def execute_locked_generation(generation_job_path):
                         if selected_ticket == queue_ticket_path:
                             current_queue_stat = Path(f'/proc/{os.getpid()}/stat').read_text().rpartition(') ')[2].split()
                             current_reservation_record={'pid':os.getpid(), 'pid_start_token':current_queue_stat[19], 'path':str(generation_job_path), 'service':generation_command_record['service'], 'required_memory_mib':required_memory_value}
+                            if 'pid_namespace' in current_ticket_record:
+                                current_reservation_record['pid_namespace'] = current_ticket_record['pid_namespace']
                             if 'boot_id' in current_ticket_record:current_reservation_record['boot_id']=current_ticket_record['boot_id']
                             write_record_atomically(active_reservation_path,current_reservation_record)
                             queue_ticket_path.unlink(missing_ok=True)
@@ -1104,6 +1155,10 @@ def execute_locked_generation(generation_job_path):
                     finally:
                         fcntl.flock(gpu_execution_handle, fcntl.LOCK_UN)
                 queue_status_record = {'status':'queued', 'queue_position':queue_position_value, 'memory_domain':current_memory_domain, 'free_memory_mib':memory_free_value, 'host_available_memory_mib':host_available_memory if host_available_memory is not None else read_host_available_memory(), 'required_memory_mib':required_memory_value, 'reserved_memory_mib':reserved_memory_value, 'reserved_host_memory_mib':reserved_host_memory_value, 'available_memory_mib':available_memory_value, 'memory_estimate':memory_estimate_record, 'message':wait_message}
+                if wait_message == 'GPU 독점 작업이 종료되기를 기다리는 중입니다.':
+                    blocking_job_id = exclusive_job_id
+                if blocking_job_id:
+                    queue_status_record['blocking_job_id'] = blocking_job_id
                 write_record_atomically(generation_job_path/'status.json', queue_status_record)
                 print(f'{time.strftime("%Y-%m-%dT%H:%M:%S")}/gpu-queue/wait {queue_status_record}', flush=True)
                 time.sleep(GPU_POLL_INTERVAL)
@@ -1251,7 +1306,10 @@ def execute_locked_generation(generation_job_path):
                 if hermes_worker_pid_descriptor is not None:
                     os.close(hermes_worker_pid_descriptor)
         elif generation_worker_process is not None and generation_worker_process.poll() is None:
-            os.killpg(generation_worker_process.pid, signal.SIGKILL)
+            try:
+                os.killpg(generation_worker_process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass  # poll 직후 그룹이 종료된 경우에도 wait와 예약 해제를 마친다.
             generation_worker_process.wait()
         if not current_writer_cleanup_unverified:
             active_reservation_path.unlink(missing_ok=True)
@@ -1447,7 +1505,10 @@ def list_waiting_gpu_jobs(include_source_identity=False,observation_limits=False
                 waiting_job_record['priority'] = priority_values.get(waiting_ticket_path.name, 0)
                 queue_wait_message = waiting_status_record.get('message')
                 if isinstance(queue_wait_message, str) and queue_wait_message in GPU_QUEUE_PUBLIC_WAIT_MESSAGES:
+                    blocking_id = public_reservation_job_id(waiting_status_record.get('blocking_job_id'))
                     waiting_job_record['wait_reason'] = queue_wait_message
+                    if blocking_id:
+                        waiting_job_record['wait_reason'] += f' · 예약 작업 ID {blocking_id}'
                 hermes_session_job_root = WORKFLOW_ROOT_DIRECTORY / '.tmp/test/hermes-agent/jobs'
                 waiting_job_record['session_job'] = (waiting_command_record['service'] == 'hermes-agent'
                     and waiting_job_directory.parent == hermes_session_job_root and not waiting_job_directory.is_symlink()

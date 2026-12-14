@@ -852,6 +852,27 @@ class GpuJobQueueTests(unittest.TestCase):
         self.assertEqual(observed_wait_records[0]['available_memory_mib'], 0)
         self.assertIn('시스템 메모리', observed_wait_records[0]['message'])
 
+    def test_stale_qwen_group_releases_next_ticket(self):
+        import os
+        active = queue_module.GPU_QUEUE_DIRECTORY / 'active'
+        active.mkdir(parents=True)
+        path = active / 'previous.json'
+        record = dict(pid=os.getpid(), pid_start_token='0', worker_pgid=12345,
+                      worker_start_token='123', service='qwen-image-layered',
+                      required_memory_mib=62152, pid_namespace=os.readlink('/proc/self/ns/pid'),
+                      boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip())
+        path.write_text(json.dumps(record))
+        worker = Mock(returncode=0)
+        worker.poll.return_value = 0
+        with (patch.object(queue_module, 'read_gpu_memory', return_value=(8151, 4000)),
+              patch.object(queue_module.os, 'killpg', side_effect=ProcessLookupError),
+              patch.object(queue_module.time, 'sleep', side_effect=AssertionError('unexpected wait')),
+              patch.object(queue_module.subprocess, 'Popen', return_value=worker) as launch):
+            self.assertEqual(queue_module.execute_queued_generation(self.current_job_path), 0)
+            launch.assert_called_once()
+        self.assertFalse(path.exists())
+        self.assertEqual(len(list((active.parent / 'recovered').glob('*-previous.json'))), 1)
+
     def test_available_memory_admits_job_alongside_active_reservation(self):
         active = queue_module.GPU_QUEUE_DIRECTORY/'active'
         active.mkdir(parents=True)
