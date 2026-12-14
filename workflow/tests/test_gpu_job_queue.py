@@ -73,6 +73,29 @@ class GpuJobQueueTests(unittest.TestCase):
                 with patch.object(queue_module, 'read_gpu_priority_order', return_value={ticket_path.name:-1}):
                     self.assertEqual(queue_module.select_ticket_after_resident_release(20, 100, 'vram', 'a'*32, 20000, 20000), ticket_path)
 
+    def test_minimax_video_auto_release_without_priority_or_opt_in(self):
+        import os
+        for video_service_name in ('minimax-h3-i2v', 'minimax-h3-ref2va'):
+            with self.subTest(service=video_service_name), tempfile.TemporaryDirectory() as temporary_queue_root:
+                queue_root_path = Path(temporary_queue_root)
+                video_job_path = queue_root_path / 'job'
+                video_job_path.mkdir()
+                video_ticket_path = queue_root_path / f'{1:020d}-{os.getpid()}.json'
+                video_ticket_path.write_text(json.dumps({'path': str(video_job_path), 'pid': os.getpid()}))
+                (video_job_path / 'gpu-command.json').write_text(json.dumps({'service': video_service_name, 'command': ['worker']}))
+                with (patch.object(queue_module, 'GPU_QUEUE_DIRECTORY', queue_root_path),
+                      patch.object(queue_module, 'inspect_gpu_ticket_executor_identity', return_value='verified'),
+                      patch.object(queue_module, 'estimate_required_memory', return_value={'required_memory_mib': 81920}),
+                      patch.object(queue_module, 'identify_execution_command', return_value='worker.py'),
+                      patch('workflow.common.gpu_chat_admission.list_live_chat_admissions', return_value=[])):
+                    select_after_release = queue_module.select_ticket_after_resident_release
+                    # 독점 실행이므로 현재 여유량이 충분해도 유휴 상주 예약을 먼저 반환한다.
+                    for current_free_memory in (60000, 85000):
+                        self.assertEqual(select_after_release(current_free_memory, 95000, 'vram', 'a'*32, 16000, 20000), video_ticket_path)
+                    self.assertIsNone(select_after_release(60000, 70000, 'vram', 'a'*32, 16000, 20000))
+                    (video_job_path / 'cancel.request').touch()
+                    self.assertIsNone(select_after_release(60000, 95000, 'vram', 'a'*32, 16000, 20000))
+
     def test_release_selection_respects_priority_and_cancelled_tickets(self):
         import os
         with tempfile.TemporaryDirectory() as temporary_directory:
