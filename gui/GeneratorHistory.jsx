@@ -168,8 +168,8 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
     return ()=>cancelAnimationFrame(frame);
   },[resultId,resultLookup]);
   useEffect(()=>{
-    cancelList();
     if(!resultId)return;
+    cancelList();
     if(detailsRef.current)detailsRef.current.open=true;
     const visible=page?.records.find(record=>record.id===resultId);
     if(visible){setSelected(visible);setResultLookup({id:resultId});return;}
@@ -218,7 +218,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
       },50);}
     }
   }
-  async function list(offset, search, size=pageSize, pageAction="") {
+  async function list(offset, search, size=pageSize, pageAction="", clearSelection=false) {
     if(search && !/^[A-Za-z0-9_-]+$/.test(search))throw new Error("작업 ID 검색에는 영문, 숫자, 하이픈(-), 밑줄(_)만 사용할 수 있습니다.");
     cancelLookup();
     const payload={limit:size,offset,query:search};
@@ -232,15 +232,15 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
       if(!validGeneratorHistoryPage(result,offset,size,payload.snapshot))throw new Error("이력 응답을 확인할 수 없습니다.");
       const ids=new Set(result.records.map(record=>record.id));
       // 범위 밖 결과도 해당 카드가 다시 보이면 최신 상태로 상세를 복원한다.
-      setSelected(current=>result.records.find(record=>record.id===(resultId || current?.id)) ?? null);
-      setJob(current=>current && ids.has(current.id) ? current : null);
+      setSelected(current=>clearSelection ? null : result.records.find(record=>record.id===(resultId || current?.id)) ?? null);
+      setJob(current=>!clearSelection && current && ids.has(current.id) ? current : null);
       setPage(result);setFilter(search);setPageSize(size);
-      if(resultId)setResultLookup({id:resultId});
+      if(resultId && !clearSelection)setResultLookup({id:resultId});
     } catch(problem) {
       if(request.superseded)return;
       const message=timedOut ? "이력 조회 시간이 초과됐습니다." : requestErrorMessage(problem);
       const retryHint=pageAction ? ` ${Math.floor(offset/size)+1}페이지로 이동하려면 ‘${pageAction}’를 다시 누르세요.` : /다시 (시도|조회|확인)하세요[.!]?/.test(message) ? "" : " 다시 조회하세요.";
-      throw new Error(message+(page ? page.records.length ? selected ? " · 이전 이력과 선택을 유지합니다." : " · 이전 이력을 유지합니다." : " · 이전 조회에서 이력이 없었습니다." : "")+retryHint);
+      throw new Error(message+(page ? page.records.length ? selected && !clearSelection ? " · 이전 이력과 선택을 유지합니다." : " · 이전 이력을 유지합니다." : " · 이전 조회에서 이력이 없었습니다." : "")+retryHint);
     } finally {clearTimeout(timeout);if(listRequest.current===request)listRequest.current=null;}
   }
   function deleted(id,message) {
@@ -284,7 +284,16 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
   }
   function submitHistoryQuery() {
     const search=query.trim();
-    return perform(()=>list(0,search));
+    const clearSelection=Boolean(page && search===filter);
+    if(clearSelection && !pending.current){
+      cancelInput();
+      cancelLookup();
+      setSelected(null);
+      setJob(null);
+      setResultLookup(null);
+      onCloseResult?.();
+    }
+    return perform(()=>list(0,search,pageSize,"",clearSelection));
   }
   function toggleHistory(event){
     if(event.currentTarget.open){if(!page && !error && !resultId)perform(()=>list(0,query.trim()));return;}
@@ -362,14 +371,15 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
         <HistoryPagination page={page} query={query} filter={filter} pageSize={pageSize} hintId={paginationHintId} onPage={offset=>perform(()=>list(offset,filter,pageSize,offset>page.offset ? "다음 이력 페이지" : "이전 이력 페이지"),"pagination")}/>
         {summaryNotice && <p role="status">{summaryNotice}</p>}
         {page.records.length===0 && !error && !(busy && !busyInSelection) && query.trim()===filter && <p>{filter ? <>{appliedCondition} 검색 결과가 없습니다. {emptySearchMessage || "전체 이력으로 돌아가려면 검색 초기화를 누르세요."}</> : (emptyMessage || "조회된 이력이 없습니다. 작업을 생성하면 이력이 표시됩니다.")}</p>}
-        <GalleryLayout className="generator-history-list">{page.records.map(record=><GalleryCard key={record.id} id={record.id} className="generator-history-item" data-history-id={record.id}
+        <GalleryLayout className="generator-history-list">{page.records.map(record=><GalleryCard key={record.id} id={record.id} className="generator-history-item" data-history-id={record.id} data-selected={selected?.id===record.id ? "true" : undefined}
           preview={<>
-            <HistoryImage key={record.id} service={service} record={record} summary={summaries[record.id]} unavailable={Boolean(summaryNotice)} revision={summaryVersion}/><span className="history-card-content"><span className="history-card-heading"><JobStatus state={record.recorded_status} quality={summaries[record.id]?.quality}/>{layeredQualityLabel(service,record.recorded_status,summaries[record.id]?.quality)}{recordedTime(record.id) && <span>{recordedTime(record.id)}</span>}</span>{historyInputSummary(summaries[record.id],service).length>0 && <span className="history-card-summary">{historyInputSummary(summaries[record.id],service).join(" · ")}</span>}{record.recorded_status==="completed" && videoServices.has(service) && !["dwpose","kimodo"].includes(service) && /^[a-f0-9]{32}$/.test(summaries[record.id]?.image_attempt || "") && <VideoFileSize inline url={`/${service}/jobs/${encodeURIComponent(record.id)}/attempts/${summaries[record.id].image_attempt}/preview.mp4`}/>}</span>
+            <HistoryImage key={record.id} service={service} record={record} summary={summaries[record.id]} unavailable={Boolean(summaryNotice)} revision={summaryVersion}/><span className="history-card-content"><span className="history-card-heading"><JobStatus state={record.recorded_status} quality={summaries[record.id]?.quality}/>{selected?.id===record.id && <span className="history-card-selected">상세 열림</span>}{layeredQualityLabel(service,record.recorded_status,summaries[record.id]?.quality)}{recordedTime(record.id) && <span>{recordedTime(record.id)}</span>}</span>{historyInputSummary(summaries[record.id],service).length>0 && <span className="history-card-summary">{historyInputSummary(summaries[record.id],service).join(" · ")}</span>}{record.recorded_status==="completed" && videoServices.has(service) && !["dwpose","kimodo"].includes(service) && /^[a-f0-9]{32}$/.test(summaries[record.id]?.image_attempt || "") && <VideoFileSize inline url={`/${service}/jobs/${encodeURIComponent(record.id)}/attempts/${summaries[record.id].image_attempt}/preview.mp4`}/>}</span>
 
           </>}
           action={<GalleryDetailButton
             itemName={"작업 ID "+record.id}
             className="history-item-toggle"
+            aria-current={selected?.id===record.id ? "true" : undefined}
             aria-controls={selected?.id===record.id ? `${resultPanelId}-${record.id}` : undefined}
             onClick={event=>openBottomDetail(record, event.currentTarget)}
           />}/>)}</GalleryLayout>

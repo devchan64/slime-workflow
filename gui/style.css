@@ -394,7 +394,8 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .conversation-error-actions {display:flex;flex-wrap:wrap;gap:.5rem}
 .ui-card-gallery {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));align-items:start;gap:.5rem;margin:.5rem 0}
 .ui-gallery-card {min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;overflow:hidden}
-.generator-history-item:has(.history-item-toggle[aria-expanded="true"]) {border-color:var(--accent-light);box-shadow:inset 3px 0 var(--accent-light)}
+.generator-history-item[data-selected="true"] {border:2px solid var(--accent-light);box-shadow:inset 3px 0 var(--accent-light);background:var(--control)}
+.generator-history-item .history-card-heading .history-card-selected {color:var(--accent-light);font-size:var(--ui-font-meta);font-weight:700}
 :is(.gallery-card-preview,.generator-history-select) {width:100%;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.3rem;text-align:left;border:0;border-radius:0}
 :is(.gallery-card-preview,.generator-history-select) span {min-width:0;overflow-wrap:anywhere}
 :is(.gallery-card-preview,.generator-history-select) .history-card-heading {display:flex;flex:1 1 100%;flex-wrap:wrap;justify-content:space-between;gap:.3rem}:is(.gallery-card-preview,.generator-history-select) :is(.history-card-summary,.history-card-id) {flex:1 1 100%;font-size:.85rem;color:var(--muted)}

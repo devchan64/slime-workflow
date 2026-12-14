@@ -14,7 +14,7 @@ async function loadSelectedHistoryLog(){
  const output=document.querySelector('#history-log');output.textContent=response.ok?(record.log||'기록된 로그가 없습니다.'):(record.error||'로그 조회 실패');
  if(document.querySelector('#history-log-details').open)output.scrollTop=output.scrollHeight;
  clearTimeout(historyLogPollTimer);if(['running','queued'].includes(record.status)||['running','queued'].includes(record.status?.status))historyLogPollTimer=setTimeout(loadSelectedHistoryLog,1500);
- }catch(error){document.querySelector('#history-log').textContent=error.message}
+ }catch(error){if(requestedHistoryIdentifier===selectedHistoryIdentifier)document.querySelector('#history-log').textContent=error.message}
 }
 document.querySelector('#history-log-details').addEventListener('toggle',()=>{const output=document.querySelector('#history-log');if(document.querySelector('#history-log-details').open)output.scrollTop=output.scrollHeight});
 document.querySelector('#history-prev').onclick=()=>{currentHistoryPage--;refreshGenerationHistory()};
@@ -153,7 +153,22 @@ async function refreshGenerationHistory(){
 let historySearchTimer=null;
 document.querySelector('#history-search').oninput=()=>{clearTimeout(historySearchTimer);historySearchTimer=setTimeout(()=>{currentHistoryPage=1;refreshGenerationHistory();},250);};
 document.querySelector('#history-state-filter').onchange=()=>{currentHistoryPage=1;refreshGenerationHistory();};
-document.querySelector('#history-refresh').onclick=refreshGenerationHistory;
+document.querySelector('#history-refresh').onclick=()=>{
+ currentHistoryPage=1;
+ selectedHistoryIdentifier=null;
+ clearTimeout(historyLogPollTimer);
+ const list=document.querySelector('#history-list');
+ list.querySelectorAll('details[open]').forEach(item=>{item.open=false;});
+ list.querySelectorAll('.selected').forEach(item=>{item.classList.remove('selected');item.setAttribute('aria-pressed','false');});
+ list.querySelectorAll('.history-selected-actions').forEach(item=>item.remove());
+ const result=document.querySelector('#history-result-reference');
+ result.hidden=true;result.textContent='';
+ const log=document.querySelector('#history-log-details');
+ log.open=false;log.querySelector('summary').textContent='선택한 작업 로그';
+ document.querySelector('#history-log').textContent='이력에서 로그 보기를 선택하세요.';
+ document.querySelector('#history-image-dialog')?.close();
+ return refreshGenerationHistory();
+};
 document.querySelector('#history-reset').onclick=async()=>{
  if(!confirm('이 생성기의 작업 입력 사본·중간 산출물·결과·로그와 이력을 모두 삭제할까요? 복구할 수 없습니다. 외부 원본·등록 에셋·모델은 유지됩니다.'))return;
  try{const currentResetResponse=await fetch(historyRoutePrefix+'/history/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reset'})});const currentResetPayload=await currentResetResponse.json();if(!currentResetResponse.ok)throw Error(currentResetPayload.error);document.dispatchEvent(new CustomEvent('generation-history-reset',{detail:{route:historyRoutePrefix}}));document.querySelector('#history-image-dialog')?.close();currentHistoryPage=1;selectedHistoryIdentifier=null;clearTimeout(historyLogPollTimer);document.querySelector('#history-log').textContent='이력에서 로그 보기를 선택하세요.';document.querySelector('#history-log-details').open=false;await refreshGenerationHistory();}catch(currentResetError){historyStatusElement.textContent=currentResetError.message;}

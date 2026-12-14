@@ -34,7 +34,7 @@ test('이력 상세 복귀는 같은 카드에 초점을 돌리고 카드가 없
 
 test('직접 연결 결과를 닫은 뒤 늦게 끝난 이력 검색은 화면을 바꾸지 않는다',async()=>{
  const source=readFileSync(new URL('../../gui/GeneratorHistory.jsx',import.meta.url),'utf8');
- const effect=source.slice(source.indexOf('  useEffect(()=>{\n    cancelList();'),source.indexOf('  useEffect(()=>{\n    if(!resultId && detailsRef.current?.open'));
+ const effect=source.slice(source.indexOf('  useEffect(()=>{\n    if(!resultId)return;\n    cancelList();'),source.indexOf('  useEffect(()=>{\n    if(!resultId && detailsRef.current?.open'));
  let finish,cleanup,updates=[];const id='2026-11-24_12-34-56-1234abcd';
  const context=vm.createContext({AbortController,untilAborted,validGeneratorHistoryPage,requestErrorMessage,resultId:id,service:'flux-prop',lookupRevision:0,page:null,detailsRef:{current:{open:false}},lookupRequest:{current:null},cancelList:()=>{},useEffect:fn=>cleanup=fn(),setTimeout:()=>1,clearTimeout:()=>{},managementCommand:()=>new Promise(resolve=>finish=resolve),setResultLookup:value=>updates.push(['lookup',value]),setPage:value=>updates.push(['page',value]),setQuery:value=>updates.push(['query',value]),setFilter:value=>updates.push(['filter',value]),setPageSize:value=>updates.push(['size',value]),setSelected:value=>updates.push(['selected',value]),setJob:value=>updates.push(['job',value])});
  vm.runInContext(effect,context);assert.equal(updates.length,1);assert.equal(updates[0][1].loading,true);
@@ -45,7 +45,7 @@ test('직접 연결 결과를 닫은 뒤 늦게 끝난 이력 검색은 화면�
 test('직접 연결 이력 검색을 취소하면 늦은 응답 대신 중단 안내를 유지한다',async()=>{
  const source=readFileSync(new URL('../../gui/GeneratorHistory.jsx',import.meta.url),'utf8');
  const cancel=source.slice(source.indexOf('  function cancelLookup()'),source.indexOf('  function retryResultLookup()'));
- const effect=source.slice(source.indexOf('  useEffect(()=>{\n    cancelList();'),source.indexOf('  useEffect(()=>{\n    if(!resultId && detailsRef.current?.open'));
+ const effect=source.slice(source.indexOf('  useEffect(()=>{\n    if(!resultId)return;\n    cancelList();'),source.indexOf('  useEffect(()=>{\n    if(!resultId && detailsRef.current?.open'));
  let finish,cleanup,updates=[];const id='2026-11-24_12-34-56-1234abcd';
  const context=vm.createContext({AbortController,untilAborted,validGeneratorHistoryPage,requestErrorMessage,resultId:id,service:'flux-prop',lookupRevision:0,page:null,detailsRef:{current:{open:false}},lookupRequest:{current:null},cancelList:()=>{},useEffect:fn=>cleanup=fn(),setTimeout:()=>1,clearTimeout:()=>{},managementCommand:()=>new Promise(resolve=>finish=resolve),setResultLookup:value=>updates.push(value),setPage:()=>assert.fail('취소한 검색의 목록이 반영됨'),setQuery:()=>assert.fail('취소한 검색의 검색어가 반영됨'),setFilter:()=>{},setPageSize:()=>{},setSelected:()=>{},setJob:()=>{}});
  vm.runInContext(cancel+effect,context);context.cancelLookup();assert.match(updates[1].error,/자동 이력 찾기를 중단/);
@@ -142,7 +142,7 @@ test('이력 밖 결과 재조회는 초점이 결과 안에 있을 때만 복�
 
 test('이력 결과 초점 예약은 결과 전환 시 취소한다',()=>{
  const source=readFileSync(new URL('../../gui/GeneratorHistory.jsx',import.meta.url),'utf8');
- const effect=source.slice(source.indexOf('  useEffect(()=>{\n    if(!resultId){focusOpenedResult.current=false;return;}'),source.indexOf('  useEffect(()=>{\n    cancelList();'));
+ const effect=source.slice(source.indexOf('  useEffect(()=>{\n    if(!resultId){focusOpenedResult.current=false;return;}'),source.indexOf('  useEffect(()=>{\n    if(!resultId)return;\n    cancelList();'));
  let cleanup,frame,cancelled=0,focused=0;const body={},document={body,activeElement:body};
  const context=vm.createContext({document,focusOpenedResult:{current:true},resultId:'job',resultLookup:{id:'job',loading:false},resultPanelRef:{current:{isConnected:true,focus:()=>focused++}},useEffect:fn=>cleanup=fn(),requestAnimationFrame:fn=>(frame=fn,7),cancelAnimationFrame:id=>{assert.equal(id,7);cancelled++;}});
  vm.runInContext(effect,context);assert.equal(typeof frame,'function');cleanup();assert.equal(cancelled,1);
@@ -152,7 +152,7 @@ test('이력 결과 초점 예약은 결과 전환 시 취소한다',()=>{
 
 test('결과를 닫으면 대기 중인 결과 초점 예약을 지운다',()=>{
  const source=readFileSync(new URL('../../gui/GeneratorHistory.jsx',import.meta.url),'utf8');
- const effect=source.slice(source.indexOf('  useEffect(()=>{\n    if(!resultId){focusOpenedResult.current=false;return;}'),source.indexOf('  useEffect(()=>{\n    cancelList();'));
+ const effect=source.slice(source.indexOf('  useEffect(()=>{\n    if(!resultId){focusOpenedResult.current=false;return;}'),source.indexOf('  useEffect(()=>{\n    if(!resultId)return;\n    cancelList();'));
  assert.ok(effect);let frames=0;const focusOpenedResult={current:true};
  const context=vm.createContext({focusOpenedResult,resultId:'',resultLookup:{id:'old',loading:true},useEffect:fn=>fn(),requestAnimationFrame:()=>frames++});
  vm.runInContext(effect,context);assert.equal(focusOpenedResult.current,false);assert.equal(frames,0);
@@ -174,7 +174,7 @@ test('이력 밖 결과 영역도 결과 초점 이동 대상으로 연결된다
  for(const label of ['이력 밖 선택 결과','이력 범위 밖 선택 결과']){
   assert.ok(source.includes(`ref={resultPanelRef} tabIndex={-1} className="history-action-detail" aria-label="${label}"`));
  }
- const effect=source.slice(source.indexOf('  useEffect(()=>{\n    if(!resultId){focusOpenedResult.current=false;return;}'),source.indexOf('  useEffect(()=>{\n    cancelList();'));
+ const effect=source.slice(source.indexOf('  useEffect(()=>{\n    if(!resultId){focusOpenedResult.current=false;return;}'),source.indexOf('  useEffect(()=>{\n    if(!resultId)return;\n    cancelList();'));
  let frame,focused=0;const body={},document={body,activeElement:body};
  const context=vm.createContext({document,focusOpenedResult:{current:true},resultId:'job',resultLookup:{id:'job',error:'찾지 못했습니다'},resultPanelRef:{current:{isConnected:true,focus:()=>focused++}},useEffect:fn=>fn(),requestAnimationFrame:fn=>(frame=fn,1),cancelAnimationFrame:()=>{}});
  vm.runInContext(effect,context);frame();assert.equal(focused,1);
@@ -245,7 +245,7 @@ test('결과 자동 조회 중과 실패 시 범위 밖으로 단정하지 않�
   }
 });
 
-test('새로고침은 선택과 입력을 보존하고 검색 범위에 돌아온 작업은 최신 상세로 복귀한다',async()=>{
+test('검색 범위를 변경하면 선택 결과를 추적하고 카드가 돌아오면 상세를 복원한다',async()=>{
  const source=readFileSync(new URL('../../gui/GeneratorHistory.jsx',import.meta.url),'utf8');
  const methods=source.slice(source.indexOf('  async function list('),source.indexOf('  function deleted('))
    +source.slice(source.indexOf('  function submitHistoryQuery('),source.indexOf('  function toggleHistory('));
@@ -260,9 +260,47 @@ test('새로고침은 선택과 입력을 보존하고 검색 범위에 돌아�
    setPage:value=>context.page=value,setFilter:value=>context.filter=value,setPageSize:()=>{},setResultLookup:()=>{}
  });
  vm.runInContext(methods,context);
- await context.submitHistoryQuery();
+ await context.list(0,'');
  assert.equal(closed,false);assert.equal(selected,latest);assert.equal(job.id,original.id);
  context.query='missing';await context.submitHistoryQuery();
  assert.equal(selected,null);assert.equal(job,null);
  await context.list(0,'');assert.equal(selected,latest);assert.equal(closed,false);
+});
+
+
+test('생성 이력 새로고침은 상세와 입력을 닫고 목록만 갱신한다',async()=>{
+ const source=readFileSync(new URL('../../gui/GeneratorHistory.jsx',import.meta.url),'utf8');
+ const methods=source.slice(source.indexOf('  async function list('),source.indexOf('  function deleted('))
+   +source.slice(source.indexOf('  function submitHistoryQuery('),source.indexOf('  function toggleHistory('));
+ const original={id:'selected',recorded_status:'queued'},latest={...original,recorded_status:'completed'};
+ let selected=original,job={id:original.id},closed=false,lookup='old',inputCancelled=false;
+ const context=vm.createContext({
+   AbortController,historyObserveRetry,validGeneratorHistoryPage,requestErrorMessage,query:'',filter:'',page:{records:[original]},pageSize:10,
+   resultId:original.id,service:'service',pending:{current:false},listRequest:{current:null},cancelLookup:()=>{},cancelInput:()=>inputCancelled=true,setTimeout:()=>1,clearTimeout:()=>{},
+   perform:fn=>fn(),onCloseResult:()=>closed=true,
+   managementCommand:async()=>({records:[latest],total:1,offset:0,next_offset:null,snapshot:'a'.repeat(64)}),
+   setSelected:fn=>selected=typeof fn==='function'?fn(selected):fn,setJob:fn=>job=typeof fn==='function'?fn(job):fn,
+   setPage:value=>context.page=value,setFilter:value=>context.filter=value,setPageSize:()=>{},setResultLookup:value=>lookup=value
+ });
+ vm.runInContext(methods,context);
+ await context.submitHistoryQuery();
+ assert.equal(closed,true);assert.equal(inputCancelled,true);assert.equal(selected,null);assert.equal(job,null);assert.equal(lookup,null);assert.equal(context.page.records[0],latest);
+});
+
+
+test('이력 새로고침이 실패해도 닫힌 상세는 다시 열리지 않고 기존 목록은 유지한다',async()=>{
+ const source=readFileSync(new URL('../../gui/GeneratorHistory.jsx',import.meta.url),'utf8');
+ const methods=source.slice(source.indexOf('  async function list('),source.indexOf('  function deleted('))
+   +source.slice(source.indexOf('  function submitHistoryQuery('),source.indexOf('  function toggleHistory('));
+ const original={id:'selected',recorded_status:'queued'};let selected=original,job={id:original.id},closed=false;
+ const context=vm.createContext({
+   AbortController,historyObserveRetry,validGeneratorHistoryPage,requestErrorMessage,query:'',filter:'',page:{records:[original]},pageSize:10,
+   resultId:original.id,selected:original,service:'service',pending:{current:false},listRequest:{current:null},cancelLookup:()=>{},cancelInput:()=>{},setTimeout:()=>1,clearTimeout:()=>{},
+   perform:fn=>fn(),onCloseResult:()=>closed=true,managementCommand:async()=>{throw new Error('연결 오류')},
+   setSelected:fn=>selected=typeof fn==='function'?fn(selected):fn,setJob:fn=>job=typeof fn==='function'?fn(job):fn,
+   setPage:value=>context.page=value,setFilter:value=>context.filter=value,setPageSize:()=>{},setResultLookup:()=>{}
+ });
+ vm.runInContext(methods,context);
+ await assert.rejects(context.submitHistoryQuery(),/이전 이력을 유지/);
+ assert.equal(closed,true);assert.equal(selected,null);assert.equal(job,null);assert.equal(context.page.records[0],original);
 });
