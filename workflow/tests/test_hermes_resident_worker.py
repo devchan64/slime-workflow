@@ -386,6 +386,7 @@ class HermesResidentWorkerTests(unittest.TestCase):
             project_python.parent.mkdir(parents=True)
             project_python.write_bytes(b'test interpreter')
             real_workflow_root = worker.WORKFLOW_ROOT_DIRECTORY
+            shutil.copytree(real_workflow_root / 'workflow/domains/hermes_agent/skills', source_root / 'workflow/domains/hermes_agent/skills')
             job.mkdir(); runtime.mkdir()
             write_record_atomically(job / 'request.json', {'prompt':'test', 'model_profile':'qwen3.8-27b', 'report_session_id':'a'*32})
             write_record_atomically(runtime / 'prepared.json', {'server_binary_sha256':'digest', 'runtime_library_paths':[]})
@@ -401,8 +402,10 @@ class HermesResidentWorkerTests(unittest.TestCase):
                      patch.object(worker, 'verify_hermes_model_integrity'), \
                      patch.object(worker, 'verify_hermes_runtime_integrity'), \
                      patch.object(worker, 'calculate_file_digest', return_value='digest'), \
-                     patch.object(worker, 'copy_snapshot_source_files', side_effect=snapshot), \
-                     patch.object(worker, 'collect_snapshot_change_diff', return_value=b''), \
+                     patch.object(worker, 'resolve_workspace', return_value=source_root), \
+                     patch.object(worker, 'prepare_direct_workspace', side_effect=lambda source, destination, multi: (snapshot(source, destination), [])), \
+                     patch.object(worker, 'direct_mounts', return_value=[]), \
+                     patch.object(worker, 'collect_direct_diff', return_value=b''), \
                      patch.object(worker.subprocess, 'Popen', return_value=agent) as launch, \
                      patch.object(worker.threading.Thread, 'start'), \
                      patch.object(worker, 'wait_hermes_gpu_reservation') as wait_reservation:

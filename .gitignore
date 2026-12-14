@@ -4,6 +4,7 @@
 !.env.local.example
 *.pem
 *.key
+.open-api-key
 # 로컬 실행 산출물
 .venv/
 /.venv-music-heartmula

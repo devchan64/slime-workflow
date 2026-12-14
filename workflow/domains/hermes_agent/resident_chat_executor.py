@@ -17,7 +17,7 @@ def launch_resident_chat(job_directory, resident_id, session_id, *, log):
     directory = Path(job_directory).resolve(strict=True)
     command = [sys.executable, str(Path(__file__).resolve()), str(directory), resident_id, session_id]
     write_record_atomically(directory / 'gpu-command.json', {'command':command, 'service':'hermes-agent'})
-    write_record_atomically(directory / 'status.json', {'status':'queued', 'message':'상주 모델 사용권 대기'})
+    write_record_atomically(directory / 'status.json', {'status':'queued', 'message':'OpenAI 대화 실행 준비' if resident_id == 'openai' else '상주 모델 사용권 대기'})
     try:
         return subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, cwd=ROOT, start_new_session=True)
     except BaseException as error:

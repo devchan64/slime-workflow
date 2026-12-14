@@ -23,7 +23,7 @@ def select_image_proposal(proposal, request, *, for_history=False):
         raise ValueError('지정한 이미지 생성기를 확정할 수 없습니다. 다시 확인해 주세요.')
     result = {key: value for key, value in proposal.items() if key != 'explicit_service'}
     service = result.get('service', 'flux-image')
-    compatible = (service in ('minimax-h3-image', 'flux-image') or (service == 'flux-character' and '/workspace/baseline/' in request.get('prompt',''))) and (result['width'], result['height']) in ((512, 512), (1024, 1024), (1216, 1216), (1536, 1536), (832, 480))
+    compatible = (service in ('minimax-h3-image', 'flux-image') or (service == 'flux-character' and any(prefix in request.get('prompt','') for prefix in ('/workspace/baseline/', '/workspace/slime-workflow/baseline/')))) and (result['width'], result['height']) in ((512, 512), (1024, 1024), (1216, 1216), (1536, 1536), (832, 480))
     if has_mini and not compatible:
         raise ValueError('MiniMax 이미지 폼은 512×512, 1024×1024, 1216×1216, 1536×1536 또는 832×480을 지원합니다. 입력을 다시 확인하세요.')
     if compatible and not has_flux:

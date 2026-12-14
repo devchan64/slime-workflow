@@ -17,6 +17,8 @@ RECEIPT = CONTROL / 'settled.json'
 def install_on_agent_class(agent_class):
     original_init = agent_class.__init__
     def init(agent, *args, **kwargs):
+        if os.environ.get('HERMES_SOL_RESPONSES') == '1':
+            kwargs['api_mode'] = 'codex_responses'
         original_init(agent, *args, **kwargs)
         try:
             install_on_agent(agent)

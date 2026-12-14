@@ -20,7 +20,11 @@ def main(job_directory, resident_id, session_id, expected_parent, gate_fd):
     with os.fdopen(gate_fd, 'rb', buffering=0) as gate:
         if gate.read(1) != b'1' or os.getppid() != expected_parent:
             raise RuntimeError('대화 실행기의 프로세스 신원을 확인할 수 없습니다.')
-    execute_resident_hermes_job(job_directory, resident_id, session_id)
+    if resident_id == 'openai':
+        from workflow.domains.hermes_agent.worker import execute_hermes_gpu_job
+        execute_hermes_gpu_job(job_directory, openai_mode=True)
+    else:
+        execute_resident_hermes_job(job_directory, resident_id, session_id)
 
 
 if __name__ == '__main__':

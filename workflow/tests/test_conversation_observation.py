@@ -6,6 +6,17 @@ from unittest.mock import patch
 from workflow.domains.hermes_agent.conversation_observation import conversation_observation
 
 class ObservationTest(unittest.TestCase):
+    def test_openai_observation_does_not_inspect_gpu_resident(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp)
+            (job / 'request.json').write_text(json.dumps({'resident_id': 'openai', 'context': {'session_id': 'a' * 32}}))
+            (job / 'model-observation.json').write_text(json.dumps({'active': 1}))
+            with patch('workflow.domains.hermes_agent.resident_chat_executor.observe_resident_chat_status', return_value={'status': 'running'}), patch('workflow.domains.hermes_agent.resident_queue.inspect_resident') as resident:
+                actual = conversation_observation(job, {'status': 'running'}, 'a' * 32)
+            self.assertEqual(actual['provider'], 'openai')
+            self.assertEqual(actual['executor'], 'verified')
+            self.assertEqual(actual['request']['active'], 1)
+            resident.assert_not_called()
     def test_separates_verified_executor_model_and_event_time(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);job=root/'job';job.mkdir();resident=root/'resident_1';resident.mkdir();(resident/'server.log').write_text('log')

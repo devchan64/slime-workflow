@@ -1,4 +1,4 @@
-"""Codex가 공용 게이트웨이에 격리 Hermes 작업을 위임하는 MCP 어댑터."""
+"""Codex가 공용 게이트웨이에 Hermes 작업을 위임하는 MCP 어댑터."""
 import json
 from datetime import datetime, timezone
 import os
@@ -15,7 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from workflow.common.management_environment import DEFAULT_GATEWAY_ADDRESS, validate_gateway_address
 
-hermes_mcp_server = MCPServer('slime-hermes', instructions='Hermes는 관리도구 기능의 조회와 서비스별 위임을 지원합니다. 격리 작업은 관리도구 사본에서 수행하므로 diff와 로그를 검토하세요. 별도 관리 서비스 위임은 실제 생성기·데이터에 영향을 줄 수 있으므로 각 도구의 검토와 입력 계약을 확인하세요. 요청 식별자를 유지하고 결과가 불확실하면 원 서비스와 접수 기록을 확인하세요.')
+hermes_mcp_server = MCPServer('slime-hermes', instructions='Hermes는 관리도구 기능의 조회와 서비스별 위임을 지원합니다. 코드 작업은 설정된 실제 작업 공간을 수정합니다. diff와 로그를 검토하세요. 별도 관리 서비스 위임은 실제 생성기·데이터에 영향을 줄 수 있으므로 각 도구의 검토와 입력 계약을 확인하세요. 요청 식별자를 유지하고 결과가 불확실하면 원 서비스와 접수 기록을 확인하세요.')
 
 
 class RejectHermesGatewayRedirect(urllib.request.HTTPRedirectHandler):
@@ -77,7 +77,7 @@ def list_hermes_legacy_anchor_history(animation_identifier_value: str, animation
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 def submit_hermes_coding_task(request_identifier_value: str, coding_prompt_text: str, verification_module_names: list[str] | None = None) -> dict:
-    """운영 조회·제안 또는 격리 코드 작업을 접수한다. 코드 변경은 격리 사본에 남고 선택한 공용 회귀 모듈은 최종 수정 후 독립 실행한다. 응답 유실 시 같은 식별자를 사용한다. 추론은 GPU 대기열을 사용한다. 배타 예약은 관리도구 대기열에만 적용되며 외부 GPU 작업과 성능 경합이 가능하다."""
+    """운영 조회·제안 또는 코드 작업을 접수한다. 코드 변경은 설정된 실제 작업 공간에 적용되고 선택한 공용 회귀 모듈은 최종 수정 후 독립 실행한다. 응답 유실 시 같은 식별자를 사용한다. 로컬 모델 추론의 배타 예약은 관리도구 대기열에만 적용되며 외부 GPU 작업과 성능 경합이 가능하다."""
     hermes_request_record = {'request_id':request_identifier_value, 'prompt':coding_prompt_text}
     if verification_module_names:
         hermes_request_record['verification_modules'] = verification_module_names
@@ -129,7 +129,7 @@ def read_hermes_session(session_identifier_value: str) -> dict:
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 def submit_hermes_session_message(session_identifier_value: str, request_identifier_value: str, message_text_value: str, verification_module_names: list[str] | None = None) -> dict:
-    """세션의 이전 완료 작업 문맥을 포함해 격리 Hermes 작업을 접수한다. 추론은 GPU 대기열을 사용한다. 배타 예약은 관리도구 대기열에만 적용되며 외부 GPU 작업과 성능 경합이 가능하다."""
+    """세션의 이전 완료 작업 문맥을 포함해 실제 작업 공간에서 Hermes 작업을 접수한다. 로컬 모델의 배타 예약은 관리도구 대기열에만 적용되며 외부 GPU 작업과 성능 경합이 가능하다."""
     hermes_request_record = {'session_id': session_identifier_value, 'request_id': request_identifier_value, 'prompt': message_text_value}
     if verification_module_names:
         hermes_request_record['verification_modules'] = verification_module_names

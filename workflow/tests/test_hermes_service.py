@@ -13,6 +13,29 @@ from workflow.common.management_gateway import resolve_management_command, ident
 class HermesServiceTests(unittest.TestCase):
     @patch('workflow.domains.hermes_agent.service.validate_hermes_runtime_ready')
     @patch('workflow.domains.hermes_agent.resident_chat_executor.launch_resident_chat')
+    @patch('workflow.domains.hermes_agent.resident_queue.ensure_session_resident')
+    def test_openai_chat_dispatch_does_not_reserve_gpu(self, resident, launch, ready):
+        session = 'a' * 32
+        self.hermes_service_manager.execute_hermes_command('hermes-session-create', {'session_id': session})
+        payload = {'session_id': session, 'request_id': 'openai-test-001', 'prompt': '안녕', 'model_profile': 'openai-gpt-6.2-sol'}
+        receipt = self.hermes_service_manager.execute_hermes_command('hermes-session-queue-submit', payload)
+        self.assertNotIn('require_resident', receipt['request'])
+        result = self.hermes_service_manager.dispatch_chat_queue(session)
+        record = json.loads((self.hermes_service_manager.hermes_storage_root / result['job_id'] / 'request.json').read_text())
+        self.assertEqual(record['model_profile'], payload['model_profile'])
+        self.assertEqual(record['resident_id'], 'openai')
+        self.assertEqual(launch.call_args.args[1], 'openai')
+        resident.assert_not_called()
+
+    def test_retired_openai_model_cannot_be_used_for_new_queue_request(self):
+        session = 'a' * 32
+        self.hermes_service_manager.execute_hermes_command('hermes-session-create', {'session_id': session})
+        with self.assertRaisesRegex(ValueError, '이전 OpenAI 모델'):
+            self.hermes_service_manager.execute_hermes_command('hermes-session-queue-submit', {
+                'session_id': session, 'request_id': 'old-model-request', 'prompt': '안녕', 'model_profile': 'openai-gpt-4o-mini'})
+
+    @patch('workflow.domains.hermes_agent.service.validate_hermes_runtime_ready')
+    @patch('workflow.domains.hermes_agent.resident_chat_executor.launch_resident_chat')
     @patch('workflow.domains.hermes_agent.resident_queue.find_session_resident', return_value='resident_123')
     def test_session_explicit_model_persisted_and_retry_checked(self, resident, launch, ready):
         session = 'a' * 32

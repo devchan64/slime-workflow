@@ -6,6 +6,12 @@ import stat
 import subprocess
 
 MAXIMUM_SNAPSHOT_BYTES = 2 * 1024 * 1024 * 1024
+
+
+class SnapshotSourceChanged(ValueError):
+    """스냅샷 준비 중 원본이 바뀌어 일관된 복사본을 만들지 못했다."""
+
+
 COMPATIBILITY_LINKS = {
     'gui': 'tools/management/gui',
     'generators': 'tools/management/generators',
@@ -25,7 +31,7 @@ def list_snapshot_source_files(source_repository_path):
     return sorted(set(os.fsdecode(snapshot_file_value) for snapshot_file_value in snapshot_file_bytes.split(b'\0') if snapshot_file_value))
 
 
-def read_snapshot_source_state(source_repository_path, snapshot_relative_name):
+def read_snapshot_source_state(source_repository_path, snapshot_relative_name, *, workspace_links=None):
     snapshot_relative_path = Path(snapshot_relative_name)
     if snapshot_relative_path.is_absolute() or any(snapshot_part_value in ('', '..', '.git') for snapshot_part_value in snapshot_relative_path.parts):
         raise ValueError('허용되지 않는 작업 공간 경로입니다.')
@@ -34,7 +40,8 @@ def read_snapshot_source_state(source_repository_path, snapshot_relative_name):
         source_current_path = source_current_path / snapshot_part_value
         if source_current_path.is_symlink():
             current_link_name = source_current_path.relative_to(source_repository_path).as_posix()
-            if current_link_name not in COMPATIBILITY_LINKS or os.readlink(source_current_path) != COMPATIBILITY_LINKS[current_link_name]:
+            allowed_links = {**COMPATIBILITY_LINKS, **(workspace_links or {})}
+            if current_link_name not in allowed_links or os.readlink(source_current_path) != allowed_links[current_link_name]:
                 raise ValueError(f'심볼릭 링크는 격리 작업에 포함할 수 없습니다: {snapshot_relative_name}')
             if current_link_name != snapshot_relative_name:
                 # 이전 추적 파일은 이동된 원본이 새 경로에서 별도로 복사된다.
@@ -53,7 +60,7 @@ def read_snapshot_source_state(source_repository_path, snapshot_relative_name):
     return source_current_path, (source_current_stat.st_dev, source_current_stat.st_ino, source_current_stat.st_size, source_current_stat.st_mtime_ns, source_current_stat.st_ctime_ns, source_current_stat.st_mode)
 
 
-def copy_snapshot_source_files(source_repository_path, snapshot_workspace_path):
+def copy_snapshot_source_files(source_repository_path, snapshot_workspace_path, *, workspace_links=None):
     """추적 파일과 무시되지 않은 신규 파일의 현재 내용을 복사한다.
 
     고정된 호환 링크만 링크 자체로 복사하고 그 외 심볼릭 링크와 특수 파일은 거부한다.
@@ -70,7 +77,7 @@ def copy_snapshot_source_files(source_repository_path, snapshot_workspace_path):
     snapshot_source_states = {}
     for snapshot_relative_name in snapshot_source_names:
         snapshot_relative_path = Path(snapshot_relative_name)
-        source_current_path, source_original_state = read_snapshot_source_state(source_repository_path, snapshot_relative_name)
+        source_current_path, source_original_state = read_snapshot_source_state(source_repository_path, snapshot_relative_name, workspace_links=workspace_links)
         snapshot_source_states[snapshot_relative_name] = source_original_state
         if source_original_state is None:
             continue
@@ -80,15 +87,15 @@ def copy_snapshot_source_files(source_repository_path, snapshot_workspace_path):
         snapshot_current_path = snapshot_workspace_path / snapshot_relative_path
         snapshot_current_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source_current_path, snapshot_current_path, follow_symlinks=False)
-        _, source_finished_state = read_snapshot_source_state(source_repository_path, snapshot_relative_name)
+        _, source_finished_state = read_snapshot_source_state(source_repository_path, snapshot_relative_name, workspace_links=workspace_links)
         if source_original_state != source_finished_state:
-            raise ValueError(f'격리 작업 복사 중 원본이 변경됐습니다: {snapshot_relative_name}')
+            raise SnapshotSourceChanged(f'격리 작업 복사 중 원본이 변경됐습니다: {snapshot_relative_name}')
     if snapshot_source_names != list_snapshot_source_files(source_repository_path) or snapshot_source_head != run_snapshot_git_command(source_repository_path, ['rev-parse', 'HEAD']).strip():
-        raise ValueError('격리 작업 복사 중 원본 목록 또는 HEAD가 변경됐습니다.')
+        raise SnapshotSourceChanged('격리 작업 복사 중 원본 목록 또는 HEAD가 변경됐습니다.')
     for snapshot_relative_name, source_original_state in snapshot_source_states.items():
-        _, source_finished_state = read_snapshot_source_state(source_repository_path, snapshot_relative_name)
+        _, source_finished_state = read_snapshot_source_state(source_repository_path, snapshot_relative_name, workspace_links=workspace_links)
         if source_original_state != source_finished_state:
-            raise ValueError(f'격리 작업 복사 중 원본이 변경됐습니다: {snapshot_relative_name}')
+            raise SnapshotSourceChanged(f'격리 작업 복사 중 원본이 변경됐습니다: {snapshot_relative_name}')
     run_snapshot_git_command(snapshot_workspace_path, ['init', '-q'])
     run_snapshot_git_command(snapshot_workspace_path, ['config', 'user.name', 'Hermes Sandbox'])
     run_snapshot_git_command(snapshot_workspace_path, ['config', 'user.email', 'hermes-sandbox@localhost'])
@@ -105,3 +112,104 @@ def collect_snapshot_change_diff(snapshot_workspace_path, snapshot_baseline_comm
         raise ValueError('격리 작업 기준 커밋 형식 오류')
     run_snapshot_git_command(snapshot_workspace_path, ['add', '--all'])
     return run_snapshot_git_command(snapshot_workspace_path, ['diff', '--cached', '--binary', '--no-ext-diff', snapshot_baseline_commit, '--'])
+
+
+def copy_multi_repository_workspace(source_root, snapshot_root):
+    """여러 독립 저장소를 하나의 격리 기준으로 고정한다.
+
+    저장소별 추적·비무시 파일만 복사한다. 보관본과 런타임 디렉터리는
+    포함하지 않으며 각 원본 저장소는 변경하지 않는다.
+    """
+    source_root = Path(source_root).resolve(strict=True)
+    snapshot_root = Path(snapshot_root)
+    names = ('slime-server', 'slime-server-private', 'slime-backend', 'slime-workflow', 'slime-assets', 'slime-frontend')
+    repositories = []
+    for name in names:
+        path = source_root / name
+        if not path.exists():
+            continue
+        if path.is_symlink() or not path.is_dir():
+            raise ValueError(f'작업 공간 저장소 경로 오류: {name}')
+        top = os.fsdecode(run_snapshot_git_command(path, ['rev-parse', '--show-toplevel']).strip())
+        if Path(top).resolve() != path.resolve():
+            raise ValueError(f'독립 Git 저장소가 아닙니다: {name}')
+        repositories.append((name, path))
+    if not any(name == 'slime-workflow' for name, _ in repositories):
+        raise ValueError('작업 공간에 slime-workflow 저장소가 없습니다.')
+    if snapshot_root.exists():
+        raise ValueError('격리 작업 공간이 이미 존재합니다.')
+    instructions = source_root / 'AGENTS.md'
+    if instructions.is_symlink() or not instructions.is_file():
+        raise ValueError('작업 공간 지침을 확인할 수 없습니다.')
+    instruction_bytes = instructions.read_bytes()
+    repository_names = {name: set(list_snapshot_source_files(path)) for name, path in repositories}
+    workspace_links = {}
+    for name, path in repositories:
+        links = {}
+        for entry in repository_names[name]:
+            source = path / entry
+            if not source.is_symlink() or entry in COMPATIBILITY_LINKS:
+                continue
+            raw_target = os.readlink(source)
+            if os.path.isabs(raw_target):
+                raise ValueError(f'절대 심볼릭 링크는 허용되지 않습니다: {name}/{entry}')
+            target = source.resolve(strict=True)
+            if not target.is_file() or not target.is_relative_to(source_root):
+                raise ValueError(f'작업 공간 밖 심볼릭 링크입니다: {name}/{entry}')
+            relative = target.relative_to(source_root)
+            if len(relative.parts) < 2 or relative.parts[0] not in repository_names or Path(*relative.parts[1:]).as_posix() not in repository_names[relative.parts[0]]:
+                raise ValueError(f'스냅샷에 포함되지 않은 링크 대상입니다: {name}/{entry}')
+            links[entry] = raw_target
+        workspace_links[name] = links
+    def source_state(name, path):
+        names = list_snapshot_source_files(path)
+        return (run_snapshot_git_command(path, ['rev-parse', 'HEAD']).strip(),
+                [(entry, read_snapshot_source_state(path, entry, workspace_links=workspace_links.get(name))[1]) for entry in names])
+    initial_states = {name: source_state(name, path) for name, path in repositories}
+    snapshot_root.mkdir(parents=True)
+    (snapshot_root / 'AGENTS.md').write_bytes(instruction_bytes)
+    results = {}
+    total = 0
+    for name, path in repositories:
+        result = copy_snapshot_source_files(path, snapshot_root / name, workspace_links=workspace_links.get(name))
+        total += result['size_bytes']
+        if total > MAXIMUM_SNAPSHOT_BYTES:
+            raise ValueError('전체 격리 작업 파일이 최대 크기를 초과했습니다.')
+        results[name] = result
+        shutil.rmtree(snapshot_root / name / '.git')
+    if instructions.read_bytes() != instruction_bytes:
+        raise SnapshotSourceChanged('작업 공간 지침이 복사 중 변경되었습니다.')
+    if any(source_state(name, path) != initial_states[name] for name, path in repositories):
+        raise SnapshotSourceChanged('다중 저장소 스냅샷 복사 중 원본이 변경되었습니다.')
+    run_snapshot_git_command(snapshot_root, ['init', '-q'])
+    run_snapshot_git_command(snapshot_root, ['config', 'user.name', 'Hermes Sandbox'])
+    run_snapshot_git_command(snapshot_root, ['config', 'user.email', 'hermes-sandbox@localhost'])
+    run_snapshot_git_command(snapshot_root, ['add', '-f', '--all'])
+    run_snapshot_git_command(snapshot_root, ['commit', '-q', '--allow-empty', '-m', 'chore: 격리 작업 기준 생성'])
+    return {'source_heads': {name: result['source_head'] for name, result in results.items()},
+            'baseline_commit': run_snapshot_git_command(snapshot_root, ['rev-parse', 'HEAD']).decode('ascii').strip(),
+            'file_count': sum(result['file_count'] for result in results.values()),
+            'deleted_file_count': sum(result['deleted_file_count'] for result in results.values()),
+            'size_bytes': total, 'workspace_mode': 'multi-repository'}
+
+
+def copy_multi_repository_workspace_with_retry(source_root, snapshot_root):
+    """원본 변경에 한해 임시 사본을 폐기하고 한 번 다시 준비한다."""
+    from tempfile import TemporaryDirectory
+    snapshot_root = Path(snapshot_root)
+    if snapshot_root.exists() or snapshot_root.is_symlink():
+        raise ValueError('격리 작업 공간이 이미 존재합니다.')
+    for attempt in range(2):
+        with TemporaryDirectory(prefix='workspace-preparation-', dir=snapshot_root.parent) as temporary:
+            candidate = Path(temporary) / 'workspace'
+            try:
+                result = copy_multi_repository_workspace(source_root, candidate)
+            except SnapshotSourceChanged:
+                if attempt:
+                    raise
+                print('작업 공간이 복사 중 변경되어 격리 사본을 한 번 다시 준비합니다.', flush=True)
+                continue
+            if snapshot_root.exists() or snapshot_root.is_symlink():
+                raise ValueError('격리 작업 공간이 준비 중 생성되었습니다.')
+            candidate.rename(snapshot_root)
+            return result

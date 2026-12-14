@@ -4,6 +4,14 @@
 
 관리 GUI 소스는 [gui/](gui)에 있다. [app.jsx](gui/app.jsx)가 헤르메스 대화와 생성기·검수 화면의 진입점이다. `gui/dist/`는 Git에서 관리하지 않는 빌드 산출물이다. 새 저장소를 준비할 때 저장소 루트에서 `npm ci --prefix gui`와 `npm run build --prefix gui`를 실행해야 관리 서버가 제공하는 번들이 생성된다. GUI 소스를 수정한 뒤에는 `npm run build --prefix gui`로 번들을 갱신한다. `./scripts/workflow.sh gui --watch`는 시작할 때 자동으로 빌드한다.
 
+헤르메스가 여러 저장소가 있는 작업 공간을 사용하도록 하려면 `slime-workflow` 루트에 `.env` 파일을 만들고 다음 줄을 작성한다.
+
+```dotenv
+SLIME_HERMES_WORKSPACE=~/ws_slime
+```
+
+`.env`는 Git에서 무시하는 로컬 설정이다. 파일이나 값이 없으면 헤르메스는 `slime-workflow` 루트를 사용한다. 직접 수정의 범위와 동작은 [헤르메스 안내](generators/hermes_agent/README.md)를 참고한다.
+
 ## AI 모델 라이선스
 
 생성기를 사용하는 사람은 실행 전에 선택한 기본 모델·체크포인트·LoRA 각각의 모델 ID와 버전을 확인하고, 배포자가 해당 버전에 제공한 라이선스를 직접 확인하고 준수해야 한다. 내려받기·추론·수정·가중치 재배포 중 자신의 용도에 해당하는 조건을 확인한다. 외부 API로 생성하는 경우에는 제공자의 서비스 약관도 확인한다. 생성물을 게임에 포함하거나 배포할 때는 생성물에 적용되는 조건과 필수 고지를 별도로 확인한다.

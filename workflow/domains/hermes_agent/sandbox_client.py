@@ -89,10 +89,15 @@ def prepare_sandbox_context(port):
         agent.close()
     def progress(value):
         temporary = directory / 'progress.tmp'
-        temporary.write_text(json.dumps(value), encoding='utf-8')
+        temporary.write_text(json.dumps({**value, **({'measurement': 'utf8_upper_bound'} if '--openai' in sys.argv else {})}), encoding='utf-8')
         temporary.replace(directory / 'progress.json')
-    result = prepare_context_request(context['messages'], query, lambda text: count_model_tokens(base_url, text, system_prompt, tools),
-                                     base_url + '/v1', automatic=context['automatic'], force=context.get('force', False), on_progress=progress, threshold_tokens=context.get('threshold_tokens'))
+    counter = (lambda text: len((system_prompt + text + json.dumps(tools, ensure_ascii=False)).encode('utf-8')) + 512) if '--openai' in sys.argv else (lambda text: count_model_tokens(base_url, text, system_prompt, tools))
+    threshold = context.get('threshold_tokens')
+    if '--openai' in sys.argv and threshold is None:
+        # UTF-8 바이트 수는 정확한 토큰 수가 아니라 보수적 상한이다.
+        threshold = 54400
+    result = prepare_context_request(context['messages'], query, counter,
+                                     base_url + '/v1', automatic=context['automatic'], force=context.get('force', False), on_progress=progress, threshold_tokens=threshold)
     Path('/tmp/hermes-context-query.txt').write_text(result['query'], encoding='utf-8')
     with (directory / 'result.json').open('w', encoding='utf-8') as stream:
         json.dump(result, stream, ensure_ascii=False)
@@ -111,6 +116,9 @@ def execute_sandbox_hermes_session():
             return 0
         sandbox_environment_values = {'PATH':'/usr/local/bin:/usr/bin:/bin', 'HOME':'/tmp', 'HERMES_HOME':'/tmp/hermes-home', 'TERMINAL_CWD':'/workspace', 'PYTHONPATH':'/control:/runtime', 'PYTHONUNBUFFERED':'1', 'HERMES_API_TIMEOUT':'3600'}
         sandbox_hermes_arguments = ['/runtime/.venv/bin/python', '/control/live_instruction_launcher.py', 'chat', '--oneshot', '--query-file', query_path, '--format', 'stream-json', '--provider', 'custom', '--base-url', f'http://127.0.0.1:{sandbox_listen_port}/v1', '--api-key', 'none', '--model', 'hermes-local', '--max-turns', '20', '--toolsets', 'terminal,file', '--ignore-user-config', '--in', '/workspace', '--source', 'tool']
+        if '--sol-responses' in sys.argv:
+            sandbox_environment_values['HERMES_SOL_RESPONSES'] = '1'
+            sandbox_hermes_arguments[sandbox_hermes_arguments.index('--model') + 1] = 'gpt-6.2-sol'
         # The worker supervises progress and enforces the overall deadline.
         return subprocess.run(sandbox_hermes_arguments, env=sandbox_environment_values, cwd='/workspace').returncode
 

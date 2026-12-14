@@ -15,9 +15,18 @@ class ChatReferenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'일치하지 않습니다'):
             chat.proposal_reference_paths({'text':'프롬프트 수정'},detail,'참조: /workspace/baseline/other.png')
         self.assertEqual(chat.proposal_reference_paths({'text':'/workspace/baseline/a.png'},detail,''),['baseline/a.png'])
+        self.assertEqual(chat._reference_paths('/workspace/slime-workflow/baseline/a.png'), ['baseline/a.png'])
         self.assertEqual(chat.proposal_reference_paths({'text':'참조 baseline/mannequin/male.png'},detail,''),['baseline/mannequin/male.png'])
         self.assertEqual(chat._reference_paths('/outside/baseline/a.png'),[])
         with self.assertRaises(ValueError): chat._reference_paths('/workspace/baseline/../secret.png')
+
+    def test_multi_workspace_reference_reads_workflow_snapshot(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(chat.subprocess, 'check_output', return_value=b'\x89PNG\r\n\x1a\nimage') as read:
+            root = Path(directory)
+            (root / 'workspace').mkdir()
+            (root / 'baseline.json').write_text(json.dumps({'baseline_commit': 'a' * 40, 'workspace_mode': 'multi-repository'}))
+            chat.snapshot_reference_images(root, ['baseline/example.png'])
+            self.assertEqual(read.call_args.args[0][-1], 'a' * 40 + ':slime-workflow/baseline/example.png')
 
     def test_missing_required_reference_stops_before_gpu_or_submission(self):
         session='a'*32;job='2026-11-25_21-50-21-802b8a89'

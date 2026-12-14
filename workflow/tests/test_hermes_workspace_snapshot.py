@@ -46,6 +46,57 @@ class WorkspaceSnapshotTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '심볼릭 링크'):
             snapshot_module_value.copy_snapshot_source_files(self.source_repository_path, self.snapshot_repository_path)
 
+    def test_multi_repository_preserves_changes_and_ignores_private_runtime(self):
+        root = self.temporary_root_path / 'workspace'
+        root.mkdir()
+        (root / 'AGENTS.md').write_text('workspace rules')
+        shutil.move(str(self.source_repository_path), str(root / 'slime-workflow'))
+        server = root / 'slime-server'
+        server.mkdir()
+        subprocess.run(['git', 'init', '-q', str(server)], check=True)
+        subprocess.run(['git', '-C', str(server), 'config', 'user.email', 'test@localhost'], check=True)
+        subprocess.run(['git', '-C', str(server), 'config', 'user.name', 'Test'], check=True)
+        (server / '.gitignore').write_text('.env\n')
+        (server / 'server.py').write_text('old')
+        subprocess.run(['git', '-C', str(server), 'add', '.'], check=True)
+        subprocess.run(['git', '-C', str(server), 'commit', '-qm', 'initial'], check=True)
+        (server / 'server.py').write_text('user change')
+        (server / '.env').write_text('secret')
+        (root / 'backend-archive-prep').mkdir()
+        (root / 'backend-archive-prep' / 'private').write_text('archive')
+        baseline = snapshot_module_value.copy_multi_repository_workspace(root, self.snapshot_repository_path)
+        self.assertEqual(baseline['workspace_mode'], 'multi-repository')
+        self.assertEqual((self.snapshot_repository_path / 'slime-server/server.py').read_text(), 'user change')
+        self.assertFalse((self.snapshot_repository_path / 'slime-server/.env').exists())
+        self.assertFalse((self.snapshot_repository_path / 'backend-archive-prep').exists())
+        self.assertFalse((self.snapshot_repository_path / 'slime-server/.git').exists())
+        (self.snapshot_repository_path / 'slime-server/server.py').write_text('agent change')
+        diff = snapshot_module_value.collect_snapshot_change_diff(self.snapshot_repository_path, baseline['baseline_commit'])
+        self.assertIn(b'slime-server/server.py', diff)
+        self.assertEqual((server / 'server.py').read_text(), 'user change')
+
+    def test_multi_workspace_retries_only_source_changes(self):
+        attempts = []
+        def copy(source, destination):
+            attempts.append(destination)
+            destination.mkdir()
+            (destination / 'partial').write_text('data')
+            if len(attempts) == 1:
+                raise snapshot_module_value.SnapshotSourceChanged('changed')
+            return {'baseline_commit': 'a' * 40}
+        with patch.object(snapshot_module_value, 'copy_multi_repository_workspace', side_effect=copy):
+            result = snapshot_module_value.copy_multi_repository_workspace_with_retry(self.source_repository_path, self.snapshot_repository_path)
+        self.assertEqual(result['baseline_commit'], 'a' * 40)
+        self.assertEqual(len(attempts), 2)
+        self.assertFalse(attempts[0].exists())
+        self.assertTrue((self.snapshot_repository_path / 'partial').exists())
+
+    def test_multi_workspace_does_not_retry_other_errors(self):
+        with patch.object(snapshot_module_value, 'copy_multi_repository_workspace', side_effect=ValueError('denied')) as copy:
+            with self.assertRaisesRegex(ValueError, 'denied'):
+                snapshot_module_value.copy_multi_repository_workspace_with_retry(self.source_repository_path, self.snapshot_repository_path)
+        self.assertEqual(copy.call_count, 1)
+
     def test_ignored_heartmula_runtime_link_is_not_snapshot_source(self):
         project_ignore = Path(__file__).resolve().parents[2] / '.gitignore'
         (self.source_repository_path / '.gitignore').write_text(project_ignore.read_text())

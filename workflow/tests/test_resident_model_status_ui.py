@@ -12,9 +12,11 @@ class ResidentModelStatusUiTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             bundle=Path(directory)/'resident.cjs'
             subprocess.run([str(gui/'node_modules/.bin/esbuild'),'ResidentModelStatus.jsx','--bundle','--platform=node','--format=cjs','--external:react','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
-            script="""const React=require('react'),server=require('react-dom/server'),assert=require('node:assert/strict');
+            script=r"""const React=require('react'),server=require('react-dom/server'),assert=require('node:assert/strict');
 const {default:Component,DflashSwitch}=require(process.argv[1]);
-const html=server.renderToStaticMarkup(React.createElement(Component,{session:'session'}));
+const html=server.renderToStaticMarkup(React.createElement(Component,{session:'session',showComposerDflash:true}));
+const otherModelHtml=server.renderToStaticMarkup(React.createElement(Component,{session:'session',showComposerDflash:false}));
+assert.doesNotMatch(otherModelHtml,/DFlash2|role="switch"/);assert.match(otherModelHtml,/Qwen 3\.8/);
 const input=html.match(/<input[^>]*role="switch"[^>]*>/)[0],id=input.match(/aria-describedby="([^"]+)"/)[1];
 assert.match(input,/disabled=""/);assert.ok(html.includes('id="'+id+'" class="generator-visually-hidden">DFlash2 설정을 조회하고 있습니다.'));
 for(const [props,message,disabled] of [

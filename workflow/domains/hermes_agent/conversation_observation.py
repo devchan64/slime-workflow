@@ -48,7 +48,11 @@ def conversation_observation(job_path, status, session_id):
             resident_id=request['resident_id']
             if not isinstance(request.get('context'),dict) or request['context'].get('session_id') != session_id:
                 raise ValueError('session mismatch')
-            model=inspect_resident(resident_id,session_id)
+            if resident_id == 'openai':
+                model = {'state': 'api'}
+                result['provider'] = 'openai'
+            else:
+                model=inspect_resident(resident_id,session_id)
             result['model']={'state':model.get('state','unknown')}
             if result['executor']=='verified':
                 try:

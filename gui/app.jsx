@@ -504,7 +504,7 @@ function ObservationStatus({observation}){
   const executor={verified:'실행기 확인됨',unknown:'실행기 확인 불가',not_running:'실행 종료'}[observation.executor] || '실행기 확인 불가';
   const model={ready:'준비됨',running:'준비 중',queued:'대기 중',released:'해제됨',unknown:'확인 불가'}[observation.model?.state] || '확인 불가';
   const request=observation.request, tokens=observation.model?.tokens;
-  return <div className="hermes-observation"><p role="status">{executor} · {request ? (request.active>0?'모델 연결 중':'모델 연결 없음') : '모델 연결 확인 불가'} · 상주 모델 {model}</p>{tokens?.input && <p>입력 · {tokens.input.tokens.toLocaleString()}토큰 · {Math.round(tokens.input.tokens_per_second)}토큰/초 · {Math.round(tokens.input.fraction*100)}% (최근 기록)</p>}{tokens?.output_sample && <p>출력 · {tokens.output_sample.tokens.toLocaleString()}토큰 · {tokens.output_sample.tokens_per_second.toFixed(1)}토큰/초 (최근 3초 · 상주 모델)</p>}<details><summary>상태 상세</summary><div className="hermes-observation-detail"><p>마지막 도구 활동 · {formatted(observation.last_event_at)}</p><p>이 작업의 마지막 응답 수신 · {formatted(request?.last_response_at)}<br/><small>모델 연결 상태만으로 추론 진행 여부를 확인할 수 없습니다.</small></p><p>상주 모델 로그 갱신 · {formatted(observation.model?.last_log_at)} <small>(상주 모델 전체 신호)</small></p>{tokens?.output_completed && <p>최근 완료 응답 · {tokens.output_completed.tokens.toLocaleString()}토큰 · {tokens.output_completed.tokens_per_second.toFixed(1)}토큰/초</p>}</div></details></div>;
+  return <div className="hermes-observation"><p role="status">{executor} · {request ? (request.active>0?'모델 연결 중':'모델 연결 없음') : '모델 연결 확인 불가'} · {observation.provider==='openai' ? 'OpenAI API' : '상주 모델 '+model}</p>{tokens?.input && <p>입력 · {tokens.input.tokens.toLocaleString()}토큰 · {Math.round(tokens.input.tokens_per_second)}토큰/초 · {Math.round(tokens.input.fraction*100)}% (최근 기록)</p>}{tokens?.output_sample && <p>출력 · {tokens.output_sample.tokens.toLocaleString()}토큰 · {tokens.output_sample.tokens_per_second.toFixed(1)}토큰/초 (최근 3초 · 상주 모델)</p>}<details><summary>상태 상세</summary><div className="hermes-observation-detail"><p>마지막 도구 활동 · {formatted(observation.last_event_at)}</p><p>이 작업의 마지막 응답 수신 · {formatted(request?.last_response_at)}<br/><small>모델 연결 상태만으로 추론 진행 여부를 확인할 수 없습니다.</small></p>{observation.provider!=='openai' && <p>상주 모델 로그 갱신 · {formatted(observation.model?.last_log_at)} <small>(상주 모델 전체 신호)</small></p>}{tokens?.output_completed && <p>최근 완료 응답 · {tokens.output_completed.tokens.toLocaleString()}토큰 · {tokens.output_completed.tokens_per_second.toFixed(1)}토큰/초</p>}</div></details></div>;
 }
 function ActivitySection({activity,running=false,job,session}){
   const [open,setOpen]=useState(false);
@@ -628,7 +628,7 @@ function readPendingSubmission(raw,session){
     if(typeof item?.prompt==="string" && item.prompt.trim() &&
        typeof item.session_id==="string" && /^[a-f0-9]{32}$/.test(item.session_id) &&
        (!session || item.session_id===session) && typeof item.request_id==="string" && /^[a-f0-9]{32}$/.test(item.request_id))
-      return (!Object.hasOwn(item,'model_profile') || ['qwen3.5-4b','qwen3.8-27b'].includes(item.model_profile)) ? {session_id:item.session_id,request_id:item.request_id,prompt:item.prompt,...(item.model_profile?{model_profile:item.model_profile}:{})} : null;
+      return (!Object.hasOwn(item,'model_profile') || ['qwen3.5-4b','qwen3.8-27b','openai-gpt-4.1-mini','openai-gpt-4o-mini','openai-gpt-6.2-sol'].includes(item.model_profile)) ? {session_id:item.session_id,request_id:item.request_id,prompt:item.prompt,...(item.model_profile?{model_profile:item.model_profile}:{})} : null;
   }catch{}
   return null;
 }
@@ -680,6 +680,8 @@ function App() {
   const formInputSession=useRef(session),currentFormInputs=formInputSession.current===session;
   useEffect(()=>{setGeneratorPanel(null);setKimodoProposal(null);setKimodoMounted(showKimodo);formInputSession.current=session;},[session]);
   const [sessions,setSessions]=useState([]), [view,setView]=useState({}), [tools,setTools]=useState([]);
+  const [chatModel,setChatModel]=useState("qwen3.8-27b");
+  const showComposerDflash=chatModel==="qwen3.8-27b";
   const [draft,setDraft]=useState(""),[search,setSearch]=useState(()=>query().get("search") || ""),[showTools,setShowTools]=useState(()=>!scheduleFromUrl() && (query().has("category") || query().has("search")));
   const [catalogError,setCatalogError]=useState(""),[catalogLoading,setCatalogLoading]=useState(true),[catalogRevision,retryCatalog]=useState(0);
   const [category,setCategory]=useState(initialToolCategory);
@@ -831,10 +833,10 @@ function App() {
           }
         }
       }
-      const item = pending || {session_id:session || id(), request_id:id(), prompt, model_profile:'qwen3.8-27b'};
+      const item = pending || {session_id:session || id(), request_id:id(), prompt, model_profile:chatModel};
       sessionStorage.setItem(pendingKey, JSON.stringify(item));
       if (!session) await call("session-create", {session_id:item.session_id});
-      const queueSubmissionPayload={...item,model_profile:'qwen3.8-27b'};
+      const queueSubmissionPayload={...item,model_profile:item.model_profile || 'qwen3.8-27b'};
       const imageIntent=imageSubmissionIntent(item.prompt);
       const imageReceipt=imageIntent && await call("chat-image-submit",{session_id:item.session_id,prompt:item.prompt.trim()});
       if(!imageReceipt?.handled){
@@ -1023,10 +1025,10 @@ function App() {
     {session && view.context && <details name="composer-popover" className="composer-context"><summary>대화 문맥{view.context.usage?.state==="compressing" ? " · 요약 중" : view.context.usage?.state==="summary_failed" ? " · 요약 미완료" : view.context.operation && ["queued","running","unknown"].includes(view.context.operation.status) ? " · 정리 상태 확인 중" : ""}</summary><section className="composer-context-panel" aria-label="대화 문맥 정리">
       {view.context.usage && <section aria-label="문맥 토큰 측정">
         <strong role="status">{{checking_budget:"보호 입력 확인 중",compressing:"요약 진행 중",compressed:"요약 완료",summary_failed:"요약 미완료",disabled:"자동 정리 꺼짐",not_needed:"정리 기준 미도달",unchanged:"정리할 범위 없음"}[view.context.usage.state] || "문맥 측정"}</strong>
-        <div>정리 전 · {view.context.usage.tokens.toLocaleString()} 토큰</div>
-        {Number.isInteger(view.context.usage.protected_tokens) && <div>보호 입력 · {view.context.usage.protected_tokens.toLocaleString()} 토큰</div>}
-        <div>정리 후 · {view.context.usage.state==="compressed" && Number.isInteger(view.context.usage.tokens_after) ? view.context.usage.tokens_after.toLocaleString()+" 토큰" : view.context.usage.state==="compressing" ? "측정 대기" : "결과 없음"}</div>
-        {view.context.usage.threshold && <small>적용 기준 · {view.context.usage.threshold.toLocaleString()} 토큰 (시스템·도구 지시 포함)</small>}
+        <div>정리 전 · {view.context.usage.tokens.toLocaleString()} {view.context.usage.measurement === "utf8_upper_bound" ? "바이트 상한" : "토큰"}</div>
+        {Number.isInteger(view.context.usage.protected_tokens) && <div>보호 입력 · {view.context.usage.protected_tokens.toLocaleString()} {view.context.usage.measurement === "utf8_upper_bound" ? "바이트 상한" : "토큰"}</div>}
+        <div>정리 후 · {view.context.usage.state==="compressed" && Number.isInteger(view.context.usage.tokens_after) ? view.context.usage.tokens_after.toLocaleString()+(view.context.usage.measurement === "utf8_upper_bound" ? " 바이트 상한" : " 토큰") : view.context.usage.state==="compressing" ? "측정 대기" : "결과 없음"}</div>
+        {view.context.usage.threshold && <small>적용 기준 · {view.context.usage.threshold.toLocaleString()} {view.context.usage.measurement === "utf8_upper_bound" ? "바이트 상한" : "토큰"} (시스템·도구 지시 포함)</small>}
       </section>}
       <p>이전 대화를 요약해 이후 요청의 문맥으로 사용합니다. 대화 기록은 유지됩니다.</p>
       <label><input type="checkbox" checked={view.context.automatic} disabled={busy} onChange={event=>setAutomaticContext(event.target.checked)}/> 자동 대화 정리</label>{" "}
@@ -1038,16 +1040,17 @@ function App() {
 
       {view.context.checkpoint && <details><summary>대화 정리 내용 · {view.context.checkpoint.count}개 지시{view.context.checkpoint.created_at && " · "+view.context.checkpoint.created_at}</summary><pre>{view.context.checkpoint.summary || "정리된 대화에 별도 요약 표시가 없습니다."}</pre></details>}
     </section></details>}
-    {session && <ResidentModelStatus key={session} session={session} dflashTarget={dflashTarget}/>}
+    {session && <ResidentModelStatus key={session} session={session} dflashTarget={dflashTarget} showComposerDflash={showComposerDflash}/>}
     <button type="button" aria-expanded={showTools} onClick={()=>{composerMenu.current.open=false;setShowGpu(false);if(showTools)closeTools();else setShowTools(true)}}>도구 탐색</button>
     </div></details>
-    {session && view.context?.usage && <span className="composer-token-count"><span className="composer-token-number">{(view.context.usage.tokens_after ?? view.context.usage.tokens).toLocaleString()}</span> 토큰</span>}
-    {session && <span className="composer-dflash" ref={setDflashTarget}/>}
+    {session && view.context?.usage && <span className="composer-token-count"><span className="composer-token-number">{(view.context.usage.tokens_after ?? view.context.usage.tokens).toLocaleString()}</span> {view.context.usage.measurement === "utf8_upper_bound" ? "바이트 상한" : "토큰"}</span>}
+    {session && showComposerDflash && <span className="composer-dflash" ref={setDflashTarget}/>}
     <button type="button" className="composer-gpu" ref={gpuToggle} aria-controls="hermes-side-panel" aria-expanded={showGpu} onClick={()=>{if(showTools)closeTools();setShowGpu(value=>!value);}} title="GPU 현황 · GPU 연산 사용률"><span ref={gpuTelemetry.live.ref} className="gpu-util-icon" aria-hidden="true" style={{"--gpu-fill":(gpuPercent ?? 0)+"%"}}/> GPU {gpuPercent == null ? "—" : gpuPercent+"%"}</button>
     {session&&<button type="button" ref={queueToggle} aria-expanded={Boolean(queue && !showTools && !showGpu)} onClick={()=>{if(showTools)closeTools();setShowGpu(false);setQueue(value=>value && !showTools && !showGpu ? null : {run:""});}}>작업 일정{view.chat_queue?.length ? " · 대화 "+view.chat_queue.length : ""}</button>}{chosen&&<button type="button" onClick={()=>edit(draft+"\n사용할 도구: "+chosen+"\n")}>{chosen} 요청에 추가</button>}
     {pending && <small>접수 확인 중인 요청의 모델: {pending.model_profile || '자동 선택'}</small>}
     {pending && !confirmWithdrawal && <button type="button" disabled={busy} onClick={()=>setConfirmWithdrawal(true)}>미접수 요청 철회</button>}
     {pending && confirmWithdrawal && <div role="group" aria-label="미접수 요청 철회 확인"><p>미접수인 경우에만 철회하며 기존 작업은 중단하지 않습니다. 작성한 이전 요청은 지워집니다.</p><button type="button" disabled={busy} onClick={()=>setConfirmWithdrawal(false)}>취소</button><button type="button" disabled={busy} onClick={withdrawPending}>미접수 확인 후 철회</button></div>}
+    <label>대화 모델 <select aria-label="대화 모델" value={chatModel} disabled={busy || Boolean(pending)} onChange={event=>setChatModel(event.target.value)}><option value="qwen3.8-27b">Qwen 3.8 (로컬)</option><option value="openai-gpt-6.2-sol">OpenAI GPT-6.2 Sol (API 크레딧)</option></select></label>
     <textarea ref={text} aria-label="메시지" aria-describedby={submitDisabledReason ? "composer-submit-reason" : undefined} placeholder="헤르메스에게 메시지 보내기" value={draft} disabled={busy} onChange={e=>edit(e.target.value)} title="Enter로 보내기 · Shift+Enter로 줄바꿈" onKeyDown={event=>{
       if(event.key!=="Enter" || event.shiftKey || event.altKey || event.nativeEvent.isComposing || event.nativeEvent.keyCode===229)return;
       event.preventDefault();

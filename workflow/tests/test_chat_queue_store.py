@@ -20,7 +20,7 @@ class ChatQueueStoreTests(unittest.TestCase):
                 ('workflow.domains.hermes_agent.resident_queue.find_session_resident', None),
                 ('workflow.domains.hermes_agent.service.validate_hermes_runtime_ready', None),
                 ('workflow.domains.hermes_agent.resident_queue.ensure_session_resident', {'state':'accepted','id':'resident_123'}),
-                ('workflow.domains.hermes_agent.resident_queue.inspect_resident', {'state':'ready'})):
+                ('workflow.domains.hermes_agent.resident_queue.inspect_resident', {'state':'ready', 'dflash':True})):
             current_test_patch = patch(patch_target_name, return_value=patch_return_value)
             current_test_patch.start()
             self.addCleanup(current_test_patch.stop)

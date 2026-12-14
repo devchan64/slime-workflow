@@ -19,7 +19,7 @@ WORKFLOW_ROOT = Path(__file__).resolve().parents[3]
 def _reference_paths(text):
     if not isinstance(text, str):
         return []
-    prefixes = ('/workspace/', str(WORKFLOW_ROOT) + '/')
+    prefixes = ('/workspace/slime-workflow/', '/workspace/', str(WORKFLOW_ROOT) + '/')
     pattern = r'(?<![A-Za-z0-9_./-])(?:' + '|'.join(re.escape(prefix) for prefix in prefixes) + r')?(baseline/[A-Za-z0-9_./-]+\.png)(?![A-Za-z0-9_./-])'
     paths = list(dict.fromkeys(re.findall(pattern,text)))
     if any('..' in path.split('/') or '.' in path.split('/') for path in paths):
@@ -50,12 +50,14 @@ def proposal_reference_paths(message, detail, answer):
 
 def snapshot_reference_images(directory, paths):
     """Read requested baseline PNGs from the immutable proposal snapshot."""
-    commit = json.loads((directory/'baseline.json').read_text())['baseline_commit']
+    baseline = json.loads((directory/'baseline.json').read_text())
+    commit = baseline['baseline_commit']
     if not re.fullmatch('[0-9a-f]{40}', commit):
         raise ValueError('제안 시점의 참조 버전을 확인하세요.')
     images = []
     for path in paths:
-        blob = subprocess.check_output(['git','-C',str(directory/'workspace'),'show',commit+':'+path],timeout=10)
+        snapshot_path = ('slime-workflow/' if baseline.get('workspace_mode') == 'multi-repository' else '') + path
+        blob = subprocess.check_output(['git','-C',str(directory/'workspace'),'show',commit+':'+snapshot_path],timeout=10)
         if len(blob)>3*1024*1024 or not blob.startswith(b'\x89PNG\r\n\x1a\n'):
             raise ValueError('참조 PNG를 확인하세요.')
         images.append(base64.b64encode(blob).decode('ascii'))
@@ -118,11 +120,13 @@ def submit_chat_flux(manager, session_id, prompt):
             form = command('hermes-minimax-form-read',dict(session_id=session_id,form_id=form_id))
     refs = [] if (form and form['request'].get('images')) or without_reference(proposal.get('prompt')) else proposal_reference_paths(message, detail, answer)
     if refs:
-        commit = json.loads((directory/'baseline.json').read_text())['baseline_commit']
+        baseline = json.loads((directory/'baseline.json').read_text())
+        commit = baseline['baseline_commit']
         if not re.fullmatch('[0-9a-f]{40}',commit):
             raise ValueError('제안 시점의 참조 버전을 확인하세요.')
         for path in refs:
-            blob = subprocess.check_output(['git','-C',str(directory/'workspace'),'show',commit+':'+path],timeout=10)
+            snapshot_path = ('slime-workflow/' if baseline.get('workspace_mode') == 'multi-repository' else '') + path
+            blob = subprocess.check_output(['git','-C',str(directory/'workspace'),'show',commit+':'+snapshot_path],timeout=10)
             if len(blob)>10*1024*1024 or not blob.startswith(b'\x89PNG\r\n\x1a\n'):
                 raise ValueError('참조 PNG를 확인하세요.')
             request['images'].append(base64.b64encode(blob).decode('ascii'))

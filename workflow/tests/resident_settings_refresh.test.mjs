@@ -7,11 +7,11 @@ import {requestErrorMessage} from '../../gui/requestError.mjs';
 
 test('숨긴 탭은 설정 조회를 중단하고 다시 보일 때 최신 조회만 반영한다',async()=>{
   const source=readFileSync(new URL('../../gui/ResidentModelStatus.jsx',import.meta.url),'utf8');
-  const start=source.indexOf('  useEffect(()=>{\n    if(saving)return;'),end=source.indexOf('  async function changeDflash',start);
+  const start=source.indexOf('  useEffect(()=>{\n    if(!showComposerDflash || saving)return;'),end=source.indexOf('  async function changeDflash',start);
   let visibility,cleanup,calls=0,resolveFirst,settings=null,error='';const timers=new Map();let nextTimer=0;
   const document={visibilityState:'visible',addEventListener:(_name,fn)=>visibility=fn,removeEventListener:()=>{}};
   const first=new Promise(resolve=>resolveFirst=resolve);
-  const context=vm.createContext({saving:false,session:'s',revision:0,document,AbortController,untilAborted,requestErrorMessage,
+  const context=vm.createContext({showComposerDflash:true,saving:false,session:'s',revision:0,document,AbortController,untilAborted,requestErrorMessage,
     useEffect:fn=>cleanup=fn(),setTimeout:fn=>(timers.set(++nextTimer,fn),nextTimer),clearTimeout:id=>timers.delete(id),
     setSettings:value=>settings=value,setSettingsError:value=>error=value,
     managementCommand:()=>++calls===1?first:Promise.resolve({session_id:'s',enabled:true,available:true})});
@@ -19,14 +19,21 @@ test('숨긴 탭은 설정 조회를 중단하고 다시 보일 때 최신 조�
   document.visibilityState='hidden';visibility();await new Promise(done=>setImmediate(done));assert.equal(settings,null);assert.equal(error,'');assert.equal(timers.size,0);
   document.visibilityState='visible';visibility();await new Promise(done=>setImmediate(done));assert.equal(calls,2);assert.equal(settings.enabled,true);
   resolveFirst({session_id:'s',enabled:false,available:true});await new Promise(done=>setImmediate(done));assert.equal(settings.enabled,true);cleanup();assert.equal(timers.size,0);
+
+  context.showComposerDflash=false;
+  vm.runInContext(source.slice(start,end),context);
+  assert.equal(cleanup,undefined);assert.equal(calls,2);assert.equal(settings.enabled,true);
+  context.showComposerDflash=true;
+  vm.runInContext(source.slice(start,end),context);
+  await new Promise(done=>setImmediate(done));assert.equal(calls,3);assert.equal(settings.enabled,true);cleanup();
 });
 
 test('설정 조회 시간 초과는 이전 값을 보존하고 자동 재조회로 복구한다',async()=>{
   const source=readFileSync(new URL('../../gui/ResidentModelStatus.jsx',import.meta.url),'utf8');
-  const start=source.indexOf('  useEffect(()=>{\n    if(saving)return;'),end=source.indexOf('  async function changeDflash',start);
+  const start=source.indexOf('  useEffect(()=>{\n    if(!showComposerDflash || saving)return;'),end=source.indexOf('  async function changeDflash',start);
   let cleanup,calls=0,error='',settings={session_id:'s',enabled:false,available:true},nextTimer=0;
   const timers=new Map(),document={visibilityState:'visible',addEventListener:()=>{},removeEventListener:()=>{}};
-  const context=vm.createContext({saving:false,session:'s',revision:0,document,AbortController,untilAborted,requestErrorMessage,
+  const context=vm.createContext({showComposerDflash:true,saving:false,session:'s',revision:0,document,AbortController,untilAborted,requestErrorMessage,
     useEffect:fn=>cleanup=fn(),setTimeout:(fn,delay)=>(timers.set(++nextTimer,{fn,delay}),nextTimer),clearTimeout:id=>timers.delete(id),
     setSettings:value=>settings=value,setSettingsError:value=>error=value,
     managementCommand:()=>++calls===1?new Promise(()=>{}):Promise.resolve({session_id:'s',enabled:true,available:true})});

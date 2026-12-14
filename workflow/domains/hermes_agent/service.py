@@ -32,12 +32,20 @@ HERMES_JOB_OBSERVATION_MAXIMUM_ENTRIES = 5000
 HERMES_REQUEST_PATTERN = re.compile(r'[A-Za-z0-9_-]{8,80}')
 
 
-from workflow.common.hermes_model_routing import COMPLEX_MODEL, route_hermes_request
+from workflow.common.hermes_model_routing import COMPLEX_MODEL, OPENAI_MODELS, ACTIVE_OPENAI_MODELS, route_hermes_request
 
 
 def validate_hermes_runtime_ready(model_profile=COMPLEX_MODEL):
-    if model_profile != COMPLEX_MODEL:
+    if model_profile not in (COMPLEX_MODEL, *OPENAI_MODELS):
         raise ValueError('폐기된 대화 모델입니다. Qwen 3.8을 사용하세요.')
+    elif model_profile in OPENAI_MODELS:
+        from workflow.domains.hermes_agent.openai_bridge import read_api_key
+        read_api_key(WORKFLOW_ROOT_DIRECTORY / '.open-api-key')
+        hermes_project_environment = WORKFLOW_ROOT_DIRECTORY / '.venv'
+        if not (hermes_project_environment / 'bin/python').is_file() or not shutil.which('bwrap'):
+            raise ValueError('Hermes 실행환경 또는 bubblewrap이 준비되지 않았습니다.')
+        verify_hermes_runtime_integrity(WORKFLOW_ROOT_DIRECTORY / '.local/hermes-agent-runtime')
+        return
     elif not inspect_hermes_model_files():
         raise ValueError('모델 관리에서 Hermes 모델을 먼저 준비하고 무결성을 확인하세요.')
     from generators.writer_agent.prepare import RUNTIME_SERVER_PATH
@@ -556,10 +564,10 @@ class HermesServiceManager:
             if resident.get('state') != 'accepted' or not resident.get('id'):
                 raise ValueError('보고서용 상주 모델 접수를 확인할 수 없습니다.')
             resident_id = resident['id']
-        if isinstance(context, dict) and context.get('session_id'):
+        if model_profile not in OPENAI_MODELS and isinstance(context, dict) and context.get('session_id'):
             from workflow.domains.hermes_agent.resident_queue import find_session_resident
             resident_id = find_session_resident(context['session_id'])
-            if resident_id is not None and model_profile != 'qwen3.8-27b':
+            if resident_id is not None and model_profile not in (COMPLEX_MODEL, *OPENAI_MODELS):
                 raise ValueError('이 세션에 Qwen 3.8 상주 모델이 있습니다. 3.8을 사용하거나 상주 모델을 해제한 뒤 다시 요청하세요.')
         hermes_job_identifier = datetime.now(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d_%H-%M-%S') + '-' + uuid.uuid4().hex[:8]
         hermes_job_path = self.hermes_storage_root / hermes_job_identifier
@@ -573,13 +581,18 @@ class HermesServiceManager:
             request_record['context'] = context
         if report_session:
             request_record['report_session_id'] = report_session
-        if resident_id is not None:
+        if model_profile in OPENAI_MODELS:
+            request_record['resident_id'] = 'openai'
+        elif resident_id is not None:
             request_record['resident_id'] = resident_id
         write_record_atomically(hermes_job_path / 'request.json', request_record)
         if isinstance(context, dict) and context.get('session_id') and policy in ('0', '1'):
             write_record_atomically(hermes_job_path / 'minimax-form-pending.json', {'session_id':context['session_id'], 'job_id':hermes_job_identifier})
         with (hermes_job_path / 'worker.log').open('a') as hermes_log_stream:
-            if resident_id is not None:
+            if model_profile in OPENAI_MODELS:
+                from workflow.domains.hermes_agent.resident_chat_executor import launch_resident_chat
+                launch_resident_chat(hermes_job_path, 'openai', context['session_id'], log=hermes_log_stream)
+            elif resident_id is not None:
                 from workflow.domains.hermes_agent.resident_chat_executor import launch_resident_chat
                 launch_resident_chat(hermes_job_path, resident_id, report_session or context['session_id'], log=hermes_log_stream)
             else:
@@ -846,6 +859,10 @@ class HermesServiceManager:
                 if path.is_file() and not path.is_symlink() and path.stat().st_size <= 4096:
                     usage = json.loads(path.read_text(encoding='utf-8'))
                     if isinstance(usage, dict) and type(usage.get('tokens')) is int and usage['tokens'] >= 0 and all(usage.get(key) is None or (type(usage[key]) is int and usage[key] >= 0) for key in ('tokens_after', 'threshold')):
+                        request_path = self.resolve_hermes_job_path(latest_job) / 'request.json'
+                        request_record = json.loads(request_path.read_text(encoding='utf-8'))
+                        if isinstance(request_record, dict) and request_record.get('model_profile') in OPENAI_MODELS:
+                            usage['measurement'] = 'utf8_upper_bound'
                         if path.name == 'progress.json' and job['status'].get('status') != 'running':
                             usage['state'] = 'summary_failed'
                         context_view['usage'] = usage
@@ -2032,17 +2049,19 @@ class HermesServiceManager:
             if hermes_command_name == 'hermes-session-queue-submit':
                 from workflow.domains.hermes_agent.session_store import HermesSessionStore
                 from workflow.domains.hermes_agent.chat_queue_store import enqueue
-                if set(hermes_payload_record) != {'session_id', 'request_id', 'prompt', 'model_profile'} or hermes_payload_record['model_profile'] != COMPLEX_MODEL:
+                if set(hermes_payload_record) != {'session_id', 'request_id', 'prompt', 'model_profile'} or hermes_payload_record['model_profile'] not in (COMPLEX_MODEL, *OPENAI_MODELS):
                     raise ValueError('대화 대기 요청 형식 오류')
                 store = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
                 session = store.read_session_record(hermes_payload_record['session_id'])
+                if hermes_payload_record['model_profile'] not in (COMPLEX_MODEL, *ACTIVE_OPENAI_MODELS) and not any(row.get('request_id') == hermes_payload_record['request_id'] for row in session.get('chat_queue', [])) and not any(row.get('request_id') == hermes_payload_record['request_id'] for row in session['messages']):
+                    raise ValueError('이전 OpenAI 모델은 새 요청에 사용할 수 없습니다.')
                 existing = next((row for row in session['messages'] if row.get('request_id') == hermes_payload_record['request_id']), None)
                 queued_request_exists = any(isinstance(chat_request_record, dict) and chat_request_record.get('request_id') == hermes_payload_record['request_id'] for chat_request_record in session.get('chat_queue', []))
                 if existing is not None and not queued_request_exists:
                     if existing.get('text') != hermes_payload_record['prompt'] or existing.get('model_profile') != hermes_payload_record['model_profile']:
                         raise ValueError('같은 접수 식별자를 다른 메시지에 사용할 수 없습니다.')
                     return {'session_id':hermes_payload_record['session_id'], 'request_id':hermes_payload_record['request_id'], 'queued':False, 'duplicate':True}
-                receipt = enqueue(store, **hermes_payload_record, require_resident=True)
+                receipt = enqueue(store, **hermes_payload_record, require_resident=hermes_payload_record['model_profile'] not in OPENAI_MODELS)
                 queued_request_record = receipt['request']
                 if queued_request_record.get('state') == 'cancelled':
                     raise ValueError('취소된 대화 요청입니다. 새 요청으로 접수하세요.')
@@ -2059,7 +2078,7 @@ class HermesServiceManager:
                 from workflow.domains.hermes_agent.chat_queue_store import enqueue
                 from workflow.domains.hermes_agent.context_checkpoint import build_context_messages
                 if 'model_profile' in hermes_payload_record:
-                    if hermes_payload_record['model_profile'] != COMPLEX_MODEL:
+                    if hermes_payload_record['model_profile'] not in (COMPLEX_MODEL, *OPENAI_MODELS):
                         raise ValueError('폐기된 대화 모델입니다. Qwen 3.8을 사용하세요.')
                 if {'session_id','request_id','prompt'} <= set(hermes_payload_record) and not set(hermes_payload_record) - {'session_id','request_id','prompt','model_profile'}:
                     store = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
@@ -2070,7 +2089,13 @@ class HermesServiceManager:
                     existing = next ( (row for row in session['messages'] if row.get('request_id') == hermes_payload_record['request_id']), None)
                     if existing is not None:
                         return self.submit_hermes_session_message_locked(hermes_payload_record)
+                    if hermes_payload_record.get('model_profile') in OPENAI_MODELS and hermes_payload_record['model_profile'] not in ACTIVE_OPENAI_MODELS:
+                        raise ValueError('이전 OpenAI 모델은 새 요청에 사용할 수 없습니다.')
                     queued = any(row.get('state') in ('queued','dispatching') for row in session.get('chat_queue', []))
+                    if hermes_payload_record.get('model_profile') in OPENAI_MODELS:
+                        receipt = enqueue(store, hermes_payload_record['session_id'], hermes_payload_record['request_id'], hermes_payload_record['prompt'], hermes_payload_record['model_profile'], require_resident=False)
+                        self.chat_queue_wakeup.set()
+                        return {'session_id': hermes_payload_record['session_id'], 'queued': True, **receipt}
                     # 상주 모델이 없거나 상태가 불명확해도 요청은 안전한 대기열에 보존한다.
                     # 실제 모델 적재는 대기열 실행기가 별도로 상태와 GPU 예약을 검증한다.
                     from workflow.domains.hermes_agent.resident_queue import find_session_resident
