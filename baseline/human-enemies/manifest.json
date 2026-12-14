@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "category": "human-enemies",
+  "version": "v1",
+  "status": "user_approved",
+  "description": "인간형 적 외형 및 영상 입력 베이스라인. 영상과 게임 에셋은 별도 검수·채택한다.",
+  "roles": {
+    "guard": {
+      "label": "병사·경비",
+      "images": {
+        "field": {
+          "path": "guard/guard-field-v1.png",
+          "sha256": "62b920cc102dacddb4c235021f1def23ecffdbb0afa877d3fbda179cc4c99c44",
+          "width": 512,
+          "height": 768,
+          "source": ".tmp/fl2va-preparation/story-human-enemies-field-v1/guard-512x768.png",
+          "generator": "ImageGen",
+          "status": "user_approved"
+        },
+        "combat_ready": {
+          "path": "guard/guard-combat-ready-v1.png",
+          "sha256": "a7b96d32ecfc008fcdd68243403ff97e2c51059a9b7dc3f869213164c118dde1",
+          "width": 768,
+          "height": 768,
+          "source": ".tmp/fl2va-preparation/story-human-enemies-review/guard-768.png",
+          "generator": "ImageGen",
+          "status": "user_approved"
+        },
+        "combat_slash": {
+          "path": "guard/guard-combat-slash-v1.png",
+          "sha256": "8d1381840ed255cedf4d1bd81e9aba3c4d2e3a8f0a9877f0ed1422b47d03dfae",
+          "width": 1280,
+          "height": 1280,
+          "source": ".tmp/fl2va-preparation/story-human-enemies-slash-v1/guard-wide-1280.png",
+          "generator": "ImageGen",
+          "status": "user_approved"
+        }
+      },
+      "generation_jobs": {
+        "idle": "2026-12-15_05-02-06-eaf163d4",
+        "walk": "2026-12-15_05-02-06-a2991964",
+        "slash": "2026-12-15_05-19-57-25be2dd7"
+      }
+    },
+    "pursuer": {
+      "label": "도적 추격자",
+      "images": {
+        "field": {
+          "path": "pursuer/pursuer-field-v1.png",
+          "sha256": "55e0257bba391e06af0b295dd4fb06b15503c715af8348f675c0572b4fccd480",
+          "width": 512,
+          "height": 768,
+          "source": ".tmp/fl2va-preparation/story-human-enemies-field-v1/pursuer-512x768.png",
+          "generator": "ImageGen",
+          "status": "user_approved"
+        },
+        "combat_ready": {
+          "path": "pursuer/pursuer-combat-ready-v1.png",
+          "sha256": "435306e3aaa793625deb21ac7ca79ae1bd9de789d8569aa39c3573fb293da39d",
+          "width": 768,
+          "height": 768,
+          "source": ".tmp/fl2va-preparation/story-human-enemies-review/pursuer-768.png",
+          "generator": "ImageGen",
+          "status": "user_approved"
+        },
+        "combat_slash": {
+          "path": "pursuer/pursuer-combat-slash-v1.png",
+          "sha256": "85b33a0f8ad9a3b9f80a50cafae8dee0d777402aaefce83ca72269acf1e31e3c",
+          "width": 1280,
+          "height": 1280,
+          "source": ".tmp/fl2va-preparation/story-human-enemies-slash-v1/pursuer-wide-1280.png",
+          "generator": "ImageGen",
+          "status": "user_approved"
+        }
+      },
+      "generation_jobs": {
+        "idle": "2026-12-15_05-02-07-e8c05a34",
+        "walk": "2026-12-15_05-02-07-2d7bf4a9",
+        "slash": "2026-12-15_05-20-03-782d0589"
+      }
+    },
+    "captain": {
+      "label": "근육질 경비대장",
+      "images": {
+        "field": {
+          "path": "captain/captain-field-v1.png",
+          "sha256": "505c0c921b976715508be23b28c815d8a97a4cbe7465508bb7cd923453ea4f5b",
+          "width": 512,
+          "height": 768,
+          "source": ".tmp/fl2va-preparation/story-human-enemies-field-v1/captain-512x768.png",
+          "generator": "ImageGen",
+          "status": "user_approved"
+        },
+        "combat_ready": {
+          "path": "captain/captain-combat-ready-v1.png",
+          "sha256": "d40c24bf5a05456d11de36e7d6ec5dd9bf7af1d4b6f8c4c7ffbc7f8cc0ac7288",
+          "width": 768,
+          "height": 768,
+          "source": ".tmp/fl2va-preparation/story-human-enemies-review/captain-768.png",
+          "generator": "ImageGen",
+          "status": "user_approved"
+        },
+        "combat_slash": {
+          "path": "captain/captain-combat-slash-v1.png",
+          "sha256": "f2c24bcde548f62801d2ab486b860ecd3b805ee1a1148bb5c8226276bf33bbf1",
+          "width": 1280,
+          "height": 1280,
+          "source": ".tmp/fl2va-preparation/story-human-enemies-slash-v1/captain-wide-1280.png",
+          "generator": "ImageGen",
+          "status": "user_approved"
+        }
+      },
+      "generation_jobs": {
+        "idle": "2026-12-15_05-02-07-964470d9",
+        "walk": "2026-12-15_05-02-07-ac709d33",
+        "slash": "2026-12-15_05-20-03-8f4466d1"
+      }
+    }
+  }
+}
