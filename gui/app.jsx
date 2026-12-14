@@ -90,6 +90,7 @@ import {AssistantRuntimeProvider, ThreadPrimitive, MessagePrimitive, useAuiState
 
 const base = "/management/assistant/";
 const CONVERSATION_PAGE_SIZE=6;
+const OPENAI_CHAT_MODEL_PROFILE="openai-gpt-6.2-sol";
 const id = () => crypto.randomUUID().replaceAll("-", "");
 const query = () => new URLSearchParams(location.search);
 function call(command, payload = {}, options = {}) {
@@ -1041,6 +1042,7 @@ function App() {
       {view.context.checkpoint && <details><summary>대화 정리 내용 · {view.context.checkpoint.count}개 지시{view.context.checkpoint.created_at && " · "+view.context.checkpoint.created_at}</summary><pre>{view.context.checkpoint.summary || "정리된 대화에 별도 요약 표시가 없습니다."}</pre></details>}
     </section></details>}
     {session && <ResidentModelStatus key={session} session={session} dflashTarget={dflashTarget} showComposerDflash={showComposerDflash}/>}
+    {chatModel===OPENAI_CHAT_MODEL_PROFILE && <a href="https://platform.openai.com/settings/organization/billing/overview" target="_blank" rel="noopener noreferrer" aria-label="OpenAI API · 결제 및 잔액 확인 (새 탭)">OpenAI API · 결제 및 잔액 확인 ↗</a>}
     <button type="button" aria-expanded={showTools} onClick={()=>{composerMenu.current.open=false;setShowGpu(false);if(showTools)closeTools();else setShowTools(true)}}>도구 탐색</button>
     </div></details>
     {session && view.context?.usage && <span className="composer-token-count"><span className="composer-token-number">{(view.context.usage.tokens_after ?? view.context.usage.tokens).toLocaleString()}</span> {view.context.usage.measurement === "utf8_upper_bound" ? "바이트 상한" : "토큰"}</span>}
@@ -1050,7 +1052,7 @@ function App() {
     {pending && <small>접수 확인 중인 요청의 모델: {pending.model_profile || '자동 선택'}</small>}
     {pending && !confirmWithdrawal && <button type="button" disabled={busy} onClick={()=>setConfirmWithdrawal(true)}>미접수 요청 철회</button>}
     {pending && confirmWithdrawal && <div role="group" aria-label="미접수 요청 철회 확인"><p>미접수인 경우에만 철회하며 기존 작업은 중단하지 않습니다. 작성한 이전 요청은 지워집니다.</p><button type="button" disabled={busy} onClick={()=>setConfirmWithdrawal(false)}>취소</button><button type="button" disabled={busy} onClick={withdrawPending}>미접수 확인 후 철회</button></div>}
-    <label>대화 모델 <select aria-label="대화 모델" value={chatModel} disabled={busy || Boolean(pending)} onChange={event=>setChatModel(event.target.value)}><option value="qwen3.8-27b">Qwen 3.8 (로컬)</option><option value="openai-gpt-6.2-sol">OpenAI GPT-6.2 Sol (API 크레딧)</option></select></label>
+    <label>대화 모델 <select aria-label="대화 모델" value={chatModel} disabled={busy || Boolean(pending)} onChange={event=>setChatModel(event.target.value)}><option value="qwen3.8-27b">Qwen 3.8 (로컬)</option><option value={OPENAI_CHAT_MODEL_PROFILE}>OpenAI GPT-6.2 Sol (API 크레딧)</option></select></label>
     <textarea ref={text} aria-label="메시지" aria-describedby={submitDisabledReason ? "composer-submit-reason" : undefined} placeholder="헤르메스에게 메시지 보내기" value={draft} disabled={busy} onChange={e=>edit(e.target.value)} title="Enter로 보내기 · Shift+Enter로 줄바꿈" onKeyDown={event=>{
       if(event.key!=="Enter" || event.shiftKey || event.altKey || event.nativeEvent.isComposing || event.nativeEvent.keyCode===229)return;
       event.preventDefault();
