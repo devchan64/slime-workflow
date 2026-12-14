@@ -1,6 +1,7 @@
 import GeneratorChangelog from "./GeneratorChangelog.jsx";
 import GeneratorUsage from "./GeneratorUsage.jsx";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
+import MonsterBattlePlayer from "./MonsterBattlePlayer.jsx";
 import {markedGifRange,invalidSpriteGridCount,invalidSpriteGrid,invalidSpriteFrameRange,spriteFrameRangeIssues,spriteFrameIssue,spriteFrameInputs,spriteFrameFieldIssues,spriteOutputSizeIssues,alignedSpriteSizeExceeded,packedSpriteColumnCount} from "./spriteGridValidation.mjs";
 import SpriteAnchorRestore from "./SpriteAnchorRestore.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
@@ -858,6 +859,7 @@ export default function SpriteSheetEditor(){
     </header>
     <GeneratorChangelog generator="sprite-sheet-editor" card title="생성기 변경이력"/>
     <GeneratorUsage generator="sprite-sheet-editor" title="사용설명서"/>
+    <MonsterBattlePlayer/>
     <LocalSheet/>
     <div className="sprite-browser">
     <form className="sprite-search" aria-busy={searchBusy} onSubmit={event=>{event.preventDefault();search(category);}}>

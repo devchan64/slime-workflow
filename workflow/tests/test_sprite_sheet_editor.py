@@ -65,7 +65,7 @@ class SpriteSheetEditorTests(unittest.TestCase):
         gui=Path(__file__).resolve().parents[2]/'gui'
         with TemporaryDirectory() as directory:
             bundle=Path(directory)/'sprite.cjs'
-            subprocess.run([str(gui/'node_modules/.bin/esbuild'),'SpriteSheetEditor.jsx','--bundle','--platform=node','--format=cjs','--external:react','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
+            subprocess.run([str(gui/'node_modules/.bin/esbuild'),'SpriteSheetEditor.jsx','--bundle','--platform=node','--format=cjs','--loader:.yaml=text','--external:react','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
             script="""const React=require('react'),server=require('react-dom/server');const {FrameTargets,gridEdges,LocalSheetReplaceConfirmation,GridReplaceConfirmation,SheetSourceChangeConfirmation}=require(process.argv[1]);
               for(const [size,count] of [[17,4],[13,3]]){const edges=gridEdges(size,count), widths=edges.slice(1).map((x,i)=>x-edges[i]);if(edges[0]!==0 || edges.at(-1)!==size || Math.max(...widths)-Math.min(...widths)>1)throw Error(JSON.stringify(edges));}
               for(const count of [8,16,17]){

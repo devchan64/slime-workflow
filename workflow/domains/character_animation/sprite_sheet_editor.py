@@ -18,6 +18,45 @@ SPRITE_SHEET_FRAME_LIMIT = 128
 SPRITE_BASELINE_ROOT = Path(__file__).resolve().parents[3] / 'baseline'
 SPRITE_GIF_ALLOWED_FPS = (4, 6, 8, 12, 16, 24, 30)
 SPRITE_GIF_PIXEL_BUDGET = 64_000_000
+MONSTER_HURT_REVIEW_ROOT = Path(__file__).resolve().parents[3] / '.tmp/test/monster-hurt-attack-calibration'
+MONSTER_HURT_REVIEW_IDS = frozenset(('ash-fox','beast','crystal-bat','crystal-lizard','ember-hedgehog','giant','lantern-moth','mist-frog','moss-turtle','reed-crawler','ridge-boar','sand-scorpion','stone-crab'))
+
+
+def read_monster_hurt_review_candidate(current_monster_identifier):
+    """명시된 로컬 검수 후보만 읽으며 등록 에셋과 혼동하지 않는다."""
+    import json
+    import re
+    if current_monster_identifier not in MONSTER_HURT_REVIEW_IDS:
+        raise ValueError('지원하지 않는 피격 후보입니다.')
+    current_root_path = MONSTER_HURT_REVIEW_ROOT.resolve()
+    if not current_root_path.is_dir():
+        raise ValueError('피격 후보가 없습니다. 등록된 시트 또는 후보를 준비하세요.')
+    current_runs = sorted((current_run for current_run in current_root_path.iterdir() if current_run.is_dir() and re.fullmatch(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}', current_run.name)), reverse=True)
+    for current_run in current_runs:
+        current_candidate_path = (current_run / current_monster_identifier).resolve()
+        if not current_candidate_path.is_relative_to(current_root_path):
+            raise ValueError('후보 경로가 허용 범위를 벗어났습니다.')
+        current_paths = [current_candidate_path / current_filename for current_filename in ('sheet.png','coordinates.json','reference.json')]
+        if not all(current_path.is_file() and current_path.resolve().is_relative_to(current_candidate_path) for current_path in current_paths):
+            continue
+        current_image_bytes = current_paths[0].read_bytes()
+        if not current_image_bytes or len(current_image_bytes) > SPRITE_SHEET_IMAGE_LIMIT:
+            raise ValueError('후보 PNG 크기를 확인하세요.')
+        current_coordinates = json.loads(current_paths[1].read_text())
+        current_reference = json.loads(current_paths[2].read_text())
+        if sha256(current_image_bytes).hexdigest() != current_reference.get('sheet_sha256'):
+            raise ValueError('후보 이미지 해시가 검수 기록과 다릅니다.')
+        with Image.open(BytesIO(current_image_bytes)) as current_image:
+            if current_image.format != 'PNG' or current_image.width * current_image.height > SPRITE_SHEET_PIXEL_LIMIT:
+                raise ValueError('후보 이미지 형식 또는 크기가 올바르지 않습니다.')
+            current_sheet = {'width':current_image.width, 'height':current_image.height}
+        if current_coordinates.get('sheet') != current_sheet or len(current_coordinates.get('frames', [])) != 8:
+            raise ValueError('후보 시트와 프레임 좌표가 일치하지 않습니다.')
+        current_frames = [{'frameId':frame['frameId'], 'rect':frame['rect'], 'anchor':frame['anchor']} for frame in current_coordinates['frames']]
+        current_durations = [167,166,167,167,166,167,167,166]
+        current_clip = {'clipId':'hurt.down_left','action':'hurt','direction':'down_left','frames':[{'frameId':frame['frameId'],'durationMs':duration} for frame,duration in zip(current_frames,current_durations)],'loop':False,'nextClipId':None}
+        return {'image':base64.b64encode(current_image_bytes).decode(),'animation':{'animationId':'monster.'+current_monster_identifier+'.hurt','version':'candidate','sheet':current_sheet,'frames':current_frames,'clips':[current_clip]},'path':current_monster_identifier,'candidate':True,'runtimeDimensions':{},'review':{'run':current_run.name,'head_basis':current_reference.get('head_basis'),'head_reference':current_reference.get('head_reference'),'head_requires_review':current_reference.get('head_requires_review',True)}}
+    raise ValueError('이 몬스터의 피격 후보가 없습니다.')
 
 
 def execute_sprite_gif_export(command_payload_value):
@@ -318,6 +357,8 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
     if not isinstance(current_payload_record,dict) or set(current_payload_record) not in (current_expected_fields,current_expected_fields|{'source'}) or any(not isinstance(current_field_value,str) for current_field_value in current_payload_record.values()):
         raise ValueError('스프라이트 검색 입력 형식 오류')
     current_source_kind=current_payload_record.get('source','assets')
+    if current_source_kind=='candidate' and current_command_name=='sheet-image':
+        return read_monster_hurt_review_candidate(current_payload_record['path'])
     if current_source_kind not in ('assets','baseline'):raise ValueError('지원하지 않는 스프라이트 원본입니다.')
     if current_source_kind=='baseline':return execute_baseline_sheet_command(current_command_name,current_payload_record)
     current_repository_path,current_registry_records=load_registered_tiles()
