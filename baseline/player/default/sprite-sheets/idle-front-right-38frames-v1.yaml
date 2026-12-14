@@ -2,27 +2,26 @@ schema_version: 1
 description: 기본복장 오른쪽 앞 제자리 대기 · 38프레임 반복
 image: idle-front-right-38frames-v1.png
 image_size:
-- 1536
-- 5120
-image_sha256: e491db4a0f0c172b88b7fb631e7bacffadb20fb2cd545b44ac42fd9fe34af2f2
+- 2048
+- 7680
+image_sha256: 6bc58285eb4ed3892a641deabe9dfd265eac35ab4113ad1da0d0c12a8aa0d7a7
 coordinates: idle-front-right-38frames-v1.coordinates.json
 layout:
   columns: 4
   rows: 10
   frame_count: 38
-  minimum_padding_px: 20
   row_heights:
-  - 512
-  - 512
-  - 512
-  - 512
-  - 512
-  - 512
-  - 512
-  - 512
-  - 512
-  - 512
-  frame_width: 384
+  - 768
+  - 768
+  - 768
+  - 768
+  - 768
+  - 768
+  - 768
+  - 768
+  - 768
+  - 768
+  frame_width: 512
 animation:
   action: idle
   direction: front-right
@@ -118,10 +117,16 @@ generation_source:
   - 95
   - 431
   - 1102
+  frame_processing:
+    description: 384×512 프레임의 외곽과 연결된 밝은 배경을 흰색으로 정리하고 상하에 32px을 더한 뒤 512×768로 비율
+      유지 확대
+    previous_sheet_sha256: e491db4a0f0c172b88b7fb631e7bacffadb20fb2cd545b44ac42fd9fe34af2f2
+    resampling: Lanczos
+    note: 38프레임과 12fps, 프레임 간 공통 위치 유지
 gameBodyHeight: 80
-sha256: e491db4a0f0c172b88b7fb631e7bacffadb20fb2cd545b44ac42fd9fe34af2f2
-width: 1536
-height: 5120
+sha256: 6bc58285eb4ed3892a641deabe9dfd265eac35ab4113ad1da0d0c12a8aa0d7a7
+width: 2048
+height: 7680
 bodyReference:
   frameId: frame.0
-  headY: 34
+  headY: 88
