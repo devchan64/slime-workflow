@@ -29,7 +29,7 @@ def execute_sprite_sheet_automatic(current_payload_record):
         raise ValueError('원본 PNG는 24MB 이하여야 합니다.')
     with Image.open(BytesIO(current_source_bytes)) as current_source_image:
         if current_source_image.format != 'PNG' or current_source_image.width*current_source_image.height > SPRITE_SHEET_PIXEL_LIMIT or getattr(current_source_image,'n_frames',1)!=1:
-            raise ValueError('1600만 픽셀 이하 단일 PNG가 필요합니다.')
+            raise ValueError('25,165,824픽셀 이하 단일 PNG가 필요합니다.')
         current_rgba_pixels = np.array(current_source_image.convert('RGBA'))
     current_foreground_mask = (current_rgba_pixels[:,:,3] > 16) & (current_rgba_pixels[:,:,:3].min(axis=2) < AUTO_SHEET_WHITE_THRESHOLD)
     current_black_mask = (current_rgba_pixels[:,:,:3].max(axis=2) < 20) & (current_rgba_pixels[:,:,3] > 16)
@@ -53,7 +53,7 @@ def execute_sprite_sheet_automatic(current_payload_record):
     current_column_count = current_column_counts[0]
     current_row_heights = [max(current_bounds[3]-current_bounds[1] for current_bounds in current_detected_bounds[current_row_start:current_row_start+current_column_count])+2*current_padding_pixels for current_row_start in range(0,len(current_detected_bounds),current_column_count)]
     if current_uniform_width*sum(current_row_heights)*current_column_count>SPRITE_SHEET_PIXEL_LIMIT:
-        raise ValueError('균등 배치 출력 시트는 1600만 픽셀 이하여야 합니다. 여백을 줄이세요.')
+        raise ValueError('균등 배치 출력 시트는 25,165,824픽셀 이하여야 합니다. 여백을 줄이세요.')
     current_frame_records = []
     current_source_bounds = []
     for current_frame_index,(current_left_pixels,current_top_pixels,current_right_pixels,current_bottom_pixels) in enumerate(current_detected_bounds):

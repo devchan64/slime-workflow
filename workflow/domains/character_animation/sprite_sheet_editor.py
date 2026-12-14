@@ -13,7 +13,7 @@ from workflow.common.generation_records import write_record_atomically
 
 SPRITE_SHEET_JOB_ROOT = Path(__file__).resolve().parents[3] / '.tmp/test/sprite-sheet-editor'
 SPRITE_SHEET_IMAGE_LIMIT = 24_000_000
-SPRITE_SHEET_PIXEL_LIMIT = 16_777_216
+SPRITE_SHEET_PIXEL_LIMIT = 25_165_824
 SPRITE_SHEET_FRAME_LIMIT = 128
 SPRITE_BASELINE_ROOT = Path(__file__).resolve().parents[3] / 'baseline'
 SPRITE_GIF_ALLOWED_FPS = (4, 6, 8, 12, 16, 24, 30)
@@ -145,7 +145,7 @@ def execute_sprite_sheet_export(command_payload_value):
         raise ValueError('PNG 이미지는 24MB 이하여야 합니다.')
     with Image.open(BytesIO(current_image_bytes)) as current_source_image:
         if current_source_image.format != 'PNG' or current_source_image.width * current_source_image.height > SPRITE_SHEET_PIXEL_LIMIT or getattr(current_source_image, 'n_frames', 1) != 1:
-            raise ValueError('단일 프레임 PNG와 1600만 픽셀 이하 이미지만 지원합니다.')
+            raise ValueError('단일 프레임 PNG와 25,165,824픽셀 이하 이미지만 지원합니다.')
         current_source_image.load()
         current_source_image = current_source_image.convert('RGBA')
     current_frame_records = command_payload_value['frames']
@@ -196,7 +196,7 @@ def execute_sprite_sheet_export(command_payload_value):
             current_row_width+=current_frame_record['rect']['width']
         current_sheet_width=max(current_sheet_width,current_row_width)
         current_sheet_height+=max(current_frame_record['rect']['height'] for current_frame_record in current_row_frames)
-    if current_sheet_width*current_sheet_height>SPRITE_SHEET_PIXEL_LIMIT:raise ValueError('출력 시트는 1600만 픽셀 이하여야 합니다.')
+    if current_sheet_width*current_sheet_height>SPRITE_SHEET_PIXEL_LIMIT:raise ValueError('출력 시트는 25,165,824픽셀 이하여야 합니다.')
     current_output_image=Image.new('RGBA',(current_sheet_width,current_sheet_height))
     for current_frame_index,current_frame_record in enumerate(current_output_frames):
         current_source_rect=current_frame_record['source']
