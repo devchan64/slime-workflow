@@ -17,7 +17,7 @@ test('시트 경로와 검색 분류가 원본 저장 위치를 유지한다',()
   const samples=[
     ['baseline','player/default/sprite-sheets/default-rest-front-right-60frames-v1.png'],
     ['baselineBattle','player/default/sprite-sheets/default-longsword-slash-return-left-12fps-v1-p04.png'],
-    ['character','assets/characters/default/animations/light-leather/idle/idle-19frames-v1.png'],
+    ['character','assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png'],
     ['characterBattle','assets/characters/default/animations/light-leather/boxing/boxing-v1.png'],
     ['monster','assets/sprites/monsters/standing-v1/down-left-v1/slime-idle-v1.png'],
     ['monsterBattle','assets/sprites/monsters/registered/slime/attack-v1/sheet.png'],

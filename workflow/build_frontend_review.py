@@ -215,8 +215,8 @@ def load_animation_review(frontend_asset_root, animation_metadata_path):
         if any(current_frame_bounds[current_axis_name]+current_frame_bounds[current_size_name] > animation_source_data['sheet'][current_size_name] for current_axis_name, current_size_name in (('x', 'width'), ('y', 'height'))):
             raise ValueError('셀이 시트 경계를 벗어납니다.')
         require_record_fields(current_frame_record['anchor'], ('x', 'y'), '앵커')
-        if any(type(current_coordinate_value) not in (int, float) or not math.isfinite(current_coordinate_value) or not 0 <= current_coordinate_value < current_frame_bounds['width' if current_axis_name == 'x' else 'height'] for current_axis_name, current_coordinate_value in current_frame_record['anchor'].items()):
-            raise ValueError('앵커는 셀 내부의 유한 숫자여야 합니다.')
+        if any(type(current_coordinate_value) not in (int, float) or not math.isfinite(current_coordinate_value) for current_coordinate_value in current_frame_record['anchor'].values()):
+            raise ValueError('앵커는 유한한 숫자여야 합니다.')
         source_frame_lookup[current_frame_identifier] = current_frame_record
     review_frame_records = []
     seen_direction_actions = set()

@@ -1595,5 +1595,5 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 
 .sprite-battle > .ui-action-row:not(.ui-field-row) {align-items:center}
 .sprite-battle > p {margin:0}
-.sprite-battle-canvas {width:min(100%,720px);aspect-ratio:2/1;justify-self:center}
+.sprite-battle-canvas {width:min(100%,720px);aspect-ratio:4/3;justify-self:center}
 .sprite-battle-canvas canvas {display:block}

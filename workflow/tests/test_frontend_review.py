@@ -113,6 +113,12 @@ class FrontendReviewTests(unittest.TestCase):
         self.assertEqual(len(source_image_paths), 1)
         self.assertEqual(self.animation_metadata_path.read_bytes(), original_metadata_bytes)
 
+    def test_anchor_outside_frame_is_preserved(self):
+        self.animation_source_data['frames'][0]['anchor'] = {'x': -2.5, 'y': 20.5}
+        self.write_source_fixture()
+        frames, _, _ = load_animation_review(self.frontend_asset_root, self.animation_metadata_path)
+        self.assertEqual(frames[0]['anchor'], {'x': -2.5, 'y': 20.5})
+
     def test_single_direction_action_numbered_frames(self):
         frame = self.animation_source_data['frames'][1]
         clip = self.animation_source_data['clips'][1]
