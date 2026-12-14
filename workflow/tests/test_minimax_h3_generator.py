@@ -16,6 +16,12 @@ def png(width=768,height=768):
 
 
 class MiniMaxH3GeneratorTests(unittest.TestCase):
+    def test_square_1280_short_clip(self):
+        request = {**self.request, "mode": "first", "width": 1280, "height": 1280, "frames": 39, "images": [png(1280, 1280)]}
+        self.assertEqual(validate_request(request)["frames"], 39)
+        with self.assertRaises(ValueError):
+            validate_request({**request, "images": [png(1280, 1024)]})
+
     def test_portrait_first_last_512x768(self):
         image = png(512, 768)
         request = dict(action="generate", mode="first_last", images=[image, image], prompt="Idle",
