@@ -78,12 +78,22 @@ def app_turn(workspace, session_id, request_id, message=None):
     if not any(row.get("id") == session_id for row in rows):
         raise ValueError("현재 프로젝트에 속한 대화가 아닙니다.")
     marker = f"[Agent Hub {request_id}]"
-    result = {"conversation_id": session_id, "request_id": request_id, "status": "pending"}
+    result = {"conversation_id": session_id, "request_id": request_id, "status": "pending", "delivery": "unconfirmed"}
     if message is not None:
         if not message.strip():
             raise ValueError("후속 메시지가 필요합니다.")
-        call("SendUserCascadeMessage", {"cascadeId": session_id, "clientMessageId": request_id,
+        plan_model = os.environ.get("SLIME_ANTIGRAVITY_PLAN_MODEL", "MODEL_PLACEHOLDER_M532").strip()
+        if not plan_model:
+            raise ValueError("Antigravity 계획 모델이 비어 있습니다.")
+        send_result = call("SendUserCascadeMessage", {"cascadeId": session_id, "clientMessageId": request_id,
+             "cascadeConfig": {"plannerConfig": {"planModel": plan_model}},
+             "propagateError": True,
              "items": [{"text": marker + "\n" + message}]}, "exa.language_server_pb.LanguageServerService")
+        if not isinstance(send_result, dict):
+            raise ValueError("앱 메시지 전송 응답 형식 오류")
+        if send_result.get("error"):
+            raise ValueError(f"앱 메시지 전송 오류: {send_result['error']}")
+        result["transport_response_fields"] = sorted(send_result)
         return result
 
     log = Path.home() / ".gemini/antigravity/brain" / session_id / ".system_generated/logs/transcript.jsonl"
@@ -97,6 +107,8 @@ def app_turn(workspace, session_id, request_id, message=None):
                 content = step.get("content", "")
                 if step.get("type") == "USER_INPUT":
                     matched = content.startswith("<USER_REQUEST>\n" + marker + "\n")
+                    if matched:
+                        result["delivery"] = "observed"
                 elif matched and step.get("source") == "MODEL" and step.get("type") == "PLANNER_RESPONSE" and step.get("status") == "DONE" and content:
                     return {**result, "status": "answered", "response": content, "step_index": step["step_index"]}
     return result

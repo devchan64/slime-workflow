@@ -420,14 +420,14 @@ def create_app_chat(message: str, title: str) -> dict[str, Any]:
 @hub_mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,
                                           idempotent_hint=False, open_world_hint=True))
 def send_app_message(session_id: str, request_id: str, message: str) -> dict[str, Any]:
-    """앱 대화 UUID에 후속 메시지를 보낸다. 새 요청 UUID를 지정하고 같은 두 ID로 회신을 조회한다."""
+    """앱 대화 UUID에 후속 메시지를 보낸다. delivery=unconfirmed는 앱 대화 기록에서 접수가 확인되지 않았다는 뜻이다. 새 요청 UUID를 지정하고 같은 두 ID로 회신을 조회한다."""
     return call_gateway("send_app_message", locals())
 
 
 @hub_mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False,
                                           idempotent_hint=True, open_world_hint=False))
 def read_app_reply(session_id: str, request_id: str) -> dict[str, Any]:
-    """앱 대화 UUID와 요청 UUID에 해당하는 회신을 조회한다. pending이면 전송 없이 다시 조회한다."""
+    """앱 대화 UUID와 요청 UUID에 해당하는 회신을 조회한다. delivery=observed는 대화 기록에서 요청을 확인한 상태이고 unconfirmed는 전달 여부를 확인하지 못한 상태다. pending이면 전송 없이 다시 조회한다."""
     return call_gateway("read_app_reply", locals())
 
 
