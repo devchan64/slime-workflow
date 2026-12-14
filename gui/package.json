@@ -2,7 +2,8 @@
   "name": "hermes-management-ui",
   "version": "1.0.0",
   "scripts": {
-    "build": "esbuild app.jsx --bundle --minify --loader:.yaml=text --legal-comments=linked --define:process.env.NODE_ENV=\\\"production\\\" --outfile=dist/app.js"
+    "prebuild": "node check-battle-renderer.mjs",
+    "build": "node build.mjs"
   },
   "dependencies": {
     "@assistant-ui/react": "0.15.37",

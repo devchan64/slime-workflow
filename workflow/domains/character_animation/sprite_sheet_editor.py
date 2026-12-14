@@ -399,6 +399,24 @@ def is_sprite_sheet(path, record):
             and (path.startswith('assets/sprites/') or (path.startswith('assets/characters/') and '/animations/' in path)))
 
 
+def validate_sprite_frame_markers(markers, animation):
+    if not isinstance(markers, list): raise ValueError('프레임 마커는 목록이어야 합니다.')
+    clips = {clip['clipId']: clip for clip in animation.get('clips', [])}
+    seen, hurt_clips = set(), set()
+    for marker in markers:
+        if not isinstance(marker, dict) or set(marker) != {'clipId', 'frameIndex', 'type'}:
+            raise ValueError('프레임 마커 형식 오류')
+        clip_id, index, kind = marker['clipId'], marker['frameIndex'], marker['type']
+        if not isinstance(clip_id, str) or clip_id not in clips or type(index) is not int or index < 0 or index >= len(clips[clip_id]['frames']):
+            raise ValueError('마커가 존재하지 않는 클립 프레임을 참조합니다.')
+        if kind not in ('hit', 'hurtStart'): raise ValueError('지원하지 않는 프레임 마커입니다.')
+        key = (clip_id, index, kind)
+        if key in seen: raise ValueError('프레임 마커가 중복되었습니다.')
+        if kind == 'hurtStart' and clip_id in hurt_clips: raise ValueError('피격 시작 마커는 클립당 하나만 허용합니다.')
+        seen.add(key)
+        if kind == 'hurtStart': hurt_clips.add(clip_id)
+
+
 def execute_sprite_asset_command(current_command_name,current_payload_record):
     import json
     from workflow.common.map_tile_assets import load_registered_tiles
@@ -451,6 +469,9 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
             current_selected_identifiers={current_frame_record['frameId'] for current_frame_record in current_selected_frames}
             current_selected_clips=[current_clip_record for current_clip_record in current_animation_record['clips'] if all(current_clip_frame['frameId'] in current_selected_identifiers for current_clip_frame in current_clip_record['frames'])]
             current_animation_record={**current_animation_record,'frames':current_selected_frames,'clips':current_selected_clips}
+            if 'markers' in current_animation_record:
+                selected_ids={clip['clipId'] for clip in current_selected_clips}
+                current_animation_record['markers']=[marker for marker in current_animation_record['markers'] if marker['clipId'] in selected_ids]
 
     current_runtime_dimensions={}
     if current_animation_record:
@@ -553,7 +574,7 @@ def update_registered_sprite_sheet(current_request_record):
     import yaml
     from workflow.common.strict_yaml import UniqueConfigLoader
     from workflow.common.map_tile_assets import load_registered_tiles, UniqueAssetYamlLoader
-    if not isinstance(current_request_record,dict) or set(current_request_record)-{'gameBodyHeight','fieldShadow','battleShadow','sourceSha256'} not in ({'path','metadataSha256','payload','confirm'},{'path','metadataSha256','payload','confirm','bodyReference'}) or current_request_record['confirm'] is not True:
+    if not isinstance(current_request_record,dict) or set(current_request_record)-{'gameBodyHeight','fieldShadow','battleShadow','sourceSha256','markers'} not in ({'path','metadataSha256','payload','confirm'},{'path','metadataSha256','payload','confirm','bodyReference'}) or current_request_record['confirm'] is not True:
         raise ValueError('대상·좌표맵 해시·편집 입력·확인이 필요합니다.')
     with hold_sprite_asset_update_lock() as current_asset_root:
         current_asset_root,current_asset_records=load_registered_tiles(current_asset_root)
@@ -577,6 +598,15 @@ def update_registered_sprite_sheet(current_request_record):
         current_metadata_bytes=current_metadata_path.read_bytes()
         if sha256(current_metadata_bytes).hexdigest()!=current_request_record['metadataSha256'] or current_request_record['metadataSha256']!=current_asset_records[current_metadata_paths[0]]['sha256']:raise ValueError('좌표맵이 변경되었습니다. 다시 확인하세요.')
         current_metadata_record=json.loads(current_metadata_bytes)
+        if 'markers' in current_request_record:
+            if not isinstance(current_request_record['markers'],list):
+                raise ValueError('프레임 마커는 목록이어야 합니다.')
+            current_selected_ids={clip['clipId'] for clip in (current_verified_image['animation'] or {}).get('clips', [])}
+            if any(not isinstance(marker,dict) or marker.get('clipId') not in current_selected_ids for marker in current_request_record['markers']):
+                raise ValueError('선택한 시트의 클립에만 마커를 지정할 수 있습니다.')
+            other_markers=[marker for marker in current_metadata_record.get('markers',[]) if marker['clipId'] not in current_selected_ids]
+            current_metadata_record['markers']=other_markers+current_request_record['markers']
+            validate_sprite_frame_markers(current_metadata_record['markers'], current_metadata_record)
         current_target_frames=select_sprite_texture_frames(current_metadata_record,Path(current_asset_path).name)
         current_previous_frames=json.loads(json.dumps(current_target_frames))
         if len(current_target_frames)!=len(current_request_record['payload']['frames']):raise ValueError('기존 프레임 수를 유지해야 합니다.')

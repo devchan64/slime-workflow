@@ -113,6 +113,17 @@ class FrontendReviewTests(unittest.TestCase):
         self.assertEqual(len(source_image_paths), 1)
         self.assertEqual(self.animation_metadata_path.read_bytes(), original_metadata_bytes)
 
+    def test_frame_markers_are_preserved_and_checked(self):
+        markers = [{'clipId': 'idle.down_left', 'frameIndex': 0, 'type': 'hit'}]
+        self.animation_source_data['markers'] = markers
+        self.write_source_fixture()
+        _, metadata, _ = load_animation_review(self.frontend_asset_root, self.animation_metadata_path)
+        self.assertEqual(metadata['markers'], markers)
+        self.animation_source_data['markers'] = [{'clipId': 'idle.down_left', 'frameIndex': 1, 'type': 'hit'}]
+        self.write_source_fixture()
+        with self.assertRaises(ValueError):
+            load_animation_review(self.frontend_asset_root, self.animation_metadata_path)
+
     def test_anchor_outside_frame_is_preserved(self):
         self.animation_source_data['frames'][0]['anchor'] = {'x': -2.5, 'y': 20.5}
         self.write_source_fixture()

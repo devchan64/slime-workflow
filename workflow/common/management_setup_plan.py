@@ -11,7 +11,7 @@ def describe_management_setup(selected_setup_scope):
     current_management_path = resolve_management_environment('VIRTUAL_ENVIRONMENT_PATH', '.venv')
     current_ui_path = resolve_management_ui_environment()
     current_frontend_path = Path(os.environ.get('FRONTEND_REPOSITORY_PATH', WORKFLOW_ROOT_DIRECTORY.parent / 'slime-frontend')).expanduser().resolve()
-    current_renderer_paths = [str(current_frontend_path / '.tmp/field-renderer'), 'gui/ui/map/vendor/field-renderer']
+    current_renderer_paths = [str(current_frontend_path / '.tmp/field-renderer'), 'gui/ui/map/vendor/field-renderer', str(current_frontend_path / '.tmp/battle-renderer'), 'gui/ui/battle/vendor/battle-renderer']
     current_scope_records = {
         'management': ([str(current_management_path), str(current_ui_path)], '관리 Python 패키지', '없음'),
         'image': (['.venv'], 'AMD ROCm 및 이미지 Python 패키지와 고정 소스', '없음'),
@@ -37,8 +37,9 @@ def describe_management_setup(selected_setup_scope):
             selected_setup_scope == 'writer-runtime' and not (WORKFLOW_ROOT_DIRECTORY / '.local/writer-agent/prepared.json').is_file()) and not (current_management_path / 'bin/python').is_file():
         current_missing_requirements.append('관리 Python이 없습니다: setup --scope management를 먼저 실행하세요.')
     if selected_setup_scope in ('renderer', 'legacy'):
-        if not (current_frontend_path / 'packages/field-renderer/package.json').is_file():
-            current_missing_requirements.append('프론트엔드 렌더러 package.json이 없습니다.')
+        for current_renderer_name in ('field', 'battle'):
+            if not (current_frontend_path / f'packages/{current_renderer_name}-renderer/package.json').is_file():
+                current_missing_requirements.append(f'프론트엔드 {current_renderer_name} 렌더러 package.json이 없습니다.')
         if not shutil.which('npm'):
             current_missing_requirements.append('npm 실행 파일이 없습니다.')
         for current_package_name in ('esbuild', 'phaser', 'yaml'):

@@ -341,6 +341,7 @@ function NewMonsterRegistration({image,rows,frames,bounds,columns,disabled}){
 
 function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
   const [rows,setRows]=useState(()=>frames.map(({rect,anchor})=>({...rect,anchorX:anchor.x,anchorY:anchor.y})));
+  const [markers,setMarkers]=useState(()=>original?.animation?.markers ?? []);
   const [columns,setColumns]=useState(initialColumns),[busy,setBusy]=useState(false);
   const canRegisterMonster=!original?.metadataSha256 && (!original?.source ||
     ["monster","monsterBattle"].includes(sheetCategory(original.path,original.source)));
@@ -443,7 +444,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
         if(heightChanged && (!Number.isFinite(height) || height<=0))throw new Error(gameHeightError);
         if(fieldShadow && !normalizedShadow(fieldShadow))throw new Error("야외필드 그림자 범위를 확인하세요.");
         if(battleShadow && !normalizedBattleSpriteShadow(battleShadow))throw new Error("전투 그림자 범위를 확인하세요.");
-        exportFocus.current=false;setReview({payload,changed,fieldShadow:normalizedShadow(fieldShadow),battleShadow:normalizedBattleSpriteShadow(battleShadow),gameBodyHeight:heightChanged ? height : undefined,bodyReference:readBodyReference()});return;
+        exportFocus.current=false;setReview({payload,changed,markers:structuredClone(markers),fieldShadow:normalizedShadow(fieldShadow),battleShadow:normalizedBattleSpriteShadow(battleShadow),gameBodyHeight:heightChanged ? height : undefined,bodyReference:readBodyReference()});return;
       }
       if(gif)payload.fps=Number(fps);
       const record=await untilAborted(managementCommand("character-animation",gif?"sheet-gif":"sheet-export",payload,{signal:controller.signal}),controller.signal);
@@ -462,6 +463,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     setBusy(true);setError("");
     try{
       const request={path:original.path,metadataSha256:original.metadataSha256,payload:review.payload,confirm:true};
+      if(original.source!=='baseline')request.markers=review.markers;
       if(JSON.stringify(review.bodyReference)!==JSON.stringify(readBodyReference())){
         throw new Error("머리 기준이 바뀌었습니다. 원본 갱신 내용을 다시 검토하세요.");
       }
@@ -513,6 +515,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     {frameFieldIssues.map((issues,i)=>Object.entries(issues).map(([field,issue])=><p id={`${frameErrorId}-${i}-${field}`} key={`${i}-${field}`}>{i+1}번 {labels[fields.indexOf(field)]}: {issue}</p>))}
     </GeneratorSectionCard>
     <BulkEdit rows={rows} onEdit={editRows}/>
+    {original?.metadataSha256 && original.source!=='baseline' && original.animation?.clips?.filter(clip=>clip.action==='attack'||clip.action==='slash'||clip.action==='hurt').map(clip=><fieldset className="ui-control-panel" key={clip.clipId}><legend>프레임 마커 · {clip.action} · {clip.direction}</legend><p>{clip.action!=='hurt'?'명중 프레임은 여러 개 선택할 수 있습니다.':'피격 시작 프레임은 하나만 선택할 수 있습니다.'}</p><div className="ui-option-grid">{clip.frames.map((frame,index)=>{const kind=clip.action!=='hurt'?'hit':'hurtStart';return <label key={index}><input type="checkbox" checked={markers.some(marker=>marker.clipId===clip.clipId&&marker.frameIndex===index&&marker.type===kind)} onChange={event=>{setMarkers(previous=>{const next=previous.filter(marker=>!(marker.clipId===clip.clipId&&marker.type===kind&&(kind==='hurtStart'||marker.frameIndex===index)));return event.target.checked?[...next,{clipId:clip.clipId,frameIndex:index,type:kind}]:next;});setReview(null);}}/>{index+1}번 · {kind==='hit'?'명중':'피격 시작'}</label>;})}</div></fieldset>)}
     {original?.animation?.animationId && original.animation.version && <SpriteAnchorRestore original={original} rows={rows}
       onRestore={snapshot=>{editRows(snapshot.rows);setRestoredFeet(snapshot.feet);}}/>}
     <SpritePreview fieldShadow={fieldShadow} onShadowChange={value=>{setFieldShadow(value);setReview(null);}} gifRange={invalidRange ? "GIF 범위 확인 필요" : `GIF ${first}–${last} · ${Number(last)-Number(first)+1}프레임`} onGifRange={markGifRange}

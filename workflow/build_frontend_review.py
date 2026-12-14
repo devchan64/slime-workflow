@@ -105,7 +105,9 @@ def load_animation_review(frontend_asset_root, animation_metadata_path):
     declared_game_body_height = animation_source_data.get('gameBodyHeight')
     packed_sheet_manifest_data = None
     if 'sheets' in animation_source_data:
-        require_record_fields(animation_source_data, ('animationId', 'version', 'referenceBodyHeight', 'gameBodyHeight', 'sheets', 'frames', 'clips', 'poseReviewStatus'), str(animation_metadata_path))
+        packed_fields = {'animationId', 'version', 'referenceBodyHeight', 'gameBodyHeight', 'sheets', 'frames', 'clips', 'poseReviewStatus'}
+        if set(animation_source_data) not in (packed_fields, packed_fields | {'markers'}):
+            raise ValueError(f'{animation_metadata_path}: 필수 필드 누락 또는 알 수 없는 필드')
         if not isinstance(animation_source_data['sheets'], list) or not animation_source_data['sheets']:
             raise ValueError(f'{animation_metadata_path}: sheets 목록이 필요합니다.')
         packed_direction_records = []
@@ -139,9 +141,11 @@ def load_animation_review(frontend_asset_root, animation_metadata_path):
             if packed_direction_name not in packed_direction_images or packed_frame_record['texture'] != packed_direction_images[packed_direction_name]:
                 raise ValueError('패킹 프레임 texture와 방향 시트가 일치하지 않습니다.')
             normalized_frame_records.append({current_field_name: packed_frame_record[current_field_name] for current_field_name in ('frameId', 'rect', 'anchor')})
-        animation_source_data = {'animationId': animation_source_data['animationId'], 'version': animation_source_data['version'], 'sheet': {'width': packed_sheet_size[0], 'height': packed_sheet_size[1]}, 'frames': normalized_frame_records, 'clips': animation_source_data['clips']}
+        animation_source_data = {'animationId': animation_source_data['animationId'], 'version': animation_source_data['version'], 'sheet': {'width': packed_sheet_size[0], 'height': packed_sheet_size[1]}, 'frames': normalized_frame_records, 'clips': animation_source_data['clips'], **({'markers': animation_source_data['markers']} if 'markers' in animation_source_data else {})}
         packed_sheet_manifest_data = {'sheets': packed_direction_records}
-    require_record_fields(animation_source_data, ('animationId', 'version', 'sheet', 'frames', 'clips'), str(animation_metadata_path))
+    animation_fields = {'animationId', 'version', 'sheet', 'frames', 'clips'}
+    if not isinstance(animation_source_data, dict) or set(animation_source_data) not in (animation_fields, animation_fields | {'markers'}):
+        raise ValueError(f'{animation_metadata_path}: 필수 필드 누락 또는 알 수 없는 필드')
     for identity_field_name in ('animationId', 'version'):
         if not isinstance(animation_source_data[identity_field_name], str) or not animation_source_data[identity_field_name].strip():
             raise ValueError(f'{animation_metadata_path}: {identity_field_name} 문자열이 필요합니다.')
@@ -258,6 +262,9 @@ def load_animation_review(frontend_asset_root, animation_metadata_path):
     # 6fps의 167·166·167ms처럼 정수 반올림에 의한 1ms 차이만 허용한다.
     if max(frame_duration_values)-min(frame_duration_values)>1 or seen_frame_identifiers != set(source_frame_lookup):
         raise ValueError('1ms 이내의 프레임 시간 차이 및 전체 프레임 참조가 필요합니다.')
+    if 'markers' in animation_source_data:
+        from workflow.domains.character_animation.sprite_sheet_editor import validate_sprite_frame_markers
+        validate_sprite_frame_markers(animation_source_data['markers'], animation_source_data)
     animation_identifier_text = animation_source_data['animationId']
     if source_game_body_height is not None and (type(source_game_body_height) not in (int, float) or not math.isfinite(source_game_body_height) or source_game_body_height <= 0):
         raise ValueError(f'{animation_metadata_path}: gameBodyHeight는 양의 유한 숫자이어야 합니다.')
@@ -286,6 +293,8 @@ def load_animation_review(frontend_asset_root, animation_metadata_path):
             raise ValueError(f'{animation_metadata_path}: 게임 출력 비율에 필요한 referenceBodyHeight가 없습니다.')
         runtime_scale_metadata = {'actorKind': 'human', 'baseHeight': source_game_body_height or 60, 'sourceHeight': source_reference_body_height, 'defaultSizeClass': 'medium'}
     review_source_metadata = {'coordinateMode': 'anchor', 'registeredSource': True, 'animationId': animation_identifier_text, 'animationVersion': animation_source_data['version'], 'artifactType': 'character-animation-anchor-review', 'exportFilename': animation_metadata_path.name.removesuffix('.animation.json')+'-anchor-review.json', 'clips': animation_clip_records, 'frameDurationMs': sum(current_frame_durations)/len(current_frame_durations), 'sheets': source_sheet_records, 'runtimeScale': runtime_scale_metadata, 'description': '프론트엔드 등록 메타데이터의 앵커 검수. 원본 소수 좌표를 유지하며 클릭 지정은 정수 픽셀을 사용합니다. 좌표 저장 시 등록 에셋 앵커·버전·게임 잠금 해시와 검수 화면을 함께 갱신합니다.'}
+    if 'markers' in animation_source_data:
+        review_source_metadata['markers'] = animation_source_data['markers']
     return review_frame_records, review_source_metadata, set(direction_sheet_paths.values())
 
 
