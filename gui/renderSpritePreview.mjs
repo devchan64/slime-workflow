@@ -126,6 +126,22 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
    const currentSourceRect=currentSourceBounds?.[currentActiveIndex]??[0,0,currentImageElement.width,currentImageElement.height];
    const currentClipLeft=Math.max(currentDrawRow[0],currentSourceRect[0]),currentClipTop=Math.max(currentDrawRow[1],currentSourceRect[1]);
    const currentClipRight=Math.min(currentDrawRow[0]+currentDrawRow[2],currentSourceRect[0]+currentSourceRect[2]),currentClipBottom=Math.min(currentDrawRow[1]+currentDrawRow[3],currentSourceRect[1]+currentSourceRect[3]);
+   if(currentClipRight>currentClipLeft&&currentClipBottom>currentClipTop)currentCanvasContext.drawImage(currentImageElement,currentClipLeft,currentClipTop,currentClipRight-currentClipLeft,currentClipBottom-currentClipTop,currentDrawLeft+currentCropOffsetLeft+(currentClipLeft-currentDrawRow[0])*currentDrawScale,currentDrawTop+currentCropOffsetTop+(currentClipTop-currentDrawRow[1])*currentDrawScale,(currentClipRight-currentClipLeft)*currentDrawScale,(currentClipBottom-currentClipTop)*currentDrawScale);
+   const currentClipPosition=currentPlaybackIndices.indexOf(currentActiveIndex);
+   const currentPreviousIndex=currentClipPosition>0?currentPlaybackIndices[currentClipPosition-1]:-1;
+   if(currentOnionEnabled&&currentPreviousIndex>=0){
+    const currentPreviousRow=currentRows[currentPreviousIndex];
+    const currentPreviousBounds=currentSourceBounds?.[currentPreviousIndex]??[0,0,currentImageElement.width,currentImageElement.height];
+    const currentPreviousLeft=Math.max(currentPreviousRow[0],currentPreviousBounds[0]);
+    const currentPreviousTop=Math.max(currentPreviousRow[1],currentPreviousBounds[1]);
+    const currentPreviousRight=Math.min(currentPreviousRow[0]+currentPreviousRow[2],currentPreviousBounds[0]+currentPreviousBounds[2]);
+    const currentPreviousBottom=Math.min(currentPreviousRow[1]+currentPreviousRow[3],currentPreviousBounds[1]+currentPreviousBounds[3]);
+    if(currentPreviousRight>currentPreviousLeft&&currentPreviousBottom>currentPreviousTop){
+     currentCanvasContext.save();currentCanvasContext.globalAlpha=currentOnionOpacity;
+     currentCanvasContext.drawImage(currentImageElement,currentPreviousLeft,currentPreviousTop,currentPreviousRight-currentPreviousLeft,currentPreviousBottom-currentPreviousTop,currentFixedAnchorLeft+(currentPreviousLeft-currentPreviousRow[0]-currentPreviousRow[4])*currentDrawScale,currentFixedAnchorTop+(currentPreviousTop-currentPreviousRow[1]-currentPreviousRow[5])*currentDrawScale,(currentPreviousRight-currentPreviousLeft)*currentDrawScale,(currentPreviousBottom-currentPreviousTop)*currentDrawScale);
+     currentCanvasContext.restore();
+    }
+   }
    if(currentShadowEnabled && currentSourceRecord.fieldShadow && currentSourceRecord.resolveMonsterFieldShadow){
     const shadow=currentSourceRecord.resolveMonsterFieldShadow(currentSourceRecord.fieldShadow,currentEffectiveHeight*currentDrawScale);
     currentCanvasContext.save();
@@ -146,22 +162,6 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
     currentCanvasContext.fill();
    }
    if(tiles)drawGroundTileGuide(currentCanvasContext,tiles,currentAnchorLeft,currentAnchorTop,currentDrawScale);
-   if(currentClipRight>currentClipLeft&&currentClipBottom>currentClipTop)currentCanvasContext.drawImage(currentImageElement,currentClipLeft,currentClipTop,currentClipRight-currentClipLeft,currentClipBottom-currentClipTop,currentDrawLeft+currentCropOffsetLeft+(currentClipLeft-currentDrawRow[0])*currentDrawScale,currentDrawTop+currentCropOffsetTop+(currentClipTop-currentDrawRow[1])*currentDrawScale,(currentClipRight-currentClipLeft)*currentDrawScale,(currentClipBottom-currentClipTop)*currentDrawScale);
-   const currentClipPosition=currentPlaybackIndices.indexOf(currentActiveIndex);
-   const currentPreviousIndex=currentClipPosition>0?currentPlaybackIndices[currentClipPosition-1]:-1;
-   if(currentOnionEnabled&&currentPreviousIndex>=0){
-    const currentPreviousRow=currentRows[currentPreviousIndex];
-    const currentPreviousBounds=currentSourceBounds?.[currentPreviousIndex]??[0,0,currentImageElement.width,currentImageElement.height];
-    const currentPreviousLeft=Math.max(currentPreviousRow[0],currentPreviousBounds[0]);
-    const currentPreviousTop=Math.max(currentPreviousRow[1],currentPreviousBounds[1]);
-    const currentPreviousRight=Math.min(currentPreviousRow[0]+currentPreviousRow[2],currentPreviousBounds[0]+currentPreviousBounds[2]);
-    const currentPreviousBottom=Math.min(currentPreviousRow[1]+currentPreviousRow[3],currentPreviousBounds[1]+currentPreviousBounds[3]);
-    if(currentPreviousRight>currentPreviousLeft&&currentPreviousBottom>currentPreviousTop){
-     currentCanvasContext.save();currentCanvasContext.globalAlpha=currentOnionOpacity;
-     currentCanvasContext.drawImage(currentImageElement,currentPreviousLeft,currentPreviousTop,currentPreviousRight-currentPreviousLeft,currentPreviousBottom-currentPreviousTop,currentFixedAnchorLeft+(currentPreviousLeft-currentPreviousRow[0]-currentPreviousRow[4])*currentDrawScale,currentFixedAnchorTop+(currentPreviousTop-currentPreviousRow[1]-currentPreviousRow[5])*currentDrawScale,(currentPreviousRight-currentPreviousLeft)*currentDrawScale,(currentPreviousBottom-currentPreviousTop)*currentDrawScale);
-     currentCanvasContext.restore();
-    }
-   }
    if(currentFeetEnabled){
     const currentOriginalFrame=currentSourceRecord?.animation?.frames?.[currentActiveIndex];
     const currentFootPoints=currentRestoredFeet?.[String(currentActiveIndex)]??currentOriginalFrame?.contacts;
