@@ -1,0 +1,121 @@
+schema_version: 1
+description: 기본복장 오른쪽 앞 제자리 걷기 · 38프레임 반복
+image: default-walk-front-right-38frames-v1.png
+image_size:
+- 2048
+- 7680
+image_sha256: ddcbda644257abe288dd52d9eff7f050fe5a4e5d798488ee4d8858e798e54ecb
+coordinates: default-walk-front-right-38frames-v1.coordinates.json
+layout:
+  columns: 4
+  rows: 10
+  frame_count: 38
+  row_heights:
+  - 768
+  - 768
+  - 768
+  - 768
+  - 768
+  - 768
+  - 768
+  - 768
+  - 768
+  - 768
+  frame_width: 512
+animation:
+  action: walk
+  direction: front-right
+  fps: 24
+  loop: true
+  page: 1
+  page_count: 1
+  frame_order:
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+  - 6
+  - 7
+  - 8
+  - 9
+  - 10
+  - 11
+  - 12
+  - 13
+  - 14
+  - 15
+  - 16
+  - 17
+  - 18
+  - 19
+  - 20
+  - 21
+  - 22
+  - 23
+  - 24
+  - 25
+  - 26
+  - 27
+  - 28
+  - 29
+  - 30
+  - 31
+  - 32
+  - 33
+  - 34
+  - 35
+  - 36
+  - 37
+  - 38
+generation_source:
+  id: 2026-12-13_22-51-30-df63c9a5
+  video_sha256: 6c0e79667ea3609dac49e4c35ef89c34e689e688fbd960d3beb686d4d46a8fbc
+  source_fps: 24
+  frame_stride: 1
+  frames_one_based:
+  - 45
+  - 46
+  - 47
+  - 48
+  - 49
+  - 50
+  - 51
+  - 52
+  - 53
+  - 54
+  - 55
+  - 56
+  - 57
+  - 58
+  - 59
+  - 60
+  - 61
+  - 62
+  - 63
+  - 64
+  - 65
+  - 66
+  - 67
+  - 68
+  - 69
+  - 70
+  - 71
+  - 72
+  - 73
+  - 74
+  - 75
+  - 76
+  - 77
+  - 78
+  - 79
+  - 80
+  - 81
+  - 82
+sha256: ddcbda644257abe288dd52d9eff7f050fe5a4e5d798488ee4d8858e798e54ecb
+width: 2048
+height: 7680
+gameBodyHeight: 80
+bodyReference:
+  frameId: frame.0
+  headY: 31

@@ -1,0 +1,810 @@
+{
+  "schemaVersion": 1,
+  "image": "default-walk-front-right-38frames-v1.png",
+  "sheet": {
+    "width": 2048,
+    "height": 7680
+  },
+  "sourceSha256": "ddcbda644257abe288dd52d9eff7f050fe5a4e5d798488ee4d8858e798e54ecb",
+  "sha256": "ddcbda644257abe288dd52d9eff7f050fe5a4e5d798488ee4d8858e798e54ecb",
+  "frames": [
+    {
+      "frameId": "frame.0",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 0,
+        "y": 0,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.1",
+      "rect": {
+        "x": 512,
+        "y": 0,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 512,
+        "y": 0,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.2",
+      "rect": {
+        "x": 1024,
+        "y": 0,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 1024,
+        "y": 0,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.3",
+      "rect": {
+        "x": 1536,
+        "y": 0,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 1536,
+        "y": 0,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.4",
+      "rect": {
+        "x": 0,
+        "y": 768,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 0,
+        "y": 768,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.5",
+      "rect": {
+        "x": 512,
+        "y": 768,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 512,
+        "y": 768,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.6",
+      "rect": {
+        "x": 1024,
+        "y": 768,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 1024,
+        "y": 768,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.7",
+      "rect": {
+        "x": 1536,
+        "y": 768,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 1536,
+        "y": 768,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.8",
+      "rect": {
+        "x": 0,
+        "y": 1536,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 0,
+        "y": 1536,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.9",
+      "rect": {
+        "x": 512,
+        "y": 1536,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 512,
+        "y": 1536,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.10",
+      "rect": {
+        "x": 1024,
+        "y": 1536,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 1024,
+        "y": 1536,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.11",
+      "rect": {
+        "x": 1536,
+        "y": 1536,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 1536,
+        "y": 1536,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.12",
+      "rect": {
+        "x": 0,
+        "y": 2304,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 0,
+        "y": 2304,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.13",
+      "rect": {
+        "x": 512,
+        "y": 2304,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 512,
+        "y": 2304,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.14",
+      "rect": {
+        "x": 1024,
+        "y": 2304,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 1024,
+        "y": 2304,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.15",
+      "rect": {
+        "x": 1536,
+        "y": 2304,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 1536,
+        "y": 2304,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.16",
+      "rect": {
+        "x": 0,
+        "y": 3072,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 0,
+        "y": 3072,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.17",
+      "rect": {
+        "x": 512,
+        "y": 3072,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 512,
+        "y": 3072,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.18",
+      "rect": {
+        "x": 1024,
+        "y": 3072,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 1024,
+        "y": 3072,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.19",
+      "rect": {
+        "x": 1536,
+        "y": 3072,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 1536,
+        "y": 3072,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.20",
+      "rect": {
+        "x": 0,
+        "y": 3840,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 0,
+        "y": 3840,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.21",
+      "rect": {
+        "x": 512,
+        "y": 3840,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 512,
+        "y": 3840,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.22",
+      "rect": {
+        "x": 1024,
+        "y": 3840,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 1024,
+        "y": 3840,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.23",
+      "rect": {
+        "x": 1536,
+        "y": 3840,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 1536,
+        "y": 3840,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.24",
+      "rect": {
+        "x": 0,
+        "y": 4608,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 0,
+        "y": 4608,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.25",
+      "rect": {
+        "x": 512,
+        "y": 4608,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 512,
+        "y": 4608,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.26",
+      "rect": {
+        "x": 1024,
+        "y": 4608,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 1024,
+        "y": 4608,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.27",
+      "rect": {
+        "x": 1536,
+        "y": 4608,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 1536,
+        "y": 4608,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.28",
+      "rect": {
+        "x": 0,
+        "y": 5376,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 0,
+        "y": 5376,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.29",
+      "rect": {
+        "x": 512,
+        "y": 5376,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 512,
+        "y": 5376,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.30",
+      "rect": {
+        "x": 1024,
+        "y": 5376,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 1024,
+        "y": 5376,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.31",
+      "rect": {
+        "x": 1536,
+        "y": 5376,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 1536,
+        "y": 5376,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.32",
+      "rect": {
+        "x": 0,
+        "y": 6144,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 0,
+        "y": 6144,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.33",
+      "rect": {
+        "x": 512,
+        "y": 6144,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 512,
+        "y": 6144,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.34",
+      "rect": {
+        "x": 1024,
+        "y": 6144,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 1024,
+        "y": 6144,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.35",
+      "rect": {
+        "x": 1536,
+        "y": 6144,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 1536,
+        "y": 6144,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.36",
+      "rect": {
+        "x": 0,
+        "y": 6912,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 0,
+        "y": 6912,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    },
+    {
+      "frameId": "frame.37",
+      "rect": {
+        "x": 512,
+        "y": 6912,
+        "width": 512,
+        "height": 768
+      },
+      "anchor": {
+        "x": 256,
+        "y": 724
+      },
+      "source": {
+        "x": 512,
+        "y": 6912,
+        "width": 512,
+        "height": 768,
+        "anchorX": 256,
+        "anchorY": 724
+      }
+    }
+  ]
+}
