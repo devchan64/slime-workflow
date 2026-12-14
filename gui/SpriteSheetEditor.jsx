@@ -322,13 +322,13 @@ function NewMonsterRegistration({image,rows,frames,bounds,columns,disabled}){
     <fieldset className="ui-control-panel" disabled={busy}><legend className="generator-visually-hidden">몬스터 등록 정보</legend>
     <p>시트·앵커·재생 정보와 등록부·프런트엔드 잠금을 함께 저장합니다. 기존 버전은 덮어쓰지 않습니다.</p>
     <div className="ui-action-row ui-field-row"><label>몬스터 ID<input value={monster} onChange={e=>invalidate(setMonster,e.target.value)} placeholder="slime"/></label>
-    <label>동작<select value={action} onChange={e=>invalidate(setAction,e.target.value)}><option value="idle">대기</option><option value="attack">공격</option><option value="hurt">피격</option></select></label>
+    <label>동작<select value={action} onChange={e=>invalidate(setAction,e.target.value)}><option value="idle">대기</option><option value="ready">전투 준비</option><option value="attack">공격</option><option value="hurt">피격</option></select></label>
     <label>버전<input value={version} onChange={e=>invalidate(setVersion,e.target.value)}/></label>
     <label>공개 출처<input value={source} onChange={e=>invalidate(setSource,e.target.value)}/></label></div>
     <div className="ui-option-grid"><label><input type="checkbox" checked={rights} onChange={e=>invalidate(setRights,e.target.checked)}/>공개 및 사용 권한을 확인했습니다</label></div>
     {busy ? <p role="status">몬스터 시트를 등록하고 있습니다.</p> : currentReview ?
       <section className="ui-control-panel sprite-update-review" aria-label="몬스터 등록 검토">
-        <p>{monster} · {action==="idle"?"대기":action==="hurt"?"피격":"공격"} · {version} · 8프레임 · 출력 {columns}열 · 출처 {source.trim()}</p>
+        <p>{monster} · {action==="idle"?"대기":action==="ready"?"전투 준비":action==="hurt"?"피격":"공격"} · {version} · 8프레임 · 출력 {columns}열 · 출처 {source.trim()}</p>
         <div className="ui-action-row">
           <button type="button" data-variant="primary" onClick={register}>등록하기</button>
           <button type="button" onClick={()=>setReview(null)}>검토 취소</button>

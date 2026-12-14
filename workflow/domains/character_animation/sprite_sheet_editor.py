@@ -20,6 +20,45 @@ SPRITE_GIF_ALLOWED_FPS = (4, 6, 8, 12, 16, 24, 30)
 SPRITE_GIF_PIXEL_BUDGET = 64_000_000
 MONSTER_HURT_REVIEW_ROOT = Path(__file__).resolve().parents[3] / '.tmp/test/monster-hurt-attack-calibration'
 MONSTER_HURT_REVIEW_IDS = frozenset(('ash-fox','beast','crystal-bat','crystal-lizard','ember-hedgehog','giant','lantern-moth','mist-frog','moss-turtle','reed-crawler','ridge-boar','sand-scorpion','stone-crab'))
+MONSTER_READY_REVIEW_ROOT = Path(__file__).resolve().parents[3] / '.tmp/test/monster-base-stance/2026-12-14-0917'
+MONSTER_READY_REVIEW_IDS = MONSTER_HURT_REVIEW_IDS | {'slime', 'field-rabbit'}
+
+
+def read_monster_ready_review_candidate(current_monster_identifier):
+    """공격 기준으로 정렬한 로컬 준비 시트만 검수용으로 제공한다."""
+    import json
+    if current_monster_identifier not in MONSTER_READY_REVIEW_IDS:
+        raise ValueError('지원하지 않는 준비 시트입니다.')
+    current_root_path = MONSTER_READY_REVIEW_ROOT.resolve()
+    current_directory_path = (current_root_path / current_monster_identifier / 'ready-aligned').resolve()
+    if not current_directory_path.is_relative_to(current_root_path):
+        raise ValueError('준비 시트 경로가 허용 범위를 벗어났습니다.')
+    current_paths = [current_directory_path / name for name in ('sheet.png', 'sheet.animation.json', 'review.json')]
+    if not all(path.is_file() and path.resolve().is_relative_to(current_directory_path) for path in current_paths):
+        raise ValueError('정렬된 준비 후보가 없습니다.')
+    current_image_bytes = current_paths[0].read_bytes()
+    current_metadata_bytes = current_paths[1].read_bytes()
+    current_animation = json.loads(current_metadata_bytes)
+    current_review = json.loads(current_paths[2].read_text())
+    if not current_image_bytes or len(current_image_bytes) > SPRITE_SHEET_IMAGE_LIMIT or sha256(current_image_bytes).hexdigest() != current_review.get('sha256'):
+        raise ValueError('준비 후보 이미지의 크기 또는 해시가 올바르지 않습니다.')
+    if sha256(current_metadata_bytes).hexdigest() != current_review.get('metadataSha256'):
+        raise ValueError('준비 후보 앵커 메타데이터가 변경되었습니다.')
+    from workflow.common.map_tile_assets import load_registered_tiles
+    current_assets_root, current_registry = load_registered_tiles()
+    current_attack_path = Path(current_review.get('attackReference', '')).resolve()
+    if not current_attack_path.is_relative_to(current_assets_root / 'assets/sprites/monsters/registered' / current_monster_identifier):
+        raise ValueError('준비 후보의 공격 기준 경로가 올바르지 않습니다.')
+    for current_reference_path, current_digest in ((current_attack_path, current_review.get('attackSha256')), (current_attack_path.with_name('sheet.animation.json'), current_review.get('attackMetadataSha256'))):
+        current_relative_path = current_reference_path.relative_to(current_assets_root).as_posix()
+        if current_relative_path not in current_registry or sha256(current_reference_path.read_bytes()).hexdigest() != current_digest or current_registry[current_relative_path]['sha256'] != current_digest:
+            raise ValueError('공격 기준 시트 또는 앵커가 변경되었습니다. 준비 후보를 다시 정렬하세요.')
+    with Image.open(BytesIO(current_image_bytes)) as current_image:
+        if current_image.format != 'PNG' or current_image.width * current_image.height > SPRITE_SHEET_PIXEL_LIMIT or current_animation.get('sheet') != {'width': current_image.width, 'height': current_image.height}:
+            raise ValueError('준비 후보 이미지와 좌표가 일치하지 않습니다.')
+    if len(current_animation.get('frames', [])) != 8:
+        raise ValueError('준비 후보는 8프레임이어야 합니다.')
+    return {'path': current_monster_identifier, 'image': base64.b64encode(current_image_bytes).decode(), 'animation': current_animation, 'candidate': True, 'review': current_review}
 
 
 def read_monster_hurt_review_candidate(current_monster_identifier):
@@ -367,6 +406,8 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
     if not isinstance(current_payload_record,dict) or set(current_payload_record) not in (current_expected_fields,current_expected_fields|{'source'}) or any(not isinstance(current_field_value,str) for current_field_value in current_payload_record.values()):
         raise ValueError('스프라이트 검색 입력 형식 오류')
     current_source_kind=current_payload_record.get('source','assets')
+    if current_source_kind=='ready-candidate' and current_command_name=='sheet-image':
+        return read_monster_ready_review_candidate(current_payload_record['path'])
     if current_source_kind=='candidate' and current_command_name=='sheet-image':
         return read_monster_hurt_review_candidate(current_payload_record['path'])
     if current_source_kind not in ('assets','baseline'):raise ValueError('지원하지 않는 스프라이트 원본입니다.')
@@ -766,7 +807,7 @@ def register_new_monster_sprite(current_request_record):
     current_source_name = current_request_record['source']
     if not isinstance(current_monster_name, str) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', current_monster_name):
         raise ValueError('몬스터 ID는 영문 소문자·숫자·하이픈만 허용합니다.')
-    if current_action_name not in ('idle', 'attack', 'hurt') or not isinstance(current_version_name, str) or not re.fullmatch(r'v[1-9][0-9]*', current_version_name):
+    if current_action_name not in ('idle', 'ready', 'attack', 'hurt') or not isinstance(current_version_name, str) or not re.fullmatch(r'v[1-9][0-9]*', current_version_name):
         raise ValueError('동작 또는 버전 형식이 올바르지 않습니다.')
     if not isinstance(current_source_name, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', current_source_name):
         raise ValueError('공개 출처는 영문·숫자·점·하이픈·밑줄로 입력하세요.')
@@ -788,7 +829,7 @@ def register_new_monster_sprite(current_request_record):
         'frames': [{key: value for key, value in current_frame.items() if key in ('frameId', 'rect', 'anchor')} for current_frame in current_output_frames],
         'clips': [{'clipId': f'{current_action_name}.down_left', 'action': current_action_name, 'direction': 'down_left',
             'frames': [{'frameId': current_frame_id, 'durationMs': current_duration} for current_frame_id, current_duration in zip(current_frame_ids, current_frame_durations)],
-            'loop': current_action_name == 'idle', 'nextClipId': None}]}
+            'loop': current_action_name in ('idle', 'ready'), 'nextClipId': None}]}
     current_image_bytes = base64.b64decode(current_export_result['image'])
     current_metadata_bytes = (json.dumps(current_animation_record, ensure_ascii=False, indent=2) + '\n').encode()
     current_source_bytes = yaml.safe_dump({'image': 'sheet.png', 'sha256': sha256(current_image_bytes).hexdigest(), 'source': current_source_name.strip()}, allow_unicode=True, sort_keys=False).encode()

@@ -33,3 +33,9 @@ test('시트 경로와 검색 분류가 원본 저장 위치를 유지한다',()
     assert.equal(sheetSource(category),source);
   }
 });
+
+test('전투 준비 시트는 전투 에셋으로 표시한다',()=>{
+ const path='assets/sprites/monsters/registered/slime/ready-v1/sheet.png';
+ assert.equal(sheetCategory(path),'monsterBattle');
+ assert.equal(sheetTitle(path),'slime · 전투 준비 v1 · 등록본');
+});
