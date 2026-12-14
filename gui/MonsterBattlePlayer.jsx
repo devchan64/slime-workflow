@@ -8,6 +8,7 @@ import {CellAnimation} from '../../slime-frontend/src/game/animation/cellAnimati
 import {createBoardActorAnimation} from '../../slime-frontend/src/game/animation/boardAnimation';
 import {bindCellTexture} from '../../slime-frontend/src/game/animation/cellActor';
 import {calculateMonsterIdleScale} from '../../slime-frontend/src/game/animation/actorScale';
+import {battleSpriteScale} from '../../slime-frontend/src/game/battle/battleSpriteScale';
 import {resolveActorArtworkDirection} from '../../slime-frontend/src/game/animation/facing';
 import {calculatePresentationActorLayout,shouldMirrorPresentationActor,calculateBattleViewport} from '../../slime-frontend/src/game/battle/actionLayout';
 import {calculatePresentationReactionOffset,presentationContactTime,calculateBattleApproach} from '../../slime-frontend/src/game/battle/actionTimeline';
@@ -92,7 +93,7 @@ function BattleCanvas({actors,request,zoom,backgroundId,paused,heightGuide,ancho
             const reaction=playing&&index===1?calculatePresentationReactionOffset(elapsed-hitTime,0,definition.hitBodyRatio,definition.reactionRiseMs,definition.recoveryDurationMs)*render.height:0;
             const approach=playing&&index===0?calculateBattleApproach(elapsed,hitTime,definition.recoveryDurationMs,render.approach,render.height,definition.preparationBodyRatio,definition.attackBodyRatio):0;
             const position=render.baseX+direction*(index===0?approach:reaction);
-            const actionScale=action==='attack'&&render.actor.id==='player'?render.height/sheet.runtimeDimensions.referenceBodyHeight:render.scale;
+            const actionScale=action==='attack'&&render.actor.id==='player'?render.height/sheet.runtimeDimensions.referenceBodyHeight:render.scale*(render.actor.id==='player'?1:battleSpriteScale(render.actor.id,action==='idle'?'ready':action,sheet.animation.data.version));
             renderBattleSpriteFrame(render.image,`actor-${index}-${action}`,sheet.animation,frame,render.mirror);render.image.setPosition(position,ground).setFlipX(render.mirror).setScale(actionScale);render.name?.setX(position);const currentShadow=sheet.runtimeDimensions?.battleShadow ?? {width:0.48,height:0.1,opacity:0.45};render.shadow.setPosition(position,ground).setDisplaySize(render.height*currentShadow.width,render.height*currentShadow.height).setAlpha(currentShadow.opacity);
             if(guideRef.current.anchorGuide){guides.lineStyle(1,0xff6767,0.95).lineBetween(position,0,position,540).lineBetween(position-10,ground,position+10,ground).strokeCircle(position,ground,5);}
             if(index===1&&playing&&elapsed>=hitTime&&elapsed<hitTime+definition.effectDurationMs){const alpha=1-(elapsed-hitTime)/definition.effectDurationMs;impact.lineStyle(4,0xffe4a1,alpha).strokeCircle(position,ground-render.height*0.5,render.height*0.18);}
