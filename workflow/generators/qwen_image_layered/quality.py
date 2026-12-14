@@ -71,4 +71,10 @@ def layer_quality(directory, selection=None, *, save=False):
         selection = json.loads(choice.read_bytes()).get('index')
     manual = type(selection) is int and selection in scores
     index = selection if manual else best if score >= .45 else None
-    return dict(state=state, index=index, manual=manual, score=round(score*100))
+    result = dict(state=state, index=index, manual=manual, score=round(score*100))
+    report = record.get('alpha_reports', {}).get(str(index))
+    if report:
+        result['alpha'] = report
+        if report['remaining']:
+            result['state'] = '배경 잔존'
+    return result

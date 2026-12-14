@@ -56,6 +56,7 @@ function RepresentativeLayer({id,result,onChange}){
   }
   return <section aria-label="전경 검수">
     <p role="status">자동 판정 · {quality.state} · 전경 일치율 {quality.score}%</p>
+    {quality.alpha && <p>외부 배경 제거 {quality.alpha.removed}픽셀 · 잔존 {quality.alpha.remaining}픽셀 · 최대 알파 {quality.alpha.max_alpha} · 내부 투명 검수 후보 {quality.alpha.interior_candidates}픽셀</p>}
     <label>대표 결과<select disabled={saving} value={quality.manual ? quality.index : "auto"} onChange={e=>select(e.target.value)}>
       <option value="auto">자동 선택</option>
       {options.map(option=><option key={option.index} value={option.index}>{option.label}</option>)}

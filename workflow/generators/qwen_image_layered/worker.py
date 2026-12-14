@@ -36,6 +36,7 @@ def separate(job, attempt, request, recorder):
         layers = result.images[0]
     recorder.update_generation_stage("save")
     merged_indices = []
+    alpha_reports = {}
     crop_box = (x, y, x + image.width, y + image.height)
     for index, layer in enumerate(layers):
         if layer.mode != 'RGBA' or layer.size != canvas.size:
@@ -45,11 +46,13 @@ def separate(job, attempt, request, recorder):
         output.save(attempt/f'output-{index:03d}.png')
         if request.get('merge_edges', True):
             from workflow.generators.qwen_image_layered.edge_merge import merge_source_edges
-            merged = merge_source_edges(original, output)
+            report = {}
+            merged = merge_source_edges(original, output, report)
             if merged is not None:
                 merged.save(attempt/f'output-{len(layers) + index:03d}.png')
                 merged_indices.append(index)
-    return {'attempt':attempt.name,'layers':len(layers),'merged_indices':merged_indices}
+                alpha_reports[str(len(layers) + index)] = report
+    return {'attempt':attempt.name,'layers':len(layers),'merged_indices':merged_indices,'alpha_reports':alpha_reports}
 
 
 if __name__ == '__main__':

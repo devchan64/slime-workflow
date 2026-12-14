@@ -7,6 +7,9 @@ const labels=new Map([
 ]);
 
 export default function JobStatus({state,quality}) {
+  if(state==="completed" && quality?.state==="배경 잔존"){
+    return <strong className="job-status" data-state={state} data-quality="error" title="병합본 배경 알파 잔존">완료(오류)</strong>;
+  }
   if(state==="completed" && quality?.state==="분리 실패" && !quality.manual){
     return <strong className="job-status" data-state={state} data-quality="error" title="전경 분리 실패 · 입력 이미지 표시">완료(오류)</strong>;
   }
