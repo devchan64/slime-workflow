@@ -9,8 +9,8 @@ from workflow.generators.qwen_image_layered.assets import JOBS, DIRECTORY, valid
 def separate(job, attempt, request, recorder):
     from PIL import Image
     with Image.open(job/'reference-1.png') as source:
-        original_size = source.size
-        image = source.convert('RGBA')
+        original = source.convert('RGBA')
+    image = original.copy()
     image.thumbnail((640,640),Image.Resampling.LANCZOS)
     x, y = (640-image.width)//2, (640-image.height)//2
     canvas = Image.new('RGBA',(640,640),'white')
@@ -36,22 +36,18 @@ def separate(job, attempt, request, recorder):
         layers = result.images[0]
     recorder.update_generation_stage("save")
     merged_indices = []
-    def save_output(image_layer, index, *, clean_edges=False):
-        final_layer_image = image_layer.crop((x,y,x+image.width,y+image.height)).resize(original_size,Image.Resampling.LANCZOS)
-        if clean_edges:
-            from workflow.generators.qwen_image_layered.edge_merge import clean_merged_edges
-            final_layer_image = clean_merged_edges(final_layer_image)
-        final_layer_image.save(attempt/f'output-{index:03d}.png')
-
+    crop_box = (x, y, x + image.width, y + image.height)
     for index, layer in enumerate(layers):
         if layer.mode != 'RGBA' or layer.size != canvas.size:
             raise ValueError('출력 레이어 규격 오류')
-        save_output(layer, index)
+        # 마스크 폭은 추론 캔버스가 아닌 최종 PNG 픽셀 기준이다.
+        output = layer.crop(crop_box).resize(original.size, Image.Resampling.LANCZOS)
+        output.save(attempt/f'output-{index:03d}.png')
         if request.get('merge_edges', True):
             from workflow.generators.qwen_image_layered.edge_merge import merge_source_edges
-            merged = merge_source_edges(canvas, layer)
+            merged = merge_source_edges(original, output)
             if merged is not None:
-                save_output(merged, len(layers) + index, clean_edges=True)
+                merged.save(attempt/f'output-{len(layers) + index:03d}.png')
                 merged_indices.append(index)
     return {'attempt':attempt.name,'layers':len(layers),'merged_indices':merged_indices}
 
