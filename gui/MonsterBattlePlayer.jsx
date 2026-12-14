@@ -133,7 +133,7 @@ export default function MonsterBattlePlayer(){
   const [open,setOpen]=useState(false),[attacker,setAttacker]=useState('player'),[target,setTarget]=useState('slime'),[actors,setActors]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[frame,setFrame]=useState(''),[zoom,setZoom]=useState(1),[paused,setPaused]=useState(true),[request,setRequest]=useState({action:'idle',serial:0});
   const [heightGuide,setHeightGuide]=useState(true),[anchorGuide,setAnchorGuide]=useState(true);
   const [reviewFrame,setReviewFrame]=useState(1);
-  const [stance,setStance]=useState('idle');
+  const [stance,setStance]=useState('ready');
   const [backgroundId,setBackgroundId]=useState('mist-lake');
   const [retry,setRetry]=useState(0);
   useEffect(()=>{if(!open)return;const controller=new AbortController();setBusy(true);setActors(null);setError('');setFrame('');setReviewFrame(1);setPaused(true);setRequest(previous=>({action:'idle',serial:previous.serial+1}));
@@ -149,7 +149,7 @@ export default function MonsterBattlePlayer(){
         <ActorField label="공격자" value={attacker} onChange={setAttacker}/>
         <ActorField label="피격자" value={target} onChange={setTarget}/>
         <label>전투 배경<select value={backgroundId} onChange={event=>setBackgroundId(event.target.value)}><option value="mist-lake">안개 호수</option><option value="forest-clearing">숲 공터</option><option value="meadow">이슬 초원</option><option value="wind-hills">바람 구릉</option></select></label>
-        <label>몬스터 기준 자세<select value={stance} onChange={event=>setStance(event.target.value)}><option value="idle">게임 대기 등록본</option><option value="ready">전투 준비 등록본</option></select></label>
+        <label>몬스터 기준 자세<select value={stance} onChange={event=>setStance(event.target.value)}><option value="idle">필드 대기 비교용</option><option value="ready">전투 준비 등록본</option></select></label>
         <label>확대<select value={zoom} onChange={event=>{setZoom(Number(event.target.value));play('idle');}}>
           {[0.5,1,1.5,2].map(value=><option key={value} value={value}>{value}배</option>)}
         </select></label>
@@ -159,7 +159,7 @@ export default function MonsterBattlePlayer(){
         <button type="button" onClick={()=>setRetry(value=>value+1)}>다시 불러오기</button>
       </div>}
       {actors&&!error&&<>
-        {stance==='ready'&&<p>등록된 전투 준비 시트를 표시합니다. 게임 재생 연결과 앵커·전환은 별도로 확인하세요.</p>}
+        {stance==='ready'&&<p>몬스터는 공격·피격 전후에 전투 준비 자세를 표시합니다.</p>}
         <div className="ui-action-row" role="status">
           <SheetStatus label="공격" sheet={actors[0].attack} connected={attacker==='player'||activeAttack[attacker]}/>
           <SheetStatus label="피격" sheet={actors[1].hurt} connected={activeHurt.has(target)}/>
