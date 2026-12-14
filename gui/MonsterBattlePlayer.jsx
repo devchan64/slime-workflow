@@ -14,9 +14,10 @@ const imageFromData=data=>loadImage('data:image/png;base64,'+data);
 async function loadActor(id,role,stance,signal,hurtSource='registered'){
   const load=path=>managementCommand('character-animation','sheet-image',{source:'assets',path},{signal});
   if(id==='player'){
-    const [idle,attack]=await Promise.all([load('assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png'),role==='attack'?load('assets/characters/default/animations/light-leather/longsword-slash/slash-v1.png'):null]);
-    for(const sheet of [idle,attack])if(sheet)sheet.runtimeDimensions={...sheet.runtimeDimensions,referenceBodyHeight:resolveCharacterBodyHeight(sheet.runtimeDimensions,sheet.animation)};
-    return {id,idle,attack,hurt:null,fallbackIdle:idle};
+    const [fieldIdle,attack,ready]=await Promise.all([load('assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png'),role==='attack'?load('assets/characters/default/animations/light-leather/longsword-slash/slash-v1.png'):null,stance==='ready'?load('assets/characters/default/animations/light-leather/longsword-ready/ready-v1.png'):null]);
+    for(const sheet of [fieldIdle,attack,ready])if(sheet)sheet.runtimeDimensions={...sheet.runtimeDimensions,referenceBodyHeight:resolveCharacterBodyHeight(sheet.runtimeDimensions,sheet.animation)};
+    const idle=ready?{...ready,isReady:true}:fieldIdle;
+    return {id,idle,attack,hurt:null,fallbackIdle:fieldIdle};
   }
   const idlePath=rootPath(id)+(id==='ash-fox'?'idle-v2':'idle-v1')+'/sheet.png';
   const attackPath=registeredMonsterBattleSheetPath(id,'attack');
@@ -157,7 +158,7 @@ export default function MonsterBattlePlayer(){
         <label>피격 시트<select value={target==='player'?'registered':hurtSource} disabled={target==='player'} onChange={event=>setHurtSource(event.target.value)}><option value="registered">게임 등록본</option><option value="candidate">로컬 검수 후보</option></select></label>
         <label>전투 배경<select value={backgroundId} onChange={event=>setBackgroundId(event.target.value)}>{BATTLE_BACKGROUND_OPTIONS.map(option=><option key={option.id} value={option.id}>{option.label}{option.imageId==='forest-clearing'&&option.id!=='grove'?' · 기본 배경':''}</option>)}</select></label>
         <label>전투 화면 비율<select value={viewportId} onChange={event=>setViewportId(event.target.value)}>{viewportOptions.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}<option value="custom">직접 입력</option></select></label>
-        <label>몬스터 기준 자세<select value={stance} onChange={event=>setStance(event.target.value)}><option value="idle">필드 대기 비교용</option><option value="ready">전투 준비 등록본</option></select></label>
+        <label>전투자 기준 자세<select value={stance} onChange={event=>setStance(event.target.value)}><option value="idle">필드 대기 비교용</option><option value="ready">전투 준비 등록본</option></select></label>
         <label>확대<select value={zoom} onChange={event=>{setZoom(Number(event.target.value));play('idle');}}>
           {[0.5,1,1.5,2].map(value=><option key={value} value={value}>{value}배</option>)}
         </select></label>
@@ -172,7 +173,7 @@ export default function MonsterBattlePlayer(){
         <button type="button" onClick={()=>setRetry(value=>value+1)}>다시 불러오기</button>
       </div>}
       {actors&&!error&&<>
-        {stance==='ready'&&<p>몬스터는 공격·피격 전후에 전투 준비 자세를 표시합니다.</p>}
+        {stance==='ready'&&<p>전투자는 공격·피격 전후에 전투 준비 자세를 표시합니다.</p>}
         <div className="ui-action-row" role="status">
           <SheetStatus label="공격" sheet={actors[0].attack} connected={attacker==='player'||!!registeredMonsterBattleSheetPath(attacker,'attack')}/>
           <SheetStatus label="피격" sheet={actors[1].hurt} connected={!!registeredMonsterBattleSheetPath(target,'hurt')}/>
