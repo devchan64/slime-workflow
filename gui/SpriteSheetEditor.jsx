@@ -84,7 +84,7 @@ function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeigh
   const savedReference=original?.runtimeDimensions?.bodyReference;
   const isSaved=reference && savedReference && savedReference.frameId===original.animation?.frames?.[reference.frame-1]?.frameId && savedReference.headY===reference.headY;
   const [previewStatus,setPreviewStatus]=useState("");
-  const [mode,setMode]=useState("크롭"),[target,setTarget]=useState("현재 프레임"),[selection,setSelection]=useState([]);
+  const [mode,setMode]=useState("크롭"),[target,setTarget]=useState("전체"),[selection,setSelection]=useState([]);
   const [notice,setNotice]=useState(null),[revision,refresh]=useState(0);
   function togglePlayback(){
     if(playing)setFrame((canvas.current?.spriteEditorState?.displayedIndex ?? frame-1)+1);

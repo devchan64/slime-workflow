@@ -676,10 +676,20 @@ def update_registered_sprite_sheet(current_request_record):
             current_new_hash=sha256(current_file_bytes).hexdigest()
             current_matching_registry=[current_entry for current_entry in current_registry_document['assets'] if current_entry['path']==current_relative_path]
             current_matching_locks=[current_entry for current_entry in current_lock_document['files'] if current_entry['source_path']==current_relative_path]
-            if len(current_matching_registry)!=1 or len(current_matching_locks)!=1:
+            if len(current_matching_registry)!=1 or len(current_matching_locks)>1:
                 raise ValueError('변경할 에셋의 등록부와 소비자 잠금 항목이 각각 하나여야 합니다.')
             current_registry_entry=current_matching_registry[0]
-            current_lock_entry=current_matching_locks[0]
+            if not current_matching_locks:
+                # 캐릭터 시트를 등록했으나 소비자 잠금이 빠진 경우 원본 경로를
+                # 배포 경로로 사용한다. 다른 항목과의 충돌은 자동으로 해결하지 않는다.
+                if not current_relative_path.startswith('assets/characters/') or '/animations/' not in current_relative_path:
+                    raise ValueError('변경할 에셋의 등록부와 소비자 잠금 항목이 각각 하나여야 합니다.')
+                if any(entry.get('path')==current_relative_path for entry in current_lock_document['files']):
+                    raise ValueError('누락된 소비자 잠금의 배포 경로가 다른 에셋과 충돌합니다.')
+                current_lock_entry={'path':current_relative_path,'source_path':current_relative_path,'sha256':current_registry_entry['sha256']}
+                current_lock_document['files'].append(current_lock_entry)
+            else:
+                current_lock_entry=current_matching_locks[0]
             if current_registry_entry['sha256']!=current_asset_records[current_relative_path]['sha256'] or current_lock_entry['sha256']!=current_asset_records[current_relative_path]['sha256']:
                 raise ValueError('소비자 잠금 해시가 등록부와 다릅니다.')
             current_registry_entry['sha256']=current_new_hash

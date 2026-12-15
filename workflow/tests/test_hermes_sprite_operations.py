@@ -304,7 +304,7 @@ with hold_sprite_asset_update_lock():
             with sprite_sheet_editor.hold_sprite_asset_update_lock():pass
         self.assertFalse((self.current_root_path/'sprite-asset-update.lock').exists())
 
-    def test_registered_sprite_update_rejects_missing_or_duplicate_consumer_lock(self):
+    def test_registered_sprite_update_rejects_duplicate_consumer_lock(self):
         current_update_payload,_=sprite_operations.prepare_hermes_sprite_anchor_edit(self.current_draft_record)
         current_registry_path=self.current_asset_root/'asset-registry.yaml'
         current_lock_path=self.current_frontend_root/'sprite-assets.lock.yaml'
@@ -312,7 +312,7 @@ with hold_sprite_asset_update_lock():
         current_original_files={current_path:current_path.read_bytes() for current_path in (self.current_image_path,self.current_metadata_path,current_registry_path)}
         for current_target_path in (self.current_image_path,self.current_metadata_path):
             current_relative_path=current_target_path.relative_to(self.current_asset_root).as_posix()
-            for current_test_case in ('missing','duplicate'):
+            for current_test_case in ('duplicate',):
                 with self.subTest(current_relative_path=current_relative_path,current_test_case=current_test_case):
                     current_entries=[dict(current_item) for current_item in current_lock_record['files']]
                     if current_test_case=='missing':current_entries=[current_item for current_item in current_entries if current_item['source_path']!=current_relative_path]
@@ -323,6 +323,33 @@ with hold_sprite_asset_update_lock():
                         sprite_sheet_editor.update_registered_sprite_sheet(current_update_payload)
                     for current_file_path,current_file_bytes in current_original_files.items():self.assertEqual(current_file_path.read_bytes(),current_file_bytes)
                     self.assertEqual(current_lock_path.read_bytes(),current_before_lock)
+
+    def test_character_sprite_update_repairs_missing_locks_atomically(self):
+        current_payload,_=sprite_operations.prepare_hermes_sprite_anchor_edit(self.current_draft_record)
+        current_lock_path=self.current_frontend_root/'sprite-assets.lock.yaml'
+        current_lock=yaml.safe_load(current_lock_path.read_text())
+        current_lock['files']=[]
+        current_lock_path.write_text(yaml.safe_dump(current_lock))
+        sprite_sheet_editor.update_registered_sprite_sheet(current_payload)
+        current_entries=yaml.safe_load(current_lock_path.read_text())['files']
+        for current_file in (self.current_image_path,self.current_metadata_path):
+            current_relative=current_file.relative_to(self.current_asset_root).as_posix()
+            current_entry=next(item for item in current_entries if item['source_path']==current_relative)
+            self.assertEqual(current_entry['path'],current_relative)
+            self.assertEqual(current_entry['sha256'],hashlib.sha256(current_file.read_bytes()).hexdigest())
+
+    def test_character_sprite_update_rejects_target_collision(self):
+        current_payload,_=sprite_operations.prepare_hermes_sprite_anchor_edit(self.current_draft_record)
+        current_lock_path=self.current_frontend_root/'sprite-assets.lock.yaml'
+        current_lock=yaml.safe_load(current_lock_path.read_text())
+        current_relative=self.current_image_path.relative_to(self.current_asset_root).as_posix()
+        current_lock['files']=[item for item in current_lock['files'] if item['source_path']!=current_relative]
+        current_lock['files'].append({'path':current_relative,'source_path':'assets/characters/other/animations/a/sheet.png','sha256':'0'*64})
+        current_lock_path.write_text(yaml.safe_dump(current_lock))
+        current_before=current_lock_path.read_bytes()
+        with self.assertRaisesRegex(ValueError,'충돌'):
+            sprite_sheet_editor.update_registered_sprite_sheet(current_payload)
+        self.assertEqual(current_lock_path.read_bytes(),current_before)
 
     def test_sprite_preflight_blocks_without_receipt_and_allows_retry_after_clear(self):
         current_preview_record=sprite_operations.preview_hermes_sprite_anchor_edit(self.current_draft_record)
