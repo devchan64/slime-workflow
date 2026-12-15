@@ -224,6 +224,8 @@ ASSET_LEDGER_SOURCE_ROOT=../slime-assets ASSET_LEDGER_EXPORT_FILE="$fixture_dire
 
 `slime-assets/assets/billboards/`와 `assets/buildings/`의 PNG 원본은 긴 변이 512px를 초과할 수 없습니다. 빌보드 카탈로그에서 `tree`로 분류된 수목은 256×256px, `vegetation` 자연물은 128×128px 원본을 사용합니다. 나머지 소품·장면 빌보드와 건물 구조물은 표시 비율을 유지하되 512px 이하로 준비합니다. 프론트엔드 `npm run check:sprite-assets`는 잠금 파일 해시뿐 아니라 PNG 실제 크기와 `asset-registry.yaml`의 `width`·`height`를 함께 대조하여 이 계약을 위반한 신규 원본을 차단합니다.
 
+전투필드의 영역·후보·지형·대칭 스폰 제작 기준은 [전투필드 생성·검수 규칙](../docs/battlefield-generation.md)을 따른다.
+
 ### 전투필드 공용 맵 연결 검증 (2026-10-19)
 
 전투필드도 공용 빌보드·타일 카탈로그와 지면 재질 선택·경계 함수를 사용한다. 공용 리소스와 맵별 배치를 구분하며 전장 렌더러는 전장의 `objects`·`groundOverrides`를 읽고 야외 맵의 배치를 가져오지 않는다. 배치가 바뀌면 전장 지형 캐시를 갱신한다. 이동 판정은 서버와 같이 신규 v2의 한 단계 이동과 기존 v1 전투의 명시적 연결을 구분한다. 전장 수·크기 표시는 검수 데이터에서 읽는다.

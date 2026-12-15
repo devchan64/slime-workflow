@@ -1,6 +1,6 @@
 # 필드맵 참조 이미지
 
-월드맵에 등록된 야외 필드를 게임의 한국어 이름순으로 정리했다. 전경 썸네일은 색감·대표 지형·식생을 잡을 때 사용한다. 이동 경로와 배치는 맵 데이터에서 확인한다. 각 폴더의 이미지는 같은 작업공간의 `slime-assets` 원본으로 연결되는 상대 심볼릭 링크다. 이슬 초원에는 오프닝에서 가까이 보이는 장면 삽화도 함께 수록했다.
+월드맵에 등록된 야외 필드를 게임의 한국어 이름순으로 정리했다. 전경 썸네일은 색감·대표 지형·식생을 잡을 때 사용한다. 이동 경로와 배치는 맵 데이터에서 확인한다. 등록된 월드맵 썸네일과 게임 에셋은 같은 작업공간의 `slime-assets` 원본으로 연결되는 상대 심볼릭 링크다. 제작용 베이스라인 원화는 이 저장소에 보관한다. 이슬 초원에는 오프닝에서 가까이 보이는 장면 삽화도 함께 수록했다.
 
 | 필드 | 맵 ID | 전경 이미지 | 자료 수 |
 |---|---|---|---:|
@@ -17,7 +17,7 @@
 | [뿌리 오솔길](root-trail/README.md) | `root-trail` | [전경](root-trail/root-trail-v1.png) | 1 |
 | [새벽 전망대](dawn-overlook/README.md) | `dawn-overlook` | [전경](dawn-overlook/dawn-overlook-v1.png) | 1 |
 | [식은 잿길](cinder-path/README.md) | `cinder-path` | [전경](cinder-path/cinder-path-v1.png) | 1 |
-| [안개 호수](mist-lake/README.md) | `mist-lake` | [전경](mist-lake/mist-lake-v1.png) | 1 |
+| [안개 호수](mist-lake/README.md) | `mist-lake` | [전경](mist-lake/mist-lake-v1.png) | 2 |
 | [옛 경계문터](old-boundary-gate/README.md) | `old-boundary-gate` | [전경](old-boundary-gate/old-boundary-gate-v1.png) | 1 |
 | [은빛 습지](silver-marsh/README.md) | `silver-marsh` | [전경](silver-marsh/silver-marsh-v1.png) | 1 |
 | [이끼 공터](moss-clearing/README.md) | `moss-clearing` | [전경](moss-clearing/moss-clearing-v1.png) | 1 |
