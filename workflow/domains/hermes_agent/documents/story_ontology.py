@@ -1,6 +1,5 @@
 """현행 등록부와 원고에서 판본이 있는 장면 근거를 구성한다."""
 from hashlib import sha256
-from pathlib import Path
 import re
 
 from .documents import UniqueDocumentLoader, resolve_document_path
