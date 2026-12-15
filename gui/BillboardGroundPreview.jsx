@@ -16,7 +16,11 @@ async function loadImage(url){
 }
 
 export default function BillboardGroundPreview({source,edits,invalidInputs=false,onFit}){
-  const [fitNotice,setFitNotice]=useState("");
+  const [fitNotice,setFitNotice]=useState(null);
+  useEffect(()=>{
+    if(fitNotice?.scales && Object.entries(fitNotice.scales).some(([key,value])=>
+      Number(edits[key] ?? source.properties[key])!==value))setFitNotice(null);
+  },[edits,source,fitNotice]);
   const canvas=useRef(null),status=useRef(null),retryButton=useRef(null),[assets,setAssets]=useState(null),[error,setError]=useState(""),[warning,setWarning]=useState(""),[retry,setRetry]=useState(0);
   const [zoom,setZoom]=useState(2),[blocking,setBlocking]=useState(true),[guides,setGuides]=useState(true);
   const [character,setCharacter]=useState(true),[summary,setSummary]=useState("");
@@ -73,6 +77,7 @@ export default function BillboardGroundPreview({source,edits,invalidInputs=false
     }catch(problem){canvas.current.width=0;setSummary(problem.message);}
   },[source,edits,assets,zoom,blocking,guides,tileOverlay,invalidInputs]);
   return <><fieldset hidden={invalidInputs} className="billboard-ground-preview"><legend>빌보드 배치 미리보기</legend>
+    <canvas ref={canvas} hidden={!assets} aria-label="빌보드 점유와 그림자" style={{maxWidth:"100%"}}/>
     <div className="ui-control-panel billboard-preview-controls">
     <label>확대 배율 {zoom}배<input type="range" min=".5" max="4" step=".5" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/></label>
       <div className="ui-option-grid" role="group" aria-label="빌보드 표시 옵션">
@@ -86,12 +91,11 @@ export default function BillboardGroundPreview({source,edits,invalidInputs=false
       try {
         const scales=fitBillboardShadow(assets.image,{...source.properties,...edits},source.initial ? 2 : source.properties.shadowSizeVersion);
         onFit(scales);
-        setFitNotice("그림자 크기를 맞췄습니다. 가로 "+scales.shadowScaleX+"배 · 세로 "+scales.shadowScaleY+"배");
-      } catch(problem){setFitNotice(requestErrorMessage(problem));}
+        setFitNotice({scales,message:"그림자 크기를 맞췄습니다. 가로 "+scales.shadowScaleX+"배 · 세로 "+scales.shadowScaleY+"배"});
+      } catch(problem){setFitNotice({message:requestErrorMessage(problem)});}
     }}>그림자 크기 자동 맞춤</button>
     {source.hasFrames && <p>프레임 시트는 그림자 크기를 수동으로 조정하세요.</p>}
-    {fitNotice && <p role="status">{fitNotice}</p>}
-    <canvas ref={canvas} hidden={!assets} aria-label="빌보드 점유와 그림자" style={{maxWidth:"100%"}}/>
+    {fitNotice && <p role="status">{fitNotice.message}</p>}
     <p ref={status} tabIndex={-1} role="status">{error || (assets?summary:"원본과 렌더러를 불러오는 중…")}</p>
     {characterLoading && <p role="status">캐릭터 기준 이미지를 불러오는 중입니다.</p>}
     {warning && <p role="status">{warning}</p>}

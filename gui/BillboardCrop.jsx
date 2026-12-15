@@ -1,3 +1,4 @@
+import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
@@ -63,7 +64,7 @@ export default function BillboardCrop({source,busy,setBusy,onSaved}){
     finally{clearTimeout(timeout);if(saveRequest.current===controller){saveRequest.current=null;saving.current=false;setReview(null);setBusy(false);}}
   }
   const result=review?.result;
-  return <details className="billboard-crop"><summary>원본 투명 여백 크롭{[busy && "처리 중",invalidThreshold ? "입력 확인 필요" : (message || saveWarning) && "확인 필요",review && "범위 확인 완료"].filter(Boolean).map(item=>" · "+item)}</summary>{busy && <p id={busyHelpId} role="status">빌보드 요청이 끝날 때까지 기다리세요.</p>}<fieldset disabled={busy} aria-describedby={busy ? busyHelpId : undefined}>
+  return <GeneratorSectionCard className="billboard-crop" title={<>원본 투명 여백 크롭{[busy && "처리 중",invalidThreshold ? "입력 확인 필요" : (message || saveWarning) && "확인 필요",review && "범위 확인 완료"].filter(Boolean).map(item=>" · "+item)}</>}>{busy && <p id={busyHelpId} role="status">빌보드 요청이 끝날 때까지 기다리세요.</p>}<fieldset disabled={busy} aria-describedby={busy ? busyHelpId : undefined}>
     <div className="billboard-crop-controls">
     <div><label>알파 기준<input type="number" required min="0" max="254" step="1" value={threshold} aria-invalid={invalidThreshold || undefined} aria-describedby={[thresholdHelpId,invalidThreshold && thresholdErrorId].filter(Boolean).join(" ")} onChange={e=>{setThreshold(e.target.value);setReview(null);}}/></label>{invalidThreshold && <small id={thresholdErrorId}>0~254 사이의 정수를 입력하세요.</small>}</div>
     <button type="button" onClick={event=>{restoreFocus.current=document.activeElement===event.currentTarget;preview(true);}}>기준 자동 추천</button><ActionButton buttonRef={rangeButton} reasons={[invalidThreshold && "알파 기준을 0~254의 정수로 수정하세요."]} onClick={event=>{restoreFocus.current=document.activeElement===event.currentTarget;preview(false);}}>크롭 범위 확인</ActionButton>
@@ -81,5 +82,5 @@ export default function BillboardCrop({source,busy,setBusy,onSaved}){
       <ActionButton reasons={[!result.changed && "제거할 여백이 없어 저장할 필요가 없습니다."]} onClick={event=>{restoreFocus.current=document.activeElement===event.currentTarget;save();}}>확인한 크롭 저장</ActionButton><button type="button" onClick={event=>{if(document.activeElement===event.currentTarget && !rangeButton.current?.disabled)rangeButton.current?.focus();setReview(null);}}>크롭 취소</button>
     </section>}
     {message && <p ref={messageRef} tabIndex={-1} role="alert">{message}</p>}
-  </fieldset></details>;
+  </fieldset></GeneratorSectionCard>;
 }

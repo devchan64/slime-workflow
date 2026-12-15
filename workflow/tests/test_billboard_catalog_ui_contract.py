@@ -18,7 +18,13 @@ class BillboardCatalogUiContractTests(unittest.TestCase):
             script="""const React=require('react'),server=require('react-dom/server'),assert=require('node:assert/strict'),Gallery=require(process.argv[1]).default;
             const items=Array.from({length:10},(_,i)=>({id:'asset-'+i,label:'에셋 '+i,description:'식생'}));
             const html=server.renderToStaticMarkup(React.createElement(Gallery,{items,selected:'asset-0',label:'빌보드',imageUrl:item=>'/image/'+item.id,onSelect:()=>{},external:{disabledItem:item=>item.id!=='asset-0',disabledReasonId:'locked',emptyMessage:'없음'}}));
-            assert.equal((html.match(/aria-pressed=/g)||[]).length,10);assert.match(html,/aria-pressed="true"/);assert.match(html,/aria-describedby="locked"/);assert.match(html,/식생/);assert.doesNotMatch(html,/type="search"|페이지 이동/);"""
+            assert.equal((html.match(/aria-pressed=/g)||[]).length,10);assert.match(html,/aria-pressed="true"/);assert.match(html,/aria-describedby="locked"/);assert.match(html,/식생/);assert.doesNotMatch(html,/type="search"|페이지 이동/);
+            const detail=server.renderToStaticMarkup(React.createElement(Gallery,{items,selected:'asset-0',label:'빌보드',imageUrl:item=>'/image/'+item.id,onSelect:()=>{},showDetail:true,external:{detailId:'billboard-detail'}}));
+            assert.equal((detail.match(/<article/g)||[]).length,10);
+            assert.equal((detail.match(/빌보드 ID 복사 · /g)||[]).length,10);
+            assert.equal((detail.match(/상세 열림/g)||[]).length,1);
+            assert.match(detail,/aria-controls="billboard-detail"/);
+            assert.match(detail,/aria-label="에셋 0 asset-0 상세 보기"/);"""
             subprocess.run(['node','-e',script,str(bundle)],cwd=gui,check=True,capture_output=True,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
 
     def test_observed_pages_are_accepted_by_ui(self):

@@ -1,3 +1,4 @@
+import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {RecordGallery} from "./GalleryCard.jsx";
@@ -76,7 +77,7 @@ export default function BillboardLifecycle({texture,onComplete,onInteractionChan
     try{onComplete(texture+(retiring?" 폐기 완료":" 원본 축소 완료"),{retired:retiring});}
     catch{setMessage("처리는 완료됐지만 목록 갱신을 확인하지 못했습니다. 에셋 목록을 새로고침하세요.");}
   }
-  return <details ref={details} onToggle={event=>{if(!event.currentTarget.open)restoreFocus.current=false;}}><summary>원본 해상도와 에셋 폐기</summary><fieldset disabled={busy} aria-describedby={busy ? busyId : undefined}><legend className="generator-visually-hidden">원본 해상도와 에셋 폐기 검토</legend>
+  return <GeneratorSectionCard cardRef={details} onOpenChange={open=>{if(!open)restoreFocus.current=false;}} title="원본 해상도와 에셋 폐기"><fieldset disabled={busy} aria-describedby={busy ? busyId : undefined}><legend className="generator-visually-hidden">원본 해상도와 에셋 폐기 검토</legend>
     <label>원본 긴 변 (px)<select value={size} onChange={e=>{setSize(Number(e.target.value));setPlan(null);}}>
       {[128,256,384,512].map(v=><option key={v}>{v}</option>)}</select></label>
     <button type="button" onClick={()=>prepare("resize")}>축소 내용 확인</button><button type="button" onClick={()=>prepare("retire")}>폐기 영향 조회</button>
@@ -89,5 +90,5 @@ export default function BillboardLifecycle({texture,onComplete,onInteractionChan
       <button type="button" onClick={confirm}>{plan.kind==="retire"?"확인한 에셋 폐기":"원본 축소 저장"}</button>
       <button type="button" onClick={event=>{const focused=event.currentTarget;setPlan(null);requestAnimationFrame(()=>{if(details.current?.open && (document.activeElement===document.body || document.activeElement===focused) && origin.current?.isConnected)origin.current.focus();});}}>취소</button></section>}
     {message && <p ref={status} tabIndex={-1} role="alert">{message}</p>}
-  </fieldset></details>;
+  </fieldset></GeneratorSectionCard>;
 }

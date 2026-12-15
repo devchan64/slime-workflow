@@ -1,3 +1,4 @@
+import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import {billboardNumberInput} from "./billboardNumberInput.mjs";
 import BillboardHistory,{receiptLabel} from "./BillboardHistory.jsx";
 import BillboardGroundPreview from "./BillboardGroundPreview.jsx";
@@ -68,17 +69,27 @@ export function BillboardNumericField({property,tileAnchor,shadowVersion,label,v
   return <div><label>{label}<input type="number" {...limits} required={required} aria-invalid={error ? true : undefined} aria-describedby={error?.[0]} value={value ?? ""} onChange={event=>onChange(event.target.value)}/></label>{error && <span id={error[0]}>{error[1]}</span>}</div>;
 }
 
-export default function BillboardProperties({texture,onCrop,onDirtyChange=()=>{},onSaveUncertain=()=>{},onSaveResolved=()=>{}}){
+export default function BillboardProperties({texture,detailRef,onCrop,onDirtyChange=()=>{},onSaveUncertain=()=>{},onSaveResolved=()=>{}}){
   const [requestId,setRequestId]=useState(""),[historyRefresh,setHistoryRefresh]=useState(0);
   const [source,setSource]=useState(null),[edits,setEdits]=useState({}),[review,setReview]=useState(null);
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[saveWarning,setSaveWarning]=useState("");
   const readRequest=useRef(null),saving=useRef(null),reviewRef=useRef(null),reviewTrigger=useRef(null),saveButton=useRef(null),restoreSaveFocus=useRef(false),loadButton=useRef(null),restoreLoadFocus=useRef(false),restoreReviewFocus=useRef(false);
   const placementReasonId=useId(),reloadReasonId=useId(),busyReasonId=useId(),heightErrorId=useId(),columnsErrorId=useId(),rowsErrorId=useId(),shadowColumnErrorId=useId(),shadowRowErrorId=useId(),scaleXErrorId=useId(),scaleYErrorId=useId(),anchorXErrorId=useId(),anchorYErrorId=useId(),emptyErrorId=useId();
-  useEffect(()=>{if(review && (document.activeElement===reviewTrigger.current || document.activeElement===document.body))reviewRef.current?.focus({preventScroll:true});},[review]);
+  useEffect(()=>{
+    if(!review || (document.activeElement!==reviewTrigger.current && document.activeElement!==document.body))return;
+    reviewRef.current?.focus({preventScroll:true});
+    reviewRef.current?.scrollIntoView({block:"start"});
+  },[review]);
   useEffect(()=>{if(!busy && restoreLoadFocus.current){restoreLoadFocus.current=false;if(document.activeElement===document.body && loadButton.current && !loadButton.current.disabled)loadButton.current.focus({preventScroll:true});}},[busy,source,notice,edits]);
   useEffect(()=>{if(!busy && restoreReviewFocus.current){restoreReviewFocus.current=false;if(notice && document.activeElement===document.body && reviewTrigger.current?.isConnected && !reviewTrigger.current.disabled)reviewTrigger.current.focus({preventScroll:true});}},[busy,notice,review]);
   useEffect(()=>{if(!busy && restoreSaveFocus.current){restoreSaveFocus.current=false;if(review && document.activeElement===document.body && saveButton.current?.isConnected && !saveButton.current.disabled)saveButton.current.focus({preventScroll:true});}},[busy,review,notice,saveWarning]);
   useEffect(()=>()=>{const read=readRequest.current,save=saving.current;readRequest.current=null;saving.current=null;read?.abort();save?.abort();},[]);
+  // 카드가 바뀌면 상위 컴포넌트의 texture 키로 새 편집기가 열린다.
+  useEffect(()=>{void load();},[texture]);
+  useEffect(()=>{
+    const detail=detailRef?.current;
+    if(source && detail && document.activeElement===detail)detail.scrollIntoView({block:"start"});
+  },[source,detailRef]);
   async function read(command,payload){
     const controller=new AbortController();readRequest.current=controller;let timedOut=false;
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
@@ -170,26 +181,35 @@ export default function BillboardProperties({texture,onCrop,onDirtyChange=()=>{}
   const shadowVersion=source?.initial ? 2 : properties.shadowSizeVersion;
   const fieldError=key=>Object.hasOwn(edits,key) && String(edits[key]).trim()==="" ? [`${emptyErrorId}-${key}`,"값을 입력하세요."] : key==="displayHeight" && heightInvalid ? [heightErrorId,"0.005부터 1024까지 입력하세요. 소수 둘째 자리로 반올림됩니다."] : key==="groundFootprintColumns" && Object.hasOwn(edits,key) && invalidFootprint(edits[key]) ? [columnsErrorId,"1부터 8까지의 정수여야 합니다."] : key==="groundFootprintRows" && Object.hasOwn(edits,key) && invalidFootprint(edits[key]) ? [rowsErrorId,"1부터 8까지의 정수여야 합니다."] : key==="shadowOffsetColumn" && Object.hasOwn(edits,key) && invalidShadowOffset(edits[key]) ? [shadowColumnErrorId,"-4부터 4까지 입력하세요."] : key==="shadowOffsetRow" && Object.hasOwn(edits,key) && invalidShadowOffset(edits[key]) ? [shadowRowErrorId,"-4부터 4까지 입력하세요."] : ["shadowScaleX","shadowScaleY"].includes(key) && Object.hasOwn(edits,key) && invalidShadowScale(edits[key],key,shadowVersion) ? [key==="shadowScaleX" ? scaleXErrorId : scaleYErrorId,`${shadowScaleMinimum(key,shadowVersion)}부터 4까지 입력하세요.`] : ["anchorX","anchorY"].includes(key) && Object.hasOwn(edits,key) && invalidBillboardAnchor(edits[key],automaticPlacement) ? [key==="anchorX" ? anchorXErrorId : anchorYErrorId,automaticPlacement ? "-16부터 16까지 입력하세요." : "0부터 1까지 입력하세요."] : null;
   const invalidNumericEdits=Object.keys(edits).some(key=>fieldError(key));
-  return <section><div className="action-button"><button data-variant={source ? undefined : "primary"} ref={loadButton} type="button" disabled={busy || hasEdits} aria-describedby={[busy && busyReasonId,hasEdits && reloadReasonId].filter(Boolean).join(" ") || undefined} onClick={load}>{source?"공용 속성 다시 불러오기":"앵커·크기·그림자 수정"}</button></div>
+  return <section>
     {notice && <p role="status">{notice}</p>}
     {requestId && <button type="button" disabled={busy} onClick={checkReceipt}>저장 결과 다시 확인</button>}
-    <BillboardHistory texture={texture} labels={labels} refresh={historyRefresh}/>
     {busy && <p id={busyReasonId} role="status">빌보드 요청을 처리하고 있습니다. 완료될 때까지 기다리세요.</p>}
-    {hasEdits && <p id={reloadReasonId} role="status">변경 사항이 있습니다. 다시 불러오려면 편집을 취소하거나 저장하세요. <button type="button" disabled={busy} onClick={event=>{restoreLoadFocus.current=document.activeElement===event.currentTarget;setEdits({});onDirtyChange(false);setReview(null);setNotice("");}}>편집 취소</button></p>}
-    {source && <form className="billboard-properties-form" onSubmit={preview}><fieldset disabled={busy} aria-describedby={busy ? busyReasonId : undefined}><legend>빌보드 공용 속성</legend>
+    {source && <form className="billboard-properties-form" onSubmit={preview}><fieldset disabled={busy} aria-describedby={busy ? busyReasonId : undefined}><legend>빌보드 편집</legend>
       {source.initial && <p>최초 설정 초안 · 기본 점유 1×1, 표시 높이 128px입니다. 원본을 확인한 뒤 검토하세요.</p>}
-      <p>앵커·높이·그림자 이동은 소수 둘째 자리로 반올림됩니다. {shadowVersion===2 ? "그림자 배율은 소수 여섯째 자리로 반올림됩니다." : "그림자 배율도 소수 둘째 자리로 반올림됩니다."}</p>
-      <div className="billboard-properties-grid">{Object.keys(labels).filter(key=>!key.startsWith("billboard")).map(key=><BillboardNumericField key={key} property={key} tileAnchor={automaticPlacement} shadowVersion={shadowVersion} label={labels[key]} value={properties[key]} required={key in edits} error={fieldError(key)} onChange={value=>edit(key,value)}/>)}
+      <div className="billboard-edit-layout">
+        <BillboardGroundPreview source={source} edits={edits} invalidInputs={invalidNumericEdits} onFit={editFields}/>
+        <div className="billboard-properties-grid">{Object.keys(labels).filter(key=>!key.startsWith("billboard")).map(key=><BillboardNumericField key={key} property={key} tileAnchor={automaticPlacement} shadowVersion={shadowVersion} label={labels[key]} value={properties[key]} required={key in edits} error={fieldError(key)} onChange={value=>edit(key,value)}/>)}
       <label>배치 기준<select disabled={automaticPlacement} aria-describedby={automaticPlacement ? placementReasonId : undefined} value={automaticPlacement?(Number(properties.anchorY)<0.5?"top":"bottom"):(properties.billboardPlacementAnchor ?? "")} onChange={e=>edit("billboardPlacementAnchor",e.target.value)}>
         <option value="" disabled>미지정</option><option value="top">위쪽</option><option value="bottom">아래쪽</option></select></label>
       {automaticPlacement && <p id={placementReasonId}>현재 앵커 설정에 따라 배치 기준이 자동으로 결정됩니다.</p>}
       <label className="billboard-checkbox"><input type="checkbox" checked={properties.billboardBlocksMovement ?? false} onChange={e=>edit("billboardBlocksMovement",e.target.checked)}/>통행 차단</label></div>
+      </div>
       {saveWarning && <p role="alert">{saveWarning}</p>}
+      {hasEdits && <p id={reloadReasonId} role="status">변경 사항이 있습니다. 다시 불러오려면 편집을 취소하거나 저장하세요. <button type="button" disabled={busy} onClick={event=>{restoreLoadFocus.current=document.activeElement===event.currentTarget;setEdits({});onDirtyChange(false);setReview(null);setNotice("");}}>편집 취소</button></p>}
       <ActionButton variant="primary" type="submit" reasons={[!source.initial && !hasEdits && "변경한 속성이 없습니다.",invalidNumericEdits && "숫자 속성의 입력을 확인하세요."]}>속성 변경 검토</ActionButton>
-      {review && <section ref={reviewRef} tabIndex={-1} className="ui-focus-target" aria-label="빌보드 속성 변경 확인"><BillboardReviewSummary result={review.result}/>
-        <button ref={saveButton} type="button" disabled={Boolean(saveWarning)} onClick={save}>검토한 속성 저장</button><button type="button" onClick={()=>{const focused=document.activeElement;setReview(null);requestAnimationFrame(()=>{if((document.activeElement===document.body || document.activeElement===focused) && reviewTrigger.current?.isConnected)reviewTrigger.current.focus();});}}>취소</button></section>}
-      <BillboardGroundPreview source={source} edits={edits} invalidInputs={invalidNumericEdits} onFit={editFields}/>
+      {review && <section ref={reviewRef} tabIndex={-1} className="ui-focus-target" aria-label="빌보드 속성 변경 확인">
+        <div className="billboard-review-results" role="region" aria-label="변경 전후와 맵 검토 결과" tabIndex={0}>
+          <BillboardReviewSummary result={review.result}/>
+        </div>
+        <button ref={saveButton} type="button" disabled={Boolean(saveWarning)} onClick={save}>검토한 속성 저장</button><button type="button" onClick={()=>{const focused=document.activeElement;setReview(null);requestAnimationFrame(()=>{if((document.activeElement===document.body || document.activeElement===focused) && reviewTrigger.current?.isConnected)reviewTrigger.current.focus();});}}>검토 닫기</button></section>}
     </fieldset></form>}
+    {(!busy || source) && <div className="action-button"><button data-variant={source ? undefined : "primary"} ref={loadButton} type="button" disabled={busy || hasEdits} aria-describedby={[busy && busyReasonId,hasEdits && reloadReasonId].filter(Boolean).join(" ") || undefined} onClick={load}>공용 속성 다시 불러오기</button></div>}
+    {source && <GeneratorSectionCard title="배치·크기·그림자 설명">
+      <p>점유는 타일 수, 표시 높이는 픽셀 단위입니다. 앵커는 {automaticPlacement ? "타일 교차점 기준" : "이미지 안의 0~1 좌표"}입니다. 그림자 이동은 타일 단위이며 자동 맞춤은 위치를 유지하고 배율만 조정합니다.</p>
+      <p>앵커·높이·그림자 이동은 소수 둘째 자리로 반올림됩니다. {shadowVersion===2 ? "그림자 배율은 소수 여섯째 자리로 반올림됩니다." : "그림자 배율도 소수 둘째 자리로 반올림됩니다."}</p>
+    </GeneratorSectionCard>}
+    <BillboardHistory texture={texture} labels={labels} refresh={historyRefresh}/>
     {source && !source.initial && !hasEdits && <BillboardCrop key={source.revision} source={source} busy={busy} setBusy={setBusy}
       onSaved={({restoreFocus}={})=>{restoreLoadFocus.current=Boolean(restoreFocus);setSource(null);setReview(null);setNotice("원본 크롭 저장 완료");onCrop();}}/>}
   </section>;

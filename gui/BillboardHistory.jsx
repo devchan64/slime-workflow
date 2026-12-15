@@ -1,3 +1,4 @@
+import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import {GalleryList, GalleryListItem} from "./GalleryCard.jsx";
 import React,{useEffect,useState} from "react";
 import {managementCommand} from "./managementCommand.js";
@@ -28,7 +29,7 @@ export default function BillboardHistory({texture,labels,refresh}){
       .finally(()=>clearTimeout(timer));
     return ()=>{active=false;clearTimeout(timer);controller.abort();};
   },[texture,open,refresh,attempt]);
-  return <details onToggle={event=>setOpen(event.currentTarget.open)}><summary>속성 수정 이력</summary>
+  return <GeneratorSectionCard onOpenChange={setOpen} title="속성 수정 이력">
     <button type="button" onClick={()=>setAttempt(n=>n+1)}>이력 다시 조회</button>
     {status && <p role="status">{status}</p>}
     <GalleryList>{items.map(item=><GalleryListItem key={item.request_id}>
@@ -36,5 +37,5 @@ export default function BillboardHistory({texture,labels,refresh}){
       <div>접수 <code>{item.request_id}</code></div>
       {item.change ? <ul>{Object.entries(item.change.after).filter(([key,value])=>value!==item.change.before[key]).map(([key,value])=><li key={key}>{labels[key] || key} · {String(item.change.before[key] ?? "미지정")} → {String(value)}</li>)}</ul> : <p>이 접수에는 변경 전후 값이 기록되지 않았습니다.</p>}
     </GalleryListItem>)}</GalleryList>
-  </details>;
+  </GeneratorSectionCard>;
 }

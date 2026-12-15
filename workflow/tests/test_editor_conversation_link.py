@@ -37,8 +37,12 @@ class EditorConversationLinkTest(unittest.TestCase):
               global.location={search:'?session=abc'};
               const Catalog=require(process.argv[1]).default;
               const render=props=>server.renderToStaticMarkup(React.createElement(Catalog,props));
-              assert.match(render({}),/헤르메스 대화 새 탭에서 열기/);
-              assert.doesNotMatch(render({choose:()=>{}}),/헤르메스 대화 새 탭에서 열기/);
+              const page=render({});
+              assert.match(page,/헤르메스 대화 새 탭에서 열기/);
+              assert.match(page,/공용 빌보드 에셋 관리.*생성기 변경 기록.*사용설명.*등록 전 빌보드 후보 검수/s);
+              assert.doesNotMatch(page,/<details[^>]* open/);
+              assert.match(page,/검색 초기화.*페이지 크기.*12개.*24개.*48개/s);
+              assert.doesNotMatch(render({choose:()=>{}}),/헤르메스 대화 새 탭에서 열기|생성기 변경 기록|사용설명/);
             """
             subprocess.run(['node', '-e', script, str(bundle)], cwd=gui, check=True, capture_output=True,
                            env={**os.environ, 'NODE_PATH': str(gui / 'node_modules')})

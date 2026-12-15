@@ -1,10 +1,22 @@
 import React, {useEffect,useId,useRef,useState} from "react";
+import Markdown from "react-markdown";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import {requestErrorMessage} from "./requestError.mjs";
 import {untilAborted} from "./managementCommand.js";
 import {validChangelogPage} from "./changelogPage.mjs";
 
-export default function GeneratorChangelog({generator,card=false,title="생성기 변경 기록"}) {
+function ChangelogContent({text,formatted}){
+  const source=<pre tabIndex={0} aria-label="변경 기록 원문">{text}</pre>;
+  if(!formatted)return <pre tabIndex={0} aria-label="변경 기록 내용">{text}</pre>;
+  return <>
+    <div className="assistant-markdown" aria-label="변경 기록 내용">
+      <Markdown skipHtml components={{h1:"h3",h2:"h4"}}>{text}</Markdown>
+    </div>
+    <details><summary>변경 기록 원문 보기</summary>{source}</details>
+  </>;
+}
+
+export default function GeneratorChangelog({generator,card=false,formatted=false,title="생성기 변경 기록"}) {
   const paginationHelpId=useId();
   const [open,setOpen]=useState(false);
   const [position,setPosition]=useState({generator,index:0});
@@ -61,7 +73,7 @@ export default function GeneratorChangelog({generator,card=false,title="생성�
         <button type="button" disabled={loading || !visiblePage || visiblePage.index+1>=visiblePage.count} aria-describedby={paginationHelp && (loading || !visiblePage || visiblePage.index+1>=visiblePage.count) ? paginationHelpId : undefined} onClick={event=>navigate(visiblePage.index+1,event)}>다음 페이지</button>
         <button ref={refreshRef} type="button" aria-disabled={loading} onClick={refresh}>{loading ? "조회 중…" : visibleError ? "변경 기록 다시 조회" : "새로고침"}</button>
       </div>
-      {visiblePage && <><p role="status">{visiblePage.date || "날짜 없음"} · {visiblePage.index+1} / {visiblePage.count}</p>{visiblePage.content.trim() ? <pre tabIndex={0} aria-label="변경 기록 내용">{visiblePage.content}</pre> : <p role="status">등록된 변경 기록 내용이 없습니다.</p>}</>}
+      {visiblePage && <><p role="status">{visiblePage.date || "날짜 없음"} · {visiblePage.index+1} / {visiblePage.count}</p>{visiblePage.content.trim() ? <ChangelogContent key={visiblePage.index} text={visiblePage.content} formatted={formatted}/> : <p role="status">등록된 변경 기록 내용이 없습니다.</p>}</>}
     </>;
   if(card)return <GeneratorSectionCard title={title} summary="업데이트 내역" className="generator-changelog" onOpenChange={setOpen}>{open && content}</GeneratorSectionCard>;
   return <details className="generator-changelog" onToggle={event=>setOpen(event.currentTarget.open)}><summary>{title}</summary>{open && content}</details>;

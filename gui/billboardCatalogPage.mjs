@@ -14,3 +14,23 @@ export function validBillboardCatalogPage(result,request) {
 export function billboardCategoryLabel(categories,category) {
   return Object.hasOwn(categories,category) ? categories[category] : "분류 확인 불가";
 }
+
+// 서버는 요청당 최대 30종이다. 48개 보기는 같은 원본의 두 구간을 모두 검증한 후 표시한다.
+export async function readBillboardPage(request,fetchPage){
+  const part={...request,limit:Math.min(request.limit,24)};
+  const first=await fetchPage(part);
+  const invalid="빌보드 목록 응답 형식을 확인할 수 없습니다.";
+  if(!validBillboardCatalogPage(first,part))throw new Error(invalid);
+  if(request.limit===part.limit)return first;
+  let result={...first,limit:request.limit};
+  if(first.next_offset!=null){
+    const next={...part,offset:first.next_offset};
+    const second=await fetchPage(next);
+    if(!validBillboardCatalogPage(second,next))throw new Error(invalid);
+    if(first.total!==second.total || first.storage!==second.storage || first.revision!==second.revision)
+      throw new Error("조회 중 빌보드 목록이 변경됐습니다. 다시 검색하세요.");
+    result={...result,items:[...first.items,...second.items],next_offset:second.next_offset};
+  }
+  if(!validBillboardCatalogPage(result,request))throw new Error(invalid);
+  return result;
+}

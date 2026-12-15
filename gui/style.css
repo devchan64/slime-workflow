@@ -496,12 +496,31 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .keyframe-catalog-pagination {display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
 .keyframe-placement-form {display:block;width:100%;min-width:0;max-width:none;margin:.75rem 0;padding:0}
 .keyframe-placement-form > fieldset {min-width:0;max-width:100%}
-.billboard-standalone {width:min(100% - 2rem,80rem);margin:1.5rem auto}
+.gallery-card-preview > .gallery-preview-button {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;width:100%;min-width:0;text-align:left;padding:0;background:transparent;border:0;overflow-wrap:anywhere}
+.gallery-card-preview:has(.gallery-preview-button) {padding:.65rem}
+.billboard-catalog .gallery-toolbar {width:100%}
+.billboard-catalog .flux-guides-list > .ui-gallery-card {align-self:stretch;display:grid;grid-template-rows:1fr auto}
+.billboard-standalone > .conversation-return-link {display:inline-flex;align-items:center;min-height:var(--control-height);margin-bottom:.5rem;color:var(--accent-light)}
+.billboard-standalone :is(.generator-changelog,.generator-usage) :is(.assistant-markdown,pre) {cursor:text;overflow-wrap:anywhere}
+.billboard-standalone .generator-changelog .assistant-markdown :is(h3,h4) {margin:.75rem 0 .5rem}
+.billboard-review-results {max-height:60vh;overflow:auto;overflow-wrap:anywhere;margin-bottom:.75rem}
+.billboard-review-results + button {margin-inline-end:.5rem}
+.billboard-properties-form {container-type:inline-size}
+.billboard-edit-layout {display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:start}
+@container (min-width:49rem) {
+  .billboard-edit-layout {grid-template-columns:minmax(0,1fr) minmax(27rem,1.2fr)}
+}
+.billboard-catalog label:has(> input[type=file]) {display:grid;gap:.5rem;min-width:0}
+.billboard-catalog input[type=file] {max-width:100%;min-width:0;box-sizing:border-box}
+.billboard-preview-controls .ui-option-grid > label {padding-inline-end:.5rem}
+.billboard-ground-preview canvas {margin-bottom:.75rem}
+.billboard-edit-layout .billboard-properties-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+.billboard-catalog fieldset {min-inline-size:0}
+.billboard-standalone {width:min(100% - 2rem,56rem);margin:1.5rem auto}
 .billboard-catalog > h3,.billboard-catalog .billboard-section-heading {font-size:var(--ui-font-section);line-height:1.3}
 .billboard-properties-form legend {font-size:var(--ui-font-section);line-height:1.35}
-.billboard-standalone > h1 {font-size:var(--ui-font-page);line-height:1.25;margin:0 0 .8rem}
+.billboard-standalone > .generator-page-identity > h1 {font-size:var(--ui-font-page);line-height:1.25;margin:0 0 .8rem}
 .billboard-catalog > .billboard-search {width:100%;max-width:none;margin:.8rem 0;padding:0;display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
-.billboard-search label {display:grid;gap:.35rem;min-width:0;flex:1 1 12rem}
 .billboard-search :is(input,select) {width:100%;min-width:0;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem}
 .sprite-editor-page.generator-page-common {
   --generator-section-gap:1.25rem;
@@ -869,6 +888,7 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .job-status[data-state="running"]::before {background:var(--state-info)}
 .job-status[data-state="queued"]::before {background:var(--state-warning)}
 .job-status[data-quality="error"]::before, .job-status[data-state="failed"]::before {background:var(--state-danger)}
+.flux-guides-list > .ui-gallery-card:has([aria-pressed=true]) .gallery-card-preview:has(.gallery-preview-button),
 :is(.gallery-card-preview,.generator-history-select)[aria-pressed="true"] {background:#24333a;outline:none;box-shadow:inset 3px 0 #99c8ff}
 :is(.gallery-card-preview,.generator-history-select):focus-visible {outline:2px solid var(--accent);outline-offset:-3px}
 .generator-history-selection {padding:.85rem;border-top:1px solid var(--line)}
@@ -1027,7 +1047,7 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .billboard-ground-preview p {margin:.5rem 0 0}
 
 .billboard-crop {margin-top:1rem}
-.billboard-crop > fieldset {max-width:44rem;margin-top:.5rem;padding:1rem;border:1px solid var(--line);border-radius:.5rem}
+.billboard-crop > .generator-section-card-body > fieldset {max-width:44rem;margin-top:.5rem;padding:1rem;border:1px solid var(--line);border-radius:.5rem}
 .billboard-crop-controls {display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
 .billboard-crop-controls label {display:grid;gap:.35rem}
 .billboard-crop-controls input {width:7rem}

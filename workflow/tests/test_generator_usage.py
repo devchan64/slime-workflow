@@ -11,6 +11,12 @@ class GeneratorUsageTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             read_generator_usage("../kimodo")
 
+    def test_billboard_editor_uses_its_own_manual(self):
+        manual = read_generator_usage("asset-editor")
+        self.assertEqual(manual, (Path(__file__).resolve().parents[2] / "generators/asset-editor/README.md").read_text(encoding="utf-8"))
+        for action in ("상세 보기", "검토 닫기", "저장 결과 다시 확인", "폐기 영향 조회"):
+            self.assertIn(action, manual)
+
     def test_missing_document_is_reported(self):
         with patch.dict(GENERATOR_USAGE_PATHS, {"kimodo": Path("/nonexistent/README.md")}):
             with self.assertRaisesRegex(OSError, "사용설명을 읽을 수 없습니다"):

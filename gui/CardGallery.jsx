@@ -53,11 +53,18 @@ export default function CardGallery({items, selected, onSelect, imageUrl, matche
     const src=imageUrl(item),blocked=disabled || Boolean(external?.disabledItem?.(item));
     const actionProps={type:"button",disabled:blocked,"aria-describedby":blocked ? (external?.disabledReasonId || (disabledReason ? disabledId : undefined)) : undefined,
       "aria-pressed":selected===item.id,onClick:event=>onSelect(item.id,event,item)};
-    const caption=<span className="gallery-card-caption"><strong>{item.label}</strong>{!showDetail && item.label!==item.id && <small>{item.id}</small>}{item.description && <small>{item.description}</small>}</span>;
+    const target=external?.detailId;
+    const open=selected===item.id;
+    const caption=<span className="gallery-card-caption"><strong>{item.label}</strong>{!showDetail && item.label!==item.id && <small>{item.id}</small>}{item.description && <small>{item.description}</small>}{target && open && <strong>상세 열림</strong>}</span>;
     const preview=<>{failed[item.id] ? <span>미리보기 없음</span> : <GalleryThumbnail key={src+':'+(imageRevisions[item.id] || 0)} src={imageRevisions[item.id] ? imageRetryUrl(src,imageRevisions[item.id]) : src} onFailure={()=>setFailed(value=>({...value,[item.id]:true}))}/>}{caption}</>;
     if(!showDetail)return <button key={item.id} {...actionProps}>{preview}</button>;
-    return <GalleryCard key={item.id} id={item.id} identifierLabel={label+" ID"} aria-label={item.label} preview={preview}
-      action={<GalleryDetailButton {...actionProps} itemName={item.label}/>}/>;
+    const linkedPreview=target ? <button type="button" className="gallery-preview-button" tabIndex={-1}
+      disabled={blocked} aria-describedby={actionProps["aria-describedby"]} onClick={actionProps.onClick}>
+      {preview}
+    </button> : preview;
+    return <GalleryCard key={item.id} id={item.id} identifierLabel={label+" ID"} aria-label={item.label} preview={linkedPreview}
+      action={<GalleryDetailButton {...actionProps} itemName={target ? item.label+" "+item.id : item.label}
+        aria-controls={open ? target : undefined}/>}/>;
   })}</GalleryLayout>;
   if(external)return <section className="card-gallery" aria-label={label+" 카드 갤러리"}>{!items.length && <p>{external.emptyMessage}</p>}{failures}{cards}</section>;
   const pagination=<GalleryPagination navRef={pagesRef} label={label+" 페이지 이동"} className="flux-guides-pages" hintId={hintId}

@@ -1,3 +1,4 @@
+import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {readBillboardRegistration,confirmedBillboardRegistration} from "./readBillboardRegistration.mjs";
@@ -45,7 +46,7 @@ export default function BillboardRegistration({onSaved}){
     setMessage("등록 완료"+label);setReview(null);
     try{onSaved();}catch{setMessage("등록 완료"+label+" · 목록을 새로고침해 확인하세요.");}
   }
-  return <details ref={details} onToggle={event=>{if(!event.currentTarget.open)restoreFocus.current=false;}}><summary>신규 빌보드 등록</summary><fieldset disabled={busy} aria-describedby={busy ? busyId : undefined}><legend className="generator-visually-hidden">신규 빌보드 등록 검토</legend>
+  return <GeneratorSectionCard cardRef={details} onOpenChange={open=>{if(!open)restoreFocus.current=false;}} title="신규 빌보드 등록"><fieldset disabled={busy} aria-describedby={busy ? busyId : undefined}><legend className="generator-visually-hidden">신규 빌보드 등록 검토</legend>
     <label>등록 요청 JSON<input type="file" accept=".json,application/json" aria-describedby={helpId} onChange={e=>{
       setFile(e.target.files[0] || null);e.target.value="";setReview(null);setMessage("");setMessageError(false);
     }}/></label>
@@ -58,5 +59,5 @@ export default function BillboardRegistration({onSaved}){
       <details><summary>등록 내용</summary><pre>{JSON.stringify(review.asset,null,2)}</pre></details>
       <button ref={saveButton} type="button" onClick={save}>확인 후 신규 등록</button><button type="button" onClick={event=>{const focused=event.currentTarget;setReview(null);requestAnimationFrame(()=>{if(details.current?.open && (document.activeElement===document.body || document.activeElement===focused))previewButton.current?.focus();});}}>등록 취소</button></section>}
     {message && <p ref={status} tabIndex={-1} role={messageError ? "alert" : "status"}>{message}</p>}
-  </fieldset></details>;
+  </fieldset></GeneratorSectionCard>;
 }

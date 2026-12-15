@@ -117,3 +117,44 @@ test('원래 값으로 복구한 필드만 변경 목록에서 제거한다',()=
   context.edits={};context.edit('displayHeight','');assert.deepEqual({...updated},{displayHeight:''});assert.equal(dirty,true);
   context.edits={displayHeight:'85'};context.edit('displayHeight','84.12');assert.deepEqual({...updated},{});assert.equal(dirty,false);
 });
+
+test('선택한 빌보드만 자동 조회하고 이전 카드의 지연 응답을 무시한다',async()=>{
+  const code=readFileSync(new URL('../../gui/BillboardProperties.jsx',import.meta.url),'utf8');
+  const commands=readFileSync(new URL('../../gui/managementCommand.js',import.meta.url),'utf8');
+  const untilAborted=commands.slice(commands.indexOf('export async function untilAborted'),commands.indexOf('export async function managementCommand')).replace('export ','');
+  const start=code.indexOf('  useEffect(()=>()=>{const read=readRequest.current');
+  const end=code.indexOf('  function edit(',start);
+  assert.ok(start>=0 && end>start);
+  const loaded=[],errors=[];
+  function mount(texture){
+    let cleanup,resolve;
+    const context=vm.createContext({
+      AbortController,DOMException,setTimeout,clearTimeout,texture,detailRef:null,
+      document:{activeElement:{}},loadButton:{current:null},restoreLoadFocus:{},
+      readRequest:{},saving:{},busy:false,source:null,
+      useEffect(fn){const result=fn();if(result)cleanup=result;},
+      managementCommand(service,command,payload){
+        assert.equal(command,'hermes-billboard-load');
+        assert.equal(payload.texture,texture);
+        return new Promise(done=>{resolve=done;});
+      },
+      setBusy(){},setNotice(value){if(value)errors.push(value);},setReview(){},setEdits(){},
+      setSource(result){loaded.push(result.texture);},onDirtyChange(){},requestErrorMessage:e=>e.message
+    });
+    vm.runInContext(untilAborted+code.slice(start,end),context);
+    return {cleanup,reply:id=>resolve({texture:id,properties:{},revision:'v1'}),retry:()=>context.load()};
+  }
+  const old=mount('old');
+  old.cleanup();
+  const current=mount('current');
+  old.reply('old');
+  current.reply('mismatch');
+  await new Promise(done=>setImmediate(done));
+  assert.deepEqual(loaded,[]);
+  assert.match(errors[0],/선택한 에셋/);
+  const retry=current.retry();
+  current.reply('current');
+  await retry;
+  assert.deepEqual(loaded,['current']);
+  current.cleanup();
+});

@@ -6,6 +6,7 @@ import re
 
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
 GENERATOR_CHANGELOG_PATHS = {
+    'asset-editor': WORKFLOW_ROOT_DIRECTORY / 'generators/asset-editor/CHANGELOG.md',
     'sprite-sheet-editor': WORKFLOW_ROOT_DIRECTORY / 'docs/sprite-sheet-editor/CHANGELOG.md',
     'flux-expression-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/flux-expression/CHANGELOG.md',
     'mannequin-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/mannequin-generator/CHANGELOG.md',
