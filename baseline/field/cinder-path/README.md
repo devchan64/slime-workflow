@@ -3,3 +3,13 @@
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
 | [cinder-path-v1.png](cinder-path-v1.png) | 필드 전경 | `image.ui.world-map.cinder-path` | v1 | `9f65b0962440b4db22c4ab1332e4835bccceb8c001ff04d88bb1b05265fa0877` |
+| [cinder-path-cargo-v1.png](cinder-path-cargo-v1.png) | 지역 환경 참고 | `baseline.field.cinder-path.cargo` | v1 | `607e25bf6bc4897eebdb1790181032b85f82dd7892805a01380267c0ff7c7ba3` |
+
+## 지역 환경 참고 v1
+
+- 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 에셋은 아니다.
+- 출처: OpenAI 내장 이미지 생성 `exec-b5ca5588-95d7-4dc2-934b-8a635bf1e1b9.png`. `image.ui.world-map.cinder-path` v1 SHA-256 `9f65b0962440b4db22c4ab1332e4835bccceb8c001ff04d88bb1b05265fa0877` — 어두운 식은 암석·잿길·새싹과 색감. 참조 2: `image.backend.story.meadow-dewdrop-v1.webp` v1 SHA-256 `8d59a389d2e816c112744598f1bf5ddf0c938f6af4ab082d60d34f6d979a8850` — 가까운 전경과 뒤의 지역 맥락을 잇는 구도만 참고한다.
+- 근거: `slime-server-private/docs/design/world/cities/REGIONAL-LIFE.md`의 이미 식은 돌과 재가 운반 물품 표면에 남는 흔적; 불길·용암 피해나 뜨거운 지형은 추가하지 않는다. `slime-server-private/docs/design/world/battlefields/cinder-path-region-data.md`의 잿길·식은 바위·그을린 밑동·운반 짐·새싹. `slime-assets/assets/maps/field_tiles/cinder-path.yaml`에 재 지면·운반 짐·새싹이 있다. 실제 배치·이동은 맵 원본을 따른다.
+- 생성 지시: Use case: stylized-concept. Create a landscape environmental reference for Cinder Path, a fantasy game field. Image 1 is its field thumbnail: retain the cool dark rocks, gray ash path and tiny green shoot. Image 2 is another field's scene: use only its close foreground detail with the landscape visible behind, not its meadow, flowers or bright palette. In the foreground show a simple rope-bound transport bundle lightly dusted with gray ash beside a small green shoot and cooled dark stones; behind it a pale ash trail winds between dark rock outcrops. Everything is cold and still. Refined 2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify small details into clear grouped shapes while preserving subtle painted texture. Use gently softened shadow transitions, restrained highlights and material-appropriate texture. Keep silhouettes clear and readable. No people, animals, fire, lava, smoke, glow, buildings, text, grid or UI. Atmospheric reference, not a precise map or a heat-damage mechanic.
+- 검토: 식은 돌과 재가 묻은 묶음, 작은 새싹, 이어지는 잿길이 보이며 불·용암·연기·인물·문자는 없다. 짐의 내용과 정확한 위치는 생성된 해석이다.
+- 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.

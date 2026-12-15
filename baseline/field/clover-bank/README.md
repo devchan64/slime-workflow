@@ -3,3 +3,13 @@
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
 | [clover-bank-v1.png](clover-bank-v1.png) | 필드 전경 | `image.ui.world-map.clover-bank` | v1 | `3fb42273c077250bbc9f2e9f6077b807c8069356b8afcc879b1f79261e4a342a` |
+| [clover-bank-burrow-v1.png](clover-bank-burrow-v1.png) | 지역 환경 참고 | `baseline.field.clover-bank.burrow` | v1 | `992514a57154601510b83e0076bc15f61d65cd9a4050fde1bc6d070efaee7452` |
+
+## 지역 환경 참고 v1
+
+- 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 에셋은 아니다.
+- 출처: OpenAI 내장 이미지 생성 `exec-be376986-16f2-4863-8a4a-904a13390142.png`. `image.ui.world-map.clover-bank` v1 SHA-256 `3fb42273c077250bbc9f2e9f6077b807c8069356b8afcc879b1f79261e4a342a` — 토끼굴과 토끼풀·녹색 둔덕. 참조 2: `image.backend.story.meadow-dewdrop-v1.webp` v1 SHA-256 `8d59a389d2e816c112744598f1bf5ddf0c938f6af4ab082d60d34f6d979a8850` — 가까운 전경과 뒤의 환경을 잇는 구도만 참고한다.
+- 근거: `slime-server-private/docs/design/world/cities/REGIONAL-LIFE.md`의 밭과 둔덕 사이 사람과 토끼의 생활 범위가 겹치는 설정; 토끼 전멸을 농업의 정답으로 삼지 않는다. `slime-server-private/docs/design/world/battlefields/clover-bank-region-data.md`의 토끼굴·토끼풀·꽃길·밭 가장자리와 실제 가림 검수 필요. `slime-assets/assets/maps/field_tiles/clover-bank.yaml`의 토끼굴·토끼풀·낮은 울타리. 실제 배치·통행은 맵 원본을 따른다.
+- 생성 지시: Use case: stylized-concept. Create a landscape environmental reference for Clover Bank, a fantasy game field. Image 1 is its field thumbnail: retain the low green clover-covered mound and rabbit burrow entrance. Image 2 is another field's scene: use only its close foreground detail with the environment visible behind, not its meadow flowers, lake or buildings. Show a close patch of clover leaves and small white clover blossoms beside a modest rabbit burrow entrance in a grassy bank; beyond it a low simple field fence and cultivated field edge are visible. A quiet shared landscape, with no active farming. Refined 2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify small details into clear grouped shapes while preserving subtle painted texture. Use gently softened shadow transitions, restrained highlights and material-appropriate texture. Keep silhouettes clear and readable. No people, animals, tools, buildings, text, grid or UI. Atmospheric reference, not a precise map or a creature interaction mechanic.
+- 검토: 토끼풀과 굴 입구, 울타리와 밭 가장자리가 보이고 인물·동물·도구·문자는 없다. 굴의 크기와 울타리·밭의 정확한 관계는 생성된 해석이며 실제 점유·차단 판정은 맵을 따른다.
+- 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.

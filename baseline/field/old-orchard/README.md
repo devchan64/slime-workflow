@@ -3,3 +3,13 @@
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
 | [old-orchard-v1.png](old-orchard-v1.png) | 필드 전경 | `image.ui.world-map.old-orchard` | v1 | `3394e6e3c514f3aa904916fe09750b170556ff0bc0aa1f31d9460a32b624c923` |
+| [old-orchard-fallen-fruit-v1.png](old-orchard-fallen-fruit-v1.png) | 지역 환경 참고 | `baseline.field.old-orchard.fallen-fruit` | v1 | `aff2d2d9fa5c4f2bdc349cb4a9c58fc0942e1aac35c03c4036a5555b97041f0a` |
+
+## 지역 환경 참고 v1
+
+- 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 에셋은 아니다.
+- 출처: OpenAI 내장 이미지 생성 `exec-ba4bfc3d-8994-4c8f-9c33-9f3f59c382a1.png`. `image.ui.world-map.old-orchard` v1 SHA-256 `3394e6e3c514f3aa904916fe09750b170556ff0bc0aa1f31d9460a32b624c923` — 오래된 사과나무와 어린 나무·색감. 참조 2: `image.backend.story.meadow-dewdrop-v1.webp` v1 SHA-256 `8d59a389d2e816c112744598f1bf5ddf0c938f6af4ab082d60d34f6d979a8850` — 가까운 전경과 뒤의 장면을 잇는 구도만 참고한다.
+- 근거: `slime-server-private/docs/design/world/cities/REGIONAL-LIFE.md`의 주민이 일부 과수를 다시 돌보는 생활권, 비선공 생물과 낙과·낙엽 순환; 과일 채집은 현재 규칙에 없다. `slime-server-private/docs/design/world/battlefields/old-orchard-region-data.md`의 낙엽·이끼·길과 떨어진 사과 장식; `slime-assets/assets/maps/field_tiles/old-orchard.yaml`의 낙과·풀·덩굴. 실제 배치·이동은 맵 원본을 따른다.
+- 생성 지시: Use case: stylized-concept. Create a landscape environmental reference for Old Orchard, a fantasy game field. Image 1 is its field thumbnail: retain the old gnarled apple tree, young fruit tree, green grass and warm natural palette. Image 2 is another field's scene: use only its close foreground detail with the landscape visible behind. In the foreground show a few fallen apples among leaves and moss at the old tree's roots; behind them a modest dirt path continues through the orchard past a young tree. This is a quiet living landscape, not a harvest scene. Refined 2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify small details into clear grouped shapes while preserving subtle painted texture. Use gently softened shadow transitions, restrained highlights and material-appropriate texture. Keep silhouettes clear and readable. No people, animals, tools, buildings, text, grid or UI. Atmospheric reference, not a precise map or a collectible item prompt.
+- 검토: 오래된 사과나무 뿌리의 낙과와 낙엽·이끼, 어린 나무와 길이 보이며 인물·도구·건물·문자는 없다. 먼 배경의 수면처럼 보이는 부분과 시간대는 참조의 영향으로 보이는 해석으로 실제 지형 근거가 없다.
+- 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.

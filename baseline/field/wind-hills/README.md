@@ -3,3 +3,13 @@
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
 | [wind-hills-v1.png](wind-hills-v1.png) | 필드 전경 | `image.ui.world-map.wind-hills` | v1 | `5a5bed1bfc9cd3a7d9a60d9db59a71d6463eac4d24c1990a98df097a7628ec98` |
+| [wind-hills-road-v1.png](wind-hills-road-v1.png) | 지역 환경 참고 | `baseline.field.wind-hills.road` | v1 | `5a111fcfb589545dc19d2dfa6b84ddad8bbf482fb778024bf3607201dec30288` |
+
+## 지역 환경 참고 v1
+
+- 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 에셋은 아니다.
+- 출처: OpenAI 내장 이미지 생성 `exec-e931c84a-7798-4b91-b877-d347bf954e62.png`. `image.ui.world-map.wind-hills` v1 SHA-256 `5a5bed1bfc9cd3a7d9a60d9db59a71d6463eac4d24c1990a98df097a7628ec98` — 바람에 눕는 풀·석회암 능선과 색감. 참조 2: `image.backend.story.meadow-cart-tracks-v1.webp` v1 SHA-256 `6e2685a44e29ae84d558ecbef0ca184464a43313e0ecd1f378a82051bd92185f` — 가까운 길 장면의 구도와 표현 방식만 참고한다.
+- 근거: `slime-server-private/docs/design/world/cities/REGIONAL-LIFE.md`의 강한 바람과 운반인이 길을 고르는 능선, 날씨 피해는 추가하지 않는다는 제한. `slime-server-private/docs/design/world/battlefields/wind-hills-region-data.md`의 풀 구릉·흙길·석회암과 바람에 눕는 풀. `slime-assets/assets/maps/field_tiles/wind-hills.yaml`의 바람 풀·씨앗 풀·석회암 배치. 실제 배치·통행은 맵 원본을 따른다.
+- 생성 지시: Use case: stylized-concept. Create a landscape environmental reference for Wind Hills, a fantasy game field. Image 1 is its field thumbnail: use its wind-bent green grasses, pale limestone ridge and open rolling hills. Image 2 is another field's illustration: use only its traveler-height path composition and rendering approach, not its flowers, tree, lake or buildings. Show a broad earthen route curving through wind-swept grassy hills past a low limestone outcrop. Grasses lean consistently in the wind; distant background is only rolling land and sky. Refined 2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify small details into clear grouped shapes while preserving subtle painted texture. Use gently softened shadow transitions, restrained highlights and material-appropriate texture. Keep silhouettes clear and readable. No people, animals, water, buildings, text, grid or UI. Atmospheric reference, not a precise map or a gameplay weather effect.
+- 검토: 바람에 기운 풀과 돌 능선, 구불구불 이어지는 흙길이 보이며 인물·동물·물·건물·문자는 없다. 두 줄의 수레 자국은 참조를 따른 시각적 해석이며 구체적인 운송 사건이나 위치를 확정하지 않는다.
+- 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.
