@@ -23,7 +23,7 @@
 | [이끼 공터](moss-clearing/README.md) | `moss-clearing` | [전경](moss-clearing/moss-clearing-v1.png) | 2 |
 | [이삭바람길](windrow-road/README.md) | `windrow-road` | [전경](windrow-road/windrow-road-v1.png) | 2 |
 | [이슬 초원](meadow/README.md) | `meadow` | [전경](meadow/meadow-v1.png) | 6 |
-| [잿빛 숲가](ash-edge/README.md) | `ash-edge` | [전경](ash-edge/ash-edge-v1.png) | 2 |
+| [잿빛 숲가](ash-edge/README.md) | `ash-edge` | [전경](ash-edge/ash-edge-v1.png) | 3 |
 | [조약돌 물가](pebble-shore/README.md) | `pebble-shore` | [전경](pebble-shore/pebble-shore-v1.png) | 2 |
 | [짠물둔덕](brine-bank/README.md) | `brine-bank` | [전경](brine-bank/brine-bank-v1.png) | 2 |
 | [토끼풀 언덕](clover-bank/README.md) | `clover-bank` | [전경](clover-bank/clover-bank-v1.png) | 2 |

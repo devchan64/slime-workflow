@@ -4,6 +4,14 @@
 |---|---|---|---|---|
 | [ash-edge-v1.png](ash-edge-v1.png) | 필드 전경 | `image.ui.world-map.ash-edge` | v1 | `395aa2663c06de0467993cafc5aa631e4b9d07c591059250208022def193b04d` |
 | [ash-edge-regrowth-v1.png](ash-edge-regrowth-v1.png) | 지역 환경 참고 | `baseline.field.ash-edge.regrowth` | v1 | `8a96e31dff7cae29014ab262c99ebb8a6f0dbc43cd7b632a5b844328bc183146` |
+| [ash-edge-eagle-view-v1.png](ash-edge-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.ash-edge.eagle-view` | v1 | `3255c8e246941c40b38ee1e1ea9ce5abef348d0f8b08c9eaf8808fb12510ef0c` |
+
+## 필드 조감 참고 v1
+
+- 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 등록 에셋은 아니다.
+- 출처: OpenAI 이미지 편집 작업 `2026-12-15_21-18-17-c01f1f2f`. 직접 참조한 기존 조감 원화 `2026-12-15_21-08-21-8cddd913` SHA-256 `570e5407cb082f8ae099734d3d0d6433b2dc2463f76d2141bfd20e0180299adb`는 전체 맵 PNG SHA-256 `cae975c1558d93fabe44c2437270370f7b65d18740c135bb6e0160114a154b3e`를 참조해 생성했다.
+- 근거: `REGIONAL-LIFE.md`의 옛 산불 재층과 새싹, 월드 확장 설계의 회복 중인 숲, `slime-assets/assets/maps/field_waypoints/ash-edge.yaml`의 식은 잿길·강모 능선 연결과 기존 지역 베이스라인의 그을린 고목·밑동·새싹을 참고했다.
+- 검토 및 사용 범위: 회색 재층과 살아 있는 수목 사이의 전이가 보이고 길 끝의 원형 표시는 제거됐다. 재층에는 여전히 돌 포장처럼 보이는 반복 무늬가 남아 있으므로 실제 포장 지형의 근거로 사용하지 않는다. 분위기와 전체 구성의 시각 참고이며 실제 배치·연결·통행 판정은 등록 맵 원본을 따른다.
 
 ## 지역 환경 참고 v1
 
