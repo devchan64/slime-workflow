@@ -4,6 +4,14 @@
 |---|---|---|---|---|
 | [boar-ridge-v1.png](boar-ridge-v1.png) | 필드 전경 | `image.ui.world-map.boar-ridge` | v1 | `135480ba9d5aaee3170a6136348d76aaf17f6cbcb642bd2f838fcefed02ae6f0` |
 | [boar-ridge-tracks-v1.png](boar-ridge-tracks-v1.png) | 지역 환경 참고 | `baseline.field.boar-ridge.tracks` | v1 | `5a94e64864024fc13708ae4ac93cb215a918535a99daa70f4ab02ed80dda447c` |
+| [boar-ridge-eagle-view-v1.png](boar-ridge-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.boar-ridge.eagle-view` | v1 | `c09e193e09cdc71b10049dda1b1c94b84fe313876d09ccb743c32ed19f3f8f71` |
+
+## 필드 조감 참고 v1
+
+- 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 등록 에셋은 아니다.
+- 출처: OpenAI 이미지 편집 작업 `2026-12-15_22-22-32-de1024e6`. 강모 능선 전체 맵 PNG SHA-256 `c18b8373061b1bb6b0b26e92f3eb55487effcece1dba10a887c12f148d478aea`를 직접 참조했다.
+- 근거: `REGIONAL-LIFE.md`의 드러난 뿌리와 짐승 흔적, `boar-ridge-region-data.md`의 흙길·바위·관목·그루터기, 등록된 `field_waypoints/boar-ridge.yaml`의 바람 구릉·깨진 채석장·잿빛 숲가 연결과 기존 지역 베이스라인을 참고했다.
+- 검토 및 사용 범위: 나무·관목 사이의 흙길과 바위 지대가 보인다. 그림의 높은 절벽과 석재가공처럼 보이는 암반은 시각적 해석이며 실제 시설이나 지형의 근거가 아니다. 지역 분위기와 구성 참고로 사용하고 실제 배치·이동 연결·통행 판정은 등록 맵 원본을 따른다.
 
 ## 지역 환경 참고 v1
 

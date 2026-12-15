@@ -4,6 +4,14 @@
 |---|---|---|---|---|
 | [brine-bank-v1.png](brine-bank-v1.png) | 필드 전경 | `image.ui.world-map.brine-bank` | v1 | `c7ff7a4a636155b0d38d041f520c64d8794e26411d833de9f210c6b835d0382a` |
 | [brine-bank-cargo-v1.png](brine-bank-cargo-v1.png) | 지역 환경 참고 | `baseline.field.brine-bank.cargo` | v1 | `19596e83b13586236ef4305303d768c20523b1dad0ff9d923c7eec62b15287c8` |
+| [brine-bank-eagle-view-v1.png](brine-bank-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.brine-bank.eagle-view` | v1 | `2f1a8ab7ad3f483b5506f1759cf89e4031da3f7619196e9c759f06c3d3235815` |
+
+## 필드 조감 참고 v1
+
+- 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 등록 에셋은 아니다.
+- 출처: OpenAI 이미지 편집 작업 `2026-12-15_22-30-15-20934098`. 짠물둔덕 전체 맵 PNG SHA-256 `8948b03a27ec1b3dcee5eed35a8adc2c65fc63ce815b1c5b50f5ffc006a1c791`를 직접 참조했다.
+- 근거: `regional-expansion.yaml`의 염수 웅덩이와 자갈 둔덕, `REGIONAL-LIFE.md`의 육로 인계와 젖은 포대, 등록된 `field_waypoints/brine-bank.yaml`의 조약돌 물가·소금여울 연결과 기존 전경·화물 참고를 활용했다.
+- 검토 및 사용 범위: 밝은 자갈과 소금 지면, 청록 염수, 둔덕과 길 옆 운반 물품이 보인다. 주변의 바위·식생과 수면의 시각적 깊이는 생성된 해석이다. 지역 분위기와 구성 참고로 사용하며 실제 배치·통행과 물 타일의 차단 여부는 등록 맵 원본을 따른다.
 
 ## 지역 환경 참고 v1
 

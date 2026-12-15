@@ -4,6 +4,14 @@
 |---|---|---|---|---|
 | [root-trail-v1.png](root-trail-v1.png) | 필드 전경 | `image.ui.world-map.root-trail` | v1 | `fc18ea535e6d47901d536a9c5af1c0134340aa390cfc2b6af240fc3a93c2adc6` |
 | [root-trail-ruts-v1.png](root-trail-ruts-v1.png) | 지역 환경 참고 | `baseline.field.root-trail.ruts` | v1 | `d7eb8c1b2122d95468a6166a04434a4365622217223851812354ce6a9eaea1d6` |
+| [root-trail-eagle-view-v1.png](root-trail-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.root-trail.eagle-view` | v1 | `579eff88c38483b432333e3cecc4f1dc9d4f66cc6d03a19b147ec7567cf06947` |
+
+## 필드 조감 참고 v1
+
+- 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 등록 에셋은 아니다.
+- 출처: OpenAI 이미지 편집 작업 `2026-12-15_23-06-56-4c04f0b8`. 뿌리 오솔길 전체 맵 PNG SHA-256 `77395a725721a7b99df43f72a127926f9b70be6fceafa10ed4b5359059c87aba`를 직접 참조했다.
+- 근거: `REGIONAL-LIFE.md`와 `OLD-ROADS-AND-LANDMARKS.md`의 뿌리에 덮인 옛 수레 자국, 등록된 `field_waypoints/root-trail.yaml`의 푸른 숲·이끼 공터 연결 및 평탄한 지형과 중앙 결계탑을 참고했다.
+- 검토 및 사용 범위: 숲길과 나무뿌리, 식생과 중앙의 탑이 보인다. 탑은 등록 결계탑보다 폐허처럼 표현됐고, 자국이 뿌리에 덮인 모습은 뚜렷하지 않다. 식생과 탑의 외형은 생성된 해석이며, 실제 배치·통행과 결계탑 외형은 등록 맵과 에셋을 따른다.
 
 ## 지역 환경 참고 v1
 

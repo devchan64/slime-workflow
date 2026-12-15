@@ -4,6 +4,14 @@
 |---|---|---|---|---|
 | [mill-ridge-v1.png](mill-ridge-v1.png) | 필드 전경 | `image.ui.world-map.mill-ridge` | v1 | `541f8a40461919f74d8e1c16cda8f8884ecd0d826811f26784aaf35fdadfe6af` |
 | [mill-ridge-millstone-v1.png](mill-ridge-millstone-v1.png) | 지역 환경 참고 | `baseline.field.mill-ridge.millstone` | v1 | `e17e5107203478da37c17499aca3d04c09d08d164e657a669175abf1880c0a06` |
+| [mill-ridge-eagle-view-v1.png](mill-ridge-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.mill-ridge.eagle-view` | v1 | `9d95ff9e82922fe0643ae0c53d8daddc13b5589eb11aa10ca9958eb7988df167` |
+
+## 필드 조감 참고 v1
+
+- 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 등록 에셋은 아니다.
+- 출처: OpenAI 이미지 편집 작업 `2026-12-15_22-43-13-d6c3ed12`. 맷돌등성이 전체 맵 PNG SHA-256 `5b41f15ce50d67e0152de96718f4388e91af2513b01a9b450ca2c7d293bdda26`를 직접 참조했다.
+- 근거: `regional-expansion.yaml`의 돌턱과 마른 풀길, `REGIONAL-LIFE.md`의 맷돌 마모와 납품 품질 점검, 등록된 `field_waypoints/mill-ridge.yaml`의 곡온벌 연결과 기존 전경·맷돌 참고를 활용했다.
+- 검토 및 사용 범위: 밝은 돌턱과 마른 풀, 길, 맷돌·작업대·손수레가 보인다. 돌턱의 석축처럼 보이는 표현과 주변 식생은 생성된 해석이다. 지역 분위기와 구성 참고로 사용하며 실제 배치·이동은 등록 맵 원본을 따른다.
 
 ## 지역 환경 참고 v1
 
