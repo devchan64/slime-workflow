@@ -20,22 +20,48 @@ import GeneratorJobControls from "./GeneratorJobControls.jsx";
 import StandaloneGeneratorHistory from "./StandaloneGeneratorHistory.jsx";
 import {validGenerationJobId} from "./generationJobId.mjs";
 import {managementCommand} from "./managementCommand.js";
+import {toolHistoryLink} from "./toolHistoryLink.mjs";
 
 const service="qwen-image-layered";
-const page="/management/frame/qwen-image-layered-generator/";
+const layeredToolId="qwen-image-layered-generator";
+const page=`/management/frame/${layeredToolId}/`;
+
+function layeredInputHref(currentSessionId,restoreJobId){
+  const inputQuery=new URLSearchParams();
+  if(currentSessionId)inputQuery.set("session",currentSessionId);
+  if(restoreJobId)inputQuery.set("restore",restoreJobId);
+  return page+(inputQuery.size ? "?"+inputQuery : "");
+}
+
+function downloadLayerPng(layerPngUrl,layerPngName){
+  // 썸네일이 아니라 같은 출처의 원본 PNG를 현재 화면 이동 없이 저장한다.
+  const downloadLink=document.createElement("a");
+  downloadLink.href=layerPngUrl;
+  downloadLink.download=layerPngName+".png";
+  downloadLink.click();
+}
 const engineLabels={diffusers:"Diffusers",lightx2v:"LightX2V"};
-async function readJob(id,{signal}={}){
+async function readJob(id,{signal,historyPreview=false}={}){
   if(!validGenerationJobId(id))throw new Error("작업 ID를 확인하세요.");
-  const response=await fetch("/management/assistant/layered-input/"+id,{signal,cache:"no-store"});
-  if(!response.ok)throw new Error("저장 입력과 참조 이미지의 무결성을 확인할 수 없습니다.");
-  return response.json();
+  const response=await fetch("/management/assistant/layered-input/"+id+(historyPreview ? "?view=history" : ""),{signal,cache:"no-store"});
+  if(!response.ok)throw new Error(historyPreview ? "저장 입력을 읽지 못했습니다. 입력 보기를 눌러 다시 시도하세요." : "저장 입력과 참조 이미지를 확인할 수 없습니다. 현재 입력은 유지됩니다.");
+  const storedInput=await response.json();
+  if(storedInput?.id!==id || !storedInput.request || (historyPreview && typeof storedInput.restore_error!=="string"))throw new Error("저장 입력 응답을 확인할 수 없습니다. 다시 조회하세요.");
+  return storedInput;
+}
+
+function readLayeredHistoryInput(jobId,readOptions){
+  return readJob(jobId,{...readOptions,historyPreview:true});
 }
 
 function LayerGallery({label,items}){
   if(!items.length)return null;
   return <CardGallery label={label} items={items.map(({url,name})=>({id:url,label:name}))} imageUrl={item=>item.id}
     showSearch={false} external={{emptyMessage:"결과가 없습니다."}}
-    renderAction={item=><GalleryIconButton icon="open" label={item.label+" 새 탭에서 열기"} onClick={()=>window.open(item.id,"_blank","noopener,noreferrer")}/>}/>;
+    renderAction={item=><div className="choice-buttons">
+      <GalleryIconButton icon="open" label={item.label+" 새 탭에서 열기"} onClick={()=>window.open(item.id,"_blank","noopener,noreferrer")}/>
+      <GalleryIconButton icon="download" label={item.label+" PNG 저장"} onClick={()=>downloadLayerPng(item.id,item.label)}/>
+    </div>}/>;
 }
 
 function RepresentativeLayer({id,result,onChange}){
@@ -111,6 +137,7 @@ function LayerResult({id}){
 
 export default function LayeredPage({embedded=false}){
   const query=new URLSearchParams(location.search);
+  const currentSessionId=query.get("session");
   const historyView=!embedded && query.get("view")==="history";
   const inputBox=useRef(null);
   function focusInput(){
@@ -121,12 +148,13 @@ export default function LayeredPage({embedded=false}){
   }
   return <article className="vace-page generator-page-common">
     <GeneratorPageIdentity service={service} embedded={embedded} returnHref="/management/" returnLabel="관리 화면" changelogCard/>
+    <GeneratorUsage generator={service} title="사용설명서"/>
     <nav className="generator-section-navigation" aria-label="생성기 페이지 이동">
-      {historyView ? <><a href={page}>생성기 입력폼</a><span aria-current="page">생성 이력</span></> :
-        <>{embedded ? <button type="button" onClick={focusInput}>생성 입력</button> : <span aria-current="page">생성기 입력폼</span>}<a href={page+"?view=history"} target="_blank" rel="noopener">생성 이력 (새 탭)</a></>}
+      {historyView ? <><a href={layeredInputHref(currentSessionId)}>생성기 입력폼</a><span aria-current="page">생성 이력</span></> :
+        <>{embedded ? <button type="button" onClick={focusInput}>생성 입력</button> : <span aria-current="page">생성기 입력폼</span>}<a href={toolHistoryLink(layeredToolId,currentSessionId)} target="_blank" rel="noopener">생성 이력 (새 탭)</a></>}
     </nav>
-    {historyView ? <StandaloneGeneratorHistory service={service} readJob={readJob}
-      restore={(_,record)=>location.assign(page+"?restore="+encodeURIComponent(record.id))}
+    {historyView ? <StandaloneGeneratorHistory service={service} readJob={readLayeredHistoryInput}
+      restore={(_,record)=>location.assign(layeredInputHref(currentSessionId,record.id))}
       renderResult={id=><LayerResult key={id} id={id}/>}/> : <LayerInput inputBox={inputBox}/>}
   </article>;
 }
@@ -182,7 +210,7 @@ function LayerInput({inputBox}){
     }catch(e){setError(e.message);}finally{submitLock.current=false;setBusy(false);}
   }
   const locked=busy || Boolean(pending) || restoring;
-  return <><GeneratorUsage generator={service}/>
+  return <>
     <GeneratorSectionCard title="모델 준비"><ModelReadiness service={service} onStatus={setModel}/></GeneratorSectionCard>
     <GeneratorSectionCard title="생성 입력" summary="원본 PNG와 레이어 분리 설정" defaultOpen>
       <div role="group" aria-label="레이어 분리 입력" tabIndex={-1} ref={inputBox}><fieldset className="dwpose-workflow" disabled={locked}><legend className="generator-visually-hidden">레이어 분리 입력</legend>
