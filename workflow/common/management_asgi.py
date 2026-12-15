@@ -1119,6 +1119,22 @@ def build_management_application(current_handler_class, current_root_path, curre
             return Response(status_code=404)
         return Response(png, media_type='image/png', headers={'Cache-Control': 'private, no-cache'})
 
+    @current_root_application.post('/management/assistant/layered-ordered/{job}/{attempt}')
+    def layered_ordered(job: str, attempt: str, payload: dict, request: Request):
+        import re
+        from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
+        from workflow.generators.qwen_image_layered.assets import JOBS
+        from workflow.generators.qwen_image_layered.ordered_composites import create_ordered_candidates
+        if request.headers.get('origin') != str(request.base_url).rstrip('/') or request.headers.get('content-type','').split(';')[0] != 'application/json': return Response(status_code=403)
+        if payload != {} or not validate_service_job_identifier('qwen-image-layered',job) or not re.fullmatch('[a-f0-9]{32}',attempt): return Response(status_code=400)
+        directory=JOBS/job; target=directory/'attempts'/attempt
+        try:
+            if directory.is_symlink() or target.resolve()!=JOBS.resolve()/job/'attempts'/attempt or (directory/'status.json').is_symlink(): return Response(status_code=404)
+            state=json.loads((directory/'status.json').read_bytes())
+            if state.get('status')!='completed' or state.get('attempt')!=attempt: return Response(status_code=409)
+            return JSONResponse({'candidates':create_ordered_candidates(target)},headers={'Cache-Control':'no-store'})
+        except (ValueError,OSError,KeyError,TypeError): return JSONResponse({'detail':'순차 병합 후보를 만들 수 없습니다.'},status_code=422)
+
     @current_root_application.post('/management/assistant/layered-composite/{job}/{attempt}')
     def layered_composite(job: str, attempt: str, payload: dict, request: Request):
         import re

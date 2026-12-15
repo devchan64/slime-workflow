@@ -62,19 +62,21 @@ def separate(job, attempt, request, recorder):
                 alpha_reports[str(len(layers) + index)] = report
     combined = None
     if request.get('merge_edges', True):
-        from workflow.generators.qwen_image_layered.line_composite import combine_line_layer, restore_line_over_merged
-        pair = combine_line_layer(output_layers)
+        from workflow.generators.qwen_image_layered.line_composite import merge_line_candidate
+        report = {}
+        pair = merge_line_candidate(original, output_layers, report)
         if pair:
-            from workflow.generators.qwen_image_layered.edge_merge import merge_source_edges
-            composite, base_index, line_index = pair
-            report = {}
-            candidate = merge_source_edges(original, composite, report)
-            if candidate is not None:
-                candidate = restore_line_over_merged(candidate, output_layers[line_index])
-                index = 2 * len(layers)
-                candidate.save(attempt/f'output-{index:03d}.png')
-                alpha_reports[str(index)] = report
-                combined = {'index':index,'base':base_index,'line':line_index}
+            candidate, base_index, line_index = pair
+            index = 2 * len(layers)
+            candidate.save(attempt/f'output-{index:03d}.png')
+            alpha_reports[str(index)] = report
+            combined = {'index':index,'base':base_index,'line':line_index}
+    if request.get('merge_edges',True) and len(layers)==4:
+        from workflow.generators.qwen_image_layered.ordered_composites import create_ordered_candidates
+        try:
+            create_ordered_candidates(attempt,{'layers':4,'attempt':attempt.name})
+        except (OSError,ValueError) as error:
+            print(f'순차 병합 후보 생성 실패: {error}',flush=True)
     return {'attempt':attempt.name,'layers':len(layers),'merged_indices':merged_indices,'alpha_reports':alpha_reports,'line_composite':combined,'background_cleanup':background_report}
 
 

@@ -56,11 +56,11 @@ function readLayeredHistoryInput(jobId,readOptions){
 
 function LayerGallery({label,items}){
   if(!items.length)return null;
-  return <CardGallery label={label} items={items.map(({url,name})=>({id:url,label:name}))} imageUrl={item=>item.id}
+  return <CardGallery label={label} items={items.map(({url,name,description})=>({id:url || name,url,label:name,description}))} imageUrl={item=>item.url}
     showSearch={false} external={{emptyMessage:"결과가 없습니다."}}
-    renderAction={item=><div className="choice-buttons">
-      <GalleryIconButton icon="open" label={item.label+" 새 탭에서 열기"} onClick={()=>window.open(item.id,"_blank","noopener,noreferrer")}/>
-      <GalleryIconButton icon="download" label={item.label+" PNG 저장"} onClick={()=>downloadLayerPng(item.id,item.label)}/>
+    renderAction={item=>item.url && <div className="choice-buttons">
+      <GalleryIconButton icon="open" label={item.label+" 새 탭에서 열기"} onClick={()=>window.open(item.url,"_blank","noopener,noreferrer")}/>
+      <GalleryIconButton icon="download" label={item.label+" PNG 저장"} onClick={()=>downloadLayerPng(item.url,item.label)}/>
     </div>}/>;
 }
 
@@ -75,6 +75,7 @@ function RepresentativeLayer({id,result,onChange}){
   }
   if(result.line_composite)options.push({url:result.line_composite.url,index:result.line_composite.index,label:`선화 결합 후보 · 레이어 ${result.line_composite.base} + ${result.line_composite.line}`});
   if(result.manual_composite)options.push({url:result.manual_composite.url,index:result.manual_composite.index,label:'선택 레이어 결합 후보'});
+  for(const item of result.ordered_composites ?? [])if(item.available)options.push({url:item.url,index:item.index,label:`${item.layers.join(' + ')} 병합`});
   const chosen=options.find(option=>option.index===quality.index);
   async function select(value){
     setSaving(true);setError("");
@@ -123,6 +124,19 @@ function ManualLayerComposite({id,result,onCreated}){
   </div></details>;
 }
 
+function OrderedLayerComposites({id,result,revision,onCreated}){
+  const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
+  async function create(){setBusy(true);setMessage('');try{
+    const response=await fetch(`/management/assistant/layered-ordered/${id}/${result.attempt}`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    if(!response.ok)throw new Error('순차 병합 후보를 만들지 못했습니다.');
+    await response.json();setMessage('순차 병합 후보를 만들었습니다.');onCreated();
+  }catch(error){setMessage(error.message || '순차 병합 후보를 만들지 못했습니다.');}finally{setBusy(false);}}
+  const entries=[[4],[4,3],[4,3,2]].map((layers,index)=>result.ordered_composites?.find(item=>item.index===10+index) || {layers,available:false,notCreated:true});
+  return <section aria-label="순차 레이어 병합 결과"><div className="ui-action-row"><button type="button" disabled={busy} onClick={create}>{result.ordered_composites ? '순차 병합 다시 만들기' : '순차 병합 후보 만들기'}</button></div><p role="status">{message}</p>
+    <LayerGallery label="순차 레이어 병합 결과" items={entries.map(item=>({name:`${item.layers.join(' + ')} 병합`,url:item.available ? item.url+`?v=${revision}` : null,description:item.available ? (item.excluded_background?.length ? `배경 판정 제외: ${item.excluded_background.join(', ')}` : '') : (item.notCreated ? '아직 생성되지 않았습니다.' : '전경 경계를 확인하지 못해 병합본을 만들지 않았습니다.')}))}/>
+  </section>;
+}
+
 function LayerResult({id}){
   const [result,setResult]=useState(null),[error,setError]=useState(""),[revision,refresh]=useState(0);
   useEffect(()=>{
@@ -150,8 +164,12 @@ function LayerResult({id}){
       {result.layers?.length > 0 && <h4>분리 레이어</h4>}
       <LayerGallery label="분리 레이어" items={(result.layers ?? []).map((url,i)=>({url,name:`레이어 ${i+1}`}))}/>
       {result.layers?.length > 1 && <ManualLayerComposite key={result.attempt} id={id} result={result} onCreated={()=>refresh(n=>n+1)}/>}
-      {result.edge_merges?.length > 0 && <><h4>전신 경계 병합본</h4><LayerGallery label="전신 경계 병합본" items={result.edge_merges.map(({layer,url})=>({url,name:`레이어 ${layer} 경계 병합본`}))}/></>}
-      {result.line_composite && <><h4>선화 결합 후보 · 검수 필요</h4><LayerGallery label="선화 결합 후보" items={[{url:result.line_composite.url,name:`레이어 ${result.line_composite.base} + ${result.line_composite.line} 결합본`}]}/></>}
+      <h4>레이어 병합 결과 · 검수 필요</h4>
+      {result.layers?.length===4 && <OrderedLayerComposites key={result.attempt} id={id} result={result} revision={revision} onCreated={()=>refresh(n=>n+1)}/>}
+      <details><summary>기존 개별·선화 병합 결과</summary>
+      {result.edge_merges?.length > 0 && <LayerGallery label="기존 개별 병합본" items={result.edge_merges.map(({layer,url})=>({url,name:`레이어 ${layer} 경계 병합본`}))}/>}
+      {result.line_composite && <LayerGallery label="기존 선화 결합 후보" items={[{url:result.line_composite.url,name:`레이어 ${result.line_composite.base} + ${result.line_composite.line} 결합본`}]}/>}
+      </details>
       {result.manual_composite && <><h4>선택 레이어 결합 후보 · 검수 필요</h4><LayerGallery label="선택 레이어 결합 후보" items={[{url:result.manual_composite.url+`?v=${revision}`,name:'선택 레이어 결합 후보'}]}/></>}
     </>}
   </section>;

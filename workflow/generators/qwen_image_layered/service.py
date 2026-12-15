@@ -111,4 +111,9 @@ class LayeredManager(ReferenceVideoGenerationManager):
                 custom=json.loads(custom_path.read_bytes()); index=custom.get('index')
                 if index==2*record['layers']+1:
                     status['manual_composite']={'index':index,'base':custom['base']+1,'supplements':[i+1 for i in custom['supplements']],'url':f'/management/assistant/layered-output/{current_job_root.name}/{attempt}/{index}'}
+            ordered_path=current_job_root/'attempts'/attempt/'ordered-composites.json'
+            if not ordered_path.is_symlink() and ordered_path.is_file():
+                ordered=json.loads(ordered_path.read_bytes()).get('candidates',[])
+                if isinstance(ordered,list):
+                    status['ordered_composites']=[{**item,**({'url':f'/management/assistant/layered-output/{current_job_root.name}/{attempt}/{item["index"]}'} if item.get('available') else {})} for item in ordered if isinstance(item,dict) and item.get('index') in (10,11,12)]
         return status

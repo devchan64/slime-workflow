@@ -73,6 +73,14 @@ def layer_quality(directory, selection=None, *, save=False):
         path=directory/f'output-{index:03d}.png' if type(index) is int else None
         if index==2*count+1 and path and not path.is_symlink() and path.is_file():
             signature.append((index,path.stat().st_mtime_ns))
+    ordered=directory/'ordered-composites.json'
+    if not ordered.is_symlink() and ordered.is_file():
+        candidates=json.loads(ordered.read_bytes()).get('candidates',[])
+        for item in candidates if isinstance(candidates,list) else []:
+            index=item.get('index') if isinstance(item,dict) else None
+            if index not in (10,11,12) or not item.get('available'): continue
+            path=directory/f'output-{index:03d}.png'
+            if not path.is_symlink() and path.is_file(): signature.append((index,path.stat().st_mtime_ns))
     scores = assess_layers(directory, tuple(signature))
     best = max((i for i in scores if i in auto_indices), key=lambda i: scores[i] + (.02 if i >= count and scores[i] >= .45 else 0), default=None)
     score = scores.get(best, 0)
