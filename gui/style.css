@@ -451,7 +451,11 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .translation-page .translation-input > label select {font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem}
 .translation-evidence :is(h3,p) {overflow-wrap:anywhere}
 .effect-editor-page {width:min(100% - 2rem,90rem);margin:1.5rem auto;gap:.8rem}
-.conversation-return-link {align-self:start;justify-self:start;overflow-wrap:anywhere;text-underline-offset:.2em}
+.ui-button-link {display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:var(--control-height,44px);max-width:100%;padding:.55rem .8rem;border:1px solid var(--line);border-radius:.5rem;background:var(--control);color:var(--ink);font:inherit;text-decoration:none;overflow-wrap:anywhere}
+.ui-button-link .ui-icon {flex:none}
+.ui-button-link:hover {background:var(--button-hover,#24494c);color:var(--heading)}
+.ui-button-link:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.conversation-return-link {align-self:start;justify-self:start}
 .effect-editor-page > h1 {flex:none;font-size:var(--ui-font-page)}
 .effect-editor-picker {min-width:0;padding:1rem;border:1px solid var(--line);border-radius:.75rem}
 .effect-editor-picker select {width:min(100%,24rem);font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem;margin:.2rem .4rem .2rem 0}
@@ -490,7 +494,6 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .building-editor-page .building-registration-form fieldset {padding:0;border:0;margin:0}
 .building-editor-page label:has(> input[type=checkbox]) {display:flex;align-items:center;gap:8px;min-height:var(--control-height)}
 .building-editor-page label > input[type=checkbox] {width:18px;height:18px;flex:none;margin:0}
-.building-editor-page .conversation-return-link {display:inline-flex;align-items:center;min-height:var(--control-height)}
 .building-editor-page input[type=file] {max-width:100%;min-height:var(--control-height)}
 .building-editor-page :where([tabindex="-1"]):focus,.billboard-catalog :where([tabindex="-1"]):focus {outline:2px solid var(--accent);outline-offset:3px}
 .expression-catalog :where([tabindex="-1"]):focus {outline:2px solid var(--accent);outline-offset:3px}
@@ -503,7 +506,7 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .gallery-card-preview:has(.gallery-preview-button) {padding:.65rem}
 .billboard-catalog .gallery-toolbar {width:100%}
 .billboard-catalog .flux-guides-list > .ui-gallery-card {align-self:stretch;display:grid;grid-template-rows:1fr auto}
-.billboard-standalone > .conversation-return-link {display:inline-flex;align-items:center;min-height:var(--control-height);margin-bottom:.5rem;color:var(--accent-light)}
+.billboard-standalone > .conversation-return-link {margin-bottom:.5rem}
 .billboard-standalone :is(.generator-changelog,.generator-usage) :is(.assistant-markdown,pre) {cursor:text;overflow-wrap:anywhere}
 .billboard-standalone .generator-changelog .assistant-markdown :is(h3,h4) {margin:.75rem 0 .5rem}
 .billboard-review-results {max-height:60vh;overflow:auto;overflow-wrap:anywhere;margin-bottom:.75rem}
