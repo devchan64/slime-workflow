@@ -26,7 +26,7 @@ def validate_request(payload):
     merge_edges = payload.get('merge_edges', True)
     if type(merge_edges) is not bool:
         raise ValueError('전신 경계 병합은 true 또는 false로 지정하세요.')
-    clean_background = payload.get('clean_background', False)
+    clean_background = payload.get('clean_background', True)
     if type(clean_background) is not bool:
         raise ValueError('연결 배경 정리는 true 또는 false로 지정하세요.')
     engine = payload.get('engine', 'diffusers')
@@ -68,6 +68,7 @@ class LayeredManager(ReferenceVideoGenerationManager):
         if saved.get('references') != ['reference-1.png'] or saved.get('lightning'):
             raise ValueError('현재 지원하는 레이어 분리 입력이 아닙니다.')
         payload = {key:saved[key] for key in ('action','prompt','seed','layers','engine','steps','merge_edges','clean_background') if key in saved}
+        payload.setdefault('clean_background', False)
         payload['images'] = [base64.b64encode((selected_job_directory/'reference-1.png').read_bytes()).decode('ascii')]
         checked = validate_request(payload)
         if (checked['width'],checked['height']) != (saved.get('width'),saved.get('height')):

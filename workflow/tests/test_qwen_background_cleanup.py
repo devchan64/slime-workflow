@@ -1,4 +1,6 @@
 import unittest
+import io
+import base64
 import numpy as np
 from PIL import Image
 from workflow.generators.qwen_image_layered.background_cleanup import clean_connected_background
@@ -26,5 +28,13 @@ class BackgroundCleanupTests(unittest.TestCase):
     def test_rejects_non_boolean_option(self):
         with self.assertRaises(ValueError):
             validate_request({'action':'generate','clean_background':'true'})
+
+    def test_new_requests_default_on_and_can_opt_out(self):
+        image=io.BytesIO()
+        Image.new('RGB',(16,16),'white').save(image,format='PNG')
+        request={'action':'generate','images':[base64.b64encode(image.getvalue()).decode()],
+                 'prompt':'character'}
+        self.assertTrue(validate_request(request)['clean_background'])
+        self.assertFalse(validate_request({**request,'clean_background':False})['clean_background'])
 
 if __name__=='__main__': unittest.main()
