@@ -3,6 +3,10 @@ import StoryTimeline from "./StoryTimeline.jsx";
 import React,{useEffect,useRef,useState} from "react";
 import {FieldFrame,StoryStage,StepForm} from "./StoryStage.jsx";
 import usePageTitle from "./usePageTitle.js";
+import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
+import Markdown from "react-markdown";
+import storyUsage from "../docs/story-editor/README.md";
+import storyChangelog from "../docs/story-editor/CHANGELOG.md";
 import {ReviewActions,ReviewLayout} from "./ReviewLayout.jsx";
 import {buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "./storyEditorState.mjs";
 import "./storyEditor.css";
@@ -159,6 +163,8 @@ function Workbench(){
         {source&&<span>{isBrowserDraftSaved?"브라우저에 저장됨":"현재 작업 내용이 브라우저에 저장되지 않음"}</span>}
       </div>
     </header>
+    <GeneratorSectionCard title="생성기 변경 기록" summary="업데이트 내역"><div className="assistant-markdown"><Markdown>{storyChangelog}</Markdown></div></GeneratorSectionCard>
+    <GeneratorSectionCard title="사용설명서" summary="사용 방법과 제한 사항"><div className="assistant-markdown"><Markdown>{storyUsage}</Markdown></div></GeneratorSectionCard>
     <section className="story-workbench-panel" aria-labelledby="story-scene-picker">
       <h2 id="story-scene-picker">장면 불러오기</h2>
       <div className="story-scene-picker">

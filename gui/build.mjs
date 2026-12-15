@@ -17,7 +17,7 @@ const watch = process.argv.slice(2).includes('--watch=forever');
 if (process.argv.slice(2).some(arg => arg !== '--watch=forever')) throw new Error('지원하지 않는 빌드 옵션입니다.');
 const options = {
   entryPoints: ['app.jsx'], bundle: true, minify: true,
-  loader: {'.yaml': 'text'}, legalComments: 'linked',
+  loader: {'.yaml': 'text', '.md': 'text'}, legalComments: 'linked',
   define: {'process.env.NODE_ENV': '"production"'}, outfile: 'dist/app.js',
   logLevel: 'silent',
   plugins: [{name: 'report-build-diagnostics', setup(build) {
