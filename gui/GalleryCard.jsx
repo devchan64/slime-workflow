@@ -41,7 +41,7 @@ export default function GalleryCard({id, identifierLabel, preview, action, child
   return <article className={`ui-gallery-card ${className}`.trim()} {...attributes}>
     <div className="gallery-card-preview">{preview}</div>
     <div className="card-identifier-footer">
-      <JobIdentifier compact id={id} label={identifierLabel}/>
+      {id && <JobIdentifier compact id={id} label={identifierLabel}/>}
       {action}
     </div>
     {children}

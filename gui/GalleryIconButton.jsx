@@ -5,7 +5,8 @@ const paths = {
   "next": "M9 5l7 7-7 7",
   "search": "M16 16l5 5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0",
   "clear": "M6 6l12 12 M18 6L6 18",
-  "refresh": "M20 10a8 8 0 1 0-1 7 M20 4v6h-6"
+  "refresh": "M20 10a8 8 0 1 0-1 7 M20 4v6h-6",
+  "open": "M13 5h6v6 M19 5l-9 9 M19 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"
 };
 
 export default function GalleryIconButton({icon,label,...props}) {
