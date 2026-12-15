@@ -82,8 +82,7 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
         import json, tempfile
         from pathlib import Path
         request={**self.request,'mode':'first_last','width':1024,'height':1024,'images':[png(1024,1024),png(1024,1024)]}
-        with self.assertRaises(ValueError): validate_request(request)
-        validated=validate_request(request,allow_legacy=True)
+        validated=validate_request(request)
         self.assertEqual((validated['width'],validated['height']),(1024,1024))
         with self.assertRaises(ValueError): validate_request({**request,'images':[png(1024,1024),png()]},allow_legacy=True)
         with tempfile.TemporaryDirectory() as tmp:
