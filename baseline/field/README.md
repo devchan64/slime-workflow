@@ -1,10 +1,10 @@
 # 필드맵 참조 이미지
 
-월드맵에 등록된 야외 필드를 게임의 한국어 이름순으로 정리했다. 전경 썸네일은 색감·대표 지형·식생을 잡을 때 사용한다. 이동 경로와 배치는 맵 데이터에서 확인한다. 등록된 월드맵 썸네일과 게임 에셋은 같은 작업공간의 `slime-assets` 원본으로 연결되는 상대 심볼릭 링크다. 제작용 베이스라인 원화는 이 저장소에 보관한다. 이슬 초원에는 오프닝에서 가까이 보이는 장면 삽화도 함께 수록했다.
+월드맵에 등록된 야외 필드를 게임의 한국어 이름순으로 정리했다. 전경 썸네일은 색감·대표 지형·식생을 잡을 때 사용한다. 이동 경로와 배치는 맵 데이터에서 확인한다. 등록된 월드맵 썸네일과 게임 에셋은 같은 작업공간의 `slime-assets` 원본으로 연결되는 상대 심볼릭 링크다. 제작용 베이스라인 원화는 이 저장소에 보관한다. 이슬 초원과 갈대 여울에는 해당 지역의 스토리 장면 삽화도 함께 수록했다.
 
 | 필드 | 맵 ID | 전경 이미지 | 자료 수 |
 |---|---|---|---:|
-| [갈대 여울](reed-crossing/README.md) | `reed-crossing` | [전경](reed-crossing/reed-crossing-v1.png) | 1 |
+| [갈대 여울](reed-crossing/README.md) | `reed-crossing` | [전경](reed-crossing/reed-crossing-v1.png) | 4 |
 | [강모 능선](boar-ridge/README.md) | `boar-ridge` | [전경](boar-ridge/boar-ridge-v1.png) | 1 |
 | [결정 절개지](crystal-cut/README.md) | `crystal-cut` | [전경](crystal-cut/crystal-cut-v1.png) | 1 |
 | [곡창들](granary-flats/README.md) | `granary-flats` | [전경](granary-flats/granary-flats-v1.png) | 1 |
