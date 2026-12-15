@@ -26,11 +26,11 @@ def read_map_asset_response(request_path_value):
         from workflow.domains.map_assets.database_client import execute_content_api_request
         current_map_identifier = current_request_path.removeprefix('/management/map-assets/battlefields/')
         if not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', current_map_identifier):
-            raise ValueError('전장 원본 맵 ID 오류')
+            raise ValueError('전투필드 원본 맵 ID 오류')
         current_game_service_origin = os.environ.get('SLIME_GAME_CONTENT_ORIGIN')
         current_game_service_secret = os.environ.get('SLIME_GAME_CONTENT_SECRET_FILE')
         if not current_game_service_origin and not current_game_service_secret:
-            # 기존 관리 GUI의 다른 설정을 갱신하지 않고 전장 조회에 필요한 연결만 다시 읽는다.
+            # 기존 관리 GUI의 다른 설정을 갱신하지 않고 전투필드 조회에 필요한 연결만 다시 읽는다.
             from workflow.common.content_launch_config import DEFAULT_CONTENT_CONFIG_PATH, read_content_launch_environment
             current_connection_path = os.environ.get('SLIME_CONTENT_CONFIG_FILE') or DEFAULT_CONTENT_CONFIG_PATH
             if os.path.isfile(current_connection_path):
@@ -51,7 +51,7 @@ def read_map_asset_response(request_path_value):
                 or current_battlefield_catalog.get('source') != 'runtime-catalog'
                 or not isinstance(current_battlefield_catalog.get('fields'), list)
                 or not current_battlefield_catalog['fields']):
-            raise ValueError('서버 전장 카탈로그 응답 오류')
+            raise ValueError('서버 전투필드 카탈로그 응답 오류')
         return json.dumps(current_battlefield_catalog, ensure_ascii=False, allow_nan=False).encode(), 'application/json; charset=utf-8'
     if current_request_path == '/management/map-assets/world':
         from workflow.domains.world_map.catalog import load_world_review_catalog

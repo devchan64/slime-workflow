@@ -66,6 +66,14 @@ class ReviewStartupTests(unittest.TestCase):
             configuration_file_path.write_text('{"prompt":"updated prompt"}')
             self.assertNotEqual(previous_watch_snapshot, serve.snapshot_review_watch_paths([Path(temporary_directory_path)]))
 
+    def test_shared_frontend_renderer_sources_are_watched(self):
+        with tempfile.TemporaryDirectory() as current_temporary_directory:
+            current_frontend_root = Path(current_temporary_directory)/'slime-frontend'
+            current_renderer_directory = current_frontend_root/'packages/field-renderer'
+            current_renderer_directory.mkdir(parents=True)
+            current_arguments = serve.parse_review_arguments(['--frontend-repo', str(current_frontend_root)])
+            self.assertIn(current_frontend_root/'packages', serve.collect_review_watch_paths(current_arguments))
+
     def test_asset_updates_do_not_restart_gui(self):
         with tempfile.TemporaryDirectory() as temporary_directory_path:
             temporary_root_path = Path(temporary_directory_path)

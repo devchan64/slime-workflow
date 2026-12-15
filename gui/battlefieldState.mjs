@@ -9,7 +9,7 @@ export function validBattlefieldState(value){
 }
 
 export function battlefieldLoadFailed(value){
-  return validBattlefieldState(value) && value.status.startsWith("전장 로드 실패:");
+  return validBattlefieldState(value) && value.status.startsWith("전투필드 로드 실패:");
 }
 
 export function sameBattlefieldState(previous,next){
@@ -24,7 +24,7 @@ export function readBattlefieldMap(currentLocation){
 }
 
 export function updateBattlefieldMap(currentLocation,currentMapIdentifier){
-  if(currentMapIdentifier!=="" && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(currentMapIdentifier))throw new Error("전장 맵 ID가 올바르지 않습니다.");
+  if(currentMapIdentifier!=="" && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(currentMapIdentifier))throw new Error("전투필드 맵 ID가 올바르지 않습니다.");
   const currentUpdatedLocation=new URL(currentLocation);
   if(currentMapIdentifier)currentUpdatedLocation.searchParams.set("map",currentMapIdentifier);
   else currentUpdatedLocation.searchParams.delete("map");

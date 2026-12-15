@@ -6,6 +6,9 @@ from workflow.common.map_tile_assets import UniqueAssetYamlLoader, load_register
 import yaml
 
 
+SPRITE_DISPLAY_PROPERTIES_PATH = 'assets/maps/sprite-display-properties.yaml'
+
+
 def load_locked_sprite_sources(frontend_repository_path):
     lock_document_record = yaml.load((frontend_repository_path/'sprite-assets.lock.yaml').read_text(), Loader=UniqueAssetYamlLoader)
     if not isinstance(lock_document_record, dict) or set(lock_document_record) != {'schema_version', 'repository', 'files'} or lock_document_record['schema_version'] != 1 or lock_document_record['repository'] != 'slime-assets' or not isinstance(lock_document_record['files'], list):
@@ -16,9 +19,13 @@ def load_locked_sprite_sources(frontend_repository_path):
         if not isinstance(current_lock_record, dict) or set(current_lock_record) != {'path', 'source_path', 'sha256'}:
             raise ValueError('스프라이트 잠금 항목 필드 오류')
         target_relative_path = current_lock_record['path']
-        if not isinstance(target_relative_path, str) or not re.fullmatch(r'assets/(characters|monsters|structures|effects)/[\w./-]+', target_relative_path) or '..' in Path(target_relative_path).parts or target_relative_path in locked_source_records:
+        is_display_properties = target_relative_path == SPRITE_DISPLAY_PROPERTIES_PATH
+        if (not isinstance(target_relative_path, str) or target_relative_path in locked_source_records
+                or '..' in Path(target_relative_path).parts
+                or (not is_display_properties and not re.fullmatch(r'assets/(characters|monsters|structures|effects)/[\w./-]+', target_relative_path))
+                or (is_display_properties and current_lock_record['source_path'] != SPRITE_DISPLAY_PROPERTIES_PATH)):
             raise ValueError(f'스프라이트 전달 경로 오류 또는 중복: {target_relative_path!r}')
-        sprite_directory_prefix = select_sprite_source_prefix(current_lock_record['source_path'])
+        sprite_directory_prefix = 'assets/maps' if is_display_properties else select_sprite_source_prefix(current_lock_record['source_path'])
         source_file_path, source_provenance_record = resolve_registered_asset(current_lock_record['source_path'], asset_repository_path, registered_asset_records, sprite_directory_prefix)
         if current_lock_record['sha256'] != source_provenance_record['sha256']:
             raise ValueError(f"스프라이트 원본과 잠금 해시 불일치: {current_lock_record['source_path']} (잠금={current_lock_record['sha256']}, 등록 원본={source_provenance_record['sha256']})")

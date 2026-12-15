@@ -26,6 +26,21 @@ class UiBundleTests(unittest.TestCase):
         (bundle_directory_path/'manifest.json').write_text(json.dumps(manifest_value))
         return bundle_directory_path
 
+    def test_review_source_hash_tracks_shared_renderer_and_asset_locks(self):
+        with tempfile.TemporaryDirectory() as current_temporary_directory:
+            current_frontend_root = Path(current_temporary_directory)
+            current_renderer_path = current_frontend_root/'packages/field-renderer/map-resource-plan.ts'
+            current_renderer_path.parent.mkdir(parents=True)
+            current_renderer_path.write_text('first renderer')
+            current_lock_path = current_frontend_root/'map-assets.lock.yaml'
+            current_lock_path.write_text('first lock')
+            current_original_hash = serve.calculate_frontend_review_source_hash(current_frontend_root)
+            current_renderer_path.write_text('updated renderer')
+            current_renderer_hash = serve.calculate_frontend_review_source_hash(current_frontend_root)
+            self.assertNotEqual(current_original_hash, current_renderer_hash)
+            current_lock_path.write_text('updated lock')
+            self.assertNotEqual(current_renderer_hash, serve.calculate_frontend_review_source_hash(current_frontend_root))
+
     def test_open_review_recovers_only_verified_cached_assets(self):
         from workflow.common.ui_bundle_cache import find_cached_review_bundle, read_cached_review_asset
         with tempfile.TemporaryDirectory() as current_temporary_directory:

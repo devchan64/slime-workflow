@@ -141,7 +141,7 @@ def collect_review_watch_paths(parsed_argument_values):
     watch_paths.extend(workflow_repo_root/'workflow/common'/current_file_name for current_file_name in ('management_asgi.py','management_catalog.py','management_client.py','management_transport.py','management_environment.py','gpu_status.py'))
     if parsed_argument_values.frontend_repo:
         current_frontend_root=Path(parsed_argument_values.frontend_repo).resolve()
-        watch_paths.extend(current_frontend_root/current_relative_path for current_relative_path in ('src','review','package.json','package-lock.json','scripts'))
+        watch_paths.extend(current_frontend_root/current_relative_path for current_relative_path in ('src','review','packages','package.json','package-lock.json','scripts'))
     # 맵·타일·등록부는 HTTP 요청마다 검증해 읽는다. 에셋 변경으로 GUI를 재시작하지 않는다.
     if parsed_argument_values.root:
         watch_paths.append(Path(parsed_argument_values.root).resolve())
@@ -270,9 +270,12 @@ def run_review_watch_mode(parsed_argument_values):
 
 def calculate_frontend_review_source_hash(frontend_repository_path):
     frontend_repository_path = Path(frontend_repository_path).resolve()
-    source_file_paths = [frontend_repository_path/'package.json', frontend_repository_path/'package-lock.json', frontend_repository_path/'scripts/build_ui_review.sh', frontend_repository_path/'scripts/build-ui-review.mjs']
-    source_file_paths.extend(sorted((frontend_repository_path/'src').rglob('*')))
-    source_file_paths.extend(sorted((frontend_repository_path/'review').rglob('*')))
+    source_file_paths = [frontend_repository_path/current_file_name for current_file_name in
+                         ('package.json', 'package-lock.json', 'map-assets.lock.yaml',
+                          'sprite-assets.lock.yaml', 'ui-assets.lock.yaml')]
+    # 검수 번들이 공용 렌더러와 빌드 플러그인을 함께 포함하므로 변경을 캐시에 반영한다.
+    for current_source_directory in ('src', 'review', 'packages', 'scripts'):
+        source_file_paths.extend(sorted((frontend_repository_path/current_source_directory).rglob('*')))
     digest_builder = hashlib.sha256()
     for source_file_path in source_file_paths:
         if source_file_path.is_file():

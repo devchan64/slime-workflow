@@ -155,7 +155,7 @@ const createReviewRoot=()=>({isConnected:true,children:[],attributes:{},replaceC
  assert.equal(window.battlefieldReviewControls(null)[2].interactive,true);
  assert.equal(window.battlefieldReviewControls(null)[5].value,false);
  window.battlefieldReviewSpawnControls(true);assert.equal(window.battlefieldReviewControls(null)[5].value,true);
- assert.equal(window.battlefieldReviewCameraControls('zoom-in'),'전장 시점을 조정했습니다.');assert.deepEqual(currentCameraActions,['zoom-in']);
+ assert.equal(window.battlefieldReviewCameraControls('zoom-in'),'전투필드 시점을 조정했습니다.');assert.deepEqual(currentCameraActions,['zoom-in']);
  assert.throws(()=>window.battlefieldReviewControls('unknown'),/지원하지 않는 전장/);assert.equal(currentBattlefieldChoice,'all');assert.equal(currentBrowserChanges.length,0);
  assert.equal(window.battlefieldReviewControls('field-a')[5].value,true);
  window.battlefieldReviewSpawnControls(false);assert.equal(window.battlefieldReviewControls(null)[5].value,false);

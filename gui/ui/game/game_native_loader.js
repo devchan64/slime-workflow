@@ -36,13 +36,13 @@ async function mountNativeGameReview(currentReviewRoot,currentPageLocation){
     if(currentReviewDisposed||!currentReviewRoot.isConnected)return;
     if(typeof currentComponentModule.mountReviewPage!=='function')throw Error('검수 컴포넌트 마운트 계약이 없습니다.');
     const currentReviewHost=document.createElement('section');
-    currentReviewHost.setAttribute('aria-label','게임 전장 검수');
+    currentReviewHost.setAttribute('aria-label','게임 전투필드 검수');
     currentReviewRoot.replaceChildren(currentReviewHost);
     currentMountedController=currentComponentModule.mountReviewPage(currentReviewHost,{locale:currentPageLocation.searchParams.get('locale')??'ko',field:currentPageLocation.searchParams.get('field')??'all',overview:currentPageLocation.searchParams.has('overview')});
     if(typeof currentMountedController?.dispose!=='function')throw Error('검수 컴포넌트 해제 계약이 없습니다.');
-    if(typeof currentMountedController.readState!=='function'||typeof currentMountedController.selectField!=='function')throw Error('전장 선택·상태 계약이 없습니다.');
+    if(typeof currentMountedController.readState!=='function'||typeof currentMountedController.selectField!=='function')throw Error('전투필드 선택·상태 계약이 없습니다.');
     currentBattlefieldBridge=currentSelectedField=>{
-      if(currentReviewDisposed)throw Error('해제된 전장 검수 화면입니다.');
+      if(currentReviewDisposed)throw Error('해제된 전투필드 검수 화면입니다.');
       if(currentSelectedField!==null){
         currentMountedController.selectField(currentSelectedField);
         const currentBrowserLocation=new URL(window.location.href);currentBrowserLocation.searchParams.set('field',currentSelectedField);
@@ -58,11 +58,11 @@ async function mountNativeGameReview(currentReviewRoot,currentPageLocation){
       window.history.replaceState(null,'',currentBrowserLocation);
     }
     currentBattleCameraBridge=currentActionName=>{
-      if(currentReviewDisposed||typeof currentMountedController.adjustCamera!=='function')throw Error('전장을 먼저 불러오세요.');
-      currentMountedController.adjustCamera(currentActionName);return '전장 시점을 조정했습니다.';
+      if(currentReviewDisposed||typeof currentMountedController.adjustCamera!=='function')throw Error('전투필드를 먼저 불러오세요.');
+      currentMountedController.adjustCamera(currentActionName);return '전투필드 시점을 조정했습니다.';
     };
     currentSpawnRegionBridge=currentRegionsVisible=>{
-      if(currentReviewDisposed||typeof currentMountedController.setSpawnRegionsVisible!=='function')throw Error('전장을 먼저 불러오세요.');
+      if(currentReviewDisposed||typeof currentMountedController.setSpawnRegionsVisible!=='function')throw Error('전투필드를 먼저 불러오세요.');
       currentMountedController.setSpawnRegionsVisible(currentRegionsVisible);
       return currentRegionsVisible?'스폰지역 표시 · 청록색: 유저 · 주황색: 몬스터':'스폰지역을 숨겼습니다.';
     };
