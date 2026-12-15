@@ -66,6 +66,8 @@ GPU_QUEUE_PUBLIC_WAIT_MESSAGES = frozenset((
     '시스템 메모리 보호 여유가 부족해 대기 중입니다.',
     'GPU 메모리 여유 또는 예약 가능량이 부족해 대기 중입니다.',
     '실행 가능한 앞선 작업이 예약되기를 기다리는 중입니다.',
+    '이전 실행기의 대기 기록을 확인해야 합니다. 작업 기록과 잠금을 확인하세요.',
+    '이전 GPU 대기 실행기를 기존 순서로 복구하는 중입니다.',
 ))
 HERMES_PIDFD_GROUP_FLAG = 4  # Linux PIDFD_SIGNAL_PROCESS_GROUP
 # 실측 프로세스 최대 사용량과 현재 여유를 직접 비교한다.
@@ -385,6 +387,34 @@ def gpu_ticket_execution_lock_held(ticket):
             fcntl.flock(lock, fcntl.LOCK_UN)
     except (OSError, ValueError, TypeError, KeyError):
         return False
+    return False
+
+
+def has_unlocked_foreign_gpu_ticket(ticket_paths):
+    """다른 PID 네임스페이스의 확인 가능한 빈 작업 잠금을 관측한다.
+
+    관측은 복구나 삭제 권한이 아니며, 잠금 오류는 빈 잠금으로 간주하지 않는다.
+    """
+    for ticket_path in ticket_paths:
+        try:
+            record = json.loads(Path(ticket_path).read_text())
+            if not gpu_ticket_foreign_pid_namespace(record):
+                continue
+            job = Path(record['path'])
+            if not job.is_absolute() or job.is_symlink() or not job.is_dir():
+                continue
+            descriptor = os.open(job / 'execution.lock', os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK)
+            with os.fdopen(descriptor, 'r+') as lock:
+                if not stat.S_ISREG(os.fstat(lock.fileno()).st_mode):
+                    continue
+                try:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    continue
+                fcntl.flock(lock, fcntl.LOCK_UN)
+                return True
+        except (OSError, ValueError, TypeError, KeyError):
+            continue
     return False
 
 
@@ -726,7 +756,7 @@ def _ticket_matches_resident(ticket_path, resident_path):
 
 def calculate_queue_revision():
     """실행기·메모리 추정·호스트 보호 기준의 변경을 감지한다."""
-    source_file_paths = [Path(__file__), Path(__file__).with_name('gpu_memory_history.py'), Path(__file__).with_name('host_memory_guard.py'),
+    source_file_paths = [Path(__file__), Path(__file__).with_name('gpu_queue_recovery.py'), Path(__file__).with_name('gpu_memory_history.py'), Path(__file__).with_name('host_memory_guard.py'),
                          Path(__file__).with_name('gpu_chat_admission.py')]
     return hashlib.sha256(b''.join(source_file_path.read_bytes() for source_file_path in source_file_paths)).hexdigest()
 
@@ -876,14 +906,104 @@ def is_gpu_queue_executor_alive(queue_process_identifier, queue_start_token=None
         return True
 
 
-def execute_queued_generation(generation_job_path):
+def execute_queued_generation(generation_job_path, recovery_ticket=None, recovery_fingerprint=None, recovery_lock_fd=None):
     """최종 관측 기록까지 삭제와 겹치지 않도록 실행 수명 잠금을 유지한다."""
+    if recovery_ticket and not recovery_job_path_allowed(Path(generation_job_path)):
+        raise ValueError('복구 작업 경로를 확인할 수 없습니다.')
+    if recovery_ticket:
+        if type(recovery_lock_fd) is not int or recovery_lock_fd < 3:
+            raise ValueError('복구 잠금을 확인할 수 없습니다.')
+        recovery_lock = Path(generation_job_path) / 'recovery.lock'
+        current_stat = os.fstat(recovery_lock_fd)
+        path_stat = recovery_lock.lstat()
+        if not stat.S_ISREG(current_stat.st_mode) or not stat.S_ISREG(path_stat.st_mode) or (current_stat.st_dev, current_stat.st_ino) != (path_stat.st_dev, path_stat.st_ino):
+            raise ValueError('복구 잠금 신원이 일치하지 않습니다.')
+        fcntl.flock(recovery_lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        os.set_inheritable(recovery_lock_fd, True)
     current_execution_lock = Path(generation_job_path) / 'execution.lock'
     if current_execution_lock.is_symlink():
         raise ValueError('작업 실행 잠금 경로가 심볼릭 링크입니다.')
-    with current_execution_lock.open('a') as current_execution_handle:
+    if recovery_ticket:
+        descriptor = os.open(current_execution_lock, os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK)
+        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+            os.close(descriptor)
+            raise ValueError('복구 작업 잠금은 일반 파일이어야 합니다.')
+        execution_handle = os.fdopen(descriptor, 'r+')
+    else:
+        execution_handle = current_execution_lock.open('a')
+    with execution_handle as current_execution_handle:
         fcntl.flock(current_execution_handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if recovery_ticket:
+            return execute_locked_generation(generation_job_path, recovery_ticket, recovery_fingerprint)
         return execute_locked_generation(generation_job_path)
+
+
+def recovery_job_path_allowed(job):
+    job = Path(job)
+    try:
+        if (not job.is_absolute() or job.is_symlink() or not job.is_dir()
+                or job.resolve(strict=True) != job or not re.fullmatch(r'[A-Za-z0-9_-]{1,128}', job.name)):
+            return False
+        test_root = WORKFLOW_ROOT_DIRECTORY / '.tmp/test'
+        return ((test_root.resolve(strict=True) == test_root and job.is_relative_to(test_root))
+                or verify_hermes_resident_queue_job_path(job) or verify_writer_queue_job_path(job))
+    except (OSError, ValueError, RuntimeError):
+        return False
+
+
+def validate_waiter_recovery(ticket_path, expected_fingerprint, job_path, *, cancelled=False):
+    """작업 실행 잠금과 공용 대기열 잠금을 보유한 상태에서 재검증한다."""
+    ticket = Path(ticket_path)
+    job = Path(job_path)
+    if (ticket.is_symlink() or ticket.parent.resolve() != GPU_QUEUE_DIRECTORY.resolve()
+            or not re.fullmatch(r'[0-9]{20}-[0-9]+\.json', ticket.name)
+            or not isinstance(expected_fingerprint, str) or not re.fullmatch('[a-f0-9]{64}', expected_fingerprint)):
+        raise ValueError('복구 티켓 경로 또는 확인값 오류')
+    raw, _ = read_bounded_gpu_observation_bytes(ticket, 65536)
+    if hashlib.sha256(raw).hexdigest() != expected_fingerprint:
+        raise ValueError('복구 대상 티켓이 변경됐습니다.')
+    record = json.loads(raw)
+    validate_gpu_ticket_process_identifier(record)
+    if (record.get('path') != str(job) or not gpu_ticket_foreign_pid_namespace(record)
+            or not isinstance(record.get('pid_start_token'), str) or not record['pid_start_token'].isascii()
+            or not record['pid_start_token'].isdigit()
+            or record.get('boot_id') != Path('/proc/sys/kernel/random/boot_id').read_text().strip()):
+        raise ValueError('복구 실행기의 신원 또는 부팅 정보 오류')
+    if (not recovery_job_path_allowed(job)
+            or (GPU_QUEUE_DIRECTORY / 'active' / ticket.name).exists()):
+        raise ValueError('복구 작업 경로 또는 활성 예약 오류')
+    for reservation in list_gpu_queue_record_paths(GPU_QUEUE_DIRECTORY / 'active'):
+        try:
+            active_record = json.loads(read_bounded_gpu_observation_bytes(reservation, 65536)[0])
+        except (OSError, ValueError, TypeError):
+            raise ValueError('활성 예약을 확인할 수 없습니다.') from None
+        if not isinstance(active_record, dict) or not isinstance(active_record.get('path'), str):
+            raise ValueError('활성 예약의 작업 경로를 확인할 수 없습니다.')
+        if active_record['path'] == str(job):
+            raise ValueError('복구 대상에 활성 예약이 있습니다.')
+    status = json.loads(read_bounded_gpu_observation_bytes(job / 'status.json', 65536)[0])
+    command = json.loads(read_bounded_gpu_observation_bytes(job / 'gpu-command.json', 1048576)[0])
+    cancel_path = job / 'cancel.request'
+    if cancelled and (cancel_path.is_symlink() or not cancel_path.is_file()):
+        raise ValueError('중지 요청 기록을 확인할 수 없습니다.')
+    if (not isinstance(status, dict) or status.get('status') not in (('queued', 'cancelled') if cancelled else ('queued',))
+            or not isinstance(command, dict) or set(command) != {'command', 'service'}
+            or not isinstance(command['command'], list) or not command['command']
+            or any(not isinstance(item, str) or '\x00' in item for item in command['command'])
+            or command['service'] not in GPU_MEMORY_REQUIREMENTS
+            or (not cancelled and is_gpu_control_requested(cancel_path))
+            or is_gpu_control_requested(job / 'pause.request')):
+        raise ValueError('복구 대상이 실행 전 대기 작업이 아닙니다.')
+    service = command['service']
+    qwen_root = WORKFLOW_ROOT_DIRECTORY / '.tmp/test/qwen-image-layered'
+    allowed_qwen = service == 'qwen-image-layered' and job.parent == qwen_root and qwen_root.resolve() == qwen_root
+    allowed_resident = service == 'hermes-agent' and verify_hermes_resident_queue_job_path(job)
+    allowed_writer = service == 'writer-agent' and verify_writer_queue_job_path(job)
+    allowed_registered = (identify_dedicated_gpu_reservation_source(str(job), service) is not None
+                          or identify_gpu_queue_source(job, service) is not None)
+    if not (allowed_qwen or allowed_resident or allowed_writer or allowed_registered):
+        raise ValueError('자동 복구를 지원하지 않는 작업 경로입니다.')
+    return record
 
 
 def queue_ticket_order_ns(generation_job_path, service, now_ns):
@@ -906,13 +1026,15 @@ def queue_ticket_order_ns(generation_job_path, service, now_ns):
     return order
 
 
-def execute_locked_generation(generation_job_path):
+def execute_locked_generation(generation_job_path, recovery_ticket=None, recovery_fingerprint=None):
     generation_job_path = Path(generation_job_path)
     generation_command_record = json.loads((generation_job_path/'gpu-command.json').read_text())
     GPU_QUEUE_DIRECTORY.mkdir(parents=True, exist_ok=True)
     initial_source_revision = calculate_queue_revision()
     inherited_ticket_value = os.environ.pop('SLIME_GPU_QUEUE_TICKET', None)
-    queue_ticket_path = Path(inherited_ticket_value) if inherited_ticket_value else GPU_QUEUE_DIRECTORY/f'{queue_ticket_order_ns(generation_job_path, generation_command_record.get("service"), time.time_ns()):020d}-{os.getpid()}.json'
+    if inherited_ticket_value:
+        recovery_ticket = recovery_fingerprint = None
+    queue_ticket_path = Path(inherited_ticket_value or recovery_ticket) if (inherited_ticket_value or recovery_ticket) else GPU_QUEUE_DIRECTORY/f'{queue_ticket_order_ns(generation_job_path, generation_command_record.get("service"), time.time_ns()):020d}-{os.getpid()}.json'
     if inherited_ticket_value:
         inherited_ticket_record = json.loads(queue_ticket_path.read_text())
         if (queue_ticket_path.resolve().parent != GPU_QUEUE_DIRECTORY.resolve() or not isinstance(inherited_ticket_record,dict)
@@ -959,6 +1081,9 @@ def execute_locked_generation(generation_job_path):
                 queue_lock_acquired = True
                 if (generation_job_path / 'cancel.request').exists() or (generation_job_path / 'pause.request').exists():
                     continue
+                recovery_previous_record = None
+                if recovery_ticket:
+                    recovery_previous_record = validate_waiter_recovery(queue_ticket_path, recovery_fingerprint, generation_job_path)
                 ticket_published_successfully = False
                 try:
                     write_record_atomically(queue_ticket_path,current_ticket_record)
@@ -970,7 +1095,15 @@ def execute_locked_generation(generation_job_path):
                             if not isinstance(context, dict) or not isinstance(context.get('session_id'), str):
                                 raise ValueError('상주 모델 대화 세션을 확인할 수 없습니다.')
                             clear_chat_admission_locked(GPU_QUEUE_DIRECTORY, generation_job_path.name, context['session_id'], resident_request['queue_order_ns'])
+                    if recovery_ticket:
+                        print(f'GPU 대기 실행기 복구: {queue_ticket_path.name}', flush=True)
+                        recovery_ticket = None
                 except Exception as queue_publication_error:
+                    if recovery_ticket:
+                        if ticket_published_successfully:
+                            write_record_atomically(queue_ticket_path, recovery_previous_record)
+                        print(f'GPU 대기 실행기 복구 중단: {type(queue_publication_error).__name__}', flush=True)
+                        return 1
                     if ticket_published_successfully or inherited_ticket_value:
                         queue_ticket_path.unlink(missing_ok=True)
                     write_record_atomically(generation_job_path / 'status.json', {'status':'failed', 'error':str(queue_publication_error)})
@@ -1140,6 +1273,12 @@ def execute_locked_generation(generation_job_path):
                             else:
                                 wait_message = 'GPU 메모리 여유 또는 예약 가능량이 부족해 대기 중입니다.'
                         selected_ticket = select_runnable_ticket(available_memory_value, current_memory_domain, active_service_names, active_hermes_sessions, active_kimodo_count, available_host_memory)
+                        if (selected_ticket is None and wait_message == '대기열 실행 조건을 확인할 수 없어 대기 중입니다.'
+                                and has_unlocked_foreign_gpu_ticket(queued_ticket_values)):
+                            wait_message = '이전 실행기의 대기 기록을 확인해야 합니다. 작업 기록과 잠금을 확인하세요.'
+                            from workflow.common.gpu_queue_recovery import recover_foreign_waiters
+                            if recover_foreign_waiters():
+                                wait_message = '이전 GPU 대기 실행기를 기존 순서로 복구하는 중입니다.'
                         if (selected_ticket is not None and selected_ticket != queue_ticket_path
                                 and wait_message != 'Qwen 적재에 필요한 시스템 메모리와 보호 여유가 부족해 대기 중입니다.'):
                             wait_message = '실행 가능한 앞선 작업이 예약되기를 기다리는 중입니다.'
@@ -1327,7 +1466,13 @@ def execute_locked_generation(generation_job_path):
 if __name__ == '__main__':
     queue_argument_parser = argparse.ArgumentParser()
     queue_argument_parser.add_argument('--job-dir', required=True)
-    sys.exit(execute_queued_generation(queue_argument_parser.parse_args().job_dir))
+    queue_argument_parser.add_argument('--recover-ticket')
+    queue_argument_parser.add_argument('--recovery-fingerprint')
+    queue_argument_parser.add_argument('--recovery-lock-fd', type=int)
+    parsed_queue_args = queue_argument_parser.parse_args()
+    if len([item for item in (parsed_queue_args.recover_ticket, parsed_queue_args.recovery_fingerprint, parsed_queue_args.recovery_lock_fd) if item is not None]) not in (0, 3):
+        queue_argument_parser.error('복구 티켓·확인값·잠금을 함께 전달하세요.')
+    sys.exit(execute_queued_generation(parsed_queue_args.job_dir, parsed_queue_args.recover_ticket, parsed_queue_args.recovery_fingerprint, parsed_queue_args.recovery_lock_fd))
 
 
 

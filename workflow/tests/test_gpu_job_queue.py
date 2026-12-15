@@ -1,5 +1,7 @@
 """실제 GPU 작업 없이 메모리 대기·중지·실패·재개 계약 검증."""
 import json
+import fcntl
+import hashlib
 from pathlib import Path
 import tempfile
 import unittest
@@ -7,6 +9,120 @@ from unittest.mock import patch, Mock
 from workflow.common import gpu_job_queue as queue_module
 
 class GpuJobQueueTests(unittest.TestCase):
+    def test_waiter_recovery_requires_same_ticket_queued_and_no_reservation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            queue = root / '.tmp/gpu-queue'; queue.mkdir(parents=True)
+            (queue / 'active').mkdir()
+            job = root / '.tmp/test/qwen-image-layered/job-1'; job.mkdir(parents=True)
+            (job/'execution.lock').touch()
+            (job/'status.json').write_text(json.dumps({'status':'queued'}))
+            (job/'gpu-command.json').write_text(json.dumps({'service':'qwen-image-layered','command':['python','worker.py']}))
+            ticket = queue / '00000000000000000001-42.json'
+            record = {'pid':42,'pid_namespace':'pid:[123]','pid_start_token':'12345','boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().strip(),'path':str(job)}
+            raw = json.dumps(record).encode(); ticket.write_bytes(raw)
+            digest = hashlib.sha256(raw).hexdigest()
+            with patch.object(queue_module, 'WORKFLOW_ROOT_DIRECTORY', root), patch.object(queue_module, 'GPU_QUEUE_DIRECTORY', queue), patch.object(queue_module, 'gpu_ticket_foreign_pid_namespace', return_value=True), (job/'execution.lock').open('r+') as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                self.assertEqual(queue_module.validate_waiter_recovery(ticket, digest, job), record)
+                with self.assertRaises(ValueError): queue_module.validate_waiter_recovery(ticket, '0'*64, job)
+                (queue/'active'/ticket.name).touch()
+                with self.assertRaises(ValueError): queue_module.validate_waiter_recovery(ticket, digest, job)
+                (queue/'active'/ticket.name).unlink()
+                (job/'status.json').write_text(json.dumps({'status':'running'}))
+                with self.assertRaises(ValueError): queue_module.validate_waiter_recovery(ticket, digest, job)
+                (job/'status.json').write_text(json.dumps({'status':'queued'}))
+                (job/'cancel.request').symlink_to(job/'missing')
+                with self.assertRaises(ValueError): queue_module.validate_waiter_recovery(ticket, digest, job)
+                with self.assertRaises(ValueError): queue_module.validate_waiter_recovery(ticket, digest, job, cancelled=True)
+
+    def test_recovery_launch_keeps_original_ticket_and_refuses_busy_lock(self):
+        from workflow.common.gpu_queue_recovery import recover_waiter
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); queue = root/'.tmp/gpu-queue'; queue.mkdir(parents=True); (queue/'active').mkdir()
+            job = root/'.tmp/test/qwen-image-layered/job-1'; job.mkdir(parents=True); (job/'execution.lock').touch()
+            (job/'status.json').write_text(json.dumps({'status':'queued'}))
+            (job/'gpu-command.json').write_text(json.dumps({'service':'qwen-image-layered','command':['python','worker.py']}))
+            ticket = queue/'00000000000000000001-42.json'
+            raw = json.dumps({'pid':42,'pid_namespace':'pid:[123]','pid_start_token':'12345','boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().strip(),'path':str(job)}).encode()
+            ticket.write_bytes(raw)
+            with patch.object(queue_module,'WORKFLOW_ROOT_DIRECTORY',root), patch.object(queue_module,'GPU_QUEUE_DIRECTORY',queue), patch.object(queue_module,'gpu_ticket_foreign_pid_namespace',return_value=True), patch('workflow.common.gpu_queue_recovery.subprocess.Popen') as launch:
+                with (job/'execution.lock').open('r+') as busy:
+                    fcntl.flock(busy,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                    self.assertFalse(recover_waiter(ticket))
+                    launch.assert_not_called()
+                self.assertTrue(recover_waiter(ticket))
+                self.assertEqual(ticket.read_bytes(),raw)
+                self.assertIn('--recover-ticket',launch.call_args.args[0])
+
+    def test_cancelled_foreign_waiter_is_archived_without_starting(self):
+        from workflow.common.gpu_queue_recovery import recover_waiter
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory); queue=root/'.tmp/gpu-queue'; queue.mkdir(parents=True)
+            (queue/'active').mkdir(); (queue/'recovered').mkdir()
+            job=root/'.tmp/test/qwen-image-layered/job-1'; job.mkdir(parents=True)
+            (job/'execution.lock').touch(); (job/'cancel.request').touch()
+            (job/'status.json').write_text(json.dumps({'status':'queued'}))
+            (job/'gpu-command.json').write_text(json.dumps({'service':'qwen-image-layered','command':['python','worker.py']}))
+            ticket=queue/'00000000000000000001-42.json'
+            raw=json.dumps({'pid':42,'pid_namespace':'pid:[123]','pid_start_token':'12345','boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().strip(),'path':str(job)}).encode(); ticket.write_bytes(raw)
+            with patch.object(queue_module,'WORKFLOW_ROOT_DIRECTORY',root), patch.object(queue_module,'GPU_QUEUE_DIRECTORY',queue), patch.object(queue_module,'gpu_ticket_foreign_pid_namespace',return_value=True), patch('workflow.common.gpu_queue_recovery.subprocess.Popen') as launch:
+                self.assertTrue(recover_waiter(ticket))
+                launch.assert_not_called()
+                self.assertFalse(ticket.exists())
+                self.assertEqual(json.loads((job/'status.json').read_text())['status'],'cancelled')
+                self.assertEqual(next((queue/'recovered').iterdir()).read_bytes(),raw)
+
+    def test_recovery_worker_republishes_same_ticket_before_gpu_access(self):
+        import os
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory); queue=root/'.tmp/gpu-queue'; queue.mkdir(parents=True); (queue/'active').mkdir()
+            job=root/'.tmp/test/qwen-image-layered/job-1'; job.mkdir(parents=True); (job/'execution.lock').touch()
+            (job/'status.json').write_text(json.dumps({'status':'queued'}))
+            (job/'gpu-command.json').write_text(json.dumps({'service':'qwen-image-layered','command':['python','worker.py']}))
+            marker=job/'recovery.lock'; marker.touch(); ticket=queue/'00000000000000000001-42.json'
+            raw=json.dumps({'pid':42,'pid_namespace':'pid:[123]','pid_start_token':'12345','boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().strip(),'path':str(job)}).encode(); ticket.write_bytes(raw)
+            writes=[]; real_write=queue_module.write_record_atomically
+            def observe(path, record):
+                if Path(path)==ticket: writes.append(dict(record))
+                return real_write(path,record)
+            with marker.open('r+') as lock, patch.object(queue_module,'WORKFLOW_ROOT_DIRECTORY',root), patch.object(queue_module,'GPU_QUEUE_DIRECTORY',queue), patch.object(queue_module,'gpu_ticket_foreign_pid_namespace',return_value=True), patch.object(queue_module,'write_record_atomically',side_effect=observe), patch.object(queue_module,'read_gpu_memory_domain',side_effect=KeyboardInterrupt):
+                fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                with self.assertRaises(KeyboardInterrupt):
+                    queue_module.execute_queued_generation(job,str(ticket),hashlib.sha256(raw).hexdigest(),lock.fileno())
+            self.assertEqual(len(writes),1)
+            self.assertEqual(writes[0]['pid'],os.getpid())
+            self.assertEqual(writes[0]['path'],str(job))
+
+    def test_foreign_queue_ticket_reports_only_verified_unlocked_job(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            job = root / 'job'; job.mkdir()
+            lock = job / 'execution.lock'; lock.touch()
+            ticket = root / 'ticket.json'
+            ticket.write_text(json.dumps({'pid': 123, 'pid_namespace': 'pid:[123]', 'path': str(job)}))
+            with patch.object(queue_module, 'gpu_ticket_foreign_pid_namespace', return_value=True):
+                self.assertTrue(queue_module.has_unlocked_foreign_gpu_ticket([ticket]))
+                with lock.open('r+') as stream:
+                    fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    self.assertFalse(queue_module.has_unlocked_foreign_gpu_ticket([ticket]))
+                lock.unlink()
+                self.assertFalse(queue_module.has_unlocked_foreign_gpu_ticket([ticket]))
+                self.assertTrue(ticket.exists())
+
+    def test_gateway_recovery_scheduler_runs_without_live_waiter(self):
+        import threading
+        from workflow.common.gpu_queue_recovery import start_gpu_queue_recovery_scheduler
+        stopped=threading.Event(); traces=[]
+        def recover():
+            stopped.set()
+            return ['ticket']
+        with patch('workflow.common.gpu_queue_recovery.recover_foreign_waiters',side_effect=recover):
+            thread=start_gpu_queue_recovery_scheduler(stopped,lambda *args: traces.append(args),interval=.01)
+            thread.join(timeout=2)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(traces,[('gpu-queue-recovery','대기 기록 처리 1건')])
+
     def test_exclusive_gpu_workers_have_initial_memory_reservations(self):
         # management-setup은 워커를 실행하지 않고 메모리 0인 독점 잠금만 등록한다.
         workers = queue_module.GPU_EXCLUSIVE_SERVICES - {'management-setup'}
@@ -1278,7 +1394,7 @@ class GpuJobQueueTests(unittest.TestCase):
     def test_queue_revision_tracks_host_memory_guard_changes(self):
         current_source_root=Path(self.temporary_job_root.name)/'queue-sources'
         current_source_root.mkdir()
-        for current_file_name in ('gpu_job_queue.py','gpu_memory_history.py','host_memory_guard.py','gpu_chat_admission.py'):
+        for current_file_name in ('gpu_job_queue.py','gpu_queue_recovery.py','gpu_memory_history.py','host_memory_guard.py','gpu_chat_admission.py'):
             (current_source_root/current_file_name).write_text('initial')
         with patch.object(queue_module,'__file__',str(current_source_root/'gpu_job_queue.py')):
             current_initial_revision=queue_module.calculate_queue_revision()
@@ -1290,6 +1406,9 @@ class GpuJobQueueTests(unittest.TestCase):
             current_after_estimate_revision=queue_module.calculate_queue_revision()
             (current_source_root/'gpu_chat_admission.py').write_text('updated chat admission')
             self.assertNotEqual(queue_module.calculate_queue_revision(),current_after_estimate_revision)
+            current_after_chat_revision=queue_module.calculate_queue_revision()
+            (current_source_root/'gpu_queue_recovery.py').write_text('updated recovery')
+            self.assertNotEqual(queue_module.calculate_queue_revision(),current_after_chat_revision)
 
     def test_real_waiting_reload_preserves_pid_ticket_and_arguments(self):
         import os
