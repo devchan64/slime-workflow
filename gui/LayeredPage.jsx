@@ -167,8 +167,10 @@ function LayerResult({id}){
       <h4>레이어 병합 결과 · 검수 필요</h4>
       {result.layers?.length===4 && <OrderedLayerComposites key={result.attempt} id={id} result={result} revision={revision} onCreated={()=>refresh(n=>n+1)}/>}
       <details><summary>기존 개별·선화 병합 결과</summary>
-      {result.edge_merges?.length > 0 && <LayerGallery label="기존 개별 병합본" items={result.edge_merges.map(({layer,url})=>({url,name:`레이어 ${layer} 경계 병합본`}))}/>}
-      {result.line_composite && <LayerGallery label="기존 선화 결합 후보" items={[{url:result.line_composite.url,name:`레이어 ${result.line_composite.base} + ${result.line_composite.line} 결합본`}]}/>}
+      <LayerGallery label="기존 개별·선화 병합 결과" items={[
+        ...(result.edge_merges ?? []).map(({layer,url})=>({url,name:`레이어 ${layer} 경계 병합본`})),
+        ...(result.line_composite ? [{url:result.line_composite.url,name:`레이어 ${result.line_composite.base} + ${result.line_composite.line} 결합본`}] : [])
+      ]}/>
       </details>
       {result.manual_composite && <><h4>선택 레이어 결합 후보 · 검수 필요</h4><LayerGallery label="선택 레이어 결합 후보" items={[{url:result.manual_composite.url+`?v=${revision}`,name:'선택 레이어 결합 후보'}]}/></>}
     </>}
