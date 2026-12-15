@@ -28,6 +28,8 @@ def connect(path: Path):
     db.execute('PRAGMA journal_mode=WAL')
     db.execute('CREATE TABLE IF NOT EXISTS bindings (request_id INTEGER PRIMARY KEY, thread_id TEXT NOT NULL)')
     db.execute('CREATE TABLE IF NOT EXISTS deliveries (message_id INTEGER PRIMARY KEY, request_id INTEGER NOT NULL UNIQUE, thread_id TEXT NOT NULL, status TEXT NOT NULL, detail TEXT NOT NULL DEFAULT \'\')')
+    db.execute('CREATE TABLE IF NOT EXISTS app_bindings (request_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, thread_id TEXT NOT NULL, send_status TEXT NOT NULL)')
+    db.execute('CREATE TABLE IF NOT EXISTS app_deliveries (request_id TEXT PRIMARY KEY, status TEXT NOT NULL, step_index INTEGER NOT NULL, detail TEXT NOT NULL DEFAULT \'\')')
     return db
 
 
@@ -77,6 +79,39 @@ def deliver_available(state, board, runner=subprocess.run):
             state.execute('UPDATE deliveries SET status=?,detail=? WHERE message_id=?', (status, detail, message_id))
 
 
+def register_app(state, session_id, request_id, thread_id):
+    for value in (session_id, request_id, thread_id):
+        if str(uuid.UUID(value)) != value:
+            raise ValueError('대화 및 요청 UUID를 확인하세요.')
+    state.execute('INSERT INTO app_bindings VALUES (?,?,?,?)', (request_id, session_id, thread_id, 'unknown'))
+
+
+def deliver_app_available(state, workspace, runner=subprocess.run, reader=None):
+    from .app_chat import app_turn
+    reader = reader or app_turn
+    for request_id, session_id, thread_id in state.execute("SELECT request_id,session_id,thread_id FROM app_bindings WHERE send_status='sent'").fetchall():
+        if state.execute('SELECT 1 FROM app_deliveries WHERE request_id=?', (request_id,)).fetchone():
+            continue
+        result = reader(workspace, session_id, request_id)
+        response = result.get('response', '')
+        if (result.get('status') != 'answered' or result.get('response_truncated') is not False
+                or not isinstance(response, str) or not response.lstrip().startswith('[최종 결과]')):
+            continue
+        step = result['step_index']
+        inserted = state.execute("INSERT OR IGNORE INTO app_deliveries VALUES (?,'unknown',?,'')", (request_id, step)).rowcount
+        if not inserted:
+            continue
+        message = f'Antigravity 앱 요청 {request_id}의 최종 결과가 도착했습니다. 앱 대화 {session_id}에서 해당 요청의 회신을 조회하고 검증하세요.'
+        try:
+            binary = os.environ.get('CODEX_CLI_PATH') or shutil.which('codex') or str(Path.home() / '.local/bin/codex')
+            outcome = runner([binary, 'queue', '--thread', thread_id, '--message', message, '--resume'], capture_output=True, text=True, timeout=30, check=False)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            state.execute('UPDATE app_deliveries SET detail=? WHERE request_id=?', (type(exc).__name__, request_id))
+            continue
+        state.execute('UPDATE app_deliveries SET status=?,detail=? WHERE request_id=?',
+                      ('queued' if outcome.returncode == 0 else 'unknown', 'resume 확인 필요' if outcome.returncode == 0 else f'종료 코드 {outcome.returncode}', request_id))
+
+
 def start_gateway_delivery(workflow_root, stop_event, log):
     """게이트웨이 수명에 종속된 감시기. 상태 DB에 등록된 요청만 전달한다."""
     root = Path(workflow_root)
@@ -88,6 +123,7 @@ def start_gateway_delivery(workflow_root, stop_event, log):
                 if board_path.is_file():
                     with closing(connect(state_path)) as state, closing(sqlite3.connect(f'{board_path.resolve().as_uri()}?mode=ro', uri=True)) as board:
                         deliver_available(state, board)
+                        deliver_app_available(state, root.parent)
             except (OSError, ValueError, sqlite3.Error) as exc:
                 log('agent-hub-delivery-error', f'{type(exc).__name__}: {exc}')
             stop_event.wait(5)

@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from workflow.domains.agent_hub.codex_delivery import connect, register, deliver_available
+from workflow.domains.agent_hub.codex_delivery import connect, register, deliver_available, register_app, deliver_app_available
 from workflow.domains.agent_hub.service import HubService
 
 THREAD = '01a27463-3ae5-7862-bdf7-006d8b8eb993'
@@ -66,6 +66,26 @@ class DeliveryTest(unittest.TestCase):
                 service.register_codex_delivery(1, THREAD)
             with self.assertRaises(ValueError):
                 service.codex_delivery_status(1)
+
+    def test_app_final_only_once_and_no_truncated_or_pending_delivery(self):
+        session = '81d30db3-de53-4afb-b5ac-029598ae6bba'
+        request = 'fbb93406-d320-42e0-bcca-cb3a1841bfd2'
+        register_app(self.state, session, request, THREAD)
+        self.state.execute("UPDATE app_bindings SET send_status='sent' WHERE request_id=?", (request,))
+        reply = {'status':'answered','response':'[진행 중] 검수 중','response_truncated':False,'step_index':1}
+        calls = []
+        reader = lambda *args: reply
+        runner = lambda args, **kwargs: (calls.append(args), SimpleNamespace(returncode=0))[1]
+        deliver_app_available(self.state, Path('/tmp'), runner, reader)
+        reply.update(response='[최종 결과] 완료',response_truncated=True,step_index=2)
+        deliver_app_available(self.state, Path('/tmp'), runner, reader)
+        self.assertEqual(calls, [])
+        reply['response_truncated'] = False
+        deliver_app_available(self.state, Path('/tmp'), runner, reader)
+        deliver_app_available(self.state, Path('/tmp'), runner, reader)
+        self.assertEqual(len(calls), 1)
+        self.assertIn(request, calls[0][5])
+        self.assertEqual(self.state.execute('SELECT status FROM app_deliveries').fetchone()[0], 'queued')
 
 
 if __name__ == '__main__':

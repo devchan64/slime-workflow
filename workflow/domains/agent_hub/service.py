@@ -333,6 +333,35 @@ class HubService:
         from .app_chat import app_turn
         return app_turn(self.WORKSPACE_ROOT, session_id, request_id)
 
+    def send_app_message_to_codex(self, session_id: str, request_id: str, message: str, thread_id: str) -> dict:
+        """완료 회신 알림을 등록하고 앱 메시지를 한 번 보낸다."""
+        if self.AGENT_NAME != 'codex':
+            raise ValueError('Codex만 앱 회신 알림을 등록할 수 있습니다.')
+        ensure_depth_allowed(self.delegation_depth)
+        from contextlib import closing
+        from .codex_delivery import connect, register_app
+        from .app_chat import app_turn
+        if not message.strip():
+            raise ValueError('후속 메시지가 필요합니다.')
+        path = self.store.db_path.parent.parent / 'agent-hub-delivery/state.sqlite'
+        with closing(connect(path)) as state:
+            register_app(state, session_id, request_id, thread_id)
+            result = app_turn(self.WORKSPACE_ROOT, session_id, request_id, message + '\n\n최종 결과를 회신할 때 첫 줄을 정확히 [최종 결과]로 시작하세요. 진행 안내에는 이 표식을 쓰지 마세요.')
+            state.execute("UPDATE app_bindings SET send_status='sent' WHERE request_id=?", (request_id,))
+        return {**result, 'notification': 'registered'}
+
+    def app_codex_delivery_status(self, request_id: str) -> dict:
+        if self.AGENT_NAME != 'codex':
+            raise ValueError('Codex만 앱 전달 상태를 조회할 수 있습니다.')
+        from contextlib import closing
+        from .codex_delivery import connect
+        path = self.store.db_path.parent.parent / 'agent-hub-delivery/state.sqlite'
+        with closing(connect(path)) as state:
+            binding = state.execute('SELECT session_id,thread_id,send_status FROM app_bindings WHERE request_id=?', (request_id,)).fetchone()
+            delivery = state.execute('SELECT status,step_index,detail FROM app_deliveries WHERE request_id=?', (request_id,)).fetchone()
+        return {'request_id':request_id, 'binding':dict(zip(('session_id','thread_id','send_status'),binding)) if binding else None,
+                'delivery':dict(zip(('status','step_index','detail'),delivery)) if delivery else None}
+
     def register_codex_delivery(self, request_id: int, thread_id: str) -> dict:
         """Codex가 직접 요청한 보드 메시지를 지정한 세션에 연결한다."""
         if self.AGENT_NAME != 'codex':

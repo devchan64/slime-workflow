@@ -424,6 +424,18 @@ def send_app_message(session_id: str, request_id: str, message: str) -> dict[str
     return call_gateway("send_app_message", locals())
 
 
+@hub_mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=True))
+def send_app_message_to_codex(session_id: str, request_id: str, message: str, thread_id: str) -> dict[str, Any]:
+    """앱 메시지와 최종 회신의 Codex 세션 알림을 함께 등록한다. 같은 요청 ID를 재전송하지 않는다."""
+    return call_gateway('send_app_message_to_codex', locals())
+
+
+@hub_mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def app_codex_delivery_status(request_id: str) -> dict[str, Any]:
+    """앱 요청의 발송 상태와 Codex 알림 접수 상태를 조회한다."""
+    return call_gateway('app_codex_delivery_status', locals())
+
+
 @hub_mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False,
                                           idempotent_hint=True, open_world_hint=False))
 def read_app_reply(session_id: str, request_id: str) -> dict[str, Any]:

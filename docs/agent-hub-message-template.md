@@ -73,3 +73,5 @@ python -m workflow.domains.agent_hub.codex_delivery --board .local/hermes-workfl
 ```
 
 게이트웨이가 감시기를 자동 시작하고 종료할 때 중지한다. Codex MCP의 `register_codex_delivery`와 `codex_delivery_status`로 연결 및 상태를 관리한다. 위 CLI의 `once`는 한 번만 검사하며 `watch`는 독립 수동 실행용이다. 전송 시 보드 원문은 명령에 포함하지 않고 메시지 ID와 조회 요청만 전달한다. 각 요청의 첫 최종 답변만 접수한다. 전송 직전에 `unknown`을 기록하므로 중단·시간 초과·오류가 발생해도 자동으로 재전송하지 않는다. `queued`는 CLI 종료 코드 0만 뜻하며, `--resume`의 성공이나 Codex의 처리 완료를 보장하지 않는다. 상태 DB는 소유자 전용 파일이어야 하며, 보드 메시지를 읽음 처리하거나 삭제하지 않는다.
+
+Antigravity 앱 대화에 직접 요청하면서 완료 알림을 받으려면 Codex MCP의 `send_app_message_to_codex`에 앱 대화 UUID, 새 요청 UUID, 메시지 및 실제 Codex 세션 UUID를 함께 전달한다. 도구는 최종 회신 첫 줄에 `[최종 결과]`를 쓰도록 요청한다. 게이트웨이는 해당 표식으로 시작하는 잘리지 않은 회신만 감지하고 원문을 넣지 않은 조회 안내를 한 번 접수한다. `app_codex_delivery_status`로 발송·접수 상태를 확인한다. 발송 자체가 불확실하면 동일 요청 ID를 재전송하지 않고 앱 대화를 확인한다. 일반 `send_app_message`는 알림을 등록하지 않는다. 새 MCP 도구를 사용하려면 MCP 클라이언트를 다시 연결해야 한다.
