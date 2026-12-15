@@ -106,4 +106,9 @@ class LayeredManager(ReferenceVideoGenerationManager):
             combined = record.get('line_composite')
             if isinstance(combined, dict) and combined.get('index') == 2 * record['layers']:
                 status['line_composite'] = {'index':combined['index'],'base':combined['base']+1,'line':combined['line']+1,'url':f'/management/assistant/layered-output/{current_job_root.name}/{attempt}/{combined["index"]}'}
+            custom_path=current_job_root/'attempts'/attempt/'manual-composite.json'
+            if not custom_path.is_symlink() and custom_path.is_file():
+                custom=json.loads(custom_path.read_bytes()); index=custom.get('index')
+                if index==2*record['layers']+1:
+                    status['manual_composite']={'index':index,'base':custom['base']+1,'supplements':[i+1 for i in custom['supplements']],'url':f'/management/assistant/layered-output/{current_job_root.name}/{attempt}/{index}'}
         return status

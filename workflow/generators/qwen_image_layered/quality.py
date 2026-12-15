@@ -67,6 +67,12 @@ def layer_quality(directory, selection=None, *, save=False):
         path = directory / f'output-{combined["index"]:03d}.png'
         if not path.is_symlink() and path.is_file():
             signature.append((combined['index'], path.stat().st_mtime_ns))
+    custom=directory/'manual-composite.json'
+    if not custom.is_symlink() and custom.is_file():
+        data=json.loads(custom.read_bytes()); index=data.get('index')
+        path=directory/f'output-{index:03d}.png' if type(index) is int else None
+        if index==2*count+1 and path and not path.is_symlink() and path.is_file():
+            signature.append((index,path.stat().st_mtime_ns))
     scores = assess_layers(directory, tuple(signature))
     best = max((i for i in scores if i in auto_indices), key=lambda i: scores[i] + (.02 if i >= count and scores[i] >= .45 else 0), default=None)
     score = scores.get(best, 0)
