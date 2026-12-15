@@ -316,6 +316,11 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
     });
   }
   function closeOutsideResult() {
+    cancelInput();
+    cancelLookup();
+    setSelected(null);
+    setJob(null);
+    setResultLookup(null);
     onCloseResult?.();
     requestAnimationFrame(()=>restoreLostFocus(document,visibleFocusTarget(searchRef.current)));
   }
@@ -339,12 +344,15 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
             {renderHistoryHeading(record.id,returnToHistory,"이력 목록으로")}
             {['minimax-h3-i2v','minimax-h3-ref2va'].includes(service) && <HistoryTagEditor key={record.id} service={service} id={record.id} value={summaries[record.id]?.history_tag} onSaved={updateHistoryTag}/>}
             <div className="generator-history-actions">
-              {showInputs && <button className="history-action-input" type="button" aria-expanded={job?.id===record.id} onClick={()=>{if(job?.id===record.id){setJob(null);return;}perform(()=>showInput(record.id),"input");}}>{job?.id===record.id ? '입력 접기' : '입력 보기'}<span className="generator-visually-hidden"> · 작업 ID {record.id}</span></button>}
+              {showInputs && <button className="history-action-input" type="button" aria-expanded={job?.id===record.id} aria-controls={job?.id===record.id ? `${resultPanelId}-input` : undefined} onClick={event=>{if(job?.id===record.id){event.currentTarget.focus();setJob(null);return;}perform(()=>showInput(record.id),"input");}}>{job?.id===record.id ? '입력 접기' : '입력 보기'}<span className="generator-visually-hidden"> · 작업 ID {record.id}</span></button>}
             </div>
             {busy && busyInSelection && <p id={busyId} className="history-action-detail" role="status">이력 요청을 처리하고 있습니다.</p>}
             {errorScope==="input" && error && <p className="history-input-error" role="alert">{error}{!/다시\s*(시도|조회|검색)/.test(error) && " · 입력 상태를 확인한 후 다시 시도하세요."}</p>}
-            {job?.id===record.id && <section ref={inputReviewRef} tabIndex={-1} aria-label="불러온 입력 확인" className="history-action-detail"><HistoryInputPreview request={job.request} service={service} jobId={job.id}/>
-              {restore && !service.startsWith("flux-") && <button type="button" onClick={()=>perform(()=>restore(job.request,job),"input")}>이 입력으로 생성하기</button>}
+            {job?.id===record.id && <section id={`${resultPanelId}-input`} ref={inputReviewRef} tabIndex={-1} aria-label="불러온 입력 확인" className={`history-action-detail${layeredHistory ? ' layered-history-input' : ''}`}><HistoryInputPreview request={job.request} service={service} jobId={job.id}/>
+              {restore && !service.startsWith("flux-") && <>
+                <button type="button" disabled={Boolean(job.restore_error)} aria-describedby={layeredHistory ? `${resultPanelId}-apply-note` : undefined} onClick={()=>perform(()=>restore(job.request,job),"input")}>이 입력으로 생성하기</button>
+                {layeredHistory && <p className="history-input-apply-note" id={`${resultPanelId}-apply-note`}>{job.restore_error || "저장 입력을 생성폼에 적용합니다. 생성은 자동으로 시작하지 않습니다."}</p>}
+              </>}
             </section>}
             {onSelectedDeleted && <SelectedHistoryDeletion key={service+"/"+record.id} service={service} id={record.id} allowPriority={allowPriority} onDeleted={deleted}/>}
             {renderSelectionAction?.(record)}
@@ -386,7 +394,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
             onClick={event=>openBottomDetail(record, event.currentTarget)}
           />}/>)}</GalleryLayout>
         {selected && renderDetail(selected, true)}
-        {resultId && resultLookup?.id===resultId && !resultLookup.loading && !resultLookup.error && !page.records.some(record=>record.id===resultId) && <section ref={resultPanelRef} tabIndex={-1} className="history-action-detail" aria-label="이력 범위 밖 선택 결과">{renderHistoryHeading(resultId,toggleResult && closeOutsideResult,"결과 닫기")}<p>선택한 작업이 현재 이력 검색 또는 페이지 범위 밖에 있습니다.</p>{renderResult?.(resultId,closeOutsideResult)}</section>}
+        {resultId && resultLookup?.id===resultId && !resultLookup.loading && !resultLookup.error && !page.records.some(record=>record.id===resultId) && <section ref={resultPanelRef} tabIndex={-1} className="history-action-detail" aria-label="이력 범위 밖 선택 결과">{renderHistoryHeading(resultId,onCloseResult && closeOutsideResult,"결과 닫기")}<p>선택한 작업이 현재 이력 검색 또는 페이지 범위 밖에 있습니다.</p>{renderResult?.(resultId,closeOutsideResult)}</section>}
       </>}
     </fieldset>
     {footer && <div className="generator-section-card-body">{footer}</div>}

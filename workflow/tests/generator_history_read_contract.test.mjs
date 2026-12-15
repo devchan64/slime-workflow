@@ -6,6 +6,23 @@ import {untilAborted} from '../../gui/managementCommand.js';
 import {historyObserveRetry} from '../../gui/historyObserveRetry.mjs';
 import {validGeneratorHistoryPage} from '../../gui/generatorHistoryPage.mjs';
 import {requestErrorMessage} from '../../gui/requestError.mjs';
+import {restoreLostFocus,visibleFocusTarget} from '../../gui/restoreLostFocus.mjs';
+
+test('레이어 이력은 이전 서버 응답을 조회만 허용하고 삭제된 이력을 안내한다',async()=>{
+ const source=readFileSync(new URL('../../gui/LayeredPage.jsx',import.meta.url),'utf8');
+ const method=source.slice(source.indexOf('async function readJob('),source.indexOf('\nfunction readLayeredHistoryInput('));
+ const id='2026-12-15_16-38-57-2fb06dc3';
+ let reply={ok:true,json:async()=>({id,request:{prompt:'기록',images:['iVBORw0KGgoAAAA']}})};
+ const context=vm.createContext({validGenerationJobId:()=>true,fetch:async()=>reply});
+ vm.runInContext(method,context);
+ const result=await context.readJob(id,{historyPreview:true});
+ assert.equal(result.request.reference_status,'verified');
+ assert.match(result.restore_error,/기본값.*적용할 수 없습니다/);
+ reply={ok:false,status:404};
+ await assert.rejects(context.readJob(id,{historyPreview:true}),/이력 목록을 새로고침/);
+ reply={ok:true,json:async()=>({id,request:{images:['bad']}})};
+ await assert.rejects(context.readJob(id,{historyPreview:true}),/응답을 확인할 수 없습니다/);
+});
 
 test('MiniMax 이미지 이력 관리는 이미지 원본 상태를 조회한다',async()=>{
  const source=readFileSync(new URL('../../gui/SelectedHistoryDeletion.jsx',import.meta.url),'utf8');
@@ -178,6 +195,25 @@ test('이력 밖 결과 영역도 결과 초점 이동 대상으로 연결된다
  let frame,focused=0;const body={},document={body,activeElement:body};
  const context=vm.createContext({document,focusOpenedResult:{current:true},resultId:'job',resultLookup:{id:'job',error:'찾지 못했습니다'},resultPanelRef:{current:{isConnected:true,focus:()=>focused++}},useEffect:fn=>fn(),requestAnimationFrame:fn=>(frame=fn,1),cancelAnimationFrame:()=>{}});
  vm.runInContext(effect,context);frame();assert.equal(focused,1);
+});
+
+test('범위 밖 결과를 닫으면 결과와 입력을 지우고 검색창 초점을 복구한다',()=>{
+ const historySource=readFileSync(new URL('../../gui/GeneratorHistory.jsx',import.meta.url),'utf8');
+ const closeMethod=historySource.slice(historySource.indexOf('  function closeOutsideResult()'),historySource.indexOf('  function returnToHistory()'));
+ let focusFrame;
+ const body={},focusMovedTarget={},focusEvents=[];
+ const testDocument={body,activeElement:body};
+ const searchInput={isConnected:true,focus:()=>focusEvents.push('search')};
+ const historyState={selected:'record',job:'input',lookup:'lookup',result:'result'};
+ const abortedRequests=[];
+ const testContext=vm.createContext({restoreLostFocus,visibleFocusTarget,document:testDocument,searchRef:{current:searchInput},
+  requestAnimationFrame:callback=>{focusFrame=callback;},cancelInput:()=>abortedRequests.push('input'),cancelLookup:()=>abortedRequests.push('lookup'),
+  setSelected:value=>{historyState.selected=value;},setJob:value=>{historyState.job=value;},setResultLookup:value=>{historyState.lookup=value;},onCloseResult:()=>{historyState.result='';}});
+ vm.runInContext(closeMethod,testContext);testContext.closeOutsideResult();
+ assert.deepEqual(historyState,{selected:null,job:null,lookup:null,result:''});
+ assert.deepEqual(abortedRequests,['input','lookup']);
+ focusFrame();assert.deepEqual(focusEvents,['search']);
+ testDocument.activeElement=focusMovedTarget;focusFrame();assert.deepEqual(focusEvents,['search']);
 });
 
 test('이력 입력을 읽는 동안 이동한 초점을 유지한다',async()=>{

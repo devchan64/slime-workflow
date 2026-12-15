@@ -44,9 +44,17 @@ const engineLabels={diffusers:"Diffusers",lightx2v:"LightX2V"};
 async function readJob(id,{signal,historyPreview=false}={}){
   if(!validGenerationJobId(id))throw new Error("작업 ID를 확인하세요.");
   const response=await fetch("/management/assistant/layered-input/"+id+(historyPreview ? "?view=history" : ""),{signal,cache:"no-store"});
-  if(!response.ok)throw new Error(historyPreview ? "저장 입력을 읽지 못했습니다. 입력 보기를 눌러 다시 시도하세요." : "저장 입력과 참조 이미지를 확인할 수 없습니다. 현재 입력은 유지됩니다.");
+  if(!response.ok)throw new Error(historyPreview ? (response.status===404 ? "이 작업의 저장 입력을 찾을 수 없습니다. 이력 목록을 새로고침하세요." : "저장 입력을 읽지 못했습니다. 입력 보기를 눌러 다시 시도하세요.") : "저장 입력과 참조 이미지를 확인할 수 없습니다. 현재 입력은 유지됩니다.");
   const storedInput=await response.json();
-  if(storedInput?.id!==id || !storedInput.request || (historyPreview && typeof storedInput.restore_error!=="string"))throw new Error("저장 입력 응답을 확인할 수 없습니다. 다시 조회하세요.");
+  if(storedInput?.id!==id || !storedInput.request || typeof storedInput.request!=="object" || Array.isArray(storedInput.request))throw new Error("저장 입력 응답을 확인할 수 없습니다. 다시 조회하세요.");
+  if(historyPreview && !Object.hasOwn(storedInput,"restore_error")){
+    // 이전 서버는 참조 사본을 검증하지만 저장값을 현재 기본값으로 정규화할 수 있다.
+    // 조회는 허용하되 정규화된 값을 원래 입력으로 복원하지 않는다.
+    const request=storedInput.request;
+    if(!Array.isArray(request.images) || request.images.length!==1 || typeof request.images[0]!=="string" || !request.images[0].startsWith("iVBORw0KGgo"))throw new Error("저장 입력 응답을 확인할 수 없습니다. 다시 조회하세요.");
+    return {...storedInput,request:{...request,reference_status:"verified"},restore_error:"이전 서버에서 조회한 설정에는 기본값이 포함될 수 있어 입력폼에 적용할 수 없습니다. 서버 갱신 후 다시 조회하세요."};
+  }
+  if(historyPreview && typeof storedInput.restore_error!=="string")throw new Error("저장 입력 응답을 확인할 수 없습니다. 다시 조회하세요.");
   return storedInput;
 }
 

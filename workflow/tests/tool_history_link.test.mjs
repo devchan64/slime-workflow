@@ -1,6 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {toolHistoryLink} from '../../gui/toolHistoryLink.mjs';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+
+test('Qwen 이력 열기, 입력폼 복귀와 저장 입력 복원은 같은 세션을 유지한다',()=>{
+  const layeredSource=readFileSync(new URL('../../gui/LayeredPage.jsx',import.meta.url),'utf8');
+  const layeredHelpers=layeredSource.slice(layeredSource.indexOf('const layeredToolId='),layeredSource.indexOf('function downloadLayerPng'));
+  const inputHref=vm.runInNewContext(layeredHelpers+'\nlayeredInputHref',{URLSearchParams});
+  const layeredToolId='qwen-image-layered-generator';
+  const currentSessionId='session+숫자&문자';
+  const restoreJobId='2026-12-15_09-30-00-1234abcd';
+  const baseUrl='http://localhost';
+  const historyUrl=new URL(toolHistoryLink(layeredToolId,currentSessionId),baseUrl);
+  const inputUrl=new URL(inputHref(historyUrl.searchParams.get('session')),baseUrl);
+  const restoreUrl=new URL(inputHref(historyUrl.searchParams.get('session'),restoreJobId),baseUrl);
+  assert.equal(historyUrl.searchParams.get('view'),'history');
+  assert.equal(inputUrl.searchParams.get('session'),currentSessionId);
+  assert.equal(inputUrl.searchParams.has('view'),false);
+  assert.equal(restoreUrl.searchParams.get('session'),currentSessionId);
+  assert.equal(restoreUrl.searchParams.get('restore'),restoreJobId);
+  assert.equal(inputHref(null),historyUrl.pathname);
+});
 
 test('생성기별 이력 바로가기는 생성 입력의 종류와 세션을 보존한다',()=>{
   for(const profile of ['character','expression','prop','vegetation','billboard','seamless','building','mannequin']){

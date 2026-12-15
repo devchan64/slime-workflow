@@ -1,6 +1,11 @@
 import base64
 import io
+from pathlib import Path
+import tempfile
 import unittest
+
+from workflow.common.management_asgi import read_layered_history_input
+from workflow.domains.image.three_reference_generation import save_three_reference_inputs
 
 from PIL import Image
 
@@ -18,3 +23,32 @@ class LayeredStepsTest(unittest.TestCase):
             with self.subTest(steps=steps), self.assertRaisesRegex(ValueError, '10스텝'):
                 validate_request(dict(request, steps=steps))
         self.assertEqual(validate_request(dict(request, engine='lightx2v'))['steps'], 50)
+
+    def test_history_displays_historical_values_and_only_offers_supported_restore(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            job_directory = Path(temporary_directory)
+            image_buffer = io.BytesIO()
+            Image.new('RGB', (32, 48)).save(image_buffer, format='PNG')
+            image_base64 = base64.b64encode(image_buffer.getvalue()).decode('ascii')
+            request = dict(action='generate', images=[image_base64], prompt='saved prompt', engine='diffusers',
+                           layers=4, seed=0, merge_edges=False, clean_background=False, steps=10)
+            saved = save_three_reference_inputs(job_directory, validate_request(request))
+            current, error = read_layered_history_input(job_directory, saved, validate_request)
+            self.assertEqual(error, '')
+            self.assertEqual(current['images'], [image_base64])
+            self.assertEqual((current['width'], current['height'], current['reference_status']), (32, 48, 'verified'))
+            older, error = read_layered_history_input(job_directory, dict(saved, steps=20), validate_request)
+            self.assertEqual(older['steps'], 20)
+            self.assertEqual(older['images'], [image_base64])
+            self.assertIn('현재 지원 범위', error)
+            reference_path = job_directory / 'reference-1.png'
+            reference_path.write_bytes(b'changed')
+            changed, error = read_layered_history_input(job_directory, saved, validate_request)
+            self.assertEqual(changed['reference_status'], 'unverified')
+            self.assertNotIn('images', changed)
+            self.assertTrue(error)
+            reference_path.unlink()
+            missing, error = read_layered_history_input(job_directory, saved, validate_request)
+            self.assertEqual(missing['reference_status'], 'missing')
+            self.assertEqual(missing['seed'], 0)
+            self.assertTrue(error)
