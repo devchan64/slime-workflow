@@ -49,5 +49,70 @@ class AppChatDeliveryTest(unittest.TestCase):
             self.assertEqual((result['delivery'], result['status'], result['response']), ('observed', 'answered', '확인'))
 
 
+class AppReplyContentTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.logs = self.root / '.gemini/antigravity/brain' / SESSION / '.system_generated/logs'
+        self.logs.mkdir(parents=True)
+        self.compact = self.logs / 'transcript.jsonl'
+        self.full = self.logs / 'transcript_full.jsonl'
+        self.request = {'type': 'USER_INPUT', 'content': f'<USER_REQUEST>\n[Agent Hub {REQUEST}]\n검수'}
+        self.answer = {'type': 'PLANNER_RESPONSE', 'source': 'MODEL', 'status': 'DONE',
+                       'content': '처음\n<truncated 8000 bytes>\n끝', 'step_index': 3, 'truncated_fields': ['content']}
+
+    def write(self, path, *steps):
+        path.write_text(''.join(json.dumps(step, ensure_ascii=False) + '\n' for step in steps), encoding='utf-8')
+
+    def read(self):
+        def call(method, payload):
+            self.assertEqual(method, 'ListConversations')
+            return {'conversations': [{'id': SESSION}]}
+        with patch('workflow.domains.agent_hub.app_chat._desktop', return_value=(call, {})), patch.object(Path, 'home', return_value=self.root):
+            return app_turn(self.root, SESSION, REQUEST)
+
+    def test_complete_unicode_response_and_no_other_fields(self):
+        content = '처음' + '한글🍀' * 8000 + '끝'
+        self.write(self.compact, self.request, self.answer)
+        self.write(self.full, self.request, dict(self.answer, content=content, truncated_fields=['thinking'], thinking='private'))
+        result = self.read()
+        self.assertEqual(result['response'], content)
+        self.assertFalse(result['response_truncated'])
+        self.assertNotIn('thinking', result)
+
+    def test_missing_or_lagging_full_log_reports_partial_until_complete(self):
+        self.write(self.compact, self.request, self.answer)
+        self.assertTrue(self.read()['response_truncated'])
+        progress = dict(self.answer, content='진행 중', step_index=2, truncated_fields=[])
+        self.write(self.full, self.request, progress)
+        with self.full.open('ab') as stream:
+            stream.write(b'{"content":"\xe3')
+        partial = self.read()
+        self.assertEqual(partial['step_index'], 3)
+        self.assertTrue(partial['response_truncated'])
+        self.write(self.full, self.request, progress, dict(self.answer, content='완료', truncated_fields=[]))
+        self.assertEqual(self.read()['response'], '완료')
+
+    def test_latest_completed_reply_stops_at_next_user(self):
+        self.write(self.compact, self.request,
+                   dict(self.answer, step_index=2, content='진행 중', truncated_fields=[]),
+                   dict(self.answer, content='완료', truncated_fields=[]),
+                   dict(self.answer, step_index=4, status='RUNNING'),
+                   {'type': 'USER_INPUT', 'content': '다음 질문'},
+                   dict(self.answer, step_index=6, content='다른 답변', truncated_fields=[]))
+        self.assertEqual(self.read()['response'], '완료')
+
+    def test_full_log_requires_matching_request_even_for_same_step_index(self):
+        self.write(self.compact, self.request, dict(self.answer, truncated_fields=[]))
+        self.write(self.full, {'type': 'USER_INPUT', 'content': '다른 질문'},
+                   dict(self.answer, content='다른 답변', truncated_fields=[]))
+        self.assertTrue(self.read()['response_truncated'])
+        self.compact.unlink()
+        self.assertEqual(self.read()['delivery'], 'unconfirmed')
+        self.write(self.full, self.request, dict(self.answer, content='원문만 있음', truncated_fields=[]))
+        self.assertEqual(self.read()['response'], '원문만 있음')
+
+
 if __name__ == '__main__':
     unittest.main()

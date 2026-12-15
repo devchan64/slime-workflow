@@ -1225,6 +1225,12 @@ Dasheng-AudioGen을 Samba에서 복원한 뒤 준비할 때는 `python3 tools/ma
 
 Agent Hub 구현 원본은 `workflow/domains/agent_hub/`와 `mcp/agent_hub_server.py`에 둔다. 기존 `.qa/agent-hub/`의 Python 파일은 전환 전 기존 등록과 DB를 유지하기 위한 호환 진입점이며, 실제 레거시 구현은 `workflow/domains/agent_hub/legacy/`에 있다. 현재 실행 중인 이전 MCP 프로세스는 재시작 전까지 기존 코드를 계속 사용한다. 이 소스 이관은 DB 이관이나 MCP 등록 전환 완료를 뜻하지 않는다.
 
+#### Agent Hub 앱 회신 조회
+
+`read_app_reply`는 현재 프로젝트에 속한 대화에서 요청 UUID가 일치하는 사용자 입력부터 다음 사용자 입력 전까지 완료된 최신 모델 답변을 반환한다. 진행 안내 뒤에 최종 답변이 올라오면 같은 대화·요청 UUID로 다시 조회한다. 메시지를 다시 전송할 필요가 없다.
+
+요약 로그(`transcript.jsonl`)에서 답변이 생략되면 같은 요청의 원문 로그(`transcript_full.jsonl`)를 확인한다. 원문 기록이 늦거나 없어서 생략이 남아 있으면 `response_truncated=true`와 함께 현재 읽을 수 있는 답변을 반환한다. 원문 복원은 앱 회신 조회에만 적용하며 공유 보드의 메시지 작성 제한은 별도로 유지한다.
+
 #### Agent Hub 권한·경계 정책
 
 - **피어 직접 호출**: `ask_peer_review`와 `chat_with_peer`는 읽기 전용 샌드박스로만 실행한다. Codex는 `-s read-only`, Antigravity는 `--mode plan --sandbox`를 적용하며, 새 Antigravity CLI 세션에는 기본 프로젝트(`--project ws_slime`, `AGENT_HUB_ANTIGRAVITY_PROJECT`로 재정의 가능)를 지정한다. CLI가 `--sandbox`를 지원하지 않거나 헤드리스 권한 거부(`denied_actions`)로 빈 응답이 돌아오면 성공으로 간주하지 않고 즉시 실패한다. `.qa/antigravity-chat/chat.py`와 `.qa/antigravity-review/review.py`도 기본적으로 공용 게이트웨이를 통해 실행·기록되며, 독립 화면(`/management/frame/agent-hub/`)에서 CLI 세션별 스레드 묶기·필터·읽음 처리·읽기 전용 후속 질문 이어가기를 지원한다.

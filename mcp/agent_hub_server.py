@@ -427,7 +427,7 @@ def send_app_message(session_id: str, request_id: str, message: str) -> dict[str
 @hub_mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False,
                                           idempotent_hint=True, open_world_hint=False))
 def read_app_reply(session_id: str, request_id: str) -> dict[str, Any]:
-    """앱 대화 UUID와 요청 UUID에 해당하는 회신을 조회한다. delivery=observed는 대화 기록에서 요청을 확인한 상태이고 unconfirmed는 전달 여부를 확인하지 못한 상태다. pending이면 전송 없이 다시 조회한다."""
+    """앱 대화와 요청 UUID로 다음 사용자 입력 전까지의 최신 완료 답변을 조회한다. delivery=observed는 요청 확인, unconfirmed는 전달 미확인이다. pending, 진행 안내 또는 response_truncated=true(일부 생략)이면 재전송 없이 같은 ID로 다시 조회한다."""
     return call_gateway("read_app_reply", locals())
 
 

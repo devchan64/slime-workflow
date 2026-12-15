@@ -2,6 +2,7 @@
 import http.client
 import json
 import os
+import re
 from pathlib import Path
 import stat
 import uuid
@@ -96,19 +97,51 @@ def app_turn(workspace, session_id, request_id, message=None):
         result["transport_response_fields"] = sorted(send_result)
         return result
 
-    log = Path.home() / ".gemini/antigravity/brain" / session_id / ".system_generated/logs/transcript.jsonl"
-    matched = False
-    if log.is_file():
-        with log.open(encoding="utf-8") as stream:
-            for line in stream:
-                if not line.endswith("\n"):
-                    break
-                step = json.loads(line)
-                content = step.get("content", "")
-                if step.get("type") == "USER_INPUT":
-                    matched = content.startswith("<USER_REQUEST>\n" + marker + "\n")
-                    if matched:
-                        result["delivery"] = "observed"
-                elif matched and step.get("source") == "MODEL" and step.get("type") == "PLANNER_RESPONSE" and step.get("status") == "DONE" and content:
-                    return {**result, "status": "answered", "response": content, "step_index": step["step_index"]}
+    logs = Path.home() / ".gemini/antigravity/brain" / session_id / ".system_generated/logs"
+    observed, reply = _read_turn(logs / "transcript.jsonl", marker)
+    if reply is None or reply["response_truncated"]:
+        # 원문 로그도 같은 요청 경계 안에서만 읽는다. 기록 지연 시 이전 진행 안내로 되돌리지 않는다.
+        try:
+            seen, full = _read_turn(logs / "transcript_full.jsonl", marker)
+        except (OSError, ValueError):
+            if not observed:
+                raise
+        else:
+            observed = observed or seen
+            if full and (not reply or full["step_index"] >= reply["step_index"]):
+                reply = full
+    if observed:
+        result["delivery"] = "observed"
+    if reply:
+        result.update(status="answered", **reply)
     return result
+
+
+def _read_turn(path, marker):
+    """요청과 다음 사용자 입력 사이에서 마지막으로 완료된 공개 답변만 반환한다."""
+    observed = False
+    reply = None
+    try:
+        stream = path.open("rb")
+    except FileNotFoundError:
+        return observed, reply
+    with stream:
+        for line in stream:
+            # 앱이 쓰는 중인 마지막 줄은 UTF-8 문자 중간에서도 끊길 수 있다.
+            if not line.endswith(b"\n"):
+                break
+            step = json.loads(line)
+            content = step.get("content")
+            if step.get("type") == "USER_INPUT":
+                if observed:
+                    break
+                observed = isinstance(content, str) and content.startswith("<USER_REQUEST>\n" + marker + "\n")
+            elif (observed and step.get("source") == "MODEL" and step.get("type") == "PLANNER_RESPONSE"
+                  and step.get("status") == "DONE" and isinstance(content, str) and content.strip()):
+                reply = {
+                    "response": content,
+                    "step_index": step["step_index"],
+                    "response_truncated": "content" in (step.get("truncated_fields") or [])
+                    or bool(re.search(r"(?m)^<truncated [0-9]+ bytes>$", content)),
+                }
+    return observed, reply
