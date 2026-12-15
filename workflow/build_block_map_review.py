@@ -161,6 +161,14 @@ def build_block_map_review(output_directory_path):
     character_frame_record=next(current_frame_record for current_frame_record in character_metadata_record['frames'] if current_frame_record['frameId']=='down_left.0')
     character_image_path,character_image_provenance=resolve_registered_sprite('assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png')
     current_character_image_path=publish_review_image_asset(character_image_path,texture_output_directory,'review-character')
+    walk_prefix='assets/characters/default/animations/light-leather/walk/walk-v1'
+    walk_sheet,walk_sheet_origin=resolve_registered_sprite(walk_prefix+'.png')
+    walk_meta,walk_meta_origin=resolve_registered_sprite(walk_prefix+'.animation.json')
+    walk_frames=json.loads(walk_meta.read_text())
+    walk_image=publish_review_image_asset(walk_sheet,texture_output_directory,'review-walk')
+    write_record_atomically(output_directory_path/'review-walk.json',{
+        'image':'textures/'+walk_image.name,'frames':walk_frames['frames'],'fps':walk_frames['fps'],
+        'provenance':{'image':walk_sheet_origin,'animation':walk_meta_origin}})
     write_record_atomically(output_directory_path/'review-character.json',{'image':'textures/'+current_character_image_path.name,'frame':character_frame_record,'bodyHeight':character_source_record['referenceBodyHeight'],'displayHeight':game_render_metrics['characterHeight'],'source':'assets/characters/default/animations/light-leather/idle','provenance':{'image':character_image_provenance,'animation':character_metadata_provenance,'metadata':character_source_provenance}})
     source_ui_directory=WORKFLOW_ROOT_DIRECTORY/'gui/ui/map'
     shutil.copy2(source_ui_directory/'block-map-review.html',output_directory_path/'map-review.html')

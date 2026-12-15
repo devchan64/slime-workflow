@@ -3,9 +3,20 @@ import React,{useEffect,useRef,useState} from "react";
 async function loadDirector(steps,cast){
   const catalog=await (await fetch("/manager-source.json")).json();
   const page=catalog.pages.find(item=>item.path.endsWith("/battlefield-preview.html"));
-  const base=new URL("../",new URL(page.path,location.origin));
+  const requestedBundleDigest=new URLSearchParams(location.search).get("storyBundle");
+  if(requestedBundleDigest!==null&&!/^[a-f0-9]{16}$/.test(requestedBundleDigest))
+    throw Error("storyBundle은 검수 manifest의 SHA-256 앞 16자리여야 합니다.");
+  const base=requestedBundleDigest
+    ? new URL("/ui-"+requestedBundleDigest+"/",location.origin)
+    : new URL("../",new URL(page.path,location.origin));
   if(base.origin!==location.origin||!/^\/ui-[a-f0-9]{16}\/$/.test(base.pathname))throw Error("검수 번들 경로 오류");
-  const manifest=await (await fetch(new URL("manifest.json",base))).json();
+  const bundleManifestResponse=await fetch(new URL("manifest.json",base));
+  if(!bundleManifestResponse.ok)throw Error("요청한 검수 빌드가 없습니다. storyBundle 값을 확인하세요.");
+  const bundleManifestBytes=await bundleManifestResponse.arrayBuffer();
+  const bundleManifestHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bundleManifestBytes)),
+    byte=>byte.toString(16).padStart(2,"0")).join("").slice(0,16);
+  if(base.pathname!=="/ui-"+bundleManifestHash+"/")throw Error("검수 빌드 주소와 manifest 해시가 다릅니다.");
+  const manifest=JSON.parse(new TextDecoder().decode(bundleManifestBytes));
   const path="assets/story-director.js";
   if(!manifest.files.some(file=>file.path===path&&/^[a-f0-9]{64}$/.test(file.sha256)))throw Error("스토리 플레이어 번들을 갱신하세요.");
   const actors=manifest.files.find(file=>/^assets\/story-actors-[\w-]+\.js$/.test(file.path)&&/^[a-f0-9]{64}$/.test(file.sha256));
@@ -13,7 +24,7 @@ async function loadDirector(steps,cast){
   const [director,module]=await Promise.all([import(new URL(path,base).href),import(new URL(actors.path,base).href)]);
   const names=steps.flatMap(step=>step.children??[step]).filter(step=>step.op==="appear").map(step=>step.actor);
   if(!module.storyActorClips||!director.storyEffects)throw Error("스토리 플레이어와 배우 번들을 갱신하세요.");
-  return {...director,storyActorClips:module.storyActorClips,drawActor:await module.loadStoryActors([...names,...Object.keys(cast??{})])};
+  return {...director,bundleManifestHash,storyActorClips:module.storyActorClips,drawActor:await module.loadStoryActors([...names,...Object.keys(cast??{})])};
 }
 
 export function FieldFrame(){
@@ -185,6 +196,7 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
   },[playing,busy,result,unavailable]);
   return <section className="story-stage">
     <h2>필드 검수 · {stage.mapId}</h2>
+    {director&&<small>스토리 플레이어 · {director.bundleManifestHash}{!director.confirmedDirection&&" · 구버전 검수본, 게임과 대조하려면 최신 빌드를 선택하세요."}</small>}
     <div className="story-toolbar">
       <select aria-label="배치 대상" value={target} disabled={busy||playing} onChange={e=>{setTarget(e.target.value);setHint("");}}>
         <option value="">배치 대상 선택</option>

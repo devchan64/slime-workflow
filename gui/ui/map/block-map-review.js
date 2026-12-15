@@ -3,7 +3,7 @@ import {installSourceSizePreview} from './source-size-preview.js';
 import {resolveCityTileTextures,selectFieldRoadFrame,resolveFieldTerrainFrame,collectTerrainTextureSources,collectMapTextureSources,collectMapResourceKeys,loadMapResourceImages} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
 import {CHARACTER_OUTLINE_BASE_WIDTH,CHARACTER_OUTLINE_BASE_COLOR,CHARACTER_SEPARATOR_BASE_WIDTH,CHARACTER_SEPARATOR_BASE_COLOR,CHARACTER_CONTACT_SHADOW_COLOR as GAME_CONTACT_SHADOW_COLOR,CHARACTER_CONTACT_SHADOW_ALPHA_SCALE,ACTOR_CONTACT_SHADOW_CONTRACT} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/game-render-profile.mjs';
 import {createFieldReviewFrame,pickFieldReviewCell,pickFieldReviewSurface} from './field-map-renderer.js';
-import {resolveMapRenderOptions,FIELD_RENDER_METRICS,projectSurfaceCell,canTraverseBridgeEdge,prepareBridgeTraversalSurface} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
+import {findBridgeSurface,resolveMapRenderOptions,FIELD_RENDER_METRICS,projectSurfaceCell,canTraverseBridgeEdge,prepareBridgeTraversalSurface} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 import {resolveFieldActorContactShadow,FIELD_SAFE_AURA_PROFILE} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 const MAP_FIT_HORIZONTAL_PADDING=160,MAP_FIT_VERTICAL_PADDING=80,MAP_FIT_BOTTOM_MARGIN=40,FIELD_FIT_TOP_MARGIN=160;
 const MIN_MAP_SCALE=0.05,MAX_MAP_SCALE=4,MAP_ZOOM_FACTOR=1.25,MAP_DRAG_THRESHOLD=4,MAP_KEYBOARD_PAN_DISTANCE=48;
@@ -129,6 +129,11 @@ const currentResourceSummary=document.createElement('p');currentResourceSummary.
 document.querySelector('#status').textContent='기본 캐릭터 원본 불러오는 중';
 const reviewCharacterRecord=await fetchMapReviewRecord('review-character.json');
 document.querySelector('#status').textContent='기본 캐릭터 이미지 불러오는 중';
+if(currentMapCanvas.dataset.storyStage){
+ const walk=await fetchMapReviewRecord('review-walk.json');
+ const images=await loadMapResourceImages([{key:'walk',url:new URL(walk.image,import.meta.url).href}],{signal:currentMapLoadController.signal});
+ reviewCharacterRecord.walk={...walk,sheet:images.walk};
+}
 const {character:reviewCharacterImage}=await loadMapResourceImages([{key:'character',url:new URL(reviewCharacterRecord.image,import.meta.url).href}],{signal:currentMapLoadController.signal});
 document.querySelector('#status').textContent='맵 렌더러 초기화 중';
 const currentSharedFieldModule=!isCharacterReviewPage?await import('./field-map-view.js'):null;
@@ -150,6 +155,7 @@ const currentAppliedGameKeys=Object.fromEntries(Object.entries(currentSelectedGa
 installSourceSizePreview(currentTextureRecords,currentAppliedGameKeys,currentMapRecord,currentMapRenderOptions);
 let currentAppliedSourceSignature=null;
 function renderAppliedTileSourceList(){
+ if(currentMapCanvas.dataset.storyStage)return;
  const currentAssetGroups={tiles:new Set(),buildings:new Set(),billboards:new Set()};
  const currentBuildingKeys=new Set((currentMapRecord.buildings??[]).map(currentBuildingRecord=>currentBuildingRecord.sprite?.textureKey));
  const currentBillboardKeys=new Set((currentMapRecord.objects??[]).map(currentObjectRecord=>currentObjectRecord.textureKey));
@@ -360,6 +366,7 @@ function updateReviewZoomControls(){
   else{button.removeAttribute('aria-disabled');button.removeAttribute('aria-describedby');}
  }
 }
+let storyFrame=null;
 let currentTemporaryBillboard=null,currentTemporaryBillboardSequence=0;
 function renderSharedReviewMap(currentFitRequested,currentOptionOverrides={}){
  if(isFieldMapReview&&(!currentFieldFrame||currentFieldFrame.options.rotation!==currentCameraRotation))currentFieldFrame=createFieldReviewFrame(currentMapRecord,currentCameraRotation);
@@ -367,7 +374,7 @@ function renderSharedReviewMap(currentFitRequested,currentOptionOverrides={}){
   const currentCornerPoints=isFieldMapReview?currentFieldFrame.points:[{column:0,row:0},{column:currentMapRecord.columns,row:0},{column:0,row:currentMapRecord.rows},{column:currentMapRecord.columns,row:currentMapRecord.rows}].map(projectBlockVertex);
   fitReviewMapCamera(currentCornerPoints,isFieldMapReview?FIELD_FIT_TOP_MARGIN:TOWN_BLOCK_HEIGHT*2);
  }
- const currentRenderOptions={edges:readReviewOption('edges'),tileEdges:readReviewOption('tile-edges'),blockedAreas:readReviewOption('blocked-areas'),scale:currentScaleValue,offsetX:currentOffsetX,offsetY:currentOffsetY,character:readReviewOption('show-character'),characterCell:currentCharacterCell,temporaryBillboard:currentTemporaryBillboard,...currentOptionOverrides};
+ const currentRenderOptions={edges:readReviewOption('edges'),tileEdges:readReviewOption('tile-edges'),blockedAreas:readReviewOption('blocked-areas'),scale:currentScaleValue,offsetX:currentOffsetX,offsetY:currentOffsetY,character:readReviewOption('show-character'),characterCell:currentCharacterCell,temporaryBillboard:currentTemporaryBillboard,...(storyFrame?{character:false,storyFrame}:{}),...currentOptionOverrides};
  if(isFieldMapReview){
   currentSharedFieldView.render(currentFieldFrame,currentMapRecord,{...currentRenderOptions,safe:readReviewOption('show-safe-boundary'),shadowProfile:currentDisplayOptions['shadow-profile']});
  }else{
@@ -422,7 +429,9 @@ function placeReviewCharacterCell(currentColumnValue,currentRowValue){
  if(!isCharacterReviewPage)document.querySelector('#status').textContent+=` · 캐릭터 (${currentColumnValue+1}, ${currentRowValue+1})`;
  return true;
 }
-currentMapCanvas.onclick=currentEvent=>{if(window.mapReviewEditingEnabled&&window.mapReviewBrushTool&&window.mapReviewBrushTool!=='pan')return;if(suppressMarkerClick){suppressMarkerClick=false;return;}const currentBounds=currentMapCanvas.getBoundingClientRect(),currentWorldX=(currentEvent.clientX-currentBounds.left-currentOffsetX)/currentScaleValue,currentWorldY=(currentEvent.clientY-currentBounds.top-currentOffsetY)/currentScaleValue;if(isFieldMapReview){const currentPickedCell=pickFieldReviewCell({x:currentWorldX,y:currentWorldY},currentFieldFrame);if(currentPickedCell){window.mapReviewSelectedCell=currentPickedCell;if(window.mapReviewEditingEnabled){document.querySelector('#status').textContent=`편집 셀 선택: 열 ${currentPickedCell.column}, 행 ${currentPickedCell.row}`;}else placeReviewCharacterCell(currentPickedCell.column,currentPickedCell.row);}return;}let currentColumnValue=(currentWorldX/townHalfTileWidth+currentWorldY/townHalfTileHeight)/2,currentRowValue=(currentWorldY/townHalfTileHeight-currentWorldX/townHalfTileWidth)/2;for(let i=0;i<currentCameraRotation;i++)[currentColumnValue,currentRowValue]=[currentRowValue,-currentColumnValue];currentColumnValue=Math.round(currentColumnValue);currentRowValue=Math.round(currentRowValue);placeReviewCharacterCell(currentColumnValue,currentRowValue)};centerCharacterView();
+currentMapCanvas.onclick=currentEvent=>{if(window.mapReviewEditingEnabled&&window.mapReviewBrushTool&&window.mapReviewBrushTool!=='pan')return;if(suppressMarkerClick){suppressMarkerClick=false;return;}const currentBounds=currentMapCanvas.getBoundingClientRect(),currentWorldX=(currentEvent.clientX-currentBounds.left-currentOffsetX)/currentScaleValue,currentWorldY=(currentEvent.clientY-currentBounds.top-currentOffsetY)/currentScaleValue;if(isFieldMapReview){const currentPickedCell=pickFieldReviewCell({x:currentWorldX,y:currentWorldY},currentFieldFrame);if(currentPickedCell){if(currentMapCanvas.dataset.storyStage){
+ currentMapCanvas.dispatchEvent(new CustomEvent('story-cell',{detail:[currentPickedCell.column,currentPickedCell.row]}));return;
+}window.mapReviewSelectedCell=currentPickedCell;if(window.mapReviewEditingEnabled){document.querySelector('#status').textContent=`편집 셀 선택: 열 ${currentPickedCell.column}, 행 ${currentPickedCell.row}`;}else placeReviewCharacterCell(currentPickedCell.column,currentPickedCell.row);}return;}let currentColumnValue=(currentWorldX/townHalfTileWidth+currentWorldY/townHalfTileHeight)/2,currentRowValue=(currentWorldY/townHalfTileHeight-currentWorldX/townHalfTileWidth)/2;for(let i=0;i<currentCameraRotation;i++)[currentColumnValue,currentRowValue]=[currentRowValue,-currentColumnValue];currentColumnValue=Math.round(currentColumnValue);currentRowValue=Math.round(currentRowValue);placeReviewCharacterCell(currentColumnValue,currentRowValue)};centerCharacterView();
 
 // 포인터 아래의 지형 좌표를 유지하면서 배율을 변경한다.
 function changeMapZoom(currentZoomFactor,currentAnchorX=currentMapCanvas.clientWidth/2,currentAnchorY=currentMapCanvas.clientHeight/2){
@@ -632,3 +641,46 @@ window.mapReviewApplyDraft=async(currentDraftRecord,{signal}={})=>{
   throw error;
  }
 };
+
+// Same-origin review frame only. No map draft or save operations.
+export function storyField(){
+ if(!currentMapCanvas.dataset.storyStage||!isFieldMapReview)throw Error('야외필드를 선택하세요.');
+ const point=([column,row])=>({column,row});
+ const centers=new Map(currentFieldFrame.cells.map(({cell,center})=>[[cell.column,cell.row].join(),center]));
+ const snapshot=()=>[currentScaleValue,currentOffsetX,currentOffsetY];
+ let start=snapshot();
+ return {
+  check(cell,from){
+   if(!centers.has(cell.join())||currentBlockedCells.has(cell.join()))throw Error(cell.join()+' 이동 불가 셀입니다.');
+   const height=([x,y])=>findBridgeSurface({column:x,row:y},currentMapRecord)?.elevation??currentMapRecord.elevations[y][x];
+   const same=(position,[x,y])=>position.column===x&&position.row===y;
+   const ramp=(a,b)=>currentMapRecord.ramps?.some(edge=>same(edge.start,a)&&same(edge.end,b));
+   const allowedHeight=(a,b)=>currentMapRecord.terrainMovementVersion===2?Math.abs(height(a)-height(b))<=1:
+     height(a)===height(b)||ramp(a,b)||ramp(b,a);
+   if(from&&(!allowedHeight(cell,from)||Math.abs(cell[0]-from[0])+Math.abs(cell[1]-from[1])!==1||
+     !canTraverseBridgeEdge(point(from),point(cell),currentMapRecord)))throw Error(from.join()+' → '+cell.join()+' 연결을 확인하세요.');
+  },
+  begin(){start=snapshot();},
+  fit(){renderSharedReviewMap(true);},
+  draw(state){
+   storyFrame=state;
+   const camera=state.camera;
+   if(camera){
+    const from=centers.get(camera.cell.join()),to=camera.to?centers.get(camera.to.join()):from;
+    const mix=(a,b)=>a+(b-a)*camera.t;
+    const center=axis=>from[axis]+(to[axis]-from[axis])*(camera.progress||0);
+    const zoom=Math.min(MAX_MAP_SCALE,Math.max(MIN_MAP_SCALE,camera.zoom));
+    currentScaleValue=mix(start[0],zoom);
+    // 게임과 같은 월드 좌표에서 중심점을 보간한 뒤 현재 배율을 적용한다.
+    const cameraOffsetAt=(half,offset,axis)=>{
+     const origin=(half-offset)/start[0];
+     return half-mix(origin,center(axis))*currentScaleValue;
+    };
+    currentOffsetX=cameraOffsetAt(currentMapCanvas.clientWidth/2,start[1],'x');
+    currentOffsetY=cameraOffsetAt(currentMapCanvas.clientHeight/2,start[2],'y');
+   }
+   currentMapCanvas.style.opacity=String(1-state.fade);
+   renderSharedReviewMap(false);
+  }
+ };
+}

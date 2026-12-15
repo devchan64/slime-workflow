@@ -146,6 +146,11 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
  const currentCharacterTexture=currentFieldScene.textures.addImage('review-character',currentCharacterImage);
  const currentFrameRectangle=currentCharacterRecord.frame.rect;
  currentCharacterTexture.add('review-frame',0,currentFrameRectangle.x,currentFrameRectangle.y,currentFrameRectangle.width,currentFrameRectangle.height);
+ const walk=currentCharacterRecord.walk;
+ if(walk){
+  const texture=currentFieldScene.textures.addImage('review-walk',walk.sheet);
+  for(const {frameId,rect} of walk.frames)texture.add(frameId,0,rect.x,rect.y,rect.width,rect.height);
+ }
  let currentRenderSignature='';
  let currentFieldActorSignature='';
  let currentFieldActorObjects=[];
@@ -164,13 +169,17 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
   }
   if(!currentFieldMapMode)createTerrainAtlas(currentFieldScene,new Set(Object.keys(currentSelectedGameKeys)));
  }
- function drawSharedReviewActor(currentActorPoint,currentActorDepth,currentAmbientSurface){
-  const currentCharacterAnchor=currentCharacterRecord.frame.anchor;
+ function drawSharedReviewActor(currentActorPoint,currentActorDepth,currentAmbientSurface,actor,drawActor){
+  const walking=walk&&actor?.clip==='walk';
+  const frame=walking?walk.frames[Math.floor(actor.frameMs*walk.fps/1000)%walk.frames.length]:currentCharacterRecord.frame;
+  const currentCharacterAnchor=frame.anchor;
   const currentShadowGraphic=currentFieldScene.add.graphics().setDepth(currentActorDepth);
   drawCharacterContactShadow(currentShadowGraphic,currentActorPoint);
-  const currentCharacterSprite=currentFieldScene.add.image(currentActorPoint.x,currentActorPoint.y,'review-character','review-frame').setOrigin(currentCharacterAnchor.x/currentFrameRectangle.width,currentCharacterAnchor.y/currentFrameRectangle.height).setScale(currentCharacterRecord.displayHeight/currentCharacterRecord.bodyHeight).setDepth(currentActorDepth+.01);
+  const storySprite=actor&&drawActor?.(currentFieldScene,actor,currentActorPoint.x,currentActorPoint.y,currentCharacterRecord.displayHeight);
+  const currentCharacterSprite=storySprite?.setDepth(currentActorDepth+.01)??currentFieldScene.add.image(currentActorPoint.x,currentActorPoint.y,walking?'review-walk':'review-character',walking?frame.frameId:'review-frame').setOrigin(currentCharacterAnchor.x/frame.rect.width,currentCharacterAnchor.y/frame.rect.height).setScale(currentCharacterRecord.displayHeight/currentCharacterRecord.bodyHeight).setDepth(currentActorDepth+.01);
   applyTerrainAmbientTint(currentCharacterSprite,currentAmbientSurface);
   currentCharacterSprite.setData('fieldActorVisibility',true);
+  if(!storySprite&&(walking?actor.direction==='left':actor?.direction==='right'))currentCharacterSprite.setFlipX(true);
   attachCharacterOutlineLayers(currentCharacterSprite);
  }
  function updateSharedReviewCamera(currentViewSettings){
@@ -319,12 +328,38 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
     mountTerrainEffectLayer(currentFieldScene,currentMapRecord,currentCellPosition=>currentFieldFrame.cells.find(currentCellRecord=>currentCellRecord.cell.column===currentCellPosition.column&&currentCellRecord.cell.row===currentCellPosition.row)?.center);
     currentRenderSignature=currentNextSignature;
    }
-   const currentActorSignature=JSON.stringify([currentViewSettings.character,currentViewSettings.characterCell,currentMapRecord.ambientTint]);
+   const currentActorSignature=JSON.stringify([currentViewSettings.character,currentViewSettings.characterCell,currentViewSettings.storyFrame?.actors,currentViewSettings.storyFrame?.markers,currentMapRecord.ambientTint]);
    if(currentActorSignature!==currentFieldActorSignature){
     for(const currentActorObject of currentFieldActorObjects)if(currentActorObject.scene)currentActorObject.destroy();
     const previousSceneObjects=new Set(currentFieldScene.children.list);
     const currentActorCell=currentFieldFrame.cells.find(currentCellRecord=>currentCellRecord.cell.column===currentViewSettings.characterCell.column&&currentCellRecord.cell.row===currentViewSettings.characterCell.row);
     if(currentViewSettings.character&&currentActorCell)drawSharedReviewActor(currentActorCell.center,resolveFieldSurfaceDepth(currentActorCell.cell,currentMapRecord,currentFieldFrame.options)+TERRAIN_DEPTH.actor,currentMapRecord);
+    if(currentViewSettings.storyFrame){
+     const lookup=([x,y])=>currentFieldFrame.cells.find(({cell})=>cell.column===x&&cell.row===y);
+     const depth=record=>resolveFieldSurfaceDepth(record.cell,currentMapRecord,currentFieldFrame.options)+TERRAIN_DEPTH.actor;
+     const label=(point,text)=>currentFieldScene.add.text(point.x,point.y,text,{fontSize:'13px',color:'#fff',backgroundColor:'#092732dd',padding:{x:5,y:3}}).setOrigin(.5,1).setDepth(1e8);
+     const positions=currentViewSettings.storyFrame.actors.map(actor=>{
+      const a=lookup(actor.cell),b=actor.to?lookup(actor.to):a;
+      const mix=(x,y)=>x+(y-x)*(actor.progress||0);
+      const point={x:mix(a.center.x,b.center.x),y:mix(a.center.y,b.center.y)};
+      return {point,actor,depthValue:mix(depth(a),depth(b)),left:b.center.x<a.center.x};
+     });
+     for(const [name,cell] of Object.entries(currentViewSettings.storyFrame.markers||{})){
+      const record=cell&&lookup(cell);
+      if(record&&!positions.some(({point})=>Math.abs(point.x-record.center.x)<48&&Math.abs(point.y-record.center.y)<100))label(record.center,name);
+     }
+     const labels=[];
+     for(const {actor,point,depthValue,left} of positions){
+      drawSharedReviewActor(point,depthValue,currentMapRecord,actor.to?{...actor,direction:left?'left':'right'}:actor,currentViewSettings.storyFrame.drawActor);
+      const tag={x:point.x,y:point.y-currentCharacterRecord.displayHeight-5};
+      for(const other of positions){
+       if(Math.abs(other.point.x-tag.x)<40)tag.y=Math.min(tag.y,other.point.y-currentCharacterRecord.displayHeight-5);
+      }
+      while(labels.some(other=>Math.abs(other.x-tag.x)<44&&Math.abs(other.y-tag.y)<24))tag.y-=24;
+      labels.push(tag);
+      label(tag,actor.name);
+     }
+    }
     currentFieldActorObjects=currentFieldScene.children.list.filter(currentSceneObject=>!previousSceneObjects.has(currentSceneObject));
     currentFieldActorSignature=currentActorSignature;
    }

@@ -300,7 +300,7 @@ def ensure_frontend_ui_review_bundle(frontend_repository_path):
     print(f'{datetime.now().isoformat()}/asset-review-server/ui-build 프론트엔드 UI 검수 빌드를 생성합니다.', flush=True)
     subprocess.run(['npm', 'run', 'build:review'], cwd=frontend_repository_path, check=True)
     frontend_temporary_root = frontend_repository_path/'.tmp'
-    source_bundle_candidates = sorted((current_path for current_path in frontend_temporary_root.glob('*/ui-review') if current_path.is_dir()), reverse=True)
+    source_bundle_candidates = sorted((current_path for current_path in frontend_temporary_root.glob('*/ui-review') if (current_path/'manifest.json').is_file()), reverse=True)
     if not source_bundle_candidates:
         raise ValueError('npm run build:review 결과에서 ui-review 사본을 찾지 못했습니다.')
     source_bundle_path = source_bundle_candidates[0]

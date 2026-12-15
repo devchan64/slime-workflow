@@ -33,10 +33,17 @@
 .story-node [aria-pressed=true]{color:var(--accent)}
 @media(max-width:900px){.story-columns{grid-template-columns:1fr}.story-columns section>textarea{height:32vh}}
 .story-stage{margin-top:18px}
+.story-columns form{display:grid;align-items:stretch;gap:8px;width:100%;max-width:100%;padding:0}
+.story-columns form>button{justify-self:start;max-width:100%}
 .story-columns form label,.story-columns form input{display:block;width:100%;box-sizing:border-box;margin:6px 0}
 .story-columns form textarea{height:160px}
 .story-timeline{margin:16px 0;min-width:0;border:1px solid #708d9366;padding:12px;border-radius:10px}
 .story-timeline summary{cursor:pointer;font-weight:bold}
+.story-timeline-navigation{display:flex;align-items:end;flex-wrap:wrap;gap:8px;margin:12px 0}
+.story-timeline-navigation label{display:grid;gap:4px;flex:1 1 12rem;min-width:0}
+.story-timeline-navigation select{width:100%;min-width:0;min-height:44px}
+.story-timeline-navigation span{align-self:center;white-space:nowrap}
+.story-timeline form,.story-timeline fieldset{box-sizing:border-box;width:100%}
 .story-track-scroll{overflow:auto;max-width:100%;max-height:340px}
 .story-track-scroll table{border-spacing:4px;width:100%}
 .story-track-scroll td,.story-track-scroll th{white-space:nowrap;padding:3px}
