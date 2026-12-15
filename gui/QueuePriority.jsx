@@ -106,16 +106,16 @@ export function JobPriority({service,id,call,verifyTarget,inline=false,disabled=
   if(inline) return <>
     <button ref={triggerRef} className="history-action-priority" type="button" disabled={disabled || busy || uncertain || Boolean(review)} onClick={startPreview}>우선 실행 검토</button>
     {review && <section ref={reviewRef} tabIndex={-1} aria-label="우선 실행 검토" className="history-action-detail"><p>{id} · 관측 순번 {review.ticket.queue_position} / {review.ticket.queue_count} · 실행기 신원 {review.ticket.executor_identity === "verified" ? "확인" : "미확인"}</p>
-      <button type="button" disabled={disabled || busy} onClick={startSubmit}>대기열 맨 앞으로 이동</button>
-      <button type="button" disabled={disabled || busy} onClick={cancelReview}>취소</button></section>}
+      <div className="ui-action-row"><button type="button" disabled={disabled || busy} onClick={startSubmit}>대기열 맨 앞으로 이동</button>
+      <button type="button" disabled={disabled || busy} onClick={cancelReview}>취소</button></div></section>}
     {(busy || notice) && <p ref={noticeRef} tabIndex={-1} className="history-action-detail queue-priority-notice" role="status">{busy ? "우선 실행 요청을 확인하고 있습니다." : notice}</p>}
     {uncertain && <div className="history-action-detail"><button type="button" disabled={busy} onClick={startReceiptCheck}>접수 기록 다시 확인</button></div>}
   </>;
 
   return <>{review ? <section ref={reviewRef} tabIndex={-1} aria-label="우선 실행 검토">
     <p>{id} · 관측 순번 {review.ticket.queue_position} / {review.ticket.queue_count} · 실행기 신원 {review.ticket.executor_identity === "verified" ? "확인" : "미확인"}</p>
-    <button type="button" disabled={busy} onClick={startSubmit}>대기열 맨 앞으로 이동</button>
-    <button type="button" disabled={busy} onClick={cancelReview}>취소</button>
+    <div className="ui-action-row"><button type="button" disabled={busy} onClick={startSubmit}>대기열 맨 앞으로 이동</button>
+    <button type="button" disabled={busy} onClick={cancelReview}>취소</button></div>
   </section> : <button ref={triggerRef} type="button" disabled={busy || uncertain} onClick={startPreview}>우선 실행 검토</button>}
     <p ref={noticeRef} tabIndex={-1} className="queue-priority-notice" role="status">{busy ? "우선 실행 요청을 확인하고 있습니다." : notice}</p>
     {uncertain && <button type="button" disabled={busy} onClick={startReceiptCheck}>접수 기록 다시 확인</button>}
