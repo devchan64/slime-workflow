@@ -128,12 +128,20 @@ def read_hermes_session(session_identifier_value: str) -> dict:
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
-def submit_hermes_session_message(session_identifier_value: str, request_identifier_value: str, message_text_value: str, verification_module_names: list[str] | None = None) -> dict:
+def submit_hermes_session_message(session_identifier_value: str, request_identifier_value: str, message_text_value: str, verification_module_names: list[str] | None = None, model_profile_value: str | None = None) -> dict:
     """세션의 이전 완료 작업 문맥을 포함해 실제 작업 공간에서 Hermes 작업을 접수한다. 로컬 모델의 배타 예약은 관리도구 대기열에만 적용되며 외부 GPU 작업과 성능 경합이 가능하다."""
     hermes_request_record = {'session_id': session_identifier_value, 'request_id': request_identifier_value, 'prompt': message_text_value}
     if verification_module_names:
         hermes_request_record['verification_modules'] = verification_module_names
+    if model_profile_value is not None:
+        hermes_request_record['model_profile'] = model_profile_value
     return run_hermes_mcp_command('hermes-session-submit', hermes_request_record)
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False))
+def cancel_hermes_queued_message(session_identifier_value: str, request_identifier_value: str, revision_value: int) -> dict:
+    """확인한 대기 지시를 리비전 조건으로 취소한다. 결과가 불명확하면 세션을 재조회한다."""
+    return run_hermes_mcp_command('hermes-chat-queue-update', {'session_id': session_identifier_value, 'request_id': request_identifier_value, 'revision': revision_value, 'cancel': True})
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
