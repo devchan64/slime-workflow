@@ -63,7 +63,7 @@ function RepresentativeLayer({id,result,onChange}){
       {options.map(option=><option key={option.index} value={option.index}>{option.label}</option>)}
     </select></label>
     {error && <p role="alert">{error}</p>}
-    {chosen ? <div className="history-input-media"><figure><img src={chosen.url} alt={chosen.label}/><figcaption><a href={chosen.url} download>대표 결과 · {chosen.label} 저장</a></figcaption></figure></div>
+    {chosen ? <div className="history-input-media"><figure><img src={chosen.url} alt={chosen.label}/><figcaption><a href={chosen.url} target="_blank" rel="noopener">대표 결과 · {chosen.label} 새 탭에서 열기</a></figcaption></figure></div>
       : <p>전신 후보를 찾지 못해 이력 카드에 입력 이미지를 표시합니다. 아래 결과를 검수하고 직접 선택할 수 있습니다.</p>}
   </section>;
 }
@@ -93,9 +93,9 @@ function LayerResult({id}){
       <GeneratorJobControls service={service} id={id} state={result.status} showActions={false} refresh={()=>refresh(n=>n+1)}/>
       {result.layers && <RepresentativeLayer id={id} result={result} onChange={quality=>setResult(current=>({...current,quality}))}/>}
       {result.layers?.length > 0 && <h4>분리 레이어</h4>}
-      <div className="history-input-media">{result.layers?.map((url,i)=><figure key={url}><img src={url} alt={`분리 레이어 ${i+1}`}/><figcaption><a href={url} download={`layer-${i+1}.png`}>레이어 {i+1} PNG 저장</a></figcaption></figure>)}</div>
-      {result.edge_merges?.length > 0 && <><h4>전신 경계 병합본</h4><div className="history-input-media">{result.edge_merges.map(({layer,url})=><figure key={url}><img src={url} alt={`레이어 ${layer} 경계 병합본`}/><figcaption><a href={url} download={`layer-${layer}-merged.png`}>레이어 {layer} 병합 PNG 저장</a></figcaption></figure>)}</div></>}
-      {result.line_composite && <><h4>선화 결합 후보 · 검수 필요</h4><div className="history-input-media"><figure><img src={result.line_composite.url} alt="채색과 선화를 결합한 경계 병합 후보"/><figcaption><a href={result.line_composite.url} download>레이어 {result.line_composite.base} + {result.line_composite.line} 결합 PNG 저장</a></figcaption></figure></div></>}
+      <div className="history-input-media">{result.layers?.map((url,i)=><figure key={url}><img src={url} alt={`분리 레이어 ${i+1}`}/><figcaption><a href={url} target="_blank" rel="noopener">레이어 {i+1} 새 탭에서 열기</a></figcaption></figure>)}</div>
+      {result.edge_merges?.length > 0 && <><h4>전신 경계 병합본</h4><div className="history-input-media">{result.edge_merges.map(({layer,url})=><figure key={url}><img src={url} alt={`레이어 ${layer} 경계 병합본`}/><figcaption><a href={url} target="_blank" rel="noopener">레이어 {layer} 병합본 새 탭에서 열기</a></figcaption></figure>)}</div></>}
+      {result.line_composite && <><h4>선화 결합 후보 · 검수 필요</h4><div className="history-input-media"><figure><img src={result.line_composite.url} alt="채색과 선화를 결합한 경계 병합 후보"/><figcaption><a href={result.line_composite.url} target="_blank" rel="noopener">레이어 {result.line_composite.base} + {result.line_composite.line} 결합본 새 탭에서 열기</a></figcaption></figure></div></>}
     </>}
   </section>;
 }
