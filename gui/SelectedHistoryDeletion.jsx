@@ -6,6 +6,7 @@ import {JobPriority} from "./QueuePriority.jsx";
 import {useLiveRefresh} from "./LiveRefresh.jsx";
 import JobIdentifier from "./JobIdentifier.jsx";
 import {requestErrorMessage} from "./requestError.mjs";
+import {ReviewLayout,ReviewActions} from "./ReviewLayout.jsx";
 
 const terminalStates=new Set(["completed","failed","cancelled","paused"]);
 function statusCommand(service) {
@@ -94,13 +95,13 @@ function SelectedHistoryDeletionForJob({service,id,onDeleted,allowPriority=false
     <p className="history-action-detail" id={deleteHelp}>{busy ? "삭제 요청을 처리하고 있습니다." : review ? "삭제 확인을 마치거나 취소하세요." : controlActive || priorityActive ? "열린 작업 제어를 마치거나 취소하세요." : state===null ? "선택 작업의 상태를 확인할 수 있어야 삭제할 수 있습니다." : terminalStates.has(state) ? "삭제 전에 대상과 범위를 확인합니다." : state==="canceled" ? "이 취소 상태는 현재 이력 정리에서 지원하지 않아 삭제할 수 없습니다." : state==="unknown" ? "기록된 작업 상태를 확인할 수 없어 삭제할 수 없습니다." : "종료된 작업만 삭제할 수 있습니다. 종료 후 다시 확인하세요."}</p>
     {error && <div className="history-action-detail"><p role="alert">{error}</p>
       <button type="button" disabled={busy} onClick={event=>{event.currentTarget.closest(".generator-history-item")?.querySelector(".history-item-toggle")?.focus();setRevision(value=>value+1);}}>작업 상태 다시 확인</button></div>}
-    {review && <section ref={reviewRef} tabIndex={-1} aria-label="선택 이력 삭제 확인" className="history-action-detail history-confirmation ui-focus-target">
+    {review && <ReviewLayout ref={reviewRef} label="선택 이력 삭제 확인" className="history-action-detail history-confirmation ui-focus-target">
       <p>{service} · 선택 작업</p><JobIdentifier id={id} compact/>
       <p>작업 폴더의 입력 사본·중간 산출물·결과·모든 실행 시도의 요청·상태·로그와 이력 기록을 삭제하며 복구할 수 없습니다. 외부 원본과 등록된 에셋은 보존합니다.</p>
       <label><input type="checkbox" checked={ack} disabled={busy} onChange={e=>setAck(e.target.checked)}/>삭제 범위와 복구 불가를 확인했습니다.</label>
       {(busy || !ack || !terminalStates.has(state)) && <p id={confirmHelp}>{busy ? "삭제 요청을 처리하고 있습니다." : !terminalStates.has(state) ? "종료된 작업 상태를 다시 확인하세요." : "삭제 범위와 복구 불가를 확인해 주세요."}</p>}
-      <div className="choice-buttons"><button type="button" disabled={busy} onClick={()=>{setReview(false);setAck(false);requestAnimationFrame(()=>deleteButton.current?.focus());}}>삭제 취소</button>
-      <button type="button" disabled={busy || !ack || !terminalStates.has(state)} aria-describedby={busy || !ack || !terminalStates.has(state) ? confirmHelp : undefined} onClick={remove}>확인한 이력 삭제</button></div>
-    </section>}
+      <ReviewActions><button type="button" disabled={busy} onClick={()=>{setReview(false);setAck(false);requestAnimationFrame(()=>deleteButton.current?.focus());}}>삭제 취소</button>
+      <button type="button" disabled={busy || !ack || !terminalStates.has(state)} aria-describedby={busy || !ack || !terminalStates.has(state) ? confirmHelp : undefined} onClick={remove}>확인한 이력 삭제</button></ReviewActions>
+    </ReviewLayout>}
   </section>;
 }
