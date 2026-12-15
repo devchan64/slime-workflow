@@ -1512,7 +1512,7 @@ def identify_gpu_queue_source(current_job_path,current_queue_service,current_wor
 def is_dedicated_gpu_source_verifiable(current_queue_service):
     """원 서비스 작업 루트를 지정해 검증할 수 있는 대기열 서비스다."""
     from generators.music.service_constants import AUDIO_SERVICE_NAMES
-    return current_queue_service in (*AUDIO_SERVICE_NAMES,'prompt-translation','wan-fun','wan-fun-prepare','wan22-i2v','wan21-t2v','wan21-i2v','minimax-h3-experiment','minimax-h3-i2v','minimax-h3-ref2va','minimax-h3-image','flux-expression','review-capture')
+    return current_queue_service in (*AUDIO_SERVICE_NAMES,'prompt-translation','wan-fun','wan-fun-prepare','wan22-i2v','wan21-t2v','wan21-i2v','minimax-h3-experiment','minimax-h3-i2v','minimax-h3-ref2va','minimax-h3-image','flux-expression','review-capture','qwen-image-layered')
 
 
 def identify_dedicated_gpu_reservation_source(current_job_path,current_queue_service,current_workflow_root=None):
@@ -1520,6 +1520,7 @@ def identify_dedicated_gpu_reservation_source(current_job_path,current_queue_ser
     import re
     from generators.music.service_constants import AUDIO_SERVICE_NAMES
     current_source_directories={current_audio_name:current_audio_name for current_audio_name in AUDIO_SERVICE_NAMES}
+    current_source_directories['qwen-image-layered']='qwen-image-layered'
     current_source_directories.update({'prompt-translation':'prompt-translation','wan-fun':'wan22-fun-control','wan-fun-prepare':'wan22-fun-control','wan22-i2v':'wan22-i2v','wan21-t2v':'wan21-t2v','wan21-i2v':'wan21-i2v','minimax-h3-experiment':'minimax-h3-experiment','minimax-h3-i2v':'minimax-h3-i2v','minimax-h3-ref2va':'minimax-h3-ref2va','minimax-h3-image':'minimax-h3-image','flux-expression':'flux-expression-generator','review-capture':'review-capture'})
     current_directory_name=current_source_directories.get(current_queue_service)
     if current_directory_name is None or not isinstance(current_job_path,str):return None
