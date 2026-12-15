@@ -1,6 +1,7 @@
 {
   "version": 1,
   "skills": [
+    {"name": "git-workspace", "terms": ["git", "커밋", "푸시", "저장소 상태", "원격 브랜치", "commit", "push"]},
     {"name": "writer-document", "terms": ["작가 ai", "작가 문서", "설계 문서", "설정 문서", "세계관", "문서 색인", "문서 rag", "writer agent", "worldbuilding", "design document"]},
     {"name": "model-backup-sync", "terms": ["모델 백업", "모델 동기화", "모델 싱크", "삼바", "samba", "model backup", "model sync"]},
     {"name": "generation-result-lookup", "terms": ["결과", "상태", "완료", "재생", "다운로드", "이미지 보여", "그림 보여", "사진 보여", "영상 보여", "생성물", "보고서", "리포트", "result", "status", "output", "preview"]},

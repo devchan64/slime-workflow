@@ -39,6 +39,7 @@ HERMES_LIVE_WORKER_ADAPTER = Path(__file__).with_name('live_instruction_worker_a
 HERMES_OBSERVER_CLIENT = Path(__file__).with_name('management_status_client.py')
 HERMES_FORM_CLIENT = Path(__file__).with_name('minimax_form_client.py')
 HERMES_WRITER_DIRECT_CLIENT = Path(__file__).with_name('writer_direct_client.py')
+HERMES_GIT_WORKSPACE_CLIENT = Path(__file__).with_name('git_workspace_client.py')
 
 
 def writer_session_for_request(request, *, resident=False):
@@ -52,7 +53,7 @@ def writer_session_for_request(request, *, resident=False):
 def snapshot_control_scripts(job_directory):
     """하나의 작업에 사용할 격리 제어 스크립트를 작업 폴더에 고정한다."""
     sources = (HERMES_SANDBOX_CLIENT, HERMES_CONTEXT_RUNTIME, HERMES_OBSERVER_CLIENT, HERMES_FORM_CLIENT, HERMES_WRITER_DIRECT_CLIENT,
-               HERMES_LIVE_LAUNCHER, HERMES_LIVE_RUNTIME, HERMES_LIVE_SITECUSTOMIZE, HERMES_LIVE_WORKER_ADAPTER)
+               HERMES_LIVE_LAUNCHER, HERMES_LIVE_RUNTIME, HERMES_LIVE_SITECUSTOMIZE, HERMES_LIVE_WORKER_ADAPTER, HERMES_GIT_WORKSPACE_CLIENT)
     contents = {path.name: path.read_bytes() for path in sources}
     if any(path.is_symlink() or path.read_bytes() != contents[path.name] for path in sources):
         raise RuntimeError('Hermes 제어 스크립트가 준비 중 변경되었습니다. 다시 접수하세요.')
@@ -354,6 +355,8 @@ def prepare_task_guidance(worker_job_directory, worker_workspace_path, worker_re
     guidance = ('작업 전 /workspace/AGENTS.md의 해당 규칙과 /workspace/' + workflow_prefix + str(SKILL_ROOT / 'workflow-introduction.md')
                 + '를 확인하세요. 생성기는 직접 실행하지 말고 요청에 해당하는 제안·접수 절차를 따르세요. '
                 + '작업별 지침은 /control/task-guides/에서 읽을 수 있습니다.')
+    guidance += ('\n실제 저장소 상태·원격 이름은 /runtime/.venv/bin/python /control/git-workspace.py status 로 조회합니다. '
+                 '사용자가 저장소와 파일을 명시해 커밋을 요청하면 스킬의 JSON 인자로 execute를 호출합니다. 내부 /workspace/.git은 실제 Git 이력이 아닙니다.')
     from workflow.domains.hermes_agent.writer_direct_bridge import DOCUMENT_ACTION_HEADERS
     if prompt.partition('\n')[0] in DOCUMENT_ACTION_HEADERS:
         guidance += ('\n현재 사용자 메시지의 문서 작업은 /runtime/.venv/bin/python /control/writer-edit.py 를 '
@@ -463,7 +466,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
         worker_server_process = subprocess.Popen(worker_server_arguments, stdout=worker_log_stream, stderr=subprocess.STDOUT, env=worker_environment_values) if resident_directory is None and not openai_mode else None
         try:
             worker_offload_value = wait_worker_model_ready(worker_server_process, worker_server_port, worker_log_path) if worker_server_process is not None else ('OpenAI API' if openai_mode else 'resident GPU reservation verified')
-            with socket.socket(socket.AF_UNIX) as worker_listen_socket, socket.socket(socket.AF_UNIX) as worker_observer_socket, socket.socket(socket.AF_UNIX) as worker_form_socket, socket.socket(socket.AF_UNIX) as worker_writer_socket:
+            with socket.socket(socket.AF_UNIX) as worker_listen_socket, socket.socket(socket.AF_UNIX) as worker_observer_socket, socket.socket(socket.AF_UNIX) as worker_form_socket, socket.socket(socket.AF_UNIX) as worker_writer_socket, socket.socket(socket.AF_UNIX) as worker_git_socket:
                 os.chdir(worker_job_directory)
                 worker_listen_socket.bind('model-proxy.sock')
                 worker_listen_socket.listen()
@@ -502,6 +505,10 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                 writer_session = writer_session_for_request(worker_request_record, resident=resident_directory is not None)
                 writer_gateway = lambda command, payload: execute_management_command('hermes-agent', command, payload, form_gateway)
                 threading.Thread(target=serve_writer_connections, args=(worker_writer_socket, worker_request_record.get('prompt'), worker_job_directory.name, lambda command, payload: dispatch_session_writer(writer_session, writer_gateway, command, payload)), daemon=True).start()
+                from workflow.domains.hermes_agent.git_workspace_bridge import serve_git_connections
+                worker_git_socket.bind('git-workspace.sock')
+                worker_git_socket.listen(4)
+                threading.Thread(target=serve_git_connections, args=(worker_git_socket, source_workspace, multi_workspace, worker_request_record.get('prompt', ''), worker_job_directory, worker_request_record.get('context')), daemon=True).start()
                 worker_sandbox_arguments = ['bwrap', '--die-with-parent', '--unshare-all', '--clearenv', '--ro-bind', '/usr', '/usr', '--ro-bind', '/lib', '/lib', '--ro-bind', '/lib64', '/lib64', '--ro-bind', '/bin', '/bin', '--ro-bind', '/etc/ssl', '/etc/ssl', '--size', '2147483648', '--tmpfs', '/tmp', '--dir', '/control', '--ro-bind', str(HERMES_RUNTIME_DIRECTORY), '/runtime', '--bind', str(worker_workspace_path), '/workspace', '--ro-bind', str(worker_workspace_path / '.git'), '/workspace/.git', '--ro-bind', str(worker_project_environment), '/workspace/.venv', '--ro-bind', str(worker_socket_path), '/control/model-proxy.sock', '--ro-bind', str(worker_job_directory / 'management-status.sock'), '/control/management-status.sock', '--ro-bind', str(control_scripts / HERMES_OBSERVER_CLIENT.name), '/control/management-status.py', '--ro-bind', str(worker_job_directory / 'query.txt'), '/control/query.txt', '--ro-bind', str(control_scripts / HERMES_SANDBOX_CLIENT.name), '/control/client.py', '--proc', '/proc', '--dev', '/dev', '--', '/runtime/.venv/bin/python', '/control/client.py']
                 if multi_workspace:
                     boundary = worker_sandbox_arguments.index('--')
@@ -524,7 +531,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                         worker_sandbox_arguments.append('--sol-responses')
                 if not worker_verification_modules and (worker_request_record.get("context") or {}).get("context_mode") != "coding":
                     worker_sandbox_arguments.append("--operational")
-                worker_sandbox_arguments[boundary:boundary] = ['--ro-bind', str(worker_job_directory / 'task-guides'), '/control/task-guides', '--ro-bind', str(worker_job_directory / 'minimax-form.sock'), '/control/minimax-form.sock', '--ro-bind', str(control_scripts / HERMES_FORM_CLIENT.name), '/control/minimax-form.py', '--ro-bind', str(worker_job_directory / 'writer-edit.sock'), '/control/writer-edit.sock', '--ro-bind', str(control_scripts / HERMES_WRITER_DIRECT_CLIENT.name), '/control/writer-edit.py']
+                worker_sandbox_arguments[boundary:boundary] = ['--ro-bind', str(worker_job_directory / 'task-guides'), '/control/task-guides', '--ro-bind', str(worker_job_directory / 'minimax-form.sock'), '/control/minimax-form.sock', '--ro-bind', str(control_scripts / HERMES_FORM_CLIENT.name), '/control/minimax-form.py', '--ro-bind', str(worker_job_directory / 'writer-edit.sock'), '/control/writer-edit.sock', '--ro-bind', str(control_scripts / HERMES_WRITER_DIRECT_CLIENT.name), '/control/writer-edit.py', '--ro-bind', str(worker_job_directory / 'git-workspace.sock'), '/control/git-workspace.sock', '--ro-bind', str(control_scripts / HERMES_GIT_WORKSPACE_CLIENT.name), '/control/git-workspace.py']
                 with (worker_job_directory / 'hermes-events.jsonl').open('w') as worker_event_stream:
                     worker_context = worker_request_record.get('context')
                     if worker_context is not None:
