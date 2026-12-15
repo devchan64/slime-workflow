@@ -112,9 +112,9 @@ export default function BillboardCatalog({choose}){
     {lifecycleActive && <p id={lifecycleReasonId} role="status">원본 축소 또는 폐기를 검토 중입니다. 다른 에셋을 열거나 검색하려면 검토를 취소하거나 완료하세요.</p>}
     <form className="billboard-search" onSubmit={search}>
       <GalleryToolbar
-        filter={<label>분류<select value={category} onChange={e=>setCategory(e.target.value)}>
+        filter={<label>분류<select disabled={disabled} aria-describedby={disabledBy} value={category} onChange={e=>setCategory(e.target.value)}>
           <option value="">전체</option>{Object.entries(categories).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>}
-        search={<label>이름·ID·모델링 설명·사용 맵<input ref={queryRef} type="search" maxLength={100} value={query} onChange={e=>setQuery(e.target.value)}/></label>}
+        search={<label><span>이름·ID·모델링 설명·<wbr/>사용 맵</span><input disabled={disabled} aria-describedby={disabledBy} ref={queryRef} type="search" maxLength={100} value={query} onChange={e=>setQuery(e.target.value)}/></label>}
         actions={<>
           <GalleryIconButton ref={searchRef} type="submit" icon={refresh?"refresh":"search"} label={refresh?"빌보드 새로고침":"빌보드 검색"} disabled={disabled} aria-describedby={disabledBy}/>
           <GalleryIconButton icon="clear" label="검색 초기화" onClick={resetFilters} disabled={disabled} aria-describedby={disabledBy}/>

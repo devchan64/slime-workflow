@@ -35,7 +35,7 @@ export function validBillboardReview(result,texture){
 }
 
 export function BillboardMapReview({preview}){
-  return <ResultTable table={{
+  return <div className="billboard-map-review"><ResultTable table={{
     title:"빌보드 배치 참조",
     columns:["맵 경로","배치 검토 결과"],
     rows:preview.maps.map(path=>{
@@ -43,7 +43,7 @@ export function BillboardMapReview({preview}){
       return [path,warnings.length ? warnings.map(warning=>warning.message).join(" ") : "배치 경고 없음"];
     }),
     emptyMessage:"이 빌보드를 참조하는 맵이 없습니다."
-  }}/>;
+  }}/></div>;
 }
 
 export function BillboardReviewSummary({result}){
@@ -196,8 +196,8 @@ export default function BillboardProperties({texture,detailRef,onCrop,onDirtyCha
       <label className="billboard-checkbox"><input type="checkbox" checked={properties.billboardBlocksMovement ?? false} onChange={e=>edit("billboardBlocksMovement",e.target.checked)}/>통행 차단</label></div>
       </div>
       {saveWarning && <p role="alert">{saveWarning}</p>}
-      {hasEdits && <p id={reloadReasonId} role="status">변경 사항이 있습니다. 다시 불러오려면 편집을 취소하거나 저장하세요. <button type="button" disabled={busy} onClick={event=>{restoreLoadFocus.current=document.activeElement===event.currentTarget;setEdits({});onDirtyChange(false);setReview(null);setNotice("");}}>편집 취소</button></p>}
-      <ActionButton variant="primary" type="submit" reasons={[!source.initial && !hasEdits && "변경한 속성이 없습니다.",invalidNumericEdits && "숫자 속성의 입력을 확인하세요."]}>속성 변경 검토</ActionButton>
+      <div className="billboard-edit-actions">{hasEdits && <p id={reloadReasonId} role="status">변경 사항이 있습니다. <button type="button" disabled={busy} onClick={event=>{restoreLoadFocus.current=document.activeElement===event.currentTarget;setEdits({});onDirtyChange(false);setReview(null);setNotice("");}}>편집 취소</button></p>}
+      <ActionButton variant="primary" type="submit" reasons={[!source.initial && !hasEdits && "변경한 속성이 없습니다.",invalidNumericEdits && "숫자 속성의 입력을 확인하세요."]}>속성 변경 검토</ActionButton></div>
       {review && <section ref={reviewRef} tabIndex={-1} className="ui-focus-target" aria-label="빌보드 속성 변경 확인">
         <div className="billboard-review-results" role="region" aria-label="변경 전후와 맵 검토 결과" tabIndex={0}>
           <BillboardReviewSummary result={review.result}/>

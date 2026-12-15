@@ -508,6 +508,11 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .billboard-properties-form {container-type:inline-size}
 .billboard-edit-layout {display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:start}
 @container (min-width:49rem) {
+.billboard-edit-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+.billboard-edit-actions > p {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:0}
+.billboard-map-review table {min-width:44rem;table-layout:fixed}
+.billboard-map-review th:first-child,.billboard-map-review td:first-child {width:45%;overflow-wrap:anywhere;word-break:normal}
+.billboard-search label span {word-break:keep-all;overflow-wrap:normal}
   .billboard-edit-layout {grid-template-columns:minmax(0,1fr) minmax(27rem,1.2fr)}
 }
 .billboard-catalog label:has(> input[type=file]) {display:grid;gap:.5rem;min-width:0}
