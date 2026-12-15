@@ -4,6 +4,14 @@
 |---|---|---|---|---|
 | [mist-lake-v1.png](mist-lake-v1.png) | 필드 전경 | `image.ui.world-map.mist-lake` | v1 | `49f415828c3a200d2e85903a1a13e48c428e5d55725f5fdb7d23632d77e4be6f` |
 | [mist-lake-battle-land-v1.png](mist-lake-battle-land-v1.png) | 육지 전투필드 환경 참고 | `baseline.field.mist-lake.battle-land` | v1 | `d80420eb5880682d0afecef88e06713c836b7bff9337404e3825d145227c7cec` |
+| [mist-lake-eagle-view-v1.png](mist-lake-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.mist-lake.eagle-view` | v1 | `8e679378d2937faa15fd0fd67d4c73543a29b4f405ab9050d2f870c01b198c37` |
+
+## 필드 조감 참고 v1
+
+- 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 등록 에셋은 아니다.
+- 출처: OpenAI 이미지 편집 작업 `2026-12-15_21-55-15-9c7f6543`. 안개 호수 전체 맵 PNG SHA-256 `f0f8af38d994705071f4fa3472ff79ade47d9afe8e40215749b54f0240251f8e`를 직접 참조했다.
+- 근거: 등록된 `field_waypoints/mist-lake.yaml`의 이슬 초원·갈대 여울·은빛 습지 연결과 월드맵 전경 및 육지 전투필드 참고의 풀·갈대·바위·안개 분위기를 활용했다. 육지 전투필드의 물 제외 조건은 이 전체 필드 조감도에 적용하지 않는다.
+- 검토 및 사용 범위: 호수·갈대·침엽수·흙길과 옅은 안개가 보인다. 전체 화면을 채우도록 호수와 주변을 확장한 해석이므로 세부 배치·조망과 길의 형상은 실제 맵과 다를 수 있다. 실제 연결·통행 판정은 등록 맵 원본을 따른다.
 
 ## 전투필드 환경 참고 v1
 

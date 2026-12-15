@@ -4,6 +4,14 @@
 |---|---|---|---|---|
 | [salt-flat-v1.png](salt-flat-v1.png) | 필드 전경 | `image.ui.world-map.salt-flat` | v1 | `d09aa163b2bc8676b01516d6ff49ac64798d5531a32b4dc6c9ebf5f523ad5efb` |
 | [salt-flat-edge-v1.png](salt-flat-edge-v1.png) | 지역 환경 참고 | `baseline.field.salt-flat.edge` | v1 | `94d718fe4b1806d9b260152a011d8ca57f413eae750ceba4a527154563aaf154` |
+| [salt-flat-eagle-view-v1.png](salt-flat-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.salt-flat.eagle-view` | v1 | `3f0786956de6d0cce2f00c767bbbbc79f24c5c6d59b665431df1e982f8296cf4` |
+
+## 필드 조감 참고 v1
+
+- 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 등록 에셋은 아니다.
+- 출처: OpenAI 이미지 편집 작업 `2026-12-15_22-10-23-3eba69e3`. 직접 참조한 조감 원화 `2026-12-15_22-02-44-33e76e53` SHA-256 `69c02c72eb4bd1af0f5e72e361b98b858a96dbd9b263611d3c3dbd5e63ed5e1b`는 전체 맵 PNG SHA-256 `e321c678ffc0af4c47c50fc656fa1aa88dc559b3225ab0d57450803b91352170`를 참조해 생성했다.
+- 근거: `regional-expansion.yaml`의 얕은 염수와 마른 땅의 경계, `REGIONAL-LIFE.md`의 건조 상태 관찰, 등록된 `field_waypoints/salt-flat.yaml`의 소금여울 연결과 기존 전경·지역 참고의 소금 껍질 및 염생 관목을 참고했다.
+- 검토 및 사용 범위: 마른 모래·흰 소금 껍질·청록색 염수의 전이와 낮은 관목, 기존 건물과 소품이 보이며 길은 주변 지면에 부드럽게 이어진다. 실제 배치·통행과 수집 기능은 등록 맵 원본과 설정을 따른다.
 
 ## 지역 환경 참고 v1
 

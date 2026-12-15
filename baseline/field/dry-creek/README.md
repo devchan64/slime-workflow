@@ -4,6 +4,14 @@
 |---|---|---|---|---|
 | [dry-creek-v1.png](dry-creek-v1.png) | 필드 전경 | `image.ui.world-map.dry-creek` | v1 | `50c22fdc4fc900fcae282fe99114de60aa3a5899978398d1e8e12f859075d4cf` |
 | [dry-creek-bed-v1.png](dry-creek-bed-v1.png) | 지역 환경 참고 | `baseline.field.dry-creek.bed` | v1 | `1512fd73711020dc5c1211c98ab9d0148a8a7c9610bed0a5df057bcfa253e900` |
+| [dry-creek-eagle-view-v1.png](dry-creek-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.dry-creek.eagle-view` | v1 | `730463b9afa56eb577cc47945d9d2f774e3ac63a8a376284fb15775315204e33` |
+
+## 필드 조감 참고 v1
+
+- 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 등록 에셋은 아니다.
+- 출처: OpenAI 이미지 편집 작업 `2026-12-15_21-50-33-7359347a`. 직접 참조한 기존 조감 원화 `2026-12-15_21-31-11-6b19caf8` SHA-256 `e64212c29b35d97b52ed7b9b5ea6cbfc64a16686567ca3eb8332fbc1456a7895`는 전체 맵 PNG SHA-256 `a6123b41fdfc6912b1fbc337bc0770f3ab12cc0c852a9c57c7b7d1d88af7cb15`를 참조해 생성했다.
+- 근거: `REGIONAL-LIFE.md`의 과거에 옮겨 간 물길, `dry-creek-region-data.md`의 마른 개울 바닥·석회암·마른 풀, 등록된 `field_waypoints/dry-creek.yaml`의 결정 절개지·조약돌 물가 연결과 기존 지역 베이스라인을 참고했다.
+- 검토 및 사용 범위: 밝은 마른 물길과 양쪽 둑, 바위와 황색 풀이 보이며 검은 배경이 제거됐다. 둑과 돌 일부에는 직선적이고 반복적인 표현이 남아 있다. 지역 분위기와 전체 구성을 위한 시각 참고이며 실제 배치·연결·통행 판정은 등록 맵 원본을 따른다.
 
 ## 지역 환경 참고 v1
 
