@@ -24,9 +24,10 @@ def is_ground_shadow_layer(layer):
 def create_ordered_candidates(directory, record=None):
     directory=Path(directory)
     if record is None: record=json.loads((directory/'result.json').read_bytes())
-    if record.get('layers')!=4 or record.get('attempt')!=directory.name: raise ValueError('4개 레이어 결과가 필요합니다.')
+    count=record.get('layers')
+    if count not in (4,5) or record.get('attempt')!=directory.name: raise ValueError('4개 또는 5개 레이어 결과가 필요합니다.')
     reference=directory.parents[1]/'reference-1.png'
-    paths=[reference,*[directory/f'output-{i:03d}.png' for i in range(4)]]
+    paths=[reference,*[directory/f'output-{i:03d}.png' for i in range(count)]]
     if any(p.is_symlink() or not p.is_file() for p in paths): raise ValueError('원본 또는 레이어를 확인할 수 없습니다.')
     with Image.open(reference) as image: source=image.convert('RGB')
     layers=[]
@@ -34,7 +35,7 @@ def create_ordered_candidates(directory, record=None):
         with Image.open(path) as image: layers.append(image.convert('RGBA'))
     if any(layer.size!=source.size for layer in layers): raise ValueError('레이어 크기가 일치하지 않습니다.')
     candidates=[]
-    for number,order in enumerate(([4],[4,3],[4,3,2])):
+    for number,order in enumerate(([count],[count,count-1],[count,count-1,count-2])):
         excluded=[n for n in order if is_background_layer(layers[n-1]) or is_ground_shadow_layer(layers[n-1])]
         active=[n for n in order if n not in excluded]
         result={'layers':order,'excluded_background':excluded,'index':10+number,'available':False}

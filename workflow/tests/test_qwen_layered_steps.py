@@ -13,6 +13,15 @@ from workflow.generators.qwen_image_layered.service import validate_request
 
 
 class LayeredStepsTest(unittest.TestCase):
+    def test_five_layers_supported_only_by_diffusers(self):
+        data = io.BytesIO()
+        Image.new('RGB', (32, 32)).save(data, format='PNG')
+        request = dict(action='generate', images=[base64.b64encode(data.getvalue()).decode()], prompt='test')
+        self.assertEqual(validate_request(dict(request, layers=5))['layers'], 5)
+        for changes in (dict(layers=2), dict(layers=3), dict(layers=6), dict(engine='lightx2v', layers=5)):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                validate_request(dict(request, **changes))
+
     def test_fixed_steps(self):
         data = io.BytesIO()
         Image.new('RGB', (32, 32)).save(data, format='PNG')

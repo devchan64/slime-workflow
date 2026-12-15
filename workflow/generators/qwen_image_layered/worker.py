@@ -6,6 +6,39 @@ from generators.common.reference_video_worker import run_reference_video_worker
 from workflow.generators.qwen_image_layered.assets import JOBS, DIRECTORY, validate
 
 
+def check_finite(value, boundary, torch):
+    if value is None:
+        return
+    if not isinstance(value, torch.Tensor):
+        raise ValueError(f'수치 검사 대상 오류: {boundary}')
+    if not bool(torch.isfinite(value).all().item()):
+        raise ValueError(f'비유한 값 발생: {boundary} · dtype={value.dtype} · shape={tuple(value.shape)}')
+    print(f'수치 검사 통과: {boundary} · dtype={value.dtype} · shape={tuple(value.shape)}', flush=True)
+
+
+def install_finite_checks(pipeline, torch):
+    encode_prompt = pipeline.encode_prompt
+    def checked_prompt(*args, **kwargs):
+        result = encode_prompt(*args, **kwargs)
+        check_finite(result[0], '텍스트 인코딩 출력', torch)
+        return result
+    pipeline.encode_prompt = checked_prompt
+    prepare_latents = pipeline.prepare_latents
+    def checked_latents(*args, **kwargs):
+        latents, image_latents = prepare_latents(*args, **kwargs)
+        check_finite(image_latents, '입력 이미지 VAE 인코딩 출력', torch)
+        check_finite(latents, '초기 잠재값', torch)
+        return latents, image_latents
+    pipeline.prepare_latents = checked_latents
+    decode = pipeline.vae.decode
+    def checked_decode(*args, **kwargs):
+        check_finite(args[0] if args else kwargs.get('z'), 'VAE 디코딩 입력', torch)
+        result = decode(*args, **kwargs)
+        check_finite(result[0] if isinstance(result, (tuple, list)) else result.sample, 'VAE 디코딩 출력', torch)
+        return result
+    pipeline.vae.decode = checked_decode
+
+
 def separate(job, attempt, request, recorder):
     from PIL import Image
     with Image.open(job/'reference-1.png') as source:
@@ -31,7 +64,9 @@ def separate(job, attempt, request, recorder):
         from diffusers import QwenImageLayeredPipeline
         pipeline = QwenImageLayeredPipeline.from_pretrained(DIRECTORY, torch_dtype=torch.bfloat16,
                                                            local_files_only=True,device_map='cuda')
+        install_finite_checks(pipeline, torch)
         def record_step(pipe, step, timestep, tensors):
+            check_finite(tensors['latents'], f'추론 {step + 1}스텝 잠재값', torch)
             recorder.record_generation_step(step + 1)
             return tensors
 
@@ -42,15 +77,22 @@ def separate(job, attempt, request, recorder):
         layers = result.images[0]
     recorder.update_generation_stage("save")
     crop_box = (x, y, x + image.width, y + image.height)
+    if not layers:
+        raise ValueError('분리된 레이어가 없습니다.')
+    outputs = []
     for index, layer in enumerate(layers):
         if layer.mode != 'RGBA' or layer.size != canvas.size:
             raise ValueError('출력 레이어 규격 오류')
         output = layer.crop(crop_box).resize(original.size, Image.Resampling.LANCZOS)
+        outputs.append(output)
+    if not any(output.getchannel('A').getbbox() for output in outputs):
+        raise ValueError('모든 출력 레이어가 완전 투명합니다.')
+    for index, output in enumerate(outputs):
         output.save(attempt/f'output-{index:03d}.png')
-    if request.get('merge_edges',True) and len(layers)==4:
+    if request.get('merge_edges',True) and len(layers) in (4,5):
         from workflow.generators.qwen_image_layered.ordered_composites import create_ordered_candidates
         try:
-            create_ordered_candidates(attempt,{'layers':4,'attempt':attempt.name})
+            create_ordered_candidates(attempt,{'layers':len(layers),'attempt':attempt.name})
         except (OSError,ValueError) as error:
             print(f'순차 병합 후보 생성 실패: {error}',flush=True)
     return {'attempt':attempt.name,'layers':len(layers),'merged_indices':[],'merge_edges':request.get('merge_edges', True),'background_cleanup':background_report}
