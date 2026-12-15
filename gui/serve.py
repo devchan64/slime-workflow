@@ -22,6 +22,7 @@ import threading
 import time
 import traceback
 import signal
+import socket
 import tempfile
 
 REVIEW_SERVER_HOST = '127.0.0.1'
@@ -343,7 +344,7 @@ def prepare_watched_review_directory(parsed_argument_values):
     return review_root_directory,current_prepare_mode,current_prepared_record
 
 
-def run_review_server(parsed_argument_values):
+def run_review_server(parsed_argument_values, listener=None):
     os.environ['SLIME_MANAGEMENT_GATEWAY_URL'] = parsed_argument_values.gateway_url
     current_startup_time=time.monotonic()
     review_root_directory,current_prepare_mode,current_prepared_record=prepare_watched_review_directory(parsed_argument_values)
@@ -523,7 +524,9 @@ def run_review_server(parsed_argument_values):
         heartbeat_worker_thread = threading.Thread(target=emit_server_heartbeat,daemon=True)
         heartbeat_worker_thread.start()
         try:
-            uvicorn.run(current_management_app, host=REVIEW_SERVER_HOST, port=parsed_argument_values.port, timeout_graceful_shutdown=2)
+            config = uvicorn.Config(current_management_app, host=REVIEW_SERVER_HOST, port=parsed_argument_values.port,
+                                    timeout_graceful_shutdown=2)
+            uvicorn.Server(config).run(sockets=[listener] if listener is not None else None)
         finally:
             server_stop_event.set()
             heartbeat_worker_thread.join(timeout=1)
@@ -536,7 +539,7 @@ def run_review_server(parsed_argument_values):
 
 if __name__ == '__main__':
     parsed_argument_values = parse_review_arguments()
-    if not parsed_argument_values.no_takeover:
+    if not parsed_argument_values.no_takeover and not os.environ.get('SLIME_REVIEW_PREPARED_RECORD'):
         from workflow.common.review_server_takeover import release_review_server_port
         release_review_server_port(parsed_argument_values.port, Path(__file__))
     if parsed_argument_values.watch:
@@ -546,4 +549,20 @@ if __name__ == '__main__':
         current_management_python = resolve_management_ui_environment()/'bin/python'
         if Path(sys.prefix) != current_management_python.parent.parent:
             os.execv(str(current_management_python), [str(current_management_python), *sys.argv])
-        run_review_server(parsed_argument_values)
+        # 검수 폴더는 모든 실행이 공유한다. 포트를 확보하기 전에는 기존 산출물을 건드리지 않는다.
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            waiting = False
+            while True:
+                try:
+                    listener.bind((REVIEW_SERVER_HOST, parsed_argument_values.port))
+                    listener.listen()
+                    break
+                except OSError as error:
+                    if error.errno != errno.EADDRINUSE or not os.environ.get('SLIME_REVIEW_PREPARED_RECORD'):
+                        raise
+                    if not waiting:
+                        print(f'검수 포트 {parsed_argument_values.port} 사용 중. 기존 서버 종료까지 빌드를 대기합니다.', flush=True)
+                        waiting = True
+                    time.sleep(3)
+            run_review_server(parsed_argument_values, listener)
