@@ -6,6 +6,7 @@ export const toolFieldLabels = new Map([
 ]);
 
 const fieldByTool = new Map([
+  ["story-editor","game-ui"],
   ["dwpose-generator","motion"], ["kimodo-generator","motion"],
   ["sprite-sheet-editor","assets"], ["asset-editor","assets"], ["building-editor","assets"], ["effect-editor","assets"],
 ]);

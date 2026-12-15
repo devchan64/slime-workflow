@@ -27,3 +27,25 @@ def request_story_preview(*, payload=None, asset=None):
     if not isinstance(payload, dict):
         raise ValueError('대본 검수 요청 형식을 확인하세요.')
     return execute_content_api_request('POST', '/internal/v1/content/story/preview', payload, **current_service_options)
+
+
+
+def resolve_story_music(current_music_id):
+    """관리도구는 등록된 반주만 제공하며 요청자가 파일 경로를 정하지 않는다."""
+    import hashlib
+    from pathlib import Path
+    import yaml
+    from workflow.common.map_tile_assets import DEFAULT_ASSET_REPOSITORY, UniqueAssetYamlLoader
+
+    if not re.fullmatch(r'[a-z0-9-]{1,100}', current_music_id):
+        raise ValueError('배경음 식별자를 확인하세요.')
+    current_asset_root = Path(os.environ.get('SLIME_ASSETS_ROOT', DEFAULT_ASSET_REPOSITORY)).resolve()
+    current_music_root = current_asset_root / 'assets/audio'
+    current_music_catalog = yaml.load((current_music_root / 'map-bgm.yaml').read_bytes(), Loader=UniqueAssetYamlLoader)
+    current_track_data = current_music_catalog['maps'][current_music_id]['instrumental']
+    current_audio_path = (current_asset_root / current_track_data['path']).resolve()
+    if (not current_audio_path.is_relative_to(current_music_root / 'bgm' / current_music_id)
+            or current_audio_path.suffix != '.mp3'
+            or hashlib.sha256(current_audio_path.read_bytes()).hexdigest() != current_track_data['sha256']):
+        raise ValueError('등록 음원과 파일이 다릅니다.')
+    return current_audio_path

@@ -1,3 +1,4 @@
+import {bindStoryContact,placeStoryActor,moveStoryReference,storyStepAnchor} from "./storyMapViews.mjs";
 import React,{useEffect,useRef,useState} from "react";
 
 async function loadDirector(steps,cast){
@@ -24,7 +25,7 @@ async function loadDirector(steps,cast){
   const [director,module]=await Promise.all([import(new URL(path,base).href),import(new URL(actors.path,base).href)]);
   const names=steps.flatMap(step=>step.children??[step]).filter(step=>step.op==="appear").map(step=>step.actor);
   if(!module.storyActorClips||!director.storyEffects)throw Error("스토리 플레이어와 배우 번들을 갱신하세요.");
-  return {...director,bundleManifestHash,storyActorClips:module.storyActorClips,drawActor:await module.loadStoryActors([...names,...Object.keys(cast??{})])};
+  return {...director,bundleManifestHash,storyActorNames:module.storyActorNames??Object.keys(module.storyActorClips).filter(name=>/[가-힣]/.test(name)),storyActorClips:module.storyActorClips,drawActor:await module.loadStoryActors([...names,...Object.keys(cast??{})])};
 }
 
 export function FieldFrame(){
@@ -37,7 +38,11 @@ export function FieldFrame(){
       field.fit();
       canvas.current.addEventListener("story-cell",event=>window.frameElement?.dispatchEvent(new CustomEvent("pick",{detail:event.detail})));
       window.frameElement?.dispatchEvent(new CustomEvent("ready",{detail:field}));
-    }).catch(error=>{if(alive)document.querySelector("#status").textContent=error.message;});
+    }).catch(error=>{
+      if(!alive)return;
+      document.querySelector("#status").textContent=error.message;
+      window.frameElement?.dispatchEvent(new CustomEvent("map-error",{detail:error.message}));
+    });
     return ()=>{alive=false;};
   },[]);
   return <div style={{position:"fixed",inset:0,background:"#111"}}>
@@ -55,12 +60,15 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
   const [playerMode,setPlayerMode]=useState("auto");
   const [showMarkers,setShowMarkers]=useState(true);
   const stepsById=new Map(result.steps.map(item=>[item.id,item]));
-  const at=stepsById.get(result.cursor)?.at??[...history].reverse().map(input=>{
+  const at=storyStepAnchor(stepsById.get(result.cursor))??[...history].reverse().map(input=>{
     const step=stepsById.get(input.step);
+    if(step?.op==="battle"&&input.value==="victory")return step.encounter+"-returnPosition";
     return step?.op==="arrive"&&input.event==="approved"?step.region:step?.at;
   }).find(Boolean)??result.header.entryRegion;
   const playerKey=playerMode==="auto"?at:playerMode;
   const playerCell=playerKey?stage.anchors[playerKey]:null;
+  const [storyCaption,setStoryCaption]=useState("");
+  const [storyPictures,setStoryPictures]=useState([]);
   const [actorInfo,setActorInfo]=useState("");
   const [trackNames,setTrackNames]=useState([]);
   function stopAudio(){
@@ -69,6 +77,11 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
     effects.current.clear();
   }
   function syncMusic(name){
+    if(result.musicTracks?.includes(name)&&!tracks.current.has(name)){
+      const registeredTrack=new Audio("/management/assistant/story-music/"+encodeURIComponent(name));
+      registeredTrack.volume=.5;
+      tracks.current.set(name,registeredTrack);
+    }
     const track=tracks.current.get(name);
     if(track!==music.current){
       music.current?.pause();
@@ -82,13 +95,25 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
     stopAudio();
     for(const file of files){
       const name=file.name.replace(/\.[^.]+$/,"");
+      if(result.musicTracks?.includes(name))continue;
       const old=tracks.current.get(name);
       if(old)URL.revokeObjectURL(old.src);
       tracks.current.set(name,new Audio(URL.createObjectURL(file)));
     }
     setHint("");setTrackNames([...tracks.current.keys()]);
   }
-  const [field,setField]=useState(null),[director,setDirector]=useState(null);
+  const [field,setField]=useState(null),[loaded,setLoaded]=useState(null);
+  // 같은 지도에서 장면을 교체한 첫 렌더에도 이전 배우 목록을 사용하지 않는다.
+  const castKey=JSON.stringify([result.digest,stage.cast]);
+  const director=loaded?.key===castKey?loaded.value:null;
+  const [mapRevision,setMapRevision]=useState(0),[mapProblem,setMapProblem]=useState("");
+  useEffect(()=>{
+    setPlayerMode("auto");setContactStepId("");setTarget("");setFrom("");setTo("");setHint("");
+    setPlaying(false);setProblem("");stopAudio();
+    tracks.current.forEach(track=>URL.revokeObjectURL(track.src));tracks.current.clear();
+    music.current=null;setTrackNames([]);
+    field?.fit();
+  },[result.header.sceneId]);
   const missingAssets=new Set(result.audit?.assetIssues??[]);
   if(director){
     const registered=name=>Object.hasOwn(director.storyActorClips,name);
@@ -97,7 +122,7 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
     }
     for(const step of result.steps)for(const item of step.children??[step]){
       if((item.op==="sound"&&!Object.hasOwn(director.storyEffects,item.asset))||
-        (item.op==="music"&&item.action==="play"))
+        (item.op==="music"&&item.action==="play"&&!result.musicTracks?.includes(item.asset)))
         missingAssets.add(item.id+" · 게임 음원 미등록 "+item.asset+(trackNames.includes(item.asset)?" (검수 전용)":""));
       if(item.op==="appear"&&!registered(item.actor))missingAssets.add(item.id+" · 배우 미등록 "+item.actor);
       if(item.op==="motion"&&(!registered(item.actor)||!director.storyActorClips[item.actor].includes(item.clip)))
@@ -107,25 +132,71 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
   const [from,setFrom]=useState(""),[to,setTo]=useState("");
   const [target,setTarget]=useState(""),[problem,setProblem]=useState(""),[hint,setHint]=useState("");
   const [playing,setPlaying]=useState(false),[elapsed,setElapsed]=useState(0);
+  const [actorDirection,setActorDirection]=useState("right");
   const [group,key]=target.split(":");
+  const contactSteps=stage.facilities?.length?result.steps.filter(step=>step.op==="interact"&&stage.references?.[step.at]?.[0]==="positions"):[];
+  const [contactStepId,setContactStepId]=useState("");
+  const contactStep=contactSteps.find(item=>item.id===contactStepId)??contactSteps[0];
+  const currentContact=result.field?.bindings?.contacts?.[contactStep?.id];
+  const selectedFacility=stage.facilities?.find(item=>item.facilityId===currentContact?.facilityId);
+  function updateContact(facility,npcId){
+    try{
+      if(facility)field.check([facility.entrance.column,facility.entrance.row]);
+      apply({field:bindStoryContact(result.field,stage,contactStep,facility,npcId)},true);
+      setTarget("anchors:"+contactStep.at);setHint("");
+    }catch(error){setHint(error.message);}
+  }
   const route=group==="paths"?stage.paths[key]:null;
   const length=director?.duration(view)||500;
   useEffect(()=>{
     const element=frame.current;
-    const ready=e=>setField(e.detail);
+    const ready=e=>{setMapProblem("");setField(e.detail);};
+    const failed=e=>{setField(null);setMapProblem(e.detail);};
+    element.addEventListener("map-error",failed);
     element.addEventListener("ready",ready);
 
-    return ()=>{element.removeEventListener("ready",ready);stopAudio();tracks.current.forEach(track=>URL.revokeObjectURL(track.src));audio.current?.close();};
-  },[]);
+    return ()=>{element.removeEventListener("ready",ready);element.removeEventListener("map-error",failed);};
+  },[mapRevision]);
+  useEffect(()=>()=>{stopAudio();tracks.current.forEach(track=>URL.revokeObjectURL(track.src));audio.current?.close();},[]);
   useEffect(()=>{
     let active=true;
-    setDirector(null);
-    loadDirector(result.steps,stage.cast).then(value=>{if(active)setDirector(value);}).catch(error=>{if(active)setProblem(error.message);});
+    setLoaded(null);
+    loadDirector(result.steps,stage.cast).then(value=>{if(active)setLoaded({key:castKey,value});}).catch(error=>{if(active)setProblem(error.message);});
     return ()=>{active=false;};
-  },[result.digest,JSON.stringify(stage.cast)]);
+  },[castKey]);
+  function sampleStoryDirection(){
+    return director.prepareDirection(result,history,field);
+  }
   function place(value){
     setHint("");
-    apply({stage:{...stage,[group]:{...stage[group],[key]:value}}});
+    if(stage.references){
+      if(group==="actors"){
+        apply({field:placeStoryActor(result.field,stage,key,actorDirection,value,result.steps)},true);
+        setTarget("");return;
+      }
+      if(group==="paths"){
+        const updatedStoryField=structuredClone(result.field);
+        updatedStoryField.bindings.stages[stage.mapId].paths[key]=value;
+        apply({field:updatedStoryField},true);
+        return;
+      }
+      apply({field:moveStoryReference(result.field,stage,key,value)},true);
+      return;
+    }
+    const updatedStage={...stage,[group]:{...stage[group],[key]:value}};
+    const oldCell=stage.anchors[key];
+    if(group==="anchors"&&value&&oldCell&&result.field){
+      const fieldData=structuredClone(result.field);
+      for(const region of Object.values(fieldData.bindings.regions??{})){
+        if(region.position!==key)continue;
+        for(const cell of region.cells??[]){
+          cell.column+=value[0]-oldCell[0];cell.row+=value[1]-oldCell[1];
+          field.check([cell.column,cell.row]);
+        }
+      }
+      apply({stage:updatedStage,field:fieldData});return;
+    }
+    apply({stage:updatedStage});
   }
   function placeStoryCell(cellCoordinate) {
     if(!target||!field||busy||playing)return;
@@ -134,6 +205,13 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
         throw new Error("열과 행은 0 이상의 정수로 입력하세요.");
       }
       field.check(cellCoordinate,route?.at(-1));
+      if(stage.references?.[key]?.[2]==="position"){
+        const regionBindingData=result.field.bindings.regions[stage.references[key][1]];
+        for(const currentRegionCell of regionBindingData.cells??[]){
+          field.check([currentRegionCell.column+cellCoordinate[0]-regionBindingData.position.column,
+            currentRegionCell.row+cellCoordinate[1]-regionBindingData.position.row]);
+        }
+      }
       place(route?[...route,cellCoordinate]:cellCoordinate);
     } catch(error){setHint(error.message);}
   }
@@ -148,7 +226,7 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
     if(!field||!director)return;
     field.begin();
     try{
-      const sample=director.prepareDirection(result,history,field);
+      const sample=sampleStoryDirection();
       const state=sample(0);
       draw(state,0);setProblem("");
       if(!state.music||music.current)syncMusic(state.music);
@@ -160,7 +238,7 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
       }catch{draw({actors:[],fade:0},0);}
     }
   },[field,director,result,playerMode,target,showMarkers]);
-  const unavailable=!field||!director||!!problem;
+  const unavailable=!field||!director||!!problem||!!mapProblem;
   useEffect(()=>blocked(unavailable||playing),[unavailable,playing,result]);
   function draw(state,time){
     const actors=playerCell?[...state.actors,{name:"주인공",cell:playerCell}]:state.actors;
@@ -174,12 +252,14 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
     const markers=showMarkers?Object.fromEntries([...labels.values()].map(({name,cell,extra})=>
       [extra?name+" +"+extra:name,cell])):{};
     field.draw({...state,actors,drawActor:director.drawActor,markers:{...markers,...Object.fromEntries((route||[]).map((cell,i)=>[i+1,cell]))}});
+    setStoryCaption(state.caption??"");
+    setStoryPictures(state.pictures??[]);
     setActorInfo(state.actors.map(actor=>[actor.name,actor.clip,actor.expression].filter(Boolean).join(" · ")).join(" / "));
     clock.current=time;setElapsed(Math.floor(time));
   }
   useEffect(()=>{
     if(!playing||busy||unavailable)return;
-    const sample=director.prepareDirection(result,history,field);
+    const sample=sampleStoryDirection();
     return director.playDirection(sample,{elapsed:clock.current,length,draw,audio:(name,sounds)=>{
       syncMusic(name);
       for(const sound of sounds){
@@ -196,15 +276,22 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
   },[playing,busy,result,unavailable]);
   return <section className="story-stage">
     <h2>필드 검수 · {stage.mapId}</h2>
+    {stage.references&&<p>선택한 지점만 바뀝니다. 영역 중심을 옮기면 영역의 모든 칸이 함께 이동합니다.</p>}
     {director&&<small>스토리 플레이어 · {director.bundleManifestHash}{!director.confirmedDirection&&" · 구버전 검수본, 게임과 대조하려면 최신 빌드를 선택하세요."}</small>}
     <div className="story-toolbar">
       <select aria-label="배치 대상" value={target} disabled={busy||playing} onChange={e=>{setTarget(e.target.value);setHint("");}}>
         <option value="">배치 대상 선택</option>
+        {stage.references&&<optgroup label="배우 추가·이동">
+          {director?.storyActorNames.map(name=><option key={name} value={"actors:"+name}>{name} · 필드에서 위치 지정</option>)}
+        </optgroup>}
         {["anchors","paths"].map(type=><optgroup key={type} label={type==="anchors"?"지점":"이동 경로"}>
-          {Object.entries(stage[type]).map(([name,value])=><option key={name} value={type+":"+name}>{name} · {type==="anchors"?value?.join(", ")||"미배치":value.length+"칸"}</option>)}
+          {Object.entries(stage[type]).map(([name,value])=><option key={name} value={type+":"+name}>{stage.references?.[name]?.join(" / ")??name} · {type==="anchors"?value?.join(", ")||"미배치":value.length+"칸"}</option>)}
         </optgroup>)}
       </select>
-      <button disabled={busy||playing||!target} onClick={()=>place(route?route.slice(0,-1):null)}>{route?"끝 셀 제거":"지점 해제"}</button>
+      {group==="actors"&&<label>바라보는 방향<select value={actorDirection} onChange={event=>setActorDirection(event.target.value)}>
+        <option value="left">왼쪽</option><option value="right">오른쪽</option>
+      </select></label>}
+      <button disabled={busy||playing||!target||!!stage.references&&!route} onClick={()=>place(route?route.slice(0,-1):null)}>{route?"끝 셀 제거":"지점 해제"}</button>
       <label><input type="checkbox" checked={showMarkers} disabled={busy||playing} onChange={e=>setShowMarkers(e.target.checked)}/> 지점 이름</label>
       <label>주인공 위치 <select aria-label="주인공 위치" value={playerMode} disabled={busy||playing} onChange={event=>setPlayerMode(event.target.value)}>
         <option value="auto">확인한 위치 자동 표시{at?" · "+at:""}</option>
@@ -212,22 +299,45 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
         {Object.entries(stage.anchors).filter(([,cell])=>cell).map(([name])=><option key={name} value={name}>{name}</option>)}
       </select></label>
       <button disabled={!field||playing} onClick={()=>field.fit()}>전체 보기</button>
+      <button disabled={playing||busy} onClick={()=>{
+        setField(null);setMapProblem("");setMapRevision(value=>value+1);
+      }}>지도 다시 불러오기</button>
       <button disabled={busy||playing} onClick={audit}>필드 사전검사</button>
-      <button disabled={busy||unavailable||view.status!=="WAIT_ANIMATION"||view.children?.some(c=>c.op==="say")} onClick={()=>{
+      <button disabled={busy||unavailable||view.status!=="WAIT_ANIMATION"} onClick={()=>{
         if(playing)stopAudio();else{audio.current??=new AudioContext();audio.current.resume();}setPlaying(!playing);
       }}>{playing?"일시정지":elapsed?"이어서 재생":"현재 연출 재생"}</button>
       <input aria-label="연출 시간 이동" type="range" min={0} max={length} value={elapsed} disabled={busy||playing||unavailable||view.status!=="WAIT_ANIMATION"}
         onChange={event=>{
           const ms=Number(event.target.value);
-          draw(director.prepareDirection(result,history,field)(ms),ms);
+          draw(sampleStoryDirection()(ms),ms);
         }}/> {elapsed} / {length} ms
     </div>
+    {contactStep&&<fieldset disabled={busy||playing||!field}>
+      <legend>시설과 NPC 접점</legend>
+      <div className="story-toolbar">
+        <label>현장 행동<select value={contactStep.id} onChange={event=>setContactStepId(event.target.value)}>
+          {contactSteps.map(step=><option key={step.id} value={step.id}>{step.id} · {step.label}</option>)}
+        </select></label>
+        <label>시설 입구<select value={currentContact?.facilityId??""} onChange={event=>
+          updateContact(stage.facilities.find(item=>item.facilityId===event.target.value))}>
+          <option value="">위치만 사용</option>
+          {stage.facilities.map(item=><option value={item.facilityId} key={item.facilityId}>
+            {item.name} · {item.entrance.column}, {item.entrance.row}
+          </option>)}
+        </select></label>
+        {selectedFacility&&<label>상대<select value={currentContact?.npcId??""} onChange={event=>updateContact(selectedFacility,event.target.value)}>
+          <option value="">시설</option>
+          {selectedFacility.npcs.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+        </select></label>}
+      </div>
+      <small>시설을 선택하면 행동 위치가 입구로 이동합니다. 같은 지점을 공유하는 단계도 함께 이동합니다.</small>
+    </fieldset>}
     {target&&<form onSubmit={event=>{
       event.preventDefault();
       const coordinateFields=new FormData(event.currentTarget);
       placeStoryCell([Number(coordinateFields.get("column")),Number(coordinateFields.get("row"))]);
     }}>
-      <fieldset key={target} className="story-coordinate-input" disabled={!field||busy||playing}>
+      <fieldset key={target+JSON.stringify(stage.anchors[key])} className="story-coordinate-input" disabled={!field||busy||playing}>
         <legend>{key} · 좌표 입력 (0부터)</legend>
         <label>열 <input type="number" name="column" required min="0" step="1" defaultValue={stage.anchors[key]?.[0]}/></label>
         <label>행 <input type="number" name="row" required min="0" step="1" defaultValue={stage.anchors[key]?.[1]}/></label>
@@ -252,6 +362,12 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
           link.download=result.header.sceneId+".field.yaml";
           link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
         }}>게임 바인딩 YAML 내보내기</button>
+        {result.audit.runtime.rehearsalYaml&&<button disabled={busy||unavailable||missingAssets.size>0} onClick={()=>{
+          const link=document.createElement("a");
+          link.href=URL.createObjectURL(new Blob([result.audit.runtime.rehearsalYaml],{type:"text/yaml"}));
+          link.download=result.header.sceneId+".yaml";
+          link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+        }}>실제 게임 검수본 내려받기</button>}
         <pre style={{whiteSpace:"pre-wrap",maxHeight:"38vh",overflow:"auto"}}>{result.audit.runtime.yaml}</pre>
       </details>}
       <p>주인공 표시는 위치 비교용입니다. 실제 전투·도착·엄폐 판정은 게임에서 확인하세요.</p>
@@ -266,9 +382,9 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
           </select>
         </label>)}
         <button disabled={!stage.anchors[from]||!stage.anchors[to]||from===to}
-          onClick={()=>{if(route.length&&!confirm("현재 경로를 최단 칸수 경로로 교체할까요?"))return;setHint("");requestRoute({path:key,from,to,mode:"plan"});}}>최단 경로 적용</button>
+          onClick={()=>{if(route.length&&!confirm("현재 경로를 최단 칸수 경로로 교체할까요?"))return;setHint("");requestRoute({...(stage.references?{mapId:stage.mapId}:{}),path:key,from,to,mode:"plan"});}}>최단 경로 적용</button>
         <button disabled={!route.length||!stage.anchors[from]||!stage.anchors[to]}
-          onClick={()=>{setHint("");requestRoute({path:key,from,to,mode:"check"});}}>지정 경로 검사</button>
+          onClick={()=>{setHint("");requestRoute({...(stage.references?{mapId:stage.mapId}:{}),path:key,from,to,mode:"check"});}}>지정 경로 검사</button>
       </div>
       {result.route?.path===key&&result.route.from===from&&result.route.to===to&&<p role="status">
         통행 가능 · {route.length}칸 · 예상 FP {Number(result.route.expectedFP.toFixed(2))} ({result.route.minimumFP}~{result.route.maximumFP}) · 필드 지형 기준, 실제 차감 없음
@@ -282,10 +398,15 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
         <input type="file" multiple accept="audio/*" onChange={e=>bindAudio(e.target.files)}/>
       </label><button onClick={stopAudio}>음향 정지</button>
     </details>
-    <p>열·행은 0부터 시작합니다. 경로는 배우의 시작 칸을 제외하고 한 칸씩 지정하세요. 미레·라온 이외의 배우는 기본 검수 캐릭터로 표시합니다.</p>
+    <p>열·행은 0부터 시작합니다. 경로는 배우의 시작 칸을 제외하고 한 칸씩 지정하세요. 필드 시트가 없는 배우는 기본 검수 캐릭터로 표시하며 게임 검수본 생성 전에 등록해야 합니다.</p>
     {(hint||problem)&&<p role="alert">{hint||problem}</p>}
     {actorInfo&&<p>{actorInfo}</p>}
-    <iframe ref={frame} title="스토리 필드" src={location.pathname+"?storyStage=1&mapKind=field&map="+encodeURIComponent(stage.mapId)} style={{width:"100%",height:"52vh",border:0}}/>
+    {storyPictures.map(picture=><img key={picture.actor} alt={picture.alt}
+      style={{maxHeight:picture.actor?"5rem":"28vh",maxWidth:"100%"}}
+      src={"/management/assistant/story-image/"+encodeURIComponent(picture.asset)}/>)}
+    {storyCaption&&<p role="status">{storyCaption}</p>}
+    {mapProblem&&<p role="alert">{mapProblem} · 대본과 진행 위치는 유지됩니다. 지도 다시 불러오기를 눌러 주세요.</p>}
+    <iframe key={mapRevision} ref={frame} title="스토리 필드" src={location.pathname+"?storyStage=1&map="+encodeURIComponent(stage.mapId)} style={{width:"100%",height:"52vh",border:0}}/>
   </section>;
 }
 
@@ -297,11 +418,15 @@ export function StepForm({step,apply,busy}){
     try{
       const updated=Object.fromEntries(Object.entries(step).map(([key,value])=>[key,!values.has(key)?value:
         typeof value==="string"?values.get(key):JSON.parse(values.get(key))]));
+      if(step.op==="arrive")updated.trigger=values.get("trigger");
       setError("");apply(updated);
     }catch{setError("숫자와 목록의 JSON 형식을 확인하세요.");}
   }}>
     <h3>{step.id} · {step.op}</h3>
-    {Object.entries(step).filter(([key])=>!["id","op"].includes(key)).map(([key,value])=><label key={key}>{key}
+    {step.op==="arrive"&&<label>영역 달성 조건<select name="trigger" defaultValue={step.trigger??"enter"}>
+      <option value="enter">영역 도착</option><option value="exit">영역 안에서 밖으로 이동</option>
+    </select></label>}
+    {Object.entries(step).filter(([key])=>!["id","op","trigger"].includes(key)).map(([key,value])=><label key={key}>{key}
       {typeof value==="object"?<textarea name={key} defaultValue={JSON.stringify(value,null,2)}/>:<input name={key} defaultValue={String(value)}/>}
     </label>)}
     <button disabled={busy}>대본에 반영 후 재검사</button>{error&&<p role="alert">{error}</p>}

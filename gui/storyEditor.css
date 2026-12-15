@@ -65,3 +65,8 @@
 .story-bindings details,.story-bindings form>fieldset>p{width:100%}
 .story-bindings label{display:grid;gap:6px;min-width:120px;max-width:100%;flex:1}
 .story-bindings input,.story-bindings select{box-sizing:border-box;width:100%;min-width:0;padding:6px}
+.story-edges{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:12px;margin:12px 0;max-height:56vh;overflow:auto;padding:3px}
+.story-edges section{min-width:0;padding:12px;border:1px solid var(--line);border-radius:8px}
+.story-edges section[aria-current]{outline:2px solid var(--accent)}
+.story-edges label{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;padding-left:10px;border-left:2px solid var(--accent);overflow-wrap:anywhere}
+.story-edges select{min-width:0;max-width:63%}

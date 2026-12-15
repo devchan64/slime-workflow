@@ -46,3 +46,21 @@ test("YAML 파서의 마지막 오류 위치를 원문의 선택 범위로 바�
   assert.equal(storySourceText.slice(sourceLocation.start,sourceLocation.end),"[");
   assert.equal(findStoryErrorLocation("검수 요청에 실패했습니다."),null);
 });
+
+test("영역 이동은 셀 간격을 보존하고 시설과 배우는 같은 맵의 바인딩만 변경한다",async()=>{
+  const {moveStoryReference,bindStoryContact,placeStoryActor}=await import("../../gui/storyMapViews.mjs");
+  const position={mapId:"town",column:1,row:2};
+  const field={bindings:{regions:{gate:{position,cells:[{column:1,row:2},{column:2,row:2}]}},positions:{desk:position}}};
+  const view={mapId:"town",references:{gate:["regions","gate","position"],desk:["positions","desk"]}};
+  const moved=moveStoryReference(field,view,"gate",[3,5]);
+  assert.deepEqual(moved.bindings.regions.gate.cells,[{column:3,row:5},{column:4,row:5}]);
+  assert.deepEqual(field.bindings.regions.gate.position,position);
+  const step={id:"read",op:"interact",at:"desk"};
+  const facility={facilityId:"guild",entrance:{column:5,row:6},npcs:[{id:"clerk"}]};
+  assert.throws(()=>bindStoryContact(moved,view,step,facility,"unknown"));
+  const bound=bindStoryContact(moved,view,step,facility,"clerk");
+  assert.deepEqual(bound.bindings.positions.desk,{mapId:"town",column:5,row:6});
+  const placed=placeStoryActor(bound,view,"미레","left",[6,6],[{id:"go",op:"moveActor",actor:"미레",at:"desk"}]);
+  assert.deepEqual(placed.bindings.stages.town.paths.go,[]);
+  assert.throws(()=>placeStoryActor(placed,view,"라온","right",[6,6],[]),/겹칩니다/);
+});

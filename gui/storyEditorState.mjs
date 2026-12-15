@@ -26,7 +26,8 @@ export const STORY_PREVIEW_DEFAULT_DURATION_MS = 500;
 
 export function getStoryPreviewTiming(storyCommand) {
   const usesPreviewDefault = storyCommand.durationMs == null;
-  const durationMs = storyCommand.durationMs ?? STORY_PREVIEW_DEFAULT_DURATION_MS;
+  const durationMs = storyCommand.durationMs ?? (storyCommand.op==="say"
+    ? Math.max(2000,Array.from(storyCommand.text??"").length*90):STORY_PREVIEW_DEFAULT_DURATION_MS);
   return {durationMs, label: `${durationMs} ms${usesPreviewDefault ? " (검수 기본값)" : " (대본 지정)"}`};
 }
 

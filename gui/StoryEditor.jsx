@@ -1,3 +1,5 @@
+import StoryConnections from "./StoryConnections.jsx";
+import {currentStoryMapView} from "./storyMapViews.mjs";
 import StoryBindings from "./StoryBindings.jsx";
 import StoryTimeline from "./StoryTimeline.jsx";
 import ToggleSwitch from "./ToggleSwitch.jsx";
@@ -21,7 +23,7 @@ function inputChoices(view) {
     case "WAIT_CHOICE": return view.options.map(option=>[option.label,"choice",option.id]);
     case "WAIT_INPUT": return [["대사 확인","continue"]];
     case "WAIT_BATTLE": return [["승리","battle","victory"],["패배","battle","defeat"],["도주","battle","escape"]];
-    case "WAIT_EVENT": return [[view.op==="complete"?"장면 종료":"승인 결과 입력","approved"]];
+    case "WAIT_EVENT": return [[view.op==="complete"?"장면 종료":view.trigger==="exit"?"영역 이탈 승인":view.op==="arrive"?"영역 도착 승인":"승인 결과 입력","approved"]];
     case "WAIT_ANIMATION": return view.children?.map(child=>[child.id+" 완료","child",child.id]) ?? [["연출 완료","shown"]];
     default: return [];
   }
@@ -47,6 +49,9 @@ function Workbench(){
   usePageTitle("메인스토리 편집기");
   const [source,setSource]=useState(""),[facts,setFacts]=useState(defaultOpeningFacts);
   const [result,setResult]=useState(null),[history,setHistory]=useState([]);
+  const [selectedMapId,setSelectedMapId]=useState("");
+  const selectedMapView=currentStoryMapView(result,history,selectedMapId);
+  const activeStageView=result?.stage??selectedMapView;
   const [busy,setBusy]=useState(false),[error,setError]=useState(null),[notice,setNotice]=useState("");
   const [running,setRunning]=useState(false),[stops,setStops]=useState([]);
   const [needsStoryCheck,setNeedsStoryCheck]=useState(false);
@@ -63,7 +68,7 @@ function Workbench(){
     requestNumber.current++;
     setBusy(false);setRunning(false);setResult(null);setHistory([]);setError(null);setNotice("");setNeedsStoryCheck(true);
   }
-  async function run(inputs=[],script=source,conditions=facts,{sceneOption,routeRequest,audit=false,restoredStops}={}) {
+  async function run(inputs=[],script=source,conditions=facts,{sceneOption,routeRequest,audit=false,restoredStops,seekStep}={}) {
     const id=++requestNumber.current;
     const errorArea=sceneOption ? "load" : "preview";
     setBusy(true);setError(null);setNotice("");
@@ -76,7 +81,7 @@ function Workbench(){
       }
       const response=await fetch("/management/assistant/story-preview",{
         method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({sceneId:sceneOption?.sceneId,routeRequest,audit,draft:sceneOption?.draft,rehearsal:sceneOption?.rehearsal,source:script===null?undefined:script,facts:parsedFacts,inputs}),
+        body:JSON.stringify({sceneId:sceneOption?.sceneId,routeRequest,audit,seekStep,draft:sceneOption?.draft,rehearsal:sceneOption?.rehearsal,source:script===null?undefined:script,facts:parsedFacts,inputs}),
       });
       const data=await readStoryPreviewResult(response);
       if(id!==requestNumber.current)return;
@@ -87,6 +92,12 @@ function Workbench(){
         setNotice(`${sceneOption.label} 장면을 불러왔습니다.`);
       }
       if(routeRequest||script===null||typeof script==="object")setSource(data.source);
+      if(seekStep){
+        if(!Array.isArray(data.inputs)||data.cursor!==seekStep)throw Error("서버의 검수 위치와 입력 기록을 확인하세요.");
+        inputs=data.inputs;
+        select(seekStep);setNotice(seekStep+" · 검수 입력 "+inputs.length+"개 재생");
+      }
+      if(seekStep||!data.mapViews?.some(item=>item.mapId===selectedMapId)||sceneOption)setSelectedMapId("");
       setBlocked(!!data.stage);setHistory(inputs);setResult(data);setNeedsStoryCheck(false);
       if((restoredStops??stops).includes(data.cursor)||data.view.status!=="WAIT_ANIMATION"||data.view.children)setRunning(false);
     } catch(problem) {
@@ -137,9 +148,9 @@ function Workbench(){
     const timer=setTimeout(()=>step("shown"),getStoryPreviewTiming(result.view).durationMs);
     return ()=>clearTimeout(timer);
   },[busy,running,result]);
-  function apply(changes){
+  function apply(changes,preserveStoryHistory=false){
     setRunning(false);
-    run(changes.stage?history:[],{...result.header,...(result.field?{field:result.field}:{}),...(result.stage?{stage:result.stage}:{}),steps:result.steps,...changes});
+    run(changes.stage||preserveStoryHistory?history:[],{...result.header,...(result.field?{field:result.field}:{}),...(result.stage?{stage:result.stage}:{}),steps:result.steps,...changes});
   }
   function focusStorySource(sourceLocation) {
     const sourceInput=editor.current;
@@ -196,6 +207,8 @@ function Workbench(){
       <p role="status">{busy?"검수 요청 처리 중…":!source.trim()?"장면을 불러오거나 대본을 입력하면 검사할 수 있습니다.":needsStoryCheck||!result?"재검사 필요 · 대본 또는 조건을 확인한 뒤 ‘검사 후 처음부터’를 실행하세요.":error?.area==="preview"?"요청 실패 · 마지막으로 성공한 검수 위치를 표시합니다.":"검사 완료 · 단계별로 검수할 수 있습니다."}{notice&&<> · {notice}</>}</p>
       {error?.area==="save"&&<p role="alert">{error.message}</p>}
     </section>
+    {result&&<StoryConnections key={result.digest} result={result} busy={busy||running} apply={apply} select={locate}
+      seek={seekStep=>run([],source,facts,{seekStep})}/>}
     <div className="story-columns">
       <section><h2>장면 대본</h2><textarea ref={editor} spellCheck={false} aria-label="장면 대본 YAML" aria-describedby={error?.location?"story-yaml-error":undefined} value={source} onChange={e=>{invalidate();setSource(e.target.value);}}/>
         {error?.location&&<div id="story-yaml-error"><p role="alert">{error.message}</p><button onClick={()=>focusStorySource(findStorySourceLocation(source,undefined,error.location.line,error.location.column))}>YAML {error.location.line}행으로 이동</button></div>}
@@ -214,7 +227,7 @@ function Workbench(){
         {!result?<p>대본을 검사하면 현재 명령과 가능한 입력이 표시됩니다.</p>:<>
           <p role="status"><strong>{result.cursor||"종료"} · {running?"연출 연속 재생 중":storyPlaybackLabels[current.status]??current.status}</strong>{!running&&stops.includes(result.cursor)&&" · 중단점이 설정된 단계"}</p>
           {result.stage&&blocked&&<p>필드가 로딩 또는 재생 중이거나 검수 준비가 되지 않았습니다. 아래 필드 검수 상태를 확인하세요.</p>}
-          {current.op==="show"&&<img alt={current.asset} src={"/management/assistant/story-image/"+encodeURIComponent(current.asset)}/>}
+          {!result.stage&&current.op==="show"&&<img alt={current.asset} src={"/management/assistant/story-image/"+encodeURIComponent(current.asset)}/>}
           <p>{current.text||current.objective||current.asset}</p>
           <div className="story-toolbar">{inputChoices(current).map(([label,event,value])=><button key={label+value} disabled={busy||running||(result.stage&&blocked)} onClick={()=>step(event,value)}>{label}</button>)}
           {["WAIT_ANIMATION","WAIT_INPUT"].includes(current.status)&&current.skippable!==false&&!current.children?.some(c=>c.skippable===false)&&<button disabled={busy||running||(result.stage&&blocked)} onClick={()=>step("skip")}>연출 생략</button>}
@@ -229,7 +242,13 @@ function Workbench(){
         </>}
       </section>
     </div>
-    {result?.stage&&<StoryStage key={result.stage.mapId} result={result} history={history} apply={apply} busy={busy} blocked={setBlocked}
+    {result?.mapViews?.length>0&&<section className="story-workbench-panel">
+      <label>검수 지도 <select value={selectedMapId} disabled={busy||running} onChange={event=>setSelectedMapId(event.target.value)}>
+        <option value="">진행 위치 따라가기</option>
+        {result.mapViews.map(item=><option key={item.mapId} value={item.mapId}>{item.mapKind==="town"?"마을":"야외필드"} · {item.mapId} · 지점 {Object.keys(item.anchors).length}개</option>)}
+      </select></label>
+    </section>}
+    {activeStageView&&<StoryStage key={activeStageView.mapId} result={result.stage?result:{...result,stage:activeStageView}} history={history} apply={apply} busy={busy} blocked={setBlocked}
       audit={()=>run(history,source,facts,{audit:true})}
       requestRoute={request=>run(history,source,facts,{routeRequest:request})}
       advance={()=>current.children?run([...history,...current.children.map(child=>({step:result.cursor,event:"child",value:child.id}))]):step("shown")}/>}

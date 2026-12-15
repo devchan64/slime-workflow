@@ -152,6 +152,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
   for(const {frameId,rect} of walk.frames)texture.add(frameId,0,rect.x,rect.y,rect.width,rect.height);
  }
  let currentRenderSignature='';
+ let currentIndexedFieldFrame=null,currentCellsByPosition=new Map();
  let currentFieldActorSignature='';
  let currentFieldActorObjects=[];
  let currentTownMapSignature='';
@@ -181,6 +182,30 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
   currentCharacterSprite.setData('fieldActorVisibility',true);
   if(!storySprite&&(walking?actor.direction==='left':actor?.direction==='right'))currentCharacterSprite.setFlipX(true);
   attachCharacterOutlineLayers(currentCharacterSprite);
+ }
+ function drawStoryFrameActors(currentViewSettings,currentMapRecord,lookup,depth){
+     const label=(point,text)=>currentFieldScene.add.text(point.x,point.y,text,{fontSize:'13px',color:'#fff',backgroundColor:'#092732dd',padding:{x:5,y:3}}).setOrigin(.5,1).setDepth(1e8);
+     const positions=currentViewSettings.storyFrame.actors.map(actor=>{
+      const a=lookup(actor.cell),b=actor.to?lookup(actor.to):a;
+      const mix=(x,y)=>x+(y-x)*(actor.progress||0);
+      const point={x:mix(a.center.x,b.center.x),y:mix(a.center.y,b.center.y)};
+      return {point,actor,depthValue:mix(depth(a),depth(b)),left:b.center.x<a.center.x};
+     });
+     for(const [name,cell] of Object.entries(currentViewSettings.storyFrame.markers||{})){
+      const record=cell&&lookup(cell);
+      if(record&&!positions.some(({point})=>Math.abs(point.x-record.center.x)<48&&Math.abs(point.y-record.center.y)<100))label(record.center,name);
+     }
+     const labels=[];
+     for(const {actor,point,depthValue,left} of positions){
+      drawSharedReviewActor(point,depthValue,currentMapRecord,actor.to?{...actor,direction:left?'left':'right'}:actor,currentViewSettings.storyFrame.drawActor);
+      const tag={x:point.x,y:point.y-currentCharacterRecord.displayHeight-5};
+      for(const other of positions){
+       if(Math.abs(other.point.x-tag.x)<40)tag.y=Math.min(tag.y,other.point.y-currentCharacterRecord.displayHeight-5);
+      }
+      while(labels.some(other=>Math.abs(other.x-tag.x)<44&&Math.abs(other.y-tag.y)<24))tag.y-=24;
+      labels.push(tag);
+      label(tag,actor.name);
+     }
  }
  function updateSharedReviewCamera(currentViewSettings){
   if(currentExportInProgress)return;
@@ -273,6 +298,8 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
   render(currentFieldFrame,currentMapRecord,currentViewSettings){
    if(currentReviewDisposed)throw Error('맵 검수 화면이 닫혔습니다.');
    updateSharedReviewCamera(currentViewSettings);
+   if(currentIndexedFieldFrame!==currentFieldFrame){currentIndexedFieldFrame=currentFieldFrame;currentCellsByPosition=new Map(currentFieldFrame.cells.map(record=>[`${record.cell.column},${record.cell.row}`,record]));}
+   const findFieldCell=position=>currentCellsByPosition.get(`${position.column},${position.row}`);
    const currentNextSignature=JSON.stringify([currentMapRecord.id,currentMapRecord.ambientTint,currentMapRecord.terrainEffects,currentFieldFrame.options.rotation,currentViewSettings.edges,currentViewSettings.tileEdges,currentViewSettings.blockedAreas,currentViewSettings.safe,currentViewSettings.temporaryBillboard]);
    if(currentNextSignature!==currentRenderSignature){
     for(const currentRenderObject of [...currentFieldScene.children.list])if(currentRenderObject.scene)currentRenderObject.destroy();
@@ -300,7 +327,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
     }
     for(const currentObjectRecord of currentMapRecord.objects??[]){
      if(currentObjectRecord.kind==='ward-tower'&&!currentViewSettings.safe)continue;
-     const currentObjectCell=currentFieldFrame.cells.find(currentCellRecord=>currentCellRecord.cell.column===currentObjectRecord.position.column&&currentCellRecord.cell.row===currentObjectRecord.position.row);
+     const currentObjectCell=findFieldCell(currentObjectRecord.position);
      if(!currentObjectCell)throw Error('지형지물 배치 좌표가 맵 범위를 벗어났습니다.');
      const currentObjectPlacement=resolveFieldSceneryPlacement(currentObjectRecord,currentObjectCell.center,currentFieldFrame.options);
      const currentObjectDepth=resolveFieldSceneryDepth(currentObjectRecord,currentMapRecord,currentFieldFrame.options);
@@ -310,7 +337,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
     for(const currentGuardRecord of currentMapRecord.guardCenters??[]){
      const currentGuardPlacement=resolveGuardDisplayPlacement(currentGuardRecord.position,currentMapRecord);
      const currentGuardCenter=projectGuardDisplayCenter(currentGuardPlacement,currentCell=>{
-      const currentFrameCell=currentFieldFrame.cells.find(currentRecord=>currentRecord.cell.column===currentCell.column&&currentRecord.cell.row===currentCell.row);
+      const currentFrameCell=findFieldCell(currentCell);
       if(!currentFrameCell)throw Error('경비센터 지면 렌더 셀이 없습니다.');
       return currentFrameCell.center;
      });
@@ -320,46 +347,23 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      currentGuardImage.setScale(currentFieldFrame.options.tileWidth*GUARD_CENTER_FOOTPRINT_SIZE/currentGuardImage.width);
     }
     for(const currentConnectionRecord of currentMapRecord.connections??[]){
-     const currentWaypointCell=currentFieldFrame.cells.find(currentCellRecord=>currentCellRecord.cell.column===currentConnectionRecord.column&&currentCellRecord.cell.row===currentConnectionRecord.row);
+     const currentWaypointCell=findFieldCell(currentConnectionRecord);
      if(!currentWaypointCell)throw Error('웨이포인트가 맵 범위를 벗어났습니다.');
      currentFieldWaypointObjects.push(drawWaypoint(currentFieldScene,currentConnectionRecord,currentWaypointCell.center.x,currentWaypointCell.center.y).setDepth(mapAnnotationDepth(currentMapRecord)));
     }
-    if(currentViewSettings.temporaryBillboard){const p=currentViewSettings.temporaryBillboard;const cell=currentFieldFrame.cells.find(c=>c.cell.column===p.column&&c.cell.row===p.row);if(!cell)throw Error('임시 빌보드 좌표가 맵 범위를 벗어났습니다.');drawTemporaryBillboard(p,currentMapRecord,cell.center,currentFieldFrame.options);}
-    mountTerrainEffectLayer(currentFieldScene,currentMapRecord,currentCellPosition=>currentFieldFrame.cells.find(currentCellRecord=>currentCellRecord.cell.column===currentCellPosition.column&&currentCellRecord.cell.row===currentCellPosition.row)?.center);
+    if(currentViewSettings.temporaryBillboard){const p=currentViewSettings.temporaryBillboard;const cell=findFieldCell(p);if(!cell)throw Error('임시 빌보드 좌표가 맵 범위를 벗어났습니다.');drawTemporaryBillboard(p,currentMapRecord,cell.center,currentFieldFrame.options);}
+    mountTerrainEffectLayer(currentFieldScene,currentMapRecord,currentCellPosition=>findFieldCell(currentCellPosition)?.center);
     currentRenderSignature=currentNextSignature;
    }
    const currentActorSignature=JSON.stringify([currentViewSettings.character,currentViewSettings.characterCell,currentViewSettings.storyFrame?.actors,currentViewSettings.storyFrame?.markers,currentMapRecord.ambientTint]);
    if(currentActorSignature!==currentFieldActorSignature){
     for(const currentActorObject of currentFieldActorObjects)if(currentActorObject.scene)currentActorObject.destroy();
     const previousSceneObjects=new Set(currentFieldScene.children.list);
-    const currentActorCell=currentFieldFrame.cells.find(currentCellRecord=>currentCellRecord.cell.column===currentViewSettings.characterCell.column&&currentCellRecord.cell.row===currentViewSettings.characterCell.row);
+    const currentActorCell=findFieldCell(currentViewSettings.characterCell);
     if(currentViewSettings.character&&currentActorCell)drawSharedReviewActor(currentActorCell.center,resolveFieldSurfaceDepth(currentActorCell.cell,currentMapRecord,currentFieldFrame.options)+TERRAIN_DEPTH.actor,currentMapRecord);
-    if(currentViewSettings.storyFrame){
-     const lookup=([x,y])=>currentFieldFrame.cells.find(({cell})=>cell.column===x&&cell.row===y);
-     const depth=record=>resolveFieldSurfaceDepth(record.cell,currentMapRecord,currentFieldFrame.options)+TERRAIN_DEPTH.actor;
-     const label=(point,text)=>currentFieldScene.add.text(point.x,point.y,text,{fontSize:'13px',color:'#fff',backgroundColor:'#092732dd',padding:{x:5,y:3}}).setOrigin(.5,1).setDepth(1e8);
-     const positions=currentViewSettings.storyFrame.actors.map(actor=>{
-      const a=lookup(actor.cell),b=actor.to?lookup(actor.to):a;
-      const mix=(x,y)=>x+(y-x)*(actor.progress||0);
-      const point={x:mix(a.center.x,b.center.x),y:mix(a.center.y,b.center.y)};
-      return {point,actor,depthValue:mix(depth(a),depth(b)),left:b.center.x<a.center.x};
-     });
-     for(const [name,cell] of Object.entries(currentViewSettings.storyFrame.markers||{})){
-      const record=cell&&lookup(cell);
-      if(record&&!positions.some(({point})=>Math.abs(point.x-record.center.x)<48&&Math.abs(point.y-record.center.y)<100))label(record.center,name);
-     }
-     const labels=[];
-     for(const {actor,point,depthValue,left} of positions){
-      drawSharedReviewActor(point,depthValue,currentMapRecord,actor.to?{...actor,direction:left?'left':'right'}:actor,currentViewSettings.storyFrame.drawActor);
-      const tag={x:point.x,y:point.y-currentCharacterRecord.displayHeight-5};
-      for(const other of positions){
-       if(Math.abs(other.point.x-tag.x)<40)tag.y=Math.min(tag.y,other.point.y-currentCharacterRecord.displayHeight-5);
-      }
-      while(labels.some(other=>Math.abs(other.x-tag.x)<44&&Math.abs(other.y-tag.y)<24))tag.y-=24;
-      labels.push(tag);
-      label(tag,actor.name);
-     }
-    }
+    if(currentViewSettings.storyFrame)drawStoryFrameActors(currentViewSettings,currentMapRecord,
+     ([x,y])=>findFieldCell({column:x,row:y}),
+     record=>resolveFieldSurfaceDepth(record.cell,currentMapRecord,currentFieldFrame.options)+TERRAIN_DEPTH.actor);
     currentFieldActorObjects=currentFieldScene.children.list.filter(currentSceneObject=>!previousSceneObjects.has(currentSceneObject));
     currentFieldActorSignature=currentActorSignature;
    }
@@ -413,11 +417,14 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
     if(currentViewSettings.temporaryBillboard){const p=currentViewSettings.temporaryBillboard;drawTemporaryBillboard(p,currentMapRecord,currentProjectPosition(p),{...FIELD_RENDER_METRICS,tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,rotation:currentViewSettings.rotation});}
     currentTownMapSignature=currentMapSignature;
    }
-   const currentActorSignature=JSON.stringify([currentViewSettings.character,currentViewSettings.characterCell,currentMapRecord.ambientTint]);
+   const currentActorSignature=JSON.stringify([currentViewSettings.character,currentViewSettings.characterCell,currentViewSettings.storyFrame?.actors,currentViewSettings.storyFrame?.markers,currentMapRecord.ambientTint]);
    if(currentActorSignature!==currentTownActorSignature){
     for(const currentActorObject of currentTownActorObjects)if(currentActorObject.scene)currentActorObject.destroy();
     const previousSceneObjects=new Set(currentFieldScene.children.list);
     if(currentViewSettings.character)drawSharedReviewActor(currentProjectPosition(currentViewSettings.characterCell),currentDepthPosition(currentViewSettings.characterCell)+TERRAIN_DEPTH.actor,currentMapRecord);
+    if(currentViewSettings.storyFrame)drawStoryFrameActors(currentViewSettings,currentMapRecord,
+     ([column,row])=>({cell:{column,row},center:currentProjectPosition({column,row})}),
+     record=>currentDepthPosition(record.cell)+TERRAIN_DEPTH.actor);
     currentTownActorObjects=currentFieldScene.children.list.filter(currentSceneObject=>!previousSceneObjects.has(currentSceneObject));
     currentTownActorSignature=currentActorSignature;
    }

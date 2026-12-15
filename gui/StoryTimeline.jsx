@@ -3,7 +3,7 @@ import {getStoryPreviewTiming} from "./storyEditorState.mjs";
 
 const labels={camera:"카메라",appear:"등장",disappear:"퇴장",moveVisual:"이동",motion:"동작",face:"방향",emote:"표정",
   wait:"대기",sound:"효과음",music:"음악",fade:"전환",show:"삽화",say:"대사"};
-const fields={camera:["focus","durationMs"],appear:["actor","anchor"],disappear:["actor"],moveVisual:["actor","path","durationMs"],
+const fields={show:["asset","durationMs"],say:["actor","text"],music:["action","asset"],camera:["focus","durationMs"],appear:["actor","anchor"],disappear:["actor"],moveVisual:["actor","path","durationMs"],
   motion:["actor","clip"],face:["actor","direction"],emote:["actor","expression"],wait:["durationMs"],sound:["asset"],fade:["direction","durationMs"]};
 const fieldLabels={id:"명령 ID",actor:"배우",focus:"대상",mode:"방식",zoom:"확대율",durationMs:"시간(ms)",path:"경로",
   anchor:"지점",direction:"방향",clip:"동작",asset:"에셋",expression:"표정",text:"대사",action:"행동",portrait:"초상"};
@@ -23,6 +23,7 @@ function Segment({step,apply,busy,onDirtyChange}){
     while(items.some(item=>item.id==="track"+n))n++;
     const next={id:"track"+n,op};
     fields[op].forEach(key=>next[key]=key==="durationMs"?span:"");
+    if(op==="music")next.action="play";
     changeItems([...items,next]);
   }
   return <form onSubmit={event=>{
@@ -34,13 +35,26 @@ function Segment({step,apply,busy,onDirtyChange}){
       {items.map((item,index)=><div className="story-track" key={index}>
         <strong>{lane(item)} · {labels[item.op]||item.op}</strong>
         <div className="story-track-time"><i aria-hidden="true" style={{width:100*getTrackDurationMs(item)/span+"%"}}/><span>{getStoryPreviewTiming(item).label}</span></div>
-        <div className="story-toolbar">{Object.entries(item).filter(([key,value])=>!["next","op","at"].includes(key)&&
+        <div className="story-toolbar">{Object.entries(item).filter(([key,value])=>!["next","op","at","portrait"].includes(key)&&
           (key!=="id"||step.children)&&["string","number"].includes(typeof value)).map(([key,value])=>
+          item.op==="music"&&key==="action"?<label key={key}>음악
+            <select value={value} onChange={event=>{
+              const replacement={...item,action:event.target.value};
+              if(replacement.action==="stop")delete replacement.asset;else replacement.asset??="";
+              changeItems(items.map((entry,i)=>index===i?replacement:entry));
+            }}><option value="play">재생</option><option value="stop">종료</option></select></label>:
           <label key={key}>{fieldLabels[key]||key}
             <input required aria-label={step.id+" "+(index+1)+" "+(fieldLabels[key]||key)}
               type={typeof value==="number"?"number":"text"} min={key==="durationMs"?1:undefined} step={key==="zoom"?"any":undefined}
               value={value} onChange={event=>update(index,{[key]:typeof value==="number"?Number(event.target.value):event.target.value})}/>
           </label>)}
+          {["say","emote"].includes(item.op)&&<label>초상 ID (선택)
+            <input value={item.portrait??""} onChange={event=>{
+              const replacement={...item,portrait:event.target.value.trim()};
+              if(!replacement.portrait)delete replacement.portrait;
+              changeItems(items.map((entry,i)=>index===i?replacement:entry));
+            }}/>
+          </label>}
           {step.children&&<button type="button" disabled={items.length===1} onClick={()=>changeItems(items.filter((_,i)=>i!==index))}>행 삭제</button>}
         </div>
       </div>)}
@@ -61,18 +75,58 @@ function Segment({step,apply,busy,onDirtyChange}){
   </form>;
 }
 
+function StoryDirectionInsert({result,busy,apply,select}){
+  const slots=result.field?.saveSlots?.slice(0,-1)??[];
+  const candidates=result.steps.filter(item=>slots.includes(item.id)&&item.next);
+  const maps=result.stage?[result.stage]:result.mapViews??[];
+  if(!candidates.length||!maps.length)return null;
+  return <form className="story-toolbar" onSubmit={event=>{
+    event.preventDefault();
+    const values=new FormData(event.currentTarget);
+    const steps=structuredClone(result.steps);
+    const index=steps.findIndex(item=>item.id===values.get("slot"));
+    const before=steps[index];
+    let count=1;
+    while(steps.some(item=>item.id==="direction-"+count))count++;
+    const id="direction-"+count;
+    steps.splice(index+1,0,{op:"parallel",id,children:[{id:"hold",op:"wait",durationMs:500}],next:before.next});
+    before.next=id;
+    const field=structuredClone(result.field);
+    if(!result.stage){
+      const mapId=values.get("map");
+      field.bindings.stages??={};
+      field.bindings.stages[mapId]??={mapId,anchors:{},cast:{},paths:{}};
+      field.bindings.directionMaps??={};
+      field.bindings.directionMaps[before.id]=mapId;
+    }
+    select(id);apply({steps,field});
+  }}>
+    <fieldset disabled={busy}>
+      <legend>저장 단계 사이에 연출 추가</legend>
+      <label>직전 단계<select name="slot" defaultValue={result.cursor}>
+        {candidates.map(item=><option key={item.id} value={item.id}>{item.id} · {item.label||item.text||item.objective}</option>)}
+      </select></label>
+      <label>연출 맵<select name="map">{maps.map(item=><option key={item.mapId}>{item.mapId}</option>)}</select></label>
+      <button>병렬 구간 추가</button>
+      <small>기본 대기 500ms가 들어갑니다. 배우·대사·카메라 등을 추가한 뒤 대기 행을 조정하세요.</small>
+    </fieldset>
+  </form>;
+}
+
 export default function StoryTimeline({result,busy,apply}){
   const steps=result.steps.filter(step=>step.children||Object.hasOwn(labels,step.op)&&step.op!=="say");
   const [selected,select]=useState("");
   const [dirty,setDirty]=useState(false);
   useEffect(()=>setDirty(false),[result.digest]);
-  if(!steps.length)return null;
+  const insert=<StoryDirectionInsert result={result} busy={busy||dirty} apply={apply} select={select}/>;
+  if(!steps.length)return result.field?<details className="story-timeline"><summary>배우별 타임라인 · 병렬 구간 편집</summary>{insert}</details>:null;
   const current=steps.find(s=>s.id===selected)??steps.find(s=>s.id===result.cursor)??steps[0];
   const position=steps.indexOf(current);
   const lanes=[...new Set(steps.flatMap(step=>(step.children??[step]).map(lane)))];
   return <details className="story-timeline">
     <summary>배우별 타임라인 · 병렬 구간 편집</summary>
     <p>대본 순서로 연출 구간을 표시합니다. 같은 열의 명령은 동시에 시작합니다. ‘검수 기본값’은 대본에 시간이 지정되지 않은 명령의 표시 시간입니다. 구간을 선택해 수정한 뒤 적용하면 처음부터 검수합니다.</p>
+    {insert}
     <div className="story-timeline-navigation">
       <label>편집할 구간 <select aria-label="편집할 구간" value={current.id} disabled={busy||dirty} onChange={event=>select(event.target.value)}>{steps.map((step,index)=><option key={step.id} value={step.id}>{index+1}. {step.id}</option>)}</select></label>
       <button type="button" disabled={busy||dirty||position===0} onClick={()=>select(steps[position-1].id)}>이전 구간</button>

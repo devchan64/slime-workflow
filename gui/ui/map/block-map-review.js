@@ -26,8 +26,7 @@ async function fetchMapReviewRecord(currentFilePath){
  window.dispatchEvent(new Event('map-review-load-progress'));
  return record;
 }
-const gameRenderMetrics=await fetchMapReviewRecord('game-render-metrics.json');
-const blockRenderProfile=await fetchMapReviewRecord('block-render-profile.json');
+const [gameRenderMetrics,blockRenderProfile]=await Promise.all([fetchMapReviewRecord('game-render-metrics.json'),fetchMapReviewRecord('block-render-profile.json')]);
 const TOWN_BLOCK_HEIGHT=blockRenderProfile.blockHeight;
 const BLOCK_BOUNDARY_COLOR='#dce5ef';
 if(!Number.isInteger(TOWN_BLOCK_HEIGHT)||TOWN_BLOCK_HEIGHT<=0)throw Error('마을 블록 높이 설정이 올바르지 않습니다.');
@@ -431,7 +430,11 @@ function placeReviewCharacterCell(currentColumnValue,currentRowValue){
 }
 currentMapCanvas.onclick=currentEvent=>{if(window.mapReviewEditingEnabled&&window.mapReviewBrushTool&&window.mapReviewBrushTool!=='pan')return;if(suppressMarkerClick){suppressMarkerClick=false;return;}const currentBounds=currentMapCanvas.getBoundingClientRect(),currentWorldX=(currentEvent.clientX-currentBounds.left-currentOffsetX)/currentScaleValue,currentWorldY=(currentEvent.clientY-currentBounds.top-currentOffsetY)/currentScaleValue;if(isFieldMapReview){const currentPickedCell=pickFieldReviewCell({x:currentWorldX,y:currentWorldY},currentFieldFrame);if(currentPickedCell){if(currentMapCanvas.dataset.storyStage){
  currentMapCanvas.dispatchEvent(new CustomEvent('story-cell',{detail:[currentPickedCell.column,currentPickedCell.row]}));return;
-}window.mapReviewSelectedCell=currentPickedCell;if(window.mapReviewEditingEnabled){document.querySelector('#status').textContent=`편집 셀 선택: 열 ${currentPickedCell.column}, 행 ${currentPickedCell.row}`;}else placeReviewCharacterCell(currentPickedCell.column,currentPickedCell.row);}return;}let currentColumnValue=(currentWorldX/townHalfTileWidth+currentWorldY/townHalfTileHeight)/2,currentRowValue=(currentWorldY/townHalfTileHeight-currentWorldX/townHalfTileWidth)/2;for(let i=0;i<currentCameraRotation;i++)[currentColumnValue,currentRowValue]=[currentRowValue,-currentColumnValue];currentColumnValue=Math.round(currentColumnValue);currentRowValue=Math.round(currentRowValue);placeReviewCharacterCell(currentColumnValue,currentRowValue)};centerCharacterView();
+}window.mapReviewSelectedCell=currentPickedCell;if(window.mapReviewEditingEnabled){document.querySelector('#status').textContent=`편집 셀 선택: 열 ${currentPickedCell.column}, 행 ${currentPickedCell.row}`;}else placeReviewCharacterCell(currentPickedCell.column,currentPickedCell.row);}return;}let currentColumnValue=(currentWorldX/townHalfTileWidth+currentWorldY/townHalfTileHeight)/2,currentRowValue=(currentWorldY/townHalfTileHeight-currentWorldX/townHalfTileWidth)/2;for(let i=0;i<currentCameraRotation;i++)[currentColumnValue,currentRowValue]=[currentRowValue,-currentColumnValue];currentColumnValue=Math.round(currentColumnValue);currentRowValue=Math.round(currentRowValue);
+if(currentMapCanvas.dataset.storyStage){
+ currentMapCanvas.dispatchEvent(new CustomEvent('story-cell',{detail:[currentColumnValue,currentRowValue]}));return;
+}
+placeReviewCharacterCell(currentColumnValue,currentRowValue)};centerCharacterView();
 
 // 포인터 아래의 지형 좌표를 유지하면서 배율을 변경한다.
 function changeMapZoom(currentZoomFactor,currentAnchorX=currentMapCanvas.clientWidth/2,currentAnchorY=currentMapCanvas.clientHeight/2){
@@ -467,7 +470,10 @@ function updateEditorHoverTarget(currentPointerEvent){
 }
 currentMapCanvas.onpointerleave=()=>window.mapReviewClearHover();
 currentMapCanvas.onpointerdown=currentPointerEvent=>{if(currentPointerEvent.button!==0 || activeMapPointer || window.mapReviewBrushActive)return;if(currentBrushControls.beginBrushStroke(currentPointerEvent)){suppressMarkerClick=true;return;}suppressMarkerClick=false;activeMapPointer={id:currentPointerEvent.pointerId,x:currentPointerEvent.clientX,y:currentPointerEvent.clientY,offsetX:currentOffsetX,offsetY:currentOffsetY};currentMapCanvas.setPointerCapture(currentPointerEvent.pointerId)};
-currentMapCanvas.onpointermove=currentPointerEvent=>{updateEditorHoverTarget(currentPointerEvent);if(currentBrushControls.moveBrushStroke(currentPointerEvent))return;if(!activeMapPointer||activeMapPointer.id!==currentPointerEvent.pointerId)return;const currentDeltaX=currentPointerEvent.clientX-activeMapPointer.x,currentDeltaY=currentPointerEvent.clientY-activeMapPointer.y;if(!suppressMarkerClick&&Math.hypot(currentDeltaX,currentDeltaY)<MAP_DRAG_THRESHOLD)return;suppressMarkerClick=true;currentMapCanvas.style.cursor='grabbing';currentOffsetX=activeMapPointer.offsetX+currentDeltaX;currentOffsetY=activeMapPointer.offsetY+currentDeltaY;renderBlockMap()};
+let pendingMapDragFrame=null;
+function scheduleMapDragRender(){if(pendingMapDragFrame!==null)return;pendingMapDragFrame=requestAnimationFrame(()=>{pendingMapDragFrame=null;renderBlockMap();});}
+window.addEventListener('pagehide',()=>{if(pendingMapDragFrame!==null)cancelAnimationFrame(pendingMapDragFrame);},{once:true});
+currentMapCanvas.onpointermove=currentPointerEvent=>{updateEditorHoverTarget(currentPointerEvent);if(currentBrushControls.moveBrushStroke(currentPointerEvent))return;if(!activeMapPointer||activeMapPointer.id!==currentPointerEvent.pointerId)return;const currentDeltaX=currentPointerEvent.clientX-activeMapPointer.x,currentDeltaY=currentPointerEvent.clientY-activeMapPointer.y;if(!suppressMarkerClick&&Math.hypot(currentDeltaX,currentDeltaY)<MAP_DRAG_THRESHOLD)return;suppressMarkerClick=true;currentMapCanvas.style.cursor='grabbing';currentOffsetX=activeMapPointer.offsetX+currentDeltaX;currentOffsetY=activeMapPointer.offsetY+currentDeltaY;scheduleMapDragRender()};
 function finishMapDrag(currentPointerEvent){if(activeMapPointer && activeMapPointer.id!==currentPointerEvent.pointerId)return;activeMapPointer=null;currentMapCanvas.style.cursor='grab'}
 currentMapCanvas.onpointerup=currentPointerEvent=>{currentBrushControls.finishBrushStroke(false,currentPointerEvent.pointerId);finishMapDrag(currentPointerEvent);};currentMapCanvas.onpointercancel=currentPointerEvent=>{currentBrushControls.finishBrushStroke(true,currentPointerEvent.pointerId);finishMapDrag(currentPointerEvent);};currentMapCanvas.onlostpointercapture=currentPointerEvent=>{currentBrushControls.finishBrushStroke(false,currentPointerEvent.pointerId);finishMapDrag(currentPointerEvent);};
 
@@ -644,14 +650,23 @@ window.mapReviewApplyDraft=async(currentDraftRecord,{signal}={})=>{
 
 // Same-origin review frame only. No map draft or save operations.
 export function storyField(){
- if(!currentMapCanvas.dataset.storyStage||!isFieldMapReview)throw Error('야외필드를 선택하세요.');
+ if(!currentMapCanvas.dataset.storyStage)throw Error('스토리 검수 지도를 선택하세요.');
  const point=([column,row])=>({column,row});
- const centers=new Map(currentFieldFrame.cells.map(({cell,center})=>[[cell.column,cell.row].join(),center]));
+ const centers=new Map(currentFieldFrame?.cells.map(({cell,center})=>[[cell.column,cell.row].join(),center]));
+ if(!isFieldMapReview){
+  for(let row=0;row<currentMapRecord.rows;row++)for(let column=0;column<currentMapRecord.columns;column++){
+   centers.set([column,row].join(),projectBlockVertex({column,row}));
+  }
+ }
  const snapshot=()=>[currentScaleValue,currentOffsetX,currentOffsetY];
  let start=snapshot();
  return {
   check(cell,from){
    if(!centers.has(cell.join())||currentBlockedCells.has(cell.join()))throw Error(cell.join()+' 이동 불가 셀입니다.');
+   if(!isFieldMapReview){
+    if(from&&Math.abs(cell[0]-from[0])+Math.abs(cell[1]-from[1])!==1)throw Error('마을 경로는 인접한 칸으로 연결하세요.');
+    return;
+   }
    const height=([x,y])=>findBridgeSurface({column:x,row:y},currentMapRecord)?.elevation??currentMapRecord.elevations[y][x];
    const same=(position,[x,y])=>position.column===x&&position.row===y;
    const ramp=(a,b)=>currentMapRecord.ramps?.some(edge=>same(edge.start,a)&&same(edge.end,b));
