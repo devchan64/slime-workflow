@@ -226,6 +226,7 @@ for current_service_name in SOURCE_HISTORY_GENERATOR_SERVICES:
 for _minimax_video_service in ('minimax-h3-i2v', 'minimax-h3-ref2va'):
     MANAGEMENT_SERVICE_COMMANDS[_minimax_video_service] += ('prioritize',)
 MANAGEMENT_SERVICE_COMMANDS['qwen-image-layered'] += ('prioritize',)
+MANAGEMENT_SERVICE_COMMANDS['qwen-image-layered'] += ('resume-preview', 'resume-reviewed')
 
 
 WAN_RETIRED_OPERATIONS = ('generate', 'queue', 'prepare', 'resume', 'resume-preview', 'resume-reviewed', 'prioritize')

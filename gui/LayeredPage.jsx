@@ -131,6 +131,7 @@ function LayerInput({inputBox}){
   const [restoring,setRestoring]=useState(()=>new URLSearchParams(location.search).has("restore"));
   const submitLock=useRef(false),reviewButton=useRef(null),reviewBox=useRef(null);
   const [mergeEdges,setMergeEdges]=useState(true);
+  const [cleanBackground,setCleanBackground]=useState(true);
   const effectiveSteps=engine==="lightx2v" ? 50 : 10;
   const count=engine==="lightx2v" ? 4 : layers;
   const seedValid=seed.trim()!=="" && Number.isInteger(Number(seed)) && Number(seed)>=0 && Number(seed)<=2147483647;
@@ -143,7 +144,7 @@ function LayerInput({inputBox}){
     const controller=new AbortController();
     readJob(id,{signal:controller.signal}).then(({request:r})=>{
       const bytes=Uint8Array.from(atob(r.images[0]),c=>c.charCodeAt(0));
-      setFile(new File([bytes],"reference-1.png",{type:"image/png"}));setEngine(r.engine ?? "diffusers");setLayers(r.layers);setMergeEdges(r.merge_edges ?? true);setPrompt(r.prompt);setSeed(String(r.seed));
+      setFile(new File([bytes],"reference-1.png",{type:"image/png"}));setEngine(r.engine ?? "diffusers");setLayers(r.layers);setMergeEdges(r.merge_edges ?? true);setCleanBackground(r.clean_background ?? false);setPrompt(r.prompt);setSeed(String(r.seed));
       setNotice(r.engine!=="lightx2v" && r.steps!==10 ? "입력을 복원했습니다. 새 작업은 Diffusers 10스텝으로 생성합니다." : "작업 "+id+"의 입력을 복원했습니다.");inputBox.current?.focus();
     }).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{
       if(!controller.signal.aborted){setRestoring(false);const url=new URL(location.href);url.searchParams.delete("restore");history.replaceState(history.state,"",url);}
@@ -158,7 +159,7 @@ function LayerInput({inputBox}){
       const bitmap=await createImageBitmap(file);
       const size=bitmap.width+"×"+bitmap.height;bitmap.close();
       const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(",")[1]);reader.onerror=()=>reject(new Error("PNG를 다시 선택하세요."));reader.readAsDataURL(file);});
-      setPending({name:file.name,size,payload:{action:"generate",images:[data],prompt,engine,steps:effectiveSteps,layers:count,merge_edges:mergeEdges,seed:Number(seed)}});
+      setPending({name:file.name,size,payload:{action:"generate",images:[data],prompt,engine,steps:effectiveSteps,layers:count,merge_edges:mergeEdges,clean_background:cleanBackground,seed:Number(seed)}});
     }catch(e){setError(e.message);}finally{submitLock.current=false;setBusy(false);}
   }
   async function submit(){
@@ -185,6 +186,8 @@ function LayerInput({inputBox}){
         </div>
         <p>640×640 추론 · {effectiveSteps}스텝 · 결과는 원본 크기로 저장</p>
         <label><input type="checkbox" checked={mergeEdges} onChange={e=>setMergeEdges(e.target.checked)}/> 전신 경계 병합본 추가</label>
+        <label><input type="checkbox" checked={cleanBackground} onChange={e=>setCleanBackground(e.target.checked)}/> 가장자리와 연결된 밝은 배경 무늬 정리</label>
+        <p>밝은 단색 배경에서만 적용하며 원본과 캐릭터 경계는 보존합니다. 결과 품질은 별도 검수하세요.</p>
         <SeedInput value={seed} onChange={setSeed} max={2147483647} error={seedValid ? "" : "0부터 2,147,483,647까지의 정수로 입력하세요."}/>
         <ActionButton variant={pending ? undefined : "primary"} buttonRef={reviewButton} reasons={reasons} onClick={review}>생성 요청 검토</ActionButton>
       </fieldset></div>
@@ -192,6 +195,7 @@ function LayerInput({inputBox}){
     {pending && <section className="fun-request-review" ref={reviewBox} tabIndex={-1} aria-label="생성 요청 확인"><h2>생성 요청 확인</h2>
       <p>원본 1장 · {pending.name} · {engineLabels[engine]} · 레이어 {count}개 · 시드 {seed}</p><p>640×640 추론 · {effectiveSteps}스텝 · 최종 {pending.size}</p>
       <p>전신 경계 병합 · {pending.payload.merge_edges ? "사용" : "미사용"}</p>
+      <p>밝은 연결 배경 정리 · {pending.payload.clean_background ? "사용" : "미사용"}</p>
       <ReviewPrompt text={pending.payload.prompt} label="최종 프롬프트"/><GpuQueueSummary/>
       <GenerationReviewActions busy={busy} disabledReason={reasons.filter(Boolean).join(" ")} onConfirm={submit} onCancel={()=>{setPending(null);requestAnimationFrame(()=>reviewButton.current?.focus());}}/>
     </section>}

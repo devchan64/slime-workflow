@@ -21,11 +21,14 @@ def inspect_model():
 
 
 def validate_request(payload):
-    if not isinstance(payload, dict) or set(payload)-{'action','images','prompt','seed','layers','engine','steps','merge_edges'} or payload.get('action') != 'generate':
+    if not isinstance(payload, dict) or set(payload)-{'action','images','prompt','seed','layers','engine','steps','merge_edges','clean_background'} or payload.get('action') != 'generate':
         raise ValueError('레이어 분리 요청 필드를 확인하세요.')
     merge_edges = payload.get('merge_edges', True)
     if type(merge_edges) is not bool:
         raise ValueError('전신 경계 병합은 true 또는 false로 지정하세요.')
+    clean_background = payload.get('clean_background', False)
+    if type(clean_background) is not bool:
+        raise ValueError('연결 배경 정리는 true 또는 false로 지정하세요.')
     engine = payload.get('engine', 'diffusers')
     if engine not in ('diffusers', 'lightx2v'):
         raise ValueError('지원하지 않는 실행 엔진입니다.')
@@ -44,7 +47,7 @@ def validate_request(payload):
         raise ValueError('레이어 수 또는 시드 범위를 확인하세요.')
     if not isinstance(prompt,str) or not prompt.strip():
         raise ValueError('이미지 설명을 입력하세요.')
-    return {**payload,'merge_edges':merge_edges,'engine':engine,'layers':layers,'seed':seed,'steps':steps,'width':width,'height':height,'frames':1}
+    return {**payload,'merge_edges':merge_edges,'clean_background':clean_background,'engine':engine,'layers':layers,'seed':seed,'steps':steps,'width':width,'height':height,'frames':1}
 
 
 class LayeredManager(ReferenceVideoGenerationManager):
@@ -58,6 +61,18 @@ class LayeredManager(ReferenceVideoGenerationManager):
             issue = runtime_issue()
             if issue:
                 raise ValueError(issue)
+
+    def validate_generation_resume(self, selected_job_directory, recover_interrupted_value=True):
+        import base64
+        saved = super().validate_generation_resume(selected_job_directory, recover_interrupted_value)
+        if saved.get('references') != ['reference-1.png'] or saved.get('lightning'):
+            raise ValueError('현재 지원하는 레이어 분리 입력이 아닙니다.')
+        payload = {key:saved[key] for key in ('action','prompt','seed','layers','engine','steps','merge_edges','clean_background') if key in saved}
+        payload['images'] = [base64.b64encode((selected_job_directory/'reference-1.png').read_bytes()).decode('ascii')]
+        checked = validate_request(payload)
+        if (checked['width'],checked['height']) != (saved.get('width'),saved.get('height')):
+            raise ValueError('저장된 이미지 크기가 요청 기록과 다릅니다.')
+        return saved
 
     def select_generation_python(self, saved_request_record=None):
         return FUN_PYTHON_EXECUTABLE

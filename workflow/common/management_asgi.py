@@ -1124,7 +1124,7 @@ def build_management_application(current_handler_class, current_root_path, curre
                 raise ValueError('참조 이미지 기록 오류')
             verify_history_reference_snapshots(directory, saved)
             image = base64.b64encode((directory / 'reference-1.png').read_bytes()).decode('ascii')
-            args = {k: saved[k] for k in ('action','prompt','engine','layers','seed','merge_edges') if k in saved}
+            args = {k: saved[k] for k in ('action','prompt','engine','layers','seed','merge_edges','clean_background') if k in saved}
             args['steps'] = 50 if saved.get('lightning') else saved.get('steps', 50)
             request = validate_request({**args, 'images': [image]})
             if saved.get('lightning') is True:

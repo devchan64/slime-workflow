@@ -6,7 +6,7 @@ import stat
 from pathlib import Path
 
 
-VIDEO_RESUME_SERVICES = ('minimax-h3-ref2va', 'dwpose', 'wan22-animate2', 'wan22-vace', 'wan22-fun-control')
+VIDEO_RESUME_SERVICES = ('minimax-h3-ref2va', 'dwpose', 'wan22-animate2', 'wan22-vace', 'wan22-fun-control', 'qwen-image-layered')
 VIDEO_MODE_ATTACHMENTS = {
     'text': (), 'reference': (), 'first_frame': (),
     'video_edit': ('edit_video', 'edit_mask'),

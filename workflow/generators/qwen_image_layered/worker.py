@@ -11,9 +11,15 @@ def separate(job, attempt, request, recorder):
     with Image.open(job/'reference-1.png') as source:
         original = source.convert('RGBA')
     image = original.copy()
+    background_report = {'applied':False,'reason':'사용 안 함'}
+    if request.get('clean_background', False):
+        from workflow.generators.qwen_image_layered.background_cleanup import clean_connected_background
+        image, background_report = clean_connected_background(image)
+        image.save(attempt/'input-background-cleaned.png')
     image.thumbnail((640,640),Image.Resampling.LANCZOS)
     x, y = (640-image.width)//2, (640-image.height)//2
-    canvas = Image.new('RGBA',(640,640),'white')
+    background = tuple(background_report['color']) + (255,) if background_report.get('applied') else 'white'
+    canvas = Image.new('RGBA',(640,640),background)
     canvas.alpha_composite(image,(x,y))
     recorder.update_generation_stage("load")
     if request.get('engine', 'diffusers') == 'lightx2v':
@@ -56,7 +62,7 @@ def separate(job, attempt, request, recorder):
                 alpha_reports[str(len(layers) + index)] = report
     combined = None
     if request.get('merge_edges', True):
-        from workflow.generators.qwen_image_layered.line_composite import combine_line_layer
+        from workflow.generators.qwen_image_layered.line_composite import combine_line_layer, restore_line_over_merged
         pair = combine_line_layer(output_layers)
         if pair:
             from workflow.generators.qwen_image_layered.edge_merge import merge_source_edges
@@ -64,11 +70,12 @@ def separate(job, attempt, request, recorder):
             report = {}
             candidate = merge_source_edges(original, composite, report)
             if candidate is not None:
+                candidate = restore_line_over_merged(candidate, output_layers[line_index])
                 index = 2 * len(layers)
                 candidate.save(attempt/f'output-{index:03d}.png')
                 alpha_reports[str(index)] = report
                 combined = {'index':index,'base':base_index,'line':line_index}
-    return {'attempt':attempt.name,'layers':len(layers),'merged_indices':merged_indices,'alpha_reports':alpha_reports,'line_composite':combined}
+    return {'attempt':attempt.name,'layers':len(layers),'merged_indices':merged_indices,'alpha_reports':alpha_reports,'line_composite':combined,'background_cleanup':background_report}
 
 
 if __name__ == '__main__':

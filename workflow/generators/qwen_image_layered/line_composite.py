@@ -1,6 +1,7 @@
 """불투명 채색 전경에 겹치는 독립 검은 선화만 보수적으로 결합한다."""
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageChops
+from scipy import ndimage
 
 
 def combine_line_layer(layers):
@@ -23,7 +24,9 @@ def combine_line_layer(layers):
             base_area = int(base_mask.sum())
             if not total * .02 <= base_area <= total * .75 or not .02 <= line_area / max(base_area, 1) <= .35:
                 continue
-            if np.count_nonzero(line_mask & base_mask) / line_area < .90:
+            # 선화는 안티앨리어싱·래스터화 차이로 채색 경계에서 한 픽셀 벗어날 수 있다.
+            near_base = ndimage.binary_dilation(base_mask, iterations=1)
+            if np.count_nonzero(line_mask & near_base) / line_area < .95:
                 continue
             if np.mean(np.max(base[:, :, :3][base_mask], axis=1) < 45) > .85:
                 continue
@@ -32,3 +35,14 @@ def combine_line_layer(layers):
         return None
     base_index, line_index = pairs[0]
     return Image.alpha_composite(layers[base_index].convert('RGBA'), layers[line_index].convert('RGBA')), base_index, line_index
+
+
+def restore_line_over_merged(merged, line):
+    """원본 색 복원 후 선화를 다시 얹되 정리된 전경 알파는 바꾸지 않는다."""
+    result = merged.convert('RGBA')
+    original_alpha = result.getchannel('A')
+    overlay = line.convert('RGBA').copy()
+    overlay.putalpha(ImageChops.multiply(overlay.getchannel('A'), original_alpha))
+    result = Image.alpha_composite(result, overlay)
+    result.putalpha(original_alpha)
+    return result
