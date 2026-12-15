@@ -26,6 +26,7 @@
 .story-columns img{display:block;width:100%;border-radius:8px;margin:12px 0}
 .story-columns h3{margin-top:18px}
 .story-node{display:flex;align-items:stretch;gap:4px;padding:4px;border-radius:8px}
+.story-node .story-breakpoint{flex:0 0 auto;align-self:center;white-space:nowrap}
 .story-node button:last-child{text-align:left;flex:1;overflow-wrap:anywhere}
 .story-node small{display:block;opacity:.8}
 .story-node[aria-current]{outline:2px solid var(--accent)}

@@ -2,6 +2,7 @@ import React,{useEffect,useId,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
+import ToggleSwitch from "./ToggleSwitch.jsx";
 
 const descriptions={
   ready:["준비","이 세션의 Qwen 3.8 상주 모델과 GPU 예약이 확인됐습니다."],
@@ -16,11 +17,10 @@ export function DflashSwitch({settings,settingsError,saving,onChange}){
   const settingsHelpId=useId();
   const needsModel=settings && !settings.enabled && !settings.available;
   const settingsHelp=saving ? "DFlash2 설정을 저장하고 있습니다." : settingsError ? "DFlash2 설정을 조회하지 못했습니다. "+settingsError : !settings ? "DFlash2 설정을 조회하고 있습니다." : needsModel ? "DFlash2 초안 모델 다운로드를 완료하면 켤 수 있습니다." : "이 세션의 다음 모델 로딩부터 적용합니다.";
-  return <><label className="dflash-switch" title={settingsHelp}>
-    <input type="checkbox" role="switch" aria-label="DFlash2" aria-describedby={settingsHelpId} checked={settings?.enabled === true}
-      disabled={!settings || needsModel || saving || Boolean(settingsError)} onChange={event=>onChange(event.target.checked)}/>
+  return <><ToggleSwitch label="DFlash2" title={settingsHelp} describedBy={settingsHelpId} checked={settings?.enabled === true}
+      disabled={!settings || needsModel || saving || Boolean(settingsError)} onChange={onChange}>
     DFlash2 {(saving || !settings || settingsError || needsModel) && <small>{saving ? "저장 중" : settingsError ? "조회 실패" : needsModel ? "모델 필요" : "조회 중"}</small>}
-  </label><span id={settingsHelpId} className={settingsError || needsModel ? "dflash-status-help" : "generator-visually-hidden"}>{settingsHelp}</span></>;
+  </ToggleSwitch><span id={settingsHelpId} className={settingsError || needsModel ? "dflash-status-help" : "generator-visually-hidden"}>{settingsHelp}</span></>;
 }
 
 export default function ResidentModelStatus({session,dflashTarget,showComposerDflash}){

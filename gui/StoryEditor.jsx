@@ -1,5 +1,6 @@
 import StoryBindings from "./StoryBindings.jsx";
 import StoryTimeline from "./StoryTimeline.jsx";
+import ToggleSwitch from "./ToggleSwitch.jsx";
 import React,{useEffect,useRef,useState} from "react";
 import {FieldFrame,StoryStage,StepForm} from "./StoryStage.jsx";
 import usePageTitle from "./usePageTitle.js";
@@ -204,7 +205,7 @@ function Workbench(){
       <section><h2>단계와 연결</h2><p>단계 이름을 누르면 대본에서 해당 단계를 찾습니다.</p>
         {!result&&<p>검사를 마치면 단계와 분기가 표시됩니다.</p>}
         {result?.steps.map(item=><div className="story-node" key={item.id} aria-current={result.cursor===item.id?"step":undefined}>
-          <button aria-label={item.id+" 중단점"} aria-pressed={stops.includes(item.id)} onClick={()=>setStops(old=>old.includes(item.id)?old.filter(key=>key!==item.id):[...old,item.id])}>{stops.includes(item.id)?"중단점 켜짐":"중단점 꺼짐"}</button>
+          <ToggleSwitch className="story-breakpoint" label={item.id+" 중단점"} checked={stops.includes(item.id)} onChange={checked=>setStops(old=>checked ? [...old.filter(key=>key!==item.id),item.id] : old.filter(key=>key!==item.id))}><span aria-hidden="true">중단점 {stops.includes(item.id)?"켜짐":"꺼짐"}</span></ToggleSwitch>
           <button onClick={()=>locate(item.id)}><b>{item.id}</b> · {item.op}<small>{[result.cursor===item.id&&"검수 위치",editStep===item&&"편집 대상"].filter(Boolean).join(" · ")}</small><small>{[item.next,item.nextScene,item.victory,item.defeat,item.escape,item.fallback,...(item.options||item.cases||[]).map(o=>o.next)].filter(Boolean).join(" · ")||"종료"}</small></button>
         </div>)}
       </section>
