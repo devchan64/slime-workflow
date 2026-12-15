@@ -1135,24 +1135,6 @@ def build_management_application(current_handler_class, current_root_path, curre
             return JSONResponse({'candidates':create_ordered_candidates(target)},headers={'Cache-Control':'no-store'})
         except (ValueError,OSError,KeyError,TypeError): return JSONResponse({'detail':'순차 병합 후보를 만들 수 없습니다.'},status_code=422)
 
-    @current_root_application.post('/management/assistant/layered-composite/{job}/{attempt}')
-    def layered_composite(job: str, attempt: str, payload: dict, request: Request):
-        import re
-        from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
-        from workflow.generators.qwen_image_layered.assets import JOBS
-        from workflow.generators.qwen_image_layered.manual_composite import create_manual_candidate
-        if request.headers.get('origin') != str(request.base_url).rstrip('/') or request.headers.get('content-type','').split(';')[0] != 'application/json': return Response(status_code=403)
-        if not validate_service_job_identifier('qwen-image-layered',job) or not re.fullmatch('[a-f0-9]{32}',attempt) or set(payload) not in ({'base','supplements'},{'base','supplements','remove_shadow'}): return Response(status_code=400)
-        directory=JOBS/job; target=directory/'attempts'/attempt
-        try:
-            if directory.is_symlink() or target.resolve()!=JOBS.resolve()/job/'attempts'/attempt or (directory/'status.json').is_symlink(): return Response(status_code=404)
-            state=json.loads((directory/'status.json').read_bytes())
-            if state.get('status')!='completed' or state.get('attempt')!=attempt: return Response(status_code=409)
-            if type(payload['base']) is not int or not isinstance(payload['supplements'],list) or any(type(i) is not int for i in payload['supplements']): return Response(status_code=400)
-            candidate=create_manual_candidate(target,payload['base']-1,[i-1 for i in payload['supplements']],payload.get('remove_shadow',False))
-            return JSONResponse(candidate,headers={'Cache-Control':'no-store'})
-        except (ValueError,OSError,KeyError,TypeError): return JSONResponse({'detail':'선택한 레이어로 결합 후보를 만들 수 없습니다.'},status_code=422)
-
     @current_root_application.post('/management/assistant/layered-choice/{job}/{attempt}')
     def layered_choice(job: str, attempt: str, payload: dict, request: Request):
         import re

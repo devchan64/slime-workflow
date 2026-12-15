@@ -70,11 +70,12 @@ function RepresentativeLayer({id,result,onChange}){
   const {quality,layers,attempt}=result;
   if(!quality)return <p>전경 판정 자료를 확인할 수 없습니다.</p>;
   const options=layers.map((url,index)=>({url,index,label:`레이어 ${index+1}`}));
-  for(const {layer,url} of result.edge_merges ?? []){
-    options.push({url,index:layers.length+layer-1,label:`레이어 ${layer} 경계 병합본`});
+  // 이미 사용자가 선택한 이전 결과는 보존하되 새 선택지로 제공하지 않는다.
+  if(quality.manual){
+    for(const {layer,url} of result.edge_merges ?? [])if(layers.length+layer-1===quality.index)options.push({url,index:quality.index,label:`이전 선택 · 레이어 ${layer} 경계 병합본`});
+    if(result.line_composite?.index===quality.index)options.push({url:result.line_composite.url,index:quality.index,label:'이전 선택 · 선화 결합본'});
   }
-  if(result.line_composite)options.push({url:result.line_composite.url,index:result.line_composite.index,label:`선화 결합 후보 · 레이어 ${result.line_composite.base} + ${result.line_composite.line}`});
-  if(result.manual_composite)options.push({url:result.manual_composite.url,index:result.manual_composite.index,label:'선택 레이어 결합 후보'});
+  if(result.manual_composite)options.push({url:result.manual_composite.url,index:result.manual_composite.index,label:'이전 수동 결합 결과'});
   for(const item of result.ordered_composites ?? [])if(item.available)options.push({url:item.url,index:item.index,label:`${item.layers.join(' + ')} 병합`});
   const chosen=options.find(option=>option.index===quality.index);
   async function select(value){
@@ -96,7 +97,7 @@ function RepresentativeLayer({id,result,onChange}){
     <p role="status">자동 판정 · {quality.state} · 전경 일치율 {quality.score}%</p>
     {quality.alpha && <p>외부 배경 제거 {quality.alpha.removed}픽셀 · 잔존 {quality.alpha.remaining}픽셀 · 최대 알파 {quality.alpha.max_alpha} · 내부 투명 검수 후보 {quality.alpha.interior_candidates}픽셀</p>}
     <label>대표 결과<select disabled={saving} value={quality.manual ? quality.index : "auto"} onChange={e=>select(e.target.value)}>
-      <option value="auto">자동 선택</option>
+      <option value="auto">자동 선택{layers.length===4 && (result.merge_edges ?? Boolean(result.edge_merges?.length)) ? ' · 4 + 3 병합' : ''}</option>
       {options.map(option=><option key={option.index} value={option.index}>{option.label}</option>)}
     </select></label>
     {error && <p role="alert">{error}</p>}
@@ -105,27 +106,10 @@ function RepresentativeLayer({id,result,onChange}){
   </section>;
 }
 
-function ManualLayerComposite({id,result,onCreated}){
-  const [base,setBase]=useState(2),[supplements,setSupplements]=useState([]),[removeShadow,setRemoveShadow]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
-  async function create(){
-    setBusy(true);setMessage('');
-    try{
-      const response=await fetch(`/management/assistant/layered-composite/${id}/${result.attempt}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({base,supplements,remove_shadow:removeShadow})});
-      if(!response.ok)throw new Error('선택한 레이어로 후보를 만들지 못했습니다.');
-      await response.json();setMessage('결합 후보를 만들었습니다. 원본과 비교한 후 대표 결과를 선택하세요.');onCreated();
-    }catch(error){setMessage(error.message || '후보 생성에 실패했습니다.');}finally{setBusy(false);}
-  }
-  return <details><summary>레이어 선택 결합 검수</summary><div className="ui-control-panel">
-    <p>기준 전신은 유지하고 보완 레이어의 가까운 누락 부분만 추가합니다. 바닥 그림자와 얼굴을 직접 확인하세요.</p>
-    <label>기준 레이어 <select value={base} disabled={busy} onChange={e=>{const value=Number(e.target.value);setBase(value);setSupplements(old=>old.filter(i=>i!==value));}}>{result.layers.slice(1).map((_,i)=><option key={i+2} value={i+2}>레이어 {i+2}</option>)}</select></label>
-    {result.layers.slice(1).map((_,i)=>{const n=i+2;return <label key={n}><input type="checkbox" checked={supplements.includes(n)} disabled={busy || n===base} onChange={e=>setSupplements(old=>e.target.checked?[...old,n]:old.filter(i=>i!==n))}/> 레이어 {n} 누락 부분 보완</label>;})}
-    <label><input type="checkbox" checked={removeShadow} disabled={busy} onChange={e=>setRemoveShadow(e.target.checked)}/> 하단의 떨어진 반투명 그림자 정리</label>
-    <div className="ui-action-row"><button type="button" disabled={busy} onClick={create}>결합 후보 만들기</button></div><p role="status">{message}</p>
-  </div></details>;
-}
-
 function OrderedLayerComposites({id,result,revision,onCreated}){
   const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
+  const attempted=useRef(false);
+  useEffect(()=>{if(!attempted.current && (result.merge_edges ?? Boolean(result.edge_merges?.length)) && !result.ordered_composites){attempted.current=true;create();}},[result.attempt,result.merge_edges,result.ordered_composites]);
   async function create(){setBusy(true);setMessage('');try{
     const response=await fetch(`/management/assistant/layered-ordered/${id}/${result.attempt}`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
     if(!response.ok)throw new Error('순차 병합 후보를 만들지 못했습니다.');
@@ -163,16 +147,9 @@ function LayerResult({id}){
       {result.layers && <RepresentativeLayer id={id} result={result} onChange={quality=>setResult(current=>({...current,quality}))}/>}
       {result.layers?.length > 0 && <h4>분리 레이어</h4>}
       <LayerGallery label="분리 레이어" items={(result.layers ?? []).map((url,i)=>({url,name:`레이어 ${i+1}`}))}/>
-      {result.layers?.length > 1 && <ManualLayerComposite key={result.attempt} id={id} result={result} onCreated={()=>refresh(n=>n+1)}/>}
       <h4>레이어 병합 결과 · 검수 필요</h4>
       {result.layers?.length===4 && <OrderedLayerComposites key={result.attempt} id={id} result={result} revision={revision} onCreated={()=>refresh(n=>n+1)}/>}
-      <details><summary>기존 개별·선화 병합 결과</summary>
-      <LayerGallery label="기존 개별·선화 병합 결과" items={[
-        ...(result.edge_merges ?? []).map(({layer,url})=>({url,name:`레이어 ${layer} 경계 병합본`})),
-        ...(result.line_composite ? [{url:result.line_composite.url,name:`레이어 ${result.line_composite.base} + ${result.line_composite.line} 결합본`}] : [])
-      ]}/>
-      </details>
-      {result.manual_composite && <><h4>선택 레이어 결합 후보 · 검수 필요</h4><LayerGallery label="선택 레이어 결합 후보" items={[{url:result.manual_composite.url+`?v=${revision}`,name:'선택 레이어 결합 후보'}]}/></>}
+      {result.manual_composite && <><h4>이전 수동 결합 결과 · 검수 필요</h4><LayerGallery label="이전 수동 결합 결과" items={[{url:result.manual_composite.url+`?v=${revision}`,name:'이전 수동 결합 결과'}]}/></>}
     </>}
   </section>;
 }

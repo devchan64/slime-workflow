@@ -71,3 +71,26 @@ class RepresentativeTest(unittest.TestCase):
             self.assertEqual(layer_quality(directory)['state'], '분리 실패')
             with Image.open(io.BytesIO(history_preview(directory))) as preview:
                 self.assertEqual(preview.getpixel((0, 0)), (255, 255, 255))
+
+    def test_four_layer_auto_uses_ordered_composite_and_preserves_manual_choice(self):
+        from unittest.mock import patch
+        from workflow.generators.qwen_image_layered.quality import layer_quality
+        with tempfile.TemporaryDirectory() as root:
+            job = Path(root)
+            directory = job / 'attempts' / 'test'
+            directory.mkdir(parents=True)
+            (job / 'reference-1.png').write_bytes(b'reference')
+            (directory / 'result.json').write_text(json.dumps(dict(attempt='test', layers=4, merged_indices=[2], merge_edges=True)))
+            for index in (0, 1, 2, 3, 6, 11):
+                (directory / f'output-{index:03d}.png').write_bytes(b'image')
+            (directory / 'ordered-composites.json').write_text(json.dumps({'candidates': [{'index': 11, 'available': True}]}))
+            with patch('workflow.generators.qwen_image_layered.quality.assess_layers', return_value={0: .99, 6: .99, 11: .8}):
+                self.assertEqual(layer_quality(directory)['index'], 11)
+                self.assertEqual(layer_quality(directory, 6, save=True)['index'], 6)
+                self.assertEqual(layer_quality(directory)['index'], 6)
+                self.assertEqual(layer_quality(directory, None, save=True)['index'], 11)
+            (directory / 'ordered-composites.json').unlink()
+            with patch('workflow.generators.qwen_image_layered.quality.assess_layers', return_value={0: .99, 6: .99}):
+                quality = layer_quality(directory)
+                self.assertIsNone(quality['index'])
+                self.assertEqual(quality['state'], '검수 필요')

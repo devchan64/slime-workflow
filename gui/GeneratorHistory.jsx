@@ -28,7 +28,7 @@ function layeredQualityLabel(service,state,quality){
   if(service!=="qwen-image-layered")return null;
   if(["queued","running"].includes(state))return <span>입력 이미지</span>;
   if(state!=="completed" || !quality)return null;
-  return <span>{quality.index===null ? "분리 실패 · 입력 이미지" : quality.manual ? "수동 지정" : quality.state}</span>;
+  return <span>{quality.index===null ? `${quality.state} · 입력 이미지` : quality.manual ? "수동 지정" : quality.state}</span>;
 }
 
 export function HistoryImage({service,record,summary,unavailable,revision=0}) {
@@ -49,7 +49,7 @@ export function HistoryImage({service,record,summary,unavailable,revision=0}) {
   if(layered)src=`/management/assistant/layered-preview/${encodeURIComponent(record.id)}/${attempt}?representative=${summary.quality?.index ?? "input"}`;
   else src=flux ? `/${service}${service === "minimax-h3-image" ? "" : "-generator"}/jobs/${encodeURIComponent(record.id)}/result.png` : `/${service}/jobs/${encodeURIComponent(record.id)}/attempts/${attempt}/output-000.png`;
   const retrySrc=imageRetryUrl(src,revision);
-  return <HistoryThumbnail key={retrySrc} src={retrySrc} alt={layered ? (summary.quality?.index===null ? "분리 실패 · 입력 이미지" : "분리 결과 대표 레이어 미리보기") : "생성 결과 미리보기"}/>;
+  return <HistoryThumbnail key={retrySrc} src={retrySrc} alt={layered ? (summary.quality?.index===null ? `${summary.quality.state} · 입력 이미지` : "분리 결과 대표 레이어 미리보기") : "생성 결과 미리보기"}/>;
 }
 
 function HistoryThumbnail({src,alt}) {

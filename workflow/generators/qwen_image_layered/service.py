@@ -97,6 +97,7 @@ class LayeredManager(ReferenceVideoGenerationManager):
                 status['quality'] = layer_quality(current_job_root/'attempts'/attempt)
             except (ValueError, OSError, KeyError, TypeError):
                 status['quality'] = None
+            status['merge_edges'] = record.get('merge_edges', bool(record.get('merged_indices')) or (current_job_root/'attempts'/attempt/'ordered-composites.json').is_file())
             status['layers'] = [f'/management/assistant/layered-output/{current_job_root.name}/{attempt}/{i}'
                                 for i in range(record['layers'])]
             status['edge_merges'] = [
