@@ -13,7 +13,7 @@
 | [마른 개울](dry-creek/README.md) | `dry-creek` | [전경](dry-creek/dry-creek-v1.png) | 3 |
 | [맷돌등성이](mill-ridge/README.md) | `mill-ridge` | [전경](mill-ridge/mill-ridge-v1.png) | 3 |
 | [묵은 과수원](old-orchard/README.md) | `old-orchard` | [전경](old-orchard/old-orchard-v1.png) | 2 |
-| [바람 구릉](wind-hills/README.md) | `wind-hills` | [전경](wind-hills/wind-hills-v1.png) | 2 |
+| [바람 구릉](wind-hills/README.md) | `wind-hills` | [전경](wind-hills/wind-hills-v1.png) | 3 |
 | [뿌리 오솔길](root-trail/README.md) | `root-trail` | [전경](root-trail/root-trail-v1.png) | 3 |
 | [새벽 전망대](dawn-overlook/README.md) | `dawn-overlook` | [전경](dawn-overlook/dawn-overlook-v1.png) | 2 |
 | [식은 잿길](cinder-path/README.md) | `cinder-path` | [전경](cinder-path/cinder-path-v1.png) | 2 |

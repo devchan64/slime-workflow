@@ -4,6 +4,14 @@
 |---|---|---|---|---|
 | [wind-hills-v1.png](wind-hills-v1.png) | 필드 전경 | `image.ui.world-map.wind-hills` | v1 | `5a5bed1bfc9cd3a7d9a60d9db59a71d6463eac4d24c1990a98df097a7628ec98` |
 | [wind-hills-road-v1.png](wind-hills-road-v1.png) | 지역 환경 참고 | `baseline.field.wind-hills.road` | v1 | `5a111fcfb589545dc19d2dfa6b84ddad8bbf482fb778024bf3607201dec30288` |
+| [wind-hills-eagle-view-v1.png](wind-hills-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.wind-hills.eagle-view` | v1 | `bea64ca857ebddb1d6a7ebc1cea277e9ac98bb649e6ea83ba2f63497a6060c28` |
+
+## 필드 조감 참고 v1
+
+- 상태: 2026-12-16 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 등록 에셋은 아니다.
+- 출처: OpenAI 이미지 편집 작업 `2026-12-16_07-47-41-28d7b383`. 이전 조감 원화 `2026-12-16_06-58-30-ad1d9457` SHA-256 `a77d79b22c1c5b584f2ac91738ffca30a8e904fd9584af77f9e56b3146d186ec`에서 결계탑을 제거한 편집본이다. 최초 원화의 전체 맵 참조 PNG SHA-256은 `af04571cbaee7d45411ec2243b5cd6a47fc3924053bc945238ab36f5d6b5ffe6`이다.
+- 근거: `REGIONAL-LIFE.md`의 바람 강한 운반로, `WARD-TOWERS.md`의 바람마루탑, 등록 지형과 `field_waypoints/wind-hills.yaml`의 이슬 초원·강모 능선 연결, 기존 풀 구릉·석회암 참고를 활용했다.
+- 검토 및 사용 범위: 굽은 길과 낮은 구릉, 바람에 기운 풀과 지면에 섞인 바위가 보인다. 이 조감 원화에서는 결계탑을 제거했으며, 등록 맵에는 중앙 결계탑이 있다. 풀·바위의 배치는 생성된 해석이다. 지역 분위기와 구성 참고로 사용하며 실제 지형·통행과 결계탑 배치·외형은 등록 맵과 에셋을 따른다.
 
 ## 지역 환경 참고 v1
 
