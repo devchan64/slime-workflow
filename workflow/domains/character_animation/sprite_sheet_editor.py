@@ -12,8 +12,8 @@ from PIL import Image
 from workflow.common.generation_records import write_record_atomically
 
 SPRITE_SHEET_JOB_ROOT = Path(__file__).resolve().parents[3] / '.tmp/test/sprite-sheet-editor'
-SPRITE_SHEET_IMAGE_LIMIT = 24_000_000
-SPRITE_SHEET_PIXEL_LIMIT = 25_165_824
+SPRITE_SHEET_IMAGE_LIMIT = 64_000_000
+SPRITE_SHEET_PIXEL_LIMIT = 50_331_648
 SPRITE_SHEET_FRAME_LIMIT = 128
 SPRITE_BASELINE_ROOT = Path(__file__).resolve().parents[3] / 'baseline'
 SPRITE_GIF_ALLOWED_FPS = (4, 6, 8, 12, 16, 24, 30)
@@ -145,10 +145,10 @@ def execute_sprite_sheet_export(command_payload_value):
     except (ValueError, TypeError, binascii.Error) as current_decode_error:
         raise ValueError('PNG 이미지의 base64 형식이 올바르지 않습니다.') from current_decode_error
     if not current_image_bytes or len(current_image_bytes) > SPRITE_SHEET_IMAGE_LIMIT:
-        raise ValueError('PNG 이미지는 24MB 이하여야 합니다.')
+        raise ValueError('PNG 이미지는 64MB 이하여야 합니다.')
     with Image.open(BytesIO(current_image_bytes)) as current_source_image:
         if current_source_image.format != 'PNG' or current_source_image.width * current_source_image.height > SPRITE_SHEET_PIXEL_LIMIT or getattr(current_source_image, 'n_frames', 1) != 1:
-            raise ValueError('단일 프레임 PNG와 25,165,824픽셀 이하 이미지만 지원합니다.')
+            raise ValueError('단일 프레임 PNG와 50,331,648픽셀 이하 이미지만 지원합니다.')
         current_source_image.load()
         current_source_image = current_source_image.convert('RGBA')
     current_frame_records = command_payload_value['frames']
@@ -199,7 +199,7 @@ def execute_sprite_sheet_export(command_payload_value):
             current_row_width+=current_frame_record['rect']['width']
         current_sheet_width=max(current_sheet_width,current_row_width)
         current_sheet_height+=max(current_frame_record['rect']['height'] for current_frame_record in current_row_frames)
-    if current_sheet_width*current_sheet_height>SPRITE_SHEET_PIXEL_LIMIT:raise ValueError('출력 시트는 25,165,824픽셀 이하여야 합니다.')
+    if current_sheet_width*current_sheet_height>SPRITE_SHEET_PIXEL_LIMIT:raise ValueError('출력 시트는 50,331,648픽셀 이하여야 합니다.')
     current_output_image=Image.new('RGBA',(current_sheet_width,current_sheet_height))
     for current_frame_index,current_frame_record in enumerate(current_output_frames):
         current_source_rect=current_frame_record['source']
@@ -323,7 +323,7 @@ def execute_baseline_sheet_command(current_command_name,current_payload_record):
         raise ValueError('목록에 있는 베이스라인 시트를 선택하세요.')
     current_image_path,current_sidecar_record=current_sheet_records[current_payload_record['path']]
     if current_image_path.stat().st_size>SPRITE_SHEET_IMAGE_LIMIT:
-        raise ValueError('편집기는 24MB 이하 PNG만 지원합니다.')
+        raise ValueError('편집기는 64MB 이하 PNG만 지원합니다.')
     current_image_bytes=current_image_path.read_bytes()
     current_layout_record=current_sidecar_record['layout']
     if any(type(current_layout_record.get(current_field_name)) is not int or current_layout_record[current_field_name]<1 for current_field_name in ('columns','rows')):
@@ -456,7 +456,7 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
     if current_asset_path not in current_sprite_records:raise ValueError('등록된 스프라이트 PNG를 선택하세요.')
     current_image_path=(current_repository_path/current_asset_path).resolve()
     if not current_image_path.is_relative_to(current_repository_path):raise ValueError('에셋 경로가 저장소 밖을 가리킵니다.')
-    if current_image_path.stat().st_size>SPRITE_SHEET_IMAGE_LIMIT:raise ValueError('편집기는 24MB 이하 PNG만 지원합니다.')
+    if current_image_path.stat().st_size>SPRITE_SHEET_IMAGE_LIMIT:raise ValueError('편집기는 64MB 이하 PNG만 지원합니다.')
     current_image_bytes=current_image_path.read_bytes()
     if sha256(current_image_bytes).hexdigest()!=current_sprite_records[current_asset_path]['sha256']:raise ValueError('등록부와 스프라이트 해시가 다릅니다.')
     current_metadata_matches=[current_registry_records[path] for path in registered_sprite_metadata_paths(current_asset_path,directories)]

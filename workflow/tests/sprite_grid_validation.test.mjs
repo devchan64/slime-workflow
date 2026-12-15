@@ -13,19 +13,19 @@ test('분할 행과 열은 양의 정수이며 셀과 전체 프레임 제한을
 
 test('출력 시트와 GIF는 각각 서버의 픽셀 제한을 따른다',()=>{
  const frame=(width,height,anchorX=0,anchorY=0)=>({x:0,y:0,width,height,anchorX,anchorY});
- assert.deepEqual(spriteOutputSizeIssues([frame(4096,4096)],1),[]);
- assert.equal(spriteOutputSizeIssues([frame(6145,4096)],1).length,1);
+ assert.deepEqual(spriteOutputSizeIssues([frame(8192,6144)],1),[]);
+ assert.equal(spriteOutputSizeIssues([frame(8192,6145)],1).length,1);
  assert.equal(spriteOutputSizeIssues([frame(3000,1000),frame(1000,3000),frame(1000,1000)],2).length,0);
- assert.equal(spriteOutputSizeIssues([frame(4000,2000),frame(2000,4000),frame(2000,3000)],2).length,1);
- assert.equal(alignedSpriteSizeExceeded([frame(4096,4096)],128),false);
- assert.equal(alignedSpriteSizeExceeded([frame(6145,4096)],1),true);
+ assert.equal(spriteOutputSizeIssues([frame(5000,3000),frame(3000,5000),frame(3000,4000)],2).length,1);
+ assert.equal(alignedSpriteSizeExceeded([frame(8192,6144)],128),false);
+ assert.equal(alignedSpriteSizeExceeded([frame(8192,6145)],1),true);
  const padded=[frame(3000,3000),frame(3000,3000,2999,2999)];
  assert.deepEqual(spriteOutputSizeIssues(padded,2),[]);
  assert.equal(alignedSpriteSizeExceeded(padded,2),true);
  const frames=Array.from({length:4},()=>frame(4000,4000,0,0));
  assert.equal(spriteOutputSizeIssues(frames,4,true).length,1);
  assert.equal(spriteOutputSizeIssues(frames.slice(0,1),4,true).length,0);
- const aligned=[frame(4000,4000,0,0),frame(4000,4000,3999,3999)];
+ const aligned=[frame(5200,5000,0,0),frame(5200,5000,5199,4999)];
  assert.equal(spriteOutputSizeIssues(aligned,4,true).length,2);
 });
 

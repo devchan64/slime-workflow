@@ -415,7 +415,7 @@ class ManagementCommandGateway:
                 if current_http_handler.headers.get('Origin')!=expected_origin_value or current_http_handler.headers.get('Content-Type','').split(';')[0]!='application/json':
                     raise ValueError('동일 출처 JSON 요청만 허용합니다.')
                 request_body_length=int(current_http_handler.headers.get('Content-Length','0'))
-                if not 1<=request_body_length<=40_200_000:
+                if not 1<=request_body_length<=90_000_000:
                     raise ValueError('요청 크기 오류')
                 request_payload_value=parse_management_request_json(current_http_handler.rfile.read(request_body_length))
             if gateway_envelope_request:

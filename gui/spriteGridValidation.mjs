@@ -46,7 +46,7 @@ export function spriteFrameFieldIssues(row){
 }
 export function spriteFrameIssue(row){return Object.values(spriteFrameFieldIssues(row))[0] || '';}
 
-const sheetPixelLimit=25_165_824;
+const sheetPixelLimit=50_331_648;
 
 function spriteAnchorCanvasSize(rows){
   const canvasWidth=Math.ceil(Math.max(0,...rows.map(frame=>Number(frame.anchorX))))+Math.ceil(Math.max(0,...rows.map(frame=>Number(frame.width)-Number(frame.anchorX))));
@@ -71,7 +71,7 @@ export function spriteOutputSizeIssues(rows,columns,gif=false){
     height+=Math.max(...row.map(frame=>Number(frame.height)));
   }
   const issues=[];
-  if(width*height>sheetPixelLimit)issues.push(gif ? 'GIF용 출력 시트는 25,165,824픽셀 이하여야 합니다. 프레임 크기나 선택 범위를 줄이세요.' : '출력 시트는 25,165,824픽셀 이하여야 합니다. 프레임 크기나 출력 열 수를 조정하세요.');
+  if(width*height>sheetPixelLimit)issues.push(gif ? 'GIF용 출력 시트는 50,331,648픽셀 이하여야 합니다. 프레임 크기나 선택 범위를 줄이세요.' : '출력 시트는 50,331,648픽셀 이하여야 합니다. 프레임 크기나 출력 열 수를 조정하세요.');
   if(gif){
     const {canvasWidth,canvasHeight}=spriteAnchorCanvasSize(rows);
     if(canvasWidth*canvasHeight*rows.length>64_000_000)issues.push('GIF 전체 프레임 크기가 허용 범위를 초과합니다. 프레임 크기나 선택 범위를 줄이세요.');

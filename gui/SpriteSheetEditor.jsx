@@ -391,7 +391,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
   const gifFrameError=!invalidRange && frameIssues.slice(Number(first)-1,Number(last)).some(Boolean);
   const sheetSizeIssues=spriteOutputSizeIssues(rows,columns);
   const alignedSizeError=firstNonIntegerAnchor<0 && !sheetSizeIssues.length && alignedSpriteSizeExceeded(rows,columns)
-    ? "앵커 정렬 후 출력 시트가 25,165,824픽셀을 초과합니다. 프레임 크기나 앵커 위치, 출력 열 수를 조정하세요." : "";
+    ? "앵커 정렬 후 출력 시트가 50,331,648픽셀을 초과합니다. 프레임 크기나 앵커 위치, 출력 열 수를 조정하세요." : "";
   const gifSizeIssues=invalidRange ? [] : spriteOutputSizeIssues(rows.slice(Number(first)-1,Number(last)),4,true);
   const [fieldShadow,setFieldShadow]=useState(original?.runtimeDimensions?.fieldShadow ?? null);
   const [battleShadow,setBattleShadow]=useState(original?.runtimeDimensions?.battleShadow ?? null);
@@ -780,13 +780,13 @@ function SheetView({path,detail,onSaved}){
 }
 
 async function readLocalSheet(file){
-  if(file.size>24_000_000)throw new Error("PNG 시트는 24MB 이하여야 합니다.");
+  if(file.size>64_000_000)throw new Error("PNG 시트는 64MB 이하여야 합니다.");
   const header=new Uint8Array(await file.slice(0,24).arrayBuffer());
   if(header.length!==24 || ![137,80,78,71,13,10,26,10].every((v,i)=>header[i]===v)){
     throw new Error("PNG 시트를 선택하세요.");
   }
   const view=new DataView(header.buffer),width=view.getUint32(16),height=view.getUint32(20);
-  if(!width || !height || width*height>25_165_824)throw new Error("25,165,824픽셀 이하의 PNG가 필요합니다.");
+  if(!width || !height || width*height>50_331_648)throw new Error("50,331,648픽셀 이하의 PNG가 필요합니다.");
   const bitmap=await createImageBitmap(file);
   bitmap.close();
   return new Promise((resolve,reject)=>{

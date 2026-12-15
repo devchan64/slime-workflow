@@ -1011,7 +1011,7 @@ Fun Control 신규 GUI는 처리된 832×480 · 16fps MP4만 입력합니다. GU
 
 애니메이션 도구의 `sprite-sheet-editor`는 단일 PNG 시트를 균등한 행·열로 불러온 뒤 각 프레임의 원본 크롭 사각형과 크롭 내부 앵커를 편집한다. 크롭은 정수 픽셀, 앵커는 소수점 좌표를 보존한다. 캔버스에서 공통 앵커·고정 배율로 4·6·8·12·16·24·30fps 재생을 검수한다(시트 JSON의 FPS를 기본으로 사용하며, FPS가 없는 등록 에셋과 로컬 시트는 6fps). 출력 열 수를 지정하고 생성하면 투명 PNG 시트와 `coordinates.json`을 받는다. 프레임은 원본보다 크게 확장할 수 있으며 이미지 바깥은 투명 픽셀로 출력한다. 앵커가 프레임 범위를 벗어나면 거절한다. GUI는 불러온 셀 경계를 보존해 인접 셀의 픽셀이 확장 영역에 섞이지 않게 한다. 원본은 덮어쓰지 않으며 `.tmp/test/sprite-sheet-editor/<한국 시각>/<작업 ID>/`에 입력 사본·요청·이미지·좌표맵을 보관한다.
 
-GUI와 CLI는 `character-animation sheet-export`를 공유한다. CLI는 `--payload-file`로 `image`(PNG base64), `frames`(각각 `x`, `y`, `width`, `height`, `anchorX`, `anchorY`), `columns`가 포함된 JSON을 전달한다. 선택 필드 `sourceFrames`는 프레임별 원본 셀 경계 `[x,y,width,height]` 목록이며, 생략하면 전체 이미지 경계를 사용한다. 원본 PNG는 최대 24MB·1600만 픽셀, 프레임은 최대 128개다. 출력은 승인된 에셋에 자동 등록하지 않는다.
+GUI와 CLI는 `character-animation sheet-export`를 공유한다. CLI는 `--payload-file`로 `image`(PNG base64), `frames`(각각 `x`, `y`, `width`, `height`, `anchorX`, `anchorY`), `columns`가 포함된 JSON을 전달한다. 선택 필드 `sourceFrames`는 프레임별 원본 셀 경계 `[x,y,width,height]` 목록이며, 생략하면 전체 이미지 경계를 사용한다. 원본 PNG는 최대 64MB·50,331,648픽셀, 프레임은 최대 128개다. 출력은 승인된 에셋에 자동 등록하지 않는다.
 
 몬스터 신규 등록은 `python3 tools/manager.py command character-animation sheet-register --payload-file 요청.json`으로 실행한다. 입력은 `monster`(영문 소문자·숫자·하이픈), `action`(`idle`, `attack` 또는 `hurt`), `version`(`v1` 형식), `source`(공개 가능한 출처 식별자), `rightsConfirmed: true`, `payload`(8프레임 `sheet-export` 입력)다. 이미지·6fps 애니메이션과 출처를 신규 경로에 저장하고 등록부와 프런트엔드 잠금을 갱신한다. 중복 ID·경로는 거절하며 게임의 활성 시트 선택은 별도로 수행한다.
 
