@@ -4,6 +4,14 @@
 |---|---|---|---|---|
 | [grove-v1.png](grove-v1.png) | 필드 전경 | `image.ui.world-map.grove` | v1 | `9eebec1d8efa379a10f701a98ab48dd7a9f202bf9fd85d4ea053a7a074fe1dc5` |
 | [grove-transport-path-v1.png](grove-transport-path-v1.png) | 지역 환경 참고 | `baseline.field.grove.transport-path` | v1 | `35cb2df4d388590bd5e8aa92dd168d6bf44b3c4148cd21e8c961f8f562a8a0fb` |
+| [grove-eagle-view-v1.png](grove-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.grove.eagle-view` | v1 | `2d2a08074783122972972393ec9b5e369477b826d1edb7ae85b6412b879eb5fe` |
+
+## 필드 조감 참고 v1
+
+- 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 등록 에셋은 아니다.
+- 출처: OpenAI 이미지 편집 작업 `2026-12-15_21-00-45-241cf568`. 기존 푸른 숲 조감 원화 `2026-12-15_20-54-40-a31c4617` SHA-256 `ee6782c16f6d6f777481aab6352245b7a56c1412f10410e8ca58c305a7d25e8c`를 직접 참조했다. 원화는 푸른 숲 전체 맵 PNG SHA-256 `80d9babab1c8915b30afe915f8ce458e6dbbbe1dc339b8f40ddb9d5d71892308`를 참조해 생성했다.
+- 근거: `REGIONAL-LIFE.md`의 오래된 목재 운반길과 짐승의 영역, `slime-assets/assets/maps/field_waypoints/grove.yaml`의 묵은 과수원·뿌리 오솔길·이슬 초원 연결, 기존 전경과 운반길 베이스라인의 수목·고사리·흙길·옅은 수레 자국을 참고했다.
+- 검토 및 사용 범위: 두 숲 지대와 그 사이의 길·공터, 푸른 수목과 흙길이 보인다. 길의 세부 형상과 숲의 밀도는 맵과 다를 수 있으므로 분위기와 구성의 시각 참고로 사용한다. 실제 배치·이동 연결·통행 판정은 등록 맵 원본을 따른다.
 
 ## 지역 환경 참고 v1
 

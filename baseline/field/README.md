@@ -27,5 +27,5 @@
 | [조약돌 물가](pebble-shore/README.md) | `pebble-shore` | [전경](pebble-shore/pebble-shore-v1.png) | 2 |
 | [짠물둔덕](brine-bank/README.md) | `brine-bank` | [전경](brine-bank/brine-bank-v1.png) | 2 |
 | [토끼풀 언덕](clover-bank/README.md) | `clover-bank` | [전경](clover-bank/clover-bank-v1.png) | 2 |
-| [푸른 숲](grove/README.md) | `grove` | [전경](grove/grove-v1.png) | 2 |
+| [푸른 숲](grove/README.md) | `grove` | [전경](grove/grove-v1.png) | 3 |
 | [흰소금벌](salt-flat/README.md) | `salt-flat` | [전경](salt-flat/salt-flat-v1.png) | 2 |
