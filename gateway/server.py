@@ -145,6 +145,8 @@ def run_management_gateway(server_port_number, writer_workspace_config=None, min
             gpu_recovery_thread = start_gpu_queue_recovery_scheduler(gateway_stop_event, emit_gateway_trace)
             from workflow.common.generator_availability import start_availability_scheduler
             availability_thread = start_availability_scheduler(gateway_stop_event)
+            from workflow.domains.agent_hub.codex_delivery import start_gateway_delivery
+            delivery_thread = start_gateway_delivery(WORKFLOW_ROOT_DIRECTORY, gateway_stop_event, emit_gateway_trace)
             gateway_heartbeat_thread = threading.Thread(target=emit_gateway_heartbeat, daemon=True)
             gateway_heartbeat_thread.start()
             try:
@@ -157,6 +159,7 @@ def run_management_gateway(server_port_number, writer_workspace_config=None, min
                 workflow_scheduler_thread.join(timeout=2)
                 gpu_recovery_thread.join(timeout=2)
                 availability_thread.join(timeout=2)
+                delivery_thread.join(timeout=2)
     except Exception:
         emit_gateway_trace('failure', traceback.format_exc())
         print('\n'.join(gateway_log_path.read_text().splitlines()[-20:]), flush=True)

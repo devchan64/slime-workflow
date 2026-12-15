@@ -99,17 +99,18 @@ def app_turn(workspace, session_id, request_id, message=None):
 
     logs = Path.home() / ".gemini/antigravity/brain" / session_id / ".system_generated/logs"
     observed, reply = _read_turn(logs / "transcript.jsonl", marker)
-    if reply is None or reply["response_truncated"]:
-        # 원문 로그도 같은 요청 경계 안에서만 읽는다. 기록 지연 시 이전 진행 안내로 되돌리지 않는다.
-        try:
-            seen, full = _read_turn(logs / "transcript_full.jsonl", marker)
-        except (OSError, ValueError):
-            if not observed:
-                raise
-        else:
-            observed = observed or seen
-            if full and (not reply or full["step_index"] >= reply["step_index"]):
-                reply = full
+    # 두 로그는 서로 다른 속도로 기록된다. 축약본에 온전한 진행 안내가 있어도
+    # 원문에 더 최신 답변이 있으면 확인해야 한다.
+    try:
+        seen, full = _read_turn(logs / "transcript_full.jsonl", marker)
+    except (OSError, ValueError):
+        if not observed:
+            raise
+    else:
+        observed = observed or seen
+        if full and (not reply or full["step_index"] > reply["step_index"] or
+                     (full["step_index"] == reply["step_index"] and reply["response_truncated"] and not full["response_truncated"])):
+            reply = full
     if observed:
         result["delivery"] = "observed"
     if reply:

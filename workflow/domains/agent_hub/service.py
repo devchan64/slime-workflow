@@ -333,6 +333,30 @@ class HubService:
         from .app_chat import app_turn
         return app_turn(self.WORKSPACE_ROOT, session_id, request_id)
 
+    def register_codex_delivery(self, request_id: int, thread_id: str) -> dict:
+        """Codex가 직접 요청한 보드 메시지를 지정한 세션에 연결한다."""
+        if self.AGENT_NAME != 'codex':
+            raise ValueError('Codex만 세션 전달을 등록할 수 있습니다.')
+        from .codex_delivery import connect, register
+        from contextlib import closing
+        import sqlite3
+        state_path = self.store.db_path.parent.parent / 'agent-hub-delivery/state.sqlite'
+        with closing(connect(state_path)) as state, closing(sqlite3.connect(f'{self.store.db_path.resolve().as_uri()}?mode=ro', uri=True)) as board:
+            register(state, board, request_id, thread_id)
+        return {'request_id': request_id, 'thread_id': thread_id, 'registered': True}
+
+    def codex_delivery_status(self, request_id: int) -> dict:
+        if self.AGENT_NAME != 'codex':
+            raise ValueError('Codex만 전달 상태를 조회할 수 있습니다.')
+        from .codex_delivery import connect
+        from contextlib import closing
+        state_path = self.store.db_path.parent.parent / 'agent-hub-delivery/state.sqlite'
+        with closing(connect(state_path)) as state:
+            binding = state.execute('SELECT thread_id FROM bindings WHERE request_id=?', (request_id,)).fetchone()
+            delivery = state.execute('SELECT message_id,status,detail FROM deliveries WHERE request_id=?', (request_id,)).fetchone()
+        return {'request_id': request_id, 'thread_id': binding[0] if binding else None,
+                'delivery': dict(zip(('message_id','status','detail'), delivery)) if delivery else None}
+
     def list_app_chats(self, query: str = "") -> dict:
         from .app_chat import list_app_chats
         return list_app_chats(self.WORKSPACE_ROOT, query)

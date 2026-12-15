@@ -103,6 +103,12 @@ class AppReplyContentTest(unittest.TestCase):
                    dict(self.answer, step_index=6, content='다른 답변', truncated_fields=[]))
         self.assertEqual(self.read()['response'], '완료')
 
+    def test_newer_full_reply_wins_over_complete_progress_in_compact_log(self):
+        self.write(self.compact, self.request, dict(self.answer, content='진행 중', step_index=2, truncated_fields=[]))
+        self.write(self.full, self.request, dict(self.answer, content='진행 중', step_index=2, truncated_fields=[]),
+                   dict(self.answer, content='검수 완료', step_index=3, truncated_fields=[]))
+        self.assertEqual(self.read()['response'], '검수 완료')
+
     def test_full_log_requires_matching_request_even_for_same_step_index(self):
         self.write(self.compact, self.request, dict(self.answer, truncated_fields=[]))
         self.write(self.full, {'type': 'USER_INPUT', 'content': '다른 질문'},

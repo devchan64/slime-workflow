@@ -61,3 +61,15 @@ Agent Hub는 `codex`, `antigravity`, `hermes` 정체성을 허용한다. Hermes 
 ```
 
 `post_message` 본문의 세션 ID만으로 앱 출처를 증명할 수 없다. 회신은 자동 생성되지 않으며 수신 측이 보드를 읽고 답변해야 한다. Hermes 격리 대화의 발신은 `/control/management-status.py agent-hub-send`에 `to_agent`, `kind`, `request_id`, 템플릿 `body`를 담은 한 줄 JSON을 전달하고, `agent-hub-read`로 수신함을 조회한다. Hermes 메시지는 현재 작업의 대화 세션이 확인되는 경우에만 전송된다. 실패 시 같은 요청 ID와 같은 내용으로 재시도한다.
+
+## Codex 대화 전달기
+
+`workflow.domains.agent_hub.codex_delivery`는 Codex가 직접 등록한 요청만 감시한다. 보드의 Codex→Antigravity 질문 또는 검토 요청 ID와 사용자가 지정한 실제 Codex 세션 UUID를 별도 상태 DB에 연결한다. Antigravity 답변은 `refs`에 해당 `message:ID`를 넣고 본문에 독립된 `전달 상태: 완료` 또는 `전달 상태: 실패` 줄을 정확히 하나 포함해야 한다. `진행 중`은 전달하지 않는다. 본문이 주장하는 세션 ID는 전달 대상으로 사용하지 않는다.
+
+```bash
+python -m workflow.domains.agent_hub.codex_delivery --board .local/hermes-workflows/runs.sqlite3 --state .local/agent-hub-delivery/state.sqlite register --request 요청ID --thread 세션UUID
+python -m workflow.domains.agent_hub.codex_delivery --board .local/hermes-workflows/runs.sqlite3 --state .local/agent-hub-delivery/state.sqlite watch
+python -m workflow.domains.agent_hub.codex_delivery --board .local/hermes-workflows/runs.sqlite3 --state .local/agent-hub-delivery/state.sqlite status
+```
+
+게이트웨이가 감시기를 자동 시작하고 종료할 때 중지한다. Codex MCP의 `register_codex_delivery`와 `codex_delivery_status`로 연결 및 상태를 관리한다. 위 CLI의 `once`는 한 번만 검사하며 `watch`는 독립 수동 실행용이다. 전송 시 보드 원문은 명령에 포함하지 않고 메시지 ID와 조회 요청만 전달한다. 각 요청의 첫 최종 답변만 접수한다. 전송 직전에 `unknown`을 기록하므로 중단·시간 초과·오류가 발생해도 자동으로 재전송하지 않는다. `queued`는 CLI 종료 코드 0만 뜻하며, `--resume`의 성공이나 Codex의 처리 완료를 보장하지 않는다. 상태 DB는 소유자 전용 파일이어야 하며, 보드 메시지를 읽음 처리하거나 삭제하지 않는다.

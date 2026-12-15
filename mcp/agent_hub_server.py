@@ -24,7 +24,7 @@ hub_mcp = MCPServer(
     instructions=(
         "협업 보드와 읽기 전용 상대 CLI 대화는 워크플로우 게이트웨이를 사용합니다. "
         "파일 수정 위임(delegate_peer_edit)은 기본 비활성화되어 있으며, "
-        "보드 메시지는 열린 앱 채팅에 자동으로 배달되지 않습니다."
+        "Codex가 명시적으로 등록한 요청의 최종 보드 답변은 게이트웨이 전달기가 세션에 접수할 수 있습니다."
     ),
 )
 
@@ -429,6 +429,18 @@ def send_app_message(session_id: str, request_id: str, message: str) -> dict[str
 def read_app_reply(session_id: str, request_id: str) -> dict[str, Any]:
     """앱 대화와 요청 UUID로 다음 사용자 입력 전까지의 최신 완료 답변을 조회한다. delivery=observed는 요청 확인, unconfirmed는 전달 미확인이다. pending, 진행 안내 또는 response_truncated=true(일부 생략)이면 재전송 없이 같은 ID로 다시 조회한다."""
     return call_gateway("read_app_reply", locals())
+
+
+@hub_mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def register_codex_delivery(request_id: int, thread_id: str) -> dict[str, Any]:
+    """Codex의 보드 요청을 명시적으로 세션 UUID에 연결한다. Codex 정체성만 허용한다."""
+    return call_gateway('register_codex_delivery', locals())
+
+
+@hub_mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def codex_delivery_status(request_id: int) -> dict[str, Any]:
+    """등록된 요청의 접수 상태를 조회한다. queued는 세션 재개 성공을 보장하지 않는다."""
+    return call_gateway('codex_delivery_status', locals())
 
 
 @hub_mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False,

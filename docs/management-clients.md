@@ -1246,6 +1246,10 @@ Agent Hub 구현 원본은 `workflow/domains/agent_hub/`와 `mcp/agent_hub_serve
 
 연결 시험은 Codex와 Antigravity가 각각 자기 토큰으로 MCP에 연결하고 `hub_status`의 `current_agent`와 `post_message`·`read_messages`의 양방향 결과를 확인한다. 이는 열린 앱 채팅에 메시지가 자동 삽입된다는 의미는 아니다.
 
+앱 대화의 `read_app_reply`에서 `answered`는 해당 요청 뒤에 완료된 응답이 발견되었다는 뜻이며, 그 응답이 작업 완료인지 보장하지 않는다. 진행 안내이면 같은 요청 ID를 계속 조회하고 답변 내용으로 완료를 확인한다. 새 사용자 메시지는 요청 경계를 나누므로 완료를 기다리는 동안 후속 메시지를 보내면 이후 답변이 원래 요청에 귀속되지 않을 수 있다. Agent Hub 게시물은 `read_messages`로 명시적으로 조회하며 열린 Codex 세션을 자동으로 깨우지 않는다.
+
+설치된 Codex CLI의 `codex queue --thread <세션 ID> --message <내용>`은 기존 세션에 메시지를 대기시킨다. `--resume`은 접수 후 로컬 데몬에서 세션 재개를 시도하지만 재개 실패는 경고만 남기고 명령은 성공할 수 있다. 이 명령에는 현재 중복 방지 키나 접수 결과를 확인하는 옵션이 없으므로, 타임아웃이나 프로세스 중단 뒤 자동 재전송하면 중복될 수 있다. 보드 본문에 적힌 세션 ID도 서버가 출처를 인증하지 않는다. [전달기](agent-hub-message-template.md#codex-대화-전달기)는 게이트웨이에서 자동 시작하며 Codex MCP가 별도로 등록한 요청만 감시한다.
+
 #### 통합 워크플로우 MCP
 
 `mcp/unified_server.py`는 Hermes와 Agent Hub 도구를 하나의 MCP 연결에서 제공한다. 기존 `mcp/hermes_server.py`와 `mcp/agent_hub_server.py` STDIO 실행 경로도 같은 통합 도구를 노출하므로 기존 등록을 변경할 필요가 없다. HTTP 주소와 에이전트별 토큰은 그대로 유지된다. 이미 열려 있는 MCP 세션은 재연결해야 새 도구 목록이 나타나며, 게이트웨이 실행 중에 MCP 코드가 바뀐 경우 HTTP 프로세스가 새 코드를 사용하려면 게이트웨이를 재시작해야 한다. 각 도구의 권한 메타데이터와 게이트웨이 정책은 통합 전과 같다. 앱별 정체성은 기존 Agent Hub 설정·토큰으로 구분한다. 두 옛 등록을 동시에 활성화하면 동일한 통합 도구가 중복 표시될 수 있으므로 클라이언트에서 한 등록만 활성화할 수 있다. STDIO `hermes_server.py`는 `AGENT_HUB_AGENT`를 지정하지 않으면 Codex로 동작한다.
