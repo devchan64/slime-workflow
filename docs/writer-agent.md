@@ -20,6 +20,8 @@ python3 -m workflow.domains.hermes_agent.documents.cli configure \
 
 연결 설정은 `schema_version: 1`, `document_root`, `state_root`, `write_roots`, `excluded_roots`, `protected_paths`, `catalog_path`만 허용한다. 경로는 숨김·상위 이동·심볼릭 링크를 거부한다. `catalog_path`의 기본값은 null이며 `--catalog-path CATALOG.md`로 기존 전체 목록을 연결할 수 있다. 연결할 목록은 루트의 Markdown 문서이며 `## 그룹 (개수)`와 `| 문서 | 경로 |` 표, 상대 파일 링크·백틱 경로 열 형식이어야 한다. 신규 문서를 추가할 그룹이 미리 있어야 한다. 목록 갱신도 변경 미리보기에 포함된다.
 
+저장소를 이전한 뒤 문서 조회에 실패하면 설정의 문서·상태 루트가 현재 원본 저장소를 가리키는지 확인한다. 현재 SLIME 공식 설계 문서 원본은 `slime-server-private/docs/design`이다. 설정 변경은 이전 설정과 색인·작업 기록을 보존하고 수행하며, 이전 저장소의 색인을 새 원본의 최신 색인으로 취급하지 않는다. `design-references`는 현재 문서의 명시적 링크를 조회하므로 벡터 색인 갱신과 구분한다.
+
 ## 화면의 실행 순서
 
 상단 **모델 준비 상태 확인**에서 모델 파일 상태를 조회한다. 미준비 또는 조회 실패 시 **모델 관리로 이동**을 제공한다. 모델 파일 준비 여부와 문서 연결·실행 환경 준비는 별개다.
