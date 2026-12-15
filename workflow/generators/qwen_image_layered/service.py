@@ -88,4 +88,7 @@ class LayeredManager(ReferenceVideoGenerationManager):
                 {'layer': index + 1, 'url': f'/management/assistant/layered-output/{current_job_root.name}/{attempt}/{record["layers"] + index}'}
                 for index in record.get('merged_indices', [])
             ]
+            combined = record.get('line_composite')
+            if isinstance(combined, dict) and combined.get('index') == 2 * record['layers']:
+                status['line_composite'] = {'index':combined['index'],'base':combined['base']+1,'line':combined['line']+1,'url':f'/management/assistant/layered-output/{current_job_root.name}/{attempt}/{combined["index"]}'}
         return status

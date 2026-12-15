@@ -38,6 +38,7 @@ function RepresentativeLayer({id,result,onChange}){
   for(const {layer,url} of result.edge_merges ?? []){
     options.push({url,index:layers.length+layer-1,label:`레이어 ${layer} 경계 병합본`});
   }
+  if(result.line_composite)options.push({url:result.line_composite.url,index:result.line_composite.index,label:`선화 결합 후보 · 레이어 ${result.line_composite.base} + ${result.line_composite.line}`});
   const chosen=options.find(option=>option.index===quality.index);
   async function select(value){
     setSaving(true);setError("");
@@ -92,6 +93,7 @@ function LayerResult({id}){
       {result.layers && <RepresentativeLayer id={id} result={result} onChange={quality=>setResult(current=>({...current,quality}))}/>}
       <div className="history-input-media">{result.layers?.map((url,i)=><figure key={url}><img src={url} alt={`분리 레이어 ${i+1}`}/><figcaption><a href={url} download={`layer-${i+1}.png`}>레이어 {i+1} PNG 저장</a></figcaption></figure>)}</div>
       {result.edge_merges?.length > 0 && <><h4>전신 경계 병합본</h4><div className="history-input-media">{result.edge_merges.map(({layer,url})=><figure key={url}><img src={url} alt={`레이어 ${layer} 경계 병합본`}/><figcaption><a href={url} download={`layer-${layer}-merged.png`}>레이어 {layer} 병합 PNG 저장</a></figcaption></figure>)}</div></>}</>}
+      {result.line_composite && <><h4>선화 결합 후보 · 검수 필요</h4><div className="history-input-media"><figure><img src={result.line_composite.url} alt="채색과 선화를 결합한 경계 병합 후보"/><figcaption><a href={result.line_composite.url} download>레이어 {result.line_composite.base} + {result.line_composite.line} 결합 PNG 저장</a></figcaption></figure></div></>}
   </section>;
 }
 

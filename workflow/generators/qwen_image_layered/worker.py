@@ -37,12 +37,14 @@ def separate(job, attempt, request, recorder):
     recorder.update_generation_stage("save")
     merged_indices = []
     alpha_reports = {}
+    output_layers = []
     crop_box = (x, y, x + image.width, y + image.height)
     for index, layer in enumerate(layers):
         if layer.mode != 'RGBA' or layer.size != canvas.size:
             raise ValueError('출력 레이어 규격 오류')
         # 마스크 폭은 추론 캔버스가 아닌 최종 PNG 픽셀 기준이다.
         output = layer.crop(crop_box).resize(original.size, Image.Resampling.LANCZOS)
+        output_layers.append(output)
         output.save(attempt/f'output-{index:03d}.png')
         if request.get('merge_edges', True):
             from workflow.generators.qwen_image_layered.edge_merge import merge_source_edges
@@ -52,7 +54,21 @@ def separate(job, attempt, request, recorder):
                 merged.save(attempt/f'output-{len(layers) + index:03d}.png')
                 merged_indices.append(index)
                 alpha_reports[str(len(layers) + index)] = report
-    return {'attempt':attempt.name,'layers':len(layers),'merged_indices':merged_indices,'alpha_reports':alpha_reports}
+    combined = None
+    if request.get('merge_edges', True):
+        from workflow.generators.qwen_image_layered.line_composite import combine_line_layer
+        pair = combine_line_layer(output_layers)
+        if pair:
+            from workflow.generators.qwen_image_layered.edge_merge import merge_source_edges
+            composite, base_index, line_index = pair
+            report = {}
+            candidate = merge_source_edges(original, composite, report)
+            if candidate is not None:
+                index = 2 * len(layers)
+                candidate.save(attempt/f'output-{index:03d}.png')
+                alpha_reports[str(index)] = report
+                combined = {'index':index,'base':base_index,'line':line_index}
+    return {'attempt':attempt.name,'layers':len(layers),'merged_indices':merged_indices,'alpha_reports':alpha_reports,'line_composite':combined}
 
 
 if __name__ == '__main__':
