@@ -171,7 +171,7 @@ def can_reuse_review_directory(current_changed_paths):
     current_workflow_root=Path(__file__).resolve().parents[1]
     current_common_root=current_workflow_root/'workflow/common'
     assistant_root=current_workflow_root/'gui'
-    served_assets={assistant_root/name for name in ('index.html','style.css','dist/app.js','dist/app.js.LEGAL.txt')}
+    served_assets={assistant_root/name for name in ('index.html','style.css','dist/app.js','dist/app.css','dist/app.js.LEGAL.txt')}
     return bool(current_changed_paths) and all(
         Path(current_file_path) in served_assets or
         (Path(current_file_path).parent==current_common_root and Path(current_file_path).name in ('management_asgi.py','management_catalog.py') and Path(current_file_path).suffix=='.py')

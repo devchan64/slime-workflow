@@ -22,9 +22,20 @@ class ReviewWatchTests(unittest.TestCase):
 
     def test_assistant_bundle_and_catalog_reuse_prepared_directory(self):
         root=Path(serve.__file__).resolve().parents[1]
-        changed=[root/'gui/dist/app.js',root/'gui/index.html',root/'gui/style.css',root/'workflow/common/management_catalog.py']
+        changed=[root/'gui/dist/app.js',root/'gui/dist/app.css',root/'gui/index.html',root/'gui/style.css',root/'workflow/common/management_catalog.py']
         self.assertTrue(serve.can_reuse_review_directory(changed))
         self.assertFalse(serve.can_reuse_review_directory([*changed,root/'workflow/build_map_review.py']))
+
+    def test_built_css_change_is_detected_and_reuses_review_directory(self):
+        css = Path(serve.__file__).resolve().parents[1] / 'gui/dist/app.css'
+        if not css.is_file():
+            self.skipTest('GUI 빌드 산출물이 없습니다.')
+        current = serve.snapshot_review_watch_paths((css,))
+        self.assertEqual(len(current), 1)
+        previous = ((current[0][0], current[0][1] - 1, current[0][2]),)
+        changed = serve.collect_changed_review_paths(previous, current)
+        self.assertEqual(changed, [str(css)])
+        self.assertTrue(serve.can_reuse_review_directory(changed))
 
     def test_burst_waits_until_latest_change_settles(self):
         current_first_snapshot=(('a',1,2),)
