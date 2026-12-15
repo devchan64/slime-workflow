@@ -4,10 +4,17 @@ import math
 import os
 import re
 import stat
+import secrets
 from urllib.parse import urlsplit
 
 from workflow.common.record_folders import resolve_record_folder
 from workflow.common.management_transport import send_management_json_response
+
+
+def validate_history_tag(tag):
+    if not isinstance(tag,str) or len(tag)>80 or any(ord(c)<32 or ord(c)==127 for c in tag):
+        raise ValueError('태그는 줄바꿈 없이 80자 이하여야 합니다.')
+    return tag.strip()
 
 
 def read_history_summary(directory, service=''):
@@ -22,6 +29,17 @@ def read_history_summary(directory, service=''):
     if not isinstance(request,dict):
         raise ValueError('입력 기록 형식 오류')
     summary={}
+    if 'history_tag' in request:
+        summary['history_tag']=validate_history_tag(request['history_tag'])
+    try:
+        fd=os.open(directory/'history-tag.json',os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+        with os.fdopen(fd,'rb') as handle:
+            if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode): raise ValueError('태그 파일 오류')
+            metadata=json.loads(handle.read(4097))
+        if isinstance(metadata,dict) and isinstance(metadata.get('tag'),str) and len(metadata['tag'])<=80:
+            summary['history_tag']=metadata['tag']
+    except FileNotFoundError:
+        pass
     tag=request.get('tag')
     if isinstance(tag,str) and len(tag)<=80 and '\n' not in tag and '\r' not in tag and tag.strip():
         summary['tag']=tag.strip()
@@ -140,5 +158,36 @@ def handle_history_summaries_request(handler, routes):
                 continue
         send_management_json_response(handler,200,{'summaries':summaries})
     except (ValueError,TypeError,OSError) as error:
+        send_management_json_response(handler,400,{'error':str(error)})
+    return True
+
+
+def handle_history_tag_request(handler, routes):
+    if urlsplit(handler.path).path != '/management/history-tag': return False
+    try:
+        from workflow.common.management_environment import validate_loopback_request_host
+        from workflow.common.management_gateway import MANAGEMENT_SERVICE_ROUTES
+        if handler.headers.get('Origin') != validate_loopback_request_host(handler) or handler.headers.get('Content-Type','').split(';')[0] != 'application/json':
+            raise ValueError('동일 출처 JSON 요청이 필요합니다.')
+        length=int(handler.headers.get('Content-Length','0'))
+        if not 0 < length <= 4096: raise ValueError('요청 크기 오류')
+        data=json.loads(handler.rfile.read(length))
+        if not isinstance(data,dict) or set(data)!={'service','id','tag'} or data['service'] not in ('minimax-h3-i2v','minimax-h3-ref2va'):
+            raise ValueError('지원하지 않는 영상 생성기입니다.')
+        if not isinstance(data['id'],str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}',data['id']): raise ValueError('작업 ID 오류')
+        tag=validate_history_tag(data['tag'])
+        directory=resolve_record_folder(routes,MANAGEMENT_SERVICE_ROUTES[data['service']],data['id'])
+        dirfd=os.open(directory,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+        name='.history-tag-'+secrets.token_hex(12)+'.tmp'
+        try:
+            fd=os.open(name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600,dir_fd=dirfd)
+            with os.fdopen(fd,'w',encoding='utf-8') as f: json.dump({'tag':tag},f,ensure_ascii=False)
+            os.replace(name,'history-tag.json',src_dir_fd=dirfd,dst_dir_fd=dirfd)
+        finally:
+            try: os.unlink(name,dir_fd=dirfd)
+            except FileNotFoundError: pass
+            os.close(dirfd)
+        send_management_json_response(handler,200,{'id':data['id'],'tag':tag})
+    except (OSError,ValueError,TypeError,KeyError) as error:
         send_management_json_response(handler,400,{'error':str(error)})
     return True

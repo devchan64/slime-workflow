@@ -9,6 +9,12 @@ from workflow.common.video_attachment_verification import verify_saved_video_att
 
 
 class Ref2VAContractTest(unittest.TestCase):
+    def test_history_tag_is_validated_without_changing_model_tag(self):
+        with patch('workflow.generators.minimax_h3_ref2va.contracts.validate_video_content'):
+            result=validate_request({**self.request,'history_tag':' 휴식 '})
+            self.assertEqual((result['history_tag'],result['tag']),('휴식','minimax-h3-ref2va'))
+            with self.assertRaises(ValueError): validate_request({**self.request,'history_tag':'x'*81})
+
     def setUp(self):
         self.data = b'\x00\x00\x00\x18ftypisom' + b'test video'
         self.request = dict(action='generate', prompt='  Remove the trail.  ', images=[],

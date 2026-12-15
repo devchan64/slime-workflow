@@ -47,6 +47,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
   const inputLockId=useId(),videoHelpId=useId(),videoErrorId=useId();
   const session=embeddedSession || new URLSearchParams(location.search).get("session") || "";
   const [resolution,setResolution]=useState(outputResolutions[0]),[textEncoderOffload,setTextEncoderOffload]=useState(false);
+  const [historyTag,setHistoryTag]=useState("");
   const [width,height]=resolution.split("x").map(Number);
   const [frames,setFrames]=useState(124);
   const [motionRepair,setMotionRepair]=useState(false),[motionWeight,setMotionWeight]=useState(0.4),[motionTrigger,setMotionTrigger]=useState(false);
@@ -96,7 +97,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
     try{
       const [video,images]=await untilAborted(Promise.all([videoData(file),Promise.all(references.filter(Boolean).map(imageBase64))]),controller.signal);
       if(version!==editVersion.current)throw new Error('입력이 바뀌었습니다. 다시 검토하세요.');
-      setPending({action:'generate',prompt:finalPrompt,images,edit_video:video,width,height,frames,steps,turbo,seed,text_encoder_offload:textEncoderOffload,...(motionRepair ? {motion_repair_weight:motionWeight} : {})});
+      setPending({action:'generate',prompt:finalPrompt,images,edit_video:video,width,height,frames,steps,turbo,seed,history_tag:historyTag.trim(),text_encoder_offload:textEncoderOffload,...(motionRepair ? {motion_repair_weight:motionWeight} : {})});
     }catch(problem){if(activeRead.current===controller)setError(controller.signal.aborted ? '영상 읽기 시간이 초과됐습니다. 다시 시도하세요.' : problem.message || '영상을 읽을 수 없습니다.');}
     finally{clearTimeout(timer);if(activeRead.current===controller){activeRead.current=null;setBusy(false);}}
   }
@@ -132,7 +133,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
     const images=request.images.map((image,index)=>{const bytes=Uint8Array.from(atob(image),c=>c.charCodeAt(0));if(!bytes.length)throw new Error('저장된 참조 이미지를 확인할 수 없습니다.');return new File([bytes],`reference-${index+1}.png`,{type:'image/png'});});
     const decoded=atob(request.edit_video),bytes=new Uint8Array(decoded.length);
     for(let index=0;index<decoded.length;index++)bytes[index]=decoded.charCodeAt(index);
-    editVersion.current++;promptEdited.current=true;setReferences([...images,...Array(9-images.length).fill(null)]);setPrompt(request.prompt);setSeed(request.seed);setResolution(request.width+'x'+request.height);setTextEncoderOffload(request.text_encoder_offload ?? false);setFrames(request.frames);restoreSteps(request.steps,request.turbo ?? true);setMotionRepair(Boolean(request.motion_repair_weight));setMotionTrigger(false);setMotionWeight(request.motion_repair_weight || 0.4);setFile(new File([bytes],'edit-video.mp4',{type:'video/mp4'}));setFileError('');setError('');setNotice(record.id+'의 입력을 적용했습니다.');
+    editVersion.current++;promptEdited.current=true;setHistoryTag(request.history_tag ?? '');setReferences([...images,...Array(9-images.length).fill(null)]);setPrompt(request.prompt);setSeed(request.seed);setResolution(request.width+'x'+request.height);setTextEncoderOffload(request.text_encoder_offload ?? false);setFrames(request.frames);restoreSteps(request.steps,request.turbo ?? true);setMotionRepair(Boolean(request.motion_repair_weight));setMotionTrigger(false);setMotionWeight(request.motion_repair_weight || 0.4);setFile(new File([bytes],'edit-video.mp4',{type:'video/mp4'}));setFileError('');setError('');setNotice(record.id+'의 입력을 적용했습니다.');
     if(inputRef.current)inputRef.current.open=true;
     const appliedVersion=editVersion.current;requestAnimationFrame(()=>{if(editVersion.current===appliedVersion && !activeRead.current && !interactionRef.current.busy && !interactionRef.current.pending && (document.activeElement===document.body || document.activeElement===record.focusAtStart) && formRef.current?.isConnected)formRef.current.focus();});
   }
@@ -161,12 +162,13 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
       <label><input type="checkbox" checked={motionRepair} onChange={event=>{editVersion.current++;setMotionRepair(event.target.checked);}}/> Motion Repair V2 사용</label>
       {motionRepair && <><RatioField label="Motion Repair 강도" positive value={motionWeight} invalid={invalidMotion}
         onChange={value=>{editVersion.current++;setMotionWeight(value==="" ? "" : Number(value));}}/><label><input type="checkbox" checked={motionTrigger} onChange={event=>{editVersion.current++;setMotionTrigger(event.target.checked);}}/> 트리거 bunny_crisp_motion 추가</label><p>트리거는 선택 사항이며 최종 프롬프트에 한 번 추가됩니다. 참조 영상 동작의 연결을 보정하는 실험 설정입니다. 선택한 Turbo 설정과 함께 적용하며 결과와 원본 동작의 일치 여부는 직접 확인해야 합니다.</p></>}
+      <label>영상 태그 · 용도나 동작 <input value={historyTag} maxLength={80} onChange={event=>{editVersion.current++;setHistoryTag(event.target.value);}} placeholder="예: 라이트아머 대기"/></label>
       <SeedInput value={seed} max={2147483647} error={invalidSeed ? '0~2147483647의 정수를 입력하세요.' : ''} onChange={value=>{editVersion.current++;setSeed(value===''?'':Number(value));}}/>
       <label>출력 해상도<select value={resolution} onChange={event=>{editVersion.current++;setResolution(event.target.value);}}>{outputResolutions.map(size=><option key={size} value={size}>{size.replace('x',' × ')}{['512x512','1024x1024'].includes(size) ? '' : ' · 실험'}</option>)}</select></label>
       <p>출력 {width}×{height} · 24fps · 124~345프레임(17n+5). 원본 영상이 출력보다 길면 잘리며, 짧으면 그 이후는 참조 영상이 없습니다. 원본 오디오는 유지되지 않습니다.</p>
       <ActionButton variant="primary" type="submit" reasons={reasons}>편집 요청 검토</ActionButton>
     </fieldset>{(busy || pending) && <p id={inputLockId} role="status">{busy ? "요청을 처리하고 있습니다. 잠시 기다려 주세요." : "입력을 수정하려면 편집 요청 검토에서 입력 수정을 선택하세요."}</p>}</form></GeneratorSectionCard>
-    {pending && <section ref={reviewRef} tabIndex={-1} className="fun-request-review" aria-label="편집 요청 확인"><h2>편집 요청 확인</h2><GpuQueueSummary/><p>참조 이미지 {pending.images.length}장{references.filter(Boolean).length>0 ? " · "+references.filter(Boolean).map(item=>item.name).join(", ") : ""}</p><p>{file?.name} · 출력 {pending.width}×{pending.height} · {pending.frames}프레임 · 24fps · {pending.steps}스텝 · Turbo {pending.turbo ? "사용" : "미사용"} · 인코더 해제 {pending.text_encoder_offload ? "사용" : "사용 안 함"} · Motion Repair {pending.motion_repair_weight ? `사용 (${pending.motion_repair_weight})` : "사용 안 함"} · 시드 {pending.seed}</p><ReviewPrompt label="최종 프롬프트" text={pending.prompt}/><GenerationReviewActions busy={busy} disabledReason={!generationReady(model) ? '모델 준비 상태를 확인하세요.' : ''} onCancel={cancelReview} onConfirm={submit}/></section>}
+    {pending && <section ref={reviewRef} tabIndex={-1} className="fun-request-review" aria-label="편집 요청 확인"><h2>편집 요청 확인</h2><GpuQueueSummary/><p>영상 태그 · {pending.history_tag || '없음'}</p><p>참조 이미지 {pending.images.length}장{references.filter(Boolean).length>0 ? " · "+references.filter(Boolean).map(item=>item.name).join(", ") : ""}</p><p>{file?.name} · 출력 {pending.width}×{pending.height} · {pending.frames}프레임 · 24fps · {pending.steps}스텝 · Turbo {pending.turbo ? "사용" : "미사용"} · 인코더 해제 {pending.text_encoder_offload ? "사용" : "사용 안 함"} · Motion Repair {pending.motion_repair_weight ? `사용 (${pending.motion_repair_weight})` : "사용 안 함"} · 시드 {pending.seed}</p><ReviewPrompt label="최종 프롬프트" text={pending.prompt}/><GenerationReviewActions busy={busy} disabledReason={!generationReady(model) ? '모델 준비 상태를 확인하세요.' : ''} onCancel={cancelReview} onConfirm={submit}/></section>}
     </div>
     {embedded && <MiniMaxVideoHistory allowPriority service={service} job={job} setJob={setJob} revision={revision} setRevision={setRevision} readJob={readSavedInput} restore={restoreSavedInput} historyRef={historyRef} resultRef={resultRef} onNotice={setNotice} resultLabel="선택한 영상 편집 결과"/>}
   </article>;

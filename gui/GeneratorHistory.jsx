@@ -13,6 +13,7 @@ import {historyInputSummary} from "./historyInputSummary.mjs";
 import {validGeneratorHistoryPage} from "./generatorHistoryPage.mjs";
 import {restoreLostFocus,visibleFocusTarget} from "./restoreLostFocus.mjs";
 import HistoryInputPreview from "./HistoryInputPreview.jsx";
+import HistoryTagEditor from "./HistoryTagEditor.jsx";
 import {imageRetryUrl} from "./imageRetryUrl.mjs";
 import {startVisibleImageLoadDeadline} from "./imageLoadDeadline.mjs";
 import {historyObserveRetry} from "./historyObserveRetry.mjs";
@@ -102,7 +103,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
   const pending=useRef(false);
   const [error,setError]=useState("");
   const [errorScope,setErrorScope]=useState("");
-  const {summaries,summaryVersion,summaryNotice}=useHistorySummaries(service,page);
+  const {summaries,summaryVersion,summaryNotice,updateHistoryTag}=useHistorySummaries(service,page);
   useEffect(()=>{
     if(!layeredHistory || !page)return;
     const ids=page.records.filter(item=>["running","queued"].includes(item.recorded_status)).map(item=>item.id);
@@ -336,6 +337,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
   function renderDetail(record, visible) {
     return (<section ref={bottomDetailRef} tabIndex={-1} hidden={!visible} id={`${resultPanelId}-${record.id}`} className="generator-history-selection" aria-label={"선택 이력 · "+record.id}>{visible && <>
             {renderHistoryHeading(record.id,returnToHistory,"이력 목록으로")}
+            {['minimax-h3-i2v','minimax-h3-ref2va'].includes(service) && <HistoryTagEditor key={record.id} service={service} id={record.id} value={summaries[record.id]?.history_tag} onSaved={updateHistoryTag}/>}
             <div className="generator-history-actions">
               {showInputs && <button className="history-action-input" type="button" aria-expanded={job?.id===record.id} onClick={()=>{if(job?.id===record.id){setJob(null);return;}perform(()=>showInput(record.id),"input");}}>{job?.id===record.id ? '입력 접기' : '입력 보기'}<span className="generator-visually-hidden"> · 작업 ID {record.id}</span></button>}
             </div>

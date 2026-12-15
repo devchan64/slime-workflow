@@ -62,7 +62,7 @@ def validate_video_content(data):
 
 def validate_request(request):
     fields = {'action', 'prompt', 'images', 'edit_video', 'width', 'height', 'frames', 'steps', 'seed'}
-    if not isinstance(request, dict) or not fields <= set(request) or set(request)-fields-{'motion_repair_weight','turbo','step_convention','text_encoder_offload'} or request.get('action') != 'generate':
+    if not isinstance(request, dict) or not fields <= set(request) or set(request)-fields-{'motion_repair_weight','turbo','step_convention','text_encoder_offload','history_tag'} or request.get('action') != 'generate':
         raise ValueError('Ref2VA 요청 필드가 올바르지 않습니다.')
     if type(request.get('text_encoder_offload',False)) is not bool:
         raise ValueError('텍스트 인코더 해제 설정을 확인하세요.')
@@ -85,7 +85,9 @@ def validate_request(request):
         raise ValueError('시드는 0~2147483647의 정수여야 합니다.')
     validate_video_content(decode_video_attachment(request['edit_video']))
     if request.get('step_convention','diffusers') != 'diffusers': raise ValueError('스텝 기준 오류')
-    return {**request, 'prompt': request['prompt'].strip(), 'step_convention':'diffusers', 'tag': 'minimax-h3-ref2va'}
+    from workflow.common.history_summaries import validate_history_tag
+    history_tag={'history_tag':validate_history_tag(request['history_tag'])} if 'history_tag' in request else {}
+    return {**request, **history_tag, 'prompt': request['prompt'].strip(), 'step_convention':'diffusers', 'tag': 'minimax-h3-ref2va'}
 
 
 def save_video_input(job_root, request):

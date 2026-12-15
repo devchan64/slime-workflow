@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 from workflow.common.management_gateway import LICENSE_ONLY_SERVICES, MANAGEMENT_SERVICE_ROUTES, ManagementCommandGateway
 from workflow.common.record_folders import handle_record_folder_request
-from workflow.common.history_summaries import handle_history_summaries_request
+from workflow.common.history_summaries import handle_history_summaries_request, handle_history_tag_request
 
 
 @dataclass(frozen=True)
@@ -43,6 +43,8 @@ class ManagementServiceRuntime:
         if current_http_handler.command == 'POST' and handle_record_folder_request(current_http_handler, self.record_folder_routes):
             return True
         if current_http_handler.command == 'POST' and handle_history_summaries_request(current_http_handler, self.record_folder_routes):
+            return True
+        if current_http_handler.command == 'POST' and handle_history_tag_request(current_http_handler, self.record_folder_routes):
             return True
         if self.management_command_gateway.handle(current_http_handler):
             return True

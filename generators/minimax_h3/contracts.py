@@ -56,7 +56,7 @@ def inspect_runtime():
 SUPPORTED_VIDEO_RESOLUTIONS = frozenset({(1920,1088),(1280,1280),(1280,1024),(1344,768),(768,1344),(768,1024),(512,768),(768,768)})
 
 def validate_request(request, *, allow_legacy=False):
-    if not isinstance(request,dict) or (not {'action','prompt','images','width','height','frames','steps','seed'} <= set(request) or set(request)-{'action','prompt','images','width','height','frames','steps','seed','mode','turbo','weapon_combat_weight','motion_lora','motion_lora_weight','step_convention'}) or request.get('action')!='generate':
+    if not isinstance(request,dict) or (not {'action','prompt','images','width','height','frames','steps','seed'} <= set(request) or set(request)-{'action','prompt','images','width','height','frames','steps','seed','mode','turbo','weapon_combat_weight','motion_lora','motion_lora_weight','step_convention','history_tag'}) or request.get('action')!='generate':
         raise ValueError('MiniMax H3 요청 필드가 올바르지 않습니다.')
     name,_=selected_motion_lora(request)
     if name == 'weapon_combat' and not allow_legacy:
@@ -89,4 +89,6 @@ def validate_request(request, *, allow_legacy=False):
     if len(prompt)>8000:
         raise ValueError('트리거를 포함한 동작 프롬프트는 8000자 이하여야 합니다.')
     if request.get('step_convention', 'diffusers') != 'diffusers': raise ValueError('스텝 기준 오류')
-    return {**request,'prompt':prompt,'step_convention':'diffusers','tag':'minimax-h3-i2v'}
+    from workflow.common.history_summaries import validate_history_tag
+    history_tag={'history_tag':validate_history_tag(request['history_tag'])} if 'history_tag' in request else {}
+    return {**request,**history_tag,'prompt':prompt,'step_convention':'diffusers','tag':'minimax-h3-i2v'}

@@ -56,6 +56,7 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
     return ()=>{active=false;clearTimeout(timer);controller.abort();};
   },[policyRevision]);
   const [resolution,setResolution]=useState("1344x768");
+  const [historyTag,setHistoryTag]=useState("");
   const [width,height]=resolution.split("x").map(Number);
   const [mode,setMode]=useState("first"),[frames,setFrames]=useState(124),[lastFile,setLastFile]=useState(null),[lastChecking,setLastChecking]=useState(false),[lastError,setLastError]=useState(false);
   const [motionLora,setMotionLora]=useState("none"),[motionWeight,setMotionWeight]=useState(0.45);
@@ -64,7 +65,7 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
   const setPrompt=value=>setPromptFields(splitMinimaxPrompt(value));
   const [pending,setPending]=useState(null),[busy,setBusy]=useState(false),[checking,setChecking]=useState(false),[imageError,setImageError]=useState(false),[previewError,setPreviewError]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[job,setJob]=useState(new URLSearchParams(location.search).get("job") || ""),[revision,setRevision]=useState(0);
   const formRef=useRef(null),inputRef=useRef(null),historyRef=useRef(null),resultRef=useRef(null),reviewRef=useRef(null),reviewOrigin=useRef(null),sending=useRef(false),reviewRequest=useRef(null),imageVersion=useRef(0),promptEdited=useRef(false),current=useRef(null);
-  current.current={prompt,seed,file,lastFile,mode,frames,steps,turbo,motionLora,motionWeight,pending,busy,checking,lastChecking,resolution};
+  current.current={prompt,seed,file,lastFile,mode,frames,steps,turbo,motionLora,motionWeight,pending,busy,checking,lastChecking,resolution,historyTag};
   useEffect(()=>()=>{reviewRequest.current?.abort();reviewRequest.current=null;},[]);
   useEffect(()=>{if(!pending)return;const origin=reviewOrigin.current;reviewOrigin.current=null;if(document.activeElement===document.body || document.activeElement===origin)reviewRef.current?.focus();},[pending]);
   useEffect(()=>{if(busy || pending || !error || !reviewOrigin.current)return;const origin=reviewOrigin.current;reviewOrigin.current=null;const frame=requestAnimationFrame(()=>restoreLostFocus(document,visibleFocusTarget(origin)));return ()=>cancelAnimationFrame(frame);},[busy,pending,error]);
@@ -87,8 +88,8 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
       if(["last","first_last"].includes(mode))images.push(await untilAborted(referencePng(lastFile,width,height),controller.signal));
       if(reviewRequest.current!==controller || controller.signal.aborted)return;
       const now=current.current;
-      if(now.resolution!==resolution || now.prompt!==prompt || now.seed!==seed || now.file!==file || now.lastFile!==lastFile || now.mode!==mode || now.frames!==frames || now.steps!==steps || now.turbo!==turbo || now.motionLora!==motionLora || now.motionWeight!==motionWeight || now.checking || now.lastChecking || imageVersion.current!==version)throw new Error("이미지 확인 중 입력이 바뀌었습니다. 다시 검토하세요.");
-      setPending({action:"generate",prompt:finalPrompt,images,width,height,frames,steps,turbo,seed,mode,...(motionLora!=="none" ? {motion_lora:motionLora,motion_lora_weight:motionWeight} : {})});
+      if(now.historyTag!==historyTag || now.resolution!==resolution || now.prompt!==prompt || now.seed!==seed || now.file!==file || now.lastFile!==lastFile || now.mode!==mode || now.frames!==frames || now.steps!==steps || now.turbo!==turbo || now.motionLora!==motionLora || now.motionWeight!==motionWeight || now.checking || now.lastChecking || imageVersion.current!==version)throw new Error("이미지 확인 중 입력이 바뀌었습니다. 다시 검토하세요.");
+      setPending({action:"generate",prompt:finalPrompt,images,width,height,frames,steps,turbo,seed,mode,history_tag:historyTag.trim(),...(motionLora!=="none" ? {motion_lora:motionLora,motion_lora_weight:motionWeight} : {})});
     }catch(problem){if(reviewRequest.current===controller)setError(timedOut ? "이미지 확인 시간이 초과됐습니다. 다시 시도하세요." : problem.message || "이미지를 읽을 수 없습니다.");}
     finally{clearTimeout(timer);if(reviewRequest.current===controller){reviewRequest.current=null;setBusy(false);}}
   }
@@ -126,7 +127,7 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
     if(request.motion_lora==='motion_repair_v2')throw new Error('이 과거 입력의 Motion Repair는 Ref2VA에서 사용합니다. 저장 입력은 이력에서 확인하세요.');
     const now=current.current,start=record.inputAtStart;
     if(now.busy || now.pending || now.checking || now.lastChecking || reviewRequest.current || now.resolution!==start.resolution || now.prompt!==start.prompt || now.seed!==start.seed || now.file!==start.file || now.lastFile!==start.lastFile || now.mode!==start.mode || now.frames!==start.frames || now.steps!==start.steps || now.turbo!==start.turbo || now.motionLora!==start.motionLora || now.motionWeight!==start.motionWeight || imageVersion.current!==record.version)throw new Error('조회 중 입력이 바뀌어 적용하지 않았습니다. 다시 시도하세요.');
-    promptEdited.current=true;setResolution(request.width+"x"+request.height);setPrompt(request.prompt);setSeed(request.seed);setMode(request.mode || "first");setFrames(request.frames);restoreSteps(request.steps,request.turbo ?? true);setMotionLora(request.motion_lora || (request.weapon_combat_weight ? "weapon_combat" : "none"));setMotionWeight(request.motion_lora_weight ?? request.weapon_combat_weight ?? 0.45);setFile(["first","first_last"].includes(request.mode || "first") ? record.restoredFiles[0] : null);setLastFile(request.mode==="first_last" ? record.restoredFiles[1] : request.mode==="last" ? record.restoredFiles[0] : null);setNotice(record.id+'의 입력을 적용했습니다.');setError('');
+    promptEdited.current=true;setHistoryTag(request.history_tag ?? "");setResolution(request.width+"x"+request.height);setPrompt(request.prompt);setSeed(request.seed);setMode(request.mode || "first");setFrames(request.frames);restoreSteps(request.steps,request.turbo ?? true);setMotionLora(request.motion_lora || (request.weapon_combat_weight ? "weapon_combat" : "none"));setMotionWeight(request.motion_lora_weight ?? request.weapon_combat_weight ?? 0.45);setFile(["first","first_last"].includes(request.mode || "first") ? record.restoredFiles[0] : null);setLastFile(request.mode==="first_last" ? record.restoredFiles[1] : request.mode==="last" ? record.restoredFiles[0] : null);setNotice(record.id+'의 입력을 적용했습니다.');setError('');
     if(inputRef.current)inputRef.current.open=true;requestAnimationFrame(()=>{if(document.activeElement===document.body || document.activeElement===record.focusAtStart)formRef.current?.focus();});
   }
   function cancelReview(){
@@ -163,12 +164,13 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
       {motionLora!=="none" && <RatioField label="동작 LoRA 강도" positive value={motionWeight} invalid={invalidMotion}
         onChange={value=>{setMotionWeight(value==="" ? "" : Number(value));}}/>}</div>
       {motionLora!=="none" && <p className="generator-group-help">동작 LoRA 적용은 실험 기능입니다. Turbo와 조합한 품질과 GPU 실행은 별도 검증이 필요합니다.</p>}
+      <label>영상 태그 · 용도나 동작 <input value={historyTag} maxLength={80} onChange={event=>setHistoryTag(event.target.value)} placeholder="예: 기본 캐릭터 걷기"/></label>
       <SeedInput value={seed} max={2147483647} error={invalidSeed ? "0~2147483647의 정수를 입력하세요." : ""} onChange={value=>setSeed(value===""?"":Number(value))}/>
       <p>모델 카드의 출력 범위는 4~15초이며, 현재 Diffusers 파이프라인은 5~15초와 프레임 정렬을 적용합니다. 선택 가능한 길이는 약 5.17~14.38초입니다.</p><p>{width}×{height} · 24fps. 긴 영상은 GPU 메모리와 실행 시간이 더 필요하며 검증 전 실험 설정입니다. 480p 생성과 동작 품질은 별도 확인이 필요합니다.</p>
       </section>
       <ActionButton variant="primary" type="submit" reasons={reasons}>생성 요청 검토</ActionButton>
     </fieldset>{(busy || pending) && <p id={inputLockId} role="status">{busy ? "요청을 처리하고 있습니다. 잠시 기다려 주세요." : "입력을 수정하려면 생성 요청 검토에서 입력 수정을 선택하세요."}</p>}</form></GeneratorSectionCard>
-    {pending && <section ref={reviewRef} tabIndex={-1} className="fun-request-review" aria-label="생성 요청 확인"><h2>생성 요청 확인</h2><GpuQueueSummary/><p>{pending.mode} · {[file?.name,lastFile?.name].filter(Boolean).join(" / ")} · {pending.width}×{pending.height} · {pending.frames}프레임 · 24fps · {pending.steps}스텝 · Turbo {pending.turbo ? "사용" : "미사용"} · 동작 LoRA {motionLoraNames[pending.motion_lora || "none"]}{pending.motion_lora && ` (${pending.motion_lora_weight})`} · 시드 {pending.seed}</p><ReviewPrompt label="최종 프롬프트" text={pending.prompt}/><GenerationReviewActions busy={busy} disabledReason={!generationReady(model) ? "모델 준비 상태를 확인하세요." : ""} onCancel={cancelReview} onConfirm={submit}/></section>}
+    {pending && <section ref={reviewRef} tabIndex={-1} className="fun-request-review" aria-label="생성 요청 확인"><h2>생성 요청 확인</h2><GpuQueueSummary/><p>영상 태그 · {pending.history_tag || "없음"}</p><p>{pending.mode} · {[file?.name,lastFile?.name].filter(Boolean).join(" / ")} · {pending.width}×{pending.height} · {pending.frames}프레임 · 24fps · {pending.steps}스텝 · Turbo {pending.turbo ? "사용" : "미사용"} · 동작 LoRA {motionLoraNames[pending.motion_lora || "none"]}{pending.motion_lora && ` (${pending.motion_lora_weight})`} · 시드 {pending.seed}</p><ReviewPrompt label="최종 프롬프트" text={pending.prompt}/><GenerationReviewActions busy={busy} disabledReason={!generationReady(model) ? "모델 준비 상태를 확인하세요." : ""} onCancel={cancelReview} onConfirm={submit}/></section>}
     </div>
     {embedded && <MiniMaxVideoHistory service={service} job={job} setJob={setJob} revision={revision} setRevision={setRevision} readJob={(id,options)=>readSavedInput(id,true,options)} readResultInput={(id,options)=>readSavedInput(id,false,options)} restore={restoreSavedInput} historyRef={historyRef} resultRef={resultRef} onNotice={setNotice} allowPriority resultLabel="선택한 영상 작업 결과"/>}
   </article>;

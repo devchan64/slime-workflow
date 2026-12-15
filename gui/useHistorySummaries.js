@@ -29,5 +29,6 @@ export function useHistorySummaries(service,page){
       .finally(()=>clearTimeout(timeout));
     return ()=>{active=false;clearTimeout(timeout);controller.abort();};
   },[page,service]);
-  return {summaries,summaryVersion,summaryNotice};
+  function updateHistoryTag(id,tag){setSummaries(previous=>({...previous,[id]:{...previous[id],history_tag:tag}}));}
+  return {summaries,summaryVersion,summaryNotice,updateHistoryTag};
 }

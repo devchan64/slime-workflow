@@ -34,6 +34,8 @@ def load_saved_input(root, job):
     images = [base64.b64encode((directory / name).read_bytes()).decode('ascii') for name in saved['references']]
     fields = ('action', 'prompt', 'width', 'height', 'frames', 'steps', 'seed')
     request = {key: saved[key] for key in fields}
+    if 'history_tag' in saved:
+        request['history_tag']=saved['history_tag']
     if 'motion_repair_weight' in saved:
         request['motion_repair_weight']=saved['motion_repair_weight']
     if 'text_encoder_offload' in saved:
