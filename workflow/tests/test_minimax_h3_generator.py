@@ -21,6 +21,13 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
         self.assertEqual((result['history_tag'],result['tag']),('걷기','minimax-h3-i2v'))
         with self.assertRaises(ValueError): validate_request({**self.request,'history_tag':'bad\nline'})
 
+    def test_landscape_1024x768_accepts_matching_first_frame(self):
+        request={**self.request,'mode':'first','width':1024,'height':768,'frames':73,'images':[png(1024,768)]}
+        result=validate_request(request)
+        self.assertEqual((result['width'],result['height'],result['frames']),(1024,768,73))
+        with self.assertRaises(ValueError):
+            validate_request({**request,'images':[png(768,768)]})
+
     def test_square_1280_short_clip(self):
         request = {**self.request, "mode": "first", "width": 1280, "height": 1280, "frames": 39, "images": [png(1280, 1280)]}
         self.assertEqual(validate_request(request)["frames"], 39)

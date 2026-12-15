@@ -104,7 +104,7 @@ def execute(job,attempt,request,metrics):
       weapon_count+=1
    if weapon_count!=312:raise ValueError(f'Weapon Combat LoRA 대상 수 불일치: {weapon_count}')
   pipe.update_components(transformer=model)
-  write_record_atomically(attempt/'runtime-environment.json',{'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_enabled':request.get('turbo',True),'turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128,'motion_lora':motion,'motion_lora_weight':weight,'motion_lora_targets':weapon_count,'motion_lora_scale_assumption':'alpha equals rank','unsloth_revision':'e9e031d2fabec27d62269623737fbc0ba611862c','offloading':False,'experimental_resolution':True})
+  write_record_atomically(attempt/'runtime-environment.json',{'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_enabled':request.get('turbo',True),'turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128,'motion_lora':motion,'motion_lora_weight':weight,'motion_lora_targets':weapon_count,'motion_lora_scale_assumption':'alpha equals rank','unsloth_revision':'e9e031d2fabec27d62269623737fbc0ba611862c','offloading':False,'experimental_resolution':(request['width'],request['height']) not in ((768,768),(1280,1024),(1024,768))})
   mode=request.get('mode','first')
   def load_reference(index):
    with Image.open(job/f'reference-{index}.png') as im:
