@@ -1,0 +1,54 @@
+const openingSceneOption = {key:"opening",label:"오프닝",kind:"원본",sceneId:"opening"};
+
+export function buildStorySceneOptions(sceneCatalog, searchText) {
+  const searchWords = searchText.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const sceneOptions = [openingSceneOption,...sceneCatalog.map(({sceneId,title,draft,rehearsal})=>{
+    const kind = rehearsal ? "게임 검수본" : draft ? "장면 초안" : "원본";
+    return {key:`${sceneId}:${kind}`,label:[sceneId,title,kind].filter(Boolean).join(" · "),kind,sceneId,draft,rehearsal};
+  })];
+  return sceneOptions.filter(option=>searchWords.every(word=>`${option.sceneId} ${option.label} ${option.kind}`.toLowerCase().includes(word)));
+}
+
+export async function readStoryPreviewResult(previewResponse) {
+  const responseData = await previewResponse.json().catch(()=>{
+    throw new Error(`검수 응답을 읽을 수 없습니다 (HTTP ${previewResponse.status}).`);
+  });
+  if(!previewResponse.ok)throw new Error(responseData?.error||"검수 요청을 처리하지 못했습니다.");
+  if(typeof responseData?.source!=="string"||typeof responseData.header?.sceneId!=="string"||
+    !Array.isArray(responseData.steps)||typeof responseData.view?.status!=="string"){
+    throw new Error("검수 응답에 대본 또는 실행 상태가 없습니다.");
+  }
+  return responseData;
+}
+
+// 명시된 시간이 없을 때만 검수 플레이어와 같은 기본 시간을 표시한다.
+export const STORY_PREVIEW_DEFAULT_DURATION_MS = 500;
+
+export function getStoryPreviewTiming(storyCommand) {
+  const usesPreviewDefault = storyCommand.durationMs == null;
+  const durationMs = storyCommand.durationMs ?? STORY_PREVIEW_DEFAULT_DURATION_MS;
+  return {durationMs, label: `${durationMs} ms${usesPreviewDefault ? " (검수 기본값)" : " (대본 지정)"}`};
+}
+
+export function parseStoryPreviewFacts(factsText) {
+  const parsedFacts = JSON.parse(factsText);
+  if(!parsedFacts || typeof parsedFacts!=="object" || Array.isArray(parsedFacts)) throw new Error("검수 조건은 JSON 객체여야 합니다.");
+  return parsedFacts;
+}
+
+export function findStorySourceLocation(sourceText, stepId, reportedLine, reportedColumn) {
+  const sourceLines=sourceText.split("\n");
+  const lineIndex=reportedLine===undefined
+    ? sourceLines.findIndex(lineText=>/^\s*(?:-\s*)?id:\s*(.+?)\s*(?:\s+#.*)?$/.exec(lineText)?.[1].replace(/^(['"])(.*)\1$/,"$2")===stepId)
+    : reportedLine-1;
+  if(lineIndex<0||lineIndex>=sourceLines.length)return null;
+  const lineOffset=sourceLines.slice(0,lineIndex).reduce((totalLength,lineText)=>totalLength+lineText.length+1,0);
+  const lineLength=sourceLines[lineIndex].length;
+  return {start:lineOffset+(reportedColumn===undefined?0:Math.min(lineLength,Math.max(0,reportedColumn-1))),end:lineOffset+lineLength};
+}
+
+export function findStoryErrorLocation(errorMessage) {
+  const errorPosition=/\bline\s+(\d+)(?:,\s*column\s+(\d+))?/gi;
+  const reportedPosition=[...errorMessage.matchAll(errorPosition)].at(-1);
+  return reportedPosition ? {line:Number(reportedPosition[1]),column:reportedPosition[2]?Number(reportedPosition[2]):undefined} : null;
+}

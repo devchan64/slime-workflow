@@ -1,3 +1,4 @@
+import StoryEditor from "./StoryEditor.jsx";
 import {toolField, toolFieldLabels, matchesToolField} from "./toolFields.mjs";
 import ManagementLookupPage, {lookupPages} from "./ManagementLookupPage.jsx";
 import "./equal-blocks.js";
@@ -1139,6 +1140,7 @@ const pages = {
   ...Object.fromEntries(Object.entries(minimaxProfilePages).map(([name,page]) => ["/management/frame/"+name,page])),
   "/management/frame/minimax-h3-image-generator": MiniMaxH3ImagePage,
   "/management/frame/minimax-h3-building-generator": MiniMaxH3BuildingPage,
+  "/management/frame/story-editor": StoryEditor,
   "/management/frame/minimax-h3-mannequin-generator": MiniMaxH3MannequinPage,
   "/management/frame/wan21-t2v-generator": Wan21T2VPage,
   "/management/frame/wan21-i2v-generator": Wan21I2VPage,

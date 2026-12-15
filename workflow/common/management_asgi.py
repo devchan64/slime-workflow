@@ -866,6 +866,31 @@ def build_management_application(current_handler_class, current_root_path, curre
                 'examples': [{'id': key, 'label': label} for key, label in load_fun_example_catalog().items()]}
 
     @current_root_application.get('/management/assistant/fun-example/{identifier}')
+    @current_root_application.post('/management/assistant/story-preview')
+    async def preview_story_document(request: Request):
+        from workflow.common.story_preview import request_story_preview
+        from workflow.common.management_gateway import parse_management_request_json
+        if request.headers.get('content-type', '').split(';')[0] != 'application/json':
+            return JSONResponse({'error': 'JSON 요청이 필요합니다.'}, status_code=415)
+        current_request_data = bytearray()
+        async for current_request_chunk in request.stream():
+            if len(current_request_data) + len(current_request_chunk) > 500000:
+                return JSONResponse({'error': '검수 요청은 500KB 이하여야 합니다.'}, status_code=413)
+            current_request_data.extend(current_request_chunk)
+        try:
+            current_request_payload = parse_management_request_json(current_request_data.decode('utf-8'))
+            return await asyncio.to_thread(request_story_preview, payload=current_request_payload)
+        except (ValueError, RuntimeError, OSError) as current_request_error:
+            return JSONResponse({'error': str(current_request_error)}, status_code=422)
+
+    @current_root_application.get('/management/assistant/story-image/{asset}')
+    def preview_story_illustration(asset: str):
+        from workflow.common.story_preview import request_story_preview
+        try:
+            return Response(request_story_preview(asset=asset), media_type='image/webp', headers={'Cache-Control': 'private, max-age=300'})
+        except (ValueError, RuntimeError, OSError):
+            return Response(status_code=404)
+
     def fun_example(identifier: str):
         from generators.wan_fun.page.examples import load_fun_example_catalog, read_fun_example_request
         if identifier not in load_fun_example_catalog():
@@ -1414,6 +1439,8 @@ def build_management_application(current_handler_class, current_root_path, curre
     @current_root_application.get('/management/assistant/model-downloads/{service}')
     def model_download_progress(service: str):
         from workflow.common.management_client import execute_remote_management_command
+    @current_root_application.get('/management/frame/story-editor')
+    @current_root_application.get('/management/frame/story-editor/')
         from workflow.common.model_download_progress import MODEL_DOWNLOAD_PREFIXES, format_model_download_status
         if service not in MODEL_DOWNLOAD_PREFIXES:
             return Response(status_code=404)
@@ -1448,7 +1475,7 @@ def build_management_application(current_handler_class, current_root_path, curre
 
     @current_root_application.get('/management/assistant/{asset}')
     def assistant_asset(asset: str):
-        files = {'app.js': 'dist/app.js', 'app.js.LEGAL.txt': 'dist/app.js.LEGAL.txt', 'style.css': 'style.css'}
+        files = {'app.js': 'dist/app.js', 'app.css': 'dist/app.css', 'app.js.LEGAL.txt': 'dist/app.js.LEGAL.txt', 'style.css': 'style.css'}
         if asset not in files:
             return Response(status_code=404)
         return FileResponse(assistant_root / files[asset], headers={'Cache-Control': 'no-cache'})
