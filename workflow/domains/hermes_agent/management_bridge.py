@@ -11,7 +11,7 @@ HERMES_OBSERVER_MAX_REQUEST = 80000
 HERMES_OBSERVER_MAX_RESPONSE = 262144
 
 
-def handle_hermes_observer_connection(current_client_socket, session_id=None):
+def handle_hermes_observer_connection(current_client_socket, session_id=None, image_context=None):
     """고정된 단일 요청만 처리하며 다른 명령과 임의 입력은 거절한다."""
     with current_client_socket:
         current_client_socket.settimeout(2)
@@ -22,8 +22,28 @@ def handle_hermes_observer_connection(current_client_socket, session_id=None):
                 if not current_next_bytes:
                     break
                 current_request_bytes += current_next_bytes
-            if len(current_request_bytes)>HERMES_OBSERVER_MAX_REQUEST or (len(current_request_bytes)>1024 and not current_request_bytes.startswith(b'translation-evidence ') and not (current_request_bytes.startswith(b'map-database-receipt ') and len(current_request_bytes)<=4096) and not (current_request_bytes.startswith(b'agent-hub-send ') and len(current_request_bytes)<=32000)):
+            if len(current_request_bytes)>HERMES_OBSERVER_MAX_REQUEST or (len(current_request_bytes)>1024 and not current_request_bytes.startswith(b'translation-evidence ') and not (current_request_bytes.startswith(b'openai-image ') and len(current_request_bytes)<=16000) and not (current_request_bytes.startswith(b'map-database-receipt ') and len(current_request_bytes)<=4096) and not (current_request_bytes.startswith(b'agent-hub-send ') and len(current_request_bytes)<=32000)):
                 current_response_record={'error':'지원하지 않는 조회 요청'}
+            elif current_request_bytes.startswith(b'openai-image ') and current_request_bytes.endswith(b'\n') and current_request_bytes.count(b'\n') == 1:
+                try:
+                    from workflow.domains.hermes_agent.openai_image import generate_image
+                    if not image_context:
+                        raise ValueError('이미지 생성 요청 권한 없음')
+                    current_image_request=json.loads(current_request_bytes[len(b'openai-image '):-1].decode('utf-8'))
+                    current_response_record=generate_image(image_context[0], image_context[1], current_image_request, workspace=image_context[2], user_prompt=image_context[3])
+                except ValueError as error:
+                    missing_reference = '지정한 참조 PNG를 찾을 수 없습니다. 작업 공간 또는 slime-workflow 기준 경로를 확인하세요.'
+                    current_response_record={'error':missing_reference if str(error) == missing_reference else 'OpenAI 이미지 요청 실패: 입력과 요청 권한을 확인하세요.'}
+                except (OSError, RuntimeError, TypeError, KeyError, UnicodeDecodeError):
+                    current_response_record={'error':'OpenAI 이미지 요청 실패: 입력과 요청 권한을 확인하세요.'}
+            elif current_request_bytes.startswith(b'openai-image-status ') and current_request_bytes.endswith(b'\n') and current_request_bytes.count(b'\n') == 1:
+                try:
+                    from workflow.domains.hermes_agent.openai_image import session_image_status
+                    from workflow.domains.hermes_agent.service import HERMES_JOB_DIRECTORY
+                    job_id=current_request_bytes[len(b'openai-image-status '):-1].decode('ascii')
+                    current_response_record=session_image_status(job_id, session_id, HERMES_JOB_DIRECTORY)
+                except (OSError, ValueError, TypeError, KeyError, UnicodeDecodeError):
+                    current_response_record={'error':'OpenAI 이미지 상태 조회 실패: 작업과 세션을 확인하세요.'}
             elif current_request_bytes == HERMES_OBSERVER_REQUEST:
                 current_response_record = read_hermes_management_snapshot()
             elif current_request_bytes == b'sprite-pending-status\n':
@@ -184,13 +204,20 @@ def handle_hermes_observer_connection(current_client_socket, session_id=None):
                 from workflow.common.management_environment import DEFAULT_GATEWAY_ADDRESS, validate_gateway_address
                 from workflow.common.management_gateway import execute_management_command
                 import os
+                lookup_command_bytes = current_request_bytes.split(b' ', 1)[0]
                 try:
                     lookup_command_bytes, lookup_payload_bytes = current_request_bytes.split(b' ', 1)
                     scene_lookup_request = parse_management_request_json(lookup_payload_bytes.decode())
                     current_gateway_address = validate_gateway_address(os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL', DEFAULT_GATEWAY_ADDRESS))
                     current_response_record = execute_management_command('hermes-agent', 'hermes-' + lookup_command_bytes.decode(), scene_lookup_request, current_gateway_address)
-                except (OSError, RuntimeError, ValueError, TypeError, KeyError):
-                    current_response_record = {'error': '장면 조회 실패: 현행 장면 ID와 작가 서비스 상태를 확인하세요.'}
+                except (OSError, RuntimeError, ValueError, TypeError, KeyError) as error:
+                    if '설정된 문서 폴더가 없거나 접근할 수 없습니다' in str(error):
+                        message = '작가 문서 폴더에 접근할 수 없습니다. 작업 공간 설정을 확인하세요.'
+                    else:
+                        message = {'story-scene':'장면 조회 실패: 현행 장면 ID와 작가 서비스 상태를 확인하세요.',
+                                   'design-references':'설계 참조 조회 실패: 규칙 ID와 작가 문서 연결을 확인하세요.',
+                                   'relation-list':'문서 관계 조회 실패: 작가 문서 연결을 확인하세요.'}.get(lookup_command_bytes.decode('ascii', errors='ignore'), '문서 조회 실패: 작가 문서 연결을 확인하세요.')
+                    current_response_record = {'error': message}
             elif current_request_bytes.startswith(b'writer-job-material ') and current_request_bytes.endswith(b'\n') and current_request_bytes.count(b'\n')==1:
                 try:
                     from workflow.common.management_gateway import parse_management_request_json
@@ -404,11 +431,11 @@ def handle_hermes_observer_connection(current_client_socket, session_id=None):
             return
 
 
-def serve_hermes_observer_connections(current_listener_socket, session_id=None):
+def serve_hermes_observer_connections(current_listener_socket, session_id=None, image_context=None):
     """작업 수명 동안 연결을 순차 처리하며 소켓이 닫히면 종료한다."""
     while True:
         try:
             current_client_socket, _ = current_listener_socket.accept()
         except OSError:
             return
-        handle_hermes_observer_connection(current_client_socket, session_id)
+        handle_hermes_observer_connection(current_client_socket, session_id, image_context)

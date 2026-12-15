@@ -8,7 +8,16 @@ HERMES_OBSERVER_MAX_RESPONSE = 262144
 
 def read_sandbox_management_status(current_request_kind='gpu-queue', current_service_name=None):
     """고정 소켓과 고정 요청만 사용한다."""
-    if current_request_kind == 'agent-hub-send':
+    if current_request_kind == 'openai-image-status':
+        import re
+        if not isinstance(current_service_name, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}', current_service_name):
+            raise ValueError('이미지 작업 ID 형식 오류')
+        current_request_kind += ' ' + current_service_name
+    elif current_request_kind == 'openai-image':
+        if not isinstance(current_service_name, str) or len(current_service_name.encode('utf-8')) > 15000 or '\n' in current_service_name:
+            raise ValueError('이미지 요청 입력 형식 오류')
+        current_request_kind += ' ' + current_service_name
+    elif current_request_kind == 'agent-hub-send':
         if not isinstance(current_service_name, str) or len(current_service_name.encode('utf-8')) > 31000 or '\n' in current_service_name:
             raise ValueError('협업 메시지 입력 형식 오류')
         current_request_kind += ' ' + current_service_name
@@ -51,7 +60,7 @@ def read_sandbox_management_status(current_request_kind='gpu-queue', current_ser
     elif current_request_kind not in ('gpu-queue', 'agent-hub-read', 'minimax-forms', 'model-inventory', 'model-download-status', 'model-backup-models', 'model-backup-history', 'service-registration', 'capabilities', 'world-map', 'content-database-status', 'kimodo-build-status', 'writer-index-status', 'sprite-pending-status') or current_service_name is not None:
         raise ValueError('지원하지 않는 관리 조회')
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as current_client_socket:
-        current_client_socket.settimeout(30)
+        current_client_socket.settimeout(270 if current_request_kind.startswith('openai-image ') else 30)
         current_client_socket.connect('/control/management-status.sock')
         current_client_socket.sendall((current_request_kind + '\n').encode('utf-8'))
         current_response_bytes = b''
@@ -76,13 +85,17 @@ def read_sandbox_management_status(current_request_kind='gpu-queue', current_ser
             current_allowed_errors += ('오디오 원본 상태 조회 실패: 서비스와 작업 ID를 확인하세요.',)
             current_allowed_errors += ('영상 원본 상태 조회 실패: 서비스와 작업 ID를 확인하세요.', 'FLUX 원본 상태 조회 실패: 서비스와 작업 ID를 확인하세요.', '이미지 원본 상태 조회 실패: 서비스와 작업 ID를 확인하세요.', '캐릭터 원본 상태 조회 실패: 작업 ID를 확인하세요.')
             current_allowed_errors += ('과거 앵커 이력 조회 실패: 대상과 페이지를 확인하세요.',)
+            current_allowed_errors += ('OpenAI 이미지 요청 실패: 입력과 요청 권한을 확인하세요.',)
+            current_allowed_errors += ('지정한 참조 PNG를 찾을 수 없습니다. 작업 공간 또는 slime-workflow 기준 경로를 확인하세요.',)
+            current_allowed_errors += ('OpenAI 이미지 상태 조회 실패: 작업과 세션을 확인하세요.',)
+            current_allowed_errors += ('작가 문서 폴더에 접근할 수 없습니다. 작업 공간 설정을 확인하세요.', '장면 조회 실패: 현행 장면 ID와 작가 서비스 상태를 확인하세요.', '설계 참조 조회 실패: 규칙 ID와 작가 문서 연결을 확인하세요.', '문서 관계 조회 실패: 작가 문서 연결을 확인하세요.', '문서 조회 실패: 작가 문서 연결을 확인하세요.')
             current_error_message = current_response_record['error']
             raise ValueError(current_error_message if current_error_message in current_allowed_errors else '관리 상태 조회가 거절됐습니다.')
         return current_response_record
 
 
 if __name__ == '__main__':
-    if not (len(sys.argv) == 1 or (len(sys.argv) == 2 and sys.argv[1] in ('agent-hub-read', 'minimax-forms', 'model-inventory', 'model-download-status', 'model-backup-models', 'model-backup-history', 'service-registration', 'capabilities', 'world-map', 'content-database-status', 'kimodo-build-status', 'writer-index-status', 'sprite-pending-status')) or (len(sys.argv) == 3 and sys.argv[1] in ('agent-hub-send', 'model-backup-compare', 'model-readiness', 'legacy-anchor-history', 'expression-catalog', 'billboard-catalog', 'building-catalog', 'field-region', 'city-map', 'city-source', 'kimodo-resume-preview', 'flux-resume-preview', 'video-resume-preview', 'cleanup-preview', 'world-map', 'effect-catalog', 'effect-detail', 'sprite-catalog', 'sprite-detail', 'capabilities', 'service-registration', 'source-history', 'audio-source-status', 'video-source-status', 'flux-source-status', 'image-source-status', 'character-source-status', 'reservation-inspect', 'capture-status', 'writer-search-paths', 'writer-job-search-paths', 'writer-job-review', 'design-references', 'relation-list', 'story-scene', 'writer-job-material', 'map-database-receipt', 'capture-map-check', 'translation-evidence'))):
+    if not (len(sys.argv) == 1 or (len(sys.argv) == 2 and sys.argv[1] in ('agent-hub-read', 'minimax-forms', 'model-inventory', 'model-download-status', 'model-backup-models', 'model-backup-history', 'service-registration', 'capabilities', 'world-map', 'content-database-status', 'kimodo-build-status', 'writer-index-status', 'sprite-pending-status')) or (len(sys.argv) == 3 and sys.argv[1] in ('openai-image', 'openai-image-status', 'agent-hub-send', 'model-backup-compare', 'model-readiness', 'legacy-anchor-history', 'expression-catalog', 'billboard-catalog', 'building-catalog', 'field-region', 'city-map', 'city-source', 'kimodo-resume-preview', 'flux-resume-preview', 'video-resume-preview', 'cleanup-preview', 'world-map', 'effect-catalog', 'effect-detail', 'sprite-catalog', 'sprite-detail', 'capabilities', 'service-registration', 'source-history', 'audio-source-status', 'video-source-status', 'flux-source-status', 'image-source-status', 'character-source-status', 'reservation-inspect', 'capture-status', 'writer-search-paths', 'writer-job-search-paths', 'writer-job-review', 'design-references', 'relation-list', 'story-scene', 'writer-job-material', 'map-database-receipt', 'capture-map-check', 'translation-evidence'))):
         sys.exit('지원하지 않는 관리 조회입니다.')
     try:
         print(json.dumps(read_sandbox_management_status(sys.argv[1] if len(sys.argv) > 1 else 'gpu-queue', sys.argv[2] if len(sys.argv) == 3 else None), ensure_ascii=False))

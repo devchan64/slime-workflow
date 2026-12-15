@@ -81,9 +81,11 @@ import WriterResult from "./WriterResult.jsx";
 import QueuePanel from "./QueuePanel.jsx";
 import UnifiedQueueOverview from "./UnifiedQueueOverview.jsx";
 import JobIdentifier from "./JobIdentifier.jsx";
+import GalleryIconButton from "./GalleryIconButton.jsx";
 
 import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
 import Markdown from "react-markdown";
+import linkHermesImages from "./linkHermesImages.mjs";
 import remarkGfm from "remark-gfm";
 import MarkdownTable from "./MarkdownTable.jsx";
 import {createRoot} from "react-dom/client";
@@ -105,6 +107,7 @@ function messagesFrom(view) {
   const start = (view.message_count ?? records.length) - (view.offset || 0) - records.length;
   return records.flatMap((m,index) => {
     const job = m.job || {}, key=m.id || m.request_id || (view.id + "-" + (start + index));
+    if(m.queue_cancelled)return [{id:key,role:"user",content:m.text,metadata:{custom:{queueCancelled:true}}}];
     if(m.result_notice){
       const progress=m.report_progress;
       const phase={writing:"작성 중",completed:"작성 완료 · 대화 전달 완료",failed:"작성 실패"};
@@ -154,6 +157,7 @@ function messagesFrom(view) {
     return [{id:key+"-user",role:"user",content:m.text},
       {id:key+"-answer",role:"assistant",content:showAnswer ? (suggestion ? "작업 결과 조회가 필요합니다." : displayAnswer) : "",metadata:{custom:{
         videoSuggestion:suggestion,questionForm,
+        failureSummary:typeof job.failure_summary==="string" ? job.failure_summary : "",
         status:job.status?.status || "접수 확인 중",kimodoRequest:/kimodo|키모도|김도/i.test(m.text || ""),queueMessage:job.status?.status==="queued" && typeof job.status.message==="string" ? job.status.message : "",session:view.id,job:m.job_id,sessionSnapshot:view.snapshot,sessionOffset:view.offset || 0,kimodoProposal,captureProposal,generationProposal,fluxProposal,buildingProposal,billboardProposal,spriteProposal,effectProposal,cityProposal,fieldProposal,activity,table}}}];
   });
 }
@@ -405,6 +409,10 @@ function markChatThumbnails() {
     const seen = new Set();
     function visit(node) {
       const href = node.properties?.href;
+      if (node.tagName === "a" && /^\/management\/assistant\/hermes-image\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(href) && !seen.has(href)) {
+        node.data = {...node.data, hermesImage: true};
+        seen.add(href);
+      }
       if (node.tagName === "a" && (fluxResultImagePath.test(href) || /^\/minimax-h3-image\/jobs\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}\/result\.png$/.test(href)) && !seen.has(href)) {
         node.data = {...node.data, thumbnail: true};
         seen.add(href);
@@ -421,6 +429,16 @@ function markChatThumbnails() {
 function ChatResultLink({href, children, node}) {
   const [failedSource, setFailedSource] = useState("");
   if (!href) return <>{children}</>;
+  if (node.data?.hermesImage) {
+    const jobId=href.slice(href.lastIndexOf('/')+1);
+    return <span className="chat-image-result" role="group" aria-label="OpenAI 생성 이미지">
+      {failedSource===href ? <span role="status">이미지 미리보기를 불러오지 못했습니다.</span> : <img className="chat-result-thumbnail" src={href} alt="생성 이미지 미리보기" loading="lazy" onError={()=>setFailedSource(href)}/>}
+      <span className="chat-image-result-actions">
+        <GalleryIconButton icon="open" label="생성 이미지 새 탭에서 열기" onClick={()=>window.open(href,"_blank","noopener,noreferrer")}/>
+        <GalleryIconButton icon="download" label="생성 이미지 PNG 저장" onClick={()=>{const link=document.createElement("a");link.href=href;link.download=`openai-image-${jobId}.png`;link.click();}}/>
+      </span>
+    </span>;
+  }
   const preview = node.data?.thumbnail && failedSource !== href;
   return <>{node.data?.video && failedSource !== href && <video controls playsInline preload="metadata" aria-label="생성 결과 영상" style={{display:"block",width:"min(100%, 640px)",marginBottom:"0.5rem"}} src={href} onError={()=>setFailedSource(href)}/>}
     <a href={href} target="_blank" rel="noopener noreferrer">
@@ -450,7 +468,7 @@ function linkMiniMaxImageJobs() {
 function AssistantText({text}){
   const actions=React.useContext(ProposalActions);
   const marker=/(?:^|\n)접수폼 열기 · ([a-f0-9]{32})\s*$/.exec(text);
-  return <div className="assistant-markdown"><Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[linkMiniMaxImageJobs,markChatThumbnails]} skipHtml components={{
+  return <div className="assistant-markdown"><Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[linkMiniMaxImageJobs,linkHermesImages,markChatThumbnails]} skipHtml components={{
     a:ChatResultLink,
     table:MarkdownTable,
     img:({alt})=><span>{alt || "이미지"}</span>,
@@ -503,10 +521,24 @@ function ActivityEvents({entries,truncated,running=false,job,session}){
 function ObservationStatus({observation}){
   if(!observation)return null;
   const formatted=value=>{if(!value)return '기록 없음';const date=new Date(value);return Number.isNaN(date.getTime())?'확인 불가':date.toLocaleString('ko-KR');};
-  const executor={verified:'실행기 확인됨',unknown:'실행기 확인 불가',not_running:'실행 종료'}[observation.executor] || '실행기 확인 불가';
-  const model={ready:'준비됨',running:'준비 중',queued:'대기 중',released:'해제됨',unknown:'확인 불가'}[observation.model?.state] || '확인 불가';
+  const executorStatusLabel={verified:'확인됨',not_running:'종료됨'}[observation.executor] || '미확인';
+  const residentModelStatusLabel={ready:'준비됨',running:'준비 중',queued:'대기 중',released:'해제됨'}[observation.model?.state];
+  const usesOpenAIProvider=observation.provider==='openai';
+  const modelSummaryLabel=usesOpenAIProvider ? '모델 제공자: OpenAI API' : residentModelStatusLabel ? '상주 모델 상태: '+residentModelStatusLabel : '';
   const request=observation.request, tokens=observation.model?.tokens;
-  return <div className="hermes-observation"><p role="status">{executor} · {request ? (request.active>0?'모델 연결 중':'모델 연결 없음') : '모델 연결 확인 불가'} · {observation.provider==='openai' ? 'OpenAI API' : '상주 모델 '+model}</p>{tokens?.input && <p>입력 · {tokens.input.tokens.toLocaleString()}토큰 · {Math.round(tokens.input.tokens_per_second)}토큰/초 · {Math.round(tokens.input.fraction*100)}% (최근 기록)</p>}{tokens?.output_sample && <p>출력 · {tokens.output_sample.tokens.toLocaleString()}토큰 · {tokens.output_sample.tokens_per_second.toFixed(1)}토큰/초 (최근 3초 · 상주 모델)</p>}<details><summary>상태 상세</summary><div className="hermes-observation-detail"><p>마지막 도구 활동 · {formatted(observation.last_event_at)}</p><p>이 작업의 마지막 응답 수신 · {formatted(request?.last_response_at)}<br/><small>모델 연결 상태만으로 추론 진행 여부를 확인할 수 없습니다.</small></p>{observation.provider!=='openai' && <p>상주 모델 로그 갱신 · {formatted(observation.model?.last_log_at)} <small>(상주 모델 전체 신호)</small></p>}{tokens?.output_completed && <p>최근 완료 응답 · {tokens.output_completed.tokens.toLocaleString()}토큰 · {tokens.output_completed.tokens_per_second.toFixed(1)}토큰/초</p>}</div></details></div>;
+  const requestObservationLabel=request ? (request.active>0 ? '진행 중인 요청 '+request.active+'건' : '진행 중인 요청 없음') : '관측 기록 없음';
+  return <div className="hermes-observation">
+    <p role="status">{modelSummaryLabel && <>{modelSummaryLabel} · </>}작업 실행기: {executorStatusLabel}</p>
+    {tokens?.input && <p>입력 · {tokens.input.tokens.toLocaleString()}토큰 · {Math.round(tokens.input.tokens_per_second)}토큰/초 · {Math.round(tokens.input.fraction*100)}% (최근 기록)</p>}
+    {tokens?.output_sample && <p>출력 · {tokens.output_sample.tokens.toLocaleString()}토큰 · {tokens.output_sample.tokens_per_second.toFixed(1)}토큰/초 (최근 3초 · 상주 모델)</p>}
+    <details><summary>상태 상세</summary><div className="hermes-observation-detail">
+      <p>마지막 도구 활동 · {formatted(observation.last_event_at)}</p>
+      <p>이 작업의 모델 요청: {requestObservationLabel}<br/><small>요청 기록으로 API 연결 상태나 모델의 추론 진행 여부를 판단할 수 없습니다.</small></p>
+      <p>이 작업의 마지막 응답 수신 · {formatted(request?.last_response_at)}</p>
+      {!usesOpenAIProvider && <p>상주 모델 로그 갱신 · {formatted(observation.model?.last_log_at)} <small>(상주 모델 전체 신호)</small></p>}
+      {tokens?.output_completed && <p>최근 완료 응답 · {tokens.output_completed.tokens.toLocaleString()}토큰 · {tokens.output_completed.tokens_per_second.toFixed(1)}토큰/초</p>}
+    </div></details>
+  </div>;
 }
 function ActivitySection({activity,running=false,job,session}){
   const [open,setOpen]=useState(false);
@@ -545,13 +577,22 @@ function Message() {
   const path=paths[meta.activity?.source_history_page?.service];
   const table=meta.table && meta.activity?.source_history_page ? {...meta.table,rows:meta.table.rows.map(([job,...cells])=>[
     <><JobIdentifier id={job} compact/>{path && <a href={path+"?"+new URLSearchParams({job,session:meta.session})}>작업 열기</a>}</>,...cells])} : meta.table;
+  if(message.role==="user" && meta.queueCancelled)return <MessagePrimitive.Root className="message user conversation-cancelled-message">
+    <details>
+      <summary>취소된 대기 지시</summary>
+      <div className="conversation-cancelled-content"><MessagePrimitive.Parts/>
+        {copyText.trim() && <CopyTextButton value={copyText} label="취소된 대기 지시 복사" buttonLabel="메시지 복사"/>}
+      </div>
+    </details>
+  </MessagePrimitive.Root>;
   return <MessagePrimitive.Root data-form-id={meta.formId || undefined} data-job-id={meta.job || undefined} tabIndex={meta.formId || meta.job ? -1 : undefined} className={"message "+message.role+(meta.formId?" message-form":"")}>
     <b>{meta.formId?"생성 작업":message.role==="user"?"나":"헤르메스"}</b>
     {meta.status==="failed" ? <section className="assistant-failure" aria-label="헤르메스 작업 실패">
       <strong>헤르메스 작업 실패</strong>
-      <p>요청을 완료하지 못했습니다. {meta.job && "작업 상세에서 원인을 확인하세요. "}생성 요청이었다면 다시 접수하기 전에 작업·대기열과 생성 이력을 확인하세요.</p>
+      <p role="status">{meta.failureSummary || "실패 원인을 확인할 수 없습니다."}</p>
+      <p>생성 요청이었다면 다시 접수하기 전에 작업·대기열과 생성 이력을 확인하세요.</p>
       <div className="assistant-failure-actions"><button type="button" onClick={actions.openQueue}>작업·대기열 확인</button>{meta.kimodoRequest && <button type="button" onClick={()=>actions.openStep()}>Kimodo 생성기 열기</button>}{meta.job && <a href={jobLink(meta.job,meta.session)}>오류 상세 확인</a>}</div>
-      {copyText.trim() && <details><summary>헤르메스 응답 원문</summary><MessagePrimitive.Parts components={{Text:AssistantText}}/><CopyTextButton value={copyText} label="헤르메스 응답 원문 복사" buttonLabel="원문 복사"/></details>}
+      {copyText.trim() && <div className="assistant-failure-response"><strong>실패 전에 저장된 응답</strong><MessagePrimitive.Parts components={{Text:AssistantText}}/><CopyTextButton value={copyText} label="헤르메스 응답 원문 복사" buttonLabel="원문 복사"/></div>}
     </section> : <MessagePrimitive.Parts components={message.role==="assistant" ? {Text:AssistantText} : undefined}/>}
     {message.role==="assistant" && ["cancelled","canceled"].includes(meta.status) && !message.content?.some(part=>part.type==="text" && part.text?.trim()) && <p className="assistant-cancelled" role="status">이 요청은 취소되었습니다.</p>}
     {meta.formId && <ConversationVideoForm key={meta.session+":"+meta.formId} session={meta.session} formId={meta.formId}/>}
@@ -609,7 +650,7 @@ function Conversation({view,historyPage,changeHistory,refreshPending}) {
     {view.next_offset != null && <nav className="conversation-history-nav" aria-label="이전 대화 페이지"><button type="button" onClick={()=>changeHistory({offset:view.next_offset,snapshot:view.snapshot})}>이전 메시지 보기</button><span>이전 메시지 {Math.max(0,(view.message_count || 0)-(view.offset || 0)-(view.messages || []).length)}건</span></nav>}
     <ThreadPrimitive.Empty><h2 className="conversation-empty-title">무엇을 도와드릴까요?</h2></ThreadPrimitive.Empty>
     <ThreadPrimitive.Messages components={{Message}}/>
-    {!historyPage && <ConversationPending items={view.chat_queue} session={view.id} refresh={refreshPending}/>}
+    {!historyPage && <ConversationPending items={view.chat_queue} session={view.id} refresh={refreshPending} focusConversation={()=>viewport.current?.focus({preventScroll:true})}/>}
     {historyPage && <nav className="conversation-history-nav" aria-label="이후 대화 페이지">
       {historyPage.offset>CONVERSATION_PAGE_SIZE && <button type="button" onClick={()=>changeHistory({offset:Math.max(0,historyPage.offset-CONVERSATION_PAGE_SIZE),snapshot:historyPage.snapshot})}>다음 메시지 보기</button>}
       <button type="button" onClick={event=>{returningLatest.current=event.currentTarget;changeHistory(null);}}>최신 대화로 돌아가기</button>

@@ -11,6 +11,32 @@ from workflow.domains.hermes_agent import runtime_integrity as hermes_runtime_mo
 
 
 class HermesWorkerTests(unittest.TestCase):
+    def test_field_eagle_eye_guidance_uses_openai_and_retires_flux(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            job=Path(temporary)
+            workspace=Path(__file__).resolve().parents[2]
+            hermes_worker_module.prepare_task_guidance(job, workspace, {'prompt':'갈대 여울 필드 이글아이뷰를 그려줘', 'image_selection_version':1, 'minimax_preferred':True})
+            self.assertIn('/control/task-guides/openai_image.txt', (job/'query.txt').read_text())
+            self.assertIn('openai-image', (job/'task-guides/openai_image.txt').read_text())
+            image_guide=(job/'task-guides/flux.txt').read_text()
+            self.assertIn('FLUX 신규 생성·재개는 폐기', image_guide)
+            self.assertNotIn('flux-character', image_guide)
+
+    def test_document_bridge_preserves_actionable_missing_root_error(self):
+        import socket
+        import threading
+        from workflow.domains.hermes_agent import management_bridge
+        for name in ('design-references', 'story-scene', 'relation-list'):
+            with self.subTest(name=name):
+                client, server = socket.socketpair()
+                with client, patch('workflow.common.management_gateway.execute_management_command', side_effect=ValueError('설정된 문서 폴더가 없거나 접근할 수 없습니다. 작업 공간 설정을 확인하세요.')):
+                    thread=threading.Thread(target=management_bridge.handle_hermes_observer_connection,args=(server,))
+                    thread.start()
+                    client.sendall((name+' {}\n').encode())
+                    result=json.loads(client.makefile('rb').readline())
+                    thread.join(timeout=3)
+                self.assertEqual(result, {'error':'작가 문서 폴더에 접근할 수 없습니다. 작업 공간 설정을 확인하세요.'})
+
     def test_control_scripts_remain_fixed_when_source_changes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

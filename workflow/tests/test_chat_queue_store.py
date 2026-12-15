@@ -213,3 +213,35 @@ class ChatQueueStoreTests(unittest.TestCase):
                 self.assertTrue(manager.execute_hermes_command('hermes-session-submit', payload)['duplicate'])
                 cancelled = manager.execute_hermes_command('hermes-chat-queue-update', {'session_id':session,'request_id':'queued_001','revision':2,'cancel':True})
                 self.assertEqual(cancelled['state'],'cancelled')
+
+    def test_session_timeline_keeps_cancelled_prompt_at_its_original_position(self):
+        from workflow.domains.hermes_agent.service import HermesServiceManager
+        with tempfile.TemporaryDirectory() as directory:
+            storage_root = Path(directory)
+            session_store = HermesSessionStore(storage_root/'sessions')
+            session_identifier = 'c'*32
+            session_store.create_session_record(session_identifier)
+            session_store.append_session_request(session_identifier, 'request_before', '이전 대화')
+            enqueue(session_store, session_identifier, 'request_cancel', '취소할 지시')
+            session_store.append_session_request(session_identifier, 'request_after', '이후 대화')
+            enqueue(session_store, session_identifier, 'request_pending', '다른 대기 지시')
+            service_manager = HermesServiceManager(storage_root/'jobs', storage_root/'sessions')
+            session_payload = {'session_id':session_identifier}
+            previous_view = service_manager.execute_hermes_command('hermes-session-view', session_payload)
+            service_manager.execute_hermes_command('hermes-chat-queue-update', {
+                **session_payload,'request_id':'request_cancel','revision':1,'prompt':'수정된 취소 지시'})
+            service_manager.execute_hermes_command('hermes-chat-queue-update', {
+                **session_payload,'request_id':'request_cancel','revision':2,'cancel':True})
+            latest_view = service_manager.execute_hermes_command('hermes-session-view', {**session_payload,'limit':1})
+            self.assertEqual(latest_view['messages'][0]['text'], '이후 대화')
+            self.assertEqual(latest_view['message_count'], 3)
+            self.assertEqual([item['request_id'] for item in latest_view['chat_queue']], ['request_pending'])
+            page_payload = {**session_payload,'offset':latest_view['next_offset'],'snapshot':latest_view['snapshot']}
+            with self.assertRaisesRegex(ValueError, '이력이 변경'):
+                service_manager.execute_hermes_command('hermes-session-view', {**page_payload,'snapshot':previous_view['snapshot']})
+            history_view = service_manager.execute_hermes_command('hermes-session-view', page_payload)
+            self.assertEqual([item['text'] for item in history_view['messages']], ['이전 대화', '수정된 취소 지시'])
+            self.assertTrue(history_view['messages'][1]['queue_cancelled'])
+            self.assertEqual(history_view['messages'][1]['id'], 'queue-cancelled-request_cancel')
+            self.assertEqual(session_store.read_session_record(session_identifier)['messages'][1]['text'], '이후 대화')
+            self.assertEqual(len(session_store.read_session_record(session_identifier)['messages']), 2)

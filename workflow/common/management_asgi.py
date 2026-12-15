@@ -80,6 +80,25 @@ def build_management_application(current_handler_class, current_root_path, curre
     os.environ['SLIME_MANAGEMENT_MENU_SOURCE'] = str(current_source_path)
     current_root_application = FastAPI()
 
+    @current_root_application.get('/management/assistant/hermes-image/{job}')
+    def hermes_openai_image(job: str):
+        from fastapi import HTTPException
+        from starlette.responses import FileResponse
+        from workflow.domains.hermes_agent.openai_image import JOB_PATTERN, image_status
+        from workflow.domains.hermes_agent.service import HERMES_JOB_DIRECTORY
+        if not JOB_PATTERN.fullmatch(job) or HERMES_JOB_DIRECTORY.is_symlink():
+            raise HTTPException(404, '이미지를 찾을 수 없습니다.')
+        directory = HERMES_JOB_DIRECTORY / job
+        if directory.is_symlink() or not directory.is_dir():
+            raise HTTPException(404, '이미지를 찾을 수 없습니다.')
+        try:
+            result = image_status(directory)
+        except (OSError, ValueError, TypeError):
+            raise HTTPException(404, '이미지를 찾을 수 없습니다.') from None
+        if not result['image']:
+            raise HTTPException(404, '완료된 이미지가 없습니다.')
+        return FileResponse(directory / 'openai-image.png', media_type='image/png', headers={'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff'})
+
     @current_root_application.get('/management/minimax-policy')
     def minimax_policy():
         from workflow.common.minimax_policy import read_minimax_preference

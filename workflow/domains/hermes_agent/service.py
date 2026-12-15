@@ -22,6 +22,7 @@ from workflow.common.generation_records import write_record_atomically
 from workflow.common.gpu_job_queue import launch_gpu_process, cancel_gpu_generation
 from workflow.common.management_transport import validate_management_http_request, send_management_json_response
 from workflow.common.hermes_model_download import inspect_hermes_model_files
+from workflow.domains.hermes_agent.failure_observer import summarize_conversation_failure
 from workflow.domains.hermes_agent.runtime_integrity import verify_hermes_runtime_integrity
 from workflow.domains.hermes_agent.verification import validate_hermes_verification_modules
 
@@ -742,22 +743,28 @@ class HermesServiceManager:
         current_limit_value=hermes_payload_record.get('limit',20)
         if type(current_limit_value) is not int or not 1 <= current_limit_value <= 20:
             raise ValueError('세션 이력 페이지 크기는 1~20이어야 합니다.')
-        current_snapshot_value=hashlib.sha256(json.dumps(hermes_session_record['messages'],sort_keys=True,ensure_ascii=False,separators=(',',':')).encode('utf-8')).hexdigest()
-        if type(current_offset_value) is not int or current_offset_value<0 or current_offset_value>len(hermes_session_record['messages']):
+        from .chat_queue_store import merge_cancelled_chat_requests
+        if any(not isinstance(item,dict) or (item.get('job_id') is not None and not isinstance(item.get('job_id'),str)) for item in hermes_session_record['messages']):
+            raise ValueError('세션 작업 연결 형식 오류')
+        timeline_message_records = merge_cancelled_chat_requests(hermes_session_record)
+        current_snapshot_value=hashlib.sha256(json.dumps(timeline_message_records,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode('utf-8')).hexdigest()
+        if type(current_offset_value) is not int or current_offset_value<0 or current_offset_value>len(timeline_message_records):
             raise ValueError('세션 이력 위치 오류')
         if current_offset_value and hermes_payload_record.get('snapshot')!=current_snapshot_value:
             raise ValueError('세션 이력이 변경됐습니다. 처음부터 다시 조회하세요.')
         if 'snapshot' in hermes_payload_record and hermes_payload_record['snapshot']!=current_snapshot_value:
             raise ValueError('세션 이력이 변경됐습니다. 처음부터 다시 조회하세요.')
         from collections import Counter
-        if any(not isinstance(item,dict) or (item.get('job_id') is not None and not isinstance(item.get('job_id'),str)) for item in hermes_session_record['messages']):
-            raise ValueError('세션 작업 연결 형식 오류')
         current_session_job_counts=Counter(item['job_id'] for item in hermes_session_record['messages'] if isinstance(item.get('job_id'),str))
-        current_end_index=len(hermes_session_record['messages'])-current_offset_value
+        current_end_index=len(timeline_message_records)-current_offset_value
         current_start_index=max(0,current_end_index-current_limit_value)
         hermes_view_messages = []
-        for current_message_record in hermes_session_record['messages'][current_start_index:current_end_index]:
+        for current_message_record in timeline_message_records[current_start_index:current_end_index]:
             current_view_record = {'text': current_message_record['text'], 'created_at':current_message_record.get('created_at'), 'job_id': current_message_record.get('job_id'), 'session_job_unique':current_session_job_counts[current_message_record['job_id']]==1 if isinstance(current_message_record.get('job_id'),str) else None, 'context_truncated': current_message_record.get('context_truncated', False), 'job': None}
+            if current_message_record.get('id'):
+                current_view_record['id'] = current_message_record['id']
+            if current_message_record.get('queue_cancelled'):
+                current_view_record['queue_cancelled'] = True
             if current_message_record.get('result_notice'):
                 current_view_record['result_notice'] = True
                 receipt = re.fullmatch(r'minimax-h3-image 이미지 생성 대기열에 등록했습니다\. 작업 ID: (\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8})', current_message_record['text'])
@@ -813,6 +820,9 @@ class HermesServiceManager:
                     if table is not None:
                         activity["history_table"] = table
                     current_view_record['job'] = {'status': current_status_record, 'final_response': current_final_answer, 'final_response_truncated': current_answer_truncated, 'tool_activity': activity}
+                    current_failure_summary = summarize_conversation_failure(current_status_record)
+                    if current_failure_summary:
+                        current_view_record['job']['failure_summary'] = current_failure_summary
                     if current_final_answer and not current_answer_truncated and (
                             "HERMES_WORKFLOW_PROPOSAL" in current_final_answer or "```json" in current_final_answer):
                         from .workflow_review import extract_conversation_workflow_proposal
@@ -868,7 +878,7 @@ class HermesServiceManager:
                         context_view['usage'] = usage
             except (OSError, ValueError, TypeError):
                 pass
-        return {'id': hermes_session_record['id'], 'title': hermes_session_record.get('title', '새 대화'), 'message_count': len(hermes_session_record['messages']), 'messages': hermes_view_messages, 'truncated': current_start_index > 0, 'offset':current_offset_value, 'next_offset':current_offset_value+len(hermes_view_messages) if current_start_index>0 else None, 'snapshot':current_snapshot_value, 'queried_at': datetime.now(timezone.utc).isoformat(), 'context': context_view}
+        return {'id': hermes_session_record['id'], 'title': hermes_session_record.get('title', '새 대화'), 'message_count': len(timeline_message_records), 'messages': hermes_view_messages, 'truncated': current_start_index > 0, 'offset':current_offset_value, 'next_offset':current_offset_value+len(hermes_view_messages) if current_start_index>0 else None, 'snapshot':current_snapshot_value, 'queried_at': datetime.now(timezone.utc).isoformat(), 'context': context_view}
 
     def execute_hermes_command(self, hermes_command_name, hermes_payload_record):
         if hermes_command_name == 'hermes-tool-result':

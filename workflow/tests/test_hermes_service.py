@@ -2149,6 +2149,37 @@ class HermesServiceTests(unittest.TestCase):
             current_write_mock.assert_not_called()
         self.assertEqual(current_record_path.read_bytes(),current_original_bytes)
 
+    def test_session_view_summarizes_only_confirmed_job_failures(self):
+        from workflow.domains.hermes_agent.session_store import HermesSessionStore
+        current_session_id = 'a' * 32
+        current_job_id = '2026-10-09_21-13-20-1a356bbd'
+        current_store = HermesSessionStore(self.hermes_service_manager.hermes_session_root)
+        current_store.create_session_record(current_session_id)
+        current_store.append_session_request(current_session_id, 'request_0000', '지시')
+        current_store.attach_session_job(current_session_id, 'request_0000', current_job_id)
+        current_job_path = Path(self.hermes_temporary_root.name) / 'jobs' / current_job_id
+        current_job_path.mkdir(parents=True)
+        for current_status_record, expected_summary_fragment in (
+            ({'status':'failed','error':'시스템 RAM 보호: /private/secret','exit_code':1}, '시스템 메모리 보호'),
+            ({'status':'failed','error':'HIP out of memory: /private/secret'}, 'GPU 메모리 부족'),
+            ({'status':'failed','error':'최종 독립 회귀 검증에 실패했습니다. verification.log를 확인하세요.'}, '최종 독립 검증'),
+            ({'status':'failed','exit_code':1}, '종료 코드: 1. 구체적인 실패 원인은 확인되지 않았습니다.'),
+            ({'status':'failed','error':'다른 오류: /private/secret'}, None),
+            ({'status':'failed','exit_code':True}, None),
+            ({'status':'cancelled','error':'HIP out of memory'}, None),
+            ({'status':'completed','error':'HIP out of memory'}, None),
+        ):
+            with self.subTest(status=current_status_record):
+                (current_job_path / 'status.json').write_text(json.dumps(current_status_record))
+                current_session_view = self.hermes_service_manager.execute_hermes_command('hermes-session-view', {'session_id':current_session_id})
+                current_view_job = current_session_view['messages'][0]['job']
+                self.assertEqual(current_view_job['status'], current_status_record)
+                if expected_summary_fragment is None:
+                    self.assertNotIn('failure_summary', current_view_job)
+                else:
+                    self.assertIn(expected_summary_fragment, current_view_job['failure_summary'])
+                    self.assertNotIn('/private/secret', current_view_job['failure_summary'])
+
     def test_session_view_detects_duplicate_jobs_across_pages(self):
         from workflow.domains.hermes_agent.session_store import HermesSessionStore
         current_session='a'*32

@@ -15,6 +15,14 @@ def selected_skill_content(workspace, prompt, context=None):
 
 
 class WorkflowSkillTests(unittest.TestCase):
+    def test_field_baseline_selects_capture_guidance_and_states_execution_limit(self):
+        for prompt in ('필드 베이스라인 보강', '각 필드 이글아이뷰', '필드 조감도'):
+            with self.subTest(prompt=prompt):
+                self.assertIn('map-asset-review', select_workflow_skills(prompt))
+        guidance = selected_skill_content(Path(__file__).resolve().parents[2], '각 필드 이글아이뷰')
+        self.assertIn('map-review capture --payload-file', guidance)
+        self.assertIn('격리된 헤르메스 작업자는 이 CLI나 게이트웨이를 실행할 수 없다', guidance)
+
     def test_body_mannequin_skill_selection_and_followup(self):
         for prompt in ('남성형 마네킹을 만들어줘', '관절 신체를 여성형으로 조정해줘', 'body mannequin image'):
             with self.subTest(prompt=prompt):
@@ -76,10 +84,9 @@ class WorkflowSkillTests(unittest.TestCase):
         self.assertIn('generation-request', selected)
         self.assertIn('generation-result-lookup', selected)
         guidance = selected_skill_content(root, '결과를 확인해줘', context)
-        self.assertIn('16스텝', guidance)
+        self.assertIn('FLUX는 폐기', guidance)
         self.assertIn('자동 연결되지', guidance)
         self.assertIn('flux-source-status', guidance)
-        self.assertIn('작업 ID가 생기기 전', guidance)
         self.assertIn('자동 재접수하지 않는다', guidance)
 
     def test_show_it_followup_selects_result_lookup_only_with_media_context(self):

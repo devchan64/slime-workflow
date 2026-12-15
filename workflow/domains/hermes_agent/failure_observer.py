@@ -1,4 +1,14 @@
-"""원본 오류를 노출하지 않고 확인된 메모리 실패를 표시한다."""
+"""원본 오류를 노출하지 않고 확인된 실패 사유를 표시한다."""
+
+# 대화 실행기가 기록하는 고정 오류만 사용자 안내로 변환한다.
+CONVERSATION_FAILURE_MESSAGES = {
+    'Hermes 모델이 준비 또는 사용 중이어서 작업을 시작하지 못했습니다. 준비와 기존 작업의 종료를 확인한 뒤 새 요청을 검토하세요.':
+        '모델이 준비 또는 사용 중이어서 작업을 시작하지 못했습니다. 준비 또는 기존 작업이 끝난 뒤 다시 요청하세요.',
+    '공용 회귀 실행기가 변경되어 독립 검증을 실행할 수 없습니다.':
+        '공용 회귀 실행기가 변경되어 독립 검증을 실행하지 못했습니다.',
+    '최종 독립 회귀 검증에 실패했습니다. verification.log를 확인하세요.':
+        '작업의 최종 독립 검증에 실패했습니다. 작업 상세에서 검증 결과를 확인하세요.',
+}
 
 
 def observe_hermes_failure_reason(current_status_value, current_error_value):
@@ -13,6 +23,22 @@ def observe_hermes_failure_reason(current_status_value, current_error_value):
     if current_error_text.startswith(current_gpu_memory_prefixes):
         return {'failure_code':'gpu_out_of_memory','failure_reason':'GPU 메모리 부족으로 작업이 실패했습니다. 다른 GPU 작업과 메모리 상태를 확인한 뒤 재개를 검토하세요.'}
     return {}
+
+
+def summarize_conversation_failure(current_status_record):
+    """대화에는 확인된 사유만 표시하며 종료 코드는 원인과 구분한다."""
+    if current_status_record.get('status') != 'failed':
+        return None
+    current_error_value = current_status_record.get('error')
+    current_failure_record = observe_hermes_failure_reason('failed', current_error_value)
+    if current_failure_record:
+        return current_failure_record['failure_reason']
+    if isinstance(current_error_value, str) and current_error_value in CONVERSATION_FAILURE_MESSAGES:
+        return CONVERSATION_FAILURE_MESSAGES[current_error_value]
+    current_exit_code = current_status_record.get('exit_code')
+    if type(current_exit_code) is int and current_exit_code != 0:
+        return f'종료 코드: {current_exit_code}. 구체적인 실패 원인은 확인되지 않았습니다.'
+    return None
 
 
 def observe_hermes_generator_failure(current_status_value, current_error_value):

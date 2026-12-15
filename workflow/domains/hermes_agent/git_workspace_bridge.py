@@ -2,7 +2,63 @@
 import json
 import re
 from workflow.common.generation_records import write_record_atomically
-from workflow.domains.hermes_agent.git_workspace import inspect, commit_and_push
+from workflow.domains.hermes_agent.git_workspace import inspect, commit_and_push, snapshot_status
+
+
+def authorize_question_selection(root, multi, prompt, context, job, record):
+    """같은 세션의 질문에 대한 전체 선택을 당시 고정된 파일 내용에 결합한다."""
+    match = re.fullmatch(r'질문 작업 (\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8})에 대한 답변:\n([1-3])\. ([^\n]+)\n답변: ([^\n]+)', prompt.strip())
+    if not match:
+        return False
+    job_id, index_text, title, answer = match.groups()
+    selection = re.fullmatch(r'([A-Za-z0-9_-]+)의 수정 파일 ([1-9][0-9]{0,2})개 전부', answer)
+    if not selection:
+        return False
+    if not isinstance(context, dict) or not isinstance(context.get('session_id'), str):
+        raise ValueError('질문의 저장소와 전체 파일 선택을 확인할 수 없습니다.')
+    previous_job = job.parent / job_id
+    if previous_job.is_symlink() or not previous_job.is_dir() or previous_job.resolve().parent != job.parent.resolve():
+        raise ValueError('질문 작업을 확인할 수 없습니다.')
+    from workflow.common.gpu_job_queue import read_bounded_gpu_observation_bytes
+    def read_record(name):
+        return json.loads(read_bounded_gpu_observation_bytes(previous_job / name, 1048576)[0])
+    prior = read_record('request.json')
+    status = read_record('status.json')
+    if (status.get('status') != 'completed' or not isinstance(prior.get('context'), dict)
+            or prior['context'].get('session_id') != context['session_id']):
+        raise ValueError('같은 세션의 완료된 질문 작업이 아닙니다.')
+    prior_prompt = prior.get('prompt', '')
+    if not isinstance(prior_prompt, str) or not re.search(r'커밋|\bcommit\b', prior_prompt, re.I) or (record.get('push') and not re.search(r'푸시|\bpush\b', prior_prompt, re.I)):
+        raise ValueError('질문을 만든 작업에서 커밋·푸시 지시를 확인할 수 없습니다.')
+    from workflow.domains.hermes_agent.service import read_hermes_context_response
+    text = read_hermes_context_response(previous_job)
+    blocks = re.findall(r'(?m)^HERMES_QUESTION_FORM\s*\n([^\n]+)\nEND_HERMES_QUESTION_FORM\s*$', text)
+    if len(blocks) != 1:
+        raise ValueError('원래 질문 폼을 확인할 수 없습니다.')
+    from generators.writer_agent.documents import parse_unique_json
+    form = parse_unique_json(blocks[0])
+    questions = form.get('questions') if isinstance(form, dict) else None
+    index = int(index_text) - 1
+    if (not isinstance(questions, list) or index >= len(questions) or not isinstance(questions[index], dict)
+            or questions[index].get('title') != title or not isinstance(questions[index].get('options'), list)
+            or answer not in questions[index]['options']):
+        raise ValueError('사용자 답변이 원래 질문의 선택지와 일치하지 않습니다.')
+    name, count = selection.group(1), int(selection.group(2))
+    try:
+        snapshots = read_record('git-status-snapshot.json')
+    except FileNotFoundError:
+        raise ValueError('질문 당시 고정된 파일 목록이 없습니다. 현재 상태를 다시 확인하세요.') from None
+    frozen = snapshots.get(name) if isinstance(snapshots, dict) else None
+    if not isinstance(frozen, dict) or not isinstance(frozen.get('files'), dict) or len(frozen['files']) != count:
+        raise ValueError('질문 당시 고정된 파일 목록이 없습니다. 현재 상태를 다시 확인하세요.')
+    if (record.get('repository') != name or record.get('head') != frozen.get('head')
+            or record.get('branch') != frozen.get('branch') or not isinstance(record.get('paths'), list)
+            or len(record['paths']) != count or set(record['paths']) != set(frozen['files'])):
+        raise ValueError('선택한 파일 범위나 기준 커밋이 질문 당시와 다릅니다.')
+    current = snapshot_status(root, multi, inspect(root, multi)).get(name)
+    if current != frozen:
+        raise ValueError('질문 이후 파일이나 Git 상태가 바뀌었습니다. 현재 상태를 다시 확인하세요.')
+    return frozen
 
 
 def serve_git_connections(listener, root, multi, prompt, job, context=None):
@@ -18,7 +74,10 @@ def serve_git_connections(listener, root, multi, prompt, job, context=None):
                 if len(request) > 65536:
                     raise ValueError('Git 요청 크기 오류')
                 if request == b'status':
-                    result = {'repositories': inspect(root, multi)}
+                    rows = inspect(root, multi)
+                    snapshots = snapshot_status(root, multi, rows)
+                    write_record_atomically(job / 'git-status-snapshot.json', snapshots)
+                    result = {'repositories': [{**row, 'selection_snapshot': row['repository'] in snapshots} for row in rows]}
                 elif request.startswith(b'execute '):
                     header, sep, payload = prompt.partition('\n')
                     from generators.writer_agent.documents import parse_unique_json
@@ -28,6 +87,7 @@ def serve_git_connections(listener, root, multi, prompt, job, context=None):
                         record = parse_unique_json(request[len(b'execute '):].decode('utf-8'))
                         if not isinstance(record, dict) or not re.search(r'커밋|\bcommit\b', prompt, re.I) or re.search(r'하지\s*(?:마|말|않)|금지|취소|보류|\b(?:do not|never|don.t)\b', prompt, re.I):
                             raise ValueError('사용자의 명시적인 커밋 지시가 필요합니다.')
+                        approved_selection = authorize_question_selection(root, multi, prompt, context, job, record)
                         repo = record.get('repository')
                         paths = record.get('paths')
                         scope = prompt
@@ -39,7 +99,7 @@ def serve_git_connections(listener, root, multi, prompt, job, context=None):
                                 scope += '\n' + prior
                         def named(value):
                             return re.search(r'(?<![A-Za-z0-9_./-])' + re.escape(value) + r'(?![A-Za-z0-9_./-])', scope) is not None
-                        if not isinstance(repo, str) or re.search(r'(?<![A-Za-z0-9_.-])' + re.escape(repo) + r'(?![A-Za-z0-9_.-])', scope) is None or not isinstance(paths, list) or any(not isinstance(path, str) or not (named(path) or named(repo + '/' + path)) for path in paths):
+                        if not approved_selection and (not isinstance(repo, str) or re.search(r'(?<![A-Za-z0-9_.-])' + re.escape(repo) + r'(?![A-Za-z0-9_.-])', scope) is None or not isinstance(paths, list) or any(not isinstance(path, str) or not (named(path) or named(repo + '/' + path)) for path in paths)):
                             raise ValueError('저장소와 파일 경로를 사용자 지시에서 확인할 수 없습니다.')
                         if record.get('push') and not re.search(r'푸시|\bpush\b', prompt, re.I):
                             raise ValueError('푸시 지시를 확인할 수 없습니다.')
@@ -49,7 +109,7 @@ def serve_git_connections(listener, root, multi, prompt, job, context=None):
                     if receipt.exists():
                         result = json.loads(receipt.read_text())
                     else:
-                        result = commit_and_push(root, multi, record)
+                        result = commit_and_push(root, multi, record, expected_snapshot=(approved_selection or None) if header.strip() != '헤르메스 Git 작업:' else None)
                         write_record_atomically(receipt, result)
                 else:
                     raise ValueError('지원하지 않는 Git 요청입니다.')

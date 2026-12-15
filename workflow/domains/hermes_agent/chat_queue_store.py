@@ -95,6 +95,33 @@ def prepare_legacy_chat_request(session_store_instance, chat_session_identifier)
         return dict(pending_request_record)
 
 
+def merge_cancelled_chat_requests(session_record):
+    """취소 지시를 조회용으로만 합친다. 모델 문맥의 메시지 목록은 그대로 둔다."""
+    saved_message_records = session_record['messages']
+    existing_request_ids = {message_record.get('request_id') for message_record in saved_message_records}
+    cancelled_request_records = sorted(({
+        'id': 'queue-cancelled-' + queue_record['request_id'],
+        'text': queue_record['prompt'],
+        'created_at': queue_record['created_at'],
+        'job_id': None,
+        'queue_cancelled': True,
+    } for queue_record in session_record.get('chat_queue', [])
+        if queue_record.get('state') == 'cancelled' and queue_record['request_id'] not in existing_request_ids),
+        key=lambda message_record: message_record['created_at'], reverse=True)
+    if not cancelled_request_records:
+        return saved_message_records
+    timeline_message_records = []
+    for saved_message_record in saved_message_records:
+        # 기존 대화 순서는 보존하고, 서버가 기록한 UTC 접수 시각에 취소 지시를 끼워 넣는다.
+        saved_message_timestamp = saved_message_record.get('created_at')
+        while (saved_message_timestamp and cancelled_request_records
+               and cancelled_request_records[-1]['created_at'] < saved_message_timestamp):
+            timeline_message_records.append(cancelled_request_records.pop())
+        timeline_message_records.append(saved_message_record)
+    timeline_message_records.extend(reversed(cancelled_request_records))
+    return timeline_message_records
+
+
 def update(store: HermesSessionStore, session_id, request_id, revision, prompt=None, cancel=False):
     if not isinstance(request_id, str) or not _REQUEST_ID.fullmatch(request_id) or type(revision) is not int or revision < 1 or type(cancel) is not bool:
         raise ValueError('대기 요청 또는 버전 형식 오류')
