@@ -84,11 +84,16 @@ class RepresentativeTest(unittest.TestCase):
             for index in (0, 1, 2, 3, 6, 11):
                 (directory / f'output-{index:03d}.png').write_bytes(b'image')
             (directory / 'ordered-composites.json').write_text(json.dumps({'candidates': [{'index': 11, 'available': True}]}))
-            with patch('workflow.generators.qwen_image_layered.quality.assess_layers', return_value={0: .99, 6: .99, 11: .8}):
+            with patch('workflow.generators.qwen_image_layered.quality.assess_layers', return_value={0: .99, 6: .50, 11: .8}):
                 self.assertEqual(layer_quality(directory)['index'], 11)
-                self.assertEqual(layer_quality(directory, 6, save=True)['index'], 6)
+                selected=layer_quality(directory, 6, save=True)
+                self.assertEqual((selected['index'],selected['score'],selected['state']), (6,50,'검수 필요'))
                 self.assertEqual(layer_quality(directory)['index'], 6)
                 self.assertEqual(layer_quality(directory, None, save=True)['index'], 11)
+            with patch('workflow.generators.qwen_image_layered.quality.assess_layers', return_value={0: .99, 11: .19}):
+                failed=layer_quality(directory)
+                self.assertIsNone(failed['index'])
+                self.assertEqual((failed['state'],failed['inspection_index']),('분리 실패',11))
             (directory / 'ordered-composites.json').unlink()
             with patch('workflow.generators.qwen_image_layered.quality.assess_layers', return_value={0: .99, 6: .99}):
                 quality = layer_quality(directory)

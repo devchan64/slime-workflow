@@ -89,6 +89,7 @@ function RepresentativeLayer({id,result,onChange}){
   for(const item of result.ordered_composites ?? [])if(item.available)options.push({url:item.url,index:item.index,label:`${item.layers.join(' + ')} 병합`});
   if(result.selected_composite?.available)options.push({url:result.selected_composite.url,index:15,label:`${result.selected_composite.layers.join(' + ')} 선택 병합`});
   const chosen=options.find(option=>option.index===quality.index);
+  const inspection=!chosen && options.find(option=>option.index===quality.inspection_index);
   async function select(value){
     setSaving(true);setError("");
     try{
@@ -105,7 +106,7 @@ function RepresentativeLayer({id,result,onChange}){
     }finally{setSaving(false);}
   }
   return <section aria-label="전경 검수">
-    <p role="status">자동 판정 · {quality.state} · 전경 일치율 {quality.score}%</p>
+    <p role="status">{quality.manual ? '선택 결과 판정' : '자동 판정'} · {quality.state} · 전경 일치율 {quality.score}%</p>
     {quality.alpha && <p>외부 배경 제거 {quality.alpha.removed}픽셀 · 잔존 {quality.alpha.remaining}픽셀 · 최대 알파 {quality.alpha.max_alpha} · 내부 투명 검수 후보 {quality.alpha.interior_candidates}픽셀</p>}
     <label>대표 결과<select disabled={saving} value={quality.manual ? quality.index : "auto"} onChange={e=>select(e.target.value)}>
       <option value="auto">자동 선택{[4,5,6].includes(layers.length) && (result.merge_edges ?? Boolean(result.edge_merges?.length)) ? ` · ${layers.length} + ${layers.length-1} 병합` : ''}</option>
@@ -113,7 +114,8 @@ function RepresentativeLayer({id,result,onChange}){
     </select></label>
     {error && <p role="alert">{error}</p>}
     {chosen ? <LayerGallery label="대표 결과" items={[{url:chosen.url,name:`대표 결과 · ${chosen.label}`}]}/>
-      : <p>전신 후보를 찾지 못해 이력 카드에 입력 이미지를 표시합니다. 아래 결과를 검수하고 직접 선택할 수 있습니다.</p>}
+      : inspection ? <><p>자동 판정이 실패해 대표 결과로 적용하지 않았습니다. 아래 후보를 검수하고 필요하면 직접 선택하세요.</p><LayerGallery label="실패 후보 검수" items={[{url:inspection.url,name:`검수용 실패 후보 · ${inspection.label}`}]}/></>
+      : <p>표시할 기본 병합 후보가 없습니다. 아래 분리 레이어를 검수하고 병합할 수 있습니다.</p>}
   </section>;
 }
 

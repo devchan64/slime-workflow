@@ -90,8 +90,6 @@ def layer_quality(directory, selection=None, *, save=False):
     scores = assess_layers(directory, tuple(signature))
     ordered_default = count in (4,5,6) and record.get('merge_edges', bool(merged) or ordered.is_file())
     best = (11 if 11 in scores else None) if ordered_default else max((i for i in scores if i in auto_indices), key=lambda i: scores[i] + (.02 if i >= count and scores[i] >= .45 else 0), default=None)
-    score = scores.get(best, 0)
-    state = '검수 필요' if ordered_default and best is None else '정상' if score >= .75 else '검수 필요' if score >= .45 else '분리 실패'
     if save:
         if selection is not None and (type(selection) is not int or selection not in scores):
             raise ValueError('선택한 결과가 없습니다.')
@@ -99,8 +97,10 @@ def layer_quality(directory, selection=None, *, save=False):
     elif choice.is_file():
         selection = json.loads(choice.read_bytes()).get('index')
     manual = type(selection) is int and selection in scores
+    score = scores.get(selection if manual else best, 0)
+    state = '검수 필요' if not manual and ordered_default and best is None else '정상' if score >= .75 else '검수 필요' if score >= .45 else '분리 실패'
     index = selection if manual else best if score >= .45 else None
-    result = dict(state=state, index=index, manual=manual, score=round(score*100))
+    result = dict(state=state, index=index, manual=manual, score=round(score*100), inspection_index=best)
     report = record.get('alpha_reports', {}).get(str(index))
     if report:
         result['alpha'] = report
