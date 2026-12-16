@@ -738,7 +738,7 @@ def build_management_application(current_handler_class, current_root_path, curre
     def layered_output(job: str, attempt: str, index: int):
         import re
         from workflow.generators.qwen_image_layered.assets import JOBS
-        if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}-[a-f0-9]{8}', job) or not re.fullmatch('[a-f0-9]{32}', attempt) or not 0 <= index < 16:
+        if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}-[a-f0-9]{8}', job) or not re.fullmatch('[a-f0-9]{32}', attempt) or not 0 <= index <= 16:
             return Response(status_code=404)
         path = JOBS / job / 'attempts' / attempt / f'output-{index:03d}.png'
         if not path.resolve().is_relative_to(JOBS.resolve()) or not path.is_file():

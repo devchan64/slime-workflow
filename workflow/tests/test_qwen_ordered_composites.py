@@ -9,6 +9,20 @@ from workflow.generators.qwen_image_layered.ordered_composites import create_ord
 
 
 class OrderedCompositeTests(unittest.TestCase):
+    def test_seven_layer_selected_output_avoids_legacy_index(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            job=Path(tmp)/'job';attempt=job/'attempts'/'a';attempt.mkdir(parents=True)
+            (attempt/'result.json').write_text(json.dumps({'attempt':'a','layers':7}))
+            Image.new('RGB',(40,40),'white').save(job/'reference-1.png')
+            for i in range(7):
+                a=np.zeros((40,40,4),dtype=np.uint8);a[10:30,10:30]=[100,50,20,255]
+                Image.fromarray(a).save(attempt/f'output-{i:03d}.png')
+            with patch('workflow.generators.qwen_image_layered.ordered_composites.merge_source_edges',side_effect=lambda source,image,metrics:image):
+                self.assertEqual(create_ordered_candidates(attempt)[0]['layers'],[7,6])
+                selected=create_ordered_candidates(attempt,selected_layers=[7,6,5])[0]
+            self.assertEqual((selected['index'],selected['layers']),(16,[7,6,5]))
+            self.assertTrue((attempt/'output-016.png').is_file())
+
     def test_five_layer_candidates_use_the_top_three_layers(self):
         with tempfile.TemporaryDirectory() as tmp:
             job = Path(tmp) / 'job'

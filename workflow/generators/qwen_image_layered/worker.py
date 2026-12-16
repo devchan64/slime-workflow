@@ -69,6 +69,28 @@ def install_finite_checks(pipeline, torch):
     pipeline.vae.decode = checked_decode
 
 
+def install_denoising_checks(pipeline, torch):
+    """트랜스포머와 CFG 정규화·스케줄러 사이의 비유한 경계를 구분한다."""
+    def transformer_input(_module, args, kwargs):
+        check_finite(kwargs.get('hidden_states', args[0] if args else None), '트랜스포머 입력 잠재값', torch)
+    def transformer_output(_module, _args, output):
+        check_finite(output[0] if isinstance(output, (tuple, list)) else output.sample, '트랜스포머 출력 노이즈 예측', torch)
+    before = pipeline.transformer.register_forward_pre_hook(transformer_input, with_kwargs=True)
+    after = pipeline.transformer.register_forward_hook(transformer_output)
+    original_step = pipeline.scheduler.step
+    def checked_step(*args, **kwargs):
+        prediction = args[0] if args else kwargs.get('model_output')
+        sample = args[2] if len(args) > 2 else kwargs.get('sample')
+        check_finite(prediction, 'CFG 정규화 후 스케줄러 입력 노이즈 예측', torch)
+        check_finite(sample, '스케줄러 입력 잠재값', torch)
+        result = original_step(*args, **kwargs)
+        check_finite(result[0] if isinstance(result, (tuple, list)) else result.prev_sample, '스케줄러 출력 잠재값', torch)
+        return result
+    pipeline.scheduler.step = checked_step
+    print('추론 경계 수치 검사 사용: GPU 동기화로 실행 시간과 상태가 달라질 수 있습니다.', flush=True)
+    return before, after
+
+
 def separate(job, attempt, request, recorder):
     from PIL import Image
     with Image.open(job/'reference-1.png') as source:
@@ -95,6 +117,7 @@ def separate(job, attempt, request, recorder):
         pipeline = QwenImageLayeredPipeline.from_pretrained(DIRECTORY, torch_dtype=torch.bfloat16,
                                                            local_files_only=True,device_map='cuda')
         install_finite_checks(pipeline, torch)
+        install_denoising_checks(pipeline, torch)
         diagnostic_flag = job/'diagnose-text-encoder'
         if diagnostic_flag.is_file() and not diagnostic_flag.is_symlink():
             install_text_encoder_diagnostics(pipeline, torch)
@@ -122,7 +145,7 @@ def separate(job, attempt, request, recorder):
         raise ValueError('모든 출력 레이어가 완전 투명합니다.')
     for index, output in enumerate(outputs):
         output.save(attempt/f'output-{index:03d}.png')
-    if request.get('merge_edges',True) and len(layers) in (4,5,6):
+    if request.get('merge_edges',True) and len(layers) in (4,5,6,7):
         from workflow.generators.qwen_image_layered.ordered_composites import create_ordered_candidates
         try:
             create_ordered_candidates(attempt,{'layers':len(layers),'attempt':attempt.name})

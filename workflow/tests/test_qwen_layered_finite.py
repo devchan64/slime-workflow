@@ -7,10 +7,28 @@ from unittest.mock import patch
 import torch
 from PIL import Image
 
-from workflow.generators.qwen_image_layered.worker import check_finite, install_finite_checks, separate
+from workflow.generators.qwen_image_layered.worker import check_finite, install_finite_checks, install_denoising_checks, separate
 
 
 class LayeredFiniteTest(unittest.TestCase):
+    def test_denoising_checks_distinguish_transformer_and_scheduler(self):
+        class Model(torch.nn.Module):
+            def forward(self, hidden_states): return (hidden_states,)
+        pipeline=SimpleNamespace(transformer=Model(),scheduler=SimpleNamespace(step=lambda prediction,t,sample,**kwargs:(sample,)))
+        install_denoising_checks(pipeline,torch)
+        pipeline.transformer(hidden_states=torch.ones(1))
+        pipeline.scheduler.step(torch.ones(1),0,torch.ones(1))
+        with self.assertRaisesRegex(ValueError,'트랜스포머 입력'):
+            pipeline.transformer(hidden_states=torch.tensor([float('nan')]))
+        with self.assertRaisesRegex(ValueError,'CFG 정규화 후 스케줄러 입력'):
+            pipeline.scheduler.step(torch.tensor([float('nan')]),0,torch.ones(1))
+        class InvalidModel(torch.nn.Module):
+            def forward(self, hidden_states): return (hidden_states * float('nan'),)
+        invalid=SimpleNamespace(transformer=InvalidModel(),scheduler=SimpleNamespace(step=lambda *a,**k:(torch.ones(1),)))
+        install_denoising_checks(invalid,torch)
+        with self.assertRaisesRegex(ValueError,'트랜스포머 출력'):
+            invalid.transformer(hidden_states=torch.ones(1))
+
     def test_checks_each_pipeline_boundary(self):
         pipeline = SimpleNamespace(
             encode_prompt=lambda: (torch.tensor([1.]), None),

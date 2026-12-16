@@ -41,7 +41,7 @@ def validate_request(payload):
     with Image.open(io.BytesIO(decode_reference_image(images[0]))) as image:
         width, height = image.size
     layers, seed, prompt = payload.get('layers', 5), payload.get('seed',42), payload.get('prompt','')
-    if type(layers) != int or layers not in (4, 5, 6) or type(seed) != int or not 0 <= seed <= 2147483647:
+    if type(layers) != int or layers not in (4, 5, 6, 7) or type(seed) != int or not 0 <= seed <= 2147483647:
         raise ValueError('레이어 수 또는 시드 범위를 확인하세요.')
     if not isinstance(prompt,str) or not prompt.strip():
         raise ValueError('이미지 설명을 입력하세요.')
@@ -121,6 +121,7 @@ class LayeredManager(ReferenceVideoGenerationManager):
             selected_path=current_job_root/'attempts'/attempt/'selected-composite.json'
             if not selected_path.is_symlink() and selected_path.is_file():
                 selected=json.loads(selected_path.read_bytes()).get('candidates',[])
-                if isinstance(selected,list) and len(selected)==1 and isinstance(selected[0],dict) and selected[0].get('index')==15:
-                    status['selected_composite']={**selected[0],**({'url':f'/management/assistant/layered-output/{current_job_root.name}/{attempt}/15'} if selected[0].get('available') else {})}
+                selected_index=16 if record['layers']==7 else 15
+                if isinstance(selected,list) and len(selected)==1 and isinstance(selected[0],dict) and selected[0].get('index')==selected_index:
+                    status['selected_composite']={**selected[0],**({'url':f'/management/assistant/layered-output/{current_job_root.name}/{attempt}/{selected_index}'} if selected[0].get('available') else {})}
         return status

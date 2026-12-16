@@ -59,7 +59,7 @@ def layer_quality(directory, selection=None, *, save=False):
         path = directory / f'output-{index:03d}.png'
         if not path.is_symlink() and path.is_file():
             signature.append((index, path.stat().st_mtime_ns))
-    auto_indices = {index for index, _ in signature if count not in (4,5,6) or index < count}
+    auto_indices = {index for index, _ in signature if count not in (4,5,6,7) or index < count}
     combined = record.get('line_composite')
     if combined is not None:
         if not isinstance(combined, dict) or combined.get('index') != 2 * count or any(type(combined.get(k)) is not int or not 0 <= combined[k] < count for k in ('base','line')) or combined['base'] == combined['line']:
@@ -84,11 +84,12 @@ def layer_quality(directory, selection=None, *, save=False):
     selected=directory/'selected-composite.json'
     if not selected.is_symlink() and selected.is_file():
         candidates=json.loads(selected.read_bytes()).get('candidates',[])
-        if any(isinstance(item,dict) and item.get('index')==15 and item.get('available') for item in candidates):
-            path=directory/'output-015.png'
-            if not path.is_symlink() and path.is_file(): signature.append((15,path.stat().st_mtime_ns))
+        selected_index=16 if count==7 else 15
+        if any(isinstance(item,dict) and item.get('index')==selected_index and item.get('available') for item in candidates):
+            path=directory/f'output-{selected_index:03d}.png'
+            if not path.is_symlink() and path.is_file(): signature.append((selected_index,path.stat().st_mtime_ns))
     scores = assess_layers(directory, tuple(signature))
-    ordered_default = count in (4,5,6) and record.get('merge_edges', bool(merged) or ordered.is_file())
+    ordered_default = count in (4,5,6,7) and record.get('merge_edges', bool(merged) or ordered.is_file())
     best = (11 if 11 in scores else None) if ordered_default else max((i for i in scores if i in auto_indices), key=lambda i: scores[i] + (.02 if i >= count and scores[i] >= .45 else 0), default=None)
     if save:
         if selection is not None and (type(selection) is not int or selection not in scores):

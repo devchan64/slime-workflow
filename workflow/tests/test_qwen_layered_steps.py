@@ -19,7 +19,8 @@ class LayeredStepsTest(unittest.TestCase):
         request = dict(action='generate', images=[base64.b64encode(data.getvalue()).decode()], prompt='test')
         self.assertEqual(validate_request(dict(request, layers=5))['layers'], 5)
         self.assertEqual(validate_request(dict(request, layers=6))['layers'], 6)
-        for changes in (dict(layers=2), dict(layers=3), dict(layers=7), dict(engine='lightx2v', layers=5)):
+        self.assertEqual(validate_request(dict(request, layers=7))['layers'], 7)
+        for changes in (dict(layers=2), dict(layers=3), dict(layers=8), dict(engine='lightx2v', layers=5)):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 validate_request(dict(request, **changes))
 
