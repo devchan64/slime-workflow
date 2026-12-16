@@ -136,7 +136,7 @@ def run_resident_worker(job_directory):
         if not os.access('/dev/kfd', os.R_OK | os.W_OK) or not any(os.access(path, os.R_OK | os.W_OK) for path in Path('/dev/dri').glob('renderD*')):
             raise RuntimeError('ROCm GPU 장치에 접근할 수 없습니다. CPU 모델 적재를 시작하지 않습니다.')
         worker.verify_hermes_model_integrity()
-        worker.verify_hermes_runtime_integrity(worker.HERMES_RUNTIME_DIRECTORY)
+        worker.chat_runtime_mounts()
         manifest = json.loads((worker.RUNTIME_INSTALL_ROOT / 'prepared.json').read_text())
         if worker.calculate_file_digest(worker.RUNTIME_SERVER_PATH) != manifest['server_binary_sha256']:
             raise RuntimeError('추론 서버 바이너리 SHA-256 불일치')

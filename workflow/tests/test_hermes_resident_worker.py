@@ -400,7 +400,7 @@ class HermesResidentWorkerTests(unittest.TestCase):
                 with patch.object(worker, 'RUNTIME_INSTALL_ROOT', runtime), \
                      patch.object(worker, 'WORKFLOW_ROOT_DIRECTORY', source_root), \
                      patch.object(worker, 'verify_hermes_model_integrity'), \
-                     patch.object(worker, 'verify_hermes_runtime_integrity'), \
+                     patch.object(worker, 'chat_runtime_mounts'), \
                      patch.object(worker, 'calculate_file_digest', return_value='digest'), \
                      patch.object(worker, 'resolve_workspace', return_value=source_root), \
                      patch.object(worker, 'prepare_direct_workspace', side_effect=lambda source, destination, multi: (snapshot(source, destination), [])), \

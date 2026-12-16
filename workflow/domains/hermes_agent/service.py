@@ -23,7 +23,7 @@ from workflow.common.gpu_job_queue import launch_gpu_process, cancel_gpu_generat
 from workflow.common.management_transport import validate_management_http_request, send_management_json_response
 from workflow.common.hermes_model_download import inspect_hermes_model_files
 from workflow.domains.hermes_agent.failure_observer import summarize_conversation_failure
-from workflow.domains.hermes_agent.runtime_integrity import verify_hermes_runtime_integrity
+from workflow.domains.hermes_agent.runtime_integrity import chat_runtime_mounts
 from workflow.domains.hermes_agent.verification import validate_hermes_verification_modules
 
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[3]
@@ -45,7 +45,7 @@ def validate_hermes_runtime_ready(model_profile=COMPLEX_MODEL):
         hermes_project_environment = WORKFLOW_ROOT_DIRECTORY / '.venv'
         if not (hermes_project_environment / 'bin/python').is_file() or not shutil.which('bwrap'):
             raise ValueError('Hermes 실행환경 또는 bubblewrap이 준비되지 않았습니다.')
-        verify_hermes_runtime_integrity(WORKFLOW_ROOT_DIRECTORY / '.local/hermes-agent-runtime')
+        chat_runtime_mounts()
         return
     elif not inspect_hermes_model_files():
         raise ValueError('모델 관리에서 Hermes 모델을 먼저 준비하고 무결성을 확인하세요.')
@@ -53,7 +53,7 @@ def validate_hermes_runtime_ready(model_profile=COMPLEX_MODEL):
     hermes_project_environment = WORKFLOW_ROOT_DIRECTORY / '.venv'
     if hermes_project_environment.is_symlink() or not (hermes_project_environment / 'bin/python').is_file() or not (WORKFLOW_ROOT_DIRECTORY / '.local/writer-agent/prepared.json').is_file() or not RUNTIME_SERVER_PATH.is_file() or not shutil.which('bwrap'):
         raise ValueError('Hermes 실행환경·ROCm 추론 서버 또는 bubblewrap이 준비되지 않았습니다.')
-    verify_hermes_runtime_integrity(WORKFLOW_ROOT_DIRECTORY / '.local/hermes-agent-runtime')
+    chat_runtime_mounts()
 
 
 def read_hermes_agent_trace(hermes_job_path):
@@ -642,9 +642,9 @@ class HermesServiceManager:
                                  'messages_digest': hashlib.sha256(json.dumps(messages, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest(),
                                  'expected_checkpoint': session.get('context_checkpoint'),
                                  'automatic': session.get('context_automatic', True)}
-            last_job = next((record.get('job_id') for record in reversed(session['messages']) if record.get('job_id')), None)
             if session.get('context_threshold') is not None: execution_context['threshold_tokens'] = session['context_threshold']
-            execution_context['model_profile'] = read_job(last_job)['request'].get('model_profile', COMPLEX_MODEL) if last_job else COMPLEX_MODEL
+            # 요약은 전체 대화가 필요하므로 마지막 응답 모델과 무관하게 로컬에서 처리한다.
+            execution_context['model_profile'] = COMPLEX_MODEL
             operation = store.begin_context_operation(session_id, request_id, execution_context)
         execution_context = operation['execution_context']
         prefix = session['messages'][:execution_context['count']]
@@ -688,7 +688,11 @@ class HermesServiceManager:
         read_previous_job = self.read_context_job
         hermes_context_truncated = False
         execution_context = None
-        if hermes_previous_message is None:
+        if hermes_previous_message is None and model_profile in OPENAI_MODELS:
+            # 앞선 작업이 끝났는지 확인하되 외부 모델 작업에는 이전 대화를 복사하지 않는다.
+            build_context_messages(hermes_session_record, read_previous_job)
+            hermes_execution_prompt = hermes_prompt_text
+        elif hermes_previous_message is None:
             from workflow.common.hermes_model_routing import COMPLEX_TASK
             coding_context = bool(hermes_session_record.get('context_automatic', True) and COMPLEX_TASK.search(hermes_prompt_text))
             if coding_context:
@@ -715,7 +719,7 @@ class HermesServiceManager:
         hermes_message_record = hermes_message_result['message']
         hermes_job_request_id = 's_' + hashlib.sha256((hermes_session_identifier + ':' + hermes_request_identifier).encode()).hexdigest()
         hermes_job_payload = {'request_id': hermes_job_request_id, 'prompt': hermes_message_record['execution_prompt'], 'verification_modules': hermes_verification_modules}
-        context_payload = None
+        context_payload = {'session_id': hermes_session_identifier} if model_profile in OPENAI_MODELS else None
         if execution_context is not None:
             prefix = hermes_session_record['messages'][:execution_context['count']]
             if context_prefix_digest(prefix, len(prefix)) != execution_context['digest']:

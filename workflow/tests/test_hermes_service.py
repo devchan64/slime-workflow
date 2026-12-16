@@ -27,6 +27,38 @@ class HermesServiceTests(unittest.TestCase):
         self.assertEqual(launch.call_args.args[1], 'openai')
         resident.assert_not_called()
 
+    @patch('workflow.domains.hermes_agent.service.validate_hermes_runtime_ready')
+    @patch('workflow.domains.hermes_agent.resident_chat_executor.launch_resident_chat')
+    @patch('workflow.domains.hermes_agent.resident_queue.find_session_resident', return_value='resident_123')
+    def test_openai_excludes_history_and_local_resume_preserves_it(self, resident, launch, ready):
+        manager = self.hermes_service_manager
+        session = 'b' * 32
+        manager.execute_hermes_command('hermes-session-create', {'session_id': session})
+
+        def submit(request_id, prompt, profile):
+            payload = dict(session_id=session, request_id=request_id, prompt=prompt, model_profile=profile)
+            result = manager.execute_hermes_command('hermes-session-submit', payload)
+            if result.get('queued'):
+                result = manager.dispatch_chat_queue(session)
+            job = manager.hermes_storage_root / result['job_id']
+            (job / 'status.json').write_text('{"status":"completed"}')
+            (job / 'hermes-events.jsonl').write_text(json.dumps({'type':'result', 'text':request_id}))
+            self.assertTrue(manager.execute_hermes_command('hermes-session-submit', payload)['duplicate'])
+            return json.loads((job / 'request.json').read_text())
+
+        submit('first-local', 'private-history', 'qwen3.8-27b')
+        remote = submit('second-cloud', 'hello', 'openai-gpt-6.2-sol')
+        self.assertEqual(remote['context'], {'session_id': session})
+        self.assertNotIn('private-history', json.dumps(remote))
+        compact = manager.execute_hermes_command('hermes-session-context-compress', {'session_id':session, 'request_id':'manual-summary'})
+        job = manager.hermes_storage_root / compact['job_id']
+        self.assertEqual(json.loads((job / 'request.json').read_text())['model_profile'], 'qwen3.8-27b')
+        (job / 'status.json').write_text('{"status":"completed"}')
+        resumed = submit('third-local', 'continue', 'qwen3.8-27b')
+        self.assertEqual([m['content'] for m in resumed['context']['messages']],
+                         ['private-history', 'first-local', 'hello', 'second-cloud'])
+        self.assertEqual(launch.call_count, 4)
+
     def test_retired_openai_model_cannot_be_used_for_new_queue_request(self):
         session = 'a' * 32
         self.hermes_service_manager.execute_hermes_command('hermes-session-create', {'session_id': session})
@@ -2267,7 +2299,7 @@ class HermesServiceTests(unittest.TestCase):
     @patch('workflow.domains.hermes_agent.resident_chat_executor.launch_resident_chat')
     @patch('workflow.domains.hermes_agent.resident_queue.find_session_resident', return_value='resident_123')
     @patch('workflow.domains.hermes_agent.resident_queue.ensure_session_resident', return_value={'state':'accepted','id':'resident_123'})
-    @patch('workflow.domains.hermes_agent.resident_queue.inspect_resident', return_value={'state':'ready'})
+    @patch('workflow.domains.hermes_agent.resident_queue.inspect_resident', return_value={'state':'ready', 'dflash':True})
     def test_session_submit_retries_and_includes_completed_context(self, resident_status_mock, resident_start_mock, resident_find_mock, hermes_launch_mock, hermes_ready_mock):
         hermes_session_identifier = 'b' * 32
         self.hermes_service_manager.execute_hermes_command('hermes-session-create', {'session_id': hermes_session_identifier})
@@ -2320,7 +2352,7 @@ class HermesServiceTests(unittest.TestCase):
     @patch('workflow.domains.hermes_agent.resident_chat_executor.launch_resident_chat')
     @patch('workflow.domains.hermes_agent.resident_queue.find_session_resident', return_value='resident_123')
     @patch('workflow.domains.hermes_agent.resident_queue.ensure_session_resident', return_value={'state':'accepted','id':'resident_123'})
-    @patch('workflow.domains.hermes_agent.resident_queue.inspect_resident', return_value={'state':'ready'})
+    @patch('workflow.domains.hermes_agent.resident_queue.inspect_resident', return_value={'state':'ready', 'dflash':True})
     def test_manual_context_job_is_idempotent_and_blocks_new_turn_until_terminal(self, resident_status_mock, resident_start_mock, resident_find_mock, launch, ready):
         session = 'd' * 32
         self.hermes_service_manager.execute_hermes_command('hermes-session-create', {'session_id': session})

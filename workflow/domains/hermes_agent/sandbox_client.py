@@ -11,13 +11,17 @@ from pathlib import Path
 
 
 CONTEXT_FILE_MAX_CHARS = 40000
+RUNTIME_SOURCE = '/runtime/source' if Path('/runtime/source/run_agent.py').is_file() else '/runtime'
 
 
 def configure_sandbox_home(home=Path('/tmp/hermes-home')):
     """호스트 설정을 상속하지 않고 문맥 준비와 실행에 동일한 한도를 쓴다."""
     home.mkdir(parents=True, exist_ok=True)
     limit = 1200 if '--operational' in sys.argv else CONTEXT_FILE_MAX_CHARS
-    (home / 'config.yaml').write_text(f'context_file_max_chars: {limit}\n', encoding='utf-8')
+    config = f'context_file_max_chars: {limit}\n'
+    if '--openai' not in sys.argv and Path('/control/skills').is_dir():
+        config += 'skills:\n  external_dirs: [/control/skills]\n'
+    (home / 'config.yaml').write_text(config, encoding='utf-8')
 
 
 def relay_sandbox_model_connection(sandbox_client_socket):
@@ -72,8 +76,8 @@ def prepare_sandbox_context(port):
     # The bridge supplies a private copy of the session snapshot, never the session store itself.
     os.environ.update({'PATH': '/usr/local/bin:/usr/bin:/bin', 'HOME': '/tmp',
                        'HERMES_HOME': '/tmp/hermes-home', 'TERMINAL_CWD': '/workspace',
-                       'PYTHONPATH': '/runtime', 'PYTHONUNBUFFERED': '1', 'HERMES_API_TIMEOUT': '3600'})
-    sys.path.insert(0, '/runtime')
+                       'PYTHONPATH': RUNTIME_SOURCE, 'PYTHONUNBUFFERED': '1', 'HERMES_API_TIMEOUT': '3600', 'HERMES_DISABLE_LAZY_INSTALLS': '1'})
+    sys.path.insert(0, RUNTIME_SOURCE)
     sys.path.insert(0, '/control')
     from context_runtime import prepare_context_request
     with (directory / 'input.json').open(encoding='utf-8') as stream:
@@ -114,8 +118,15 @@ def execute_sandbox_hermes_session():
         query_path = prepare_sandbox_context(sandbox_listen_port)
         if '--context-only' in sys.argv:
             return 0
-        sandbox_environment_values = {'PATH':'/usr/local/bin:/usr/bin:/bin', 'HOME':'/tmp', 'HERMES_HOME':'/tmp/hermes-home', 'TERMINAL_CWD':'/workspace', 'PYTHONPATH':'/control:/runtime', 'PYTHONUNBUFFERED':'1', 'HERMES_API_TIMEOUT':'3600'}
+        sandbox_environment_values = {'PATH':'/usr/local/bin:/usr/bin:/bin', 'HOME':'/tmp', 'HERMES_HOME':'/tmp/hermes-home', 'TERMINAL_CWD':'/workspace', 'PYTHONPATH':'/control:' + RUNTIME_SOURCE, 'PYTHONUNBUFFERED':'1', 'HERMES_API_TIMEOUT':'3600', 'HERMES_DISABLE_LAZY_INSTALLS':'1'}
         sandbox_hermes_arguments = ['/runtime/.venv/bin/python', '/control/live_instruction_launcher.py', 'chat', '--oneshot', '--query-file', query_path, '--format', 'stream-json', '--provider', 'custom', '--base-url', f'http://127.0.0.1:{sandbox_listen_port}/v1', '--api-key', 'none', '--model', 'hermes-local', '--max-turns', '20', '--toolsets', 'terminal,file', '--ignore-user-config', '--in', '/workspace', '--source', 'tool']
+        if '--openai' in sys.argv:
+            # 외부 모델에 작업 공간의 운영 문서를 자동 첨부하지 않는다.
+            sandbox_hermes_arguments.append('--ignore-rules')
+        elif Path('/control/skills').is_dir():
+            # 공식 스킬은 작업별로 생성한 설정에서만 읽는다. 호스트 홈은 마운트하지 않는다.
+            sandbox_hermes_arguments.remove('--ignore-user-config')
+            sandbox_hermes_arguments.extend(['--skills', 'slime-workflow'])
         if '--sol-responses' in sys.argv:
             sandbox_environment_values['HERMES_SOL_RESPONSES'] = '1'
             sandbox_hermes_arguments[sandbox_hermes_arguments.index('--model') + 1] = 'gpt-6.2-sol'

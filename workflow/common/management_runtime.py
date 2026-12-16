@@ -220,6 +220,7 @@ def create_management_runtime(writer_workspace_config=None):
             service_binding_records[current_service_name] = bind_stored_management_service(current_music_manager.handle_music_request,current_music_manager.job_storage_root)
         def close_services():
             current_chat_dispatcher_stop.set()
+            current_hermes_service.chat_queue_wakeup.set()
             if current_handoff_scheduler_stop is not None:
                 current_handoff_scheduler_stop.set()
             hermes_document_service.close_writer_worker()
@@ -230,6 +231,7 @@ def create_management_runtime(writer_workspace_config=None):
     except BaseException:
         if current_chat_dispatcher_stop is not None:
             current_chat_dispatcher_stop.set()
+            current_hermes_service.chat_queue_wakeup.set()
         if current_handoff_scheduler_stop is not None:
             current_handoff_scheduler_stop.set()
         hermes_document_service.close_writer_worker()

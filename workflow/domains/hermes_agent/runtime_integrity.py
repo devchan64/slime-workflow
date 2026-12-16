@@ -20,6 +20,16 @@ def verify_hermes_runtime_integrity(hermes_runtime_path):
         raise ValueError('Hermes 실행 준비 기록을 읽을 수 없습니다.') from hermes_marker_error
     if hermes_marker_record != {'revision':HERMES_RUNTIME_REVISION, 'release':HERMES_RUNTIME_RELEASE, 'source':HERMES_RUNTIME_SOURCE}:
         raise ValueError('Hermes 실행환경의 고정 리비전 기록이 다릅니다.')
+    verify_hermes_source_checkout(hermes_runtime_path, prepared=True)
+
+
+def verify_hermes_source_checkout(hermes_runtime_path, *, prepared, revision=None):
+    """고정 소스의 HEAD와 작업 트리를 검사한다. 준비 기록은 호출자가 확인한다."""
+    hermes_runtime_path = Path(hermes_runtime_path)
+    if revision is None:
+        revision = HERMES_RUNTIME_REVISION
+    if hermes_runtime_path.is_symlink() or not hermes_runtime_path.is_dir():
+        raise ValueError('Hermes 소스 경로가 올바르지 않습니다.')
     hermes_git_environment = {hermes_key_value: hermes_item_value for hermes_key_value, hermes_item_value in os.environ.items() if not hermes_key_value.startswith('GIT_')}
     hermes_git_environment.update(GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL='/dev/null', GIT_TERMINAL_PROMPT='0', GIT_OPTIONAL_LOCKS='0')
     hermes_git_prefix = ['git', '-C', str(hermes_runtime_path), '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null']
@@ -28,8 +38,46 @@ def verify_hermes_runtime_integrity(hermes_runtime_path):
         hermes_status_result = subprocess.run([*hermes_git_prefix, 'status', '--porcelain=v1', '--untracked-files=all'], env=hermes_git_environment, capture_output=True, text=True, check=True, timeout=30)
     except (OSError, subprocess.SubprocessError) as hermes_git_error:
         raise ValueError('Hermes 소스 리비전을 확인할 수 없습니다.') from hermes_git_error
-    if hermes_revision_result.stdout.strip() != HERMES_RUNTIME_REVISION:
+    if hermes_revision_result.stdout.strip() != revision:
         raise ValueError('Hermes 소스가 고정 리비전과 다릅니다.')
     hermes_status_lines = hermes_status_result.stdout.splitlines()
-    if any(hermes_status_line != '?? prepared-local.json' for hermes_status_line in hermes_status_lines):
+    allowed = {'?? prepared-local.json'} if prepared else set()
+    if any(hermes_status_line not in allowed for hermes_status_line in hermes_status_lines):
         raise ValueError('Hermes 소스에 수정되거나 새로 추가된 파일이 있습니다.')
+
+
+def chat_runtime_mounts():
+    """공식 PM이 선택한 venv와 Python만 격리 대화에 읽기 전용으로 연결한다."""
+    from hashlib import sha256
+    from .official_install import OFFICIAL_REVISION
+
+    mode = os.environ.get('SLIME_HERMES_RUNTIME', 'official')
+    if mode == 'legacy':
+        runtime = Path(__file__).resolve().parents[3] / '.local/hermes-agent-runtime'
+        verify_hermes_runtime_integrity(runtime)
+        return ['--ro-bind', str(runtime), '/runtime']
+    if mode != 'official':
+        raise ValueError('Hermes 실행 환경은 official 또는 legacy여야 합니다.')
+
+    home = Path.home() / '.hermes'
+    source = home / 'hermes-agent'
+    verify_hermes_source_checkout(source, prepared=False, revision=OFFICIAL_REVISION)
+    # 공식 pm.environments.install_key와 같은 설치 경로 키를 사용한다.
+    key = sha256(str(source.resolve()).encode()).hexdigest()[:16]
+    store = home / 'installs' / key
+    try:
+        facts = json.loads((store / 'facts.json').read_text(encoding='utf-8'))
+        venv = Path(facts['packages']['venv']['environment'])
+        python = (venv / 'bin/python').resolve(strict=True)
+    except (OSError, KeyError, TypeError, ValueError) as error:
+        raise ValueError('공식 Hermes Python 환경을 확인할 수 없습니다.') from error
+    tools = python.parent.parent
+    if (venv.resolve() != venv or venv.parent.parent != store / 'environments'
+            or venv.name != 'venv' or tools.parent != home / 'tools'
+            or not tools.name.startswith('python-') or python.parent.name != 'bin'
+            or not python.is_file() or not os.access(python, os.X_OK)):
+        raise ValueError('공식 Hermes Python 경로가 올바르지 않습니다.')
+    return ['--ro-bind', str(source), '/runtime/source',
+            '--ro-bind', str(venv), '/runtime/.venv',
+            '--ro-bind', str(tools), str(tools),
+            '--ro-bind', str(Path(__file__).with_name('official_skills')), '/control/skills']

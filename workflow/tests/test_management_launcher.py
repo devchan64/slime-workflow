@@ -422,9 +422,9 @@ class ManagementLauncherTests(unittest.TestCase):
         from workflow.common import management_diagnostics
         with tempfile.TemporaryDirectory() as temporary_directory_name:
             current_root_path = Path(temporary_directory_name)
-            (current_root_path / '.local/hermes-agent-runtime').mkdir(parents=True)
-            with patch.object(management_diagnostics, 'WORKFLOW_ROOT_DIRECTORY', current_root_path), \
-                    patch('workflow.domains.hermes_agent.runtime_integrity.verify_hermes_runtime_integrity', side_effect=ValueError('리비전 불일치')), \
+            (current_root_path / '.hermes/hermes-agent').mkdir(parents=True)
+            with patch.object(Path, 'home', return_value=current_root_path), patch.object(management_diagnostics, 'WORKFLOW_ROOT_DIRECTORY', current_root_path), \
+                    patch('workflow.domains.hermes_agent.runtime_integrity.chat_runtime_mounts', side_effect=ValueError('리비전 불일치')), \
                     patch('workflow.common.hermes_model_download.inspect_hermes_model_files', return_value=False), \
                     patch('workflow.common.gpu_status.read_gpu_status', return_value={'status':'unavailable'}), \
                     contextlib.redirect_stdout(io.StringIO()) as diagnostic_output_stream:

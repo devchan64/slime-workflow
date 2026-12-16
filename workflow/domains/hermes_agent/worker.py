@@ -20,7 +20,7 @@ sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
 from generators.writer_agent.prepare import RUNTIME_INSTALL_ROOT, RUNTIME_SERVER_PATH, calculate_file_digest
 from workflow.common.generation_records import write_record_atomically
 from workflow.common.hermes_model_download import HERMES_MODEL_FILENAME, current_hermes_model_directory, verify_hermes_model_integrity
-from workflow.domains.hermes_agent.runtime_integrity import verify_hermes_runtime_integrity
+from workflow.domains.hermes_agent.runtime_integrity import chat_runtime_mounts
 from workflow.domains.hermes_agent.verification import validate_hermes_verification_modules
 from workflow.domains.hermes_agent.workspace_snapshot import copy_snapshot_source_files, copy_multi_repository_workspace_with_retry, collect_snapshot_change_diff
 from workflow.domains.hermes_agent.workspace_config import resolve_workspace
@@ -29,7 +29,6 @@ from workflow.domains.hermes_agent.management_bridge import serve_hermes_observe
 from workflow.domains.hermes_agent.workflow_skills import SKILL_ROOT, select_workflow_skills
 from workflow.domains.hermes_agent.progress_watch import ProgressWatch, wait_for_progress
 
-HERMES_RUNTIME_DIRECTORY = WORKFLOW_ROOT_DIRECTORY / '.local/hermes-agent-runtime'
 HERMES_SANDBOX_CLIENT = Path(__file__).with_name('sandbox_client.py')
 HERMES_CONTEXT_RUNTIME = Path(__file__).with_name('context_runtime.py')
 HERMES_LIVE_LAUNCHER = Path(__file__).with_name('live_instruction_launcher.py')
@@ -419,6 +418,8 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
     profile = saved_model_profile(worker_request_record)
     if resident_directory is not None and profile not in ('qwen3.8-27b', *OPENAI_MODELS):
         raise ValueError('상주 모델 대화에는 Qwen 3.8 요청만 허용합니다.')
+    if openai_mode and (worker_request_record.get('context') or {}).get('only'):
+        raise ValueError('대화 정리는 로컬 Qwen으로만 실행할 수 있습니다.')
     if (profile in OPENAI_MODELS) != openai_mode:
         raise ValueError('모델과 실행 경로가 일치하지 않습니다.')
     if profile == LEGACY_MODEL:
@@ -432,7 +433,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
     else:
         model_path = ''
         worker_manifest_record = {'runtime_library_paths': []}
-    verify_hermes_runtime_integrity(HERMES_RUNTIME_DIRECTORY)
+    runtime_mounts = chat_runtime_mounts()
     worker_workspace_path = worker_job_directory / 'workspace'
     source_workspace = resolve_workspace(WORKFLOW_ROOT_DIRECTORY)
     multi_workspace = source_workspace != WORKFLOW_ROOT_DIRECTORY
@@ -443,7 +444,10 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
     write_record_atomically(worker_job_directory / 'baseline.json', worker_baseline_record)
     control_root = source_workspace / 'slime-workflow' if multi_workspace else source_workspace
     worker_control_hashes = hash_hermes_verification_controls(control_root) if worker_verification_modules else {}
-    if multi_workspace:
+    if openai_mode:
+        (worker_job_directory / 'task-guides').mkdir()
+        (worker_job_directory / 'query.txt').write_text(worker_request_record['prompt'], encoding='utf-8')
+    elif multi_workspace:
         prepare_task_guidance(worker_job_directory, source_workspace, worker_request_record, multi_workspace=True)
     else:
         prepare_task_guidance(worker_job_directory, source_workspace, worker_request_record)
@@ -510,7 +514,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                 worker_git_socket.bind('git-workspace.sock')
                 worker_git_socket.listen(4)
                 threading.Thread(target=serve_git_connections, args=(worker_git_socket, source_workspace, multi_workspace, worker_request_record.get('prompt', ''), worker_job_directory, worker_request_record.get('context')), daemon=True).start()
-                worker_sandbox_arguments = ['bwrap', '--die-with-parent', '--unshare-all', '--clearenv', '--ro-bind', '/usr', '/usr', '--ro-bind', '/lib', '/lib', '--ro-bind', '/lib64', '/lib64', '--ro-bind', '/bin', '/bin', '--ro-bind', '/etc/ssl', '/etc/ssl', '--size', '2147483648', '--tmpfs', '/tmp', '--dir', '/control', '--ro-bind', str(HERMES_RUNTIME_DIRECTORY), '/runtime', '--bind', str(worker_workspace_path), '/workspace', '--ro-bind', str(worker_workspace_path / '.git'), '/workspace/.git', '--ro-bind', str(worker_project_environment), '/workspace/.venv', '--ro-bind', str(worker_socket_path), '/control/model-proxy.sock', '--ro-bind', str(worker_job_directory / 'management-status.sock'), '/control/management-status.sock', '--ro-bind', str(control_scripts / HERMES_OBSERVER_CLIENT.name), '/control/management-status.py', '--ro-bind', str(worker_job_directory / 'query.txt'), '/control/query.txt', '--ro-bind', str(control_scripts / HERMES_SANDBOX_CLIENT.name), '/control/client.py', '--proc', '/proc', '--dev', '/dev', '--', '/runtime/.venv/bin/python', '/control/client.py']
+                worker_sandbox_arguments = ['bwrap', '--die-with-parent', '--unshare-all', '--clearenv', '--ro-bind', '/usr', '/usr', '--ro-bind', '/lib', '/lib', '--ro-bind', '/lib64', '/lib64', '--ro-bind', '/bin', '/bin', '--ro-bind', '/etc/ssl', '/etc/ssl', '--size', '2147483648', '--tmpfs', '/tmp', '--dir', '/control', *runtime_mounts, '--bind', str(worker_workspace_path), '/workspace', '--ro-bind', str(worker_workspace_path / '.git'), '/workspace/.git', '--ro-bind', str(worker_project_environment), '/workspace/.venv', '--ro-bind', str(worker_socket_path), '/control/model-proxy.sock', '--ro-bind', str(worker_job_directory / 'management-status.sock'), '/control/management-status.sock', '--ro-bind', str(control_scripts / HERMES_OBSERVER_CLIENT.name), '/control/management-status.py', '--ro-bind', str(worker_job_directory / 'query.txt'), '/control/query.txt', '--ro-bind', str(control_scripts / HERMES_SANDBOX_CLIENT.name), '/control/client.py', '--proc', '/proc', '--dev', '/dev', '--', '/runtime/.venv/bin/python', '/control/client.py']
                 if multi_workspace:
                     boundary = worker_sandbox_arguments.index('--')
                     worker_sandbox_arguments[boundary:boundary] = ['--ro-bind', str(worker_project_environment), '/workspace/slime-workflow/.venv']
@@ -534,7 +538,8 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                     worker_sandbox_arguments.append("--operational")
                 worker_sandbox_arguments[boundary:boundary] = ['--ro-bind', str(worker_job_directory / 'task-guides'), '/control/task-guides', '--ro-bind', str(worker_job_directory / 'minimax-form.sock'), '/control/minimax-form.sock', '--ro-bind', str(control_scripts / HERMES_FORM_CLIENT.name), '/control/minimax-form.py', '--ro-bind', str(worker_job_directory / 'writer-edit.sock'), '/control/writer-edit.sock', '--ro-bind', str(control_scripts / HERMES_WRITER_DIRECT_CLIENT.name), '/control/writer-edit.py', '--ro-bind', str(worker_job_directory / 'git-workspace.sock'), '/control/git-workspace.sock', '--ro-bind', str(control_scripts / HERMES_GIT_WORKSPACE_CLIENT.name), '/control/git-workspace.py']
                 with (worker_job_directory / 'hermes-events.jsonl').open('w') as worker_event_stream:
-                    worker_context = worker_request_record.get('context')
+                    # 외부 API에는 현재 요청만 보낸다. 기존 로컬 이력·압축본은 유지한다.
+                    worker_context = None if openai_mode else worker_request_record.get('context')
                     if worker_context is not None:
                         context_state = prepare_worker_context(worker_job_directory, worker_context, worker_sandbox_arguments, worker_event_stream)
                     if worker_context is not None and worker_context['only']:

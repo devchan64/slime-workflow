@@ -1,0 +1,27 @@
+# 공식 Hermes 설정에서 SLIME 스킬을 연결하는 예시다.
+# 이 파일은 전체 config.yaml이 아니며 운영 설정에 그대로 덮어쓰지 않는다.
+# 설치 위치에 맞는 절대 경로를 skills.external_dirs의 기존 목록에 추가한다.
+skills:
+  external_dirs:
+    - /절대경로/slime-workflow/workflow/domains/hermes_agent/official_skills
+
+# 로컬 Qwen 기본 경로. 포트 0은 의도적인 비활성 값이며 실행되지 않는다.
+# SLIME 대화는 GPU 예약 후 작업별 격리 포트를 자동 지정한다. 이 예시의 포트 0으로 직접 대화할 수 없다.
+model:
+  default: hermes-local
+  provider: custom
+  base_url: http://127.0.0.1:0/v1
+
+# OpenAI는 공식 Hermes의 --provider openai와 모델 선택으로 요청별 지정한다.
+# 독립 CLI는 ~/.hermes/.env, SLIME 게이트웨이는 slime-workflow/.env의 OPENAI_API_KEY를 읽는다.
+
+# MCP 항목은 예시다. 실제 경로와 기존 설정을 확인하고 병합한다.
+# 두 MCP 진입점 모두 통합 도구를 제공하므로 새 설정은 하나만 연결한다.
+# mcp_servers:
+#   slime-hermes:
+#     command: /절대경로/slime-workflow/.local/hermes-mcp/bin/python
+#     args: [/절대경로/slime-workflow/mcp/hermes_server.py]
+#     env:
+#       AGENT_HUB_AGENT: hermes
+# 기존 agent-hub 항목도 있다면 사용처를 확인하기 전 임의 삭제하지 않는다.
+# 해당 항목의 env에도 AGENT_HUB_AGENT: hermes가 필요하다.

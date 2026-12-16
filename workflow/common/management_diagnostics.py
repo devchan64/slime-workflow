@@ -273,18 +273,20 @@ def inspect_management_environment(include_model_inventory=False, include_depend
     """기본 의존성과 선택 기능의 파일 존재를 보고하며 변경하지 않는다."""
     from generators.writer_agent.prepare import RUNTIME_SERVER_PATH
     from workflow.common.hermes_model_download import current_hermes_model_directory, HERMES_MODEL_FILENAME, inspect_hermes_model_files
-    from workflow.domains.hermes_agent.runtime_integrity import verify_hermes_runtime_integrity
+    from workflow.domains.hermes_agent.runtime_integrity import chat_runtime_mounts
     current_runtime_path = resolve_management_environment('VIRTUAL_ENVIRONMENT_PATH', '.venv')
     current_ui_path = resolve_management_ui_environment()
     current_frontend_path = Path(os.environ.get('FRONTEND_REPOSITORY_PATH', WORKFLOW_ROOT_DIRECTORY.parent / 'slime-frontend')).expanduser()
-    current_hermes_path = WORKFLOW_ROOT_DIRECTORY / '.local/hermes-agent-runtime'
+    legacy = os.environ.get('SLIME_HERMES_RUNTIME') == 'legacy'
+    current_hermes_path = (WORKFLOW_ROOT_DIRECTORY / '.local/hermes-agent-runtime' if legacy
+                           else Path.home() / '.hermes/hermes-agent')
     current_model_path = current_hermes_model_directory() / HERMES_MODEL_FILENAME
     if not current_hermes_path.exists() and not current_hermes_path.is_symlink():
         hermes_source_record = {'status': 'missing'}
     else:
         try:
-            verify_hermes_runtime_integrity(current_hermes_path)
-            hermes_source_record = {'status': 'source_verified', 'detail': '소스 리비전·변경 여부만 검사; Python 패키지 해시는 미검사'}
+            chat_runtime_mounts()
+            hermes_source_record = {'status': 'source_verified', 'detail': '소스 리비전과 Python 경로 확인. 패키지 해시는 미검사'}
         except ValueError as hermes_source_error:
             hermes_source_record = {'status': 'invalid', 'detail': str(hermes_source_error)}
     current_model_status = ('marker_valid' if inspect_hermes_model_files() else
@@ -298,7 +300,8 @@ def inspect_management_environment(include_model_inventory=False, include_depend
         'frontend_source': {'status': 'present' if (current_frontend_path / 'packages/field-renderer/package.json').is_file() else 'missing', 'path': str(current_frontend_path)},
         'bubblewrap': {'status': 'present' if shutil.which('bwrap') else 'missing', 'optional_for': 'hermes'},
         'uv': {'status': 'present' if current_uv_path.is_file() and os.access(current_uv_path, os.X_OK) or shutil.which('uv') else 'missing', 'optional_for': 'hermes'},
-        'hermes_source': {**hermes_source_record, 'optional_for': 'hermes', 'next': './scripts/workflow.sh setup --scope hermes-runtime'},
+        'hermes_source': {**hermes_source_record, 'optional_for': 'hermes', 'path': str(current_hermes_path),
+                          'next': './scripts/workflow.sh setup --scope ' + ('hermes-runtime' if legacy else 'hermes-official')},
         'hermes_mcp': {**inspect_management_python(WORKFLOW_ROOT_DIRECTORY / '.local/hermes-mcp', ('mcp',)), 'optional_for': 'codex'},
         'hermes_model': {'status': current_model_status, 'detail': 'marker_valid는 이전 해시 검증 후 크기·수정 시각 일치이며 전체 해시는 실행 시 검사', 'optional_for': 'hermes'},
         'writer_server': {'status': 'present_unverified' if RUNTIME_SERVER_PATH.is_file() else 'missing', 'detail': '파일 존재만 확인; 바이너리 해시·GPU 구동은 미검사', 'optional_for': 'hermes'},

@@ -113,8 +113,11 @@ def prepare_management_environments(launcher_trace_logger, selected_setup_scope=
 
 
 def prepare_selected_management_environment(launcher_trace_logger, selected_setup_scope):
-    if selected_setup_scope not in ("legacy", "management", "image", "renderer", "hermes-runtime", "hermes-mcp", "wan-fun-runtime", "sfx-runtime", "kimodo-runtime", "heartmula-runtime", "writer-runtime"):
+    if selected_setup_scope not in ("legacy", "management", "image", "renderer", "hermes-official", "hermes-runtime", "hermes-mcp", "wan-fun-runtime", "sfx-runtime", "kimodo-runtime", "heartmula-runtime", "writer-runtime"):
         raise ValueError(f"지원하지 않는 준비 범위: {selected_setup_scope}")
+    if selected_setup_scope == 'hermes-official':
+        from workflow.domains.hermes_agent.official_install import prepare_official_install
+        return prepare_official_install(WORKFLOW_ROOT_DIRECTORY, launcher_trace_logger, run_logged_management_command)
     if selected_setup_scope == "writer-runtime":
         return prepare_writer_runtime_environment(launcher_trace_logger)
     if selected_setup_scope == "heartmula-runtime":

@@ -1074,7 +1074,7 @@ function App() {
         {view.context.usage.threshold && <small>적용 기준 · {view.context.usage.threshold.toLocaleString()} {view.context.usage.measurement === "utf8_upper_bound" ? "바이트 상한" : "토큰"} (시스템·도구 지시 포함)</small>}
       </section>}
       <p>이전 대화를 요약해 이후 요청의 문맥으로 사용합니다. 대화 기록은 유지됩니다.</p>
-      <label><input type="checkbox" checked={view.context.automatic} disabled={busy} onChange={event=>setAutomaticContext(event.target.checked)}/> 자동 대화 정리</label>{" "}
+      <label><input type="checkbox" checked={view.context.automatic} disabled={busy} onChange={event=>setAutomaticContext(event.target.checked)}/> 자동 대화 정리 (로컬 Qwen)</label>{" "}
       <label className="context-threshold">정리 시작 기준<select aria-label="대화 정리 시작 기준" disabled={busy || !view.context.automatic} value={view.context.threshold ?? 'default'} onChange={event=>setContextThreshold(event.target.value)}><option value="default">기본값 · 24,000 토큰</option><option value="32000">32,000 토큰</option><option value="24000">24,000 토큰</option><option value="16000">16,000 토큰</option><option value="8000">8,000 토큰</option><option value="54400">54,400 토큰</option></select></label><p>정리 기준은 다음에 실행되는 요청부터 적용됩니다. 현재 지시와 최근 대화를 우선 보존합니다.</p>
       <button type="button" title={!view.message_count?"정리할 대화가 없습니다.":undefined} disabled={busy || !view.message_count || Boolean(view.context.operation?.job_id && ["queued","running","unknown"].includes(view.context.operation.status))} onClick={compactContext}>
         {view.context.operation && !view.context.operation.job_id ? "정리 접수 다시 확인" : "대화 정리"}</button>
@@ -1095,6 +1095,7 @@ function App() {
     {pending && !confirmWithdrawal && <button type="button" disabled={busy} onClick={()=>setConfirmWithdrawal(true)}>미접수 요청 철회</button>}
     {pending && confirmWithdrawal && <div role="group" aria-label="미접수 요청 철회 확인"><p>미접수인 경우에만 철회하며 기존 작업은 중단하지 않습니다. 작성한 이전 요청은 지워집니다.</p><button type="button" disabled={busy} onClick={()=>setConfirmWithdrawal(false)}>취소</button><button type="button" disabled={busy} onClick={withdrawPending}>미접수 확인 후 철회</button></div>}
     <label>대화 모델 <select aria-label="대화 모델" value={chatModel} disabled={busy || Boolean(pending)} onChange={event=>setChatModel(event.target.value)}><option value="qwen3.8-27b">Qwen 3.8 (로컬)</option><option value={OPENAI_CHAT_MODEL_PROFILE}>OpenAI GPT-6.2 Sol (API 크레딧)</option></select></label>
+    {chatModel===OPENAI_CHAT_MODEL_PROFILE && <small>OpenAI에는 이전 대화 이력을 자동으로 첨부하지 않습니다. 현재 요청과 작업에 필요한 자료는 외부 API로 전송될 수 있습니다.</small>}
     <textarea ref={text} aria-label="메시지" aria-describedby={submitDisabledReason ? "composer-submit-reason" : undefined} placeholder="헤르메스에게 메시지 보내기" value={draft} disabled={busy} onChange={e=>edit(e.target.value)} title="Enter로 보내기 · Shift+Enter로 줄바꿈" onKeyDown={event=>{
       if(event.key!=="Enter" || event.shiftKey || event.altKey || event.nativeEvent.isComposing || event.nativeEvent.keyCode===229)return;
       event.preventDefault();
