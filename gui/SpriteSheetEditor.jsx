@@ -20,7 +20,6 @@ import ResultTable from "./ResultTable.jsx";
 import ActionButton from "./ActionButton.jsx";
 import {restoreLostFocus,visibleFocusTarget} from "./restoreLostFocus.mjs";
 
-import editSpriteFrames from "./editSpriteFrames.mjs";
 import applySpriteCanvas from "./applySpriteCanvas.mjs";
 import renderSpritePreview,{referenceHeightError,gameHeightError,maximumSpriteHeadY,commitSpriteHeadReference} from "./renderSpritePreview.mjs";
 import {cropCandidate,confirmCropCandidate} from "./spriteCropCandidate.mjs";
@@ -277,43 +276,6 @@ function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeigh
   </>;
 }
 
-function BulkEdit({rows,onEdit}){
-  const [target,setTarget]=useState("전체"),[range,setRange]=useState(""),[mode,setMode]=useState("크롭");
-  const [values,setValues]=useState([0,0,0,0,rows[0].anchorX,rows[0].anchorY]),[notice,setNotice]=useState(null);
-  const names=["왼쪽 여백","위쪽 여백","오른쪽 여백","아래쪽 여백","공통 앵커 X","공통 앵커 Y"];
-  const [result,message]=editSpriteFrames(rows.map(row=>fields.map(field=>row[field])),target,range,mode,
-    ...values.map(value=>value===""?NaN:Number(value)));
-  const scope=target==="전체" ? "전체" : "지정한";
-  const reason=!result.data ? message : result.changed ? "" :
-    mode==="크롭" ? "변경할 여백을 입력하세요. 양수는 자르고 음수는 늘립니다." : "대상 프레임의 앵커가 입력값과 같습니다.";
-  function apply(){
-    if(!result.changed)return;
-    const nextRows=result.data.map(row=>Object.fromEntries(fields.map((field,i)=>[field,row[i]])));
-    onEdit(nextRows);
-    setNotice({message,rows:nextRows});
-  }
-  const currentNotice=notice?.rows===rows ? notice : null;
-  return <GeneratorSectionCard title="프레임 일괄 편집">
-    <div className="ui-control-panel">
-    <div className="ui-action-row ui-field-row">
-    <label>적용 대상<select value={target} onChange={e=>{setTarget(e.target.value);setNotice(null);}}><option>전체</option><option>지정 프레임</option></select></label>
-    {target==="지정 프레임" && <label>프레임 번호<input placeholder="1,3-5" value={range} onChange={e=>{setRange(e.target.value);setNotice(null);}}/></label>}
-    <label>편집 종류<select value={mode} onChange={e=>{setMode(e.target.value);setNotice(null);}}><option>크롭</option><option>앵커</option></select></label>
-    </div>
-    <div className="ui-action-row ui-field-row">
-    {(mode==="크롭"?[0,1,2,3]:[4,5]).map(i=><DecimalStepField key={i} label={names[i]} unit="px"
-      min={i>=4 ? -16777216 : undefined} max={i>=4 ? 16777216 : undefined} increment={1} inputStep={i>=4 ? "any" : 1} value={values[i]}
-      invalid={values[i]==="" || (i>=4 ? !Number.isFinite(Number(values[i])) || Math.abs(Number(values[i]))>16777216 : !Number.isSafeInteger(Number(values[i])))}
-      onChange={value=>{setValues(values.map((v,j)=>j===i?value:v));setNotice(null);}}/>)}
-    </div>
-    <div className="ui-action-row"><ActionButton onClick={apply} reasons={[currentNotice ? "" : reason]} disabled={!result.changed}>
-      {scope} {result.targetCount ? result.targetCount+"개 " : ""}프레임에 {mode} 적용
-    </ActionButton></div>
-    {currentNotice && <p role="status">{currentNotice.message}</p>}
-    </div>
-  </GeneratorSectionCard>;
-}
-
 function NewMonsterRegistration({image,rows,frames,bounds,columns,disabled}){
   const [monster,setMonster]=useState(""),[action,setAction]=useState("idle"),[version,setVersion]=useState("v1"),[source,setSource]=useState(""),[rights,setRights]=useState(false);
   const [review,setReview]=useState(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
@@ -370,6 +332,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
   const canRegisterMonster=!original?.metadataSha256 && (!original?.source ||
     ["monster","monsterBattle"].includes(sheetCategory(original.path,original.source)));
   const [operation,setOperation]=useState("sheet");
+  const [optBasis,setOptBasis]=useState("height"),[optSize,setOptSize]=useState(256),[optPadding,setOptPadding]=useState(2);
   const [result,setResult]=useState(null),[error,setError]=useState("");
   const [first,setFirst]=useState(1),[last,setLast]=useState(rows.length),[fps,setFps]=useState(()=>original?.animation?.fps ?? (original?.source==="baseline" ? 12 : 6));
   const rangeErrorId=useId(),outputColumnsErrorId=useId(),frameErrorId=useId(),sheetSizeErrorId=useId(),gifSizeErrorId=useId(),busyId=useId();
@@ -451,6 +414,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
         sourceFrames:bounds?bounds.slice(start,end):frames.slice(start,end).map(({rect})=>[rect.x,rect.y,rect.width,rect.height]),
         fps:Number(fps)
       };
+      if(action==="optimize")payload.optimize={basis:optBasis,size:Number(optSize),padding:Number(optPadding)};
       if(action==="aligned"){
         if(firstNonIntegerAnchor>=0)throw new Error("앵커 정렬 시트를 내보내려면 앵커 좌표를 정수 픽셀로 입력하세요.");
         if(alignedSizeError)throw new Error(alignedSizeError);
@@ -538,7 +502,14 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     {hasFrameIssues && <p><span id={frameErrorId}>프레임 크롭과 앵커 입력을 확인하세요.</span> <button type="button" onClick={()=>frameTableRef.current?.querySelector('input[aria-invalid="true"]')?.focus()}>첫 오류로 이동</button></p>}
     {frameFieldIssues.map((issues,i)=>Object.entries(issues).map(([field,issue])=><p id={`${frameErrorId}-${i}-${field}`} key={`${i}-${field}`}>{i+1}번 {labels[fields.indexOf(field)]}: {issue}</p>))}
     </GeneratorSectionCard>
-    <BulkEdit rows={rows} onEdit={editRows}/>
+    <GeneratorSectionCard title="스프라이트 최적화">
+      <div className="ui-control-panel"><p>모든 프레임에 같은 크롭과 배율을 적용합니다. 투명 배경 시트만 사용하세요. 결과는 별도 후보로 저장됩니다.</p>
+        <div className="ui-action-row ui-field-row"><label>크기 기준<select value={optBasis} onChange={e=>setOptBasis(e.target.value)}><option value="height">세로</option><option value="width">가로</option><option value="longest">가장 긴 변</option></select></label>
+        <label>최대 크기<select value={optSize} onChange={e=>setOptSize(Number(e.target.value))}><option value={256}>256px</option><option value={384}>384px</option><option value={512}>512px</option></select></label>
+        <DecimalStepField label="여백" min={0} max={20} unit="px" increment={1} inputStep={1} value={optPadding} onChange={setOptPadding}/></div>
+        <button type="submit" value="optimize" disabled={hasFrameIssues || invalidOutputColumns || optPadding==="" || !Number.isInteger(Number(optPadding)) || Number(optPadding)<0 || Number(optPadding)>20}>최적화 후보 내보내기</button>
+      </div>
+    </GeneratorSectionCard>
     {original?.metadataSha256 && original.source!=='baseline' && original.animation?.clips?.filter(clip=>clip.action==='attack'||clip.action==='slash'||clip.action==='hurt').map(clip=><fieldset className="ui-control-panel" key={clip.clipId}><legend>프레임 마커 · {clip.action} · {clip.direction}</legend><p>{clip.action!=='hurt'?'명중 프레임은 여러 개 선택할 수 있습니다.':'피격 시작 프레임은 하나만 선택할 수 있습니다.'}</p><div className="ui-option-grid">{clip.frames.map((frame,index)=>{const kind=clip.action!=='hurt'?'hit':'hurtStart';return <label key={index}><input type="checkbox" checked={markers.some(marker=>marker.clipId===clip.clipId&&marker.frameIndex===index&&marker.type===kind)} onChange={event=>{setMarkers(previous=>{const next=previous.filter(marker=>!(marker.clipId===clip.clipId&&marker.type===kind&&(kind==='hurtStart'||marker.frameIndex===index)));return event.target.checked?[...next,{clipId:clip.clipId,frameIndex:index,type:kind}]:next;});setReview(null);}}/>{index+1}번 · {kind==='hit'?'명중':'피격 시작'}</label>;})}</div></fieldset>)}
     {original?.animation?.animationId && original.animation.version && <SpriteAnchorRestore original={original} rows={rows}
       onRestore={snapshot=>{editRows(snapshot.rows);setRestoredFeet(snapshot.feet);}}/>}

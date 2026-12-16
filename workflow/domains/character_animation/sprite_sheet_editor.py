@@ -131,8 +131,53 @@ def execute_sprite_gif_export(command_payload_value):
     return {'id': current_sheet_result['id'], 'gif': base64.b64encode(current_gif_bytes).decode(), 'durationMs': current_duration_ms, 'frameCount': len(current_output_frames)}
 
 
+def optimize_sprite_sheet(sheet, frames, columns, options):
+    """공통 영역과 배율을 이용해 투명 시트를 별도 후보로 축소한다."""
+    if (not isinstance(options, dict) or set(options) != {'basis', 'size', 'padding'}
+            or options['basis'] not in ('width', 'height', 'longest')
+            or type(options['size']) is not int or options['size'] not in (256, 384, 512)
+            or type(options['padding']) is not int or not 0 <= options['padding'] <= 20):
+        raise ValueError('최적화 기준·크기·여백을 확인하세요.')
+    dimensions = {(f['rect']['width'], f['rect']['height']) for f in frames}
+    if len(dimensions) != 1:
+        raise ValueError('최적화하려면 모든 프레임 크기가 같아야 합니다.')
+    if sheet.getchannel('A').getextrema()[0] == 255:
+        raise ValueError('최적화에는 투명 배경 시트가 필요합니다.')
+    pieces = []
+    bounds = []
+    for frame in frames:
+        rect = frame['rect']
+        image = sheet.crop((rect['x'], rect['y'], rect['x'] + rect['width'], rect['y'] + rect['height']))
+        bbox = image.getchannel('A').getbbox()
+        if bbox:
+            bounds.append(bbox)
+        pieces.append(image)
+    if not bounds:
+        raise ValueError('불투명한 스프라이트가 없어 최적화할 수 없습니다.')
+    left = min(b[0] for b in bounds); top = min(b[1] for b in bounds)
+    right = max(b[2] for b in bounds); bottom = max(b[3] for b in bounds)
+    width, height = right-left, bottom-top
+    basis = options['basis']; size = options['size']; padding = options['padding']
+    source_dimension = width if basis == 'width' else height if basis == 'height' else max(width, height)
+    scale = min(1.0, (size-2*padding)/source_dimension)
+    out_width = max(1, math.ceil(width*scale-1e-9)); out_height = max(1, math.ceil(height*scale-1e-9))
+    cell_width, cell_height = out_width+2*padding, out_height+2*padding
+    count_rows = math.ceil(len(frames)/columns)
+    if cell_width*columns*cell_height*count_rows > SPRITE_SHEET_PIXEL_LIMIT:
+        raise ValueError('최적화 출력 시트가 허용 크기를 초과합니다.')
+    output = Image.new('RGBA',(cell_width*columns,cell_height*count_rows))
+    for index, (frame, image) in enumerate(zip(frames, pieces)):
+        x, y = (index%columns)*cell_width, (index//columns)*cell_height
+        reduced = image.crop((left,top,right,bottom)).resize((out_width,out_height),Image.Resampling.LANCZOS)
+        output.paste(reduced,(x+padding,y+padding))
+        old_anchor = frame['anchor']
+        frame['anchor'] = {'x':padding+(old_anchor['x']-left)*out_width/width,'y':padding+(old_anchor['y']-top)*out_height/height}
+        frame['rect'] = {'x':x,'y':y,'width':cell_width,'height':cell_height}
+    return output, frames
+
+
 def execute_sprite_sheet_export(command_payload_value):
-    if not isinstance(command_payload_value, dict) or not {'image','frames','columns'} <= set(command_payload_value) or set(command_payload_value)-{'image','frames','columns','sourceFrames','alignAnchors','fps'}:
+    if not isinstance(command_payload_value, dict) or not {'image','frames','columns'} <= set(command_payload_value) or set(command_payload_value)-{'image','frames','columns','sourceFrames','alignAnchors','fps','optimize'}:
         raise ValueError('시트 내보내기 입력 필드가 올바르지 않습니다.')
     current_playback_fps = command_payload_value.get('fps', 6)
     if type(current_playback_fps) is not int or current_playback_fps not in SPRITE_GIF_ALLOWED_FPS:
@@ -213,6 +258,9 @@ def execute_sprite_sheet_export(command_payload_value):
             current_output_image.paste(current_source_image.crop((current_clip_left,current_clip_top,current_clip_right,current_clip_bottom)),(current_frame_record['rect']['x']+current_offset_x+current_clip_left-current_source_rect['x'],current_frame_record['rect']['y']+current_offset_y+current_clip_top-current_source_rect['y']))
         else:
             current_frame_record.pop('offset',None)
+    current_optimization = command_payload_value.get('optimize')
+    if current_optimization is not None:
+        current_output_image, current_output_frames = optimize_sprite_sheet(current_output_image, current_output_frames, current_column_count, current_optimization)
     current_output_stream = BytesIO()
     current_output_image.save(current_output_stream,format='PNG')
     current_output_bytes = current_output_stream.getvalue()

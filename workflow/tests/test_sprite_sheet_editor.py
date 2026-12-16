@@ -11,6 +11,32 @@ from workflow.domains.character_animation import sprite_sheet_editor
 
 
 class SpriteSheetEditorTests(unittest.TestCase):
+    def test_optimization_uses_common_crop_and_preserves_relative_motion(self):
+        image=Image.new('RGBA',(40,20))
+        for x in range(3,9):
+            for y in range(4,16): image.putpixel((x,y),(255,0,0,255))
+        for x in range(25,33):
+            for y in range(2,18): image.putpixel((x,y),(0,0,255,255))
+        out=BytesIO(); image.save(out,format='PNG')
+        frames=[{'x':x,'y':0,'width':20,'height':20,'anchorX':10,'anchorY':18} for x in (0,20)]
+        payload={'image':base64.b64encode(out.getvalue()).decode(),'frames':frames,'columns':2,'optimize':{'basis':'height','size':256,'padding':2}}
+        with TemporaryDirectory() as directory, patch.object(sprite_sheet_editor,'SPRITE_SHEET_JOB_ROOT',Path(directory)):
+            result=sprite_sheet_editor.execute_sprite_sheet_export(payload)
+        coords=result['coordinates']['frames']; self.assertEqual(coords[0]['rect']['height'],20)
+        self.assertEqual(coords[0]['anchor'],coords[1]['anchor'])
+        with Image.open(BytesIO(base64.b64decode(result['image']))) as sheet:
+            self.assertEqual(sheet.getpixel((0,0))[3],0)
+            self.assertEqual(sheet.getpixel((2,4))[3],255)
+            self.assertEqual(sheet.getpixel((coords[1]['rect']['x']+4,2))[3],255)
+        large=Image.new('RGBA',(400,733)); large.paste((1,2,3,255),(30,0,350,733))
+        for basis in ('height','width','longest'):
+            candidate=[{'rect':{'x':0,'y':0,'width':400,'height':733},'anchor':{'x':200,'y':700}}]
+            _, resized=sprite_sheet_editor.optimize_sprite_sheet(large,candidate,1,{'basis':basis,'size':256,'padding':2})
+            rect=resized[0]['rect']
+            self.assertLessEqual(rect['height'] if basis=='height' else rect['width'] if basis=='width' else max(rect['width'],rect['height']),256)
+        payload['optimize']['size']=300
+        with self.assertRaises(ValueError): sprite_sheet_editor.execute_sprite_sheet_export(payload)
+
     def test_outside_anchor_exports_and_aligns_without_clipping(self):
         current_stream=BytesIO();Image.new('RGBA',(2,2),'red').save(current_stream,format='PNG')
         current_payload={'image':base64.b64encode(current_stream.getvalue()).decode(),'frames':[{'x':0,'y':0,'width':2,'height':2,'anchorX':-3,'anchorY':5}],'columns':1}
