@@ -2,6 +2,8 @@ from contextlib import AsyncExitStack
 from pathlib import Path
 import asyncio
 import importlib
+import io
+import json
 import os
 import sys
 import unittest
@@ -10,11 +12,23 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'mcp'))
 from unified_server import unified_mcp_server, hermes_mcp_server, hub_mcp
+import agent_hub_server
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 
 class UnifiedMCPTest(unittest.IsolatedAsyncioTestCase):
+    def test_hermes_identity_is_forwarded_to_agent_hub(self):
+        response = io.BytesIO(b'{"ok":true}')
+        with patch.dict(os.environ, {'AGENT_HUB_AGENT': 'hermes'}), \
+             patch.object(agent_hub_server.urllib.request, 'build_opener') as opener:
+            opener.return_value.open.return_value = response
+            agent_hub_server.call_gateway('hub_status', {})
+        request = opener.return_value.open.call_args.args[0]
+        body = json.loads(request.data)
+        self.assertEqual(body['service'], 'agent-hub')
+        self.assertEqual(body['payload']['agent'], 'hermes')
+
     async def test_all_schemas_and_permission_annotations_are_preserved(self):
         original = {}
         for source in (hermes_mcp_server, hub_mcp):
