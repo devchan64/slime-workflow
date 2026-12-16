@@ -57,7 +57,7 @@ def handoff_started_sandbox(process, info_fd, provision, listener, secret_fd, pr
         provision.settimeout(remaining)
         with provision.accept()[0] as connection:
             proof = send_listener_to_verified_sandbox(connection, listener, record, init_fd, init_pid, init_start,
-                                                      secret_fd=secret_fd, capture_identity=True)
+                                                      secret_fd=secret_fd)
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise TimeoutError('Hermes 준비 시간 초과')

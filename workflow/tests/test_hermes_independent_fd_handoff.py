@@ -14,7 +14,7 @@ import tempfile
 import unittest
 import uuid
 
-from workflow.domains.hermes_agent.independent_fd_handoff import receive_listener, receive_listener_and_secret, send_listener, send_listener_and_secret
+from workflow.domains.hermes_agent.independent_fd_handoff import receive_listener_and_secret, send_listener_and_secret
 
 
 class IndependentFDHandoffTests(unittest.TestCase):
@@ -89,7 +89,13 @@ class IndependentFDHandoffTests(unittest.TestCase):
                         send_listener_and_secret(left, listener, secret_fd)
                         received_listener, received_secret = receive_listener_and_secret(right)
                         try:
+                            self.assertFalse(os.get_inheritable(received_listener.fileno()))
                             self.assertFalse(os.get_inheritable(received_secret))
+                            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+                                client.connect(listener.getsockname())
+                                with received_listener.accept()[0] as peer:
+                                    client.sendall(b'hello')
+                                    self.assertEqual(peer.recv(5), b'hello')
                             self.assertEqual(os.read(received_secret, 66), b'a' * 64 + b'\n')
                             with self.assertRaises(OSError):
                                 os.write(received_secret, b'x')
@@ -302,7 +308,7 @@ with open_private_process_registry(sys.argv[1]) as registry:
                                   'pid_namespace': os.readlink('/proc/self/ns/pid')}
                         with provision.accept()[0] as connection:
                             proof = send_listener_to_verified_sandbox(connection, listener, record, init_fd, init_pid, init_start,
-                                                                      secret_fd=secret_fd, capture_identity=True)
+                                                                      secret_fd=secret_fd)
                         children = Path(f'/proc/{proof._peer_pid}/task/{proof._peer_pid}/children').read_text().split()
                         self.assertEqual(len(children), 1)
                         detached_pid = int(children[0])
@@ -430,65 +436,8 @@ with open_private_process_registry(sys.argv[1]) as registry:
                     if registry_context is not None:
                         registry_context.__exit__(None, None, None)
 
-    @unittest.skipUnless(hasattr(os, 'pidfd_open'), 'pidfd가 필요합니다')
-    def test_handoff_verifies_exact_peer_and_owned_leader(self):
-        from workflow.domains.hermes_agent.independent_handoff_verify import send_listener_to_verified_peer
-        probe_left, probe_right = socket.socketpair()
-        try:
-            try:
-                descriptor = probe_left.getsockopt(socket.SOL_SOCKET, 77)
-            except OSError:
-                self.skipTest('커널이 SO_PEERPIDFD를 지원하지 않습니다.')
-            os.close(descriptor)
-        finally:
-            probe_left.close()
-            probe_right.close()
-        root = Path(__file__).resolve().parents[2]
-        program = r'''
-import socket, sys
-from workflow.domains.hermes_agent.independent_fd_handoff import receive_listener
-with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
-    connection.connect(sys.argv[1])
-    with receive_listener(connection) as listener:
-        listener.settimeout(5)
-        with listener.accept()[0] as peer:
-            peer.sendall(b'ok')
-'''
-        with tempfile.TemporaryDirectory(prefix='hermes-owned-handoff-') as directory:
-            path = Path(directory)
-            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as provision, \
-                 socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
-                provision.bind(str(path / 'provision.sock'))
-                provision.listen(1)
-                provision.settimeout(5)
-                listener.bind(str(path / 'listener.sock'))
-                listener.listen(1)
-                token = uuid.uuid4().hex
-                child = subprocess.Popen([sys.executable, '-B', '-c', program, str(path / 'provision.sock')],
-                                         cwd=root, env=dict(os.environ, SLIME_HERMES_PROCESS_TOKEN=token),
-                                         start_new_session=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-                try:
-                    with provision.accept()[0] as connection:
-                        fields = Path(f'/proc/{child.pid}/stat').read_text().rpartition(') ')[2].split()
-                        record = {'worker_pgid': child.pid, 'worker_start_token': fields[19],
-                                  'worker_process_token': token,
-                                  'boot_id': Path('/proc/sys/kernel/random/boot_id').read_text().strip(),
-                                  'pid_namespace': os.readlink('/proc/self/ns/pid')}
-                        with self.assertRaises(ValueError):
-                            send_listener_to_verified_peer(connection, listener, record, child.pid, '0')
-                        send_listener_to_verified_peer(connection, listener, record, child.pid, fields[19])
-                    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
-                        client.settimeout(5)
-                        client.connect(str(path / 'listener.sock'))
-                        self.assertEqual(client.recv(2), b'ok')
-                    _, stderr = child.communicate(timeout=5)
-                    self.assertEqual(child.returncode, 0, stderr.decode(errors='replace')[-1200:])
-                finally:
-                    if child.poll() is None:
-                        child.kill()
-                        child.communicate(timeout=5)
-
-    def test_listener_handoff_across_bubblewrap(self):
+    def test_bundle_handoff_across_bubblewrap(self):
+        from workflow.domains.hermes_agent.independent_config_snapshot import _open_sealed_bytes
         from workflow.domains.hermes_agent.independent_prepare import inspect_bubblewrap
         from workflow.domains.hermes_agent.independent_handoff_verify import send_listener_to_verified_sandbox
         if not shutil.which('bwrap') or inspect_bubblewrap()['state'] != 'available':
@@ -496,7 +445,7 @@ with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
         helper = Path(__file__).resolve().parents[1] / 'domains/hermes_agent/independent_fd_handoff.py'
         relay_helper = Path(__file__).resolve().parents[1] / 'domains/hermes_agent/independent_unix_relay.py'
         program = r'''
-import importlib.util, socket, threading
+import importlib.util, os, socket, threading
 def load(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
@@ -519,7 +468,13 @@ def serve_fixture():
 threading.Thread(target=serve_fixture, daemon=True).start()
 with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
     connection.connect('/control/provision.sock')
-    with handoff.receive_listener(connection) as listener:
+    listener, secret_fd = handoff.receive_listener_and_secret(connection)
+    try:
+        if os.read(secret_fd, 66) != b'a' * 64 + b'\n':
+            raise RuntimeError('invalid fixture token')
+    finally:
+        os.close(secret_fd)
+    with listener:
         relay.serve_unix_to_loopback(listener, backend.getsockname()[1], stop, idle_timeout=5)
 '''
         with tempfile.TemporaryDirectory(prefix='hermes-handoff-sandbox-') as directory:
@@ -556,10 +511,16 @@ with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
                               'worker_process_token': token,
                               'boot_id': Path('/proc/sys/kernel/random/boot_id').read_text().strip(),
                               'pid_namespace': os.readlink('/proc/self/ns/pid')}
-                    with provision.accept()[0] as connection:
+                    with provision.accept()[0] as connection, ExitStack() as stack:
+                        secret_fd = _open_sealed_bytes('fixture-token', b'a' * 64 + b'\n')
+                        stack.callback(os.close, secret_fd)
                         with self.assertRaises(ValueError):
-                            send_listener_to_verified_sandbox(connection, listener, record, init_fd, peer_pid, '0')
-                        send_listener_to_verified_sandbox(connection, listener, record, init_fd, peer_pid, peer_start)
+                            send_listener_to_verified_sandbox(connection, listener, record, init_fd, peer_pid, '0',
+                                                              secret_fd=secret_fd)
+                        proof = send_listener_to_verified_sandbox(connection, listener, record, init_fd, peer_pid,
+                                                                  peer_start, secret_fd=secret_fd)
+                        stack.callback(proof.close)
+                        self.assertTrue(proof.alive())
                     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
                         client.settimeout(5)
                         client.connect(str(root / 'listener.sock'))
@@ -576,35 +537,21 @@ with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
                         process.kill()
                         process.communicate(timeout=5)
 
-    def test_received_listener_accepts_connections_and_is_not_inheritable(self):
-        with tempfile.TemporaryDirectory(prefix='hermes-handoff-') as directory:
-            path = str(Path(directory) / 'listener.sock')
-            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
-                listener.bind(path)
-                listener.listen(1)
+    def test_rejects_incomplete_and_malformed_bundles(self):
+        from workflow.domains.hermes_agent.independent_config_snapshot import _open_sealed_bytes
+        with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
+            listener = stack.enter_context(socket.socket(socket.AF_UNIX, socket.SOCK_STREAM))
+            listener.bind(str(Path(directory) / 'listener.sock'))
+            listener.listen(1)
+            secret = _open_sealed_bytes('fixture-token', b'a' * 64 + b'\n')
+            stack.callback(os.close, secret)
+            bundle = b'SLIME-HERMES-BUNDLE-1'
+            for tag, fds in ((bundle, [listener.fileno()]), (b'wrong', [listener.fileno(), secret]),
+                             (bundle, [listener.fileno(), secret, secret])):
                 left, right = socket.socketpair()
-                with left, right:
-                    send_listener(left, listener)
-                    with receive_listener(right) as received:
-                        self.assertFalse(os.get_inheritable(received.fileno()))
-                        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
-                            client.connect(path)
-                            with received.accept()[0] as peer:
-                                client.sendall(b'hello')
-                                self.assertEqual(peer.recv(5), b'hello')
-
-    def test_rejects_wrong_file_and_malformed_message(self):
-        left, right = socket.socketpair()
-        read_fd, write_fd = os.pipe()
-        try:
-            descriptors = array.array('i', [read_fd])
-            left.sendmsg([b'wrong'], [(socket.SOL_SOCKET, socket.SCM_RIGHTS, descriptors)])
-            with self.assertRaises(ValueError):
-                receive_listener(right)
-            with self.assertRaises(ValueError):
-                send_listener(left, right)
-        finally:
-            left.close()
-            right.close()
-            os.close(read_fd)
-            os.close(write_fd)
+                with self.subTest(tag=tag, count=len(fds)), left, right:
+                    left.sendmsg([tag], [(socket.SOL_SOCKET, socket.SCM_RIGHTS, array.array('i', fds))])
+                    with self.assertRaises(ValueError):
+                        receive_listener_and_secret(right)
+                    with self.assertRaises(ValueError):
+                        send_listener_and_secret(left, right, secret)

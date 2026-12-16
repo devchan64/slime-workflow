@@ -7,7 +7,7 @@ import select
 import socket
 import struct
 
-from workflow.domains.hermes_agent.independent_fd_handoff import send_listener, send_listener_and_secret
+from workflow.domains.hermes_agent.independent_fd_handoff import send_listener_and_secret
 from workflow.domains.hermes_agent.independent_process import open_owned_hermes_process
 
 _SO_PEERPIDFD = 77  # Linux uapi; 지원하지 않는 커널은 실패 처리한다.
@@ -171,11 +171,12 @@ def recover_sandbox_identity(process_record, recovery_record):
         os.close(leader_fd)
 
 
-def send_listener_to_verified_sandbox(connection, listener, process_record, init_fd, init_pid, init_start_token, *, secret_fd=None, capture_identity=False):
+def send_listener_to_verified_sandbox(connection, listener, process_record, init_fd, init_pid, init_start_token, *, secret_fd):
     """bwrap이 보고한 PID 네임스페이스 init의 직접 자식에만 전달한다.
 
     init_fd는 호출자가 bwrap의 신뢰 가능한 info-fd 결과를 읽은 직후 열고
-    전달까지 보유해야 한다. 리스너와 일회성 연결의 수명은 호출자가 관리한다.
+    전달까지 보유해야 한다. 리스너·봉인 인증값과 일회성 연결은 호출자가 관리한다.
+    성공 시 반환한 서버 신원은 호출자가 닫아야 한다.
     """
     if (type(init_fd) is not int or type(init_pid) is not int or init_pid <= 1
             or not isinstance(init_start_token, str) or not init_start_token.isascii()
@@ -198,52 +199,13 @@ def send_listener_to_verified_sandbox(connection, listener, process_record, init
                 or int(peer[1]) != init_pid or int(peer[2]) != leader
                 or select.select([peer_fd, init_fd, leader_fd], [], [], 0)[0]):
             raise ValueError('격리 프로세스와 핸드오프 상대가 일치하지 않습니다.')
-        proof = SandboxServerIdentity(leader_fd, init_fd, peer_fd, pid, init_pid, leader) if capture_identity else None
+        proof = SandboxServerIdentity(leader_fd, init_fd, peer_fd, pid, init_pid, leader)
         try:
-            if secret_fd is None:
-                send_listener(connection, listener)
-            else:
-                send_listener_and_secret(connection, listener, secret_fd)
+            send_listener_and_secret(connection, listener, secret_fd)
         except BaseException:
-            if proof is not None:
-                proof.close()
+            proof.close()
             raise
         return proof
-    except (OSError, IndexError, KeyError, struct.error):
-        raise ValueError('핸드오프 상대의 신원을 확인할 수 없습니다.') from None
-    finally:
-        if peer_fd is not None:
-            os.close(peer_fd)
-        os.close(leader_fd)
-
-
-def send_listener_to_verified_peer(connection, listener, process_record, peer_pid, peer_start_token):
-    """신뢰할 수 있는 bwrap child-pid와 그 시작 시각을 받은 경우에만 전송한다.
-
-    child-pid의 출처와 일회성 수신 시점은 호출자가 보장해야 한다. 이 함수는
-    자식의 실행 코드·격리·서버 수명을 증명하지 않는다.
-    """
-    if (type(peer_pid) is not int or peer_pid <= 1 or not isinstance(peer_start_token, str)
-            or not peer_start_token.isascii() or not peer_start_token.isdigit()):
-        raise ValueError('핸드오프 대상 신원 형식 오류')
-    leader_fd = open_owned_hermes_process(process_record)
-    if leader_fd is None:
-        raise ValueError('관리 프로세스 신원을 확인할 수 없습니다.')
-    peer_fd = None
-    try:
-        credentials = connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize('3i'))
-        pid, uid, _gid = struct.unpack('3i', credentials)
-        peer_fd = connection.getsockopt(socket.SOL_SOCKET, _SO_PEERPIDFD)
-        os.set_inheritable(peer_fd, False)
-        fields = Path(f'/proc/{peer_pid}/stat').read_text().rpartition(') ')[2].split()
-        info = Path(f'/proc/self/fdinfo/{peer_fd}').read_text().splitlines()
-        pid_lines = [line.split(':', 1)[1].strip() for line in info if line.startswith('Pid:')]
-        if (pid != peer_pid or uid != os.geteuid() or pid_lines != [str(peer_pid)]
-                or fields[0] in ('Z', 'X') or fields[19] != peer_start_token
-                or int(fields[2]) != process_record['worker_pgid']
-                or select.select([peer_fd, leader_fd], [], [], 0)[0]):
-            raise ValueError('핸드오프 상대의 신원이 일치하지 않습니다.')
-        send_listener(connection, listener)
     except (OSError, IndexError, KeyError, struct.error):
         raise ValueError('핸드오프 상대의 신원을 확인할 수 없습니다.') from None
     finally:

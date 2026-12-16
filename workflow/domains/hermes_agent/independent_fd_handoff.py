@@ -1,11 +1,10 @@
-"""이미 인증된 일회성 Unix 연결을 통해 리스너 하나를 전달한다."""
+"""이미 인증된 일회성 Unix 연결을 통해 리스너와 봉인된 인증값을 함께 전달한다."""
 import array
 import fcntl
 import os
 import re
 import socket
 
-_MAGIC = b'SLIME-HERMES-LISTENER-1'
 _BUNDLE_MAGIC = b'SLIME-HERMES-BUNDLE-1'
 
 
@@ -57,52 +56,5 @@ def receive_listener_and_secret(connection):
     finally:
         if listener is not None:
             listener.close()
-        for fd in received:
-            os.close(fd)
-
-
-def send_listener(connection, listener):
-    """연결 상대의 신원과 일회성 사용 여부는 호출자가 먼저 검증해야 한다."""
-    if (listener.family != socket.AF_UNIX or listener.getsockopt(socket.SOL_SOCKET, socket.SO_TYPE) != socket.SOCK_STREAM
-            or listener.getsockopt(socket.SOL_SOCKET, socket.SO_ACCEPTCONN) != 1):
-        raise ValueError('Unix 리스너가 필요합니다.')
-    descriptor = array.array('i', [listener.fileno()])
-    if connection.sendmsg([_MAGIC], [(socket.SOL_SOCKET, socket.SCM_RIGHTS, descriptor)]) != len(_MAGIC):
-        raise OSError('리스너 전달 결과가 불완전합니다.')
-
-
-def receive_listener(connection):
-    """정확히 하나의 Unix 스트림 리스너를 받아 호출자에게 소유권을 넘긴다."""
-    received = []
-    result = None
-    try:
-        data, ancillary, flags, _ = connection.recvmsg(len(_MAGIC) + 1, socket.CMSG_SPACE(4 * array.array('i').itemsize), socket.MSG_CMSG_CLOEXEC)
-        invalid_ancillary = False
-        for level, kind, payload in ancillary:
-            if level != socket.SOL_SOCKET or kind != socket.SCM_RIGHTS:
-                invalid_ancillary = True
-                continue
-            descriptors = array.array('i')
-            invalid_ancillary |= len(payload) % descriptors.itemsize != 0
-            descriptors.frombytes(payload[:len(payload) - len(payload) % descriptors.itemsize])
-            received.extend(descriptors)
-        if data != _MAGIC or invalid_ancillary or flags & (socket.MSG_CTRUNC | socket.MSG_TRUNC) or len(received) != 1:
-            raise ValueError('리스너 전달 형식 오류')
-        fd = received.pop()
-        try:
-            os.set_inheritable(fd, False)
-            result = socket.socket(fileno=fd)
-        except BaseException:
-            os.close(fd)
-            raise
-        if (result.family != socket.AF_UNIX or result.getsockopt(socket.SOL_SOCKET, socket.SO_TYPE) != socket.SOCK_STREAM
-                or result.getsockopt(socket.SOL_SOCKET, socket.SO_ACCEPTCONN) != 1):
-            raise ValueError('전달된 파일은 Unix 스트림 리스너가 아닙니다.')
-        listener = result
-        result = None
-        return listener
-    finally:
-        if result is not None:
-            result.close()
         for fd in received:
             os.close(fd)
