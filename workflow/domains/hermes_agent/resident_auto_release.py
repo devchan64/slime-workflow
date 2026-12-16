@@ -6,7 +6,7 @@ from workflow.common import gpu_job_queue
 from workflow.common.gpu_chat_admission import hold_gpu_queue_lock, list_chat_queue_intents_locked
 from workflow.domains.hermes_agent.delegation_store import read_bounded_delegation_record
 from workflow.domains.hermes_agent.gpu_handoff_store import GpuHandoffStore
-from workflow.domains.hermes_agent.resident_queue import request_resident_release
+from workflow.domains.hermes_agent.resident_queue import DESKTOP_OWNER, request_resident_release
 
 
 def select_resident_release_candidate(active_reservation_root, resident_reservation_record):
@@ -154,6 +154,8 @@ def release_resident_with_chat_guard(hermes_service_manager):
         session_store_instance = (HermesSessionStore(hermes_service_manager.hermes_session_root)
                                   if hermes_service_manager.hermes_session_root is not None else HermesSessionStore())
         for resident_session_identifier in resident_session_identifiers:
+            if resident_session_identifier == DESKTOP_OWNER:
+                return None  # 공식 프로필은 마지막 사용권 반환 후 작업자가 직접 종료한다.
             session_record_value = session_store_instance.read_session_record(resident_session_identifier)
             session_message_records = session_record_value.get('messages')
             if not isinstance(session_message_records, list) or len(session_message_records) > 10000:

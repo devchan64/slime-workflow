@@ -40,8 +40,8 @@ def validate_hermes_runtime_ready(model_profile=COMPLEX_MODEL):
     if model_profile not in (COMPLEX_MODEL, *OPENAI_MODELS):
         raise ValueError('폐기된 대화 모델입니다. Qwen 3.8을 사용하세요.')
     elif model_profile in OPENAI_MODELS:
-        from workflow.domains.hermes_agent.openai_bridge import read_api_key
-        read_api_key(WORKFLOW_ROOT_DIRECTORY / '.env')
+        from workflow.domains.hermes_agent.openai_bridge import read_api_key, chat_key_path
+        read_api_key(chat_key_path(WORKFLOW_ROOT_DIRECTORY))
         hermes_project_environment = WORKFLOW_ROOT_DIRECTORY / '.venv'
         if not (hermes_project_environment / 'bin/python').is_file() or not shutil.which('bwrap'):
             raise ValueError('Hermes 실행환경 또는 bubblewrap이 준비되지 않았습니다.')
@@ -2229,7 +2229,12 @@ class HermesServiceManager:
             hermes_command_match = identify_management_command(hermes_http_handler.path, hermes_http_handler.command, getattr(hermes_http_handler, 'management_command_payload', {}))
             if not hermes_command_match or hermes_command_match[0] != 'hermes-agent':
                 raise ValueError('지원하지 않는 Hermes 요청입니다.')
-            hermes_response_record = self.execute_hermes_command(hermes_command_match[1], hermes_command_match[2])
+            if hermes_command_match[1] == 'hermes-project-chat':
+                from workflow.domains.hermes_agent.project_chat import require_owner, execute_project_chat
+                require_owner(hermes_http_handler)
+                hermes_response_record = execute_project_chat(hermes_command_match[2])
+            else:
+                hermes_response_record = self.execute_hermes_command(hermes_command_match[1], hermes_command_match[2])
             send_management_json_response(hermes_http_handler, 200, hermes_response_record)
         except (OSError, ValueError, KeyError, TypeError) as hermes_request_error:
             send_management_json_response(hermes_http_handler, 400, {'error':str(hermes_request_error)})

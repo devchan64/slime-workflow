@@ -11,7 +11,7 @@ GATEWAY_CONTROL_ROUTE_PATHS = (
     '/management/record-folder/open', '/management/record-folder/inspect', '/management/history-summaries', '/management/history-tag', '/management/history-marker', '/management/health',
 )
 PROXY_REMOVED_HEADER_NAMES = frozenset((
-    'host', 'origin', 'connection', 'transfer-encoding', 'content-length',
+    'host', 'origin', 'x-slime-local-peer', 'connection', 'transfer-encoding', 'content-length',
     'proxy-connection', 'keep-alive', 'te', 'trailer', 'upgrade',
 ))
 
@@ -69,6 +69,10 @@ def proxy_management_request(current_http_handler, gateway_base_address):
     request_header_values['Host'] = gateway_url_parts.netloc
     if current_http_handler.command == 'POST':
         request_header_values['Origin'] = gateway_base_address
+        # 원래 연결의 소유자를 게이트웨이에서 확인한다. 클라이언트 제공 헤더는 버린다.
+        peer = getattr(current_http_handler, 'client_address', None)
+        request_header_values['X-Slime-Local-Peer'] = (
+            f'{peer[1]}:{current_http_handler.server.server_port}' if peer and peer[0] == '127.0.0.1' else 'unknown')
     gateway_connection_value = http.client.HTTPConnection(
         gateway_url_parts.hostname, gateway_url_parts.port, timeout=GATEWAY_REQUEST_TIMEOUT_SECONDS)
     try:

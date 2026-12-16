@@ -1136,6 +1136,14 @@ MiniMax가 참조하는 Hugging Face 캐시는 프로젝트의 `.cache/huggingfa
 
 모델 관리의 **Qwen3.8 27B IQ4_XS**는 공개 GGUF 파일을 고정 리비전과 SHA-256으로 검증한다. 모델명 기준 경로는 `.model/qwen3.8-27b-iq4-xs/`이며 기존 `.model/hermes-coding/`, `.model/models/hermes-coding/`, `.model/hermes-agent/` 설치도 인식한다. Hermes와 작가 AI가 이 모델을 여러 업무에 함께 사용한다. GUI와 CLI는 기존 `hermes-model` 서비스의 `model-status`와 `prepare`를 공유한다. 상태 조회는 다운로드 당시 검증 기록과 현재 파일의 크기·수정 시각을 비교하며 매 조회마다 파일을 다시 해시하지 않는다. 실제 추론 작업자는 `verify_hermes_model_integrity`로 실행 직전 파일 해시를 다시 확인한다. 파일 준비는 Hermes 설치나 GPU 추론 검증을 뜻하지 않는다. 실패 시 `.local/model-preparation/hermes-model/worker.log`를 확인하고 다시 시도한다. 가중치는 Git에 등록하지 않는다.
 
+## Hermes Desktop과 ws_slime 공유 대화
+
+> [운영 결정](hermes-official-install-transition.md)에 따라 8770 웹 GUI에서 기존 SLIME 대화와 `ws_slime` 공유 대화를 모두 계속 제공한다.
+
+[8770 공유 대화](http://127.0.0.1:8770/management/frame/hermes-agent/?project=ws_slime)는 공식 프로젝트의 텍스트 대화를 사용한다. [연결과 원복 방법](hermes-official-install-transition.md#ws_slime-공유-대화)을 참조한다.
+
+통합 CLI는 `python3 tools/manager.py command hermes-agent hermes-project-chat --payload-file 요청.json`을 사용한다. 목록은 `{"action":"list"}`, 조회는 `{"action":"view","session_id":"목록의 ID"}`로 요청한다. 전송은 `action`을 `send`로 지정하고 `text`와 소문자 16진수 32자리의 고유 `request_id`를 보낸다. 기존 대화는 `session_id`를 포함하고 새 대화만 생략한다. 응답은 접수된 대화 ID다. 연결 오류 시 재전송 전에 해당 대화의 상태를 확인한다.
+
 ## Hermes 격리 코딩 작업과 MCP
 
 공용 게이트웨이의 `hermes-agent`는 `hermes-submit`, `hermes-detail`, `hermes-history`, `hermes-diff`, `hermes-cancel` 명령을 제공한다. GUI와 MCP가 같은 작업 ID와 기록을 사용하며, 고정된 요청 식별자로 중복 접수를 막는다. 공용 GPU 대기열에서 서로 다른 세션의 Hermes 작업은 메모리 여유가 있으면 최대 두 개까지 병렬 실행하고 같은 세션은 순차 실행한다. 다른 GPU 작업은 메모리 예약과 동시 실행 한도를 충족하면 함께 실행하며 원본 작업 트리에는 자동 적용하지 않는다. 실행환경 준비, 결과·부분 diff, Codex 설정과 현재 검증 범위는 [Hermes 실행 안내](../generators/hermes_agent/README.md)를 따른다.

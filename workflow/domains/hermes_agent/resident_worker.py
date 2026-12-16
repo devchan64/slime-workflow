@@ -12,6 +12,7 @@ import socket
 import subprocess
 import sys
 import threading
+import time
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
@@ -53,7 +54,7 @@ def _release_requested(path, token):
     return request == {'token': token}
 
 
-def _run_proxy(server_process, port, directory, token, offload, dflash=False):
+def _run_proxy(server_process, port, directory, token, offload, dflash=False, *, idle_timeout=None):
     """연결 접수를 중지하고 이미 접수된 연결이 끝난 뒤 반환한다."""
     state_path = directory / 'resident-status.json'
     lock = threading.Lock()
@@ -93,10 +94,15 @@ def _run_proxy(server_process, port, directory, token, offload, dflash=False):
         lease_listener.listen(8)
         draining = False
         publish('ready')
+        last_use = time.monotonic()
         while True:
             if server_process.poll() is not None:
                 raise RuntimeError('상주 모델 서버가 예기치 않게 종료되었습니다.')
-            if not draining and _release_requested(directory / 'release.request', token):
+            with lock:
+                if state['leases'] or state['active']:
+                    last_use = time.monotonic()
+            idle = idle_timeout is not None and time.monotonic() - last_use >= idle_timeout
+            if not draining and (idle or _release_requested(directory / 'release.request', token)):
                 draining = True
                 lease_listener.close()
                 publish('draining')
@@ -148,7 +154,9 @@ def run_resident_worker(job_directory):
                      '--fit', 'off', '-c', '64000', '-np', '1', '-b', '256', '-ub', '128',
                      '--jinja', '--no-context-shift', '--verbosity', '4']
         from workflow.domains.hermes_agent.session_store import HermesSessionStore
-        session = HermesSessionStore().read_session_record(request['context']['session_id'])
+        from workflow.domains.hermes_agent.resident_queue import DESKTOP_OWNER
+        owner = request['context']['session_id']
+        session = {} if owner == DESKTOP_OWNER else HermesSessionStore().read_session_record(owner)
         dflash = request.get('dflash_enabled', session.get('dflash_enabled')) is True
         arguments.extend(dflash_arguments(dflash))
         runtime_temp_directory = ROOT / '.tmp' / 'hermes-resident-runtime-tmp'
@@ -164,7 +172,10 @@ def run_resident_worker(job_directory):
             with (directory / 'server.log').open('w', encoding='utf-8') as log:
                 server = subprocess.Popen(arguments, stdout=log, stderr=subprocess.STDOUT, env=environment)
                 offload = worker.wait_worker_model_ready(server, port, directory / 'server.log')
-                _run_proxy(server, port, directory, token, offload, dflash)
+                if owner == DESKTOP_OWNER:
+                    _run_proxy(server, port, directory, token, offload, dflash, idle_timeout=30)
+                else:
+                    _run_proxy(server, port, directory, token, offload, dflash)
             worker.stop_hermes_model_process(server)
             server = None
             write_record_atomically(directory / 'resident-status.json', {'status':'stopped', 'model':'qwen3.8-27b', 'worker_pid':os.getpid()})

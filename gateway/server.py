@@ -21,6 +21,10 @@ GATEWAY_HEARTBEAT_SECONDS = 5
 def create_gateway_request_handler(dispatch_runtime_request):
     class GatewayRequestHandler(BaseHTTPRequestHandler):
         def handle_runtime_request(self):
+            # 공식 Hermes의 모델 호출은 브라우저 관리 명령과 별도 인증한다.
+            if self.command == 'POST' and self.path == '/hermes-local/v1/chat/completions':
+                from workflow.domains.hermes_agent.official_qwen_http import handle_desktop_qwen
+                return handle_desktop_qwen(self)
             try:
                 validate_management_http_request(self)
             except ValueError as request_validation_error:

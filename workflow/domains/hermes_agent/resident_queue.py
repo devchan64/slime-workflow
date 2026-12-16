@@ -20,6 +20,8 @@ from workflow.domains.hermes_agent.delegation_store import read_bounded_delegati
 
 ROOT = Path(__file__).resolve().parents[3]
 RESIDENT_ROOT = ROOT / '.local/hermes-agent/residents'
+# 공식 프로필의 GPU 예약 소유자. SLIME 대화 파일을 생성하지 않는다.
+DESKTOP_OWNER = 'ddbe16e82f585fd88f1b7a4a797f6303'
 _ID = re.compile(r'[A-Za-z0-9_-]{8,80}\Z')
 _SESSION = re.compile(r'[a-f0-9]{32}\Z')
 

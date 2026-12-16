@@ -8,6 +8,18 @@ from workflow.domains.hermes_agent.openai_bridge import prepare_chat_request, op
 
 
 class OpenAIModelSelectionTests(unittest.TestCase):
+    def test_chat_key_matches_runtime_without_fallback(self):
+        from unittest.mock import patch
+        from workflow.domains.hermes_agent.openai_bridge import chat_key_path
+        root = Path('/workflow')
+        with patch.dict('os.environ', {'HOME': '/owner'}, clear=True):
+            self.assertEqual(chat_key_path(root), Path('/owner/.hermes/.env'))
+        with patch.dict('os.environ', {'SLIME_HERMES_RUNTIME': 'legacy'}):
+            self.assertEqual(chat_key_path(root), root / '.env')
+        with patch.dict('os.environ', {'SLIME_HERMES_RUNTIME': 'unknown'}):
+            with self.assertRaises(ValueError):
+                chat_key_path(root)
+
     def test_env_key_requires_private_file_and_unambiguous_value(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / '.env'

@@ -13,13 +13,23 @@ RESPONSES_ENDPOINT = 'https://api.openai.com/v1/responses'
 MAX_REQUEST_BYTES = 8 * 1024 * 1024
 
 
-def read_api_key(path):
-    """권한이 제한된 .env에서 OpenAI 키만 읽고 셸로 실행하지 않는다."""
+def chat_key_path(workflow_root):
+    """대화용 키는 선택한 런타임의 파일 한 곳에서만 읽는다."""
+    mode = os.environ.get('SLIME_HERMES_RUNTIME', 'official')
+    if mode == 'official':
+        return Path.home() / '.hermes/.env'
+    if mode == 'legacy':
+        return workflow_root / '.env'
+    raise ValueError('Hermes 실행 환경은 official 또는 legacy여야 합니다.')
+
+
+def read_api_key(path, *, variable='OPENAI_API_KEY'):
+    """권한이 제한된 .env에서 지정한 키만 읽고 셸로 실행하지 않는다."""
     descriptor = os.open(Path(path), os.O_RDONLY | os.O_NOFOLLOW)
     try:
         info = os.fstat(descriptor)
         if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077 or info.st_size > 65536:
-            raise ValueError('OpenAI .env 파일 소유권 또는 권한을 확인하세요.')
+            raise ValueError('.env 파일 소유권 또는 권한을 확인하세요.')
         with os.fdopen(descriptor, 'rb', closefd=False) as stream:
             contents = stream.read(65537).decode('utf-8')
         key = None
@@ -28,19 +38,19 @@ def read_api_key(path):
             if not line or line.startswith('#') or '=' not in line:
                 continue
             name, raw = line.split('=', 1)
-            if name.strip().removeprefix('export ').strip() != 'OPENAI_API_KEY':
+            if name.strip().removeprefix('export ').strip() != variable:
                 continue
             if key is not None:
-                raise ValueError('OpenAI API 키 설정이 중복되었습니다.')
+                raise ValueError('API 키 설정이 중복되었습니다.')
             try:
                 parts = shlex.split(raw, comments=True, posix=True)
             except ValueError:
-                raise ValueError('OpenAI API 키 설정 형식 오류') from None
+                raise ValueError('API 키 설정 형식 오류') from None
             if len(parts) != 1:
-                raise ValueError('OpenAI API 키 설정 형식 오류')
+                raise ValueError('API 키 설정 형식 오류')
             key = parts[0]
-        if not key or not key.startswith('sk-') or not key.isascii() or any(c.isspace() for c in key):
-            raise ValueError('.env에 유효한 OPENAI_API_KEY가 없습니다.')
+        if not key or (variable == 'OPENAI_API_KEY' and not key.startswith('sk-')) or not key.isascii() or any(c.isspace() for c in key):
+            raise ValueError(f'.env에 유효한 {variable}가 없습니다.')
         return key
     finally:
         os.close(descriptor)

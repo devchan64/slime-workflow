@@ -32,14 +32,16 @@ def run_test_http_server(request_handler_class):
 class ManagementSeparationTests(unittest.TestCase):
     def test_gui_restart_keeps_gateway_commands_and_results(self):
         received_command_records = []
+        peers = []
 
         def handle_test_service(current_http_handler):
+            peers.append(current_http_handler.headers.get('X-Slime-Local-Peer'))
             request_body_length = int(current_http_handler.headers['Content-Length'])
             received_command_records.append(json.loads(current_http_handler.rfile.read(request_body_length)))
             send_management_json_response(current_http_handler, 202, {'id': 'preserved-job', 'status': 'queued'})
             return True
 
-        management_command_gateway = ManagementCommandGateway({'flux-seamless': handle_test_service})
+        management_command_gateway = ManagementCommandGateway({'hermes-agent': handle_test_service})
         with run_test_http_server(create_gateway_request_handler(management_command_gateway.handle)) as gateway_http_server:
             gateway_base_address = f'http://127.0.0.1:{gateway_http_server.server_port}'
 
@@ -54,12 +56,14 @@ class ManagementSeparationTests(unittest.TestCase):
                 with run_test_http_server(TestGuiHandler) as gui_http_server:
                     gui_base_address = f'http://127.0.0.1:{gui_http_server.server_port}'
                     with patch.dict(os.environ, {'SLIME_MANAGEMENT_GATEWAY_URL': gui_base_address}):
-                        command_result_record = execute_remote_management_command('flux-seamless', 'generate', {'prompt': '잔디'})
+                        command_result_record = execute_remote_management_command('hermes-agent', 'hermes-project-chat', {'action': 'list'})
                     self.assertEqual(command_result_record['id'], 'preserved-job')
                 # GUI 종료 뒤에도 같은 게이트웨이에 CLI/HTTP 접수가 가능하다.
                 with patch.dict(os.environ, {'SLIME_MANAGEMENT_GATEWAY_URL': gateway_base_address}):
-                    self.assertEqual(execute_remote_management_command('flux-seamless', 'generate', {'prompt': '도로'})['status'], 'queued')
-            self.assertEqual(received_command_records, [{'prompt': '잔디'}, {'prompt': '도로'}] * 2)
+                    self.assertEqual(execute_remote_management_command('hermes-agent', 'hermes-project-chat', {'action': 'list'})['status'], 'queued')
+                self.assertTrue(peers[-2].endswith(f':{gui_http_server.server_port}'))
+                self.assertIsNone(peers[-1])
+            self.assertEqual(received_command_records, [{'action': 'list'}] * 4)
 
     def test_proxy_rejects_foreign_origin_before_forwarding(self):
         class TestGuiHandler(BaseHTTPRequestHandler):
