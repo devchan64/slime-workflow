@@ -6,6 +6,7 @@ from workflow.domains.map_assets import palette_editor
 
 
 class PaletteEditorTests(unittest.TestCase):
+    @patch.object(palette_editor, 'validate_palette_placement', lambda *_: None)
     def test_selected_binding_and_revision(current_test_case):
         current_document_path = 'city_layouts/example.yaml'
         current_map_data = dict(objects=[dict(id='first', textureKey='reed', position=dict(column=1,row=2)),
@@ -16,8 +17,9 @@ class PaletteEditorTests(unittest.TestCase):
             current_object_record['entryRef'] = current_alias_name + '.reed'
         current_edit_record = dict(bindings=dict(plants=dict(id='lake', version=1), other=dict(id='forest',version=1)),
                                    document=dict(data=current_edit_data))
-        current_catalog_record = dict(generation=3, usage={current_document_path:{}},
-            palettes=[dict(id='lake', version=2, entries=dict(reed=dict(textureKey='tall-reed')))])
+        current_catalog_record = dict(generation=3, usage={current_document_path:{"plants.reed":[{}]}},
+            palettes=[dict(id='lake', kind='billboard', version=1, entries=dict(reed=dict(textureKey='reed'))),
+                      dict(id='lake', kind='billboard', version=2, entries=dict(reed=dict(textureKey='tall-reed')))])
         current_edit_response = dict(generation=3, revision=8, paletteDocument=current_edit_record)
         current_ledger_record = ({current_document_path:dict(data=current_map_data)}, {current_document_path:8}, b'')
         current_request_record = dict(id='lake', version=1, generation=3, path=current_document_path, targetVersion=2)
@@ -29,6 +31,10 @@ class PaletteEditorTests(unittest.TestCase):
              patch.object(palette_editor,'execute_content_api_request',side_effect=read_test_response), \
              patch.object(palette_editor,'read_map_ledger',return_value=current_ledger_record), \
              patch.object(palette_editor,'save_published_map_changes') as current_save_call:
+            with current_test_case.assertRaisesRegex(ValueError, '레이어'):
+                current_catalog_record['palettes'][1]['entries']['reed']['layer'] = 'ground'
+                palette_editor.execute_palette_editor_command(dict(current_request_record,action='preview'))
+            del current_catalog_record['palettes'][1]['entries']['reed']['layer']
             current_preview_record = palette_editor.execute_palette_editor_command(dict(current_request_record,action='preview'))
             current_test_case.assertEqual([item['id'] for item in current_preview_record['changes']], ['first'])
             current_apply_request = dict(current_request_record,action='apply',token=current_preview_record['token'])
@@ -42,3 +48,25 @@ class PaletteEditorTests(unittest.TestCase):
             current_test_case.assertEqual([item['path'] for item in current_saved_documents],[current_document_path])
             current_test_case.assertEqual([item['textureKey'] for item in current_saved_documents[0]['document']['data']['objects']],
                                           ['tall-reed','reed'])
+
+    def test_single_placement_preserves_other_references(self):
+        runtime = dict(data=dict(objects=[dict(id=str(i), textureKey='reed') for i in range(3)]))
+        edit = dict(document=dict(data=dict(objects=[dict(id=str(i), entryRef='plants.reed') for i in range(3)])))
+        palette = dict(entries=dict(reed=dict(textureKey='reed'), tall=dict(textureKey='tall-reed')))
+        request = dict(reference='plants.reed', index=1, entry='tall')
+        result, changes = palette_editor.project_palette_change(edit, runtime, 'plants', palette, request)
+        self.assertEqual([item['id'] for item in changes], ['1'])
+        self.assertEqual([item['entryRef'] for item in edit['document']['data']['objects']],
+                         ['plants.reed', 'plants.tall', 'plants.reed'])
+        self.assertEqual(result['data']['objects'][1]['textureKey'], 'tall-reed')
+        self.assertEqual(runtime['data']['objects'][1]['textureKey'], 'reed')
+        for invalid in (dict(index=3),dict(index=-1),dict(index=True),dict(entry='unknown'),dict(entry='reed')):
+            with self.assertRaises(ValueError):
+                palette_editor.project_palette_change(deepcopy(edit),runtime,'plants',palette,request | invalid)
+
+    def test_rejects_different_layer(self):
+        runtime = dict(data=dict(groundOverrides=[dict(textureKey='soil')]))
+        edit = dict(document=dict(data=dict(groundOverrides=[dict(entryRef='land.soil')])))
+        palette = dict(entries=dict(soil=dict(layer='ground',textureKey='soil'), edge=dict(layer='cliff',textureKey='edge')))
+        with self.assertRaisesRegex(ValueError,'레이어'):
+            palette_editor.project_palette_change(edit,runtime,'land',palette,dict(reference='land.soil',index=0,entry='edge'))
