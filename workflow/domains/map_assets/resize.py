@@ -21,6 +21,11 @@ RESIZE_STORAGE_DIRECTORY = Path(__file__).resolve().parents[3] / '.tmp/map-asset
 
 def update_image_consumer_hashes(current_lock_text,current_source_path,current_before_hash,current_after_hash):
     """같은 원본을 참조하는 잠금만 갱신하고 다른 원본의 동일 해시는 보존한다."""
+    return update_consumer_hashes(current_lock_text, {current_source_path: (current_before_hash, current_after_hash)})
+
+
+def update_consumer_hashes(current_lock_text, changes):
+    # 일괄 편집에서도 잠금마다 한 번만 구문 분석하고 원본 경로별 해시를 확인한다.
     if any(isinstance(current_event_value,yaml.AliasEvent) for current_event_value in yaml.parse(current_lock_text,Loader=yaml.SafeLoader)):
         raise ValueError('이미지 잠금의 YAML 별칭은 지원하지 않습니다.')
     current_root_node=yaml.compose(current_lock_text,Loader=yaml.SafeLoader)
@@ -51,10 +56,11 @@ def update_image_consumer_hashes(current_lock_text,current_source_path,current_b
         if not re.fullmatch(r'[a-f0-9]{64}',current_hash_node.value):raise ValueError('이미지 잠금 해시 형식 오류')
         if current_path_node.value in current_logical_paths:raise ValueError('이미지 잠금 경로 중복')
         current_logical_paths.add(current_path_node.value)
-        if current_source_node.value!=current_source_path:continue
+        if current_source_node.value not in changes:continue
+        current_before_hash,current_after_hash=changes[current_source_node.value]
         if current_hash_node.value!=current_before_hash:raise ValueError('이미지 소비자 잠금 해시 불일치')
-        current_replacements.append((current_hash_node.start_mark.index,current_hash_node.end_mark.index))
-    for current_start_index,current_end_index in sorted(current_replacements,reverse=True):
+        current_replacements.append((current_hash_node.start_mark.index,current_hash_node.end_mark.index,current_after_hash))
+    for current_start_index,current_end_index,current_after_hash in sorted(current_replacements,reverse=True):
         current_lock_text=current_lock_text[:current_start_index]+current_after_hash+current_lock_text[current_end_index:]
     return current_lock_text
 

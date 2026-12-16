@@ -26,17 +26,29 @@ SERVICE_ROOT = Path(__file__).resolve().parents[3] / 'slime-assets'
 
 
 @lru_cache(maxsize=3)
-def catalog_bytes(root, generation):
-    result = subprocess.run([sys.executable, '-m', 'asset_service.registrations', str(root)],
+def catalog_snapshot(root, generation):
+    result = subprocess.run([sys.executable, '-m', 'asset_service.registrations', str(root), '--with-manifest-hash'],
                             cwd=SERVICE_ROOT, check=True, capture_output=True)
-    records = json.loads(result.stdout)
-    return yaml.dump(records, Dumper=yaml.CSafeDumper, allow_unicode=True, sort_keys=False).encode()
+    response = json.loads(result.stdout)
+    if response.get('manifestHash') != sha256(generation).hexdigest() or (root/'ledger/manifest.yaml').read_bytes() != generation:
+        raise ValueError('카탈로그 조회 중 등록 원장 세대 변경')
+    records = response['catalog']
+    raw = yaml.dump(records, Dumper=yaml.CSafeDumper, allow_unicode=True, sort_keys=False).encode()
+    return raw, frozenset(response['immutableImages'])
+
+
+def registration_snapshot(root):
+    root = Path(root).resolve()
+    manifest = root / 'ledger/manifest.yaml'
+    generation = manifest.read_bytes()
+    snapshot = catalog_snapshot(root, generation)
+    if generation != manifest.read_bytes():
+        raise ValueError('등록 원장 캐시 조회 중 세대 변경')
+    return snapshot
 
 
 def registration_bytes(root):
-    root = Path(root).resolve()
-    manifest = root / 'ledger/manifest.yaml'
-    return catalog_bytes(root, manifest.read_bytes())
+    return registration_snapshot(root)[0]
 
 
 def registration_changes(before, after):
@@ -90,6 +102,12 @@ class RegistrationEdit:
     def is_file(self):
         return self.exists()
 
+    def read_image_catalog(self):
+        raw, immutable_images = registration_snapshot(self.root)
+        if self.original is None:
+            self.original = raw
+        return yaml.load(raw, Loader=RegistrationLoader), immutable_images
+
     def read_bytes(self):
         raw = registration_bytes(self.root)
         if self.original is None:
@@ -109,7 +127,12 @@ class RegistrationEdit:
         if changes['before'] or changes['after']:
             with registration_edit(self.root) as marker:
                 request = dict(changes, manifest=sha256(self.resolve().read_bytes()).hexdigest())
-                save_pending(marker, request)
+                try:
+                    save_pending(marker, request)
+                except OSError as error:
+                    if marker.exists():
+                        raise RegistrationPending('등록 전달 기록의 저장 확인이 필요합니다.') from error
+                    raise
                 finish_registration(self.root, marker, initial=True)
         self.original = raw
 

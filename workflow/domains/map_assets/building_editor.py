@@ -1,5 +1,6 @@
 """건물 원본 목록과 공용 앵커를 콘텐츠 API에 연결한다."""
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit
+from workflow.common.registration_files import registration_files
 import math
 import re
 from pathlib import Path
@@ -143,9 +144,10 @@ def execute_building_lifecycle(current_request_payload, current_action_name):
                 if len(current_registry_matches)!=1 or current_registry_matches[0]!=current_new_entry or not current_image_path.is_file() or hashlib.sha256(current_image_path.read_bytes()).hexdigest()!=current_image_hash:raise ValueError('이미 존재하는 건물 ID입니다.')
             else:
                 if current_image_path.exists() or any(entry['managementId']==current_new_entry['managementId'] for entry in current_registry_document['assets']):raise ValueError('이미 존재하는 건물 ID입니다.')
-                current_image_path.write_bytes(current_image_bytes)
                 current_registry_document['assets'].append(current_new_entry)
-                current_registry_path.write_text(yaml.safe_dump(current_registry_document,allow_unicode=True,sort_keys=False))
+                current_registry_text = yaml.safe_dump(current_registry_document, allow_unicode=True, sort_keys=False)
+                with registration_files({current_image_path: (None, current_image_bytes)}):
+                    current_registry_path.write_text(current_registry_text)
             current_backend_payload['properties']=current_property_values
         else:
             if len(current_registry_matches)!=1:raise ValueError('건물 원장 항목을 찾을 수 없습니다.')
