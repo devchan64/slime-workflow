@@ -1,5 +1,5 @@
 schema: 1
-sha256: de12969b55ae436b9309c3680af4a10016e496429da7de2f6888d42bf4305c68
+sha256: d3ad0850b08cc10f7a280e5fe2084c2983413e91ecd8a3d4f4e4196b7c69f01e
 sheets:
   - - player/default/sprite-sheets/default-boxing-one-two-right-12fps-v1.png
     - animation:
@@ -405,11 +405,11 @@ sheets:
         height: 3840
         width: 3072
       sourceSha256: 1efd91dedccae1a4fe32410f16daf286aaf538c2434f7c1dd9f6b1b49861dd4c
-  - - player/default/sprite-sheets/default-longsword-ready-right-29frames-v1.png
+  - - player/default/sprite-sheets/default-longsword-ready-right-28frames-v1.png
     - anchor:
-        status: 발 사이 중심을 기준으로 추정, 편집기 검수 필요
-        x: 201
-        y: 728
+        status: 첫 프레임 발 영역 기준 추정, 편집기 정렬 검수 필요
+        x: 242
+        y: 669
       animation:
         action: ready
         direction: right
@@ -443,64 +443,74 @@ sheets:
           - 26
           - 27
           - 28
-          - 29
         loop: true
-      coordinates: default-longsword-ready-right-29frames-v1.coordinates.json
-      description: 기본 캐릭터 롱소드 전투 준비 자세 · 29프레임 반복
+      bodyReference:
+        frameId: frame.22
+        headY: 127
+      description: 기본 캐릭터 롱소드 전투 준비 자세 · 28프레임 반복
       generation_source:
         background: original
         frame_stride: 2
         frames_one_based:
+          - 1
+          - 3
+          - 5
+          - 7
+          - 9
+          - 11
+          - 13
+          - 15
+          - 17
+          - 19
+          - 21
+          - 23
+          - 25
+          - 27
+          - 29
+          - 31
+          - 33
+          - 35
+          - 37
+          - 39
+          - 41
+          - 43
+          - 45
+          - 47
           - 49
           - 51
           - 53
           - 55
-          - 57
-          - 59
-          - 61
-          - 63
-          - 65
-          - 67
-          - 69
-          - 71
-          - 73
-          - 75
-          - 77
-          - 79
-          - 81
-          - 83
-          - 85
-          - 87
-          - 89
-          - 91
-          - 93
-          - 95
-          - 97
-          - 99
-          - 101
-          - 103
-          - 105
-        id: 2026-12-14_09-12-08-bd4f8069
+        id: 2026-12-16_20-46-21-3a4ba6f1
         source_fps: 24
-      image: default-longsword-ready-right-29frames-v1.png
-      image_sha256: 85ea2345ae63ba293ee12dc9e1aca288e2d34273b74dde2af850da9aceeda7f7
+        video_sha256: 0f14115b2d36e2c391d3fe8f1c180822303bdb762f6d682fe8f4574d2289b6aa
+      height: 5376
+      image: default-longsword-ready-right-28frames-v1.png
+      image_sha256: 17ff855166928d6937d2572bb2923418a76dbb415962cfebaa4207c8a2da0278
       image_size:
         - 3072
-        - 6144
+        - 5376
       layout:
         columns: 4
-        frame_count: 29
-        frame_height: 768
+        frame_count: 28
         frame_width: 768
-        rows: 8
-      notes: 원본 프레임을 동일 크기로 추출했으며 배경은 제거하지 않았다. 마지막 행의 남은 세 칸은 비어 있다.
+        row_heights:
+          - 768
+          - 768
+          - 768
+          - 768
+          - 768
+          - 768
+          - 768
+        rows: 7
       schema_version: 1
+      sha256: 17ff855166928d6937d2572bb2923418a76dbb415962cfebaa4207c8a2da0278
       status: 채택
+      width: 3072
     - fps: 12
       frames:
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.0
           rect:
             height: 768
@@ -508,15 +518,15 @@ sheets:
             x: 0
             y: 0
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 0
             y: 0
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.1
           rect:
             height: 768
@@ -524,15 +534,15 @@ sheets:
             x: 768
             y: 0
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 768
             y: 0
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.2
           rect:
             height: 768
@@ -540,15 +550,15 @@ sheets:
             x: 1536
             y: 0
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 1536
             y: 0
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.3
           rect:
             height: 768
@@ -556,15 +566,15 @@ sheets:
             x: 2304
             y: 0
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 2304
             y: 0
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.4
           rect:
             height: 768
@@ -572,15 +582,15 @@ sheets:
             x: 0
             y: 768
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 0
             y: 768
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.5
           rect:
             height: 768
@@ -588,15 +598,15 @@ sheets:
             x: 768
             y: 768
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 768
             y: 768
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.6
           rect:
             height: 768
@@ -604,15 +614,15 @@ sheets:
             x: 1536
             y: 768
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 1536
             y: 768
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.7
           rect:
             height: 768
@@ -620,15 +630,15 @@ sheets:
             x: 2304
             y: 768
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 2304
             y: 768
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.8
           rect:
             height: 768
@@ -636,15 +646,15 @@ sheets:
             x: 0
             y: 1536
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 0
             y: 1536
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.9
           rect:
             height: 768
@@ -652,15 +662,15 @@ sheets:
             x: 768
             y: 1536
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 768
             y: 1536
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.10
           rect:
             height: 768
@@ -668,15 +678,15 @@ sheets:
             x: 1536
             y: 1536
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 1536
             y: 1536
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.11
           rect:
             height: 768
@@ -684,15 +694,15 @@ sheets:
             x: 2304
             y: 1536
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 2304
             y: 1536
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.12
           rect:
             height: 768
@@ -700,15 +710,15 @@ sheets:
             x: 0
             y: 2304
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 0
             y: 2304
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.13
           rect:
             height: 768
@@ -716,15 +726,15 @@ sheets:
             x: 768
             y: 2304
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 768
             y: 2304
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.14
           rect:
             height: 768
@@ -732,15 +742,15 @@ sheets:
             x: 1536
             y: 2304
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 1536
             y: 2304
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.15
           rect:
             height: 768
@@ -748,15 +758,15 @@ sheets:
             x: 2304
             y: 2304
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 2304
             y: 2304
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.16
           rect:
             height: 768
@@ -764,15 +774,15 @@ sheets:
             x: 0
             y: 3072
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 0
             y: 3072
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.17
           rect:
             height: 768
@@ -780,15 +790,15 @@ sheets:
             x: 768
             y: 3072
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 768
             y: 3072
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.18
           rect:
             height: 768
@@ -796,15 +806,15 @@ sheets:
             x: 1536
             y: 3072
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 1536
             y: 3072
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.19
           rect:
             height: 768
@@ -812,15 +822,15 @@ sheets:
             x: 2304
             y: 3072
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 2304
             y: 3072
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.20
           rect:
             height: 768
@@ -828,15 +838,15 @@ sheets:
             x: 0
             y: 3840
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 0
             y: 3840
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.21
           rect:
             height: 768
@@ -844,15 +854,15 @@ sheets:
             x: 768
             y: 3840
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 768
             y: 3840
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.22
           rect:
             height: 768
@@ -860,15 +870,15 @@ sheets:
             x: 1536
             y: 3840
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 1536
             y: 3840
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.23
           rect:
             height: 768
@@ -876,15 +886,15 @@ sheets:
             x: 2304
             y: 3840
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 2304
             y: 3840
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.24
           rect:
             height: 768
@@ -892,15 +902,15 @@ sheets:
             x: 0
             y: 4608
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 0
             y: 4608
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.25
           rect:
             height: 768
@@ -908,15 +918,15 @@ sheets:
             x: 768
             y: 4608
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 768
             y: 4608
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.26
           rect:
             height: 768
@@ -924,15 +934,15 @@ sheets:
             x: 1536
             y: 4608
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 1536
             y: 4608
         - anchor:
-            x: 201
-            y: 728
+            x: 242
+            y: 660
           frameId: frame.27
           rect:
             height: 768
@@ -940,35 +950,19 @@ sheets:
             x: 2304
             y: 4608
           source:
-            anchorX: 201
-            anchorY: 728
+            anchorX: 242
+            anchorY: 660
             height: 768
             width: 768
             x: 2304
             y: 4608
-        - anchor:
-            x: 201
-            y: 728
-          frameId: frame.28
-          rect:
-            height: 768
-            width: 768
-            x: 0
-            y: 5376
-          source:
-            anchorX: 201
-            anchorY: 728
-            height: 768
-            width: 768
-            x: 0
-            y: 5376
-      image: default-longsword-ready-right-29frames-v1.png
+      image: default-longsword-ready-right-28frames-v1.png
       schemaVersion: 1
-      sha256: 85ea2345ae63ba293ee12dc9e1aca288e2d34273b74dde2af850da9aceeda7f7
+      sha256: 17ff855166928d6937d2572bb2923418a76dbb415962cfebaa4207c8a2da0278
       sheet:
-        height: 6144
+        height: 5376
         width: 3072
-      sourceSha256: 85ea2345ae63ba293ee12dc9e1aca288e2d34273b74dde2af850da9aceeda7f7
+      sourceSha256: 1fd62ff396221df829a86be4349cf1800e0fcd3c9ff0547de6e27e0cd9f0ef39
   - - player/default/sprite-sheets/default-longsword-slash-return-left-36frames-v1.png
     - anchor_status: 공통 앵커 (825, 941), 편집기 기준 검수 후보에서 적용; 발 접지 추가 검수 필요
       animation:
