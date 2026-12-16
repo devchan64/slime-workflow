@@ -13,3 +13,10 @@
 | [town-saltford-cottage-thatch-guide-v1.png](town-saltford-cottage-thatch-guide-v1.png) | 일반 주택 가 | `363df826e64f453d8461cb72237bc02b5b8a6d5cf374b2bf2a12bba24f3a1801` |
 | [town-saltford-cottage-shingle-guide-v1.png](town-saltford-cottage-shingle-guide-v1.png) | 일반 주택 나 | `db293231db39c277d66741796be789bfc8605f9c187e5fcb0643f880da4f49f0` |
 | [town-saltford-warehouse-guide-v1.png](town-saltford-warehouse-guide-v1.png) | 소금 창고 | `5b86335407b2b96f2314f6483d596f727371d11fc3d9e5ee31f4ce7409cbc0b8` |
+| [saltford-eagle-eye-v1.png](saltford-eagle-eye-v1.png) | 이글아이뷰 원경 | `7f735ab687798671db133b3ac27f3bb4aef2f20671eaf409fe7cce43a0510d43` |
+
+## 이글아이뷰 v1
+
+- 상태: 2026-12-16 사용자 채택. 관리 ID `baseline.city.saltford.eagle-eye`, 버전 `v1`, 1536×1024 PNG.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_22-13-44-e0ec9519`. 직접 참조: 직전 조감 SHA-256 `e0ec9519beab1b33b8462930b8c69519843169c4a3be46ca8dec9759dfea05d4`, 전체 맵 렌더 SHA-256 `4d3f1e39b782aed3897566d2888e0f16db64a8350ea15f1549c5ba64566f75af`, `town-saltford-warehouse-guide-v1.png` SHA-256 `5b86335407b2b96f2314f6483d596f727371d11fc3d9e5ee31f4ce7409cbc0b8`.
+- 사용 범위: 상단 창고와 하단 소금 작업장을 잇는 돌둑·계단의 관계를 높은 사선 원경에서 표현하는 제작용 참고다. 세계관에 맞춘 콘셉트이며 런타임 배치·통행의 근거가 아니다.
