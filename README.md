@@ -2,45 +2,22 @@
 
 로컬 GPU 기반 이미지·모션·음향 제작과 게임 에셋 검수를 위한 생성기 및 워크플로우다. 생성 결과는 후보이며 검수와 명시적인 채택을 거쳐 에셋 저장소에 등록한다.
 
-관리 GUI 소스는 [gui/](gui)에 있다. [app.jsx](gui/app.jsx)가 헤르메스 대화와 생성기·검수 화면의 진입점이다. `gui/dist/`는 Git에서 관리하지 않는 빌드 산출물이다. 새 저장소를 준비할 때 저장소 루트에서 `npm ci --prefix gui`와 `npm run build --prefix gui`를 실행해야 관리 서버가 제공하는 번들이 생성된다. GUI 소스를 수정한 뒤에는 `npm run build --prefix gui`로 번들을 갱신한다. `./scripts/workflow.sh gui --watch`는 시작할 때 자동으로 빌드한다.
-
-## 필드 원장 편집과 동기화
-
-야외·도시의 DB 편집은 `SLIME_CONTENT_STORAGE=database`, `SLIME_ASSETS_ROOT`, `SLIME_CONTENT_SERVICE_ORIGIN`을 설정하고 해당 에셋 저장소의 맵별 원장을 발행하는 API에 연결한다. 토큰 인증을 사용하는 경우 `SLIME_CONTENT_SERVICE_SECRET_FILE`도 지정한다. 공개 에셋만 사용하는 환경의 파일 조회에는 DB 연결이 필요 없다.
-
-1. `map-edit-load` 또는 `city-edit-load`로 읽고 같은 세대의 초안을 미리 검증한다. 편집기는 DB 문서, 발행된 맵 원장, 실행 파일, 등록부와 서버 잠금을 대조한다.
-2. 미리보기 토큰과 동일한 초안을 `map-edit-save` 또는 `city-edit-save`에 전달한다. DB 접수 후 원장 발행과 실행 파일 반영이 확인되어야 저장 완료가 반환된다. 조우는 야외 ID별 원장을 공용 조우 문서에 합친다. 등록되지 않은 보존 전장은 실행 파일로 만들지 않는다.
-3. 저장 응답을 받지 못하면 같은 변경을 다시 보내기 전에 `database-status`의 세대와 `tableLedger`를 확인한다. DB 접수 후 실행 파일만 미반영된 경우 변경 범위를 검토한 뒤 `database-sync`로 동기화한다. 원장 해시나 세대가 다르면 먼저 두 변경을 대조한다.
-
-공용 표시 속성 변경 시 에셋 등록부, 서버의 `map-data.lock.yaml`, 인접 프런트엔드에서 해당 속성을 채택한 `sprite-assets.lock.yaml`을 함께 갱신한다. 프런트엔드 저장소의 `npm run build:review`로 소비자 잠금과 검수 번들을 확인할 수 있다.
-
-## 헤르메스 작업 공간
-
-헤르메스가 여러 저장소가 있는 작업 공간을 사용하도록 하려면 `slime-workflow` 루트에 `.env` 파일을 만들고 다음 줄을 작성한다.
-
-```dotenv
-SLIME_HERMES_WORKSPACE=~/ws_slime
-```
-
-`.env`는 Git에서 무시하는 로컬 설정이다. 파일이나 작업 공간 값이 없으면 헤르메스는 `slime-workflow` 루트를 사용한다. OpenAI를 사용하려면 같은 파일에 `OPENAI_API_KEY`를 설정하고 파일 권한을 `600`으로 제한한다. 직접 수정의 범위와 동작은 [헤르메스 안내](generators/hermes_agent/README.md)를 참고한다.
-
-Git으로 관리하는 설정 예시는 [.env.local.example](.env.local.example)이다. 새 환경에서는 `cp .env.local.example .env`로 시작하고 `chmod 600 .env`를 실행한다. 기존 `.env`는 덮어쓰지 말고 필요한 값만 확인한다. `.env`와 이전 방식의 `.open-api-key`는 개인 로컬 파일이며 커밋하지 않는다.
-
-## AI 모델 라이선스
-
-생성기를 사용하는 사람은 실행 전에 선택한 기본 모델·체크포인트·LoRA 각각의 모델 ID와 버전을 확인하고, 배포자가 해당 버전에 제공한 라이선스를 직접 확인하고 준수해야 한다. 내려받기·추론·수정·가중치 재배포 중 자신의 용도에 해당하는 조건을 확인한다. 외부 API로 생성하는 경우에는 제공자의 서비스 약관도 확인한다. 생성물을 게임에 포함하거나 배포할 때는 생성물에 적용되는 조건과 필수 고지를 별도로 확인한다.
-
-확인할 때는 생성기 설정에서 실제 로드하는 모델 ID와 리비전을 찾아 원 배포처의 해당 버전 모델 카드·라이선스 원문과 대조한다. 생성물을 에셋으로 등록할 때는 사용한 모델·LoRA 버전, 확인한 약관 링크, 생성물에 필요한 저작자 표시를 출처 기록에 남긴다. 게임 코드와 에셋의 비영리 이용허락만으로 모델의 사용·재배포 권한을 판단할 수 없다.
-
 ## 시작하기
 
-`scripts/` 디렉터리의 공통 진입점은 `./workflow.sh`다. 관리 환경이 준비되어 있으면 이 디렉터리에서 **`./workflow.sh start`** 한 줄로 게이트웨이와 관리 화면을 시작한다. 전체 명령 목록은 `./workflow.sh --help`로 확인한다.
-
-저장소 루트에서 관리 환경을 준비하고 상태를 확인한 뒤 시작한다. 렌더러와 생성기 GPU 환경·모델은 필요한 경우 아래 선택 준비 명령으로 따로 준비한다. 게이트웨이는 GPU에 접근할 수 있는 환경에서 실행한다.
+Python 3의 venv, Node.js 22와 npm을 준비한다. 새 설치에서는 `../slime-frontend`의 공용 렌더러를 빌드해 GUI에 설치한다. 맵·에셋 조회에는 인접 `../slime-assets`가 필요하다. GPU 생성기 환경과 모델은 사용할 때 선택해 설치한다.
 
 ```bash
 ./scripts/workflow.sh setup --scope management
+npm ci --prefix ../slime-frontend
+./scripts/workflow.sh setup --scope renderer
+npm ci --prefix gui
+npm run build --prefix gui
 ./scripts/workflow.sh doctor
+```
+
+게이트웨이는 GPU에 접근할 수 있는 환경에서 실행한다.
+
+```bash
 ./scripts/workflow.sh start
 ```
 
@@ -65,6 +42,46 @@ Git으로 관리하는 설정 예시는 [.env.local.example](.env.local.example)
 GUI와 CLI는 공용 명령 게이트웨이, 작업 서비스, GPU 대기열과 이력을 공유한다. GUI를 종료해도 독립 작업과 기록은 유지된다. 접수 중 연결이 끊기면 중복 요청 전에 이력을 확인한다. 포트·환경 변수·변경 감시·로그와 명령별 사용법은 [워크플로우 클라이언트 가이드](docs/management-clients.md)를 따른다. GUI 기본 실행에는 인접 `slime-frontend`와 npm 환경이 필요할 수 있다. 렌더러를 새로 준비할 때는 프론트엔드 저장소에서 잠금 파일 기준 `npm ci`를 먼저 실행한다.
 
 공통 구성과 책임, GPU 인계 및 미완료 기능의 구현·검증 기준은 [워크플로우 실행 아키텍처](docs/workflow-execution-architecture.md)를 참고한다.
+
+전체 명령은 저장소 루트에서 `./scripts/workflow.sh --help`로 확인한다. `scripts/` 안에서는 `./workflow.sh start`로 시작한다.
+
+## 화면과 명령 구조
+
+GUI는 작업과 검수 화면을 제공한다. 게이트웨이가 작업 요청을 처리하고 CLI와 MCP는 각 클라이언트에서 명령을 전달한다. `/management/`는 기존 호환 URL이다. 소스 위치와 공통 모듈은 [도메인 구조](workflow/README.md)를 따른다.
+
+관리 GUI 소스는 [gui/](gui)에 있다. [app.jsx](gui/app.jsx)가 헤르메스 대화와 생성기·검수 화면의 진입점이다. `gui/dist/`는 Git에서 관리하지 않는 빌드 산출물이다. GUI 소스를 수정한 뒤에는 `npm run build --prefix gui`로 번들을 갱신한다. `./scripts/workflow.sh gui --watch`는 시작할 때 자동으로 빌드한다.
+
+## 주요 기능
+
+- **이미지** 생성은 MiniMax H3를 사용한다. FLUX 9종은 아카이브로 전환했다. [용도별 대체 화면과 기존 이력](docs/management-clients.md#보관-이력)
+- **모션**: [Kimodo 사용 설명](generators/kimodo/README.md)은 텍스트 모션 생성과 SOMA 렌더·포즈 출력을 설명한다.
+- **음악·효과음·영상**: `generators/`의 해당 생성기별 README와 워크플로우 화면에서 준비 및 실행 조건을 확인한다.
+- **검수·편집**: [공통 검수 절차](docs/tools/asset-review.md)와 [워크플로우 소스 구조](workflow/README.md)를 참고한다. 맵·타일은 에셋 저장소의 등록 원본을 검증해 직접 읽는다.
+- **작가 AI·프롬프트 번역**: [작가 AI 실행 안내](docs/writer-agent.md)와 [워크플로우 클라이언트 가이드](docs/management-clients.md)를 참고한다. 번역 결과는 의미와 수치를 검토한다.
+
+Qwen 이미지 생성기 계열은 폐기되어 신규 생성·재개와 모델 준비를 지원하지 않는다. 기존 이력 조회 경로는 유지한다. HY-Motion, VNCCS 포즈 변환과 MoMask 생성은 폐기됐다. 과거 문서와 호환 코드가 있다는 사실이 현행 실행 지원을 뜻하지 않는다. 상세 범위는 [클라이언트 가이드](docs/management-clients.md)를 확인한다.
+
+## 필드 원장 편집과 동기화
+
+야외·도시의 DB 편집은 `SLIME_CONTENT_STORAGE=database`, `SLIME_ASSETS_ROOT`, `SLIME_CONTENT_SERVICE_ORIGIN`을 설정하고 해당 에셋 저장소의 맵별 원장을 발행하는 API에 연결한다. 토큰 인증을 사용하는 경우 `SLIME_CONTENT_SERVICE_SECRET_FILE`도 지정한다. 공개 에셋만 사용하는 환경의 파일 조회에는 DB 연결이 필요 없다.
+
+1. `map-edit-load` 또는 `city-edit-load`로 읽고 같은 세대의 초안을 미리 검증한다. 편집기는 DB 문서, 발행된 맵 원장, 실행 파일, 등록부와 서버 잠금을 대조한다.
+2. 미리보기 토큰과 동일한 초안을 `map-edit-save` 또는 `city-edit-save`에 전달한다. DB 접수 후 원장 발행과 실행 파일 반영이 확인되어야 저장 완료가 반환된다. 조우는 야외 ID별 원장을 공용 조우 문서에 합친다. 등록되지 않은 보존 전장은 실행 파일로 만들지 않는다.
+3. 저장 응답을 받지 못하면 같은 변경을 다시 보내기 전에 `database-status`의 세대와 `tableLedger`를 확인한다. DB 접수 후 실행 파일만 미반영된 경우 변경 범위를 검토한 뒤 `database-sync`로 동기화한다. 원장 해시나 세대가 다르면 먼저 두 변경을 대조한다.
+
+공용 표시 속성 변경 시 에셋 등록부, 서버의 `map-data.lock.yaml`, 인접 프런트엔드에서 해당 속성을 채택한 `sprite-assets.lock.yaml`을 함께 갱신한다. 프런트엔드 저장소의 `npm run build:review`로 소비자 잠금과 검수 번들을 확인할 수 있다.
+
+## 헤르메스 작업 공간
+
+헤르메스가 여러 저장소가 있는 작업 공간을 사용하도록 하려면 `slime-workflow` 루트에 `.env` 파일을 만들고 다음 줄을 작성한다.
+
+```dotenv
+SLIME_HERMES_WORKSPACE=~/ws_slime
+```
+
+`.env`는 Git에서 무시하는 로컬 설정이다. 파일이나 작업 공간 값이 없으면 헤르메스는 `slime-workflow` 루트를 사용한다. OpenAI를 사용하려면 같은 파일에 `OPENAI_API_KEY`를 설정하고 파일 권한을 `600`으로 제한한다. 직접 수정의 범위와 동작은 [헤르메스 안내](generators/hermes_agent/README.md)를 참고한다.
+
+Git으로 관리하는 설정 예시는 [.env.local.example](.env.local.example)이다. 새 환경에서는 `cp .env.local.example .env`로 시작하고 `chmod 600 .env`를 실행한다. 기존 `.env`는 덮어쓰지 말고 필요한 값만 확인한다. `.env`와 이전 방식의 `.open-api-key`는 개인 로컬 파일이며 커밋하지 않는다.
 
 ## 환경 진단과 선택 준비
 
@@ -118,16 +135,6 @@ GUI와 CLI는 공용 명령 게이트웨이, 작업 서비스, GPU 대기열과 
 
 작업자는 인접한 네 저장소에서 Git 추적 파일과 ignore 대상이 아닌 신규 파일의 작업 사본을 만들고 컨테이너에서 검사한다. 모델 캐시와 호스트 가상환경은 복사하지 않는다. 선별 검사는 기존 `test --module`과 `test --group`을 사용한다.
 
-## 주요 기능
-
-- **이미지** 생성은 MiniMax H3를 사용한다. FLUX 9종은 아카이브로 전환했다. [용도별 대체 화면과 기존 이력](docs/management-clients.md#보관-이력)
-- **모션**: [Kimodo 사용 설명](generators/kimodo/README.md)은 텍스트 모션 생성과 SOMA 렌더·포즈 출력을 설명한다.
-- **음악·효과음·영상**: `generators/`의 해당 생성기별 README와 워크플로우 화면에서 준비 및 실행 조건을 확인한다.
-- **검수·편집**: [공통 검수 절차](docs/tools/asset-review.md)와 [워크플로우 소스 구조](workflow/README.md)를 참고한다. 맵·타일은 에셋 저장소의 등록 원본을 검증해 직접 읽는다.
-- **작가 AI·프롬프트 번역**: [작가 AI 실행 안내](docs/writer-agent.md)와 [워크플로우 클라이언트 가이드](docs/management-clients.md)를 참고한다. 번역 결과는 의미와 수치를 검토한다.
-
-Qwen 이미지 생성기 계열은 폐기되어 신규 생성·재개와 모델 준비를 지원하지 않는다. 기존 이력 조회 경로는 유지한다. HY-Motion, VNCCS 포즈 변환과 MoMask 생성은 폐기됐다. 과거 문서와 호환 코드가 있다는 사실이 현행 실행 지원을 뜻하지 않는다. 상세 범위는 [클라이언트 가이드](docs/management-clients.md)를 확인한다.
-
 ## 저장소 구성과 에셋 소유권
 
 | 경로 | 용도 |
@@ -144,6 +151,12 @@ Qwen 이미지 생성기 계열은 폐기되어 신규 생성·재개와 모델 
 
 채택된 에셋과 런타임 맵의 관리 원본은 인접 `slime-assets` 저장소다. 캐릭터는 `assets/characters/`, 몬스터는 `assets/sprites/`, 건물은 `assets/buildings/`, 빌보드는 `assets/billboards/`, 지형 타일은 `assets/tiles/terrain/`, 맵은 `assets/maps/`에서 관리한다. 등록부의 ID·버전·출처·해시를 보존하고 소비자 잠금 목록을 함께 갱신한다. 생성 후보·모델·로그는 에셋 등록부에 넣지 않는다.
 
-빌보드 등록, 공용 표시 속성 또는 맵 배치를 변경한 경우 [빌보드 카탈로그 안내](../slime-assets/assets/billboards/README.md)에 따라 카탈로그를 동기화하고 검증한다. 생성기 구조와 UI 기준은 [생성기 구성 가이드](docs/generator-structure.md), [워크플로우 UI 가이드](docs/management-ui.md)를 따른다.
+빌보드 등록, 공용 표시 속성 또는 맵 배치를 변경한 경우 인접 저장소의 `slime-assets/assets/billboards/README.md`에 따라 카탈로그를 동기화하고 검증한다. 생성기 구조와 UI 기준은 [생성기 구성 가이드](docs/generator-structure.md), [워크플로우 UI 가이드](docs/management-ui.md)를 따른다.
 
 준비 명령은 실행 전에 변경 대상과 다운로드 범위를 출력한다. `--plan`은 로그·예약·설치 없이 계획만 표시한다. 계획은 워크플로우 저장소의 남은 공간도 표시하지만 별도 모델·캐시 경로의 공간까지 보장하지 않는다. 예상 다운로드 크기는 패키지와 기존 파일 상태에 따라 달라 확인 불가로 표시하며, 모델 및 GPU 상태를 완전히 검증하는 기능은 아니다. 설치 실패 후에는 출력된 로그와 기존 파일을 확인하고, 불완전한 전용 환경은 자동 삭제하지 않으므로 원인을 해결하거나 별도 보존한 뒤 재시도한다.
+
+## AI 모델 라이선스
+
+생성기를 사용하는 사람은 실행 전에 선택한 기본 모델·체크포인트·LoRA 각각의 모델 ID와 버전을 확인하고, 배포자가 해당 버전에 제공한 라이선스를 직접 확인하고 준수해야 한다. 내려받기·추론·수정·가중치 재배포 중 자신의 용도에 해당하는 조건을 확인한다. 외부 API로 생성하는 경우에는 제공자의 서비스 약관도 확인한다. 생성물을 게임에 포함하거나 배포할 때는 생성물에 적용되는 조건과 필수 고지를 별도로 확인한다.
+
+확인할 때는 생성기 설정에서 실제 로드하는 모델 ID와 리비전을 찾아 원 배포처의 해당 버전 모델 카드·라이선스 원문과 대조한다. 생성물을 에셋으로 등록할 때는 사용한 모델·LoRA 버전, 확인한 약관 링크, 생성물에 필요한 저작자 표시를 출처 기록에 남긴다. 게임 코드와 에셋의 비영리 이용허락만으로 모델의 사용·재배포 권한을 판단할 수 없다.
