@@ -32,6 +32,8 @@ test("Wan 2.1 저장 입력의 동작 LoRA 선택을 구분한다",()=>{
 
 test("summarizes supported saved fields without inventing missing values",()=>{
   assert.deepEqual(historyInputSummary({tag:" test ",width:832,height:480,frames:21,steps:20,seed:0,prompt:"private"}),["태그 test","832 × 480","21프레임","20스텝","시드 0"]);
+  assert.deepEqual(historyInputSummary({history_tag:"유나·걷기",tag:"minimax-h3-i2v",width:512,height:768},"minimax-h3-i2v"),["태그 유나·걷기","512 × 768"]);
+  assert.deepEqual(historyInputSummary({tag:"minimax-h3-i2v",width:512,height:768},"minimax-h3-i2v"),["512 × 768"]);
   assert.deepEqual(historyInputSummary({width:832,frames:-1,seed:"42"}),[]);
   assert.deepEqual(historyInputSummary(null),[]);
 });
