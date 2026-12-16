@@ -30,19 +30,17 @@ def validate_request(payload):
     if type(clean_background) is not bool:
         raise ValueError('연결 배경 정리는 true 또는 false로 지정하세요.')
     engine = payload.get('engine', 'diffusers')
-    if engine not in ('diffusers', 'lightx2v'):
-        raise ValueError('지원하지 않는 실행 엔진입니다.')
-    if engine == 'lightx2v' and payload.get('layers', 4) != 4:
-        raise ValueError('LightX2V 공식 설정은 4레이어입니다.')
-    steps = payload.get('steps', 50 if engine == 'lightx2v' else 10)
-    if type(steps) is not int or steps not in ((50,) if engine == 'lightx2v' else (10, 50)):
-        raise ValueError('LightX2V는 50스텝, Diffusers는 10 또는 50스텝을 사용하세요.')
+    if engine != 'diffusers':
+        raise ValueError('신규 작업은 Diffusers 엔진만 지원합니다.')
+    steps = payload.get('steps', 10)
+    if type(steps) is not int or steps != 10:
+        raise ValueError('Diffusers 엔진은 10스텝만 지원합니다.')
     images = payload.get('images')
     if not isinstance(images, list) or len(images) != 1:
         raise ValueError('PNG 이미지 한 장이 필요합니다.')
     with Image.open(io.BytesIO(decode_reference_image(images[0]))) as image:
         width, height = image.size
-    layers, seed, prompt = payload.get('layers', 4 if engine == 'lightx2v' else 5), payload.get('seed',42), payload.get('prompt','')
+    layers, seed, prompt = payload.get('layers', 5), payload.get('seed',42), payload.get('prompt','')
     if type(layers) != int or layers not in (4, 5) or type(seed) != int or not 0 <= seed <= 2147483647:
         raise ValueError('레이어 수 또는 시드 범위를 확인하세요.')
     if not isinstance(prompt,str) or not prompt.strip():

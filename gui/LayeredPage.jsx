@@ -192,7 +192,6 @@ function LayerInput({inputBox}){
   const [file,setFile]=useState(null),[prompt,setPrompt]=useState(""),[layers,setLayers]=useState(5),[seed,setSeed]=useState("42");
   const [engine,setEngine]=useState("diffusers"),[model,setModel]=useState(null);
   const [historyTag,setHistoryTag]=useState("");
-  const [diffusersSteps,setDiffusersSteps]=useState(10);
   const [pending,setPending]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
   const [checking,setChecking]=useState(false),[imageError,setImageError]=useState(false),[previewError,setPreviewError]=useState(false);
   const [job,setJob]=useState(()=>new URLSearchParams(location.search).get("job"));
@@ -200,7 +199,7 @@ function LayerInput({inputBox}){
   const submitLock=useRef(false),reviewButton=useRef(null),reviewBox=useRef(null);
   const [mergeEdges,setMergeEdges]=useState(true);
   const [cleanBackground,setCleanBackground]=useState(true);
-  const effectiveSteps=engine==="lightx2v" ? 50 : diffusersSteps;
+  const effectiveSteps=10;
   const count=engine==="lightx2v" ? 4 : layers;
   const seedValid=seed.trim()!=="" && Number.isInteger(Number(seed)) && Number(seed)>=0 && Number(seed)<=2147483647;
   const engineIssue=engine==="lightx2v" && model?.lightx2v_issue;
@@ -213,7 +212,7 @@ function LayerInput({inputBox}){
     readJob(id,{signal:controller.signal}).then(({request:r})=>{
       const bytes=Uint8Array.from(atob(r.images[0]),c=>c.charCodeAt(0));
       setFile(new File([bytes],"reference-1.png",{type:"image/png"}));setEngine(r.engine ?? "diffusers");setLayers(r.layers);setMergeEdges(r.merge_edges ?? true);setCleanBackground(r.clean_background ?? false);setPrompt(r.prompt);setSeed(String(r.seed));setHistoryTag(r.history_tag ?? "");
-      setDiffusersSteps([10,50].includes(r.steps) ? r.steps : 10);setNotice(r.engine!=="lightx2v" && ![10,50].includes(r.steps) ? "입력을 복원했습니다. 새 작업은 Diffusers 10스텝으로 생성합니다." : "작업 "+id+"의 입력을 복원했습니다.");inputBox.current?.focus();
+      setNotice(r.steps!==10 ? "입력을 복원했습니다. 새 작업은 Diffusers 10스텝으로 생성합니다." : "작업 "+id+"의 입력을 복원했습니다.");inputBox.current?.focus();
     }).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{
       if(!controller.signal.aborted){setRestoring(false);const url=new URL(location.href);url.searchParams.delete("restore");history.replaceState(history.state,"",url);}
     });
@@ -249,9 +248,8 @@ function LayerInput({inputBox}){
         <label>이미지 설명<span className="auto-grow-textarea" data-value={prompt}><textarea required value={prompt} onChange={e=>setPrompt(e.target.value)}/></span></label>
         <PromptWordCount text={prompt} final/>
         <div className="generator-settings-grid layered-settings">
-          <label>실행 엔진<select value={engine} onChange={e=>setEngine(e.target.value)}><option value="diffusers">Diffusers</option><option value="lightx2v">LightX2V · 실험</option></select></label>
+          <p>실행 엔진 · Diffusers</p>
           {engine==="lightx2v" ? <p>공식 설정 · 레이어 4개 · ROCm 추론 미검증</p> : <label>레이어 수<select value={layers} onChange={e=>setLayers(Number(e.target.value))}>{[4,5].map(n=><option key={n}>{n}</option>)}</select></label>}
-          {engine==="diffusers" && <label>추론 스텝<select value={diffusersSteps} onChange={e=>setDiffusersSteps(Number(e.target.value))}><option value={10}>10스텝</option><option value={50}>50스텝 · 실험</option></select></label>}
         </div>
         <p>640×640 추론 · {effectiveSteps}스텝 · 결과는 원본 크기로 저장</p>
         <label><input type="checkbox" checked={mergeEdges} onChange={e=>setMergeEdges(e.target.checked)}/> 전신 경계 병합본 추가</label>
