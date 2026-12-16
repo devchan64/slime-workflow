@@ -1,6 +1,7 @@
 """개발 DB의 검증된 데이터를 에셋 저장소의 배포 원장으로 반영한다."""
 from copy import deepcopy
 import hashlib
+import json
 import os
 import re
 import stat
@@ -262,7 +263,17 @@ def publish_content_asset_ledger(current_asset_root, current_payload_record):
                 current_rollback_errors.append(current_target_path)
         if current_rollback_errors:raise RuntimeError('원장 반영 실패 후 일부 파일을 안전하게 복원하지 못했습니다. 원본·등록부·잠금을 확인하세요.') from current_publication_error
         raise
+    current_output_hashes = {}
+    for current_target_path, current_original_bytes in current_original_files.items():
+        if current_target_path==current_backend_lock:
+            continue
+        current_output_bytes = current_target_path.read_bytes()
+        if current_output_bytes!=current_pending_files.get(current_target_path,current_original_bytes):
+            raise ValueError('원장 기록 직후 파일 변경 '+str(current_target_path))
+        current_output_hashes[current_target_path.relative_to(current_asset_root).as_posix()] = hashlib.sha256(current_output_bytes).hexdigest()
+    current_manifest_bytes = json.dumps(current_output_hashes, sort_keys=True, separators=(',',':')).encode()
     return {'generation':current_payload_record['generation'],'updatedFiles':len(current_pending_files),
+        'manifestHash':hashlib.sha256(current_manifest_bytes).hexdigest(),
         'changedFiles':[{'path':current_target_path.relative_to(current_asset_root).as_posix(),
             'beforeSha256':hashlib.sha256(current_original_files[current_target_path]).hexdigest() if current_original_files[current_target_path] is not None else None,
             'afterSha256':hashlib.sha256(current_file_bytes).hexdigest()}

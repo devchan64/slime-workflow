@@ -72,10 +72,11 @@ class SpriteNewTransactionTests(TestCase):
                 self.assertEqual(resolve_management_command('character-animation', 'sheet-register', current_request), ('POST', '/character-animation/sheet/register'))
                 current_result = execute_management_command('character-animation', 'sheet-register', current_request)
                 self.assertTrue((current_assets / current_result['path']).is_file())
+                self.assertFalse(list(current_assets.rglob('sheet.source.yaml')))
                 current_registry = yaml.safe_load((current_assets / 'asset-registry.yaml').read_text())
                 current_locks = yaml.safe_load((current_frontend / 'sprite-assets.lock.yaml').read_text())
-                self.assertEqual(len(current_registry['assets']), 3)
-                self.assertEqual(len(current_locks['files']), 3)
+                self.assertEqual(len(current_registry['assets']), 2)
+                self.assertEqual(len(current_locks['files']), 2)
                 import hashlib, json
                 for current_entry in current_locks['files']:
                     self.assertEqual(hashlib.sha256((current_assets / current_entry['source_path']).read_bytes()).hexdigest(), current_entry['sha256'])
@@ -85,19 +86,19 @@ class SpriteNewTransactionTests(TestCase):
                 self.assertEqual(sum(frame['durationMs'] for frame in current_animation['clips'][0]['frames']), 1333)
                 with self.assertRaisesRegex(ValueError, '등록'):
                     execute_management_command('character-animation', 'sheet-register', current_request)
-                self.assertEqual(len(yaml.safe_load((current_assets / 'asset-registry.yaml').read_text())['assets']), 3)
+                self.assertEqual(len(yaml.safe_load((current_assets / 'asset-registry.yaml').read_text())['assets']), 2)
                 current_hurt_request = {**current_request, 'action': 'hurt'}
                 current_hurt_result = execute_management_command('character-animation', 'sheet-register', current_hurt_request)
                 current_hurt_animation = json.loads((current_assets / current_hurt_result['metadata']).read_text())
                 self.assertEqual(current_hurt_animation['clips'][0]['action'], 'hurt')
                 self.assertFalse(current_hurt_animation['clips'][0]['loop'])
-                self.assertEqual(len(yaml.safe_load((current_frontend / 'sprite-assets.lock.yaml').read_text())['files']), 6)
+                self.assertEqual(len(yaml.safe_load((current_frontend / 'sprite-assets.lock.yaml').read_text())['files']), 4)
                 current_ready_request = {**current_request, 'action': 'ready'}
                 current_ready_result = execute_management_command('character-animation', 'sheet-register', current_ready_request)
                 current_ready_animation = json.loads((current_assets / current_ready_result['metadata']).read_text())
                 self.assertEqual(current_ready_animation['clips'][0]['action'], 'ready')
                 self.assertTrue(current_ready_animation['clips'][0]['loop'])
-                self.assertEqual(len(yaml.safe_load((current_frontend / 'sprite-assets.lock.yaml').read_text())['files']), 9)
+                self.assertEqual(len(yaml.safe_load((current_frontend / 'sprite-assets.lock.yaml').read_text())['files']), 6)
 
     def test_registration_rolls_back_all_files_when_registry_write_fails(self):
         import base64
@@ -162,3 +163,74 @@ class SpriteNewTransactionTests(TestCase):
             self.assertEqual(current_lock.read_bytes(), current_lock_before)
             self.assertFalse((current_assets / 'assets/sprites/monsters/registered/slime/attack-v8/sheet.png').exists())
             self.assertFalse((current_assets / '.local/content-ledger/sprite-update-pending.json').exists())
+
+    def test_existing_actor_handoff_preserves_previous_version(self):
+        import hashlib
+        import json
+        from workflow.domains.character_animation.sprite_sheet_editor import write_sprite_asset_transaction
+        with TemporaryDirectory() as current_directory:
+            current_root=Path(current_directory)
+            current_manifest=current_root/'ledger/manifest.yaml'
+            current_manifest.parent.mkdir()
+            current_manifest.write_text('{}')
+            current_marker=current_root/'.local/content-ledger/sprite-update-pending.json'
+            current_marker.parent.mkdir(parents=True)
+            current_sheet=current_root/'assets/characters/mire/animations/walk/walk-v1.animation.json'
+            current_sheet.parent.mkdir(parents=True)
+            current_sheet.write_bytes(b'previous')
+            write_sprite_asset_transaction({current_sheet:b'updated'},{current_sheet:b'previous'},
+                current_transaction_marker=current_marker,current_backup_root=current_root/'backup')
+            current_delivery=json.loads(current_marker.with_name('sprite-ready.json').read_text())
+            self.assertEqual(current_delivery['before'],hashlib.sha256(b'previous').hexdigest())
+            self.assertEqual(current_delivery['after'],hashlib.sha256(b'updated').hexdigest())
+            self.assertEqual((current_root/'assets/versions'/(current_delivery['before']+'.json')).read_bytes(),b'previous')
+            self.assertFalse(current_marker.exists())
+
+    def test_editor_reads_and_saves_source_in_actor_ledger(self):
+        import base64
+        import hashlib
+        import json
+        from io import BytesIO
+        from PIL import Image
+        from workflow.domains.character_animation import sprite_sheet_editor
+        with TemporaryDirectory() as current_directory:
+            current_root=Path(current_directory)
+            current_assets=current_root/'slime-assets'
+            current_frontend=current_root/'slime-frontend'
+            current_frontend.mkdir()
+            current_sheet_root=current_assets/'assets/characters/default/animations/light-leather/boxing'
+            current_sheet_root.mkdir(parents=True)
+            current_image_path=current_sheet_root/'boxing-v1.png'
+            current_image_buffer=BytesIO()
+            Image.new('RGBA',(4,4),'red').save(current_image_buffer,format='PNG')
+            current_image_path.write_bytes(current_image_buffer.getvalue())
+            current_metadata_path=current_sheet_root/'boxing-v1.animation.json'
+            current_metadata_path.write_text(json.dumps({'animationId':'character.default.boxing','version':'v1',
+                'sheet':{'width':4,'height':4},'frames':[{'frameId':'first','rect':{'x':0,'y':0,'width':4,'height':4},
+                'anchor':{'x':1,'y':3}}],'clips':[{'clipId':'boxing','frames':[{'frameId':'first','durationMs':120}]}]}))
+            current_asset_entries=[{'managementId':current_path.name,'version':'v1','path':current_path.relative_to(current_assets).as_posix(),
+                'sha256':hashlib.sha256(current_path.read_bytes()).hexdigest(),'source':{}} for current_path in (current_image_path,current_metadata_path)]
+            (current_assets/'asset-registry.yaml').write_text(json.dumps({'schema_version':1,'assets':current_asset_entries}))
+            (current_frontend/'sprite-assets.lock.yaml').write_text(json.dumps({'files':[{'path':current_entry['path'],
+                'source_path':current_entry['path'],'sha256':current_entry['sha256']} for current_entry in current_asset_entries]}))
+            current_actor_file=current_assets/'ledger/actors/player-default.yaml'
+            current_actor_file.parent.mkdir(parents=True)
+            current_source_record={'gameBodyHeight':80,'referenceBodyHeight':3,'notes':'이전 버전'}
+            current_source_hash=hashlib.sha256(json.dumps(current_source_record,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+            current_actor_file.write_text(json.dumps({'sprite_sheet_versions':{'rows':[['character.default.boxing','v1','img','v1',
+                current_asset_entries[1]['path'],current_source_record,current_asset_entries[1]['sha256'],current_source_hash,6,False]]},
+                'image_versions':{'rows':[['img','v1',current_asset_entries[0]['path'],current_asset_entries[0]['sha256'],4,4,'/boxing.png']]}}))
+            (current_assets/'ledger/manifest.yaml').write_text(json.dumps({'schemaVersion':3,'actors':{
+                'actors/player-default.yaml':hashlib.sha256(current_actor_file.read_bytes()).hexdigest()}}))
+            with patch.dict(os.environ,{'SLIME_ASSETS_ROOT':str(current_assets)}),patch.object(sprite_sheet_editor,'SPRITE_SHEET_JOB_ROOT',current_root/'jobs'):
+                current_image_entry=sprite_sheet_editor.execute_sprite_asset_command('sheet-image',{'path':current_asset_entries[0]['path']})
+                self.assertEqual(current_image_entry['runtimeDimensions']['sourceSha256'],current_source_hash)
+                current_request={'path':current_asset_entries[0]['path'],'metadataSha256':current_asset_entries[1]['sha256'],
+                    'sourceSha256':current_source_hash,'confirm':True,'gameBodyHeight':120,'payload':{
+                    'image':base64.b64encode(current_image_buffer.getvalue()).decode(),'columns':1,
+                    'frames':[{'x':0,'y':0,'width':4,'height':4,'anchorX':1,'anchorY':3}]}}
+                sprite_sheet_editor.update_registered_sprite_sheet(current_request)
+                current_delivery=json.loads((current_assets/'.local/content-ledger/sprite-ready.json').read_bytes())
+                self.assertEqual(current_delivery['sourceMetadata'],dict(current_source_record,gameBodyHeight=120))
+                self.assertEqual(current_delivery['beforeSource'],current_source_hash)
+                self.assertFalse(list(current_sheet_root.glob('*source.*')))

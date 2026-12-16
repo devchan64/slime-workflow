@@ -91,7 +91,7 @@ def execute_content_snapshot_cycle(current_snapshot_root):
             raise
         try:
             current_completion_record=execute_content_api_request('POST',f'/internal/v1/content/snapshots/{current_run_identifier}/complete',
-                {'payloadHash':current_export_record['payloadHash'],'manifestHash':current_export_record['payloadHash']})
+                {'payloadHash':current_export_record['payloadHash'],'manifestHash':current_sync_result['manifestHash']})
         except (OSError,RuntimeError,ValueError,TypeError) as current_completion_error:
             raise RuntimeError('파일 원장은 반영됐으나 DB 완료 응답을 확인하지 못했습니다. DB 상태와 원장을 확인한 뒤 동기화를 다시 확인하세요.') from current_completion_error
         current_payload_generation=current_export_record['payload'].get('generation')

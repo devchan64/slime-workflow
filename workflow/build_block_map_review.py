@@ -155,9 +155,10 @@ def build_block_map_review(output_directory_path):
     game_render_metrics=load_game_render_metrics(WORKFLOW_ROOT_DIRECTORY.parent/'slime-frontend')
     (output_directory_path/'game-render-metrics.json').write_text(json.dumps(game_render_metrics))
     character_metadata_path,character_metadata_provenance=resolve_registered_sprite('assets/characters/default/animations/light-leather/idle/idle-26frames-v1.animation.json')
-    character_source_path,character_source_provenance=resolve_registered_sprite('assets/characters/default/animations/light-leather/idle/idle-26frames-v1.source.json')
+    from workflow.common.actor_ledger import read_actor_source
     character_metadata_record=json.loads(character_metadata_path.read_text())
-    character_source_record=json.loads(character_source_path.read_text())
+    character_source_record,current_source_hash,_=read_actor_source(character_metadata_path)
+    character_source_provenance={'path':'ledger/actors/player-default.yaml','sourceSha256':current_source_hash}
     character_frame_record=next(current_frame_record for current_frame_record in character_metadata_record['frames'] if current_frame_record['frameId']=='down_left.0')
     character_image_path,character_image_provenance=resolve_registered_sprite('assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png')
     current_character_image_path=publish_review_image_asset(character_image_path,texture_output_directory,'review-character')

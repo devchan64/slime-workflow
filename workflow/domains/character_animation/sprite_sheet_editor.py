@@ -10,6 +10,7 @@ from uuid import uuid4
 from zoneinfo import ZoneInfo
 from PIL import Image
 from workflow.common.generation_records import write_record_atomically
+from workflow.common.actor_ledger import read_actor_source
 
 SPRITE_SHEET_JOB_ROOT = Path(__file__).resolve().parents[3] / '.tmp/test/sprite-sheet-editor'
 SPRITE_SHEET_IMAGE_LIMIT = 64_000_000
@@ -549,7 +550,13 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
     current_runtime_dimensions={}
     if current_animation_record:
         current_runtime_dimensions={current_field_name:current_animation_record[current_field_name] for current_field_name in ('referenceBodyHeight','gameBodyHeight') if current_field_name in current_animation_record}
-        current_manifest_paths=sprite_source_paths(current_metadata_file)
+        current_ledger_source=read_actor_source(current_metadata_file)
+        current_manifest_paths=[] if current_ledger_source else sprite_source_paths(current_metadata_file)
+        if current_ledger_source:
+            current_manifest_record,current_source_hash,current_image_record=current_ledger_source
+            if current_image_record[3]!=current_sprite_records[current_asset_path]['sha256']:
+                raise ValueError('캐릭터 원장 이미지 해시 불일치')
+            current_runtime_dimensions['sourceSha256']=current_source_hash
         if len(current_manifest_paths)>1:raise ValueError('source.yaml과 source.json이 중복되었습니다.')
         if current_manifest_paths:
             import yaml
@@ -560,17 +567,18 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
             current_manifest_registration=current_registry_records.get(current_manifest_path.relative_to(current_repository_path).as_posix())
             if current_manifest_registration:
                 current_runtime_dimensions['sourceSha256']=current_manifest_registration['sha256']
+        if current_ledger_source or current_manifest_paths:
             if not isinstance(current_manifest_record,dict):raise ValueError('출처 메타데이터는 객체여야 합니다.')
             current_runtime_dimensions.update({current_field_name:current_manifest_record[current_field_name] for current_field_name in ('referenceBodyHeight','gameBodyHeight') if current_field_name in current_manifest_record})
             if 'fieldShadow' in current_manifest_record and current_asset_path.startswith('assets/sprites/monsters/'):
                 validate_field_shadow(current_manifest_record['fieldShadow'])
                 current_runtime_dimensions['fieldShadow']=current_manifest_record['fieldShadow']
-                current_runtime_dimensions['sourceSha256']=current_registry_records[current_manifest_path.relative_to(current_repository_path).as_posix()]['sha256']
+                if not current_runtime_dimensions.get('sourceSha256'):raise ValueError('등록 출처 해시 누락')
             if current_asset_path.startswith('assets/sprites/monsters/registered/'):
                 current_battle_shadow=current_manifest_record.get('battleShadow', {'width':0.48,'height':0.1,'opacity':0.45})
                 validate_battle_sprite_shadow(current_battle_shadow)
                 current_runtime_dimensions['battleShadow']=current_battle_shadow
-                current_runtime_dimensions['sourceSha256']=current_registry_records[current_manifest_path.relative_to(current_repository_path).as_posix()]['sha256']
+                if not current_runtime_dimensions.get('sourceSha256'):raise ValueError('등록 출처 해시 누락')
             current_body_reference=current_manifest_record.get('bodyReference')
             if current_body_reference is not None:
                 validate_body_reference(current_body_reference, current_animation_record['frames'])
@@ -693,7 +701,9 @@ def update_registered_sprite_sheet(current_request_record):
         optimization_requested=current_request_record['payload'].get('optimize') is not None
         if optimization_requested and len(current_metadata_record.get('sheets', [])) > 1:
             raise ValueError('여러 시트가 신체 높이를 공유하는 에셋은 최적화 교체를 지원하지 않습니다.')
-        if optimization_requested and sprite_source_paths(current_metadata_path) and 'sourceSha256' not in current_request_record:
+        current_ledger_source=read_actor_source(current_metadata_path)
+        current_source_candidates=[] if current_ledger_source else sprite_source_paths(current_metadata_path)
+        if optimization_requested and (current_ledger_source or current_source_candidates) and 'sourceSha256' not in current_request_record:
             raise ValueError('최적화 교체에는 출처 해시가 필요합니다. 다시 불러오세요.')
         current_export_record=execute_sprite_sheet_export(current_request_record['payload'])
         optimization=current_export_record['coordinates'].get('optimization')
@@ -710,28 +720,33 @@ def update_registered_sprite_sheet(current_request_record):
             current_metadata_record['sheet']=current_export_record['coordinates']['sheet']
         for current_original_frame,current_new_frame in zip(current_target_frames,current_export_record['coordinates']['frames']):
             current_original_frame['rect']=current_new_frame['rect'];current_original_frame['anchor']=current_new_frame['anchor']
-        if 'gameBodyHeight' in current_request_record and ('gameBodyHeight' in current_metadata_record or not sprite_source_paths(current_metadata_path)):
+        if 'gameBodyHeight' in current_request_record and ('gameBodyHeight' in current_metadata_record or not (current_ledger_source or current_source_candidates)):
             current_metadata_record['gameBodyHeight']=current_request_record['gameBodyHeight']
         current_metadata_record['version']=current_metadata_record['version']+'.edit-'+current_export_record['id']
         current_pending_files={current_asset_root/current_asset_path:base64.b64decode(current_export_record['image']),current_metadata_path:(json.dumps(current_metadata_record,ensure_ascii=False,indent=2)+'\n').encode()}
-        current_source_candidates=sprite_source_paths(current_metadata_path)
         if len(current_source_candidates)>1:raise ValueError('source.yaml과 source.json이 중복되었습니다.')
-        if 'bodyReference' in current_request_record and not current_source_candidates:raise ValueError('머리 기준을 저장할 등록 출처 메타데이터가 없습니다.')
-        for current_source_path in current_source_candidates:
-            current_source_relative=current_source_path.relative_to(current_asset_root).as_posix()
-            if current_source_relative not in current_asset_records:raise ValueError('출처 메타데이터가 등록부에 없습니다.')
-            if not current_source_path.resolve().is_relative_to(current_asset_root):raise ValueError('출처 파일 경로 이탈')
-            current_source_bytes=current_source_path.read_bytes()
-            if sha256(current_source_bytes).hexdigest()!=current_asset_records[current_source_relative]['sha256']:raise ValueError('출처 메타데이터 해시 불일치')
-            current_source_document=yaml.load(current_source_bytes,Loader=UniqueAssetYamlLoader) if current_source_path.suffix=='.yaml' else json.loads(current_source_bytes)
+        if 'bodyReference' in current_request_record and not (current_ledger_source or current_source_candidates):raise ValueError('머리 기준을 저장할 등록 출처 메타데이터가 없습니다.')
+        current_delivery_source=None
+        for current_source_path in ([None] if current_ledger_source else current_source_candidates):
+            if current_ledger_source:
+                current_source_document,current_source_hash,_=current_ledger_source
+                current_delivery_source={'sourceMetadata':current_source_document,'beforeSource':current_source_hash}
+            else:
+                current_source_relative=current_source_path.relative_to(current_asset_root).as_posix()
+                if current_source_relative not in current_asset_records:raise ValueError('출처 메타데이터가 등록부에 없습니다.')
+                if not current_source_path.resolve().is_relative_to(current_asset_root):raise ValueError('출처 파일 경로 이탈')
+                current_source_bytes=current_source_path.read_bytes()
+                if sha256(current_source_bytes).hexdigest()!=current_asset_records[current_source_relative]['sha256']:raise ValueError('출처 메타데이터 해시 불일치')
+                current_source_document=yaml.load(current_source_bytes,Loader=UniqueAssetYamlLoader) if current_source_path.suffix=='.yaml' else json.loads(current_source_bytes)
+                current_source_hash=sha256(current_source_bytes).hexdigest()
             current_source_changed=False
             if 'fieldShadow' in current_request_record:
-                if sha256(current_source_bytes).hexdigest()!=current_request_record['sourceSha256']:
+                if current_source_hash!=current_request_record['sourceSha256']:
                     raise ValueError('몬스터 출처가 변경되었습니다. 다시 불러오세요.')
                 current_source_document['fieldShadow']=current_request_record['fieldShadow']
                 current_source_changed=True
             if 'battleShadow' in current_request_record:
-                if sha256(current_source_bytes).hexdigest()!=current_request_record['sourceSha256']:
+                if current_source_hash!=current_request_record['sourceSha256']:
                     raise ValueError('몬스터 출처가 변경되었습니다. 다시 불러오세요.')
                 current_source_document['battleShadow']=current_request_record['battleShadow']
                 current_source_changed=True
@@ -760,7 +775,7 @@ def update_registered_sprite_sheet(current_request_record):
                 if current_source_sheet.get('image')==Path(current_asset_path).name:
                     current_source_sheet['sha256']=current_export_record['coordinates']['sha256']
                     current_source_changed=True
-            if current_source_changed:
+            if current_source_changed and not current_ledger_source:
                 current_pending_files[current_source_path]=(yaml.safe_dump(current_source_document,allow_unicode=True,sort_keys=False) if current_source_path.suffix=='.yaml' else json.dumps(current_source_document,ensure_ascii=False,indent=2)+'\n').encode()
         current_registry_path=current_asset_root/'asset-registry.yaml'
         current_registry_document=yaml.load(current_registry_path.read_text(),Loader=UniqueAssetYamlLoader)
@@ -799,7 +814,7 @@ def update_registered_sprite_sheet(current_request_record):
         current_backup_root.mkdir()
         for current_file_index,(current_file_path,current_file_bytes) in enumerate(current_previous_files.items()):(current_backup_root/str(current_file_index)).write_bytes(current_file_bytes)
         write_record_atomically(current_backup_root/'paths.json',[str(current_file_path) for current_file_path in current_previous_files])
-        write_sprite_asset_transaction(current_pending_files,current_previous_files,current_transaction_marker=current_asset_root/'.local/content-ledger/sprite-update-pending.json',current_backup_root=current_backup_root)
+        write_sprite_asset_transaction(current_pending_files,current_previous_files,current_transaction_marker=current_asset_root/'.local/content-ledger/sprite-update-pending.json',current_backup_root=current_backup_root,current_delivery_source=current_delivery_source)
         return {'id':current_export_record['id'],'path':current_asset_path,'metadata':current_metadata_paths[0]}
 
 
@@ -816,7 +831,41 @@ def check_sprite_transaction_presence(current_path_value):
     return True
 
 
-def write_sprite_asset_transaction(current_pending_files,current_previous_files,*,current_transaction_marker=None,current_backup_root=None):
+def publish_sprite_delivery(current_transaction_marker, current_pending_files, current_previous_files, current_delivery_source):
+    """DB 워커가 중단된 동안에도 성공한 저장의 이전 버전과 전달 기록을 보존한다."""
+    current_asset_root = current_transaction_marker.parents[2]
+    if not (current_asset_root/'ledger/manifest.yaml').is_file():
+        return
+    current_metadata_paths = [current_file_path for current_file_path in current_pending_files
+        if current_file_path.name.endswith('.animation.json') and current_file_path.is_relative_to(current_asset_root)
+        and current_file_path.relative_to(current_asset_root).as_posix().startswith(('assets/characters/', 'assets/sprites/monsters/registered/', 'assets/sprites/monsters/standing-v1/'))]
+    if not current_metadata_paths:
+        return
+    current_metadata_path, = current_metadata_paths
+    current_version_root = current_asset_root/'assets/versions'
+    if current_version_root.resolve()!=current_version_root:
+        raise ValueError('스프라이트 버전 경로 이탈')
+    for current_file_path, current_file_bytes in current_previous_files.items():
+        if current_file_bytes is None or not current_file_path.is_relative_to(current_asset_root/'assets'):
+            continue
+        current_version_root.mkdir(exist_ok=True)
+        current_version_path = current_version_root/(sha256(current_file_bytes).hexdigest()+current_file_path.suffix)
+        if current_version_path.is_symlink():
+            raise ValueError('스프라이트 버전 링크 거절')
+        if not current_version_path.exists():
+            with current_version_path.open('xb') as current_version_file:
+                current_version_file.write(current_file_bytes)
+        if current_version_path.read_bytes()!=current_file_bytes:
+            raise ValueError('스프라이트 이전 버전 손상')
+    current_previous_bytes = current_previous_files[current_metadata_path]
+    write_record_atomically(current_transaction_marker.with_name('sprite-ready.json'), {
+        **(current_delivery_source or {}),
+        'metadata':current_metadata_path.relative_to(current_asset_root).as_posix(),
+        'before':sha256(current_previous_bytes).hexdigest() if current_previous_bytes is not None else None,
+        'after':sha256(current_pending_files[current_metadata_path]).hexdigest()})
+
+
+def write_sprite_asset_transaction(current_pending_files,current_previous_files,*,current_transaction_marker=None,current_backup_root=None,current_delivery_source=None):
     """각 파일을 교체하고 실패하면 이미 교체한 모든 파일의 복원을 시도한다."""
     import os
     if set(current_pending_files)!=set(current_previous_files):raise ValueError('에셋 갱신 백업 대상 오류')
@@ -839,6 +888,8 @@ def write_sprite_asset_transaction(current_pending_files,current_previous_files,
         for current_file_path,current_file_bytes in current_pending_files.items():
             replace_sprite_asset_file(current_file_path,current_file_bytes)
             current_updated_paths.append(current_file_path)
+        if current_transaction_marker is not None:
+            publish_sprite_delivery(current_transaction_marker, current_pending_files, current_previous_files, current_delivery_source)
     except Exception as current_write_error:
         current_rollback_failures=[]
         for current_file_path in reversed(current_updated_paths):
@@ -851,7 +902,7 @@ def write_sprite_asset_transaction(current_pending_files,current_previous_files,
     if current_transaction_marker is not None:current_transaction_marker.unlink()
 
 
-def write_new_sprite_transaction(current_pending_files, current_transaction_marker, current_backup_root):
+def write_new_sprite_transaction(current_pending_files, current_transaction_marker, current_backup_root, current_delivery_source=None):
     """신규 파일과 기존 목록을 함께 기록하고 실패 시 이전 상태를 복원한다."""
     import os
     current_previous_files = {}
@@ -884,6 +935,8 @@ def write_new_sprite_transaction(current_pending_files, current_transaction_mark
         for current_file_path, current_file_bytes in current_pending_files.items():
             replace_new_sprite_file(current_file_path, current_file_bytes)
             current_updated_paths.append(current_file_path)
+        if current_transaction_marker is not None:
+            publish_sprite_delivery(current_transaction_marker, current_pending_files, current_previous_files, current_delivery_source)
     except Exception as current_write_error:
         current_rollback_failures = []
         for current_file_path in reversed(current_updated_paths):
@@ -924,6 +977,8 @@ def hold_sprite_asset_update_lock():
             try:
                 fcntl.flock(current_lock_descriptor,fcntl.LOCK_EX)
                 current_pending_path=current_ledger_root/'sprite-update-pending.json'
+                if check_sprite_transaction_presence(current_ledger_root/'sprite-ready.json'):
+                    raise ValueError('이전 시트를 DB에 반영 중입니다. 에셋 API 실행과 원장 상태를 확인하세요.')
                 if check_sprite_transaction_presence(current_pending_path):
                     raise ValueError('완료되지 않은 스프라이트 저장이 있습니다. 원본·등록부·잠금과 백업을 확인하세요.')
                 yield current_asset_root
@@ -959,7 +1014,7 @@ def register_new_monster_sprite(current_request_record):
         raise ValueError('몬스터 전투 시트는 8프레임이어야 합니다.')
     current_asset_directory = f'assets/sprites/monsters/registered/{current_monster_name}/{current_action_name}-{current_version_name}'
     current_logical_directory = f'assets/monsters/registered/{current_monster_name}/{current_action_name}-{current_version_name}'
-    current_names = ('sheet.png', 'sheet.animation.json', 'sheet.source.yaml')
+    current_names = ('sheet.png', 'sheet.animation.json')
     current_asset_paths = [f'{current_asset_directory}/{current_name}' for current_name in current_names]
     current_logical_paths = [f'{current_logical_directory}/{current_name}' for current_name in current_names]
     current_frame_ids = [current_frame['frameId'] for current_frame in current_output_frames]
@@ -972,7 +1027,6 @@ def register_new_monster_sprite(current_request_record):
             'loop': current_action_name in ('idle', 'ready'), 'nextClipId': None}]}
     current_image_bytes = base64.b64decode(current_export_result['image'])
     current_metadata_bytes = (json.dumps(current_animation_record, ensure_ascii=False, indent=2) + '\n').encode()
-    current_source_bytes = yaml.safe_dump({'image': 'sheet.png', 'sha256': sha256(current_image_bytes).hexdigest(), 'source': current_source_name.strip()}, allow_unicode=True, sort_keys=False).encode()
     with hold_sprite_asset_update_lock() as current_asset_root:
         _, current_asset_records = load_registered_tiles(current_asset_root)
         current_registry_path = current_asset_root / 'asset-registry.yaml'
@@ -981,7 +1035,7 @@ def register_new_monster_sprite(current_request_record):
         current_lock_document = yaml.load(current_lock_path.read_text(), Loader=UniqueAssetYamlLoader)
         if not isinstance(current_lock_document, dict) or not isinstance(current_lock_document.get('files'), list):
             raise ValueError('프런트엔드 잠금 목록 형식 오류')
-        current_ids = [f'sprite.monster.{current_monster_name}.{current_action_name}.{current_version_name}.{current_suffix}' for current_suffix in ('image', 'animation', 'source')]
+        current_ids = [f'sprite.monster.{current_monster_name}.{current_action_name}.{current_version_name}.{current_suffix}' for current_suffix in ('image', 'animation')]
         if any(current_path in current_asset_records for current_path in current_asset_paths) or any(current_record.get('managementId') in current_ids for current_record in current_registry_document['assets']):
             raise ValueError('이미 등록된 몬스터 시트 ID 또는 경로입니다.')
         if any(current_entry.get('path') in current_logical_paths or current_entry.get('source_path') in current_asset_paths for current_entry in current_lock_document['files']):
@@ -994,7 +1048,7 @@ def register_new_monster_sprite(current_request_record):
             current_parent.mkdir(exist_ok=True)
         if any((current_asset_root / current_path).exists() or (current_asset_root / current_path).is_symlink() for current_path in current_asset_paths):
             raise ValueError('등록할 파일이 이미 존재합니다.')
-        current_bytes_list = (current_image_bytes, current_metadata_bytes, current_source_bytes)
+        current_bytes_list = (current_image_bytes, current_metadata_bytes)
         for current_id, current_path, current_logical_path, current_bytes in zip(current_ids, current_asset_paths, current_logical_paths, current_bytes_list):
             current_hash = sha256(current_bytes).hexdigest()
             current_registry_document['assets'].append({'managementId': current_id, 'version': current_version_name, 'path': current_path, 'sha256': current_hash, 'source': {'repository': current_source_name.strip()}})
@@ -1003,5 +1057,6 @@ def register_new_monster_sprite(current_request_record):
         current_pending_files[current_registry_path] = yaml.safe_dump(current_registry_document, allow_unicode=True, sort_keys=False).encode()
         current_pending_files[current_lock_path] = yaml.safe_dump(current_lock_document, allow_unicode=True, sort_keys=False).encode()
         current_job_path = SPRITE_SHEET_JOB_ROOT / current_export_result['id'][:19] / current_export_result['id']
-        write_new_sprite_transaction(current_pending_files, current_asset_root / '.local/content-ledger/sprite-update-pending.json', current_job_path / 'before-register')
+        write_new_sprite_transaction(current_pending_files, current_asset_root / '.local/content-ledger/sprite-update-pending.json', current_job_path / 'before-register',
+            {'sourceMetadata':{'source':current_source_name.strip()},'beforeSource':None})
     return {'id': current_export_result['id'], 'path': current_asset_paths[0], 'metadata': current_asset_paths[1]}

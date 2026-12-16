@@ -5,6 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from workflow.common.game_render_metrics import load_game_render_metrics
 from workflow.common.map_asset_sources import load_review_map_identifiers
 from workflow.common.sprite_asset_sources import load_review_sprite_sources
+from workflow.common.actor_ledger import read_actor_source
 from gui.ui_assets import resolve_review_ui_asset, read_review_shared_styles, read_animation_anchor_template
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -154,14 +155,20 @@ def load_animation_review(frontend_asset_root, animation_metadata_path):
     require_record_fields(animation_source_data['sheet'], ('width', 'height'), '시트 크기')
     if any(type(dimension_pixel_value) is not int or dimension_pixel_value < 1 for dimension_pixel_value in animation_source_data['sheet'].values()):
         raise ValueError('시트 크기는 양의 정수여야 합니다.')
-    versioned_source_stem = animation_metadata_path.name.removesuffix('.animation.json') + '.source'
-    versioned_manifest_candidates = [animation_metadata_path.with_name(versioned_source_stem + current_extension_name) for current_extension_name in ('.yaml', '.json')]
-    source_manifest_candidates = versioned_manifest_candidates if any(current_manifest_path.exists() for current_manifest_path in versioned_manifest_candidates) else [animation_metadata_path.with_name(current_source_filename) for current_source_filename in ('source.yaml', 'source.json')]
-    existing_manifest_paths = [current_manifest_path for current_manifest_path in source_manifest_candidates if current_manifest_path.exists()]
-    if len(existing_manifest_paths) > 1:
-        raise ValueError(f'{animation_metadata_path.parent}: source.yaml과 source.json 원본이 중복되었습니다.')
-    source_manifest_path = existing_manifest_paths[0] if existing_manifest_paths else source_manifest_candidates[0]
-    source_manifest_data = packed_sheet_manifest_data if packed_sheet_manifest_data is not None else (read_source_metadata(resolve_frontend_file(frontend_asset_root, source_manifest_path)) if source_manifest_path.exists() else {})
+    current_ledger_source = read_actor_source(animation_metadata_path)
+    if current_ledger_source:
+        current_source_record,_,current_image_record=current_ledger_source
+        source_manifest_path=animation_metadata_path
+        source_manifest_data={**current_source_record,'image':Path(current_image_record[2]).name,'sha256':current_image_record[3]}
+    else:
+        versioned_source_stem = animation_metadata_path.name.removesuffix('.animation.json') + '.source'
+        versioned_manifest_candidates = [animation_metadata_path.with_name(versioned_source_stem + current_extension_name) for current_extension_name in ('.yaml', '.json')]
+        source_manifest_candidates = versioned_manifest_candidates if any(current_manifest_path.exists() for current_manifest_path in versioned_manifest_candidates) else [animation_metadata_path.with_name(current_source_filename) for current_source_filename in ('source.yaml', 'source.json')]
+        existing_manifest_paths = [current_manifest_path for current_manifest_path in source_manifest_candidates if current_manifest_path.exists()]
+        if len(existing_manifest_paths) > 1:
+            raise ValueError(f'{animation_metadata_path.parent}: source.yaml과 source.json 원본이 중복되었습니다.')
+        source_manifest_path = existing_manifest_paths[0] if existing_manifest_paths else source_manifest_candidates[0]
+        source_manifest_data = packed_sheet_manifest_data if packed_sheet_manifest_data is not None else (read_source_metadata(resolve_frontend_file(frontend_asset_root, source_manifest_path)) if source_manifest_path.exists() else {})
     if not isinstance(source_manifest_data, dict):
         raise ValueError(f'{source_manifest_path}: 객체가 필요합니다.')
     source_reference_body_height = source_manifest_data.get('referenceBodyHeight', declared_reference_body_height)
