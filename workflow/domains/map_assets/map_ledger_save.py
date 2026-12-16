@@ -6,7 +6,8 @@ import os
 from pathlib import Path
 from time import monotonic, sleep
 
-from workflow.common.map_ledger import canonical_map_bytes, read_map_ledger
+import yaml
+from workflow.common.map_ledger import MapLedgerLoader, canonical_map_bytes, read_map_ledger
 from workflow.domains.map_assets.database_client import execute_content_api_request
 from workflow.domains.map_assets.database_snapshot import execute_content_snapshot_cycle
 from workflow.domains.map_assets.source_consistency import inspect_hermes_map_sources
@@ -66,7 +67,25 @@ def _save_published_map_changes(current_asset_root, current_map_id, current_data
     registration = RegistrationEdit.open(current_asset_root)
     current_expected_sources[registration] = registration.read_bytes()
     current_expected_sources[current_consumer_lock] = current_consumer_lock.read_bytes()
+    current_battlefield_documents = [current_document_record for current_document_path, current_document_record in current_expected_documents.items()
+                                     if current_document_path.startswith('terrain/battlefields/')]
+    if current_battlefield_documents:
+        from workflow.domains.map_assets.battlefield_validation import resolve_battlefield_validation_connection, validate_battlefield_candidate_sources
+        current_game_origin, current_game_secret = resolve_battlefield_validation_connection()
+        current_property_path = current_asset_root / 'assets/maps/sprite-display-properties.yaml'
+        for current_document_record in current_battlefield_documents:
+            current_property_bytes = validate_battlefield_candidate_sources(current_asset_root, current_document_record,
+                current_expected_generation, current_game_origin, current_game_secret)
+            if current_property_path in current_expected_sources and current_expected_sources[current_property_path] != current_property_bytes:
+                raise ValueError('전투필드 검증 중 공용 빌보드 속성이 변경되었습니다.')
+            current_expected_sources[current_property_path] = current_property_bytes
     current_next_generation = current_expected_generation + 1
+    # 팔레트를 도입한 원장에서만 기존 편집기의 배치 변경을 고정 버전에 다시 연결한다.
+    current_manifest_record = yaml.load(current_original_ledger[2], Loader=MapLedgerLoader)
+    if 'map_palette_documents' in current_manifest_record['tables']:
+        current_database_request = dict(current_database_request, documents=[
+            current_change_record if 'paletteDocument' in current_change_record else dict(current_change_record, preservePalette=True)
+            for current_change_record in current_database_request['documents']])
     # 접수 결과가 불명확할 때는 자동 재시도하지 않는다. 다시 쓰기 전에 requestId로 접수 기록을 확인한다.
     current_save_result = execute_content_api_request('POST', '/internal/v1/content/map-changes', current_database_request)
     try:
