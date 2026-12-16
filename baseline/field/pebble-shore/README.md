@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | [pebble-shore-v1.png](pebble-shore-v1.png) | 필드 전경 | `image.ui.world-map.pebble-shore` | v1 | `a6025a97124069357ac35c5805a9896cfcef94f2b4e5f3be9c80ec5f8a6ee9a2` |
 | [pebble-shore-stones-v1.png](pebble-shore-stones-v1.png) | 지역 환경 참고 | `baseline.field.pebble-shore.stones` | v1 | `41c25a8135fb4c327a4732d8afe3574fcd5e9ff6da1158c544133cfe2ef0f8fd` |
+| [pebble-shore-eagle-eye-v1.png](pebble-shore-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.pebble-shore.eagle-eye` | v1 | `c2adead9fd9d29a1718d23f5d54fe6abc1b2b0407515c62d4e8bef63f022cb73` |
 
 ## 지역 환경 참고 v1
 
@@ -13,3 +14,9 @@
 - 생성 지시: Use case: stylized-concept. Create a landscape environmental reference for Pebble Shore, a fantasy game field. Image 1 is its field thumbnail: retain the pale rounded stones, clear blue lake and green distant shore. Image 2 is another field's scene: use only its close foreground detail with the environment visible behind, not its meadow flowers, road or buildings. Show a close group of smooth pale pebbles and a rounded boulder on a narrow lakeside bank; a few submerged stones are visible through clear water and the quiet lake extends behind. Refined 2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify small details into clear grouped shapes while preserving subtle painted texture. Use gently softened shadow transitions, restrained highlights and material-appropriate texture. Keep silhouettes clear and readable. No people, animals, boats, bridges, buildings, text, grid or UI. Atmospheric reference, not a precise map or an item collection mechanic.
 - 검토: 둥근 돌과 물속 돌·호수가 보이고 인물·동물·배·문자는 없다. 정확한 돌 수와 호수 경계는 생성된 해석이며 맵의 통행을 뜻하지 않는다.
 - 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.
+
+## 이글아이뷰 원경 참고 v1
+
+- 상태: 2026-12-16 사용자 채택. 기존 조약돌 근경을 대체하지 않는 제작용 베이스라인이다.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_18-30-08-575a1bf9`, 1536×1024 PNG. 직접 참조는 앞선 조약돌 물가 이글아이뷰(`2026-12-16_18-28-06-a1dc851f`, SHA-256 `575a1bf91a29a9165c5329ed12fb9a2c0dbc2bcdcd4e75d958568209569851b7`)와 위 지역 환경 참고 v1이다.
+- 사용 범위: 높은 사선 원경에서 연속된 호숫가, 자갈 둑 뒤의 육상 길, 얕은 물과 깊은 물의 색·조약돌 대비를 표현하는 데 참고한다. 정확한 배치·통행은 맵 원본을 따르며 게임 런타임에는 등록하지 않는다.

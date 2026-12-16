@@ -5,6 +5,13 @@
 | [boar-ridge-v1.png](boar-ridge-v1.png) | 필드 전경 | `image.ui.world-map.boar-ridge` | v1 | `135480ba9d5aaee3170a6136348d76aaf17f6cbcb642bd2f838fcefed02ae6f0` |
 | [boar-ridge-tracks-v1.png](boar-ridge-tracks-v1.png) | 지역 환경 참고 | `baseline.field.boar-ridge.tracks` | v1 | `5a94e64864024fc13708ae4ac93cb215a918535a99daa70f4ab02ed80dda447c` |
 | [boar-ridge-eagle-view-v1.png](boar-ridge-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.boar-ridge.eagle-view` | v1 | `c09e193e09cdc71b10049dda1b1c94b84fe313876d09ccb743c32ed19f3f8f71` |
+| [boar-ridge-eagle-view-v2.png](boar-ridge-eagle-view-v2.png) | 필드 조감 보완 | `baseline.field.boar-ridge.eagle-view` | v2 | `a2092bcdfe3c0da5028a3683973fa006d70f957606b1d9e1233a8c0116e7d194` |
+
+## 필드 조감 참고 v2
+
+- 상태: 2026-12-16 사용자 채택. 기존 조감 v1을 보존한다.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_21-19-20-35d12da9`, 1536×1024 PNG. 직접 참조는 직전 조감 보완본(`2026-12-16_21-09-49-c09e193e`, SHA-256 `35d12da92f9cf4315dd4bd2a2d46d2c74e081ca639cdf5eec26f05473055c461`)과 위 목록의 지역 환경 참고 v1이다.
+- 사용 범위: 높은 사선 원경에서 자연 암반, 나무뿌리를 돌아가는 흙길과 길가의 작은 짐승 흔적을 표현하는 데 참고한다. 발자국은 종이나 위험도 표식이 아니며, 실제 배치·연결·통행은 맵 원본을 따른다. 게임 런타임에는 등록하지 않는다.
 
 ## 필드 조감 참고 v1
 

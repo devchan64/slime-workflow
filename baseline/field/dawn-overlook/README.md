@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | [dawn-overlook-v1.png](dawn-overlook-v1.png) | 필드 전경 | `image.ui.world-map.dawn-overlook` | v1 | `2e5a7c77b7fa85794715b38f0ed1688976d79dcb5ed75cdf7a9fd98cbc2c5d15` |
 | [dawn-overlook-view-v1.png](dawn-overlook-view-v1.png) | 지역 환경 참고 | `baseline.field.dawn-overlook.view` | v1 | `23e2768b12f41dc2f044ca365d1e9567cca2aa41fd27ad13814a6d9044a23af3` |
+| [dawn-overlook-eagle-eye-v1.png](dawn-overlook-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.dawn-overlook.eagle-eye` | v1 | `71a93b93066e2e6b61f009708c41e87fed44485fcd8e33624667121f4ad7b499` |
 
 ## 지역 환경 참고 v1
 
@@ -13,3 +14,9 @@
 - 생성 지시: Use case: stylized-concept. Create a landscape environmental reference for Dawn Overlook, a fantasy game field. Image 1 is its field thumbnail: use its warm dawn sky, cool distant mountain layers and rocky overlook mood. Image 2 is another field's scene: use only its foreground-to-distance composition and rendering approach, not its meadow, flowers or buildings. Show an uneven rocky viewpoint with a few small conifers and dry grasses in the foreground, looking across distant unlabelled mountain ridges in warm early light. Refined 2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify small details into clear grouped shapes while preserving subtle painted texture. Use gently softened shadow transitions, restrained highlights and material-appropriate texture. Keep silhouettes clear and readable. No people, animals, settlements, signs, text, grid or UI. Atmospheric reference, not a precise map, identifiable city view or visibility mechanic.
 - 검토: 암반과 침엽수, 새벽 산 경관이 보이고 인물·도시·문자는 없다. 썸네일을 따른 먼 수면과 절벽은 실제 필드에서의 조망·높이가 검증되지 않았다. 특정 도시나 맵 공개의 근거가 아니며
 - 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.
+
+## 이글아이뷰 원경 참고 v1
+
+- 상태: 2026-12-16 사용자 채택. 기존 전망대 근경과 별도로 사용하는 제작용 베이스라인이다.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_20-53-22-19c13edb`, 1536×1024 PNG. 직접 참조는 직전 전망대 보완본(SHA-256 `19c13edbe5998ffb0688e93a520e1b8bb43ac58b6b23878641911faae2aa4752`)과 세 표식 배치 설명도 `bearing-markers-layout.png`(SHA-256 `5fedcf7a2be7b466064f87b95fb297e18903b09a84b35f229ebc7b1614c70c67`)다.
+- 사용 범위: 원경의 단일 진입로, 석재 방향 표식 세 개, 새벽빛과 먼 탑 불빛을 표현하는 데 참고한다. 표식의 재질·배치와 실제 조망은 콘셉트 해석이며, 게임 런타임에는 등록하지 않는다.

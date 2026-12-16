@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | [cinder-path-v1.png](cinder-path-v1.png) | 필드 전경 | `image.ui.world-map.cinder-path` | v1 | `9f65b0962440b4db22c4ab1332e4835bccceb8c001ff04d88bb1b05265fa0877` |
 | [cinder-path-cargo-v1.png](cinder-path-cargo-v1.png) | 지역 환경 참고 | `baseline.field.cinder-path.cargo` | v1 | `607e25bf6bc4897eebdb1790181032b85f82dd7892805a01380267c0ff7c7ba3` |
+| [cinder-path-eagle-eye-v1.png](cinder-path-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.cinder-path.eagle-eye` | v1 | `878797c440b5d4691e85e805917204e28f54220d6e97bb27669be366c6c63ba3` |
 
 ## 지역 환경 참고 v1
 
@@ -13,3 +14,9 @@
 - 생성 지시: Use case: stylized-concept. Create a landscape environmental reference for Cinder Path, a fantasy game field. Image 1 is its field thumbnail: retain the cool dark rocks, gray ash path and tiny green shoot. Image 2 is another field's scene: use only its close foreground detail with the landscape visible behind, not its meadow, flowers or bright palette. In the foreground show a simple rope-bound transport bundle lightly dusted with gray ash beside a small green shoot and cooled dark stones; behind it a pale ash trail winds between dark rock outcrops. Everything is cold and still. Refined 2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify small details into clear grouped shapes while preserving subtle painted texture. Use gently softened shadow transitions, restrained highlights and material-appropriate texture. Keep silhouettes clear and readable. No people, animals, fire, lava, smoke, glow, buildings, text, grid or UI. Atmospheric reference, not a precise map or a heat-damage mechanic.
 - 검토: 식은 돌과 재가 묻은 묶음, 작은 새싹, 이어지는 잿길이 보이며 불·용암·연기·인물·문자는 없다. 짐의 내용과 정확한 위치는 생성된 해석이다.
 - 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.
+
+## 이글아이뷰 원경 참고 v1
+
+- 상태: 2026-12-16 사용자 채택. 기존 운반 짐 근경과 별도로 사용하는 제작용 베이스라인이다.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_20-57-07-706eebe9`, 1536×1024 PNG. 직접 참조는 첫 식은 잿길 이글아이뷰(`2026-12-16_20-54-46-9f65b096`, SHA-256 `706eebe93cbba81495727780b21f43336a30f08b5a9b333685334af69dc10d66`)와 위 지역 환경 참고 v1이다.
+- 사용 범위: 식은 암반과 옅은 잿길, 재 묻은 운반 짐, 그을린 밑동 곁 어린 식생의 원경 표현을 참고한다. 그림은 전체 맵 렌더와 대조하지 않은 콘셉트이며, 정확한 배치·통행은 맵 원본을 따른다. 게임 런타임에는 등록하지 않는다.

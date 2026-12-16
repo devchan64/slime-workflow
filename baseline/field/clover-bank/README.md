@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | [clover-bank-v1.png](clover-bank-v1.png) | 필드 전경 | `image.ui.world-map.clover-bank` | v1 | `3fb42273c077250bbc9f2e9f6077b807c8069356b8afcc879b1f79261e4a342a` |
 | [clover-bank-burrow-v1.png](clover-bank-burrow-v1.png) | 지역 환경 참고 | `baseline.field.clover-bank.burrow` | v1 | `992514a57154601510b83e0076bc15f61d65cd9a4050fde1bc6d070efaee7452` |
+| [clover-bank-eagle-eye-v1.png](clover-bank-eagle-eye-v1.png) | 이글아이뷰 환경 참고 | `baseline.field.clover-bank.eagle-eye` | v1 | `9719026b6021bebaa2c16ba052d9c16efa42b8cea0682057171b1c2cb2f68912` |
 
 ## 지역 환경 참고 v1
 
@@ -13,3 +14,9 @@
 - 생성 지시: Use case: stylized-concept. Create a landscape environmental reference for Clover Bank, a fantasy game field. Image 1 is its field thumbnail: retain the low green clover-covered mound and rabbit burrow entrance. Image 2 is another field's scene: use only its close foreground detail with the environment visible behind, not its meadow flowers, lake or buildings. Show a close patch of clover leaves and small white clover blossoms beside a modest rabbit burrow entrance in a grassy bank; beyond it a low simple field fence and cultivated field edge are visible. A quiet shared landscape, with no active farming. Refined 2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify small details into clear grouped shapes while preserving subtle painted texture. Use gently softened shadow transitions, restrained highlights and material-appropriate texture. Keep silhouettes clear and readable. No people, animals, tools, buildings, text, grid or UI. Atmospheric reference, not a precise map or a creature interaction mechanic.
 - 검토: 토끼풀과 굴 입구, 울타리와 밭 가장자리가 보이고 인물·동물·도구·문자는 없다. 굴의 크기와 울타리·밭의 정확한 관계는 생성된 해석이며 실제 점유·차단 판정은 맵을 따른다.
 - 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.
+
+## 이글아이뷰 환경 참고 v1
+
+- 상태: 2026-12-16 사용자 채택. 기존 토끼굴 근경과 별도로 사용하는 제작용 베이스라인이다.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_17-59-41-1b726c39`, 1536×1024 PNG. 전체 맵 렌더(SHA-256 `1b726c39faabec0c6004eed35e8c8f666f05b83bd949bfd34186218d5e8971d3`)와 위 지역 환경 참고 v1을 참조했다.
+- 사용 범위: 사선 원경에서 둔덕·굽은 흙길·밭 가장자리의 관계와 초록 사면의 높이 차를 표현하는 데 참고한다. 정확한 배치와 통행은 맵 원본을 따르며 게임 런타임 에셋으로 사용하지 않는다.

@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | [granary-flats-v1.png](granary-flats-v1.png) | 필드 전경 | `image.ui.world-map.granary-flats` | v1 | `a3b66fec538153ec6c2f2d9b2728d897301b8c18f57f0feedc12f4ce657d2a13` |
 | [granary-flats-channel-v1.png](granary-flats-channel-v1.png) | 지역 환경 참고 | `baseline.field.granary-flats.channel` | v1 | `f72d2828e7c1ff887793cbb336b9b9a6c0c6cec01412bc067f0c753bd81adaef` |
+| [granary-flats-eagle-eye-v1.png](granary-flats-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.granary-flats.eagle-eye` | v1 | `9330eb8699976f0653d7281bf1b711487443f098d188271a38c7822fbbe7f743` |
 
 ## 지역 환경 참고 v1
 
@@ -13,3 +14,9 @@
 - 생성 지시: Use case: stylized-concept. Create a landscape environmental reference for Granary Flats, a fantasy game field. Image 1 is the field thumbnail: use its broad golden grain fields, narrow drainage channel, low earthen bank and clear colors. Image 2 is a different field's illustration: use only its traveler-height landscape framing and rendering approach, not its meadow flowers or buildings. Show a dry low earthen path alongside a narrow water channel through ripe wheat fields, with the field and water readable into the distance. Refined 2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify small details into clear grouped shapes while preserving subtle painted texture. Use gently softened shadow transitions, restrained highlights and material-appropriate texture. Keep silhouettes clear and readable. No people, animals, buildings, bridges, signs, text, grid or UI. Atmospheric reference, not a precise map or a harvesting instruction.
 - 검토: 황금빛 밀밭과 물길 옆 마른 둑길이 보이고 인물·동물·건물·다리·문자는 보이지 않는다. 전경 나무는 구도상 생성된 표현으로 위치·존재를 맵 근거로 삼지 않는다.
 - 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.
+
+## 이글아이뷰 원경 참고 v1
+
+- 상태: 2026-12-16 사용자 채택. 기존 배수로 근경을 대체하지 않는 제작용 베이스라인이다.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_19-30-04-c001ab21`, 1536×1024 PNG. 직접 참조는 앞선 곡창들 보정본(`2026-12-16_19-24-24-cf8538b1`, SHA-256 `c001ab2143dd80afdc7fc7887ba412e4f278d6f8aea23c82a8f1d3e5d60188e9`), 사용자 제공 전체 맵 렌더(SHA-256 `2536a046ce04ccb4dbfd9c84d9615ff83dd90c799feef21ac5763b82cfc82d16`), 교차 구조 설명도 `crossing-layout-reference.png`(SHA-256 `2f336327c42502c815c460c6a31622f78558e2cf62e58bcd87191c2bc291c963`)다.
+- 사용 범위: 넓은 밀밭·배수로·마른 길, 교량과 진입로 접점, 입구 건물·작업 쉼터의 원경 표현 참고. 교량 수·갈림길·쉼터는 콘셉트 해석이며, 실제 배치·통행은 맵 원본을 따른다. 게임 런타임에는 등록하지 않는다.

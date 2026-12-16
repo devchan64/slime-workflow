@@ -7,6 +7,7 @@
 | [relay-side-door-v1.webp](relay-side-door-v1.webp) | 중계소 스토리 장면 MS-SC0020 | `image.backend.story.relay-side-door-v1.webp` | v3 | `7a110be346740160b99d33cd05af67537f105de2549817161199de707aabbee0` |
 | [empty-yard-v1.webp](empty-yard-v1.webp) | 적재장 스토리 장면 MS-SC0024 | `image.backend.story.empty-yard-v1.webp` | v3 | `37f7cf17a00cca5192d5b111eab4de76fba1d4cbfba92465c7fae587b09b61a4` |
 | [reed-crossing-causeway-v1.png](reed-crossing-causeway-v1.png) | 지역 환경 참고 | `baseline.field.reed-crossing.causeway` | v1 | `726e8ae8a180936c310af68f54b68f299a0a3149f1b8a4fc13fe975715246f4a` |
+| [reed-crossing-eagle-eye-v1.png](reed-crossing-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.reed-crossing.eagle-eye` | v1 | `e1de405c64a7a53aa6c6596c04561b74c03db119116c56fdfb96d0df517fa257` |
 
 스토리 삽화는 에셋 저장소의 등록 원본에 연결한다. 장면의 시각적 참고이며 그림 속 시설·소품의 위치나 통행을 실제 맵의 배치로 확정하지 않는다. [현장 검수 기록](../../../../slime-server-private/docs/design/world/main-story/scene-trigger-review.md)에 따르면 중계소·적재장과 말뚝 등의 현장 표현은 미확정이다. 실제 위치와 이동은 등록 맵 원본을 따른다.
 
@@ -18,3 +19,9 @@
 - 생성 지시: Use case: stylized-concept. Create a landscape environmental baseline illustration for the fantasy game field Reed Crossing. Reference image 1 is the existing field thumbnail: use its palette, quiet water, tall reeds and earthen bank as visual anchors. Show a continuous dry earth causeway winding through shallow wetland, with water and reeds on both sides, viewed from a traveler-height oblique perspective. Soft painterly miniature fantasy, simplified natural forms, diffuse daylight, calm atmosphere. The path remains dry and traversable. No people, creatures, boats, bridges, distant city landmarks, text, grid or UI. This is an atmospheric reference, not a map layout.
 - 검토: 물과 갈대 사이로 끊기지 않은 마른 흙 둑이 보이며 썸네일의 색과 형태를 따른다. 인물·배·다리·도시·문자 없음.  둑의 형태는 실제 맵 좌표가 아니다.
 - 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.
+
+## 이글아이뷰 원경 참고 v1
+
+- 상태: 2026-12-16 사용자 채택. 기존 흙 둑 근경과 스토리 삽화를 대체하지 않는 제작용 베이스라인이다.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_18-38-35-a35d10a0`, 1536×1024 PNG. 직접 참조는 앞선 갈대 여울 이글아이뷰(`2026-12-16_18-31-31-083a7e99`, SHA-256 `a35d10a0df67e2575c5940da0f581a11ccb5f6e608f31651ffd429c64e94f4a0`)와 위 지역 환경 참고 v1이다.
+- 사용 범위: 안개 호수 방향과 갈대나루 방향을 잇는 마른 흙 둑, 양쪽의 얕은 물과 갈대 군락을 넓은 사선 원경에서 표현하는 데 참고한다. 정확한 배치·통행은 맵 원본을 따르며 게임 런타임에는 등록하지 않는다.

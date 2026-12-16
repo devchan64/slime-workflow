@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | [old-orchard-v1.png](old-orchard-v1.png) | 필드 전경 | `image.ui.world-map.old-orchard` | v1 | `3394e6e3c514f3aa904916fe09750b170556ff0bc0aa1f31d9460a32b624c923` |
 | [old-orchard-fallen-fruit-v1.png](old-orchard-fallen-fruit-v1.png) | 지역 환경 참고 | `baseline.field.old-orchard.fallen-fruit` | v1 | `aff2d2d9fa5c4f2bdc349cb4a9c58fc0942e1aac35c03c4036a5555b97041f0a` |
+| [old-orchard-eagle-eye-v1.png](old-orchard-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.old-orchard.eagle-eye` | v1 | `3229bad4a2acb8ddf238b3ce2c69f1dba85a3fb09c5824e08356f83de109be5a` |
 
 ## 지역 환경 참고 v1
 
@@ -13,3 +14,9 @@
 - 생성 지시: Use case: stylized-concept. Create a landscape environmental reference for Old Orchard, a fantasy game field. Image 1 is its field thumbnail: retain the old gnarled apple tree, young fruit tree, green grass and warm natural palette. Image 2 is another field's scene: use only its close foreground detail with the landscape visible behind. In the foreground show a few fallen apples among leaves and moss at the old tree's roots; behind them a modest dirt path continues through the orchard past a young tree. This is a quiet living landscape, not a harvest scene. Refined 2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify small details into clear grouped shapes while preserving subtle painted texture. Use gently softened shadow transitions, restrained highlights and material-appropriate texture. Keep silhouettes clear and readable. No people, animals, tools, buildings, text, grid or UI. Atmospheric reference, not a precise map or a collectible item prompt.
 - 검토: 오래된 사과나무 뿌리의 낙과와 낙엽·이끼, 어린 나무와 길이 보이며 인물·도구·건물·문자는 없다. 먼 배경의 수면처럼 보이는 부분과 시간대는 참조의 영향으로 보이는 해석으로 실제 지형 근거가 없다.
 - 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.
+
+## 이글아이뷰 원경 참고 v1
+
+- 상태: 2026-12-16 사용자 채택. 기존 낙과 근경과 별도로 사용하는 제작용 베이스라인이다.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_18-03-57-81e90d22`, 1536×1024 PNG. 직접 입력은 앞선 묵은 과수원 이글아이뷰(`2026-12-16_18-01-34-b7ae92fe`, SHA-256 `81e90d220f7add1c8fd71f59cdc013fc6c7c76f95bfd2b72d1f91ec418d7a8ba`)다. 최초 콘셉트는 사용자가 제공한 전체 맵 렌더와 위 지역 환경 참고 v1을 사용했다.
+- 사용 범위: 높은 사선 원경에서 오래된 과수 군락·주변 초지·숲 가장자리와 굽은 길의 관계를 표현하는 데 참고한다. 정확한 배치·이동은 맵 원본을 따르며 게임 런타임 에셋으로 사용하지 않는다.

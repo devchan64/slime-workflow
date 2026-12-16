@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | [lantern-wood-v1.png](lantern-wood-v1.png) | 필드 전경 | `image.ui.world-map.lantern-wood` | v1 | `ac8255e0f79ce8bb909ef24bbc72a6b273d70b5b5a91fc61b71cf7ea6d749678` |
 | [lantern-wood-fungi-v1.png](lantern-wood-fungi-v1.png) | 지역 환경 참고 | `baseline.field.lantern-wood.fungi` | v1 | `fdac6b5bcea5fbe3871ec777140926e6b07203b497cabd512d1a978d15d1b249` |
+| [lantern-wood-eagle-eye-v1.png](lantern-wood-eagle-eye-v1.png) | 이글아이뷰 다중 발광 참고 | `baseline.field.lantern-wood.eagle-eye` | v1 | `7e79de028574d27ba409025e5239dca07b34e90340a78a98e519c4a9e9e32dcf` |
 
 ## 지역 환경 참고 v1
 
@@ -13,3 +14,9 @@
 - 생성 지시: Use case: stylized-concept. Create a landscape environmental reference for Lantern Wood, a fantasy game field. Image 1 is its field thumbnail: retain the cool blue-green forest, warm softly glowing fungi at old tree roots, ferns and winding woodland path. Image 2 is another field's scene: use only its close foreground detail with the landscape visible behind, not its meadow, flowers or bright sky. In the foreground show a small cluster of gently luminous mushrooms beside an old tree root; behind it the path winds through trees and ferns. Refined 2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify small details into clear grouped shapes while preserving subtle painted texture. Use gently softened shadow transitions, restrained highlights and material-appropriate texture. Keep silhouettes clear and readable. No people, animals, artificial lanterns, text, grid or UI. Atmospheric reference, not a precise map or a gameplay lighting effect.
 - 검토: 나무뿌리 옆 빛나는 버섯과 고사리, 뒤로 이어지는 숲길이 보이며 인물·동물·인공 등불·문자는 없다. 버섯의 발광과 크기는 시각적 해석이며 실제 조명 효과·오브젝트 위치를 뜻하지 않는다.
 - 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.
+
+## 이글아이뷰 다중 발광 참고 v1
+
+- 상태: 2026-12-16 사용자 채택. 기존 균류 근경을 대체하지 않는 제작용 베이스라인이다.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_18-23-25-d7e519ab`, 1536×1024 PNG. 직접 참조는 앞선 등불 숲 발광 보강본(`2026-12-16_18-21-59-724f57ff`, SHA-256 `d7e519abcb2dcf5018d218ac4d2a1801d2a548fa607f927d5a74ae151b6815b5`)과 위 지역 환경 참고 v1이다.
+- 사용 범위: 높은 사선 원경과 숲길을 유지하면서 자연 광원이 길 양옆, 수관 틈, 뿌리와 먼 공터에 여러 밝기의 빛무리로 보이는 표현을 참고한다. 반딧불과 세부 발광은 시각적 해석이며 실제 조명·배치·통행 효과를 뜻하지 않는다. 게임 런타임에는 등록하지 않는다.

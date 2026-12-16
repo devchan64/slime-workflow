@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | [old-boundary-gate-v1.png](old-boundary-gate-v1.png) | 필드 전경 | `image.ui.world-map.old-boundary-gate` | v1 | `f11aba973eacc3260571a7e4f59b492b08603d10a386e96c3184bf7490d44b5b` |
 | [old-boundary-gate-ruins-v1.png](old-boundary-gate-ruins-v1.png) | 지역 환경 참고 | `baseline.field.old-boundary-gate.ruins` | v1 | `6d7a6eae12ff074b24e774e1d2c4dfcf6f3ab5b24142c782cbee42253244a984` |
+| [old-boundary-gate-eagle-eye-v1.png](old-boundary-gate-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.old-boundary-gate.eagle-eye` | v1 | `48a7436e92133deb18b9e2d56250a6487e799f456c94c2a4d6c702e930e5a4c1` |
 
 ## 지역 환경 참고 v1
 
@@ -13,3 +14,9 @@
 - 생성 지시: Use case: stylized-concept. Create a landscape environmental reference for Old Boundary Gate, a fantasy game field. Image 1 is its field thumbnail: use the broken stone gate pillars, ruined wall foundations and worn stone road. Image 2 is another field's illustration: use only its close traveler-height framing and 2D rendering approach, not its meadow, flowers, water or buildings. Show a weathered paved road passing between two uneven ruined gate pillars, with a plain worn boundary stone and scattered broken slabs at the roadside; sparse grass grows between stones. Refined 2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify small details into clear grouped shapes while preserving subtle painted texture. Use gently softened shadow transitions, restrained highlights and material-appropriate texture. Keep silhouettes clear and readable. No intact gate, people, animals, inscriptions, text, grid or UI. Atmospheric reference, not a precise map.
 - 검토: 무너진 양쪽 문기둥과 포장길·민무늬 표석·깨진 석판이 보이며 사람·문자는 없다. 먼 산의 실루엣과 정확한 조망은 생성된 해석이다.
 - 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.
+
+## 이글아이뷰 원경 참고 v1
+
+- 상태: 2026-12-16 사용자 채택. 기존 폐허 근경과 별도로 사용하는 제작용 베이스라인이다.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_19-32-16-e0d0b6d4`, 1536×1024 PNG. 전체 맵 렌더(SHA-256 `e0d0b6d43417b1d6058024a6326813c835f3d25950a980d0d592e752dbd5b249`)와 위 지역 환경 참고 v1을 직접 참조했다.
+- 사용 범위: 높은 사선 원경에서 높이가 다른 문기둥과 열린 문틈, 이어지는 석판길, 무너진 성벽 기단과 주변 풀밭의 관계를 표현하는 데 참고한다. 정확한 배치·통행은 맵 원본을 따르며 게임 런타임에는 등록하지 않는다.

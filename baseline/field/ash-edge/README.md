@@ -5,6 +5,13 @@
 | [ash-edge-v1.png](ash-edge-v1.png) | 필드 전경 | `image.ui.world-map.ash-edge` | v1 | `395aa2663c06de0467993cafc5aa631e4b9d07c591059250208022def193b04d` |
 | [ash-edge-regrowth-v1.png](ash-edge-regrowth-v1.png) | 지역 환경 참고 | `baseline.field.ash-edge.regrowth` | v1 | `8a96e31dff7cae29014ab262c99ebb8a6f0dbc43cd7b632a5b844328bc183146` |
 | [ash-edge-eagle-view-v1.png](ash-edge-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.ash-edge.eagle-view` | v1 | `3255c8e246941c40b38ee1e1ea9ce5abef348d0f8b08c9eaf8808fb12510ef0c` |
+| [ash-edge-eagle-view-v2.png](ash-edge-eagle-view-v2.png) | 필드 조감 보완 | `baseline.field.ash-edge.eagle-view` | v2 | `8f1a91cf95781d111cef4fb4fb8f80a999a6de895face95bc0ca35216331297b` |
+
+## 필드 조감 참고 v2
+
+- 상태: 2026-12-16 사용자 채택. 기존 v1은 보존한다.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 작업 `2026-12-16_20-58-48-3255c8e2`, 1536×1024 PNG. 직접 참조는 이 목록의 필드 조감 v1과 지역 환경 참고 v1이다.
+- 사용 범위: 포장처럼 보이던 재층을 고운 재와 흙으로 표현하고, 그을린 밑동과 어린 나무 사이로 이어지는 숲의 회복을 원경에서 참고한다. 실제 지형·배치·통행은 맵 원본을 따르며, 게임 런타임에는 등록하지 않는다.
 
 ## 필드 조감 참고 v1
 
