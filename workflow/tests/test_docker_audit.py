@@ -12,6 +12,27 @@ from workflow.tests import docker_audit as audit
 
 
 class DockerAuditTests(unittest.TestCase):
+    def test_battle_renderer_snapshot_requires_pinned_bundle(self):
+        with tempfile.TemporaryDirectory() as root, patch.object(audit, 'ROOT', Path(root) / 'source'):
+            relative = Path('gui/ui/battle/vendor/battle-renderer')
+            destination = Path(root) / 'snapshot'
+            source = audit.ROOT / relative
+            target = destination / 'slime-workflow' / relative
+            source.mkdir(parents=True)
+            target.mkdir(parents=True)
+            name = 'battle-renderer.mjs'
+            digest = hashlib.sha256(b'bundle').hexdigest()
+            (target / 'manifest.yaml').write_text(json.dumps({'files': {name: digest}}))
+            for content in (None, b'changed'):
+                if content is not None:
+                    (source / name).write_bytes(content)
+                with self.assertRaisesRegex(ValueError, 'battle-renderer'):
+                    audit.copy_renderer(destination, relative)
+                self.assertFalse((target / name).exists())
+            (source / name).write_bytes(b'bundle')
+            audit.copy_renderer(destination, relative)
+            self.assertEqual((target / name).read_bytes(), b'bundle')
+
     def test_only_relative_baseline_links_to_snapshot_assets_are_allowed(self):
         with tempfile.TemporaryDirectory() as root:
             repo = Path(root) / 'slime-workflow'

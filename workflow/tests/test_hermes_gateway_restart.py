@@ -16,6 +16,13 @@ from workflow.domains.hermes_agent.service import HermesServiceManager
 from workflow.gateway_server import create_gateway_request_handler
 
 
+def waypoint_animation_data(effect):
+    from workflow.common.actor_ledger import read_asset_bytes
+    from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset
+    path, metadata = resolve_registered_asset(effect['animation'], *load_registered_tiles(), 'assets/sprites/effects')
+    return json.loads(read_asset_bytes(path, metadata['sha256']))
+
+
 class HermesGatewayRestartTests(unittest.TestCase):
     def test_legacy_anchor_summary_reaches_mcp_via_http(self):
         import os
@@ -673,7 +680,7 @@ class HermesGatewayRestartTests(unittest.TestCase):
                     self.assertTrue(execute_management_command('hermes-agent','hermes-effect-register',current_request_value,current_gateway_origin)['duplicate'])
                     current_receipt_value=execute_management_command('hermes-agent','hermes-effect-register-receipt',{'request_id':'effect_http_123'},current_gateway_origin)
                     self.assertEqual((current_receipt_value['id'],current_receipt_value['generation']),('waypoint-test-v1',2))
-                    self.assertEqual(current_register_calls,[current_effect_value])
+                    self.assertEqual(current_register_calls, [dict(current_effect_value, animationData=waypoint_animation_data(current_effect_value))])
                     with self.assertRaisesRegex(ValueError,'이미 있습니다'):
                         execute_management_command('hermes-agent','hermes-effect-register-preview',{'draft':current_effect_value},current_gateway_origin)
                     self.assertEqual(execute_management_command('hermes-agent','hermes-effect-register-receipt',{'request_id':'effect_http_456'},current_gateway_origin)['state'],'not_found')
@@ -761,7 +768,7 @@ class HermesGatewayRestartTests(unittest.TestCase):
         from workflow.domains.map_assets.resize import handle_map_resize_request
         current_old_value={'id':'waypoint-guide-v3','name':'기존','image':'assets/sprites/effects/waypoint/waypoint-guide-v4.png','animation':'assets/sprites/effects/waypoint/waypoint-guide-v4.animation.json','renderer':'waypoint-animation','columns':4,'rows':2,'frames':8}
         current_new_value={**current_old_value,'id':'waypoint-guide-v4','name':'신규'}
-        current_effect_values=[current_old_value]
+        current_effect_values=[dict(current_old_value, animationData=waypoint_animation_data(current_old_value))]
         current_replace_calls=[]
         def execute_test_content_api(current_method_value,current_route_value,current_payload_value=None):
             if current_method_value=='GET' and current_route_value=='/internal/v1/content/status':
@@ -792,6 +799,7 @@ class HermesGatewayRestartTests(unittest.TestCase):
                     self.assertTrue(execute_management_command('hermes-agent','hermes-waypoint-replace',current_request_value,current_gateway_origin)['duplicate'])
                     self.assertEqual(execute_management_command('hermes-agent','hermes-waypoint-receipt',{'request_id':'waypoint_http_123'},current_gateway_origin)['id'],'waypoint-guide-v4')
                     self.assertEqual(len(current_replace_calls),1)
+                    self.assertEqual(current_replace_calls[0]['effect']['animationData'], waypoint_animation_data(current_new_value))
             finally:
                 current_server_value.shutdown()
                 current_thread_value.join(timeout=5)

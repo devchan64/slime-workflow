@@ -105,10 +105,13 @@ def prepare_workspace(destination):
         subprocess.run(['git', '-C', str(target), '-c', 'user.name=Regression',
                         '-c', 'user.email=test@localhost', 'commit', '-qm', 'Regression snapshot'], check=True)
 
-    # The pinned renderer distribution is gitignored but required by map tests.
-    # Copy only the files named by the tracked manifest, after verifying each hash.
+    # Renderer bundles are gitignored. Only copy files pinned by the snapshot.
+    for relative in ('gui/ui/map/vendor/field-renderer', 'gui/ui/battle/vendor/battle-renderer'):
+        copy_renderer(destination, Path(relative))
+
+
+def copy_renderer(destination, relative):
     import yaml
-    relative = Path('gui/ui/map/vendor/field-renderer')
     source = ROOT / relative
     target = destination / 'slime-workflow' / relative
     manifest = yaml.safe_load((target / 'manifest.yaml').read_text())
