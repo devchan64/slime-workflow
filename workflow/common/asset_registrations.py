@@ -10,6 +10,7 @@ from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError
 import subprocess
 import sys
+from threading import local
 import yaml
 
 from workflow.common.strict_yaml import load_unique_mapping
@@ -106,9 +107,7 @@ class RegistrationEdit:
             raise ValueError('등록 정보 편집 기준이 없습니다.')
         changes = registration_changes(self.original, raw)
         if changes['before'] or changes['after']:
-            with registration_lock(self.root) as marker:
-                if marker.exists():
-                    finish_registration(self.root, marker)
+            with registration_edit(self.root) as marker:
                 request = dict(changes, manifest=sha256(self.resolve().read_bytes()).hexdigest())
                 save_pending(marker, request)
                 finish_registration(self.root, marker, initial=True)
@@ -119,8 +118,27 @@ class RegistrationPending(RuntimeError):
     """커밋 가능성이 있어 원본과 잠금을 단독으로 복원하면 안 된다."""
 
 
+_held = local()
+
+
+@contextmanager
+def registration_edit(root=None):
+    """파일을 읽고 변경하는 동안 같은 저장소의 복구와 편집을 직렬화한다."""
+    root = Path(root if root is not None else os.environ.get('SLIME_ASSETS_ROOT', SERVICE_ROOT)).resolve(strict=True)
+    with registration_lock(root) as marker:
+        if marker.exists():
+            finish_registration(root, marker)
+        yield marker
+
+
 @contextmanager
 def registration_lock(root):
+    # 동기화 → 발행 → 등록처럼 같은 스레드에서 중첩될 때만 기존 flock을 사용한다.
+    key = (os.getpid(), root)
+    active = _held.__dict__.setdefault('locks', {})
+    if key in active:
+        yield active[key]
+        return
     state = root/'.local/content-ledger'
     if state.resolve() != state:
         raise ValueError('등록 전달 경로 오류')
@@ -130,7 +148,11 @@ def registration_lock(root):
         marker = state/'registration-pending.json'
         if marker.is_symlink():
             raise ValueError('등록 전달 링크 거절')
-        yield marker
+        active[key] = marker
+        try:
+            yield marker
+        finally:
+            del active[key]
 
 
 def sync_directory(directory):
@@ -151,12 +173,40 @@ def save_pending(marker, request):
     sync_directory(marker.parent)
 
 
-def published(root, request):
+class RegistrationConflict(RegistrationPending):
+    """대기 요청과 원장이 충돌하면 파일과 복구 기록을 보존한다."""
+
+
+def registration_state(root, request):
     rows = yaml.load(registration_bytes(root), Loader=RegistrationLoader)['assets']
-    actual = {row['path']: row for row in rows}
-    expected = {row['path']: row for row in request['after']}
-    paths = expected.keys() | {row['path'] for row in request['before']}
-    return all(actual.get(path) == expected.get(path) for path in paths)
+    targets = request['before'] + request['after']
+    paths = {row['path'] for row in targets}
+    identities = {(row['managementId'], row['version']) for row in targets}
+    actual = {row['path']: row for row in rows if row['path'] in paths
+              or (row['managementId'], row['version']) in identities}
+    for state in ('after', 'before'):
+        if actual == {row['path']: row for row in request[state]}:
+            return state
+    return 'conflict'
+
+
+def published(root, request):
+    return registration_state(root, request) == 'after'
+
+
+def prepare_retry(root, marker, request):
+    manifest = root/'ledger/manifest.yaml'
+    generation = manifest.read_bytes()
+    state = registration_state(root, request)
+    if generation != manifest.read_bytes():
+        raise RegistrationPending('복구 확인 중 원장 세대가 변경되었습니다. 다음 동기화에서 재확인합니다.')
+    if state == 'conflict':
+        paths = sorted({row['path'] for row in request['before'] + request['after']})
+        raise RegistrationConflict('등록 충돌 또는 부분 반영으로 복구 중단: ' + ', '.join(paths))
+    if state == 'before' and request['manifest'] != sha256(generation).hexdigest():
+        request['manifest'] = sha256(generation).hexdigest()
+        save_pending(marker, request)
+    return state
 
 
 def submit_registration(root, request):
@@ -174,7 +224,14 @@ def submit_registration(root, request):
 def finish_registration(root, marker, *, initial=False):
     try:
         request = json.loads(marker.read_bytes())
-        if not published(root, request):
+        if initial:
+            state = registration_state(root, request)
+            if state == 'conflict':
+                marker.unlink()
+                raise ValueError('편집 중 등록 정보가 변경되었습니다.')
+        else:
+            state = prepare_retry(root, marker, request)
+        if state == 'before':
             try:
                 submit_registration(root, request)
             except Exception as exc:
@@ -191,6 +248,8 @@ def finish_registration(root, marker, *, initial=False):
                 raise ValueError('등록 원장 발행 대기 중')
         marker.unlink()
         sync_directory(marker.parent)
+    except RegistrationPending:
+        raise
     except Exception as exc:
         if initial and not marker.exists() and isinstance(exc, ValueError):
             raise

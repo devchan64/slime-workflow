@@ -1,5 +1,5 @@
 """스프라이트 프레임 크롭과 앵커 정렬 결과를 별도 작업으로 저장한다."""
-from workflow.common.asset_registrations import RegistrationEdit, physical_files
+from workflow.common.asset_registrations import registration_edit, RegistrationEdit, physical_files
 import base64
 from workflow.common.actor_ledger import read_asset_bytes, encode_animation_record
 import binascii
@@ -641,7 +641,7 @@ def update_registered_sprite_sheet(current_request_record):
     from workflow.common.map_tile_assets import load_registered_tiles, UniqueAssetYamlLoader
     if not isinstance(current_request_record,dict) or set(current_request_record)-{'gameBodyHeight','fieldShadow','battleShadow','sourceSha256','markers','expectedOptimizedSha256'} not in ({'path','metadataSha256','payload','confirm'},{'path','metadataSha256','payload','confirm','bodyReference'}) or current_request_record['confirm'] is not True:
         raise ValueError('대상·좌표맵 해시·편집 입력·확인이 필요합니다.')
-    with hold_sprite_asset_update_lock() as current_asset_root:
+    with hold_sprite_asset_update_lock() as current_asset_root, registration_edit(current_asset_root):
         current_asset_root,current_asset_records=load_registered_tiles(current_asset_root)
         current_asset_path=current_request_record['path']
         current_verified_image=execute_sprite_asset_command('sheet-image',{'path':current_asset_path})
@@ -1040,7 +1040,7 @@ def register_new_companion_sprite(request):
     image_bytes = base64.b64decode(exported['image']); metadata_bytes = encode_animation_record(animation)
     prefix = f'assets/characters/{actor}/animations/{action}/{action}-{version}'
     paths = [prefix + '.png', prefix + '.animation.json']
-    with hold_sprite_asset_update_lock() as asset_root:
+    with hold_sprite_asset_update_lock() as asset_root, registration_edit(asset_root):
         _, records = load_registered_tiles(asset_root)
         registry_path = RegistrationEdit.open(asset_root); lock_path = asset_root.parent/'slime-frontend/sprite-assets.lock.yaml'
         registry = yaml.load(registry_path.read_text(), Loader=UniqueAssetYamlLoader)
@@ -1110,7 +1110,7 @@ def register_new_monster_sprite(current_request_record):
             'loop': current_action_name in ('idle', 'ready'), 'nextClipId': None}]}
     current_image_bytes = base64.b64decode(current_export_result['image'])
     current_metadata_bytes = encode_animation_record(current_animation_record)
-    with hold_sprite_asset_update_lock() as current_asset_root:
+    with hold_sprite_asset_update_lock() as current_asset_root, registration_edit(current_asset_root):
         _, current_asset_records = load_registered_tiles(current_asset_root)
         current_registry_path = RegistrationEdit.open(current_asset_root)
         current_lock_path = current_asset_root.parent / 'slime-frontend/sprite-assets.lock.yaml'

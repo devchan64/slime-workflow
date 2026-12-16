@@ -8,7 +8,7 @@ if __name__ == '__main__' and not __package__:
     from pathlib import Path
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from workflow.common.asset_registrations import RegistrationEdit
+from workflow.common.asset_registrations import registration_edit, RegistrationEdit
 import argparse
 import hashlib
 import re
@@ -86,6 +86,11 @@ def replace_sprite_lock_digest(lock_text: str, asset_relative_path: str, asset_d
 
 
 def resize_registered_sources(asset_root_path: Path, frontend_root_path: Path) -> None:
+    with registration_edit(asset_root_path):
+        return _resize_registered_sources(asset_root_path, frontend_root_path)
+
+
+def _resize_registered_sources(asset_root_path: Path, frontend_root_path: Path) -> None:
     registry_path = RegistrationEdit.open(asset_root_path)
     catalog_path = asset_root_path / 'assets/billboards/catalog.yaml'
     sprite_lock_path = frontend_root_path / 'sprite-assets.lock.yaml'
@@ -118,8 +123,8 @@ def resize_registered_sources(asset_root_path: Path, frontend_root_path: Path) -
         asset_digest = calculate_file_digest(source_image_path)
         registry_text = replace_registry_entry(registry_text, asset_relative_path, image_width, image_height, asset_digest)
         sprite_lock_text = replace_sprite_lock_digest(sprite_lock_text, asset_relative_path, asset_digest)
-    registry_path.write_text(registry_text, encoding='utf-8')
     sprite_lock_path.write_text(sprite_lock_text, encoding='utf-8')
+    registry_path.write_text(registry_text, encoding='utf-8')
     print(f'크기 계약 적용 완료: 원본 {len(image_paths)}개, 축소 {resized_count}개')
 
 

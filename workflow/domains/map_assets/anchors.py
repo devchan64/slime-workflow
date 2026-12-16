@@ -1,5 +1,5 @@
 """에셋 공통 스프라이트 속성 변경."""
-from workflow.common.asset_registrations import RegistrationEdit, RegistrationPending, commit_registration, physical_files
+from workflow.common.asset_registrations import registration_edit, RegistrationEdit, RegistrationPending, commit_registration, physical_files
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from workflow.common.sprite_display_properties import normalize_sprite_property_precision
 import hashlib
@@ -11,6 +11,11 @@ from workflow.common.map_tile_assets import load_registered_tiles, resolve_regis
 
 
 def save_map_sprite_anchor(current_request_payload):
+    with registration_edit():
+        return _save_map_sprite_anchor(current_request_payload)
+
+
+def _save_map_sprite_anchor(current_request_payload):
     if not isinstance(current_request_payload,dict) or set(current_request_payload) not in ({'map','kind','texture','anchorX','anchorY','expected'},{'map','kind','texture','anchorX','anchorY','expected','layout'}):
         raise ValueError('맵·종류·텍스처·앵커·기존 앵커 정보가 필요합니다.')
     current_texture_key=current_request_payload['texture']

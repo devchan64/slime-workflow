@@ -1,5 +1,5 @@
 """개발 DB의 검증된 데이터를 에셋 저장소의 배포 원장으로 반영한다."""
-from workflow.common.asset_registrations import RegistrationEdit, RegistrationPending
+from workflow.common.asset_registrations import registration_edit, RegistrationEdit, RegistrationPending
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from copy import deepcopy
 import hashlib
@@ -57,6 +57,11 @@ def validate_public_ledger_payload(current_payload_record):
 
 
 def publish_content_asset_ledger(current_asset_root, current_payload_record, *, expected_map_sources=None):
+    with registration_edit(current_asset_root):
+        return _publish_content_asset_ledger(current_asset_root, current_payload_record, expected_map_sources=expected_map_sources)
+
+
+def _publish_content_asset_ledger(current_asset_root, current_payload_record, *, expected_map_sources=None):
     current_asset_root=Path(current_asset_root).resolve(strict=True)
     validate_public_ledger_payload(current_payload_record)
     current_property_path=Path('assets/maps/sprite-display-properties.yaml')

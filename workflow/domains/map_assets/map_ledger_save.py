@@ -1,5 +1,5 @@
 """편집 요청의 DB 접수, 맵별 원장, 등록된 실행 파일까지 같은 변경인지 확인한다."""
-from workflow.common.asset_registrations import RegistrationEdit
+from workflow.common.asset_registrations import registration_edit, RegistrationEdit
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from hashlib import sha256
 import os
@@ -39,6 +39,11 @@ def read_map_publication(current_expected_generation):
 def save_published_map_changes(current_asset_root, current_map_id, current_database_request):
     if current_asset_root != configured_map_repository() or current_asset_root is None:
         raise ValueError('맵별 원장과 에셋 API 연결이 필요합니다.')
+    with registration_edit(current_asset_root):
+        return _save_published_map_changes(current_asset_root, current_map_id, current_database_request)
+
+
+def _save_published_map_changes(current_asset_root, current_map_id, current_database_request):
     current_expected_generation = current_database_request['expectedGeneration']
     current_original_ledger = read_map_ledger(current_asset_root)
     if (current_original_ledger is None or read_map_publication(current_expected_generation)

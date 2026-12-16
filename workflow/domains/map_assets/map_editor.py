@@ -1,5 +1,5 @@
 """야외 맵의 타일·고도·빌보드 초안 검증과 원본 저장."""
-from workflow.common.asset_registrations import RegistrationEdit, RegistrationPending, commit_registration, physical_files
+from workflow.common.asset_registrations import registration_edit, RegistrationEdit, RegistrationPending, commit_registration, physical_files
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog, list_billboard_catalog_paths, write_billboard_catalog, prepare_billboard_catalog_files
 import copy
@@ -298,6 +298,13 @@ def save_locked_map_editor_changes(current_request_payload):
                                     'documents': current_document_changes}
         current_save_result = save_published_map_changes(current_asset_root, current_request_payload['map'], current_database_request)
         return {**current_save_result, 'reachable': current_preview_result['reachable']}
+    with registration_edit(current_asset_root):
+        return save_local_map_files(current_asset_root, current_source_paths, current_documents, current_source_bytes,
+                                    current_request_payload, current_preview_result, current_preview_token, current_pending_marker)
+
+
+def save_local_map_files(current_asset_root, current_source_paths, current_documents, current_source_bytes,
+                         current_request_payload, current_preview_result, current_preview_token, current_pending_marker):
     current_metadata_paths=[RegistrationEdit.open(current_asset_root),resolve_map_consumer_lock(current_asset_root),current_asset_root/'assets/billboards/catalog.yaml']
     current_metadata_paths.extend(list_billboard_catalog_paths(current_asset_root)[1:])
     for current_metadata_path in current_metadata_paths:current_source_bytes[current_metadata_path]=current_metadata_path.read_bytes()

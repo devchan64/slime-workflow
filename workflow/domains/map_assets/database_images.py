@@ -103,7 +103,8 @@ def save_database_image_change(current_request_payload):
     import fcntl
     current_state_directory=current_asset_root/'.local/content-ledger'
     current_state_directory.mkdir(parents=True,exist_ok=True)
-    with (current_state_directory/'sync.lock').open('a') as current_lock_stream:
+    from workflow.common.asset_registrations import registration_edit
+    with registration_edit(current_asset_root), (current_state_directory/'sync.lock').open('a') as current_lock_stream:
         fcntl.flock(current_lock_stream,fcntl.LOCK_EX)
         if current_target_path.exists() and current_target_path.read_bytes()!=current_output_bytes:
             raise ValueError('불변 이미지 경로의 기존 내용이 다릅니다.')

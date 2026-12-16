@@ -1,6 +1,7 @@
 """등록된 정적 맵 이미지의 원본 크기 변경과 해시 동기화."""
-from workflow.common.asset_registrations import RegistrationEdit, RegistrationPending, commit_registration, physical_files
+from workflow.common.asset_registrations import registration_edit, RegistrationEdit, RegistrationPending, commit_registration, physical_files
 import fcntl
+from contextlib import contextmanager
 import hashlib
 import io
 import json
@@ -58,6 +59,13 @@ def update_image_consumer_hashes(current_lock_text,current_source_path,current_b
     return current_lock_text
 
 
+@contextmanager
+def resize_lock():
+    with (RESIZE_STORAGE_DIRECTORY / 'resize.lock').open('a') as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX)
+        yield
+
+
 def resize_registered_image(current_request_payload):
     if not isinstance(current_request_payload, dict) or set(current_request_payload) != {'path', 'sha256', 'size'}:
         raise ValueError('path, sha256, size가 필요합니다.')
@@ -68,8 +76,7 @@ def resize_registered_image(current_request_payload):
     if not isinstance(selected_asset_path, str):
         raise ValueError('원본 경로는 문자열이어야 합니다.')
     RESIZE_STORAGE_DIRECTORY.mkdir(parents=True, exist_ok=True)
-    with (RESIZE_STORAGE_DIRECTORY / 'resize.lock').open('a') as current_lock_stream:
-        fcntl.flock(current_lock_stream, fcntl.LOCK_EX)
+    with resize_lock(), registration_edit():
         current_asset_root, current_asset_records = load_registered_tiles()
         current_prefix_name = next((current_prefix for current_prefix in ('assets/tiles', 'assets/billboards', 'assets/buildings') if selected_asset_path.startswith(current_prefix + '/')), None)
         if current_prefix_name is None:
@@ -176,8 +183,7 @@ def handle_map_resize_request(current_http_handler):
             for current_effect_command in ('effect-list','effect-load','effect-save','effect-register','effect-replace'):
                 current_editor_handlers['/map-assets/editor-'+current_effect_command]=lambda current_payload,current_command=current_effect_command:execute_effect_editor_command(current_command,current_payload)
             RESIZE_STORAGE_DIRECTORY.mkdir(parents=True, exist_ok=True)
-            with (RESIZE_STORAGE_DIRECTORY/'resize.lock').open('a') as current_lock_stream:
-                fcntl.flock(current_lock_stream.fileno(),fcntl.LOCK_EX)
+            with resize_lock():
                 current_result_record=current_editor_handlers[urlsplit(current_http_handler.path).path](current_request_payload)
         elif urlsplit(current_http_handler.path).path.endswith('/anchor-save'):
 
@@ -185,8 +191,7 @@ def handle_map_resize_request(current_http_handler):
             if os.environ.get('SLIME_CONTENT_STORAGE')=='database':
                 from workflow.domains.map_assets.database_editor import save_database_sprite_anchor as save_map_sprite_anchor
             RESIZE_STORAGE_DIRECTORY.mkdir(parents=True, exist_ok=True)
-            with (RESIZE_STORAGE_DIRECTORY / 'resize.lock').open('a') as current_lock_stream:
-                fcntl.flock(current_lock_stream, fcntl.LOCK_EX)
+            with resize_lock():
                 current_result_record=save_map_sprite_anchor(current_request_payload)
         else:
             if os.environ.get('SLIME_CONTENT_STORAGE')=='database' and 'texture' in current_request_payload:

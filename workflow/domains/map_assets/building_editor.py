@@ -1,5 +1,5 @@
 """건물 원본 목록과 공용 앵커를 콘텐츠 API에 연결한다."""
-from workflow.common.asset_registrations import RegistrationEdit
+from workflow.common.asset_registrations import registration_edit, RegistrationEdit
 import math
 import re
 from pathlib import Path
@@ -119,7 +119,7 @@ def execute_building_lifecycle(current_request_payload, current_action_name):
     if current_registry_path.is_symlink() or current_image_path.is_symlink() or not current_image_path.resolve().is_relative_to(current_asset_root/'assets/buildings'):raise ValueError('건물 원장 경로 이탈')
     current_state_directory=current_asset_root/'.local/content-ledger'
     current_state_directory.mkdir(parents=True,exist_ok=True)
-    with (current_state_directory/'sync.lock').open('a') as current_lock_stream:
+    with registration_edit(current_asset_root), (current_state_directory/'sync.lock').open('a') as current_lock_stream:
         fcntl.flock(current_lock_stream,fcntl.LOCK_EX)
         current_registry_document=load_unique_yaml_document(current_registry_path)
         current_registry_matches=[current_entry for current_entry in current_registry_document['assets'] if current_entry['path']==current_image_relative]

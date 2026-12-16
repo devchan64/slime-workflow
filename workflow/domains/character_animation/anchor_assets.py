@@ -1,5 +1,5 @@
 """등록 애니메이션의 앵커와 소비 해시를 함께 갱신한다."""
-from workflow.common.asset_registrations import RegistrationEdit, physical_files
+from workflow.common.asset_registrations import registration_edit, RegistrationEdit, physical_files
 from pathlib import Path
 from workflow.common.actor_ledger import read_asset_bytes, encode_animation_record
 from hashlib import sha256
@@ -11,7 +11,7 @@ from workflow.domains.character_animation.sprite_sheet_editor import hold_sprite
 
 def apply_registered_anchor_document(current_document_record, current_history_directory):
     """원본 일치 검사 후 좌표를 반영하며 실패하면 파일을 복원한다."""
-    with hold_sprite_asset_update_lock() as current_asset_root:
+    with hold_sprite_asset_update_lock() as current_asset_root, registration_edit(current_asset_root):
         current_asset_root,current_asset_records=load_registered_tiles(current_asset_root)
         current_lock_path=current_asset_root.parent/'slime-frontend/sprite-assets.lock.yaml'
         current_lock_document=yaml.load(current_lock_path.read_text(),Loader=UniqueAssetYamlLoader)

@@ -4,7 +4,7 @@ if __name__ == '__main__' and not __package__:
     from pathlib import Path
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from workflow.common.asset_registrations import RegistrationEdit
+from workflow.common.asset_registrations import registration_edit, RegistrationEdit, RegistrationPending, physical_files, commit_registration
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog, list_billboard_catalog_paths, write_billboard_catalog, prepare_billboard_catalog_files
 import argparse
@@ -35,6 +35,13 @@ def migrate_shadow_property_values(current_property_values):
 
 
 def execute_shadow_center_migration(current_asset_root,current_backup_root,current_apply_changes=False,current_migration_function=migrate_shadow_property_values):
+    if current_apply_changes:
+        with registration_edit(current_asset_root):
+            return _migrate(current_asset_root, current_backup_root, True, current_migration_function)
+    return _migrate(current_asset_root, current_backup_root, False, current_migration_function)
+
+
+def _migrate(current_asset_root, current_backup_root, current_apply_changes, current_migration_function):
     current_properties_path=current_asset_root/'assets/maps/sprite-display-properties.yaml'
     current_registry_path=RegistrationEdit.open(current_asset_root)
     current_catalog_path=current_asset_root/'assets/billboards/catalog.yaml'
@@ -69,10 +76,13 @@ def execute_shadow_center_migration(current_asset_root,current_backup_root,curre
     for current_file_path,current_file_bytes in current_source_bytes.items():
         if current_file_path.read_bytes()!=current_file_bytes:raise ValueError('검토 중 원본 변경')
     try:
-        for current_file_path,current_file_bytes in current_pending_files.items():current_file_path.write_bytes(current_file_bytes)
+        for current_file_path,current_file_bytes in physical_files(current_pending_files).items():current_file_path.write_bytes(current_file_bytes)
         write_billboard_catalog(current_asset_root,build_catalog_reference(current_asset_root))
+        commit_registration(current_pending_files)
+    except RegistrationPending:
+        raise
     except Exception:
-        for current_file_path,current_file_bytes in current_source_bytes.items():current_file_path.write_bytes(current_file_bytes)
+        for current_file_path,current_file_bytes in physical_files(current_source_bytes).items():current_file_path.write_bytes(current_file_bytes)
         raise
     (current_backup_root/'report.json').write_text(json.dumps(current_report_data,ensure_ascii=False,indent=2))
     return current_report_data

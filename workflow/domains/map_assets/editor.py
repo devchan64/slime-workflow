@@ -1,5 +1,5 @@
 """공용 빌보드 목록·일괄 속성 검증·저장. 기존 이미지 변경 잠금을 공유한다."""
-from workflow.common.asset_registrations import RegistrationEdit, RegistrationPending, commit_registration, physical_files
+from workflow.common.asset_registrations import registration_edit, RegistrationEdit, RegistrationPending, commit_registration, physical_files
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog, list_billboard_catalog_paths, write_billboard_catalog, prepare_billboard_catalog_files
 from workflow.common.sprite_display_properties import normalize_sprite_property_precision
@@ -125,6 +125,11 @@ def save_reviewed_billboard_changes(current_request_payload,current_preview_hand
 
 
 def save_editor_changes(current_request_payload,current_asset_root=None):
+    with registration_edit(current_asset_root):
+        return _save_editor_changes(current_request_payload, current_asset_root)
+
+
+def _save_editor_changes(current_request_payload,current_asset_root=None):
     if not isinstance(current_request_payload,dict) or set(current_request_payload)!={'token','revision','changes'}:raise ValueError('검증 token·revision·changes가 필요합니다.')
     current_validation_payload={current_field_name:current_request_payload[current_field_name] for current_field_name in ('revision','changes')}
     current_preview_token=hashlib.sha256(json.dumps(current_validation_payload,sort_keys=True,ensure_ascii=False).encode()).hexdigest()

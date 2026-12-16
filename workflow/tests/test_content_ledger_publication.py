@@ -108,6 +108,10 @@ class ContentLedgerPublicationTests(unittest.TestCase):
         from workflow.common import asset_registrations as editor
         root = self.current_asset_root
         fixture = root/'registration-fixture.yaml'
+        records = yaml.safe_load(fixture.read_bytes())
+        for index, row in enumerate(records['assets']):
+            row.update(managementId='sample'+str(index), version='v1')
+        fixture.write_text(yaml.safe_dump(records))
         original = fixture.read_bytes()
         prior_lock = self.current_backend_lock.read_bytes()
         edit = editor.RegistrationEdit(root)
@@ -127,6 +131,8 @@ class ContentLedgerPublicationTests(unittest.TestCase):
             data = yaml.safe_load(original)
             data['assets'] = [after.get(row['path'], row) for row in data['assets']]
             fixture.write_text(yaml.safe_dump(data))
+            (root/'ledger').mkdir(exist_ok=True)
+            (root/'ledger/manifest.yaml').write_bytes(b'generation')
             self.assertTrue(editor.recover_registration(root))
             self.assertFalse(editor.recover_registration(root))
             submit.assert_called_once()

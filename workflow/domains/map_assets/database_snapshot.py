@@ -59,10 +59,9 @@ def execute_content_snapshot_cycle(current_snapshot_root, *, expected_map_genera
     current_asset_root=Path(os.environ['SLIME_ASSETS_ROOT'])
     current_state_directory=current_asset_root/'.local/content-ledger'
     current_state_directory.mkdir(parents=True,exist_ok=True)
-    with (current_state_directory/'sync.lock').open('a') as current_lock_stream:
+    from workflow.common.asset_registrations import registration_edit
+    with registration_edit(current_asset_root), (current_state_directory/'sync.lock').open('a') as current_lock_stream:
         fcntl.flock(current_lock_stream,fcntl.LOCK_EX)
-        from workflow.common.asset_registrations import recover_registration
-        recover_registration(current_asset_root)
         current_export_record=execute_content_api_request('POST','/internal/v1/content/snapshots/export',{})
         validate_content_export_response(current_export_record)
         current_receipt_path=current_state_directory/'synced.yaml'
