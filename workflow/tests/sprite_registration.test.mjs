@@ -22,3 +22,10 @@ test("좌표, 출력 열 수 또는 등록 조건이 바뀌면 이전 검토로 
   assert.ok(!isRegistrationCurrent(review,rows,5,[]));
   assert.ok(!isRegistrationCurrent(review,rows,4,["미반영"]));
 });
+
+test("동료 등록은 10프레임과 양수 신체 높이를 허용한다",()=>{
+  const companion={...valid,kind:'companion',monster:'mire',rows:Array.from({length:10},()=>({anchorX:12})),referenceBodyHeight:676};
+  assert.deepEqual(registrationIssues(companion),[]);
+  assert.ok(registrationIssues({...companion,referenceBodyHeight:0}).length);
+  assert.ok(registrationIssues({...companion,rows:[]}).length);
+});

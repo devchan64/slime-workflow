@@ -1,6 +1,7 @@
-export function registrationIssues({rows,disabled,monster,version,source,rights}){
+export function registrationIssues({rows,disabled,monster,version,source,rights,kind='monster',referenceBodyHeight}){
   return [
-    rows.length!==8 && `현재 ${rows.length}프레임입니다. 몬스터 등록에는 8프레임이 필요합니다.`,
+    (kind==='monster' ? rows.length!==8 : !rows.length) && `현재 ${rows.length}프레임입니다. 프레임 수를 확인하세요.`,
+    kind==='companion' && !(Number(referenceBodyHeight)>0) && '신체 기준 높이를 입력하세요.',
     disabled && "프레임과 출력 설정을 확인하세요.",
     !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(monster) && "몬스터 ID는 영문 소문자와 숫자를 사용하고 단어 사이에 하이픈을 넣을 수 있습니다.",
     !/^v[1-9][0-9]*$/.test(version) && "버전은 v1처럼 v와 양의 정수로 입력하세요.",

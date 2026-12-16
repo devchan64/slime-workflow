@@ -277,9 +277,10 @@ function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeigh
 
 function NewMonsterRegistration({image,rows,frames,bounds,columns,disabled}){
   const [monster,setMonster]=useState(""),[action,setAction]=useState("idle"),[version,setVersion]=useState("v1"),[source,setSource]=useState(""),[rights,setRights]=useState(false);
+  const [kind,setKind]=useState("monster"),[referenceBodyHeight,setReferenceBodyHeight]=useState("");
   const [review,setReview]=useState(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
   const pending=useRef(false);
-  const reasons=registrationIssues({rows,disabled,monster,version,source,rights});
+  const reasons=registrationIssues({rows,disabled,monster,version,source,rights,kind,referenceBodyHeight});
   const currentReview=isRegistrationCurrent(review,rows,columns,reasons);
   useEffect(()=>{
     if(review && !currentReview && !busy){
@@ -287,9 +288,11 @@ function NewMonsterRegistration({image,rows,frames,bounds,columns,disabled}){
       setNotice("편집 내용이 변경되었습니다. 신규 등록 내용을 다시 검토하세요.");
     }
   },[review,currentReview,busy]);
-  function prepare(){
+  async function prepare(){
     if(busy || reasons.length)return;
-    setNotice("");setReview({rows,columns});
+    setNotice("");setBusy(true);
+    try{const binding=kind==='companion'?(await managementCommand('character-animation','sheet-register',{companionPreview:monster,action})).binding:null;setReview({rows,columns,binding});}
+    catch(problem){setNotice('바인딩 조회 실패 · '+requestErrorMessage(problem));}finally{setBusy(false);}
   }
   async function register(){
     if(pending.current || !currentReview)return;
@@ -298,22 +301,23 @@ function NewMonsterRegistration({image,rows,frames,bounds,columns,disabled}){
       image,columns:Number(columns),frames:rows.map(row=>Object.fromEntries(fields.map(key=>[key,Number(row[key])]))),
       sourceFrames:bounds || frames.map(({rect})=>[rect.x,rect.y,rect.width,rect.height])
     }};
+    if(kind==='companion'){delete request.monster;request.companion=monster;request.referenceBodyHeight=Number(referenceBodyHeight);request.expectedBinding=review.binding;}
     try{const record=await managementCommand("character-animation","sheet-register",request);if(!record?.path)throw new Error("등록 결과를 확인할 수 없습니다.");setNotice("등록 완료 · "+record.path);}
     catch(problem){setNotice("등록 결과를 확인하세요. "+requestErrorMessage(problem));}
     finally{pending.current=false;setBusy(false);setReview(null);}
   }
   function invalidate(setter,value){setter(value);setReview(null);setNotice("");}
-  return <GeneratorSectionCard title="몬스터 시트 신규 등록" summary={busy ? "등록 중" : rows.length===8 ? "8프레임" : "8프레임 필요"}>
+  return <GeneratorSectionCard title="스프라이트 시트 신규 등록" summary={busy ? "등록 중" : `${rows.length}프레임`}>
     <fieldset className="ui-control-panel" disabled={busy}><legend className="generator-visually-hidden">몬스터 등록 정보</legend>
     <p>시트·앵커·재생 정보와 등록부·프런트엔드 잠금을 함께 저장합니다. 기존 버전은 덮어쓰지 않습니다.</p>
-    <div className="ui-action-row ui-field-row"><label>몬스터 ID<input value={monster} onChange={e=>invalidate(setMonster,e.target.value)} placeholder="slime"/></label>
-    <label>동작<select value={action} onChange={e=>invalidate(setAction,e.target.value)}><option value="idle">대기</option><option value="ready">전투 준비</option><option value="attack">공격</option><option value="hurt">피격</option></select></label>
+    <div className="ui-action-row ui-field-row"><label>대상<select value={kind} onChange={e=>{invalidate(setKind,e.target.value);setAction('idle');}}><option value="monster">몬스터</option><option value="companion">동료</option></select></label><label>대상 ID<input value={monster} onChange={e=>invalidate(setMonster,e.target.value)} placeholder={kind==='companion'?'mire':'slime'}/></label>
+    <label>동작<select value={action} onChange={e=>invalidate(setAction,e.target.value)}><option value="idle">대기</option>{kind==='companion'?<option value="walk">걷기</option>:<><option value="ready">전투 준비</option><option value="attack">공격</option><option value="hurt">피격</option></>}</select></label>
     <label>버전<input value={version} onChange={e=>invalidate(setVersion,e.target.value)}/></label>
-    <label>공개 출처<input value={source} onChange={e=>invalidate(setSource,e.target.value)}/></label></div>
+    <label>공개 출처<input value={source} onChange={e=>invalidate(setSource,e.target.value)}/></label>{kind==='companion'&&<label>신체 기준 높이 (px)<input type="number" min="1" value={referenceBodyHeight} onChange={e=>invalidate(setReferenceBodyHeight,e.target.value)}/></label>}</div>
     <div className="ui-option-grid"><label><input type="checkbox" checked={rights} onChange={e=>invalidate(setRights,e.target.checked)}/>공개 및 사용 권한을 확인했습니다</label></div>
-    {busy ? <p role="status">몬스터 시트를 등록하고 있습니다.</p> : currentReview ?
-      <section className="ui-control-panel sprite-update-review" aria-label="몬스터 등록 검토">
-        <p>{monster} · {action==="idle"?"대기":action==="ready"?"전투 준비":action==="hurt"?"피격":"공격"} · {version} · 8프레임 · 출력 {columns}열 · 출처 {source.trim()}</p>
+    {busy ? <p role="status">시트 등록 정보를 처리하고 있습니다.</p> : currentReview ?
+      <section className="ui-control-panel sprite-update-review" aria-label="시트 등록 검토">
+        <p>{monster} · {action} · {version} · {rows.length}프레임 · 출력 {columns}열 · 출처 {source.trim()}</p>{review.binding&&<p>교체할 바인딩: {review.binding[3]} · {review.binding[4]} · {review.binding[5]} → {`character.${monster}.${action} · ${version}`}</p>}
         <div className="ui-action-row">
           <button type="button" data-variant="primary" onClick={register}>등록하기</button>
           <button type="button" onClick={()=>setReview(null)}>검토 취소</button>
@@ -337,8 +341,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
   const [rows,setRows]=useState(()=>frames.map(({rect,anchor})=>({...rect,anchorX:anchor.x,anchorY:anchor.y})));
   const [markers,setMarkers]=useState(()=>original?.animation?.markers ?? []);
   const [columns,setColumns]=useState(initialColumns),[busy,setBusy]=useState(false);
-  const canRegisterMonster=!original?.metadataSha256 && (!original?.source ||
-    ["monster","monsterBattle"].includes(sheetCategory(original.path,original.source)));
+  const canRegisterMonster=!original?.metadataSha256;
   const [operation,setOperation]=useState("sheet");
   const [optBasis,setOptBasis]=useState("height"),[optSize,setOptSize]=useState(256),[optPadding,setOptPadding]=useState(2);
   const [result,setResult]=useState(null),[error,setError]=useState("");

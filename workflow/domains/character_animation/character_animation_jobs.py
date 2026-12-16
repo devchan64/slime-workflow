@@ -143,8 +143,11 @@ def record_vnccs_alpha_pilot(command_payload_value):
 
 def execute_animation_command(operation_command_name,command_payload_value):
     if operation_command_name == 'sheet-register':
-        from .sprite_sheet_editor import register_new_monster_sprite
-        return register_new_monster_sprite(command_payload_value)
+        from .sprite_sheet_editor import register_new_monster_sprite, register_new_companion_sprite, preview_companion_sprite_binding
+        if 'companionPreview' in command_payload_value:
+            return preview_companion_sprite_binding(command_payload_value)
+        return (register_new_companion_sprite(command_payload_value) if 'companion' in command_payload_value
+                else register_new_monster_sprite(command_payload_value))
     if operation_command_name == 'sheet-update':
         from .sprite_sheet_editor import update_registered_sprite_sheet
         return update_registered_sprite_sheet(command_payload_value)
