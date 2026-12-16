@@ -41,7 +41,7 @@ def validate_request(payload):
     with Image.open(io.BytesIO(decode_reference_image(images[0]))) as image:
         width, height = image.size
     layers, seed, prompt = payload.get('layers', 5), payload.get('seed',42), payload.get('prompt','')
-    if type(layers) != int or layers not in (4, 5) or type(seed) != int or not 0 <= seed <= 2147483647:
+    if type(layers) != int or layers not in (4, 5, 6) or type(seed) != int or not 0 <= seed <= 2147483647:
         raise ValueError('레이어 수 또는 시드 범위를 확인하세요.')
     if not isinstance(prompt,str) or not prompt.strip():
         raise ValueError('이미지 설명을 입력하세요.')

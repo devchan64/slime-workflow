@@ -59,7 +59,7 @@ def layer_quality(directory, selection=None, *, save=False):
         path = directory / f'output-{index:03d}.png'
         if not path.is_symlink() and path.is_file():
             signature.append((index, path.stat().st_mtime_ns))
-    auto_indices = {index for index, _ in signature if count not in (4,5) or index < count}
+    auto_indices = {index for index, _ in signature if count not in (4,5,6) or index < count}
     combined = record.get('line_composite')
     if combined is not None:
         if not isinstance(combined, dict) or combined.get('index') != 2 * count or any(type(combined.get(k)) is not int or not 0 <= combined[k] < count for k in ('base','line')) or combined['base'] == combined['line']:
@@ -82,7 +82,7 @@ def layer_quality(directory, selection=None, *, save=False):
             path=directory/f'output-{index:03d}.png'
             if not path.is_symlink() and path.is_file(): signature.append((index,path.stat().st_mtime_ns))
     scores = assess_layers(directory, tuple(signature))
-    ordered_default = count in (4,5) and record.get('merge_edges', bool(merged) or ordered.is_file())
+    ordered_default = count in (4,5,6) and record.get('merge_edges', bool(merged) or ordered.is_file())
     best = (11 if 11 in scores else None) if ordered_default else max((i for i in scores if i in auto_indices), key=lambda i: scores[i] + (.02 if i >= count and scores[i] >= .45 else 0), default=None)
     score = scores.get(best, 0)
     state = '검수 필요' if ordered_default and best is None else '정상' if score >= .75 else '검수 필요' if score >= .45 else '분리 실패'

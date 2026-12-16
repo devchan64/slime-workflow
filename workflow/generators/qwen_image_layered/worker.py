@@ -122,7 +122,7 @@ def separate(job, attempt, request, recorder):
         raise ValueError('모든 출력 레이어가 완전 투명합니다.')
     for index, output in enumerate(outputs):
         output.save(attempt/f'output-{index:03d}.png')
-    if request.get('merge_edges',True) and len(layers) in (4,5):
+    if request.get('merge_edges',True) and len(layers) in (4,5,6):
         from workflow.generators.qwen_image_layered.ordered_composites import create_ordered_candidates
         try:
             create_ordered_candidates(attempt,{'layers':len(layers),'attempt':attempt.name})

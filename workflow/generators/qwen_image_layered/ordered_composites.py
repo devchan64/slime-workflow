@@ -25,7 +25,7 @@ def create_ordered_candidates(directory, record=None):
     directory=Path(directory)
     if record is None: record=json.loads((directory/'result.json').read_bytes())
     count=record.get('layers')
-    if count not in (4,5) or record.get('attempt')!=directory.name: raise ValueError('4개 또는 5개 레이어 결과가 필요합니다.')
+    if count not in (4,5,6) or record.get('attempt')!=directory.name: raise ValueError('4~6개 레이어 결과가 필요합니다.')
     reference=directory.parents[1]/'reference-1.png'
     paths=[reference,*[directory/f'output-{i:03d}.png' for i in range(count)]]
     if any(p.is_symlink() or not p.is_file() for p in paths): raise ValueError('원본 또는 레이어를 확인할 수 없습니다.')

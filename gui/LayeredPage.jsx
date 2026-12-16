@@ -250,7 +250,7 @@ function LayerInput({inputBox}){
         <PromptWordCount text={prompt} final/>
         <div className="generator-settings-grid layered-settings">
           <p>실행 엔진 · Diffusers</p>
-          {engine==="lightx2v" ? <p>공식 설정 · 레이어 4개 · ROCm 추론 미검증</p> : <label>레이어 수<select value={layers} onChange={e=>setLayers(Number(e.target.value))}>{[4,5].map(n=><option key={n}>{n}</option>)}</select></label>}
+          {engine==="lightx2v" ? <p>공식 설정 · 레이어 4개 · ROCm 추론 미검증</p> : <label>레이어 수<select value={layers} onChange={e=>setLayers(Number(e.target.value))}>{[4,5,6].map(n=><option key={n}>{n}</option>)}</select></label>}
         </div>
         <p>640×640 추론 · {effectiveSteps}스텝 · 결과는 원본 크기로 저장</p>
         <label><input type="checkbox" checked={mergeEdges} onChange={e=>setMergeEdges(e.target.checked)}/> 전신 경계 병합본 추가</label>
