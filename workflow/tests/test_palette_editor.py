@@ -70,3 +70,12 @@ class PaletteEditorTests(unittest.TestCase):
         palette = dict(entries=dict(soil=dict(layer='ground',textureKey='soil'), edge=dict(layer='cliff',textureKey='edge')))
         with self.assertRaisesRegex(ValueError,'레이어'):
             palette_editor.project_palette_change(edit,runtime,'land',palette,dict(reference='land.soil',index=0,entry='edge'))
+
+    def test_publication_timeout_is_scoped_to_writes(self):
+        import json
+        from workflow.common.management_transport import gateway_request_timeout
+        for action in ('list', 'positions', 'preview', 'register', 'apply'):
+            body = json.dumps(dict(service='map-assets', command='palette-editor', payload=dict(action=action))).encode()
+            self.assertEqual(gateway_request_timeout('/management/command', body), 95 if action in ('register','apply') else 30)
+            self.assertEqual(gateway_request_timeout('/management/health', body), 30)
+        self.assertEqual(gateway_request_timeout('/management/command', b'{'), 30)

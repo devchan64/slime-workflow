@@ -49,6 +49,20 @@ def validate_management_http_request(current_http_handler):
     return request_content_length
 
 
+def gateway_request_timeout(path, body):
+    """팔레트 발행 요청은 게이트웨이의 90초 저장 대기와 응답 전달 시간을 확보한다."""
+    if urlsplit(path).path == '/management/command' and body and len(body) <= 1_000_000:
+        try:
+            command = json.loads(body)
+        except (ValueError, RecursionError):
+            return GATEWAY_REQUEST_TIMEOUT_SECONDS
+        if (isinstance(command, dict) and command.get('service') == 'map-assets'
+                and command.get('command') == 'palette-editor' and isinstance(command.get('payload'), dict)
+                and command['payload'].get('action') in ('register', 'apply')):
+            return 95
+    return GATEWAY_REQUEST_TIMEOUT_SECONDS
+
+
 def proxy_management_request(current_http_handler, gateway_base_address):
     if not is_management_runtime_request(current_http_handler.path):
         return False
@@ -74,7 +88,7 @@ def proxy_management_request(current_http_handler, gateway_base_address):
         request_header_values['X-Slime-Local-Peer'] = (
             f'{peer[1]}:{current_http_handler.server.server_port}' if peer and peer[0] == '127.0.0.1' else 'unknown')
     gateway_connection_value = http.client.HTTPConnection(
-        gateway_url_parts.hostname, gateway_url_parts.port, timeout=GATEWAY_REQUEST_TIMEOUT_SECONDS)
+        gateway_url_parts.hostname, gateway_url_parts.port, timeout=gateway_request_timeout(current_http_handler.path, request_body_bytes))
     try:
         gateway_connection_value.request(current_http_handler.command, current_http_handler.path,
                                          body=request_body_bytes, headers=request_header_values)

@@ -955,7 +955,7 @@ def call_management_api(server_base_address, request_route_path, request_body_va
     management_request_value = urllib.request.Request(server_base_address+request_route_path, data=request_body_bytes, headers=request_header_values)
     current_request_started = time.monotonic()
     current_command_timeout = 1230 if service_command_name == 'agent-hub' else (180 if operation_command_name=='capture' else 30)
-    if service_command_name == 'map-assets' and operation_command_name in ('map-edit-save', 'city-edit-save', 'database-sync'):
+    if service_command_name == 'map-assets' and operation_command_name in ('map-edit-save', 'city-edit-save', 'database-sync', 'palette-editor'):
         current_command_timeout = 90
     try:
         with urllib.request.urlopen(management_request_value, timeout=current_command_timeout) as management_response_handle:
