@@ -744,6 +744,13 @@ def update_registered_sprite_sheet(current_request_record):
             if update_body_reference(current_source_document, current_request_record, current_target_frames,
                                      current_previous_frames, current_export_record['coordinates']['frames'], optimization):
                 current_source_changed=True
+                if current_asset_path.startswith('assets/characters/') and 'referenceBodyHeight' in current_source_document:
+                    reference=current_source_document['bodyReference']
+                    reference_frame=next(frame for frame in current_target_frames if frame['frameId']==reference['frameId'])
+                    current_source_document['referenceBodyHeight']=reference_frame['anchor']['y']-reference['headY']
+                    if 'referenceBodyHeight' in current_metadata_record:
+                        current_metadata_record['referenceBodyHeight']=current_source_document['referenceBodyHeight']
+                        current_pending_files[current_metadata_path]=(json.dumps(current_metadata_record,ensure_ascii=False,indent=2)+'\n').encode()
             if current_source_document.get('image')==Path(current_asset_path).name:
                 for current_dimension_name in ('width','height'):
                     if current_dimension_name in current_source_document:current_source_document[current_dimension_name]=current_export_record['coordinates']['sheet'][current_dimension_name]

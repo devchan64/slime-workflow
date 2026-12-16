@@ -167,7 +167,7 @@ function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeigh
   const invalidGameHeight=previewStatus.includes(gameHeightError);
   return <>
     <canvas ref={canvas} onPointerUp={()=>{if(!playing){syncCanvas();setHeadCoordinateDraft(null);setNotice(null);onReferenceEdit();}}} width="640" height="640" aria-label="크롭과 앵커 미리보기" style={{width:"100%",maxWidth:640,touchAction:"none"}}/>
-    {reference && <p role="status">머리 기준 · {reference.frame}번 프레임 · Y {reference.headY}px · {fieldShadow && <>앵커까지 {Number(reference.height.toFixed(2))}px · </>}{isSaved ? "저장됨" : original?.metadataSha256 ? "원본 갱신 전" : "미리보기 전용"}</p>}
+    {reference && <p role="status">머리 기준 · {reference.frame}번 프레임 · Y {reference.headY}px · 앵커까지 {Number(reference.height.toFixed(2))}px · {isSaved ? "저장됨" : original?.metadataSha256 ? "미저장 · 원본 갱신 검토에서 저장하세요" : "미리보기 전용"}</p>}
     <div className="ui-action-row" role="group" aria-label="프레임 재생">
     <button type="button" disabled={hasDraft} onClick={togglePlayback}>{playing?"정지":"재생"}</button>
     <div className="ui-action-row sprite-frame-slider" role="group" aria-label="정지 프레임">
@@ -188,7 +188,7 @@ function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeigh
       <button type="button" disabled={playing || hasDraft} onClick={()=>onGifRange("last",frame)}>GIF 끝 지정</button>
       <button type="button" onClick={()=>onGifRange("all")}>GIF 전체 범위</button>
     </div>
-    <p id={previewStatusId} role="status">{previewStatus}</p>
+    <p id={previewStatusId} role="status">{mode==="머리 기준" && previewStatus.startsWith("배치 앵커를 바닥으로 사용합니다.") ? "" : previewStatus}</p>
     {playing && <p id={playbackHelpId} role="status">재생을 정지하면 캔버스 편집과 프레임 선택을 사용할 수 있습니다.</p>}
     <fieldset className="ui-control-panel sprite-canvas-controls" disabled={playing} aria-describedby={playing ? playbackHelpId : undefined}><legend>캔버스 편집</legend>
       <div className="ui-action-row ui-field-row">
@@ -202,8 +202,7 @@ function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeigh
       {showTargets && <FrameTargets count={rows.length} selection={selection} helpId={targetHelpId}
         onChange={next=>{setSelection(next);setNotice(null);}}/>}
       {mode==="머리 기준" && <>
-        <p>{fieldShadow ? "귀·날개를 제외한 머리 윗선을 지정하세요. 체급별 출력 배율은 유지됩니다." : "캔버스에서 머리끝을 지정하거나 아래에 Y를 입력하세요."}
-          {original?.metadataSha256 ? " ‘원본 갱신 검토’에서 좌표를 확인한 뒤 ‘원본에 저장’을 눌러 저장하세요." : " 이 원본에서는 미리보기에만 적용됩니다."}</p>
+        <p>{fieldShadow ? "머리 윗선을 클릭하거나 Y를 입력하세요. 귀·날개는 제외합니다." : "머리끝을 클릭하거나 Y를 입력하세요."}</p>
         <div className="ui-action-row ui-field-row" onKeyDown={event=>{
           if(event.key==="Enter" && event.target.tagName==="INPUT"){event.preventDefault();applyHeadCoordinate();}
         }}>
@@ -211,9 +210,9 @@ function SpritePreview({fieldShadow,onShadowChange,gifRange,onGifRange,gameHeigh
             increment={1} inputStep={1} required={false} readOnly={headCoordinateMax<0} value={headCoordinateValue}
             invalid={headCoordinateMax>=0 && headCoordinateValue!=="" && Boolean(headCoordinateIssue)} description={headCoordinateHelpId}
             onChange={nextValue=>setHeadCoordinateDraft({frame,value:nextValue})}/>
-          <button type="button" disabled={!!headCoordinateIssue} aria-describedby={headCoordinateHelpId} onClick={applyHeadCoordinate}>머리 기준 적용</button>
         </div>
-        <small id={headCoordinateHelpId}>{headCoordinateIssue || "크롭 위쪽이 0px입니다. 적용하면 시트의 머리 기준이 바뀝니다."}</small>
+        <div className="ui-action-row"><button type="button" disabled={!!headCoordinateIssue} aria-describedby={headCoordinateHelpId} onClick={applyHeadCoordinate}>머리 기준 적용</button></div>
+        <small id={headCoordinateHelpId}>{headCoordinateIssue || (fieldShadow ? "적용 후 원본 갱신 검토에서 저장하세요. 몬스터의 게임 배율은 유지됩니다." : original?.metadataSha256 ? "적용 후 게임 크기를 확인하고 원본 갱신 검토에서 저장하세요." : "적용한 기준은 미리보기에만 사용됩니다.")}</small>
       </>}
       {canvasIssue && <p role="alert">{canvasIssue}</p>}
       {(mode!=="머리 기준" || hasDraft) && <div className="ui-action-row">

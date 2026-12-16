@@ -330,7 +330,7 @@ class SpriteSheetEditorTests(unittest.TestCase):
                     self.assertEqual(dimensions.pop('sourceSha256'),hashlib.sha256(current_source_path.read_bytes()).hexdigest())
                 if not shadow:
                     self.assertEqual(current_loaded_image['runtimeDimensions'].pop('sourceSha256'),hashlib.sha256(current_source_path.read_bytes()).hexdigest())
-                self.assertEqual(current_loaded_image['runtimeDimensions'],{'referenceBodyHeight':3.5,'gameBodyHeight':120,'bodyReference':{'frameId':'idle.0','headY':0}})
+                self.assertEqual(current_loaded_image['runtimeDimensions'],{'referenceBodyHeight':3.5 if shadow else 1,'gameBodyHeight':120,'bodyReference':{'frameId':'idle.0','headY':0}})
 
                 self.assertEqual(current_updated_metadata['frames'][0]['frameId'],'idle.0')
                 self.assertEqual(current_updated_metadata['sheet'],{'width':2,'height':2})
