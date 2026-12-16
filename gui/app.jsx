@@ -1,5 +1,6 @@
+import ChatMarkdown from "./ChatMarkdown.jsx";
+import {usePanelDividerDrag, SidePanel, ToolDrawer} from "./HermesPanels.jsx";
 import StoryEditor from "./StoryEditor.jsx";
-import {toolField, toolFieldLabels, matchesToolField} from "./toolFields.mjs";
 import ManagementLookupPage, {lookupPages} from "./ManagementLookupPage.jsx";
 import "./equal-blocks.js";
 import AgentHubPanel from "./AgentHubPanel.jsx";
@@ -25,8 +26,6 @@ import {validSessionViewPage} from "./sessionViewPage.mjs";
 import {validSessionListPage} from "./sessionListPage.mjs";
 import {formatActivityOutput} from "./formatActivityOutput.mjs";
 import {matchesLiveInstructionReceipt,matchesLiveInstructionRecovery,validLiveInstructionRows} from "./liveInstructionReceipt.mjs";
-import {Command} from "cmdk";
-import {toolHistoryLink} from "./toolHistoryLink.mjs";
 import QwenArchive from "./QwenArchive.jsx";
 import KimodoPage from "./KimodoPage.jsx";
 import KimodoProposal from "./KimodoProposal.jsx";
@@ -81,13 +80,8 @@ import WriterResult from "./WriterResult.jsx";
 import QueuePanel from "./QueuePanel.jsx";
 import UnifiedQueueOverview from "./UnifiedQueueOverview.jsx";
 import JobIdentifier from "./JobIdentifier.jsx";
-import GalleryIconButton from "./GalleryIconButton.jsx";
 
 import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
-import Markdown from "react-markdown";
-import linkHermesImages from "./linkHermesImages.mjs";
-import remarkGfm from "remark-gfm";
-import MarkdownTable from "./MarkdownTable.jsx";
 import HermesProjectChat from "./HermesProjectChat.jsx";
 import {createRoot} from "react-dom/client";
 import {AssistantRuntimeProvider, ThreadPrimitive, MessagePrimitive, useAuiState, useExternalStoreRuntime} from "@assistant-ui/react";
@@ -403,79 +397,13 @@ function ChatQueuePanel({session,children,openDetails,messages,linkedJob}){
     {openDetails && children}
   </section>;
 }
-const fluxResultImagePath = /^\/flux-[a-z0-9-]+-generator\/jobs\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}\/result\.png$/;
-const miniMaxVideoPath = /^\/minimax-h3-i2v\/jobs\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}\/attempts\/[a-f0-9]{32}\/preview\.mp4$/;
-function markChatThumbnails() {
-  return tree => {
-    const seen = new Set();
-    function visit(node) {
-      const href = node.properties?.href;
-      if (node.tagName === "a" && /^\/management\/assistant\/hermes-image\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(href) && !seen.has(href)) {
-        node.data = {...node.data, hermesImage: true};
-        seen.add(href);
-      }
-      if (node.tagName === "a" && (fluxResultImagePath.test(href) || /^\/minimax-h3-image\/jobs\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}\/result\.png$/.test(href)) && !seen.has(href)) {
-        node.data = {...node.data, thumbnail: true};
-        seen.add(href);
-      }
-      if (node.tagName === "a" && miniMaxVideoPath.test(href) && !seen.has(href)) {
-        node.data = {...node.data, video: true};
-        seen.add(href);
-      }
-      node.children?.forEach(visit);
-    }
-    visit(tree);
-  };
-}
-function ChatResultLink({href, children, node}) {
-  const [failedSource, setFailedSource] = useState("");
-  if (!href) return <>{children}</>;
-  if (node.data?.hermesImage) {
-    const jobId=href.slice(href.lastIndexOf('/')+1);
-    return <span className="chat-image-result" role="group" aria-label="OpenAI 생성 이미지">
-      {failedSource===href ? <span role="status">이미지 미리보기를 불러오지 못했습니다.</span> : <img className="chat-result-thumbnail" src={href} alt="생성 이미지 미리보기" loading="lazy" onError={()=>setFailedSource(href)}/>}
-      <span className="chat-image-result-actions">
-        <GalleryIconButton icon="open" label="생성 이미지 새 탭에서 열기" onClick={()=>window.open(href,"_blank","noopener,noreferrer")}/>
-        <GalleryIconButton icon="download" label="생성 이미지 PNG 저장" onClick={()=>{const link=document.createElement("a");link.href=href;link.download=`openai-image-${jobId}.png`;link.click();}}/>
-      </span>
-    </span>;
-  }
-  const preview = node.data?.thumbnail && failedSource !== href;
-  return <>{node.data?.video && failedSource !== href && <video controls playsInline preload="metadata" aria-label="생성 결과 영상" style={{display:"block",width:"min(100%, 640px)",marginBottom:"0.5rem"}} src={href} onError={()=>setFailedSource(href)}/>}
-    <a href={href} target="_blank" rel="noopener noreferrer">
-    {preview && <img className="chat-result-thumbnail" src={href} alt="생성 이미지 미리보기" loading="lazy" onError={()=>setFailedSource(href)}/>}
-    {children}
-  </a></>;
-}
-function linkMiniMaxImageJobs() {
-  return tree => {
-    function visit(node) {
-      if (!node.children || ['a','pre','code'].includes(node.tagName)) return;
-      node.children = node.children.flatMap(child => {
-        if (child.type !== 'text') { visit(child); return [child]; }
-        const match = /(작업\s*ID\s*[:：]\s*)(\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8})(?=\s*\(minimax-h3-image(?:\s*[,，)]))/.exec(child.value)
-          || /^(minimax-h3-image 이미지 생성 대기열에 등록했습니다\. 작업 ID: )(\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8})$/.exec(child.value);
-        if (!match) return [child];
-        const start = match.index + match[1].length;
-        const id = match[2];
-        return [{type:'text',value:child.value.slice(0,start)},
-          {type:'element',tagName:'a',properties:{href:'/management/frame/minimax-h3-image-generator/?job='+id+'#job-result'},children:[{type:'text',value:id}]},
-          {type:'text',value:child.value.slice(start+id.length)}];
-      });
-    }
-    visit(tree);
-  };
-}
 function AssistantText({text}){
   const actions=React.useContext(ProposalActions);
   const marker=/(?:^|\n)접수폼 열기 · ([a-f0-9]{32})\s*$/.exec(text);
-  return <div className="assistant-markdown"><Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[linkMiniMaxImageJobs,linkHermesImages,markChatThumbnails]} skipHtml components={{
-    a:ChatResultLink,
-    table:MarkdownTable,
-    img:({alt})=><span>{alt || "이미지"}</span>,
-  }}>{marker ? text.slice(0,marker.index) : text}</Markdown>
+  return <>
+    <ChatMarkdown text={marker ? text.slice(0,marker.index) : text}/>
     {marker && <button type="button" className="saved-form-link" aria-controls="hermes-side-panel" onClick={event=>actions.openMinimaxForm(marker[1],event.currentTarget)}>접수폼 보기</button>}
-  </div>;
+  </>;
 }
 function ActivityOutput({output}){
   const [mode,setMode]=useState("formatted");
@@ -676,39 +604,6 @@ function readPendingSubmission(raw,session){
   }catch{}
   return null;
 }
-function usePanelDividerDrag(width,direction,resize){
-  const origin=useRef(null);
-  return {
-    onPointerDown(event){
-      if(event.button!==0 || !event.isPrimary)return;
-      event.preventDefault();
-      event.currentTarget.focus();
-      event.currentTarget.setPointerCapture(event.pointerId);
-      origin.current={x:event.clientX,width};
-    },
-    onPointerMove(event){
-      if(origin.current && event.currentTarget.hasPointerCapture(event.pointerId)){
-        resize(origin.current.width+direction*(event.clientX-origin.current.x));
-      }
-    },
-    onLostPointerCapture(){origin.current=null;}
-  };
-}
-function SidePanel({title,subtitle,onClose,onKeyDown,width,minWidth,maxWidth,onResize,hidden=false,children}) {
-  const body=useRef(null),heading=useRef(null);
-  const drag=usePanelDividerDrag(width,-1,onResize);
-  useEffect(()=>{if(body.current)body.current.scrollTop=0;},[title]);
-  useEffect(()=>{if(!hidden && title!=="도구 탐색")heading.current?.focus();},[title,hidden]);
-  return <section id="hermes-side-panel" className="fun-drawer" style={hidden?{display:"none"}:undefined} aria-labelledby="hermes-side-panel-title" onKeyDown={onKeyDown}>
-    <div className="fun-drawer-divider" role="separator" tabIndex={0} aria-label="오른쪽 패널 너비" aria-describedby="side-panel-resize-help" title="드래그하거나 좌우 화살표로 너비 조절 · Home 최소 · End 최대" aria-controls="hermes-side-panel" aria-orientation="vertical" aria-valuemin={minWidth} aria-valuemax={maxWidth} aria-valuenow={width}
-      {...drag}
-      onKeyDown={event=>{const sizes={ArrowLeft:width+16,ArrowRight:width-16,Home:minWidth,End:maxWidth};if(Object.hasOwn(sizes,event.key)){event.preventDefault();event.stopPropagation();onResize(sizes[event.key]);}}}/>
-    <span id="side-panel-resize-help" className="generator-visually-hidden">드래그하거나 좌우 화살표로 너비를 조절합니다. Home은 최소, End는 최대 너비입니다.</span>
-    <header className="fun-drawer-header"><div><h2 id="hermes-side-panel-title" ref={heading} tabIndex={-1}>{title}</h2><small>{subtitle}</small></div>
-      <button type="button" aria-label={title+" 닫기"} onClick={onClose}>닫기</button></header>
-    <div className="fun-drawer-body" ref={body}>{children}</div>
-  </section>;
-}
 function scheduleFromUrl(){
   return query().get("panel")==="jobs" ? {run:"",job:query().get("job")} : null;
 }
@@ -723,11 +618,10 @@ function App() {
   const [session,setSession]=useState(query().get("session") || "");
   const formInputSession=useRef(session),currentFormInputs=formInputSession.current===session;
   useEffect(()=>{setGeneratorPanel(null);setKimodoProposal(null);setKimodoMounted(showKimodo);formInputSession.current=session;},[session]);
-  const [sessions,setSessions]=useState([]), [view,setView]=useState({}), [tools,setTools]=useState([]);
+  const [sessions,setSessions]=useState([]), [view,setView]=useState({});
   const [chatModel,setChatModel]=useState("qwen3.8-27b");
   const showComposerDflash=chatModel==="qwen3.8-27b";
   const [draft,setDraft]=useState(""),[search,setSearch]=useState(()=>query().get("search") || ""),[showTools,setShowTools]=useState(()=>!scheduleFromUrl() && (query().has("category") || query().has("search")));
-  const [catalogError,setCatalogError]=useState(""),[catalogLoading,setCatalogLoading]=useState(true),[catalogRevision,retryCatalog]=useState(0);
   const [category,setCategory]=useState(initialToolCategory);
   const [archived,setArchived]=useState(false),[error,setError]=useState(""),[busy,setBusy]=useState(false);
   const [sessionQuery,setSessionQuery]=useState("");
@@ -783,8 +677,6 @@ function App() {
     history.pushState(null,"",url);setSession(next);setView({});setHistoryPage(null);setQueue(null);setError("");setViewError("");setViewLoading(false);setTargetForm("");setTargetProposal("");
   }
   useEffect(()=>{const cb=()=>{setCategory(initialToolCategory());setSearch(query().get("search") || "");setShowTools(!scheduleFromUrl() && (query().has("category") || query().has("search")));setShowKimodo(false);setKimodoProposal(null);setSession(query().get("session")||"");setView({});setHistoryPage(null);setShowGpu(false);setQueue(scheduleFromUrl());setError("");setViewError("");setViewLoading(false);setTargetForm("");setTargetProposal("");};window.addEventListener("popstate",cb);return()=>window.removeEventListener("popstate",cb);},[]);
-  useEffect(()=>{let active=true,timedOut=false;const controller=new AbortController();const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);setCatalogLoading(true);setCatalogError("");fetch(base+"tools",{signal:controller.signal}).then(r=>{if(!r.ok)throw new Error("도구 목록을 불러올 수 없습니다.");return r.json();}).then(v=>{if(!Array.isArray(v) || v.some(item=>!item || typeof item!=="object" || ["id","label","category"].some(key=>typeof item[key]!=="string" || !item[key])))throw new Error("도구 목록 응답을 읽을 수 없습니다.");if(active)setTools([...v.filter(tool=>!/^wan2[12]-/.test(tool.id)),...lookupPages].sort((a,b)=>a.label.localeCompare(b.label,"ko")))}).catch(e=>{if(active)setCatalogError(timedOut ? "도구 목록 조회 시간이 초과됐습니다. 다시 조회하세요." : requestErrorMessage(e))}).finally(()=>{clearTimeout(timeout);if(active)setCatalogLoading(false)});
-    return()=>{active=false;clearTimeout(timeout);controller.abort();};},[catalogRevision]);
   useEffect(()=>{
     let active=true,timedOut=false;const controller=new AbortController();
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
@@ -986,14 +878,6 @@ function App() {
     url.searchParams.set("category",value);
     history.replaceState(null,"",url);setCategory(value);
   }
-  const availableFields=new Map(tools.map(tool=>[toolField(tool),tool.category_label || tool.category]));
-  const categories=new Map([...toolFieldLabels].filter(([id])=>availableFields.has(id)));
-  for(const [id,label] of availableFields)if(!categories.has(id))categories.set(id,label);
-  const previousCategory=tools.find(tool=>tool.category===category);
-  const terms=search.trim().toLowerCase().split(/\s+/);
-  const toolSearchAliases={"kimodo-generator":"키모도 김도"};
-  const matchedTools=tools.filter(tool=>matchesToolField(tool,category) &&
-    terms.every(term=>[tool.label,tool.id,tool.description,toolSearchAliases[tool.id] || ""].join(" ").toLowerCase().includes(term)));
   const chosen=query().get("tool");
   const [folded,setFolded]=useState(()=>localStorage.getItem("hermes-session-folded")==="true");
   function closeMobileSessions(){setFolded(true);requestAnimationFrame(()=>sessionToggle.current?.focus());}
@@ -1111,31 +995,7 @@ function App() {
     <button type="submit" disabled={Boolean(submitDisabledReason)} title={submitDisabledReason || undefined}>{busy?"접수 중":pending && pending.prompt===draft?"접수 다시 확인":"보내기"}</button></form></article>
     {(showKimodo || showTools || showGpu || queue || generatorPanel || kimodoMounted) && <SidePanel hidden={!panelOpen} width={panelActual} minWidth={panelMin} maxWidth={panelMax} onResize={resizePanel} title={showTools?"도구 탐색":showGpu?"GPU 현황":queue?"작업 일정":generatorPanel?generatorPanel.label:"Kimodo 모션 생성"} subtitle={showTools?"이름·기능으로 도구 검색":showGpu?"프로세스 정보와 이 대화의 양도 이력":queue?"현재 진행 · 다음 후보 · 완료":generatorPanel?.id==="tool-result"?"도구 호출과 원문 결과":"생성 입력 검토"} onClose={showTools?()=>closeTools():showGpu?closeGpu:queue?closeQueue:generatorPanel?closeGenerator:closeKimodo} onKeyDown={showTools?handleToolKeys:event=>{if(event.key==="Escape" && !event.nativeEvent.isComposing){event.preventDefault();showGpu?closeGpu():queue?closeQueue():generatorPanel?closeGenerator():closeKimodo();}}}>
     {generatorPanel?.id==="tool-result" && !showTools && !showGpu && !queue && <ToolResultPanel key={generatorPanel.selection.job+":"+generatorPanel.selection.result?.call_id} selection={generatorPanel.selection}/>}
-    {showTools && <div className="tool-drawer-content">
-      <label>도구 분야 <select value={category} onChange={e=>changeCategory(e.target.value)}>
-        <option value="all">전체</option>
-        {category!=="all" && !categories.has(category) && <option value={category}>{previousCategory ? "이전 분야 · "+(previousCategory.category_label || category) : category}</option>}
-        {Array.from(categories,([id,label])=><option key={id} value={id}>{label || id}</option>)}
-      </select></label>
-      {catalogError && <div role="alert"><p>{catalogError}</p><button type="button" onClick={()=>{toolSearch.current?.focus();retryCatalog(value=>value+1);}}>도구 목록 다시 조회</button></div>}
-      <Command label="도구 검색" shouldFilter={false} loop onKeyDownCapture={e=>{
-        if(e.key==="Enter" && (e.nativeEvent.isComposing || e.nativeEvent.keyCode===229))e.stopPropagation();
-      }}>
-        <label className="tool-search-label">도구 검색<Command.Input ref={toolSearch} aria-label="도구 검색" placeholder="이름·기능 검색" maxLength={100} value={search} onValueChange={setSearch}/></label>
-        {!catalogError && <p role="status">{catalogLoading ? "도구 목록을 불러오는 중입니다." : tools.length===0 ? "등록된 도구가 없습니다." : <>검색 결과 {matchedTools.length}건{!matchedTools.length && " · 검색어나 도구 분야를 바꿔 보세요."}</>}</p>}
-        {search && <button type="button" onKeyDown={event=>{if(event.key==="Enter" || event.key===" ")event.stopPropagation();}} onClick={()=>{setSearch("");requestAnimationFrame(()=>toolSearch.current?.focus());}}>검색어 지우기</button>}
-        {category!=="all" && <button type="button" onKeyDown={event=>{if(event.key==="Enter" || event.key===" ")event.stopPropagation();}} onClick={()=>{changeCategory("all");requestAnimationFrame(()=>toolSearch.current?.focus());}}>도구 분야 초기화</button>}
-        <Command.List label="도구 카드 검색 결과">
-          <div className="ui-card-gallery">
-            {matchedTools.map(tool=><Command.Group className="tool-match ui-gallery-card" key={tool.id} heading={tool.label}>
-              {!tool.pageOnly && <Command.Item aria-label={tool.label+" · 대화에 추가"} value={tool.id+"/chat"} onSelect={()=>chooseTool(tool.label,tool.id)}>대화에 추가</Command.Item>}
-              {tool.review_path && <Command.Item aria-label={tool.label+(toolHistoryLink(tool.id) ? " · 생성 입력 새 창에서 열기" : " · 새 창에서 화면 열기")} value={tool.id+"/page"} onSelect={()=>window.open(reviewLink(tool.review_path),"_blank","noopener,noreferrer")}>{toolHistoryLink(tool.id) ? "생성 입력 새 창" : "새 창에서 열기"}</Command.Item>}
-              {toolHistoryLink(tool.id) && <Command.Item aria-label={tool.label+" · 생성 이력 새 창에서 열기"} value={tool.id+"/history"} onSelect={()=>window.open(toolHistoryLink(tool.id,session),"_blank","noopener,noreferrer")}>생성 이력 새 창</Command.Item>}
-            </Command.Group>)}
-          </div>
-        </Command.List>
-      </Command>
-    </div>}
+    {showTools && <ToolDrawer {...{toolSearch,category,changeCategory,search,setSearch,chooseTool,reviewLink,session}}/>}
       {showGpu && !showTools && <>
         <GpuPanel embedded telemetry={gpuTelemetry}/>
         {session && <GpuHandoffDisclosure key={session} session={session}/>}

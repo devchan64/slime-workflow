@@ -7,7 +7,20 @@
 .project-chat .session button[aria-current] {background:var(--canvas);color:var(--accent-light)}
 .project-chat header {border-bottom:1px solid var(--line)}
 .project-chat .viewport {min-height:0;overflow-wrap:anywhere}
-.project-chat form label {flex:1;min-width:0;color:var(--muted);font-size:.82rem}
-.project-chat textarea {display:block;width:100%;margin-top:.4rem;color:var(--ink);background:var(--input-bg);font-size:1rem}
-.project-chat form button {background:var(--accent);color:var(--on-primary)}
-@media(max-width:700px){.project-chat aside{max-height:28dvh}.project-chat .project-new{margin-top:.4rem}}
+.project-chat.hermes-chat > article > header {grid-template-columns:auto minmax(0,1fr) auto}
+.project-chat > aside input {width:100%;margin-bottom:.5rem}
+.project-chat .project-jobs {padding-left:1.6rem;overflow-wrap:anywhere}
+.project-chat .project-jobs li {padding:.75rem .2rem;border-bottom:1px solid var(--line)}
+.project-chat .project-jobs code {font-size:.8rem;color:var(--muted)}
+.project-chat .session-divider:hover,.project-chat .session-divider:focus-visible {background:var(--accent)}
+@media(max-width:700px){
+  .project-chat.hermes-chat {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .project-chat .project-new {margin-top:.4rem}
+}
+.project-chat .composer-menu-panel {max-height:55dvh;overflow:auto}
+.project-chat .project-jobs {padding:0;list-style:none}
+.project-chat .project-jobs li > strong {display:block;margin-bottom:.35rem}
+.project-chat .project-jobs li > a {display:inline-block;margin:.5rem}
+.project-chat .project-jobs .history-selected-actions {display:flex;flex-direction:column;align-items:stretch;gap:.5rem}
+.project-chat .project-jobs .generator-job-log {max-height:36dvh;overflow:auto}
+.project-chat .message > .message-copy {display:flex;width:fit-content}

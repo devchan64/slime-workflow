@@ -3,6 +3,8 @@ from pathlib import Path
 import os
 import re
 
+from .openai_bridge import MODEL as OPENAI_MODEL
+
 PROJECT = Path(__file__).resolve().parents[4]
 MODELS = ('qwen3.8-27b-local', 'hermes-local')
 
@@ -45,19 +47,28 @@ async def project_chat(client, payload, root):
         raise ValueError('공식 Hermes의 ws_slime 프로젝트 등록을 확인하세요.')
     action = payload.get('action')
     sid = payload.get('session_id', '')
+    if action in ('send', 'model'):
+        request_id = payload.get('request_id')
+        if not isinstance(request_id, str) or not re.fullmatch('[a-f0-9]{32}', request_id):
+            raise ValueError('요청 ID를 확인하세요.')
+        target = payload.get('model', MODELS[0] if action == 'send' else None)
+        if target not in (MODELS[0], OPENAI_MODEL):
+            raise ValueError('지원하는 대화 모델을 선택하세요.')
+        external = target == OPENAI_MODEL
+        if external and payload.get('allow_openai') is not True:
+            raise ValueError('OpenAI 외부 전송 확인이 필요합니다.')
+        provider = 'openai' if external else 'custom'
     if action == 'send':
-        text, request_id = payload.get('text'), payload.get('request_id')
+        text = payload.get('text')
         if not isinstance(text, str) or not text.strip() or len(text) > 8000:
             raise ValueError('메시지를 1~8000자로 입력하세요.')
-        if not isinstance(request_id, str) or not re.fullmatch('[a-f0-9]{32}', request_id):
-            raise ValueError('전송 ID를 확인하세요.')
-    elif action not in ('list', 'view'):
+    elif action not in ('list', 'view', 'model'):
         raise ValueError('지원하지 않는 프로젝트 대화 요청입니다.')
 
     if action == 'send' and sid == '':
         snap = await client.rpc('session.create', source='gui', profile='default', cwd=root,
                                 project_id=project['id'], request_id=request_id,
-                                model=MODELS[0], provider='custom')
+                                model=target, provider=provider)
         sid = snap['stored_session_id']
     else:
         tree = await client.rpc('projects.project_sessions', profile='default', project_id=project['id'])
@@ -69,19 +80,45 @@ async def project_chat(client, payload, root):
         if not isinstance(sid, str) or sid not in rows:
             raise ValueError('ws_slime 목록에서 대화를 다시 선택하세요.')
         snap = await client.rpc('session.resume', profile='default', session_id=sid)
+    def is_busy(snapshot):
+        return bool(snapshot.get('running') or snapshot.get('pending') or snapshot.get('queue_held'))
+
+    if action in ('send', 'model') and is_busy(snap):
+        raise ValueError('진행 중인 응답이 끝난 후 다시 시도하세요.')
+    if action == 'model':
+        revision, generation = snap.get('revision'), snap.get('execution_generation')
+        if (type(revision) is not int or type(generation) is not int
+                or payload.get('revision') != revision or payload.get('generation') != generation):
+            raise ValueError('대화가 변경되었습니다. 새로고침 후 모델을 다시 선택하세요.')
+        # 로컬 복귀 시 공식 기본 프로필의 주소와 인증 설정까지 함께 복구한다.
+        pick = {'model': target, 'provider': provider} if external else {'model': 'reset'}
+        if 'confirm' in payload:
+            if not isinstance(payload['confirm'], str) or not re.fullmatch('[a-f0-9]{64}', payload['confirm']):
+                raise ValueError('모델 변경 확인 정보가 올바르지 않습니다.')
+            pick['confirm'] = payload['confirm']
+        try:
+            result = await client.rpc('session.mutate', session_id=sid, operation='model',
+                                      request_id=request_id, expected_revision=revision,
+                                      expected_generation=generation, payload=pick)
+        except ValueError as exc:
+            raise ValueError('모델 변경에 실패했습니다. 공식 프로필 설정과 대화 상태를 확인하세요.') from exc
+        if result.get('status') == 'confirmation_required':
+            return {'confirm': result['confirm'], 'message': result['confirm_message']}
+        snap = await client.rpc('session.resume', profile='default', session_id=sid)
+
     info = snap['info']
     local = info.get('model') in MODELS and info.get('provider') == 'custom'
-    busy = bool(snap.get('running') or snap.get('pending') or snap.get('queue_held'))
+    openai = info.get('model') == OPENAI_MODEL and info.get('provider') == 'openai'
+    if action in ('send', 'model') and not (openai if external else local):
+        raise ValueError('선택한 모델과 공식 대화의 모델이 다릅니다. 새로고침 후 설정을 확인하세요.')
     if action == 'send':
-        if not local:
-            raise ValueError('Desktop에서 로컬 Qwen 대화를 선택하세요.')
-        if busy:
-            raise ValueError('진행 중인 응답이 끝난 후 다시 보내세요.')
         await client.rpc('prompt.submit', session_id=sid, text=text, submission_id=request_id)
         return {'id': sid}
     messages = [{'role': m['role'], 'text': m['content']} for m in snap['messages']
                 if m.get('role') in ('user', 'assistant') and isinstance(m.get('content'), str) and m['content']]
-    return {'id': sid, 'model': info.get('model'), 'local': local, 'busy': busy, 'messages': messages}
+    return {'id': sid, 'model': info.get('model'), 'local': local, 'openai': openai,
+            'revision': snap.get('revision'), 'generation': snap.get('execution_generation'),
+            'busy': is_busy(snap), 'messages': messages}
 
 
 def _run(source, packages, root, payload):
@@ -111,7 +148,9 @@ def _run(source, packages, root, payload):
 def execute_project_chat(payload):
     from concurrent import interpreters
     from workflow.domains.hermes_agent.runtime_integrity import chat_runtime_mounts
-    if not isinstance(payload, dict) or set(payload) - {'action', 'session_id', 'text', 'request_id'}:
+    if not isinstance(payload, dict) or set(payload) - {
+            'action', 'session_id', 'text', 'request_id', 'model', 'allow_openai',
+            'revision', 'generation', 'confirm'}:
         raise ValueError('프로젝트 대화 입력을 확인하세요.')
     mounts = chat_runtime_mounts()
     if len(mounts) < 6 or mounts[5] != '/runtime/.venv':

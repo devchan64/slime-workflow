@@ -18,7 +18,7 @@ export function OperationsPagination({position,canPrevious,canNext,onPage}){
   </nav>;
 }
 
-function validGpuTables(tables){
+export function validGpuTables(tables){
   return Array.isArray(tables) && tables.length===2 && ["GPU 대기열","GPU 예약"].every(title=>tables.filter(table=>table?.title===title).length===1) && tables.every(table=>table && typeof table.title==="string" && typeof table.available==="boolean" && typeof table.summary==="string" &&
     (!table.available || (Array.isArray(table.columns) && table.columns.every(column=>typeof column==="string") && Array.isArray(table.rows) &&
       table.rows.every(row=>Array.isArray(row) && row.length===table.columns.length && row.every(cell=>typeof cell==="string" || typeof cell==="number")) &&
@@ -322,7 +322,7 @@ export default function OperationsJobs({session,linkedJob,linkedStatus,detailOnl
   return <fieldset className="operations-jobs" disabled={busy}><legend>운영 작업 이력</legend>
     {busy && <p role="status">요청을 처리하고 있습니다.</p>}
     <MapDatabaseReceipt/>
-    <BuildingSessionReceipts key={session} session={session}/>
+    {session && <BuildingSessionReceipts key={session} session={session}/>}
     <label>작업 ID 또는 지시문 <input ref={searchRef} value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Enter" && !e.nativeEvent.isComposing && !busy){e.preventDefault();load("first",e);}}}/></label>
     <label>작업 상태 <select value={status} onChange={e=>setStatus(e.target.value)}><option>전체</option>
       {status!=="전체" && !Object.hasOwn(filterStatuses,status) && <option value={status}>{status}</option>}

@@ -27,7 +27,7 @@
 1. SLIME 관리 게이트웨이(127.0.0.1의 8771 포트)를 먼저 확인한다. 꺼져 있을 때만 `./scripts/workflow.sh gateway`로 기동한다. `hermes gateway status`로 공식 게이트웨이를 확인하고 실행 중이면 그대로 사용한다.
 2. 새 설치에서는 [설정 예시](../workflow/domains/hermes_agent/official_defaults/config.example.yaml)의 model과 skills 항목을 `~/.hermes/config.yaml`에 병합한다. `~/.hermes/.env`는 소유자만 읽고 쓰게 하고 `SLIME_QWEN_API_KEY`에 무작위 32바이트의 소문자 16진수 64자를 한 번만 저장한다. 키를 Git이나 명령 인자에 넣지 않는다.
 3. Desktop에서 Local 및 default를 선택한다. 기본 `custom / qwen3.8-27b-local`은 SLIME 관리 게이트웨이의 인증된 모델 경로에서 공용 GPU 예약을 기다린다. 기존 대화의 `hermes-local`과 새 이름은 같은 Qwen 3.8 27B를 사용한다. 주소의 `/hermes-local/v1`은 그대로 둔다. 대기 중에는 동일 요청을 다시 제출하지 않는다. 외부 fallback을 설정하지 않는다.
-4. 외부 사용 시에만 공식 프로필의 `.env`에 `OPENAI_API_KEY`를 설정한다. 별도 **새 대화**에서 OpenAI 공급자와 `gpt-6.2-sol`을 명시적으로 선택한다. 공식 앱은 시스템 문맥과 도구 정보도 전송할 수 있다. 기존 대화에서 모델을 변경하지 않는다. 복귀 시 새 대화에서 `custom / qwen3.8-27b-local`과 로컬 주소를 확인한다.
+4. 외부 사용 시에만 공식 프로필의 `.env`에 `OPENAI_API_KEY`를 설정한다. 별도 **새 대화**에서 OpenAI 공급자와 `gpt-6.2-sol`을 명시적으로 선택한다. 공식 앱은 시스템 문맥과 도구 정보도 전송할 수 있다. 기존 이력을 외부에 보내지 않으려면 기존 대화에서 OpenAI로 변경하지 않는다. 복귀 시 새 대화에서 `custom / qwen3.8-27b-local`과 로컬 주소를 확인한다.
 5. 원복할 때는 요청 종료 후 `~/.hermes/slime-config-backups/desktop-local-v1/`의 백업과 현재 파일을 비교해 model 블록을 이전 값으로 되돌리고 이번에 추가한 `SLIME_QWEN_API_KEY`만 제거한다. 이후 변경한 설정과 대화 DB는 유지한다. 이 호스트의 이전 주소는 포트 0이어서 독립 로컬 추론이 비활성화된다.
 
 ### 2026-12-16 화면 없는 검증
@@ -57,7 +57,7 @@ hermes config set display.language ko
 
 1. 공식 Desktop에서 Local → default → `ws_slime`을 선택한다. 프로젝트 기본 폴더는 `$HOME/ws_slime`이다. 다른 계정에서 처음 설정할 때만 해당 위치에 맞춰 `hermes project create ws_slime "$HOME/ws_slime"`으로 등록한다. 기존 프로젝트는 재사용한다.
 2. [8770 Hermes](http://127.0.0.1:8770/management/frame/hermes-agent/)를 열면 바로 공유 대화 목록이 나온다. **새 대화**에서 첫 메시지를 보내면 공식 프로젝트에 대화가 생성된다. Desktop에서 시작한 대화도 같은 목록에서 선택한다. 최근 변경은 새로고침으로 즉시 확인할 수 있다.
-3. 이 경로는 공식 로컬 에이전트 권한으로 동작한다. 기존 SLIME 격리 대화와 실행 권한이 다르다. 로컬 Qwen을 사용하며 외부 모델의 대화는 웹에서 읽기 전용이다. 텍스트 질문과 답변만 표시한다. 도구 승인과 모델 변경은 Desktop에서 처리한다.
+3. 이 경로는 공식 로컬 에이전트 권한으로 동작한다. 기존 SLIME 격리 대화와 실행 권한이 다르다. 하단 대화 모델에서 로컬 Qwen과 OpenAI GPT-6.2 Sol을 선택한다. 기존 대화는 공식 게이트웨이의 세션 모델을 변경하며, OpenAI 전송 시 대화 문맥도 전달될 수 있다. 변경과 메시지 전송은 별도 동작이다. 도구 승인은 Desktop에서 처리한다.
 4. 기존 `?project=slime`과 `?session=…` 링크도 공유 화면을 연다. 이전 세션 ID는 공식 대화에 사용하지 않는다. 공식 DB와 SLIME 원본 사이에 복제하거나 병합하는 작업은 없다. Webapp(9120)을 켤 필요가 없다.
 5. Linux에서 같은 사용자로 8770과 8771을 실행한다. 8770이 브라우저의 원래 연결 포트를 전달하고 8771이 양쪽 루프백 연결의 소유자를 검사한다. SLIME Python 3.14의 별도 인터프리터에서 공식 클라이언트 모듈을 불러와 동명 패키지 충돌을 피한다. `projects.project_sessions`, `session.create`, `session.resume`, `prompt.submit`을 기존 공식 게이트웨이에서 사용한다. 게이트웨이 자격 증명을 웹에 전달하지 않는다.
 6. 기존 SLIME 대화 생성·전송·복원·삭제 요청은 관리 게이트웨이에서 거부한다. 이력 조회와 이미 접수한 작업의 처리는 유지한다. 이전 운영 방식으로 원복하려면 GUI와 관리 게이트웨이의 전환 변경을 함께 되돌린 뒤 GUI를 다시 빌드하고 유휴 상태에서 관리 게이트웨이를 재시작한다.

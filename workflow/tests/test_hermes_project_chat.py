@@ -49,6 +49,50 @@ class ProjectChatTests(unittest.IsolatedAsyncioTestCase):
                 await project_chat(self.client,dict(self.send,session_id=sid),self.root)
             self.assertNotIn('prompt.submit',[c.args[0] for c in self.client.rpc.await_args_list])
 
+    async def test_model_switch_requires_current_session_and_explicit_external_consent(self):
+        self.snapshot.update(revision=4, execution_generation=2)
+        pick = dict(action='model', session_id='local-test', model='gpt-6.2-sol',
+                    request_id='b'*32, revision=4, generation=2, allow_openai=True)
+        for change in [dict(allow_openai=False), dict(revision=3), dict(generation=1),
+                       dict(model='unknown'), dict(session_id='other'), dict(confirm='invalid')]:
+            with self.assertRaises(ValueError):
+                await project_chat(self.client, dict(pick, **change), self.root)
+        self.assertNotIn('session.mutate', [c.args[0] for c in self.client.rpc.await_args_list])
+        token = 'f'*64
+        self.responses['session.mutate'] = dict(status='confirmation_required', confirm=token, confirm_message='cost')
+        result = await project_chat(self.client, pick, self.root)
+        self.assertEqual(result, dict(confirm=token, message='cost'))
+        self.client.rpc.assert_awaited_with('session.mutate', session_id='local-test', operation='model',
+            request_id='b'*32, expected_revision=4, expected_generation=2,
+            payload={'model':'gpt-6.2-sol', 'provider':'openai'})
+
+        def apply(method, **kw):
+            if method=='session.mutate':
+                self.snapshot['info'] = ({'model':'qwen3.8-27b-local','provider':'custom'}
+                                         if kw['payload']=={'model':'reset'} else
+                                         {'model':'gpt-6.2-sol','provider':'openai'})
+                return {'status':'ok'}
+            return self.responses[method]
+        self.client.rpc.side_effect=apply
+        self.assertTrue((await project_chat(self.client,dict(pick,confirm=token,request_id='c'*32),self.root))['openai'])
+        self.assertEqual(self.client.rpc.await_args_list[-2].kwargs['payload']['confirm'],token)
+        local = dict(pick,model='qwen3.8-27b-local',allow_openai=False,request_id='d'*32)
+        self.assertTrue((await project_chat(self.client,local,self.root))['local'])
+        self.assertNotIn('prompt.submit', [c.args[0] for c in self.client.rpc.await_args_list])
+
+    async def test_external_send_never_falls_back_or_uses_implicit_consent(self):
+        send=dict(self.send,model='gpt-6.2-sol',allow_openai=True)
+        with self.assertRaises(ValueError):
+            await project_chat(self.client,send,self.root)
+        self.snapshot['info']={'model':'gpt-6.2-sol','provider':'openai'}
+        for bad in [self.send,dict(send,allow_openai='true')]:
+            with self.assertRaises(ValueError):
+                await project_chat(self.client,dict(bad,session_id='local-test'),self.root)
+        self.assertNotIn('prompt.submit',[c.args[0] for c in self.client.rpc.await_args_list])
+        await project_chat(self.client,send,self.root)
+        self.assertEqual(self.client.rpc.await_args_list[-2].kwargs['provider'],'openai')
+        self.client.rpc.assert_awaited_with('prompt.submit',session_id='local-test',text='next',submission_id='a'*32)
+
     def test_both_tcp_peers_must_belong_to_owner(self):
         h=SimpleNamespace(client_address=('127.0.0.1',10000),server=SimpleNamespace(server_port=8771),headers=Message())
         h.headers['X-Slime-Local-Peer']='10001:8770'

@@ -40,7 +40,11 @@ export default function SelectedHistoryDeletion({service,id,onDeleted,allowPrior
   return <SelectedHistoryDeletionForJob key={JSON.stringify([service,id])} service={service} id={id} onDeleted={onDeleted} allowPriority={allowPriority}/>;
 }
 
-function SelectedHistoryDeletionForJob({service,id,onDeleted,allowPriority=false}) {
+export function QueueJobControls({service,id,queued}) {
+  return <SelectedHistoryDeletionForJob key={service+"/"+id} service={service} id={id} allowPriority={queued} controlsOnly/>;
+}
+
+function SelectedHistoryDeletionForJob({service,id,onDeleted,allowPriority=false,controlsOnly=false}) {
   const mounted=useRef(false),deleteButton=useRef(null),reviewRef=useRef(null);
   const priorityHelp=useId(),deleteHelp=useId(),confirmHelp=useId();
   const [state,setState]=useState(null),[error,setError]=useState("");
@@ -85,17 +89,20 @@ function SelectedHistoryDeletionForJob({service,id,onDeleted,allowPriority=false
     } catch(problem){setState(null);setError((problem?.message ? requestErrorMessage(problem) : "요청 결과를 확인할 수 없습니다.")+(deleteStarted ? " · 삭제 결과가 불확실하면 이력을 다시 조회하세요." : " · 삭제 요청은 전송하지 않았습니다."));setReview(false);setAck(false);}
     finally{setBusy(false);}
   }
-  return <section className="history-selected-actions" aria-label="선택 작업 관리">
-    <GeneratorJobControls service={service} id={id} state={state} showLog={false} showUnavailable resumeEnabled={!['wan22-animate2','wan21-i2v','wan21-t2v','flux-mannequin'].includes(service)} disabled={busy || review || priorityActive} onInteractionChange={setControlActive} refresh={()=>setRevision(value=>value+1)}
+  return <section ref={controlsOnly ? live.ref : undefined} className="history-selected-actions" aria-label="선택 작업 관리">
+    {controlsOnly && <p className="history-action-detail" role="status">작업 상태 · {({queued:"대기",running:"실행 중",completed:"완료",paused:"일시 정지",cancelled:"취소",failed:"실패"})[state] || state || (error?"확인 실패":"조회 중")}</p>}
+    <GeneratorJobControls service={service} id={id} state={state} showLog={controlsOnly} showUnavailable={!controlsOnly} resumeEnabled={!['wan22-animate2','wan21-i2v','wan21-t2v','flux-mannequin'].includes(service)} disabled={busy || review || priorityActive} onInteractionChange={setControlActive} refresh={()=>setRevision(value=>value+1)}
       renderPriority={allowPriority ? controlsDisabled=>state === "queued" ?
         <JobPriority inline disabled={busy || review || controlActive} onInteractionChange={setPriorityActive} key={service+"/"+id} service={service} id={id} call={(command,payload)=>managementCommand("hermes-agent","hermes-"+command,payload)}/> :
         <button className="history-action-priority" type="button" disabled aria-describedby={priorityHelp}>우선 실행 검토</button> : null}/>
     {allowPriority && <p className="history-action-detail" id={priorityHelp}>{state===null ? "현재 작업 상태를 확인해야 우선 실행을 검토할 수 있습니다." : state==="queued" ? "대기 순서는 검토할 때 다시 확인합니다." : "우선 실행은 대기 중인 작업에서 사용할 수 있습니다."}</p>}
+    {!controlsOnly && <>
     <button ref={setDeleteButton} className="history-action-delete" type="button" disabled={busy || review || controlActive || priorityActive || !terminalStates.has(state)} aria-describedby={deleteHelp} onClick={()=>{setReview(true);setAck(false);requestAnimationFrame(()=>reviewRef.current?.focus());}}>선택 이력 삭제 검토</button>
     <p className="history-action-detail" id={deleteHelp}>{busy ? "삭제 요청을 처리하고 있습니다." : review ? "삭제 확인을 마치거나 취소하세요." : controlActive || priorityActive ? "열린 작업 제어를 마치거나 취소하세요." : state===null ? "선택 작업의 상태를 확인할 수 있어야 삭제할 수 있습니다." : terminalStates.has(state) ? "삭제 전에 대상과 범위를 확인합니다." : state==="canceled" ? "이 취소 상태는 현재 이력 정리에서 지원하지 않아 삭제할 수 없습니다." : state==="unknown" ? "기록된 작업 상태를 확인할 수 없어 삭제할 수 없습니다." : "종료된 작업만 삭제할 수 있습니다. 종료 후 다시 확인하세요."}</p>
+    </>}
     {error && <div className="history-action-detail"><p role="alert">{error}</p>
       <button type="button" disabled={busy} onClick={event=>{event.currentTarget.closest(".generator-history-item")?.querySelector(".history-item-toggle")?.focus();setRevision(value=>value+1);}}>작업 상태 다시 확인</button></div>}
-    {review && <ReviewLayout ref={reviewRef} label="선택 이력 삭제 확인" className="history-action-detail history-confirmation ui-focus-target">
+    {!controlsOnly && review && <ReviewLayout ref={reviewRef} label="선택 이력 삭제 확인" className="history-action-detail history-confirmation ui-focus-target">
       <p>{service} · 선택 작업</p><JobIdentifier id={id} compact/>
       <p>작업 폴더의 입력 사본·중간 산출물·결과·모든 실행 시도의 요청·상태·로그와 이력 기록을 삭제하며 복구할 수 없습니다. 외부 원본과 등록된 에셋은 보존합니다.</p>
       <label><input type="checkbox" checked={ack} disabled={busy} onChange={e=>setAck(e.target.checked)}/>삭제 범위와 복구 불가를 확인했습니다.</label>
