@@ -29,7 +29,7 @@ class ContentLedgerPublicationTests(unittest.TestCase):
             current_document_bytes=yaml.safe_dump(current_document_record).encode()
             current_document_path.write_bytes(current_document_bytes)
             current_registry_entries.append({'path':current_relative_name,'sha256':hashlib.sha256(current_document_bytes).hexdigest()})
-        (current_test_case.current_asset_root/'asset-registry.yaml').write_text(yaml.safe_dump({'assets':current_registry_entries}))
+        (current_test_case.current_asset_root/'registration-fixture.yaml').write_text(yaml.safe_dump({'assets':current_registry_entries}))
         current_test_case.current_backend_lock=current_test_case.current_asset_root.parent/'slime-server-private/map-data.lock.yaml'
         current_test_case.current_backend_lock.parent.mkdir()
         current_test_case.current_backend_lock.write_text(yaml.safe_dump({'schema_version':1,'repository':'slime-assets','files':current_registry_entries.copy()}))
@@ -44,7 +44,7 @@ class ContentLedgerPublicationTests(unittest.TestCase):
         current_effect_bytes=yaml.safe_dump({'schema_version':1,'category':'effects','name':'이펙트','effects':[]},allow_unicode=True,sort_keys=False).encode()
         current_effect_path.write_bytes(current_effect_bytes)
         current_registry_entries.append({'path':'assets/sprites/effects/catalog.yaml','sha256':hashlib.sha256(current_effect_bytes).hexdigest()})
-        (current_test_case.current_asset_root/'asset-registry.yaml').write_text(yaml.safe_dump({'assets':current_registry_entries}))
+        (current_test_case.current_asset_root/'registration-fixture.yaml').write_text(yaml.safe_dump({'assets':current_registry_entries}))
         for current_helper_name,current_helper_result in (
             ('load_billboard_catalog',{'review_categories':{},'billboards':[],'families':{}}),
             ('write_billboard_catalog',None),('build_catalog_reference',{}),('list_billboard_catalog_paths',[])):
@@ -68,14 +68,14 @@ class ContentLedgerPublicationTests(unittest.TestCase):
         for current_repository_name,current_lock_name in (('slime-frontend','map-assets.lock.yaml'),('slime-frontend','sprite-assets.lock.yaml')):
             current_lock_path=current_test_case.current_asset_root.parent/current_repository_name/current_lock_name
             current_lock_path.parent.mkdir(exist_ok=True)
-            current_lock_path.write_text('소비자 배포 준비에서만 수정')
+            current_lock_path.write_text('schema_version: 1\nrepository: slime-assets\nfiles: []\n')
             current_consumer_paths.append(current_lock_path)
         publish_content_asset_ledger(current_test_case.current_asset_root,current_test_case.current_payload_record)
         for current_lock_path in current_consumer_paths:
-            current_test_case.assertEqual(current_lock_path.read_text(),'소비자 배포 준비에서만 수정')
+            current_test_case.assertEqual(current_lock_path.read_text(),'schema_version: 1\nrepository: slime-assets\nfiles: []\n')
 
     def test_missing_or_stale_backend_lock_rejects_before_publication(current_test_case):
-        current_original_registry=(current_test_case.current_asset_root/'asset-registry.yaml').read_bytes()
+        current_original_registry=(current_test_case.current_asset_root/'registration-fixture.yaml').read_bytes()
         current_original_map=(current_test_case.current_asset_root/'assets/maps/map_spawns/index.yaml').read_bytes()
         current_test_case.current_backend_lock.unlink()
         with current_test_case.assertRaisesRegex(ValueError,'잠금 목록'):
@@ -83,13 +83,13 @@ class ContentLedgerPublicationTests(unittest.TestCase):
         current_test_case.current_backend_lock.write_text(yaml.safe_dump({'schema_version':1,'repository':'slime-assets','files':[{'path':'assets/maps/map_spawns/index.yaml','sha256':'0'*64}]}))
         with current_test_case.assertRaisesRegex(ValueError,'잠금 .*불일치'):
             publish_content_asset_ledger(current_test_case.current_asset_root,current_test_case.current_payload_record)
-        current_test_case.assertEqual((current_test_case.current_asset_root/'asset-registry.yaml').read_bytes(),current_original_registry)
+        current_test_case.assertEqual((current_test_case.current_asset_root/'registration-fixture.yaml').read_bytes(),current_original_registry)
         current_test_case.assertEqual((current_test_case.current_asset_root/'assets/maps/map_spawns/index.yaml').read_bytes(),current_original_map)
 
     def test_write_failure_restores_originals_and_backend_lock(current_test_case):
         import os
         current_originals={current_path:current_path.read_bytes() for current_path in (
-            current_test_case.current_asset_root/'asset-registry.yaml',current_test_case.current_asset_root/'assets/maps/map_spawns/index.yaml',
+            current_test_case.current_asset_root/'registration-fixture.yaml',current_test_case.current_asset_root/'assets/maps/map_spawns/index.yaml',
             current_test_case.current_asset_root/'assets/maps/sprite-display-properties.yaml',current_test_case.current_backend_lock)}
         current_replace=os.replace
         def fail_backend_replacement(current_source_path,current_target_path):
@@ -133,7 +133,7 @@ class ContentLedgerPublicationTests(unittest.TestCase):
         current_map_path.write_text('data: {}\n')
         current_relative_name=current_map_path.relative_to(current_test_case.current_asset_root).as_posix()
         current_entry={'path':current_relative_name,'sha256':hashlib.sha256(current_map_path.read_bytes()).hexdigest()}
-        current_registry_path=current_test_case.current_asset_root/'asset-registry.yaml'
+        current_registry_path=current_test_case.current_asset_root/'registration-fixture.yaml'
         current_registry_record=yaml.safe_load(current_registry_path.read_text())
         current_registry_record['assets'].append(current_entry)
         current_registry_path.write_text(yaml.safe_dump(current_registry_record))
@@ -142,7 +142,7 @@ class ContentLedgerPublicationTests(unittest.TestCase):
         current_test_case.current_backend_lock.write_text(yaml.safe_dump(current_lock_record))
         current_previous_registry=current_registry_path.read_bytes()
         current_previous_lock=current_test_case.current_backend_lock.read_bytes()
-        def mutate_during_staging(current_staging_root):
+        def mutate_during_staging(current_staging_root, registration):
             current_map_path.write_text('data: {external: true}\n')
             return {}
         with patch('workflow.domains.map_assets.database_ledger.build_catalog_reference',side_effect=mutate_during_staging):
@@ -170,7 +170,7 @@ class ContentLedgerPublicationTests(unittest.TestCase):
                 publish_content_asset_ledger(current_test_case.current_asset_root,current_invalid_payload)
 
     def test_registration_symlink_rejected(current_test_case):
-        current_registry_path=current_test_case.current_asset_root/'asset-registry.yaml'
+        current_registry_path=current_test_case.current_asset_root/'registration-fixture.yaml'
         current_external_path=current_test_case.current_asset_root.parent/'external.yaml'
         current_external_path.write_bytes(current_registry_path.read_bytes())
         current_registry_path.unlink()
@@ -191,3 +191,5 @@ class ContentLedgerPublicationTests(unittest.TestCase):
                 'mapRevisions':{current_document_name:1}}
             with current_test_case.assertRaisesRegex(ValueError,'허용 경로'):
                 validate_public_ledger_payload(current_payload_record)
+
+from workflow.tests.registration_fixture import setUpModule

@@ -17,7 +17,7 @@ class MapAssetEditorTests(unittest.TestCase):
         self.current_property_values={'anchorX':.5,'anchorY':1,'groundFootprintColumns':1,'groundFootprintRows':1,'displayHeight':70,'billboardPlacementAnchor':'bottom','billboardBlocksMovement':False}
         self.current_property_path.write_text(yaml.safe_dump({'data':{'sample':self.current_property_values}}))
         self.current_original_hash=hashlib.sha256(self.current_property_path.read_bytes()).hexdigest()
-        (self.current_asset_root/'asset-registry.yaml').write_text(yaml.safe_dump({'assets':[{'path':'assets/maps/sprite-display-properties.yaml','sha256':self.current_original_hash},{'path':'assets/maps/other.yaml','sha256':self.current_original_hash}]},sort_keys=False))
+        (self.current_asset_root/'registration-fixture.yaml').write_text(yaml.safe_dump({'assets':[{'path':'assets/maps/sprite-display-properties.yaml','sha256':self.current_original_hash},{'path':'assets/maps/other.yaml','sha256':self.current_original_hash}]},sort_keys=False))
         self.current_catalog_path=self.current_asset_root/'assets/billboards/catalog.yaml'
         self.current_catalog_path.parent.mkdir(parents=True);self.current_catalog_path.write_text('original: true\n')
         self.current_backend_path=self.current_asset_root.parent/'slime-server-private/map-data.lock.yaml'
@@ -110,7 +110,7 @@ class MapAssetEditorTests(unittest.TestCase):
         self.assertTrue(current_save_result['saved'])
         self.assertEqual(yaml.safe_load(self.current_property_path.read_text())['data']['sample']['displayHeight'],100)
         self.assertIn(current_save_result['sha256'],self.current_backend_path.read_text())
-        self.assertIn(current_save_result['sha256'],(self.current_asset_root/'asset-registry.yaml').read_text())
+        self.assertIn(current_save_result['sha256'],(self.current_asset_root/'registration-fixture.yaml').read_text())
 
     def test_editor_command_routes_share_gateway(self):
         from workflow.common.management_gateway import resolve_management_command
@@ -123,10 +123,12 @@ class MapAssetEditorTests(unittest.TestCase):
         current_preview_result=editor.preview_editor_changes(current_change_payload,self.current_asset_root)
         self.assertTrue(current_preview_result['changes'][0]['after']['billboardBlocksMovement'])
         editor.save_editor_changes({**current_change_payload,'token':current_preview_result['token']},self.current_asset_root)
-        for current_metadata_path,current_list_key in ((self.current_asset_root/'asset-registry.yaml','assets'),(self.current_backend_path,'files')):
+        for current_metadata_path,current_list_key in ((self.current_asset_root/'registration-fixture.yaml','assets'),(self.current_backend_path,'files')):
             current_metadata_values=yaml.safe_load(current_metadata_path.read_text())[current_list_key]
             self.assertNotEqual(current_metadata_values[0]['sha256'],self.current_original_hash)
             self.assertEqual(current_metadata_values[1]['sha256'],self.current_original_hash)
         current_latest_catalog={'revision':editor.read_editor_snapshot(self.current_asset_root)[3]}
         current_resize_payload={'revision':current_latest_catalog['revision'],'changes':[{'texture':'sample','values':{'displayHeight':300}}]}
         self.assertTrue(editor.preview_editor_changes(current_resize_payload,self.current_asset_root)['changes'][0]['after']['billboardBlocksMovement'])
+
+from workflow.tests.registration_fixture import setUpModule

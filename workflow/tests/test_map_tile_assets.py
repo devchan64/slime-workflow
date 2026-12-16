@@ -25,7 +25,7 @@ class MapTileAssetTests(unittest.TestCase):
             current_registry_record = {'managementId': 'image.test.billboard', 'version': '2',
                 'path': current_relative_path, 'sha256': current_source_digest,
                 'source': {'repository': 'slime-workflow'}}
-            (current_repository_path / 'asset-registry.yaml').write_text(
+            (current_repository_path / 'registration-fixture.yaml').write_text(
                 yaml.safe_dump({'schema_version': 1, 'assets': [current_registry_record]}))
             current_source_catalog = (current_repository_path, {current_relative_path: current_registry_record})
             self.assertEqual(resolve_registered_sprite(current_relative_path, current_source_catalog)[0], current_source_path)
@@ -45,7 +45,7 @@ class MapTileAssetTests(unittest.TestCase):
             source_texture_path.parent.mkdir(parents=True)
             source_texture_path.write_bytes(b'approved image')
             current_asset_record = {'managementId': 'tile.test.roof', 'version': '1', 'path': source_relative_path, 'sha256': hashlib.sha256(b'approved image').hexdigest(), 'source': {'repository': 'slime-workflow'}}
-            (asset_repository_path / 'asset-registry.yaml').write_text(yaml.safe_dump({'schema_version': 1, 'assets': [current_asset_record]}))
+            (asset_repository_path / 'registration-fixture.yaml').write_text(yaml.safe_dump({'schema_version': 1, 'assets': [current_asset_record]}))
             with patch.dict(os.environ, {'SLIME_ASSETS_ROOT': str(asset_repository_path)}):
                 loaded_repository_path, registered_tile_records = load_registered_tiles()
             resolved_texture_path, texture_provenance_record = resolve_registered_tile(source_relative_path, loaded_repository_path, registered_tile_records)
@@ -67,7 +67,7 @@ class MapTileAssetTests(unittest.TestCase):
             current_image_path.parent.mkdir(parents=True)
             current_image_path.write_bytes(b'before crop')
             current_asset_record = {'managementId': 'tile.sample', 'version': '1', 'path': current_relative_path, 'sha256': hashlib.sha256(b'before crop').hexdigest(), 'source': {'repository': 'slime-workflow'}}
-            current_registry_path = current_asset_root / 'asset-registry.yaml'
+            current_registry_path = current_asset_root / 'registration-fixture.yaml'
             current_registry_path.write_text(yaml.safe_dump({'schema_version': 1, 'assets': [current_asset_record]}))
             _, current_stale_records = load_registered_tiles(current_asset_root)
             current_image_path.write_bytes(b'after crop')
@@ -88,7 +88,7 @@ class MapTileAssetTests(unittest.TestCase):
             current_image_path.parent.mkdir(parents=True)
             current_image_path.write_bytes(b'retired tile')
             current_asset_record = {'managementId': 'tile.retired', 'version': '1', 'path': current_relative_path, 'sha256': hashlib.sha256(b'retired tile').hexdigest(), 'source': {'lifecycle_status': 'retired'}}
-            (current_asset_root / 'asset-registry.yaml').write_text(yaml.safe_dump({'schema_version': 1, 'assets': [current_asset_record]}))
+            (current_asset_root / 'registration-fixture.yaml').write_text(yaml.safe_dump({'schema_version': 1, 'assets': [current_asset_record]}))
             _, current_registry_records = load_registered_tiles(current_asset_root)
             validate_registered_tile_inventory(current_asset_root, current_registry_records)
             with self.assertRaisesRegex(ValueError, '폐기된 맵 타일'):
@@ -96,7 +96,7 @@ class MapTileAssetTests(unittest.TestCase):
 
     def test_duplicate_yaml_key_rejected(self):
         with TemporaryDirectory() as temporary_asset_directory:
-            Path(temporary_asset_directory, 'asset-registry.yaml').write_text('schema_version: 1\nschema_version: 1\nassets: []\n')
+            Path(temporary_asset_directory, 'registration-fixture.yaml').write_text('schema_version: 1\nschema_version: 1\nassets: []\n')
             with patch.dict(os.environ, {'SLIME_ASSETS_ROOT': temporary_asset_directory}):
                 with self.assertRaisesRegex(ValueError, '중복 키'):
                     load_registered_tiles()
@@ -112,7 +112,7 @@ class MapTileAssetTests(unittest.TestCase):
             registered_source_path.write_bytes(b'registered')
             unregistered_source_path.write_bytes(b'unregistered')
             registered_record = {'managementId': 'tile.test.registered', 'version': '1', 'path': registered_relative_path, 'sha256': hashlib.sha256(b'registered').hexdigest(), 'source': {'repository': 'slime-workflow'}}
-            (asset_repository_path / 'asset-registry.yaml').write_text(yaml.safe_dump({'schema_version': 1, 'assets': [registered_record]}))
+            (asset_repository_path / 'registration-fixture.yaml').write_text(yaml.safe_dump({'schema_version': 1, 'assets': [registered_record]}))
             with patch.dict(os.environ, {'SLIME_ASSETS_ROOT': str(asset_repository_path)}):
                 loaded_repository_path, registered_tile_records = load_registered_tiles()
                 with self.assertRaisesRegex(ValueError, '미등록 맵 타일 원본'):
@@ -132,7 +132,7 @@ class MapTileAssetTests(unittest.TestCase):
             sprite_source_path.parent.mkdir(parents=True)
             sprite_source_path.write_bytes(b'{}')
             sprite_registry_record={'managementId':'sprite.test.animation','version':'1','path':sprite_relative_path,'sha256':hashlib.sha256(b'{}').hexdigest(),'source':{'repository':'slime-frontend'}}
-            (asset_repository_path/'asset-registry.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':[sprite_registry_record]}))
+            (asset_repository_path/'registration-fixture.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':[sprite_registry_record]}))
             with patch.dict(os.environ,{'SLIME_ASSETS_ROOT':str(asset_repository_path)}):
                 resolved_sprite_path,sprite_provenance_record=resolve_registered_sprite(sprite_relative_path)
                 self.assertEqual(resolved_sprite_path,sprite_source_path)
@@ -167,3 +167,5 @@ class MapTileAssetTests(unittest.TestCase):
                     resolve_registered_sprite(current_relative_path, current_source_catalog)
                 with self.assertRaisesRegex(ValueError, '경로 오류'):
                     resolve_registered_sprite('assets/sprites/../../outside.png', current_source_catalog)
+
+from workflow.tests.registration_fixture import setUpModule

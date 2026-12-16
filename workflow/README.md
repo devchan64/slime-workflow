@@ -222,7 +222,7 @@ ASSET_LEDGER_SOURCE_ROOT=../slime-assets ASSET_LEDGER_EXPORT_FILE="$fixture_dire
 
 ### 맵 빌보드·건물 원본 크기 계약
 
-`slime-assets/assets/billboards/`와 `assets/buildings/`의 PNG 원본은 긴 변이 512px를 초과할 수 없습니다. 빌보드 카탈로그에서 `tree`로 분류된 수목은 256×256px, `vegetation` 자연물은 128×128px 원본을 사용합니다. 나머지 소품·장면 빌보드와 건물 구조물은 표시 비율을 유지하되 512px 이하로 준비합니다. 프론트엔드 `npm run check:sprite-assets`는 잠금 파일 해시뿐 아니라 PNG 실제 크기와 `asset-registry.yaml`의 `width`·`height`를 함께 대조하여 이 계약을 위반한 신규 원본을 차단합니다.
+`slime-assets/assets/billboards/`와 `assets/buildings/`의 PNG 원본은 긴 변이 512px를 초과할 수 없습니다. 빌보드 카탈로그에서 `tree`로 분류된 수목은 256×256px, `vegetation` 자연물은 128×128px 원본을 사용합니다. 나머지 소품·장면 빌보드와 건물 구조물은 표시 비율을 유지하되 512px 이하로 준비합니다. 프론트엔드 `npm run check:sprite-assets`는 잠금 파일 해시뿐 아니라 PNG 실제 크기와 에셋 등록 테이블(`content.asset_registrations`)의 `width`·`height`를 함께 대조하여 이 계약을 위반한 신규 원본을 차단합니다.
 
 전투필드의 영역·후보·지형·대칭 스폰 제작 기준은 [전투필드 생성·검수 규칙](../docs/tools/battlefield-generation.md)을 따른다.
 

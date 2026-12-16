@@ -1,4 +1,5 @@
 """맵 원본·등록부·백엔드 잠금의 일치 여부를 읽기 전용으로 확인한다."""
+from workflow.common.asset_registrations import RegistrationEdit
 import hashlib
 import json
 from pathlib import Path
@@ -12,7 +13,7 @@ def inspect_hermes_map_sources(current_asset_root, current_backend_lock):
     """파일 집합과 해시를 확인하며 DB 상태나 실행 중인 서비스는 판단하지 않는다."""
     try:
         current_asset_root = Path(current_asset_root).resolve()
-        current_registry_path = current_asset_root/'asset-registry.yaml'
+        current_registry_path = RegistrationEdit.open(current_asset_root)
         if current_registry_path.is_symlink():raise ValueError('등록부 경로 오류')
         current_registry_bytes = current_registry_path.read_bytes()
         current_asset_root, current_registry_records = load_registered_tiles(current_asset_root)

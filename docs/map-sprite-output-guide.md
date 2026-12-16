@@ -11,7 +11,7 @@
 | 채택된 건물 PNG | `slime-assets/assets/buildings/` |
 | 채택된 소품·자연물 PNG | `slime-assets/assets/billboards/` |
 | 지형 타일 | `slime-assets/assets/tiles/` |
-| ID·버전·경로·출처·SHA-256 | `slime-assets/asset-registry.yaml` |
+| ID·버전·경로·출처·SHA-256 | 소유자별 원장(`slime-assets/ledger/`) |
 | 도시 배치·크기·앵커·건물 점유 영역 | `slime-assets/assets/maps/city_layouts/` |
 | 제작 베이스라인 | 이 저장소의 `prompts/` 등 Git 추적 경로 |
 | 수동 생성 후보·프롬프트·비교 결과 | `.tmp/test/<experiment-name>/<YYYY-MM-DD_HH-mm-ss>/` |
@@ -22,7 +22,7 @@
 
 도시·필드 맵의 신규 모델링과 기존 지형·건물·소품·식생 수정에는 등록된 월드맵 썸네일을 시각 참고자료로 사용한다. 이 절은 스프라이트 생성뿐 아니라 맵 배치 작업에도 적용한다.
 
-1. `slime-assets/assets/ui/world-map/thumbnails.yaml`에서 대상 맵 ID의 썸네일을 찾고 `asset-registry.yaml`의 관리 ID·버전·경로·SHA-256과 실제 파일을 대조한다. 생성 후보나 과거 비교 시트를 등록 원본 대신 사용하지 않는다.
+1. `slime-assets/assets/ui/world-map/thumbnails.yaml`에서 대상 맵 ID의 썸네일을 찾고 에셋 등록 테이블(`content.asset_registrations`)의 관리 ID·버전·경로·SHA-256과 실제 파일을 대조한다. 생성 후보나 과거 비교 시트를 등록 원본 대신 사용하지 않는다.
 2. 256×256 정사각형 썸네일에서 대표 지형·건축 재료·주요 실루엣·색감·분위기를 확인한다. 필요한 특징만 현재 맵의 지형, 건물, 식생과 소품에 반영한다. 썸네일은 지역의 특징을 압축한 그림이므로 세부 배치·수량·축척·원근·카메라를 모델링 규격으로 해석하지 않는다.
 3. 실제 배치·통행·연결·시작점은 `slime-assets/assets/maps/`의 등록 원본과 승인된 설계를 기준으로 유지한다. 썸네일과 충돌하면 충돌 내용을 기록하고 설계 기준에 맞춘다. 썸네일에 보이는 길이나 건물을 이유로 새 연결·시설을 임의로 추가하지 않는다. 썸네일 누락·해시 불일치는 참조 미확인으로 기록하고 확인 완료로 보고하지 않는다.
 4. 제작·검수 기록에는 참조 썸네일의 관리 ID·버전·해시, 반영할 특징, 반영하지 않는 요소와 사유를 남긴다. 비공개 세계관 설명을 공개 에셋 등록부나 기술 문서에 복제하지 않는다.
@@ -145,7 +145,7 @@ Transparent background. Hand-painted fantasy game illustration, soft broad shadi
 
 1. 사용자 요청과 검수 결과로 교체할 후보를 확정한다. 이미 채택·교체가 지시된 범위라면 같은 승인을 반복 요청하지 않는다.
 2. 최종 PNG를 준비하고 `slime-assets`에 등록한다. 재생성한 외형은 새 버전으로 관리한다. 원본 크기 편집은 기존 관리도구의 저장 계약과 이력을 따른다.
-3. `asset-registry.yaml`의 경로·크기·출처·SHA-256을 실제 파일과 맞춘다. 빌보드 카탈로그가 관련되면 자연물·소품 분류와 참조도 갱신한다.
+3. 에셋 등록 테이블(`content.asset_registrations`)의 경로·크기·출처·SHA-256을 실제 파일과 맞춘다. 빌보드 카탈로그가 관련되면 자연물·소품 분류와 참조도 갱신한다.
 4. 프론트엔드의 `sprite-assets.lock.yaml` 및 에셋 목록과 실제 맵의 `textureKey`를 함께 갱신한다. 맵을 수정하면 등록부와 백엔드 `map-data.lock.yaml`도 동기화한다.
 5. 공용 렌더러에 이미지 목록이 번들링되는 변경이면 새 배포 버전을 빌드하고 검수 도구의 manifest·번들을 정식 설치 절차로 갱신한다. 생성된 번들을 직접 편집하지 않는다.
 6. 원본 존재·등록 해시·소비자 잠금·맵 스키마를 검증한다. 참조가 없는 오래된 파일 삭제는 사용자가 지시한 범위에서 수행한다. 이전 실행 기록은 현재 에셋으로 되돌리지 않는다.

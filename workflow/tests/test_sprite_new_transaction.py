@@ -62,7 +62,7 @@ class SpriteNewTransactionTests(TestCase):
             current_assets = current_root / 'slime-assets'
             current_frontend = current_root / 'slime-frontend'
             current_assets.mkdir(); current_frontend.mkdir()
-            (current_assets / 'asset-registry.yaml').write_text('schema_version: 1\nassets: []\n')
+            (current_assets / 'registration-fixture.yaml').write_text('schema_version: 1\nassets: []\n')
             (current_frontend / 'sprite-assets.lock.yaml').write_text('schema_version: 1\nrepository: slime-assets\nfiles: []\n')
             current_buffer = BytesIO(); Image.new('RGBA', (8, 1), 'red').save(current_buffer, format='PNG')
             current_payload = {'image': base64.b64encode(current_buffer.getvalue()).decode(), 'columns': 4,
@@ -73,7 +73,7 @@ class SpriteNewTransactionTests(TestCase):
                 current_result = execute_management_command('character-animation', 'sheet-register', current_request)
                 self.assertTrue((current_assets / current_result['path']).is_file())
                 self.assertFalse(list(current_assets.rglob('sheet.source.yaml')))
-                current_registry = yaml.safe_load((current_assets / 'asset-registry.yaml').read_text())
+                current_registry = yaml.safe_load((current_assets / 'registration-fixture.yaml').read_text())
                 current_locks = yaml.safe_load((current_frontend / 'sprite-assets.lock.yaml').read_text())
                 self.assertEqual(len(current_registry['assets']), 2)
                 self.assertEqual(len(current_locks['files']), 2)
@@ -86,7 +86,7 @@ class SpriteNewTransactionTests(TestCase):
                 self.assertEqual(sum(frame['durationMs'] for frame in current_animation['clips'][0]['frames']), 1333)
                 with self.assertRaisesRegex(ValueError, '등록'):
                     execute_management_command('character-animation', 'sheet-register', current_request)
-                self.assertEqual(len(yaml.safe_load((current_assets / 'asset-registry.yaml').read_text())['assets']), 2)
+                self.assertEqual(len(yaml.safe_load((current_assets / 'registration-fixture.yaml').read_text())['assets']), 2)
                 current_hurt_request = {**current_request, 'action': 'hurt'}
                 current_hurt_result = execute_management_command('character-animation', 'sheet-register', current_hurt_request)
                 current_hurt_animation = json.loads((current_assets / current_hurt_result['metadata']).read_text())
@@ -110,7 +110,7 @@ class SpriteNewTransactionTests(TestCase):
             current_root = Path(current_directory)
             current_assets = current_root / 'slime-assets'; current_assets.mkdir()
             current_frontend = current_root / 'slime-frontend'; current_frontend.mkdir()
-            current_registry = current_assets / 'asset-registry.yaml'
+            current_registry = current_assets / 'registration-fixture.yaml'
             current_lock = current_frontend / 'sprite-assets.lock.yaml'
             current_registry.write_text('schema_version: 1\nassets: []\n')
             current_lock.write_text('schema_version: 1\nrepository: slime-assets\nfiles: []\n')
@@ -142,7 +142,7 @@ class SpriteNewTransactionTests(TestCase):
             current_root = Path(current_directory)
             current_assets = current_root / 'slime-assets'; current_assets.mkdir()
             current_frontend = current_root / 'slime-frontend'; current_frontend.mkdir()
-            current_registry = current_assets / 'asset-registry.yaml'
+            current_registry = current_assets / 'registration-fixture.yaml'
             current_lock = current_frontend / 'sprite-assets.lock.yaml'
             current_registry.write_text('schema_version: 1\nassets: []\n')
             current_lock.write_text('schema_version: 1\nrepository: slime-assets\nfiles: []\n')
@@ -183,7 +183,8 @@ class SpriteNewTransactionTests(TestCase):
             current_delivery=json.loads(current_marker.with_name('sprite-ready.json').read_text())
             self.assertEqual(current_delivery['before'],hashlib.sha256(b'previous').hexdigest())
             self.assertEqual(current_delivery['after'],hashlib.sha256(b'updated').hexdigest())
-            self.assertEqual((current_root/'assets/versions'/(current_delivery['before']+'.json')).read_bytes(),b'previous')
+            self.assertEqual(current_delivery['animationText'], 'updated')
+            self.assertFalse((current_root/'assets/versions'/(current_delivery['before']+'.json')).exists())
             self.assertFalse(current_marker.exists())
 
     def test_editor_reads_and_saves_source_in_actor_ledger(self):
@@ -210,7 +211,7 @@ class SpriteNewTransactionTests(TestCase):
                 'anchor':{'x':1,'y':3}}],'clips':[{'clipId':'boxing','frames':[{'frameId':'first','durationMs':120}]}]}))
             current_asset_entries=[{'managementId':current_path.name,'version':'v1','path':current_path.relative_to(current_assets).as_posix(),
                 'sha256':hashlib.sha256(current_path.read_bytes()).hexdigest(),'source':{}} for current_path in (current_image_path,current_metadata_path)]
-            (current_assets/'asset-registry.yaml').write_text(json.dumps({'schema_version':1,'assets':current_asset_entries}))
+            (current_assets/'registration-fixture.yaml').write_text(json.dumps({'schema_version':1,'assets':current_asset_entries}))
             (current_frontend/'sprite-assets.lock.yaml').write_text(json.dumps({'files':[{'path':current_entry['path'],
                 'source_path':current_entry['path'],'sha256':current_entry['sha256']} for current_entry in current_asset_entries]}))
             current_actor_file=current_assets/'ledger/actors/player-default.yaml'
@@ -223,6 +224,10 @@ class SpriteNewTransactionTests(TestCase):
             (current_assets/'ledger/manifest.yaml').write_text(json.dumps({'schemaVersion':3,'actors':{
                 'actors/player-default.yaml':hashlib.sha256(current_actor_file.read_bytes()).hexdigest()}}))
             with patch.dict(os.environ,{'SLIME_ASSETS_ROOT':str(current_assets)}),patch.object(sprite_sheet_editor,'SPRITE_SHEET_JOB_ROOT',current_root/'jobs'):
+                projection = {current_asset_entries[1]['path']:{current_asset_entries[1]['sha256']:current_metadata_path.read_text()}}
+                mock = patch('workflow.common.actor_ledger.projected_versions', return_value=projection)
+                mock.start()
+                self.addCleanup(mock.stop)
                 current_image_entry=sprite_sheet_editor.execute_sprite_asset_command('sheet-image',{'path':current_asset_entries[0]['path']})
                 self.assertEqual(current_image_entry['runtimeDimensions']['sourceSha256'],current_source_hash)
                 current_request={'path':current_asset_entries[0]['path'],'metadataSha256':current_asset_entries[1]['sha256'],
@@ -234,3 +239,5 @@ class SpriteNewTransactionTests(TestCase):
                 self.assertEqual(current_delivery['sourceMetadata'],dict(current_source_record,gameBodyHeight=120))
                 self.assertEqual(current_delivery['beforeSource'],current_source_hash)
                 self.assertFalse(list(current_sheet_root.glob('*source.*')))
+
+from workflow.tests.registration_fixture import setUpModule

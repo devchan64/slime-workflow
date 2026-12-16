@@ -3,6 +3,12 @@
 
 from __future__ import annotations
 
+if __name__ == '__main__' and not __package__:
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from workflow.common.asset_registrations import RegistrationEdit
 import argparse
 import hashlib
 import re
@@ -80,7 +86,7 @@ def replace_sprite_lock_digest(lock_text: str, asset_relative_path: str, asset_d
 
 
 def resize_registered_sources(asset_root_path: Path, frontend_root_path: Path) -> None:
-    registry_path = asset_root_path / 'asset-registry.yaml'
+    registry_path = RegistrationEdit.open(asset_root_path)
     catalog_path = asset_root_path / 'assets/billboards/catalog.yaml'
     sprite_lock_path = frontend_root_path / 'sprite-assets.lock.yaml'
     registry_record = read_yaml_document(registry_path)

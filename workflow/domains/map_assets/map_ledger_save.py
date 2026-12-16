@@ -1,4 +1,5 @@
 """편집 요청의 DB 접수, 맵별 원장, 등록된 실행 파일까지 같은 변경인지 확인한다."""
+from workflow.common.asset_registrations import RegistrationEdit
 from hashlib import sha256
 import os
 from pathlib import Path
@@ -54,8 +55,10 @@ def save_published_map_changes(current_asset_root, current_map_id, current_datab
     if inspect_hermes_map_sources(current_asset_root, current_consumer_lock)['status'] != 'matched':
         raise ValueError('저장 전 맵 실행 파일과 등록부·잠금 불일치')
     current_expected_sources = {current_asset_root / current_source_name: (current_asset_root / current_source_name).read_bytes()
-                                for current_source_name in ['asset-registry.yaml', *(
+                                for current_source_name in [*(
                                     'assets/maps/' + current_document_path for current_document_path in current_expected_documents)]}
+    registration = RegistrationEdit.open(current_asset_root)
+    current_expected_sources[registration] = registration.read_bytes()
     current_expected_sources[current_consumer_lock] = current_consumer_lock.read_bytes()
     current_next_generation = current_expected_generation + 1
     # 접수 결과가 불명확할 때는 자동 재시도하지 않는다. 다시 쓰기 전에 requestId로 접수 기록을 확인한다.
@@ -88,7 +91,9 @@ def save_published_map_changes(current_asset_root, current_map_id, current_datab
             current_output_record = load_unique_yaml_document(current_asset_root / 'assets/maps' / current_document_path)
             if canonical_map_bytes(current_output_record) != canonical_map_bytes(current_document_value):
                 raise ValueError('저장한 맵 실행 파일의 내용 불일치')
-        if read_map_publication(current_next_generation) != current_published_hash:
+        final_ledger = read_map_ledger(current_asset_root)
+        if (final_ledger is None or final_ledger[:2] != current_updated_ledger[:2]
+                or read_map_publication(current_next_generation) != sha256(final_ledger[2]).hexdigest()):
             raise ValueError('저장 확인 중 맵 원장 변경')
     except (OSError, RuntimeError, ValueError, KeyError, TypeError) as current_sync_error:
         raise RuntimeError(f"DB 접수 후 동기화 확인 실패 ({current_database_request['requestId']}). "

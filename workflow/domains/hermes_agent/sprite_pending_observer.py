@@ -1,3 +1,4 @@
+from workflow.common.asset_registrations import RegistrationEdit
 """중단된 등록 스프라이트 저장을 변경 없이 확인한다."""
 import fcntl
 import hashlib
@@ -34,7 +35,7 @@ def load_sprite_pending_alignment(current_asset_root,current_frontend_lock):
     """등록부와 소비자 잠금의 안정적인 읽기를 검증한다."""
     import yaml
     from workflow.common.map_tile_assets import load_registered_tiles, UniqueAssetYamlLoader
-    current_registry_path=current_asset_root/'asset-registry.yaml'
+    current_registry_path=RegistrationEdit.open(current_asset_root).resolve()
     current_registry_hash=read_sprite_pending_file_hash(current_registry_path)
     current_lock_hash=read_sprite_pending_file_hash(current_frontend_lock)
     _,current_registry_records=load_registered_tiles(current_asset_root)
@@ -113,7 +114,7 @@ def inspect_hermes_sprite_pending_status():
                 if current_resolved_path in current_seen_paths:raise ValueError('중복 경로')
                 current_seen_paths.add(current_resolved_path)
                 if current_resolved_path==current_frontend_lock:current_display_path='frontend/sprite-assets.lock.yaml'
-                elif current_resolved_path.is_relative_to(current_asset_root) and (current_resolved_path==current_asset_root/'asset-registry.yaml' or current_resolved_path.is_relative_to(current_asset_root/'assets')):current_display_path=current_resolved_path.relative_to(current_asset_root).as_posix()
+                elif current_resolved_path.is_relative_to(current_asset_root) and (current_resolved_path==RegistrationEdit.open(current_asset_root).resolve() or current_resolved_path.is_relative_to(current_asset_root/'assets')):current_display_path=current_resolved_path.relative_to(current_asset_root).as_posix()
                 else:raise ValueError('대상 경로 이탈')
                 current_actual_hash=None
                 try:
@@ -134,7 +135,7 @@ def inspect_hermes_sprite_pending_status():
                 current_file_results.append({'path':current_display_path,'current':current_file_state,'backup':current_backup_state,'registry_lock':current_alignment_state})
             if current_alignment_records is not None:
                 try:
-                    if read_sprite_pending_file_hash(current_asset_root/'asset-registry.yaml')!=current_alignment_records[2] or read_sprite_pending_file_hash(current_frontend_lock)!=current_alignment_records[3]:raise ValueError('조회 중 변경')
+                    if read_sprite_pending_file_hash(RegistrationEdit.open(current_asset_root).resolve())!=current_alignment_records[2] or read_sprite_pending_file_hash(current_frontend_lock)!=current_alignment_records[3]:raise ValueError('조회 중 변경')
                 except (OSError,ValueError):
                     for current_file_result in current_file_results:
                         if current_file_result['registry_lock']!='not_applicable':current_file_result['registry_lock']='unavailable'

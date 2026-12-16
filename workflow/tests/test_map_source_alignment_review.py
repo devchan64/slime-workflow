@@ -217,7 +217,8 @@ class MapReviewSourceAlignmentTests(unittest.TestCase):
         from workflow.domains.map_assets import city_editor
         current_asset_root=Path(__file__).resolve().parents[3]/'slime-assets'
         current_source_path=current_asset_root/'assets/maps/city_layouts/stonewarm.yaml'
-        current_registry_path=current_asset_root/'asset-registry.yaml'
+        from workflow.common.asset_registrations import RegistrationEdit
+        current_registry_path=RegistrationEdit.open(current_asset_root)
         current_backend_path=current_asset_root.parent/'slime-server-private/map-data.lock.yaml'
         current_file_hashes={current_path:hashlib.sha256(current_path.read_bytes()).hexdigest() for current_path in (current_source_path,current_registry_path,current_backend_path)}
         current_document_value=yaml.safe_load(current_source_path.read_bytes())
@@ -243,7 +244,7 @@ class MapReviewSourceAlignmentTests(unittest.TestCase):
             current_source_path.write_bytes(current_source_bytes)
             current_old_hash=hashlib.sha256(current_source_bytes).hexdigest()
             current_relative_name='assets/maps/city_layouts/example.yaml'
-            current_registry_path=current_asset_root/'asset-registry.yaml'
+            current_registry_path=current_asset_root/'registration-fixture.yaml'
             current_lock_path=Path(current_directory_name)/'map-data.lock.yaml'
             current_registry_path.write_text(yaml.safe_dump({'assets':[{'path':current_relative_name,'sha256':current_old_hash}]}))
             current_lock_path.write_text(yaml.safe_dump({'files':[{'path':current_relative_name,'sha256':current_old_hash}]}))
@@ -284,7 +285,7 @@ class MapReviewSourceAlignmentTests(unittest.TestCase):
             current_backend_root=Path(current_directory_name)/'slime-server-private'
             current_asset_root.mkdir()
             current_backend_root.mkdir()
-            (current_asset_root/'asset-registry.yaml').write_bytes(b'registry')
+            (current_asset_root/'registration-fixture.yaml').write_bytes(b'registry')
             current_lock_path=current_backend_root/'map-data.lock.yaml'
             current_lock_path.write_bytes(b'before')
             def change_map_lock_during_build():
@@ -326,3 +327,5 @@ class MapReviewSourceAlignmentTests(unittest.TestCase):
             if current_region_value['object_next_offset'] is not None:
                 current_next_value=read_hermes_field_region({'map':'moss-clearing','revision':current_region_value['revision'],'offset':current_region_value['object_next_offset'],'limit':1})
                 self.assertEqual(current_next_value['revision'],current_region_value['revision'])
+
+from workflow.tests.registration_fixture import setUpModule

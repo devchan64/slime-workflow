@@ -20,7 +20,8 @@ class AssetLedgerRoundtripTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as current_directory_name:
             current_asset_root=Path(current_directory_name)/'slime-assets'
             current_asset_root.mkdir()
-            shutil.copy2(current_source_root/'asset-registry.yaml',current_asset_root/'asset-registry.yaml')
+            from workflow.common.asset_registrations import registration_bytes
+            (current_asset_root/'registration-fixture.yaml').write_bytes(registration_bytes(current_source_root))
             for current_relative_path in ('assets/maps','assets/billboards','assets/sprites/effects'):
                 shutil.copytree(current_source_root/current_relative_path,current_asset_root/current_relative_path)
             current_lock_path=current_asset_root.parent/'slime-server-private/map-data.lock.yaml'
@@ -32,7 +33,17 @@ class AssetLedgerRoundtripTests(unittest.TestCase):
             for current_building_identifier,current_building_properties in current_export_payload['buildingProperties'].items():
                 current_test_case.assertEqual(current_property_document['data'][current_building_identifier],current_building_properties)
             current_effect_catalog=load_unique_yaml_document(current_asset_root/'assets/sprites/effects/catalog.yaml')
-            current_test_case.assertEqual(current_effect_catalog['effects'],current_export_payload['effects'])
+            # 애니메이션 본문은 카탈로그가 아니라 이펙트 원장에 보관한다.
+            current_expected_effects = [{current_key: current_value for current_key, current_value in current_effect.items()
+                                         if current_key != 'animationData'} for current_effect in current_export_payload['effects']]
+            current_test_case.assertEqual(current_effect_catalog['effects'], current_expected_effects)
+            current_effect_rows = yaml.safe_load((current_source_root / 'ledger/effect_assets.yaml').read_text())['rows']
+            current_animation_records = {current_effect['animation']: current_effect['animationData']
+                                         for _, current_effect in current_effect_rows if 'animationData' in current_effect}
+            for current_effect_record in current_export_payload['effects']:
+                if 'animationData' in current_effect_record:
+                    current_test_case.assertEqual(current_effect_record['animationData'],
+                                                  current_animation_records[current_effect_record['animation']])
             current_test_case.assertIsInstance(current_first_result['consumerLocksUpdated'],bool)
             current_test_case.assertEqual(publish_content_asset_ledger(current_asset_root,current_export_payload)['updatedFiles'],0)
             current_changed_payload=copy.deepcopy(current_export_payload)
@@ -65,7 +76,7 @@ class AssetLedgerRoundtripTests(unittest.TestCase):
             current_changed_payload['generation']+=1
             publish_content_asset_ledger(current_asset_root,current_changed_payload)
             current_test_case.assertEqual((current_asset_root/current_previous_image['path']).read_bytes(),current_previous_bytes)
-            current_image_versions=[current_registry_record for current_registry_record in load_unique_yaml_document(current_asset_root/'asset-registry.yaml')['assets']
+            current_image_versions=[current_registry_record for current_registry_record in load_unique_yaml_document(current_asset_root/'registration-fixture.yaml')['assets']
                 if current_registry_record['managementId']==current_previous_image['imageId']]
             current_test_case.assertIn(current_previous_image['version'],{current_registry_record['version'] for current_registry_record in current_image_versions})
             current_test_case.assertIn(current_selected_asset['image']['version'],{current_registry_record['version'] for current_registry_record in current_image_versions})
@@ -85,7 +96,9 @@ class AssetLedgerRoundtripTests(unittest.TestCase):
                 {current_catalog_asset['texture_key'] for current_catalog_asset in load_billboard_catalog(current_asset_root)['billboards']})
             current_test_case.assertNotIn(current_retired_asset['assetId'],load_unique_yaml_document(current_asset_root/'assets/maps/sprite-display-properties.yaml')['data'])
             current_test_case.assertEqual(hashlib.sha256(current_original_image.read_bytes()).hexdigest(),current_original_hash)
-            current_registry_records=load_unique_yaml_document(current_asset_root/'asset-registry.yaml')['assets']
+            current_registry_records=load_unique_yaml_document(current_asset_root/'registration-fixture.yaml')['assets']
             current_test_case.assertEqual(next(current_registry_record for current_registry_record in current_registry_records
                 if current_registry_record['path']==current_retired_asset['image']['path'])['source']['lifecycle_status'],'retired')
             current_test_case.assertEqual(publish_content_asset_ledger(current_asset_root,current_retired_payload)['updatedFiles'],0)
+
+from workflow.tests.registration_fixture import setUpModule

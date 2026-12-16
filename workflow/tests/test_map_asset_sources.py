@@ -298,4 +298,6 @@ class WorldMapAssetContractTests(unittest.TestCase):
 
     def test_thumbnail_http_rejects_path_escape(self):
         with self.assertRaises(ValueError):
-            read_map_asset_response('/management/map-assets/thumbnails/../../../asset-registry.yaml')
+            read_map_asset_response('/management/map-assets/thumbnails/../../../registration-fixture.yaml')
+
+from workflow.tests.registration_fixture import setUpModule

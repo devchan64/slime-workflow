@@ -54,11 +54,11 @@ class MapLayoutEditorTests(unittest.TestCase):
         for current_source_path,current_document_value in zip(self.current_source_paths,self.current_map_documents):current_source_path.parent.mkdir(parents=True,exist_ok=True);current_source_path.write_text(yaml.safe_dump(current_document_value))
         (self.current_asset_root/'assets/maps/field_tiles/codes.yaml').write_text('data: {K: angular-quarry-scree, H: dirt-road}\n')
         self.current_property_path=self.current_asset_root/'assets/maps/sprite-display-properties.yaml';self.current_property_path.write_text('data: {}\n')
-        self.current_metadata_paths=[self.current_asset_root/'asset-registry.yaml',self.current_asset_root.parent/'slime-server-private/map-data.lock.yaml',self.current_asset_root/'assets/billboards/catalog.yaml']
+        self.current_metadata_paths=[self.current_asset_root/'registration-fixture.yaml',self.current_asset_root.parent/'slime-server-private/map-data.lock.yaml',self.current_asset_root/'assets/billboards/catalog.yaml']
         for current_metadata_path in self.current_metadata_paths:
             current_metadata_path.parent.mkdir(parents=True,exist_ok=True)
             current_entries=[{'path':current_source_path.relative_to(self.current_asset_root).as_posix(),'sha256':hashlib.sha256(current_source_path.read_bytes()).hexdigest()} for current_source_path in self.current_source_paths]
-            current_metadata_path.write_text(yaml.safe_dump({'assets' if current_metadata_path.name=='asset-registry.yaml' else 'files':current_entries},sort_keys=False))
+            current_metadata_path.write_text(yaml.safe_dump({'assets' if current_metadata_path.name=='registration-fixture.yaml' else 'files':current_entries},sort_keys=False))
         self.current_metadata_paths[2].write_text('schema_version: 1\nfamilies: {}\nbillboards: []\n')
         self.current_render_record={'id':'sample','startPoint':{'column':1,'row':1},'terrainCodes':{'K':'angular-quarry-scree','H':'dirt-road'},'connections':[{'direction':'east','column':2,'row':1}]}
         self.current_input_payload={'map':'sample','revision':'revision','cells':[{'column':0,'row':0,'tile':'H','height':1,'blocked':False}],'objects':[]}
@@ -362,3 +362,5 @@ class TerrainAmbientContractTest(unittest.TestCase):
         validate_terrain_ambient_tint({'ambientTint':'#607c90'})
         for current_invalid_color in [None,True,123,'red','#fff']:
             with self.assertRaises(ValueError):validate_terrain_ambient_tint({'ambientTint':current_invalid_color})
+
+from workflow.tests.registration_fixture import setUpModule

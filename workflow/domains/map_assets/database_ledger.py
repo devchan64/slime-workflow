@@ -1,4 +1,5 @@
 """개발 DB의 검증된 데이터를 에셋 저장소의 배포 원장으로 반영한다."""
+from workflow.common.asset_registrations import RegistrationEdit
 from copy import deepcopy
 import hashlib
 from workflow.domains.map_assets.display_lock import prepare_display_lock
@@ -58,7 +59,7 @@ def publish_content_asset_ledger(current_asset_root, current_payload_record, *, 
     current_asset_root=Path(current_asset_root).resolve(strict=True)
     validate_public_ledger_payload(current_payload_record)
     current_property_path=Path('assets/maps/sprite-display-properties.yaml')
-    current_registry_path=current_asset_root/'asset-registry.yaml'
+    current_registry_path=RegistrationEdit.open(current_asset_root)
     if current_registry_path.is_symlink() or not current_registry_path.resolve().is_relative_to(current_asset_root):
         raise ValueError('에셋 등록부 경로 이탈')
     current_registry_record=load_unique_yaml_document(current_registry_path)
@@ -217,8 +218,8 @@ def publish_content_asset_ledger(current_asset_root, current_payload_record, *, 
             current_staged_image=current_staging_root/current_image_path.relative_to(current_asset_root)
             current_staged_image.parent.mkdir(parents=True,exist_ok=True)
             current_staged_image.symlink_to(current_image_path)
-        (current_staging_root/'asset-registry.yaml').write_text(yaml.safe_dump(current_registry_record,allow_unicode=True,sort_keys=False))
         for current_target_path,current_file_bytes in current_pending_files.items():
+            if isinstance(current_target_path, RegistrationEdit): continue
             if current_target_path.is_relative_to(current_asset_root):
                 current_staged_target=current_staging_root/current_target_path.relative_to(current_asset_root)
                 current_staged_target.parent.mkdir(parents=True,exist_ok=True)
@@ -232,7 +233,7 @@ def publish_content_asset_ledger(current_asset_root, current_payload_record, *, 
             current_catalog_asset['family']=current_database_asset['metadata']['family']
             current_catalog_record['families'][current_catalog_asset['family']]=current_database_asset['metadata']['familyDefinition']
         write_billboard_catalog(current_staging_root,current_catalog_record)
-        write_billboard_catalog(current_staging_root,build_catalog_reference(current_staging_root))
+        write_billboard_catalog(current_staging_root,build_catalog_reference(current_staging_root,current_registry_record))
         for current_staged_path in list_billboard_catalog_paths(current_staging_root):
             current_target_path=current_asset_root/current_staged_path.relative_to(current_staging_root)
             current_original_files[current_target_path]=current_target_path.read_bytes() if current_target_path.exists() else None
@@ -258,6 +259,7 @@ def publish_content_asset_ledger(current_asset_root, current_payload_record, *, 
     current_temporary_path=None
     try:
         for current_target_path,current_file_bytes in current_pending_files.items():
+            if isinstance(current_target_path, RegistrationEdit): continue
             current_file_descriptor,current_temporary_name=tempfile.mkstemp(prefix='.ledger-',suffix='.tmp',dir=current_target_path.parent)
             current_temporary_path=Path(current_temporary_name)
             with os.fdopen(current_file_descriptor,'wb') as current_temporary_stream:
@@ -266,6 +268,8 @@ def publish_content_asset_ledger(current_asset_root, current_payload_record, *, 
             os.replace(current_temporary_path,current_target_path)
             current_temporary_path=None
             current_written_paths.append(current_target_path)
+        if current_registry_path in current_pending_files:
+            current_registry_path.write_bytes(current_pending_files[current_registry_path])
     except Exception as current_publication_error:
         if current_temporary_path is not None:current_temporary_path.unlink(missing_ok=True)
         current_rollback_errors=[]
@@ -282,6 +286,7 @@ def publish_content_asset_ledger(current_asset_root, current_payload_record, *, 
         raise
     current_output_hashes = {}
     for current_target_path, current_original_bytes in current_original_files.items():
+        if isinstance(current_target_path, RegistrationEdit): continue
         if current_target_path in current_consumer_locks:
             if current_target_path.read_bytes() != current_pending_files.get(current_target_path, current_original_bytes):
                 raise ValueError('소비자 잠금 기록 직후 변경 ' + str(current_target_path))
@@ -296,7 +301,7 @@ def publish_content_asset_ledger(current_asset_root, current_payload_record, *, 
         'changedFiles':[{'path':current_target_path.relative_to(current_asset_root).as_posix(),
             'beforeSha256':hashlib.sha256(current_original_files[current_target_path]).hexdigest() if current_original_files[current_target_path] is not None else None,
             'afterSha256':hashlib.sha256(current_file_bytes).hexdigest()}
-            for current_target_path,current_file_bytes in sorted(current_pending_files.items()) if current_target_path not in current_consumer_locks],
+            for current_target_path,current_file_bytes in sorted(current_pending_files.items()) if current_target_path not in current_consumer_locks and not isinstance(current_target_path, RegistrationEdit)],
         'consumerLocksUpdated':bool(current_map_changes)}
 
 

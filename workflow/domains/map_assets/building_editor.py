@@ -1,4 +1,5 @@
 """건물 원본 목록과 공용 앵커를 콘텐츠 API에 연결한다."""
+from workflow.common.asset_registrations import RegistrationEdit
 import math
 import re
 from pathlib import Path
@@ -112,7 +113,7 @@ def execute_building_lifecycle(current_request_payload, current_action_name):
     if not isinstance(current_request_identifier,str) or not re.fullmatch(r'[a-zA-Z0-9-]{1,128}',current_request_identifier):raise ValueError('요청 ID 오류')
     current_asset_root,current_registry_entries=load_registered_tiles()
     current_asset_root=Path(current_asset_root).resolve(strict=True)
-    current_registry_path=current_asset_root/'asset-registry.yaml'
+    current_registry_path=RegistrationEdit.open(current_asset_root)
     current_image_relative='assets/buildings/'+current_identifier+'.png'
     current_image_path=current_asset_root/current_image_relative
     if current_registry_path.is_symlink() or current_image_path.is_symlink() or not current_image_path.resolve().is_relative_to(current_asset_root/'assets/buildings'):raise ValueError('건물 원장 경로 이탈')
@@ -144,9 +145,7 @@ def execute_building_lifecycle(current_request_payload, current_action_name):
                 if current_image_path.exists() or any(entry['managementId']==current_new_entry['managementId'] for entry in current_registry_document['assets']):raise ValueError('이미 존재하는 건물 ID입니다.')
                 current_image_path.write_bytes(current_image_bytes)
                 current_registry_document['assets'].append(current_new_entry)
-                current_temporary_path=current_registry_path.with_suffix('.building-tmp')
-                current_temporary_path.write_text(yaml.safe_dump(current_registry_document,allow_unicode=True,sort_keys=False))
-                os.replace(current_temporary_path,current_registry_path)
+                current_registry_path.write_text(yaml.safe_dump(current_registry_document,allow_unicode=True,sort_keys=False))
             current_backend_payload['properties']=current_property_values
         else:
             if len(current_registry_matches)!=1:raise ValueError('건물 원장 항목을 찾을 수 없습니다.')
@@ -159,7 +158,5 @@ def execute_building_lifecycle(current_request_payload, current_action_name):
             raise
         if current_action_name=='retire':
             current_registry_matches[0].setdefault('source',{})['lifecycle_status']='retired'
-            current_temporary_path=current_registry_path.with_suffix('.building-tmp')
-            current_temporary_path.write_text(yaml.safe_dump(current_registry_document,allow_unicode=True,sort_keys=False))
-            os.replace(current_temporary_path,current_registry_path)
+            current_registry_path.write_text(yaml.safe_dump(current_registry_document,allow_unicode=True,sort_keys=False))
         return current_result

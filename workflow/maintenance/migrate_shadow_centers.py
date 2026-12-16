@@ -1,4 +1,10 @@
 """그림자 이동을 점유 중심 v2로 변환한다. 재실행은 이미 변환한 값을 유지한다."""
+if __name__ == '__main__' and not __package__:
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from workflow.common.asset_registrations import RegistrationEdit
 from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog, list_billboard_catalog_paths, write_billboard_catalog, prepare_billboard_catalog_files
 import argparse
 import copy
@@ -29,7 +35,7 @@ def migrate_shadow_property_values(current_property_values):
 
 def execute_shadow_center_migration(current_asset_root,current_backup_root,current_apply_changes=False,current_migration_function=migrate_shadow_property_values):
     current_properties_path=current_asset_root/'assets/maps/sprite-display-properties.yaml'
-    current_registry_path=current_asset_root/'asset-registry.yaml'
+    current_registry_path=RegistrationEdit.open(current_asset_root)
     current_catalog_path=current_asset_root/'assets/billboards/catalog.yaml'
     current_backend_path=current_asset_root.parent/'slime-server-private/map-data.lock.yaml'
     current_source_bytes={current_path:current_path.read_bytes() for current_path in [current_properties_path,current_registry_path,current_catalog_path,current_backend_path]}

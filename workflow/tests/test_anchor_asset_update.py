@@ -26,7 +26,7 @@ class RegisteredAnchorSaveTests(unittest.TestCase):
             current_asset_records=[]
             for current_index_value,current_file_path in enumerate((current_image_path,current_metadata_path)):
                 current_asset_records.append({'managementId':str(current_index_value),'version':'v1','path':str(current_file_path.relative_to(current_asset_root)),'sha256':hashlib.sha256(current_file_path.read_bytes()).hexdigest(),'source':{}})
-            current_registry_path=current_asset_root/'asset-registry.yaml'
+            current_registry_path=current_asset_root/'registration-fixture.yaml'
             current_registry_path.write_text(yaml.safe_dump({'schema_version':1,'assets':current_asset_records}))
             current_lock_path=current_frontend_root/'sprite-assets.lock.yaml'
             current_lock_path.write_text(yaml.safe_dump({'files':[{'source_path':current_asset_record['path'],'sha256':current_asset_record['sha256']} for current_asset_record in current_asset_records]}))
@@ -51,3 +51,5 @@ class RegisteredAnchorSaveTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'원본 시트'):
                     anchor_history.execute_anchor_history_command('anchor-save',{'document':current_document_record,'apply_registered':True})
                 self.assertEqual(current_metadata_path.read_bytes(),current_saved_bytes)
+
+from workflow.tests.registration_fixture import setUpModule

@@ -1,4 +1,5 @@
 """야외 맵의 타일·고도·빌보드 초안 검증과 원본 저장."""
+from workflow.common.asset_registrations import RegistrationEdit, physical_files
 from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog, list_billboard_catalog_paths, write_billboard_catalog, prepare_billboard_catalog_files
 import copy
 import fcntl
@@ -296,21 +297,24 @@ def save_locked_map_editor_changes(current_request_payload):
                                     'documents': current_document_changes}
         current_save_result = save_published_map_changes(current_asset_root, current_request_payload['map'], current_database_request)
         return {**current_save_result, 'reachable': current_preview_result['reachable']}
-    current_metadata_paths=[current_asset_root/'asset-registry.yaml',current_asset_root.parent/'slime-server-private/map-data.lock.yaml',current_asset_root/'assets/billboards/catalog.yaml']
+    current_metadata_paths=[RegistrationEdit.open(current_asset_root),current_asset_root.parent/'slime-server-private/map-data.lock.yaml',current_asset_root/'assets/billboards/catalog.yaml']
     current_metadata_paths.extend(list_billboard_catalog_paths(current_asset_root)[1:])
     for current_metadata_path in current_metadata_paths:current_source_bytes[current_metadata_path]=current_metadata_path.read_bytes()
     current_pending_files=prepare_registered_map_update_files(current_asset_root,current_source_paths,current_documents,current_source_bytes,current_metadata_paths[:2])
     current_backup_root=MAP_EDITOR_STORAGE_ROOT/(current_preview_token+'-backup');current_backup_root.mkdir(exist_ok=True)
-    for current_file_index,(current_source_path,current_source_content) in enumerate(current_source_bytes.items()):(current_backup_root/str(current_file_index)).write_bytes(current_source_content)
-    (current_backup_root/'paths.json').write_text(json.dumps([str(current_source_path) for current_source_path in current_source_bytes]))
+    for current_file_index,(current_source_path,current_source_content) in enumerate(physical_files(current_source_bytes).items()):(current_backup_root/str(current_file_index)).write_bytes(current_source_content)
+    (current_backup_root/'paths.json').write_text(json.dumps([str(current_source_path) for current_source_path in physical_files(current_source_bytes)]))
     for current_source_path,current_source_content in current_source_bytes.items():
         if current_source_path.read_bytes()!=current_source_content:raise ValueError('저장 직전에 원본이 변경되었습니다. 초안은 유지됩니다.')
     from workflow.common.generation_records import write_record_atomically
-    write_record_atomically(current_pending_marker,{'version':2,'map':current_request_payload['map'],'backup':current_preview_token+'-backup','before_sha256':[hashlib.sha256(current_source_content).hexdigest() for current_source_content in current_source_bytes.values()],'after_sha256':[hashlib.sha256(current_pending_files[current_source_path]).hexdigest() if current_source_path in current_pending_files else None for current_source_path in current_source_bytes]})
+    write_record_atomically(current_pending_marker,{'version':2,'map':current_request_payload['map'],'backup':current_preview_token+'-backup','before_sha256':[hashlib.sha256(current_source_content).hexdigest() for current_source_content in physical_files(current_source_bytes).values()],'after_sha256':[hashlib.sha256(current_pending_files[current_source_path]).hexdigest() if current_source_path in current_pending_files else None for current_source_path in physical_files(current_source_bytes)]})
     try:
         for current_source_path,current_output_bytes in current_pending_files.items():
             if current_source_path.read_bytes()!=current_source_bytes[current_source_path]:
                 raise ValueError('저장 중 원본이 변경되었습니다. 변경 파일과 백업을 확인하세요.')
+            if isinstance(current_source_path, RegistrationEdit):
+                current_source_path.write_bytes(current_output_bytes)
+                continue
             current_temporary_descriptor,current_temporary_name=tempfile.mkstemp(prefix='.'+current_source_path.name+'.map-',dir=current_source_path.parent)
             current_temporary_path=Path(current_temporary_name)
             try:

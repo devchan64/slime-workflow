@@ -62,7 +62,7 @@ class CityEditorTests(unittest.TestCase):
         current_source_path=current_asset_root/'assets/maps/city_layouts/stonewarm.yaml'
         current_source_path.parent.mkdir(parents=True)
         current_source_path.write_text(yaml.safe_dump(self.document,allow_unicode=True,sort_keys=False))
-        current_registry_path=current_asset_root/'asset-registry.yaml'
+        current_registry_path=current_asset_root/'registration-fixture.yaml'
         current_backend_path=Path(self.temporary.name)/'slime-server-private/map-data.lock.yaml'
         current_backend_path.parent.mkdir(parents=True)
         current_source_hash=hashlib.sha256(current_source_path.read_bytes()).hexdigest()
@@ -134,3 +134,5 @@ class CityEditorTests(unittest.TestCase):
         self.assertFalse(self.saved)
 
 if __name__ == '__main__':unittest.main()
+
+from workflow.tests.registration_fixture import setUpModule

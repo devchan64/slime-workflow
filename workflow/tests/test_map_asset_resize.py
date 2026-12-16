@@ -38,7 +38,7 @@ class MapAssetResizeTests(unittest.TestCase):
             Image.new('RGBA',(512,256),(50,100,150,128)).save(current_image_path)
             current_source_hash=hashlib.sha256(current_image_path.read_bytes()).hexdigest()
             current_source_record={'managementId':'sample','version':'v1','path':'assets/billboards/sample.png','sha256':current_source_hash,'width':512,'height':256,'source':{}}
-            (current_asset_root/'asset-registry.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':[current_source_record]},sort_keys=False))
+            (current_asset_root/'registration-fixture.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':[current_source_record]},sort_keys=False))
             for current_lock_name in ('map-assets.lock.yaml','sprite-assets.lock.yaml'):
                 (current_frontend_root/current_lock_name).write_text(yaml.safe_dump({'schema_version':1,'repository':'slime-assets','files':[{'path':'assets/test/a.png','source_path':current_source_record['path'],'sha256':current_source_hash},{'path':'assets/test/b.png','source_path':current_source_record['path'],'sha256':current_source_hash},{'path':'assets/test/other.png','source_path':'assets/billboards/other.png','sha256':current_source_hash}]},sort_keys=False))
             with patch.dict(os.environ,{'SLIME_ASSETS_ROOT':str(current_asset_root),'SLIME_FRONTEND_ROOT':str(current_frontend_root)}),patch('workflow.domains.map_assets.resize.RESIZE_STORAGE_DIRECTORY',current_temp_root/'history'):
@@ -51,10 +51,12 @@ class MapAssetResizeTests(unittest.TestCase):
                 self.assertIn(current_result_record['sha256'],(current_frontend_root/'sprite-assets.lock.yaml').read_text())
                 current_lock_entries=yaml.safe_load((current_frontend_root/'sprite-assets.lock.yaml').read_text())['files']
                 self.assertEqual([item['sha256'] for item in current_lock_entries],[current_result_record['sha256'],current_result_record['sha256'],current_source_hash])
-                self.assertEqual(yaml.safe_load((current_asset_root/'asset-registry.yaml').read_text())['assets'][0]['width'],128)
+                self.assertEqual(yaml.safe_load((current_asset_root/'registration-fixture.yaml').read_text())['assets'][0]['width'],128)
                 with self.assertRaisesRegex(ValueError,'原本|원본이 변경'):
                     resize_registered_image(current_request_payload)
                 with self.assertRaisesRegex(ValueError,'확대'):
                     resize_registered_image({**current_request_payload,'sha256':current_result_record['sha256'],'size':512})
                 with self.assertRaises(ValueError):
                     resize_registered_image({**current_request_payload,'path':'assets/billboards/../../secret.png'})
+
+from workflow.tests.registration_fixture import setUpModule

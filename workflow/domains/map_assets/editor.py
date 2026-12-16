@@ -1,4 +1,5 @@
 """공용 빌보드 목록·일괄 속성 검증·저장. 기존 이미지 변경 잠금을 공유한다."""
+from workflow.common.asset_registrations import RegistrationEdit, physical_files
 from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog, list_billboard_catalog_paths, write_billboard_catalog, prepare_billboard_catalog_files
 from workflow.common.sprite_display_properties import normalize_sprite_property_precision
 import hashlib
@@ -20,7 +21,7 @@ def read_editor_snapshot(current_asset_root=None,current_category_name=None):
         from workflow.common.map_tile_assets import load_registered_tiles
         current_asset_root = load_registered_tiles()[0]
     current_asset_root = Path(current_asset_root)
-    current_source_paths = [current_asset_root/'assets/maps/sprite-display-properties.yaml',current_asset_root/'asset-registry.yaml',current_asset_root/'assets/billboards/catalog.yaml',current_asset_root.parent/'slime-server-private/map-data.lock.yaml']
+    current_source_paths = [current_asset_root/'assets/maps/sprite-display-properties.yaml',RegistrationEdit.open(current_asset_root),current_asset_root/'assets/billboards/catalog.yaml',current_asset_root.parent/'slime-server-private/map-data.lock.yaml']
     current_source_paths.extend(list_billboard_catalog_paths(current_asset_root)[1:])
     current_source_bytes = {current_source_path:current_source_path.read_bytes() for current_source_path in current_source_paths}
     current_revision_hash = hashlib.sha256(b''.join(hashlib.sha256(current_content_bytes).digest() for current_content_bytes in current_source_bytes.values())).hexdigest()
@@ -145,12 +146,15 @@ def save_editor_changes(current_request_payload,current_asset_root=None):
     if current_frontend_lock is not None:
         current_source_paths.append(current_frontend_lock)
     current_backup_directory=EDITOR_STORAGE_DIRECTORY/(current_preview_token+'-backup');current_backup_directory.mkdir(exist_ok=True)
-    for current_file_index,(current_file_path,current_file_bytes) in enumerate(current_source_bytes.items()):(current_backup_directory/str(current_file_index)).write_bytes(current_file_bytes)
-    (current_backup_directory/'paths.json').write_text(json.dumps([str(current_file_path) for current_file_path in current_source_paths]))
+    for current_file_index,(current_file_path,current_file_bytes) in enumerate(physical_files(current_source_bytes).items()):(current_backup_directory/str(current_file_index)).write_bytes(current_file_bytes)
+    (current_backup_directory/'paths.json').write_text(json.dumps([str(current_file_path) for current_file_path in physical_files(current_source_bytes)]))
     for current_file_path,current_file_bytes in current_source_bytes.items():
         if current_file_path.read_bytes()!=current_file_bytes:raise ValueError('저장 직전에 원본이 변경되었습니다. 다시 검증하세요.')
     try:
         for current_file_path,current_file_bytes in current_pending_files.items():
+            if isinstance(current_file_path, RegistrationEdit):
+                current_file_path.write_bytes(current_file_bytes)
+                continue
             current_temporary_path=current_file_path.with_name(current_file_path.name+'.editor-tmp');current_temporary_path.write_bytes(current_file_bytes);os.replace(current_temporary_path,current_file_path)
         current_synced_catalog=build_catalog_reference(current_asset_root)
         write_billboard_catalog(current_asset_root,current_synced_catalog)

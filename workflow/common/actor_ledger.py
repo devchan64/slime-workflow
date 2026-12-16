@@ -1,4 +1,5 @@
 """캐릭터 원장의 버전별 출처와 이미지 참조를 함께 확인한다."""
+from workflow.common.asset_registrations import RegistrationEdit
 from functools import lru_cache
 from hashlib import sha256
 import json
@@ -77,6 +78,8 @@ def registered_hashes(root, registry_digest):
 
 
 def read_asset_bytes(path, expected=None):
+    if isinstance(path, RegistrationEdit):
+        return path.read_bytes()
     path = Path(path)
     if not path.name.endswith('.animation.json'):
         return path.read_bytes()
@@ -86,7 +89,7 @@ def read_asset_bytes(path, expected=None):
     root = assets.parent.resolve()
     key = path.resolve().relative_to(root).as_posix()
     if expected is None:
-        registry = root / 'asset-registry.yaml'
+        registry = root / 'ledger/manifest.yaml'
         expected = registered_hashes(root, sha256(registry.read_bytes()).digest())[key]
     generation = sha256((root / 'ledger/manifest.yaml').read_bytes()).digest()
     raw = projected_versions(root, generation).get(key, {}).get(expected)

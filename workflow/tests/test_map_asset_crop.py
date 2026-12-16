@@ -57,7 +57,7 @@ class MapAssetCropTests(unittest.TestCase):
         current_property_path.write_text(yaml.safe_dump({'data': {'sample': self.current_property_values}}))
         current_property_hash = hashlib.sha256(current_property_path.read_bytes()).hexdigest()
         current_image_hash = hashlib.sha256(self.current_image_path.read_bytes()).hexdigest()
-        (self.current_asset_root / 'asset-registry.yaml').write_text(yaml.safe_dump({'assets': [{'path': 'assets/billboards/sample.png', 'sha256': current_image_hash}, {'path': 'assets/maps/sprite-display-properties.yaml', 'sha256': current_property_hash}]}))
+        (self.current_asset_root / 'registration-fixture.yaml').write_text(yaml.safe_dump({'assets': [{'path': 'assets/billboards/sample.png', 'sha256': current_image_hash}, {'path': 'assets/maps/sprite-display-properties.yaml', 'sha256': current_property_hash}]}))
         self.current_catalog_record = {'billboards': [{'texture_key': 'sample', 'source_file': {'path': 'assets/billboards/sample.png'}}]}
         (self.current_image_path.parent / 'catalog.yaml').write_text(yaml.safe_dump(self.current_catalog_record))
         current_backend_path = self.current_asset_root.parent / 'slime-server-private/map-data.lock.yaml'
@@ -149,3 +149,5 @@ class MapAssetCropTests(unittest.TestCase):
         Image.new('RGBA', (100, 120), (80, 90, 100, 5)).save(self.current_image_path)
         with self.assertRaisesRegex(ValueError, '알파값 6 이상'):
             crop.preview_billboard_crop(self.current_request_payload)
+
+from workflow.tests.registration_fixture import setUpModule

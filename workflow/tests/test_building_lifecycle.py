@@ -16,7 +16,7 @@ class BuildingLifecycleTests(unittest.TestCase):
         self.addCleanup(self.current_temporary.cleanup)
         self.current_root=Path(self.current_temporary.name)
         (self.current_root/'assets/buildings').mkdir(parents=True)
-        (self.current_root/'asset-registry.yaml').write_text('assets: []\n')
+        (self.current_root/'registration-fixture.yaml').write_text('assets: []\n')
         current_image=Image.new('RGBA',(8,8),(0,0,0,0));current_image.putpixel((4,4),(1,2,3,255))
         current_stream=io.BytesIO();current_image.save(current_stream,format='PNG')
         self.current_encoded=base64.b64encode(current_stream.getvalue()).decode()
@@ -31,12 +31,12 @@ class BuildingLifecycleTests(unittest.TestCase):
             execute_building_lifecycle(self.current_request,'register')
             current_image=self.current_root/'assets/buildings/town-test-house-v1.png'
             self.assertTrue(current_image.exists())
-            current_registry=yaml.safe_load((self.current_root/'asset-registry.yaml').read_text())
+            current_registry=yaml.safe_load((self.current_root/'registration-fixture.yaml').read_text())
             self.assertEqual(current_registry['assets'][0]['path'],'assets/buildings/town-test-house-v1.png')
             self.assertEqual(current_registry['assets'][0]['managementId'],'image.scenery.town-test-house-v1')
             execute_building_lifecycle({'texture':'town-test-house-v1','generation':2,'requestId':'test-retire'},'retire')
             self.assertTrue(current_image.exists())
-            current_registry=yaml.safe_load((self.current_root/'asset-registry.yaml').read_text())
+            current_registry=yaml.safe_load((self.current_root/'registration-fixture.yaml').read_text())
             self.assertEqual(current_registry['assets'][0]['source']['lifecycle_status'],'retired')
             self.assertEqual(current_remote.call_count,4)
 
@@ -50,7 +50,7 @@ class BuildingLifecycleTests(unittest.TestCase):
     def test_backend_rejects_delete_without_touching_registry(self):
         with patch('workflow.domains.map_assets.building_editor.load_registered_tiles',return_value=(self.current_root,{})),patch('workflow.domains.map_assets.building_editor.execute_content_api_request',side_effect=lambda method,route,*args: {'register':True,'retire':True} if method=='GET' else {'saved':True}):
             execute_building_lifecycle(self.current_request,'register')
-        current_registry_path=self.current_root/'asset-registry.yaml'
+        current_registry_path=self.current_root/'registration-fixture.yaml'
         current_registry_before=current_registry_path.read_bytes()
         with patch('workflow.domains.map_assets.building_editor.load_registered_tiles',return_value=(self.current_root,{})),patch('workflow.domains.map_assets.building_editor.execute_content_api_request',side_effect=lambda method,route,*args: {'register':True,'retire':True} if method=='GET' else (_ for _ in ()).throw(ValueError('사용 중'))):
             with self.assertRaisesRegex(ValueError,'사용 중'):
@@ -58,7 +58,7 @@ class BuildingLifecycleTests(unittest.TestCase):
         self.assertEqual(current_registry_path.read_bytes(),current_registry_before)
 
     def test_missing_or_unsupported_api_does_not_modify_image_or_registry(self):
-        current_registry_path=self.current_root/'asset-registry.yaml'
+        current_registry_path=self.current_root/'registration-fixture.yaml'
         current_registry_before=current_registry_path.read_bytes()
         for current_response_value in (ValueError('404'),{'register':False,'retire':False},{'register':1}):
             with self.subTest(response=current_response_value), patch('workflow.domains.map_assets.building_editor.load_registered_tiles',return_value=(self.current_root,{})), patch('workflow.domains.map_assets.building_editor.execute_content_api_request',side_effect=current_response_value if isinstance(current_response_value,Exception) else None,return_value=current_response_value) as current_remote:
@@ -68,3 +68,5 @@ class BuildingLifecycleTests(unittest.TestCase):
                 self.assertFalse(list((self.current_root/'assets/buildings').iterdir()))
                 self.assertEqual(current_remote.call_count,1)
                 self.assertEqual(current_remote.call_args.args[0],'GET')
+
+from workflow.tests.registration_fixture import setUpModule

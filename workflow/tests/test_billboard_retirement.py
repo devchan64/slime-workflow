@@ -24,7 +24,7 @@ class BillboardRetirementTests(unittest.TestCase):
         current_records=[]
         for current_relative_name in ['assets/maps/sprite-display-properties.yaml','assets/maps/field_tiles/sample.yaml','assets/billboards/sample.png']:
             current_records.append({'path':current_relative_name,'sha256':hashlib.sha256((self.current_asset_root/current_relative_name).read_bytes()).hexdigest(),'source':{}})
-        self.write_test_document('asset-registry.yaml',{'assets':current_records})
+        self.write_test_document('registration-fixture.yaml',{'assets':current_records})
         self.write_test_document('../slime-server-private/map-data.lock.yaml',{'files':current_records[:2]})
         self.write_test_document('../slime-frontend/sprite-assets.lock.yaml', {
             'schema_version': 1, 'repository': 'slime-assets', 'files': [current_records[2], {
@@ -53,7 +53,7 @@ class BillboardRetirementTests(unittest.TestCase):
         self.assertFalse(self.current_image_path.exists())
         self.assertFalse(current_preview_result['original_preserved'])
         self.assertFalse((self.current_asset_root/'assets/retired').exists())
-        registry=yaml.safe_load((self.current_asset_root/'asset-registry.yaml').read_text())
+        registry=yaml.safe_load((self.current_asset_root/'registration-fixture.yaml').read_text())
         self.assertEqual({record['path'] for record in registry['assets']},
                          {'assets/maps/sprite-display-properties.yaml','assets/maps/field_tiles/sample.yaml'})
         self.assertEqual(yaml.safe_load((self.current_asset_root/'assets/maps/field_tiles/sample.yaml').read_text())['data']['objects'],[])
@@ -71,3 +71,5 @@ class BillboardRetirementTests(unittest.TestCase):
         current_consumer_path.write_text(current_consumer_path.read_text()+'\n')
         with self.assertRaisesRegex(ValueError,'원본이 변경'):retirement.execute_billboard_retirement({**self.current_request_payload,'token':current_preview_result['token']},self.current_asset_root)
         self.assertTrue(self.current_image_path.exists())
+
+from workflow.tests.registration_fixture import setUpModule

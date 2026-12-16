@@ -11,7 +11,7 @@ from workflow.domains.map_assets.source_consistency import inspect_hermes_map_so
 class HermesMapSourceObserverTests(unittest.TestCase):
     def test_map_source_observation_rejects_concurrent_metadata_changes(self):
         from unittest.mock import patch
-        for current_changed_name in ('asset-registry.yaml','map-data.lock.yaml'):
+        for current_changed_name in ('registration-fixture.yaml','map-data.lock.yaml'):
             with self.subTest(current_changed_name=current_changed_name),TemporaryDirectory() as current_directory_name:
                 current_root=Path(current_directory_name)
                 current_map_path=current_root/'assets/maps/example.yaml'
@@ -20,7 +20,7 @@ class HermesMapSourceObserverTests(unittest.TestCase):
                 current_hash_value=hashlib.sha256(current_map_path.read_bytes()).hexdigest()
                 current_relative_name='assets/maps/example.yaml'
                 current_registry_record={'schema_version':1,'assets':[{'managementId':'map-example','version':'1','path':current_relative_name,'sha256':current_hash_value,'source':{}}]}
-                (current_root/'asset-registry.yaml').write_text(yaml.safe_dump(current_registry_record))
+                (current_root/'registration-fixture.yaml').write_text(yaml.safe_dump(current_registry_record))
                 current_lock_path=current_root/'map-data.lock.yaml'
                 current_lock_path.write_text(yaml.safe_dump({'schema_version':1,'repository':'slime-assets','files':[{'path':current_relative_name,'sha256':current_hash_value}]}))
                 current_original_read=Path.read_bytes
@@ -29,7 +29,7 @@ class HermesMapSourceObserverTests(unittest.TestCase):
                     current_read_bytes=current_original_read(current_read_path)
                     if current_read_path.name==current_changed_name:
                         current_read_counts.append(1)
-                        if len(current_read_counts)==(2 if current_changed_name=='asset-registry.yaml' else 1):
+                        if len(current_read_counts)==(2 if current_changed_name=='registration-fixture.yaml' else 1):
                             current_read_path.write_bytes(current_read_bytes+b'\n# changed\n')
                     return current_read_bytes
                 with patch.object(Path,'read_bytes',mutate_metadata_after_read):
@@ -45,7 +45,7 @@ class HermesMapSourceObserverTests(unittest.TestCase):
             current_source_path.write_text(yaml.safe_dump(current_document_record))
             current_hash_value=hashlib.sha256(current_source_path.read_bytes()).hexdigest()
             current_relative_path='assets/maps/city_layouts/example.yaml'
-            (current_asset_root/'asset-registry.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':[{'managementId':'config.city-layouts.example','version':'1','path':current_relative_path,'sha256':current_hash_value,'source':{}}]}))
+            (current_asset_root/'registration-fixture.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':[{'managementId':'config.city-layouts.example','version':'1','path':current_relative_path,'sha256':current_hash_value,'source':{}}]}))
             current_lock_path=current_asset_root/'map-data.lock.yaml'
             current_lock_path.write_text(yaml.safe_dump({'schema_version':1,'repository':'slime-assets','files':[{'path':current_relative_path,'sha256':current_hash_value}]}))
             self.assertEqual(inspect_city_source_alignment(current_asset_root,current_lock_path,'example',current_document_record)['status'],'matched')
@@ -79,7 +79,7 @@ class HermesMapSourceObserverTests(unittest.TestCase):
                 current_file.parent.mkdir(parents=True,exist_ok=True)
                 current_file.write_text(yaml.safe_dump({'data':current_data}))
                 current_entries.append({'managementId':'field-example-'+str(current_index),'version':'1','path':current_path,'sha256':hashlib.sha256(current_file.read_bytes()).hexdigest(),'source':{}})
-            (current_root/'asset-registry.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':current_entries}))
+            (current_root/'registration-fixture.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':current_entries}))
             current_lock=current_root/'map-data.lock.yaml'
             current_lock.write_text(yaml.safe_dump({'schema_version':1,'repository':'slime-assets','files':[{'path':item['path'],'sha256':item['sha256']} for item in current_entries]}))
             current_test_case.assertEqual(inspect_field_source_alignment(current_root,current_lock,'example',*current_values)['status'],'matched')
@@ -96,7 +96,7 @@ class HermesMapSourceObserverTests(unittest.TestCase):
             current_hash = hashlib.sha256(current_map_path.read_bytes()).hexdigest()
             current_relative = 'assets/maps/city_layouts/example.yaml'
             current_registry = {'schema_version':1,'assets':[{'managementId':'map-example','version':'1','path':current_relative,'sha256':current_hash,'source':{}}]}
-            (current_root / 'asset-registry.yaml').write_text(yaml.safe_dump(current_registry))
+            (current_root / 'registration-fixture.yaml').write_text(yaml.safe_dump(current_registry))
             current_lock = current_root / 'map-data.lock.yaml'
             current_lock.write_text(yaml.safe_dump({'schema_version':1,'repository':'slime-assets','files':[{'path':current_relative,'sha256':current_hash}]}))
             self.assertEqual(inspect_hermes_map_sources(current_root,current_lock)['status'],'matched')
@@ -113,10 +113,10 @@ class HermesMapSourceObserverTests(unittest.TestCase):
                 self.assertEqual(inspect_hermes_map_sources(current_root,current_lock)['status'],'unavailable')
             current_map_path.write_text('data: {}\n')
             current_registry['schema_version']=True
-            (current_root/'asset-registry.yaml').write_text(yaml.safe_dump(current_registry))
+            (current_root/'registration-fixture.yaml').write_text(yaml.safe_dump(current_registry))
             self.assertEqual(inspect_hermes_map_sources(current_root,current_lock)['status'],'unavailable')
             current_registry['schema_version']=1
-            (current_root/'asset-registry.yaml').write_text(yaml.safe_dump(current_registry))
+            (current_root/'registration-fixture.yaml').write_text(yaml.safe_dump(current_registry))
             current_map_path.write_text('data: {changed: true}\n')
             current_result = inspect_hermes_map_sources(current_root,current_lock)
             self.assertEqual((current_result['status'],current_result['mismatched_files']),('mismatch',1))
@@ -124,3 +124,5 @@ class HermesMapSourceObserverTests(unittest.TestCase):
             self.assertFalse(current_result['paths_truncated'])
             current_lock.write_text('schema_version: 1\nschema_version: 1\n')
             self.assertEqual(inspect_hermes_map_sources(current_root,current_lock)['status'],'unavailable')
+
+from workflow.tests.registration_fixture import setUpModule

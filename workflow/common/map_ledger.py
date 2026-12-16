@@ -66,6 +66,7 @@ def read_map_ledger(current_asset_root):
                 raise ValueError('조우 원장 필드 오류')
             current_encounter_records[current_file_path.stem] = current_file_record
             continue
+        current_file_record.pop('registrations', None)
         for current_document_path, current_document_value in current_file_record.items():
             if (current_document_path in current_loaded_documents or not isinstance(current_document_value, dict)
                     or set(current_document_value) != {'managementId', 'revision', 'data'}

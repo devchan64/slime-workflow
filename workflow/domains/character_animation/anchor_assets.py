@@ -1,4 +1,5 @@
 """등록 애니메이션의 앵커와 소비 해시를 함께 갱신한다."""
+from workflow.common.asset_registrations import RegistrationEdit, physical_files
 from pathlib import Path
 from workflow.common.actor_ledger import read_asset_bytes, encode_animation_record
 from hashlib import sha256
@@ -44,7 +45,7 @@ def apply_registered_anchor_document(current_document_record, current_history_di
         current_next_version='anchor-'+current_history_directory.name
         current_metadata_record['version']=current_next_version
         current_metadata_bytes=((json.dumps(current_metadata_record,ensure_ascii=False,indent=2)+'\n').encode() if 'effects' in current_metadata_path.parts else encode_animation_record(current_metadata_record))
-        current_registry_path=current_asset_root/'asset-registry.yaml'
+        current_registry_path=RegistrationEdit.open(current_asset_root)
         current_registry_document=yaml.load(current_registry_path.read_text(),Loader=UniqueAssetYamlLoader)
         current_metadata_digest=sha256(current_metadata_bytes).hexdigest()
         for current_registry_record in current_registry_document['assets']:
@@ -57,8 +58,8 @@ def apply_registered_anchor_document(current_document_record, current_history_di
         current_previous_files={current_file_path:read_asset_bytes(current_file_path) for current_file_path in current_pending_files}
         current_backup_directory=current_history_directory/'before'
         current_backup_directory.mkdir()
-        (current_backup_directory/'paths.json').write_text(json.dumps([str(current_file_path) for current_file_path in current_previous_files]))
-        for current_file_index,current_file_bytes in enumerate(current_previous_files.values()):(current_backup_directory/str(current_file_index)).write_bytes(current_file_bytes)
+        (current_backup_directory/'paths.json').write_text(json.dumps([str(current_file_path) for current_file_path in current_previous_files if not isinstance(current_file_path, RegistrationEdit)]))
+        for current_file_index,current_file_bytes in enumerate(physical_files(current_previous_files).values()):(current_backup_directory/str(current_file_index)).write_bytes(current_file_bytes)
         from workflow.common.actor_ledger import read_actor_source
         source = read_actor_source(current_metadata_path)
         delivery = {'sourceMetadata':source[0],'beforeSource':source[1]} if source else None

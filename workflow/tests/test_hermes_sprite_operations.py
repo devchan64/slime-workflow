@@ -46,7 +46,7 @@ class HermesSpriteOperationsTests(unittest.TestCase):
         self.current_animation_record={'animationId':'character.test','version':'v1','sheet':{'width':8,'height':4},'frames':[{'frameId':'idle.0','rect':{'x':0,'y':0,'width':4,'height':4},'anchor':{'x':1,'y':3}},{'frameId':'idle.1','rect':{'x':4,'y':0,'width':4,'height':4},'anchor':{'x':1,'y':3}}],'clips':[{'clipId':'idle','loop':True,'nextClipId':None,'frames':[{'frameId':'idle.0','durationMs':167},{'frameId':'idle.1','durationMs':166}]}]}
         self.current_metadata_path.write_text(json.dumps(self.current_animation_record))
         current_records=[{'managementId':current_file_path.name,'version':'v1','path':current_file_path.relative_to(self.current_asset_root).as_posix(),'sha256':hashlib.sha256(current_file_path.read_bytes()).hexdigest(),'source':{}} for current_file_path in (self.current_image_path,self.current_metadata_path)]
-        (self.current_asset_root/'asset-registry.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':current_records}))
+        (self.current_asset_root/'registration-fixture.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':current_records}))
         (self.current_frontend_root/'sprite-assets.lock.yaml').write_text(yaml.safe_dump({'files':[{'path':current_record['path'],'source_path':current_record['path'],'sha256':current_record['sha256']} for current_record in current_records]}))
         self.current_path_value=current_records[0]['path']
         current_image_hash=current_records[0]['sha256'];current_metadata_hash=current_records[1]['sha256']
@@ -67,7 +67,7 @@ class HermesSpriteOperationsTests(unittest.TestCase):
     def test_registered_sprite_update_restores_originals_on_metadata_replace_error(self):
         import os
         current_update_payload,_=sprite_operations.prepare_hermes_sprite_anchor_edit(self.current_draft_record)
-        current_paths_value=(self.current_image_path,self.current_metadata_path,self.current_asset_root/'asset-registry.yaml',self.current_frontend_root/'sprite-assets.lock.yaml')
+        current_paths_value=(self.current_image_path,self.current_metadata_path,self.current_asset_root/'registration-fixture.yaml',self.current_frontend_root/'sprite-assets.lock.yaml')
         current_previous_files={current_file_path:current_file_path.read_bytes() for current_file_path in current_paths_value}
         current_original_replace=os.replace
         def fail_metadata_replace(current_source_path,current_target_path):
@@ -306,7 +306,7 @@ with hold_sprite_asset_update_lock():
 
     def test_registered_sprite_update_rejects_duplicate_consumer_lock(self):
         current_update_payload,_=sprite_operations.prepare_hermes_sprite_anchor_edit(self.current_draft_record)
-        current_registry_path=self.current_asset_root/'asset-registry.yaml'
+        current_registry_path=self.current_asset_root/'registration-fixture.yaml'
         current_lock_path=self.current_frontend_root/'sprite-assets.lock.yaml'
         current_lock_record=yaml.safe_load(current_lock_path.read_text())
         current_original_files={current_path:current_path.read_bytes() for current_path in (self.current_image_path,self.current_metadata_path,current_registry_path)}
@@ -354,7 +354,7 @@ with hold_sprite_asset_update_lock():
     def test_sprite_preflight_blocks_without_receipt_and_allows_retry_after_clear(self):
         current_preview_record=sprite_operations.preview_hermes_sprite_anchor_edit(self.current_draft_record)
         current_save_args=('sprite_blocked_123',self.current_draft_record,current_preview_record['token'],current_preview_record['review_sha256'])
-        current_original_paths=(self.current_image_path,self.current_metadata_path,self.current_asset_root/'asset-registry.yaml',self.current_frontend_root/'sprite-assets.lock.yaml')
+        current_original_paths=(self.current_image_path,self.current_metadata_path,self.current_asset_root/'registration-fixture.yaml',self.current_frontend_root/'sprite-assets.lock.yaml')
         current_original_files={current_path:current_path.read_bytes() for current_path in current_original_paths}
         for current_state_name in ('pending','busy','unavailable'):
             with self.subTest(current_state_name=current_state_name),patch('workflow.domains.hermes_agent.sprite_pending_observer.inspect_hermes_sprite_pending_status',return_value={'state':current_state_name,'files':[]}):
@@ -381,7 +381,7 @@ with hold_sprite_asset_update_lock():
         current_animation_value=json.loads(self.current_metadata_path.read_text())
         self.assertEqual(current_animation_value['frames'][0]['anchor'],{'x':2,'y':3})
         self.assertEqual(current_animation_value['clips'],self.current_animation_record['clips'])
-        current_registry_records={current_record['path']:current_record for current_record in yaml.safe_load((self.current_asset_root/'asset-registry.yaml').read_text())['assets']}
+        current_registry_records={current_record['path']:current_record for current_record in yaml.safe_load((self.current_asset_root/'registration-fixture.yaml').read_text())['assets']}
         for current_lock_record in yaml.safe_load((self.current_frontend_root/'sprite-assets.lock.yaml').read_text())['files']:
             self.assertEqual(current_lock_record['sha256'],current_registry_records[current_lock_record['source_path']]['sha256'])
         with self.assertRaisesRegex(ValueError,'원본이 변경'):sprite_operations.preview_hermes_sprite_anchor_edit(self.current_draft_record)
@@ -455,3 +455,5 @@ with hold_sprite_asset_update_lock():
             self.assertEqual(sprite_operations.read_hermes_sprite_anchor_receipt('sprite_request_456')['state'],'unknown')
             self.assertEqual(sprite_operations.save_hermes_sprite_anchor_once(*current_save_args)['state'],'unknown')
             self.assertEqual(sum(current_call.args[0]=='sheet-update' for current_call in current_editor_mock.call_args_list),1)
+
+from workflow.tests.registration_fixture import setUpModule

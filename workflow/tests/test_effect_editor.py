@@ -113,7 +113,7 @@ class EffectEditorTests(unittest.TestCase):
             current_image_path.parent.mkdir(parents=True)
             current_image_path.write_bytes(b'approved image')
             current_registry_record={'schema_version':1,'assets':[{'managementId':'test-fog','version':'1','path':current_relative_path,'sha256':hashlib.sha256(b'approved image').hexdigest(),'source':{}}]}
-            (current_asset_root/'asset-registry.yaml').write_text(yaml.safe_dump(current_registry_record))
+            (current_asset_root/'registration-fixture.yaml').write_text(yaml.safe_dump(current_registry_record))
             current_effect_payload={'id':'fog-v1','renderer':'fog','image':current_relative_path}
             with patch.dict('os.environ',{'SLIME_ASSETS_ROOT':str(current_asset_root)}),patch('workflow.domains.map_assets.effect_editor.execute_content_api_request',side_effect=lambda method,route,*args: {'capabilities':{'effectAlignmentUniqueness':True}} if route.endswith('/status') else {'effects':[]} if method=='GET' else {'created':True}) as current_api_mock:
                 execute_effect_editor_command('effect-register',current_effect_payload)
@@ -186,3 +186,5 @@ class EffectEditorTests(unittest.TestCase):
         execute_effect_editor_command('effect-save',current_payload)
         current_resolver_mock.assert_called_once_with(current_payload['image'],'root',{},'assets/sprites/effects')
         current_api_mock.assert_called_once_with('PATCH','/internal/v1/content/effects/fog',{k:v for k,v in current_payload.items() if k!='id'})
+
+from workflow.tests.registration_fixture import setUpModule

@@ -1,4 +1,5 @@
 """스프라이트 프레임 크롭과 앵커 정렬 결과를 별도 작업으로 저장한다."""
+from workflow.common.asset_registrations import RegistrationEdit, physical_files
 import base64
 from workflow.common.actor_ledger import read_asset_bytes, encode_animation_record
 import binascii
@@ -613,7 +614,7 @@ def update_baseline_sprite_sheet(current_request_record):
         current_backup_root.mkdir()
         for current_file_index,(current_file_path,current_file_bytes) in enumerate(current_previous_files.items()):
             if current_file_bytes is not None:(current_backup_root/str(current_file_index)).write_bytes(current_file_bytes)
-        write_record_atomically(current_backup_root/'paths.json',[str(current_file_path) for current_file_path in current_previous_files])
+        write_record_atomically(current_backup_root/'paths.json',[str(current_file_path) for current_file_path in current_previous_files if not isinstance(current_file_path, RegistrationEdit)])
         try:
             for current_file_path,current_file_bytes in current_pending_files.items():current_file_path.write_bytes(current_file_bytes)
             save_baseline(SPRITE_BASELINE_ROOT,current_request_record['path'],current_metadata_record,current_coordinate_record,current_request_record['metadataSha256'])
@@ -753,7 +754,7 @@ def update_registered_sprite_sheet(current_request_record):
                     current_source_changed=True
             if current_source_changed and not current_ledger_source:
                 current_pending_files[current_source_path]=(yaml.safe_dump(current_source_document,allow_unicode=True,sort_keys=False) if current_source_path.suffix=='.yaml' else json.dumps(current_source_document,ensure_ascii=False,indent=2)+'\n').encode()
-        current_registry_path=current_asset_root/'asset-registry.yaml'
+        current_registry_path=RegistrationEdit.open(current_asset_root)
         current_registry_document=yaml.load(current_registry_path.read_text(),Loader=UniqueAssetYamlLoader)
         current_lock_path=current_asset_root.parent/'slime-frontend/sprite-assets.lock.yaml'
         current_lock_document=yaml.load(current_lock_path.read_text(),Loader=UniqueAssetYamlLoader)
@@ -788,8 +789,8 @@ def update_registered_sprite_sheet(current_request_record):
         current_previous_files={current_file_path:read_asset_bytes(current_file_path) for current_file_path in current_pending_files}
         current_backup_root=SPRITE_SHEET_JOB_ROOT/current_export_record['id'][:19]/current_export_record['id']/'before'
         current_backup_root.mkdir()
-        for current_file_index,(current_file_path,current_file_bytes) in enumerate(current_previous_files.items()):(current_backup_root/str(current_file_index)).write_bytes(current_file_bytes)
-        write_record_atomically(current_backup_root/'paths.json',[str(current_file_path) for current_file_path in current_previous_files])
+        for current_file_index,(current_file_path,current_file_bytes) in enumerate(physical_files(current_previous_files).items()):(current_backup_root/str(current_file_index)).write_bytes(current_file_bytes)
+        write_record_atomically(current_backup_root/'paths.json',[str(current_file_path) for current_file_path in current_previous_files if not isinstance(current_file_path, RegistrationEdit)])
         write_sprite_asset_transaction(current_pending_files,current_previous_files,current_transaction_marker=current_asset_root/'.local/content-ledger/sprite-update-pending.json',current_backup_root=current_backup_root,current_delivery_source=current_delivery_source)
         return {'id':current_export_record['id'],'path':current_asset_path,'metadata':current_metadata_paths[0]}
 
@@ -805,6 +806,19 @@ def check_sprite_transaction_presence(current_path_value):
     except FileNotFoundError:
         return False
     return True
+
+
+def sprite_registration_delivery(pending, previous, source):
+    import yaml
+    for edit in pending:
+        if isinstance(edit, RegistrationEdit):
+            metadata, = [path.relative_to(edit.root).as_posix() for path in physical_files(pending)
+                         if path.name.endswith('.animation.json')]
+            paths = {metadata, metadata.removesuffix('.animation.json') + '.png'}
+            def select(raw):
+                return [entry for entry in yaml.load(raw, Loader=yaml.CSafeLoader)['assets'] if entry['path'] in paths]
+            return {**(source or {}), 'previousRegistrations': select(previous[edit]), 'registrations': select(pending[edit])}
+    return source
 
 
 def publish_sprite_delivery(current_transaction_marker, current_pending_files, current_previous_files, current_delivery_source):
@@ -847,6 +861,8 @@ def publish_sprite_delivery(current_transaction_marker, current_pending_files, c
 def write_sprite_asset_transaction(current_pending_files,current_previous_files,*,current_transaction_marker=None,current_backup_root=None,current_delivery_source=None):
     """각 파일을 교체하고 실패하면 이미 교체한 모든 파일의 복원을 시도한다."""
     import os
+    current_delivery_source = sprite_registration_delivery(current_pending_files,current_previous_files,current_delivery_source)
+    current_pending_files, current_previous_files = physical_files(current_pending_files), physical_files(current_previous_files)
     if set(current_pending_files)!=set(current_previous_files):raise ValueError('에셋 갱신 백업 대상 오류')
     current_updated_paths=[]
     if current_transaction_marker is not None:
@@ -893,6 +909,8 @@ def write_new_sprite_transaction(current_pending_files, current_transaction_mark
         current_previous_files[current_file_path] = current_file_path.read_bytes() if current_file_path.exists() else None
     if check_sprite_transaction_presence(current_transaction_marker):
         raise ValueError('완료되지 않은 스프라이트 저장이 있습니다.')
+    current_delivery_source = sprite_registration_delivery(current_pending_files,current_previous_files,current_delivery_source)
+    current_pending_files, current_previous_files = physical_files(current_pending_files), physical_files(current_previous_files)
     current_backup_root.mkdir(parents=True, exist_ok=False)
     current_marker_files = []
     for current_file_index, (current_file_path, current_file_bytes) in enumerate(current_pending_files.items()):
@@ -1024,7 +1042,7 @@ def register_new_companion_sprite(request):
     paths = [prefix + '.png', prefix + '.animation.json']
     with hold_sprite_asset_update_lock() as asset_root:
         _, records = load_registered_tiles(asset_root)
-        registry_path = asset_root/'asset-registry.yaml'; lock_path = asset_root.parent/'slime-frontend/sprite-assets.lock.yaml'
+        registry_path = RegistrationEdit.open(asset_root); lock_path = asset_root.parent/'slime-frontend/sprite-assets.lock.yaml'
         registry = yaml.load(registry_path.read_text(), Loader=UniqueAssetYamlLoader)
         lock = yaml.load(lock_path.read_text(), Loader=UniqueAssetYamlLoader)
         ids = [f'sprite.{kind}.characters.{actor}.{action}.{version}' for kind in ('image', 'animation')]
@@ -1094,7 +1112,7 @@ def register_new_monster_sprite(current_request_record):
     current_metadata_bytes = encode_animation_record(current_animation_record)
     with hold_sprite_asset_update_lock() as current_asset_root:
         _, current_asset_records = load_registered_tiles(current_asset_root)
-        current_registry_path = current_asset_root / 'asset-registry.yaml'
+        current_registry_path = RegistrationEdit.open(current_asset_root)
         current_lock_path = current_asset_root.parent / 'slime-frontend/sprite-assets.lock.yaml'
         current_registry_document = yaml.load(current_registry_path.read_text(), Loader=UniqueAssetYamlLoader)
         current_lock_document = yaml.load(current_lock_path.read_text(), Loader=UniqueAssetYamlLoader)

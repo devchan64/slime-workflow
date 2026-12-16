@@ -82,11 +82,11 @@ class ReviewStartupTests(unittest.TestCase):
             (frontend_repository_path/'assets/terrain').mkdir(parents=True)
             (frontend_repository_path/'map-assets.lock.yaml').write_text('schema_version: 1\n')
             (asset_repository_path/'assets/tiles').mkdir(parents=True)
-            (asset_repository_path/'asset-registry.yaml').write_text('schema_version: 1\n')
+            (asset_repository_path/'registration-fixture.yaml').write_text('schema_version: 1\n')
             parsed_argument_values = serve.parse_review_arguments(['--frontend-repo', str(frontend_repository_path)])
             watched_root_paths = serve.collect_review_watch_paths(parsed_argument_values)
             self.assertNotIn(frontend_repository_path/'map-assets.lock.yaml', watched_root_paths)
-            self.assertNotIn(asset_repository_path/'asset-registry.yaml', watched_root_paths)
+            self.assertNotIn(asset_repository_path/'registration-fixture.yaml', watched_root_paths)
             self.assertNotIn(asset_repository_path/'assets/tiles', watched_root_paths)
             self.assertNotIn(frontend_repository_path/'assets', watched_root_paths)
             self.assertFalse(any('slime-assets' in current_root_path.parts for current_root_path in watched_root_paths))
@@ -141,3 +141,5 @@ class ReviewStartupTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+from workflow.tests.registration_fixture import setUpModule

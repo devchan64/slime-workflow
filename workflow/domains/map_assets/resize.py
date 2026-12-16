@@ -1,4 +1,5 @@
 """등록된 정적 맵 이미지의 원본 크기 변경과 해시 동기화."""
+from workflow.common.asset_registrations import RegistrationEdit
 import fcntl
 import hashlib
 import io
@@ -89,7 +90,7 @@ def resize_registered_image(current_request_payload):
             current_source_image.convert('RGBA').resize(current_target_size, Image.Resampling.LANCZOS).save(current_output_stream, format='PNG')
         current_output_bytes = current_output_stream.getvalue()
         current_output_hash = hashlib.sha256(current_output_bytes).hexdigest()
-        current_registry_path = current_asset_root / 'asset-registry.yaml'
+        current_registry_path = RegistrationEdit.open(current_asset_root)
         current_registry_text = current_registry_path.read_text()
         current_entry_pattern = r'(?m)^- managementId: .*?(?=^- managementId: |\Z)'
         current_entry_count = 0
@@ -123,6 +124,9 @@ def resize_registered_image(current_request_payload):
         (current_history_path / 'request.json').write_text(json.dumps(current_request_payload))
         try:
             for current_file_path, current_file_bytes in current_pending_files.items():
+                if isinstance(current_file_path, RegistrationEdit):
+                    current_file_path.write_bytes(current_file_bytes)
+                    continue
                 current_temporary_path = current_file_path.with_name(current_file_path.name + '.resize-tmp')
                 current_temporary_path.write_bytes(current_file_bytes)
                 current_temporary_path.replace(current_file_path)

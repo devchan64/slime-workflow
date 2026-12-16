@@ -1,3 +1,4 @@
+from workflow.common.asset_registrations import RegistrationEdit
 """중단된 야외 맵 저장의 백업 상태를 읽기 전용으로 확인한다."""
 import fcntl
 import hashlib
@@ -74,7 +75,7 @@ def inspect_hermes_map_pending_status():
                 current_target_path=Path(current_path_text)
                 if not current_target_path.is_absolute() or current_target_path.is_symlink():raise ValueError('대상 경로 오류')
                 current_resolved_path=current_target_path.resolve()
-                if current_resolved_path in current_seen_paths or not (current_resolved_path==current_backend_lock or current_resolved_path==current_asset_root/'asset-registry.yaml' or current_resolved_path.is_relative_to(current_asset_root/'assets/maps') or current_resolved_path.is_relative_to(current_asset_root/'assets/billboards')):raise ValueError('대상 범위 오류')
+                if current_resolved_path in current_seen_paths or not (current_resolved_path==current_backend_lock or current_resolved_path==RegistrationEdit.open(current_asset_root).resolve() or current_resolved_path.is_relative_to(current_asset_root/'assets/maps') or current_resolved_path.is_relative_to(current_asset_root/'assets/billboards')):raise ValueError('대상 범위 오류')
                 current_seen_paths.add(current_resolved_path)
                 current_display_path='backend/map-data.lock.yaml' if current_resolved_path==current_backend_lock else current_resolved_path.relative_to(current_asset_root).as_posix()
                 try:

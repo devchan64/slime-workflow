@@ -1,4 +1,10 @@
 """빌보드 제작 참고 카탈로그를 공용 속성·등록부·실제 맵 참조와 동기화한다."""
+if __name__ == '__main__' and not __package__:
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from workflow.common.asset_registrations import RegistrationEdit
 import argparse
 from collections import Counter
 from datetime import datetime
@@ -145,11 +151,12 @@ def build_shadow_guidance(current_texture_key):
     }
 
 
-def build_catalog_reference(current_asset_root):
+def build_catalog_reference(current_asset_root,current_registry_record=None):
     from workflow.common.sprite_display_properties import validate_sprite_display_properties
     current_catalog_path = current_asset_root/'assets/billboards/catalog.yaml'
     current_catalog_record = load_billboard_catalog(current_asset_root)
-    current_registry_record = load_unique_yaml_document(current_asset_root/'asset-registry.yaml')
+    if current_registry_record is None:
+        current_registry_record = load_unique_yaml_document(RegistrationEdit.open(current_asset_root))
     current_property_path = current_asset_root/'assets/maps/sprite-display-properties.yaml'
     current_property_catalog = load_unique_yaml_document(current_property_path)['data']
     validate_sprite_display_properties(current_property_catalog)

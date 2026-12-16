@@ -20,7 +20,7 @@ class MapAssetAnchorTests(unittest.TestCase):
             current_properties_path.write_text(yaml.safe_dump({'managementId':'map.sprite-display-properties','data':{'bin':{'anchorX':0.5,'anchorY':1,'groundFootprintColumns':1,'groundFootprintRows':1,'displayHeight':64}}}))
             current_properties_hash=hashlib.sha256(current_properties_path.read_bytes()).hexdigest()
             current_map_hash=hashlib.sha256(current_map_path.read_bytes()).hexdigest()
-            (current_asset_root/'asset-registry.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':[{'managementId':'map.sprite-display-properties','version':'v1','path':'assets/maps/sprite-display-properties.yaml','source':{},'sha256':current_properties_hash},{'managementId':'test','version':'v1','path':'assets/maps/city_layouts/test.yaml','source':{},'sha256':current_map_hash}]}))
+            (current_asset_root/'registration-fixture.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':[{'managementId':'map.sprite-display-properties','version':'v1','path':'assets/maps/sprite-display-properties.yaml','source':{},'sha256':current_properties_hash},{'managementId':'test','version':'v1','path':'assets/maps/city_layouts/test.yaml','source':{},'sha256':current_map_hash}]}))
             current_backend_root=current_temp_root/'slime-server-private';current_backend_root.mkdir()
             (current_backend_root/'map-data.lock.yaml').write_text(yaml.safe_dump({'schema_version':1,'repository':'slime-assets','files':[{'path':'assets/maps/sprite-display-properties.yaml','sha256':current_properties_hash},{'path':'assets/maps/other.yaml','sha256':current_properties_hash}]}))
             current_request_payload={'map':'test','kind':'town','texture':'bin','anchorX':0.6,'anchorY':0.9,'expected':{'anchorX':0.5,'anchorY':1,'groundFootprintColumns':1,'groundFootprintRows':1,'displayHeight':64}}
@@ -107,3 +107,5 @@ class MapAssetAnchorTests(unittest.TestCase):
         apply_sprite_display_properties(current_map_record,{'sample':current_base_properties})
         self.assertEqual(current_map_record['objects'][0]['billboardPlacementAnchor'],'bottom')
         self.assertIs(current_map_record['objects'][0]['billboardBlocksMovement'],False)
+
+from workflow.tests.registration_fixture import setUpModule

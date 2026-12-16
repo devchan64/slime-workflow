@@ -169,7 +169,7 @@ class SpriteSheetEditorTests(unittest.TestCase):
             current_metadata_record={'version':'v1','sheet':{'width':4,'height':4},'frames':[{'frameId':'idle.0','rect':{'x':0,'y':0,'width':4,'height':4},'anchor':{'x':1,'y':1}}],'clips':[{'clipId':'idle','frames':['idle.0']}]}
             current_metadata_path.write_text(json.dumps(current_metadata_record))
             current_records=[{'managementId':current_file_path.name,'version':'v1','path':current_file_path.relative_to(current_asset_root).as_posix(),'sha256':hashlib.sha256(current_file_path.read_bytes()).hexdigest(),'source':{}} for current_file_path in (current_image_path,current_metadata_path)]
-            (current_asset_root/'asset-registry.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':current_records}))
+            (current_asset_root/'registration-fixture.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':current_records}))
             (current_frontend_root/'sprite-assets.lock.yaml').write_text(yaml.safe_dump({'files':[{'path':current_record['path'],'source_path':current_record['path'],'sha256':current_record['sha256']} for current_record in current_records]}))
             current_payload={'image':base64.b64encode(current_image_path.read_bytes()).decode(),'frames':[{'x':1,'y':1,'width':2,'height':2,'anchorX':0,'anchorY':0}],'columns':1}
             current_request={'path':current_records[0]['path'],'metadataSha256':current_records[1]['sha256'],'payload':current_payload,'confirm':True,'markers':[{'clipId':'idle','frameIndex':0,'type':'hit'}]}
@@ -215,7 +215,7 @@ class SpriteSheetEditorTests(unittest.TestCase):
             current_metadata_record['clips']=[{'clipId':'idle','frames':[{'frameId':'idle.0'}]},{'clipId':'other','frames':[{'frameId':'other.0'}]}]
             current_metadata_path.write_text(json.dumps(current_metadata_record))
             current_records=[{'managementId':current_file_path.name,'version':'v1','path':current_file_path.relative_to(current_asset_root).as_posix(),'sha256':hashlib.sha256(current_file_path.read_bytes()).hexdigest(),'source':{}} for current_file_path in (current_image_path,current_metadata_path,current_other_image)]
-            (current_asset_root/'asset-registry.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':current_records}))
+            (current_asset_root/'registration-fixture.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':current_records}))
             (current_frontend_root/'sprite-assets.lock.yaml').write_text(yaml.safe_dump({'files':[{'path':current_record['path'],'source_path':current_record['path'],'sha256':current_record['sha256']} for current_record in current_records]}))
             current_payload={'image':base64.b64encode(current_image_path.read_bytes()).decode(),'frames':[{'x':1,'y':1,'width':2,'height':2,'anchorX':0,'anchorY':0}],'columns':1}
             current_request={'path':current_records[0]['path'],'metadataSha256':current_records[1]['sha256'],'payload':current_payload,'confirm':True}
@@ -251,7 +251,7 @@ class SpriteSheetEditorTests(unittest.TestCase):
             metadata=folder/'sheet.animation.json'; metadata.write_text(json.dumps({'version':'v1','sheet':{'width':20,'height':400},'frames':[{'frameId':'idle.0','rect':{'x':0,'y':0,'width':20,'height':400},'anchor':{'x':10,'y':390}}],'clips':[{'clipId':'idle','frames':['idle.0']}]}))
             source=folder/'source.yaml'; source.write_text(yaml.safe_dump({'image':'sheet.png','width':20,'height':400,'sha256':hashlib.sha256(png.read_bytes()).hexdigest(),'referenceBodyHeight':380,'gameBodyHeight':80,'bodyReference':{'frameId':'idle.0','headY':10}}))
             records=[{'managementId':p.name,'version':'v1','path':p.relative_to(assets).as_posix(),'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'source':{}} for p in (png,metadata,source)]
-            (assets/'asset-registry.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':records}))
+            (assets/'registration-fixture.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':records}))
             (frontend/'sprite-assets.lock.yaml').write_text(yaml.safe_dump({'files':[{'path':v['path'],'source_path':v['path'],'sha256':v['sha256']} for v in records]}))
             payload={'image':base64.b64encode(png.read_bytes()).decode(),'frames':[{'x':0,'y':0,'width':20,'height':400,'anchorX':10,'anchorY':390}],'columns':1,'optimize':{'basis':'height','size':256,'padding':2}}
             with patch.dict(os.environ,{'SLIME_ASSETS_ROOT':str(assets)}),patch.object(sprite_sheet_editor,'SPRITE_SHEET_JOB_ROOT',root/'jobs'):
@@ -298,7 +298,7 @@ class SpriteSheetEditorTests(unittest.TestCase):
                 source=yaml.safe_load(current_source_path.read_text())
                 current_source_path.write_text(yaml.safe_dump(dict(source,fieldShadow=shadow)))
             current_records=[{'managementId':current_file_path.name,'version':'v1','path':current_file_path.relative_to(current_asset_root).as_posix(),'sha256':hashlib.sha256(current_file_path.read_bytes()).hexdigest(),'source':{}} for current_file_path in (current_image_path,current_metadata_path,current_source_path)]
-            (current_asset_root/'asset-registry.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':current_records}))
+            (current_asset_root/'registration-fixture.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':current_records}))
             (current_frontend_root/'sprite-assets.lock.yaml').write_text(yaml.safe_dump({'files':[{'path':current_record['path'],'source_path':current_record['path'],'sha256':current_record['sha256']} for current_record in current_records]}))
             current_payload={'image':base64.b64encode(current_image_path.read_bytes()).decode(),'frames':[{'x':1,'y':1,'width':2,'height':2,'anchorX':0,'anchorY':1}],'columns':1}
             current_request={'path':current_records[0]['path'],'metadataSha256':current_records[1]['sha256'],'payload':current_payload,'confirm':True,'gameBodyHeight':120,'bodyReference':{'frame':1,'headY':0}}
@@ -340,3 +340,5 @@ class SpriteSheetEditorTests(unittest.TestCase):
                 for current_lock_record in current_lock_records:
                     self.assertEqual(current_lock_record['sha256'],current_updated_registry[current_lock_record['source_path']]['sha256'])
                 with self.assertRaises(ValueError):execute_management_command('character-animation','sheet-update',current_request)
+
+from workflow.tests.registration_fixture import setUpModule
