@@ -42,6 +42,7 @@ combat_side_reference:
     references:
     - character-doyun-four-directions-v1.png
     - ../character-raon/character-raon-combat-side-v1.png
+    note: 라온 참조 원본은 삭제되었으며 이 경로는 생성 당시 이력이다.
     generation_prompt: 'Single full-body RPG character illustration of Doyun from
       image 1 in the exact quiet standing idle pose and tall composition of image
       2. Copy image 2''s upright silhouette, modest distance between planted boots,

@@ -4,7 +4,8 @@
 
 - [4방향 전신](character-raon-four-directions-v1.png) · 1254 × 1254
 - [정면 초상화](character-raon-face-front-square-v1.webp) · 1254 × 1254
-- [전투 자세](character-raon-combat-side-v1.png) · 1199 × 1312
+- [전투 자세 768 기준](character-raon-combat-side-768x768-v1.png) · 768 × 768 · v1
+- [전투 전진·베기 영상 입력](character-raon-combat-advance-1024x1024-v1.png) · 1024 × 1024 · v1
 
 - [야외 필드 대기 입력](character-raon-field-idle-quarter-512x768-v1.png) · 512 × 768 · v1
 - [야외 필드 걷기 입력](character-raon-field-walk-quarter-512x768-v1.png) · 512 × 768 · v1

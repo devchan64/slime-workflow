@@ -55,9 +55,10 @@ face_reference:
     - character-raon-four-directions-v1.png
     input_four_directions_sha256: 03b595b4b8583f0437963982f0a17ea34c417e4b861794c851d861c150a4542c
     source_png_sha256: cb0637af31e66c1ee53eed2c12069c9830513fcb19c11598c319b7893672d78d
-combat_side_reference:
-  path: character-raon-combat-side-v1.png
+retired_combat_side_source:
+  former_path: character-raon-combat-side-v1.png
   sha256: 44774bf59c07a788820b8765993b805bc1574e9c904761475d603f2ab13f46d0
+  status: deleted
   width: 1199
   height: 1312
   provenance:
@@ -73,6 +74,26 @@ combat_side_reference:
       outfit, joint heights, proportions and colors. Image 2 is old prop and pose
       design ONLY. Keep both feet and whole prop visible, clean off-white ground,
       hand painted 2D. No target, injury, text or diagram.
+combat_side_768_reference:
+  path: character-raon-combat-side-768x768-v1.png
+  sha256: c98d32bddab958b73c48296f85378c84c450a4556653368efaa1852865867304
+  width: 768
+  height: 768
+  direction: right
+  status: user_approved
+  reference: retired_combat_side_source
+  method: 원본 비율 유지하여 768×768으로 맞춤
+combat_advance_input:
+  path: character-raon-combat-advance-1024x1024-v1.png
+  sha256: a74a8c96e3f7523986e11be4327f82b447329bcfb21713bf750ff53848f2e695
+  width: 1024
+  height: 1024
+  direction: right
+  status: user_approved
+  reference: combat_side_768_reference
+  method: 원본 비율 유지하여 768×768으로 맞추고 상단과 오른쪽에 각각 256px 배경 확장
+  generation_job_id: 2026-12-16_13-09-36-9ae35940
+  note: 시작·종료 동일 이미지; 영상 결과는 별도 검수
 field_motion_inputs:
   idle:
     path: character-raon-field-idle-quarter-512x768-v1.png
