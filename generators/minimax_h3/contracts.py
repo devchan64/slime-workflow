@@ -67,9 +67,9 @@ def validate_request(request, *, allow_legacy=False):
         raise ValueError('동작 프롬프트를 1~8000자로 입력하세요.')
     if (type(request['width']) is not int or type(request['height']) is not int
             or (request['width'],request['height']) not in (SUPPORTED_VIDEO_RESOLUTIONS | ({(1216,1216),(1024,1024),(1216,1024),(832,480),(768,448),(1280,736),(1280,720),(512,512)} if allow_legacy else set()))
-            or type(request['frames']) is not int or (request['frames'] not in range(124, 346, 17) and request['frames'] not in (22, 39, 73, 107) and not (allow_legacy and request['frames'] in (39,48,56,90)))
+            or type(request['frames']) is not int or (request['frames'] not in range(124, 346, 17) and request['frames'] not in (22, 39, 56, 73, 107) and not (allow_legacy and request['frames'] in (39,48,56,90)))
             or type(request['steps']) is not int or not 2 <= request['steps'] <= 51):
-        raise ValueError('1920×1088·1280×1280·1280×1024·1024×1024·1024×768·1344×768·768×1344·768×1024·512×768·768×768, 22·39프레임(실험), 73·107프레임 또는 124~345프레임(17프레임 간격) · 2~51스텝 설정을 사용하세요.')
+        raise ValueError('1920×1088·1280×1280·1280×1024·1024×1024·1024×768·1344×768·768×1344·768×1024·512×768·768×768, 22·39·56프레임(실험), 73·107프레임 또는 124~345프레임(17프레임 간격) · 2~51스텝 설정을 사용하세요.')
     if type(request.get('turbo', True)) is not bool:
         raise ValueError('Turbo 사용 여부는 참 또는 거짓이어야 합니다.')
     if request.get('turbo', True) and request['steps'] not in (4, 5, 7, 8, 9) and not allow_legacy:
@@ -77,7 +77,7 @@ def validate_request(request, *, allow_legacy=False):
     if type(request['seed']) is not int or not 0<=request['seed']<=2147483647:
         raise ValueError('시드는 0~2147483647의 정수여야 합니다.')
     mode=request.get('mode','first')
-    if allow_legacy and request['frames'] in (39,48,56,90) and mode!='first':
+    if allow_legacy and request['frames'] in (39,48,90) and mode!='first':
         raise ValueError('과거 짧은 영상은 첫 프레임 모드만 지원했습니다.')
     counts={'text':0,'first':1,'last':1,'first_last':2}
     if mode not in counts or not isinstance(request['images'],list) or len(request['images'])!=counts[mode]:

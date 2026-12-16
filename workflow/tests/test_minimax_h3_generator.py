@@ -254,15 +254,21 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
                 validate_request({**self.request,'frames':frames})
 
     def test_output_duration_limits_and_legacy_read(self):
-        for frames in (48,56,90,96,120,123,346,362):
+        for frames in (48,55,57,90,96,120,123,346,362):
             with self.subTest(frames=frames), self.assertRaises(ValueError):
                 validate_request({**self.request,'frames':frames})
-        for frames in (22,39,73,107,124,141,345):
+        for frames in (22,39,56,73,107,124,141,345):
             with self.subTest(frames=frames):
                 self.assertEqual(validate_request({**self.request,'frames':frames})['frames'],frames)
         for frames in (39,48,56,90):
             with self.subTest(legacy=frames):
                 self.assertEqual(validate_request({**self.request,'frames':frames},allow_legacy=True)['frames'],frames)
+
+    def test_experimental_56_frames_with_start_and_end_images(self):
+        request={**self.request,'mode':'first_last','images':[png(),png()],'frames':56}
+        for allow_legacy in (False,True):
+            with self.subTest(allow_legacy=allow_legacy):
+                self.assertEqual(validate_request(request,allow_legacy=allow_legacy)['frames'],56)
 
     def test_saved_inputs_roundtrip_new_modes_and_legacy(self):
         import tempfile
