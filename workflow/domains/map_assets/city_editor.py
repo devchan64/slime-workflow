@@ -151,4 +151,17 @@ def save_city_editor_changes(current_request_payload):
     current_preview_token = hashlib.sha256(json.dumps(current_validation_payload, sort_keys=True, ensure_ascii=False, allow_nan=False).encode()).hexdigest()
     if current_request_payload['token'] != current_preview_token or not (CITY_EDITOR_STORAGE_ROOT / (current_preview_token + '.json')).is_file():
         raise ValueError('변경 내용을 먼저 검증하세요.')
-    raise ValueError('도시 맵 저장은 원본·등록부·백엔드 잠금의 동기 저장이 구현될 때까지 중단됩니다.')
+    from workflow.domains.map_assets.map_ledger_save import configured_map_repository, save_published_map_changes
+    current_asset_root = configured_map_repository()
+    if current_asset_root is None:
+        raise ValueError('도시 맵 저장은 맵 원장 연결과 동기 저장이 구현될 때까지 중단됩니다.')
+    current_preview_result = preview_city_editor_changes(current_validation_payload)
+    if not current_preview_result['changed']:
+        return {'saved': False, 'unchanged': True, 'map': current_request_payload['map']}
+    if current_preview_result['source_plan']['status'] != 'available':
+        raise ValueError('도시 실행 파일과 소비자 잠금의 변경 계획을 확인할 수 없습니다.')
+    current_city_identifier = current_request_payload['map']
+    current_database_request = {'requestId': current_preview_token, 'expectedGeneration': current_request_payload['generation'],
+        'documents': [{'path': 'city_layouts/' + current_city_identifier + '.yaml', 'revision': current_request_payload['revision'],
+                       'document': current_request_payload['document']}]}
+    return save_published_map_changes(current_asset_root, current_city_identifier, current_database_request)

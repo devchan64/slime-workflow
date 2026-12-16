@@ -26,7 +26,9 @@ class BillboardRetirementTests(unittest.TestCase):
             current_records.append({'path':current_relative_name,'sha256':hashlib.sha256((self.current_asset_root/current_relative_name).read_bytes()).hexdigest(),'source':{}})
         self.write_test_document('asset-registry.yaml',{'assets':current_records})
         self.write_test_document('../slime-server-private/map-data.lock.yaml',{'files':current_records[:2]})
-        self.write_test_document('../slime-frontend/sprite-assets.lock.yaml',{'files':[current_records[2]]})
+        self.write_test_document('../slime-frontend/sprite-assets.lock.yaml', {
+            'schema_version': 1, 'repository': 'slime-assets', 'files': [current_records[2], {
+                'path': current_records[0]['path'], 'source_path': current_records[0]['path'], 'sha256': current_records[0]['sha256']}]})
         self.write_test_document('../slime-frontend/src/game/terrain/scenery.asset-list.yaml',{'sample':'assets/billboards/sample.png'})
         self.current_editor_patch=patch.object(editor,'build_catalog_reference',side_effect=lambda current_asset_root:copy.deepcopy(self.current_catalog_document))
         self.current_editor_patch.start();self.addCleanup(self.current_editor_patch.stop)
@@ -45,6 +47,9 @@ class BillboardRetirementTests(unittest.TestCase):
         self.assertEqual(current_preview_result['maps'][0]['removed'],1)
         with patch.object(retirement,'build_catalog_reference',return_value={'families':{},'billboards':[]}):
             retirement.execute_billboard_retirement({**self.current_request_payload,'token':current_preview_result['token']},self.current_asset_root)
+        current_lock_record = yaml.safe_load((self.current_asset_root.parent/'slime-frontend/sprite-assets.lock.yaml').read_text())
+        self.assertEqual(current_lock_record['files'][0]['sha256'], hashlib.sha256(
+            (self.current_asset_root/'assets/maps/sprite-display-properties.yaml').read_bytes()).hexdigest())
         self.assertFalse(self.current_image_path.exists())
         self.assertFalse(current_preview_result['original_preserved'])
         self.assertFalse((self.current_asset_root/'assets/retired').exists())

@@ -1,6 +1,7 @@
 """에셋 공통 스프라이트 속성 변경."""
 from workflow.common.sprite_display_properties import normalize_sprite_property_precision
 import hashlib
+from workflow.domains.map_assets.display_lock import prepare_display_lock
 import math
 import re
 import yaml
@@ -70,6 +71,7 @@ def save_map_sprite_anchor(current_request_payload):
         from workflow.domains.map_assets.map_editor import update_registered_map_hashes
         current_pending_files[current_metadata_path]=update_registered_map_hashes(current_metadata_text,{current_properties_relative:(current_properties_provenance['sha256'],current_map_hash)}).encode()
     current_previous_files={current_file_path:current_file_path.read_bytes() for current_file_path in current_pending_files}
+    prepare_display_lock(current_asset_root, current_previous_files, current_pending_files)
     try:
         for current_file_path,current_file_bytes in current_pending_files.items():current_file_path.write_bytes(current_file_bytes)
     except Exception:

@@ -1,6 +1,7 @@
 """개발 DB의 검증된 데이터를 에셋 저장소의 배포 원장으로 반영한다."""
 from copy import deepcopy
 import hashlib
+from workflow.domains.map_assets.display_lock import prepare_display_lock
 import json
 import os
 import re
@@ -13,6 +14,7 @@ from workflow.maintenance.sync_billboard_catalog import (
     load_unique_yaml_document, load_billboard_catalog, build_catalog_reference,
     write_billboard_catalog, list_billboard_catalog_paths,
 )
+from workflow.common.map_ledger import project_registered_maps
 from workflow.common.sprite_display_properties import validate_sprite_display_properties
 
 
@@ -52,7 +54,7 @@ def validate_public_ledger_payload(current_payload_record):
             raise ValueError('맵 원장 revision 오류')
 
 
-def publish_content_asset_ledger(current_asset_root, current_payload_record):
+def publish_content_asset_ledger(current_asset_root, current_payload_record, *, expected_map_sources=None):
     current_asset_root=Path(current_asset_root).resolve(strict=True)
     validate_public_ledger_payload(current_payload_record)
     current_property_path=Path('assets/maps/sprite-display-properties.yaml')
@@ -61,6 +63,8 @@ def publish_content_asset_ledger(current_asset_root, current_payload_record):
         raise ValueError('에셋 등록부 경로 이탈')
     current_registry_record=load_unique_yaml_document(current_registry_path)
     current_original_registry=deepcopy(current_registry_record)
+    current_projected_maps, current_manifest_source = project_registered_maps(
+        current_asset_root, current_payload_record, current_registry_record)
     current_catalog_record=load_billboard_catalog(current_asset_root)
     current_catalog_record['review_categories']=current_payload_record['types']
     current_asset_lookup=resolve_active_ledger_assets(current_payload_record['assets'],current_catalog_record['billboards'])
@@ -116,8 +120,10 @@ def publish_content_asset_ledger(current_asset_root, current_payload_record):
     validate_sprite_display_properties(current_property_document['data'])
     current_source_documents={current_property_path:current_property_document}
     if 'effects' in current_payload_record:
-        current_source_documents[Path('assets/sprites/effects/catalog.yaml')]={'schema_version':1,'category':'effects','name':'이펙트','effects':current_payload_record['effects']}
-    for current_document_name,current_document_value in current_payload_record['mapDocuments'].items():
+        current_source_documents[Path('assets/sprites/effects/catalog.yaml')]={'schema_version':1,'category':'effects','name':'이펙트','effects':[
+            {current_field_name: current_field_value for current_field_name, current_field_value in current_effect_record.items()
+             if current_field_name != 'animationData'} for current_effect_record in current_payload_record['effects']]}
+    for current_document_name,current_document_value in current_projected_maps.items():
         current_relative_path=Path(current_document_name)
         if current_relative_path.is_absolute() or '..' in current_relative_path.parts or current_relative_path.suffix!='.yaml':
             raise ValueError('원장 맵 상대 경로 오류')
@@ -232,11 +238,22 @@ def publish_content_asset_ledger(current_asset_root, current_payload_record):
             current_original_files[current_target_path]=current_target_path.read_bytes() if current_target_path.exists() else None
             if current_original_files[current_target_path]!=current_staged_path.read_bytes():
                 current_pending_files[current_target_path]=current_staged_path.read_bytes()
+    current_frontend_lock = prepare_display_lock(current_asset_root, current_original_files, current_pending_files)
+    current_consumer_locks = {current_backend_lock, current_frontend_lock}
     for current_target_path,current_original_bytes in current_original_files.items():
-        if current_target_path.is_symlink() or (current_target_path!=current_backend_lock and not current_target_path.resolve().is_relative_to(current_asset_root)):
+        if current_target_path.is_symlink() or (current_target_path not in current_consumer_locks and not current_target_path.resolve().is_relative_to(current_asset_root)):
             raise ValueError('원장 반영 대상 경로 이탈')
         if (current_target_path.read_bytes() if current_target_path.exists() else None)!=current_original_bytes:
             raise ValueError('원장 반영 준비 중 파일이 변경되었습니다: '+str(current_target_path))
+    if expected_map_sources is not None:
+        if current_manifest_source is None or any(current_original_files.get(current_path_name) != current_source_bytes
+                for current_path_name, current_source_bytes in expected_map_sources.items()):
+            raise ValueError('DB 저장 중 맵 원본 또는 등록부·잠금 변경')
+        current_allowed_outputs = set(expected_map_sources) | set(list_billboard_catalog_paths(current_asset_root))
+        if current_pending_files.keys() - current_allowed_outputs:
+            raise ValueError('다른 원장 변경이 함께 대기 중입니다. database-sync에서 확인하세요.')
+    if current_manifest_source is not None and (current_asset_root/'ledger/manifest.yaml').read_bytes() != current_manifest_source:
+        raise ValueError('실행 파일 준비 중 맵 원장 세대가 변경되었습니다.')
     current_written_paths=[]
     current_temporary_path=None
     try:
@@ -265,7 +282,9 @@ def publish_content_asset_ledger(current_asset_root, current_payload_record):
         raise
     current_output_hashes = {}
     for current_target_path, current_original_bytes in current_original_files.items():
-        if current_target_path==current_backend_lock:
+        if current_target_path in current_consumer_locks:
+            if current_target_path.read_bytes() != current_pending_files.get(current_target_path, current_original_bytes):
+                raise ValueError('소비자 잠금 기록 직후 변경 ' + str(current_target_path))
             continue
         current_output_bytes = current_target_path.read_bytes()
         if current_output_bytes!=current_pending_files.get(current_target_path,current_original_bytes):
@@ -277,7 +296,7 @@ def publish_content_asset_ledger(current_asset_root, current_payload_record):
         'changedFiles':[{'path':current_target_path.relative_to(current_asset_root).as_posix(),
             'beforeSha256':hashlib.sha256(current_original_files[current_target_path]).hexdigest() if current_original_files[current_target_path] is not None else None,
             'afterSha256':hashlib.sha256(current_file_bytes).hexdigest()}
-            for current_target_path,current_file_bytes in sorted(current_pending_files.items()) if current_target_path!=current_backend_lock],
+            for current_target_path,current_file_bytes in sorted(current_pending_files.items()) if current_target_path not in current_consumer_locks],
         'consumerLocksUpdated':bool(current_map_changes)}
 
 

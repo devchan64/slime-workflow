@@ -4,6 +4,18 @@
 
 관리 GUI 소스는 [gui/](gui)에 있다. [app.jsx](gui/app.jsx)가 헤르메스 대화와 생성기·검수 화면의 진입점이다. `gui/dist/`는 Git에서 관리하지 않는 빌드 산출물이다. 새 저장소를 준비할 때 저장소 루트에서 `npm ci --prefix gui`와 `npm run build --prefix gui`를 실행해야 관리 서버가 제공하는 번들이 생성된다. GUI 소스를 수정한 뒤에는 `npm run build --prefix gui`로 번들을 갱신한다. `./scripts/workflow.sh gui --watch`는 시작할 때 자동으로 빌드한다.
 
+## 필드 원장 편집과 동기화
+
+야외·도시의 DB 편집은 `SLIME_CONTENT_STORAGE=database`, `SLIME_ASSETS_ROOT`, `SLIME_CONTENT_SERVICE_ORIGIN`을 설정하고 해당 에셋 저장소의 맵별 원장을 발행하는 API에 연결한다. 토큰 인증을 사용하는 경우 `SLIME_CONTENT_SERVICE_SECRET_FILE`도 지정한다. 공개 에셋만 사용하는 환경의 파일 조회에는 DB 연결이 필요 없다.
+
+1. `map-edit-load` 또는 `city-edit-load`로 읽고 같은 세대의 초안을 미리 검증한다. 편집기는 DB 문서, 발행된 맵 원장, 실행 파일, 등록부와 서버 잠금을 대조한다.
+2. 미리보기 토큰과 동일한 초안을 `map-edit-save` 또는 `city-edit-save`에 전달한다. DB 접수 후 원장 발행과 실행 파일 반영이 확인되어야 저장 완료가 반환된다. 조우는 야외 ID별 원장을 공용 조우 문서에 합친다. 등록되지 않은 보존 전장은 실행 파일로 만들지 않는다.
+3. 저장 응답을 받지 못하면 같은 변경을 다시 보내기 전에 `database-status`의 세대와 `tableLedger`를 확인한다. DB 접수 후 실행 파일만 미반영된 경우 변경 범위를 검토한 뒤 `database-sync`로 동기화한다. 원장 해시나 세대가 다르면 먼저 두 변경을 대조한다.
+
+공용 표시 속성 변경 시 에셋 등록부, 서버의 `map-data.lock.yaml`, 인접 프런트엔드에서 해당 속성을 채택한 `sprite-assets.lock.yaml`을 함께 갱신한다. 프런트엔드 저장소의 `npm run build:review`로 소비자 잠금과 검수 번들을 확인할 수 있다.
+
+## 헤르메스 작업 공간
+
 헤르메스가 여러 저장소가 있는 작업 공간을 사용하도록 하려면 `slime-workflow` 루트에 `.env` 파일을 만들고 다음 줄을 작성한다.
 
 ```dotenv

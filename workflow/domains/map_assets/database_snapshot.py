@@ -52,7 +52,7 @@ def sync_content_snapshot_directory(current_directory_path):
         os.close(current_directory_descriptor)
 
 
-def execute_content_snapshot_cycle(current_snapshot_root):
+def execute_content_snapshot_cycle(current_snapshot_root, *, expected_map_generation=None, expected_map_sources=None):
     """구 명령 이름은 호환 유지하되 새 세대 보관 없이 원장을 지연 동기화한다."""
     from workflow.domains.map_assets.database_ledger import publish_content_asset_ledger
     current_asset_root=Path(os.environ['SLIME_ASSETS_ROOT'])
@@ -79,7 +79,13 @@ def execute_content_snapshot_cycle(current_snapshot_root):
         try:
             if hashlib.sha256(encode_content_snapshot_payload(current_export_record['payload'])).hexdigest()!=current_export_record['payloadHash']:
                 raise ValueError('DB 원장 전달 해시 불일치')
-            current_sync_result=publish_content_asset_ledger(current_asset_root,current_export_record['payload'])
+            if expected_map_generation is not None:
+                if current_export_record['payload']['generation'] != expected_map_generation:
+                    raise ValueError('맵 편집 후 DB 세대가 변경되었습니다.')
+                current_sync_result = publish_content_asset_ledger(current_asset_root, current_export_record['payload'],
+                                                                   expected_map_sources=expected_map_sources)
+            else:
+                current_sync_result=publish_content_asset_ledger(current_asset_root,current_export_record['payload'])
             if (not isinstance(current_sync_result,dict) or type(current_sync_result.get('generation')) is not int
                     or current_sync_result['generation']!=current_export_record['payload']['generation']):
                 raise ValueError('원장 반영 세대를 확인할 수 없습니다.')

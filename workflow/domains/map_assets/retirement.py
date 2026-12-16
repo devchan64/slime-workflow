@@ -1,6 +1,7 @@
 """빌보드 폐기 계획·확인 실행. 확인 후 원본을 삭제하고 실패 시 변경을 복원한다."""
 from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog, list_billboard_catalog_paths, write_billboard_catalog, prepare_billboard_catalog_files
 import hashlib
+from workflow.domains.map_assets.display_lock import prepare_display_lock
 import json
 from pathlib import Path
 import yaml
@@ -62,6 +63,7 @@ def prepare_billboard_retirement(current_request_payload, current_asset_root=Non
             if current_registry_text.count(current_old_hash)!=1 or current_backend_text.count(current_old_hash)!=1:raise ValueError('등록부·맵 소비자 잠금 불일치')
             current_registry_text=current_registry_text.replace(current_old_hash,current_new_hash)
             current_backend_text=current_backend_text.replace(current_old_hash,current_new_hash)
+    prepare_display_lock(current_asset_root, current_source_bytes, current_pending_files)
     current_pending_files.update(current_catalog_pending)
     current_pending_files[current_source_paths[1]]=current_registry_text.encode()
     current_pending_files[current_source_paths[3]]=current_backend_text.encode()

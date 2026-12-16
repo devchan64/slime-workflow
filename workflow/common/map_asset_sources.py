@@ -142,6 +142,8 @@ def validate_review_bundle_map_sources(current_database_bundle):
         raise ValueError('맵 검수 DB 문서가 없습니다.')
     if inspect_hermes_map_sources(current_asset_root,current_backend_lock).get('status')!='matched':
         raise ValueError('맵 원본·등록부·백엔드 잠금의 일치를 확인할 수 없습니다.')
+    from workflow.common.map_ledger import read_map_ledger, canonical_map_bytes
+    current_published_ledger = read_map_ledger(current_asset_root)
     for current_relative_name,current_database_document in current_document_records.items():
         if not isinstance(current_relative_name,str):raise ValueError('맵 검수 문서 경로 오류')
         current_source_path,current_source_record=resolve_registered_asset('assets/maps/'+current_relative_name,current_asset_root,current_asset_records,'assets/maps')
@@ -152,6 +154,12 @@ def validate_review_bundle_map_sources(current_database_bundle):
         current_database_json=json.dumps(current_database_document,sort_keys=True,ensure_ascii=False,allow_nan=False,separators=(',',':'))
         if current_source_json!=current_database_json:
             raise ValueError('DB 맵 검수 문서가 에셋 원본과 다릅니다: '+current_relative_name)
+        if current_published_ledger is not None and current_relative_name != 'sprite-display-properties.yaml':
+            current_published_document = current_published_ledger[0].get(current_relative_name)
+            if canonical_map_bytes(current_published_document) != current_database_json.encode():
+                raise ValueError('편집 문서가 발행된 맵 원장과 다릅니다: ' + current_relative_name)
+    if current_published_ledger is not None and (current_asset_root/'ledger/manifest.yaml').read_bytes() != current_published_ledger[2]:
+        raise ValueError('검수 중 맵 원장이 변경되었습니다.')
     if inspect_hermes_map_sources(current_asset_root,current_backend_lock).get('status')!='matched':
         raise ValueError('맵 원본·등록부·백엔드 잠금이 검수 중 변경되었습니다.')
 

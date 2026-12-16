@@ -14,6 +14,7 @@ import yaml
 from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset
 from workflow.common.map_asset_sources import load_registered_map_review, normalize_field_surface_data, map_wall_tile_records, MAP_BLOCKED_TERRAIN_NAMES, validate_map_cliff_overrides
 from workflow.common.sprite_display_properties import apply_sprite_display_properties, collect_billboard_blocked_cells
+from workflow.domains.map_assets.map_ledger_save import configured_map_repository, save_published_map_changes
 from workflow.domains.map_assets.placement import validate_scenery_object_collisions
 from workflow.maintenance.sync_billboard_catalog import load_unique_yaml_document, build_catalog_reference
 
@@ -200,6 +201,7 @@ def preview_map_editor_changes(current_request_payload):
     current_database_mode=os.environ.get('SLIME_CONTENT_STORAGE')=='database'
     current_pending_marker=MAP_EDITOR_STORAGE_ROOT/'map-save-pending.json'
     current_pending_state=inspect_map_save_pending(current_pending_marker)
+    current_database_mode = current_database_mode and configured_map_repository() != current_snapshot_values[0]
     current_save_block_reason='interrupted' if current_pending_state is True else 'database' if current_pending_state is False and current_database_mode else None
     return {**current_preview_result,'token':current_preview_token,'save_available':current_pending_state is False and not current_database_mode,'save_block_reason':current_save_block_reason}
 
@@ -270,8 +272,10 @@ def save_locked_map_editor_changes(current_request_payload):
     current_validation_payload={current_field_name:current_field_value for current_field_name,current_field_value in current_request_payload.items() if current_field_name!='token'}
     current_preview_token=hashlib.sha256(json.dumps(current_validation_payload,sort_keys=True).encode()).hexdigest()
     if current_request_payload['token']!=current_preview_token or not (MAP_EDITOR_STORAGE_ROOT/(current_preview_token+'.json')).is_file():raise ValueError('변경 내용을 먼저 검증하세요.')
-    if os.environ.get('SLIME_CONTENT_STORAGE')=='database':
-        raise ValueError('DB 모드의 야외 맵 저장은 원본·등록부·백엔드 잠금의 동기 저장이 구현될 때까지 중단됩니다.')
+    current_database_mode = os.environ.get('SLIME_CONTENT_STORAGE') == 'database'
+    if current_database_mode and (configured_map_repository() is None or
+            not (MAP_EDITOR_STORAGE_ROOT / (current_preview_token + '-database.json')).is_file()):
+        raise ValueError('DB 모드의 야외 맵 저장에는 원장 연결과 DB 미리보기가 필요합니다.')
     current_pending_marker=MAP_EDITOR_STORAGE_ROOT/'map-save-pending.json'
     current_pending_state=inspect_map_save_pending(current_pending_marker)
     if current_pending_state is None:
@@ -280,6 +284,18 @@ def save_locked_map_editor_changes(current_request_payload):
         raise ValueError('완료되지 않은 야외 맵 저장이 있습니다. 백업과 원본·등록부·잠금을 확인하세요.')
     (current_asset_root,current_source_paths,current_documents,current_source_bytes),current_preview_result=validate_map_editor_changes(current_validation_payload)
     if not current_preview_result['changed']:return {'saved':False,'unchanged':True,'map':current_request_payload['map']}
+    if current_database_mode:
+        current_revision_record = json.loads(current_request_payload['revision'])
+        current_document_changes = []
+        for current_source_path, current_document_record in zip(current_source_paths, current_documents, strict=True):
+            current_document_name = current_source_path.relative_to(current_asset_root / 'assets/maps').as_posix()
+            if current_document_record != yaml.safe_load(current_source_bytes[current_source_path]):
+                current_document_changes.append({'path': current_document_name, 'document': current_document_record,
+                    'revision': current_revision_record['revisions'][current_document_name]})
+        current_database_request = {'requestId': current_preview_token, 'expectedGeneration': current_revision_record['generation'],
+                                    'documents': current_document_changes}
+        current_save_result = save_published_map_changes(current_asset_root, current_request_payload['map'], current_database_request)
+        return {**current_save_result, 'reachable': current_preview_result['reachable']}
     current_metadata_paths=[current_asset_root/'asset-registry.yaml',current_asset_root.parent/'slime-server-private/map-data.lock.yaml',current_asset_root/'assets/billboards/catalog.yaml']
     current_metadata_paths.extend(list_billboard_catalog_paths(current_asset_root)[1:])
     for current_metadata_path in current_metadata_paths:current_source_bytes[current_metadata_path]=current_metadata_path.read_bytes()

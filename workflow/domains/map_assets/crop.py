@@ -2,6 +2,7 @@
 from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog, list_billboard_catalog_paths, write_billboard_catalog, prepare_billboard_catalog_files
 from workflow.common.sprite_display_properties import normalize_sprite_property_precision
 import hashlib
+from workflow.domains.map_assets.display_lock import prepare_display_lock
 import io
 import json
 import os
@@ -125,6 +126,7 @@ def save_billboard_crop(current_request_payload):
         current_source_bytes[current_lock_path] = current_lock_bytes
         if current_original_hash in current_lock_bytes.decode():
             current_pending_files[current_lock_path] = current_lock_bytes.decode().replace(current_original_hash, current_output_hash).encode()
+    prepare_display_lock(current_asset_root, current_source_bytes, current_pending_files, current_frontend_root)
     current_history_path = CROP_HISTORY_DIRECTORY / uuid.uuid4().hex
     current_history_path.mkdir(parents=True)
     for current_file_index, (current_file_path, current_file_bytes) in enumerate(current_source_bytes.items()):

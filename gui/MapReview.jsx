@@ -221,7 +221,7 @@ export default function MapReview(){
     restorePreviewFocus.current=Boolean(event && event.currentTarget===document.activeElement);
     savingRef.current=true;
     const controller=new AbortController();let timedOut=false;
-    const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
+    const timeout=setTimeout(()=>{timedOut=true;controller.abort();},90000);
     setSaving(true);setReading(true);setPreview(null);setFeedback("");
     try{
       const result=await untilAborted(managementCommand("map-assets","map-edit-save",{...draft,token:preview.token},{signal:controller.signal}),controller.signal);

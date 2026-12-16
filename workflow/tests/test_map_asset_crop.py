@@ -65,7 +65,12 @@ class MapAssetCropTests(unittest.TestCase):
         current_frontend_root = self.current_asset_root.parent / 'slime-frontend'
         current_frontend_root.mkdir()
         for current_lock_name in ('map-assets.lock.yaml', 'sprite-assets.lock.yaml'):
-            (current_frontend_root / current_lock_name).write_text('sha256: ' + current_image_hash)
+            current_files_list = [dict(path='assets/billboards/sample.png', source_path='assets/billboards/sample.png', sha256=current_image_hash)]
+            if current_lock_name == 'sprite-assets.lock.yaml':
+                current_files_list.append(dict(path='assets/maps/sprite-display-properties.yaml',
+                                               source_path='assets/maps/sprite-display-properties.yaml', sha256=current_property_hash))
+            (current_frontend_root / current_lock_name).write_text(yaml.safe_dump(
+                dict(schema_version=1, repository='slime-assets', files=current_files_list)))
         for current_patch_value in (patch.object(editor, 'build_catalog_reference', return_value=self.current_catalog_record), patch.object(crop, 'build_catalog_reference', return_value=self.current_catalog_record), patch.object(crop, 'read_editor_snapshot', side_effect=lambda: editor.read_editor_snapshot(self.current_asset_root)), patch.object(crop, 'CROP_HISTORY_DIRECTORY', self.current_asset_root.parent / 'history')):
             current_patch_value.start();self.addCleanup(current_patch_value.stop)
         self.current_request_payload = {'texture': 'sample', 'revision': editor.read_editor_snapshot(self.current_asset_root)[3]}

@@ -2,6 +2,7 @@
 from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog, list_billboard_catalog_paths, write_billboard_catalog, prepare_billboard_catalog_files
 from workflow.common.sprite_display_properties import normalize_sprite_property_precision
 import hashlib
+from workflow.domains.map_assets.display_lock import prepare_display_lock
 import json
 import os
 from datetime import datetime, timezone
@@ -140,6 +141,9 @@ def save_editor_changes(current_request_payload,current_asset_root=None):
         from workflow.domains.map_assets.map_editor import update_registered_map_hashes
         current_property_relative=current_source_paths[0].relative_to(current_asset_root).as_posix()
         current_pending_files[current_metadata_path]=update_registered_map_hashes(current_metadata_text,{current_property_relative:(current_old_hash,current_new_hash)}).encode()
+    current_frontend_lock = prepare_display_lock(current_asset_root, current_source_bytes, current_pending_files)
+    if current_frontend_lock is not None:
+        current_source_paths.append(current_frontend_lock)
     current_backup_directory=EDITOR_STORAGE_DIRECTORY/(current_preview_token+'-backup');current_backup_directory.mkdir(exist_ok=True)
     for current_file_index,(current_file_path,current_file_bytes) in enumerate(current_source_bytes.items()):(current_backup_directory/str(current_file_index)).write_bytes(current_file_bytes)
     (current_backup_directory/'paths.json').write_text(json.dumps([str(current_file_path) for current_file_path in current_source_paths]))
