@@ -10,22 +10,6 @@ from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
 
 
 class HermesCaptureStatusTests(unittest.TestCase):
-    def test_character_result_requires_expected_dimensions_and_visible_pixels(self):
-        from PIL import Image
-        from workflow.domains.hermes_agent.capture_status import verify_capture_result_files
-        with tempfile.TemporaryDirectory() as current_directory_name:
-            current_root_path=Path(current_directory_name)
-            current_capture_path=current_root_path/'.tmp'/'test'/'character-review-capture'/'fixture-capture'
-            current_capture_path.mkdir(parents=True)
-            current_settings_value={'width':256,'height':256}
-            current_image_values={current_name:str(current_capture_path/(current_name+'.png')) for current_name in ('baseline','adjusted','comparison')}
-            current_result_value={'status':'completed','directory':str(current_capture_path),'settings':current_settings_value,'images':current_image_values}
-            (current_capture_path/'result.yaml').write_text(json.dumps(current_result_value))
-            for current_name,current_size in (('baseline',(512,512)),('adjusted',(512,512)),('comparison',(1024,512))):
-                Image.new('RGBA',current_size,(1,2,3,255)).save(current_image_values[current_name],format='PNG')
-            self.assertTrue(verify_capture_result_files(current_result_value,'character-review',current_root_path,current_settings_value))
-            Image.new('RGBA',(2,2),(1,2,3,255)).save(current_image_values['adjusted'],format='PNG')
-            self.assertFalse(verify_capture_result_files(current_result_value,'character-review',current_root_path,current_settings_value))
 
     def test_status_requires_matching_receipt_request_command_and_result(self):
         with tempfile.TemporaryDirectory() as current_directory_name:

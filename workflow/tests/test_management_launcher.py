@@ -30,7 +30,7 @@ class ManagementLauncherTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory_name:
             current_missing_path = Path(temporary_directory_name) / 'missing'
             current_output_stream = io.StringIO()
-            with patch.dict(os.environ, {'VIRTUAL_ENVIRONMENT_PATH': str(current_missing_path)}, clear=True), \
+            with patch.dict(os.environ, {'HOME': temporary_directory_name, 'VIRTUAL_ENVIRONMENT_PATH': str(current_missing_path)}, clear=True), \
                     patch.object(management_setup_plan, 'WORKFLOW_ROOT_DIRECTORY', Path(temporary_directory_name)), \
                     patch.object(management_launcher, 'ManagementLaunchLogger') as current_logger_mock, \
                     patch.object(management_launcher, 'prepare_management_environments') as current_prepare_mock, \
@@ -66,7 +66,7 @@ class ManagementLauncherTests(unittest.TestCase):
         from workflow.common import management_setup_plan
         with tempfile.TemporaryDirectory() as temporary_directory_name:
             current_frontend_path = Path(temporary_directory_name) / 'frontend'
-            with patch.dict(os.environ, {'FRONTEND_REPOSITORY_PATH': str(current_frontend_path)}, clear=True):
+            with patch.dict(os.environ, {'HOME': temporary_directory_name, 'FRONTEND_REPOSITORY_PATH': str(current_frontend_path)}, clear=True):
                 current_kimodo_plan = management_setup_plan.describe_management_setup('kimodo-runtime')
                 current_renderer_plan = management_setup_plan.describe_management_setup('renderer')
             self.assertIn('.local/kimodo/upstream', current_kimodo_plan['targets'])
@@ -195,6 +195,9 @@ class ManagementLauncherTests(unittest.TestCase):
             current_package_path = current_frontend_path / 'packages/field-renderer/package.json'
             current_package_path.parent.mkdir(parents=True)
             current_package_path.write_text('{"version":"1.0.0"}')
+            battle_package = current_frontend_path / 'packages/battle-renderer/package.json'
+            battle_package.parent.mkdir(parents=True)
+            battle_package.write_text('{"version":"1.0.0"}')
             with patch.dict(os.environ, {'VIRTUAL_ENVIRONMENT_PATH': str(current_shared_path), 'FRONTEND_REPOSITORY_PATH': str(current_frontend_path)}, clear=True), \
                     patch.object(management_setup, 'IMAGE_ENVIRONMENT_PATH', current_image_path), \
                     patch.object(management_setup, 'run_logged_management_command') as run_command_mock:
@@ -204,7 +207,6 @@ class ManagementLauncherTests(unittest.TestCase):
         current_shared_commands = [current_command for current_command in command_argument_records if current_command[0] == str(current_shared_path / 'bin/python')]
         self.assertTrue(any(management_setup.IMAGE_ROCM_INDEX_URL in current_command for current_command in current_image_commands))
         self.assertTrue(any(str(management_setup.IMAGE_REQUIREMENTS_PATH) in current_command and str(management_setup.IMAGE_CONSTRAINTS_PATH) in current_command for current_command in current_image_commands))
-        self.assertTrue(any('QwenImage21Pipeline' in ' '.join(current_command) for current_command in current_image_commands))
         self.assertTrue(any('ModularPipeline' in ' '.join(current_command) and 'from diffusers.modular_pipelines.components_manager import ComponentsManager' in ' '.join(current_command) for current_command in current_image_commands))
         self.assertTrue(any(str(management_setup.WORKFLOW_ROOT_DIRECTORY / 'workflow/requirements.txt') in current_command for current_command in current_shared_commands))
         self.assertFalse(any(management_setup.IMAGE_ROCM_INDEX_URL in current_command for current_command in current_shared_commands))
@@ -217,6 +219,9 @@ class ManagementLauncherTests(unittest.TestCase):
             current_package_path = current_frontend_path / 'packages/field-renderer/package.json'
             current_package_path.parent.mkdir(parents=True)
             current_package_path.write_text('{"version":"1.0.0"}')
+            battle_package = current_frontend_path / 'packages/battle-renderer/package.json'
+            battle_package.parent.mkdir(parents=True)
+            battle_package.write_text('{"version":"1.0.0"}')
             with patch.dict(os.environ, {'VIRTUAL_ENVIRONMENT_PATH': str(current_image_path), 'FRONTEND_REPOSITORY_PATH': str(current_frontend_path)}, clear=True), \
                     patch.object(management_setup, 'IMAGE_ENVIRONMENT_PATH', current_image_path), \
                     patch.object(management_setup, 'run_logged_management_command') as run_command_mock:
@@ -250,7 +255,7 @@ class ManagementLauncherTests(unittest.TestCase):
     def test_read_only_diagnostics_reports_missing_without_creating_environment(self):
         from workflow.common.management_diagnostics import inspect_management_environment
         with tempfile.TemporaryDirectory() as temporary_directory_name, \
-                patch.dict(os.environ, {'VIRTUAL_ENVIRONMENT_PATH': str(Path(temporary_directory_name) / 'missing')}, clear=True), \
+                patch.dict(os.environ, {'HOME': temporary_directory_name, 'VIRTUAL_ENVIRONMENT_PATH': str(Path(temporary_directory_name) / 'missing')}, clear=True), \
                 patch('workflow.common.gpu_status.read_gpu_status', return_value={'status': 'unavailable', 'processes': []}), \
                 contextlib.redirect_stdout(io.StringIO()) as diagnostic_output_stream:
             self.assertEqual(inspect_management_environment(), 1)
@@ -505,7 +510,7 @@ class ManagementLauncherTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory_name:
             current_missing_path = Path(temporary_directory_name) / 'missing-environment'
             current_environment_values = {**os.environ, 'VIRTUAL_ENVIRONMENT_PATH': str(current_missing_path), 'MANAGEMENT_VIRTUAL_ENVIRONMENT_PATH': str(current_missing_path)}
-            for current_arguments, current_expected_text in ((['test', '--help'], '--list-all'), (['test', '--list-all'], 'workflow.tests.test_management_launcher'), (['test', '--list-group', 'hermes'], 'workflow.tests.test_hermes_'), (['gui', '--help'], '--no-takeover'), (['gateway', '--help'], '--port'), (['help', 'hermes-model'], 'model-status'), (['help', 'kimodo', 'generate'], '--payload-file'), (['help', 'music-heartmula', 'generate'], '관리 환경'), (['help', 'minimax-h3-image', 'generate'], '--payload-file')):
+            for current_arguments, current_expected_text in ((['test', '--help'], '--list-all'), (['test', '--list-all'], 'workflow.tests.test_management_launcher'), (['test', '--list-group', 'hermes'], 'workflow.tests.test_hermes_'), (['gui', '--help'], '--no-takeover'), (['gateway', '--help'], '--port'), (['help', 'hermes-model'], 'model-status'), (['help', 'kimodo', 'generate'], '--payload-file'), (['help', 'music-heartmula', 'generate'], '관리 환경'), (['help', 'minimax-h3-image', 'generate'], '--reference')):
                 with self.subTest(arguments=current_arguments):
                     current_result_record = subprocess.run([str(management_launcher.WORKFLOW_ROOT_DIRECTORY / 'scripts/workflow.sh'), *current_arguments], env=current_environment_values, capture_output=True, text=True, timeout=30)
                     self.assertEqual(current_result_record.returncode, 0, current_result_record.stderr)
@@ -837,7 +842,7 @@ class ManagementLauncherTests(unittest.TestCase):
         from workflow.common import management_setup_plan
         with tempfile.TemporaryDirectory() as temporary_directory_name, \
                 patch.object(management_setup_plan, 'WORKFLOW_ROOT_DIRECTORY', Path(temporary_directory_name)), \
-                patch.dict(os.environ, {'VIRTUAL_ENVIRONMENT_PATH': str(Path(temporary_directory_name) / 'missing')}, clear=True), \
+                patch.dict(os.environ, {'HOME': temporary_directory_name, 'VIRTUAL_ENVIRONMENT_PATH': str(Path(temporary_directory_name) / 'missing')}, clear=True), \
                 patch.object(management_setup_plan.shutil, 'which', return_value=None):
             current_mcp_plan = management_setup_plan.describe_management_setup('hermes-mcp')
             current_writer_plan = management_setup_plan.describe_management_setup('writer-runtime')

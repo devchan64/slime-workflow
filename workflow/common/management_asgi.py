@@ -304,7 +304,8 @@ def build_management_application(current_handler_class, current_root_path, curre
         if current_request_path in LEGACY_MANAGEMENT_PATHS:
             current_redirect_value = RedirectResponse('/management/frame/' + LEGACY_MANAGEMENT_PATHS[current_request_path] + '/?' + current_request_scope.get('query_string', b'').decode())
             return await current_redirect_value(current_request_scope, current_receive_call, current_send_call)
-        if current_request_path.startswith('/management/frame/kimodo-generator/'):
+        if (current_request_path.startswith('/management/frame/kimodo-generator/')
+                or (current_request_path.startswith('/management/frame/') and '/gradio_api/' in current_request_path)):
             return await Response(status_code=404)(current_request_scope, current_receive_call, current_send_call)
         elif current_request_path == '/management' or current_request_path.startswith(('/management/config', '/management/gradio_api/', '/management/assets/', '/management/theme', '/management/favicon')) or current_request_path == '/management/':
             return await Response(status_code=404)(current_request_scope,current_receive_call,current_send_call)

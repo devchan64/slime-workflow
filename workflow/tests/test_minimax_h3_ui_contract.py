@@ -52,7 +52,7 @@ class MiniMaxH3UiContractTests(unittest.TestCase):
               for(const embedded of [false,true]){const html=server.renderToStaticMarkup(React.createElement(Page,{embedded}));
                 assert.match(html,/모델 준비 상태를 확인하세요/);assert.match(html,/프롬프트를 입력하세요/);assert.match(html,/aria-describedby=/);
                 assert.match(html,/generator-section-card-heading[^>]*>모델 준비/);assert.match(html,/상태 확인 중/);
-                assert.equal(html.includes('vace-standalone'),!embedded);
+                assert.equal(html.includes('media-generator-standalone'),!embedded);
                 assert.match(html,/생성 입력/);
                 if(embedded){assert.match(html,/aria-label="생성기 영역 이동"/);assert.match(html,/class="generator-history/);assert.match(html,/작업 결과/);}
                 else {assert.match(html,/aria-label="생성기 페이지 이동"/);assert.match(html,/생성기 생성이력/);assert.doesNotMatch(html,/class="generator-history/);}}"""

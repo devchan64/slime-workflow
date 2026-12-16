@@ -58,7 +58,7 @@ SOURCE
 
     def test_unsaved_cell_guards_same_tab_and_unload(self):
         source=(Path(__file__).resolve().parents[2]/'gui/MapReview.jsx').read_text()
-        guard='function guardNavigation(event){'+source.split('function guardNavigation(event){',1)[1].split('\n  return <article',1)[0]
+        guard='function guardNavigation(event){'+source.split('function guardNavigation(event){',1)[1].split('\n  const maxColumn=',1)[0]
         effect='useEffect(()=>{'+source.split('const cellDirty=isMapCellDirty(cell,cellOriginal);',1)[1].split('useEffect(()=>{',1)[1].split('},[cellDirty,unsafeAutosave,saving,saveUncertain,field]);',1)[0]+'},[cellDirty,unsafeAutosave,saving,saveUncertain,field]);'
         script=r"""
 const assert=require('node:assert/strict');let cellDirty=true,unsafeAutosave=false,saving=false,saveUncertain=false,message='',blocked=false,handler,removed=false,cleanup;const field=true;
@@ -214,7 +214,7 @@ SOURCE
 
     def test_invalid_map_keeps_selector_available_and_empty_catalog_is_explained(self):
         current_source=(Path(__file__).resolve().parents[2]/'gui/ui/map/block-map-review.js').read_text()
-        current_selection='const currentRequestedKind='+current_source.split('const currentRequestedKind=',1)[1].split('const GROUND_CONTRAST_PREVIEW_VALUES=',1)[0]
+        current_selection='const currentRequestedKind='+current_source.split('const currentRequestedKind=',1)[1].split('const currentDisplayOptions=',1)[0]
         current_script=r"""
 const assert=require('node:assert/strict'),vm=require('node:vm');
 function setup(catalog){
@@ -290,12 +290,11 @@ setImmediate(()=>{assert.equal(status.role,'alert');assert.match(focusText,/ì„œë
         current_render_source=('let currentAppliedSourceSignature='+current_render_source).replace('import.meta.url',json.dumps('http://localhost/'))
         current_script_source=r"""
 const assert=require('node:assert/strict');
-const isFieldMapReview=false,isCharacterReviewPage=true;
-const groundTextureNames={paving:'first'};
+const isFieldMapReview=false,currentMapCanvas={dataset:{}};
 const currentMapRecord={terrainCodes:{p:'paving'},guardCenters:[]};
 const currentSafeVisualRecords={};
 const currentTextureRecords={first:{path:'first.png',source:'/tiles/first.png',source_size:[128,128]},second:{path:'second.png',source:'/tiles/second.png',source_size:[128,128]}};
-const currentAppliedGameKeys={};
+const currentAppliedGameKeys={paving:'first'};
 let currentReplacementCount=0;
 function createTestElement(){return {children:[],append(...currentChildNodes){this.children.push(...currentChildNodes);},setAttribute(){},addEventListener(){},replaceChildren(){this.children=[];},get childElementCount(){return this.children.length;}};}
 const currentSourceList=createTestElement(),currentOtherLists={};
@@ -309,7 +308,7 @@ renderAppliedTileSourceList();
 assert.equal(currentReplacementCount,1);
 assert.equal(currentSourceList.children[0],currentOriginalNode);
 assert.equal(currentSourceList.children[0].expanded,true);
-groundTextureNames.paving='second';renderAppliedTileSourceList();
+currentAppliedGameKeys.paving='second';renderAppliedTileSourceList();
 assert.equal(currentReplacementCount,2);
 assert.notEqual(currentSourceList.children[0],currentOriginalNode);
 currentTextureRecords.second.path='updated.png';renderAppliedTileSourceList();
@@ -446,7 +445,6 @@ currentFrameCallback=null;currentResizeCallback();assert.equal(currentFrameCallb
         current_offsets_source='const CHARACTER_CELL_KEY_OFFSETS='+current_source_text.split('const CHARACTER_CELL_KEY_OFFSETS=',1)[1].split(';',1)[0]+';'
         current_script_source=r"""
 const assert=require('node:assert/strict');
-const isCharacterReviewPage=false;
 const canTraverseBridgeEdge=()=>true;
 const currentMapRecord={columns:3,rows:3},currentBlockedCells=new Set(['2,1']),currentMapCanvas={};
 let currentCharacterCell={column:1,row:1},currentOffsetX=0,currentOffsetY=0,currentRenderCount=0;

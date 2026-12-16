@@ -13,7 +13,7 @@ MANAGEMENT_BROWSER_TEST_SCRIPTS = (
     'image_proposal_receipt.test.mjs',
     'kimodo_proposal_membership.test.mjs',
     'generation_proposal.test.mjs',
-    'flux_guides.test.mjs',
+    'building_guides.test.mjs',
     'download_poll_interval.test.mjs',
     'sprite_anchor_restore.test.mjs',
     'sprite_source_link.test.mjs',

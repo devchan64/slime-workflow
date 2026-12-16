@@ -122,6 +122,7 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
 
         self.assertNotIn('character-outline',block_map_script)
         self.assertNotIn('캐릭터 외곽 강조',map_review_template)
+        self.assertIn('currentSharedFieldView.renderTown(',block_map_script)
         self.assertIn('drawCharacterContactShadow',field_map_view)
         self.assertIn('game-render-profile.mjs',field_map_view)
         self.assertIn('attachCharacterOutlineLayers(currentCharacterSprite)',field_map_view)
@@ -268,37 +269,21 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
         self.assertIn('MAP_KEYBOARD_PAN_DISTANCE', map_review_script)
         self.assertIn('currentMapCanvas.onkeydown', map_review_script)
 
-    def test_ground_texture_boundaries_align_to_block_edges(self):
-        map_review_script = (WORKFLOW_ROOT / 'gui/ui/map/block-map-review.js').read_text(encoding='utf-8')
-        self.assertIn('groundTextureOffset=currentFaceRecord.ground?0.5:0', map_review_script)
-        self.assertIn('ground:true', map_review_script)
-        self.assertIn("const BLOCK_BOUNDARY_COLOR='#dce5ef'", map_review_script)
-        surface='function drawSurfacePolygon('+map_review_script.split('function drawSurfacePolygon(',1)[1].split('\nfunction drawReviewCharacter',1)[0]
+    def test_shared_renderer_draws_tile_boundaries(self):
         adapter=(WORKFLOW_ROOT/'gui/ui/map/field-map-view.js').read_text(encoding='utf-8')
         tile='function drawReviewTileBoundary('+adapter.split('function drawReviewTileBoundary(',1)[1].split('\n}',1)[0]+'\n}'
         script=r"""
 const assert=require('node:assert/strict');let edges=false,strokes=0,points=[];
-const BLOCK_BOUNDARY_COLOR='#dce5ef',currentScaleValue=2,readReviewOption=()=>edges;
-const currentDrawingContext={beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},stroke(){strokes++}};
-__SURFACE_FUNCTION__
-drawSurfacePolygon([{x:0,y:0},{x:1,y:1}], 'red');assert.equal(strokes,0);
-edges=true;drawSurfacePolygon([{x:0,y:0},{x:1,y:1}], 'red');assert.equal(strokes,1);assert.equal(currentDrawingContext.lineWidth,.5);
 const TILE_BOUNDARY_LINE_COLOR=1,FIELD_TILE_BOUNDARY_ALPHA=.5;
 const graphic={setDepth(){return this},lineStyle(){},beginPath(){},moveTo(x,y){points.push([x,y])},lineTo(x,y){points.push([x,y])},closePath(){},strokePath(){}};
 __TILE_FUNCTION__
 drawReviewTileBoundary({add:{graphics:()=>graphic}},{x:10,y:20},80,40,1);
 assert.deepEqual(points,[[10,0],[50,20],[10,40],[-30,20]]);
-""".replace('__SURFACE_FUNCTION__',surface).replace('__TILE_FUNCTION__',tile)
+""".replace('__TILE_FUNCTION__',tile)
         result=subprocess.run(['node','-e',script],capture_output=True,text=True,timeout=10)
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertGreaterEqual(adapter.count('drawReviewTileBoundary(currentFieldScene,'),2)
 
-    def test_roof_texture_frames_are_mapped_to_each_block_boundary(self):
-        map_review_script = (WORKFLOW_ROOT / 'gui/ui/map/block-map-review.js').read_text(encoding='utf-8')
-
-        self.assertIn("const isRoofTileSurface=currentFaceRecord.top&&currentFaceRecord.material==='roof'", map_review_script)
-        self.assertIn('currentVertexPoint.column-roofTileMinimumColumn', map_review_script)
-        self.assertIn('roofTileMaximumRow-currentVertexPoint.row', map_review_script)
 
     def test_town_page_hides_cross_town_selection_controls(self):
         map_review_script = (WORKFLOW_ROOT / 'gui/ui/map/block-map-review.js').read_text(encoding='utf-8')

@@ -72,7 +72,7 @@ class HermesModelDownloadTest(unittest.TestCase):
         for hermes_runtime_error, hermes_expected_ready in ((None, True), (ValueError('실행환경 필요'), False)):
             hermes_response_stream = io.BytesIO()
             hermes_handler_value = SimpleNamespace(wfile=hermes_response_stream, send_response=lambda *_:None, send_header=lambda *_:None, end_headers=lambda:None)
-            with patch('workflow.common.hermes_model_download.inspect_qwen_projector', return_value=True), patch('workflow.common.hermes_model_download.inspect_hermes_model_files', return_value=True), patch('workflow.common.model_prepare_process.inspect_registered_preparation', return_value='idle'), patch('workflow.domains.hermes_agent.service.validate_hermes_runtime_ready', side_effect=hermes_runtime_error):
+            with patch('workflow.common.model_licenses.inspect_model_licenses', return_value='ready'), patch('workflow.common.hermes_model_download.inspect_qwen_projector', return_value=True), patch('workflow.common.hermes_model_download.inspect_hermes_model_files', return_value=True), patch('workflow.common.model_prepare_process.inspect_registered_preparation', return_value='idle'), patch('workflow.domains.hermes_agent.service.validate_hermes_runtime_ready', side_effect=hermes_runtime_error):
                 execute_management_command('hermes-model', 'model-status', {}, gateway_request_handler=hermes_handler_value)
             hermes_status_record = json.loads(hermes_response_stream.getvalue())
             self.assertTrue(hermes_status_record['ready'])

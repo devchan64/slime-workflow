@@ -1,10 +1,10 @@
 import {installMapBrushControls} from './map-brush-controls.js';
 import {installSourceSizePreview} from './source-size-preview.js';
 import {resolveCityTileTextures,selectFieldRoadFrame,resolveFieldTerrainFrame,collectTerrainTextureSources,collectMapTextureSources,collectMapResourceKeys,loadMapResourceImages} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
-import {CHARACTER_OUTLINE_BASE_WIDTH,CHARACTER_OUTLINE_BASE_COLOR,CHARACTER_SEPARATOR_BASE_WIDTH,CHARACTER_SEPARATOR_BASE_COLOR,CHARACTER_CONTACT_SHADOW_COLOR as GAME_CONTACT_SHADOW_COLOR,CHARACTER_CONTACT_SHADOW_ALPHA_SCALE,ACTOR_CONTACT_SHADOW_CONTRACT} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/game-render-profile.mjs';
+import {ACTOR_CONTACT_SHADOW_CONTRACT} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/game-render-profile.mjs';
 import {createFieldReviewFrame,pickFieldReviewCell,pickFieldReviewSurface} from './field-map-renderer.js';
 import {findBridgeSurface,resolveMapRenderOptions,FIELD_RENDER_METRICS,projectSurfaceCell,canTraverseBridgeEdge,prepareBridgeTraversalSurface} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
-import {resolveFieldActorContactShadow,FIELD_SAFE_AURA_PROFILE} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
+import {FIELD_SAFE_AURA_PROFILE} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 const MAP_FIT_HORIZONTAL_PADDING=160,MAP_FIT_VERTICAL_PADDING=80,MAP_FIT_BOTTOM_MARGIN=40,FIELD_FIT_TOP_MARGIN=160;
 const MIN_MAP_SCALE=0.05,MAX_MAP_SCALE=4,MAP_ZOOM_FACTOR=1.25,MAP_DRAG_THRESHOLD=4,MAP_KEYBOARD_PAN_DISTANCE=48;
 const CHARACTER_CELL_KEY_OFFSETS={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
@@ -28,16 +28,11 @@ async function fetchMapReviewRecord(currentFilePath){
 }
 const [gameRenderMetrics,blockRenderProfile]=await Promise.all([fetchMapReviewRecord('game-render-metrics.json'),fetchMapReviewRecord('block-render-profile.json')]);
 const TOWN_BLOCK_HEIGHT=blockRenderProfile.blockHeight;
-const BLOCK_BOUNDARY_COLOR='#dce5ef';
 if(!Number.isInteger(TOWN_BLOCK_HEIGHT)||TOWN_BLOCK_HEIGHT<=0)throw Error('마을 블록 높이 설정이 올바르지 않습니다.');
 const townHalfTileWidth=gameRenderMetrics.townTileWidth/2,townHalfTileHeight=gameRenderMetrics.townTileHeight/2;
 const currentMapCatalog=await fetchMapReviewRecord('block-map-index.json');
 const currentRequestedKind=new URLSearchParams(location.search).get('mapKind')||currentMapCatalog.find(currentMapEntry=>currentMapEntry.id===new URLSearchParams(location.search).get('map'))?.kind;
 const availableMapRecords=currentRequestedKind?currentMapCatalog.filter(currentMapEntry=>currentMapEntry.kind===currentRequestedKind):currentMapCatalog;
-const isCharacterReviewPage=currentMapCanvas.dataset.characterReview==='true';
-const CHARACTER_REVIEW_RESOLUTION_SCALE=isCharacterReviewPage?2:1;
-const CHARACTER_REVIEW_GRID_SIZE=3;
-const CHARACTER_REVIEW_TILE_NAMES=['paving','grass','meadow-road'];
 if(!availableMapRecords.length)throw Error('선택한 종류에 등록된 맵이 없습니다.');
 const selectedMapIdentifier=new URLSearchParams(location.search).get('map')||availableMapRecords[0].id;
 const isTownSpecificReviewPage=false;
@@ -54,40 +49,14 @@ if(currentMapSelector){
  document.querySelector('#load-map').onclick=()=>selectReviewMap(currentMapSelector.value);
 }
 if(!selectedMapRecord)throw Error('등록되지 않은 맵입니다. 목록에서 다른 맵을 선택해 불러오세요: '+selectedMapIdentifier);
-const GROUND_CONTRAST_PREVIEW_VALUES={original:1,soft:0.65};
-let currentGroundPreviewMode='original';
-const GROUND_REDUCED_SATURATION=0.7;
-let currentGroundSaturationReduced=false;
-const GROUND_REDUCED_BRIGHTNESS=0.7;
-let currentGroundBrightnessReduced=false;
-let currentOutlinePreviewEnabled=true;
-let currentRimPreviewEnabled=true;
-let currentShadowPreviewEnabled=true;
-let currentCharacterRimCanvas=null;
-const CHARACTER_RIM_PREVIEW_COLOR='#'+CHARACTER_SEPARATOR_BASE_COLOR.toString(16).padStart(6,'0');
-const CHARACTER_RIM_BAND_WIDTH=CHARACTER_SEPARATOR_BASE_WIDTH;
-let currentOutlineBaseWidth=CHARACTER_OUTLINE_BASE_WIDTH;
-let currentCharacterSilhouetteCanvas=null;
-const CHARACTER_OUTLINE_PREVIEW_COLOR='#'+CHARACTER_OUTLINE_BASE_COLOR.toString(16).padStart(6,'0');
-const CHARACTER_CONTACT_SHADOW_COLOR='#'+GAME_CONTACT_SHADOW_COLOR.toString(16).padStart(6,'0');
-const CHARACTER_CONTACT_SHADOW_SIZE_SCALE=1;
-let currentShadowColorOverride=isCharacterReviewPage?CHARACTER_CONTACT_SHADOW_COLOR:null;
-const CHARACTER_OUTLINE_PIXEL_OFFSETS=[[-1,0],[1,0],[0,-1],[0,1],[-0.707,-0.707],[0.707,-0.707],[-0.707,0.707],[0.707,0.707]];
 const currentDisplayOptions={'show-character':true,'show-safe-boundary':true,edges:false,'tile-edges':false,'blocked-areas':false,'shadow-profile':ACTOR_CONTACT_SHADOW_CONTRACT.profile};
 function readReviewOption(currentOptionName){return document.getElementById(currentOptionName)?.checked??currentDisplayOptions[currentOptionName];}
-// 검수용 반복 견본은 게임 맵 원본과 분리하며 등록된 타일·캐릭터만 공유한다.
-const currentMapRecord=isCharacterReviewPage?{
- id:'character-review',name:'캐릭터 표현',reviewLabel:'3×3 검수 맵',safeTown:true,
- columns:CHARACTER_REVIEW_GRID_SIZE,rows:CHARACTER_REVIEW_GRID_SIZE,
- terrainCodes:{p:'paving'},terrainRows:Array(CHARACTER_REVIEW_GRID_SIZE).fill('p'.repeat(CHARACTER_REVIEW_GRID_SIZE)),
- startPoint:{column:Math.floor(CHARACTER_REVIEW_GRID_SIZE/2),row:Math.floor(CHARACTER_REVIEW_GRID_SIZE/2)},blocked:[],buildings:[],
-}:prepareBridgeTraversalSurface(await fetchMapReviewRecord(selectedMapRecord.path));
+const currentMapRecord=prepareBridgeTraversalSurface(await fetchMapReviewRecord(selectedMapRecord.path));
 export const mapGridSize={columns:currentMapRecord.columns,rows:currentMapRecord.rows};
 const currentMapLoadController=new AbortController();
 window.addEventListener('pagehide',()=>currentMapLoadController.abort(),{once:true});
 const isFieldMapReview=currentMapRecord.safeTown===false;
 const currentMapRenderOptions=resolveMapRenderOptions(currentMapRecord);
-const currentDrawingContext=isCharacterReviewPage?currentMapCanvas.getContext('2d'):null;
 const currentSafeVisualRecords=isFieldMapReview?await fetchMapReviewRecord('field-safe-visuals.json'):{};
 if(isFieldMapReview)document.querySelector('#status').textContent='필드 결계 이미지 불러오는 중';
 const currentSafeVisualImages=await loadMapResourceImages(Object.entries(currentSafeVisualRecords).map(([currentVisualName,currentVisualRecord])=>({key:currentVisualName,url:new URL(currentVisualRecord.image,import.meta.url).href})),{signal:currentMapLoadController.signal});
@@ -104,7 +73,7 @@ const hasKeyboardDescription=(currentMapCanvas.getAttribute('aria-describedby') 
 currentMapCanvas.setAttribute('aria-label',hasKeyboardDescription ? currentReviewTitle+' 지도' : currentReviewTitle+'. 방향키로 화면 이동, Shift+좌우로 캐릭터 열 이동, Shift+상하로 행 이동. 더하기와 빼기 키로 확대 또는 축소하며 0 키로 전체 보기를 적용합니다.');
 const currentMaterialColors=await fetchMapReviewRecord('block-materials.json');
 const currentTextureRecords=await fetchMapReviewRecord('/management/map-assets/textures');
-const currentResourceKeys=isCharacterReviewPage?CHARACTER_REVIEW_TILE_NAMES:collectMapResourceKeys(currentMapRecord,isFieldMapReview?'field':'town');
+const currentResourceKeys=collectMapResourceKeys(currentMapRecord,isFieldMapReview?'field':'town');
 const currentGameTextureSources=collectMapTextureSources();
 window.mapReviewPickerSources=currentTerrainCodes=>Object.fromEntries(Object.values(currentTerrainCodes).map(currentTerrainName=>[currentTerrainName,currentGameTextureSources['terrain-source-'+resolveFieldTerrainFrame(currentTerrainName,currentMapRecord.id)]]));
 const currentSelectedTextureRecords={};
@@ -135,10 +104,8 @@ if(currentMapCanvas.dataset.storyStage){
 }
 const {character:reviewCharacterImage}=await loadMapResourceImages([{key:'character',url:new URL(reviewCharacterRecord.image,import.meta.url).href}],{signal:currentMapLoadController.signal});
 document.querySelector('#status').textContent='맵 렌더러 초기화 중';
-const currentSharedFieldModule=!isCharacterReviewPage?await import('./field-map-view.js'):null;
-const currentSharedFieldView=!isCharacterReviewPage?await currentSharedFieldModule.createSharedFieldReview(currentMapCanvas,loadedTextureImages,reviewCharacterImage,reviewCharacterRecord,loadedGuardImages,currentSafeVisualImages,currentTextureRecords,currentSelectedGameKeys,isFieldMapReview):null;
-// 캐릭터 검수의 단일 바닥만 별도로 선택한다. 마을·필드는 공용 렌더러 원본을 사용한다.
-const groundTextureNames={paving:'paving'};
+const currentSharedFieldModule=await import('./field-map-view.js');
+const currentSharedFieldView=await currentSharedFieldModule.createSharedFieldReview(currentMapCanvas,loadedTextureImages,reviewCharacterImage,reviewCharacterRecord,loadedGuardImages,currentSafeVisualImages,currentTextureRecords,currentSelectedGameKeys,isFieldMapReview);
 // 로더의 공통 준비 타일과 실제 배치 타일을 구분한다.
 const currentAppliedGroundKeys=new Set();
 for(const [currentRowIndex,currentTerrainRow] of currentMapRecord.terrainRows.entries()){
@@ -146,7 +113,7 @@ for(const [currentRowIndex,currentTerrainRow] of currentMapRecord.terrainRows.en
   const currentTerrainName=currentMapRecord.terrainCodes[currentTerrainCode];
   const currentOverrideRecord=(currentMapRecord.groundOverrides??[]).find(currentGroundRecord=>currentGroundRecord.position.column===currentColumnIndex&&currentGroundRecord.position.row===currentRowIndex);
   if(currentOverrideRecord){currentAppliedGroundKeys.add(currentOverrideRecord.textureKey);continue;}
-  currentAppliedGroundKeys.add(isCharacterReviewPage?'paving':isFieldMapReview?'terrain-source-'+resolveFieldTerrainFrame(currentTerrainName,currentMapRecord.id):resolveCityTileTextures(null,currentTerrainName,currentMapRecord.id,0).ground);
+  currentAppliedGroundKeys.add(isFieldMapReview?'terrain-source-'+resolveFieldTerrainFrame(currentTerrainName,currentMapRecord.id):resolveCityTileTextures(null,currentTerrainName,currentMapRecord.id,0).ground);
   if(isFieldMapReview&&currentTerrainName==='boulder')currentAppliedGroundKeys.add('terrain-source-grass');
  }
 }
@@ -163,12 +130,6 @@ function renderAppliedTileSourceList(){
   if(currentBuildingKeys.has(currentGameKey))currentAssetGroups.buildings.add(currentCatalogKey);
   else if(currentBillboardKeys.has(currentGameKey)||currentAssetSource.includes('/billboards/'))currentAssetGroups.billboards.add(currentCatalogKey);
   else if(currentAssetSource.includes('/tiles/'))currentAssetGroups.tiles.add(currentCatalogKey);
- }
- if(isCharacterReviewPage){
-  for(const currentTerrainName of Object.values(currentMapRecord.terrainCodes)){
-   const currentCatalogKey=groundTextureNames[currentTerrainName];
-   if(currentCatalogKey)currentAssetGroups.tiles.add(currentCatalogKey);
-  }
  }
  const currentNextSourceSignature=JSON.stringify([Object.fromEntries(Object.entries(currentAssetGroups).map(([currentGroupName,currentGroupKeys])=>[currentGroupName,[...currentGroupKeys].sort().map(currentCatalogKey=>[currentCatalogKey,currentTextureRecords[currentCatalogKey]])])),currentSafeVisualRecords,currentMapRecord.guardCenters??[]]);
  if(currentAppliedSourceSignature===currentNextSourceSignature)return;
@@ -237,118 +198,14 @@ function renderAppliedTileSourceList(){
  currentAppliedSourceSignature=currentNextSourceSignature;
 }
 renderAppliedTileSourceList();
-// 각 면의 실제 좌표에서 UV를 계산해 층 경계에서도 벽 타일이 이어지게 한다.
-function drawTexturedSurface(currentFaceRecord,currentTextureImage){
- const currentFaceVertices=currentFaceRecord.vertices;
- const currentAlongColumn=Math.max(...currentFaceVertices.map(currentVertexPoint=>currentVertexPoint.column))-Math.min(...currentFaceVertices.map(currentVertexPoint=>currentVertexPoint.column))>0.001;
- const isRoofTileSurface=currentFaceRecord.top&&currentFaceRecord.material==='roof';
- const roofTileMinimumColumn=Math.min(...currentFaceVertices.map(currentVertexPoint=>currentVertexPoint.column));
- const roofTileMaximumRow=Math.max(...currentFaceVertices.map(currentVertexPoint=>currentVertexPoint.row));
- // 경사면의 높은 점→낮은 점을 텍스처의 세로 방향으로 삼는다.
- const highestRoofVertex=currentFaceVertices.reduce((currentHighestPoint,currentVertexPoint)=>currentVertexPoint.height>currentHighestPoint.height?currentVertexPoint:currentHighestPoint);
- const lowestRoofVertex=currentFaceVertices.reduce((currentLowestPoint,currentVertexPoint)=>currentVertexPoint.height<currentLowestPoint.height?currentVertexPoint:currentLowestPoint);
- const hasRoofSlope=currentFaceRecord.top&&highestRoofVertex.height-lowestRoofVertex.height>0.001;
- const roofSlopeColumn=currentFaceVertices.some(currentVertexPoint=>Math.abs(currentVertexPoint.row-highestRoofVertex.row)<0.001&&Math.abs(currentVertexPoint.height-highestRoofVertex.height)>0.001);
- const matchingLowVertex=hasRoofSlope?currentFaceVertices.find(currentVertexPoint=>Math.abs((roofSlopeColumn?currentVertexPoint.row:currentVertexPoint.column)-(roofSlopeColumn?highestRoofVertex.row:highestRoofVertex.column))<0.001&&currentVertexPoint.height<highestRoofVertex.height):null;
- const roofDownhillSign=matchingLowVertex?Math.sign(roofSlopeColumn?matchingLowVertex.column-highestRoofVertex.column:matchingLowVertex.row-highestRoofVertex.row):1;
- const currentTexturePoints=currentFaceVertices.map(currentVertexPoint=>{
-  // 지붕 원본의 프레임은 블록 한 칸 전체에만 적용하고, 검수 시점에는 반시계 방향으로 90° 회전한다.
-  if(isRoofTileSurface)return {x:(roofTileMaximumRow-currentVertexPoint.row)*currentTextureImage.width,y:(currentVertexPoint.column-roofTileMinimumColumn)*currentTextureImage.height};
-  if(hasRoofSlope)return {x:(roofSlopeColumn?-currentVertexPoint.row:currentVertexPoint.column)*roofDownhillSign*currentTextureImage.width,y:(roofSlopeColumn?currentVertexPoint.column:currentVertexPoint.row)*roofDownhillSign*currentTextureImage.height};
-  // 바닥은 셀 모서리에서 원본 텍스처가 시작해야 반복 경계가 셀 중앙을 가르지 않는다.
-  const groundTextureOffset=currentFaceRecord.ground?0.5:0;
-  return {x:(currentFaceRecord.top?currentVertexPoint.column+groundTextureOffset:currentAlongColumn?currentVertexPoint.column+0.5:currentVertexPoint.row+0.5)*currentTextureImage.width,y:(currentFaceRecord.top?currentVertexPoint.row+groundTextureOffset:1-currentVertexPoint.height/TOWN_BLOCK_HEIGHT)*currentTextureImage.height};
- });
- for(let currentTriangleIndex=1;currentTriangleIndex<currentFaceVertices.length-1;currentTriangleIndex++){
-  const currentTriangleIndices=[0,currentTriangleIndex,currentTriangleIndex+1];
-  const [texturePointFirst,texturePointSecond,texturePointThird]=currentTriangleIndices.map(currentVertexIndex=>currentTexturePoints[currentVertexIndex]);
-  const [screenPointFirst,screenPointSecond,screenPointThird]=currentTriangleIndices.map(currentVertexIndex=>currentFaceRecord.points[currentVertexIndex]);
-  const textureDeltaFirstX=texturePointSecond.x-texturePointFirst.x,textureDeltaFirstY=texturePointSecond.y-texturePointFirst.y,textureDeltaSecondX=texturePointThird.x-texturePointFirst.x,textureDeltaSecondY=texturePointThird.y-texturePointFirst.y;
-  const currentDeterminantValue=textureDeltaFirstX*textureDeltaSecondY-textureDeltaSecondX*textureDeltaFirstY;
-  if(Math.abs(currentDeterminantValue)<0.001)continue;
-  const screenDeltaFirstX=screenPointSecond.x-screenPointFirst.x,screenDeltaFirstY=screenPointSecond.y-screenPointFirst.y,screenDeltaSecondX=screenPointThird.x-screenPointFirst.x,screenDeltaSecondY=screenPointThird.y-screenPointFirst.y;
-  const affineScaleFirst=(screenDeltaFirstX*textureDeltaSecondY-screenDeltaSecondX*textureDeltaFirstY)/currentDeterminantValue,affineSkewFirst=(screenDeltaFirstY*textureDeltaSecondY-screenDeltaSecondY*textureDeltaFirstY)/currentDeterminantValue,affineSkewSecond=(screenDeltaSecondX*textureDeltaFirstX-screenDeltaFirstX*textureDeltaSecondX)/currentDeterminantValue,affineScaleSecond=(screenDeltaSecondY*textureDeltaFirstX-screenDeltaFirstY*textureDeltaSecondX)/currentDeterminantValue;
-  currentDrawingContext.save();currentDrawingContext.beginPath();currentDrawingContext.moveTo(screenPointFirst.x,screenPointFirst.y);currentDrawingContext.lineTo(screenPointSecond.x,screenPointSecond.y);currentDrawingContext.lineTo(screenPointThird.x,screenPointThird.y);currentDrawingContext.closePath();currentDrawingContext.clip();
-  currentDrawingContext.transform(affineScaleFirst,affineSkewFirst,affineSkewSecond,affineScaleSecond,screenPointFirst.x-affineScaleFirst*texturePointFirst.x-affineSkewSecond*texturePointFirst.y,screenPointFirst.y-affineSkewFirst*texturePointFirst.x-affineScaleSecond*texturePointFirst.y);
-  currentDrawingContext.fillStyle=currentDrawingContext.createPattern(currentTextureImage,'repeat');const currentTextureMinX=Math.min(...currentTexturePoints.map(currentPointValue=>currentPointValue.x)),currentTextureMinY=Math.min(...currentTexturePoints.map(currentPointValue=>currentPointValue.y));currentDrawingContext.fillRect(currentTextureMinX,currentTextureMinY,Math.max(...currentTexturePoints.map(currentPointValue=>currentPointValue.x))-currentTextureMinX,Math.max(...currentTexturePoints.map(currentPointValue=>currentPointValue.y))-currentTextureMinY);currentDrawingContext.restore();
- }
-}
 let currentCameraRotation=0,currentScaleValue=1,currentOffsetX=0,currentOffsetY=0,currentCharacterCell=currentMapRecord.startPoint;
 const currentBlockedCells=new Set(currentMapRecord.blocked.map(currentCell=>`${currentCell.column},${currentCell.row}`));
 function projectBlockVertex(currentVertexPoint){let currentColumnValue=currentVertexPoint.column,currentRowValue=currentVertexPoint.row;for(let currentRotationIndex=0;currentRotationIndex<currentCameraRotation;currentRotationIndex++)[currentColumnValue,currentRowValue]=[-currentRowValue,currentColumnValue];return {x:(currentColumnValue-currentRowValue)*townHalfTileWidth,y:(currentColumnValue+currentRowValue)*townHalfTileHeight-(currentVertexPoint.height??0)-(currentMapRecord.elevations?.[Math.max(0,Math.min(currentMapRecord.rows-1,Math.floor(currentVertexPoint.row)))]?.[Math.max(0,Math.min(currentMapRecord.columns-1,Math.floor(currentVertexPoint.column)))]??0)*FIELD_RENDER_METRICS.elevationHeight}}
-function drawSurfacePolygon(currentSurfacePoints,currentFillColor){currentDrawingContext.beginPath();currentSurfacePoints.forEach((currentPointValue,currentPointIndex)=>currentPointIndex?currentDrawingContext.lineTo(currentPointValue.x,currentPointValue.y):currentDrawingContext.moveTo(currentPointValue.x,currentPointValue.y));currentDrawingContext.closePath();currentDrawingContext.fillStyle=currentFillColor;currentDrawingContext.fill();if(readReviewOption('edges')){currentDrawingContext.strokeStyle=BLOCK_BOUNDARY_COLOR;currentDrawingContext.lineWidth=1/currentScaleValue;currentDrawingContext.stroke()}}
-function drawReviewCharacter(currentMarkerPoint){
- if(!readReviewOption('show-character'))return;
- const characterScaleValue=reviewCharacterRecord.displayHeight/reviewCharacterRecord.bodyHeight,characterFrameRect=reviewCharacterRecord.frame.rect,characterAnchorPoint=reviewCharacterRecord.frame.anchor;
- if(currentShadowPreviewEnabled){
- const currentShadowMetrics=resolveFieldActorContactShadow(currentDisplayOptions['shadow-profile']);
- const currentShadowSizeScale=currentShadowColorOverride===null?1:CHARACTER_CONTACT_SHADOW_SIZE_SCALE;
- const currentShadowAlphaScale=currentShadowColorOverride===null?1:CHARACTER_CONTACT_SHADOW_ALPHA_SCALE;
- const currentShadowColor=currentShadowColorOverride??('#'+currentShadowMetrics.color.toString(16).padStart(6,'0'));
- currentDrawingContext.fillStyle=currentShadowColor;currentDrawingContext.globalAlpha=Math.min(1,currentShadowMetrics.outer.alpha*currentShadowAlphaScale);currentDrawingContext.beginPath();currentDrawingContext.ellipse(currentMarkerPoint.x,currentMarkerPoint.y,currentShadowMetrics.outer.width*currentShadowSizeScale/2,currentShadowMetrics.outer.height*currentShadowSizeScale/2,0,0,Math.PI*2);currentDrawingContext.fill();
- currentDrawingContext.globalAlpha=Math.min(1,currentShadowMetrics.core.alpha*currentShadowAlphaScale);currentDrawingContext.beginPath();currentDrawingContext.ellipse(currentMarkerPoint.x,currentMarkerPoint.y,currentShadowMetrics.core.width*currentShadowSizeScale/2,currentShadowMetrics.core.height*currentShadowSizeScale/2,0,0,Math.PI*2);currentDrawingContext.fill();currentDrawingContext.globalAlpha=1;
- }
- if(currentRimPreviewEnabled){
-  if(!currentCharacterRimCanvas){
-   currentCharacterRimCanvas=document.createElement('canvas');
-   currentCharacterRimCanvas.width=characterFrameRect.width;currentCharacterRimCanvas.height=characterFrameRect.height;
-   const currentRimDrawingContext=currentCharacterRimCanvas.getContext('2d');
-   currentRimDrawingContext.drawImage(reviewCharacterImage,characterFrameRect.x,characterFrameRect.y,characterFrameRect.width,characterFrameRect.height,0,0,characterFrameRect.width,characterFrameRect.height);
-   currentRimDrawingContext.globalCompositeOperation='source-in';currentRimDrawingContext.fillStyle=CHARACTER_RIM_PREVIEW_COLOR;
-   currentRimDrawingContext.fillRect(0,0,characterFrameRect.width,characterFrameRect.height);
-  }
-  // 형태선 바깥의 100% 기준 1px 밝은 띠도 캔버스 배율에 비례해 확대한다.
-  for(const [currentOffsetHorizontal,currentOffsetVertical] of CHARACTER_OUTLINE_PIXEL_OFFSETS){
-   currentDrawingContext.drawImage(currentCharacterRimCanvas,currentMarkerPoint.x-characterAnchorPoint.x*characterScaleValue+currentOffsetHorizontal*(currentOutlineBaseWidth+CHARACTER_RIM_BAND_WIDTH),currentMarkerPoint.y-characterAnchorPoint.y*characterScaleValue+currentOffsetVertical*(currentOutlineBaseWidth+CHARACTER_RIM_BAND_WIDTH),characterFrameRect.width*characterScaleValue,characterFrameRect.height*characterScaleValue);
-  }
- }
- if(currentOutlinePreviewEnabled){
-  if(!currentCharacterSilhouetteCanvas){
-   currentCharacterSilhouetteCanvas=document.createElement('canvas');
-   currentCharacterSilhouetteCanvas.width=characterFrameRect.width;currentCharacterSilhouetteCanvas.height=characterFrameRect.height;
-   const currentSilhouetteContext=currentCharacterSilhouetteCanvas.getContext('2d');
-   currentSilhouetteContext.drawImage(reviewCharacterImage,characterFrameRect.x,characterFrameRect.y,characterFrameRect.width,characterFrameRect.height,0,0,characterFrameRect.width,characterFrameRect.height);
-   currentSilhouetteContext.globalCompositeOperation='source-in';currentSilhouetteContext.fillStyle=CHARACTER_OUTLINE_PREVIEW_COLOR;
-   currentSilhouetteContext.fillRect(0,0,characterFrameRect.width,characterFrameRect.height);
-  }
-  // 100% 기준 폭을 사용하고 캔버스 변환으로 캐릭터와 함께 선형 확대한다.
-  for(const [currentOffsetHorizontal,currentOffsetVertical] of CHARACTER_OUTLINE_PIXEL_OFFSETS){
-   currentDrawingContext.drawImage(currentCharacterSilhouetteCanvas,currentMarkerPoint.x-characterAnchorPoint.x*characterScaleValue+currentOffsetHorizontal*currentOutlineBaseWidth,currentMarkerPoint.y-characterAnchorPoint.y*characterScaleValue+currentOffsetVertical*currentOutlineBaseWidth,characterFrameRect.width*characterScaleValue,characterFrameRect.height*characterScaleValue);
-  }
- }
- currentDrawingContext.drawImage(reviewCharacterImage,characterFrameRect.x,characterFrameRect.y,characterFrameRect.width,characterFrameRect.height,currentMarkerPoint.x-characterAnchorPoint.x*characterScaleValue,currentMarkerPoint.y-characterAnchorPoint.y*characterScaleValue,characterFrameRect.width*characterScaleValue,characterFrameRect.height*characterScaleValue);
-}
 function projectReviewCharacter(){return isFieldMapReview?projectSurfaceCell(currentCharacterCell,currentMapRecord,{...currentMapRenderOptions,rotation:currentCameraRotation}):projectBlockVertex(currentCharacterCell)}
 function renderBlockMap(currentFitRequested=false){
  window.mapReviewClearHover?.();
- if(!isCharacterReviewPage){drawCurrentMapScene(currentFitRequested);return;}
- const currentSavedOutline=currentOutlinePreviewEnabled,currentSavedRim=currentRimPreviewEnabled;
- const currentSavedShadow=currentDisplayOptions['shadow-profile'];
- const currentSavedShadowEnabled=currentShadowPreviewEnabled;
- const currentSavedShadowColor=currentShadowColorOverride;
- const currentSavedOutlineWidth=currentOutlineBaseWidth;
- const currentComparisonCanvas=document.querySelector('#character-baseline-map');
- try{
-  currentOutlinePreviewEnabled=true;currentRimPreviewEnabled=true;currentOutlineBaseWidth=CHARACTER_OUTLINE_BASE_WIDTH;currentShadowPreviewEnabled=true;currentShadowColorOverride=CHARACTER_CONTACT_SHADOW_COLOR;currentDisplayOptions['shadow-profile']=ACTOR_CONTACT_SHADOW_CONTRACT.profile;
-  drawCurrentMapScene(currentFitRequested);
-  currentComparisonCanvas.width=currentMapCanvas.width;currentComparisonCanvas.height=currentMapCanvas.height;
-  currentComparisonCanvas.getContext('2d').drawImage(currentMapCanvas,0,0);
- }finally{
-  currentOutlinePreviewEnabled=currentSavedOutline;currentRimPreviewEnabled=currentSavedRim;currentOutlineBaseWidth=currentSavedOutlineWidth;
-  currentDisplayOptions['shadow-profile']=currentSavedShadow;currentShadowPreviewEnabled=currentSavedShadowEnabled;currentShadowColorOverride=currentSavedShadowColor;
- }
- drawCurrentMapScene(false);
- document.querySelector('#status').textContent=`3×3 검수 맵 · 캐릭터 (${currentCharacterCell.column+1}, ${currentCharacterCell.row+1}) · 사람 높이 ${gameRenderMetrics.characterHeight}px · 양쪽 동일 위치·크기 · 원본은 게임 공용 렌더링 상수 적용`;
+ renderSharedReviewMap(currentFitRequested);
 }
-function drawCurrentMapScene(currentFitRequested=false){
- if(!isCharacterReviewPage){renderSharedReviewMap(currentFitRequested);return;}
-currentMapCanvas.width=currentMapCanvas.clientWidth*CHARACTER_REVIEW_RESOLUTION_SCALE;currentMapCanvas.height=currentMapCanvas.clientHeight*CHARACTER_REVIEW_RESOLUTION_SCALE;const currentAllCorners=isFieldMapReview?currentFieldFrame.points:[{column:0,row:0},{column:currentMapRecord.columns,row:0},{column:0,row:currentMapRecord.rows},{column:currentMapRecord.columns,row:currentMapRecord.rows}].map(projectBlockVertex);if(currentFitRequested){const currentMinX=Math.min(...currentAllCorners.map(p=>p.x)),currentMaxX=Math.max(...currentAllCorners.map(p=>p.x)),currentMinY=Math.min(...currentAllCorners.map(p=>p.y))-TOWN_BLOCK_HEIGHT*2,currentMaxY=Math.max(...currentAllCorners.map(p=>p.y))+40;currentScaleValue=Math.min(currentMapCanvas.clientWidth/(currentMaxX-currentMinX+160),currentMapCanvas.clientHeight/(currentMaxY-currentMinY+80));currentOffsetX=currentMapCanvas.clientWidth/2-(currentMinX+currentMaxX)/2*currentScaleValue;currentOffsetY=currentMapCanvas.clientHeight/2-(currentMinY+currentMaxY)/2*currentScaleValue}
-updateReviewZoomControls();
-currentDrawingContext.setTransform(currentScaleValue*CHARACTER_REVIEW_RESOLUTION_SCALE,0,0,currentScaleValue*CHARACTER_REVIEW_RESOLUTION_SCALE,currentOffsetX*CHARACTER_REVIEW_RESOLUTION_SCALE,currentOffsetY*CHARACTER_REVIEW_RESOLUTION_SCALE);
-currentDrawingContext.filter=`contrast(${GROUND_CONTRAST_PREVIEW_VALUES[currentGroundPreviewMode]}) saturate(${currentGroundSaturationReduced?GROUND_REDUCED_SATURATION:1}) brightness(${currentGroundBrightnessReduced?GROUND_REDUCED_BRIGHTNESS:1})`;
-for(let currentRowIndex=0;currentRowIndex<currentMapRecord.rows;currentRowIndex++)for(let currentColumnIndex=0;currentColumnIndex<currentMapRecord.columns;currentColumnIndex++){const currentTerrainName=currentMapRecord.terrainCodes[currentMapRecord.terrainRows[currentRowIndex][currentColumnIndex]];drawSurfacePolygon([[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].map(([c,r])=>projectBlockVertex({column:currentColumnIndex+c,row:currentRowIndex+r})),currentMaterialColors[currentTerrainName]);const currentGroundImage=loadedTextureImages[groundTextureNames[currentTerrainName]];if(currentGroundImage){const currentGroundVertices=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].map(([currentColumnOffset,currentRowOffset])=>({column:currentColumnIndex+currentColumnOffset,row:currentRowIndex+currentRowOffset,height:0}));drawTexturedSurface({top:true,ground:true,vertices:currentGroundVertices,points:currentGroundVertices.map(projectBlockVertex)},currentGroundImage)}}
-currentDrawingContext.filter='none';
-if(!isFieldMapReview)drawReviewCharacter(projectReviewCharacter()); currentDrawingContext.setTransform(1,0,0,1,0,0);const currentBuildingFloorSummary=[...new Set(currentMapRecord.buildings.map(currentBuildingRecord=>currentBuildingRecord.floors))].sort((firstFloorCount,secondFloorCount)=>firstFloorCount-secondFloorCount).map(currentFloorCount=>`${currentFloorCount}층 ${currentMapRecord.buildings.filter(currentBuildingRecord=>currentBuildingRecord.floors===currentFloorCount).length}개`).join(' · '),currentRoofHeightValues=[...new Set(currentMapRecord.buildings.flatMap(currentBuildingRecord=>currentBuildingRecord.blocks).filter(currentBlockRecord=>currentBlockRecord.material==='roof').map(currentBlockRecord=>currentBlockRecord.height))].sort((firstHeightValue,secondHeightValue)=>firstHeightValue-secondHeightValue),currentRoofHeightSummary=currentRoofHeightValues.join('·');document.querySelector('#status').textContent=isFieldMapReview?`필드 고도 ${Math.min(...currentMapRecord.elevations.flat())}–${Math.max(...currentMapRecord.elevations.flat())} · 높이 단위 ${FIELD_RENDER_METRICS.elevationHeight}px · 타일 ${currentMapRenderOptions.tileWidth}×${currentMapRenderOptions.tileHeight} · 빌보드 ${currentMapRenderOptions.billboardScale}배 · 계단 ${currentMapRecord.elevationTiles.length}개 · 고정 시점`:`고정 시점 · 건물 ${currentMapRecord.buildings.length}개 (${currentBuildingFloorSummary}) · 블록 ${currentMapRecord.buildings.reduce((s,b)=>s+b.blocks.length,0)}개 · 일반 블록 ${TOWN_BLOCK_HEIGHT}px · 지붕 경사 ${currentRoofHeightSummary}px · 사람 높이 ${gameRenderMetrics.characterHeight} · 마을 타일 ${gameRenderMetrics.townTileWidth}×${gameRenderMetrics.townTileHeight} · 지붕 보행 불가`}
 function fitReviewMapCamera(currentCornerPoints,currentTopMargin){
  const currentMinimumX=Math.min(...currentCornerPoints.map(currentPointValue=>currentPointValue.x)),currentMaximumX=Math.max(...currentCornerPoints.map(currentPointValue=>currentPointValue.x));
  const currentMinimumY=Math.min(...currentCornerPoints.map(currentPointValue=>currentPointValue.y))-currentTopMargin,currentMaximumY=Math.max(...currentCornerPoints.map(currentPointValue=>currentPointValue.y))+MAP_FIT_BOTTOM_MARGIN;
@@ -425,7 +282,7 @@ function placeReviewCharacterCell(currentColumnValue,currentRowValue){
   return false;
  }
  currentCharacterCell={column:currentColumnValue,row:currentRowValue};renderBlockMap();
- if(!isCharacterReviewPage)document.querySelector('#status').textContent+=` · 캐릭터 (${currentColumnValue+1}, ${currentRowValue+1})`;
+ document.querySelector('#status').textContent+=` · 캐릭터 (${currentColumnValue+1}, ${currentRowValue+1})`;
  return true;
 }
 currentMapCanvas.onclick=currentEvent=>{if(window.mapReviewEditingEnabled&&window.mapReviewBrushTool&&window.mapReviewBrushTool!=='pan')return;if(suppressMarkerClick){suppressMarkerClick=false;return;}const currentBounds=currentMapCanvas.getBoundingClientRect(),currentWorldX=(currentEvent.clientX-currentBounds.left-currentOffsetX)/currentScaleValue,currentWorldY=(currentEvent.clientY-currentBounds.top-currentOffsetY)/currentScaleValue;if(isFieldMapReview){const currentPickedCell=pickFieldReviewCell({x:currentWorldX,y:currentWorldY},currentFieldFrame);if(currentPickedCell){if(currentMapCanvas.dataset.storyStage){
@@ -481,7 +338,7 @@ if(document.querySelector('#show-character'))document.querySelector('#show-chara
 if(document.querySelector('#actor-shadow-profile'))document.querySelector('#actor-shadow-profile').onchange=currentEvent=>window.mapReviewDisplayOptions(readReviewOption('show-character'),readReviewOption('show-safe-boundary'),readReviewOption('edges'),currentEvent.target.value);
 
 function centerCharacterView(){
- currentScaleValue=isCharacterReviewPage?1:gameRenderMetrics.defaultZoom;
+ currentScaleValue=gameRenderMetrics.defaultZoom;
  const currentCharacterPoint=projectReviewCharacter();
  currentOffsetX=currentMapCanvas.clientWidth/2-currentCharacterPoint.x*currentScaleValue;
  currentOffsetY=currentMapCanvas.clientHeight/2-(currentCharacterPoint.y-reviewCharacterRecord.displayHeight/2)*currentScaleValue;
@@ -527,69 +384,8 @@ window.mapReviewDisplayOptions=(currentCharacterVisible,currentBoundaryVisible,c
  Object.assign(currentDisplayOptions,{'show-character':currentCharacterVisible,'show-safe-boundary':currentBoundaryVisible,edges:currentEdgesVisible,'tile-edges':currentTileEdgesVisible,'blocked-areas':currentBlockedVisible,'shadow-profile':currentShadowProfileName});
  renderBlockMap();
 };
-window.mapReviewControlOptions=()=>({maps:availableMapRecords.map(currentMapEntry=>[currentMapEntry.name,currentMapEntry.id]),selected:selectedMapIdentifier,townSpecific:isTownSpecificReviewPage||isCharacterReviewPage,field:isFieldMapReview,characterReview:isCharacterReviewPage,buildings:currentMapRecord.buildings.map(currentBuildingEntry=>[currentBuildingEntry.name,currentBuildingEntry.id])});
+window.mapReviewControlOptions=()=>({maps:availableMapRecords.map(currentMapEntry=>[currentMapEntry.name,currentMapEntry.id]),selected:selectedMapIdentifier,townSpecific:isTownSpecificReviewPage,field:isFieldMapReview,buildings:currentMapRecord.buildings.map(currentBuildingEntry=>[currentBuildingEntry.name,currentBuildingEntry.id])});
 
-// 원본 에셋은 유지하고 마을 바닥 렌더링만 비교한다.
-window.mapReviewGroundPreview=(currentPreviewMode)=>{
- if(!isCharacterReviewPage)throw Error('캐릭터 표현 검수에서 사용하세요.');
- if(!Object.hasOwn(GROUND_CONTRAST_PREVIEW_VALUES,currentPreviewMode))throw Error('지원하지 않는 바닥 대비입니다.');
- currentGroundPreviewMode=currentPreviewMode;renderBlockMap();
- return currentPreviewMode==='original'?'원본 바닥 대비':'실험 · 바닥 대비 65% · 캐릭터와 건물은 원본 유지';
-};
-
-window.mapReviewOutlinePreview=(currentOutlineEnabled)=>{
- if(!isCharacterReviewPage)throw Error('캐릭터 표현 검수에서 사용하세요.');
- if(typeof currentOutlineEnabled!=='boolean')throw Error('외곽선 옵션은 참/거짓이어야 합니다.');
- currentOutlinePreviewEnabled=currentOutlineEnabled;renderBlockMap();
- return currentOutlineEnabled?'실험 · 캐릭터 1px 짙은 외곽선':'캐릭터 원본';
-};
-
-window.mapReviewRimPreview=(currentRimEnabled)=>{
- if(!isCharacterReviewPage)throw Error('캐릭터 표현 검수에서 사용하세요.');
- if(typeof currentRimEnabled!=='boolean')throw Error('윤곽광 옵션은 참/거짓이어야 합니다.');
- currentRimPreviewEnabled=currentRimEnabled;renderBlockMap();
- return currentRimEnabled?'실험 · 얇은 밝은 윤곽광 적용':'밝은 윤곽광 해제';
-};
-
-window.characterReviewGroundTile=(currentTextureIdentifier)=>{
- if(!isCharacterReviewPage)throw Error('캐릭터 표현 검수에서 사용하세요.');
- if(!CHARACTER_REVIEW_TILE_NAMES.includes(currentTextureIdentifier)||!loadedTextureImages[currentTextureIdentifier])throw Error('지원하지 않는 검수 바닥입니다.');
- groundTextureNames.paving=currentTextureIdentifier;
- renderAppliedTileSourceList();
- renderBlockMap();
- return '양쪽 검수 맵에 동일한 바닥을 적용했습니다.';
-};
-
-window.characterReviewContactShadow=(currentShadowEnabled)=>{
- if(!isCharacterReviewPage||typeof currentShadowEnabled!=='boolean')throw Error('캐릭터 검수 그림자 설정 오류');
- currentShadowPreviewEnabled=currentShadowEnabled;renderBlockMap();return '조정본의 접지 그림자를 변경했습니다.';
-};
-
-// GUI와 헤드리스 CLI 캡처가 같은 설정·렌더 함수를 사용한다.
-window.characterReviewGroundSaturation=(currentSaturationReduced)=>{
- if(!isCharacterReviewPage||typeof currentSaturationReduced!=='boolean')throw Error('바닥 채도 설정은 참/거짓이어야 합니다.');
- currentGroundSaturationReduced=currentSaturationReduced;renderBlockMap();return currentSaturationReduced?'바닥 채도 70% 적용':'바닥 원본 채도 적용';
-};
-window.characterReviewGroundBrightness=(currentBrightnessReduced)=>{
- if(!isCharacterReviewPage||typeof currentBrightnessReduced!=='boolean')throw Error('바닥 명도 설정은 참/거짓이어야 합니다.');
- currentGroundBrightnessReduced=currentBrightnessReduced;renderBlockMap();return currentBrightnessReduced?'바닥 명도 70% 적용':'바닥 원본 명도 적용';
-};
-window.characterReviewCaptureSettings=()=>({ground:groundTextureNames.paving,zoom:2,column:currentCharacterCell.column,row:currentCharacterCell.row,rotation:currentCameraRotation,outline:currentOutlinePreviewEnabled,outline_width:currentOutlineBaseWidth,rim:currentRimPreviewEnabled,shadow:currentShadowPreviewEnabled,shadow_profile:currentDisplayOptions['shadow-profile'],contrast:currentGroundPreviewMode,saturation_reduced:currentGroundSaturationReduced,brightness_reduced:currentGroundBrightnessReduced,width:768,height:576});
-if(currentMapCanvas.dataset.capture==='true'){
- const currentCaptureSettings=await fetchMapReviewRecord('capture-settings.json');
- currentMapCanvas.style.width=currentCaptureSettings.width+'px';currentMapCanvas.style.height=currentCaptureSettings.height+'px';
- groundTextureNames.paving=currentCaptureSettings.ground;
- currentCharacterCell={column:currentCaptureSettings.column,row:currentCaptureSettings.row};
- currentCameraRotation=0;
- currentOutlineBaseWidth=currentCaptureSettings.outline_width;currentOutlinePreviewEnabled=currentCaptureSettings.outline;currentRimPreviewEnabled=currentCaptureSettings.rim;
- currentShadowPreviewEnabled=currentCaptureSettings.shadow;currentDisplayOptions['shadow-profile']=currentCaptureSettings.shadow_profile;
- currentGroundPreviewMode=currentCaptureSettings.contrast;
- currentGroundSaturationReduced=currentCaptureSettings.saturation_reduced;
- currentGroundBrightnessReduced=currentCaptureSettings.brightness_reduced;
- centerCharacterView();changeMapZoom(currentCaptureSettings.zoom/currentScaleValue);
- const currentCaptureResponse=await fetch('./capture-result',{method:'POST',headers:{'Content-Type':'application/json','X-Capture-Token':currentCaptureSettings.token},body:JSON.stringify({baseline:document.querySelector('#character-baseline-map').toDataURL('image/png'),adjusted:currentMapCanvas.toDataURL('image/png')})});
- if(!currentCaptureResponse.ok)throw Error('렌더 캡처 저장 실패');
-}
 
 window.mapReviewCreateExportImage=async()=>{
  if(!currentSharedFieldView)throw Error('야외필드·도시맵에서 사용할 수 있습니다.');

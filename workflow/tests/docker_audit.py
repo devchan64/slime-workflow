@@ -151,7 +151,7 @@ def worker(run_id):
             (project / 'gui/node_modules').symlink_to('/opt/deps/gui/node_modules')
             artifacts = run / 'artifacts'
             artifacts.mkdir()
-            command = ['docker', 'run', '--rm', '--init', '--network', 'none', '--user',
+            command = ['docker', 'run', '--rm', '--init', '--network', 'none', '--env', 'HOME=/tmp', '--user',
                        f'{os.getuid()}:{os.getgid()}', '-v', f'{workspace}:/workspace',
                        '-v', f'{artifacts}:/report', image_id.read_text().strip(),
                        'python', '-m', 'workflow.tests.docker_audit', '--inside']

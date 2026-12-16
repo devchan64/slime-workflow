@@ -13,7 +13,7 @@ from workflow.domains.music.generation import MusicGenerationManager
 class MusicManagementAuditTests(unittest.TestCase):
     def test_retired_model_cannot_return_from_cached_menu(self):
         from workflow.common.management_catalog import load_manager_page_records
-        self.assertEqual(MUSIC_SERVICE_NAMES,('music-minimax','music-magenta','music-heartmula'))
+        self.assertEqual(MUSIC_SERVICE_NAMES,('music-minimax','music-heartmula'))
         self.assertNotIn('music-stable-audio',MANAGEMENT_SERVICE_COMMANDS)
         self.assertNotIn('music-ace-step',MANAGEMENT_SERVICE_COMMANDS)
         with self.assertRaises(ValueError):

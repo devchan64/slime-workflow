@@ -1326,7 +1326,7 @@ class GpuJobQueueTests(unittest.TestCase):
         import os
         queue_module.GPU_QUEUE_DIRECTORY.mkdir()
         ticket_paths = []
-        for index, service in enumerate(['image','anny','momask']):
+        for index, service in enumerate(['image','kimodo-cache-check','kimodo-cache-check']):
             job_directory_path = Path(self.temporary_job_root.name)/str(index)
             job_directory_path.mkdir()
             (job_directory_path/'gpu-command.json').write_text(json.dumps({'command':['worker'],'service':service}))

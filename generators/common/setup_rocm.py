@@ -14,6 +14,7 @@ ROCM_ENVIRONMENT_DIRECTORY = WORKSPACE_DIRECTORY / '.local/venvs/shared-rocm'
 _existing = WORKSPACE_DIRECTORY / '.local/venvs/wan-fun-rocm'
 if not ROCM_ENVIRONMENT_DIRECTORY.exists() and (_existing / 'bin/python').is_file():
     ROCM_ENVIRONMENT_DIRECTORY = _existing
+ROCM_ENVIRONMENT_PATH = ROCM_ENVIRONMENT_DIRECTORY.relative_to(WORKSPACE_DIRECTORY)
 ROCM_PYTHON_EXECUTABLE = ROCM_ENVIRONMENT_DIRECTORY / 'bin/python'
 PYTORCH_INDEX = 'https://stable.repo.amd.com/rocm/whl-next/'
 MIGRAPHX_INDEX = 'https://stable.repo.amd.com/rocm/migraphx/whl-next/'

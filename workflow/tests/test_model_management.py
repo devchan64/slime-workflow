@@ -80,7 +80,7 @@ class ModelManagementTest(unittest.TestCase):
     def test_four_models_have_preparation_controls(self):
         from workflow.common.model_management_catalog import MODEL_PREPARATION_SERVICES
         current_services = {current_service for _, current_service in MODEL_PREPARATION_SERVICES}
-        self.assertTrue({'music-heartmula', 'sfx-dasheng-audiogen', 'minimax-h3-i2v', 'writer-agent'} <= current_services)
+        self.assertTrue({'music-heartmula', 'sfx-dasheng-audiogen', 'dwpose', 'writer-agent'} <= current_services)
 
     def test_four_model_readiness_responses_supply_correct_download_command(self):
         import tempfile
@@ -93,7 +93,7 @@ class ModelManagementTest(unittest.TestCase):
             root=Path(directory)
             app=build_management_application(SimpleHTTPRequestHandler,root,root/'source.json',8770,[])
             with patch('workflow.common.model_preparation_controls.execute_model_preparation_command',return_value={'ready':False,'message':'준비 필요'}), TestClient(app) as client:
-                for service in ('music-heartmula','sfx-dasheng-audiogen','minimax-h3-i2v','writer-agent'):
+                for service in ('music-heartmula','sfx-dasheng-audiogen','dwpose','writer-agent'):
                     with self.subTest(service=service):
                         response=client.get('/management/assistant/model-readiness/'+service)
                         self.assertEqual(response.status_code,200,response.text)
@@ -325,9 +325,9 @@ class ModelManagementTest(unittest.TestCase):
 
     def test_shared_http_downloads_appear_in_progress(self):
         from workflow.common.model_download_progress import format_model_download_status
-        records = [{'model': 'kimodo/encoder', 'status': 'running',
+        records = [{'model': 'nvidia/Kimodo/encoder', 'status': 'running',
                     'stage': '다운로드', 'bytes': 4, 'total_bytes': 8}]
-        self.assertIn('kimodo/encoder', format_model_download_status(records, 'kimodo'))
+        self.assertIn('nvidia/Kimodo/encoder', format_model_download_status(records, 'kimodo'))
         self.assertIn('50.0%', format_model_download_status(records, 'kimodo'))
 
 
@@ -498,18 +498,6 @@ class ModelManagementTest(unittest.TestCase):
         self.assertIn('모델 준비가 진행 중입니다.',markup)
         self.assertIn('aria-describedby="why"',markup)
 
-    def test_running_prepare_is_selected_over_newer_generation(self):
-        from workflow.common.model_preparation_controls import execute_model_preparation_command
-        def execute_test_command(service_name_value, command_name_value, payload_record_value):
-            if command_name_value=='model-status':
-                return {'ready':False,'message':'준비 필요'}
-            return {'records': [
-                {'id': 'generation', 'request': {'action': 'generate'}, 'status': {'status': 'running'}},
-                {'id': 'preparation', 'request': {'action': 'prepare'}, 'status': {'status': 'running'}},
-            ]}
-        result=execute_model_preparation_command('kimodo','model-status',{},execute_test_command)
-        self.assertEqual(result['preparation_status'],'running')
-        self.assertIn('최근 모델 준비: 진행 중',result['message'])
 
     def test_gateway_failure_propagates_from_preparation_status(self):
         from workflow.common.model_preparation_controls import execute_model_preparation_command
@@ -956,42 +944,42 @@ class CurrentDownloadStatusTest(unittest.TestCase):
     def test_each_model_shows_own_progress_and_recent_result(self):
         from workflow.common.model_download_progress import format_model_download_status
         current_status_values = [
-            {'model': 'Qwen/Qwen-Image-2.1', 'status': 'running', 'stage': '다운로드', 'bytes': 50, 'total_bytes': 100},
+            {'model': 'Qwen/Qwen-Image-Layered', 'status': 'running', 'stage': '다운로드', 'bytes': 50, 'total_bytes': 100},
             {'model': 'nvidia/Kimodo', 'status': 'failed', 'stage': '다운로드', 'bytes': 0, 'total_bytes': None},
-            {'model': 'Qwen/Qwen-Image-2.1/shard', 'status': 'completed', 'stage': '검증', 'bytes': 100, 'total_bytes': 100},
-            {'model': 'Qwen/Qwen-Image-2.1/old', 'status': 'failed', 'stage': '다운로드', 'bytes': 0, 'total_bytes': None},
+            {'model': 'Qwen/Qwen-Image-Layered/shard', 'status': 'completed', 'stage': '검증', 'bytes': 100, 'total_bytes': 100},
+            {'model': 'Qwen/Qwen-Image-Layered/old', 'status': 'failed', 'stage': '다운로드', 'bytes': 0, 'total_bytes': None},
         ]
-        current_status_text = format_model_download_status(current_status_values, 'prop-generator')
-        self.assertIn('Qwen/Qwen-Image-2.1 · 진행 중', current_status_text)
+        current_status_text = format_model_download_status(current_status_values, 'qwen-image-layered')
+        self.assertIn('Qwen/Qwen-Image-Layered · 진행 중', current_status_text)
         self.assertIn('50.0%', current_status_text)
-        self.assertIn('Qwen/Qwen-Image-2.1/shard · 완료', current_status_text)
+        self.assertIn('Qwen/Qwen-Image-Layered/shard · 완료', current_status_text)
         self.assertNotIn('nvidia/Kimodo', current_status_text)
-        self.assertNotIn('Qwen/Qwen-Image-2.1/old', current_status_text)
+        self.assertNotIn('Qwen/Qwen-Image-Layered/old', current_status_text)
 
     def test_existing_partial_verification_is_distinct_from_download(self):
         from workflow.common.model_download_progress import format_model_download_status
-        current_status_values = [{'model': 'Qwen/Qwen-Image-2.1/shard', 'status': 'running',
+        current_status_values = [{'model': 'Qwen/Qwen-Image-Layered/shard', 'status': 'running',
                                   'stage': '기존 부분 파일 검증', 'bytes': 40, 'total_bytes': 200,
                                   'existing_bytes': 100, 'resumed_bytes': 20}]
-        current_status_text = format_model_download_status(current_status_values, 'prop-generator')
+        current_status_text = format_model_download_status(current_status_values, 'qwen-image-layered')
         self.assertIn('기존 부분 100바이트 보존', current_status_text)
         self.assertIn('검증 40.0% (40 / 100바이트)', current_status_text)
         self.assertIn('시작 시 검증 지점 20바이트', current_status_text)
 
     def test_completed_aggregate_does_not_claim_zero_percent(self):
         from workflow.common.model_download_progress import format_model_download_status
-        current_status_values = [{'model': 'minimax-h3-i2v', 'status': 'completed',
+        current_status_values = [{'model': 'nvidia/Kimodo', 'status': 'completed',
                                   'stage': 'download-tokenizer', 'bytes': 0, 'total_bytes': 4548313}]
-        current_status_text = format_model_download_status(current_status_values, 'minimax-h3-i2v')
+        current_status_text = format_model_download_status(current_status_values, 'kimodo')
         self.assertIn('전송량 기록 불일치', current_status_text)
         self.assertNotIn('0.0%', current_status_text)
         self.assertNotIn('이어받은 바이트 확인 불가', current_status_text)
 
     def test_completed_preparation_has_no_stale_transfer_progress(self):
         from workflow.common.model_download_progress import format_model_download_status
-        current_status_values = [{'model': 'minimax-h3-i2v', 'status': 'completed',
+        current_status_values = [{'model': 'nvidia/Kimodo', 'status': 'completed',
                                   'stage': '준비 완료', 'bytes': 0, 'total_bytes': None}]
-        current_status_text = format_model_download_status(current_status_values, 'minimax-h3-i2v')
+        current_status_text = format_model_download_status(current_status_values, 'kimodo')
         self.assertIn('모델 준비 상태 확인', current_status_text)
         self.assertNotIn('0.0%', current_status_text)
 

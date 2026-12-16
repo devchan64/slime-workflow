@@ -74,7 +74,7 @@ class ManagementSeparationTests(unittest.TestCase):
                 pass
 
         with run_test_http_server(TestGuiHandler) as gui_http_server:
-            request_body_bytes = b'{"service":"qwen-2512","command":"generate","payload":{}}'
+            request_body_bytes = b'{"service":"minimax-h3-image","command":"generate","payload":{}}'
             current_http_request = Request(f'http://127.0.0.1:{gui_http_server.server_port}/management/command', data=request_body_bytes,
                                            headers={'Origin': 'http://untrusted.example', 'Content-Type': 'application/json'})
             with self.assertRaises(HTTPError) as request_error_context:
@@ -84,13 +84,13 @@ class ManagementSeparationTests(unittest.TestCase):
 
     def test_gui_commands_never_select_local_execution(self):
         with patch.dict(os.environ, {'SLIME_MANAGEMENT_GATEWAY_URL': 'http://127.0.0.1:9871'}), patch('workflow.common.management_client.execute_management_command') as gateway_command_mock:
-            execute_remote_management_command('momask', 'history', {})
-            gateway_command_mock.assert_called_once_with('momask', 'history', {}, 'http://127.0.0.1:9871')
+            execute_remote_management_command('kimodo', 'history', {})
+            gateway_command_mock.assert_called_once_with('kimodo', 'history', {}, 'http://127.0.0.1:9871')
 
     def test_cli_uses_gateway_without_gui(self):
         with patch.dict(os.environ, {'SLIME_MANAGEMENT_GATEWAY_URL': 'http://127.0.0.1:9871'}), patch('workflow.common.management_gateway.execute_management_command', return_value=[]) as gateway_command_mock, patch('builtins.print'):
-            execute_gateway_arguments('momask', ['history'])
-            gateway_command_mock.assert_called_once_with('momask', 'history', {}, 'http://127.0.0.1:9871')
+            execute_gateway_arguments('kimodo', ['history'])
+            gateway_command_mock.assert_called_once_with('kimodo', 'history', {}, 'http://127.0.0.1:9871')
 
     def test_gui_watch_excludes_runtime_implementation(self):
         parsed_argument_values = serve.parse_review_arguments([])

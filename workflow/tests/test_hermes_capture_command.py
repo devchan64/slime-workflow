@@ -42,7 +42,6 @@ class HermesCaptureCommandTests(unittest.TestCase):
                 self.assertEqual(inspect_capture_map_registration(current_proposal_record),{'status':current_expected_state,'map':'test-map'})
         with patch('workflow.common.map_asset_sources.load_review_map_menu',side_effect=OSError('private path')):
             self.assertEqual(inspect_capture_map_registration(current_proposal_record),{'status':'unavailable','map':'test-map'})
-        self.assertEqual(inspect_capture_map_registration({'service':'character-review','settings':{}}),{'status':'not_applicable'})
         import yaml
         with patch('workflow.common.map_asset_sources.load_review_map_menu',side_effect=yaml.YAMLError('손상된 원본')):
             self.assertEqual(inspect_capture_map_registration(current_proposal_record),{'status':'unavailable','map':'test-map'})

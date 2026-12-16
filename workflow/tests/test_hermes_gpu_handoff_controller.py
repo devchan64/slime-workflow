@@ -15,7 +15,7 @@ from workflow.domains.hermes_agent.gpu_handoff_controller import advance_gpu_han
 from workflow.domains.hermes_agent.gpu_handoff_store import GpuHandoffStore
 from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
 from workflow.domains.hermes_agent.gpu_handoff_kimodo import KimodoHandoffAdapter
-from workflow.domains.hermes_agent.gpu_handoff_receipt import ReceiptHandoffAdapter
+from workflow.domains.hermes_agent.gpu_handoff_minimax_image import MiniMaxImageHandoff
 
 
 PAYLOAD = {'prompt': 'test'}
@@ -193,11 +193,11 @@ class GpuHandoffControllerTests(unittest.TestCase):
             self.assertEqual(adapter.lookup_target(result)['state'], 'rejected')
 
     def test_sealed_unsubmitted_receipt_blocks_late_dispatch(self):
-        for service, adapter_type in (('kimodo', KimodoHandoffAdapter), ('minimax-h3-image', ReceiptHandoffAdapter)):
+        for service, adapter_type in (('kimodo', KimodoHandoffAdapter), ('minimax-h3-image', MiniMaxImageHandoff)):
             with self.subTest(service=service), TemporaryDirectory() as directory:
                 delegation = HermesDelegationStore(directory)
                 adapter = adapter_type(delegation_store=delegation)
-                record = {'id':'request_123', 'service':service, 'target_request':PAYLOAD, 'input_digest':DIGEST}
+                record = {'id':'request_123', 'service':service, 'target_request':PAYLOAD if service == 'kimodo' else {'request': PAYLOAD}, 'input_digest':DIGEST}
                 self.assertTrue(adapter.seal_unsubmitted_target(record))
                 self.assertEqual(adapter.lookup_target(record)['state'], 'rejected')
                 self.assertFalse(adapter.seal_unsubmitted_target(record))

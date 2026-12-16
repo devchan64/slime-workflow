@@ -17,7 +17,7 @@ def execute_isolated_queue_job(current_queue_path,current_job_path):
     current_queue_module.read_host_available_memory=lambda:100000
     current_queue_module.read_worker_memory=lambda *current_args,**current_kwargs:0
     current_queue_module.identify_execution_command=lambda *current_args,**current_kwargs:'isolated-cpu-test'
-    current_queue_module.estimate_required_memory=lambda *current_args,**current_kwargs:{'required_memory_mib':1,'samples':0}
+    current_queue_module.estimate_required_memory=lambda *current_args,**current_kwargs:{'required_memory_mib':60000,'samples':0}
     current_queue_module.save_memory_observation=lambda *current_args,**current_kwargs:{}
     class IsolatedTelemetryRecorder:
         def __init__(self,*current_args):pass
@@ -30,7 +30,7 @@ def execute_isolated_queue_job(current_queue_path,current_job_path):
 
 
 class KimodoCacheQueueIntegrationTests(unittest.TestCase):
-    def test_live_cache_check_blocks_generation_until_release(self):
+    def test_cache_reservation_blocks_generation_without_remaining_capacity(self):
         with tempfile.TemporaryDirectory() as current_directory_name:
             current_root_path=Path(current_directory_name)
             current_queue_path=current_root_path/'queue'

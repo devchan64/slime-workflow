@@ -672,65 +672,6 @@ asyncio.run(inspect_receipt_queue_transport())
                 current_server.server_close()
                 current_thread.join(timeout=5)
 
-    def test_animation_history_crosses_stdio_and_gateway(current_test_case):
-        import json
-        import tempfile
-        import threading
-        from http.server import ThreadingHTTPServer
-        from unittest.mock import patch
-        from workflow.common.management_gateway import ManagementCommandGateway, execute_management_command
-        from workflow.domains.character_animation import character_animation_jobs
-        from workflow.domains.character_animation.character_animation import CharacterAnimationManager
-        from workflow.domains.hermes_agent.service import HermesServiceManager
-        from workflow.gateway_server import create_gateway_request_handler
-        current_repository_root=Path(__file__).resolve().parents[2]
-        current_runtime_python=current_repository_root/'.local/hermes-mcp/bin/python'
-        if not current_runtime_python.is_file():current_test_case.skipTest('Hermes MCP 런타임이 설치되지 않았습니다.')
-        current_client_script="""
-import asyncio, json, os, sys
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
-async def inspect_animation_history_transport():
-    current_parameters=StdioServerParameters(command=sys.executable,args=['workflow/domains/hermes_agent/mcp_server.py'],cwd=os.getcwd(),env=dict(os.environ))
-    async with stdio_client(current_parameters) as (current_read_stream,current_write_stream):
-        async with ClientSession(current_read_stream,current_write_stream) as current_session:
-            await current_session.initialize()
-            current_result=await current_session.call_tool('list_hermes_generator_source_history',{'generator_service_name':'character-animation'})
-            if current_result.is_error:raise RuntimeError('애니메이션 이력 MCP 호출 실패')
-            current_value=current_result.structured_content or json.loads(current_result.content[0].text)
-            if current_value['records']!=[{'id':'2026-11-18_12-00-00-aaaaaaaa','recorded_status':'completed','status_source':'job'}]:raise RuntimeError('애니메이션 이력 전달 오류')
-asyncio.run(inspect_animation_history_transport())
-"""
-        with tempfile.TemporaryDirectory() as current_directory_name:
-            current_root_path=Path(current_directory_name)
-            current_animation_root=current_root_path/'animation'
-            current_history_root=current_animation_root/'history'
-            current_history_root.mkdir(parents=True)
-            current_job_identifier='2026-11-18_12-00-00-aaaaaaaa'
-            current_job_path=current_animation_root/current_job_identifier[:19]/current_job_identifier
-            current_job_path.mkdir(parents=True)
-            (current_job_path/'status.json').write_text(json.dumps({'status':'completed'}))
-            (current_history_root/(current_job_identifier+'.json')).write_text(json.dumps({'id':current_job_identifier}))
-            current_hermes_manager=HermesServiceManager(current_root_path/'jobs',current_root_path/'sessions')
-            current_animation_manager=CharacterAnimationManager()
-            current_gateway=ManagementCommandGateway({'hermes-agent':current_hermes_manager.handle_hermes_request,'character-animation':current_animation_manager.handle})
-            current_server=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway.handle))
-            current_server.emit_gateway_trace=lambda *current_values:None
-            current_thread=threading.Thread(target=current_server.serve_forever,daemon=True)
-            current_thread.start()
-            current_gateway_origin='http://127.0.0.1:'+str(current_server.server_port)
-            current_environment=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL=current_gateway_origin,PYTHONPATH=str(current_repository_root))
-            try:
-                with patch.dict(os.environ,{'SLIME_MANAGEMENT_GATEWAY_URL':current_gateway_origin}),patch.object(character_animation_jobs,'GENERATION_ROOT_DIRECTORY',current_animation_root),patch.object(character_animation_jobs,'GENERATION_HISTORY_DIRECTORY',current_history_root):
-                    current_result=execute_management_command('hermes-agent','hermes-generator-source-history',{'service':'character-animation'},current_gateway_origin)
-                    current_test_case.assertEqual(current_result['records'],[{'id':current_job_identifier,'recorded_status':'completed','status_source':'job'}])
-                    current_process=subprocess.run([str(current_runtime_python),'-c',current_client_script],cwd=current_repository_root,env=current_environment,capture_output=True,text=True,timeout=30)
-                    current_test_case.assertEqual(current_process.returncode,0,current_process.stderr[-4000:])
-                    current_test_case.assertEqual(sorted(current_history_root.iterdir()),[current_history_root/(current_job_identifier+'.json')])
-            finally:
-                current_server.shutdown()
-                current_server.server_close()
-                current_thread.join(timeout=5)
 
     def test_model_download_observation_crosses_stdio_and_gateway(self):
         import tempfile
@@ -1344,9 +1285,9 @@ async def inspect_recent_tools():
    if active != set(MANAGEMENT_SERVICE_COMMANDS):raise RuntimeError('CLI/MCP 서비스 목록 불일치')
    for tool,values in [
        ('list_management_gateway_commands',{'service':'building-generator'}),
-       ('execute_management_gateway_command',{'service':'minimax-h3-image','command':'history','payload':{}}),
-       ('list_hermes_generator_source_history',{'generator_service_name':'minimax-h3-ref2va'}),
-       ('preview_hermes_video_resume',{'service_name':'minimax-h3-ref2va','job_identifier_value':'2026-11-20_00-00-00-12345678'}),
+       ('execute_management_gateway_command',{'service':'flux-image','command':'history','payload':{}}),
+       ('list_hermes_generator_source_history',{'generator_service_name':'wan22-fun-control'}),
+       ('preview_hermes_video_resume',{'service_name':'wan22-fun-control','job_identifier_value':'2026-11-20_00-00-00-12345678'}),
        ('read_hermes_image_source_status',{'image_service_name':'building-generator','job_identifier_value':'2026-11-20_00-00-00-12345678'}),
    ]:
     result=await current_session.call_tool(tool,values)

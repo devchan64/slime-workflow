@@ -21,7 +21,7 @@ class HermesCaptureWorkerTests(unittest.TestCase):
             current_program_text="""import sys,time
 from pathlib import Path
 from workflow.domains.hermes_agent import capture_worker
-from workflow.domains.character_review import capture
+from workflow.domains.map_review import renderer as capture
 import workflow.build_block_map_review as review_builder
 capture.CAPTURE_STORAGE_DIRECTORY=Path(sys.argv[1])/'captures'
 capture.shutil.which=lambda current_name:'/bin/false'
@@ -107,7 +107,7 @@ capture_worker.main_capture_worker_command()
             current_job_path=Path(current_directory_name)
             (current_job_path/'request.json').write_text(json.dumps({'request_id':'request_123','service':'character-review','settings':{}}))
             with patch('workflow.domains.map_review.capture.capture_map_review') as current_capture_mock:
-                with self.assertRaisesRegex(ValueError, '폐기'):
+                with self.assertRaisesRegex(ValueError, '지원하지 않는'):
                     execute_capture_worker_job(current_job_path)
                 current_capture_mock.assert_not_called()
             self.assertFalse((current_job_path/'capture-result.json').exists())
