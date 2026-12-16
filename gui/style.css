@@ -1525,6 +1525,7 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
   font-variant-numeric:tabular-nums;
   align-self:center;
 }
+.generator-history-item .history-marker-button[aria-pressed="true"] {color:var(--accent);border-color:var(--accent)}
 
 
 /* 입력 내용과 같은 줄바꿈으로 프롬프트 높이를 자동 조절한다. */

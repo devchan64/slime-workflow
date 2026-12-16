@@ -400,13 +400,13 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
             <HistoryImage key={record.id} service={service} record={record} summary={summaries[record.id]} unavailable={Boolean(summaryNotice)} revision={summaryVersion}/><span className="history-card-content"><span className="history-card-heading"><JobStatus state={record.recorded_status} quality={summaries[record.id]?.quality}/>{selected?.id===record.id && <span className="history-card-selected">상세 열림</span>}{layeredQualityLabel(service,record.recorded_status,summaries[record.id]?.quality)}{recordedTime(record.id) && <span>{recordedTime(record.id)}</span>}</span>{historyInputSummary(summaries[record.id],service).length>0 && <span className="history-card-summary">{historyInputSummary(summaries[record.id],service).join(" · ")}</span>}{record.recorded_status==="completed" && videoServices.has(service) && !["dwpose","kimodo"].includes(service) && /^[a-f0-9]{32}$/.test(summaries[record.id]?.image_attempt || "") && <VideoFileSize inline url={`/${service}/jobs/${encodeURIComponent(record.id)}/attempts/${summaries[record.id].image_attempt}/preview.mp4`}/>}</span>
 
           </>}
-          action={<div className="ui-action-row"><button type="button" aria-label={`작업 ID ${record.id} 마커`} aria-pressed={Boolean(summaries[record.id]?.marked)} disabled={Boolean(markerBusy) || !summaries[record.id]} onClick={()=>toggleHistoryMarker(record)}>{summaries[record.id]?.marked ? '★ 마커됨' : '☆ 마커'}</button><GalleryDetailButton
+          action={<div className="ui-action-row"><GalleryDetailButton
             itemName={"작업 ID "+record.id}
             className="history-item-toggle"
             aria-current={selected?.id===record.id ? "true" : undefined}
             aria-controls={selected?.id===record.id ? `${resultPanelId}-${record.id}` : undefined}
             onClick={event=>openBottomDetail(record, event.currentTarget)}
-          /></div>}/>)}</GalleryLayout>
+          /><button type="button" className="gallery-icon-button history-marker-button" aria-label={`작업 ID ${record.id} 마커`} aria-pressed={Boolean(summaries[record.id]?.marked)} disabled={Boolean(markerBusy) || !summaries[record.id]} onClick={()=>toggleHistoryMarker(record)}><span aria-hidden="true">{summaries[record.id]?.marked ? '★' : '☆'}</span></button></div>}/>)}</GalleryLayout>
         {selected && renderDetail(selected, true)}
         {resultId && resultLookup?.id===resultId && !resultLookup.loading && !resultLookup.error && !page.records.some(record=>record.id===resultId) && <section ref={resultPanelRef} tabIndex={-1} className="history-action-detail" aria-label="이력 범위 밖 선택 결과">{renderHistoryHeading(resultId,onCloseResult && closeOutsideResult,"결과 닫기")}<p>선택한 작업이 현재 이력 검색 또는 페이지 범위 밖에 있습니다.</p>{renderResult?.(resultId,closeOutsideResult)}</section>}
       </>}
