@@ -37,9 +37,10 @@ face_reference:
     - character-mire-four-directions-v1.png
     art_style: slime_common_art_style 1.5.0
     input_four_directions_sha256: 86e8a57d737ab129ba78e2c84c2a28f4b1ce62470247bb86d365be6d8c1554c8
-combat_side_reference:
-  path: character-mire-staff-combat-side-v1.png
+retired_combat_side_source:
+  former_path: character-mire-staff-combat-side-v1.png
   sha256: d77968d84738cf05ad8052a2933ac2c47e76339d1edc758c9980e811c9640f26
+  status: deleted
   width: 1254
   height: 1254
   provenance:
@@ -55,6 +56,25 @@ combat_side_reference:
       face, haircut, outfit, joint heights, proportions and colors. Image 2 is old
       prop and pose design ONLY. Keep both feet and whole prop visible, clean off-white
       ground, hand painted 2D. No target, injury, text or diagram.
+combat_side_768_reference:
+  path: character-mire-staff-combat-side-768x768-v1.png
+  sha256: 937400c09120e4f661f0f6bee83288064a6874db7b7e269ea0c8d9ba3aee877e
+  width: 768
+  height: 768
+  direction: right
+  status: user_approved
+  reference: retired_combat_side_source
+  method: 원본 비율 유지하여 768×768으로 축소
+combat_advance_input:
+  path: character-mire-staff-combat-advance-1024x1024-v1.png
+  sha256: 42bfbcc194df5b6fe748ff5656a00b39e7399913223a30f4bbea410c1e8861e8
+  width: 1024
+  height: 1024
+  direction: right
+  status: user_approved
+  reference: combat_side_768_reference
+  method: 768×768 기준 이미지의 상단과 오른쪽에 각각 256px 배경 확장
+  note: 영상 결과는 별도 검수
 field_motion_inputs:
   idle:
     path: character-mire-field-idle-quarter-512x768-v1.png
