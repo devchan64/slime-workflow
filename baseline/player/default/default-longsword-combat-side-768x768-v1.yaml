@@ -1,0 +1,27 @@
+schema_version: 1
+description: 기본 캐릭터 롱소드 전투 준비 영상용 시작 이미지
+status: 채택
+image: default-longsword-combat-side-768x768-v1.png
+image_size:
+- 768
+- 768
+image_sha256: bc8ca4ecf83e99f27cceb581517dc492b16c0fd9a94893c42993d4cd581b3144
+source:
+  image: baseline/player/default/default-longsword-combat-side-v1.png
+  sha256: fef52d48cf882aff2b90c2381775abd0ab215aa0f2650a248db603dfafae0440
+  image_size:
+  - 1024
+  - 1536
+transform:
+  resize:
+  - 512
+  - 768
+  resampling: Lanczos
+  canvas:
+  - 768
+  - 768
+  offset:
+  - 128
+  - 0
+  side_padding: 각 행의 원본 가장자리 픽셀을 양옆으로 확장
+generation_job: 2026-12-16_20-44-53-f3b80853
