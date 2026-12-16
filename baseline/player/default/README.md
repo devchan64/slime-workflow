@@ -7,7 +7,7 @@
 - 중성형 6.4등신 마네킨 기준 정식 채택본 · [전신 8방향](default-eight-directions-v1.png) · [기본복장 4방향](default-outfit-four-directions-v1.png)
 - [양손 장검 경계 자세](default-longsword-combat-side-v1.png) · [생성 기록](default-longsword-combat-side-v1.yaml) · 기본 캐릭터 양손 장검 자세, 정식 채택본
 - 기본복장 오른쪽 앞 제자리 대기 · 12fps, 28프레임 · [대기 시트](sprite-sheets/idle-front-right-28frames-v1.png)
-- 기본복장 오른쪽 앞 제자리 걷기 · 24fps, 38프레임 반복 · [걷기 시트](sprite-sheets/default-walk-front-right-38frames-v1.png)
+- 기본복장 오른쪽 앞 제자리 걷기 · 12fps, 13프레임 반복, 5열 · [걷기 시트](sprite-sheets/default-walk-front-right-13frames-v1.png)
 - [복싱 원투 v1](sprite-sheets/default-boxing-one-two-right-12fps-v1.png) · 오른쪽 방향, 20프레임, 12fps·1배속, 4열×5행.
 - 기본 캐릭터 롱소드 전진·베기·복귀 v1 · 12fps, 36프레임, 1024×1024 공통 크롭 · [베기 시트](sprite-sheets/default-longsword-slash-return-left-36frames-v1.png). 이전 4쪽 시트는 작업 트리에서 삭제했으며 기존 게임 에셋의 출처는 Git 이력으로 보존한다.
 - [휴식 60프레임 v1](sprite-sheets/default-rest-front-right-60frames-v1.png) · [재생 설정](sprite-sheets/default-rest-front-right-60frames-v1.yaml) · 384×512px, 4열, 12fps로 앉기·정지·일어서기를 재생합니다.
