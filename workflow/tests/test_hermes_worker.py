@@ -607,128 +607,78 @@ class HermesWorkerTests(unittest.TestCase):
                 self.assertNotIn('/path',current_response_value['error'])
 
     def test_audio_source_status_from_real_isolated_client(self):
-        import shutil
-        import socket
-        import threading
-        from workflow.domains.hermes_agent import management_bridge,management_status_client,audio_operations
-        current_bwrap_path=shutil.which('bwrap')
-        if current_bwrap_path is None:self.skipTest('bubblewrap이 없습니다.')
-        current_job_identifier='2026-11-18_00-00-00-12345678'
-        with tempfile.TemporaryDirectory() as current_socket_directory,socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as current_listener_socket:
-            current_socket_path=Path(current_socket_directory)/'observer.sock'
-            current_listener_socket.bind(str(current_socket_path))
-            current_listener_socket.listen(1)
-            current_listener_socket.settimeout(10)
-            def serve_one_audio_connection():
-                try:
-                    current_client_socket,_=current_listener_socket.accept()
-                    management_bridge.handle_hermes_observer_connection(current_client_socket)
-                except TimeoutError:
-                    pass
-            current_thread_value=threading.Thread(target=serve_one_audio_connection,daemon=True)
-            with patch.object(audio_operations,'call_hermes_audio_service',return_value={'id':current_job_identifier,'status':'queued'}) as current_service_mock:
-                current_thread_value.start()
-                current_sandbox_arguments=[current_bwrap_path,'--die-with-parent','--unshare-all','--clearenv','--ro-bind','/usr','/usr','--ro-bind','/lib','/lib','--ro-bind','/lib64','/lib64','--dir','/control','--ro-bind',str(current_socket_path),'/control/management-status.sock','--ro-bind',str(Path(management_status_client.__file__)),'/control/management-status.py','--proc','/proc','--dev','/dev','--','/usr/bin/python3','/control/management-status.py','audio-source-status',json.dumps({'service':'music-heartmula','job_id':current_job_identifier})]
-                current_process_value=subprocess.run(current_sandbox_arguments,capture_output=True,text=True,timeout=15)
-                current_thread_value.join(timeout=5)
-                if current_process_value.returncode and any(message in current_process_value.stderr for message in ('No permissions to create new namespace', 'No permissions to create a new namespace')):
-                    self.skipTest('이 환경은 격리 네임스페이스 실행을 허용하지 않습니다.')
-                self.assertEqual(current_process_value.returncode,0,current_process_value.stderr)
-                self.assertEqual(json.loads(current_process_value.stdout)['job']['status'],'queued')
-                current_service_mock.assert_called_once_with('music-heartmula','status',{'id':current_job_identifier})
+        from workflow.domains.hermes_agent import audio_operations
+
+        job_id = '2026-11-18_00-00-00-12345678'
+        with patch.object(audio_operations, 'call_hermes_audio_service',
+                          return_value={'id': job_id, 'status': 'queued'}) as service:
+            self.check_isolated_source('audio-source-status', 'music-heartmula', job_id)
+            service.assert_called_once_with('music-heartmula', 'status', {'id': job_id})
 
     def test_video_source_status_from_real_isolated_client(self):
-        import shutil
-        import socket
-        import threading
-        from workflow.domains.hermes_agent import management_bridge,management_status_client,video_operations
-        current_bwrap_path=shutil.which('bwrap')
-        if current_bwrap_path is None:self.skipTest('bubblewrap이 없습니다.')
-        current_job_identifier='2026-11-18_00-00-00-12345678'
-        with tempfile.TemporaryDirectory() as current_socket_directory,socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as current_listener_socket:
-            current_socket_path=Path(current_socket_directory)/'observer.sock'
-            current_listener_socket.bind(str(current_socket_path))
-            current_listener_socket.listen(1)
-            current_listener_socket.settimeout(10)
-            def serve_one_video_connection():
-                try:
-                    current_client_socket,_=current_listener_socket.accept()
-                    management_bridge.handle_hermes_observer_connection(current_client_socket)
-                except TimeoutError:
-                    pass
-            current_thread_value=threading.Thread(target=serve_one_video_connection,daemon=True)
-            with patch.object(video_operations,'read_hermes_video_source_job',return_value={'status':'queued','result_status':'not_ready'}) as current_service_mock:
-                current_thread_value.start()
-                current_sandbox_arguments=[current_bwrap_path,'--die-with-parent','--unshare-all','--clearenv','--ro-bind','/usr','/usr','--ro-bind','/lib','/lib','--ro-bind','/lib64','/lib64','--dir','/control','--ro-bind',str(current_socket_path),'/control/management-status.sock','--ro-bind',str(Path(management_status_client.__file__)),'/control/management-status.py','--proc','/proc','--dev','/dev','--','/usr/bin/python3','/control/management-status.py','video-source-status',json.dumps({'service':'minimax-h3-i2v','job_id':current_job_identifier})]
-                current_process_value=subprocess.run(current_sandbox_arguments,capture_output=True,text=True,timeout=15)
-                current_thread_value.join(timeout=5)
-                if current_process_value.returncode and any(message in current_process_value.stderr for message in ('No permissions to create new namespace', 'No permissions to create a new namespace')):
-                    self.skipTest('이 환경은 격리 네임스페이스 실행을 허용하지 않습니다.')
-                self.assertEqual(current_process_value.returncode,0,current_process_value.stderr)
-                self.assertEqual(json.loads(current_process_value.stdout)['job']['status'],'queued')
-                current_service_mock.assert_called_once_with('minimax-h3-i2v',current_job_identifier)
+        self.check_isolated_media('video', 'minimax-h3-i2v')
 
     def test_kimodo_source_status_from_real_isolated_client(self):
-        import shutil
-        import socket
-        import threading
-        from workflow.domains.hermes_agent import management_bridge,management_status_client,video_operations
-        current_bwrap_path=shutil.which('bwrap')
-        if current_bwrap_path is None:self.skipTest('bubblewrap이 없습니다.')
-        current_job_identifier='2026-11-18_00-00-00-12345678'
-        with tempfile.TemporaryDirectory() as current_socket_directory,socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as current_listener_socket:
-            current_socket_path=Path(current_socket_directory)/'observer.sock'
-            current_listener_socket.bind(str(current_socket_path))
-            current_listener_socket.listen(1)
-            current_listener_socket.settimeout(10)
-            def serve_one_video_connection():
-                try:
-                    current_client_socket,_=current_listener_socket.accept()
-                    management_bridge.handle_hermes_observer_connection(current_client_socket)
-                except TimeoutError:
-                    pass
-            current_thread_value=threading.Thread(target=serve_one_video_connection,daemon=True)
-            with patch.object(video_operations,'read_hermes_video_source_job',return_value={'status':'queued','result_status':'not_ready'}) as current_service_mock:
-                current_thread_value.start()
-                current_sandbox_arguments=[current_bwrap_path,'--die-with-parent','--unshare-all','--clearenv','--ro-bind','/usr','/usr','--ro-bind','/lib','/lib','--ro-bind','/lib64','/lib64','--dir','/control','--ro-bind',str(current_socket_path),'/control/management-status.sock','--ro-bind',str(Path(management_status_client.__file__)),'/control/management-status.py','--proc','/proc','--dev','/dev','--','/usr/bin/python3','/control/management-status.py','video-source-status',json.dumps({'service':'kimodo','job_id':current_job_identifier})]
-                current_process_value=subprocess.run(current_sandbox_arguments,capture_output=True,text=True,timeout=15)
-                current_thread_value.join(timeout=5)
-                if current_process_value.returncode and any(message in current_process_value.stderr for message in ('No permissions to create new namespace', 'No permissions to create a new namespace')):
-                    self.skipTest('이 환경은 격리 네임스페이스 실행을 허용하지 않습니다.')
-                self.assertEqual(current_process_value.returncode,0,current_process_value.stderr)
-                self.assertEqual(json.loads(current_process_value.stdout)['job']['status'],'queued')
-                current_service_mock.assert_called_once_with('kimodo',current_job_identifier)
+        self.check_isolated_media('video', 'kimodo')
 
     def test_image_source_status_from_real_isolated_client(self):
+        self.check_isolated_media('image', 'minimax-h3-image')
+
+    def check_isolated_media(self, kind, service):
+        from workflow.domains.hermes_agent import image_source_operations, video_operations
+
+        module, reader = {
+            'video': (video_operations, 'read_hermes_video_source_job'),
+            'image': (image_source_operations, 'read_hermes_image_source_job'),
+        }[kind]
+        job_id = '2026-11-18_00-00-00-12345678'
+        with patch.object(module, reader, return_value={'status': 'queued', 'result_status': 'not_ready'}) as read:
+            self.check_isolated_source(f'{kind}-source-status', service, job_id)
+            read.assert_called_once_with(service, job_id)
+
+    def check_isolated_source(self, command, service, job_id):
         import shutil
         import socket
         import threading
-        from workflow.domains.hermes_agent import management_bridge,management_status_client,image_source_operations
-        current_bwrap_path=shutil.which('bwrap')
-        if current_bwrap_path is None:self.skipTest('bubblewrap이 없습니다.')
-        current_job_identifier='2026-11-18_00-00-00-12345678'
-        with tempfile.TemporaryDirectory() as current_socket_directory,socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as current_listener_socket:
-            current_socket_path=Path(current_socket_directory)/'observer.sock'
-            current_listener_socket.bind(str(current_socket_path))
-            current_listener_socket.listen(1)
-            current_listener_socket.settimeout(10)
-            def serve_one_image_connection():
+        from workflow.domains.hermes_agent import management_bridge, management_status_client
+
+        bwrap = shutil.which('bwrap')
+        if bwrap is None:
+            self.skipTest('bubblewrap이 없습니다.')
+        with tempfile.TemporaryDirectory() as directory, socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+            path = Path(directory) / 'observer.sock'
+            listener.bind(str(path))
+            listener.listen(1)
+            listener.settimeout(10)
+
+            def serve_one():
                 try:
-                    current_client_socket,_=current_listener_socket.accept()
-                    management_bridge.handle_hermes_observer_connection(current_client_socket)
+                    client, _ = listener.accept()
                 except TimeoutError:
-                    pass
-            current_thread_value=threading.Thread(target=serve_one_image_connection,daemon=True)
-            with patch.object(image_source_operations,'read_hermes_image_source_job',return_value={'status':'queued','result_status':'not_ready'}) as current_service_mock:
-                current_thread_value.start()
-                current_sandbox_arguments=[current_bwrap_path,'--die-with-parent','--unshare-all','--clearenv','--ro-bind','/usr','/usr','--ro-bind','/lib','/lib','--ro-bind','/lib64','/lib64','--dir','/control','--ro-bind',str(current_socket_path),'/control/management-status.sock','--ro-bind',str(Path(management_status_client.__file__)),'/control/management-status.py','--proc','/proc','--dev','/dev','--','/usr/bin/python3','/control/management-status.py','image-source-status',json.dumps({'service':'minimax-h3-image','job_id':current_job_identifier})]
-                current_process_value=subprocess.run(current_sandbox_arguments,capture_output=True,text=True,timeout=15)
-                current_thread_value.join(timeout=5)
-                if current_process_value.returncode and any(message in current_process_value.stderr for message in ('No permissions to create new namespace', 'No permissions to create a new namespace')):
-                    self.skipTest('이 환경은 격리 네임스페이스 실행을 허용하지 않습니다.')
-                self.assertEqual(current_process_value.returncode,0,current_process_value.stderr)
-                self.assertEqual(json.loads(current_process_value.stdout)['job']['status'],'queued')
-                current_service_mock.assert_called_once_with('minimax-h3-image',current_job_identifier)
+                    return
+                management_bridge.handle_hermes_observer_connection(client)
+
+            args = [
+                bwrap, '--die-with-parent', '--unshare-all', '--clearenv',
+                '--ro-bind', '/usr', '/usr', '--ro-bind', '/lib', '/lib', '--ro-bind', '/lib64', '/lib64',
+                '--dir', '/control', '--ro-bind', str(path), '/control/management-status.sock',
+                '--ro-bind', str(Path(management_status_client.__file__)), '/control/management-status.py',
+                '--proc', '/proc', '--dev', '/dev', '--', '/usr/bin/python3', '/control/management-status.py',
+                command, json.dumps({'service': service, 'job_id': job_id}),
+            ]
+            thread = threading.Thread(target=serve_one, daemon=True)
+            thread.start()
+            try:
+                result = subprocess.run(args, capture_output=True, text=True, timeout=15)
+            finally:
+                thread.join(timeout=11)
+            if result.returncode and any(message in result.stderr for message in (
+                'No permissions to create new namespace', 'No permissions to create a new namespace'
+            )):
+                self.skipTest('이 환경은 격리 네임스페이스 실행을 허용하지 않습니다.')
+            self.assertFalse(thread.is_alive())
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)['job']['status'], 'queued')
 
     def test_capability_search_from_real_isolated_client(self):
         import shutil

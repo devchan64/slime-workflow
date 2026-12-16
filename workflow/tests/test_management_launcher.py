@@ -872,24 +872,24 @@ class ManagementLauncherTests(unittest.TestCase):
         current_setup_mock.assert_called_once()
 
     def test_heartmula_runtime_setup_reserves_gpu_queue(self):
-        from workflow.common import gpu_job_queue
-        def observe_music_setup_command(current_command_values, current_logger_value):
-            self.assertIn('generators/music/heartmula/setup_runtime.py', current_command_values[-1])
-            self.assertEqual(len(list((gpu_job_queue.GPU_QUEUE_DIRECTORY / 'active').glob('*.json'))), 1)
-        with patch.object(management_setup, 'run_logged_management_command', side_effect=observe_music_setup_command) as current_command_mock:
-            management_setup.prepare_management_environments(None, 'heartmula-runtime')
-        current_command_mock.assert_called_once()
-        self.assertFalse(list((gpu_job_queue.GPU_QUEUE_DIRECTORY / 'active').glob('*.json')))
+        self.check_runtime_reservation('heartmula-runtime', 'generators/music/heartmula/setup_runtime.py')
 
     def test_kimodo_runtime_setup_reserves_gpu_queue(self):
+        self.check_runtime_reservation('kimodo-runtime', 'generators/kimodo/setup_runtime.py')
+
+    def check_runtime_reservation(self, runtime, setup_script):
         from workflow.common import gpu_job_queue
-        def observe_kimodo_setup_command(current_command_values, current_logger_value):
-            self.assertIn('generators/kimodo/setup_runtime.py', current_command_values[-1])
-            self.assertEqual(len(list((gpu_job_queue.GPU_QUEUE_DIRECTORY / 'active').glob('*.json'))), 1)
-        with patch.object(management_setup, 'run_logged_management_command', side_effect=observe_kimodo_setup_command) as current_command_mock:
-            management_setup.prepare_management_environments(None, 'kimodo-runtime')
-        current_command_mock.assert_called_once()
-        self.assertFalse(list((gpu_job_queue.GPU_QUEUE_DIRECTORY / 'active').glob('*.json')))
+
+        active = gpu_job_queue.GPU_QUEUE_DIRECTORY / 'active'
+
+        def observe(command, logger):
+            self.assertIn(setup_script, command[-1])
+            self.assertEqual(len(list(active.glob('*.json'))), 1)
+
+        with patch.object(management_setup, 'run_logged_management_command', side_effect=observe) as run:
+            management_setup.prepare_management_environments(None, runtime)
+        run.assert_called_once()
+        self.assertFalse(list(active.glob('*.json')))
 
     def test_sfx_runtime_setup_reserves_gpu_queue(self):
         from generators.sound_effects import setup_runtime

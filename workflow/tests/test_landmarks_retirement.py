@@ -1,13 +1,10 @@
 """해부학 기준점 기능 폐기와 공유 ANNY 보존을 검증한다."""
-import asyncio
 import json
 import tempfile
 import unittest
+from workflow.tests.retired_routes import check_retired_routes
 from pathlib import Path
-from http.server import SimpleHTTPRequestHandler
-from unittest.mock import patch
 from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS, resolve_management_command
-from workflow.common.management_asgi import build_management_application
 
 class LandmarksRetirementTests(unittest.TestCase):
     def test_retired_commands_and_shared_service(self):
@@ -18,21 +15,11 @@ class LandmarksRetirementTests(unittest.TestCase):
                 resolve_management_command('anny-landmarks',current_command_name,{})
 
     def test_previous_routes_return_gone_without_build(self):
-        with tempfile.TemporaryDirectory() as current_temp_name, patch('workflow.common.management_asgi.execute_legacy_request') as current_builder_mock:
-            current_root_path=Path(current_temp_name)
-            current_app_value=build_management_application(SimpleHTTPRequestHandler,current_root_path,current_root_path/'missing.json',8770,[])
-            async def verify_retired_routes():
-                for current_request_path,current_query_bytes in (('/anny-landmarks/landmark-save',b''),('/management/frame/anny-landmarks/',b''),('/management/',b'tool=anny-landmarks')):
-                    for current_method_name in ('GET','POST'):
-                        current_messages_list=[]
-                        async def receive_empty_request():
-                            return {'type':'http.request','body':b'','more_body':False}
-                        async def collect_response_message(current_message_record):
-                            current_messages_list.append(current_message_record)
-                        await current_app_value({'type':'http','asgi':{'version':'3.0'},'http_version':'1.1','method':current_method_name,'scheme':'http','path':current_request_path,'raw_path':current_request_path.encode(),'query_string':current_query_bytes,'root_path':'','headers':[],'server':('localhost',8770),'client':('127.0.0.1',1000)},receive_empty_request,collect_response_message)
-                        self.assertEqual(current_messages_list[0]['status'],410)
-            asyncio.run(verify_retired_routes())
-            current_builder_mock.assert_not_called()
+        check_retired_routes(self, [
+            '/anny-landmarks/landmark-save',
+            '/management/frame/anny-landmarks/',
+            '/management/?tool=anny-landmarks',
+        ], direct_asgi=True)
 
     def test_stale_menu_and_shared_viewer(self):
         from workflow.common.management_catalog import load_manager_page_records

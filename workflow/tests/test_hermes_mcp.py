@@ -33,6 +33,12 @@ with patch.dict(sys.modules, {'mcp':fake_mcp_module, 'mcp.server':fake_mcp_serve
     hermes_module_spec.loader.exec_module(hermes_module_value)
 
 
+def check_proposal_command(reader, command, response):
+    with patch.object(hermes_module_value, 'call_hermes_management_gateway', return_value=response) as gateway:
+        reader('job-1')
+    gateway.assert_called_once_with(command, {'id': 'job-1'})
+
+
 class HermesMcpTests(unittest.TestCase):
     def test_openai_image_result_requires_matching_session_and_completed_regular_png(self):
         import base64
@@ -380,9 +386,7 @@ class HermesMcpTests(unittest.TestCase):
         current_gateway_mock.assert_called_once_with('hermes-kimodo-build-status',{})
 
     def test_image_proposal_uses_shared_gateway(self):
-        with patch.object(hermes_module_value, 'call_hermes_management_gateway', return_value={'proposal':{}}) as current_gateway_mock:
-            hermes_module_value.read_hermes_image_proposal('job-1')
-        current_gateway_mock.assert_called_once_with('hermes-image-proposal', {'id':'job-1'})
+        check_proposal_command(hermes_module_value.read_hermes_image_proposal, 'hermes-image-proposal', {'proposal': {}})
 
     def test_retired_history_is_rejected_before_network_access(self):
         with patch.object(hermes_module_value, 'call_hermes_management_gateway') as gateway:
@@ -423,9 +427,7 @@ class HermesMcpTests(unittest.TestCase):
                     hermes_module_value.prepare_hermes_managed_model('request_123', 'hermes-model')
 
     def test_video_proposal_mcp_uses_fixed_command(self):
-        with patch.object(hermes_module_value,'call_hermes_management_gateway',return_value={}) as current_gateway_mock:
-            hermes_module_value.read_hermes_video_proposal('job-1')
-        current_gateway_mock.assert_called_once_with('hermes-video-proposal',{'id':'job-1'})
+        check_proposal_command(hermes_module_value.read_hermes_video_proposal, 'hermes-video-proposal', {})
 
     def test_video_mcp_uses_matching_service(self):
         with patch.object(hermes_module_value,'call_hermes_management_gateway',return_value={}) as current_gateway_mock:
@@ -482,14 +484,10 @@ class HermesMcpTests(unittest.TestCase):
         current_gateway_mock.assert_called_once_with('hermes-priority-preview',{'service':'kimodo','id':'job-1'})
 
     def test_writer_proposal_mcp_uses_fixed_command(self):
-        with patch.object(hermes_module_value,'call_hermes_management_gateway',return_value={}) as current_gateway_mock:
-            hermes_module_value.read_hermes_writer_proposal('job-1')
-        current_gateway_mock.assert_called_once_with('hermes-writer-proposal',{'id':'job-1'})
+        check_proposal_command(hermes_module_value.read_hermes_writer_proposal, 'hermes-writer-proposal', {})
 
     def test_audio_proposal_mcp_uses_fixed_command(self):
-        with patch.object(hermes_module_value,'call_hermes_management_gateway',return_value={}) as current_gateway_mock:
-            hermes_module_value.read_hermes_audio_proposal('job-1')
-        current_gateway_mock.assert_called_once_with('hermes-audio-proposal',{'id':'job-1'})
+        check_proposal_command(hermes_module_value.read_hermes_audio_proposal, 'hermes-audio-proposal', {})
 
     def test_audio_mcp_uses_matching_service(self):
         with patch.object(hermes_module_value,'call_hermes_management_gateway',return_value={}) as current_gateway_mock:
@@ -528,9 +526,7 @@ class HermesMcpTests(unittest.TestCase):
             current_gateway_mock.assert_called_with('hermes-writer-history',{})
 
     def test_translation_proposal_mcp_uses_fixed_command(self):
-        with patch.object(hermes_module_value,'call_hermes_management_gateway',return_value={}) as current_gateway_mock:
-            hermes_module_value.read_hermes_translation_proposal('job-1')
-        current_gateway_mock.assert_called_once_with('hermes-translation-proposal',{'id':'job-1'})
+        check_proposal_command(hermes_module_value.read_hermes_translation_proposal, 'hermes-translation-proposal', {})
 
     def test_translation_mcp_uses_matching_gateway(self):
         with patch.object(hermes_module_value,'call_hermes_management_gateway',return_value={}) as current_gateway_mock:
@@ -545,9 +541,7 @@ class HermesMcpTests(unittest.TestCase):
             current_gateway_mock.assert_called_with('hermes-translation-cancel',{'request_id':'translation_123','job_id':'job-1'})
 
     def test_field_proposal_mcp_forwards_fixed_command(self):
-        with patch.object(hermes_module_value,'call_hermes_management_gateway',return_value={}) as current_gateway_mock:
-            hermes_module_value.read_hermes_field_map_proposal('job-1')
-        current_gateway_mock.assert_called_once_with('hermes-field-proposal',{'id':'job-1'})
+        check_proposal_command(hermes_module_value.read_hermes_field_map_proposal, 'hermes-field-proposal', {})
 
     def test_writer_material_mcp_preserves_paging_identity(self):
         with patch.object(hermes_module_value,'run_hermes_mcp_command',return_value={'content':'{}'}) as current_command_mock:
@@ -631,9 +625,7 @@ class HermesMcpTests(unittest.TestCase):
         current_gateway_mock.assert_called_once_with('hermes-delegation-status', {'request_id':'request_123456'})
 
     def test_kimodo_proposal_is_read_through_shared_gateway(self):
-        with patch.object(hermes_module_value, 'call_hermes_management_gateway', return_value={'proposal':{}}) as current_gateway_mock:
-            hermes_module_value.read_hermes_kimodo_proposal('job-1')
-        current_gateway_mock.assert_called_once_with('hermes-kimodo-proposal', {'id':'job-1'})
+        check_proposal_command(hermes_module_value.read_hermes_kimodo_proposal, 'hermes-kimodo-proposal', {'proposal': {}})
 
     def test_kimodo_delegation_uses_shared_gateway_without_waiting(self):
         with patch.object(hermes_module_value, 'call_hermes_management_gateway', return_value={'state':'accepted', 'job_id':'2026-11-18_00-00-00-12345678'}) as current_gateway_mock:

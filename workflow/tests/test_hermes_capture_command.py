@@ -6,7 +6,7 @@ from unittest.mock import patch
 from workflow.common.management_gateway import resolve_management_command, identify_management_command
 from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
 from workflow.domains.hermes_agent.service import HermesServiceManager
-from workflow.tests.test_hermes_mcp import hermes_module_value
+from workflow.tests.test_hermes_mcp import check_proposal_command, hermes_module_value
 
 
 class HermesCaptureCommandTests(unittest.TestCase):
@@ -69,9 +69,7 @@ class HermesCaptureCommandTests(unittest.TestCase):
             self.assertEqual(inspect_capture_map_registration(current_proposal_record)['status'],'registered')
 
     def test_mcp_capture_proposal_uses_fixed_command(self):
-        with patch.object(hermes_module_value,'call_hermes_management_gateway',return_value={}) as current_gateway_mock:
-            hermes_module_value.read_hermes_capture_proposal('job-1')
-            current_gateway_mock.assert_called_once_with('hermes-capture-proposal',{'id':'job-1'})
+        check_proposal_command(hermes_module_value.read_hermes_capture_proposal, 'hermes-capture-proposal', {})
 
     def test_sandbox_bridge_reads_verified_queued_capture_from_temp_records(self):
         import json

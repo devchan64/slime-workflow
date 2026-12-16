@@ -3,8 +3,8 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from workflow.tests.retired_routes import check_retired_routes
 from http.server import SimpleHTTPRequestHandler
-from unittest.mock import patch
 from fastapi.testclient import TestClient
 from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS, resolve_management_command
 from workflow.common.management_asgi import build_management_application
@@ -19,15 +19,12 @@ class PoseTransferRetirementTests(unittest.TestCase):
             self.assertIn(current_service_name,MANAGEMENT_SERVICE_COMMANDS)
 
     def test_previous_routes_return_gone(self):
-        with tempfile.TemporaryDirectory() as current_directory_name:
-            current_root_path=Path(current_directory_name)
-            with patch('workflow.common.management_asgi.execute_legacy_request') as current_builder_mock:
-                current_application_value=build_management_application(SimpleHTTPRequestHandler,current_root_path,current_root_path/'missing.json',8770,[])
-                with TestClient(current_application_value) as current_test_client:
-                    for current_request_path in ('/pose-transfer/','/pose-transfer/jobs','/management/frame/pose-transfer-generator/','/management/?tool=pose-transfer-generator'):
-                        for current_request_method in ('get','post'):
-                            self.assertEqual(getattr(current_test_client,current_request_method)(current_request_path).status_code,410)
-                current_builder_mock.assert_not_called()
+        check_retired_routes(self, [
+            '/pose-transfer/',
+            '/pose-transfer/jobs',
+            '/management/frame/pose-transfer-generator/',
+            '/management/?tool=pose-transfer-generator',
+        ])
 
     def test_stale_menu_and_shared_interfaces(self):
         from workflow.common.management_catalog import load_manager_page_records

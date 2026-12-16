@@ -84,20 +84,6 @@ class MusicManagementAuditTests(unittest.TestCase):
                 self.assertEqual(current_music_service.execute_music_command('history',{})['records'],[])
 
 
-    def test_audio_result_errors_distinguish_missing_and_stale_results(self):
-        import subprocess
-        gui=Path(__file__).resolve().parents[2]/'gui'
-        with tempfile.TemporaryDirectory() as directory:
-            bundle=Path(directory)/'media.cjs'
-            subprocess.run([str(gui/'node_modules/.bin/esbuild'),'MediaJobResult.jsx','--bundle','--platform=node','--format=cjs','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
-            script="""const React=require('react'),server=require('react-dom/server');const {MediaResultError}=require(process.argv[1]);
-              const render=(error,stale)=>server.renderToStaticMarkup(React.createElement(MediaResultError,{error,stale}));
-              process.stdout.write(JSON.stringify([render('음악 작업 경로가 없거나 허용되지 않습니다.',true),render('손상된 기록',true),render('손상된 기록',false)]));"""
-            missing,stale,empty=json.loads(subprocess.check_output(['node','-e',script,str(bundle)],cwd=gui,text=True))
-        self.assertIn('해당 작업을 찾지 못했습니다',missing);self.assertIn('마지막으로 조회한 결과',missing)
-        self.assertIn('불러오지 못했습니다',stale);self.assertIn('마지막으로 조회한 결과',stale)
-        self.assertNotIn('마지막으로 조회한 결과',empty)
-
     def test_both_services_keep_attempt_telemetry_across_terminal_and_resume_states(self):
         for current_service_name in MUSIC_SERVICE_NAMES:
             with self.subTest(service=current_service_name), tempfile.TemporaryDirectory() as current_temp_directory:
@@ -191,3 +177,19 @@ class MusicManagementAuditTests(unittest.TestCase):
                 current_http_server.server_close()
                 current_server_thread.join(timeout=5)
                 self.assertFalse(current_server_thread.is_alive())
+
+
+class MediaResultErrorTests(unittest.TestCase):
+    def test_audio_result_errors_distinguish_missing_and_stale_results(self):
+        import subprocess
+        gui=Path(__file__).resolve().parents[2]/'gui'
+        with tempfile.TemporaryDirectory() as directory:
+            bundle=Path(directory)/'media.cjs'
+            subprocess.run([str(gui/'node_modules/.bin/esbuild'),'MediaJobResult.jsx','--bundle','--platform=node','--format=cjs','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
+            script="""const React=require('react'),server=require('react-dom/server');const {MediaResultError}=require(process.argv[1]);
+              const render=(error,stale)=>server.renderToStaticMarkup(React.createElement(MediaResultError,{error,stale}));
+              process.stdout.write(JSON.stringify([render('음악 작업 경로가 없거나 허용되지 않습니다.',true),render('손상된 기록',true),render('손상된 기록',false)]));"""
+            missing,stale,empty=json.loads(subprocess.check_output(['node','-e',script,str(bundle)],cwd=gui,text=True))
+        self.assertIn('해당 작업을 찾지 못했습니다',missing);self.assertIn('마지막으로 조회한 결과',missing)
+        self.assertIn('불러오지 못했습니다',stale);self.assertIn('마지막으로 조회한 결과',stale)
+        self.assertNotIn('마지막으로 조회한 결과',empty)

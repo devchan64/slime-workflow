@@ -347,25 +347,24 @@ class HermesWriterOperationsTests(unittest.TestCase):
                 with self.assertRaises(ValueError):current_manager_value.read_writer_search_paths('job-1')
 
     def test_writer_search_rejects_workspace_configuration_changes(self):
-        from generators.writer_agent.management import WriterAgentManager
-        current_manager_value=WriterAgentManager()
-        current_detail_record={'status':{'stage':'review'},'search':{'results':[]}}
-        current_initial_config={'document_root':'/first','state_root':'/state','excluded_roots':[]}
-        current_changed_config={'document_root':'/second','state_root':'/state','excluded_roots':[]}
-        with patch.object(current_manager_value,'read_writer_detail',return_value=current_detail_record) as current_detail_mock, patch('generators.writer_agent.management.load_workspace_config',side_effect=[current_initial_config,current_changed_config]):
-            with self.assertRaisesRegex(ValueError,'설정이 변경'):
-                current_manager_value.read_writer_search_paths('job-1')
-            current_detail_mock.assert_called_once_with('job-1',current_initial_config)
+        self.check_workspace_change(stable_reads=1)
 
     def test_writer_search_rejects_configuration_changes_during_path_validation(self):
+        self.check_workspace_change(stable_reads=2)
+
+    def check_workspace_change(self, stable_reads):
         from generators.writer_agent.management import WriterAgentManager
-        current_manager_value=WriterAgentManager()
-        current_detail_record={'status':{'stage':'review'},'search':{'results':[]}}
-        current_initial_config={'document_root':'/first','state_root':'/state','excluded_roots':[]}
-        current_changed_config={'document_root':'/second','state_root':'/state','excluded_roots':[]}
-        with patch.object(current_manager_value,'read_writer_detail',return_value=current_detail_record), patch('generators.writer_agent.management.load_workspace_config',side_effect=[current_initial_config,current_initial_config,current_changed_config]):
-            with self.assertRaisesRegex(ValueError,'설정이 변경'):
-                current_manager_value.read_writer_search_paths('job-1')
+
+        manager = WriterAgentManager()
+        detail = {'status': {'stage': 'review'}, 'search': {'results': []}}
+        initial = {'document_root': '/first', 'state_root': '/state', 'excluded_roots': []}
+        changed = {**initial, 'document_root': '/second'}
+        with patch.object(manager, 'read_writer_detail', return_value=detail) as read_detail, patch(
+            'generators.writer_agent.management.load_workspace_config', side_effect=[initial] * stable_reads + [changed]
+        ):
+            with self.assertRaisesRegex(ValueError, '설정이 변경'):
+                manager.read_writer_search_paths('job-1')
+            read_detail.assert_called_once_with('job-1', initial)
 
     def test_cancellation_requires_matching_receipt_and_job(self):
         current_job_identifier='20261118-120000-12345678'

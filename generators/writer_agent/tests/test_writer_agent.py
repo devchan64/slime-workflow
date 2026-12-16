@@ -191,16 +191,22 @@ class WriterAgentContracts(TestCase):
         self.assertTrue((self.job_record_root/'writing-review-2.yaml').is_file())
 
     def test_missing_title_gets_revision_then_safe_hold(self):
-        draft={'target_path':'world/main.md','heading':'','paragraphs':['본문'],'reason':'근거','source_ids':[],'warnings':[]}
-        calls=[]
+        self.check_safe_hold('world/main.md', '', '제목')
+
+    def check_safe_hold(self, target, heading, feedback):
+        draft = {'target_path': target, 'heading': heading, 'paragraphs': ['본문'],
+                 'reason': '근거', 'source_ids': [], 'warnings': []}
+        calls = []
+
         def respond(*args):
             calls.append(args)
-            return draft if len(calls) in (1,3) else {'approved':True,'issues':[]}
-        result,review=generate_reviewed_writer_result({'instruction':'작성','sources':[],'folders':['world']},{},self.job_record_root,respond)
-        self.assertEqual(result['target_path'],'')
-        self.assertEqual(result['paragraphs'],[])
+            return draft if len(calls) in (1, 3) else {'approved': True, 'issues': []}
+
+        result, review = generate_reviewed_writer_result(
+            {'instruction': '작성', 'sources': [], 'folders': ['world']}, {}, self.job_record_root, respond)
+        self.assertEqual((result['target_path'], result['heading'], result['paragraphs']), ('', '', []))
         self.assertFalse(review['approved'])
-        self.assertTrue(any('제목' in issue for issue in calls[2][1]['review_feedback']))
+        self.assertTrue(any(feedback in issue for issue in calls[2][1]['review_feedback']))
 
     def test_missing_title_can_be_fixed_on_revision(self):
         draft={'target_path':'world/main.md','heading':'','paragraphs':['본문'],'reason':'근거','source_ids':[],'warnings':[]}
@@ -211,15 +217,7 @@ class WriterAgentContracts(TestCase):
         self.assertTrue(review['approved'])
 
     def test_inconsistent_hold_response_is_revised_then_safely_held(self):
-        draft={'target_path':'','heading':'제목','paragraphs':['본문'],'reason':'근거','source_ids':[],'warnings':[]}
-        calls=[]
-        def respond(*args):
-            calls.append(args)
-            return draft if len(calls) in (1,3) else {'approved':True,'issues':[]}
-        result,review=generate_reviewed_writer_result({'instruction':'작성','sources':[],'folders':['world']},{},self.job_record_root,respond)
-        self.assertEqual((result['target_path'],result['heading'],result['paragraphs']),('','',[]))
-        self.assertFalse(review['approved'])
-        self.assertTrue(any('보류' in issue for issue in calls[2][1]['review_feedback']))
+        self.check_safe_hold('', '제목', '보류')
 
     def test_append_preserves_original(self):
         current_proposal_values=self.create_test_proposal()
