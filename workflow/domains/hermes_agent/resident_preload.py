@@ -1,10 +1,9 @@
-"""선택한 대화의 Qwen 상주 선적재 정책. 판단이 불확실하면 접수하지 않는다."""
+"""Qwen 명시적 시작·반환 시 기존 세션 정책 파일과 잠금을 관리한다."""
 from contextlib import contextmanager
 import fcntl
 import os
 from pathlib import Path
 import re
-import secrets
 import stat
 
 from workflow.common.generation_records import write_record_atomically
@@ -47,34 +46,3 @@ def save_policy(root, session_id, enabled):
     if not isinstance(session_id, str) or not re.fullmatch('[a-f0-9]{32}', session_id) or type(enabled) is not bool:
         raise ValueError('선적재 정책 입력 오류')
     write_record_atomically(root / 'policy.json', {'session_id':session_id, 'enabled':enabled, 'pending_id':None})
-
-
-def preload_if_idle(root=None):
-    """실제 GPU와 대기·예약이 모두 비었을 때만 같은 요청 ID로 접수한다."""
-    from workflow.common.gpu_status import read_gpu_status
-    from workflow.common import gpu_job_queue
-    from workflow.domains.hermes_agent.resident_queue import find_session_resident, ensure_session_resident
-    from workflow.domains.hermes_agent.session_store import HermesSessionStore
-    from workflow.domains.hermes_agent.service import validate_hermes_runtime_ready
-    with locked_policy(root) as policy_root:
-        policy = read_policy(policy_root)
-        if not policy or not policy['enabled']:
-            return 'disabled'
-        session = policy['session_id']
-        HermesSessionStore().read_session_record(session)
-        if find_session_resident(session):
-            if policy['pending_id'] is not None:
-                save_policy(policy_root, session, True)
-            return 'resident'
-        gpu = read_gpu_status()
-        if gpu.get('status') != 'idle' or gpu.get('processes') != []:
-            return 'busy'
-        queue = gpu_job_queue.GPU_QUEUE_DIRECTORY
-        if gpu_job_queue.read_priority_tickets() or (queue / 'active').exists() and gpu_job_queue.list_gpu_queue_record_paths(queue / 'active'):
-            return 'busy'
-        validate_hermes_runtime_ready('qwen3.8-27b')
-        if policy['pending_id'] is None:
-            policy['pending_id'] = secrets.token_hex(16)
-            write_record_atomically(policy_root / 'policy.json', policy)
-        result = ensure_session_resident(session, policy['pending_id'])
-        return result['state']

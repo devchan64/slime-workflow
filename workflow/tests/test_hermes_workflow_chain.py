@@ -195,9 +195,11 @@ class HermesWorkflowChainTests(unittest.TestCase):
                 for _ in range(6):
                     workflow_run_store = WorkflowRunStore(workflow_database_path)
                     advance_workflow_run(workflow_run_store, "run", simulate_generator_command)
-                    for current_result_record in workflow_run_store.read_run_results("run"):
+                    for current_result_record in workflow_run_store.read_session_run_view("run", "session")["results"]:
                         if current_result_record["step_id"] == "image":
                             (temporary_root_path / current_result_record["job_id"] / "result.png").unlink(missing_ok=True)
+            with self.assertRaises(ValueError):
+                workflow_run_store.read_session_run_view("run", "other-session")
             current_run_view = workflow_run_store.read_session_run_view("run", "session")
             self.assertEqual(len(submitted_job_records), 3)
             self.assertEqual([record["state"] for record in current_run_view["steps"]], ["completed"] * 3)

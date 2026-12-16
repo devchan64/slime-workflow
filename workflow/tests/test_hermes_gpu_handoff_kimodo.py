@@ -125,52 +125,38 @@ class KimodoHandoffTests(unittest.TestCase):
                 def is_set(self): return stop.is_set()
                 def wait(self, _seconds): stop.set()
             calls = []
-            with patch('workflow.domains.hermes_agent.resident_preload.POLICY_ROOT', Path(root) / 'policy'), \
-                 patch('workflow.domains.hermes_agent.gpu_handoff_scheduler.advance_gpu_handoff', side_effect=lambda current_store, request_id, adapter: calls.append(request_id)):
+            with patch('workflow.domains.hermes_agent.gpu_handoff_scheduler.advance_gpu_handoff', side_effect=lambda current_store, request_id, adapter: calls.append(request_id)):
                 run_gpu_handoff_scheduler(GpuHandoffStore(root), object(), OneCycle())
             self.assertEqual(calls, ['request_123'])
             row = store.read('request_123')
             store.transition('request_123', row['revision'], 'cancelled')
             self.assertEqual(store.list_active_ids(), [])
 
-    def test_scheduler_prioritizes_active_handoff_over_preload(self):
+    def test_active_handoff_skips_automatic_resident_release(self):
         from workflow.domains.hermes_agent.gpu_handoff_scheduler import run_gpu_handoff_scheduler
-        class OneCycle:
-            stopped = False
-            def is_set(self): return self.stopped
-            def wait(self, _seconds): self.stopped = True
+        stop = unittest.mock.Mock()
+        stop.is_set.side_effect = [False, False, True]
         store = unittest.mock.Mock()
         store.list_active_ids.return_value = ['request_123']
+        adapter = object()
         with patch('workflow.domains.hermes_agent.gpu_handoff_scheduler.advance_gpu_handoff') as advance, \
-             patch('workflow.domains.hermes_agent.resident_preload.preload_if_idle') as preload:
-            run_gpu_handoff_scheduler(store, object(), OneCycle())
-        advance.assert_called_once()
-        preload.assert_not_called()
+             patch('workflow.domains.hermes_agent.resident_auto_release.release_resident_with_chat_guard') as release:
+            run_gpu_handoff_scheduler(store, adapter, stop, hermes_service_manager=object())
+        advance.assert_called_once_with(store, 'request_123', adapter)
+        release.assert_not_called()
 
-    def test_scheduler_does_not_preload_without_waiting_chat(self):
+    def test_idle_scheduler_checks_release_without_starting_a_resident(self):
         from workflow.domains.hermes_agent.gpu_handoff_scheduler import run_gpu_handoff_scheduler
-        class SingleSchedulerCycle:
-            stopped = False
-            def is_set(self): return self.stopped
-            def wait(self, _seconds): self.stopped = True
-        handoff_store_mock = unittest.mock.Mock()
-        handoff_store_mock.list_active_ids.return_value = []
-        with patch('workflow.domains.hermes_agent.resident_preload.preload_if_idle') as preload_mock:
-            run_gpu_handoff_scheduler(handoff_store_mock, object(), SingleSchedulerCycle())
-        preload_mock.assert_not_called()
-
-    def test_scheduler_passes_service_manager_to_chat_guard(self):
-        from workflow.domains.hermes_agent.gpu_handoff_scheduler import run_gpu_handoff_scheduler
-        class SingleSchedulerCycle:
-            stopped = False
-            def is_set(self): return self.stopped
-            def wait(self, _seconds): self.stopped = True
-        handoff_store_mock = unittest.mock.Mock()
-        handoff_store_mock.list_active_ids.return_value = []
-        hermes_service_manager = object()
-        with patch('workflow.domains.hermes_agent.resident_auto_release.release_resident_with_chat_guard') as release_guard_mock:
-            run_gpu_handoff_scheduler(handoff_store_mock, object(), SingleSchedulerCycle(), hermes_service_manager=hermes_service_manager)
-        release_guard_mock.assert_called_once_with(hermes_service_manager)
+        stop = unittest.mock.Mock()
+        stop.is_set.side_effect = [False, True]
+        store = unittest.mock.Mock()
+        store.list_active_ids.return_value = []
+        manager = object()
+        with patch('workflow.domains.hermes_agent.resident_queue.ensure_session_resident') as start, \
+             patch('workflow.domains.hermes_agent.resident_auto_release.release_resident_with_chat_guard') as release:
+            run_gpu_handoff_scheduler(store, object(), stop, hermes_service_manager=manager)
+        release.assert_called_once_with(manager)
+        start.assert_not_called()
 
     def test_confirmation_binds_session_resident_and_exact_generator_request(self):
         from workflow.domains.hermes_agent.gpu_handoff_operations import preview_kimodo_handoff, approve_kimodo_handoff

@@ -484,10 +484,6 @@ class WorkflowRunStore:
                 return {"preview_png": base64.b64encode(preview_image_stream.getvalue()).decode("ascii"),
                         "source_sha256": expected_image_digest}
 
-    def read_run_results(self, workflow_run_identifier):
-        with closing(sqlite3.connect(self.workflow_database_path)) as current_database_connection:
-            return read_result_records_locked(current_database_connection, workflow_run_identifier)
-
     def block_unusable_result(self, workflow_run_identifier, current_step_record, result_failure_reason):
         current_step_identifier = current_step_record["step_id"]
         with closing(sqlite3.connect(self.workflow_database_path)) as current_database_connection, current_database_connection:
