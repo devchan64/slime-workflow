@@ -87,6 +87,7 @@ function RepresentativeLayer({id,result,onChange}){
   }
   if(result.manual_composite)options.push({url:result.manual_composite.url,index:result.manual_composite.index,label:'이전 수동 결합 결과'});
   for(const item of result.ordered_composites ?? [])if(item.available)options.push({url:item.url,index:item.index,label:`${item.layers.join(' + ')} 병합`});
+  if(result.selected_composite?.available)options.push({url:result.selected_composite.url,index:15,label:`${result.selected_composite.layers.join(' + ')} 선택 병합`});
   const chosen=options.find(option=>option.index===quality.index);
   async function select(value){
     setSaving(true);setError("");
@@ -107,7 +108,7 @@ function RepresentativeLayer({id,result,onChange}){
     <p role="status">자동 판정 · {quality.state} · 전경 일치율 {quality.score}%</p>
     {quality.alpha && <p>외부 배경 제거 {quality.alpha.removed}픽셀 · 잔존 {quality.alpha.remaining}픽셀 · 최대 알파 {quality.alpha.max_alpha} · 내부 투명 검수 후보 {quality.alpha.interior_candidates}픽셀</p>}
     <label>대표 결과<select disabled={saving} value={quality.manual ? quality.index : "auto"} onChange={e=>select(e.target.value)}>
-      <option value="auto">자동 선택{[4,5].includes(layers.length) && (result.merge_edges ?? Boolean(result.edge_merges?.length)) ? ` · ${layers.length} + ${layers.length-1} 병합` : ''}</option>
+      <option value="auto">자동 선택{[4,5,6].includes(layers.length) && (result.merge_edges ?? Boolean(result.edge_merges?.length)) ? ` · ${layers.length} + ${layers.length-1} 병합` : ''}</option>
       {options.map(option=><option key={option.index} value={option.index}>{option.label}</option>)}
     </select></label>
     {error && <p role="alert">{error}</p>}
@@ -118,17 +119,19 @@ function RepresentativeLayer({id,result,onChange}){
 
 function OrderedLayerComposites({id,result,revision,onCreated}){
   const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
+  const [selected,setSelected]=useState(()=>[result.layers.length,result.layers.length-1]);
   const attempted=useRef(false);
   useEffect(()=>{if(!attempted.current && (result.merge_edges ?? Boolean(result.edge_merges?.length)) && !result.ordered_composites){attempted.current=true;create();}},[result.attempt,result.merge_edges,result.ordered_composites]);
-  async function create(){setBusy(true);setMessage('');try{
-    const response=await fetch(`/management/assistant/layered-ordered/${id}/${result.attempt}`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
-    if(!response.ok)throw new Error('순차 병합 후보를 만들지 못했습니다.');
-    await response.json();setMessage('순차 병합 후보를 만들었습니다.');onCreated();
-  }catch(error){setMessage(error.message || '순차 병합 후보를 만들지 못했습니다.');}finally{setBusy(false);}}
+  async function create(layers){setBusy(true);setMessage('');try{
+    const response=await fetch(`/management/assistant/layered-ordered/${id}/${result.attempt}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(layers ? {layers} : {})});
+    if(!response.ok)throw new Error('레이어 병합 결과를 만들지 못했습니다.');
+    await response.json();setMessage(layers ? '선택 병합 결과를 만들었습니다. 대표 결과에서 적용할 수 있습니다.' : '기본 병합 결과를 만들었습니다.');onCreated();
+  }catch(error){setMessage(error.message || '레이어 병합 결과를 만들지 못했습니다.');}finally{setBusy(false);}}
   const count=result.layers.length;
-  const entries=[[count],[count,count-1],[count,count-1,count-2]].map((layers,index)=>result.ordered_composites?.find(item=>item.index===10+index) || {layers,available:false,notCreated:true});
-  return <section aria-label="순차 레이어 병합 결과"><div className="ui-action-row"><button type="button" disabled={busy} onClick={create}>{result.ordered_composites ? '순차 병합 다시 만들기' : '순차 병합 후보 만들기'}</button></div><p role="status">{message}</p>
-    <LayerGallery label="순차 레이어 병합 결과" items={entries.map(item=>({name:`${item.layers.join(' + ')} 병합`,url:item.available ? item.url+`?v=${revision}` : null,description:item.available ? (item.excluded_background?.length ? `배경 판정 제외: ${item.excluded_background.join(', ')}` : '') : (item.notCreated ? '아직 생성되지 않았습니다.' : '전경 경계를 확인하지 못해 병합본을 만들지 않았습니다.')}))}/>
+  const entries=[result.ordered_composites?.find(item=>item.index===11) || {layers:[count,count-1],available:false,notCreated:true},...(result.selected_composite ? [result.selected_composite] : [])];
+  return <section aria-label="레이어 병합 결과"><p>마지막 두 레이어를 기본 병합하여 자동 선택합니다. 다른 조합은 레이어를 선택하세요.</p>
+    <fieldset><legend>추가 병합할 레이어</legend><div className="ui-action-row">{result.layers.map((_,i)=><label key={i}><input type="checkbox" checked={selected.includes(i+1)} onChange={e=>setSelected(current=>e.target.checked ? [...current,i+1] : current.filter(n=>n!==i+1))}/> 레이어 {i+1}</label>)}</div><button type="button" disabled={busy || !selected.length} onClick={()=>create(selected)}>선택 레이어 병합</button></fieldset><p role="status">{message}</p>
+    <LayerGallery label="레이어 병합 결과" items={entries.map(item=>({name:`${item.layers.join(' + ')} 병합`,url:item.available ? item.url+`?v=${revision}` : null,description:item.available ? (item.excluded_background?.length ? `배경 판정 제외: ${item.excluded_background.join(', ')}` : '') : (item.notCreated ? '아직 생성되지 않았습니다.' : '전경 경계를 확인하지 못해 병합본을 만들지 않았습니다.')}))}/>
   </section>;
 }
 
@@ -159,7 +162,7 @@ function LayerResult({id}){
       {result.layers?.length > 0 && <h4>분리 레이어</h4>}
       <LayerGallery label="분리 레이어" items={(result.layers ?? []).map((url,i)=>({url,name:`레이어 ${i+1}`}))}/>
       <h4>레이어 병합 결과 · 검수 필요</h4>
-      {[4,5].includes(result.layers?.length) && <OrderedLayerComposites key={result.attempt} id={id} result={result} revision={revision} onCreated={()=>refresh(n=>n+1)}/>}
+      {[4,5,6].includes(result.layers?.length) && <OrderedLayerComposites key={result.attempt} id={id} result={result} revision={revision} onCreated={()=>refresh(n=>n+1)}/>}
       {result.manual_composite && <><h4>이전 수동 결합 결과 · 검수 필요</h4><LayerGallery label="이전 수동 결합 결과" items={[{url:result.manual_composite.url+`?v=${revision}`,name:'이전 수동 결합 결과'}]}/></>}
     </>}
   </section>;

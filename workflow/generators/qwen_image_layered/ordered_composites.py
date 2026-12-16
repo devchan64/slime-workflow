@@ -21,11 +21,13 @@ def is_ground_shadow_layer(layer):
     return bool(np.mean(y>=rgba.shape[0]*.75)>=.95 and np.median(rgb.max(axis=1)-rgb.min(axis=1))<=25)
 
 
-def create_ordered_candidates(directory, record=None):
+def create_ordered_candidates(directory, record=None, selected_layers=None):
     directory=Path(directory)
     if record is None: record=json.loads((directory/'result.json').read_bytes())
     count=record.get('layers')
     if count not in (4,5,6) or record.get('attempt')!=directory.name: raise ValueError('4~6개 레이어 결과가 필요합니다.')
+    if selected_layers is not None and (not isinstance(selected_layers,list) or not selected_layers or any(type(n) is not int or n<1 or n>count for n in selected_layers) or len(set(selected_layers))!=len(selected_layers)):
+        raise ValueError('병합할 레이어를 확인하세요.')
     reference=directory.parents[1]/'reference-1.png'
     paths=[reference,*[directory/f'output-{i:03d}.png' for i in range(count)]]
     if any(p.is_symlink() or not p.is_file() for p in paths): raise ValueError('원본 또는 레이어를 확인할 수 없습니다.')
@@ -35,10 +37,11 @@ def create_ordered_candidates(directory, record=None):
         with Image.open(path) as image: layers.append(image.convert('RGBA'))
     if any(layer.size!=source.size for layer in layers): raise ValueError('레이어 크기가 일치하지 않습니다.')
     candidates=[]
-    for number,order in enumerate(([count],[count,count-1],[count,count-1,count-2])):
+    orders = [[count,count-1]] if selected_layers is None else [sorted(selected_layers,reverse=True)]
+    for order in orders:
         excluded=[n for n in order if is_background_layer(layers[n-1]) or is_ground_shadow_layer(layers[n-1])]
         active=[n for n in order if n not in excluded]
-        result={'layers':order,'excluded_background':excluded,'index':10+number,'available':False}
+        result={'layers':order,'excluded_background':excluded,'index':11 if selected_layers is None else 15,'available':False}
         if active:
             # 표시 순서대로 4가 가장 위에 오도록 뒤에서부터 합성한다.
             combined=Image.new('RGBA',source.size)
@@ -50,5 +53,5 @@ def create_ordered_candidates(directory, record=None):
                 if path.is_symlink(): raise ValueError('결과 경로 오류')
                 candidate.save(path);result.update(available=True,alpha=metrics)
         candidates.append(result)
-    write_record_atomically(directory/'ordered-composites.json',{'candidates':candidates})
+    write_record_atomically(directory/('ordered-composites.json' if selected_layers is None else 'selected-composite.json'),{'candidates':candidates})
     return candidates

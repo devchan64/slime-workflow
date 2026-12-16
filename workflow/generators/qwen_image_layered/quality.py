@@ -81,6 +81,12 @@ def layer_quality(directory, selection=None, *, save=False):
             if index not in (10,11,12) or not item.get('available'): continue
             path=directory/f'output-{index:03d}.png'
             if not path.is_symlink() and path.is_file(): signature.append((index,path.stat().st_mtime_ns))
+    selected=directory/'selected-composite.json'
+    if not selected.is_symlink() and selected.is_file():
+        candidates=json.loads(selected.read_bytes()).get('candidates',[])
+        if any(isinstance(item,dict) and item.get('index')==15 and item.get('available') for item in candidates):
+            path=directory/'output-015.png'
+            if not path.is_symlink() and path.is_file(): signature.append((15,path.stat().st_mtime_ns))
     scores = assess_layers(directory, tuple(signature))
     ordered_default = count in (4,5,6) and record.get('merge_edges', bool(merged) or ordered.is_file())
     best = (11 if 11 in scores else None) if ordered_default else max((i for i in scores if i in auto_indices), key=lambda i: scores[i] + (.02 if i >= count and scores[i] >= .45 else 0), default=None)

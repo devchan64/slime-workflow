@@ -23,8 +23,14 @@ class OrderedCompositeTests(unittest.TestCase):
                 Image.fromarray(a).save(attempt / f'output-{i:03d}.png')
             with patch('workflow.generators.qwen_image_layered.ordered_composites.merge_source_edges', side_effect=lambda source, image, metrics: image):
                 rows = create_ordered_candidates(attempt)
-            self.assertEqual([row['layers'] for row in rows], [[5], [5, 4], [5, 4, 3]])
+            self.assertEqual([row['layers'] for row in rows], [[5, 4]])
             self.assertTrue((attempt / 'output-011.png').is_file())
+            with patch('workflow.generators.qwen_image_layered.ordered_composites.merge_source_edges', side_effect=lambda source, image, metrics: image):
+                selected=create_ordered_candidates(attempt,selected_layers=[3,5,4])
+            self.assertEqual(selected[0]['layers'],[5,4,3])
+            self.assertEqual(selected[0]['index'],15)
+            self.assertTrue((attempt / 'output-015.png').is_file())
+            with self.assertRaises(ValueError): create_ordered_candidates(attempt,selected_layers=[5,5])
 
     def test_background_and_shadow_detection_keeps_small_colored_character_part(self):
         self.assertTrue(is_background_layer(Image.new('RGBA',(100,100),'white')))
@@ -45,8 +51,8 @@ class OrderedCompositeTests(unittest.TestCase):
                 Image.fromarray(a).save(attempt/f'output-{i:03d}.png')
             original=(attempt/'output-001.png').read_bytes()
             with patch('workflow.generators.qwen_image_layered.ordered_composites.merge_source_edges',side_effect=lambda source,image,metrics:image):
-                rows=create_ordered_candidates(attempt)
-            self.assertEqual([x['layers'] for x in rows],[[4],[4,3],[4,3,2]])
-            self.assertEqual(rows[2]['excluded_background'],[2])
+                rows=create_ordered_candidates(attempt,selected_layers=[4,3,2])
+            self.assertEqual([x['layers'] for x in rows],[[4,3,2]])
+            self.assertEqual(rows[0]['excluded_background'],[2])
             self.assertEqual((attempt/'output-001.png').read_bytes(),original)
-            self.assertTrue((attempt/'output-012.png').is_file())
+            self.assertTrue((attempt/'output-015.png').is_file())
