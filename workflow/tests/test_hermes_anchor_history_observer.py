@@ -73,13 +73,6 @@ class HermesAnchorHistoryObserverTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError,'한도'):read_hermes_anchor_history({'animation_id':'walk','animation_version':'v1'})
                 with self.assertRaises(ValueError):read_hermes_anchor_history({'animation_id':'../bad','animation_version':'v1'})
 
-class HermesAnchorHistoryUiTests(unittest.TestCase):
-    def test_page_request_and_late_response_guard(self):
-        import subprocess
-        root=Path(__file__).resolve().parents[2]
-        result=subprocess.run(['node','--test',str(root/'workflow/tests/latest_request.test.mjs')],cwd=root,capture_output=True,text=True,timeout=30)
-        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
-
 class HermesAnchorHistoryBridgeTests(unittest.TestCase):
     def test_bridge_returns_bounded_anchor_history_and_rejects_invalid_requests(self):
         import socket

@@ -1,7 +1,4 @@
-"""표정 목록 서버와 GUI 페이지 검증의 연결을 확인한다."""
-import json
-from pathlib import Path
-import subprocess
+"""표정 목록의 페이지 이동과 검색 결과를 확인한다."""
 import unittest
 from unittest.mock import patch
 
@@ -16,12 +13,7 @@ class ExpressionCatalogUiContractTests(unittest.TestCase):
             cursor={'offset':20,'snapshot':first['snapshot']}
             last=read_hermes_expression_catalog({'query':'','limit':20,**cursor})
             empty=read_hermes_expression_catalog({'query':'없는 표정','limit':20})
-        script="""import {validExpressionCatalogPage as valid} from './gui/expressionCatalogPage.mjs';
-          let data='';for await(const part of process.stdin)data+=part;const {pages,cursors}=JSON.parse(data);
-          if(!pages.every((page,index)=>valid(page,cursors[index])))process.exit(1);"""
-        root=Path(__file__).resolve().parents[2]
-        subprocess.run(['node','--input-type=module','-e',script],cwd=root,input=json.dumps({'pages':[first,last,empty],'cursors':[{},cursor,{}]}),text=True,check=True)
-
-
-if __name__ == '__main__':
-    unittest.main()
+        self.assertEqual(first['next_offset'], 20)
+        self.assertEqual([r['id'] for r in first['records'] + last['records']], [r['id'] for r in records])
+        self.assertIsNone(last['next_offset'])
+        self.assertEqual(empty['records'], [])

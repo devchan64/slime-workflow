@@ -4,7 +4,7 @@ import tempfile
 import unittest
 
 from workflow.domains.hermes_agent.live_instruction_operations import settle
-from workflow.domains.hermes_agent.live_instruction_store import submit, transition
+from workflow.tests.hermes_session_fixtures import seed_session_fields
 from workflow.domains.hermes_agent.session_store import HermesSessionStore
 
 
@@ -20,9 +20,9 @@ class LiveInstructionOperationsTests(unittest.TestCase):
             session, job = 'a' * 32, '2026-11-22_00-05-05-d6a85e1b'
             store = HermesSessionStore(root / 'sessions')
             store.create_session_record(session)
-            submit(store, session, 'request_live', job, 'redirect', '수정')
-            transition(store, session, 'request_live', 'pending', 'delivering')
-            transition(store, session, 'request_live', 'delivering', 'unknown')
+            seed_session_fields(store, session, live_instructions=[{
+                'request_id': 'request_live', 'job_id': job, 'mode': 'redirect', 'text': '수정', 'state': 'unknown',
+            }])
             rows = store.read_session_record(session)['live_instructions']
             control = root / job / 'live-control'
             control.mkdir(parents=True)
@@ -39,8 +39,9 @@ class LiveInstructionOperationsTests(unittest.TestCase):
             store.append_session_request(session,'request_prev','질문');store.attach_session_job(session,'request_prev',job)
             job_root=root/'jobs'/job;job_root.mkdir(parents=True);(job_root/'status.json').write_text('{"status":"running"}')
             manager=HermesServiceManager(root/'jobs',root/'sessions')
-            submit(store, session, 'request_live', job, 'steer', '추가')
-            transition(store, session, 'request_live', 'pending', 'undelivered')
+            seed_session_fields(store, session, live_instructions=[{
+                'request_id': 'request_live', 'job_id': job, 'mode': 'steer', 'text': '추가', 'state': 'undelivered',
+            }])
             request={'session_id':session,'request_id':'request_live'}
             self.assertFalse(manager.execute_hermes_command('hermes-live-instruction-recover',request)['duplicate'])
             self.assertTrue(manager.execute_hermes_command('hermes-live-instruction-recover',request)['duplicate'])

@@ -1,4 +1,4 @@
-from workflow.tests.hermes_session_fixtures import stored_session, session_store, pending_turn, recorded_turn
+from workflow.tests.hermes_session_fixtures import stored_session, seed_session_fields, session_store, pending_turn, recorded_turn
 import json
 import base64
 from pathlib import Path
@@ -2346,16 +2346,12 @@ class HermesServiceTests(unittest.TestCase):
     def test_existing_context_job_blocks_pending_turn_until_terminal(self, resident_status_mock, resident_start_mock, resident_find_mock, launch, ready):
         session = 'd' * 32
         stored_session(self.hermes_service_manager, {'session_id': session})
-        from workflow.domains.hermes_agent.context_checkpoint import context_prefix_digest
-        store = session_store(self.hermes_service_manager)
-        store.begin_context_operation(session, 'compact_request', {
-            'digest': context_prefix_digest([], 0), 'expected_checkpoint': None,
-        })
         with self.hermes_service_manager.hold_hermes_service_lock():
             result = self.hermes_service_manager.submit_hermes_job_locked(
                 {'request_id': 'compact_request', 'prompt': '대화 문맥 정리'},
                 context={'session_id': session, 'only': True, 'force': True})
-        store.attach_context_job(session, 'compact_request', result['id'])
+        seed_session_fields(session_store(self.hermes_service_manager), session,
+                            context_operation={'request_id': 'compact_request', 'job_id': result['id']})
         observation = {'executor':'verified', 'model':{'state':'ready'}, 'last_event_at':None}
         with patch('workflow.domains.hermes_agent.conversation_observation.conversation_observation', return_value=observation):
             view = self.hermes_service_manager.execute_hermes_command('hermes-session-view', {'session_id':session})
@@ -2390,7 +2386,7 @@ class HermesServiceTests(unittest.TestCase):
         self.assertEqual(request['context']['messages'][-1]['content'], answer)
         self.assertEqual(request['prompt'], '후속 질문')
 
-    def test_context_settings_round_trip_and_default(self):
+    def test_legacy_context_settings_remain_readable_and_reject_writes(self):
         session = 'f' * 32
         stored_session(self.hermes_service_manager, {'session_id': session})
         view = self.hermes_service_manager.execute_hermes_command('hermes-session-view', {'session_id': session})
@@ -2401,11 +2397,9 @@ class HermesServiceTests(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 resolve_management_command('hermes-agent', command, payload)
-        session_store(self.hermes_service_manager).set_context_automatic(session, False)
+        seed_session_fields(session_store(self.hermes_service_manager), session, context_automatic=False)
         view = self.hermes_service_manager.execute_hermes_command('hermes-session-view', {'session_id': session})
         self.assertFalse(view['context']['automatic'])
-        with self.assertRaises(ValueError):
-            session_store(self.hermes_service_manager).set_context_automatic(session, 1)
 
     def test_gateway_command_round_trip(self):
         hermes_payload_record = {'request_id':'test-request-1234', 'prompt':'테스트'}

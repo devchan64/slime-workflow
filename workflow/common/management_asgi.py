@@ -1312,28 +1312,6 @@ def build_management_application(current_handler_class, current_root_path, curre
             'Cache-Control': 'no-store', 'X-Pose-Hands': json.dumps(options[0]), 'X-Pose-Face': json.dumps(options[1]),
         })
 
-    @current_root_application.get('/management/assistant/history-services')
-    def history_services():
-        from workflow.common.management_catalog import REACT_REVIEW_PATHS
-        from workflow.common.source_history_catalog import SOURCE_HISTORY_AUDIO_SERVICES, SOURCE_HISTORY_GENERATOR_SERVICES, SOURCE_HISTORY_VIDEO_SERVICES, SOURCE_HISTORY_ARCHIVED_IMAGE_SERVICES
-        from generators.music.service_constants import RETIRED_AUDIO_SERVICE_NAMES
-        from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
-        from workflow.domains.hermes_agent.image_source_operations import IMAGE_SOURCE_SERVICES
-        kinds = {
-            **dict.fromkeys(SOURCE_HISTORY_AUDIO_SERVICES, 'audio'),
-            **dict.fromkeys(SOURCE_HISTORY_VIDEO_SERVICES, 'video'),
-            **dict.fromkeys((*FLUX_IMAGE_PROFILE_RECORDS, 'flux-expression'), 'flux'),
-            **dict.fromkeys(IMAGE_SOURCE_SERVICES, 'image'),
-            'character-animation': 'character',
-        }
-        return [
-            {'service': service, 'command': 'hermes-audio-source-history' if service in SOURCE_HISTORY_AUDIO_SERVICES else 'hermes-generator-source-history'}
-            | {'video_result': service in SOURCE_HISTORY_VIDEO_SERVICES, 'result_kind': kinds.get(service),
-               'archived': service in SOURCE_HISTORY_ARCHIVED_IMAGE_SERVICES or service in RETIRED_AUDIO_SERVICE_NAMES or service in ('floor-tile', 'character-animation')}
-            | ({'result_path': path} if (path := REACT_REVIEW_PATHS.get(service) or REACT_REVIEW_PATHS.get(service + '-generator')) else {})
-            for service in sorted(set(SOURCE_HISTORY_GENERATOR_SERVICES) | set(SOURCE_HISTORY_AUDIO_SERVICES))
-        ]
-
     @current_root_application.get('/management/assistant/capabilities')
     def assistant_capabilities():
         from workflow.common.management_client import execute_remote_management_command

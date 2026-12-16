@@ -106,6 +106,18 @@ class ProjectChatTests(unittest.IsolatedAsyncioTestCase):
 
 
 class DesktopOnlyGatewayTests(unittest.TestCase):
+    def test_catalog_separates_desktop_chat_from_legacy_operations(self):
+        from workflow.domains.hermes_agent.capabilities import HERMES_CAPABILITY_RECORDS
+        interfaces = {r['command']: r['interfaces'] for r in HERMES_CAPABILITY_RECORDS}
+        self.assertIn('gui', interfaces['hermes-project-chat'])
+        self.assertIn('cli', interfaces['hermes-project-chat'])
+        self.assertIn('mcp', interfaces['hermes-chat-queue-update'])
+        for name in ('hermes-chat-queue-update', 'hermes-session-archived', 'hermes-form-list',
+                     'hermes-workflow-list', 'hermes-video-form-read', 'hermes-video-form-status'):
+            with self.subTest(command=name):
+                self.assertNotIn('gui', interfaces[name])
+                self.assertIn('cli', interfaces[name])
+
     def test_retired_clients_cannot_write_but_history_and_cancellation_remain(self):
         from workflow.common.management_gateway import resolve_management_command
         from workflow.domains.hermes_agent import service

@@ -1,5 +1,4 @@
-from workflow.tests.hermes_session_fixtures import stored_session, session_store, pending_turn
-from workflow.domains.hermes_agent.chat_queue_store import update
+from workflow.tests.hermes_session_fixtures import stored_session, seed_session_fields, pending_turn
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -169,8 +168,10 @@ class QueueBeforeModelTests(unittest.TestCase):
             stored_session(service_manager_instance, {'session_id':chat_session_identifier})
             queued_request_payload = {'session_id':chat_session_identifier, 'request_id':'request_123', 'prompt':'original', 'model_profile':'qwen3.8-27b'}
             pending_turn(service_manager_instance, queued_request_payload)
-            update(session_store(service_manager_instance), **{'session_id':chat_session_identifier, 'request_id':'request_123', 'revision':1, 'prompt':'edited'})
             session_store_instance = HermesSessionStore(temporary_root_path / 'sessions')
+            rows = session_store_instance.read_session_record(chat_session_identifier)['chat_queue']
+            rows[0].update(prompt='edited', revision=2)
+            seed_session_fields(session_store_instance, chat_session_identifier, chat_queue=rows)
             transition(session_store_instance, chat_session_identifier, 'request_123', 'queued', 'dispatching')
             session_store_instance.append_session_request(chat_session_identifier, 'request_123', 'edited', model_profile='qwen3.8-27b')
             transition(session_store_instance, chat_session_identifier, 'request_123', 'dispatching', 'dispatched', 'job_123')
@@ -389,7 +390,7 @@ class QueueBeforeModelTests(unittest.TestCase):
                     gpu_job_queue.list_waiting_gpu_jobs(include_source_identity=True, observation_limits=True)
 
     def test_queue_preserves_existing_twelve_thousand_character_limit(self):
-        from workflow.domains.hermes_agent.chat_queue_store import enqueue, update
+        from workflow.domains.hermes_agent.chat_queue_store import enqueue
         from workflow.domains.hermes_agent.session_store import HermesSessionStore
         with TemporaryDirectory() as directory:
             store = HermesSessionStore(directory)
@@ -397,7 +398,6 @@ class QueueBeforeModelTests(unittest.TestCase):
             store.create_session_record(session)
             row = enqueue(store, session, 'request_123', 'x' * 12000, 'qwen3.8-27b', require_resident=True)['request']
             self.assertEqual(len(row['prompt']), 12000)
-            self.assertEqual(len(update(store, session, 'request_123', row['revision'], prompt='y' * 12000)['prompt']), 12000)
             with self.assertRaises(ValueError):
                 enqueue(store, session, 'request_456', 'x' * 12001, 'qwen3.8-27b', require_resident=True)
 

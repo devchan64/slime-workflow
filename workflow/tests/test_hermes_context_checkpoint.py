@@ -126,7 +126,8 @@ class HermesContextCheckpointTest(unittest.TestCase):
             self.assertEqual(result['context_checkpoint'], checkpoint)
             next_checkpoint = {'count': len(result['messages']), 'digest': context_prefix_digest(result['messages'], len(result['messages'])),
                                'messages': [{'role': 'assistant', 'content': '새 요약'}]}
-            store.set_context_automatic(session_id, False)
+            from workflow.tests.hermes_session_fixtures import seed_session_fields
+            seed_session_fields(store, session_id, context_automatic=False)
             self.assertFalse(store.read_session_record(session_id)['context_automatic'])
             store.commit_context_checkpoint(session_id, next_checkpoint, checkpoint)
             with self.assertRaises(ValueError):

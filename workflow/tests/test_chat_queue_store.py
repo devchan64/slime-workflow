@@ -75,21 +75,9 @@ class ChatQueueStoreTests(unittest.TestCase):
             store.create_session_record(session)
             enqueue(store, session, 'request_01', '원래 요청')
 
-            def attempt():
-                try:
-                    return update(store, session, 'request_01', 1, '변경 요청')
-                except ValueError:
-                    return None
-
-            with ThreadPoolExecutor(max_workers=2) as pool:
-                responses = list(pool.map(lambda _: attempt(), range(2)))
-            self.assertEqual(sum(response is not None for response in responses), 1)
-            row = HermesSessionStore(Path(root)).read_session_record(session)['chat_queue'][0]
-            self.assertEqual((row['revision'], row['prompt'], row['state']), (2, '변경 요청', 'queued'))
-
             def cancel():
                 try:
-                    return update(store, session, 'request_01', 2, cancel=True)
+                    return update(store, session, 'request_01', 1, cancel=True)
                 except ValueError:
                     return None
 
@@ -97,9 +85,9 @@ class ChatQueueStoreTests(unittest.TestCase):
                 responses = list(pool.map(lambda _: cancel(), range(2)))
             self.assertEqual(sum(response is not None for response in responses), 1)
             row = HermesSessionStore(Path(root)).read_session_record(session)['chat_queue'][0]
-            self.assertEqual((row['revision'], row['prompt'], row['state']), (3, '변경 요청', 'cancelled'))
+            self.assertEqual((row['revision'], row['prompt'], row['state']), (2, '원래 요청', 'cancelled'))
 
-    def test_late_edit_cannot_change_a_request_after_dispatch_claim(self):
+    def test_late_cancel_cannot_change_a_request_after_dispatch_claim(self):
         with tempfile.TemporaryDirectory() as root:
             store = HermesSessionStore(Path(root))
             session = 'a' * 32
@@ -107,7 +95,7 @@ class ChatQueueStoreTests(unittest.TestCase):
             enqueue(store, session, 'request_01', '원래 요청')
             transition(store, session, 'request_01', 'queued', 'dispatching')
             with self.assertRaises(ValueError):
-                update(store, session, 'request_01', 1, '늦게 도착한 변경')
+                update(store, session, 'request_01', 2, cancel=True)
             row = HermesSessionStore(Path(root)).read_session_record(session)['chat_queue'][0]
             self.assertEqual((row['revision'], row['prompt'], row['state']), (2, '원래 요청', 'dispatching'))
 
@@ -117,7 +105,6 @@ class ChatQueueStoreTests(unittest.TestCase):
             session = 'a' * 32
             store.create_session_record(session)
             enqueue(store, session, 'request_01', '코드 수정', 'qwen3.5-4b')
-            update(store, session, 'request_01', 1, '코드 수정해줘')
             self.assertEqual(store.read_session_record(session)['chat_queue'][0]['model_profile'], 'qwen3.5-4b')
             self.assertTrue(enqueue(store, session, 'request_01', '코드 수정', 'qwen3.5-4b')['duplicate'])
             with self.assertRaises(ValueError):
@@ -136,7 +123,7 @@ class ChatQueueStoreTests(unittest.TestCase):
                 manager.dispatch_chat_queue(session)
             self.assertEqual(submit.call_args.args[0]['model_profile'], 'qwen3.8-27b')
 
-    def test_fifo_persistence_edit_cancel_and_idempotency(self):
+    def test_fifo_persistence_cancel_and_idempotency(self):
         with tempfile.TemporaryDirectory() as root:
             store = HermesSessionStore(Path(root))
             session = 'a'*32
@@ -147,15 +134,11 @@ class ChatQueueStoreTests(unittest.TestCase):
             self.assertTrue(enqueue(store, session, 'request_01', '첫 요청')['duplicate'])
             with self.assertRaises(ValueError):
                 enqueue(store, session, 'request_01', '다른 요청')
-            edited = update(store, session, 'request_01', 1, '수정된 요청')
-            self.assertEqual(edited['revision'], 2)
-            with self.assertRaises(ValueError):
-                update(store, session, 'request_01', 1, '이전 버전')
             update(store, session, 'request_02', 1, cancel=True)
             rows = HermesSessionStore(Path(root)).read_session_record(session)['chat_queue']
-            self.assertEqual([(row['prompt'], row['state']) for row in rows], [('수정된 요청','queued'),('다음 요청','cancelled')])
+            self.assertEqual([(row['prompt'], row['state']) for row in rows], [('첫 요청','queued'),('다음 요청','cancelled')])
             with self.assertRaises(ValueError):
-                update(store, session, 'request_02', 2, '취소된 요청')
+                update(store, session, 'request_02', 2, cancel=True)
 
     def test_dispatch_waits_for_previous_response_and_recovers_after_restart(self):
         from workflow.domains.hermes_agent.service import HermesServiceManager
@@ -192,7 +175,7 @@ class ChatQueueStoreTests(unittest.TestCase):
                     manager.dispatch_chat_queue(session)
                 self.assertEqual([row['state'] for row in store.read_session_record(session)['chat_queue']], ['dispatched','queued'])
 
-    def test_service_enqueues_edits_cancels_and_deduplicates_while_busy(self):
+    def test_service_rejects_edits_cancels_and_deduplicates_while_busy(self):
         from workflow.domains.hermes_agent.service import HermesServiceManager
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -208,10 +191,9 @@ class ChatQueueStoreTests(unittest.TestCase):
                 response = enqueue(store, **payload)
                 self.assertEqual(response['request']['state'],'queued')
                 self.assertTrue(enqueue(store, **payload)['duplicate'])
-                edited = update(store, **{'session_id':session,'request_id':'queued_001','revision':1,'prompt':'변경 요청'})
-                self.assertEqual(edited['prompt'],'변경 요청')
-                self.assertTrue(enqueue(store, **payload)['duplicate'])
-                cancelled = manager.execute_hermes_command('hermes-chat-queue-update', {'session_id':session,'request_id':'queued_001','revision':2,'cancel':True})
+                with self.assertRaises(ValueError):
+                    manager.execute_hermes_command('hermes-chat-queue-update', {**payload, 'revision':1})
+                cancelled = manager.execute_hermes_command('hermes-chat-queue-update', {'session_id':session,'request_id':'queued_001','revision':1,'cancel':True})
                 self.assertEqual(cancelled['state'],'cancelled')
 
     def test_session_timeline_keeps_cancelled_prompt_at_its_original_position(self):
@@ -228,10 +210,8 @@ class ChatQueueStoreTests(unittest.TestCase):
             service_manager = HermesServiceManager(storage_root/'jobs', storage_root/'sessions')
             session_payload = {'session_id':session_identifier}
             previous_view = service_manager.execute_hermes_command('hermes-session-view', session_payload)
-            update(session_store, **{
-                **session_payload,'request_id':'request_cancel','revision':1,'prompt':'수정된 취소 지시'})
             service_manager.execute_hermes_command('hermes-chat-queue-update', {
-                **session_payload,'request_id':'request_cancel','revision':2,'cancel':True})
+                **session_payload,'request_id':'request_cancel','revision':1,'cancel':True})
             latest_view = service_manager.execute_hermes_command('hermes-session-view', {**session_payload,'limit':1})
             self.assertEqual(latest_view['messages'][0]['text'], '이후 대화')
             self.assertEqual(latest_view['message_count'], 3)
@@ -240,7 +220,7 @@ class ChatQueueStoreTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, '이력이 변경'):
                 service_manager.execute_hermes_command('hermes-session-view', {**page_payload,'snapshot':previous_view['snapshot']})
             history_view = service_manager.execute_hermes_command('hermes-session-view', page_payload)
-            self.assertEqual([item['text'] for item in history_view['messages']], ['이전 대화', '수정된 취소 지시'])
+            self.assertEqual([item['text'] for item in history_view['messages']], ['이전 대화', '취소할 지시'])
             self.assertTrue(history_view['messages'][1]['queue_cancelled'])
             self.assertEqual(history_view['messages'][1]['id'], 'queue-cancelled-request_cancel')
             self.assertEqual(session_store.read_session_record(session_identifier)['messages'][1]['text'], '이후 대화')

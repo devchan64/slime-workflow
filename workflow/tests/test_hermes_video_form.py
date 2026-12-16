@@ -1,75 +1,54 @@
+import hashlib
+import json
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from workflow.domains.hermes_agent.session_store import HermesSessionStore
+from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS, resolve_management_command
+from workflow.domains.hermes_agent.capabilities import HERMES_CAPABILITY_RECORDS
 from workflow.domains.hermes_agent.service import HermesServiceManager
-from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
-
-def sample_request():
-    return {'prompt':'walk','negative_prompt':'','images':['image'],'pose_video':'video', 'frames':21, 'steps':20, 'seed':42, 'flow_shift':5, 'guidance_scale':6, 'switch_ratio':0.5}
+from workflow.domains.hermes_agent.session_store import HermesSessionStore
+from workflow.tests.hermes_session_fixtures import seed_session_fields
 
 
 class VideoFormTests(unittest.TestCase):
-    def test_save_retry_and_reopen_are_bound_to_session_and_content(self):
-        with tempfile.TemporaryDirectory() as root:
-            store = HermesSessionStore(Path(root))
-            session, form = 'a'*32, 'b'*32
-            store.create_session_record(session)
-            request = sample_request()
-            self.assertFalse(store.save_video_form(session, form, request, None)['duplicate'])
-            self.assertTrue(store.save_video_form(session, form, request, None)['duplicate'])
-            self.assertEqual(len(store.read_session_record(session)['messages']), 1)
-            self.assertEqual(store.read_video_form(session, form)['request'], request)
-            with self.assertRaises(ValueError): store.save_video_form(session, form, {**request,'prompt':'changed'}, None)
-            store.create_session_record('c'*32)
-            with self.assertRaises(ValueError): store.read_video_form('c'*32, form)
-            store._form_path(session,form).write_text('{}')
-            with self.assertRaises(ValueError): store.read_video_form(session,form)
+    def test_retired_form_writes_are_not_advertised(self):
+        commands = MANAGEMENT_SERVICE_COMMANDS['hermes-agent']
+        catalog = {row['command'] for row in HERMES_CAPABILITY_RECORDS}
+        for command in ('hermes-video-form-save', 'hermes-video-form-submit'):
+            self.assertNotIn(command, commands)
+            self.assertNotIn(command, catalog)
+            with self.assertRaisesRegex(ValueError, '폐기'):
+                resolve_management_command('hermes-agent', command, {})
+        for command in ('hermes-video-form-read', 'hermes-video-form-status'):
+            self.assertIn(command, commands)
+            self.assertIn(command, catalog)
 
-    def test_submission_retry_and_uncertain_receipt_do_not_submit_twice(self):
+    def test_read_existing_snapshot_and_receipt_without_resubmitting(self):
         with tempfile.TemporaryDirectory() as root:
-            manager = HermesServiceManager(hermes_session_root=Path(root)/'sessions')
-            store = HermesSessionStore(Path(root)/'sessions')
-            session, form = 'a'*32, 'b'*32
+            manager = HermesServiceManager(hermes_session_root=Path(root))
+            store = HermesSessionStore(root)
+            session, form = 'a' * 32, 'b' * 32
             store.create_session_record(session)
-            store.save_video_form(session, form, sample_request(), None)
-            delegation = HermesDelegationStore(Path(root)/'delegations')
-            def execute_once(request_id, service, request):
-                return delegation.execute_service_delegation_once(request_id, service, request, submit, lambda _:None)
-            payload={'session_id':session,'form_id':form}
-            with patch('workflow.domains.hermes_agent.video_operations.submit_hermes_video_request',side_effect=execute_once), \
-                 patch('workflow.domains.hermes_agent.delegation_store.HermesDelegationStore',return_value=delegation):
-                calls=[]
-                def submit(_):
-                    calls.append(1)
-                    raise OSError('response lost')
-                with self.assertRaises(OSError): manager.execute_hermes_command('hermes-video-form-submit',payload)
-                self.assertEqual(manager.execute_hermes_command('hermes-video-form-status',payload)['state'],'unknown')
-                self.assertEqual(manager.execute_hermes_command('hermes-video-form-submit',payload)['state'],'unknown')
-                self.assertEqual(len(calls),1)
-
-    def test_accepted_receipt_is_recoverable_after_repeat_submission(self):
-        with tempfile.TemporaryDirectory() as root:
-            manager = HermesServiceManager(hermes_session_root=Path(root)/'sessions')
-            store = HermesSessionStore(Path(root)/'sessions')
-            session, form = 'a'*32, 'c'*32
-            store.create_session_record(session)
-            store.save_video_form(session, form, sample_request(), None)
-            delegation = HermesDelegationStore(Path(root)/'delegations')
-            calls=[]
-            def submit(_):
-                calls.append(1)
-                return {'id':'2026-11-21_10-21-48-00e8c029'}
-            def execute_once(request_id, service, request):
-                return delegation.execute_service_delegation_once(request_id, service, request, submit, lambda _:None)
-            payload={'session_id':session,'form_id':form}
-            with patch('workflow.domains.hermes_agent.video_operations.submit_hermes_video_request',side_effect=execute_once), \
-                 patch('workflow.domains.hermes_agent.delegation_store.HermesDelegationStore',return_value=delegation):
-                first=manager.execute_hermes_command('hermes-video-form-submit',payload)
-                again=manager.execute_hermes_command('hermes-video-form-submit',payload)
-                receipt=manager.execute_hermes_command('hermes-video-form-status',payload)
-                self.assertEqual(first['job_id'],receipt['job_id'])
-                self.assertTrue(again['duplicate'])
-                self.assertEqual(len(calls),1)
+            snapshot = {'request': {'prompt': 'walk'}, 'video_info': None}
+            path = Path(root) / 'form-snapshots' / f'{session}-{form}.json'
+            path.parent.mkdir()
+            path.write_text(json.dumps(snapshot))
+            seed_session_fields(store, session, messages=[{
+                'form_id': form, 'form_sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
+                'role': 'user', 'text': 'Wan Fun Control 생성 폼',
+            }])
+            payload = {'session_id': session, 'form_id': form}
+            self.assertEqual(manager.execute_hermes_command('hermes-video-form-read', payload),
+                             {'form_id': form, **snapshot})
+            request_id = 'vf_' + hashlib.sha256(f'{session}:{form}'.encode()).hexdigest()
+            with patch('workflow.domains.hermes_agent.delegation_store.HermesDelegationStore') as receipts:
+                read = receipts.return_value.read_service_delegation
+                for state in ('accepted', 'unknown'):
+                    read.return_value = {'state': state}
+                    self.assertEqual(manager.execute_hermes_command('hermes-video-form-status', payload), read.return_value)
+                    read.assert_called_with(request_id, 'wan22-fun-control')
+            path.write_text('{}')
+            with self.assertRaisesRegex(ValueError, '변경'):
+                manager.execute_hermes_command('hermes-video-form-read', payload)

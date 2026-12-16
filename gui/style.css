@@ -201,15 +201,6 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .hermes-chat [cmdk-group-heading] {font-weight:650;padding:.2rem .45rem}
 .hermes-chat [cmdk-item] {display:inline-block;cursor:pointer;padding:.4rem .55rem;margin:.2rem;border-radius:.45rem;font-size:.88rem}
 .hermes-chat [cmdk-item][aria-selected=true] {background:var(--control);color:#fff}
-.hermes-chat .form-sheet {position:absolute;z-index:2;inset:.5rem .5rem 7rem auto;width:min(35rem,calc(100% - 1rem));background:var(--surface);border:1px solid var(--line);border-radius:1rem;overflow:auto;padding:.8rem;box-shadow:0 .6rem 2rem #0006}
-.hermes-chat .form-sheet > .tool-panel-heading {top:-.8rem}
-.hermes-chat .form-sheet .panel {max-height:none;overflow:visible;padding:.5rem;border:0}
-.hermes-chat .form-sheet fieldset {min-width:0;border:1px solid var(--line);border-radius:.6rem;padding:.7rem}
-.hermes-chat .form-sheet label {display:grid;gap:.25rem;margin-block:.55rem;color:var(--muted);font-size:.9rem}
-.hermes-chat .form-sheet :is(input,select,textarea) {max-width:100%;min-width:0;padding:.5rem}
-@media(max-width:700px){.hermes-chat .form-sheet{bottom:8.5rem}}
-
-.hermes-chat .form-sheet [aria-invalid="true"] {border-color:#f6aa95}
 
 /* 생성 폼은 대화와 독립된 영역에서 스크롤한다. */
 .fun-drawer {position:relative;background:var(--sidebar);border-left:1px solid var(--line);min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;z-index:4}
@@ -222,9 +213,6 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .fun-drawer label {display:grid;gap:.3rem;margin:.65rem 0;color:var(--muted);font-size:.9rem}.fun-drawer :is(input,textarea,select,video,img) {max-width:100%;min-width:0}.fun-drawer input:not([type=file]):not([type=checkbox]):not([type=radio]),.fun-drawer textarea,.fun-drawer select {width:100%}
 .fun-drawer .live-refresh {display:flex;align-items:center;gap:.4rem}.fun-drawer .live-refresh input {width:auto;flex:none}
 .fun-drawer button {margin:.2rem .25rem .2rem 0}.fun-drawer legend {padding:0 .3rem}.fun-drawer p {line-height:1.5;overflow-wrap:anywhere}
-.session-job-list {display:grid;gap:.6rem;margin:.8rem 0}.session-job {min-width:0;padding:.75rem;border:1px solid var(--line);border-radius:.7rem;background:var(--surface)}
-.session-job-heading {display:flex;justify-content:space-between;align-items:start;gap:.5rem}.session-job-heading strong {min-width:0;overflow-wrap:anywhere}.session-job-heading > span:not(.job-identifier) {flex-shrink:0;padding:.1rem .5rem;border:1px solid var(--line);border-radius:999px;font-size:.75rem}
-.session-job p {margin:.4rem 0;font-size:.85rem;overflow-wrap:anywhere}.session-job small {color:var(--muted);overflow-wrap:anywhere}.session-job-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin-top:.6rem}.session-job-actions:empty {display:none}.session-job-actions a {font-size:.85rem}
 .tool-drawer-content > label,.tool-search-label {display:grid;gap:.35rem;margin:0 0 .8rem;color:var(--muted);font-size:.9rem}
 .tool-drawer-content > label select,.tool-drawer-content > input {width:100%;min-width:0;padding:.55rem .7rem}
 .tool-drawer-content > [role="alert"] {display:grid;justify-items:start;gap:8px}
@@ -415,8 +403,6 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .building-editor-page label > input[type=checkbox] {width:18px;height:18px;flex:none;margin:0}
 .building-editor-page input[type=file] {max-width:100%;min-height:var(--control-height)}
 .building-editor-page :where([tabindex="-1"]):focus,.billboard-catalog :where([tabindex="-1"]):focus {outline:2px solid var(--accent);outline-offset:3px}
-.expression-catalog :where([tabindex="-1"]):focus {outline:2px solid var(--accent);outline-offset:3px}
-.expression-catalog-pagination {display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
 .keyframe-catalog-search :where([tabindex="-1"]):focus,.keyframe-placement-form:focus,.keyframe-placement-form :where([tabindex="-1"]):focus {outline:2px solid var(--accent);outline-offset:3px}
 .keyframe-catalog-pagination {display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
 .keyframe-placement-form {display:block;width:100%;min-width:0;max-width:none;margin:.75rem 0;padding:0}
@@ -690,10 +676,6 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .translation-result > label {display:grid;gap:.35rem;margin:.75rem 0;min-width:0}
 .translation-result textarea {box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:6rem;resize:vertical}
 .translation-check-table table {min-width:34rem}
-.session-job-list.source-history-list {gap:.5rem}
-.source-history-list .session-job-heading > .job-identifier {flex:1 1 auto;min-width:0;padding:0;border:0}
-.source-history-recorded-status {display:grid;gap:.15rem;flex:none;text-align:right}
-.source-history-recorded-status small {font-size:.72rem}
 .audio-generator-page form > fieldset {width:100%;min-width:0}
 .audio-generator-page :where([tabindex="-1"]):focus {outline:2px solid var(--accent);outline-offset:3px}
 .audio-generator-page > :is(.audio-history-controls,.audio-examples-controls) {min-width:0;margin:0;padding:0;border:0}
@@ -843,11 +825,6 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .operations-job-detail pre[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .operations-job-detail details { margin: .5rem 0; }
 .operations-job-detail summary { cursor: pointer; }
-
-.queue-pagination { display:flex; flex-wrap:wrap; gap:.5rem; align-items:end; justify-content:space-between; margin:.75rem 0; }
-.queue-pagination label { margin:0; }
-.queue-pagination select { width:auto !important; }
-.queue-pagination div { display:flex; align-items:center; gap:.4rem; }
 .hermes-chat .session-sidebar-close {display:none}
 @media(max-width:700px){
   .hermes-chat > aside:not([hidden]) {position:fixed;z-index:6;inset:0 auto 0 0;width:min(24rem,100%);max-height:none;padding:1rem;box-shadow:.5rem 0 2rem #0009}
@@ -960,8 +937,6 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .keyframe-placement-row input {max-width:100%;box-sizing:border-box}
 .keyframe-placement-row button {margin-top:.5rem}
 
-.expression-catalog-action {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;overflow-wrap:anywhere}
-
 /* 같은 작업 흐름은 공용 탐색으로 연결하고 선택 가능한 결과를 분명히 표시한다. */
 .generator-section-navigation {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.7rem .8rem;border:1px solid var(--line);border-radius:.6rem;background:var(--surface);font-size:.9rem}
 .generator-section-navigation > span {font-weight:700;margin-right:.25rem}
@@ -970,13 +945,6 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 [data-generator-navigation-focus]:focus {outline:2px solid var(--accent);outline-offset:3px}
 .minimax-image-review:focus {outline:2px solid var(--accent);outline-offset:3px}
 .generator-page-common :is([aria-label="선택한 VACE 작업 결과"],[aria-label="선택한 Kimodo 작업 결과"]) {padding:.8rem;border:1px solid var(--line);border-radius:.6rem;min-width:0;overflow-wrap:anywhere}
-
-.anchor-history-search {width:100%;max-width:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(12rem,calc((100% - .65rem)/2))),1fr));gap:.65rem}
-.anchor-history-search label {min-width:0;display:grid;gap:.35rem}
-.anchor-history-search input {width:100%;min-width:0;box-sizing:border-box}
-.anchor-history-search button {grid-column:1/-1;justify-self:start;white-space:nowrap}
-.anchor-history-table {max-width:100%;min-width:0}
-.anchor-history-table table {min-width:26rem}
 .operations-gpu-table {max-width:100%;min-width:0}
 .operations-gpu-table table {min-width:40rem}
 
@@ -1011,11 +979,6 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .active-generator-progress-heading h2 {font-size:1rem;flex:1}
 .active-generator-progress > p,.active-generator-job > p {font-size:.8rem;color:var(--muted);margin:.5rem 0}
 .active-generator-job-heading .job-identifier {min-width:0}
-
-.queue-filter-summary {overflow-wrap:anywhere}
-
-.recent-jobs-heading {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
-.recent-jobs-heading h3 {margin:0}
 
 .generation-progress p {font-size:.875rem;line-height:1.55}
 .generation-estimate,.generation-stage {margin-top:.75rem;padding-top:.65rem;border-top:1px solid var(--line)}
@@ -1131,11 +1094,6 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .gpu-reading small,.gpu-process-meta {font-size:.8125rem;font-weight:400;color:var(--muted)}
 .gpu-process-memory {float:inline-end;margin-inline-start:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .gpu-process-meta {display:block;clear:both}
-
-
-
-.anchor-history-pagination {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.65rem 0}
-.anchor-history-pagination span {font-size:.875rem}
 .gpu-queue-summary { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 .gpu-queue-summary p { margin: 0; word-break: keep-all; overflow-wrap: anywhere; }
 .gpu-queue-summary button[aria-disabled="true"] {opacity:.65;cursor:wait}
