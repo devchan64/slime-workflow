@@ -1,6 +1,6 @@
 # 헤르메스 운영 대화 UI 검수와 개선 계획
 
-> 이전 SLIME 대화 화면의 설계 이력이다. 일부 참조 파일은 폐기했다. 현재 운영 방식은 [공식 Hermes 전환 안내](hermes-official-install-transition.md)를 따른다.
+> 이전 SLIME 대화 화면의 설계 이력이다. 일부 참조 파일은 폐기했다. 현재 운영 방식은 [공식 Hermes 전환 안내](tools/hermes-official-install-transition.md)를 따른다.
 
 2026-11-21 로컬 운영 화면을 Chrome 임시 프로필로 열어 새 대화, 기존 세션 선택, 도구 패널 열기, 대기열 열기, 좁은 화면에서 세션 접기를 확인했다. 개선 순서는 대화 공간 확보 → 요청 작성 간소화 → 결과의 다음 단계 연결이다. 실행·검증 계약은 [워크플로우 설계](hermes-generator-workflow-design.md)를 따른다.
 

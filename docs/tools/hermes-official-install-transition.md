@@ -51,7 +51,7 @@
 | 워크플로 결과 | 실행 ID만 받던 테스트용 조회 함수를 제거했다. 재시작 테스트도 운영 경로인 `read_session_run_view`로 결과를 읽고 다른 세션의 조회가 거부되는지 확인한다. |
 | 폼·초안·실행 등록 | CLI에서 게이트웨이를 통해 저장·조회·등록할 수 있다. `gateway/server.py`가 시작하는 조정자가 저장된 실행을 처리하므로 유지한다. |
 | 검수 캡처 접수 | 보류한다. 이전 대화에만 속한 기능이라는 근거가 없다. 운영 접수는 차단돼 있고, 모의 실행 테스트에서 접수 중복 방지와 실패 처리를 검증한다. MCP와 격리 워커의 기존 기록 조회는 작업자 명령과 경로를 확인한다. |
-| 공용 모델 상주 정책 | 보류한다. [공용 모델 서버의 목표 정책](hermes-model-residency.md)을 검증하는 독립 규칙이다. 현재 세션별 Qwen 실행에는 연결하지 않는다. |
+| 공용 모델 상주 정책 | 보류한다. [공용 모델 서버의 목표 정책](../hermes-model-residency.md)을 검증하는 독립 규칙이다. 현재 세션별 Qwen 실행에는 연결하지 않는다. |
 
 임시 저장소에서 폼과 초안을 저장하고 실행 등록·취소 이후에도 다시 읽었다. 8770과 8771의 명령 219개가 각각 기능 목록과 일치했고 서비스 연결에 등록되지 않은 명령은 없었다. 선별 Python 테스트 110개, Node 계약 테스트 18개와 GUI 빌드가 통과했다. 브라우저 검수와 실모델 호출, 실제 GPU 접수는 수행하지 않았다.
 
@@ -77,7 +77,7 @@
 ./scripts/configure-hermes.py --apply
 ```
 
-인자를 생략하면 계획만 확인한다. [설정 스크립트](../scripts/configure-hermes.py)는 공식 기본 프로필 `~/.hermes`에만 적용한다.
+인자를 생략하면 계획만 확인한다. [설정 스크립트](../../scripts/configure-hermes.py)는 공식 기본 프로필 `~/.hermes`에만 적용한다.
 
 - 기본 모델은 로컬 `qwen3.8-27b-local`로 지정하고 8771의 기존 GPU 대기열 경로를 사용한다. `SLIME_QWEN_API_KEY`가 없을 때만 무작위 키를 만든다. 기존 키는 출력하거나 교체하지 않는다. OpenAI를 사용하려면 `~/.hermes/.env`에 `OPENAI_API_KEY`를 직접 설정한다.
 - 한국어 언어팩을 복사하고 표시 언어를 `ko`로 지정한다. Git에서 관리하는 스킬 폴더를 기존 `skills.external_dirs` 목록에 추가한다. 다른 한국어 번역 파일이 이미 있으면 덮어쓰지 않고 중단한다.
@@ -91,7 +91,7 @@
 공식 Hermes v1.0.4의 로컬 `default` 프로필을 사용한다. Desktop 로그에서 `conn=local profile=default`를 확인했다. 이 호스트의 공식 게이트웨이는 사용자 systemd 서비스 `hermes-gateway.service`가 관리한다. SLIME은 이 서비스를 새로 실행하지 않는다. 기존 SLIME 대화 목록은 계속 아래의 격리 경로를 쓴다. 같은 모델을 사용하는 것만으로 대화가 공유되지는 않는다.
 
 1. SLIME 관리 게이트웨이(127.0.0.1의 8771 포트)를 먼저 확인한다. 꺼져 있을 때만 `./scripts/workflow.sh gateway`로 기동한다. `hermes gateway status`로 공식 게이트웨이를 확인하고 실행 중이면 그대로 사용한다.
-2. 새 설치에서는 [설정 예시](../workflow/domains/hermes_agent/official_defaults/config.example.yaml)의 model과 skills 항목을 `~/.hermes/config.yaml`에 병합한다. `~/.hermes/.env`는 소유자만 읽고 쓰게 하고 `SLIME_QWEN_API_KEY`에 무작위 32바이트의 소문자 16진수 64자를 한 번만 저장한다. 키를 Git이나 명령 인자에 넣지 않는다.
+2. 새 설치에서는 [설정 예시](../../workflow/domains/hermes_agent/official_defaults/config.example.yaml)의 model과 skills 항목을 `~/.hermes/config.yaml`에 병합한다. `~/.hermes/.env`는 소유자만 읽고 쓰게 하고 `SLIME_QWEN_API_KEY`에 무작위 32바이트의 소문자 16진수 64자를 한 번만 저장한다. 키를 Git이나 명령 인자에 넣지 않는다.
 3. Desktop에서 Local 및 default를 선택한다. 기본 `custom / qwen3.8-27b-local`은 SLIME 관리 게이트웨이의 인증된 모델 경로에서 공용 GPU 예약을 기다린다. 기존 대화의 `hermes-local`과 새 이름은 같은 Qwen 3.8 27B를 사용한다. 주소의 `/hermes-local/v1`은 그대로 둔다. 대기 중에는 동일 요청을 다시 제출하지 않는다. 외부 fallback을 설정하지 않는다.
 4. 외부 사용 시에만 공식 프로필의 `.env`에 `OPENAI_API_KEY`를 설정한다. 별도 **새 대화**에서 OpenAI 공급자와 `gpt-6.2-sol`을 명시적으로 선택한다. 공식 앱은 시스템 문맥과 도구 정보도 전송할 수 있다. 기존 이력을 외부에 보내지 않으려면 기존 대화에서 OpenAI로 변경하지 않는다. 복귀 시 새 대화에서 `custom / qwen3.8-27b-local`과 로컬 주소를 확인한다.
 5. 원복할 때는 요청 종료 후 `~/.hermes/slime-config-backups/desktop-local-v1/`의 백업과 현재 파일을 비교해 model 블록을 이전 값으로 되돌리고 이번에 추가한 `SLIME_QWEN_API_KEY`만 제거한다. 이후 변경한 설정과 대화 DB는 유지한다. 이 호스트의 이전 주소는 포트 0이어서 독립 로컬 추론이 비활성화된다.
@@ -111,7 +111,7 @@
 
 ## Desktop 한국어 표시
 
-[한국어 언어팩](../workflow/domains/hermes_agent/official_defaults/locales/ko.desktop.yaml)은 Dante Labs의 MIT 라이선스 번역을 v1.0.4에 맞춰 보완했다. 기존 사용자 번역이 있으면 먼저 백업한다. 저장소 루트에서 다음을 실행한 뒤 공식 게이트웨이가 유휴 상태일 때 재시작하고 Desktop을 다시 연다.
+[한국어 언어팩](../../workflow/domains/hermes_agent/official_defaults/locales/ko.desktop.yaml)은 Dante Labs의 MIT 라이선스 번역을 v1.0.4에 맞춰 보완했다. 기존 사용자 번역이 있으면 먼저 백업한다. 저장소 루트에서 다음을 실행한 뒤 공식 게이트웨이가 유휴 상태일 때 재시작하고 Desktop을 다시 연다.
 
 ```bash
 mkdir -p ~/.hermes/locales
@@ -144,7 +144,7 @@ hermes config set display.language ko
 
 ### 설정과 원복
 
-- [초기 설정 예시](../workflow/domains/hermes_agent/official_defaults/config.example.yaml)와 [공식 스킬](../workflow/domains/hermes_agent/official_skills/)을 Git에서 관리한다. 로컬 대화는 작업별 임시 홈에서 `slime-workflow`를 기본 로드한다. 공식 홈 전체나 키를 격리 환경에 복사하지 않는다.
+- [초기 설정 예시](../../workflow/domains/hermes_agent/official_defaults/config.example.yaml)와 [공식 스킬](../../workflow/domains/hermes_agent/official_skills)을 Git에서 관리한다. 로컬 대화는 작업별 임시 홈에서 `slime-workflow`를 기본 로드한다. 공식 홈 전체나 키를 격리 환경에 복사하지 않는다.
 - 기존 SLIME 격리 작업은 작업별 주소를 전달한다. 공식 프로필의 고정 주소는 Desktop·CLI용이다.
 - 세션은 `.local/hermes-agent/sessions`, 작업은 `.tmp/test/hermes-agent/jobs`, 대기열은 `.tmp/gpu-queue`를 그대로 사용한다. 운영 데이터와 키는 Git에서 제외한다.
 - 원복 시 이전 v0.23.1 설치를 보존한 상태에서 게이트웨이를 종료하고 `SLIME_HERMES_RUNTIME=legacy ./scripts/workflow.sh gateway`로 기동한다. 환경 변수를 해제하고 재시작하면 공식 버전으로 돌아온다. 처리 중인 작업의 실행 환경은 바뀌지 않는다.

@@ -2,7 +2,7 @@
 
 MoMask + AnyPose 기반 애니메이션 생성기는 폐기했다. 이 디렉터리에 남은 구형 파일·설정이나 과거 리포트의 코드 사본은 활성 생성기를 뜻하지 않는다. AnyPose 추론·LoRA 준비와 `character-animation generate`·`resume`은 거절한다.
 
-현재 모션 생성은 [`generators/hy_motion/`](../hy_motion/), 외형 포즈 변환은 [`generators/image/vnccs_runtime.py`](../image/vnccs_runtime.py)를 사용한다. 사용자는 공용 게이트웨이의 `hy-motion`·`pose-transfer`로 실행한다. [현행 제작·검수 절차](../../docs/character-animation.md), [HY-Motion](../../docs/hy-motion.md), [VNCCS](../../docs/pose-transfer.md)를 참고한다.
+현행 모션 생성은 [Kimodo](../kimodo/README.md)를 사용한다. [제작·검수 절차](../../docs/character-animation.md)를 참고한다.
 
 | 용도 | 모듈·설정 | 현재 범위 |
 | --- | --- | --- |

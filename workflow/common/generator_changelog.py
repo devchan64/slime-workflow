@@ -6,9 +6,9 @@ import re
 
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
 GENERATOR_CHANGELOG_PATHS = {
-    'story-editor': WORKFLOW_ROOT_DIRECTORY / 'docs/story-editor/CHANGELOG.md',
+    'story-editor': WORKFLOW_ROOT_DIRECTORY / 'docs/tools/story-editor/CHANGELOG.md',
     'asset-editor': WORKFLOW_ROOT_DIRECTORY / 'generators/asset-editor/CHANGELOG.md',
-    'sprite-sheet-editor': WORKFLOW_ROOT_DIRECTORY / 'docs/sprite-sheet-editor/CHANGELOG.md',
+    'sprite-sheet-editor': WORKFLOW_ROOT_DIRECTORY / 'docs/tools/sprite-sheet-editor/CHANGELOG.md',
     'flux-expression-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/flux-expression/CHANGELOG.md',
     'mannequin-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/mannequin-generator/CHANGELOG.md',
     'character-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/character-generator/CHANGELOG.md',

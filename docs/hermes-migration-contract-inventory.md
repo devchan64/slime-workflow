@@ -1,6 +1,6 @@
 # 독립 Hermes 전환 계약 조사
 
-2026-12-16 기준 소스 정적 조사다. 실제 서버 기동, 대화, GPU 및 격리 검증 결과가 아니다. 전체 목표와 단계는 [마이그레이션 계획](hermes-independent-runtime-migration.md)을 따른다.
+2026-12-16 기준 소스 정적 조사다. 실제 서버 기동, 대화, GPU 및 격리 검증 결과가 아니다. 전체 목표와 단계는 [마이그레이션 계획](tools/hermes-independent-runtime-migration.md)을 따른다.
 
 ## 실행 경계와 기록
 

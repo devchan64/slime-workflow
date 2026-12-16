@@ -108,10 +108,10 @@ GUI와 CLI는 공용 명령 게이트웨이, 작업 서비스, GPU 대기열과 
 
 ## 주요 기능
 
-- **이미지** 생성은 MiniMax H3를 사용한다. FLUX 9종은 아카이브로 전환했다. [용도별 대체 화면과 기존 이력](docs/flux-image-retirement-plan.md)
+- **이미지** 생성은 MiniMax H3를 사용한다. FLUX 9종은 아카이브로 전환했다. [용도별 대체 화면과 기존 이력](docs/management-clients.md#보관-이력)
 - **모션**: [Kimodo 사용 설명](generators/kimodo/README.md)은 텍스트 모션 생성과 SOMA 렌더·포즈 출력을 설명한다.
 - **음악·효과음·영상**: `generators/`의 해당 생성기별 README와 워크플로우 화면에서 준비 및 실행 조건을 확인한다.
-- **검수·편집**: [공통 검수 절차](docs/asset-review.md)와 [워크플로우 소스 구조](workflow/README.md)를 참고한다. 맵·타일은 에셋 저장소의 등록 원본을 검증해 직접 읽는다.
+- **검수·편집**: [공통 검수 절차](docs/tools/asset-review.md)와 [워크플로우 소스 구조](workflow/README.md)를 참고한다. 맵·타일은 에셋 저장소의 등록 원본을 검증해 직접 읽는다.
 - **작가 AI·프롬프트 번역**: [작가 AI 실행 안내](docs/writer-agent.md)와 [워크플로우 클라이언트 가이드](docs/management-clients.md)를 참고한다. 번역 결과는 의미와 수치를 검토한다.
 
 Qwen 이미지 생성기 계열은 폐기되어 신규 생성·재개와 모델 준비를 지원하지 않는다. 기존 이력 조회 경로는 유지한다. HY-Motion, VNCCS 포즈 변환과 MoMask 생성은 폐기됐다. 과거 문서와 호환 코드가 있다는 사실이 현행 실행 지원을 뜻하지 않는다. 상세 범위는 [클라이언트 가이드](docs/management-clients.md)를 확인한다.

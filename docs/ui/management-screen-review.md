@@ -1,5 +1,7 @@
 # 관리도구 전체 화면 순회 · 2026-12-13
 
+이 문서는 검수 당시의 기록이다. 폐기한 생성기의 검수 항목은 제외했으며 당시 집계는 유지했다. 현재 도구는 [카탈로그](../catalog/generator-catalog.md)에서 확인한다.
+
 [관리 GUI 화면 목록](screen-inventory.md)에서 이어지는 실제 브라우저 검수 기록이다. 공식 관리 GUI의 게시 메뉴와 대화 도구, 관리 카탈로그, React 라우트, 서비스별 이력 주소를 대조했다. 같은 화면에 도달하는 서로 다른 경로도 각각 기록한다.
 
 ## 우선 편집기 검수 현황
@@ -226,9 +228,9 @@ HeartMuLa 음악 생성기에서 최대 출력 시간은 5~300초이며 소수�
 
 ## 생성 이력 카드의 펼치기와 키보드 초점
 
-FLUX 표정 생성 이력에서 접힌 카드의 펼치기 버튼이 가리키는 상세 영역 ID가 문서에 없었다. 공통 생성 이력 카드가 접힌 동안에도 숨겨진 영역을 유지하고, 펼칠 때 해당 카드의 상세 내용을 불러오도록 수정했다. 실제 Chrome 기본 배율과 200%에서 Enter로 두 작업을 차례로 열었다. 첫 카드를 다시 접어도 두 번째는 펼쳐져 있었고, 첫 버튼에 초점이 남았다. 각 버튼의 연결 대상과 펼침 상태를 DOM에서 확인했다.
+공통 생성 이력 카드가 접힌 동안에도 숨겨진 영역을 유지하고, 펼칠 때 해당 카드의 상세 내용을 불러오도록 수정했다. 실제 Chrome 기본 배율과 200%에서 Enter로 두 작업을 차례로 열었다. 첫 카드를 다시 접어도 두 번째는 펼쳐져 있었고, 첫 버튼에 초점이 남았다. 각 버튼의 연결 대상과 펼침 상태를 DOM에서 확인했다.
 
-Qwen 표정 보관 서비스는 실제 이력이 0건이라 카드 조작은 보류한다. 서비스가 빠진 주소에서는 두 배율 모두 제목이 18 CSS px이며 가로 넘침이 없었다. Tab으로 대화 복귀 링크에 도달했고 세션 매개변수가 링크에 유지됐다. 아래 순회에서는 작업이 19건 있는 FLUX 일반 이미지 이력을 사용했다.
+서비스가 빠진 주소에서는 두 배율 모두 제목이 18 CSS px이며 가로 넘침이 없었다. Tab으로 대화 복귀 링크에 도달했고 세션 매개변수가 링크에 유지됐다.
 
 | 키보드 조작 | 기본 배율과 200%에서 확인한 결과 |
 |---|---|
@@ -238,20 +240,7 @@ Qwen 표정 보관 서비스는 실제 이력이 0건이라 카드 조작은 보
 | 검색 초기화 후 이력 새로고침 | 초기화하면 첫 카드의 펼침 상태가 복원되고 검색 입력에 초점이 돌아왔다. 수동 새로고침을 실행하면 명세대로 카드가 접혔다. |
 | 조회가 끝난 뒤 페이지당 이력을 10건에서 5건으로 변경 | 첫 페이지에 카드 5개와 ‘1–5 / 19건’이 표시됐고, 페이지 크기 선택에 초점이 남았다. |
 
-FLUX 일반 이미지 이력에서 두 카드를 펼치면 문서에 같은 결과 주소 조각(`#job-result`)이 두 개 생겼다. FLUX와 MiniMax 이미지 이력 모두 주소로 지정한 작업을 사용자가 펼칠 때에만 해당 상세에 이 ID를 부여했다. 기본 배율과 200%에서 두 화면 모두 일반 카드 두 개를 펼쳐도 중복 ID가 없었다. 실제 작업 ID가 있는 주소를 열면 카드가 접힌 상태였고 Enter로 펼치자 주소 조각이 그 작업의 상세에 연결됐다.
-
-FLUX 일반 이미지에서 작업 ID로 검색해 결과를 펼친 뒤 키보드로 캐릭터 생성기를 선택했다. 두 배율 모두 주소에는 새 서비스와 기존 세션만 남았고, 새 목록의 검색 입력은 비어 있었으며 카드 10개가 모두 접혀 있었다.
-### 종료된 Wan 영상 작업의 상태와 조작
-
-실제 이력의 작업 ID로 들어가 카드를 키보드로 펼쳤다. Chrome 기본 배율과 200%에서 세 작업 모두 추가 중지가 비활성화됐고 버튼에 사유가 연결됐다.
-
-| 생성기와 작업 ID | 카드 상태 | 생성 재개 검토 |
-|---|---|---|
-| I2V · `2026-11-23_13-46-07-eb363f81` | 실패 | 비활성. 검토 기반 재개를 제공하지 않는다는 안내가 있었다. |
-| VACE · `2026-11-23_12-42-33-358a42f9` | 중지됨 | 검토 가능. 실행하면 Q8 고노이즈·저노이즈 모델 준비가 필요하다는 응답이 표시됐다. |
-| Animate-2 · `2026-11-29_14-27-43-125318f9` | 중지됨 | 비활성. 이 생성기의 재개가 보류됐다는 안내가 있었다. |
-
-세 작업의 삭제 검토에는 해당 ID가 표시됐고 범위 확인 전에는 삭제 실행 버튼이 비활성화됐다. ‘삭제 취소’ 후 초점이 같은 카드의 ‘선택 이력 삭제 검토’로 돌아왔다. 재개 접수와 삭제는 수행하지 않았다. VACE 재개 확인 화면은 해당 모델을 사용할 수 있을 때 다시 확인한다.
+기본 배율과 200%에서 두 화면 모두 일반 카드 두 개를 펼쳐도 중복 ID가 없었다. 실제 작업 ID가 있는 주소를 열면 카드가 접힌 상태였고 Enter로 펼치자 주소 조각이 그 작업의 상세에 연결됐다.
 
 ### 실패한 오디오 작업의 재개 검토와 취소
 
@@ -264,14 +253,6 @@ Dasheng 효과음 `2026-11-26_23-33-13-9f035bf3`과 HeartMuLa 음악 `2026-11-22
 ## 생성 이력 입력 복원 실패
 
 MiniMax H3 이미지 생성기에서 복원 주소를 직접 열었다. 형식이 맞지 않는 작업 ID에서는 ‘저장 입력의 작업 ID를 확인할 수 없습니다.’가 표시되고 주소에서 복원 인자가 제거됐다. 형식이 맞지만 저장 기록이 없는 ID에서는 조회가 HTTP 422로 끝났고 ‘저장된 입력을 읽을 수 없습니다.’가 표시됐다. 두 경우 모두 ‘생성기 생성이력’ 링크가 보였다. 두 번째 경우에는 복원 인자가 주소에 남는다. 실제 Chrome에서 새로고침하면 같은 ID를 다시 조회해 HTTP 422를 받고 오류가 다시 표시됐다. 이 상태에서 ‘생성기 생성이력’으로 이동해 다른 작업의 입력을 확인하고 ‘이 입력으로 생성하기’를 선택했다. 입력 폼에 해당 작업의 시드 42가 복원되고 주소에서 복원 인자가 사라졌다. 방향키로 42→43→42가 가능했다.
-
-### FLUX 이력의 생성기 선택 복구
-
-이전 일반 이미지·캐릭터 생성 주소는 해당 서비스의 독립 이력으로 연결된다. 지원하지 않는 서비스로 이력을 열면 기존 화면은 입력 페이지로 이동하라고 안내했지만 이동 수단이 없었다. 이 상태에서도 생성기 선택란을 제공하고 오류 안내를 연결했다. 생성기를 선택하기 전에는 작업 목록을 요청하지 않는다.
-
-Chrome 기본 배율과 200%에서 캐릭터의 이전 주소로 진입하면 캐릭터 이력이 선택됐다. 잘못된 서비스와 작업 ID를 함께 지정한 주소에서 키보드로 일반 이미지를 선택하면 새 이력이 열리고 주소에 세션은 유지되며 이전 작업 ID는 제거됐다. 생성 검토 취소 검사는 현행 편집 폼을 대상으로 유지하고 FLUX는 이력 선택과 오류 복구로 검증한다.
-
-오디오, MiniMax 영상, Wan 영상 이력에도 같은 잘못된 생성기 주소를 입력했다. 세 곳 모두 오류 문구만 표시되어 현재 화면에서 복구할 수 없었다. FLUX를 포함한 네 이력 화면이 생성기 선택 컴포넌트를 공유하도록 변경했다. 기본 배율과 200%에서 선택란에 오류가 설명으로 연결되고 잘못된 대상의 이력은 표시되지 않았다. ↓ 키로 각각 일반 이미지, 효과음, MiniMax 영상 생성, Wan I2V를 선택하면 해당 이력이 열렸다. 네 경로 모두 기존 세션을 보존하고 이전 작업 ID를 제거했다.
 
 ## 편집 시나리오 · 숫자 입력
 
@@ -298,7 +279,6 @@ Chrome 기본 배율과 200%에서 캐릭터의 이전 주소로 진입하면 �
 ‘넓은 잎 잡초’의 점유 열을 2로 변경해 배치 미리보기에 실제 점유 2칸이 표시됐다. ‘변경 검토’는 콘텐츠 API가 `map_names/fallen-canopy.yaml` 문서 누락으로 422를 반환해 확인 단계에 도달하지 못했다. 다음 카드인 두 번째 잡초에서도 같은 오류가 재현됐다. 세 번째 카드 ‘회녹색 새순’에서는 변경 확인표에 점유 열 1→2가 표시됐고, 검토 취소→편집 취소→공용 속성 다시 불러오기 후 기존 값 1을 확인했다. 두 잡초의 사용 맵 참조에는 폐기된 `fallen-canopy`가 남아 있고 현재 지도 이름 목록에는 해당 항목이 없다. 변경 검토는 사용 맵마다 배치 충돌 검사를 수행하므로 이 맵의 이름 문서 조회에서 중단된다. 화면에 해당 맵 ID, 입력값 보존, 등록 정보 확인 및 편집 취소 방법을 표시하도록 보강했다. 실패 직후 두 에셋에서 점유 열 2가 유지되고 취소 후 다시 불러온 값은 1이었다. 이후 [사용 맵 참조 검수](#사용-맵-참조가-변경-검토를-막는-범위)에서 현행 목록 밖 참조 처리와 변경 검토 표를 재확인했다.
 
 건물 편집기에서는 첫 번째 등록 건물의 가로·세로 크기 보정이 각각 0→1px로 증가했고 1.5 입력에 오류를 표시했다. 각각 편집 취소 후 0으로 복원됐다. 이펙트 편집기에서 반딧불 무리의 불투명도는 0.375 직접 입력이 가능했지만 Chrome 위 방향키 한 번에 최댓값 1이 됐다. 편집 취소 후 원본 1로 복귀했다. 불투명도는 0~1 전체가 한 단계로 소진되는 실제 미세 조정 문제로 기록한다. 후속 개선에서 미세 조정 한 번을 0.01(1%p)로 정했다. 직접 입력은 0~1의 더 세밀한 값도 허용한다. 반딧불 무리 실제 화면에서 0.375→0.385→0.375를 키보드와 버튼으로 각각 확인했다. 0.999에서 증가하면 1, 0.001에서 감소하면 0에 멈췄다. 1.1 직접 입력 오류와 취소 후 원래 불투명도 1 복원도 확인했다.
-
 
 ## Kimodo 모션 생성 입력
 
@@ -336,8 +316,6 @@ Qwen 이미지 레이어 분리에서 시드 1.5를 입력하면 검토 버튼 �
 
 백업 설정에서 로컬 모델 디렉터리는 존재했지만 Samba 공유를 읽는 마운트 경로는 존재하지 않았다. ‘스냅샷 자체 무결성’을 선택하면 검증 버튼이 비활성인데도 SHA-256 검증을 시작하라는 문구가 표시됐다. 시작 안내를 버튼의 실제 실행 가능 상태에 연결했다. 기본 배율과 200%에서 연결 오류 시 설정 파일·마운트 항목·목록 새로고침 안내가 표시되고 로컬 모델 메타정보 조회는 성공했다. 백업 파일 차이와 무결성 검증 결과는 공유 마운트 연결 후 확인한다.
 
-카탈로그의 기존 작업 두 건(`umt5-xxl-fp16`, `wan-2.1-vae`)을 차례로 열었을 때 상태 요약의 모델명과 작업 ID는 각각 클릭한 이력과 일치했다. 새 백업·검증 작업 접수는 수행하지 않았다. 공유 연결이 복구되면 현재 파일 목록과 선택 대상을 다시 대조한다.
-
 ## DWPose 입력 이미지와 손·얼굴 상세 옵션
 
 실제 독립 화면에서 처음에 512×512 PNG를 선택하자 832×480 규격 안내가 표시되고 요청 검토가 비활성화됐다. 832×480 PNG로 교체한 뒤 손과 얼굴의 포함·제외 네 조합을 각각 검토했다. 매번 확인 화면에 선택한 파일명과 옵션 조합이 일치했고 검토 중 옵션이 잠겼다. ‘입력 수정’으로 돌아오면 두 옵션의 값이 유지됐다.
@@ -357,8 +335,6 @@ Qwen 이미지 레이어 분리에서 시드 1.5를 입력하면 검토 버튼 �
 공통 펼침 검수표로 실제 효과음 화면을 100%와 200%에서 다시 확인했다. 처음에는 ‘사용설명’만 접혀 있고 ‘생성 입력’은 열려 있었다. 설명란에 ‘조용한 발걸음’을 입력한 뒤 Enter로 사용설명을 열어도 생성 입력은 열린 채였다. Space로 생성 입력을 접으면 초점은 제목에 남고 Tab은 본문을 건너뛰었다. Enter로 다시 열면 두 섹션이 모두 열린 상태에서 입력값이 보존됐고 다음 Tab은 설명란에 도달했다.
 
 관리도구의 명시적 React 라우트 중 같은 컴포넌트는 대표 경로로 열고 도시맵과 필드맵은 각각 확인했다. 40개 진입 화면 모두 제목을 확인했고 초기 DOM에 숫자 입력이 있는 화면은 15개였다. 선택 후 나타나는 상세 폼, 동적 생성기 프로필, 대화 내장 도구는 이 집계에 포함되지 않는다.
-
-Wan Animate-2·Fun Control·VACE·I2V 생성기 모두 출력 프레임의 최솟값 5에서 ↓를 눌러도 5를 유지했고 ↑ 한 번에 9가 됐다. 직접 8을 입력하면 해당 필드의 4프레임 간격 오류가 나타나고 9로 수정하면 해제됐다. 생성 작업 접수 전의 설정 시나리오를 확인했다. 다음 검수 대상은 동적 생성기 프로필과 대화 내장 입력의 동일 필드다.
 
 ### MiniMax H3 건물 가이드 선택과 참조 적용
 
@@ -380,30 +356,6 @@ Wan Animate-2·Fun Control·VACE·I2V 생성기 모두 출력 프레임의 최�
 
 동작 LoRA와 Motion Repair의 활성 강도는 요청 명세에서 0 초과 1 이하의 실수다. 두 화면에서 0.005를 직접 입력하자 응용 프로그램은 정상으로 표시했지만 브라우저는 최솟값·증감 단위 제약으로 폼 제출을 막았다. 직접 입력 정밀도와 버튼 증감 단위를 분리해 공용 비율 입력을 적용했다. 기본 배율과 200%에서 0.005가 브라우저 검증을 통과했고 ↑로 0.015, 감소 버튼으로 0.005가 됐다. 0은 입력 오류로 표시되며 범위 설명이 연결됐다. 0.999에서 ↑를 누르면 1에서 멈췄다. 생성 작업은 접수하지 않았다.
 
-### Wan 2.2 I2V의 LoRA 전환과 숫자 설정
-
-실제 독립 생성 화면의 Lightning 모드에서는 스텝 4와 CFG 1이 읽기 전용이었다. ‘사용 안 함’을 선택하면 스텝은 2에서 ↓를 눌러도 2, ↑ 한 번에 3, 100에서 ↑를 눌러도 100이었다. 2.5 직접 입력은 필드 오류로 표시됐다. 스텝 27과 CFG 3.75를 입력하고 Lightning으로 전환하면 4와 1로 고정됐고, 다시 ‘사용 안 함’을 선택하면 27과 3.75가 복원됐다. 독립 화면의 입력 보존 기준과 일치했다. GPU 작업은 접수하지 않았다.
-
-### Wan VACE의 Lightning 단독·격투 조합 전환
-
-[관리 클라이언트 명세](../management-clients.md)에 따르면 두 Lightning 모드 모두 스텝 4와 Flow shift 5가 필요하며 CFG는 조정할 수 있다. 실제 화면에서는 고정 필드를 편집할 수 있었고 Lightning 단독에서 CFG에 입력한 2.25가 ‘격투 + Lightning’으로 전환하면 1로 초기화됐다.
-
-같은 Lightning 계열 사이에서 CFG를 유지하고 고정값은 읽기 전용으로 표시하도록 수정했다. 실제 화면에서 조합 전환 후 스텝 4와 Flow shift 5가 읽기 전용이고 CFG는 2.25로 편집 가능한 것을 확인했다. ‘격투만’으로 전환하자 일반 모드에서 입력했던 스텝 27·Flow shift 7.5·CFG 3.75가 복원됐다. 생성 요청 전까지 검수했다.
-
-영상 부분 편집 모드에서 832×480·16fps의 33프레임 원본을 첨부했다. 마스크까지 첨부한 뒤 ‘최대 프레임 적용’을 누르면 두 영상 중 짧은 길이가 적용됐다. 기존 숫자 폼은 상한이 129로 남아 ↑ 한 번에 17→21, 33→37이 됐다. 폼 상한을 현재 영상의 허용 길이에 연결했다. 실제 화면에서 마스크를 17→33→17프레임으로 교체한 뒤 매번 최대값을 적용하고 ↑를 눌러도 각각 17·33·17에 멈췄다. 짧은 마스크로 바꿀 때 기존 출력값 초과 오류가 표시됐고, 텍스트 모드로 전환하자 상한이 129로 돌아왔다. 128×128 영상은 실제 해상도와 재첨부 규격 안내를 표시했다.
-
-### Wan Fun Control의 포즈 영상 교체와 제거
-
-832×480·16fps 포즈 영상을 33프레임에서 17프레임으로 교체했다. 기존 출력값 33과 범위 오류가 표시됐으나, 생성할 수 없는 길이 2.06초와 버튼 없는 ‘출력 프레임 빠른 선택’ 그룹도 남았다. 출력값이 허용 범위일 때만 시간을 표시하고 선택 가능한 프리셋이 있을 때만 그룹을 표시하도록 수정했다. 같은 영상으로 재검수해 두 표시가 사라지고 ‘입력 영상의 최대 프레임 적용’으로 17까지 복구할 수 있음을 확인했다. 33과 17 각각에서 ↑를 눌러도 상한이 유지됐다.
-
-128×128 영상으로 잘못 교체하면 오류와 기존 포즈 영상 유지 안내가 나타났고, 실제 미리보기 소스와 상한 17도 보존됐다. 정상 33프레임 영상으로 다시 교체하면 오류가 해제됐다. ‘포즈 영상 제거’ 후에도 출력값 17은 유지됐고 상한은 129로, 키보드 초점은 영상 파일 선택으로 돌아왔다. GPU 요청 전의 검수다.
-
-### Animate-2 동작 영상의 샘플링과 프레임 상한
-
-동작 MP4 검사기는 16fps로 환산한 길이 이내에서 5부터 4씩 증가하는 최대 출력값을 정하며 전체 상한은 81이다. 실제 화면에서 32fps·183프레임 영상은 최대 81, 32fps·34프레임 영상은 최대 17로 표시됐다. 짧은 영상으로 교체한 뒤 기존 출력값 81은 보존되고 오류가 표시됐다. 그러나 ‘최대 프레임 적용’ 후 ↑를 누르면 17에서 21로 증가했다.
-
-숫자 입력 상한에 검사 결과를 연결했다. 같은 영상으로 재검수해 각각 81과 17에서 ↑를 눌러도 값이 유지됨을 확인했다. 16fps·4프레임 영상의 최소 길이 오류, ‘영상 정보 다시 확인’ 후 오류 유지, 정상 영상 재선택 후 오류 해제와 상한 17 복구도 확인했다. GPU 작업은 접수하지 않았다.
-
 ### 전투필드 선택과 보기 전환
 
 공개 샘플의 ‘샘플 계단 정원’에서 스폰지역 보기 체크를 바꿨다가 원래 값으로 되돌렸다. 준비 상태에서 축소·확대·전체 보기·시점 복귀 버튼을 차례로 실행했다. 선택 주소를 다시 열자 같은 전장이 선택됐고 ‘렌더링 완료 · 5×4 타일’이 표시됐다. 공식 ‘안개 호수’로 전환하면 주소에서 이전 필드 선택이 제거되고 ‘호숫가 물목’ 1~15가 선택 목록에 나타났다.
@@ -424,8 +376,7 @@ Wan Animate-2·Fun Control·VACE·I2V 생성기 모두 출력 프레임의 최�
 
 기본 배율(1178 CSS px)과 200%(589 CSS px)에서 GPU 현황의 메모리·프로세스를 펼치고 자동 갱신을 끈 뒤 수동 새로고침했다. 조회 중 안내와 최근 확인 시각 갱신, 두 상세의 펼침 유지, 자동 갱신 복원, Escape를 누른 뒤 GPU 버튼으로 초점 복귀를 확인했다. 200%에서는 열린 세션 목록이 GPU 제목과 도구 검색 결과 앞을 덮었다. 좌우가 겹치는 폭에서 새로 연 패널이 이전 패널을 접도록 수정했다. 같은 폭에서 GPU 제목 좌표가 제목 자체를 가리켰고 세션 목록으로 다시 전환한 뒤 GPU 현황을 재개할 수 있었다.
 
-
-실제 대화에서 기본 배율과 200% 확대 각각 같은 절차를 확인했다. 작성 영역의 ‘메뉴’에 초점을 두고 Enter로 열어 Tab으로 ‘도구 탐색’에 도달했다. Enter를 누르면 검색 입력으로 초점이 이동했고, Escape로 닫으면 ‘메뉴’에 돌아왔다. 도구 탐색을 다시 열고 Wan Fun Control을 검색한 뒤 ↓로 ‘생성 폼 열기’를 선택했다. Enter로 열면 패널 제목에, Escape로 닫으면 다시 작성 영역의 ‘메뉴’에 초점이 있었다. 메시지 전송과 생성 작업 접수는 수행하지 않았다.
+실제 대화에서 기본 배율과 200% 확대 각각 같은 절차를 확인했다. 작성 영역의 ‘메뉴’에 초점을 두고 Enter로 열어 Tab으로 ‘도구 탐색’에 도달했다. Enter를 누르면 검색 입력으로 초점이 이동했고, Escape로 닫으면 ‘메뉴’에 돌아왔다. Enter로 열면 패널 제목에, Escape로 닫으면 다시 작성 영역의 ‘메뉴’에 초점이 있었다. 메시지 전송과 생성 작업 접수는 수행하지 않았다.
 
 ### 도구 목록 구성 · 찾기와 선택
 
@@ -537,7 +488,6 @@ GPU 자동 갱신의 기존 상자는 13×13px, 라벨 높이는 21px였다. 보
 수정 후 실제 Chrome 기본 배율과 200%에서 편집 필드 여섯 개의 직접 입력·방향키 왕복·양쪽 경계·범위 초과 오류·취소 후 원래 값 복원을 확인했다. 앵커 X는 0.375→0.385, 그림자 열 이동은 −0.375→−0.275타일, 열 배율은 0.625→0.725배였다. 등록 앵커 두 개에서는 마우스 버튼으로도 0.375→0.385→0.375가 됐고, 17에서 표시된 오류는 0.375로 고치면 해제됐다. 신규 등록과 원본 저장 후 재열기는 이번 검수 범위에 포함하지 않았다.
 
 반딧불 무리의 대상 영역과 첫 프레임 영역에서 왼쪽 좌표에 0.375를 입력한 뒤 ↑를 누르면 1로 이동했다. 0~1 비율을 미세 조정할 수 있도록 같은 편집기의 불투명도에서 사용하던 0.01을 좌표의 방향키 간격으로 적용했다. 두 영역에서 0.375→0.385→0.375, 0.999에서 ↑로 1, 0.001에서 ↓로 0, 편집 취소 후 원본 0 복원을 실제 화면에서 확인했다. 원본 저장은 실행하지 않았다.
-
 
 마우스로 Chrome 기본 스피너를 누르면 대상 영역과 첫 프레임의 왼쪽 좌표가 0.375에서 1로 이동했다. 좌표와 불투명도에 같은 비율 입력을 사용하고, 마우스로도 −0.01·+0.01 버튼으로 조정하도록 변경했다. 기본 배율과 200% 모두에서 두 영역의 마우스 증가·감소가 0.375→0.385→0.375로 동작했다. 양 끝에서 바깥 방향 버튼이 비활성화됐으며 방향키 증가와 취소 후 원래 값 복원도 확인했다. 반딧불 무리 정렬 미리보기에서는 재생을 멈춘 순간의 프레임이 슬라이더에 유지됐다. Home·→·End로 1·2·8번 프레임을 선택하고 마지막에서 →를 한 번 더 눌러도 8번에 머물렀다. 재생을 다시 켜면 슬라이더가 비활성화됐다.
 
@@ -849,7 +799,6 @@ Antigravity의 기존 ‘UI 검수 세션’이 문서 캡처 4장에서 디자�
 | 게시 ui-760627ceb5b9b0b3-design-system | /management?review=ui-760627ceb5b9b0b3-design-system | /management/frame/hermes-agent/ | 헤르메스와 대화 | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON | — / — |
 | 게시 ui-760627ceb5b9b0b3-battlefield-layout | /management?review=ui-760627ceb5b9b0b3-battlefield-layout | /management/frame/hermes-agent/ | 헤르메스와 대화 | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON | — / — |
 | 게시 writer-agent | /management?review=writer-agent | /management/frame/writer-agent/ | 헤르메스 문서 작업 | 18px / 0px / BUTTON | 18px / 0px / BUTTON | 확인 / 확인 |
-| 게시 expression-generator | /management?review=expression-generator | /management/assistant/qwen-archive/?service=expression | Qwen 이미지 생성 이력 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
 | 메뉴 agent-hub, 카탈로그 agent-hub, React | /management/frame/agent-hub/ | /management/frame/agent-hub/ | Agent Hub 협업 메시지 | 18px / 638px / A | 18px / 1089px / A | — / — |
 | 메뉴 sfx-dasheng-audiogen, 카탈로그 sfx-dasheng-audiogen, React | /management/frame/sfx-dasheng-audiogen/ | /management/frame/sfx-dasheng-audiogen/ | Dasheng 효과음 생성 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
 | 메뉴 dwpose-generator, 카탈로그 dwpose-generator, React | /management/frame/dwpose-generator/ | /management/frame/dwpose-generator/ | DWPose 이미지 추출 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
@@ -866,10 +815,6 @@ Antigravity의 기존 ‘UI 검수 세션’이 문서 캡처 4장에서 디자�
 | 메뉴 minimax-h3-image-generator, 카탈로그 minimax-h3-image-generator, React | /management/frame/minimax-h3-image-generator/ | /management/frame/minimax-h3-image-generator/ | MiniMax H3 이미지 생성 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
 | 메뉴 minimax-h3-character-generator, 카탈로그 minimax-h3-character-generator, 생성기 minimax-h3-character-generator | /management/frame/minimax-h3-character-generator/ | /management/frame/minimax-h3-character-generator/ | MiniMax H3 캐릭터 생성 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
 | 메뉴 minimax-h3-expression-generator, 카탈로그 minimax-h3-expression-generator, 생성기 minimax-h3-expression-generator | /management/frame/minimax-h3-expression-generator/ | /management/frame/minimax-h3-expression-generator/ | MiniMax H3 표정 생성 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
-| 메뉴 wan22-animate2-generator, 카탈로그 wan22-animate2-generator, React | /management/frame/wan22-animate2-generator/ | /management/frame/wan22-animate2-generator/ | Wan Animate-2 캐릭터 동작 전사 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
-| 메뉴 wan22-fun-control-generator, 카탈로그 wan22-fun-control-generator, React | /management/frame/wan22-fun-control-generator/ | /management/frame/wan22-fun-control-generator/ | Wan Fun Control 영상 생성 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
-| 메뉴 wan22-i2v-generator, 카탈로그 wan22-i2v-generator, React | /management/frame/wan22-i2v-generator/ | /management/frame/wan22-i2v-generator/ | Wan 2.2 I2V 영상 생성 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
-| 메뉴 wan22-vace-generator, 카탈로그 wan22-vace-generator, React | /management/frame/wan22-vace-generator/ | /management/frame/wan22-vace-generator/ | Wan VACE 영상 생성 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
 | 메뉴 building-editor, 카탈로그 building-editor, React | /management/frame/building-editor/ | /management/frame/building-editor/ | 건물 에셋 관리 | 24px / 0px / A | 24px / 0px / A | — / — |
 | 메뉴 asset-editor, 카탈로그 asset-editor, React | /management/frame/asset-editor/ | /management/frame/asset-editor/ | 공용 빌보드 에셋 | 24px / 0px / A | 24px / 0px / A | — / — |
 | 메뉴 ui-760627ceb5b9b0b3-design-system, 카탈로그 ui-760627ceb5b9b0b3-design-system | /ui-760627ceb5b9b0b3/review/design-system.html | /management/frame/hermes-agent/ | 헤르메스와 대화 | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON | — / — |
@@ -883,7 +828,6 @@ Antigravity의 기존 ‘UI 검수 세션’이 문서 캡처 4장에서 디자�
 | 메뉴 writer-agent, 카탈로그 writer-agent, React | /management/frame/writer-agent/ | /management/frame/writer-agent/ | 헤르메스 문서 작업 | 18px / 0px / BUTTON | 18px / 0px / BUTTON | 확인 / 확인 |
 | 카탈로그 hermes-agent, 운영 대화 | /management/frame/hermes-agent/ | /management/frame/hermes-agent/ | 헤르메스와 대화 | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON | — / — |
 | React | /management/frame/kimodo-history/ | /management/frame/kimodo-history/ | Kimodo 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
-| React | /management/assistant/qwen-archive/ | /management/assistant/qwen-archive/ | Qwen 이미지 생성 이력 | 24px / 0px / A | 24px / 0px / A | — / — |
 | React | /management/assistant/kimodo/ | /management/assistant/kimodo/ | Kimodo 모션 생성기 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
 | React | /management/assistant/sprite-sheets/ | /management/assistant/sprite-sheets/ | 스프라이트 시트 편집기 | 24px / 0px / A | 24px / 0px / A | — / — |
 | React | /management/assistant/effects/ | /management/assistant/effects/ | 이펙트 좌표 검수 | 24px / 0px / A | 24px / 0px / A | — / — |
@@ -892,19 +836,9 @@ Antigravity의 기존 ‘UI 검수 세션’이 문서 캡처 4장에서 디자�
 | React | /management/assistant/field-map/ | /management/assistant/field-map/?mapKind=field | 야외필드 검수 | 24px / 0px / A | 24px / 0px / A | — / — |
 | React | /management/assistant/town-map/ | /management/assistant/town-map/?mapKind=town | 도시맵 검수 | 24px / 0px / A | 24px / 0px / A | — / — |
 | React | /management/assistant/battlefield/ | /management/assistant/battlefield/ | 전투필드 검수 | 24px / 0px / A | 24px / 0px / A | — / — |
-| React | /management/frame/wan22-fun-control-history/ | /management/frame/wan22-fun-control-history/ | Fun Control 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
-| React | /management/assistant/fun-control/ | /management/assistant/fun-control/ | Wan Fun Control 영상 생성 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
-| React | /management/frame/wan22-vace-history/ | /management/frame/wan22-vace-history/ | VACE 생성이력 | 18px / 0px / A | 18px / 0px / A | 확인 / 확인 |
-| React | /management/frame/wan-video-history/ | /management/frame/wan-video-history/ | Wan 2.2 I2V 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
-| React | /management/frame/wan22-i2v-history/ | /management/frame/wan22-i2v-history/ | Wan 2.2 I2V 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
 | React | /management/frame/minimax-h3-video-history/ | /management/frame/minimax-h3-video-history/ | MiniMax 영상 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
 | React | /management/frame/minimax-h3-image-history/ | /management/frame/minimax-h3-image-history/ | MiniMax H3 이미지 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
-| React | /management/frame/wan21-t2v-generator/ | /management/frame/wan21-t2v-generator/ | Wan 2.1 T2V 실험 종료 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
-| React | /management/frame/wan21-i2v-generator/ | /management/frame/wan21-i2v-generator/ | Wan 2.1 I2V 실험 종료 | 18px / 0px / A | 18px / 0px / A | 확인 / 확인 |
-| React | /management/assistant/vace/ | /management/assistant/vace/ | Wan VACE 영상 생성 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
-| React | /management/frame/wan22-animate2-history/ | /management/frame/wan22-animate2-history/ | Animate-2 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
 | React | /management/frame/hermes-agent/documents/ | /management/frame/hermes-agent/documents/ | 헤르메스 문서 작업 | 18px / 0px / BUTTON | 18px / 0px / BUTTON | 확인 / 확인 |
-| React | /management/frame/flux-image-history/ | /management/frame/flux-image-history/ | FLUX 이미지 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
 | React | /management/frame/audio-history/ | /management/frame/audio-history/ | 오디오 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
 | React | /management/assistant/heartmula/ | /management/assistant/heartmula/ | HeartMuLa 음악 생성 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
 | React | /management/assistant/sound-effect/ | /management/assistant/sound-effect/ | Dasheng 효과음 생성 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
@@ -914,15 +848,6 @@ Antigravity의 기존 ‘UI 검수 세션’이 문서 캡처 4장에서 디자�
 | React | /management/assistant/translation/ | /management/assistant/translation/ | 프롬프트 번역 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
 | 운영 대화 | /management/assistant/ | /management/assistant/ | 헤르메스와 대화 | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON | — / — |
 | 운영 대화 | /management/ | /management/frame/hermes-agent/ | 헤르메스와 대화 | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON | — / — |
-| 서비스별 이력 | /management/frame/flux-image-history/?service=flux-image | /management/frame/flux-image-history/?service=flux-image | FLUX 이미지 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
-| 서비스별 이력 | /management/frame/flux-image-history/?service=flux-character | /management/frame/flux-image-history/?service=flux-character | FLUX 이미지 생성이력 | 18px / 0px / BODY | 18px / 0px / SELECT | 확인 / 확인 |
-| 서비스별 이력 | /management/frame/flux-image-history/?service=flux-mannequin | /management/frame/flux-image-history/?service=flux-mannequin | FLUX 이미지 생성이력 | 18px / 0px / SELECT | 18px / 0px / BODY | 확인 / 확인 |
-| 서비스별 이력 | /management/frame/flux-image-history/?service=flux-billboard | /management/frame/flux-image-history/?service=flux-billboard | FLUX 이미지 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
-| 서비스별 이력 | /management/frame/flux-image-history/?service=flux-prop | /management/frame/flux-image-history/?service=flux-prop | FLUX 이미지 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
-| 서비스별 이력 | /management/frame/flux-image-history/?service=flux-vegetation | /management/frame/flux-image-history/?service=flux-vegetation | FLUX 이미지 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
-| 서비스별 이력 | /management/frame/flux-image-history/?service=flux-building | /management/frame/flux-image-history/?service=flux-building | FLUX 이미지 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
-| 서비스별 이력 | /management/frame/flux-image-history/?service=flux-seamless | /management/frame/flux-image-history/?service=flux-seamless | FLUX 이미지 생성이력 | 18px / 0px / BODY | 18px / 0px / SELECT | 확인 / 확인 |
-| 서비스별 이력 | /management/frame/flux-image-history/?service=flux-expression | /management/frame/flux-image-history/?service=flux-expression | FLUX 이미지 생성이력 | 18px / 0px / SELECT | 18px / 0px / BODY | 확인 / 확인 |
 | 서비스별 이력 | /management/frame/minimax-h3-image-history/?form=building | /management/frame/minimax-h3-image-history/?form=building | MiniMax H3 이미지 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
 | 서비스별 이력 | /management/frame/minimax-h3-image-history/?form=mannequin | /management/frame/minimax-h3-image-history/?form=mannequin | MiniMax H3 이미지 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
 | 서비스별 이력 | /management/frame/minimax-h3-image-history/?form=character | /management/frame/minimax-h3-image-history/?form=character | MiniMax H3 캐릭터 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
@@ -936,10 +861,6 @@ Antigravity의 기존 ‘UI 검수 세션’이 문서 캡처 4장에서 디자�
 | 서비스별 이력 | /management/frame/audio-history/?service=sfx-dasheng-audiogen | /management/frame/audio-history/?service=sfx-dasheng-audiogen | 오디오 생성이력 | 18px / 0px / BODY | 18px / 0px / A | 확인 / 확인 |
 | 서비스별 이력 | /management/frame/audio-history/?service=music-heartmula | /management/frame/audio-history/?service=music-heartmula | 오디오 생성이력 | 18px / 0px / A | 18px / 0px / BODY | 확인 / 확인 |
 | 전체 작업 일정 | /management/assistant/?panel=jobs | /management/assistant/?panel=jobs | 헤르메스와 대화 | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON | — / — |
-| 서비스별 이력 | /management/frame/wan-video-history/?service=wan22-i2v | /management/frame/wan-video-history/?service=wan22-i2v | Wan 2.2 I2V 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
-| 서비스별 이력 | /management/frame/wan-video-history/?service=wan22-vace | /management/frame/wan-video-history/?service=wan22-vace | VACE 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
-| 서비스별 이력 | /management/frame/wan-video-history/?service=wan22-fun-control | /management/frame/wan-video-history/?service=wan22-fun-control | Fun Control 생성이력 | 18px / 0px / BODY | 18px / 0px / A | 확인 / 확인 |
-| 서비스별 이력 | /management/frame/wan-video-history/?service=wan22-animate2 | /management/frame/wan-video-history/?service=wan22-animate2 | Animate-2 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
 
 ## 대화 패널
 
@@ -962,10 +883,6 @@ Antigravity의 기존 ‘UI 검수 세션’이 문서 캡처 4장에서 디자�
 | minimax-h3-image-generator/generator-form | MiniMax H3 이미지 생성 · 생성 입력 | 18px / 0px / 패널 안 | 18px / 0px / 패널 안 |
 | minimax-h3-character-generator/generator-form | MiniMax H3 캐릭터 생성 · 생성 입력 | 18px / 0px / 패널 안 | 18px / 0px / 패널 안 |
 | minimax-h3-expression-generator/generator-form | MiniMax H3 표정 생성 · 생성 입력 | 18px / 0px / 패널 안 | 18px / 0px / 패널 안 |
-| wan22-animate2-generator/generator-form | Wan Animate-2 캐릭터 동작 전사 · 다운로드 진행 상황 · 선택 LoRA | 18px / 0px / 패널 안 | 18px / 0px / 패널 안 |
-| wan22-fun-control-generator/video-form | Wan Fun Control 영상 생성 · 생성 입력 · 원본 작업 | 18px / 0px / 패널 안 | 18px / 0px / 패널 안 |
-| wan22-i2v-generator/generator-form | Wan 2.2 I2V 영상 생성 · 생성 입력 | 18px / 0px / 패널 안 | 18px / 0px / 패널 안 |
-| wan22-vace-generator/generator-form | Wan VACE 영상 생성 · 다운로드 진행 상황 · 생성 입력 | 18px / 0px / 패널 안 | 18px / 0px / 패널 안 |
 | prompt-translation/generator-form | 프롬프트 번역 · 번역 입력과 이력 | 18px / 0px / 패널 안 | 18px / 0px / 패널 안 |
 | writer-agent/generator-form | 헤르메스 문서 작업 · 세계관 규칙 관계 검토 · 다운로드 진행 상황 | 18px / 0px / 패널 안 | 18px / 0px / 패널 안 |
 | tools | 도구 탐색 | 16px / 0px / 패널 안 | 16px / 0px / 패널 안 |
@@ -1080,10 +997,6 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | /management/frame/minimax-h3-image-generator/ | 0 / 0 | 재활성 / — | — |
 | /management/frame/minimax-h3-character-generator/ | 0 / 0 | 재활성 / — | — |
 | /management/frame/minimax-h3-expression-generator/ | 0 / 0 | 재활성 / — | — |
-| /management/frame/wan22-animate2-generator/ | 0 / 0 | 재활성 / — | — |
-| /management/frame/wan22-fun-control-generator/ | 0 / 0 | 재활성 / — | — |
-| /management/frame/wan22-i2v-generator/ | 0 / 0 | 재활성 / — | — |
-| /management/frame/wan22-vace-generator/ | 0 / 0 | 재활성 / 재활성 | — |
 | /management/frame/building-editor/ | 0 / 0 | — / — | — |
 | /management/frame/asset-editor/ | 0 / 0 | — / — | — |
 | /ui-760627ceb5b9b0b3/review/design-system.html | 0 / 0 | — / — | — |
@@ -1097,7 +1010,6 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | /management/frame/writer-agent/ | 0 / 0 | — / — | — |
 | /management/frame/hermes-agent/ | 0 / 0 | — / — | — |
 | /management/frame/kimodo-history/ | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
-| /management/assistant/qwen-archive/ | 0 / 0 | — / — | — |
 | /management/assistant/kimodo/ | 0 / 0 | — / — | — |
 | /management/assistant/sprite-sheets/ | 0 / 0 | — / — | — |
 | /management/assistant/effects/ | 0 / 0 | 재활성 / 재활성 | — |
@@ -1106,19 +1018,10 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | /management/assistant/field-map/ | 0 / 0 | — / — | — |
 | /management/assistant/town-map/ | 0 / 0 | — / — | — |
 | /management/assistant/battlefield/ | 0 / 0 | — / — | — |
-| /management/frame/wan22-fun-control-history/ | 0 / 0 | 재활성 / — | 확인 / 확인 |
 | /management/assistant/fun-control/ | 0 / 0 | 재활성 / 재활성 | — |
-| /management/frame/wan22-vace-history/ | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
-| /management/frame/wan-video-history/ | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
-| /management/frame/wan22-i2v-history/ | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
 | /management/frame/minimax-h3-video-history/ | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
 | /management/frame/minimax-h3-image-history/ | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
-| /management/frame/wan21-t2v-generator/ | 0 / 0 | — / — | — |
-| /management/frame/wan21-i2v-generator/ | 0 / 0 | — / — | — |
-| /management/assistant/vace/ | 0 / 0 | 재활성 / 재활성 | — |
-| /management/frame/wan22-animate2-history/ | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
 | /management/frame/hermes-agent/documents/ | 0 / 0 | — / — | — |
-| /management/frame/flux-image-history/ | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
 | /management/frame/audio-history/ | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
 | /management/assistant/heartmula/ | 0 / 0 | — / 재활성 | — |
 | /management/assistant/sound-effect/ | 0 / 0 | 재활성 / 재활성 | — |
@@ -1128,15 +1031,6 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | /management/assistant/translation/ | 0 / 0 | 재활성 / 재활성 | — |
 | /management/assistant/ | 0 / 0 | — / — | — |
 | /management/ | 0 / 0 | — / — | — |
-| /management/frame/flux-image-history/?service=flux-image | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
-| /management/frame/flux-image-history/?service=flux-character | 0 / 0 | — / 재활성 | 확인 / 확인 |
-| /management/frame/flux-image-history/?service=flux-mannequin | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
-| /management/frame/flux-image-history/?service=flux-billboard | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
-| /management/frame/flux-image-history/?service=flux-prop | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
-| /management/frame/flux-image-history/?service=flux-vegetation | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
-| /management/frame/flux-image-history/?service=flux-building | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
-| /management/frame/flux-image-history/?service=flux-seamless | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
-| /management/frame/flux-image-history/?service=flux-expression | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
 | /management/frame/minimax-h3-image-history/?form=building | 0 / 0 | 재활성 / — | 확인 / 확인 |
 | /management/frame/minimax-h3-image-history/?form=mannequin | 0 / 0 | 재활성 / — | 확인 / 확인 |
 | /management/frame/minimax-h3-image-history/?form=character | 0 / 0 | 재활성 / — | 확인 / 확인 |
@@ -1150,10 +1044,6 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | /management/frame/audio-history/?service=sfx-dasheng-audiogen | 0 / 0 | 재활성 / — | 확인 / 확인 |
 | /management/frame/audio-history/?service=music-heartmula | 0 / 0 | 재활성 / — | 확인 / 확인 |
 | /management/assistant/?panel=jobs | 0 / 0 | — / — | — |
-| /management/frame/wan-video-history/?service=wan22-i2v | 0 / 0 | 재활성 / — | 확인 / 확인 |
-| /management/frame/wan-video-history/?service=wan22-vace | 0 / 0 | 재활성 / — | 확인 / 확인 |
-| /management/frame/wan-video-history/?service=wan22-fun-control | 0 / 0 | 재활성 / — | 확인 / 확인 |
-| /management/frame/wan-video-history/?service=wan22-animate2 | 0 / 0 | 재활성 / — | 확인 / 확인 |
 
 ## 대화 이력 서비스 조회
 
@@ -1162,15 +1052,6 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | 서비스 | 기본 | 200% |
 |---|---|---|
 | dwpose | 9건 | 9건 |
-| flux-billboard | 0건 | 0건 |
-| flux-building | 2건 | 2건 |
-| flux-character | 10건 | 10건 |
-| flux-expression | 2건 | 2건 |
-| flux-image | 10건 | 10건 |
-| flux-mannequin | 1건 | 1건 |
-| flux-prop | 0건 | 0건 |
-| flux-seamless | 7건 | 7건 |
-| flux-vegetation | 0건 | 0건 |
 | kimodo | 10건 | 10건 |
 | minimax-h3-i2v | 7건 | 7건 |
 | minimax-h3-image | 10건 | 10건 |
@@ -1179,22 +1060,13 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | music-minimax | 1건 | 1건 |
 | prompt-translation | 10건 | 10건 |
 | sfx-dasheng-audiogen | 8건 | 8건 |
-| wan21-i2v | 10건 | 10건 |
-| wan21-t2v | 2건 | 2건 |
-| wan22-animate2 | 10건 | 10건 |
-| wan22-fun-control | 8건 | 8건 |
-| wan22-i2v | 4건 | 4건 |
-| wan22-vace | 10건 | 10건 |
 | writer-agent | 오류 | 오류 |
 | billboard-generator | 0건 | 0건 |
-| building-generator | 0건 | 0건 |
 | character-animation | 0건 | 0건 |
 | expression | 0건 | 0건 |
 | floor-tile | 0건 | 0건 |
 | mannequin-generator | 0건 | 0건 |
 | prop-generator | 0건 | 0건 |
-| qwen-21 | 0건 | 0건 |
-| qwen-21-circular | 0건 | 0건 |
 | seamless-tile | 0건 | 0건 |
 | vegetation-generator | 0건 | 0건 |
 
@@ -1256,10 +1128,6 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | minimax-h3-image-generator/generator-form | 0 / 0 | 확인 / 확인 |
 | minimax-h3-character-generator/generator-form | 0 / 0 | 확인 / 확인 |
 | minimax-h3-expression-generator/generator-form | 0 / 0 | 확인 / 확인 |
-| wan22-animate2-generator/generator-form | 0 / 0 | 확인 / 확인 |
-| wan22-fun-control-generator/video-form | 0 / 0 | 확인 / 확인 |
-| wan22-i2v-generator/generator-form | 0 / 0 | 확인 / 확인 |
-| wan22-vace-generator/generator-form | 0 / 0 | 확인 / 확인 |
 | prompt-translation/generator-form | 0 / 0 | 확인 / 확인 |
 | writer-agent/generator-form | 0 / 0 | 확인 / 확인 |
 | tools | 0 / 0 | — / — |
@@ -1279,8 +1147,6 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | 종료 경로 | HTTP |
 |---|---|
 | /management/frame/pose-transfer-generator/ | 410 Gone |
-| /management/frame/hy-motion-generator/ | 410 Gone |
-| /management/frame/momask-generator/ | 410 Gone |
 | /management/frame/character-animation/ | 410 Gone |
 | /management/frame/character-review/ | 410 Gone |
 | /management/frame/sprite-editor/ | 410 Gone |
@@ -1369,30 +1235,7 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | 게시 원본 ui-a3b61d8cded87c7f-battlefield-layout | /ui-a3b61d8cded87c7f/review/battlefield-preview.html | 200 | /management/frame/hermes-agent/ | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON |
 | 새 게시 ID ui-a3b61d8cded87c7f-battlefield-layout | /management?review=ui-a3b61d8cded87c7f-battlefield-layout | 200 | /management/frame/hermes-agent/ | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON |
 | 게시 원본 writer-agent | /writer-agent/ | 200 | /management/frame/writer-agent/ | 18px / 0px / BUTTON | 18px / 0px / BUTTON |
-| 게시 원본 expression-generator | /expression-generator/ | 200 | /management/assistant/qwen-archive/?service=expression | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
-| 네이티브 등록 billboard-generator | /management/frame/billboard-generator/ | 200 | /management/assistant/qwen-archive/?service=billboard-generator | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
-| 네이티브 등록 building-generator | /management/frame/building-generator/ | 200 | /management/assistant/qwen-archive/?service=billboard-generator | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
-| 네이티브 등록 character-generator | /management/frame/character-generator/ | 200 | /management/assistant/qwen-archive/?service=qwen-21 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
-| 네이티브 등록 expression-generator | /management/frame/expression-generator/ | 200 | /management/assistant/qwen-archive/?service=expression | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
-| 네이티브 등록 mannequin-generator | /management/frame/mannequin-generator/ | 200 | /management/assistant/qwen-archive/?service=mannequin-generator | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
 | 네이티브 등록 map-review | /management/frame/map-review/ | 200 | /management/assistant/field-map/ | 24px / 0px / A | 24px / 0px / A |
-| 네이티브 등록 prop-generator | /management/frame/prop-generator/ | 200 | /management/assistant/qwen-archive/?service=prop-generator | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
-| 네이티브 등록 qwen-21-circular-generator | /management/frame/qwen-21-circular-generator/ | 200 | /management/assistant/qwen-archive/?service=qwen-21-circular | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
-| 네이티브 등록 qwen-21-generator | /management/frame/qwen-21-generator/ | 200 | /management/assistant/qwen-archive/?service=qwen-21 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
-| 네이티브 등록 vegetation-generator | /management/frame/vegetation-generator/ | 200 | /management/assistant/qwen-archive/?service=vegetation-generator | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
-| 이전 FLUX 생성기 | /management/frame/flux-image-generator/ | 200 | /management/frame/flux-image-history/?service=flux-image | 18px / 0px / BODY | 18px / 0px / BODY |
-| 이전 FLUX 생성기 | /management/frame/flux-building-generator/ | 200 | /management/frame/flux-image-history/?service=flux-building | 18px / 0px / BODY | 18px / 0px / BODY |
-| 이전 FLUX 생성기 | /management/frame/flux-character-generator/ | 200 | /management/frame/flux-image-history/?service=flux-character | 18px / 0px / SELECT | 18px / 0px / SELECT |
-| 이전 FLUX 생성기 | /management/frame/flux-mannequin-generator/ | 200 | /management/frame/flux-image-history/?service=flux-mannequin | 18px / 0px / BODY | 18px / 0px / BODY |
-| 이전 FLUX 생성기 | /management/frame/flux-billboard-generator/ | 200 | /management/frame/flux-image-history/?service=flux-billboard | 18px / 0px / BODY | 18px / 0px / BODY |
-| 이전 FLUX 생성기 | /management/frame/flux-prop-generator/ | 200 | /management/frame/flux-image-history/?service=flux-prop | 18px / 0px / BODY | 18px / 0px / BODY |
-| 이전 FLUX 생성기 | /management/frame/flux-vegetation-generator/ | 200 | /management/frame/flux-image-history/?service=flux-vegetation | 18px / 0px / BODY | 18px / 0px / BODY |
-| 이전 FLUX 생성기 | /management/frame/flux-seamless-generator/ | 200 | /management/frame/flux-image-history/?service=flux-seamless | 18px / 0px / BODY | 18px / 0px / BODY |
-| 이전 FLUX 생성기 | /management/frame/flux-expression-generator/ | 200 | /management/frame/flux-image-history/?service=flux-expression | 18px / 0px / SELECT | 18px / 0px / SELECT |
-| 게이트웨이 호환 | /billboard-generator/ | 200 | /management/assistant/qwen-archive/?service=billboard-generator | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
-| 게이트웨이 호환 | /building-generator/ | 200 | /management/assistant/qwen-archive/?service=billboard-generator | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
-| 게이트웨이 호환 | /image-generation-21-circular/ | 200 | /management/assistant/qwen-archive/?service=qwen-21-circular | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
-| 게이트웨이 호환 | /image-generation-21/ | 200 | /management/assistant/qwen-archive/?service=qwen-21 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
 | 게이트웨이 호환 | /management/frame/animation-separation/ | 410 | /management/frame/animation-separation/ | 종료 | 종료 |
 | 게이트웨이 호환 | /management/frame/anny-attribute-renderer/ | 410 | /management/frame/anny-attribute-renderer/ | 종료 | 종료 |
 | 게이트웨이 호환 | /management/frame/anny-attributes/ | 410 | /management/frame/anny-attributes/ | 종료 | 종료 |
@@ -1405,9 +1248,6 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | 게이트웨이 호환 | /management/frame/outfit-transfer-generator/ | 410 | /management/frame/outfit-transfer-generator/ | 종료 | 종료 |
 | 게이트웨이 호환 | /management/frame/sprite-editor-v2/ | 410 | /management/frame/sprite-editor-v2/ | 종료 | 종료 |
 | 게이트웨이 호환 | /management/frame/static-review/ | 404 | /management/frame/static-review/ | HTTP 404 | HTTP 404 |
-| 게이트웨이 호환 | /management/frame/wan22-animate-generator/ | 410 | /management/frame/wan22-animate-generator/ | 종료 | 종료 |
-| 게이트웨이 호환 | /prop-generator/ | 200 | /management/assistant/qwen-archive/?service=prop-generator | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
-| 게이트웨이 호환 | /vegetation-generator/ | 200 | /management/assistant/qwen-archive/?service=vegetation-generator | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
 | agent-hub | /?tool=agent-hub&category=writer-agent | 200 | /management/frame/agent-hub/ | 18px / 638px / A | 18px / 1089px / A |
 | sfx-dasheng-audiogen | /?tool=sfx-dasheng-audiogen&category=sound-management | 200 | /management/frame/sfx-dasheng-audiogen/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
 | dwpose-generator | /?tool=dwpose-generator&category=animation-tool | 200 | /management/frame/dwpose-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
@@ -1424,10 +1264,6 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | minimax-h3-image-generator | /?tool=minimax-h3-image-generator&category=image-generation | 200 | /management/frame/minimax-h3-image-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
 | minimax-h3-character-generator | /?tool=minimax-h3-character-generator&category=image-generation | 200 | /management/frame/minimax-h3-character-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
 | minimax-h3-expression-generator | /?tool=minimax-h3-expression-generator&category=image-generation | 200 | /management/frame/minimax-h3-expression-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
-| wan22-animate2-generator | /?tool=wan22-animate2-generator&category=animation-tool | 200 | /management/frame/wan22-animate2-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
-| wan22-fun-control-generator | /?tool=wan22-fun-control-generator&category=animation-tool | 200 | /management/frame/wan22-fun-control-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
-| wan22-i2v-generator | /?tool=wan22-i2v-generator&category=animation-tool | 200 | /management/frame/wan22-i2v-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
-| wan22-vace-generator | /?tool=wan22-vace-generator&category=animation-tool | 200 | /management/frame/wan22-vace-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
 | map-review-reed-crossing | /?tool=map-review-reed-crossing&category=map-review | 200 | /management/assistant/field-map/?map=reed-crossing&townPage=1 | 24px / 0px / A | 24px / 0px / A |
 | map-review-reedhaven | /?tool=map-review-reedhaven&category=map-review | 200 | /management/assistant/town-map/?map=reedhaven&townPage=1 | 24px / 0px / A | 24px / 0px / A |
 | animation-21 | /?tool=animation-21&category=animation-tool | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.reed-crawler.attack | 24px / 0px / A | 24px / 0px / A |
@@ -1509,8 +1345,6 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | ui-a3b61d8cded87c7f-design-system | /management/frame/static-review/?review=ui-a3b61d8cded87c7f-design-system | 200 | /management/frame/hermes-agent/ | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON |
 | ui-a3b61d8cded87c7f-battlefield-layout | /management/frame/static-review/?review=ui-a3b61d8cded87c7f-battlefield-layout | 200 | /management/frame/hermes-agent/ | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON |
 | 이전 도구 ID pose-transfer-generator | /?tool=pose-transfer-generator | 410 | / | 종료 | 종료 |
-| 이전 도구 ID hy-motion-generator | /?tool=hy-motion-generator | 410 | / | 종료 | 종료 |
-| 이전 도구 ID momask-generator | /?tool=momask-generator | 404 | /management/ | HTTP 404 | HTTP 404 |
 | 이전 도구 ID character-animation | /?tool=character-animation | 404 | /management/ | HTTP 404 | HTTP 404 |
 | 이전 도구 ID character-review | /?tool=character-review | 410 | / | 종료 | 종료 |
 | 이전 도구 ID sprite-editor | /?tool=sprite-editor | 404 | /management/ | HTTP 404 | HTTP 404 |
@@ -1529,10 +1363,7 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | 이전 도구 ID operations-history | /?tool=operations-history | 200 | /management/frame/hermes-agent/?panel=jobs | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON |
 | 이전 도구 ID outfit-transfer-generator | /?tool=outfit-transfer-generator | 410 | / | 종료 | 종료 |
 | 이전 도구 ID sprite-editor-v2 | /?tool=sprite-editor-v2 | 404 | /management/ | HTTP 404 | HTTP 404 |
-| 이전 도구 ID wan22-animate-generator | /?tool=wan22-animate-generator | 410 | / | 종료 | 종료 |
 | 이전 서비스 루트 | /pose-transfer/ | 410 | /pose-transfer/ | 종료 | 종료 |
-| 이전 서비스 루트 | /hy-motion-generator/ | 410 | /hy-motion-generator/ | 종료 | 종료 |
-| 이전 서비스 루트 | /momask-generator/ | 410 | /momask-generator/ | 종료 | 종료 |
 | 이전 서비스 루트 | /character-animation/ | 410 | /character-animation/ | 종료 | 종료 |
 | 이전 서비스 루트 | /character-animation/sprite-editor/ | 410 | /character-animation/sprite-editor/ | 종료 | 종료 |
 | 이전 서비스 루트 | /image-generation/ | 410 | /image-generation/ | 종료 | 종료 |
@@ -1634,7 +1465,7 @@ Agent Hub는 200%에서 문서 폭이 화면보다 1192 CSS px 넓었다. 메시
 
 200%에서 도시맵·야외필드·전투필드 제목은 24 CSS px, 월드맵 제목은 18 CSS px였다. 앞의 세 화면에 공통 페이지 제목 토큰을 적용하고 네 화면을 다시 열었다. 기본 배율(1218 CSS px)과 200%(609 CSS px) 모두 첫 화면의 제목은 18 CSS px였고 문서 가로 넘침은 0px였다. 이 측정은 제목이 표시된 시점의 레이아웃을 대상으로 했다.
 
-빌보드·작가·생성기·이력 등을 포함한 독립 화면 32곳에서 200%로 제목을 측정했다. 공용 빌보드 에셋과 서비스가 지정되지 않은 Qwen 보관 이력 화면은 24 CSS px였고 나머지 30곳은 18 CSS px였다. 개별 페이지의 1.5rem 제목 선언을 공통 페이지 제목 토큰으로 바꿨다. 기본 배율과 200%에서 각 주소를 다시 열고 예상한 페이지 제목이 표시된 시점에 실측한 결과 32곳 모두 18 CSS px였고 문서 가로 넘침은 0px였다. 종료 안내가 표시되는 두 Wan 2.1 주소도 포함했다.
+빌보드·작가·생성기·이력 등을 포함한 독립 화면 32곳에서 200%로 제목을 측정했다. 개별 페이지의 1.5rem 제목 선언을 공통 페이지 제목 토큰으로 바꿨다. 기본 배율과 200%에서 각 주소를 다시 열고 예상한 페이지 제목이 표시된 시점에 실측한 결과 32곳 모두 18 CSS px였고 문서 가로 넘침은 0px였다.
 
 운영 대화의 도구 탐색에서 빌보드 에셋을 선택했다. 수정 전 대화 제목은 17.92 CSS px였고 패널 제목은 굵은 일반 텍스트였다. 대화 제목에 페이지 제목 서식을 적용하고 패널 영역의 접근 가능한 이름을 실제 2단계 제목에 연결했다. 기본 배율과 200%에서 대화 제목은 18px(줄 높이 22.5px), 패널 제목은 16px(줄 높이 20.8px)였고 문서 가로 넘침은 없었다. 두 배율 모두 닫기 버튼에서 Enter로 패널을 닫았다. 200%에서 작업 일정 직접 주소로 진입하면 해당 패널 제목에 초점이 놓였다.
 
@@ -1659,25 +1490,10 @@ Agent Hub는 200%에서 문서 폭이 화면보다 1192 CSS px 넓었다. 메시
 | 주소 | 첫 페이지 카드 수(기본/200%) | 카드 간격 | 검색과 페이지 이동 버튼 | 카드 펼침·복귀 | 다음·이전 페이지 왕복 |
 |---|---|---|---|---|---|
 | /management/frame/kimodo-history/ | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
-| /management/frame/wan22-fun-control-history/ | 8 / 8 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
-| /management/frame/wan22-vace-history/ | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
-| /management/frame/wan-video-history/ | 4 / 4 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
-| /management/frame/wan22-i2v-history/ | 4 / 4 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
 | /management/frame/minimax-h3-video-history/ | 7 / 7 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
 | /management/frame/minimax-h3-image-history/ | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
-| /management/frame/wan22-animate2-history/ | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
-| /management/frame/flux-image-history/ | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
 | /management/frame/audio-history/ | 8 / 8 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
 | /management/frame/dwpose-history/ | 9 / 9 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
-| /management/frame/flux-image-history/?service=flux-image | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
-| /management/frame/flux-image-history/?service=flux-character | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
-| /management/frame/flux-image-history/?service=flux-mannequin | 1 / 1 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
-| /management/frame/flux-image-history/?service=flux-billboard | 0 / 0 | 8px / 8px | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 | 해당 상태 없음 / 해당 상태 없음 |
-| /management/frame/flux-image-history/?service=flux-prop | 0 / 0 | 8px / 8px | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 | 해당 상태 없음 / 해당 상태 없음 |
-| /management/frame/flux-image-history/?service=flux-vegetation | 0 / 0 | 8px / 8px | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 | 해당 상태 없음 / 해당 상태 없음 |
-| /management/frame/flux-image-history/?service=flux-building | 2 / 2 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
-| /management/frame/flux-image-history/?service=flux-seamless | 7 / 7 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
-| /management/frame/flux-image-history/?service=flux-expression | 2 / 2 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
 | /management/frame/minimax-h3-image-history/?form=building | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
 | /management/frame/minimax-h3-image-history/?form=mannequin | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
 | /management/frame/minimax-h3-image-history/?form=character | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
@@ -1690,17 +1506,6 @@ Agent Hub는 200%에서 문서 폭이 화면보다 1192 CSS px 넓었다. 메시
 | /management/frame/minimax-h3-video-history/?service=minimax-h3-ref2va | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
 | /management/frame/audio-history/?service=sfx-dasheng-audiogen | 8 / 8 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
 | /management/frame/audio-history/?service=music-heartmula | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
-| /management/frame/wan-video-history/?service=wan22-i2v | 4 / 4 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
-| /management/frame/wan-video-history/?service=wan22-vace | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
-| /management/frame/wan-video-history/?service=wan22-fun-control | 8 / 8 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
-| /management/frame/wan-video-history/?service=wan22-animate2 | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
-| /management/assistant/qwen-archive/?service=expression | 0 / 0 | 8px / 8px | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 | 해당 상태 없음 / 해당 상태 없음 |
-| /management/assistant/qwen-archive/?service=billboard-generator | 0 / 0 | 8px / 8px | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 | 해당 상태 없음 / 해당 상태 없음 |
-| /management/assistant/qwen-archive/?service=qwen-21 | 0 / 0 | 8px / 8px | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 | 해당 상태 없음 / 해당 상태 없음 |
-| /management/assistant/qwen-archive/?service=mannequin-generator | 0 / 0 | 8px / 8px | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 | 해당 상태 없음 / 해당 상태 없음 |
-| /management/assistant/qwen-archive/?service=prop-generator | 0 / 0 | 8px / 8px | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 | 해당 상태 없음 / 해당 상태 없음 |
-| /management/assistant/qwen-archive/?service=qwen-21-circular | 0 / 0 | 8px / 8px | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 | 해당 상태 없음 / 해당 상태 없음 |
-| /management/assistant/qwen-archive/?service=vegetation-generator | 0 / 0 | 8px / 8px | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 | 해당 상태 없음 / 해당 상태 없음 |
 
 ## 대화 이력의 카드와 결과
 
@@ -1709,20 +1514,10 @@ Agent Hub는 200%에서 문서 폭이 화면보다 1192 CSS px 넓었다. 메시
 | 서비스 | 카드 수(기본/200%) | 첫 카드 미리보기 수 | 결과 열기 |
 |---|---|---|---|
 | billboard-generator | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
-| building-generator | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
 | character-animation | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
 | dwpose | 9 / 9 | 0 / 0 | 확인 / 확인 |
 | expression | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
 | floor-tile | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
-| flux-billboard | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
-| flux-building | 2 / 2 | 0 / 0 | 확인 / 확인 |
-| flux-character | 10 / 10 | 0 / 0 | 확인 / 확인 |
-| flux-expression | 2 / 2 | 0 / 0 | 확인 / 확인 |
-| flux-image | 10 / 10 | 0 / 0 | 확인 / 확인 |
-| flux-mannequin | 1 / 1 | 0 / 0 | 확인 / 확인 |
-| flux-prop | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
-| flux-seamless | 7 / 7 | 0 / 0 | 확인 / 확인 |
-| flux-vegetation | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
 | kimodo | 10 / 10 | 0 / 0 | 확인 / 확인 |
 | mannequin-generator | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
 | minimax-h3-i2v | 7 / 7 | 0 / 0 | 확인 / 확인 |
@@ -1732,17 +1527,9 @@ Agent Hub는 200%에서 문서 폭이 화면보다 1192 CSS px 넓었다. 메시
 | music-minimax | 1 / 1 | 0 / 0 | 확인 / 확인 |
 | prompt-translation | 10 / 10 | 0 / 0 | 해당 조작 없음 / 해당 조작 없음 |
 | prop-generator | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
-| qwen-21 | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
-| qwen-21-circular | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
 | seamless-tile | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
 | sfx-dasheng-audiogen | 8 / 8 | 0 / 0 | 확인 / 확인 |
 | vegetation-generator | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
-| wan21-i2v | 10 / 10 | 0 / 0 | 확인 / 확인 |
-| wan21-t2v | 2 / 2 | 0 / 0 | 확인 / 확인 |
-| wan22-animate2 | 10 / 10 | 0 / 0 | 확인 / 확인 |
-| wan22-fun-control | 8 / 8 | 0 / 0 | 확인 / 확인 |
-| wan22-i2v | 4 / 4 | 0 / 0 | 확인 / 확인 |
-| wan22-vace | 10 / 10 | 0 / 0 | 확인 / 확인 |
 | writer-agent | 조회 실패 / 조회 실패 | — / — | 조회 실패 / 조회 실패 |
 
 활성 대화 3개를 각각 선택해 확인했다. 두 배율 모두 저장 접수폼 링크·도구 실행 결과 링크·대기 편집 행의 노출 건수는 0이었다. 보관 목록의 첫 조회에서 두 배율 모두 30행이 표시됐다.
@@ -1778,15 +1565,8 @@ stonewarm와 소금여울(saltford)에서 빌보드 리소스 로드 실패가 �
 | HTTP | 실제 안내 | 해당 주소 |
 |---:|---|---|
 | 404 | 등록된 검수 화면을 찾을 수 없습니다. | `/management/frame/static-review/` |
-| 404 | 등록된 관리 도구를 찾을 수 없습니다. | `/?tool=character-animation` · `/?tool=floor-tile-generator` · `/?tool=image-generator` · `/?tool=mock-animate-validation` · `/?tool=mock-dwpose-validation` · `/?tool=mock-progress-validation` · `/?tool=momask-generator` · `/?tool=seamless-tile-generator` · `/?tool=sprite-editor` · `/?tool=sprite-editor-v2` · `/?tool=three-reference-generator` |
-| 410 | ANNY 속성 렌더러·모델·결과는 폐기되었습니다. | `/?tool=anny-attribute-renderer` · `/?tool=anny-attributes` · `/management/frame/anny-attribute-renderer/` · `/management/frame/anny-attributes/` |
-| 410 | ANNY 해부학 기준점 페이지와 기능은 폐기되었습니다. | `/?tool=anny-landmarks` · `/management/frame/anny-landmarks/` |
-| 410 | HY-Motion 생성기와 결과는 폐기되었습니다. Kimodo를 사용하세요. | `/?tool=hy-motion-generator` · `/hy-motion-generator/` · `/management/frame/hy-motion-generator/` |
-| 410 | MoMask has been retired. Use Kimodo.. | `/management/frame/momask-generator/` · `/momask-generator/` |
-| 410 | This animation generator has been retired. Use VNCCS pose transfer.. | `/character-animation/` · `/management/frame/character-animation/` |
 | 410 | This editor has been retired.. | `/character-animation/sprite-editor/` · `/management/frame/sprite-editor/` |
 | 410 | This generator has been retired.. | `/floor-tile-generator/` · `/image-generation-2511/` · `/image-generation/` · `/management/frame/floor-tile-generator/` · `/management/frame/image-generator/` · `/management/frame/seamless-tile-generator/` · `/management/frame/three-reference-generator/` · `/seamless-tile-generator/` |
-| 410 | Wan2.2 Animate 생성기·모델·결과는 폐기되었습니다. | `/?tool=wan22-animate-generator` · `/management/frame/wan22-animate-generator/` |
 | 410 | 모의 검수 기능은 폐기되었습니다. | `/management/frame/mock-animate-validation/` · `/management/frame/mock-dwpose-validation/` · `/management/frame/mock-progress-validation/` |
 | 410 | 복장 착용 생성기와 이력은 폐기되었습니다. | `/?tool=outfit-transfer-generator` · `/management/frame/outfit-transfer-generator/` · `/outfit-transfer/` |
 | 410 | 스프라이트 정규화 편집기 v2는 폐기되었습니다. | `/management/frame/sprite-editor-v2/` |
@@ -1800,8 +1580,6 @@ stonewarm와 소금여울(saltford)에서 빌보드 리소스 로드 실패가 �
 
 | 패널 서비스 | 기본 배율 | 200% |
 |---|---|---|
-| flux-character | 카드 10개 · 간격 9.6px · 첫 카드 미리보기 0개 · 다음 버튼이 목록 아래 | 해당 원본 이력을 조회 중입니다. 완료 후 다시 조회하세요. |
-| flux-building | 해당 원본 이력을 조회 중입니다. 완료 후 다시 조회하세요. | 카드 2개 · 간격 9.6px · 첫 카드 미리보기 0개 |
 | sfx-dasheng-audiogen | 카드 8개 · 간격 9.6px · 첫 카드 미리보기 0개 | 카드 8개 · 간격 9.6px · 첫 카드 미리보기 0개 |
 | minimax-h3-image | 카드 10개 · 간격 9.6px · 첫 카드 미리보기 0개 · 다음 버튼이 목록 아래 | 카드 10개 · 간격 9.6px · 첫 카드 미리보기 0개 · 다음 버튼이 목록 아래 |
 
@@ -1822,12 +1600,6 @@ stonewarm와 소금여울(saltford)에서 빌보드 리소스 로드 실패가 �
 | `dwpose` | 5 | 4 |
 | `minimax-h3-i2v` | 4 | 3 |
 | `minimax-h3-ref2va` | 7 | 3 |
-| `wan21-i2v` | 8 | 2 |
-| `wan21-t2v` | 2 | 0 |
-| `wan22-animate2` | 9 | 1 |
-| `wan22-fun-control` | 8 | 0 |
-| `wan22-i2v` | 3 | 1 |
-| `wan22-vace` | 9 | 1 |
 
 이미지 서비스 20개와 오디오 서비스 3개도 기본 배율과 200%에서 각각 첫 페이지를 조회했다. 이미지 이력이 있는 7개 서비스는 카드 42건 중 썸네일 로드 41건, MiniMax 이미지의 ‘결과 준비 중’ 1건이었다. 나머지 13개 서비스는 ‘조회된 이력이 없습니다.’를 표시했다. 썸네일을 제공하지 않는 이전 이미지 서비스에는 실제 기록이 없어 카드의 ‘결과 보기’ 안내는 실측하지 못했다.
 
@@ -1847,7 +1619,7 @@ MiniMax 음악 카드에는 WAV가 표시됐으나 ‘결과 보기’에서 상
 
 ### 이력 서비스의 현행·보관 표시
 
-MiniMax-Music3는 [워크플로우 클라이언트 명세](../management-clients.md)의 현행 음악 생성 서비스다. 이력 서비스 API는 `music-minimax`를 오디오·현행으로 반환했으나 회귀 검사에는 보관 서비스로 남아 있었다. 검사의 기대값을 현행 오디오로 갱신했다. 실제 대화의 도구 탐색에서 100%와 200% 모두 `music-minimax`와 `qwen-21 · 이전 이력`을 선택해 두 표시를 확인했다. 서비스 분류와 이력 페이지 계약 검사 2건이 통과했다.
+MiniMax-Music3는 [워크플로우 클라이언트 명세](../management-clients.md)의 현행 음악 생성 서비스다. 이력 서비스 API는 `music-minimax`를 오디오·현행으로 반환했으나 회귀 검사에는 보관 서비스로 남아 있었다. 검사의 기대값을 현행 오디오로 갱신했다. 서비스 분류와 이력 페이지 계약 검사 2건이 통과했다.
 
 ## 최종 등록부 대조
 
@@ -1886,7 +1658,6 @@ Antigravity ‘UI 검수 세션’은 589px의 실제 패널과 HTML 사례 캡�
 | 현행 게임 검수 문서의 메뉴와 직접 주소 | 4 | 메뉴와 직접 주소 각각에서 Shadow DOM 마운트 완료를 확인. 디자인 시스템은 제목과 기본 버튼, 전장 검수는 캔버스를 표시 |
 
 스프라이트 시트 편집기의 게시 메뉴에서 200% 확대 후 첫 Tab이 운영 대화 복귀 링크에 도달했다. 이번 순회에서 제목과 문서 너비를 측정한 주소도 내부 스크롤 영역, 오류 복구, 입력·저장 동작은 개별 화면의 검수 범위로 남는다.
-
 
 ### 게임 검수의 내부 콘텐츠와 스프라이트 검색
 
@@ -2016,11 +1787,11 @@ Qwen 이미지 레이어 분리의 완료 카드(`2026-12-13_15-09-17-f6da41fc`)
 
 **이미지·영상 결과.** MiniMax 이미지 9개 입력 경로는 한 이력 서비스를 공유한다. 각 경로에서 조회한 완료 카드의 결과 PNG와 펼친 이미지의 작업 ID·파일 경로가 같았다. 심리스 타일의 첫 결과 조회는 실패했으며 같은 주소로 다시 열어 결과 PNG와 비교 이미지를 확인했다. FL2VA·Ref2VA 각각에서 대표 프레임과 펼친 영상은 같은 작업·시도의 파일이었다. 각 서비스에서 카드 미리보기 요청을 차단한 뒤 ‘미리보기 실패 · 이력 새로고침’을 확인했고, 차단을 해제해 같은 카드의 완료 결과를 열었다.
 
-**Qwen 누락과 수정.** [결과 썸네일](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components-history-card.html#result-thumbnail)에 단일 이미지·영상·다중 레이어의 대표 결과와 실패 예시를 신설했다. 기존 Qwen 완료 카드에는 미리보기가 없었다. 공통 카드에서 완료된 시도의 첫 레이어를 표시하도록 변경했다. 사용자가 표시한 작업 `2026-12-13_15-09-17-f6da41fc`에서 두 배율 모두 썸네일과 상세의 첫 PNG 경로가 같았고 원본 너비는 384px였다. 썸네일만 실패시켜도 완료 상태와 펼치기가 유지됐고 다시 허용한 뒤 상세 이미지가 표시됐다. 워커는 여러 RGBA 레이어와 선택적 경계 병합본을 저장한다. 전체 레이어 합성 파일은 별도로 저장하지 않으므로 합성판 자체의 도입은 후속 제안이다.
+공통 카드에서 완료된 시도의 첫 레이어를 표시하도록 변경했다. 사용자가 표시한 작업 `2026-12-13_15-09-17-f6da41fc`에서 두 배율 모두 썸네일과 상세의 첫 PNG 경로가 같았고 원본 너비는 384px였다. 썸네일만 실패시켜도 완료 상태와 펼치기가 유지됐고 다시 허용한 뒤 상세 이미지가 표시됐다. 워커는 여러 RGBA 레이어와 선택적 경계 병합본을 저장한다. 전체 레이어 합성 파일은 별도로 저장하지 않으므로 합성판 자체의 도입은 후속 제안이다.
 
 우선순위는 목록 조회 실패의 원인·복구 안내와 완료 카드의 결과 식별을 먼저, 검색 표시와 가이드 사례 일치를 다음으로 두었다. 수정한 항목은 재검했으며, 표에서 공통 기준을 충족한 화면은 개별 페이지를 변경하지 않았다.
 
-재검에서 두 배율 모두 ↓로 첫 카드의 ‘대화에 추가’에서 ‘새 창에서 열기’로 이동했고 선택 테두리는 #55D6BE였다. 오류 문구와 다시 조회 버튼의 간격은 8px였다. 펼침 제목을 찾은 목적 화면은 배율별 26곳이었고 모두 Enter로 열고 닫은 뒤 초점을 유지했다. HTML 사례의 검색·분야 초기화, 다시 조회 후 검색 초점과 미리보기 실패 카드의 결과 펼침도 두 배율에서 확인했다. Antigravity는 589px의 Qwen 정상·실패 카드 모두에서 상태와 펼치기 버튼에 잘림이 없음을 확인했다. 해당 샘플의 첫 레이어는 흰 단색에 가까워 전체 합성 이미지만큼 작업 내용을 구별하기 어렵다.
+재검에서 두 배율 모두 ↓로 첫 카드의 ‘대화에 추가’에서 ‘새 창에서 열기’로 이동했고 선택 테두리는 #55D6BE였다. 오류 문구와 다시 조회 버튼의 간격은 8px였다. 펼침 제목을 찾은 목적 화면은 배율별 26곳이었고 모두 Enter로 열고 닫은 뒤 초점을 유지했다. HTML 사례의 검색·분야 초기화, 다시 조회 후 검색 초점과 미리보기 실패 카드의 결과 펼침도 두 배율에서 확인했다. 해당 샘플의 첫 레이어는 흰 단색에 가까워 전체 합성 이미지만큼 작업 내용을 구별하기 어렵다.
 
 ### 2026-12-13 · Qwen 레이어 분리 완료 카드 재검
 
@@ -2029,7 +1800,6 @@ Qwen 이미지 레이어 분리의 완료 카드(`2026-12-13_15-09-17-f6da41fc`)
 - **실제 화면** — `2026-12-13_15-09-17-f6da41fc`의 시도 `dc79145de25e46f29469e07a97157347`을 100%(1178 CSS px)와 200%(589 CSS px)에서 확인했다. 두 배율에서 완료 카드의 합성 썸네일이 표시됐다. 썸네일 요청만 차단해도 완료 상태와 실패 문구가 보였고 Enter로 상세를 열어 기존 384px 너비 원본 레이어 4장을 확인했다. 차단 해제 후 ‘이력 새로고침’으로 썸네일이 복구됐다.
 - **범위** — 저장된 완료 결과로 확인했으며 신규 GPU 추론은 실행하지 않았다. 실제 화면에서 확인한 실패 조건은 미리보기 요청 실패다. 원본 레이어 파일 누락과 다른 시도 기록은 별도 단위 테스트로 확인했다.
 - **시각 검수** — Antigravity ‘UI 검수 세션’에서 변경 전·후, 상세, 실패 캡처 8장을 대조했다. 이전 흰 직사각형에서 보이지 않던 전신 캐릭터를 두 배율의 카드에서 식별했고 완료 상태, 작업 ID, 펼치기에 겹침이나 잘림이 없었다. 남은 가독성 항목은 상세의 병합 PNG 저장 링크에서 ‘저장’이 두 줄로 갈리는 점, 기본 배율에서 상세가 갤러리 한 칸에 길게 쌓이는 점, 같은 배율에서 실패 문구가 작게 보이는 점이다.
-
 
 <a id="building-list-review"></a>
 ### 2026-12-13 · 건물 목록 재검
@@ -2041,7 +1811,6 @@ Qwen 이미지 레이어 분리의 완료 카드(`2026-12-13_15-09-17-f6da41fc`)
 1차 수정 당시 등록된 건물 39종에서 기본 배율(1178 CSS px) 본문 896px·3열, 200%(589 CSS px) 본문 약 550px·1열을 확인했다. 두 배율 모두 썸네일은 80×80px였고 Enter로 다른 건물을 선택했다. ‘서점’ 검색, 빈 결과, 초기화, 다음·이전 페이지 이동을 확인했다. 이번 판정 범위는 건물 목록이다.
 
 Antigravity ‘UI 검수 세션’은 두 배율에서 이름·ID 구분, 선택 테두리와 페이지 이동의 가독성을 확인했다. 첫 캡처에서 비어 보인 하단 썸네일은 실제 화면을 스크롤해 재검했다. 첫 페이지 10장 모두 두 배율에서 원본 너비 512px로 로드됐다.
-
 
 ### 2026-12-13 · 건물 등록 펼치기와 목록 사용성 재검
 
@@ -2075,7 +1844,6 @@ Antigravity ‘UI 검수 세션’은 두 배율에서 이름·ID 구분, 선택
 **스프라이트·빌보드·이펙트 공통 UI 재검** — 스프라이트 시트 편집기의 에셋 검색 결과 57건에서 카드 썸네일을 확인하고 다음 페이지에서 giant-idle-v1.png를 열었다. 200% 확대에서는 베이스라인 검색 결과 8건 중 default-walk-front-right-16frames-v1.png를 열었다. 빌보드 사용 맵은 접힌 상태에서 Enter로 열어 2개 맵의 경로·사용 횟수를 확인한 뒤 다시 접었다. 이펙트 좌표 검수에서도 원본 이미지를 Enter로 열어 시트 이미지를 확인하고 다시 접었다. 세 화면 모두 조회만 수행했다.
 
 **건물 카드 갤러리 배치** — 첫 조회에는 목록을 표시하고 카드의 상세 보기로 편집기를 연다. 검색 결과 수와 페이지 이동 다음에 카드가 이어지며, 썸네일·이름 아래에 ID와 복사·상세 보기 조작을 둔다. 실제 화면에서 690px은 2열, 200% 확대 시 589 CSS px은 1열, 1400px은 최대 본문 폭 896px에서 3열이었다. 카드 간격은 8px였고 다음 페이지에서 상세를 연 뒤 목록으로 복귀하면 같은 카드로 초점이 돌아왔다.
-
 
 ## 2026-12-13 도구 탐색 31개 목적 화면 재검
 
@@ -2124,7 +1892,7 @@ Antigravity ‘UI 검수 세션’은 두 배율에서 이름·ID 구분, 선택
 ### 수정 및 재검 우선순위
 
 1. **공통 목록으로 전환할 화면** — 관리 명령 검색과 서비스 등록 상태는 결과 카드를 자체 목록으로 그리고 이전·다음을 텍스트 버튼으로 제공한다. 모델 찾기도 별도 스크롤 목록이다. 기존 카드 갤러리와 페이지 이동 기준이 있으므로 화면 구현에서 적용한다. 명령의 영향·확인 사항, 서비스 제한, 선택 모델의 상세는 그대로 열 수 있어야 한다. Agent Hub는 세션 목록과 시간순 메시지까지 한꺼번에 카드로 바꾸기 전에 탐색 단위를 결정한다.
-2. **같은 UI에서 반복된 입력 높이** — MiniMax H3 이미지 계열 9개(건물·마네킨·빌보드·소품·식생·심리스·이미지·캐릭터·표정)에서 활성 ‘파일 선택’ 라벨이 기본 배율 44px, 200% 확대 시 40.59375 CSS px였다. 내부의 투명한 파일 입력 대신 실제 클릭 가능한 라벨 전체를 다시 측정했다. DWPose·Qwen·FL2VA·Ref2VA의 같은 동작은 두 배율 모두 44px였다. 공통 파일 선택 라벨의 최소 높이와 이미지 계열의 스타일 우선순위를 먼저 점검한다.
+2. **같은 UI에서 반복된 입력 높이** — MiniMax H3 이미지 계열 9개(건물·마네킨·빌보드·소품·식생·심리스·이미지·캐릭터·표정)에서 활성 ‘파일 선택’ 라벨이 기본 배율 44px, 200% 확대 시 40.59375 CSS px였다. 내부의 투명한 파일 입력 대신 실제 클릭 가능한 라벨 전체를 다시 측정했다. 공통 파일 선택 라벨의 최소 높이와 이미지 계열의 스타일 우선순위를 먼저 점검한다.
 3. **편집기 검색 및 슬라이더** — 빌보드·스프라이트·모델 검색 입력은 기본 배율에서 42px였다. 반딧불 무리의 ‘정지 프레임’은 range 입력 자체가 36px였다. 기존 숫자·검색 입력 높이 규칙과 중복되는 CSS를 확인한다. 슬라이더는 가이드에 예시가 있으나 트랙, 손잡이, 포인터 조작 영역 중 어느 부분을 측정하는지 명확히 할 여지가 있다.
 4. **환경과 조작 계약** — 헤르메스 문서 작업은 설정된 문서 폴더가 없거나 접근할 수 없다는 오류를 표시했다. 작업 공간 연결 후 실제 기록 선택과 결과 복귀를 재검한다. 전장 캔버스는 렌더링을 확인했고, 전체 전장 보기에서 지원하는 키보드 조작은 게임 검수 사양과 별도로 대조한다.
 
@@ -2134,7 +1902,7 @@ Antigravity ‘UI 검수 세션’은 두 배율에서 이름·ID 구분, 선택
 
 긴 ID는 카드 하단의 자체 영역에서 줄바꿈한다. 짧은 상세는 카드 안에 표시하고 편집이나 큰 결과는 목록 아래에서 확인한다. 명칭과 배치를 검토할 때 [GOV.UK Details](https://design-system.service.gov.uk/components/details/)의 설명형 조작 문구와 [Carbon Data table](https://carbondesignsystem.com/components/data-table/usage/)의 상세 정보 배치 기준을 참고했다.
 
-Antigravity ‘UI 검수 세션’에서 건물 ID 길이에 따라 복사 버튼의 가로 위치가 달라지는 점을 확인했다. 공통 카드에서 복사와 상세 버튼을 오른쪽에 정렬한 뒤 두 배율에서 건물·Qwen 조회 페이지의 모든 카드에 대해 두 버튼의 윗선 일치와 8px 간격을 다시 측정했다. MiniMax 건물 생성기에서는 카드 안의 ‘상세 보기’와 ‘상세 닫기’도 확인했다.
+Antigravity ‘UI 검수 세션’에서 건물 ID 길이에 따라 복사 버튼의 가로 위치가 달라지는 점을 확인했다. MiniMax 건물 생성기에서는 카드 안의 ‘상세 보기’와 ‘상세 닫기’도 확인했다.
 
 ### 도구 31개 공통 UI 개선 후 재검수
 
@@ -2146,7 +1914,6 @@ Antigravity ‘UI 검수 세션’에서 건물 ID 길이에 따라 복사 버�
 | 모델 다운로드·빌드 상태 | 모델과 백업 디렉터리에 공용 선택 갤러리를 적용했다. 모델 18개의 두 번째 페이지로 Enter를 눌러 이동하면 이전 버튼에 초점이 남는다. 해당 페이지에서 선택한 모델을 이름으로 검색해 결과가 1개로 좁혀진 뒤에도 선택이 유지됐다. |
 | Agent Hub 협업 메시지 | 세션별 묶기에서 세션 카드를 열어 메시지 4건을 확인했다. 개별 메시지 보기는 기존 시간순 목록을 사용한다. |
 | 빌보드 · 스프라이트 시트 · 발광 이펙트 | 검색 입력 2개와 상세의 정지 프레임 슬라이더 입력 상자가 각각 44 CSS px였다. 건물 상세, 빌보드 상세, 스프라이트 검색 결과 38건, 반딧불 무리 미리보기에 진입했다. |
-| MiniMax H3 이미지 계열 9개 | 200% 확대에서 활성 파일 선택 라벨 높이가 약 40.6px에서 모두 44px로 바뀌었다. 같은 조건의 DWPose·FL2VA·Ref2VA·Qwen 라벨도 44px였다. |
 | 생성 이력 | 번역·효과음·음악·모션·이미지·영상 생성 도구의 이력 화면에서 건수와 현재 범위를 확인했다. Ref2VA는 새 탭용 이력 경로에서 21건 중 1–10건을 확인했다. |
 | 지도·콘텐츠·게임 검수 | 도시맵·월드맵 확대, 콘텐츠 DB 조회 입력 열기, 게임 디자인 시스템 렌더링을 확인했다. 전체 전장 검수는 캔버스 1개가 렌더링됐고 첫 Tab이 본문에 머물렀다. 키보드로 전장을 조작할 수 있는지는 미검증이다. |
 | 헤르메스 문서 작업 | 작가 작업 이력에서 전체 이력 검색을 실행했다. 설정된 문서 폴더에 접근할 수 없어 오류 안내까지 확인했다. 성공 결과와 기록 선택은 작업 공간 연결 후 검수해야 한다. |

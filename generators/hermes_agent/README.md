@@ -1,6 +1,6 @@
 # Hermes 로컬 관리 에이전트
 
-> 2026-12-16 기준 새 대화와 이어쓰기는 공식 Hermes Desktop과 8770의 `ws_slime` 공유 대화에서 처리한다. [현재 사용법](../../docs/management-clients.md)과 [이전 기록 처리](../../docs/hermes-official-install-transition.md)를 참고한다. 아래 격리 작업과 과거 화면 검증 기록은 별도 관리 기능의 이력이다.
+> 2026-12-16 기준 새 대화와 이어쓰기는 공식 Hermes Desktop과 8770의 `ws_slime` 공유 대화에서 처리한다. [현재 사용법](../../docs/management-clients.md)과 [이전 기록 처리](../../docs/tools/hermes-official-install-transition.md)를 참고한다. 아래 격리 작업과 과거 화면 검증 기록은 별도 관리 기능의 이력이다.
 
 OpenAI 이미지 생성·편집을 명시적으로 요청하면서 호스트의 절대 PNG 경로를 지정하면, 헤르메스는 격리 환경에서 해당 경로가 보이지 않아도 `openai-image` 호스트 브리지의 `reference_path`에 원문 경로를 전달할 수 있다. 브리지는 현재 사용자 요청에 포함된 경로만 받아 일반 PNG인지, 심볼릭 링크가 없는지, 10 MiB 이하인지 확인하고 해당 작업의 `.tmp/test/hermes-agent/jobs/<작업 ID>/`에 해시 이름의 사본을 저장한 뒤 편집 입력으로 사용한다. 요청 기록에는 원본 경로와 사본 SHA-256이 남는다. 원본은 변경하지 않으며, 임의 경로 탐색이나 비이미지 파일 접근을 허용하지 않는다. 파일을 직접 여는 시점의 내용을 복사하므로 사용자가 지정한 시점 이후 원본이 바뀌었다면 복사된 해시를 기준으로 확인해야 한다. 실행 중인 작업은 기존 코드를 계속 사용하므로 새 작업자에 변경 코드가 반영된 후 사용한다.
 
@@ -62,7 +62,7 @@ Codex MCP에는 `preview_hermes_video_resume`, `submit_hermes_video_resume`, `re
 
 ## 구성과 준비
 
-공식 설치기를 사용하는 별도 Hermes 설치는 [공식 설치 전환 안내](../../docs/hermes-official-install-transition.md)를 따른다. `./scripts/workflow.sh setup --scope hermes-official --plan`으로 대상을 확인하고 `./scripts/workflow.sh setup --scope hermes-official`로 직접 설치할 수 있다. `./scripts/workflow.sh setup --scope hermes-official --update --plan`은 공식 Hermes의 업데이트·재시작 계획을 조회한다. 실제 공식 업데이트 적용과 SLIME 작업 보호는 아직 지원하지 않는다. 이 설치는 기존 SLIME 채팅 실행본과 연결되지 않으며 기존 설정·이력도 자동 이전하지 않는다.
+공식 설치기를 사용하는 별도 Hermes 설치는 [공식 설치 전환 안내](../../docs/tools/hermes-official-install-transition.md)를 따른다. `./scripts/workflow.sh setup --scope hermes-official --plan`으로 대상을 확인하고 `./scripts/workflow.sh setup --scope hermes-official`로 직접 설치할 수 있다. `./scripts/workflow.sh setup --scope hermes-official --update --plan`은 공식 Hermes의 업데이트·재시작 계획을 조회한다. 실제 공식 업데이트 적용과 SLIME 작업 보호는 아직 지원하지 않는다. 이 설치는 기존 SLIME 채팅 실행본과 연결되지 않으며 기존 설정·이력도 자동 이전하지 않는다.
 
 - **모델:** Qwen3.8-27B IQ4_XS. 모델 관리에서 다운로드하며 파일 SHA-256은 실행 직전에 다시 확인한다. 작가 AI도 같은 생성 모델을 사용한다. 고정 출처와 해시는 [모델 준비 구현](../../workflow/common/hermes_model_download.py)을 따른다.
 - **Hermes:** 공식 `v0.23.1`, Git 리비전 `3b421578588243f920886e6fe79a6faa87ea026e`. Git 제외 경로 `.local/hermes-agent-runtime/`에 준비한다. `prepared-local.json`, Git HEAD, 추적 파일 변경과 무시되지 않은 신규 파일을 실행 직전에 검사한다. 이 검사는 `.venv/`의 모든 패키지 파일 해시를 검증하는 기능은 아니다.

@@ -1,7 +1,7 @@
 # 공식 Hermes 설정·스킬 관리 구조와 전환 계획
 
 작성일: 2026-12-16<br>
-**초기 설계와 실험 기록**. 현재 적용 범위와 검증 상태는 [SLIME 대화 운영 방법](hermes-official-install-transition.md)을 기준으로 한다. 아래 별도 서버와 전체 세션 이관 계획은 이번 전환 범위에서 제외했다.
+**초기 설계와 실험 기록**. 현재 적용 범위와 검증 상태는 [SLIME 대화 운영 방법](tools/hermes-official-install-transition.md)을 기준으로 한다. 아래 별도 서버와 전체 세션 이관 계획은 이번 전환 범위에서 제외했다.
 
 ## 1. 목적과 기본 원칙
 
@@ -27,7 +27,7 @@ flowchart LR
 
 | 항목 | 현재 상태 |
 |---|---|
-| 공식 설치 | `setup --scope hermes-official`은 고정 커밋의 공식 설치기를 공식 기본 경로에 실행하도록 준비됐다. 기존 미완료·다른 버전 설치는 자동 변경하지 않는다. 실제 설치는 사용자가 수행한다. 상세와 실험 범위는 [공식 설치 전환 안내](hermes-official-install-transition.md)를 따른다. |
+| 공식 설치 | `setup --scope hermes-official`은 고정 커밋의 공식 설치기를 공식 기본 경로에 실행하도록 준비됐다. 기존 미완료·다른 버전 설치는 자동 변경하지 않는다. 실제 설치는 사용자가 수행한다. 상세와 실험 범위는 [공식 설치 전환 안내](tools/hermes-official-install-transition.md)를 따른다. |
 | 기존 실행 | 현재 SLIME 서비스는 기존 작업자·격리 경로를 사용한다. 공식 설치본으로 대화 라우팅하거나 게이트웨이 시작 시 자동 재시작하는 전환은 완료되지 않았다. |
 | 초기 설정 | [실험용 설정](../workflow/domains/hermes_agent/runtime_defaults/config.yaml)이 Git에 있다. 이 파일의 `/runtime/.venv/bin/python`과 `/control/...`은 이전 격리 실험용 경로이며 공식 기본 설치에 그대로 적용하지 않는다. |
 | 스킬 | [기존 스킬](../workflow/domains/hermes_agent/skills)과 `registry.json`은 현재 SLIME 작업자의 선택 규칙과 함께 사용된다. 디렉터리의 모든 파일이 공식 Hermes에서 동일하게 탐색·실행되는 것으로 가정하지 않는다. |
@@ -129,7 +129,7 @@ MCP는 우선 조회 기능부터 연결한다. 생성·저장·취소는 기존
 4. Hermes 버전 업데이트 검증 시점, 자동 업데이트 허용 여부 및 이전 버전 복귀 방법.
 5. 기존 세션을 공식 Hermes 세션과 연결하는 방법과 검증 전 유지할 기존 실행 경로.
 
-참고: [공식 설치 전환 안내](hermes-official-install-transition.md), [기존 계약 조사](hermes-migration-contract-inventory.md), [기존 독립 실행 실험 기록](hermes-independent-runtime-migration.md), [공식 스킬 문서](https://hermesagent.com/docs/user-guide/features/skills). 이전 독립 실행 문서는 실험·부분 구현의 근거이며 이 문서의 공식 설치 방향을 대체하지 않는다.
+참고: [공식 설치 전환 안내](tools/hermes-official-install-transition.md), [기존 계약 조사](hermes-migration-contract-inventory.md), [기존 독립 실행 실험 기록](tools/hermes-independent-runtime-migration.md), [공식 스킬 문서](https://hermesagent.com/docs/user-guide/features/skills). 이전 독립 실행 문서는 실험·부분 구현의 근거이며 이 문서의 공식 설치 방향을 대체하지 않는다.
 
 ## 8. 2026-12-16 스킬·MCP 호환성 확인
 

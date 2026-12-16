@@ -5,14 +5,14 @@ from workflow.common.static_review_registry import retired_design_review
 
 
 CATEGORY_LABEL_VALUES={'all':'전체','model-management':'모델 관리','map-review':'맵 검수','sound-management':'소리 관리','writer-agent':'텍스트 기반','image-generation':'이미지 생성','animation-tool':'애니메이션 도구','game-ui':'게임 UI'}
-ARCHIVED_IMAGE_PAGE_IDENTIFIERS=frozenset(('mannequin-generator','character-generator','qwen-21-generator','qwen-21-circular-generator','expression-generator','vegetation-generator','prop-generator','billboard-generator'))
+ARCHIVED_IMAGE_PAGE_IDENTIFIERS=frozenset(('mannequin-generator','character-generator','qwen-21-generator','qwen-21-circular-generator','expression-generator','vegetation-generator','prop-generator','billboard-generator','building-generator'))
 from workflow.domains.image.flux_profiles import ARCHIVED_FLUX_SERVICES
 ARCHIVED_IMAGE_PAGE_IDENTIFIERS |= {name+'-generator' for name in ARCHIVED_FLUX_SERVICES}
 LEGACY_SOUND_CATEGORY_NAMES=('music-generation','sound-effects')
 MANAGEMENT_FRAME_PATH_PREFIX='/management/frame/'
 MANAGEMENT_FRAME_IDENTIFIER_VALUES={}
 MINIMAX_IMAGE_PROFILES = {'character': '캐릭터', 'expression': '표정', 'prop': '소품', 'vegetation': '식생', 'billboard': '빌보드 가이드', 'seamless': '심리스 타일'}
-NATIVE_MANAGEMENT_APPLICATIONS=frozenset(('mannequin-generator','character-generator','model-management','qwen-image-layered-generator','dwpose-generator','wan22-animate2-generator','kimodo-generator','wan22-vace-generator','wan22-fun-control-generator','billboard-generator','effect-editor','asset-editor','building-editor','world-map','vegetation-generator','prop-generator','building-generator','sfx-dasheng-audiogen','music-heartmula','qwen-21-circular-generator','qwen-21-generator','expression-generator','map-review','writer-agent','sprite-sheet-editor'))
+NATIVE_MANAGEMENT_APPLICATIONS=frozenset(('mannequin-generator','character-generator','model-management','qwen-image-layered-generator','dwpose-generator','wan22-animate2-generator','kimodo-generator','wan22-vace-generator','wan22-fun-control-generator','billboard-generator','effect-editor','asset-editor','building-editor','world-map','vegetation-generator','prop-generator','sfx-dasheng-audiogen','music-heartmula','qwen-21-circular-generator','qwen-21-generator','expression-generator','map-review','writer-agent','sprite-sheet-editor'))
 NATIVE_MANAGEMENT_APPLICATIONS = NATIVE_MANAGEMENT_APPLICATIONS | {'prompt-translation'}
 NATIVE_MANAGEMENT_APPLICATIONS = NATIVE_MANAGEMENT_APPLICATIONS | {'hermes-agent', 'agent-hub'}
 NATIVE_MANAGEMENT_APPLICATIONS = NATIVE_MANAGEMENT_APPLICATIONS | {'wan22-i2v-generator','minimax-h3-i2v-generator'}
@@ -57,7 +57,6 @@ DEFAULT_PAGE_RECORDS=(
     {'id':'vegetation-generator','label':'Qwen 2.1 빌보드 자연물타입 생성기','path':'/vegetation-generator/','category':'image-generation','uiMode':'archive','description':'자연물 빌보드 기본 문구 · 레이아웃·외형 참조 · 전용 대기열·이력'},
     {'id':'billboard-generator','label':'Qwen2.1 빌보드 가이드참조 생성기','path':'/billboard-generator/','category':'image-generation','uiMode':'archive','description':'높은형·중간형·바닥형 점유 가이드 · 80% 채움 · 벽면 밀착·낮은 판형 · 빌보드 독립 대기열·이력'},
     {'id':'prop-generator','label':'Qwen 2.1 빌보드 소품타입 생성기','path':'/prop-generator/','category':'image-generation','uiMode':'archive','description':'소품 직교투영 기본 문구 · 레이아웃·자재 참조 · 전용 대기열·이력'},
-    {'id':'building-generator','label':'Qwen 2.1 건물 생성기','path':'/building-generator/','category':'image-generation','uiMode':'archive','description':'직교투영 기본 문구 · 레이아웃 이미지 선택 · 전용 대기열·이력'},
     {'id':'mannequin-generator','label':'Qwen 2.1 마네킨 생성기','path':'/mannequin-generator/','category':'image-generation','uiMode':'archive','description':'관절 신체·피부·기본복·얼굴 기준 후보 생성 · 마네킨 전용 이력'},
     {'id':'character-generator','label':'Qwen 2.1 캐릭터 이미지 생성기','path':'/character-generator/','category':'image-generation','uiMode':'archive','description':'공용 화풍 v1.5.0 원문 · 캐릭터 외관 예시 · Qwen 이력 공유'},
     {'id':'qwen-21-generator','label':'Qwen 2.1 이미지 생성기','path':'/image-generation-21/','category':'image-generation','uiMode':'archive','description':'공용 화풍 v1.5.0 기본 적용 · 투명 배경·참조 이미지 선택'},
@@ -78,7 +77,7 @@ def load_manager_page_records(source_file_path, current_animation_catalog=False)
     for current_page_record in [*page_record_values,*DEFAULT_PAGE_RECORDS]:
         if not isinstance(current_page_record,dict):
             raise ValueError('관리 메뉴 페이지 항목은 객체여야 합니다.')
-        if current_page_record.get('id') in ('mock-progress-validation','mock-dwpose-validation','mock-animate-validation','three-reference-generator','image-generator','floor-tile-generator','seamless-tile-generator','building-generator'):continue
+        if current_page_record.get('id') in ('mock-progress-validation','mock-dwpose-validation','mock-animate-validation','three-reference-generator','image-generator','floor-tile-generator','seamless-tile-generator'):continue
         current_invalid_fields = [current_field_name for current_field_name in ('id','label','path','category','description') if not isinstance(current_page_record.get(current_field_name),str)]
         if current_invalid_fields:
             raise ValueError('관리 메뉴 페이지 필드는 문자열이어야 합니다: '+', '.join(current_invalid_fields))

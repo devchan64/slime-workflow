@@ -4,9 +4,9 @@ from workflow.common.management_catalog import MINIMAX_IMAGE_PROFILES
 
 ROOT = Path(__file__).resolve().parents[2]
 GENERATOR_USAGE_PATHS = {
-    'story-editor': ROOT / 'docs/story-editor/README.md',
+    'story-editor': ROOT / 'docs/tools/story-editor/README.md',
     'asset-editor': ROOT / 'generators/asset-editor/README.md',
-    'sprite-sheet-editor': ROOT / 'docs/sprite-sheet-editor/README.md',
+    'sprite-sheet-editor': ROOT / 'docs/tools/sprite-sheet-editor/README.md',
     'wan22-animate2': ROOT / 'generators/wan_animate2/README.md',
     'wan22-vace': ROOT / 'generators/wan_vace/README.md',
     'minimax-h3-i2v': ROOT / 'generators/minimax_h3/README.md',

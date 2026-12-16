@@ -1,7 +1,5 @@
 # 도구 목록 · 생성기와 관리 기능
 
-2026-11-25 운영 대화의 `/management/assistant/tools` 응답 33개를 기준으로 정리한 목록이다. 등록 이름과 제안 이름을 구분하며 일부 제안 이름을 카탈로그에 적용했으며 나머지는 검토 대상으로 유지한다. 목록은 기준 시점의 스냅샷이고 동적 맵·UI 항목은 실행 환경에 따라 달라진다. 실제 진입 가능 여부와 생성 성공을 보증하지 않는다.
-
 ## 이름과 분류 기준
 
 - 생성기는 가능한 한 `모델 또는 서비스명 + 결과물 + 생성기`로 표기한다. 예: `Kimodo 모션 생성기`.
@@ -31,46 +29,38 @@
 | 문서·번역·협업 | 문서 작업, 프롬프트 번역, Agent Hub 메시지 |
 | 시스템 운영 | 모델 다운로드·빌드 상태, 관리 명령, 서비스 등록, 콘텐츠 DB 상태 |
 
-## 현재 탐색 목록
+## 기본 등록 도구
 
-Wan 2.1·2.2 영상 생성기와 전용 모델은 폐기했다. 이전 작업은 이력에서 조회한다.
+관리 메뉴의 기본 등록값을 기준으로 한다. 지도·게임 UI 등 게시 시 추가되는 화면은 [화면 목록](../ui/screen-inventory.md)을 참고한다. [편집·검수 및 운영 문서](../tools/README.md)와 [과거 실험 기록](../archive/experiments/README.md)은 따로 관리한다.
 
-2026-11-26 실행 중인 8770의 도구 목록은 31개다. 아래 Wan 2.1 I2V·T2V 두 항목은 현재 도구 목록에 없으며, GET 호환 경로의 화면은 실험 종료 안내와 기존 이력 조회를 제공한다. 새 생성 입력은 제공하지 않는다. 정적 검수 경로는 실행 중인 버전을 기록하며, HTTP 응답만으로 화면 사용성이나 기능 지원을 판정하지 않는다.
-
-| 현재 이름 | 제안 이름 | 역할 | ID | 현재 경로 |
-| --- | --- | --- | --- | --- |
-| Dasheng-AudioGen 효과음 생성기 | Dasheng-AudioGen 효과음 생성기 | 생성기 | `sfx-dasheng-audiogen` | `/management/frame/sfx-dasheng-audiogen/` |
-| DWPose 이미지 추출 | DWPose 포즈 추출 | 포즈 추출 | `dwpose-generator` | `/management/frame/dwpose-generator/` |
-| FLUX 3 건물 생성기 | FLUX 3 건물 생성기 | 폐기 | `flux-building-generator` | `/management/frame/flux-image-history/?service=flux-building` |
-| FLUX 3 마네킨 생성기 · 폐기 | 기존 이력 조회 · MiniMax 대체 | 폐기 | `flux-mannequin-generator` | `/management/frame/flux-image-history/?service=flux-mannequin` |
-| FLUX 3 빌보드 가이드 생성기 | FLUX 3 빌보드 가이드 생성기 | 폐기 | `flux-billboard-generator` | `/management/frame/flux-image-history/?service=flux-billboard` |
-| FLUX 3 소품 생성기 | FLUX 3 소품 생성기 | 폐기 | `flux-prop-generator` | `/management/frame/flux-image-history/?service=flux-prop` |
-| FLUX 3 식생 생성기 | FLUX 3 식생 생성기 | 폐기 | `flux-vegetation-generator` | `/management/frame/flux-image-history/?service=flux-vegetation` |
-| FLUX 3 심리스 타일 생성기 | FLUX 3 심리스 타일 생성기 | 폐기 | `flux-seamless-generator` | `/management/frame/flux-image-history/?service=flux-seamless` |
-| FLUX 3 일반 이미지 생성기 | FLUX 3 일반 이미지 생성기 | 폐기 | `flux-image-generator` | `/management/frame/flux-image-history/?service=flux-image` |
-| FLUX 3 캐릭터 생성기 | FLUX 3 캐릭터 생성기 | 폐기 | `flux-character-generator` | `/management/frame/flux-image-history/?service=flux-character` |
-| FLUX 3 표정 생성기 | FLUX 3 표정 생성기 | 폐기 | `flux-expression-generator` | `/management/frame/flux-image-history/?service=flux-expression` |
-| HeartMuLa 3B 음악 생성기 | HeartMuLa 3B 음악 생성기 | 생성기 | `music-heartmula` | `/management/frame/music-heartmula/` |
-| Kimodo 모션 생성기 | Kimodo 모션 생성기 | 생성기 | `kimodo-generator` | `/management/frame/kimodo-generator/` |
-| MiniMax H3 I2V 영상 생성기 | MiniMax H3 I2V 영상 생성기 | 생성기 | `minimax-h3-i2v-generator` | `/management/frame/minimax-h3-i2v-generator/` |
-| MiniMax H3 이미지 생성기 | MiniMax H3 이미지 생성기 | 생성기 | `minimax-h3-image-generator` | `/management/frame/minimax-h3-image-generator/` |
-| Wan 2.1 I2V 영상 생성기 | Wan 2.1 I2V 영상 생성기 | 생성기 | `wan21-i2v-generator` | `/management/frame/wan21-i2v-generator/` |
-| Wan 2.1 T2V 영상 생성기 | Wan 2.1 T2V 영상 생성기 | 생성기 | `wan21-t2v-generator` | `/management/frame/wan21-t2v-generator/` |
-| Wan Animate-2 캐릭터 동작 전사 | Wan Animate-2 동작 전사 생성기 | 생성기 | `wan22-animate2-generator` | `/management/frame/wan22-animate2-generator/` |
-| Wan Fun Control 영상 생성기 | Wan Fun Control 영상 생성기 | 생성기 | `wan22-fun-control-generator` | `/management/frame/wan22-fun-control-generator/` |
-| Wan2.2 I2V 영상 생성기 | Wan2.2 I2V 영상 생성기 | 생성기 | `wan22-i2v-generator` | `/management/frame/wan22-i2v-generator/` |
-| Wan2.2 VACE-Fun 영상 생성기 | Wan2.2 VACE-Fun 영상 생성기 | 생성기 | `wan22-vace-generator` | `/management/frame/wan22-vace-generator/` |
-| MiniMax H3 Ref2VA 영상 편집기 | MiniMax H3 영상 편집 | 생성기 | `minimax-h3-ref2va-generator` | `/management/frame/minimax-h3-ref2va-generator/` |
-| 건물 에셋 관리 | 건물 에셋 관리 | 관리 | `building-editor` | `/management/frame/building-editor/` |
-| 공용 빌보드 에셋 관리 | 공용 빌보드 에셋 관리 | 관리 | `asset-editor` | `/management/frame/asset-editor/` |
-| 맵 통합 검수 | 맵 통합 검수 | 검수 | `map-review-iseulon` | `/management/frame/map-review/?map=iseulon&townPage=1` |
-| 모델 다운로드·빌드 상태 | 모델 관리 | 관리 | `model-management` | `/management/frame/model-management/` |
-| 발광 이펙트 좌표 검수 | 발광 이펙트 좌표 검수 | 검수 | `effect-editor` | `/management/frame/effect-editor/` |
-| 스프라이트 시트 편집기 | 스프라이트 시트 편집기 | 편집 | `sprite-sheet-editor` | `/management/frame/sprite-sheet-editor/` |
-| 월드맵 검수 | 월드맵 검수 | 검수 | `world-map` | `/management/frame/world-map/` |
-| 헤르메스 문서 작업 | 헤르메스 문서 작업 | 헤르메스 | `hermes-agent` | `/management/frame/hermes-agent/documents/` |
-| 전투 레이아웃 · 전체 전장 | 전투 레이아웃 · 전체 전장 | 검수 | `ui-62838d08dcbc31e6-battlefield-layout` | `/ui-62838d08dcbc31e6/review/battlefield-preview.html` |
-| 프롬프트 번역 | 프롬프트 번역 | 번역 | `prompt-translation` | `/management/frame/prompt-translation/` |
+| 이름 | ID | 경로 |
+| --- | --- | --- |
+| Agent Hub 협업 메시지 | `agent-hub` | `/management/frame/agent-hub/` |
+| DWPose 이미지 추출 | `dwpose-generator` | `/management/frame/dwpose-generator/` |
+| Dasheng-AudioGen 효과음 생성기 | `sfx-dasheng-audiogen` | `/management/frame/sfx-dasheng-audiogen/` |
+| HeartMuLa 3B 음악 생성기 | `music-heartmula` | `/management/frame/music-heartmula/` |
+| Kimodo 모션 생성기 | `kimodo-generator` | `/management/frame/kimodo-generator/` |
+| MiniMax H3 FL2VA 영상 생성기 | `minimax-h3-i2v-generator` | `/management/frame/minimax-h3-i2v-generator/` |
+| MiniMax H3 Ref2VA 영상 편집기 | `minimax-h3-ref2va-generator` | `/management/frame/minimax-h3-ref2va-generator/` |
+| MiniMax H3 건물 생성기 | `minimax-h3-building-generator` | `/management/frame/minimax-h3-building-generator/` |
+| MiniMax H3 마네킨 생성기 | `minimax-h3-mannequin-generator` | `/management/frame/minimax-h3-mannequin-generator/` |
+| MiniMax H3 빌보드 가이드 생성기 | `minimax-h3-billboard-generator` | `/management/frame/minimax-h3-billboard-generator/` |
+| MiniMax H3 소품 생성기 | `minimax-h3-prop-generator` | `/management/frame/minimax-h3-prop-generator/` |
+| MiniMax H3 식생 생성기 | `minimax-h3-vegetation-generator` | `/management/frame/minimax-h3-vegetation-generator/` |
+| MiniMax H3 심리스 타일 생성기 | `minimax-h3-seamless-generator` | `/management/frame/minimax-h3-seamless-generator/` |
+| MiniMax H3 이미지 생성기 | `minimax-h3-image-generator` | `/management/frame/minimax-h3-image-generator/` |
+| MiniMax H3 캐릭터 생성기 | `minimax-h3-character-generator` | `/management/frame/minimax-h3-character-generator/` |
+| MiniMax H3 표정 생성기 | `minimax-h3-expression-generator` | `/management/frame/minimax-h3-expression-generator/` |
+| Qwen 이미지 레이어 분리 | `qwen-image-layered-generator` | `/management/frame/qwen-image-layered-generator/` |
+| 건물 에셋 관리 | `building-editor` | `/management/frame/building-editor/` |
+| 공용 빌보드 에셋 관리 | `asset-editor` | `/management/frame/asset-editor/` |
+| 메인스토리 편집기 | `story-editor` | `/management/frame/story-editor/` |
+| 모델 다운로드·빌드 상태 | `model-management` | `/management/frame/model-management/` |
+| 발광 이펙트 좌표 검수 | `effect-editor` | `/management/frame/effect-editor/` |
+| 스프라이트 시트 편집기 | `sprite-sheet-editor` | `/management/frame/sprite-sheet-editor/` |
+| 월드맵 검수 | `world-map` | `/management/frame/world-map/` |
+| 프롬프트 번역 | `prompt-translation` | `/management/frame/prompt-translation/` |
+| 헤르메스 | `hermes-agent` | `/management/frame/hermes-agent/` |
 
 ## 별도 확인된 미등록 기능
 

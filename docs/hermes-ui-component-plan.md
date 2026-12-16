@@ -1,6 +1,6 @@
 # 헤르메스 대화 UI 공통 컴포넌트 도입 계획
 
-> 이전 SLIME 대화 화면의 설계 이력이다. 일부 참조 파일은 폐기했다. 현재 운영 방식은 [공식 Hermes 전환 안내](hermes-official-install-transition.md)를 따른다.
+> 이전 SLIME 대화 화면의 설계 이력이다. 일부 참조 파일은 폐기했다. 현재 운영 방식은 [공식 Hermes 전환 안내](tools/hermes-official-install-transition.md)를 따른다.
 
 2026-11-21 작성. 도구 검색에서 생성기를 고른 사용자와 작업 결과에서 후속 생성기를 고른 사용자가 같은 폼에서 편집을 시작하도록 한다. 이번 계획의 대상은 헤르메스 대화 GUI다. 실행·결과 연결 정책이 충돌하면 [워크플로우 설계](hermes-generator-workflow-design.md)를 우선한다.
 
