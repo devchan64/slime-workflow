@@ -133,18 +133,12 @@ class OfflineAudioCheckTests(unittest.TestCase):
         self.assertEqual(result['components'][0]['local_comparison_snapshot_id'], 'b'*32)
 
     def test_matching_snapshot_without_a_required_file_is_not_success(self):
-        item = {'path': 'weights', 'status': 'verified'}
-        comparison = {'snapshot_id': 'a'*32, 'complete': True, 'files': [item]}
-        snapshot = {**comparison, 'local_comparison': comparison}
-        with patch.dict('workflow.common.model_offline_audio_check.COMPONENTS', {'test': ('model',)}), \
-             patch.dict('workflow.common.model_offline_audio_check.REQUIRED', {'test': {'model': ('config.json',)}}), \
-             patch('workflow.common.model_offline_audio_check.verify_snapshot_manifest', return_value=snapshot):
-            result = check_restored_audio('test')
-        self.assertFalse(result['matches'])
-        self.assertEqual(result['components'][0]['missing_required'], ['config.json'])
+        self.check_missing_config({'path': 'weights', 'status': 'verified'})
 
     def test_matching_empty_required_file_is_not_success(self):
-        item = {'path': 'config.json', 'status': 'verified', 'source': {'size': 0}}
+        self.check_missing_config({'path': 'config.json', 'status': 'verified', 'source': {'size': 0}})
+
+    def check_missing_config(self, item):
         comparison = {'snapshot_id': 'a'*32, 'complete': True, 'files': [item]}
         snapshot = {**comparison, 'local_comparison': comparison}
         with patch.dict('workflow.common.model_offline_audio_check.COMPONENTS', {'test': ('model',)}), \

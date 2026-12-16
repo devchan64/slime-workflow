@@ -101,38 +101,12 @@ class SpriteNewTransactionTests(TestCase):
                 self.assertEqual(len(yaml.safe_load((current_frontend / 'sprite-assets.lock.yaml').read_text())['files']), 6)
 
     def test_registration_rolls_back_all_files_when_registry_write_fails(self):
-        import base64
-        from io import BytesIO
-        from PIL import Image
-        from workflow.common.management_gateway import execute_management_command
-        from workflow.domains.character_animation import sprite_sheet_editor
-        with TemporaryDirectory() as current_directory:
-            current_root = Path(current_directory)
-            current_assets = current_root / 'slime-assets'; current_assets.mkdir()
-            current_frontend = current_root / 'slime-frontend'; current_frontend.mkdir()
-            current_registry = current_assets / 'registration-fixture.yaml'
-            current_lock = current_frontend / 'sprite-assets.lock.yaml'
-            current_registry.write_text('schema_version: 1\nassets: []\n')
-            current_lock.write_text('schema_version: 1\nrepository: slime-assets\nfiles: []\n')
-            current_registry_before = current_registry.read_bytes(); current_lock_before = current_lock.read_bytes()
-            current_buffer = BytesIO(); Image.new('RGBA', (8, 1), 'red').save(current_buffer, format='PNG')
-            current_request = {'monster': 'slime', 'action': 'attack', 'version': 'v8', 'source': 'community', 'rightsConfirmed': True,
-                'payload': {'image': base64.b64encode(current_buffer.getvalue()).decode(), 'columns': 4,
-                    'frames': [{'x': index, 'y': 0, 'width': 1, 'height': 1, 'anchorX': 0, 'anchorY': 0} for index in range(8)]}}
-            current_replace = os.replace
-            def fail_registry_replacement(current_source_path, current_target_path):
-                if Path(current_target_path) == current_registry:
-                    raise OSError('injected registry failure')
-                return current_replace(current_source_path, current_target_path)
-            with patch.dict(os.environ, {'SLIME_ASSETS_ROOT': str(current_assets)}), patch.object(sprite_sheet_editor, 'SPRITE_SHEET_JOB_ROOT', current_root / 'jobs'), patch('os.replace', side_effect=fail_registry_replacement):
-                with self.assertRaises(OSError):
-                    execute_management_command('character-animation', 'sheet-register', current_request)
-            self.assertEqual(current_registry.read_bytes(), current_registry_before)
-            self.assertEqual(current_lock.read_bytes(), current_lock_before)
-            self.assertFalse((current_assets / 'assets/sprites/monsters/registered/slime/attack-v8/sheet.png').exists())
-            self.assertFalse((current_assets / '.local/content-ledger/sprite-update-pending.json').exists())
+        self.check_registration_rollback('registry')
 
     def test_registration_rolls_back_all_files_when_lock_write_fails(self):
+        self.check_registration_rollback('lock')
+
+    def check_registration_rollback(self, target):
         import base64
         from io import BytesIO
         from PIL import Image
@@ -151,13 +125,14 @@ class SpriteNewTransactionTests(TestCase):
             current_request = {'monster': 'slime', 'action': 'attack', 'version': 'v8', 'source': 'community', 'rightsConfirmed': True,
                 'payload': {'image': base64.b64encode(current_buffer.getvalue()).decode(), 'columns': 4,
                     'frames': [{'x': index, 'y': 0, 'width': 1, 'height': 1, 'anchorX': 0, 'anchorY': 0} for index in range(8)]}}
+            failure_path = {'registry': current_registry, 'lock': current_lock}[target]
             current_replace = os.replace
-            def fail_registry_replacement(current_source_path, current_target_path):
-                if Path(current_target_path) == current_lock:
-                    raise OSError('injected lock failure')
+            def fail_replacement(current_source_path, current_target_path):
+                if Path(current_target_path) == failure_path:
+                    raise OSError(f'injected {target} failure')
                 return current_replace(current_source_path, current_target_path)
-            with patch.dict(os.environ, {'SLIME_ASSETS_ROOT': str(current_assets)}), patch.object(sprite_sheet_editor, 'SPRITE_SHEET_JOB_ROOT', current_root / 'jobs'), patch('os.replace', side_effect=fail_registry_replacement):
-                with self.assertRaises(OSError):
+            with patch.dict(os.environ, {'SLIME_ASSETS_ROOT': str(current_assets)}), patch.object(sprite_sheet_editor, 'SPRITE_SHEET_JOB_ROOT', current_root / 'jobs'), patch('os.replace', side_effect=fail_replacement):
+                with self.assertRaisesRegex(OSError, f'injected {target} failure'):
                     execute_management_command('character-animation', 'sheet-register', current_request)
             self.assertEqual(current_registry.read_bytes(), current_registry_before)
             self.assertEqual(current_lock.read_bytes(), current_lock_before)

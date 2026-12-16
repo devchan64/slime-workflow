@@ -51,33 +51,41 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
         result = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    @classmethod
+    def review_output(cls):
+        if not hasattr(cls, '_review_output'):
+            directory = TemporaryDirectory(dir=WORKFLOW_ROOT / '.tmp')
+            cls.addClassCleanup(directory.cleanup)
+            cls._review_output = build_block_map_review(Path(directory.name))
+            cls.addClassCleanup(delattr, cls, '_review_output')
+        return cls._review_output
+
     def test_guild_sprite_uses_asset_repository_original(self):
-        with TemporaryDirectory(dir=WORKFLOW_ROOT / '.tmp') as current_temporary_directory:
-            current_output_directory = build_block_map_review(Path(current_temporary_directory))
-            self.assertFalse((current_output_directory / 'block-building-tiles.json').exists())
-            exported_texture_records = json.loads((current_output_directory / 'block-textures.json').read_text())
-            guild_record = next(item for item in load_registered_map_review('stonewarm')['buildings'] if item['id'] == 'stonewarm-guild')
-            guild_texture_identifier = guild_record['sprite']['textureKey']
-            guild_texture_record = exported_texture_records[guild_texture_identifier]
-            self.assertEqual(guild_texture_record['repository'], 'slime-assets')
-            _, current_registered_tiles = load_registered_tiles()
-            current_original_record = current_registered_tiles[guild_texture_record['source']]
-            self.assertEqual(guild_texture_record['version'], current_original_record['version'])
-            self.assertEqual(guild_texture_record['source'], f'assets/buildings/{guild_texture_identifier}.png')
-            self.assertEqual(guild_texture_record['sha256'], current_original_record['sha256'])
-            # 게시된 결계 사본과 공용 렌더러가 실제 manifest의 해시와 일치해야 한다.
-            current_safe_records=json.loads((current_output_directory/'field-safe-visuals.json').read_text())
-            self.assertTrue({'tower','aura'} <= set(current_safe_records))
-            for current_safe_record in current_safe_records.values():
-                current_image_path=current_output_directory/current_safe_record['image'].split('?')[0]
-                self.assertEqual(hashlib.sha256(current_image_path.read_bytes()).hexdigest(),current_safe_record['provenance']['sha256'])
-            import yaml
-            current_vendor_manifest=yaml.safe_load((WORKFLOW_ROOT/'gui/ui/map/vendor/field-renderer/manifest.yaml').read_text())
-            current_library_directory=current_output_directory/'vendor/field-renderer'/current_vendor_manifest['version']
-            current_library_manifest=yaml.safe_load((current_library_directory/'manifest.yaml').read_text())
-            for current_file_name,current_file_hash in current_library_manifest['files'].items():
-                self.assertEqual(hashlib.sha256((current_library_directory/current_file_name).read_bytes()).hexdigest(),current_file_hash)
-            self.assertTrue((current_output_directory/'field-map-view.js').is_file())
+        current_output_directory = self.review_output()
+        self.assertFalse((current_output_directory / 'block-building-tiles.json').exists())
+        exported_texture_records = json.loads((current_output_directory / 'block-textures.json').read_text())
+        guild_record = next(item for item in load_registered_map_review('stonewarm')['buildings'] if item['id'] == 'stonewarm-guild')
+        guild_texture_identifier = guild_record['sprite']['textureKey']
+        guild_texture_record = exported_texture_records[guild_texture_identifier]
+        self.assertEqual(guild_texture_record['repository'], 'slime-assets')
+        _, current_registered_tiles = load_registered_tiles()
+        current_original_record = current_registered_tiles[guild_texture_record['source']]
+        self.assertEqual(guild_texture_record['version'], current_original_record['version'])
+        self.assertEqual(guild_texture_record['source'], f'assets/buildings/{guild_texture_identifier}.png')
+        self.assertEqual(guild_texture_record['sha256'], current_original_record['sha256'])
+        # 게시된 결계 사본과 공용 렌더러가 실제 manifest의 해시와 일치해야 한다.
+        current_safe_records=json.loads((current_output_directory/'field-safe-visuals.json').read_text())
+        self.assertTrue({'tower','aura'} <= set(current_safe_records))
+        for current_safe_record in current_safe_records.values():
+            current_image_path=current_output_directory/current_safe_record['image'].split('?')[0]
+            self.assertEqual(hashlib.sha256(current_image_path.read_bytes()).hexdigest(),current_safe_record['provenance']['sha256'])
+        import yaml
+        current_vendor_manifest=yaml.safe_load((WORKFLOW_ROOT/'gui/ui/map/vendor/field-renderer/manifest.yaml').read_text())
+        current_library_directory=current_output_directory/'vendor/field-renderer'/current_vendor_manifest['version']
+        current_library_manifest=yaml.safe_load((current_library_directory/'manifest.yaml').read_text())
+        for current_file_name,current_file_hash in current_library_manifest['files'].items():
+            self.assertEqual(hashlib.sha256((current_library_directory/current_file_name).read_bytes()).hexdigest(),current_file_hash)
+        self.assertTrue((current_output_directory/'field-map-view.js').is_file())
 
     def test_all_town_reviews_use_the_game_export_as_the_only_layout_snapshot(self):
         self.assertFalse((WORKFLOW_ROOT / 'assets' / 'world').exists())
@@ -106,28 +114,19 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
             from workflow.build_map_review import build_map_review
             build_map_review(map_path='old-map.yaml')
 
-    def test_block_map_review_uses_the_shared_eighty_pixel_block_height(self):
-        block_review_builder = (WORKFLOW_ROOT / 'workflow/build_block_map_review.py').read_text(encoding='utf-8')
-        block_map_script = (WORKFLOW_ROOT / 'gui/ui/map/block-map-review.js').read_text(encoding='utf-8')
+    def run_map_probe(self, case, payload=''):
+        probe = Path(__file__).with_name('map_review_probe.mjs')
+        result = subprocess.run(['node', str(probe), case], input=payload, capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
-        self.assertIn("'BUILDING_RENDER_BLOCK_HEIGHT'", block_review_builder)
-        self.assertIn("'block-render-profile.json'", block_review_builder)
-        self.assertIn("fetchMapReviewRecord('block-render-profile.json')", block_map_script)
-        self.assertIn('const TOWN_BLOCK_HEIGHT=blockRenderProfile.blockHeight', block_map_script)
+    def test_block_map_review_uses_shared_render_height(self):
+        self.run_map_probe('height', (self.review_output() / 'block-render-profile.json').read_text())
 
     def test_map_review_uses_game_character_effect_rules(self):
-        block_map_script=(WORKFLOW_ROOT/'gui/ui/map/block-map-review.js').read_text(encoding='utf-8')
-        field_map_view=(WORKFLOW_ROOT/'gui/ui/map/field-map-view.js').read_text(encoding='utf-8')
-        map_review_template=(WORKFLOW_ROOT/'gui/ui/map/block-map-review.html').read_text(encoding='utf-8')
-
-        self.assertNotIn('character-outline',block_map_script)
-        self.assertNotIn('캐릭터 외곽 강조',map_review_template)
-        self.assertIn('currentSharedFieldView.renderTown(',block_map_script)
-        self.assertIn('drawCharacterContactShadow',field_map_view)
-        self.assertIn('game-render-profile.mjs',field_map_view)
-        self.assertIn('attachCharacterOutlineLayers(currentCharacterSprite)',field_map_view)
-        self.assertIn('캐릭터 시인성 검수',map_review_template)
-        self.assertIn('마을 블록 높이 설정이 올바르지 않습니다.', block_map_script)
+        template = (WORKFLOW_ROOT / 'gui/ui/map/block-map-review.html').read_text()
+        self.assertNotIn('캐릭터 외곽 강조', template)
+        self.assertIn('캐릭터 시인성 검수', template)
+        self.run_map_probe('actor')
 
     def test_city_roads_match_current_game_paving_sources(self):
         game_source=(WORKFLOW_ROOT.parent/'slime-frontend/src/game/terrain/textures.ts').read_text(encoding='utf-8')
@@ -244,21 +243,21 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
 
     def test_map_review_lists_applied_sources_and_normalization_warnings(self):
         map_review_template = (WORKFLOW_ROOT / 'gui/ui/map/block-map-review.html').read_text(encoding='utf-8')
-        map_review_script = (WORKFLOW_ROOT / 'gui/ui/map/block-map-review.js').read_text(encoding='utf-8')
-        block_review_builder = (WORKFLOW_ROOT / 'workflow/build_block_map_review.py').read_text(encoding='utf-8')
+        textures = json.loads((self.review_output() / 'block-textures.json').read_text())
+        tiles = [item for item in textures.values() if '/tiles/' in item['source']]
+        self.assertTrue(tiles)
+        for tile in tiles:
+            self.assertEqual(bool(tile['normalization_warning']),
+                             tile['source_size'] != tile['expected_source_size'], tile['source'])
+        self.run_map_probe('sources')
 
         self.assertIn('지형 타일 원본', map_review_template)
         self.assertIn('<details class="applied-tile-sources">', map_review_template)
         self.assertIn('tile-source-warning', map_review_template)
         self.assertIn('applied-tile-sources img', map_review_template)
-        self.assertIn('renderAppliedTileSourceList', map_review_script)
-        self.assertIn('원본 썸네일', map_review_script)
-        self.assertIn('normalization_warning', map_review_script)
-        self.assertIn("'normalization_warning'", block_review_builder)
 
     def test_map_review_groups_controls_and_supports_keyboard_navigation(self):
         map_review_template = (WORKFLOW_ROOT / 'gui/ui/map/block-map-review.html').read_text(encoding='utf-8')
-        map_review_script = (WORKFLOW_ROOT / 'gui/ui/map/block-map-review.js').read_text(encoding='utf-8')
 
         self.assertIn('map-toolbar-group', map_review_template)
         self.assertIn('시점 도구', map_review_template)
@@ -266,8 +265,7 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
         self.assertIn('표시 옵션', map_review_template)
         self.assertIn('role="status"', map_review_template)
         self.assertIn('tabindex="0"', map_review_template)
-        self.assertIn('MAP_KEYBOARD_PAN_DISTANCE', map_review_script)
-        self.assertIn('currentMapCanvas.onkeydown', map_review_script)
+        self.run_map_probe('keyboard')
 
     def test_shared_renderer_draws_tile_boundaries(self):
         adapter=(WORKFLOW_ROOT/'gui/ui/map/field-map-view.js').read_text(encoding='utf-8')
@@ -285,8 +283,5 @@ assert.deepEqual(points,[[10,0],[50,20],[10,40],[-30,20]]);
         self.assertGreaterEqual(adapter.count('drawReviewTileBoundary(currentFieldScene,'),2)
 
 
-    def test_town_page_hides_cross_town_selection_controls(self):
-        map_review_script = (WORKFLOW_ROOT / 'gui/ui/map/block-map-review.js').read_text(encoding='utf-8')
-
-        self.assertIn("isTownSpecificReviewPage", map_review_script)
-        self.assertIn("closest('label').hidden=true", map_review_script)
+    def test_map_selector_allows_only_same_kind_navigation(self):
+        self.run_map_probe('selection')

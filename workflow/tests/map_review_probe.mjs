@@ -1,0 +1,112 @@
+// Run the shipped handlers with small DOM and Phaser stand-ins, without a browser.
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
+
+const read = name => readFileSync(new URL('../../gui/ui/map/'+name, import.meta.url),'utf8')
+const review = read('block-map-review.js')
+const field = read('field-map-view.js')
+function section(source, start, stop) {
+  const from = source.indexOf(start)
+  const to = source.indexOf(stop, from + start.length)
+  assert.ok(from >= 0 && to > from, 'Missing handler: '+start)
+  return source.slice(from,to)
+}
+
+async function height() {
+  const {BUILDING_RENDER_BLOCK_HEIGHT} = await import('../../../slime-frontend/packages/field-renderer/render-constants.mjs')
+  const profile = JSON.parse(readFileSync(0,'utf8'))
+  const code = section(review,'const [gameRenderMetrics,','const townHalfTileWidth')
+  const load = record => runInNewContext('(async()=>{'+code+'return TOWN_BLOCK_HEIGHT})()', {
+    fetchMapReviewRecord: file => ({'block-render-profile.json':record,'game-render-metrics.json':{}})[file]
+  })
+  assert.equal(await load(profile), BUILDING_RENDER_BLOCK_HEIGHT)
+  await assert.rejects(load({blockHeight:0}), /블록 높이/)
+}
+
+function actor() {
+  const code = section(field,'function drawSharedReviewActor(', 'function drawStoryFrameActors(')
+  const point = {x:10,y:25}
+  const shadow = {setDepth(value){this.depth=value;return this}}
+  const sprite = {
+    setOrigin(){return this}, setScale(){return this},
+    setDepth(value){this.depth=value;return this}, setData(key,value){this[key]=value}
+  }
+  const calls = []
+  const draw = runInNewContext(code+';drawSharedReviewActor',{
+    walk:null, currentCharacterRecord:{frame:{anchor:{x:1,y:1},rect:{width:2,height:2}},displayHeight:4,bodyHeight:2},
+    currentFieldScene:{add:{graphics:()=>shadow,image:()=>sprite}},
+    drawCharacterContactShadow(g,p){assert.equal(g,shadow);assert.equal(p,point);calls.push('shadow')},
+    applyTerrainAmbientTint(s,t){assert.equal(s,sprite);assert.equal(t,'grass');calls.push('tint')},
+    attachCharacterOutlineLayers(s){assert.equal(s,sprite);calls.push('outline')}
+  })
+  draw(point,3,'grass')
+  assert.deepEqual(calls,['shadow','tint','outline'])
+  assert.equal(sprite.fieldActorVisibility,true)
+  assert.ok(sprite.depth>shadow.depth)
+}
+
+function keyboard() {
+  const constants = ['const MIN_MAP_SCALE=', 'const CHARACTER_CELL_KEY_OFFSETS=']
+    .map(prefix=>section(review,prefix,';')+';').join('\n')
+  const code = section(review,'currentMapCanvas.onkeydown=',"currentMapCanvas.addEventListener('wheel'")
+  const frames = []
+  const ctx = {currentMapCanvas:{},currentOffsetX:0,currentOffsetY:0,
+    renderBlockMap(){frames.push([ctx.currentOffsetX,ctx.currentOffsetY])}}
+  runInNewContext(constants+code,ctx)
+  let prevented=0
+  for(const key of ['ArrowLeft','ArrowDown','ArrowRight','ArrowUp','x'])
+    ctx.currentMapCanvas.onkeydown({key,preventDefault(){prevented++}})
+  assert.deepEqual(frames,[[48,0],[48,-48],[0,-48],[0,0]])
+  assert.equal(prevented,4)
+}
+
+async function selection() {
+  const code=section(review,'const currentMapCatalog=', 'if(!selectedMapRecord)')
+  const catalog=[{id:'field',kind:'field'},{id:'first',kind:'town'},{id:'second',kind:'town'}]
+  const label={hidden:false},button={hidden:false},options=[]
+  const select={closest:()=>label,append:option=>options.push(option.value)}
+  const location={search:'?map=second',href:'https://example.invalid/?map=second',assign(url){this.target=url}}
+  await runInNewContext('(async()=>{'+code+'})()',{
+    URL,URLSearchParams,location,fetchMapReviewRecord:()=>catalog,
+    Option:class {constructor(name,value){this.value=value}},
+    document:{querySelector:key=>({'#map-select':select,'#load-map':button})[key]}
+  })
+  assert.deepEqual(options,['first','second'])
+  assert.equal(select.value,'second')
+  assert.equal(label.hidden,false)
+  assert.equal(button.hidden,false)
+  select.value='first'
+  button.onclick()
+  assert.equal(location.target.searchParams.get('map'),'first')
+  select.value='field'
+  assert.throws(()=>button.onclick(),/등록된 맵/)
+}
+
+function sources() {
+  const code=section(review,'function renderAppliedTileSourceList()', '\nrenderAppliedTileSourceList();')
+    .replaceAll('import.meta.url',JSON.stringify(import.meta.url))
+  const element=tag=>({tag,children:[],append(...items){this.children.push(...items)},
+    replaceChildren(){this.children=[]},setAttribute(){},addEventListener(){}})
+  const lists=new Map()
+  const document={createElement:element,querySelector(key){
+    if(!lists.has(key))lists.set(key,element('div'))
+    return lists.get(key)
+  }}
+  const tile={source:'assets/tiles/terrain/a.png',path:'a.png',source_size:[128,64],normalization_warning:'정규화 필요: 128×64px'}
+  const render=runInNewContext(code+';renderAppliedTileSourceList',{
+    document,URL,currentMapCanvas:{dataset:{}},currentMapRecord:{},currentAppliedGameKeys:{ground:'a'},
+    currentTextureRecords:{a:tile},currentSafeVisualRecords:{},currentAppliedSourceSignature:null
+  })
+  const flatten=node=>[node,...node.children.flatMap(flatten)]
+  const contents=()=>flatten(lists.get('#applied-tile-list'))
+  render()
+  const warning=tile.normalization_warning
+  assert.ok(contents().some(n=>n.textContent===warning))
+  const image=contents().find(n=>n.tag==='img')
+  assert.deepEqual([image.width,image.height,image.alt],[96,48,'a 원본 썸네일'])
+  tile.normalization_warning=null
+  render()
+  assert.ok(!contents().some(n=>n.textContent===warning))
+}
+await ({height,actor,keyboard,selection,sources})[process.argv[2]]()

@@ -174,6 +174,17 @@ class SessionQueueTests(unittest.TestCase):
             self.assertEqual(row['state'],'unknown')
             self.assertIsNone(row['observed_at'])
 
+    def test_store_lists_session_steps_without_filters(self):
+        from workflow.domains.hermes_agent.workflow_catalog import create_workflow_step_draft
+        from workflow.domains.hermes_agent.workflow_run_store import WorkflowRunStore
+
+        with tempfile.TemporaryDirectory() as directory:
+            store = WorkflowRunStore(Path(directory) / 'workflow.sqlite3')
+            step = create_workflow_step_draft('motion', 'kimodo', {'prompt': 'Walk forward.'})
+            store.register_workflow_run('run', 'session', [step])
+            self.assertEqual(len(store.find_session_workflow_steps('session', '', '')['steps']), 1)
+            self.assertEqual(store.find_session_workflow_steps('other', '', '')['steps'], [])
+
     def test_date_filters_use_korean_day_for_direct_and_workflow_jobs(self):
         from workflow.domains.hermes_agent.session_queue import _matches_created_dates
         from workflow.domains.hermes_agent.workflow_catalog import create_workflow_step_draft
