@@ -1,5 +1,5 @@
 """에셋 공통 스프라이트 속성 변경."""
-from workflow.common.asset_registrations import RegistrationEdit
+from workflow.common.asset_registrations import RegistrationEdit, RegistrationPending, commit_registration, physical_files
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from workflow.common.sprite_display_properties import normalize_sprite_property_precision
 import hashlib
@@ -75,8 +75,11 @@ def save_map_sprite_anchor(current_request_payload):
     current_previous_files={current_file_path:current_file_path.read_bytes() for current_file_path in current_pending_files}
     prepare_display_lock(current_asset_root, current_previous_files, current_pending_files)
     try:
-        for current_file_path,current_file_bytes in current_pending_files.items():current_file_path.write_bytes(current_file_bytes)
+        for current_file_path,current_file_bytes in physical_files(current_pending_files).items():current_file_path.write_bytes(current_file_bytes)
+        commit_registration(current_pending_files)
+    except RegistrationPending:
+        raise
     except Exception:
-        for current_file_path,current_file_bytes in current_previous_files.items():current_file_path.write_bytes(current_file_bytes)
+        for current_file_path,current_file_bytes in physical_files(current_previous_files).items():current_file_path.write_bytes(current_file_bytes)
         raise
     return {'count':len(current_target_entries),'map':current_map_identifier,'scope':'asset','texture':current_request_payload['texture']}

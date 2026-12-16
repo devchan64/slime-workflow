@@ -13,6 +13,6 @@ try{
   await verifyPinnedFile('./ui/battle/vendor/battle-renderer/manifest.yaml','./ui/battle/vendor/battle-renderer/battle-renderer.mjs','battle-renderer.mjs');
   await verifyPinnedFile('./ui/map/vendor/field-renderer/manifest.yaml','./ui/map/vendor/field-renderer/phaser.mjs','phaser.mjs');
 }catch(currentError){
-  console.error('전투 렌더러 또는 Phaser 배포본을 확인할 수 없습니다. 설치 안내를 확인하세요.',currentError.message);
+  console.error('전투 렌더러 또는 Phaser 배포본을 확인할 수 없습니다. slime-workflow 루트에서 ./scripts/workflow.sh setup --scope renderer 를 실행하세요.',currentError.message);
   process.exitCode=1;
 }

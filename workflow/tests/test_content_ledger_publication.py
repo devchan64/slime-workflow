@@ -104,6 +104,33 @@ class ContentLedgerPublicationTests(unittest.TestCase):
         current_test_case.assertEqual((current_test_case.current_asset_root/'registration-fixture.yaml').read_bytes(),current_original_registry)
         current_test_case.assertEqual((current_test_case.current_asset_root/'assets/maps/map_spawns/index.yaml').read_bytes(),current_original_map)
 
+    def test_pending_registration_preserves_written_sources_and_locks(self):
+        from workflow.common import asset_registrations as editor
+        root = self.current_asset_root
+        fixture = root/'registration-fixture.yaml'
+        original = fixture.read_bytes()
+        prior_lock = self.current_backend_lock.read_bytes()
+        edit = editor.RegistrationEdit(root)
+        with patch.object(editor.RegistrationEdit, 'open', return_value=edit), \
+             patch.object(edit, 'resolve', return_value=fixture), \
+             patch.object(editor, 'registration_bytes', side_effect=lambda root:fixture.read_bytes()), \
+             patch.object(editor, 'submit_registration', side_effect=TimeoutError) as submit:
+            with self.assertRaises(editor.RegistrationPending):
+                publish_content_asset_ledger(root, self.current_payload_record)
+            self.assertNotEqual(self.current_backend_lock.read_bytes(), prior_lock)
+            requested = submit.call_args.args[1]
+            after = {item['path']:item for item in requested['after']}
+            for item in yaml.safe_load(self.current_backend_lock.read_bytes())['files']:
+                self.assertEqual(item['sha256'], hashlib.sha256((root/item['path']).read_bytes()).hexdigest())
+                self.assertEqual(item['sha256'], after[item['path']]['sha256'])
+            # 지연된 워커가 발행하면 다음 동기화에서 같은 요청을 재전송하지 않는다.
+            data = yaml.safe_load(original)
+            data['assets'] = [after.get(row['path'], row) for row in data['assets']]
+            fixture.write_text(yaml.safe_dump(data))
+            self.assertTrue(editor.recover_registration(root))
+            self.assertFalse(editor.recover_registration(root))
+            submit.assert_called_once()
+
     def test_write_failure_restores_originals_and_backend_lock(current_test_case):
         import os
         current_originals={current_path:current_path.read_bytes() for current_path in (

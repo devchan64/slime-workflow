@@ -1,5 +1,5 @@
 """개발 DB의 검증된 데이터를 에셋 저장소의 배포 원장으로 반영한다."""
-from workflow.common.asset_registrations import RegistrationEdit
+from workflow.common.asset_registrations import RegistrationEdit, RegistrationPending
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from copy import deepcopy
 import hashlib
@@ -271,6 +271,8 @@ def publish_content_asset_ledger(current_asset_root, current_payload_record, *, 
             current_written_paths.append(current_target_path)
         if current_registry_path in current_pending_files:
             current_registry_path.write_bytes(current_pending_files[current_registry_path])
+    except RegistrationPending:
+        raise
     except Exception as current_publication_error:
         if current_temporary_path is not None:current_temporary_path.unlink(missing_ok=True)
         current_rollback_errors=[]

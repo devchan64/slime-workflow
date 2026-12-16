@@ -1,5 +1,5 @@
 """등록된 정적 맵 이미지의 원본 크기 변경과 해시 동기화."""
-from workflow.common.asset_registrations import RegistrationEdit
+from workflow.common.asset_registrations import RegistrationEdit, RegistrationPending, commit_registration, physical_files
 import fcntl
 import hashlib
 import io
@@ -123,15 +123,15 @@ def resize_registered_image(current_request_payload):
         (current_history_path / 'original.png').write_bytes(current_original_bytes)
         (current_history_path / 'request.json').write_text(json.dumps(current_request_payload))
         try:
-            for current_file_path, current_file_bytes in current_pending_files.items():
-                if isinstance(current_file_path, RegistrationEdit):
-                    current_file_path.write_bytes(current_file_bytes)
-                    continue
+            for current_file_path, current_file_bytes in physical_files(current_pending_files).items():
                 current_temporary_path = current_file_path.with_name(current_file_path.name + '.resize-tmp')
                 current_temporary_path.write_bytes(current_file_bytes)
                 current_temporary_path.replace(current_file_path)
+            commit_registration(current_pending_files)
+        except RegistrationPending:
+            raise
         except Exception:
-            for current_file_path, current_file_bytes in current_original_files.items():
+            for current_file_path, current_file_bytes in physical_files(current_original_files).items():
                 current_file_path.write_bytes(current_file_bytes)
             raise
         current_result_record = {'path': selected_asset_path, 'size': list(current_target_size), 'sha256': current_output_hash, 'history': current_history_path.name}

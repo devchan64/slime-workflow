@@ -1,5 +1,5 @@
 """야외 맵의 타일·고도·빌보드 초안 검증과 원본 저장."""
-from workflow.common.asset_registrations import RegistrationEdit, physical_files
+from workflow.common.asset_registrations import RegistrationEdit, RegistrationPending, commit_registration, physical_files
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog, list_billboard_catalog_paths, write_billboard_catalog, prepare_billboard_catalog_files
 import copy
@@ -314,7 +314,6 @@ def save_locked_map_editor_changes(current_request_payload):
             if current_source_path.read_bytes()!=current_source_bytes[current_source_path]:
                 raise ValueError('저장 중 원본이 변경되었습니다. 변경 파일과 백업을 확인하세요.')
             if isinstance(current_source_path, RegistrationEdit):
-                current_source_path.write_bytes(current_output_bytes)
                 continue
             current_temporary_descriptor,current_temporary_name=tempfile.mkstemp(prefix='.'+current_source_path.name+'.map-',dir=current_source_path.parent)
             current_temporary_path=Path(current_temporary_name)
@@ -329,14 +328,18 @@ def save_locked_map_editor_changes(current_request_payload):
         # 게시 중 다른 작업이 원본을 변경했다면 성공으로 확정하지 않는다.
         current_catalog_paths=set(current_metadata_paths[2:])
         for current_source_path,current_source_content in current_source_bytes.items():
-            if current_source_path in current_catalog_paths:
+            if isinstance(current_source_path, RegistrationEdit) or current_source_path in current_catalog_paths:
                 continue
             current_expected_content=current_pending_files.get(current_source_path,current_source_content)
             if current_source_path.read_bytes()!=current_expected_content:
                 raise ValueError('저장 중 원본이 변경되었습니다. 변경 파일과 백업을 확인하세요.')
+        commit_registration(current_pending_files)
+    except RegistrationPending:
+        current_pending_marker.unlink(missing_ok=True)
+        raise
     except Exception as current_save_error:
         current_failed_paths=[]
-        for current_source_path,current_source_content in current_source_bytes.items():
+        for current_source_path,current_source_content in physical_files(current_source_bytes).items():
             try:
                 current_file_bytes=current_source_path.read_bytes()
                 if current_file_bytes==current_source_content:
