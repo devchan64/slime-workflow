@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from workflow.common.game_render_metrics import load_game_render_metrics
 from workflow.common.map_asset_sources import load_review_map_identifiers
 from workflow.common.sprite_asset_sources import load_review_sprite_sources
-from workflow.common.actor_ledger import read_actor_source
+from workflow.common.actor_ledger import read_actor_source, read_asset_bytes
 from gui.ui_assets import resolve_review_ui_asset, read_review_shared_styles, read_animation_anchor_template
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -54,7 +54,7 @@ def read_source_metadata(source_metadata_path):
             return reject_duplicate_fields(current_yaml_loader.construct_pairs(current_mapping_node, deep=True))
         UniqueSourceMetadataLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, construct_source_mapping)
         return yaml.load(source_metadata_path.read_text(), Loader=UniqueSourceMetadataLoader)
-    return json.loads(source_metadata_path.read_text(), object_pairs_hook=reject_duplicate_fields,
+    return json.loads(read_asset_bytes(source_metadata_path), object_pairs_hook=reject_duplicate_fields,
                       parse_constant=reject_nonfinite_number)
 
 
@@ -65,7 +65,7 @@ def require_record_fields(source_record_value, expected_field_names, source_cont
 
 def resolve_frontend_file(frontend_asset_root, requested_file_path):
     resolved_file_path = requested_file_path.resolve()
-    if not resolved_file_path.is_relative_to(frontend_asset_root) or not resolved_file_path.is_file():
+    if not resolved_file_path.is_relative_to(frontend_asset_root) or not (resolved_file_path.is_file() or resolved_file_path.name.endswith('.animation.json')):
         raise ValueError(f'에셋 파일 누락 또는 에셋 루트 밖 경로: {requested_file_path}')
     return resolved_file_path
 

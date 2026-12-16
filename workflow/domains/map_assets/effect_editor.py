@@ -7,6 +7,7 @@ from pathlib import Path
 import yaml
 from urllib.parse import quote
 from workflow.domains.map_assets.database_client import execute_content_api_request
+from workflow.common.actor_ledger import read_asset_bytes
 from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset
 
 
@@ -75,7 +76,10 @@ def execute_effect_editor_command(current_command_name,current_request_payload):
         current_new_effect=current_request_payload['effect']
         if not isinstance(current_new_effect,dict):raise ValueError('새 이펙트 형식 오류')
         for current_path_field in ('image','animation'):
-            resolve_registered_asset(current_new_effect.get(current_path_field),current_asset_root,current_asset_records,'assets/sprites/effects')
+            source_path, provenance = resolve_registered_asset(current_new_effect.get(current_path_field),current_asset_root,current_asset_records,'assets/sprites/effects')
+            if current_path_field == 'animation':
+                current_new_effect = dict(current_new_effect, animationData=json.loads(read_asset_bytes(source_path, provenance['sha256'])))
+        current_request_payload = dict(current_request_payload, effect=current_new_effect)
         return execute_content_api_request('POST','/internal/v1/content/effects/'+quote(current_request_payload['id'],safe='')+'/replace',{k:v for k,v in current_request_payload.items() if k!='id'})
     if current_command_name=='effect-register':
         if not isinstance(current_request_payload,dict):
@@ -84,7 +88,9 @@ def execute_effect_editor_command(current_command_name,current_request_payload):
         current_asset_root,current_asset_records=load_registered_tiles()
         for current_path_field in ('image','animation'):
             if current_path_field=='image' or current_path_field in current_request_payload:
-                resolve_registered_asset(current_request_payload.get(current_path_field),current_asset_root,current_asset_records,'assets/sprites/effects')
+                source = resolve_registered_asset(current_request_payload.get(current_path_field),current_asset_root,current_asset_records,'assets/sprites/effects')
+                if current_path_field == 'animation' and current_request_payload.get('renderer') == 'waypoint-animation':
+                    current_request_payload = dict(current_request_payload, animationData=json.loads(read_asset_bytes(source[0], source[1]['sha256'])))
         return execute_content_api_request('POST','/internal/v1/content/effects',current_request_payload)
     if current_command_name=='effect-save':
         if set(current_request_payload) not in ({'id','expectedRevision','requestId','alignment'},{'id','expectedRevision','requestId','alignment','image'}):
@@ -111,8 +117,8 @@ def execute_effect_editor_command(current_command_name,current_request_payload):
         if hashlib.sha256(current_billboard_bytes).hexdigest()!=current_billboard_record['image']['sha256']:raise ValueError('빌보드 이미지 해시 불일치')
     current_animation_metadata=None
     if current_effect_record['renderer']=='waypoint-animation':
-        current_metadata_path,_=resolve_registered_asset(current_effect_record['animation'],current_asset_root,current_asset_records,'assets/sprites/effects')
-        current_animation_metadata=json.loads(current_metadata_path.read_text())
+        resolve_registered_asset(current_effect_record['animation'],current_asset_root,current_asset_records,'assets/sprites/effects')
+        current_animation_metadata=current_effect_record['animationData']
         if len(current_animation_metadata.get('frames',[])) != current_effect_record['frames']:
             raise ValueError('웨이포인트 애니메이션 프레임 수 오류')
     manifest_path=Path(__file__).resolve().parents[3]/'gui/ui/map/vendor/field-renderer/manifest.yaml'

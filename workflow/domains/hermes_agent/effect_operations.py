@@ -1,4 +1,5 @@
 """이펙트 공용 좌표 변경 검토와 조건부 저장."""
+from workflow.common.actor_ledger import read_asset_bytes
 import hashlib
 import json
 import math
@@ -114,7 +115,7 @@ def validate_hermes_waypoint_asset_files(current_source_paths,current_sources_va
     """등록된 원본 해시와 시트·프레임 범위를 확인한다."""
     from PIL import Image
     from workflow.common.management_gateway import parse_management_request_json
-    current_metadata_bytes=current_source_paths['animation'].read_bytes()
+    current_metadata_bytes=read_asset_bytes(current_source_paths['animation'])
     if hashlib.sha256(current_metadata_bytes).hexdigest()!=current_sources_value['animation']['sha256']:
         raise ValueError('애니메이션 원본이 검토 중 변경됐습니다.')
     current_metadata_value=parse_management_request_json(current_metadata_bytes.decode('utf-8'))
@@ -238,7 +239,7 @@ def preview_hermes_effect_registration(current_effect_record):
     """등록된 이미지 원본과 신규 이펙트의 기본 규격을 검토한다."""
     from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset
     current_required_fields={'id','name','image','renderer','columns','rows','frames'}
-    if not isinstance(current_effect_record,dict) or not current_required_fields<=set(current_effect_record) or set(current_effect_record)-current_required_fields-{'animation','alignment'}:
+    if not isinstance(current_effect_record,dict) or not current_required_fields<=set(current_effect_record) or set(current_effect_record)-current_required_fields-{'animation','animationData','alignment'}:
         raise ValueError('이펙트 등록 필드 오류')
     if not isinstance(current_effect_record['id'],str) or not EFFECT_IDENTIFIER_PATTERN.fullmatch(current_effect_record['id']):
         raise ValueError('이펙트 ID 오류')

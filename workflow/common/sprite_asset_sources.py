@@ -1,5 +1,6 @@
 """게임의 잠금 버전을 에셋 저장소에서 직접 검증한다."""
 import re
+from workflow.common.actor_ledger import read_asset_bytes
 import json
 from pathlib import Path
 from workflow.common.map_tile_assets import UniqueAssetYamlLoader, load_registered_tiles, resolve_registered_asset, select_sprite_source_prefix
@@ -39,7 +40,7 @@ def load_review_sprite_sources(frontend_repository_path):
     review_source_records = dict(locked_source_records)
     asset_repository_path, registered_asset_records = load_registered_tiles()
     existing_source_paths = {current_source_path for current_source_path, _ in review_source_records.values()}
-    locked_animation_identifiers = {json.loads(current_source_path.read_text())['animationId'] for current_source_path, _ in locked_source_records.values() if current_source_path.name.endswith('.animation.json')}
+    locked_animation_identifiers = {json.loads(read_asset_bytes(current_source_path))['animationId'] for current_source_path, _ in locked_source_records.values() if current_source_path.name.endswith('.animation.json')}
     for current_relative_path in sorted(registered_asset_records):
         if registered_asset_records[current_relative_path].get('source', {}).get('lifecycle_status') == 'retired':
             continue
@@ -49,7 +50,7 @@ def load_review_sprite_sources(frontend_repository_path):
         current_source_path = (asset_repository_path/current_relative_path).resolve()
         if current_source_path in existing_source_paths:
             continue
-        if locked_animation_identifiers and current_source_path.name.endswith('.animation.json') and json.loads(current_source_path.read_text())['animationId'] in locked_animation_identifiers:
+        if locked_animation_identifiers and current_source_path.name.endswith('.animation.json') and json.loads(read_asset_bytes(current_source_path))['animationId'] in locked_animation_identifiers:
             continue
         if current_relative_path in review_source_records:
             raise ValueError(f'검수 스프라이트 논리 경로 충돌: {current_relative_path}')

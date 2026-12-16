@@ -1,5 +1,6 @@
 """등록 애니메이션의 앵커와 소비 해시를 함께 갱신한다."""
 from pathlib import Path
+from workflow.common.actor_ledger import read_asset_bytes, encode_animation_record
 from hashlib import sha256
 import json
 import yaml
@@ -20,7 +21,7 @@ def apply_registered_anchor_document(current_document_record, current_history_di
             if not current_relative_path.endswith('.animation.json'):continue
             current_metadata_path=(current_asset_root/current_relative_path).resolve()
             if not current_metadata_path.is_relative_to(current_asset_root):raise ValueError('등록 애니메이션 경로 이탈')
-            current_metadata_bytes=current_metadata_path.read_bytes()
+            current_metadata_bytes=read_asset_bytes(current_metadata_path)
             current_metadata_record=json.loads(current_metadata_bytes)
             if current_metadata_record.get('animationId')!=current_source_record['animationId']:continue
             if sha256(current_metadata_bytes).hexdigest()!=current_lock_record['sha256'] or current_asset_records[current_relative_path]['sha256']!=current_lock_record['sha256']:raise ValueError('등록 애니메이션 해시 불일치')
@@ -42,7 +43,7 @@ def apply_registered_anchor_document(current_document_record, current_history_di
             current_frame_record['anchor']=current_saved_frame['anchor'].copy()
         current_next_version='anchor-'+current_history_directory.name
         current_metadata_record['version']=current_next_version
-        current_metadata_bytes=(json.dumps(current_metadata_record,ensure_ascii=False,indent=2)+'\n').encode()
+        current_metadata_bytes=((json.dumps(current_metadata_record,ensure_ascii=False,indent=2)+'\n').encode() if 'effects' in current_metadata_path.parts else encode_animation_record(current_metadata_record))
         current_registry_path=current_asset_root/'asset-registry.yaml'
         current_registry_document=yaml.load(current_registry_path.read_text(),Loader=UniqueAssetYamlLoader)
         current_metadata_digest=sha256(current_metadata_bytes).hexdigest()
@@ -53,12 +54,15 @@ def apply_registered_anchor_document(current_document_record, current_history_di
         for current_lock_record in current_lock_document['files']:
             if current_lock_record['source_path']==current_relative_path:current_lock_record['sha256']=current_metadata_digest
         current_pending_files={current_metadata_path:current_metadata_bytes,current_registry_path:yaml.safe_dump(current_registry_document,allow_unicode=True,sort_keys=False).encode(),current_lock_path:yaml.safe_dump(current_lock_document,allow_unicode=True,sort_keys=False).encode()}
-        current_previous_files={current_file_path:current_file_path.read_bytes() for current_file_path in current_pending_files}
+        current_previous_files={current_file_path:read_asset_bytes(current_file_path) for current_file_path in current_pending_files}
         current_backup_directory=current_history_directory/'before'
         current_backup_directory.mkdir()
         (current_backup_directory/'paths.json').write_text(json.dumps([str(current_file_path) for current_file_path in current_previous_files]))
         for current_file_index,current_file_bytes in enumerate(current_previous_files.values()):(current_backup_directory/str(current_file_index)).write_bytes(current_file_bytes)
-        write_sprite_asset_transaction(current_pending_files,current_previous_files,current_transaction_marker=current_asset_root/'.local/content-ledger/sprite-update-pending.json',current_backup_root=current_backup_directory)
+        from workflow.common.actor_ledger import read_actor_source
+        source = read_actor_source(current_metadata_path)
+        delivery = {'sourceMetadata':source[0],'beforeSource':source[1]} if source else None
+        write_sprite_asset_transaction(current_pending_files,current_previous_files,current_transaction_marker=current_asset_root/'.local/content-ledger/sprite-update-pending.json',current_backup_root=current_backup_directory,current_delivery_source=delivery)
         return {'version':current_next_version,'path':current_relative_path,'sha256':current_metadata_digest}
 
 

@@ -1,5 +1,13 @@
 # 워크플로우 재사용 자산
 
+## 애니메이션 시트
+
+PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 YAML 원장](../ledger/baselines/)에서 관리한다. 기본 플레이어의 여러 동작은 [player-default.yaml](../ledger/baselines/player-default.yaml) 하나에 들어 있다. 시트마다 좌표 JSON이나 설정 YAML을 추가하지 않는다.
+
+편집과 복원은 [스프라이트 시트 편집기 안내](../docs/tools/sprite-sheet-editor/README.md#스프라이트-원장)를 따른다. 외형 참조와 마네킨 등 일반 제작 자료는 각 디렉터리의 기존 관리 방식을 유지한다.
+
+## 제작 자료
+
 이 경로는 승인된 제작 자산을 식별자·버전·출처·해시와 함께 보관한다. 생성 후보와 게임 런타임 채택은 구분한다.
 
 - 등록된 기본 제작 모션: [HY-Motion 걷기 v2](motion-sheet/hy-motion-walking-v2/README.md). 원본 9~43번을 채택한 35프레임·30FPS, 4방향 원근투영 ANNY RGB·OpenPose를 보관한다.

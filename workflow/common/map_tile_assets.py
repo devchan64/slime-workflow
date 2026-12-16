@@ -1,5 +1,6 @@
 """에셋 저장소에서 등록된 맵 타일 원본과 출처를 검증한다."""
 import hashlib
+from workflow.common.actor_ledger import read_asset_bytes
 import os
 import re
 from pathlib import Path
@@ -84,7 +85,7 @@ def resolve_registered_asset(asset_relative_path, asset_repository_path, registe
     source_texture_path = (asset_repository_path / asset_relative_path).resolve()
     if not source_texture_path.is_relative_to(asset_repository_path / asset_directory_prefix):
         raise ValueError('맵 타일 원본이 에셋 경로 밖에 있습니다.')
-    current_asset_digest = hashlib.sha256(source_texture_path.read_bytes()).hexdigest()
+    current_asset_digest = hashlib.sha256(read_asset_bytes(source_texture_path,current_asset_record['sha256'])).hexdigest()
     if current_asset_digest != current_asset_record['sha256']:
         # 크롭·속성 저장 중 앞서 읽은 등록부가 낡아진 경우 최신 등록 해시로 다시 검증한다.
         # 등록부가 그대로인 실제 파일 손상은 계속 거절한다.
@@ -92,7 +93,7 @@ def resolve_registered_asset(asset_relative_path, asset_repository_path, registe
         current_latest_record = current_latest_records.get(asset_relative_path)
         if current_latest_record is not None and current_latest_record['sha256'] != current_asset_record['sha256']:
             current_asset_record = current_latest_record
-            current_asset_digest = hashlib.sha256(source_texture_path.read_bytes()).hexdigest()
+            current_asset_digest = hashlib.sha256(read_asset_bytes(source_texture_path,current_asset_record['sha256'])).hexdigest()
             registered_tile_records.update(current_latest_records)
         if current_asset_digest != current_asset_record['sha256']:
             raise ValueError(f'맵 타일 원본 해시 불일치: {asset_relative_path}')

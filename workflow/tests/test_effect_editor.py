@@ -28,7 +28,8 @@ class EffectEditorTests(unittest.TestCase):
             {'id':'swarm-v1','name':'나방','renderer':'swarm','image':'swarm.png','frames':8,'alignment':{'texture':'moths','alpha':.5,'target':[0,0,1,1],'frames':[[0,0,1,1]]*8}},
         ]
         image=Mock();image.read_bytes.return_value=b'png'
-        metadata=Mock();metadata.read_text.return_value=json.dumps({'frames':[frame,frame]})
+        metadata=Mock()
+        records[0]['animationData']={'frames':[frame,frame]}
         with patch('workflow.domains.map_assets.effect_editor.execute_content_api_request',return_value={'effects':records}), patch('workflow.domains.map_assets.effect_editor.load_registered_tiles',return_value=(None,{})), patch('workflow.domains.map_assets.effect_editor.resolve_registered_asset',side_effect=[(image,{}),(metadata,{}),(image,{})]):
             details=[execute_effect_editor_command('effect-load',{'id':record['id']}) for record in records]
         root=Path(__file__).resolve().parents[2]
@@ -52,7 +53,8 @@ class EffectEditorTests(unittest.TestCase):
         self.assertEqual(execute_effect_editor_command('effect-list',{})['effects'],[{'id':'waypoint-guide-v3','name':'웨이포인트 안내'}])
         current_tiles_mock.return_value=(None,{})
         current_image_path=Mock();current_image_path.read_bytes.return_value=b'png'
-        current_animation_path=Mock();current_animation_path.read_text.return_value='{"frames":[{},{},{},{},{},{}]}'
+        current_animation_path=Mock()
+        current_effect_record['animationData']={'frames':[{} for _ in range(6)]}
         current_resolver_mock.side_effect=[(current_image_path,{}),(current_animation_path,{})]
         current_detail_record=execute_effect_editor_command('effect-load',{'id':'waypoint-guide-v3'})
         self.assertIsNone(current_detail_record['hostImage'])

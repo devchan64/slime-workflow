@@ -1,6 +1,6 @@
 # 기본 캐릭터 기준 자료
 
-동작별 베이스라인은 [스프라이트 시트 폴더](sprite-sheets/)에 보관한다. 각 시트의 PNG, 프레임 좌표 JSON, 설정 YAML을 함께 관리한다.
+동작별 베이스라인은 [스프라이트 시트 폴더](sprite-sheets/)에 보관한다. PNG 원본은 이 폴더에 두고 프레임 좌표와 재생 설정은 [플레이어 베이스라인 원장](../../../ledger/baselines/player-default.yaml)에서 함께 관리한다.
 
 버클러가 포함된 자세 자료는 과거 생성 기록으로 보존하며 현행 전투 에셋의 기준으로 사용하지 않는다.
 
@@ -10,7 +10,7 @@
 - 기본복장 오른쪽 앞 제자리 걷기 · 12fps, 13프레임 반복, 5열 · [걷기 시트](sprite-sheets/default-walk-front-right-13frames-v1.png)
 - [복싱 원투 v1](sprite-sheets/default-boxing-one-two-right-12fps-v1.png) · 오른쪽 방향, 20프레임, 12fps·1배속, 4열×5행.
 - 기본 캐릭터 롱소드 전진·베기·복귀 v1 · 12fps, 36프레임, 1024×1024 공통 크롭 · [베기 시트](sprite-sheets/default-longsword-slash-return-left-36frames-v1.png). 이전 4쪽 시트는 작업 트리에서 삭제했으며 기존 게임 에셋의 출처는 Git 이력으로 보존한다.
-- [휴식 60프레임 v1](sprite-sheets/default-rest-front-right-60frames-v1.png) · [재생 설정](sprite-sheets/default-rest-front-right-60frames-v1.yaml) · 384×512px, 4열, 12fps로 앉기·정지·일어서기를 재생합니다.
+- [휴식 60프레임 v1](sprite-sheets/default-rest-front-right-60frames-v1.png) · [재생 설정](../../../ledger/baselines/player-default.yaml) · 384×512px, 4열, 12fps로 앉기·정지·일어서기를 재생합니다.
 - [쇼트소드 전투 기본자세 · 오른쪽 방향 480p v1](480p-combat/default-shortsword-combat-right-480p-v1.png) · [생성 기록](480p-combat/default-shortsword-combat-right-480p-v1.yaml): 현행 기준. 왼손에 쇼트소드를 들고 화면 오른쪽의 허수아비를 바라보는 자세다.
 - [쇼트소드 허수아비 한손 내려베기와 복귀 · 12fps 프레임 시트](480p-combat/default-shortsword-dummy-downward-slash-return-480p-12fps-sheet-v1.png) · [배치 기록](480p-combat/default-shortsword-dummy-downward-slash-return-480p-12fps-sheet-v1.yaml): 24fps 생성 영상에서 일정 간격으로 추출한 46프레임을 8열×6행으로 배치했다.
 - [라이트아머 쇼트소드와 허수아비 대치 · 480p](480p-combat/default-shortsword-light-armor-combat-right-480p-v1.png) · [생성 기록](480p-combat/default-shortsword-light-armor-combat-right-480p-v1.yaml): 기본복장 허수아비 배치를 참조한 라이트아머 기준 자료.

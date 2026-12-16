@@ -1,5 +1,6 @@
 """스프라이트 프레임 크롭과 앵커 정렬 결과를 별도 작업으로 저장한다."""
 import base64
+from workflow.common.actor_ledger import read_asset_bytes, encode_animation_record
 import binascii
 import math
 from datetime import datetime
@@ -9,6 +10,7 @@ from pathlib import Path
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 from PIL import Image
+from workflow.common.baseline_ledger import baseline_digest, baseline_owner, read_baselines, save_baseline, snapshot_path
 from workflow.common.generation_records import write_record_atomically
 from workflow.common.actor_ledger import read_actor_source
 
@@ -52,7 +54,7 @@ def read_monster_ready_review_candidate(current_monster_identifier):
         raise ValueError('준비 후보의 공격 기준 경로가 올바르지 않습니다.')
     for current_reference_path, current_digest in ((current_attack_path, current_review.get('attackSha256')), (current_attack_path.with_name('sheet.animation.json'), current_review.get('attackMetadataSha256'))):
         current_relative_path = current_reference_path.relative_to(current_assets_root).as_posix()
-        if current_relative_path not in current_registry or sha256(current_reference_path.read_bytes()).hexdigest() != current_digest or current_registry[current_relative_path]['sha256'] != current_digest:
+        if current_relative_path not in current_registry or sha256(read_asset_bytes(current_reference_path)).hexdigest() != current_digest or current_registry[current_relative_path]['sha256'] != current_digest:
             raise ValueError('공격 기준 시트 또는 앵커가 변경되었습니다. 준비 후보를 다시 정렬하세요.')
     with Image.open(BytesIO(current_image_bytes)) as current_image:
         if current_image.format != 'PNG' or current_image.width * current_image.height > SPRITE_SHEET_PIXEL_LIMIT or current_animation.get('sheet') != {'width': current_image.width, 'height': current_image.height}:
@@ -279,22 +281,8 @@ def execute_sprite_sheet_export(command_payload_value):
 
 
 def registered_baseline_sheets():
-    import yaml
-    from workflow.common.strict_yaml import UniqueConfigLoader
-    current_root_path=SPRITE_BASELINE_ROOT.resolve()
-    current_sheet_records={}
-    for current_image_path in sorted(current_root_path.rglob('*.png')):
-        if not current_image_path.resolve().is_relative_to(current_root_path):
-            continue
-        current_sidecar_path=current_image_path.with_suffix('.yaml')
-        if not current_sidecar_path.is_file() or not current_sidecar_path.resolve().is_relative_to(current_root_path):
-            continue
-        current_sidecar_record=yaml.load(current_sidecar_path.read_text(),Loader=UniqueConfigLoader)
-        if not isinstance(current_sidecar_record,dict) or not isinstance(current_sidecar_record.get('layout'),dict):
-            continue
-        current_relative_path=current_image_path.relative_to(current_root_path).as_posix()
-        current_sheet_records[current_relative_path]=(current_image_path,current_sidecar_record)
-    return current_sheet_records
+    return read_baselines(SPRITE_BASELINE_ROOT.resolve())
+
 
 
 def sprite_source_paths(metadata_path):
@@ -389,29 +377,22 @@ def execute_baseline_sheet_command(current_command_name,current_payload_record):
     current_sheet_records = registered_baseline_sheets()
     if current_command_name=='sheet-search':
         current_search_tokens=current_payload_record['query'].casefold().split()
-        return {'items':[{'path':current_relative_path,'label':str(current_sidecar_record.get('description',current_image_path.stem)),'sha256':sha256(current_image_path.read_bytes()).hexdigest()} for current_relative_path,(current_image_path,current_sidecar_record) in current_sheet_records.items() if all(current_search_token in (current_relative_path+' '+str(current_sidecar_record.get('description',''))).casefold() for current_search_token in current_search_tokens)]}
+        return {'items':[{'path':current_relative_path,'label':str(current_sidecar_record.get('description',current_image_path.stem)),'sha256':sha256(current_image_path.read_bytes()).hexdigest()} for current_relative_path,(current_image_path,current_sidecar_record,_) in current_sheet_records.items() if all(current_search_token in (current_relative_path+' '+str(current_sidecar_record.get('description',''))).casefold() for current_search_token in current_search_tokens)]}
     if current_payload_record['path'] not in current_sheet_records:
         raise ValueError('목록에 있는 베이스라인 시트를 선택하세요.')
-    current_image_path,current_sidecar_record=current_sheet_records[current_payload_record['path']]
+    current_image_path,current_sidecar_record,current_coordinate_record=current_sheet_records[current_payload_record['path']]
     if current_image_path.stat().st_size>SPRITE_SHEET_IMAGE_LIMIT:
         raise ValueError('편집기는 64MB 이하 PNG만 지원합니다.')
     current_image_bytes=current_image_path.read_bytes()
     current_layout_record=current_sidecar_record['layout']
     if any(type(current_layout_record.get(current_field_name)) is not int or current_layout_record[current_field_name]<1 for current_field_name in ('columns','rows')):
         raise ValueError('베이스라인 행·열은 양의 정수여야 합니다.')
-    current_coordinate_record=None
-    current_coordinate_name=current_sidecar_record.get('coordinates')
-    if current_coordinate_name:
-        current_coordinate_path=(current_image_path.parent/current_coordinate_name).resolve()
-        if not current_coordinate_path.is_relative_to(current_root_path):
-            raise ValueError('베이스라인 좌표맵 경로 이탈')
-        current_coordinate_record=json.loads(current_coordinate_path.read_text())
-        if current_coordinate_record.get('sha256')!=sha256(current_image_bytes).hexdigest():
-            raise ValueError('베이스라인 이미지와 좌표맵 해시 불일치')
+    if current_coordinate_record['sha256'] != sha256(current_image_bytes).hexdigest():
+        raise ValueError('베이스라인 이미지와 좌표맵 해시 불일치')
     dimensions = {key:current_sidecar_record[key] for key in ('gameBodyHeight','referenceBodyHeight','bodyReference') if key in current_sidecar_record}
     if 'bodyReference' in dimensions:
         validate_body_reference(dimensions['bodyReference'], (current_coordinate_record or {}).get('frames', []))
-    return {'runtimeDimensions':dimensions,'imageSha256':sha256(current_image_bytes).hexdigest(),'path':current_payload_record['path'],'image':base64.b64encode(current_image_bytes).decode(),'animation':current_coordinate_record,'layout':current_layout_record,'metadataSha256':sha256(current_image_path.with_suffix('.yaml').read_bytes()+(current_coordinate_path.read_bytes() if current_coordinate_name else b'')).hexdigest()}
+    return {'runtimeDimensions':dimensions,'imageSha256':sha256(current_image_bytes).hexdigest(),'path':current_payload_record['path'],'image':base64.b64encode(current_image_bytes).decode(),'animation':current_coordinate_record,'layout':current_layout_record,'metadataSha256':baseline_digest(current_sidecar_record,current_coordinate_record)}
 
 
 def sprite_sheet_thumbnail(source, path):
@@ -515,7 +496,7 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
             current_metadata_record = current_registry_records[current_metadata_path]
             current_metadata_file=(current_repository_path/current_metadata_path).resolve()
             if not current_metadata_file.is_relative_to(current_repository_path):raise ValueError('애니메이션 메타데이터 경로 이탈')
-            current_metadata_bytes=current_metadata_file.read_bytes()
+            current_metadata_bytes=read_asset_bytes(current_metadata_file)
             if sha256(current_metadata_bytes).hexdigest()!=current_metadata_record['sha256']:raise ValueError('애니메이션 메타데이터 해시 불일치')
             current_metadata_value=json.loads(current_metadata_bytes)
             current_animation_identifier=current_metadata_value.get('animationId')
@@ -535,7 +516,7 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
     if len(current_metadata_matches)==1:
         current_metadata_file=(current_repository_path/current_metadata_matches[0]['path']).resolve()
         if not current_metadata_file.is_relative_to(current_repository_path):raise ValueError('좌표맵 경로 이탈')
-        current_metadata_bytes=current_metadata_file.read_bytes()
+        current_metadata_bytes=read_asset_bytes(current_metadata_file)
         if sha256(current_metadata_bytes).hexdigest()!=current_metadata_matches[0]['sha256']:raise ValueError('좌표맵 해시 불일치')
         current_animation_record=json.loads(current_metadata_bytes)
         if 'sheets' in current_animation_record:
@@ -589,10 +570,7 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
 
 
 def update_baseline_sprite_sheet(current_request_record):
-    """베이스라인 이미지·좌표·YAML을 확인한 원본에 함께 저장한다."""
-    import json
-    import yaml
-    from workflow.common.strict_yaml import UniqueConfigLoader
+    """베이스라인 이미지와 원장을 함께 갱신한다."""
     if set(current_request_record)-{'gameBodyHeight','bodyReference'}!={'path','source','metadataSha256','payload','confirm'} or current_request_record['confirm'] is not True:
         raise ValueError('베이스라인 대상·해시·편집 입력·확인이 필요합니다.')
     if current_request_record.get('payload', {}).get('optimize') is not None:
@@ -602,15 +580,12 @@ def update_baseline_sprite_sheet(current_request_record):
         if current_loaded_record['metadataSha256']!=current_request_record['metadataSha256'] or current_loaded_record['image']!=current_request_record['payload']['image']:
             raise ValueError('베이스라인 원본이 변경되었습니다. 다시 불러오세요.')
         current_image_path=SPRITE_BASELINE_ROOT/current_request_record['path']
-        current_metadata_path=current_image_path.with_suffix('.yaml')
-        current_metadata_record=yaml.load(current_metadata_path.read_text(),Loader=UniqueConfigLoader)
+        current_metadata_record=registered_baseline_sheets()[current_request_record['path']][1]
         current_previous_frames=(current_loaded_record['animation'] or {}).get('frames')
         current_frame_count=len(current_previous_frames) if current_previous_frames else current_metadata_record['layout'].get('frame_count',current_metadata_record['layout']['columns']*current_metadata_record['layout']['rows'])
         if len(current_request_record['payload']['frames'])!=current_frame_count:
             raise ValueError('기존 베이스라인 프레임 수를 유지해야 합니다.')
-        current_coordinate_path=current_image_path.parent/current_metadata_record.get('coordinates',current_image_path.stem+'.coordinates.json')
-        if not current_coordinate_path.resolve().is_relative_to(SPRITE_BASELINE_ROOT.resolve()) or current_coordinate_path.resolve() in (current_image_path.resolve(),current_metadata_path.resolve()):
-            raise ValueError('베이스라인 좌표맵 경로 오류')
+
         current_export_record=execute_sprite_sheet_export(current_request_record['payload'])
         if 'gameBodyHeight' in current_request_record:
             current_metadata_record['gameBodyHeight']=current_request_record['gameBodyHeight']
@@ -625,14 +600,14 @@ def update_baseline_sprite_sheet(current_request_record):
         current_frame_records=current_coordinate_record['frames']
         update_body_reference(current_metadata_record, current_request_record, current_frame_records,
                               current_previous_frames or [], current_frame_records)
-        current_metadata_record.update(image=current_image_path.name,coordinates=current_coordinate_path.name,sha256=current_coordinate_record['sha256'],**current_coordinate_record['sheet'])
+        current_metadata_record.update(image=current_image_path.name,sha256=current_coordinate_record['sha256'],**current_coordinate_record['sheet'])
         current_layout_record=current_metadata_record['layout']
         for current_field_name in ('frame_width','frame_height','row_heights'):
             current_layout_record.pop(current_field_name,None)
         current_layout_record.update(columns=current_column_count,rows=(current_frame_count+current_column_count-1)//current_column_count,frame_count=current_frame_count,row_heights=[max(current_frame['rect']['height'] for current_frame in current_frame_records[current_row_start:current_row_start+current_column_count]) for current_row_start in range(0,current_frame_count,current_column_count)])
         if len({current_frame['rect']['width'] for current_frame in current_frame_records})==1:
             current_layout_record['frame_width']=current_frame_records[0]['rect']['width']
-        current_pending_files={current_image_path:base64.b64decode(current_export_record['image']),current_coordinate_path:(json.dumps(current_coordinate_record,ensure_ascii=False,indent=2)+'\n').encode(),current_metadata_path:yaml.safe_dump(current_metadata_record,allow_unicode=True,sort_keys=False).encode()}
+        current_pending_files={current_image_path:base64.b64decode(current_export_record['image'])}
         current_previous_files={current_file_path:current_file_path.read_bytes() if current_file_path.exists() else None for current_file_path in current_pending_files}
         current_backup_root=SPRITE_SHEET_JOB_ROOT/current_export_record['id'][:19]/current_export_record['id']/'before'
         current_backup_root.mkdir()
@@ -641,12 +616,13 @@ def update_baseline_sprite_sheet(current_request_record):
         write_record_atomically(current_backup_root/'paths.json',[str(current_file_path) for current_file_path in current_previous_files])
         try:
             for current_file_path,current_file_bytes in current_pending_files.items():current_file_path.write_bytes(current_file_bytes)
+            save_baseline(SPRITE_BASELINE_ROOT,current_request_record['path'],current_metadata_record,current_coordinate_record,current_request_record['metadataSha256'])
         except Exception:
             for current_file_path,current_file_bytes in current_previous_files.items():
                 if current_file_bytes is None:current_file_path.unlink(missing_ok=True)
                 else:current_file_path.write_bytes(current_file_bytes)
             raise
-        return {'id':current_export_record['id'],'path':current_request_record['path'],'metadata':current_coordinate_path.name}
+        return {'id':current_export_record['id'],'path':current_request_record['path'],'metadata':snapshot_path(SPRITE_BASELINE_ROOT,baseline_owner(current_request_record['path'])).name}
 
 
 def update_registered_sprite_sheet(current_request_record):
@@ -683,7 +659,7 @@ def update_registered_sprite_sheet(current_request_record):
         if len(current_metadata_paths)!=1:raise ValueError('선택한 시트에 연결된 애니메이션 좌표맵이 정확히 하나여야 합니다.')
         current_metadata_path=current_asset_root/current_metadata_paths[0]
         if not current_metadata_path.resolve().is_relative_to(current_asset_root):raise ValueError('좌표맵 경로 이탈')
-        current_metadata_bytes=current_metadata_path.read_bytes()
+        current_metadata_bytes=read_asset_bytes(current_metadata_path)
         if sha256(current_metadata_bytes).hexdigest()!=current_request_record['metadataSha256'] or current_request_record['metadataSha256']!=current_asset_records[current_metadata_paths[0]]['sha256']:raise ValueError('좌표맵이 변경되었습니다. 다시 확인하세요.')
         current_metadata_record=json.loads(current_metadata_bytes)
         if 'markers' in current_request_record:
@@ -723,7 +699,7 @@ def update_registered_sprite_sheet(current_request_record):
         if 'gameBodyHeight' in current_request_record and ('gameBodyHeight' in current_metadata_record or not (current_ledger_source or current_source_candidates)):
             current_metadata_record['gameBodyHeight']=current_request_record['gameBodyHeight']
         current_metadata_record['version']=current_metadata_record['version']+'.edit-'+current_export_record['id']
-        current_pending_files={current_asset_root/current_asset_path:base64.b64decode(current_export_record['image']),current_metadata_path:(json.dumps(current_metadata_record,ensure_ascii=False,indent=2)+'\n').encode()}
+        current_pending_files={current_asset_root/current_asset_path:base64.b64decode(current_export_record['image']),current_metadata_path:((json.dumps(current_metadata_record,ensure_ascii=False,indent=2)+'\n').encode() if 'effects' in current_metadata_path.parts else encode_animation_record(current_metadata_record))}
         if len(current_source_candidates)>1:raise ValueError('source.yaml과 source.json이 중복되었습니다.')
         if 'bodyReference' in current_request_record and not (current_ledger_source or current_source_candidates):raise ValueError('머리 기준을 저장할 등록 출처 메타데이터가 없습니다.')
         current_delivery_source=None
@@ -765,7 +741,7 @@ def update_registered_sprite_sheet(current_request_record):
                     current_source_document['referenceBodyHeight']=reference_frame['anchor']['y']-reference['headY']
                     if 'referenceBodyHeight' in current_metadata_record:
                         current_metadata_record['referenceBodyHeight']=current_source_document['referenceBodyHeight']
-                        current_pending_files[current_metadata_path]=(json.dumps(current_metadata_record,ensure_ascii=False,indent=2)+'\n').encode()
+                        current_pending_files[current_metadata_path]=((json.dumps(current_metadata_record,ensure_ascii=False,indent=2)+'\n').encode() if 'effects' in current_metadata_path.parts else encode_animation_record(current_metadata_record))
             if current_source_document.get('image')==Path(current_asset_path).name:
                 for current_dimension_name in ('width','height'):
                     if current_dimension_name in current_source_document:current_source_document[current_dimension_name]=current_export_record['coordinates']['sheet'][current_dimension_name]
@@ -809,7 +785,7 @@ def update_registered_sprite_sheet(current_request_record):
             current_lock_entry['sha256']=current_new_hash
         current_pending_files[current_registry_path]=yaml.safe_dump(current_registry_document,allow_unicode=True,sort_keys=False).encode()
         current_pending_files[current_lock_path]=yaml.safe_dump(current_lock_document,allow_unicode=True,sort_keys=False).encode()
-        current_previous_files={current_file_path:current_file_path.read_bytes() for current_file_path in current_pending_files}
+        current_previous_files={current_file_path:read_asset_bytes(current_file_path) for current_file_path in current_pending_files}
         current_backup_root=SPRITE_SHEET_JOB_ROOT/current_export_record['id'][:19]/current_export_record['id']/'before'
         current_backup_root.mkdir()
         for current_file_index,(current_file_path,current_file_bytes) in enumerate(current_previous_files.items()):(current_backup_root/str(current_file_index)).write_bytes(current_file_bytes)
@@ -838,7 +814,7 @@ def publish_sprite_delivery(current_transaction_marker, current_pending_files, c
         return
     current_metadata_paths = [current_file_path for current_file_path in current_pending_files
         if current_file_path.name.endswith('.animation.json') and current_file_path.is_relative_to(current_asset_root)
-        and current_file_path.relative_to(current_asset_root).as_posix().startswith(('assets/characters/', 'assets/sprites/monsters/registered/', 'assets/sprites/monsters/standing-v1/'))]
+        and current_file_path.relative_to(current_asset_root).as_posix().startswith(('assets/characters/', 'assets/sprites/monsters/registered/', 'assets/sprites/monsters/standing-v1/', 'assets/sprites/effects/'))]
     if not current_metadata_paths:
         return
     current_metadata_path, = current_metadata_paths
@@ -846,6 +822,8 @@ def publish_sprite_delivery(current_transaction_marker, current_pending_files, c
     if current_version_root.resolve()!=current_version_root:
         raise ValueError('스프라이트 버전 경로 이탈')
     for current_file_path, current_file_bytes in current_previous_files.items():
+        if current_file_path.name.endswith('.animation.json'):
+            continue
         if current_file_bytes is None or not current_file_path.is_relative_to(current_asset_root/'assets'):
             continue
         current_version_root.mkdir(exist_ok=True)
@@ -861,6 +839,7 @@ def publish_sprite_delivery(current_transaction_marker, current_pending_files, c
     write_record_atomically(current_transaction_marker.with_name('sprite-ready.json'), {
         **(current_delivery_source or {}),
         'metadata':current_metadata_path.relative_to(current_asset_root).as_posix(),
+        'animationText':current_pending_files[current_metadata_path].decode(),
         'before':sha256(current_previous_bytes).hexdigest() if current_previous_bytes is not None else None,
         'after':sha256(current_pending_files[current_metadata_path]).hexdigest()})
 
@@ -886,6 +865,8 @@ def write_sprite_asset_transaction(current_pending_files,current_previous_files,
             current_temporary_path.unlink(missing_ok=True)
     try:
         for current_file_path,current_file_bytes in current_pending_files.items():
+            if current_transaction_marker and current_file_path.name.endswith('.animation.json') and (current_transaction_marker.parents[2]/'ledger/manifest.yaml').exists():
+                continue
             replace_sprite_asset_file(current_file_path,current_file_bytes)
             current_updated_paths.append(current_file_path)
         if current_transaction_marker is not None:
@@ -933,6 +914,8 @@ def write_new_sprite_transaction(current_pending_files, current_transaction_mark
             current_temp_path.unlink(missing_ok=True)
     try:
         for current_file_path, current_file_bytes in current_pending_files.items():
+            if current_transaction_marker and current_file_path.name.endswith('.animation.json') and (current_transaction_marker.parents[2]/'ledger/manifest.yaml').exists():
+                continue
             replace_new_sprite_file(current_file_path, current_file_bytes)
             current_updated_paths.append(current_file_path)
         if current_transaction_marker is not None:
@@ -1026,7 +1009,7 @@ def register_new_monster_sprite(current_request_record):
             'frames': [{'frameId': current_frame_id, 'durationMs': current_duration} for current_frame_id, current_duration in zip(current_frame_ids, current_frame_durations)],
             'loop': current_action_name in ('idle', 'ready'), 'nextClipId': None}]}
     current_image_bytes = base64.b64decode(current_export_result['image'])
-    current_metadata_bytes = (json.dumps(current_animation_record, ensure_ascii=False, indent=2) + '\n').encode()
+    current_metadata_bytes = encode_animation_record(current_animation_record)
     with hold_sprite_asset_update_lock() as current_asset_root:
         _, current_asset_records = load_registered_tiles(current_asset_root)
         current_registry_path = current_asset_root / 'asset-registry.yaml'

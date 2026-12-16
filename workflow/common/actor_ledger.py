@@ -1,6 +1,9 @@
 """캐릭터 원장의 버전별 출처와 이미지 참조를 함께 확인한다."""
+from functools import lru_cache
 from hashlib import sha256
 import json
+import yaml
+from workflow.common.strict_yaml import UniqueConfigLoader
 from pathlib import Path
 
 
@@ -27,7 +30,7 @@ def read_actor_source(current_metadata_path):
     current_manifest_path = current_ledger_root/'manifest.yaml'
     if current_manifest_path.resolve()!=current_manifest_path:
         raise ValueError('캐릭터 원장 경로 이탈')
-    current_manifest_data = json.loads(current_manifest_path.read_bytes())
+    current_manifest_data = yaml.load(current_manifest_path.read_bytes(), Loader=UniqueConfigLoader)
     if current_manifest_data['schemaVersion']!=3:
         raise ValueError('캐릭터 출처 이관이 필요합니다.')
     current_file_names = ['actors/'+current_actor_name+'.yaml' for current_actor_name in current_actor_names
@@ -40,8 +43,8 @@ def read_actor_source(current_metadata_path):
     current_actor_bytes = current_actor_path.read_bytes()
     if sha256(current_actor_bytes).hexdigest()!=current_manifest_data['actors'][current_file_names[0]]:
         raise ValueError('캐릭터 원장 해시 불일치')
-    current_actor_document = json.loads(current_actor_bytes)
-    current_metadata_hash = sha256(current_metadata_path.read_bytes()).hexdigest()
+    current_actor_document = yaml.load(current_actor_bytes, Loader=UniqueConfigLoader)
+    current_metadata_hash = sha256(read_asset_bytes(current_metadata_path)).hexdigest()
     current_sheet_rows = [current_sheet_row for current_sheet_row in current_actor_document['sprite_sheet_versions']['rows']
                           if current_sheet_row[4]==current_relative_path and current_sheet_row[6]==current_metadata_hash]
     if len(current_sheet_rows)!=1:
@@ -57,3 +60,46 @@ def read_actor_source(current_metadata_path):
     if current_image_path.parent!=Path(current_relative_path).parent or current_image_path.suffix!='.png':
         raise ValueError('캐릭터 시트 이미지 경로 오류')
     return current_source_record,current_sheet_row[7],current_image_record
+
+
+@lru_cache(maxsize=2)
+def projected_versions(root, generation):
+    # 관리 도구와 DB 검증기는 동일한 복원기를 사용한다.
+    from runpy import run_path
+    projection = Path(__file__).resolve().parents[3] / 'slime-assets/asset_service/animation_projection.py'
+    return run_path(str(projection))['project_ledger'](root / 'ledger')
+
+
+@lru_cache(maxsize=2)
+def registered_hashes(root, registry_digest):
+    from workflow.common.map_tile_assets import load_registered_tiles
+    return {key: value['sha256'] for key, value in load_registered_tiles(root)[1].items()}
+
+
+def read_asset_bytes(path, expected=None):
+    path = Path(path)
+    if not path.name.endswith('.animation.json'):
+        return path.read_bytes()
+    assets = next((parent for parent in path.parents if parent.name == 'assets'), None)
+    if assets is None or not (assets.parent / 'ledger/manifest.yaml').exists():
+        return path.read_bytes()
+    root = assets.parent.resolve()
+    key = path.resolve().relative_to(root).as_posix()
+    if expected is None:
+        registry = root / 'asset-registry.yaml'
+        expected = registered_hashes(root, sha256(registry.read_bytes()).digest())[key]
+    generation = sha256((root / 'ledger/manifest.yaml').read_bytes()).digest()
+    raw = projected_versions(root, generation).get(key, {}).get(expected)
+    if raw is None:
+        raise ValueError('해당 버전의 애니메이션 원장이 없습니다. ' + key)
+    return raw.encode()
+
+
+def encode_animation_record(record):
+    # 편집자가 입력한 1과 1.0은 DB의 동일한 numeric 값으로 정규화된다.
+    for frame in record['frames']:
+        for axis in ('x', 'y'):
+            value = frame['anchor'][axis]
+            if isinstance(value, float) and value.is_integer():
+                frame['anchor'][axis] = int(value)
+    return json.dumps(record, sort_keys=True, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()
