@@ -71,7 +71,7 @@ def run_management_launcher(command_argument_values=None):
   ./workflow.sh start                      게이트웨이와 관리 화면 시작
   ./workflow.sh doctor                     설치 및 서비스 상태 조회
   ./workflow.sh setup --scope management   관리 Python 환경 준비
-  ./workflow.sh setup --scope hermes-official 공식 Hermes 설치
+  ./workflow.sh setup --scope hermes-agent Hermes 설치 및 독립 환경 준비
   ./workflow.sh mcp register               현재 체크아웃의 Codex MCP 등록
   ./workflow.sh mcp doctor                 실제 STDIO와 게이트웨이 연결 검사
   ./workflow.sh gui --watch                관리 화면 실행 및 변경 감시
@@ -138,14 +138,14 @@ def run_management_launcher(command_argument_values=None):
     selected_setup_scope = 'legacy'
     if launcher_argument_values.mode == 'setup':
         setup_argument_parser = argparse.ArgumentParser(prog='workflow setup', description='선택한 환경만 명시적으로 준비합니다.')
-        setup_argument_parser.add_argument('--scope', choices=('legacy', 'management', 'image', 'renderer', 'hermes-official', 'hermes-runtime', 'hermes-mcp', 'wan-fun-runtime', 'sfx-runtime', 'kimodo-runtime', 'heartmula-runtime', 'writer-runtime'), default='legacy')
-        setup_argument_parser.add_argument('--update', action='store_true', help='hermes-official의 업데이트 계획을 조회합니다.')
+        setup_argument_parser.add_argument('--scope', choices=('legacy', 'management', 'image', 'renderer', 'hermes-official', 'hermes-agent', 'hermes-runtime', 'hermes-independent', 'hermes-mcp', 'wan-fun-runtime', 'sfx-runtime', 'kimodo-runtime', 'heartmula-runtime', 'writer-runtime'), default='legacy')
+        setup_argument_parser.add_argument('--update', action='store_true', help='hermes-agent 업데이트 후보를 준비하거나 hermes-official의 업데이트 계획을 조회합니다.')
         setup_argument_parser.add_argument('--register-bashrc', action='store_true', help='호환 옵션: 공식 설치기가 bashrc 설정을 관리합니다.')
         setup_argument_parser.add_argument('--plan', action='store_true', help='변경 없이 준비 대상과 다운로드를 표시합니다.')
         current_setup_arguments = setup_argument_parser.parse_args(launcher_argument_values.arguments)
         selected_setup_scope = current_setup_arguments.scope
-        if current_setup_arguments.update and selected_setup_scope != 'hermes-official':
-            setup_argument_parser.error('--update는 --scope hermes-official에서만 사용할 수 있습니다.')
+        if current_setup_arguments.update and selected_setup_scope not in ('hermes-agent', 'hermes-official'):
+            setup_argument_parser.error('--update는 --scope hermes-agent 또는 hermes-official에서만 사용할 수 있습니다.')
         if current_setup_arguments.update and selected_setup_scope == 'hermes-official' and not current_setup_arguments.plan:
             setup_argument_parser.error('공식 Hermes 업데이트 적용은 아직 지원하지 않습니다. --plan으로 계획을 조회하세요.')
         if current_setup_arguments.register_bashrc and selected_setup_scope != 'hermes-official':
@@ -166,7 +166,10 @@ def run_management_launcher(command_argument_values=None):
     try:
         launcher_trace_logger.emit_launch_trace('start', f'root={WORKFLOW_ROOT_DIRECTORY} log={launcher_trace_logger.output_log_path}')
         if launcher_argument_values.mode == 'setup':
-            prepare_management_environments(launcher_trace_logger, selected_setup_scope)
+            if current_setup_arguments.update:
+                prepare_management_environments(launcher_trace_logger, selected_setup_scope, update=True)
+            else:
+                prepare_management_environments(launcher_trace_logger, selected_setup_scope)
             if selected_setup_scope == 'hermes-mcp':
                 print_hermes_codex_cli_guidance()
         else:

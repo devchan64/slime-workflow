@@ -525,6 +525,103 @@ class ManagementLauncherTests(unittest.TestCase):
                 integrity_check_mock.assert_called_once_with(current_runtime_path)
                 run_command_mock.assert_not_called()
 
+    def test_hermes_agent_setup_prepares_source_then_independent_environment(self):
+        logger = unittest.mock.Mock()
+        with patch.object(management_setup, 'prepare_hermes_runtime_environment') as source, \
+             patch.object(management_setup, 'prepare_independent_hermes_environment') as independent:
+            management_setup.prepare_management_environments(logger, 'hermes-agent')
+        source.assert_called_once_with(logger)
+        independent.assert_called_once_with(logger)
+
+    def test_official_setup_delegates_shell_registration_to_installer(self):
+        with patch.object(management_launcher, 'ManagementLaunchLogger'), \
+             patch.object(management_launcher, 'prepare_management_environments') as prepare, \
+             patch('workflow.common.management_setup_plan.print_management_setup_plan') as plan:
+            self.assertEqual(management_launcher.run_management_launcher(['setup', '--scope', 'hermes-official']), 0)
+            plan.assert_called_once_with('hermes-official', register_bashrc=True)
+            prepare.side_effect = ValueError('fixture')
+            self.assertEqual(management_launcher.run_management_launcher(['setup', '--scope', 'hermes-official']), 1)
+
+    def test_official_setup_plan_includes_bashrc_without_installing(self):
+        from workflow.common.management_setup_plan import describe_management_setup
+        plan = describe_management_setup('hermes-official', register_bashrc=True)
+        self.assertIn(str(Path.home() / '.bashrc'), plan['targets'])
+        with patch.object(management_launcher, 'prepare_management_environments') as prepare:
+            self.assertEqual(management_launcher.run_management_launcher(['setup', '--scope', 'hermes-official', '--plan']), 0)
+            prepare.assert_not_called()
+
+    def test_hermes_update_stages_pinned_release_without_touching_active_runtime(self):
+        from workflow.domains.hermes_agent import runtime_integrity
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / '.local').mkdir()
+            active = root / '.local/hermes-agent-runtime'
+            active.mkdir()
+            sentinel = active / 'operator-file'
+            sentinel.write_text('preserve')
+            uv = root / 'management/bin/uv'
+            uv.parent.mkdir(parents=True)
+            uv.write_text('fixture')
+            uv.chmod(0o755)
+            commands = []
+            def run(command, logger):
+                commands.append(command)
+                if command[:2] == ['git', 'clone']:
+                    Path(command[-1]).mkdir()
+            logger = unittest.mock.Mock()
+            with patch.object(management_setup, 'WORKFLOW_ROOT_DIRECTORY', root), \
+                 patch.object(management_setup, 'resolve_management_environment', return_value=root / 'management'), \
+                 patch.object(runtime_integrity, 'verify_hermes_runtime_integrity') as verify, \
+                 patch.object(management_setup, 'run_logged_management_command', side_effect=run):
+                result = management_setup.prepare_management_environments(logger, 'hermes-agent', update=True)
+                duplicate = management_setup.prepare_management_environments(logger, 'hermes-agent', update=True)
+            target = root / '.local/hermes-independent/releases' / runtime_integrity.HERMES_RUNTIME_REVISION
+            self.assertEqual(result, {'state': 'staged', 'revision': runtime_integrity.HERMES_RUNTIME_REVISION,
+                                      'path': str(target), 'activated': False})
+            self.assertEqual(result, duplicate)
+            self.assertEqual(sentinel.read_text(), 'preserve')
+            self.assertEqual(sum(command[:2] == ['git', 'clone'] for command in commands), 1)
+            clone = next(command for command in commands if command[:2] == ['git', 'clone'])
+            self.assertEqual(clone[clone.index('--branch') + 1], runtime_integrity.HERMES_RUNTIME_RELEASE)
+            self.assertEqual(clone[clone.index('--depth') + 1], '1')
+            self.assertEqual(sum('--check' in command for command in commands), 2)
+            self.assertEqual(verify.call_count, 2)
+
+    def test_hermes_update_plan_and_scope_validation(self):
+        from workflow.common.management_setup_plan import describe_management_setup
+        plan = describe_management_setup('hermes-agent', update=True)
+        self.assertIn('/releases/', plan['targets'][0])
+        self.assertIn('적용하거나 서버를 재시작하지 않습니다', plan['limitations'])
+        with self.assertRaises(ValueError):
+            management_setup.prepare_management_environments(unittest.mock.Mock(), 'management', update=True)
+
+    def test_hermes_update_resumes_verified_source_but_not_partial_environment(self):
+        from workflow.domains.hermes_agent import runtime_integrity
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / '.local/hermes-independent/releases' / runtime_integrity.HERMES_RUNTIME_REVISION
+            target.mkdir(parents=True, mode=0o700)
+            target.parent.chmod(0o700)
+            target.parent.parent.chmod(0o700)
+            uv = root / 'management/bin/uv'
+            uv.parent.mkdir(parents=True)
+            uv.touch(mode=0o755)
+            logger = unittest.mock.Mock()
+            with patch.object(management_setup, 'WORKFLOW_ROOT_DIRECTORY', root), \
+                 patch.object(management_setup, 'resolve_management_environment', return_value=root / 'management'), \
+                 patch.object(runtime_integrity, 'verify_hermes_source_checkout') as source, \
+                 patch.object(runtime_integrity, 'verify_hermes_runtime_integrity'), \
+                 patch.object(management_setup, 'run_logged_management_command') as run:
+                result = management_setup.stage_hermes_runtime_update(logger)
+                self.assertEqual(result['state'], 'staged')
+                source.assert_called_once_with(target, prepared=False)
+                self.assertEqual(run.call_count, 2)
+                (target / 'prepared-local.json').unlink()
+                (target / '.venv').mkdir()
+                with self.assertRaises(ValueError):
+                    management_setup.stage_hermes_runtime_update(logger)
+                self.assertTrue((target / '.venv').is_dir())
+
     def test_hermes_setup_uses_selected_management_uv(self):
         from workflow.domains.hermes_agent import runtime_integrity
         with tempfile.TemporaryDirectory() as temporary_directory_name:
@@ -547,6 +644,32 @@ class ManagementLauncherTests(unittest.TestCase):
             current_sync_command = next(current_command for current_command in current_command_records if str(current_uv_path) in current_command)
             self.assertIn('UV_PROJECT_ENVIRONMENT=' + str(current_runtime_path / '.venv'), current_sync_command)
             self.assertEqual(current_sync_command[current_sync_command.index(str(current_uv_path)) + 1], 'sync')
+            self.assertEqual(current_sync_command[current_sync_command.index('--extra') + 1], 'mcp')
+
+    def test_independent_hermes_setup_checks_existing_environment_without_modifying_it(self):
+        from workflow.domains.hermes_agent import runtime_integrity
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / '.local').mkdir()
+            environment = root / '.local/hermes-independent/venv'
+            (environment / 'bin').mkdir(parents=True, mode=0o700)
+            environment.parent.chmod(0o700)
+            (environment / 'pyvenv.cfg').write_text('fixture')
+            (environment / 'bin/python').write_text('fixture')
+            uv = root / 'management/bin/uv'
+            uv.parent.mkdir(parents=True)
+            uv.write_text('fixture')
+            uv.chmod(0o755)
+            with patch.object(management_setup, 'WORKFLOW_ROOT_DIRECTORY', root), \
+                 patch.object(management_setup, 'resolve_management_environment', return_value=root / 'management'), \
+                 patch.object(runtime_integrity, 'verify_hermes_runtime_integrity'), \
+                 patch.object(management_setup, 'run_logged_management_command') as run:
+                management_setup.prepare_independent_hermes_environment(None)
+            run.assert_called_once()
+            command = run.call_args.args[0]
+            self.assertIn('--check', command)
+            self.assertIn('UV_PROJECT_ENVIRONMENT=' + str(environment), command)
+            self.assertEqual(command[command.index('--extra') + 1], 'mcp')
 
     def test_missing_codex_path_prints_safe_existing_and_add_commands(self):
         import shlex

@@ -92,6 +92,8 @@ HY-Motion과 ANNY 리그 변환·렌더, `export-vnccs`는 현행 실행 경로�
 
 ## 독립 실행
 
+Hermes 설치는 `./scripts/workflow.sh setup --scope hermes-agent`로 고정 소스와 독립 Python 환경을 함께 준비한다. `--update --plan`은 업데이트 후보 위치를 표시하고, `--update`는 고정 리비전을 별도 디렉터리에 준비·검증한다. 업데이트 후보는 아직 운영 실행본에 적용되지 않으며 서비스 재시작도 수행하지 않는다. 상세 절차와 실패 시 주의사항은 [Hermes 준비 안내](../generators/hermes_agent/README.md#구성과-준비)를 따른다.
+
 워크플로우는 GUI 서버, 명령 게이트웨이·작업 서비스, 별도 GPU 대기·실행 프로세스로 나눈다. GUI와 CLI는 같은 HTTP 명령 계약을 사용한다.
 
 ```text

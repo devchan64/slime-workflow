@@ -8,8 +8,8 @@ from workflow.common.model_storage_layout import resolve_writer_embedding_direct
 
 
 def describe_management_setup(selected_setup_scope, *, update=False, register_bashrc=False):
-    if update and selected_setup_scope != 'hermes-official':
-        raise ValueError('--update는 hermes-official 범위에서만 사용할 수 있습니다.')
+    if update and selected_setup_scope not in ('hermes-agent', 'hermes-official'):
+        raise ValueError('--update는 hermes-agent 또는 hermes-official 범위에서만 사용할 수 있습니다.')
     if register_bashrc and selected_setup_scope != 'hermes-official':
         raise ValueError('--register-bashrc는 hermes-official 범위에서만 사용할 수 있습니다.')
     current_management_path = resolve_management_environment('VIRTUAL_ENVIRONMENT_PATH', '.venv')
@@ -27,12 +27,18 @@ def describe_management_setup(selected_setup_scope, *, update=False, register_ba
         'writer-runtime': (['.local/writer-agent', str(resolve_writer_embedding_directory(WORKFLOW_ROOT_DIRECTORY / '.model').relative_to(WORKFLOW_ROOT_DIRECTORY)), '.local/model-preparation/writer-model'], 'llama.cpp 고정 소스와 작가 Python 패키지', '작가 생성 모델과 임베딩 모델 두 개 (기존 파일 검증 후 재사용)'),
         'hermes-runtime': (['.local/hermes-agent-runtime'], '고정 Hermes 소스와 잠금 Python 패키지', '없음'),
         'hermes-official': ([str(Path.home() / '.hermes'), str(Path.home() / '.local/bin')], '공식 고정 설치기·Hermes 소스·Python 및 도구 의존성', '없음'),
+        'hermes-agent': (['.local/hermes-agent-runtime', '.local/hermes-independent/venv'], '고정 Hermes 소스와 잠금 Python 패키지 및 MCP 선택 의존성', '없음'),
+        'hermes-independent': (['.local/hermes-independent/venv'], '고정 Hermes 잠금 Python 패키지와 MCP 선택 의존성', '없음'),
         'hermes-mcp': (['.local/hermes-mcp'], 'MCP 잠금 Python 패키지', '없음'),
         'legacy': ([str(current_management_path), str(current_ui_path), '.venv', *current_renderer_paths], '관리 및 이미지 Python 패키지와 고정 소스', '없음'),
     }
     current_target_paths, current_download_description, current_model_description = current_scope_records[selected_setup_scope]
     if selected_setup_scope == 'hermes-official':
         current_target_paths = [*current_target_paths, str(Path.home() / '.bashrc'), str(Path.home() / '.profile')]
+    if update and selected_setup_scope == 'hermes-agent':
+        from workflow.domains.hermes_agent.runtime_integrity import HERMES_RUNTIME_REVISION
+        current_target_paths = ['.local/hermes-independent/releases/' + HERMES_RUNTIME_REVISION]
+        current_download_description = '고정 Hermes 소스와 잠금 Python 패키지 및 MCP 선택 의존성'
     current_missing_requirements = []
     current_existing_blockers = []
     if selected_setup_scope == 'hermes-official':
@@ -66,14 +72,17 @@ def describe_management_setup(selected_setup_scope, *, update=False, register_ba
     current_hermes_path = WORKFLOW_ROOT_DIRECTORY / '.local/hermes-agent-runtime'
     current_writer_manifest = WORKFLOW_ROOT_DIRECTORY / '.local/writer-agent/prepared.json'
     current_requires_uv = (selected_setup_scope in ('kimodo-runtime', 'heartmula-runtime', 'sfx-runtime') or
+        selected_setup_scope in ('hermes-independent', 'hermes-agent') or
         selected_setup_scope == 'hermes-runtime' and not (current_hermes_path.exists() or current_hermes_path.is_symlink()) or
         selected_setup_scope == 'writer-runtime' and not current_writer_manifest.is_file())
     if current_requires_uv:
         current_uv_path = current_management_path / 'bin/uv'
         if not (current_uv_path.is_file() and os.access(current_uv_path, os.X_OK)) and not shutil.which('uv'):
             current_missing_requirements.append('uv 실행 파일이 없습니다: setup --scope management를 확인하세요.')
-    if selected_setup_scope in ('kimodo-runtime', 'heartmula-runtime', 'hermes-runtime') and not shutil.which('git'):
+    if selected_setup_scope in ('kimodo-runtime', 'heartmula-runtime', 'hermes-runtime', 'hermes-independent', 'hermes-agent', 'hermes-official') and not shutil.which('git'):
         current_missing_requirements.append('git 실행 파일이 없습니다.')
+    if selected_setup_scope == 'hermes-independent' and not (current_hermes_path / 'prepared-local.json').is_file():
+        current_missing_requirements.append('고정 Hermes 소스가 없습니다: setup --scope hermes-runtime을 먼저 실행하세요.')
     try:
         current_workspace_free_mib = shutil.disk_usage(WORKFLOW_ROOT_DIRECTORY).free // (1024 * 1024)
     except OSError:

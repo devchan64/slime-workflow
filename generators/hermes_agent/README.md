@@ -98,6 +98,8 @@ Codex MCP에는 `preview_hermes_video_resume`, `submit_hermes_video_resume`, `re
 
 ## 구성과 준비
 
+공식 설치기를 사용하는 별도 Hermes 설치는 [공식 설치 전환 안내](../../docs/hermes-official-install-transition.md)를 따른다. `./scripts/workflow.sh setup --scope hermes-official --plan`으로 대상을 확인하고 `./scripts/workflow.sh setup --scope hermes-official`로 직접 설치할 수 있다. `./scripts/workflow.sh setup --scope hermes-official --update --plan`은 공식 Hermes의 업데이트·재시작 계획을 조회한다. 실제 공식 업데이트 적용과 SLIME 작업 보호는 아직 지원하지 않는다. 이 설치는 기존 SLIME 채팅 실행본과 연결되지 않으며 기존 설정·이력도 자동 이전하지 않는다.
+
 - **모델:** Qwen3.8-27B IQ4_XS. 모델 관리에서 다운로드하며 파일 SHA-256은 실행 직전에 다시 확인한다. 작가 AI도 같은 생성 모델을 사용한다. 고정 출처와 해시는 [모델 준비 구현](../../workflow/common/hermes_model_download.py)을 따른다.
 - **Hermes:** 공식 `v0.23.1`, Git 리비전 `3b421578588243f920886e6fe79a6faa87ea026e`. Git 제외 경로 `.local/hermes-agent-runtime/`에 준비한다. `prepared-local.json`, Git HEAD, 추적 파일 변경과 무시되지 않은 신규 파일을 실행 직전에 검사한다. 이 검사는 `.venv/`의 모든 패키지 파일 해시를 검증하는 기능은 아니다.
 - **추론 서버:** 작가 AI가 준비한 ROCm `llama-server` 바이너리와 준비 manifest를 읽고 바이너리 SHA-256을 확인한다. 모델 프로세스는 Hermes 전용이며 작가 AI 서버의 실행 상태를 변경하지 않는다.
@@ -108,11 +110,20 @@ Codex MCP에는 `preview_hermes_video_resume`, `submit_hermes_video_resume`, `re
 
 ```bash
 ./scripts/workflow.sh setup --scope writer-runtime
-./scripts/workflow.sh setup --scope hermes-runtime
+./scripts/workflow.sh setup --scope hermes-agent
 ./scripts/workflow.sh setup --scope hermes-mcp
 ```
 
 Hermes 소스는 [공식 소스](https://github.com/NousResearch/hermes-agent)의 고정 리비전을 내려받고 `uv sync --locked --no-dev`로 준비한다. 실행에는 `uv`가 필요하다. 이미 설치된 소스는 리비전과 변경 여부를 검증하고 재사용한다. 기존 MCP 환경은 Python 버전과 고정 패키지 버전, `pip check`를 확인하며 자동 변경하지 않는다. 설치가 중간에 실패하거나 기존 디렉터리가 불완전하면 남은 파일과 로그를 확인해야 한다. 자동 삭제·덮어쓰기는 하지 않는다. 패키지 파일 자체의 해시 전체를 검사한다는 뜻은 아니다.
+
+`hermes-agent` 범위는 기존 소스 실행 환경을 설치 또는 검증한 뒤 독립 실행용 Python 환경도 준비한다. 업데이트 후보의 대상은 워크플로우 코드에서 고정한 리비전이며 최신 버전을 자동 선택하지 않는다. 후보를 미리 확인하거나 별도 위치에 준비하려면 다음을 실행한다.
+
+```bash
+./scripts/workflow.sh setup --scope hermes-agent --update --plan
+./scripts/workflow.sh setup --scope hermes-agent --update
+```
+
+후보는 `.local/hermes-independent/releases/<고정 리비전>/`에 소스와 별도 Python 환경을 만들고 잠금 일치를 확인한다. 소스만 만들어진 후보는 변경되지 않은 고정 리비전이고 `.venv`가 없으면 준비를 재개한다. 불완전한 `.venv`가 있으면 자동 수정하지 않는다. **이 명령은 후보 준비까지만 수행한다.** 기존 실행본의 교체·업데이트 적용과 재시작은 아직 지원하지 않는다. 기존 운영 설정·비밀값·세션과 실행 중 작업은 변경하지 않는다. 실패한 후보는 자동 삭제하지 않으므로 로그와 해당 경로를 확인해야 한다.
 
 모델 다운로드만으로 Hermes·ROCm 서버가 준비되는 것은 아니다. 추론 서버 준비는 [작가 AI 실행 안내](../../docs/writer-agent.md)를 참고한다.
 

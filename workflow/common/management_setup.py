@@ -100,7 +100,11 @@ def hold_shared_environment_reservation():
             current_reservation_path.unlink()
 
 
-def prepare_management_environments(launcher_trace_logger, selected_setup_scope="legacy"):
+def prepare_management_environments(launcher_trace_logger, selected_setup_scope="legacy", *, update=False):
+    if update:
+        if selected_setup_scope != 'hermes-agent':
+            raise ValueError('--update는 hermes-agent 범위에서만 사용할 수 있습니다.')
+        return stage_hermes_runtime_update(launcher_trace_logger)
     current_shared_path = resolve_management_environment('VIRTUAL_ENVIRONMENT_PATH', '.venv')
     current_ui_path = resolve_management_ui_environment()
     current_shared_image_path = IMAGE_ENVIRONMENT_PATH.resolve()
@@ -113,11 +117,14 @@ def prepare_management_environments(launcher_trace_logger, selected_setup_scope=
 
 
 def prepare_selected_management_environment(launcher_trace_logger, selected_setup_scope):
-    if selected_setup_scope not in ("legacy", "management", "image", "renderer", "hermes-official", "hermes-runtime", "hermes-mcp", "wan-fun-runtime", "sfx-runtime", "kimodo-runtime", "heartmula-runtime", "writer-runtime"):
+    if selected_setup_scope not in ("legacy", "management", "image", "renderer", "hermes-official", "hermes-agent", "hermes-runtime", "hermes-independent", "hermes-mcp", "wan-fun-runtime", "sfx-runtime", "kimodo-runtime", "heartmula-runtime", "writer-runtime"):
         raise ValueError(f"지원하지 않는 준비 범위: {selected_setup_scope}")
     if selected_setup_scope == 'hermes-official':
         from workflow.domains.hermes_agent.official_install import prepare_official_install
         return prepare_official_install(WORKFLOW_ROOT_DIRECTORY, launcher_trace_logger, run_logged_management_command)
+    if selected_setup_scope == 'hermes-agent':
+        prepare_hermes_runtime_environment(launcher_trace_logger)
+        return prepare_independent_hermes_environment(launcher_trace_logger)
     if selected_setup_scope == "writer-runtime":
         return prepare_writer_runtime_environment(launcher_trace_logger)
     if selected_setup_scope == "heartmula-runtime":
@@ -138,6 +145,8 @@ def prepare_selected_management_environment(launcher_trace_logger, selected_setu
         return setup_fun_rocm_environment(prepare_model_assets=False)
     if selected_setup_scope == "hermes-runtime":
         return prepare_hermes_runtime_environment(launcher_trace_logger)
+    if selected_setup_scope == "hermes-independent":
+        return prepare_independent_hermes_environment(launcher_trace_logger)
     if selected_setup_scope == "hermes-mcp":
         return prepare_hermes_mcp_environment(launcher_trace_logger)
     if selected_setup_scope == "renderer":
@@ -253,13 +262,110 @@ def prepare_hermes_runtime_environment(launcher_trace_logger):
     run_logged_management_command(['git', 'clone', '--no-checkout', HERMES_RUNTIME_SOURCE, str(hermes_runtime_path)], launcher_trace_logger)
     run_logged_management_command(['git', '-C', str(hermes_runtime_path), 'checkout', '--detach', HERMES_RUNTIME_REVISION], launcher_trace_logger)
     hermes_environment_setting = 'UV_PROJECT_ENVIRONMENT=' + str(hermes_runtime_path / '.venv')
-    run_logged_management_command(['env', '-u', 'VIRTUAL_ENV', hermes_environment_setting, hermes_uv_path, 'sync', '--project', str(hermes_runtime_path), '--locked', '--no-dev'], launcher_trace_logger)
+    run_logged_management_command(['env', '-u', 'VIRTUAL_ENV', hermes_environment_setting, hermes_uv_path, 'sync', '--project', str(hermes_runtime_path), '--locked', '--no-dev', '--extra', 'mcp'], launcher_trace_logger)
     hermes_marker_path = hermes_runtime_path / 'prepared-local.json'
     hermes_marker_value = {'revision': HERMES_RUNTIME_REVISION, 'release': HERMES_RUNTIME_RELEASE, 'source': HERMES_RUNTIME_SOURCE}
     with hermes_marker_path.open('x', encoding='utf-8') as hermes_marker_stream:
         json.dump(hermes_marker_value, hermes_marker_stream, ensure_ascii=False)
         hermes_marker_stream.write('\n')
     verify_hermes_runtime_integrity(hermes_runtime_path)
+
+
+def stage_hermes_runtime_update(launcher_trace_logger):
+    """현재 실행본을 건드리지 않고 고정 업데이트 후보를 별도 준비한다."""
+    import stat
+    from workflow.domains.hermes_agent.independent_prepare import private_independent_root
+    from workflow.domains.hermes_agent.runtime_integrity import (
+        HERMES_RUNTIME_REVISION, HERMES_RUNTIME_RELEASE, HERMES_RUNTIME_SOURCE,
+        verify_hermes_runtime_integrity, verify_hermes_source_checkout,
+    )
+    (WORKFLOW_ROOT_DIRECTORY / '.local').mkdir(mode=0o700, exist_ok=True)
+    root = private_independent_root(WORKFLOW_ROOT_DIRECTORY)
+    releases = root / 'releases'
+    releases.mkdir(mode=0o700, exist_ok=True)
+    info = releases.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) & 0o077:
+        raise ValueError('Hermes 업데이트 저장소는 소유자 전용 디렉터리여야 합니다.')
+    lock = os.open(root / '.release-setup.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    try:
+        info = os.fstat(lock)
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_nlink != 1
+                or stat.S_IMODE(info.st_mode) & 0o077):
+            raise ValueError('Hermes 업데이트 잠금 파일 오류')
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        target = releases / HERMES_RUNTIME_REVISION
+        managed_uv = resolve_management_environment('VIRTUAL_ENVIRONMENT_PATH', '.venv') / 'bin/uv'
+        uv = str(managed_uv) if managed_uv.is_file() and os.access(managed_uv, os.X_OK) else shutil.which('uv')
+        if not uv or not Path(uv).is_file() or not os.access(uv, os.X_OK):
+            raise ValueError('Hermes 업데이트 준비에 uv가 필요합니다.')
+        cache = root / 'uv-cache'
+        cache.mkdir(mode=0o700, exist_ok=True)
+        info = cache.lstat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) & 0o077:
+            raise ValueError('Hermes 업데이트 캐시는 소유자 전용 디렉터리여야 합니다.')
+        sync = ['env', '-u', 'VIRTUAL_ENV', 'UV_CACHE_DIR=' + str(cache), 'UV_PROJECT_ENVIRONMENT=' + str(target / '.venv'),
+                uv, 'sync', '--project', str(target), '--locked', '--no-dev', '--extra', 'mcp']
+        if target.exists() or target.is_symlink():
+            if (target / 'prepared-local.json').exists() or (target / 'prepared-local.json').is_symlink():
+                verify_hermes_runtime_integrity(target)
+                run_logged_management_command([*sync, '--check'], launcher_trace_logger)
+                launcher_trace_logger.emit_launch_trace('ready', '기존 Hermes 업데이트 후보 검증 완료. 운영 실행본에는 적용하지 않았습니다.')
+                return {'state': 'staged', 'revision': HERMES_RUNTIME_REVISION, 'path': str(target), 'activated': False}
+            if (target / '.venv').exists() or (target / '.venv').is_symlink():
+                raise ValueError('미완료 Hermes 후보에 기존 Python 환경이 있습니다. 자동 변경하지 않습니다.')
+            verify_hermes_source_checkout(target, prepared=False)
+            launcher_trace_logger.emit_launch_trace('resume', '변경되지 않은 고정 소스에서 후보 준비를 이어갑니다.')
+        else:
+            run_logged_management_command(['git', 'clone', '--no-checkout', '--depth', '1', '--single-branch',
+                                           '--branch', HERMES_RUNTIME_RELEASE, HERMES_RUNTIME_SOURCE, str(target)], launcher_trace_logger)
+            run_logged_management_command(['git', '-C', str(target), 'checkout', '--detach', HERMES_RUNTIME_REVISION], launcher_trace_logger)
+        run_logged_management_command(sync, launcher_trace_logger)
+        run_logged_management_command([*sync, '--check'], launcher_trace_logger)
+        marker = {'revision': HERMES_RUNTIME_REVISION, 'release': HERMES_RUNTIME_RELEASE, 'source': HERMES_RUNTIME_SOURCE}
+        with (target / 'prepared-local.json').open('x', encoding='utf-8') as stream:
+            json.dump(marker, stream, ensure_ascii=False)
+            stream.write('\n')
+            stream.flush()
+            os.fsync(stream.fileno())
+        verify_hermes_runtime_integrity(target)
+        launcher_trace_logger.emit_launch_trace('ready', 'Hermes 업데이트 후보 준비 완료. 운영 실행본에는 적용하지 않았습니다.')
+        return {'state': 'staged', 'revision': HERMES_RUNTIME_REVISION, 'path': str(target), 'activated': False}
+    finally:
+        os.close(lock)
+
+
+def prepare_independent_hermes_environment(launcher_trace_logger):
+    """고정 소스로 독립 venv를 만들고 기존 환경은 수정하지 않고 검사한다."""
+    from workflow.domains.hermes_agent.independent_prepare import private_independent_root
+    from workflow.domains.hermes_agent.runtime_integrity import verify_hermes_runtime_integrity
+    runtime = WORKFLOW_ROOT_DIRECTORY / '.local/hermes-agent-runtime'
+    verify_hermes_runtime_integrity(runtime)
+    root = private_independent_root(WORKFLOW_ROOT_DIRECTORY)
+    managed_uv = resolve_management_environment('VIRTUAL_ENVIRONMENT_PATH', '.venv') / 'bin/uv'
+    uv = str(managed_uv) if managed_uv.is_file() and os.access(managed_uv, os.X_OK) else shutil.which('uv')
+    if not uv or not Path(uv).is_file() or not os.access(uv, os.X_OK):
+        raise ValueError('독립 Hermes 준비에 uv가 필요합니다.')
+    lock_fd = os.open(root / '.venv-setup.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    try:
+        import stat
+        if not stat.S_ISREG(os.fstat(lock_fd).st_mode):
+            raise ValueError('독립 Hermes 준비 잠금이 일반 파일이 아닙니다.')
+        fcntl.flock(lock_fd, fcntl.LOCK_EX)
+        environment = root / 'venv'
+        if environment.is_symlink():
+            raise ValueError('독립 Hermes 환경은 심볼릭 링크일 수 없습니다.')
+        exists = environment.exists()
+        if exists and (not environment.is_dir() or not (environment / 'pyvenv.cfg').is_file()
+                       or not (environment / 'bin/python').is_file()):
+            raise ValueError('기존 독립 Hermes 환경이 불완전합니다. 자동 변경하지 않습니다.')
+        command = ['env', '-u', 'VIRTUAL_ENV', 'UV_PROJECT_ENVIRONMENT=' + str(environment), uv,
+                   'sync', '--project', str(runtime), '--locked', '--no-dev', '--extra', 'mcp']
+        if not exists:
+            run_logged_management_command(command, launcher_trace_logger)
+        run_logged_management_command([*command, '--check'], launcher_trace_logger)
+        verify_hermes_runtime_integrity(runtime)
+    finally:
+        os.close(lock_fd)
 
 
 def prepare_hermes_mcp_environment(launcher_trace_logger):
