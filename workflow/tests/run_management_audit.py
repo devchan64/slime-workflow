@@ -7,8 +7,8 @@ WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
 from workflow.tests.run_music_regression import execute_music_regression
 
-# 폐기된 Gradio 전용 모듈은 제외한다. 현행 React·게이트웨이와 폐기 계약 검사는 유지한다.
-MANAGEMENT_AUDIT_MODULES = tuple('workflow.tests.' + current_module_name for current_module_name in (
+# Hermes가 요청할 수 있는 검증 모듈은 자동 수집 범위와 별도로 관리한다.
+HERMES_VERIFICATION_MODULES = tuple('workflow.tests.' + current_module_name for current_module_name in (
     'test_active_generator_contracts',
     'test_generator_separated_navigation_ui', 'test_generator_history_ui_contract', 'test_history_input_media_ui', 'test_minimax_video_history_navigation_ui', 'test_media_retry_route', 'test_minimax_building_candidate',
     'test_audio_navigation_ui', 'test_minimax_h3_ui_contract', 'test_minimax_image_input_restore', 'test_minimax_ref2va_contract',
@@ -28,7 +28,27 @@ MANAGEMENT_AUDIT_MODULES = tuple('workflow.tests.' + current_module_name for cur
     'test_effect_editor', 'test_asset_service_http', 'test_building_editor', 'test_building_lifecycle', 'test_database_asset_editor', 'test_database_seed_command', 'test_map_asset_resize', 'test_map_asset_editor', 'test_map_asset_anchors', 'test_city_layout_editor', 'test_map_layout_editor', 'test_map_asset_sources', 'test_map_wall_materials', 'test_map_source_alignment_review', 'test_map_review_lifecycle', 'test_map_review_capture', 'test_review_asset_publication',
     'test_dasheng_audio_sfx', 'test_music_generation', 'test_music_management_audit', 'test_rocm_audio_guards', 'test_heartmula_separation', )) + ('generators.writer_agent.tests.test_writer_agent', 'generators.writer_agent.tests.test_writer_api')
 
+# Deployment uses the Codex CLI in CI. Mesh checks use the experiment interpreter.
+SEPARATE_MODULES = {
+    'workflow.tests.test_mcp_deployment': 'codex-ci',
+    'workflow.domains.trellis_experiment.test_clean_mesh': 'trellis',
+    'workflow.domains.trellis_experiment.test_inspect_repair_mesh': 'trellis',
+}
+
+
+def discover_test_modules():
+    roots = ('workflow/tests', 'generators/*/tests', 'tools/*', 'workflow/domains/*')
+    return sorted({'.'.join(path.relative_to(WORKFLOW_ROOT_DIRECTORY).with_suffix('').parts)
+                   for root in roots for path in WORKFLOW_ROOT_DIRECTORY.glob(root + '/test_*.py')
+                   if path.is_file() and not path.is_symlink()})
+
+
+MANAGEMENT_AUDIT_MODULES = tuple(dict.fromkeys((*HERMES_VERIFICATION_MODULES,
+    *(module for module in discover_test_modules() if module not in SEPARATE_MODULES))))
+
 MANAGEMENT_AUDIT_GROUPS = {
+    'live-gateway': ('workflow.tests.live_hermes_gateway.LiveGatewayTests',),
+    'codex-ci': ('workflow.tests.test_mcp_deployment',),
     'hermes': tuple(current_module_name for current_module_name in MANAGEMENT_AUDIT_MODULES if '.test_hermes_' in current_module_name),
     'gpu': tuple(current_module_name for current_module_name in MANAGEMENT_AUDIT_MODULES if current_module_name.rsplit('.', 1)[-1] in ('test_gpu_job_queue', 'test_gpu_memory_history', 'test_gpu_status', 'test_gpu_queue_priority')),
     'management': tuple(current_module_name for current_module_name in MANAGEMENT_AUDIT_MODULES if current_module_name.rsplit('.', 1)[-1] in ('test_management_gateway', 'test_management_runtime', 'test_management_launcher', 'test_management_single_port', 'test_content_launch_config', 'test_gateway_existing_process', 'test_gateway_trace', 'test_gateway_watch', 'test_review_startup', 'test_review_watch', 'test_management_menu_offline', 'test_regression_runner')),
@@ -54,8 +74,10 @@ def run_management_audit_cli(audit_argument_values=None):
     if current_argument_values.list_group:
         print('\n'.join(MANAGEMENT_AUDIT_GROUPS[current_argument_values.list_group]))
         return 0
-    current_selected_modules = (MANAGEMENT_AUDIT_MODULES if current_argument_values.all else
-        MANAGEMENT_AUDIT_GROUPS[current_argument_values.group] if current_argument_values.group else tuple(dict.fromkeys(current_argument_values.module)))
+    if current_argument_values.all:
+        from workflow.tests.docker_audit import submit
+        return submit()
+    current_selected_modules = (MANAGEMENT_AUDIT_GROUPS[current_argument_values.group] if current_argument_values.group else tuple(dict.fromkeys(current_argument_values.module)))
     return execute_music_regression(current_selected_modules, 'management-audit')
 
 

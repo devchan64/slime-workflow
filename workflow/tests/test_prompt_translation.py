@@ -96,10 +96,6 @@ class TranslationServiceTests(unittest.TestCase):
 
     def test_glossary_input_rejects_ambiguous_terms(self):
         from generators.prompt_translation.terms import validate_translation_glossary
-        import subprocess
-        root=Path(__file__).resolve().parents[2]
-        result=subprocess.run(['node','--test',str(root/'workflow/tests/translation_glossary.test.mjs')],cwd=root,capture_output=True,text=True,timeout=30)
-        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
         for current_bad_terms in ([{'source': 'a', 'target': ''}], [{'source': 'a', 'target':'b'}, {'source':'a','target':'c'}], [{'source':'a','target':'b','extra':True}]):
             with self.assertRaises(ValueError):
                 validate_translation_glossary(current_bad_terms)

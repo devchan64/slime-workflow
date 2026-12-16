@@ -29,11 +29,6 @@ class HermesEffectOperationTests(unittest.TestCase):
         del current_record['effect_id']
         self.assertNotIn('effect_id',inspect_hermes_effect_receipt(current_record,'effect_request_123'))
 
-    def test_history_rejects_mismatched_effect_and_labels_legacy(self):
-        import os, subprocess
-        root=Path(__file__).resolve().parents[2]
-        result=subprocess.run(['node','--test',str(root/'workflow/tests/effect_proposal_protocol.test.mjs')],cwd=root,capture_output=True,text=True,timeout=30)
-        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
 
     def setUp(self):

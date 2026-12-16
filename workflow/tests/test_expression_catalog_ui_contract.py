@@ -8,7 +8,7 @@ from workflow.domains.hermes_agent.expression_observer import read_hermes_expres
 class ExpressionCatalogUiContractTests(unittest.TestCase):
     def test_observed_first_last_and_empty_pages(self):
         records=[{'id':f'expression_{index}','label_ko':f'표정 {index}'} for index in range(21)]
-        with patch('workflow.domains.image.expression_generation.load_expression_configuration',return_value={'expressions':records}):
+        with patch('workflow.domains.image.expression_presets.load_expression_configuration',return_value={'expressions':records}):
             first=read_hermes_expression_catalog({'query':'','limit':20})
             cursor={'offset':20,'snapshot':first['snapshot']}
             last=read_hermes_expression_catalog({'query':'','limit':20,**cursor})

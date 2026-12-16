@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from workflow.tests import docker_audit as audit
+from workflow.tests import docker_audit as audit, audit_groups
 
 
 class DockerAuditTests(unittest.TestCase):
@@ -81,6 +81,35 @@ class DockerAuditTests(unittest.TestCase):
 
 
 
+    def write_group_reports(self, root, failure=0, skipped=0):
+        inventory = []
+        cases = {'base': ['example.test_first', 'example.test_second'], 'host-hermes': audit_groups.HOST}
+        for group, (_, case) in audit_groups.CASES.items():
+            cases[group] = [case + '.test_example']
+        for group, names in cases.items():
+            inventory.extend(names)
+            directory = root / group
+            directory.mkdir()
+            (directory / 'executed.json').write_text(json.dumps(names))
+            (directory / 'execution.log').write_text('test output')
+            (directory / 'junit.xml').write_text('<testsuite/>')
+            failed = failure if group == 'base' else 0
+            omitted = skipped if group == 'host-hermes' else 0
+            audit.publish(directory / 'summary.json', dict(passed=len(names)-failed-omitted,
+                failed=failed, skipped=omitted, errors=0, elapsed_seconds=1, exit_code=failed))
+        audit.publish(root / 'inventory.json', inventory)
+
+    def test_skipped_duplicate_and_missing_cases_never_pass(self):
+        root = audit.RUNS
+        with self.assertRaisesRegex(ValueError, '중복'):
+            audit_groups.validate_inventory([*audit_groups.HOST, audit_groups.HOST[0]])
+        self.write_group_reports(root, skipped=1)
+        self.assertEqual(audit_groups.combine(root, 0)['exit_code'], 1)
+        for names in (['example.test_first'], ['example.test_first', 'example.test_first', 'example.test_second']):
+            audit.publish(root / 'base/executed.json', names)
+            with self.assertRaisesRegex(ValueError, '실행 목록'):
+                audit_groups.combine(root, 0)
+
     def test_docker_completion_uses_test_counts_and_handles_missing_reports(self):
         for code in (0, 1, 125):
             with self.subTest(code=code):
@@ -95,11 +124,13 @@ class DockerAuditTests(unittest.TestCase):
                 def docker(args, **kwargs):
                     if args[1] == 'build':
                         Path(args[args.index('--iidfile') + 1]).write_text('fixture-id')
+                    elif args[1] == '-m':
+                        self.assertIn('workflow.tests.audit_groups', args)
+                        return audit.subprocess.CompletedProcess(args, 0)
                     else:
                         self.assertIn('fixture-id', args)
                         if code != 125:
-                            (run / 'artifacts/summary.json').write_text(json.dumps({
-                                'exit_code': code, 'passed': 8, 'failed': code, 'errors': 0, 'skipped': 0}))
+                            self.write_group_reports(run / 'artifacts', failure=code)
                     return audit.subprocess.CompletedProcess(args, code)
 
                 with patch.object(audit, 'prepare_workspace', side_effect=prepare), patch.object(
@@ -109,4 +140,4 @@ class DockerAuditTests(unittest.TestCase):
                 self.assertEqual(record['status'], {0:'passed', 1:'failed', 125:'error'}[code])
                 self.assertEqual(record['exit_code'], code)
                 if code != 125:
-                    self.assertEqual(record['passed'], 8)
+                    self.assertEqual(record['passed'], 11-code)

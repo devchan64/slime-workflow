@@ -112,13 +112,13 @@ class MinimaxEncoderMoveTest(unittest.TestCase):
         with TemporaryDirectory() as temp:
             root = Path(temp)
             source = self.project(root)
-            real_verify = move._verify
+            real_verify = move.verify_checkpoint
             def replace_after_verify(path, size, digest):
                 info = real_verify(path, size, digest)
                 path.rename(path.with_name('original-preserved'))
                 path.write_bytes(b'changed')
                 return info
-            with patch.object(move, '_verify', side_effect=replace_after_verify):
+            with patch.object(move, 'verify_checkpoint', side_effect=replace_after_verify):
                 with self.assertRaisesRegex(ValueError, '교체'):
                     move_minimax_int8_encoder(root, root/'journal.json', lambda: None, expected_size=7,
                                               expected_sha256=hashlib.sha256(b'encoder').hexdigest())

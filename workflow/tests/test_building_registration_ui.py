@@ -43,7 +43,7 @@ class BuildingRegistrationUiTests(unittest.TestCase):
         self.assertLess(markup.index('aria-label="건물 페이지 이동"'), card_container.start())
         self.assertEqual(markup.count('<article class="ui-gallery-card"'), 2)
         self.assertIn('<strong>서점</strong>', markup)
-        self.assertIn('tabindex="-1">town-long-building-v1</code>', markup)
+        self.assertIn('<code>town-long-building-v1</code>', markup)
         self.assertIn('aria-label="건물 ID 복사 · town-long-building-v1"', markup)
         self.assertIn('aria-label="서점 상세 보기"', markup)
         self.assertIn('<strong>town-other-v1</strong>', markup)

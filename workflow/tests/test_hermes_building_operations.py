@@ -80,11 +80,6 @@ if(page1.page.next_offset!==6 || page2.page.next_offset!==null || page1.rows.len
                 with self.subTest(module=current_module.__name__),patch.object(current_module,'HermesDelegationStore',return_value=current_store_value):
                     with self.assertRaises(ValueError):current_reader('request_123')
 
-    def test_conversation_receipt_history_identifies_database_and_no_gpu(self):
-        import subprocess
-        root=Path(__file__).resolve().parents[2]
-        result=subprocess.run(['node','--test',str(root/'workflow/tests/building_proposal_membership.test.mjs')],cwd=root,capture_output=True,text=True,timeout=30)
-        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
     def test_history_distinguishes_legacy_and_mismatched_building_target(self):
         import subprocess
@@ -114,14 +109,10 @@ if(page1.page.next_offset!==6 || page2.page.next_offset!==null || page1.rows.len
 
     def test_conversation_proposal_rechecks_current_building_before_save(self):
         import json
-        import subprocess
         from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_building_proposal
         current_draft={'texture':'town-test-v1','generation':3,'expected':{'anchorX':0.5,'anchorY':1},'properties':{'anchorX':0.6,'anchorY':1}}
         current_answer='HERMES_BUILDING_PROPOSAL\n'+json.dumps(current_draft)+'\nEND_HERMES_BUILDING_PROPOSAL'
         self.assertEqual(parse_hermes_building_proposal(current_answer),current_draft)
-        root=Path(__file__).resolve().parents[2]
-        result=subprocess.run(['node','--test',str(root/'workflow/tests/building_proposal_membership.test.mjs')],cwd=root,capture_output=True,text=True,timeout=30)
-        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
         current_draft['properties']['anchorY']=float('nan')
         with self.assertRaises(ValueError):parse_hermes_building_proposal('HERMES_BUILDING_PROPOSAL\n'+json.dumps(current_draft)+'\nEND_HERMES_BUILDING_PROPOSAL')
 

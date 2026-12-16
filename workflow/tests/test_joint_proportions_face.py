@@ -1,10 +1,14 @@
 import unittest
+from workflow.tests.face_fixture import install_face_fixture
 import numpy as np
 from workflow.domains.joint_proportions.face_anchors import estimate_face_anchors
 from workflow.domains.joint_proportions.pose_export import prepare_pose_frames
 
 
 class FaceEstimateTests(unittest.TestCase):
+    def setUp(self):
+        self.reference = install_face_fixture(self)
+
     def fixture(self):
         j = np.zeros((6, 22, 3))
         j[:, 12] = [0, 1.4, 0]; j[:, 15] = [0, 1.7, 0]

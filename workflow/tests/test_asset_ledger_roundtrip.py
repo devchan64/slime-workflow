@@ -143,3 +143,8 @@ class AssetLedgerRoundtripTests(unittest.TestCase):
             current_test_case.assertEqual(publish_content_asset_ledger(current_asset_root,current_retired_payload)['updatedFiles'],0)
 
 from workflow.tests.registration_fixture import setUpModule
+
+
+# The service fixture allows 240 s for both publication and repeat verification.
+AssetLedgerRoundtripTests.test_database_published_map_ledger_updates_public_consumer.regression_timeout_seconds = 100
+AssetLedgerRoundtripTests.test_real_catalog_publication_and_repeat.regression_timeout_seconds = 120

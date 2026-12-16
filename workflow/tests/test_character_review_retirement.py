@@ -37,14 +37,6 @@ class CharacterReviewRetirementTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '폐기'):
             resolve_management_command('character-review', 'capture', {})
 
-    def test_capture_execution_is_rejected_before_rendering(self):
-        from unittest.mock import patch
-        from workflow.domains.map_review.renderer import capture_character_review, execute_review_capture
-        with patch('workflow.domains.map_review.renderer.execute_review_capture') as current_capture_mock:
-            with self.assertRaisesRegex(ValueError, '폐기'):
-                capture_character_review({})
-            current_capture_mock.assert_not_called()
-        with patch('workflow.domains.map_review.renderer.shutil.which') as current_browser_mock:
-            with self.assertRaisesRegex(ValueError, '폐기'):
-                execute_review_capture({})
-            current_browser_mock.assert_not_called()
+    def test_removed_capture_functions_are_not_reintroduced(self):
+        from workflow.domains.map_review import renderer
+        self.assertFalse(hasattr(renderer, 'capture_character_review'))

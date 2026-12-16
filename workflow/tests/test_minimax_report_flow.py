@@ -41,7 +41,7 @@ class MiniMaxReportFlowTests(unittest.TestCase):
                 if service=='minimax-h3-image':
                     manager=MiniMaxH3ImageManager();manager_path='workflow.domains.minimax_h3_image.generation.MiniMaxH3ImageManager'
                     proposal_data={'service':'minimax-h3-image','prompt':'house','width':1024,'height':1024,'seed':42,'explicit_service':False}
-                    answer='HERMES_FLUX_PROPOSAL\n'+json.dumps(proposal_data)+'\nEND_HERMES_FLUX_PROPOSAL'
+                    answer='HERMES_IMAGE_PROPOSAL\n'+json.dumps(proposal_data)+'\nEND_HERMES_IMAGE_PROPOSAL'
                     job_request={'prompt':'house','minimax_preferred':True,'image_selection_version':1}
                     generation={'action':'generate','prompt':'house','images':[],'width':1024,'height':1024,'steps':6,'seed':42}
                 else:

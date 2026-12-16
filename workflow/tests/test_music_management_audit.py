@@ -83,11 +83,6 @@ class MusicManagementAuditTests(unittest.TestCase):
                 self.assertEqual(current_protected_path.read_bytes(),b'protected')
                 self.assertEqual(current_music_service.execute_music_command('history',{})['records'],[])
 
-    def test_music_confirmation_preserves_prompt_readiness(self):
-        import subprocess
-        root=Path(__file__).resolve().parents[2]
-        result=subprocess.run(['node','--test',str(root/'workflow/tests/audio_input_issues.test.mjs'),str(root/'workflow/tests/confirmation_gate.test.mjs')],cwd=root,capture_output=True,text=True,timeout=30)
-        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
     def test_audio_result_errors_distinguish_missing_and_stale_results(self):
         import subprocess

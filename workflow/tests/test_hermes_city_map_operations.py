@@ -21,11 +21,6 @@ class HermesCityMapOperationsTests(unittest.TestCase):
                 with self.subTest(module=current_module.__name__),patch.object(current_module,'HermesDelegationStore',return_value=current_store_value):
                     with self.assertRaises(ValueError):current_reader('request_123')
 
-    def test_city_history_receipt_and_read_only_protocol(self):
-        import subprocess
-        root=Path(__file__).resolve().parents[2]
-        result=subprocess.run(['node','--test',str(root/'workflow/tests/city_proposal_protocol.test.mjs')],cwd=root,capture_output=True,text=True,timeout=30)
-        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
     def test_real_city_session_and_preview_match_conversation_protocol(self):
         import json

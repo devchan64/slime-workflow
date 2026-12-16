@@ -1,13 +1,9 @@
 """공통 검수 서버의 진입 페이지와 파일 제공 경계를 확인한다."""
-import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
 
-SERVER_MODULE_PATH = Path(__file__).resolve().parents[1] / 'serve.py'
-server_module_spec = importlib.util.spec_from_file_location('workflow_review_server', SERVER_MODULE_PATH)
-server_module_value = importlib.util.module_from_spec(server_module_spec)
-server_module_spec.loader.exec_module(server_module_value)
+from gui import serve as server_module_value
 
 class ReviewRouteTests(unittest.TestCase):
     def test_custom_entry_and_boundaries(self):

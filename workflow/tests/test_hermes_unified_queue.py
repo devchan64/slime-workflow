@@ -137,7 +137,7 @@ class UnifiedQueueTests(unittest.TestCase):
             image = root / '.tmp/test/minimax-h3-i2v/job_123'
             image.mkdir(parents=True)
             (image / 'status.json').write_text(json.dumps({'status':'queued','message':'private status should not be exposed'}))
-            (image / 'gpu-command.json').write_text(json.dumps({'service':'image','command':['worker']}))
+            (image / 'gpu-command.json').write_text(json.dumps({'service':'minimax-h3-i2v','command':['worker']}))
             chat_ticket = queue / f'{100:020d}-{os.getpid()}.json'
             image_ticket = queue / f'{150:020d}-{os.getpid()}.json'
             for ticket, job in ((chat_ticket,resident), (image_ticket,image)):

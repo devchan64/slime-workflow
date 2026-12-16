@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image
 from workflow.domains.image.three_reference_generation import validate_three_reference_request, save_three_reference_inputs, verify_reference_snapshots
 from workflow.domains.minimax_h3_image.generation import MiniMaxH3ImageManager
-from workflow.tests.test_image_generation import ImageGenerationTests
+from workflow.tests import test_image_generation
 
 
 class ThreeReferenceGenerationTests(unittest.TestCase):
@@ -84,7 +84,7 @@ class ThreeReferenceGenerationTests(unittest.TestCase):
 
 
     def test_route_prefix_isolation(self):
-        current_http_handler=ImageGenerationTests().make_http_handler('/minimax-h3-i2v/')
+        current_http_handler=test_image_generation.ImageGenerationTests().make_http_handler('/minimax-h3-i2v/')
         self.assertFalse(MiniMaxH3ImageManager().handle_image_request(current_http_handler))
 
 

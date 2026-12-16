@@ -30,12 +30,6 @@ class SeparatedGeneratorNavigationTests(unittest.TestCase):
                     assert.ok(embedded.includes('aria-label="생성기 영역 이동"'),'embedded form keeps its own navigation');assert.ok(embedded.includes('class="generator-history'),'embedded form retains history component');"""
                     subprocess.run(['node','-e',script,str(bundle),export,other_service,form],cwd=gui,check=True,capture_output=True,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
 
-    def test_current_work_observation_retry_contract(self):
-        root=Path(__file__).resolve().parents[2]
-        subprocess.run(['node','--test',str(root/'workflow/tests/active_generator_progress.test.mjs'),
-                        str(root/'workflow/tests/history_observe_retry.test.mjs'),
-                        str(root/'workflow/tests/generator_history_read_contract.test.mjs')],
-                       cwd=root,check=True,capture_output=True,text=True)
 
     def test_history_input_links_keep_session_for_each_generator_family(self):
         gui=Path(__file__).resolve().parents[2]/'gui'

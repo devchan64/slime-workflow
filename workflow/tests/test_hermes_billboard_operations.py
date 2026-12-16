@@ -66,11 +66,6 @@ class HermesBillboardOperationTests(unittest.TestCase):
         self.current_store_patch.start()
         self.addCleanup(self.current_store_patch.stop)
 
-    def test_history_asset_target_matching_and_legacy(self):
-        import subprocess
-        root=Path(__file__).resolve().parents[2]
-        result=subprocess.run(['node','--test',str(root/'workflow/tests/billboard_proposal_protocol.test.mjs')],cwd=root,capture_output=True,text=True,timeout=30)
-        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
     def test_confirmed_save_and_duplicate_are_single_dispatch(self):
         def execute_test_editor(current_command_name,current_payload_record):

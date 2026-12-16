@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 const reviewHtmlContent=readFileSync(process.argv[2],'utf8');
 let currentReviewPayloadText=reviewHtmlContent.split('<script id="anchor-review-data" type="application/json">')[1].split('</script>')[0];
 const reviewScriptContent=reviewHtmlContent.split('<script>')[1].split('</script>')[0];
+const standing=process.argv[3]==='character-standing-anchor-review';
 const elementLookupTable=new Map();
 const canvasTraceOperations=[];
 const mockCanvasContext=new Proxy({}, {get:(currentCanvasTarget,currentOperationName)=>(...currentOperationArguments)=>{canvasTraceOperations.push([currentOperationName,...currentOperationArguments]);}});
@@ -42,7 +43,7 @@ if(JSON.stringify(reviewFrameRecords[0])!==originalFirstFrameCopy)throw new Erro
 document.querySelector('#previousFrame').onclick();
 if(frameChoiceElement.value!=='0')throw new Error('이전 프레임 오류');
 document.querySelector('#previousFrame').onclick();
-if(frameChoiceElement.value!=='7')throw new Error('프레임 순환 오류');
+if(frameChoiceElement.value!=='${standing?3:7}')throw new Error('프레임 순환 오류');
 const originalCoordinateExport=JSON.stringify(buildCoordinateArtifact());
 previewTileWidthElement.value='320';
 if(!updatePreviewGroundSize()||previewTileWidthValue!==320||previewTileHeightValue!==160)throw new Error('가상 타일 크기 적용 실패');
@@ -75,10 +76,10 @@ canvasTraceOperations.length=0;drawPreviewGroundPlane();
 if(canvasTraceOperations.some(currentOperationRecord=>currentOperationRecord[0]==='ellipse'))throw new Error('그림자 숨김 실패');
 if(JSON.stringify(buildCoordinateArtifact())!==originalCoordinateExport)throw new Error('표시 설정이 좌표 내보내기를 변경함');
 const exportedArtifactValue=buildCoordinateArtifact();
-if(exportedArtifactValue.frames.length!==32||!exportedArtifactValue.description||exportedArtifactValue.source.sheets.length!==4)throw new Error('내보내기 메타데이터 누락');
+if(exportedArtifactValue.frames.length!==${standing?16:32}||!exportedArtifactValue.description||exportedArtifactValue.source.sheets.length!==4)throw new Error('내보내기 메타데이터 누락');
 for(const frameRecordValue of exportedArtifactValue.frames)for(const pointRecordValue of [...frameRecordValue.points,frameRecordValue.anchor])if(!Number.isInteger(pointRecordValue.x)||!Number.isInteger(pointRecordValue.y))throw new Error('정수 좌표 아님');
 `,testExecutionContext);
-assert.equal(vm.runInContext('buildCoordinateArtifact().artifactType',testExecutionContext),'character-animation-anchor-review');
+assert.equal(vm.runInContext('buildCoordinateArtifact().artifactType',testExecutionContext),standing?'character-standing-anchor-review':'character-animation-anchor-review');
 console.log('프레임 전환·1px 이동·다른 프레임 보존·정수 JSON 내보내기·가상 타일·그림자 검사 통과');
 // 저장 응답 전 추가 편집은 저장 완료로 오인하지 않으며 중복 요청을 차단한다.
 await vm.runInContext(`

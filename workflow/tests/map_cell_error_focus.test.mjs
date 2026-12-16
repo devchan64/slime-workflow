@@ -6,7 +6,7 @@ import {requestErrorMessage} from '../../gui/requestError.mjs';
 
 test('셀 조회 실패 후 사용자가 이동한 초점은 유지한다',async()=>{
  const source=readFileSync(new URL('../../gui/MapReview.jsx',import.meta.url),'utf8');
- const start=source.indexOf('  async function inspectCell('),end=source.indexOf('\n  const [ready,',start);
+ const start=source.indexOf('  async function inspectCell('),end=source.indexOf('\n  }',start)+4;
  assert.ok(start>=0 && end>start);
  for(const state of ['origin','body','other']){
   const body={},origin={},other={},document={body,activeElement:origin};let rejectRequest,scheduled,focused=false,feedback='',reading=false;
@@ -21,7 +21,7 @@ test('셀 조회 실패 후 사용자가 이동한 초점은 유지한다',async
 
 test('셀 조회에서 오류 내용이 없어도 재시도 안내를 표시한다',async()=>{
  const source=readFileSync(new URL('../../gui/MapReview.jsx',import.meta.url),'utf8');
- const start=source.indexOf('  async function inspectCell('),end=source.indexOf('\n  const [ready,',start);
+ const start=source.indexOf('  async function inspectCell('),end=source.indexOf('\n  }',start)+4;
  let feedback='',reading=false,scheduled;
  const document={body:{},activeElement:{}};
  const context=vm.createContext({document,window:{mapReviewControlOptions:()=>({selected:'map'})},readRequest:{current:null},importRequest:{current:null},savingRef:{current:false},cellDirty:false,source:null,

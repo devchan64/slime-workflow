@@ -28,8 +28,13 @@ MUSIC_REGRESSION_MODULES = (
 
 class MusicRegressionResult(unittest.TextTestResult):
     """비동기 테스트가 멈춰도 원인·실패를 저장하고 종료한다."""
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.executed = []
+
     def startTest(self,current_test_case):
         super().startTest(current_test_case)
+        self.executed.append(current_test_case.id())
         current_test_method=getattr(current_test_case,current_test_case._testMethodName)
         current_timeout_seconds=getattr(current_test_method,'regression_timeout_seconds',30)
         if type(current_timeout_seconds) is not int or not 1<=current_timeout_seconds<=600:
@@ -46,7 +51,7 @@ class MusicRegressionResult(unittest.TextTestResult):
         raise TimeoutError(f'회귀 테스트 {self.current_timeout_seconds}초 제한 초과')
 
 
-def execute_regression_worker(current_test_modules, current_report_area, current_result_root):
+def execute_regression_worker(current_test_modules, current_report_area, current_result_root, *, suite=None):
     current_result_root = Path(current_result_root)
     current_start_clock = time.monotonic()
     current_stop_event = threading.Event()
@@ -63,8 +68,9 @@ def execute_regression_worker(current_test_modules, current_report_area, current
         current_heartbeat_thread.start()
         try:
             print(f'{datetime.now().isoformat()}/{current_report_area}/start',flush=True)
-            current_test_suite = unittest.defaultTestLoader.loadTestsFromNames(current_test_modules)
+            current_test_suite = suite if suite is not None else unittest.defaultTestLoader.loadTestsFromNames(current_test_modules)
             current_test_result = unittest.TextTestRunner(stream=current_log_handle,verbosity=2,resultclass=MusicRegressionResult).run(current_test_suite)
+            (current_result_root/'executed.json').write_text(json.dumps(current_test_result.executed))
             current_exit_code = 0 if current_test_result.wasSuccessful() else 1
             current_summary_record = {'passed':current_test_result.testsRun-len(current_test_result.failures)-len(current_test_result.errors)-len(current_test_result.skipped),
                 'failed':len(current_test_result.failures),'errors':len(current_test_result.errors),'skipped':len(current_test_result.skipped)}

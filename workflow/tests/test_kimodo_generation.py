@@ -20,6 +20,7 @@ def write_keyframe_test_previews(current_attempt_root,current_frame_count):
     return current_frame_hashes
 
 
+class KimodoGenerationContractTests(unittest.TestCase):
     def test_kimodo_resume_blocks_unknown_or_running_model_preparation(self):
         import fcntl
         from workflow.domains.kimodo.generation import inspect_kimodo_preparation_for_resume
@@ -39,7 +40,6 @@ def write_keyframe_test_previews(current_attempt_root,current_frame_count):
                 fcntl.flock(current_lock_stream,fcntl.LOCK_EX|fcntl.LOCK_NB)
                 self.assertEqual(inspect_kimodo_preparation_for_resume(current_root_path),'running')
 
-class KimodoGenerationContractTests(unittest.TestCase):
     def test_saved_input_rejects_corrupt_reference_png(self):
         from fastapi.testclient import TestClient
         from http.server import SimpleHTTPRequestHandler

@@ -29,7 +29,7 @@ class SceneryGroundPlacementTests(unittest.TestCase):
     def test_review_builder_rejects_colliding_map_data(self):
         from unittest.mock import patch
         from workflow.build_block_map_review import build_registered_map_review
-        current_map_record = dict(objects=[dict(id=current_object_name, kind='decoration', textureKey='rock', position=dict(column=2, row=2)) for current_object_name in ('first-rock', 'second-rock')], spriteProperties={'rock': dict(groundFootprintColumns=1, groundFootprintRows=1)}, elevations=['00000'] * 5)
+        current_map_record = dict(safeTown=False, objects=[dict(id=current_object_name, kind='decoration', textureKey='rock', position=dict(column=2, row=2)) for current_object_name in ('first-rock', 'second-rock')], spriteProperties={'rock': dict(groundFootprintColumns=1, groundFootprintRows=1)}, elevations=['00000'] * 5)
         with patch('workflow.common.map_asset_sources.load_registered_map_review', return_value=current_map_record), patch('workflow.common.map_asset_sources.load_review_map_identifiers', return_value=([], ['test-map'])):
             with self.assertRaisesRegex(ValueError, 'first-rock ↔ second-rock'):
                 build_registered_map_review('test-map')

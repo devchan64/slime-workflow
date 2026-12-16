@@ -11,10 +11,10 @@ from generators.music.contracts import build_music_request, load_music_defaults,
 from workflow.common.generation_records import write_record_atomically
 from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS, execute_gateway_arguments, identify_management_command, resolve_management_command
 from workflow.domains.music.generation import MusicGenerationManager
-from workflow.tests.test_music_management_audit import MusicManagementAuditTests
+from workflow.tests import test_music_management_audit
 
 
-class DashengAudioCleanupTests(MusicManagementAuditTests):
+class DashengAudioCleanupTests(test_music_management_audit.MusicManagementAuditTests):
     """공용 삭제·종료 지표 계약을 새 서비스에서도 재사용한다."""
     def setUp(self):
         current_service_patch = patch('workflow.tests.test_music_management_audit.MUSIC_SERVICE_NAMES', ('sfx-dasheng-audiogen',))
@@ -294,11 +294,6 @@ class DashengAudioEffectsTests(unittest.TestCase):
             with patch.object(contracts, 'SOUND_EFFECT_DEFAULTS', current_config_path), self.assertRaises(ValueError):
                 load_music_defaults('sfx-dasheng-audiogen')
 
-    def test_confirmation_cancel_and_duplicate_submission(self):
-        import subprocess
-        root=Path(__file__).resolve().parents[2]
-        result=subprocess.run(['node','--test',str(root/'workflow/tests/confirmation_gate.test.mjs')],cwd=root,capture_output=True,text=True,timeout=30)
-        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
     def test_worker_terminal_states_and_resume_keep_attempts(self):
         from generators.music.worker import execute_music_worker

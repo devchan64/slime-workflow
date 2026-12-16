@@ -45,7 +45,11 @@ class AnimationGPTPipelineExecutionTest(unittest.TestCase):
              patch('workflow.common.animationgpt_model_download.inspect_animationgpt_model_files', return_value=True), \
              patch('workflow.domains.animationgpt.pipeline.subprocess.run', side_effect=run_worker):
             output = Path(directory) / 'output'
-            result = run_pipeline({'prompt': 'one handed sword', 'seed': 43}, output, '.', ANIMATIONGPT_MODEL_DIRECTORY)
+            with patch('workflow.domains.animationgpt.pipeline.__file__', str(output / 'domains/animationgpt/pipeline.py')):
+                python = Path(directory) / '.local/animationgpt-legacy/venv/bin/python'
+                python.parent.mkdir(parents=True)
+                python.touch()
+                result = run_pipeline({'prompt': 'one handed sword', 'seed': 43}, output, '.', ANIMATIONGPT_MODEL_DIRECTORY)
             self.assertTrue((output / 'joints.npy').exists())
             self.assertIsNone(result['pose_manifest'])
             self.assertIn('5~129', result['pose_unavailable_reason'])

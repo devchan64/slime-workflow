@@ -17,6 +17,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 RUNS = ROOT / '.tmp/test/docker-audit'
 IMAGE_FILES = (
+    'workflow/domains/hermes_agent/documents/requirements-ontology.txt',
     'requirements.txt', 'workflow/requirements.txt', 'generators/hermes_agent/requirements-mcp.lock',
     'gui/package.json', 'gui/package-lock.json',
 )
@@ -126,6 +127,20 @@ def copy_renderer(destination, relative):
             raise ValueError(f'렌더러 배포 파일 누락 또는 해시 불일치: {name}')
         shutil.copy2(path, target / name)
 
+
+def run_groups(command, artifacts):
+    from workflow.tests.audit_groups import combine
+    host = subprocess.run([str(ROOT / '.venv/bin/python'), '-m', 'workflow.tests.audit_groups', str(artifacts)],
+                          cwd=ROOT)
+    container = subprocess.run(command)
+    try:
+        return combine(artifacts, container.returncode or host.returncode)
+    except (OSError, ValueError, KeyError) as error:
+        if container.returncode:
+            raise subprocess.CalledProcessError(container.returncode, f'docker run (집계 불가: {error})') from error
+        raise
+
+
 def worker(run_id):
     run = RUNS / run_id
     report = run / 'report.json'
@@ -158,15 +173,8 @@ def worker(run_id):
                        f'{os.getuid()}:{os.getgid()}', '-v', f'{workspace}:/workspace',
                        '-v', f'{artifacts}:/report', image_id.read_text().strip(),
                        'python', '-m', 'workflow.tests.docker_audit', '--inside']
-            process = subprocess.run(command)
-            if not (artifacts / 'summary.json').is_file():
-                if process.returncode:
-                    raise subprocess.CalledProcessError(process.returncode, 'docker run (summary.json 누락)')
-                raise ValueError('컨테이너 종료 후 summary.json을 찾을 수 없습니다.')
-            summary = json.loads((artifacts / 'summary.json').read_text())
-            if summary.get('exit_code') != process.returncode or 'passed' not in summary:
-                raise ValueError('회귀 작업자가 유효한 최종 집계를 반환하지 않았습니다.')
-            record.update(summary, status='failed' if process.returncode else 'passed', result_path=str(artifacts))
+            summary = run_groups(command, artifacts)
+            record.update(summary, status='failed' if summary['exit_code'] else 'passed', result_path=str(artifacts))
     except Exception as error:
         record.update(status='error', reason=str(error), exit_code=getattr(error, 'returncode', 1))
     record['elapsed_seconds'] = round(time.monotonic() - started, 2)
@@ -176,7 +184,9 @@ def worker(run_id):
 
 if __name__ == '__main__':
     if sys.argv[1:] == ['--inside']:
-        from workflow.tests.run_management_audit import MANAGEMENT_AUDIT_MODULES
-        from workflow.tests.run_music_regression import execute_regression_worker
-        sys.exit(execute_regression_worker(MANAGEMENT_AUDIT_MODULES, 'management-audit', '/report'))
+        from workflow.tests.audit_groups import run_base
+        from workflow.tests.audit_assets import run_assets, CASES
+        base_code = run_base(Path('/report'))
+        asset_code = run_assets(CASES)
+        sys.exit(base_code or asset_code)
     sys.exit(worker(sys.argv[1]))

@@ -31,6 +31,7 @@ class RegistrationFileTests(unittest.TestCase):
         self.rows = []
         self.image = self.root/'assets/buildings/town-new-v1.png'
         self.image.parent.mkdir(parents=True)
+        registry.catalog_snapshot.cache_clear()
         self.addCleanup(registry.catalog_snapshot.cache_clear)
 
     def test_aba_during_subprocess_cannot_acknowledge_unpublished_request(self):

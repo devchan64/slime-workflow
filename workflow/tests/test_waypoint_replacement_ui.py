@@ -66,9 +66,12 @@ class WaypointReplacementUiTests(unittest.TestCase):
               process.stdout.write(server.renderToStaticMarkup(React.createElement(Form,{detail,onDirtyChange:()=>{},onBusyChange:()=>{}})));"""
             markup = subprocess.check_output(['node', '-e', script, str(bundle)], cwd=gui, text=True, env={**os.environ, 'NODE_PATH':str(gui/'node_modules')})
         coordinates = re.findall(r'<input(?=[^>]*type="number")[^>]*aria-describedby="([^"]+)"[^>]*>', markup)
+        self.assertEqual(len(coordinates), 37)
+        self.assertEqual(len({value.split()[0] for value in coordinates}), 37)
+        coordinates = [value.split()[1] for value in coordinates if len(value.split()) == 2]
         self.assertEqual(len(coordinates), 36)
         self.assertEqual(len(set(coordinates)), 1)
-        self.assertIn(f'id="{coordinates[0]}">좌표는 0부터 1까지', markup)
+        self.assertIn(f'id="{coordinates[0]}">좌표는 비율로 입력합니다.', markup)
         self.assertIn('aria-busy="false"', markup)
 
     def test_alpha_error_is_outside_label_and_described(self):
@@ -80,9 +83,9 @@ class WaypointReplacementUiTests(unittest.TestCase):
               const row=[0,0,1,1],detail={document:{alignment:{target:row,frames:Array(8).fill(row),alpha:2}},revision:'r'};
               process.stdout.write(server.renderToStaticMarkup(React.createElement(Form,{detail,onDirtyChange:()=>{},onBusyChange:()=>{}})));"""
             markup = subprocess.check_output(['node', '-e', script, str(bundle)], cwd=gui, text=True, env={**os.environ, 'NODE_PATH':str(gui/'node_modules')})
-        match = re.search(r'<label>불투명도<input[^>]*aria-invalid="true"[^>]*aria-describedby="([^"]+)"[^>]*/></label>', markup)
+        match = re.search(r'<label for="([^"]+)">불투명도</label>.*?<input id="\1"[^>]*aria-invalid="true"[^>]*aria-describedby="\1-help ([^"]+)"', markup)
         self.assertIsNotNone(match)
-        self.assertIn(f'<small id="{match.group(1)}">0~1 사이로 입력하세요.</small>', markup)
+        self.assertIn(f'<small id="{match.group(2)}">0~1 사이로 입력하세요.</small>', markup)
 
     def test_alignment_error_is_attached_only_to_affected_rectangle(self):
         gui = Path(__file__).resolve().parents[2] / 'gui'
@@ -94,8 +97,8 @@ class WaypointReplacementUiTests(unittest.TestCase):
               process.stdout.write(server.renderToStaticMarkup(e(React.Fragment,null,e(Inputs,{...props,group:'target'}),e(Inputs,{...props,group:'frame:1'}))));"""
             markup = subprocess.check_output(['node', '-e', script, str(bundle)], cwd=gui, text=True, env={**os.environ, 'NODE_PATH':str(gui/'node_modules')})
         self.assertEqual(markup.count('aria-invalid="true"'), 2)
-        self.assertEqual(markup.count('aria-describedby="help error"'), 2)
-        self.assertEqual(markup.count('aria-describedby="help"'), 6)
+        self.assertEqual(len(re.findall(r'aria-describedby="[^"]+-help help error"', markup)), 2)
+        self.assertEqual(len(re.findall(r'aria-describedby="[^"]+-help help"', markup)), 6)
 
 
 if __name__ == '__main__':

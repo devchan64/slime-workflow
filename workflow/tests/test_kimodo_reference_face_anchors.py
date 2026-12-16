@@ -1,12 +1,15 @@
 """등록 참조의 얼굴 비율·출처·머리 운동을 검증한다."""
 import unittest
-from unittest.mock import patch
+from workflow.tests.face_fixture import install_face_fixture
 import numpy as np
 
 from generators.kimodo.reference_face_anchors import load_reference_face_template, apply_registered_reference_face
 
 
 class ReferenceFaceAnchorTests(unittest.TestCase):
+    def setUp(self):
+        self.reference = install_face_fixture(self)
+
     def test_reference_face_replaces_all_five_and_preserves_body(self):
         current_template_record, current_source_record = load_reference_face_template()
         current_body_frames = np.zeros((2, 18, 3))
@@ -30,12 +33,6 @@ class ReferenceFaceAnchorTests(unittest.TestCase):
         self.assertIsNone(current_output_source)
 
     def test_changed_reference_image_is_rejected(self):
-        from pathlib import Path
-        current_original_reader = Path.read_bytes
-        def read_changed_reference(current_file_path):
-            if current_file_path.name == 'default-eight-directions-v1.png':
-                return b'changed'
-            return current_original_reader(current_file_path)
-        with patch.object(Path,'read_bytes',read_changed_reference):
-            with self.assertRaisesRegex(ValueError,'해시'):
-                load_reference_face_template()
+        self.reference.write_bytes(b'changed')
+        with self.assertRaisesRegex(ValueError, '해시'):
+            load_reference_face_template()

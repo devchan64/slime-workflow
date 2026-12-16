@@ -1590,14 +1590,14 @@ class HermesServiceTests(unittest.TestCase):
 
     def test_verification_schema_uses_registered_modules(self):
         from jsonschema import Draft202012Validator
-        from workflow.tests.run_management_audit import MANAGEMENT_AUDIT_MODULES
+        from workflow.tests.run_management_audit import HERMES_VERIFICATION_MODULES
         current_catalog_value=self.hermes_service_manager.execute_hermes_command('hermes-capabilities',{})
         current_schemas_by_name={current_record['command']:current_record['payload_schema'] for current_record in current_catalog_value['records']}
         current_schema_value=current_schemas_by_name['hermes-submit']
-        self.assertEqual(current_schema_value['properties']['verification_modules']['items']['enum'],list(MANAGEMENT_AUDIT_MODULES))
+        self.assertEqual(current_schema_value['properties']['verification_modules']['items']['enum'],list(HERMES_VERIFICATION_MODULES))
         current_validator_value=Draft202012Validator(current_schema_value)
         current_payload_value={'request_id':'request_123','prompt':'검토'}
-        self.assertTrue(current_validator_value.is_valid({**current_payload_value,'verification_modules':[MANAGEMENT_AUDIT_MODULES[0]]}))
+        self.assertTrue(current_validator_value.is_valid({**current_payload_value,'verification_modules':[HERMES_VERIFICATION_MODULES[0]]}))
         self.assertFalse(current_validator_value.is_valid({**current_payload_value,'verification_modules':['not.registered']}))
 
     def test_submission_schema_rejects_blank_prompt_and_duplicate_modules(self):

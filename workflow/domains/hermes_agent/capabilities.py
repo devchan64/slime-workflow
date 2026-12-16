@@ -353,8 +353,8 @@ def list_hermes_capability_catalog():
         if current_command_name == 'hermes-service-registration':
             current_payload_schema['properties']['limit'] = {'type':'integer','minimum':1,'maximum':10}
         if current_command_name == 'hermes-submit':
-            from workflow.tests.run_management_audit import MANAGEMENT_AUDIT_MODULES
-            current_payload_schema['properties']['verification_modules'] = {'type':'array','items':{'type':'string','enum':list(MANAGEMENT_AUDIT_MODULES)},'maxItems':5,'uniqueItems':True,'note':'공용 회귀 실행기에 등록된 모듈만 지정한다.'}
+            from workflow.tests.run_management_audit import HERMES_VERIFICATION_MODULES
+            current_payload_schema['properties']['verification_modules'] = {'type':'array','items':{'type':'string','enum':list(HERMES_VERIFICATION_MODULES)},'maxItems':5,'uniqueItems':True,'note':'공용 회귀 실행기에 등록된 모듈만 지정한다.'}
         if current_command_name == 'hermes-submit':
             current_payload_schema['properties']['prompt'] = {'type':'string','minLength':1,'maxLength':12000,'pattern':r'\S'}
         if current_command_name == 'hermes-effect-detail':

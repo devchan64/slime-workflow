@@ -114,8 +114,9 @@ def load_minimax_music(current_model_root):
         current_component_manager.enable_auto_cpu_offload(device='cuda')
         current_music_pipeline = ModularPipeline.from_pretrained(model_path, components_manager=current_component_manager)
         current_music_pipeline.load_components(**load_options)
-        apply_group_offloading(current_music_pipeline.language_model, onload_device=torch.device('cuda'),
-                               offload_type='leaf_level', use_stream=True)
+        if not current_music_pipeline.null_component_names:
+            apply_group_offloading(current_music_pipeline.language_model, onload_device=torch.device('cuda'),
+                                   offload_type='leaf_level', use_stream=True)
     if current_music_pipeline.null_component_names:
         raise RuntimeError(f'MiniMax 구성요소 로딩 실패: {current_music_pipeline.null_component_names}')
     return current_music_pipeline

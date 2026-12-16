@@ -125,7 +125,7 @@ Git으로 관리하는 설정 예시는 [.env.local.example](.env.local.example)
 ./scripts/workflow.sh test --group gpu
 ```
 
-관리 검사 영역에는 실행기·게이트웨이·단일 포트 외에도 실행 설정, 기존 게이트웨이 인계, GUI·게이트웨이 변경 감시와 시작 검사가 포함된다. `--list-group management`로 실행 전 목록을 확인한다. 영역은 등록된 일부 검사이며 전체 저장소 검사나 실제 GPU·브라우저 검증을 뜻하지 않는다. `--all`은 `--list-all`에 나온 등록 모듈 전체를 뜻하며 저장소의 모든 테스트 파일을 자동 탐색하지 않는다.
+관리 검사 영역에는 실행기·게이트웨이·단일 포트 외에도 실행 설정, 기존 게이트웨이 인계, GUI·게이트웨이 변경 감시와 시작 검사가 포함된다. `--list-group management`로 실행 전 목록을 확인한다. 영역은 등록된 일부 검사이며 전체 저장소 검사나 실제 GPU·브라우저 검증을 뜻하지 않는다. `--all`은 `--list-all`에 나온 등록 모듈 전체를 뜻하며 Python 모듈과 Node 스크립트의 수집 범위 및 별도 검사는 [검사 안내](workflow/README.md#변경-범위에-맞춘-워크플로우-회귀-검사)에서 확인한다.
 
 `model list`의 `retired`는 사용이 중단된 서비스를 나타낸다. 해당 서비스는 상태·기존 기록 조회를 유지하지만 모델 준비는 제공하지 않는다. 등록된 다른 준비 명령도 실제 사용 가능 여부는 각 서비스 상태에서 확인한다.
 
@@ -143,7 +143,17 @@ Git으로 관리하는 설정 예시는 [.env.local.example](.env.local.example)
 
 `./scripts/workflow.sh test result <run_id>`로 상태를 확인한다. `queued`와 `running`은 진행 중, `passed`와 `failed`는 테스트 완료, `error`는 실행 또는 집계 오류다. 완료된 작업을 조회하면 테스트 종료 코드를 반환한다. 실행별 `.tmp/test/docker-audit/<run_id>/`에 최종 보고서와 Docker 로그를 보존하고, 테스트가 집계되면 `artifacts/`에 JUnit, 상세 로그, 요약과 종료 코드를 남긴다.
 
-작업자는 인접한 네 저장소에서 Git 추적 파일과 ignore 대상이 아닌 신규 파일의 작업 사본을 만들고 컨테이너에서 검사한다. 모델 캐시와 호스트 가상환경은 복사하지 않는다. 선별 검사는 기존 `test --module`과 `test --group`을 사용한다.
+전체 검사는 등록된 테스트를 아래 환경에 나누어 한 번씩 실행한다. 호스트에는 워크플로우 `.venv`와 사용자 네임스페이스를 생성할 수 있는 Bubblewrap(`bwrap`)이 필요하다. Docker는 일반 사용자 UID로 실행한다.
+
+| 보고서 그룹 | 실행 환경 |
+|---|---|
+| `host-hermes` | 호스트에서 실제 Bubblewrap 클라이언트와 네트워크 격리, 설치한 공식·독립 Hermes 런타임을 검증한다. |
+| `base` | 외부 네트워크가 차단된 컨테이너에서 고정 렌더러를 검증하고 GUI를 빌드한 뒤 기본 검사를 실행한다. |
+| `asset-http`, `asset-legacy`, `asset-ledger` | 같은 컨테이너에 임시 PostgreSQL을 생성하고 에셋 저장소의 HTTP·기존 콘텐츠 API·원장 검사를 통해 워크플로우 테스트를 호출한다. |
+
+컨테이너는 `slime-workflow`, `slime-assets`, `slime-frontend`, `slime-server-private`의 Git 추적 파일과 무시되지 않은 신규 파일을 복사해 사용한다. 필드·전투 렌더러 배포본은 manifest 해시를 확인해 추가한다. 호스트의 모델 캐시와 가상환경은 복사하지 않는다. 기존 콘텐츠 API는 `slime-server-private/app/content_internal_api.py`에서 불러온다. DB는 컨테이너 내부 루프백에만 열고 검사 후 폐기한다.
+
+`artifacts/inventory.json`에 등록 목록을, `artifacts/<그룹>/executed.json`에 실제 실행 목록을 저장한다. 누락·중복이나 집계 불일치는 오류로 처리하며 건너뛴 테스트가 있어도 성공으로 판정하지 않는다. API 준비 실패는 해당 그룹의 `fixture.log`와 실행별 `runner.log`에서 확인한다. 선별 검사는 기존 `test --module`과 `test --group`을 사용한다.
 
 ## 저장소 구성과 에셋 소유권
 

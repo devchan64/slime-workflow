@@ -11,6 +11,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import uuid
 
@@ -391,6 +392,12 @@ with open_private_process_registry(sys.argv[1]) as registry:
                     _, stderr = process.communicate(timeout=10)
                     if not lose_control:
                         self.assertEqual(process.returncode, 0, (stderr or b'').decode(errors='replace')[-1500:])
+                    # communicate() waits for the leader only. Namespace init and
+                    # the RPC peer may still be exiting after the control pipe closes.
+                    deadline = time.monotonic() + 5
+                    for fd in proof._fds:
+                        ready, _, _ = select.select([fd], [], [], max(0, deadline - time.monotonic()))
+                        self.assertTrue(ready, proof.observe_exit())
                     self.assertFalse(proof.alive())
                     exited = proof.observe_exit()
                     self.assertEqual(exited['namespace_init'], 'exited')

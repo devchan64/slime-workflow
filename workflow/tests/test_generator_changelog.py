@@ -6,7 +6,7 @@ from unittest.mock import patch
 from workflow.common.generator_changelog import (
     GENERATOR_CHANGELOG_PATHS,
     read_generator_changelog,
-    paginate_changelog, read_changelog_page,
+    paginate_changelog,
 )
 
 

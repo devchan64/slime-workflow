@@ -69,6 +69,14 @@ def register_reviewed_effect_with_target(current_request_payload):
     return execute_effect_editor_command('effect-register',current_effect_value)
 
 
+def waypoint_payload(effect, path, provenance):
+    # The snapshot API only accepts the registered path. Ledger APIs persist the body too.
+    status = execute_content_api_request('GET', '/internal/v1/content/status')
+    if 'latestSnapshot' in status and 'tableLedger' not in status:
+        return {key: value for key, value in effect.items() if key != 'animationData'}
+    return dict(effect, animationData=json.loads(read_asset_bytes(path, provenance['sha256'])))
+
+
 def execute_effect_editor_command(current_command_name,current_request_payload):
     if current_command_name=='effect-replace':
         if not isinstance(current_request_payload,dict) or set(current_request_payload)!={'id','expectedRevision','requestId','effect'}:raise ValueError('기존 ID·리비전·요청 ID·새 이펙트가 필요합니다.')
@@ -78,7 +86,7 @@ def execute_effect_editor_command(current_command_name,current_request_payload):
         for current_path_field in ('image','animation'):
             source_path, provenance = resolve_registered_asset(current_new_effect.get(current_path_field),current_asset_root,current_asset_records,'assets/sprites/effects')
             if current_path_field == 'animation':
-                current_new_effect = dict(current_new_effect, animationData=json.loads(read_asset_bytes(source_path, provenance['sha256'])))
+                current_new_effect = waypoint_payload(current_new_effect, source_path, provenance)
         current_request_payload = dict(current_request_payload, effect=current_new_effect)
         return execute_content_api_request('POST','/internal/v1/content/effects/'+quote(current_request_payload['id'],safe='')+'/replace',{k:v for k,v in current_request_payload.items() if k!='id'})
     if current_command_name=='effect-register':
@@ -90,7 +98,7 @@ def execute_effect_editor_command(current_command_name,current_request_payload):
             if current_path_field=='image' or current_path_field in current_request_payload:
                 source = resolve_registered_asset(current_request_payload.get(current_path_field),current_asset_root,current_asset_records,'assets/sprites/effects')
                 if current_path_field == 'animation' and current_request_payload.get('renderer') == 'waypoint-animation':
-                    current_request_payload = dict(current_request_payload, animationData=json.loads(read_asset_bytes(source[0], source[1]['sha256'])))
+                    current_request_payload = waypoint_payload(current_request_payload, *source)
         return execute_content_api_request('POST','/internal/v1/content/effects',current_request_payload)
     if current_command_name=='effect-save':
         if set(current_request_payload) not in ({'id','expectedRevision','requestId','alignment'},{'id','expectedRevision','requestId','alignment','image'}):
@@ -117,8 +125,10 @@ def execute_effect_editor_command(current_command_name,current_request_payload):
         if hashlib.sha256(current_billboard_bytes).hexdigest()!=current_billboard_record['image']['sha256']:raise ValueError('빌보드 이미지 해시 불일치')
     current_animation_metadata=None
     if current_effect_record['renderer']=='waypoint-animation':
-        resolve_registered_asset(current_effect_record['animation'],current_asset_root,current_asset_records,'assets/sprites/effects')
-        current_animation_metadata=current_effect_record['animationData']
+        path, provenance = resolve_registered_asset(current_effect_record['animation'],current_asset_root,current_asset_records,'assets/sprites/effects')
+        current_animation_metadata = current_effect_record.get('animationData')
+        if current_animation_metadata is None:
+            current_animation_metadata = json.loads(read_asset_bytes(path, provenance['sha256']))
         if len(current_animation_metadata.get('frames',[])) != current_effect_record['frames']:
             raise ValueError('웨이포인트 애니메이션 프레임 수 오류')
     manifest_path=Path(__file__).resolve().parents[3]/'gui/ui/map/vendor/field-renderer/manifest.yaml'

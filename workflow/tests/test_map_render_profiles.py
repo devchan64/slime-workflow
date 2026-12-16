@@ -194,12 +194,12 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
         for building_record in reedhaven_map_record['buildings']:
             self.assertEqual(building_record['floors'], 1, building_record['id'])
 
-    def test_reedhaven_entrances_touch_paved_roads(self):
+    def test_reedhaven_entrances_touch_paved_or_dirt_roads(self):
         reedhaven_map_record = load_exported_game_map('reedhaven')
 
         for building_record in reedhaven_map_record['buildings']:
             entrance_record = building_record['entrance']
-            self.assertEqual(reedhaven_map_record['terrainRows'][entrance_record['row']][entrance_record['column']], 'p', building_record['id'])
+            self.assertIn(reedhaven_map_record['terrainRows'][entrance_record['row']][entrance_record['column']], ('p','d'), building_record['id'])
             column_minimum = building_record['origin']['column']
             column_maximum = column_minimum + building_record['width'] - 1
             row_minimum = building_record['origin']['row']

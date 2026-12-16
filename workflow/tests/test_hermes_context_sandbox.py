@@ -1,6 +1,5 @@
 """실제 Hermes 런타임과 격리 소켓으로 모의 모델의 문맥 정리 경로를 확인한다."""
 import json
-import os
 from pathlib import Path
 import shutil
 import socket

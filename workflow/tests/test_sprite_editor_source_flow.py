@@ -6,12 +6,6 @@ from unittest.mock import patch
 
 
 class SpriteEditorSourceFlowTests(unittest.TestCase):
-    def test_link_and_restore_contracts_in_current_frontend(self):
-        import subprocess
-        root=Path(__file__).resolve().parents[2]
-        for name in ('sprite_source_link.test.mjs','sprite_anchor_restore.test.mjs'):
-            result=subprocess.run(['node',str(root/'workflow/tests'/name)],cwd=root,capture_output=True,text=True)
-            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
     def test_asset_search_indexes_verified_animation_identifier(self):
         import json,hashlib

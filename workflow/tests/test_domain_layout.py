@@ -15,5 +15,5 @@ class DomainLayoutTests(unittest.TestCase):
 
     def test_record_storage_is_shared(self):
         from workflow.common.generation_records import write_record_atomically
-        from workflow.domains.character_animation import character_animation_jobs
-        self.assertIs(character_animation_jobs.write_record_atomically,write_record_atomically)
+        from workflow.domains.image import image_generation
+        self.assertIs(image_generation.write_record_atomically,write_record_atomically)

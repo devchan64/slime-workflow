@@ -1,6 +1,5 @@
 """워크플로우 결과의 실행별 상태 분리 계약."""
 import os
-import json
 from pathlib import Path
 import subprocess
 import tempfile

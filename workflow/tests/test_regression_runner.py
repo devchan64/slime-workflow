@@ -21,19 +21,41 @@ class RegressionRunnerContractTests(unittest.TestCase):
                 missing = [name for name in modules if not root.joinpath(*name.split('.')).with_suffix('.py').is_file()]
                 self.assertEqual(missing, [])
 
-    def test_main_blocks_do_not_hide_test_definitions(self):
+    def test_sources_have_an_execution_path(self):
+        import subprocess
+        from workflow.tests.run_management_audit import MANAGEMENT_AUDIT_MODULES, SEPARATE_MODULES
+        from workflow.tests.test_management_browser_scripts import ANCHOR_SCRIPT, node_scripts
+        root = Path(__file__).resolve().parents[2]
+        files = subprocess.check_output(
+            ['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], cwd=root,
+        ).decode().split('\0')
+        paths = {Path(name) for name in files if name and (root / name).is_file()}
+        modules = {'.'.join(path.with_suffix('').parts) for path in paths if path.match('test_*.py')}
+        self.assertEqual(modules, set(MANAGEMENT_AUDIT_MODULES) | set(SEPARATE_MODULES))
+        self.assertTrue(set(MANAGEMENT_AUDIT_MODULES).isdisjoint(SEPARATE_MODULES))
+        scripts = [*node_scripts(), ANCHOR_SCRIPT.relative_to(root)]
+        self.assertEqual(len(scripts), len(set(scripts)))
+        self.assertEqual(set(scripts), {path for path in paths if path.name.endswith('.test.mjs')
+                                        or path.match('test_*.mjs') or path.match('test_*.cjs')})
+
+    def test_no_hidden_or_shadowed_test_methods(self):
         import ast
-        current_hidden_tests=[]
-        for current_source_path in Path(__file__).parent.glob('test_*.py'):
-            current_syntax_tree=ast.parse(current_source_path.read_text())
-            for current_top_level in current_syntax_tree.body:
-                if isinstance(current_top_level,ast.If) and '__name__' in ast.unparse(current_top_level.test):
-                    current_hidden_tests.extend(
-                        f'{current_source_path.name}:{current_definition.lineno}:{current_definition.name}'
-                        for current_definition in ast.walk(current_top_level)
-                        if isinstance(current_definition,(ast.FunctionDef,ast.AsyncFunctionDef)) and current_definition.name.startswith('test_')
-                    )
-        self.assertEqual(current_hidden_tests,[], '직접 실행 조건 안의 테스트는 unittest 수집에서 제외됩니다.')
+        from workflow.tests.run_management_audit import discover_test_modules
+        root = Path(__file__).resolve().parents[2]
+        for module in discover_test_modules():
+            path = root.joinpath(*module.split('.')).with_suffix('.py')
+            tree = ast.parse(path.read_text())
+            methods = set()
+            for cls in (n for n in tree.body if isinstance(n, ast.ClassDef)):
+                names = set()
+                for node in cls.body:
+                    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith('test_'):
+                        self.assertNotIn(node.name, names, f'{module}.{cls.name}.{node.name}')
+                        names.add(node.name)
+                        methods.add(node)
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith('test_'):
+                    self.assertIn(node, methods, f'{module}:{node.lineno} {node.name}')
 
     def test_same_second_runs_get_separate_result_directories(self):
         from datetime import datetime

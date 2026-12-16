@@ -115,12 +115,28 @@ vendor에는 채택한 최신 렌더러 배포본 하나만 보관합니다. 버
 
 ## 변경 범위에 맞춘 워크플로우 회귀 검사
 
-가벼운 수정은 영향받는 모듈만 지정한다. 문서만 수정하면 형식·링크·diff 확인으로 충분하며, UI 변경은 해당 흐름의 브라우저 검증을 함께 수행한다. 전체 전수 검사 중에도 매 변경마다 전체 회귀를 반복하지 않는다.
+저장소 루트에서 실행한다. `--all`은 비동기 작업을 접수한다. 선별 검사에는 `--module`을 반복하거나 `--group`을 사용한다.
 
 ```bash
+./scripts/workflow.sh test --list-all
+./scripts/workflow.sh test --module workflow.tests.test_regression_runner
+./scripts/workflow.sh test --all
+./scripts/workflow.sh test result <run_id>
 ```
 
-여러 모듈은 `--module`을 반복한다. 광범위한 공용 계약 변경 등 전체 검사가 필요한 이유가 있을 때만 `--all`을 사용한다. 인자가 없거나 `--module`과 `--all`을 함께 지정하면 실행 전에 거절한다. 로그·종료 코드·최종 요약은 기존 공용 회귀 실행기가 보존한다. 통과 후 새 변경이나 실패 근거 없이 같은 검사를 반복하지 않는다.
+전체 검사에는 Docker와 호스트의 관리용 Python, Bubblewrap, 설치된 공식·독립 Hermes 및 MCP 환경이 필요하다. 호스트에서 실행할 모듈은 `workflow/tests/audit_groups.py`에 지정한다. [그룹별 결과와 로그](../README.md#docker-전체-회귀)를 확인한다.
+
+- `workflow/tests`, `generators/*/tests`, `tools/*`, `workflow/domains/*`에서 `test_*.py`를 수집한다. 새 테스트는 모듈 최상위의 `unittest.TestCase` 클래스에 정의한다. Hermes에서 직접 요청할 수 있는 검증 모듈은 `HERMES_VERIFICATION_MODULES`로 따로 제한한다.
+- `gui`, `workflow/tests`, `generators/*/tests`의 `*.test.mjs`, `test_*.mjs`, `test_*.cjs`는 Node에서 파일별로 실행한다. 앵커 편집기 스크립트는 걷기와 서 있기 입력을 각각 검증한다. 브라우저를 열지 않는다.
+- `test_regression_runner`가 Git 파일 목록을 수집 경로와 대조하고 숨겨진 메서드와 이름 중복을 검사한다. 실행 목록은 그룹별로 등록 목록과 대조한다.
+
+### 별도 실행 검사
+
+| 검사 | 실행 방법과 조건 |
+|---|---|
+| Codex MCP 배포 | `./scripts/workflow.sh test --group codex-ci` 또는 [배포 CI](../.github/workflows/hermes-mcp-deployment.yml). Codex CLI와 Hermes MCP 설치가 필요하며 임시 설정을 사용한다. |
+| TRELLIS 메시 | `PYTHONPATH=.local/trellis-experiment/mesh-inspection .local/trellis-experiment/venv/bin/python -m unittest discover -s workflow/domains/trellis_experiment`. 전용 환경의 trimesh, OpenCV, PyMeshLab을 사용한다. |
+| 실제 게이트웨이 조회 | 기존 서비스를 조회할 때만 `SLIME_TEST_LIVE_GATEWAY=1 ./scripts/workflow.sh test --group live-gateway`를 사용한다. 기본 회귀는 임시 서비스와 격리 소켓을 사용한다. |
 
 ### 에셋 원장 합성 입력 검사
 

@@ -2,7 +2,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import os
 import unittest
 from unittest.mock import patch
 
@@ -39,11 +38,6 @@ class HermesFieldMapOperationsTests(unittest.TestCase):
             current_test_case.assertFalse(current_result['save_available'])
             current_test_case.assertEqual(current_result['source_alignment']['status'],'unavailable')
 
-    def test_conversation_field_protocol_checks_membership_and_block_reasons(self):
-        import subprocess
-        root=Path(__file__).resolve().parents[2]
-        result=subprocess.run(['node','--test',str(root/'workflow/tests/field_proposal_protocol.test.mjs')],cwd=root,capture_output=True,text=True,timeout=30)
-        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
     def test_unknown_block_reason_does_not_assume_database(self):
         current_draft={'map':'sample','revision':'revision','cells':[],'objects':[]}
@@ -65,11 +59,6 @@ class HermesFieldMapOperationsTests(unittest.TestCase):
                 current_test_case.assertFalse((Path(current_directory)/'field_test_123.json').exists())
                 current_test_case.assertEqual([current_call.args[0] for current_call in current_editor.call_args_list],['map-edit-preview'])
 
-    def test_field_block_messages_distinguish_reasons(self):
-        import subprocess
-        root=Path(__file__).resolve().parents[2]
-        result=subprocess.run(['node','--test',str(root/'workflow/tests/field_proposal_protocol.test.mjs')],cwd=root,capture_output=True,text=True,timeout=30)
-        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
     def test_interrupted_save_is_blocked_before_receipt(current_test_case):
         current_draft={'map':'sample','revision':'revision','cells':[],'objects':[]}

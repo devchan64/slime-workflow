@@ -113,7 +113,7 @@ class DesktopOnlyGatewayTests(unittest.TestCase):
         self.assertIn('cli', interfaces['hermes-project-chat'])
         self.assertIn('mcp', interfaces['hermes-chat-queue-update'])
         for name in ('hermes-chat-queue-update', 'hermes-session-archived', 'hermes-form-list',
-                     'hermes-workflow-list', 'hermes-video-form-read', 'hermes-video-form-status'):
+                     'hermes-workflow-list', 'hermes-form-read', 'hermes-form-save'):
             with self.subTest(command=name):
                 self.assertNotIn('gui', interfaces[name])
                 self.assertIn('cli', interfaces[name])

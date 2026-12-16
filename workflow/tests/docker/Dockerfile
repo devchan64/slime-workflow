@@ -15,3 +15,10 @@ COPY gui/package*.json gui/
 RUN cd gui && npm ci
 ENV PATH="/opt/runtime/bin:${PATH}" HOME=/tmp
 WORKDIR /workspace/slime-workflow
+
+# Private, disposable PostgreSQL for the asset integration suite.
+RUN apt-get update && apt-get install -y --no-install-recommends postgresql-15 libnss-wrapper && rm -rf /var/lib/apt/lists/*
+RUN /opt/runtime/bin/pip install --no-cache-dir 'psycopg[binary]==3.3.3'
+ENV PATH="/usr/lib/postgresql/15/bin:${PATH}"
+COPY workflow/domains/hermes_agent/documents/requirements-ontology.txt /opt/deps/requirements-ontology.txt
+RUN /opt/runtime/bin/pip install --no-cache-dir -r /opt/deps/requirements-ontology.txt imageio==2.38.1 websockets==17.4 mcp==2.3.0

@@ -28,7 +28,7 @@ class GenerationRecordRecoveryTests(unittest.TestCase):
             self.assertTrue((history_directory_path / '.reset-marker').exists())
             for restart_sequence_index in range(2):
                 generation_manager_value = ImageGenerationManager()
-                with patch.object(generation_manager_value, 'job_storage_root', generation_jobs_directory), patch.object(generation_manager_value, 'history_storage_path', return_value=history_directory_path):
+                with patch.object(generation_manager_value, 'job_storage_root', generation_jobs_directory, create=True), patch.object(generation_manager_value, 'history_storage_path', return_value=history_directory_path):
                     history_record_values = generation_manager_value.list_generation_history()
                 self.assertEqual([current_record_value['id'] for current_record_value in history_record_values], [generation_job_identifier])
 

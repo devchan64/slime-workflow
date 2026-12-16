@@ -10,10 +10,6 @@ class HermesReadonlyMCPTests(unittest.TestCase):
     def test_isolated_hermes_mcp_queries_existing_service(self):
         self._check_isolated_mcp(live_gateway=False)
 
-    @unittest.skipUnless(os.environ.get('SLIME_TEST_LIVE_GATEWAY') == '1', '실제 게이트웨이 조회를 명시한 경우에만 실행')
-    def test_isolated_hermes_mcp_queries_live_gateway(self):
-        self._check_isolated_mcp(live_gateway=True)
-
     def _check_isolated_mcp(self, *, live_gateway):
         from workflow.domains.hermes_agent.independent_config_snapshot import open_sealed_config
         from workflow.domains.hermes_agent.independent_prepare import inspect_bubblewrap

@@ -5,12 +5,29 @@ import sys
 import uuid
 import signal
 import shutil
-from contextlib import closing
+from contextlib import closing, contextmanager
+from unittest.mock import patch
 import tempfile
 import unittest
 from pathlib import Path
 
 from workflow.domains.hermes_agent.independent_process_registry import IndependentProcessRegistry, ProcessRegistryConflict, open_private_process_registry, observe_private_process_registry
+
+
+@contextmanager
+def child_processes(path):
+    """Enumerate real children, without depending on unrelated host sessions."""
+    if path != '/proc':
+        raise AssertionError(path)
+    children = Path('/proc/thread-self/children').read_text().split()
+    with os.scandir(path) as entries:
+        yield (entry for entry in entries if entry.name in children)
+
+
+def isolate_process_scan(case):
+    registry_os = case.enterContext(patch(
+        'workflow.domains.hermes_agent.independent_process_registry.os', wraps=os))
+    registry_os.scandir.side_effect = child_processes
 
 
 class IndependentProcessRegistryTests(unittest.TestCase):
@@ -39,6 +56,7 @@ class IndependentProcessRegistryTests(unittest.TestCase):
         from workflow.domains.hermes_agent.independent_prepare import inspect_bubblewrap
         if not shutil.which('bwrap') or inspect_bubblewrap()['state'] != 'available':
             self.skipTest('현재 테스트 환경에서 bubblewrap을 사용할 수 없습니다.')
+        isolate_process_scan(self)
         token = uuid.uuid4().hex
         command = ['bwrap', '--unshare-all', '--clearenv', '--ro-bind', '/usr', '/usr',
                    '--ro-bind', '/bin', '/bin', '--ro-bind', '/lib', '/lib', '--ro-bind', '/lib64', '/lib64',
@@ -49,9 +67,7 @@ class IndependentProcessRegistryTests(unittest.TestCase):
             child = subprocess.Popen(command, env=dict(os.environ, SLIME_HERMES_PROCESS_TOKEN=token), start_new_session=True)
             try:
                 found = registry.find_unrecorded_leader()
-                if found is None:
-                    self.assertEqual(registry.status(), {'state': 'starting', 'restart_safe': False})
-                    self.skipTest('호스트에서 모든 동일 사용자 프로세스의 신원을 확인할 수 없습니다.')
+                self.assertIsNotNone(found)
                 record, fd = found
                 os.close(fd)
                 self.assertEqual(record['worker_pgid'], child.pid)
@@ -65,6 +81,7 @@ class IndependentProcessRegistryTests(unittest.TestCase):
                 child.wait(timeout=5)
 
     def test_unrecorded_leader_recovery_refuses_ambiguity(self):
+        isolate_process_scan(self)
         token = uuid.uuid4().hex
         with closing(sqlite3.connect(':memory:')) as db:
             registry = IndependentProcessRegistry(db)
@@ -74,6 +91,10 @@ class IndependentProcessRegistryTests(unittest.TestCase):
             first = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'], env=env, start_new_session=True)
             second = None
             try:
+                with patch('workflow.domains.hermes_agent.independent_process_registry.open',
+                           side_effect=PermissionError, create=True):
+                    self.assertIsNone(registry.find_unrecorded_leader())
+                    self.assertEqual(registry.status(), {'state': 'starting', 'restart_safe': False})
                 recovered = registry.find_unrecorded_leader()
                 self.assertIsNotNone(recovered)
                 record, fd = recovered
