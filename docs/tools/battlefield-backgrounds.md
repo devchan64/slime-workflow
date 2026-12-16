@@ -53,7 +53,7 @@ node_modules/.bin/tsc -p tsconfig.app.json --noEmit
 
 ## 안개 호수 수변 검수
 
-전투필드용 `mist-lake-v2.png`와 액션용 `battle/mist-lake-v1.png`를 구분한다. 이전 전투필드 v1은 등록부와 원본에 보존하며 게임의 필드 로딩 목록에서 제외한다.
+전투필드용 `mist-lake-v2.png`와 액션용 `battle/mist-lake-v1.png`를 구분한다. 안개 호수 전투필드에는 v2만 등록한다.
 
 12×12 전투판의 좌상단 변은 원본 좌표를 가로·세로 크기로 각각 나눈 값의 합이 약 0.630인 선이다. 이는 정사각형 맵의 세로 여유 배율 1.35에서 계산한 값이다. 배율이나 판 비율이 바뀌면 다시 계산한다.
 
