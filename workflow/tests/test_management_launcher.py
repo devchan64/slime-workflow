@@ -27,19 +27,20 @@ class ManagementLauncherTests(unittest.TestCase):
     def test_skills_default_check_and_explicit_actions(self):
         with tempfile.TemporaryDirectory() as temporary_directory_name:
             workspace_root_path = Path(temporary_directory_name)
-            skill_sync_script = workspace_root_path / 'slime-skills/sync.py'
-            skill_sync_script.parent.mkdir()
-            skill_sync_script.write_text("import sys\nraise SystemExit(['check','install','replace'].index(sys.argv[1])+1)")
+            skill_setup_script = workspace_root_path / 'slime-skills/setup.py'
+            skill_setup_script.parent.mkdir()
+            skill_setup_script.write_text("import sys\nraise SystemExit(['check','setup'].index(sys.argv[1])+1)")
             with patch.object(management_launcher, 'WORKFLOW_ROOT_DIRECTORY', workspace_root_path / 'slime-workflow'):
-                for command_argument_values, expected_exit_code in [([], 1), (['check'], 1), (['install'], 2), (['replace'], 3)]:
+                for command_argument_values, expected_exit_code in [([], 1), (['check'], 1), (['setup'], 2)]:
                     self.assertEqual(management_launcher.run_management_launcher(
                         ['skills', *command_argument_values]), expected_exit_code)
                 with patch.object(subprocess, 'run', return_value=SimpleNamespace(returncode=0)) as skill_process_mock:
-                    skill_filter_arguments = ['--target', 'codex', '--skill', 'slime-skill-sync']
+                    skill_filter_arguments = ['--target', 'codex', '--skill', 'hermes-instruct']
                     management_launcher.run_management_launcher(['skills', 'check', *skill_filter_arguments])
                     self.assertEqual(skill_process_mock.call_args.args[0][-5:], ['check', *skill_filter_arguments])
-                with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
-                    management_launcher.run_management_launcher(['skills', 'delete'])
+                for invalid_skill_action in ('install', 'replace', 'delete'):
+                    with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                        management_launcher.run_management_launcher(['skills', invalid_skill_action])
 
     def test_setup_plan_is_read_only_and_reports_models_and_missing_management(self):
         import json

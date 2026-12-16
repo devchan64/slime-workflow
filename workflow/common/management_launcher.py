@@ -77,7 +77,7 @@ def run_management_launcher(command_argument_values=None):
   준비·검사
     setup       환경 준비 (--scope management, --plan 등)
     model       모델 목록·상태 조회 및 준비
-    skills      개인 스킬 Git 검사·외부 경로 등록
+    skills      개인 스킬 연결 검사·외부 경로 등록
     mcp         Codex MCP 등록 및 연결 검사
     test        회귀 검사 목록·실행·결과 조회
   서비스 명령
@@ -104,23 +104,23 @@ scripts 디렉터리에서는 ./workflow.sh 로 실행할 수 있습니다.""")
     if launcher_argument_values.mode == 'skills':
         skill_argument_parser = argparse.ArgumentParser(
             prog='./scripts/workflow.sh skills',
-            description='Hermes·Antigravity·Codex 개인 스킬을 ../slime-skills 원본과 비교합니다.')
+            description='Hermes·Antigravity·Codex 개인 스킬의 외부 폴더 등록과 연결을 검사합니다.')
         skill_argument_parser.add_argument(
-            'action', nargs='?', default='check', choices=('check', 'install', 'replace'),
-            help='check Git 및 연결 검사, install 외부 경로 등록, replace 동일 사본 백업 후 연결')
+            'action', nargs='?', default='check', choices=('check', 'setup'),
+            help='check 연결 검사(기본), setup 누락된 외부 경로 및 링크 등록')
         skill_argument_parser.add_argument('--target', choices=('codex', 'hermes', 'antigravity'),
                                           help='에이전트 하나만 선택')
         skill_argument_parser.add_argument('--skill', help='등록된 스킬 이름 하나만 선택')
         skill_command_options = skill_argument_parser.parse_args(launcher_argument_values.arguments)
-        skill_sync_script = WORKFLOW_ROOT_DIRECTORY.parent / 'slime-skills' / 'sync.py'
-        if not skill_sync_script.is_file():
-            skill_argument_parser.error(f'개인 스킬 저장소를 확인하세요. 파일 없음 {skill_sync_script}')
-        skill_sync_command = [sys.executable, '-I', '-B', str(skill_sync_script), skill_command_options.action]
+        skill_setup_script = WORKFLOW_ROOT_DIRECTORY.parent / 'slime-skills' / 'setup.py'
+        if not skill_setup_script.is_file():
+            skill_argument_parser.error(f'개인 스킬 저장소를 확인하세요. 파일 없음 {skill_setup_script}')
+        skill_setup_command = [sys.executable, '-I', '-B', str(skill_setup_script), skill_command_options.action]
         if skill_command_options.target is not None:
-            skill_sync_command.extend(['--target', skill_command_options.target])
+            skill_setup_command.extend(['--target', skill_command_options.target])
         if skill_command_options.skill is not None:
-            skill_sync_command.extend(['--skill', skill_command_options.skill])
-        return subprocess.run(skill_sync_command, check=False).returncode
+            skill_setup_command.extend(['--skill', skill_command_options.skill])
+        return subprocess.run(skill_setup_command, check=False).returncode
     if launcher_argument_values.mode == 'mcp':
         from workflow.common.mcp_deployment import run
         return run(launcher_argument_values.arguments)
