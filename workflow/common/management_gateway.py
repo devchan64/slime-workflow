@@ -199,12 +199,12 @@ MANAGEMENT_COMMAND_ROUTES.update({'download-model': ('POST', '/model-download'),
 MANAGEMENT_COMMAND_ROUTES['resume-reviewed'] = ('POST', '/resume/reviewed')
 MANAGEMENT_SERVICE_COMMANDS['kimodo'] += ('resume-reviewed',)
 MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image'] += ('resume-preview','resume-reviewed')
-for current_video_service in ('minimax-h3-ref2va','dwpose','wan22-animate2','wan22-vace','wan22-fun-control'):
+for current_video_service in ('minimax-h3-i2v','minimax-h3-ref2va','dwpose','wan22-animate2','wan22-vace','wan22-fun-control'):
     MANAGEMENT_SERVICE_COMMANDS[current_video_service] += ('resume-reviewed',)
 for current_flux_profile in FLUX_IMAGE_PROFILE_RECORDS:
     MANAGEMENT_SERVICE_COMMANDS[current_flux_profile] += ('resume-reviewed',)
 MANAGEMENT_COMMAND_ROUTES['resume-preview'] = ('POST', '/resume/preview')
-for current_service_name in ('minimax-h3-ref2va','music-heartmula','sfx-dasheng-audiogen','prompt-translation','kimodo','dwpose','wan22-animate2','wan22-vace','wan22-fun-control',*FLUX_IMAGE_PROFILE_RECORDS):
+for current_service_name in ('minimax-h3-i2v','minimax-h3-ref2va','music-heartmula','sfx-dasheng-audiogen','prompt-translation','kimodo','dwpose','wan22-animate2','wan22-vace','wan22-fun-control',*FLUX_IMAGE_PROFILE_RECORDS):
     MANAGEMENT_SERVICE_COMMANDS[current_service_name] += ('resume-preview',)
 
 MANAGEMENT_COMMAND_ROUTES['history-observe'] = ('POST', '/history/observe')

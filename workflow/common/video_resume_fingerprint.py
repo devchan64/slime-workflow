@@ -6,7 +6,7 @@ import stat
 from pathlib import Path
 
 
-VIDEO_RESUME_SERVICES = ('minimax-h3-ref2va', 'dwpose', 'wan22-animate2', 'wan22-vace', 'wan22-fun-control', 'qwen-image-layered')
+VIDEO_RESUME_SERVICES = ('minimax-h3-i2v', 'minimax-h3-ref2va', 'dwpose', 'wan22-animate2', 'wan22-vace', 'wan22-fun-control', 'qwen-image-layered')
 VIDEO_MODE_ATTACHMENTS = {
     'text': (), 'reference': (), 'first_frame': (),
     'video_edit': ('edit_video', 'edit_mask'),
@@ -70,6 +70,13 @@ def fingerprint_video_resume_inputs(current_job_directory, current_service_name)
                 if len(selected_field_names) > 1:
                     raise ValueError('포즈 영상과 동작 영상은 함께 사용할 수 없습니다.')
                 expected_image_count = 1 if selected_field_names else current_frame_count + 1
+            elif current_service_name == 'minimax-h3-i2v':
+                counts = {'text': 0, 'first': 1, 'last': 1, 'first_last': 2}
+                mode = saved_request_record.get('mode', 'first')
+                if not isinstance(mode, str) or mode not in counts:
+                    raise ValueError('MiniMax 영상 재개 입력 모드 오류')
+                expected_image_count = counts[mode]
+                selected_field_names = ()
             elif current_service_name == 'minimax-h3-ref2va':
                 references = saved_request_record.get('references')
                 if not isinstance(references, list) or len(references) > 9:
