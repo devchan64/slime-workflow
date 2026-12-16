@@ -135,7 +135,7 @@ class KimodoMigraphxBuildTests(unittest.TestCase):
             subprocess.run(['node','-e',script,str(bundle)], cwd=gui, check=True, capture_output=True, text=True,
                            env={**os.environ, 'NODE_PATH':str(gui/'node_modules')})
 
-    def test_cache_check_uses_exclusive_queue_and_checks_result(self):
+    def test_cache_check_uses_shared_queue_and_checks_result(self):
         from unittest.mock import Mock
         from workflow.domains.kimodo import migraphx_build
         from workflow.common.gpu_job_queue import GPU_EXCLUSIVE_SERVICES, GPU_MEMORY_REQUIREMENTS
@@ -156,7 +156,7 @@ class KimodoMigraphxBuildTests(unittest.TestCase):
             with patch.object(migraphx_build,'POSE_BUILD_JOB_ROOT',current_root_path/'jobs'),patch.object(migraphx_build,'KIMODO_ENVIRONMENT_PYTHON',current_python_path),patch.object(migraphx_build,'launch_gpu_process',side_effect=launch_test_check):
                 self.assertTrue(migraphx_build.check_pose_cache_environment())
             self.assertEqual(list((current_root_path/'jobs/cache-checks').iterdir()),[])
-            self.assertIn('kimodo-cache-check',GPU_EXCLUSIVE_SERVICES)
+            self.assertNotIn('kimodo-cache-check',GPU_EXCLUSIVE_SERVICES)
             self.assertGreater(GPU_MEMORY_REQUIREMENTS['kimodo-cache-check'],0)
 
     def test_cache_check_timeout_requests_cancellation_and_keeps_live_state(self):

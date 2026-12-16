@@ -12,7 +12,7 @@ class TrellisQueueMemoryTest(unittest.TestCase):
         with patch.object(memory, "load_recent_observations", return_value=[("probe", {})]), patch.object(memory, "summarize_memory_observations", return_value=summary):
             result = memory.estimate_required_memory("trellis-experiment", 32768, "queue_probe.py")
         self.assertEqual(result["required_memory_mib"], 32768)
-        self.assertIn("trellis-experiment", queue.GPU_EXCLUSIVE_SERVICES)
+        self.assertNotIn("trellis-experiment", queue.GPU_EXCLUSIVE_SERVICES)
 
 
 if __name__ == "__main__":

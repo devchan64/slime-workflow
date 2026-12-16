@@ -28,7 +28,7 @@ GPU_MEMORY_REQUIREMENTS['wan-fun'] = 30000
 GPU_MEMORY_REQUIREMENTS['wan22-i2v'] = 81920  # 실측 전 보수적 GPU 단독 예약.
 GPU_MEMORY_REQUIREMENTS['wan21-t2v'] = 32768
 GPU_MEMORY_REQUIREMENTS['wan21-i2v'] = 81920
-GPU_MEMORY_REQUIREMENTS['wan-fun-prepare'] = 6144  # 공유 ROCm 환경 변경은 다른 대기열 작업과 겹치지 않는다.
+GPU_MEMORY_REQUIREMENTS['wan-fun-prepare'] = 6144
 GPU_MEMORY_REQUIREMENTS['writer-agent'] = 32768
 GPU_MEMORY_REQUIREMENTS['hermes-agent'] = 32768
 GPU_MEMORY_REQUIREMENTS['kimodo-cache-check'] = 1024  # 모델 적재 없이 장치와 캐시 식별자만 확인한다.
@@ -40,7 +40,8 @@ GPU_MEMORY_REQUIREMENTS['minimax-h3-experiment'] = 81920  # H3 최초 실행 전
 GPU_MEMORY_REQUIREMENTS['minimax-h3-image'] = 81920  # 이미지 모델 실측 전 단독 예약.
 GPU_MEMORY_REQUIREMENTS['qwen-image-layered'] = 64 * 1024  # 공유 가중치 약 54 GiB 기반의 실측 전 초기 예약.
 GPU_MEMORY_REQUIREMENTS['unirig-experiment'] = 32768  # 초기 실측 전 보수적 단독 예약.
-GPU_EXCLUSIVE_SERVICES = frozenset(('qwen-image-layered', 'music-minimax', 'hermes-agent', 'wan-fun-prepare', 'management-setup', 'kimodo-cache-check', 'trellis-experiment', 'pixal-experiment', 'minimax-h3-experiment', 'minimax-h3-i2v', 'minimax-h3-ref2va', 'minimax-h3-image', 'unirig-experiment', 'wan22-i2v', 'wan21-t2v', 'wan21-i2v'))
+# 공유 실행 환경을 변경하는 동안에만 새 작업 시작을 막는다.
+GPU_EXCLUSIVE_SERVICES = frozenset({'management-setup'})
 GPU_MEMORY_REQUIREMENTS['prompt-translation'] = 32768  # 번역 후 작가 AI 의미 검토 모델을 순차 사용한다.
 GPU_MEMORY_REQUIREMENTS['flux3-evaluation'] = 36864  # 768×1152 편집 시험에서 관측한 32812 MiB 피크에 여유를 둔다.
 GPU_MEMORY_REQUIREMENTS['flux-expression'] = 45056  # 768×512 표정 작업 관측 피크 39166 MiB에 여유를 둔다.
@@ -57,7 +58,7 @@ GPU_QUEUE_PUBLIC_WAIT_MESSAGES = frozenset((
     'GPU 대기열 예약을 확인하는 중입니다.', '대기열 실행 조건을 확인할 수 없어 대기 중입니다.',
     '실행 중인 GPU 예약을 확인할 수 없어 대기 중입니다.',
     'Kimodo 동시 실행 한도(2개)에 도달해 시스템 메모리 보호를 위해 대기 중입니다.',
-    'GPU 독점 작업이 종료되기를 기다리는 중입니다.',
+    '공유 실행 환경 설치가 끝나기를 기다리는 중입니다.',
     'Qwen 적재에 필요한 시스템 메모리와 보호 여유가 부족해 대기 중입니다.',
     '실행 중인 Hermes 작업의 세션을 확인할 수 없어 대기 중입니다.',
     '같은 대화 세션의 앞선 Hermes 작업이 끝나기를 기다리는 중입니다.',
@@ -525,25 +526,6 @@ def prioritize_waiting_generation(current_job_identifier,current_expected_servic
         return {'id': current_job_identifier, 'status': 'queued', 'queue_position': 1, 'message': '대기열 맨 앞으로 이동했습니다. 실행 중 작업은 유지하며 GPU 메모리가 확보되면 실행합니다.'}
 
 
-def is_hermes_status_query(waiting_job_directory):
-    """명시적인 단일 조회 지시만 다른 생성 작업과 함께 실행한다."""
-    import re
-    try:
-        request_record = json.loads((waiting_job_directory / 'request.json').read_text())
-        if not isinstance(request_record, dict) or request_record.get('verification_modules') != []:
-            return False
-        prompt = request_record.get('prompt')
-        if not isinstance(prompt, str):
-            return False
-        return re.fullmatch(
-            r'(?:사용할 도구: [^\r\n]+ \([a-z0-9-]+\)\n)?'
-            r'(?:(?:GPU|모델|작업|다운로드|대기열|생성)\s*)?(?:상태|이력|대기열)\s*(?:조회|확인)(?:해\s*줘|해주세요)?[.!?]?',
-            prompt.strip(), re.IGNORECASE,
-        ) is not None
-    except (OSError, ValueError):
-        return False
-
-
 def read_hermes_queue_session(job_directory):
     """검증할 수 없는 세션은 병렬 허용 근거로 사용하지 않는다."""
     import re
@@ -600,7 +582,7 @@ def is_hermes_resident_job(waiting_job_directory):
 
 def select_runnable_ticket(available_memory_mib, current_memory_domain=None, active_service_names=(), active_hermes_sessions=None, active_kimodo_count=0, available_host_memory_mib=None):
     """잠금 안에서 접수 순서대로 확인해 메모리가 맞는 첫 작업을 선택한다."""
-    if (GPU_EXCLUSIVE_SERVICES - {'hermes-agent', 'pixal-experiment', 'minimax-h3-image'}).intersection(active_service_names) or 'unreadable' in active_service_names:
+    if GPU_EXCLUSIVE_SERVICES.intersection(active_service_names) or 'unreadable' in active_service_names:
         return None
     try:
         current_waiting_tickets=read_priority_tickets()
@@ -651,18 +633,11 @@ def select_runnable_ticket(available_memory_mib, current_memory_domain=None, act
         if not isinstance(waiting_command_record,dict) or not isinstance(waiting_command_record.get('service'),str) or waiting_command_record['service'] not in GPU_MEMORY_REQUIREMENTS or not isinstance(waiting_command_record.get('command'),list):
             return None
         waiting_service = waiting_command_record['service']
-        if 'minimax-h3-image' in active_service_names and waiting_service != 'hermes-agent':
-            continue
         if (current_memory_domain == 'vram' and available_host_memory_mib is not None
                 and waiting_service == 'hermes-agent' and is_hermes_resident_job(waiting_job_directory)
                 and available_host_memory_mib < HERMES_RESIDENT_HOST_FLOOR_MIB):
             continue
         if waiting_service == 'image' and is_kimodo_queue_job(waiting_job_directory) and active_kimodo_count >= KIMODO_MAX_CONCURRENT_JOBS:
-            continue
-        # Pixal은 Hermes 상주와 공존하되 다른 GPU 작업과는 단독 실행한다.
-        if 'pixal-experiment' in active_service_names and waiting_service != 'hermes-agent':
-            continue
-        if waiting_service == 'pixal-experiment' and any(name != 'hermes-agent' for name in active_service_names):
             continue
         active_hermes_count = active_service_names.count('hermes-agent')
         if active_hermes_count and waiting_service == 'hermes-agent':
@@ -670,9 +645,6 @@ def select_runnable_ticket(available_memory_mib, current_memory_domain=None, act
             if (active_hermes_sessions is None or len(active_hermes_sessions) != active_hermes_count
                     or None in active_hermes_sessions or waiting_session is None
                     or waiting_session in active_hermes_sessions or active_hermes_count >= 2):
-                continue
-        elif waiting_service in GPU_EXCLUSIVE_SERVICES - {'hermes-agent', 'pixal-experiment'} and active_service_names and not (waiting_service == 'minimax-h3-image' and all(name == 'hermes-agent' for name in active_service_names)):
-            if waiting_service != 'hermes-agent' or not is_hermes_status_query(waiting_job_directory):
                 continue
         waiting_memory_estimate = estimate_required_memory(
             waiting_command_record['service'], GPU_MEMORY_REQUIREMENTS[waiting_command_record['service']],
@@ -1159,7 +1131,7 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                 if memory_total_value < required_memory_value:
                     raise ValueError(f'GPU 전체 메모리 {memory_total_value} MiB: 요구량 {required_memory_value} MiB보다 작습니다.')
                 host_available_memory = None
-                blocking_job_id = exclusive_job_id = None
+                blocking_job_id = None
                 execution_lock_acquired = False
                 available_memory_value = 0
                 reserved_memory_value = 0
@@ -1222,8 +1194,6 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                                 reservation_command_record = {}
                             reservation_service = reservation_record.get('service') or reservation_command_record.get('service') or 'unknown'
                             active_service_names.append(reservation_service)
-                            if reservation_service in GPU_EXCLUSIVE_SERVICES and reservation_job_directory and not exclusive_job_id:
-                                exclusive_job_id = public_reservation_job_id(reservation_job_directory.name)
                             if reservation_service == 'image' and (reservation_job_directory is None or is_kimodo_queue_job(reservation_job_directory)):
                                 active_kimodo_count += 1
                             if reservation_service == 'hermes-agent':
@@ -1252,8 +1222,8 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                             wait_message = '실행 중인 GPU 예약을 확인할 수 없어 대기 중입니다.'
                         elif generation_command_record['service'] == 'image' and is_kimodo_queue_job(generation_job_path) and active_kimodo_count >= KIMODO_MAX_CONCURRENT_JOBS:
                             wait_message = 'Kimodo 동시 실행 한도(2개)에 도달해 시스템 메모리 보호를 위해 대기 중입니다.'
-                        elif (GPU_EXCLUSIVE_SERVICES - {'hermes-agent', 'pixal-experiment', 'minimax-h3-image'}).intersection(active_service_names) or ('minimax-h3-image' in active_service_names and generation_command_record['service'] != 'hermes-agent') or ('pixal-experiment' in active_service_names and generation_command_record['service'] != 'hermes-agent'):
-                            wait_message = 'GPU 독점 작업이 종료되기를 기다리는 중입니다.'
+                        elif GPU_EXCLUSIVE_SERVICES.intersection(active_service_names):
+                            wait_message = '공유 실행 환경 설치가 끝나기를 기다리는 중입니다.'
                         elif (current_memory_domain == 'vram' and generation_command_record['service'] == 'hermes-agent'
                                 and is_hermes_resident_job(generation_job_path) and available_host_memory < HERMES_RESIDENT_HOST_FLOOR_MIB):
                             wait_message = 'Qwen 적재에 필요한 시스템 메모리와 보호 여유가 부족해 대기 중입니다.'
@@ -1294,8 +1264,6 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                     finally:
                         fcntl.flock(gpu_execution_handle, fcntl.LOCK_UN)
                 queue_status_record = {'status':'queued', 'queue_position':queue_position_value, 'memory_domain':current_memory_domain, 'free_memory_mib':memory_free_value, 'host_available_memory_mib':host_available_memory if host_available_memory is not None else read_host_available_memory(), 'required_memory_mib':required_memory_value, 'reserved_memory_mib':reserved_memory_value, 'reserved_host_memory_mib':reserved_host_memory_value, 'available_memory_mib':available_memory_value, 'memory_estimate':memory_estimate_record, 'message':wait_message}
-                if wait_message == 'GPU 독점 작업이 종료되기를 기다리는 중입니다.':
-                    blocking_job_id = exclusive_job_id
                 if blocking_job_id:
                     queue_status_record['blocking_job_id'] = blocking_job_id
                 write_record_atomically(generation_job_path/'status.json', queue_status_record)

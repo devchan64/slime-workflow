@@ -1138,7 +1138,7 @@ MiniMax가 참조하는 Hugging Face 캐시는 프로젝트의 `.cache/huggingfa
 
 ## Hermes 격리 코딩 작업과 MCP
 
-공용 게이트웨이의 `hermes-agent`는 `hermes-submit`, `hermes-detail`, `hermes-history`, `hermes-diff`, `hermes-cancel` 명령을 제공한다. GUI와 MCP가 같은 작업 ID와 기록을 사용하며, 고정된 요청 식별자로 중복 접수를 막는다. 공용 GPU 대기열에서 서로 다른 세션의 Hermes 작업은 메모리 여유가 있으면 최대 두 개까지 병렬 실행하고 같은 세션은 순차 실행한다. 다른 GPU 작업은 메모리 예약과 독점 작업 제한을 충족하면 함께 실행하며 원본 작업 트리에는 자동 적용하지 않는다. 실행환경 준비, 결과·부분 diff, Codex 설정과 현재 검증 범위는 [Hermes 실행 안내](../generators/hermes_agent/README.md)를 따른다.
+공용 게이트웨이의 `hermes-agent`는 `hermes-submit`, `hermes-detail`, `hermes-history`, `hermes-diff`, `hermes-cancel` 명령을 제공한다. GUI와 MCP가 같은 작업 ID와 기록을 사용하며, 고정된 요청 식별자로 중복 접수를 막는다. 공용 GPU 대기열에서 서로 다른 세션의 Hermes 작업은 메모리 여유가 있으면 최대 두 개까지 병렬 실행하고 같은 세션은 순차 실행한다. 다른 GPU 작업은 메모리 예약과 동시 실행 한도를 충족하면 함께 실행하며 원본 작업 트리에는 자동 적용하지 않는다. 실행환경 준비, 결과·부분 diff, Codex 설정과 현재 검증 범위는 [Hermes 실행 안내](../generators/hermes_agent/README.md)를 따른다.
 
 `hermes-tool-result`는 `session_id`, 작업 `id`, `call_id`를 받아 해당 대화의 도구 결과 원문을 조회한다. 결과가 없거나 중복되거나 원문이 1 MiB를 초과하면 오류를 반환하며, GUI는 오른쪽 패널에 원문을 표시한다. 통합 CLI에서는 같은 필드를 JSON payload로 전달한다.
 

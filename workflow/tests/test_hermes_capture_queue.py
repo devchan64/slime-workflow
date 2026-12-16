@@ -13,7 +13,7 @@ class HermesCaptureQueueTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as current_directory_name:
             current_root_path=Path(current_directory_name)
             current_store_value=HermesDelegationStore(current_root_path/'receipts')
-            with patch('workflow.common.gpu_job_queue.GPU_MEMORY_REQUIREMENTS',{'review-capture':1234}),patch('workflow.common.gpu_job_queue.GPU_EXCLUSIVE_SERVICES',frozenset({'review-capture'})),patch('workflow.common.gpu_job_queue.launch_gpu_process') as current_launch_mock:
+            with patch('workflow.common.gpu_job_queue.GPU_MEMORY_REQUIREMENTS',{'review-capture':1234}),patch('workflow.common.gpu_job_queue.launch_gpu_process') as current_launch_mock:
                 with self.assertRaisesRegex(ValueError,'검증되지 않았습니다'):
                     submit_capture_queue_request(current_store_value,current_root_path,'request_123','map-review',{'map':'ash-edge'},current_workflow_root=current_root_path)
                 current_launch_mock.assert_not_called()
@@ -41,7 +41,7 @@ class HermesCaptureQueueTests(unittest.TestCase):
             current_store_value=HermesDelegationStore(current_root_path/'receipts')
             current_capture_root=current_root_path/'.tmp'/'test'/'review-capture'
             current_capture_root.mkdir(parents=True)
-            with patch('workflow.domains.hermes_agent.capture_queue.CAPTURE_QUEUE_EXECUTION_VERIFIED',True),patch('workflow.common.gpu_job_queue.GPU_MEMORY_REQUIREMENTS',{'review-capture':1234}),patch('workflow.common.gpu_job_queue.GPU_EXCLUSIVE_SERVICES',frozenset({'review-capture'})),patch('workflow.common.gpu_job_queue.launch_gpu_process',side_effect=OSError('launch failed')) as current_launch_mock:
+            with patch('workflow.domains.hermes_agent.capture_queue.CAPTURE_QUEUE_EXECUTION_VERIFIED',True),patch('workflow.common.gpu_job_queue.GPU_MEMORY_REQUIREMENTS',{'review-capture':1234}),patch('workflow.common.gpu_job_queue.launch_gpu_process',side_effect=OSError('launch failed')) as current_launch_mock:
                 with self.assertRaises(OSError):submit_capture_queue_request(current_store_value,current_capture_root,'request_lost','map-review',{'map':'ash-edge'},current_workflow_root=current_root_path)
                 current_retry_result=submit_capture_queue_request(current_store_value,current_capture_root,'request_lost','map-review',{'map':'ash-edge'},current_workflow_root=current_root_path)
                 self.assertEqual(current_retry_result['state'],'unknown')
@@ -56,7 +56,7 @@ class HermesCaptureQueueTests(unittest.TestCase):
             current_store_value=HermesDelegationStore(current_root_path/'receipts')
             current_capture_root=current_root_path/'.tmp'/'test'/'review-capture'
             current_capture_root.mkdir(parents=True)
-            with patch('workflow.domains.hermes_agent.capture_queue.CAPTURE_QUEUE_EXECUTION_VERIFIED',True),patch('workflow.common.gpu_job_queue.GPU_MEMORY_REQUIREMENTS',{'review-capture':1234}),patch('workflow.common.gpu_job_queue.GPU_EXCLUSIVE_SERVICES',frozenset({'review-capture'})),patch('workflow.common.gpu_job_queue.launch_gpu_process') as current_launch_mock:
+            with patch('workflow.domains.hermes_agent.capture_queue.CAPTURE_QUEUE_EXECUTION_VERIFIED',True),patch('workflow.common.gpu_job_queue.GPU_MEMORY_REQUIREMENTS',{'review-capture':1234}),patch('workflow.common.gpu_job_queue.launch_gpu_process') as current_launch_mock:
                 with self.assertRaises(ValueError):submit_capture_queue_request(current_store_value,current_link_path,'request_123','map-review',{'map':'ash-edge'},current_workflow_root=current_root_path)
                 with self.assertRaises(ValueError):submit_capture_queue_request(current_store_value,current_root_path,'request_123','map-review',{'map':'ash-edge'},current_workflow_root=current_root_path)
                 current_launch_mock.assert_not_called()
@@ -68,7 +68,7 @@ class HermesCaptureQueueTests(unittest.TestCase):
             current_store_value=HermesDelegationStore(current_root_path/'receipts')
             current_capture_root=current_root_path/'.tmp'/'test'/'review-capture'
             current_capture_root.mkdir(parents=True)
-            with patch('workflow.domains.hermes_agent.capture_queue.CAPTURE_QUEUE_EXECUTION_VERIFIED',True),patch('workflow.common.gpu_job_queue.GPU_MEMORY_REQUIREMENTS',{}),patch('workflow.common.gpu_job_queue.GPU_EXCLUSIVE_SERVICES',frozenset()),patch('workflow.common.gpu_job_queue.launch_gpu_process') as current_launch_mock:
+            with patch('workflow.domains.hermes_agent.capture_queue.CAPTURE_QUEUE_EXECUTION_VERIFIED',True),patch('workflow.common.gpu_job_queue.GPU_MEMORY_REQUIREMENTS',{}),patch('workflow.common.gpu_job_queue.launch_gpu_process') as current_launch_mock:
                 with self.assertRaises(ValueError):submit_capture_queue_request(current_store_value,current_capture_root,'request_123','map-review',{'map':'ash-edge'},current_workflow_root=current_root_path)
                 current_launch_mock.assert_not_called()
                 self.assertFalse((current_root_path/'receipts').exists())
@@ -79,7 +79,7 @@ class HermesCaptureQueueTests(unittest.TestCase):
             current_store_value=HermesDelegationStore(current_root_path/'receipts')
             current_capture_root=current_root_path/'.tmp'/'test'/'review-capture'
             current_capture_root.mkdir(parents=True)
-            with patch('workflow.domains.hermes_agent.capture_queue.CAPTURE_QUEUE_EXECUTION_VERIFIED',True),patch('workflow.common.gpu_job_queue.GPU_MEMORY_REQUIREMENTS',{'review-capture':1234}),patch('workflow.common.gpu_job_queue.GPU_EXCLUSIVE_SERVICES',frozenset({'review-capture'})),patch('workflow.common.gpu_job_queue.launch_gpu_process') as current_launch_mock:
+            with patch('workflow.domains.hermes_agent.capture_queue.CAPTURE_QUEUE_EXECUTION_VERIFIED',True),patch('workflow.common.gpu_job_queue.GPU_MEMORY_REQUIREMENTS',{'review-capture':1234}),patch('workflow.common.gpu_job_queue.launch_gpu_process') as current_launch_mock:
                 current_first_result=submit_capture_queue_request(current_store_value,current_capture_root,'request_123','map-review',{'map':'ash-edge'},current_workflow_root=current_root_path)
                 current_next_result=submit_capture_queue_request(current_store_value,current_capture_root,'request_123','map-review',{'map':'ash-edge','edges':False},current_workflow_root=current_root_path)
                 self.assertEqual(current_first_result['state'],'accepted')

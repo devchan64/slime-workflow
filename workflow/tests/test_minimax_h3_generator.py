@@ -331,7 +331,7 @@ class MiniMaxH3GeneratorTests(unittest.TestCase):
         manager=make_hermes_video_source_manager('minimax-h3-i2v')
         self.assertEqual(manager.select_generation_service(),'minimax-h3-i2v')
         self.assertEqual(manager.select_generation_runner(),'generators/minimax_h3/worker.py')
-        self.assertIn('minimax-h3-i2v',GPU_EXCLUSIVE_SERVICES)
+        self.assertNotIn('minimax-h3-i2v',GPU_EXCLUSIVE_SERVICES)
         self.assertEqual(GPU_MEMORY_REQUIREMENTS['minimax-h3-i2v'],81920)
         self.assertTrue(is_dedicated_gpu_source_verifiable('minimax-h3-i2v'))
         validate_hermes_video_service('minimax-h3-i2v')

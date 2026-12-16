@@ -123,17 +123,12 @@ class GpuJobQueueTests(unittest.TestCase):
         self.assertFalse(thread.is_alive())
         self.assertEqual(traces,[('gpu-queue-recovery','대기 기록 처리 1건')])
 
-    def test_exclusive_gpu_workers_have_initial_memory_reservations(self):
-        # management-setup은 워커를 실행하지 않고 메모리 0인 독점 잠금만 등록한다.
-        workers = queue_module.GPU_EXCLUSIVE_SERVICES - {'management-setup'}
-        self.assertIn('qwen-image-layered', workers)
-        for service in workers:
-            with self.subTest(service=service):
-                self.assertGreater(queue_module.GPU_MEMORY_REQUIREMENTS[service], 0)
+    def test_only_environment_setup_blocks_gpu_workers(self):
+        self.assertEqual(queue_module.GPU_EXCLUSIVE_SERVICES, {'management-setup'})
 
-    def test_minimax_h3_image_uses_exclusive_confined_reservation(self):
+    def test_minimax_h3_image_uses_shared_confined_reservation(self):
         service = 'minimax-h3-image'
-        self.assertIn(service, queue_module.GPU_EXCLUSIVE_SERVICES)
+        self.assertNotIn(service, queue_module.GPU_EXCLUSIVE_SERVICES)
         self.assertEqual(queue_module.GPU_MEMORY_REQUIREMENTS[service], 81920)
         self.assertTrue(queue_module.is_dedicated_gpu_source_verifiable(service))
         with tempfile.TemporaryDirectory() as directory:
@@ -156,9 +151,9 @@ class GpuJobQueueTests(unittest.TestCase):
              }):
             self.assertEqual(estimate_required_memory('minimax-h3-image', 81920)['required_memory_mib'], 81920)
 
-    def test_minimax_h3_experiment_has_exclusive_reservation_and_confined_source(self):
+    def test_minimax_h3_experiment_has_shared_reservation_and_confined_source(self):
         service = 'minimax-h3-experiment'
-        self.assertIn(service, queue_module.GPU_EXCLUSIVE_SERVICES)
+        self.assertNotIn(service, queue_module.GPU_EXCLUSIVE_SERVICES)
         self.assertEqual(queue_module.GPU_MEMORY_REQUIREMENTS[service], 81920)
         self.assertTrue(queue_module.is_dedicated_gpu_source_verifiable(service))
         with tempfile.TemporaryDirectory() as directory:
@@ -205,9 +200,8 @@ class GpuJobQueueTests(unittest.TestCase):
                       patch.object(queue_module, 'identify_execution_command', return_value='worker.py'),
                       patch('workflow.common.gpu_chat_admission.list_live_chat_admissions', return_value=[])):
                     select_after_release = queue_module.select_ticket_after_resident_release
-                    # 독점 실행이므로 현재 여유량이 충분해도 유휴 상주 예약을 먼저 반환한다.
-                    for current_free_memory in (60000, 85000):
-                        self.assertEqual(select_after_release(current_free_memory, 95000, 'vram', 'a'*32, 16000, 20000), video_ticket_path)
+                    self.assertEqual(select_after_release(60000, 95000, 'vram', 'a'*32, 16000, 20000), video_ticket_path)
+                    self.assertIsNone(select_after_release(85000, 95000, 'vram', 'a'*32, 16000, 20000))
                     self.assertIsNone(select_after_release(60000, 70000, 'vram', 'a'*32, 16000, 20000))
                     (video_job_path / 'cancel.request').touch()
                     self.assertIsNone(select_after_release(60000, 95000, 'vram', 'a'*32, 16000, 20000))
@@ -417,7 +411,7 @@ class GpuJobQueueTests(unittest.TestCase):
                     self.assertEqual(queue_module.select_runnable_ticket(
                         100, 'vram', available_host_memory_mib=memory), tickets[0])
 
-    def test_shared_environment_preparation_waits_for_other_jobs_and_blocks_new_work(self):
+    def test_legacy_wan_prepare_ticket_shares_available_memory(self):
         with tempfile.TemporaryDirectory() as current_temp_directory:
             current_root_path = Path(current_temp_directory)
             current_job_path = current_root_path / 'job'
@@ -427,27 +421,30 @@ class GpuJobQueueTests(unittest.TestCase):
             import os
             current_ticket_path.write_text(json.dumps({'pid': os.getpid(), 'path': str(current_job_path)}))
             with patch.object(queue_module, 'read_priority_tickets', return_value=[current_ticket_path]), patch.object(queue_module, 'estimate_required_memory', return_value={'required_memory_mib': 1}):
-                self.assertIsNone(queue_module.select_runnable_ticket(100, 'vram', ['wan-fun']))
-                self.assertIsNone(queue_module.select_runnable_ticket(100, 'vram', ['image']))
-                self.assertIsNone(queue_module.select_runnable_ticket(100, 'vram', ['wan-fun-prepare']))
+                self.assertEqual(queue_module.select_runnable_ticket(100, 'vram', ['wan-fun']), current_ticket_path)
+                self.assertEqual(queue_module.select_runnable_ticket(100, 'vram', ['image']), current_ticket_path)
+                self.assertEqual(queue_module.select_runnable_ticket(100, 'vram', ['wan-fun-prepare']), current_ticket_path)
                 self.assertEqual(queue_module.select_runnable_ticket(100, 'vram', []), current_ticket_path)
 
-    def test_kimodo_cache_check_is_exclusive_with_active_work(self):
+    def test_gpu_workers_share_capacity_in_both_directions(self):
         import os
-        with tempfile.TemporaryDirectory() as current_temp_directory:
-            current_root_path=Path(current_temp_directory)
-            current_job_path=current_root_path/'job'
-            current_job_path.mkdir()
-            (current_job_path/'gpu-command.json').write_text(json.dumps({'command':['python','worker.py'],'service':'kimodo-cache-check'}))
-            current_ticket_path=current_root_path/'ticket.json'
-            current_ticket_path.write_text(json.dumps({'pid':os.getpid(),'path':str(current_job_path)}))
-            with patch.object(queue_module,'read_priority_tickets',return_value=[current_ticket_path]),patch.object(queue_module,'estimate_required_memory',return_value={'required_memory_mib':1}):
-                self.assertIsNone(queue_module.select_runnable_ticket(100,'vram',['image']))
-                self.assertIsNone(queue_module.select_runnable_ticket(100,'vram',['kimodo-cache-check']))
-                self.assertEqual(queue_module.select_runnable_ticket(100,'vram',[]),current_ticket_path)
-            with patch.object(queue_module,'read_priority_tickets') as current_ticket_mock:
-                self.assertIsNone(queue_module.select_runnable_ticket(100,'vram',['kimodo-cache-check']))
-                current_ticket_mock.assert_not_called()
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp)
+            ticket = job / 'ticket.json'
+            ticket.write_text(json.dumps({'pid': os.getpid(), 'path': str(job)}))
+            with (patch.object(queue_module, 'read_priority_tickets', return_value=[ticket]),
+                  patch.object(queue_module, 'estimate_required_memory', return_value={'required_memory_mib': 16}),
+                  patch('workflow.common.gpu_chat_admission.list_live_chat_admissions', return_value=[])):
+                select = queue_module.select_runnable_ticket
+                for waiting, active in [('hermes-agent', 'qwen-image-layered'),
+                                        ('qwen-image-layered', 'hermes-agent'),
+                                        ('kimodo-cache-check', 'image'),
+                                        ('minimax-h3-image', 'pixal-experiment')]:
+                    with self.subTest(waiting=waiting, active=active):
+                        (job / 'gpu-command.json').write_text(json.dumps({'command': ['worker'], 'service': waiting}))
+                        self.assertEqual(select(16, 'vram', [active]), ticket)
+                        self.assertIsNone(select(15, 'vram', [active]))
+                        self.assertIsNone(select(16, 'vram', ['management-setup']))
 
     def test_hermes_parallel_only_distinct_known_sessions_with_capacity(self):
         import os

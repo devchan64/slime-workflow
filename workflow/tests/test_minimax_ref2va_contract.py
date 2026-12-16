@@ -179,7 +179,7 @@ class Ref2VAIntegrationTest(unittest.TestCase):
         self.assertEqual(resolve_management_command('minimax-h3-ref2va', 'generate', {}),
                          ('POST', '/minimax-h3-ref2va/jobs'))
         self.assertEqual(MiniMaxH3Ref2VAManager().select_generation_service(), 'minimax-h3-ref2va')
-        self.assertIn('minimax-h3-ref2va', GPU_EXCLUSIVE_SERVICES)
+        self.assertNotIn('minimax-h3-ref2va', GPU_EXCLUSIVE_SERVICES)
         self.assertEqual(GPU_MEMORY_REQUIREMENTS['minimax-h3-ref2va'], 81920)
         self.assertTrue(is_dedicated_gpu_source_verifiable('minimax-h3-ref2va'))
         with tempfile.TemporaryDirectory() as directory:

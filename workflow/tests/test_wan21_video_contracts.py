@@ -78,7 +78,7 @@ class Wan21QueueIntegrationTest(unittest.TestCase):
         for mode in ('t2v','i2v'):
             service='wan21-'+mode
             self.assertIn(service,GPU_MEMORY_REQUIREMENTS)
-            self.assertIn(service,GPU_EXCLUSIVE_SERVICES)
+            self.assertNotIn(service,GPU_EXCLUSIVE_SERVICES)
             payload=request()
             if mode=='i2v': payload['images']=['base64-input']
             with self.assertRaisesRegex(ValueError,'폐기'):

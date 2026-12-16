@@ -17,9 +17,9 @@ class PixalGpuQueueTest(unittest.TestCase):
             with patch.object(queue,'read_priority_tickets',return_value=[ticket]), patch.object(queue,'estimate_required_memory',return_value={'required_memory_mib':81920}):
                 self.assertEqual(queue.select_runnable_ticket(81920,'vram',['hermes-agent']),ticket)
                 self.assertIsNone(queue.select_runnable_ticket(81919,'vram',['hermes-agent']))
-                self.assertIsNone(queue.select_runnable_ticket(999999,'vram',['image']))
-                self.assertIsNone(queue.select_runnable_ticket(999999,'vram',['minimax-h3-image']))
-    def test_pixal_can_share_only_with_hermes_when_memory_fits(self):
+                self.assertEqual(queue.select_runnable_ticket(999999,'vram',['image']), ticket)
+                self.assertEqual(queue.select_runnable_ticket(999999,'vram',['minimax-h3-image']), ticket)
+    def test_pixal_can_share_with_other_jobs_when_memory_fits(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             job = root / 'job'
@@ -30,11 +30,11 @@ class PixalGpuQueueTest(unittest.TestCase):
             with patch.object(queue, 'read_priority_tickets', return_value=[ticket]), patch.object(queue, 'estimate_required_memory', return_value={'required_memory_mib': 65536}):
                 self.assertEqual(queue.select_runnable_ticket(65536, 'vram', ['hermes-agent']), ticket)
                 self.assertIsNone(queue.select_runnable_ticket(65535, 'vram', ['hermes-agent']))
-                self.assertIsNone(queue.select_runnable_ticket(100000, 'vram', ['image']))
-                self.assertIsNone(queue.select_runnable_ticket(100000, 'vram', ['pixal-experiment']))
+                self.assertEqual(queue.select_runnable_ticket(100000, 'vram', ['image']), ticket)
+                self.assertEqual(queue.select_runnable_ticket(100000, 'vram', ['pixal-experiment']), ticket)
                 self.assertIsNone(queue.select_runnable_ticket(100000, 'vram', ['unreadable']))
 
-    def test_running_pixal_does_not_block_hermes_but_blocks_other_jobs(self):
+    def test_running_pixal_does_not_block_hermes_or_other_jobs(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             job = root / 'job'
@@ -47,7 +47,7 @@ class PixalGpuQueueTest(unittest.TestCase):
                 self.assertEqual(queue.select_runnable_ticket(16, 'vram', ['pixal-experiment']), ticket)
                 self.assertIsNone(queue.select_runnable_ticket(15, 'vram', ['pixal-experiment']))
                 command.write_text(json.dumps({'command': ['python', 'worker.py'], 'service': 'image'}))
-                self.assertIsNone(queue.select_runnable_ticket(100, 'vram', ['pixal-experiment']))
+                self.assertEqual(queue.select_runnable_ticket(100, 'vram', ['pixal-experiment']), ticket)
 
 
 if __name__ == '__main__':

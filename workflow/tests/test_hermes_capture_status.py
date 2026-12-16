@@ -33,7 +33,7 @@ class HermesCaptureStatusTests(unittest.TestCase):
             current_job_root=current_root_path/'.tmp'/'test'/'review-capture'
             current_job_root.mkdir(parents=True)
             current_store_value=HermesDelegationStore(current_root_path/'receipts')
-            with patch('workflow.domains.hermes_agent.capture_queue.CAPTURE_QUEUE_EXECUTION_VERIFIED',True),patch('workflow.common.gpu_job_queue.GPU_MEMORY_REQUIREMENTS',{'review-capture':1234}),patch('workflow.common.gpu_job_queue.GPU_EXCLUSIVE_SERVICES',frozenset({'review-capture'})),patch('workflow.common.gpu_job_queue.launch_gpu_process'):
+            with patch('workflow.domains.hermes_agent.capture_queue.CAPTURE_QUEUE_EXECUTION_VERIFIED',True),patch('workflow.common.gpu_job_queue.GPU_MEMORY_REQUIREMENTS',{'review-capture':1234}),patch('workflow.common.gpu_job_queue.launch_gpu_process'):
                 current_receipt_value=submit_capture_queue_request(current_store_value,current_job_root,'request_123','map-review',{'map':'ash-edge'},current_workflow_root=current_root_path)
             current_job_path=current_job_root/current_receipt_value['job_id']
             current_reader=lambda:read_capture_delegation_status(current_store_value,'request_123','map-review',current_root_path)

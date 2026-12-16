@@ -14,11 +14,11 @@ CAPTURE_QUEUE_EXECUTION_VERIFIED = False  # 실제 GPU 사용량과 프로세스
 
 def submit_capture_queue_request(current_delegation_store, current_storage_root, current_request_identifier, current_service_name, current_request_payload, *, current_workflow_root=None):
     """검증된 자원 정책이 없으면 접수 기록이나 실행기를 만들지 않는다."""
-    from workflow.common.gpu_job_queue import GPU_MEMORY_REQUIREMENTS, GPU_EXCLUSIVE_SERVICES, WORKFLOW_ROOT_DIRECTORY, launch_gpu_process
+    from workflow.common.gpu_job_queue import GPU_MEMORY_REQUIREMENTS, WORKFLOW_ROOT_DIRECTORY, launch_gpu_process
     if CAPTURE_QUEUE_EXECUTION_VERIFIED is not True:
         raise ValueError('검수 캡처의 GPU 실행과 종료 정리가 아직 검증되지 않았습니다.')
     current_memory_limit = GPU_MEMORY_REQUIREMENTS.get(CAPTURE_QUEUE_SERVICE_NAME)
-    if type(current_memory_limit) is not int or current_memory_limit <= 0 or CAPTURE_QUEUE_SERVICE_NAME not in GPU_EXCLUSIVE_SERVICES:
+    if type(current_memory_limit) is not int or current_memory_limit <= 0:
         raise ValueError('검수 캡처의 GPU 자원 정책이 준비되지 않았습니다.')
     current_storage_root = Path(current_storage_root)
     current_expected_root = Path(current_workflow_root or WORKFLOW_ROOT_DIRECTORY) / '.tmp' / 'test' / 'review-capture'

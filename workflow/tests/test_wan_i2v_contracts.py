@@ -84,7 +84,7 @@ class I2VContractsTest(unittest.TestCase):
         self.assertEqual(manager.select_generation_service(), 'wan22-i2v')
         self.assertEqual(manager.select_generation_runner(), 'generators/wan_i2v/worker.py')
         self.assertEqual(GPU_MEMORY_REQUIREMENTS['wan22-i2v'], 81920)
-        self.assertIn('wan22-i2v', GPU_EXCLUSIVE_SERVICES)
+        self.assertNotIn('wan22-i2v', GPU_EXCLUSIVE_SERVICES)
         method, path = resolve_management_command('wan22-i2v', 'generate', self.request)
         self.assertEqual((method, path), ('POST', '/wan22-i2v/jobs'))
 
