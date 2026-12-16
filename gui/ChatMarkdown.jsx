@@ -1,4 +1,5 @@
 import React,{memo,useState} from "react";
+import ChatMedia from "./ChatMedia.jsx";
 import GalleryIconButton from "./GalleryIconButton.jsx";
 import Markdown from "react-markdown";
 import linkHermesImages from "./linkHermesImages.mjs";
@@ -31,6 +32,7 @@ function markChatThumbnails() {
 }
 function ChatResultLink({href, children, node}) {
   const [failedSource, setFailedSource] = useState("");
+  if (node.data?.mediaPath) return <ChatMedia path={node.data.mediaPath}/>;
   if (!href) return <>{children}</>;
   if (node.data?.hermesImage) {
     const jobId=href.slice(href.lastIndexOf('/')+1);

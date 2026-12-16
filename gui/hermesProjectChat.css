@@ -25,3 +25,15 @@
 .project-chat .project-jobs .history-selected-actions {display:flex;flex-direction:column;align-items:stretch;gap:.5rem}
 .project-chat .project-jobs .generator-job-log {max-height:36dvh;overflow:auto}
 .project-chat .message > .message-copy {display:flex;width:fit-content}
+
+.project-chat .chat-media {display:flex;flex-direction:column;width:min(100%,32rem);margin:.6rem 0;overflow:hidden;border:1px solid var(--line);border-radius:.8rem;background:var(--surface);white-space:normal;color:var(--ink)}
+.project-chat .chat-media :is(img,video,audio) {display:block;width:100%;max-height:55vh;object-fit:contain;background:var(--canvas)}
+.project-chat .chat-media > [role=status] {padding:.8rem;color:var(--muted)}
+.project-chat .chat-media-footer,.project-chat .chat-media-actions {display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;min-width:0}
+.project-chat .chat-media-footer {padding:.4rem .55rem}
+.project-chat .chat-media-name {flex:1 1 8rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.85rem}
+.project-chat .chat-media-actions {margin-left:auto}
+.project-chat .chat-media-actions .message-copy {margin:0}
+.project-chat .chat-media-actions :is(a,.clipboard-copy-button) {display:inline-grid;place-items:center;width:2.5rem;height:2.5rem;min-width:2.5rem;padding:0;border:1px solid var(--line);border-radius:.55rem;background:var(--canvas);color:var(--ink)}
+.project-chat .chat-media-actions :is(a,button):is(:hover,:focus-visible) {color:var(--accent);border-color:var(--accent)}
+.project-chat .chat-media-actions svg {width:1.2rem;height:1.2rem}

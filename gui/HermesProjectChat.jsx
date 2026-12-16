@@ -3,6 +3,8 @@ import {managementCommand} from "./managementCommand.js";
 import {SidePanel, ToolDrawer, usePanelDividerDrag} from "./HermesPanels.jsx";
 import GpuPanel,{useGpuTelemetry} from "./GpuPanel.jsx";
 import ProjectJobs from "./ProjectJobs.jsx";
+import ChatMedia from "./ChatMedia.jsx";
+import {mediaParts} from "./linkHermesImages.mjs";
 import ChatMarkdown from "./ChatMarkdown.jsx";
 import CopyTextButton from "./CopyTextButton.jsx";
 import {panelSizes,submitOnEnter} from "./projectChatControls.mjs";
@@ -167,7 +169,8 @@ export default function HermesProjectChat() {
     end.current?.scrollIntoView({block:"nearest"});
   }
   useEffect(()=>{goLatest();},[sid]);
-  useEffect(()=>{if(follow.current)goLatest();},[current?.messages.length]);
+  function followLatest(){if(follow.current)goLatest();}
+  useEffect(followLatest,[current?.messages.length]);
 
   function select(id){
     setNewModel(localModel);
@@ -251,7 +254,7 @@ export default function HermesProjectChat() {
         <button disabled={sending} onClick={reload}>새로고침</button>
       </header>
       <div className="thread">
-      <div className="viewport" tabIndex={0} aria-label="대화 내용" onScroll={e=>{
+      <div className="viewport" tabIndex={0} aria-label="대화 내용" onLoadCapture={followLatest} onLoadedMetadataCapture={followLatest} onScroll={e=>{
         const box=e.currentTarget;
         follow.current=box.scrollHeight-box.clientHeight-box.scrollTop<64;
         setScrolledUp(!follow.current);
@@ -259,7 +262,8 @@ export default function HermesProjectChat() {
         {!sid && <div className="conversation-empty-title">Hermes Desktop과 공유하는 ws_slime 대화</div>}
         {current?.messages.map((message,index)=><div key={sid+":"+index} className={"message "+message.role}>
           <b>{message.role==="user"?"나":"Hermes"}</b>
-          {message.role==="assistant"?<ChatMarkdown text={message.text}/>:message.text}
+          {message.role==="assistant"?<ChatMarkdown text={message.text}/>:
+            mediaParts(message.text).map((part,i)=>i%2?<ChatMedia key={i} path={part}/>:part)}
           <CopyTextButton value={message.text} label="메시지 복사" buttonLabel="복사"/>
         </div>)}
         {sid && !current && !error && <p role="status">대화를 불러오는 중입니다.</p>}

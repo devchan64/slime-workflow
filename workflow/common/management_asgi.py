@@ -126,6 +126,39 @@ def build_management_application(current_handler_class, current_root_path, curre
     os.environ['SLIME_MANAGEMENT_MENU_SOURCE'] = str(current_source_path)
     current_root_application = FastAPI()
 
+    @current_root_application.get('/management/assistant/hermes-media')
+    def hermes_media(request: Request, path: str):
+        from fastapi import HTTPException
+        from starlette.responses import FileResponse
+        from workflow.domains.hermes_agent.project_chat import require_local_peers
+
+        if (not request.client or request.client.host != '127.0.0.1'
+                or request.url.hostname not in ('localhost', '127.0.0.1')
+                or request.headers.get('sec-fetch-site') not in (None, 'same-origin', 'none')):
+            raise HTTPException(403, '로컬 대화에서만 열 수 있습니다.')
+        try:
+            require_local_peers([(request.client.port, request.scope['server'][1])])
+        except (OSError, ValueError):
+            raise HTTPException(403, '로컬 사용자 확인에 실패했습니다.') from None
+
+        media_types = {
+            '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp',
+            '.gif':'image/gif', '.avif':'image/avif', '.mp4':'video/mp4', '.webm':'video/webm',
+            '.mp3':'audio/mpeg', '.wav':'audio/wav', '.ogg':'audio/ogg', '.m4a':'audio/mp4',
+        }
+        root = Path(__file__).resolve().parents[2] / '.tmp/test'
+        file = Path(path)
+        kind = media_types.get(file.suffix.lower())
+        try:
+            if (not kind or not file.is_relative_to(root) or '..' in file.parts
+                    or file.resolve(strict=True) != file or not file.is_file()):
+                raise ValueError
+        except (OSError, RuntimeError, ValueError):
+            raise HTTPException(404, '미디어를 찾을 수 없습니다.') from None
+        return FileResponse(file, media_type=kind, filename=file.name, content_disposition_type='inline',
+                            headers={'Cache-Control':'private, no-store', 'X-Content-Type-Options':'nosniff',
+                                     'Cross-Origin-Resource-Policy':'same-origin', 'Content-Security-Policy':'sandbox'})
+
     @current_root_application.get('/management/assistant/hermes-image/{job}')
     def hermes_openai_image(job: str):
         from fastapi import HTTPException

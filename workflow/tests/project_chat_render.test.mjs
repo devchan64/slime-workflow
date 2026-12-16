@@ -57,3 +57,26 @@ test('GPU 작업 관리에 생성 이력 삭제가 노출되지 않는다',()=>{
   assert.match(html,/우선 실행 검토/);
   assert.doesNotMatch(html,/이력 삭제/);
 });
+
+test('MEDIA 줄은 원본 경로와 파일명을 보존하고 미리보기 및 세 가지 아이콘을 제공한다',()=>{
+  const base='/home/test/ws_slime/slime-workflow/.tmp/test/2026-12-16_17-50-19/2026-12-16_17-50-19-fc3c9b2c/';
+  const path=base+'openai-image.png';
+  const html=render(Answer,{text:`완료\nMEDIA:${path}\nMEDIA:${base}한 글.mp4\nMEDIA:${base}sound.wav\n끝`});
+  assert.ok(html.includes('src="/management/assistant/hermes-media?path='+encodeURIComponent(path)+'"'));
+  assert.ok(html.includes('title="'+path+'"'));
+  assert.match(html,/<img .*alt="openai-image.png"/);
+  assert.match(html,/<video .*controls/);
+  assert.match(html,/<audio .*controls/);
+  assert.match(html,/target="_blank" rel="noopener noreferrer"/);
+  assert.match(html,/download="openai-image.png"/);
+  for(const action of ['새 창에서 열기','다운로드','경로 복사']){
+    assert.equal(html.split('aria-label="'+action+'"').length,4);
+  }
+  assert.doesNotMatch(html,/MEDIA:/);
+  assert.match(html,/완료.*끝/s);
+});
+
+test('코드 블록, 원격 주소와 일반 파일은 자동으로 열지 않는다',()=>{
+  const html=render(Answer,{text:'```\nMEDIA:/a.png\n```\n\nMEDIA:https://example.org/a.png\nMEDIA:/a.txt\nMEDIA:/a.svg'});
+  assert.doesNotMatch(html,/hermes-media|<img/);
+});

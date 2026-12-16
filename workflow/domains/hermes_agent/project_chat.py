@@ -11,12 +11,6 @@ MODELS = ('qwen3.8-27b-local', 'hermes-local')
 
 def require_owner(handler):
     """Linux 루프백에서 관리 게이트웨이와 8770 프록시 양쪽의 접속자를 확인한다."""
-    import socket
-    import sys
-
-    def endpoint(host, port):
-        return f"{int.from_bytes(socket.inet_aton(host), sys.byteorder):08X}:{port:04X}"
-
     if handler.client_address[0] != '127.0.0.1':
         raise ValueError('로컬 사용자 연결이 필요합니다.')
     peers = [(handler.client_address[1], handler.server.server_port)]
@@ -25,6 +19,16 @@ def require_owner(handler):
         if len(forwarded) != 1 or not re.fullmatch(r'[0-9]{1,5}:[0-9]{1,5}', forwarded[0]):
             raise ValueError('웹 GUI 연결을 확인할 수 없습니다.')
         peers.append(tuple(map(int, forwarded[0].split(':'))))
+    require_local_peers(peers)
+
+
+def require_local_peers(peers):
+    import socket
+    import sys
+
+    def endpoint(host, port):
+        return f"{int.from_bytes(socket.inet_aton(host), sys.byteorder):08X}:{port:04X}"
+
     wanted = {(endpoint('127.0.0.1', a), endpoint('127.0.0.1', b)) for a, b in peers}
     with open('/proc/net/tcp', encoding='ascii') as stream:
         for line in stream:
