@@ -112,9 +112,9 @@ scripts 디렉터리에서는 ./workflow.sh 로 실행할 수 있습니다.""")
                                           help='에이전트 하나만 선택')
         skill_argument_parser.add_argument('--skill', help='등록된 스킬 이름 하나만 선택')
         skill_command_options = skill_argument_parser.parse_args(launcher_argument_values.arguments)
-        skill_setup_script = WORKFLOW_ROOT_DIRECTORY.parent / 'slime-skills' / 'setup.py'
+        skill_setup_script = WORKFLOW_ROOT_DIRECTORY / 'workflow/common/skill_registration.py'
         if not skill_setup_script.is_file():
-            skill_argument_parser.error(f'개인 스킬 저장소를 확인하세요. 파일 없음 {skill_setup_script}')
+            skill_argument_parser.error(f'스킬 등록 도구를 확인하세요. 파일 없음 {skill_setup_script}')
         skill_setup_command = [sys.executable, '-I', '-B', str(skill_setup_script), skill_command_options.action]
         if skill_command_options.target is not None:
             skill_setup_command.extend(['--target', skill_command_options.target])

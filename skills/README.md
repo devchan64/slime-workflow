@@ -1,0 +1,58 @@
+# SLIME 개인 스킬 관리
+
+Codex, Hermes, Antigravity가 slime-workflow의 `skills/` 원본을 직접 읽는다. **기존 스킬을 수정하거나 Git으로 갱신한 뒤에는 다시 등록할 필요가 없다.** 실행 중인 세션에 변경이 보이지 않으면 새 세션에서 스킬 목록을 확인한다.
+
+## 공개 범위
+
+이 폴더는 공개 저장소에서 관리한다. 실제 계정명, 인증 정보, 개인별 승인 내역, 비공개 자료와 대화 내용은 포함하지 않는다. 전역으로 등록한 스킬은 다른 프로젝트에서도 사용될 수 있으므로 등록과 업데이트 전에 지침을 검토한다.
+
+## 처음 등록하기
+
+Python 3.10 이상과 PyYAML을 준비한다. 아래 명령은 `slime-workflow` 루트에서 실행한다. Hermes 공식 스킬은 [기존 공식 폴더](../workflow/domains/hermes_agent/official_skills/)에서 따로 관리한다.
+
+```bash
+./scripts/workflow.sh skills check   # 읽기 전용 검사
+./scripts/workflow.sh skills setup   # 누락된 경로와 링크 등록 후 재검사
+```
+
+기본 동작은 `check`다. 이전 외부 저장소를 사용했다면 Codex에서 기존 링크의 대상을 확인하고 이 저장소의 같은 스킬로 다시 연결한다. Hermes와 Antigravity에서는 이전 그룹 경로만 이 저장소의 `skills/<그룹>` 절대 경로로 교체한다. 기존 공식 폴더와 다른 사용자 설정은 유지한다.
+
+## 원본을 편집할 위치
+
+[targets.json](targets.json)이 각 도구에서 읽을 폴더를 지정한다.
+
+| 원본 폴더 | 적용 대상 | 현재 스킬 |
+|---|---|---|
+| [shared/](shared/) | 세 도구 공통 | `agent-hub-to-app-chat`, `hermes-instruct`, `openai-event-credit-balance`, `slime-game-login-review` |
+| [codex-antigravity/](codex-antigravity/) | Codex와 Antigravity | `antigravity-collaboration`, `openai-credit-image-generation` |
+| [hermes/](hermes/) | Hermes 전용 | 위 두 스킬의 Hermes 전용 지침 |
+| [codex/](codex/) | Codex 전용 | 비어 있음 |
+| [antigravity/](antigravity/) | Antigravity 전용 | 비어 있음 |
+
+예를 들어 Hermes의 이미지 생성 절차만 수정하려면 [Hermes 전용 지침](hermes/openai-credit-image-generation/SKILL.md)을 편집한다. [Codex와 Antigravity 공용 지침](codex-antigravity/openai-credit-image-generation/SKILL.md)은 두 도구에 함께 적용된다. 한 도구가 읽는 폴더 사이에 같은 이름을 중복 등록할 수 없다.
+
+## 새 스킬 추가하기
+
+1. 적용 대상에 맞는 폴더 바로 아래에 `스킬이름/SKILL.md`를 만든다. 이름은 영문 소문자, 숫자, 하이픈으로 구성하고 YAML 머리말의 `name`을 폴더명과 일치시킨다. `description`에는 용도와 호출 조건을 적는다.
+2. Codex 대상이면 `./scripts/workflow.sh skills setup --target codex`로 새 링크를 만든다. Hermes와 Antigravity는 이미 등록된 폴더 안의 새 스킬을 다시 검색할 때 발견한다.
+3. `./scripts/workflow.sh skills check`로 연결을 확인한다. `git status --short`로 신규 파일을, `git diff`로 기존 파일의 수정을 확인하고 의도한 원본만 커밋한다. 링크를 통해 편집해도 Git 원본이 바뀐다.
+
+## 연결 검사와 복구
+
+| 도구 | 등록 위치 | 확인할 내용 |
+|---|---|---|
+| Codex | `~/.codex/skills/<이름>` | 심볼릭 링크가 해당 원본 폴더를 가리키는지 확인한다. |
+| Hermes | `~/.hermes/config.yaml`의 `skills.external_dirs` | 공통·전용 경로와 기존 공식 스킬 경로를 구분한다. |
+| Antigravity | `~/.gemini/config/skills.json`의 `entries` | 공통·두 도구 공용·전용 경로를 확인한다. |
+
+```bash
+./scripts/workflow.sh skills check --target hermes --skill openai-credit-image-generation
+./scripts/workflow.sh skills setup --target antigravity
+python3 -m unittest -b workflow.tests.test_skill_registration   # 등록 도구의 단위 테스트
+```
+
+- **종료 0** — 선택 범위의 경로와 링크가 정상이다. 실제 세션 로딩과 Git 변경 여부는 별도로 확인한다.
+- **종료 1** — 누락 또는 충돌이 있다. 누락은 `setup`으로 등록한다. Hermes와 Antigravity의 경로 등록에는 `--skill`을 생략한다. 충돌하면 기존 파일과 링크 대상을 먼저 확인한다. 도구는 기존 사본이나 잘못된 링크를 삭제하지 않는다.
+- **종료 2** — 인자, 스킬 이름, 설정 형식이나 파일 접근 오류를 확인한다.
+
+저장소를 옮기거나 스킬 이름을 바꾼 경우 이전 절대 경로와 링크도 검토한다. 기존 설정 파일을 수정할 때는 `~/.local/state/slime-workflow/skills/backup-*/`에 백업한다. 개인 설정과 백업은 Git에 추가하지 않는다.

@@ -1,0 +1,5 @@
+{
+  "codex": ["shared", "codex-antigravity", "codex"],
+  "hermes": ["shared", "hermes"],
+  "antigravity": ["shared", "codex-antigravity", "antigravity"]
+}

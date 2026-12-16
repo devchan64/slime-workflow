@@ -50,7 +50,7 @@ GUI와 CLI는 공용 명령 게이트웨이, 작업 서비스, GPU 대기열과 
 
 ## 개인 스킬 등록과 연결 검사
 
-Codex, Hermes, Antigravity의 개인 스킬을 관리할 때만 인접한 `../slime-skills` 저장소와 Python 3.10 이상, PyYAML이 필요하다. 게이트웨이와 GUI를 시작하지 않고 실행할 수 있다.
+Codex, Hermes, Antigravity의 개인 스킬을 관리할 때만 Python 3.10 이상, PyYAML이 필요하다. 게이트웨이와 GUI를 시작하지 않고 실행할 수 있다.
 
 ```bash
 ./scripts/workflow.sh skills                 # 읽기 전용 검사. skills check와 동일
@@ -59,9 +59,9 @@ Codex, Hermes, Antigravity의 개인 스킬을 관리할 때만 인접한 `../sl
 ./scripts/workflow.sh skills setup --target codex
 ```
 
-기존 스킬은 Git 원본을 직접 편집한다. Codex에 새 스킬을 추가한 경우에만 스킬별 링크를 만든다. Hermes와 Antigravity는 폴더 단위로 등록하므로 경로를 추가할 때 `--target hermes` 또는 `--target antigravity`를 사용하고 `--skill`은 생략한다.
+세 도구의 스킬은 이 저장소의 [skills/](skills/)에서 직접 편집한다. Codex에 새 스킬을 추가한 경우에만 스킬별 링크를 만든다. Hermes와 Antigravity는 폴더 단위로 등록하므로 경로를 추가할 때 `--target hermes` 또는 `--target antigravity`를 사용하고 `--skill`은 생략한다.
 
-종료 코드는 정상 0, 누락·충돌 1, 입력·처리 오류 2다. 기존 파일이나 잘못된 링크는 자동으로 교체하지 않는다. 공통·전용 폴더 선택과 복구 절차는 인접 저장소의 `../slime-skills/README.md`를 참고한다.
+종료 코드는 정상 0, 누락·충돌 1, 입력·처리 오류 2다. 기존 파일이나 잘못된 링크는 자동으로 교체하지 않는다. 공통·전용 폴더 선택과 복구 절차는 [스킬 관리 안내](skills/README.md)를 참고한다.
 
 ## 화면과 명령 구조
 

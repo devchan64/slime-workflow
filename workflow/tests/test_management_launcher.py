@@ -27,8 +27,8 @@ class ManagementLauncherTests(unittest.TestCase):
     def test_skills_default_check_and_explicit_actions(self):
         with tempfile.TemporaryDirectory() as temporary_directory_name:
             workspace_root_path = Path(temporary_directory_name)
-            skill_setup_script = workspace_root_path / 'slime-skills/setup.py'
-            skill_setup_script.parent.mkdir()
+            skill_setup_script = workspace_root_path / 'slime-workflow/workflow/common/skill_registration.py'
+            skill_setup_script.parent.mkdir(parents=True)
             skill_setup_script.write_text("import sys\nraise SystemExit(['check','setup'].index(sys.argv[1])+1)")
             with patch.object(management_launcher, 'WORKFLOW_ROOT_DIRECTORY', workspace_root_path / 'slime-workflow'):
                 for command_argument_values, expected_exit_code in [([], 1), (['check'], 1), (['setup'], 2)]:

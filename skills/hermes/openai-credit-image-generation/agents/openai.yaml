@@ -1,0 +1,3 @@
+interface:
+  display_name: "OpenAI Credit Image Generation"
+  short_description: "Help with OpenAI Credit Image Generation tasks"

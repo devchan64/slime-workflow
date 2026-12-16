@@ -1,0 +1,4 @@
+interface:
+  display_name: "헤르메스 지시"
+  short_description: "헤르메스에 작업을 지시하고 접수 및 결과 상태를 확인합니다"
+  default_prompt: "헤르메스에 작업을 지시하고 상태를 확인해줘."
