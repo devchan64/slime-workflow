@@ -720,9 +720,13 @@ class HermesServiceManager:
         current_session_job_counts=Counter(item['job_id'] for item in hermes_session_record['messages'] if isinstance(item.get('job_id'),str))
         current_end_index=len(timeline_message_records)-current_offset_value
         current_start_index=max(0,current_end_index-current_limit_value)
+        from .official_conversation_view import official_binding_view, official_turn_view
         hermes_view_messages = []
         for current_message_record in timeline_message_records[current_start_index:current_end_index]:
             current_view_record = {'text': current_message_record['text'], 'created_at':current_message_record.get('created_at'), 'job_id': current_message_record.get('job_id'), 'session_job_unique':current_session_job_counts[current_message_record['job_id']]==1 if isinstance(current_message_record.get('job_id'),str) else None, 'context_truncated': current_message_record.get('context_truncated', False), 'job': None}
+            official_status = official_turn_view(hermes_session_record, current_message_record)
+            if official_status is not None:
+                current_view_record['official_status'] = official_status
             if current_message_record.get('id'):
                 current_view_record['id'] = current_message_record['id']
             if current_message_record.get('queue_cancelled'):
@@ -840,7 +844,7 @@ class HermesServiceManager:
                         context_view['usage'] = usage
             except (OSError, ValueError, TypeError):
                 pass
-        return {'id': hermes_session_record['id'], 'title': hermes_session_record.get('title', '새 대화'), 'message_count': len(timeline_message_records), 'messages': hermes_view_messages, 'truncated': current_start_index > 0, 'offset':current_offset_value, 'next_offset':current_offset_value+len(hermes_view_messages) if current_start_index>0 else None, 'snapshot':current_snapshot_value, 'queried_at': datetime.now(timezone.utc).isoformat(), 'context': context_view}
+        return {'id': hermes_session_record['id'], 'title': hermes_session_record.get('title', '새 대화'), 'message_count': len(timeline_message_records), 'messages': hermes_view_messages, 'truncated': current_start_index > 0, 'offset':current_offset_value, 'next_offset':current_offset_value+len(hermes_view_messages) if current_start_index>0 else None, 'snapshot':current_snapshot_value, 'queried_at': datetime.now(timezone.utc).isoformat(), 'context': context_view, 'official_binding':official_binding_view(hermes_session_record)}
 
     def execute_hermes_command(self, hermes_command_name, hermes_payload_record):
         if hermes_command_name == 'hermes-tool-result':

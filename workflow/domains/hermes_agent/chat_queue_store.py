@@ -3,8 +3,7 @@ from datetime import datetime, timezone
 import re
 import time
 
-from workflow.common.generation_records import write_record_atomically
-from workflow.domains.hermes_agent.session_store import HermesSessionStore
+from workflow.domains.hermes_agent.session_store import HermesSessionStore, write_record_atomically
 
 _REQUEST_ID = re.compile(r'[A-Za-z0-9_-]{8,80}')
 _MAX_QUEUED = 50
@@ -27,8 +26,15 @@ def enqueue(store: HermesSessionStore, session_id, request_id, prompt, model_pro
         raise ValueError('지원하지 않는 Hermes 모델입니다.')
     with store.hold_session_storage_lock():
         session = store.read_session_record_locked(session_id)
+        if session.get('official_hermes_binding') is not None:
+            raise ValueError('공식 Hermes 전환 중에는 기존 경로에 새 대화를 접수할 수 없습니다.')
         if request_id in session.get('withdrawn_requests', []):
             raise ValueError('철회된 대화 요청입니다.')
+        if any(not isinstance(item, dict) for item in session['messages']):
+            raise ValueError('기존 대화 메시지를 확인할 수 없습니다.')
+        if any(item.get('role') == 'user' and item.get('execution_owner') == 'independent'
+               for item in session['messages']):
+            raise ValueError('독립 Hermes 대화의 종료와 전환을 먼저 확인해야 합니다.')
         queue = session.setdefault('chat_queue', [])
         if not isinstance(queue, list) or any(not isinstance(row, dict) for row in queue):
             raise ValueError('대기열 기록 형식 오류')

@@ -5,7 +5,7 @@ A delivery with an uncertain outcome must never be replayed automatically.
 from datetime import datetime, timezone
 import re
 
-from workflow.common.generation_records import write_record_atomically
+from workflow.domains.hermes_agent.session_store import write_record_atomically
 
 _ID = re.compile(r'[A-Za-z0-9_-]{8,80}\Z')
 _STATES = {'pending', 'delivering', 'accepted', 'applied', 'undelivered', 'unknown'}
