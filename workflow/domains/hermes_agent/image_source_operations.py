@@ -1,23 +1,14 @@
 """기존 이미지 생성기의 원본 작업을 복구 없이 관측한다."""
 from importlib import import_module
 from pathlib import Path
-from workflow.common.source_history_catalog import SOURCE_HISTORY_ARCHIVED_IMAGE_SERVICES,SOURCE_HISTORY_SERVICE_ALIASES
+from workflow.common.source_history_catalog import SOURCE_HISTORY_SERVICE_ALIASES
 from workflow.common.management_gateway import MANAGEMENT_SERVICE_ROUTES
 from workflow.domains.hermes_agent.delegation_store import read_bounded_delegation_record,validate_service_job_identifier
 from workflow.domains.hermes_agent.failure_observer import observe_hermes_generator_failure
 
-IMAGE_SOURCE_SERVICES=(*SOURCE_HISTORY_ARCHIVED_IMAGE_SERVICES,'floor-tile','minimax-h3-image')
+IMAGE_SOURCE_SERVICES=('minimax-h3-image',)
 IMAGE_SOURCE_MANAGER_RECORDS={
     'minimax-h3-image':('workflow.domains.minimax_h3_image.generation','MiniMaxH3ImageManager'),
-    'qwen-21':('workflow.domains.image.qwen_21_generation','QwenPlainGenerationManager'),
-    'qwen-21-circular':('workflow.domains.image.qwen_circular_generation','QwenCircularGenerationManager'),
-    'mannequin-generator':('workflow.domains.image.mannequin_generation','MannequinGenerationManager'),
-    'billboard-generator':('workflow.domains.image.billboard_generation','BillboardGuideGenerationManager'),
-    'prop-generator':('workflow.domains.image.prop_generation','PropGenerationManager'),
-    'vegetation-generator':('workflow.domains.image.vegetation_generation','VegetationGenerationManager'),
-    'expression':('workflow.domains.image.expression_generation','ExpressionGenerationManager'),
-    'seamless-tile':('workflow.domains.image.seamless_generation','SeamlessGenerationManager'),
-    'floor-tile':('workflow.domains.tile.floor_generation','FloorGenerationManager'),
 }
 
 

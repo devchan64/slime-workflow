@@ -61,7 +61,7 @@ def inspect_hermes_mcp_only_coverage(current_source_text,current_only_records):
 
 
 def run_hermes_mcp_coverage_check():
-    current_mcp_source=Path(__file__).resolve().parents[1]/'domains/hermes_agent/mcp_server.py'
+    current_mcp_source=Path(__file__).resolve().parents[2]/'mcp/hermes_server.py'
     current_source_text=current_mcp_source.read_text(encoding='utf-8')
     current_catalog_value=list_hermes_capability_catalog()
     current_result_value=inspect_hermes_mcp_command_coverage(current_source_text,current_catalog_value['records'])

@@ -1,4 +1,4 @@
-"""DWPose와 Wan 영상 작업을 기존 검증·GPU 대기열로 위임한다."""
+"""DWPose와 MiniMax 영상 작업을 기존 검증·GPU 대기열로 위임한다."""
 import json
 import os
 import re
@@ -9,7 +9,7 @@ from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
 from workflow.domains.hermes_agent.failure_observer import observe_hermes_generator_failure
 
 from workflow.common.source_history_catalog import SOURCE_HISTORY_VIDEO_SERVICES
-HERMES_VIDEO_SERVICES = tuple(service for service in SOURCE_HISTORY_VIDEO_SERVICES if not service.startswith(('wan21-', 'wan22-')))
+HERMES_VIDEO_SERVICES = SOURCE_HISTORY_VIDEO_SERVICES
 HERMES_VIDEO_SOURCE_SERVICES = (*SOURCE_HISTORY_VIDEO_SERVICES,'kimodo')
 HERMES_VIDEO_REQUEST_LIMIT = 39_000_000
 
@@ -90,30 +90,9 @@ def validate_hermes_video_source_service(current_service_name):
 
 def make_hermes_video_source_manager(current_service_name):
     validate_hermes_video_source_service(current_service_name)
-    if current_service_name=='minimax-h3-i2v':
-        from workflow.domains.minimax_h3.generation import MiniMaxH3GenerationManager
-        return MiniMaxH3GenerationManager()
-    if current_service_name=='wan21-t2v':
-        from workflow.domains.wan21_t2v.generation import Wan21T2VGenerationManager
-        return Wan21T2VGenerationManager()
-    if current_service_name=='wan21-i2v':
-        from workflow.domains.wan21_i2v.generation import Wan21I2VGenerationManager
-        return Wan21I2VGenerationManager()
-    if current_service_name=='kimodo':
+    if current_service_name == 'kimodo':
         from workflow.domains.kimodo.generation import KimodoGenerationManager
         return KimodoGenerationManager()
-    if current_service_name=='wan22-animate2':
-        from workflow.domains.wan_animate2.generation import AnimateTwoGenerationManager
-        return AnimateTwoGenerationManager()
-    if current_service_name=='wan22-fun-control':
-        from workflow.domains.wan_fun.generation import FunControlGenerationManager
-        return FunControlGenerationManager()
-    if current_service_name=='wan22-i2v':
-        from workflow.domains.wan_i2v.generation import I2VGenerationManager
-        return I2VGenerationManager()
-    if current_service_name=='wan22-vace':
-        from workflow.domains.wan_vace.generation import VaceVideoGenerationManager
-        return VaceVideoGenerationManager()
     return make_hermes_video_manager(current_service_name)
 
 
@@ -196,9 +175,6 @@ def read_hermes_video_source_job(current_service_name,current_job_identifier):
     current_output['estimate'] = observe_running_queue_estimate(current_job_root,current_job_identifier,current_status_record)
     current_output['worker_progress'] = observe_running_queue_progress(current_job_root,current_job_identifier,current_status_record)
     current_output['queried_at'] = datetime.now(timezone.utc).isoformat()
-    if current_service_name == 'wan22-fun-control':
-        current_output['progress_event'] = read_fun_progress_event(current_job_root,current_job_identifier,current_status_record)
-        current_output['queried_at'] = datetime.now(timezone.utc).isoformat()
     return current_output
 
 

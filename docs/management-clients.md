@@ -2,9 +2,11 @@
 
 ## 보관 이력
 
-- FLUX 이미지 9종은 `/management/frame/flux-image-history/?service=flux-image`에서 기존 서비스 ID로 조회한다. 작업 ID·세션, 입력·참조 사본, 상태·로그, 결과·비교 이미지와 보고서 링크를 보존한다. 새 이미지는 [MiniMax H3 생성기](catalog/generator-catalog.md)에서 만든다.
-- Qwen 2.1 건물의 기존 주소는 빌보드 보관 이력으로 연결된다. 기존 결과와 등록 에셋을 유지한다. 현재 건물 제작은 MiniMax H3, 배치와 앵커 검수는 건물 에셋 관리를 사용한다.
-- Wan 영상은 남아 있는 작업 이력만 조회한다. 보관 주소는 생성·재개·모델 준비를 지원하지 않는다.
+CLI와 MCP는 현행 서비스만 등록한다. 폐기된 Qwen 이미지·FLUX·Wan·Magenta·기존 캐릭터 생성기의 명령은 이력 조회와 정리까지 제외한다. 스프라이트 시트·앵커 편집 이력과 Qwen 이미지 레이어 분리는 유지한다. 명령 목록 변경은 저장된 파일을 삭제하지 않는다.
+
+- CLI 서비스는 `python3 tools/manager.py command --help`, 모델은 `python3 tools/manager.py model list`로 확인한다.
+- MCP는 `list_management_gateway_commands`에서 서비스와 허용 명령을 조회한다. MiniMax 이미지 제안 검증에는 `read_hermes_image_proposal`을 사용한다.
+- 이미지 제작은 [MiniMax H3 생성기](catalog/generator-catalog.md), 건물 배치와 앵커 검수는 건물 에셋 관리를 사용한다.
 
 ## 프롬프트 번역 계획
 

@@ -1329,13 +1329,29 @@ async def inspect_recent_tools():
   async with ClientSession(current_input,current_output) as current_session:
    await current_session.initialize()
    current_tools={item.name:item for item in (await current_session.list_tools()).tools}
-   current_required={'read_hermes_character_source_status','read_hermes_image_source_status','read_hermes_flux_source_status','read_hermes_video_source_status','read_hermes_video_resume_proposal','preview_hermes_video_resume','submit_hermes_video_resume','read_hermes_video_resume_receipt','read_hermes_flux_resume_receipt','read_hermes_audio_source_status','preview_hermes_cleanup','read_hermes_map_database_receipt'}
-   retired=('submit_hermes_flux_resume', 'read_hermes_flux_resume_proposal', 'preview_hermes_flux_resume', 'delegate_hermes_flux_profile', 'delegate_hermes_flux_generation')
+   current_required={'read_hermes_image_source_status','read_hermes_video_source_status','read_hermes_video_resume_proposal','preview_hermes_video_resume','submit_hermes_video_resume','read_hermes_video_resume_receipt','read_hermes_audio_source_status','preview_hermes_cleanup','read_hermes_map_database_receipt'}
+   retired={name for name in current_tools if '_flux_' in name} | {'read_hermes_character_source_status'}
    if set(retired).intersection(current_tools):raise RuntimeError('폐기된 FLUX 도구 노출')
    current_missing=current_required-current_tools.keys()
    if current_missing:raise RuntimeError('MCP 도구 누락: '+str(sorted(current_missing)))
-   for current_name in ('read_hermes_character_source_status','read_hermes_image_source_status','read_hermes_flux_source_status','read_hermes_video_source_status','read_hermes_audio_source_status','read_hermes_map_database_receipt'):
+   for current_name in ('read_hermes_image_source_status','read_hermes_video_source_status','read_hermes_audio_source_status','read_hermes_map_database_receipt'):
     if current_tools[current_name].annotations is None or current_tools[current_name].annotations.read_only_hint is not True:raise RuntimeError('읽기 도구 표기 오류: '+current_name)
+   catalog=await current_session.call_tool('list_management_gateway_commands',{})
+   if catalog.is_error:raise RuntimeError(str(catalog.content))
+   import json
+   active=set((catalog.structured_content or json.loads(catalog.content[0].text))['services'])
+   from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS
+   if active != set(MANAGEMENT_SERVICE_COMMANDS):raise RuntimeError('CLI/MCP 서비스 목록 불일치')
+   for tool,values in [
+       ('list_management_gateway_commands',{'service':'building-generator'}),
+       ('execute_management_gateway_command',{'service':'flux-image','command':'history','payload':{}}),
+       ('list_hermes_generator_source_history',{'generator_service_name':'wan22-fun-control'}),
+       ('preview_hermes_video_resume',{'service_name':'wan22-fun-control','job_identifier_value':'2026-11-20_00-00-00-12345678'}),
+       ('read_hermes_image_source_status',{'image_service_name':'building-generator','job_identifier_value':'2026-11-20_00-00-00-12345678'}),
+   ]:
+    result=await current_session.call_tool(tool,values)
+    if not result.is_error or not any('폐기' in row.text or '등록되지 않은' in row.text for row in result.content):
+     raise RuntimeError(str(result.content))
 asyncio.run(inspect_recent_tools())
 """
         current_environment=dict(os.environ,PYTHONPATH=str(current_repository_root),CUDA_VISIBLE_DEVICES='',HIP_VISIBLE_DEVICES='',ROCR_VISIBLE_DEVICES='')
@@ -1418,7 +1434,7 @@ async def inspect_video_source():
   async with ClientSession(current_input,current_output) as current_session:
    await current_session.initialize()
    if 'read_hermes_video_source_status' not in {item.name for item in (await current_session.list_tools()).tools}:raise RuntimeError('영상 도구 누락')
-   current_request={'video_service_name':'wan22-vace','job_identifier_value':'2026-11-18_00-00-00-12345678'}
+   current_request={'video_service_name':'minimax-h3-i2v','job_identifier_value':'2026-11-18_00-00-00-12345678'}
    current_result=await current_session.call_tool('read_hermes_video_source_status',current_request)
    if current_result.is_error:raise RuntimeError(str(current_result.content))
    current_value=current_result.structured_content or json.loads(current_result.content[0].text)
@@ -1441,7 +1457,7 @@ asyncio.run(inspect_video_source())
             current_thread_value.start()
             current_environment=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL='http://127.0.0.1:'+str(current_server_value.server_port),PYTHONPATH=str(current_repository_root),CUDA_VISIBLE_DEVICES='',HIP_VISIBLE_DEVICES='',ROCR_VISIBLE_DEVICES='')
             try:
-                with patch.object(video_operations,'make_hermes_video_manager',return_value=SimpleNamespace(job_storage_root=current_video_root)),patch('workflow.common.video_job_recovery.recover_interrupted_video_job') as current_recovery_mock:
+                with patch.object(video_operations,'make_hermes_video_source_manager',return_value=SimpleNamespace(job_storage_root=current_video_root)),patch('workflow.common.video_job_recovery.recover_interrupted_video_job') as current_recovery_mock:
                     current_process_value=subprocess.run([str(current_runtime_python),'-c',current_client_script],cwd=current_repository_root,env=current_environment,capture_output=True,text=True,timeout=30)
                     self.assertEqual(current_process_value.returncode,0,current_process_value.stderr[-4000:])
                     current_recovery_mock.assert_not_called()
@@ -1508,63 +1524,6 @@ asyncio.run(inspect_video_source())
                 current_server_value.server_close()
                 current_thread_value.join(timeout=5)
 
-    def test_flux_source_status_crosses_real_stdio_without_recovery(self):
-        import json
-        import tempfile
-        import threading
-        from http.server import ThreadingHTTPServer
-        from types import SimpleNamespace
-        from unittest.mock import patch
-        from workflow.common.management_gateway import ManagementCommandGateway
-        from workflow.domains.hermes_agent.service import HermesServiceManager
-        from workflow.domains.image import flux_image_generation
-        from workflow.gateway_server import create_gateway_request_handler
-        current_repository_root=Path(__file__).resolve().parents[2]
-        current_runtime_python=current_repository_root/'.local/hermes-mcp/bin/python'
-        if not current_runtime_python.is_file():self.skipTest('Hermes MCP 런타임이 설치되지 않았습니다.')
-        current_client_script=r"""
-import asyncio,json,os,sys
-from mcp import ClientSession,StdioServerParameters
-from mcp.client.stdio import stdio_client
-async def inspect_flux_source():
- current_parameters=StdioServerParameters(command=sys.executable,args=['workflow/domains/hermes_agent/mcp_server.py'],cwd=os.getcwd(),env=dict(os.environ))
- async with stdio_client(current_parameters) as (current_input,current_output):
-  async with ClientSession(current_input,current_output) as current_session:
-   await current_session.initialize()
-   if 'read_hermes_flux_source_status' not in {item.name for item in (await current_session.list_tools()).tools}:raise RuntimeError('FLUX 도구 누락')
-   current_request={'flux_service_name':'flux-building','job_identifier_value':'2026-11-18_00-00-00-12345678'}
-   current_result=await current_session.call_tool('read_hermes_flux_source_status',current_request)
-   if current_result.is_error:raise RuntimeError(str(current_result.content))
-   current_value=current_result.structured_content or json.loads(current_result.content[0].text)
-   if current_value['job']['status']!='running' or current_value['job']['result_status']!='not_ready':raise RuntimeError('FLUX 상태 오류')
-   current_request['job_identifier_value']='../invalid'
-   if not (await current_session.call_tool('read_hermes_flux_source_status',current_request)).is_error:raise RuntimeError('잘못된 ID 허용')
-asyncio.run(inspect_flux_source())
-"""
-        with tempfile.TemporaryDirectory() as current_directory_name:
-            current_root_path=Path(current_directory_name)
-            current_video_root=current_root_path/'video'
-            current_job_path=current_video_root/'2026-11-18_00-00-00-12345678'
-            current_job_path.mkdir(parents=True)
-            (current_job_path/'status.json').write_text(json.dumps({'status':'running'}))
-            current_manager_value=HermesServiceManager(current_root_path/'jobs',current_root_path/'sessions')
-            current_gateway_value=ManagementCommandGateway({'hermes-agent':current_manager_value.handle_hermes_request})
-            current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
-            current_server_value.emit_gateway_trace=lambda *current_values:None
-            current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
-            current_thread_value.start()
-            current_environment=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL='http://127.0.0.1:'+str(current_server_value.server_port),PYTHONPATH=str(current_repository_root),CUDA_VISIBLE_DEVICES='',HIP_VISIBLE_DEVICES='',ROCR_VISIBLE_DEVICES='')
-            try:
-                with patch.object(flux_image_generation,'FluxImageGenerationManager',return_value=SimpleNamespace(job_storage_root=current_video_root)),patch('workflow.common.video_job_recovery.recover_interrupted_video_job') as current_recovery_mock:
-                    current_process_value=subprocess.run([str(current_runtime_python),'-c',current_client_script],cwd=current_repository_root,env=current_environment,capture_output=True,text=True,timeout=30)
-                    self.assertEqual(current_process_value.returncode,0,current_process_value.stderr[-4000:])
-                    current_recovery_mock.assert_not_called()
-                    self.assertEqual(json.loads((current_job_path/'status.json').read_text()),{'status':'running'})
-            finally:
-                current_server_value.shutdown()
-                current_server_value.server_close()
-                current_thread_value.join(timeout=5)
-
     def test_image_source_status_crosses_real_stdio_without_recovery(self):
         import json
         import tempfile
@@ -1583,20 +1542,20 @@ asyncio.run(inspect_flux_source())
 import asyncio,json,os,sys
 from mcp import ClientSession,StdioServerParameters
 from mcp.client.stdio import stdio_client
-async def inspect_flux_source():
+async def inspect_image_source():
  current_parameters=StdioServerParameters(command=sys.executable,args=['workflow/domains/hermes_agent/mcp_server.py'],cwd=os.getcwd(),env=dict(os.environ))
  async with stdio_client(current_parameters) as (current_input,current_output):
   async with ClientSession(current_input,current_output) as current_session:
    await current_session.initialize()
-   if 'read_hermes_image_source_status' not in {item.name for item in (await current_session.list_tools()).tools}:raise RuntimeError('FLUX 도구 누락')
-   current_request={'image_service_name':'building-generator','job_identifier_value':'2026-11-18_00-00-00-12345678'}
+   if 'read_hermes_image_source_status' not in {item.name for item in (await current_session.list_tools()).tools}:raise RuntimeError('이미지 도구 누락')
+   current_request={'image_service_name':'minimax-h3-image','job_identifier_value':'2026-11-18_00-00-00-12345678'}
    current_result=await current_session.call_tool('read_hermes_image_source_status',current_request)
    if current_result.is_error:raise RuntimeError(str(current_result.content))
    current_value=current_result.structured_content or json.loads(current_result.content[0].text)
-   if current_value['job']['status']!='running' or current_value['job']['result_status']!='not_ready':raise RuntimeError('FLUX 상태 오류')
+   if current_value['job']['status']!='running' or current_value['job']['result_status']!='not_ready':raise RuntimeError('이미지 상태 오류')
    current_request['job_identifier_value']='../invalid'
    if not (await current_session.call_tool('read_hermes_image_source_status',current_request)).is_error:raise RuntimeError('잘못된 ID 허용')
-asyncio.run(inspect_flux_source())
+asyncio.run(inspect_image_source())
 """
         with tempfile.TemporaryDirectory() as current_directory_name:
             current_root_path=Path(current_directory_name)
@@ -1615,63 +1574,6 @@ asyncio.run(inspect_flux_source())
                 with patch.object(image_source_operations,'make_image_source_manager',return_value=SimpleNamespace(job_storage_root=current_video_root)),patch('workflow.common.video_job_recovery.recover_interrupted_video_job') as current_recovery_mock:
                     current_process_value=subprocess.run([str(current_runtime_python),'-c',current_client_script],cwd=current_repository_root,env=current_environment,capture_output=True,text=True,timeout=30)
                     self.assertEqual(current_process_value.returncode,0,current_process_value.stderr[-4000:])
-                    current_recovery_mock.assert_not_called()
-                    self.assertEqual(json.loads((current_job_path/'status.json').read_text()),{'status':'running'})
-            finally:
-                current_server_value.shutdown()
-                current_server_value.server_close()
-                current_thread_value.join(timeout=5)
-
-    def test_character_source_status_crosses_real_stdio_without_recovery(self):
-        import json
-        import tempfile
-        import threading
-        from http.server import ThreadingHTTPServer
-        from types import SimpleNamespace
-        from unittest.mock import patch
-        from workflow.common.management_gateway import ManagementCommandGateway
-        from workflow.domains.hermes_agent.service import HermesServiceManager
-        from workflow.domains.character_animation import character_animation_jobs
-        from workflow.gateway_server import create_gateway_request_handler
-        current_repository_root=Path(__file__).resolve().parents[2]
-        current_runtime_python=current_repository_root/'.local/hermes-mcp/bin/python'
-        if not current_runtime_python.is_file():self.skipTest('Hermes MCP 런타임이 설치되지 않았습니다.')
-        current_client_script=r"""
-import asyncio,json,os,sys
-from mcp import ClientSession,StdioServerParameters
-from mcp.client.stdio import stdio_client
-async def inspect_flux_source():
- current_parameters=StdioServerParameters(command=sys.executable,args=['workflow/domains/hermes_agent/mcp_server.py'],cwd=os.getcwd(),env=dict(os.environ))
- async with stdio_client(current_parameters) as (current_input,current_output):
-  async with ClientSession(current_input,current_output) as current_session:
-   await current_session.initialize()
-   if 'read_hermes_character_source_status' not in {item.name for item in (await current_session.list_tools()).tools}:raise RuntimeError('FLUX 도구 누락')
-   current_request={'job_identifier_value':'2026-11-18_00-00-00-12345678'}
-   current_result=await current_session.call_tool('read_hermes_character_source_status',current_request)
-   if current_result.is_error:raise RuntimeError(str(current_result.content))
-   current_value=current_result.structured_content or json.loads(current_result.content[0].text)
-   if current_value['job']['status']!='running' or current_value['job']['result_status']!='not_ready':raise RuntimeError('FLUX 상태 오류')
-   current_request['job_identifier_value']='../invalid'
-   if not (await current_session.call_tool('read_hermes_character_source_status',current_request)).is_error:raise RuntimeError('잘못된 ID 허용')
-asyncio.run(inspect_flux_source())
-"""
-        with tempfile.TemporaryDirectory() as current_directory_name:
-            current_root_path=Path(current_directory_name)
-            current_video_root=current_root_path/'video'
-            current_job_path=current_video_root/'2026-11-18_00-00-00'/'2026-11-18_00-00-00-12345678'
-            current_job_path.mkdir(parents=True)
-            (current_job_path/'status.json').write_text(json.dumps({'status':'running'}))
-            current_manager_value=HermesServiceManager(current_root_path/'jobs',current_root_path/'sessions')
-            current_gateway_value=ManagementCommandGateway({'hermes-agent':current_manager_value.handle_hermes_request})
-            current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
-            current_server_value.emit_gateway_trace=lambda *current_values:None
-            current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
-            current_thread_value.start()
-            current_environment=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL='http://127.0.0.1:'+str(current_server_value.server_port),PYTHONPATH=str(current_repository_root),CUDA_VISIBLE_DEVICES='',HIP_VISIBLE_DEVICES='',ROCR_VISIBLE_DEVICES='')
-            try:
-                with patch.object(character_animation_jobs,'GENERATION_ROOT_DIRECTORY',current_video_root),patch('workflow.common.video_job_recovery.recover_interrupted_video_job') as current_recovery_mock:
-                    current_process_value=subprocess.run([str(current_runtime_python),'-c',current_client_script],cwd=current_repository_root,env=current_environment,capture_output=True,text=True,timeout=30)
-                    self.assertEqual(current_process_value.returncode,0,current_process_value.stderr)
                     current_recovery_mock.assert_not_called()
                     self.assertEqual(json.loads((current_job_path/'status.json').read_text()),{'status':'running'})
             finally:
@@ -1758,71 +1660,6 @@ asyncio.run(inspect_video_preview_transport())
                 current_server_thread.join(timeout=5)
 
 
-    def test_fun_resume_preview_and_submission_cross_stdio(self):
-        import hashlib
-        import json
-        import tempfile
-        import threading
-        from http.server import ThreadingHTTPServer
-        from unittest.mock import patch
-        from workflow.common.management_gateway import ManagementCommandGateway
-        from workflow.domains.hermes_agent.service import HermesServiceManager
-        from workflow.domains.wan_fun.generation import FunControlGenerationManager
-        from workflow.gateway_server import create_gateway_request_handler
-        current_repository_root = Path(__file__).resolve().parents[2]
-        current_runtime_python = current_repository_root/'.local/hermes-mcp/bin/python'
-        if not current_runtime_python.is_file(): self.skipTest('Hermes MCP 런타임이 설치되지 않았습니다.')
-        current_client_script = r"""
-import asyncio,json,os,sys
-from mcp import ClientSession,StdioServerParameters
-from mcp.client.stdio import stdio_client
-async def inspect_fun_preview_transport():
-    current_parameters=StdioServerParameters(command=sys.executable,args=['workflow/domains/hermes_agent/mcp_server.py'],cwd=os.getcwd(),env=dict(os.environ))
-    async with stdio_client(current_parameters) as (current_reader,current_writer):
-        async with ClientSession(current_reader,current_writer) as current_session:
-            await current_session.initialize()
-            current_job_id='2026-11-20_20-00-00-1234abcd'
-            current_result=await current_session.call_tool('preview_hermes_video_resume',{'service_name':'wan22-fun-control','job_identifier_value':current_job_id})
-            if current_result.is_error: raise RuntimeError(str(current_result.content))
-            current_record=current_result.structured_content or json.loads(current_result.content[0].text)
-            if current_record.get('service')!='wan22-fun-control' or current_record.get('job_id')!=current_job_id or current_record.get('resume_availability')!='available': raise RuntimeError(str(current_record))
-            current_submit=await current_session.call_tool('submit_hermes_video_resume',{'request_identifier_value':'request_fun_123','service_name':'wan22-fun-control','job_identifier_value':current_job_id,'expected_resume_fingerprint':current_record['expected_resume_fingerprint']})
-            if current_submit.is_error: raise RuntimeError(str(current_submit.content))
-            current_receipt=current_submit.structured_content or json.loads(current_submit.content[0].text)
-            if current_receipt.get('state')!='accepted': raise RuntimeError(str(current_receipt))
-asyncio.run(inspect_fun_preview_transport())
-"""
-        with tempfile.TemporaryDirectory() as current_directory_name:
-            current_root_path = Path(current_directory_name)
-            current_fun_manager = FunControlGenerationManager()
-            current_fun_manager.job_storage_root = current_root_path/'fun-jobs'
-            current_job_path = current_fun_manager.job_storage_root/'2026-11-20_20-00-00-1234abcd'
-            current_job_path.mkdir(parents=True)
-            current_video_bytes = b'pose-input'
-            (current_job_path/'request.json').write_text(json.dumps({'action':'generate','frames':5,'references':['reference-1.png'],'pose_video_file':'pose-input.mp4','pose_video_sha256':hashlib.sha256(current_video_bytes).hexdigest()}))
-            (current_job_path/'status.json').write_text(json.dumps({'status':'failed'}))
-            (current_job_path/'reference-1.png').write_bytes(b'reference')
-            (current_job_path/'pose-input.mp4').write_bytes(current_video_bytes)
-            current_hermes_manager = HermesServiceManager(current_root_path/'hermes-jobs',current_root_path/'sessions')
-            current_gateway = ManagementCommandGateway({'hermes-agent':current_hermes_manager.handle_hermes_request,'wan22-fun-control':current_fun_manager.handle_image_request})
-            current_server = ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway.handle))
-            current_server.emit_gateway_trace = lambda *current_values: None
-            current_server_thread = threading.Thread(target=current_server.serve_forever,daemon=True)
-            current_server_thread.start()
-            current_gateway_url = 'http://127.0.0.1:'+str(current_server.server_port)
-            current_environment = dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL=current_gateway_url,PYTHONPATH=str(current_repository_root))
-            try:
-                from workflow.domains.hermes_agent import video_resume_operations
-                with patch.dict(os.environ,{'SLIME_MANAGEMENT_GATEWAY_URL':current_gateway_url}), patch.object(video_resume_operations,'VIDEO_RESUME_RECEIPT_ROOT',current_root_path/'receipts'), patch.object(current_fun_manager,'validate_generation_runtime'), patch('workflow.common.gpu_job_queue.launch_gpu_process') as current_launch_mock:
-                    current_process_value = subprocess.run([str(current_runtime_python),'-c',current_client_script],cwd=current_repository_root,env=current_environment,capture_output=True,text=True,timeout=30)
-                    self.assertEqual(current_process_value.returncode,0,current_process_value.stderr[-4000:])
-                    current_launch_mock.assert_called_once()
-            finally:
-                current_server.shutdown()
-                current_server.server_close()
-                current_server_thread.join(timeout=5)
-
-
     def test_cleanup_preview_crosses_stdio_and_gateway_without_paths(self):
         import json
         import tempfile
@@ -1875,126 +1712,6 @@ asyncio.run(inspect_cleanup_transport())
                 self.assertEqual(current_process.returncode,0,current_process.stderr[-3000:])
                 self.assertIn('cleanup_transport=ok',current_process.stdout)
                 self.assertEqual(len(list(current_manager_instance.job_storage_root.iterdir())),2)
-            finally:
-                current_server.shutdown()
-                current_server.server_close()
-                current_server_thread.join(timeout=5)
-
-
-    def test_legacy_wan_fun_source_history_crosses_stdio_and_gateway(self):
-        import json
-        import tempfile
-        import threading
-        from http.server import ThreadingHTTPServer
-        from unittest.mock import patch
-        from workflow.common.management_gateway import ManagementCommandGateway
-        from workflow.domains.hermes_agent.service import HermesServiceManager
-        from workflow.domains.wan_fun.generation import FunControlGenerationManager
-        from workflow.gateway_server import create_gateway_request_handler
-        current_repository_root=Path(__file__).resolve().parents[2]
-        current_runtime_python=current_repository_root/'.local/hermes-mcp/bin/python'
-        if not current_runtime_python.is_file():self.skipTest('Hermes MCP 런타임이 설치되지 않았습니다.')
-        current_client_script=r"""
-import asyncio,json,os,sys
-from mcp import ClientSession,StdioServerParameters
-from mcp.client.stdio import stdio_client
-async def inspect_wan_fun_history():
-    current_parameters=StdioServerParameters(command=sys.executable,args=['workflow/domains/hermes_agent/mcp_server.py'],cwd=os.getcwd(),env=dict(os.environ))
-    async with stdio_client(current_parameters) as (current_read_stream,current_write_stream):
-        async with ClientSession(current_read_stream,current_write_stream) as current_session:
-            await current_session.initialize()
-            current_result=await current_session.call_tool('list_hermes_generator_source_history',{'generator_service_name':'wan22-fun-control'})
-            if current_result.is_error:raise RuntimeError(str(current_result.content))
-            current_record=current_result.structured_content or json.loads(current_result.content[0].text)
-            current_expected={'id':'2026-11-20_20-02-00-prepare','recorded_status':'queued','status_source':'job'}
-            if current_record.get('service')!='wan22-fun-control' or current_record.get('records')!=[current_expected]:raise RuntimeError(str(current_record))
-            if 'private-secret' in json.dumps(current_record):raise RuntimeError('경로 노출')
-            print('legacy_fun_history_transport=ok')
-asyncio.run(inspect_wan_fun_history())
-"""
-        with tempfile.TemporaryDirectory() as current_directory_name:
-            current_root_path=Path(current_directory_name)
-            current_manager_instance=FunControlGenerationManager()
-            current_manager_instance.job_storage_root=current_root_path/'private-secret'
-            current_job_path=current_manager_instance.job_storage_root/'2026-11-20_20-02-00-prepare'
-            current_job_path.mkdir(parents=True)
-            (current_job_path/'request.json').write_text('{"action":"prepare"}')
-            (current_job_path/'status.json').write_text('{"status":"queued"}')
-            current_hermes_manager=HermesServiceManager(current_root_path/'hermes-jobs',current_root_path/'sessions')
-            current_gateway=ManagementCommandGateway({'hermes-agent':current_hermes_manager.handle_hermes_request,'wan22-fun-control':current_manager_instance.handle_image_request})
-            current_server=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway.handle))
-            current_server.emit_gateway_trace=lambda *current_values:None
-            current_server_thread=threading.Thread(target=current_server.serve_forever,daemon=True)
-            current_server_thread.start()
-            current_gateway_url='http://127.0.0.1:'+str(current_server.server_port)
-            current_environment=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL=current_gateway_url,PYTHONPATH=str(current_repository_root),CUDA_VISIBLE_DEVICES='',HIP_VISIBLE_DEVICES='',ROCR_VISIBLE_DEVICES='')
-            try:
-                with patch.dict(os.environ,{'SLIME_MANAGEMENT_GATEWAY_URL':current_gateway_url}),patch.object(current_manager_instance,'history_storage_path',return_value=None):
-                    current_process=subprocess.run([str(current_runtime_python),'-c',current_client_script],cwd=current_repository_root,env=current_environment,capture_output=True,text=True,timeout=30)
-                self.assertEqual(current_process.returncode,0,current_process.stderr[-3000:])
-                self.assertIn('legacy_fun_history_transport=ok',current_process.stdout)
-                self.assertEqual((current_job_path/'status.json').read_text(),'{"status":"queued"}')
-            finally:
-                current_server.shutdown()
-                current_server.server_close()
-                current_server_thread.join(timeout=5)
-
-
-    def test_legacy_fun_prepare_reservation_crosses_mcp_without_mutation(self):
-        import json
-        import tempfile
-        import threading
-        from http.server import ThreadingHTTPServer
-        from unittest.mock import patch
-        from workflow.common import gpu_job_queue, gpu_status
-        from workflow.common.management_gateway import ManagementCommandGateway
-        from workflow.domains.hermes_agent import management_observer
-        from workflow.domains.hermes_agent.service import HermesServiceManager
-        from workflow.gateway_server import create_gateway_request_handler
-        current_repository_root=Path(__file__).resolve().parents[2]
-        current_runtime_python=current_repository_root/'.local/hermes-mcp/bin/python'
-        if not current_runtime_python.is_file():self.skipTest('Hermes MCP 런타임이 설치되지 않았습니다.')
-        current_client_script=r"""
-import asyncio,json,os,sys
-from mcp import ClientSession,StdioServerParameters
-from mcp.client.stdio import stdio_client
-async def inspect_reservation_transport():
-    current_parameters=StdioServerParameters(command=sys.executable,args=['workflow/domains/hermes_agent/mcp_server.py'],cwd=os.getcwd(),env=dict(os.environ))
-    async with stdio_client(current_parameters) as (current_read_stream,current_write_stream):
-        async with ClientSession(current_read_stream,current_write_stream) as current_session:
-            await current_session.initialize()
-            current_result=await current_session.call_tool('read_hermes_management_status',{})
-            if current_result.is_error:raise RuntimeError(str(current_result.content))
-            current_record=current_result.structured_content or json.loads(current_result.content[0].text)
-            current_reservations=current_record['reservations']['records']
-            if len(current_reservations)!=1 or current_reservations[0].get('job_id')!='2026-11-20_20-02-00-prepare' or current_reservations[0].get('source_service')!='wan22-fun-control' or current_reservations[0].get('state')!='cleanup_unverified':raise RuntimeError(str(current_reservations))
-            if 'private-secret' in json.dumps(current_record):raise RuntimeError('경로 노출')
-            print('legacy_fun_reservation_transport=ok')
-asyncio.run(inspect_reservation_transport())
-"""
-        with tempfile.TemporaryDirectory(prefix='private-secret-') as current_directory_name:
-            current_root_path=Path(current_directory_name)
-            current_job_path=current_root_path/'.tmp'/'test'/'wan22-fun-control'/'2026-11-20_20-02-00-prepare'
-            current_job_path.mkdir(parents=True)
-            current_queue_root=current_root_path/'queue'
-            (current_queue_root/'active').mkdir(parents=True)
-            current_reservation_path=current_queue_root/'active'/'entry.json'
-            current_reservation_path.write_text(json.dumps({'service':'wan-fun-prepare','path':str(current_job_path),'required_memory_mib':6144,'cleanup_unverified':True}))
-            current_before_bytes=current_reservation_path.read_bytes()
-            current_hermes_manager=HermesServiceManager(current_root_path/'hermes-jobs',current_root_path/'sessions')
-            current_gateway=ManagementCommandGateway({'hermes-agent':current_hermes_manager.handle_hermes_request})
-            current_server=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway.handle))
-            current_server.emit_gateway_trace=lambda *current_values:None
-            current_server_thread=threading.Thread(target=current_server.serve_forever,daemon=True)
-            current_server_thread.start()
-            current_gateway_url='http://127.0.0.1:'+str(current_server.server_port)
-            current_environment=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL=current_gateway_url,PYTHONPATH=str(current_repository_root),CUDA_VISIBLE_DEVICES='',HIP_VISIBLE_DEVICES='',ROCR_VISIBLE_DEVICES='')
-            try:
-                with patch.object(gpu_job_queue,'WORKFLOW_ROOT_DIRECTORY',current_root_path),patch.object(gpu_job_queue,'GPU_QUEUE_DIRECTORY',current_queue_root),patch.object(gpu_job_queue,'list_waiting_gpu_jobs',return_value={'jobs':[]}),patch.object(gpu_status,'read_gpu_status',return_value={'status':'unavailable'}),patch.object(management_observer,'inspect_hermes_model_status',return_value={}),patch.object(management_observer,'read_hermes_generator_snapshot',return_value={}),patch.object(management_observer,'read_hermes_recent_job_snapshot',return_value={}):
-                    current_process=subprocess.run([str(current_runtime_python),'-c',current_client_script],cwd=current_repository_root,env=current_environment,capture_output=True,text=True,timeout=30)
-                self.assertEqual(current_process.returncode,0,current_process.stderr[-3000:])
-                self.assertIn('legacy_fun_reservation_transport=ok',current_process.stdout)
-                self.assertEqual(current_reservation_path.read_bytes(),current_before_bytes)
             finally:
                 current_server.shutdown()
                 current_server.server_close()

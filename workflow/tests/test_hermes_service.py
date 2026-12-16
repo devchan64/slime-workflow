@@ -84,14 +84,9 @@ class HermesServiceTests(unittest.TestCase):
         second_job = self.hermes_service_manager.hermes_storage_root / second['job_id']
         self.assertEqual(json.loads((second_job / 'request.json').read_text())['model_profile'], 'qwen3.8-27b')
 
-    def test_flux_source_command_requires_exact_payload(self):
-        current_job_identifier='2026-11-18_00-00-00-12345678'
-        current_job_record={'status':'queued','image':None,'result_status':'not_ready'}
-        with patch('workflow.domains.hermes_agent.flux_profile_operations.read_hermes_flux_source_job',return_value=current_job_record) as current_reader_mock:
-            current_result_value=self.hermes_service_manager.execute_hermes_command('hermes-flux-source-status',{'service':'flux-building','job_id':current_job_identifier})
-            self.assertEqual(current_result_value,{'service':'flux-building','job_id':current_job_identifier,'job':current_job_record})
-            current_reader_mock.assert_called_once_with('flux-building',current_job_identifier)
-            with self.assertRaises(ValueError):self.hermes_service_manager.execute_hermes_command('hermes-flux-source-status',{'service':'flux-building','job_id':current_job_identifier,'extra':True})
+    def test_flux_source_command_is_retired(self):
+        with self.assertRaisesRegex(ValueError, '폐기'):
+            self.hermes_service_manager.execute_hermes_command('hermes-flux-source-status', {})
 
     def test_kimodo_resume_preflight_blocks_preparation_without_receipt(self):
         from workflow.domains.hermes_agent import kimodo_resume_operations
@@ -165,11 +160,10 @@ class HermesServiceTests(unittest.TestCase):
         current_result_value=submit_resume_receipt_once(current_receipt_root,'request_later','kimodo',current_other_identifier,'c'*64,validate_kimodo_resume_target,accept_resume_response)
         self.assertEqual(current_result_value['state'],'accepted')
 
-    def test_archived_flux_commands_reject_new_work_and_preserve_receipts(self):
+    def test_archived_flux_commands_reject_work_and_receipts(self):
         from workflow.common import management_gateway as gateway
-        from workflow.domains.hermes_agent import flux_resume_operations as resume
         execute = self.hermes_service_manager.execute_hermes_command
-        retired = {'hermes-delegate-flux-profile', 'hermes-delegate-flux-image',
+        retired = {'hermes-flux-resume-receipt', 'hermes-flux-delegation-history', 'hermes-delegate-flux-profile', 'hermes-delegate-flux-image',
                    'hermes-flux-resume-preview', 'hermes-flux-resume-submit', 'hermes-flux-resume-proposal'}
         self.assertTrue(retired.isdisjoint(gateway.MANAGEMENT_SERVICE_COMMANDS['hermes-agent']))
         self.assertTrue(retired.isdisjoint(row['command'] for row in execute('hermes-capabilities', {})['records']))
@@ -181,22 +175,6 @@ class HermesServiceTests(unittest.TestCase):
                     gateway.resolve_management_command('hermes-agent', name, {})
                 with self.assertRaisesRegex(ValueError, '폐기'):
                     execute(name, {})
-        root = Path(self.hermes_temporary_root.name) / 'receipts'
-        root.mkdir()
-        request = 'flux_request_123'
-        path = root / (request + '.json')
-        command = 'hermes-flux-resume-receipt'
-        with patch.object(resume, 'FLUX_RESUME_RECEIPT_ROOT', root):
-            with self.assertRaises(ValueError):
-                execute(command, {'request_id': request, 'extra': True})
-            self.assertEqual(execute(command, {'request_id': request})['state'], 'not_found')
-            for state, expected in [('accepted', 'accepted'), ('dispatching', 'unknown')]:
-                data = json.dumps(dict(version=1, id=request, service='flux-character',
-                    job_id='2026-11-20_00-00-00-12345678', fingerprint='a'*64, state=state)).encode()
-                path.write_bytes(data)
-                self.assertEqual(execute(command, {'request_id': request})['state'], expected)
-                self.assertEqual(path.read_bytes(), data)
-
     def test_isolated_cleanup_preview_returns_only_summary(self):
         import json
         import socket
@@ -283,7 +261,7 @@ class HermesServiceTests(unittest.TestCase):
     def test_legacy_generator_status_adds_failure_guidance(self):
         from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
         current_job_identifier='2026-11-20_20-00-00-12345678'
-        for current_command_name,current_receipt_method in (('hermes-delegation-job-status','read_delegation_status'),('hermes-flux-delegation-status','read_service_delegation')):
+        for current_command_name,current_receipt_method in (('hermes-delegation-job-status','read_delegation_status'),):
             with self.subTest(command=current_command_name),patch.object(HermesDelegationStore,current_receipt_method,return_value={'state':'accepted','job_id':current_job_identifier}),patch('workflow.common.management_gateway.execute_management_command',return_value={'id':current_job_identifier,'status':'failed','exit_code':1}):
                 current_result_record=self.hermes_service_manager.execute_hermes_command(current_command_name,{'request_id':'request_123'})
                 self.assertEqual(current_result_record['job']['failure_code'],'unclassified_failure')
@@ -316,7 +294,8 @@ class HermesServiceTests(unittest.TestCase):
         self.assertNotIn('building-generator', {item['service'] for item in list_management_service_registration()['services']})
         with self.assertRaisesRegex(ValueError, '폐기'):
             resolve_management_command('building-generator', 'generate', {})
-        self.assertEqual(resolve_management_command('building-generator', 'history-observe', {})[0], 'POST')
+        with self.assertRaisesRegex(ValueError, '폐기'):
+            resolve_management_command('building-generator', 'history-observe', {})
 
     def test_content_database_catalog_distinguishes_ledger_sync_from_retired_restore(self):
         from workflow.domains.hermes_agent.capabilities import list_management_service_registration
@@ -550,10 +529,7 @@ class HermesServiceTests(unittest.TestCase):
         self.assertEqual(current_future_record['gateway_blocked'],[])
         self.assertEqual(current_future_record['known_service_blocked'],[])
         self.assertEqual(current_future_record['conditional_limitations'],[])
-        current_vace_record=next(item for item in current_catalog_record['services'] if item['service']=='wan22-vace')
-        self.assertTrue(any(item['command']=='resume' and 'official-bf16-resident-v1' in item['note'] for item in current_vace_record['conditional_limitations']))
-        current_fun_record=next(item for item in current_catalog_record['services'] if item['service']=='wan22-fun-control')
-        self.assertEqual({item['command'] for item in current_fun_record['conditional_limitations']},{'generate','resume','history-delete','history-reset','active','history','status','logs','history-reset-preview'})
+        self.assertFalse(any(row['service'].startswith(('wan21-', 'wan22-')) for row in current_catalog_record['services']))
         self.assertNotIn('music-magenta',{item['service'] for item in current_catalog_record['services']})
         current_music_record=next(item for item in current_catalog_record['services'] if item['service']=='music-minimax')
         current_music_blocks={item['command']:item['reason'] for item in current_music_record['known_service_blocked']}
@@ -692,7 +668,7 @@ class HermesServiceTests(unittest.TestCase):
     def test_model_preparation_respects_existing_policy_and_keeps_receipt(self):
         from workflow.domains.hermes_agent.model_preparation_store import HermesModelPreparationStore
         current_store_value = HermesModelPreparationStore(Path(self.hermes_temporary_root.name) / 'receipts')
-        current_request_value = {'request_id':'request_prepare_123', 'service':'flux-image'}
+        current_request_value = {'request_id':'request_prepare_123', 'service':'kimodo'}
         with patch('workflow.domains.hermes_agent.model_preparation_store.HermesModelPreparationStore', return_value=current_store_value), patch('workflow.common.management_gateway.execute_management_command', return_value={'preparation_status':'running', 'path':'private'}) as current_gateway_mock:
             current_result_value = self.hermes_service_manager.execute_hermes_command('hermes-model-prepare', current_request_value)
             self.assertEqual(current_result_value['state'], 'accepted')
@@ -700,7 +676,7 @@ class HermesServiceTests(unittest.TestCase):
             self.assertTrue(self.hermes_service_manager.execute_hermes_command('hermes-model-prepare', current_request_value)['duplicate'])
             self.assertEqual(self.hermes_service_manager.execute_hermes_command('hermes-model-prepare-status', current_request_value)['state'], 'accepted')
             current_gateway_mock.assert_called_once()
-            self.assertEqual(current_gateway_mock.call_args.args[:3], ('flux-image','prepare',{'action':'prepare'}))
+            self.assertEqual(current_gateway_mock.call_args.args[:3], ('kimodo','prepare',{'action':'prepare'}))
             with self.assertRaises(ValueError):
                 self.hermes_service_manager.execute_hermes_command('hermes-model-prepare', {'request_id':'request_blocked_123','service':'expression-lora'})
             with self.assertRaises(ValueError):
@@ -719,14 +695,14 @@ class HermesServiceTests(unittest.TestCase):
     def test_model_readiness_accepts_only_registered_service_and_filters_response(self):
         from workflow.domains.hermes_agent.management_observer import read_hermes_model_readiness
         with patch('workflow.common.management_gateway.execute_management_command', return_value={'ready':True,'generation_ready':True,'preparation_status':'completed','path':'private','secret':'private'}) as current_gateway_mock:
-            current_status = read_hermes_model_readiness('flux-image')
+            current_status = read_hermes_model_readiness('kimodo')
             self.assertTrue(current_status['ready'])
             self.assertTrue(current_status['generation_ready'])
-            self.assertIn('모델 파일 크기 기준',current_status['note'])
-            self.assertIn('한국어 번역 준비',current_status['note'])
+            self.assertIn('GPU 실행',current_status['note'])
+            self.assertIn('해시 검증',current_status['note'])
             self.assertNotIn('private',str(current_status))
             current_gateway_mock.assert_called_once()
-            self.assertEqual(current_gateway_mock.call_args.args[:3],('flux-image','model-status',{}))
+            self.assertEqual(current_gateway_mock.call_args.args[:3],('kimodo','model-status',{}))
             with self.assertRaises(ValueError):
                 read_hermes_model_readiness('unregistered-service')
             current_gateway_mock.assert_called_once()
@@ -747,11 +723,11 @@ class HermesServiceTests(unittest.TestCase):
             self.assertEqual(current_status['download'],{'ready':False,'preparation_status':'running'})
             self.assertNotIn('private',str(current_status))
         with patch('workflow.common.management_gateway.execute_management_command', return_value={'ready':True}):
-            current_status = read_hermes_model_readiness('flux-image')
+            current_status = read_hermes_model_readiness('kimodo')
             self.assertIsNone(current_status['generation_ready'])
             self.assertEqual(current_status['preparation_status'],'unknown')
         with patch('workflow.common.management_gateway.execute_management_command', side_effect=OSError('private path')):
-            current_status = read_hermes_model_readiness('flux-image')
+            current_status = read_hermes_model_readiness('kimodo')
             self.assertEqual(current_status['status'],'unavailable')
             self.assertNotIn('private',str(current_status))
         with self.assertRaises(ValueError):
@@ -1078,8 +1054,7 @@ class HermesServiceTests(unittest.TestCase):
                 with self.subTest(current_service_name=current_service_name,current_command_name=current_command_name):
                     current_matching_notes=[item['note'] for item in current_service_record['conditional_limitations'] if item['command']==current_command_name]
                     self.assertTrue(any('Hermes에서는 이 명령을 직접 실행할 수 없습니다' in item for item in current_matching_notes))
-        current_kimodo_notes=[item['note'] for item in current_services_by_name['wan22-vace']['conditional_limitations'] if item['command']=='resume']
-        self.assertTrue(any('model_profile' in item for item in current_kimodo_notes))
+        self.assertNotIn('wan22-vace',current_services_by_name)
 
     def test_registration_report_contains_current_services_and_links(self):
         from workflow.maintenance.report_hermes_service_registration import render_hermes_registration_report
@@ -1096,19 +1071,14 @@ class HermesServiceTests(unittest.TestCase):
                 self.assertIn('`'+current_link_name+'`',current_service_section)
         self.assertIn('실행 권한·가용성·GPU 시험',current_report_text)
 
-    def test_video_and_flux_resume_registration_explains_reviewed_alternative(self):
+    def test_video_resume_registration_explains_reviewed_alternative(self):
         from workflow.domains.hermes_agent.video_operations import HERMES_VIDEO_SERVICES
-        from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
         current_catalog_record=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
         current_services_by_name={current_record['service']:current_record for current_record in current_catalog_record['services']}
-        for current_service_name in (*HERMES_VIDEO_SERVICES,*FLUX_IMAGE_PROFILE_RECORDS):
+        for current_service_name in HERMES_VIDEO_SERVICES:
             with self.subTest(service=current_service_name):
                 current_service_record=current_services_by_name[current_service_name]
                 current_resume_notes=[current_item['note'] for current_item in current_service_record['conditional_limitations'] if current_item['command']=='resume']
-                if current_service_name in FLUX_IMAGE_PROFILE_RECORDS:
-                    links = {link for link in current_service_record['hermes_links'] if link.startswith('hermes-flux-resume-')}
-                    self.assertEqual(links, set() if current_service_name == 'flux-mannequin' else {'hermes-flux-resume-receipt'})
-                    continue
                 current_prefix_value='hermes-video-resume'
                 current_resume_links={current_prefix_value+'-preview',current_prefix_value+'-submit',current_prefix_value+'-receipt'}
                 if 'resume' in current_service_record['commands']:
@@ -1152,16 +1122,16 @@ class HermesServiceTests(unittest.TestCase):
     def test_source_history_log_scope_is_discoverable(self):
         current_service_catalog=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
         current_service_records={current_record['service']:current_record for current_record in current_service_catalog['services']}
-        for current_service_name in ('music-heartmula','sfx-dasheng-audiogen','flux-image','flux-character','flux-expression'):
+        for current_service_name in ('music-heartmula','sfx-dasheng-audiogen','minimax-h3-image'):
             with self.subTest(service=current_service_name):
                 current_history_limit=next(current_item for current_item in current_service_records[current_service_name]['conditional_limitations'] if current_item['command']=='history')
                 self.assertIn('로그',current_history_limit['note'])
                 self.assertIn('Hermes 원본 이력 관측은 로그를 포함하지 않는다',current_history_limit['note'])
 
-    def test_audio_and_flux_active_reports_recorded_status_limit(self):
+    def test_audio_and_image_active_reports_recorded_status_limit(self):
         current_service_catalog=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
         current_service_records={current_record['service']:current_record for current_record in current_service_catalog['services']}
-        for current_service_name in ('music-heartmula','sfx-dasheng-audiogen','flux-image','flux-character','flux-expression'):
+        for current_service_name in ('music-heartmula','sfx-dasheng-audiogen','minimax-h3-image'):
             with self.subTest(service=current_service_name):
                 current_active_note=next(current_item['note'] for current_item in current_service_records[current_service_name]['conditional_limitations'] if current_item['command']=='active')
                 self.assertIn('대기',current_active_note)
@@ -1175,15 +1145,13 @@ class HermesServiceTests(unittest.TestCase):
         current_service_catalog=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
         current_service_records={current_record['service']:current_record for current_record in current_service_catalog['services']}
         for current_service_name in ('flux-image','flux-character','flux-expression'):
-            current_model_note=next(current_record['note'] for current_record in current_service_records[current_service_name]['conditional_limitations'] if current_record['command']=='model-status')
-            self.assertIn('GPU 실행',current_model_note)
-            self.assertIn('한국어 번역',current_model_note)
+            self.assertNotIn(current_service_name, current_service_records)
         self.assertNotIn('building-generator', current_service_records)
 
     def test_image_status_scope_is_discoverable_for_current_and_archived_services(self):
         current_service_catalog=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
         current_service_records={current_record['service']:current_record for current_record in current_service_catalog['services']}
-        for current_service_name in ('flux-image','flux-expression'):
+        for current_service_name in ('minimax-h3-image',):
             with self.subTest(service=current_service_name):
                 current_status_note=next(current_record['note'] for current_record in current_service_records[current_service_name]['conditional_limitations'] if current_record['command']=='status')
                 self.assertIn('12,000바이트',current_status_note)
@@ -1195,14 +1163,14 @@ class HermesServiceTests(unittest.TestCase):
         for current_service_name in ('music-heartmula','sfx-dasheng-audiogen','prompt-translation'):
             current_log_note=next(current_record['note'] for current_record in current_service_records[current_service_name]['conditional_limitations'] if current_record['command']=='logs')
             self.assertIn('16,000바이트',current_log_note)
-        for current_service_name in ('flux-image','flux-expression','dwpose','wan22-vace','kimodo'):
+        for current_service_name in ('minimax-h3-image','dwpose','kimodo'):
             current_log_note=next(current_record['note'] for current_record in current_service_records[current_service_name]['conditional_limitations'] if current_record['command']=='logs')
             self.assertIn('로그 파일 전체',current_log_note)
 
-    def test_archived_image_services_disclose_history_without_enabling_generation(self):
+    def test_archived_image_services_reject_history_and_generation(self):
         from workflow.common.management_gateway import inspect_management_policy_rejection
         self.assertIsNotNone(inspect_management_policy_rejection('building-generator', 'generate'))
-        self.assertIsNone(inspect_management_policy_rejection('building-generator', 'history'))
+        self.assertIsNotNone(inspect_management_policy_rejection('building-generator', 'history'))
 
     def test_retired_resume_limitation_mentions_gateway_block(self):
         from workflow.common.management_gateway import inspect_management_policy_rejection
@@ -1211,14 +1179,14 @@ class HermesServiceTests(unittest.TestCase):
     def test_legacy_cancellation_is_described_as_request_not_gpu_termination(self):
         current_service_catalog=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
         current_service_records={current_record['service']:current_record for current_record in current_service_catalog['services']}
-        for current_service_name in ('music-minimax','character-animation'):
+        for current_service_name in ('music-minimax',):
             with self.subTest(service=current_service_name):
                 current_cancel_note=next(current_record['note'] for current_record in current_service_records[current_service_name]['conditional_limitations'] if current_record['command']=='cancel')
                 self.assertIn('중지 요청',current_cancel_note)
                 self.assertIn('GPU 프로세스',current_cancel_note)
                 self.assertIn('확인',current_cancel_note)
 
-    def test_fun_resume_capability_exposes_preview_and_submission(self):
+    def test_dwpose_resume_capability_exposes_preview_and_submission(self):
         current_catalog_record = self.hermes_service_manager.execute_hermes_command('hermes-capabilities', {})
         current_capability_records = {current_record['command']:current_record for current_record in current_catalog_record['records']}
         current_preview_record = current_capability_records['hermes-video-resume-preview']
@@ -1227,21 +1195,21 @@ class HermesServiceTests(unittest.TestCase):
         self.assertIn('복구할 수',current_preview_record['note'])
         current_preview_schema = current_preview_record['payload_schema']
         current_submit_schema = current_capability_records['hermes-video-resume-submit']['payload_schema']
-        self.assertIn('wan22-fun-control', current_preview_schema['properties']['service']['enum'])
-        self.assertIn('wan22-fun-control', current_submit_schema['properties']['service']['enum'])
+        self.assertIn('dwpose', current_preview_schema['properties']['service']['enum'])
+        self.assertIn('dwpose', current_submit_schema['properties']['service']['enum'])
         current_services = self.hermes_service_manager.execute_hermes_command('hermes-service-registration', {})['services']
-        current_fun_record = next(current_record for current_record in current_services if current_record['service'] == 'wan22-fun-control')
-        self.assertIn('hermes-video-resume-preview', current_fun_record['hermes_links'])
-        self.assertIn('hermes-video-resume-submit', current_fun_record['hermes_links'])
+        current_pose_record = next(current_record for current_record in current_services if current_record['service'] == 'dwpose')
+        self.assertIn('hermes-video-resume-preview', current_pose_record['hermes_links'])
+        self.assertIn('hermes-video-resume-submit', current_pose_record['hermes_links'])
 
     def test_cleanup_catalog_excludes_gateway_blocked_services(self):
         from workflow.domains.hermes_agent.cleanup_preview_observer import read_hermes_cleanup_preview
         current_catalog_record = self.hermes_service_manager.execute_hermes_command('hermes-service-registration', {})
         current_service_records = {current_record['service']:current_record for current_record in current_catalog_record['services']}
         self.assertNotIn('qwen-2511', current_service_records)
-        self.assertIn('hermes-cleanup-preview', current_service_records['flux-image']['hermes_links'])
+        self.assertIn('hermes-cleanup-preview', current_service_records['minimax-h3-image']['hermes_links'])
         with patch('workflow.common.management_client.execute_remote_management_command') as current_gateway_mock:
-            with self.assertRaisesRegex(ValueError, '폐기'):
+            with self.assertRaisesRegex(ValueError, '정리 미리보기'):
                 read_hermes_cleanup_preview('qwen-2511')
             current_gateway_mock.assert_not_called()
         with patch('generators.music.service_constants.inspect_retired_audio_rejection', return_value='정리 조회 정책 제한'), patch('workflow.common.management_client.execute_remote_management_command') as current_gateway_mock:
@@ -1252,7 +1220,7 @@ class HermesServiceTests(unittest.TestCase):
     def test_cleanup_preview_discloses_kimodo_exception(self):
         current_service_catalog=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
         current_service_records={current_record['service']:current_record for current_record in current_service_catalog['services']}
-        for current_service_name in ('music-heartmula','prompt-translation','flux-image','wan22-vace','kimodo'):
+        for current_service_name in ('music-heartmula','prompt-translation','minimax-h3-image','minimax-h3-i2v','kimodo'):
             with self.subTest(service=current_service_name):
                 current_preview_note=next(current_record['note'] for current_record in current_service_records[current_service_name]['conditional_limitations'] if current_record['command']=='history-reset-preview')
                 self.assertIn('삭제 없이',current_preview_note)
@@ -1263,7 +1231,7 @@ class HermesServiceTests(unittest.TestCase):
     def test_video_source_active_and_history_disclose_recovery(self):
         current_service_catalog=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
         current_service_records={current_record['service']:current_record for current_record in current_service_catalog['services']}
-        for current_service_name in ('dwpose','wan22-animate2','wan22-fun-control','wan22-vace','kimodo'):
+        for current_service_name in ('dwpose','minimax-h3-i2v','minimax-h3-ref2va','kimodo'):
             with self.subTest(service=current_service_name):
                 current_limit_records=current_service_records[current_service_name]['conditional_limitations']
                 for current_command_name in ('active','history','status'):
@@ -1282,7 +1250,7 @@ class HermesServiceTests(unittest.TestCase):
     def test_generator_reservation_recovery_is_discoverable_for_supported_services(self):
         current_service_records=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
         current_service_mapping={current_record['service']:current_record for current_record in current_service_records['services']}
-        for current_service_name in ('kimodo','flux-expression','prompt-translation','music-heartmula','wan22-fun-control'):
+        for current_service_name in ('kimodo','prompt-translation','music-heartmula','dwpose'):
             self.assertTrue({'hermes-generator-reservation-inspect','hermes-generator-reservation-recover','hermes-generator-reservation-receipt'} <= set(current_service_mapping[current_service_name]['hermes_links']))
 
     def test_generator_reservation_inspection_uses_validated_gateway(self):
@@ -1402,7 +1370,7 @@ class HermesServiceTests(unittest.TestCase):
         ticket = {'session_id':'a'*32, 'request_id':'request_123', 'revision':1}
         self.assertTrue(cancel_schema.is_valid({**ticket,'cancel':True}))
         self.assertFalse(cancel_schema.is_valid({**ticket,'prompt':'수정'}))
-        for current_command_name in ('hermes-video-proposal','hermes-kimodo-proposal','hermes-diff','hermes-delegation-status','hermes-flux-delegation-history'):
+        for current_command_name in ('hermes-video-proposal','hermes-kimodo-proposal','hermes-diff','hermes-delegation-status','hermes-image-proposal'):
             self.assertEqual(current_capabilities_by_name[current_command_name]['effect'],'local_bookkeeping')
         self.assertEqual(current_capabilities_by_name['hermes-management-status']['effect'],'local_bookkeeping')
         self.assertEqual(current_capabilities_by_name['hermes-management-status']['gpu'],'inspection')
@@ -1735,14 +1703,15 @@ class HermesServiceTests(unittest.TestCase):
                 self.assertEqual(set(current_record['payload_schema']['properties']['service']['enum']),current_expected_services)
         self.assertIn('kimodo',current_expected_services)
         self.assertNotIn('qwen-21',current_expected_services)
-        self.assertNotIn('music-minimax',current_expected_services)
+        self.assertNotIn('music-magenta',current_expected_services)
 
     def test_capture_status_capability_lists_only_supported_services(self):
         from jsonschema import Draft202012Validator
         current_catalog_value=self.hermes_service_manager.execute_hermes_command('hermes-capabilities',{})
         current_schema_value=next(current_record['payload_schema'] for current_record in current_catalog_value['records'] if current_record['command']=='hermes-capture-status')
         current_validator_value=Draft202012Validator(current_schema_value)
-        for current_service_name in ('map-review','character-review'):
+        self.assertFalse(current_validator_value.is_valid({'request_id':'request_123','service':'character-review'}))
+        for current_service_name in ('map-review',):
             self.assertTrue(current_validator_value.is_valid({'request_id':'request_123','service':current_service_name}))
         self.assertFalse(current_validator_value.is_valid({'request_id':'request_123','service':'other'}))
 
@@ -1861,7 +1830,7 @@ class HermesServiceTests(unittest.TestCase):
     def test_source_history_schema_requires_snapshot_for_later_page(self):
         from jsonschema import Draft202012Validator
         current_catalog_value=self.hermes_service_manager.execute_hermes_command('hermes-capabilities',{})
-        for current_command_name,current_service_name in (('hermes-audio-source-history','music-heartmula'),('hermes-generator-source-history','wan22-fun-control')):
+        for current_command_name,current_service_name in (('hermes-audio-source-history','music-heartmula'),('hermes-generator-source-history','minimax-h3-image')):
             current_schema_value=next(current_record['payload_schema'] for current_record in current_catalog_value['records'] if current_record['command']==current_command_name)
             current_validator_value=Draft202012Validator(current_schema_value)
             self.assertTrue(current_validator_value.is_valid({'service':current_service_name,'offset':0}))
@@ -1893,10 +1862,10 @@ class HermesServiceTests(unittest.TestCase):
         current_capability_catalog=self.hermes_service_manager.execute_hermes_command('hermes-capabilities',{})
         current_capability_names={record['command'] for record in current_capability_catalog['records']}
         current_service_records={record['service']:record for record in current_service_catalog['services']}
-        for current_service_name,current_expected_command in (('music-heartmula','hermes-delegate-audio'),('dwpose','hermes-delegate-video'),('flux-building','hermes-flux-profile-status'),('kimodo','hermes-delegate-kimodo'),('writer-agent','hermes-delegate-writer'),('prompt-translation','hermes-delegate-translation'),('map-assets','hermes-city-save'),('map-assets','hermes-effect-register'),('character-animation','hermes-sprite-save'),('character-animation','hermes-sprite-catalog'),('kimodo','hermes-kimodo-keyframes'),('model-downloads','hermes-model-inventory')):
+        for current_service_name,current_expected_command in (('music-heartmula','hermes-delegate-audio'),('dwpose','hermes-delegate-video'),('minimax-h3-image','hermes-image-proposal'),('kimodo','hermes-delegate-kimodo'),('writer-agent','hermes-delegate-writer'),('prompt-translation','hermes-delegate-translation'),('map-assets','hermes-city-save'),('map-assets','hermes-effect-register'),('character-animation','hermes-sprite-save'),('character-animation','hermes-sprite-catalog'),('kimodo','hermes-kimodo-keyframes'),('model-downloads','hermes-model-inventory')):
             self.assertIn(current_expected_command,current_service_records[current_service_name]['hermes_links'])
         for current_service_name,current_expected_commands in {
-            'flux-image':{'hermes-flux-delegation-status','hermes-flux-delegation-history','hermes-flux-delegation-cancel','hermes-flux-proposal'},
+            'minimax-h3-image':{'hermes-image-source-status', 'hermes-image-proposal'},
             'map-assets':{'hermes-billboard-receipt','hermes-building-proposal','hermes-effect-receipt','hermes-effect-register-receipt','hermes-waypoint-receipt','hermes-field-receipt','hermes-field-history','hermes-city-proposal','hermes-city-receipt','hermes-city-history'},
             'character-animation':{'hermes-sprite-proposal','hermes-sprite-receipt'},
             'writer-agent':{'hermes-writer-proposal','hermes-writer-apply-status','hermes-writer-apply-history'},
@@ -1924,76 +1893,42 @@ class HermesServiceTests(unittest.TestCase):
             current_prepare_allowed=inspect_registered_model_operation(current_service_name,MANAGEMENT_SERVICE_COMMANDS[current_service_name],'prepare') is not None
             self.assertEqual('hermes-model-prepare' in current_links_value,current_prepare_allowed)
 
-    def test_wan21_registration_exposes_history_without_generation_proposal(self):
+    def test_wan21_registration_excludes_history_and_generation(self):
         current_catalog=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
         current_services={item['service']:item for item in current_catalog['services']}
         for current_name in ('wan21-t2v','wan21-i2v'):
             with self.subTest(service=current_name):
-                current_record=current_services[current_name]
-                self.assertNotIn('hermes-video-proposal',current_record['hermes_links'])
-                self.assertIn('hermes-video-source-status',current_record['hermes_links'])
-                self.assertIn('hermes-generator-source-history',current_record['hermes_links'])
-                self.assertNotIn('hermes-delegate-video',current_record['hermes_links'])
+                self.assertNotIn(current_name, current_services)
 
-    def test_known_flux_seamless_limitations_match_service_validator(self):
-        from workflow.domains.image.flux_image_generation import FluxImageGenerationManager
-        current_catalog_value=self.hermes_service_manager.execute_hermes_command('hermes-service-registration', {})
-        current_service_value=next(record for record in current_catalog_value['services'] if record['service']=='flux-seamless')
-        current_note_value=next(record['note'] for record in current_service_value['conditional_limitations'] if record['command']=='generate')
-        for current_expected_text in ('512×512','참조 이미지 없음','global-periodic-v1','16스텝'):
-            self.assertIn(current_expected_text,current_note_value)
-        current_manager_value=FluxImageGenerationManager('flux-seamless')
-        current_request_value={'action':'generate','prompt':'grass','images':[],'width':512,'height':512,'steps':16,'seed':42}
-        self.assertEqual(current_manager_value.validate_generation_request(current_request_value)['seamless_method'],'global-periodic-v1')
-        for current_change_value in ({'width':768},{'steps':20},{'seamless_method':'edge-blend'}):
-            with self.subTest(change=current_change_value),self.assertRaises(ValueError):
-                current_manager_value.validate_generation_request({**current_request_value,**current_change_value})
-
-    def test_flux_profile_reference_limits_match_service_validators(self):
-        from workflow.domains.image.flux_image_generation import FluxImageGenerationManager
-        from workflow.domains.image.flux_expression_generation import FluxExpressionGenerationManager
-        from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
-        current_catalog_value=self.hermes_service_manager.execute_hermes_command('hermes-service-registration', {})
-        current_records_by_service={record['service']:record for record in current_catalog_value['services']}
-        current_request_value={'action':'generate','prompt':'grass','images':[],'width':768,'height':768,'steps':16,'seed':42}
-        for current_profile_name,current_profile_values in FLUX_IMAGE_PROFILE_RECORDS.items():
-            if current_profile_name=='flux-seamless':
-                continue
-            current_note_value=next(record['note'] for record in current_records_by_service[current_profile_name]['conditional_limitations'] if record['command']=='generate')
-            self.assertIn('최대 2장',current_note_value)
-            self.assertIn('1~50스텝' if current_profile_name=='flux-character' else '16스텝',current_note_value)
-            current_manager_value=FluxImageGenerationManager(current_profile_name)
-            if current_profile_values[4]:
-                self.assertIn('첫 참조 이미지가 필요',current_note_value)
-                with self.subTest(profile=current_profile_name),self.assertRaises(ValueError):
-                    current_manager_value.validate_generation_request(current_request_value)
-        current_note_value=next(record['note'] for record in current_records_by_service['flux-expression']['conditional_limitations'] if record['command']=='generate')
-        self.assertIn('얼굴 참조 이미지 1장',current_note_value)
-        with self.assertRaises(ValueError):
-            FluxExpressionGenerationManager().validate_generation_request(current_request_value)
-
-    def test_known_video_limitations_match_service_validators(self):
-        from generators.wan_fun.contracts import reject_retired_rgb_input, validate_fun_request
-        from workflow.domains.wan_vace.generation import VaceVideoGenerationManager
-        current_catalog_value=self.hermes_service_manager.execute_hermes_command('hermes-service-registration', {})
-        current_records_by_service={record['service']:record for record in current_catalog_value['services']}
-        current_fun_notes=' '.join(item['note'] for item in current_records_by_service['wan22-fun-control']['conditional_limitations'])
-        for current_request_value in ({'start_image':'image'},{'end_image':'image'},{'input_mode':'reference-only'},{'input_mode':'rgb-video'}):
-            with self.subTest(request=current_request_value),self.assertRaises(ValueError):
-                reject_retired_rgb_input(current_request_value)
-        self.assertIn('타일 VAE',current_fun_notes)
-        current_tiled_request={'action':'generate','prompt':'walk','negative_prompt':'','images':[],'width':832,'height':480,'frames':5,'steps':20,'seed':42,'flow_shift':5,'guidance_scale':6,'switch_ratio':0.5,'control_type':'pose','pose_video':'video','use_regular_vae':False}
-        with self.assertRaisesRegex(ValueError,'타일 VAE'):
-            validate_fun_request(current_tiled_request)
-        current_vace_notes=' '.join(item['note'] for item in current_records_by_service['wan22-vace']['conditional_limitations'])
-        self.assertIn('official-bf16-resident-v1',current_vace_notes)
-        with patch('workflow.domains.wan_vace.generation.validate_vace_assets') as current_asset_validator:
-            current_manager_value=VaceVideoGenerationManager()
-            with self.assertRaises(ValueError):
-                current_manager_value.validate_generation_runtime({'model_profile':'retired-q4'})
-            current_asset_validator.assert_not_called()
-            current_manager_value.validate_generation_runtime({'model_profile':'official-bf16-resident-v1'})
-            current_asset_validator.assert_called_once()
+    def test_retired_services_absent_from_all_command_catalogs(self):
+        from workflow.common.management_gateway import (
+            MANAGEMENT_SERVICE_COMMANDS, MANAGEMENT_COMMAND_DESCRIPTIONS,
+            RETIRED_GENERATOR_SERVICES, resolve_management_command,
+        )
+        from workflow.domains.hermes_agent.workflow_catalog import read_workflow_generator_catalog
+        from workflow.common.model_management_catalog import MODEL_PREPARATION_SERVICES
+        execute = self.hermes_service_manager.execute_hermes_command
+        services = {row['service'] for row in execute('hermes-service-registration', {})['services']}
+        self.assertEqual(services, set(MANAGEMENT_SERVICE_COMMANDS))
+        self.assertEqual(services, set(MANAGEMENT_COMMAND_DESCRIPTIONS))
+        self.assertTrue({'minimax-h3-image','kimodo','qwen-image-layered','character-animation'} <= services)
+        self.assertFalse(services & RETIRED_GENERATOR_SERVICES)
+        self.assertFalse(set(read_workflow_generator_catalog()) & RETIRED_GENERATOR_SERVICES)
+        self.assertFalse({name for _,name in MODEL_PREPARATION_SERVICES} & RETIRED_GENERATOR_SERVICES)
+        for entry in execute('hermes-capabilities', {})['records']:
+            fields = entry['payload_schema'].get('properties', {})
+            self.assertFalse(set(fields.get('service', {}).get('enum', [])) & RETIRED_GENERATOR_SERVICES, entry['command'])
+        for name in ('flux-seamless', 'flux-image', 'flux-building', 'wan22-vace', 'wan21-i2v',
+                     'qwen-21', 'building-generator', 'floor-tile', 'momask', 'music-magenta'):
+            with self.subTest(service=name):
+                self.assertNotIn(name, services)
+                for command in ('generate', 'history', 'history-observe', 'history-delete', 'model-status'):
+                    with self.assertRaisesRegex(ValueError, '폐기'):
+                        resolve_management_command(name, command, {})
+                with self.assertRaisesRegex(ValueError, '폐기'):
+                    resolve_management_command('hermes-agent','hermes-generator-source-history',{'service':name})
+        self.assertTrue(all(cmd.startswith(('sprite-', 'sheet-', 'anchor-'))
+                            for cmd in MANAGEMENT_SERVICE_COMMANDS['character-animation']))
 
     def test_tool_activity_is_bounded_and_reports_command_exit(self):
         from workflow.domains.hermes_agent.service import read_hermes_tool_activity

@@ -10,9 +10,6 @@ WORKFLOW_GENERATOR_COMMANDS = {
     "prompt-translation": {
         "submit": "hermes-delegate-translation", "status": "hermes-translation-status", "cancel": "hermes-translation-cancel",
     },
-    "flux-image": {
-        "submit": "hermes-delegate-flux-image", "status": "hermes-flux-delegation-status", "cancel": "hermes-flux-delegation-cancel",
-    },
 }
 
 
@@ -51,21 +48,6 @@ def read_workflow_generator_catalog():
                 "glossary": {"type": "glossary", "help": "번역에 사용할 원문과 번역어 쌍을 입력하세요.", "required": False, "label": "용어 목록"},
             },
             "outputs": {"text": {"type": "text", "label": "번역 결과", "media_type": "text/plain; charset=utf-8"}},
-        },
-        "flux-image": {
-            # 기존 단계의 내부 매핑은 유지하고 조회·취소만 안내한다.
-            "commands": {key: WORKFLOW_GENERATOR_COMMANDS["flux-image"][key] for key in ("status", "cancel")},
-            "category": "image", "version": 1, "template_version": 1, "label": "FLUX 이미지",
-            "inputs": {
-                "action": {"type": "text", "help": "이미지 생성 요청에는 generate를 사용합니다.", "required": True, "choices": ["generate"], "default": "generate"},
-                "prompt": {"type": "text", "help": "생성할 내용을 입력하거나 선행 단계의 번역문을 연결하세요.", "required": True, "label": "프롬프트", "max_length": 8000},
-                "images": {"type": "png_list", "help": "참조 PNG를 지정하거나 선행 이미지 단계의 출력을 연결하세요.", "required": True, "default": [], "max_items": 2},
-                "width": {"type": "integer", "help": "출력 이미지의 가로 크기를 픽셀로 지정하세요.", "required": True, "min": 256, "max": 1664, "step": 16, "default": 512},
-                "height": {"type": "integer", "help": "출력 이미지의 세로 크기를 픽셀로 지정하세요.", "required": True, "min": 256, "max": 1664, "step": 16, "default": 512},
-                "steps": {"type": "integer", "help": "이미지 생성에 사용할 추론 단계 수입니다.", "required": True, "choices": [16], "default": 16},
-                "seed": {"type": "integer", "help": "동일한 설정으로 결과를 비교하려면 같은 시드를 사용하세요.", "required": True, "min": 0, "max": 4294967295, "default": 10107},
-            },
-            "outputs": {"images": {"type": "png_list", "label": "생성 이미지", "media_type": "image/png"}},
         },
     }
 

@@ -114,12 +114,12 @@ MANAGEMENT_COMMAND_ROUTES.update({'sheet-update':('POST','/sheet/update'),'sheet
 
 WRITER_PAYLOAD_COMMAND_NAMES = ('writer-design-references', 'writer-story-membership-proposal', 'writer-story-apply', 'writer-story-body-proposal', 'writer-story-scene', 'writer-index-status', 'writer-search-paths', 'writer-material-page', 'writer-detail', 'writer-submit', 'writer-submit-bound', 'writer-apply', 'writer-history', 'writer-history-observe', 'writer-delete', 'writer-cancel')
 TRANSLATION_PAYLOAD_COMMAND_NAMES = ('translation-submit', 'translation-status', 'translation-cancel', 'translation-history', 'translation-rag')
-HERMES_PAYLOAD_COMMAND_NAMES = ('hermes-video-form-read', 'hermes-video-form-status', 'hermes-workflow-list', 'hermes-workflow-catalog', 'hermes-workflow-review', 'hermes-workflow-register', 'hermes-workflow-view', 'hermes-workflow-cancel', 'hermes-workflow-select', 'hermes-workflow-retry', 'hermes-workflow-draft-read', 'hermes-workflow-draft-save', 'hermes-form-list', 'hermes-form-read', 'hermes-form-save', 'hermes-workflow-image-preview', 'hermes-workflow-audio-preview', 'hermes-anchor-history-observe', 'hermes-generator-reservation-recover', 'hermes-generator-reservation-receipt', 'hermes-generator-reservation-inspect', 'hermes-submit', 'hermes-detail', 'hermes-history', 'hermes-diff', 'hermes-cancel', 'hermes-session-archived', 'hermes-session-read', 'hermes-session-list', 'hermes-unified-queue-observe', 'hermes-session-withdraw-unsubmitted', 'hermes-session-view', 'hermes-management-status', 'hermes-priority-preview', 'hermes-priority-submit', 'hermes-priority-receipt', 'hermes-service-receipt', 'hermes-capture-status', 'hermes-capture-proposal', 'hermes-expression-catalog', 'hermes-model-inventory', 'hermes-model-download-status', 'hermes-content-database-status', 'hermes-map-database-receipt', 'hermes-kimodo-build-status', 'hermes-model-readiness', 'hermes-model-prepare', 'hermes-model-prepare-status', 'hermes-model-prepare-history', 'hermes-billboard-catalog', 'hermes-billboard-proposal', 'hermes-billboard-load', 'hermes-billboard-preview', 'hermes-billboard-save', 'hermes-billboard-receipt', 'hermes-billboard-history', 'hermes-building-catalog', 'hermes-building-preview', 'hermes-building-save', 'hermes-building-receipt', 'hermes-sprite-pending-status', 'hermes-sprite-clip-playback', 'hermes-sprite-playback', 'hermes-sprite-proposal', 'hermes-sprite-preview', 'hermes-sprite-save', 'hermes-sprite-receipt', 'hermes-sprite-catalog', 'hermes-sprite-detail', 'hermes-effect-catalog', 'hermes-effect-detail', 'hermes-effect-proposal', 'hermes-effect-preview', 'hermes-effect-save', 'hermes-effect-receipt', 'hermes-effect-register-preview', 'hermes-effect-register', 'hermes-effect-register-receipt', 'hermes-waypoint-preview', 'hermes-waypoint-replace', 'hermes-waypoint-receipt', 'hermes-world-map', 'hermes-field-load', 'hermes-field-region', 'hermes-field-preview', 'hermes-field-save', 'hermes-field-receipt', 'hermes-field-history', 'hermes-city-load', 'hermes-city-preview', 'hermes-city-save', 'hermes-city-receipt', 'hermes-city-history', 'hermes-service-registration', 'hermes-delegate-writer', 'hermes-writer-proposal', 'hermes-writer-index-status', 'hermes-writer-search-paths', 'hermes-writer-status', 'hermes-writer-history', 'hermes-writer-cancel', 'hermes-writer-reservation-preview', 'hermes-writer-reservation-recover', 'hermes-writer-reservation-receipt', 'hermes-writer-apply', 'hermes-writer-apply-status', 'hermes-writer-apply-history', 'hermes-delegate-translation', 'hermes-translation-proposal', 'hermes-translation-evidence', 'hermes-translation-status', 'hermes-translation-history', 'hermes-translation-cancel', 'hermes-delegate-video', 'hermes-video-proposal', 'hermes-video-status', 'hermes-video-history', 'hermes-video-cancel', 'hermes-delegate-audio', 'hermes-audio-proposal', 'hermes-audio-status', 'hermes-audio-history', 'hermes-audio-source-history', 'hermes-generator-source-history', 'hermes-audio-cancel', 'hermes-flux-profile-status', 'hermes-flux-profile-history', 'hermes-flux-profile-cancel', 'hermes-flux-delegation-history', 'hermes-flux-delegation-status', 'hermes-flux-delegation-cancel', 'hermes-delegate-kimodo', 'hermes-kimodo-proposal', 'hermes-kimodo-keyframes', 'hermes-kimodo-keyframe-preview', 'hermes-kimodo-keyframe-validate', 'hermes-flux-proposal', 'hermes-field-proposal', 'hermes-delegation-status', 'hermes-delegation-cancel', 'hermes-delegation-job-status', 'hermes-delegation-history', 'hermes-capabilities')
+HERMES_PAYLOAD_COMMAND_NAMES = ('hermes-image-proposal', 'hermes-workflow-list', 'hermes-workflow-catalog', 'hermes-workflow-review', 'hermes-workflow-register', 'hermes-workflow-view', 'hermes-workflow-cancel', 'hermes-workflow-select', 'hermes-workflow-retry', 'hermes-workflow-draft-read', 'hermes-workflow-draft-save', 'hermes-form-list', 'hermes-form-read', 'hermes-form-save', 'hermes-workflow-image-preview', 'hermes-workflow-audio-preview', 'hermes-anchor-history-observe', 'hermes-generator-reservation-recover', 'hermes-generator-reservation-receipt', 'hermes-generator-reservation-inspect', 'hermes-submit', 'hermes-detail', 'hermes-history', 'hermes-diff', 'hermes-cancel', 'hermes-session-archived', 'hermes-session-read', 'hermes-session-list', 'hermes-unified-queue-observe', 'hermes-session-withdraw-unsubmitted', 'hermes-session-view', 'hermes-management-status', 'hermes-priority-preview', 'hermes-priority-submit', 'hermes-priority-receipt', 'hermes-service-receipt', 'hermes-capture-status', 'hermes-capture-proposal', 'hermes-expression-catalog', 'hermes-model-inventory', 'hermes-model-download-status', 'hermes-content-database-status', 'hermes-map-database-receipt', 'hermes-kimodo-build-status', 'hermes-model-readiness', 'hermes-model-prepare', 'hermes-model-prepare-status', 'hermes-model-prepare-history', 'hermes-billboard-catalog', 'hermes-billboard-proposal', 'hermes-billboard-load', 'hermes-billboard-preview', 'hermes-billboard-save', 'hermes-billboard-receipt', 'hermes-billboard-history', 'hermes-building-catalog', 'hermes-building-preview', 'hermes-building-save', 'hermes-building-receipt', 'hermes-sprite-pending-status', 'hermes-sprite-clip-playback', 'hermes-sprite-playback', 'hermes-sprite-proposal', 'hermes-sprite-preview', 'hermes-sprite-save', 'hermes-sprite-receipt', 'hermes-sprite-catalog', 'hermes-sprite-detail', 'hermes-effect-catalog', 'hermes-effect-detail', 'hermes-effect-proposal', 'hermes-effect-preview', 'hermes-effect-save', 'hermes-effect-receipt', 'hermes-effect-register-preview', 'hermes-effect-register', 'hermes-effect-register-receipt', 'hermes-waypoint-preview', 'hermes-waypoint-replace', 'hermes-waypoint-receipt', 'hermes-world-map', 'hermes-field-load', 'hermes-field-region', 'hermes-field-preview', 'hermes-field-save', 'hermes-field-receipt', 'hermes-field-history', 'hermes-city-load', 'hermes-city-preview', 'hermes-city-save', 'hermes-city-receipt', 'hermes-city-history', 'hermes-service-registration', 'hermes-delegate-writer', 'hermes-writer-proposal', 'hermes-writer-index-status', 'hermes-writer-search-paths', 'hermes-writer-status', 'hermes-writer-history', 'hermes-writer-cancel', 'hermes-writer-reservation-preview', 'hermes-writer-reservation-recover', 'hermes-writer-reservation-receipt', 'hermes-writer-apply', 'hermes-writer-apply-status', 'hermes-writer-apply-history', 'hermes-delegate-translation', 'hermes-translation-proposal', 'hermes-translation-evidence', 'hermes-translation-status', 'hermes-translation-history', 'hermes-translation-cancel', 'hermes-delegate-video', 'hermes-video-proposal', 'hermes-video-status', 'hermes-video-history', 'hermes-video-cancel', 'hermes-delegate-audio', 'hermes-audio-proposal', 'hermes-audio-status', 'hermes-audio-history', 'hermes-audio-source-history', 'hermes-generator-source-history', 'hermes-audio-cancel', 'hermes-delegate-kimodo', 'hermes-kimodo-proposal', 'hermes-kimodo-keyframes', 'hermes-kimodo-keyframe-preview', 'hermes-kimodo-keyframe-validate', 'hermes-field-proposal', 'hermes-delegation-status', 'hermes-delegation-cancel', 'hermes-delegation-job-status', 'hermes-delegation-history', 'hermes-capabilities')
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-relation-list','hermes-relation-approve','hermes-relation-reject','hermes-relation-retry','hermes-design-references', 'hermes-story-membership-proposal','hermes-story-body-proposal', 'hermes-story-apply', 'hermes-story-scene', 'hermes-writer-job-search-paths','hermes-writer-job-review','hermes-writer-job-material',)
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-independent-status', 'hermes-independent-prepare', 'hermes-independent-boundary-check')
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-chat-queue-update', 'hermes-live-instruction-recover')
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-audio-source-status',)
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-video-source-status','hermes-flux-source-status','hermes-image-source-status','hermes-character-source-status','hermes-kimodo-source-frame',)
+HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-video-source-status','hermes-image-source-status','hermes-kimodo-source-frame',)
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-kimodo-keyframe-source-review','hermes-kimodo-keyframe-save','hermes-kimodo-keyframe-receipt',)
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-city-source',)
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-city-proposal','hermes-building-proposal')
@@ -135,7 +135,6 @@ HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-model-preparation-proposal',)
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-kimodo-resume-preview','hermes-kimodo-resume-submit','hermes-kimodo-resume-receipt','hermes-kimodo-resume-proposal')
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-cleanup-preview',)
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-video-resume-preview','hermes-video-resume-submit','hermes-video-resume-receipt','hermes-video-resume-proposal')
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-flux-resume-receipt',)
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-dflash-status','hermes-resident-dflash','hermes-resident-start','hermes-resident-status','hermes-resident-release','hermes-gpu-handoff-preview','hermes-gpu-handoff-approve','hermes-gpu-handoff-status','hermes-gpu-handoff-list','hermes-gpu-handoff-withdraw','hermes-gpu-handoff-writer-context','hermes-gpu-handoff-recover-release','hermes-gpu-handoff-recover-submission','hermes-gpu-handoff-recover-reload','hermes-gpu-handoff-cancel')
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-writer-proposal-submit','hermes-writer-proposal-receipt')
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-gpu-handoff-retry-reload',)
@@ -229,16 +228,21 @@ MANAGEMENT_SERVICE_COMMANDS['qwen-image-layered'] += ('prioritize',)
 MANAGEMENT_SERVICE_COMMANDS['qwen-image-layered'] += ('resume-preview', 'resume-reviewed')
 
 
-WAN_RETIRED_OPERATIONS = ('generate', 'queue', 'prepare', 'resume', 'resume-preview', 'resume-reviewed', 'prioritize')
-for service, operations in MANAGEMENT_SERVICE_COMMANDS.items():
-    if service.startswith(('wan21-', 'wan22-')):
-        MANAGEMENT_SERVICE_COMMANDS[service] = tuple(op for op in operations if op not in WAN_RETIRED_OPERATIONS)
+# HTTP 호환 경로는 런타임 바인딩에 필요하다. 명령 등록과 이력 접근은 별도로 제한한다.
+RETIRED_GENERATOR_SERVICES = (
+    ARCHIVED_QWEN_IMAGE_SERVICES | ARCHIVED_FLUX_SERVICES | RETIRED_AUDIO_SERVICE_NAMES
+    | {'qwen-2511', 'expression-lora', 'floor-tile', 'momask', 'character-review'}
+    | {name for name in MANAGEMENT_SERVICE_COMMANDS if name.startswith(('wan21-', 'wan22-'))}
+)
+for service in RETIRED_GENERATOR_SERVICES:
+    MANAGEMENT_SERVICE_COMMANDS.pop(service, None)
 
+# 스프라이트와 앵커는 생성 이력과 독립적으로 편집한다.
+MANAGEMENT_SERVICE_COMMANDS['character-animation'] = tuple(
+    command for command in MANAGEMENT_SERVICE_COMMANDS['character-animation']
+    if command.startswith(('anchor-', 'sprite-', 'sheet-'))
+)
 
-RETIRED_HERMES_FLUX_COMMANDS = frozenset({
-    'hermes-delegate-flux-profile', 'hermes-delegate-flux-image', 'hermes-flux-resume-preview',
-    'hermes-flux-resume-submit', 'hermes-flux-resume-proposal'
-})
 
 RETIRED_HERMES_CHAT_COMMANDS = frozenset({
     'hermes-session-create', 'hermes-session-submit', 'hermes-session-queue-submit',
@@ -252,22 +256,15 @@ def inspect_management_policy_rejection(service_command_name, operation_command_
     """게이트웨이의 명시적 차단 사유만 반환하며 서비스의 실행 가능성을 판정하지 않는다."""
     if service_command_name == 'hermes-agent' and operation_command_name in RETIRED_HERMES_CHAT_COMMANDS:
         return '기존 SLIME 대화는 종료되었습니다. ws_slime Desktop 공유 대화를 사용하세요.'
-    if service_command_name == 'hermes-agent' and operation_command_name in RETIRED_HERMES_FLUX_COMMANDS:
-        return FLUX_RETIREMENT_MESSAGE
-    if service_command_name in ARCHIVED_FLUX_SERVICES and operation_command_name in ('generate', 'queue', 'prepare', 'resume', 'resume-preview', 'resume-reviewed', 'prioritize'):
-        return FLUX_RETIREMENT_MESSAGE
-    if isinstance(service_command_name, str) and service_command_name.startswith(('wan21-', 'wan22-')) and operation_command_name in WAN_RETIRED_OPERATIONS:
-        return 'Wan 영상 생성과 모델 준비 기능은 폐기되었습니다.'
-    if service_command_name == 'hermes-agent' and operation_command_name in ('hermes-video-form-save', 'hermes-video-form-submit'):
-        return 'Wan 영상 생성 폼은 폐기되었습니다.'
+    if service_command_name == 'hermes-agent' and isinstance(operation_command_name, str) and (
+        operation_command_name == 'hermes-character-source-status'
+        or operation_command_name.startswith(('hermes-flux-', 'hermes-delegate-flux-', 'hermes-video-form-'))
+    ):
+        return '폐기된 생성기의 Hermes 명령입니다.'
+    if service_command_name in RETIRED_GENERATOR_SERVICES:
+        return '폐기된 생성기입니다. 이력과 모델 명령도 지원하지 않습니다.'
     if service_command_name=='map-assets' and operation_command_name=='database-restore':
         return '폐기된 파일 스냅샷 복구는 지원하지 않습니다. 에셋 원본과 현재 콘텐츠 DB 상태를 확인하세요.'
-    if service_command_name in RETIRED_AUDIO_SERVICE_NAMES and operation_command_name == 'prepare':
-        return '폐기된 음악 생성기는 모델 준비를 지원하지 않습니다. 기존 이력은 조회할 수 있습니다.'
-    if service_command_name == 'expression-lora' and operation_command_name == 'prepare':
-        return 'Qwen 2.1 표정 LoRA는 라이선스 사유로 사용과 다운로드가 중단되었습니다.'
-    if service_command_name in ARCHIVED_QWEN_IMAGE_SERVICES and operation_command_name in ('generate', 'resume', 'prioritize', 'prepare'):
-        return 'Qwen 이미지 생성기는 폐기되어 모델 준비·새 생성·재개·우선 실행을 지원하지 않습니다. 기존 이력과 결과는 조회할 수 있습니다.'
     if service_command_name == 'anny':
         return 'ANNY 속성 렌더러·모델·결과는 폐기되었습니다.'
     if service_command_name == 'anny-landmarks':
@@ -282,15 +279,16 @@ def inspect_management_policy_rejection(service_command_name, operation_command_
         return 'Wan2.2 Animate 모델·생성기·결과는 폐기되었습니다.'
     if service_command_name == 'hy-motion':
         return 'HY-Motion 모델·생성기·결과는 폐기되었습니다. Kimodo를 사용하세요.'
-    if service_command_name == 'momask':
-        return 'MoMask 포즈 생성기와 과거 기록은 폐기되었습니다. Kimodo를 사용하세요.'
-    if service_command_name == 'character-review':
-        return '캐릭터 표현 검수 캡처 명령은 폐기되었습니다.'
-    if service_command_name == 'qwen-2511':
-        return 'Qwen Image Edit 2511 생성기는 폐기되었습니다. 사용 가능한 FLUX 생성기를 확인하세요.'
-    if service_command_name == 'floor-tile' and operation_command_name in ('generate', 'resume', 'prioritize'):
-        return '바닥 타일 생성기는 폐기되었습니다. 생성과 재개는 지원하지 않습니다.'
     return None
+
+
+def reject_retired_hermes_target(command, payload):
+    reason = inspect_management_policy_rejection('hermes-agent', command)
+    if reason:
+        raise ValueError(reason)
+    target = payload.get('service') if isinstance(payload, dict) else None
+    if isinstance(target, str) and target in RETIRED_GENERATOR_SERVICES:
+        raise ValueError('폐기된 생성기의 명령을 지원하지 않습니다.')
 
 
 def resolve_management_command(service_command_name, operation_command_name, command_payload_value):
@@ -301,6 +299,8 @@ def resolve_management_command(service_command_name, operation_command_name, com
         raise ValueError('지원하지 않는 관리 명령')
     if not isinstance(command_payload_value,dict):
         raise ValueError('명령 입력은 JSON 객체여야 합니다.')
+    if service_command_name == 'hermes-agent':
+        reject_retired_hermes_target(operation_command_name, command_payload_value)
     if service_command_name in LICENSE_ONLY_SERVICES and ((operation_command_name == 'prepare' and command_payload_value != {'action': 'prepare'}) or (operation_command_name == 'model-status' and command_payload_value)):
         raise ValueError('라이선스 문서 상태 조회에는 입력이 없으며 준비에는 action=prepare만 허용합니다.')
     if service_command_name == 'wan22-fun-control' and operation_command_name in ('generate', 'prepare', 'queue') and command_payload_value.get('model_profile') == 'wan21-1.3b':
@@ -356,7 +356,7 @@ def identify_management_command(request_route_value, request_method_value, reque
         if not request_url_parts.path.startswith(service_route_prefix+'/'):
             continue
         request_route_suffix=request_url_parts.path[len(service_route_prefix):]
-        for operation_command_name in MANAGEMENT_SERVICE_COMMANDS[service_command_name]:
+        for operation_command_name in MANAGEMENT_SERVICE_COMMANDS.get(service_command_name, ()):
             expected_method_value,expected_route_value=MANAGEMENT_COMMAND_ROUTES[operation_command_name]
             if expected_method_value!=request_method_value:
                 continue
@@ -510,6 +510,17 @@ MANAGEMENT_COMMAND_DESCRIPTIONS['wan22-fun-control']='Wan2.2 Fun Control BF16 ·
 MANAGEMENT_COMMAND_DESCRIPTIONS['dwpose']='단일 832×480 PNG DWPose 추출 · ROCm MIGraphX · --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['kimodo']='Kimodo SOMA v1.2 · 비양자화 BF16 텍스트 인코더 · 원본 관절 모션·미리보기 · --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['wan22-vace']='Wan2.2 VACE-Fun A14B BF16 · 텍스트·외형 참조·첫 프레임·DWPose·부분 편집·영상 전체 조건 실험 · --payload-file'
+
+MANAGEMENT_COMMAND_DESCRIPTIONS.update({
+    'character-animation': '스프라이트 시트 및 앵커 편집',
+    'lightx2v-runtime': 'LightX2V 추론 런타임',
+    'lightx2v-qwen-layered': 'Qwen 레이어 분리 실행 설정',
+    'qwen-image-layered': 'Qwen 이미지 레이어 분리',
+})
+MANAGEMENT_COMMAND_DESCRIPTIONS = {
+    name: MANAGEMENT_COMMAND_DESCRIPTIONS[name] for name in MANAGEMENT_SERVICE_COMMANDS
+}
+
 
 def execute_management_command(service_command_name, operation_command_name, command_payload_value, server_base_address=None, *, gateway_request_handler=None, service_handler_values=None):
     request_method_value,request_route_value=resolve_management_command(service_command_name,operation_command_name,command_payload_value)
@@ -915,71 +926,19 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
                     current_duration_group.add_argument('--max-new-tokens',type=int,help='MiniMax 오디오 프레임 상한 125~3000; 25개≈1초, 조기 종료 가능')
                 operation_argument_parser.add_argument('--seed',type=int,default=current_music_defaults['seed'])
                 operation_argument_parser.add_argument('--loop-request',action=argparse.BooleanOptionalAction,default=current_music_defaults['loop_request'],help='반복 구조 요청; 심리스 연결 보장 없음')
-            elif service_command_name in ('wan22-fun-control','wan22-vace','wan22-i2v','minimax-h3-i2v','minimax-h3-ref2va','wan21-t2v','wan21-i2v','kimodo','wan22-animate2','dwpose','qwen-image-layered'):
-                operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='PNG 한 장, prompt, layers, seed JSON 요청' if service_command_name=='qwen-image-layered' else 'action=generate, images=[선택 PNG base64 최대 9장], edit_video=MP4 base64, prompt, width, height, frames, steps, seed JSON 요청' if service_command_name=='minimax-h3-ref2va' else 'action=generate, images=[PNG base64], pose_include_hands/pose_include_face bool JSON' if service_command_name=='dwpose' else 'Kimodo 텍스트·프레임·샘플링·키프레임 배치 JSON 요청' if service_command_name=='kimodo' else 'images PNG base64와 driving_video MP4 base64, prompt, frames, steps, seed, width, height JSON 요청' if service_command_name=='wan22-animate2' else 'images PNG base64와 frame_entries를 포함한 JSON 요청')
-            elif service_command_name=='character-animation':
-                operation_argument_parser.add_argument('--steps',type=int,choices=(4,30),default=None,help='4: Lightning, 30: 표준 생성 (기본 4)')
-                operation_argument_parser.add_argument('--resolution',type=int,choices=(512,768,1024,1280),default=512)
-                operation_argument_parser.add_argument('--speed',type=float,choices=(1,2,4),help='원본 프레임 선택 간격. 기본 2, 2는 1·3·5… 프레임 선택')
-                operation_argument_parser.add_argument('--target-fps',type=int,choices=(8,),help='초당 생성 장수. 8만 지원 (기본 8, 생성 배속 기본 2)')
-                operation_argument_parser.add_argument('--start-frame',type=int,help='생성할 시작 프레임 (기본 1)')
-                operation_argument_parser.add_argument('--end-frame',type=int,help='생성할 종료 프레임 (기본 모션 마지막)')
-                operation_argument_parser.add_argument('--motion',required=True,help='catalog의 모션 ID')
-                current_reference_group=operation_argument_parser.add_mutually_exclusive_group(required=True)
-                current_reference_group.add_argument('--character',help='기존 등록 캐릭터 ID · 호환용')
-                current_reference_group.add_argument('--reference',type=Path,help='캐릭터 참조 PNG 한 장 · 단일 방향 생성')
-                operation_argument_parser.add_argument('--source',choices=('openpose','anny'),default='anny')
-                operation_argument_parser.add_argument('--directions',nargs='+',choices=('down_left','down_right','up_left','up_right'),default=['down_left'],help='생성 방향 (기본: 전방 좌측만)')
-            elif service_command_name=='momask':
-                operation_argument_parser.add_argument('--action',choices=('standing','walking','resting','custom'),required=True)
-                operation_argument_parser.add_argument('--prompt',help='커스텀 포즈의 모션 스크립트')
-                operation_argument_parser.add_argument('--frames',type=int,help='원본 모션 프레임 길이 · 8 이상 4의 배수')
-                operation_argument_parser.add_argument('--directions',nargs='+',choices=('down_left','down_right','up_left','up_right'),default=['down_left','down_right','up_left','up_right'])
-            else:
-                prompt_argument_group=operation_argument_parser.add_mutually_exclusive_group(required=service_command_name not in ('outfit-transfer',))
-                if service_command_name in ('expression', 'flux-expression'):
-                    try:
-                        from workflow.domains.image.expression_generation import load_expression_configuration
-                        current_expression_choices = [current_expression_record['id'] for current_expression_record in load_expression_configuration()['expressions']]
-                        current_expression_help = '표정 프리셋 ID (AU 참고 기반)'
-                    except ModuleNotFoundError:
-                        if '--help' not in command_argument_list and '-h' not in command_argument_list:
-                            raise
-                        current_expression_choices = None
-                        current_expression_help = '표정 프리셋 ID; 목록은 관리 환경을 준비한 후 확인'
-                    prompt_argument_group.add_argument('--expression','--prompt',dest='prompt',choices=current_expression_choices,help=current_expression_help)
-                else:
-                    if service_command_name in ('outfit-transfer',):
-                        operation_argument_parser.add_argument('--resolution',type=int,choices=(512,768),default=768,help='정사각형 해상도 (기본 768)')
-                    prompt_argument_group.add_argument('--prompt')
-                prompt_argument_group.add_argument('--prompt-file',type=Path,help='UTF-8 프롬프트 파일')
-                if service_command_name == 'flux-building':
-                    prompt_argument_group.add_argument('--design-ko',help='번역 대기열에 보낼 한국어 건물 디자인')
-                if service_command_name in FLUX_IMAGE_PROFILE_RECORDS and service_command_name != 'flux-building' or service_command_name == 'flux-expression':
-                    operation_argument_parser.add_argument('--translation-ko',help='영어 준비 문구에 결합할 한국어 설명')
-                operation_argument_parser.add_argument('--width',type=int,default=768 if service_command_name=='flux-expression' else FLUX_IMAGE_PROFILE_RECORDS[service_command_name][2] if service_command_name in FLUX_IMAGE_PROFILE_RECORDS else None if service_command_name=='seamless-tile' else 512 if service_command_name=='qwen-21-circular' else 768 if service_command_name in ('mannequin-generator','billboard-generator','prop-generator','vegetation-generator','building-generator','qwen-21','outfit-transfer') else 512 if service_command_name in ('qwen-2511','expression','floor-tile') else 1024)
-                operation_argument_parser.add_argument('--height',type=int,default=512 if service_command_name=='flux-expression' else FLUX_IMAGE_PROFILE_RECORDS[service_command_name][3] if service_command_name in FLUX_IMAGE_PROFILE_RECORDS else None if service_command_name=='seamless-tile' else 512 if service_command_name=='qwen-21-circular' else 768 if service_command_name in ('mannequin-generator','billboard-generator','prop-generator','vegetation-generator','building-generator','qwen-21','outfit-transfer') else 512 if service_command_name in ('qwen-2511','expression','floor-tile') else 1024)
-                operation_argument_parser.add_argument('--steps',type=int,choices=(6,) if service_command_name=='minimax-h3-image' else range(1,51) if service_command_name=='flux-character' else (16,) if service_command_name=='flux-expression' or service_command_name in FLUX_IMAGE_PROFILE_RECORDS else (20,30,40,50) if service_command_name in ('mannequin-generator','billboard-generator','prop-generator','vegetation-generator','building-generator','qwen-21','qwen-21-circular','outfit-transfer','expression') else (40,) if service_command_name=='seamless-tile' else (4,) if service_command_name=='floor-tile' else (4,30),default=6 if service_command_name=='minimax-h3-image' else 16 if service_command_name=='flux-expression' or service_command_name in FLUX_IMAGE_PROFILE_RECORDS else 40 if service_command_name in ('mannequin-generator','seamless-tile','billboard-generator','prop-generator','vegetation-generator','building-generator','qwen-21','qwen-21-circular','outfit-transfer','expression') else 4)
-                if service_command_name == 'flux-seamless':
-                    operation_argument_parser.add_argument('--seamless-method', choices=('global-periodic-v1',), default='global-periodic-v1', help='심리스 처리 방식 (전역 주기 어텐션 + 순환 VAE)')
-                if service_command_name in ('mannequin-generator','billboard-generator','prop-generator','vegetation-generator','building-generator','qwen-21'):
-                    operation_argument_parser.add_argument('--transparent-background', action=argparse.BooleanOptionalAction, default=False, help='네이티브 RGBA 투명 배경 요청')
-                if service_command_name == 'mannequin-generator':
-                    operation_argument_parser.add_argument('--reference-resolution', type=int, choices=(992, 1024, 1056), default=None, help='실험용 참조 처리 해상도')
-                    operation_argument_parser.add_argument('--diagnostic-vae-roundtrip', action='store_true', help='실험용 참조 VAE 왕복 비교 기록')
-                if service_command_name == 'qwen-21-circular':
-                    operation_argument_parser.add_argument('--baseline-decode', action=argparse.BooleanOptionalAction, default=False, help='일반 VAE 비교 생성 · 기본 OFF')
-                    operation_argument_parser.add_argument('--pattern-view', action=argparse.BooleanOptionalAction, default=True, help='Top view. Repeat pattern. Close-up 추가')
-                    operation_argument_parser.add_argument('--soft-shading', action=argparse.BooleanOptionalAction, default=False, help='부드러운 음영 일러스트 영문 지시 추가')
-                    operation_argument_parser.add_argument('--circular-radius', type=int, choices=(4,8,12,16,24), default=12, help='순환 참조 반경 · 토큰')
-                operation_argument_parser.add_argument('--seed',type=int,default=10107 if service_command_name in ('mannequin-generator','qwen-2511','expression','seamless-tile','billboard-generator','prop-generator','vegetation-generator','building-generator','qwen-21','qwen-21-circular','outfit-transfer') else 251204)
-                if service_command_name == 'minimax-h3-image':
-                    operation_argument_parser.add_argument('--sampler', choices=('euler', 'lcm'), default='lcm', help='샘플러 (기본 lcm · 실험)')
-                if service_command_name=='floor-tile':
-                    operation_argument_parser.add_argument('--add-margins',action=argparse.BooleanOptionalAction,default=None,help='빈 여백 추가 ON/OFF (--no-add-margins로 OFF, 생략 시 서버 기본값)')
-                if service_command_name in FLUX_IMAGE_PROFILE_RECORDS or service_command_name in ('minimax-h3-image','mannequin-generator','qwen-2511','expression','flux-expression','seamless-tile','billboard-generator','prop-generator','vegetation-generator','building-generator','qwen-21','qwen-21-circular','outfit-transfer'):
-                    current_reference_help='새 심리스 작업은 참조 이미지를 지원하지 않습니다.' if service_command_name == 'flux-seamless' else '임의 해상도의 불투명 RGB/RGBA PNG, 장당 3MB 이하, 최대 '+('2' if service_command_name in FLUX_IMAGE_PROFILE_RECORDS or service_command_name == 'minimax-h3-image' else '1' if service_command_name == 'flux-expression' else '10' if service_command_name in ('mannequin-generator','billboard-generator','prop-generator','vegetation-generator','building-generator','qwen-21','qwen-21-circular','outfit-transfer') else '3')+'장'
-                    operation_argument_parser.add_argument('--reference',type=Path,action='append',default=[],help=current_reference_help)
+            elif service_command_name in ('minimax-h3-i2v','minimax-h3-ref2va','kimodo','dwpose','qwen-image-layered'):
+                operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='PNG 한 장, prompt, layers, seed JSON 요청' if service_command_name=='qwen-image-layered' else 'action=generate, images=[선택 PNG base64 최대 9장], edit_video=MP4 base64, prompt, width, height, frames, steps, seed JSON 요청' if service_command_name=='minimax-h3-ref2va' else 'action=generate, images=[PNG base64], pose_include_hands/pose_include_face bool JSON' if service_command_name=='dwpose' else 'Kimodo 텍스트·프레임·샘플링·키프레임 배치 JSON 요청' if service_command_name=='kimodo' else 'images PNG base64와 frame_entries를 포함한 JSON 요청')
+            elif service_command_name == 'minimax-h3-image':
+                prompt = operation_argument_parser.add_mutually_exclusive_group(required=True)
+                prompt.add_argument('--prompt')
+                prompt.add_argument('--prompt-file', type=Path, help='UTF-8 프롬프트 파일')
+                operation_argument_parser.add_argument('--width', type=int, default=1024)
+                operation_argument_parser.add_argument('--height', type=int, default=1024)
+                operation_argument_parser.add_argument('--steps', type=int, choices=(6,), default=6)
+                operation_argument_parser.add_argument('--seed', type=int, default=251204)
+                operation_argument_parser.add_argument('--sampler', choices=('euler', 'lcm'), default='lcm')
+                operation_argument_parser.add_argument('--reference', type=Path, action='append', default=[],
+                                                       help='불투명 RGB/RGBA PNG, 장당 3MB 이하, 최대 2장')
     command_argument_values=command_argument_parser.parse_args(command_argument_list)
     server_base_address=command_argument_values.server_url
     if server_base_address is not None:
@@ -1024,68 +983,23 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
             if getattr(command_argument_values,'max_new_tokens',None) is not None:
                 command_payload_value.pop('duration_seconds')
                 command_payload_value['max_new_tokens'] = command_argument_values.max_new_tokens
-        elif service_command_name in ('wan22-fun-control','wan22-vace','wan22-i2v','minimax-h3-i2v','minimax-h3-ref2va','wan21-t2v','wan21-i2v','kimodo','wan22-animate2','dwpose','qwen-image-layered'):
+        elif service_command_name in ('minimax-h3-i2v','minimax-h3-ref2va','kimodo','dwpose','qwen-image-layered'):
             command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text())
-        elif service_command_name=='character-animation':
-            command_payload_value={'motion':command_argument_values.motion,'character':command_argument_values.character,'source':command_argument_values.source,'directions':command_argument_values.directions}
-            if command_argument_values.reference:
-                if command_argument_values.reference.stat().st_size>8_000_000:raise ValueError('캐릭터 참조는 8MB 이하여야 합니다.')
-                command_payload_value.pop('character')
-                command_payload_value['character_image']=base64.b64encode(command_argument_values.reference.read_bytes()).decode()
-            if command_argument_values.tag:command_payload_value['tag']=command_argument_values.tag
-            command_payload_value['resolution']=command_argument_values.resolution
-            if command_argument_values.steps is not None:command_payload_value['steps']=command_argument_values.steps
-            if command_argument_values.speed is not None:command_payload_value['speed']=command_argument_values.speed
-            if command_argument_values.target_fps is not None:command_payload_value['target_fps']=command_argument_values.target_fps
-            if command_argument_values.start_frame is not None:command_payload_value['start_frame']=command_argument_values.start_frame
-            if command_argument_values.end_frame is not None:command_payload_value['end_frame']=command_argument_values.end_frame
-        elif service_command_name=='momask':
-            command_payload_value={'action':command_argument_values.action,'directions':command_argument_values.directions,'face':command_argument_values.face}
-            if command_argument_values.frames is not None:command_payload_value['frames']=command_argument_values.frames
-            if command_argument_values.prompt is not None:command_payload_value['prompt']=command_argument_values.prompt
-            if command_argument_values.tag:command_payload_value['tag']=command_argument_values.tag
-        else:
-            current_design_text=getattr(command_argument_values,'design_ko',None)
-            command_payload_value={'action':'generate','prompt':command_argument_values.prompt if command_argument_values.prompt is not None else command_argument_values.prompt_file.read_text(encoding='utf-8') if command_argument_values.prompt_file else current_design_text if current_design_text is not None else (__import__('workflow.domains.image.outfit_transfer_generation',fromlist=['load_outfit_transfer_prompt']).load_outfit_transfer_prompt()),'width':command_argument_values.width,'height':command_argument_values.height,'steps':command_argument_values.steps,'seed':command_argument_values.seed}
-            if current_design_text is not None: command_payload_value['building_design_ko']=current_design_text
-            if service_command_name == 'minimax-h3-image':
-                command_payload_value['images'] = []
-                command_payload_value['sampler'] = command_argument_values.sampler
-            if getattr(command_argument_values,'translation_ko',None): command_payload_value['translation_source_ko']=command_argument_values.translation_ko
-            if service_command_name == 'flux-seamless': command_payload_value['seamless_method']=command_argument_values.seamless_method
-            if service_command_name in ('outfit-transfer',):
-                command_payload_value['width']=command_argument_values.resolution
-                command_payload_value['height']=command_argument_values.resolution
-            if service_command_name=='seamless-tile':
-                for current_size_key in ('width','height'):
-                    if command_payload_value[current_size_key] is None:
-                        command_payload_value[current_size_key]=768
-            if command_argument_values.tag:command_payload_value['tag']=command_argument_values.tag
-            if service_command_name=='floor-tile':
-                command_payload_value['user_prompt']=command_payload_value.pop('prompt')
-                if command_argument_values.add_margins is not None:
-                    command_payload_value['add_margins']=command_argument_values.add_margins
-            if service_command_name in ('mannequin-generator','billboard-generator','prop-generator','vegetation-generator','building-generator','qwen-21'):
-                command_payload_value['transparent_background'] = command_argument_values.transparent_background
-            if service_command_name == 'mannequin-generator' and command_argument_values.reference_resolution is not None:
-                command_payload_value['reference_resolution'] = command_argument_values.reference_resolution
-            if service_command_name == 'mannequin-generator' and command_argument_values.diagnostic_vae_roundtrip:
-                command_payload_value['vae_roundtrip_diagnostic'] = True
-            if service_command_name == 'qwen-21-circular':
-                command_payload_value['circular_radius'] = command_argument_values.circular_radius
-                command_payload_value['soft_shading'] = command_argument_values.soft_shading
-                command_payload_value['pattern_view'] = command_argument_values.pattern_view
-                command_payload_value['baseline_decode'] = command_argument_values.baseline_decode
-            if service_command_name in FLUX_IMAGE_PROFILE_RECORDS or service_command_name in ('minimax-h3-image','mannequin-generator','qwen-2511','expression','flux-expression','seamless-tile','billboard-generator','prop-generator','vegetation-generator','building-generator','qwen-21','qwen-21-circular','outfit-transfer'):
-                if service_command_name in ('outfit-transfer',) and len(command_argument_values.reference) != 2:
-                    raise ValueError('바디 이미지와 아웃핏 이미지를 --reference로 순서대로 지정하세요.' if service_command_name == 'outfit-transfer' else '아이덴티티 이미지 1장과 포즈 이미지 1장이 필요합니다. --reference를 순서대로 두 번 지정하세요.')
-                maximum_reference_count = 2 if service_command_name in FLUX_IMAGE_PROFILE_RECORDS or service_command_name == 'minimax-h3-image' else 1 if service_command_name == 'flux-expression' else 10 if service_command_name in ('mannequin-generator','billboard-generator','prop-generator','vegetation-generator','building-generator','qwen-21','qwen-21-circular','outfit-transfer') else 3
-                if len(command_argument_values.reference) > maximum_reference_count:
-                    raise ValueError(f'참조 이미지는 최대 {maximum_reference_count}장입니다.')
-                command_payload_value['images']=[]
-                for reference_image_path in command_argument_values.reference:
-                    if reference_image_path.stat().st_size>3_000_000:raise ValueError('참조 이미지 크기 제한 초과')
-                    command_payload_value['images'].append(base64.b64encode(reference_image_path.read_bytes()).decode())
+        elif service_command_name == 'minimax-h3-image':
+            args = command_argument_values
+            command_payload_value = {
+                'action': 'generate', 'prompt': args.prompt if args.prompt is not None else args.prompt_file.read_text(encoding='utf-8'),
+                'width': args.width, 'height': args.height, 'steps': args.steps,
+                'seed': args.seed, 'sampler': args.sampler, 'images': [],
+            }
+            if args.tag:
+                command_payload_value['tag'] = args.tag
+            if len(args.reference) > 2:
+                raise ValueError('참조 이미지는 최대 2장입니다.')
+            for path in args.reference:
+                if path.stat().st_size > 3_000_000:
+                    raise ValueError('참조 이미지 크기 제한 초과')
+                command_payload_value['images'].append(base64.b64encode(path.read_bytes()).decode())
     command_response_value=execute_management_command(service_command_name,operation_command_name,command_payload_value,server_base_address)
     print(command_response_value if isinstance(command_response_value,str) else json.dumps(command_response_value,ensure_ascii=False,indent=2),flush=True)
     if operation_command_name not in ('generate','export-vnccs') or command_argument_values.detach:return 0
@@ -1161,8 +1075,6 @@ def execute_gateway_cli(command_argument_list=None):
         if not management_argument_values.service:
             management_argument_parser.print_help()
             for service_command_name, service_description_text in MANAGEMENT_COMMAND_DESCRIPTIONS.items():
-                if service_command_name in ('music-magenta', 'prop-generator', 'vegetation-generator', 'billboard-generator', 'building-generator'):
-                    continue
                 print(f'  {service_command_name}: {service_description_text}')
             print('\n예: python3 tools/manager.py help kimodo generate')
             return 0

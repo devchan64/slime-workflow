@@ -77,9 +77,9 @@ def append_session_video_jobs(result, payload, session_root=None):
 
 
 def append_session_flux_proposals(result, payload, job_reader, session_root=None):
-    """세션 메시지에 속한 유효 FLUX 제안의 접수만 현재 원본과 함께 표시한다."""
+    """세션 메시지에 속한 MiniMax 이미지 제안의 접수만 현재 원본과 함께 표시한다."""
     from .delegation_proposal import parse_hermes_image_proposal
-    from .flux_profile_operations import read_hermes_flux_source_job
+    from .image_source_operations import read_hermes_image_source_job
     from .gpu_handoff_store import GpuHandoffStore
     session_id = payload['session_id']
     store = HermesSessionStore(session_root) if session_root is not None else HermesSessionStore()
@@ -125,7 +125,9 @@ def append_session_flux_proposals(result, payload, job_reader, session_root=None
         try:
             from .image_selection import select_image_proposal
             proposal = select_image_proposal(parse_hermes_image_proposal(answer), record.get('request') or {}, for_history=True)
-            service = proposal.get('service', 'flux-image')
+            service = proposal.get('service')
+            if service != 'minimax-h3-image':
+                continue
             encoded = json.dumps([session_id, proposal_job, service], ensure_ascii=False, separators=(',', ':')).encode('utf-8')
             request_id = 'flux_' + hashlib.sha256(encoded).hexdigest()
         except (OSError, ValueError, KeyError, TypeError):
@@ -161,7 +163,7 @@ def append_session_flux_proposals(result, payload, job_reader, session_root=None
                  'rejected_reload_queued':'running', 'rejected_reloading':'running', 'rejected':'failed'}.get(handoff_state, 'failed' if receipt.get('state') == 'rejected' else 'unknown')
         if job_id:
             try:
-                state = read_hermes_flux_source_job(service, job_id)['status']
+                state = read_hermes_image_source_job(service, job_id)['status']
                 observed_at = datetime.now(timezone.utc).isoformat()
             except (OSError, ValueError, KeyError, TypeError):
                 pass
@@ -184,7 +186,8 @@ def append_session_flux_proposals(result, payload, job_reader, session_root=None
     final_snapshot = hashlib.sha256(json.dumps(final_messages, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
     if final_snapshot != snapshot:
         raise ValueError('세션 이력이 조회 중 변경되었습니다. 다시 조회하세요.')
-    return {**result, 'direct_jobs':rows, 'direct_truncated':result.get('direct_truncated', False) or len(candidates)>100,
+    return {**result, 'session_message_snapshot':snapshot, 'queried_at':datetime.now(timezone.utc).isoformat(),
+            'direct_jobs':rows, 'direct_truncated':result.get('direct_truncated', False) or len(candidates)>100,
             'flux_proposal_unreadable_count':unreadable}
 
 

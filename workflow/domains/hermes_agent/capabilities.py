@@ -2,16 +2,14 @@
 from copy import deepcopy
 
 HERMES_CAPABILITY_RECORDS = (
+    {'command':'hermes-image-proposal', 'label':'이미지 제안 읽기', 'required':['id'], 'optional':[], 'effect':'local_bookkeeping', 'gpu':'none', 'retry':'safe', 'interfaces':['gui','mcp'], 'result':'validated_untrusted_proposal', 'note':'이미지 제안을 검증하며 생성하지 않는다.'},
     {'command':'hermes-chat-queue-update','label':'기존 대화 대기 요청 취소','required':['session_id','request_id','revision','cancel'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'check_status','interfaces':['cli','mcp'],'result':'chat_queue','note':'대기 중인 기존 요청을 버전 확인 후 취소한다.'},
     {'command':'hermes-live-instruction-recover','label':'미전달 지시 복구','required':['session_id','request_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'request_id_or_unknown','interfaces':['cli'],'result':'chat_queue','note':'미전달이 확인된 지시만 새 대화 대기 요청으로 복구한다.'},
-    {'command':'hermes-video-form-read','label':'대화 영상 생성 양식 조회','required':['session_id','form_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['cli'],'result':'video_form','note':'세션에 저장된 영상 입력을 읽는다.'},
-    {'command':'hermes-video-form-status','label':'대화 영상 접수 조회','required':['session_id','form_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['cli'],'result':'video_receipt','note':'해당 양식의 접수 기록을 읽는다. 실행 상태는 원 서비스에서 확인한다.'},
     {'command':'hermes-cleanup-preview','label':'이력 정리 대상 요약','required':['service'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp','isolated_fixed_bridge'],'result':'cleanup_preview','note':'삭제 없이 원 서비스 정리 후보·차단 수를 확인한다. 숨긴 작업까지 전체 순회할 수 있으며 대상과 상태는 변경될 수 있다.'},
     {'command':'hermes-video-resume-proposal','label':'영상 재개 제안 조회','required':['id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'video_resume_proposal','note':'완료된 대화의 영상 재개 제안을 읽는다.'},
     {'command':'hermes-video-resume-preview','label':'영상 재개 예비 검토','required':['service','job_id'],'optional':[],'effect':'recovery_possible','gpu':'none','retry':'safe','interfaces':['gui','mcp','isolated_fixed_bridge'],'result':'video_resume_preview','note':'저장 입력과 준비 작업 상태를 검토한다. 중단된 실행 기록을 복구할 수 있으며 GPU 가용성은 별도다.'},
     {'command':'hermes-video-resume-submit','label':'영상 재개 접수','required':['request_id','service','job_id','expected_resume_fingerprint'],'optional':[],'effect':'enqueue','gpu':'queued','retry':'request_id_or_unknown','interfaces':['gui','mcp'],'result':'video_resume_receipt','note':'검토 지문을 재확인하고 중복 접수를 방지한다.'},
     {'command':'hermes-video-resume-receipt','label':'영상 재개 접수 조회','required':['request_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'video_resume_receipt','note':'접수 기록을 확인한다. 실제 실행 상태는 원 서비스에서 확인한다.'},
-    {'command':'hermes-flux-resume-receipt','label':'FLUX 재개 접수 조회','required':['request_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'flux_resume_receipt','note':'접수 기록만 확인하며 실제 실행·완료는 원 서비스에서 확인한다.'},
     {'command':'hermes-kimodo-resume-submit','label':'Kimodo 재개 접수','required':['request_id','job_id','expected_resume_fingerprint'],'optional':[],'effect':'enqueue','gpu':'queued','retry':'request_id_or_unknown','interfaces':['gui','mcp'],'result':'kimodo_resume_receipt','note':'검토값과 잠금·키프레임을 재확인하고 중복 접수를 막는다. 실행 및 GPU 가용성은 별도다.'},
     {'command':'hermes-kimodo-resume-receipt','label':'Kimodo 재개 접수 조회','required':['request_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'kimodo_resume_receipt','note':'접수 기록만 확인하며 실제 실행·완료는 원 서비스에서 확인한다.'},
     {'command':'hermes-kimodo-resume-proposal','label':'Kimodo 재개 제안 읽기','required':['id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'kimodo_resume_proposal','note':'완료된 Hermes 답변의 작업 ID와 검토값을 읽는다. GPU 재개는 하지 않는다.'},
@@ -67,8 +65,8 @@ HERMES_CAPABILITY_RECORDS = (
     {'command':'hermes-minimax-report-retry','label':'MiniMax 보고 재시도','required':['session_id','proposal_job_id','request_id','service','expected_revision'],'optional':[],'effect':'local_bookkeeping','gpu':'queued','retry':'check_status','interfaces':['gui','cli'],'result':'report_status','note':'완료된 생성 결과의 보고 실패 또는 관찰 불가를 리비전 검증 후 재분석한다.'},
     {'command':'hermes-minimax-report-status','label':'MiniMax 보고 상태','required':['session_id','proposal_job_id','request_id','service'],'optional':[],'effect':'read','gpu':'none','retry':'safe','interfaces':['gui','cli'],'result':'report_status','note':'대화에 연결된 생성 접수와 자동 보고 진행 상태를 읽는다.'},
     {'command':'hermes-video-proposal','label':'동작·영상 위임 제안 읽기','required':['id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'untrusted_video_proposal','note':'서비스·모드·지시만 읽는다. 사용자가 첨부하고 기존 검증을 완료해야 한다.'},
-    {'command':'hermes-delegate-video','label':'동작·영상 작업 위임','required':['request_id','service','request'],'optional':[],'effect':'enqueue','gpu':'queued','retry':'request_id_or_unknown','interfaces':['gui','mcp'],'result':'video_receipt','note':'DWPose와 Wan 3개 생성기의 입력·첨부 검증과 공용 GPU 대기열을 사용한다.'},
-    {'command':'hermes-video-source-status','label':'동작·영상 원본 작업 상태','required':['service','job_id'],'optional':[],'effect':'read','gpu':'none','retry':'safe','interfaces':['gui','mcp','isolated_fixed_bridge'],'result':'video_source_job_status','note':'Kimodo·DWPose·Wan의 중단 작업을 복구하지 않고 기록과 결과 세 파일 존재만 확인한다. 참조 분석 전용 결과와 재생·품질은 원 서비스에서 확인한다.'},
+    {'command':'hermes-delegate-video','label':'동작·영상 작업 위임','required':['request_id','service','request'],'optional':[],'effect':'enqueue','gpu':'queued','retry':'request_id_or_unknown','interfaces':['gui','mcp'],'result':'video_receipt','note':'DWPose와 MiniMax H3 영상 생성기의 입력·첨부 검증과 공용 GPU 대기열을 사용한다.'},
+    {'command':'hermes-video-source-status','label':'동작·영상 원본 작업 상태','required':['service','job_id'],'optional':[],'effect':'read','gpu':'none','retry':'safe','interfaces':['gui','mcp','isolated_fixed_bridge'],'result':'video_source_job_status','note':'Kimodo·DWPose·MiniMax H3의 중단 작업을 복구하지 않고 기록과 결과 세 파일 존재만 확인한다. 참조 분석 전용 결과와 재생·품질은 원 서비스에서 확인한다.'},
     {'command':'hermes-video-status','label':'동작·영상 작업 상태','required':['request_id','service'],'optional':[],'effect':'recovery_possible','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'video_status','note':'중단 작업 복구가 따를 수 있으며 검증된 동일 출처 결과만 반환한다.'},
     {'command':'hermes-video-history','label':'동작·영상 접수 이력','required':['service'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'video_receipts','note':'선택 서비스의 Hermes 접수만 표시한다.'},
     {'command':'hermes-video-cancel','label':'동작·영상 작업 중지','required':['request_id','service','job_id'],'optional':[],'effect':'cancel_request','gpu':'none','retry':'check_status','interfaces':['gui','mcp'],'result':'video_cancel','note':'접수 기록과 일치하는 작업만 중지 요청한다.'},
@@ -79,12 +77,7 @@ HERMES_CAPABILITY_RECORDS = (
     {'command':'hermes-audio-status','label':'음악·효과음 작업 상태','required':['request_id','service'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'audio_status','note':'검증된 동일 출처 결과 경로만 반환한다.'},
     {'command':'hermes-audio-history','label':'음악·효과음 접수 이력','required':['service'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'audio_receipts','note':'선택한 서비스의 Hermes 접수만 표시한다.'},
     {'command':'hermes-audio-cancel','label':'음악·효과음 작업 중지','required':['request_id','service','job_id'],'optional':[],'effect':'cancel_request','gpu':'none','retry':'check_status','interfaces':['gui','mcp'],'result':'audio_cancel','note':'접수 기록과 일치하는 작업만 중지 요청한다.'},
-    {'command':'hermes-character-source-status','label':'과거 캐릭터 작업 상태','required':['job_id'],'optional':[],'effect':'read','gpu':'none','retry':'safe','interfaces':['gui','mcp','isolated_fixed_bridge'],'result':'character_source_job_status','note':'폐기된 생성기의 기록과 마지막 완료 프레임 파일만 확인한다. 전체 결과·품질은 별도다.'},
-    {'command':'hermes-image-source-status','label':'기존 이미지 원본 작업 상태','required':['service','job_id'],'optional':[],'effect':'read','gpu':'none','retry':'safe','interfaces':['gui','mcp','isolated_fixed_bridge'],'result':'image_source_job_status','note':'기존 Qwen·타일·MiniMax 이미지 원본의 기록과 조회 시점 결과 파일 존재를 복구 없이 확인한다. 건물은 빌보드 이력을 공유한다.'},
-    {'command':'hermes-flux-source-status','label':'FLUX 원본 작업 상태','required':['service','job_id'],'optional':[],'effect':'read','gpu':'none','retry':'safe','interfaces':['gui','mcp','isolated_fixed_bridge'],'result':'flux_source_job_status','note':'복구 없이 기록과 조회 시점의 이미지 파일 존재를 확인한다. 이미지 내용과 프로세스 생존은 별도다.'},
-    {'command':'hermes-flux-profile-status','label':'FLUX 프로필 작업 상태','required':['request_id','service'],'optional':[],'effect':'recovery_possible','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'flux_profile_status','note':'해당 생성기의 작업 복구 동작이 따를 수 있다.'},
-    {'command':'hermes-flux-profile-history','label':'FLUX 프로필 접수 이력','required':['service'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'flux_profile_history','note':'서비스가 일치하는 Hermes 접수만 표시한다.'},
-    {'command':'hermes-flux-profile-cancel','label':'FLUX 프로필 작업 중지','required':['request_id','service','job_id'],'optional':[],'effect':'cancel_request','gpu':'none','retry':'check_status','interfaces':['gui','mcp'],'result':'flux_profile_cancel','note':'접수 기록과 일치하는 프로필 작업만 중지 요청한다.'},
+    {'command':'hermes-image-source-status','label':'기존 이미지 원본 작업 상태','required':['service','job_id'],'optional':[],'effect':'read','gpu':'none','retry':'safe','interfaces':['gui','mcp','isolated_fixed_bridge'],'result':'image_source_job_status','note':'MiniMax 이미지 원본의 기록과 조회 시점 결과 파일 존재를 복구 없이 확인한다. 건물은 빌보드 이력을 공유한다.'},
     {'command':'hermes-writer-apply','label':'확인한 작가 제안 적용','required':['request_id','writer_request_id','job_id','proposal_hash'],'optional':[],'effect':'write','gpu':'none','retry':'request_id_or_unknown','interfaces':['gui','mcp'],'result':'writer_apply_receipt','note':'전체 diff와 제안 해시를 확인해야 하며 문서 원본을 변경한다.'},
     {'command':'hermes-writer-apply-status','label':'작가 제안 적용 접수 확인','required':['request_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'writer_apply_receipt','note':'접수 기록만 확인한다.'},
     {'command':'hermes-writer-apply-history','label':'작가 제안 적용 이력','required':[],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'writer_apply_history','note':'Hermes의 적용 기록만 조회한다.'},
@@ -173,10 +166,6 @@ HERMES_CAPABILITY_RECORDS = (
     {'command':'hermes-billboard-receipt','label':'빌보드 저장 접수 확인','required':['request_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'billboard_edit_receipt','note':'응답 유실 시 자동 재저장하지 않는다.'},
     {'command':'hermes-billboard-catalog', 'label':'빌보드 카탈로그 조회', 'required':[], 'optional':['category','query','offset','limit'], 'effect':'local_bookkeeping', 'gpu':'none', 'retry':'safe', 'interfaces':['gui','mcp','isolated_fixed_bridge'], 'result':'billboard_catalog_page', 'note':'공용 속성과 검수 여부를 구분한다. 로컬 잠금 파일 생성이 따를 수 있다.'},
     {'command':'hermes-model-readiness', 'label':'모델 서비스 준비 상태', 'required':['service'], 'optional':[], 'effect':'local_bookkeeping', 'gpu':'none', 'retry':'safe', 'interfaces':['gui','mcp','isolated_fixed_bridge'], 'result':'model_readiness', 'note':'상태 조회에 로컬 잠금 파일 생성이 따를 수 있다. 실행과 해시 검증은 별도다.'},
-    {'command':'hermes-flux-proposal', 'label':'FLUX 제안 읽기', 'required':['id'], 'optional':[], 'effect':'local_bookkeeping', 'gpu':'none', 'retry':'safe', 'interfaces':['gui','mcp'], 'result':'validated_untrusted_proposal', 'note':'텍스트 이미지 제안은 자동 실행되지 않는다.'},
-    {'command':'hermes-flux-delegation-history', 'label':'FLUX 위임 이력', 'required':[], 'optional':[], 'effect':'local_bookkeeping', 'gpu':'none', 'retry':'safe', 'interfaces':['gui','mcp'], 'result':'receipt_history', 'note':'손상되거나 서비스 확인이 불가능한 기록은 제외된다.'},
-    {'command':'hermes-flux-delegation-status', 'label':'FLUX 위임 작업 상태', 'required':['request_id'], 'optional':[], 'effect':'recovery_possible', 'gpu':'none', 'retry':'safe', 'interfaces':['gui','mcp'], 'result':'receipt_and_job_status', 'note':'작업 상태 조회에 기존 서비스의 복구가 따를 수 있다.'},
-    {'command':'hermes-flux-delegation-cancel', 'label':'FLUX 위임 작업 중지', 'required':['request_id','job_id'], 'optional':[], 'effect':'cancel_request', 'gpu':'none', 'retry':'check_status', 'interfaces':['gui','mcp'], 'result':'cancel_request_status', 'note':'일치하는 FLUX 작업만 중지 요청하며 실제 종료는 별도다.'},
     {'command':'hermes-anchor-history-observe','label':'과거 앵커 검수 이력','required':['animation_id','animation_version'],'optional':['offset','limit','snapshot'],'effect':'read','gpu':'none','retry':'safe','interfaces':['mcp','isolated_fixed_bridge'],'result':'legacy_anchor_history','note':'과거 좌표 검수의 경로 없는 요약이며 현재 에셋 상태가 아니다. 후속 페이지는 스냅샷을 확인한다.'},
     {'command':'hermes-service-registration', 'label':'관리 서비스 등록 목록', 'required':[], 'optional':['query','offset','limit'], 'effect':'read', 'gpu':'none', 'retry':'safe', 'interfaces':['gui','mcp','isolated_fixed_bridge'], 'result':'gateway_registered_services', 'note':'등록은 실행 가능·권한·Hermes 연결을 보증하지 않는다.'},
     {'command':'hermes-independent-status', 'label':'독립 Hermes 전환 준비 상태', 'required':[], 'optional':[], 'effect':'read', 'gpu':'none', 'retry':'safe', 'interfaces':['cli'], 'result':'independent_runtime_readiness', 'note':'기동 환경의 제한된 사전 검사이며 독립 서버 생존·격리·전환 완료를 보증하지 않는다.'},
@@ -206,7 +195,7 @@ HERMES_CAPABILITY_RECORDS = (
     {'command':'hermes-resident-status', 'label':'세션 상주 모델 상태', 'required':['session_id'], 'optional':[], 'effect':'read', 'gpu':'none', 'retry':'safe', 'interfaces':['gui'], 'result':'resident_status', 'note':'세션의 상주 GPU 예약과 모델 상태만 조회한다.'},
     {'command':'hermes-resident-start', 'label':'세션 3.8 상주 모델 접수', 'required':['session_id','request_id'], 'optional':[], 'effect':'enqueue', 'gpu':'queued', 'retry':'request_id_or_unknown', 'interfaces':['gui'], 'result':'resident_receipt', 'note':'선택한 세션의 Qwen 3.8 서버를 공용 대기열에 접수한다. 진행 중인 GPU 양도가 있으면 접수하지 않는다.'},
     {'command':'hermes-resident-release', 'label':'세션 3.8 상주 모델 해제', 'required':['session_id','resident_id','confirmed'], 'optional':[], 'effect':'write', 'gpu':'none', 'retry':'safe', 'interfaces':['gui'], 'result':'resident_release_request', 'note':'사용자가 명시적으로 확인한 동일 세션의 상주 서버만 해제 요청한다. 진행 중인 GPU 양도는 중단하지 않는다.'},
-    {'command':'hermes-gpu-handoff-preview', 'label':'GPU 양도 검토', 'required':['session_id','resident_id','request'], 'optional':['service'], 'effect':'read', 'gpu':'none', 'retry':'safe', 'interfaces':['gui'], 'result':'handoff_review', 'note':'Kimodo·FLUX·동작 영상·음악·효과음 입력과 Qwen 3.8 해제·재적재의 검토값을 반환한다. 실행하지 않는다.'},
+    {'command':'hermes-gpu-handoff-preview', 'label':'GPU 양도 검토', 'required':['session_id','resident_id','request'], 'optional':['service'], 'effect':'read', 'gpu':'none', 'retry':'safe', 'interfaces':['gui'], 'result':'handoff_review', 'note':'Kimodo·MiniMax·동작 영상·음악·효과음 입력과 Qwen 3.8 해제·재적재의 검토값을 반환한다. 실행하지 않는다.'},
     {'command':'hermes-gpu-handoff-approve', 'label':'GPU 양도 확인', 'required':['request_id','session_id','resident_id','request','review_hash','confirmed'], 'optional':['service'], 'effect':'enqueue', 'gpu':'queued', 'retry':'request_id_or_unknown', 'interfaces':['gui'], 'result':'handoff_receipt', 'note':'명시적 확인과 동일 검토값이 필요하며 대상 종료 후 Qwen 3.8 재적재를 예약한다.'},
     {'command':'hermes-gpu-handoff-status', 'label':'GPU 양도 상태', 'required':['session_id','request_id'], 'optional':[], 'effect':'read', 'gpu':'none', 'retry':'safe', 'interfaces':['gui'], 'result':'handoff_status', 'note':'같은 세션의 승인된 양도 상태를 조회한다.'},
     {'command':'hermes-gpu-handoff-list', 'label':'GPU 양도 이력', 'required':['session_id'], 'optional':['offset','limit'], 'effect':'read', 'gpu':'none', 'retry':'safe', 'interfaces':['gui'], 'result':'handoff_list', 'note':'같은 세션의 양도를 입력 원본 없이 페이지로 조회한다.'},
@@ -304,6 +293,9 @@ HERMES_FIELD_SCHEMAS['proposal_job_id'] = dict(HERMES_FIELD_SCHEMAS['job_id'])
 
 HERMES_MCP_ONLY_TOOLS = (
     {'name':'read_hermes_gateway_features','required':[],'optional':[],'label':'게이트웨이 기능 확인','effect':'read','gpu':'none','retry':'safe','note':'MCP 전용 도구다. 건강 상태의 자체 보고만 읽으며 GPU와 대기열을 조회하지 않는다. 현재 Codex 연결에는 갱신이 필요할 수 있다.'},
+    {'name':'list_management_gateway_commands','required':[],'optional':['service'],'label':'관리 명령 목록','effect':'read','gpu':'none','retry':'safe','note':'등록된 서비스와 허용 명령을 조회한다.'},
+    {'name':'execute_management_gateway_command','required':['service','command','payload'],'optional':[],'label':'관리 명령 실행','effect':'write','gpu':'conditional','retry':'request_id_or_unknown','note':'명령별 권한과 검증 조건이 적용된다. 응답 유실 시 자동 재시도하지 않는다.'},
+    {'name':'read_hermes_openai_image','required':['session_identifier_value','job_identifier_value'],'optional':[],'label':'완료 이미지 조회','effect':'read','gpu':'none','retry':'safe','note':'같은 세션의 완료된 이미지 파일을 읽는다.'},
     {'name':'read_hermes_gpu_queue_status','required':[],'optional':[],'label':'GPU 대기열과 상태 조회','effect':'local_bookkeeping','gpu':'inspection','retry':'safe','note':'MCP 전용 도구다. 대기 티켓을 확인한 후 GPU 상태를 조회한다. 대기열 확인 실패 시 GPU 조회를 생략한다.'},
 )
 
@@ -444,8 +436,9 @@ def list_hermes_capability_catalog():
             current_payload_schema['properties']['draft'] = {'type':'object','validation':'map-assets asset-preview'}
         if current_command_name in ('hermes-city-preview','hermes-city-save'):
             current_payload_schema['properties']['draft'] = {'type':'object','validation':'map-assets city-edit-preview'}
+        from workflow.domains.hermes_agent.video_operations import HERMES_VIDEO_SERVICES
         if 'service' in current_field_names and current_command_name not in ('hermes-video-resume-preview','hermes-video-resume-submit') and (current_command_name.startswith('hermes-video-') or current_command_name == 'hermes-delegate-video'):
-            current_payload_schema['properties']['service'] = {'type':'string','enum':['dwpose','wan22-animate2','wan22-fun-control','wan22-vace','wan22-i2v','minimax-h3-i2v','minimax-h3-ref2va']}
+            current_payload_schema['properties']['service'] = {'type':'string','enum':list(HERMES_VIDEO_SERVICES)}
         if current_command_name == 'hermes-delegate-video':
             from workflow.domains.hermes_agent.video_operations import HERMES_VIDEO_SERVICES
             current_payload_schema['properties']['service'] = {'type':'string', 'enum':list(HERMES_VIDEO_SERVICES)}
@@ -469,9 +462,6 @@ def list_hermes_capability_catalog():
             current_payload_schema['properties']['service'] = {'type':'string','enum':list(IMAGE_SOURCE_SERVICES)}
         if current_command_name == 'hermes-delegate-audio':
             current_payload_schema['properties']['request'] = {'type':'object','validation':'generators.music.contracts.validate_music_request'}
-        if 'service' in current_field_names and (current_command_name.startswith('hermes-flux-profile-') or current_command_name == 'hermes-flux-source-status'):
-            from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
-            current_payload_schema['properties']['service'] = {'type':'string','enum':[name for name in (*FLUX_IMAGE_PROFILE_RECORDS,'flux-expression') if name != 'flux-mannequin']}
         if current_command_name in ('hermes-model-readiness','hermes-model-prepare','hermes-model-prepare-status'):
             from workflow.common.model_management_catalog import MODEL_PREPARATION_SERVICES
             current_payload_schema['properties']['service'] = {'type':'string','enum':[current_name for _,current_name in MODEL_PREPARATION_SERVICES],'note':'등록 서비스이며 실제 준비 허용 여부는 서비스 정책과 상태를 확인한다.'}
@@ -484,7 +474,7 @@ def list_hermes_capability_catalog():
                 current_priority_services.append(current_service_name)
             current_payload_schema['properties']['service'] = {'type':'string','enum':current_priority_services,'note':'등록과 폐기 정책만 반영한다. 대기 티켓과 원 서비스 일치는 별도로 검증한다.'}
         if current_command_name == 'hermes-capture-status':
-            current_payload_schema['properties']['service'] = {'type':'string','enum':['map-review','character-review'],'note':'기존 접수 조회만 지원하며 신규 캡처를 실행하지 않는다.'}
+            current_payload_schema['properties']['service'] = {'type':'string','enum':['map-review'],'note':'기존 접수 조회만 지원하며 신규 캡처를 실행하지 않는다.'}
         if current_command_name == 'hermes-service-receipt':
             from workflow.domains.hermes_agent.delegation_store import list_hermes_service_receipt_names
             current_payload_schema['properties']['service'] = {'type':'string','enum':list(list_hermes_service_receipt_names()),'note':'Kimodo 접수는 hermes-delegation-status를 사용한다.'}
@@ -557,13 +547,6 @@ HERMES_SERVICE_CONDITIONAL_LIMITATIONS = {
         {'command':'migraphx-build','note':'캐시 검사와 GPU 빌드를 접수할 수 있으며 요청 ID 기반 중복 방지가 없다. 실행 접수 후 응답이 불확실하면 재요청 전에 원 서비스의 빌드 기록과 대기열을 확인한다. Hermes는 빌드 실행을 연결하지 않는다.'},
     ],
     'character-animation': [
-        {'command':'catalog','note':'이전 생성기 설정의 모션·캐릭터와 고정 프롬프트를 읽는다. 생성기는 폐기됐으며 Hermes의 등록 스프라이트 카탈로그와 다르다.'},
-        {'command':'status','note':'작업 상태·입력·최근 로그와 결과를 파일에서 읽는다. 로컬 경로가 포함될 수 있고 기록 상태는 프로세스 생존 확인이 아니다. Hermes에서 직접 조회하지 않는다.'},
-        {'command':'logs','note':'해당 작업의 worker.log 전체를 읽는다. 비공개 경로·내용과 큰 출력이 포함될 수 있어 Hermes에서 직접 전달하지 않는다.'},
-        {'command':'history','note':'과거 이력 인덱스와 각 작업의 상태·요청·결과를 읽는다. 손상되거나 누락된 기록 하나로 전체 조회가 실패할 수 있다. Hermes는 별도 history-observe로 기록 상태만 조회한다.'},
-        {'command':'active','note':'active.json과 저장된 작업 상태를 읽는다. running은 기록상 상태이며 실제 프로세스 또는 GPU 점유 확인이 아니다.'},
-        {'command':'history-delete','note':'원 서비스에서 선택한 종료 작업의 입력 사본·중간 산출물·결과·로그와 인덱스를 삭제한다. 숨김 처리가 아니며 Hermes는 직접 실행하지 않는다.'},
-        {'command':'history-reset','note':'원 서비스에서 검증된 전체 작업 폴더와 인덱스를 삭제한다. 실행·대기 또는 상태 미확인 작업이 있으면 거부하며 Hermes는 직접 실행하지 않는다.'},
         {'command':'anchor-save','note':'원 서비스는 좌표 검수 이력을 저장하거나 apply_registered 선택 시 등록 애니메이션·등록부·프런트 잠금을 갱신한다. Hermes의 시트 앵커 편집은 별도 sheet-update 경로다.'},
         {'command':'anchor-history','note':'원 서비스는 숨긴 기록을 제외한 과거 좌표 이력을 전체 순회한다. 조회량 제한이 없고 시트 출처 정보가 포함될 수 있어 Hermes에서 직접 연결하지 않는다. 등록 에셋의 현재 앵커 조회와 별도다. 과거 이력 요약은 hermes-anchor-history-observe를 사용한다.'},
         {'command':'anchor-load','note':'원 서비스는 지정한 과거 좌표 이력의 전체 문서를 읽으며 숨김 여부를 확인하지 않는다. 문서 크기 제한과 경로 없는 응답 계약이 없어 Hermes에서 직접 연결하지 않는다.'},
@@ -586,44 +569,27 @@ HERMES_SERVICE_CONDITIONAL_LIMITATIONS = {
         {'command':'prepare','note':'원 서비스의 모델 준비는 GPU 대기열에 작업을 등록한다. 숨겨진 원본 작업까지 중복 확인하며 상태 확인 불가 시 거부한다. Hermes의 모델 준비는 별도 download-model을 선택해 파일을 내려받는다.'},
         {'command':'download-model','note':'Hermes 모델 준비가 선택하는 파일 다운로드다. 대기·실행·일시정지 음악 작업과 충돌하면 시작을 거부한다. GPU 준비나 실제 생성 검증 완료를 뜻하지 않는다.'},
     ],
-    'flux-seamless': [
-        {'command':'generate','note':'새 작업은 512×512, 참조 이미지 없음, global-periodic-v1 방식과 16스텝만 허용한다.'},
-    ],
-    'wan22-vace': [
-        {'command':'resume','note':'저장된 model_profile이 official-bf16-resident-v1이 아닌 과거 작업은 재개할 수 없다. 입력을 검토해 새 작업을 접수한다.'},
-    ],
-    'wan22-fun-control': [
-        {'command':'generate','note':'시작·종료 이미지 자체 확장, 참조 전용 모드, RGB 영상 직접 입력과 타일 VAE는 폐기됐다. 포즈 영상·참조 이미지와 일반 VAE 등 현재 입력 계약을 확인한다.'},
-        {'command':'resume','note':'폐기된 시작·종료 이미지, 참조 전용 또는 RGB 입력을 사용한 과거 작업은 재개할 수 없다. 기존 결과는 조회할 수 있다.'},
-    ],
 }
 
 
 def list_management_service_registration():
     """공용 등록을 읽되 사용 가능 여부나 실행 권한으로 간주하지 않는다."""
-    from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS, inspect_management_policy_rejection, inspect_registered_model_operation, ARCHIVED_QWEN_IMAGE_SERVICES
+    from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS, inspect_management_policy_rejection, inspect_registered_model_operation
     from workflow.common.model_management_catalog import MODEL_PREPARATION_SERVICES
     from generators.music.service_constants import AUDIO_SERVICE_NAMES, inspect_retired_audio_rejection
     from workflow.domains.character_animation.retirement_policy import inspect_animation_retirement_policy
-    from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
     from workflow.domains.hermes_agent.audio_operations import HERMES_AUDIO_SERVICES
     from workflow.domains.hermes_agent.video_operations import HERMES_VIDEO_SERVICES
     from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERVICES,SOURCE_HISTORY_AUDIO_SERVICES
-    current_image_history_services=set(FLUX_IMAGE_PROFILE_RECORDS)|set(ARCHIVED_QWEN_IMAGE_SERVICES)|{'flux-expression','floor-tile'}
+    current_image_history_services = {'minimax-h3-image'}
     current_service_records=[]
     for current_service_name,current_command_names in sorted(MANAGEMENT_SERVICE_COMMANDS.items()):
-        if current_service_name in ('momask', 'music-magenta', 'qwen-21', 'qwen-21-circular', 'qwen-2511', 'character-review', 'expression-lora', 'floor-tile', 'seamless-tile', 'expression', 'mannequin-generator', 'prop-generator', 'vegetation-generator', 'billboard-generator', 'building-generator'):
-            continue
-        if current_service_name == 'character-animation':
-            current_command_names = tuple(command for command in current_command_names if not inspect_animation_retirement_policy(command))
         current_blocked_commands=[]
         for current_command_name in current_command_names:
             current_rejection_reason=inspect_management_policy_rejection(current_service_name,current_command_name)
             if current_rejection_reason:
                 current_blocked_commands.append({'command':current_command_name,'reason':current_rejection_reason})
         current_owner_blocks=[]
-        if current_service_name in FLUX_IMAGE_PROFILE_RECORDS or current_service_name == 'flux-expression':
-            current_owner_blocks.extend({'command': command, 'reason': 'FLUX 생성기는 폐기되어 신규 생성과 재개를 지원하지 않습니다.'} for command in ('generate','resume','resume-preview','resume-reviewed') if command in current_command_names)
         for current_command_name in current_command_names:
             current_owner_reason=(inspect_animation_retirement_policy(current_command_name) if current_service_name=='character-animation' else inspect_retired_audio_rejection(current_service_name,current_command_name))
             if current_owner_reason:
@@ -636,16 +602,8 @@ def list_management_service_registration():
             current_limit_records.append({'command':'history-reset-preview','note':'원 서비스에서 삭제 없이 숨긴 이력까지 정리 대상을 확인한다. '+current_cleanup_note+' Hermes는 경로 없는 요약만 조회하며 실제 삭제는 지원하지 않는다. 상태를 다시 확인해야 한다.'})
         if (current_service_name in current_image_history_services or current_service_name in AUDIO_SERVICE_NAMES) and 'cancel' in current_command_names:
             current_limit_records.append({'command':'cancel','note':'원 서비스는 중지 요청을 기록하며 검수 대기 작업은 취소 상태로 변경한다. 요청 접수는 실제 GPU 프로세스 종료 확인이 아니다.'})
-        if current_service_name=='character-animation' and 'cancel' in current_command_names:
-            current_limit_records.append({'command':'cancel','note':'원 서비스는 대기·실행 기록에 중지 요청을 남긴다. 응답의 running은 실제 GPU 프로세스 생존이나 종료 확인이 아니다.'})
         if current_service_name in AUDIO_SERVICE_NAMES and 'active' in current_command_names:
             current_limit_records.append({'command':'active','note':'원 서비스 이력의 대기·실행 기록 중 첫 작업 ID를 반환하며 실제 GPU 프로세스 생존이나 종료를 확인하지 않는다.'})
-        if current_service_name in FLUX_IMAGE_PROFILE_RECORDS and 'model-status' in current_command_names:
-            current_limit_records.append({'command':'model-status','note':'공식 모델 파일 크기와 준비 기록을 확인한다. 전체 해시·GPU 실행과 한국어 번역 준비는 별도 확인하며 준비 표시는 생성 성공을 보장하지 않는다.'})
-        if current_service_name=='flux-expression' and 'model-status' in current_command_names:
-            current_limit_records.append({'command':'model-status','note':'모델 구성 요소의 존재를 확인한다. 전체 해시·GPU 실행과 한국어 번역 준비는 별도이며 준비 표시는 생성 성공을 보장하지 않는다.'})
-        if current_service_name in ARCHIVED_QWEN_IMAGE_SERVICES and 'model-status' in current_command_names:
-            current_limit_records.append({'command':'model-status','note':'과거 모델 파일·환경 상태를 확인할 수 있으나 신규 생성·재개·모델 준비는 게이트웨이에서 차단된다.'})
         if current_service_name in current_image_history_services and 'status' in current_command_names:
             current_limit_records.append({'command':'status','note':'원 서비스는 저장된 작업 상태와 로그 끝 최대 12,000바이트를 읽는다. 실제 GPU 프로세스의 생존이나 종료는 확인하지 않는다.'})
         if current_service_name in current_image_history_services and 'active' in current_command_names:
@@ -674,17 +632,8 @@ def list_management_service_registration():
                 if any(current_block_record['command']==current_unlinked_command for current_block_record in current_owner_blocks):
                     current_unlinked_note+=' 원 서비스에서도 차단됩니다.'
                 current_limit_records.append({'command':current_unlinked_command,'note':current_unlinked_note})
-        if current_service_name in ('billboard-generator','building-generator'):
-            current_limit_records.append({'command':'history-observe','note':'통합 빌보드 작업 경로는 빌보드 서비스로 확인하며 건물 호환 요청인지 구분하지 못한다. 과거 건물 전용 경로는 건물 서비스로 확인한다. 경로가 다른 예약은 직접 확인한다.'})
         if current_priority_reason:
             current_limit_records.append({'command':'prioritize','note':'Hermes는 폐기된 작업을 우선 실행하지 않습니다. '+current_priority_reason})
-        if current_service_name in FLUX_IMAGE_PROFILE_RECORDS and current_service_name not in ('flux-seamless','flux-mannequin') and 'generate' in current_command_names:
-            current_minimum_references=FLUX_IMAGE_PROFILE_RECORDS[current_service_name][4]
-            current_reference_note='첫 참조 이미지가 필요하며 최대 2장' if current_minimum_references else '참조 이미지는 최대 2장'
-            current_step_note='이고 1~50스텝을 허용한다.' if current_service_name=='flux-character' else '이고 16스텝만 허용한다.'
-            current_limit_records.append({'command':'generate','note':current_reference_note+current_step_note})
-        if current_service_name=='flux-expression' and 'generate' in current_command_names:
-            current_limit_records.append({'command':'generate','note':'등록된 표정과 얼굴 참조 이미지 1장이 필요하며 16스텝만 허용한다.'})
         if current_service_name == 'minimax-h3-ref2va':
             current_limit_records.append({'command':'generate','note':'832×480, 124프레임, 24fps MP4와 편집 지시가 필요하다. 원본 오디오는 참조하지 않는다.'})
         current_hermes_links=[]
@@ -693,12 +642,6 @@ def list_management_service_registration():
             current_hermes_links.extend(['hermes-audio-resume-preview','hermes-audio-resume-submit','hermes-audio-resume-receipt'])
         elif current_service_name in HERMES_VIDEO_SERVICES:
             current_hermes_links=['hermes-video-proposal','hermes-delegate-video','hermes-video-source-status','hermes-video-status','hermes-video-history','hermes-video-cancel']
-        elif current_service_name in ('wan21-t2v','wan21-i2v'):
-            current_hermes_links=['hermes-video-source-status']
-        elif current_service_name in FLUX_IMAGE_PROFILE_RECORDS or current_service_name=='flux-expression':
-            current_hermes_links=['hermes-flux-source-status','hermes-flux-profile-status','hermes-flux-profile-history','hermes-flux-profile-cancel','hermes-service-receipt']
-            if current_service_name not in ('flux-image','flux-mannequin'):current_hermes_links.append('hermes-flux-proposal')
-            if current_service_name=='flux-expression':current_hermes_links.append('hermes-expression-catalog')
         elif current_service_name=='kimodo':
             current_hermes_links=['hermes-kimodo-keyframe-source-review','hermes-kimodo-keyframe-save','hermes-kimodo-keyframe-receipt','hermes-video-source-status','hermes-kimodo-source-frame','hermes-kimodo-resume-proposal','hermes-kimodo-resume-preview','hermes-kimodo-resume-submit','hermes-kimodo-resume-receipt','hermes-kimodo-proposal','hermes-kimodo-build-status','hermes-delegate-kimodo','hermes-delegation-status','hermes-delegation-job-status','hermes-delegation-history','hermes-delegation-cancel','hermes-kimodo-keyframes','hermes-kimodo-keyframe-preview','hermes-kimodo-keyframe-validate']
         elif current_service_name=='hermes-agent':
@@ -711,21 +654,20 @@ def list_management_service_registration():
         elif current_service_name=='map-assets':
             current_hermes_links=['hermes-content-database-status','hermes-map-database-receipt','hermes-building-catalog','hermes-building-preview','hermes-building-save','hermes-building-receipt','hermes-billboard-catalog','hermes-billboard-load','hermes-billboard-preview','hermes-billboard-save','hermes-effect-catalog','hermes-effect-detail','hermes-effect-preview','hermes-effect-save','hermes-effect-register-preview','hermes-effect-register','hermes-waypoint-preview','hermes-waypoint-replace','hermes-field-load','hermes-field-region','hermes-field-preview','hermes-field-save','hermes-city-source','hermes-city-load','hermes-city-preview','hermes-city-save']
         elif current_service_name=='character-animation':
-            current_hermes_links=['hermes-anchor-history-observe','hermes-character-source-status','hermes-sprite-pending-status','hermes-sprite-catalog','hermes-sprite-detail','hermes-sprite-preview','hermes-sprite-save','hermes-sprite-playback','hermes-sprite-clip-playback']
+            current_hermes_links=['hermes-anchor-history-observe','hermes-sprite-pending-status','hermes-sprite-catalog','hermes-sprite-detail','hermes-sprite-preview','hermes-sprite-save','hermes-sprite-playback','hermes-sprite-clip-playback']
         elif current_service_name=='model-downloads':
             current_hermes_links=['hermes-model-inventory','hermes-model-download-status']
-        if current_service_name in ('dwpose','wan22-animate2','wan22-vace','wan22-fun-control'):
+        if current_service_name in ('dwpose',):
             current_hermes_links.extend(['hermes-video-resume-proposal','hermes-video-resume-preview','hermes-video-resume-submit','hermes-video-resume-receipt'])
-        if current_service_name in FLUX_IMAGE_PROFILE_RECORDS and current_service_name != 'flux-mannequin':
-            current_hermes_links.append('hermes-flux-resume-receipt')
         from workflow.domains.hermes_agent.delegation_store import list_hermes_service_receipt_names
         if current_service_name in list_hermes_service_receipt_names() and 'hermes-service-receipt' not in current_hermes_links:
             current_hermes_links.append('hermes-service-receipt')
         if 'prioritize' in current_command_names and not current_priority_reason and not any(item['command']=='prioritize' for item in current_blocked_commands):
             current_hermes_links.extend(['hermes-priority-preview','hermes-priority-submit','hermes-priority-receipt'])
         from workflow.domains.hermes_agent.image_source_operations import IMAGE_SOURCE_SERVICES
-        if current_service_name in IMAGE_SOURCE_SERVICES:current_hermes_links.append('hermes-image-source-status')
-        if current_service_name in (*SOURCE_HISTORY_AUDIO_SERVICES,*HERMES_VIDEO_SERVICES,*FLUX_IMAGE_PROFILE_RECORDS,'flux-expression','kimodo','prompt-translation','qwen-21','qwen-21-circular','mannequin-generator','prop-generator','vegetation-generator','expression','seamless-tile','floor-tile','billboard-generator','building-generator'):
+        if current_service_name in IMAGE_SOURCE_SERVICES:
+            current_hermes_links.extend(['hermes-image-source-status', 'hermes-image-proposal'])
+        if current_service_name in (*SOURCE_HISTORY_AUDIO_SERVICES, *HERMES_VIDEO_SERVICES, 'kimodo', 'prompt-translation'):
             current_hermes_links.extend(['hermes-generator-reservation-inspect','hermes-generator-reservation-recover','hermes-generator-reservation-receipt'])
         if 'history-reset-preview' in current_command_names and not any(current_block_record['command']=='history-reset-preview' for current_block_record in (*current_blocked_commands,*current_owner_blocks)):
             current_hermes_links.append('hermes-cleanup-preview')
@@ -733,8 +675,6 @@ def list_management_service_registration():
             current_hermes_links.append('hermes-generator-source-history')
         if current_service_name in SOURCE_HISTORY_AUDIO_SERVICES and current_service_name not in HERMES_AUDIO_SERVICES:
             current_hermes_links.append('hermes-audio-source-history')
-        if current_service_name=='flux-image':
-            current_hermes_links.extend(['hermes-flux-delegation-status','hermes-flux-delegation-history','hermes-flux-delegation-cancel','hermes-flux-proposal'])
         if current_service_name=='map-assets':
             current_hermes_links.extend(['hermes-world-map','hermes-billboard-proposal','hermes-billboard-receipt','hermes-building-proposal','hermes-effect-proposal','hermes-effect-receipt','hermes-effect-register-receipt','hermes-waypoint-receipt','hermes-field-proposal','hermes-field-receipt','hermes-field-history','hermes-city-proposal','hermes-city-receipt','hermes-city-history'])
         if current_service_name=='character-animation':
@@ -743,7 +683,7 @@ def list_management_service_registration():
             current_hermes_links.extend(['hermes-writer-apply-status','hermes-writer-apply-history'])
         if current_service_name=='prompt-translation':
             current_hermes_links.append('hermes-translation-proposal')
-        if current_service_name in ('map-review','character-review'):
+        if current_service_name in ('map-review',):
             current_hermes_links.extend(['hermes-capture-status','hermes-capture-proposal'])
         if current_service_name in {current_model_name for _,current_model_name in MODEL_PREPARATION_SERVICES}:
             current_hermes_links.extend(['hermes-model-readiness','hermes-model-prepare-status','hermes-model-prepare-history'])

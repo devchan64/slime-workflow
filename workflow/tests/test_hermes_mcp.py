@@ -187,7 +187,7 @@ class HermesMcpTests(unittest.TestCase):
         self.assertTrue(hermes_module_value.replace_hermes_waypoint.test_annotations['destructive_hint'])
 
     def test_local_locking_queries_are_not_advertised_as_read_only(self):
-        current_tool_names=('read_hermes_coding_task','list_hermes_coding_tasks','read_hermes_task_diff','read_hermes_session','read_hermes_session_view','list_hermes_sessions','read_hermes_video_proposal','read_hermes_audio_proposal','read_hermes_translation_proposal','read_hermes_sprite_proposal','read_hermes_effect_proposal','read_hermes_billboard_proposal','read_hermes_field_map_proposal','list_hermes_delegation_receipts','read_hermes_delegation_status','read_hermes_kimodo_proposal','read_hermes_flux_proposal','list_hermes_flux_delegations','read_hermes_management_status')
+        current_tool_names=('read_hermes_coding_task','list_hermes_coding_tasks','read_hermes_task_diff','read_hermes_session','read_hermes_session_view','list_hermes_sessions','read_hermes_video_proposal','read_hermes_audio_proposal','read_hermes_translation_proposal','read_hermes_sprite_proposal','read_hermes_effect_proposal','read_hermes_billboard_proposal','read_hermes_field_map_proposal','list_hermes_delegation_receipts','read_hermes_delegation_status','read_hermes_kimodo_proposal','read_hermes_management_status')
         for current_tool_name in current_tool_names:
             with self.subTest(tool=current_tool_name):
                 self.assertFalse(getattr(hermes_module_value,current_tool_name).test_annotations['read_only_hint'])
@@ -206,11 +206,9 @@ class HermesMcpTests(unittest.TestCase):
         current_cases=(
             ('cancel_hermes_video',('request_123','dwpose','job-1')),
             ('cancel_hermes_audio',('request_123','music-heartmula','job-1')),
-            ('cancel_hermes_flux_profile',('request_123','flux-image','job-1')),
             ('cancel_hermes_translation',('request_123','job-1')),
             ('cancel_hermes_writer',('request_123','job-1')),
             ('cancel_hermes_kimodo_delegation',('request_123','job-1')),
-            ('cancel_hermes_flux_delegation',('request_123','job-1')),
         )
         for current_tool_name,current_tool_arguments in current_cases:
             with self.subTest(tool=current_tool_name),patch.object(hermes_module_value,'run_hermes_mcp_command',side_effect=OSError('response lost')) as current_gateway_mock:
@@ -230,7 +228,7 @@ class HermesMcpTests(unittest.TestCase):
             self.assertEqual(hermes_module_value.execute_hermes_cancellation_command('hermes-video-cancel',current_request_value),current_gateway_mock.return_value)
 
     def test_cancellation_tools_do_not_promise_repeatable_success(self):
-        for current_tool_name in ('cancel_hermes_video','cancel_hermes_audio','cancel_hermes_flux_profile','cancel_hermes_translation','cancel_hermes_flux_delegation','cancel_hermes_kimodo_delegation'):
+        for current_tool_name in ('cancel_hermes_video','cancel_hermes_audio','cancel_hermes_translation','cancel_hermes_kimodo_delegation'):
             with self.subTest(tool=current_tool_name):
                 self.assertFalse(getattr(hermes_module_value,current_tool_name).test_annotations['idempotent_hint'])
                 self.assertTrue(getattr(hermes_module_value,current_tool_name).test_annotations['destructive_hint'])
@@ -276,23 +274,18 @@ class HermesMcpTests(unittest.TestCase):
             with self.subTest(gpu=gpu), self.assertRaises(ValueError):
                 self.read_test_queue({'jobs':[],'gpu_status':gpu})
 
-    def test_flux_source_status_mcp_validates_gateway_response(self):
-        current_job_identifier='2026-11-18_00-00-00-12345678'
-        current_response_value={'service':'flux-building','job_id':current_job_identifier,'job':{'status':'completed','image':'/flux-building-generator/jobs/'+current_job_identifier+'/result.png','result_status':'available'}}
-        with patch.object(hermes_module_value,'run_hermes_mcp_command',return_value=current_response_value) as current_gateway_mock:
-            self.assertEqual(hermes_module_value.read_hermes_flux_source_status('flux-building',current_job_identifier),current_response_value)
-            current_gateway_mock.assert_called_once_with('hermes-flux-source-status',{'service':'flux-building','job_id':current_job_identifier})
-            current_gateway_mock.return_value={**current_response_value,'job':{**current_response_value['job'],'image':'/private/secret'}}
-            with self.assertRaises(ValueError):hermes_module_value.read_hermes_flux_source_status('flux-building',current_job_identifier)
+    def test_retired_generator_tools_are_not_exported(self):
+        self.assertFalse(any('_flux_' in name for name in vars(hermes_module_value)))
+        self.assertFalse(hasattr(hermes_module_value, 'read_hermes_character_source_status'))
 
     def test_image_source_status_mcp_validates_gateway_response(self):
         current_job_identifier='2026-11-18_00-00-00-12345678'
-        current_response_value={'service':'building-generator','job_id':current_job_identifier,'job':{'source_service':'billboard-generator','status':'completed','image':'/billboard-generator/jobs/'+current_job_identifier+'/result.png','result_status':'available'}}
+        current_response_value={'service':'minimax-h3-image','job_id':current_job_identifier,'job':{'source_service':'minimax-h3-image','status':'completed','image':'/minimax-h3-image/jobs/'+current_job_identifier+'/result.png','result_status':'available'}}
         with patch.object(hermes_module_value,'run_hermes_mcp_command',return_value=current_response_value) as current_gateway_mock:
-            self.assertEqual(hermes_module_value.read_hermes_image_source_status('building-generator',current_job_identifier),current_response_value)
-            current_gateway_mock.assert_called_once_with('hermes-image-source-status',{'service':'building-generator','job_id':current_job_identifier})
+            self.assertEqual(hermes_module_value.read_hermes_image_source_status('minimax-h3-image',current_job_identifier),current_response_value)
+            current_gateway_mock.assert_called_once_with('hermes-image-source-status',{'service':'minimax-h3-image','job_id':current_job_identifier})
             current_gateway_mock.return_value={**current_response_value,'job':{**current_response_value['job'],'image':'/private/secret'}}
-            with self.assertRaises(ValueError):hermes_module_value.read_hermes_image_source_status('building-generator',current_job_identifier)
+            with self.assertRaises(ValueError):hermes_module_value.read_hermes_image_source_status('minimax-h3-image',current_job_identifier)
 
     def test_audio_source_status_mcp_forwards_service_and_job(self):
         current_job_identifier='2026-11-18_00-00-00-12345678'
@@ -373,8 +366,8 @@ class HermesMcpTests(unittest.TestCase):
 
     def test_generator_source_history_uses_shared_gateway(self):
         with patch.object(hermes_module_value,'call_hermes_management_gateway',return_value={'records':[]}) as current_gateway_mock:
-            hermes_module_value.list_hermes_generator_source_history('wan22-vace',10,10,'a'*64)
-        current_gateway_mock.assert_called_once_with('hermes-generator-source-history',{'service':'wan22-vace','offset':10,'limit':10,'snapshot':'a'*64})
+            hermes_module_value.list_hermes_generator_source_history('minimax-h3-i2v',10,10,'a'*64)
+        current_gateway_mock.assert_called_once_with('hermes-generator-source-history',{'service':'minimax-h3-i2v','offset':10,'limit':10,'snapshot':'a'*64})
 
     def test_audio_source_history_uses_shared_gateway(self):
         with patch.object(hermes_module_value,'call_hermes_management_gateway',return_value={'records':[]}) as current_gateway_mock:
@@ -386,18 +379,17 @@ class HermesMcpTests(unittest.TestCase):
             self.assertEqual(hermes_module_value.read_hermes_kimodo_build_status()['status'],'checking')
         current_gateway_mock.assert_called_once_with('hermes-kimodo-build-status',{})
 
-    def test_flux_proposal_uses_shared_gateway(self):
+    def test_image_proposal_uses_shared_gateway(self):
         with patch.object(hermes_module_value, 'call_hermes_management_gateway', return_value={'proposal':{}}) as current_gateway_mock:
-            hermes_module_value.read_hermes_flux_proposal('job-1')
-        current_gateway_mock.assert_called_once_with('hermes-flux-proposal', {'id':'job-1'})
+            hermes_module_value.read_hermes_image_proposal('job-1')
+        current_gateway_mock.assert_called_once_with('hermes-image-proposal', {'id':'job-1'})
 
-    def test_flux_delegation_uses_matching_gateway_commands(self):
-        with patch.object(hermes_module_value, 'call_hermes_management_gateway', return_value={}) as current_gateway_mock:
-            hermes_module_value.read_hermes_flux_delegation('request_123')
-            current_gateway_mock.assert_called_with('hermes-flux-delegation-status', {'request_id':'request_123'})
-            current_gateway_mock.return_value={'job_id':'job-1','cancel_requested':True}
-            hermes_module_value.cancel_hermes_flux_delegation('request_123', 'job-1')
-            current_gateway_mock.assert_called_with('hermes-flux-delegation-cancel', {'request_id':'request_123', 'job_id':'job-1'})
+    def test_retired_history_is_rejected_before_network_access(self):
+        with patch.object(hermes_module_value, 'call_hermes_management_gateway') as gateway:
+            for service in ('flux-character', 'building-generator', 'wan22-vace', 'music-magenta'):
+                with self.subTest(service=service), self.assertRaisesRegex(ValueError, '폐기'):
+                    hermes_module_value.list_hermes_generator_source_history(service)
+            gateway.assert_not_called()
 
     def test_source_history_mcp_forwards_id_search(self):
         with patch.object(hermes_module_value,'run_hermes_mcp_command',return_value={}) as current_gateway_mock:
@@ -413,11 +405,11 @@ class HermesMcpTests(unittest.TestCase):
         with patch.object(hermes_module_value, 'call_hermes_management_gateway', return_value={}) as current_gateway_mock:
             hermes_module_value.list_hermes_model_preparation_receipts()
             current_gateway_mock.assert_called_with('hermes-model-prepare-history', {})
-            current_gateway_mock.return_value = {'request_id':'request_123','service':'flux-image','state':'accepted'}
-            hermes_module_value.prepare_hermes_managed_model('request_123', 'flux-image')
-            current_gateway_mock.assert_called_with('hermes-model-prepare', {'request_id':'request_123', 'service':'flux-image'})
-            hermes_module_value.read_hermes_model_preparation_receipt('request_123', 'flux-image')
-            current_gateway_mock.assert_called_with('hermes-model-prepare-status', {'request_id':'request_123', 'service':'flux-image'})
+            current_gateway_mock.return_value = {'request_id':'request_123','service':'kimodo','state':'accepted'}
+            hermes_module_value.prepare_hermes_managed_model('request_123', 'kimodo')
+            current_gateway_mock.assert_called_with('hermes-model-prepare', {'request_id':'request_123', 'service':'kimodo'})
+            hermes_module_value.read_hermes_model_preparation_receipt('request_123', 'kimodo')
+            current_gateway_mock.assert_called_with('hermes-model-prepare-status', {'request_id':'request_123', 'service':'kimodo'})
 
     def test_model_preparation_mcp_validates_response_identity_and_block_reason(self):
         current_valid_record = {'request_id':'request_123', 'service':'hermes-model', 'state':'blocked', 'reason':'model_in_use'}
@@ -511,15 +503,11 @@ class HermesMcpTests(unittest.TestCase):
             hermes_module_value.cancel_hermes_audio('audio_request_123','sfx-dasheng-audiogen','job-1')
             current_gateway_mock.assert_called_with('hermes-audio-cancel',{'request_id':'audio_request_123','service':'sfx-dasheng-audiogen','job_id':'job-1'})
 
-    def test_flux_profile_mcp_uses_matching_service(self):
-        with patch.object(hermes_module_value,'call_hermes_management_gateway',return_value={}) as current_gateway_mock:
-            hermes_module_value.read_hermes_flux_profile_status('profile_request_123','flux-building')
-            current_gateway_mock.assert_called_with('hermes-flux-profile-status',{'request_id':'profile_request_123','service':'flux-building'})
-            hermes_module_value.list_hermes_flux_profile_receipts('flux-building')
-            current_gateway_mock.assert_called_with('hermes-flux-profile-history',{'service':'flux-building'})
-            current_gateway_mock.return_value={'job_id':'job-1','cancel_requested':True}
-            hermes_module_value.cancel_hermes_flux_profile('profile_request_123','flux-building','job-1')
-            current_gateway_mock.assert_called_with('hermes-flux-profile-cancel',{'request_id':'profile_request_123','service':'flux-building','job_id':'job-1'})
+    def test_retired_model_is_rejected_before_network_access(self):
+        with patch.object(hermes_module_value, 'call_hermes_management_gateway') as gateway:
+            with self.assertRaisesRegex(ValueError, '폐기'):
+                hermes_module_value.prepare_hermes_managed_model('request_123', 'flux-image')
+            gateway.assert_not_called()
 
     def test_writer_apply_mcp_uses_matching_gateway(self):
         with patch.object(hermes_module_value,'call_hermes_management_gateway',return_value={}) as current_gateway_mock:
@@ -614,8 +602,8 @@ class HermesMcpTests(unittest.TestCase):
 
     def test_model_readiness_uses_shared_gateway(self):
         with patch.object(hermes_module_value,'call_hermes_management_gateway',return_value={'status':'available'}) as current_gateway_mock:
-            self.assertEqual(hermes_module_value.read_hermes_model_readiness('flux-image')['status'],'available')
-        current_gateway_mock.assert_called_once_with('hermes-model-readiness',{'service':'flux-image'})
+            self.assertEqual(hermes_module_value.read_hermes_model_readiness('kimodo')['status'],'available')
+        current_gateway_mock.assert_called_once_with('hermes-model-readiness',{'service':'kimodo'})
 
     def test_model_inventory_uses_shared_gateway(self):
         with patch.object(hermes_module_value, 'call_hermes_management_gateway', return_value={'status':'available', 'models':[]}) as current_gateway_mock:

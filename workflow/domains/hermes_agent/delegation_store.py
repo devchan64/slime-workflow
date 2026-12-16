@@ -52,8 +52,7 @@ def list_hermes_service_receipt_names():
     """서비스별 접수 직접 조회가 지원하는 원 서비스만 반환한다."""
     from workflow.domains.hermes_agent.audio_operations import HERMES_AUDIO_SERVICES
     from workflow.domains.hermes_agent.video_operations import HERMES_VIDEO_SERVICES
-    from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
-    return (*HERMES_AUDIO_SERVICES, *HERMES_VIDEO_SERVICES, *FLUX_IMAGE_PROFILE_RECORDS, 'flux-expression', 'minimax-h3-image', 'prompt-translation', 'writer-agent')
+    return (*HERMES_AUDIO_SERVICES, *HERMES_VIDEO_SERVICES, 'minimax-h3-image', 'prompt-translation', 'writer-agent')
 
 
 def validate_service_job_identifier(current_service_name, current_job_identifier):

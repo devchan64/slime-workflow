@@ -62,6 +62,8 @@ def send_gateway_command(service, command, payload, writer_token=None):
 
 def run_hermes_mcp_command(hermes_command_name, hermes_payload_record):
     try:
+        from workflow.common.management_gateway import reject_retired_hermes_target
+        reject_retired_hermes_target(hermes_command_name, hermes_payload_record)
         return call_hermes_management_gateway(hermes_command_name, hermes_payload_record)
     except (OSError, ValueError) as hermes_gateway_error:
         raise ToolError('Hermes 관리 명령 실패: ' + str(hermes_gateway_error)) from hermes_gateway_error
@@ -191,18 +193,14 @@ def read_hermes_video_proposal(job_identifier_value: str) -> dict:
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 def delegate_hermes_video(request_identifier_value: str, video_service_name: str, request_record_value: dict) -> dict:
-    """사용자가 요청한 DWPose 또는 Wan 작업을 기존 입력 검증과 GPU 대기열로 접수한다."""
+    """사용자가 요청한 DWPose 또는 MiniMax H3 영상 작업을 기존 입력 검증과 GPU 대기열로 접수한다."""
     return run_hermes_mcp_command('hermes-delegate-video',{'request_id':request_identifier_value,'service':video_service_name,'request':request_record_value})
 
 
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
-def read_hermes_character_source_status(job_identifier_value: str) -> dict:
-    """폐기된 캐릭터 작업의 기록과 마지막 완료 프레임 파일을 확인한다."""
-    from workflow.domains.hermes_agent.character_source_operations import validate_character_source_response
-    current_response_value=run_hermes_mcp_command('hermes-character-source-status',{'job_id':job_identifier_value})
-    try:validate_character_source_response(job_identifier_value,current_response_value)
-    except (ValueError,TypeError,KeyError):raise ToolError('캐릭터 원본 상태 응답을 확인할 수 없습니다.') from None
-    return current_response_value
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def read_hermes_image_proposal(job_identifier_value: str) -> dict:
+    """완료된 Hermes 작업의 이미지 제안을 검증해 읽는다. 생성은 실행하지 않는다."""
+    return run_hermes_mcp_command('hermes-image-proposal', {'id': job_identifier_value})
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
@@ -239,16 +237,6 @@ def read_hermes_openai_image(session_identifier_value: str, job_identifier_value
         return [ImageContent(type='image', data=base64.b64encode(data).decode('ascii'), mimeType='image/png')]
     except (OSError, ValueError, TypeError, KeyError) as error:
         raise ToolError('OpenAI 이미지 결과를 읽을 수 없습니다: ' + str(error)) from None
-
-
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
-def read_hermes_flux_source_status(flux_service_name: str, job_identifier_value: str) -> dict:
-    """FLUX 원본 기록과 조회 시점의 이미지 파일 존재를 복구 없이 확인한다."""
-    from workflow.domains.hermes_agent.flux_profile_operations import validate_hermes_flux_source_response
-    current_response_value=run_hermes_mcp_command('hermes-flux-source-status',{'service':flux_service_name,'job_id':job_identifier_value})
-    try:validate_hermes_flux_source_response(flux_service_name,job_identifier_value,current_response_value)
-    except (ValueError,TypeError,KeyError):raise ToolError('FLUX 원본 상태 응답을 확인할 수 없습니다.') from None
-    return current_response_value
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
@@ -299,7 +287,7 @@ def read_hermes_video_resume_proposal(job_identifier_value: str) -> dict:
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 def preview_hermes_video_resume(service_name: str, job_identifier_value: str) -> dict:
-    """DWPose·Animate2·VACE·Wan Fun 작업의 재개 입력을 검토한다. 중단 실행 기록을 복구할 수 있으며 GPU 작업은 실행하지 않는다."""
+    """DWPose 작업의 재개 입력을 검토한다. 중단 실행 기록을 복구할 수 있으며 GPU 작업은 실행하지 않는다."""
     return run_hermes_mcp_command('hermes-video-resume-preview',{'service':service_name,'job_id':job_identifier_value})
 
 
@@ -313,12 +301,6 @@ def submit_hermes_video_resume(request_identifier_value: str, service_name: str,
 def read_hermes_video_resume_receipt(request_identifier_value: str) -> dict:
     """영상 재개 접수 기록을 조회한다. 실제 실행·완료는 원 서비스에서 확인한다."""
     return run_hermes_mcp_command('hermes-video-resume-receipt',{'request_id':request_identifier_value})
-
-
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
-def read_hermes_flux_resume_receipt(request_identifier_value: str) -> dict:
-    """FLUX 재개 접수 기록만 조회한다. 실제 실행·완료는 원 서비스에서 확인한다."""
-    return run_hermes_mcp_command('hermes-flux-resume-receipt',{'request_id':request_identifier_value})
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
@@ -475,24 +457,6 @@ def list_hermes_generator_source_history(generator_service_name: str, offset_val
 def cancel_hermes_audio(request_identifier_value: str, audio_service_name: str, job_identifier_value: str) -> dict:
     """사용자가 확인한 오디오 작업에 중지를 요청한다. 요청 접수 후 실제 종료 여부는 별도로 확인한다."""
     return execute_hermes_cancellation_command('hermes-audio-cancel',{'request_id':request_identifier_value,'service':audio_service_name,'job_id':job_identifier_value})
-
-
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
-def read_hermes_flux_profile_status(request_identifier_value: str, profile_service_name: str) -> dict:
-    """접수된 프로필 작업 상태를 조회한다. 결과 경로는 형식만 확인하며 파일 존재나 재생 가능성은 확인하지 않는다. 기존 서비스의 복구가 따를 수 있다."""
-    return run_hermes_mcp_command('hermes-flux-profile-status',{'request_id':request_identifier_value,'service':profile_service_name})
-
-
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
-def list_hermes_flux_profile_receipts(profile_service_name: str) -> dict:
-    """해당 FLUX 프로필의 Hermes 접수 이력을 조회한다."""
-    return run_hermes_mcp_command('hermes-flux-profile-history',{'service':profile_service_name})
-
-
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=False))
-def cancel_hermes_flux_profile(request_identifier_value: str, profile_service_name: str, job_identifier_value: str) -> dict:
-    """사용자가 확인한 FLUX 프로필 작업에 중지를 요청한다. 요청 접수 후 실제 종료 여부는 별도로 확인한다."""
-    return execute_hermes_cancellation_command('hermes-flux-profile-cancel',{'request_id':request_identifier_value,'service':profile_service_name,'job_id':job_identifier_value})
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=False))
@@ -1119,30 +1083,6 @@ def read_hermes_kimodo_proposal(job_identifier_value: str) -> dict:
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
-def read_hermes_flux_proposal(job_identifier_value: str) -> dict:
-    """완료된 Hermes 답변의 검증된 FLUX 제안을 읽는다. 생성하지 않는다."""
-    return run_hermes_mcp_command('hermes-flux-proposal', {'id':job_identifier_value})
-
-
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
-def list_hermes_flux_delegations() -> dict:
-    """FLUX 위임 접수 이력을 조회한다. 입력과 해시는 반환하지 않는다."""
-    return run_hermes_mcp_command('hermes-flux-delegation-history', {})
-
-
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
-def read_hermes_flux_delegation(request_identifier_value: str) -> dict:
-    """FLUX 위임 접수와 기존 서비스 작업 상태를 조회한다. 결과 경로는 형식만 확인하며 파일 존재나 재생 가능성은 확인하지 않는다. 상태 조회가 복구를 수행할 수 있다."""
-    return run_hermes_mcp_command('hermes-flux-delegation-status', {'request_id':request_identifier_value})
-
-
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=False))
-def cancel_hermes_flux_delegation(request_identifier_value: str, confirmed_job_identifier: str) -> dict:
-    """FLUX 위임 기록과 확인한 작업 ID가 일치할 때 중지 요청한다. 실제 종료는 별도로 확인한다."""
-    return execute_hermes_cancellation_command('hermes-flux-delegation-cancel', {'request_id':request_identifier_value, 'job_id':confirmed_job_identifier})
-
-
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 def delegate_hermes_kimodo_generation(request_identifier_value: str, generation_request_record: dict) -> dict:
     """요청된 Kimodo 생성을 공용 대기열에 접수한다. 같은 ID는 동일 입력에만 재사용하며 unknown은 자동 재접수하지 않는다. 완료는 Kimodo에서 확인한다."""
     return run_hermes_mcp_command('hermes-delegate-kimodo', {'request_id': request_identifier_value, 'request': generation_request_record})
@@ -1217,7 +1157,7 @@ def cancel_hermes_coding_task(job_identifier_value: str) -> dict:
     return current_cancel_response
 
 
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 def read_hermes_story_scene(scene_id: str) -> dict:
     """현행 장면의 소속 사건·순서·원고 구간·판본과 원문을 조회한다."""
     return run_hermes_mcp_command('hermes-story-scene', {'scene_id': scene_id})
@@ -1243,13 +1183,13 @@ def propose_hermes_scene_membership(scene_id: str, revision: str, source_hash: s
         'scene_id': scene_id, 'revision': revision, 'source_hash': source_hash, 'event_id': event_id})
 
 
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 def read_design_document_references(target: str, offset: int = 0) -> dict:
     """현행 설계 문서 상대 경로나 SYS 규칙 ID의 참조 방향·원문 줄·판본을 조회한다."""
     return run_hermes_mcp_command('hermes-design-references', {'target':target,'offset':offset})
 
 
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 def list_hermes_document_relations(offset: int = 0) -> dict:
     """문서의 관계 제안과 검토 이력을 조회한다."""
     return run_hermes_mcp_command('hermes-relation-list', {'offset': offset})

@@ -3,8 +3,6 @@
 MODEL_PREPARATION_SERVICES = (
     ('AnimationGPT · 모델 파일', 'animationgpt'),
     ('Qwen3.8 27B IQ4_XS · Hermes·작가 AI', 'hermes-model'),
-    ('Qwen Image 2.1', 'prop-generator'),
-    ('Qwen 2.1 표정 LoRA', 'expression-lora'),
     ('LightX2V · 추론 런타임 (lightx2v.infer)', 'lightx2v-runtime'),
     ('LightX2V · Qwen-Image-Layered 실행 설정', 'lightx2v-qwen-layered'),
     ('Qwen-Image-Layered · RGBA 레이어 분리', 'qwen-image-layered'),
