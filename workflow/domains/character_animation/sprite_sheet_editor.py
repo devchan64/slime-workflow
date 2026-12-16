@@ -173,7 +173,7 @@ def optimize_sprite_sheet(sheet, frames, columns, options):
         old_anchor = frame['anchor']
         frame['anchor'] = {'x':padding+(old_anchor['x']-left)*out_width/width,'y':padding+(old_anchor['y']-top)*out_height/height}
         frame['rect'] = {'x':x,'y':y,'width':cell_width,'height':cell_height}
-    return output, frames
+    return output, frames, {'left':left,'top':top,'padding':padding,'scaleX':out_width/width,'scaleY':out_height/height}
 
 
 def execute_sprite_sheet_export(command_payload_value):
@@ -258,9 +258,10 @@ def execute_sprite_sheet_export(command_payload_value):
             current_output_image.paste(current_source_image.crop((current_clip_left,current_clip_top,current_clip_right,current_clip_bottom)),(current_frame_record['rect']['x']+current_offset_x+current_clip_left-current_source_rect['x'],current_frame_record['rect']['y']+current_offset_y+current_clip_top-current_source_rect['y']))
         else:
             current_frame_record.pop('offset',None)
+    current_transform = None
     current_optimization = command_payload_value.get('optimize')
     if current_optimization is not None:
-        current_output_image, current_output_frames = optimize_sprite_sheet(current_output_image, current_output_frames, current_column_count, current_optimization)
+        current_output_image, current_output_frames, current_transform = optimize_sprite_sheet(current_output_image, current_output_frames, current_column_count, current_optimization)
     current_output_stream = BytesIO()
     current_output_image.save(current_output_stream,format='PNG')
     current_output_bytes = current_output_stream.getvalue()
@@ -268,6 +269,7 @@ def execute_sprite_sheet_export(command_payload_value):
     current_job_directory = SPRITE_SHEET_JOB_ROOT / current_identifier[:19] / current_identifier
     current_job_directory.mkdir(parents=True,exist_ok=False)
     current_coordinate_map = {'schemaVersion':1,'fps':current_playback_fps,'image':'sprite-sheet.png','sheet':{'width':current_output_image.width,'height':current_output_image.height},'sourceSha256':sha256(current_image_bytes).hexdigest(),'sha256':sha256(current_output_bytes).hexdigest(),'frames':current_output_frames}
+    if current_transform is not None: current_coordinate_map['optimization'] = current_transform
     (current_job_directory/'source.png').write_bytes(current_image_bytes)
     (current_job_directory/'sprite-sheet.png').write_bytes(current_output_bytes)
     write_record_atomically(current_job_directory/'coordinates.json',current_coordinate_map)
@@ -338,8 +340,28 @@ def validate_body_reference(reference, frames):
         raise ValueError('머리 기준은 배치 앵커보다 위의 프레임 내부여야 합니다.')
 
 
-def update_body_reference(metadata, request, frames, previous_frames, exported_frames):
+def update_body_reference(metadata, request, frames, previous_frames, exported_frames, optimization=None):
     """화면의 1부터 시작하는 프레임 번호를 영구 프레임 ID에 연결한다."""
+    if optimization is not None and 'bodyReference' in request:
+        value = request['bodyReference']
+        if (not isinstance(value, dict) or set(value) != {'frame', 'headY'}
+                or type(value['frame']) is not int or not 1 <= value['frame'] <= len(frames)
+                or type(value['headY']) not in (int, float) or not math.isfinite(value['headY'])):
+            raise ValueError('머리 기준 프레임 또는 Y가 올바르지 않습니다.')
+        reference = {'frameId':frames[value['frame']-1]['frameId'], 'headY':optimization['padding']+(value['headY']-optimization['top'])*optimization['scaleY']}
+        validate_body_reference(reference, frames)
+        metadata['bodyReference'] = reference
+        return True
+    if optimization is not None and 'bodyReference' in metadata:
+        reference = metadata['bodyReference']
+        validate_body_reference(reference, previous_frames)
+        index = next(i for i, frame in enumerate(previous_frames) if frame['frameId'] == reference['frameId'])
+        old = previous_frames[index]; source = exported_frames[index]['source']
+        y = old['rect']['y'] + reference['headY'] - source['y']
+        reference = {'frameId': frames[index]['frameId'], 'headY': optimization['padding'] + (y-optimization['top'])*optimization['scaleY']}
+        validate_body_reference(reference, frames)
+        metadata['bodyReference'] = reference
+        return True
     if 'bodyReference' in request:
         value = request['bodyReference']
         if (not isinstance(value, dict) or set(value) != {'frame', 'headY'}
@@ -535,6 +557,9 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
             current_manifest_path=current_manifest_paths[0].resolve()
             if not current_manifest_path.is_relative_to(current_repository_path):raise ValueError('출처 메타데이터 경로 이탈')
             current_manifest_record=yaml.load(current_manifest_path.read_text(),Loader=UniqueAssetYamlLoader) if current_manifest_path.suffix=='.yaml' else json.loads(current_manifest_path.read_text())
+            current_manifest_registration=current_registry_records.get(current_manifest_path.relative_to(current_repository_path).as_posix())
+            if current_manifest_registration:
+                current_runtime_dimensions['sourceSha256']=current_manifest_registration['sha256']
             if not isinstance(current_manifest_record,dict):raise ValueError('출처 메타데이터는 객체여야 합니다.')
             current_runtime_dimensions.update({current_field_name:current_manifest_record[current_field_name] for current_field_name in ('referenceBodyHeight','gameBodyHeight') if current_field_name in current_manifest_record})
             if 'fieldShadow' in current_manifest_record and current_asset_path.startswith('assets/sprites/monsters/'):
@@ -562,6 +587,8 @@ def update_baseline_sprite_sheet(current_request_record):
     from workflow.common.strict_yaml import UniqueConfigLoader
     if set(current_request_record)-{'gameBodyHeight','bodyReference'}!={'path','source','metadataSha256','payload','confirm'} or current_request_record['confirm'] is not True:
         raise ValueError('베이스라인 대상·해시·편집 입력·확인이 필요합니다.')
+    if current_request_record.get('payload', {}).get('optimize') is not None:
+        raise ValueError('베이스라인은 프레임 크기를 변경할 수 없습니다. 최적화 후보만 내보내세요.')
     with SPRITE_SHEET_UPDATE_LOCK:
         current_loaded_record=execute_sprite_asset_command('sheet-image',{'path':current_request_record['path'],'source':'baseline'})
         if current_loaded_record['metadataSha256']!=current_request_record['metadataSha256'] or current_loaded_record['image']!=current_request_record['payload']['image']:
@@ -627,7 +654,7 @@ def update_registered_sprite_sheet(current_request_record):
     import yaml
     from workflow.common.strict_yaml import UniqueConfigLoader
     from workflow.common.map_tile_assets import load_registered_tiles, UniqueAssetYamlLoader
-    if not isinstance(current_request_record,dict) or set(current_request_record)-{'gameBodyHeight','fieldShadow','battleShadow','sourceSha256','markers'} not in ({'path','metadataSha256','payload','confirm'},{'path','metadataSha256','payload','confirm','bodyReference'}) or current_request_record['confirm'] is not True:
+    if not isinstance(current_request_record,dict) or set(current_request_record)-{'gameBodyHeight','fieldShadow','battleShadow','sourceSha256','markers','expectedOptimizedSha256'} not in ({'path','metadataSha256','payload','confirm'},{'path','metadataSha256','payload','confirm','bodyReference'}) or current_request_record['confirm'] is not True:
         raise ValueError('대상·좌표맵 해시·편집 입력·확인이 필요합니다.')
     with hold_sprite_asset_update_lock() as current_asset_root:
         current_asset_root,current_asset_records=load_registered_tiles(current_asset_root)
@@ -663,7 +690,17 @@ def update_registered_sprite_sheet(current_request_record):
         current_target_frames=select_sprite_texture_frames(current_metadata_record,Path(current_asset_path).name)
         current_previous_frames=json.loads(json.dumps(current_target_frames))
         if len(current_target_frames)!=len(current_request_record['payload']['frames']):raise ValueError('기존 프레임 수를 유지해야 합니다.')
+        optimization_requested=current_request_record['payload'].get('optimize') is not None
+        if optimization_requested and len(current_metadata_record.get('sheets', [])) > 1:
+            raise ValueError('여러 시트가 신체 높이를 공유하는 에셋은 최적화 교체를 지원하지 않습니다.')
+        if optimization_requested and sprite_source_paths(current_metadata_path) and 'sourceSha256' not in current_request_record:
+            raise ValueError('최적화 교체에는 출처 해시가 필요합니다. 다시 불러오세요.')
         current_export_record=execute_sprite_sheet_export(current_request_record['payload'])
+        optimization=current_export_record['coordinates'].get('optimization')
+        if optimization and current_request_record.get('expectedOptimizedSha256') != current_export_record['coordinates']['sha256']:
+            raise ValueError('검토한 최적화 결과와 일치하지 않습니다. 후보를 다시 만드세요.')
+        if optimization and 'referenceBodyHeight' in current_metadata_record:
+            current_metadata_record['referenceBodyHeight'] *= optimization['scaleY']
         if 'sheets' in current_metadata_record:
             for current_sheet_record in current_metadata_record['sheets']:
                 if current_sheet_record['image']==Path(current_asset_path).name:
@@ -701,8 +738,11 @@ def update_registered_sprite_sheet(current_request_record):
             if 'gameBodyHeight' in current_request_record:
                 current_source_document['gameBodyHeight']=current_request_record['gameBodyHeight']
                 current_source_changed=True
+            if optimization and 'referenceBodyHeight' in current_source_document:
+                current_source_document['referenceBodyHeight'] *= optimization['scaleY']
+                current_source_changed=True
             if update_body_reference(current_source_document, current_request_record, current_target_frames,
-                                     current_previous_frames, current_export_record['coordinates']['frames']):
+                                     current_previous_frames, current_export_record['coordinates']['frames'], optimization):
                 current_source_changed=True
             if current_source_document.get('image')==Path(current_asset_path).name:
                 for current_dimension_name in ('width','height'):

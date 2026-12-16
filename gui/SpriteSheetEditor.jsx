@@ -325,6 +325,15 @@ function NewMonsterRegistration({image,rows,frames,bounds,columns,disabled}){
   </GeneratorSectionCard>;
 }
 
+function OptimizationPreview({result,fps}){
+  const canvas=useRef(null),[playing,setPlaying]=useState(true),[frame,setFrame]=useState(0);
+  const frames=result.coordinates.frames;
+  useEffect(()=>{setFrame(0);setPlaying(true);},[result.id]);
+  useEffect(()=>{if(!playing)return;const timer=setInterval(()=>setFrame(i=>(i+1)%frames.length),1000/Number(fps));return ()=>clearInterval(timer);},[playing,frames.length,fps]);
+  useEffect(()=>{let active=true;const img=new Image();img.onload=()=>{if(!active||!canvas.current)return;const rect=frames[frame].rect,ctx=canvas.current.getContext('2d');canvas.current.width=rect.width;canvas.current.height=rect.height;ctx.clearRect(0,0,rect.width,rect.height);ctx.drawImage(img,rect.x,rect.y,rect.width,rect.height,0,0,rect.width,rect.height);};img.src='data:image/png;base64,'+result.image;return ()=>{active=false;};},[result.image,frames,frame]);
+  return <section className="ui-control-panel" aria-label="최적화 후보 미리보기"><h3>최적화 후보 미리보기</h3><canvas ref={canvas} aria-label={`최적화 후보 ${frame+1}/${frames.length}프레임`} style={{maxWidth:'100%',background:'#888'}}/><div className="ui-action-row"><button type="button" onClick={()=>setPlaying(!playing)}>{playing?'일시 정지':'재생'}</button><span>{frame+1} / {frames.length} · {fps}fps</span></div></section>;
+}
+
 function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
   const [rows,setRows]=useState(()=>frames.map(({rect,anchor})=>({...rect,anchorX:anchor.x,anchorY:anchor.y})));
   const [markers,setMarkers]=useState(()=>original?.animation?.markers ?? []);
@@ -438,7 +447,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
       const record=await untilAborted(managementCommand("character-animation",gif?"sheet-gif":"sheet-export",payload,{signal:controller.signal}),controller.signal);
       if(exportRequest.current!==controller)return;
       if(!record.id || (gif?!record.gif:!record.image || !record.coordinates))throw new Error("내보내기 결과를 확인할 수 없습니다.");
-      setResult({...record,aligned:action==="aligned"});
+      setResult({...record,aligned:action==="aligned",optimizePayload:action==="optimize"?payload:null});
     }catch(problem){if(exportRequest.current===controller && (!controller.signal.aborted || timedOut))setError(timedOut ? "내보내기 응답 시간이 초과됐습니다. 다시 시도하세요." : requestErrorMessage(problem));}
     finally{clearTimeout(timeout);if(exportRequest.current===controller){exportRequest.current=null;setBusy(false);}}
   }
@@ -462,6 +471,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
       if(review.battleShadow){request.battleShadow=review.battleShadow;request.sourceSha256=original.runtimeDimensions.sourceSha256;}
       if(review.gameBodyHeight)request.gameBodyHeight=review.gameBodyHeight;
       if(review.bodyReference)request.bodyReference=review.bodyReference;
+      if(review.optimized){request.expectedOptimizedSha256=review.expectedSha256;if(original.runtimeDimensions?.sourceSha256)request.sourceSha256=original.runtimeDimensions.sourceSha256;}
       if(original.source==="baseline")request.source="baseline";
       requested=true;const record=await untilAborted(managementCommand("character-animation","sheet-update",request,{signal:controller.signal}),controller.signal);
       if(saving.current!==controller)return;
@@ -469,6 +479,11 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
       onSaved(record);
     }catch(problem){if(saving.current===controller && (!controller.signal.aborted || timedOut))setError((requested ? "원본 갱신 결과를 확인하지 못했습니다. 다시 요청하기 전에 원본과 갱신 기록을 확인하세요. · " : "")+(timedOut ? "응답 시간이 초과됐습니다." : requestErrorMessage(problem)));}
     finally{clearTimeout(timeout);if(saving.current===controller){saving.current=null;setBusy(false);setReview(null);}}
+  }
+  function reviewOptimized(){
+    if(!result?.optimizePayload || !original?.metadataSha256 || original.source==='baseline' || sourceCountError)return;
+    reviewTrigger.current=document.activeElement;
+    setReview({payload:result.optimizePayload,changed:rows.length,markers:structuredClone(markers),fieldShadow:normalizedShadow(fieldShadow),battleShadow:normalizedBattleSpriteShadow(battleShadow),bodyReference:readBodyReference(),optimized:true,expectedSha256:result.coordinates.sha256});
   }
   const feedback=busy
     ? <p id={busyId} role="status">{operation==="review"?"원본 갱신을 처리하고 있습니다.":"내보내는 중입니다."}</p>
@@ -479,6 +494,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
       <JobIdentifier compact id={result.id}/>
     </div>
     {result.gif && <small>{result.frameCount}프레임 · 프레임당 {result.durationMs}ms</small>}
+    {result.optimizePayload && <><OptimizationPreview result={result} fps={result.optimizePayload.fps}/>{original?.metadataSha256 && original.source!=='baseline' && <div className="ui-action-row"><button type="button" onClick={reviewOptimized} disabled={!!sourceCountError}>최적화 결과로 교체 검토</button></div>}</>}
     <div className="ui-action-row">
       {result.gif ? <a download="preview.gif" href={"data:image/gif;base64,"+result.gif}>GIF 다운로드</a> : <>
         <a href={"data:image/png;base64,"+result.image} download="sprite-sheet.png">시트 PNG 다운로드</a>
@@ -502,14 +518,14 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     {hasFrameIssues && <p><span id={frameErrorId}>프레임 크롭과 앵커 입력을 확인하세요.</span> <button type="button" onClick={()=>frameTableRef.current?.querySelector('input[aria-invalid="true"]')?.focus()}>첫 오류로 이동</button></p>}
     {frameFieldIssues.map((issues,i)=>Object.entries(issues).map(([field,issue])=><p id={`${frameErrorId}-${i}-${field}`} key={`${i}-${field}`}>{i+1}번 {labels[fields.indexOf(field)]}: {issue}</p>))}
     </GeneratorSectionCard>
-    <GeneratorSectionCard title="스프라이트 최적화">
+    {original?.source!=='baseline' && <GeneratorSectionCard title="스프라이트 최적화">
       <div className="ui-control-panel"><p>모든 프레임에 같은 크롭과 배율을 적용합니다. 투명 배경 시트만 사용하세요. 결과는 별도 후보로 저장됩니다.</p>
-        <div className="ui-action-row ui-field-row"><label>크기 기준<select value={optBasis} onChange={e=>setOptBasis(e.target.value)}><option value="height">세로</option><option value="width">가로</option><option value="longest">가장 긴 변</option></select></label>
-        <label>최대 크기<select value={optSize} onChange={e=>setOptSize(Number(e.target.value))}><option value={256}>256px</option><option value={384}>384px</option><option value={512}>512px</option></select></label>
-        <DecimalStepField label="여백" min={0} max={20} unit="px" increment={1} inputStep={1} value={optPadding} onChange={setOptPadding}/></div>
+        <div className="ui-action-row ui-field-row"><label>크기 기준<select value={optBasis} onChange={e=>{setOptBasis(e.target.value);setResult(null);setReview(null);}}><option value="height">세로</option><option value="width">가로</option><option value="longest">가장 긴 변</option></select></label>
+        <label>최대 크기<select value={optSize} onChange={e=>{setOptSize(Number(e.target.value));setResult(null);setReview(null);}}><option value={256}>256px</option><option value={384}>384px</option><option value={512}>512px</option></select></label>
+        <DecimalStepField label="여백" min={0} max={20} unit="px" increment={1} inputStep={1} value={optPadding} onChange={value=>{setOptPadding(value);setResult(null);setReview(null);}}/></div>
         <button type="submit" value="optimize" disabled={hasFrameIssues || invalidOutputColumns || optPadding==="" || !Number.isInteger(Number(optPadding)) || Number(optPadding)<0 || Number(optPadding)>20}>최적화 후보 내보내기</button>
       </div>
-    </GeneratorSectionCard>
+    </GeneratorSectionCard>}
     {original?.metadataSha256 && original.source!=='baseline' && original.animation?.clips?.filter(clip=>clip.action==='attack'||clip.action==='slash'||clip.action==='hurt').map(clip=><fieldset className="ui-control-panel" key={clip.clipId}><legend>프레임 마커 · {clip.action} · {clip.direction}</legend><p>{clip.action!=='hurt'?'명중 프레임은 여러 개 선택할 수 있습니다.':'피격 시작 프레임은 하나만 선택할 수 있습니다.'}</p><div className="ui-option-grid">{clip.frames.map((frame,index)=>{const kind=clip.action!=='hurt'?'hit':'hurtStart';return <label key={index}><input type="checkbox" checked={markers.some(marker=>marker.clipId===clip.clipId&&marker.frameIndex===index&&marker.type===kind)} onChange={event=>{setMarkers(previous=>{const next=previous.filter(marker=>!(marker.clipId===clip.clipId&&marker.type===kind&&(kind==='hurtStart'||marker.frameIndex===index)));return event.target.checked?[...next,{clipId:clip.clipId,frameIndex:index,type:kind}]:next;});setReview(null);}}/>{index+1}번 · {kind==='hit'?'명중':'피격 시작'}</label>;})}</div></fieldset>)}
     {original?.animation?.animationId && original.animation.version && <SpriteAnchorRestore original={original} rows={rows}
       onRestore={snapshot=>{editRows(snapshot.rows);setRestoredFeet(snapshot.feet);}}/>}
@@ -532,7 +548,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     {alignedSizeError && <p id={alignedSizeErrorId}>{alignedSizeError}</p>}
     {firstNonIntegerAnchor>=0 && <p id={alignedAnchorErrorId}>정렬 시트를 내보내려면 {firstNonIntegerAnchor+1}번 프레임부터 소수 앵커 좌표를 정수 픽셀로 수정하세요.</p>}
     <p>두 내보내기 모두 원본을 유지하고 PNG와 좌표맵을 만듭니다. 앵커 정렬은 정수 픽셀 앵커에 맞춰 투명 여백을 추가합니다.</p>
-    {review && <section ref={reviewRef} className="sprite-update-review ui-control-panel" tabIndex={-1} aria-label="원본 갱신 검토"><h3>{original.path}</h3><p>좌표 변경 {review.changed} / {rows.length}프레임 · 출력 {columns}열</p>
+    {review && <section ref={reviewRef} className="sprite-update-review ui-control-panel" tabIndex={-1} aria-label="원본 갱신 검토"><h3>{original.path}</h3>{review.optimized && <p>최적화 결과로 교체 · 프레임 크기 {result?.coordinates?.frames?.[0]?.rect?.width} × {result?.coordinates?.frames?.[0]?.rect?.height}px · 머리와 신체 높이 기준은 함께 변환됩니다.</p>}<p>좌표 변경 {review.changed} / {rows.length}프레임 · 출력 {columns}열</p>
       {review.bodyReference && <p>기준 프레임 앵커 · X {review.payload.frames[review.bodyReference.frame-1].anchorX} · Y {review.payload.frames[review.bodyReference.frame-1].anchorY}</p>}
       {review.fieldShadow && <p>그림자 · {review.fieldShadow.kind==="air" ? "비행" : "지상"} · 배치 앵커 중심 · 너비 {review.fieldShadow.width}배 · 높이 {review.fieldShadow.height}배</p>}
       {review.battleShadow && <p>이 스프라이트의 전투 그림자 · 너비 {review.battleShadow.width}배 · 높이 {review.battleShadow.height}배 · 불투명도 {review.battleShadow.opacity}</p>}

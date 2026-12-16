@@ -31,7 +31,7 @@ class SpriteSheetEditorTests(unittest.TestCase):
         large=Image.new('RGBA',(400,733)); large.paste((1,2,3,255),(30,0,350,733))
         for basis in ('height','width','longest'):
             candidate=[{'rect':{'x':0,'y':0,'width':400,'height':733},'anchor':{'x':200,'y':700}}]
-            _, resized=sprite_sheet_editor.optimize_sprite_sheet(large,candidate,1,{'basis':basis,'size':256,'padding':2})
+            _, resized, _=sprite_sheet_editor.optimize_sprite_sheet(large,candidate,1,{'basis':basis,'size':256,'padding':2})
             rect=resized[0]['rect']
             self.assertLessEqual(rect['height'] if basis=='height' else rect['width'] if basis=='width' else max(rect['width'],rect['height']),256)
         payload['optimize']['size']=300
@@ -236,6 +236,39 @@ class SpriteSheetEditorTests(unittest.TestCase):
                     self.assertEqual(current_lock_record['sha256'],current_updated_registry[current_lock_record['source_path']]['sha256'])
                 with self.assertRaises(ValueError):execute_management_command('character-animation','sheet-update',current_request)
 
+    def test_baseline_optimization_replace_is_rejected(self):
+        request={'path':'test.png','source':'baseline','metadataSha256':'x','payload':{'optimize':{'basis':'height','size':256,'padding':2}},'confirm':True}
+        with self.assertRaisesRegex(ValueError,'베이스라인'):
+            sprite_sheet_editor.update_registered_sprite_sheet(request)
+
+    def test_optimized_replace_updates_reference_and_verifies_preview(self):
+        import hashlib, json, os, yaml
+        with TemporaryDirectory() as directory:
+            root=Path(directory); assets=root/'slime-assets'; frontend=root/'slime-frontend'; frontend.mkdir()
+            folder=assets/'assets/characters/default/animations/test'; folder.mkdir(parents=True)
+            image=Image.new('RGBA',(20,400)); image.paste((30,80,150,255),(3,10,17,390))
+            png=folder/'sheet.png'; image.save(png)
+            metadata=folder/'sheet.animation.json'; metadata.write_text(json.dumps({'version':'v1','sheet':{'width':20,'height':400},'frames':[{'frameId':'idle.0','rect':{'x':0,'y':0,'width':20,'height':400},'anchor':{'x':10,'y':390}}],'clips':[{'clipId':'idle','frames':['idle.0']}]}))
+            source=folder/'source.yaml'; source.write_text(yaml.safe_dump({'image':'sheet.png','width':20,'height':400,'sha256':hashlib.sha256(png.read_bytes()).hexdigest(),'referenceBodyHeight':380,'gameBodyHeight':80,'bodyReference':{'frameId':'idle.0','headY':10}}))
+            records=[{'managementId':p.name,'version':'v1','path':p.relative_to(assets).as_posix(),'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'source':{}} for p in (png,metadata,source)]
+            (assets/'asset-registry.yaml').write_text(yaml.safe_dump({'schema_version':1,'assets':records}))
+            (frontend/'sprite-assets.lock.yaml').write_text(yaml.safe_dump({'files':[{'path':v['path'],'source_path':v['path'],'sha256':v['sha256']} for v in records]}))
+            payload={'image':base64.b64encode(png.read_bytes()).decode(),'frames':[{'x':0,'y':0,'width':20,'height':400,'anchorX':10,'anchorY':390}],'columns':1,'optimize':{'basis':'height','size':256,'padding':2}}
+            with patch.dict(os.environ,{'SLIME_ASSETS_ROOT':str(assets)}),patch.object(sprite_sheet_editor,'SPRITE_SHEET_JOB_ROOT',root/'jobs'):
+                candidate=sprite_sheet_editor.execute_sprite_sheet_export(payload)
+                request={'path':records[0]['path'],'metadataSha256':records[1]['sha256'],'sourceSha256':records[2]['sha256'],'payload':payload,'confirm':True,'expectedOptimizedSha256':'0'*64}
+                with self.assertRaisesRegex(ValueError,'검토한'):
+                    sprite_sheet_editor.update_registered_sprite_sheet(request)
+                request['expectedOptimizedSha256']=candidate['coordinates']['sha256']
+                sprite_sheet_editor.update_registered_sprite_sheet(request)
+                updated=yaml.safe_load(source.read_text()); animation=json.loads(metadata.read_text())
+                with Image.open(png) as updated_image: self.assertEqual(updated_image.height,256)
+                self.assertAlmostEqual(updated['referenceBodyHeight'],252)
+                self.assertAlmostEqual(updated['bodyReference']['headY'],2)
+                self.assertEqual(updated['gameBodyHeight'],80)
+                self.assertEqual(animation['clips'][0]['clipId'],'idle')
+                self.assertAlmostEqual(animation['frames'][0]['anchor']['y'],254)
+
     def test_yaml_source_update_preserves_runtime_dimensions(self):
         self.check_source_update('assets/characters/default/animations/test')
 
@@ -295,6 +328,8 @@ class SpriteSheetEditorTests(unittest.TestCase):
                     self.assertEqual(dimensions.pop('battleShadow'),current_request['battleShadow'])
                     self.assertEqual(current_source_document['battleShadow'],current_request['battleShadow'])
                     self.assertEqual(dimensions.pop('sourceSha256'),hashlib.sha256(current_source_path.read_bytes()).hexdigest())
+                if not shadow:
+                    self.assertEqual(current_loaded_image['runtimeDimensions'].pop('sourceSha256'),hashlib.sha256(current_source_path.read_bytes()).hexdigest())
                 self.assertEqual(current_loaded_image['runtimeDimensions'],{'referenceBodyHeight':3.5,'gameBodyHeight':120,'bodyReference':{'frameId':'idle.0','headY':0}})
 
                 self.assertEqual(current_updated_metadata['frames'][0]['frameId'],'idle.0')
