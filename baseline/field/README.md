@@ -5,7 +5,7 @@
 | 필드 | 맵 ID | 전경 이미지 | 자료 수 |
 |---|---|---|---:|
 | [갈대 여울](reed-crossing/README.md) | `reed-crossing` | [전경](reed-crossing/reed-crossing-v1.png) | 6 |
-| [강모 능선](boar-ridge/README.md) | `boar-ridge` | [전경](boar-ridge/boar-ridge-v1.png) | 4 |
+| [강모 능선](boar-ridge/README.md) | `boar-ridge` | [조감 v2](boar-ridge/boar-ridge-eagle-view-v2.png) · [길 밖으로 이어지는 짐승 자국](boar-ridge/boar-ridge-world-scene-v1.png) | 2 |
 | [결정 절개지](crystal-cut/README.md) | `crystal-cut` | [전경](crystal-cut/crystal-cut-v1.png) | 3 |
 | [곡창들](granary-flats/README.md) | `granary-flats` | [전경](granary-flats/granary-flats-v1.png) | 3 |
 | [깨진 채석장](broken-quarry/README.md) | `broken-quarry` | [전경](broken-quarry/broken-quarry-v1.png) | 3 |
