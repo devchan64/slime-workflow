@@ -32,7 +32,7 @@ export function layeredHistoryInputFields(savedLayeredRequest) {
 export function historyInputSummary(request, service="") {
   if (!request || typeof request!=="object" || Array.isArray(request)) return [];
   const result=[];
-  if (typeof request.history_tag==="string" && request.history_tag.trim()) result.push(`영상 태그 ${request.history_tag.trim()}`);
+  if (typeof request.history_tag==="string" && request.history_tag.trim()) result.push(`태그 ${request.history_tag.trim()}`);
   if (typeof request.tag==="string" && request.tag.trim()) result.push(`태그 ${request.tag.trim()}`);
   if (Number.isInteger(request.width) && request.width>0 && Number.isInteger(request.height) && request.height>0) result.push(`${request.width} × ${request.height}`);
   if (typeof request.duration_seconds==="number" && Number.isFinite(request.duration_seconds) && request.duration_seconds>0) result.push(`${service==="music-heartmula" ? "최대 출력 시간" : "길이"} ${request.duration_seconds}초`);

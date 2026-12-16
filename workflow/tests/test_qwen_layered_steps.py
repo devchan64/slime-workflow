@@ -28,10 +28,13 @@ class LayeredStepsTest(unittest.TestCase):
         request = dict(action='generate', images=[base64.b64encode(data.getvalue()).decode()], prompt='test')
         self.assertEqual(validate_request(request)['steps'], 10)
         self.assertEqual(validate_request(request)['layers'], 5)
+        self.assertEqual(validate_request(dict(request, history_tag=' 라이트아머 '))['history_tag'], '라이트아머')
+        with self.assertRaises(ValueError): validate_request(dict(request, history_tag='잘못된\n태그'))
         self.assertEqual(validate_request(dict(request, engine='lightx2v'))['layers'], 4)
         self.assertEqual(validate_request(dict(request, steps=10))['steps'], 10)
-        for steps in (20, 50, 10.0, None):
-            with self.subTest(steps=steps), self.assertRaisesRegex(ValueError, '10스텝'):
+        self.assertEqual(validate_request(dict(request, steps=50))['steps'], 50)
+        for steps in (20, 10.0, None):
+            with self.subTest(steps=steps), self.assertRaisesRegex(ValueError, '10 또는 50스텝'):
                 validate_request(dict(request, steps=steps))
         self.assertEqual(validate_request(dict(request, engine='lightx2v'))['steps'], 50)
 

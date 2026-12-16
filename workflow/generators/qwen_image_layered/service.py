@@ -21,7 +21,7 @@ def inspect_model():
 
 
 def validate_request(payload):
-    if not isinstance(payload, dict) or set(payload)-{'action','images','prompt','seed','layers','engine','steps','merge_edges','clean_background'} or payload.get('action') != 'generate':
+    if not isinstance(payload, dict) or set(payload)-{'action','images','prompt','seed','layers','engine','steps','merge_edges','clean_background','history_tag'} or payload.get('action') != 'generate':
         raise ValueError('레이어 분리 요청 필드를 확인하세요.')
     merge_edges = payload.get('merge_edges', True)
     if type(merge_edges) is not bool:
@@ -34,9 +34,9 @@ def validate_request(payload):
         raise ValueError('지원하지 않는 실행 엔진입니다.')
     if engine == 'lightx2v' and payload.get('layers', 4) != 4:
         raise ValueError('LightX2V 공식 설정은 4레이어입니다.')
-    steps = 50 if engine == 'lightx2v' else 10
-    if 'steps' in payload and (type(payload['steps']) is not int or payload['steps'] != steps):
-        raise ValueError(f'{engine} 엔진은 {steps}스텝으로 고정됩니다.')
+    steps = payload.get('steps', 50 if engine == 'lightx2v' else 10)
+    if type(steps) is not int or steps not in ((50,) if engine == 'lightx2v' else (10, 50)):
+        raise ValueError('LightX2V는 50스텝, Diffusers는 10 또는 50스텝을 사용하세요.')
     images = payload.get('images')
     if not isinstance(images, list) or len(images) != 1:
         raise ValueError('PNG 이미지 한 장이 필요합니다.')
@@ -47,7 +47,9 @@ def validate_request(payload):
         raise ValueError('레이어 수 또는 시드 범위를 확인하세요.')
     if not isinstance(prompt,str) or not prompt.strip():
         raise ValueError('이미지 설명을 입력하세요.')
-    return {**payload,'merge_edges':merge_edges,'clean_background':clean_background,'engine':engine,'layers':layers,'seed':seed,'steps':steps,'width':width,'height':height,'frames':1}
+    from workflow.common.history_summaries import validate_history_tag
+    history_tag=validate_history_tag(payload.get('history_tag',''))
+    return {**payload,'history_tag':history_tag,'merge_edges':merge_edges,'clean_background':clean_background,'engine':engine,'layers':layers,'seed':seed,'steps':steps,'width':width,'height':height,'frames':1}
 
 
 class LayeredManager(ReferenceVideoGenerationManager):
@@ -67,7 +69,7 @@ class LayeredManager(ReferenceVideoGenerationManager):
         saved = super().validate_generation_resume(selected_job_directory, recover_interrupted_value)
         if saved.get('references') != ['reference-1.png'] or saved.get('lightning'):
             raise ValueError('현재 지원하는 레이어 분리 입력이 아닙니다.')
-        payload = {key:saved[key] for key in ('action','prompt','seed','layers','engine','steps','merge_edges','clean_background') if key in saved}
+        payload = {key:saved[key] for key in ('action','prompt','seed','layers','engine','steps','merge_edges','clean_background','history_tag') if key in saved}
         payload.setdefault('clean_background', False)
         payload['images'] = [base64.b64encode((selected_job_directory/'reference-1.png').read_bytes()).decode('ascii')]
         checked = validate_request(payload)

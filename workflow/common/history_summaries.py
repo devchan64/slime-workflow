@@ -40,6 +40,15 @@ def read_history_summary(directory, service=''):
             summary['history_tag']=metadata['tag']
     except FileNotFoundError:
         pass
+    try:
+        marker_fd=os.open(directory/'history-marker.json',os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+        with os.fdopen(marker_fd,'rb') as marker_handle:
+            if not stat.S_ISREG(os.fstat(marker_handle.fileno()).st_mode): raise ValueError('마커 파일 오류')
+            marker_record=json.loads(marker_handle.read(4097))
+        if isinstance(marker_record,dict) and type(marker_record.get('marked')) is bool:
+            summary['marked']=marker_record['marked']
+    except FileNotFoundError:
+        pass
     tag=request.get('tag')
     if isinstance(tag,str) and len(tag)<=80 and '\n' not in tag and '\r' not in tag and tag.strip():
         summary['tag']=tag.strip()
@@ -163,7 +172,8 @@ def handle_history_summaries_request(handler, routes):
 
 
 def handle_history_tag_request(handler, routes):
-    if urlsplit(handler.path).path != '/management/history-tag': return False
+    request_path=urlsplit(handler.path).path
+    if request_path not in ('/management/history-tag','/management/history-marker'): return False
     try:
         from workflow.common.management_environment import validate_loopback_request_host
         from workflow.common.management_gateway import MANAGEMENT_SERVICE_ROUTES
@@ -172,8 +182,25 @@ def handle_history_tag_request(handler, routes):
         length=int(handler.headers.get('Content-Length','0'))
         if not 0 < length <= 4096: raise ValueError('요청 크기 오류')
         data=json.loads(handler.rfile.read(length))
-        if not isinstance(data,dict) or set(data)!={'service','id','tag'} or data['service'] not in ('minimax-h3-i2v','minimax-h3-ref2va'):
-            raise ValueError('지원하지 않는 영상 생성기입니다.')
+        if request_path == '/management/history-marker':
+            if not isinstance(data,dict) or set(data)!={'service','id','marked'} or not isinstance(data['service'],str) or data['service'] not in MANAGEMENT_SERVICE_ROUTES or type(data['marked']) is not bool:
+                raise ValueError('마커 요청 형식 오류')
+            if not isinstance(data['id'],str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}',data['id']): raise ValueError('작업 ID 오류')
+            directory=resolve_record_folder(routes,MANAGEMENT_SERVICE_ROUTES[data['service']],data['id'])
+            dirfd=os.open(directory,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+            name='.history-marker-'+secrets.token_hex(12)+'.tmp'
+            try:
+                fd=os.open(name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600,dir_fd=dirfd)
+                with os.fdopen(fd,'w',encoding='utf-8') as marker_handle: json.dump({'marked':data['marked']},marker_handle)
+                os.replace(name,'history-marker.json',src_dir_fd=dirfd,dst_dir_fd=dirfd)
+            finally:
+                try: os.unlink(name,dir_fd=dirfd)
+                except FileNotFoundError: pass
+                os.close(dirfd)
+            send_management_json_response(handler,200,{'id':data['id'],'marked':data['marked']})
+            return True
+        if not isinstance(data,dict) or set(data)!={'service','id','tag'} or not isinstance(data['service'],str) or data['service'] not in MANAGEMENT_SERVICE_ROUTES:
+            raise ValueError('지원하지 않는 생성기입니다.')
         if not isinstance(data['id'],str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}',data['id']): raise ValueError('작업 ID 오류')
         tag=validate_history_tag(data['tag'])
         directory=resolve_record_folder(routes,MANAGEMENT_SERVICE_ROUTES[data['service']],data['id'])

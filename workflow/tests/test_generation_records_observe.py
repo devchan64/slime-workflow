@@ -281,7 +281,22 @@ class GenerationRecordsObserveTests(unittest.TestCase):
             self.assertEqual(len(current_second_page['records']),1)
             self.assertNotIn('private',str(current_second_page))
             with self.assertRaises(ValueError):observe_generation_history_records(current_history_root,current_root_path/'jobs',{'query':'beta','offset':1,'snapshot':current_first_page['snapshot']})
-            with self.assertRaises(ValueError):observe_generation_history_records(current_history_root,current_root_path/'jobs',{'query':'bad query'})
+            with self.assertRaises(ValueError):observe_generation_history_records(current_history_root,current_root_path/'jobs',{'query':'bad\nquery'})
+
+    def test_search_tags_across_pages_and_respects_edits(self):
+        with tempfile.TemporaryDirectory() as current_temp_name:
+            current_root=Path(current_temp_name); current_jobs=current_root/'jobs';current_jobs.mkdir()
+            for index in range(3):
+                current_directory=current_jobs/f'2026-12-16_01-00-0{index}-12345678';current_directory.mkdir()
+                (current_directory/'request.json').write_text(json.dumps({'history_tag':'라이트 아머'}))
+                (current_directory/'status.json').write_text('{"status":"completed"}')
+            current_page=observe_generation_history_records(None,current_jobs,{'query':'라이트 아머','limit':1})
+            self.assertEqual(current_page['total'],3)
+            self.assertEqual(len(observe_generation_history_records(None,current_jobs,{'query':'라이트 아머','limit':1,'offset':1,'snapshot':current_page['snapshot']})['records']),1)
+            (current_jobs/'2026-12-16_01-00-02-12345678'/'history-tag.json').write_text(json.dumps({'tag':'걷기'}))
+            self.assertEqual(observe_generation_history_records(None,current_jobs,{'query':'걷기'})['total'],1)
+            with self.assertRaisesRegex(ValueError,'변경'):
+                observe_generation_history_records(None,current_jobs,{'query':'라이트 아머','limit':1,'offset':1,'snapshot':current_page['snapshot']})
 
     def test_bad_current_status_does_not_use_stale_index_status(self):
         with tempfile.TemporaryDirectory() as current_temp_name:

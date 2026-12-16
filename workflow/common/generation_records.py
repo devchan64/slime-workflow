@@ -89,9 +89,9 @@ def observe_generation_history_records(history_directory_path, generation_jobs_d
     current_limit_value=current_page_request.get('limit',10)
     current_snapshot_value=current_page_request.get('snapshot')
     current_query_text=current_page_request.get('query','')
-    if not isinstance(current_query_text,str) or len(current_query_text)>80 or (current_query_text and not re.fullmatch(r'[A-Za-z0-9_-]+',current_query_text)):
-        raise ValueError('이력 ID 검색 오류')
-    current_query_text=current_query_text.casefold()
+    if not isinstance(current_query_text,str) or len(current_query_text)>80 or any(ord(character)<32 or ord(character)==127 for character in current_query_text):
+        raise ValueError('이력 검색어 오류')
+    current_query_text=current_query_text.strip().casefold()
     if type(current_offset_value) is not int or current_offset_value<0 or type(current_limit_value) is not int or not 1<=current_limit_value<=30:
         raise ValueError('이력 관측 페이지 오류')
     if current_snapshot_value is not None and (not isinstance(current_snapshot_value,str) or not re.fullmatch(r'[a-f0-9]{64}',current_snapshot_value)):
@@ -157,7 +157,18 @@ def observe_generation_history_records(history_directory_path, generation_jobs_d
     def resolve_observed_job_directory(current_job_identifier):
         return generation_jobs_directory/current_job_identifier[:19]/current_job_identifier if nested_index_only else generation_jobs_directory/current_job_identifier
     current_identifiers=sorted((current_job_identifier for current_job_identifier in current_history_order if not (resolve_observed_job_directory(current_job_identifier)/'.history-deleted').exists() and not (history_directory_path is not None and (history_directory_path/'deleted'/current_job_identifier).exists())),key=lambda current_job_identifier:(current_history_order[current_job_identifier],current_job_identifier),reverse=True)
-    if current_query_text:current_identifiers=[current_identifier for current_identifier in current_identifiers if current_query_text in current_identifier.casefold()]
+    if current_query_text:
+        from workflow.common.history_summaries import read_history_summary
+        def matches_history_search(current_identifier):
+            if current_query_text in current_identifier.casefold(): return True
+            current_directory=resolve_observed_job_directory(current_identifier)
+            try:
+                if current_directory.is_symlink() or (nested_index_only and current_directory.parent.is_symlink()): return False
+                current_summary=read_history_summary(current_directory)
+                return current_query_text in current_summary.get('history_tag','').casefold()
+            except (OSError,ValueError,TypeError):
+                return False
+        current_identifiers=[current_identifier for current_identifier in current_identifiers if matches_history_search(current_identifier)]
     current_snapshot_payload={'ids':current_identifiers,'unavailable_count':current_unavailable_count}
     if current_query_text:current_snapshot_payload['query']=current_query_text
     current_snapshot_hash=hashlib.sha256(json.dumps(current_snapshot_payload,sort_keys=True,separators=(',',':')).encode()).hexdigest()

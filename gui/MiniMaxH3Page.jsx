@@ -1,4 +1,5 @@
 import RatioField from "./RatioField.jsx";
+import HistoryTagInput from "./HistoryTagInput.jsx";
 import useMiniMaxSteps from "./useMiniMaxSteps.js";
 import {splitMinimaxPrompt,combineMinimaxPrompt,addMinimaxFrameAlignment} from "./minimaxPromptFields.mjs";
 import MiniMaxVideoHistoryPage,{miniMaxVideoHistoryUrl} from "./MiniMaxVideoHistoryPage.jsx";
@@ -164,7 +165,7 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
       {motionLora!=="none" && <RatioField label="동작 LoRA 강도" positive value={motionWeight} invalid={invalidMotion}
         onChange={value=>{setMotionWeight(value==="" ? "" : Number(value));}}/>}</div>
       {motionLora!=="none" && <p className="generator-group-help">동작 LoRA 적용은 실험 기능입니다. Turbo와 조합한 품질과 GPU 실행은 별도 검증이 필요합니다.</p>}
-      <label>영상 태그 · 용도나 동작 <input value={historyTag} maxLength={80} onChange={event=>setHistoryTag(event.target.value)} placeholder="예: 기본 캐릭터 걷기"/></label>
+      <HistoryTagInput value={historyTag} onChange={setHistoryTag}/>
       <SeedInput value={seed} max={2147483647} error={invalidSeed ? "0~2147483647의 정수를 입력하세요." : ""} onChange={value=>setSeed(value===""?"":Number(value))}/>
       <p>모델 카드의 출력 범위는 4~15초이며, 현재 Diffusers 파이프라인은 5~15초와 프레임 정렬을 적용합니다. 생성기 정식 선택지는 73·107프레임과 124~345프레임이며, 22·39프레임은 실험 옵션입니다.</p><p>{width}×{height} · 24fps. 긴 영상은 GPU 메모리와 실행 시간이 더 필요하며 검증 전 실험 설정입니다. 480p 생성과 동작 품질은 별도 확인이 필요합니다.</p>
       </section>

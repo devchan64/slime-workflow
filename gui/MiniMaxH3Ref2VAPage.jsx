@@ -1,4 +1,5 @@
 import RatioField from "./RatioField.jsx";
+import HistoryTagInput from "./HistoryTagInput.jsx";
 import useMiniMaxSteps from "./useMiniMaxSteps.js";
 import MiniMaxVideoHistoryPage,{miniMaxVideoHistoryUrl} from "./MiniMaxVideoHistoryPage.jsx";
 import {MiniMaxPageNavigation} from "./MiniMaxPageNavigation.jsx";
@@ -162,7 +163,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
       <label><input type="checkbox" checked={motionRepair} onChange={event=>{editVersion.current++;setMotionRepair(event.target.checked);}}/> Motion Repair V2 사용</label>
       {motionRepair && <><RatioField label="Motion Repair 강도" positive value={motionWeight} invalid={invalidMotion}
         onChange={value=>{editVersion.current++;setMotionWeight(value==="" ? "" : Number(value));}}/><label><input type="checkbox" checked={motionTrigger} onChange={event=>{editVersion.current++;setMotionTrigger(event.target.checked);}}/> 트리거 bunny_crisp_motion 추가</label><p>트리거는 선택 사항이며 최종 프롬프트에 한 번 추가됩니다. 참조 영상 동작의 연결을 보정하는 실험 설정입니다. 선택한 Turbo 설정과 함께 적용하며 결과와 원본 동작의 일치 여부는 직접 확인해야 합니다.</p></>}
-      <label>영상 태그 · 용도나 동작 <input value={historyTag} maxLength={80} onChange={event=>{editVersion.current++;setHistoryTag(event.target.value);}} placeholder="예: 라이트아머 대기"/></label>
+      <HistoryTagInput value={historyTag} onChange={value=>{editVersion.current++;setHistoryTag(value);}}/>
       <SeedInput value={seed} max={2147483647} error={invalidSeed ? '0~2147483647의 정수를 입력하세요.' : ''} onChange={value=>{editVersion.current++;setSeed(value===''?'':Number(value));}}/>
       <label>출력 해상도<select value={resolution} onChange={event=>{editVersion.current++;setResolution(event.target.value);}}>{outputResolutions.map(size=><option key={size} value={size}>{size.replace('x',' × ')}{['512x512','1024x1024'].includes(size) ? '' : ' · 실험'}</option>)}</select></label>
       <p>출력 {width}×{height} · 24fps · 124~345프레임(17n+5). 원본 영상이 출력보다 길면 잘리며, 짧으면 그 이후는 참조 영상이 없습니다. 원본 오디오는 유지되지 않습니다.</p>
