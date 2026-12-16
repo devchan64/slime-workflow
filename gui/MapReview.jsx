@@ -1,3 +1,4 @@
+import MapPaletteEditor from "./MapPaletteEditor.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 
 import {managementCommand,untilAborted} from "./managementCommand.js";
@@ -417,6 +418,7 @@ export default function MapReview(){
       <div className="ui-action-row"><button onClick={exportImage}>전체 맵 PNG 내보내기</button><a id="map-export-download" hidden>PNG 다운로드</a></div>
     </fieldset>
     <p role="status" id="status">{loadError ? "지도 검수 화면을 불러오지 못했습니다." : "지도를 불러오는 중입니다."}</p>
+    <MapPaletteEditor disabled={Boolean(draft||saving||cellDirty)}/>
     <details><summary>임시 빌보드 외형 검수</summary><fieldset disabled={!ready}><legend>임시 이미지 배치</legend>
       <p>이미지는 현재 화면에서만 표시되며 맵·에셋 등록과 통행 판정에는 반영되지 않습니다.</p>
       <label>투명 PNG 이미지<input type="file" accept="image/png" onChange={event=>setBillboardFile(event.target.files?.[0]||null)}/></label>
