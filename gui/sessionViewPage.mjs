@@ -1,14 +1,17 @@
+import {validOfficialStatus} from './officialConversationStatus.mjs';
 export function validSessionViewPage(page,session,historyPage,limit){
   if(!page || page.id!==session || !Array.isArray(page.messages) || page.messages.length>limit ||
     !Number.isInteger(page.message_count) || page.message_count<0 ||
     page.offset!==(historyPage?.offset || 0) || page.offset+page.messages.length>page.message_count ||
     !/^[a-f0-9]{64}$/.test(page.snapshot || "") || (historyPage?.snapshot && page.snapshot!==historyPage.snapshot))return false;
   const next=page.offset+page.messages.length;
+  if(page.official_binding!=null && (!page.official_binding || typeof page.official_binding!=='object' || Array.isArray(page.official_binding) || Object.keys(page.official_binding).length!==1 || !['pending','attached','unavailable'].includes(page.official_binding.state)))return false;
   if(page.next_offset===null ? next!==page.message_count :
     !Number.isInteger(page.next_offset) || page.messages.length===0 || page.next_offset!==next || next>=page.message_count)return false;
   return page.messages.every(message=>{
     if(!message || typeof message.text!=="string" ||
       (message.job!=null && (typeof message.job!=="object" || Array.isArray(message.job))))return false;
+    if(message.official_status!=null && !validOfficialStatus(message.official_status))return false;
     const activity=message.job?.tool_activity;
     if(activity!=null && (typeof activity!=="object" || Array.isArray(activity)))return false;
     const events=activity?.events;

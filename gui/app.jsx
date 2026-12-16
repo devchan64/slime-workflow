@@ -23,6 +23,7 @@ import {classifyQueueUpdate,validChatActive,validChatQueue,matchesChatQueueRecei
 import {validSessionQueueResult,sessionQueueStateLabel} from "./sessionQueueValidation.mjs";
 import LiveInstructionInput from "./LiveInstructionInput.jsx";
 import {validSessionViewPage} from "./sessionViewPage.mjs";
+import {officialTurnMessages} from "./officialConversationStatus.mjs";
 import {validSessionListPage} from "./sessionListPage.mjs";
 import {formatActivityOutput} from "./formatActivityOutput.mjs";
 import {matchesLiveInstructionReceipt,matchesLiveInstructionRecovery,validLiveInstructionRows} from "./liveInstructionReceipt.mjs";
@@ -118,6 +119,7 @@ function messagesFrom(view) {
       return [{id:key+"-notice",role:"assistant",content:m.text+generationText+flow}];
     }
     if(m.form_id)return [{id:m.form_id,role:"user",content:m.text,metadata:{custom:{formId:m.form_id,session:view.id}}}];
+    if(m.official_status)return officialTurnMessages(key,m.text,m.official_status);
     if(m.report_job_id && m.report_job_id===m.job_id){
       const [,service,sourceJob] = (m.text || "").split(" · ");
       const imagePath = "/"+service+"-generator/jobs/"+sourceJob+"/result.png";
@@ -748,8 +750,9 @@ function App() {
     finally{setBusy(false);}
   }
   const contextBlocking=Boolean(view.context?.operation && !["completed","failed","cancelled"].includes(view.context.operation.status));
-  const submitDisabledReason = busy ? "요청을 접수하고 있습니다." : invalidPending ? "손상된 접수 기록을 확인하고 지워 주세요." : pending && pending.prompt!==draft ? "이전 요청의 접수 상태를 먼저 확인해 주세요." : !draft.trim() ? "메시지를 입력해 주세요." : "";
+  const submitDisabledReason = view.official_binding ? "공식 Hermes 대화의 후속 요청은 아직 지원하지 않습니다." : busy ? "요청을 접수하고 있습니다." : invalidPending ? "손상된 접수 기록을 확인하고 지워 주세요." : pending && pending.prompt!==draft ? "이전 요청의 접수 상태를 먼저 확인해 주세요." : !draft.trim() ? "메시지를 입력해 주세요." : "";
   async function send(retry=false){
+    if(view.official_binding)return;
     if(invalidPending || sending.current || (!retry && !draft.trim()))return;
     if(pending && pending.prompt!==draft && !retry)return;
     sending.current = true;
@@ -992,6 +995,7 @@ function App() {
       <pre>{pending.prompt}</pre><button type="button" disabled={busy} onClick={()=>send(true)}>이전 요청 접수 다시 확인</button></details>}
     {pending && pending.prompt===draft && <small className="composer-reason" role="status">이전 요청의 접수 여부를 같은 요청 ID로 다시 확인합니다.</small>}
     {submitDisabledReason && <small id="composer-submit-reason" className={submitDisabledReason === "메시지를 입력해 주세요." ? "composer-reason-hidden" : "composer-reason"} role="status">{submitDisabledReason}</small>}
+    {view.official_binding && <p role="status">공식 Hermes 대화는 아직 후속 요청을 지원하지 않습니다. 연결과 결과 확인을 기다려 주세요.</p>}
     <button type="submit" disabled={Boolean(submitDisabledReason)} title={submitDisabledReason || undefined}>{busy?"접수 중":pending && pending.prompt===draft?"접수 다시 확인":"보내기"}</button></form></article>
     {(showKimodo || showTools || showGpu || queue || generatorPanel || kimodoMounted) && <SidePanel hidden={!panelOpen} width={panelActual} minWidth={panelMin} maxWidth={panelMax} onResize={resizePanel} title={showTools?"도구 탐색":showGpu?"GPU 현황":queue?"작업 일정":generatorPanel?generatorPanel.label:"Kimodo 모션 생성"} subtitle={showTools?"이름·기능으로 도구 검색":showGpu?"프로세스 정보와 이 대화의 양도 이력":queue?"현재 진행 · 다음 후보 · 완료":generatorPanel?.id==="tool-result"?"도구 호출과 원문 결과":"생성 입력 검토"} onClose={showTools?()=>closeTools():showGpu?closeGpu:queue?closeQueue:generatorPanel?closeGenerator:closeKimodo} onKeyDown={showTools?handleToolKeys:event=>{if(event.key==="Escape" && !event.nativeEvent.isComposing){event.preventDefault();showGpu?closeGpu():queue?closeQueue():generatorPanel?closeGenerator():closeKimodo();}}}>
     {generatorPanel?.id==="tool-result" && !showTools && !showGpu && !queue && <ToolResultPanel key={generatorPanel.selection.job+":"+generatorPanel.selection.result?.call_id} selection={generatorPanel.selection}/>}
