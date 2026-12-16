@@ -16,17 +16,6 @@ npm run build --prefix gui
 ./scripts/workflow.sh doctor
 ```
 
-개인 스킬은 인접한 `slime-skills` 저장소의 외부 폴더를 참조한다. Python 3.10 이상과 PyYAML이 필요하다. 게이트웨이 없이 실행하며 기본 동작은 읽기 전용 검사다.
-
-```bash
-./scripts/workflow.sh skills         # 등록 현황과 연결 검사
-./scripts/workflow.sh skills check --target hermes
-./scripts/workflow.sh skills check --target codex --skill hermes-instruct
-./scripts/workflow.sh skills setup   # 누락된 외부 경로와 Codex 링크만 등록
-```
-
-대상은 `--target codex|hermes|antigravity`로 제한한다. Hermes와 Antigravity의 신규 경로는 폴더 단위로 등록한다. 기존 파일과 다른 링크는 보존한다. 종료 0은 연결 정상, 1은 미등록 또는 충돌, 2는 인자 또는 처리 오류다. 스킬 내용은 slime-skills에서 Git으로 관리한다.
-
 렌더러 매니페스트가 바뀐 뒤에는 GUI 실행 전에 `./scripts/workflow.sh setup --scope renderer`와 `npm run build --prefix gui`를 다시 실행한다. `battle-renderer.mjs`의 해시가 다르면 로컬에 이전 버전이 남아 있을 수 있다. 설치 단계에서도 불일치하면 프런트엔드의 패키지 버전과 배포 매니페스트, 인접 에셋 원장을 함께 확인한다. 빌드에는 Python 3과 LibYAML을 지원하는 PyYAML이 필요하다.
 
 공개 맵을 조회하려면 아래 [필드 원장 편집과 동기화](#필드-원장-편집과-동기화) 절에서 소비자 잠금을 준비하고 같은 셸에서 시작한다. 게이트웨이는 GPU에 접근할 수 있는 환경에서 실행한다.
@@ -58,6 +47,21 @@ GUI와 CLI는 공용 명령 게이트웨이, 작업 서비스, GPU 대기열과 
 공통 구성과 책임, GPU 인계 및 미완료 기능의 구현·검증 기준은 [워크플로우 실행 아키텍처](docs/workflow-execution-architecture.md)를 참고한다.
 
 전체 명령은 저장소 루트에서 `./scripts/workflow.sh --help`로 확인한다. `scripts/` 안에서는 `./workflow.sh start`로 시작한다.
+
+## 개인 스킬 등록과 연결 검사
+
+Codex, Hermes, Antigravity의 개인 스킬을 관리할 때만 인접한 `../slime-skills` 저장소와 Python 3.10 이상, PyYAML이 필요하다. 게이트웨이와 GUI를 시작하지 않고 실행할 수 있다.
+
+```bash
+./scripts/workflow.sh skills                 # 읽기 전용 검사. skills check와 동일
+./scripts/workflow.sh skills check --target codex --skill hermes-instruct
+./scripts/workflow.sh skills setup           # 누락된 외부 경로와 링크 등록
+./scripts/workflow.sh skills setup --target codex
+```
+
+기존 스킬은 Git 원본을 직접 편집한다. Codex에 새 스킬을 추가한 경우에만 스킬별 링크를 만든다. Hermes와 Antigravity는 폴더 단위로 등록하므로 경로를 추가할 때 `--target hermes` 또는 `--target antigravity`를 사용하고 `--skill`은 생략한다.
+
+종료 코드는 정상 0, 누락·충돌 1, 입력·처리 오류 2다. 기존 파일이나 잘못된 링크는 자동으로 교체하지 않는다. 공통·전용 폴더 선택과 복구 절차는 인접 저장소의 `../slime-skills/README.md`를 참고한다.
 
 ## 화면과 명령 구조
 
