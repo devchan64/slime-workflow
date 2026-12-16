@@ -34,6 +34,38 @@ with patch.dict(sys.modules, {'mcp':fake_mcp_module, 'mcp.server':fake_mcp_serve
 
 
 class HermesMcpTests(unittest.TestCase):
+    def test_openai_image_result_requires_matching_session_and_completed_regular_png(self):
+        import base64
+        import tempfile
+        from workflow.domains.hermes_agent import service
+        image_types = types.ModuleType('mcp.types')
+        image_types.ImageContent = lambda **fields: fields
+        job_id = '2026-12-16_07-07-48-424e8cde'
+        session = 'a' * 32
+        with tempfile.TemporaryDirectory() as root:
+            job = Path(root) / job_id
+            job.mkdir()
+            (job / 'request.json').write_text(json.dumps({'context': {'session_id': session}}))
+            receipt = job / 'openai-image-request.json'
+            receipt.write_text(json.dumps({'status': 'completed'}))
+            image = job / 'openai-image.png'
+            png = b'\x89PNG\r\n\x1a\nexample'
+            image.write_bytes(png)
+            with patch.object(service, 'HERMES_JOB_DIRECTORY', Path(root)), patch.dict(sys.modules, {'mcp.types': image_types}):
+                result = hermes_module_value.read_hermes_openai_image(session, job_id)
+                self.assertEqual(base64.b64decode(result[0]['data']), png)
+                self.assertEqual(result[0]['mimeType'], 'image/png')
+                with self.assertRaises(ValueError):
+                    hermes_module_value.read_hermes_openai_image('b' * 32, job_id)
+                receipt.write_text(json.dumps({'status': 'running'}))
+                with self.assertRaises(ValueError):
+                    hermes_module_value.read_hermes_openai_image(session, job_id)
+                receipt.write_text(json.dumps({'status': 'completed'}))
+                image.unlink()
+                image.symlink_to('/etc/passwd')
+                with self.assertRaises(ValueError):
+                    hermes_module_value.read_hermes_openai_image(session, job_id)
+
     def test_gateway_http_error_stream_is_closed(self):
         import urllib.error
         from types import SimpleNamespace

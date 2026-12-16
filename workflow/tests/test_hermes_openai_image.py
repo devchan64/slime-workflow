@@ -16,8 +16,12 @@ class ImageBoundaryTests(unittest.TestCase):
     def test_generation_requires_an_explicit_request(self):
         self.assertTrue(authorizes_image_request('OpenAI 이미지로 파란 원을 그려줘'))
         self.assertTrue(authorizes_image_request('갈대 여울 필드 이글아이뷰를 그려줘'))
+        self.assertTrue(authorizes_image_request('/tmp/field.png에서 결계탑 제거하여 이미지 생성.', 'openai-gpt-6.2-sol'))
+        self.assertFalse(authorizes_image_request('/tmp/field.png에서 결계탑 제거하여 이미지 생성.'))
+        self.assertTrue(authorizes_image_request('세계관을 검토한 뒤 OpenAI 이미지 편집으로 생성해줘'))
         self.assertFalse(authorizes_image_request('필드 이글아이뷰를 그릴 수 있는지 검토해줘'))
         self.assertFalse(authorizes_image_request('OpenAI 이미지 생성 가능한지 검토해줘'))
+        self.assertFalse(authorizes_image_request('OpenAI 이미지 생성을 검토해줘'))
         self.assertFalse(authorizes_image_request('OpenAI 이미지를 만들지 마'))
         self.assertFalse(authorizes_image_request('OpenAI 이미지 생성하지 말고 결과만 확인해'))
         self.assertFalse(authorizes_image_request('OpenAI 이미지 생성을 하지 마'))
@@ -55,6 +59,112 @@ class ImageBoundaryTests(unittest.TestCase):
             self.assertEqual(result['status'], 'completed')
             self.assertTrue(calls[0].full_url.endswith('/images/edits'))
             self.assertIn(png, calls[0].data)
+
+    def test_explicit_external_png_is_staged_per_job_and_sent(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = root / 'workspace'
+            workspace.mkdir()
+            job = root / '.tmp' / '2026-12-15_12-00-00-12345678'
+            job.mkdir(parents=True)
+            reference = root / '다운로드' / 'map.png'
+            reference.parent.mkdir()
+            Image.new('RGB', (2, 2), (7, 8, 9)).save(reference)
+            png = reference.read_bytes()
+            response = json.dumps({'data': [{'b64_json': base64.b64encode(png).decode()}]}).encode()
+            calls = []
+            def opener(request, timeout):
+                calls.append(request)
+                return io.BytesIO(response)
+            payload = {'prompt': 'edit map', 'reference_path': str(reference)}
+            with patch('workflow.domains.hermes_agent.openai_image.read_api_key', return_value='sk-test'):
+                with self.assertRaises(ValueError):
+                    generate_image(job, 'unused', payload, opener=opener, workspace=workspace, user_prompt='edit another image')
+                result = generate_image(job, 'unused', payload, opener=opener, workspace=workspace, user_prompt=f'{reference} 이미지 편집')
+            self.assertEqual(result['status'], 'completed')
+            self.assertEqual(len(calls), 1)
+            self.assertIn(png, calls[0].data)
+            staged = list(job.glob('openai-reference-*.png'))
+            self.assertEqual(len(staged), 1)
+            self.assertEqual(staged[0].read_bytes(), png)
+            self.assertEqual(reference.read_bytes(), png)
+            self.assertEqual(json.loads((job / 'openai-image-request.json').read_text())['reference_path'], str(reference))
+
+    def test_external_reference_rejects_symlink_and_invalid_png(self):
+        from workflow.domains.hermes_agent.openai_image import stage_external_reference
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            job = root / '2026-12-15_12-00-00-12345678'
+            job.mkdir()
+            bad = root / 'bad.png'
+            bad.write_bytes(b'not png')
+            link = root / 'link.png'
+            link.symlink_to(bad)
+            with self.assertRaises(ValueError):
+                stage_external_reference(job, str(link), str(link))
+            with self.assertRaises(OSError):
+                stage_external_reference(job, str(bad), str(bad))
+
+    def test_host_bridge_stages_explicit_external_png_without_sandbox_access(self):
+        from workflow.domains.hermes_agent.management_bridge import handle_hermes_observer_connection
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            workspace = root / 'workspace'
+            workspace.mkdir()
+            job = root / '2026-12-15_12-00-00-12345678'
+            job.mkdir()
+            reference = root / 'external.png'
+            Image.new('RGB', (2, 2)).save(reference)
+            png = reference.read_bytes()
+            response = json.dumps({'data': [{'b64_json': base64.b64encode(png).decode()}]}).encode()
+            payload = {'prompt': 'edit map', 'reference_path': str(reference)}
+            client, server = socket.socketpair()
+            context = (job, 'unused', workspace, f'{reference} 이미지 생성')
+            with patch('workflow.domains.hermes_agent.openai_image.read_api_key', return_value='sk-test'), patch('urllib.request.urlopen', return_value=io.BytesIO(response)):
+                thread = threading.Thread(target=handle_hermes_observer_connection, args=(server, None, context))
+                thread.start()
+                with client:
+                    client.sendall(b'openai-image ' + json.dumps(payload).encode() + b'\n')
+                    result = json.loads(client.recv(4096))
+                thread.join()
+            self.assertEqual(result['status'], 'completed')
+            self.assertEqual(next(job.glob('openai-reference-*.png')).read_bytes(), png)
+
+    def test_ordered_png_references_use_one_edit_and_bind_the_receipt(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            workspace_root = Path(temporary_directory)
+            job_directory = workspace_root / '2026-12-15_12-00-00-12345678'
+            job_directory.mkdir()
+            reference_names = ['layout.png', 'style.png']
+            for reference_name, reference_color in zip(reference_names, ['red', 'blue']):
+                Image.new('RGB', (2, 2), reference_color).save(workspace_root / reference_name)
+            layout_bytes, style_bytes = [(workspace_root / name).read_bytes() for name in reference_names]
+            response_bytes = json.dumps({'data': [{'b64_json': base64.b64encode(layout_bytes).decode()}]}).encode()
+            sent_requests = []
+
+            def record_image_request(request, timeout):
+                sent_requests.append(request)
+                return io.BytesIO(response_bytes)
+
+            image_payload = {'prompt': 'paint a quarry', 'reference_paths': reference_names}
+            with patch('workflow.domains.hermes_agent.openai_image.read_api_key', return_value='sk-test'):
+                with self.assertRaises(ValueError):
+                    generate_image(job_directory, 'unused', image_payload, opener=record_image_request, workspace=workspace_root, user_prompt='layout.png')
+                self.assertFalse(sent_requests)
+                request_options = dict(opener=record_image_request, workspace=workspace_root, user_prompt='layout.png style.png')
+                first_status = generate_image(job_directory, 'unused', image_payload, **request_options)
+                self.assertEqual(generate_image(job_directory, 'unused', image_payload, **request_options), first_status)
+                with self.assertRaises(ValueError):
+                    generate_image(job_directory, 'unused', {**image_payload, 'reference_paths': reference_names[::-1]}, **request_options)
+            self.assertEqual(first_status['status'], 'completed')
+            self.assertEqual(len(sent_requests), 1)
+            self.assertTrue(sent_requests[0].full_url.endswith('/images/edits'))
+            multipart_bytes = sent_requests[0].data
+            self.assertEqual(multipart_bytes.count(b'name="image[]"'), 2)
+            self.assertLess(multipart_bytes.index(layout_bytes), multipart_bytes.index(style_bytes))
+            stored_receipt = json.loads((job_directory / 'openai-image-request.json').read_text())
+            self.assertEqual(stored_receipt['reference_paths'], reference_names)
+            self.assertEqual(len(stored_receipt['reference_sha256s']), 2)
 
     def test_capture_reference_requires_explicit_receipt_and_is_sent_to_edits(self):
         with tempfile.TemporaryDirectory() as root:

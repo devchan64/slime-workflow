@@ -1264,6 +1264,8 @@ Agent Hub 구현 원본은 `workflow/domains/agent_hub/`와 `mcp/agent_hub_serve
 
 #### 통합 워크플로우 MCP
 
+`read_hermes_openai_image`는 세션 ID와 Hermes 작업 ID를 받아 해당 세션에 속한 완료된 OpenAI 이미지의 PNG를 MCP 이미지 콘텐츠로 반환한다. 결과가 없거나 완료 전인 작업, 다른 세션 작업, 심볼릭 링크 및 16 MiB 초과 파일은 거절한다. 이 도구는 OpenAI 이미지 전용이며 다른 생성기의 원본 상태는 `read_hermes_image_source_status`로 확인한다. 기존 MCP 연결은 도구 목록을 갱신하려면 재연결해야 한다.
+
 `mcp/unified_server.py`는 Hermes와 Agent Hub 도구를 하나의 MCP 연결에서 제공한다. 기존 `mcp/hermes_server.py`와 `mcp/agent_hub_server.py` STDIO 실행 경로도 같은 통합 도구를 노출하므로 기존 등록을 변경할 필요가 없다. HTTP 주소와 에이전트별 토큰은 그대로 유지된다. 이미 열려 있는 MCP 세션은 재연결해야 새 도구 목록이 나타나며, 게이트웨이 실행 중에 MCP 코드가 바뀐 경우 HTTP 프로세스가 새 코드를 사용하려면 게이트웨이를 재시작해야 한다. 각 도구의 권한 메타데이터와 게이트웨이 정책은 통합 전과 같다. 앱별 정체성은 기존 Agent Hub 설정·토큰으로 구분한다. 두 옛 등록을 동시에 활성화하면 동일한 통합 도구가 중복 표시될 수 있으므로 클라이언트에서 한 등록만 활성화할 수 있다. STDIO `hermes_server.py`는 `AGENT_HUB_AGENT`를 지정하지 않으면 Codex로 동작한다.
 
 Agent Hub 요청·답변의 공통 필수 작성 항목과 Codex·Antigravity·Hermes의 현재 지원 범위는 [협업 메시지 템플릿](agent-hub-message-template.md)을 따른다. 서버는 새 메시지의 본문 필수 항목을 검증하며, 본문 자체는 출처 인증을 의미하지 않는다.

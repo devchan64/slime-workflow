@@ -297,7 +297,8 @@ def prepare_task_guidance(worker_job_directory, worker_workspace_path, worker_re
     worker_writer_guidance += '\n\n[모델 준비 제안] 사용자가 특정 모델 서비스의 준비를 요청하면 직접 다운로드하거나 실행하지 마세요. model-inventory와 model-readiness로 서비스 ID와 상태를 확인하고, 모르면 질문하세요. HERMES_MODEL_PREPARATION_PROPOSAL 줄, JSON 객체 {"service":"확인한 현행 서비스 ID"}, END_HERMES_MODEL_PREPARATION_PROPOSAL 줄로 확인한 서비스 하나만 제안하세요. 사용자가 대상과 다운로드·GPU 영향을 검토하고 확인해야 접수하며 완료 여부는 별도로 조회합니다.'
     worker_observer_guidance += '\n폐기된 캐릭터 생성 작업은 character-source-status 뒤에 job_id JSON을 전달해 기록과 마지막 완료 프레임을 확인합니다. 전체 결과·품질은 별도입니다.'
     worker_observer_guidance += '\n기존 Qwen·타일 이미지 작업은 image-source-status 뒤에 service와 job_id JSON을 전달해 복구 없이 기록과 조회 시점의 이미지 파일 존재를 확인합니다. 건물은 빌보드 이력을 공유합니다.'
-    worker_openai_image_guidance = '\n[OpenAI 이미지] 사용자가 현재 메시지에서 OpenAI 이미지 생성·편집 또는 필드 이글아이뷰 원화 생성을 명시적으로 요청한 경우에만 /runtime/.venv/bin/python /control/management-status.py openai-image 뒤에 JSON {"prompt":"사용자가 요청한 이미지 설명","size":"1024x1024","quality":"low"}를 전달하세요. 사용자가 현재 메시지에 작업 공간의 PNG 경로를 명시하고 편집을 요청하면 같은 JSON에 reference_path로 그 경로를 원문 그대로 넣으세요. 경로가 없으면 요청하고 임의의 파일을 고르지 마세요. 이 호스트 도구는 생성기 직접 실행 금지의 예외이며 한 작업에 이미지 한 장이고 로컬 GPU를 사용하지 않습니다. size는 1024x1024, 1024x1536, 1536x1024, quality는 low, medium, high 중 하나입니다. 요청 결과가 completed일 때만 반환된 image 주소를 마크다운 링크로 표시하세요. 결과가 불명확하거나 오류이면 재발송하지 마세요. 사용량과 실제 그랜트 차감을 동일시하지 마세요.'
+    worker_openai_image_guidance = '\n[OpenAI 이미지] 사용자가 현재 메시지에서 이미지 생성·편집을 명시적으로 요청한 경우에만 /runtime/.venv/bin/python /control/management-status.py openai-image 뒤에 JSON {"prompt":"사용자가 요청한 이미지 설명","size":"1024x1024","quality":"low"}를 전달하세요. 사용자가 현재 메시지에 PNG 경로를 명시하고 편집을 요청하면 같은 JSON에 reference_path로 그 경로를 원문 그대로 넣으세요. 사용자가 명시한 작업 공간 밖의 절대 PNG 경로는 격리 환경에서 직접 보이지 않아도 호스트 브리지가 검증해 이 작업의 임시 디렉터리에 사본을 보관하고 참조합니다. 격리 환경의 stat 실패만으로 원본이 없다고 판단하지 말고 해당 경로를 브리지에 전달하세요. 경로가 없으면 요청하고 임의의 파일을 고르지 마세요. 이 호스트 도구는 생성기 직접 실행 금지의 예외이며 한 작업에 이미지 한 장이고 로컬 GPU를 사용하지 않습니다. size는 1024x1024, 1024x1536, 1536x1024, quality는 low, medium, high 중 하나입니다. 요청 결과가 completed일 때만 반환된 image 주소를 마크다운 링크로 표시하세요. 결과가 불명확하거나 오류이면 재발송하지 마세요. 사용량과 실제 그랜트 차감을 동일시하지 마세요.'
+    worker_openai_image_guidance += ' 사용자가 여러 PNG를 명시했으면 reference_path 대신 reference_paths에 1~4개의 원문 경로를 사용자가 지정한 순서대로 넣으세요. reference_path, reference_paths, capture_request_id는 서로 함께 쓰지 않습니다.'
     worker_openai_image_guidance += ' 같은 대화의 기존 OpenAI 이미지 작업은 /runtime/.venv/bin/python /control/management-status.py openai-image-status 전체작업ID 로 비용 없이 확인할 수 있습니다. ID는 이력에서 확인하고 추측하지 마세요.'
     worker_observer_guidance += '\n기존 FLUX 이미지 작업은 flux-source-status 뒤에 service와 job_id JSON을 전달해 복구 없이 기록과 조회 시점의 이미지 파일 존재를 확인합니다. 이미지 내용과 프로세스 생존은 별도입니다.'
     worker_observer_guidance += '\n기존 Kimodo·영상 작업은 video-source-status 뒤에 service와 job_id JSON을 전달해 복구 없이 기록과 결과 파일 존재를 확인합니다. 파일 재생과 프로세스 생존은 별도입니다.'
@@ -494,7 +495,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                 worker_observer_socket.listen(4)
                 image_prompt = worker_request_record.get('prompt', '')
                 from workflow.domains.hermes_agent.openai_image import authorizes_image_request
-                image_authorized = authorizes_image_request(image_prompt)
+                image_authorized = authorizes_image_request(image_prompt, worker_request_record.get('model_profile'))
                 image_context = (worker_job_directory, WORKFLOW_ROOT_DIRECTORY / '.env', source_workspace, image_prompt) if image_authorized else None
                 threading.Thread(target=serve_hermes_observer_connections, args=(worker_observer_socket, writer_session_for_request(worker_request_record), image_context), daemon=True).start()
                 from workflow.domains.hermes_agent.minimax_form_bridge import serve_form_connections

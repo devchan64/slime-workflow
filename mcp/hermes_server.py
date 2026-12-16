@@ -215,6 +215,32 @@ def read_hermes_image_source_status(image_service_name: str, job_identifier_valu
     return current_response_value
 
 
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False), structured_output=False)
+def read_hermes_openai_image(session_identifier_value: str, job_identifier_value: str):
+    """해당 세션에서 완료된 OpenAI 이미지 결과를 MCP 이미지 콘텐츠로 읽는다."""
+    import base64
+    import stat
+    from mcp.types import ImageContent
+    from workflow.domains.hermes_agent.openai_image import session_image_status
+    from workflow.domains.hermes_agent.service import HERMES_JOB_DIRECTORY
+
+    try:
+        result = session_image_status(job_identifier_value, session_identifier_value, HERMES_JOB_DIRECTORY)
+        if result['status'] != 'completed' or not result['image']:
+            raise ValueError('완료된 이미지가 없습니다.')
+        path = HERMES_JOB_DIRECTORY / job_identifier_value / 'openai-image.png'
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, 'rb') as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise ValueError('결과가 일반 파일이 아닙니다.')
+            data = stream.read(16 * 1024 * 1024 + 1)
+        if len(data) > 16 * 1024 * 1024 or not data.startswith(b'\x89PNG\r\n\x1a\n'):
+            raise ValueError('PNG 결과 형식 또는 크기 오류')
+        return [ImageContent(type='image', data=base64.b64encode(data).decode('ascii'), mimeType='image/png')]
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        raise ToolError('OpenAI 이미지 결과를 읽을 수 없습니다: ' + str(error)) from None
+
+
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 def read_hermes_flux_source_status(flux_service_name: str, job_identifier_value: str) -> dict:
     """FLUX 원본 기록과 조회 시점의 이미지 파일 존재를 복구 없이 확인한다."""
