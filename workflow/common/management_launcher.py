@@ -64,23 +64,40 @@ def print_hermes_codex_cli_guidance():
 
 def run_management_launcher(command_argument_values=None):
     launcher_argument_parser = argparse.ArgumentParser(
-        prog='./workflow.sh', description='SLIME 관리도구 통합 명령',
+        prog='./scripts/workflow.sh', description='SLIME 관리도구 통합 명령 (저장소 루트 기준)',
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""scripts 디렉터리에서 실행하는 주요 명령
+        epilog="""명령 찾기 (저장소 루트에서 실행)
 
-  ./workflow.sh start                      게이트웨이와 관리 화면 시작
-  ./workflow.sh doctor                     설치 및 서비스 상태 조회
-  ./workflow.sh setup --scope management   관리 Python 환경 준비
-  ./workflow.sh setup --scope hermes-agent Hermes 설치 및 독립 환경 준비
-  ./workflow.sh mcp register               현재 체크아웃의 Codex MCP 등록
-  ./workflow.sh mcp doctor                 실제 STDIO와 게이트웨이 연결 검사
-  ./workflow.sh gui --watch                관리 화면 실행 및 변경 감시
-  ./workflow.sh gateway                    게이트웨이 단독 실행
-  ./workflow.sh command kimodo history     Kimodo 생성 이력 조회
+  시작·상태
+    start       게이트웨이와 관리 화면 시작
+    gui         관리 화면 실행 (--watch: 변경 감시)
+    gateway     게이트웨이 단독 실행
+    snapshot    콘텐츠 스냅샷 작업 실행
+    doctor      설치 및 서비스 상태 조회
+  준비·검사
+    setup       환경 준비 (--scope management, --plan 등)
+    model       모델 목록·상태 조회 및 준비
+    mcp         Codex MCP 등록 및 연결 검사
+    test        회귀 검사 목록·실행·결과 조회
+  서비스 명령
+    help        서비스와 지원 명령 조회
+    command     서비스 명령 실행
 
-개별 명령의 옵션은 ./workflow.sh <명령> --help 로 확인하세요.""")
-    launcher_argument_parser.add_argument('mode', choices=('setup', 'gui', 'gateway', 'snapshot', 'doctor', 'test', 'command', 'help', 'start', 'model', 'mcp'))
-    launcher_argument_parser.add_argument('arguments', nargs=argparse.REMAINDER)
+예시:
+  ./scripts/workflow.sh doctor
+  ./scripts/workflow.sh setup --scope management --plan
+  ./scripts/workflow.sh help kimodo
+  ./scripts/workflow.sh command kimodo history
+  ./scripts/workflow.sh test --list-all
+
+개별 옵션은 ./scripts/workflow.sh <명령> --help 로 확인하세요.
+서비스별 명령은 ./scripts/workflow.sh help <서비스> 로 확인하세요.
+scripts 디렉터리에서는 ./workflow.sh 로 실행할 수 있습니다.""")
+    launcher_argument_parser.add_argument('mode', choices=('setup', 'gui', 'gateway', 'snapshot', 'doctor', 'test', 'command', 'help', 'start', 'model', 'mcp'), metavar='명령')
+    launcher_argument_parser.add_argument('arguments', nargs=argparse.REMAINDER, metavar='인자')
+    if not (sys.argv[1:] if command_argument_values is None else command_argument_values):
+        launcher_argument_parser.print_help()
+        return 0
     launcher_argument_values = launcher_argument_parser.parse_args(command_argument_values)
     if launcher_argument_values.mode == 'mcp':
         from workflow.common.mcp_deployment import run
@@ -114,7 +131,7 @@ def run_management_launcher(command_argument_values=None):
         doctor_argument_values = doctor_argument_parser.parse_args(launcher_argument_values.arguments)
         from workflow.common.management_diagnostics import inspect_management_environment
         return inspect_management_environment(doctor_argument_values.inventory, doctor_argument_values.dependencies)
-    if launcher_argument_values.mode in ('gui', 'gateway') and any(current_argument_text in ('-h', '--help') for current_argument_text in launcher_argument_values.arguments):
+    if launcher_argument_values.mode in ('gui', 'gateway', 'snapshot') and any(current_argument_text in ('-h', '--help') for current_argument_text in launcher_argument_values.arguments):
         current_script_path = WORKFLOW_ROOT_DIRECTORY / LAUNCHER_MODE_SCRIPT_PATHS[launcher_argument_values.mode]
         return subprocess.run([sys.executable, '-I', '-S', '-B', str(current_script_path), *launcher_argument_values.arguments], check=False).returncode
     if launcher_argument_values.mode == 'test':
@@ -137,8 +154,8 @@ def run_management_launcher(command_argument_values=None):
         return subprocess.run([str(current_runtime_path), str(current_test_path), *launcher_argument_values.arguments], check=False).returncode
     selected_setup_scope = 'legacy'
     if launcher_argument_values.mode == 'setup':
-        setup_argument_parser = argparse.ArgumentParser(prog='workflow setup', description='선택한 환경만 명시적으로 준비합니다.')
-        setup_argument_parser.add_argument('--scope', choices=('legacy', 'management', 'image', 'renderer', 'hermes-official', 'hermes-agent', 'hermes-runtime', 'hermes-independent', 'hermes-mcp', 'shared-rocm', 'sfx-runtime', 'kimodo-runtime', 'heartmula-runtime', 'writer-runtime'), default='legacy')
+        setup_argument_parser = argparse.ArgumentParser(prog='workflow setup', description='선택한 환경을 준비합니다. --plan으로 변경 대상과 다운로드를 먼저 확인할 수 있습니다.', formatter_class=argparse.RawDescriptionHelpFormatter, epilog='예: ./scripts/workflow.sh setup --scope management --plan\n    ./scripts/workflow.sh setup --scope management\n\n기본 legacy는 이미지·관리 환경과 렌더러를 함께 준비합니다.\n각 범위의 세부 대상은 --scope 범위 --plan으로 확인하세요.')
+        setup_argument_parser.add_argument('--scope', choices=('legacy', 'management', 'image', 'renderer', 'hermes-official', 'hermes-agent', 'hermes-runtime', 'hermes-independent', 'hermes-mcp', 'shared-rocm', 'sfx-runtime', 'kimodo-runtime', 'heartmula-runtime', 'writer-runtime'), default='legacy', metavar='범위', help='준비 범위 (기본: legacy). 사용 가능: legacy, management, image, renderer, hermes-official, hermes-agent, hermes-runtime, hermes-independent, hermes-mcp, shared-rocm, sfx-runtime, kimodo-runtime, heartmula-runtime, writer-runtime')
         setup_argument_parser.add_argument('--update', action='store_true', help='hermes-agent 업데이트 후보를 준비하거나 hermes-official의 업데이트 계획을 조회합니다.')
         setup_argument_parser.add_argument('--register-bashrc', action='store_true', help='호환 옵션: 공식 설치기가 bashrc 설정을 관리합니다.')
         setup_argument_parser.add_argument('--plan', action='store_true', help='변경 없이 준비 대상과 다운로드를 표시합니다.')
@@ -198,7 +215,7 @@ if __name__ == '__main__':
     # 실행·콘텐츠 설정은 선택한 관리 환경의 의존성을 사용한다.
     # 진단과 설치는 site 실행 없이 시작해 깨진 환경도 복구할 수 있다.
     if (len(sys.argv) > 1 and sys.argv[1] in ('gui', 'gateway', 'snapshot') and
-            not (sys.argv[1] in ('gui', 'gateway') and any(current_argument_text in ('-h', '--help') for current_argument_text in sys.argv[2:]))):
+            not any(current_argument_text in ('-h', '--help') for current_argument_text in sys.argv[2:])):
         selected_runtime_directory = resolve_management_environment('VIRTUAL_ENVIRONMENT_PATH', '.venv')
         selected_runtime_python = selected_runtime_directory / 'bin/python'
         if selected_runtime_python.is_file() and (sys.flags.no_site or Path(sys.prefix).resolve() != selected_runtime_directory.resolve()):

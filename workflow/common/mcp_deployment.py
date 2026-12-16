@@ -145,10 +145,10 @@ async def probe(record):
 
 
 def run(arguments):
-    parser = argparse.ArgumentParser(prog='workflow mcp')
+    parser = argparse.ArgumentParser(prog='workflow mcp', description='현재 체크아웃의 Codex MCP 등록과 연결을 관리합니다.')
     commands = parser.add_subparsers(dest='action',required=True)
-    commands.add_parser('register').add_argument('--replace',action='store_true')
-    commands.add_parser('doctor')
+    commands.add_parser('register', help='현재 체크아웃의 MCP 등록', description='현재 체크아웃의 MCP 서버를 Codex에 등록합니다.').add_argument('--replace',action='store_true',help='기존 등록을 현재 체크아웃의 경로로 교체')
+    commands.add_parser('doctor', help='등록과 실제 STDIO·게이트웨이 연결 확인', description='등록 경로와 활성 상태, 실제 STDIO 및 게이트웨이 연결을 검사합니다.')
     opts = parser.parse_args(arguments)
     try:
         if not PYTHON.is_file() or not os.access(PYTHON,os.X_OK) or not SERVER.is_file():

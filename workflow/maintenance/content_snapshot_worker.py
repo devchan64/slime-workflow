@@ -69,8 +69,8 @@ def run_content_snapshot_worker(current_server_address,current_interval_seconds,
 
 if __name__=='__main__':
     current_argument_parser=argparse.ArgumentParser(description=__doc__)
-    current_argument_parser.add_argument('--server',required=True)
-    current_argument_parser.add_argument('--interval',type=int,default=CONTENT_SNAPSHOT_INTERVAL_SECONDS)
-    current_argument_parser.add_argument('--once',action='store_true')
+    current_argument_parser.add_argument('--server',required=True,help='명령 게이트웨이 주소 (예: http://127.0.0.1:8771)')
+    current_argument_parser.add_argument('--interval',type=int,default=CONTENT_SNAPSHOT_INTERVAL_SECONDS,help='동기화 주기(초), 최소 5초 (기본: 60)')
+    current_argument_parser.add_argument('--once',action='store_true',help='동기화를 한 번만 실행하고 종료')
     current_command_options=current_argument_parser.parse_args()
     run_content_snapshot_worker(current_command_options.server,current_command_options.interval,current_command_options.once)

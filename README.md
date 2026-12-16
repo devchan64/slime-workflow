@@ -12,6 +12,7 @@ npm ci --prefix ../slime-frontend
 ./scripts/workflow.sh setup --scope renderer
 npm ci --prefix gui
 npm run build --prefix gui
+./scripts/workflow.sh                             # 전체 명령과 예시 보기 (--help도 동일)
 ./scripts/workflow.sh doctor
 ```
 

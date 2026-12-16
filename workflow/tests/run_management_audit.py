@@ -56,7 +56,7 @@ MANAGEMENT_AUDIT_GROUPS = {
 
 
 def run_management_audit_cli(audit_argument_values=None):
-    current_argument_parser = argparse.ArgumentParser(description=__doc__, epilog='workflow.sh test --all은 Docker 작업을 접수합니다. workflow.sh test result RUN_ID로 결과를 조회하세요.')
+    current_argument_parser = argparse.ArgumentParser(prog='workflow test', description=__doc__, epilog='예: ./scripts/workflow.sh test --list-group management | ./scripts/workflow.sh test --group management\n전체 검사는 ./scripts/workflow.sh test --all로 Docker 작업을 접수하고, ./scripts/workflow.sh test result RUN_ID로 결과를 조회합니다.', formatter_class=argparse.RawDescriptionHelpFormatter)
     current_scope_group = current_argument_parser.add_mutually_exclusive_group(required=True)
     current_scope_group.add_argument('--module', action='append', metavar='MODULE', help='등록된 테스트 모듈. 여러 모듈은 반복 지정하며 --list-all로 확인합니다.')
     current_scope_group.add_argument('--group', choices=tuple(MANAGEMENT_AUDIT_GROUPS), help='등록된 영역 검사')

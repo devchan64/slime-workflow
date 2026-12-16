@@ -187,7 +187,7 @@ def run_management_gateway(server_port_number, writer_workspace_config=None, min
 
 def parse_gateway_arguments(command_argument_values=None):
     gateway_argument_parser = argparse.ArgumentParser(description=__doc__)
-    gateway_argument_parser.add_argument('--port', type=int, default=GATEWAY_SERVER_PORT)
+    gateway_argument_parser.add_argument('--port', type=int, default=GATEWAY_SERVER_PORT, help=f'게이트웨이 포트 (기본: {GATEWAY_SERVER_PORT})')
     gateway_argument_parser.add_argument('--minimax', action='store_true', help='헤르메스가 지원되는 MiniMax 생성기를 우선 선택')
     gateway_argument_parser.add_argument('--watch', action='store_true', help='게이트웨이·작업 서비스 코드 변경 시 게이트웨이만 재시작')
     gateway_argument_parser.add_argument('--writer-agent-config', type=Path, help='작가 에이전트 로컬 작업 공간 YAML')
