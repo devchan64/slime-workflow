@@ -16,6 +16,36 @@ def check_finite(value, boundary, torch):
     print(f'수치 검사 통과: {boundary} · dtype={value.dtype} · shape={tuple(value.shape)}', flush=True)
 
 
+def install_text_encoder_diagnostics(pipeline, torch):
+    """선택적 진단: 텍스트 디코더 계층 경계에서 최초 비유한 값을 확인한다."""
+    import re
+    handles = []
+    def inspect(value, boundary):
+        if isinstance(value, torch.Tensor):
+            if value.is_floating_point() or value.is_complex():
+                check_finite(value, boundary, torch)
+        elif isinstance(value, (tuple, list)):
+            for index, item in enumerate(value):
+                inspect(item, f'{boundary}[{index}]')
+        elif isinstance(value, dict):
+            for key, item in value.items():
+                inspect(item, f'{boundary}.{key}')
+    for name, module in pipeline.text_encoder.named_modules():
+        if not re.search(r'(?:^|\.)layers\.\d+$', name):
+            continue
+        def before(_module, args, kwargs, name=name):
+            inspect(args, f'텍스트 인코더 {name} 입력')
+            inspect(kwargs, f'텍스트 인코더 {name} 입력')
+        def after(_module, _args, output, name=name):
+            inspect(output, f'텍스트 인코더 {name} 출력')
+        handles.append(module.register_forward_pre_hook(before, with_kwargs=True))
+        handles.append(module.register_forward_hook(after))
+    if not handles:
+        raise ValueError('텍스트 인코더 계층 진단 대상을 찾을 수 없습니다.')
+    print(f'텍스트 인코더 계층 진단 사용: {len(handles)//2}개 계층; 동기화로 시간·메모리 상태가 달라질 수 있습니다.', flush=True)
+    return handles
+
+
 def install_finite_checks(pipeline, torch):
     encode_prompt = pipeline.encode_prompt
     def checked_prompt(*args, **kwargs):
@@ -65,6 +95,9 @@ def separate(job, attempt, request, recorder):
         pipeline = QwenImageLayeredPipeline.from_pretrained(DIRECTORY, torch_dtype=torch.bfloat16,
                                                            local_files_only=True,device_map='cuda')
         install_finite_checks(pipeline, torch)
+        diagnostic_flag = job/'diagnose-text-encoder'
+        if diagnostic_flag.is_file() and not diagnostic_flag.is_symlink():
+            install_text_encoder_diagnostics(pipeline, torch)
         def record_step(pipe, step, timestep, tensors):
             check_finite(tensors['latents'], f'추론 {step + 1}스텝 잠재값', torch)
             recorder.record_generation_step(step + 1)
