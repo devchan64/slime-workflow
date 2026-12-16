@@ -425,25 +425,6 @@ def parse_hermes_kimodo_resume_proposal(current_answer_text):
     return current_proposal_record
 
 
-HERMES_FLUX_RESUME_PROPOSAL_START = 'HERMES_FLUX_RESUME_PROPOSAL'
-HERMES_FLUX_RESUME_PROPOSAL_END = 'END_HERMES_FLUX_RESUME_PROPOSAL'
-
-
-def parse_hermes_flux_resume_proposal(current_answer_text):
-    """대화 답변에서 FLUX 작업과 예비 검토값만 읽는다."""
-    from workflow.common.management_gateway import parse_management_request_json
-    from workflow.domains.hermes_agent.flux_resume_operations import validate_flux_resume_target
-    if not isinstance(current_answer_text,str) or len(current_answer_text)>8000 or current_answer_text.count(HERMES_FLUX_RESUME_PROPOSAL_START)!=2 or current_answer_text.count(HERMES_FLUX_RESUME_PROPOSAL_END)!=1:
-        raise ValueError('FLUX 재개 제안 블록이 하나 필요합니다.')
-    current_match_value=re.search(r'(?m)^HERMES_FLUX_RESUME_PROPOSAL[ \t]*\n([\s\S]*?)\nEND_HERMES_FLUX_RESUME_PROPOSAL[ \t]*$',current_answer_text)
-    if current_match_value is None or len(current_match_value.group(1))>500:raise ValueError('FLUX 재개 제안 형식 오류')
-    current_proposal_record=parse_management_request_json(current_match_value.group(1))
-    if not isinstance(current_proposal_record,dict) or set(current_proposal_record)!={'service','job_id','expected_resume_fingerprint'}:raise ValueError('FLUX 재개 제안 대상 오류')
-    validate_flux_resume_target(current_proposal_record['service'],current_proposal_record['job_id'],current_proposal_record['expected_resume_fingerprint'])
-    if not isinstance(current_proposal_record['expected_resume_fingerprint'],str):raise ValueError('FLUX 재개 제안 확인값 오류')
-    return current_proposal_record
-
-
 def parse_hermes_video_resume_proposal(current_answer_text):
     """완료된 대화에서 영상 재개 대상과 검토 지문만 추출한다."""
     from workflow.common.management_gateway import parse_management_request_json

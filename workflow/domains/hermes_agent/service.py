@@ -847,6 +847,9 @@ class HermesServiceManager:
         return {'id': hermes_session_record['id'], 'title': hermes_session_record.get('title', '새 대화'), 'message_count': len(timeline_message_records), 'messages': hermes_view_messages, 'truncated': current_start_index > 0, 'offset':current_offset_value, 'next_offset':current_offset_value+len(hermes_view_messages) if current_start_index>0 else None, 'snapshot':current_snapshot_value, 'queried_at': datetime.now(timezone.utc).isoformat(), 'context': context_view, 'official_binding':official_binding_view(hermes_session_record)}
 
     def execute_hermes_command(self, hermes_command_name, hermes_payload_record):
+        from workflow.common.management_gateway import RETIRED_HERMES_FLUX_COMMANDS, FLUX_RETIREMENT_MESSAGE
+        if hermes_command_name in RETIRED_HERMES_FLUX_COMMANDS:
+            raise ValueError(FLUX_RETIREMENT_MESSAGE)
         if hermes_command_name == 'hermes-tool-result':
             if not isinstance(hermes_payload_record, dict) or set(hermes_payload_record) != {'session_id','id','call_id'}:
                 raise ValueError('대화, 작업과 도구 호출 ID가 필요합니다.')
@@ -1605,15 +1608,12 @@ class HermesServiceManager:
             if set(hermes_payload_record)!={'request_id','service','job_id'}:
                 raise ValueError('접수 ID·오디오 서비스·작업 ID가 필요합니다.')
             return cancel_hermes_audio_request(hermes_payload_record['request_id'],hermes_payload_record['service'],hermes_payload_record['job_id'])
-        if hermes_command_name in ('hermes-delegate-flux-profile','hermes-flux-profile-status','hermes-flux-profile-history','hermes-flux-profile-cancel'):
+        if hermes_command_name in ('hermes-flux-profile-status','hermes-flux-profile-history','hermes-flux-profile-cancel'):
             from workflow.domains.hermes_agent.flux_profile_operations import read_hermes_flux_profile_status, list_hermes_flux_profile_receipts, cancel_hermes_flux_profile
             if hermes_command_name=='hermes-flux-profile-history':
                 if set(hermes_payload_record)!={'service'}:
                     raise ValueError('생성기 서비스만 전달하세요.')
                 return list_hermes_flux_profile_receipts(hermes_payload_record['service'])
-            if hermes_command_name=='hermes-delegate-flux-profile':
-                from workflow.domains.image.flux_profiles import reject_archived_flux_execution
-                reject_archived_flux_execution()
             if hermes_command_name=='hermes-flux-profile-status':
                 if set(hermes_payload_record)!={'request_id','service'}:
                     raise ValueError('접수 ID와 생성기 서비스가 필요합니다.')
@@ -1621,7 +1621,7 @@ class HermesServiceManager:
             if set(hermes_payload_record)!={'request_id','service','job_id'}:
                 raise ValueError('접수 ID·생성기 서비스·작업 ID가 필요합니다.')
             return cancel_hermes_flux_profile(hermes_payload_record['request_id'],hermes_payload_record['service'],hermes_payload_record['job_id'])
-        if hermes_command_name in ('hermes-delegate-flux-image', 'hermes-flux-delegation-history', 'hermes-flux-delegation-status', 'hermes-flux-delegation-cancel'):
+        if hermes_command_name in ('hermes-flux-delegation-history', 'hermes-flux-delegation-status', 'hermes-flux-delegation-cancel'):
             from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
             from workflow.common.management_environment import DEFAULT_GATEWAY_ADDRESS, validate_gateway_address
             from workflow.common.management_gateway import execute_management_command
@@ -1631,9 +1631,6 @@ class HermesServiceManager:
                 if hermes_payload_record:
                     raise ValueError('FLUX 위임 이력에는 입력을 전달할 수 없습니다.')
                 return current_delegation_store.list_service_delegations('flux-image')
-            if hermes_command_name == 'hermes-delegate-flux-image':
-                from workflow.domains.image.flux_profiles import reject_archived_flux_execution
-                reject_archived_flux_execution()
             if hermes_command_name == 'hermes-flux-delegation-status':
                 if set(hermes_payload_record) != {'request_id'}:
                     raise ValueError('위임 접수 ID만 전달하세요.')
@@ -1686,15 +1683,11 @@ class HermesServiceManager:
             if hermes_command_name=='hermes-video-resume-receipt' and set(hermes_payload_record)=={'request_id'}:return read_hermes_video_resume_receipt(hermes_payload_record['request_id'])
             if hermes_command_name=='hermes-video-resume-submit' and set(hermes_payload_record)=={'request_id','service','job_id','expected_resume_fingerprint'}:return submit_hermes_video_resume_once(hermes_payload_record['request_id'],hermes_payload_record['service'],hermes_payload_record['job_id'],hermes_payload_record['expected_resume_fingerprint'])
             raise ValueError('영상 재개 입력 필드 오류')
-        if hermes_command_name in ('hermes-flux-resume-submit','hermes-flux-resume-receipt'):
-            from workflow.domains.hermes_agent.flux_resume_operations import submit_hermes_flux_resume_once,read_hermes_flux_resume_receipt
-            if hermes_command_name=='hermes-flux-resume-receipt' and set(hermes_payload_record)=={'request_id'}:return read_hermes_flux_resume_receipt(hermes_payload_record['request_id'])
-            if hermes_command_name=='hermes-flux-resume-submit' and set(hermes_payload_record)=={'request_id','service','job_id','expected_resume_fingerprint'}:return submit_hermes_flux_resume_once(hermes_payload_record['request_id'],hermes_payload_record['service'],hermes_payload_record['job_id'],hermes_payload_record['expected_resume_fingerprint'])
-            raise ValueError('FLUX 재개 입력 필드 오류')
-        if hermes_command_name=='hermes-flux-resume-preview':
-            if set(hermes_payload_record)!={'service','job_id'}:raise ValueError('FLUX 서비스와 작업 ID가 필요합니다.')
-            from workflow.domains.hermes_agent.flux_resume_operations import preview_hermes_flux_resume
-            return preview_hermes_flux_resume(hermes_payload_record['service'],hermes_payload_record['job_id'])
+        if hermes_command_name == 'hermes-flux-resume-receipt':
+            from workflow.domains.hermes_agent.flux_resume_operations import read_hermes_flux_resume_receipt
+            if not isinstance(hermes_payload_record, dict) or set(hermes_payload_record) != {'request_id'}:
+                raise ValueError('FLUX 재개 접수 ID만 전달하세요.')
+            return read_hermes_flux_resume_receipt(hermes_payload_record['request_id'])
         if hermes_command_name=='hermes-kimodo-resume-preview':
             if set(hermes_payload_record)!={'job_id'}:raise ValueError('Kimodo 작업 ID만 전달하세요.')
             from workflow.domains.hermes_agent.kimodo_resume_operations import preview_hermes_kimodo_resume
@@ -1776,13 +1769,6 @@ class HermesServiceManager:
                 if current_job_record['status'].get('status')!='completed' or current_job_record.get('final_response_truncated') is not False:raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_video_resume_proposal
                 return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_video_resume_proposal(current_job_record.get('final_response'))}
-            if hermes_command_name=='hermes-flux-resume-proposal':
-                if set(hermes_payload_record)!={'id'}:raise ValueError('Hermes 작업 ID만 전달하세요.')
-                current_job_path=self.resolve_hermes_job_path(hermes_payload_record['id'])
-                current_job_record=self.read_hermes_job_record(current_job_path)
-                if current_job_record['status'].get('status')!='completed' or current_job_record.get('final_response_truncated') is not False:raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
-                from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_flux_resume_proposal
-                return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_flux_resume_proposal(current_job_record.get('final_response'))}
             if hermes_command_name=='hermes-kimodo-resume-proposal':
                 if set(hermes_payload_record)!={'id'}:raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path=self.resolve_hermes_job_path(hermes_payload_record['id'])

@@ -53,7 +53,8 @@ def read_workflow_generator_catalog():
             "outputs": {"text": {"type": "text", "label": "번역 결과", "media_type": "text/plain; charset=utf-8"}},
         },
         "flux-image": {
-            "commands": dict(WORKFLOW_GENERATOR_COMMANDS["flux-image"]),
+            # 기존 단계의 내부 매핑은 유지하고 조회·취소만 안내한다.
+            "commands": {key: WORKFLOW_GENERATOR_COMMANDS["flux-image"][key] for key in ("status", "cancel")},
             "category": "image", "version": 1, "template_version": 1, "label": "FLUX 이미지",
             "inputs": {
                 "action": {"type": "text", "help": "이미지 생성 요청에는 generate를 사용합니다.", "required": True, "choices": ["generate"], "default": "generate"},

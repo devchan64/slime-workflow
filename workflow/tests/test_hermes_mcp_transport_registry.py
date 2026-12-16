@@ -1329,7 +1329,9 @@ async def inspect_recent_tools():
   async with ClientSession(current_input,current_output) as current_session:
    await current_session.initialize()
    current_tools={item.name:item for item in (await current_session.list_tools()).tools}
-   current_required={'read_hermes_character_source_status','read_hermes_image_source_status','read_hermes_flux_source_status','read_hermes_video_source_status','read_hermes_video_resume_proposal','preview_hermes_video_resume','submit_hermes_video_resume','read_hermes_video_resume_receipt','read_hermes_flux_resume_proposal','read_hermes_audio_source_status','preview_hermes_cleanup','read_hermes_map_database_receipt'}
+   current_required={'read_hermes_character_source_status','read_hermes_image_source_status','read_hermes_flux_source_status','read_hermes_video_source_status','read_hermes_video_resume_proposal','preview_hermes_video_resume','submit_hermes_video_resume','read_hermes_video_resume_receipt','read_hermes_flux_resume_receipt','read_hermes_audio_source_status','preview_hermes_cleanup','read_hermes_map_database_receipt'}
+   retired=('submit_hermes_flux_resume', 'read_hermes_flux_resume_proposal', 'preview_hermes_flux_resume', 'delegate_hermes_flux_profile', 'delegate_hermes_flux_generation')
+   if set(retired).intersection(current_tools):raise RuntimeError('폐기된 FLUX 도구 노출')
    current_missing=current_required-current_tools.keys()
    if current_missing:raise RuntimeError('MCP 도구 누락: '+str(sorted(current_missing)))
    for current_name in ('read_hermes_character_source_status','read_hermes_image_source_status','read_hermes_flux_source_status','read_hermes_video_source_status','read_hermes_audio_source_status','read_hermes_map_database_receipt'):
@@ -1676,77 +1678,6 @@ asyncio.run(inspect_flux_source())
                 current_server_value.shutdown()
                 current_server_value.server_close()
                 current_thread_value.join(timeout=5)
-
-    def test_flux_resume_preview_and_submit_cross_stdio_and_gateway(current_test_case):
-        import json
-        import tempfile
-        import threading
-        from http.server import ThreadingHTTPServer
-        from unittest.mock import patch
-        from workflow.common.management_gateway import ManagementCommandGateway
-        from workflow.domains.hermes_agent.service import HermesServiceManager
-        from workflow.domains.hermes_agent import flux_resume_operations
-        from workflow.domains.image.flux_image_generation import FluxImageGenerationManager
-        from workflow.gateway_server import create_gateway_request_handler
-        current_repository_root=Path(__file__).resolve().parents[2]
-        current_runtime_python=current_repository_root/'.local/hermes-mcp/bin/python'
-        if not current_runtime_python.is_file():current_test_case.skipTest('Hermes MCP 런타임이 설치되지 않았습니다.')
-        current_client_script=r"""
-import asyncio,json,os,sys
-from mcp import ClientSession,StdioServerParameters
-from mcp.client.stdio import stdio_client
-async def inspect_flux_preview_transport():
-    current_parameters=StdioServerParameters(command=sys.executable,args=['workflow/domains/hermes_agent/mcp_server.py'],cwd=os.getcwd(),env=dict(os.environ))
-    async with stdio_client(current_parameters) as (current_read_stream,current_write_stream):
-        async with ClientSession(current_read_stream,current_write_stream) as current_session:
-            await current_session.initialize()
-            current_result=await current_session.call_tool('preview_hermes_flux_resume',{'service_name':'flux-character','job_identifier_value':'2026-11-20_00-00-00-abcdef12'})
-            if current_result.is_error:raise RuntimeError(str(current_result.content))
-            current_preview_value=current_result.structured_content or json.loads(current_result.content[0].text)
-            if current_preview_value['service']!='flux-character' or current_preview_value['status']!='failed' or len(current_preview_value['expected_resume_fingerprint'])!=64:raise RuntimeError('FLUX 검토 응답 오류')
-            current_request_value={'request_identifier_value':'flux_transport_test_123','service_name':'flux-character','job_identifier_value':'2026-11-20_00-00-00-abcdef12','expected_resume_fingerprint':current_preview_value['expected_resume_fingerprint']}
-            current_submit_value=await current_session.call_tool('submit_hermes_flux_resume',current_request_value)
-            if current_submit_value.is_error:raise RuntimeError('FLUX 접수 실패: '+str(current_submit_value.content))
-            current_submit_record=current_submit_value.structured_content or json.loads(current_submit_value.content[0].text)
-            if current_submit_record.get('state')!='accepted' or current_submit_record.get('duplicate') is not False:raise RuntimeError('FLUX 접수 확인 오류')
-            current_duplicate_value=await current_session.call_tool('submit_hermes_flux_resume',current_request_value)
-            current_duplicate_record=current_duplicate_value.structured_content or json.loads(current_duplicate_value.content[0].text)
-            if current_duplicate_value.is_error or current_duplicate_record.get('duplicate') is not True:raise RuntimeError('FLUX 중복 방지 오류')
-            current_receipt_value=await current_session.call_tool('read_hermes_flux_resume_receipt',{'request_identifier_value':'flux_transport_test_123'})
-            current_receipt_record=current_receipt_value.structured_content or json.loads(current_receipt_value.content[0].text)
-            if current_receipt_value.is_error or current_receipt_record.get('state')!='accepted':raise RuntimeError('FLUX 접수 조회 오류')
-            print('flux_preview_transport=ok')
-asyncio.run(inspect_flux_preview_transport())
-"""
-        with tempfile.TemporaryDirectory() as current_directory_name:
-            current_root_path=Path(current_directory_name)
-            current_hermes_manager=HermesServiceManager(current_root_path/'hermes-jobs',current_root_path/'sessions')
-            current_flux_manager=FluxImageGenerationManager('flux-character')
-            current_flux_manager.job_storage_root=current_root_path/'flux-jobs'
-            current_job_path=current_flux_manager.job_storage_root/'2026-11-20_00-00-00-abcdef12'
-            current_job_path.mkdir(parents=True)
-            (current_job_path/'request.json').write_text(json.dumps({'profile':'flux-character','references':['reference-1.png']}))
-            (current_job_path/'status.json').write_text(json.dumps({'status':'failed'}))
-            (current_job_path/'reference-1.png').write_bytes(b'temporary reference')
-            current_gateway=ManagementCommandGateway({'hermes-agent':current_hermes_manager.handle_hermes_request,'flux-character':current_flux_manager.handle_image_request})
-            current_server=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway.handle))
-            current_server.emit_gateway_trace=lambda *current_values:None
-            current_server_thread=threading.Thread(target=current_server.serve_forever,daemon=True)
-            current_server_thread.start()
-            current_gateway_url='http://127.0.0.1:'+str(current_server.server_port)
-            current_environment=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL=current_gateway_url,PYTHONPATH=str(current_repository_root))
-            try:
-                with patch.dict(os.environ,{'SLIME_MANAGEMENT_GATEWAY_URL':current_gateway_url}),patch.object(flux_resume_operations,'FLUX_RESUME_RECEIPT_ROOT',current_root_path/'flux-receipts'),patch('workflow.common.model_prepare_process.resolve_model_preparation_root',return_value=current_root_path/'model-prep'),patch.object(current_flux_manager,'inspect_flux_resume_availability',return_value='available'),patch.object(current_flux_manager,'validate_generation_runtime'),patch.object(current_flux_manager,'validate_generation_resume'),patch.object(current_flux_manager,'resume_generation_job') as current_resume_mock,patch('workflow.common.gpu_job_queue.launch_gpu_process') as current_launch_mock:
-                    current_process=subprocess.run([str(current_runtime_python),'-c',current_client_script],cwd=current_repository_root,env=current_environment,capture_output=True,text=True,timeout=30)
-                    current_test_case.assertEqual(current_process.returncode,0,current_process.stderr[-4000:])
-                    current_test_case.assertIn('flux_preview_transport=ok',current_process.stdout)
-                    current_resume_mock.assert_not_called()
-                    current_launch_mock.assert_called_once()
-            finally:
-                current_server.shutdown()
-                current_server.server_close()
-                current_server_thread.join(timeout=5)
-
 
     def test_video_resume_preview_and_submit_cross_stdio_and_gateway(current_test_case):
         import json

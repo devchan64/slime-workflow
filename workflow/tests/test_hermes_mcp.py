@@ -393,8 +393,6 @@ class HermesMcpTests(unittest.TestCase):
 
     def test_flux_delegation_uses_matching_gateway_commands(self):
         with patch.object(hermes_module_value, 'call_hermes_management_gateway', return_value={}) as current_gateway_mock:
-            hermes_module_value.delegate_hermes_flux_generation('request_123', {'prompt':'x'})
-            current_gateway_mock.assert_called_with('hermes-delegate-flux-image', {'request_id':'request_123', 'request':{'prompt':'x'}})
             hermes_module_value.read_hermes_flux_delegation('request_123')
             current_gateway_mock.assert_called_with('hermes-flux-delegation-status', {'request_id':'request_123'})
             current_gateway_mock.return_value={'job_id':'job-1','cancel_requested':True}
@@ -515,8 +513,6 @@ class HermesMcpTests(unittest.TestCase):
 
     def test_flux_profile_mcp_uses_matching_service(self):
         with patch.object(hermes_module_value,'call_hermes_management_gateway',return_value={}) as current_gateway_mock:
-            hermes_module_value.delegate_hermes_flux_profile('profile_request_123','flux-building',{'prompt':'house'})
-            current_gateway_mock.assert_called_with('hermes-delegate-flux-profile',{'request_id':'profile_request_123','service':'flux-building','request':{'prompt':'house'}})
             hermes_module_value.read_hermes_flux_profile_status('profile_request_123','flux-building')
             current_gateway_mock.assert_called_with('hermes-flux-profile-status',{'request_id':'profile_request_123','service':'flux-building'})
             hermes_module_value.list_hermes_flux_profile_receipts('flux-building')

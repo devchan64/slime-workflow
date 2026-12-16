@@ -258,16 +258,12 @@ class HermesWorkerTests(unittest.TestCase):
                         current_preview_mock.assert_not_called()
                     current_submit_mock.assert_not_called()
 
-    def test_sandbox_flux_resume_preview_forwards_fixed_json(self):
-        import json
+    def test_sandbox_rejects_retired_flux_preview_before_connecting(self):
         from workflow.domains.hermes_agent.management_status_client import read_sandbox_management_status
-        current_request_text=json.dumps({'service':'flux-character','job_id':'2026-11-20_00-00-00-12345678'})
-        with patch('workflow.domains.hermes_agent.management_status_client.socket.socket') as current_socket_factory:
-            current_socket_value=current_socket_factory.return_value.__enter__.return_value
-            current_socket_value.recv.return_value=b'{"service":"flux-character"}\n'
-            self.assertEqual(read_sandbox_management_status('flux-resume-preview',current_request_text),{'service':'flux-character'})
-            current_socket_value.sendall.assert_called_once_with(('flux-resume-preview '+current_request_text+'\n').encode())
-        with self.assertRaises(ValueError):read_sandbox_management_status('flux-resume-preview','{}\nexecute')
+        with patch('workflow.domains.hermes_agent.management_status_client.socket.socket') as factory:
+            with self.assertRaises(ValueError):
+                read_sandbox_management_status('flux-resume-preview', '{}')
+            factory.assert_not_called()
 
     def test_sandbox_kimodo_resume_preview_validates_job_id(self):
         from workflow.domains.hermes_agent.management_status_client import read_sandbox_management_status

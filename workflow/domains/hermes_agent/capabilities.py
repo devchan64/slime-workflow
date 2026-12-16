@@ -11,10 +11,7 @@ HERMES_CAPABILITY_RECORDS = (
     {'command':'hermes-video-resume-preview','label':'영상 재개 예비 검토','required':['service','job_id'],'optional':[],'effect':'recovery_possible','gpu':'none','retry':'safe','interfaces':['gui','mcp','isolated_fixed_bridge'],'result':'video_resume_preview','note':'저장 입력과 준비 작업 상태를 검토한다. 중단된 실행 기록을 복구할 수 있으며 GPU 가용성은 별도다.'},
     {'command':'hermes-video-resume-submit','label':'영상 재개 접수','required':['request_id','service','job_id','expected_resume_fingerprint'],'optional':[],'effect':'enqueue','gpu':'queued','retry':'request_id_or_unknown','interfaces':['gui','mcp'],'result':'video_resume_receipt','note':'검토 지문을 재확인하고 중복 접수를 방지한다.'},
     {'command':'hermes-video-resume-receipt','label':'영상 재개 접수 조회','required':['request_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'video_resume_receipt','note':'접수 기록을 확인한다. 실제 실행 상태는 원 서비스에서 확인한다.'},
-    {'command':'hermes-flux-resume-proposal','label':'FLUX 재개 제안 조회','required':['id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'flux_resume_proposal','note':'완료된 Hermes 답변의 서비스·작업 ID와 검토값을 읽는다. GPU 재개는 하지 않는다.'},
-    {'command':'hermes-flux-resume-submit','label':'FLUX 재개 접수','required':['request_id','service','job_id','expected_resume_fingerprint'],'optional':[],'effect':'enqueue','gpu':'queued','retry':'request_id_or_unknown','interfaces':['gui','mcp'],'result':'flux_resume_receipt','note':'검토 지문과 모델 준비 충돌을 재확인하고 중복 접수를 막는다. 실행 및 GPU 가용성은 별도다.'},
     {'command':'hermes-flux-resume-receipt','label':'FLUX 재개 접수 조회','required':['request_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'flux_resume_receipt','note':'접수 기록만 확인하며 실제 실행·완료는 원 서비스에서 확인한다.'},
-    {'command':'hermes-flux-resume-preview','label':'FLUX 재개 예비 검토','required':['service','job_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp','isolated_fixed_bridge'],'result':'flux_resume_preview','note':'저장 요청·참조·실행 기록과 모델 준비 충돌을 잠금 아래 검토한다. GPU 가용성은 별도다.'},
     {'command':'hermes-kimodo-resume-submit','label':'Kimodo 재개 접수','required':['request_id','job_id','expected_resume_fingerprint'],'optional':[],'effect':'enqueue','gpu':'queued','retry':'request_id_or_unknown','interfaces':['gui','mcp'],'result':'kimodo_resume_receipt','note':'검토값과 잠금·키프레임을 재확인하고 중복 접수를 막는다. 실행 및 GPU 가용성은 별도다.'},
     {'command':'hermes-kimodo-resume-receipt','label':'Kimodo 재개 접수 조회','required':['request_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'kimodo_resume_receipt','note':'접수 기록만 확인하며 실제 실행·완료는 원 서비스에서 확인한다.'},
     {'command':'hermes-kimodo-resume-proposal','label':'Kimodo 재개 제안 읽기','required':['id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'kimodo_resume_proposal','note':'완료된 Hermes 답변의 작업 ID와 검토값을 읽는다. GPU 재개는 하지 않는다.'},
@@ -85,7 +82,6 @@ HERMES_CAPABILITY_RECORDS = (
     {'command':'hermes-character-source-status','label':'과거 캐릭터 작업 상태','required':['job_id'],'optional':[],'effect':'read','gpu':'none','retry':'safe','interfaces':['gui','mcp','isolated_fixed_bridge'],'result':'character_source_job_status','note':'폐기된 생성기의 기록과 마지막 완료 프레임 파일만 확인한다. 전체 결과·품질은 별도다.'},
     {'command':'hermes-image-source-status','label':'기존 이미지 원본 작업 상태','required':['service','job_id'],'optional':[],'effect':'read','gpu':'none','retry':'safe','interfaces':['gui','mcp','isolated_fixed_bridge'],'result':'image_source_job_status','note':'기존 Qwen·타일·MiniMax 이미지 원본의 기록과 조회 시점 결과 파일 존재를 복구 없이 확인한다. 건물은 빌보드 이력을 공유한다.'},
     {'command':'hermes-flux-source-status','label':'FLUX 원본 작업 상태','required':['service','job_id'],'optional':[],'effect':'read','gpu':'none','retry':'safe','interfaces':['gui','mcp','isolated_fixed_bridge'],'result':'flux_source_job_status','note':'복구 없이 기록과 조회 시점의 이미지 파일 존재를 확인한다. 이미지 내용과 프로세스 생존은 별도다.'},
-    {'command':'hermes-delegate-flux-profile','label':'FLUX 프로필 생성 위임','required':['request_id','service','request'],'optional':['session_id','proposal_job_id','handoff_id'],'effect':'enqueue','gpu':'queued','retry':'request_id_or_unknown','interfaces':['gui','mcp'],'result':'flux_profile_receipt','note':'8개 이미지 프로필과 별도 표정 생성기의 참조·크기 검증과 GPU 대기열을 사용한다.'},
     {'command':'hermes-flux-profile-status','label':'FLUX 프로필 작업 상태','required':['request_id','service'],'optional':[],'effect':'recovery_possible','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'flux_profile_status','note':'해당 생성기의 작업 복구 동작이 따를 수 있다.'},
     {'command':'hermes-flux-profile-history','label':'FLUX 프로필 접수 이력','required':['service'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'flux_profile_history','note':'서비스가 일치하는 Hermes 접수만 표시한다.'},
     {'command':'hermes-flux-profile-cancel','label':'FLUX 프로필 작업 중지','required':['request_id','service','job_id'],'optional':[],'effect':'cancel_request','gpu':'none','retry':'check_status','interfaces':['gui','mcp'],'result':'flux_profile_cancel','note':'접수 기록과 일치하는 프로필 작업만 중지 요청한다.'},
@@ -179,7 +175,6 @@ HERMES_CAPABILITY_RECORDS = (
     {'command':'hermes-model-readiness', 'label':'모델 서비스 준비 상태', 'required':['service'], 'optional':[], 'effect':'local_bookkeeping', 'gpu':'none', 'retry':'safe', 'interfaces':['gui','mcp','isolated_fixed_bridge'], 'result':'model_readiness', 'note':'상태 조회에 로컬 잠금 파일 생성이 따를 수 있다. 실행과 해시 검증은 별도다.'},
     {'command':'hermes-flux-proposal', 'label':'FLUX 제안 읽기', 'required':['id'], 'optional':[], 'effect':'local_bookkeeping', 'gpu':'none', 'retry':'safe', 'interfaces':['gui','mcp'], 'result':'validated_untrusted_proposal', 'note':'텍스트 이미지 제안은 자동 실행되지 않는다.'},
     {'command':'hermes-flux-delegation-history', 'label':'FLUX 위임 이력', 'required':[], 'optional':[], 'effect':'local_bookkeeping', 'gpu':'none', 'retry':'safe', 'interfaces':['gui','mcp'], 'result':'receipt_history', 'note':'손상되거나 서비스 확인이 불가능한 기록은 제외된다.'},
-    {'command':'hermes-delegate-flux-image', 'label':'FLUX 이미지 생성 위임', 'required':['request_id','request'], 'optional':[], 'effect':'enqueue', 'gpu':'queued', 'retry':'request_id_or_unknown', 'interfaces':['gui','mcp'], 'result':'receipt_and_job_id', 'note':'사용자의 생성 요청을 기존 입력 검증과 공용 GPU 대기열로 접수한다.'},
     {'command':'hermes-flux-delegation-status', 'label':'FLUX 위임 작업 상태', 'required':['request_id'], 'optional':[], 'effect':'recovery_possible', 'gpu':'none', 'retry':'safe', 'interfaces':['gui','mcp'], 'result':'receipt_and_job_status', 'note':'작업 상태 조회에 기존 서비스의 복구가 따를 수 있다.'},
     {'command':'hermes-flux-delegation-cancel', 'label':'FLUX 위임 작업 중지', 'required':['request_id','job_id'], 'optional':[], 'effect':'cancel_request', 'gpu':'none', 'retry':'check_status', 'interfaces':['gui','mcp'], 'result':'cancel_request_status', 'note':'일치하는 FLUX 작업만 중지 요청하며 실제 종료는 별도다.'},
     {'command':'hermes-anchor-history-observe','label':'과거 앵커 검수 이력','required':['animation_id','animation_version'],'optional':['offset','limit','snapshot'],'effect':'read','gpu':'none','retry':'safe','interfaces':['mcp','isolated_fixed_bridge'],'result':'legacy_anchor_history','note':'과거 좌표 검수의 경로 없는 요약이며 현재 에셋 상태가 아니다. 후속 페이지는 스냅샷을 확인한다.'},
@@ -304,9 +299,7 @@ HERMES_FIELD_SCHEMAS = {
     'request': {'type':'object', 'validation':'generators.kimodo.contracts.validate_kimodo_request'},
 }
 
-# FLUX 출처 필드는 기존 작업·GPU 양도 접수 식별자와 같은 형식을 사용한다.
 HERMES_FIELD_SCHEMAS['proposal_job_id'] = dict(HERMES_FIELD_SCHEMAS['job_id'])
-HERMES_FIELD_SCHEMAS['handoff_id'] = dict(HERMES_FIELD_SCHEMAS['request_id'])
 
 
 HERMES_MCP_ONLY_TOOLS = (
@@ -363,9 +356,6 @@ def list_hermes_capability_catalog():
             current_payload_schema['properties']['service']={'type':'string','enum':[current_name for current_name,current_commands in MANAGEMENT_SERVICE_COMMANDS.items() if 'history-reset-preview' in current_commands]}
         if current_command_name in ('hermes-video-resume-preview','hermes-video-resume-submit'):
             current_payload_schema['properties']['service']={'type':'string','enum':['dwpose']}
-        if current_command_name in ('hermes-flux-resume-preview','hermes-flux-resume-submit'):
-            from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
-            current_payload_schema['properties']['service']={'type':'string','enum':[name for name in FLUX_IMAGE_PROFILE_RECORDS if name != 'flux-mannequin']}
         if current_command_name in ('hermes-audio-source-history','hermes-generator-source-history'):
             current_payload_schema['properties']['query']={'type':'string','maxLength':80,'pattern':'^[A-Za-z0-9_-]*$','note':'작업 ID 일부만 검색한다.'}
         if current_command_name == 'hermes-service-registration':
@@ -479,11 +469,9 @@ def list_hermes_capability_catalog():
             current_payload_schema['properties']['service'] = {'type':'string','enum':list(IMAGE_SOURCE_SERVICES)}
         if current_command_name == 'hermes-delegate-audio':
             current_payload_schema['properties']['request'] = {'type':'object','validation':'generators.music.contracts.validate_music_request'}
-        if 'service' in current_field_names and (current_command_name.startswith('hermes-flux-profile-') or current_command_name in ('hermes-delegate-flux-profile','hermes-flux-source-status')):
+        if 'service' in current_field_names and (current_command_name.startswith('hermes-flux-profile-') or current_command_name == 'hermes-flux-source-status'):
             from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
             current_payload_schema['properties']['service'] = {'type':'string','enum':[name for name in (*FLUX_IMAGE_PROFILE_RECORDS,'flux-expression') if name != 'flux-mannequin']}
-        if current_command_name == 'hermes-delegate-flux-profile':
-            current_payload_schema['properties']['request'] = {'type':'object','validation':'해당 FLUX 이미지 프로필 또는 표정 생성기의 validate_generation_request'}
         if current_command_name in ('hermes-model-readiness','hermes-model-prepare','hermes-model-prepare-status'):
             from workflow.common.model_management_catalog import MODEL_PREPARATION_SERVICES
             current_payload_schema['properties']['service'] = {'type':'string','enum':[current_name for _,current_name in MODEL_PREPARATION_SERVICES],'note':'등록 서비스이며 실제 준비 허용 여부는 서비스 정책과 상태를 확인한다.'}
@@ -504,8 +492,6 @@ def list_hermes_capability_catalog():
             current_payload_schema['properties']['request'] = {'type':'object','validation':'generators.writer_agent.jobs.validate_job_request'}
         if current_command_name == 'hermes-delegate-translation':
             current_payload_schema['properties']['request'] = {'type':'object','validation':'workflow.domains.translation.service.validate_translation_submission'}
-        if current_command_name == 'hermes-delegate-flux-image':
-            current_payload_schema['properties']['request'] = {'type':'object', 'validation':'workflow.domains.image.flux_image_generation.FluxImageGenerationManager(flux-image).validate_generation_request'}
         if current_command_name == 'hermes-chat-queue-update':
             current_payload_schema['properties']['revision'] = {'type':'integer', 'minimum':1}
             current_payload_schema['properties']['cancel'] = {'const':True}
@@ -711,7 +697,6 @@ def list_management_service_registration():
             current_hermes_links=['hermes-video-source-status']
         elif current_service_name in FLUX_IMAGE_PROFILE_RECORDS or current_service_name=='flux-expression':
             current_hermes_links=['hermes-flux-source-status','hermes-flux-profile-status','hermes-flux-profile-history','hermes-flux-profile-cancel','hermes-service-receipt']
-            if current_service_name!='flux-mannequin':current_hermes_links.append('hermes-delegate-flux-profile')
             if current_service_name not in ('flux-image','flux-mannequin'):current_hermes_links.append('hermes-flux-proposal')
             if current_service_name=='flux-expression':current_hermes_links.append('hermes-expression-catalog')
         elif current_service_name=='kimodo':
@@ -732,7 +717,7 @@ def list_management_service_registration():
         if current_service_name in ('dwpose','wan22-animate2','wan22-vace','wan22-fun-control'):
             current_hermes_links.extend(['hermes-video-resume-proposal','hermes-video-resume-preview','hermes-video-resume-submit','hermes-video-resume-receipt'])
         if current_service_name in FLUX_IMAGE_PROFILE_RECORDS and current_service_name != 'flux-mannequin':
-            current_hermes_links.extend(['hermes-flux-resume-proposal','hermes-flux-resume-preview','hermes-flux-resume-submit','hermes-flux-resume-receipt'])
+            current_hermes_links.append('hermes-flux-resume-receipt')
         from workflow.domains.hermes_agent.delegation_store import list_hermes_service_receipt_names
         if current_service_name in list_hermes_service_receipt_names() and 'hermes-service-receipt' not in current_hermes_links:
             current_hermes_links.append('hermes-service-receipt')
@@ -749,7 +734,7 @@ def list_management_service_registration():
         if current_service_name in SOURCE_HISTORY_AUDIO_SERVICES and current_service_name not in HERMES_AUDIO_SERVICES:
             current_hermes_links.append('hermes-audio-source-history')
         if current_service_name=='flux-image':
-            current_hermes_links.extend(['hermes-delegate-flux-image','hermes-flux-delegation-status','hermes-flux-delegation-history','hermes-flux-delegation-cancel','hermes-flux-proposal'])
+            current_hermes_links.extend(['hermes-flux-delegation-status','hermes-flux-delegation-history','hermes-flux-delegation-cancel','hermes-flux-proposal'])
         if current_service_name=='map-assets':
             current_hermes_links.extend(['hermes-world-map','hermes-billboard-proposal','hermes-billboard-receipt','hermes-building-proposal','hermes-effect-proposal','hermes-effect-receipt','hermes-effect-register-receipt','hermes-waypoint-receipt','hermes-field-proposal','hermes-field-receipt','hermes-field-history','hermes-city-proposal','hermes-city-receipt','hermes-city-history'])
         if current_service_name=='character-animation':

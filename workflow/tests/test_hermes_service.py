@@ -165,54 +165,37 @@ class HermesServiceTests(unittest.TestCase):
         current_result_value=submit_resume_receipt_once(current_receipt_root,'request_later','kimodo',current_other_identifier,'c'*64,validate_kimodo_resume_target,accept_resume_response)
         self.assertEqual(current_result_value['state'],'accepted')
 
-    def test_flux_resume_proposal_requires_complete_strict_answer(self):
-        import json
-        from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_flux_resume_proposal
-        current_job_identifier='2026-11-20_00-00-00-12345678'
-        current_proposal_value={'service':'flux-character','job_id':current_job_identifier,'expected_resume_fingerprint':'a'*64}
-        current_answer_text='HERMES_FLUX_RESUME_PROPOSAL\n'+json.dumps(current_proposal_value)+'\nEND_HERMES_FLUX_RESUME_PROPOSAL'
-        self.assertEqual(parse_hermes_flux_resume_proposal(current_answer_text),current_proposal_value)
-        for current_invalid_text in (current_answer_text+'\n'+current_answer_text,current_answer_text.replace('flux-character','kimodo'),current_answer_text.replace('a'*64,'bad'),current_answer_text.replace('"service":', '"service":"flux-image","service":')):
-            with self.subTest(answer=current_invalid_text),self.assertRaises(ValueError):parse_hermes_flux_resume_proposal(current_invalid_text)
-        current_job_record={'status':{'status':'completed'},'final_response_truncated':False,'final_response':current_answer_text}
-        with patch.object(self.hermes_service_manager,'resolve_hermes_job_path',return_value=Path('/unused')),patch.object(self.hermes_service_manager,'read_hermes_job_record',return_value=current_job_record):
-            self.assertEqual(self.hermes_service_manager.execute_hermes_command('hermes-flux-resume-proposal',{'id':current_job_identifier})['proposal'],current_proposal_value)
-            current_job_record['final_response_truncated']=True
-            with self.assertRaises(ValueError):self.hermes_service_manager.execute_hermes_command('hermes-flux-resume-proposal',{'id':current_job_identifier})
-
-    def test_flux_resume_service_dispatch_requires_exact_fields(self):
-        from workflow.domains.hermes_agent import flux_resume_operations
-        current_payload_value={'request_id':'flux_request_123','service':'flux-character','job_id':'2026-11-20_00-00-00-12345678','expected_resume_fingerprint':'a'*64}
-        with patch.object(flux_resume_operations,'submit_hermes_flux_resume_once',return_value={'state':'accepted'}) as current_submit_mock:
-            self.assertEqual(self.hermes_service_manager.execute_hermes_command('hermes-flux-resume-submit',current_payload_value),{'state':'accepted'})
-            current_submit_mock.assert_called_once_with(current_payload_value['request_id'],current_payload_value['service'],current_payload_value['job_id'],current_payload_value['expected_resume_fingerprint'])
-            with self.assertRaises(ValueError):self.hermes_service_manager.execute_hermes_command('hermes-flux-resume-submit',{**current_payload_value,'extra':True})
-        with patch.object(flux_resume_operations,'read_hermes_flux_resume_receipt',return_value={'state':'unknown'}) as current_read_mock:
-            self.assertEqual(self.hermes_service_manager.execute_hermes_command('hermes-flux-resume-receipt',{'request_id':'flux_request_123'}),{'state':'unknown'})
-            current_read_mock.assert_called_once_with('flux_request_123')
-
     def test_archived_flux_commands_reject_new_work_and_preserve_receipts(self):
+        from workflow.common import management_gateway as gateway
         from workflow.domains.hermes_agent import flux_resume_operations as resume
-        identifier = '2026-11-20_00-00-00-12345678'
-        with self.assertRaisesRegex(ValueError, '폐기'):
-            self.hermes_service_manager.execute_hermes_command('hermes-delegate-flux-profile', {'service':'flux-character'})
-        with self.assertRaisesRegex(ValueError, '폐기'):
-            resume.preview_hermes_flux_resume('flux-character', identifier)
-        with self.assertRaisesRegex(ValueError, '대상 오류'):
-            resume.preview_hermes_flux_resume('kimodo', identifier)
+        execute = self.hermes_service_manager.execute_hermes_command
+        retired = {'hermes-delegate-flux-profile', 'hermes-delegate-flux-image',
+                   'hermes-flux-resume-preview', 'hermes-flux-resume-submit', 'hermes-flux-resume-proposal'}
+        self.assertTrue(retired.isdisjoint(gateway.MANAGEMENT_SERVICE_COMMANDS['hermes-agent']))
+        self.assertTrue(retired.isdisjoint(row['command'] for row in execute('hermes-capabilities', {})['records']))
+        for row in execute('hermes-service-registration', {})['services']:
+            self.assertTrue(retired.isdisjoint(row['hermes_links']))
+        for name in retired:
+            with self.subTest(command=name):
+                with self.assertRaisesRegex(ValueError, '폐기'):
+                    gateway.resolve_management_command('hermes-agent', name, {})
+                with self.assertRaisesRegex(ValueError, '폐기'):
+                    execute(name, {})
         root = Path(self.hermes_temporary_root.name) / 'receipts'
+        root.mkdir()
+        request = 'flux_request_123'
+        path = root / (request + '.json')
+        command = 'hermes-flux-resume-receipt'
         with patch.object(resume, 'FLUX_RESUME_RECEIPT_ROOT', root):
-            request = 'flux_request_123'
-            args = (request, 'flux-character', identifier, 'a'*64)
-            blocked = resume.submit_hermes_flux_resume_once(*args)
-            self.assertEqual((blocked['state'], blocked['reason']), ('blocked', 'unavailable'))
-            self.assertEqual(resume.read_hermes_flux_resume_receipt(request)['state'], 'not_found')
-            for state, expected in [('accepted','accepted'), ('dispatching','unknown')]:
-                (root / (request + '.json')).write_text(json.dumps(dict(version=1, id=request, service=args[1],
-                    job_id=identifier, fingerprint=args[3], state=state)))
-                duplicate = resume.submit_hermes_flux_resume_once(*args)
-                self.assertTrue(duplicate['duplicate'])
-                self.assertEqual(duplicate['state'], expected)
+            with self.assertRaises(ValueError):
+                execute(command, {'request_id': request, 'extra': True})
+            self.assertEqual(execute(command, {'request_id': request})['state'], 'not_found')
+            for state, expected in [('accepted', 'accepted'), ('dispatching', 'unknown')]:
+                data = json.dumps(dict(version=1, id=request, service='flux-character',
+                    job_id='2026-11-20_00-00-00-12345678', fingerprint='a'*64, state=state)).encode()
+                path.write_bytes(data)
+                self.assertEqual(execute(command, {'request_id': request})['state'], expected)
+                self.assertEqual(path.read_bytes(), data)
 
     def test_isolated_cleanup_preview_returns_only_summary(self):
         import json
@@ -254,30 +237,6 @@ class HermesServiceTests(unittest.TestCase):
                 else:
                     self.assertEqual(current_response_value['job_id'],current_job_identifier)
                     current_preview_mock.assert_called_once_with('wan22-vace',current_job_identifier)
-
-    def test_isolated_flux_resume_preview_rejects_extra_fields(self):
-        import json
-        import socket
-        import threading
-        from workflow.domains.hermes_agent import flux_resume_operations,management_bridge
-        current_job_identifier='2026-11-20_00-00-00-12345678'
-        for current_extra_value in (False,True):
-            current_request_value={'service':'flux-character','job_id':current_job_identifier}
-            if current_extra_value:current_request_value['execute']=True
-            current_client_socket,current_server_socket=socket.socketpair()
-            with current_client_socket,patch.object(flux_resume_operations,'preview_hermes_flux_resume',return_value={'job_id':current_job_identifier}) as current_preview_mock:
-                current_thread=threading.Thread(target=management_bridge.handle_hermes_observer_connection,args=(current_server_socket,),daemon=True)
-                current_thread.start()
-                current_client_socket.sendall(('flux-resume-preview '+json.dumps(current_request_value)+'\n').encode())
-                current_response_value=json.loads(current_client_socket.makefile('rb').readline())
-                current_thread.join(timeout=3)
-                self.assertFalse(current_thread.is_alive())
-                if current_extra_value:
-                    self.assertIn('error',current_response_value)
-                    current_preview_mock.assert_not_called()
-                else:
-                    self.assertEqual(current_response_value['job_id'],current_job_identifier)
-                    current_preview_mock.assert_called_once_with('flux-character',current_job_identifier)
 
     def test_kimodo_resume_preview_validates_response_and_never_submits(self):
         from workflow.domains.hermes_agent import kimodo_resume_operations
@@ -1146,7 +1105,11 @@ class HermesServiceTests(unittest.TestCase):
             with self.subTest(service=current_service_name):
                 current_service_record=current_services_by_name[current_service_name]
                 current_resume_notes=[current_item['note'] for current_item in current_service_record['conditional_limitations'] if current_item['command']=='resume']
-                current_prefix_value='hermes-video-resume' if current_service_name in HERMES_VIDEO_SERVICES else 'hermes-flux-resume'
+                if current_service_name in FLUX_IMAGE_PROFILE_RECORDS:
+                    links = {link for link in current_service_record['hermes_links'] if link.startswith('hermes-flux-resume-')}
+                    self.assertEqual(links, set() if current_service_name == 'flux-mannequin' else {'hermes-flux-resume-receipt'})
+                    continue
+                current_prefix_value='hermes-video-resume'
                 current_resume_links={current_prefix_value+'-preview',current_prefix_value+'-submit',current_prefix_value+'-receipt'}
                 if 'resume' in current_service_record['commands']:
                     self.assertTrue(any('별도 재개 검토' in current_note and '확인 후 접수' in current_note for current_note in current_resume_notes))
@@ -1930,15 +1893,15 @@ class HermesServiceTests(unittest.TestCase):
         current_capability_catalog=self.hermes_service_manager.execute_hermes_command('hermes-capabilities',{})
         current_capability_names={record['command'] for record in current_capability_catalog['records']}
         current_service_records={record['service']:record for record in current_service_catalog['services']}
-        for current_service_name,current_expected_command in (('music-heartmula','hermes-delegate-audio'),('wan22-vace','hermes-delegate-video'),('flux-building','hermes-delegate-flux-profile'),('kimodo','hermes-delegate-kimodo'),('writer-agent','hermes-delegate-writer'),('prompt-translation','hermes-delegate-translation'),('map-assets','hermes-city-save'),('map-assets','hermes-effect-register'),('character-animation','hermes-sprite-save'),('character-animation','hermes-sprite-catalog'),('kimodo','hermes-kimodo-keyframes'),('model-downloads','hermes-model-inventory')):
+        for current_service_name,current_expected_command in (('music-heartmula','hermes-delegate-audio'),('dwpose','hermes-delegate-video'),('flux-building','hermes-flux-profile-status'),('kimodo','hermes-delegate-kimodo'),('writer-agent','hermes-delegate-writer'),('prompt-translation','hermes-delegate-translation'),('map-assets','hermes-city-save'),('map-assets','hermes-effect-register'),('character-animation','hermes-sprite-save'),('character-animation','hermes-sprite-catalog'),('kimodo','hermes-kimodo-keyframes'),('model-downloads','hermes-model-inventory')):
             self.assertIn(current_expected_command,current_service_records[current_service_name]['hermes_links'])
         for current_service_name,current_expected_commands in {
-            'flux-image':{'hermes-delegate-flux-image','hermes-flux-delegation-status','hermes-flux-delegation-history','hermes-flux-delegation-cancel','hermes-flux-proposal'},
+            'flux-image':{'hermes-flux-delegation-status','hermes-flux-delegation-history','hermes-flux-delegation-cancel','hermes-flux-proposal'},
             'map-assets':{'hermes-billboard-receipt','hermes-building-proposal','hermes-effect-receipt','hermes-effect-register-receipt','hermes-waypoint-receipt','hermes-field-receipt','hermes-field-history','hermes-city-proposal','hermes-city-receipt','hermes-city-history'},
             'character-animation':{'hermes-sprite-proposal','hermes-sprite-receipt'},
             'writer-agent':{'hermes-writer-proposal','hermes-writer-apply-status','hermes-writer-apply-history'},
             'music-heartmula':{'hermes-audio-proposal'},
-            'wan22-vace':{'hermes-video-proposal'},
+            'dwpose':{'hermes-video-proposal'},
             'prompt-translation':{'hermes-translation-proposal'},
         }.items():
             self.assertTrue(current_expected_commands <= set(current_service_records[current_service_name]['hermes_links']))

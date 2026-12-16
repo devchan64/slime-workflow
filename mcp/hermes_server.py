@@ -316,27 +316,9 @@ def read_hermes_video_resume_receipt(request_identifier_value: str) -> dict:
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
-def submit_hermes_flux_resume(request_identifier_value: str, service_name: str, job_identifier_value: str, expected_resume_fingerprint: str) -> dict:
-    """검토한 FLUX 작업을 재개 접수한다. 불명확하면 같은 접수 ID와 원 서비스 상태를 확인한다."""
-    return run_hermes_mcp_command('hermes-flux-resume-submit',{'request_id':request_identifier_value,'service':service_name,'job_id':job_identifier_value,'expected_resume_fingerprint':expected_resume_fingerprint})
-
-
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 def read_hermes_flux_resume_receipt(request_identifier_value: str) -> dict:
     """FLUX 재개 접수 기록만 조회한다. 실제 실행·완료는 원 서비스에서 확인한다."""
     return run_hermes_mcp_command('hermes-flux-resume-receipt',{'request_id':request_identifier_value})
-
-
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
-def read_hermes_flux_resume_proposal(job_identifier_value: str) -> dict:
-    """완료된 대화 작업의 FLUX 재개 제안을 읽는다. 재개하지 않는다."""
-    return run_hermes_mcp_command('hermes-flux-resume-proposal',{'id':job_identifier_value})
-
-
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
-def preview_hermes_flux_resume(service_name: str, job_identifier_value: str) -> dict:
-    """FLUX 기존 작업의 저장 요청·참조를 재개 전 검토한다. 재개 접수나 GPU 사용은 하지 않는다."""
-    return run_hermes_mcp_command('hermes-flux-resume-preview',{'service':service_name,'job_id':job_identifier_value})
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
@@ -493,12 +475,6 @@ def list_hermes_generator_source_history(generator_service_name: str, offset_val
 def cancel_hermes_audio(request_identifier_value: str, audio_service_name: str, job_identifier_value: str) -> dict:
     """사용자가 확인한 오디오 작업에 중지를 요청한다. 요청 접수 후 실제 종료 여부는 별도로 확인한다."""
     return execute_hermes_cancellation_command('hermes-audio-cancel',{'request_id':request_identifier_value,'service':audio_service_name,'job_id':job_identifier_value})
-
-
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
-def delegate_hermes_flux_profile(request_identifier_value: str, profile_service_name: str, request_record_value: dict) -> dict:
-    """사용자가 요청한 FLUX 프로필 작업을 기존 참조·크기 검증과 공용 GPU 대기열에 접수한다."""
-    return run_hermes_mcp_command('hermes-delegate-flux-profile',{'request_id':request_identifier_value,'service':profile_service_name,'request':request_record_value})
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
@@ -1146,12 +1122,6 @@ def read_hermes_kimodo_proposal(job_identifier_value: str) -> dict:
 def read_hermes_flux_proposal(job_identifier_value: str) -> dict:
     """완료된 Hermes 답변의 검증된 FLUX 제안을 읽는다. 생성하지 않는다."""
     return run_hermes_mcp_command('hermes-flux-proposal', {'id':job_identifier_value})
-
-
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
-def delegate_hermes_flux_generation(request_identifier_value: str, generation_request_record: dict) -> dict:
-    """사용자가 요청한 FLUX 이미지 생성을 위임한다. 요청은 action=generate, prompt, images(PNG base64 목록), width, height, steps=16, seed를 포함한다. 같은 ID·입력만 재시도하고 불확실하면 이력을 확인한다."""
-    return run_hermes_mcp_command('hermes-delegate-flux-image', {'request_id':request_identifier_value, 'request':generation_request_record})
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))

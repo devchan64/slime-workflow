@@ -724,7 +724,7 @@ HermesDelegationStore(root/'records').execute_service_delegation_once('same_requ
             self.assertEqual(current_store_value.execute_delegation_once('request_123456', {}, current_submit_mock, current_validate_mock)['state'], 'accepted')
             self.assertEqual(current_validate_mock.call_count, 1)
 
-    def test_flux_delegation_validates_dispatches_and_confines_job_target(self):
+    def test_flux_delegation_rejects_dispatch_and_confines_historical_job_target(self):
         from workflow.domains.hermes_agent.service import HermesServiceManager
         from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore as CurrentStore
         with tempfile.TemporaryDirectory() as current_temp_root:
@@ -738,16 +738,15 @@ HermesDelegationStore(root/'records').execute_service_delegation_once('same_requ
                     current_service_value.execute_hermes_command('hermes-delegate-flux-image', {'request_id':'invalid_req_123', 'request':{**current_request_record, 'steps':999}})
                 current_gateway_mock.assert_not_called()
                 self.assertFalse((Path(current_temp_root) / 'delegations' / 'invalid_req_123.json').exists())
-                current_result = current_service_value.execute_hermes_command('hermes-delegate-flux-image', current_payload_record)
-                self.assertEqual(current_result['job_id'], current_job_id)
-                self.assertTrue(current_service_value.execute_hermes_command('hermes-delegate-flux-image', current_payload_record)['duplicate'])
-                current_gateway_mock.assert_called_once()
-                self.assertEqual(current_gateway_mock.call_args.args[:3], ('flux-image', 'generate', current_request_record))
+                with self.assertRaisesRegex(ValueError, '폐기'):
+                    current_service_value.execute_hermes_command('hermes-delegate-flux-image', current_payload_record)
+                current_store_value.execute_service_delegation_once(
+                    'flux_request_123', 'flux-image', current_request_record, lambda _: {'id': current_job_id}, lambda _: None)
                 with self.assertRaises(ValueError):
                     current_service_value.execute_hermes_command('hermes-delegation-cancel', {'request_id':'flux_request_123','job_id':current_job_id})
                 with self.assertRaises(ValueError):
                     current_service_value.execute_hermes_command('hermes-flux-delegation-cancel', {'request_id':'flux_request_123','job_id':'2026-11-18_00-00-01-12345678'})
-                current_gateway_mock.assert_called_once()
+                current_gateway_mock.assert_not_called()
                 current_gateway_mock.return_value = {'status':'running', 'cancel_requested':True,'id':'2026-11-18_00-00-01-12345678'}
                 with self.assertRaises(ValueError):
                     current_service_value.execute_hermes_command('hermes-flux-delegation-cancel', {'request_id':'flux_request_123','job_id':current_job_id})

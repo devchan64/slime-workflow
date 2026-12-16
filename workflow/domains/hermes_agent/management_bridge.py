@@ -343,15 +343,6 @@ def handle_hermes_observer_connection(current_client_socket, session_id=None, im
                     current_response_record=preview_hermes_video_resume(current_video_request['service'],current_video_request['job_id'])
                 except (OSError,RuntimeError,ValueError,TypeError,KeyError,UnicodeDecodeError):
                     current_response_record={'error':'영상 재개 검토 실패: 작업과 원 서비스 상태를 확인하세요.'}
-            elif current_request_bytes.startswith(b'flux-resume-preview ') and current_request_bytes.endswith(b'\n') and current_request_bytes.count(b'\n')==1:
-                try:
-                    from workflow.common.management_gateway import parse_management_request_json
-                    from workflow.domains.hermes_agent.flux_resume_operations import preview_hermes_flux_resume
-                    current_flux_request=parse_management_request_json(current_request_bytes[len(b'flux-resume-preview '):-1].decode('utf-8'))
-                    if not isinstance(current_flux_request,dict) or set(current_flux_request)!={'service','job_id'}:raise ValueError('FLUX 검토 입력 오류')
-                    current_response_record=preview_hermes_flux_resume(current_flux_request['service'],current_flux_request['job_id'])
-                except (OSError,RuntimeError,ValueError,TypeError,KeyError,UnicodeDecodeError):
-                    current_response_record={'error':'FLUX 재개 검토 실패: 작업과 원 서비스 상태를 확인하세요.'}
             elif current_request_bytes.startswith(b'kimodo-resume-preview ') and current_request_bytes.endswith(b'\n') and current_request_bytes.count(b'\n')==1:
                 try:
                     from workflow.domains.hermes_agent.kimodo_resume_operations import preview_hermes_kimodo_resume

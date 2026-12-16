@@ -1,7 +1,7 @@
 """독립 Hermes 로컬 웹소켓의 직렬 JSON-RPC 전송.
 
 접속 수명은 호출자가 관리한다. 대화 이벤트는 버리지 않고 호출자에게 전달하며,
-전송 실패 후 재전송하지 않는다. 운영 게이트웨이에는 아직 연결하지 않는다.
+전송 실패 후 재전송하지 않는다.
 """
 import json
 import inspect
@@ -161,24 +161,6 @@ class IndependentRPC:
             finally:
                 with self._state_lock:
                     self._pending_id, self._pending = None, None
-
-
-def connect_local_hermes(port, token, on_event, *, timeout=30):
-    """고정 루프백에만 접속한다. 토큰은 로그나 반환값에 포함하지 않는다."""
-    if type(port) is not int or not 1 <= port <= 65535:
-        raise ValueError('포트 형식 오류')
-    if not isinstance(token, str) or not token or len(token) > 4096:
-        raise ValueError('인증 토큰 형식 오류')
-    if not callable(on_event) or not 0 < timeout <= 300:
-        raise ValueError('이벤트 수신자 또는 시간 제한이 잘못되었습니다.')
-    from websockets.sync.client import connect
-    url = f'ws://127.0.0.1:{port}/api/ws?' + urlencode({'token': token})
-    # URL을 포함하는 라이브러리 오류가 바깥으로 전파되지 않게 한다.
-    try:
-        socket = connect(url, open_timeout=timeout, close_timeout=5, max_size=4 * 1024 * 1024, proxy=None)
-    except Exception:
-        raise IndependentRPCError('Hermes 서버에 연결할 수 없습니다.') from None
-    return IndependentRPC(socket, on_event, timeout)
 
 
 def validate_private_unix_socket(path):

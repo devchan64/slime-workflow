@@ -32,13 +32,14 @@ class UnifiedQueueTests(unittest.TestCase):
               assert.equal(valid({...catalog,rows:[]}),true);assert.equal(valid({...catalog,rows:[['이름','']]}),false);});"""
             subprocess.run(['node','-e',script,str(bundle)],input=json.dumps({'rows':rows,'summary':summary}),cwd=gui,check=True,capture_output=True,text=True)
 
-    def test_capability_catalog_includes_flux_origin_schemas(self):
-        from workflow.domains.hermes_agent.capabilities import list_hermes_capability_catalog, HERMES_FIELD_SCHEMAS
-        records=list_hermes_capability_catalog()['records']
-        record=next(row for row in records if row['command']=='hermes-delegate-flux-profile')
-        properties=record['payload_schema']['properties']
-        self.assertEqual(properties['proposal_job_id'],HERMES_FIELD_SCHEMAS['job_id'])
-        self.assertEqual(properties['handoff_id'],HERMES_FIELD_SCHEMAS['request_id'])
+    def test_flux_catalog_only_offers_historical_operations(self):
+        from workflow.domains.hermes_agent.workflow_commands import execute_workflow_command
+        from workflow.domains.hermes_agent.workflow_catalog import WORKFLOW_GENERATOR_COMMANDS
+        result = execute_workflow_command(None, 'hermes-workflow-catalog', {})
+        self.assertEqual(result['generators']['flux-image']['commands'],
+                         {'status': 'hermes-flux-delegation-status', 'cancel': 'hermes-flux-delegation-cancel'})
+        self.assertIn('submit', WORKFLOW_GENERATOR_COMMANDS['flux-image'])
+
     def test_existing_chat_gpu_tickets_are_classified_and_deduplicated(self):
         from workflow.domains.hermes_agent.chat_queue_store import transition
         with TemporaryDirectory() as temporary_directory_name:
