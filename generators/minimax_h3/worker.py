@@ -11,6 +11,7 @@ BASE=resolve_minimax_snapshot(ROOT / '.model')
 from generators.minimax_h3.loading_memory import record_loading_memory
 from generators.minimax_h3.assets import ASSETS, FILES, current_files
 from generators.minimax_h3.contracts import MOTION_LORAS, selected_motion_lora
+from generators.minimax_h3.numeric_diagnostics import check_transformer_output
 
 def mux_preview_audio(attempt_root, frame_count, frame_rate):
     import imageio_ffmpeg
@@ -118,16 +119,15 @@ def execute(job,attempt,request,metrics):
    print(f"{request['frames']}프레임 실험: Diffusers 최소 길이 검사를 이 작업에서 완화합니다.",flush=True)
  metrics.update_generation_stage('inference')
  step=[0]
- def check_output(_module,_args,output):
-  def check(x):
-   if torch.is_tensor(x) and not torch.isfinite(x).all().item():raise ValueError('생성 모델 출력에 비유한 값')
-   if isinstance(x,(tuple,list)):
-    for y in x:check(y)
-  check(output);step[0]+=1;metrics.record_generation_step(step[0])
- hook=model.register_forward_hook(check_output)
- with torch.no_grad():
-  result=pipe(prompt=request['prompt'],image=image,last_image=last_image,width=request['width'],height=request['height'],num_frames=request['frames'],num_inference_steps=request['steps']+(0 if request.get('step_convention')=='diffusers' else 1),generator=torch.Generator(device='cpu').manual_seed(request['seed']),output_type='np',output=['videos','audio','sampling_rate'])
- hook.remove()
+ def check_output(_module,args,kwargs,output):
+  check_transformer_output(torch,attempt,step[0]+1,args,kwargs,output)
+  step[0]+=1;metrics.record_generation_step(step[0])
+ hook=model.register_forward_hook(check_output,with_kwargs=True)
+ try:
+  with torch.no_grad():
+   result=pipe(prompt=request['prompt'],image=image,last_image=last_image,width=request['width'],height=request['height'],num_frames=request['frames'],num_inference_steps=request['steps']+(0 if request.get('step_convention')=='diffusers' else 1),generator=torch.Generator(device='cpu').manual_seed(request['seed']),output_type='np',output=['videos','audio','sampling_rate'])
+ finally:
+  hook.remove()
  videos=result['videos'];frames=np.asarray(videos[0])
  if not np.isfinite(frames).all():raise ValueError('영상에 비유한 값이 있습니다.')
  frames=(np.clip(frames,0,1)*255).round().astype(np.uint8)
