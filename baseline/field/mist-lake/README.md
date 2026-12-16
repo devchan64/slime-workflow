@@ -2,9 +2,8 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [mist-lake-v1.png](mist-lake-v1.png) | 필드 전경 | `image.ui.world-map.mist-lake` | v1 | `49f415828c3a200d2e85903a1a13e48c428e5d55725f5fdb7d23632d77e4be6f` |
-| [mist-lake-battle-land-v1.png](mist-lake-battle-land-v1.png) | 육지 전투필드 환경 참고 | `baseline.field.mist-lake.battle-land` | v1 | `d80420eb5880682d0afecef88e06713c836b7bff9337404e3825d145227c7cec` |
 | [mist-lake-eagle-view-v1.png](mist-lake-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.mist-lake.eagle-view` | v1 | `8e679378d2937faa15fd0fd67d4c73543a29b4f405ab9050d2f870c01b198c37` |
+| [mist-lake-world-scene-v1.png](mist-lake-world-scene-v1.png) | 세계관 장면: 안개 속 육상 길과 물 경계 | `baseline.field.mist-lake.world-scene` | v1 | `0201fc166858a1917b9ac180e723567e36780d9c70be7f2ea5cf4af8e5156908` |
 
 ## 필드 조감 참고 v1
 
@@ -19,3 +18,15 @@
 - 출처: OpenAI 이미지 생성, `exec-bb98f06e-c8c4-472b-8d98-9175ca6f7aa1.png`. 참조 원본은 위 월드맵 전경 썸네일 v1이다.
 - 생성 지시: 썸네일의 색감과 안개를 바탕으로 물·물길·다리 없이 풀 공터, 갈대 가장자리, 바위와 숲 가장자리가 이어지는 2D 판타지 전투 공간을 표현한다. 사람·몬스터·격자·문자·UI는 제외한다.
 - 사용 범위: 풀·갈대·바위와 안개의 색감 및 분위기 참고. 그림의 배치나 세부 물체를 맵 좌표·통행 판정·타일 도안으로 사용하지 않는다. 작은 돌이나 식생만으로 차단 여부를 판단하지 않는다.
+
+## 세계관 참고 삽화 v1 — 안개 속 육상 길과 물 경계
+
+- 상태: 2026-12-17 사용자 채택. 관리 ID `baseline.field.mist-lake.world-scene`, 버전 `v1`, 1536×1024 PNG.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-e5c34211`.
+- 직접 참조 순서: `mist-lake-battle-land-v1.png` (`d80420eb5880682d0afecef88e06713c836b7bff9337404e3825d145227c7cec`), `mist-lake-v1.png` (`49f415828c3a200d2e85903a1a13e48c428e5d55725f5fdb7d23632d77e4be6f`), `mist-lake-eagle-view-v1.png` (`8e679378d2937faa15fd0fd67d4c73543a29b4f405ab9050d2f870c01b198c37`).
+- 사용 범위: 옅은 안개 속 갈대 기슭을 따라 마른 길이 굽는다. 길이 물을 건너지 않아도 이어지는 구도다. 그림은 제작용 콘셉트이며 확정 게임 배치·판정이 아니다.
+
+## 현행 파일과 제작 이력
+
+- `mist-lake-v1.png` — 기록 SHA-256 `49f415828c3a200d2e85903a1a13e48c428e5d55725f5fdb7d23632d77e4be6f`. 현행 베이스라인에 파일이 없다.
+- `mist-lake-battle-land-v1.png` — 기록 SHA-256 `d80420eb5880682d0afecef88e06713c836b7bff9337404e3825d145227c7cec`. 현행 베이스라인에 파일이 없다.

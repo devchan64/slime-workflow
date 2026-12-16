@@ -2,11 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [granary-flats-v1.png](granary-flats-v1.png) | 필드 전경 | `image.ui.world-map.granary-flats` | v1 | `a3b66fec538153ec6c2f2d9b2728d897301b8c18f57f0feedc12f4ce657d2a13` |
-| [granary-flats-channel-v1.png](granary-flats-channel-v1.png) | 지역 환경 참고 | `baseline.field.granary-flats.channel` | v1 | `f72d2828e7c1ff887793cbb336b9b9a6c0c6cec01412bc067f0c753bd81adaef` |
 | [granary-flats-eagle-eye-v1.png](granary-flats-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.granary-flats.eagle-eye` | v1 | `9330eb8699976f0653d7281bf1b711487443f098d188271a38c7822fbbe7f743` |
+| [granary-flats-world-scene-v1.png](granary-flats-world-scene-v1.png) | 세계관 장면: 배수로를 건너는 밭길 | `baseline.field.granary-flats.world-scene` | v1 | `a80fcebef249848a70e6adf1a5e4c6944c1619e4505685a5b8c701d25f217579` |
 
-## 지역 환경 참고 v1
+## 이전 지역 환경 참고 v1 — 제작 이력
 
 - 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 에셋은 아니다.
 - 출처: OpenAI 내장 이미지 생성 `exec-ba71cb5a-14bd-499d-8ab5-eae68fcab887.png`. `image.ui.world-map.granary-flats` v1 SHA-256 `a3b66fec538153ec6c2f2d9b2728d897301b8c18f57f0feedc12f4ce657d2a13`, 익은 들·배수로·둑과 색감. 참조 2: `image.backend.story.meadow-cart-tracks-v1.webp` v1 SHA-256 `6e2685a44e29ae84d558ecbef0ca184464a43313e0ecd1f378a82051bd92185f`, 낮은 시점의 길 장면 구성만 참고.
@@ -20,3 +19,15 @@
 - 상태: 2026-12-16 사용자 채택. 기존 배수로 근경을 대체하지 않는 제작용 베이스라인이다.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_19-30-04-c001ab21`, 1536×1024 PNG. 직접 참조는 앞선 곡창들 보정본(`2026-12-16_19-24-24-cf8538b1`, SHA-256 `c001ab2143dd80afdc7fc7887ba412e4f278d6f8aea23c82a8f1d3e5d60188e9`), 사용자 제공 전체 맵 렌더(SHA-256 `2536a046ce04ccb4dbfd9c84d9615ff83dd90c799feef21ac5763b82cfc82d16`), 교차 구조 설명도 `crossing-layout-reference.png`(SHA-256 `2f336327c42502c815c460c6a31622f78558e2cf62e58bcd87191c2bc291c963`)다.
 - 사용 범위: 넓은 밀밭·배수로·마른 길, 교량과 진입로 접점, 입구 건물·작업 쉼터의 원경 표현 참고. 교량 수·갈림길·쉼터는 콘셉트 해석이며, 실제 배치·통행은 맵 원본을 따른다. 게임 런타임에는 등록하지 않는다.
+
+## 세계관 참고 삽화 v1 — 배수로를 건너는 밭길
+
+- 상태: 2026-12-17 제작용 베이스라인 반영. 1536×1024 PNG.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-25-35-78847c7d`.
+- 직접 참조 순서: `granary-flats-channel-v1.png` (`f72d2828e7c1ff887793cbb336b9b9a6c0c6cec01412bc067f0c753bd81adaef`), `granary-flats-v1.png` (`a3b66fec538153ec6c2f2d9b2728d897301b8c18f57f0feedc12f4ce657d2a13`), `granary-flats-eagle-eye-v1.png` (`9330eb8699976f0653d7281bf1b711487443f098d188271a38c7822fbbe7f743`).
+- 사용 범위: 낮은 시점에서 목교 양끝이 마른 밭길에 닿고 수로가 그 아래를 지나는 관계를 참고한다. 수로 폭·깊이와 교량의 위치는 시각적 해석이며 게임 배치·통행의 근거가 아니다.
+
+## 현행 파일과 제작 이력
+
+- `granary-flats-v1.png` — 기록 SHA-256 `a3b66fec538153ec6c2f2d9b2728d897301b8c18f57f0feedc12f4ce657d2a13`. 현행 베이스라인에 파일이 없다.
+- `granary-flats-channel-v1.png` — 기록 SHA-256 `f72d2828e7c1ff887793cbb336b9b9a6c0c6cec01412bc067f0c753bd81adaef`. 현행 베이스라인에 파일이 없다.

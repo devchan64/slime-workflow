@@ -2,11 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [cinder-path-v1.png](cinder-path-v1.png) | 필드 전경 | `image.ui.world-map.cinder-path` | v1 | `9f65b0962440b4db22c4ab1332e4835bccceb8c001ff04d88bb1b05265fa0877` |
-| [cinder-path-cargo-v1.png](cinder-path-cargo-v1.png) | 지역 환경 참고 | `baseline.field.cinder-path.cargo` | v1 | `607e25bf6bc4897eebdb1790181032b85f82dd7892805a01380267c0ff7c7ba3` |
 | [cinder-path-eagle-eye-v1.png](cinder-path-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.cinder-path.eagle-eye` | v1 | `878797c440b5d4691e85e805917204e28f54220d6e97bb27669be366c6c63ba3` |
+| [cinder-path-world-scene-v1.png](cinder-path-world-scene-v1.png) | 세계관 장면: 식은 재가 묻은 화물 | `baseline.field.cinder-path.world-scene` | v1 | `b0f82cb169e361f567d57d6603bb04f06c4cf61c6ca989e66758dfbb3bdc4055` |
 
-## 지역 환경 참고 v1
+## 이전 지역 환경 참고 v1 — 제작 이력
 
 - 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 에셋은 아니다.
 - 출처: OpenAI 내장 이미지 생성 `exec-b5ca5588-95d7-4dc2-934b-8a635bf1e1b9.png`. `image.ui.world-map.cinder-path` v1 SHA-256 `9f65b0962440b4db22c4ab1332e4835bccceb8c001ff04d88bb1b05265fa0877` — 어두운 식은 암석·잿길·새싹과 색감. 참조 2: `image.backend.story.meadow-dewdrop-v1.webp` v1 SHA-256 `8d59a389d2e816c112744598f1bf5ddf0c938f6af4ab082d60d34f6d979a8850` — 가까운 전경과 뒤의 지역 맥락을 잇는 구도만 참고한다.
@@ -20,3 +19,16 @@
 - 상태: 2026-12-16 사용자 채택. 기존 운반 짐 근경과 별도로 사용하는 제작용 베이스라인이다.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_20-57-07-706eebe9`, 1536×1024 PNG. 직접 참조는 첫 식은 잿길 이글아이뷰(`2026-12-16_20-54-46-9f65b096`, SHA-256 `706eebe93cbba81495727780b21f43336a30f08b5a9b333685334af69dc10d66`)와 위 지역 환경 참고 v1이다.
 - 사용 범위: 식은 암반과 옅은 잿길, 재 묻은 운반 짐, 그을린 밑동 곁 어린 식생의 원경 표현을 참고한다. 그림은 전체 맵 렌더와 대조하지 않은 콘셉트이며, 정확한 배치·통행은 맵 원본을 따른다. 게임 런타임에는 등록하지 않는다.
+
+## 세계관 참고 삽화 v1 — 식은 재가 묻은 화물
+
+- 상태: 2026-12-17 사용자 채택. 관리 ID `baseline.field.cinder-path.world-scene`, 버전 `v1`, 1536×1024 PNG.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-c2a40237`.
+- 직접 참조 순서: `cinder-path-cargo-v1.png` (`607e25bf6bc4897eebdb1790181032b85f82dd7892805a01380267c0ff7c7ba3`), `cinder-path-v1.png` (`9f65b0962440b4db22c4ab1332e4835bccceb8c001ff04d88bb1b05265fa0877`), `cinder-path-eagle-eye-v1.png` (`878797c440b5d4691e85e805917204e28f54220d6e97bb27669be366c6c63ba3`).
+- 사용 범위: 마른 잿길에서 운반 짐에 묻은 고운 재와 식은 돌, 새싹을 나란히 보여준다. 열기나 불길은 없다. 그림은 제작용 콘셉트이며 확정 게임 배치·판정이 아니다.
+- 검수 참고: 구도에서 암반이 강하게 읽히며, 화물의 재 흔적은 보조 표현이다.
+
+## 현행 파일과 제작 이력
+
+- `cinder-path-v1.png` — 기록 SHA-256 `9f65b0962440b4db22c4ab1332e4835bccceb8c001ff04d88bb1b05265fa0877`. 현행 베이스라인에 파일이 없다.
+- `cinder-path-cargo-v1.png` — 기록 SHA-256 `607e25bf6bc4897eebdb1790181032b85f82dd7892805a01380267c0ff7c7ba3`. 현행 베이스라인에 파일이 없다.

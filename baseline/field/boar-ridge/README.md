@@ -2,7 +2,7 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [boar-ridge-eagle-view-v2.png](boar-ridge-eagle-view-v2.png) | 필드 조감 보완 | `baseline.field.boar-ridge.eagle-view` | v2 | `a2092bcdfe3c0da5028a3683973fa006d70f957606b1d9e1233a8c0116e7d194` |
+| [boar-ridge-eagle-view-v1.png](boar-ridge-eagle-view-v1.png) | 필드 조감 보완 (파일명 v1, 등록 v2) | `baseline.field.boar-ridge.eagle-view` | v2 | `a2092bcdfe3c0da5028a3683973fa006d70f957606b1d9e1233a8c0116e7d194` |
 | [boar-ridge-world-scene-v1.png](boar-ridge-world-scene-v1.png) | 세계관 장면: 길 밖으로 이어지는 짐승 자국 | `baseline.field.boar-ridge.world-scene` | v1 | `65276fbbd0df7a45ceb710a136bdcee7007be8733998b920c15658bd4271dc22` |
 
 ## 필드 조감 참고 v2
@@ -23,3 +23,7 @@
 - [초기 조감 v1](https://github.com/devchan64/slime-workflow/blob/6a23d5244e7cb63f5f62c82611582b7a75333bce/baseline/field/boar-ridge/boar-ridge-eagle-view-v1.png)은 SHA-256 `c09e193e09cdc71b10049dda1b1c94b84fe313876d09ccb743c32ed19f3f8f71`로 Git 이력에 보존한다.
 - [기존 지역 환경 원화](https://github.com/devchan64/slime-workflow/blob/9065f0ccb872a5922ab9a7938c6d07f5c1a3442b/baseline/field/boar-ridge/boar-ridge-tracks-v1.png)와 월드맵 전경의 로컬 링크는 현행 목록에서 제외했다. 이전 제작 근거와 해시는 [변경 전 README](https://github.com/devchan64/slime-workflow/blob/9065f0ccb872a5922ab9a7938c6d07f5c1a3442b/baseline/field/boar-ridge/README.md)에 남아 있다.
 - [푸른 숲](../grove/README.md)의 운반길 장면은 길의 원근, [뿌리 오솔길](../root-trail/README.md)은 드러난 뿌리와 길바닥의 관계를 비교하는 자료다. 이번 두 그림의 직접 생성 참조는 아니다.
+
+## 현행 파일과 제작 이력
+
+- `boar-ridge-eagle-view-v1.png`는 파일명이 v1이지만 SHA-256은 등록 v2와 일치한다. 파일명과 바이트는 변경하지 않았다.

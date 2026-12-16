@@ -2,11 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [crystal-cut-v1.png](crystal-cut-v1.png) | 필드 전경 | `image.ui.world-map.crystal-cut` | v1 | `74cfbf5029e79747957a4aff2b8a3d5649e240cdc8de652c7ff1fccfbfd89805` |
-| [crystal-cut-quartz-v1.png](crystal-cut-quartz-v1.png) | 지역 환경 참고 | `baseline.field.crystal-cut.quartz` | v1 | `d4b98253a3cd889ab79085b14937167059cff6e9523ee9ca8d191a44941ac7bf` |
 | [crystal-cut-eagle-eye-v1.png](crystal-cut-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.crystal-cut.eagle-eye` | v1 | `f9edc78ebc0b5b5fe08fefeffffbd9188e081bd1dcd64fb3a37da19cfcae81ea` |
+| [crystal-cut-world-scene-v1.png](crystal-cut-world-scene-v1.png) | 세계관 장면: 석영 줄기와 통과로 | `baseline.field.crystal-cut.world-scene` | v1 | `584a74179e1da68f0377ca016fd574efbda152663aab485ee9efe387e205f6e3` |
 
-## 지역 환경 참고 v1
+## 이전 지역 환경 참고 v1 — 제작 이력
 
 - 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 에셋은 아니다.
 - 출처: OpenAI 내장 이미지 생성 `exec-85fc1528-0694-4111-96ae-059fb84a6c98.png`. `image.ui.world-map.crystal-cut` v1 SHA-256 `74cfbf5029e79747957a4aff2b8a3d5649e240cdc8de652c7ff1fccfbfd89805`, 암벽과 석영 띠·지형 및 색감. 참조 2: `image.backend.story.meadow-dewdrop-v1.webp` v1 SHA-256 `8d59a389d2e816c112744598f1bf5ddf0c938f6af4ab082d60d34f6d979a8850`, 전경 디테일과 뒤의 지역 맥락을 잇는 구도만 참고.
@@ -20,3 +19,15 @@
 - 상태: 2026-12-16 사용자 채택. 기존 석영 근경을 대체하지 않는 제작용 베이스라인이다.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_17-53-57-83842d87`, 1536×1024 PNG. 직접 편집 입력은 앞선 결정 절개지 이글아이뷰(`2026-12-16_17-50-19-fc3c9b2c`, SHA-256 `83842d874cf8ab8e2bf0366ef1b838546b6d88e6548aafcbb1a969faac87f5a7`)다. 최초 콘셉트는 사용자가 제공한 전체 맵 렌더와 위 지역 환경 참고 v1을 사용했다.
 - 사용 범위: 높은 사선 시점에서 절개면과 굽은 마른길, 주변 암반 능선의 관계를 읽고, 옅은 석영 띠를 원경의 작은 표식으로 표현하는 데 참고한다. 정확한 배치와 통행은 맵 원본을 따르며 게임 런타임 에셋으로 사용하지 않는다.
+
+## 세계관 참고 삽화 v1 — 석영 줄기와 통과로
+
+- 상태: 2026-12-17 사용자 채택. 관리 ID `baseline.field.crystal-cut.world-scene`, 버전 `v1`, 1536×1024 PNG.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-a85864d0`.
+- 직접 참조 순서: `crystal-cut-quartz-v1.png` (`d4b98253a3cd889ab79085b14937167059cff6e9523ee9ca8d191a44941ac7bf`), `crystal-cut-v1.png` (`74cfbf5029e79747957a4aff2b8a3d5649e240cdc8de652c7ff1fccfbfd89805`), `crystal-cut-eagle-eye-v1.png` (`f9edc78ebc0b5b5fe08fefeffffbd9188e081bd1dcd64fb3a37da19cfcae81ea`).
+- 사용 범위: 절개 암반에 드러난 석영 띠와 옆의 마른 길을 사선에서 함께 본다. 채굴이나 광석 획득 장면은 제외한다. 그림은 제작용 콘셉트이며 확정 게임 배치·판정이 아니다.
+
+## 현행 파일과 제작 이력
+
+- `crystal-cut-v1.png` — 기록 SHA-256 `74cfbf5029e79747957a4aff2b8a3d5649e240cdc8de652c7ff1fccfbfd89805`. 현행 베이스라인에 파일이 없다.
+- `crystal-cut-quartz-v1.png` — 기록 SHA-256 `d4b98253a3cd889ab79085b14937167059cff6e9523ee9ca8d191a44941ac7bf`. 현행 베이스라인에 파일이 없다.

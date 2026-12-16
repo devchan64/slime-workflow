@@ -1,15 +1,17 @@
 # 도시 배경 원화
 
-도시를 배경으로 삽화를 그릴 때는 먼저 전경 원화에서 지붕 형태와 건물 색감, 식생을 확인한다. 이어서 장면이 벌어지는 장소의 원화를 골라 길바닥, 차양, 주변 건물이 앞 장면과 자연스럽게 이어지는지 대조한다.
+현행 월드맵에 등록된 도시의 제작용 원화를 정리했다. **자료 수**는 각 지역 폴더에 실제로 남아 있는 이미지 파일만 센다. 시설·국소 참고와 생성 출처는 각 도시 README에서 확인한다. 이전 파일은 현행 목록과 구분해 제작 이력에 기록한다.
+
+같은 시점이나 장면 유형의 자료를 도시·필드에서 나란히 찾으려면 [구도별 비교](../map-compositions.md)를 사용한다.
 
 ## 도시 목록
 
-| 도시 | 참조할 수 있는 장소 |
-|---|---|
-| [이슬온](iseulon/README.md) | 마을 전경, 진입로, 안뜰, 장터, [이글아이뷰 v1](iseulon/iseulon-eagle-eye-v1.png) |
-| [갈대나루](reedhaven/README.md) | 도시 전경, 길드 회관, 서점, 여관, 대장간·공방, 시장, 일반 주택 가, 일반 주택 나, 일반 주택 3, [이글아이뷰 v1](reedhaven/reedhaven-eagle-eye-v1.png) |
-| [돌온재](stonewarm/README.md) | 도시 전경, 길드 회관, 서점, 여관, 대장간·공방, 시장, 일반 주택 가, 일반 주택 나, [이글아이뷰 v1](stonewarm/stonewarm-eagle-eye-v1.png) |
-| [곡온벌](grainstead/README.md) | 도시 전경, 길드 회관, 서점, 여관, 대장간·공방, 시장, 일반 주택 가, 일반 주택 나, 공동 곡물창고, [이글아이뷰 v1](grainstead/grainstead-eagle-eye-v1.png) |
-| [소금여울](saltford/README.md) | 도시 전경, 길드 회관, 서점, 여관, 대장간·공방, 시장, 일반 주택 가, 일반 주택 나, 소금 창고, [이글아이뷰 v1](saltford/saltford-eagle-eye-v1.png) |
+| 도시 | 맵 ID | 대표 이미지 | 자료 수 |
+|---|---|---|---:|
+| [이슬온](iseulon/README.md) | `iseulon` | [이글아이뷰 v1](iseulon/iseulon-eagle-eye-v1.png) · [세계관 삽화](iseulon/iseulon-world-scene-v1.png) | 5 |
+| [갈대나루](reedhaven/README.md) | `reedhaven` | [전경](reedhaven/reedhaven-v1.png) · [이글아이뷰 v1](reedhaven/reedhaven-eagle-eye-v1.png) · [세계관 삽화](reedhaven/reedhaven-world-scene-v1.png) | 3 |
+| [돌온재](stonewarm/README.md) | `stonewarm` | [전경](stonewarm/stonewarm-v1.png) · [이글아이뷰 v1](stonewarm/stonewarm-eagle-eye-v1.png) · [세계관 삽화](stonewarm/stonewarm-world-scene-v1.png) | 3 |
+| [곡온벌](grainstead/README.md) | `grainstead` | [이글아이뷰 v1](grainstead/grainstead-eagle-eye-v1.png) · [세계관 삽화](grainstead/grainstead-world-scene-v1.png) | 2 |
+| [소금여울](saltford/README.md) | `saltford` | [전경](saltford/saltford-v2.png) · [이글아이뷰 v1](saltford/saltford-eagle-eye-v1.png) · [세계관 삽화](saltford/saltford-world-scene-v1.png) | 3 |
 
-도시별 원화는 도시 식별자와 같은 이름의 폴더에 모은다. 등록 전경·건물·장면 원화는 `slime-assets` 원본에 상대 심볼릭 링크로 연결하고, 채택한 제작용 이글아이뷰 PNG는 이 저장소에 보관한다. 도시별 README에서 각 원화의 용도와 SHA-256을 확인할 수 있다.
+전경은 지붕·색감·식생, 이글아이뷰는 도시 전체와 진입로, 세계관 삽화는 눈높이에서 보이는 생활과 공간의 관계를 참고한다. `slime-assets`의 등록 원본과 이 저장소의 제작용 원화는 구분한다.

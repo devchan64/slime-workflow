@@ -2,11 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [lantern-wood-v1.png](lantern-wood-v1.png) | 필드 전경 | `image.ui.world-map.lantern-wood` | v1 | `ac8255e0f79ce8bb909ef24bbc72a6b273d70b5b5a91fc61b71cf7ea6d749678` |
-| [lantern-wood-fungi-v1.png](lantern-wood-fungi-v1.png) | 지역 환경 참고 | `baseline.field.lantern-wood.fungi` | v1 | `fdac6b5bcea5fbe3871ec777140926e6b07203b497cabd512d1a978d15d1b249` |
 | [lantern-wood-eagle-eye-v1.png](lantern-wood-eagle-eye-v1.png) | 이글아이뷰 다중 발광 참고 | `baseline.field.lantern-wood.eagle-eye` | v1 | `7e79de028574d27ba409025e5239dca07b34e90340a78a98e519c4a9e9e32dcf` |
+| [lantern-wood-world-scene-v1.png](lantern-wood-world-scene-v1.png) | 세계관 장면: 숲길의 여러 빛무리 | `baseline.field.lantern-wood.world-scene` | v1 | `f140355087df2221705d0489e62f8028c6e37e094c657c57f045444d4a9f589e` |
 
-## 지역 환경 참고 v1
+## 이전 지역 환경 참고 v1 — 제작 이력
 
 - 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 에셋은 아니다.
 - 출처: OpenAI 내장 이미지 생성 `exec-1dbd46b0-2629-4843-8d25-57652e5b2193.png`. `image.ui.world-map.lantern-wood` v1 SHA-256 `ac8255e0f79ce8bb909ef24bbc72a6b273d70b5b5a91fc61b71cf7ea6d749678` — 숲의 청록·황금색과 빛나는 버섯·길. 참조 2: `image.backend.story.meadow-dewdrop-v1.webp` v1 SHA-256 `8d59a389d2e816c112744598f1bf5ddf0c938f6af4ab082d60d34f6d979a8850` — 가까운 전경과 뒤의 맥락을 잇는 구도만 참고한다.
@@ -20,3 +19,15 @@
 - 상태: 2026-12-16 사용자 채택. 기존 균류 근경을 대체하지 않는 제작용 베이스라인이다.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_18-23-25-d7e519ab`, 1536×1024 PNG. 직접 참조는 앞선 등불 숲 발광 보강본(`2026-12-16_18-21-59-724f57ff`, SHA-256 `d7e519abcb2dcf5018d218ac4d2a1801d2a548fa607f927d5a74ae151b6815b5`)과 위 지역 환경 참고 v1이다.
 - 사용 범위: 높은 사선 원경과 숲길을 유지하면서 자연 광원이 길 양옆, 수관 틈, 뿌리와 먼 공터에 여러 밝기의 빛무리로 보이는 표현을 참고한다. 반딧불과 세부 발광은 시각적 해석이며 실제 조명·배치·통행 효과를 뜻하지 않는다. 게임 런타임에는 등록하지 않는다.
+
+## 세계관 참고 삽화 v1 — 숲길의 여러 빛무리
+
+- 상태: 2026-12-17 제작용 베이스라인 반영. 1536×1024 PNG.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-25-35-ba29dbf2`.
+- 직접 참조 순서: `lantern-wood-fungi-v1.png` (`fdac6b5bcea5fbe3871ec777140926e6b07203b497cabd512d1a978d15d1b249`), `lantern-wood-v1.png` (`ac8255e0f79ce8bb909ef24bbc72a6b273d70b5b5a91fc61b71cf7ea6d749678`), `lantern-wood-eagle-eye-v1.png` (`7e79de028574d27ba409025e5239dca07b34e90340a78a98e519c4a9e9e32dcf`).
+- 사용 범위: 낮은 시점에서 뿌리와 수관에 흩어진 빛무리, 나방과 길의 어두운 구간을 참고한다. 게임 조명이나 실제 배치를 뜻하지 않는다.
+
+## 현행 파일과 제작 이력
+
+- `lantern-wood-v1.png` — 기록 SHA-256 `ac8255e0f79ce8bb909ef24bbc72a6b273d70b5b5a91fc61b71cf7ea6d749678`. 현행 베이스라인에 파일이 없다.
+- `lantern-wood-fungi-v1.png` — 기록 SHA-256 `fdac6b5bcea5fbe3871ec777140926e6b07203b497cabd512d1a978d15d1b249`. 현행 베이스라인에 파일이 없다.

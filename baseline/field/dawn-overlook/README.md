@@ -2,11 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [dawn-overlook-v1.png](dawn-overlook-v1.png) | 필드 전경 | `image.ui.world-map.dawn-overlook` | v1 | `2e5a7c77b7fa85794715b38f0ed1688976d79dcb5ed75cdf7a9fd98cbc2c5d15` |
-| [dawn-overlook-view-v1.png](dawn-overlook-view-v1.png) | 지역 환경 참고 | `baseline.field.dawn-overlook.view` | v1 | `23e2768b12f41dc2f044ca365d1e9567cca2aa41fd27ad13814a6d9044a23af3` |
 | [dawn-overlook-eagle-eye-v1.png](dawn-overlook-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.dawn-overlook.eagle-eye` | v1 | `71a93b93066e2e6b61f009708c41e87fed44485fcd8e33624667121f4ad7b499` |
+| [dawn-overlook-world-scene-v1.png](dawn-overlook-world-scene-v1.png) | 세계관 장면: 새벽 접근로 끝에서 보는 탑빛 | `baseline.field.dawn-overlook.world-scene` | v1 | `6712711654caec641c72551f4c4cded746811244234267533c6195e86e43e140` |
 
-## 지역 환경 참고 v1
+## 이전 지역 환경 참고 v1 — 제작 이력
 
 - 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 에셋은 아니다.
 - 출처: OpenAI 내장 이미지 생성 `exec-7df5d038-8bec-493d-b5a5-8ff77f0b29fb.png`. `image.ui.world-map.dawn-overlook` v1 SHA-256 `2e5a7c77b7fa85794715b38f0ed1688976d79dcb5ed75cdf7a9fd98cbc2c5d15` — 새벽빛·암반·먼 산의 분위기. 참조 2: `image.backend.story.meadow-first-light-v1.webp` v1 SHA-256 `3b467fe195e78061169d0ad446ba4ad4f1e1b7a8d0607d4688cd066652df73fc` — 가까운 전경과 넓은 장면의 구도·표현 방식만 참고한다.
@@ -20,3 +19,16 @@
 - 상태: 2026-12-16 사용자 채택. 기존 전망대 근경과 별도로 사용하는 제작용 베이스라인이다.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_20-53-22-19c13edb`, 1536×1024 PNG. 직접 참조는 직전 전망대 보완본(SHA-256 `19c13edbe5998ffb0688e93a520e1b8bb43ac58b6b23878641911faae2aa4752`)과 세 표식 배치 설명도 `bearing-markers-layout.png`(SHA-256 `5fedcf7a2be7b466064f87b95fb297e18903b09a84b35f229ebc7b1614c70c67`)다.
 - 사용 범위: 원경의 단일 진입로, 석재 방향 표식 세 개, 새벽빛과 먼 탑 불빛을 표현하는 데 참고한다. 표식의 재질·배치와 실제 조망은 콘셉트 해석이며, 게임 런타임에는 등록하지 않는다.
+
+## 세계관 참고 삽화 v1 — 새벽 접근로 끝에서 보는 탑빛
+
+- 상태: 2026-12-17 사용자 채택. 관리 ID `baseline.field.dawn-overlook.world-scene`, 버전 `v1`, 1536×1024 PNG.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-769b5a25`.
+- 직접 참조 순서: `dawn-overlook-view-v1.png` (`23e2768b12f41dc2f044ca365d1e9567cca2aa41fd27ad13814a6d9044a23af3`), `dawn-overlook-v1.png` (`2e5a7c77b7fa85794715b38f0ed1688976d79dcb5ed75cdf7a9fd98cbc2c5d15`), `dawn-overlook-eagle-eye-v1.png` (`71a93b93066e2e6b61f009708c41e87fed44485fcd8e33624667121f4ad7b499`).
+- 사용 범위: 단일 마른 진입로 끝에서 먼 탑빛과 길의 방향을 가늠한다. 생활권 방향 표식은 길의 갈래로 그리지 않는다. 그림은 제작용 콘셉트이며 확정 게임 배치·판정이 아니다.
+- 검수 참고: 먼 탑빛은 일출 대비가 약하므로 길잡이 불빛의 가시성 기준으로 쓰지 않는다.
+
+## 현행 파일과 제작 이력
+
+- `dawn-overlook-v1.png` — 기록 SHA-256 `2e5a7c77b7fa85794715b38f0ed1688976d79dcb5ed75cdf7a9fd98cbc2c5d15`. 현행 베이스라인에 파일이 없다.
+- `dawn-overlook-view-v1.png` — 기록 SHA-256 `23e2768b12f41dc2f044ca365d1e9567cca2aa41fd27ad13814a6d9044a23af3`. 현행 베이스라인에 파일이 없다.

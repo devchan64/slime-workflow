@@ -2,11 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [old-boundary-gate-v1.png](old-boundary-gate-v1.png) | 필드 전경 | `image.ui.world-map.old-boundary-gate` | v1 | `f11aba973eacc3260571a7e4f59b492b08603d10a386e96c3184bf7490d44b5b` |
-| [old-boundary-gate-ruins-v1.png](old-boundary-gate-ruins-v1.png) | 지역 환경 참고 | `baseline.field.old-boundary-gate.ruins` | v1 | `6d7a6eae12ff074b24e774e1d2c4dfcf6f3ab5b24142c782cbee42253244a984` |
 | [old-boundary-gate-eagle-eye-v1.png](old-boundary-gate-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.old-boundary-gate.eagle-eye` | v1 | `48a7436e92133deb18b9e2d56250a6487e799f456c94c2a4d6c702e930e5a4c1` |
+| [old-boundary-gate-world-scene-v1.png](old-boundary-gate-world-scene-v1.png) | 세계관 장면: 오래된 문기둥과 계속 이어지는 길 | `baseline.field.old-boundary-gate.world-scene` | v1 | `689c434574d968cade946aa8109fae99237b3236b6c4e86600b7aeefeb2127c5` |
 
-## 지역 환경 참고 v1
+## 이전 지역 환경 참고 v1 — 제작 이력
 
 - 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 에셋은 아니다.
 - 출처: OpenAI 내장 이미지 생성 `exec-21a7bf49-1513-406e-9be0-f6b433cfd37c.png`. `image.ui.world-map.old-boundary-gate` v1 SHA-256 `f11aba973eacc3260571a7e4f59b492b08603d10a386e96c3184bf7490d44b5b` — 무너진 문과 돌길의 형태. 참조 2: `image.backend.story.meadow-cart-tracks-v1.webp` v1 SHA-256 `6e2685a44e29ae84d558ecbef0ca184464a43313e0ecd1f378a82051bd92185f` — 가까운 길 장면의 구도와 2D 표현 방식만 참고한다.
@@ -20,3 +19,15 @@
 - 상태: 2026-12-16 사용자 채택. 기존 폐허 근경과 별도로 사용하는 제작용 베이스라인이다.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_19-32-16-e0d0b6d4`, 1536×1024 PNG. 전체 맵 렌더(SHA-256 `e0d0b6d43417b1d6058024a6326813c835f3d25950a980d0d592e752dbd5b249`)와 위 지역 환경 참고 v1을 직접 참조했다.
 - 사용 범위: 높은 사선 원경에서 높이가 다른 문기둥과 열린 문틈, 이어지는 석판길, 무너진 성벽 기단과 주변 풀밭의 관계를 표현하는 데 참고한다. 정확한 배치·통행은 맵 원본을 따르며 게임 런타임에는 등록하지 않는다.
+
+## 세계관 참고 삽화 v1 — 오래된 문기둥과 계속 이어지는 길
+
+- 상태: 2026-12-17 사용자 채택. 관리 ID `baseline.field.old-boundary-gate.world-scene`, 버전 `v1`, 1536×1024 PNG.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-c1754217`.
+- 직접 참조 순서: `old-boundary-gate-ruins-v1.png` (`6d7a6eae12ff074b24e774e1d2c4dfcf6f3ab5b24142c782cbee42253244a984`), `old-boundary-gate-v1.png` (`f11aba973eacc3260571a7e4f59b492b08603d10a386e96c3184bf7490d44b5b`), `old-boundary-gate-eagle-eye-v1.png` (`48a7436e92133deb18b9e2d56250a6487e799f456c94c2a4d6c702e930e5a4c1`).
+- 사용 범위: 낮게 남은 문기둥·성벽 기단과 마모된 포장길을 같은 화면에 담는다. 현대 검문이나 활성 결계는 없다. 그림은 제작용 콘셉트이며 확정 게임 배치·판정이 아니다.
+
+## 현행 파일과 제작 이력
+
+- `old-boundary-gate-v1.png` — 기록 SHA-256 `f11aba973eacc3260571a7e4f59b492b08603d10a386e96c3184bf7490d44b5b`. 현행 베이스라인에 파일이 없다.
+- `old-boundary-gate-ruins-v1.png` — 기록 SHA-256 `6d7a6eae12ff074b24e774e1d2c4dfcf6f3ab5b24142c782cbee42253244a984`. 현행 베이스라인에 파일이 없다.

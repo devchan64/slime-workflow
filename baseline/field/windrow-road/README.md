@@ -2,11 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [windrow-road-v1.png](windrow-road-v1.png) | 필드 전경 | `image.ui.world-map.windrow-road` | v1 | `4913798795ac15bda4e33fc33232f789f1f298f68e67c9e92f3156f01a62eee8` |
-| [windrow-road-handoff-v1.png](windrow-road-handoff-v1.png) | 지역 환경 참고 | `baseline.field.windrow-road.handoff` | v1 | `b919d8d1b9a6a7dba4b01e2cf2f05eaf29a93c617c577d3be8def901d9d0e998` |
 | [windrow-road-eagle-eye-v1.png](windrow-road-eagle-eye-v1.png) | 이글아이뷰 환경 참고 | `baseline.field.windrow-road.eagle-eye` | v1 | `ec5824c4b4b75c1dc16480bd1448c6ecea6c721468f9949d9d2dee33ad6c581f` |
+| [windrow-road-world-scene-v1.png](windrow-road-world-scene-v1.png) | 세계관 장면: 과수원권에서 곡물권으로 이어지는 인계길 | `baseline.field.windrow-road.world-scene` | v1 | `0f7fbaa60020c7f64fba1a39ea0d715983d73190ba7a658424f9af05cea35d9b` |
 
-## 지역 환경 참고 v1
+## 이전 지역 환경 참고 v1 — 제작 이력
 
 - 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 에셋은 아니다.
 - 출처: OpenAI 내장 이미지 생성 `exec-fa840529-0462-4301-a92c-cca415dda5bf.png`. `image.ui.world-map.windrow-road` v1 SHA-256 `4913798795ac15bda4e33fc33232f789f1f298f68e67c9e92f3156f01a62eee8` — 풀 둔덕·굽은 길·금빛 이삭. 참조 2: `image.backend.story.meadow-cart-tracks-v1.webp` v1 SHA-256 `6e2685a44e29ae84d558ecbef0ca184464a43313e0ecd1f378a82051bd92185f` — 가까운 수레길 장면의 구도와 표현만 참고한다.
@@ -20,3 +19,15 @@
 - 상태: 2026-12-16 사용자 채택. 기존 수레 근경을 대체하지 않는 제작용 베이스라인이다.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_18-55-05-1f8ae9ff`, 1536×1024 PNG. 전체 맵 렌더(SHA-256 `1f8ae9ffb074387c01c113f28685423878b3feff58b846de922edcead619b61f`)와 위 지역 환경 참고 v1을 직접 참조했다.
 - 사용 범위: 완만한 풀 둔덕과 이삭 군락 사이의 굽은 수레길 및 길가의 운송 흔적을 사선으로 표현하는 데 참고한다. 정확한 배치·통행은 맵 원본을 따르며 게임 런타임에는 등록하지 않는다.
+
+## 세계관 참고 삽화 v1 — 과수원권에서 곡물권으로 이어지는 인계길
+
+- 상태: 2026-12-17 사용자 채택. 관리 ID `baseline.field.windrow-road.world-scene`, 버전 `v1`, 1536×1024 PNG.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-03d96b46`.
+- 직접 참조 순서: `windrow-road-handoff-v1.png` (`b919d8d1b9a6a7dba4b01e2cf2f05eaf29a93c617c577d3be8def901d9d0e998`), `windrow-road-v1.png` (`4913798795ac15bda4e33fc33232f789f1f298f68e67c9e92f3156f01a62eee8`), `windrow-road-eagle-eye-v1.png` (`ec5824c4b4b75c1dc16480bd1448c6ecea6c721468f9949d9d2dee33ad6c581f`).
+- 사용 범위: 풀 둔덕 사이 수레길 한쪽에서 포대와 상자를 확인한다. 수레 옆으로 통행이 이어진다. 그림은 제작용 콘셉트이며 확정 게임 배치·판정이 아니다.
+
+## 현행 파일과 제작 이력
+
+- `windrow-road-v1.png` — 기록 SHA-256 `4913798795ac15bda4e33fc33232f789f1f298f68e67c9e92f3156f01a62eee8`. 현행 베이스라인에 파일이 없다.
+- `windrow-road-handoff-v1.png` — 기록 SHA-256 `b919d8d1b9a6a7dba4b01e2cf2f05eaf29a93c617c577d3be8def901d9d0e998`. 현행 베이스라인에 파일이 없다.

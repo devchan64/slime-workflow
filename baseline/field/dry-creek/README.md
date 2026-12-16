@@ -2,9 +2,8 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [dry-creek-v1.png](dry-creek-v1.png) | 필드 전경 | `image.ui.world-map.dry-creek` | v1 | `50c22fdc4fc900fcae282fe99114de60aa3a5899978398d1e8e12f859075d4cf` |
-| [dry-creek-bed-v1.png](dry-creek-bed-v1.png) | 지역 환경 참고 | `baseline.field.dry-creek.bed` | v1 | `1512fd73711020dc5c1211c98ab9d0148a8a7c9610bed0a5df057bcfa253e900` |
 | [dry-creek-eagle-view-v1.png](dry-creek-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.dry-creek.eagle-view` | v1 | `730463b9afa56eb577cc47945d9d2f774e3ac63a8a376284fb15775315204e33` |
+| [dry-creek-world-scene-v1.png](dry-creek-world-scene-v1.png) | 세계관 장면: 물이 옮겨 간 자리 | `baseline.field.dry-creek.world-scene` | v1 | `2c3d6d90d69de76e60f4badadf6113af87824df5976ae2aa5c5790336bc6b087` |
 
 ## 필드 조감 참고 v1
 
@@ -13,7 +12,7 @@
 - 근거: `REGIONAL-LIFE.md`의 과거에 옮겨 간 물길, `dry-creek-region-data.md`의 마른 개울 바닥·석회암·마른 풀, 등록된 `field_waypoints/dry-creek.yaml`의 결정 절개지·조약돌 물가 연결과 기존 지역 베이스라인을 참고했다.
 - 검토 및 사용 범위: 밝은 마른 물길과 양쪽 둑, 바위와 황색 풀이 보이며 검은 배경이 제거됐다. 둑과 돌 일부에는 직선적이고 반복적인 표현이 남아 있다. 지역 분위기와 전체 구성을 위한 시각 참고이며 실제 배치·연결·통행 판정은 등록 맵 원본을 따른다.
 
-## 지역 환경 참고 v1
+## 이전 지역 환경 참고 v1 — 제작 이력
 
 - 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 에셋은 아니다.
 - 출처: OpenAI 내장 이미지 생성 `exec-ea23d3a8-9632-4ef9-a9c4-cbeafeaaa0f2.png`. `image.ui.world-map.dry-creek` v1 SHA-256 `50c22fdc4fc900fcae282fe99114de60aa3a5899978398d1e8e12f859075d4cf` — 밝은 마른 바닥·바위·풀과 색감. 참조 2: `image.backend.story.meadow-cart-tracks-v1.webp` v1 SHA-256 `6e2685a44e29ae84d558ecbef0ca184464a43313e0ecd1f378a82051bd92185f` — 가까운 경관 구도와 표현 방식만 참고한다.
@@ -21,3 +20,15 @@
 - 생성 지시: Use case: stylized-concept. Create a landscape environmental reference for Dry Creek, a fantasy game field. Image 1 is the field thumbnail: retain its pale dry eroded sandy creek bed, weathered gray limestone boulders and sparse golden dry grass. Image 2 is another field's illustration: use only its traveler-height landscape framing and rendering approach, not its meadow, tree or buildings. Show the dry former watercourse curving between low sandy banks and rocks, viewed from near ground level. The water moved away in the past; the bed is dry and the scene implies no current water-level change. Refined 2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify small details into clear grouped shapes while preserving subtle painted texture. Use gently softened shadow transitions, restrained highlights and material-appropriate texture. Keep silhouettes clear and readable. No water, bridges, people, animals, buildings, text, grid or UI. Atmospheric reference, not a precise map.
 - 검토: 마른 밝은 바닥과 바위·황색 풀, 이어지는 굽이가 보이며 물·다리·인물·건물·문자는 없다. 먼 산과 시간대는 시각적 해석이다.
 - 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.
+
+## 세계관 참고 삽화 v1 — 물이 옮겨 간 자리
+
+- 상태: 2026-12-17 사용자 채택. 관리 ID `baseline.field.dry-creek.world-scene`, 버전 `v1`, 1536×1024 PNG.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-3adf9386`.
+- 직접 참조 순서: `dry-creek-bed-v1.png` (`1512fd73711020dc5c1211c98ab9d0148a8a7c9610bed0a5df057bcfa253e900`), `dry-creek-v1.png` (`50c22fdc4fc900fcae282fe99114de60aa3a5899978398d1e8e12f859075d4cf`), `dry-creek-eagle-view-v1.png` (`730463b9afa56eb577cc47945d9d2f774e3ac63a8a376284fb15775315204e33`).
+- 사용 범위: 굽은 마른 바닥과 서로 다른 높이의 둑에 오래된 물 자국을 남긴다. 현재 흐르는 개울로 표현하지 않는다. 그림은 제작용 콘셉트이며 확정 게임 배치·판정이 아니다.
+
+## 현행 파일과 제작 이력
+
+- `dry-creek-v1.png` — 기록 SHA-256 `50c22fdc4fc900fcae282fe99114de60aa3a5899978398d1e8e12f859075d4cf`. 현행 베이스라인에 파일이 없다.
+- `dry-creek-bed-v1.png` — 기록 SHA-256 `1512fd73711020dc5c1211c98ab9d0148a8a7c9610bed0a5df057bcfa253e900`. 현행 베이스라인에 파일이 없다.

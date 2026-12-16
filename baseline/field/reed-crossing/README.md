@@ -2,16 +2,13 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [reed-crossing-v1.png](reed-crossing-v1.png) | 필드 전경 | `image.ui.world-map.reed-crossing` | v1 | `892b489ae576c8874d3236f21533ad7ded339b03caba7cdf961e5d80f2a06b5b` |
-| [reed-landing-v1.webp](reed-landing-v1.webp) | 인계터 스토리 장면 MS-SC0018 | `image.backend.story.reed-landing-v1.webp` | v3 | `6e8c4845cafa4e0c39523d39294de9dffb766349378ba0273e7a355e0ec518a1` |
-| [relay-side-door-v1.webp](relay-side-door-v1.webp) | 중계소 스토리 장면 MS-SC0020 | `image.backend.story.relay-side-door-v1.webp` | v3 | `7a110be346740160b99d33cd05af67537f105de2549817161199de707aabbee0` |
 | [empty-yard-v1.webp](empty-yard-v1.webp) | 적재장 스토리 장면 MS-SC0024 | `image.backend.story.empty-yard-v1.webp` | v3 | `37f7cf17a00cca5192d5b111eab4de76fba1d4cbfba92465c7fae587b09b61a4` |
-| [reed-crossing-causeway-v1.png](reed-crossing-causeway-v1.png) | 지역 환경 참고 | `baseline.field.reed-crossing.causeway` | v1 | `726e8ae8a180936c310af68f54b68f299a0a3149f1b8a4fc13fe975715246f4a` |
 | [reed-crossing-eagle-eye-v1.png](reed-crossing-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.reed-crossing.eagle-eye` | v1 | `e1de405c64a7a53aa6c6596c04561b74c03db119116c56fdfb96d0df517fa257` |
+| [reed-crossing-world-scene-v1.png](reed-crossing-world-scene-v1.png) | 세계관 장면: 갈대 물가를 지나는 마른 둑길 | `baseline.field.reed-crossing.world-scene` | v1 | `9400c04147a0a4b2d45490f3fe305eeea63604dc44179796e4021ecd1573c479` |
 
 스토리 삽화는 에셋 저장소의 등록 원본에 연결한다. 장면의 시각적 참고이며 그림 속 시설·소품의 위치나 통행을 실제 맵의 배치로 확정하지 않는다. [현장 검수 기록](../../../../slime-server-private/docs/design/world/main-story/scene-trigger-review.md)에 따르면 중계소·적재장과 말뚝 등의 현장 표현은 미확정이다. 실제 위치와 이동은 등록 맵 원본을 따른다.
 
-## 지역 환경 참고 v1
+## 이전 지역 환경 참고 v1 — 제작 이력
 
 - 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 에셋은 아니다.
 - 출처: OpenAI 내장 이미지 생성 `exec-43d8ba56-4e26-4808-894b-4ed2e77f5765.png`. 월드맵 썸네일 `image.ui.world-map.reed-crossing` v1, SHA-256 `892b489ae576c8874d3236f21533ad7ded339b03caba7cdf961e5d80f2a06b5b`. 색감·갈대·둑·물의 시각 참조. 전투 배경은 성·폭포 등 설정 확인이 안 된 부분이 있어 입력하지 않는다.
@@ -25,3 +22,17 @@
 - 상태: 2026-12-16 사용자 채택. 기존 흙 둑 근경과 스토리 삽화를 대체하지 않는 제작용 베이스라인이다.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_18-38-35-a35d10a0`, 1536×1024 PNG. 직접 참조는 앞선 갈대 여울 이글아이뷰(`2026-12-16_18-31-31-083a7e99`, SHA-256 `a35d10a0df67e2575c5940da0f581a11ccb5f6e608f31651ffd429c64e94f4a0`)와 위 지역 환경 참고 v1이다.
 - 사용 범위: 안개 호수 방향과 갈대나루 방향을 잇는 마른 흙 둑, 양쪽의 얕은 물과 갈대 군락을 넓은 사선 원경에서 표현하는 데 참고한다. 정확한 배치·통행은 맵 원본을 따르며 게임 런타임에는 등록하지 않는다.
+
+## 세계관 참고 삽화 v1 — 갈대 물가를 지나는 마른 둑길
+
+- 상태: 2026-12-17 사용자 채택. 관리 ID `baseline.field.reed-crossing.world-scene`, 버전 `v1`, 1536×1024 PNG.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-70e10070`.
+- 직접 참조 순서: `reed-crossing-causeway-v1.png` (`726e8ae8a180936c310af68f54b68f299a0a3149f1b8a4fc13fe975715246f4a`), `reed-crossing-v1.png` (`892b489ae576c8874d3236f21533ad7ded339b03caba7cdf961e5d80f2a06b5b`), `reed-crossing-eagle-eye-v1.png` (`e1de405c64a7a53aa6c6596c04561b74c03db119116c56fdfb96d0df517fa257`).
+- 사용 범위: 앞뒤 육지에 붙은 흙 둑의 양옆으로 얕은 물과 갈대를 배치한다. 배나 별도 교량이 이동을 대신하지 않는다. 그림은 제작용 콘셉트이며 확정 게임 배치·판정이 아니다.
+
+## 현행 파일과 제작 이력
+
+- `reed-crossing-v1.png` — 기록 SHA-256 `892b489ae576c8874d3236f21533ad7ded339b03caba7cdf961e5d80f2a06b5b`. 현행 베이스라인에 파일이 없다.
+- `reed-landing-v1.webp` — 기록 SHA-256 `6e8c4845cafa4e0c39523d39294de9dffb766349378ba0273e7a355e0ec518a1`. 현행 베이스라인에 파일이 없다.
+- `relay-side-door-v1.webp` — 기록 SHA-256 `7a110be346740160b99d33cd05af67537f105de2549817161199de707aabbee0`. 현행 베이스라인에 파일이 없다.
+- `reed-crossing-causeway-v1.png` — 기록 SHA-256 `726e8ae8a180936c310af68f54b68f299a0a3149f1b8a4fc13fe975715246f4a`. 현행 베이스라인에 파일이 없다.

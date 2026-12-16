@@ -2,11 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [silver-marsh-v1.png](silver-marsh-v1.png) | 필드 전경 | `image.ui.world-map.silver-marsh` | v1 | `73bd020c8dc22bcae30c62231d08519dabe7ada5b81503220cea6f908fd2164a` |
-| [silver-marsh-reeds-v1.png](silver-marsh-reeds-v1.png) | 지역 환경 참고 | `baseline.field.silver-marsh.reeds` | v1 | `816d80d2375c0aba679f5adeb4c67d36f4039a5c788804b5f53d5ec9b4821d82` |
 | [silver-marsh-eagle-eye-v1.png](silver-marsh-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.silver-marsh.eagle-eye` | v1 | `451c1b18efb10434ccf2e8ea264825312de2b0465db6265e4dec93c76359dbd8` |
+| [silver-marsh-world-scene-v1.png](silver-marsh-world-scene-v1.png) | 세계관 장면: 갈대 사이 작은 수면과 마른 길 | `baseline.field.silver-marsh.world-scene` | v1 | `ca99ad8a4db3684aafc9bfb8bbc64562b4fd3b12224629673df9666ce9295402` |
 
-## 지역 환경 참고 v1
+## 이전 지역 환경 참고 v1 — 제작 이력
 
 - 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 에셋은 아니다.
 - 출처: OpenAI 내장 이미지 생성 `exec-cdfeb2df-9c29-4e20-abec-df3adef0779b.png`. `image.ui.world-map.silver-marsh` v1 SHA-256 `73bd020c8dc22bcae30c62231d08519dabe7ada5b81503220cea6f908fd2164a` — 은빛 갈대·작은 물가·밝은 색감. 참조 2: `image.backend.story.meadow-dewdrop-v1.webp` v1 SHA-256 `8d59a389d2e816c112744598f1bf5ddf0c938f6af4ab082d60d34f6d979a8850` — 가까운 전경과 뒤의 지역 맥락을 잇는 구도만 참고한다.
@@ -20,3 +19,15 @@
 - 상태: 2026-12-16 사용자 채택. 기존 은빛 갈대 근경을 대체하지 않는 제작용 베이스라인이다.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_18-27-02-c51b212b`, 1536×1024 PNG. 직접 참조는 앞선 은빛 습지 이글아이뷰(`2026-12-16_18-24-29-1727621d`, SHA-256 `c51b212b1b6a583e24d37637b96e4f9e1dbbefd42446b01f166ba466ea05c820`)와 위 지역 환경 참고 v1이다.
 - 사용 범위: 높은 사선 원경에서 분리된 작은 수면, 불규칙한 은빛 갈대 군락, 열린 진흙 둑과 이어진 마른 길의 관계를 표현하는 데 참고한다. 정확한 배치·통행은 맵 원본을 따르며 게임 런타임에는 등록하지 않는다.
+
+## 세계관 참고 삽화 v1 — 갈대 사이 작은 수면과 마른 길
+
+- 상태: 2026-12-17 사용자 채택. 관리 ID `baseline.field.silver-marsh.world-scene`, 버전 `v1`, 1536×1024 PNG.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-a5890beb`.
+- 직접 참조 순서: `silver-marsh-reeds-v1.png` (`816d80d2375c0aba679f5adeb4c67d36f4039a5c788804b5f53d5ec9b4821d82`), `silver-marsh-v1.png` (`73bd020c8dc22bcae30c62231d08519dabe7ada5b81503220cea6f908fd2164a`), `silver-marsh-eagle-eye-v1.png` (`451c1b18efb10434ccf2e8ea264825312de2b0465db6265e4dec93c76359dbd8`).
+- 사용 범위: 은빛 갈대와 진흙, 서로 떨어진 작은 수면이 보이고 마른 습지길이 가운데를 지난다. 넓은 호수로 바꾸지 않는다. 그림은 제작용 콘셉트이며 확정 게임 배치·판정이 아니다.
+
+## 현행 파일과 제작 이력
+
+- `silver-marsh-v1.png` — 기록 SHA-256 `73bd020c8dc22bcae30c62231d08519dabe7ada5b81503220cea6f908fd2164a`. 현행 베이스라인에 파일이 없다.
+- `silver-marsh-reeds-v1.png` — 기록 SHA-256 `816d80d2375c0aba679f5adeb4c67d36f4039a5c788804b5f53d5ec9b4821d82`. 현행 베이스라인에 파일이 없다.

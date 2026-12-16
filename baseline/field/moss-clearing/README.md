@@ -2,11 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [moss-clearing-v1.png](moss-clearing-v1.png) | 필드 전경 | `image.ui.world-map.moss-clearing` | v1 | `06f1b69c8e9f006c56c949b11663e8f2887c94be446c005120ca09657df035cc` |
-| [moss-clearing-stump-v1.png](moss-clearing-stump-v1.png) | 지역 환경 참고 | `baseline.field.moss-clearing.stump` | v1 | `616efaf4334c186171609d0bb7faa113d73248d9436974892a2d561875f3ba4e` |
 | [moss-clearing-eagle-eye-v1.png](moss-clearing-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.moss-clearing.eagle-eye` | v1 | `0f8a7758c0402cfe858b36afa1e883b59ad353619255f15a019acbbfee137a04` |
+| [moss-clearing-world-scene-v1.png](moss-clearing-world-scene-v1.png) | 세계관 장면: 벌목이 멈춘 뒤의 큰 그루터기 | `baseline.field.moss-clearing.world-scene` | v1 | `b617ea22170ddd8525983f445cae8c69bdf667e5d7a78eea5ed5920fd9494240` |
 
-## 지역 환경 참고 v1
+## 이전 지역 환경 참고 v1 — 제작 이력
 
 - 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 에셋은 아니다.
 - 출처: OpenAI 내장 이미지 생성 `exec-6bb07af9-1b52-45e2-a8e8-e922009f656d.png`. `image.ui.world-map.moss-clearing` v1 SHA-256 `06f1b69c8e9f006c56c949b11663e8f2887c94be446c005120ca09657df035cc` — 큰 이끼 그루터기와 햇빛 드는 공터. 참조 2: `image.backend.story.meadow-dewdrop-v1.webp` v1 SHA-256 `8d59a389d2e816c112744598f1bf5ddf0c938f6af4ab082d60d34f6d979a8850` — 가까운 전경과 뒤의 지역 맥락을 잇는 구도만 참고한다.
@@ -20,3 +19,15 @@
 - 상태: 2026-12-16 사용자 채택. 기존 그루터기 근경을 대체하지 않는 제작용 베이스라인이다.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_18-53-22-cc84fe91`, 1536×1024 PNG. 직접 참조는 앞선 이끼 공터 이글아이뷰(`2026-12-16_18-39-49-c47fcab4`, SHA-256 `cc84fe91eb7d20d21978a6483e09def89e9043ab305cd199d20329793df11c88`)와 위 지역 환경 참고 v1이다.
 - 사용 범위: 높은 사선 원경에서 숲에 둘러싸인 공터, 오래된 큰 이끼 그루터기, 마른 길과 어린 식생으로 숲이 다시 자라는 모습을 표현하는 데 참고한다. 정확한 배치·통행은 맵 원본을 따르며 게임 런타임에는 등록하지 않는다.
+
+## 세계관 참고 삽화 v1 — 벌목이 멈춘 뒤의 큰 그루터기
+
+- 상태: 2026-12-17 사용자 채택. 관리 ID `baseline.field.moss-clearing.world-scene`, 버전 `v1`, 1536×1024 PNG.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-b797e2e9`.
+- 직접 참조 순서: `moss-clearing-stump-v1.png` (`616efaf4334c186171609d0bb7faa113d73248d9436974892a2d561875f3ba4e`), `moss-clearing-v1.png` (`06f1b69c8e9f006c56c949b11663e8f2887c94be446c005120ca09657df035cc`), `moss-clearing-eagle-eye-v1.png` (`0f8a7758c0402cfe858b36afa1e883b59ad353619255f15a019acbbfee137a04`).
+- 사용 범위: 평평한 공터 한쪽의 큰 이끼 그루터기와 고사리가 보이고 숲 쪽에서 마른 길이 조용히 들어온다. 그림은 제작용 콘셉트이며 확정 게임 배치·판정이 아니다.
+
+## 현행 파일과 제작 이력
+
+- `moss-clearing-v1.png` — 기록 SHA-256 `06f1b69c8e9f006c56c949b11663e8f2887c94be446c005120ca09657df035cc`. 현행 베이스라인에 파일이 없다.
+- `moss-clearing-stump-v1.png` — 기록 SHA-256 `616efaf4334c186171609d0bb7faa113d73248d9436974892a2d561875f3ba4e`. 현행 베이스라인에 파일이 없다.

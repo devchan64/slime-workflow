@@ -2,11 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [pebble-shore-v1.png](pebble-shore-v1.png) | 필드 전경 | `image.ui.world-map.pebble-shore` | v1 | `a6025a97124069357ac35c5805a9896cfcef94f2b4e5f3be9c80ec5f8a6ee9a2` |
-| [pebble-shore-stones-v1.png](pebble-shore-stones-v1.png) | 지역 환경 참고 | `baseline.field.pebble-shore.stones` | v1 | `41c25a8135fb4c327a4732d8afe3574fcd5e9ff6da1158c544133cfe2ef0f8fd` |
 | [pebble-shore-eagle-eye-v1.png](pebble-shore-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.pebble-shore.eagle-eye` | v1 | `c2adead9fd9d29a1718d23f5d54fe6abc1b2b0407515c62d4e8bef63f022cb73` |
+| [pebble-shore-world-scene-v1.png](pebble-shore-world-scene-v1.png) | 세계관 장면: 둥근 돌과 호숫가 마른 길 | `baseline.field.pebble-shore.world-scene` | v1 | `035d50dbb0a90395b9b2ab0ac577d69d57a39e16337cc20cb298262380b8707c` |
 
-## 지역 환경 참고 v1
+## 이전 지역 환경 참고 v1 — 제작 이력
 
 - 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 에셋은 아니다.
 - 출처: OpenAI 내장 이미지 생성 `exec-0c6032f0-8e6b-486d-a892-ac3b0f0dac36.png`. `image.ui.world-map.pebble-shore` v1 SHA-256 `a6025a97124069357ac35c5805a9896cfcef94f2b4e5f3be9c80ec5f8a6ee9a2` — 밝은 둥근 돌·맑은 호수와 색감. 참조 2: `image.backend.story.meadow-dewdrop-v1.webp` v1 SHA-256 `8d59a389d2e816c112744598f1bf5ddf0c938f6af4ab082d60d34f6d979a8850` — 가까운 전경과 뒤의 지역 맥락을 잇는 구도만 참고한다.
@@ -20,3 +19,15 @@
 - 상태: 2026-12-16 사용자 채택. 기존 조약돌 근경을 대체하지 않는 제작용 베이스라인이다.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_18-30-08-575a1bf9`, 1536×1024 PNG. 직접 참조는 앞선 조약돌 물가 이글아이뷰(`2026-12-16_18-28-06-a1dc851f`, SHA-256 `575a1bf91a29a9165c5329ed12fb9a2c0dbc2bcdcd4e75d958568209569851b7`)와 위 지역 환경 참고 v1이다.
 - 사용 범위: 높은 사선 원경에서 연속된 호숫가, 자갈 둑 뒤의 육상 길, 얕은 물과 깊은 물의 색·조약돌 대비를 표현하는 데 참고한다. 정확한 배치·통행은 맵 원본을 따르며 게임 런타임에는 등록하지 않는다.
+
+## 세계관 참고 삽화 v1 — 둥근 돌과 호숫가 마른 길
+
+- 상태: 2026-12-17 사용자 채택. 관리 ID `baseline.field.pebble-shore.world-scene`, 버전 `v1`, 1536×1024 PNG.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-6e6da04c`.
+- 직접 참조 순서: `pebble-shore-stones-v1.png` (`41c25a8135fb4c327a4732d8afe3574fcd5e9ff6da1158c544133cfe2ef0f8fd`), `pebble-shore-v1.png` (`a6025a97124069357ac35c5805a9896cfcef94f2b4e5f3be9c80ec5f8a6ee9a2`), `pebble-shore-eagle-eye-v1.png` (`c2adead9fd9d29a1718d23f5d54fe6abc1b2b0407515c62d4e8bef63f022cb73`).
+- 사용 범위: 잠긴 돌, 물 가장자리 조약돌, 풀이 붙은 둑길을 가까이 보여준다. 사람의 길은 수면과 구분한다. 그림은 제작용 콘셉트이며 확정 게임 배치·판정이 아니다.
+
+## 현행 파일과 제작 이력
+
+- `pebble-shore-v1.png` — 기록 SHA-256 `a6025a97124069357ac35c5805a9896cfcef94f2b4e5f3be9c80ec5f8a6ee9a2`. 현행 베이스라인에 파일이 없다.
+- `pebble-shore-stones-v1.png` — 기록 SHA-256 `41c25a8135fb4c327a4732d8afe3574fcd5e9ff6da1158c544133cfe2ef0f8fd`. 현행 베이스라인에 파일이 없다.

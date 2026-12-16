@@ -2,9 +2,8 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [grove-v1.png](grove-v1.png) | 필드 전경 | `image.ui.world-map.grove` | v1 | `9eebec1d8efa379a10f701a98ab48dd7a9f202bf9fd85d4ea053a7a074fe1dc5` |
-| [grove-transport-path-v1.png](grove-transport-path-v1.png) | 지역 환경 참고 | `baseline.field.grove.transport-path` | v1 | `35cb2df4d388590bd5e8aa92dd168d6bf44b3c4148cd21e8c961f8f562a8a0fb` |
 | [grove-eagle-view-v1.png](grove-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.grove.eagle-view` | v1 | `2d2a08074783122972972393ec9b5e369477b826d1edb7ae85b6412b879eb5fe` |
+| [grove-world-scene-v1.png](grove-world-scene-v1.png) | 세계관 장면: 운반길과 짐승의 영역 | `baseline.field.grove.world-scene` | v1 | `21230e04e8ecc144b04f8beaa035d1f6e7d5b823fbbea9febe8612e1a9558aaa` |
 
 ## 필드 조감 참고 v1
 
@@ -13,7 +12,7 @@
 - 근거: `REGIONAL-LIFE.md`의 오래된 목재 운반길과 짐승의 영역, `slime-assets/assets/maps/field_waypoints/grove.yaml`의 묵은 과수원·뿌리 오솔길·이슬 초원 연결, 기존 전경과 운반길 베이스라인의 수목·고사리·흙길·옅은 수레 자국을 참고했다.
 - 검토 및 사용 범위: 두 숲 지대와 그 사이의 길·공터, 푸른 수목과 흙길이 보인다. 길의 세부 형상과 숲의 밀도는 맵과 다를 수 있으므로 분위기와 구성의 시각 참고로 사용한다. 실제 배치·이동 연결·통행 판정은 등록 맵 원본을 따른다.
 
-## 지역 환경 참고 v1
+## 이전 지역 환경 참고 v1 — 제작 이력
 
 - 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 에셋은 아니다.
 - 출처: OpenAI 내장 이미지 생성 `exec-8200a1de-bb13-4df0-b076-9f3f3b04c955.png`. `image.ui.world-map.grove` v1 SHA-256 `9eebec1d8efa379a10f701a98ab48dd7a9f202bf9fd85d4ea053a7a074fe1dc5` — 푸른 수목·흙길·수레 자국. 참조 2: `image.backend.story.meadow-cart-tracks-v1.webp` v1 SHA-256 `6e2685a44e29ae84d558ecbef0ca184464a43313e0ecd1f378a82051bd92185f` — 가까운 수레길 장면의 구도와 표현만 참고한다.
@@ -21,3 +20,15 @@
 - 생성 지시: Use case: stylized-concept. Create a landscape environmental reference for Grove, a fantasy game field. Image 1 is its field thumbnail: retain the old green broadleaf trees, ferns, mossy rocks and winding dirt road with old wheel tracks. Image 2 is another field's illustration: use only its close traveler-height path composition and rendering approach, not its meadow, lake or buildings. Show an old woodland transport route between mature trees and ferns, with faint cart ruts and dappled daylight. The forest is quiet and living, with no active logging. Refined 2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify small details into clear grouped shapes while preserving subtle painted texture. Use gently softened shadow transitions, restrained highlights and material-appropriate texture. Keep silhouettes clear and readable. No people, animals, carts, tools, buildings, text, grid or UI. Atmospheric reference, not a precise map or a danger indicator.
 - 검토: 나무·고사리 사이 흙길과 수레 자국이 보이며 인물·동물·수레·문자는 없다. 자국이 요청보다 깊고 선명하게 표현되었으며 실제 운반 빈도나 위험도의 증거는 아니다.
 - 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.
+
+## 세계관 참고 삽화 v1 — 운반길과 짐승의 영역
+
+- 상태: 2026-12-17 사용자 채택. 관리 ID `baseline.field.grove.world-scene`, 버전 `v1`, 1536×1024 PNG.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-8a0e7f92`.
+- 직접 참조 순서: `grove-transport-path-v1.png` (`35cb2df4d388590bd5e8aa92dd168d6bf44b3c4148cd21e8c961f8f562a8a0fb`), `grove-v1.png` (`9eebec1d8efa379a10f701a98ab48dd7a9f202bf9fd85d4ea053a7a074fe1dc5`), `grove-eagle-view-v1.png` (`2d2a08074783122972972393ec9b5e369477b826d1edb7ae85b6412b879eb5fe`).
+- 사용 범위: 오래된 수레 흔적이 고사리와 수목 사이의 마른 길로 이어지고, 숲 가장자리의 흔적만으로 짐승의 영역이 가까움을 암시한다. 그림은 제작용 콘셉트이며 확정 게임 배치·판정이 아니다.
+
+## 현행 파일과 제작 이력
+
+- `grove-v1.png` — 기록 SHA-256 `9eebec1d8efa379a10f701a98ab48dd7a9f202bf9fd85d4ea053a7a074fe1dc5`. 현행 베이스라인에 파일이 없다.
+- `grove-transport-path-v1.png` — 기록 SHA-256 `35cb2df4d388590bd5e8aa92dd168d6bf44b3c4148cd21e8c961f8f562a8a0fb`. 현행 베이스라인에 파일이 없다.
