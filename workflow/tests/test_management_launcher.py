@@ -24,6 +24,23 @@ class ManagementLauncherTests(unittest.TestCase):
         self.queue_directory_patch.start()
         self.addCleanup(self.queue_directory_patch.stop)
 
+    def test_skills_default_check_and_explicit_actions(self):
+        with tempfile.TemporaryDirectory() as temporary_directory_name:
+            workspace_root_path = Path(temporary_directory_name)
+            skill_sync_script = workspace_root_path / 'slime-skills/sync.py'
+            skill_sync_script.parent.mkdir()
+            skill_sync_script.write_text("import sys\nraise SystemExit(['check','install','replace'].index(sys.argv[1])+1)")
+            with patch.object(management_launcher, 'WORKFLOW_ROOT_DIRECTORY', workspace_root_path / 'slime-workflow'):
+                for command_argument_values, expected_exit_code in [([], 1), (['check'], 1), (['install'], 2), (['replace'], 3)]:
+                    self.assertEqual(management_launcher.run_management_launcher(
+                        ['skills', *command_argument_values]), expected_exit_code)
+                with patch.object(subprocess, 'run', return_value=SimpleNamespace(returncode=0)) as skill_process_mock:
+                    skill_filter_arguments = ['--target', 'codex', '--skill', 'slime-skill-sync']
+                    management_launcher.run_management_launcher(['skills', 'check', *skill_filter_arguments])
+                    self.assertEqual(skill_process_mock.call_args.args[0][-5:], ['check', *skill_filter_arguments])
+                with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                    management_launcher.run_management_launcher(['skills', 'delete'])
+
     def test_setup_plan_is_read_only_and_reports_models_and_missing_management(self):
         import json
         from workflow.common import management_setup_plan

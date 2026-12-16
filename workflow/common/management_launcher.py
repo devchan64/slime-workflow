@@ -77,6 +77,7 @@ def run_management_launcher(command_argument_values=None):
   준비·검사
     setup       환경 준비 (--scope management, --plan 등)
     model       모델 목록·상태 조회 및 준비
+    skills      개인 스킬 SHA-256 검사·설치·교체
     mcp         Codex MCP 등록 및 연결 검사
     test        회귀 검사 목록·실행·결과 조회
   서비스 명령
@@ -85,6 +86,7 @@ def run_management_launcher(command_argument_values=None):
 
 예시:
   ./scripts/workflow.sh doctor
+  ./scripts/workflow.sh skills check
   ./scripts/workflow.sh setup --scope management --plan
   ./scripts/workflow.sh help kimodo
   ./scripts/workflow.sh command kimodo history
@@ -93,12 +95,32 @@ def run_management_launcher(command_argument_values=None):
 개별 옵션은 ./scripts/workflow.sh <명령> --help 로 확인하세요.
 서비스별 명령은 ./scripts/workflow.sh help <서비스> 로 확인하세요.
 scripts 디렉터리에서는 ./workflow.sh 로 실행할 수 있습니다.""")
-    launcher_argument_parser.add_argument('mode', choices=('setup', 'gui', 'gateway', 'snapshot', 'doctor', 'test', 'command', 'help', 'start', 'model', 'mcp'), metavar='명령')
+    launcher_argument_parser.add_argument('mode', choices=('setup', 'gui', 'gateway', 'snapshot', 'doctor', 'test', 'command', 'help', 'start', 'model', 'mcp', 'skills'), metavar='명령')
     launcher_argument_parser.add_argument('arguments', nargs=argparse.REMAINDER, metavar='인자')
     if not (sys.argv[1:] if command_argument_values is None else command_argument_values):
         launcher_argument_parser.print_help()
         return 0
     launcher_argument_values = launcher_argument_parser.parse_args(command_argument_values)
+    if launcher_argument_values.mode == 'skills':
+        skill_argument_parser = argparse.ArgumentParser(
+            prog='./scripts/workflow.sh skills',
+            description='Hermes·Antigravity·Codex 개인 스킬을 ../slime-skills 원본과 비교합니다.')
+        skill_argument_parser.add_argument(
+            'action', nargs='?', default='check', choices=('check', 'install', 'replace'),
+            help='check 기본 SHA-256 검사, install 누락 설치, replace 백업 후 교체 및 누락 설치')
+        skill_argument_parser.add_argument('--target', choices=('codex', 'hermes', 'antigravity', 'workspace'),
+                                          help='설치 경로 하나만 선택 (workspace는 공유 경로)')
+        skill_argument_parser.add_argument('--skill', help='등록된 스킬 이름 하나만 선택')
+        skill_command_options = skill_argument_parser.parse_args(launcher_argument_values.arguments)
+        skill_sync_script = WORKFLOW_ROOT_DIRECTORY.parent / 'slime-skills' / 'sync.py'
+        if not skill_sync_script.is_file():
+            skill_argument_parser.error(f'개인 스킬 저장소를 확인하세요. 파일 없음 {skill_sync_script}')
+        skill_sync_command = [sys.executable, '-I', '-S', '-B', str(skill_sync_script), skill_command_options.action]
+        if skill_command_options.target is not None:
+            skill_sync_command.extend(['--target', skill_command_options.target])
+        if skill_command_options.skill is not None:
+            skill_sync_command.extend(['--skill', skill_command_options.skill])
+        return subprocess.run(skill_sync_command, check=False).returncode
     if launcher_argument_values.mode == 'mcp':
         from workflow.common.mcp_deployment import run
         return run(launcher_argument_values.arguments)
