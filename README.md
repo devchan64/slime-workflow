@@ -16,17 +16,17 @@ npm run build --prefix gui
 ./scripts/workflow.sh doctor
 ```
 
-개인 스킬은 같은 상위 디렉터리의 `slime-skills` 저장소로 관리한다. 게이트웨이 없이 실행하며 `skills`만 입력하면 읽기 전용 검사로 동작한다.
+개인 스킬은 인접한 `slime-skills` 저장소의 외부 폴더를 참조한다. Python 3.10 이상과 PyYAML이 필요하다. 게이트웨이 없이 실행하며 기본 동작은 읽기 전용 검사다.
 
 ```bash
-./scripts/workflow.sh skills check    # SHA-256 비교, 일치 0, 변경 또는 누락 1
-./scripts/workflow.sh skills check --target hermes  # Hermes만 검사
+./scripts/workflow.sh skills check    # Git HEAD와 SHA-256 비교 및 등록 검사
+./scripts/workflow.sh skills check --target hermes
 ./scripts/workflow.sh skills check --target codex --skill slime-skill-sync
-./scripts/workflow.sh skills install  # 누락 설치, 기존 내용이 다르면 전체 중단
-./scripts/workflow.sh skills replace  # 변경 파일 백업 후 교체 및 누락 설치
+./scripts/workflow.sh skills install  # 누락된 외부 경로 및 링크 등록
+./scripts/workflow.sh skills replace  # 동일한 기존 사본도 백업 후 외부 참조로 전환
 ```
 
-세 동작 모두 `--target codex|hermes|antigravity|workspace`와 `--skill 이름`으로 범위를 제한할 수 있다. 두 옵션을 생략하면 전체에 적용한다. 공유 경로는 workspace로 별도 선택한다. 미등록 조합과 파일 처리 오류는 종료 코드 2로 구분한다.
+대상은 `--target codex|hermes|antigravity`로 제한한다. Hermes와 Antigravity의 신규 경로는 폴더 단위로 등록한다. 다른 내용의 사본은 보존한다. 종료 0은 일치, 1은 차이 또는 등록 필요, 2는 인자 또는 처리 오류다.
 
 렌더러 매니페스트가 바뀐 뒤에는 GUI 실행 전에 `./scripts/workflow.sh setup --scope renderer`와 `npm run build --prefix gui`를 다시 실행한다. `battle-renderer.mjs`의 해시가 다르면 로컬에 이전 버전이 남아 있을 수 있다. 설치 단계에서도 불일치하면 프런트엔드의 패키지 버전과 배포 매니페스트, 인접 에셋 원장을 함께 확인한다. 빌드에는 Python 3과 LibYAML을 지원하는 PyYAML이 필요하다.
 
