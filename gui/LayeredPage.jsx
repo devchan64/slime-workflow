@@ -109,7 +109,7 @@ function RepresentativeLayer({id,result,onChange}){
     <p role="status">{quality.manual ? '선택 결과 판정' : '자동 판정'} · {quality.state} · 전경 일치율 {quality.score}%</p>
     {quality.alpha && <p>외부 배경 제거 {quality.alpha.removed}픽셀 · 잔존 {quality.alpha.remaining}픽셀 · 최대 알파 {quality.alpha.max_alpha} · 내부 투명 검수 후보 {quality.alpha.interior_candidates}픽셀</p>}
     <label>대표 결과<select disabled={saving} value={quality.manual ? quality.index : "auto"} onChange={e=>select(e.target.value)}>
-      <option value="auto">자동 선택{[4,5,6,7].includes(layers.length) && (result.merge_edges ?? Boolean(result.edge_merges?.length)) ? ` · ${layers.length} + ${layers.length-1} 병합` : ''}</option>
+      <option value="auto">자동 선택{[4,5,6,7,8].includes(layers.length) && (result.merge_edges ?? Boolean(result.edge_merges?.length)) ? ` · ${layers.length} + ${layers.length-1} 병합` : ''}</option>
       {options.map(option=><option key={option.index} value={option.index}>{option.label}</option>)}
     </select></label>
     {error && <p role="alert">{error}</p>}
@@ -164,7 +164,7 @@ function LayerResult({id}){
       {result.layers?.length > 0 && <h4>분리 레이어</h4>}
       <LayerGallery label="분리 레이어" items={(result.layers ?? []).map((url,i)=>({url,name:`레이어 ${i+1}`}))}/>
       <h4>레이어 병합 결과 · 검수 필요</h4>
-      {[4,5,6,7].includes(result.layers?.length) && <OrderedLayerComposites key={result.attempt} id={id} result={result} revision={revision} onCreated={()=>refresh(n=>n+1)}/>}
+      {[4,5,6,7,8].includes(result.layers?.length) && <OrderedLayerComposites key={result.attempt} id={id} result={result} revision={revision} onCreated={()=>refresh(n=>n+1)}/>}
       {result.manual_composite && <><h4>이전 수동 결합 결과 · 검수 필요</h4><LayerGallery label="이전 수동 결합 결과" items={[{url:result.manual_composite.url+`?v=${revision}`,name:'이전 수동 결합 결과'}]}/></>}
     </>}
   </section>;
@@ -255,7 +255,7 @@ function LayerInput({inputBox}){
         <PromptWordCount text={prompt} final/>
         <div className="generator-settings-grid layered-settings">
           <p>실행 엔진 · Diffusers</p>
-          {engine==="lightx2v" ? <p>공식 설정 · 레이어 4개 · ROCm 추론 미검증</p> : <label>레이어 수<select value={layers} onChange={e=>setLayers(Number(e.target.value))}>{[4,5,6,7].map(n=><option key={n}>{n}</option>)}</select></label>}
+          {engine==="lightx2v" ? <p>공식 설정 · 레이어 4개 · ROCm 추론 미검증</p> : <label>레이어 수<select value={layers} onChange={e=>setLayers(Number(e.target.value))}>{[5,8].map(n=><option key={n}>{n}</option>)}</select></label>}
         </div>
         <p>640×640 추론 · {effectiveSteps}스텝 · 결과는 원본 크기로 저장</p>
         <label><input type="checkbox" checked={mergeEdges} onChange={e=>setMergeEdges(e.target.checked)}/> 전신 경계 병합본 추가</label>

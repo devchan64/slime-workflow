@@ -18,9 +18,8 @@ class LayeredStepsTest(unittest.TestCase):
         Image.new('RGB', (32, 32)).save(data, format='PNG')
         request = dict(action='generate', images=[base64.b64encode(data.getvalue()).decode()], prompt='test')
         self.assertEqual(validate_request(dict(request, layers=5))['layers'], 5)
-        self.assertEqual(validate_request(dict(request, layers=6))['layers'], 6)
-        self.assertEqual(validate_request(dict(request, layers=7))['layers'], 7)
-        for changes in (dict(layers=2), dict(layers=3), dict(layers=8), dict(engine='lightx2v', layers=5)):
+        self.assertEqual(validate_request(dict(request, layers=8))['layers'], 8)
+        for changes in (dict(layers=2), dict(layers=3), dict(layers=4), dict(layers=6), dict(layers=7), dict(layers=9), dict(engine='lightx2v', layers=5)):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 validate_request(dict(request, **changes))
 
@@ -45,12 +44,15 @@ class LayeredStepsTest(unittest.TestCase):
             Image.new('RGB', (32, 48)).save(image_buffer, format='PNG')
             image_base64 = base64.b64encode(image_buffer.getvalue()).decode('ascii')
             request = dict(action='generate', images=[image_base64], prompt='saved prompt', engine='diffusers',
-                           layers=4, seed=0, merge_edges=False, clean_background=False, steps=10)
+                           layers=5, seed=0, merge_edges=False, clean_background=False, steps=10)
             saved = save_three_reference_inputs(job_directory, validate_request(request))
             current, error = read_layered_history_input(job_directory, saved, validate_request)
             self.assertEqual(error, '')
             self.assertEqual(current['images'], [image_base64])
             self.assertEqual((current['width'], current['height'], current['reference_status']), (32, 48, 'verified'))
+            old_layers, error = read_layered_history_input(job_directory, dict(saved, layers=4), validate_request)
+            self.assertEqual(old_layers['layers'], 4)
+            self.assertIn('현재 지원 범위', error)
             older, error = read_layered_history_input(job_directory, dict(saved, steps=20), validate_request)
             self.assertEqual(older['steps'], 20)
             self.assertEqual(older['images'], [image_base64])

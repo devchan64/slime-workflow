@@ -25,7 +25,7 @@ def create_ordered_candidates(directory, record=None, selected_layers=None):
     directory=Path(directory)
     if record is None: record=json.loads((directory/'result.json').read_bytes())
     count=record.get('layers')
-    if count not in (4,5,6,7) or record.get('attempt')!=directory.name: raise ValueError('4~7개 레이어 결과가 필요합니다.')
+    if count not in (4,5,6,7,8) or record.get('attempt')!=directory.name: raise ValueError('4~8개 레이어 결과가 필요합니다.')
     if selected_layers is not None and (not isinstance(selected_layers,list) or not selected_layers or any(type(n) is not int or n<1 or n>count for n in selected_layers) or len(set(selected_layers))!=len(selected_layers)):
         raise ValueError('병합할 레이어를 확인하세요.')
     reference=directory.parents[1]/'reference-1.png'
@@ -41,7 +41,7 @@ def create_ordered_candidates(directory, record=None, selected_layers=None):
     for order in orders:
         excluded=[n for n in order if is_background_layer(layers[n-1]) or is_ground_shadow_layer(layers[n-1])]
         active=[n for n in order if n not in excluded]
-        result={'layers':order,'excluded_background':excluded,'index':11 if selected_layers is None else (16 if count==7 else 15),'available':False}
+        result={'layers':order,'excluded_background':excluded,'index':11 if selected_layers is None else (2*count+2 if count>=7 else 15),'available':False}
         if active:
             # 표시 순서대로 4가 가장 위에 오도록 뒤에서부터 합성한다.
             combined=Image.new('RGBA',source.size)

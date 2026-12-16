@@ -23,6 +23,14 @@ class OrderedCompositeTests(unittest.TestCase):
             self.assertEqual((selected['index'],selected['layers']),(16,[7,6,5]))
             self.assertTrue((attempt/'output-016.png').is_file())
 
+            (attempt/'result.json').write_text(json.dumps({'attempt':'a','layers':8}))
+            Image.fromarray(a).save(attempt/'output-007.png')
+            with patch('workflow.generators.qwen_image_layered.ordered_composites.merge_source_edges',side_effect=lambda source,image,metrics:image):
+                self.assertEqual(create_ordered_candidates(attempt)[0]['layers'],[8,7])
+                selected=create_ordered_candidates(attempt,selected_layers=[8,7,6])[0]
+            self.assertEqual((selected['index'],selected['layers']),(18,[8,7,6]))
+            self.assertTrue((attempt/'output-018.png').is_file())
+
     def test_five_layer_candidates_use_the_top_three_layers(self):
         with tempfile.TemporaryDirectory() as tmp:
             job = Path(tmp) / 'job'
