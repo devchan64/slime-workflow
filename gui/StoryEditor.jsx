@@ -127,7 +127,8 @@ function Workbench(){
   useEffect(()=>{if(sceneReplacement)sceneReviewRef.current?.focus();},[sceneReplacement]);
 
   function loadStoryScene(sceneOption) {
-    run([],null,sceneOption.sceneId==="opening"?defaultOpeningFacts:"{}",{sceneOption,audit:!!sceneOption.rehearsal});
+    const conditions=sceneOption.sceneId==="opening"?defaultOpeningFacts:JSON.stringify(sceneOption.facts??{});
+    run([],null,conditions,{sceneOption,audit:!!sceneOption.rehearsal});
   }
   function closeSceneReview() {
     setSceneReplacement(null);

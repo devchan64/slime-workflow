@@ -2,9 +2,10 @@ const openingSceneOption = {key:"opening",label:"오프닝",kind:"원본",sceneI
 
 export function buildStorySceneOptions(sceneCatalog, searchText) {
   const searchWords = searchText.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const sceneOptions = [openingSceneOption,...sceneCatalog.map(({sceneId,title,draft,rehearsal})=>{
+  const sceneOptions = [openingSceneOption,...sceneCatalog.map(({sceneId,title,draft,rehearsal,facts})=>{
     const kind = rehearsal ? "게임 검수본" : draft ? "장면 초안" : "원본";
-    return {key:`${sceneId}:${kind}`,label:[sceneId,title,kind].filter(Boolean).join(" · "),kind,sceneId,draft,rehearsal};
+    const conditions = Object.entries(facts??{}).map(([name,value])=>`${name}=${value}`).join(", ");
+    return {key:[sceneId,kind,conditions].filter(Boolean).join(":"),label:[sceneId,title,kind,conditions].filter(Boolean).join(" · "),kind,sceneId,draft,rehearsal,facts};
   })];
   return sceneOptions.filter(option=>searchWords.every(word=>`${option.sceneId} ${option.label} ${option.kind}`.toLowerCase().includes(word)));
 }

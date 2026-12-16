@@ -17,6 +17,13 @@ test("같은 길이여도 대본 지정 시간과 검수 기본 시간을 구분
 
 const sampleSceneCatalog = [{sceneId:"MS-SC0036",draft:true},{sceneId:"MS-SC0036",rehearsal:true},{sceneId:"MS-SC0069",draft:false}];
 
+test("같은 장면의 이전 선택별 검수 조건을 구분하고 검색 결과에 보존한다",()=>{
+  const catalog=["upper","lower"].map(route=>({sceneId:"MS-SC0229",draft:true,facts:{"MS-SC0228":route}}));
+  const options=buildStorySceneOptions(catalog,"0229");
+  assert.equal(new Set(options.map(option=>option.key)).size,2);
+  assert.deepEqual(buildStorySceneOptions(catalog,"0229 lower").map(option=>option.facts),[{"MS-SC0228":"lower"}]);
+});
+
 test("장면 검색은 같은 ID의 초안과 게임 검수본을 구분한다",()=>{
   assert.equal(new Set(buildStorySceneOptions(sampleSceneCatalog,"").map(sceneOption=>sceneOption.key)).size,4);
   assert.equal(buildStorySceneOptions(sampleSceneCatalog,"ms-sc0036 검수본")[0].rehearsal,true);
