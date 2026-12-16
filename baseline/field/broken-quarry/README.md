@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | [broken-quarry-v1.png](broken-quarry-v1.png) | 필드 전경 | `image.ui.world-map.broken-quarry` | v1 | `4b1810e656329c8a1bf6927fa24992ce95788d0e237c8c2c265325d8bea1d714` |
 | [broken-quarry-terraces-v1.png](broken-quarry-terraces-v1.png) | 지역 환경 참고 | `baseline.field.broken-quarry.terraces` | v1 | `3aa448e820ab1d2250965e677fee44a6848c69f83d877aa6380c5e27239e2bfc` |
+| [broken-quarry-eagle-eye-v1.png](broken-quarry-eagle-eye-v1.png) | 이글아이뷰 환경 참고 | `baseline.field.broken-quarry.eagle-eye` | v1 | `3d865a7d2038ea3a62379f359641c387e05330392bcd8aadcb21288f0059ae76` |
 
 ## 지역 환경 참고 v1
 
@@ -13,3 +14,9 @@
 - 생성 지시: Use case: stylized-concept. Create a landscape environmental reference for the fantasy field Broken Quarry. Image 1 is its field thumbnail: use the pale stone terraces, cut blocks, old timber hoist and dusty warm colors. Image 2 is another field's illustration: use only its close traveler-height framing and rendering approach, not its meadow, flowers or buildings. Show an abandoned quarry route at human eye level, bordered by broken stone slabs and cut blocks; an idle weathered wooden hoist stands on a terrace. Sparse plants grow between rocks. There is no active extraction. Refined 2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify small details into clear grouped shapes while preserving subtle painted texture. Use gently softened shadow transitions, restrained highlights and material-appropriate texture. Keep silhouettes clear and readable. No people, animals, text, grid or UI. Atmospheric reference, not a precise map.
 - 검토: 석재 단구와 권양기·마른 길이 보이고 사람·동물·문자는 없다. 권양기에 돌이 매달려 있어 작업이 진행 중인 듯 읽힐 수 있으며, 수레 자국과 전경 나무는 생성된 해석이다. 방치 상태와 현장 배치의 확정 근거로 사용하지 않는다.
 - 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.
+
+## 이글아이뷰 환경 참고 v1
+
+- 상태: 2026-12-16 사용자 채택. 기존 지역 환경 참고를 대체하지 않는 제작용 베이스라인이다.
+- 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_17-45-12-03748c2c`, 1536×1024 PNG. 직접 편집 입력은 앞선 채석장 콘셉트(`2026-12-16_17-29-12-b1b1c499`, SHA-256 `03748c2c7c41b4b2e5fb29058fc77797d6041574b68a5f4817370df64e858fa4`)다. 최초 콘셉트는 사용자가 제공한 전체 맵 렌더와 위 지역 환경 참고 v1을 사용했다.
+- 사용 범위: 높은 사선 시점에서 단구 윗면·절벽 면·그림자로 높이 차를 표현하는 방식, 굽은 옛 운반길과 방치된 권양기의 분위기를 참고한다. 지형과 소품의 정확한 배치·통행은 맵 원본을 따르며, 게임 런타임 에셋으로 사용하지 않는다.

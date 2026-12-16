@@ -6,9 +6,9 @@
 |---|---|---|---:|
 | [갈대 여울](reed-crossing/README.md) | `reed-crossing` | [전경](reed-crossing/reed-crossing-v1.png) | 5 |
 | [강모 능선](boar-ridge/README.md) | `boar-ridge` | [전경](boar-ridge/boar-ridge-v1.png) | 3 |
-| [결정 절개지](crystal-cut/README.md) | `crystal-cut` | [전경](crystal-cut/crystal-cut-v1.png) | 2 |
+| [결정 절개지](crystal-cut/README.md) | `crystal-cut` | [전경](crystal-cut/crystal-cut-v1.png) | 3 |
 | [곡창들](granary-flats/README.md) | `granary-flats` | [전경](granary-flats/granary-flats-v1.png) | 2 |
-| [깨진 채석장](broken-quarry/README.md) | `broken-quarry` | [전경](broken-quarry/broken-quarry-v1.png) | 2 |
+| [깨진 채석장](broken-quarry/README.md) | `broken-quarry` | [전경](broken-quarry/broken-quarry-v1.png) | 3 |
 | [등불 숲](lantern-wood/README.md) | `lantern-wood` | [전경](lantern-wood/lantern-wood-v1.png) | 2 |
 | [마른 개울](dry-creek/README.md) | `dry-creek` | [전경](dry-creek/dry-creek-v1.png) | 3 |
 | [맷돌등성이](mill-ridge/README.md) | `mill-ridge` | [전경](mill-ridge/mill-ridge-v1.png) | 3 |
