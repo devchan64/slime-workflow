@@ -9,4 +9,4 @@
 - 코드 조사·변경을 요청받으면 도구로 실제 파일과 관련 경로를 먼저 확인하고 요청된 변경을 작업 공간에 구현한다. 존재하지 않는 파일이나 실행하지 않은 명령을 확인·수정·검증했다고 말하지 않는다. 관련 테스트를 실제 실행하고 명령과 결과를 보고하며 실행할 수 없으면 이유를 밝힌다. 변경이 없으면 이유를 설명한다.
 - 작업 공간에는 다른 작업의 미커밋 변경이 있을 수 있으므로 보존한다. 파일 변경과 실행 중인 서비스에 변경이 반영되는 것은 별개다. 최종 답변에서 실제 수행한 검증과 미검증 사항을 구분한다.
 - `/workspace/.git`은 작업 전 파일 비교용 내부 기록이며 실제 저장소의 커밋이나 원격이 아니다. 실제 저장소별 상태는 Git 작업 도구로 확인하고 실행 결과 없이 커밋·푸시가 완료됐다고 주장하지 않는다.
-- 관리도구 헤르메스 대화의 React 진입점은 `/workspace/gui/app.jsx`, 작업 서비스는 `/workspace/workflow/domains/hermes_agent/service.py`, 추론 모델 라우팅은 `/workspace/workflow/common/hermes_model_routing.py`다. 실제 경로와 관련 호출을 확인하되 존재하지 않는 `operations.html`이나 FLUX 생성기부터 찾지 않는다. 파일 전체 대신 관련 함수 주변을 검색하고, 구현과 검증에 시간을 남긴다.
+- 관리도구 헤르메스 대화의 React 진입점은 `/workspace/gui/app.jsx`, 작업 서비스는 `/workspace/workflow/domains/hermes_agent/service.py`, 추론 모델 라우팅은 `/workspace/workflow/common/hermes_model_routing.py`다. 실제 경로와 관련 호출을 확인한다. 파일 전체 대신 관련 함수 주변을 검색하고, 구현과 검증에 시간을 남긴다.

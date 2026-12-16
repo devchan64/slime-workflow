@@ -56,26 +56,36 @@ def load_skill_registry(workspace):
     return result
 
 
+def _matches(text, term):
+    if term.isascii():
+        return re.search(r'(?<![a-z0-9_])' + re.escape(term) + r'(?![a-z0-9_])', text) is not None
+    return term in text
+
+
 def select_workflow_skills(prompt, context=None, workspace=DEFAULT_WORKSPACE):
-    """현재 요청과 최근 사용자 발화로 선택한다. 모델 답변은 분류에 사용하지 않는다."""
+    """대상 지시나 짧은 후속 요청에만 직전 사용자 발화의 주제를 사용한다."""
     if not isinstance(prompt, str):
         raise ValueError('스킬 선택 요청은 문자열이어야 합니다.')
     messages = context.get('messages', []) if isinstance(context, dict) else []
-    previous = [item.get('content', '') for item in messages if isinstance(item, dict) and item.get('role') == 'user' and isinstance(item.get('content'), str)] if isinstance(messages, list) else []
-    # Carry the previous subject only for referential follow-ups.
-    followup_subject = re.search(r'^\s*(그거|그걸|그것|방금|이어서|다시|결과를?\s*(확인|보여)|이 폼)', prompt)
-    text = '\n'.join([*previous[-1:], prompt] if followup_subject else [prompt]).casefold()
-    def matches(term):
-        if term.isascii():
-            return re.search(r'(?<![a-z0-9_])' + re.escape(term) + r'(?![a-z0-9_])', text) is not None
-        return term in text
-    registry = load_skill_registry(workspace)
-    selected = [name for name, terms in registry if any(matches(term) for term in terms)]
-    # 짧은 후속 발화의 대상은 직전 사용자 발화의 미디어 문맥에서만 유추한다.
-    followup = re.fullmatch(r'\s*(?:(?:그거|그것|그걸|그것을|방금\s*만든\s*것을)\s*)?(?:보여\s*(?:줘|주세요)|열어\s*(?:줘|주세요))[.!?\s]*', prompt, re.IGNORECASE)
-    media_context = previous[-1].casefold() if previous else ''
-    if followup and any(name == 'generation-result-lookup' for name, _ in registry) and re.search(r'이미지|그림|사진|영상|동영상|모션|음악|효과음|(?:^|[^a-z0-9_])(?:flux|kimodo|wan)(?:$|[^a-z0-9_])', media_context):
-        if 'generation-result-lookup' not in selected:
-            chosen = {*selected, 'generation-result-lookup'}
-            selected = [name for name, _ in registry if name in chosen]
-    return selected
+    previous = next((item['content'].casefold() for item in reversed(messages)
+                     if isinstance(item, dict) and item.get('role') == 'user'
+                     and isinstance(item.get('content'), str)), '') if isinstance(messages, list) else ''
+    current = prompt.casefold().strip()
+    show = re.fullmatch(r'(?:(?:그거|그것|그걸|그것을|방금\s*만든\s*것을)\s*)?(?:보여|열어)\s*(?:줘|주세요)[.!?\s]*', current)
+    followup = show or re.match(r'그거|그걸|그것|방금|이어서|다시|결과를?\s*(확인|보여)|이 폼|(?:보고서|리포트|검수|report)(?:[도만를\s.!?]|$)', current)
+    text = previous + '\n' + current if followup else current
+    registry = dict(load_skill_registry(workspace))
+    selected = {name for name, terms in registry.items() if not name.startswith('report-')
+                and any(_matches(text, term) for term in terms)}
+    if show and re.search(r'이미지|그림|사진|영상|비디오|모션|음악|효과음|결과|생성물|image|video|audio|i2v|fl2va|ref2va|kimodo|키모도|dwpose|heartmula|dasheng', previous):
+        selected.add('generation-result-lookup')
+
+    # 보고서에는 모델과 매체가 모두 필요하다. 영상의 첫 참조 이미지는 별도 이미지 결과가 아니다.
+    report = re.search(r'보고서|리포트|검수|결과|비교|평가|분석|\b(?:report|review|result|compare)\b', current)
+    unsupported = re.search(r'ref2va|영상\s*편집|music-minimax|미니\s*맥스\s*음악', text)
+    if report and not unsupported and re.search(r'(?<![a-z0-9])mini[ -]?max(?![a-z0-9])|미니\s*맥스', text):
+        for name in ('report-minimax-h3-i2v', 'report-minimax-h3-image'):
+            if any(_matches(text, term) for term in registry.get(name, ())):
+                selected.update((name, 'generation-result-lookup'))
+                break
+    return [name for name in registry if name in selected]

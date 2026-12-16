@@ -18,8 +18,8 @@ class HermesWorkerTests(unittest.TestCase):
             hermes_worker_module.prepare_task_guidance(job, workspace, {'prompt':'갈대 여울 필드 이글아이뷰를 그려줘', 'image_selection_version':1, 'minimax_preferred':True})
             self.assertIn('/control/task-guides/openai_image.txt', (job/'query.txt').read_text())
             self.assertIn('openai-image', (job/'task-guides/openai_image.txt').read_text())
-            image_guide=(job/'task-guides/flux.txt').read_text()
-            self.assertIn('FLUX 신규 생성·재개는 폐기', image_guide)
+            image_guide=(job/'task-guides/image.txt').read_text()
+            self.assertNotIn('FLUX', image_guide)
             self.assertNotIn('flux-character', image_guide)
 
     def test_document_bridge_preserves_actionable_missing_root_error(self):
@@ -263,6 +263,9 @@ class HermesWorkerTests(unittest.TestCase):
         with patch('workflow.domains.hermes_agent.management_status_client.socket.socket') as factory:
             with self.assertRaises(ValueError):
                 read_sandbox_management_status('flux-resume-preview', '{}')
+            for kind in ('flux-source-status', 'character-source-status'):
+                with self.assertRaises(ValueError):
+                    read_sandbox_management_status(kind, '{}')
             factory.assert_not_called()
 
     def test_sandbox_kimodo_resume_preview_validates_job_id(self):
@@ -332,7 +335,7 @@ class HermesWorkerTests(unittest.TestCase):
         import socket
         import threading
         from workflow.domains.hermes_agent import management_bridge,audio_operations
-        for current_request_bytes,current_allowed_value in ((b'source-history {"service":"flux-image","limit":1}\n',True),(b'source-history {"service":"flux-image","query":"12345678"}\n',True),(b'source-history {"service":"flux-image","service":"kimodo"}\n',False),(b'source-history {"service":"flux-image","path":"/tmp"}\n',False)):
+        for current_request_bytes,current_allowed_value in ((b'source-history {"service":"minimax-h3-image","limit":1}\n',True),(b'source-history {"service":"minimax-h3-image","query":"12345678"}\n',True),(b'source-history {"service":"minimax-h3-image","service":"kimodo"}\n',False),(b'source-history {"service":"minimax-h3-image","path":"/tmp"}\n',False)):
             with self.subTest(request=current_request_bytes):
                 current_client_socket,current_server_socket=socket.socketpair()
                 self.addCleanup(current_client_socket.close)
@@ -656,14 +659,14 @@ class HermesWorkerTests(unittest.TestCase):
             current_thread_value=threading.Thread(target=serve_one_video_connection,daemon=True)
             with patch.object(video_operations,'read_hermes_video_source_job',return_value={'status':'queued','result_status':'not_ready'}) as current_service_mock:
                 current_thread_value.start()
-                current_sandbox_arguments=[current_bwrap_path,'--die-with-parent','--unshare-all','--clearenv','--ro-bind','/usr','/usr','--ro-bind','/lib','/lib','--ro-bind','/lib64','/lib64','--dir','/control','--ro-bind',str(current_socket_path),'/control/management-status.sock','--ro-bind',str(Path(management_status_client.__file__)),'/control/management-status.py','--proc','/proc','--dev','/dev','--','/usr/bin/python3','/control/management-status.py','video-source-status',json.dumps({'service':'wan22-vace','job_id':current_job_identifier})]
+                current_sandbox_arguments=[current_bwrap_path,'--die-with-parent','--unshare-all','--clearenv','--ro-bind','/usr','/usr','--ro-bind','/lib','/lib','--ro-bind','/lib64','/lib64','--dir','/control','--ro-bind',str(current_socket_path),'/control/management-status.sock','--ro-bind',str(Path(management_status_client.__file__)),'/control/management-status.py','--proc','/proc','--dev','/dev','--','/usr/bin/python3','/control/management-status.py','video-source-status',json.dumps({'service':'minimax-h3-i2v','job_id':current_job_identifier})]
                 current_process_value=subprocess.run(current_sandbox_arguments,capture_output=True,text=True,timeout=15)
                 current_thread_value.join(timeout=5)
                 if current_process_value.returncode and any(message in current_process_value.stderr for message in ('No permissions to create new namespace', 'No permissions to create a new namespace')):
                     self.skipTest('이 환경은 격리 네임스페이스 실행을 허용하지 않습니다.')
                 self.assertEqual(current_process_value.returncode,0,current_process_value.stderr)
                 self.assertEqual(json.loads(current_process_value.stdout)['job']['status'],'queued')
-                current_service_mock.assert_called_once_with('wan22-vace',current_job_identifier)
+                current_service_mock.assert_called_once_with('minimax-h3-i2v',current_job_identifier)
 
     def test_kimodo_source_status_from_real_isolated_client(self):
         import shutil
@@ -696,37 +699,6 @@ class HermesWorkerTests(unittest.TestCase):
                 self.assertEqual(json.loads(current_process_value.stdout)['job']['status'],'queued')
                 current_service_mock.assert_called_once_with('kimodo',current_job_identifier)
 
-    def test_flux_source_status_from_real_isolated_client(self):
-        import shutil
-        import socket
-        import threading
-        from workflow.domains.hermes_agent import management_bridge,management_status_client,flux_profile_operations
-        current_bwrap_path=shutil.which('bwrap')
-        if current_bwrap_path is None:self.skipTest('bubblewrap이 없습니다.')
-        current_job_identifier='2026-11-18_00-00-00-12345678'
-        with tempfile.TemporaryDirectory() as current_socket_directory,socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as current_listener_socket:
-            current_socket_path=Path(current_socket_directory)/'observer.sock'
-            current_listener_socket.bind(str(current_socket_path))
-            current_listener_socket.listen(1)
-            current_listener_socket.settimeout(10)
-            def serve_one_flux_connection():
-                try:
-                    current_client_socket,_=current_listener_socket.accept()
-                    management_bridge.handle_hermes_observer_connection(current_client_socket)
-                except TimeoutError:
-                    pass
-            current_thread_value=threading.Thread(target=serve_one_flux_connection,daemon=True)
-            with patch.object(flux_profile_operations,'read_hermes_flux_source_job',return_value={'status':'queued','result_status':'not_ready'}) as current_service_mock:
-                current_thread_value.start()
-                current_sandbox_arguments=[current_bwrap_path,'--die-with-parent','--unshare-all','--clearenv','--ro-bind','/usr','/usr','--ro-bind','/lib','/lib','--ro-bind','/lib64','/lib64','--dir','/control','--ro-bind',str(current_socket_path),'/control/management-status.sock','--ro-bind',str(Path(management_status_client.__file__)),'/control/management-status.py','--proc','/proc','--dev','/dev','--','/usr/bin/python3','/control/management-status.py','flux-source-status',json.dumps({'service':'flux-building','job_id':current_job_identifier})]
-                current_process_value=subprocess.run(current_sandbox_arguments,capture_output=True,text=True,timeout=15)
-                current_thread_value.join(timeout=5)
-                if current_process_value.returncode and any(message in current_process_value.stderr for message in ('No permissions to create new namespace', 'No permissions to create a new namespace')):
-                    self.skipTest('이 환경은 격리 네임스페이스 실행을 허용하지 않습니다.')
-                self.assertEqual(current_process_value.returncode,0,current_process_value.stderr)
-                self.assertEqual(json.loads(current_process_value.stdout)['job']['status'],'queued')
-                current_service_mock.assert_called_once_with('flux-building',current_job_identifier)
-
     def test_image_source_status_from_real_isolated_client(self):
         import shutil
         import socket
@@ -740,54 +712,23 @@ class HermesWorkerTests(unittest.TestCase):
             current_listener_socket.bind(str(current_socket_path))
             current_listener_socket.listen(1)
             current_listener_socket.settimeout(10)
-            def serve_one_flux_connection():
+            def serve_one_image_connection():
                 try:
                     current_client_socket,_=current_listener_socket.accept()
                     management_bridge.handle_hermes_observer_connection(current_client_socket)
                 except TimeoutError:
                     pass
-            current_thread_value=threading.Thread(target=serve_one_flux_connection,daemon=True)
+            current_thread_value=threading.Thread(target=serve_one_image_connection,daemon=True)
             with patch.object(image_source_operations,'read_hermes_image_source_job',return_value={'status':'queued','result_status':'not_ready'}) as current_service_mock:
                 current_thread_value.start()
-                current_sandbox_arguments=[current_bwrap_path,'--die-with-parent','--unshare-all','--clearenv','--ro-bind','/usr','/usr','--ro-bind','/lib','/lib','--ro-bind','/lib64','/lib64','--dir','/control','--ro-bind',str(current_socket_path),'/control/management-status.sock','--ro-bind',str(Path(management_status_client.__file__)),'/control/management-status.py','--proc','/proc','--dev','/dev','--','/usr/bin/python3','/control/management-status.py','image-source-status',json.dumps({'service':'building-generator','job_id':current_job_identifier})]
+                current_sandbox_arguments=[current_bwrap_path,'--die-with-parent','--unshare-all','--clearenv','--ro-bind','/usr','/usr','--ro-bind','/lib','/lib','--ro-bind','/lib64','/lib64','--dir','/control','--ro-bind',str(current_socket_path),'/control/management-status.sock','--ro-bind',str(Path(management_status_client.__file__)),'/control/management-status.py','--proc','/proc','--dev','/dev','--','/usr/bin/python3','/control/management-status.py','image-source-status',json.dumps({'service':'minimax-h3-image','job_id':current_job_identifier})]
                 current_process_value=subprocess.run(current_sandbox_arguments,capture_output=True,text=True,timeout=15)
                 current_thread_value.join(timeout=5)
                 if current_process_value.returncode and any(message in current_process_value.stderr for message in ('No permissions to create new namespace', 'No permissions to create a new namespace')):
                     self.skipTest('이 환경은 격리 네임스페이스 실행을 허용하지 않습니다.')
                 self.assertEqual(current_process_value.returncode,0,current_process_value.stderr)
                 self.assertEqual(json.loads(current_process_value.stdout)['job']['status'],'queued')
-                current_service_mock.assert_called_once_with('building-generator',current_job_identifier)
-
-    def test_character_source_status_from_real_isolated_client(self):
-        import shutil
-        import socket
-        import threading
-        from workflow.domains.hermes_agent import management_bridge,management_status_client,character_source_operations
-        current_bwrap_path=shutil.which('bwrap')
-        if current_bwrap_path is None:self.skipTest('bubblewrap이 없습니다.')
-        current_job_identifier='2026-11-18_00-00-00-12345678'
-        with tempfile.TemporaryDirectory() as current_socket_directory,socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as current_listener_socket:
-            current_socket_path=Path(current_socket_directory)/'observer.sock'
-            current_listener_socket.bind(str(current_socket_path))
-            current_listener_socket.listen(1)
-            current_listener_socket.settimeout(10)
-            def serve_one_flux_connection():
-                try:
-                    current_client_socket,_=current_listener_socket.accept()
-                    management_bridge.handle_hermes_observer_connection(current_client_socket)
-                except TimeoutError:
-                    pass
-            current_thread_value=threading.Thread(target=serve_one_flux_connection,daemon=True)
-            with patch.object(character_source_operations,'read_character_source_job',return_value={'status':'queued','result_status':'not_ready'}) as current_service_mock:
-                current_thread_value.start()
-                current_sandbox_arguments=[current_bwrap_path,'--die-with-parent','--unshare-all','--clearenv','--ro-bind','/usr','/usr','--ro-bind','/lib','/lib','--ro-bind','/lib64','/lib64','--dir','/control','--ro-bind',str(current_socket_path),'/control/management-status.sock','--ro-bind',str(Path(management_status_client.__file__)),'/control/management-status.py','--proc','/proc','--dev','/dev','--','/usr/bin/python3','/control/management-status.py','character-source-status',json.dumps({'job_id':current_job_identifier})]
-                current_process_value=subprocess.run(current_sandbox_arguments,capture_output=True,text=True,timeout=15)
-                current_thread_value.join(timeout=5)
-                if current_process_value.returncode and any(message in current_process_value.stderr for message in ('No permissions to create new namespace', 'No permissions to create a new namespace')):
-                    self.skipTest('이 환경은 격리 네임스페이스 실행을 허용하지 않습니다.')
-                self.assertEqual(current_process_value.returncode,0,current_process_value.stderr)
-                self.assertEqual(json.loads(current_process_value.stdout)['job']['status'],'queued')
-                current_service_mock.assert_called_once_with(current_job_identifier)
+                current_service_mock.assert_called_once_with('minimax-h3-image',current_job_identifier)
 
     def test_capability_search_from_real_isolated_client(self):
         import shutil
@@ -809,14 +750,14 @@ class HermesWorkerTests(unittest.TestCase):
                     pass
             current_server_thread=threading.Thread(target=serve_one_connection,daemon=True)
             current_server_thread.start()
-            current_sandbox_arguments=[current_bwrap_path,'--die-with-parent','--unshare-all','--clearenv','--ro-bind','/usr','/usr','--ro-bind','/lib','/lib','--ro-bind','/lib64','/lib64','--dir','/control','--ro-bind',str(current_socket_path),'/control/management-status.sock','--ro-bind',str(Path(management_status_client.__file__)),'/control/management-status.py','--proc','/proc','--dev','/dev','--','/usr/bin/python3','/control/management-status.py','capabilities','{"query":"FLUX","limit":2}']
+            current_sandbox_arguments=[current_bwrap_path,'--die-with-parent','--unshare-all','--clearenv','--ro-bind','/usr','/usr','--ro-bind','/lib','/lib','--ro-bind','/lib64','/lib64','--dir','/control','--ro-bind',str(current_socket_path),'/control/management-status.sock','--ro-bind',str(Path(management_status_client.__file__)),'/control/management-status.py','--proc','/proc','--dev','/dev','--','/usr/bin/python3','/control/management-status.py','capabilities','{"query":"KIMODO","limit":2}']
             current_sandbox_result=subprocess.run(current_sandbox_arguments,capture_output=True,text=True,timeout=12)
             if current_sandbox_result.returncode and ('Operation not permitted' in current_sandbox_result.stderr or 'Creating new namespace failed' in current_sandbox_result.stderr or any(message in current_sandbox_result.stderr for message in ('No permissions to create new namespace', 'No permissions to create a new namespace'))):self.skipTest('이 환경은 격리 네임스페이스 실행을 허용하지 않습니다.')
             self.assertEqual(current_sandbox_result.returncode,0,current_sandbox_result.stderr)
             current_sandbox_record=json.loads(current_sandbox_result.stdout)
             self.assertEqual(len(current_sandbox_record['records']),2)
             self.assertEqual(current_sandbox_record['next_offset'],2)
-            self.assertTrue(all('flux' in str(current_record).lower() for current_record in current_sandbox_record['records']))
+            self.assertTrue(all('kimodo' in str(current_record).lower() for current_record in current_sandbox_record['records']))
             current_server_thread.join(timeout=2)
             self.assertFalse(current_server_thread.is_alive())
             current_server_thread=threading.Thread(target=serve_one_connection,daemon=True)
@@ -986,8 +927,7 @@ class HermesWorkerTests(unittest.TestCase):
                 self.assertGreater(current_next_offset,current_page_offset)
             current_page_offset=current_next_offset
         self.assertEqual(len(current_service_names),len(set(current_service_names)))
-        excluded_services = {'momask', 'music-magenta', 'qwen-21', 'qwen-21-circular', 'qwen-2511', 'character-review', 'expression-lora', 'floor-tile', 'seamless-tile', 'expression', 'mannequin-generator', 'prop-generator', 'vegetation-generator', 'billboard-generator', 'building-generator'}
-        self.assertEqual(set(current_service_names), set(MANAGEMENT_SERVICE_COMMANDS) - excluded_services)
+        self.assertEqual(set(current_service_names), set(MANAGEMENT_SERVICE_COMMANDS))
 
     def test_service_search_finds_korean_capability_labels(self):
         from workflow.domains.hermes_agent.capabilities import search_management_service_registration
@@ -1025,12 +965,12 @@ class HermesWorkerTests(unittest.TestCase):
         import threading
         from workflow.domains.hermes_agent import management_bridge
         from workflow.domains.hermes_agent.capabilities import search_hermes_capability_catalog
-        current_first_page=search_hermes_capability_catalog({'query':'FLUX','limit':2})
+        current_first_page=search_hermes_capability_catalog({'query':'KIMODO','limit':2})
         self.assertEqual(len(current_first_page['records']),2)
         self.assertEqual(current_first_page['next_offset'],2)
-        current_second_page=search_hermes_capability_catalog({'query':'flux','offset':2,'limit':2})
+        current_second_page=search_hermes_capability_catalog({'query':'kimodo','offset':2,'limit':2})
         self.assertFalse({current_record['command'] for current_record in current_first_page['records']} & {current_record['command'] for current_record in current_second_page['records']})
-        for current_request_bytes,current_expected_key in ((b'capabilities {"query":"FLUX","limit":2}\n','records'),(b'capabilities {"limit":21}\n','error'),(b'capabilities {"query":"x","query":"y"}\n','error')):
+        for current_request_bytes,current_expected_key in ((b'capabilities {"query":"KIMODO","limit":2}\n','records'),(b'capabilities {"limit":21}\n','error'),(b'capabilities {"query":"x","query":"y"}\n','error')):
             with self.subTest(request=current_request_bytes):
                 current_client_socket,current_server_socket=socket.socketpair()
                 self.addCleanup(current_client_socket.close)
@@ -1046,7 +986,7 @@ class HermesWorkerTests(unittest.TestCase):
         import socket
         import threading
         from workflow.domains.hermes_agent import management_bridge
-        for current_request_bytes, current_allowed_value in ((b'model-readiness flux-image\n',True),(b'model-readiness flux-image\nrun shell\n',False)):
+        for current_request_bytes, current_allowed_value in ((b'model-readiness minimax-h3-image\n',True),(b'model-readiness minimax-h3-image\nrun shell\n',False)):
             with self.subTest(request=current_request_bytes):
                 current_client_socket,current_server_socket = socket.socketpair()
                 self.addCleanup(current_client_socket.close)

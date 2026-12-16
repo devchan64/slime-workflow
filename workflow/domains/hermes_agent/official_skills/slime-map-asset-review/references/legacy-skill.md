@@ -12,7 +12,7 @@ description: 맵, 건물, 빌보드, 스프라이트 및 이펙트의 원본과 
 
 ## 필드 전체 맵 이미지와 베이스라인
 
-- 필드 이글아이뷰 원화는 OpenAI API 이미지 생성 도구를 사용한다. FLUX는 폐기되어 신규 생성·재개에 사용하지 않는다. 기존 렌더 PNG는 지형 배치 참고이며 OpenAI가 생성한 원화와 구분한다. OpenAI 생성 요청에는 현재 사용자 메시지의 명시적인 생성 지시가 필요하다.
+- 필드 이글아이뷰 원화는 OpenAI API 이미지 생성 도구를 사용한다. 기존 렌더 PNG는 지형 배치 참고이며 OpenAI가 생성한 원화와 구분한다. OpenAI 생성 요청에는 현재 사용자 메시지의 명시적인 생성 지시가 필요하다.
 - OpenAI 도구는 현재 헤르메스 작업당 한 장만 생성한다. 참조 편집은 현재 메시지에 사용자가 직접 명시한 작업 공간 안의 일반 PNG 경로만 허용한다. 필드 전경의 심볼릭 링크나 호스트 캡처 경로를 임의로 전달하지 말고, 제한 때문에 참조·전체 필드 생성이 불가능하면 실제 지원 범위를 안내한다. 요청이 불확실하면 재전송하지 않는다.
 - 필드 이글아이뷰·조감도나 필드 베이스라인 요청을 받으면 `baseline/field/README.md`와 각 필드 README에서 대상 이름·맵 ID·기존 전경과 장면 참조를 확인한다. 맵 ID와 등록 여부는 `capture-map-check '{"map":"확인한 맵 ID"}'`로 별도 조회한다. 미등록·조회 불가는 출력 성공이 아니다.
 - 호스트의 기존 공용 CLI는 `PYTHONPATH=. .venv/bin/python tools/manager.py command map-review capture --payload-file /tmp/map-capture.json`이다. 작업 디렉터리는 `slime-workflow`다. JSON 예시는 `{"map":"ash-edge","show_character":false,"show_safe_boundary":false,"edges":false,"tile_edges":false}`다. `map`을 대상마다 바꾸며 설정과 반환값을 기록한다. 예시 ID를 실제 요청에 그대로 쓰지 않는다.

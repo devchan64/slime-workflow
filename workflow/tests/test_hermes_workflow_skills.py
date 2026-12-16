@@ -77,25 +77,44 @@ class WorkflowSkillTests(unittest.TestCase):
         self.assertIn('history-operations', selected)
         self.assertNotIn('map-asset-review', selected)
 
-    def test_flux_conversation_carries_generation_and_result_guidance(self):
+    def test_skill_contracts(self):
+        from workflow.maintenance.check_hermes_skills import check_skills, check_text
+        self.assertEqual(check_skills(), [])
+        for sample in ('read_hermes_missing', 'manager.py command kimodo missing',
+                       'management-status.py missing', 'flux-source-status', 'Wan 2.2'):
+            self.assertTrue(check_text(sample, set(), set()), sample)
+
+    def test_models_and_reports(self):
+        for term in ('FLUX', 'Wan', 'Wan22', 'Qwen 2.1'):
+            self.assertEqual(select_workflow_skills(term), [], term)
+        for term in ('MiniMax', '미니맥스', 'DWPose', 'Kimodo', 'HeartMuLa', 'Dasheng', 'TranslateGemma', 'Qwen Image Layered'):
+            self.assertIn('generation-request', select_workflow_skills(term), term)
+        for prompt, expected in [('미니맥스 H3 영상 검수', ['report-minimax-h3-i2v']),
+                                 ('MiniMax H3 이미지 보고서', ['report-minimax-h3-image']),
+                                 ('MiniMax H3 이미지 생성', []),
+                                 ('MiniMax H3 Ref2VA 영상 결과', []),
+                                 ('MiniMax H3 I2V 참조 이미지 검수', ['report-minimax-h3-i2v']), ('이미지 보고서', [])]:
+            self.assertEqual([n for n in select_workflow_skills(prompt) if n.startswith('report-')], expected, prompt)
+
+    def test_image_conversation_carries_generation_and_result_guidance(self):
         root = Path(__file__).resolve().parents[2]
-        context = {'messages': [{'role': 'user', 'content': 'FLUX 캐릭터 이미지를 생성해줘'}]}
+        context = {'messages': [{'role': 'user', 'content': 'MiniMax H3 캐릭터 이미지를 생성해줘'}]}
         selected = select_workflow_skills('결과를 확인해줘', context)
         self.assertIn('generation-request', selected)
         self.assertIn('generation-result-lookup', selected)
         guidance = selected_skill_content(root, '결과를 확인해줘', context)
-        self.assertIn('FLUX는 폐기', guidance)
+        self.assertIn('report-minimax-h3-image', selected)
         self.assertIn('자동 연결되지', guidance)
-        self.assertIn('flux-source-status', guidance)
+        self.assertIn('image-source-status', guidance)
         self.assertIn('자동 재접수하지 않는다', guidance)
 
     def test_show_it_followup_selects_result_lookup_only_with_media_context(self):
-        context={'messages':[{'role':'user','content':'FLUX 캐릭터 이미지를 생성해줘'}]}
+        context={'messages':[{'role':'user','content':'MiniMax H3 캐릭터 이미지를 생성해줘'}]}
         self.assertIn('generation-result-lookup',select_workflow_skills('그거 보여줘',context))
         self.assertNotIn('generation-result-lookup',select_workflow_skills('그거 보여줘',{'messages':[{'role':'user','content':'코드를 수정해줘'}]}))
         self.assertNotIn('generation-result-lookup',select_workflow_skills('그거 보여줘',{'messages':[{'role':'assistant','content':'이미지 생성 완료'}]}))
         self.assertIn('generation-result-lookup',select_workflow_skills('이미지 보여줘'))
-        unrelated={'messages':[{'role':'user','content':'FLUX 이미지를 생성해줘'}, {'role':'user','content':'이제 코드 설명해줘'}]}
+        unrelated={'messages':[{'role':'user','content':'MiniMax H3 이미지를 생성해줘'}, {'role':'user','content':'이제 코드 설명해줘'}]}
         self.assertNotIn('generation-result-lookup',select_workflow_skills('그거 보여줘',unrelated))
 
     def test_followup_never_selects_unregistered_skill(self):
@@ -105,7 +124,7 @@ class WorkflowSkillTests(unittest.TestCase):
             path=root/'registry.json'; registry=json.loads(path.read_text())
             registry['skills']=[row for row in registry['skills'] if row['name']!='generation-result-lookup']
             path.write_text(json.dumps(registry,ensure_ascii=False))
-            context={'messages':[{'role':'user','content':'FLUX 이미지를 생성해줘'}]}
+            context={'messages':[{'role':'user','content':'MiniMax H3 이미지를 생성해줘'}]}
             self.assertNotIn('generation-result-lookup',select_workflow_skills('그거 보여줘',context,workspace))
 
     def test_guidance_reads_only_selected_snapshot_files(self):
