@@ -1,3 +1,4 @@
+from workflow.tests.hermes_session_fixtures import stored_session
 import hashlib
 import fcntl
 import json
@@ -108,7 +109,7 @@ class UnifiedQueueTests(unittest.TestCase):
             root = Path(directory)
             manager = HermesServiceManager(root / 'jobs', root / 'sessions')
             session = 'a' * 32
-            manager.execute_hermes_command('hermes-session-create', {'session_id':session})
+            stored_session(manager, {'session_id':session})
             with patch.object(gpu_job_queue, 'GPU_QUEUE_DIRECTORY', root / 'missing'):
                 result = manager.execute_hermes_command('hermes-unified-queue-observe', {'session_id':session})
                 self.assertEqual(result['session_id'], session)

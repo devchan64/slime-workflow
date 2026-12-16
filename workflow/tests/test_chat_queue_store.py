@@ -205,12 +205,12 @@ class ChatQueueStoreTests(unittest.TestCase):
             running = {'status':{'status':'running'},'final_response':None,'final_response_truncated':False}
             payload = {'session_id':session,'request_id':'queued_001','prompt':'대기 요청'}
             with patch.object(manager, 'read_context_job', return_value=running):
-                response = manager.execute_hermes_command('hermes-session-submit', payload)
-                self.assertTrue(response['queued'])
-                self.assertTrue(manager.execute_hermes_command('hermes-session-submit', payload)['duplicate'])
-                edited = manager.execute_hermes_command('hermes-chat-queue-update', {'session_id':session,'request_id':'queued_001','revision':1,'prompt':'변경 요청'})
+                response = enqueue(store, **payload)
+                self.assertEqual(response['request']['state'],'queued')
+                self.assertTrue(enqueue(store, **payload)['duplicate'])
+                edited = update(store, **{'session_id':session,'request_id':'queued_001','revision':1,'prompt':'변경 요청'})
                 self.assertEqual(edited['prompt'],'변경 요청')
-                self.assertTrue(manager.execute_hermes_command('hermes-session-submit', payload)['duplicate'])
+                self.assertTrue(enqueue(store, **payload)['duplicate'])
                 cancelled = manager.execute_hermes_command('hermes-chat-queue-update', {'session_id':session,'request_id':'queued_001','revision':2,'cancel':True})
                 self.assertEqual(cancelled['state'],'cancelled')
 
@@ -228,7 +228,7 @@ class ChatQueueStoreTests(unittest.TestCase):
             service_manager = HermesServiceManager(storage_root/'jobs', storage_root/'sessions')
             session_payload = {'session_id':session_identifier}
             previous_view = service_manager.execute_hermes_command('hermes-session-view', session_payload)
-            service_manager.execute_hermes_command('hermes-chat-queue-update', {
+            update(session_store, **{
                 **session_payload,'request_id':'request_cancel','revision':1,'prompt':'수정된 취소 지시'})
             service_manager.execute_hermes_command('hermes-chat-queue-update', {
                 **session_payload,'request_id':'request_cancel','revision':2,'cancel':True})

@@ -65,9 +65,9 @@ class HermesMcpTests(unittest.TestCase):
             with self.subTest(current_bad_response=current_bad_response), patch.object(hermes_module_value,'run_hermes_mcp_command',return_value=current_bad_response):
                 with self.assertRaises(ValueError):hermes_module_value.read_hermes_city_source('stonewarm')
 
-    def test_server_instructions_distinguish_isolation_and_live_delegation(self):
+    def test_server_instructions_describe_workspace_and_live_delegation(self):
         current_instructions_text=hermes_module_value.hermes_mcp_server.test_instructions
-        self.assertIn('관리도구 사본',current_instructions_text)
+        self.assertIn('실제 작업 공간',current_instructions_text)
         self.assertIn('실제 생성기·데이터',current_instructions_text)
         self.assertIn('요청 식별자',current_instructions_text)
 
@@ -647,15 +647,11 @@ class HermesMcpTests(unittest.TestCase):
             current_gateway_mock.assert_called_once_with('hermes-management-status', {})
 
     def test_session_tools_use_shared_gateway_commands(self):
+        self.assertFalse(hasattr(hermes_module_value, 'create_hermes_session'))
+        self.assertFalse(hasattr(hermes_module_value, 'submit_hermes_session_message'))
         with patch.object(hermes_module_value, 'call_hermes_management_gateway', return_value={'id':'a' * 32}) as hermes_gateway_mock:
-            hermes_module_value.create_hermes_session('a' * 32)
-            hermes_gateway_mock.assert_called_with('hermes-session-create', {'session_id':'a' * 32})
             hermes_module_value.read_hermes_session('a' * 32)
             hermes_gateway_mock.assert_called_with('hermes-session-read', {'session_id':'a' * 32})
-            hermes_module_value.submit_hermes_session_message('a' * 32, 'request-1234', '질문')
-            hermes_gateway_mock.assert_called_with('hermes-session-submit', {'session_id':'a' * 32, 'request_id':'request-1234', 'prompt':'질문'})
-            hermes_module_value.submit_hermes_session_message('a' * 32, 'request-1235', '질문', model_profile_value='openai-gpt-6.2-sol')
-            hermes_gateway_mock.assert_called_with('hermes-session-submit', {'session_id':'a' * 32, 'request_id':'request-1235', 'prompt':'질문', 'model_profile':'openai-gpt-6.2-sol'})
             hermes_module_value.cancel_hermes_queued_message('a' * 32, 'request-1234', 1)
             hermes_gateway_mock.assert_called_with('hermes-chat-queue-update', {'session_id':'a' * 32, 'request_id':'request-1234', 'revision':1, 'cancel':True})
             hermes_module_value.read_hermes_session_view('a' * 32)

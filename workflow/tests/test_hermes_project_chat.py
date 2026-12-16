@@ -118,12 +118,18 @@ class DesktopOnlyGatewayTests(unittest.TestCase):
                 service.HermesServiceManager.handle_hermes_request(manager, handler)
                 return send.call_args.args[1:]
 
-            for name in ('session-create', 'session-submit', 'session-queue-submit', 'session-restore',
-                         'session-delete', 'chat-queue-update', 'chat-image-submit', 'live-instruction'):
+            from workflow.common.management_gateway import RETIRED_HERMES_CHAT_COMMANDS, HERMES_PAYLOAD_COMMAND_NAMES
+            from workflow.domains.hermes_agent.capabilities import HERMES_CAPABILITY_RECORDS
+            catalog = {row['command'] for row in HERMES_CAPABILITY_RECORDS}
+            for name in RETIRED_HERMES_CHAT_COMMANDS:
                 with self.subTest(name=name):
-                    status, result = request('hermes-' + name, {})
-                    self.assertEqual(status, 400)
-                    self.assertIn('Desktop', result['error'])
+                    self.assertNotIn(name, HERMES_PAYLOAD_COMMAND_NAMES)
+                    self.assertNotIn(name, catalog)
+                    with self.assertRaisesRegex(ValueError, 'Desktop'):
+                        resolve_management_command('hermes-agent',name,{})
+                    handler = SimpleNamespace(path='/hermes-agent/'+name, command='POST', management_command_payload={})
+                    service.HermesServiceManager.handle_hermes_request(manager, handler)
+                    self.assertEqual(send.call_args.args[1], 400)
             manager.execute_hermes_command.assert_not_called()
             for command, payload in [('hermes-session-archived', {}), ('hermes-chat-queue-update', {'cancel': True})]:
                 self.assertEqual(request(command, payload)[0], 200)

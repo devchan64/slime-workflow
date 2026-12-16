@@ -1,3 +1,4 @@
+from workflow.tests.hermes_session_fixtures import stored_session, session_store, pending_turn, recorded_turn
 import json
 import base64
 from pathlib import Path
@@ -16,9 +17,9 @@ class HermesServiceTests(unittest.TestCase):
     @patch('workflow.domains.hermes_agent.resident_queue.ensure_session_resident')
     def test_openai_chat_dispatch_does_not_reserve_gpu(self, resident, launch, ready):
         session = 'a' * 32
-        self.hermes_service_manager.execute_hermes_command('hermes-session-create', {'session_id': session})
+        stored_session(self.hermes_service_manager, {'session_id': session})
         payload = {'session_id': session, 'request_id': 'openai-test-001', 'prompt': '안녕', 'model_profile': 'openai-gpt-6.2-sol'}
-        receipt = self.hermes_service_manager.execute_hermes_command('hermes-session-queue-submit', payload)
+        receipt = pending_turn(self.hermes_service_manager, payload)
         self.assertNotIn('require_resident', receipt['request'])
         result = self.hermes_service_manager.dispatch_chat_queue(session)
         record = json.loads((self.hermes_service_manager.hermes_storage_root / result['job_id'] / 'request.json').read_text())
@@ -33,37 +34,33 @@ class HermesServiceTests(unittest.TestCase):
     def test_openai_excludes_history_and_local_resume_preserves_it(self, resident, launch, ready):
         manager = self.hermes_service_manager
         session = 'b' * 32
-        manager.execute_hermes_command('hermes-session-create', {'session_id': session})
+        stored_session(manager, {'session_id': session})
 
         def submit(request_id, prompt, profile):
             payload = dict(session_id=session, request_id=request_id, prompt=prompt, model_profile=profile)
-            result = manager.execute_hermes_command('hermes-session-submit', payload)
+            result = recorded_turn(manager, payload)
             if result.get('queued'):
                 result = manager.dispatch_chat_queue(session)
             job = manager.hermes_storage_root / result['job_id']
             (job / 'status.json').write_text('{"status":"completed"}')
             (job / 'hermes-events.jsonl').write_text(json.dumps({'type':'result', 'text':request_id}))
-            self.assertTrue(manager.execute_hermes_command('hermes-session-submit', payload)['duplicate'])
+            self.assertTrue(recorded_turn(manager, payload)['duplicate'])
             return json.loads((job / 'request.json').read_text())
 
         submit('first-local', 'private-history', 'qwen3.8-27b')
         remote = submit('second-cloud', 'hello', 'openai-gpt-6.2-sol')
         self.assertEqual(remote['context'], {'session_id': session})
         self.assertNotIn('private-history', json.dumps(remote))
-        compact = manager.execute_hermes_command('hermes-session-context-compress', {'session_id':session, 'request_id':'manual-summary'})
-        job = manager.hermes_storage_root / compact['job_id']
-        self.assertEqual(json.loads((job / 'request.json').read_text())['model_profile'], 'qwen3.8-27b')
-        (job / 'status.json').write_text('{"status":"completed"}')
         resumed = submit('third-local', 'continue', 'qwen3.8-27b')
         self.assertEqual([m['content'] for m in resumed['context']['messages']],
                          ['private-history', 'first-local', 'hello', 'second-cloud'])
-        self.assertEqual(launch.call_count, 4)
+        self.assertEqual(launch.call_count, 3)
 
     def test_retired_openai_model_cannot_be_used_for_new_queue_request(self):
         session = 'a' * 32
-        self.hermes_service_manager.execute_hermes_command('hermes-session-create', {'session_id': session})
-        with self.assertRaisesRegex(ValueError, '이전 OpenAI 모델'):
-            self.hermes_service_manager.execute_hermes_command('hermes-session-queue-submit', {
+        stored_session(self.hermes_service_manager, {'session_id': session})
+        with self.assertRaisesRegex(ValueError, 'Desktop'):
+            resolve_management_command('hermes-agent','hermes-session-queue-submit', {
                 'session_id': session, 'request_id': 'old-model-request', 'prompt': '안녕', 'model_profile': 'openai-gpt-4o-mini'})
 
     @patch('workflow.domains.hermes_agent.service.validate_hermes_runtime_ready')
@@ -71,19 +68,19 @@ class HermesServiceTests(unittest.TestCase):
     @patch('workflow.domains.hermes_agent.resident_queue.find_session_resident', return_value='resident_123')
     def test_session_explicit_model_persisted_and_retry_checked(self, resident, launch, ready):
         session = 'a' * 32
-        self.hermes_service_manager.execute_hermes_command('hermes-session-create', {'session_id':session})
+        stored_session(self.hermes_service_manager, {'session_id':session})
         request = {'session_id':session, 'request_id':'model-request-001', 'prompt':'코드 수정', 'model_profile':'qwen3.8-27b'}
-        result = self.hermes_service_manager.execute_hermes_command('hermes-session-submit', request)
+        result = recorded_turn(self.hermes_service_manager, request)
         job = self.hermes_service_manager.hermes_storage_root / result['job_id']
         self.assertEqual(json.loads((job / 'request.json').read_text())['model_profile'], 'qwen3.8-27b')
-        self.assertTrue(self.hermes_service_manager.execute_hermes_command('hermes-session-submit', request)['duplicate'])
+        self.assertTrue(recorded_turn(self.hermes_service_manager, request)['duplicate'])
         with self.assertRaises(ValueError):
-            self.hermes_service_manager.execute_hermes_command('hermes-session-submit', {**request, 'model_profile':'qwen3.5-4b'})
+            recorded_turn(self.hermes_service_manager, {**request, 'model_profile':'qwen3.5-4b'})
         with self.assertRaises(ValueError):
-            self.hermes_service_manager.execute_hermes_command('hermes-session-submit', {**request, 'request_id':'model-request-002', 'model_profile':'invalid'})
+            recorded_turn(self.hermes_service_manager, {**request, 'request_id':'model-request-002', 'model_profile':'invalid'})
         (job / 'status.json').write_text('{"status":"completed"}')
         (job / 'hermes-events.jsonl').write_text(json.dumps({'type':'result', 'text':'완료'}, ensure_ascii=False))
-        second = self.hermes_service_manager.execute_hermes_command('hermes-session-submit', {**request, 'request_id':'model-request-003', 'prompt':'안녕', 'model_profile':'qwen3.8-27b'})
+        second = recorded_turn(self.hermes_service_manager, {**request, 'request_id':'model-request-003', 'prompt':'안녕', 'model_profile':'qwen3.8-27b'})
         second_job = self.hermes_service_manager.hermes_storage_root / second['job_id']
         self.assertEqual(json.loads((second_job / 'request.json').read_text())['model_profile'], 'qwen3.8-27b')
 
@@ -445,20 +442,20 @@ class HermesServiceTests(unittest.TestCase):
     @patch('workflow.domains.hermes_agent.resident_queue.find_session_resident', return_value='resident_123')
     def test_coding_context_retries_with_original_user_messages(self, resident, launch, ready):
         session = 'e' * 32
-        self.hermes_service_manager.execute_hermes_command('hermes-session-create', {'session_id': session})
+        stored_session(self.hermes_service_manager, {'session_id': session})
         for index, prompt in enumerate(('요구', '정정', '추가')):
-            result = self.hermes_service_manager.execute_hermes_command('hermes-session-submit', {
+            result = recorded_turn(self.hermes_service_manager, {
                 'session_id': session, 'request_id': f'context-req-{index}', 'prompt': prompt})
             job = self.hermes_service_manager.hermes_storage_root / result['job_id']
             (job / 'status.json').write_text('{"status":"completed"}')
             (job / 'hermes-events.jsonl').write_text(json.dumps({'type': 'result', 'text': '답변'}, ensure_ascii=False))
         request = {'session_id': session, 'request_id': 'context-code-123', 'prompt': '코드 수정해줘'}
-        result = self.hermes_service_manager.execute_hermes_command('hermes-session-submit', request)
+        result = recorded_turn(self.hermes_service_manager, request)
         record = json.loads((self.hermes_service_manager.hermes_storage_root / result['job_id'] / 'request.json').read_text())
         self.assertEqual(record['context']['context_mode'], 'coding')
         self.assertEqual([m['content'] for m in record['context']['messages'] if m['role'] == 'user'], ['요구', '정정', '추가'])
         self.assertTrue(result['context_truncated'])
-        self.assertTrue(self.hermes_service_manager.execute_hermes_command('hermes-session-submit', request)['duplicate'])
+        self.assertTrue(recorded_turn(self.hermes_service_manager, request)['duplicate'])
 
     @patch('workflow.domains.hermes_agent.service.validate_hermes_runtime_ready')
     @patch('workflow.domains.hermes_agent.service.launch_gpu_process')
@@ -1438,14 +1435,10 @@ class HermesServiceTests(unittest.TestCase):
         self.assertIn('hermes-session-view',current_self_service['hermes_links'])
         current_capabilities_by_name={current_record['command']:current_record for current_record in current_catalog_value['records']}
         from jsonschema import Draft202012Validator
-        edit_schema = Draft202012Validator(current_capabilities_by_name['hermes-chat-queue-edit']['payload_schema'])
-        edit_request = {'session_id':'a'*32, 'request_id':'request_123', 'revision':1, 'action':'begin', 'token':'b'*32}
-        self.assertTrue(edit_schema.is_valid(edit_request))
-        self.assertTrue(edit_schema.is_valid({**edit_request, 'action':'save', 'prompt':'수정'}))
-        self.assertTrue(edit_schema.is_valid({**edit_request, 'action':'save', 'prompt':'a'*12000}))
-        self.assertFalse(edit_schema.is_valid({**edit_request, 'action':'save', 'prompt':'a'*12001}))
-        self.assertFalse(edit_schema.is_valid({**edit_request, 'action':'save'}))
-        self.assertFalse(edit_schema.is_valid({**edit_request, 'prompt':'수정'}))
+        cancel_schema = Draft202012Validator(current_capabilities_by_name['hermes-chat-queue-update']['payload_schema'])
+        ticket = {'session_id':'a'*32, 'request_id':'request_123', 'revision':1}
+        self.assertTrue(cancel_schema.is_valid({**ticket,'cancel':True}))
+        self.assertFalse(cancel_schema.is_valid({**ticket,'prompt':'수정'}))
         for current_command_name in ('hermes-video-proposal','hermes-kimodo-proposal','hermes-diff','hermes-delegation-status','hermes-flux-delegation-history'):
             self.assertEqual(current_capabilities_by_name[current_command_name]['effect'],'local_bookkeeping')
         self.assertEqual(current_capabilities_by_name['hermes-management-status']['effect'],'local_bookkeeping')
@@ -1748,24 +1741,22 @@ class HermesServiceTests(unittest.TestCase):
         from workflow.tests.run_management_audit import MANAGEMENT_AUDIT_MODULES
         current_catalog_value=self.hermes_service_manager.execute_hermes_command('hermes-capabilities',{})
         current_schemas_by_name={current_record['command']:current_record['payload_schema'] for current_record in current_catalog_value['records']}
-        for current_command_name,current_session_fields in (('hermes-submit',{}),('hermes-session-submit',{'session_id':'a'*32})):
-            current_schema_value=current_schemas_by_name[current_command_name]
-            self.assertEqual(current_schema_value['properties']['verification_modules']['items']['enum'],list(MANAGEMENT_AUDIT_MODULES))
-            current_validator_value=Draft202012Validator(current_schema_value)
-            current_payload_value={'request_id':'request_123','prompt':'검토',**current_session_fields}
-            self.assertTrue(current_validator_value.is_valid({**current_payload_value,'verification_modules':[MANAGEMENT_AUDIT_MODULES[0]]}))
-            self.assertFalse(current_validator_value.is_valid({**current_payload_value,'verification_modules':['not.registered']}))
+        current_schema_value=current_schemas_by_name['hermes-submit']
+        self.assertEqual(current_schema_value['properties']['verification_modules']['items']['enum'],list(MANAGEMENT_AUDIT_MODULES))
+        current_validator_value=Draft202012Validator(current_schema_value)
+        current_payload_value={'request_id':'request_123','prompt':'검토'}
+        self.assertTrue(current_validator_value.is_valid({**current_payload_value,'verification_modules':[MANAGEMENT_AUDIT_MODULES[0]]}))
+        self.assertFalse(current_validator_value.is_valid({**current_payload_value,'verification_modules':['not.registered']}))
 
     def test_submission_schema_rejects_blank_prompt_and_duplicate_modules(self):
         from jsonschema import Draft202012Validator
         current_catalog_value=self.hermes_service_manager.execute_hermes_command('hermes-capabilities',{})
         current_schemas_by_name={current_record['command']:current_record['payload_schema'] for current_record in current_catalog_value['records']}
-        for current_command_name,current_session_fields in (('hermes-submit',{}),('hermes-session-submit',{'session_id':'a'*32})):
-            current_validator_value=Draft202012Validator(current_schemas_by_name[current_command_name])
-            current_payload_value={'request_id':'request_123','prompt':'검토',**current_session_fields}
-            self.assertTrue(current_validator_value.is_valid(current_payload_value))
-            self.assertFalse(current_validator_value.is_valid({**current_payload_value,'prompt':'  \n '}))
-            self.assertFalse(current_validator_value.is_valid({**current_payload_value,'verification_modules':['module','module']}))
+        current_validator_value=Draft202012Validator(current_schemas_by_name['hermes-submit'])
+        current_payload_value={'request_id':'request_123','prompt':'검토'}
+        self.assertTrue(current_validator_value.is_valid(current_payload_value))
+        self.assertFalse(current_validator_value.is_valid({**current_payload_value,'prompt':'  \n '}))
+        self.assertFalse(current_validator_value.is_valid({**current_payload_value,'verification_modules':['module','module']}))
 
     def test_priority_capability_uses_gateway_and_retirement_policy(self):
         from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS
@@ -2274,14 +2265,13 @@ class HermesServiceTests(unittest.TestCase):
         current_store.append_session_request(current_session,'request_new','새 지시')
         with self.assertRaises(ValueError):self.hermes_service_manager.execute_hermes_command('hermes-session-view',{'session_id':current_session,'offset':20,'snapshot':current_first['snapshot']})
 
-    def test_session_creation_and_read_are_gateway_compatible_and_idempotent(self):
+    def test_existing_session_read_is_gateway_compatible_and_idempotent(self):
         hermes_session_identifier = 'a' * 32
         hermes_session_payload = {'session_id': hermes_session_identifier}
-        for hermes_command_name in ('hermes-session-create', 'hermes-session-read'):
-            hermes_method_value, hermes_route_value = resolve_management_command('hermes-agent', hermes_command_name, hermes_session_payload)
-            self.assertEqual(identify_management_command(hermes_route_value, hermes_method_value, hermes_session_payload), ('hermes-agent', hermes_command_name, hermes_session_payload))
-        hermes_first_record = self.hermes_service_manager.execute_hermes_command('hermes-session-create', hermes_session_payload)
-        self.assertEqual(self.hermes_service_manager.execute_hermes_command('hermes-session-create', hermes_session_payload), hermes_first_record)
+        hermes_method_value, hermes_route_value = resolve_management_command('hermes-agent', 'hermes-session-read', hermes_session_payload)
+        self.assertEqual(identify_management_command(hermes_route_value, hermes_method_value, hermes_session_payload), ('hermes-agent', 'hermes-session-read', hermes_session_payload))
+        hermes_first_record = stored_session(self.hermes_service_manager, hermes_session_payload)
+        self.assertEqual(stored_session(self.hermes_service_manager, hermes_session_payload), hermes_first_record)
         self.assertEqual(self.hermes_service_manager.execute_hermes_command('hermes-session-read', hermes_session_payload), hermes_first_record)
         hermes_session_list = self.hermes_service_manager.execute_hermes_command('hermes-session-list', {})
         self.assertEqual(hermes_session_list['sessions'][0]['id'], hermes_session_identifier)
@@ -2289,9 +2279,9 @@ class HermesServiceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.hermes_service_manager.execute_hermes_command('hermes-session-list', {'extra': 1})
         with self.assertRaises(ValueError):
-            self.hermes_service_manager.execute_hermes_command('hermes-session-create', {'session_id': '../outside'})
+            self.hermes_service_manager.execute_hermes_command('hermes-session-read', {'session_id': '../outside'})
         with self.assertRaises(ValueError):
-            self.hermes_service_manager.execute_hermes_command('hermes-session-create', {'session_id': None})
+            self.hermes_service_manager.execute_hermes_command('hermes-session-read', {'session_id': None})
         with self.assertRaises(ValueError):
             self.hermes_service_manager.execute_hermes_command('hermes-session-read', {'session_id': hermes_session_identifier, 'extra': 1})
 
@@ -2302,15 +2292,15 @@ class HermesServiceTests(unittest.TestCase):
     @patch('workflow.domains.hermes_agent.resident_queue.inspect_resident', return_value={'state':'ready', 'dflash':True})
     def test_session_submit_retries_and_includes_completed_context(self, resident_status_mock, resident_start_mock, resident_find_mock, hermes_launch_mock, hermes_ready_mock):
         hermes_session_identifier = 'b' * 32
-        self.hermes_service_manager.execute_hermes_command('hermes-session-create', {'session_id': hermes_session_identifier})
+        stored_session(self.hermes_service_manager, {'session_id': hermes_session_identifier})
         hermes_first_payload = {'session_id': hermes_session_identifier, 'request_id': 'first-request-1234', 'prompt': '첫 질문'}
         with ThreadPoolExecutor(max_workers=4) as hermes_thread_pool:
-            hermes_first_results = list(hermes_thread_pool.map(lambda _: self.hermes_service_manager.execute_hermes_command('hermes-session-submit', hermes_first_payload), range(4)))
+            hermes_first_results = list(hermes_thread_pool.map(lambda _: recorded_turn(self.hermes_service_manager, hermes_first_payload), range(4)))
         self.assertEqual(hermes_launch_mock.call_count, 1)
         self.assertEqual(len({current_result['job_id'] for current_result in hermes_first_results}), 1)
         self.assertEqual(sum(not current_result['duplicate'] for current_result in hermes_first_results), 1)
         hermes_second_payload = {'session_id': hermes_session_identifier, 'request_id': 'second-request-1234', 'prompt': '그 답을 이어서'}
-        queued = self.hermes_service_manager.execute_hermes_command('hermes-session-submit', hermes_second_payload)
+        queued = pending_turn(self.hermes_service_manager, hermes_second_payload)
         self.assertTrue(queued['queued'])
         self.assertEqual(hermes_launch_mock.call_count, 1)
         with self.assertRaisesRegex(ValueError, '종료된 후'):
@@ -2329,7 +2319,7 @@ class HermesServiceTests(unittest.TestCase):
         self.assertIn('그 답을 이어서', hermes_second_request['prompt'])
         self.assertEqual(hermes_launch_mock.call_count, 2)
         with self.assertRaisesRegex(ValueError, '다른 메시지'):
-            self.hermes_service_manager.execute_hermes_command('hermes-session-submit', {**hermes_first_payload, 'prompt':'다른 질문'})
+            recorded_turn(self.hermes_service_manager, {**hermes_first_payload, 'prompt':'다른 질문'})
 
     @patch('workflow.domains.hermes_agent.service.validate_hermes_runtime_ready')
     @patch('workflow.domains.hermes_agent.resident_chat_executor.launch_resident_chat')
@@ -2337,12 +2327,12 @@ class HermesServiceTests(unittest.TestCase):
     def test_session_retry_after_job_accepted_but_link_failed(self, resident_find_mock, hermes_launch_mock, hermes_ready_mock):
         from workflow.domains.hermes_agent.session_store import HermesSessionStore
         hermes_session_identifier = 'c' * 32
-        self.hermes_service_manager.execute_hermes_command('hermes-session-create', {'session_id': hermes_session_identifier})
+        stored_session(self.hermes_service_manager, {'session_id': hermes_session_identifier})
         hermes_request_record = {'session_id': hermes_session_identifier, 'request_id': 'retry-request-1234', 'prompt': '테스트'}
         with patch.object(HermesSessionStore, 'attach_session_job', side_effect=OSError('저장 중단')):
             with self.assertRaises(OSError):
-                self.hermes_service_manager.execute_hermes_command('hermes-session-submit', hermes_request_record)
-        hermes_retry_record = self.hermes_service_manager.execute_hermes_command('hermes-session-submit', hermes_request_record)
+                recorded_turn(self.hermes_service_manager, hermes_request_record)
+        hermes_retry_record = recorded_turn(self.hermes_service_manager, hermes_request_record)
         self.assertTrue(hermes_retry_record['duplicate'])
         hermes_launch_mock.assert_called_once()
         hermes_saved_record = self.hermes_service_manager.execute_hermes_command('hermes-session-read', {'session_id': hermes_session_identifier})
@@ -2353,53 +2343,48 @@ class HermesServiceTests(unittest.TestCase):
     @patch('workflow.domains.hermes_agent.resident_queue.find_session_resident', return_value='resident_123')
     @patch('workflow.domains.hermes_agent.resident_queue.ensure_session_resident', return_value={'state':'accepted','id':'resident_123'})
     @patch('workflow.domains.hermes_agent.resident_queue.inspect_resident', return_value={'state':'ready', 'dflash':True})
-    def test_manual_context_job_is_idempotent_and_blocks_new_turn_until_terminal(self, resident_status_mock, resident_start_mock, resident_find_mock, launch, ready):
+    def test_existing_context_job_blocks_pending_turn_until_terminal(self, resident_status_mock, resident_start_mock, resident_find_mock, launch, ready):
         session = 'd' * 32
-        self.hermes_service_manager.execute_hermes_command('hermes-session-create', {'session_id': session})
-        first = self.hermes_service_manager.execute_hermes_command('hermes-session-submit',
-                    {'session_id': session, 'request_id': 'request_first', 'prompt': '코드 수정 요청'})
-        path = self.hermes_service_manager.hermes_storage_root / first['job_id']
-        (path / 'status.json').write_text('{"status":"completed"}')
-        (path / 'hermes-events.jsonl').write_text(json.dumps({'type':'result','text':'답변'}, ensure_ascii=False))
-        payload = {'session_id': session, 'request_id': 'compact_request'}
-        result = self.hermes_service_manager.execute_hermes_command('hermes-session-context-compress', payload)
-        retry = self.hermes_service_manager.execute_hermes_command('hermes-session-context-compress', payload)
-        self.assertEqual(result['job_id'], retry['job_id'])
-        self.assertTrue(retry['duplicate'])
-        request = json.loads((self.hermes_service_manager.hermes_storage_root / result['job_id'] / 'request.json').read_text())
-        self.assertTrue(request['context']['force'])
-        self.assertTrue(request['context']['only'])
-        self.assertEqual(request['model_profile'], 'qwen3.8-27b')
+        stored_session(self.hermes_service_manager, {'session_id': session})
+        from workflow.domains.hermes_agent.context_checkpoint import context_prefix_digest
+        store = session_store(self.hermes_service_manager)
+        store.begin_context_operation(session, 'compact_request', {
+            'digest': context_prefix_digest([], 0), 'expected_checkpoint': None,
+        })
+        with self.hermes_service_manager.hold_hermes_service_lock():
+            result = self.hermes_service_manager.submit_hermes_job_locked(
+                {'request_id': 'compact_request', 'prompt': '대화 문맥 정리'},
+                context={'session_id': session, 'only': True, 'force': True})
+        store.attach_context_job(session, 'compact_request', result['id'])
         observation = {'executor':'verified', 'model':{'state':'ready'}, 'last_event_at':None}
         with patch('workflow.domains.hermes_agent.conversation_observation.conversation_observation', return_value=observation):
             view = self.hermes_service_manager.execute_hermes_command('hermes-session-view', {'session_id':session})
         self.assertEqual(view['context']['operation']['observation'], observation)
         snapshot = self.hermes_service_manager.execute_hermes_command('hermes-session-read', {'session_id': session})
         with self.assertRaisesRegex(ValueError, '정리'):
-            self.hermes_service_manager.execute_hermes_command('hermes-session-archive',
-                {'session_id': session, 'expected_update': snapshot['updated_at']})
-        queued = self.hermes_service_manager.execute_hermes_command('hermes-session-submit',
+            self.hermes_service_manager.ensure_context_operation_finished(snapshot)
+        queued = pending_turn(self.hermes_service_manager,
                 {'session_id': session, 'request_id': 'request_next', 'prompt': '다음 질문'})
         self.assertTrue(queued['queued'])
         with self.assertRaisesRegex(ValueError, '정리'):
             self.hermes_service_manager.dispatch_chat_queue(session)
-        (self.hermes_service_manager.hermes_storage_root / result['job_id'] / 'status.json').write_text('{"status":"completed"}')
+        (self.hermes_service_manager.hermes_storage_root / result['id'] / 'status.json').write_text('{"status":"completed"}')
         self.hermes_service_manager.dispatch_chat_queue(session)
-        self.assertEqual(launch.call_count, 3)
+        self.assertEqual(launch.call_count, 2)
 
     @patch('workflow.domains.hermes_agent.service.validate_hermes_runtime_ready')
     @patch('workflow.domains.hermes_agent.resident_chat_executor.launch_resident_chat')
     @patch('workflow.domains.hermes_agent.resident_queue.find_session_resident', return_value='resident_123')
     def test_long_prior_answer_is_preserved_in_context(self, resident, launch, ready):
         session = 'e' * 32
-        self.hermes_service_manager.execute_hermes_command('hermes-session-create', {'session_id': session})
-        first = self.hermes_service_manager.execute_hermes_command('hermes-session-submit',
+        stored_session(self.hermes_service_manager, {'session_id': session})
+        first = recorded_turn(self.hermes_service_manager,
                     {'session_id': session, 'request_id': 'request_first', 'prompt': '첫 질문'})
         path = self.hermes_service_manager.hermes_storage_root / first['job_id']
         answer = '과거 답변 ' * 20000
         (path / 'status.json').write_text('{"status":"completed"}')
         (path / 'hermes-events.jsonl').write_text(json.dumps({'type':'result','text':answer}, ensure_ascii=False))
-        second = self.hermes_service_manager.execute_hermes_command('hermes-session-submit',
+        second = recorded_turn(self.hermes_service_manager,
                     {'session_id': session, 'request_id': 'request_second', 'prompt': '후속 질문'})
         request = json.loads((self.hermes_service_manager.hermes_storage_root / second['job_id'] / 'request.json').read_text())
         self.assertEqual(request['context']['messages'][-1]['content'], answer)
@@ -2407,20 +2392,20 @@ class HermesServiceTests(unittest.TestCase):
 
     def test_context_settings_round_trip_and_default(self):
         session = 'f' * 32
-        self.hermes_service_manager.execute_hermes_command('hermes-session-create', {'session_id': session})
+        stored_session(self.hermes_service_manager, {'session_id': session})
         view = self.hermes_service_manager.execute_hermes_command('hermes-session-view', {'session_id': session})
         self.assertTrue(view['context']['automatic'])
         for command, payload in (
             ('hermes-session-context-settings', {'session_id': session, 'enabled': False}),
             ('hermes-session-context-compress', {'session_id': session, 'request_id': 'compact_request'}),
         ):
-            method, route = resolve_management_command('hermes-agent', command, payload)
-            self.assertEqual(identify_management_command(route, method, payload), ('hermes-agent', command, payload))
-        self.hermes_service_manager.execute_hermes_command('hermes-session-context-settings', {'session_id': session, 'enabled': False})
+            with self.assertRaises(ValueError):
+                resolve_management_command('hermes-agent', command, payload)
+        session_store(self.hermes_service_manager).set_context_automatic(session, False)
         view = self.hermes_service_manager.execute_hermes_command('hermes-session-view', {'session_id': session})
         self.assertFalse(view['context']['automatic'])
         with self.assertRaises(ValueError):
-            self.hermes_service_manager.execute_hermes_command('hermes-session-context-settings', {'session_id': session, 'enabled': 1})
+            session_store(self.hermes_service_manager).set_context_automatic(session, 1)
 
     def test_gateway_command_round_trip(self):
         hermes_payload_record = {'request_id':'test-request-1234', 'prompt':'테스트'}

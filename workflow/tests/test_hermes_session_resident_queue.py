@@ -1,3 +1,4 @@
+from workflow.tests.hermes_session_fixtures import stored_session, pending_turn
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,10 +13,10 @@ class ResidentQueueSubmissionTest(unittest.TestCase):
                 manager=HermesServiceManager(Path(root)/'jobs',Path(root)/'sessions')
                 session='a'*32
                 with patch.object(gpu_job_queue,'GPU_QUEUE_DIRECTORY',Path(root)/'gpu'), patch('workflow.domains.hermes_agent.resident_queue.find_session_resident',side_effect=status if isinstance(status,Exception) else None,return_value=None):
-                    manager.execute_hermes_command('hermes-session-create',{'session_id':session})
+                    stored_session(manager, {'session_id':session})
                     payload={'session_id':session,'request_id':'request_12345678','prompt':'안녕'}
-                    first=manager.execute_hermes_command('hermes-session-submit',payload)
-                    again=manager.execute_hermes_command('hermes-session-submit',payload)
+                    first=pending_turn(manager, payload)
+                    again=pending_turn(manager, payload)
                     self.assertTrue(first['queued']);self.assertTrue(first['request']['require_resident']);self.assertTrue(again['duplicate'])
                     self.assertEqual(first['request']['request_id'],again['request']['request_id'])
                     self.assertTrue(manager.chat_queue_wakeup.is_set())

@@ -2,12 +2,8 @@
 from copy import deepcopy
 
 HERMES_CAPABILITY_RECORDS = (
-    {'command':'hermes-chat-queue-edit','label':'대화 대기 요청 편집','required':['session_id','request_id','revision','action','token'],'optional':['prompt'],'effect':'local_bookkeeping','gpu':'none','retry':'check_status','interfaces':['gui'],'result':'chat_queue','note':'대기 요청의 편집을 시작하거나 소유권과 버전을 확인해 저장·취소한다. 저장에만 prompt를 전달한다.'},
-    {'command':'hermes-chat-queue-update','label':'대화 대기 요청 수정·취소','required':['session_id','request_id','revision'],'optional':['prompt','cancel'],'effect':'local_bookkeeping','gpu':'none','retry':'check_status','interfaces':['gui','mcp'],'result':'chat_queue','note':'대기 중인 요청을 버전 확인 후 수정하거나 취소한다. prompt와 cancel 중 하나만 전달한다.'},
-    {'command':'hermes-live-instruction','label':'진행 중 대화 지시 전달','required':['session_id','request_id','job_id','mode','text'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'request_id_or_unknown','interfaces':['gui'],'result':'live_instruction','note':'진행 중인 대화 작업에 지시를 전달한다. 전달 여부가 불명확하면 상태를 먼저 확인한다.'},
+    {'command':'hermes-chat-queue-update','label':'기존 대화 대기 요청 취소','required':['session_id','request_id','revision','cancel'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'check_status','interfaces':['gui','mcp'],'result':'chat_queue','note':'대기 중인 기존 요청을 버전 확인 후 취소한다.'},
     {'command':'hermes-live-instruction-recover','label':'미전달 지시 복구','required':['session_id','request_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'request_id_or_unknown','interfaces':['gui'],'result':'chat_queue','note':'미전달이 확인된 지시만 새 대화 대기 요청으로 복구한다.'},
-    {'command':'hermes-session-context-settings','label':'대화 자동 정리 설정','required':['session_id'],'optional':['enabled','threshold'],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui'],'result':'session_settings','note':'자동 정리 또는 정리 시작 기준 중 하나를 변경한다.'},
-    {'command':'hermes-session-context-compress','label':'대화 문맥 정리 접수','required':['session_id','request_id'],'optional':[],'effect':'enqueue','gpu':'queued','retry':'request_id_or_unknown','interfaces':['gui'],'result':'session_context_job','note':'대화 문맥 정리 작업을 접수한다. 완료 상태는 세션에서 확인한다.'},
     {'command':'hermes-video-form-save','label':'대화 영상 생성 양식 저장','required':['session_id','form_id','request','video_info'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui'],'result':'video_form','note':'세션에 영상 생성 입력을 저장한다. 생성은 접수하지 않는다.'},
     {'command':'hermes-video-form-read','label':'대화 영상 생성 양식 조회','required':['session_id','form_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui'],'result':'video_form','note':'세션에 저장된 영상 입력을 읽는다.'},
     {'command':'hermes-video-form-submit','label':'대화 영상 생성 접수','required':['session_id','form_id'],'optional':[],'effect':'enqueue','gpu':'queued','retry':'request_id_or_unknown','interfaces':['gui'],'result':'video_receipt','note':'저장된 입력을 사용해 영상 생성을 접수한다. 같은 양식의 접수 기록을 확인한다.'},
@@ -55,12 +51,9 @@ HERMES_CAPABILITY_RECORDS = (
     {'command': 'hermes-workflow-view', 'label': '워크플로우 결과 조회', 'required': ['session_id', 'run_id'], 'optional': [], 'effect': 'local_bookkeeping', 'gpu': 'none', 'retry': 'safe', 'interfaces': ['gui'], 'result': 'workflow_view', 'note': '세션에 속한 실행 단계와 결과를 조회한다.'},
     {'command': 'hermes-workflow-list', 'label': '워크플로우 작업 찾기', 'required': ['session_id', 'category', 'state'], 'optional': ['search_filters'], 'effect': 'local_bookkeeping', 'gpu': 'none', 'retry': 'safe', 'interfaces': ['gui'], 'result': 'workflow_list', 'note': '세션별 단계 목록을 카테고리와 상태로 검색한다.'},
     {'command': 'hermes-session-archived', 'label': '보관함 조회', 'required': [], 'optional': ['offset', 'limit', 'snapshot', 'query'], 'effect': 'local_bookkeeping', 'gpu': 'none', 'retry': 'safe', 'interfaces': ['gui'], 'result': 'session_list', 'note': '대화 기록 보관함을 관리한다.'},
-    {'command': 'hermes-session-archive', 'label': '세션 보관', 'required': ['session_id', 'expected_update'], 'optional': [], 'effect': 'write', 'gpu': 'none', 'retry': 'inspect_first', 'interfaces': ['gui'], 'result': 'session_lifecycle', 'note': '대화 기록 보관함을 관리한다.'},
-    {'command': 'hermes-session-restore', 'label': '세션 복원', 'required': ['session_id', 'expected_update'], 'optional': [], 'effect': 'write', 'gpu': 'none', 'retry': 'inspect_first', 'interfaces': ['gui'], 'result': 'session_lifecycle', 'note': '대화 기록 보관함을 관리한다.'},
-    {'command': 'hermes-session-delete', 'label': '보관한 대화 기록 삭제', 'required': ['session_id', 'expected_update'], 'optional': [], 'effect': 'write', 'gpu': 'none', 'retry': 'inspect_first', 'interfaces': ['gui'], 'result': 'session_lifecycle', 'note': '대화 기록 보관함을 관리한다.'},
-    {'command':'hermes-session-create','label':'대화 세션 생성','required':['session_id'],'optional':[],'effect':'write','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'session','note':'같은 세션 ID로 재시도할 수 있다.'},
     {'command':'hermes-session-read','label':'대화 세션 기록 조회','required':['session_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'session','note':'저장된 세션 기록을 읽는다.'},
     {'command':'hermes-session-list','label':'대화 세션 목록','required':[],'optional':['offset','limit','snapshot','query'],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'session_list','note':'최근 세션과 잘림 여부를 반환한다.'},
+    {'command':'hermes-project-chat','label':'ws_slime Desktop 공유 대화','required':['action'],'optional':['session_id','text','request_id','model','allow_openai','revision','generation','confirm'],'effect':'enqueue','gpu':'exclusive','retry':'request_id','interfaces':['gui'],'result':'project_chat','note':'소유자 전용. 목록과 본문 조회, 모델 변경, 새 대화 및 이어쓰기를 지원한다. OpenAI는 명시적 동의가 필요하다.'},
     {'command':'hermes-session-view','label':'대화 및 작업 상태 조회','required':['session_id'],'optional':['offset','limit','snapshot'],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'session_view','note':'최근 메시지와 연결된 작업 상태를 제공한다.'},
     {'command':'hermes-submit','label':'운영·코드 작업 접수','required':['request_id','prompt'],'optional':['verification_modules'],'effect':'enqueue','gpu':'exclusive','retry':'request_id','interfaces':['gui','mcp'],'result':'hermes_job_id','note':'운영 조회·제안과 코드 작업을 처리한다. 코드 변경은 설정된 작업 공간에 직접 반영되며 동일 접수 ID와 입력은 기존 작업을 반환한다. 배타 예약은 관리도구 대기열에만 적용되며 외부 GPU 작업과 성능 경합이 가능하다.'},
     {'command':'hermes-detail','label':'격리 작업 상세 조회','required':['id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'hermes_job_detail','note':'상태와 답변·diff·검증 결과를 반환한다.'},
@@ -201,9 +194,6 @@ HERMES_CAPABILITY_RECORDS = (
     {'command':'hermes-priority-receipt','label':'GPU 우선 실행 접수 조회','required':['request_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'priority_receipt','note':'우선 실행 접수 기록을 읽으며 순서는 변경하지 않는다.'},
     {'command':'hermes-priority-preview','label':'GPU 우선 실행 대상 확인','required':['service','id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'priority_preview','note':'원 서비스가 확인된 유일한 대기 티켓을 조회하며 순서는 변경하지 않는다.'},
     {'command':'hermes-management-status', 'label':'관리 상태 조회', 'required':[], 'optional':[], 'effect':'local_bookkeeping', 'gpu':'inspection', 'retry':'safe', 'interfaces':['gui','mcp','isolated_fixed_bridge'], 'result':'model_gpu_queue_and_recent_jobs', 'note':'amd-smi로 GPU 프로세스와 메모리를 조회하며 GPU 생성은 실행하지 않는다. 최근 작업 조회에 로컬 잠금이 따른다. Kimodo 활성 상태는 기록 기준이며 GPU 관측은 캐시될 수 있다.'},
-    {'command':'hermes-session-submit', 'label':'대화·격리 작업 접수', 'required':['session_id','request_id','prompt'], 'optional':['verification_modules','model_profile'], 'effect':'enqueue', 'gpu':'exclusive', 'retry':'request_id', 'interfaces':['gui','mcp'], 'result':'hermes_job_id', 'note':'선택한 대화 모델을 사용한다. 동일 ID와 입력의 재접수만 허용한다.'},
-    {'command':'hermes-chat-image-submit','label':'대화 이미지 제안 접수','required':['session_id','prompt'],'optional':[],'effect':'enqueue','gpu':'queued','retry':'request_id','interfaces':['gui'],'result':'receipt','note':'원 제안과 참조를 재사용하고 GPU 양도는 별도로 확인한다.'},
-    {'command':'hermes-session-queue-submit', 'label':'대화 대기열 접수', 'required':['session_id','request_id','prompt','model_profile'], 'optional':[], 'effect':'enqueue', 'gpu':'queued', 'retry':'request_id', 'interfaces':['gui'], 'result':'chat_queue_receipt', 'note':'모델 준비 전 요청을 저장하고 순서대로 상주 모델 준비 후 실행한다.'},
     {'command':'hermes-unified-queue-observe', 'label':'공용 대기열 조회', 'required':['session_id'], 'optional':[], 'effect':'local_bookkeeping', 'gpu':'inspection', 'retry':'safe', 'interfaces':['gui'], 'result':'unified_queue', 'note':'대화 요청과 GPU 대기 티켓을 접수 순서로 관측한다.'},
     {'command':'hermes-session-withdraw-unsubmitted', 'label':'미접수 대화 요청 철회', 'required':['session_id','request_id'], 'optional':[], 'effect':'write', 'gpu':'none', 'retry':'request_id', 'interfaces':['gui'], 'result':'withdrawal', 'note':'미접수 요청만 철회하고 같은 ID의 늦은 접수를 차단한다.'},
     {'command':'hermes-kimodo-keyframe-validate','label':'Kimodo 키프레임 배치 검증','required':['keyframes','frames'],'optional':[],'effect':'read','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'kimodo_keyframe_validation','note':'원본과 골격 구조를 검증한다. 접수 시 다시 검증한다.'},
@@ -339,7 +329,19 @@ def list_hermes_capability_catalog():
             raise ValueError('등록되지 않은 Hermes 관리 명령: ' + current_command_name)
         current_method_value, current_route_suffix = MANAGEMENT_COMMAND_ROUTES[current_command_name]
         current_field_names = current_capability_record['required'] + current_capability_record['optional']
-        current_payload_schema = {'type':'object', 'required':current_capability_record['required'], 'properties':{current_field_name:HERMES_FIELD_SCHEMAS[current_field_name] for current_field_name in current_field_names}, 'additionalProperties':False}
+        if current_command_name == 'hermes-project-chat':
+            from .project_chat import MODELS, OPENAI_MODEL
+            fields = {
+                'action': {'enum':['list','view','send','model']},
+                'session_id': {'type':'string'}, 'text': {'type':'string'},
+                'request_id': {'type':'string','pattern':'^[a-f0-9]{32}$'},
+                'model': {'enum':[MODELS[0], OPENAI_MODEL]}, 'allow_openai': {'type':'boolean'},
+                'revision': {'type':'integer'}, 'generation': {'type':'integer'},
+                'confirm': {'type':'string','pattern':'^[a-f0-9]{64}$'},
+            }
+        else:
+            fields = {name:HERMES_FIELD_SCHEMAS[name] for name in current_field_names}
+        current_payload_schema = {'type':'object', 'required':current_capability_record['required'], 'properties':fields, 'additionalProperties':False}
         if current_command_name in ('hermes-minimax-submit', 'hermes-minimax-report-status', 'hermes-minimax-report-retry'):
             current_payload_schema['properties']['service'] = {'type':'string', 'enum':['minimax-h3-image','minimax-h3-i2v']}
             current_payload_schema['properties']['request_id'] = {'type':'string', 'pattern':'^flux_[a-f0-9]{64}$', 'note':'대화·제안·생성기에서 결정되는 접수 ID'}
@@ -354,10 +356,6 @@ def list_hermes_capability_catalog():
                 current_payload_schema['properties']['service'] = {'type':'string', 'enum':['minimax-h3-image','minimax-h3-i2v']}
             if 'request' in current_field_names:
                 current_payload_schema['properties']['request'] = {'type':'object', 'validation':'접수 시 선택한 MiniMax 생성기 계약 적용'}
-        if current_command_name == 'hermes-session-context-settings':
-            current_payload_schema['oneOf'] = [{'required':['enabled'],'not':{'required':['threshold']}},{'required':['threshold'],'not':{'required':['enabled']}}]
-        if current_command_name in ('hermes-session-queue-submit', 'hermes-chat-queue-update'):
-            current_payload_schema['properties']['prompt'] = {**HERMES_FIELD_SCHEMAS['prompt'], 'maxLength':12000}
         if current_command_name == 'hermes-workflow-list':
             from .workflow_catalog import read_workflow_generator_catalog
             workflow_category_names = sorted({item['category'] for item in read_workflow_generator_catalog().values()})
@@ -376,7 +374,7 @@ def list_hermes_capability_catalog():
             current_payload_schema['properties']['query']={'type':'string','maxLength':80,'pattern':'^[A-Za-z0-9_-]*$','note':'작업 ID 일부만 검색한다.'}
         if current_command_name == 'hermes-service-registration':
             current_payload_schema['properties']['limit'] = {'type':'integer','minimum':1,'maximum':10}
-        if current_command_name in ('hermes-submit','hermes-session-submit'):
+        if current_command_name == 'hermes-submit':
             from workflow.tests.run_management_audit import MANAGEMENT_AUDIT_MODULES
             current_payload_schema['properties']['verification_modules'] = {'type':'array','items':{'type':'string','enum':list(MANAGEMENT_AUDIT_MODULES)},'maxItems':5,'uniqueItems':True,'note':'공용 회귀 실행기에 등록된 모듈만 지정한다.'}
         if current_command_name == 'hermes-submit':
@@ -512,19 +510,9 @@ def list_hermes_capability_catalog():
             current_payload_schema['properties']['request'] = {'type':'object','validation':'workflow.domains.translation.service.validate_translation_submission'}
         if current_command_name == 'hermes-delegate-flux-image':
             current_payload_schema['properties']['request'] = {'type':'object', 'validation':'workflow.domains.image.flux_image_generation.FluxImageGenerationManager(flux-image).validate_generation_request'}
-        if current_command_name == 'hermes-chat-queue-edit':
-            current_payload_schema['properties']['revision'] = {'type':'integer', 'minimum':1}
-            current_payload_schema['properties']['action'] = {'type':'string', 'enum':['begin','save','cancel']}
-            current_payload_schema['properties']['token'] = {'type':'string', 'pattern':'^[a-f0-9]{32}$'}
-            current_payload_schema['properties']['prompt'] = {**HERMES_FIELD_SCHEMAS['prompt'], 'maxLength':12000}
-            current_payload_schema['oneOf'] = [{'properties':{'action':{'const':'save'}},'required':['prompt']}, {'properties':{'action':{'enum':['begin','cancel']}},'not':{'required':['prompt']}}]
         if current_command_name == 'hermes-chat-queue-update':
             current_payload_schema['properties']['revision'] = {'type':'integer', 'minimum':1}
             current_payload_schema['properties']['cancel'] = {'const':True}
-            current_payload_schema['oneOf'] = [{'required':['prompt']}, {'required':['cancel']}]
-        if current_command_name == 'hermes-live-instruction':
-            current_payload_schema['properties']['mode'] = {'type':'string', 'enum':['steer','redirect']}
-            current_payload_schema['properties']['text'] = {'type':'string', 'minLength':1, 'maxLength':8000, 'pattern':r'\S'}
         if current_command_name == 'hermes-video-form-save':
             current_payload_schema['properties']['request'] = {'type':'object', 'validation':'HermesSessionStore.save_video_form'}
         if current_command_name in ('hermes-gpu-handoff-preview', 'hermes-gpu-handoff-approve'):

@@ -116,26 +116,9 @@ def read_hermes_task_diff(job_identifier_value: str, byte_offset_value: int = 0,
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
-def create_hermes_session(session_identifier_value: str) -> dict:
-    """32자리 소문자 16진수 ID로 세션을 만들거나 기존 세션을 반환한다."""
-    return run_hermes_mcp_command('hermes-session-create', {'session_id': session_identifier_value})
-
-
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 def read_hermes_session(session_identifier_value: str) -> dict:
     """세션 메시지와 연결된 작업 ID를 조회한다."""
     return run_hermes_mcp_command('hermes-session-read', {'session_id': session_identifier_value})
-
-
-@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
-def submit_hermes_session_message(session_identifier_value: str, request_identifier_value: str, message_text_value: str, verification_module_names: list[str] | None = None, model_profile_value: str | None = None) -> dict:
-    """세션의 이전 완료 작업 문맥을 포함해 실제 작업 공간에서 Hermes 작업을 접수한다. 로컬 모델의 배타 예약은 관리도구 대기열에만 적용되며 외부 GPU 작업과 성능 경합이 가능하다."""
-    hermes_request_record = {'session_id': session_identifier_value, 'request_id': request_identifier_value, 'prompt': message_text_value}
-    if verification_module_names:
-        hermes_request_record['verification_modules'] = verification_module_names
-    if model_profile_value is not None:
-        hermes_request_record['model_profile'] = model_profile_value
-    return run_hermes_mcp_command('hermes-session-submit', hermes_request_record)
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False))

@@ -1,3 +1,4 @@
+from workflow.tests.hermes_session_fixtures import stored_session
 import tempfile
 import unittest
 from pathlib import Path
@@ -72,7 +73,7 @@ class ResidentPreloadTests(unittest.TestCase):
             root = Path(tmp)
             manager = HermesServiceManager(root / 'jobs', root / 'sessions')
             session = 'a' * 32
-            manager.execute_hermes_command('hermes-session-create', {'session_id':session})
+            stored_session(manager, {'session_id':session})
             with patch.object(preload, 'POLICY_ROOT', root / 'policy'), \
                  patch('workflow.domains.hermes_agent.service.validate_hermes_runtime_ready'), \
                  patch('workflow.domains.hermes_agent.resident_queue.ensure_session_resident', return_value={'state':'accepted','id':'resident_123'}), \

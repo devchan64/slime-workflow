@@ -1,4 +1,5 @@
 """격리 HTTP 게이트웨이 재시작 뒤 Hermes 기록과 중복 방지 확인."""
+from workflow.tests.hermes_session_fixtures import stored_session, recorded_turn
 import json
 from pathlib import Path
 import tempfile
@@ -1045,16 +1046,17 @@ class HermesGatewayRestartTests(unittest.TestCase):
                         urlopen(current_denied_request, timeout=5)
                     self.assertEqual(current_denied_error.exception.code, 400)
                     self.assertFalse((current_root_path / 'sessions' / ('b' * 32 + '.json')).exists())
-                    request_test_command(current_server_value, 'hermes-session-create', {'session_id':current_session_identifier})
-                    current_first_result = request_test_command(current_server_value, 'hermes-session-submit', current_session_payload)
+                    manager = HermesServiceManager(current_root_path / 'jobs', current_root_path / 'sessions')
+                    stored_session(manager, {'session_id':current_session_identifier})
+                    current_first_result = recorded_turn(manager, current_session_payload)
                     self.assertFalse(current_first_result['duplicate'])
                 finally:
                     stop_test_gateway(current_server_value, current_thread_value)
                 current_server_value, current_thread_value = start_test_gateway()
                 try:
-                    current_retry_result = request_test_command(current_server_value, 'hermes-session-submit', current_session_payload)
-                    self.assertTrue(current_retry_result['duplicate'])
-                    self.assertEqual(current_retry_result['job_id'], current_first_result['job_id'])
+                    with self.assertRaises(HTTPError) as rejected:
+                        request_test_command(current_server_value, 'hermes-session-submit', current_session_payload)
+                    self.assertEqual(rejected.exception.code, 400)
                     self.assertEqual(request_test_command(current_server_value, 'hermes-session-read', {'session_id':current_session_identifier})['messages'][0]['job_id'], current_first_result['job_id'])
                     current_receipt_value = request_test_command(current_server_value, 'hermes-delegate-kimodo', {'request_id':'receipt_123456', 'request':current_request_value})
                     self.assertTrue(current_receipt_value['duplicate'])

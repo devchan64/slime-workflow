@@ -1,3 +1,4 @@
+from workflow.tests.hermes_session_fixtures import stored_session
 from concurrent.futures import ThreadPoolExecutor
 from tempfile import TemporaryDirectory
 import unittest
@@ -14,7 +15,7 @@ class SessionWithdrawTests(unittest.TestCase):
             root = Path(directory)
             manager = HermesServiceManager(root / 'jobs', root / 'sessions')
             session = 'a' * 32
-            manager.execute_hermes_command('hermes-session-create', {'session_id':session})
+            stored_session(manager, {'session_id':session})
             payload = {'session_id':session, 'request_id':'request_123'}
             self.assertEqual(manager.execute_hermes_command('hermes-session-withdraw-unsubmitted', payload)['state'], 'withdrawn')
             with self.assertRaises(ValueError):

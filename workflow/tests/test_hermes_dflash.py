@@ -1,3 +1,4 @@
+from workflow.tests.hermes_session_fixtures import stored_session
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,7 +13,7 @@ class ResidentDflashTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             manager = HermesServiceManager(Path(root)/'jobs', Path(root)/'sessions')
             session = 'a' * 32
-            manager.execute_hermes_command('hermes-session-create', {'session_id':session})
+            stored_session(manager, {'session_id':session})
             with patch.object(resident_worker, 'dflash_model_present', return_value=True), \
                  patch('workflow.domains.hermes_agent.resident_queue.find_session_resident', side_effect=AssertionError('unexpected resident lookup')):
                 self.assertEqual(manager.execute_hermes_command('hermes-dflash-status', {'session_id':session}),
@@ -24,7 +25,7 @@ class ResidentDflashTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             manager = HermesServiceManager(Path(root)/'jobs', Path(root)/'sessions')
             session = 'a' * 32
-            manager.execute_hermes_command('hermes-session-create', {'session_id':session})
+            stored_session(manager, {'session_id':session})
             with patch('workflow.domains.hermes_agent.resident_queue.find_session_resident',return_value=None):
                 def state():
                     return manager.execute_hermes_command('hermes-resident-status', {'session_id':session})['dflash_enabled']

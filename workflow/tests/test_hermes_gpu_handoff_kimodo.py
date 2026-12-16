@@ -1,4 +1,5 @@
 """기존 접수 영수증과 양도 제어기의 연결을 GPU 작업 없이 확인한다."""
+from workflow.tests.hermes_session_fixtures import stored_session
 import hashlib
 import json
 from pathlib import Path
@@ -220,7 +221,7 @@ class KimodoHandoffTests(unittest.TestCase):
         from workflow.domains.hermes_agent.service import HermesServiceManager
         with TemporaryDirectory() as root:
             manager = HermesServiceManager(Path(root) / 'jobs', Path(root) / 'sessions')
-            manager.execute_hermes_command('hermes-session-create', {'session_id':SESSION})
+            stored_session(manager, {'session_id':SESSION})
             with patch('workflow.domains.hermes_agent.resident_preload.POLICY_ROOT', Path(root) / 'policy'), \
                  patch('workflow.domains.hermes_agent.service.validate_hermes_runtime_ready') as ready, \
                  patch('workflow.domains.hermes_agent.resident_queue.ensure_session_resident', return_value={'state':'accepted','id':'resident_123'}) as start:

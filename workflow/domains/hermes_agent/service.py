@@ -619,48 +619,6 @@ class HermesServiceManager:
         if status not in ('completed', 'failed', 'cancelled'):
             raise ValueError('대화 정리가 종료된 후 다시 시도하세요.')
 
-    def submit_hermes_session_context_locked(self, payload):
-        from workflow.domains.hermes_agent.session_store import HermesSessionStore
-        from workflow.domains.hermes_agent.context_checkpoint import build_context_messages, context_prefix_digest
-        if set(payload) != {'session_id', 'request_id'}:
-            raise ValueError('세션 ID와 대화 정리 접수 ID를 전달하세요.')
-        session_id, request_id = payload['session_id'], payload['request_id']
-        if not isinstance(request_id, str) or not HERMES_REQUEST_PATTERN.fullmatch(request_id):
-            raise ValueError('대화 정리 접수 식별자 형식 오류')
-        store = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
-        session = store.read_session_record(session_id)
-        operation = session.get('context_operation')
-        read_job = self.read_context_job
-        if not operation or operation.get('request_id') != request_id:
-            self.ensure_context_operation_finished(session)
-            messages = build_context_messages(session, read_job)
-            if not messages:
-                raise ValueError('정리할 대화가 없습니다.')
-            count = len(session['messages'])
-            execution_context = {'session_id': session_id, 'count': count,
-                                 'digest': context_prefix_digest(session['messages'], count),
-                                 'messages_digest': hashlib.sha256(json.dumps(messages, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest(),
-                                 'expected_checkpoint': session.get('context_checkpoint'),
-                                 'automatic': session.get('context_automatic', True)}
-            if session.get('context_threshold') is not None: execution_context['threshold_tokens'] = session['context_threshold']
-            # 요약은 전체 대화가 필요하므로 마지막 응답 모델과 무관하게 로컬에서 처리한다.
-            execution_context['model_profile'] = COMPLEX_MODEL
-            operation = store.begin_context_operation(session_id, request_id, execution_context)
-        execution_context = operation['execution_context']
-        prefix = session['messages'][:execution_context['count']]
-        if context_prefix_digest(prefix, len(prefix)) != execution_context['digest']:
-            raise ValueError('대화가 변경되어 정리 접수를 복원할 수 없습니다.')
-        messages = build_context_messages({'messages': prefix, 'context_checkpoint': execution_context['expected_checkpoint']}, read_job)
-        digest = hashlib.sha256(json.dumps(messages, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-        if digest != execution_context['messages_digest']:
-            raise ValueError('이전 작업 응답이 변경되어 정리 접수를 복원할 수 없습니다.')
-        job_request_id = 'c_' + hashlib.sha256((session_id + ':' + request_id).encode()).hexdigest()
-        context = {key: value for key, value in execution_context.items() if key != 'model_profile'}
-        context.update(messages=messages, force=True, only=True)
-        job = self.submit_hermes_job_locked({'request_id': job_request_id, 'prompt': '대화 문맥 정리'}, context=context, model_profile=execution_context['model_profile'])
-        store.attach_context_job(session_id, request_id, job['id'])
-        return {'session_id': session_id, 'job_id': job['id'], 'duplicate': job['duplicate']}
-
     def submit_hermes_session_message_locked(self, hermes_payload_record):
         from workflow.domains.hermes_agent.session_store import HermesSessionStore, HERMES_SESSION_ID_PATTERN
         if not {'session_id', 'request_id', 'prompt'} <= set(hermes_payload_record) or set(hermes_payload_record) - {'session_id', 'request_id', 'prompt', 'verification_modules', 'model_profile'}:
@@ -915,11 +873,6 @@ class HermesServiceManager:
             if not isinstance(output, str): raise ValueError('도구 결과 원문이 없습니다.')
             if len(output.encode('utf-8')) > 1024*1024: raise ValueError('도구 결과가 1 MiB 조회 제한을 초과합니다.')
             return {'id':job.name, 'call_id':call_id, 'output':output, 'is_error':matches[0].get('is_error') is True}
-        if hermes_command_name == 'hermes-chat-image-submit':
-            if not isinstance(hermes_payload_record, dict) or set(hermes_payload_record) != {'session_id','prompt'}:
-                raise ValueError('대화와 생성 지시가 필요합니다.')
-            from .flux_chat_submission import submit_chat_flux
-            return submit_chat_flux(self, **hermes_payload_record)
         if hermes_command_name in ('hermes-dflash-status','hermes-resident-dflash', 'hermes-resident-start', 'hermes-resident-status', 'hermes-resident-release', 'hermes-gpu-handoff-preview', 'hermes-gpu-handoff-approve', 'hermes-gpu-handoff-status', 'hermes-gpu-handoff-list', 'hermes-gpu-handoff-withdraw', 'hermes-gpu-handoff-writer-context', 'hermes-gpu-handoff-recover-release', 'hermes-gpu-handoff-recover-submission', 'hermes-gpu-handoff-recover-reload', 'hermes-gpu-handoff-retry-reload', 'hermes-gpu-handoff-cancel'):
             if not isinstance(hermes_payload_record, dict):
                 raise ValueError('GPU 양도 입력은 객체여야 합니다.')
@@ -1778,27 +1731,17 @@ class HermesServiceManager:
                 raise ValueError('관리 상태 조회에는 입력을 전달할 수 없습니다.')
             from workflow.domains.hermes_agent.management_observer import read_hermes_management_snapshot
             return read_hermes_management_snapshot()
-        if hermes_command_name in ('hermes-session-archived', 'hermes-session-archive', 'hermes-session-restore', 'hermes-session-delete', 'hermes-session-create', 'hermes-session-read', 'hermes-session-list'):
+        if hermes_command_name in ('hermes-session-archived', 'hermes-session-read', 'hermes-session-list'):
             from workflow.domains.hermes_agent.session_store import HermesSessionStore, HERMES_SESSION_ID_PATTERN
             hermes_session_store = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
             if hermes_command_name == 'hermes-session-archived':
                 return hermes_session_store.list_session_records(hermes_payload_record, archived=True)
-            if hermes_command_name in ('hermes-session-archive', 'hermes-session-restore', 'hermes-session-delete'):
-                if set(hermes_payload_record) != {'session_id', 'expected_update'}:
-                    raise ValueError('세션 ID와 조회 시각을 확인하세요.')
-                with self.hold_hermes_service_lock():
-                    if hermes_command_name == 'hermes-session-archive':
-                        self.ensure_context_operation_finished(hermes_session_store.read_session_record(hermes_payload_record['session_id']))
-                    return hermes_session_store.change_session_lifecycle(hermes_payload_record['session_id'],
-                        hermes_command_name.removeprefix('hermes-session-'), hermes_payload_record['expected_update'])
             if hermes_command_name == 'hermes-session-list':
                 return hermes_session_store.list_session_records(hermes_payload_record)
             if set(hermes_payload_record) != {'session_id'}:
                 raise ValueError('세션 ID만 전달하세요.')
             if not isinstance(hermes_payload_record['session_id'], str) or not HERMES_SESSION_ID_PATTERN.fullmatch(hermes_payload_record['session_id']):
                 raise ValueError('세션 ID 형식 오류')
-            if hermes_command_name == 'hermes-session-create':
-                return hermes_session_store.create_session_record(hermes_payload_record['session_id'])
             return hermes_session_store.read_session_record(hermes_payload_record['session_id'])
         with self.hold_hermes_service_lock():
             if hermes_command_name=='hermes-video-resume-proposal':
@@ -1966,11 +1909,6 @@ class HermesServiceManager:
                 if not row or row.get('state') != 'undelivered':
                     raise ValueError('미전달이 확인된 지시만 복구할 수 있습니다.')
                 return enqueue(store, hermes_payload_record['session_id'], recovery_id(row['request_id']), row['text'])
-            if hermes_command_name == 'hermes-live-instruction':
-                from workflow.domains.hermes_agent.session_store import HermesSessionStore
-                from workflow.domains.hermes_agent.live_instruction_operations import deliver
-                store = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
-                return deliver(self, store, hermes_payload_record)
             if hermes_command_name == 'hermes-session-view':
                 result = self.read_hermes_session_view_locked(hermes_payload_record)
                 from workflow.domains.hermes_agent.session_store import HermesSessionStore
@@ -2001,19 +1939,10 @@ class HermesServiceManager:
                         result['chat_active'] = {'job_id': job_id, 'prompt': message.get('text', ''), 'status': state, 'control_ready': control_ready}
                     break
                 return result
-            if hermes_command_name == 'hermes-chat-queue-edit':
-                from workflow.domains.hermes_agent.session_store import HermesSessionStore
-                from workflow.domains.hermes_agent.chat_queue_store import edit
-                if set(hermes_payload_record) not in ({'session_id','request_id','revision','action','token'}, {'session_id','request_id','revision','action','token','prompt'}):
-                    raise ValueError('대기 요청 편집 형식 오류')
-                store = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
-                result = edit(store, **hermes_payload_record)
-                if result.get('edit_token') is None: self.chat_queue_wakeup.set()
-                return result
             if hermes_command_name == 'hermes-chat-queue-update':
                 from workflow.domains.hermes_agent.session_store import HermesSessionStore
                 from workflow.domains.hermes_agent.chat_queue_store import update
-                if set(hermes_payload_record) not in ({'session_id','request_id','revision','prompt'}, {'session_id','request_id','revision','cancel'}):
+                if set(hermes_payload_record) != {'session_id','request_id','revision','cancel'} or hermes_payload_record['cancel'] is not True:
                     raise ValueError('대기 요청 수정 형식 오류')
                 store = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
                 updated_queue_record = update(store, **hermes_payload_record)
@@ -2035,16 +1964,6 @@ class HermesServiceManager:
                                 continue
                     retire_chat_queue_intent(gpu_job_queue.GPU_QUEUE_DIRECTORY, hermes_payload_record['session_id'], updated_queue_record['request_id'], updated_queue_record['queue_order_ns'])
                 return updated_queue_record
-            if hermes_command_name == 'hermes-session-context-settings':
-                from workflow.domains.hermes_agent.session_store import HermesSessionStore
-                store = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
-                if set(hermes_payload_record) == {'session_id','enabled'}:
-                    return store.set_context_automatic(hermes_payload_record['session_id'], hermes_payload_record['enabled'])
-                if set(hermes_payload_record) == {'session_id','threshold'}:
-                    return store.set_context_threshold(hermes_payload_record['session_id'], hermes_payload_record['threshold'])
-                raise ValueError('세션 ID와 설정 하나만 전달하세요.')
-            if hermes_command_name == 'hermes-session-context-compress':
-                return self.submit_hermes_session_context_locked(hermes_payload_record)
             if hermes_command_name == 'hermes-submit':
                 return self.submit_hermes_job_locked(hermes_payload_record)
             if hermes_command_name == 'hermes-session-withdraw-unsubmitted':
@@ -2060,82 +1979,6 @@ class HermesServiceManager:
                     raise ValueError('대화 세션 ID만 전달하세요.')
                 store = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
                 return observe_unified_queue(store, hermes_payload_record['session_id'])
-            if hermes_command_name == 'hermes-session-queue-submit':
-                from workflow.domains.hermes_agent.session_store import HermesSessionStore
-                from workflow.domains.hermes_agent.chat_queue_store import enqueue
-                if set(hermes_payload_record) != {'session_id', 'request_id', 'prompt', 'model_profile'} or hermes_payload_record['model_profile'] not in (COMPLEX_MODEL, *OPENAI_MODELS):
-                    raise ValueError('대화 대기 요청 형식 오류')
-                store = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
-                session = store.read_session_record(hermes_payload_record['session_id'])
-                if hermes_payload_record['model_profile'] not in (COMPLEX_MODEL, *ACTIVE_OPENAI_MODELS) and not any(row.get('request_id') == hermes_payload_record['request_id'] for row in session.get('chat_queue', [])) and not any(row.get('request_id') == hermes_payload_record['request_id'] for row in session['messages']):
-                    raise ValueError('이전 OpenAI 모델은 새 요청에 사용할 수 없습니다.')
-                existing = next((row for row in session['messages'] if row.get('request_id') == hermes_payload_record['request_id']), None)
-                queued_request_exists = any(isinstance(chat_request_record, dict) and chat_request_record.get('request_id') == hermes_payload_record['request_id'] for chat_request_record in session.get('chat_queue', []))
-                if existing is not None and not queued_request_exists:
-                    if existing.get('text') != hermes_payload_record['prompt'] or existing.get('model_profile') != hermes_payload_record['model_profile']:
-                        raise ValueError('같은 접수 식별자를 다른 메시지에 사용할 수 없습니다.')
-                    return {'session_id':hermes_payload_record['session_id'], 'request_id':hermes_payload_record['request_id'], 'queued':False, 'duplicate':True}
-                receipt = enqueue(store, **hermes_payload_record, require_resident=hermes_payload_record['model_profile'] not in OPENAI_MODELS)
-                queued_request_record = receipt['request']
-                if queued_request_record.get('state') == 'cancelled':
-                    raise ValueError('취소된 대화 요청입니다. 새 요청으로 접수하세요.')
-                if queued_request_record.get('state') == 'dispatched':
-                    return {'session_id':hermes_payload_record['session_id'], 'request_id':hermes_payload_record['request_id'], 'queued':False, 'duplicate':True}
-                if queued_request_record.get('require_resident') is True and queued_request_record.get('queue_order_ns') is not None:
-                    from workflow.common import gpu_job_queue
-                    from workflow.common.gpu_chat_admission import register_chat_queue_intent
-                    register_chat_queue_intent(gpu_job_queue.GPU_QUEUE_DIRECTORY, hermes_payload_record['session_id'], queued_request_record['request_id'], queued_request_record['queue_order_ns'])
-                self.chat_queue_wakeup.set()
-                return {'session_id':hermes_payload_record['session_id'], 'request_id':hermes_payload_record['request_id'], 'queued':True, **receipt}
-            if hermes_command_name == 'hermes-session-submit':
-                from workflow.domains.hermes_agent.session_store import HermesSessionStore
-                from workflow.domains.hermes_agent.chat_queue_store import enqueue
-                from workflow.domains.hermes_agent.context_checkpoint import build_context_messages
-                if 'model_profile' in hermes_payload_record:
-                    if hermes_payload_record['model_profile'] not in (COMPLEX_MODEL, *OPENAI_MODELS):
-                        raise ValueError('폐기된 대화 모델입니다. Qwen 3.8을 사용하세요.')
-                if {'session_id','request_id','prompt'} <= set(hermes_payload_record) and not set(hermes_payload_record) - {'session_id','request_id','prompt','model_profile'}:
-                    store = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
-                    session = store.read_session_record(hermes_payload_record['session_id'])
-                    duplicate = any(row.get('request_id') == hermes_payload_record['request_id'] for row in session.get('chat_queue', []))
-                    if duplicate:
-                        return {'session_id':hermes_payload_record['session_id'], 'queued':True, **enqueue(store, hermes_payload_record['session_id'], hermes_payload_record['request_id'], hermes_payload_record['prompt'], hermes_payload_record.get('model_profile'))}
-                    existing = next ( (row for row in session['messages'] if row.get('request_id') == hermes_payload_record['request_id']), None)
-                    if existing is not None:
-                        return self.submit_hermes_session_message_locked(hermes_payload_record)
-                    if hermes_payload_record.get('model_profile') in OPENAI_MODELS and hermes_payload_record['model_profile'] not in ACTIVE_OPENAI_MODELS:
-                        raise ValueError('이전 OpenAI 모델은 새 요청에 사용할 수 없습니다.')
-                    queued = any(row.get('state') in ('queued','dispatching') for row in session.get('chat_queue', []))
-                    if hermes_payload_record.get('model_profile') in OPENAI_MODELS:
-                        receipt = enqueue(store, hermes_payload_record['session_id'], hermes_payload_record['request_id'], hermes_payload_record['prompt'], hermes_payload_record['model_profile'], require_resident=False)
-                        self.chat_queue_wakeup.set()
-                        return {'session_id': hermes_payload_record['session_id'], 'queued': True, **receipt}
-                    # 상주 모델이 없거나 상태가 불명확해도 요청은 안전한 대기열에 보존한다.
-                    # 실제 모델 적재는 대기열 실행기가 별도로 상태와 GPU 예약을 검증한다.
-                    from workflow.domains.hermes_agent.resident_queue import find_session_resident
-                    try:
-                        resident_id = find_session_resident(hermes_payload_record['session_id'])
-                    except (OSError, ValueError):
-                        resident_id = None
-                    if resident_id is None:
-                        receipt = enqueue(store, hermes_payload_record['session_id'], hermes_payload_record['request_id'], hermes_payload_record['prompt'], hermes_payload_record.get('model_profile'), require_resident=True)
-                        row = receipt['request']
-                        if row.get('state') in ('queued', 'dispatching') and row.get('queue_order_ns') is not None:
-                            from workflow.common import gpu_job_queue
-                            from workflow.common.gpu_chat_admission import register_chat_queue_intent
-                            register_chat_queue_intent(gpu_job_queue.GPU_QUEUE_DIRECTORY, hermes_payload_record['session_id'], row['request_id'], row['queue_order_ns'])
-                        self.chat_queue_wakeup.set()
-                        return {'session_id':hermes_payload_record['session_id'], 'queued':True, **receipt}
-                    try:
-                        self.ensure_context_operation_finished(session)
-                        build_context_messages(session, self.read_context_job)
-                    except ValueError as error:
-                        if str(error) not in ('이전 작업이 종료된 후 다시 시도하세요.','대화 정리가 종료된 후 다시 시도하세요.','대화 정리의 접수 상태를 먼저 확인하세요.'):
-                            raise
-                        queued = True
-                    if queued:
-                        return {'session_id':hermes_payload_record['session_id'], 'queued':True, **enqueue(store, hermes_payload_record['session_id'], hermes_payload_record['request_id'], hermes_payload_record['prompt'], hermes_payload_record.get('model_profile'))}
-                return self.submit_hermes_session_message_locked(hermes_payload_record)
             if hermes_command_name == 'hermes-history':
                 if set(hermes_payload_record)-{'offset','limit','snapshot','query','status'}:
                     raise ValueError('이력 조회 필드 오류')
@@ -2229,15 +2072,6 @@ class HermesServiceManager:
             hermes_command_match = identify_management_command(hermes_http_handler.path, hermes_http_handler.command, getattr(hermes_http_handler, 'management_command_payload', {}))
             if not hermes_command_match or hermes_command_match[0] != 'hermes-agent':
                 raise ValueError('지원하지 않는 Hermes 요청입니다.')
-            # 이미 접수된 작업과 이력 조회는 유지하고 이전 클라이언트의 대화 쓰기를 차단한다.
-            if hermes_command_match[1] in (
-                'hermes-session-create', 'hermes-session-submit', 'hermes-session-queue-submit',
-                'hermes-session-restore', 'hermes-session-delete', 'hermes-session-archive',
-                'hermes-session-context-settings', 'hermes-session-context-compress',
-                'hermes-chat-image-submit', 'hermes-chat-queue-edit', 'hermes-live-instruction',
-            ) or (hermes_command_match[1] == 'hermes-chat-queue-update'
-                  and hermes_command_match[2].get('cancel') is not True):
-                raise ValueError('기존 SLIME 대화는 종료되었습니다. ws_slime Desktop 공유 대화를 사용하세요.')
             if hermes_command_match[1] == 'hermes-project-chat':
                 from workflow.domains.hermes_agent.project_chat import require_owner, execute_project_chat
                 require_owner(hermes_http_handler)

@@ -1,3 +1,4 @@
+from workflow.tests.hermes_session_fixtures import stored_session, pending_turn
 import json
 import os
 from pathlib import Path
@@ -23,7 +24,7 @@ class ChatAdmissionTests(unittest.TestCase):
             handoff_store_instance = GpuHandoffStore(temporary_root_path / 'handoffs')
             service_manager_instance = HermesServiceManager(temporary_root_path / 'jobs', session_root_directory)
             chat_session_identifier = 'a' * 32
-            service_manager_instance.execute_hermes_command('hermes-session-create', {'session_id':chat_session_identifier})
+            stored_session(service_manager_instance, {'session_id':chat_session_identifier})
             original_find_resident = resident_queue.find_session_resident
             original_inspect_resident = resident_queue.inspect_resident
             original_ensure_resident = resident_queue.ensure_session_resident
@@ -48,7 +49,7 @@ class ChatAdmissionTests(unittest.TestCase):
                  patch.object(resident_queue, 'inspect_resident', side_effect=inspect_test_resident), \
                  patch.object(resident_queue, 'ensure_session_resident', side_effect=ensure_test_resident), \
                  patch('workflow.domains.hermes_agent.service.validate_hermes_runtime_ready'):
-                service_manager_instance.execute_hermes_command('hermes-session-queue-submit', {'session_id':chat_session_identifier,'request_id':'request_123','prompt':'first','model_profile':'qwen3.8-27b'})
+                pending_turn(service_manager_instance, {'session_id':chat_session_identifier,'request_id':'request_123','prompt':'first','model_profile':'qwen3.8-27b'})
                 self.assertIsNone(service_manager_instance.dispatch_chat_queue(chat_session_identifier))
                 self.assertEqual(len(launched_job_directories), 1)
                 first_resident_directory = launched_job_directories[0]
@@ -56,7 +57,7 @@ class ChatAdmissionTests(unittest.TestCase):
                 self.assertTrue((first_resident_directory / 'cancel.request').is_file())
                 self.assertEqual(gpu_job_queue.execute_queued_generation(first_resident_directory), 0)
                 self.assertEqual(json.loads((first_resident_directory / 'status.json').read_text())['status'], 'cancelled')
-                service_manager_instance.execute_hermes_command('hermes-session-queue-submit', {'session_id':chat_session_identifier,'request_id':'request_456','prompt':'second','model_profile':'qwen3.8-27b'})
+                pending_turn(service_manager_instance, {'session_id':chat_session_identifier,'request_id':'request_456','prompt':'second','model_profile':'qwen3.8-27b'})
                 self.assertIsNone(service_manager_instance.dispatch_chat_queue(chat_session_identifier))
                 self.assertEqual(len(launched_job_directories), 2)
                 self.assertNotEqual(launched_job_directories[0], launched_job_directories[1])

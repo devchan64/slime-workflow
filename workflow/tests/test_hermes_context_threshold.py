@@ -1,3 +1,4 @@
+from workflow.tests.hermes_session_fixtures import stored_session, session_store
 import tempfile
 import unittest
 from pathlib import Path
@@ -36,6 +37,6 @@ class ContextThresholdTests(unittest.TestCase):
         from workflow.domains.hermes_agent.service import HermesServiceManager
         with tempfile.TemporaryDirectory() as tmp:
             manager=HermesServiceManager(Path(tmp)/'jobs',Path(tmp)/'sessions');session='a'*32
-            manager.execute_hermes_command('hermes-session-create',{'session_id':session})
-            self.assertEqual(manager.execute_hermes_command('hermes-session-context-settings',{'session_id':session,'threshold':32000})['threshold'],32000)
+            stored_session(manager, {'session_id':session})
+            self.assertEqual(session_store(manager).set_context_threshold(session,32000)['threshold'],32000)
             with self.assertRaises(ValueError):manager.execute_hermes_command('hermes-session-context-settings',{'session_id':session,'threshold':16000,'enabled':True})

@@ -1,3 +1,5 @@
+from workflow.tests.hermes_session_fixtures import stored_session, session_store, pending_turn
+from workflow.domains.hermes_agent.chat_queue_store import update
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -30,8 +32,8 @@ class QueueBeforeModelTests(unittest.TestCase):
             temporary_root_path = Path(temporary_directory_name)
             service_manager_instance = HermesServiceManager(temporary_root_path / 'jobs', temporary_root_path / 'sessions')
             chat_session_identifier = 'a' * 32
-            service_manager_instance.execute_hermes_command('hermes-session-create', {'session_id':chat_session_identifier})
-            service_manager_instance.execute_hermes_command('hermes-session-queue-submit', {'session_id':chat_session_identifier, 'request_id':'request_123', 'prompt':'first', 'model_profile':'qwen3.8-27b'})
+            stored_session(service_manager_instance, {'session_id':chat_session_identifier})
+            pending_turn(service_manager_instance, {'session_id':chat_session_identifier, 'request_id':'request_123', 'prompt':'first', 'model_profile':'qwen3.8-27b'})
             preflight_started_event = Event()
             preflight_release_event = Event()
             def wait_for_preflight(model_profile_value):
@@ -44,7 +46,7 @@ class QueueBeforeModelTests(unittest.TestCase):
                 dispatcher_thread_instance.start()
                 try:
                     self.assertTrue(preflight_started_event.wait(2))
-                    second_request_receipt = service_manager_instance.execute_hermes_command('hermes-session-queue-submit', {'session_id':chat_session_identifier, 'request_id':'request_456', 'prompt':'second', 'model_profile':'qwen3.8-27b'})
+                    second_request_receipt = pending_turn(service_manager_instance, {'session_id':chat_session_identifier, 'request_id':'request_456', 'prompt':'second', 'model_profile':'qwen3.8-27b'})
                     self.assertTrue(second_request_receipt['queued'])
                     cancelled_request_record = service_manager_instance.execute_hermes_command('hermes-chat-queue-update', {'session_id':chat_session_identifier, 'request_id':'request_123', 'revision':1, 'cancel':True})
                     self.assertEqual(cancelled_request_record['state'], 'cancelled')
@@ -61,8 +63,8 @@ class QueueBeforeModelTests(unittest.TestCase):
             temporary_root_path = Path(temporary_directory_name)
             service_manager_instance = HermesServiceManager(temporary_root_path / 'jobs', temporary_root_path / 'sessions')
             chat_session_identifier = 'a' * 32
-            service_manager_instance.execute_hermes_command('hermes-session-create', {'session_id':chat_session_identifier})
-            service_manager_instance.execute_hermes_command('hermes-session-queue-submit', {'session_id':chat_session_identifier, 'request_id':'request_123', 'prompt':'hello', 'model_profile':'qwen3.8-27b'})
+            stored_session(service_manager_instance, {'session_id':chat_session_identifier})
+            pending_turn(service_manager_instance, {'session_id':chat_session_identifier, 'request_id':'request_123', 'prompt':'hello', 'model_profile':'qwen3.8-27b'})
             preflight_started_event = Event()
             preflight_release_event = Event()
             dispatcher_finished_event = Event()
@@ -99,9 +101,9 @@ class QueueBeforeModelTests(unittest.TestCase):
             temporary_root_path = Path(temporary_directory_name)
             service_manager_instance = HermesServiceManager(temporary_root_path / 'jobs', temporary_root_path / 'sessions')
             chat_session_identifier = 'a' * 32
-            service_manager_instance.execute_hermes_command('hermes-session-create', {'session_id':chat_session_identifier})
+            stored_session(service_manager_instance, {'session_id':chat_session_identifier})
             for chat_request_identifier in ('request_123', 'request_456'):
-                service_manager_instance.execute_hermes_command('hermes-session-queue-submit', {'session_id':chat_session_identifier, 'request_id':chat_request_identifier, 'prompt':'hello', 'model_profile':'qwen3.8-27b'})
+                pending_turn(service_manager_instance, {'session_id':chat_session_identifier, 'request_id':chat_request_identifier, 'prompt':'hello', 'model_profile':'qwen3.8-27b'})
             intent_directory_path = gpu_job_queue.GPU_QUEUE_DIRECTORY / 'chat-intents'
             cancelled_intent_path = intent_directory_path / (derive_chat_resident_identifier(chat_session_identifier, 'request_123') + '.json')
             pending_intent_path = intent_directory_path / (derive_chat_resident_identifier(chat_session_identifier, 'request_456') + '.json')
@@ -120,16 +122,17 @@ class QueueBeforeModelTests(unittest.TestCase):
             temporary_root_path = Path(temporary_directory_name)
             service_manager_instance = HermesServiceManager(temporary_root_path / 'jobs', temporary_root_path / 'sessions')
             chat_session_identifier = 'a' * 32
-            service_manager_instance.execute_hermes_command('hermes-session-create', {'session_id':chat_session_identifier})
+            stored_session(service_manager_instance, {'session_id':chat_session_identifier})
             queued_request_payload = {'session_id':chat_session_identifier, 'request_id':'request_123', 'prompt':'hello', 'model_profile':'qwen3.8-27b'}
-            queued_request_receipt = service_manager_instance.execute_hermes_command('hermes-session-queue-submit', queued_request_payload)
+            queued_request_receipt = pending_turn(service_manager_instance, queued_request_payload)
             queue_intent_path = gpu_job_queue.GPU_QUEUE_DIRECTORY / 'chat-intents' / (derive_chat_resident_identifier(chat_session_identifier, 'request_123') + '.json')
             self.assertTrue(queue_intent_path.exists())
             updated_queue_record = service_manager_instance.execute_hermes_command('hermes-chat-queue-update', {'session_id':chat_session_identifier,'request_id':'request_123','revision':queued_request_receipt['request']['revision'],'cancel':True})
             self.assertEqual(updated_queue_record['state'], 'cancelled')
             self.assertFalse(queue_intent_path.exists())
-            with self.assertRaisesRegex(ValueError, '취소된'):
+            with self.assertRaises(ValueError):
                 service_manager_instance.execute_hermes_command('hermes-session-queue-submit', queued_request_payload)
+            self.assertFalse(queue_intent_path.exists())
 
     def test_last_cancelled_chat_stops_only_its_unstarted_resident(self):
         import json
@@ -140,9 +143,9 @@ class QueueBeforeModelTests(unittest.TestCase):
             resident_root_directory = temporary_root_path / '.local/hermes-agent/residents'
             service_manager_instance = HermesServiceManager(temporary_root_path / 'jobs', temporary_root_path / 'sessions')
             chat_session_identifier = 'a' * 32
-            service_manager_instance.execute_hermes_command('hermes-session-create', {'session_id':chat_session_identifier})
-            first_request_receipt = service_manager_instance.execute_hermes_command('hermes-session-queue-submit', {'session_id':chat_session_identifier, 'request_id':'request_123', 'prompt':'first', 'model_profile':'qwen3.8-27b'})
-            service_manager_instance.execute_hermes_command('hermes-session-queue-submit', {'session_id':chat_session_identifier, 'request_id':'request_456', 'prompt':'second', 'model_profile':'qwen3.8-27b'})
+            stored_session(service_manager_instance, {'session_id':chat_session_identifier})
+            first_request_receipt = pending_turn(service_manager_instance, {'session_id':chat_session_identifier, 'request_id':'request_123', 'prompt':'first', 'model_profile':'qwen3.8-27b'})
+            pending_turn(service_manager_instance, {'session_id':chat_session_identifier, 'request_id':'request_456', 'prompt':'second', 'model_profile':'qwen3.8-27b'})
             resident_request_identifier = derive_chat_resident_identifier(chat_session_identifier, 'request_123')
             resident_job_directory = resident_root_directory / resident_request_identifier
             resident_job_directory.mkdir(parents=True)
@@ -163,19 +166,19 @@ class QueueBeforeModelTests(unittest.TestCase):
             temporary_root_path = Path(temporary_directory_name)
             service_manager_instance = HermesServiceManager(temporary_root_path / 'jobs', temporary_root_path / 'sessions')
             chat_session_identifier = 'a' * 32
-            service_manager_instance.execute_hermes_command('hermes-session-create', {'session_id':chat_session_identifier})
+            stored_session(service_manager_instance, {'session_id':chat_session_identifier})
             queued_request_payload = {'session_id':chat_session_identifier, 'request_id':'request_123', 'prompt':'original', 'model_profile':'qwen3.8-27b'}
-            service_manager_instance.execute_hermes_command('hermes-session-queue-submit', queued_request_payload)
-            service_manager_instance.execute_hermes_command('hermes-chat-queue-update', {'session_id':chat_session_identifier, 'request_id':'request_123', 'revision':1, 'prompt':'edited'})
+            pending_turn(service_manager_instance, queued_request_payload)
+            update(session_store(service_manager_instance), **{'session_id':chat_session_identifier, 'request_id':'request_123', 'revision':1, 'prompt':'edited'})
             session_store_instance = HermesSessionStore(temporary_root_path / 'sessions')
             transition(session_store_instance, chat_session_identifier, 'request_123', 'queued', 'dispatching')
             session_store_instance.append_session_request(chat_session_identifier, 'request_123', 'edited', model_profile='qwen3.8-27b')
             transition(session_store_instance, chat_session_identifier, 'request_123', 'dispatching', 'dispatched', 'job_123')
-            duplicate_request_receipt = service_manager_instance.execute_hermes_command('hermes-session-queue-submit', queued_request_payload)
+            duplicate_request_receipt = pending_turn(service_manager_instance, queued_request_payload)
             self.assertTrue(duplicate_request_receipt['duplicate'])
             self.assertFalse(duplicate_request_receipt['queued'])
             with self.assertRaisesRegex(ValueError, '같은 접수 ID'):
-                service_manager_instance.execute_hermes_command('hermes-session-queue-submit', {**queued_request_payload, 'prompt':'different'})
+                pending_turn(service_manager_instance, {**queued_request_payload, 'prompt':'different'})
 
     def test_dispatch_recovers_interrupted_shared_intent_registration(self):
         from workflow.common import gpu_job_queue
@@ -185,11 +188,11 @@ class QueueBeforeModelTests(unittest.TestCase):
             temporary_root_path = Path(temporary_directory_name)
             service_manager_instance = HermesServiceManager(temporary_root_path / 'jobs', temporary_root_path / 'sessions')
             chat_session_identifier = 'a' * 32
-            service_manager_instance.execute_hermes_command('hermes-session-create', {'session_id':chat_session_identifier})
+            stored_session(service_manager_instance, {'session_id':chat_session_identifier})
             queued_request_payload = {'session_id':chat_session_identifier, 'request_id':'request_123', 'prompt':'hello', 'model_profile':'qwen3.8-27b'}
             with patch('workflow.common.gpu_chat_admission.register_chat_queue_intent', side_effect=OSError('interrupted')):
                 with self.assertRaises(OSError):
-                    service_manager_instance.execute_hermes_command('hermes-session-queue-submit', queued_request_payload)
+                    pending_turn(service_manager_instance, queued_request_payload)
             session_store_instance = HermesSessionStore(temporary_root_path / 'sessions')
             self.assertEqual(session_store_instance.read_session_record(chat_session_identifier)['chat_queue'][0]['state'], 'queued')
             with patch('workflow.domains.hermes_agent.resident_queue.ensure_session_resident', return_value={'state':'accepted','id':'resident_123'}), \
@@ -205,11 +208,11 @@ class QueueBeforeModelTests(unittest.TestCase):
             temporary_root_path = Path(temporary_directory_name)
             service_manager_instance = HermesServiceManager(temporary_root_path / 'jobs', temporary_root_path / 'sessions')
             chat_session_identifier = 'a' * 32
-            service_manager_instance.execute_hermes_command('hermes-session-create', {'session_id':chat_session_identifier})
+            stored_session(service_manager_instance, {'session_id':chat_session_identifier})
             queued_request_payload = {'session_id':chat_session_identifier, 'request_id':'request_123', 'prompt':'hello', 'model_profile':'qwen3.8-27b'}
             with patch('workflow.common.gpu_chat_admission.register_chat_queue_intent', side_effect=OSError('interrupted')):
                 with self.assertRaises(OSError):
-                    service_manager_instance.execute_hermes_command('hermes-session-queue-submit', queued_request_payload)
+                    pending_turn(service_manager_instance, queued_request_payload)
             with patch('workflow.domains.hermes_agent.service.validate_hermes_runtime_ready', side_effect=ValueError('model unavailable')):
                 with self.assertRaisesRegex(ValueError, 'model unavailable'):
                     service_manager_instance.dispatch_chat_queue(chat_session_identifier)
@@ -249,16 +252,16 @@ class QueueBeforeModelTests(unittest.TestCase):
             enqueue(session_store_instance, chat_session_identifier, 'request_123', 'legacy request')
             service_manager_instance = HermesServiceManager(temporary_root_path / 'jobs', temporary_root_path / 'sessions')
             queued_request_payload = {'session_id':chat_session_identifier, 'request_id':'request_123', 'prompt':'legacy request', 'model_profile':'qwen3.8-27b'}
-            duplicate_request_receipt = service_manager_instance.execute_hermes_command('hermes-session-queue-submit', queued_request_payload)
+            duplicate_request_receipt = pending_turn(service_manager_instance, queued_request_payload)
             self.assertTrue(duplicate_request_receipt['duplicate'])
             self.assertEqual(duplicate_request_receipt['request']['model_profile'], 'qwen3.8-27b')
             self.assertNotIn('model_profile', session_store_instance.read_session_record(chat_session_identifier)['chat_queue'][0])
             self.assertTrue(enqueue(session_store_instance, chat_session_identifier, 'request_123', 'legacy request')['duplicate'])
             with self.assertRaises(ValueError):
-                service_manager_instance.execute_hermes_command('hermes-session-queue-submit', {**queued_request_payload, 'prompt':'different'})
+                pending_turn(service_manager_instance, {**queued_request_payload, 'prompt':'different'})
             session_store_instance.append_session_request(chat_session_identifier, 'request_123', 'legacy request')
             with self.assertRaises(ValueError):
-                service_manager_instance.execute_hermes_command('hermes-session-queue-submit', queued_request_payload)
+                pending_turn(service_manager_instance, queued_request_payload)
 
     def test_new_receipt_wakes_dispatcher_without_poll_delay(self):
         from threading import Event
@@ -266,12 +269,12 @@ class QueueBeforeModelTests(unittest.TestCase):
             root = Path(directory)
             manager = HermesServiceManager(root / 'jobs', root / 'sessions')
             session = 'a' * 32
-            manager.execute_hermes_command('hermes-session-create', {'session_id':session})
+            stored_session(manager, {'session_id':session})
             called = Event()
             with patch.object(manager, 'dispatch_chat_queue', side_effect=lambda *args, **kwargs:called.set()):
                 stop = manager.start_chat_queue_dispatcher()
                 try:
-                    manager.execute_hermes_command('hermes-session-queue-submit', {'session_id':session,'request_id':'request_123','prompt':'hello','model_profile':'qwen3.8-27b'})
+                    pending_turn(manager, {'session_id':session,'request_id':'request_123','prompt':'hello','model_profile':'qwen3.8-27b'})
                     self.assertTrue(called.wait(2))
                 finally:
                     stop.set()
@@ -284,8 +287,8 @@ class QueueBeforeModelTests(unittest.TestCase):
             service_manager_instance = HermesServiceManager(temporary_root_path / 'jobs', temporary_root_path / 'sessions')
             first_session_identifier, second_session_identifier = 'a' * 32, 'b' * 32
             for chat_session_identifier in (first_session_identifier, second_session_identifier):
-                service_manager_instance.execute_hermes_command('hermes-session-create', {'session_id':chat_session_identifier})
-                service_manager_instance.execute_hermes_command('hermes-session-queue-submit', {'session_id':chat_session_identifier, 'request_id':'request_123', 'prompt':'hello', 'model_profile':'qwen3.8-27b'})
+                stored_session(service_manager_instance, {'session_id':chat_session_identifier})
+                pending_turn(service_manager_instance, {'session_id':chat_session_identifier, 'request_id':'request_123', 'prompt':'hello', 'model_profile':'qwen3.8-27b'})
             first_session_started = Event()
             first_session_release = Event()
             second_session_started = Event()
@@ -312,8 +315,8 @@ class QueueBeforeModelTests(unittest.TestCase):
             service_manager_instance = HermesServiceManager(temporary_root_path / 'jobs', temporary_root_path / 'sessions')
             session_identifiers_list = [character_value * 32 for character_value in ('a', 'b', 'c')]
             for chat_session_identifier in session_identifiers_list:
-                service_manager_instance.execute_hermes_command('hermes-session-create', {'session_id':chat_session_identifier})
-                service_manager_instance.execute_hermes_command('hermes-session-queue-submit', {'session_id':chat_session_identifier, 'request_id':'request_123', 'prompt':'hello', 'model_profile':'qwen3.8-27b'})
+                stored_session(service_manager_instance, {'session_id':chat_session_identifier})
+                pending_turn(service_manager_instance, {'session_id':chat_session_identifier, 'request_id':'request_123', 'prompt':'hello', 'model_profile':'qwen3.8-27b'})
             dispatch_started_events = {chat_session_identifier:Event() for chat_session_identifier in session_identifiers_list}
             dispatch_release_events = {chat_session_identifier:Event() for chat_session_identifier in session_identifiers_list}
             dispatch_count_records = {chat_session_identifier:0 for chat_session_identifier in session_identifiers_list}
@@ -345,9 +348,9 @@ class QueueBeforeModelTests(unittest.TestCase):
             root = Path(directory)
             manager = HermesServiceManager(root / 'jobs', root / 'sessions')
             session = 'a' * 32
-            manager.execute_hermes_command('hermes-session-create', {'session_id':session})
+            stored_session(manager, {'session_id':session})
             payload = {'session_id':session, 'request_id':'request_123', 'prompt':'hello', 'model_profile':'qwen3.8-27b'}
-            manager.execute_hermes_command('hermes-session-queue-submit', payload)
+            pending_turn(manager, payload)
             self.assertTrue(manager.chat_queue_wakeup.is_set())
             with patch('workflow.domains.hermes_agent.resident_queue.ensure_session_resident', return_value={'state':'accepted','id':'resident_123'}) as resident, \
                  patch('workflow.domains.hermes_agent.resident_queue.inspect_resident', return_value={'state':'ready'}), \
@@ -484,11 +487,11 @@ class QueueBeforeModelTests(unittest.TestCase):
             root = Path(directory)
             manager = HermesServiceManager(root / 'jobs', root / 'sessions')
             session = 'a' * 32
-            manager.execute_hermes_command('hermes-session-create', {'session_id':session})
+            stored_session(manager, {'session_id':session})
             payload = {'session_id':session, 'request_id':'request_123', 'prompt':'hello', 'model_profile':'qwen3.8-27b'}
             with patch('workflow.domains.hermes_agent.resident_queue.ensure_session_resident', side_effect=ValueError('GPU 양도 진행 중')) as resident:
-                first = manager.execute_hermes_command('hermes-session-queue-submit', payload)
-                second = manager.execute_hermes_command('hermes-session-queue-submit', payload)
+                first = pending_turn(manager, payload)
+                second = pending_turn(manager, payload)
                 self.assertTrue(first['queued'])
                 self.assertTrue(second['duplicate'])
                 self.assertEqual(first['request']['queue_order_ns'], second['request']['queue_order_ns'])
