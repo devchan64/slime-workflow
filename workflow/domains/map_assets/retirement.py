@@ -1,4 +1,4 @@
-"""빌보드 폐기 계획·확인 실행. 원본은 보관하고 실패 시 변경을 복원한다."""
+"""빌보드 폐기 계획·확인 실행. 확인 후 원본을 삭제하고 실패 시 변경을 복원한다."""
 from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog, list_billboard_catalog_paths, write_billboard_catalog, prepare_billboard_catalog_files
 import hashlib
 import json
@@ -20,8 +20,6 @@ def prepare_billboard_retirement(current_request_payload, current_asset_root=Non
     if current_asset_record.get('metadata_references'):raise ValueError('프레임 메타데이터가 있는 에셋은 별도 폐기 검수가 필요합니다.')
     current_image_path=current_asset_root/current_asset_record['source_file']['path']
     if current_image_path.parent!=current_asset_root/'assets/billboards' or current_image_path.is_symlink():raise ValueError('빌보드 원본 경로 오류')
-    current_retired_path=current_asset_root/'assets/retired/billboards'/current_image_path.name
-    if current_retired_path.exists():raise ValueError('폐기 보관 경로가 이미 존재합니다.')
     current_source_bytes=dict(current_source_bytes)
     current_source_bytes[current_image_path]=current_image_path.read_bytes()
     current_updated_documents={}
@@ -41,8 +39,7 @@ def prepare_billboard_retirement(current_request_payload, current_asset_root=Non
     current_registry_document=load_unique_yaml_document(current_source_paths[1])
     current_registry_record=next(current_record for current_record in current_registry_document['assets'] if current_record['path']==str(current_image_path.relative_to(current_asset_root)))
     if hashlib.sha256(current_source_bytes[current_image_path]).hexdigest()!=current_registry_record['sha256']:raise ValueError('원본 이미지 해시 불일치')
-    current_registry_record.setdefault('source',{}).update(lifecycle_status='retired',retirement_reason='관리 UI에서 사용자 확인 후 폐기',original_path=current_registry_record['path'])
-    current_registry_record['path']=str(current_retired_path.relative_to(current_asset_root))
+    current_registry_document['assets'].remove(current_registry_record)
     current_catalog_document['billboards']=[current_record for current_record in current_catalog_document['billboards'] if current_record['texture_key']!=current_texture_name]
     current_catalog_document['families'].pop(current_texture_name,None)
     current_catalog_pending=prepare_billboard_catalog_files(current_asset_root,current_catalog_document)
@@ -68,8 +65,8 @@ def prepare_billboard_retirement(current_request_payload, current_asset_root=Non
     current_pending_files.update(current_catalog_pending)
     current_pending_files[current_source_paths[1]]=current_registry_text.encode()
     current_pending_files[current_source_paths[3]]=current_backend_text.encode()
-    current_plan_token=hashlib.sha256(json.dumps(current_request_payload,sort_keys=True).encode()+b''.join(hashlib.sha256(current_content).digest() for current_content in current_source_bytes.values())).hexdigest()
-    return current_asset_root,current_source_bytes,current_pending_files,current_image_path,current_retired_path,{'texture':current_texture_name,'maps':current_map_impacts,'token':current_plan_token,'original_preserved':True}
+    current_plan_token=hashlib.sha256(b"delete-billboard-v1:"+json.dumps(current_request_payload,sort_keys=True).encode()+b''.join(hashlib.sha256(current_content).digest() for current_content in current_source_bytes.values())).hexdigest()
+    return current_asset_root,current_source_bytes,current_pending_files,current_image_path,{'texture':current_texture_name,'maps':current_map_impacts,'token':current_plan_token,'original_preserved':False}
 
 
 def preview_billboard_retirement(current_request_payload,current_asset_root=None):
@@ -86,19 +83,17 @@ def execute_billboard_retirement(current_request_payload,current_asset_root=None
     if not isinstance(current_request_payload['token'],str) or len(current_request_payload['token'])!=64 or any(current_character not in '0123456789abcdef' for current_character in current_request_payload['token']):raise ValueError('폐기 확인 토큰 오류')
     current_preview_path=EDITOR_STORAGE_DIRECTORY/(current_request_payload['token']+'-retire.json')
     if not current_preview_path.is_file() or json.loads(current_preview_path.read_text())!=current_validation_payload:raise ValueError('폐기 내용을 먼저 확인하세요.')
-    current_asset_root,current_source_bytes,current_pending_files,current_image_path,current_retired_path,current_plan_result=prepare_billboard_retirement(current_validation_payload,current_asset_root)
+    current_asset_root,current_source_bytes,current_pending_files,current_image_path,current_plan_result=prepare_billboard_retirement(current_validation_payload,current_asset_root)
     if current_plan_result['token']!=current_request_payload['token']:raise ValueError('확인 후 원본이 변경되었습니다. 다시 확인하세요.')
     for current_file_path,current_file_bytes in current_source_bytes.items():
         if current_file_path.read_bytes()!=current_file_bytes:raise ValueError('폐기 직전에 원본이 변경되었습니다.')
     try:
-        current_retired_path.parent.mkdir(parents=True,exist_ok=True)
-        current_image_path.rename(current_retired_path)
+        current_image_path.unlink()
         for current_file_path,current_file_bytes in current_pending_files.items():current_file_path.write_bytes(current_file_bytes)
         current_catalog_path=current_asset_root/'assets/billboards/catalog.yaml'
         write_billboard_catalog(current_asset_root,build_catalog_reference(current_asset_root))
         build_catalog_reference(current_asset_root)
         return {**current_plan_result,'retired':True}
     except Exception:
-        if current_retired_path.exists():current_retired_path.rename(current_image_path)
         for current_file_path,current_file_bytes in current_source_bytes.items():current_file_path.write_bytes(current_file_bytes)
         raise

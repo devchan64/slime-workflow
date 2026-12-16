@@ -46,7 +46,11 @@ class BillboardRetirementTests(unittest.TestCase):
         with patch.object(retirement,'build_catalog_reference',return_value={'families':{},'billboards':[]}):
             retirement.execute_billboard_retirement({**self.current_request_payload,'token':current_preview_result['token']},self.current_asset_root)
         self.assertFalse(self.current_image_path.exists())
-        self.assertEqual((self.current_asset_root/'assets/retired/billboards/sample.png').read_bytes(),b'preserved-image')
+        self.assertFalse(current_preview_result['original_preserved'])
+        self.assertFalse((self.current_asset_root/'assets/retired').exists())
+        registry=yaml.safe_load((self.current_asset_root/'asset-registry.yaml').read_text())
+        self.assertEqual({record['path'] for record in registry['assets']},
+                         {'assets/maps/sprite-display-properties.yaml','assets/maps/field_tiles/sample.yaml'})
         self.assertEqual(yaml.safe_load((self.current_asset_root/'assets/maps/field_tiles/sample.yaml').read_text())['data']['objects'],[])
 
     def test_failed_sync_restores_originals(self):
