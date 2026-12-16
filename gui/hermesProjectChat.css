@@ -1,8 +1,7 @@
 .project-chat {background:var(--canvas);color:var(--ink)}
 .project-chat aside {background:var(--surface)}
 .project-chat .project-switch {display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
-.project-chat a,.hermes-chat .project-link {color:var(--accent);font-size:.88rem}
-.hermes-chat .project-link {display:block;padding:.6rem 0;margin-bottom:.5rem}
+.project-chat .project-switch span {color:var(--accent);font-size:.88rem}
 .project-chat .project-new {margin-top:1rem;width:100%;border-color:var(--accent);color:var(--accent)}
 .project-chat .session button,.project-chat h1 {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .project-chat .session button[aria-current] {background:var(--canvas);color:var(--accent-light)}

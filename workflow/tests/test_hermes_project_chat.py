@@ -59,3 +59,28 @@ class ProjectChatTests(unittest.IsolatedAsyncioTestCase):
             for invalid in (rows.replace('1000 0 43','1001 0 43'),rows.replace('1000 0 42','1001 0 42'), ''):
                 with patch('builtins.open',mock_open(read_data=invalid)),self.assertRaises(ValueError):
                     require_owner(h)
+
+
+class DesktopOnlyGatewayTests(unittest.TestCase):
+    def test_retired_clients_cannot_write_but_history_and_cancellation_remain(self):
+        from workflow.common.management_gateway import resolve_management_command
+        from workflow.domains.hermes_agent import service
+        from unittest.mock import Mock
+        manager = Mock()
+        with patch.object(service, 'validate_management_http_request'), patch.object(service, 'send_management_json_response') as send:
+            def request(command, payload):
+                method, path = resolve_management_command('hermes-agent', command, payload)
+                handler = SimpleNamespace(path=path, command=method, management_command_payload=payload)
+                service.HermesServiceManager.handle_hermes_request(manager, handler)
+                return send.call_args.args[1:]
+
+            for name in ('session-create', 'session-submit', 'session-queue-submit', 'session-restore',
+                         'session-delete', 'chat-queue-update', 'chat-image-submit', 'live-instruction'):
+                with self.subTest(name=name):
+                    status, result = request('hermes-' + name, {})
+                    self.assertEqual(status, 400)
+                    self.assertIn('Desktop', result['error'])
+            manager.execute_hermes_command.assert_not_called()
+            for command, payload in [('hermes-session-archived', {}), ('hermes-chat-queue-update', {'cancel': True})]:
+                self.assertEqual(request(command, payload)[0], 200)
+                manager.execute_hermes_command.assert_called_with(command, payload)

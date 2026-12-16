@@ -2229,6 +2229,15 @@ class HermesServiceManager:
             hermes_command_match = identify_management_command(hermes_http_handler.path, hermes_http_handler.command, getattr(hermes_http_handler, 'management_command_payload', {}))
             if not hermes_command_match or hermes_command_match[0] != 'hermes-agent':
                 raise ValueError('지원하지 않는 Hermes 요청입니다.')
+            # 이미 접수된 작업과 이력 조회는 유지하고 이전 클라이언트의 대화 쓰기를 차단한다.
+            if hermes_command_match[1] in (
+                'hermes-session-create', 'hermes-session-submit', 'hermes-session-queue-submit',
+                'hermes-session-restore', 'hermes-session-delete', 'hermes-session-archive',
+                'hermes-session-context-settings', 'hermes-session-context-compress',
+                'hermes-chat-image-submit', 'hermes-chat-queue-edit', 'hermes-live-instruction',
+            ) or (hermes_command_match[1] == 'hermes-chat-queue-update'
+                  and hermes_command_match[2].get('cancel') is not True):
+                raise ValueError('기존 SLIME 대화는 종료되었습니다. ws_slime Desktop 공유 대화를 사용하세요.')
             if hermes_command_match[1] == 'hermes-project-chat':
                 from workflow.domains.hermes_agent.project_chat import require_owner, execute_project_chat
                 require_owner(hermes_http_handler)

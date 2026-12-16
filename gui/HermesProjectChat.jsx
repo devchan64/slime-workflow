@@ -11,7 +11,16 @@ export default function HermesProjectChat() {
   const [sid,setSid]=useState(selected);
   const [view,setView]=useState(null);
   const [revision,refresh]=useState(0);
-  const [drafts,setDrafts]=useState({});
+  const [drafts,setDrafts]=useState(()=>({"":sessionStorage.getItem("ws_slime-command-draft") || ""}));
+  useEffect(()=>{
+    sessionStorage.removeItem("ws_slime-command-draft");
+    const url=new URL(location.href);
+    if(url.searchParams.has("session") || url.searchParams.get("project")==="slime"){
+      url.searchParams.delete("session");
+      url.searchParams.set("project","ws_slime");
+      history.replaceState(null,"",url);
+    }
+  },[]);
   const [sending,setSending]=useState(false);
   const [error,setError]=useState("");
   const [sendError,setSendError]=useState("");
@@ -81,7 +90,7 @@ export default function HermesProjectChat() {
   }
   return <main className="project-chat">
     <aside aria-label="공식 프로젝트 대화">
-      <div className="project-switch"><strong>ws_slime</strong><a href="?project=slime">기존 SLIME 대화</a></div>
+      <div className="project-switch"><strong>ws_slime</strong><span>Desktop 공유 대화</span></div>
       <button className="project-new" disabled={sending} onClick={()=>select("")}>+ 새 대화</button>
       {sessions.map(item=><div className="session" key={item.id}>
         <button disabled={sending} aria-current={item.id===sid?"page":undefined} onClick={()=>select(item.id)}>{item.title}</button>

@@ -1138,7 +1138,7 @@ MiniMax가 참조하는 Hugging Face 캐시는 프로젝트의 `.cache/huggingfa
 
 ## Hermes Desktop과 ws_slime 공유 대화
 
-> [운영 결정](hermes-official-install-transition.md)에 따라 8770 웹 GUI에서 기존 SLIME 대화와 `ws_slime` 공유 대화를 모두 계속 제공한다.
+> [운영 결정](hermes-official-install-transition.md)에 따라 8770 웹 GUI에서 Hermes Desktop의 `ws_slime` 공유 대화만 운영한다. 기존 SLIME 대화의 생성과 이어쓰기는 종료했다.
 
 [8770 공유 대화](http://127.0.0.1:8770/management/frame/hermes-agent/?project=ws_slime)는 공식 프로젝트의 텍스트 대화를 사용한다. [연결과 원복 방법](hermes-official-install-transition.md#ws_slime-공유-대화)을 참조한다.
 

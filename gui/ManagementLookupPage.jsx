@@ -14,13 +14,12 @@ export const lookupPages = [
 export default function ManagementLookupPage({page}) {
   const params = new URLSearchParams(location.search);
   const [search,setSearch] = useState(()=>params.get("search") || "");
-  const session = params.get("session") || "";
   const conversation = new URL("/management/frame/hermes-agent/",location.origin);
-  if(session) conversation.searchParams.set("session",session);
+  conversation.searchParams.set("project","ws_slime");
   usePageTitle(page.label,false);
 
   function chooseCommand(label,command) {
-    const key = "hermes-draft-"+session;
+    const key = "ws_slime-command-draft";
     const draft = sessionStorage.getItem(key);
     sessionStorage.setItem(key,[draft,"사용할 도구: "+label+" ("+command+")\n"].filter(Boolean).join("\n"));
     location.assign(conversation.href);

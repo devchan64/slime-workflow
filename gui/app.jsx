@@ -1025,7 +1025,6 @@ function App() {
   return <main className={"hermes-chat"+(folded?" sessions-folded":"")+(panelOpen?" fun-panel-open":"")} style={{"--sessions-width":sidebarActual+"px","--panel-width":panelActual+"px"}}>
     <aside id="hermes-session-list" hidden={folded} aria-label="대화 세션">
       <div className="session-sidebar-heading"><h2>{archived?"보관된 대화":"대화 세션"}</h2><button type="button" disabled={busy} onClick={()=>{select("");setArchived(false);resetSessionList();if(window.innerWidth<=700)closeMobileSessions();}}>+ 새 대화</button><button type="button" className="session-sidebar-close" onClick={closeMobileSessions}>닫기</button></div>
-      <a className="project-link" href="?project=ws_slime">ws_slime · Desktop 공유 대화</a>
       <div className="session-sidebar-tabs" role="group" aria-label="대화 목록 선택"><button type="button" disabled={busy} aria-pressed={!archived} onClick={()=>{if(archived){resetSessionList();setArchived(false);}}}>대화 목록</button><button type="button" disabled={busy} aria-pressed={archived} onClick={()=>{if(!archived){resetSessionList();setArchived(true);}}}>보관함</button></div>
       <form className="session-search" onSubmit={e=>{e.preventDefault();setListRequest({offset:0,query:sessionQuery.trim()});}}>
         <label htmlFor="hermes-session-search">대화 검색</label>
@@ -1209,7 +1208,6 @@ const pages = {
   "/management/frame/prompt-translation": TranslationPage,
   "/management/assistant/translation": TranslationPage,
 };
-const Page = pages[location.pathname.replace(/\/$/, "")] || App;
-const projectChat=Page===App && query().get("project")==="ws_slime";
-const lookup = Page===App && lookupPages.find(page=>page.id===(query().get("page") || (query().get("panel")==="capabilities" ? "capabilities" : "")));
-createRoot(document.getElementById("root")).render(projectChat ? <HermesProjectChat/> : lookup ? <ManagementLookupPage page={lookup}/> : <Page/>);
+const Page = pages[location.pathname.replace(/\/$/, "")] || HermesProjectChat;
+const lookup = Page===HermesProjectChat && lookupPages.find(page=>page.id===(query().get("page") || (query().get("panel")==="capabilities" ? "capabilities" : "")));
+createRoot(document.getElementById("root")).render(lookup ? <ManagementLookupPage page={lookup}/> : <Page/>);
