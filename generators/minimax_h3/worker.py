@@ -11,7 +11,7 @@ BASE=resolve_minimax_snapshot(ROOT / '.model')
 from generators.minimax_h3.loading_memory import record_loading_memory
 from generators.minimax_h3.assets import ASSETS, FILES, current_files
 from generators.minimax_h3.contracts import MOTION_LORAS, selected_motion_lora
-from generators.minimax_h3.numeric_diagnostics import check_transformer_output
+from generators.minimax_h3.numeric_diagnostics import check_transformer_output, check_boundary_tensor
 
 def mux_preview_audio(attempt_root, frame_count, frame_rate):
     import imageio_ffmpeg
@@ -119,15 +119,30 @@ def execute(job,attempt,request,metrics):
    print(f"{request['frames']}프레임 실험: Diffusers 최소 길이 검사를 이 작업에서 완화합니다.",flush=True)
  metrics.update_generation_stage('inference')
  step=[0]
+ from diffusers.modular_pipelines.minimax_h3 import encoders as h3_encoders
+ original_encode=h3_encoders.encode_vae_condition
+ encoded_count=[0]
+ labels=(["first", "last"] if mode=='first_last' else [mode])
+ def checked_encode(*args,**kwargs):
+  index=encoded_count[0]
+  latent=original_encode(*args,**kwargs)
+  label=labels[index] if index<len(labels) else f'additional-{index+1}'
+  check_boundary_tensor(torch,attempt,f'keyframe.{label}.vae_encoded',latent)
+  encoded_count[0]+=1
+  return latent
+ h3_encoders.encode_vae_condition=checked_encode
+ def check_input(_module,args,kwargs):
+  check_boundary_tensor(torch,attempt,f'transformer.forward.input.video.evaluation-{step[0]+1}',kwargs.get('hidden_states'))
  def check_output(_module,args,kwargs,output):
   check_transformer_output(torch,attempt,step[0]+1,args,kwargs,output)
   step[0]+=1;metrics.record_generation_step(step[0])
+ pre_hook=model.register_forward_pre_hook(check_input,with_kwargs=True)
  hook=model.register_forward_hook(check_output,with_kwargs=True)
  try:
   with torch.no_grad():
    result=pipe(prompt=request['prompt'],image=image,last_image=last_image,width=request['width'],height=request['height'],num_frames=request['frames'],num_inference_steps=request['steps']+(0 if request.get('step_convention')=='diffusers' else 1),generator=torch.Generator(device='cpu').manual_seed(request['seed']),output_type='np',output=['videos','audio','sampling_rate'])
  finally:
-  hook.remove()
+  hook.remove();pre_hook.remove();h3_encoders.encode_vae_condition=original_encode
  videos=result['videos'];frames=np.asarray(videos[0])
  if not np.isfinite(frames).all():raise ValueError('영상에 비유한 값이 있습니다.')
  frames=(np.clip(frames,0,1)*255).round().astype(np.uint8)

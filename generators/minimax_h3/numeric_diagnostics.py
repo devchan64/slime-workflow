@@ -2,6 +2,25 @@
 from workflow.common.generation_records import write_record_atomically
 
 
+def check_boundary_tensor(torch, attempt, boundary, tensor):
+    """검사 시점의 텐서 통계를 별도 기록하고 비유한 값은 즉시 중단한다."""
+    if not torch.is_tensor(tensor):
+        raise ValueError(f'{boundary}: 검사할 텐서가 없습니다.')
+    nan_count = int(torch.isnan(tensor).sum().item())
+    inf_count = int(torch.isinf(tensor).sum().item())
+    record = {'boundary': boundary, 'shape': list(tensor.shape), 'stride': list(tensor.stride()),
+              'dtype': str(tensor.dtype), 'device': str(tensor.device), 'numel': tensor.numel(),
+              'nan_count': nan_count, 'inf_count': inf_count, 'finite': nan_count == 0 and inf_count == 0}
+    path = attempt/'numeric-boundaries.json'
+    import json
+    records = json.loads(path.read_text()) if path.exists() else []
+    records.append(record)
+    write_record_atomically(path, records)
+    print(f'수치 경계 검사 {boundary}: nan={nan_count}, inf={inf_count}', flush=True)
+    if nan_count or inf_count:
+        raise ValueError(f'{boundary}: 비유한 값 nan={nan_count}, inf={inf_count}')
+
+
 def _tensors(value, torch, path):
     if torch.is_tensor(value):
         yield path, value

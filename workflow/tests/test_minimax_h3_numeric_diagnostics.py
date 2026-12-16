@@ -10,11 +10,22 @@ try:
 except ModuleNotFoundError:
     torch = None
 
-from generators.minimax_h3.numeric_diagnostics import check_transformer_output
+from generators.minimax_h3.numeric_diagnostics import check_transformer_output, check_boundary_tensor
 
 
 @unittest.skipIf(torch is None, 'PyTorch가 설치된 생성기 환경에서 실행')
 class MiniMaxNumericDiagnosticsTests(unittest.TestCase):
+    def test_boundary_records_in_order_and_stops_at_first_nonfinite(self):
+        with TemporaryDirectory() as directory:
+            root=Path(directory)
+            check_boundary_tensor(torch,root,'keyframe.first.vae_encoded',torch.ones(2))
+            with self.assertRaisesRegex(ValueError,'keyframe.last.vae_encoded'):
+                check_boundary_tensor(torch,root,'keyframe.last.vae_encoded',torch.tensor([float('nan')]))
+            rows=json.loads((root/'numeric-boundaries.json').read_text())
+            self.assertEqual([r['boundary'] for r in rows],['keyframe.first.vae_encoded','keyframe.last.vae_encoded'])
+            self.assertTrue(rows[0]['finite'])
+            self.assertEqual(rows[1]['nan_count'],1)
+
     def test_finite_output_does_not_write_diagnostics(self):
         with TemporaryDirectory() as directory:
             root=Path(directory)
