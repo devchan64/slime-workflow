@@ -106,7 +106,7 @@ def execute(job,attempt,request,metrics):
   source_size=(int(capture.get(cv2.CAP_PROP_FRAME_WIDTH)),int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT)))
  finally:
   capture.release()
- if min(source_size) in (480,512) or source_size == (1024,1024):
+ if min(source_size) in (480,512) or source_size in ((768,768),(1024,1024)):
   from diffusers.modular_pipelines.minimax_h3.before_encoder import MiniMaxH3Ref2VASetupStep
   normalize_original=MiniMaxH3Ref2VASetupStep._normalize_video_condition
   def normalize_small_reference(frames,fps,num_frames,canvas_multiple,canvas_short_edge,canvas_max_pixels,target_fps):

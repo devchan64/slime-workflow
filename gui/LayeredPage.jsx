@@ -9,6 +9,7 @@ import GeneratorUsage from "./GeneratorUsage.jsx";
 import ModelReadiness from "./ModelReadiness.jsx";
 import ReferenceImageInput from "./ReferenceImageInput.jsx";
 import SeedInput from "./SeedInput.jsx";
+import {randomSeed} from "./randomSeed.mjs";
 import ActionButton from "./ActionButton.jsx";
 import ReviewPrompt from "./ReviewPrompt.jsx";
 import PromptWordCount from "./PromptWordCount.jsx";
@@ -189,7 +190,7 @@ export default function LayeredPage({embedded=false}){
 }
 
 function LayerInput({inputBox}){
-  const [file,setFile]=useState(null),[prompt,setPrompt]=useState(""),[layers,setLayers]=useState(5),[seed,setSeed]=useState("42");
+  const [file,setFile]=useState(null),[prompt,setPrompt]=useState(""),[layers,setLayers]=useState(5),[seed,setSeed]=useState(()=>{try{return String(randomSeed(2147483647));}catch{return "";}});
   const [engine,setEngine]=useState("diffusers"),[model,setModel]=useState(null);
   const [historyTag,setHistoryTag]=useState("");
   const [pending,setPending]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
