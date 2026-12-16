@@ -94,10 +94,10 @@ generation_source:
     description: 원본 512×768 프레임을 크롭·축소 없이 전체 영상에서 추출
     note: 반복 프레임 제거 없음
 gameBodyHeight: 80
-sha256: e5b3f81b9fcf36228d219c5092d93b3af1ae00ddee80b0645c00a97010279e7f
+sha256: 9640362ec691cd0fcf96e8bf6d7d8ba0cbeb97e90b4e9db79df7685ef439b0a3
 width: 2048
 height: 5376
 bodyReference:
   frameId: frame.0
-  headY: 14
+  headY: 21
 anchor_status: 임시 공통 앵커 (256, 718) · 스프라이트 편집기에서 발 접지 검수 필요

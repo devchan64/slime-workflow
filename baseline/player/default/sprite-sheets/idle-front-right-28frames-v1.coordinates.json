@@ -7,7 +7,7 @@
     "height": 5376
   },
   "sourceSha256": "e5b3f81b9fcf36228d219c5092d93b3af1ae00ddee80b0645c00a97010279e7f",
-  "sha256": "e5b3f81b9fcf36228d219c5092d93b3af1ae00ddee80b0645c00a97010279e7f",
+  "sha256": "9640362ec691cd0fcf96e8bf6d7d8ba0cbeb97e90b4e9db79df7685ef439b0a3",
   "frames": [
     {
       "frameId": "frame.0",
@@ -18,16 +18,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 0,
         "y": 0,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -39,16 +39,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 512,
         "y": 0,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -60,16 +60,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 1024,
         "y": 0,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -81,16 +81,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 1536,
         "y": 0,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -102,16 +102,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 0,
         "y": 768,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -123,16 +123,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 512,
         "y": 768,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -144,16 +144,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 1024,
         "y": 768,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -165,16 +165,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 1536,
         "y": 768,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -186,16 +186,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 0,
         "y": 1536,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -207,16 +207,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 512,
         "y": 1536,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -228,16 +228,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 1024,
         "y": 1536,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -249,16 +249,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 1536,
         "y": 1536,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -270,16 +270,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 0,
         "y": 2304,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -291,16 +291,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 512,
         "y": 2304,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -312,16 +312,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 1024,
         "y": 2304,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -333,16 +333,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 1536,
         "y": 2304,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -354,16 +354,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 0,
         "y": 3072,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -375,16 +375,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 512,
         "y": 3072,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -396,16 +396,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 1024,
         "y": 3072,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -417,16 +417,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 1536,
         "y": 3072,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -438,16 +438,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 0,
         "y": 3840,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -459,16 +459,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 512,
         "y": 3840,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -480,16 +480,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 1024,
         "y": 3840,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -501,16 +501,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 1536,
         "y": 3840,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -522,16 +522,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 0,
         "y": 4608,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -543,16 +543,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 512,
         "y": 4608,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -564,16 +564,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 1024,
         "y": 4608,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     },
     {
@@ -585,16 +585,16 @@
         "height": 768
       },
       "anchor": {
-        "x": 256,
-        "y": 718
+        "x": 257,
+        "y": 705
       },
       "source": {
         "x": 1536,
         "y": 4608,
         "width": 512,
         "height": 768,
-        "anchorX": 256,
-        "anchorY": 718
+        "anchorX": 257,
+        "anchorY": 705
       }
     }
   ]
