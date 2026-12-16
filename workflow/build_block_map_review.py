@@ -51,6 +51,7 @@ def load_current_texture_records(validate_complete_inventory=True):
     from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog
     current_billboard_catalog=load_billboard_catalog(asset_repository_path)
     current_billboard_categories={}
+    billboard_keys = {}
     for current_billboard_record in current_billboard_catalog['billboards']:
         current_billboard_identifier=current_billboard_record['asset_ref']['management_id']
         current_family_record=current_billboard_catalog['families'][current_billboard_record['family']]
@@ -58,6 +59,7 @@ def load_current_texture_records(validate_complete_inventory=True):
         if current_review_category not in {'vegetation','herbaceous','large-trees','rocks-minerals','props'}:
             raise ValueError('알 수 없는 빌보드 검수 분류: '+str(current_review_category))
         current_billboard_categories[current_billboard_identifier]=current_review_category
+        billboard_keys[current_billboard_identifier, current_billboard_record['asset_ref']['version']] = current_billboard_record['texture_key']
     # 지형지물은 타일 정규화 없이 승인된 투명 원본을 사용한다.
     for current_asset_path, current_asset_record in registered_tile_records.items():
         if current_asset_record.get('source', {}).get('lifecycle_status') == 'retired':
@@ -65,8 +67,14 @@ def load_current_texture_records(validate_complete_inventory=True):
         if (not current_asset_record.get('managementId', '').startswith('image.scenery.')
                 and current_asset_record.get('managementId') not in current_billboard_categories):
             continue
+        current_billboard_id = current_asset_record['managementId']
+        if (current_billboard_id in current_billboard_categories
+                and (current_billboard_id, current_asset_record['version']) not in billboard_keys):
+            continue
         current_sprite_path, current_sprite_provenance = resolve_registered_sprite(current_asset_path, (asset_repository_path, registered_tile_records))
-        current_texture_identifier = Path(current_asset_path).stem
+        # Immutable versions use the file digest as their basename.
+        current_texture_identifier = billboard_keys.get(
+            (current_asset_record['managementId'], current_asset_record['version']), Path(current_asset_path).stem)
         if current_texture_identifier in exported_texture_records:
             raise ValueError('지형지물 텍스처 ID 중복: '+current_texture_identifier)
         with Image.open(current_sprite_path) as current_sprite_image:
