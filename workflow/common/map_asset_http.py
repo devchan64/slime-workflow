@@ -4,9 +4,10 @@ import mimetypes
 import os
 import re
 from urllib.parse import unquote
-from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_tile, resolve_registered_asset
+from workflow.common.map_tile_assets import registry_read_scope, load_registered_tiles, resolve_registered_tile, resolve_registered_asset
 
 
+@registry_read_scope()
 def read_map_asset_response(request_path_value):
     current_request_path = unquote(request_path_value)
     if current_request_path.startswith('/management/map-assets/sprite-thumbnails/'):

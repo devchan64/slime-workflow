@@ -31,8 +31,10 @@ class MusicRegressionResult(unittest.TextTestResult):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.executed = []
+        self.timings = []
 
     def startTest(self,current_test_case):
+        self.started = time.monotonic()
         super().startTest(current_test_case)
         self.executed.append(current_test_case.id())
         current_test_method=getattr(current_test_case,current_test_case._testMethodName)
@@ -46,6 +48,7 @@ class MusicRegressionResult(unittest.TextTestResult):
     def stopTest(self,current_test_case):
         signal.alarm(0)
         super().stopTest(current_test_case)
+        self.timings.append((current_test_case.id(), round(time.monotonic() - self.started, 6)))
 
     def raise_test_timeout(self,current_signal_number,current_stack_frame):
         raise TimeoutError(f'회귀 테스트 {self.current_timeout_seconds}초 제한 초과')
@@ -70,14 +73,25 @@ def execute_regression_worker(current_test_modules, current_report_area, current
             print(f'{datetime.now().isoformat()}/{current_report_area}/start',flush=True)
             current_test_suite = suite if suite is not None else unittest.defaultTestLoader.loadTestsFromNames(current_test_modules)
             current_test_result = unittest.TextTestRunner(stream=current_log_handle,verbosity=2,resultclass=MusicRegressionResult).run(current_test_suite)
+            (current_result_root/'timing.json').write_text(json.dumps(current_test_result.timings))
             (current_result_root/'executed.json').write_text(json.dumps(current_test_result.executed))
             current_exit_code = 0 if current_test_result.wasSuccessful() else 1
             current_summary_record = {'passed':current_test_result.testsRun-len(current_test_result.failures)-len(current_test_result.errors)-len(current_test_result.skipped),
                 'failed':len(current_test_result.failures),'errors':len(current_test_result.errors),'skipped':len(current_test_result.skipped)}
             current_xml_root = ElementTree.Element('testsuite',tests=str(current_test_result.testsRun),failures=str(len(current_test_result.failures)),errors=str(len(current_test_result.errors)),skipped=str(len(current_test_result.skipped)))
+            elements = {}
+            for identifier, seconds in current_test_result.timings:
+                owner, _, method = identifier.rpartition('.')
+                elements[identifier] = ElementTree.SubElement(
+                    current_xml_root, 'testcase', classname=owner, name=method, time=str(seconds))
+            for case, reason in current_test_result.skipped:
+                if case.id() in elements:
+                    ElementTree.SubElement(elements[case.id()], 'skipped', message=reason)
             for current_error_kind,current_error_records in [('failure',current_test_result.failures),('error',current_test_result.errors)]:
                 for current_test_case,current_error_text in current_error_records:
-                    current_case_element = ElementTree.SubElement(current_xml_root,'testcase',name=current_test_case.id())
+                    current_case_element = elements.get(current_test_case.id())
+                    if current_case_element is None:  # setUpClass failures and subtests
+                        current_case_element = ElementTree.SubElement(current_xml_root, 'testcase', name=current_test_case.id())
                     ElementTree.SubElement(current_case_element,current_error_kind).text = current_error_text
             ElementTree.ElementTree(current_xml_root).write(current_result_root/'junit.xml',encoding='unicode')
             if current_exit_code:

@@ -30,19 +30,27 @@ MODELING_ROLE_RULES = (
 )
 
 
+class UniqueKeyLoader(yaml.CSafeLoader):
+    def construct_unique_mapping(self, node, deep=False):
+        values = {}
+        for key_node, value_node in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            if key in values:
+                raise ValueError(f'중복 YAML 키: {self.source_path}: {key}')
+            values[key] = self.construct_object(value_node, deep=deep)
+        return values
+
+
+UniqueKeyLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, UniqueKeyLoader.construct_unique_mapping)
+
+
 def load_unique_yaml_document(current_source_path):
-    class UniqueKeyLoader(yaml.CSafeLoader):
-        pass
-    def construct_unique_mapping(current_yaml_loader, current_yaml_node, current_deep_flag=False):
-        current_result_mapping = {}
-        for current_key_node, current_value_node in current_yaml_node.value:
-            current_key_value = current_yaml_loader.construct_object(current_key_node, deep=current_deep_flag)
-            if current_key_value in current_result_mapping:
-                raise ValueError(f'중복 YAML 키: {current_source_path}: {current_key_value}')
-            current_result_mapping[current_key_value] = current_yaml_loader.construct_object(current_value_node, deep=current_deep_flag)
-        return current_result_mapping
-    UniqueKeyLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, construct_unique_mapping)
-    return yaml.load(current_source_path.read_text(), Loader=UniqueKeyLoader)
+    loader = UniqueKeyLoader(current_source_path.read_text())
+    loader.source_path = current_source_path
+    try:
+        return loader.get_single_data()
+    finally:
+        loader.dispose()
 
 
 def list_billboard_catalog_paths(current_asset_root):

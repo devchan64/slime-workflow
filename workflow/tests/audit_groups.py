@@ -2,6 +2,9 @@
 from pathlib import Path
 from collections import Counter
 import json
+import os
+from contextlib import ExitStack
+from workflow.tests.audit_timing import stage, write_rankings
 import subprocess
 import sys
 import unittest
@@ -35,11 +38,23 @@ def flatten(suite):
             yield item
 
 
+# Whole modules keep class fixtures local. Only isolated suites run beside base.
+SHARDS = {
+    'maps': ('workflow.tests.test_map_asset_sources',),
+    'render': ('workflow.tests.test_map_render_profiles', 'workflow.tests.test_map_source_alignment_review'),
+    'mcp': ('workflow.tests.test_hermes_mcp_transport_registry',),
+    'story': ('generators.writer_agent.tests.test_scene_membership',),
+}
+
+
 def group_for(name):
     if name in HOST or name.rsplit('.', 2)[0] in HOST_MODULES:
         return 'host-hermes'
     for group, (_, case) in CASES.items():
         if name.startswith(case + '.'):
+            return group
+    for group, modules in SHARDS.items():
+        if name.rsplit('.', 2)[0] in modules:
             return group
     return 'base'
 
@@ -51,18 +66,39 @@ def validate_inventory(inventory):
         raise ValueError(f'등록 검사 중복 {duplicates}, 호스트 검사 누락 {sorted(missing)}')
 
 
+def run_shard(root, group):
+    from workflow.tests.run_music_regression import execute_regression_worker
+    (root / group).mkdir()
+    with stage(root, group):
+        return execute_regression_worker(SHARDS[group], group, root / group)
+
+
 def run_base(root):
     from workflow.tests.run_management_audit import MANAGEMENT_AUDIT_MODULES
     from workflow.tests.run_music_regression import execute_regression_worker
-    subprocess.run(['npm', 'run', 'build'], cwd='gui', check=True)
-    suite = unittest.defaultTestLoader.loadTestsFromNames(MANAGEMENT_AUDIT_MODULES)
-    cases = list(flatten(suite))
-    inventory = [case.id() for case in cases]
-    (root / 'inventory.json').write_text(json.dumps(inventory, indent=2))
-    validate_inventory(inventory)
-    base = unittest.TestSuite(case for case in cases if group_for(case.id()) == 'base')
-    (root / 'base').mkdir()
-    return execute_regression_worker((), 'base', root / 'base', suite=base)
+    with stage(root, 'gui'):
+        subprocess.run(['npm', 'run', 'build'], cwd='gui', check=True)
+    with stage(root, 'collection'):
+        suite = unittest.defaultTestLoader.loadTestsFromNames(MANAGEMENT_AUDIT_MODULES)
+        cases = list(flatten(suite))
+        inventory = [case.id() for case in cases]
+        (root / 'inventory.json').write_text(json.dumps(inventory, indent=2))
+        validate_inventory(inventory)
+        base = unittest.TestSuite(case for case in cases if group_for(case.id()) == 'base')
+        (root / 'base').mkdir()
+
+    commands = [[sys.executable, '-m', 'workflow.tests.audit_groups', str(root), group] for group in SHARDS]
+    # SIGALRM and fork-based tests need a single-threaded main interpreter.
+    parallel = os.environ.get('SLIME_AUDIT_SERIAL') != '1'
+    with ExitStack() as stack:
+        workers = [stack.enter_context(subprocess.Popen(cmd)) for cmd in commands] if parallel else []
+        with stage(root, 'base'):
+            code = execute_regression_worker((), 'base', root / 'base', suite=base)
+        if parallel:
+            codes = [worker.wait() for worker in workers]
+        else:
+            codes = [subprocess.run(cmd).returncode for cmd in commands]
+    return code or int(any(codes))
 
 
 def run_host(root):
@@ -79,7 +115,9 @@ def combine(root, exit_code):
     diagnostics = []
     junit = ET.Element('testsuites')
     with (root / 'execution.log').open('w') as log:
-        for group in ('base', 'host-hermes', *CASES):
+        for group in ('base', *SHARDS, 'host-hermes', *CASES):
+            if group in SHARDS and not any(group_for(name) == group for name in inventory):
+                continue
             path = root / group
             summary = json.loads((path / 'summary.json').read_text())
             expected = {name for name in inventory if group_for(name) == group}
@@ -101,6 +139,7 @@ def combine(root, exit_code):
             with (path / 'execution.log').open() as source:
                 for line in source:
                     log.write(line)
+    write_rankings(root, groups)
     ET.ElementTree(junit).write(root / 'junit.xml', encoding='utf-8')
     if total['failed'] or total['errors'] or total['skipped']:
         exit_code = exit_code or 1
@@ -111,4 +150,5 @@ def combine(root, exit_code):
 
 
 if __name__ == '__main__':
-    sys.exit(run_host(Path(sys.argv[1])))
+    root = Path(sys.argv[1])
+    sys.exit(run_shard(root, sys.argv[2]) if len(sys.argv) == 3 else run_host(root))

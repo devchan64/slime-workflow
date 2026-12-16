@@ -74,12 +74,26 @@ import asyncio,os,sys
 from mcp import ClientSession,StdioServerParameters
 from mcp.client.stdio import stdio_client
 async def inspect_queue_failure():
-    current_parameters=StdioServerParameters(command=sys.executable,args=['workflow/domains/hermes_agent/mcp_server.py'],cwd=os.getcwd(),env=dict(os.environ))
-    async with stdio_client(current_parameters) as (current_reader,current_writer):
-        async with ClientSession(current_reader,current_writer) as current_session:
-            await current_session.initialize()
-            current_result=await current_session.call_tool('read_hermes_gpu_queue_status',{})
-            if not current_result.is_error or '대기열을 확인할 수 없습니다' not in str(current_result.content):raise RuntimeError(str(current_result))
+    import json
+    params = StdioServerParameters(command=sys.executable, args=['workflow/domains/hermes_agent/mcp_server.py'],
+                                   cwd=os.getcwd(), env=dict(os.environ))
+    async with stdio_client(params) as (reader, writer):
+        async with ClientSession(reader, writer) as session:
+            await session.initialize()
+            for expected in ('대기열을 확인할 수 없습니다', None, 'GPU 상태와 프로세스 목록이 일치하지 않습니다'):
+                result = await session.call_tool('read_hermes_gpu_queue_status', {})
+                if expected is None:
+                    if result.is_error or 'mock-job' not in str(result.content):
+                        raise RuntimeError(str(result))
+                elif not result.is_error or expected not in str(result.content):
+                    raise RuntimeError(str(result))
+            result = await session.call_tool('read_hermes_management_status', {})
+            if result.is_error:
+                raise RuntimeError('관리 상태 조회 오류')
+            value = result.structured_content or json.loads(result.content[0].text)
+            if (value['gpu']['status'] != 'unavailable' or value['memory_capacity']['status'] != 'unavailable'
+                    or value['queue']['jobs'][0]['id'] != 'mock-job'):
+                raise RuntimeError('관측 결과 불일치')
 asyncio.run(inspect_queue_failure())
 """
         with tempfile.TemporaryDirectory() as current_root_name:
@@ -87,44 +101,43 @@ asyncio.run(inspect_queue_failure())
             current_gateway_value=ManagementCommandGateway({'hermes-agent':current_manager_value.handle_hermes_request})
             current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
             current_server_value.emit_gateway_trace=lambda *current_values:None
-            current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
+            current_thread_value=threading.Thread(target=current_server_value.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_thread_value.start()
             current_environment_values=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL='http://127.0.0.1:'+str(current_server_value.server_port),PYTHONPATH=str(current_repository_root))
             try:
-                with patch('workflow.common.gpu_job_queue.list_waiting_gpu_jobs',side_effect=ValueError('unavailable')) as current_queue_mock,patch('workflow.common.gpu_status.read_gpu_status',side_effect=AssertionError('GPU 조회 금지')) as current_gpu_mock:
-                    current_process_value=subprocess.run([str(current_runtime_python),'-c',current_client_script],cwd=current_repository_root,env=current_environment_values,capture_output=True,text=True,timeout=30)
-                    current_test_case.assertEqual(current_process_value.returncode,0,current_process_value.stderr[-4000:])
-                    current_queue_mock.assert_called_once_with(include_source_identity=True,observation_limits=True)
-                    current_gpu_mock.assert_not_called()
-                current_success_script=current_client_script.replace("if not current_result.is_error or '대기열을 확인할 수 없습니다' not in str(current_result.content):raise RuntimeError(str(current_result))", "if current_result.is_error or 'mock-job' not in str(current_result.content):raise RuntimeError(str(current_result))")
-                with patch('workflow.common.gpu_job_queue.list_waiting_gpu_jobs',return_value={'jobs':[{'id':'mock-job','service':'image','ticket_revision':'private'}]}) as current_queue_mock,patch('workflow.common.gpu_status.read_gpu_status',return_value={'status':'idle','processes':[]}) as current_gpu_mock:
-                    current_process_value=subprocess.run([str(current_runtime_python),'-c',current_success_script],cwd=current_repository_root,env=current_environment_values,capture_output=True,text=True,timeout=30)
-                    current_test_case.assertEqual(current_process_value.returncode,0,current_process_value.stderr[-4000:])
-                    current_queue_mock.assert_called_once_with(include_source_identity=True,observation_limits=True)
-                    current_gpu_mock.assert_called_once_with()
-                current_invalid_gpu_script=current_client_script.replace('대기열을 확인할 수 없습니다','GPU 상태와 프로세스 목록이 일치하지 않습니다')
-                with patch('workflow.common.gpu_job_queue.list_waiting_gpu_jobs',return_value={'jobs':[]}),patch('workflow.common.gpu_status.read_gpu_status',return_value={'status':'idle','processes':[{'pid':1}]}):
-                    current_process_value=subprocess.run([str(current_runtime_python),'-c',current_invalid_gpu_script],cwd=current_repository_root,env=current_environment_values,capture_output=True,text=True,timeout=30)
-                    current_test_case.assertEqual(current_process_value.returncode,0,current_process_value.stderr[-4000:])
-                current_management_script=r'''
-import asyncio,os,sys,json
-from mcp import ClientSession,StdioServerParameters
-from mcp.client.stdio import stdio_client
-async def inspect_management_status():
-    current_parameters=StdioServerParameters(command=sys.executable,args=['workflow/domains/hermes_agent/mcp_server.py'],cwd=os.getcwd(),env=dict(os.environ))
-    async with stdio_client(current_parameters) as (current_reader,current_writer):
-        async with ClientSession(current_reader,current_writer) as current_session:
-            await current_session.initialize()
-            current_result=await current_session.call_tool('read_hermes_management_status',{})
-            if current_result.is_error:raise RuntimeError('관리 상태 조회 오류')
-            current_value=current_result.structured_content or json.loads(current_result.content[0].text)
-            if current_value['gpu']['status']!='unavailable' or current_value['memory_capacity']['status']!='unavailable' or current_value['queue']['jobs'][0]['id']!='mock-job':raise RuntimeError('관측 결과 불일치')
-asyncio.run(inspect_management_status())
-'''
+                from unittest.mock import call
                 from workflow.domains.hermes_agent import management_observer
-                with patch('workflow.common.gpu_status.read_gpu_status',return_value={'status':'idle','processes':[{'pid':1}]}),patch('workflow.common.gpu_job_queue.list_waiting_gpu_jobs',return_value={'jobs':[{'id':'mock-job','service':'image'}]}),patch.object(management_observer,'inspect_hermes_model_status',return_value={}),patch.object(management_observer,'read_hermes_generator_snapshot',return_value={}),patch.object(management_observer,'read_hermes_gpu_reservation_snapshot',return_value={}),patch.object(management_observer,'read_hermes_recent_job_snapshot',return_value={}):
-                    current_process_value=subprocess.run([str(current_runtime_python),'-c',current_management_script],cwd=current_repository_root,env=current_environment_values,capture_output=True,text=True,timeout=30)
-                    current_test_case.assertEqual(current_process_value.returncode,0,current_process_value.stderr[-4000:])
+
+                queue_results = [
+                    ValueError('unavailable'),
+                    {'jobs': [{'id': 'mock-job', 'service': 'image', 'ticket_revision': 'private'}]},
+                    {'jobs': []},
+                    {'jobs': [{'id': 'mock-job', 'service': 'image'}]},
+                ]
+                with (
+                    patch('workflow.common.gpu_job_queue.list_waiting_gpu_jobs', side_effect=queue_results) as queue,
+                    patch('workflow.common.gpu_status.read_gpu_status') as gpu,
+                    patch.object(management_observer, 'inspect_hermes_model_status', return_value={}),
+                    patch.object(management_observer, 'read_hermes_generator_snapshot', return_value={}),
+                    patch.object(management_observer, 'read_hermes_gpu_reservation_snapshot', return_value={}),
+                    patch.object(management_observer, 'read_hermes_recent_job_snapshot', return_value={}),
+                ):
+                    observed = []
+
+                    def gpu_status():
+                        observed.append(queue.call_count)
+                        return {'status': 'idle', 'processes': [] if queue.call_count == 2 else [{'pid': 1}]}
+
+                    gpu.side_effect = gpu_status
+                    result = subprocess.run([str(current_runtime_python), '-c', current_client_script],
+                                            cwd=current_repository_root, env=current_environment_values,
+                                            capture_output=True, text=True, timeout=30)
+                    current_test_case.assertEqual(result.returncode, 0, result.stderr[-4000:])
+                    expected = call(include_source_identity=True, observation_limits=True)
+                    current_test_case.assertEqual(queue.call_args_list[:3], [expected] * 3)
+                    current_test_case.assertEqual(queue.call_count, 4)
+                    current_test_case.assertEqual(observed[:2], [2, 3])
+                    current_test_case.assertEqual(gpu.call_args_list[0], call())
             finally:
                 current_server_value.shutdown()
                 current_server_value.server_close()
@@ -176,7 +189,7 @@ asyncio.run(inspect_writer_queue())
             current_config_path.write_text(yaml.safe_dump({'schema_version':1,'document_root':str(current_root_path/'docs'),'state_root':str(current_state_root),'write_roots':['ideas'],'excluded_roots':[],'protected_paths':[],'catalog_path':None}))
             current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(lambda current_handler_value:False))
             current_server_value.emit_gateway_trace=lambda *current_values:None
-            current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
+            current_thread_value=threading.Thread(target=current_server_value.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_thread_value.start()
             current_environment_values=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL='http://127.0.0.1:'+str(current_server_value.server_port),PYTHONPATH=str(current_repository_root),PRIVATE_JOB_ROOT=str(current_job_root))
             try:
@@ -214,7 +227,7 @@ asyncio.run(inspect_writer_queue())
             def log_message(self,*current_message_arguments):
                 pass
         current_server_value=ThreadingHTTPServer(('127.0.0.1',0),QueuePayloadHandler)
-        current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
+        current_thread_value=threading.Thread(target=current_server_value.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
         current_thread_value.start()
         current_client_script=r"""
 import asyncio,json,os,sys
@@ -263,7 +276,7 @@ asyncio.run(inspect_queue_payloads())
             def log_message(self,*current_message_arguments):
                 pass
         current_server_value=ThreadingHTTPServer(('127.0.0.1',0),FeatureHealthHandler)
-        current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
+        current_thread_value=threading.Thread(target=current_server_value.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
         current_thread_value.start()
         current_client_script=r"""
 import asyncio,json,os,sys
@@ -311,7 +324,7 @@ asyncio.run(inspect_features())
             def log_message(self,*current_message_arguments):
                 pass
         current_server_value=ThreadingHTTPServer(('127.0.0.1',0),OutdatedGatewayHandler)
-        current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
+        current_thread_value=threading.Thread(target=current_server_value.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
         current_thread_value.start()
         current_client_script=r"""
 import asyncio,os,sys
@@ -368,7 +381,7 @@ asyncio.run(inspect_map_receipt_transport())
             current_gateway_value=ManagementCommandGateway({'hermes-agent':current_manager_value.handle_hermes_request})
             current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
             current_server_value.emit_gateway_trace=lambda *current_values:None
-            current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
+            current_thread_value=threading.Thread(target=current_server_value.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_thread_value.start()
             current_environment_values=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL='http://127.0.0.1:'+str(current_server_value.server_port),PYTHONPATH=str(current_repository_root))
             try:
@@ -421,7 +434,7 @@ asyncio.run(verify_capture_proposal())
             current_gateway_value=ManagementCommandGateway({'hermes-agent':current_manager_value.handle_hermes_request})
             current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
             current_server_value.emit_gateway_trace=lambda *current_values:None
-            current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
+            current_thread_value=threading.Thread(target=current_server_value.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_thread_value.start()
             current_environment_values=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL='http://127.0.0.1:'+str(current_server_value.server_port),PYTHONPATH=str(current_repository_root))
             try:
@@ -474,7 +487,7 @@ asyncio.run(inspect_model_prepare_block())
             current_gateway_value = ManagementCommandGateway({'hermes-agent':current_hermes_manager.handle_hermes_request})
             current_server_value = ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
             current_server_value.emit_gateway_trace = lambda *current_values: None
-            current_thread_value = threading.Thread(target=current_server_value.serve_forever,daemon=True)
+            current_thread_value = threading.Thread(target=current_server_value.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_thread_value.start()
             current_gateway_url = 'http://127.0.0.1:' + str(current_server_value.server_port)
             current_environment_values = dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL=current_gateway_url,PYTHONPATH=str(current_repository_root))
@@ -543,7 +556,7 @@ asyncio.run(inspect_kimodo_resume_transport())
             current_gateway_value=ManagementCommandGateway({'hermes-agent':current_hermes_manager.handle_hermes_request,'kimodo':current_kimodo_manager.handle_image_request})
             current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
             current_server_value.emit_gateway_trace=lambda *current_values:None
-            current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
+            current_thread_value=threading.Thread(target=current_server_value.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_thread_value.start()
             current_gateway_url='http://127.0.0.1:'+str(current_server_value.server_port)
             current_environment_values=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL=current_gateway_url,PYTHONPATH=str(current_repository_root))
@@ -597,7 +610,7 @@ asyncio.run(inspect_writer_search_transport())
             current_gateway_value=ManagementCommandGateway({'hermes-agent':current_manager_value.handle_hermes_request})
             current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
             current_server_value.emit_gateway_trace=lambda *current_values:None
-            current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
+            current_thread_value=threading.Thread(target=current_server_value.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_thread_value.start()
             current_environment_values=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL='http://127.0.0.1:'+str(current_server_value.server_port),PYTHONPATH=str(current_repository_root))
             try:
@@ -660,7 +673,7 @@ asyncio.run(inspect_receipt_queue_transport())
             current_gateway=ManagementCommandGateway({'hermes-agent':current_manager.handle_hermes_request})
             current_server=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway.handle))
             current_server.emit_gateway_trace=lambda *current_values:None
-            current_thread=threading.Thread(target=current_server.serve_forever,daemon=True)
+            current_thread=threading.Thread(target=current_server.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_thread.start()
             current_environment=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL='http://127.0.0.1:'+str(current_server.server_port),PYTHONPATH=str(current_repository_root),TEST_TEMP_ROOT=str(current_root_path))
             try:
@@ -711,7 +724,7 @@ asyncio.run(inspect_download_mcp_transport())
             current_gateway_value=ManagementCommandGateway({'hermes-agent':current_manager_value.handle_hermes_request})
             current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
             current_server_value.emit_gateway_trace=lambda *current_values:None
-            current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
+            current_thread_value=threading.Thread(target=current_server_value.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_thread_value.start()
             current_environment_values=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL='http://127.0.0.1:'+str(current_server_value.server_port),PYTHONPATH=str(current_repository_root))
             current_original_observer=model_download_records.observe_model_download_records
@@ -782,7 +795,7 @@ asyncio.run(inspect_audio_resume_transport())
             current_gateway_value=ManagementCommandGateway({'hermes-agent':current_hermes_manager.handle_hermes_request,'music-heartmula':current_music_manager.handle_music_request})
             current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
             current_server_value.emit_gateway_trace=lambda *current_values:None
-            current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
+            current_thread_value=threading.Thread(target=current_server_value.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_thread_value.start()
             current_gateway_address='http://127.0.0.1:'+str(current_server_value.server_port)
             current_environment_values=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL=current_gateway_address,PYTHONPATH=str(current_repository_root))
@@ -840,7 +853,7 @@ asyncio.run(inspect_sprite_save_transport())
             current_gateway_value=ManagementCommandGateway({'hermes-agent':current_manager_value.handle_hermes_request})
             current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
             current_server_value.emit_gateway_trace=lambda *current_values:None
-            current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
+            current_thread_value=threading.Thread(target=current_server_value.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_thread_value.start()
             current_draft_value={'path':'assets/characters/default/animations/example/sheet.png','snapshot':'a'*64,'columns':1,'anchors':[{'frame_id':'idle.0','x':1,'y':1}]}
             current_store_value=HermesDelegationStore(current_root_path/'receipts')
@@ -889,7 +902,7 @@ asyncio.run(inspect_sprite_pending_transport())
             current_gateway_value=ManagementCommandGateway({'hermes-agent':current_manager_value.handle_hermes_request})
             current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
             current_server_value.emit_gateway_trace=lambda *current_values:None
-            current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
+            current_thread_value=threading.Thread(target=current_server_value.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_thread_value.start()
             current_environment_values=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL='http://127.0.0.1:'+str(current_server_value.server_port),PYTHONPATH=str(current_repository_root))
             try:
@@ -934,7 +947,7 @@ asyncio.run(inspect_translation_mcp_transport())
             current_gateway_value=ManagementCommandGateway({'hermes-agent':current_manager_value.handle_hermes_request})
             current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
             current_server_value.emit_gateway_trace=lambda *current_values:None
-            current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
+            current_thread_value=threading.Thread(target=current_server_value.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_thread_value.start()
             current_candidate_record={'path':'world/tree.md','heading':'나무','text':'테스트 문서 근거','matched_terms':['나무']}
             current_environment_values=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL='http://127.0.0.1:'+str(current_server_value.server_port),PYTHONPATH=str(current_repository_root))
@@ -997,7 +1010,7 @@ asyncio.run(inspect_map_pending_transport())
             current_gateway=management_gateway.ManagementCommandGateway({'hermes-agent':current_manager.handle_hermes_request})
             current_server=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway.handle))
             current_server.emit_gateway_trace=lambda *current_values:None
-            current_thread=threading.Thread(target=current_server.serve_forever,daemon=True)
+            current_thread=threading.Thread(target=current_server.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_thread.start()
             current_gateway_origin='http://127.0.0.1:'+str(current_server.server_port)
             current_environment=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL=current_gateway_origin,PYTHONPATH=str(current_repository_root))
@@ -1061,7 +1074,7 @@ asyncio.run(inspect_field_alignment_transport())
             current_gateway=ManagementCommandGateway({'hermes-agent':current_manager.handle_hermes_request})
             current_server=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway.handle))
             current_server.emit_gateway_trace=lambda *current_values:None
-            current_thread=threading.Thread(target=current_server.serve_forever,daemon=True)
+            current_thread=threading.Thread(target=current_server.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_thread.start()
             current_gateway_origin='http://127.0.0.1:'+str(current_server.server_port)
             current_environment=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL=current_gateway_origin,PYTHONPATH=str(current_repository_root))
@@ -1105,7 +1118,7 @@ asyncio.run(inspect_field_alignment_transport())
             current_gateway_value=ManagementCommandGateway({'hermes-agent':current_manager_value.handle_hermes_request})
             current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
             current_server_value.emit_gateway_trace=lambda *current_values:None
-            current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
+            current_thread_value=threading.Thread(target=current_server_value.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_thread_value.start()
             current_database_record={'map':'example','generation':5,'revision':2,'document':{'data':{'cityId':'example','version':1}}}
             def respond_to_city_editor(current_command_name,current_payload_record):
@@ -1173,7 +1186,7 @@ asyncio.run(inspect_writer_material_transport())
             current_gateway=ManagementCommandGateway({'hermes-agent':current_manager.handle_hermes_request})
             current_server=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway.handle))
             current_server.emit_gateway_trace=lambda *current_values:None
-            current_server_thread=threading.Thread(target=current_server.serve_forever,daemon=True)
+            current_server_thread=threading.Thread(target=current_server.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_server_thread.start()
             current_environment=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL='http://127.0.0.1:'+str(current_server.server_port),PYTHONPATH=str(current_repository_root))
             current_detail={'id':'20261115-114927-8d274ccd','status':{'stage':'failed','error':'오류 /private/test'},'log':'시험 로그','search':{'results':[{'text':'안녕'*3000}]}}
@@ -1241,7 +1254,7 @@ asyncio.run(inspect_writer_pages())
             current_gateway=ManagementCommandGateway({'hermes-agent':current_hermes_manager.handle_hermes_request,'writer-agent':current_writer_manager.handle_writer_request})
             current_server=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway.handle))
             current_server.emit_gateway_trace=lambda *current_values:None
-            current_server_thread=threading.Thread(target=current_server.serve_forever,daemon=True)
+            current_server_thread=threading.Thread(target=current_server.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_server_thread.start()
             current_environment=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL='http://127.0.0.1:'+str(current_server.server_port),WRITER_TEST_MATERIAL_PATH=str(current_material_path),PYTHONPATH=str(current_repository_root),CUDA_VISIBLE_DEVICES='',HIP_VISIBLE_DEVICES='')
             try:
@@ -1370,7 +1383,7 @@ asyncio.run(inspect_recent_tools())
                 server.emit_gateway_trace = lambda *args: None
                 env = dict(os.environ, SLIME_MANAGEMENT_GATEWAY_URL=f'http://127.0.0.1:{server.server_port}',
                            PYTHONPATH=str(repo), CUDA_VISIBLE_DEVICES='', HIP_VISIBLE_DEVICES='', ROCR_VISIBLE_DEVICES='')
-                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread = threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
                 thread.start()
                 try:
                     result = subprocess.run(
@@ -1445,7 +1458,7 @@ asyncio.run(inspect_video_preview_transport())
             current_gateway=ManagementCommandGateway({'hermes-agent':current_hermes_manager.handle_hermes_request,'dwpose':current_pose_manager.handle_image_request})
             current_server=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway.handle))
             current_server.emit_gateway_trace=lambda *current_values:None
-            current_server_thread=threading.Thread(target=current_server.serve_forever,daemon=True)
+            current_server_thread=threading.Thread(target=current_server.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_server_thread.start()
             current_gateway_url='http://127.0.0.1:'+str(current_server.server_port)
             current_environment=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL=current_gateway_url,PYTHONPATH=str(current_repository_root),TEST_VIDEO_COMMAND_PATH=str(current_command_path),TEST_VIDEO_VALID_COMMAND=json.dumps(current_expected_command))
@@ -1504,7 +1517,7 @@ asyncio.run(inspect_cleanup_transport())
             current_gateway=ManagementCommandGateway({'hermes-agent':current_hermes_manager.handle_hermes_request,'dwpose':current_manager_instance.handle_image_request})
             current_server=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway.handle))
             current_server.emit_gateway_trace=lambda *current_values:None
-            current_server_thread=threading.Thread(target=current_server.serve_forever,daemon=True)
+            current_server_thread=threading.Thread(target=current_server.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_server_thread.start()
             current_gateway_url='http://127.0.0.1:'+str(current_server.server_port)
             current_environment=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL=current_gateway_url,PYTHONPATH=str(current_repository_root))

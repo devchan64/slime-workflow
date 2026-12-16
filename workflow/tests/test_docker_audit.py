@@ -54,6 +54,44 @@ class DockerAuditTests(unittest.TestCase):
         self.enterContext(patch.object(audit, 'RUNS', Path(tmp)))
         self.output = self.enterContext(contextlib.redirect_stdout(io.StringIO()))
 
+    def test_snapshot_file_never_shares_writes_with_source(self):
+        source = audit.RUNS / 'source'
+        source.write_bytes(b'x' * 65536)
+        with patch.object(audit.fcntl, 'ioctl', side_effect=OSError('no clone')):
+            audit.copy_snapshot_file(source, audit.RUNS / 'fallback')
+        audit.copy_snapshot_file(source, audit.RUNS / 'copy')
+        for name in ('copy', 'fallback'):
+            output = audit.RUNS / name
+            self.assertEqual(output.read_bytes(), source.read_bytes())
+            self.assertFalse(output.samefile(source))
+            output.write_bytes(b'changed')
+            self.assertEqual(source.read_bytes(), b'x' * 65536)
+
+    def test_parallel_and_serial_launch_wait_for_both_groups(self):
+        import threading
+        with patch.dict(audit.os.environ, SLIME_AUDIT_SERIAL='1'):
+            self.assertFalse(audit.use_parallel_workers())
+        for parallel in (True, False):
+            barrier = threading.Barrier(2, timeout=5)
+            finished = []
+
+            def launch(args, **kwargs):
+                host = 'workflow.tests.audit_groups' in args
+                if parallel:
+                    barrier.wait()
+                elif not host:
+                    self.assertEqual(finished, ['host'])
+                finished.append('host' if host else 'container')
+                return audit.subprocess.CompletedProcess(args, int(host))
+
+            with patch.object(audit.subprocess, 'run', side_effect=launch), patch.object(
+                audit_groups, 'combine', return_value={'exit_code': 1}
+            ) as combine:
+                result = audit.run_groups(['docker', 'run'], audit.RUNS, parallel=parallel)
+                self.assertCountEqual(finished, ['host', 'container'])
+                combine.assert_called_once_with(audit.RUNS, 1)
+                self.assertEqual(result['exit_code'], 1)
+
     def test_receipt_precedes_completion_and_preserves_exit_status(self):
         with patch.object(audit.subprocess, 'Popen') as spawn:
             self.assertEqual(audit.submit(), 0)
@@ -91,6 +129,7 @@ class DockerAuditTests(unittest.TestCase):
             directory = root / group
             directory.mkdir()
             (directory / 'executed.json').write_text(json.dumps(names))
+            audit.publish(directory / 'timing.json', [[name, 0.1] for name in names])
             (directory / 'execution.log').write_text('test output')
             (directory / 'junit.xml').write_text('<testsuite/>')
             failed = failure if group == 'base' else 0
@@ -105,6 +144,12 @@ class DockerAuditTests(unittest.TestCase):
             audit_groups.validate_inventory([*audit_groups.HOST, audit_groups.HOST[0]])
         self.write_group_reports(root, skipped=1)
         self.assertEqual(audit_groups.combine(root, 0)['exit_code'], 1)
+        timing = root / 'base/timing.json'
+        original = timing.read_bytes()
+        audit.publish(timing, [])
+        with self.assertRaisesRegex(ValueError, '시간 기록'):
+            audit_groups.combine(root, 0)
+        timing.write_bytes(original)
         for names in (['example.test_first'], ['example.test_first', 'example.test_first', 'example.test_second']):
             audit.publish(root / 'base/executed.json', names)
             with self.assertRaisesRegex(ValueError, '실행 목록'):
@@ -141,3 +186,7 @@ class DockerAuditTests(unittest.TestCase):
                 self.assertEqual(record['exit_code'], code)
                 if code != 125:
                     self.assertEqual(record['passed'], 11-code)
+                    self.assertIn('snapshot', record['stages'])
+                    self.assertIn('host-hermes', record['stages'])
+                    self.assertEqual(len((run / 'artifacts/cases.csv').read_text().splitlines()), 12)
+                    self.assertIn('max_seconds', (run / 'artifacts/modules.csv').read_text())

@@ -9,7 +9,7 @@ import unittest
 
 from workflow.build_block_map_review import build_block_map_review, build_registered_map_review
 from workflow.common.map_asset_sources import load_registered_map_review, read_registered_map_data
-from workflow.common.map_tile_assets import load_registered_tiles
+from workflow.common.map_tile_assets import registry_read_scope, load_registered_tiles
 from workflow.common.game_render_metrics import load_game_render_metrics
 from workflow.build_map_review import load_map_render_profiles
 
@@ -22,6 +22,7 @@ def load_exported_game_map(city_identifier):
 
 
 class MapRenderProfileTests(unittest.TestCase):
+    @registry_read_scope()
     def test_town_billboards_resolve_registered_originals(self):
         from workflow.build_block_map_review import load_current_texture_records
         current_texture_catalog = load_current_texture_records()
@@ -53,6 +54,7 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
 
     @classmethod
     def review_output(cls):
+        (WORKFLOW_ROOT / '.tmp').mkdir(exist_ok=True)
         if not hasattr(cls, '_review_output'):
             directory = TemporaryDirectory(dir=WORKFLOW_ROOT / '.tmp')
             cls.addClassCleanup(directory.cleanup)
@@ -87,6 +89,7 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
             self.assertEqual(hashlib.sha256((current_library_directory/current_file_name).read_bytes()).hexdigest(),current_file_hash)
         self.assertTrue((current_output_directory/'field-map-view.js').is_file())
 
+    @registry_read_scope()
     def test_all_town_reviews_use_the_game_export_as_the_only_layout_snapshot(self):
         self.assertFalse((WORKFLOW_ROOT / 'assets' / 'world').exists())
         for current_map_identifier in ('iseulon','reedhaven','stonewarm','dry-creek'):
@@ -229,6 +232,7 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
         self.assertEqual(current_building_records['stonewarm-guild']['entrance'], {'column': 12, 'row': 15})
         self.assertEqual(current_building_records['stonewarm-inn']['entrance'], {'column': 11, 'row': 19})
 
+    @registry_read_scope()
     def test_city_game_and_review_share_flat_sprite_buildings(self):
         for current_city_identifier in ('iseulon', 'reedhaven', 'stonewarm', 'grainstead', 'saltford'):
             current_source_record = load_exported_game_map(current_city_identifier)

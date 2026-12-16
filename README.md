@@ -165,9 +165,14 @@ Git으로 관리하는 설정 예시는 [.env.local.example](.env.local.example)
 |---|---|
 | `host-hermes` | 호스트에서 실제 Bubblewrap 클라이언트와 네트워크 격리, 설치한 공식·독립 Hermes 런타임을 검증한다. |
 | `base` | 외부 네트워크가 차단된 컨테이너에서 고정 렌더러를 검증하고 GUI를 빌드한 뒤 기본 검사를 실행한다. |
+| `maps`, `render`, `mcp`, `story` | 컨테이너에서 맵 원본, 렌더링·원본 대조, MCP 전송, 작가 복구 모듈을 각각 별도 Python 프로세스로 실행한다. |
 | `asset-http`, `asset-legacy`, `asset-ledger` | 같은 컨테이너에 임시 PostgreSQL을 생성하고 에셋 저장소의 HTTP·기존 콘텐츠 API·원장 검사를 통해 워크플로우 테스트를 호출한다. |
 
+호스트의 사용 가능 CPU가 6개 이상이고 가용 메모리가 8GiB 이상이면 호스트 검사와 Docker 검사를 동시에 실행한다. 컨테이너 안에서는 GUI 빌드와 수집을 마친 뒤 기본 검사와 별도 모듈을 병렬 실행한다. 컨테이너의 기본 검사와 별도 모듈이 모두 종료되면 DB 검사 세 그룹을 순서대로 실행한다. 자원이 부족하거나 직렬 실행과 비교하려면 `SLIME_AUDIT_SERIAL=1 ./scripts/workflow.sh test --all`을 사용한다.
+
 컨테이너는 `slime-workflow`, `slime-assets`, `slime-frontend`, `slime-server-private`의 Git 추적 파일과 무시되지 않은 신규 파일을 복사해 사용한다. 필드·전투 렌더러 배포본은 manifest 해시를 확인해 추가한다. 호스트의 모델 캐시와 가상환경은 복사하지 않는다. 기존 콘텐츠 API는 `slime-server-private/app/content_internal_api.py`에서 불러온다. DB는 컨테이너 내부 루프백에만 열고 검사 후 폐기한다.
+
+전체 소요 시간은 `report.json`의 `elapsed_seconds`에서 확인한다. `artifacts/stages.json`에는 접수 후 단계별 시작 시점과 경과 시간(초)을 기록한다. `container`에는 하위 단계가 포함되고 호스트와 실행 시간이 겹칠 수 있다. `artifacts/cases.csv`와 `artifacts/modules.csv`는 실행 시간 내림차순이다. 개별 시간은 unittest의 테스트별 준비와 정리를 포함하고 모듈·클래스 공통 준비와 Docker 준비는 제외한다. 모듈별 합계를 전체 경과 시간으로 사용하지 않는다.
 
 `artifacts/inventory.json`에 등록 목록을, `artifacts/<그룹>/executed.json`에 실제 실행 목록을 저장한다. 누락·중복이나 집계 불일치는 오류로 처리하며 건너뛴 테스트가 있어도 성공으로 판정하지 않는다. API 준비 실패는 해당 그룹의 `fixture.log`와 실행별 `runner.log`에서 확인한다. 선별 검사는 기존 `test --module`과 `test --group`을 사용한다.
 

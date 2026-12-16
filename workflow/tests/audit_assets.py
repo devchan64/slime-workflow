@@ -6,6 +6,7 @@ import secrets
 import subprocess
 import sys
 import tempfile
+from workflow.tests.audit_timing import stage
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT.parent / 'slime-assets'
@@ -63,7 +64,8 @@ def run_assets(groups):
                            env=pg, check=True)
             seed = tmp / 'seed.json'
             if 'asset-ledger' in groups:
-                seed.write_text(json.dumps(seed_bundle(), ensure_ascii=False))
+                with stage(REPORT, 'seed'):
+                    seed.write_text(json.dumps(seed_bundle(), ensure_ascii=False))
             # The upstream fixtures invoke the workflow interpreter only while their API is live.
             client = tmp / 'workflow-client'
             client.write_text('#!/bin/sh\nexec python -m workflow.tests.audit_assets client "$@"\n')
@@ -77,7 +79,7 @@ def run_assets(groups):
                 case, _ = CASES[group]
                 directory = REPORT / group
                 directory.mkdir()
-                with (directory / 'fixture.log').open('w') as log:
+                with stage(REPORT, group + '-fixture'), (directory / 'fixture.log').open('w') as log:
                     result = subprocess.run([sys.executable, '-m', 'unittest', '-v',
                                              'asset_service.test_api.AssetServiceApiTests.' + case],
                                             cwd=ASSETS, env=dict(env, AUDIT_GROUP=group),

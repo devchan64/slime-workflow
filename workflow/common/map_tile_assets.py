@@ -1,5 +1,8 @@
 """에셋 저장소에서 등록된 맵 타일 원본과 출처를 검증한다."""
 from workflow.common.asset_registrations import RegistrationEdit
+from contextlib import contextmanager
+from contextvars import ContextVar
+from copy import deepcopy
 import hashlib
 from workflow.common.actor_ledger import read_asset_bytes
 import os
@@ -28,9 +31,30 @@ def construct_unique_mapping(current_yaml_loader, current_mapping_node, deep=Fal
 UniqueAssetYamlLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, construct_unique_mapping)
 
 
+_registry_snapshot = ContextVar('map_registry_snapshot', default=None)
+
+
+@contextmanager
+def registry_read_scope():
+    # Reuse only the last parsed registry within a request or explicit read batch.
+    if _registry_snapshot.get() is not None:
+        yield
+        return
+    token = _registry_snapshot.set(())
+    try:
+        yield
+    finally:
+        _registry_snapshot.reset(token)
+
+
 def load_registered_tiles(asset_repository_path=None):
     asset_repository_path = Path(asset_repository_path or os.environ.get('SLIME_ASSETS_ROOT', DEFAULT_ASSET_REPOSITORY)).resolve()
-    asset_registry_record = yaml.load((RegistrationEdit.open(asset_repository_path)).read_text(), Loader=UniqueAssetYamlLoader)
+    # Always reopen the registry. A timestamp or size cannot detect all replacements.
+    source = RegistrationEdit.open(asset_repository_path).read_text()
+    snapshot = _registry_snapshot.get()
+    if snapshot and snapshot[:2] == (asset_repository_path, source):
+        return asset_repository_path, deepcopy(snapshot[2])
+    asset_registry_record = yaml.load(source, Loader=UniqueAssetYamlLoader)
     if not isinstance(asset_registry_record, dict) or set(asset_registry_record) != {'schema_version', 'assets'} or type(asset_registry_record['schema_version']) is not int or asset_registry_record['schema_version'] != 1 or not isinstance(asset_registry_record['assets'], list):
         raise ValueError('에셋 등록부 형식 오류')
     registered_tile_records = {}
@@ -47,6 +71,8 @@ def load_registered_tiles(asset_repository_path=None):
             raise ValueError('에셋 ID·버전 또는 경로 중복')
         registered_version_pairs.add(current_version_pair)
         registered_tile_records[current_asset_record['path']] = current_asset_record
+    if snapshot is not None:
+        _registry_snapshot.set((asset_repository_path, source, deepcopy(registered_tile_records)))
     return asset_repository_path, registered_tile_records
 
 

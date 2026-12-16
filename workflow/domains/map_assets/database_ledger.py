@@ -72,7 +72,12 @@ def _publish_content_asset_ledger(current_asset_root, current_payload_record, *,
     current_original_registry=deepcopy(current_registry_record)
     current_projected_maps, current_manifest_source = project_registered_maps(
         current_asset_root, current_payload_record, current_registry_record)
+    # Keep all matches so duplicate IDs still fail the same checks as missing entries.
     current_catalog_record=load_billboard_catalog(current_asset_root)
+    versions = {}
+    if current_catalog_record['billboards']:
+        for entry in current_registry_record['assets']:
+            versions.setdefault((entry['managementId'], entry['version']), []).append(entry)
     current_catalog_record['review_categories']=current_payload_record['types']
     current_asset_lookup=resolve_active_ledger_assets(current_payload_record['assets'],current_catalog_record['billboards'])
     # 이미지 내용은 저장 단계에서 게시되고 원장은 지연 동기화한다.
@@ -89,21 +94,22 @@ def _publish_content_asset_ledger(current_asset_root, current_payload_record, *,
             if list(current_source_image.size)!=[current_database_image['width'],current_database_image['height']]:
                 raise ValueError('DB 이미지와 원본 크기가 다릅니다')
         current_asset_reference=current_catalog_asset['asset_ref']
-        current_registry_matches=[current_entry_record for current_entry_record in current_registry_record['assets'] if current_entry_record['managementId']==current_asset_reference['management_id'] and current_entry_record['version']==current_asset_reference['version']]
+        current_registry_matches = versions.get((current_asset_reference['management_id'], current_asset_reference['version']), [])
         if len(current_registry_matches)!=1 or any(current_registry_matches[0][current_field_name]!=current_source_record[current_field_name] for current_field_name in ('path','sha256','width','height')):
             raise ValueError('이미지 등록부와 카탈로그가 다릅니다')
         if current_database_image['imageId']!=current_asset_reference['management_id']:
             raise ValueError('이미지 관리 ID 변경은 별도 등록이 필요합니다.')
         current_new_registry_record=deepcopy(current_registry_matches[0])
         current_new_registry_record.update({current_field_name:current_database_image[current_field_name] for current_field_name in ('path','sha256','width','height','version')})
-        current_existing_versions=[current_entry_record for current_entry_record in current_registry_record['assets']
-            if current_entry_record['managementId']==current_database_image['imageId'] and current_entry_record['version']==current_database_image['version']]
+        version_key = (current_database_image['imageId'], current_database_image['version'])
+        current_existing_versions = versions.get(version_key, [])
         if current_existing_versions:
             if len(current_existing_versions)!=1 or any(current_existing_versions[0][current_field_name]!=current_new_registry_record[current_field_name]
                     for current_field_name in ('path','sha256','width','height')):
                 raise ValueError('등록된 불변 이미지 버전의 내용 불일치')
         else:
             current_registry_record['assets'].append(current_new_registry_record)
+            versions[version_key] = [current_new_registry_record]
         current_asset_reference['version']=current_database_image['version']
         current_catalog_asset['source_file']={current_field_name:current_database_image[current_field_name] for current_field_name in ('path','sha256','width','height')}
     # 폐기된 에셋은 원본 파일·등록 이력을 보존하고 활성 카탈로그에서 제외한다.
@@ -113,9 +119,7 @@ def _publish_content_asset_ledger(current_asset_root, current_payload_record, *,
         if current_catalog_asset['texture_key'] not in current_retired_identifiers:
             continue
         current_asset_reference=current_catalog_asset['asset_ref']
-        current_registry_entry=next(current_entry_record for current_entry_record in current_registry_record['assets']
-            if current_entry_record['managementId']==current_asset_reference['management_id']
-            and current_entry_record['version']==current_asset_reference['version'])
+        current_registry_entry = versions[current_asset_reference['management_id'], current_asset_reference['version']][0]
         current_registry_entry.setdefault('source',{})['lifecycle_status']='retired'
     current_catalog_record['billboards']=[current_catalog_asset for current_catalog_asset in current_catalog_record['billboards']
         if current_catalog_asset['texture_key'] not in current_retired_identifiers]

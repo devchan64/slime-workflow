@@ -18,7 +18,7 @@ MAXIMUM_CHUNK_CHARACTERS=2400
 MINIMUM_DUPLICATE_CHARACTERS=100
 DOCUMENT_LINK_PATTERN=re.compile(r'!?\[[^\]\n]*\]\(([^\s)]+)\)')
 
-class UniqueDocumentLoader(yaml.SafeLoader):
+class UniqueDocumentLoader(getattr(yaml, 'CSafeLoader', yaml.SafeLoader)):
     pass
 
 def construct_unique_mapping(current_yaml_loader,current_mapping_node):

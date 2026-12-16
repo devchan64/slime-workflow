@@ -1,5 +1,6 @@
 """비동기 Docker 전체 회귀 접수와 완료 보고서 조회."""
 import fcntl
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -15,6 +16,8 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+from workflow.tests.audit_timing import stage, write_stages
+
 RUNS = ROOT / '.tmp/test/docker-audit'
 IMAGE_FILES = (
     'workflow/domains/hermes_agent/documents/requirements-ontology.txt',
@@ -33,7 +36,7 @@ def submit():
     run = RUNS / uuid4().hex
     run.mkdir(parents=True, mode=0o700)
     report = run / 'report.json'
-    record = dict(run_id=run.name, scope='all', status='queued', report_path=str(report))
+    record = dict(submitted_at=time.monotonic(), run_id=run.name, scope='all', status='queued', report_path=str(report))
     with (run / 'worker.lock').open('w') as lock, (run / 'runner.log').open('w') as log:
         fcntl.flock(lock, fcntl.LOCK_EX)
         publish(report, record)
@@ -79,32 +82,64 @@ def is_baseline_asset_link(repo, relative, link):
             and source.resolve() == target and target.is_file())
 
 
+def use_parallel_workers():
+    if os.environ.get('SLIME_AUDIT_SERIAL') == '1':
+        return False
+    try:
+        available = next(int(row.split()[1]) for row in Path('/proc/meminfo').read_text().splitlines()
+                         if row.startswith('MemAvailable:'))
+        return len(os.sched_getaffinity(0)) >= 6 and available >= 8 * 1024 * 1024
+    except (OSError, StopIteration, ValueError, AttributeError):
+        return False
+
+
+def copy_snapshot_file(source, output):
+    # Clone data only when the filesystem supports copy-on-write. Never hardlink originals.
+    if not source.is_symlink() and hasattr(fcntl, 'FICLONE') and source.stat().st_size >= 65536:
+        try:
+            with source.open('rb') as src, output.open('xb') as dst:
+                fcntl.ioctl(dst, fcntl.FICLONE, src.fileno())
+        except OSError:
+            pass
+        else:
+            shutil.copystat(source, output)
+            return
+    shutil.copy2(source, output, follow_symlinks=False)
+
+
+def copy_repository(destination, name):
+    repo = ROOT.parent / name
+    files = subprocess.check_output(['git', '-C', str(repo), 'ls-files', '--cached', '--others',
+                                     '--exclude-standard', '-z']).split(b'\0')
+    target = destination / name
+    target.mkdir()
+    for entry in filter(None, files):
+        relative = Path(os.fsdecode(entry))
+        source = repo / relative
+        if not source.parent.resolve().is_relative_to(repo):
+            raise ValueError(f'저장소 밖을 가리키는 경로: {name}/{relative}')
+        if source.is_symlink():
+            link = os.readlink(source)
+            if os.path.isabs(link) or (not source.resolve().is_relative_to(repo)
+                                       and not is_baseline_asset_link(repo, relative, link)):
+                raise ValueError(f'저장소 밖을 가리키는 링크: {name}/{relative}')
+        elif not source.is_file():
+            continue
+        output = target / relative
+        output.parent.mkdir(parents=True, exist_ok=True)
+        copy_snapshot_file(source, output)
+    subprocess.run(['git', 'init', '-q', str(target)], check=True)
+    subprocess.run(['git', '-C', str(target), '-c', 'core.compression=1', 'add', '-A'], check=True)
+    subprocess.run(['git', '-C', str(target), '-c', 'user.name=Regression',
+                    '-c', 'user.email=test@localhost', 'commit', '-qm', 'Regression snapshot'], check=True)
+
+
 def prepare_workspace(destination):
-    for name in ('slime-workflow', 'slime-assets', 'slime-server-private', 'slime-frontend'):
-        repo = ROOT.parent / name
-        files = subprocess.check_output(['git', '-C', str(repo), 'ls-files', '--cached', '--others',
-                                         '--exclude-standard', '-z']).split(b'\0')
-        target = destination / name
-        target.mkdir()
-        for entry in filter(None, files):
-            relative = Path(os.fsdecode(entry))
-            source = repo / relative
-            if not source.parent.resolve().is_relative_to(repo):
-                raise ValueError(f'저장소 밖을 가리키는 경로: {name}/{relative}')
-            if source.is_symlink():
-                link = os.readlink(source)
-                if os.path.isabs(link) or (not source.resolve().is_relative_to(repo)
-                                           and not is_baseline_asset_link(repo, relative, link)):
-                    raise ValueError(f'저장소 밖을 가리키는 링크: {name}/{relative}')
-            elif not source.is_file():
-                continue
-            output = target / relative
-            output.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, output, follow_symlinks=False)
-        subprocess.run(['git', 'init', '-q', str(target)], check=True)
-        subprocess.run(['git', '-C', str(target), 'add', '-A'], check=True)
-        subprocess.run(['git', '-C', str(target), '-c', 'user.name=Regression',
-                        '-c', 'user.email=test@localhost', 'commit', '-qm', 'Regression snapshot'], check=True)
+    names = ('slime-workflow', 'slime-assets', 'slime-server-private', 'slime-frontend')
+    with ThreadPoolExecutor(max_workers=4 if use_parallel_workers() else 1) as workers:
+        tasks = [workers.submit(copy_repository, destination, name) for name in names]
+        for task in tasks:
+            task.result()
 
     # Renderer bundles are gitignored. Only copy files pinned by the snapshot.
     for relative in ('gui/ui/map/vendor/field-renderer', 'gui/ui/battle/vendor/battle-renderer'):
@@ -128,13 +163,22 @@ def copy_renderer(destination, relative):
         shutil.copy2(path, target / name)
 
 
-def run_groups(command, artifacts):
+def run_groups(command, artifacts, *, parallel):
     from workflow.tests.audit_groups import combine
-    host = subprocess.run([str(ROOT / '.venv/bin/python'), '-m', 'workflow.tests.audit_groups', str(artifacts)],
-                          cwd=ROOT)
-    container = subprocess.run(command)
+    def launch(name, args):
+        with stage(artifacts, name):
+            return subprocess.run(args, cwd=ROOT)
+
+    host_args = [str(ROOT / '.venv/bin/python'), '-m', 'workflow.tests.audit_groups', str(artifacts)]
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        task = pool.submit(launch, 'host-hermes', host_args)
+        if not parallel:
+            task.result()
+        container = launch('container', command)
+        host = task.result()
     try:
-        return combine(artifacts, container.returncode or host.returncode)
+        with stage(artifacts, 'aggregate'):
+            return combine(artifacts, container.returncode or host.returncode)
     except (OSError, ValueError, KeyError) as error:
         if container.returncode:
             raise subprocess.CalledProcessError(container.returncode, f'docker run (집계 불가: {error})') from error
@@ -145,8 +189,12 @@ def worker(run_id):
     run = RUNS / run_id
     report = run / 'report.json'
     record = json.loads(report.read_text())
-    started = time.monotonic()
+    started = record.get('submitted_at', time.monotonic())
+    artifacts = run / 'artifacts'
     try:
+        artifacts.mkdir()
+        parallel = use_parallel_workers()
+        record['parallel'] = parallel
         record.update(status='running', runner_log=str(run / 'runner.log'))
         publish(report, record)
         with tempfile.TemporaryDirectory(dir=run) as scratch:
@@ -157,24 +205,27 @@ def worker(run_id):
                 shutil.copyfile(ROOT / name, build / name)
             shutil.copyfile(ROOT / 'workflow/tests/docker/Dockerfile', build / 'Dockerfile')
             image_id = work / 'image-id'
-            subprocess.run(['docker', 'build', '--iidfile', str(image_id), '-t', 'slime-workflow-audit:local',
-                            str(build)], check=True)
+            with stage(artifacts, 'image'):
+                subprocess.run(['docker', 'build', '--iidfile', str(image_id), '-t', 'slime-workflow-audit:local',
+                                str(build)], check=True)
             workspace = work / 'workspace'
             workspace.mkdir()
-            prepare_workspace(workspace)
+            with stage(artifacts, 'snapshot'):
+                prepare_workspace(workspace)
             project = workspace / 'slime-workflow'
             (project / '.venv').symlink_to('/opt/runtime')
             (project / '.local').mkdir(exist_ok=True)
             (project / '.local/hermes-mcp').symlink_to('/opt/hermes-mcp')
             (project / 'gui/node_modules').symlink_to('/opt/deps/gui/node_modules')
-            artifacts = run / 'artifacts'
-            artifacts.mkdir()
             command = ['docker', 'run', '--rm', '--init', '--network', 'none', '--env', 'HOME=/tmp', '--user',
-                       f'{os.getuid()}:{os.getgid()}', '-v', f'{workspace}:/workspace',
+                       f'{os.getuid()}:{os.getgid()}', f'--env=SLIME_AUDIT_SERIAL={int(not parallel)}', '-v', f'{workspace}:/workspace',
                        '-v', f'{artifacts}:/report', image_id.read_text().strip(),
                        'python', '-m', 'workflow.tests.docker_audit', '--inside']
-            summary = run_groups(command, artifacts)
+            summary = run_groups(command, artifacts, parallel=parallel)
             record.update(summary, status='failed' if summary['exit_code'] else 'passed', result_path=str(artifacts))
+            cleanup = time.monotonic()
+        record['stages'] = write_stages(artifacts, started)
+        record['cleanup_seconds'] = round(time.monotonic() - cleanup, 4)
     except Exception as error:
         record.update(status='error', reason=str(error), exit_code=getattr(error, 'returncode', 1))
     record['elapsed_seconds'] = round(time.monotonic() - started, 2)
@@ -187,6 +238,7 @@ if __name__ == '__main__':
         from workflow.tests.audit_groups import run_base
         from workflow.tests.audit_assets import run_assets, CASES
         base_code = run_base(Path('/report'))
-        asset_code = run_assets(CASES)
+        with stage(Path('/report'), 'assets'):
+            asset_code = run_assets(CASES)
         sys.exit(base_code or asset_code)
     sys.exit(worker(sys.argv[1]))

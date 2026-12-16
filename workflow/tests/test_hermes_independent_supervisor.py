@@ -26,6 +26,22 @@ from workflow.domains.hermes_agent.independent_supervisor import IndependentRunt
 from workflow.domains.hermes_agent.service import HermesServiceManager
 
 
+def wait_for_retirement(supervisor, process):
+    # Wake on child exit, but keep advancing the retirement state machine while it runs.
+    deadline = time.monotonic() + 15
+    while True:
+        result = supervisor.advance_retirement('b' * 32)
+        if result['state'] != 'waiting' or time.monotonic() >= deadline:
+            return result
+        if process.poll() is not None:
+            time.sleep(0.05)
+        else:
+            try:
+                process.wait(timeout=0.05)
+            except subprocess.TimeoutExpired:
+                pass
+
+
 class IndependentSupervisorTests(unittest.TestCase):
     def test_advance_retirement_never_repeats_uncertain_or_sent_stop(self):
         with tempfile.TemporaryDirectory(prefix='hermes-supervisor-stages-') as directory:
@@ -109,12 +125,7 @@ class IndependentSupervisorTests(unittest.TestCase):
                     self.assertEqual(recovered.recover()['state'], 'observed_live')
                 finally:
                     recovered.close_observation()
-                deadline = time.monotonic() + 15
-                while True:
-                    result = supervisor.advance_retirement('b' * 32)
-                    if result['state'] != 'waiting' or time.monotonic() >= deadline:
-                        break
-                    time.sleep(0.05)
+                result = wait_for_retirement(supervisor, process)
                 self.assertEqual(result['state'], 'retired')
                 self.assertFalse(result['restart_safe'])
                 process.wait(timeout=5)
@@ -147,12 +158,7 @@ class IndependentSupervisorTests(unittest.TestCase):
                                  {'state': 'waiting', 'phase': 'admission', 'unresolved': 1, 'restart_safe': False})
                 self.assertIsNone(process.poll())
                 admission.record_terminal('c' * 32, 'fixture-123', 'cancelled')
-                deadline = time.monotonic() + 15
-                while True:
-                    result = supervisor.advance_retirement('b' * 32)
-                    if result['state'] != 'waiting' or time.monotonic() >= deadline:
-                        break
-                    time.sleep(0.05)
+                result = wait_for_retirement(supervisor, process)
                 self.assertEqual(result, {'state': 'retired', 'external_cleanup_verified': False, 'restart_safe': False})
                 self.assertEqual(supervisor.advance_retirement('b' * 32), result)
                 self.assertFalse((root / 'sockets/rpc.sock').exists())
@@ -207,12 +213,7 @@ class IndependentSupervisorTests(unittest.TestCase):
                 self.assertEqual(effective['agent']['max_turns'], 20)
                 self.assertEqual(effective['operator_marker'], 'preserved')
                 self.assertIn('max_turns: 19', config.read_text())
-                deadline = time.monotonic() + 15
-                while True:
-                    outcome = supervisor.advance_retirement('b' * 32)
-                    if outcome['state'] != 'waiting' or time.monotonic() >= deadline:
-                        break
-                    time.sleep(0.05)
+                outcome = wait_for_retirement(supervisor, process)
                 self.assertEqual(outcome['state'], 'retired')
                 process.wait(timeout=5)
             finally:
@@ -259,12 +260,7 @@ class IndependentSupervisorTests(unittest.TestCase):
                 clear_config_selection(root / 'home', selected['selection_sha256'])
                 self.assertIsNone(process.poll())
                 self.assertEqual(yaml.safe_load(captured[0])['agent']['max_turns'], 17)
-                deadline = time.monotonic() + 15
-                while True:
-                    outcome = supervisor.advance_retirement('b' * 32)
-                    if outcome['state'] != 'waiting' or time.monotonic() >= deadline:
-                        break
-                    time.sleep(0.05)
+                outcome = wait_for_retirement(supervisor, process)
                 self.assertEqual(outcome['state'], 'retired')
                 process.wait(timeout=5)
             finally:

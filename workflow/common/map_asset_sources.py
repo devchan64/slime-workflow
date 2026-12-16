@@ -12,7 +12,7 @@ from urllib.parse import urlencode
 CURRENT_REVIEW_DATABASE_BUNDLE = ContextVar('review_database_bundle',default=None)
 CURRENT_REVIEW_ASSET_SOURCE = ContextVar('review_asset_source',default=False)
 import yaml
-from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset
+from workflow.common.map_tile_assets import registry_read_scope, load_registered_tiles, resolve_registered_asset
 
 MAP_CITY_TERRAIN_CODES = dict(d='dry-soil-branches',s='stone',g='grass',p='paving',w='water',h='shallow-water',q='deep-water',r='reed-bed',v='gravel',b='boulder')
 MAP_BLOCKED_TERRAIN_NAMES = {'water','wall','boulder','tree-base','cactus','shallow-water','deep-water'}
@@ -166,6 +166,7 @@ def validate_review_bundle_map_sources(current_database_bundle):
         raise ValueError('맵 원본·등록부·백엔드 잠금이 검수 중 변경되었습니다.')
 
 
+@registry_read_scope()
 def load_registered_map_review(map_identifier_value):
     """검수 데이터와 이미지 참조는 등록 에셋 원본을 사용한다."""
     with open_registered_map_source_snapshot():

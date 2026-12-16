@@ -10,7 +10,7 @@ import yaml
 from workflow.common.map_asset_sources import load_review_map_identifiers, normalize_field_surface_data, load_registered_map_review
 from workflow.build_block_map_review import build_block_map_review
 from workflow.build_block_map_review import load_current_texture_records
-from workflow.common.map_tile_assets import load_registered_tiles
+from workflow.common.map_tile_assets import registry_read_scope, load_registered_tiles
 from workflow.common.map_asset_http import read_map_asset_response
 
 WORKFLOW_REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
@@ -138,6 +138,7 @@ class MapAssetSourceTests(unittest.TestCase):
         self.assertEqual(current_map_record['terrainMovementVersion'], 2)
 
     @allow_extended_map_regression
+    @registry_read_scope()
     def test_guard_center_images_match_registered_regions(self):
         current_city_identifiers,current_map_identifiers = load_review_map_identifiers()
         current_guard_count = 0
@@ -170,6 +171,7 @@ class MapAssetSourceTests(unittest.TestCase):
 
     @allow_extended_map_regression
     def test_review_has_no_map_or_tile_copies(self):
+        (WORKFLOW_REPOSITORY_ROOT / '.tmp').mkdir(exist_ok=True)
         with TemporaryDirectory(dir=WORKFLOW_REPOSITORY_ROOT/'.tmp') as temporary_output_path:
             current_output_path = build_block_map_review(Path(temporary_output_path))
             self.assertFalse((current_output_path/'block-map-dry-creek.json').exists())
@@ -211,6 +213,25 @@ class MapAssetSourceTests(unittest.TestCase):
         self.assertEqual(json.loads(first_response_bytes)['tile']['sha256'], 'before')
         self.assertEqual(json.loads(second_response_bytes)['tile']['sha256'], 'after')
 
+    def test_registry_scope_rechecks_content_and_isolates_mutations(self):
+        with TemporaryDirectory() as directory, registry_read_scope():
+            root = Path(directory)
+            path = root / 'registration-fixture.yaml'
+            asset = dict(managementId='a', version='v1', path='tile', sha256='a' * 64, source={'n': 1})
+            text = yaml.safe_dump(dict(schema_version=1, assets=[asset]))
+            path.write_text(text)
+            with patch('workflow.common.map_tile_assets.RegistrationEdit.open', return_value=path), patch(
+                'workflow.common.map_tile_assets.yaml.load', wraps=yaml.load
+            ) as parse:
+                load_registered_tiles(root)[1]['tile']['source']['n'] = 2
+                self.assertEqual(load_registered_tiles(root)[1]['tile']['source']['n'], 1)
+                self.assertEqual(parse.call_count, 1)
+                path.write_text(text.replace('v1', 'v2'))
+                self.assertEqual(load_registered_tiles(root)[1]['tile']['version'], 'v2')
+                path.write_text(text + 'schema_version: 1\n')
+                with self.assertRaisesRegex(ValueError, '중복'):
+                    load_registered_tiles(root)
+
     def test_registered_road_tiles_are_all_listed_by_management_catalog(self):
         current_texture_records = load_current_texture_records()
         current_catalog_road_paths = {
@@ -247,6 +268,7 @@ class MapAssetSourceTests(unittest.TestCase):
 
 
     @allow_extended_map_regression
+    @registry_read_scope()
     def test_all_runtime_maps_and_new_city_materials_share_original_hashes(self):
         current_city_identifiers,current_map_identifiers = load_review_map_identifiers()
         self.assertEqual(len(current_city_identifiers),5)
@@ -275,6 +297,7 @@ class MapAssetSourceTests(unittest.TestCase):
 
 class WorldMapAssetContractTests(unittest.TestCase):
     @allow_extended_map_regression
+    @registry_read_scope()
     def test_world_catalog_and_thumbnail_http_use_registered_originals(self):
         current_response_bytes,current_content_type = read_map_asset_response('/management/map-assets/world')
         current_world_catalog = json.loads(current_response_bytes)

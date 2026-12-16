@@ -88,6 +88,11 @@ class RegressionRunnerContractTests(unittest.TestCase):
                     self.assertEqual(current_exit_code, int(current_failure_requested))
                     self.assertEqual(current_summary_record['failed'], int(current_failure_requested))
                     current_result_root = Path(current_summary_record['result_path'])
+                    from xml.etree import ElementTree
+                    testcase = ElementTree.parse(current_result_root / 'junit.xml').find('testcase')
+                    self.assertEqual(testcase.get('name'), 'test_outcome_contract')
+                    self.assertGreaterEqual(float(testcase.get('time')), 0)
+                    self.assertEqual(testcase.find('failure') is not None, current_failure_requested)
                     self.assertIn('종료 진단 보존', (current_result_root / 'runner.log').read_text())
                     self.assertNotIn('종료 진단 보존', current_console_buffer.getvalue())
                     self.assertEqual((current_result_root / 'exit-code').read_text(), str(current_exit_code))
