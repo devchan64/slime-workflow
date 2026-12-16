@@ -430,11 +430,14 @@ def _build_frontend_review_locked(frontend_repository_path, ui_bundle_directory=
         else:
             from build_animation_tools import build_animation_tools
         manager_page_records.extend(build_animation_tools(output_review_directory))
-        if __package__:
-            from .collect_tile_reviews import collect_tile_reviews
+        if (Path(__file__).resolve().parent / 'collect_tile_reviews.py').is_file():
+            if __package__:
+                from .collect_tile_reviews import collect_tile_reviews
+            else:
+                from collect_tile_reviews import collect_tile_reviews
+            manager_page_records.extend(collect_tile_reviews(WORKFLOW_REPO_ROOT, output_review_directory, emit_review_trace))
         else:
-            from collect_tile_reviews import collect_tile_reviews
-        manager_page_records.extend(collect_tile_reviews(WORKFLOW_REPO_ROOT, output_review_directory, emit_review_trace))
+            emit_review_trace('tile-review', '타일 검수 수집기가 없어 해당 항목을 제외합니다.')
         if ui_bundle_directory is not None:
             if __package__:
                 from .import_ui_bundle import import_ui_bundle
