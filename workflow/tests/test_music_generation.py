@@ -409,19 +409,20 @@ class MusicGenerationTests(unittest.TestCase):
         import threading
         from http.server import ThreadingHTTPServer
         from workflow.common.management_gateway import execute_management_command
-        from workflow.domains.image.image_generation import ImageGenerationManager
+        from workflow.domains.minimax_h3_image.generation import MiniMaxH3ImageManager
         from workflow.gateway_server import create_gateway_request_handler
         current_music_job=self.create_test_job('completed')
         current_log_bytes=b'A'*1000+b'B'*16000
         (current_music_job/'worker.log').write_bytes(current_log_bytes)
-        current_image_manager=ImageGenerationManager()
-        current_image_manager.route_prefix_value='/flux-image-generator'
+        current_image_manager=MiniMaxH3ImageManager()
+        current_image_manager.route_prefix_value='/minimax-h3-image'
         current_image_manager.job_storage_root=self.current_test_root/'image-jobs'
         current_image_job=current_image_manager.job_storage_root/current_music_job.name
         current_image_job.mkdir(parents=True)
+        (current_image_job/'request.json').write_text('{}')
         (current_image_job/'worker.log').write_bytes(current_log_bytes)
         (current_image_job/'status.json').write_text('{"status":"completed"}')
-        current_gateway_value=ManagementCommandGateway({'music-minimax':self.current_music_service.handle_music_request,'flux-image':current_image_manager.handle_image_request})
+        current_gateway_value=ManagementCommandGateway({'music-minimax':self.current_music_service.handle_music_request,'minimax-h3-image':current_image_manager.handle_image_request})
         current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
         current_server_value.emit_gateway_trace=lambda *current_values:None
         current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
@@ -429,8 +430,8 @@ class MusicGenerationTests(unittest.TestCase):
         try:
             current_gateway_origin='http://127.0.0.1:'+str(current_server_value.server_port)
             self.assertEqual(execute_management_command('music-minimax','logs',{'id':current_music_job.name},current_gateway_origin),'B'*16000)
-            self.assertEqual(execute_management_command('flux-image','logs',{'id':current_image_job.name},current_gateway_origin),current_log_bytes.decode())
-            current_image_status=execute_management_command('flux-image','status',{'id':current_image_job.name},current_gateway_origin)
+            self.assertEqual(execute_management_command('minimax-h3-image','logs',{'id':current_image_job.name},current_gateway_origin),current_log_bytes.decode())
+            current_image_status=execute_management_command('minimax-h3-image','status',{'id':current_image_job.name},current_gateway_origin)
             self.assertEqual(current_image_status['log'],'B'*12000)
             self.current_launcher_mock.assert_not_called()
         finally:

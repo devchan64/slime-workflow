@@ -7,7 +7,7 @@ from workflow.common.queue_generation_telemetry import merge_generation_worker_m
 from workflow.common.video_job_recovery import normalize_recovered_video_metrics, recover_interrupted_video_job
 class ReferenceVideoGenerationManager(ImageGenerationManager):
  def __init__(self,current_route_prefix,current_job_storage,current_runner_path,current_request_validator,current_assets_validator,current_assets_inspector=None):
-  super().__init__(three_reference_mode=True)
+  super().__init__(reference_upload_enabled=True)
   self.route_prefix_value=current_route_prefix
   self.job_storage_root=current_job_storage
   self.current_runner_path=current_runner_path
@@ -37,7 +37,7 @@ class ReferenceVideoGenerationManager(ImageGenerationManager):
  def inspect_video_resume_availability(self):
   from workflow.common.model_prepare_process import inspect_registered_preparation_strict
   from workflow.domains.image.image_generation import WORKFLOW_ROOT_PATH
-  current_preparation_profiles={'/dwpose':'dwpose-pose','/wan22-animate2':'wan-animate2','/wan22-vace':'wan-vace','/minimax-h3-i2v':'minimax-h3-i2v-licenses','/minimax-h3-ref2va':'minimax-h3-ref2va','/qwen-image-layered':'qwen-image-layered'}
+  current_preparation_profiles={'/dwpose':'dwpose-pose','/minimax-h3-i2v':'minimax-h3-i2v-licenses','/minimax-h3-ref2va':'minimax-h3-ref2va','/qwen-image-layered':'qwen-image-layered'}
   if self.route_prefix_value not in current_preparation_profiles:return 'unknown'
   try:
    current_preparation_state=inspect_registered_preparation_strict(WORKFLOW_ROOT_PATH,current_preparation_profiles[self.route_prefix_value])
@@ -56,7 +56,7 @@ class ReferenceVideoGenerationManager(ImageGenerationManager):
   from pathlib import Path
   from workflow.common.gpu_job_queue import open_gpu_resume_lock
   selected_job_directory=Path(selected_job_directory)
-  if self.route_prefix_value not in ('/minimax-h3-i2v','/minimax-h3-ref2va','/dwpose','/wan22-animate2','/wan22-vace','/wan22-fun-control','/qwen-image-layered'):
+  if self.route_prefix_value not in ('/minimax-h3-i2v','/minimax-h3-ref2va','/dwpose','/qwen-image-layered'):
    raise ValueError('이 영상 서비스는 재개 검토를 지원하지 않습니다.')
   if (not re.fullmatch(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}',selected_job_directory.name)
       or selected_job_directory.is_symlink() or not selected_job_directory.is_dir()
@@ -108,7 +108,7 @@ class ReferenceVideoGenerationManager(ImageGenerationManager):
   from workflow.common.gpu_job_queue import resume_gpu_generation
   from workflow.common.model_prepare_process import hold_registered_preparation_guard
   selected_job_directory=Path(selected_job_directory)
-  current_preparation_profiles={'/dwpose':'dwpose-pose','/wan22-animate2':'wan-animate2','/wan22-vace':'wan-vace','/minimax-h3-i2v':'minimax-h3-i2v-licenses','/minimax-h3-ref2va':'minimax-h3-ref2va','/qwen-image-layered':'qwen-image-layered'}
+  current_preparation_profiles={'/dwpose':'dwpose-pose','/minimax-h3-i2v':'minimax-h3-i2v-licenses','/minimax-h3-ref2va':'minimax-h3-ref2va','/qwen-image-layered':'qwen-image-layered'}
   if (self.route_prefix_value not in current_preparation_profiles
       or not re.fullmatch(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}',selected_job_directory.name)
       or selected_job_directory.is_symlink() or not selected_job_directory.is_dir()

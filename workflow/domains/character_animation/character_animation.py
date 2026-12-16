@@ -6,10 +6,8 @@ from gui.ui_assets import resolve_review_ui_asset
 import json
 import mimetypes
 from urllib.parse import urlsplit, unquote
-from workflow.domains.character_animation.character_animation_jobs import execute_animation_command, resolve_generation_directory
-from workflow.domains.character_animation.character_animation_assets import prepare_animation_request, resolve_asset_path, resolve_motion_preview
+from workflow.domains.character_animation.character_animation_jobs import execute_animation_command
 from workflow.common.management_gateway import identify_management_command
-from workflow.common.management_log_viewer import MANAGEMENT_LOG_VIEWER_SCRIPT
 
 REVIEW_SOURCE_DIRECTORY=Path(__file__).resolve().parent
 
@@ -41,27 +39,6 @@ class CharacterAnimationManager:
                     response_file_path=(SPRITE_PROJECT_DIRECTORY/request_route_suffix.removeprefix('sprite-sheet/')).resolve()
                     if not response_file_path.is_relative_to(SPRITE_PROJECT_DIRECTORY.resolve()):raise ValueError('저장 시트 경로 이탈')
                     response_payload_bytes=response_file_path.read_bytes();response_content_type='image/png'
-                elif request_route_suffix=='log-viewer.js':
-                    response_payload_bytes=MANAGEMENT_LOG_VIEWER_SCRIPT.encode();response_content_type='text/javascript'
-                elif request_route_suffix.startswith('files/'):
-                    request_path_parts=request_route_suffix.split('/')
-                    generation_job_path=resolve_generation_directory(request_path_parts[1]).resolve()
-                    response_file_path=(generation_job_path/('/'.join(request_path_parts[2:]))).resolve()
-                    if not response_file_path.is_relative_to(generation_job_path) or response_file_path.suffix!='.png' or not response_file_path.is_file():raise ValueError('허용하지 않는 결과 파일')
-                    response_payload_bytes=response_file_path.read_bytes();response_content_type='image/png'
-                elif request_route_suffix.startswith('asset/'):
-                    request_path_parts=request_route_suffix.split('/')
-                    if len(request_path_parts)!=5:raise ValueError('모션 프레임 조회 형식 오류')
-                    _,selected_motion_name,selected_source_kind,selected_direction_name,selected_frame_text=request_path_parts
-                    response_file_path=resolve_motion_preview(selected_motion_name,selected_source_kind,selected_direction_name,int(selected_frame_text))
-                    response_payload_bytes=response_file_path.read_bytes();response_content_type='image/png'
-                elif request_route_suffix.startswith('reference/'):
-                    request_path_parts=request_route_suffix.split('/')
-                    if len(request_path_parts)!=6:raise ValueError('참조 조회 형식 오류')
-                    _,selected_motion_name,selected_character_name,selected_source_kind,selected_direction_name,selected_reference_role=request_path_parts
-                    if selected_reference_role not in ('pose','character'):raise ValueError('참조 종류 오류')
-                    reference_request_record=prepare_animation_request({'motion':selected_motion_name,'character':selected_character_name,'source':selected_source_kind,'directions':[selected_direction_name]})
-                    response_payload_bytes=resolve_asset_path(reference_request_record['frames'][0][selected_reference_role+'_path']).read_bytes();response_content_type='image/png'
                 else:raise ValueError('등록되지 않은 경로')
             else:raise ValueError('지원하지 않는 요청')
             current_http_handler.send_response(200)

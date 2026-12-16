@@ -6,7 +6,7 @@ from workflow.common.generator_usage import GENERATOR_USAGE_PATHS, read_generato
 
 class GeneratorUsageTests(unittest.TestCase):
     def test_domain_documents_are_distinct_and_unknown_rejected(self):
-        self.assertIn("전진", read_generator_usage("wan22-vace"))
+        self.assertIn("MiniMax", read_generator_usage("minimax-h3-i2v"))
         self.assertIn("Kimodo", read_generator_usage("kimodo"))
         with self.assertRaises(ValueError):
             read_generator_usage("../kimodo")

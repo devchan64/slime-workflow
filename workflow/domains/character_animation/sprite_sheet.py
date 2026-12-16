@@ -19,13 +19,7 @@ def resolve_sprite_image_path(source_asset_record,current_frame_record):
         current_image_path=SPRITE_REVIEW_ROOT/current_image_url.lstrip('/')
         # 검수 빌드는 승인된 프론트 이미지를 심볼릭 링크로 전달할 수 있다.
     else:
-        from .character_animation_jobs import read_generation_status
-        current_job_status=read_generation_status(source_asset_record['id'])
-        expected_url_prefix='/character-animation/files/'+source_asset_record['id']+'/'
-        if not current_image_url.startswith(expected_url_prefix):raise ValueError('생성 프레임 경로 오류')
-        current_job_directory=Path(current_job_status['path']).resolve()
-        current_image_path=(current_job_directory/current_image_url[len(expected_url_prefix):]).resolve()
-        if not current_image_path.is_relative_to(current_job_directory):raise ValueError('생성 프레임 경로 이탈')
+        raise ValueError('등록된 에셋 ID가 필요합니다.')
     if not current_image_path.is_file():raise ValueError('원본 이미지가 없습니다: '+str(current_image_path))
     return current_image_path
 

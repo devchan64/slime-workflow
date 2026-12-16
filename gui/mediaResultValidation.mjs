@@ -1,6 +1,6 @@
 export function validMediaResultDetails(job,kind,service) {
   if (job.note!=null && typeof job.note!=="string") return false;
-  if (job.result_status==="available" && ["image","flux","character","video"].includes(kind)) {
+  if (job.result_status==="available" && ["image","video"].includes(kind)) {
     const field=kind==="video" && service!=="dwpose" ? "video" : "image";
     if (typeof job[field]!=="string" || !job[field]) return false;
   }

@@ -29,7 +29,7 @@ def find_generator_reservation_record(current_active_root,current_service_name,c
     if len(current_matching_records)!=1:raise ValueError('작업 ID가 유일한 GPU 예약을 확인할 수 없습니다.')
     current_record_path,current_record_value=current_matching_records[0]
     current_queue_service=current_record_value['service']
-    if current_queue_service in ('image','flux-image'):
+    if current_queue_service == 'image':
         current_source_service=current_queue_module.identify_gpu_queue_source(current_record_value['path'],current_queue_service)
     else:current_source_service=current_queue_module.identify_dedicated_gpu_reservation_source(current_record_value['path'],current_queue_service)
     if current_source_service!=current_service_name:raise ValueError('예약의 원 서비스가 일치하지 않거나 확인되지 않습니다.')

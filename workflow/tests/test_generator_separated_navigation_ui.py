@@ -42,8 +42,6 @@ class SeparatedGeneratorNavigationTests(unittest.TestCase):
         cases=[('MiniMaxImageHistoryPage.jsx','?form=building&session=abc','/management/frame/minimax-h3-building-generator/?session=abc'),
                ('MiniMaxImageHistoryPage.jsx','?form=mannequin&session=abc','/management/frame/minimax-h3-mannequin-generator/?session=abc'),
                ('MiniMaxVideoHistoryPage.jsx','?service=minimax-h3-ref2va&session=abc','/management/frame/minimax-h3-ref2va-generator/?session=abc'),
-               ('WanVideoHistoryPage.jsx','?service=wan22-vace&session=abc','/management/frame/wan22-vace-generator/?session=abc'),
-               ('WanVideoHistoryPage.jsx','?service=wan22-i2v&session=abc','/management/frame/wan22-i2v-generator/?session=abc'),
                ('AudioHistoryPage.jsx','?service=music-heartmula&session=abc','/management/frame/music-heartmula/?session=abc'),
                ('KimodoHistoryPage.jsx','?session=abc','/management/frame/kimodo-generator/?session=abc'),
                ('DwposeHistoryPage.jsx','?session=abc','/management/frame/dwpose-generator/?session=abc')]

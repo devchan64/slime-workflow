@@ -6,7 +6,7 @@ import unittest
 
 class MannequinGeneratorTests(unittest.TestCase):
     def test_retired_clothed_preset_is_unavailable(self):
-        current_module = importlib.import_module('generators.mannequin-generator.page.interface')
+        current_module = importlib.import_module('generators.minimax_h3_mannequin.presets')
         self.assertNotIn('clothed', current_module.MANNEQUIN_PRESET_RECORDS)
         with self.assertRaises(ValueError):
             current_module.load_mannequin_preset('clothed')
@@ -14,7 +14,7 @@ class MannequinGeneratorTests(unittest.TestCase):
     def test_presets_produce_valid_requests(self):
         import io
         from generators.minimax_h3_image.contracts import validate_request
-        current_module = importlib.import_module('generators.mannequin-generator.page.interface')
+        current_module = importlib.import_module('generators.minimax_h3_mannequin.presets')
         for current_key in current_module.MANNEQUIN_PRESET_RECORDS:
             with self.subTest(preset=current_key):
                 current_prompt, *current_images = current_module.load_mannequin_preset(current_key)
@@ -30,39 +30,7 @@ class MannequinGeneratorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             current_module.load_mannequin_preset('../outside')
 
-    def test_mannequin_service_is_separate_from_general_qwen(self):
-        from workflow.domains.image.mannequin_generation import MannequinGenerationManager
-        from workflow.domains.image.qwen_21_generation import QwenPlainGenerationManager
-        from workflow.common.management_gateway import MANAGEMENT_SERVICE_ROUTES, MANAGEMENT_SERVICE_COMMANDS
-        current_mannequin_manager = MannequinGenerationManager()
-        current_general_manager = QwenPlainGenerationManager()
-        self.assertNotEqual(current_mannequin_manager.job_storage_root, current_general_manager.job_storage_root)
-        self.assertNotEqual(current_mannequin_manager.history_storage_path(), current_general_manager.history_storage_path())
-        self.assertEqual(MANAGEMENT_SERVICE_ROUTES['mannequin-generator'], '/mannequin-generator')
-        self.assertEqual(MANAGEMENT_SERVICE_COMMANDS['mannequin-generator'], MANAGEMENT_SERVICE_COMMANDS['qwen-21'])
 
-    def test_page_integrates_with_management_menu(self):
-        from http.server import SimpleHTTPRequestHandler
-        from pathlib import Path
-        from tempfile import TemporaryDirectory
-        from fastapi.testclient import TestClient
-        from workflow.common.management_asgi import build_management_application
-        from workflow.common.management_catalog import REACT_REVIEW_PATHS
-        current_module=importlib.import_module('generators.mannequin-generator.page.interface')
-        self.assertEqual(REACT_REVIEW_PATHS['flux-mannequin-generator'],'/management/frame/flux-mannequin-generator/')
-        with TemporaryDirectory() as directory:
-            root=Path(directory);app=build_management_application(SimpleHTTPRequestHandler,root,root/'source.json',8770,[])
-            with TestClient(app) as client:
-                defaults=client.get('/management/assistant/mannequin-stages').json()
-                self.assertEqual(defaults['stages'],client.get('/management/assistant/flux-defaults/flux-mannequin').json()['stages'])
-                self.assertEqual({stage['id'] for stage in defaults['stages']},set(current_module.MANNEQUIN_PRESET_RECORDS))
-                for stage,record in current_module.MANNEQUIN_PRESET_RECORDS.items():
-                    response=client.get('/management/assistant/mannequin-stage/'+stage)
-                    self.assertEqual(response.json(),client.get('/management/assistant/flux-mannequin-stage/'+stage).json())
-                    self.assertEqual(response.status_code,200,response.text)
-                    data=response.json();self.assertEqual(data['prompt'],record[3])
-                    self.assertEqual(len(data['images']),1)
-                    self.assertEqual((data['width'],data['height']),(768,1152))
 
 
 if __name__ == '__main__':

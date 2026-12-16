@@ -13,25 +13,16 @@ class GpuQueueSourceIdentityTests(unittest.TestCase):
             current_job=current_root/'.tmp/test/kimodo/job-1'
             current_job.mkdir(parents=True)
             self.assertEqual(identify_gpu_queue_source(current_job,'image',current_root),'kimodo')
-            self.assertIsNone(identify_gpu_queue_source(current_job,'flux-image',current_root))
-            current_other=current_root/'.tmp/test/flux-image-generator/job-1'
-            current_other.mkdir(parents=True)
-            self.assertEqual(identify_gpu_queue_source(current_other,'flux-image',current_root),'flux-image')
             current_link=current_root/'.tmp/test/dwpose'
             current_link.symlink_to(current_job.parent,target_is_directory=True)
             self.assertIsNone(identify_gpu_queue_source(current_link/'job-1','image',current_root))
             self.assertIsNone(identify_gpu_queue_source(current_root/'.tmp/test/kimodo/../kimodo/job-1','image',current_root))
-            for current_service_name,current_directory_name in (('qwen-21','qwen-image-21'),('qwen-21-circular','qwen-image-21-circular'),('mannequin-generator','mannequin-generator'),('prop-generator','prop-generator'),('vegetation-generator','vegetation-generator'),('expression','expression-generator'),('seamless-tile','seamless-tile-generator'),('floor-tile','qwen-image-2512/floor-tile'),('billboard-generator','billboard-generator'),('building-generator','building-generator')):
-                current_qwen_job=current_root/'.tmp/test'/current_directory_name/'job-2'
-                current_qwen_job.mkdir(parents=True)
-                self.assertEqual(identify_gpu_queue_source(current_qwen_job,'image',current_root),current_service_name)
-                self.assertIsNone(identify_gpu_queue_source(current_qwen_job,'flux-image',current_root))
-                from workflow.common.operations_history import read_operations_verified_source
-                self.assertEqual(read_operations_verified_source('image',current_service_name),current_service_name)
-            current_nested_root=current_root/'.tmp/test/qwen-image-2512'
-            current_nested_root.rename(current_root/'.tmp/test/actual-nested')
-            current_nested_root.symlink_to(current_root/'.tmp/test/actual-nested',target_is_directory=True)
-            self.assertIsNone(identify_gpu_queue_source(current_nested_root/'floor-tile/job-2','image',current_root))
+            current_other=current_root/'.tmp/test/qwen-image-layered/job-2'
+            current_other.mkdir(parents=True)
+            self.assertEqual(identify_gpu_queue_source(current_other,'image',current_root),'qwen-image-layered')
+            self.assertIsNone(identify_gpu_queue_source(current_other,'kimodo',current_root))
+            from workflow.common.operations_history import read_operations_verified_source
+            self.assertEqual(read_operations_verified_source('image','qwen-image-layered'),'qwen-image-layered')
 
     def test_gpu_ticket_source_is_optional_and_does_not_expose_paths(self):
         import json

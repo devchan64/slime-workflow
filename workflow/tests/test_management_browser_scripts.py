@@ -10,7 +10,7 @@ MANAGEMENT_BROWSER_TEST_SCRIPTS = (
     'animation_anchor_native.test.mjs',
     'frame_manager_ui.test.mjs',
     'animation_action_review.test.mjs',
-    'flux_proposal_receipt.test.mjs',
+    'image_proposal_receipt.test.mjs',
     'kimodo_proposal_membership.test.mjs',
     'generation_proposal.test.mjs',
     'flux_guides.test.mjs',

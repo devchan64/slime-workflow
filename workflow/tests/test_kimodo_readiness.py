@@ -26,9 +26,9 @@ class KimodoReadinessTests(unittest.TestCase):
     def test_inventory_uses_model_management_service_when_specified(self):
         self.run_readiness_javascript("""const original=React.createElement,seen=[];
           React.createElement=(type,props,...children)=>{if(type?.name==='ModelInventory')seen.push(props.service);return original(type,props,...children)};
-          render(React.createElement(Page,{service:'wan22-i2v',modelManagementService:'wan22-i2v-assets'}));
+          render(React.createElement(Page,{service:'minimax-h3-i2v',modelManagementService:'minimax-h3-i2v-licenses'}));
           render(React.createElement(Page,{service:'kimodo'}));
-          assert.deepEqual(seen,['wan22-i2v-assets','kimodo']);""")
+          assert.deepEqual(seen,['minimax-h3-i2v-licenses','kimodo']);""")
     def test_readiness_checking_button_describes_initial_status(self):
         self.run_readiness_javascript("""const html=render(React.createElement(Page,{service:'kimodo'}));
           const id=html.match(/aria-disabled="true" aria-describedby="([^"]+)">모델 준비 상태 확인 중/)[1];
@@ -60,15 +60,14 @@ class KimodoReadinessTests(unittest.TestCase):
             root = Path(directory)
             app = build_management_application(SimpleHTTPRequestHandler, root, root/'source.json', 8770, [])
             with patch('workflow.common.model_preparation_controls.execute_model_preparation_command', return_value=statuses), \
-                 patch('workflow.common.model_preparation_controls.execute_wan13_model_command', return_value=statuses), \
                  TestClient(app) as client:
-                services = ('kimodo', 'music-heartmula', 'sfx-dasheng-audiogen', 'wan22-vace')
+                services = ('kimodo', 'music-heartmula', 'sfx-dasheng-audiogen', 'minimax-h3-image')
                 responses = []
                 for service in services:
                     response = client.get('/management/assistant/model-readiness/'+service)
                     self.assertEqual(response.status_code, 200, service)
                     responses.append(response.json())
-                self.assertEqual(client.get('/management/assistant/model-readiness/wan21-fun-1.3b').status_code, 404)
+                self.assertEqual(client.get('/management/assistant/model-readiness/unsupported-model').status_code, 404)
         self.run_readiness_javascript('for(const item of '+json.dumps(responses, ensure_ascii=False)+') assert.equal(validModelReadiness(item),true);')
     def test_current_readiness_message_distinguishes_assets_and_generation(self):
         import subprocess

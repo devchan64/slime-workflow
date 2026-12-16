@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {restoreLostFocus,visibleFocusTarget} from '../../gui/restoreLostFocus.mjs';
 
 test('생성 검토 취소는 사라진 초점만 복구하고 사용자가 옮긴 초점은 유지한다',()=>{
- for(const file of ['VacePage.jsx','KimodoGeneration.jsx']){
+ for(const file of ['KimodoGeneration.jsx']){
   const source=readFileSync(new URL('../../gui/'+file,import.meta.url),'utf8');
   const start=source.indexOf('onCancel={()=>{const restore=');
   const end=source.indexOf('}} onConfirm=',start);
@@ -23,7 +23,7 @@ test('생성 검토 취소는 사라진 초점만 복구하고 사용자가 옮�
 });
 
 test('Fun Control과 번역 검토 취소는 초점 이동과 새 검토를 존중한다',()=>{
- for(const file of ['FunControlPage.jsx','TranslationPage.jsx']){
+ for(const file of ['TranslationPage.jsx']){
   const source=readFileSync(new URL('../../gui/'+file,import.meta.url),'utf8');
   const start=source.indexOf('  function cancelReview()'),end=source.indexOf('\n  }',start);
   const code=file==='FunControlPage.jsx' ? source.slice(start,source.indexOf('\n',start)) : source.slice(start,end+4);

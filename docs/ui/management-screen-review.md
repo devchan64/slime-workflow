@@ -980,7 +980,6 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | /management?review=ui-760627ceb5b9b0b3-design-system | 0 / 0 | — / — | — |
 | /management?review=ui-760627ceb5b9b0b3-battlefield-layout | 0 / 0 | — / — | — |
 | /management?review=writer-agent | 0 / 0 | — / — | — |
-| /management?review=expression-generator | 0 / 0 | — / — | — |
 | /management/frame/agent-hub/ | 0 / 0 | — / — | — |
 | /management/frame/sfx-dasheng-audiogen/ | 0 / 0 | 재활성 / 재활성 | — |
 | /management/frame/dwpose-generator/ | 0 / 0 | 재활성 / — | — |
@@ -1018,7 +1017,6 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | /management/assistant/field-map/ | 0 / 0 | — / — | — |
 | /management/assistant/town-map/ | 0 / 0 | — / — | — |
 | /management/assistant/battlefield/ | 0 / 0 | — / — | — |
-| /management/assistant/fun-control/ | 0 / 0 | 재활성 / 재활성 | — |
 | /management/frame/minimax-h3-video-history/ | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
 | /management/frame/minimax-h3-image-history/ | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
 | /management/frame/hermes-agent/documents/ | 0 / 0 | — / — | — |
@@ -1061,14 +1059,8 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | prompt-translation | 10건 | 10건 |
 | sfx-dasheng-audiogen | 8건 | 8건 |
 | writer-agent | 오류 | 오류 |
-| billboard-generator | 0건 | 0건 |
 | character-animation | 0건 | 0건 |
 | expression | 0건 | 0건 |
-| floor-tile | 0건 | 0건 |
-| mannequin-generator | 0건 | 0건 |
-| prop-generator | 0건 | 0건 |
-| seamless-tile | 0건 | 0건 |
-| vegetation-generator | 0건 | 0건 |
 
 ## 지도 원본 로딩
 
@@ -1146,14 +1138,10 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 
 | 종료 경로 | HTTP |
 |---|---|
-| /management/frame/pose-transfer-generator/ | 410 Gone |
 | /management/frame/character-animation/ | 410 Gone |
-| /management/frame/character-review/ | 410 Gone |
 | /management/frame/sprite-editor/ | 410 Gone |
 | /management/frame/image-generator/ | 410 Gone |
 | /management/frame/three-reference-generator/ | 410 Gone |
-| /management/frame/floor-tile-generator/ | 410 Gone |
-| /management/frame/seamless-tile-generator/ | 410 Gone |
 
 ## 검수 기준과 범위
 
@@ -1236,16 +1224,11 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | 새 게시 ID ui-a3b61d8cded87c7f-battlefield-layout | /management?review=ui-a3b61d8cded87c7f-battlefield-layout | 200 | /management/frame/hermes-agent/ | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON |
 | 게시 원본 writer-agent | /writer-agent/ | 200 | /management/frame/writer-agent/ | 18px / 0px / BUTTON | 18px / 0px / BUTTON |
 | 네이티브 등록 map-review | /management/frame/map-review/ | 200 | /management/assistant/field-map/ | 24px / 0px / A | 24px / 0px / A |
-| 게이트웨이 호환 | /management/frame/animation-separation/ | 410 | /management/frame/animation-separation/ | 종료 | 종료 |
-| 게이트웨이 호환 | /management/frame/anny-attribute-renderer/ | 410 | /management/frame/anny-attribute-renderer/ | 종료 | 종료 |
-| 게이트웨이 호환 | /management/frame/anny-attributes/ | 410 | /management/frame/anny-attributes/ | 종료 | 종료 |
-| 게이트웨이 호환 | /management/frame/anny-landmarks/ | 410 | /management/frame/anny-landmarks/ | 종료 | 종료 |
 | 게이트웨이 호환 | /management/frame/hermes-direct/ | 200 | /management/frame/hermes-agent/?panel=capabilities | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON |
 | 게이트웨이 호환 | /management/frame/mock-animate-validation/ | 410 | /management/frame/mock-animate-validation/ | 종료 | 종료 |
 | 게이트웨이 호환 | /management/frame/mock-dwpose-validation/ | 410 | /management/frame/mock-dwpose-validation/ | 종료 | 종료 |
 | 게이트웨이 호환 | /management/frame/mock-progress-validation/ | 410 | /management/frame/mock-progress-validation/ | 종료 | 종료 |
 | 게이트웨이 호환 | /management/frame/operations-history/ | 200 | /management/frame/hermes-agent/?panel=jobs | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON |
-| 게이트웨이 호환 | /management/frame/outfit-transfer-generator/ | 410 | /management/frame/outfit-transfer-generator/ | 종료 | 종료 |
 | 게이트웨이 호환 | /management/frame/sprite-editor-v2/ | 410 | /management/frame/sprite-editor-v2/ | 종료 | 종료 |
 | 게이트웨이 호환 | /management/frame/static-review/ | 404 | /management/frame/static-review/ | HTTP 404 | HTTP 404 |
 | agent-hub | /?tool=agent-hub&category=writer-agent | 200 | /management/frame/agent-hub/ | 18px / 638px / A | 18px / 1089px / A |
@@ -1344,34 +1327,19 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | 이전 지형 검수 링크 | /?tool=map-review-meadow&category=field-map-review | 200 | /management/assistant/field-map/?map=meadow&townPage=1 | 24px / 0px / A | 24px / 0px / A |
 | ui-a3b61d8cded87c7f-design-system | /management/frame/static-review/?review=ui-a3b61d8cded87c7f-design-system | 200 | /management/frame/hermes-agent/ | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON |
 | ui-a3b61d8cded87c7f-battlefield-layout | /management/frame/static-review/?review=ui-a3b61d8cded87c7f-battlefield-layout | 200 | /management/frame/hermes-agent/ | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON |
-| 이전 도구 ID pose-transfer-generator | /?tool=pose-transfer-generator | 410 | / | 종료 | 종료 |
 | 이전 도구 ID character-animation | /?tool=character-animation | 404 | /management/ | HTTP 404 | HTTP 404 |
-| 이전 도구 ID character-review | /?tool=character-review | 410 | / | 종료 | 종료 |
 | 이전 도구 ID sprite-editor | /?tool=sprite-editor | 404 | /management/ | HTTP 404 | HTTP 404 |
 | 이전 도구 ID image-generator | /?tool=image-generator | 404 | /management/ | HTTP 404 | HTTP 404 |
 | 이전 도구 ID three-reference-generator | /?tool=three-reference-generator | 404 | /management/ | HTTP 404 | HTTP 404 |
-| 이전 도구 ID floor-tile-generator | /?tool=floor-tile-generator | 404 | /management/ | HTTP 404 | HTTP 404 |
-| 이전 도구 ID seamless-tile-generator | /?tool=seamless-tile-generator | 404 | /management/ | HTTP 404 | HTTP 404 |
-| 이전 도구 ID animation-separation | /?tool=animation-separation | 410 | / | 종료 | 종료 |
-| 이전 도구 ID anny-attribute-renderer | /?tool=anny-attribute-renderer | 410 | / | 종료 | 종료 |
-| 이전 도구 ID anny-attributes | /?tool=anny-attributes | 410 | / | 종료 | 종료 |
-| 이전 도구 ID anny-landmarks | /?tool=anny-landmarks | 410 | / | 종료 | 종료 |
 | 이전 도구 ID hermes-direct | /?tool=hermes-direct | 200 | /management/frame/hermes-agent/?panel=capabilities | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON |
 | 이전 도구 ID mock-animate-validation | /?tool=mock-animate-validation | 404 | /management/ | HTTP 404 | HTTP 404 |
 | 이전 도구 ID mock-dwpose-validation | /?tool=mock-dwpose-validation | 404 | /management/ | HTTP 404 | HTTP 404 |
 | 이전 도구 ID mock-progress-validation | /?tool=mock-progress-validation | 404 | /management/ | HTTP 404 | HTTP 404 |
 | 이전 도구 ID operations-history | /?tool=operations-history | 200 | /management/frame/hermes-agent/?panel=jobs | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON |
-| 이전 도구 ID outfit-transfer-generator | /?tool=outfit-transfer-generator | 410 | / | 종료 | 종료 |
 | 이전 도구 ID sprite-editor-v2 | /?tool=sprite-editor-v2 | 404 | /management/ | HTTP 404 | HTTP 404 |
-| 이전 서비스 루트 | /pose-transfer/ | 410 | /pose-transfer/ | 종료 | 종료 |
 | 이전 서비스 루트 | /character-animation/ | 410 | /character-animation/ | 종료 | 종료 |
 | 이전 서비스 루트 | /character-animation/sprite-editor/ | 410 | /character-animation/sprite-editor/ | 종료 | 종료 |
 | 이전 서비스 루트 | /image-generation/ | 410 | /image-generation/ | 종료 | 종료 |
-| 이전 서비스 루트 | /image-generation-2511/ | 410 | /image-generation-2511/ | 종료 | 종료 |
-| 이전 서비스 루트 | /floor-tile-generator/ | 410 | /floor-tile-generator/ | 종료 | 종료 |
-| 이전 서비스 루트 | /seamless-tile-generator/ | 410 | /seamless-tile-generator/ | 종료 | 종료 |
-| 이전 서비스 루트 | /animation-separation/ | 410 | /animation-separation/ | 종료 | 종료 |
-| 이전 서비스 루트 | /outfit-transfer/ | 410 | /outfit-transfer/ | 종료 | 종료 |
 | 동적 카탈로그 map-review-reed-crossing | /management/frame/map-review/?map=reed-crossing&townPage=1 | 200 | /management/assistant/field-map/?map=reed-crossing&townPage=1 | 24px / 0px / A | 24px / 0px / A |
 | 동적 카탈로그 map-review-reedhaven | /management/frame/map-review/?map=reedhaven&townPage=1 | 200 | /management/assistant/town-map/?map=reedhaven&townPage=1 | 24px / 0px / A | 24px / 0px / A |
 | 동적 카탈로그 animation-21 | /management/frame/static-review/?review=animation-21 | 200 | /management/frame/sprite-sheet-editor/?tool=sprite-sheet-editor&category=animation-tool&action=asset%3Amonster.reed-crawler.attack | 24px / 0px / A | 24px / 0px / A |
@@ -1513,23 +1481,17 @@ Agent Hub는 200%에서 문서 폭이 화면보다 1192 CSS px 넓었다. 메시
 
 | 서비스 | 카드 수(기본/200%) | 첫 카드 미리보기 수 | 결과 열기 |
 |---|---|---|---|
-| billboard-generator | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
 | character-animation | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
 | dwpose | 9 / 9 | 0 / 0 | 확인 / 확인 |
 | expression | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
-| floor-tile | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
 | kimodo | 10 / 10 | 0 / 0 | 확인 / 확인 |
-| mannequin-generator | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
 | minimax-h3-i2v | 7 / 7 | 0 / 0 | 확인 / 확인 |
 | minimax-h3-image | 10 / 10 | 0 / 0 | 확인 / 확인 |
 | minimax-h3-ref2va | 10 / 10 | 0 / 0 | 확인 / 확인 |
 | music-heartmula | 10 / 10 | 0 / 0 | 확인 / 확인 |
 | music-minimax | 1 / 1 | 0 / 0 | 확인 / 확인 |
 | prompt-translation | 10 / 10 | 0 / 0 | 해당 조작 없음 / 해당 조작 없음 |
-| prop-generator | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
-| seamless-tile | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
 | sfx-dasheng-audiogen | 8 / 8 | 0 / 0 | 확인 / 확인 |
-| vegetation-generator | 0 / 0 | — / — | 해당 조작 없음 / 해당 조작 없음 |
 | writer-agent | 조회 실패 / 조회 실패 | — / — | 조회 실패 / 조회 실패 |
 
 활성 대화 3개를 각각 선택해 확인했다. 두 배율 모두 저장 접수폼 링크·도구 실행 결과 링크·대기 편집 행의 노출 건수는 0이었다. 보관 목록의 첫 조회에서 두 배율 모두 30행이 표시됐다.
@@ -1566,13 +1528,8 @@ stonewarm와 소금여울(saltford)에서 빌보드 리소스 로드 실패가 �
 |---:|---|---|
 | 404 | 등록된 검수 화면을 찾을 수 없습니다. | `/management/frame/static-review/` |
 | 410 | This editor has been retired.. | `/character-animation/sprite-editor/` · `/management/frame/sprite-editor/` |
-| 410 | This generator has been retired.. | `/floor-tile-generator/` · `/image-generation-2511/` · `/image-generation/` · `/management/frame/floor-tile-generator/` · `/management/frame/image-generator/` · `/management/frame/seamless-tile-generator/` · `/management/frame/three-reference-generator/` · `/seamless-tile-generator/` |
 | 410 | 모의 검수 기능은 폐기되었습니다. | `/management/frame/mock-animate-validation/` · `/management/frame/mock-dwpose-validation/` · `/management/frame/mock-progress-validation/` |
-| 410 | 복장 착용 생성기와 이력은 폐기되었습니다. | `/?tool=outfit-transfer-generator` · `/management/frame/outfit-transfer-generator/` · `/outfit-transfer/` |
 | 410 | 스프라이트 정규화 편집기 v2는 폐기되었습니다. | `/management/frame/sprite-editor-v2/` |
-| 410 | 캐릭터 레퍼런스 복장 분리 생성기와 이력은 폐기되었습니다. | `/?tool=animation-separation` · `/animation-separation/` · `/management/frame/animation-separation/` |
-| 410 | 캐릭터 표현 검수 페이지는 폐기되었습니다. | `/?tool=character-review` · `/management/frame/character-review/` |
-| 410 | 포즈 변환 생성기와 결과는 폐기되었습니다. | `/?tool=pose-transfer-generator` · `/management/frame/pose-transfer-generator/` · `/pose-transfer/` |
 
 ## 독립 이력과 대화 패널의 차이
 

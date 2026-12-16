@@ -9,27 +9,12 @@ MODEL_INVENTORY_LIMIT = 500
 def resolve_model_inventory_paths():
     """생성기 계약에 등록된 모델만 조회하며 실행 환경·시험 파일은 제외한다."""
     from workflow.generators.qwen_image_layered.lightx2v_runtime import DIRECTORY as LIGHTX2V_RUNTIME
-    from generators.image.qwen_21_runtime import QWEN_MODEL_DIRECTORY
-    from workflow.domains.image.expression_generation import EXPRESSION_ADAPTER_PATH
     from generators.kimodo.contracts import KIMODO_MODEL_ROOT
-    from generators.kimodo.dwpose_runtime import FUN_POSE_MODEL_DIRECTORY, FUN_POSE_MODEL_NAMES, pose_model_path
+    from generators.kimodo.dwpose_runtime import DWPOSE_MODEL_DIRECTORY, DWPOSE_MODEL_NAMES, pose_model_path
     from generators.music.contracts import resolve_music_paths
     from generators.music.heartmula.runtime import resolve_heart_component, resolve_heart_bundle
     from generators.music.heartmula.separation import resolve_demucs_directory
     from generators.sound_effects.runtime import resolve_effects_component
-    from generators.wan_animate2.contracts import ANIMATE_MODEL_DIRECTORY
-    from generators.wan_animate2.lightx2v_assets import PATH as ANIMATE_LIGHTX2V_PATH
-    from generators.wan_fun.contracts import FUN_MODEL_FILES, fun_model_path
-    from generators.wan_fun.wan13_model_assets import WAN13_MODEL_DIRECTORY
-    from generators.wan_vace.contracts import VACE_MODEL_FILES, vace_model_path
-    from generators.wan_vace.official_prepare import current_tokenizer_root
-    from generators.wan_vace.q8_assets import DIRECTORY as Q8_DIRECTORY, FILES as Q8_FILES
-    from generators.wan_vace.fighting_lora import current_fighting_lora_path
-    from generators.wan_vace.lightning_lora import current_lightning_lora_directory, FILES as LIGHTNING_FILES
-    from generators.wan_i2v.assets import asset_path as i2v_asset_path, FILES as I2V_FILES
-    from generators.wan21_t2v.assets import DIRECTORY as T2V21_DIRECTORY, FILES as T2V21_FILES
-    from generators.wan21_i2v.assets import DIRECTORY as I2V21_DIRECTORY, FILES as I2V21_FILES
-    from generators.wan21_i2v.attack_lora import FILES as I2V21_ATTACK_FILES
     from generators.writer_agent.prepare import embedding_model_directory
     from workflow.domains.translation.service import current_translation_model_root
     from workflow.common.hermes_model_download import current_hermes_model_directory
@@ -43,23 +28,8 @@ def resolve_model_inventory_paths():
         'lightx2v-runtime': [LIGHTX2V_RUNTIME / 'lightx2v/infer.py'],
         'lightx2v-qwen-layered': [MODEL_INVENTORY_ROOT / '.model/lightx2v-qwen-layered/qwen_image_i2i_layered.json'],
         'qwen-image-layered': [MODEL_INVENTORY_ROOT / '.model/qwen-image-layered'],
-        'prop-generator': [QWEN_MODEL_DIRECTORY],
-        'expression-lora': [EXPRESSION_ADAPTER_PATH],
-        'kimodo': [KIMODO_MODEL_ROOT, *(pose_model_path(Path(name).with_suffix('.cuda.onnx').name) for name in FUN_POSE_MODEL_NAMES)],
-        'dwpose': [pose_model_path(Path(name).with_suffix('.cuda.onnx').name) for name in FUN_POSE_MODEL_NAMES],
-        'wan22-animate2': [ANIMATE_MODEL_DIRECTORY],
-        'wan22-animate2-lightx2v': [ANIMATE_LIGHTX2V_PATH],
-        'wan22-fun-control': [*(fun_model_path(name) for name in FUN_MODEL_FILES), *(pose_model_path(Path(name).with_suffix('.cuda.onnx').name) for name in FUN_POSE_MODEL_NAMES)],
-        'wan21-fun-1.3b': [WAN13_MODEL_DIRECTORY],
-        'wan22-vace': [*(vace_model_path(name) for name in VACE_MODEL_FILES), current_tokenizer_root()],
-        'wan22-vace-q8': [Q8_DIRECTORY / entry[0] for entry in Q8_FILES.values()],
-        'wan22-fighting-lora': [current_fighting_lora_path()],
-        'wan22-vace-lightning': [current_lightning_lora_directory() / entry[0] for entry in LIGHTNING_FILES.values()],
-        'wan22-i2v': [*(i2v_asset_path(entry[0]) for entry in I2V_FILES), fun_model_path('encoder'), fun_model_path('vae')],
-        'wan22-i2v-assets': [i2v_asset_path(entry[0]) for entry in I2V_FILES],
-        'wan21-t2v-assets': [T2V21_DIRECTORY / entry[0] for entry in T2V21_FILES],
-        'wan21-i2v-assets': [I2V21_DIRECTORY / entry[0] for entry in I2V21_FILES],
-        'wan21-i2v-attack-lora': [I2V21_DIRECTORY / entry[0] for entry in I2V21_ATTACK_FILES],
+        'kimodo': [KIMODO_MODEL_ROOT, *(pose_model_path(Path(name).with_suffix('.cuda.onnx').name) for name in DWPOSE_MODEL_NAMES)],
+        'dwpose': [pose_model_path(Path(name).with_suffix('.cuda.onnx').name) for name in DWPOSE_MODEL_NAMES],
         'music-heartmula': [resolve_heart_component(resolve_music_paths('music-heartmula')[1], name) for name in ('HeartMuLa-oss-3B','HeartCodec-oss')] + [resolve_heart_bundle(resolve_music_paths('music-heartmula')[1]), resolve_demucs_directory(resolve_music_paths('music-heartmula')[1])],
         'sfx-dasheng-audiogen': [resolve_effects_component(resolve_music_paths('sfx-dasheng-audiogen')[1], name) for name in ('model','text-encoder','audio-tokenizer')],
         'writer-agent': [embedding_model_directory(), current_hermes_model_directory()],

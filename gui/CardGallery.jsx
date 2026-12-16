@@ -49,7 +49,7 @@ export default function CardGallery({items, selected, onSelect, imageUrl, matche
     });
   }
   const failures=visibleFailures.length>0 && <div><p role="status">현재 페이지의 미리보기 {visibleFailures.length}개를 불러오지 못했습니다.</p><button type="button" onClick={event=>{if(document.activeElement===event.currentTarget)(searchRef.current || searchFocusRef?.current || external?.focusFallback?.current)?.focus();setImageRevisions(current=>{const next={...current};for(const item of visibleFailures)next[item.id]=(next[item.id] || 0)+1;return next;});setFailed(current=>{const next={...current};for(const item of visibleFailures)delete next[item.id];return next;});}}>미리보기 다시 불러오기</button></div>;
-  const cards=<GalleryLayout className="flux-guides-list">{visible.map(item=>{
+  const cards=<GalleryLayout className="building-guides-list">{visible.map(item=>{
     const src=imageUrl(item),blocked=disabled || Boolean(external?.disabledItem?.(item));
     const actionProps={type:"button",disabled:blocked,"aria-describedby":blocked ? (external?.disabledReasonId || (disabledReason ? disabledId : undefined)) : undefined,
       "aria-pressed":selected===item.id,onClick:event=>onSelect(item.id,event,item)};
@@ -68,7 +68,7 @@ export default function CardGallery({items, selected, onSelect, imageUrl, matche
         aria-controls={open ? target : undefined}/>}/>;
   })}</GalleryLayout>;
   if(external)return <section className="card-gallery" aria-label={label+" 카드 갤러리"}>{!items.length && <p>{external.emptyMessage}</p>}{failures}{cards}</section>;
-  const pagination=<GalleryPagination navRef={pagesRef} label={label+" 페이지 이동"} className="flux-guides-pages" hintId={hintId}
+  const pagination=<GalleryPagination navRef={pagesRef} label={label+" 페이지 이동"} className="building-guides-pages" hintId={hintId}
     count={`검색 결과 ${results.length}건`} range={`${pages ? current+1 : 0} / ${pages} 페이지`}
     hint={!pages ? "검색 결과가 없습니다." : pages===1 ? "표시할 다른 페이지가 없습니다." : current===0 ? "첫 페이지입니다." : current+1===pages ? "마지막 페이지입니다." : ""}
     previous={{label:"이전 페이지",disabled:current===0,onClick:event=>movePage(event,-1)}}

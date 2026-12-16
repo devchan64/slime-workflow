@@ -16,36 +16,36 @@ class GpuHandoffStoreTests(unittest.TestCase):
     def test_withdraw_blocks_late_approval_and_never_cancels_accepted_work(self):
         with TemporaryDirectory() as directory:
             store=GpuHandoffStore(directory)
-            withdrawn=store.withdraw_if_unaccepted('request_123','a'*32,'flux-image')
+            withdrawn=store.withdraw_if_unaccepted('request_123','a'*32,'minimax-h3-image')
             self.assertEqual(withdrawn['state'],'withdrawn')
             self.assertEqual(store.read_withdrawal('request_123','a'*32),withdrawn)
             with self.assertRaises(ValueError): store.read_withdrawal('request_123','b'*32)
-            self.assertEqual(store.withdraw_if_unaccepted('request_123','a'*32,'flux-image'),withdrawn)
-            with self.assertRaises(ValueError): store.withdraw_if_unaccepted('request_123','b'*32,'flux-image')
+            self.assertEqual(store.withdraw_if_unaccepted('request_123','a'*32,'minimax-h3-image'),withdrawn)
+            with self.assertRaises(ValueError): store.withdraw_if_unaccepted('request_123','b'*32,'minimax-h3-image')
             with self.assertRaises(ValueError):
-                store.approve('request_123','a'*32,'flux-image',DIGEST,target_request=PAYLOAD,resident_id='resident_123',confirmed=True)
-            row=store.approve('request_456','a'*32,'flux-image',DIGEST,target_request=PAYLOAD,resident_id='resident_123',confirmed=True)
-            self.assertEqual(store.withdraw_if_unaccepted('request_456','a'*32,'flux-image')['state'],row['state'])
+                store.approve('request_123','a'*32,'minimax-h3-image',DIGEST,target_request=PAYLOAD,resident_id='resident_123',confirmed=True)
+            row=store.approve('request_456','a'*32,'minimax-h3-image',DIGEST,target_request=PAYLOAD,resident_id='resident_123',confirmed=True)
+            self.assertEqual(store.withdraw_if_unaccepted('request_456','a'*32,'minimax-h3-image')['state'],row['state'])
             self.assertEqual(store.read('request_456')['state'],'approved')
-            with self.assertRaises(ValueError): store.withdraw_if_unaccepted('request_456','b'*32,'flux-image')
+            with self.assertRaises(ValueError): store.withdraw_if_unaccepted('request_456','b'*32,'minimax-h3-image')
 
     def test_withdraw_and_approval_are_serialized(self):
         with TemporaryDirectory() as directory:
             store=GpuHandoffStore(directory)
             def approve():
-                try:return store.approve('request_123','a'*32,'flux-image',DIGEST,target_request=PAYLOAD,resident_id='resident_123',confirmed=True)['state']
+                try:return store.approve('request_123','a'*32,'minimax-h3-image',DIGEST,target_request=PAYLOAD,resident_id='resident_123',confirmed=True)['state']
                 except ValueError:return 'rejected'
             with ThreadPoolExecutor(max_workers=2) as pool:
                 first=pool.submit(approve)
-                second=pool.submit(store.withdraw_if_unaccepted,'request_123','a'*32,'flux-image')
+                second=pool.submit(store.withdraw_if_unaccepted,'request_123','a'*32,'minimax-h3-image')
                 approved,withdrawn=first.result(),second.result()['state']
             self.assertIn((approved,withdrawn),[('approved','approved'),('rejected','withdrawn')])
 
     def test_session_history_is_scoped_and_omits_input_payload(self):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
-            store.approve('request_123', 'a'*32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
-            store.approve('request_456', 'b'*32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_456', confirmed=True)
+            store.approve('request_123', 'a'*32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+            store.approve('request_456', 'b'*32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_456', confirmed=True)
             rows = store.list_session_records('a'*32)
             self.assertEqual([row['id'] for row in rows], ['request_123'])
             self.assertNotIn('target_request', rows[0])
@@ -56,7 +56,7 @@ class GpuHandoffStoreTests(unittest.TestCase):
     def test_other_session_cleanup_can_run_while_handoff_is_open(self):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
-            store.approve('request_123', 'a'*32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+            store.approve('request_123', 'a'*32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
             self.assertEqual(store.run_without_open_session_handoff('b'*32, lambda:'released'), 'released')
             with self.assertRaises(ValueError):
                 store.run_without_open_session_handoff('a'*32, lambda:'released')
@@ -68,7 +68,7 @@ class GpuHandoffStoreTests(unittest.TestCase):
             store = GpuHandoffStore(directory)
             def approve(index):
                 try:
-                    return store.approve('request_'+str(index), 'a'*32, ('flux-image' if index == 0 else 'wan22-vace'), DIGEST,
+                    return store.approve('request_'+str(index), 'a'*32, ('minimax-h3-image' if index == 0 else 'minimax-h3-i2v'), DIGEST,
                                          target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
                 except ValueError:
                     return None
@@ -83,7 +83,7 @@ class GpuHandoffStoreTests(unittest.TestCase):
     def test_confirmation_idempotency_and_binding(self):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
-            args = ('request_123', 'a' * 32, 'flux-image', DIGEST)
+            args = ('request_123', 'a' * 32, 'minimax-h3-image', DIGEST)
             with self.assertRaises(ValueError):
                 store.approve(*args, target_request=PAYLOAD, resident_id='resident_123', confirmed=False)
             self.assertIsNone(store.read(args[0]))
@@ -98,7 +98,7 @@ class GpuHandoffStoreTests(unittest.TestCase):
     def test_requires_verified_terminal_state_before_reload(self):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
-            row = store.approve('request_123', 'a' * 32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+            row = store.approve('request_123', 'a' * 32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
             row = store.transition(row['id'], row['revision'], 'waiting_release')
             with self.assertRaises(ValueError):
                 store.transition(row['id'], row['revision'], 'reload_queued', target_status='completed')
@@ -116,7 +116,7 @@ class GpuHandoffStoreTests(unittest.TestCase):
     def test_stale_revision_and_ambiguous_submission_fail_closed(self):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
-            row = store.approve('request_123', 'a' * 32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+            row = store.approve('request_123', 'a' * 32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
             current = store.transition(row['id'], row['revision'], 'waiting_release')
             with self.assertRaises(ValueError):
                 store.transition(row['id'], row['revision'], 'cancelled')
@@ -130,14 +130,14 @@ class GpuHandoffStoreTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
             payload = dict(PAYLOAD)
-            store.approve('request_123', 'a'*32, 'flux-image', DIGEST,
+            store.approve('request_123', 'a'*32, 'minimax-h3-image', DIGEST,
                           target_request=payload, resident_id='resident_123', confirmed=True)
             payload['prompt'] = 'changed'
             saved = GpuHandoffStore(directory).read('request_123')
             self.assertEqual(saved['target_request'], PAYLOAD)
             self.assertEqual(saved['resident_id'], 'resident_123')
             with self.assertRaises(ValueError):
-                store.approve('request_123', 'a'*32, 'flux-image', DIGEST,
+                store.approve('request_123', 'a'*32, 'minimax-h3-image', DIGEST,
                               target_request=PAYLOAD, resident_id='resident_456', confirmed=True)
             path = Path(directory) / 'request_123.json'
             record = json.loads(path.read_text())
@@ -158,3 +158,26 @@ class GpuHandoffStoreTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class HandoffServiceIsolationTests(unittest.TestCase):
+    def test_inactive_record_cannot_be_read_resumed_or_block_new_work(self):
+        from workflow.common.management_gateway import RETIRED_GENERATOR_SERVICES
+        with TemporaryDirectory() as directory:
+            store = GpuHandoffStore(directory)
+            session = 'a' * 32
+            record = store.approve('request_123', session, 'kimodo', DIGEST, target_request=PAYLOAD,
+                                   resident_id='resident_123', confirmed=True)
+            record['service'] = sorted(RETIRED_GENERATOR_SERVICES)[0]
+            path = store.resolve_delegation_record_path(record['id'])
+            snapshot = json.dumps(record).encode()
+            path.write_bytes(snapshot)
+            with self.assertRaises(ValueError):
+                store.read(record['id'])
+            self.assertEqual(store.list_active_ids(), [])
+            self.assertEqual(store.list_session_records(session), [])
+            self.assertTrue(store.run_without_open_session_handoff(session, lambda: True))
+            store.approve('request_456', session, 'kimodo', DIGEST, target_request=PAYLOAD,
+                          resident_id='resident_123', confirmed=True)
+            self.assertEqual(store.list_active_ids(), ['request_456'])
+            self.assertEqual(path.read_bytes(), snapshot)

@@ -27,24 +27,24 @@ class GeneratorAvailabilityTest(unittest.TestCase):
     def test_selection_applies_priority_but_preserves_explicit_choice(self):
         from workflow.domains.hermes_agent.image_selection import select_image_proposal
         from workflow.domains.hermes_agent.video_selection import select_video_proposal
-        image = {'service':'flux-image', 'prompt':'house', 'width':512, 'height':512, 'seed':42, 'explicit_service':False}
+        image = {'service':'minimax-h3-image', 'prompt':'house', 'width':512, 'height':512, 'seed':42, 'explicit_service':False}
         request = {'image_selection_version':1, 'minimax_preferred':False, 'prompt':'집 그림'}
         with patch('workflow.common.generator_availability.preferred_ready', return_value='minimax-h3-image'):
             self.assertEqual(select_image_proposal(image, request)['service'], 'minimax-h3-image')
-            self.assertEqual(select_image_proposal({**image,'explicit_service':True}, {**request,'prompt':'FLUX 그림'})['service'], 'flux-image')
-        video = {'service':'wan22-i2v', 'mode':'first_frame', 'prompt':'walk', 'explicit_service':False}
+            self.assertEqual(select_image_proposal({**image,'explicit_service':True}, {**request,'prompt':'MiniMax 그림'})['service'], 'minimax-h3-image')
+        video = {'service':'minimax-h3-i2v', 'mode':'first_frame', 'prompt':'walk', 'explicit_service':False}
         with patch('workflow.common.generator_availability.preferred_ready', return_value='minimax-h3-i2v'):
             self.assertEqual(select_video_proposal(video, {'minimax_preferred':False,'prompt':'영상'})['service'], 'minimax-h3-i2v')
 
     def test_priority_uses_fresh_ready_entries_and_ignores_unknown(self):
         with TemporaryDirectory() as directory:
             root = Path(directory); status = root/'status.json'; priority = root/'priority.json'
-            priority.write_text(json.dumps({'schema_version': 1, 'image': ['flux-image', 'minimax-h3-image'],
+            priority.write_text(json.dumps({'schema_version': 1, 'image': ['minimax-h3-image'],
                                             'video_first_frame': ['minimax-h3-i2v']}))
             data = {'schema_version': 1, 'observed_at': datetime.now(timezone.utc).isoformat(),
-                    'services': {'flux-image': {'state': 'unknown'}, 'minimax-h3-image': {'state': 'ready'}}}
+                    'services': {'dwpose': {'state':'unknown'}, 'minimax-h3-image': {'state': 'ready'}}}
             write_availability(data, status)
-            self.assertEqual(preferred_ready('image', {'flux-image','minimax-h3-image'}, status_path=status, priority_path=priority), 'minimax-h3-image')
+            self.assertEqual(preferred_ready('image', {'dwpose','minimax-h3-image'}, status_path=status, priority_path=priority), 'minimax-h3-image')
             data['observed_at'] = (datetime.now(timezone.utc)-timedelta(minutes=11)).isoformat()
             write_availability(data, status)
             self.assertIsNone(preferred_ready('image', {'minimax-h3-image'}, status_path=status, priority_path=priority))
@@ -53,14 +53,14 @@ class GeneratorAvailabilityTest(unittest.TestCase):
     def test_duplicate_and_unsupported_priority_rejected(self):
         with TemporaryDirectory() as directory:
             path=Path(directory)/'priority.json'
-            for image in (['flux-image','flux-image'], ['other']):
+            for image in (['minimax-h3-image','minimax-h3-image'], ['other']):
                 path.write_text(json.dumps({'schema_version':1,'image':image,'video_first_frame':['minimax-h3-i2v']}))
                 with self.assertRaises(ValueError): read_priorities(path)
 
     def test_collection_never_hashes_weights_and_preserves_catalog_identity(self):
         with patch('hashlib.file_digest', side_effect=AssertionError('weight hash called')):
             data = collect_availability()
-        self.assertTrue(any(item['id'] == 'flux-klein' for item in data['models']))
+        self.assertTrue(any(item['id'] == 'minimax-h3-diffusers' for item in data['models']))
         self.assertIn('minimax-h3-image', data['services'])
         self.assertIn('downloads', data)
 

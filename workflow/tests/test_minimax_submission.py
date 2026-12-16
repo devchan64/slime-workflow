@@ -31,8 +31,8 @@ class MiniMaxSubmissionTests(unittest.TestCase):
         from concurrent.futures import ThreadPoolExecutor
         import threading
         session, job, service = 'a'*32, '2026-11-24_10-00-00-12345678', 'minimax-h3-image'
-        proposal = {'service':'flux-image','prompt':'house','width':512,'height':512,'seed':42,'explicit_service':False}
-        detail = {'status':{'status':'completed'},'final_response':'HERMES_FLUX_PROPOSAL\n'+json.dumps(proposal)+'\nEND_HERMES_FLUX_PROPOSAL',
+        proposal = {'service':'minimax-h3-image','prompt':'house','width':512,'height':512,'seed':42,'explicit_service':False}
+        detail = {'status':{'status':'completed'},'final_response':'HERMES_IMAGE_PROPOSAL\n'+json.dumps(proposal)+'\nEND_HERMES_IMAGE_PROPOSAL',
                   'final_response_truncated':False,'request':{'image_selection_version':1,'minimax_preferred':True,'prompt':'house'}}
         sessions = Mock();sessions.read_session_record.return_value={'messages':[{'job_id':job}]}
         dispatch = Mock(return_value={'id':'2026-11-24_10-05-00-12345678'})
@@ -52,8 +52,8 @@ class MiniMaxSubmissionTests(unittest.TestCase):
     def test_image_proposal_duplicate_and_mismatch(self):
         session='a'*32; job='2026-11-24_10-00-00-12345678'; service='minimax-h3-image'
         request_id=proposal_request_id(session,job,service)
-        proposal={'service':'flux-image','prompt':'house','width':1024,'height':1024,'seed':42,'explicit_service':False}
-        answer='HERMES_FLUX_PROPOSAL\n'+json.dumps(proposal)+'\nEND_HERMES_FLUX_PROPOSAL'
+        proposal={'service':'minimax-h3-image','prompt':'house','width':1024,'height':1024,'seed':42,'explicit_service':False}
+        answer='HERMES_IMAGE_PROPOSAL\n'+json.dumps(proposal)+'\nEND_HERMES_IMAGE_PROPOSAL'
         detail={'status':{'status':'completed'},'final_response':answer,'final_response_truncated':False,'request':{'image_selection_version':1,'minimax_preferred':True,'prompt':'house image'}}
         sessions=Mock();sessions.read_session_record.return_value={'messages':[{'job_id':job}]}
         manager=Mock(); manager.validate_generation_request.return_value={}
@@ -72,7 +72,7 @@ class MiniMaxSubmissionTests(unittest.TestCase):
 
     def test_video_request_is_bound_to_its_own_proposal(self):
         session='b'*32;job='2026-11-24_10-00-00-12345678';service='minimax-h3-i2v'
-        proposal={'service':'wan22-i2v','mode':'first_frame','prompt':'walk','explicit_service':False}
+        proposal={'service':'minimax-h3-i2v','mode':'first_frame','prompt':'walk','explicit_service':False}
         answer='HERMES_VIDEO_PROPOSAL\n'+json.dumps(proposal)+'\nEND_HERMES_VIDEO_PROPOSAL'
         detail={'status':{'status':'completed'},'final_response':answer,'final_response_truncated':False,'request':{'minimax_preferred':True,'prompt':'image to video'}}
         sessions=Mock();sessions.read_session_record.return_value={'messages':[{'job_id':job}]}

@@ -204,17 +204,17 @@ class HermesProcessCleanupTests(unittest.TestCase):
             current_record_path.write_text(json.dumps(current_record_value))
             with patch.object(gpu_job_queue,'GPU_QUEUE_DIRECTORY',current_queue_root),patch.object(gpu_job_queue,'WORKFLOW_ROOT_DIRECTORY',current_workflow_root):
                 self.assertEqual(inspect_generator_reservation_identity('music-heartmula','job_123')['service'],'music-heartmula')
-                current_expression_root=current_workflow_root/'.tmp/test/flux-expression-generator/job_123'
-                current_expression_root.mkdir(parents=True)
-                current_record_value.update(service='flux-expression',path=str(current_expression_root))
+                current_image_root=current_workflow_root/'.tmp/test/minimax-h3-image/job_123'
+                current_image_root.mkdir(parents=True)
+                current_record_value.update(service='minimax-h3-image',path=str(current_image_root))
                 current_record_path.write_text(json.dumps(current_record_value))
-                self.assertEqual(inspect_generator_reservation_identity('flux-expression','job_123')['service'],'flux-expression')
+                self.assertEqual(inspect_generator_reservation_identity('minimax-h3-image','job_123')['service'],'minimax-h3-image')
                 current_record_value.update(service='music-heartmula',path=str(current_workflow_root/'elsewhere/job_123'))
                 current_record_path.write_text(json.dumps(current_record_value))
                 with self.assertRaisesRegex(ValueError,'원 서비스'):
                     inspect_generator_reservation_identity('music-heartmula','job_123')
 
-    def test_qwen_reservation_identity_requires_matching_original_service(self):
+    def test_shared_reservation_identity_requires_matching_original_service(self):
         from unittest.mock import patch
         from workflow.common import gpu_job_queue
         from workflow.domains.hermes_agent.reservation_observer import inspect_generator_reservation_identity
@@ -225,7 +225,7 @@ class HermesProcessCleanupTests(unittest.TestCase):
             current_active_root.mkdir(parents=True)
             current_record_path=current_active_root/'reservation.json'
             with patch.object(gpu_job_queue,'GPU_QUEUE_DIRECTORY',current_queue_root),patch.object(gpu_job_queue,'WORKFLOW_ROOT_DIRECTORY',current_workflow_root):
-                for current_service_name,current_other_service,current_directory_name in (('qwen-21','qwen-21-circular','qwen-image-21'),('qwen-21-circular','qwen-21','qwen-image-21-circular'),('mannequin-generator','prop-generator','mannequin-generator'),('prop-generator','vegetation-generator','prop-generator'),('vegetation-generator','prop-generator','vegetation-generator'),('expression','seamless-tile','expression-generator'),('seamless-tile','expression','seamless-tile-generator'),('floor-tile','expression','qwen-image-2512/floor-tile'),('billboard-generator','building-generator','billboard-generator'),('building-generator','billboard-generator','building-generator')):
+                for current_service_name,current_other_service,current_directory_name in (('kimodo','dwpose','kimodo'),('dwpose','kimodo','dwpose')):
                     with self.subTest(service=current_service_name):
                         current_job_root=current_workflow_root/'.tmp/test'/current_directory_name/'job_123'
                         current_job_root.mkdir(parents=True)
@@ -247,28 +247,28 @@ class HermesProcessCleanupTests(unittest.TestCase):
             current_queue_root=current_root_path/'queue'
             current_active_root=current_queue_root/'active'
             current_active_root.mkdir(parents=True)
-            current_job_path=current_root_path/'.tmp/test/wan22-fun-control/job_123'
+            current_job_path=current_root_path/'.tmp/test/minimax-h3-ref2va/job_123'
             current_job_path.mkdir(parents=True)
             current_group_id=2147483646
-            current_reservation={'service':'wan-fun','path':str(current_job_path),'pid':2147483645,'pid_start_token':'123',
+            current_reservation={'service':'minimax-h3-ref2va','path':str(current_job_path),'pid':2147483645,'pid_start_token':'123',
                 'boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().strip(),'required_memory_mib':1000,
                 'worker_pgid':current_group_id,'worker_start_token':'123','worker_process_token':'a'*32}
             current_record_path=current_active_root/'reservation.json'
             current_record_path.write_text(json.dumps(current_reservation))
             current_store_value=HermesDelegationStore(current_root_path/'receipts')
             with patch.object(gpu_job_queue,'GPU_QUEUE_DIRECTORY',current_queue_root), patch.object(gpu_job_queue,'WORKFLOW_ROOT_DIRECTORY',current_root_path), patch.object(generator_reservation_recovery,'HermesDelegationStore',return_value=current_store_value), patch.object(gpu_job_queue,'stop_hermes_worker_process_group') as current_stop_mock:
-                current_review=reservation_observer.inspect_generator_reservation_identity('wan22-fun-control','job_123')
+                current_review=reservation_observer.inspect_generator_reservation_identity('minimax-h3-ref2va','job_123')
                 self.assertTrue(current_review['review_ready'])
                 self.assertEqual(current_review['worker_leader'],'group_absent')
                 with self.assertRaisesRegex(ValueError,'별도 그룹'):
-                    generator_reservation_recovery.recover_generator_reservation_once('recovery_no_check','wan22-fun-control','job_123',current_review['review_sha256'],False)
+                    generator_reservation_recovery.recover_generator_reservation_once('recovery_no_check','minimax-h3-ref2va','job_123',current_review['review_sha256'],False)
                 self.assertTrue(current_record_path.exists())
                 with patch.object(generator_reservation_recovery,'is_generator_process_group_absent',return_value=False):
                     with self.assertRaisesRegex(ValueError,'그룹 부재'):
-                        generator_reservation_recovery.recover_generator_reservation_once('recovery_race','wan22-fun-control','job_123',current_review['review_sha256'],True)
+                        generator_reservation_recovery.recover_generator_reservation_once('recovery_race','minimax-h3-ref2va','job_123',current_review['review_sha256'],True)
                 self.assertTrue(current_record_path.exists())
                 current_record_path.write_text(json.dumps(current_reservation))
-                current_result=generator_reservation_recovery.recover_generator_reservation_once('recovery_success','wan22-fun-control','job_123',current_review['review_sha256'],True)
+                current_result=generator_reservation_recovery.recover_generator_reservation_once('recovery_success','minimax-h3-ref2va','job_123',current_review['review_sha256'],True)
                 self.assertEqual(current_result['state'],'completed')
                 self.assertFalse(current_record_path.exists())
                 current_stop_mock.assert_not_called()

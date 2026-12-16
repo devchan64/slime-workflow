@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from workflow.common.generation_cleanup import delete_generation_job_files
-from workflow.domains.wan_fun.generation import FunControlGenerationManager
+from workflow.domains.minimax_h3.generation import MiniMaxH3GenerationManager
 
 
 class GenerationCleanupTests(unittest.TestCase):
@@ -64,7 +64,7 @@ class GenerationCleanupTests(unittest.TestCase):
 
     def test_reset_includes_hidden_jobs_and_preserves_other_folders(self):
         with tempfile.TemporaryDirectory() as current_temp_root:
-            current_manager_value=FunControlGenerationManager()
+            current_manager_value=MiniMaxH3GenerationManager()
             current_manager_value.job_storage_root=Path(current_temp_root)/'jobs'
             current_job_root=current_manager_value.job_storage_root/'2026-10-14_00-00-00-12345678'
             current_job_root.mkdir(parents=True)
@@ -77,22 +77,6 @@ class GenerationCleanupTests(unittest.TestCase):
             self.assertFalse(current_job_root.exists())
             self.assertTrue(current_other_root.exists())
 
-    def test_legacy_selected_cleanup_preserves_other_jobs(self):
-        from workflow.domains.character_animation import character_animation_jobs as current_jobs_module
-        with tempfile.TemporaryDirectory() as current_temp_root:
-            current_storage_root=Path(current_temp_root)
-            current_job_identifier='2026-10-14_00-00-00-12345678'
-            current_other_identifier='2026-10-14_00-00-00-87654321'
-            for current_identifier_value in (current_job_identifier,current_other_identifier):
-                current_job_path=current_storage_root/current_identifier_value[:19]/current_identifier_value
-                current_job_path.mkdir(parents=True)
-                (current_job_path/'status.json').write_text('{"status":"completed"}')
-            with patch.object(current_jobs_module,'GENERATION_ROOT_DIRECTORY',current_storage_root),patch.object(current_jobs_module,'GENERATION_HISTORY_DIRECTORY',current_storage_root/'history'),patch.object(current_jobs_module,'GENERATION_LOCK_PATH',current_storage_root/'generation.lock'):
-                current_delete_result=current_jobs_module.execute_animation_command('history-delete',{'id':current_job_identifier})
-                self.assertEqual(current_delete_result['deleted_jobs'],1)
-                self.assertTrue(current_jobs_module.resolve_generation_directory(current_other_identifier).exists())
-                current_reset_result=current_jobs_module.execute_animation_command('history-reset',{})
-                self.assertEqual(current_reset_result['deleted_jobs'],1)
 
     def test_partial_failure_reports_incomplete_deletion(self):
         with tempfile.TemporaryDirectory() as current_temp_root:
@@ -135,18 +119,18 @@ class CleanupPreviewTests(unittest.TestCase):
             with self.assertRaises(ValueError):describe_generation_cleanup(current_storage_root,[current_job_root])
 
     def test_image_service_preview_uses_same_hidden_targets_as_reset(self):
-        from workflow.domains.image.image_generation import ImageGenerationManager
+        from workflow.domains.minimax_h3_image.generation import MiniMaxH3ImageManager
         from workflow.common.management_gateway import resolve_management_command
         with tempfile.TemporaryDirectory() as current_directory_name:
-            current_service_instance=ImageGenerationManager()
+            current_service_instance=MiniMaxH3ImageManager()
             current_service_instance.job_storage_root=Path(current_directory_name)
             current_job_root=current_service_instance.job_storage_root/'2026-10-15_00-00-00-12345678'
             current_job_root.mkdir()
             (current_job_root/'status.json').write_text('{"status":"completed"}')
             self.assertEqual(current_service_instance.preview_generation_cleanup()['job_count'],1)
             self.assertTrue(current_job_root.exists())
-        self.assertEqual(resolve_management_command('qwen-21','history-reset-preview',{}),('GET','/image-generation-21/history/reset-preview'))
-        with self.assertRaises(ValueError):resolve_management_command('qwen-21','history-reset-preview',{'action':'reset'})
+        self.assertEqual(resolve_management_command('minimax-h3-image','history-reset-preview',{}),('GET','/minimax-h3-image/history/reset-preview'))
+        with self.assertRaises(ValueError):resolve_management_command('minimax-h3-image','history-reset-preview',{'action':'reset'})
 
 
 class CleanupConfirmationTests(unittest.TestCase):
@@ -173,7 +157,7 @@ class CleanupConfirmationTests(unittest.TestCase):
 class CleanupServiceSnapshotTests(unittest.TestCase):
     def test_service_reset_rejects_jobs_created_after_empty_preview(self):
         from contextlib import ExitStack
-        from workflow.domains.image.image_generation import ImageGenerationManager
+        from workflow.domains.minimax_h3_image.generation import MiniMaxH3ImageManager
         from workflow.domains.music.generation import MusicGenerationManager
         for current_service_name in ('image','music'):
             with self.subTest(service=current_service_name), tempfile.TemporaryDirectory() as current_directory_name, ExitStack() as current_patch_stack:
@@ -182,7 +166,7 @@ class CleanupServiceSnapshotTests(unittest.TestCase):
                 current_job_relative='2026-10-15_00-00-00-12345678'
                 current_reset_payload={'action':'reset','expected_jobs':[]}
                 if current_service_name=='image':
-                    current_service_instance=ImageGenerationManager()
+                    current_service_instance=MiniMaxH3ImageManager()
                     current_service_instance.job_storage_root=current_storage_root
                     current_patch_stack.enter_context(patch.object(current_service_instance,'history_storage_path',return_value=current_history_root))
                     current_reset_callback=lambda:current_service_instance.reset_generation_history([])
@@ -206,11 +190,7 @@ class ImageFamilyCleanupContractTests(unittest.TestCase):
     def test_each_manager_removes_copies_and_indexes_but_rejects_live_jobs(self):
         from importlib import import_module
         current_manager_definitions = (
-            ('image.image_generation', 'ImageGenerationManager'),
-            ('image.qwen_21_generation', 'QwenPlainGenerationManager'),
-            ('image.expression_generation', 'ExpressionGenerationManager'),
-            ('image.qwen_circular_generation', 'QwenCircularGenerationManager'),
-            ('image.seamless_generation', 'SeamlessGenerationManager'),
+            ('minimax_h3_image.generation', 'MiniMaxH3ImageManager'),
         )
         for current_module_name, current_class_name in current_manager_definitions:
             with self.subTest(service=current_class_name), tempfile.TemporaryDirectory() as current_directory_name:
@@ -340,10 +320,10 @@ class CleanupResumeConcurrencyTests(unittest.TestCase):
         from types import SimpleNamespace
         import io
         import threading
-        from workflow.domains.image.image_generation import ImageGenerationManager
+        from workflow.domains.minimax_h3_image.generation import MiniMaxH3ImageManager
         with tempfile.TemporaryDirectory() as current_directory_name:
             current_storage_root = Path(current_directory_name)
-            current_service_manager = ImageGenerationManager()
+            current_service_manager = MiniMaxH3ImageManager()
             current_service_manager.job_storage_root = current_storage_root / 'jobs'
             current_launch_entered = threading.Event()
             current_reset_waiting = threading.Event()
@@ -379,11 +359,11 @@ class CleanupResumeConcurrencyTests(unittest.TestCase):
                 return SimpleNamespace(poll=lambda: None, wait=finish_fake_worker)
 
             current_request_body = json.dumps(dict(action='generate', prompt='Field.', width=512, height=512, steps=4, seed=1)).encode()
-            current_handler_value = SimpleNamespace(path='/image-generation/jobs', command='POST', headers={'Host':'127.0.0.1:8770','Origin':'http://127.0.0.1:8770','Content-Type':'application/json','Content-Length':str(len(current_request_body))}, server=SimpleNamespace(server_port=8770), rfile=io.BytesIO(current_request_body), wfile=io.BytesIO(), responses=[])
+            current_handler_value = SimpleNamespace(path='/minimax-h3-image/jobs', command='POST', headers={'Host':'127.0.0.1:8770','Origin':'http://127.0.0.1:8770','Content-Type':'application/json','Content-Length':str(len(current_request_body))}, server=SimpleNamespace(server_port=8770), rfile=io.BytesIO(current_request_body), wfile=io.BytesIO(), responses=[])
             current_handler_value.send_response = current_handler_value.responses.append
             current_handler_value.send_header = lambda *current_arguments: None
             current_handler_value.end_headers = lambda: None
-            with patch.object(current_service_manager, 'validate_generation_request', side_effect=lambda request: request), patch.object(current_service_manager, 'validate_generation_runtime'), patch.object(current_service_manager, 'select_generation_runner', return_value='isolated-fake-worker.py'), patch.object(current_service_manager, 'history_storage_path', return_value=current_storage_root / 'history'), patch('workflow.domains.image.image_generation.launch_gpu_process', side_effect=register_fake_generation), ThreadPoolExecutor(max_workers=1) as current_generate_pool, ThreadPoolExecutor(max_workers=1, thread_name_prefix='reset-operation') as current_reset_pool:
+            with patch.object(current_service_manager, 'validate_generation_request', side_effect=lambda request: dict(request, images=[])), patch.object(current_service_manager, 'validate_generation_runtime'), patch.object(current_service_manager, 'select_generation_runner', return_value='isolated-fake-worker.py'), patch.object(current_service_manager, 'history_storage_path', return_value=current_storage_root / 'history'), patch('workflow.domains.image.image_generation.launch_gpu_process', side_effect=register_fake_generation), ThreadPoolExecutor(max_workers=1) as current_generate_pool, ThreadPoolExecutor(max_workers=1, thread_name_prefix='reset-operation') as current_reset_pool:
                 try:
                     current_generate_future = current_generate_pool.submit(current_service_manager.handle_image_request, current_handler_value)
                     self.assertTrue(current_launch_entered.wait(5))
@@ -408,19 +388,19 @@ class CleanupResumeConcurrencyTests(unittest.TestCase):
         """삭제가 먼저 완료된 순서로 실제 종료 콜백을 실행한다."""
         from types import SimpleNamespace
         import io
-        from workflow.domains.image.image_generation import ImageGenerationManager
+        from workflow.domains.minimax_h3_image.generation import MiniMaxH3ImageManager
         for current_delete_mode in ('selected', 'reset', 'missing-status'):
             with self.subTest(mode=current_delete_mode), tempfile.TemporaryDirectory() as current_directory_name:
                 current_storage_root = Path(current_directory_name)
-                current_service_manager = ImageGenerationManager()
+                current_service_manager = MiniMaxH3ImageManager()
                 current_service_manager.job_storage_root = current_storage_root / 'jobs'
                 current_request_body = json.dumps(dict(action='generate', prompt='Field.', width=512, height=512, steps=4, seed=1)).encode()
-                current_handler_value = SimpleNamespace(path='/image-generation/jobs', command='POST', headers={'Host':'127.0.0.1:8770','Origin':'http://127.0.0.1:8770','Content-Type':'application/json','Content-Length':str(len(current_request_body))}, server=SimpleNamespace(server_port=8770), rfile=io.BytesIO(current_request_body), wfile=io.BytesIO(), responses=[])
+                current_handler_value = SimpleNamespace(path='/minimax-h3-image/jobs', command='POST', headers={'Host':'127.0.0.1:8770','Origin':'http://127.0.0.1:8770','Content-Type':'application/json','Content-Length':str(len(current_request_body))}, server=SimpleNamespace(server_port=8770), rfile=io.BytesIO(current_request_body), wfile=io.BytesIO(), responses=[])
                 current_handler_value.send_response = current_handler_value.responses.append
                 current_handler_value.send_header = lambda *current_arguments: None
                 current_handler_value.end_headers = lambda: None
                 current_worker_process = SimpleNamespace(poll=lambda: 0, wait=lambda: 0)
-                with patch.object(current_service_manager, 'validate_generation_request', side_effect=lambda request: request), patch.object(current_service_manager, 'validate_generation_runtime'), patch.object(current_service_manager, 'select_generation_runner', return_value='isolated-fake-worker.py'), patch.object(current_service_manager, 'history_storage_path', return_value=current_storage_root / 'history'), patch('workflow.domains.image.image_generation.launch_gpu_process', return_value=current_worker_process), patch('workflow.domains.image.image_generation.threading.Thread') as current_thread_factory:
+                with patch.object(current_service_manager, 'validate_generation_request', side_effect=lambda request: dict(request, images=[])), patch.object(current_service_manager, 'validate_generation_runtime'), patch.object(current_service_manager, 'select_generation_runner', return_value='isolated-fake-worker.py'), patch.object(current_service_manager, 'history_storage_path', return_value=current_storage_root / 'history'), patch('workflow.domains.image.image_generation.launch_gpu_process', return_value=current_worker_process), patch('workflow.domains.image.image_generation.threading.Thread') as current_thread_factory:
                     current_service_manager.handle_image_request(current_handler_value)
                     self.assertEqual(current_handler_value.responses, [202])
                     current_exit_callback = current_thread_factory.call_args.kwargs['target']

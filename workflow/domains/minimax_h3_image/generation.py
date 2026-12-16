@@ -11,7 +11,7 @@ from workflow.common.management_transport import send_management_json_response
 
 class MiniMaxH3ImageManager(ImageGenerationManager):
     def __init__(self):
-        super().__init__(three_reference_mode=True)
+        super().__init__(reference_upload_enabled=True)
         self.route_prefix_value = '/minimax-h3-image'
         self.job_storage_root = STORAGE
 

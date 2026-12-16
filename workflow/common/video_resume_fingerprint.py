@@ -6,12 +6,7 @@ import stat
 from pathlib import Path
 
 
-VIDEO_RESUME_SERVICES = ('minimax-h3-i2v', 'minimax-h3-ref2va', 'dwpose', 'wan22-animate2', 'wan22-vace', 'wan22-fun-control', 'qwen-image-layered')
-VIDEO_MODE_ATTACHMENTS = {
-    'text': (), 'reference': (), 'first_frame': (),
-    'video_edit': ('edit_video', 'edit_mask'),
-    'video_condition': ('edit_video',), 'pose': ('pose_video',),
-}
+VIDEO_RESUME_SERVICES = ('minimax-h3-i2v', 'minimax-h3-ref2va', 'dwpose', 'qwen-image-layered')
 
 
 def fingerprint_video_resume_inputs(current_job_directory, current_service_name):
@@ -60,17 +55,7 @@ def fingerprint_video_resume_inputs(current_job_directory, current_service_name)
             saved_status_record = hash_saved_video_file('status.json', parse_json_value=True)
             if not isinstance(saved_request_record, dict) or not isinstance(saved_status_record, dict) or saved_status_record.get('status') not in ('failed', 'cancelled', 'paused'):
                 raise ValueError('실패·취소·일시정지 영상 작업만 재개를 검토할 수 있습니다.')
-            if current_service_name == 'wan22-fun-control':
-                from generators.wan_fun.contracts import FUN_MAX_FRAME_COUNT, reject_retired_rgb_input
-                reject_retired_rgb_input(saved_request_record)
-                current_frame_count = saved_request_record.get('frames')
-                if saved_request_record.get('action') != 'generate' or type(current_frame_count) is not int or not 5 <= current_frame_count <= FUN_MAX_FRAME_COUNT:
-                    raise ValueError('Fun Control 생성 작업과 프레임 수를 확인할 수 없습니다.')
-                selected_field_names = tuple(current_field_name for current_field_name in ('pose_video','driving_video') if current_field_name+'_file' in saved_request_record or current_field_name+'_sha256' in saved_request_record)
-                if len(selected_field_names) > 1:
-                    raise ValueError('포즈 영상과 동작 영상은 함께 사용할 수 없습니다.')
-                expected_image_count = 1 if selected_field_names else current_frame_count + 1
-            elif current_service_name == 'minimax-h3-i2v':
+            if current_service_name == 'minimax-h3-i2v':
                 counts = {'text': 0, 'first': 1, 'last': 1, 'first_last': 2}
                 mode = saved_request_record.get('mode', 'first')
                 if not isinstance(mode, str) or mode not in counts:
@@ -83,14 +68,8 @@ def fingerprint_video_resume_inputs(current_job_directory, current_service_name)
                     raise ValueError('Ref2VA 참조 이미지 목록 오류')
                 expected_image_count = len(references)
                 selected_field_names = ('edit_video',)
-            elif current_service_name == 'wan22-vace':
-                current_mode_value = saved_request_record.get('mode')
-                if not isinstance(current_mode_value, str) or current_mode_value not in VIDEO_MODE_ATTACHMENTS:
-                    raise ValueError('영상 재개 입력 모드 오류')
-                selected_field_names = VIDEO_MODE_ATTACHMENTS[current_mode_value]
-                expected_image_count = 0 if current_mode_value == 'text' else 1
             else:
-                selected_field_names = ('driving_video',) if current_service_name == 'wan22-animate2' else ()
+                selected_field_names = ()
                 expected_image_count = 1
             current_reference_names = saved_request_record.get('references')
             if current_reference_names != [f'reference-{current_index}.png' for current_index in range(1, expected_image_count + 1)]:
@@ -98,7 +77,7 @@ def fingerprint_video_resume_inputs(current_job_directory, current_service_name)
             for current_reference_name in current_reference_names:
                 hash_saved_video_file(current_reference_name)
             for current_field_name in selected_field_names:
-                expected_file_name = 'driving.mp4' if current_field_name == 'driving_video' else 'pose-input.mp4' if current_service_name == 'wan22-fun-control' and current_field_name == 'pose_video' else current_field_name.replace('_', '-') + '.mp4'
+                expected_file_name = current_field_name.replace('_','-') + '.mp4'
                 if saved_request_record.get(current_field_name + '_file') != expected_file_name:
                     raise ValueError('영상 재개 첨부 파일 이름 오류')
                 hash_saved_video_file(expected_file_name)

@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {fluxProposalRequestId} from './fluxProposalReceipt.mjs';
+import {imageProposalRequestId} from './imageProposalReceipt.mjs';
 import {managementCommand,untilAborted} from './managementCommand.js';
 import {classifyVideoReceipt} from './videoDelegationReceipt.mjs';
 
@@ -14,7 +14,7 @@ export function useVideoDelegationReceipt(scope,service){
     let active=true;const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
     setValue({state:'checking',scopeKey});
     (async()=>{try{
-      const id=await fluxProposalRequestId(session,job,service);
+      const id=await imageProposalRequestId(session,job,service);
       const response=await untilAborted(managementCommand('hermes-agent','hermes-video-status',{request_id:id,service},{signal:controller.signal}),controller.signal);
       if(!active)return;
       setValue({...classifyVideoReceipt(response,id,service),scopeKey});

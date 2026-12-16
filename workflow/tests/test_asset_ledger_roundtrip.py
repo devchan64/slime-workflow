@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 import yaml
 from workflow.domains.map_assets.database_ledger import publish_content_asset_ledger
 from workflow.maintenance.sync_billboard_catalog import load_unique_yaml_document, load_billboard_catalog
@@ -14,6 +15,34 @@ from workflow.maintenance.sync_billboard_catalog import load_unique_yaml_documen
 
 @unittest.skipUnless(os.environ.get('ASSET_LEDGER_EXPORT_FILE'), '격리 DB export 자료가 필요합니다.')
 class AssetLedgerRoundtripTests(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get('ASSET_LEDGER_DB_EXPORT_ROOT'), 'DB 발행 맵 원장이 필요합니다.')
+    def test_database_published_map_ledger_updates_public_consumer(current_test_case):
+        current_published_root = Path(os.environ['ASSET_LEDGER_DB_EXPORT_ROOT'])
+        current_source_root = Path(os.environ['ASSET_LEDGER_SOURCE_ROOT'])
+        current_export_payload = json.loads(Path(os.environ['ASSET_LEDGER_EXPORT_FILE']).read_text())
+        current_map_name = os.environ['ASSET_LEDGER_CHANGED_MAP']
+        with tempfile.TemporaryDirectory() as current_directory_name:
+            current_asset_root = Path(current_directory_name) / 'slime-assets'
+            current_asset_root.mkdir()
+            from workflow.common.asset_registrations import registration_bytes
+            (current_asset_root/'registration-fixture.yaml').write_bytes(registration_bytes(current_source_root))
+            for current_source_name in ('assets/maps', 'assets/billboards', 'assets/sprites/effects'):
+                shutil.copytree(current_source_root / current_source_name, current_asset_root / current_source_name)
+            shutil.copytree(current_published_root / 'ledger', current_asset_root / 'ledger')
+            current_lock_path = Path(current_directory_name) / 'public-consumer.lock.yaml'
+            from workflow.maintenance.create_map_consumer_lock import create_registered_map_lock
+            create_registered_map_lock(current_asset_root, current_lock_path)
+            with patch.dict(os.environ, {'SLIME_MAP_CONSUMER_LOCK': str(current_lock_path)}):
+                current_publish_result = publish_content_asset_ledger(current_asset_root, current_export_payload)
+                current_map_path = current_asset_root / 'assets/maps' / current_map_name
+                current_test_case.assertEqual(load_unique_yaml_document(current_map_path), current_export_payload['mapDocuments'][current_map_name])
+                current_lock_record = yaml.safe_load(current_lock_path.read_text())
+                current_lock_entry = next(current_entry for current_entry in current_lock_record['files']
+                                          if current_entry['path'] == 'assets/maps/' + current_map_name)
+                current_test_case.assertEqual(current_lock_entry['sha256'], hashlib.sha256(current_map_path.read_bytes()).hexdigest())
+                current_test_case.assertTrue(current_publish_result['consumerLocksUpdated'])
+                current_test_case.assertEqual(publish_content_asset_ledger(current_asset_root, current_export_payload)['updatedFiles'], 0)
+
     def test_real_catalog_publication_and_repeat(current_test_case):
         current_source_root=Path(os.environ['ASSET_LEDGER_SOURCE_ROOT']).resolve()
         current_export_payload=json.loads(Path(os.environ['ASSET_LEDGER_EXPORT_FILE']).read_text())
@@ -24,11 +53,23 @@ class AssetLedgerRoundtripTests(unittest.TestCase):
             (current_asset_root/'registration-fixture.yaml').write_bytes(registration_bytes(current_source_root))
             for current_relative_path in ('assets/maps','assets/billboards','assets/sprites/effects'):
                 shutil.copytree(current_source_root/current_relative_path,current_asset_root/current_relative_path)
-            current_lock_path=current_asset_root.parent/'slime-server-private/map-data.lock.yaml'
+            current_lock_path=current_asset_root.parent/'public-consumer/map-data.lock.yaml'
             current_lock_path.parent.mkdir()
+            current_lock_patch=patch.dict(os.environ, {'SLIME_MAP_CONSUMER_LOCK': str(current_lock_path)})
+            current_lock_patch.start()
+            current_test_case.addCleanup(current_lock_patch.stop)
             current_map_files=sorted((current_asset_root/'assets/maps').rglob('*.yaml'))
             current_lock_path.write_text(yaml.safe_dump({'schema_version':1,'repository':'slime-assets','files':[{'path':current_file.relative_to(current_asset_root).as_posix(),'sha256':hashlib.sha256(current_file.read_bytes()).hexdigest()} for current_file in current_map_files]}))
             current_first_result=publish_content_asset_ledger(current_asset_root,current_export_payload)
+            current_changed_map = os.environ.get('ASSET_LEDGER_CHANGED_MAP')
+            if current_changed_map:
+                current_map_output = current_asset_root / 'assets/maps' / current_changed_map
+                current_test_case.assertEqual(load_unique_yaml_document(current_map_output),
+                                              current_export_payload['mapDocuments'][current_changed_map])
+                current_lock_record = yaml.safe_load(current_lock_path.read_text())
+                current_map_lock = next(current_entry for current_entry in current_lock_record['files']
+                                        if current_entry['path'] == 'assets/maps/' + current_changed_map)
+                current_test_case.assertEqual(current_map_lock['sha256'], hashlib.sha256(current_map_output.read_bytes()).hexdigest())
             current_property_document=load_unique_yaml_document(current_asset_root/'assets/maps/sprite-display-properties.yaml')
             for current_building_identifier,current_building_properties in current_export_payload['buildingProperties'].items():
                 current_test_case.assertEqual(current_property_document['data'][current_building_identifier],current_building_properties)

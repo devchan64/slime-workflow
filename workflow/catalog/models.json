@@ -96,32 +96,20 @@
       "usage_note": "여러 공급처의 모델을 함께 사용한다. 구성요소별 저장소·리비전과 파일 해시는 generators/kimodo/config/assets.yaml을 따른다. Llama 3 FP16 인코더는 Ollama 레지스트리의 고정 SHA-256 블롭을 받아 변환한다. 문서 출처와 가중치의 전체 무결성·안전성은 별도 확인한다."
     },
     {
-      "id": "wan-fun-pose",
-      "label": "포즈 모델 이전 준비 기록",
-      "kind": "collection",
-      "path": "wan22-fun-pose",
-      "services": [],
-      "source": "yzd-v/DWPose",
-      "revision": "1a7144101628d69ee7a3768d1ee3a094070dc388",
-      "usage_note": "YOLOX-L과 DWPose 이관 전 준비 기록 및 다운로드 메타데이터를 보존한다. 기존 상위 백업도 유지한다."
-    },
-    {
       "id": "yolox-l",
       "label": "YOLOX-L 인물 검출",
       "kind": "model",
       "path": "yolox-l",
       "services": [
         "kimodo",
-        "dwpose",
-        "wan22-fun-control"
+        "dwpose"
       ],
       "source": "yzd-v/DWPose",
       "revision": "1a7144101628d69ee7a3768d1ee3a094070dc388",
       "license_download": {
         "profiles": [
           "kimodo",
-          "dwpose-pose",
-          "wan22-fun-control"
+          "dwpose-pose"
         ],
         "license": "apache-2.0",
         "files": [
@@ -138,7 +126,7 @@
           }
         ]
       },
-      "usage_note": "원본 ONNX와 입력 형상 고정 변환본을 함께 보관한다. 이관 전 wan22-fun-pose 스냅샷에서 로컬 준비 기록 해시로 복원한 이력이 있으며 독립 경로의 새 백업과 구분한다."
+      "usage_note": "원본 ONNX와 입력 형상 고정 변환본을 함께 보관한다."
     },
     {
       "id": "dwpose-ll-ucoco-384",
@@ -147,16 +135,14 @@
       "path": "dwpose-ll-ucoco-384",
       "services": [
         "kimodo",
-        "dwpose",
-        "wan22-fun-control"
+        "dwpose"
       ],
       "source": "yzd-v/DWPose",
       "revision": "1a7144101628d69ee7a3768d1ee3a094070dc388",
       "license_download": {
         "profiles": [
           "kimodo",
-          "dwpose-pose",
-          "wan22-fun-control"
+          "dwpose-pose"
         ],
         "license": "apache-2.0",
         "files": [
@@ -173,7 +159,7 @@
           }
         ]
       },
-      "usage_note": "관절 추정용 원본 ONNX와 입력 형상 고정 변환본을 함께 보관한다. 이관 전 wan22-fun-pose 스냅샷에서 로컬 준비 기록 해시로 복원한 이력이 있으며 독립 경로의 새 백업과 구분한다."
+      "usage_note": "관절 추정용 원본 ONNX와 입력 형상 고정 변환본을 함께 보관한다."
     },
     {
       "id": "minimax-hf-cache",
@@ -570,501 +556,6 @@
       }
     },
     {
-      "id": "wan-animate2",
-      "label": "Wan Animate-2",
-      "kind": "model",
-      "path": "wan22-animate2",
-      "services": [
-        "wan22-animate2"
-      ],
-      "source": "Wan-AI/Wan2.2-Animate-2-14B-Diffusers",
-      "revision": "7d48412d7b903ff3a89f4f5a960d99e1899605a1",
-      "license_download": {
-        "profiles": [
-          "wan-animate2"
-        ],
-        "license": "apache-2.0",
-        "files": [
-          {
-            "path": "README.md",
-            "size": 959,
-            "sha256": "4a42025401821a337df3a837effa8bc98b2c9dcacf44f8c52fffae697f90455f"
-          },
-          {
-            "path": "LICENSE.apache-2.0.txt",
-            "size": 11358,
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-          }
-        ]
-      },
-      "usage_note": "준비 코드가 지정한 모델 저장소와 고정 리비전이다. 로컬 설치본의 현재 무결성이나 공급처의 안전성을 보증하지 않는다."
-    },
-    {
-      "id": "wan-animate2-loras",
-      "label": "Wan Animate-2 LoRA",
-      "kind": "model",
-      "path": "wan22-animate2-loras",
-      "services": [
-        "wan22-animate2-lightx2v"
-      ],
-      "source": "Comfy-Org/Wan-Animate-2",
-      "revision": "924563469bb8ac056e6171c3123a12903317606d",
-      "license_download": {
-        "profiles": [
-          "wan22-animate2-lightx2v"
-        ],
-        "license": "apache-2.0",
-        "files": [
-          {
-            "path": "README.md",
-            "size": 956,
-            "sha256": "40d4b5dbac937aa5d657322dd549cc44b006cb3e8c955cbd724d354713732540"
-          },
-          {
-            "path": "LICENSE.apache-2.0.txt",
-            "size": 11358,
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-          }
-        ]
-      },
-      "usage_note": "LightX2V LoRA 파일의 준비 코드상 배포 저장소와 고정 리비전이다. 로컬 설치본의 현재 무결성이나 공급처의 안전성을 보증하지 않는다."
-    },
-    {
-      "id": "wan-vace-q8",
-      "label": "Wan VACE Q8",
-      "kind": "model",
-      "path": "wan22-vace-q8",
-      "services": [
-        "wan22-vace-q8"
-      ],
-      "source": "QuantStack/Wan2.2-VACE-Fun-A14B-GGUF",
-      "revision": "93b339260b1d819e2c171dd7ca9e66a761d4a84d",
-      "license_download": {
-        "profiles": [
-          "wan22-vace-q8"
-        ],
-        "license": "apache-2.0",
-        "files": [
-          {
-            "path": "README.md",
-            "size": 144,
-            "sha256": "fbef83adced30670be3339141d5e0cfc825f05d4feadab5989dd687cf0dc9e5c"
-          },
-          {
-            "path": "LICENSE.apache-2.0.txt",
-            "size": 11358,
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-          }
-        ]
-      },
-      "usage_note": "Q8 GGUF 가중치의 제3자 변환·배포 저장소와 고정 리비전이다. 파일별 고정 SHA-256은 generators/wan_vace/q8_assets.py에 있다. 선언만으로 설치본의 진본이나 안전성을 보증하지 않는다."
-    },
-    {
-      "id": "wan-vace-official",
-      "label": "Wan VACE 공식 구성요소",
-      "kind": "model",
-      "path": "wan22-vace-official",
-      "services": [
-        "wan22-vace"
-      ],
-      "source": "alibaba-pai/Wan2.2-VACE-Fun-A14B",
-      "revision": "4438caabbfdd7437bbb0283d86cb200d1b7223ba",
-      "license_download": {
-        "profiles": [
-          "wan-vace"
-        ],
-        "license": "apache-2.0",
-        "files": [
-          {
-            "path": "README.md",
-            "size": 18813,
-            "sha256": "b2c3a0426342044fb091dd02573ebc69a832bb159b0f306ba738b1f174b70142"
-          },
-          {
-            "path": "LICENSE.apache-2.0.txt",
-            "size": 11358,
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-          }
-        ]
-      },
-      "usage_note": "VACE 본체 고·저 가중치의 준비 코드 출처다. 인코더·토크나이저와 VAE는 별도 구성요소로 관리한다."
-    },
-    {
-      "id": "wan-animate-components",
-      "label": "이관 전 Wan 공용 경로",
-      "kind": "collection",
-      "path": "wan22-animate-components",
-      "services": [],
-      "source": null,
-      "revision": null,
-      "usage_note": "UMT5와 VAE를 독립 경로로 이관하기 전의 백업 대상이다. 기존 상위 스냅샷은 보존하며 두 모델의 현재 설치본은 각각 확인한다."
-    },
-    {
-      "id": "wan-umt5-fp16",
-      "label": "UMT5 XXL FP16 텍스트 인코더",
-      "kind": "shared",
-      "path": "umt5-xxl-fp16",
-      "services": [
-        "wan22-fun-control",
-        "wan22-i2v"
-      ],
-      "source": "Comfy-Org/Wan-2.1",
-      "revision": "2bb519992ec7fb8ca66f6807335f67a92bf13e0b",
-      "license_download": {
-        "profiles": [
-          "wan22-fun-control",
-          "wan22-i2v-assets"
-        ],
-        "license": "apache-2.0",
-        "files": [
-          {
-            "path": "README.md",
-            "size": 5672,
-            "sha256": "5cbd5cc378f1842184fffe43e81fdeb68b8541e0ad9e31d27beb677e15e8b634",
-            "source": {
-              "repository": "Comfy-Org/Wan-2.1",
-              "revision": "d6258323e18f14c60d37899da97ca555f3118259",
-              "path": "README.md"
-            }
-          },
-          {
-            "path": "LICENSE.apache-2.0.txt",
-            "size": 11358,
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-          }
-        ]
-      },
-      "usage_note": "이관 전 상위 스냅샷은 별도다. 가중치 코드 고정 해시는 Apache 2.0을 선언한 2026-12-03 배포 카드의 리비전에 있는 파일과 일치한다. 카드는 가중치 준비에 고정된 리비전보다 나중의 문서이며 추가 조건은 별도 확인한다."
-    },
-    {
-      "id": "wan-21-vae",
-      "label": "Wan 2.1 공용 VAE",
-      "kind": "shared",
-      "path": "wan-2.1-vae",
-      "services": [
-        "wan22-fun-control",
-        "wan22-vace",
-        "wan22-i2v"
-      ],
-      "source": "Comfy-Org/Wan-2.1",
-      "revision": "2bb519992ec7fb8ca66f6807335f67a92bf13e0b",
-      "license_download": {
-        "profiles": [
-          "wan22-fun-control",
-          "wan22-i2v-assets",
-          "wan-vace",
-          "wan22-vace-q8"
-        ],
-        "license": "apache-2.0",
-        "files": [
-          {
-            "path": "README.md",
-            "size": 5672,
-            "sha256": "5cbd5cc378f1842184fffe43e81fdeb68b8541e0ad9e31d27beb677e15e8b634",
-            "source": {
-              "repository": "Comfy-Org/Wan-2.1",
-              "revision": "d6258323e18f14c60d37899da97ca555f3118259",
-              "path": "README.md"
-            }
-          },
-          {
-            "path": "LICENSE.apache-2.0.txt",
-            "size": 11358,
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-          }
-        ]
-      },
-      "usage_note": "Wan 2.2 서비스의 VAE다. 가중치 코드 고정 해시는 Apache 2.0을 선언한 2026-12-03 배포 카드의 리비전에 있는 파일과 일치한다. 카드는 가중치 준비에 고정된 리비전보다 나중의 문서이며 추가 조건은 별도 확인한다."
-    },
-    {
-      "id": "wan-fun-control",
-      "label": "Wan Fun Control 구성요소",
-      "kind": "collection",
-      "path": "wan22-fun-control",
-      "services": [
-        "wan22-fun-control"
-      ],
-      "source": "Comfy-Org/Wan-2.2",
-      "revision": "ee6f4a40737a995bf5818954cfce6d59443b0f04",
-      "license_download": {
-        "profiles": [
-          "wan22-fun-control"
-        ],
-        "license": "apache-2.0",
-        "files": [
-          {
-            "path": "README.md",
-            "size": 5976,
-            "sha256": "c5f31703b82a568ca7aaa49482d1698e74f665e1cf92b47148ad22c01305084d"
-          },
-          {
-            "path": "LICENSE.apache-2.0.txt",
-            "size": 11358,
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-          }
-        ]
-      },
-      "usage_note": "Fun Control 본체 가중치의 준비 코드 출처다. 공용 VAE·인코더와 포즈 모델은 별도 구성요소다."
-    },
-    {
-      "id": "wan22-i2v-assets",
-      "label": "Wan 2.2 I2V 모델과 LoRA",
-      "kind": "collection",
-      "path": "wan22-i2v",
-      "services": [
-        "wan22-i2v-assets",
-        "wan22-i2v"
-      ],
-      "source": "Comfy-Org/Wan-2.2",
-      "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
-      "license_download": {
-        "profiles": [
-          "wan22-i2v-assets"
-        ],
-        "license": "apache-2.0",
-        "files": [
-          {
-            "path": "README.md",
-            "size": 6032,
-            "sha256": "77af588d5dc45010499416bdd77e7f1299e1c0a01b6a3bc098a9746a2c86eb39"
-          },
-          {
-            "path": "LICENSE.apache-2.0.txt",
-            "size": 11358,
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-          }
-        ]
-      },
-      "usage_note": "I2V 본체 고·저 가중치의 준비 코드 출처와 리비전이다. Lightning과 이전 KungFu LoRA 쌍은 각각 독립 경로로 이관했다."
-    },
-    {
-      "id": "wan22-lightning-i2v-seko-v1",
-      "label": "Wan 2.2 Lightning I2V Seko V1",
-      "kind": "model",
-      "path": "wan22-lightning-i2v-seko-v1",
-      "services": [
-        "wan22-i2v-assets",
-        "wan22-i2v"
-      ],
-      "source": "lightx2v/Wan2.2-Lightning",
-      "revision": "18bccf8884ec0a078eed79785eb4ef13ea16ce1e",
-      "license_download": {
-        "profiles": [
-          "wan22-i2v-assets"
-        ],
-        "license": "apache-2.0",
-        "files": [
-          {
-            "path": "README.md",
-            "size": 19309,
-            "sha256": "64b4ea3438f4712e9a58c31e1cde57bb5a0bf6dee825d7a4ef63f75dbb78303c"
-          },
-          {
-            "path": "LICENSE.apache-2.0.txt",
-            "size": 11358,
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-          }
-        ]
-      },
-      "usage_note": "I2V용 고·저 LoRA 쌍이며 T2V용과 다르다. 이전 wan22-i2v 스냅샷을 보존한다."
-    },
-    {
-      "id": "wan22-i2v-kungfu",
-      "label": "Wan 2.2 I2V KungFu LoRA (보존)",
-      "kind": "model",
-      "path": "wan22-i2v-kungfu",
-      "services": [],
-      "source": "starsfriday/Wan2.2-I2V-KungFu",
-      "revision": "ba38b9bc97e6b1c2dfb461b3cc95ce20ee9c0d75",
-      "usage_note": "고·저 LoRA를 보존한다. 현재 생성 요청에서는 폐기된 옵션이며 이전 wan22-i2v 백업도 보존한다."
-    },
-    {
-      "id": "wan-vace-assets",
-      "label": "Wan VACE 구성요소",
-      "kind": "collection",
-      "path": "wan22-vace",
-      "services": [
-        "wan22-vace"
-      ],
-      "source": null,
-      "revision": null,
-      "license_download": {
-        "profiles": [
-          "wan-vace",
-          "wan22-vace-q8"
-        ],
-        "license": "apache-2.0",
-        "files": [
-          {
-            "path": "README.tokenizer.md",
-            "size": 18813,
-            "sha256": "b2c3a0426342044fb091dd02573ebc69a832bb159b0f306ba738b1f174b70142",
-            "source": {
-              "repository": "alibaba-pai/Wan2.2-VACE-Fun-A14B",
-              "revision": "4438caabbfdd7437bbb0283d86cb200d1b7223ba",
-              "path": "README.md"
-            }
-          },
-          {
-            "path": "LICENSE.apache-2.0.txt",
-            "size": 11358,
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-          }
-        ]
-      },
-      "usage_note": "현재 준비 코드가 사용하는 SentencePiece 파일은 공식 토크나이저 사본과 SHA-256이 같다. 이 문서는 해당 파일의 고정 공급처를 기준으로 하며 폴더의 다른 보존 파일 출처를 보증하지 않는다. BF16 인코더와 공식 토크나이저 묶음은 별도 경로에서 관리한다."
-    },
-    {
-      "id": "umt5-xxl-encoder-bf16",
-      "label": "UMT5-XXL BF16 텍스트 인코더",
-      "kind": "model",
-      "path": "umt5-xxl-encoder-bf16",
-      "services": [
-        "wan22-vace"
-      ],
-      "source": "alibaba-pai/Wan2.2-VACE-Fun-A14B",
-      "revision": "4438caabbfdd7437bbb0283d86cb200d1b7223ba",
-      "license_download": {
-        "profiles": [
-          "wan-vace",
-          "wan22-vace-q8"
-        ],
-        "license": "apache-2.0",
-        "files": [
-          {
-            "path": "README.md",
-            "size": 18813,
-            "sha256": "b2c3a0426342044fb091dd02573ebc69a832bb159b0f306ba738b1f174b70142"
-          },
-          {
-            "path": "LICENSE.apache-2.0.txt",
-            "size": 11358,
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-          }
-        ]
-      },
-      "usage_note": "VACE용 BF16 인코더이며 별도의 UMT5 FP16 파일과 다르다. 이관 전 wan22-vace 스냅샷에서 코드 고정 해시로 복원한 이력이 있다."
-    },
-    {
-      "id": "umt5-xxl-tokenizer-vace",
-      "label": "UMT5-XXL 토크나이저 · VACE",
-      "kind": "model",
-      "path": "umt5-xxl-tokenizer-vace",
-      "services": [
-        "wan22-vace"
-      ],
-      "source": "alibaba-pai/Wan2.2-VACE-Fun-A14B",
-      "revision": "4438caabbfdd7437bbb0283d86cb200d1b7223ba",
-      "license_download": {
-        "profiles": [
-          "wan-vace",
-          "wan22-vace-q8"
-        ],
-        "license": "apache-2.0",
-        "files": [
-          {
-            "path": "README.md",
-            "size": 18813,
-            "sha256": "b2c3a0426342044fb091dd02573ebc69a832bb159b0f306ba738b1f174b70142"
-          },
-          {
-            "path": "LICENSE.apache-2.0.txt",
-            "size": 11358,
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-          }
-        ]
-      },
-      "usage_note": "공식 토크나이저 파일 묶음이다. 기존 상위 스냅샷과 별도 SentencePiece 사본은 보존한다."
-    },
-    {
-      "id": "wan-vace-loras",
-      "label": "Wan VACE LoRA 이전 모음 (백업 이력)",
-      "kind": "collection",
-      "path": "wan22-vace-loras",
-      "services": [],
-      "source": null,
-      "revision": null,
-      "usage_note": "Fighting High와 Lightning T2V를 독립 경로로 이관한 이전 모음이다. 기존 상위 백업 스냅샷은 보존한다."
-    },
-    {
-      "id": "wan22-fighting-lora-high",
-      "label": "Wan 2.2 Fighting LoRA · High",
-      "kind": "model",
-      "path": "wan22-fighting-lora-high",
-      "services": [
-        "wan22-fighting-lora",
-        "wan22-vace"
-      ],
-      "source": "r4tn4/Bubble",
-      "revision": "338e12cb179abf0573b61c310db6163018effdde",
-      "license_download": {
-        "profiles": [
-          "wan22-fighting-lora",
-          "wan-vace"
-        ],
-        "license": "apache-2.0",
-        "files": [
-          {
-            "path": "README.md",
-            "size": 31,
-            "sha256": "4bcf87ecfbbb8e07a01b21415a970c8b53a5283bf6872b657040d3f45c9241f7"
-          },
-          {
-            "path": "LICENSE.apache-2.0.txt",
-            "size": 11358,
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-          }
-        ]
-      },
-      "usage_note": "이전 wan22-vace-loras 상위 스냅샷을 보존한다."
-    },
-    {
-      "id": "wan22-lightning-t2v-v11",
-      "label": "Wan 2.2 Lightning T2V v1.1",
-      "kind": "model",
-      "path": "wan22-lightning-t2v-v11",
-      "services": [
-        "wan22-vace-lightning",
-        "wan22-vace"
-      ],
-      "source": "lightx2v/Wan2.2-Lightning",
-      "revision": "18bccf8884ec0a078eed79785eb4ef13ea16ce1e",
-      "license_download": {
-        "profiles": [
-          "wan22-vace-lightning",
-          "wan-vace"
-        ],
-        "license": "apache-2.0",
-        "files": [
-          {
-            "path": "README.md",
-            "size": 19309,
-            "sha256": "64b4ea3438f4712e9a58c31e1cde57bb5a0bf6dee825d7a4ef63f75dbb78303c"
-          },
-          {
-            "path": "LICENSE.apache-2.0.txt",
-            "size": 11358,
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-            "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-          }
-        ]
-      },
-      "usage_note": "고·저 노이즈 LoRA 쌍이다. 이전 wan22-vace-loras 상위 스냅샷을 보존한다."
-    },
-    {
       "id": "heartmula",
       "label": "HeartMuLa OSS 3B",
       "kind": "model",
@@ -1421,36 +912,6 @@
         ]
       },
       "usage_note": "공식 설정과 Turbo LoRA의 고정 출처 문서를 등록했다. 별도 제3자 변환 가중치의 저장소는 확인 시 접근할 수 없어 라이선스를 미확인으로 둔다."
-    },
-    {
-      "id": "wan-animate-preprocess",
-      "label": "Animate 전처리 이전 준비 기록",
-      "kind": "collection",
-      "path": "wan22-animate-preprocess",
-      "services": [],
-      "source": null,
-      "revision": "cb93a225fbaf1ca100f54e79da8f994995b689b3",
-      "usage_note": "YOLOv10m과 ViTPose-H 이관 전 준비 기록 및 다운로드 메타데이터를 보존한다. 리비전은 기존 기록의 선언이다."
-    },
-    {
-      "id": "yolov10m-animate",
-      "label": "YOLOv10m 전처리 참조",
-      "kind": "model",
-      "path": "yolov10m-animate",
-      "services": [],
-      "source": null,
-      "revision": "cb93a225fbaf1ca100f54e79da8f994995b689b3",
-      "usage_note": "기존 Animate 전처리 참조 검출기다. 이관 전 wan22-animate-preprocess 스냅샷의 파일 내용을 대조했으며 독립 경로의 새 백업과 구분한다. 리비전은 로컬 준비 기록의 선언이며 현재 등록된 소비 서비스는 없다."
-    },
-    {
-      "id": "vitpose-h-wholebody-animate",
-      "label": "ViTPose-H WholeBody 전처리 참조",
-      "kind": "model",
-      "path": "vitpose-h-wholebody-animate",
-      "services": [],
-      "source": null,
-      "revision": "cb93a225fbaf1ca100f54e79da8f994995b689b3",
-      "usage_note": "ONNX 그래프·외부 텐서와 ROCm 그래프를 보존한다. 이관 전 wan22-animate-preprocess 스냅샷의 파일 내용을 대조했으며 독립 경로의 새 백업과 구분한다. 리비전은 로컬 준비 기록의 선언이며 현재 등록된 소비 서비스는 없다."
     }
   ]
 }

@@ -1,4 +1,5 @@
 """Hermes가 사용할 관리 상태의 제한된 읽기 전용 관측값."""
+from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from datetime import datetime, timezone
 
 
@@ -144,8 +145,7 @@ def read_hermes_gpu_reservation_snapshot(current_queue_root=None):
                 current_job_path = current_reservation_record.get('path')
                 current_job_identifier = Path(current_job_path).name if isinstance(current_job_path, str) else None
                 current_standard_identifier = isinstance(current_job_identifier, str) and re.fullmatch(r'(?:\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}|\d{8}-\d{6})-[a-f0-9]{8}', current_job_identifier)
-                current_legacy_preparation_identifier = current_service_name == 'wan-fun-prepare' and isinstance(current_job_identifier, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-prepare', current_job_identifier)
-                if not current_standard_identifier and not current_legacy_preparation_identifier:
+                if not current_standard_identifier:
                     current_job_identifier = None
                 current_cleanup_flag=current_reservation_record.get('cleanup_unverified',False)
                 if type(current_cleanup_flag) is not bool:raise ValueError('예약 정리 상태 오류')
@@ -371,7 +371,6 @@ def read_hermes_model_readiness(current_service_name):
         if current_preparation_state not in ('idle','running','completed','failed'):
             current_preparation_state = 'unknown'
         current_readiness_note='서비스의 관측 결과이며 실행 권한, GPU 실행과 전체 해시 검증을 보증하지 않습니다. 상태 조회가 로컬 잠금 파일을 만들 수 있습니다.'
-        if current_service_name=='flux-image':current_readiness_note+=' FLUX generation_ready는 모델 파일 크기 기준이며 한국어 번역 준비나 GPU 생성 검증을 뜻하지 않습니다.'
         return {'status':'available', 'service':current_service_name, 'queried_at':datetime.now(timezone.utc).isoformat(), 'ready':current_status_record['ready'], 'artifacts_ready':current_artifacts_ready, 'generation_ready':current_generation_ready, 'preparation_status':current_preparation_state, 'download':current_download_value, 'prepare_allowed':current_prepare_allowed, 'note':current_readiness_note}
     except (OSError, ValueError, TypeError, KeyError):
         return {'status':'unavailable','service':current_service_name,'queried_at':datetime.now(timezone.utc).isoformat(),'download':current_download_value,'note':'모델 상태를 확인할 수 없습니다.'}
@@ -387,7 +386,7 @@ def read_hermes_content_database_status():
     from workflow.common.management_gateway import execute_management_command
     current_query_time = datetime.now(timezone.utc).isoformat()
     current_asset_root = Path(os.environ.get('SLIME_ASSETS_ROOT', DEFAULT_ASSET_REPOSITORY))
-    current_map_sources = inspect_hermes_map_sources(current_asset_root, current_asset_root.parent / 'slime-server-private/map-data.lock.yaml')
+    current_map_sources = inspect_hermes_map_sources(current_asset_root, resolve_map_consumer_lock(current_asset_root))
     from workflow.domains.hermes_agent.map_pending_observer import inspect_hermes_map_pending_status
     current_map_save = inspect_hermes_map_pending_status()
     current_map_mode = 'database' if os.environ.get('SLIME_CONTENT_STORAGE')=='database' else 'files'

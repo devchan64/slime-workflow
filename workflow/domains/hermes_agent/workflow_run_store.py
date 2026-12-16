@@ -357,28 +357,6 @@ class WorkflowRunStore:
         with closing(sqlite3.connect(self.workflow_database_path)) as current_database_connection:
             return read_step_records_locked(current_database_connection, workflow_run_identifier)
 
-    def record_flux_completion(self, workflow_run_identifier, current_step_identifier, current_status_record):
-        from .flux_profile_operations import inspect_hermes_flux_result
-        current_receipt_record = current_status_record.get("receipt", {})
-        if current_receipt_record.get("service") != "flux-image" or current_receipt_record.get("state") != "accepted":
-            raise ValueError("FLUX 접수를 확인할 수 없습니다.")
-        current_job_identifier = current_receipt_record["job_id"]
-        current_result_record = inspect_hermes_flux_result("flux-image", current_job_identifier, current_status_record["job"])
-        if current_result_record["status"] != "available" or current_result_record != current_status_record.get("result"):
-            raise ValueError("FLUX 완료 이미지 경로를 확인할 수 없습니다.")
-        from PIL import Image
-        from .delegation_store import validate_service_job_identifier
-        from workflow.domains.image.flux_image_generation import FluxImageGenerationManager
-        from workflow.domains.image.three_reference_generation import REFERENCE_IMAGE_LIMIT
-        if not validate_service_job_identifier("flux-image", current_job_identifier):
-            raise ValueError("이미지 작업 ID가 잘못되었습니다.")
-        image_result_path = FluxImageGenerationManager("flux-image").job_storage_root / current_job_identifier / "result.png"
-        if image_result_path.resolve(strict=True) != image_result_path.absolute() or not image_result_path.is_file():
-            raise ValueError("원본 이미지 경로 오류")
-        with image_result_path.open("rb") as current_image_stream:
-            pinned_image_bytes = current_image_stream.read(REFERENCE_IMAGE_LIMIT + 1)
-        self.store_png_completion(workflow_run_identifier, current_step_identifier, current_receipt_record,
-                                  current_result_record["image"], pinned_image_bytes, "image")
 
     def record_kimodo_completion(self, run_id, step_id, status):
         from .kimodo_frame_observer import inspect_kimodo_source_frame, read_bounded_kimodo_source_file

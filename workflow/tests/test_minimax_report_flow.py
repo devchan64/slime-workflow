@@ -40,13 +40,13 @@ class MiniMaxReportFlowTests(unittest.TestCase):
                 proposal='2026-11-24_10-00-00-12345678';sessions.append_session_request(session,'original_request','원래 대화의 요청');sessions.attach_session_job(session,'original_request',proposal)
                 if service=='minimax-h3-image':
                     manager=MiniMaxH3ImageManager();manager_path='workflow.domains.minimax_h3_image.generation.MiniMaxH3ImageManager'
-                    proposal_data={'service':'flux-image','prompt':'house','width':1024,'height':1024,'seed':42,'explicit_service':False}
+                    proposal_data={'service':'minimax-h3-image','prompt':'house','width':1024,'height':1024,'seed':42,'explicit_service':False}
                     answer='HERMES_FLUX_PROPOSAL\n'+json.dumps(proposal_data)+'\nEND_HERMES_FLUX_PROPOSAL'
                     job_request={'prompt':'house','minimax_preferred':True,'image_selection_version':1}
                     generation={'action':'generate','prompt':'house','images':[],'width':1024,'height':1024,'steps':6,'seed':42}
                 else:
                     manager=MiniMaxH3GenerationManager();manager_path='workflow.domains.minimax_h3.generation.MiniMaxH3GenerationManager'
-                    proposal_data={'service':'wan22-i2v','mode':'first_frame','prompt':'walk','explicit_service':False}
+                    proposal_data={'service':'minimax-h3-i2v','mode':'first_frame','prompt':'walk','explicit_service':False}
                     answer='HERMES_VIDEO_PROPOSAL\n'+json.dumps(proposal_data)+'\nEND_HERMES_VIDEO_PROPOSAL'
                     job_request={'prompt':'animate this image','minimax_preferred':True}
                     image=io.BytesIO();Image.new('RGB',(1344,768)).save(image,format='PNG')

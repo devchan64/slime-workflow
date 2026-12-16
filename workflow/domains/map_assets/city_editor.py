@@ -1,5 +1,6 @@
 """도시맵 원장의 초안 검증과 조건부 저장."""
 from workflow.common.asset_registrations import RegistrationEdit
+from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 import hashlib
 import json
 import os
@@ -99,7 +100,7 @@ def prepare_city_source_update_plan(current_asset_root,current_snapshot_record,c
     except (TypeError,ValueError) as current_document_error:
         raise ValueError('도시 변경 문서 형식 오류') from current_document_error
     current_asset_root=Path(current_asset_root)
-    current_expected_metadata=[RegistrationEdit.open(current_asset_root),current_asset_root.parent/'slime-server-private/map-data.lock.yaml']
+    current_expected_metadata=[RegistrationEdit.open(current_asset_root),resolve_map_consumer_lock(current_asset_root)]
     if not isinstance(current_metadata_paths,list) or current_metadata_paths!=current_expected_metadata:
         raise ValueError('도시 맵 등록부 또는 백엔드 잠금 경로 오류')
     current_source_path=current_asset_root/'assets/maps/city_layouts'/(current_city_identifier+'.yaml')
@@ -126,7 +127,7 @@ def inspect_city_source_plan(current_snapshot_record,current_document_record,cur
         from workflow.common.map_tile_assets import load_registered_tiles
         current_asset_root,_=load_registered_tiles()
         current_source_path=current_asset_root/'assets/maps/city_layouts'/(current_snapshot_record['map']+'.yaml')
-        current_metadata_paths=[RegistrationEdit.open(current_asset_root),current_asset_root.parent/'slime-server-private/map-data.lock.yaml']
+        current_metadata_paths=[RegistrationEdit.open(current_asset_root),resolve_map_consumer_lock(current_asset_root)]
         current_tracked_paths=[current_source_path,*current_metadata_paths]
         if any(current_path.is_symlink() or not current_path.is_file() for current_path in current_tracked_paths):
             raise ValueError('도시 원본 경로 확인 실패')

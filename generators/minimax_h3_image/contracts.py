@@ -8,7 +8,7 @@ from workflow.common.model_storage_layout import resolve_minimax_snapshot
 
 ROOT = Path(__file__).resolve().parents[2]
 STORAGE = ROOT / '.tmp/test/minimax-h3-image'
-PYTHON = ROOT / '.local/venvs/wan-fun-rocm/bin/python'
+from generators.common.setup_rocm import ROCM_PYTHON_EXECUTABLE as PYTHON
 RUNTIME = ROOT / '.local/minimax-h3-diffusers'
 BASE = ROOT / '.model/minimax-h3-image'
 TRANSFORMER = ROOT / '.model/minimax-h3-image-quant/MiniMax-H3-Image-INT8-ConvRot.safetensors'

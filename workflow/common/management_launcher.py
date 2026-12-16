@@ -138,7 +138,7 @@ def run_management_launcher(command_argument_values=None):
     selected_setup_scope = 'legacy'
     if launcher_argument_values.mode == 'setup':
         setup_argument_parser = argparse.ArgumentParser(prog='workflow setup', description='선택한 환경만 명시적으로 준비합니다.')
-        setup_argument_parser.add_argument('--scope', choices=('legacy', 'management', 'image', 'renderer', 'hermes-official', 'hermes-agent', 'hermes-runtime', 'hermes-independent', 'hermes-mcp', 'wan-fun-runtime', 'sfx-runtime', 'kimodo-runtime', 'heartmula-runtime', 'writer-runtime'), default='legacy')
+        setup_argument_parser.add_argument('--scope', choices=('legacy', 'management', 'image', 'renderer', 'hermes-official', 'hermes-agent', 'hermes-runtime', 'hermes-independent', 'hermes-mcp', 'shared-rocm', 'sfx-runtime', 'kimodo-runtime', 'heartmula-runtime', 'writer-runtime'), default='legacy')
         setup_argument_parser.add_argument('--update', action='store_true', help='hermes-agent 업데이트 후보를 준비하거나 hermes-official의 업데이트 계획을 조회합니다.')
         setup_argument_parser.add_argument('--register-bashrc', action='store_true', help='호환 옵션: 공식 설치기가 bashrc 설정을 관리합니다.')
         setup_argument_parser.add_argument('--plan', action='store_true', help='변경 없이 준비 대상과 다운로드를 표시합니다.')

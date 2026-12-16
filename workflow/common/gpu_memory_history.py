@@ -7,10 +7,7 @@ import subprocess
 import time
 from workflow.common.generation_records import write_record_atomically
 
-FLUX_RESIDENT_WORKER_NAMES = {'run_flux_expression.py', 'run_flux_image.py'}
-IMAGE_MEMORY_WORKER_NAMES = {'run_qwen_2511_three_reference.py', 'run_qwen_21_reference.py', 'run_flux_expression.py', 'run_flux_image.py'}
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
-IMAGE_HISTORY_ROOT_PATHS = tuple(WORKFLOW_ROOT_DIRECTORY/current_relative_path for current_relative_path in ('.tmp/test/mannequin-generator', '.tmp/test/billboard-generator', '.tmp/test/prop-generator', '.tmp/test/vegetation-generator', '.tmp/test/building-generator', '.tmp/test/qwen-image-2512/tile-map', '.tmp/test/qwen-image-2512/floor-tile', '.tmp/test/qwen-image-2511-three-reference', '.tmp/test/qwen-image-21', '.tmp/test/seamless-tile-generator'))
 
 FL2VA_JOB_DIRECTORY = WORKFLOW_ROOT_DIRECTORY / '.tmp/test/minimax-h3-i2v'
 MEMORY_HISTORY_DIRECTORY = Path(__file__).resolve().parents[2]/'.tmp/gpu-memory-history'
@@ -133,14 +130,6 @@ def save_memory_observation(service, job_path, peak_memory_mib, samples, status,
 def estimate_required_memory(service, configured_floor_mib, command_identity_name=None):
     if isinstance(command_identity_name, str) and command_identity_name.startswith('kimodo/worker.py:rocm-unquantized-resident-v1'):
         configured_floor_mib = max(configured_floor_mib, 32768)
-    if isinstance(command_identity_name, str) and command_identity_name.startswith('wan_animate2/worker.py:rocm-unquantized-resident-v1'):
-        configured_floor_mib = max(configured_floor_mib, 65536)
-    if service == 'image' and isinstance(command_identity_name, str) and command_identity_name.endswith(':offload=model-v1'):
-        configured_floor_mib = max(configured_floor_mib, 32768)
-    if service == 'image' and isinstance(command_identity_name, str) and command_identity_name.endswith((':offload=none-circular-v1', ':offload=none-full-v1')):
-        configured_floor_mib = max(configured_floor_mib, 65536)
-    if service == 'image' and isinstance(command_identity_name, str) and command_identity_name.startswith(('wan-vace-bf16:', 'wan-vace-q8:')):
-        configured_floor_mib = max(configured_floor_mib, 81920)
     if service == 'hermes-agent' and command_identity_name and command_identity_name.startswith('hermes:'):
         from workflow.common.hermes_model_routing import MODEL_FLOORS_MIB
         configured_floor_mib = MODEL_FLOORS_MIB[command_identity_name.split(':')[1]]
@@ -151,7 +140,7 @@ def estimate_required_memory(service, configured_floor_mib, command_identity_nam
     # 완료된 실측값이 없을 때만 초기 기준을 사용한다.
     required_memory_mib = measured_peak_mib if measured_peak_mib else configured_floor_mib
     # 작가와 번역은 여러 모델을 순차 사용하므로 기존의 작은 모델 실측으로 예약을 줄이지 않는다.
-    if service in {'writer-agent', 'prompt-translation', 'hermes-agent', 'flux-image', 'flux-expression', 'trellis-experiment', 'pixal-experiment', 'minimax-h3-image', 'unirig-experiment', 'wan22-i2v', 'wan21-t2v', 'wan21-i2v'} or (isinstance(command_identity_name,str) and command_identity_name.startswith('wan_animate2/worker.py:rocm-unquantized-resident-v1')):
+    if service in {'writer-agent','prompt-translation','hermes-agent','trellis-experiment','pixal-experiment','minimax-h3-image','unirig-experiment'}:
         required_memory_mib = max(configured_floor_mib, measured_peak_mib)
     return {'required_memory_mib':required_memory_mib, 'samples':summary['usable_runs'],
             'retained_runs':summary['retained_runs'], 'observed_peak_mib':measured_peak_mib, 'configured_floor_mib':configured_floor_mib,
@@ -173,47 +162,12 @@ def identify_execution_command(command_argument_values, generation_job_directory
         request = json.loads((Path(generation_job_directory) / 'request.json').read_text())
         if 'model_profile' in request:
             return identify_hermes_memory_profile(saved_model_profile(request), current_memory_domain)
-    if generation_job_directory is not None and len(command_argument_values)>1 and Path(command_argument_values[1]).parts[-2:] == ('wan_animate2','worker.py'):
-        current_request_record = json.loads((Path(generation_job_directory)/'request.json').read_text())
-        current_frame_count = current_request_record.get('frames')
-        if type(current_frame_count) is not int or current_frame_count <= 0:
-            raise ValueError('Animate2 GPU 메모리 예측에 프레임 수가 필요합니다.')
-        current_profile_name = f'wan_animate2/worker.py:rocm-unquantized-resident-v1:frames={current_frame_count}'
-        return current_profile_name + (f':domain={current_memory_domain}' if current_memory_domain else '')
-    current_resident_workers = {('music','worker.py'), ('kimodo','worker.py'), ('wan_animate2','worker.py')}
+    current_resident_workers = {('music','worker.py'), ('kimodo','worker.py')}
     for current_argument_value in command_argument_values[1:]:
         current_worker_parts = Path(current_argument_value).parts[-2:]
         if current_worker_parts in current_resident_workers:
             current_profile_name = '/'.join(current_worker_parts) + ':rocm-unquantized-resident-v1'
             return current_profile_name + (f':domain={current_memory_domain}' if current_memory_domain else '')
-    if generation_job_directory is not None and len(command_argument_values)>1 and Path(command_argument_values[1]).parts[-2:] == ('wan_vace','worker.py'):
-        current_request_record = json.loads((Path(generation_job_directory)/'request.json').read_text())
-        current_model_profile = current_request_record.get('model_profile')
-        if current_model_profile not in ('official-bf16-resident-v1', 'q8-gguf-resident-v1'):
-            raise ValueError('폐기된 Q4 또는 지원하지 않는 VACE 모델 프로필입니다.')
-        current_frame_count = current_request_record.get('frames')
-        if type(current_frame_count) is not int or current_frame_count <= 0:
-            raise ValueError('VACE 메모리 예측에 프레임 수가 필요합니다.')
-        current_profile_name = f"wan-vace-{'q8' if current_model_profile == 'q8-gguf-resident-v1' else 'bf16'}:frames={current_frame_count}:offload=none-v1"
-        return current_profile_name + (f':domain={current_memory_domain}' if current_memory_domain else '')
-    if generation_job_directory is not None and len(command_argument_values)>1 and Path(command_argument_values[1]).parts[-2:] == ('wan_fun','worker.py'):
-        current_request_record = json.loads((Path(generation_job_directory)/'request.json').read_text())
-        current_profile_values = [current_request_record.get(current_field_name) for current_field_name in ('width','height','frames')]
-        if any(type(current_profile_value) is not int or current_profile_value <= 0 for current_profile_value in current_profile_values):
-            raise ValueError('Wan GPU 메모리 예측에 필요한 해상도·프레임 설정이 없습니다.')
-        current_profile_name = f'wan-fun:worker.py:{current_profile_values[0]}x{current_profile_values[1]}:frames={current_profile_values[2]}'
-        return current_profile_name + (f':domain={current_memory_domain}' if current_memory_domain else '')
-    if generation_job_directory is not None and len(command_argument_values)>1 and Path(command_argument_values[1]).name in IMAGE_MEMORY_WORKER_NAMES:
-        current_worker_name = Path(command_argument_values[1]).name
-        current_profile_name = build_image_memory_identity(current_worker_name, Path(generation_job_directory))
-        current_request_record = json.loads((Path(generation_job_directory)/'request.json').read_text())
-        if current_worker_name == 'run_qwen_21_reference.py' and 'circular_vae' in current_request_record:
-            return current_profile_name + ':offload=none-circular-v1'
-        if current_worker_name == 'run_qwen_21_reference.py':
-            if 'reference_resolution' in current_request_record.get('qwen21', {}):
-                return current_profile_name + f":untiled-v1:reference-resolution={current_request_record['qwen21']['reference_resolution']}:offload=none-full-v1"
-            return current_profile_name + ':offload=none-full-v1'
-        return current_profile_name + ':offload=none-flux-resident-v1' if current_worker_name in FLUX_RESIDENT_WORKER_NAMES else current_profile_name
     if len(command_argument_values)>2 and command_argument_values[1]=='-m':
         return command_argument_values[2]
     if len(command_argument_values)>1 and command_argument_values[1].endswith('.py'):
@@ -221,26 +175,5 @@ def identify_execution_command(command_argument_values, generation_job_directory
     return Path(command_argument_values[0]).name
 
 
-def build_image_memory_identity(command_identity_name, generation_job_directory):
-    saved_request_record = json.loads((generation_job_directory/'request.json').read_text())
-    if saved_request_record.get('action') == 'prepare': return command_identity_name+':prepare'
-    for request_field_name in ('width','height','steps'):
-        if type(saved_request_record.get(request_field_name)) is not int or saved_request_record[request_field_name] <= 0:
-            raise ValueError(f'GPU 메모리 예측에 필요한 {request_field_name} 설정이 없습니다: {generation_job_directory}')
-    reference_image_count = len(saved_request_record.get('references',saved_request_record.get('images',[])))
-    if 'seamless_tile' in saved_request_record:
-        command_identity_name += f":seamless-v{saved_request_record['seamless_tile']['schema_version']}"
-    if 'floor_separation' in saved_request_record:
-        command_identity_name += f":floor-three-stage-v{saved_request_record['floor_separation']['version']}" if saved_request_record['floor_separation']['version'] in (2,3,4,5,6,7,8,9,10) else ':floor-two-stage-v1'
-    return f"{command_identity_name}:{saved_request_record['width']}x{saved_request_record['height']}:steps={saved_request_record['steps']}:references={reference_image_count}"
-
-
 def resolve_observation_identity(observation_record_value):
-    """구형 측정값은 남아 있는 원본 요청으로 분류한다. 출처가 없으면 섞지 않는다."""
-    command_identity_name = observation_record_value.get('command_identity')
-    if command_identity_name not in IMAGE_MEMORY_WORKER_NAMES: return command_identity_name
-    generation_job_identifier = observation_record_value.get('job_id','')
-    if not generation_job_identifier or Path(generation_job_identifier).name != generation_job_identifier: return command_identity_name
-    matching_request_paths = [current_root_path/generation_job_identifier for current_root_path in IMAGE_HISTORY_ROOT_PATHS if (current_root_path/generation_job_identifier/'request.json').is_file()]
-    if len(matching_request_paths) != 1: return command_identity_name
-    return build_image_memory_identity(command_identity_name,matching_request_paths[0])
+    return observation_record_value.get('command_identity')

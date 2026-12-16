@@ -301,7 +301,7 @@ class ManagementLauncherTests(unittest.TestCase):
     def test_diagnostics_guidance_preserves_existing_generator_environments(self):
         from workflow.common.management_diagnostics import attach_environment_recovery_guidance
         current_check_names = ('management_ui_python', 'frontend_source', 'hermes_mcp', 'writer_server',
-                               'kimodo_python', 'wan_fun_python', 'heartmula_python', 'sfx_python', 'hermes_model')
+                               'kimodo_python', 'shared_rocm_python', 'heartmula_python', 'sfx_python', 'hermes_model')
         current_check_records = {current_check_name: {'status': 'unknown'} for current_check_name in current_check_names}
         attach_environment_recovery_guidance(current_check_records)
         self.assertIn('--scope kimodo-runtime', current_check_records['kimodo_python']['next'])
@@ -505,7 +505,7 @@ class ManagementLauncherTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory_name:
             current_missing_path = Path(temporary_directory_name) / 'missing-environment'
             current_environment_values = {**os.environ, 'VIRTUAL_ENVIRONMENT_PATH': str(current_missing_path), 'MANAGEMENT_VIRTUAL_ENVIRONMENT_PATH': str(current_missing_path)}
-            for current_arguments, current_expected_text in ((['test', '--help'], '--list-all'), (['test', '--list-all'], 'workflow.tests.test_management_launcher'), (['test', '--list-group', 'hermes'], 'workflow.tests.test_hermes_'), (['gui', '--help'], '--no-takeover'), (['gateway', '--help'], '--port'), (['help', 'hermes-model'], 'model-status'), (['help', 'kimodo', 'generate'], '--payload-file'), (['help', 'music-heartmula', 'generate'], '관리 환경'), (['help', 'flux-expression', 'generate'], '프리셋')):
+            for current_arguments, current_expected_text in ((['test', '--help'], '--list-all'), (['test', '--list-all'], 'workflow.tests.test_management_launcher'), (['test', '--list-group', 'hermes'], 'workflow.tests.test_hermes_'), (['gui', '--help'], '--no-takeover'), (['gateway', '--help'], '--port'), (['help', 'hermes-model'], 'model-status'), (['help', 'kimodo', 'generate'], '--payload-file'), (['help', 'music-heartmula', 'generate'], '관리 환경'), (['help', 'minimax-h3-image', 'generate'], '--payload-file')):
                 with self.subTest(arguments=current_arguments):
                     current_result_record = subprocess.run([str(management_launcher.WORKFLOW_ROOT_DIRECTORY / 'scripts/workflow.sh'), *current_arguments], env=current_environment_values, capture_output=True, text=True, timeout=30)
                     self.assertEqual(current_result_record.returncode, 0, current_result_record.stderr)
@@ -897,13 +897,6 @@ class ManagementLauncherTests(unittest.TestCase):
         current_setup_mock.assert_called_once_with()
         self.assertFalse(list((gpu_job_queue.GPU_QUEUE_DIRECTORY / 'active').glob('*.json')))
 
-    def test_wan_runtime_setup_reserves_queue_and_skips_models(self):
-        from generators.wan_fun import setup_rocm
-        with patch.object(setup_rocm, 'setup_fun_rocm_environment') as current_setup_mock:
-            management_setup.prepare_management_environments(None, 'wan-fun-runtime')
-        current_setup_mock.assert_called_once_with(prepare_model_assets=False)
-        from workflow.common import gpu_job_queue
-        self.assertFalse(list((gpu_job_queue.GPU_QUEUE_DIRECTORY / 'active').glob('*.json')))
 
     def test_stack_port_probe_allows_closed_connections_and_rejects_listener(self):
         import socket

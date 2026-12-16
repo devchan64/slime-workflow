@@ -275,19 +275,19 @@ class HermesGatewayRestartTests(unittest.TestCase):
                 return current_prepare_mock(*current_arguments,**current_keywords)
             try:
                 with patch.dict(os.environ,{'SLIME_MANAGEMENT_GATEWAY_URL':current_gateway_origin}),patch('workflow.domains.hermes_agent.model_preparation_store.HermesModelPreparationStore',return_value=current_store_value),patch('workflow.common.management_gateway.execute_management_command',side_effect=dispatch_isolated_model_command):
-                    current_missing_value=hermes_module_value.read_hermes_model_preparation_receipt('model_request_123','flux-image')
-                    self.assertEqual((current_missing_value['state'],current_missing_value['request_id'],current_missing_value['service']),('not_found','model_request_123','flux-image'))
-                    current_first_value=hermes_module_value.prepare_hermes_managed_model('model_request_123','flux-image')
-                    current_repeat_value=hermes_module_value.prepare_hermes_managed_model('model_request_123','flux-image')
-                    current_receipt_value=hermes_module_value.read_hermes_model_preparation_receipt('model_request_123','flux-image')
-                    self.assertEqual((current_first_value['state'],current_receipt_value['request_id'],current_receipt_value['service']),('accepted','model_request_123','flux-image'))
+                    current_missing_value=hermes_module_value.read_hermes_model_preparation_receipt('model_request_123','minimax-h3-image')
+                    self.assertEqual((current_missing_value['state'],current_missing_value['request_id'],current_missing_value['service']),('not_found','model_request_123','minimax-h3-image'))
+                    current_first_value=hermes_module_value.prepare_hermes_managed_model('model_request_123','minimax-h3-image')
+                    current_repeat_value=hermes_module_value.prepare_hermes_managed_model('model_request_123','minimax-h3-image')
+                    current_receipt_value=hermes_module_value.read_hermes_model_preparation_receipt('model_request_123','minimax-h3-image')
+                    self.assertEqual((current_first_value['state'],current_receipt_value['request_id'],current_receipt_value['service']),('accepted','model_request_123','minimax-h3-image'))
                     self.assertTrue(current_repeat_value['duplicate'])
                     current_prepare_mock.assert_called_once()
                     current_prepare_mock.side_effect=OSError('simulated loss')
-                    with self.assertRaises(ValueError):hermes_module_value.prepare_hermes_managed_model('model_request_lost','flux-image')
-                    current_unknown_value=hermes_module_value.read_hermes_model_preparation_receipt('model_request_lost','flux-image')
-                    self.assertEqual((current_unknown_value['state'],current_unknown_value['request_id'],current_unknown_value['service']),('unknown','model_request_lost','flux-image'))
-                    self.assertTrue(hermes_module_value.prepare_hermes_managed_model('model_request_lost','flux-image')['duplicate'])
+                    with self.assertRaises(ValueError):hermes_module_value.prepare_hermes_managed_model('model_request_lost','minimax-h3-image')
+                    current_unknown_value=hermes_module_value.read_hermes_model_preparation_receipt('model_request_lost','minimax-h3-image')
+                    self.assertEqual((current_unknown_value['state'],current_unknown_value['request_id'],current_unknown_value['service']),('unknown','model_request_lost','minimax-h3-image'))
+                    self.assertTrue(hermes_module_value.prepare_hermes_managed_model('model_request_lost','minimax-h3-image')['duplicate'])
                     self.assertEqual(current_prepare_mock.call_count,2)
             finally:
                 current_server_value.shutdown()
@@ -507,152 +507,9 @@ class HermesGatewayRestartTests(unittest.TestCase):
                 current_thread_value.join(timeout=5)
                 current_server_value.server_close()
 
-    def test_building_alias_reports_billboard_history_source(self):
-        import os
-        from workflow.common.management_gateway import execute_management_command
-        from workflow.common.management_runtime import build_building_compatibility_handler
-        from workflow.domains.image.billboard_generation import BillboardGuideGenerationManager
-        with tempfile.TemporaryDirectory() as current_temp_name:
-            current_root_path=Path(current_temp_name)
-            current_billboard_value=BillboardGuideGenerationManager()
-            current_billboard_value.job_storage_root=current_root_path/'billboard'
-            current_history_path=current_root_path/'history'
-            current_history_path.mkdir()
-            current_job_identifier='2026-11-18_00-00-00-12345678'
-            current_job_directory=current_billboard_value.job_storage_root/current_job_identifier
-            current_job_directory.mkdir(parents=True)
-            (current_job_directory/'request.json').write_text('{}')
-            (current_job_directory/'status.json').write_text(json.dumps({'status':'completed'}))
-            current_hermes_value=HermesServiceManager(current_root_path/'jobs',current_root_path/'sessions')
-            current_gateway_value=ManagementCommandGateway({'hermes-agent':current_hermes_value.handle_hermes_request,'building-generator':build_building_compatibility_handler(current_billboard_value),'billboard-generator':current_billboard_value.handle_image_request})
-            current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
-            current_server_value.emit_gateway_trace=lambda *current_values:None
-            current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
-            current_thread_value.start()
-            current_gateway_origin='http://127.0.0.1:'+str(current_server_value.server_port)
-            try:
-                with patch.dict(os.environ,{'SLIME_MANAGEMENT_GATEWAY_URL':current_gateway_origin}),patch.object(current_billboard_value,'history_storage_path',return_value=current_history_path):
-                    current_building_value=execute_management_command('hermes-agent','hermes-generator-source-history',{'service':'building-generator'},current_gateway_origin)
-                    current_billboard_result=execute_management_command('hermes-agent','hermes-generator-source-history',{'service':'billboard-generator'},current_gateway_origin)
-                    self.assertEqual(current_building_value['records'],current_billboard_result['records'])
-                    self.assertEqual(current_building_value['source_service'],'billboard-generator')
-                    self.assertEqual(current_billboard_result['source_service'],'billboard-generator')
-                    self.assertIn('호환 경로',current_building_value['note'])
-            finally:
-                current_server_value.shutdown()
-                current_thread_value.join(timeout=5)
-                current_server_value.server_close()
 
-    def test_archived_qwen_history_does_not_enable_generation(self):
-        import os
-        from workflow.common.management_gateway import execute_management_command,resolve_management_command
-        from workflow.domains.image.qwen_21_generation import QwenPlainGenerationManager
-        with tempfile.TemporaryDirectory() as current_temp_name:
-            current_root_path=Path(current_temp_name)
-            current_qwen_value=QwenPlainGenerationManager()
-            current_qwen_value.job_storage_root=current_root_path/'qwen'
-            current_history_path=current_root_path/'history'
-            current_history_path.mkdir()
-            current_job_identifier='2026-11-18_00-00-00-12345678'
-            current_job_directory=current_qwen_value.job_storage_root/current_job_identifier
-            current_job_directory.mkdir(parents=True)
-            (current_job_directory/'request.json').write_text(json.dumps({'prompt':'private'}))
-            (current_job_directory/'status.json').write_text(json.dumps({'status':'completed'}))
-            current_hermes_value=HermesServiceManager(current_root_path/'jobs',current_root_path/'sessions')
-            current_gateway_value=ManagementCommandGateway({'hermes-agent':current_hermes_value.handle_hermes_request,'qwen-21':current_qwen_value.handle_image_request})
-            current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
-            current_server_value.emit_gateway_trace=lambda *current_values:None
-            current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
-            current_thread_value.start()
-            current_gateway_origin='http://127.0.0.1:'+str(current_server_value.server_port)
-            try:
-                with patch.dict(os.environ,{'SLIME_MANAGEMENT_GATEWAY_URL':current_gateway_origin}),patch.object(current_qwen_value,'history_storage_path',return_value=current_history_path):
-                    current_result_value=execute_management_command('hermes-agent','hermes-generator-source-history',{'service':'qwen-21'},current_gateway_origin)
-                    self.assertEqual(current_result_value['records'],[{'id':current_job_identifier,'recorded_status':'completed','status_source':'job'}])
-                    for current_command_name in ('generate','resume','prepare'):
-                        with self.assertRaises(ValueError):
-                            resolve_management_command('qwen-21',current_command_name,{})
-            finally:
-                current_server_value.shutdown()
-                current_thread_value.join(timeout=5)
-                current_server_value.server_close()
 
-    def test_flux_source_history_through_isolated_http_gateway(self):
-        import os
-        from workflow.common.management_gateway import execute_management_command
-        from workflow.domains.image.flux_image_generation import FluxImageGenerationManager
-        with tempfile.TemporaryDirectory() as current_temp_name:
-            current_root_path=Path(current_temp_name)
-            current_flux_value=FluxImageGenerationManager('flux-image')
-            current_flux_value.job_storage_root=current_root_path/'flux'
-            current_history_path=current_root_path/'history'
-            current_history_path.mkdir()
-            current_job_identifier='2026-11-18_00-00-00-12345678'
-            current_job_directory=current_flux_value.job_storage_root/current_job_identifier
-            current_job_directory.mkdir(parents=True)
-            (current_job_directory/'request.json').write_text(json.dumps({'prompt':'secret'}))
-            (current_job_directory/'status.json').write_text(json.dumps({'status':'completed'}))
-            current_hermes_value=HermesServiceManager(current_root_path/'jobs',current_root_path/'sessions')
-            current_gateway_value=ManagementCommandGateway({'hermes-agent':current_hermes_value.handle_hermes_request,'flux-image':current_flux_value.handle_image_request})
-            current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
-            current_server_value.emit_gateway_trace=lambda *current_values:None
-            current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
-            current_thread_value.start()
-            current_gateway_origin='http://127.0.0.1:'+str(current_server_value.server_port)
-            try:
-                with patch.dict(os.environ,{'SLIME_MANAGEMENT_GATEWAY_URL':current_gateway_origin}),patch.object(current_flux_value,'history_storage_path',return_value=current_history_path),patch.object(current_flux_value,'read_generation_status_record') as current_status_mock:
-                    current_result_value=execute_management_command('hermes-agent','hermes-generator-source-history',{'service':'flux-image','limit':1},current_gateway_origin)
-                    current_search_value=execute_management_command('hermes-agent','hermes-generator-source-history',{'service':'flux-image','query':'12345678'},current_gateway_origin)
-                    self.assertEqual(current_search_value['records'][0]['id'],current_job_identifier)
-                    self.assertEqual(execute_management_command('hermes-agent','hermes-generator-source-history',{'service':'flux-image','query':'not-found'},current_gateway_origin)['total'],0)
-                    with self.assertRaises(ValueError):execute_management_command('hermes-agent','hermes-generator-source-history',{'service':'flux-image','query':'not-found','snapshot':current_search_value['snapshot']},current_gateway_origin)
-                    self.assertEqual(current_result_value['records'],[{'id':current_job_identifier,'recorded_status':'completed','status_source':'job'}])
-                    self.assertNotIn('secret',str(current_result_value))
-                    current_status_mock.assert_not_called()
-            finally:
-                current_server_value.shutdown()
-                current_thread_value.join(timeout=5)
-                current_server_value.server_close()
 
-    def test_video_source_history_through_isolated_http_gateway(self):
-        import os
-        from workflow.common.management_gateway import execute_management_command
-        from workflow.domains.wan_vace.generation import VaceVideoGenerationManager
-        with tempfile.TemporaryDirectory() as current_temp_name:
-            current_root_path=Path(current_temp_name)
-            current_video_value=VaceVideoGenerationManager()
-            current_video_value.job_storage_root=current_root_path/'video'
-            current_history_path=current_root_path/'history'
-            current_history_path.mkdir()
-            current_job_identifier='2026-11-18_00-00-00-12345678'
-            current_job_directory=current_video_value.job_storage_root/current_job_identifier
-            current_job_directory.mkdir(parents=True)
-            (current_job_directory/'request.json').write_text(json.dumps({'prompt':'secret'}))
-            (current_job_directory/'status.json').write_text(json.dumps({'status':'running'}))
-            current_hermes_value=HermesServiceManager(current_root_path/'jobs',current_root_path/'sessions')
-            current_gateway_value=ManagementCommandGateway({'hermes-agent':current_hermes_value.handle_hermes_request,'wan22-vace':current_video_value.handle_image_request})
-            current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
-            current_server_value.emit_gateway_trace=lambda *current_values:None
-            current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
-            current_thread_value.start()
-            current_gateway_origin='http://127.0.0.1:'+str(current_server_value.server_port)
-            try:
-                with patch.dict(os.environ,{'SLIME_MANAGEMENT_GATEWAY_URL':current_gateway_origin}),patch.object(current_video_value,'history_storage_path',return_value=current_history_path),patch('workflow.common.reference_video_generation.recover_interrupted_video_job') as current_recovery_mock:
-                    current_result_value=execute_management_command('hermes-agent','hermes-generator-source-history',{'service':'wan22-vace','limit':1},current_gateway_origin)
-                    current_search_value=execute_management_command('hermes-agent','hermes-generator-source-history',{'service':'wan22-vace','query':'12345678'},current_gateway_origin)
-                    self.assertEqual(current_search_value['records'][0]['id'],current_job_identifier)
-                    self.assertEqual(execute_management_command('hermes-agent','hermes-generator-source-history',{'service':'wan22-vace','query':'not-found'},current_gateway_origin)['total'],0)
-                    with self.assertRaises(ValueError):execute_management_command('hermes-agent','hermes-generator-source-history',{'service':'wan22-vace','query':'not-found','snapshot':current_search_value['snapshot']},current_gateway_origin)
-                    self.assertEqual(current_result_value['records'],[{'id':current_job_identifier,'recorded_status':'running','status_source':'job'}])
-                    self.assertNotIn('secret',str(current_result_value))
-                    current_recovery_mock.assert_not_called()
-                    (current_job_directory/'.history-deleted').touch()
-                    with self.assertRaises(ValueError):
-                        execute_management_command('hermes-agent','hermes-generator-source-history',{'service':'wan22-vace','offset':1,'snapshot':current_result_value['snapshot']},current_gateway_origin)
-            finally:
-                current_server_value.shutdown()
-                current_thread_value.join(timeout=5)
-                current_server_value.server_close()
 
     def test_audio_source_history_through_isolated_http_gateway(self):
         import os

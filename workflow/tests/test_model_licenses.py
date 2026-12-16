@@ -24,34 +24,9 @@ class ModelLicenseTest(unittest.TestCase):
         profiles = {profile for component in read_catalog()['components']
                     for profile in (component.get('license_download') or {}).get('profiles', [])}
         # Fun Control runs its own GPU-queue preparation worker.
-        self.assertEqual(profiles - set(MODEL_PREPARATION_PROFILES), {'wan22-fun-control'})
+        self.assertEqual(profiles - set(MODEL_PREPARATION_PROFILES), set())
 
-    def test_wan_shared_files_use_the_later_matching_distribution_card(self):
-        from generators.wan_fun.prepare import FUN_SHARED_MODEL_SOURCES
-        from workflow.common.model_catalog import read_catalog
-        from workflow.common.model_download_progress import matches_model_download
-        components = {c['id']: c for c in read_catalog()['components']}
-        for identifier, file_key, digest, profiles in (
-            ('wan-umt5-fp16', 'encoder', '7b8850f1961e1cf8a77cca4c964a358d303f490833c6c087d0cff4b2f99db2af', {'wan22-fun-control', 'wan22-i2v-assets'}),
-            ('wan-21-vae', 'vae', '2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b', {'wan22-fun-control', 'wan22-i2v-assets', 'wan-vace', 'wan22-vace-q8'}),
-        ):
-            with self.subTest(component=identifier):
-                item = components[identifier]
-                self.assertEqual(FUN_SHARED_MODEL_SOURCES[file_key][3], digest)
-                self.assertEqual(set(item['license_download']['profiles']), profiles)
-                self.assertEqual(item['license_download']['files'][0]['source']['revision'], 'd6258323e18f14c60d37899da97ca555f3118259')
-        for service in ('wan22-fun-control', 'wan22-i2v-assets', 'wan22-vace'):
-            self.assertTrue(matches_model_download(service, 'Comfy-Org/Wan-2.1/README.md'))
 
-    def test_vace_q8_registers_its_shared_runtime_documents(self):
-        from generators.wan_vace.contracts import VACE_MODEL_FILES, VACE_ENCODER_IDENTIFIER, VACE_ENCODER_REVISION
-        from workflow.common.model_catalog import read_catalog
-        components = {c['id']: c for c in read_catalog()['components']}
-        self.assertEqual(VACE_MODEL_FILES['tokenizer'][2], 'e3909a67b780650b35cf529ac782ad2b6b26e6d1f849d3fbb6a872905f452458')
-        source = components['wan-vace-assets']['license_download']['files'][0]['source']
-        self.assertEqual((source['repository'], source['revision']), (VACE_ENCODER_IDENTIFIER, VACE_ENCODER_REVISION))
-        for identifier in ('wan-vace-assets', 'umt5-xxl-encoder-bf16', 'umt5-xxl-tokenizer-vace', 'wan-21-vae'):
-            self.assertIn('wan22-vace-q8', components[identifier]['license_download']['profiles'])
 
     def test_download_is_pinned_verified_and_reused(self):
         calls = []
@@ -125,10 +100,6 @@ class ModelLicenseTest(unittest.TestCase):
             installed.write_bytes(b'edited')
             self.assertEqual(Path(result[0]).read_bytes(), self.data)
 
-    def test_archived_flux_generator_cannot_prepare_model(self):
-        from workflow.domains.image.flux_image_generation import FluxImageGenerationManager
-        with self.assertRaisesRegex(ValueError, '폐기'):
-            FluxImageGenerationManager('flux-image').start_flux_model_preparation()
 
     def test_official_license_source_is_bounded_and_verified(self):
         from io import BytesIO
@@ -199,30 +170,6 @@ class ModelLicenseTest(unittest.TestCase):
         self.assertTrue(result['generation_ready'])
         self.assertEqual(result['license_status'], 'missing')
 
-    def test_installed_gateway_models_request_only_missing_licenses(self):
-        import json
-        from unittest.mock import Mock, patch
-        from workflow.common.management_gateway import ManagementCommandGateway
-        from workflow.tests.test_management_gateway import GatewayContractTest
-        for service, inspector in (
-            ('wan22-fighting-lora', 'generators.wan_vace.fighting_lora.inspect_fighting_lora'),
-            ('wan22-vace-lightning', 'generators.wan_vace.lightning_lora.inspect_lightning_loras'),
-            ('wan22-animate2-lightx2v', 'generators.wan_animate2.lightx2v_assets.inspect_lightx2v'),
-        ):
-            with self.subTest(service=service):
-                gateway = ManagementCommandGateway({service: Mock()})
-                handler = GatewayContractTest().create_request_handler('/management/command', {
-                    'service': service, 'command': 'prepare', 'payload': {'action': 'prepare'}})
-                with patch(inspector, return_value=True), \
-                     patch('workflow.common.model_licenses.inspect_model_licenses', return_value='missing'), \
-                     patch('workflow.common.model_prepare_process.inspect_registered_preparation_strict', return_value='idle'), \
-                     patch('workflow.common.model_prepare_process.start_registered_preparation', return_value={'preparation_status': 'running'}) as start:
-                    self.assertTrue(gateway.handle(handler))
-                self.assertTrue(start.call_args.kwargs['licenses_only'])
-                result = json.loads(handler.wfile.getvalue())
-                self.assertFalse(result['ready'])
-                self.assertTrue(result['model_files_ready'])
-                self.assertEqual(result['license_status'], 'missing')
 
     def test_invalid_registered_license_blocks_prepare(self):
         from unittest.mock import patch
@@ -275,14 +222,6 @@ class ModelLicenseTest(unittest.TestCase):
         for service in ('minimax-h3-image-licenses', 'minimax-h3-i2v-licenses', 'minimax-h3-ref2va-licenses'):
             self.assertTrue(matches_model_download(service, 'Comfy-Org/MiniMax-H3-Image/README.md'))
 
-    def test_i2v_base_documents_follow_actual_weight_source(self):
-        from generators.wan_i2v.assets import FILES
-        from workflow.common.model_catalog import read_catalog
-        item = next(item for item in read_catalog()['components'] if item['id'] == 'wan22-i2v-assets')
-        base_sources = {(repo, revision) for path, repo, revision, *_ in FILES if path.startswith('base/')}
-        self.assertEqual(base_sources, {(item['source'], item['revision'])})
-        self.assertIn('wan22-i2v-assets', item['license_download']['profiles'])
-        self.assertEqual(item['license_download']['license'], 'apache-2.0')
 
     def test_translation_licenses_follow_model_and_prepare_separately(self):
         import json
@@ -306,34 +245,13 @@ class ModelLicenseTest(unittest.TestCase):
         self.assertTrue(start.call_args.kwargs['licenses_only'])
         self.assertFalse(json.loads(handler.wfile.getvalue())['ready'])
 
-    def test_vace_base_documents_follow_actual_weight_source(self):
-        from generators.wan_vace.contracts import VACE_MODEL_IDENTIFIER, VACE_MODEL_REVISION
-        from workflow.common.model_catalog import read_catalog
-        item = next(item for item in read_catalog()['components'] if item['id'] == 'wan-vace-official')
-        self.assertEqual((item['source'], item['revision']), (VACE_MODEL_IDENTIFIER, VACE_MODEL_REVISION))
-        self.assertIn('wan-vace', item['license_download']['profiles'])
-        self.assertEqual(item['license_download']['license'], 'apache-2.0')
 
-    def test_fun_base_documents_follow_actual_weight_source(self):
-        from generators.wan_fun.contracts import FUN_MODEL_IDENTIFIER, FUN_MODEL_REVISION
-        from workflow.common.model_catalog import read_catalog
-        from workflow.domains.wan_fun.generation import inspect_fun_model_status
-        from unittest.mock import patch
-        item = next(item for item in read_catalog()['components'] if item['id'] == 'wan-fun-control')
-        self.assertEqual((item['source'], item['revision']), (FUN_MODEL_IDENTIFIER, FUN_MODEL_REVISION))
-        self.assertIn('wan22-fun-control', item['license_download']['profiles'])
-        with patch('workflow.domains.wan_fun.generation.inspect_fun_assets', return_value={'ready': True, 'message': '모델 파일 준비'}), \
-             patch('workflow.common.model_licenses.inspect_model_licenses', return_value='missing'):
-            status = inspect_fun_model_status()
-        self.assertFalse(status['ready'])
-        self.assertTrue(status['model_files_ready'])
-        self.assertEqual(status['license_status'], 'missing')
 
-    def test_fun_pose_dependencies_include_license_preparation(self):
+    def test_dwpose_dependencies_include_license_preparation(self):
         from workflow.common.model_catalog import read_catalog
         components = {item['id']: item for item in read_catalog()['components']}
         for component_id in ('yolox-l', 'dwpose-ll-ucoco-384'):
-            self.assertIn('wan22-fun-control', components[component_id]['license_download']['profiles'])
+            self.assertIn('dwpose-pose', components[component_id]['license_download']['profiles'])
 
     def test_all_declared_profiles_have_preparation_and_progress_paths(self):
         from workflow.common.model_catalog import read_catalog
@@ -341,7 +259,7 @@ class ModelLicenseTest(unittest.TestCase):
         from workflow.common.model_prepare_worker import MODEL_PREPARATION_PROFILES
         profiles = {profile for item in read_catalog()['components']
                     for profile in item.get('license_download', {}).get('profiles', [])}
-        self.assertFalse(profiles - set(MODEL_PREPARATION_PROFILES) - {'wan22-fun-control'})
+        self.assertFalse(profiles - set(MODEL_PREPARATION_PROFILES))
         self.assertFalse(profiles - set(MODEL_LICENSE_PROFILES.values()))
 
     def test_demucs_license_declares_versioned_source(self):
@@ -458,30 +376,7 @@ class ModelLicenseTest(unittest.TestCase):
         from workflow.common.model_download_progress import matches_model_download
         self.assertTrue(matches_model_download('minimax-h3-image-licenses', 'MiniMaxAI/MiniMax-H3-Image/LICENSE'))
         self.assertTrue(matches_model_download('minimax-h3-ref2va-licenses', 'lightx2v/Minimax-h3-Turbo/NOTICE'))
-        self.assertTrue(matches_model_download('wan22-vace', 'licenses/wan-vace/wan-vace-official/LICENSE.apache-2.0.txt'))
-        self.assertFalse(matches_model_download('wan22-vace-q8', 'licenses/wan-vace/wan-vace-official/LICENSE.apache-2.0.txt'))
 
-    def test_installed_video_models_request_only_missing_licenses(self):
-        import threading
-        from unittest.mock import patch
-        from workflow.domains.kimodo.generation import KimodoGenerationManager
-        from workflow.domains.wan_animate2.generation import AnimateTwoGenerationManager
-        from workflow.domains.wan_vace.generation import VaceVideoGenerationManager
-        cases = (
-            (KimodoGenerationManager, 'start_model_preparation', 'workflow.domains.kimodo.generation', 'inspect_kimodo_assets'),
-            (AnimateTwoGenerationManager, 'start_model_download', 'workflow.domains.wan_animate2.generation', 'inspect_animate_assets'),
-            (VaceVideoGenerationManager, 'start_model_download', 'workflow.domains.wan_vace.generation', 'inspect_vace_assets'),
-        )
-        for cls, method, module, inspector in cases:
-            with self.subTest(manager=cls.__name__):
-                manager = object.__new__(cls)
-                manager.current_request_lock = threading.RLock()
-                with patch(module + '.' + inspector, return_value={'ready': True}), \
-                     patch(module + '.inspect_registered_preparation', return_value='idle'), \
-                     patch(module + '.start_registered_preparation', return_value={'preparation_status': 'running'}) as start, \
-                     patch('workflow.common.model_licenses.inspect_model_licenses', return_value='missing'):
-                    getattr(manager, method)()
-                self.assertTrue(start.call_args.kwargs['licenses_only'])
 
 
 if __name__ == '__main__':

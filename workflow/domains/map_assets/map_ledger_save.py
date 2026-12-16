@@ -1,5 +1,6 @@
 """편집 요청의 DB 접수, 맵별 원장, 등록된 실행 파일까지 같은 변경인지 확인한다."""
 from workflow.common.asset_registrations import RegistrationEdit
+from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from hashlib import sha256
 import os
 from pathlib import Path
@@ -51,7 +52,7 @@ def save_published_map_changes(current_asset_root, current_map_id, current_datab
             raise ValueError('편집 기준 revision이 변경되었습니다.')
         current_expected_revisions[current_document_path] = current_change_record['revision'] + 1
         current_expected_documents[current_document_path] = current_change_record['document']
-    current_consumer_lock = current_asset_root.parent / 'slime-server-private/map-data.lock.yaml'
+    current_consumer_lock = resolve_map_consumer_lock(current_asset_root)
     if inspect_hermes_map_sources(current_asset_root, current_consumer_lock)['status'] != 'matched':
         raise ValueError('저장 전 맵 실행 파일과 등록부·잠금 불일치')
     current_expected_sources = {current_asset_root / current_source_name: (current_asset_root / current_source_name).read_bytes()

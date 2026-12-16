@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {restoreLostFocus} from '../../gui/restoreLostFocus.mjs';
 
-for(const name of ['I2VPage.jsx','FunControlPage.jsx','MiniMaxH3Page.jsx','AnimateInputs.jsx'])test(`${name} 검토 오류 후 사라진 초점만 복구한다`,()=>{
+for(const name of ['MiniMaxH3Page.jsx'])test(`${name} 검토 오류 후 사라진 초점만 복구한다`,()=>{
  const source=readFileSync(new URL(`../../gui/${name}`,import.meta.url),'utf8');
  const effect=source.match(/useEffect\(\(\)=>\{if\(busy \|\| pending \|\| !error \|\| !reviewOrigin\.current\).*?\},\[busy,pending,error\]\);/s)?.[0];assert.ok(effect);
  for(const moved of [false,true]){

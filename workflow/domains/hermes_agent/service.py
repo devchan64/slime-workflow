@@ -1030,9 +1030,9 @@ class HermesServiceManager:
             raise ValueError('입력은 객체여야 합니다.')
         if hermes_command_name == 'hermes-workflow-list':
             from .workflow_commands import execute_workflow_command
-            from .session_queue import append_session_flux_proposals, append_session_writer_proposals
+            from .session_queue import append_session_image_proposals, append_session_writer_proposals
             result = execute_workflow_command(WORKFLOW_ROOT_DIRECTORY, hermes_command_name, hermes_payload_record)
-            result = append_session_flux_proposals(result, hermes_payload_record, self.read_hermes_proposal_record, self.hermes_session_root)
+            result = append_session_image_proposals(result, hermes_payload_record, self.read_hermes_proposal_record, self.hermes_session_root)
             return append_session_writer_proposals(result, hermes_payload_record, self.read_hermes_proposal_record, self.hermes_session_root)
         if hermes_command_name in ("hermes-workflow-catalog", "hermes-workflow-review", "hermes-workflow-register", "hermes-workflow-view", 'hermes-workflow-cancel', 'hermes-workflow-select', 'hermes-workflow-retry', 'hermes-workflow-draft-read', 'hermes-workflow-draft-save', 'hermes-form-list', 'hermes-form-read', 'hermes-form-save', 'hermes-workflow-image-preview', 'hermes-workflow-audio-preview'):
             from .workflow_commands import execute_workflow_command
@@ -1437,7 +1437,7 @@ class HermesServiceManager:
             sessions=HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
             session_record=sessions.read_session_record(session_id)
             from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
-            if not validate_service_job_identifier('flux-image',job_id):raise ValueError('작가 제안 작업 ID 오류')
+            if not validate_service_job_identifier('hermes-agent',job_id):raise ValueError('작가 제안 작업 ID 오류')
             expected_id='writer_'+hashlib.sha256(json.dumps([session_id,job_id],ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
             if request_id!=expected_id or sum(message.get('job_id')==job_id for message in session_record['messages'] if isinstance(message,dict))!=1:raise ValueError('작가 제안과 접수 ID가 일치하지 않습니다.')
             if hermes_command_name.endswith('receipt'):

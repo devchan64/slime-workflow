@@ -72,28 +72,7 @@ class HermesSessionStore:
         self.session_storage_root = Path(session_storage_root)
         self.session_thread_lock = threading.RLock()
 
-    def _form_path(self, session_id, form_id):
-        self.resolve_session_record_path(session_id)
-        if not isinstance(form_id, str) or not re.fullmatch(r'[a-f0-9]{32}', form_id):
-            raise ValueError('폼 식별자 형식 오류')
-        directory = self.session_storage_root / 'form-snapshots'
-        if directory.is_symlink():
-            raise ValueError('폼 저장 경로에 심볼릭 링크를 사용할 수 없습니다.')
-        path = directory / (session_id + '-' + form_id + '.json')
-        if path.is_symlink():
-            raise ValueError('폼 저장본은 심볼릭 링크일 수 없습니다.')
-        return path
 
-    def read_video_form(self, session_id, form_id):
-        with self.hold_session_storage_lock():
-            session = self.read_session_record_locked(session_id)
-            message = next((m for m in session['messages'] if m.get('form_id') == form_id), None)
-            if not message: raise ValueError('이 대화에서 폼을 찾을 수 없습니다.')
-            path = self._form_path(session_id, form_id)
-            if not path.is_file() or path.stat().st_size > 39000000: raise ValueError('폼 저장본을 읽을 수 없습니다.')
-            raw = path.read_bytes()
-            if hashlib.sha256(raw).hexdigest() != message.get('form_sha256'): raise ValueError('폼 저장본이 변경됐습니다.')
-            return json.loads(raw)
 
     @contextmanager
     def hold_session_storage_lock(self):

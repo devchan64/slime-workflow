@@ -47,10 +47,8 @@ def read_hermes_cleanup_preview(current_service_name):
             or 'history-reset-preview' not in MANAGEMENT_SERVICE_COMMANDS[current_service_name]):
         raise ValueError('정리 미리보기를 지원하는 서비스를 선택하세요.')
     from generators.music.service_constants import inspect_retired_audio_rejection
-    from workflow.domains.character_animation.retirement_policy import inspect_animation_retirement_policy
     current_policy_reason = (inspect_management_policy_rejection(current_service_name, 'history-reset-preview')
-        or inspect_retired_audio_rejection(current_service_name, 'history-reset-preview')
-        or (inspect_animation_retirement_policy('history-reset-preview') if current_service_name == 'character-animation' else None))
+        or inspect_retired_audio_rejection(current_service_name, 'history-reset-preview'))
     if current_policy_reason:
         raise ValueError(current_policy_reason)
     with CLEANUP_PREVIEW_LOCK_GUARD:

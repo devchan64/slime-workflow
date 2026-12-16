@@ -32,13 +32,6 @@ class UnifiedQueueTests(unittest.TestCase):
               assert.equal(valid({...catalog,rows:[]}),true);assert.equal(valid({...catalog,rows:[['이름','']]}),false);});"""
             subprocess.run(['node','-e',script,str(bundle)],input=json.dumps({'rows':rows,'summary':summary}),cwd=gui,check=True,capture_output=True,text=True)
 
-    def test_flux_catalog_only_offers_historical_operations(self):
-        from workflow.domains.hermes_agent.workflow_commands import execute_workflow_command
-        from workflow.domains.hermes_agent.workflow_catalog import WORKFLOW_GENERATOR_COMMANDS
-        result = execute_workflow_command(None, 'hermes-workflow-catalog', {})
-        self.assertEqual(result['generators']['flux-image']['commands'],
-                         {'status': 'hermes-flux-delegation-status', 'cancel': 'hermes-flux-delegation-cancel'})
-        self.assertIn('submit', WORKFLOW_GENERATOR_COMMANDS['flux-image'])
 
     def test_existing_chat_gpu_tickets_are_classified_and_deduplicated(self):
         from workflow.domains.hermes_agent.chat_queue_store import transition
@@ -141,7 +134,7 @@ class UnifiedQueueTests(unittest.TestCase):
             (resident / 'launch.json').write_text(json.dumps({'id':resident_id,'state':'accepted'}))
             (resident / 'status.json').write_text(json.dumps({'status':'queued','message':'Qwen 적재에 필요한 시스템 메모리와 보호 여유가 부족해 대기 중입니다.'}))
             (resident / 'gpu-command.json').write_text(json.dumps({'service':'hermes-agent','command':['python',str(root / 'workflow/domains/hermes_agent/resident_worker.py'),str(resident)]}))
-            image = root / '.tmp/test/wan22-vace/job_123'
+            image = root / '.tmp/test/minimax-h3-i2v/job_123'
             image.mkdir(parents=True)
             (image / 'status.json').write_text(json.dumps({'status':'queued','message':'private status should not be exposed'}))
             (image / 'gpu-command.json').write_text(json.dumps({'service':'image','command':['worker']}))
@@ -154,7 +147,7 @@ class UnifiedQueueTests(unittest.TestCase):
                 result = observe_unified_queue(store, first)
             entries = result['entries']
             self.assertEqual([(row['kind'],row['id']) for row in entries], [('task','job_123'),('chat','request_123'),('chat','request_456')])
-            self.assertEqual(entries[0]['service'], 'wan22-vace')
+            self.assertEqual(entries[0]['service'], 'minimax-h3-i2v')
             self.assertEqual(entries[1]['state'], 'gpu_queued')
             self.assertTrue(entries[1]['indexed'])
             self.assertIn('시스템 메모리', entries[1]['wait_reason'])

@@ -6,15 +6,15 @@ import sys
 import time
 import os
 
-FUN_POSE_SOURCE_REVISION = '13bb3c625e8b1e457d7124d92207b49e00e4a6fe'
-FUN_POSE_MODEL_REVISION = '1a7144101628d69ee7a3768d1ee3a094070dc388'
-FUN_POSE_MODEL_DIRECTORY = Path(__file__).resolve().parents[2]/'.model/wan22-fun-pose'
-FUN_POSE_MODEL_NAMES = ('yolox_l.onnx', 'dw-ll_ucoco_384.onnx')
+DWPOSE_SOURCE_REVISION = '13bb3c625e8b1e457d7124d92207b49e00e4a6fe'
+DWPOSE_MODEL_REVISION = '1a7144101628d69ee7a3768d1ee3a094070dc388'
+DWPOSE_MODEL_DIRECTORY = Path(__file__).resolve().parents[2]/'.model/wan22-fun-pose'
+DWPOSE_MODEL_NAMES = ('yolox_l.onnx', 'dw-ll_ucoco_384.onnx')
 
 
 def pose_model_path(name):
     from workflow.common.model_storage_layout import resolve_pose_model_file
-    return resolve_pose_model_file(FUN_POSE_MODEL_DIRECTORY.parent, name, legacy_directory=FUN_POSE_MODEL_DIRECTORY)
+    return resolve_pose_model_file(DWPOSE_MODEL_DIRECTORY.parent, name, legacy_directory=DWPOSE_MODEL_DIRECTORY)
 
 
 class MigraphxPoseInferenceSession:
@@ -47,16 +47,16 @@ class MigraphxPoseInferenceSession:
         return current_output_values
 
 
-def validate_fun_pose_assets():
-    for current_model_name in FUN_POSE_MODEL_NAMES:
+def validate_pose_assets():
+    for current_model_name in DWPOSE_MODEL_NAMES:
         current_model_path = pose_model_path(Path(current_model_name).with_suffix('.cuda.onnx').name)
         current_record_path = current_model_path.parent/'prepared.json'
-        if not current_record_path.exists() and not current_record_path.is_symlink() and current_model_path.parent != FUN_POSE_MODEL_DIRECTORY:
-            current_record_path = FUN_POSE_MODEL_DIRECTORY/'prepared.json'
+        if not current_record_path.exists() and not current_record_path.is_symlink() and current_model_path.parent != DWPOSE_MODEL_DIRECTORY:
+            current_record_path = DWPOSE_MODEL_DIRECTORY/'prepared.json'
         if current_record_path.is_symlink():
             raise ValueError('포즈 준비 기록에 심볼릭 링크를 사용할 수 없습니다.')
         current_prepared_record = json.loads(current_record_path.read_text())
-        if current_prepared_record.get('revision') != FUN_POSE_MODEL_REVISION:
+        if current_prepared_record.get('revision') != DWPOSE_MODEL_REVISION:
             raise ValueError('VideoX-Fun 포즈 모델 리비전 불일치')
         with current_model_path.open('rb') as current_model_stream:
             current_model_hash = hashlib.file_digest(current_model_stream, 'sha256').hexdigest()
@@ -66,7 +66,7 @@ def validate_fun_pose_assets():
 
 def render_selected_pose_parts(current_pose_records, current_image_shape, current_include_hands, current_include_face):
     """몸 18점은 유지하고 공식 렌더러에 전달할 손·얼굴 상세만 선택한다."""
-    from generators.wan_fun.vendor.videox_fun.dwpose_utils import draw_pose
+    from generators.dwpose.vendor.videox_fun.dwpose_utils import draw_pose
     current_selected_records = [current_pose_record._replace(
         left_hand=current_pose_record.left_hand if current_include_hands else None,
         right_hand=current_pose_record.right_hand if current_include_hands else None,
@@ -79,7 +79,7 @@ def prepare_dwpose_combined_output(current_attempt_root):
     """순서가 정해진 단일 출력으로 SimCC 두 축을 연결한 실행용 모델을 만든다."""
     import onnx
     from onnx import TensorProto, helper
-    current_source_path = pose_model_path(Path(FUN_POSE_MODEL_NAMES[1]).with_suffix('.cuda.onnx').name)
+    current_source_path = pose_model_path(Path(DWPOSE_MODEL_NAMES[1]).with_suffix('.cuda.onnx').name)
     current_model_graph = onnx.load(str(current_source_path))
     if [current_output_value.name for current_output_value in current_model_graph.graph.output] != ['simcc_x', 'simcc_y']:
         raise ValueError('DWPose ONNX 출력 이름이 예상과 다릅니다.')
@@ -92,12 +92,12 @@ def prepare_dwpose_combined_output(current_attempt_root):
     return current_output_path
 
 
-def create_fun_pose_detector(current_build_cache=False, current_pose_model_path=None):
+def create_pose_detector(current_build_cache=False, current_pose_model_path=None):
     """ROCm GPU에서 VideoX-Fun 인물·관절 검출 세션을 생성한다."""
     import torch
     import onnxruntime as ort
-    from generators.wan_fun.vendor.videox_fun.dwpose_utils.wholebody import Wholebody
-    validate_fun_pose_assets()
+    from generators.dwpose.vendor.videox_fun.dwpose_utils.wholebody import Wholebody
+    validate_pose_assets()
     if not torch.version.hip or not torch.cuda.is_available():
         raise RuntimeError('VideoX-Fun 포즈 추출에는 AMD ROCm GPU가 필요합니다.')
     torch.zeros(1, device='cuda')
@@ -117,7 +117,7 @@ def create_fun_pose_detector(current_build_cache=False, current_pose_model_path=
     current_body_detector = Wholebody.__new__(Wholebody)
     from generators.kimodo.migraphx_build import resolve_pose_cache_directories, verify_pose_cache_files
     current_cache_directories = resolve_pose_cache_directories(torch, ort, current_provider_plugin)
-    for current_session_field, current_model_name in zip(('session_det', 'session_pose'), FUN_POSE_MODEL_NAMES):
+    for current_session_field, current_model_name in zip(('session_det', 'session_pose'), DWPOSE_MODEL_NAMES):
         current_session_options = ort.SessionOptions()
         current_session_options.add_session_config_entry('session.disable_cpu_ep_fallback', '1')
         current_cache_directory = current_cache_directories[current_model_name]
@@ -166,8 +166,8 @@ def extract_soma_foreground_box(current_rgb_image):
 def infer_soma_foreground_pose(current_body_detector, current_rgb_image, current_bounding_box):
     """인물 상자만 보완하고 관절은 동일한 DWPose 모델로 추론한다."""
     import numpy as np
-    from generators.wan_fun.vendor.videox_fun.dwpose_utils.onnxpose import inference_pose
-    from generators.wan_fun.vendor.videox_fun.dwpose_utils.wholebody import Wholebody
+    from generators.dwpose.vendor.videox_fun.dwpose_utils.onnxpose import inference_pose
+    from generators.dwpose.vendor.videox_fun.dwpose_utils.wholebody import Wholebody
     current_keypoints, current_scores = inference_pose(current_body_detector.session_pose, np.asarray([current_bounding_box], dtype=np.float32), current_rgb_image)
     current_keypoint_data = np.concatenate((current_keypoints, current_scores[..., None]), axis=-1)
     current_neck_joint = np.mean(current_keypoint_data[:, [5, 6]], axis=1)
@@ -177,17 +177,17 @@ def infer_soma_foreground_pose(current_body_detector, current_rgb_image, current
     return Wholebody.format_result(current_openpose_data)
 
 
-def prepare_fun_pose_frames(current_job_root, current_attempt_root, current_request_record, current_pose_transform=None, current_output_fps=16, current_soma_foreground_fallback=False):
+def prepare_pose_frames(current_job_root, current_attempt_root, current_request_record, current_pose_transform=None, current_output_fps=16, current_soma_foreground_fallback=False):
     import cv2
     import numpy as np
     import torch
     import imageio.v2 as imageio
     from PIL import Image, ImageOps
-    from generators.wan_fun.vendor.videox_fun.dwpose_utils.wholebody import Wholebody
+    from generators.dwpose.vendor.videox_fun.dwpose_utils.wholebody import Wholebody
     current_source_path = current_job_root/'driving.mp4'
     if current_request_record['driving_video_file'] != 'driving.mp4' or hashlib.sha256(current_source_path.read_bytes()).hexdigest() != current_request_record['driving_video_sha256']:
         raise ValueError('SOMA 입력 영상 사본 해시 불일치')
-    current_body_detector = create_fun_pose_detector()
+    current_body_detector = create_pose_detector()
     # 과거 기록은 손·얼굴 포함으로 재개한다. 신규 요청은 검증 시 False를 저장한다.
     current_include_hands = current_request_record.get('pose_include_hands', True)
     current_include_face = current_request_record.get('pose_include_face', True)
@@ -239,7 +239,7 @@ def prepare_fun_pose_frames(current_job_root, current_attempt_root, current_requ
                 print(time.strftime('%Y-%m-%dT%H:%M:%S')+f'/fun/pose {current_frame_index+1}/{current_request_record["frames"]}', flush=True)
     finally:
         current_video_capture.release()
-    (current_attempt_root/'pose-preprocess.json').write_text(json.dumps({'source': 'VideoX-Fun VideoToPose / DWposeDetector', 'revision': FUN_POSE_SOURCE_REVISION, 'model_revision': FUN_POSE_MODEL_REVISION, 'backend': 'ONNX Runtime MIGraphX; CPU fallback disabled', 'source_fps': current_source_fps, 'output_fps': current_output_fps, 'pose_include_hands': current_include_hands, 'pose_include_face': current_include_face, 'body_head_points': True, 'frames': current_frame_paths, 'soma_foreground_fallback_frames': current_fallback_frames}, ensure_ascii=False))
+    (current_attempt_root/'pose-preprocess.json').write_text(json.dumps({'source': 'VideoX-Fun VideoToPose / DWposeDetector', 'revision': DWPOSE_SOURCE_REVISION, 'model_revision': DWPOSE_MODEL_REVISION, 'backend': 'ONNX Runtime MIGraphX; CPU fallback disabled', 'source_fps': current_source_fps, 'output_fps': current_output_fps, 'pose_include_hands': current_include_hands, 'pose_include_face': current_include_face, 'body_head_points': True, 'frames': current_frame_paths, 'soma_foreground_fallback_frames': current_fallback_frames}, ensure_ascii=False))
     return current_frame_paths
 
 
@@ -253,6 +253,6 @@ if __name__ == '__main__':
     threading.Thread(target=report_pose_heartbeat, daemon=True).start()
     try:
         current_job_directory = Path(sys.argv[1])
-        prepare_fun_pose_frames(current_job_directory, Path(sys.argv[2]), json.loads((current_job_directory/'request.json').read_text()))
+        prepare_pose_frames(current_job_directory, Path(sys.argv[2]), json.loads((current_job_directory/'request.json').read_text()))
     finally:
         current_stop_event.set()

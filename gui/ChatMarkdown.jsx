@@ -6,7 +6,6 @@ import linkHermesImages from "./linkHermesImages.mjs";
 import remarkGfm from "remark-gfm";
 import MarkdownTable from "./MarkdownTable.jsx";
 
-const fluxResultImagePath = /^\/flux-[a-z0-9-]+-generator\/jobs\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}\/result\.png$/;
 const miniMaxVideoPath = /^\/minimax-h3-i2v\/jobs\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}\/attempts\/[a-f0-9]{32}\/preview\.mp4$/;
 function markChatThumbnails() {
   return tree => {
@@ -17,7 +16,7 @@ function markChatThumbnails() {
         node.data = {...node.data, hermesImage: true};
         seen.add(href);
       }
-      if (node.tagName === "a" && (fluxResultImagePath.test(href) || /^\/minimax-h3-image\/jobs\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}\/result\.png$/.test(href)) && !seen.has(href)) {
+      if (node.tagName === "a" && (/^\/minimax-h3-image\/jobs\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}\/result\.png$/.test(href)) && !seen.has(href)) {
         node.data = {...node.data, thumbnail: true};
         seen.add(href);
       }

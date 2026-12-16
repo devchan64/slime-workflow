@@ -56,7 +56,6 @@ GUI·`tools/manager.py command kimodo`는 공용 게이트웨이와 GPU 대기�
 ./scripts/workflow.sh model status kimodo
 ```
 
-
 Kimodo 화면에서는 모델 준비 상태를 확인하고, 준비되지 않은 경우 **모델 관리로 이동**에서 고정 SOMA 모델·비양자화 인코더·공식 소스를 준비한다. CLI의 `.venv/bin/python tools/manager.py command kimodo prepare`도 같은 다운로드를 시작하며, `command kimodo model-status`에서 진행 상태를 확인한다. 런타임 준비는 고정 공식 소스 사본과 AMD ROCm·MIGraphX를 설치하고 공용 GPU 예약 아래에서 검증한다. 기존 Kimodo 환경이 있으면 자동 변경하지 않으며, 중간 실패로 남은 환경도 상태를 확인해 별도로 보존한 뒤 다시 준비해야 한다. 대기열 밖의 작업은 이 예약으로 보호할 수 없다. 현재 장비의 기존 전용 환경은 `pip check`에서 누락과 버전 불일치가 확인되어 전체 의존성 정합성이 검증되지 않았다.
 
 Built with Meta Llama 3. 고정 Ollama GGUF를 SHA-256 검증 후 FP16 safetensors로 변환한다. AMD ROCm PyTorch와 Kimodo 의존성을 `.local/venvs/kimodo-rocm`에 준비한다.
@@ -89,11 +88,9 @@ Built with Meta Llama 3. 고정 Ollama GGUF를 SHA-256 검증 후 FP16 safetenso
 
 `카메라 고도`는 0°·+15°·+30° 중 하나를 선택한다. 양수는 카메라가 인물보다 위에서 내려다보는 각도다. CLI 생성 요청은 `camera_elevation_degrees`에 0·15·30 정수를 지정하며, 생략한 기존 요청과 이력은 0°다. 좌우 방향과 함께 SOMA 렌더 및 직접 포즈에 적용하고 DWPose 비율 계산도 같은 회전행렬을 사용한다. 카메라 설정은 저장된 원본 모션을 변경하지 않는다.
 
-
-
 ## 결과
 
-ANNY 리타게팅·Blender 렌더 기능은 폐기했다. 신규 작업은 SOMA 원본 관절 영상과 선택 방향별 BODY_18 몸 포즈를 비교 MP4로 제공한다. `preview.mp4`는 SOMA 정면·측면 원본이며 `comparison.mp4`는 동기 비교 영상이다. ZIP에는 원본 PNG·모션 NPZ·골격·프롬프트·임베딩·비교 영상·`soma-pose.json`을 포함한다. 포즈는 원본 SOMA 위치에서 직접 투영하고 얼굴·손 상세 점은 합성하지 않는다. 기존 이력은 현행 Kimodo 결과와 구분한다.
+신규 작업은 SOMA 원본 관절 영상과 선택 방향별 BODY_18 몸 포즈를 비교 MP4로 제공한다. `preview.mp4`는 SOMA 정면·측면 원본이며 `comparison.mp4`는 동기 비교 영상이다. ZIP에는 원본 PNG·모션 NPZ·골격·프롬프트·임베딩·비교 영상·`soma-pose.json`을 포함한다. 포즈는 원본 SOMA 위치에서 직접 투영하고 얼굴·손 상세 점은 합성하지 않는다. 기존 이력은 현행 Kimodo 결과와 구분한다.
 
 ### 제자리 보행 보정
 GUI의 `제자리 보행 보정 · 수평 이동 제거` 또는 생성 요청의
@@ -106,7 +103,6 @@ Y 높이와 회전은 유지한다. 보행 생성이나 발 접지 보정 기능
 오픈포즈 v3는 14·15번에 실제 눈 관절을 투영한다. 코 0번·귀 16·17번은 대응 관절이 없어 좌표와 confidence를 0으로 기록하고 관련 선을 생략한다. v2의 Head→코 대리점은 폐기했다. 기존 v2 결과는 보존하며 새 출력에 v3를 기록한다.
 
 포즈 색상 렌더링은 VideoX-Fun의 `comfyui/annotator/dwpose_utils/util.py` BODY18 규칙을 따른다. 선은 지정색의 0.6 밝기 타원형, 점은 관절 인덱스별 원색으로 마지막에 그린다. 귀가 누락되어도 뒤쪽 눈 연결선 색 인덱스는 당기지 않는다. `soma-pose.json`에 렌더 버전과 기준 URL을 기록하며 기존 결과는 자동 덮어쓰지 않는다.
-
 
 ### 선택 참조 이미지로 OpenPose 신체 비율 맞추기
 
@@ -124,7 +120,7 @@ ROCm MIGraphX의 YOLOX-L·DWPose로 BODY18을 추출하고, 어깨·골반 중�
 
 ZIP의 `reference-proportions.json`에 입력별 포즈·신뢰도·채택 관측·최종 비율을 저장하고 `reference-pose-N.png`로 추출 포즈를 제공한다. `soma-pose.json`에도 보정 기록을 포함한다. 비교 MP4는 SOMA 원본과 비율 보정 OpenPose를 함께 표시한다. 참조 사본은 공용 작업 저장소에 보관하며 이력 복원·삭제 계약을 따른다.
 
-참조 추출은 VideoX-Fun의 고정 YOLOX-L·DWPose 가중치와 Kimodo ROCm 환경의 MIGraphX GPU 실행 공급자를 사용한다. 가중치 준비는 `python -m generators.wan_fun.prepare_pose`를 따른다.
+참조 추출은 VideoX-Fun의 고정 YOLOX-L·DWPose 가중치와 Kimodo ROCm 환경의 MIGraphX GPU 실행 공급자를 사용한다. 가중치 준비는 `python -m generators.dwpose.prepare_pose`를 따른다.
 
 관리도구 **모델 관리 → Kimodo → MIGraphX 빌드 시작**은 이 두 포즈 모델의 고정 입력 그래프를 공용 GPU 대기열에서 별도로 컴파일한다. CLI는 `.venv/bin/python tools/manager.py command kimodo migraphx-build`로 접수하고 `command kimodo migraphx-build-status`로 상태를 조회한다. 가중치 다운로드와 별도이며 준비된 VideoX-Fun 포즈 가중치와 Kimodo ROCm 환경이 필요하다. 최초 빌드는 수 분 이상 걸릴 수 있다. 빌드 후 GPU 출력과 재로드 출력을 비교하고 파일 해시를 확인한 결과만 참조 추출과 출력 포즈에서 재사용한다. 모델 해시·GPU 아키텍처·ROCm 및 관련 라이브러리가 바뀌면 기존 캐시를 사용하지 않으므로 다시 빌드한다. 빌드 기록은 `.tmp/test/kimodo-migraphx-build/`, 캐시는 Git 제외 `.local/model-builds/kimodo-dwpose/`에 저장한다. 빌드하지 않은 기존 실행은 종전처럼 실행 시 컴파일한다.
 
@@ -146,42 +142,6 @@ DWPose 관절 점수는 확률이 아니다. 원시 점수는 observation_source
 
 Kimodo `generate`의 `openpose_scale_percent`는 직접 포즈·DWPose의 최종 출력 배율(10~100%, 기본 80%)입니다. 비율·얼굴 보정 후 고정 카메라 화면 중심 XY를 기준으로 균등 축소합니다. 화면상의 이동 거리도 같은 배율로 축소합니다. SOMA 렌더는 기존 85% 카메라 구도를 유지합니다. 출력 배율은 이 구도에서 추가로 적용하여 상하좌우 여백을 늘립니다. 출력 배율을 상쇄하도록 카메라를 확대하지 않습니다. 정수리·머리카락 여백은 관절점만으로 보장되지 않으므로 결과를 검수합니다. 기존 영상은 변경하지 않습니다.
 
-## SOMA 렌더 → DWPose → Fun Control
-
-Kimodo는 공식 SOMASkin으로 방향별 SOMA 영상을 렌더한 뒤 VideoX-Fun DWPose 검출을 ROCm MIGraphX에서 실행합니다. 신규 `dwpose-<direction>.mp4`는 832×480, 30fps이며 SOMA의 모든 원본 프레임을 사용합니다. Fun Control은 현재 16fps 입력을 요구하므로 입력 전에 별도 변환이 필요합니다. 기존 16fps 이력은 변경하지 않습니다. SOMA 메시 영상은 검수용으로 함께 보존합니다.
-
-흰 배경의 단일 SOMA 렌더에서 인물 검출이 실패하거나 고관절이 누락되면 렌더의 전경 영역으로 인물 상자를 다시 구하고 같은 DWPose 모델로 관절을 추론합니다. 흰 배경과 전경 크기를 확인할 수 없거나 재추론해도 고관절이 없으면 오류로 중단합니다. 인물이 여러 명 검출된 경우에도 임의 선택하지 않습니다. 가림으로 검출되지 않은 팔다리 관절은 같은 방향·프레임의 비율 보정된 SOMA 직접 포즈의 뼈 벡터를 검출된 부모 관절에 정렬해 추정합니다. 양쪽 끝이 검출된 중간 관절은 양 끝에도 맞춥니다. 기존 검출 좌표는 유지하며, 추정점의 점수 0은 DWPose 검출 신뢰도가 아닌 출처 표시입니다. 상자 보완과 관절 추정의 프레임·관절·SOMA 기록 SHA-256 및 남은 누락 관절은 `dwpose-export.json`에 기록합니다. 투영은 가림 여부나 정확한 2D 검출 위치를 보장하지 않아 육안 검수가 필요합니다. 이 보완은 SOMA 렌더 출력에만 적용하며 일반 참조 이미지나 외부 영상에는 적용하지 않습니다.
-
-신체 비율 참조를 선택하면 SOMA 3D 관절을 출력 방향으로 투영해 부위별 단축을 추정하고, DWPose 검출의 몸통 대비 길이와 참조 비율을 비교해 방향별 고정 보정 배율을 계산합니다. 영상 전체에 같은 배율을 적용해 동작에 따른 투영 변화를 보존합니다. 손 상세는 보정된 손목으로 함께 이동하며 머리 이목구비는 이동·확대 외에 변형하지 않습니다. 필수 몸 관절 누락이나 과도한 보정 배율은 임의 복원하지 않고 실패합니다. 참조 비율은 2D 추정치이므로 실제 3D 체형의 정확한 복원은 아닙니다. 이전 생성 결과는 당시의 보정 방식과 영상을 유지합니다.
-
-`openpose_scale_percent`는 보정 완료한 검출 포즈의 고정 화면 중심 배율(기본 80%)입니다. `pose_include_hands`, `pose_include_face`는 기본 false입니다. CLI payload에도 같은 bool 필드를 사용합니다. 기존 직접 투영 비교물은 구형 비교 자료로 유지합니다.
-
-ZIP에는 방향별 포즈 MP4, 원시·보정 검출 좌표, `dwpose-export.json`의 관절 배율·크기·FPS·상세 옵션이 포함됩니다. Fun Control은 처리된 MP4를 프레임으로 읽기만 하며 DWPose를 다시 실행하지 않습니다. 원본 NPZ와 SOMA 렌더에는 관절 길이 보정을 적용하지 않습니다.
-
-### 직접 투영 검수
-
-전신 키프레임 제약 입력은 폐기되었습니다. 신규 요청은 해당 필드를 받지 않으며 기존 제약 작업의 재개는 거절합니다. 기존 이력은 보존하고, 입력값 불러오기 후 새 생성은 제약 없이 수행합니다.
-
-`direct_pose_export.export_direct_pose_video`는 기존 시도의 SOMA 카메라 기록과 모션에서 BODY18 포즈를 생성하는 검수용 Python 함수입니다. OpenCV가 있는 `.venv` 포즈 처리 환경에서 실행합니다. 출력은 832×480·30fps이며 모든 원본 프레임을 보존하고 기존 파일을 덮어쓰지 않습니다. 기록된 SOMA 카메라 구도로 투영하고 비율·얼굴 보정을 마친 뒤 `--scale-percent`(기본 80%)로 고정 화면 중심 추가 축소를 적용합니다. 출력 메타데이터의 `additional_scale_percent`에 실제 출력 배율을 기록합니다. `soma-render.json`의 `cameras`가 없는 과거 결과는 카메라 기록을 포함한 재렌더가 필요합니다. 생성 시 직접 포즈와 DWPose를 함께 출력하며 결과 조회에서 각각 확인합니다.
-
-참조 이미지 처리기 `reference_extraction.py`가 만든 비율 파일을 `current_reference_ratio_path` 인자로 지정할 수 있습니다. 지정한 파일이 없으면 즉시 실패합니다. 인자를 생략하면 시도 폴더의 `reference-proportions.json`을 사용하며, 파일이 없으면 SOMA 원본 체형입니다. 참조 비율 파일이 있으면 기존 신체비율 보정을 3D 관절에 먼저 적용하고 같은 카메라로 투영합니다. 적용 비율·근거를 출력 메타데이터에 보존합니다. 원본 모션과 SOMA 메시를 수정하지 않습니다. 코·귀 대응점, 손·얼굴 상세와 가림 판정은 지원하지 않습니다. 목은 어깨 중점이며 존재 표시 1은 검출 신뢰도를 의미하지 않습니다. DWPose와의 좌표 차이는 골격 정의와 검출 오차를 함께 포함하므로 직접 투영의 절대 오차로 해석하지 않습니다.
-
-### 포즈 결과 생성과 부분 오류
-
-SOMA 렌더 뒤 참조 신체 비율을 적용한 직접 포즈 MP4를 먼저 생성하고 DWPose도 실행합니다. 직접 포즈 생성 오류는 작업 실패이며, DWPose 오류는 실행 로그와 `quality_warnings`, `dwpose-export.json`에 경고로 보존합니다. 이 경우 직접 포즈는 결과와 ZIP에 유지합니다. 직접 포즈의 코·귀는 `config/head-anchors.yaml`에 보존한 Head 로컬 오프셋과 전역 회전으로 계산합니다. 전방 좌측 81프레임에서 검증한 추정이며 다른 동작·방향 일반화는 미검증입니다.
-
-2026-11-22 사용자 확인: DWPose 출력이 생성되지 않을 수 있으며, 이는 전체 생성의 실패가 아닌 경고다. 바닥 휴식 작업 `2026-11-22_09-37-11-f4f7d572`에서는 좌우 고관절 검출 누락으로 DWPose 출력에 경고가 발생했으나 SOMA 모션과 직접 포즈가 생성되어 전체 작업은 완료되었다. DWPose 경고와 모션 자체의 품질 평가는 구분한다.
-
-### 공용 Python 환경
-
-Kimodo 작업 실행기·참조 분석·직접 포즈·DWPose는 전용 `.local/venvs/kimodo-rocm/bin/python`을 사용합니다. 관리 GUI의 `.venv`와 별도이며 GPU 메모리 해제를 위한 별도 프로세스도 유지합니다. 현재 장비의 전용 환경은 경로 설정 파일을 통해 `.local/kimodo/runtime-deps`, 공식 소스와 `.local/venvs/wan-fun-rocm`의 일부 패키지를 참조합니다. 따라서 Python 경로가 다르다는 사실만으로 패키지까지 독립적이라고 가정하지 않습니다. 공식 소스의 Transformers 5.1.0 요구를 따르며, 공유 대상의 변경 시 Kimodo와 Wan Fun 실행 경로를 각각 검증하세요. 다른 장비는 실제 설치 구성을 확인해야 합니다.
-
-### Kimodo 순차 동작 생성
-
-공식 가이드에 따라 한 구간은 1~2개 행동에 집중합니다. `prompt`에 줄마다 독립된 설명을 넣고 선택 필드 `segment_frames`에 각 구간 프레임 배열을 전달합니다. 예: 3줄과 `[90,120,90]`, 전체 `frames: 300`. GUI의 순차 생성 구간 프레임은 `90 120 90`으로 입력합니다. 비우면 기존 단일 프롬프트입니다. 각 구간은 16~300프레임이며 공식 `multi_prompt=True`, 기본 전환 5프레임을 사용하며 저장한 키프레임을 순차 구간과 함께 사용할 수 있습니다. 임의 키프레임 JSON 업로드는 지원하지 않습니다. 공식 내부 연결용 제약은 사용됩니다. 설정 스텝은 구간마다 적용됩니다. 현재 전체 300프레임 제한은 유지합니다.
-
-근거: https://research.nvidia.com/labs/sil/projects/kimodo/docs/key_concepts/limitations.html 및 공식 user_guide/cli.md.
-
 ## 등록된 자세와 키프레임 배치
 
 기존 `relaxed-standing-v1`은 `편안한 서기 · 어깨너비 · v1` 키프레임으로 통합했다. `저장한 키프레임 배치`에서 선택하고 `선택 자세를 시작·종료에 배치`를 누르면 1프레임과 마지막 프레임에 추가한다. 이미 배치된 프레임은 덮어쓰지 않고 거절한다. 예전 생성 이력의 양 끝 자세는 입력 복원 시 동일한 두 키프레임으로 변환한다. 과거 실행과 재개를 위한 이전 자세 파일은 보존한다.
@@ -198,7 +158,7 @@ Kimodo 작업 실행기·참조 분석·직접 포즈·DWPose는 전용 `.local/
 
 이전 CLI 입력의 `endpoint_pose_id: relaxed-standing-v1`은 호환을 위해 동일한 시작·종료 키프레임으로 변환한다. 신규 입력은 `keyframes` 배열을 사용한다.
 
-기준 자세 선택·공식 제약 변환의 연결 검증과 GPU 생성 품질 검수는 구분한다. 동일 3D 자세가 이미지 참조와 같은 픽셀 배치라는 뜻은 아니다. 생성 후 양 끝 3D 관절 오차, 30fps 포즈의 프레임 동기화와 Fun Control용 16fps 변환, 포즈 출력 카메라·배율까지 확인해야 한다.
+기준 자세 선택·공식 제약 변환의 연결 검증과 GPU 생성 품질 검수는 구분한다. 동일 3D 자세가 이미지 참조와 같은 픽셀 배치라는 뜻은 아니다.
 
 **얼굴 관측 제외 검증:** `python -m generators.kimodo.multiview_face_holdout 참조.json 초기몸추정.json 얼굴가시성.json 방향별가중치.json 전체골격.json 몸제외검증.json 결과.json`으로 코·눈·귀 유효 관측을 하나씩 제외해 재추정한다. 가시성과 실제 적합 가중치 및 참조 해시가 일치해야 하며 결과를 `multiview_review_report --heldout-json`에 전달한다. 초기 카메라와 다른 관절 추정은 공유되므로 완전한 독립 검증은 아니다.
 

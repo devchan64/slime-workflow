@@ -135,7 +135,7 @@ button.primary{background:var(--accent);color:var(--page);border-color:var(--acc
 button.primary:hover{background:var(--accent-hover)}
 
 
-/* MoMask 기준 공용 상태·조작 요소. 페이지별 CSS에는 배치만 둔다. */
+/* 공용 상태·조작 요소. 페이지별 CSS에는 배치만 둔다. */
 input[type=checkbox],input[type=range],input[type=radio]{accent-color:var(--accent)}
 
 button.danger,.danger,.error{color:var(--danger)}

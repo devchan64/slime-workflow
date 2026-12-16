@@ -10,7 +10,6 @@ from workflow.common.generation_records import validate_history_tag
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
 MUSIC_DEFAULTS_FILE = Path(__file__).with_name('defaults.yaml')
 from generators.music.service_constants import MUSIC_SERVICE_NAMES, RETIRED_AUDIO_SERVICE_NAMES, SOUND_EFFECT_SERVICE, AUDIO_SERVICE_NAMES
-MAGENTA_DEFAULTS_FILE = Path(__file__).with_name('magenta_defaults.yaml')
 SOUND_EFFECT_DEFAULTS = WORKFLOW_ROOT_DIRECTORY/'generators/sound_effects/defaults.yaml'
 MUSIC_IDENTIFIER_PATTERN = r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}'
 MUSIC_PROFILE_FIELDS = {'label','model_id','runtime_directory','max_duration_seconds','sample_rate','steps','license_url','license_notice'}
@@ -48,8 +47,6 @@ def resolve_audio_defaults(current_service_name=None):
         raise ValueError('지원하지 않는 오디오 생성기')
     if current_service_name == 'music-heartmula':
         return Path(__file__).with_name('heartmula_defaults.yaml')
-    if current_service_name == 'music-magenta':
-        return MAGENTA_DEFAULTS_FILE
     return SOUND_EFFECT_DEFAULTS if current_service_name == SOUND_EFFECT_SERVICE else MUSIC_DEFAULTS_FILE
 
 
@@ -61,7 +58,7 @@ def load_music_defaults(current_service_name=None):
     current_default_record = yaml.load(resolve_audio_defaults(current_service_name).read_text(), Loader=MusicDefaultsLoader)
     if not isinstance(current_default_record,dict) or set(current_default_record) != {'version','prompt','duration_seconds','seed','loop_request','instrumental_suffix','loop_suffix','profiles'} or type(current_default_record['version']) is not int or current_default_record['version'] != 1:
         raise ValueError('음악 기본 설정 스키마 오류')
-    if not isinstance(current_default_record['profiles'],dict) or set(current_default_record['profiles']) != ({SOUND_EFFECT_SERVICE} if current_service_name == SOUND_EFFECT_SERVICE else {current_service_name} if current_service_name in ('music-magenta','music-heartmula') else {'music-minimax','music-ace-step'}):
+    if not isinstance(current_default_record['profiles'],dict) or set(current_default_record['profiles']) != ({SOUND_EFFECT_SERVICE} if current_service_name == SOUND_EFFECT_SERVICE else {current_service_name} if current_service_name in ('music-heartmula',) else {'music-minimax','music-ace-step'}):
         raise ValueError('음악 모델 설정 목록 오류')
     for current_service_name, current_profile_record in current_default_record['profiles'].items():
         if set(current_profile_record) != MUSIC_PROFILE_FIELDS:
@@ -165,8 +162,8 @@ def validate_music_request(current_service_name, current_request_record):
         raise ValueError('Dasheng-AudioGen은 요청 길이를 지원하지 않습니다. duration_seconds를 생략하세요.')
     if current_service_name != SOUND_EFFECT_SERVICE and (type(current_duration_value) not in (int,float) or not math.isfinite(current_duration_value) or not resolve_audio_minimum(current_service_name) <= current_duration_value <= current_profile_record['max_duration_seconds']):
         raise ValueError(f"길이는 {resolve_audio_minimum(current_service_name)}~{current_profile_record['max_duration_seconds']}초여야 합니다.")
-    if current_service_name in ('music-magenta','music-heartmula') and current_loop_value:
-        raise ValueError('Magenta 실험은 반복 요청을 지원하지 않습니다.')
+    if current_service_name in ('music-heartmula',) and current_loop_value:
+        raise ValueError('HeartMuLa는 반복 요청을 지원하지 않습니다.')
     if type(current_loop_value) is not bool:
         raise ValueError('반복 구조 요청은 bool이어야 합니다.')
     current_minimum_seconds = current_request_record.get('min_duration_seconds',0)
@@ -183,7 +180,7 @@ def build_music_request(current_service_name, current_payload_record):
     current_final_prompt = ''
     if current_input_record['action'] == 'generate':
         current_final_prompt = current_input_record['prompt'] if 'lyrics' in current_input_record else current_input_record['prompt']+' '+current_default_record['instrumental_suffix']
-        if current_service_name in (SOUND_EFFECT_SERVICE, 'music-magenta','music-heartmula'):
+        if current_service_name in (SOUND_EFFECT_SERVICE, 'music-heartmula'):
             current_final_prompt = current_final_prompt.strip()
         if current_input_record['loop_request']:
             current_final_prompt += ' '+current_default_record['loop_suffix']

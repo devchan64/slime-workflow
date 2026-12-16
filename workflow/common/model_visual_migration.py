@@ -1,4 +1,4 @@
-"""Copy and publish the FLUX visual model while preserving its original path."""
+"""Copy and publish a visual model while preserving its original path."""
 import json
 import os
 from pathlib import Path

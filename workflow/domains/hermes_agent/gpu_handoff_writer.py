@@ -12,7 +12,7 @@ from generators.writer_agent.documents import DEFAULT_WORKSPACE_CONFIG, UniqueDo
 from generators.writer_agent.jobs import JOB_IDENTIFIER_PATTERN
 from workflow.domains.hermes_agent.delegation_store import read_bounded_delegation_record, check_delegation_record_exists, HermesDelegationStore
 from workflow.domains.hermes_agent.gpu_handoff_kimodo import _gpu_idle_fresh, _derived_id
-from workflow.domains.hermes_agent.gpu_handoff_flux import FluxHandoffAdapter
+from workflow.domains.hermes_agent.gpu_handoff_receipt import ReceiptHandoffAdapter
 from workflow.domains.hermes_agent.writer_reservation import hold_writer_reservation_queue_lock
 
 
@@ -137,7 +137,7 @@ def submit_bound_writer_once(request_id,session_id,payload,*,handoff_store=None,
     return handoff_store.run_without_open_session_handoff(session_id,dispatch)
 
 
-class WriterHandoffAdapter(FluxHandoffAdapter):
+class WriterHandoffAdapter(ReceiptHandoffAdapter):
     """고정된 작업공간의 작가 접수와 GPU 종료를 관측한다."""
     def target_request_id(self, record):
         return _derived_id('handoff_', record['id'])

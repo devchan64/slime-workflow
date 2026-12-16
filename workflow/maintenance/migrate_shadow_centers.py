@@ -5,6 +5,7 @@ if __name__ == '__main__' and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from workflow.common.asset_registrations import RegistrationEdit
+from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog, list_billboard_catalog_paths, write_billboard_catalog, prepare_billboard_catalog_files
 import argparse
 import copy
@@ -37,7 +38,7 @@ def execute_shadow_center_migration(current_asset_root,current_backup_root,curre
     current_properties_path=current_asset_root/'assets/maps/sprite-display-properties.yaml'
     current_registry_path=RegistrationEdit.open(current_asset_root)
     current_catalog_path=current_asset_root/'assets/billboards/catalog.yaml'
-    current_backend_path=current_asset_root.parent/'slime-server-private/map-data.lock.yaml'
+    current_backend_path=resolve_map_consumer_lock(current_asset_root)
     current_source_bytes={current_path:current_path.read_bytes() for current_path in [current_properties_path,current_registry_path,current_catalog_path,current_backend_path]}
     current_source_bytes.update({current_path:current_path.read_bytes() for current_path in list_billboard_catalog_paths(current_asset_root)[1:]})
     current_property_document=load_unique_yaml_document(current_properties_path)

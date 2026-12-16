@@ -68,7 +68,7 @@ def render_exact_body_pose(current_pose_points, current_image_size=(832,480)):
     return Image.fromarray(current_canvas_array)
 
 
-def render_fun_control_body(current_pose_points):
+def render_body18(current_pose_points):
     """832×480 원본 좌표를 DWPose의 512 높이 렌더·패딩·크롭 규칙으로 출력한다."""
     from PIL import ImageOps
     current_scaled_points = np.asarray(current_pose_points,dtype=float).copy()

@@ -8,7 +8,7 @@ from workflow.common.model_storage_layout import resolve_minimax_snapshot
 
 ROOT = Path(__file__).resolve().parents[2]
 JOB_STORAGE = ROOT / '.tmp/test/minimax-h3-i2v'
-PYTHON = ROOT / '.local/venvs/wan-fun-rocm/bin/python'
+from generators.common.setup_rocm import ROCM_PYTHON_EXECUTABLE as PYTHON
 RUNTIME = ROOT / '.local/minimax-h3-diffusers'
 REVISION = 'e9e031d2fabec27d62269623737fbc0ba611862c'
 MOTION_LORAS = {

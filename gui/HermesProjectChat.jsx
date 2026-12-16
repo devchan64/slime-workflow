@@ -221,7 +221,7 @@ export default function HermesProjectChat() {
       setSendError(problem.message+" 다시 보내기 전에 목록을 새로고침해 주세요.");
     }finally{setSending(false);}
   }
-  return <main className={"project-chat hermes-chat"+(folded?" sessions-folded":"")+(panel?" fun-panel-open":"")}
+  return <main className={"project-chat hermes-chat"+(folded?" sessions-folded":"")+(panel?" generator-panel-open":"")}
     style={{"--sessions-width":sizes.sidebar+"px","--panel-width":sizes.width+"px"}}
     onKeyDown={e=>{
       if(e.key!=="Escape" || e.nativeEvent.isComposing)return;

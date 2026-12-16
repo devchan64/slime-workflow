@@ -32,7 +32,7 @@ def advance_form_marker(path, dispatch):
     # Other tools and incomplete/ambiguous proposals do not create instances.
     service = None
     try:
-        if any(marker in answer for marker in ('HERMES_IMAGE_PROPOSAL', 'HERMES_FLUX_PROPOSAL')):
+        if 'HERMES_IMAGE_PROPOSAL' in answer:
             value = select_image_proposal(parse_hermes_image_proposal(answer), request)
             if value.get('service') == 'minimax-h3-image': service = value['service']
         elif 'HERMES_VIDEO_PROPOSAL' in answer:

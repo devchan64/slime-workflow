@@ -405,7 +405,7 @@ def run_review_server(parsed_argument_values, listener=None):
             return False
 
         def do_GET(self):
-            from workflow.domains.character_review.capture import handle_capture_asset_request
+            from workflow.domains.map_review.renderer import handle_capture_asset_request
             if handle_capture_asset_request(self):return
             if self.reject_retired_generator():return
             current_asset_request_path = urlsplit(self.path).path
@@ -461,7 +461,7 @@ def run_review_server(parsed_argument_values, listener=None):
             if proxy_management_request(self, parsed_argument_values.gateway_url):return
             super().do_GET()
         def do_POST(self):
-            from workflow.domains.character_review.capture import handle_capture_asset_request
+            from workflow.domains.map_review.renderer import handle_capture_asset_request
             if handle_capture_asset_request(self):return
             if self.reject_retired_generator():return
             if proxy_management_request(self, parsed_argument_values.gateway_url):return

@@ -1,8 +1,0 @@
-schema_version: 1
-examples:
-- id: standing-93frames-20steps
-  label: 서있기 · 93프레임 · 20스텝
-- id: walk-93frames-20steps
-  label: 걷기 · 93프레임 · 20스텝
-- id: rest-113frames-20steps
-  label: 바닥 휴식 · 앉기와 일어서기 · 113프레임 · 20스텝

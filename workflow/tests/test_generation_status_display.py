@@ -27,7 +27,7 @@ class GenerationStatusDisplayTests(unittest.TestCase):
         from workflow.common.reference_video_generation import ReferenceVideoGenerationManager
         with tempfile.TemporaryDirectory() as current_temp_directory:
             current_service_instance = ReferenceVideoGenerationManager.__new__(ReferenceVideoGenerationManager)
-            current_service_instance.route_prefix_value = '/wan22-fun-control'
+            current_service_instance.route_prefix_value = '/minimax-h3-ref2va'
             current_service_instance.job_storage_root = Path(current_temp_directory)
             current_relative_path = '2026-10-26_21-16-00-17e2e71e/attempts/' + 'a' * 32 + '/preview.mp4'
             current_video_path = Path(current_temp_directory) / current_relative_path
@@ -40,7 +40,7 @@ class GenerationStatusDisplayTests(unittest.TestCase):
             ):
                 current_response_headers = {}
                 current_http_handler = SimpleNamespace(
-                    path='/wan22-fun-control/jobs/' + current_relative_path, command='GET',
+                    path='/minimax-h3-ref2va/jobs/' + current_relative_path, command='GET',
                     headers={'Host': '127.0.0.1:8771', 'Range': current_range_value},
                     server=SimpleNamespace(server_port=8771), send_response=Mock(),
                     send_header=lambda current_header_name, current_header_value: current_response_headers.update({current_header_name: current_header_value}),
@@ -106,21 +106,6 @@ class GenerationStatusDisplayTests(unittest.TestCase):
             self.assertIn('장치·PID가 중복', gpu['measurement_reason'])
             self.assertTrue(current_saved_metrics['measurement_gaps'])
 
-    def test_tile_estimate_uses_common_schema_without_request_mtime(self):
-        import json
-        import tempfile
-        from pathlib import Path
-        from unittest.mock import patch
-        from workflow.domains.tile.tile_generation import TileGenerationManager
-        with tempfile.TemporaryDirectory() as current_temporary_root:
-            current_job_directory = Path(current_temporary_root)
-            (current_job_directory / 'request.json').write_text(json.dumps({}))
-            current_service_instance = TileGenerationManager()
-            with patch.object(current_service_instance, 'list_generation_history', return_value=[]):
-                current_status_record = current_service_instance.enrich_generation_status(current_job_directory, {'status':'running'})
-            self.assertIsNone(current_status_record['estimate']['remaining'])
-            self.assertIsNone(current_status_record['estimate']['completion'])
-            self.assertIn('실행 시작 시각', current_status_record['estimate']['basis'])
 
     def test_worker_stage_does_not_replace_full_job_memory_and_eta(self):
         from workflow.common.queue_generation_telemetry import merge_generation_worker_metrics

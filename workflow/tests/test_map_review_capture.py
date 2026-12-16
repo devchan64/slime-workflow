@@ -12,7 +12,7 @@ class MapReviewCaptureTest(unittest.TestCase):
     def test_invalid_request_does_not_prepare_map_or_launch_capture(self):
         from unittest.mock import patch
         from workflow.domains.map_review.capture import capture_map_review
-        with patch('workflow.build_block_map_review.build_registered_map_review') as current_prepare_mock, patch('workflow.domains.character_review.capture.execute_review_capture') as current_capture_mock:
+        with patch('workflow.build_block_map_review.build_registered_map_review') as current_prepare_mock, patch('workflow.domains.map_review.renderer.execute_review_capture') as current_capture_mock:
             with self.assertRaises(ValueError):
                 capture_map_review({'map':'../invalid'})
             current_prepare_mock.assert_not_called()
@@ -43,14 +43,14 @@ class MapReviewCaptureTest(unittest.TestCase):
     def test_map_response_authenticated_storage(self):
         import json
         from unittest.mock import Mock, patch
-        from workflow.domains.character_review.capture import handle_capture_asset_request
+        from workflow.domains.map_review.renderer import handle_capture_asset_request
         with tempfile.TemporaryDirectory() as current_directory_name:
             current_storage_directory=Path(current_directory_name)
             current_job_directory=current_storage_directory/'sample'
             current_job_directory.mkdir()
             (current_job_directory/'active-token').write_text('sample-token')
             current_response_bytes=json.dumps({'map':'data:image/png;base64,test'}).encode()
-            with patch('workflow.domains.character_review.capture.CAPTURE_STORAGE_DIRECTORY',current_storage_directory):
+            with patch('workflow.domains.map_review.renderer.CAPTURE_STORAGE_DIRECTORY',current_storage_directory):
                 current_http_handler=Mock(command='POST',path='/management/capture/sample/sample-token/capture-result',headers={'X-Capture-Token':'sample-token','Content-Length':str(len(current_response_bytes))},rfile=io.BytesIO(current_response_bytes),wfile=io.BytesIO())
                 self.assertTrue(handle_capture_asset_request(current_http_handler))
                 current_http_handler.send_response.assert_called_once_with(200)

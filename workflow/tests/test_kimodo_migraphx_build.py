@@ -23,7 +23,7 @@ class KimodoMigraphxBuildTests(unittest.TestCase):
             current_provider_path = current_directory_root/'provider.so'
             current_provider_path.write_bytes(b'provider')
             current_model_paths = []
-            for current_model_name in dwpose_runtime.FUN_POSE_MODEL_NAMES:
+            for current_model_name in dwpose_runtime.DWPOSE_MODEL_NAMES:
                 current_model_path = (current_directory_root/current_model_name).with_suffix('.cuda.onnx')
                 current_model_path.write_bytes(current_model_name.encode())
                 current_model_paths.append(current_model_path)
@@ -32,15 +32,15 @@ class KimodoMigraphxBuildTests(unittest.TestCase):
                                                    version=SimpleNamespace(hip='7'), __version__='2')
             current_provider_module = SimpleNamespace(get_library_paths=lambda: [str(current_provider_path)])
             current_ort_module = SimpleNamespace(__version__='1')
-            with patch.object(dwpose_runtime, 'FUN_POSE_MODEL_DIRECTORY', current_directory_root), \
+            with patch.object(dwpose_runtime, 'DWPOSE_MODEL_DIRECTORY', current_directory_root), \
                  patch.object(migraphx_build, 'POSE_BUILD_CACHE_ROOT', current_directory_root/'cache'), \
                  patch.object(migraphx_build.importlib.util, 'find_spec', return_value=SimpleNamespace(submodule_search_locations=[str(current_library_root)])):
                 current_initial_paths = migraphx_build.resolve_pose_cache_directories(current_torch_module, current_ort_module, current_provider_module)
                 self.assertNotEqual(*current_initial_paths.values())
                 current_model_paths[0].write_bytes(b'changed')
                 current_changed_paths = migraphx_build.resolve_pose_cache_directories(current_torch_module, current_ort_module, current_provider_module)
-                self.assertNotEqual(current_initial_paths[dwpose_runtime.FUN_POSE_MODEL_NAMES[0]], current_changed_paths[dwpose_runtime.FUN_POSE_MODEL_NAMES[0]])
-                self.assertEqual(current_initial_paths[dwpose_runtime.FUN_POSE_MODEL_NAMES[1]], current_changed_paths[dwpose_runtime.FUN_POSE_MODEL_NAMES[1]])
+                self.assertNotEqual(current_initial_paths[dwpose_runtime.DWPOSE_MODEL_NAMES[0]], current_changed_paths[dwpose_runtime.DWPOSE_MODEL_NAMES[0]])
+                self.assertEqual(current_initial_paths[dwpose_runtime.DWPOSE_MODEL_NAMES[1]], current_changed_paths[dwpose_runtime.DWPOSE_MODEL_NAMES[1]])
                 current_gpu_properties.gcnArchName = 'gfx9999'
                 current_other_gpu_paths = migraphx_build.resolve_pose_cache_directories(current_torch_module, current_ort_module, current_provider_module)
                 self.assertNotEqual(current_changed_paths, current_other_gpu_paths)
@@ -196,7 +196,7 @@ class KimodoMigraphxBuildTests(unittest.TestCase):
                  patch.object(migraphx_build, 'KIMODO_ENVIRONMENT_PYTHON', current_python_path), \
                  patch.object(migraphx_build, 'inspect_pose_cache_validity', return_value={'status': 'rebuild_required'}), \
                  patch.object(migraphx_build, 'check_pose_cache_environment', return_value=False), \
-                 patch.object(migraphx_build, 'validate_fun_pose_assets'), \
+                 patch.object(migraphx_build, 'validate_pose_assets'), \
                  patch.object(migraphx_build, 'launch_gpu_process') as current_launch_mock:
                 self.assertEqual(migraphx_build.start_pose_build_job()['status'], 'queued')
                 current_launch_mock.assert_called_once()
@@ -220,13 +220,13 @@ class KimodoMigraphxBuildTests(unittest.TestCase):
             (current_library_root/'libmigraphx.so').write_bytes(b'library')
             current_provider_path = current_root_path/'provider.so'
             current_provider_path.write_bytes(b'provider')
-            for current_model_name in dwpose_runtime.FUN_POSE_MODEL_NAMES:
+            for current_model_name in dwpose_runtime.DWPOSE_MODEL_NAMES:
                 (current_root_path/current_model_name).with_suffix('.cuda.onnx').write_bytes(current_model_name.encode())
             current_gpu_properties = SimpleNamespace(name='GPU', gcnArchName='gfx1151')
             current_torch_module = SimpleNamespace(cuda=SimpleNamespace(get_device_properties=lambda _: current_gpu_properties), version=SimpleNamespace(hip='7'), __version__='2')
             current_ort_module = SimpleNamespace(__version__='1')
             current_provider_module = SimpleNamespace(get_library_paths=lambda: [str(current_provider_path)])
-            with patch.object(dwpose_runtime, 'FUN_POSE_MODEL_DIRECTORY', current_root_path), \
+            with patch.object(dwpose_runtime, 'DWPOSE_MODEL_DIRECTORY', current_root_path), \
                  patch.object(migraphx_build, 'POSE_BUILD_CACHE_ROOT', current_root_path/'cache'), \
                  patch.object(migraphx_build.importlib.util, 'find_spec', return_value=SimpleNamespace(submodule_search_locations=[str(current_library_root)])), \
                  patch.dict(sys.modules, {'torch': current_torch_module, 'onnxruntime': current_ort_module, 'onnxruntime_ep_migraphx': current_provider_module}):
@@ -242,7 +242,7 @@ class KimodoMigraphxBuildTests(unittest.TestCase):
                 current_gpu_properties.gcnArchName = 'gfx9999'
                 self.assertFalse(migraphx_build.inspect_pose_execution_cache())
                 current_gpu_properties.gcnArchName = 'gfx1151'
-                (current_root_path/dwpose_runtime.FUN_POSE_MODEL_NAMES[0]).with_suffix('.cuda.onnx').write_bytes(b'changed')
+                (current_root_path/dwpose_runtime.DWPOSE_MODEL_NAMES[0]).with_suffix('.cuda.onnx').write_bytes(b'changed')
                 self.assertFalse(migraphx_build.inspect_pose_execution_cache())
 
     def test_failed_cache_check_never_enables_build(self):

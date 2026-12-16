@@ -11,7 +11,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from generators.kimodo.reference_proportions import REFERENCE_SEGMENT_GROUPS, calculate_reference_torso_gain
 from generators.kimodo.soma_pose import SOMA_BODY_JOINT_NAMES
-from generators.kimodo.dwpose_runtime import prepare_fun_pose_frames
+from generators.kimodo.dwpose_runtime import prepare_pose_frames
 
 PROJECTION_GAIN_MINIMUM = 0.4
 PROJECTION_GAIN_MAXIMUM = 2.5
@@ -216,7 +216,7 @@ def export_kimodo_dwpose(current_job_root,current_attempt_root):
                 current_direction_measurement['joint_completion'] = {'method':'same-frame-soma-projected-bone-vectors', 'source_sha256':hashlib.sha256(current_direct_bytes).hexdigest(), 'frames':current_completed_joints, 'score':0.0, 'note':'누락 관절은 SOMA 투영 추정이며 DWPose 검출값이 아닙니다.'}
             current_direction_measurement['remaining_partial_joint_frames'] = [{'frame':current_frame_index+1,'missing_joints':[current_joint_index for current_joint_index in range(1,14) if current_frame[0].body.keypoints[current_joint_index] is None]} for current_frame_index,current_frame in enumerate(current_adjusted_frames) if any(current_frame[0].body.keypoints[current_joint_index] is None for current_joint_index in range(1,14))]
             return current_adjusted_frames
-        prepare_fun_pose_frames(current_work_directory,current_work_directory,current_pose_request,transform_detected_frames,current_output_fps=KIMODO_DWPOSE_OUTPUT_FPS,current_soma_foreground_fallback=True)
+        prepare_pose_frames(current_work_directory,current_work_directory,current_pose_request,transform_detected_frames,current_output_fps=KIMODO_DWPOSE_OUTPUT_FPS,current_soma_foreground_fallback=True)
         current_preprocess_record = json.loads((current_work_directory/'pose-preprocess.json').read_text())
         current_fallback_records[current_direction_name] = current_preprocess_record['soma_foreground_fallback_frames']
         current_axis_measurements[current_direction_name]=current_direction_measurement

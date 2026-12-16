@@ -6,7 +6,7 @@ import re
 
 def read_hermes_expression_catalog(current_query_record):
     """프리셋 ID와 한국어 이름만 제공하며 페이지 간 목록 변경을 검출한다."""
-    from workflow.domains.image.expression_generation import load_expression_configuration
+    from workflow.domains.image.expression_presets import load_expression_configuration
     if not isinstance(current_query_record,dict) or set(current_query_record)-{'query','offset','limit','snapshot'}:raise ValueError('표정 검색 입력 오류')
     current_query_text=current_query_record.get('query','')
     current_offset_value=current_query_record.get('offset',0)

@@ -27,21 +27,21 @@ export function SidePanel({title,subtitle,onClose,onKeyDown,width,minWidth,maxWi
   const drag=usePanelDividerDrag(width,-1,onResize);
   useEffect(()=>{if(body.current)body.current.scrollTop=0;},[title]);
   useEffect(()=>{if(!hidden && title!=="도구 탐색")heading.current?.focus();},[title,hidden]);
-  return <section id="hermes-side-panel" className="fun-drawer" style={hidden?{display:"none"}:undefined} aria-labelledby="hermes-side-panel-title" onKeyDown={onKeyDown}>
-    <div className="fun-drawer-divider" role="separator" tabIndex={0} aria-label="오른쪽 패널 너비" aria-describedby="side-panel-resize-help" title="드래그하거나 좌우 화살표로 너비 조절 · Home 최소 · End 최대" aria-controls="hermes-side-panel" aria-orientation="vertical" aria-valuemin={minWidth} aria-valuemax={maxWidth} aria-valuenow={width}
+  return <section id="hermes-side-panel" className="generator-drawer" style={hidden?{display:"none"}:undefined} aria-labelledby="hermes-side-panel-title" onKeyDown={onKeyDown}>
+    <div className="generator-drawer-divider" role="separator" tabIndex={0} aria-label="오른쪽 패널 너비" aria-describedby="side-panel-resize-help" title="드래그하거나 좌우 화살표로 너비 조절 · Home 최소 · End 최대" aria-controls="hermes-side-panel" aria-orientation="vertical" aria-valuemin={minWidth} aria-valuemax={maxWidth} aria-valuenow={width}
       {...drag}
       onKeyDown={event=>{const sizes={ArrowLeft:width+16,ArrowRight:width-16,Home:minWidth,End:maxWidth};if(Object.hasOwn(sizes,event.key)){event.preventDefault();event.stopPropagation();onResize(sizes[event.key]);}}}/>
     <span id="side-panel-resize-help" className="generator-visually-hidden">드래그하거나 좌우 화살표로 너비를 조절합니다. Home은 최소, End는 최대 너비입니다.</span>
-    <header className="fun-drawer-header"><div><h2 id="hermes-side-panel-title" ref={heading} tabIndex={-1}>{title}</h2><small>{subtitle}</small></div>
+    <header className="generator-drawer-header"><div><h2 id="hermes-side-panel-title" ref={heading} tabIndex={-1}>{title}</h2><small>{subtitle}</small></div>
       <button type="button" aria-label={title+" 닫기"} onClick={onClose}>닫기</button></header>
-    <div className="fun-drawer-body" ref={body}>{children}</div>
+    <div className="generator-drawer-body" ref={body}>{children}</div>
   </section>;
 }
 
 export function ToolDrawer({toolSearch,category,changeCategory,search,setSearch,chooseTool,reviewLink,session=""}){
   const [tools,setTools]=useState([]);
   const [catalogError,setCatalogError]=useState(""),[catalogLoading,setCatalogLoading]=useState(true),[catalogRevision,retryCatalog]=useState(0);
-  useEffect(()=>{let active=true,timedOut=false;const controller=new AbortController();const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);setCatalogLoading(true);setCatalogError("");fetch("/management/assistant/tools",{signal:controller.signal}).then(r=>{if(!r.ok)throw new Error("도구 목록을 불러올 수 없습니다.");return r.json();}).then(v=>{if(!Array.isArray(v) || v.some(item=>!item || typeof item!=="object" || ["id","label","category"].some(key=>typeof item[key]!=="string" || !item[key])))throw new Error("도구 목록 응답을 읽을 수 없습니다.");if(active)setTools(v.filter(tool=>!/^wan2[12]-/.test(tool.id)).sort((a,b)=>a.label.localeCompare(b.label,"ko")))}).catch(e=>{if(active)setCatalogError(timedOut ? "도구 목록 조회 시간이 초과됐습니다. 다시 조회하세요." : requestErrorMessage(e))}).finally(()=>{clearTimeout(timeout);if(active)setCatalogLoading(false)});
+  useEffect(()=>{let active=true,timedOut=false;const controller=new AbortController();const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);setCatalogLoading(true);setCatalogError("");fetch("/management/assistant/tools",{signal:controller.signal}).then(r=>{if(!r.ok)throw new Error("도구 목록을 불러올 수 없습니다.");return r.json();}).then(v=>{if(!Array.isArray(v) || v.some(item=>!item || typeof item!=="object" || ["id","label","category"].some(key=>typeof item[key]!=="string" || !item[key])))throw new Error("도구 목록 응답을 읽을 수 없습니다.");if(active)setTools(v.sort((a,b)=>a.label.localeCompare(b.label,"ko")))}).catch(e=>{if(active)setCatalogError(timedOut ? "도구 목록 조회 시간이 초과됐습니다. 다시 조회하세요." : requestErrorMessage(e))}).finally(()=>{clearTimeout(timeout);if(active)setCatalogLoading(false)});
     return()=>{active=false;clearTimeout(timeout);controller.abort();};},[catalogRevision]);
   const availableFields=new Map(tools.map(tool=>[toolField(tool),tool.category_label || tool.category]));
   const categories=new Map([...toolFieldLabels].filter(([id])=>availableFields.has(id)));

@@ -7,14 +7,15 @@ import time
 import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
-from workflow.domains.image.image_generation import ImageGenerationManager, parse_unique_request
+from workflow.domains.image.image_generation import parse_unique_request
+from workflow.domains.minimax_h3_image.generation import MiniMaxH3ImageManager
 
 
 class ImageGenerationTests(unittest.TestCase):
     def test_reset_removes_orphan_files_and_preserves_other_services(self):
         with tempfile.TemporaryDirectory() as temporary_root_name:
             temporary_root_path = Path(temporary_root_name)
-            current_manager_value = ImageGenerationManager()
+            current_manager_value = MiniMaxH3ImageManager()
             current_manager_value.job_storage_root = temporary_root_path / 'jobs'
             current_job_directory = current_manager_value.job_storage_root / '2026-09-29_08-43-31-d74d1cd0'
             current_job_directory.mkdir(parents=True)
@@ -24,7 +25,7 @@ class ImageGenerationTests(unittest.TestCase):
             other_service_directory.mkdir()
             (other_service_directory / 'result.png').write_bytes(b'keep')
             with patch('workflow.domains.image.image_generation.MANAGER_HISTORY_ROOT', temporary_root_path / 'history'):
-                current_handler_value = self.make_http_handler('/image-generation/history/reset', 'POST')
+                current_handler_value = self.make_http_handler('/minimax-h3-image/history/reset', 'POST')
                 current_request_bytes = b'{"action":"reset"}'
                 current_handler_value.rfile = io.BytesIO(current_request_bytes)
                 current_handler_value.headers['Content-Length'] = str(len(current_request_bytes))
@@ -37,7 +38,7 @@ class ImageGenerationTests(unittest.TestCase):
         for unsafe_job_kind in ('running', 'queued', 'symlink'):
             with self.subTest(kind=unsafe_job_kind), tempfile.TemporaryDirectory() as temporary_root_name:
                 temporary_root_path = Path(temporary_root_name)
-                current_manager_value = ImageGenerationManager()
+                current_manager_value = MiniMaxH3ImageManager()
                 current_manager_value.job_storage_root = temporary_root_path / 'jobs'
                 completed_job_directory = current_manager_value.job_storage_root / '2026-09-29_08-43-31-d74d1cd0'
                 completed_job_directory.mkdir(parents=True)
@@ -52,10 +53,7 @@ class ImageGenerationTests(unittest.TestCase):
                     current_manager_value.reset_generation_history()
                 self.assertTrue(completed_job_directory.exists())
 
-    def test_retired_base_request_and_duplicate_fields_are_rejected(self):
-        for mode in (False, True):
-            with self.subTest(three_reference_mode=mode), self.assertRaisesRegex(ValueError, '폐기'):
-                ImageGenerationManager(three_reference_mode=mode).validate_generation_request({'action': 'generate'})
+    def test_duplicate_fields_are_rejected(self):
         with self.assertRaises(ValueError):
             parse_unique_request([('action', 'prepare'), ('action', 'generate')])
 
@@ -67,36 +65,34 @@ class ImageGenerationTests(unittest.TestCase):
         current_handler_value.end_headers=lambda:None
         return current_handler_value
 
-    def test_retired_page_status_and_origin(self):
-        current_manager_value=ImageGenerationManager()
-        current_handler_value=self.make_http_handler('/image-generation/')
-        self.assertTrue(current_manager_value.handle_image_request(current_handler_value))
-        self.assertEqual(current_handler_value.status,410)
-        current_handler_value=self.make_http_handler('/image-generation/jobs','POST','https://elsewhere.invalid')
+    def test_job_status_and_origin(self):
+        current_manager_value=MiniMaxH3ImageManager()
+        current_handler_value=self.make_http_handler('/minimax-h3-image/jobs','POST','https://elsewhere.invalid')
         current_manager_value.handle_image_request(current_handler_value)
         self.assertEqual(current_handler_value.status,400)
         with tempfile.TemporaryDirectory() as current_temp_name:
             current_job_root=Path(current_temp_name)/'2026-09-23_22-00-00-1234abcd'
             current_job_root.mkdir()
             (current_job_root/'status.json').write_text('{"status":"completed"}')
+            (current_job_root/'request.json').write_text('{}')
             (current_job_root/'result.png').write_bytes(b'test-image')
             (current_job_root/'reference-1.png').write_bytes(b'reference-image')
             with patch.object(current_manager_value,'job_storage_root',Path(current_temp_name)):
-                current_handler_value=self.make_http_handler('/image-generation/jobs/'+current_job_root.name)
+                current_handler_value=self.make_http_handler('/minimax-h3-image/jobs/'+current_job_root.name)
                 current_manager_value.handle_image_request(current_handler_value)
                 self.assertEqual(current_handler_value.status,200)
                 self.assertIn('image',json.loads(current_handler_value.wfile.getvalue()))
-                current_handler_value=self.make_http_handler('/image-generation/jobs/'+current_job_root.name+'/result.png')
+                current_handler_value=self.make_http_handler('/minimax-h3-image/jobs/'+current_job_root.name+'/result.png')
                 current_manager_value.handle_image_request(current_handler_value)
                 self.assertEqual(current_handler_value.wfile.getvalue(),b'test-image')
-                current_handler_value=self.make_http_handler('/image-generation/jobs/'+current_job_root.name+'/reference-1.png')
+                current_handler_value=self.make_http_handler('/minimax-h3-image/jobs/'+current_job_root.name+'/reference-1.png')
                 current_manager_value.handle_image_request(current_handler_value)
                 self.assertEqual(current_handler_value.wfile.getvalue(),b'reference-image')
-                current_handler_value=self.make_http_handler('/image-generation/jobs/'+current_job_root.name+'/request.json')
+                current_handler_value=self.make_http_handler('/minimax-h3-image/jobs/'+current_job_root.name+'/request.json')
                 current_manager_value.handle_image_request(current_handler_value)
                 self.assertEqual(current_handler_value.status,404)
     def test_image_source_logs_return_full_file(self):
-        current_manager_value=ImageGenerationManager()
+        current_manager_value=MiniMaxH3ImageManager()
         with tempfile.TemporaryDirectory() as current_directory_name:
             current_jobs_root=Path(current_directory_name)
             current_job_identifier='2026-11-18_12-00-00-aaaaaaaa'
@@ -104,32 +100,32 @@ class ImageGenerationTests(unittest.TestCase):
             current_job_path.mkdir()
             current_log_bytes=b'A'*1000+b'B'*16000
             (current_job_path/'worker.log').write_bytes(current_log_bytes)
-            current_handler_value=self.make_http_handler('/image-generation/jobs/'+current_job_identifier+'/worker.log')
+            current_handler_value=self.make_http_handler('/minimax-h3-image/jobs/'+current_job_identifier+'/worker.log')
             with patch.object(current_manager_value,'job_storage_root',current_jobs_root):
                 current_manager_value.handle_image_request(current_handler_value)
             self.assertEqual(current_handler_value.status,200)
             self.assertEqual(current_handler_value.wfile.getvalue(),current_log_bytes)
 
     def test_active_reports_queued_record_without_worker_process(self):
-        current_manager_value=ImageGenerationManager()
+        current_manager_value=MiniMaxH3ImageManager()
         current_job_identifier='2026-11-18_12-00-00-aaaaaaaa'
-        current_handler_value=self.make_http_handler('/image-generation/active')
+        current_handler_value=self.make_http_handler('/minimax-h3-image/active')
         with patch.object(current_manager_value,'list_generation_history',return_value=[{'id':current_job_identifier,'status':{'status':'queued'}}]):
             current_manager_value.handle_image_request(current_handler_value)
         self.assertEqual(current_handler_value.status,200)
         self.assertEqual(json.loads(current_handler_value.wfile.getvalue()),{'running':True,'id':current_job_identifier})
 
     def test_running_image_generation_does_not_block_queue_submission(self):
-        class ActiveTestImageManager(ImageGenerationManager):
+        class ActiveTestImageManager(MiniMaxH3ImageManager):
             def validate_generation_request(self, request_record_value):
-                return request_record_value
+                return dict(request_record_value, images=[])
 
             def select_generation_runner(self, saved_request_record=None):
-                return 'generators/image/run_qwen_21_reference.py'
+                return 'generators/minimax_h3_image/worker.py'
         current_manager_value=ActiveTestImageManager()
         current_request_value={'action':'generate','prompt':'대기열 검증','width':512,'height':512,'steps':4,'seed':1}
         current_request_bytes=json.dumps(current_request_value).encode()
-        current_handler_value=self.make_http_handler('/image-generation/jobs','POST')
+        current_handler_value=self.make_http_handler('/minimax-h3-image/jobs','POST')
         current_handler_value.rfile=io.BytesIO(current_request_bytes)
         current_handler_value.headers['Content-Length']=str(len(current_request_bytes))
         worker_finished_event=threading.Event()

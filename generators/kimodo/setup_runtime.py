@@ -11,9 +11,9 @@ WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
 from generators.kimodo.contracts import KIMODO_ENVIRONMENT_PYTHON, KIMODO_SOURCE_ROOT
 from generators.kimodo.prepare import prepare_kimodo_source_repository
-from generators.wan_fun.setup_rocm import (FUN_MIGRAPHX_CONSTRAINTS_PATH, FUN_MIGRAPHX_INDEX,
-    FUN_ONNX_INDEX, FUN_PYTORCH_INDEX, FUN_ROCM_CONSTRAINTS_PATH,
-    build_fun_gpu_validation, read_fun_rocm_constraints)
+from generators.common.setup_rocm import (MIGRAPHX_CONSTRAINTS_PATH, MIGRAPHX_INDEX,
+    ONNX_INDEX, PYTORCH_INDEX, ROCM_CONSTRAINTS_PATH,
+    build_rocm_gpu_validation, read_rocm_constraints)
 from workflow.common.management_environment import resolve_management_environment
 from workflow.common.management_process import ManagementLaunchLogger, run_logged_management_command
 
@@ -32,8 +32,8 @@ def prepare_kimodo_runtime_environment():
     if not current_python_path.is_file():
         raise ValueError('관리 Python이 없습니다. 먼저 setup --scope management를 실행하세요.')
     current_source_revision = prepare_kimodo_source_repository()
-    current_package_versions = read_fun_rocm_constraints()
-    current_constraints_values = ['-c', str(FUN_ROCM_CONSTRAINTS_PATH), '-c', str(FUN_MIGRAPHX_CONSTRAINTS_PATH)]
+    current_package_versions = read_rocm_constraints()
+    current_constraints_values = ['-c', str(ROCM_CONSTRAINTS_PATH), '-c', str(MIGRAPHX_CONSTRAINTS_PATH)]
     current_runtime_python = str(KIMODO_ENVIRONMENT_PYTHON)
     current_trace_logger = ManagementLaunchLogger('kimodo-rocm-setup')
     try:
@@ -50,13 +50,13 @@ def prepare_kimodo_runtime_environment():
                 current_archive_file.extractall(current_source_copy, filter='data')
             current_setup_commands = [
                 [current_uv_executable, 'venv', '--python', str(current_python_path), str(current_environment_path)],
-                [current_uv_executable, 'pip', 'install', '--python', current_runtime_python, '--index-url', FUN_PYTORCH_INDEX,
+                [current_uv_executable, 'pip', 'install', '--python', current_runtime_python, '--index-url', PYTORCH_INDEX,
                  'torch[device-gfx1151]==' + current_package_versions['torch'], 'torchvision[device-gfx1151]==' + current_package_versions['torchvision'],
                  'torchaudio==' + current_package_versions['torchaudio']],
                 [current_uv_executable, 'pip', 'install', '--python', current_runtime_python, *current_constraints_values,
-                 '--index-url', FUN_MIGRAPHX_INDEX, 'migraphx==' + current_package_versions['migraphx'], 'migraphx-libs==' + current_package_versions['migraphx-libs']],
+                 '--index-url', MIGRAPHX_INDEX, 'migraphx==' + current_package_versions['migraphx'], 'migraphx-libs==' + current_package_versions['migraphx-libs']],
                 [current_uv_executable, 'pip', 'install', '--python', current_runtime_python, *current_constraints_values,
-                 '--extra-index-url', FUN_ONNX_INDEX, 'onnxruntime-ep-migraphx==' + current_package_versions['onnxruntime-ep-migraphx'], 'onnx'],
+                 '--extra-index-url', ONNX_INDEX, 'onnxruntime-ep-migraphx==' + current_package_versions['onnxruntime-ep-migraphx'], 'onnx'],
                 [current_uv_executable, 'pip', 'install', '--python', current_runtime_python, *current_constraints_values,
                  '-r', str(WORKFLOW_ROOT_DIRECTORY / 'generators/kimodo/requirements.txt')],
             ]
@@ -76,7 +76,7 @@ def prepare_kimodo_runtime_environment():
                 current_library_link.symlink_to('libonnxruntime.so.1.29.0')
             current_library_path = os.pathsep.join(filter(None, (str(current_onnx_directory), str(current_site_directory / 'migraphx_libs'), os.environ.get('LD_LIBRARY_PATH', ''))))
             run_logged_management_command(['env', 'LD_LIBRARY_PATH=' + current_library_path, current_runtime_python, '-c',
-                'import motion_correction._motion_correction; import kimodo; from generators.wan_fun.vendor.videox_fun.dwpose_utils.wholebody import Wholebody\n' + build_fun_gpu_validation()], current_trace_logger)
+                'import motion_correction._motion_correction; import kimodo; from generators.dwpose.vendor.videox_fun.dwpose_utils.wholebody import Wholebody\n' + build_rocm_gpu_validation()], current_trace_logger)
         current_trace_logger.emit_launch_trace('complete', 'Kimodo ROCm 환경 준비 완료. 모델은 별도로 준비하세요.')
     except BaseException as current_setup_error:
         current_trace_logger.emit_launch_trace('failure', f'{type(current_setup_error).__name__}: {current_setup_error}')

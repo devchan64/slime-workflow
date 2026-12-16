@@ -1,5 +1,6 @@
 """에셋 저장소의 맵 YAML을 요청마다 검증해 검수 화면 데이터로 해석한다."""
 from workflow.common.asset_registrations import RegistrationEdit
+from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from pathlib import Path
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -113,7 +114,7 @@ def open_registered_map_source_snapshot():
     from workflow.domains.map_assets.source_consistency import inspect_hermes_map_sources
     current_assets_root,_=load_registered_tiles()
     current_registry_path=RegistrationEdit.open(current_assets_root)
-    current_backend_lock=current_assets_root.parent/'slime-server-private/map-data.lock.yaml'
+    current_backend_lock=resolve_map_consumer_lock(current_assets_root)
     if inspect_hermes_map_sources(current_assets_root,current_backend_lock).get('status')!='matched':
         raise ValueError('맵 원본·등록부·백엔드 잠금의 일치를 확인할 수 없습니다.')
     current_metadata_bytes=(current_registry_path.read_bytes(),current_backend_lock.read_bytes())
@@ -137,7 +138,7 @@ def validate_review_bundle_map_sources(current_database_bundle):
     """DB 검수 문서를 등록 원본과 비교해 다른 맵을 같은 화면에 표시하지 않는다."""
     from workflow.domains.map_assets.source_consistency import inspect_hermes_map_sources
     current_asset_root,current_asset_records=load_registered_tiles()
-    current_backend_lock=current_asset_root.parent/'slime-server-private/map-data.lock.yaml'
+    current_backend_lock=resolve_map_consumer_lock(current_asset_root)
     current_document_records=current_database_bundle.get('documents') if isinstance(current_database_bundle,dict) else None
     if not isinstance(current_document_records,dict) or not current_document_records:
         raise ValueError('맵 검수 DB 문서가 없습니다.')

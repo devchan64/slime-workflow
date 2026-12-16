@@ -57,7 +57,7 @@ def prepare_image_runtime_environment(image_python_path, launcher_trace_logger):
     run_logged_management_command([str(image_python_path), '-m', 'pip', 'install', '--disable-pip-version-check',
         '-c', str(IMAGE_CONSTRAINTS_PATH), '-r', str(IMAGE_REQUIREMENTS_PATH)], launcher_trace_logger)
     run_logged_management_command([str(image_python_path), '-c',
-        "import sys, torch, accelerate, transformers, safetensors, einops, imageio, imageio_ffmpeg, ftfy, librosa, func_timeout, cv2, av; from diffusers import QwenImage21Pipeline, ModularPipeline; "
+        "import sys, torch, accelerate, transformers, safetensors, einops, imageio, imageio_ffmpeg, ftfy, librosa, func_timeout, cv2, av; from diffusers import ModularPipeline; "
         "from diffusers.modular_pipelines.components_manager import ComponentsManager; "
         "sys.exit('ROCm PyTorch가 아닙니다') if not torch.version.hip else None; print('이미지 실행 의존성 확인 완료')"], launcher_trace_logger)
     run_logged_management_command([str(image_python_path), '-m', 'pip', 'check'], launcher_trace_logger)
@@ -108,7 +108,7 @@ def prepare_management_environments(launcher_trace_logger, selected_setup_scope=
     current_shared_path = resolve_management_environment('VIRTUAL_ENVIRONMENT_PATH', '.venv')
     current_ui_path = resolve_management_ui_environment()
     current_shared_image_path = IMAGE_ENVIRONMENT_PATH.resolve()
-    current_modifies_shared_path = (selected_setup_scope in ('legacy', 'image', 'wan-fun-runtime', 'sfx-runtime', 'kimodo-runtime', 'heartmula-runtime', 'writer-runtime') or
+    current_modifies_shared_path = (selected_setup_scope in ('legacy', 'image', 'shared-rocm', 'sfx-runtime', 'kimodo-runtime', 'heartmula-runtime', 'writer-runtime') or
         selected_setup_scope == 'management' and (current_shared_path.resolve() == current_shared_image_path or current_ui_path.resolve() == current_shared_image_path))
     if current_modifies_shared_path:
         with hold_shared_environment_reservation():
@@ -117,7 +117,7 @@ def prepare_management_environments(launcher_trace_logger, selected_setup_scope=
 
 
 def prepare_selected_management_environment(launcher_trace_logger, selected_setup_scope):
-    if selected_setup_scope not in ("legacy", "management", "image", "renderer", "hermes-official", "hermes-agent", "hermes-runtime", "hermes-independent", "hermes-mcp", "wan-fun-runtime", "sfx-runtime", "kimodo-runtime", "heartmula-runtime", "writer-runtime"):
+    if selected_setup_scope not in ("legacy", "management", "image", "renderer", "hermes-official", "hermes-agent", "hermes-runtime", "hermes-independent", "hermes-mcp", "shared-rocm", "sfx-runtime", "kimodo-runtime", "heartmula-runtime", "writer-runtime"):
         raise ValueError(f"지원하지 않는 준비 범위: {selected_setup_scope}")
     if selected_setup_scope == 'hermes-official':
         from workflow.domains.hermes_agent.official_install import prepare_official_install
@@ -140,9 +140,9 @@ def prepare_selected_management_environment(launcher_trace_logger, selected_setu
     if selected_setup_scope == "sfx-runtime":
         from generators.sound_effects.setup_runtime import install_effects_runtime
         return install_effects_runtime()
-    if selected_setup_scope == "wan-fun-runtime":
-        from generators.wan_fun.setup_rocm import setup_fun_rocm_environment
-        return setup_fun_rocm_environment(prepare_model_assets=False)
+    if selected_setup_scope == "shared-rocm":
+        from generators.common.setup_rocm import setup_shared_rocm_environment
+        return setup_shared_rocm_environment(prepare_model_assets=False)
     if selected_setup_scope == "hermes-runtime":
         return prepare_hermes_runtime_environment(launcher_trace_logger)
     if selected_setup_scope == "hermes-independent":

@@ -26,7 +26,7 @@ class MiniMaxFormCommandsTests(unittest.TestCase):
             args=dict(sessions=sessions,read_job=lambda _:detail,dispatch=Mock(),forms=forms,receipts=receipts,resolve_job_path=lambda _:Path(directory))
             payload={'session_id':session,'proposal_job_id':job,'service':'minimax-h3-image'}
             with patch('workflow.domains.hermes_agent.minimax_form_commands.resolve_proposal',return_value=(proposal,None)), \
-                 patch('workflow.domains.hermes_agent.flux_chat_submission.snapshot_reference_images',return_value=['image-data']):
+                 patch('workflow.domains.hermes_agent.proposal_references.snapshot_reference_images',return_value=['image-data']):
                 restored=execute_minimax_form_command('hermes-minimax-form-prepare',payload,**args)
                 self.assertEqual((restored['revision'],restored['request']['images']),(2,['image-data']))
                 self.assertEqual(execute_minimax_form_command('hermes-minimax-form-prepare',payload,**args)['revision'],2)
@@ -145,7 +145,7 @@ class MiniMaxFormCommandsTests(unittest.TestCase):
             self.assertEqual((updated['request']['prompt'],updated['revision']), ('성당',2))
             with self.assertRaises(ValueError): update(1, {'prompt':'오래된 변경'})
             with self.assertRaises(ValueError): update(2, {'images':[]})
-            with self.assertRaises(ValueError): update(2, {'width':512})
+            with self.assertRaises(ValueError): update(2, {'width':513})
             self.assertEqual(forms.read(session,form)['revision'], 2)
 
     def test_prepare_is_idempotent_and_refuses_existing_legacy_receipt(self):

@@ -1,4 +1,4 @@
-"""생성 프레임의 비파괴 정렬 프로젝트를 버전별로 보관한다."""
+"""등록 에셋의 비파괴 정렬 프로젝트를 버전별로 보관한다."""
 import hashlib
 import json
 import math
@@ -20,18 +20,7 @@ def load_sprite_editor_source(source_identifier_value):
         for current_asset_record in json.loads(catalog_source_path.read_text())['assets']:
             if current_asset_record['id']==source_identifier_value:return current_asset_record
         raise ValueError('등록되지 않은 프론트 에셋입니다.')
-    from .character_animation_jobs import read_generation_status
-    generation_status_record=read_generation_status(source_identifier_value)
-    if generation_status_record['status']!='completed':raise ValueError('완료된 생성 결과만 편집할 수 있습니다.')
-    from PIL import Image
-    frame_output_records=[]
-    for direction_name_value,source_frame_paths in generation_status_record['result']['frames'].items():
-        for frame_index_value,source_frame_path in enumerate(source_frame_paths):
-            image_source_path=(Path(generation_status_record['path'])/source_frame_path).resolve()
-            if not image_source_path.is_relative_to(Path(generation_status_record['path']).resolve()):raise ValueError('프레임 경로 오류')
-            with Image.open(image_source_path) as source_image_value: image_width_value,image_height_value=source_image_value.size
-            frame_output_records.append({'direction':direction_name_value,'frameId':f'{direction_name_value}.{frame_index_value}','rect':{'x':0,'y':0,'width':image_width_value,'height':image_height_value},'anchor':{'x':image_width_value/2,'y':image_height_value*.9},'url':'/character-animation/files/'+source_identifier_value+'/'+source_frame_path})
-    return {'id':source_identifier_value,'label':source_identifier_value,'fps':generation_status_record['result']['fps'],'frames':frame_output_records}
+    raise ValueError('등록된 에셋 ID가 필요합니다.')
 
 def execute_sprite_editor_command(operation_command_name, command_payload_value):
     with SPRITE_HISTORY_COMMAND_LOCK:

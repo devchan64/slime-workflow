@@ -62,7 +62,7 @@ assert.ok(!render({...table,rows:[['마을']],emptyMessage:'등록된 연결이 
                 response.end_headers = lambda: None
                 scope['do_GET'](response)
                 return response
-            with patch('workflow.domains.character_review.capture.handle_capture_asset_request', return_value=False), \
+            with patch('workflow.domains.map_review.renderer.handle_capture_asset_request', return_value=False), \
                  patch.object(map_asset_http, 'load_registered_tiles', return_value=(Path(directory), {})), \
                  patch.object(map_asset_http, 'resolve_registered_asset', side_effect=resolve):
                 original = request('/management/map-assets/thumbnails/map.png?v=abc')

@@ -45,7 +45,6 @@ def build_context_messages(session, read_job):
             context.append({'role':'assistant', 'content':record['text']})
             continue
         if record.get('form_id'):
-            context.append({'role': 'user', 'content': 'Wan Fun Control 생성 폼을 저장했습니다.'})
             continue
         job_id = record.get('job_id')
         if not job_id:

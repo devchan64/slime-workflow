@@ -39,7 +39,7 @@ function LayeredHistoryInputPreview({request}){
   return <div className="history-input-review"><h4>저장된 입력</h4><HistoryInputFields fieldRows={summary}/>
     <section aria-label="프롬프트"><h5>프롬프트</h5>{savedPrompt ? <details open>
       <summary><PromptWordCount text={savedPrompt} label="사용자 원문"/></summary>
-      <div className="history-input-prompt-body"><p className="fun-review-prompt">{savedPrompt}</p><CopyTextButton value={savedPrompt} label="프롬프트 원문 복사"/></div>
+      <div className="history-input-prompt-body"><p className="generator-review-prompt">{savedPrompt}</p><CopyTextButton value={savedPrompt} label="프롬프트 원문 복사"/></div>
     </details> : <p>프롬프트 기록 없음</p>}</section>
     <section aria-label="입력 미디어"><h5>입력 미디어</h5><div className="history-input-media"><figure><figcaption>{imageLabel}</figcaption>
       {imageBase64 ? <VerifiedHistoryImage imageBase64={imageBase64} imageLabel={imageLabel}/> : <p>{Object.hasOwn(layeredReferenceMessages,request.reference_status) ? layeredReferenceMessages[request.reference_status] : '저장된 PNG를 확인할 수 없습니다.'}</p>}
@@ -48,7 +48,13 @@ function LayeredHistoryInputPreview({request}){
   </div>;
 }
 
-function MediaThumbnail({item}){const [failed,setFailed]=useState(!item.src),[fallback,setFallback]=useState(false);const thumbnail=/^\/management\/assistant\/(?:animate-input\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}\/motion|vace-input\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}\/(?:pose_video|edit_video|edit_mask))$/.test(item.src) ? item.src+'-thumbnail' : /^\/management\/assistant\/fun-pose\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(item.src) ? item.src.replace('/fun-pose/','/fun-pose-thumbnail/') : '';return <figure>{failed ? <span role="status">미리보기를 불러올 수 없습니다.</span> : item.type==='image' || fallback ? <img src={fallback ? thumbnail : item.src} alt={item.label} onError={()=>setFailed(true)}/> : <video src={item.src} controls preload="metadata" muted playsInline aria-label={item.label} onError={()=>thumbnail ? setFallback(true) : setFailed(true)}/>}<figcaption>{item.label}</figcaption></figure>;}
+function MediaThumbnail({item}) {
+  const [failed,setFailed]=useState(!item.src);
+  return <figure>{failed ? <span role="status">미리보기를 불러올 수 없습니다.</span>
+    : item.type==='image' ? <img src={item.src} alt={item.label} onError={()=>setFailed(true)}/>
+    : <video src={item.src} controls preload="metadata" muted playsInline aria-label={item.label} onError={()=>setFailed(true)}/>}
+    <figcaption>{item.label}</figcaption></figure>;
+}
 
 import {historyInputAdditionalSettings,historyInputDetails,historyInputSummary,isTranslationCheckTerms,historyImageSource,historyVideoSource} from './historyInputSummary.mjs';
 
@@ -60,7 +66,7 @@ export default function HistoryInputPreview({request,service,jobId}){
   const additional=historyInputAdditionalSettings(request,service);
   const media=[];
   if(Array.isArray(request.images))request.images.forEach((value,index)=>{if(typeof value==='string' && value)media.push({label:`참조 이미지 ${index+1}`,src:historyImageSource(value),type:'image'});});
-  for(const [key,label] of [['edit_video','원본 영상'],['driving_video','동작 영상'],['pose_video','포즈 영상'],['edit_mask','마스크 영상']]){
+  for(const [key,label] of [['edit_video','원본 영상']]){
     const value=request[key];
     if(typeof value!=='string' || !value)continue;
     const ref2vaPreview=service==='minimax-h3-ref2va' && key==='edit_video' && /^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(jobId || '') ? `/management/assistant/minimax-h3-ref2va-input/${jobId}/preview` : '';

@@ -31,27 +31,6 @@ class QueuePriorityContractTests(unittest.TestCase):
                 ticket['source_service']=None
                 with self.assertRaises(ValueError):preview_hermes_queue_priority(service,job_id)
 
-    def test_wan_fun_prepare_priority_preview_requires_verified_owner(self):
-        from workflow.domains.hermes_agent.priority_observer import preview_hermes_queue_priority
-        with tempfile.TemporaryDirectory() as current_temporary_directory:
-            current_workflow_root=Path(current_temporary_directory)
-            current_queue_root=current_workflow_root/'.tmp'/'gpu-queue'
-            current_queue_root.mkdir(parents=True)
-            current_job_directory=current_workflow_root/'.tmp'/'test'/'wan22-fun-control'/'2026-11-20_20-02-00-abcdef12'
-            current_job_directory.mkdir(parents=True)
-            (current_job_directory/'status.json').write_text(json.dumps({'status':'queued'}))
-            (current_job_directory/'gpu-command.json').write_text(json.dumps({'service':'wan-fun-prepare'}))
-            (current_queue_root/'ticket.json').write_text(json.dumps({'pid':os.getpid(),'path':str(current_job_directory)}))
-            with patch.object(gpu_job_queue,'WORKFLOW_ROOT_DIRECTORY',current_workflow_root),patch.object(gpu_job_queue,'GPU_QUEUE_DIRECTORY',current_queue_root):
-                current_queue_jobs=gpu_job_queue.list_waiting_gpu_jobs(include_source_identity=True)['jobs']
-                self.assertEqual(current_queue_jobs[0]['source_service'],'wan22-fun-control')
-                current_snapshot_record={'queue':{'status':'available','jobs':current_queue_jobs}}
-                with patch('workflow.domains.hermes_agent.management_observer.read_hermes_management_snapshot',return_value=current_snapshot_record):
-                    self.assertEqual(preview_hermes_queue_priority('wan22-fun-control',current_job_directory.name)['job_id'],current_job_directory.name)
-                    current_queue_jobs[0].pop('source_service')
-                    with self.assertRaises(ValueError):preview_hermes_queue_priority('wan22-fun-control',current_job_directory.name)
-                self.assertFalse((current_queue_root/'priority-order').exists())
-        with self.assertRaises(ValueError):resolve_management_command('wan22-fun-control','prioritize',{'id':'2026-11-20_20-02-00-prepare'})
 
     def test_bounded_observation_matches_queue_and_fails_closed(self):
         with tempfile.TemporaryDirectory() as current_temp_name:
@@ -417,7 +396,7 @@ class QueuePriorityContractTests(unittest.TestCase):
             (current_job_directory/'gpu-command.json').write_text(json.dumps({'service':'image'}))
             (current_queue_directory/'one.json').write_text(json.dumps({'pid':os.getpid(),'path':str(current_job_directory)}))
             with patch.object(gpu_job_queue,'WORKFLOW_ROOT_DIRECTORY',current_root),patch.object(gpu_job_queue,'GPU_QUEUE_DIRECTORY',current_queue_directory):
-                with self.assertRaises(ValueError):gpu_job_queue.prioritize_waiting_generation('job-1','wan22-vace')
+                with self.assertRaises(ValueError):gpu_job_queue.prioritize_waiting_generation('job-1','minimax-h3-i2v')
                 self.assertFalse((current_queue_directory/'priority-order').exists())
                 self.assertEqual(gpu_job_queue.prioritize_waiting_generation('job-1','kimodo')['queue_position'],1)
                 current_before=(current_queue_directory/'priority-order').read_text()
@@ -474,7 +453,7 @@ class QueuePriorityContractTests(unittest.TestCase):
             self.assertEqual(current_result['queue_position'],1)
             current_ticket.pop('source_service')
             with self.assertRaises(ValueError):preview_hermes_queue_priority('kimodo',current_job_identifier)
-            current_ticket['source_service']='wan22-vace'
+            current_ticket['source_service']='minimax-h3-i2v'
             with self.assertRaises(ValueError):preview_hermes_queue_priority('kimodo',current_job_identifier)
             current_ticket['source_service']='kimodo'
             current_snapshot['queue']['jobs'].append(current_ticket.copy())
@@ -490,7 +469,7 @@ class QueuePriorityContractTests(unittest.TestCase):
         current_records = {item['service']:item for item in list_management_service_registration()['services']}
         self.assertNotIn('music-magenta', current_records)
         with tempfile.TemporaryDirectory() as current_temp, patch.object(priority_operations,'PRIORITY_RECEIPT_ROOT',Path(current_temp)), patch('workflow.domains.hermes_agent.management_observer.read_hermes_management_snapshot') as current_snapshot, patch.object(gpu_job_queue,'prioritize_waiting_generation') as current_priority:
-            for current_service in ('character-animation','music-minimax','music-magenta'):
+            for current_service in ('music-magenta',):
                 with self.subTest(service=current_service):
                     if current_service in current_records:
                         current_record = current_records[current_service]

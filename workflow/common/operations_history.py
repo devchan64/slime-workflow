@@ -7,13 +7,11 @@ import hashlib
 
 def read_operations_verified_source(current_service_name,current_source_value):
     """GPU 관측 응답에서 허용된 공유 대기열의 원 서비스만 표시한다."""
-    from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
-    current_image_sources={'kimodo','dwpose','wan22-vace','wan22-animate2','qwen-21','qwen-21-circular','mannequin-generator','prop-generator','vegetation-generator','expression','seamless-tile','floor-tile','billboard-generator','building-generator'}
+    current_image_sources={'kimodo','dwpose','qwen-image-layered'}
     if current_service_name=='image' and isinstance(current_source_value,str) and current_source_value in current_image_sources:return current_source_value
-    if current_service_name=='flux-image' and isinstance(current_source_value,str) and current_source_value in FLUX_IMAGE_PROFILE_RECORDS:return current_source_value
     from workflow.common.gpu_job_queue import is_dedicated_gpu_source_verifiable
     if is_dedicated_gpu_source_verifiable(current_service_name):
-        current_expected_source='wan22-fun-control' if current_service_name in ('wan-fun','wan-fun-prepare') else current_service_name
+        current_expected_source=current_service_name
         if current_source_value==current_expected_source:return current_expected_source
     return None
 
@@ -153,8 +151,8 @@ def format_operations_capture_request_id(current_job_record):
         return '—'
     current_request_identifier=current_job_record.get('request_id')
     current_capture_service=current_job_record.get('capture_service')
-    if current_job_record.get('source_service') == 'review-capture' and current_capture_service in ('map-review','character-review') and isinstance(current_request_identifier,str) and re.fullmatch(r'[A-Za-z0-9_-]{8,80}',current_request_identifier):
-        current_capture_label='맵' if current_capture_service=='map-review' else '캐릭터'
+    if current_job_record.get('source_service') == 'review-capture' and current_capture_service == 'map-review' and isinstance(current_request_identifier,str) and re.fullmatch(r'[A-Za-z0-9_-]{8,80}',current_request_identifier):
+        current_capture_label='맵'
         return current_capture_label+' · '+current_request_identifier
     return '미확인'
 
@@ -235,7 +233,7 @@ def reservation_inspection_target(current_reservation_rows,current_index):
         return None,'예약 기록을 확인할 수 없습니다.'
     current_state,current_pool,current_job,_,_,current_source=current_row
     from workflow.common.gpu_job_queue import is_dedicated_gpu_source_verifiable
-    current_owner=read_operations_verified_source(current_pool,current_source) if current_pool in ('image','flux-image') or is_dedicated_gpu_source_verifiable(current_pool) else current_pool
+    current_owner=read_operations_verified_source(current_pool,current_source) if current_pool == 'image' or is_dedicated_gpu_source_verifiable(current_pool) else current_pool
     from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERVICES,SOURCE_HISTORY_AUDIO_SERVICES
     if current_state not in ('예약 기록','정리 확인 필요') or current_owner not in (*SOURCE_HISTORY_GENERATOR_SERVICES,*SOURCE_HISTORY_AUDIO_SERVICES) or current_owner=='writer-agent' or not re.fullmatch(r'[A-Za-z0-9_-]{1,80}',current_job):
         return None,'확인 가능한 생성기 예약을 선택하세요. 작가 예약은 운영 대화의 작가 예약 검토를 이용하세요.'
@@ -355,7 +353,7 @@ def read_operations_capture_status(current_row_value, command):
     if current_row_value[1]!='review-capture' or current_row_value[3]!='review-capture':
         return '캡처 대기 기록을 선택하면 접수 상태를 확인합니다.'
     current_capture_label,current_separator_value,current_request_identifier=current_row_value[4].partition(' · ')
-    current_service_name={'맵':'map-review','캐릭터':'character-review'}.get(current_capture_label)
+    current_service_name={'맵':'map-review'}.get(current_capture_label)
     if not current_separator_value or current_service_name is None or not re.fullmatch(r'[A-Za-z0-9_-]{8,80}',current_request_identifier):
         return '캡처 접수 신원을 확인할 수 없습니다.'
     try:

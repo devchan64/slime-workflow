@@ -47,7 +47,7 @@ class VideoHandoffTests(unittest.TestCase):
     def test_video_receipt_is_bound_to_service_and_terminal_reservation(self):
         with TemporaryDirectory() as root:
             store=GpuHandoffStore(Path(root)/'handoffs'); receipts=HermesDelegationStore(Path(root)/'receipts')
-            store.approve('request_123', SESSION, 'wan22-fun-control', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+            store.approve('request_123', SESSION, 'minimax-h3-i2v', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
             submitted=[]
             def gateway(command, payload):
                 if command=='hermes-delegate-video':
@@ -63,7 +63,7 @@ class VideoHandoffTests(unittest.TestCase):
                 self.assertEqual(row['job_id'],JOB)
                 self.assertEqual(advance_gpu_handoff(store,'request_123',adapter)['state'],'reload_queued')
                 self.assertEqual(submitted,[PAYLOAD])
-                self.assertEqual(adapter.lookup_target({**row,'service':'wan22-vace'})['state'],'unknown')
+                self.assertEqual(adapter.lookup_target({**row,'service':'minimax-h3-ref2va'})['state'],'unknown')
 
     def test_video_review_uses_existing_validator_and_binds_service(self):
         from workflow.domains.hermes_agent.gpu_handoff_operations import preview_handoff, approve_handoff
@@ -73,11 +73,11 @@ class VideoHandoffTests(unittest.TestCase):
         reservations=lambda:{'status':'available','truncated':False,'records':[{'state':'recorded','service':'hermes-agent'}]}
         options={'session_store':Sessions(),'resident_inspector':ready,'reservation_snapshot':reservations}
         with TemporaryDirectory() as root,patch('workflow.domains.hermes_agent.video_operations.validate_hermes_video_request') as validate:
-            review=preview_handoff(SESSION,'resident_123','wan22-fun-control',PAYLOAD,**options)
-            validate.assert_called_once_with('wan22-fun-control',PAYLOAD)
+            review=preview_handoff(SESSION,'resident_123','minimax-h3-i2v',PAYLOAD,**options)
+            validate.assert_called_once_with('minimax-h3-i2v',PAYLOAD)
             with self.assertRaises(ValueError):
-                approve_handoff('request_123',SESSION,'resident_123','wan22-vace',PAYLOAD,review['review_hash'],confirmed=True,store=GpuHandoffStore(root),**options)
-            self.assertEqual(approve_handoff('request_123',SESSION,'resident_123','wan22-fun-control',PAYLOAD,review['review_hash'],confirmed=True,store=GpuHandoffStore(root),resident_conflict_check=lambda _:None,**options)['state'],'approved')
+                approve_handoff('request_123',SESSION,'resident_123','minimax-h3-ref2va',PAYLOAD,review['review_hash'],confirmed=True,store=GpuHandoffStore(root),**options)
+            self.assertEqual(approve_handoff('request_123',SESSION,'resident_123','minimax-h3-i2v',PAYLOAD,review['review_hash'],confirmed=True,store=GpuHandoffStore(root),resident_conflict_check=lambda _:None,**options)['state'],'approved')
 
 
 if __name__ == '__main__': unittest.main()

@@ -23,8 +23,7 @@ MUSIC_REGRESSION_MODULES = (
     'workflow.tests.test_gpu_queue_priority',
     'workflow.tests.test_management_gateway',
     'workflow.tests.test_management_runtime',
-    'workflow.tests.test_qwen_commands',
-)
+    )
 
 
 class MusicRegressionResult(unittest.TextTestResult):

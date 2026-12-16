@@ -13,7 +13,7 @@ PRIORITY_PATH = ROOT / 'workflow/config/generator-priorities.json'
 INTERVAL_SECONDS = 300
 MAX_AGE_SECONDS = 600
 _ALLOWED = {'image': {'minimax-h3-image'},
-            'video_first_frame': {'minimax-h3-i2v', 'wan22-i2v', 'wan22-vace'}}
+            'video_first_frame': {'minimax-h3-i2v'}}
 
 
 def read_priorities(path=PRIORITY_PATH):

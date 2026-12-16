@@ -1,4 +1,5 @@
 """콘텐츠 DB 원장 동기화와 영수증을 관리한다."""
+from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 import fcntl
 import hashlib
 import json
@@ -66,7 +67,7 @@ def execute_content_snapshot_cycle(current_snapshot_root, *, expected_map_genera
         if not current_export_record['needed']:
             if current_receipt_path.exists() and yaml.safe_load(current_receipt_path.read_text())['generation']==current_export_record['generation']:
                 from workflow.domains.map_assets.source_consistency import inspect_hermes_map_sources
-                current_map_status=inspect_hermes_map_sources(current_asset_root,current_asset_root.parent/'slime-server-private/map-data.lock.yaml')
+                current_map_status=inspect_hermes_map_sources(current_asset_root,resolve_map_consumer_lock(current_asset_root))
                 if current_map_status.get('status')!='matched':
                     raise ValueError('맵 원본·등록부·백엔드 잠금 일치를 확인할 수 없습니다.')
                 return {**current_export_record,'ledgerSynced':True}

@@ -84,9 +84,6 @@ class HermesServiceTests(unittest.TestCase):
         second_job = self.hermes_service_manager.hermes_storage_root / second['job_id']
         self.assertEqual(json.loads((second_job / 'request.json').read_text())['model_profile'], 'qwen3.8-27b')
 
-    def test_flux_source_command_is_retired(self):
-        with self.assertRaisesRegex(ValueError, '폐기'):
-            self.hermes_service_manager.execute_hermes_command('hermes-flux-source-status', {})
 
     def test_kimodo_resume_preflight_blocks_preparation_without_receipt(self):
         from workflow.domains.hermes_agent import kimodo_resume_operations
@@ -160,21 +157,6 @@ class HermesServiceTests(unittest.TestCase):
         current_result_value=submit_resume_receipt_once(current_receipt_root,'request_later','kimodo',current_other_identifier,'c'*64,validate_kimodo_resume_target,accept_resume_response)
         self.assertEqual(current_result_value['state'],'accepted')
 
-    def test_archived_flux_commands_reject_work_and_receipts(self):
-        from workflow.common import management_gateway as gateway
-        execute = self.hermes_service_manager.execute_hermes_command
-        retired = {'hermes-flux-resume-receipt', 'hermes-flux-delegation-history', 'hermes-delegate-flux-profile', 'hermes-delegate-flux-image',
-                   'hermes-flux-resume-preview', 'hermes-flux-resume-submit', 'hermes-flux-resume-proposal'}
-        self.assertTrue(retired.isdisjoint(gateway.MANAGEMENT_SERVICE_COMMANDS['hermes-agent']))
-        self.assertTrue(retired.isdisjoint(row['command'] for row in execute('hermes-capabilities', {})['records']))
-        for row in execute('hermes-service-registration', {})['services']:
-            self.assertTrue(retired.isdisjoint(row['hermes_links']))
-        for name in retired:
-            with self.subTest(command=name):
-                with self.assertRaisesRegex(ValueError, '폐기'):
-                    gateway.resolve_management_command('hermes-agent', name, {})
-                with self.assertRaisesRegex(ValueError, '폐기'):
-                    execute(name, {})
     def test_isolated_cleanup_preview_returns_only_summary(self):
         import json
         import socket
@@ -199,7 +181,7 @@ class HermesServiceTests(unittest.TestCase):
         from workflow.domains.hermes_agent import video_resume_operations,management_bridge
         current_job_identifier='2026-11-20_00-00-00-12345678'
         for current_extra_value in (False,True):
-            current_request_value={'service':'wan22-vace','job_id':current_job_identifier}
+            current_request_value={'service':'minimax-h3-i2v','job_id':current_job_identifier}
             if current_extra_value:current_request_value['execute']=True
             current_client_socket,current_server_socket=socket.socketpair()
             with current_client_socket,patch.object(video_resume_operations,'preview_hermes_video_resume',return_value={'job_id':current_job_identifier}) as current_preview_mock:
@@ -214,7 +196,7 @@ class HermesServiceTests(unittest.TestCase):
                     current_preview_mock.assert_not_called()
                 else:
                     self.assertEqual(current_response_value['job_id'],current_job_identifier)
-                    current_preview_mock.assert_called_once_with('wan22-vace',current_job_identifier)
+                    current_preview_mock.assert_called_once_with('minimax-h3-i2v',current_job_identifier)
 
     def test_kimodo_resume_preview_validates_response_and_never_submits(self):
         from workflow.domains.hermes_agent import kimodo_resume_operations
@@ -231,11 +213,11 @@ class HermesServiceTests(unittest.TestCase):
 
     def test_model_preparation_proposal_requires_complete_untruncated_job(self):
         current_job_identifier='2026-11-20_00-00-00-12345678'
-        current_answer_text='HERMES_MODEL_PREPARATION_PROPOSAL\n{"service":"flux-image"}\nEND_HERMES_MODEL_PREPARATION_PROPOSAL'
+        current_answer_text='HERMES_MODEL_PREPARATION_PROPOSAL\n{"service":"kimodo"}\nEND_HERMES_MODEL_PREPARATION_PROPOSAL'
         current_job_record={'status':{'status':'completed'},'final_response_truncated':False,'final_response':current_answer_text}
         with patch.object(self.hermes_service_manager,'resolve_hermes_job_path',return_value=Path('/unused')), patch.object(self.hermes_service_manager,'read_hermes_job_record',return_value=current_job_record):
             current_result_value=self.hermes_service_manager.execute_hermes_command('hermes-model-preparation-proposal',{'id':current_job_identifier})
-            self.assertEqual(current_result_value,{'job_id':current_job_identifier,'proposal':{'service':'flux-image'}})
+            self.assertEqual(current_result_value,{'job_id':current_job_identifier,'proposal':{'service':'kimodo'}})
             for current_bad_record in ({**current_job_record,'status':{'status':'running'}},{**current_job_record,'final_response_truncated':True},{key:value for key,value in current_job_record.items() if key!='final_response_truncated'}):
                 with self.subTest(current_bad_record=current_bad_record),patch.object(self.hermes_service_manager,'read_hermes_job_record',return_value=current_bad_record),self.assertRaises(ValueError):
                     self.hermes_service_manager.execute_hermes_command('hermes-model-preparation-proposal',{'id':current_job_identifier})
@@ -288,14 +270,6 @@ class HermesServiceTests(unittest.TestCase):
         self.assertIn('전체 문서',current_limit_records['sprite-history'])
         self.assertIn('등록 에셋',current_limit_records['sprite-load'])
 
-    def test_archived_generator_history_does_not_imply_generate_support(self):
-        from workflow.domains.hermes_agent.capabilities import list_management_service_registration
-        from workflow.common.management_gateway import resolve_management_command
-        self.assertNotIn('building-generator', {item['service'] for item in list_management_service_registration()['services']})
-        with self.assertRaisesRegex(ValueError, '폐기'):
-            resolve_management_command('building-generator', 'generate', {})
-        with self.assertRaisesRegex(ValueError, '폐기'):
-            resolve_management_command('building-generator', 'history-observe', {})
 
     def test_content_database_catalog_distinguishes_ledger_sync_from_retired_restore(self):
         from workflow.domains.hermes_agent.capabilities import list_management_service_registration
@@ -545,7 +519,7 @@ class HermesServiceTests(unittest.TestCase):
         for current_command_name in ('generate','resume','record-alpha-vnccs'):
             with self.assertRaises(ValueError) as current_error_value:
                 execute_animation_command(current_command_name,{})
-            self.assertIn('폐기',str(current_error_value.exception))
+            self.assertIn('지원하지 않는',str(current_error_value.exception))
         self.assertNotIn('momask',{item['service'] for item in current_catalog_record['services']})
         self.assertNotIn('qwen-21',{item['service'] for item in current_catalog_record['services']})
         self.assertNotIn('qwen-21-circular',{item['service'] for item in current_catalog_record['services']})
@@ -1167,14 +1141,6 @@ class HermesServiceTests(unittest.TestCase):
             current_log_note=next(current_record['note'] for current_record in current_service_records[current_service_name]['conditional_limitations'] if current_record['command']=='logs')
             self.assertIn('로그 파일 전체',current_log_note)
 
-    def test_archived_image_services_reject_history_and_generation(self):
-        from workflow.common.management_gateway import inspect_management_policy_rejection
-        self.assertIsNotNone(inspect_management_policy_rejection('building-generator', 'generate'))
-        self.assertIsNotNone(inspect_management_policy_rejection('building-generator', 'history'))
-
-    def test_retired_resume_limitation_mentions_gateway_block(self):
-        from workflow.common.management_gateway import inspect_management_policy_rejection
-        self.assertIsNotNone(inspect_management_policy_rejection('building-generator', 'resume'))
 
     def test_legacy_cancellation_is_described_as_request_not_gpu_termination(self):
         current_service_catalog=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
@@ -1272,46 +1238,6 @@ class HermesServiceTests(unittest.TestCase):
             current_result_value=read_hermes_gpu_reservation_snapshot(current_directory_name)
             self.assertEqual(current_result_value['records'][0]['state'],'cleanup_unverified')
 
-    def test_wan_fun_prepare_reservation_rejects_other_source_and_duplicate(self):
-        from workflow.common import gpu_job_queue
-        from workflow.domains.hermes_agent.reservation_observer import find_generator_reservation_record
-        with tempfile.TemporaryDirectory() as current_temporary_directory:
-            current_workflow_root=Path(current_temporary_directory)
-            current_job_identifier='2026-11-20_20-02-00-prepare'
-            current_job_directory=current_workflow_root/'.tmp'/'test'/'wan22-fun-control'/current_job_identifier
-            current_job_directory.mkdir(parents=True)
-            current_active_directory=current_workflow_root/'active'
-            current_active_directory.mkdir()
-            current_reservation_record={'service':'wan-fun-prepare','path':str(current_job_directory),'required_memory_mib':6144}
-            (current_active_directory/'one.json').write_text(json.dumps(current_reservation_record))
-            with patch.object(gpu_job_queue,'WORKFLOW_ROOT_DIRECTORY',current_workflow_root):
-                self.assertEqual(find_generator_reservation_record(current_active_directory,'wan22-fun-control',current_job_identifier)[2],6144)
-                with self.assertRaises(ValueError):find_generator_reservation_record(current_active_directory,'kimodo',current_job_identifier)
-                (current_active_directory/'two.json').write_text(json.dumps(current_reservation_record))
-                with self.assertRaises(ValueError):find_generator_reservation_record(current_active_directory,'wan22-fun-control',current_job_identifier)
-            self.assertEqual(len(list(current_active_directory.glob('*.json'))),2)
-
-    def test_wan_fun_legacy_prepare_reservation_preserves_verified_identity(self):
-        from workflow.domains.hermes_agent.management_observer import read_hermes_gpu_reservation_snapshot
-        with tempfile.TemporaryDirectory() as current_temporary_directory:
-            current_workflow_root=Path(current_temporary_directory)
-            current_job_identifier='2026-11-20_20-02-00-prepare'
-            current_job_directory=current_workflow_root/'.tmp'/'test'/'wan22-fun-control'/current_job_identifier
-            current_job_directory.mkdir(parents=True)
-            current_queue_directory=current_workflow_root/'queue'
-            (current_queue_directory/'active').mkdir(parents=True)
-            current_reservation_path=current_queue_directory/'active'/'prepare.json'
-            current_reservation_record={'service':'wan-fun-prepare','path':str(current_job_directory),'required_memory_mib':6144,'cleanup_unverified':True}
-            current_reservation_path.write_text(json.dumps(current_reservation_record))
-            with patch('workflow.common.gpu_job_queue.WORKFLOW_ROOT_DIRECTORY',current_workflow_root):
-                current_snapshot_value=read_hermes_gpu_reservation_snapshot(current_queue_directory)
-            current_record_value=current_snapshot_value['records'][0]
-            self.assertEqual(current_record_value['job_id'],current_job_identifier)
-            self.assertEqual(current_record_value['source_service'],'wan22-fun-control')
-            self.assertNotIn(str(current_workflow_root),str(current_snapshot_value))
-            current_reservation_record['service']='other-service'
-            current_reservation_path.write_text(json.dumps(current_reservation_record))
-            self.assertIsNone(read_hermes_gpu_reservation_snapshot(current_queue_directory)['records'][0]['job_id'])
 
     def test_oversized_reservation_is_unknown_and_blocks_identity(self):
         from workflow.domains.hermes_agent.delegation_store import HERMES_DELEGATION_RECORD_MAXIMUM_BYTES
@@ -1439,11 +1365,6 @@ class HermesServiceTests(unittest.TestCase):
         self.assertIn('hermes-world-map',current_service_records['map-assets']['hermes_links'])
         self.assertIn('hermes-model-prepare-history',current_service_records['hermes-model']['hermes_links'])
 
-    def test_archived_generator_reservation_limit_is_discoverable(self):
-        from workflow.domains.hermes_agent.capabilities import list_management_service_registration
-        records = {record['service'] for record in list_management_service_registration()['services']}
-        self.assertNotIn('building-generator', records)
-        self.assertNotIn('billboard-generator', records)
 
     def test_corrupt_session_does_not_hide_valid_history(self):
         import json
@@ -1893,12 +1814,6 @@ class HermesServiceTests(unittest.TestCase):
             current_prepare_allowed=inspect_registered_model_operation(current_service_name,MANAGEMENT_SERVICE_COMMANDS[current_service_name],'prepare') is not None
             self.assertEqual('hermes-model-prepare' in current_links_value,current_prepare_allowed)
 
-    def test_wan21_registration_excludes_history_and_generation(self):
-        current_catalog=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
-        current_services={item['service']:item for item in current_catalog['services']}
-        for current_name in ('wan21-t2v','wan21-i2v'):
-            with self.subTest(service=current_name):
-                self.assertNotIn(current_name, current_services)
 
     def test_retired_services_absent_from_all_command_catalogs(self):
         from workflow.common.management_gateway import (
@@ -1952,7 +1867,7 @@ class HermesServiceTests(unittest.TestCase):
 
     def test_video_viewer_requires_matching_successful_tool_result(self):
         from workflow.domains.hermes_agent.service import read_hermes_tool_activity
-        service, job = 'wan22-fun-control', '2026-11-21_10-21-48-00e8c029'
+        service, job = 'minimax-h3-i2v', '2026-11-21_10-21-48-00e8c029'
         base = f'/{service}/jobs/{job}/attempts/' + 'a' * 32 + '/'
         request = {'service':service, 'job_id':job}
         result = {'service':service, 'job_id':job, 'job':{'status':'completed', 'result_status':'available', 'video':base+'preview.mp4', 'image':base+'output-000.png', 'download':base+'frames.zip'}}
@@ -2119,7 +2034,7 @@ class HermesServiceTests(unittest.TestCase):
     def test_direct_service_receipt_looks_up_old_record_without_service_calls(self):
         from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
         current_store=HermesDelegationStore(Path(self.hermes_temporary_root.name)/'receipts')
-        current_service='wan22-vace'
+        current_service='minimax-h3-i2v'
         current_job='2026-10-09_21-13-20-1a356bbd'
         with current_store.hold_delegation_storage_lock():
             for current_index in range(105):

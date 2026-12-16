@@ -243,23 +243,6 @@ class CatalogBackupTargetTest(unittest.TestCase):
             self.assertFalse(item['backup_present'])
             self.assertTrue(item['legacy_backup_present'])
 
-    def test_wan_catalog_targets_follow_directory_move(self):
-        from workflow.common.model_backup_targets import target_path
-        with TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            for target, folder, new in (
-                ('catalog-wan-umt5-fp16', 'text_encoders', 'umt5-xxl-fp16'),
-                ('catalog-wan-21-vae', 'vae', 'wan-2.1-vae')):
-                old = root/'wan22-animate-components/split_files'/folder
-                old.mkdir(parents=True)
-                self.assertEqual(target_path(root, target), old)
-                new_path = root/new
-                old.rename(new_path)
-                self.assertEqual(target_path(root, target), new_path)
-                old.mkdir()
-                with self.assertRaises(ValueError):
-                    target_path(root, target)
-                old.rmdir()
 
     def test_minimax_encoder_variants_restore_from_parent_snapshot(self):
         with TemporaryDirectory() as temporary:
@@ -282,62 +265,6 @@ class CatalogBackupTargetTest(unittest.TestCase):
                     self.assertTrue(restore_verified_backup(target, hashlib.sha256(data).hexdigest(), len(data)))
                     self.assertEqual(target.read_bytes(), data)
 
-    def test_vace_tokenizer_restores_from_parent_snapshot(self):
-        with TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            source, backup = root/'.model', root/'backup'
-            backup.mkdir()
-            old = source/'wan22-vace/official-tokenizer'
-            old.mkdir(parents=True)
-            data = b'tokenizer'
-            (old/'tokenizer.json').write_bytes(data)
-            sync_snapshot('wan22-vace', '9'*32, roots=(source, backup, None))
-            config = root/'config.json'
-            config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
-            target = source/'umt5-xxl-tokenizer-vace/tokenizer.json'
-            target.parent.mkdir()
-            with patch('workflow.common.model_backup_restore.CONFIG_PATH', config):
-                self.assertTrue(restore_verified_backup(target, hashlib.sha256(data).hexdigest(), len(data)))
-            self.assertEqual(target.read_bytes(), data)
-
-    def test_vace_bf16_encoder_restores_from_parent_snapshot(self):
-        with TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            source, backup = root/'.model', root/'backup'
-            backup.mkdir()
-            old = source/'wan22-vace'
-            old.mkdir(parents=True)
-            name, data = 'models_t5_umt5-xxl-enc-bf16.pth', b'encoder'
-            (old/name).write_bytes(data)
-            sync_snapshot('wan22-vace', 'c'*32, roots=(source, backup, None))
-            config = root/'config.json'
-            config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
-            target = source/'umt5-xxl-encoder-bf16'/name
-            target.parent.mkdir()
-            with patch('workflow.common.model_backup_restore.CONFIG_PATH', config):
-                self.assertTrue(restore_verified_backup(target, hashlib.sha256(data).hexdigest(), len(data)))
-            self.assertEqual(target.read_bytes(), data)
-
-    def test_animate_reference_models_restore_from_parent_snapshot(self):
-        with TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            source, backup = root/'.model', root/'backup'
-            backup.mkdir()
-            old = source/'wan22-animate-preprocess'/'process_checkpoint'
-            files = (('det', 'yolov10m-animate', 'yolov10m.onnx', b'detector'),
-                     ('pose2d/vitpose_h_wholebody.onnx', 'vitpose-h-wholebody-animate', 'tensor', b'pose'))
-            for nested, _, name, data in files:
-                (old/nested).mkdir(parents=True)
-                (old/nested/name).write_bytes(data)
-            sync_snapshot('wan22-animate-preprocess', 'b'*32, roots=(source, backup, None))
-            config = root/'config.json'
-            config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
-            with patch('workflow.common.model_backup_restore.CONFIG_PATH', config):
-                for _, folder, name, data in files:
-                    target = source/folder/name
-                    target.parent.mkdir()
-                    self.assertTrue(restore_verified_backup(target, hashlib.sha256(data).hexdigest(), len(data)))
-                    self.assertEqual(target.read_bytes(), data)
 
     def test_separated_pose_files_restore_from_parent_snapshot(self):
         with TemporaryDirectory() as temporary:
@@ -360,83 +287,6 @@ class CatalogBackupTargetTest(unittest.TestCase):
                     self.assertTrue(restore_verified_backup(target, hashlib.sha256(data).hexdigest(), len(data)))
                     self.assertEqual(target.read_bytes(), data)
 
-    def test_i2v_kungfu_restores_from_parent_snapshot(self):
-        with TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            source, backup = root/'.model', root/'backup'
-            backup.mkdir()
-            old = source/'wan22-i2v'/'kungfu'
-            old.mkdir(parents=True)
-            data = b'kungfu'
-            (old/'high.safetensors').write_bytes(data)
-            sync_snapshot('wan22-i2v', 'f'*32, roots=(source, backup, None))
-            config = root/'config.json'
-            config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
-            target = source/'wan22-i2v-kungfu'/'high.safetensors'
-            target.parent.mkdir()
-            with patch('workflow.common.model_backup_restore.CONFIG_PATH', config):
-                self.assertTrue(restore_verified_backup(target, hashlib.sha256(data).hexdigest(), len(data)))
-            self.assertEqual(target.read_bytes(), data)
-
-    def test_i2v_lightning_restores_from_parent_snapshot(self):
-        with TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            source, backup = root/'.model', root/'backup'
-            backup.mkdir()
-            old = source/'wan22-i2v'/'lightning'
-            old.mkdir(parents=True)
-            data = b'i2v-lightning'
-            (old/'high.safetensors').write_bytes(data)
-            sync_snapshot('wan22-i2v', 'e'*32, roots=(source, backup, None))
-            config = root/'config.json'
-            config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
-            target = source/'wan22-lightning-i2v-seko-v1'/'high.safetensors'
-            target.parent.mkdir()
-            with patch('workflow.common.model_backup_restore.CONFIG_PATH', config):
-                self.assertTrue(restore_verified_backup(target, hashlib.sha256(data).hexdigest(), len(data)))
-            self.assertEqual(target.read_bytes(), data)
-
-    def test_separated_vace_loras_restore_from_parent_snapshot(self):
-        with TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            source, backup = root/'.model', root/'backup'
-            backup.mkdir()
-            old = source/'wan22-vace-loras'
-            lightning = old/'lightning-t2v-v1.1'
-            lightning.mkdir(parents=True)
-            (lightning/'high.safetensors').write_bytes(b'lightning')
-            (old/'fighting.safetensors').write_bytes(b'fighting')
-            sync_snapshot('wan22-vace-loras', 'd'*32, roots=(source, backup, None))
-            config = root/'config.json'
-            config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
-            with patch('workflow.common.model_backup_restore.CONFIG_PATH', config):
-                for folder, name, data in (('wan22-lightning-t2v-v11', 'high.safetensors', b'lightning'),
-                                           ('wan22-fighting-lora-high', 'fighting.safetensors', b'fighting')):
-                    target = source/folder/name
-                    target.parent.mkdir()
-                    self.assertTrue(restore_verified_backup(target, hashlib.sha256(data).hexdigest(), len(data)))
-                    self.assertEqual(target.read_bytes(), data)
-
-    def test_separated_wan_models_restore_from_parent_snapshot(self):
-        with TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            source, backup = root/'.model', root/'backup'
-            backup.mkdir()
-            cases = (('text_encoders', 'umt5-xxl-fp16', 'umt5.safetensors'),
-                     ('vae', 'wan-2.1-vae', 'vae.safetensors'))
-            for old, _, name in cases:
-                folder = source/'wan22-animate-components'/'split_files'/old
-                folder.mkdir(parents=True)
-                (folder/name).write_bytes(name.encode())
-            sync_snapshot('wan22-animate-components', 'e'*32, roots=(source, backup, None))
-            config = root/'config.json'
-            config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
-            with patch('workflow.common.model_backup_restore.CONFIG_PATH', config):
-                for _, new, name in cases:
-                    target = source/new/name
-                    target.parent.mkdir()
-                    self.assertTrue(restore_verified_backup(target, hashlib.sha256(name.encode()).hexdigest(), len(name)))
-                    self.assertEqual(target.read_bytes(), name.encode())
 
     def test_relocated_hermes_readiness_and_backup_recovery(self):
         from workflow.common.model_storage_move import move_storage, rollback_storage

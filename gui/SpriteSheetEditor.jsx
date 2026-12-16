@@ -55,7 +55,7 @@ export function FrameTargets({count,selection,onChange,helpId}){
     requestAnimationFrame(focusFirst);
   }
   return <div className="ui-control-panel">
-    {pages>1 ? <GalleryPagination label="반영 대상 페이지 이동" className="flux-guides-pages" hintId={hintId}
+    {pages>1 ? <GalleryPagination label="반영 대상 페이지 이동" className="building-guides-pages" hintId={hintId}
       count={summary} range={`${page+1} / ${pages} 페이지`}
       hint={page===0?"첫 페이지입니다.":page===pages-1?"마지막 페이지입니다.":""}
       previous={{label:"이전 대상 페이지",disabled:page===0,onClick:()=>move(page-1)}}

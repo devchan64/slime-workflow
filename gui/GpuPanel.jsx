@@ -25,7 +25,7 @@ function UsageMeter({label, value, max=100, text}) {
 }
 
 function processJobLink(process) {
-  const pages={"Wan2.2 VACE":"wan22-vace-generator","Wan2.2 Fun Control":"wan22-fun-control-generator","Kimodo 모션·SOMA 렌더":"kimodo-generator","헤르메스 작업":"hermes-agent"};
+  const pages={"Kimodo 모션·SOMA 렌더":"kimodo-generator","헤르메스 작업":"hermes-agent"};
   const page=pages[process.command];
   if(!page || !/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(process.id || ""))return null;
   const parameters=new URLSearchParams({job:process.id});

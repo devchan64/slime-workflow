@@ -10,7 +10,7 @@ from workflow.common.management_process import ManagementLaunchLogger, run_logge
 from workflow.common.management_environment import resolve_management_environment
 
 EFFECTS_ROCM_INDEX_URL = 'https://stable.repo.amd.com/rocm/whl-next/'
-EFFECTS_ROCM_CONSTRAINTS_PATH = WORKFLOW_ROOT_DIRECTORY/'generators/wan_fun/rocm-constraints.txt'
+EFFECTS_ROCM_CONSTRAINTS_PATH = WORKFLOW_ROOT_DIRECTORY/'generators/common/rocm-constraints.txt'
 
 
 def build_effects_rocm_validation():

@@ -2,11 +2,9 @@
 import re
 
 
-def select_image_proposal(proposal, request, *, for_history=False):
+def select_image_proposal(proposal, request):
     from workflow.domains.hermes_agent.delegation_proposal import validate_image_proposal_for_service
     if request.get('image_selection_version') != 1:
-        if for_history and proposal.get('service', 'flux-image').startswith('flux-'):
-            return proposal
         return validate_image_proposal_for_service(proposal)
     preferred = request.get('minimax_preferred')
     explicit = proposal.get('explicit_service')
@@ -19,16 +17,9 @@ def select_image_proposal(proposal, request, *, for_history=False):
     text = prompt.casefold() if isinstance(prompt, str) else ''
     has_mini = bool(re.search(r'(?<![a-z0-9])(?:minimax|mini\s+max)(?![a-z0-9])|미니\s*맥스', text))
     has_flux = bool(re.search(r'(?<![a-z0-9])flux(?:-[a-z]+)?(?![a-z0-9])|플럭스', text))
-    if has_mini and has_flux or (has_mini or has_flux) != explicit:
+    if has_flux or has_mini != explicit:
         raise ValueError('지정한 이미지 생성기를 확정할 수 없습니다. 다시 확인해 주세요.')
     result = {key: value for key, value in proposal.items() if key != 'explicit_service'}
-    service = result.get('service', 'flux-image')
-    compatible = (service in ('minimax-h3-image', 'flux-image') or (service == 'flux-character' and any(prefix in request.get('prompt','') for prefix in ('/workspace/baseline/', '/workspace/slime-workflow/baseline/')))) and (result['width'], result['height']) in ((512, 512), (1024, 1024), (1216, 1216), (1536, 1536), (832, 480))
-    if has_mini and not compatible:
-        raise ValueError('MiniMax 이미지 폼은 512×512, 1024×1024, 1216×1216, 1536×1536 또는 832×480을 지원합니다. 입력을 다시 확인하세요.')
-    if compatible and not has_flux:
-        result['service'] = 'minimax-h3-image'
-        result['selection_reason'] = 'MiniMax H3 이미지 생성기를 사용합니다.'
-    if for_history and result.get('service', 'flux-image').startswith('flux-'):
-        return result
+    result.setdefault('service', 'minimax-h3-image')
+    result['selection_reason'] = 'MiniMax H3 이미지 생성기를 사용합니다.'
     return validate_image_proposal_for_service(result)

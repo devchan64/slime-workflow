@@ -8,8 +8,6 @@ import stat
 def verify_saved_video_attachments(current_job_root, saved_request_record, selected_field_names, attachment_filename_overrides=None, allow_legacy_missing_hash=False):
     for current_field_name in selected_field_names:
         expected_file_name = current_field_name.replace('_', '-') + '.mp4'
-        if current_field_name == 'driving_video':
-            expected_file_name = 'driving.mp4'
         if attachment_filename_overrides is not None:
             expected_file_name = attachment_filename_overrides.get(current_field_name, expected_file_name)
         expected_hash_value = saved_request_record.get(current_field_name + '_sha256')

@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 from workflow.common.model_storage_move import _rename_noreplace
-from workflow.common.model_vace_encoder_move import _verify
+from workflow.common.model_checkpoint import verify_checkpoint
 
 
 def _move_minimax_encoder_locked(project_root, journal, validate, *, variant, expected_size, expected_sha256):
@@ -34,7 +34,7 @@ def _move_minimax_encoder_locked(project_root, journal, validate, *, variant, ex
             raise ValueError('GPU 작업 예약이 남아 있습니다.')
         with os.fdopen(os.open(backup/'worker.lock', os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK), 'r+') as backup_lock:
             fcntl.flock(backup_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            info = _verify(source, expected_size, expected_sha256)
+            info = verify_checkpoint(source, expected_size, expected_sha256)
             record = {'source': str(source), 'target': str(target), 'device': info.st_dev, 'inode': info.st_ino,
                       'size': expected_size, 'sha256': expected_sha256,
                       'rollback': '기록된 inode 확인 후 기존 경로로 덮어쓰기 없이 이동'}
@@ -50,7 +50,7 @@ def _move_minimax_encoder_locked(project_root, journal, validate, *, variant, ex
                     raise ValueError('인코더 파일이 이관 직전 교체됐습니다.')
                 _rename_noreplace(source, target)
                 moved = True
-                after = _verify(target, expected_size, expected_sha256)
+                after = verify_checkpoint(target, expected_size, expected_sha256)
                 if (after.st_dev, after.st_ino) != (info.st_dev, info.st_ino):
                     raise ValueError('이관된 파일 식별자가 다릅니다.')
                 validate()

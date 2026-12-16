@@ -1,4 +1,4 @@
-"""AnimationGPT 관절 생성과 VACE 포즈 출력의 단일 작업 실행기.
+"""AnimationGPT 관절 생성과 BODY18 포즈 출력의 단일 작업 실행기.
 
 호출자는 이 함수를 격리된 작업 프로세스에서 실행하고 작업 경로를 관리한다.
 """
@@ -43,9 +43,9 @@ def validate_upstream(source_root):
 
 
 def run_pipeline(request, output_dir, source_root, model_root):
-    """새 디렉터리에 관절 NPY와 VACE 제어 영상 및 출처를 기록한다."""
+    """새 디렉터리에 관절 NPY와 포즈 영상 및 출처를 기록한다."""
     from workflow.common.animationgpt_model_download import ANIMATIONGPT_MODEL_DIRECTORY, inspect_animationgpt_model_files
-    from workflow.domains.joint_proportions.vace_pose_export import export_vace_pose, prepare_pose_frames, validate_vace_frame_count
+    from workflow.domains.joint_proportions.pose_export import export_pose, prepare_pose_frames, validate_pose_frame_count
     import numpy as np
 
     values = validate_request(request)
@@ -71,16 +71,16 @@ def run_pipeline(request, output_dir, source_root, model_root):
     joints = np.load(path, allow_pickle=False)
     projected, _ = prepare_pose_frames(joints, metadata['fps'], values['yaw_degrees'], values['scale'], include_face=values['include_face'])
     try:
-        validate_vace_frame_count(len(projected))
+        validate_pose_frame_count(len(projected))
     except ValueError as error:
         pose, pose_error = None, str(error)
     else:
-        pose = export_vace_pose(path, destination / 'vace-pose', metadata['fps'], yaw_degrees=values['yaw_degrees'],
+        pose = export_pose(path, destination / 'pose', metadata['fps'], yaw_degrees=values['yaw_degrees'],
                                 scale=values['scale'], include_face=values['include_face'], provenance=metadata)
         pose_error = None
     record = {'schema': 'animationgpt-pose-pipeline-v1', 'request': values, 'motion': metadata,
               'joints_file': path.name, 'joints_sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
-              'pose_manifest': 'vace-pose/pose-export.json' if pose else None,
+              'pose_manifest': 'pose/pose-export.json' if pose else None,
               'pose_segments': len(pose['files']) if pose else 0, 'pose_unavailable_reason': pose_error,
               'limitations': '관절과 투영 포즈만 생성합니다. 무기 궤적·가림·접지와 영상 품질은 보장하지 않습니다.'}
     (destination / 'result.json').write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding='utf-8')

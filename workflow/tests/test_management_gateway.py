@@ -22,7 +22,7 @@ class GatewayContractTest(unittest.TestCase):
                 current_http_error=HTTPError('http://127.0.0.1',400,'Bad Request',{},current_error_stream)
                 with patch('urllib.request.urlopen',side_effect=current_http_error):
                     with self.assertRaises(ValueError) as current_exception_context:
-                        call_management_api('http://127.0.0.1:8771','/wan22-fun-control/jobs',{'action':'prepare'})
+                        call_management_api('http://127.0.0.1:8771','/dwpose/jobs',{'action':'prepare'})
                 self.assertIn(current_expected_text,str(current_exception_context.exception))
                 self.assertLess(len(str(current_exception_context.exception)),16200)
                 self.assertTrue(current_error_stream.closed)
@@ -34,13 +34,8 @@ class GatewayContractTest(unittest.TestCase):
         self.assertEqual(current_model_list['hermes-model']['prepare'], 'prepare')
         self.assertEqual(current_model_list['music-heartmula']['prepare'], 'download-model')
         self.assertEqual(current_model_list['dwpose']['prepare'], 'prepare')
-        self.assertIsNone(current_model_list['flux-image']['prepare'])
-        self.assertTrue(current_model_list['flux-image']['retired'])
-        self.assertTrue(current_model_list['qwen-21']['qwen_archived'])
-        self.assertIsNone(current_model_list['qwen-21']['prepare'])
-        self.assertIsNone(current_model_list['qwen-2511']['status'])
-        self.assertIsNone(current_model_list['expression-lora']['prepare'])
-        self.assertTrue(current_model_list['floor-tile']['retired'])
+        from workflow.common.management_gateway import RETIRED_GENERATOR_SERVICES
+        self.assertFalse(current_model_list.keys() & RETIRED_GENERATOR_SERVICES)
         for current_service_name, current_model_record in current_model_list.items():
             for current_action_name in ('status', 'prepare'):
                 current_operation_name = current_model_record[current_action_name]
@@ -49,9 +44,6 @@ class GatewayContractTest(unittest.TestCase):
                     resolve_management_command(current_service_name, current_operation_name, current_payload_value)
         self.assertFalse(current_model_list['music-minimax']['retired'])
         self.assertEqual(current_model_list['music-minimax']['prepare'], 'prepare')
-        for current_retired_name in ('music-magenta',):
-            self.assertTrue(current_model_list[current_retired_name]['retired'])
-            self.assertIsNone(current_model_list[current_retired_name]['prepare'])
         with patch('workflow.common.management_gateway.execute_gateway_arguments', return_value=7) as gateway_arguments_mock:
             self.assertEqual(execute_gateway_cli(['model', 'prepare', 'music-heartmula']), 7)
             gateway_arguments_mock.assert_called_once_with('music-heartmula', ['download-model'])
@@ -69,25 +61,6 @@ class GatewayContractTest(unittest.TestCase):
             execute_gateway_cli(['model', 'prepare', 'expression-lora'])
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             execute_gateway_cli(['model', 'status', 'qwen-2511'])
-
-    def test_help_describes_retired_services_consistently_with_policy(self):
-        from workflow.common.management_gateway import ARCHIVED_QWEN_IMAGE_SERVICES, inspect_management_policy_rejection
-        with contextlib.redirect_stdout(io.StringIO()) as current_help_output:
-            self.assertEqual(execute_gateway_cli(['help']),0)
-        current_help_lines=current_help_output.getvalue().splitlines()
-        self.assertFalse(any(current_line.strip().startswith(('music-magenta:', 'prop-generator:', 'vegetation-generator:', 'billboard-generator:')) for current_line in current_help_lines))
-        for current_service_name in ARCHIVED_QWEN_IMAGE_SERVICES - {'prop-generator', 'vegetation-generator', 'billboard-generator', 'building-generator'}:
-            current_matching_lines=[current_line for current_line in current_help_lines if current_line.strip().startswith(current_service_name+':')]
-            self.assertEqual(len(current_matching_lines),1)
-            self.assertIn('폐기',current_matching_lines[0])
-            for current_command_name in ('generate','resume','prepare'):
-                self.assertIsNotNone(inspect_management_policy_rejection(current_service_name,current_command_name))
-        current_qwen_line=next(current_line for current_line in current_help_lines if current_line.strip().startswith('qwen-2511:'))
-        self.assertIn('폐기',current_qwen_line)
-        self.assertIsNotNone(inspect_management_policy_rejection('qwen-2511','status'))
-        current_lora_line=next(current_line for current_line in current_help_lines if current_line.strip().startswith('expression-lora:'))
-        self.assertIn('다운로드 중단',current_lora_line)
-        self.assertIsNotNone(inspect_management_policy_rejection('expression-lora','prepare'))
 
     def test_gateway_health_identifies_current_launch(self):
         import os
@@ -169,11 +142,11 @@ class GatewayContractTest(unittest.TestCase):
             with self.subTest(error=type(current_failure_error).__name__):
                 with patch('urllib.request.urlopen', side_effect=current_failure_error) as current_request_mock:
                     with contextlib.redirect_stderr(current_error_output), self.assertRaisesRegex(ValueError, '게이트웨이 연결 실패'):
-                        call_management_api('http://127.0.0.1:8771', '/wan22-fun-control/jobs', {'prompt':'private-prompt'})
+                        call_management_api('http://127.0.0.1:8771', '/dwpose/jobs', {'prompt':'private-prompt'})
                     self.assertEqual(current_request_mock.call_count, 1)
                 current_logged_record = current_error_output.getvalue()
                 self.assertIn('/management-client/connection-failed', current_logged_record)
-                self.assertIn('wan22-fun-control', current_logged_record)
+                self.assertIn('dwpose', current_logged_record)
                 self.assertIn('elapsed_seconds', current_logged_record)
                 self.assertNotIn('private-prompt', current_logged_record)
 
@@ -198,11 +171,11 @@ class GatewayContractTest(unittest.TestCase):
     def test_nonfinite_json_is_rejected_before_service(self):
         from workflow.common.management_gateway import parse_management_request_json
         current_service_calls=[]
-        current_gateway_value=ManagementCommandGateway({'qwen-21':lambda current_request_handler:current_service_calls.append(current_request_handler)})
+        current_gateway_value=ManagementCommandGateway({'minimax-h3-image':lambda current_request_handler:current_service_calls.append(current_request_handler)})
         for current_invalid_value in (float('nan'),float('inf'),float('-inf')):
-            for current_request_path in ('/management/command','/image-generation-21/jobs'):
+            for current_request_path in ('/management/command','/minimax-h3-image/jobs'):
                 current_payload_record={'seed':current_invalid_value}
-                current_request_record={'service':'qwen-21','command':'generate','payload':current_payload_record} if current_request_path=='/management/command' else current_payload_record
+                current_request_record={'service':'minimax-h3-image','command':'generate','payload':current_payload_record} if current_request_path=='/management/command' else current_payload_record
                 current_request_handler=self.create_request_handler(current_request_path,current_request_record)
                 current_gateway_value.handle(current_request_handler)
                 self.assertEqual(current_request_handler.responses,[400])
@@ -254,28 +227,6 @@ class GatewayContractTest(unittest.TestCase):
 
 
 
-    def test_retired_momask_command_is_rejected_before_service(self):
-        import tempfile
-        from unittest.mock import patch
-        from workflow.common.retired_momask import RetiredMoMaskHandler as MoMaskGenerationManager
-        current_job_identifier='2026-10-08_00-00-00-12345678'
-        with tempfile.TemporaryDirectory() as current_temporary_path:
-            current_root_path=Path(current_temporary_path)
-            current_job_path=current_root_path/'jobs'/current_job_identifier
-            current_job_path.mkdir(parents=True)
-            current_history_path=current_root_path/'history'
-            current_history_path.mkdir()
-            (current_job_path/'request.json').write_text('{}')
-            (current_job_path/'status.json').write_text('{"status":"completed"}')
-            current_history_file=current_history_path/(current_job_identifier+'.json')
-            current_history_file.write_text('{}')
-            current_gateway_value=ManagementCommandGateway({'momask':MoMaskGenerationManager().handle})
-            current_request_value=self.create_request_handler('/management/command',{'service':'momask','command':'history-delete','payload':{'id':current_job_identifier}})
-            current_gateway_value.handle(current_request_value)
-            self.assertEqual(current_request_value.responses,[400])
-            self.assertTrue(current_history_file.exists())
-            self.assertTrue(current_job_path.exists())
-            self.assertIn('폐기',json.loads(current_request_value.wfile.getvalue())['error'])
 
 
     def test_invalid_origin_does_not_dispatch(self):

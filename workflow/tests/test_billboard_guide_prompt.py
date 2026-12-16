@@ -48,35 +48,3 @@ class BillboardGuidePromptTests(unittest.TestCase):
         for selected_subject_text in ('', 'rock ' * 100):
             with self.assertRaises(ValueError):
                 compose_billboard_guide_prompt('3x1-tall', selected_subject_text)
-
-    def test_flux_guides_are_distinct_and_validate_inputs(self):
-        import base64
-        from io import BytesIO
-        from pathlib import Path
-        from tempfile import TemporaryDirectory
-        from fastapi.testclient import TestClient
-        from http.server import SimpleHTTPRequestHandler
-        from PIL import Image
-        from workflow.common.management_asgi import build_management_application
-        from workflow.domains.image.building_prompt import BUILDING_STRUCTURE_RECORDS,load_building_layout_preset
-        with TemporaryDirectory() as directory:
-            root=Path(directory);app=build_management_application(SimpleHTTPRequestHandler,root,root/'source.json',8770,[])
-            with TestClient(app) as client:
-                billboard=client.get('/management/assistant/flux-defaults/flux-billboard').json()
-                building=client.get('/management/assistant/flux-defaults/flux-building').json()
-                self.assertEqual(set(billboard['layouts']),set(BILLBOARD_LAYOUT_PROFILES))
-                self.assertEqual({guide['id'] for guide in building['guides']},set(BUILDING_STRUCTURE_RECORDS))
-                self.assertEqual(len(building['guides']),50)
-                for identifier,record in BUILDING_STRUCTURE_RECORDS.items():
-                    guide=next(item for item in building['guides'] if item['id']==identifier)
-                    self.assertIn(str(record['floors'])+'층',guide['label'])
-                for subject in ('','  ','stone '*100):
-                    self.assertEqual(client.post('/management/assistant/flux-billboard-guide',json={'layout':'3x1-tall','subject':subject}).status_code,422)
-                response=client.post('/management/assistant/flux-billboard-guide',json={'layout':'3x1-tall','subject':'stone house'})
-                self.assertEqual(response.status_code,200,response.text)
-                self.assertIn('stone house',response.json()['prompt'])
-                self.assertEqual(Image.open(BytesIO(base64.b64decode(response.json()['image']))).size,(1024,1024))
-                self.assertEqual(client.post('/management/assistant/flux-billboard-guide',json={'layout':'../invalid','subject':'stone'}).status_code,422)
-                self.assertEqual(client.get('/management/assistant/flux-building-guide/building-structure-01').status_code,200)
-        with self.assertRaises(ValueError):load_building_layout_preset('4x4-south',80)
-        with self.assertRaises(ValueError):load_building_layout_preset('building-structure-01',160)

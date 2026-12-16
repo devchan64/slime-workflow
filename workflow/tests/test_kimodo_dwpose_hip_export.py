@@ -49,7 +49,7 @@ class KimodoProjectedHipExportTests(unittest.TestCase):
                 current_transform(current_frames,(480,832))
                 (current_output/'pose.mp4').write_bytes(b'pose')
                 (current_output/'pose-preprocess.json').write_text(json.dumps({'soma_foreground_fallback_frames':[]}))
-            with patch('generators.kimodo.dwpose_export.prepare_fun_pose_frames',side_effect=run_fake_pose), patch('generators.kimodo.dwpose_export.calculate_projected_segment_gains',return_value={}) as current_gain_mock, patch('generators.kimodo.dwpose_export.adjust_detected_pose_frames',side_effect=lambda *current_args:current_args[0]) as current_adjust_mock:
+            with patch('generators.kimodo.dwpose_export.prepare_pose_frames',side_effect=run_fake_pose), patch('generators.kimodo.dwpose_export.calculate_projected_segment_gains',return_value={}) as current_gain_mock, patch('generators.kimodo.dwpose_export.adjust_detected_pose_frames',side_effect=lambda *current_args:current_args[0]) as current_adjust_mock:
                 export_kimodo_dwpose(current_root,current_attempt)
             self.assertEqual(current_gain_mock.call_args.args[-1],('hip_width',))
             current_adjusted=current_adjust_mock.call_args.args[0][0][0].body.keypoints

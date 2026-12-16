@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime
 
 from generators.kimodo.contracts import KIMODO_ENVIRONMENT_PYTHON
-from generators.kimodo.dwpose_runtime import validate_fun_pose_assets
+from generators.kimodo.dwpose_runtime import validate_pose_assets
 from workflow.common.generation_records import write_record_atomically
 from workflow.common.gpu_job_queue import launch_gpu_process
 
@@ -135,7 +135,7 @@ def start_pose_build_job():
             return {**current_status_record, 'status': 'ready'}
         if not KIMODO_ENVIRONMENT_PYTHON.is_file():
             raise ValueError('Kimodo ROCm 실행 환경을 먼저 준비하세요.')
-        validate_fun_pose_assets()
+        validate_pose_assets()
         current_job_name = datetime.now().strftime('%Y-%m-%d_%H-%M-%S')+'-'+uuid.uuid4().hex[:8]
         current_job_root = POSE_BUILD_JOB_ROOT/current_job_name
         current_job_root.mkdir()

@@ -4,9 +4,6 @@
 def inspect_hermes_priority_retirement(current_service_name):
     """소유 서비스에서 재개를 폐기한 작업은 우선 실행도 차단한다."""
     from generators.music.service_constants import inspect_retired_audio_rejection
-    from workflow.domains.character_animation.retirement_policy import inspect_animation_retirement_policy
-    if current_service_name == 'character-animation':
-        return inspect_animation_retirement_policy('resume')
     return inspect_retired_audio_rejection(current_service_name,'resume')
 
 
@@ -38,10 +35,10 @@ def preview_hermes_queue_priority(current_service_name,current_job_identifier):
     if current_executor_identity not in ('verified','unverified'):raise ValueError('대기 실행기 신원 확인 불가')
     current_queue_service=current_ticket['service']
     from workflow.common.gpu_job_queue import is_dedicated_gpu_source_verifiable
-    if current_queue_service in ('image','flux-image') or is_dedicated_gpu_source_verifiable(current_queue_service):
+    if current_queue_service == 'image' or is_dedicated_gpu_source_verifiable(current_queue_service):
         current_owner=current_ticket.get('source_service')
     else:
-        current_owner='wan22-fun-control' if current_queue_service=='wan-fun' else current_queue_service
+        current_owner=current_queue_service
     if current_owner!=current_service_name:
         raise ValueError('대기 작업의 원 서비스가 일치하지 않거나 확인되지 않습니다.')
     import re

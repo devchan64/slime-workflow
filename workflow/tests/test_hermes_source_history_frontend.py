@@ -21,7 +21,7 @@ class SourceHistoryFrontendTests(unittest.TestCase):
         source={'records':[{'id':'job-1','recorded_status':'completed','status_source':'job'}],
                 'total':1,'offset':0,'next_offset':None,'snapshot':'a'*64,'unavailable_count':0}
         pages=[sanitize_hermes_source_history(service,{'offset':0,'limit':10},source)
-               for service in ('flux-image','wan22-fun-control','music-heartmula')]
+               for service in ('minimax-h3-image','minimax-h3-ref2va','music-heartmula')]
         for page in pages:
             self.assertEqual(page['total'], 1)
             self.assertEqual(page['records'][0]['id'], 'job-1')

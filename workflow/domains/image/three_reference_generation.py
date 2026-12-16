@@ -1,4 +1,4 @@
-"""Qwen 2511 고정 참조 입력의 검증·작업 저장."""
+"""이미지 생성기의 참조 입력의 검증·작업 저장."""
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[3]))

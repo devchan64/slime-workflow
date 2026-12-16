@@ -9,7 +9,7 @@ import threading
 from urllib.parse import urlsplit
 import uuid
 from zoneinfo import ZoneInfo
-from generators.music.contracts import WORKFLOW_ROOT_DIRECTORY, MUSIC_IDENTIFIER_PATTERN, RETIRED_AUDIO_SERVICE_NAMES, build_music_request, read_music_record, resolve_music_paths, resolve_music_profile, validate_music_identifier, verify_music_request
+from generators.music.contracts import WORKFLOW_ROOT_DIRECTORY, MUSIC_IDENTIFIER_PATTERN, build_music_request, read_music_record, resolve_music_paths, resolve_music_profile, validate_music_identifier, verify_music_request
 from workflow.common.generation_records import write_record_atomically, load_generation_history_records
 from workflow.common.generation_estimates import calculate_generation_estimate
 from workflow.common.gpu_job_queue import launch_gpu_process, cancel_gpu_generation, resume_gpu_generation
@@ -166,8 +166,6 @@ class MusicGenerationManager:
         if current_rejection_reason:
             raise ValueError(current_rejection_reason)
         if current_command_name=='model-status':
-            if self.current_service_name in RETIRED_AUDIO_SERVICE_NAMES:
-                return {'ready':False,'message':'폐기된 생성기 · 기존 결과·로그 조회만 지원','model_id':self.current_profile_record['model_id']}
             from generators.music.runtime import validate_prepared_music
             if self.current_service_name == 'sfx-dasheng-audiogen':
                 from generators.sound_effects.runtime import validate_effects_model as validate_prepared_music

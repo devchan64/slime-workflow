@@ -1,5 +1,6 @@
 """개발 DB의 검증된 데이터를 에셋 저장소의 배포 원장으로 반영한다."""
 from workflow.common.asset_registrations import RegistrationEdit
+from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from copy import deepcopy
 import hashlib
 from workflow.domains.map_assets.display_lock import prepare_display_lock
@@ -153,7 +154,7 @@ def publish_content_asset_ledger(current_asset_root, current_payload_record, *, 
         if current_path.is_relative_to(current_asset_root/'assets/maps')}
     current_backend_lock=None
     if (current_asset_root/'assets/maps').is_dir():
-        current_backend_lock=current_asset_root.parent/'slime-server-private/map-data.lock.yaml'
+        current_backend_lock=resolve_map_consumer_lock(current_asset_root)
         if current_backend_lock.is_symlink() or not current_backend_lock.is_file():
             raise ValueError('백엔드 맵 잠금 목록을 확인할 수 없습니다.')
         current_original_lock=current_backend_lock.read_bytes()

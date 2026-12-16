@@ -345,8 +345,8 @@ class WorkerStepTelemetryTests(unittest.TestCase):
 
 class WorkerAttemptStatusTests(unittest.TestCase):
     def test_resumed_service_ignores_previous_worker_metrics(self):
-        from workflow.domains.wan_fun.generation import FunControlGenerationManager
-        for current_manager_type in (FunControlGenerationManager,):
+        from workflow.domains.minimax_h3.generation import MiniMaxH3GenerationManager
+        for current_manager_type in (MiniMaxH3GenerationManager,):
             with self.subTest(service=current_manager_type.__name__), tempfile.TemporaryDirectory() as current_directory_name:
                 current_job_root = Path(current_directory_name)
                 current_attempt_root = current_job_root / 'attempts' / ('a' * 32)

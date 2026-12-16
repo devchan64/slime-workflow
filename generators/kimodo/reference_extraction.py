@@ -21,10 +21,10 @@ def normalize_reference_keypoints(current_body_points):
 
 def validate_reference_pose_runtime():
     from generators.kimodo.contracts import KIMODO_ENVIRONMENT_PYTHON
-    from generators.kimodo.dwpose_runtime import validate_fun_pose_assets
+    from generators.kimodo.dwpose_runtime import validate_pose_assets
     if not KIMODO_ENVIRONMENT_PYTHON.is_file():
         raise ValueError('Kimodo ROCm 실행 환경을 준비하세요.')
-    validate_fun_pose_assets()
+    validate_pose_assets()
 
 
 def extract_reference_body_proportions(current_job_root,current_attempt_root):
@@ -33,9 +33,9 @@ def extract_reference_body_proportions(current_job_root,current_attempt_root):
     from PIL import Image,ImageOps
     from generators.kimodo.reference_proportions import estimate_reference_proportions
     from generators.kimodo.pose_rendering import render_body_pose_image
-    from generators.kimodo.dwpose_runtime import create_fun_pose_detector
-    from generators.wan_fun.vendor.videox_fun.dwpose_utils.onnxdet import inference_detector
-    current_pose_detector=create_fun_pose_detector()
+    from generators.kimodo.dwpose_runtime import create_pose_detector
+    from generators.dwpose.vendor.videox_fun.dwpose_utils.onnxdet import inference_detector
+    current_pose_detector=create_pose_detector()
     current_request_record=json.loads((current_job_root/'request.json').read_text())
     current_reference_records=[]
     current_original_records=[]

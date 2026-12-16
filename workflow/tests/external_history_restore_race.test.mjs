@@ -4,8 +4,6 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
 for(const [name,guard,startRef,inputName,dep] of [
-  ['VacePage.jsx','restoreStarted','inputRef','values','values'],
-  ['FunControlPage.jsx','externalRestoreStarted','requestRef','request','request'],
   ['SoundEffectPage.jsx','restoredQuery','formRef','form','form'],
 ])test(`${name}: 저장 입력 조회 중 수정은 복원을 거절하고 사유를 표시한다`,async()=>{
   const source=readFileSync(new URL('../../gui/'+name,import.meta.url),'utf8');

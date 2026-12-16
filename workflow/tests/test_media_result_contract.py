@@ -58,11 +58,6 @@ class MediaResultContractTests(unittest.TestCase):
         self.assertIn('작업을 찾지 못했습니다',flux_missing);self.assertIn('작업을 찾지 못했습니다',character_missing)
         self.assertIn('마지막으로 조회한 결과',stale);self.assertNotIn('마지막으로 조회한 결과',empty)
 
-    def test_current_flux_pages_retain_distinct_services(self):
-        from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
-        from workflow.common.management_catalog import REACT_REVIEW_PATHS
-        self.assertIn('flux-seamless',FLUX_IMAGE_PROFILE_RECORDS)
-        self.assertEqual(len({REACT_REVIEW_PATHS[service+'-generator'] for service in FLUX_IMAGE_PROFILE_RECORDS}),len(FLUX_IMAGE_PROFILE_RECORDS))
 
     def test_cleanup_and_controls_explain_unavailable_state(self):
         import os, subprocess, tempfile

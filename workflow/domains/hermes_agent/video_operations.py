@@ -96,37 +96,6 @@ def make_hermes_video_source_manager(current_service_name):
     return make_hermes_video_manager(current_service_name)
 
 
-def read_fun_progress_event(job_root, job_id, status_record):
-    """현재 시도의 OTel 관측만 읽는다. 오래된 시도나 손상된 기록은 표시하지 않는다."""
-    from workflow.domains.hermes_agent.delegation_store import read_bounded_delegation_record
-    try:
-        if status_record.get('status') not in ('running', 'completed', 'failed', 'cancelled', 'canceled'):
-            return None
-        pointer = read_bounded_delegation_record(job_root / 'current-attempt.json')
-        attempt = pointer['id']
-        if not isinstance(attempt, str) or not re.fullmatch(r'[a-f0-9]{32}', attempt):
-            return None
-        attempts = job_root / 'attempts'
-        root = attempts / attempt
-        if attempts.is_symlink() or root.is_symlink() or not root.is_dir() or root.resolve().parent != attempts.resolve():
-            return None
-        event = read_bounded_delegation_record(root / 'otel-progress.json')
-        if not isinstance(event, dict) or event.get('generation.job.id') != job_id or event.get('generation.attempt.id') != attempt or event.get('event.name') != 'generation.progress':
-            return None
-        if status_record.get('status') == 'running':
-            started = datetime.fromisoformat(event['generation.started_at'])
-            if started.tzinfo is None or started.timestamp() < (job_root / 'status.json').stat().st_mtime:
-                return None
-        elif status_record.get('attempt') != attempt:
-            return None
-        step, total = event.get('generation.step'), event.get('generation.step.total')
-        if type(step) is not int or type(total) is not int or not 0 <= step <= total or total <= 0:
-            return None
-        if not isinstance(event.get('generation.stage'), str) or not isinstance(event.get('generation.updated_at'), str):
-            return None
-        return event
-    except (OSError, ValueError, KeyError, TypeError, OverflowError):
-        return None
 
 
 def read_hermes_video_source_job(current_service_name,current_job_identifier):

@@ -28,7 +28,7 @@ export async function readGenerationProposal(command,{session,job,snapshot,offse
   if(response.job_id!==job || !response.proposal || typeof response.proposal!=='object')throw new Error('제안을 확인할 수 없습니다.');
   const p=response.proposal;
   if(kind==='audio' && (!['music-heartmula','sfx-dasheng-audiogen'].includes(p.service) || !p.request || typeof p.request.prompt!=='string'))throw new Error('오디오 제안을 확인할 수 없습니다.');
-  if(kind==='video' && (!['dwpose','wan22-animate2','wan22-fun-control','wan22-vace','wan22-i2v','minimax-h3-i2v','minimax-h3-ref2va','wan21-t2v','wan21-i2v'].includes(p.service) || typeof p.mode!=='string' || typeof p.prompt!=='string'))throw new Error('영상 제안을 확인할 수 없습니다.');
+  if(kind==='video' && (!['dwpose','minimax-h3-i2v','minimax-h3-ref2va'].includes(p.service) || typeof p.mode!=='string' || typeof p.prompt!=='string'))throw new Error('영상 제안을 확인할 수 없습니다.');
   if(kind==='writer' && (typeof p.mode!=='string' || typeof p.prompt!=='string' || (p.mode==='edit' && typeof p.target_path!=='string')))throw new Error('작가 제안을 확인할 수 없습니다.');
   return p;
   }catch(error){if(timedOut)throw new Error('대화 제안 조회 시간이 초과됐습니다.');throw error;}
@@ -39,12 +39,4 @@ export function audioProposalInputs(defaults,proposal,service){
   const fields=service==='music-heartmula' ? ['prompt','lyrics','duration_seconds','seed','loop_request'] : service==='sfx-dasheng-audiogen' ? ['prompt','seed','loop_request'] : [];
   if(!fields.length || fields.some(field=>!(field in proposal.request)))throw new Error('제안 입력을 확인할 수 없습니다.');
   return {...defaults,...Object.fromEntries(fields.map(field=>[field,proposal.request[field]]))};
-}
-export function vaceProposalInputs(defaults,proposal){
-  if(proposal?.service!=='wan22-vace' || !['text','reference','first_frame','video_edit','video_condition','pose'].includes(proposal.mode) || typeof proposal.prompt!=='string')throw new Error('제안한 영상 입력을 확인할 수 없습니다.');
-  return {...defaults,mode:proposal.mode,prompt:proposal.prompt};
-}
-export function funProposalInputs(defaults,proposal){
-  if(proposal?.service!=='wan22-fun-control' || proposal.mode!=='pose_video' || typeof proposal.prompt!=='string' || !proposal.prompt.trim())throw new Error('이 도구는 처리된 포즈 영상 제안만 입력으로 불러올 수 있습니다.');
-  return {...defaults,prompt:proposal.prompt};
 }

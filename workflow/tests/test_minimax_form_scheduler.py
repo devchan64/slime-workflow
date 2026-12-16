@@ -23,7 +23,7 @@ class MiniMaxFormSchedulerTests(unittest.TestCase):
             marker = root/job/'minimax-form-pending.json'
             marker.parent.mkdir()
             marker.write_text(json.dumps({'session_id':session,'job_id':job}))
-            proposal = {'service':'wan22-i2v','mode':'first_frame','prompt':'walk','explicit_service':False}
+            proposal = {'service':'minimax-h3-i2v','mode':'first_frame','prompt':'walk','explicit_service':False}
             detail = {'status':{'status':'completed'}, 'final_response_truncated':False,
                       'request':{'prompt':'첫 이미지로 영상 만들어줘','minimax_preferred':True},
                       'final_response':'HERMES_VIDEO_PROPOSAL\n'+json.dumps(proposal)+'\nEND_HERMES_VIDEO_PROPOSAL'}
@@ -56,7 +56,7 @@ class MiniMaxFormSchedulerTests(unittest.TestCase):
             marker.parent.mkdir()
             detail = {'status':{'status':'completed'}, 'final_response_truncated':False,
                       'request':{'prompt':'MiniMax 이미지 생성','minimax_preferred':True,'image_selection_version':1},
-                      'final_response':'HERMES_FLUX_PROPOSAL\n'+json.dumps({'service':'flux-image','prompt':'red roof','width':512,'height':512,'seed':42,'explicit_service':True})+'\nEND_HERMES_FLUX_PROPOSAL'}
+                      'final_response':'HERMES_IMAGE_PROPOSAL\n'+json.dumps({'service':'minimax-h3-image','prompt':'red roof','width':512,'height':512,'seed':42,'explicit_service':True})+'\nEND_HERMES_IMAGE_PROPOSAL'}
             forms = MiniMaxFormStore(root/'forms.sqlite3')
             receipts = HermesDelegationStore(root/'receipts')
             calls = []
@@ -87,7 +87,7 @@ class MiniMaxFormSchedulerTests(unittest.TestCase):
                 raise OSError('일시 연결 실패')
             self.assertEqual(advance_form_marker(path, dispatch), 'waiting')
             self.assertTrue(path.exists())
-            detail.update(status={'status':'completed'}, final_response='HERMES_FLUX_PROPOSAL', final_response_truncated=False)
+            detail.update(status={'status':'completed'}, final_response='HERMES_IMAGE_PROPOSAL', final_response_truncated=False)
             with patch('workflow.domains.hermes_agent.minimax_form_scheduler.parse_hermes_image_proposal', return_value={}), \
                  patch('workflow.domains.hermes_agent.minimax_form_scheduler.select_image_proposal', return_value={'service':'minimax-h3-image'}):
                 with self.assertRaises(OSError): advance_form_marker(path, dispatch)

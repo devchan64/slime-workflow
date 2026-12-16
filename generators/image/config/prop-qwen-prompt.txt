@@ -1,1 +1,0 @@
-One complete fantasy prop sprite, elevated orthographic view, parallel edges, constant scale and visible ground contact. Match layout references for projection and appearance references for materials. Soft upper-left light, transparent background; no terrain or guides.

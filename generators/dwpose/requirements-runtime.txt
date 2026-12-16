@@ -1,2 +1,2 @@
-# 단일 DWPose는 Wan Fun Control ROCm 환경을 재사용한다.
-# generators/wan_fun/setup_rocm.py에서 PyTorch·MIGraphX·ONNX Runtime을 함께 설치한다.
+# 단일 DWPose는 공용 ROCm 환경을 재사용한다.
+# generators/common/setup_rocm.py에서 PyTorch·MIGraphX·ONNX Runtime을 함께 설치한다.

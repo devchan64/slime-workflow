@@ -52,8 +52,8 @@ class RecordFolderTests(unittest.TestCase):
     def test_inspection_resolves_registered_service_route(self, folder_launch_mock):
         with tempfile.TemporaryDirectory() as temporary_root_path:
             root=Path(temporary_root_path); job=root/'valid'; job.mkdir(); (job/'status.json').write_text('{}')
-            routes={'/flux-expression-generator':(root,lambda identifier:root/identifier)}
-            body=json.dumps({'service':'flux-expression','id':'valid'}).encode(); statuses=[]
+            routes={'/minimax-h3-image':(root,lambda identifier:root/identifier)}
+            body=json.dumps({'service':'minimax-h3-image','id':'valid'}).encode(); statuses=[]
             handler=SimpleNamespace(path='/management/record-folder/inspect',server=SimpleNamespace(server_port=8770),headers={'Host':'127.0.0.1:8770','Origin':'http://127.0.0.1:8770','Content-Type':'application/json','Content-Length':str(len(body))},rfile=io.BytesIO(body),wfile=io.BytesIO(),send_response=statuses.append,send_header=lambda *args:None,end_headers=lambda:None)
             self.assertTrue(handle_record_folder_request(handler,routes))
             self.assertEqual(statuses[-1],200)

@@ -9,7 +9,7 @@ import sys
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
 from generators.music.heartmula.runtime import HEARTMULA_LIBRARY_REVISION
-from generators.wan_fun.setup_rocm import FUN_PYTORCH_INDEX, FUN_ROCM_CONSTRAINTS_PATH, read_fun_rocm_constraints
+from generators.common.setup_rocm import PYTORCH_INDEX, ROCM_CONSTRAINTS_PATH, read_rocm_constraints
 from workflow.common.management_environment import resolve_management_environment
 from workflow.common.management_process import ManagementLaunchLogger, run_logged_management_command
 
@@ -43,15 +43,15 @@ def prepare_heartmula_runtime_environment():
     if not current_management_python.is_file() or not current_uv_executable:
         raise ValueError('관리 Python과 uv가 필요합니다. 먼저 setup --scope management를 실행하세요.')
     current_runtime_python = str(HEARTMULA_RUNTIME_DIRECTORY / 'bin/python')
-    current_package_versions = read_fun_rocm_constraints()
+    current_package_versions = read_rocm_constraints()
     current_trace_logger = ManagementLaunchLogger('heartmula-rocm-setup')
     try:
         current_setup_commands = [
             [current_uv_executable, 'venv', '--python', str(current_management_python), str(HEARTMULA_RUNTIME_DIRECTORY)],
-            [current_uv_executable, 'pip', 'install', '--python', current_runtime_python, '--index-url', FUN_PYTORCH_INDEX,
+            [current_uv_executable, 'pip', 'install', '--python', current_runtime_python, '--index-url', PYTORCH_INDEX,
              'torch[device-gfx1151]==' + current_package_versions['torch'], 'torchvision[device-gfx1151]==' + current_package_versions['torchvision'],
              'torchaudio==' + current_package_versions['torchaudio']],
-            [current_uv_executable, 'pip', 'install', '--python', current_runtime_python, '-c', str(FUN_ROCM_CONSTRAINTS_PATH), '-r', str(HEARTMULA_REQUIREMENTS_PATH)],
+            [current_uv_executable, 'pip', 'install', '--python', current_runtime_python, '-c', str(ROCM_CONSTRAINTS_PATH), '-r', str(HEARTMULA_REQUIREMENTS_PATH)],
             [current_uv_executable, 'pip', 'install', '--python', current_runtime_python, '--no-deps',
              'heartlib @ git+https://github.com/HeartMuLa/heartlib.git@' + HEARTMULA_LIBRARY_REVISION],
         ]

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readGenerationProposal,audioProposalInputs,generationProposalScope,vaceProposalInputs,funProposalInputs,writerProposalId} from '../../gui/generationProposal.mjs';
+import {readGenerationProposal,audioProposalInputs,generationProposalScope,writerProposalId} from '../../gui/generationProposal.mjs';
 test('audio, video and writer proposals are read only from their current session',async()=>{
   const session='a'.repeat(32),job='2026-11-18_00-00-00-12345678',snapshot='b'.repeat(64);
-  for(const [kind,proposal] of Object.entries({audio:{service:'sfx-dasheng-audiogen',request:{prompt:'water',seed:42}},video:{service:'wan22-vace',mode:'text',prompt:'walk'},writer:{mode:'write',prompt:'story'}})){
+  for(const [kind,proposal] of Object.entries({audio:{service:'sfx-dasheng-audiogen',request:{prompt:'water',seed:42}},video:{service:'minimax-h3-i2v',mode:'text',prompt:'walk'},writer:{mode:'write',prompt:'story'}})){
     const page={id:session,offset:0,snapshot,messages:[{job_id:job,session_job_unique:true,job:{status:{status:'completed'},final_response:'HERMES_'+kind.toUpperCase()+'_PROPOSAL'}}]},calls=[];
     const command=async(_service,name)=>{calls.push(name);return name==='hermes-session-view'?page:{job_id:job,proposal};};
     assert.deepEqual(await readGenerationProposal(command,{session,job,snapshot,offset:0,kind}),proposal);
@@ -46,11 +46,7 @@ test('중단을 무시하는 제안 조회도 시간 초과하며 늦은 이력�
     assert.equal(calls.at(-1),blocked);
   }
 });
-test('VACE proposal transfers only mode and prompt after validating the target',()=>{
-  const defaults={mode:'text',prompt:'',steps:16},proposal={service:'wan22-vace',mode:'pose',prompt:'walking',steps:2};
-  assert.deepEqual(vaceProposalInputs(defaults,proposal),{mode:'pose',prompt:'walking',steps:16});
-  assert.throws(()=>vaceProposalInputs(defaults,{...proposal,service:'dwpose'}),/확인/);
-  assert.throws(()=>vaceProposalInputs(defaults,{...proposal,mode:'unsupported'}),/확인/);
+test('proposal scope validates history pagination',()=>{
   assert.deepEqual(generationProposalScope('?proposal_job=job&proposal_snapshot=hash&proposal_offset=6','session','video'),{session:'session',job:'job',snapshot:'hash',offset:6,kind:'video'});
   assert.throws(()=>generationProposalScope('?proposal_job=job&proposal_offset=bad','session','video'),/이력/);
 });
@@ -60,13 +56,6 @@ test('audio proposal fills only the matching generator inputs',()=>{
   assert.deepEqual(audioProposalInputs(defaults,proposal,proposal.service),{prompt:'water',seed:42,loop_request:true,other:'default'});
   assert.throws(()=>audioProposalInputs(defaults,proposal,'music-heartmula'),/다릅니다/);
   assert.throws(()=>audioProposalInputs(defaults,{...proposal,request:{action:'prepare'}},proposal.service),/다릅니다/);
-});
-test('Wan Fun accepts only the video input supported by the current form',()=>{
-  const defaults={prompt:'',images:[],pose_video:'',frames:21};
-  const proposal={service:'wan22-fun-control',mode:'pose_video',prompt:'walking',frames:99};
-  assert.deepEqual(funProposalInputs(defaults,proposal),{...defaults,prompt:'walking'});
-  for(const mode of ['frames','driving_video'])assert.throws(()=>funProposalInputs(defaults,{...proposal,mode}),/포즈 영상/);
-  assert.throws(()=>funProposalInputs(defaults,{...proposal,service:'dwpose'}),/포즈 영상/);
 });
 test('writer proposal uses a stable session and job receipt across tabs',async()=>{
   const session='a'.repeat(32),job='2026-11-18_00-00-00-12345678';

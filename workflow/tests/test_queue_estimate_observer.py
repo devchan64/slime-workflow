@@ -99,7 +99,7 @@ class QueueEstimateObserverTests(unittest.TestCase):
             metrics.write_text(json.dumps({'job_id':job_id,'attempt_id':'123','status':'running','estimate':estimate}))
             with patch.object(video_operations,'make_hermes_video_source_manager',return_value=SimpleNamespace(job_storage_root=Path(directory))):
                 before = (root/'status.json').read_bytes()
-                result = video_operations.read_hermes_video_source_job('wan22-vace',job_id)
+                result = video_operations.read_hermes_video_source_job('minimax-h3-i2v',job_id)
                 self.assertEqual(result['estimate'],estimate)
                 self.assertEqual((root/'status.json').read_bytes(),before)
 
@@ -136,7 +136,7 @@ class QueueEstimateObserverTests(unittest.TestCase):
             try:
                 with patch.object(video_operations,'make_hermes_video_source_manager',return_value=SimpleNamespace(job_storage_root=root/'jobs')):
                     response = execute_management_command('hermes-agent','hermes-video-source-status',
-                        {'service':'wan22-vace','job_id':job_id},f'http://127.0.0.1:{server.server_port}')
+                        {'service':'minimax-h3-i2v','job_id':job_id},f'http://127.0.0.1:{server.server_port}')
                 self.assertEqual(response['job']['estimate'],estimate)
                 self.assertEqual(json.loads((job/'status.json').read_text()),{'status':'running'})
             finally:

@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from workflow.common.generation_records import write_record_atomically
+from workflow.common.management_gateway import RETIRED_GENERATOR_SERVICES
 from workflow.domains.hermes_agent.delegation_store import (
     HermesDelegationStore, check_delegation_record_exists, list_delegation_record_paths, read_bounded_delegation_record,
 )
@@ -42,7 +43,7 @@ def _validate_binding(request_id, session_id, service, input_digest):
         raise ValueError('양도 요청 ID 오류')
     if not isinstance(session_id, str) or not _SESSION.fullmatch(session_id):
         raise ValueError('대화 세션 ID 오류')
-    if not isinstance(service, str) or len(service) > 80 or not _SERVICE.fullmatch(service):
+    if not isinstance(service, str) or len(service) > 80 or not _SERVICE.fullmatch(service) or service in RETIRED_GENERATOR_SERVICES:
         raise ValueError('대상 서비스 오류')
     if not isinstance(input_digest, str) or not _DIGEST.fullmatch(input_digest):
         raise ValueError('검토한 입력 지문 오류')
@@ -80,6 +81,11 @@ def _read_handoff_record(path):
     if len(data) > MAXIMUM_HANDOFF_RECORD_BYTES:
         raise ValueError('GPU 양도 기록 크기 초과')
     return json.loads(data)
+
+
+def _retired_target(record):
+    return (isinstance(record, dict) and isinstance(record.get('service'), str)
+            and record['service'] in RETIRED_GENERATOR_SERVICES)
 
 
 def _validate_record(record, request_id):
@@ -145,7 +151,10 @@ class GpuHandoffStore(HermesDelegationStore):
             for existing_path in list_delegation_record_paths(self.delegation_storage_root):
                 if existing_path.is_symlink() or not existing_path.is_file():
                     raise ValueError('기존 GPU 양도 기록을 확인할 수 없습니다.')
-                existing = _validate_record(_read_handoff_record(existing_path), existing_path.stem)
+                existing = _read_handoff_record(existing_path)
+                if _retired_target(existing):
+                    continue
+                _validate_record(existing, existing_path.stem)
                 if (existing['session_id'], existing['service'], existing['input_digest']) == (session_id, service, input_digest) and existing['state'] not in ('ready', 'cancelled', 'rejected'):
                     raise ValueError('같은 확인 대상의 미완료 양도가 있습니다. 기존 요청 상태를 확인하세요.')
                 if existing['state'] not in ('ready', 'cancelled', 'rejected') and (existing['session_id'] == session_id or existing['resident_id'] == resident_id):
@@ -212,7 +221,10 @@ class GpuHandoffStore(HermesDelegationStore):
             for path in paths:
                 if path.is_symlink() or not path.is_file():
                     raise ValueError('GPU 양도 기록을 확인할 수 없습니다.')
-                record = _validate_record(_read_handoff_record(path), path.stem)
+                record = _read_handoff_record(path)
+                if _retired_target(record):
+                    continue
+                _validate_record(record, path.stem)
                 if record['state'] not in ('ready', 'cancelled', 'rejected', 'needs_attention'):
                     active.append(record['id'])
             return sorted(active)
@@ -232,7 +244,10 @@ class GpuHandoffStore(HermesDelegationStore):
             for path in paths:
                 if path.is_symlink() or not path.is_file():
                     raise ValueError('GPU 양도 기록을 확인할 수 없습니다.')
-                record = _validate_record(_read_handoff_record(path), path.stem)
+                record = _read_handoff_record(path)
+                if _retired_target(record):
+                    continue
+                _validate_record(record, path.stem)
                 if record['session_id'] != session_id:
                     continue
                 summary = summarize_handoff_request(record)
@@ -246,7 +261,10 @@ class GpuHandoffStore(HermesDelegationStore):
             raise ValueError('대화 세션 ID 오류')
         with self.hold_delegation_storage_lock():
             for path in list_delegation_record_paths(self.delegation_storage_root):
-                record = _validate_record(_read_handoff_record(path), path.stem)
+                record = _read_handoff_record(path)
+                if _retired_target(record):
+                    continue
+                _validate_record(record, path.stem)
                 if record['state'] not in ('ready','cancelled','rejected') and (all_sessions or record['session_id'] == session_id):
                     if record['session_id'] != session_id:
                         raise ValueError('다른 대화 세션의 GPU 양도가 완료되지 않아 시작할 수 없습니다. 해당 세션의 GPU 양도 상태를 확인하세요.')

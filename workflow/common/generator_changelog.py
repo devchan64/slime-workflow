@@ -9,15 +9,6 @@ GENERATOR_CHANGELOG_PATHS = {
     'story-editor': WORKFLOW_ROOT_DIRECTORY / 'docs/tools/story-editor/CHANGELOG.md',
     'asset-editor': WORKFLOW_ROOT_DIRECTORY / 'generators/asset-editor/CHANGELOG.md',
     'sprite-sheet-editor': WORKFLOW_ROOT_DIRECTORY / 'docs/tools/sprite-sheet-editor/CHANGELOG.md',
-    'flux-expression-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/flux-expression/CHANGELOG.md',
-    'mannequin-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/mannequin-generator/CHANGELOG.md',
-    'character-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/character-generator/CHANGELOG.md',
-    'qwen-21': WORKFLOW_ROOT_DIRECTORY / 'generators/qwen-21/CHANGELOG.md',
-    'qwen-21-circular': WORKFLOW_ROOT_DIRECTORY / 'generators/qwen-21-circular/CHANGELOG.md',
-    'expression': WORKFLOW_ROOT_DIRECTORY / 'generators/expression/CHANGELOG.md',
-    'vegetation-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/vegetation-generator/CHANGELOG.md',
-    'prop-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/prop-generator/CHANGELOG.md',
-    'billboard-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/billboard-generator/CHANGELOG.md',
     'music-heartmula': WORKFLOW_ROOT_DIRECTORY / 'generators/music-heartmula/CHANGELOG.md',
     'sfx-dasheng-audiogen': WORKFLOW_ROOT_DIRECTORY / 'generators/sfx-dasheng-audiogen/CHANGELOG.md',
     'prompt-translation': WORKFLOW_ROOT_DIRECTORY / 'generators/prompt_translation/CHANGELOG.md',
@@ -25,24 +16,16 @@ GENERATOR_CHANGELOG_PATHS = {
     'hermes-agent': WORKFLOW_ROOT_DIRECTORY / 'generators/hermes_agent/CHANGELOG.md',
     'qwen-image-layered-generator': WORKFLOW_ROOT_DIRECTORY / 'workflow/generators/qwen_image_layered/CHANGELOG.md',
     'dwpose-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/dwpose/CHANGELOG.md',
-    'wan22-animate2-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/wan_animate2/CHANGELOG.md',
-    'wan22-vace-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/wan_vace/CHANGELOG.md',
     'minimax-h3-i2v-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/minimax_h3/CHANGELOG.md',
     'minimax-h3-ref2va-generator': WORKFLOW_ROOT_DIRECTORY / 'workflow/generators/minimax_h3_ref2va/CHANGELOG.md',
     'minimax-h3-mannequin-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/minimax_h3_mannequin/CHANGELOG.md',
     'minimax-h3-building-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/minimax_h3_building/CHANGELOG.md',
     'minimax-h3-image-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/minimax_h3_image/CHANGELOG.md',
-    'wan22-i2v-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/wan_i2v/CHANGELOG.md',
-    'wan21-t2v-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/wan21_t2v/CHANGELOG.md',
-    'wan21-i2v-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/wan21_i2v/CHANGELOG.md',
-    'wan22-fun-control-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/wan_fun/CHANGELOG.md',
     'kimodo-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/kimodo/CHANGELOG.md',
 }
 for name in MINIMAX_IMAGE_PROFILES:
     GENERATOR_CHANGELOG_PATHS[f'minimax-h3-{name}-generator'] = WORKFLOW_ROOT_DIRECTORY / 'generators' / f'minimax_h3_{name}' / 'CHANGELOG.md'
 
-for current_flux_profile in ('flux-image','flux-character','flux-mannequin','flux-billboard','flux-prop','flux-vegetation','flux-building','flux-seamless'):
-    GENERATOR_CHANGELOG_PATHS[current_flux_profile+'-generator'] = WORKFLOW_ROOT_DIRECTORY/'generators'/current_flux_profile/'CHANGELOG.md'
 
 
 def read_generator_changelog(current_generator_identifier):

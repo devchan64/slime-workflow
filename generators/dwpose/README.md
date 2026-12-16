@@ -8,7 +8,7 @@
 공용 ROCm 실행 환경을 먼저 준비하고 포즈 모델만 다운로드·검증할 수 있다.
 
 ```bash
-./scripts/workflow.sh setup --scope wan-fun-runtime
+./scripts/workflow.sh setup --scope shared-rocm
 ./scripts/workflow.sh model prepare dwpose
 ./scripts/workflow.sh model status dwpose
 ```

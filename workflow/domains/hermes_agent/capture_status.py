@@ -28,7 +28,9 @@ def verify_capture_result_files(current_result_record, current_service_name, cur
     from PIL import Image
     if not isinstance(current_result_record,dict) or current_result_record.get('status') != 'completed' or current_result_record.get('settings') != current_capture_settings or not isinstance(current_result_record.get('directory'),str):
         return False
-    current_expected_names = ('map',) if current_service_name == 'map-review' else ('baseline','adjusted','comparison')
+    if current_service_name != 'map-review':
+        return False
+    current_expected_names = ('map',)
     current_image_values = current_result_record.get('images')
     if not isinstance(current_image_values,dict) or set(current_image_values) != set(current_expected_names):
         return False
@@ -61,12 +63,6 @@ def verify_capture_result_files(current_result_record, current_service_name, cur
                     from workflow.domains.map_review.capture import MAP_CAPTURE_MAXIMUM_EDGE
                     if current_image_object.mode != 'RGBA' or max(current_image_object.size) > MAP_CAPTURE_MAXIMUM_EDGE:
                         return False
-                else:
-                    from workflow.domains.character_review.capture import CAPTURE_INTERNAL_RESOLUTION_SCALE
-                    current_width_value = current_capture_settings['width'] * CAPTURE_INTERNAL_RESOLUTION_SCALE * (2 if current_image_name == 'comparison' else 1)
-                    current_height_value = current_capture_settings['height'] * CAPTURE_INTERNAL_RESOLUTION_SCALE
-                    if current_image_object.size != (current_width_value,current_height_value):
-                        return False
                 current_image_object.verify()
             with Image.open(current_image_path) as current_image_object:
                 if current_image_object.convert('RGBA').getchannel('A').getbbox() is None:
@@ -78,7 +74,7 @@ def verify_capture_result_files(current_result_record, current_service_name, cur
 
 def read_capture_delegation_status(current_delegation_store, current_request_identifier, current_service_name, current_workflow_root):
     """불완전하거나 바뀐 기록은 불명으로 반환하며 복구·재실행하지 않는다."""
-    if current_service_name not in ('map-review', 'character-review'):
+    if current_service_name != 'map-review':
         raise ValueError('지원하지 않는 검수 캡처 서비스입니다.')
     current_receipt_record = current_delegation_store.read_service_delegation(current_request_identifier, current_service_name)
     if current_receipt_record.get('state') != 'accepted':

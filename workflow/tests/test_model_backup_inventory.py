@@ -21,24 +21,6 @@ from workflow.common.model_backup_verification import read_verification, list_ve
 
 
 class ModelBackupInventoryTest(unittest.TestCase):
-    def test_separated_vace_loras_expose_their_pinned_hashes(self):
-        from generators.wan_vace.fighting_lora import SHA256
-        from generators.wan_vace.lightning_lora import FILES
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            source, backup = root/'source', root/'backup'
-            backup.mkdir()
-            for name in ('wan22-fighting-lora-high', 'wan22-lightning-t2v-v11'):
-                (source/name).mkdir(parents=True)
-            config = root/'config.json'
-            config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
-            expected = {'wan22-fighting-lora-high': {SHA256},
-                        'wan22-lightning-t2v-v11': {entry[2] for entry in FILES.values()}}
-            for name, hashes in expected.items():
-                result = model_metadata(name, config_path=config, service_paths={})
-                self.assertEqual(result['manifest_state'], 'code_pinned')
-                self.assertEqual({item['sha256'] for item in result['declared_files']}, hashes)
-                self.assertTrue(all(item['hash_origin'] == 'application_pinned' for item in result['declared_files']))
 
     def test_minimax_int8_metadata_is_code_pinned_without_claiming_origin(self):
         from generators.minimax_h3.assets import FILES
@@ -54,85 +36,6 @@ class ModelBackupInventoryTest(unittest.TestCase):
             self.assertEqual(result['declared_files'][0]['sha256'], FILES[1][2])
             self.assertIsNone(result['declared_files'][0]['repository'])
 
-    def test_vace_tokenizer_metadata_is_code_pinned(self):
-        import yaml
-        from generators.wan_vace.official_prepare import VACE_OFFICIAL_MANIFEST_PATH
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            source, backup = root/'source', root/'backup'
-            (source/'umt5-xxl-tokenizer-vace').mkdir(parents=True)
-            backup.mkdir()
-            config = root/'config.json'
-            config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
-            result = model_metadata('umt5-xxl-tokenizer-vace', config_path=config, service_paths={})
-            expected = yaml.safe_load(VACE_OFFICIAL_MANIFEST_PATH.read_text())['tokenizer_files']
-            self.assertEqual({item['path']: item['sha256'] for item in result['declared_files']}, expected)
-            self.assertTrue(all(item['hash_origin'] == 'application_pinned' for item in result['declared_files']))
-
-    def test_vace_bf16_encoder_metadata_is_code_pinned(self):
-        from generators.wan_vace.contracts import VACE_MODEL_FILES
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            source, backup = root/'source', root/'backup'
-            (source/'umt5-xxl-encoder-bf16').mkdir(parents=True)
-            backup.mkdir()
-            config = root/'config.json'
-            config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
-            result = model_metadata('umt5-xxl-encoder-bf16', config_path=config, service_paths={})
-            self.assertEqual(result['manifest_state'], 'code_pinned')
-            self.assertEqual(result['declared_files'][0]['sha256'], VACE_MODEL_FILES['encoder'][2])
-            self.assertEqual(result['declared_files'][0]['hash_origin'], 'application_pinned')
-
-    def test_animate_reference_metadata_remains_local_declaration(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            source, backup = root/'source', root/'backup'
-            (source/'yolov10m-animate').mkdir(parents=True)
-            legacy = source/'wan22-animate-preprocess'
-            legacy.mkdir()
-            backup.mkdir()
-            digest = 'a'*64
-            (legacy/'prepared-reference.json').write_text(json.dumps({'revision': 'revision', 'files': {
-                'process_checkpoint/det/yolov10m.onnx': {'size': 4, 'sha256': digest},
-                'process_checkpoint/pose2d/vitpose_h_wholebody.onnx/tensor': {'size': 2, 'sha256': 'b'*64}}}))
-            config = root/'config.json'
-            config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
-            result = model_metadata('yolov10m-animate', config_path=config, service_paths={})
-            self.assertEqual(result['manifest_state'], 'prepared_record')
-            self.assertEqual([(x['path'], x['sha256'], x['hash_origin']) for x in result['declared_files']],
-                             [('yolov10m.onnx', digest, 'local_preparation_record')])
-
-    def test_i2v_lightning_reports_pinned_declarations(self):
-        from generators.wan_i2v.assets import FILES
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            source, backup = root/'source', root/'backup'
-            (source/'wan22-lightning-i2v-seko-v1').mkdir(parents=True)
-            backup.mkdir()
-            config = root/'config.json'
-            config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
-            result = model_metadata('wan22-lightning-i2v-seko-v1', config_path=config, service_paths={})
-            self.assertEqual(result['manifest_state'], 'code_pinned')
-            self.assertEqual({entry['sha256'] for entry in result['declared_files']},
-                             {entry[5] for entry in FILES if entry[0].startswith('lightning/')})
-            self.assertTrue(all(entry['hash_origin'] == 'application_pinned' for entry in result['declared_files']))
-
-    def test_wan_shared_models_report_pinned_hash_origin(self):
-        from generators.wan_fun.prepare import FUN_SHARED_MODEL_SOURCES
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            source, backup = root/'source', root/'backup'
-            backup.mkdir()
-            for folder in ('umt5-xxl-fp16', 'wan-2.1-vae'):
-                (source/folder).mkdir(parents=True)
-            config = root/'config.json'
-            config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
-            for name, component in (('umt5-xxl-fp16', 'encoder'), ('wan-2.1-vae', 'vae')):
-                result = model_metadata(name, config_path=config, service_paths={})
-                self.assertEqual(result['manifest_state'], 'code_pinned')
-                self.assertEqual(result['declared_files'][0]['hash_origin'], 'application_pinned')
-                self.assertEqual(result['declared_files'][0]['sha256'], FUN_SHARED_MODEL_SOURCES[component][3])
-                self.assertEqual(result['declared_sources'][0]['revision'], FUN_SHARED_MODEL_SOURCES[component][1])
 
     def test_snapshot_records_that_internal_links_are_copied_as_files(self):
         with tempfile.TemporaryDirectory() as directory:

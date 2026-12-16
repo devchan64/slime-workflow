@@ -15,9 +15,9 @@ class GpuStatusTests(unittest.TestCase):
             with self.subTest(stage=len(responses)), patch.object(gpu_status, '_status_cache', (0, {})), patch.object(gpu_status.subprocess, 'run', side_effect=responses):
                 self.assertEqual(gpu_status.read_gpu_status(), {'status':'unavailable','processes':[],'gpu_activity_percent':None})
 
-    def test_hermes_and_vace_worker_are_identified_from_process_command(self):
+    def test_hermes_and_kimodo_worker_are_identified_from_process_command(self):
         for command, label in ((b'python\0workflow/domains/hermes_agent/worker.py\0.tmp/test/hermes-agent/jobs/2026-11-22_10-32-00-62c162ba\0', '헤르메스 작업'),
-                               (b'python\0generators/wan_vace/worker.py\0.tmp/test/wan22-vace/2026-11-22_14-18-27-ff28fdbc\0', 'Wan2.2 VACE')):
+                               (b'python\0generators/kimodo/worker.py\0.tmp/test/kimodo/2026-11-22_14-18-27-ff28fdbc\0', 'Kimodo 모션·SOMA 렌더')):
             with self.subTest(label=label), patch.object(gpu_status.Path,'read_bytes',return_value=command), patch.object(gpu_status.Path,'read_text',return_value='PPid:\t1\n'):
                 record=gpu_status.identify_gpu_command(123)
                 self.assertEqual(record['command'],label)

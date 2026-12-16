@@ -1,5 +1,5 @@
 """기존 동작·영상 생성기의 접수와 GPU 양도를 연결한다."""
-from workflow.domains.hermes_agent.gpu_handoff_flux import FluxHandoffAdapter
+from workflow.domains.hermes_agent.gpu_handoff_receipt import ReceiptHandoffAdapter
 from workflow.domains.hermes_agent.gpu_handoff_kimodo import _derived_id, inspect_target_release
 from workflow.domains.hermes_agent.video_operations import validate_hermes_video_service, make_hermes_video_manager
 
@@ -9,7 +9,7 @@ def inspect_video_release(service, job_id, status):
     return inspect_target_release(make_hermes_video_manager(service).job_storage_root, job_id, status)
 
 
-class VideoHandoffAdapter(FluxHandoffAdapter):
+class VideoHandoffAdapter(ReceiptHandoffAdapter):
     def target_request_id(self, record):
         return _derived_id('handoff_', record['id'])
 

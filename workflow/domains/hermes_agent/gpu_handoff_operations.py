@@ -36,7 +36,7 @@ def preview_handoff(session_id, resident_id, service, request, *, session_store=
         elif service in HERMES_AUDIO_SERVICES:
             validate_hermes_audio_request(service, request)
         else:
-            _validate_flux_handoff(service, request)
+            raise ValueError('지원하지 않는 GPU 양도 서비스입니다.')
     input_bytes = _canonical_input(request)
     resident = resident_inspector(resident_id, session_id)
     if not isinstance(resident, dict) or resident.get('state') != 'ready' or resident.get('model') != 'qwen3.8-27b' or resident.get('gpu_loaded') is not True or resident.get('reservation_verified') is not True:
@@ -53,16 +53,6 @@ def preview_handoff(session_id, resident_id, service, request, *, session_store=
             'sequence':['wait_and_release', 'generate', 'reload']}
 
 
-def _validate_flux_handoff(service, request):
-    from workflow.domains.hermes_agent.flux_profile_operations import validate_hermes_flux_profile
-    validate_hermes_flux_profile(service)
-    if service == 'flux-expression':
-        from workflow.domains.image.flux_expression_generation import FluxExpressionGenerationManager
-        manager = FluxExpressionGenerationManager()
-    else:
-        from workflow.domains.image.flux_image_generation import FluxImageGenerationManager
-        manager = FluxImageGenerationManager(service)
-    manager.validate_generation_request(request)
 
 
 def approve_handoff(request_id, session_id, resident_id, service, request, review_hash, *, confirmed,

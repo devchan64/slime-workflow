@@ -128,21 +128,21 @@ test('카탈로그 형식 오류 뒤 기존 결과를 유지하고 재조회로 
 test('보존 원본은 현재 일반 대상의 검증 이력을 요청한다',async()=>{
   const source=readFileSync(new URL('../../gui/ModelCatalog.jsx',import.meta.url),'utf8');
   const start=source.indexOf('  async function load()'),end=source.indexOf('  const visibleComponents=',start);
-  const component={declaration:{id:'flux',label:'FLUX',kind:'model',path:'flux',services:[]},presence:{local_present:true},
-    alternate_installations:[{path:'flux',backup_target:'catalog-flux',local_present:true},{path:'retained',retained_original:true}]};
+  const component={declaration:{id:'sample',label:'SAMPLE',kind:'model',path:'sample',services:[]},presence:{local_present:true},
+    alternate_installations:[{path:'sample',backup_target:'catalog-sample',local_present:true},{path:'retained',retained_original:true}]};
   let requested,records;
   const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,cleanupCandidates,validCatalogOverview,validCatalogHistory,validCatalogVerification,requestRef:{current:null},setTimeout,clearTimeout,
     setBusy:()=>{},setError:()=>{},setJobs:()=>{},setJobsError:()=>{},setVerificationRecords:value=>records=value,setResult:()=>{},setCheckedAt:()=>{},
     managementCommand:async(_service,command,payload)=>{
       if(command==='catalog-overview')return {components:[component],unclassified:[]};
-      if(command==='backup-verify-history')return {records:[{model:'flux',operation:'verify',job_id:'job'}]};
-      requested=payload.job_id; return {job_id:'job',model:'flux',status:'completed'};
+      if(command==='backup-verify-history')return {records:[{model:'sample',operation:'verify',job_id:'job'}]};
+      requested=payload.job_id; return {job_id:'job',model:'sample',status:'completed'};
     }});
   vm.runInContext(source.slice(start,end),context);
   await context.load();
   assert.equal(requested,'job');
-  assert.equal(records.flux.model,'flux');
-  assert.equal(records['catalog-flux'],undefined);
+  assert.equal(records.sample.model,'sample');
+  assert.equal(records['catalog-sample'],undefined);
 });
 
 test('후보별 검증은 같은 대상의 최신 검증만 한 번 조회한다',async()=>{
@@ -204,10 +204,10 @@ test('설치본의 작업은 다른 경로나 상위 폴더의 작업과 섞지 
 
 test('모델과 서비스, 이전·새 설치 경로를 검색하고 모든 검색어를 적용한다', () => {
   const entries = [
-    {declaration: {id:'visual', label:'시각 모델', kind:'model', path:'old', source:'provider/model', revision:'abc', services:['flux-image']}, alternate_installations:[{path:'models/visual'}]},
+    {declaration: {id:'visual', label:'시각 모델', kind:'model', path:'old', source:'provider/model', revision:'abc', services:['sample-image']}, alternate_installations:[{path:'models/visual'}]},
     {declaration: {id:'other', label:'다른 모델', kind:'model', path:'other', services:[]}}
   ];
-  assert.deepEqual(searchCatalog(entries, 'FLUX models').map(x => x.declaration.id), ['visual']);
+  assert.deepEqual(searchCatalog(entries, 'SAMPLE models').map(x => x.declaration.id), ['visual']);
   assert.deepEqual(searchCatalog(entries, 'provider other'), []);
   assert.equal(searchCatalog(entries, '').length, 2);
 });

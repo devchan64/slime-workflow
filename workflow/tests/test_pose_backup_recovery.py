@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
-from generators.wan_fun import prepare_pose
+from generators.dwpose import prepare_pose
 
 
 class PoseBackupRecoveryTest(unittest.TestCase):
@@ -20,7 +20,7 @@ class PoseBackupRecoveryTest(unittest.TestCase):
                 directory.mkdir()
                 target = directory/name
                 target.write_bytes(name.encode())
-                (directory/'prepared.json').write_text(json.dumps({'revision': prepare_pose.FUN_POSE_MODEL_REVISION,
+                (directory/'prepared.json').write_text(json.dumps({'revision': prepare_pose.DWPOSE_MODEL_REVISION,
                     'files': {name: hashlib.sha256(name.encode()).hexdigest()}}))
                 paths[name] = target
                 paths[Path(name).with_suffix('.cuda.onnx').name] = target.with_suffix('.cuda.onnx')
@@ -38,7 +38,7 @@ class PoseBackupRecoveryTest(unittest.TestCase):
                 with patch.dict(sys.modules, {'onnx': fake_onnx, 'onnxsim': fake_onnxsim}), \
                      patch.object(prepare_pose, 'pose_model_path', side_effect=lambda name: paths[name]), \
                      patch('workflow.common.model_huggingface_download.tracked_hf_hub_download') as download:
-                    prepare_pose.prepare_fun_pose_models()
+                    prepare_pose.prepare_pose_models()
                 download.assert_not_called()
                 self.assertEqual(paths['yolox_l.cuda.onnx'].read_bytes(), b'converted')
                 self.assertEqual(paths['dw-ll_ucoco_384.cuda.onnx'].read_bytes(), b'converted')
@@ -50,7 +50,7 @@ class PoseBackupRecoveryTest(unittest.TestCase):
             root = Path(temporary)
             target = root/'yolox_l.onnx'
             target.write_bytes(b'weight')
-            (root/'prepared.json').write_text(json.dumps({'revision': prepare_pose.FUN_POSE_MODEL_REVISION,
+            (root/'prepared.json').write_text(json.dumps({'revision': prepare_pose.DWPOSE_MODEL_REVISION,
                 'files': {target.name: hashlib.sha256(b'weight').hexdigest()}}))
             self.assertTrue(prepare_pose.prepared_pose_source_matches(target))
             target.write_bytes(b'changed')
@@ -62,7 +62,7 @@ class PoseBackupRecoveryTest(unittest.TestCase):
             target = root/'yolox-l'/'yolox_l.onnx'
             target.parent.mkdir()
             digest = hashlib.sha256(b'weight').hexdigest()
-            (target.parent/'prepared.json').write_text(json.dumps({'revision': prepare_pose.FUN_POSE_MODEL_REVISION, 'files': {target.name: digest}}))
+            (target.parent/'prepared.json').write_text(json.dumps({'revision': prepare_pose.DWPOSE_MODEL_REVISION, 'files': {target.name: digest}}))
             with patch('workflow.common.model_backup_restore.restore_verified_backup', return_value=True) as restore:
                 self.assertTrue(prepare_pose.restore_pose_source_from_backup(target))
                 restore.assert_called_once_with(target, digest)
@@ -72,7 +72,7 @@ class PoseBackupRecoveryTest(unittest.TestCase):
             root = Path(temporary)
             target = root/'yolox_l.onnx'
             record = root/'prepared.json'
-            record.write_text(json.dumps({'revision': prepare_pose.FUN_POSE_MODEL_REVISION, 'files': {target.name: 'bad'}}))
+            record.write_text(json.dumps({'revision': prepare_pose.DWPOSE_MODEL_REVISION, 'files': {target.name: 'bad'}}))
             with patch('workflow.common.model_backup_restore.restore_verified_backup') as restore:
                 self.assertFalse(prepare_pose.restore_pose_source_from_backup(target))
                 target.write_bytes(b'existing')

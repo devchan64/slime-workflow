@@ -7,7 +7,6 @@ import re
 
 from .delegation_store import HermesDelegationStore
 from .session_store import HermesSessionStore
-from .video_operations import read_hermes_video_source_job
 
 
 def _matches_created_dates(created, filters):
@@ -23,60 +22,9 @@ def _matches_created_dates(created, filters):
     return (not filters.get('created_from') or day >= filters['created_from']) and (not filters.get('created_through') or day <= filters['created_through'])
 
 
-def append_session_video_jobs(result, payload, session_root=None):
-    session_id = payload['session_id']
-    store = HermesSessionStore(session_root) if session_root is not None else HermesSessionStore()
-    session = store.read_session_record(session_id)
-    messages = session['messages']
-    forms = [(index, item) for index, item in enumerate(messages) if item.get('form_id')]
-    snapshot = hashlib.sha256(json.dumps(messages, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode('utf-8')).hexdigest()
-    receipts = HermesDelegationStore()
-    filters = payload.get('search_filters', {})
-    known = {row.get('source_job_id') for row in result['steps'] if row.get('source_job_id')}
-    rows = []
-    for index, message in reversed(forms[-100:]):
-        form_id = message.get('form_id')
-        if not isinstance(form_id, str) or not re.fullmatch(r'[a-f0-9]{32}', form_id):
-            continue
-        request_id = 'vf_' + hashlib.sha256((session_id + ':' + form_id).encode()).hexdigest()
-        try:
-            receipt = receipts.read_service_delegation(request_id, 'wan22-fun-control')
-        except (OSError, ValueError, KeyError, TypeError):
-            receipt = {'state': 'unknown'}
-        if receipt.get('state') == 'not_found':
-            continue
-        job_id = receipt.get('job_id') if receipt.get('state') == 'accepted' else None
-        if job_id in known:
-            continue
-        state = 'unknown'
-        observed_at = None
-        if job_id:
-            try:
-                observed = read_hermes_video_source_job('wan22-fun-control', job_id)
-                state = observed['status']
-                observed_at = observed.get('queried_at')
-            except (OSError, ValueError, KeyError, TypeError):
-                pass
-        if state == 'canceled': state = 'cancelled'
-        if payload['category'] not in ('', 'motion') or payload['state'] not in ('', state):
-            continue
-        if (filters.get('generator') and filters['generator'].lower() not in 'wan22-fun-control') or filters.get('run_id'):
-            continue
-        if filters.get('job_id') and not any(filters['job_id'].lower() in (value or '').lower() for value in (job_id, request_id, form_id)):
-            continue
-        created = message.get('created_at') or ''
-        if not _matches_created_dates(created, filters):
-            continue
-        rows.append({'source_kind':'video_form','generator':'wan22-fun-control','category':'motion',
-                     'state':state,'source_job_id':job_id,'request_id':request_id,'form_id':form_id,
-                     'created_at':created,'observed_at':observed_at,
-                     'message_offset':len(messages)-index-1,'message_snapshot':snapshot})
-        if job_id: known.add(job_id)
-    return {**result, 'direct_jobs':rows, 'direct_truncated':len(forms)>100, 'session_message_snapshot':snapshot,
-            'queried_at':datetime.now(timezone.utc).isoformat()}
 
 
-def append_session_flux_proposals(result, payload, job_reader, session_root=None):
+def append_session_image_proposals(result, payload, job_reader, session_root=None):
     """세션 메시지에 속한 MiniMax 이미지 제안의 접수만 현재 원본과 함께 표시한다."""
     from .delegation_proposal import parse_hermes_image_proposal
     from .image_source_operations import read_hermes_image_source_job
@@ -120,16 +68,16 @@ def append_session_flux_proposals(result, payload, job_reader, session_root=None
         if record.get('final_response_truncated') or not isinstance(answer, str):
             unreadable += 1
             continue
-        if not any(marker in answer for marker in ('HERMES_IMAGE_PROPOSAL', 'HERMES_FLUX_PROPOSAL')):
+        if not 'HERMES_IMAGE_PROPOSAL' in answer:
             continue
         try:
             from .image_selection import select_image_proposal
-            proposal = select_image_proposal(parse_hermes_image_proposal(answer), record.get('request') or {}, for_history=True)
+            proposal = select_image_proposal(parse_hermes_image_proposal(answer), record.get('request') or {})
             service = proposal.get('service')
             if service != 'minimax-h3-image':
                 continue
-            encoded = json.dumps([session_id, proposal_job, service], ensure_ascii=False, separators=(',', ':')).encode('utf-8')
-            request_id = 'flux_' + hashlib.sha256(encoded).hexdigest()
+            from .proposal_receipt import proposal_request_id
+            request_id = proposal_request_id(session_id, proposal_job, service)
         except (OSError, ValueError, KeyError, TypeError):
             unreadable += 1
             continue
@@ -176,7 +124,7 @@ def append_session_flux_proposals(result, payload, job_reader, session_root=None
             continue
         created = message.get('created_at') or ''
         if not _matches_created_dates(created, filters): continue
-        rows.append({'source_kind':'flux_proposal','generator':service,'category':'image','state':state,
+        rows.append({'source_kind':'image_proposal','generator':service,'category':'image','state':state,
                      'source_job_id':job_id,'request_id':request_id,'proposal_job_id':proposal_job,
                      'handoff_state':handoff_state,'receipt_state':receipt.get('state'),
                      'created_at':created,'observed_at':observed_at,
@@ -188,7 +136,7 @@ def append_session_flux_proposals(result, payload, job_reader, session_root=None
         raise ValueError('세션 이력이 조회 중 변경되었습니다. 다시 조회하세요.')
     return {**result, 'session_message_snapshot':snapshot, 'queried_at':datetime.now(timezone.utc).isoformat(),
             'direct_jobs':rows, 'direct_truncated':result.get('direct_truncated', False) or len(candidates)>100,
-            'flux_proposal_unreadable_count':unreadable}
+            'image_proposal_unreadable_count':unreadable}
 
 
 def append_session_writer_proposals(result,payload,job_reader,session_root=None):

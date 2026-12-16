@@ -192,7 +192,7 @@ export default function WriterActions({session="",onAccepted,onWorkspace,onHisto
     <p>중복 검토 범위를 비우면 전체 색인을 검사합니다.</p>
     {error && <p role="alert">{error}</p>}
   </fieldset>
-  {review && <section ref={reviewRef} tabIndex={-1} className="fun-request-review writer-request-review" aria-label="작가 작업 확인"><h2>{review.handoff?"작가 작업과 GPU 양도 확인":"작가 작업 확인"}</h2>
+  {review && <section ref={reviewRef} tabIndex={-1} className="generator-request-review writer-request-review" aria-label="작가 작업 확인"><h2>{review.handoff?"작가 작업과 GPU 양도 확인":"작가 작업 확인"}</h2>
     <p>문서 작업공간 · {review.documentRoot || "확인 불가"}</p><p>색인·작업 기록 · {review.stateRoot || "확인 불가"}</p><p>작업 · {({prepare:"환경 준비",learn:"문서 색인 갱신",write:"작성 제안",edit:"지정 문서 수정",deduplicate:"중복 검토"})[review.bound.request.mode]}</p>
     {review.bound.request.target_path && <p>수정 대상 · {review.bound.request.target_path}</p>}
     {review.bound.request.prompt && <ReviewPrompt label="요청 내용" text={review.bound.request.prompt}/>}

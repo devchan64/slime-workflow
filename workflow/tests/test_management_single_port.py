@@ -129,7 +129,7 @@ class ManagementSinglePortTests(unittest.TestCase):
             with TestClient(app) as client:
                 self.assertEqual(client.get('/test.txt').text, '검수 파일')
                 self.assertEqual(client.get('/', follow_redirects=False).headers['location'], '/management/frame/hermes-agent/')
-                for tool in ('billboard-generator', 'kimodo-generator'):
+                for tool in ('minimax-h3-billboard-generator', 'kimodo-generator'):
                     route = '/management/frame/' + tool
                     self.assertIn('/management/assistant/app.js', client.get(route + '/').text)
                     self.assertEqual(client.get(route + '/config').status_code, 404)

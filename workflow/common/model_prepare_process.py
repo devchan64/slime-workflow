@@ -138,11 +138,9 @@ def inspect_registered_preparation_strict(current_working_root, current_profile_
 
 
 def start_registered_preparation(current_working_root, current_profile_name, *, licenses_only=False):
-    if current_profile_name.startswith(('wan-', 'wan21-', 'wan22-')):
-        raise ValueError('Wan 모델 준비 기능은 폐기되었습니다.')
-    if current_profile_name == 'flux-image':
-        from workflow.domains.image.flux_profiles import reject_archived_flux_execution
-        reject_archived_flux_execution()
+    from workflow.common.management_gateway import RETIRED_GENERATOR_SERVICES
+    if current_profile_name in RETIRED_GENERATOR_SERVICES:
+        raise ValueError('폐기된 서비스는 준비할 수 없습니다.')
     import sys
     current_state_root = resolve_model_preparation_root(current_working_root, current_profile_name)
     current_usage_guard = hold_hermes_model_usage_guard(current_working_root) if current_profile_name == 'hermes-model' else None

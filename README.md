@@ -15,7 +15,7 @@ npm run build --prefix gui
 ./scripts/workflow.sh doctor
 ```
 
-게이트웨이는 GPU에 접근할 수 있는 환경에서 실행한다.
+공개 맵을 조회하려면 아래 [필드 원장 편집과 동기화](#필드-원장-편집과-동기화) 절에서 소비자 잠금을 준비하고 같은 셸에서 시작한다. 게이트웨이는 GPU에 접근할 수 있는 환경에서 실행한다.
 
 ```bash
 ./scripts/workflow.sh start
@@ -53,17 +53,25 @@ GUI는 작업과 검수 화면을 제공한다. 게이트웨이가 작업 요청
 
 ## 주요 기능
 
-- **이미지** 생성은 MiniMax H3를 사용한다. FLUX 9종은 아카이브로 전환했다. [용도별 대체 화면과 기존 이력](docs/management-clients.md#보관-이력)
+- **이미지** 생성은 MiniMax H3를 사용한다.
 - **모션**: [Kimodo 사용 설명](generators/kimodo/README.md)은 텍스트 모션 생성과 SOMA 렌더·포즈 출력을 설명한다.
 - **음악·효과음·영상**: `generators/`의 해당 생성기별 README와 워크플로우 화면에서 준비 및 실행 조건을 확인한다.
 - **검수·편집**: [공통 검수 절차](docs/tools/asset-review.md)와 [워크플로우 소스 구조](workflow/README.md)를 참고한다. 맵·타일은 에셋 저장소의 등록 원본을 검증해 직접 읽는다.
 - **작가 AI·프롬프트 번역**: [작가 AI 실행 안내](docs/writer-agent.md)와 [워크플로우 클라이언트 가이드](docs/management-clients.md)를 참고한다. 번역 결과는 의미와 수치를 검토한다.
 
-Qwen 이미지 생성기 계열은 폐기되어 신규 생성·재개와 모델 준비를 지원하지 않는다. 기존 이력 조회 경로는 유지한다. HY-Motion, VNCCS 포즈 변환과 MoMask 생성은 폐기됐다. 과거 문서와 호환 코드가 있다는 사실이 현행 실행 지원을 뜻하지 않는다. 상세 범위는 [클라이언트 가이드](docs/management-clients.md)를 확인한다.
-
 ## 필드 원장 편집과 동기화
 
 야외·도시의 DB 편집은 `SLIME_CONTENT_STORAGE=database`, `SLIME_ASSETS_ROOT`, `SLIME_CONTENT_SERVICE_ORIGIN`을 설정하고 해당 에셋 저장소의 맵별 원장을 발행하는 API에 연결한다. 토큰 인증을 사용하는 경우 `SLIME_CONTENT_SERVICE_SECRET_FILE`도 지정한다. 공개 에셋만 사용하는 환경의 파일 조회에는 DB 연결이 필요 없다.
+
+맵 조회와 편집은 등록부와 소비자의 맵 잠금 목록을 대조한다. 별도 소비자 저장소를 사용하는 환경에서는 `SLIME_MAP_CONSUMER_LOCK`에 해당 소비자의 `map-data.lock.yaml` 절대 경로를 지정한다. 파일은 기존 `schema_version: 1`, `repository: slime-assets`, `files`의 경로·SHA-256 계약을 따라야 하며 실제 에셋 원본 및 등록부와 일치해야 한다. 설정하지 않으면 공식 개발 환경의 인접 `slime-server-private/map-data.lock.yaml`을 사용한다. 경로가 잘못됐거나 잠금이 없으면 검증을 생략하지 않고 실패한다.
+
+새 공개 소비자의 최초 잠금은 워크플로우 루트에서 아래처럼 생성한다. 기존 파일은 덮어쓰지 않으며, 이후 변경은 소비자의 원장 발행·잠금 갱신 절차로 관리한다.
+
+```bash
+mkdir -p .local/map-consumer
+.venv/bin/python -m workflow.maintenance.create_map_consumer_lock --asset-root ../slime-assets --output "$PWD/.local/map-consumer/map-data.lock.yaml"
+export SLIME_MAP_CONSUMER_LOCK="$PWD/.local/map-consumer/map-data.lock.yaml"
+```
 
 1. `map-edit-load` 또는 `city-edit-load`로 읽고 같은 세대의 초안을 미리 검증한다. 편집기는 DB 문서, 발행된 맵 원장, 실행 파일, 등록부와 서버 잠금을 대조한다.
 2. 미리보기 토큰과 동일한 초안을 `map-edit-save` 또는 `city-edit-save`에 전달한다. DB 접수 후 원장 발행과 실행 파일 반영이 확인되어야 저장 완료가 반환된다. 조우는 야외 ID별 원장을 공용 조우 문서에 합친다. 등록되지 않은 보존 전장은 실행 파일로 만들지 않는다.
@@ -85,7 +93,7 @@ Git으로 관리하는 설정 예시는 [.env.local.example](.env.local.example)
 
 ## 환경 진단과 선택 준비
 
-새 공용 진입점은 기존 실행기와 회귀 실행기를 재사용한다. 진단은 Python 실행 파일·일부 핵심 패키지의 발견 여부, 설정된 로컬 포트 접속 여부와 기존 AMD GPU 상태 조회 결과를 표시하며 패키지 전체 동작·모델 해시·GPU 호환성을 보증하지 않는다. 점유된 관리 포트는 로컬 상태 응답의 역할과 PID를 자체 보고값으로 표시할 수 있으며 실제 소유권 증명은 아니다. GPU 정보를 읽을 수 없으면 유휴 대신 확인 불가로 표시한다. 시스템 RAM의 총량·사용 가능량과 스왑 사용량도 별도로 관측하며 실행 가능 여부를 보장하지 않는다. Python 경로 설정의 실행문은 실행하지 않으며, 실행문 때문에 누락 여부를 확정할 수 없으면 확인 불가로 표시한다. Kimodo는 전용 실행환경 및 경로 설정 대상의 존재를 별도로 확인한다. 이미지·VACE·Animate2는 관리 Python 경로 설정과 별개인 고정 `.venv`의 핵심 패키지 발견 여부를 표시한다. `--dependencies`는 격리 Python에서 pip 검사기를 사용해 이미지·Kimodo·Wan Fun·HeartMuLa·효과음 환경의 설치 메타데이터를 확인하며, site 실행문·읽지 못한 설정·누락 경로가 있으면 결과를 확인 불가로 표시한다. 자체 pip가 없는 환경은 관리 환경의 pip 검사기를 재사용하되 관리 패키지를 대상에 섞지 않는다. Hermes 소스는 고정 리비전·변경 여부를 확인하고 모델은 이전 해시 검증 마커와 파일 속성만 확인한다. 작가 서버 파일은 존재만 확인하며 전체 해시와 GPU 구동은 별도다. `--inventory`는 기존 모델 인벤토리를 재사용해 서비스별 파일 수와 용량을 읽으며, 파일 존재는 다운로드 완료나 해시 검증을 뜻하지 않는다.
+새 공용 진입점은 기존 실행기와 회귀 실행기를 재사용한다. 진단은 Python 실행 파일·일부 핵심 패키지의 발견 여부, 설정된 로컬 포트 접속 여부와 기존 AMD GPU 상태 조회 결과를 표시하며 패키지 전체 동작·모델 해시·GPU 호환성을 보증하지 않는다. 점유된 관리 포트는 로컬 상태 응답의 역할과 PID를 자체 보고값으로 표시할 수 있으며 실제 소유권 증명은 아니다. GPU 정보를 읽을 수 없으면 유휴 대신 확인 불가로 표시한다. 시스템 RAM의 총량·사용 가능량과 스왑 사용량도 별도로 관측하며 실행 가능 여부를 보장하지 않는다. Python 경로 설정의 실행문은 실행하지 않으며, 실행문 때문에 누락 여부를 확정할 수 없으면 확인 불가로 표시한다. Kimodo는 전용 실행환경 및 경로 설정 대상의 존재를 별도로 확인한다. 이미지 작업자는 관리 Python 경로 설정과 별개인 고정 `.venv`의 핵심 패키지 발견 여부를 표시한다. `--dependencies`는 격리 Python에서 pip 검사기를 사용해 이미지·Kimodo·공용 ROCm·HeartMuLa·효과음 환경의 설치 메타데이터를 확인하며, site 실행문·읽지 못한 설정·누락 경로가 있으면 결과를 확인 불가로 표시한다. 자체 pip가 없는 환경은 관리 환경의 pip 검사기를 재사용하되 관리 패키지를 대상에 섞지 않는다. Hermes 소스는 고정 리비전·변경 여부를 확인하고 모델은 이전 해시 검증 마커와 파일 속성만 확인한다. 작가 서버 파일은 존재만 확인하며 전체 해시와 GPU 구동은 별도다. `--inventory`는 기존 모델 인벤토리를 재사용해 서비스별 파일 수와 용량을 읽으며, 파일 존재는 다운로드 완료나 해시 검증을 뜻하지 않는다.
 
 ```bash
 ./scripts/workflow.sh doctor
@@ -95,8 +103,8 @@ Git으로 관리하는 설정 예시는 [.env.local.example](.env.local.example)
 ./scripts/workflow.sh setup --scope writer-runtime --plan # 설치 없이 변경 대상·다운로드 확인
 ./scripts/workflow.sh setup --scope management  # 관리 Python·FastAPI 서버 의존성 준비
 ./scripts/workflow.sh setup --scope renderer    # 인접 프론트엔드 렌더러 빌드·설치
-./scripts/workflow.sh setup --scope image       # FLUX 및 기존 이미지 ROCm 런타임 준비
-./scripts/workflow.sh setup --scope wan-fun-runtime  # Wan Fun ROCm 환경 준비 (Kimodo가 참조할 수 있음)
+./scripts/workflow.sh setup --scope image       # 이미지 처리 ROCm 런타임 준비
+./scripts/workflow.sh setup --scope shared-rocm  # MiniMax·DWPose 공용 ROCm 환경 준비
 ./scripts/workflow.sh setup --scope sfx-runtime      # 효과음 전용 ROCm 환경만 준비
 ./scripts/workflow.sh setup --scope kimodo-runtime   # 빈 Kimodo 전용 ROCm 환경 준비
 ./scripts/workflow.sh setup --scope heartmula-runtime # 빈 HeartMuLa 전용 ROCm 환경 준비
@@ -125,7 +133,7 @@ Git으로 관리하는 설정 예시는 [.env.local.example](.env.local.example)
 
 설치 중단 후 복구할 때는 출력된 로그와 `.tmp/management-launcher-logs/`의 해당 실행 로그를 먼저 확인한다. `workflow.sh doctor`의 `gpu_reservations`에서 `management-setup` 예약 파일명과 PID를 확인하고 `.tmp/gpu-queue/active/`의 해당 기록을 대조한다. `not_seen_check_host`는 자식 설치 프로세스까지 종료됐다는 뜻이 아니다. 호스트의 설치·빌드 프로세스와 GPU 작업을 확인하고, 모두 종료된 것이 확실할 때만 `.tmp/gpu-queue/execution.lock`에 배타 잠금을 잡은 상태에서 해당 예약 기록을 별도 보존해 해제한다. 다른 예약은 건드리지 않는다. 확인이 불가능하면 예약을 유지한다. 이후 `doctor`와 `setup --scope <범위> --plan`으로 상태를 다시 확인하고 오류 원인을 해결한 뒤 재시도한다. Kimodo·HeartMuLa 등 기존 전용 환경을 거부하는 범위는 남은 디렉터리를 검토·별도 보존해야 새로 준비할 수 있다.
 
-`management` 준비는 모델·GPU 런타임이나 프론트엔드를 설치하지 않는다. GUI 전체와 개별 생성기의 사용 가능 여부는 따로 확인해야 한다. 인자 없는 `workflow.sh setup`은 이전처럼 이미지 환경·관리 환경·렌더러를 함께 준비한다. `image`는 Linux x86_64 Python 3.14, gfx1151과 ROCm 등 기존 제한을 적용하며 FLUX 및 기존 이미지 API import를 확인한다. 실행 중단된 생성기의 지원을 의미하지 않는다. 모델 명령은 기존 서비스의 `prepare` 또는 `download-model`을 호출하며 서비스에 따라 준비 범위가 다르다. 목록은 등록된 명령을 표시할 뿐 실제 사용 가능성을 보장하지 않는다. `prepare: null`과 Qwen 전용 `qwen_archived` 표기를 확인하고, 다른 서비스의 중단·제한과 모델 상태·실행 환경 준비는 해당 안내에서 확인한다. Hermes 실행에는 별도의 모델과 작가 AI ROCm 서버 준비도 필요하다. 생성기별 모델 준비는 기존 모델 관리·해당 사용 안내를 따른다. `gui`와 `gateway`는 통합 진입점의 하위 명령이며 서비스 수명은 유지된다. `--module`과 명시적 `--all`도 기존 검사 실행기에 전달된다.
+`management` 준비는 모델·GPU 런타임이나 프론트엔드를 설치하지 않는다. GUI 전체와 개별 생성기의 사용 가능 여부는 따로 확인해야 한다. 인자 없는 `workflow.sh setup`은 이전처럼 이미지 환경·관리 환경·렌더러를 함께 준비한다. `image`는 Linux x86_64 Python 3.14, gfx1151과 ROCm 등 기존 제한을 적용하며 이미지 처리 패키지의 import를 확인한다. 모델 명령은 기존 서비스의 `prepare` 또는 `download-model`을 호출하며 서비스에 따라 준비 범위가 다르다. 목록은 등록된 명령을 표시할 뿐 실제 사용 가능성을 보장하지 않는다. `prepare: null`을 확인하고, 다른 서비스의 중단·제한과 모델 상태·실행 환경 준비는 해당 안내에서 확인한다. Hermes 실행에는 별도의 모델과 작가 AI ROCm 서버 준비도 필요하다. 생성기별 모델 준비는 기존 모델 관리·해당 사용 안내를 따른다. `gui`와 `gateway`는 통합 진입점의 하위 명령이며 서비스 수명은 유지된다. `--module`과 명시적 `--all`도 기존 검사 실행기에 전달된다.
 
 ## Docker 전체 회귀
 

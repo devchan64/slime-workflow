@@ -43,11 +43,11 @@ def ready():
 
 
 def prepare():
-    from generators.wan_fun.contracts import FUN_PYTHON_EXECUTABLE
+    from generators.common.setup_rocm import ROCM_PYTHON_EXECUTABLE
     prepare_source()
     if not ready():
         with track_model_download(SERVICE+'/python-deps'):
-            subprocess.run([str(FUN_PYTHON_EXECUTABLE), '-m','pip','install','--no-deps','--only-binary=:all:',
+            subprocess.run([str(ROCM_PYTHON_EXECUTABLE), '-m','pip','install','--no-deps','--only-binary=:all:',
                             '--upgrade','--target',str(DEPS),'loguru==0.7.3','pillow-heif==1.9.0'],check=True)
 
 

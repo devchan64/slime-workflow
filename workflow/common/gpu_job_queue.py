@@ -21,14 +21,9 @@ sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
 from workflow.common.generation_records import write_record_atomically
 from workflow.common.queue_generation_telemetry import QueueGenerationTelemetry
 from workflow.common.gpu_memory_history import read_worker_memory, save_memory_observation, estimate_required_memory, identify_execution_command, identify_hermes_memory_profile
-from workflow.common.host_memory_guard import start_animate_memory_guard, read_memory_field_kib, read_worker_group_rss_kib, HOST_MEMORY_RESERVE_KIB
+from workflow.common.host_memory_guard import start_host_memory_guard, read_memory_field_kib, read_worker_group_rss_kib, HOST_MEMORY_RESERVE_KIB
 GPU_QUEUE_DIRECTORY = WORKFLOW_ROOT_DIRECTORY / '.tmp/gpu-queue'
-GPU_MEMORY_REQUIREMENTS = {'momask': 4096, 'character-animation': 6144, 'image': 6144}
-GPU_MEMORY_REQUIREMENTS['wan-fun'] = 30000
-GPU_MEMORY_REQUIREMENTS['wan22-i2v'] = 81920  # 실측 전 보수적 GPU 단독 예약.
-GPU_MEMORY_REQUIREMENTS['wan21-t2v'] = 32768
-GPU_MEMORY_REQUIREMENTS['wan21-i2v'] = 81920
-GPU_MEMORY_REQUIREMENTS['wan-fun-prepare'] = 6144
+GPU_MEMORY_REQUIREMENTS = {'image': 6144}
 GPU_MEMORY_REQUIREMENTS['writer-agent'] = 32768
 GPU_MEMORY_REQUIREMENTS['hermes-agent'] = 32768
 GPU_MEMORY_REQUIREMENTS['kimodo-cache-check'] = 1024  # 모델 적재 없이 장치와 캐시 식별자만 확인한다.
@@ -43,12 +38,8 @@ GPU_MEMORY_REQUIREMENTS['unirig-experiment'] = 32768  # 초기 실측 전 보수
 # 공유 실행 환경을 변경하는 동안에만 새 작업 시작을 막는다.
 GPU_EXCLUSIVE_SERVICES = frozenset({'management-setup'})
 GPU_MEMORY_REQUIREMENTS['prompt-translation'] = 32768  # 번역 후 작가 AI 의미 검토 모델을 순차 사용한다.
-GPU_MEMORY_REQUIREMENTS['flux3-evaluation'] = 36864  # 768×1152 편집 시험에서 관측한 32812 MiB 피크에 여유를 둔다.
-GPU_MEMORY_REQUIREMENTS['flux-expression'] = 45056  # 768×512 표정 작업 관측 피크 39166 MiB에 여유를 둔다.
-GPU_MEMORY_REQUIREMENTS['flux-image'] = 57344  # 2참조 768×1152 실험 관측 피크 51679 MiB에 여유를 둔다.
-# HY-Motion의 초기 예약은 실측 전 보수적 값이며 완료 후 공용 이력의 peak로 갱신한다.
 # 음악 모델의 초기 예약값. 실제 관측 피크는 공용 메모리 이력이 갱신한다.
-GPU_MEMORY_REQUIREMENTS.update({'music-minimax':7000,'music-magenta':7000,'music-heartmula':20000,'sfx-dasheng-audiogen':20000})
+GPU_MEMORY_REQUIREMENTS.update({'music-minimax':7000,'music-heartmula':20000,'sfx-dasheng-audiogen':20000})
 GPU_POLL_INTERVAL = 2
 KIMODO_MAX_CONCURRENT_JOBS = 2
 HERMES_RESIDENT_HOST_FLOOR_MIB = 12 * 1024  # Qwen 3.8 실측 약 9.6 GiB와 로딩 여유를 포함한 초기 추정.
@@ -511,12 +502,12 @@ def prioritize_waiting_generation(current_job_identifier,current_expected_servic
                 raise ValueError('대기 작업의 서비스 기록을 확인할 수 없습니다.')
             current_command_record=json.loads(current_command_path.read_text())
             current_queue_service=current_command_record.get('service') if isinstance(current_command_record,dict) else None
-            if current_queue_service in ('image','flux-image'):
+            if current_queue_service == 'image':
                 current_source_service=identify_gpu_queue_source(current_job_directory,current_queue_service)
             elif is_dedicated_gpu_source_verifiable(current_queue_service):
                 current_source_service=identify_dedicated_gpu_reservation_source(str(current_job_directory),current_queue_service)
             else:
-                current_source_service='wan22-fun-control' if current_queue_service=='wan-fun' else current_queue_service
+                current_source_service=current_queue_service
             if current_source_service!=current_expected_service:
                 raise ValueError('요청 서비스와 대기 작업의 소유 서비스가 일치하지 않습니다.')
         current_priority_path = GPU_QUEUE_DIRECTORY / 'priority-order'
@@ -1310,23 +1301,23 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                     # 식별을 기록하지 못해도 이후 정리 미확인 예약은 자동 회수하지 않는다.
                     pass
             if generation_command_record['service']=='hermes-agent':
-                current_memory_guard = start_animate_memory_guard(generation_worker_process,current_include_group=True,
+                current_memory_guard = start_host_memory_guard(generation_worker_process,current_include_group=True,
                     current_terminate_callback=lambda:signal.pidfd_send_signal(hermes_worker_pid_descriptor,signal.SIGKILL,None,HERMES_PIDFD_GROUP_FLAG))
             elif generation_command_record['service']=='writer-agent' and generation_command_record['command'][1:3]==['-m','generators.writer_agent.jobs']:
-                current_memory_guard = start_animate_memory_guard(generation_worker_process, current_include_group=True)
+                current_memory_guard = start_host_memory_guard(generation_worker_process, current_include_group=True)
             elif generation_command_record['service'] in ('minimax-h3-i2v', 'minimax-h3-ref2va'):
-                current_memory_guard = start_animate_memory_guard(generation_worker_process, current_include_group=True,
+                current_memory_guard = start_host_memory_guard(generation_worker_process, current_include_group=True,
                     current_swap_aware=True, low_swap_reserve_kib=3 * 1024 * 1024,
                     pause_on_warning=generation_command_record['service'] == 'minimax-h3-ref2va')
             elif generation_command_record['service'] in ('minimax-h3-experiment','minimax-h3-image'):
-                current_memory_guard = start_animate_memory_guard(generation_worker_process, current_include_group=True, current_swap_aware=True)
+                current_memory_guard = start_host_memory_guard(generation_worker_process, current_include_group=True, current_swap_aware=True)
             elif len(generation_command_record['command'])>1 and Path(generation_command_record['command'][1]).resolve()==WORKFLOW_ROOT_DIRECTORY/'generators/kimodo/migraphx_build_worker.py':
-                current_memory_guard = start_animate_memory_guard(generation_worker_process, current_include_group=True)
-            elif len(generation_command_record['command']) > 1 and any(Path(current_argument_value).resolve() in (WORKFLOW_ROOT_DIRECTORY/'generators/wan_animate2/worker.py', WORKFLOW_ROOT_DIRECTORY/'generators/wan21_t2v/worker.py', WORKFLOW_ROOT_DIRECTORY/'generators/wan21_i2v/worker.py', WORKFLOW_ROOT_DIRECTORY/'generators/wan_fun/worker.py', WORKFLOW_ROOT_DIRECTORY/'generators/wan_vace/worker.py', WORKFLOW_ROOT_DIRECTORY/'generators/kimodo/worker.py', WORKFLOW_ROOT_DIRECTORY/'generators/music/worker.py', WORKFLOW_ROOT_DIRECTORY/'generators/prompt_translation/worker.py') for current_argument_value in generation_command_record['command'][1:3]):
+                current_memory_guard = start_host_memory_guard(generation_worker_process, current_include_group=True)
+            elif len(generation_command_record['command']) > 1 and any(Path(current_argument_value).resolve() in (WORKFLOW_ROOT_DIRECTORY/'generators/kimodo/worker.py', WORKFLOW_ROOT_DIRECTORY/'generators/music/worker.py', WORKFLOW_ROOT_DIRECTORY/'generators/prompt_translation/worker.py') for current_argument_value in generation_command_record['command'][1:3]):
                 if generation_command_record['service']=='prompt-translation':
-                    current_memory_guard = start_animate_memory_guard(generation_worker_process, current_include_group=True)
+                    current_memory_guard = start_host_memory_guard(generation_worker_process, current_include_group=True)
                 else:
-                    current_memory_guard = start_animate_memory_guard(generation_worker_process)
+                    current_memory_guard = start_host_memory_guard(generation_worker_process)
             while generation_worker_process.poll() is None:
                 if (generation_job_path/'cancel.request').exists():
                     if generation_command_record['service'] == 'writer-agent':
@@ -1447,13 +1438,9 @@ if __name__ == '__main__':
 def identify_gpu_queue_source(current_job_path,current_queue_service,current_workflow_root=None):
     """허용된 작업 루트와 원본 티켓 경로가 일치하면 서비스 ID만 반환한다."""
     import re
-    from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
     current_root_path=Path(current_workflow_root or WORKFLOW_ROOT_DIRECTORY)
-    current_storage_paths={'kimodo':'kimodo','dwpose':'dwpose','qwen-image-layered':'qwen-image-layered','wan22-vace':'wan22-vace','wan22-animate2':'wan22-animate2','qwen-21':'qwen-image-21','qwen-21-circular':'qwen-image-21-circular','mannequin-generator':'mannequin-generator','prop-generator':'prop-generator','vegetation-generator':'vegetation-generator','expression':'expression-generator','seamless-tile':'seamless-tile-generator','floor-tile':'qwen-image-2512/floor-tile','billboard-generator':'billboard-generator','building-generator':'building-generator'}
+    current_storage_paths={name:name for name in ('kimodo','dwpose','qwen-image-layered')}
     current_expected_service='image'
-    if current_queue_service=='flux-image':
-        current_storage_paths={name:name+'-generator' for name in FLUX_IMAGE_PROFILE_RECORDS}
-        current_expected_service='flux-image'
     if current_queue_service!=current_expected_service:
         return None
     current_path_value=Path(current_job_path)
@@ -1480,7 +1467,7 @@ def identify_gpu_queue_source(current_job_path,current_queue_service,current_wor
 def is_dedicated_gpu_source_verifiable(current_queue_service):
     """원 서비스 작업 루트를 지정해 검증할 수 있는 대기열 서비스다."""
     from generators.music.service_constants import AUDIO_SERVICE_NAMES
-    return current_queue_service in (*AUDIO_SERVICE_NAMES,'prompt-translation','wan-fun','wan-fun-prepare','wan22-i2v','wan21-t2v','wan21-i2v','minimax-h3-experiment','minimax-h3-i2v','minimax-h3-ref2va','minimax-h3-image','flux-expression','review-capture','qwen-image-layered')
+    return current_queue_service in (*AUDIO_SERVICE_NAMES,'prompt-translation','minimax-h3-experiment','minimax-h3-i2v','minimax-h3-ref2va','minimax-h3-image','review-capture','qwen-image-layered')
 
 
 def identify_dedicated_gpu_reservation_source(current_job_path,current_queue_service,current_workflow_root=None):
@@ -1489,7 +1476,7 @@ def identify_dedicated_gpu_reservation_source(current_job_path,current_queue_ser
     from generators.music.service_constants import AUDIO_SERVICE_NAMES
     current_source_directories={current_audio_name:current_audio_name for current_audio_name in AUDIO_SERVICE_NAMES}
     current_source_directories['qwen-image-layered']='qwen-image-layered'
-    current_source_directories.update({'prompt-translation':'prompt-translation','wan-fun':'wan22-fun-control','wan-fun-prepare':'wan22-fun-control','wan22-i2v':'wan22-i2v','wan21-t2v':'wan21-t2v','wan21-i2v':'wan21-i2v','minimax-h3-experiment':'minimax-h3-experiment','minimax-h3-i2v':'minimax-h3-i2v','minimax-h3-ref2va':'minimax-h3-ref2va','minimax-h3-image':'minimax-h3-image','flux-expression':'flux-expression-generator','review-capture':'review-capture'})
+    current_source_directories.update({'prompt-translation':'prompt-translation','minimax-h3-experiment':'minimax-h3-experiment','minimax-h3-i2v':'minimax-h3-i2v','minimax-h3-ref2va':'minimax-h3-ref2va','minimax-h3-image':'minimax-h3-image','review-capture':'review-capture'})
     current_directory_name=current_source_directories.get(current_queue_service)
     if current_directory_name is None or not isinstance(current_job_path,str):return None
     current_root_path=Path(current_workflow_root or WORKFLOW_ROOT_DIRECTORY)
@@ -1503,7 +1490,7 @@ def identify_dedicated_gpu_reservation_source(current_job_path,current_queue_ser
         for current_path_part in (current_root_path,current_temporary_root,current_base_root,current_service_root,current_expected_path):
             if current_path_part.is_symlink() or not current_path_part.is_dir():return None
         if current_path_value!=current_expected_path or current_path_value.resolve()!=current_expected_path.resolve():return None
-        return 'wan22-fun-control' if current_queue_service in ('wan-fun','wan-fun-prepare') else current_queue_service
+        return current_queue_service
     except (OSError,ValueError,RuntimeError):
         return None
 

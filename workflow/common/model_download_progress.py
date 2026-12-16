@@ -6,26 +6,12 @@ MODEL_DOWNLOAD_PREFIXES = {
     'minimax-h3-i2v-licenses': ('MiniMaxAI/MiniMax-H3/LICENSE', 'MiniMaxAI/MiniMax-H3/README.md',
                                'lightx2v/Minimax-h3-Turbo/LICENSE', 'lightx2v/Minimax-h3-Turbo/NOTICE', 'lightx2v/Minimax-h3-Turbo/README.md', 'Comfy-Org/MiniMax-H3-Image/README.md', 'MiniMaxAI/MiniMax-H3-Image/LICENSE', 'Comfy-Org/MiniMax-H3/README.md'),
     'minimax-h3-int8-encoder': ('minimax-h3-int8-encoder/',),
-    'wan21-t2v-assets': ('wan21-t2v-assets/',),
-    'wan21-i2v-assets': ('wan21-i2v-assets/',),
-    'wan21-i2v-attack-lora': ('wan21-i2v-attack-lora/',),
-    'wan22-i2v-assets': ('wan22-i2v-assets/', 'Comfy-Org/Wan-2.1/README.md'),
-    'wan22-fighting-lora': ('wan22-fighting-lora/',),
-    'wan22-vace-q8': ('wan22-vace-q8/', 'alibaba-pai/Wan2.2-VACE-Fun-A14B/README.md', 'Comfy-Org/Wan-2.1/README.md'),
-    'wan22-vace-lightning': ('wan22-vace-lightning/',),
     'animationgpt': ('animationgpt/',),
-    'prop-generator': ('Qwen/Qwen-Image-2.1',),
-    'expression-lora': ('WarmBloodAban/Qwen-Image-2.1-LoRAs',),
     'lightx2v-runtime': ('lightx2v-runtime/',),
     'lightx2v-qwen-layered': ('lightx2v-qwen-layered/',),
     'qwen-image-layered': ('Qwen/Qwen-Image-Layered',),
     'dwpose': ('yzd-v/DWPose',),
-    'kimodo': ('nvidia/Kimodo', 'McGill-NLP/LLM2Vec', 'ollama/llama3', 'Wan-AI/Wan2.2-Animate-14B'),
-    'wan22-animate2': ('Wan-AI/Wan2.2-Animate-2-14B-Diffusers',),
-    'wan22-animate2-lightx2v': ('wan22-animate2-lightx2v/',),
-    'wan22-fun-control': ('wan22-fun-control/', 'Comfy-Org/Wan-2.2', 'Comfy-Org/Wan-2.1/README.md', 'Comfy-Org/Wan-2.1/split_files/text_encoders/', 'Comfy-Org/Wan-2.1/split_files/vae/', 'yzd-v/DWPose'),
-    'wan21-fun-1.3b': ('alibaba-pai/Wan2.1-Fun-V1.1-1.3B-Control', 'Comfy-Org/Wan-2.1/split_files/clip_vision/clip_vision_h.safetensors'),
-    'wan22-vace': ('wan22-vace/', 'wan-vace/', 'QuantStack/Wan2.2-VACE', 'alibaba-pai/Wan2.2-VACE', 'Comfy-Org/Wan-2.1/README.md', 'Comfy-Org/Wan-2.1/split_files/vae/wan_2.1_vae.safetensors'),
+    'kimodo': ('nvidia/Kimodo', 'McGill-NLP/LLM2Vec', 'ollama/llama3'),
     'music-heartmula': ('HeartMuLa/', 'heartmula/'),
     'sfx-dasheng-audiogen': ('mispeech/Dasheng-AudioGen', 'mispeech/dashengtokenizer', 'google/flan-t5-large'),
     'writer-agent': ('writer-agent/',),
@@ -38,10 +24,6 @@ MODEL_LICENSE_PROFILES = {
     'qwen-image-layered': 'qwen-image-layered',
     'writer-agent': 'writer-model', 'kimodo': 'kimodo', 'dwpose': 'dwpose-pose',
     'prompt-translation': 'prompt-translation-model',
-    'wan22-animate2': 'wan-animate2', 'wan22-animate2-lightx2v': 'wan22-animate2-lightx2v',
-    'wan22-fun-control': 'wan22-fun-control', 'wan22-vace': 'wan-vace',
-    'wan22-vace-q8': 'wan22-vace-q8', 'wan22-vace-lightning': 'wan22-vace-lightning',
-    'wan22-fighting-lora': 'wan22-fighting-lora', 'wan22-i2v-assets': 'wan22-i2v-assets',
     'music-heartmula': 'heartmula-model', 'sfx-dasheng-audiogen': 'dasheng-model',
     'minimax-h3-ref2va-licenses': 'minimax-h3-ref2va', 'minimax-h3-image-licenses': 'minimax-h3-image-licenses',
     'minimax-h3-i2v-licenses': 'minimax-h3-i2v-licenses',
@@ -53,7 +35,6 @@ def matches_model_download(model_service_name, model_name):
         return False
     profile = MODEL_LICENSE_PROFILES.get(model_service_name)
     return bool((profile and model_name.startswith('licenses/' + profile + '/')) or
-                (model_service_name == 'wan22-vace' and model_name == 'wan22-vace') or
                 model_name.startswith(MODEL_DOWNLOAD_PREFIXES[model_service_name]))
 
 

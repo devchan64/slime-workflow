@@ -15,7 +15,7 @@ from workflow.domains.hermes_agent.gpu_handoff_controller import advance_gpu_han
 from workflow.domains.hermes_agent.gpu_handoff_store import GpuHandoffStore
 from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
 from workflow.domains.hermes_agent.gpu_handoff_kimodo import KimodoHandoffAdapter
-from workflow.domains.hermes_agent.gpu_handoff_flux import FluxHandoffAdapter
+from workflow.domains.hermes_agent.gpu_handoff_receipt import ReceiptHandoffAdapter
 
 
 PAYLOAD = {'prompt': 'test'}
@@ -24,7 +24,7 @@ DIGEST = hashlib.sha256(json.dumps(PAYLOAD, ensure_ascii=False, sort_keys=True, 
 class Adapter:
     def __init__(self):
         self.release = 'waiting'
-        self.target = {'service':'flux-image','job_id':'2026-11-22_12-00-00-12345678','status':'running'}
+        self.target = {'service':'minimax-h3-image','job_id':'2026-11-22_12-00-00-12345678','status':'running'}
         self.reload = {'state':'queued'}
         self.submissions = 0
         self.reloads = 0
@@ -45,7 +45,7 @@ class GpuHandoffControllerTests(unittest.TestCase):
     def test_retry_reload_persists_attempt_before_submission(self):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
-            row = store.approve('request_123', 'a'*32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+            row = store.approve('request_123', 'a'*32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
             row = store.transition(row['id'], row['revision'], 'waiting_release')
             row = store.transition(row['id'], row['revision'], 'submitting')
             row = store.transition(row['id'], row['revision'], 'running', job_id='2026-11-22_12-00-00-12345678')
@@ -140,7 +140,7 @@ class GpuHandoffControllerTests(unittest.TestCase):
     def test_recover_rejected_reload_requires_matching_rejection_receipt(self):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
-            row = store.approve('request_123', 'a'*32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+            row = store.approve('request_123', 'a'*32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
             row = store.transition(row['id'], row['revision'], 'waiting_release')
             row = store.transition(row['id'], row['revision'], 'submitting')
             row = store.transition(row['id'], row['revision'], 'rejected_reload_queued')
@@ -148,17 +148,17 @@ class GpuHandoffControllerTests(unittest.TestCase):
             row = store.transition(row['id'], row['revision'], 'needs_attention', reason='3.8 재적재 또는 GPU 예약을 확인할 수 없습니다.')
             adapter = Adapter()
             adapter.reload = {'state':'ready','model':'qwen3.8-27b','gpu_loaded':True,'reservation_verified':True}
-            adapter.lookup_target = lambda record: {'state':'rejected','service':'flux-image','input_digest':'0'*64}
+            adapter.lookup_target = lambda record: {'state':'rejected','service':'minimax-h3-image','input_digest':'0'*64}
             with self.assertRaises(ValueError):
                 recover_verified_reload(store,row['id'],'a'*32,row['revision'],adapter,confirmed=True)
-            adapter.lookup_target = lambda record: {'state':'rejected','service':'flux-image','input_digest':DIGEST}
+            adapter.lookup_target = lambda record: {'state':'rejected','service':'minimax-h3-image','input_digest':DIGEST}
             self.assertEqual(recover_verified_reload(store,row['id'],'a'*32,row['revision'],adapter,confirmed=True)['state'],'rejected')
             self.assertEqual(adapter.reloads,0)
 
     def test_recover_reload_requires_existing_verified_model(self):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
-            row = store.approve('request_123', 'a'*32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+            row = store.approve('request_123', 'a'*32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
             row = store.transition(row['id'], row['revision'], 'waiting_release')
             row = store.transition(row['id'], row['revision'], 'submitting')
             row = store.transition(row['id'], row['revision'], 'running', job_id='2026-11-22_12-00-00-12345678')
@@ -193,7 +193,7 @@ class GpuHandoffControllerTests(unittest.TestCase):
             self.assertEqual(adapter.lookup_target(result)['state'], 'rejected')
 
     def test_sealed_unsubmitted_receipt_blocks_late_dispatch(self):
-        for service, adapter_type in (('kimodo', KimodoHandoffAdapter), ('flux-image', FluxHandoffAdapter)):
+        for service, adapter_type in (('kimodo', KimodoHandoffAdapter), ('minimax-h3-image', ReceiptHandoffAdapter)):
             with self.subTest(service=service), TemporaryDirectory() as directory:
                 delegation = HermesDelegationStore(directory)
                 adapter = adapter_type(delegation_store=delegation)
@@ -234,11 +234,11 @@ class GpuHandoffControllerTests(unittest.TestCase):
     def test_verified_rejection_reloads_after_restart_without_target(self):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
-            row = store.approve('request_123', 'a'*32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+            row = store.approve('request_123', 'a'*32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
             row = store.transition(row['id'], row['revision'], 'waiting_release')
             store.transition(row['id'], row['revision'], 'submitting')
             adapter = Adapter()
-            adapter.lookup_target = lambda record: {'state':'rejected', 'service':'flux-image', 'input_digest':DIGEST}
+            adapter.lookup_target = lambda record: {'state':'rejected', 'service':'minimax-h3-image', 'input_digest':DIGEST}
             step = lambda: advance_gpu_handoff(GpuHandoffStore(directory), 'request_123', adapter)
             self.assertEqual(step()['state'], 'rejected_reload_queued')
             self.assertEqual(step()['state'], 'rejected_reloading')
@@ -251,7 +251,7 @@ class GpuHandoffControllerTests(unittest.TestCase):
         for restart in (False, True):
             with self.subTest(restart=restart), TemporaryDirectory() as directory:
                 store = GpuHandoffStore(directory)
-                row = store.approve('request_123', 'a'*32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+                row = store.approve('request_123', 'a'*32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
                 row = store.transition(row['id'], row['revision'], 'waiting_release')
                 if restart:
                     store.transition(row['id'], row['revision'], 'submitting')
@@ -266,7 +266,7 @@ class GpuHandoffControllerTests(unittest.TestCase):
                 self.assertEqual(adapter.reloads, 0)
                 # A ValueError can occur after the target was accepted. A later
                 # matching receipt must remain recoverable without resubmission.
-                adapter.lookup_target = lambda record: {'state':'accepted', 'service':'flux-image', 'input_digest':DIGEST, 'job_id':adapter.target['job_id']}
+                adapter.lookup_target = lambda record: {'state':'accepted', 'service':'minimax-h3-image', 'input_digest':DIGEST, 'job_id':adapter.target['job_id']}
                 recovered = recover_accepted_submission(store, result['id'], 'a'*32, result['revision'], adapter, confirmed=True)
                 self.assertEqual(recovered['state'], 'running')
                 self.assertEqual(recovered['job_id'], adapter.target['job_id'])
@@ -275,16 +275,16 @@ class GpuHandoffControllerTests(unittest.TestCase):
     def test_uncertain_submission_recovers_only_verified_existing_receipt(self):
         with TemporaryDirectory() as directory:
             store=GpuHandoffStore(directory)
-            row=store.approve('request_123','a'*32,'flux-image',DIGEST,target_request=PAYLOAD,resident_id='resident_123',confirmed=True)
+            row=store.approve('request_123','a'*32,'minimax-h3-image',DIGEST,target_request=PAYLOAD,resident_id='resident_123',confirmed=True)
             row=store.transition(row['id'],row['revision'],'waiting_release')
             row=store.transition(row['id'],row['revision'],'submitting')
             row=store.transition(row['id'],row['revision'],'needs_attention',reason='대상 접수 결과를 확인할 수 없습니다. 자동 재접수하지 않습니다.')
             adapter=Adapter()
-            for receipt in ({'state':'not_found'}, {'state':'unknown'}, {'state':'accepted','service':'flux-image','input_digest':'0'*64,'job_id':adapter.target['job_id']}):
+            for receipt in ({'state':'not_found'}, {'state':'unknown'}, {'state':'accepted','service':'minimax-h3-image','input_digest':'0'*64,'job_id':adapter.target['job_id']}):
                 adapter.lookup_target=lambda record, receipt=receipt:receipt
                 with self.assertRaises(ValueError):
                     recover_accepted_submission(store,row['id'],'a'*32,row['revision'],adapter,confirmed=True)
-            adapter.lookup_target=lambda record:{'state':'accepted','service':'flux-image','input_digest':DIGEST,'job_id':adapter.target['job_id']}
+            adapter.lookup_target=lambda record:{'state':'accepted','service':'minimax-h3-image','input_digest':DIGEST,'job_id':adapter.target['job_id']}
             with self.assertRaises(ValueError): recover_accepted_submission(store,row['id'],'a'*32,row['revision'],adapter,confirmed=False)
             with self.assertRaises(ValueError): recover_accepted_submission(store,row['id'],'b'*32,row['revision'],adapter,confirmed=True)
             restored=recover_accepted_submission(store,row['id'],'a'*32,row['revision'],adapter,confirmed=True)
@@ -296,7 +296,7 @@ class GpuHandoffControllerTests(unittest.TestCase):
     def test_restart_before_target_receipt_reuses_same_submission(self):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
-            row = store.approve('request_123', 'a'*32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+            row = store.approve('request_123', 'a'*32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
             row = store.transition(row['id'], row['revision'], 'waiting_release')
             store.transition(row['id'], row['revision'], 'submitting')
             adapter = Adapter()
@@ -309,7 +309,7 @@ class GpuHandoffControllerTests(unittest.TestCase):
     def test_failed_target_reloads_only_after_gpu_release(self):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
-            store.approve('request_123', 'a'*32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+            store.approve('request_123', 'a'*32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
             adapter = Adapter(); adapter.release = 'released'
             step = lambda: advance_gpu_handoff(store, 'request_123', adapter)
             step(); step()
@@ -327,7 +327,7 @@ class GpuHandoffControllerTests(unittest.TestCase):
     def test_waits_for_release_and_verified_target_before_reload(self):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
-            store.approve('request_123', 'a'*32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+            store.approve('request_123', 'a'*32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
             adapter = Adapter()
             step = lambda: advance_gpu_handoff(store, 'request_123', adapter)
             self.assertEqual(step()['state'], 'waiting_release')
@@ -348,7 +348,7 @@ class GpuHandoffControllerTests(unittest.TestCase):
     def test_lost_response_does_not_duplicate_submission(self):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
-            store.approve('request_123', 'a'*32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+            store.approve('request_123', 'a'*32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
             adapter = Adapter(); adapter.release = 'released'
             advance_gpu_handoff(store, 'request_123', adapter)
             def lost(record):
@@ -364,7 +364,7 @@ class GpuHandoffControllerTests(unittest.TestCase):
     def test_concurrent_advancers_cannot_submit_twice(self):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
-            store.approve('request_123', 'a'*32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+            store.approve('request_123', 'a'*32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
             adapter = Adapter(); adapter.release = 'released'
             advance_gpu_handoff(store, 'request_123', adapter)
             entered, release = Event(), Event()
@@ -386,7 +386,7 @@ class GpuHandoffControllerTests(unittest.TestCase):
     def test_waits_for_known_reservation_and_stops_if_unknown(self):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
-            store.approve('request_123', 'a'*32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+            store.approve('request_123', 'a'*32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
             adapter = Adapter(); adapter.release = 'released'
             advance_gpu_handoff(store, 'request_123', adapter)
             advance_gpu_handoff(store, 'request_123', adapter)
@@ -404,7 +404,7 @@ class GpuHandoffControllerTests(unittest.TestCase):
         ):
             with self.subTest(reload_result=reload_result), TemporaryDirectory() as directory:
                 store = GpuHandoffStore(directory)
-                store.approve('request_123', 'a'*32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+                store.approve('request_123', 'a'*32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
                 adapter = Adapter(); adapter.release = 'released'
                 advance_gpu_handoff(store, 'request_123', adapter)
                 advance_gpu_handoff(store, 'request_123', adapter)
@@ -417,7 +417,7 @@ class GpuHandoffControllerTests(unittest.TestCase):
     def test_restart_before_reload_submission_recovers_with_same_request(self):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
-            store.approve('request_123', 'a'*32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+            store.approve('request_123', 'a'*32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
             adapter = Adapter(); adapter.release = 'released'
             advance_gpu_handoff(store, 'request_123', adapter)
             advance_gpu_handoff(store, 'request_123', adapter)
@@ -434,7 +434,7 @@ class GpuHandoffControllerTests(unittest.TestCase):
     def test_transient_unknown_reload_is_rechecked_without_duplicate(self):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
-            row = store.approve('request_123', 'a'*32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+            row = store.approve('request_123', 'a'*32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
             row = store.transition(row['id'], row['revision'], 'waiting_release')
             row = store.transition(row['id'], row['revision'], 'submitting')
             row = store.transition(row['id'], row['revision'], 'running', job_id='2026-11-22_12-00-00-12345678')
@@ -451,7 +451,7 @@ class GpuHandoffControllerTests(unittest.TestCase):
     def test_release_observation_recovery_never_duplicates_existing_target(self):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
-            store.approve('request_123', 'a'*32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+            store.approve('request_123', 'a'*32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
             adapter = Adapter(); adapter.release = 'unknown'
             advance_gpu_handoff(store, 'request_123', adapter)
             row = advance_gpu_handoff(store, 'request_123', adapter)
@@ -476,7 +476,7 @@ class GpuHandoffControllerTests(unittest.TestCase):
     def test_cancel_before_submission_restores_model_without_generating(self):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
-            store.approve('request_123', 'a'*32, 'flux-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
+            store.approve('request_123', 'a'*32, 'minimax-h3-image', DIGEST, target_request=PAYLOAD, resident_id='resident_123', confirmed=True)
             adapter = Adapter()
             row = advance_gpu_handoff(store, 'request_123', adapter)
             with self.assertRaises(ValueError):
@@ -493,13 +493,13 @@ class GpuHandoffControllerTests(unittest.TestCase):
     def test_cancel_running_target_waits_for_actual_exit_and_reload(self):
         with TemporaryDirectory() as directory:
             store = GpuHandoffStore(directory)
-            store.approve('request_123','a'*32,'flux-image',DIGEST,target_request=PAYLOAD,resident_id='resident_123',confirmed=True)
+            store.approve('request_123','a'*32,'minimax-h3-image',DIGEST,target_request=PAYLOAD,resident_id='resident_123',confirmed=True)
             adapter = Adapter(); adapter.release = 'released'
             advance_gpu_handoff(store,'request_123',adapter)
             row = advance_gpu_handoff(store,'request_123',adapter)
             result = cancel_handoff(store,row['id'],'a'*32,row['revision'],adapter,confirmed=True)
             self.assertTrue(result['cancel_requested'])
-            self.assertEqual((result['id'],result['session_id'],result['service']),(row['id'],'a'*32,'flux-image'))
+            self.assertEqual((result['id'],result['session_id'],result['service']),(row['id'],'a'*32,'minimax-h3-image'))
             self.assertEqual(advance_gpu_handoff(store,row['id'],adapter)['state'], 'running')
             adapter.target.update(status='paused')
             self.assertEqual(advance_gpu_handoff(store,row['id'],adapter)['state'], 'running')

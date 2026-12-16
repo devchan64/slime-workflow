@@ -67,7 +67,7 @@ def execute_minimax_form_command(command, payload, *, sessions, read_job, dispat
         if not existing and (receipts or HermesDelegationStore()).read_service_delegation(request_id, service).get('state') != 'not_found':
             raise ValueError('기존 접수가 있어 폼을 새로 만들 수 없습니다. 원 접수 상태를 확인하세요.')
         if service == 'minimax-h3-image' and resolve_job_path:
-            from workflow.domains.hermes_agent.flux_chat_submission import proposal_reference_paths, snapshot_reference_images
+            from workflow.domains.hermes_agent.proposal_references import proposal_reference_paths, snapshot_reference_images
             detail = read_job(job)
             session = sessions.read_session_record(session_id)
             message = next(item for item in session['messages'] if item.get('job_id') == job)

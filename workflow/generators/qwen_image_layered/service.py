@@ -3,7 +3,7 @@ import json
 import re
 from urllib.parse import urlsplit
 from PIL import Image
-from generators.wan_fun.contracts import FUN_PYTHON_EXECUTABLE
+from generators.common.setup_rocm import ROCM_PYTHON_EXECUTABLE
 from workflow.common.management_transport import send_management_json_response
 from workflow.common.model_prepare_process import inspect_registered_preparation, start_registered_preparation
 from workflow.common.reference_video_generation import ReferenceVideoGenerationManager
@@ -15,7 +15,7 @@ from .assets import FILES, JOBS, ROOT, SERVICE, missing_files, validate
 
 def inspect_model():
     missing = missing_files()
-    return {'ready': not missing, 'generation_ready': not missing and FUN_PYTHON_EXECUTABLE.is_file(),
+    return {'ready': not missing, 'generation_ready': not missing and ROCM_PYTHON_EXECUTABLE.is_file(),
             'lightx2v_issue': runtime_issue(), 'missing': missing, 'message': f'파일 크기 확인 {len(FILES)-len(missing)}/{len(FILES)}',
             'preparation_status': inspect_registered_preparation(ROOT, SERVICE)}
 
@@ -76,7 +76,7 @@ class LayeredManager(ReferenceVideoGenerationManager):
         return saved
 
     def select_generation_python(self, saved_request_record=None):
-        return FUN_PYTHON_EXECUTABLE
+        return ROCM_PYTHON_EXECUTABLE
 
     def select_generation_service(self, saved_request_record=None):
         return SERVICE

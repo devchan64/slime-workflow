@@ -13,8 +13,7 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI, Request
 from starlette.responses import Response, RedirectResponse, JSONResponse, PlainTextResponse
 
-LEGACY_MANAGEMENT_PATHS = {'/image-generation-21/': 'qwen-21-generator', '/image-generation-21-circular/': 'qwen-21-circular-generator', '/vegetation-generator/': 'vegetation-generator', '/prop-generator/': 'prop-generator', '/billboard-generator/': 'billboard-generator', '/building-generator/': 'building-generator', '/writer-agent/': 'writer-agent'}
-GENERATOR_PAGE_PACKAGES = {'mannequin-generator': 'mannequin-generator', 'character-generator': 'character-generator', 'qwen-21-generator': 'qwen-21', 'qwen-21-circular-generator': 'qwen-21-circular', 'expression-generator': 'expression', 'vegetation-generator': 'vegetation-generator', 'prop-generator': 'prop-generator', 'billboard-generator': 'billboard-generator', 'building-generator': 'billboard-generator'}
+LEGACY_MANAGEMENT_PATHS = {'/writer-agent/': 'writer-agent'}
 
 def verify_history_reference_snapshots(directory, saved):
     """이력 복원은 참조마다 저장된 무결성 정보를 필수로 확인한다."""
@@ -69,33 +68,7 @@ def read_layered_history_input(saved_job_directory, saved_request_record, valida
             restore_error = '저장 설정이 누락됐거나 현재 지원 범위와 다릅니다. 설정을 참고해 입력폼에서 직접 입력하세요.'
     return history_request, restore_error
 
-def verify_fun_saved_pose(directory):
-    """Fun Control의 저장 참조와 포즈 영상이 요청 기록과 일치하는지 확인한다."""
-    from workflow.common.video_attachment_verification import verify_saved_video_attachments
-    metadata = directory / 'request.json'
-    if metadata.is_symlink() or not metadata.is_file():
-        raise ValueError('저장 입력 기록이 없습니다.')
-    saved = json.loads(metadata.read_bytes())
-    if not isinstance(saved, dict) or saved.get('references') != ['reference-1.png']:
-        raise ValueError('저장 참조 기록이 올바르지 않습니다.')
-    verify_history_reference_snapshots(directory, saved)
-    verify_saved_video_attachments(directory, saved, ('pose_video',), {'pose_video':'pose-input.mp4'})
-    return saved
 
-def saved_video_thumbnail(video):
-    """저장 영상은 보존하고 크기가 제한된 첫 프레임을 반환한다."""
-    import subprocess
-    try:
-        import imageio_ffmpeg
-        result = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-nostdin', '-hide_banner', '-loglevel', 'error',
-            '-i', str(video), '-map', '0:v:0', '-frames:v', '1',
-            '-vf', 'scale=256:256:force_original_aspect_ratio=decrease', '-f', 'image2pipe', '-vcodec', 'png', 'pipe:1'],
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=15, check=True)
-        if not result.stdout.startswith(b'\x89PNG\r\n\x1a\n') or len(result.stdout) > 1024 * 1024:
-            raise ValueError('invalid thumbnail')
-        return Response(result.stdout, media_type='image/png', headers={'Cache-Control':'private, max-age=3600'})
-    except (ImportError, OSError, ValueError, subprocess.SubprocessError):
-        return Response(status_code=422)
 
 def execute_legacy_request(current_handler_class, current_root_path, current_request_scope, current_request_body):
     """기존 파일·게이트웨이 핸들러를 소켓 없이 호출한다."""
@@ -208,30 +181,6 @@ def build_management_application(current_handler_class, current_root_path, curre
             query = current_request_scope.get('query_string', b'').decode()
             target = '/management/assistant/' + surface + '/' + ('?' + query if query else '')
             return await RedirectResponse(target)(current_request_scope, current_receive_call, current_send_call)
-        # Archived Qwen pages share read-only history, including the character and building aliases.
-        archive_services = {**{name: name for name in GENERATOR_PAGE_PACKAGES},
-                            'character-generator': 'qwen-21', 'building-generator': 'billboard-generator',
-                            'expression-generator': 'expression', 'qwen-21-generator': 'qwen-21',
-                            'qwen-21-circular-generator': 'qwen-21-circular'}
-        path = current_request_path.rstrip('/')
-        if path == '/management':
-            page = (current_query_values.get('review') or current_query_values.get('tool') or [''])[0]
-        else:
-            page = path.removeprefix('/management/frame/') if path.startswith('/management/frame/') else LEGACY_MANAGEMENT_PATHS.get(path + '/', path.lstrip('/'))
-        from workflow.domains.image.flux_profiles import ARCHIVED_FLUX_SERVICES
-        service = 'flux-image' if path == '/management/assistant/flux-image' else page.removesuffix('-generator')
-        if (page.endswith('-generator') or path == '/management/assistant/flux-image') and service in ARCHIVED_FLUX_SERVICES and current_request_scope['method'] in ('GET', 'HEAD'):
-            from urllib.parse import urlencode
-            parameters = {key: values[0] for key, values in current_query_values.items() if key in ('session', 'job')}
-            parameters['service'] = service
-            return await RedirectResponse('/management/frame/flux-image-history/?' + urlencode(parameters))(current_request_scope, current_receive_call, current_send_call)
-        if page in archive_services and current_request_scope['method'] in ('GET', 'HEAD'):
-            from urllib.parse import urlencode
-            parameters = {key: values[0] for key, values in current_query_values.items() if key in ('session', 'job')}
-            parameters['service'] = archive_services[page]
-            return await RedirectResponse('/management/assistant/qwen-archive/?' + urlencode(parameters))(current_request_scope, current_receive_call, current_send_call)
-        if current_request_path.startswith('/management/frame/') and current_request_path.split('/')[3] in archive_services:
-            return await Response(status_code=404)(current_request_scope, current_receive_call, current_send_call)
         direct_path = '/management/frame/hermes-direct'
         if (current_request_path.rstrip('/') == direct_path or
                 (current_request_path.rstrip('/') == '/management' and
@@ -390,66 +339,20 @@ def build_management_application(current_handler_class, current_root_path, curre
         from fastapi import HTTPException
         raise HTTPException(410, '모의 검수 기능은 폐기되었습니다.')
 
-    def require_flux_page(service):
-        from fastapi import HTTPException
-        if service not in ('flux-image', 'flux-prop', 'flux-vegetation', 'flux-billboard', 'flux-mannequin', 'flux-building', 'flux-character', 'flux-seamless', 'flux-expression'):
-            raise HTTPException(404, '등록되지 않은 생성기 화면입니다.')
+    @current_root_application.get('/management/assistant/minimax-building-guides')
+    def building_guides():
+        from workflow.domains.image.building_prompt import BUILDING_STRUCTURE_RECORDS, describe_building_structure_label
+        return {'guides': [dict(id=name, label=describe_building_structure_label(name),
+                                roof=row['roof'], entrance=row['entrance'])
+                           for name, row in BUILDING_STRUCTURE_RECORDS.items()]}
 
-    def flux_page_manager(service):
-        if service == 'flux-expression':
-            from workflow.domains.image.flux_expression_generation import FluxExpressionGenerationManager
-            return FluxExpressionGenerationManager()
-        from workflow.domains.image.flux_image_generation import FluxImageGenerationManager
-        return FluxImageGenerationManager(service)
-
-    @current_root_application.get('/management/assistant/flux-expression-face')
-    def flux_expression_face():
-        return FileResponse(Path(__file__).resolve().parents[2] / 'baseline/player/default/default-face-front-v1.png')
-
-    @current_root_application.get('/management/assistant/flux-defaults/{service}')
-    def flux_page_defaults(service: str):
-        from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
-        require_flux_page(service)
-        if service == 'flux-expression':
-            from workflow.domains.image.expression_generation import load_expression_configuration
-            from workflow.domains.image.flux_expression_generation import FLUX_PROMPT_BASE_TEXT
-            expressions = [dict(id=item['id'], label=item['label_ko'], text=FLUX_PROMPT_BASE_TEXT.format(expression=item['movement_prompt']))
-                           for item in load_expression_configuration()['expressions']]
-            return dict(label='표정', description='얼굴 참조 한 장과 표정을 선택하세요.', width=768, height=512,
-                        minimum=1, prompt=expressions[0]['id'], expressions=expressions)
-        label, description, width, height, minimum = FLUX_IMAGE_PROFILE_RECORDS[service]
-        prompt = 'Top-down repeatable ground texture with even lighting. Material: ' if service == 'flux-seamless' else ''
-        if service in ('flux-prop', 'flux-vegetation'):
-            source = service.removeprefix('flux-') + '-qwen-prompt.txt'
-            prompt = (Path(__file__).resolve().parents[2] / 'generators/image/config' / source).read_text().strip().replace('transparent background', 'plain background')
-        guide = {}
-        if service == 'flux-billboard':
-            from workflow.domains.image.billboard_guide_prompt import BILLBOARD_LAYOUT_PROFILES, BILLBOARD_DEFAULT_SUBJECT
-            guide = dict(layouts=BILLBOARD_LAYOUT_PROFILES, subject=BILLBOARD_DEFAULT_SUBJECT)
-        if service == 'flux-character':
-            body = importlib.import_module('generators.character-generator.body_references')
-            guide = dict(guides=body.load_body_reference_catalog(), rolePrompt=body.BODY_REFERENCE_ROLE_PROMPT)
-        if service == 'flux-building':
-            from workflow.domains.image.building_prompt import BUILDING_STRUCTURE_RECORDS, describe_building_structure_label
-            guide = {'guides': [dict(id=name, label=describe_building_structure_label(name),
-                                       roof=row['roof'], entrance=row['entrance'])
-                                   for name, row in BUILDING_STRUCTURE_RECORDS.items()]}
-        if service == 'flux-mannequin':
-            presets = importlib.import_module('generators.mannequin-generator.page.interface').MANNEQUIN_PRESET_RECORDS
-            guide = {'stages': [{'id': key, 'label': row[0]} for key, row in presets.items()]}
-        return dict(**guide, label=label, description=description, width=width, height=height, prompt=prompt, minimum=minimum)
-
-    @current_root_application.get('/management/assistant/flux-building-guide/{name}')
-    @current_root_application.get('/management/assistant/flux-character-guide/{name}')
-    def flux_reference_guide(request: Request, name: str, thumbnail: bool = False):
+    @current_root_application.get('/management/assistant/minimax-building-guide/{name}')
+    def building_guide(name: str, thumbnail: bool = False):
         from fastapi import HTTPException
         from PIL import Image
         from workflow.domains.image.building_prompt import load_building_layout_preset
         try:
-            load = load_building_layout_preset
-            if request.url.path.startswith('/management/assistant/flux-character-guide/'):
-                load = importlib.import_module('generators.character-generator.body_references').load_body_reference_image
-            with load(name) as image, io.BytesIO() as output:
+            with load_building_layout_preset(name) as image, io.BytesIO() as output:
                 if thumbnail:
                     image.thumbnail((320, 320), Image.Resampling.LANCZOS)
                 image.save(output, format='PNG')
@@ -459,15 +362,14 @@ def build_management_application(current_handler_class, current_root_path, curre
 
     @current_root_application.get('/management/assistant/mannequin-stages')
     def mannequin_stages():
-        presets = importlib.import_module('generators.mannequin-generator.page.interface').MANNEQUIN_PRESET_RECORDS
+        presets = importlib.import_module('generators.minimax_h3_mannequin.presets').MANNEQUIN_PRESET_RECORDS
         return {'stages': [{'id': key, 'label': row[0]} for key, row in presets.items()]}
 
     @current_root_application.get('/management/assistant/mannequin-stage/{stage}')
-    @current_root_application.get('/management/assistant/flux-mannequin-stage/{stage}')
-    def flux_mannequin_stage(stage: str):
+    def mannequin_stage(stage: str):
         import base64
         from fastapi import HTTPException
-        presets = importlib.import_module('generators.mannequin-generator.page.interface')
+        presets = importlib.import_module('generators.minimax_h3_mannequin.presets')
         if stage not in presets.MANNEQUIN_PRESET_RECORDS:
             raise HTTPException(404, '등록되지 않은 마네킨 제작 단계입니다.')
         prompt, first, second = presets.load_mannequin_preset(stage)
@@ -479,112 +381,6 @@ def build_management_application(current_handler_class, current_root_path, curre
                     images.append(base64.b64encode(output.getvalue()).decode('ascii'))
         width, height = (1024, 1024) if stage == 'face' else (768, 1152)
         return dict(prompt=prompt, images=images, width=width, height=height)
-
-    @current_root_application.post('/management/assistant/flux-billboard-guide')
-    def flux_billboard_guide(payload: dict):
-        import io
-        import base64
-        from fastapi import HTTPException
-        from workflow.domains.image.billboard_guide_prompt import compose_billboard_guide_prompt, load_billboard_guide_image
-        layout = payload.get('layout')
-        try:
-            prompt = compose_billboard_guide_prompt(layout, payload.get('subject')).replace('transparent background', 'plain background')
-            with load_billboard_guide_image(layout) as image, io.BytesIO() as output:
-                image.save(output, format='PNG')
-                return {'prompt': prompt, 'image': base64.b64encode(output.getvalue()).decode('ascii')}
-        except ValueError as error:
-            raise HTTPException(422, str(error)) from error
-
-    @current_root_application.get('/management/assistant/flux-seamless-comparison/{job}')
-    def flux_seamless_comparison(job: str):
-        from fastapi import HTTPException
-        from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
-        from workflow.domains.image.flux_image_generation import FluxImageGenerationManager
-        if not validate_service_job_identifier('flux-seamless', job):
-            raise HTTPException(404, '생성 ID를 확인하세요.')
-        directory = FluxImageGenerationManager('flux-seamless').job_storage_root / job
-        metadata = directory / 'request.json'
-        if directory.is_symlink() or metadata.is_symlink() or not metadata.is_file():
-            raise HTTPException(404, '저장된 요청을 찾을 수 없습니다.')
-        method = json.loads(metadata.read_text()).get('seamless_method', 'edge-blend')
-        files = [('3×3 반복 검수', 'tiled-preview.png')]
-        if method in ('edge-blend', 'circular-vae'):
-            files.insert(0, ('일반 VAE 생성 원본', 'raw-result.png'))
-        if method == 'circular-vae':
-            files.append(('동일 잠재값 · 경계 보간 3×3', 'blend-preview.png'))
-        return {'method': method, 'images': [
-            {'label': label, 'url': f'/flux-seamless-generator/jobs/{job}/{name}'}
-            for label, name in files if (directory / name).is_file() and not (directory / name).is_symlink()
-        ]}
-
-    @current_root_application.get('/management/assistant/qwen-circular-comparison/{job}')
-    def qwen_circular_comparison(job: str):
-        from fastapi import HTTPException
-        from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
-        from workflow.domains.image.qwen_circular_generation import QwenCircularGenerationManager
-        if not validate_service_job_identifier('qwen-21-circular',job):
-            raise HTTPException(404,'생성 ID를 확인하세요.')
-        root=QwenCircularGenerationManager().job_storage_root
-        directory=root/job
-        if root.is_symlink() or directory.is_symlink() or not directory.is_dir():
-            raise HTTPException(404,'저장된 작업을 찾을 수 없습니다.')
-        files=(('순환 결과','result.png'),('3×3 반복','tiled-preview.png'),('일반 VAE 기준','baseline.png'),('기준 3×3 반복','baseline-preview.png'))
-        return {'images':[{'label':label,'url':f'/image-generation-21-circular/jobs/{job}/{name}'}
-                          for label,name in files if not (directory/name).is_symlink() and (directory/name).is_file()]}
-
-    @current_root_application.get('/management/assistant/flux-image-input/{job}')
-    def flux_image_saved_input(job: str, service: str = "flux-image"):
-        require_flux_page(service)
-        import base64
-        import io
-        import json
-        from fastapi import HTTPException
-        from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
-        from workflow.domains.image.flux_image_generation import FluxImageGenerationManager
-        from workflow.domains.image.flux_input_restore import restore_flux_image_inputs
-
-        if not validate_service_job_identifier(service, job):
-            raise HTTPException(404, '생성 ID를 확인하세요.')
-        root = flux_page_manager(service).job_storage_root
-        directory = root / job
-        path = directory / 'request.json'
-        if directory.is_symlink() or path.is_symlink() or not path.is_file():
-            raise HTTPException(404, '저장된 입력을 찾을 수 없습니다.')
-        try:
-            record = {'id': job, 'request': json.loads(path.read_text())}
-            if service == 'flux-expression':
-                from workflow.domains.image.flux_expression_generation import restore_flux_expression_inputs
-                first, prompt, width, height, seed, tag, translation = restore_flux_expression_inputs(record, root)
-                second, steps = None, 16
-            else:
-                restored = restore_flux_image_inputs(record, service, root)
-                prompt, first, second, width, height, steps, seed, tag = restored[:8]
-                translation = restored[8] if service != 'flux-building' else ''
-            if not isinstance(prompt, str) or not isinstance(translation, str):
-                raise ValueError('저장된 번역 입력을 확인하세요.')
-            images = []
-            for reference in (first, second):
-                if reference is not None:
-                    with io.BytesIO() as output:
-                        reference.save(output, format='PNG')
-                        images.append(base64.b64encode(output.getvalue()).decode('ascii'))
-        except (ValueError, OSError) as error:
-            raise HTTPException(422, str(error)) from error
-        return {'id': job, 'request': dict(prompt=prompt, width=width, height=height, seed=seed, tag=tag,
-                                           translation_source_ko=translation, steps=steps), 'images': images}
-
-    @current_root_application.post('/management/assistant/flux-image-preview')
-    def flux_image_preview(payload: dict, service: str = "flux-image"):
-        require_flux_page(service)
-        from fastapi import HTTPException
-        from workflow.domains.image.flux_image_generation import FluxImageGenerationManager
-        if payload.get('action') != 'generate':
-            raise HTTPException(422, '이미지 생성 입력을 확인하세요.')
-        try:
-            request = flux_page_manager(service).validate_generation_request(payload)
-        except ValueError as error:
-            raise HTTPException(422, str(error)) from error
-        return {'prompt': request['prompt'], 'translation': request.get('translation_source_ko') or request.get('building_design_ko')}
 
     @current_root_application.get('/management/assistant/kimodo-defaults')
     def kimodo_defaults():
@@ -820,104 +616,6 @@ def build_management_application(current_handler_class, current_root_path, curre
     register_audio_input_routes('/management/assistant/sfx-input', 'sfx-dasheng-audiogen')
     register_audio_input_routes('/management/assistant/heartmula-input', 'music-heartmula')
 
-    @current_root_application.post('/management/assistant/animate-video-info')
-    async def animate_video_info(request: Request):
-        import tempfile
-        from generators.wan_animate2.contracts import ANIMATE_MAXIMUM_BYTES, inspect_animate_video
-        with tempfile.NamedTemporaryFile(suffix='.mp4') as video:
-            async for chunk in request.stream():
-                if video.tell() + len(chunk) > ANIMATE_MAXIMUM_BYTES:
-                    return JSONResponse({'error':'MP4는 32MiB 이하여야 합니다.'},status_code=413)
-                video.write(chunk)
-            video.flush()
-            video.seek(0)
-            if video.read(8)[4:8] != b'ftyp':
-                return JSONResponse({'error':'MP4 영상을 선택하세요.'},status_code=422)
-            try:
-                return await asyncio.to_thread(inspect_animate_video,video.name)
-            except (ValueError,OSError) as problem:
-                return JSONResponse({'error':str(problem)},status_code=422)
-
-    @current_root_application.get('/management/assistant/animate-input/{job}/{part}')
-    def animate_input(job: str, part: Literal["request", "reference", "motion", "motion-thumbnail"]):
-        from generators.wan_animate2.contracts import ANIMATE_JOB_STORAGE
-        from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
-        from workflow.common.video_attachment_verification import verify_saved_video_attachments
-        if not validate_service_job_identifier('wan22-animate2', job):
-            return Response(status_code=404)
-        directory = ANIMATE_JOB_STORAGE / job
-        names = {"request": "request.json", "reference": "reference-1.png", "motion": "driving.mp4"}
-        if directory.is_symlink() or any((directory / name).is_symlink() or not (directory / name).is_file() for name in names.values()):
-            return Response(status_code=404)
-        try:
-            request = json.loads((directory / names['request']).read_bytes())
-            fields = {key:request[key] for key in ("prompt", "frames", "steps", "seed")}
-            fields['lora_mode'] = request.get('lora_mode', 'none')
-            if request["references"] != [names["reference"]] or not isinstance(fields["prompt"], str) or any(type(fields[key]) is not int for key in ("frames","steps","seed")):
-                raise ValueError("입력 기록 오류")
-            if fields['lora_mode'] not in ('none', 'lightx2v'):
-                raise ValueError('LoRA 기록 오류')
-            verify_history_reference_snapshots(directory, request)
-            verify_saved_video_attachments(directory, request, ('driving_video',))
-        except (KeyError, TypeError, ValueError, OSError):
-            return Response(status_code=422)
-        if part == "motion-thumbnail":
-            return saved_video_thumbnail(directory / names['motion'])
-        if part != "request":
-            return FileResponse(directory / names[part], media_type={"reference":"image/png", "motion":"video/mp4"}[part])
-        prefix = "/management/assistant/animate-input/" + job
-        return {"id":job, "request":fields, "reference":prefix+"/reference", "motion":prefix+"/motion"}
-
-    @current_root_application.get('/management/assistant/vace-input/{job}/{part}')
-    def vace_input(job: str, part: str):
-        from generators.wan_vace.contracts import VACE_JOB_STORAGE, VACE_DEFAULT_SETTINGS
-        from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
-        from workflow.common.video_attachment_verification import verify_saved_video_attachments
-        if not validate_service_job_identifier('wan22-vace', job):
-            return Response(status_code=404)
-        directory = VACE_JOB_STORAGE / job
-        metadata = directory / 'request.json'
-        if directory.is_symlink() or metadata.is_symlink() or not metadata.is_file():
-            return Response(status_code=404)
-        try:
-            request = json.loads(metadata.read_bytes())
-            if not isinstance(request, dict):
-                raise ValueError('입력 기록 오류')
-            fields = {key:request.get(key, value) for key,value in VACE_DEFAULT_SETTINGS.items()}
-            fields['model_profile'] = request.get('model_profile', 'official-bf16-resident-v1')
-            if 'fighting_strength' in request:
-                fields['fighting_strength'] = request['fighting_strength']
-            fields.update({key: request[key] for key in ('prompt', 'negative_prompt')})
-            mode = fields['mode']
-            if mode not in ('text', 'reference', 'first_frame', 'pose', 'video_edit', 'video_condition'):
-                raise ValueError('입력 모드 오류')
-            names = {} if mode == 'text' else {'reference':'reference-1.png'}
-            if mode == 'pose':
-                names['pose_video'] = 'pose-video.mp4'
-            if mode in ('video_edit','video_condition'):
-                names['edit_video'] = 'edit-video.mp4'
-            if mode == 'video_edit':
-                names['edit_mask'] = 'edit-mask.mp4'
-            if request['references'] != ([names['reference']] if 'reference' in names else []):
-                raise ValueError('참조 사본 불일치')
-            if 'reference' in names:
-                verify_history_reference_snapshots(directory, request)
-            verify_saved_video_attachments(directory, request, tuple(key for key in names if key != 'reference'))
-        except (ValueError, OSError, TypeError, KeyError):
-            return Response(status_code=422)
-        if any((directory/name).is_symlink() or not (directory/name).is_file() for name in names.values()):
-            return Response(status_code=404)
-        if part == 'request':
-            return {'id':job, 'request':fields, 'attachments':list(names)}
-        if part.endswith('-thumbnail'):
-            video_part = part.removesuffix('-thumbnail')
-            if video_part not in ('pose_video', 'edit_video', 'edit_mask') or video_part not in names:
-                return Response(status_code=404)
-            return saved_video_thumbnail(directory / names[video_part])
-        if part not in names:
-            return Response(status_code=404)
-        return FileResponse(directory/names[part], media_type='image/png' if part=='reference' else 'video/mp4')
-
     @current_root_application.post('/management/assistant/story-preview')
     async def preview_story_document(request: Request):
         from workflow.common.story_preview import request_story_preview
@@ -988,113 +686,6 @@ def build_management_application(current_handler_class, current_root_path, curre
         path, _ = resolve_registered_asset(relative, root, records, 'assets/buildings')
         return FileResponse(path, media_type='image/png')
 
-    @current_root_application.get('/management/assistant/fun-template')
-    def fun_template():
-        from generators.wan_fun.contracts import FUN_DEFAULT_SETTINGS, FUN_MAX_FRAME_COUNT, FUN_MAX_SEED_VALUE
-        from generators.wan_fun.page.examples import FUN_MODEL_CHOICES, load_fun_example_catalog
-        return {'defaults': dict(FUN_DEFAULT_SETTINGS, model_profile='wan22-14b'),
-                'maximum_frames': FUN_MAX_FRAME_COUNT, 'maximum_seed': FUN_MAX_SEED_VALUE,
-                'models': [{'id': key, 'label': label} for label, key in FUN_MODEL_CHOICES],
-                'examples': [{'id': key, 'label': label} for key, label in load_fun_example_catalog().items()]}
-
-    @current_root_application.get('/management/assistant/fun-example/{identifier}')
-    def fun_example(identifier: str):
-        from generators.wan_fun.page.examples import load_fun_example_catalog, read_fun_example_request
-        if identifier not in load_fun_example_catalog():
-            return Response(status_code=404)
-        from generators.wan_fun.page.examples import FUN_EXAMPLE_STORAGE_ROOT
-        from generators.wan_fun.video_input import inspect_fun_pose_video
-        maximum, summary = inspect_fun_pose_video(FUN_EXAMPLE_STORAGE_ROOT / identifier / 'pose-input.mp4')
-        return {'id': identifier, 'request': read_fun_example_request(identifier),
-                'video': {'maximum_frames': maximum, 'summary': summary}}
-
-    @current_root_application.post('/management/assistant/fun-video-info')
-    async def fun_video_info(request: Request):
-        import tempfile
-        from generators.wan_fun.video_input import FUN_VIDEO_MAXIMUM_BYTES, inspect_fun_pose_video
-        with tempfile.NamedTemporaryFile(suffix='.mp4') as video:
-            async for chunk in request.stream():
-                if video.tell() + len(chunk) > FUN_VIDEO_MAXIMUM_BYTES:
-                    return JSONResponse({'summary': 'MP4 최대 크기는 32MiB입니다.'}, status_code=413)
-                video.write(chunk)
-            video.flush()
-            maximum, summary = await asyncio.to_thread(inspect_fun_pose_video, video.name)
-        return JSONResponse({'maximum_frames': maximum, 'summary': summary}, status_code=200 if maximum else 422)
-
-    @current_root_application.get('/management/assistant/fun-input/{job}')
-    def fun_saved_input(job: str):
-        import base64
-        import hashlib
-        from generators.wan_fun.contracts import validate_fun_request, reject_retired_rgb_input
-        from generators.wan_fun.video_input import inspect_fun_pose_video
-        from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
-        from workflow.domains.hermes_agent.video_operations import make_hermes_video_source_manager
-        if not validate_service_job_identifier('wan22-fun-control', job):
-            return Response(status_code=404)
-        root = Path(make_hermes_video_source_manager('wan22-fun-control').job_storage_root)
-        directory = root / job
-        metadata = directory / 'request.json'
-        if root.is_symlink() or directory.is_symlink() or metadata.is_symlink() or not metadata.is_file():
-            return Response(status_code=404)
-        try:
-            saved = verify_fun_saved_pose(directory)
-            reject_retired_rgb_input(saved)
-            if saved.get('pose_video_file') != 'pose-input.mp4' or saved.get('references') != ['reference-1.png']:
-                raise ValueError('처리된 포즈 MP4와 참조 이미지가 있는 작업만 복원할 수 있습니다.')
-            video = directory / 'pose-input.mp4'
-            image = directory / 'reference-1.png'
-            if video.is_symlink() or image.is_symlink():
-                raise ValueError('입력 사본 경로 오류')
-            data = video.read_bytes()
-            if saved.get('pose_video_sha256') and hashlib.sha256(data).hexdigest() != saved['pose_video_sha256']:
-                raise ValueError('입력 포즈 영상 사본이 변경되었습니다.')
-            fields = ('action', 'prompt', 'negative_prompt', 'control_type', 'width', 'height',
-                      'frames', 'steps', 'seed', 'flow_shift', 'guidance_scale', 'switch_ratio')
-            draft = {key: saved[key] for key in fields}
-            draft.update(model_profile=saved.get('model_profile', 'wan22-14b'),
-                         images=[base64.b64encode(image.read_bytes()).decode()],
-                         pose_video=base64.b64encode(data).decode())
-            validate_fun_request(draft)
-            maximum, summary = inspect_fun_pose_video(video)
-        except (OSError, KeyError, TypeError, ValueError):
-            return JSONResponse({'detail': '저장된 참조 이미지 또는 포즈 영상으로 입력을 복원할 수 없습니다.'}, status_code=422)
-        return JSONResponse({'id': job, 'request': draft, 'video': {'maximum_frames': maximum, 'summary': summary}},
-                            headers={'Cache-Control': 'no-store'})
-
-    @current_root_application.get('/management/assistant/fun-pose/{job}')
-    def fun_pose_input(job: str):
-        from workflow.domains.hermes_agent.video_operations import make_hermes_video_source_manager
-        from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
-        if not validate_service_job_identifier('wan22-fun-control', job):
-            return Response(status_code=404)
-        root = Path(make_hermes_video_source_manager('wan22-fun-control').job_storage_root)
-        directory = root / job
-        path = directory / 'pose-input.mp4'
-        if root.is_symlink() or directory.is_symlink() or path.is_symlink() or not path.is_file():
-            return Response(status_code=404)
-        try:
-            verify_fun_saved_pose(directory)
-        except (OSError, KeyError, TypeError, ValueError):
-            return Response(status_code=422)
-        return FileResponse(path, media_type='video/mp4', headers={'Cache-Control':'no-store'})
-
-    @current_root_application.get('/management/assistant/fun-pose-thumbnail/{job}')
-    def fun_pose_thumbnail(job: str):
-        from workflow.domains.hermes_agent.video_operations import make_hermes_video_source_manager
-        from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
-        if not validate_service_job_identifier('wan22-fun-control', job):
-            return Response(status_code=404)
-        root = Path(make_hermes_video_source_manager('wan22-fun-control').job_storage_root)
-        directory = root / job
-        path = directory / 'pose-input.mp4'
-        if root.is_symlink() or directory.is_symlink() or path.is_symlink() or not path.is_file():
-            return Response(status_code=404)
-        try:
-            verify_fun_saved_pose(directory)
-        except (OSError, KeyError, TypeError, ValueError):
-            return Response(status_code=422)
-        return saved_video_thumbnail(path)
-
     @current_root_application.get('/management/assistant/minimax-h3-ref2va-input/{job}/preview')
     async def minimax_h3_ref2va_preview(job: str):
         from workflow.generators.minimax_h3_ref2va.contracts import JOB_STORAGE
@@ -1141,32 +732,6 @@ def build_management_application(current_handler_class, current_root_path, curre
             return JSONResponse(load_saved_input(JOB_STORAGE, job), headers={'Cache-Control':'no-store'})
         except (ValueError, OSError, KeyError, TypeError):
             return JSONResponse({'detail':'저장된 입력 또는 참조 이미지를 확인할 수 없습니다.'}, status_code=422)
-
-    @current_root_application.get('/management/assistant/wan22-i2v-input/{job}')
-    def wan22_i2v_input(job: str):
-        from generators.wan_i2v.contracts import JOB_STORAGE
-        from workflow.domains.wan_i2v.input_restore import load_saved_input
-        try:
-            return JSONResponse(load_saved_input(JOB_STORAGE, job), headers={'Cache-Control':'no-store'})
-        except (ValueError, OSError, KeyError, TypeError):
-            return JSONResponse({'detail':'저장된 입력 또는 참조 이미지를 확인할 수 없습니다. 이력을 확인한 뒤 다시 시도하세요.'}, status_code=422)
-
-    @current_root_application.get('/management/assistant/wan21-i2v-input/{job}')
-    def wan21_i2v_input(job: str):
-        from generators.wan21_i2v.worker import JOB_STORAGE
-        from workflow.domains.wan21_i2v.input_restore import load_saved_input
-        try:
-            return JSONResponse(load_saved_input(JOB_STORAGE, job), headers={'Cache-Control':'no-store'})
-        except (ValueError, OSError, KeyError, TypeError):
-            return JSONResponse({'detail':'저장된 입력 또는 참조 이미지를 확인할 수 없습니다. 이력을 확인한 뒤 다시 시도하세요.'}, status_code=422)
-
-    @current_root_application.get('/management/assistant/vace-template')
-    def vace_template():
-        from generators.wan_vace.contracts import VACE_DEFAULT_SETTINGS, VACE_MAXIMUM_SEED_VALUE
-        from generators.wan_vace.page.inputs import VACE_INPUT_CHOICES, VACE_MODE_HELP_TEXT
-        return {"defaults": VACE_DEFAULT_SETTINGS, "maximum_seed": VACE_MAXIMUM_SEED_VALUE,
-                "modes": [{"id": mode, "label": label, "help": VACE_MODE_HELP_TEXT[mode]}
-                          for label, mode in VACE_INPUT_CHOICES]}
 
     @current_root_application.get('/management/assistant/layered-output/{job}/{attempt}/{index}')
     def layered_output(job: str, attempt: str, index: int):
@@ -1424,10 +989,6 @@ def build_management_application(current_handler_class, current_root_path, curre
     @current_root_application.get('/management/frame/hermes-agent/documents/')
     @current_root_application.get('/management/frame/writer-agent')
     @current_root_application.get('/management/frame/writer-agent/')
-    @current_root_application.get('/management/frame/wan22-animate2-history')
-    @current_root_application.get('/management/frame/wan22-animate2-history/')
-    @current_root_application.get('/management/frame/wan22-animate2-generator')
-    @current_root_application.get('/management/frame/wan22-animate2-generator/')
     @current_root_application.get('/management/frame/dwpose-history')
     @current_root_application.get('/management/frame/dwpose-history/')
     @current_root_application.get('/management/frame/qwen-image-layered-generator')
@@ -1440,14 +1001,8 @@ def build_management_application(current_handler_class, current_root_path, curre
     @current_root_application.get('/management/frame/sfx-dasheng-audiogen/')
     @current_root_application.get('/management/frame/music-heartmula')
     @current_root_application.get('/management/frame/music-heartmula/')
-    @current_root_application.get('/management/frame/flux-image-history')
-    @current_root_application.get('/management/frame/flux-image-history/')
     @current_root_application.get('/management/assistant/heartmula/')
     @current_root_application.get('/management/assistant/sound-effect/')
-    @current_root_application.get('/management/frame/wan22-vace-history')
-    @current_root_application.get('/management/frame/wan22-vace-history/')
-    @current_root_application.get('/management/frame/wan22-vace-generator')
-    @current_root_application.get('/management/frame/wan22-vace-generator/')
     @current_root_application.get('/management/frame/minimax-h3-mannequin-generator')
     @current_root_application.get('/management/frame/minimax-h3-mannequin-generator/')
     @current_root_application.get('/management/frame/minimax-h3-character-generator')
@@ -1476,20 +1031,6 @@ def build_management_application(current_handler_class, current_root_path, curre
     @current_root_application.get('/management/frame/minimax-h3-i2v-generator/')
     @current_root_application.get('/management/frame/minimax-h3-ref2va-generator')
     @current_root_application.get('/management/frame/minimax-h3-ref2va-generator/')
-    @current_root_application.get('/management/frame/wan-video-history')
-    @current_root_application.get('/management/frame/wan-video-history/')
-    @current_root_application.get('/management/frame/wan22-i2v-history')
-    @current_root_application.get('/management/frame/wan22-i2v-history/')
-    @current_root_application.get('/management/frame/wan22-i2v-generator')
-    @current_root_application.get('/management/frame/wan22-i2v-generator/')
-    @current_root_application.get('/management/frame/wan21-t2v-generator')
-    @current_root_application.get('/management/frame/wan21-t2v-generator/')
-    @current_root_application.get('/management/frame/wan21-i2v-generator')
-    @current_root_application.get('/management/frame/wan21-i2v-generator/')
-    @current_root_application.get('/management/frame/wan22-fun-control-history')
-    @current_root_application.get('/management/frame/wan22-fun-control-history/')
-    @current_root_application.get('/management/frame/wan22-fun-control-generator')
-    @current_root_application.get('/management/frame/wan22-fun-control-generator/')
     @current_root_application.get('/management/frame/building-editor')
     @current_root_application.get('/management/frame/building-editor/')
     @current_root_application.get('/management/frame/effect-editor')
@@ -1507,12 +1048,9 @@ def build_management_application(current_handler_class, current_root_path, curre
     @current_root_application.get('/management/assistant/field-map/')
     @current_root_application.get('/management/assistant/town-map/')
     @current_root_application.get('/management/assistant/battlefield/')
-    @current_root_application.get('/management/assistant/fun-control/')
-    @current_root_application.get('/management/assistant/qwen-archive/')
     @current_root_application.get('/management/frame/kimodo-generator')
     @current_root_application.get('/management/frame/kimodo-generator/')
     @current_root_application.get('/management/assistant/kimodo/')
-    @current_root_application.get('/management/assistant/vace/')
     @current_root_application.get('/management/assistant/dwpose/')
     @current_root_application.get('/management/assistant/translation/')
     @current_root_application.get('/management/frame/world-map')
@@ -1560,7 +1098,7 @@ def build_management_application(current_handler_class, current_root_path, curre
         from workflow.common.management_client import execute_remote_management_command
         from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS, inspect_registered_model_operation
         from workflow.common.model_management_catalog import MODEL_PREPARATION_SERVICES
-        from workflow.common.model_preparation_controls import execute_model_preparation_command, execute_wan13_model_command
+        from workflow.common.model_preparation_controls import execute_model_preparation_command
         if service in {identifier for _, identifier in MODEL_PREPARATION_SERVICES}:
             status = execute_model_preparation_command(service, 'model-status', {}, execute_remote_management_command)
             command = inspect_registered_model_operation(service, MANAGEMENT_SERVICE_COMMANDS.get(service, ()), 'prepare')

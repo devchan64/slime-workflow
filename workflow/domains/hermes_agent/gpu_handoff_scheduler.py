@@ -5,7 +5,6 @@ from threading import Event, Thread
 
 from workflow.domains.hermes_agent.gpu_handoff_controller import advance_gpu_handoff
 from workflow.domains.hermes_agent.gpu_handoff_kimodo import KimodoHandoffAdapter
-from workflow.domains.hermes_agent.gpu_handoff_flux import FluxHandoffAdapter
 from workflow.domains.hermes_agent.gpu_handoff_video import VideoHandoffAdapter
 from workflow.domains.hermes_agent.gpu_handoff_audio import AudioHandoffAdapter
 from workflow.domains.hermes_agent.gpu_handoff_writer import WriterHandoffAdapter
@@ -19,7 +18,6 @@ class HandoffServiceAdapter:
         self.kimodo = KimodoHandoffAdapter()
         from .gpu_handoff_minimax_image import MiniMaxImageHandoff
         self.minimax_image = MiniMaxImageHandoff()
-        self.flux = FluxHandoffAdapter()
         self.video = VideoHandoffAdapter()
         self.audio = AudioHandoffAdapter()
         self.writer = WriterHandoffAdapter()
@@ -38,7 +36,6 @@ class HandoffServiceAdapter:
             elif record['service'] == 'writer-agent':
                 adapter = self.writer
             else:
-                from workflow.domains.hermes_agent.flux_profile_operations import validate_hermes_flux_profile
                 from workflow.domains.hermes_agent.video_operations import HERMES_VIDEO_SERVICES
                 from workflow.domains.hermes_agent.audio_operations import HERMES_AUDIO_SERVICES
                 if record['service'] in HERMES_VIDEO_SERVICES:
@@ -46,8 +43,7 @@ class HandoffServiceAdapter:
                 elif record['service'] in HERMES_AUDIO_SERVICES:
                     adapter = self.audio
                 else:
-                    validate_hermes_flux_profile(record['service'])
-                    adapter = self.flux
+                    raise ValueError('지원하지 않는 GPU 양도 서비스입니다.')
             return getattr(adapter, name)(record)
         return dispatch
 

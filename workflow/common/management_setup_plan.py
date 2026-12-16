@@ -7,6 +7,8 @@ from workflow.common.management_environment import WORKFLOW_ROOT_DIRECTORY, reso
 from workflow.common.model_storage_layout import resolve_writer_embedding_directory
 
 
+from generators.common.setup_rocm import ROCM_ENVIRONMENT_DIRECTORY
+
 def describe_management_setup(selected_setup_scope, *, update=False, register_bashrc=False):
     if update and selected_setup_scope not in ('hermes-agent', 'hermes-official'):
         raise ValueError('--update는 hermes-agent 또는 hermes-official 범위에서만 사용할 수 있습니다.')
@@ -20,7 +22,7 @@ def describe_management_setup(selected_setup_scope, *, update=False, register_ba
         'management': ([str(current_management_path), str(current_ui_path)], '관리 Python 패키지', '없음'),
         'image': (['.venv'], 'AMD ROCm 및 이미지 Python 패키지와 고정 소스', '없음'),
         'renderer': (current_renderer_paths, '없음; 기존 Node 의존성 사용', '없음'),
-        'wan-fun-runtime': (['.local/venvs/wan-fun-rocm'], 'AMD ROCm 및 Wan Fun Python 패키지', '없음'),
+        'shared-rocm': ([str(ROCM_ENVIRONMENT_DIRECTORY.relative_to(WORKFLOW_ROOT_DIRECTORY))], 'MiniMax·DWPose 공용 ROCm Python 패키지', '없음'),
         'sfx-runtime': (['.venv-sfx-dasheng'], 'AMD ROCm 및 효과음 Python 패키지', '없음'),
         'kimodo-runtime': (['.local/venvs/kimodo-rocm', '.local/kimodo/upstream', '.tmp/kimodo-source-build-*'], 'AMD ROCm 및 Kimodo Python 패키지, 부재 시 공식 고정 소스', '없음'),
         'heartmula-runtime': (['.venv-music-heartmula'], 'AMD ROCm 및 고정 HeartLib 소스와 Python 패키지', '없음'),

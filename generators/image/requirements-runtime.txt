@@ -4,7 +4,7 @@ transformers==5.23.0
 accelerate==1.15.0
 safetensors==0.8.0
 
-# 공유 영상 작업자의 공식 VACE 패키지 및 영상 출력 의존성
+# 공용 영상 처리 의존성
 einops==0.8.2
 imageio==2.38.1
 imageio-ffmpeg>=0.6

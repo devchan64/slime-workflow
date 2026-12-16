@@ -295,8 +295,8 @@ class KimodoGenerationManager(ReferenceVideoGenerationManager):
 
     def validate_generation_runtime(self,saved_request_record=None):
         super().validate_generation_runtime(saved_request_record)
-        from generators.kimodo.dwpose_runtime import validate_fun_pose_assets
-        validate_fun_pose_assets()
+        from generators.kimodo.dwpose_runtime import validate_pose_assets
+        validate_pose_assets()
         if saved_request_record and (saved_request_record.get('images') or saved_request_record.get('references')):
             from generators.kimodo.reference_extraction import validate_reference_pose_runtime
             validate_reference_pose_runtime()

@@ -35,8 +35,6 @@ def validate_kimodo_proposal_inputs(current_proposal_record):
     return current_generation_record
 
 
-HERMES_FLUX_PROPOSAL_START = 'HERMES_FLUX_PROPOSAL'
-HERMES_FLUX_PROPOSAL_END = 'END_HERMES_FLUX_PROPOSAL'
 
 
 def parse_hermes_image_proposal(current_answer_text):
@@ -44,7 +42,7 @@ def parse_hermes_image_proposal(current_answer_text):
     from workflow.common.management_gateway import parse_management_request_json
     if not isinstance(current_answer_text, str) or len(current_answer_text) > 8000:
         raise ValueError('최종 답변을 확인할 수 없습니다.')
-    markers = ('HERMES_IMAGE_PROPOSAL', HERMES_FLUX_PROPOSAL_START)
+    markers = ('HERMES_IMAGE_PROPOSAL',)
     present = [marker for marker in markers if marker in current_answer_text]
     if len(present) != 1 or current_answer_text.count(present[0]) != 2 or current_answer_text.count('END_'+present[0]) != 1:
         raise ValueError('이미지 제안 블록이 하나 필요합니다.')
@@ -57,12 +55,9 @@ def parse_hermes_image_proposal(current_answer_text):
         raise ValueError('이미지 제안 형식 오류')
     if 'explicit_service' in current_proposal_record and type(current_proposal_record['explicit_service']) is not bool:
         raise ValueError('생성기 명시 여부 형식 오류')
-    current_service_name=current_proposal_record.get('service','flux-image')
-    from workflow.domains.image.flux_profiles import FLUX_IMAGE_PROFILE_RECORDS
-    if not isinstance(current_service_name,str) or current_service_name not in (*FLUX_IMAGE_PROFILE_RECORDS,'flux-expression','minimax-h3-image'):
+    current_service_name=current_proposal_record.get('service','minimax-h3-image')
+    if current_service_name != 'minimax-h3-image':
         raise ValueError('지원하는 이미지 생성기 프로필이 아닙니다.')
-    if current_service_name == 'flux-mannequin':
-        raise ValueError('FLUX 마네킨 생성기는 폐기되었습니다. MiniMax H3 마네킨 생성기를 이용하세요.')
     prompt = current_proposal_record['prompt']
     if not isinstance(prompt, str) or not 1 <= len(prompt.strip()) <= 8000:
         raise ValueError('이미지 프롬프트 형식 오류')
@@ -75,15 +70,14 @@ def parse_hermes_image_proposal(current_answer_text):
 
 def validate_image_proposal_for_service(proposal):
     """선택된 생성기의 실제 입력 규칙으로 제안을 검증한다."""
-    current_service_name = proposal.get('service', 'flux-image')
+    current_service_name = proposal.get('service', 'minimax-h3-image')
     current_generation_record = {key:value for key,value in proposal.items() if key in ('prompt','width','height','seed')}
     if current_service_name == 'minimax-h3-image':
         from workflow.domains.minimax_h3_image.generation import MiniMaxH3ImageManager
         current_generation_record.update(action='generate', images=[], steps=6)
         MiniMaxH3ImageManager().validate_generation_request(current_generation_record)
         return proposal
-    from workflow.domains.image.flux_profiles import reject_archived_flux_execution
-    reject_archived_flux_execution()
+    raise ValueError('지원하지 않는 이미지 생성기입니다.')
 
 
 HERMES_FIELD_PROPOSAL_START = 'HERMES_FIELD_PROPOSAL'
@@ -232,10 +226,6 @@ HERMES_VIDEO_PROPOSAL_START = 'HERMES_VIDEO_PROPOSAL'
 HERMES_VIDEO_PROPOSAL_END = 'END_HERMES_VIDEO_PROPOSAL'
 HERMES_VIDEO_PROPOSAL_MODES = {
     'dwpose':('image',),
-    'wan22-animate2':('motion',),
-    'wan22-fun-control':('frames','pose_video','driving_video'),
-    'wan22-vace':('text','reference','first_frame','video_edit','video_condition','pose'),
-    'wan22-i2v':('first_frame',),
     'minimax-h3-i2v':('first_frame',),
     'minimax-h3-ref2va':('video_edit',),
 }

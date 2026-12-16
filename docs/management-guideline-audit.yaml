@@ -1,65 +1,28 @@
 battlefield_mobile_layout_followup: "2026-10-15 운영 전투 레이아웃 합성 문서390×844에서 전체6/6 렌더·문서375/375px 확인. 고목 수호자의 터 선택 후 이벤트 고정 제목·1/1 렌더·전투 컨트롤/도움말/참가5유닛 표시, 컨트롤 카드 left57/right303/width246px·문서375/375px·콘솔 오류 없음. 최초 snapshot 및 선택 click에서 CDP 관측 timeout이 있었으나 같은 탭 재관측에서 완료 상태 확인; 재기동/중복 클릭 없음. 전투 행동/자동전투/도주/저장 미실행. 선택된 검수 샘플의 초기 행동 대기만 관찰. 탭 종료·viewport 복원. 전체 전장 개별 회전/전투 실행/시각 품질 완료 증거 아님."
-anny_renderer_preflight_execution_followup: "2026-10-15 실제 render_anny_attribute_preview.py를 임시 잘못된4×4행렬 입력으로 자식 프로세스에서 실행. import hook으로 torch/anny 로드를 금지해 GPU 작업을 방지하며 행렬 형식 ValueError로 종료·MODEL_IMPORT_REACHED 미발생·NPZ 미생성 확인. 관련8건 통과(.tmp/test/anny-render-preflight/2026-10-15_23-10-37). 이어 전체62모듈508건 실패/오류/건너뜀0(.tmp/test/management-audit/2026-10-15_23-10-55). 정상 GPU 렌더 품질/완료 검증과 구분. 운영 작업/기록 무변경."
-anny_preload_structure_validation_followup: "2026-10-15 generators/animation/anny_attribute_contract.py에 모델 비의존 구조 검증 추가. 최상위5필드/local-ref·그룹 객체·유한 숫자/범위/bool 거절·비어 있지 않은 본 매핑·4×4 유한 숫자 행렬 검증. ANNY 기본 속성은 프로필 override 전후 검사, 실제 렌더러는 torch/anny import 이전 호출. 기존 모델별 label/본 목록·정규직교/행렬식 검사는 유지. 잘못된 입력12종과 정상 데이터 무변경·기존 ANNY 이력/UI 포함24건 통과(.tmp/test/anny-structure-validation/2026-10-15_23-09-18). 렌더러 AST 문법 및 모델 import 이전 호출 위치 확인. 실제 GPU 렌더는 미실행; 운영 작업/기본 파일 무변경."
-anny_attribute_current_contract_evidence: "2026-10-16 현 소스 재대조: 모델 비의존 구조·유한 수치·범위·4×4 행렬 검증은 torch/anny import 이전으로 이동 완료. anny_preload_structure_validation_followup 및 anny_renderer_preflight_execution_followup의 회귀 증거 참조. 모델별 label·본 목록·정규직교/행렬식 검사는 모델 로드 이후 유지. 실제 GPU 렌더 및 모델별 전체 검증 완료를 의미하지 않음."
-anny_attribute_json_validation_followup: "2026-10-15 ANNY 프로필의 attributes.json 소비 경로는 기본 json.loads로 중복 키와 NaN/Infinity를 허용함을 확인. object_pairs_hook 및 parse_constant로 최상위/중첩 중복 필드와 비표준 비유한 상수 명시 거절. 임시 attributes 파일의 중복·NaN·Infinity 거절, 정상 속성은 기존 활성 프로필과 같은 반환값 검증. 관련23건 통과(.tmp/test/anny-attribute-json/2026-10-15_23-05-36). 로컬 식별자 명명 정리 후 실제 기본 속성 local-ref 조회 재확인. 운영 기본 파일/에셋은 미변경. 전체 속성 필드·행렬 스키마/프로필 기록 hash 대조를 완료했다는 의미는 아님."
-anny_profile_schema_validation_followup: "2026-10-15 ANNY 기본 선택·프로필 로더에 기존 ANNY landmarks도 쓰는 UniqueConfigLoader 적용, 최상위/중첩 중복 키 거절. schema_version은 정확한 int1만 허용하며 bool/float 거절, active_profile_path 비문자열/빈 값도 명시 ValueError. 임시 프로필 파일 및 경로 Mock으로 중복/자료형 오류·정상 neutral_v4 로드 검사, ANNY Gradio/이력 포함22건 통과(.tmp/test/anny-profile-schema/2026-10-15_23-03-47). test_anny_profiles를 전체 회귀 목록에 추가(기존 standalone HTML modal 검사는 활성 Gradio 모달 증거로 사용하지 않음). 운영 프로필/에셋/기록 변경 없음. UI 변경 없는 설정 로더 수정이며 신규 브라우저 검증을 주장하지 않음."
-additional_defaults_tracking_and_anny_schema_gap: "2026-10-15 추가 기본 데이터 검사: 음악 defaults.yaml, ANNY 기본 선택·neutral 프로필·manifest 및 manifest files13개 합계17파일 존재/git ls-files/git check-ignore 확인, 누락·미추적·제외0. 음악 기본 프롬프트/추가 문구는 contracts의 추적 defaults에서 소비. ANNY load_active_profile/load_profile_record는 yaml.safe_load이며 schema_version!=1만 검사: 실제 소비 함수에 baseline 경로만 Mock으로 교체하여 중복 schema_version:1 및 schema_version:true 모두 neutral_v4로 정상 반환함을 재현. 중복 키·bool 버전 거절 미구현 확인, 후속 수정 필요. 운영 기본 파일/참조/작업은 수정하지 않음. test_anny_profiles는 현재 전체 회귀 목록에 없으며 standalone HTML modal 확인이 포함돼 활성 Gradio와 구분 필요."
-video_frame_duration_browser_followup: "2026-10-15 생성 명령 차단·빈 history/active 모의 응답·Timer 비활성의 실제 Phantom/VACE V2V Blocks+공용 메뉴 격리8798에서 프레임 입력 브라우저 검사. Phantom81→빈값 입력 안내→37일 때2.31초, VACE37→빈값 입력 안내→81일 때5.06초 표시 확인. 두 탭 콘솔 오류 없음. 생성/업로드/운영 기록 변경 없음. 각 검사 탭 및 격리 서버 종료. 소스 수정의 입력 표시 검증이며 운영 서버 배포/생성 완료 검증 아님."
-video_frame_duration_validation_followup: "2026-10-15 Phantom/VACE V2V 프레임 수 change 콜백이 빈 값에 int(None) 또는 None/16을 수행하는 경로 확인. 공용 describe_video_frame_duration으로 통합하여 빈 값·범위/4n+1 위반·소수·bool·NaN/무한은 명시 입력 안내, 유효 값만16fps 길이 표시. 서비스 입력 검증/실행 정책 유지. 초기 Phantom 표시는 실제 기본 프레임 값 사용. 관련34건 통과(.tmp/test/video-frame-duration/2026-10-15_22-55-58). 실제 수정 화면의 빈 입력/정상 복원 브라우저 검증은 아직 남음. 운영 작업/서버 무변경."
-hy_motion_model_status_failure_followup: "2026-10-15 HY-Motion model-status 조회 예외 시 이전 readiness를 갱신하지 못하는 경로를 ValueError/RuntimeError/OSError 주입으로 재현(오류3). 오류 원문·준비 상태 새로고침 안내와 False를 반환하여 명시 오류 상태로 전환; 다른 서비스/CPU 우회 없음. 관련12건 통과(.tmp/test/hy-model-status-fixed/2026-10-15_22-52-28). 실제 공용 메뉴+HY-Motion 격리8798에서 준비 완료 활성→모의 연결 오류 주입 후 새로고침 비활성·오류 원인 표시→모의 오류 해제 후 새로고침 활성 복원, 콘솔 오류 없음 확인. 생성 명령 차단·운영 작업 무변경, 탭/서버 종료. 전체 회귀 최신498건 결과는 이 후속 코드 수정 이전이므로 새 변경의 전체 회귀 증거로 확대하지 않음."
-generation_confirmation_snapshot_guidance: "2026-10-15 공용 Gradio 생성 확인은 클릭 시점 입력을 보존하므로 이후 폼 수정값은 해당 접수에 반영되지 않음. 안내에 클릭 시점 입력 사용·수정했다면 추가하지 않기 후 다시 시작 절차 명시. 실행 정책/입력 보존/중복 방지 변경 없음. 생성 차단 격리8798의 실제 공용 메뉴+HY-Motion 선택 일치 문서에서 문구 표시, 확인 중 프롬프트 변경 후 시작 잠금, 취소 후 활성 복원과 콘솔 오류 없음 확인. 기존 snapshot/취소 계약 테스트가 동작 근거이며 문구만을 위한 테스트 추가 없음. 운영 작업 무변경, 탭/서버 종료."
 sprite_mobile_loaded_playback_followup: "2026-10-15 운영 sprite-editor-v2 실제 합성 문서390×844에서 목록 수동 새로고침→기본-걷기 2026-10-10_09-55-52-87b83a74 읽기→선택 프레임1/9→다음2/9→재생 중3/9→정지 실행 확인. 로드 후 문서375/375px, 두 캔버스 각각144px·오른쪽188/331.5px로 가로 넘침 없음. 새로고침 후0/0·재생 비활성으로 초기화, 작업 목록 새로고침에서 같은9장 작업 재조회 가능. 콘솔 오류 없음. 자동 편집 복원은 구현 주장하지 않으며 저장되지 않은 편집 보존 검증은 제외. 이미지/좌표 편집·저장·내보내기·삭제 없이 종료, 탭 종료와 viewport 복원."
-hy_motion_readiness_browser_followup: "2026-10-15 수정 소스의 실제 HY-Motion Blocks+공용 메뉴를 격리8798에 합성하여 브라우저 검증. model-status/history만 모의 응답, 생성/상태변경 명령은 예외로 차단하고 Timer 중지. 빈 입력 생성 isEnabled=false→걷기 프리셋 true→확인 영역 진입 false→추가하지 않기 후 true 및 확인 영역 숨김 확인. 콘솔 오류 없음. 테스트 메뉴의 기본 선택은 ACE-Step이므로 메뉴 선택 일치 증거로는 산입하지 않으며 HY-Motion 본문/실제 공용 컴포넌트 동작 검증으로 한정. 운영 서버/기록/작업 무변경, 검사 탭과 격리 서버 종료. 기존 운영 문서의 수정 배포 확인은 별도."
-hy_motion_readiness_event_fix: "2026-10-15 HY-Motion readiness 콜백의 초기 load·수동 새로고침·입력6개 change 완료 후 공용 확인 UI의 버튼 갱신을 success 체인으로 명시 연결. State.change만 의존하지 않으며 확인 중 잠금 유지. 실제 Blocks 구성에서 8개 검증 이벤트 모두 연결 및 입력 false/true·확인 중 true 상태의 버튼 결과 검증 추가. 관련7건 통과(.tmp/test/hy-readiness-fixed/2026-10-15_22-41-18). 수정 전6건 실행은 신규 계약 검증 증거로 산입하지 않음. 운영 서버 재시작/생성 없이 소스 수정; 격리 브라우저의 빈 입력→비활성→프리셋 복원·확인 취소 검증은 아직 남음."
-hy_motion_empty_prompt_readiness_followup: "2026-10-15 운영 HY-Motion 합성 화면에서 기본 프롬프트10/시스템57/최종70단어, 빈 입력0/57/61단어와 1~29단어 입력 안내 확인. 빈 입력 후 별도 관측에서도 모션 생성 시작 isEnabled=true: readiness 안내와 버튼 불일치 미해결. 생성 버튼 클릭/접수 없음. 걷기 프리셋 선택 후 실제25단어 문구 및 최종85단어·입력 확인 완료 표시, 콘솔 오류 없음. 소스는 refresh_generation_readiness에서 State 갱신 후 공용 State.change에 버튼 갱신을 의존하므로 이벤트 연결 후속 검증 필요; 원인 확정 전. 사용자 탭/작업 보존, 검사 탭 종료. 전체 생성 계약 통과로 판정하지 않음."
-generator_defaults_tracking_followup: "2026-10-15 실행용 기본 데이터 추적 확인. image/hy_motion/vace/phantom/terrain의 config 직하 파일25개와 assets/motion-sheet/hy-motion-walking-v2/manifest.yaml 및 files 매핑283개를 대상으로 파일 존재·git ls-files 추적·git check-ignore 확인. 누락/미추적/제외 모두0. pose_motion_reference의 실제 소비 루트와 매니페스트 경로를 소스에서 확인했으며 설정 원본만 있고 참조가 미추적인 경우 없음. pose-motion-prompts 사용자 작업 변경은 수정하지 않음. 모델 캐시 prepared.json은 제작 기준 데이터와 구분. 다른 설정 디렉터리·전체 기본 참조를 포괄하는 완료 판정은 아님."
 design_keyboard_return_followup: "2026-10-15 디자인 시스템 모바일390×844에서 Shadow DOM 내부 닫기 초기 포커스→Tab 확인 이동, Escape 후 dialog0개·공통 패널 열기 버튼으로 포커스 복귀 확인. 패널은 open 속성의 native DIALOG. 마지막 확인 다음Tab 및 첫 닫기 Shift+Tab에서는 내부 activeElement가 없고 document activeElement BODY로 관측되어 브라우저 chrome 포커스 여부를 DOM으로 확정하지 않음. BODY.press 추가 검증은 selector timeout으로 미완료. 따라서 전체 경계 순환 검증 통과로 표시하지 않음. 닫기 버튼으로 종료·탭 종료·viewport 복원, 저장/생성 없음."
 design_mobile_panel_followup: "2026-10-15 운영 디자인 시스템 합성 문서390×844에서 문서375/375px·공통 패널 폭337px(left19/right356)로 가로 넘침 없음, Escape 후 dialog0개·콘솔 오류 없음 확인. 바깥 document.activeElement는SECTION이므로 초기 contains=false 관측은 포커스 결함 근거로 쓰지 않음. 기본 viewport 별도 재확인에서 dialog.getRootNode().activeElement가 닫기 버튼이며 dialog 내부에 포함됨을 확인. Shadow DOM 경계를 구분함. 게임 검수 컴포넌트의 패널이며 관리 명령 확인 UI로 사용하지 않음. 저장/생성 없이 패널·탭 종료·viewport 복원. 모바일 전체 키보드 순환/포커스 복원은 별도 검증 대상."
 anchor_mobile_stop_reconnect_followup: "2026-10-15 운영 static-review/?review=animation-17 모바일390×844에서 재생 후8/8 재생 중→정지 후2/8 정지→프레임4 지정 이동 후4/8 정지 확인. 문서375/375px·콘솔 오류 없음. 새로고침 직후 selector3초 관측 timeout 이후 같은 탭 재확인에서1/8 정지·reviewCanvas존재·콘솔 오류 없음 확인. 앞선 static_selection_readiness_followup의 정지/재연결 미관측 항목을 이 페이지에서 해소. 좌표 변경/저장/이력 초기화 없음. 탭 종료·viewport 복원. 다른 앵커 페이지 및 저장된 편집의 재연결 증거로 확대하지 않음."
-legacy_confirmation_reachability_followup: "2026-10-15 잔존 confirm/dialog 도달 경로 확인. ANNY read_anny_attribute_markup은 main만 추출하여 main 밖 dialog 제외, 스크립트의 dialog 이벤트 연결도 native root가 없는 경우로 제한. 운영 anny-attributes에서 root존재·dialog0개 확인. 앵커 native-loader는 anchorReviewNativeMode=true로 런타임 구성, editor.js에서 레거시 anchor-history-panel을 hidden 래퍼로 감춤. 등록 주소 static-review/?review=animation-17의 실제 reviewCanvas 로딩 후 resetAnchorHistory 존재·hidden 조상·clientRects0·dialog0·콘솔 오류 없음 확인. common history reset 경로는 native mode에서 확인 대상 검사 후 Gradio 확인 사용. 독립 HTML의 confirm은 별도 잔존 경로이며 이번 검색 결과만으로 현재 Gradio 위반으로 분류하지 않음. 최초 animation-17 직접 경로의 요소 없음 관측은 정식 등록 경로 증거에서 제외. 초기화/저장 실행 없이 탭 종료."
-latest_regression_confirmation_scan: "2026-10-15 최신 GPU 표본 검증·저장/상태 표시 연계 포함61모듈497건 전체 회귀 통과(.tmp/test/management-audit/2026-10-15_22-21-19), 실패·오류·건너뜀0. Gradio Python와 gradio 공용 파일의 window.confirm/alert·dialog·srcdoc 문자열 검색 일치 없음. 재사용 ui/shared/animation-anchor-editor/editor.js에는 standalone confirm 경로와 resetAnchorHistory 직접 핸들러가 있고 ui/anny/anny-attributes.html에 속성 dialog가 남아 있음. 문자열 존재만으로 Gradio 노출/위반을 확정하지 않음. native 합성에서의 도달 가능성과 이전 독립문서 경로를 구분하는 후속 확인 필요. 운영 작업 변경 없음."
 outfit_prompt_restore_followup: "2026-10-15 운영 복장 착용 생성기에서 기본 고정 문구39단어·필수 바디/아웃핏2장 미첨부 생성 비활성 확인. 고정 프롬프트OFF→Replace the outfit. 입력 후 사용자3/추가0/최종3단어 표시, ON 복귀 후 기본39단어·입력 잠김·생성 비활성 확인. 390×844 문서375/375px, 콘솔 경고/오류 없음. 이력12건 표시 확인. 참조 업로드·생성·이력 변경 없이 검사, 임시 탭 종료·viewport 복원. 모바일 참조 첨부와 생성 실행·전체 이력 조회 계약은 별도 범위."
 gpu_failure_persisted_display_followup: "2026-10-15 GPU 측정 실패→종료 저장→공용 상태 표시 연계 계약 추가. 모의 정상200MiB 관측 후 종료 시 중복300MiB 표본을 주입하고 finish_generation_telemetry(failed)가 실제 임시 metrics.json에 종료 상태·이전 피크·측정 누락을 보존하는지 검사. 저장 파일을 다시 읽어 describe_generation_status에 전달하여 현재 미측정·관측피크200MiB·장치/PID중복 원인·누락 구간·샘플링 한계 표시, 현재0MiB나600MiB 미표시 확인. 관련25건 통과(.tmp/test/gpu-failure-display-contract/2026-10-15_22-18-40). 실제 GPU/운영 기록 변경 없음. Python 저장·표시 계약 검증이며 신규 브라우저 검증 완료를 의미하지 않음."
 gpu_process_snapshot_validation_followup: "2026-10-15 공용 GenerationTelemetryRecorder 표본 검증에서 같은 장치·PID 중복 시300MiB가600MiB로 합산되고, 프로세스 장치가 장치 목록에 없을 때 일부 장치 피크만 갱신되는 문제를 모의 표본으로 재현(12통과/2실패). 장치·PID 중복과 두 조회의 작업 장치 불일치를 저장 전에 거절. capture에서 측정 누락 사유·현재값 미측정 기록, 기존 피크·정상 표본 수 보존. 같은 PID의 다른 GPU 사용과 자손 프로세스 합산은 기존 계약 유지. 관련 telemetry·queue·memory36건 통과(.tmp/test/gpu-process-snapshot-fixed/2026-10-15_22-17-12). 실제 GPU 명령·운영 기록 수정 없음. 측정 누락 기록이며 추론 실패로 바꾸지 않음. 전체 회귀496건 기록은 이 수정 이전이며 이번에는 영향받는3모듈 검증."
 expression_prompt_seed_followup: "2026-10-15 운영 표정 생성기에서 윙크 프리셋 선택 후 움직임31+외형유지29=최종60단어 표시 확인. 390×844 문서375/375px, 참조 미첨부 생성 비활성 유지. 랜덤 시드 첫 클릭 직후 관측은10107 유지였으나 별도 탭 재확인에서 응답 완료 후3312254867로 변경되고 이력 없음 유지·콘솔 오류 없음 확인(첫 관측만으로 결함 판정하지 않음). 코드 build_expression_prompt로39종 전부 실제 최종 원문과 기록 단어 수 일치·40~88단어·100미만 확인. 생성·파일 첨부·이력 삭제 없음. 탭 종료·viewport 복원. 모든 프리셋의 개별 브라우저 결과 및 GPU 생성 검증과 구분."
-audit_runner_coverage_followup: "2026-10-15 점검 실행기 범위를 대조해 누락된 GPU 대기열·메모리 이력·GPU 상태·ANNY 이력·앵커 이력·재빌드 이력 보존·Gradio 프로세스 지문 7개 모듈 추가. 임시 저장소와 모의 작업을 사용하는 코드 확인. 확대 첫 실행490통과/6오류는 gpu_job_queue의 Popen 대역이 telemetry nvidia-smi 조회에도 적용되는 테스트 격리 결함. 메모리 check_output 대역을 추가해 실제 GPU 조회 없이 재검사. 최종61모듈496건 통과, 실패·오류·건너뜀0, 종료0(.tmp/test/management-audit/2026-10-15_22-11-30). Writer 조회 실패 수정 포함. 운영 작업 실행/취소/삭제 없음. 공용 계약 검사 확대로 개별66페이지 완료를 의미하지 않음."
 writer_detail_failure_followup: "2026-10-15 Writer 동일 제안 재조회 실패에서 이전 제안·동의 상태가 남는 문제를 ValueError/RuntimeError/OSError 모의 계약으로 재현. read_writer_selection 실패 응답에 기존 상세 초기화·선택 ID 유지·원인 표시·다시 조회 안내 적용. 수정 후12건 통과(.tmp/test/writer-detail-failure-fixed/2026-10-15_22-06-57). 실제 Writer Blocks+공용 메뉴 격리 서버에서 모의 제안 조회→동의 후 적용 활성→동일 제안 조회 실패→원인 표시·변경 근거 공백·동의 해제·적용 비활성 확인. 콘솔 오류 없음. 모의 서비스는 모든 변경 명령 차단, Timer 비활성으로 직접 조회 실패만 검증. 운영 작업/문서 변경 없음, 검증 탭·서버 종료. 자동 갱신 실패와 요청 간 경합은 이번 브라우저 검증 범위 밖이며 전체 점검 완료 아님."
 writer_mobile_proposal_followup: "2026-10-15 실제 writer-agent 공용 메뉴 합성 화면390×844에서 기존 변경 검토 대기 20260924-011024-742d08ec 결과 조회. 변경1개 상태, 변경 근거87자·변경 미리보기729자 표시, 확인 전 원본 적용 비활성 확인. 표시 textarea 폭285px·오른쪽330px, 문서375/375px로 가로 넘침 없음. 다른 완료 기록으로 선택 변경 후 변경 근거0자·적용 비활성 확인. 콘솔 경고/오류 없음. 원본 적용 동의·실행, 작성·학습·파일 수정 없음. 비공개 제안 원문은 점검표에 복사하지 않음. 탭 종료·viewport 복원. 동의 이후 실제 적용과 외부 상태 변경 후 갱신은 검증하지 않음."
 writer_mobile_result_followup: "2026-10-15 운영 writer-agent 공용 메뉴 합성 문서 390×844에서 기존 완료 중복 검토 20260924-011435-8725f81a 선택·결과 조회. 완료·변경 0개 상태와 원본 적용 비활성 확인. 문서 clientWidth/scrollWidth 모두375px, 콘솔 경고/오류 없음. 새로고침 후 헤더 포함8행(기록7개) 유지·미선택 결과 조회 및 원본 적용 비활성·375/375px 유지 확인. 학습·작성·중복 검토 실행·원본 적용 없음. 검증 탭 종료·viewport 복원. 변경이 있는 제안의 모바일 상세 및 외부 상태 변경 후 갱신은 별도 검증 대상으로 남음."
-readonly_labels_mobile_followup: "2026-10-15 실제 ANNY 랜드마크 모바일390×844에서 문서375/375px·캔버스287×560px, 오른쪽 검수 방향 선택 및 원본 메타데이터 표시·콘솔 오류 없음 확인. 저장/후보 반영 없음. 새로고침은 운영 연결 거부로 완료되지 않아 재연결 검증 미완료. 원본 정보가 Textbox라는 일반명으로 노출되어 고정 원본 및 리그 참고 정보 라벨 추가. ui/gradio의 Textbox/Number/Dropdown/Slider/Radio 직접 호출 AST 검사에서 숨김 제외 라벨 누락은 이 항목과 VNCCS 최종 프롬프트 두 곳으로 확인, 후자에도 모델에 전달할 문구 라벨 추가. 격리 실제 각 Blocks+공용 메뉴에서 두 이름의 textbox 노출 확인. 이 검사는 래퍼 생성·사용자 정의 HTML·다른 위젯의 접근성까지 보증하지 않음. 임시 서버/탭 종료·viewport reset, 원본 수정 및 생성 없음."
 browser_history_inspect_failure_followup: "2026-10-15 공용 이력 inspect 최신 요청 실패 시 이전 ID/기록/로그를 유지하는 문제를 계약 검사로 재현(13통과/1실패). inspect 실패에서 선택한 ID 유지·기록null·로그빈값·명시 오류 반환으로 수정하여 이전 상태 기반 행동을 비활성화. 이전 요청의 늦은 오류는 무변경 유지. 관련29건 통과(.tmp/test/history-inspect-failure-fixed/2026-10-15_21-49-25). 실제 공용 Blocks+메뉴 모의 브리지에서 정상 선택 후 실패 선택, 실패ID·오류 표시/결과·복원·로그 비활성/입력 기록 Empty value·로그 공백·콘솔 오류 없음 확인. 실제 서비스 요청/기록 변경 없음, 임시 탭·서버 종료. 이 변경 이후 전체 회귀는 아직 재실행하지 않았으며 최신 전체 회귀 기록과 구분."
 browser_history_stale_failure_followup: "2026-10-15 공용 브라우저 이력 create_history_script의 실패 응답에 revision 검사가 없어 이전 요청 오류가 새 선택 안내를 덮는 문제를 Node 지연 Promise 계약으로 재현(13통과/1실패). catch에도 현재 revision 검사를 적용. 최신 요청 실패는 계속 표시하며 이전 실패만 무변경 반환. 수정 후14건 통과(.tmp/test/history-stale-failure-fixed/2026-10-15_21-46-26). 공용 Blocks+메뉴 격리 브라우저에서 old 요청2.5초 후 실패·new 즉시 성공을 순서 실행, 새 선택 완료 안내 유지·콘솔 오류 없음 확인. 실제 서비스 대신 모의 브리지와 검증용 버튼을 사용했고 운영 작업 변경 없음."
-browser_history_logs_readiness_followup: "2026-10-15 공용 gradio_browser_history의 로그 조회가 이력 미선택에도 활성인 문제 확인. ANNY 브리지에서 미선택 로그 조회를 거절함을 소스 확인하여 공용 선택 상태 계산에 logs 포함·초기 비활성·해제 후 이력 선택 안내 적용. 기존 결과/복원/재개/우선/중지/삭제 6열 순서 유지. 관련28건 통과(.tmp/test/browser-history-logs-readiness/2026-10-15_21-43-09). 실제 공용 Blocks+메뉴 격리 화면에서 미선택 비활성→임시 완료 기록 선택 활성→해제 비활성 및 이력 선택 안내, 콘솔 오류 없음 확인. 상태 주입 검증으로 실제 서비스 로그 조회와 구분, 운영 변경 없음·임시 탭/서버 종료."
-anny_live_mobile_readiness_followup: "2026-10-15 실제8770 ANNY 합성 화면이 수정 코드를 표시함을 확인. viewport390×844에서 문서375/375px·캔버스287×520px. 체형 적용 초기 비활성→실제 목록 읽기 후 중성형v4 선택 및 적용 활성, 속성 목록 읽기 후 성별0.5·속성 적용 활성·인접 안내 확인. 콘솔 경고/오류 없음. 새로고침 후 체형/속성 적용 비활성·문서375/375px 유지. 렌더/적용/저장 명령 실행 없음, 검증 탭 종료·viewport 복원. 이전 격리 실패의 직접 원인은 임시 launch에서 create_anny_attribute_loader js 인수를 빠뜨린 것이며 제품 스크립트 경로 오류로 확정하지 않음. 실제 GPU 렌더·결과 탐색·완료 이력 재연결 검증과 구분."
-anny_profile_selection_followup: "2026-10-15 운영 ANNY 속성 화면에서 체형 미선택에도 적용 활성 발견. 운영 기준 체형 목록 읽기 후 중성형v4와 목록 읽음 안내 확인. 코드에서 적용 초기 비활성·선택 change 상태 연결·선택 방법 안내 추가. 기존13건 통과(.tmp/test/anny-profile-readiness/2026-10-15_21-36-17). 격리 실제 Blocks+공용 메뉴에서 상태 주입으로 미선택 비활성→선택 활성→해제 비활성 확인. 격리 서버는 ANNY 브라우저 스크립트 경로 미연결로 실제 목록 조회가 불가하여 운영 읽기 검증과 구분. 렌더/적용 실행 없음, 임시 서버 종료. 모바일 검증 미실시. 검증 도중 .tmp/manager-current/manager-source.json 부재로 임시 메뉴 원본을 사용했으며 원본 재생성이나 운영 서버 재시작은 수행하지 않음."
-qwen_live_description_followup: "2026-10-15 운영 Qwen 2.1 실제 합성 문서에서 빈 입력 생성 비활성, 사용자4단어+공용화풍27단어=최종31단어 및 실제 최종 원문 일치 확인. 프롬프트 초기화는 텍스트만 비우며 선택한 화풍 옵션은 유지되어 생성 활성 유지, 콘솔 오류 없음. 상단 추가 문구 없음 안내가 옵션과 모순되어 공용 메뉴 기본 설명을 수정하고 이전 메뉴 원본에도 현행 메타데이터를 적용. 별도8798 실제 Qwen Blocks+공용 메뉴에서 수정 안내 표시·콘솔 오류 없음 확인. GPU 상태 헤더만 대역, 생성·삭제 실행 없음. 메뉴 기존20건 통과(.tmp/test/menu-description/2026-10-15_21-33-34/summary.json). 임시 서버·탭 종료. 운영 서버 재시작 없음, 모바일·전체 실행 계약 검증은 남음."
 writer_live_readiness_followup: "2026-10-15 실제 writer-agent 공용 메뉴 합성 문서에서 기존 실행 기록 7행 확인. 빈 지시의 작성 제안 비활성→텍스트 입력 후 활성→비운 뒤 비활성 확인. 문서 새로고침 후 기존 7행 유지·작성 제안 및 미선택 결과 조회 비활성·콘솔 경고/오류 없음 확인. 작성·학습·중복 검토·원본 적용 명령 실행 없음, 임시 탭 종료. 모바일·실제 결과 조회·원본 적용 검증은 남음. 메뉴 66개와 점검표 ID·분류·uiMode·해석 URL 모두 일치."
 static_selection_readiness_followup: "2026-10-15 animation-17 운영 390×844 화면에서 문서375/375px·재생 후3/8 재생 중·선택 목록 읽기로 전방 좌측/최종 앵커 표시 확인. 빈 동작/좌표에도 적용 버튼이 활성인 점 발견해 공용 static_review_app에서 두 적용 버튼 초기 비활성·선택 조건·인접 안내 추가. 동작은 JS change, 방향/좌표는 gr.on 표준 콜백으로 두 입력을 검사하며 프레임 재생은 브라우저 유지. 격리 실제 Blocks·공용 메뉴에서 초기 비활성→선택 준비 후 활성→해제 후 두 버튼 비활성·콘솔 오류 없음 확인. 초기 해제 실패 관측은 임시 fixture의 동일 gr.update 객체 3회 재사용 오류였고 제품 결함으로 확정하지 않음. 수정 fixture는 입력별 객체 생성. 최종 계약15건 통과(.tmp/test/static-selection-readiness-final/2026-10-15_21-22-35/summary.json). 운영 좌표 저장/적용 없음·탭/서버 종료·viewport 복원. 모바일 정지 직후 상태 타이머 갱신은 후속 관측 timeout으로 미확인, 재연결/실제 동작 불러오기/다른 페이지 개별 검증은 남음."
-timeline_selection_readiness_followup: "2026-10-15 VACE V2V 프레임 배치의 전체 선택·선택 해제가 빈 입력에서도 활성인 문제 수정. 파일과 선택 경로 일치 조건으로 버튼 준비 상태 연결, 입력이 모두 비면 이미지를 첨부하세요 안내 복원. 상태 변경은 Gradio 이벤트 큐 유지. 빈/준비/선택/오래된 선택 및 기존 삭제 경합 계약 포함 9건 통과(.tmp/test/timeline-selection-readiness/2026-10-15_21-11-07/summary.json). 실제 Blocks·공용 메뉴 격리 화면에서 임시 32px PNG 상태 준비→전체 선택 활성/해제 비활성→전체 선택 후 해제 활성→해제 후 비활성→입력 비우기 후 두 버튼 비활성·첨부 안내 확인. 콘솔 오류 없음. 테스트 버튼으로 상태 공급했으므로 실제 파일 업로드 흐름 증거와 구분. 생성 명령 차단, 임시 탭·서버 종료."
 orchard_display_options_browser_followup: "2026-10-15 운영 공용 map-review/?map=old-orchard&townPage=1 별도 탭에서 92/100 타일 로딩 중 옵션 비활성 확인 후 완료 시 옵션 활성 확인. 메시 경계 체크·전체 보기·캔버스 0키에서 32% 지도와 실제 격자 렌더 확인. 메시/기본 캐릭터/결계탑 오러를 끄고 같은 전체 보기에서 격자 및 중앙 캐릭터/결계 표시 소실을 스크린샷으로 비교. 안내 표시 옵션을 적용했습니다 확인. 기본 캐릭터·결계 체크를 복원하고 콘솔 오류/경고 없음 확인, 탭 종료. 캔버스 표시859×644.25px. 운영 데이터 저장/생성/캡처 명령 없음. 개별 토글별 픽셀 계측·모바일·재연결·전 타일 품질 검증과 구분."
-video_result_http_contract_followup: "2026-10-15 실제 Phantom·VACE 작업 서비스와 공용 ManagementCommandGateway·gateway_server HTTP 핸들러를 임시 포트에서 구동. GUI execute_remote_management_command와 통합 CLI execute_gateway_cli status 호출의 status/result_error/video/download/image/log_url 값 및 필드 존재 여부 일치 검증. 임시 결과 누락 시 completed 유지·결과 URL 없음·result_error 전달, 세 파일 복구 후 오류 제거·정상 URL 복구 확인. 최초 13통과/실패2는 요청마다 갱신되는 ETA 시각까지 전체 비교한 테스트 문제로, 결과 계약 범위로 교정 후 15통과(.tmp/test/video-result-http/2026-10-15_21-06-21/summary.json). 실제 미디어 디코딩 검증이 아닌 파일 존재/HTTP 계약 검사. 각 임시 HTTP 서버 종료·운영 GPU 작업/기록 변경 없음. 기존 전체 회귀 458건 이후 이번 추가 계약은 해당 15건으로 검증."
-video_result_status_separation_followup: "2026-10-15 이전 검증의 상태/이력 전체 예외 문제 수정. 공용 enrich_video_result_status는 completed를 보존하고 결과 검증 실패를 result_error로 반환하며 video/download/image 주소를 제거. 정상 경로 재검증 성공 시 오류 제거. GUI 영상 결과·공용 상태 표시에서 결과 조회 불가 원인 표시, 클라이언트 가이드 계약 추가. 실제 두 서비스의 상태 파일·누락/정상 두 이력 동시 조회·외부 링크·잘못된 ID·기존 상태 파일 불변 포함 38건 통과. 실제 VACE timeline 서비스(임시 폴더, 이력 인덱스 열거만 격리 대역)와 공용 메뉴/Gradio 브라우저에서 누락 이력 선택·조회·새로고침 유지 및 누락 경로 안내 확인, 콘솔 오류 없음·서버 타이머 예외 출력 없음. 운영 작업 변경 없음·탭/서버 종료. HTTP CLI 전송의 신규 필드 일치 및 정상 영상 재생 재검증은 별도 증거 필요."
-history_result_error_browser_followup: "2026-10-15 공용 이력 결과 조회의 서비스 ValueError/RuntimeError/OSError를 결과 조회 실패 상태·로그에 표시하고 기존 결과 영역/입력 기록을 숨기거나 비움. gr.Error 전달만으로는 격리 화면 결과에 오류만 표시되어 채택하지 않음. 실제 VACE timeline Blocks·공용 메뉴에서 모의 누락 status를 조회해 preview.mp4 경로 포함 실패 문구와 선택 ID 유지 확인. 운영 명령 차단, 탭·8798 서버 종료. 서비스 오류 클래스별 계약 추가. 제한 환경 최초 회귀 22통과/기존 process_api 30초 오류1 이후 외부 전체 회귀 457통과. 상태 타이머는 동일 서비스 오류를 반복 기록하며 이력 전체 조회도 누락 기록 예외로 중단될 수 있어 상태 조회와 결과 검증 책임 분리 추가 검토 필요. 모의 history 성공 응답 사용으로 실제 누락 이력 목록 검증은 아님."
-video_result_file_validation_followup: "2026-10-15 Phantom·VACE 완료 결과 URL 공개 전에 공용 video_result_files.py에서 32자리 실행 시도 ID·작업 폴더 내부 경로·영상/ZIP/첫 썸네일 파일 존재를 검증하도록 수정. 누락/경로 이탈은 명시적 ValueError로 거절하며 다른 결과로 대체하지 않음. 두 실제 서비스 메서드의 순차 파일 누락·정상 URL·외부 심볼릭 링크·잘못된 attempt·queued 비검사 계약 포함 27건 통과(.tmp/test/video-result-files/2026-10-15_20-54-18/summary.json). VACE timeline은 해당 부모 서비스를 상속. 실제 매체 디코딩·브라우저 오류 표시·불완전 기록이 포함된 이력 목록 영향은 추가 검증 필요. 운영 데이터 변경 없음."
-video_result_file_presence_audit: "2026-10-15 Phantom·VACE enrich_generation_status를 격리 임시 작업 폴더에서 직접 호출. result.json(attempt만 포함) 외에 파일이 없어도 completed 상태에 preview.mp4·frames.zip·output-000.png URL 세 개가 모두 반환됨을 재현(.tmp/test/video-result-path-audit.json). 기존 결과 없음 UI 안내는 URL 필드가 존재하는 이 경우를 탐지하지 못함. 서비스 단계의 실제 파일·경로 검증 및 GUI/CLI 오류 계약 개선 필요. 운영 기록·GPU 작업 변경 없음. 이번 증거는 서비스 재현이며 브라우저 검증/수정 완료가 아님."
 image_missing_result_followup: "2026-10-15 공용 이미지 이력도 완료/실패/취소 시 결과가 없으면 로그 확인 안내를 제공. 음악/영상과 순환 import 없는 generation_result_guidance.py 공통 함수 사용. 실제 표정 Blocks·공용 메뉴 격리 완료 이력 조회에서 이미지 결과 누락 안내와 콘솔 오류 없음 확인. 운영 파일 삭제 없음. 최초 제한 환경 회귀 31통과·오류1: 기존 process_api stale radio 검사 30초 초과(.tmp/test/image-missing-result/2026-10-15_20-45-46/summary.json). 성공으로 보고하지 않으며 외부 실행 전체 회귀로 재검증. 탭·서버 종료."
-missing_media_result_followup: "2026-10-15 음악/영상 결과가 없는 완료·실패·취소·중단 작업에도 생성 완료 후 표시한다는 안내가 나오던 문제 수정. 공용 상태별 결과 없음 안내로 완료 기록 누락과 종료 작업을 구분하고 기록 경로/로그 확인 제시. 모델 준비 완료 안내 유지. 상태별 두 렌더러 계약 포함 10건 통과(.tmp/test/missing-media-status/2026-10-15_20-43-36/summary.json). 실제 VACE Blocks·공용 메뉴 격리 완료 이력 선택→결과 조회에서 영상 결과 누락 안내·콘솔 오류 없음 확인. 모의 상태 사용, 운영 파일 삭제/생성 없음. 음악·실패/취소 화면은 계약 검증만 수행. 탭·서버 종료."
-vace_mobile_reconnection_followup: "2026-10-15 운영 VACE 문서 390×844에서 완료 a518591b 결과 video 287×165.57px·문서 폭375px·readyState4·7.5625초 확인. Space 재생으로 paused=false, loop=true 확인 후 Space 정지 및 생성 이력 목록으로 이동하여 표 상단13.83px 복귀. 새로고침 전후 이력 4건과 네 ID 동일, 완료 이력 재선택/조회 후 같은 시도 preview.mp4·readyState4·paused=true 재표시. 생성·재개·삭제·입력 복원 미실행, 콘솔 경고/오류 없음. 이력에 새 작업 추가 없음은 확인했으나 모든 네트워크 명령을 계측한 증거는 아님. 네이티브 영상 전체화면·시간 탐색·모바일 업로드·저장 중 재연결은 미검증. 탭 종료·viewport 복원."
 writer_missing_hash_message_browser_followup: "2026-10-15 최종 소스의 격리 작가 Blocks·공용 메뉴에서 missing-hash 기록 조회 시 제안 해시 누락·다시 조회 안내 표시, 확인 체크 이후에도 동일 안내 유지 및 적용 버튼 비활성 확인. 콘솔 오류/경고 없음. 원본 적용 차단·실행 없음. 탭·서버 종료. writer_apply_browser_followup의 최종 문구 미검증 항목을 이 증거로 보완."
 writer_apply_browser_followup: "2026-10-15 실제 작가 Blocks·공용 메뉴 격리 화면에서 정상 제안 조회 시 확인 전 적용 비활성→체크 후 활성, 해시 누락 제안 조회 후 체크해도 적용 비활성 확인. 제안 내용과 선택 ID 유지, 콘솔 오류 없음. 실제 원본 적용 명령 차단, 적용 버튼 미실행. 브라우저에서 원인 안내가 일반 조회 안내인 점 발견하여 해시 누락·다시 조회 안내로 보완하고 관련 계약 11건 통과(.tmp/test/writer-apply-guidance/2026-10-15_20-35-01/summary.json). 최종 문구의 브라우저 재검증은 남음. 모의 메뉴 기본 제목 ACE-Step이며 실제 운영 라우트 검증과 구분. 검증 탭·서버 종료."
 writer_apply_validation_followup: "2026-10-15 작가 적용 콜백은 review/선택 ID/기적용 상태만 검사하고 변경 내용 없음·해시 누락을 거절하지 않던 차이 발견. 적용 콜백·버튼 준비 조건·조회 안내에 변경 내용과 제안 해시 필수 조건을 맞춤. 비정상 두 입력의 명령 무전송, 정상 ID/hash 전달 및 기존 선택 변경 거절 포함 11건 통과(.tmp/test/writer-apply-validation/2026-10-15_20-32-36/summary.json). 원본 문서 변경 없음. 새 조건의 격리 브라우저 표시 검증은 남음."
-landmark_pick_readiness_followup: "2026-10-15 선택 전에도 활성 상태였던 ANNY 기준점 좌표 읽기를 유한한 XYZ 3개가 있을 때만 활성화. 표면 클릭/수동 XYZ 안내 및 읽기 시 재검증 추가. 브라우저 JS 전용 준비 상태 연결이며 프레임별 서버 왕복 없음. Node 빈/잘못된/유효 좌표와 Gradio 초기 비활성 계약 포함 7건 통과(.tmp/test/landmark-pick-readiness/2026-10-15_20-28-58/summary.json). 실제 Blocks·공용 메뉴의 격리 선택 버튼으로 좌표 [0,1,2] 전달 후 활성, 읽기 후 Y=1, 선택 해제 후 비활성 확인. 콘솔 오류 없음. 실제 메시 표면 피킹·GPU·후보 저장 검증과 구분, 탭·서버 종료."
 expression_reference_browser_followup: "2026-10-15 격리 8798 실제 표정 Blocks·공용 메뉴에서 초기 참조 없음 생성 비활성·첨부 안내, 격리 버튼으로 PIL 참조를 이미지 컴포넌트에 전달한 뒤 생성 활성, 확인 영역 열기→참조 제거→추가하지 않기 후 생성 비활성 및 확인 영역 숨김 확인. 콘솔 오류/경고 없음. 생성 명령은 차단했고 확정 버튼은 누르지 않음. 파일 업로드 자체·실제 GPU 접수·결과 생성 검증과 구분. 모의 메뉴 기본 선택은 ACE-Step이므로 운영 라우트 검증은 앞선 운영 화면 증거를 참조. 검증 탭·서버 종료."
 expression_reference_readiness_followup: "2026-10-15 운영 표정 생성기를 390×844에서 검사하여 문서 375px/scrollWidth 375px 확인. 참조가 모두 비었는데 생성 버튼 활성·생성 가능 안내가 표시되는 미준수 발견. 소스에 최소 한 장 준비 조건, 초기 비활성 및 첨부 안내 추가하고 공용 확인/취소 준비 상태 콜백에 연결. 세 슬롯 각각의 단독 참조·전체 빈 상태 및 Gradio 콜백 연결 검증 9건 통과(.tmp/test/expression-readiness/2026-10-15_20-24-05/summary.json). 운영 서버 재시작·GPU 접수 없음. 수정 후 격리 브라우저 첨부/제거·확인 취소 검증은 아직 남음. 검증 탭 종료 및 viewport 복원."
 gpu_process_sample_validation_followup: "2026-10-15 작업 프로세스 VRAM 표본의 음수 사용량·빈 UUID 검증 누락 수정. 잘못된 표본은 전체 관측 갱신 전에 거절하여 현재 값은 미측정 처리하고 기존 프로세스/장치 피크와 표본 수 보존. 정상 표본 뒤 음수·빈 UUID·N/A 입력을 격리 모의 조회로 검증. 관련 회귀 14건 통과(.tmp/test/telemetry-process-validation/2026-10-15_20-21-24/summary.json), diff 검사 통과. 실제 GPU 장애 유발 및 새 브라우저 오류 주입은 수행하지 않음; 기존 공용 측정 실패 표시 경로 사용."
-vace_live_result_playback_followup: "2026-10-15 운영 VACE 공용 메뉴 합성 문서에서 완료 작업 2026-10-15_17-32-46-a518591b 선택→결과 조회 확인. 네이티브 video readyState 4, 832×480, 길이 7.5625초, 저장된 시도 preview.mp4 연결. Space 키로 재생 후 paused=false 및 currentTime 0.01597→1.146863→3.7907 증가 확인, 미디어 오류·브라우저 경고/오류 없음. 종료까지의 재생·탐색·모바일·재연결은 미검증. 같은 화면에서 실행 중 작업의 전체 ETA 계산 중·표본 0과 추론 종료까지 별도 ETA·표본 5 및 GPU 현재/피크 6404 MiB·측정 범위 안내 확인. 생성·취소·입력 복원 없이 읽기 전용 조회, 검증 탭 종료. 운영 프로세스에 최신 소스가 재로딩됐다는 증거는 아님."
 gpu_partial_device_sample_followup: 다중 GPU 표본에서 일부 UUID가 누락될 때 해당 장치의 현재 값만 null 처리하고 피크·표본 수는 보존, 누락 장치와 시각 기록. 다시 관측되면 현재 값·표본 수 갱신 및 현재 사유 해제. 장치 응답 전체의 UUID·중복·정수·음수 검증 후 관측 갱신하여 잘못된 후속 행 때문에 일부 피크만 반영되지 않도록 수정. 모의 두 장치의 누락·복구 및 잘못된 전체 표본 무반영 테스트 추가. 실제 다중 GPU 장치 제거·장애나 브라우저 복수 장치 동작을 수행한 증거는 아님.
-gpu_sample_failure_recovery_followup: 공용 GPU 측정 실패 시 직전 현재 사용량이 남던 문제 수정. 현재 프로세스·장치 사용량을 null로 무효화하고 기존 피크·표본 수 보존, 실패 시각·사유·누락 구간 기록. 빈 장치 응답도 누락으로 기록. 공용 상태 UI에 측정 사유 표시. 격리 recorder가 저장한 실패 기록을 ANNY 실제 Blocks·공용 메뉴로 표시하여 현재 미측정·피크 200 MiB·권한 오류 안내 확인, 콘솔 오류 없음. 복구 표본 80 MiB에서 피크 200 유지·표본 증가·현재 실패 사유 해제·기존 누락 구간 보존 테스트 포함 20건 통과(.tmp/test/telemetry-sample-recovery/2026-10-15_20-09-39/summary.json). 실제 GPU 오류를 유발하지 않았으며 모의 표본·임시 작업 기록 검증이다.
-anny_component_load_failure_followup: ANNY 구성 스크립트 네트워크 오류 및 속성 API 초기화 누락을 상태 영역과 표준 Gradio 속성 안내에 전달. 실패 경로·서버 연결/로그 확인·새로고침 안내 표시. log-viewer.js에 503을 반환하는 격리 실제 공용 메뉴 합성 문서에서 두 안내 영역의 원인 표시 및 속성 읽기·적용 비활성 유지 확인. Node 계약으로 log-viewer·mesh-viewer 각각의 실패와 초기화 누락 확인. 회귀 .tmp/test/anny-loader-failure/2026-10-15_20-06-05/summary.json. 운영 서버·GPU 변경 없음, 서버 연결 복구 후 실제 메시 로드는 별도 검증.
-anny_profile_request_order_followup: Gradio 기준 체형 적용에서 요청 순서를 비교하여 이전 응답·이전 오류가 최신 체형 및 UI 선택·안내를 덮어쓰지 않게 수정. 초기 기준 준비 전 적용 거절. 지연 A→빠른 B→A 응답 순서를 실제 Gradio 공용 메뉴와 제품 프로필 제어 함수·모의 네트워크로 검증하여 B 선택과 적용 안내 유지, 콘솔 오류 없음. Node 계약으로 최신 요청 실패 시 기존 체형 보존 및 오래된 목록 오류 무변경도 확인. 회귀 .tmp/test/anny-profile-order/2026-10-15_20-02-43/summary.json. 실제 메시·GPU·영구 저장 미실행, 독립 HTML 선택기의 별도 onchange 경로는 이번 수정 범위 아님.
-anny_numeric_readiness_followup: ANNY 속성 읽기·적용 버튼의 초기 비활성 및 브라우저 준비 상태 연결. 기준 체형 미준비·속성 미선택·잠금 속성의 사유와 해결 안내를 표준 Markdown에 표시. 실제 숫자 제어 함수와 모의 기준 체형을 사용한 공용 메뉴 합성 화면에서 준비 전 읽기·적용 비활성, 준비 후 읽기 활성, 잠금 선택 시 수치·적용 비활성, 나이 선택 시 활성 복구 확인. 콘솔 오류 없음. GPU 실행·영구 속성 저장·실제 메시 변형은 검증하지 않음. 회귀 결과 .tmp/test/anny-numeric-readiness/2026-10-15_19-59-20/summary.json.
-anny_confirmation_discovery_followup: ANNY 확인 UI 테스트 2개가 __main__ 조건 아래에 있어 unittest에서 미수집됨을 발견하여 테스트 클래스로 이동. 초기화 대상 스냅샷 보존·실행 중 거절과 선택 변경 시 삭제 명령 무실행 계약을 실제로 수집하여 10건 통과(.tmp/test/anny-confirmation-discovery/2026-10-15_19-53-30/summary.json). workflow/tests/test_*.py 전체 AST 검사에서 동일한 직접 실행 조건 내부 테스트 누락은 이 파일뿐이며 메서드 내부 중첩 테스트 정의는 없음. 동일 유형의 재발 검사를 공용 회귀 실행기 테스트에 추가. 브라우저·운영 삭제 수행 증거를 의미하지 않음.
 sprite_revision_selection_followup: 선택 작업과 열린 작업 불일치 시 수정 이력 조회·버전 불러오기 거절, 목록에 없는 수정본 거절, 마지막 수정본 삭제 사전 차단. 공용 Gradio 버튼 준비 상태와 사유 표시, 작업·수정본 선택 변경 시 삭제 확인 해제. 격리 실제 서비스 브라우저에서 초기 비활성·작업 로드 후 조회·확인 후 삭제 버튼 활성·다른 수정본 선택 시 확인 해제·0프레임 이전 버전 로드 확인, 콘솔 오류 없음. 실제 삭제 미실행. 작업 불일치·없는 수정본·처리 중·마지막 수정본 계약은 Node 모의 검증이며 다중 작업 브라우저 검증은 남음. 회귀 17건 통과 .tmp/test/sprite-revision-selection/2026-10-15_19-50-08/summary.json.
 sprite_sheet_load_order_followup: "2026-10-15 loadSheetFile이 decode 완료 순서대로 시트를 대입하는 경로 확인 후 요청 순번 보호 추가. 로딩 중 분할/적용은 잠그고 새 파일 선택은 허용하여 마지막 요청만 반영. 오래된 완료/실패의 object URL 해제, 최신 실패 시 기존 정상 시트 보존 및 준비 상태 복구. 실제 함수 소스를 사용한 지연 decode 대역에서 newer 완료 후 older 완료·최신 decode 실패 검사 포함 18건 통과(.tmp/test/sheet-load-order/2026-10-15_19-43-12). 클립보드의 오래된 요청 완료 문구도 최신 선택 유지로 구분. 실제 브라우저 지연 디코딩 경합 검증은 남으며 기존 정상 업로드 검증을 경합 검증으로 확대하지 않음."
 sprite_sheet_load_failure_followup: "2026-10-15 시트 스크립트 연결 실패와 로드 후 초기화 함수 부재를 준비 중으로 숨기지 않도록 별도 한국어 오류·서버 확인·새로고침 안내 추가. 준비 상태가 없으면 모든 시트 버튼 잠금 유지. 관련 회귀 16건 통과(.tmp/test/sheet-load-failure/2026-10-15_19-41-06). 실제 공용 메뉴/Gradio 격리 화면에서 시트 JS만 503 반환하여 오류 문구와 불러오기·추가 비활성 확인. 초기화 함수 부재는 Node 모의 검증이며 실제 브라우저 런타임 오류 주입과 구분. 임시 서버·탭 종료, 운영 작업 변경 없음."
@@ -68,7 +31,6 @@ sprite_sheet_readiness_followup: "2026-10-15 시트 로드·분할 편집·프�
 sprite_upload_readiness_followup: "2026-10-15 이미지 등록·클립보드·레퍼런스 삭제·프레임 삭제 버튼을 작업/대상/busy 준비 상태에 연결. 교체 대상 없음과 추가 128프레임 한도는 등록 사유로 안내하고 명령도 같은 검사로 거절. 회귀 13건 통과(.tmp/test/sprite-upload-readiness/2026-10-15_19-29-48). 실제 공용 메뉴·임시 서비스 브라우저에서 초기 잠금, 2프레임 작업 로드 후 등록/프레임 삭제 활성·레퍼런스 삭제 비활성, 편집본 2프레임 제거 후 교체 등록/삭제 비활성, undo 후 등록 복구 확인. 준비 상태는 기존 1초 타이머이며 로드 직후 전환 지연 있음. 콘솔 오류 없음, 운영 저장 데이터·GPU 변경 없음, 검증 탭·서버 종료. 실제 파일 선택/클립보드 등록과 128프레임 브라우저 검증은 별도."
 regression_shutdown_logging_followup: "2026-10-15 전체 검사 434건 성공 후 asyncio 종료 deallocator 경고가 콘솔에 유출됨을 확인. 공용 회귀 실행기를 부모 요약·자식 검사로 분리하여 프로세스 종료 출력까지 runner.log에 보존하며 기존 execution.log·JUnit·heartbeat·원래 종료 코드 유지. 종료 진단을 atexit에서 출력하는 임시 성공/실패 검사로 파일 보존·콘솔 비노출·실패 코드 1 전달 확인. 관련 1개 검사(성공/실패 2조건) 통과(.tmp/test/regression-shutdown-capture/2026-10-15_19-27-28). 이벤트 루프 Invalid file descriptor 발생 원인 자체를 해결한 것으로 주장하지 않음."
 anchor_generated_html_followup: "2026-10-15 실제 read_animation_anchor_template에 임시 합성 4방향×8프레임과 생성기 메타데이터를 주입하여 animation_anchor_ui.test.mjs를 전수 회귀에 연결. 프레임 순환·1px 이동·무효 편집 거절·undo/redo·저장 변경 상태·다른 프레임 보존·정수 JSON 내보내기·타일/그림자 표시·소수 앵커/양발 좌표 복원 통과. 최초 검증 데이터의 artifactType 누락으로 standing 기본값이 선택되어 실패했으며 실제 생성기가 넣는 animation 종류를 명시하여 교정. 제품 코드 오류로 보고하지 않음. 관련 2개 Python 검사 통과(.tmp/test/anchor-generated-contract-fixed/2026-10-15_19-24-35). 대역 DOM 검증으로 실제 브라우저 검증을 대체하지 않음."
-browser_script_regression_coverage_followup: "2026-10-15 전수 회귀 실행기에 누락된 독립 JS 검사 5종(프레임 루프·앵커 native 수명·시트 분할·프레임 관리자 경로·애니메이션 동작 검수)을 test_management_browser_scripts로 연결. ANNY landmark 기존 Python/JS 계약 모듈도 목록에 추가. 추가 모듈 15건 통과(.tmp/test/management-browser-scripts/2026-10-15_19-22-56). 5개 JS 파일은 Python 한 검사 안의 subTest로 실행하므로 15건을 개별 JS 단언 수로 해석하지 않음. animation_anchor_ui.test.mjs는 생성 HTML 경로 인수가 필요한 별도 검증으로 남음. 이 검사는 VM/대역 DOM 계약이며 실제 브라우저·운영 GPU 동작 증명이 아님."
 separation_disposed_commands_followup: "2026-10-15 제거된 재생기의 보관된 Seek 함수가 캔버스를 계속 조작하는 문제를 실제 JS·대역 DOM 검사로 재현(Missing expected exception). requirePreviewReady에 연결 상태 검사, Readiness에 연결 상태 반영, 제거 observer에서 manifest·이미지 참조 정리. 동일 ID의 새 인스턴스 핸들러는 유지되는지 확인. 기존 Node 재생기 6개 계약을 Python 회귀 실행기에 연결했으며 관련 7건 통과(.tmp/test/separation-lifecycle-fixed/2026-10-15_19-21-07). 최초 node --test 하위 실행에서는 상세 실패가 전달되지 않아 직접 Node 테스트 모듈 실행으로 진단 보존. 실제 브라우저 제거 후 메모리 해제량은 미검증이며 직전 두 인스턴스 브라우저 검증과 구분."
 separation_independent_players_followup: "2026-10-15 공용 메뉴와 실제 build_separation_player 두 인스턴스를 격리 FastAPI manifest/PNG에 연결하여 검증. Result multi·History single의 재생 가능 여부 분리, Result 재생 중 History 503 오류에도 Result 재생 유지, History multi 재조회 후 재생 복구, Result empty 초기화 후 History 재생 유지 확인. 콘솔 오류 없음. 운영 GPU 작업·이력 변경 없음. 실제 서비스 저장 결과·페이지 제거 후 메모리 해제 검증과는 구분. 두 준비 상태 이벤트 출력 대상이 서로 겹치지 않고 Python 호출 없는 계약을 회귀에 보강."
 separation_player_readiness_followup: "2026-10-15 분리 결과·이력 공용 재생기에 Readiness 브라우저 계약을 추가하고 기존 제거 observer에서 함께 해제. 기본 보기·탐색·조이패드·초기화는 결과 준비 전 비활성, 단일 프레임 재생 비활성/안내, 정지는 재생 중에만 활성. 실제 Gradio·공용 메뉴와 격리 manifest/PNG로 empty 비활성, single 재생 불가/비교 가능, multi 재생·정지, 503 메타데이터 오류 후 탐색·조이패드·초기화 비활성과 오류 안내 확인. 준비 상태 갱신은 0.5초이며 직전 UI 상태가 남는 구간에는 기존 requirePreviewReady 명령 검사가 거절함. 콘솔 오류 없음, 운영 작업 미변경, 임시 서버·탭 종료. 회귀 6건 통과(.tmp/test/separation-player-readiness/2026-10-15_19-12-08/summary.json). 결과·이력 두 인스턴스 동시 상태 전환의 실제 브라우저 검증은 별도 남음."
@@ -79,12 +41,8 @@ map_disposed_render_followup: "2026-10-15 종료된 field renderer의 render/ren
 sprite_frame_edit_browser_followup: "2026-10-15 실제 서비스의 임시 저장소에 red/blue 32px PNG 두 프레임 작업을 준비하고 공용 메뉴+Gradio+실제 JS에서 검증. 로드 후 편집 활성, red 복제 → red/red/blue 3개, 뒤로 이동 → red/blue/red, 실행 취소 2회 → red/blue 2개 복구. blue를 앞으로 이동해 새 수정본 저장(20261015T185740-0ebc283f) 후 다시 불러와 blue/red 순서 및 동일 저장 버전 유지 확인. 콘솔 오류 없음. 선택 프레임 위치는 undo 후 현재 인덱스를 유지하는 현행 동작임을 관찰. 시트 내보내기·브라우저 재연결·이미지 업로드 UI·다중 편집은 이번 검증 범위가 아님. 운영 작업 접근·변경 없음, 임시 탭·서버 종료."
 sprite_edit_readiness_followup: "2026-10-15 작업명·출력 크기 적용 및 프레임 순서/복제/삭제/지정 순번 이동을 기존 브라우저 준비 상태 타이머에 연결. 초기 비활성, 작업 준비와 프레임 준비를 구분하며 처리 중 비활성 및 인접 사유·해결 안내 추가. 공용 메뉴+실제 JS+임시 서비스의 브라우저에서 미로드 모두 비활성, 빈 작업 로드 후 메타데이터만 활성 및 복제·이동 비활성, 콘솔 오류 없음 확인. 무작업·빈 작업·프레임 있음·처리 중 출력 배열/준비 조건 Node 검증 포함 회귀 14건 통과(.tmp/test/sprite-edit-readiness/2026-10-15_18-54-16/summary.json). 프레임이 있는 실제 브라우저 활성·편집 동작과 조이패드/가이드/시트/업로드 세부 준비 조건은 남음. 운영 변경 없음, 임시 탭·서버 종료."
 sprite_history_failure_browser_followup: "2026-10-15 실제 스프라이트 JS·Gradio Blocks·공용 메뉴 및 임시 서비스 저장소로 브라우저 검증. 작업 A의 이름을 보존할 미저장 A로 편집하고 B 불러오기 확인 후 이력 요청에 503을 1회 주입. 작업명·크기 상태가 보존할 미저장 A · 384 × 384로 유지되고 격리 검증: 이력 조회 실패 안내 확인. 다시 불러오기 시 미저장 확인이 재등장하며 동의 후 B의 실제 버전 불러오기 성공, 콘솔 오류 없음. 운영 저장소·GPU 작업 변경 없음. 검증 서버 최신 revision 인수 오류는 None으로 수정 후 처음부터 재검증. 이미지가 없는 두 작업으로 검증했으므로 이미지 디코딩 실패·프레임 시각 보존 검증까지 확대하지 않음. 임시 탭·서버 종료."
-browser_state_transport_followup: "2026-10-15 공용 이력 State→JS 오류의 확산 여부를 소스로 점검. animation_separation·vace_timeline·phantom·music·writer_agent·anny_landmarks·hy_motion·qwen_2511 및 공용 reference_images·gpu_confirmation의 State 소비는 Python 콜백 경로임을 확인. 폐기 floor_tile·seamless_tile 역시 Python 소비이며 활성 페이지 수에 포함하지 않음. frame_player의 defer_image_loading 모드는 State 방향 인수를 JS에 전달하지만 명령에는 해당 인수 대신 고정 first를 사용하므로 이번 이력 오류와 동일하지 않음. 불필요한 State 일괄 교체는 하지 않음. 이는 확인한 모듈의 소스 경로 점검이며 모든 브라우저 이벤트·동시성·재연결 검증 완료 증거는 아님."
-browser_history_reset_snapshot_followup: "2026-10-15 공용 초기화 확인의 미리보기 응답을 숨김 JSON으로 보존하고 JS 실행 콜백에 동일 preview 전달 검증. 격리 공용 메뉴+이력 화면에서 anny·2개 작업·삭제 범위 표시, 취소 시 확인 영역 닫힘, 재확인 후 모의 초기화에 2건·confirmed true 전달, 콘솔 오류 없음. 실제 초기화·삭제 없음, 임시 탭·서버 종료. 회귀에 can_reset false 거절, preview 직렬화, 선택 삭제 ID 불일치 및 취소된 동작의 무호출, reset preview 원문 일치를 추가. 실제 ANNY 브리지의 대상 재조회 및 서비스 expected_jobs 잠금 검증은 기존 경로 유지. 이 검증은 공용 UI 전달 계약이며 모든 생성기의 실제 디스크 정리 완료 증거로 확대하지 않음."
-browser_history_confirmation_data_followup: "2026-10-15 공용 브라우저 이력의 선택 삭제를 격리 합성 문서에서 재현: JS 갱신 선택값을 Python Dropdown이 초기 빈 choices로 전처리하여 확인창이 열리지 않음. 확인 콜백은 preprocess=False와 문자열/공백 검증을 적용하며 서비스의 ID·상태·경로 검증을 유지. 이어 Python State 값이 JS 콜백에 전달되지 않아 삭제 확인 만료로 종료됨을 재현. 동작은 숨김 Textbox, 대상은 숨김 JSON 객체로 전달하고 선택 ID와 대상 id 일치 검사를 유지. 수정 후 격리 브라우저의 모의 삭제 콜백에 isolated-history·confirmed true 전달 및 콘솔 오류 없음 확인. 실제 삭제·운영 명령 없음, 서버·탭 종료. ANNY 소비자에 확인값 직렬화·상태 컴포넌트·잘못된 선택 거절 회귀 추가. 전체 초기화 preview 경로 및 실제 소비 페이지별 삭제 검증은 별도 남음."
 pose_manifest_metadata_followup: "2026-10-15 프리셋 원본 설명 문자열·양의 version/fps/source_fps/cycle_seconds·35개 preview_frames·projection·각도 범위와 camera의 4방향/10필드/좌표·회전 벡터 길이/유한 숫자/거리·스케일/비어 있지 않은 framing 검증 추가. 모든 files 항목에 상대 경로 정규성·상위 이동 금지·SHA-256 형식 검사. 기존 추적 원본 그대로 통과, 원본/사용자 문구 변경 없음. NaN·Infinity·bool·벡터 길이·영 회전·카메라 미등록 필드·잘못된 경로·비소비 파일 해시 변조 회귀와 기존 소비 테스트 14건 통과(.tmp/test/pose-manifest-metadata/2026-10-15_18-33-20/summary.json). 렌더링 원본의 시각 품질, 참조하지 않는 모든 파일의 실제 바이트 해시 검증까지 완료했다는 의미는 아님. UI의 공용 ValueError 안내 경로는 기존 검증을 재사용하며 각 신규 오류별 브라우저 검증은 하지 않음."
 pose_manifest_schema_followup: "2026-10-15 등록 원본 manifest.yaml의 현행 schema_version 1 및 최상위 19필드를 소비 코드에서 명시. 알 수 없는 필드·필수 필드 누락·지원하지 않는 스키마를 이미지 읽기 전에 한국어 오류로 거절. bool·float·문자열 버전, 임의 문자열/정수 키, 각 필수 필드 누락 및 기존 프리셋 소비 회귀 13건 통과: .tmp/test/pose-manifest-schema/2026-10-15_18-30-31/summary.json. 프리셋 원본과 사용자 프롬프트 설정은 변경하지 않음. camera 및 비소비 메타데이터의 중첩 타입/범위 검증은 여전히 미완료이며 최상위 검증으로 전체 스키마 완료를 주장하지 않음."
-sprite_atomic_load_followup: "2026-10-15 loadEditorProject가 문서 교체 뒤 이력을 조회하여 이력 HTTP 실패 시 기존 편집을 잃는 부분 전환 가능성을 확인. 이력 선택 목록을 대상 ID로 미리 조회한 뒤 이미지 준비와 함께 성공해야 document·revision·undo를 전환하도록 변경. 실제 load 함수에 이력 실패를 주입하여 기존 문서·수정본·선택 목록·undo·미저장 상태 유지, busy 해제와 재시도 성공 검증. 서비스 포함 13건 통과(.tmp/test/sprite-atomic-load/2026-10-15_18-27-38/summary.json). 이 실패 조건의 브라우저 검증은 아직 남음. 공용 확인 모듈 확장 중 기존 bind_browser_gpu_confirmation 누락을 발견하여 기존 구현을 복구하고 새 함수를 추가하는 형태로 수정. 기존 GPU 확인·ANNY·스프라이트 소비자 21건 통과(.tmp/test/browser-confirmation-consumers/2026-10-15_18-27-05/summary.json). 운영 UI 재시작 및 작업 접수 없음."
 sprite_real_load_followup: "2026-10-15 임시 작업 루트에 실제 sprite_editor_v2 서비스로 A·B 두 빈 작업을 만들고 실제 편집기 JS·공용 메뉴·Gradio Blocks와 연결하여 브라우저 검증. A 로드→작업명 미저장 변경→B 로드 취소 시 변경한 A 유지. 재시도 확인 후 B로 전환, 저장 활성·프레임 없는 재생 비활성·콘솔 오류 없음 확인. 별도 모의 함수가 아닌 실제 loadEditorProject와 서비스 경로를 사용했으며 운영 저장소·GPU 접근 없음. 임시 탭·서버 종료. 실제 load 함수 Node 회귀에 수정본 ID 요청 일치, 취소 무요청, 연결 실패 시 문서·undo 유지와 busy 해제, 재시도 정상 전환을 추가. 수정본 선택 UI·이미지 등록 및 저장 통합 검증은 아직 남음."
 sprite_native_confirmation_followup: "2026-10-15 미저장 편집의 create/load confirm을 await 기반 브라우저 확인으로 전환. 공용 Gradio Group·Textbox·Button·JS 전용 Timer로 인라인 표시하며 모달 아님. 수정이 없으면 기존대로 즉시 진행, 수정이 있으면 기존 busy 잠금을 유지하며 클릭 시 입력과 대상 ID·버전을 메시지에 보존. 응답 ID 일치·중복/오래된 응답 거절, 취소 시 요청 없음. 실제 새 작업 함수와 공용 확인 테스트 및 구성 회귀 12건 통과: .tmp/test/sprite-native-confirmation/2026-10-15_18-19-11/summary.json. 실제 Blocks+공용 메뉴 격리 브라우저에서 모의 새 작업 요청 취소 0건, 확인 후 1건, 확인 중 입력란 변경에도 표시된 원래 입력 보존, 콘솔 오류 없음. 운영 명령 미연결, 임시 서버·탭 종료. 실제 저장 작업 불러오기·수정본 변경 통합 검증과 긴 페이지 하단 확인 접근성 검증은 남음. 준비 상태 구성 회귀 10건 통과: .tmp/test/sprite-native-readiness/2026-10-15_18-14-35/summary.json."
 sprite_native_readiness_followup: "2026-10-15 Gradio 저장·내보내기·프레임 탐색 8개 컨트롤을 초기 비활성화하고, 실제 편집기 document·frames·busy 상태를 공개 읽기 함수로 제공. JS 전용 Timer에서 1초 간격 native interactive 업데이트와 이유 안내, Python 콜백·서버 왕복 없음. 기존 클릭 시 상태 재검증 유지. 실제 Blocks+공용 메뉴 격리 브라우저에서 원문 읽기 함수를 모의 상태로 연결: 빈 작업은 저장만 활성, 프레임 있음은 재생도 활성, busy는 둘 다 비활성, 작업 없음 복귀 안내 및 콘솔 오류 없음 확인. 운영 서버·기록 무변경. 실제 작업 생성·업로드·저장 이벤트와 통합 검증, 다른 편집 버튼 readiness, 미저장 편집 Gradio 확인 전환은 남음. 격리 탭·서버 종료. 구성 회귀를 추가하고 자동 실행했으며 결과 확인은 별도."
@@ -92,7 +50,6 @@ sprite_native_confirmation_gap: "2026-10-15 원문 재검토: sprite-editor-v2.j
 regression_environment_failure: "2026-10-15 18:10 전체 회귀: 402건 통과, 실패 0, 오류 4, 건너뜀 0. 임시 HTTP 소켓 PermissionError 3건과 Gradio history process_api 시간 초과 1건. .tmp/test/management-audit/2026-10-15_18-10-20/summary.json. 성공으로 판정하지 않으며 로컬 HTTP 허용 권한으로 재검증 실행. 운영 작업 무변경."
 sprite_style_runtime_followup: "2026-10-15 스프라이트 v2의 launch css는 #sprite-v2-root·sv2 캔버스 비교/프레임 목록/상태 줄 기능 배치이며 Gradio 입력 테마 덮어쓰기 아님을 원문 확인. 8770 실제 합성 문서에서 메뉴·제목 스프라이트 v2 일치, iframe 0, 캔버스 2개 각각 282×282, 문서 clientWidth/scrollWidth 1265/1265, 콘솔 오류 없음. 작업 불러오기·저장·삭제·내보내기 없이 조회, 임시 탭 종료. 로딩 전 저장·내보내기·재생 컨트롤 활성 상태 관측: 실행 시 오류/무동작 안내 및 준비 상태와 버튼 연결은 다음 검토 대상이며 정상 완료로 판정하지 않음. 사용자 GPU 작업은 표시만 확인하고 개입하지 않음."
 character_capture_client_followup: "2026-10-15 Gradio 캐릭터 PNG 캡처 콜백만 management_gateway 직접 호출로 SLIME_MANAGEMENT_GATEWAY_URL을 무시하는 경로 확인. 공용 execute_remote_management_command로 통일하여 검증된 설정 주소로 HTTP 요청. 캡처 서비스·결과 경로·설정 계약 유지, AWS 배포·비용 변경 없음. 모의 HTTP 전송에서 지정 포트 18999·동일 payload·결과 목록 전달, 잘못된 외부 주소는 전송 전 거절 확인. 맵·게이트웨이 포함 21건 통과(.tmp/test/character-capture-client/2026-10-15_18-03-51/summary.json). 실제 캡처 작업은 미실행, 브라우저 렌더 품질 검증과 구분. 캐릭터 캡처 테스트 모듈을 전수 실행 목록에 추가."
-retired_ui_scope_followup: "2026-10-15 18:01 운영 메뉴 원본이 다시 존재함을 확인하고 실제 로더로 재대조: 실제 66개·점검표 66개·누락/제거 0, SHA-256 92859b253bd09419c0f8414dd10ec69e0408e1edc23751c63912235ef0550fc8. 바닥·심리스·구형 Qwen 2512/2511 기본 화면은 메뉴 제외 및 serve.py의 웹 진입 410 차단 대상. 앞선 이들 빌더의 격리 검증은 보존된 호환 코드·공용 계약 검증이며 활성 페이지 완료 증거에 산입하지 않음. 폐기 화면 query/direct/frame 진입 410 및 history/jobs 경로 미차단 계약 추가, 메뉴 포함 24건 통과(.tmp/test/retired-ui-scope/2026-10-15_18-01-25/summary.json). CLI 서비스·기록 보존 계약은 유지하며 폐기 화면을 운영에 다시 열지 않음. 메뉴 파일 존재를 서버 기동·페이지 기능 정상의 증거로 사용하지 않음."
 history_separation_prompt_followup: "2026-10-15 복장 분리 schema 2의 prompt·outfit_prompt가 각각 독립 실행으로 전달됨을 작업자와 계약 테스트에서 확인. 공용 단계별 문구 필드에 신체 베이스·복장 저장 요청 원문과 개별 단어 수 표시. 저장된 임의 word_count를 신뢰하지 않고 원문 계산, 빈 문구와 누락 구분. 회귀 42건 통과(.tmp/test/history-separation-prompts/2026-10-15_17-58-53/summary.json). 실제 복장 분리 Blocks·공용 메뉴 격리 브라우저에서 기록 주입 후 읽기 전용 두 문구 각 3단어 및 콘솔 오류 없음 확인. 생성·삭제 없음, 임시 서버·탭 종료. 필드 이름은 실행 완료를 암시하지 않도록 저장 단계별 프롬프트로 정리."
 history_stage_prompt_followup: "2026-10-15 심리스 schema 6/7 단계별 실제 request.json 입력을 공용 이력 읽기 전용 필드에 표시. 구버전 보정 단계가 접수 stage_prompts 대신 최신 문구로 실행될 수 있음을 소스에서 확인하여 접수 계획을 실제 입력으로 표시하지 않음. 1·3·5단계 실행 원문·단어 수, 요청 누락·읽기 실패·심볼릭 링크 제외 안내. 임시 파일 회귀 포함 이력 31건 통과(.tmp/test/history-stage-inputs/2026-10-15_17-56-00/summary.json). 실제 심리스 Blocks·공용 메뉴 격리 브라우저에서 기록 주입 후 읽기 전용 필드의 actual saved correction 3단어·1/5단계 요청 없음, 현재 패턴 입력 빈 상태 유지, 콘솔 오류 없음 확인. 실제 이력 선택 경로·다른 스키마의 단계별 입력 표시는 미검증. 사용자 작업 무실행, 임시 서버·탭 종료."
 pose_configuration_error_followup: "2026-10-15 매니페스트·보조 설정 YAML 구문 오류를 파일 이름 포함 ValueError로 변환하여 기존 미리보기 원인 안내 경로에 연결. 최상위 null/배열/숫자 및 directions의 잘못된 타입을 설정 오류로 거절. template의 없는 키·위치 인자·잘못된 속성·중괄호 오류를 명확한 치환 오류로 전달. 기존 정상 문구와 사용자 수정 설정은 변경하지 않음. 전체 49개 모듈 399건 통과, 실패·오류·건너뜀 0. 설정과 매니페스트 Git 추적 확인. 예외 종류별 브라우저 재검증·비소비 메타데이터 전체 검증은 완료로 주장하지 않음."
@@ -105,18 +62,12 @@ seamless_stage_events_followup: "2026-10-15 격리 콜백 추적에서 refresh_s
 seamless_stage_readiness_followup: "2026-10-15 다음 단계 버튼의 주기 갱신 직접 제어를 readiness State로 전환 시도. 회귀 19건 통과(.tmp/test/seamless-stage-readiness/2026-10-15_17-22-49/summary.json)이나 실제 Blocks·공용 메뉴 격리 브라우저에서 paused 상태 표시에도 다음 단계 비활성 유지됨을 발견. 따라서 미완료이며 State 변경 연결 원인 추적 필요. 첫 모의 응답의 stage 숫자 오류는 실제 문자열 계약으로 수정 후 재검증해 동일 비활성 확인. 운영 접수 없음, 임시 서버·탭 종료."
 seamless_prompt_readiness_followup: "2026-10-15 심리스 초기 빈 소재에서 새 패턴 버튼이 활성임을 소스 확인. 실제 build_pattern_request의 빈 입력·각 단계 100단어 제한과 공용 확인 readiness를 연결, 초기 비활성·설정 확인 안내 제공. 99/100단어 경계 검사 추가. 격리 브라우저에서 실패 작업 재개 활성·확인 중 수동 조회 잠금 유지 확인. ID 편집 직후 취소 시 활성화 경합을 발견하여 현재 ID와 조회 완료 ID도 직접 비교하도록 보완. 후속 실제 Blocks·공용 메뉴 격리 브라우저에서 ID 변경 직후 취소 시 재개 비활성·확인 영역 닫힘 확인, 콘솔 오류 없음. 생성·재개 명령은 차단했으며 임시 서버·탭 종료. 취소 시 readiness가 아직 True여도 ID 불일치·빈 ID를 거절하는 회귀 추가, 관련 11건 통과(.tmp/test/separation-resume-identity/2026-10-15_17-44-58/summary.json). 최초 테스트는 동일 입력 수인 생성 콜백을 잘못 선택하여 실패했으며 생성 ID 입력 레이블로 재개 콜백을 특정한 뒤 통과. 최신 전체 회귀 394건 통과. 별도 발견: 다음 단계 버튼은 2초 상태 갱신에서 직접 활성화되어 공용 확인 잠금을 덮어쓸 수 있으므로 단계 진행 readiness 통합은 후속 수정 대상으로 유지."
 floor_prompt_readiness_followup: "2026-10-15 바닥 타일 서비스는 빈 사용자 입력·최종 100단어 이상을 거절하지만 GUI 생성 버튼은 항상 활성임을 확인. 공용 확인 readiness에 최종 문구 검증 상태를 연결하고 초기 비활성 및 해결 안내 제공. 입력·여백 옵션·3초 카탈로그 갱신에 같은 상태 계산을 적용하여 확인 중 잠금 유지. 기본 문구 포함 99/100단어 경계와 여백 ON/OFF 포함 20건 통과(.tmp/test/floor-prompt-readiness/2026-10-15_17-18-40/summary.json). 실제 바닥 Blocks·공용 메뉴 격리 브라우저에서 확인 중 입력 변경 잠금, 초기화 후 취소 비활성, 사용자 91+기본 9=최종 100단어 비활성 확인. 콘솔 오류 없음. 상태 갱신의 생성 가능 문구가 빈 입력에도 표시되는 추가 문제를 발견하여 작업 없음·입력 확인 안내로 수정. 해당 문구 변경 후 브라우저 재확인은 남음. 운영 생성 무접수·검증 서버와 탭 종료."
-hy_confirmation_readiness_followup: "2026-10-15 HY-Motion 입력·모델 상태 새로고침이 확인 중 생성 버튼을 직접 활성화하고 취소도 모델 준비 조건을 무시하는 연결 확인. 모델·요청 검증 결과는 Gradio State에 보관하고 공용 확인의 pending+readiness만 버튼을 제어하도록 통합. 준비 새로고침·입력 변경·최초 로딩에서 같은 상태 사용. 기존 모델 준비 안내와 서비스 검증 유지. 회귀 9건 통과(.tmp/test/hy-confirmation-readiness/2026-10-15_17-14-30/summary.json). 실제 HY-Motion Blocks·공용 메뉴 격리 브라우저에서 모델 준비 시 생성 활성, 확인 중 준비 새로고침 후 잠금 유지, 모의 미준비 전환 후 새로고침·취소에서 비활성 및 준비 안내 유지 확인. 콘솔 오류 없음. 생성·모델 준비 명령 차단, 임시 서버·탭 종료."
 music_confirmation_readiness_followup: "2026-10-15 두 음악 생성기의 프롬프트 변경 이벤트가 확인 중 버튼 비활성을 덮어쓰고 공용 취소 콜백은 빈 입력에서도 활성화하는 연결 누락 발견. 별도 입력 이벤트는 안내만 갱신하고 버튼은 공용 pending+프롬프트 readiness로 통합. 두 서비스 실제 Blocks 콜백에서 빈 입력·확인 중 변경·빈 입력 취소·유효 입력 복귀 검증. 관련 회귀 11건 통과(.tmp/test/music-confirmation-readiness/2026-10-15_17-11-28/summary.json). MiniMax 실제 Blocks·공용 메뉴 격리 브라우저에서 flute 입력 후 확인 영역 열림, 확인 중 strings로 변경해도 생성 버튼 비활성 유지, 프롬프트 초기화 후 취소 시 빈 입력·버튼 비활성 유지 확인. 콘솔 오류 없음. 생성 명령 차단, 임시 서버·탭 종료. ACE-Step 개별 브라우저 전환 검증과 구분."
-vace_required_input_followup: "2026-10-15 V2V 생성 설정 확인에 공용 readiness 연결. 초기 비활성, 파일·배치표 동일 길이 및 비어 있지 않은 장면 입력일 때 활성. 파일 로딩·삭제·프롬프트 변경 및 확인 취소 후 같은 조건 재평가. 공용 버튼 사유·해결 안내 제공. 필수 입력 및 확인 회귀 13건 통과(.tmp/test/vace-required-input/2026-10-15_16-48-18/summary.json). 실제 V2V Blocks·공용 메뉴 격리 브라우저에서 빈 초기 입력의 버튼 비활성과 포즈 PNG·배치표·장면 입력 안내 확인. 후속 격리 브라우저에서 자체 생성 32×32 PNG 첨부·배치표 로딩 후 walk 입력으로 활성, 설정 확인 시 버튼 비활성·Gradio 확인 영역 표시, 추가하지 않기 취소 후 재활성, 장면 초기화 후 비활성 복귀 확인. 콘솔 오류 없음. 등록 버튼은 실행하지 않음. 운영 접수 없음, 검증 서버·탭 종료."
-vace_worker_estimate_browser_followup: "2026-10-15 실제 VACE V2V Blocks·공용 메뉴 격리 화면에서도 실행기 추론 미정/작업자 7초/전체 12초 분리 표시 확인. 모의 실패 전환 후 두 ETA 종료·원인·7123 MiB 피크 유지, 콘솔 오류 없음. 실행 명령 차단 및 임시 서버·탭 종료. 추가 발견: 포즈 파일과 프롬프트가 없는 초기 화면에서 영상 생성 설정 확인 버튼 활성. 공용 확인 연결에 readiness 미제공 확인, 입력 검증·확인 정책을 보존한 수정은 다음 검사 대상으로 남음."
-video_worker_estimate_followup: "2026-10-15 실제 VACE V2V 2026-10-15_15-26-00-203fa0c7 기록에서 실행기 inference_estimate는 미정이나 현재 작업자는 추론 ETA를 계산함을 확인. 공용 영상 표시가 metrics만 읽어 누락하던 문제를 수정하여 서비스가 현재 실행 시도로 검증한 worker_metrics를 추론 참고값에 사용. 전체 ETA·VRAM 유지. 현재 작업자 7초·전체 23초 분리, 이전 시도 거절, 종료 시 갱신 종료 등 9건 통과(.tmp/test/video-worker-estimate/2026-10-15_16-42-16/summary.json). 실제 저장 기록 읽기 전용 대조에서 전체 미정·추론 784초 및 범위·표본 5개 표시 확인. Phantom 실제 Blocks·공용 메뉴 격리 브라우저에서 실행기 추론 미정·작업자 추론 7초·전체 12초가 구분되어 표시됨을 확인. 모의 실패로 전환한 5초 자동 갱신에서 두 ETA 종료·OOM 원인·7123 MiB 관측 피크 유지 확인. 콘솔 오류 없음. 검증 서버·탭 종료, 운영 작업 무변경. 실제 GPU 실패 검증 및 모든 영상 페이지별 검증을 대신하지 않음."
 map_all_controls_followup: "2026-10-15 맵 선택·불러오기·건물 선택과 기본 표시 옵션, 캐릭터 검수의 바닥·그림자·외곽선·PNG 캡처에도 로더 성공 전 비활성·실패 시 유지 연결. 카메라만 수정한 이전 범위를 확장. 구성 회귀는 두 모드의 입력 초기 상태 및 15/23개 로더 출력 연결 확인, 7건 통과(.tmp/test/map-all-control-readiness/2026-10-15_16-26-09/summary.json). 캐릭터 실제 Blocks·공용 메뉴에 모의 모듈을 연결한 브라우저에서 실패 시 맵·건물·표시·바닥·PNG 캡처 비활성 및 원인 안내 확인. 성공 문서 전환 후 표시·바닥·캡처 활성 확인, 콘솔 오류 없음. 캡처 서비스는 차단하고 버튼을 실행하지 않음. 실제 렌더링 품질 검증과 구분."
 map_camera_readiness_followup: "2026-10-15 초기 맵 로딩 중 5개 시점 버튼 활성 상태를 운영 화면과 소스에서 확인. 공용 브라우저 버튼에 초기 활성 인자를 추가하고 맵 로더 성공 후 활성·실패 시 비활성 유지 및 해결 안내 연결. 기존 브라우저 카메라 명령·서버 무왕복 유지. .tmp/test/map-camera-readiness/2026-10-15_16-22-57/summary.json 구성 회귀 6건 통과. 실제 맵 Blocks·공용 메뉴에 검증용 JS 모듈을 연결한 브라우저에서 실패 시 5개 버튼 비활성·원인·새로고침 안내 확인. 성공 문서로 전환 시 모두 활성, 회전 클릭의 모의 명령 완료 표시 확인. 콘솔 오류 없음, 임시 서버·탭 종료. 모의 모듈 검증이며 변경 후 운영 렌더러 재검증과 구분. 맵 선택·표시 옵션 전체 준비 상태를 수정한 것으로 주장하지 않음."
 inventory_snapshot_followup: ".tmp/test/management-inventory-2026-10-15.json · 실제 메뉴 로더와 URL 해석기로 66개 전수 재대조. 누락·폐기·URL 불일치 0건. 페이지별 동작 검증 범위는 개별 기록을 따름."
 history_view_boundary_followup: "2026-10-15 결과 조회 collect_saved_input_view는 작업 폴더 링크를 resolve한 뒤 읽어 다른 작업 참조를 표시함을 격리 테스트로 재현(8통과·1실패). 입력 복원과 동일하게 작업 폴더 자체의 심볼릭 링크를 거절하고 참조·다운로드 링크 없이 사유 표시하도록 수정. 일치하는 해시의 다른 작업 PNG와 폴더 링크를 사용, 대상 원본 바이트 보존 검증. .tmp/test/history-view-boundary/2026-10-15_16-15-51/summary.json 9건 통과. 격리 실제 Blocks·공용 메뉴의 결과 조회에서 빈 참조 갤러리·심볼릭 링크 제외 사유·원본 링크 없음 확인. 저장 프롬프트는 정상 표시, 콘솔 오류 없음. 임시 작업 파일만 사용하고 서버·탭 종료."
-phantom_status_browser_followup: "2026-10-15 Phantom 실제 Blocks·공용 메뉴 격리 화면에서 전체 ETA 12초와 추론 참고 ETA 7초 및 각각의 범위 구분 확인. 모의 상태를 running에서 failed로 변경한 후 5초 자동 갱신에서 실패 원인 표시·관측 피크 7123 MiB 유지·두 ETA 갱신 종료 확인. 콘솔 오류 없음. 생성 명령 차단·운영 GPU 무접촉·임시 탭과 서버 종료. 실제 OOM 실행 검증 및 다른 영상 소비 화면 전체 검증을 대신하지 않음."
 ace_status_prompt_followup: "2026-10-15 ACE-Step 실제 Blocks·공용 메뉴 격리 브라우저 검증. ETA 12초/30초/60% 표시, GPU 현재값·피크 None을 미측정으로 표시하고 누락 구간 안내 확인. Calm flute 입력의 반복 ON은 원문 2·추가 15·최종 17단어, OFF는 2·4·6단어로 최종 원문과 일치. 콘솔 오류 없음, 생성 명령 차단·임시 서버 종료. 실제 GPU 및 영상 화면 검증과 구분."
-saved_negative_display_followup: "2026-10-15 저장 부정 프롬프트 원문을 공용 결과 조회 읽기 전용 Textbox에 추가. VACE·Phantom 실행 설정 우선, 빈 문구 보존, 미기록 시 숨김. 단어 수와 동일 추출 함수 사용. .tmp/test/history-negative-display/2026-10-15_16-05-00/summary.json 8건 통과. 공용 메뉴와 실제 Qwen Blocks를 합성한 격리 브라우저에서 Phantom 저장 설정 blurred details가 읽기 전용으로 표시되고 부정 입력 2단어와 일치함을 확인. 외부 stale 문구는 표시되지 않음. 콘솔 오류 없음. 생성 명령 차단, 운영 작업 무접촉. 추가 격리 이력 3건으로 결과 조회 전환 검증: 빈 저장 문구는 빈 읽기 전용 입력과 0단어로 표시, 미기록 이력은 부정 문구 입력과 단어 수를 숨김. 이전 문구 잔존 없음, 콘솔 오류 없음. 전체 검증 완료 아님."
 schema_version: 1
 scope: 관리 메뉴 실제 등록 페이지
 status: in_progress
@@ -127,20 +78,9 @@ static_manifest_followup: "2026-10-15 정적 검수 경로 로더가 원본 객�
 landmark_error_followup: "2026-10-15 기준점 GUI 명령 경계에서 HTTP 클라이언트 ValueError/OSError를 Gradio Error로 전달하여 서비스 원인이 기본 오류 표시에 가려지지 않도록 수정. 실패 시 원본 초안 미변경과 무저장 회귀 6건 통과(.tmp/test/landmark-error-feedback/2026-10-15_15-47-38/summary.json). 실제 Blocks+공용 메뉴 격리 브라우저에서 모의 preview 거절 시 기준점 지정 근거가 필요합니다. 표시 및 빈 후보 저장 비활성 유지 확인. 실제 서비스·저장·GPU 호출 없이 검증하고 탭·서버 종료."
 landmark_empty_save_followup: "2026-10-15 서비스 landmark-save가 빈 points를 거절하는 계약과 대조하여 로딩 직후 저장 활성 조건을 추가 수정. 후보 1개 이상일 때 저장 활성, 빈 후보 콜백은 명시적 오류로 무전송. 기존 landmark_save_followup의 원본 로딩만으로 활성화된 관측은 이 후속 수정으로 대체됨. 회귀 5건 통과(.tmp/test/landmark-empty-save/2026-10-15_15-44-50/summary.json). 격리 합성 브라우저에서 원본 로딩 후 빈 후보 저장 비활성, 후보 1개 반영 후 활성, 마지막 후보 제거 후 비활성 복귀 확인. 실제 저장 명령은 실행하지 않음. 콘솔 오류 없음."
 landmark_action_followup: "2026-10-15 저장 상태 검증 중 원본 실패 시 후보 반영·좌표 읽기·삭제도 활성인 점을 확인. 원본 로딩 후 반영 활성, 선택 후보 존재 시 읽기·삭제 활성으로 연결하고 사유·해결 안내 추가. draft 상태와 기준점 선택 변경에 함께 갱신. 상태 없음·빈 후보·선택 후보·다른 후보의 회귀 검증 추가. 회귀 5건 통과(.tmp/test/landmark-action-readiness/2026-10-15_15-41-31/summary.json). 실제 Blocks+공용 메뉴 격리 브라우저에서 빈 후보의 읽기·삭제 비활성, 메모리 후보 반영 후 두 버튼 활성 및 표에 근거 표시, 후보 제거 후 두 버튼 비활성 복귀 확인. 콘솔 오류 없음. 저장 명령 차단, 메시 뷰어 모의 처리. 후속 격리 브라우저에서 미지정 팔꿈치 선택 시 읽기·삭제 비활성, 기존 어깨 후보로 복귀 시 두 버튼 활성 확인. 저장은 전체 후보 존재 조건을 유지. 메시 검증은 별도."
-landmark_save_followup: "2026-10-15 ANNY 기준점 UI에서 초기 draft=None인데 저장 버튼 활성 및 save 콜백의 원본 로딩 확인 누락을 소스 확인. 초기 비활성·draft change readiness·사유와 해결 안내·콜백에서 미로딩 거절 추가. 원본 없음 무전송과 유효 초안 활성 회귀 검증 추가. 회귀 4건 통과(.tmp/test/landmark-save-readiness/2026-10-15_15-38-52/summary.json). 실제 ANNY 기준점 Blocks+공용 메뉴 격리 브라우저에서 모의 원본 연결 실패 시 저장 비활성·복구 안내·명시적 오류, 모의 연결 복구 후 재로드 시 저장 활성 확인. 콘솔 오류 없음. 메시 뷰어는 모의 처리했으므로 실제 메시 표시 검증과 구분. 저장 명령은 차단했으며 호출하지 않음. 임시 탭과 서버 종료."
-circular_invalid_input_followup: "2026-10-15 순환 서비스에 None·배열 요청 또는 None·숫자 프롬프트 전달 시 get/strip AttributeError 발생을 재현. 공통 최종 검증 전 요청 객체·프롬프트 문자열 타입 검사를 추가하여 명시적 한국어 ValueError로 거절. 기존 빈 원문+옵션 계약은 유지. 잘못된 객체 4종·프롬프트 5종을 포함한 서비스 테스트 12건 통과: .tmp/test/circular-invalid-input/2026-10-15_15-34-29/summary.json. 공용 /management/command 봉투와 호환 /image-generation-21-circular/jobs 경로에 실제 서비스 핸들러를 연결한 메모리 HTTP 어댑터 검사에서 잘못된 프롬프트 4종 모두 400·명시적 오류 응답 및 실행 준비 호출 0회 확인. 게이트웨이 회귀 10건 통과: .tmp/test/circular-gateway-errors/2026-10-15_15-37-03/summary.json. 실제 소켓 전송 검증과는 구분하며 운영 생성·파일 기록은 실행하지 않음."
-circular_history_followup: "2026-10-15 순환 서비스는 user_prompt에 원문, prompt에 옵션 포함 최종 입력을 저장하지만 공용 이력은 최종 10단어를 원문으로 표시하고 최종 문구 없음으로 안내하는 형식 불일치 확인. circular_vae 기록과 user_prompt를 가진 저장 요청을 분리 해석하도록 수정. 실제 서비스 검증 결과 원문 1·최종 10단어 및 과거 저장 문구·빈 원문 보존 확인. 테스트 요청 필수 필드 누락을 수정한 뒤 7건 통과: .tmp/test/circular-history-counts/2026-10-15_15-30-00/summary.json. 실제 순환 Qwen Blocks+공용 메뉴를 합성한 격리 브라우저의 결과 조회에서 저장 원문 1단어·최종 입력 3단어 및 grass historical pattern 표시 확인. 현재 생성 입력 잔디와 꽃을 그린다. 유지, 콘솔 오류 없음. 모의 기록만 조회하고 생성·복원·삭제는 실행하지 않음. 검증 탭과 서버 종료."
-circular_readiness_followup: "2026-10-15 순환 GUI가 옵션 결합 전 일반 Qwen 검증을 호출하여 서비스와 빈 입력·길이 제한 판단이 다른 문제 확인. 옵션을 포함해 QwenCircularGenerationManager 검증 후 원래 요청을 게이트웨이에 전달하도록 수정. 옵션 포함 1~99단어 readiness 연결. 실제 확인 콜백의 모의 dispatch에서 빈 원문+옵션 허용 및 95단어+9단어 추가 거절·무전송 검증. 콜백 탐색 테스트 오류 2회 수정 후 19건 통과: .tmp/test/circular-input-readiness/2026-10-15_15-22-01/summary.json. 실제 순환 Blocks+공용 메뉴의 격리 브라우저에서 빈 원문·옵션 OFF 비활성, 95+9=104단어 비활성, 1+9=10단어 활성, Gradio 인라인 확인·취소 후 활성 복귀 확인. 콘솔 오류 없음. 생성 명령은 차단한 상태이며 실제 접수 없음. 비활성 상태에 남던 정적 생성 가능 안내를 중립적인 프롬프트·옵션 확인 안내로 수정. 격리 서버 재시작·브라우저 재로드 후 프롬프트와 옵션을 확인하세요 문구 표시 확인. 임시 탭과 검증 서버 종료."
-qwen_option_word_labels: "2026-10-15 원문을 표시하는 일반·순환 Qwen 옵션 4개에 개별 단어 수 추가. 실제 Gradio 구성에서 공용 화풍 27·투명 배경 11·탑뷰 패턴 5·음영 4단어가 각 원문 앞에 표시됨을 확인. 기존 선택 옵션 합계·최종 입력 계산은 유지. 순환 Qwen 실제 Blocks+공용 메뉴 격리 브라우저에서 패턴 5·음영 4단어 표시와 옵션 해제 시 합계 3+9=12 → 3+4=7 → 3+0=3 갱신 확인. 콘솔 오류·생성 요청 없음. 후속 Qwen 격리 브라우저에서 공용 화풍 27단어·투명 배경 11단어 원문 라벨 표시도 확인."
-qwen_empty_prompt_followup: "2026-10-15 일반 Qwen 격리 합성 초기 화면에서 빈 프롬프트·두 옵션 OFF인데 이미지 생성 시작 활성 및 생성 가능 안내 표시 확인. qwen_2511_app.py의 bind_gpu_generation_confirmation readiness는 pose_transfer에만 연결되고 일반 Qwen은 None임을 대조. 수정: 일반 Qwen에 최종 문구 1~99단어 readiness를 연결하고 빈 초기 입력 비활성·옵션 포함 길이 제한·공용 안내를 추가. 옵션만으로 유효한 문구가 구성되는 기존 서버 계약은 보존. 격리 실제 Qwen Blocks+공용 메뉴 브라우저에서 빈 초기 입력 비활성, figure 입력 활성, 100단어 입력 비활성, 초기화 비활성 유지, 스타일 옵션 ON 시 최종 27단어 활성 확인. 콘솔 오류 없음, 생성 요청 없음. 관련 회귀 12건 통과: .tmp/test/qwen-prompt-readiness/2026-10-15_15-14-51/summary.json. 운영 생성 명령은 실행하지 않음."
-qwen_history_prompt_followup: "2026-10-15 validate_qwen_plain_request 저장 계약을 대조: prompt는 최종 문구, qwen21.user_prompt·additional_prompt가 원문·추가 문구. 공용 이력에서 이를 분리 계산하도록 수정. 과거 문구 보존·빈 추가 문구 포함 6건 통과(.tmp/test/qwen-history-prompt-counts/2026-10-15_15-11-26/summary.json). 현재 옵션 설정을 다시 읽지 않음. 실제 Qwen Blocks+공용 메뉴 격리 브라우저에서 저장 figure historical style 및 원문 1·추가 2·최종 3단어 표시 확인. 현재 편집 프롬프트는 빈 상태 유지, 콘솔 오류 없음. 생성·복원·삭제 요청 없음."
 pose_manifest_followup: "2026-10-15 설명·표정·seamless·HY 설정은 중복 키 거절 로더 사용을 소스 확인. 걷기 참조 manifest만 safe_load여서 기존 UniqueAssetYamlLoader로 변경. 중복 frames를 이미지 접근 전에 거절하는 신규 격리 검사와 기존 포즈 참조 검사 총 7건 통과: .tmp/test/pose-manifest-validation/2026-10-15_15-07-07/summary.json. 신규 검사를 전수 회귀 실행기에 포함. 사용자 수정 중인 보조 프롬프트·기존 테스트 파일은 편집하지 않음. 후속으로 소비 필드 frames=35·중복 없는 등록 4방향·140개 참조 해시 형식의 사전 검증 추가. 잘못된 객체·bool 프레임·방향·누락 해시를 명확한 ValueError로 거절하고 기존 참조와 함께 8건 통과(.tmp/test/pose-manifest-fields/2026-10-15_15-08-47/summary.json). 카메라·출처 등 비소비 메타데이터 전체 스키마 검증 완료를 뜻하지 않음."
-image_defaults_followup: "2026-10-15 이미지 config 원본 9개와 style_source의 prompts/art-style.yaml 총 10개 존재·Git 추적·ignore 미해당 확인. 실행 시 외부 비공개 문서를 읽지 않고 저장된 실행용 문구 사용. Qwen 옵션 YAML의 common_style 중복 키가 second로 조용히 덮어써지는 현상 임시 설정으로 재현 후 중복 키 거절 로더 적용. 정상 문구 조합 포함 명령 회귀 6건 통과: .tmp/test/qwen-options-duplicate/2026-10-15_15-06-04/summary.json. 운영 설정은 수정하지 않음."
-default_tracking_followup: "2026-10-15 소비 코드의 상수에서 음악 defaults, Phantom/VACE defaults, HY defaults·motion-presets·encoder-system, pose-motion-prompts, walking-v2 manifest 총 8개 원본 경로 확인. manifest directions·frames로 load_motion_reference의 실제 anny 경로를 전개한 4방향×35=140개 이미지 포함, 148개 모두 파일 존재·git ls-files 추적·git check-ignore 미해당 확인. 모델 캐시와 실행별 입력은 제외. 포즈 프롬프트의 기존 미커밋 변경 보존. 전체 다른 생성기 원본 추적 검증 완료를 뜻하지 않음."
-negative_prompt_followup: "2026-10-15 generators/vace 및 phantom의 contracts·worker·runtime을 대조하여 실제 부정 입력이 저장된 모델 설정 negative_prompt에서 전달됨을 확인. 공용 이력 단어 수는 해당 중첩 설정을 최상위 필드보다 우선하며 미기록 값을 기본값으로 채우지 않음. 충돌하는 최상위 값·빈 부정 입력·미기록 조건 포함 5건 통과: .tmp/test/history-negative-prompt-counts/2026-10-15_14-47-25/summary.json. 해당 형식의 브라우저 표시 검증은 남음."
 history_prompt_followup: "2026-10-15 공용 결과 입력 화면이 final_prompt 대신 prompt를 실제 입력으로 표시하고 단어 수를 누락한 문제 수정. 저장 최종 문구 우선 표시, 저장 원문·최종 단어 수를 원문에서 계산하며 최종 문구 미기록 시 현재 기본값으로 재구성하지 않음을 명시. 과거 suffix 보존·잘못된 저장 숫자에 의존하지 않음·빈 문구·줄바꿈 계산 회귀 포함 25건 통과(.tmp/test/history-prompt-counts/2026-10-15_14-44-19/summary.json). 실제 공용 메뉴+음악 Blocks 격리 브라우저의 결과 조회에서 flute old saved suffix 및 저장 원문 1단어·저장 최종 입력 4단어 표시 확인. 현재 생성 입력은 빈 상태 유지, 콘솔 오류 없음. 생성·입력 복원·삭제 요청 없음. 다른 기록 형식의 브라우저 검증은 남음."
 writer_selection_followup: "2026-10-15 이력 선택의 제안·확인 초기화를 input에서 change로 변경. 수동 선택뿐 아니라 작업 접수·새로고침의 프로그램 선택 변경에도 이전 제안과 확인을 초기화한다. 이벤트가 change에 연결되는지 회귀 검증을 보강. 서버 ID 일치 검증은 유지. 공용 메뉴와 실제 Writer Blocks 격리 브라우저에서 모의 제안 조회·동의 체크 후 적용 버튼 활성 확인. 모의 state 목록에서 해당 ID 제외 후 새로고침으로 프로그램 선택 해제 시 ID·차이·근거가 비워지고 동의 해제·적용 버튼 및 조회 버튼 비활성 확인. 콘솔 오류 없음. 실제 적용 명령 차단, 운영 문서·작업 변경 없음. 회귀 10건 통과: .tmp/test/writer-selection-change/2026-10-15_14-40-04/summary.json."
-prompt_count_followup: "2026-10-15 Phantom·VACE 타임라인은 양성·부정 원문과 최종 단어 수를 각각 표시함을 소스에서 확인. 공용 음악 화면은 자동 추가 문구의 개별 단어 수가 누락되어 원문·추가·최종 표시로 수정. MiniMax·ACE-Step 각각 반복 OFF/ON 4가지 조건에서 공백·줄바꿈 입력을 build_music_request 최종 원문 및 단어 수와 대조하여 일치 확인(2+4=6, 2+15=17). 생성 요청 없음. 추가 브라우저 검증: 실제 MiniMax Blocks와 공용 메뉴를 합성한 격리 문서에서 입력 flute calm → 2+4=6, 반복 ON → 2+15=17 및 최종 원문 일치 확인. 초기화 → 0+15=15, 생성 버튼 비활성 복귀 확인. 콘솔 오류 없음. 모의 게이트웨이에서 생성 명령을 차단했으며 운영 작업 변경 없음. ACE-Step 후속 브라우저 확인은 ace_status_prompt_followup 참조."
 latest_regression: .tmp/test/management-audit/2026-10-16_05-28-16/summary.json · 588건 통과, 실패·오류·건너뜀 0건, 70.70초. 기존 공용 계약과 랜드마크 저장 경로 링크·중복 JSON·비유한 수치·HTTP 거절 검증 포함. 실제 GPU 및 개별 전체 페이지 완료와 구분.
 inventory_revalidation_note: 2026-10-15 재확인 시 운영 .tmp/manager-current/manager-source.json 존재. 실제 load_manager_page_records·resolve_management_page_path 결과 66개와 점검표 66개의 ID·해석 URL 일치, 누락·폐기 차이 없음. 원본 SHA-256 92859b253bd09419c0f8414dd10ec69e0408e1edc23751c63912235ef0550fc8. 이전 원본 부재 관측 이후 현재 상태로 갱신했으며 각 페이지의 기능 완료를 뜻하지 않음.
 criteria:
@@ -177,85 +117,6 @@ pages:
   implementation: gui/ui/gradio/music_app.py
   applicability: generation
   browser_note: 실제 합성 화면에서 모델 준비 필요 안내·빈 이력·프롬프트 입력 후 생성 활성·원문 4단어와 최종 8단어 및 실제 최종 문구 일치·랜덤 시드 변경·초기화 후 생성 비활성 복귀 확인. 실제 생성·모델 준비는 실행하지 않음. 추가 격리 합성 화면에서 Gradio 인라인 확인 표시·취소 후 모의 명령 0건·확정 후 입력 프롬프트와 시드 42를 보존한 모의 명령 1건 및 버튼 복귀 확인. 완료 오디오와 새로고침은 completed_audio_reconnect_evidence, 임시 디스크 이력 선택·입력 복원은 persisted_input_browser_evidence에서 후속 확인. 모바일 완료 결과 조작과 서버 재시작 후 복원은 미검증.
-- id: anny-attribute-renderer
-  deletion_service_evidence: remaining_deletion_consumers_followup
-  default_data_validation_evidence: anny_profile_schema_validation_followup·anny_attribute_json_validation_followup·anny_preload_structure_validation_followup·anny_renderer_preflight_execution_followup 참조. 기본 설정 중복 키/자료형·속성 구조 및 모델 import 전 거절 검증. 정상 GPU 생성 품질/완료 검증과 구분.
-  gpu_observation_followup: gpu_sample_failure_recovery_followup 및 gpu_partial_device_sample_followup 참조. 공용 코드·격리 관측 계약 검증이며 해당 생성기의 실제 GPU 장애 검증과 구분.
-  mobile_review: initial_layout_verified_flows_pending
-  mobile_evidence: "2026-10-15 실제 합성 문서 viewport 390×844, 문서 clientWidth·scrollWidth 모두 375px. 초기 속성 화면의 주요 입력·버튼에서 문서 폭을 넘는 요소 없음. 속성 적용·렌더는 미실행. 생성·삭제 요청 없이 확인했으며 전체 모바일 동작 완료를 의미하지 않음. 검증 후 viewport reset."
-  label: Anny 속성 렌더러
-  category: animation-tool
-  ui_mode: gradio
-  url: /management/frame/anny-attributes/
-  source_review: in_progress
-  contract_tests: partial_verified
-  browser_review: partial_live_verified
-  findings:
-  - anny-native-attribute-input
-  - browser-history-standard-actions
-  - anny-legacy-confirmation
-  - anny-generation-gateway
-  - anny-telemetry-display
-  implementation: gui/ui/gradio/anny_attributes_app.py
-  applicability: generation
-  live_mobile_evidence: anny_live_mobile_readiness_followup 및 anny_mobile_attribute_apply_followup 참조. 초기 화면·목록 읽기·로컬 값 적용·잠금 속성 검증.
-- id: anny-landmarks
-  pick_readiness_evidence: landmark_pick_readiness_followup 참조. 격리 선택 상태와 실제 표면 피킹 검증을 구분.
-  latest_followup: landmark_save_followup·landmark_action_followup의 원본 실패·복구와 후보 버튼 검증에 더해 landmark_actual_mesh_pick_browser_followup·landmark_rotation_narrow_pick_followup·landmark_drag_browser_followup에서 실제 메시 선택·좌표 반영·후면 및 좁은 화면 선택을 확인. 좁은 화면 저장 후보의 표·입력·메시 마커 복원은 landmark_narrow_saved_marker_followup 참조.
-  persistence_followup: landmark_persisted_candidate_reconnect 참조. 임시 실제 서비스 저장 기록의 브라우저 불러오기·재연결 재복원 확인. 3D 렌더·피킹과 모바일 저장 복원은 별도.
-  record_validation_followup: landmark_record_boundary_followup·landmark_strict_json_followup·landmark_http_validation_followup·landmark_directory_boundary_followup 참조. 경로·ID·상태·엄격 JSON 및 HTTP 거절 검증.
-  live_initial_followup: 2026-10-15 운영 직접 문서에서 메뉴·제목 일치, 미검증 후보 안내·기준점 미지정 상태·빈 누적 이력과 선택 후보 불러오기 비활성 사유 표시 확인. 콘솔 오류 없음. 후보 편집·삭제·저장 없이 조회만 수행. 메시 시각 품질 검증과 모바일 편집은 별도.
-  label: ANNY 해부학 기준점 검수
-  category: animation-tool
-  ui_mode: gradio
-  url: /management/frame/anny-landmarks/
-  source_review: reviewed_applicable_contracts
-  contract_tests: applicable_contracts_verified
-  browser_review: applicable_ui_flows_verified
-  findings:
-  - landmark-selection-confirmation
-  implementation: gui/ui/gradio/anny_landmarks_app.py
-  applicability: landmark_candidate_editor
-  review_note: GPU 생성기가 아닌 기준점 후보 편집·누적 이력 도구. 생성 ETA·VRAM·생성 이력 파일 삭제 규칙은 비적용; 미저장
-    교체 확인·게이트웨이 저장·재연결을 검증할 대상.
-  browser_note: 실제 메시 피킹·회전·좁은 화면 저장 후보 마커 복원 및 UI 새 후보 저장·재접속 후 복원을 격리 실제 서비스로 확인. landmark_actual_ui_save_followup·landmark_narrow_saved_marker_followup 참조. 운영 저장 미실행. 실패·선택 변경은 기존 격리 증거와 결합하며 전체 완료 상태로 자동 승격하지 않음.
-  live_mobile_evidence: readonly_labels_mobile_followup 참조. 실제 모바일 표시·방향 선택 검증, 저장과 재연결은 미완료.
-  current_requirement_review:
-    standard_ui: '현행 Blocks·Row·Column·표준 입력·확인 Checkbox 사용. 기능용 WebGL 캔버스는 허용된 예외이며 별도 모달·iframe 없음.'
-    gateway: '모든 source·preview·save·history·load는 execute_landmark_request를 통해 공용 HTTP 게이트웨이 호출. landmark_socket_transport_followup 참조.'
-    confirmation: '선택 ID와 확인 당시 ID 대조, 선택 변경 시 확인 초기화. landmark-selection-confirmation 참조.'
-    persistence: '새 후보 기록 저장·누적 조회·재연결 복원은 landmark_actual_ui_save_followup·landmark_persisted_candidate_reconnect로 확인.'
-    interaction: '선택·회전·후면·좁은 화면·수동 키보드 편집 저장·확대는 landmark_requirement_evidence_matrix와 landmark_keyboard_zoom_followup 참조.'
-    applicability: '후보 편집기는 GPU 생성·ETA·VRAM·생성 프롬프트·시드·생성 이력 삭제 비적용. 해부학 품질 승인은 사용자 검수 범위.'
-    limit: '소스 계약 검토 완료를 전체 도구 또는 모든 보조기술의 브라우저 완료로 확대하지 않음. 기존 partial_live_verified는 유지.'
-
-  completion_requirement_matrix: landmark_candidate_requirement_verdict
-
-- id: hy-motion-generator
-  deletion_service_evidence: remaining_deletion_consumers_followup
-  readiness_browser_evidence: hy_motion_readiness_cancel_browser_followup 참조. 수정 소스의 모바일 빈 입력·프리셋·확인 취소 검증.
-  model_failure_evidence: hy_motion_model_status_failure_followup 참조. 조회 실패 시 원인/재시도 안내·생성 비활성 및 복구 후 활성 확인.
-  input_readiness_evidence: hy_motion_empty_prompt_readiness_followup·hy_motion_readiness_event_fix·hy_motion_readiness_browser_followup 참조. 빈 입력 생성 활성 문제 수정 및 격리 실제 Blocks에서 빈 입력 비활성·프리셋 복원·확인 잠금·취소 복원 검증. 운영 서버 재시작이나 배포 완료 증거는 아님.
-  gpu_observation_followup: gpu_sample_failure_recovery_followup 및 gpu_partial_device_sample_followup 참조. 공용 코드·격리 관측 계약 검증이며 해당 생성기의 실제 GPU 장애 검증과 구분.
-  mobile_review: initial_layout_verified_flows_pending
-  mobile_evidence: "2026-10-15 실제 합성 문서 viewport 390×844, 문서 clientWidth·scrollWidth 모두 375px. 이력 표 455px은 폭 287px·overflow-x auto 컨테이너에 배치됨. 도구 탐색을 열어 검색·분류·목록 표시를 스크린샷으로 확인. 콘솔 오류 없음. 생성·삭제 요청 없이 확인했으며 전체 모바일 동작 완료를 의미하지 않음. 검증 후 viewport reset."
-  label: HY-Motion 모션 생성기
-  category: animation-tool
-  ui_mode: gradio
-  url: /management/frame/hy-motion-generator/
-  source_review: in_progress
-  contract_tests: partial_verified
-  browser_review: partial_live_verified
-  findings:
-  - saved-history-prompt-display
-  - nested-worker-stage-observation
-  - history-restore-error-feedback
-  - deleted-generation-status-refresh
-  - hy-motion-memory-status
-  implementation: gui/ui/gradio/hy_motion_app.py
-  applicability: generation
-  browser_note: 실제 합성 화면에서 최신 이력 4건·완료 상태·VRAM 측정 자료 없음·품질 경고·결과 조회 8개 패널 및 다운로드 목록 확인. 추가 격리 합성 화면에서 측정값 존재 상태와 완료 전환 후 피크·품질 경고 유지 확인. 모바일·재생 동기화 검증은 남음.
-
 - id: music-minimax
   deletion_service_evidence: music_deletion_consumer_contract_followup
   saved_input_contract_evidence: music_saved_input_contract_followup
@@ -281,119 +142,6 @@ pages:
   implementation: gui/ui/gradio/music_app.py
   applicability: generation
   browser_note: 2026-10-15 관리 메뉴 합성 격리 화면에서 ETA 12초·총시간 30초·예상 진행률 60%·완료 시각·표본 3개·범위·갱신 시각, VRAM 현재 120 MiB·관측 피크 7123 MiB·측정 범위·샘플링 한계·누락 구간 및 로그 표시 확인. 새로고침 후 동일 활성 ID와 수치 복원, 콘솔 오류 없음. 고정 모의 기록의 실행 수치 검증. 이후 완료 오디오·모바일 플레이어·운영 초기 상태 검증은 별도 followup 필드에 기록. 실제 GPU 측정·생성 확인·영구 완료 이력 조회는 미검증.
-
-- id: phantom-generator
-  deletion_service_evidence: remaining_deletion_consumers_followup
-  mobile_restore_evidence: active_inventory_phantom_mobile_followup · 단일 완료 이력의 모바일 참조·프롬프트 복원 및 생성 준비·aria-describedby 확인; 다중 참조 전체 조합은 별도
-  frame_input_evidence: video_frame_duration_validation_followup·video_frame_duration_browser_followup 참조. 빈 프레임 입력 안내와 정상 재입력 시 길이 표시 복원 확인.
-  gpu_observation_followup: gpu_sample_failure_recovery_followup 및 gpu_partial_device_sample_followup 참조. 공용 코드·격리 관측 계약 검증이며 해당 생성기의 실제 GPU 장애 검증과 구분.
-  telemetry_prompt_followup: phantom_status_browser_followup · 격리 응답 브라우저 검증, 실제 GPU 실행과 구분.
-  mobile_review: mobile_restore_partial_verified
-  mobile_evidence: "2026-10-15 실제 합성 문서 viewport 390×844, 문서 clientWidth·scrollWidth 모두 375px. 초기 입력 화면의 주요 입력·버튼에서 문서 폭을 넘는 요소 없음. 생성·삭제 요청 없이 확인했으며 전체 모바일 동작 완료를 의미하지 않음. 검증 후 viewport reset."
-  label: Phantom R2V 영상 생성기
-  category: animation-tool
-  ui_mode: gradio
-  url: /management/frame/phantom-generator/
-  source_review: shared_ui_reviewed_runtime_pending
-  contract_tests: partial_verified
-  browser_review: partial_live_verified
-  findings:
-  - saved-history-prompt-display
-  - phantom-reference-restore-verification
-  - reference-restore-job-boundary
-  - worker-step-denominator-record
-  - resumed-worker-metrics-freshness
-  - running-metrics-publication-order
-  - worker-queue-observation-scope
-  - history-restore-error-feedback
-  - phantom-separation-required-input-readiness
-  - required-input-accessible-guidance
-  - reference-preview-native-component
-  - confirmation-error-readiness-recovery
-  - image-family-cleanup-contract-matrix
-  - deleted-generation-status-refresh
-  - media-status-unification
-  implementation: gui/ui/gradio/phantom_app.py
-  applicability: generation
-  browser_note: 2026-10-15 실제 합성 화면에서 참조 슬롯·프롬프트 단어 수·81프레임 5.06초·시드·3건 이력 확인. 완료 32848efd 결과 조회로 영상 832×480·5.0625초·readyState 4·미디어 및 콘솔 오류 없음 확인. 생성·삭제 미실행. 모바일 단일 이력 복원은 mobile_restore_evidence에서 후속 검증.
-- id: qwen-21-circular-generator
-  deletion_service_evidence: remaining_deletion_consumers_followup
-  saved_worker_status_evidence: circular_history_worker_status_browser_followup
-  mobile_review: initial_width_verified_flows_pending
-  mobile_evidence: "2026-10-15 운영 합성 문서 390×844에서 해당 메뉴·도구 제목과 clientWidth/scrollWidth 375/375px 확인. 입력·생성·삭제 요청 없이 관찰. 전체 폼·표의 조작/첨부·미리보기·결과·재연결은 별도 검증 필요. 같은 검증 탭의 경고/오류 로그 없음. 탭 종료 및 viewport 복원."
-  gpu_observation_followup: gpu_sample_failure_recovery_followup 및 gpu_partial_device_sample_followup 참조. 공용 코드·격리 관측 계약 검증이며 해당 생성기의 실제 GPU 장애 검증과 구분.
-  latest_followup: circular_readiness_followup·circular_history_followup·circular_invalid_input_followup 참조. 옵션 포함 입력 길이·확인 취소·저장 프롬프트 조회를 격리 브라우저에서 검증하고 잘못된 자료형의 게이트웨이 400 응답 및 무실행 확인. 실제 GPU 생성 검증과 구분.
-  label: Qwen 2.1 순환 VAE 생성기
-  category: image-generation
-  ui_mode: gradio
-  url: /management/frame/qwen-21-circular-generator/
-  source_review: in_progress
-  contract_tests: partial_verified
-  browser_review: partial_live_verified
-  findings:
-  - saved-history-prompt-display
-  - image-stage-transition-progress
-  - history-restore-error-feedback
-  implementation: gui/ui/gradio/qwen_2511_app.py
-  applicability: generation
-  browser_note: 2026-10-15 실제 합성 화면에서 27건 누적 이력·순환 반경·일반 VAE 비교 옵션 확인. 탑뷰 옵션 해제 시 사용자 3/추가 4/최종 7단어, 수동 프롬프트 초기화 시 사용자 0/추가 4/최종 4단어 갱신 및 콘솔 오류 없음 확인. 생성·삭제 미실행; 결과 비교·모바일 미검증.
-  contract_evidence: 순환 설정·참조 수·프롬프트 옵션·부분 결과 표시 계약 검증. 전체 UI 동작·GPU 생성 검증과 구분.
-- id: qwen-21-generator
-  deletion_service_evidence: remaining_deletion_consumers_followup
-  saved_worker_status_evidence: qwen21_history_worker_progress_browser_followup
-  gpu_observation_followup: gpu_sample_failure_recovery_followup 및 gpu_partial_device_sample_followup 참조. 공용 코드·격리 관측 계약 검증이며 해당 생성기의 실제 GPU 장애 검증과 구분.
-  mobile_review: initial_layout_verified_flows_pending
-  mobile_evidence: "2026-10-15 실제 합성 문서 viewport 390×844, 문서 clientWidth·scrollWidth 모두 375px. 초기 입력 화면의 주요 입력·버튼에서 문서 폭을 넘는 요소 없음. 생성·삭제 요청 없이 확인했으며 전체 모바일 동작 완료를 의미하지 않음. 검증 후 viewport reset."
-  label: Qwen 2.1 이미지 생성기
-  category: image-generation
-  ui_mode: gradio
-  url: /management/frame/qwen-21-generator/
-  source_review: in_progress
-  contract_tests: partial_verified
-  browser_review: partial_live_verified
-  findings:
-  - saved-history-prompt-display
-  - qwen-options-duplicate-keys
-  - image-stage-transition-progress
-  - history-restore-error-feedback
-  - deleted-generation-status-refresh
-  implementation: gui/ui/gradio/qwen_2511_app.py
-  applicability: generation
-  browser_note: 2026-10-15 공용 메뉴와 Qwen 2.1을 합성한 격리 화면에서 자동 갱신의 남은 시간 12초·VRAM 현재 120/관측 피크 7123 MiB·측정 범위 및 샘플링 한계를 확인. 모의 이력 삭제 후 삭제 안내·빈 생성 ID·콘솔 오류 없음 확인. 실제 생성·삭제·GPU 실행은 차단했으며 모바일·전체 실행 계약 검증은 미완료.
-  live_description_evidence: qwen_live_description_followup 참조.
-- id: vace-v2v-generator
-  deletion_service_evidence: remaining_deletion_consumers_followup
-  mobile_restore_evidence: vace_mobile_history_restore_followup · 운영 완료 이력의 17개 프레임·121프레임·시드 복원 확인
-  mask_edit_evidence: vace_mask_interactive_browser_fix · 동적 마스크 편집 비활성 수정 및 체크 해제·복귀 확인
-  mobile_confirmation_evidence: vace_mobile_mask_confirmation_followup · 취소 0건·확정 모의 접수 1건 및 수정 마스크 요청값 보존
-  frame_input_evidence: video_frame_duration_validation_followup·video_frame_duration_browser_followup 참조. 빈 프레임 입력 안내와 정상 재입력 시 길이 표시 복원 확인.
-  result_reconnection_evidence: vace_mobile_reconnection_followup 참조. 실제 완료 영상 모바일 조회·재생·목록 복귀·재연결 재조회 확인, 생성 입력/실행 중 재연결과 구분.
-  mobile_review: mobile_restore_confirmation_partial_verified
-  mobile_evidence: "2026-10-15 운영 합성 문서 390×844에서 해당 메뉴·도구 제목과 clientWidth/scrollWidth 375/375px 확인. 입력·생성·삭제 요청 없이 관찰. 전체 폼·표의 조작/첨부·미리보기·결과·재연결은 별도 검증 필요. 같은 검증 탭의 경고/오류 로그 없음. 탭 종료 및 viewport 복원."
-  playback_evidence: vace_live_result_playback_followup. 완료 이력 선택 후 실제 영상 재생 시간 증가 확인. 영상 끝까지·탐색·모바일은 미검증.
-  gpu_observation_followup: gpu_sample_failure_recovery_followup 및 gpu_partial_device_sample_followup 참조. 공용 코드·격리 관측 계약 검증이며 해당 생성기의 실제 GPU 장애 검증과 구분.
-  label: Wan2.1 VACE V2V 영상 생성기
-  category: animation-tool
-  ui_mode: gradio
-  url: /management/frame/vace-v2v-generator/
-  source_review: shared_ui_reviewed_runtime_pending
-  contract_tests: partial_verified
-  browser_review: partial_live_verified
-  findings:
-  - vace-mask-edit-readiness
-  - saved-history-prompt-display
-  - vace-restored-frame-rows
-  - vace-verified-request-restore
-  - worker-step-denominator-record
-  - resumed-worker-metrics-freshness
-  - running-metrics-publication-order
-  - worker-queue-observation-scope
-  - history-restore-error-feedback
-  - deleted-generation-status-refresh
-  - media-status-unification
-  implementation: gui/ui/gradio/vace_timeline_app.py
-  applicability: generation
-  browser_note: 2026-10-15 실제 합성 화면에서 활성 작업 48f99874의 ETA·추론 전용 추정 구분·진행 87→88/100·VRAM 현재 및 관측 피크 6404 MiB·5초 갱신 확인. 완료 c98472ef 선택 시 결과/입력/삭제 활성 및 재개/우선실행/중지 비활성, 결과 조회 MP4·PNG ZIP 링크 및 영상 832×480·7.5625초·readyState 4·오류 없음 확인. 생성·재개·중지·삭제 미실행. 동영상 재생은 playback_evidence, 모바일 복원·확인 취소는 후속 evidence 참조.
 
 - id: map-review-reed-crossing
   accessibility_followup: map_keyboard_registered_data_followup
@@ -1031,36 +779,6 @@ pages:
   browser_evidence: 2026-10-15 재검증에서 타일·기본 캐릭터 로딩과 렌더 완료, 회전 90°·32% 변경 및 콘솔 오류 없음 확인. 이전 로딩 오류는 재현되지 않음. 화면 크기·재연결 검증은 미완료.
   completion_requirement_matrix: field_third_batch_requirement_verdict
 
-- id: outfit-transfer-generator
-  deletion_service_evidence: remaining_deletion_consumers_followup
-  saved_input_restore_evidence: outfit_saved_input_restore_followup 및 outfit_saved_input_browser_followup 참조. 저장 설정·참조 복원 및 결과 조회의 편집 입력 보존 확인.
-  current_empty_history_evidence: outfit_empty_history_live_followup 참조. 현재 운영 이력 없음 및 삭제 없는 확인·취소 검증.
-  cleanup_finalization_evidence: service_finalization_cleanup_matrix_followup 참조. 종료 상태여도 최종 기록 저장 중에는 미리보기·선택 삭제·전체 초기화 차단.
-  prompt_restore_evidence: outfit_prompt_restore_followup 참조. 실제 고정 문구 복원·단어 수·모바일 너비 검증.
-  gpu_observation_followup: gpu_sample_failure_recovery_followup 및 gpu_partial_device_sample_followup 참조. 공용 코드·격리 관측 계약 검증이며 해당 생성기의 실제 GPU 장애 검증과 구분.
-  mobile_review: partial_mock_verified
-  mobile_evidence: 2026-10-15 별도 8798 포트의 실제 의상 변환 Blocks·공용 메뉴·모의 명령 화면에서 390×844 검증. 문서 폭/scrollWidth 375/375px. 두 참조 Fullscreen 진입 및 종료 후 카드 309×230px 복귀 확인. 두 장 입력 시 생성 활성, 아웃핏 제거 시 비활성 복귀. aria-describedby로 비활성 사유 연결, 콘솔 오류 없음, 생성 명령 0건. viewport 복원·검증 탭과 서버 종료. 메뉴의 기본 선택은 ACE-Step이므로 실제 의상 페이지 경로 선택 검증과 구분.
-  label: 복장 착용 생성기
-  category: image-generation
-  ui_mode: gradio
-  url: /management/frame/outfit-transfer-generator/
-  source_review: in_progress
-  contract_tests: partial_verified
-  browser_review: partial_live_verified
-  findings:
-  - saved-history-prompt-display
-  - image-stage-transition-progress
-  - history-restore-error-feedback
-  - required-reference-generation-readiness
-  - required-input-accessible-guidance
-  - reference-preview-native-component
-  - confirmation-error-readiness-recovery
-  - image-family-cleanup-contract-matrix
-  implementation: gui/ui/gradio/qwen_2511_app.py
-  applicability: generation
-  browser_note: 2026-10-15 실제 합성 화면에서 고정 프롬프트 39단어·필수 참조 2장·시드 입력·12건 누적 이력 로딩 확인. 완료 5f6f4fbb 선택 시 공용 6개 행동과 상태별 활성/비활성, 결과 조회 시 단일 이미지 갤러리 확인. 운영 생성·삭제·재개 미실행. 후속 모바일·고정 문구 복원·모의 확인 검증은 각 evidence 참조. 저장 이력의 입력 복원·결과 조회 중 편집 유지도 saved_input_restore_evidence에서 검증됨. 운영 영구 저장소 결과 재연결과 구분한다.
-  contract_evidence: 참조 순서·개수·기본 프롬프트 및 CLI 전달 계약 검증. 전체 UI 동작·GPU 생성 검증과 구분.
-  confirmation_browser_evidence: 2026-10-15 실제 의상 Blocks·공용 메뉴 격리 화면에서 확인 중 참조 비움→취소 시 생성 비활성 및 모의 접수 0건. 첫 모의 접수 ValueError 뒤 확인 영역 닫힘·시작 버튼 복구, 다음 접수 완료·확인 영역 닫힘 확인. 확인 시점 태그를 변경한 뒤 확정해도 전송 요청은 원래 태그와 참조 2장을 보존. 모의 접수 총 2회(실패 1·성공 1), 새로고침 후 추가 접수 없음·생성 비활성·확인 영역 숨김. 실제 GPU 명령 없음. 탭·서버 종료.
 - id: animation-11
   applicable_requirement_matrix: anchor_editor_requirement_matrix
   current_verification_summary: 기본 원본 해시·프레임 범위 및 개별 초기 표시 확인. 모바일 탐색·재연결의 실제 관측과 제한은 페이지별 evidence 참조. 공용 편집·저장·복원 검증은 격리 증거 범위로 한정.
@@ -1647,92 +1365,6 @@ pages:
   review_note: Gradio 표준 설정과 브라우저 캔버스/동기 재생 연결 검토. 개별 맵·에셋 로딩과 재연결·화면 크기 검증은 미완료.
     공용 UI 테스트 통과를 각 데이터 페이지 완료로 간주하지 않음.
   browser_evidence: 2026-10-15 실제 공용 메뉴 합성 화면에서 해당 맵 제목·타일과 기본 캐릭터 로딩 완료·공용 필드 렌더러 표시 확인. 전체 보기 후 200%에서 32%로 변경 및 콘솔 오류 없음 확인. 타일별 시각 품질·재연결·화면 크기 검증은 미완료.
-- id: animation-separation
-  input_restore_browser_evidence: separation_schema2_restore_browser_followup
-  deletion_service_evidence: remaining_deletion_consumers_followup
-  mobile_readiness_evidence: separation_mobile_guidance_followup 참조. 초기 비활성 및 접근성 설명 확인; 업로드·접수·복원 전체 검증과 구분.
-  gpu_observation_followup: gpu_sample_failure_recovery_followup 및 gpu_partial_device_sample_followup 참조. 공용 코드·격리 관측 계약 검증이며 해당 생성기의 실제 GPU 장애 검증과 구분.
-  mobile_review: initial_layout_verified_flows_pending
-  mobile_evidence: "2026-10-15 실제 합성 문서 viewport 390×844, 문서 clientWidth·scrollWidth 모두 375px. 초기 입력 화면의 주요 입력·버튼에서 문서 폭을 넘는 요소 없음. 생성·삭제 요청 없이 확인했으며 전체 모바일 동작 완료를 의미하지 않음. 검증 후 viewport reset."
-  label: 캐릭터 레퍼런스 복장 분리 생성
-  category: image-generation
-  ui_mode: gradio
-  url: /management/frame/animation-separation/
-  source_review: in_progress
-  contract_tests: partial_verified
-  browser_review: partial_live_verified
-  findings:
-  - saved-history-prompt-display
-  - image-stage-transition-progress
-  - separation-history-input-restore
-  - separation-retired-baseline-catalog
-  - history-restore-error-feedback
-  - phantom-separation-required-input-readiness
-  - separation-prompt-readiness-contract
-  - required-input-accessible-guidance
-  - reference-preview-native-component
-  - confirmation-error-readiness-recovery
-  - image-family-cleanup-contract-matrix
-  implementation: gui/ui/gradio/animation_separation_app.py
-  applicability: generation
-  browser_note: 2026-10-15 실제 합성 화면에서 기본/복장 프롬프트 87/91단어·참조 1장·고정 설정·공용 시드·빈 이력 확인. 수동 상태 조회만 제공하던 것을 확인하여 5초 자동 상태 갱신 추가. 변경 후 격리 합성 화면에서 조회 전 중지/재개 비활성, 실행 상태 조회 후 중지만 활성, 자동 ETA·VRAM 표시 및 삭제 상태 전환 후 ID 비움·두 버튼 비활성·콘솔 오류 없음 확인.
-  contract_evidence: 업로드 입력·스냅샷 무결성·출력·중단 재개·CLI 및 폐기 API 거절 계약 포함 전체 회귀 330건 통과. 실제 GPU 생성 완료를 뜻하지 않음.
-- id: pose-transfer-generator
-  deletion_service_evidence: remaining_deletion_consumers_followup
-  saved_input_display_evidence: pose_saved_prompt_browser_followup
-  mobile_preset_evidence: pose_mobile_preset_apply_followup 참조. 32번 선택과 적용 구분·등록 문구 및 이미지 반영·미리보기 종료·새로고침 초기 상태 검증. 두 입력 준비 후 접수 확인 및 결과 이력과 구분.
-  mobile_preset_followup: pose_mobile_preset_apply_followup 참조. 프리셋 선택·적용·확대 종료·재연결 실제 검증, 생성 접수 없음.
-  mobile_review: initial_width_verified_flows_pending
-  mobile_evidence: "2026-10-15 운영 합성 문서 390×844에서 해당 메뉴·도구 제목과 clientWidth/scrollWidth 375/375px 확인. 입력·생성·삭제 요청 없이 관찰. 전체 폼·표의 조작/첨부·미리보기·결과·재연결은 별도 검증 필요. 같은 검증 탭의 경고/오류 로그 없음. 탭 종료 및 viewport 복원."
-  gpu_observation_followup: gpu_sample_failure_recovery_followup 및 gpu_partial_device_sample_followup 참조. 공용 코드·격리 관측 계약 검증이며 해당 생성기의 실제 GPU 장애 검증과 구분.
-  label: 포즈 변환 생성기
-  category: animation-tool
-  ui_mode: gradio
-  url: /management/frame/pose-transfer-generator/
-  source_review: in_progress
-  contract_tests: partial_verified
-  browser_review: partial_live_verified
-  findings:
-  - saved-history-prompt-display
-  - pose-reference-manifest-validation
-  - image-stage-transition-progress
-  - history-restore-error-feedback
-  - required-input-accessible-guidance
-  - reference-preview-native-component
-  - confirmation-error-readiness-recovery
-  - image-family-cleanup-contract-matrix
-  - required-reference-generation-readiness
-  implementation: gui/ui/gradio/qwen_2511_app.py
-  applicability: generation
-  browser_note: 2026-10-15 직접 실행 import 순서 오류로 404 발생한 원인을 수정하고 실제 합성 화면 복구 확인. 걷기 프리셋 15번 선택·적용 시 512×512 미리보기/참조 이미지 로딩, 보조 19단어·기본 29단어·최종 48단어 연동 및 콘솔 오류 없음 확인. 이력은 현재 빈 목록. 생성·삭제·GPU 실행 미실행. 모바일 프리셋 적용·미리보기 복귀·새로고침 초기 상태는 mobile_preset_evidence에서 검증됨. 두 참조 준비 후 모바일 확인·취소는 pose_mobile_confirmation_cancel_followup, 접수 실패 후 재시도는 pose_confirmation_retry_followup에서 확인. 모바일 완료 결과 이력 조회는 남음.
-  responsive_evidence: 2026-10-15 viewport 390×844 실제 적용 확인. DOM clientWidth·scrollWidth 모두 375px로 가로 넘침 없음. 프롬프트와 공용 메뉴 열기·닫기 표시 확인. 검증 후 viewport reset. 모든 입력·이력 동작의 모바일 완료를 뜻하지 않음.
-  contract_evidence: 입력 이미지 수·포즈/아이덴티티 역할·512 해상도·25/40스텝·CLI 및 전용 이력 경로 검사 5건 통과(13-46-01 묶음). 전체 UI 동작·GPU 생성 검증과 구분.
-- id: expression-generator
-  deletion_service_evidence: remaining_deletion_consumers_followup
-  mobile_result_restore_evidence: expression_mobile_result_restore_followup 참조. 390px 결과 조회·설정 복원·재진입·문서 폭 검증.
-  saved_result_restore_evidence: expression_saved_result_restore_browser_followup 참조. 합성 완료 이미지 조회·편집값 보존·명시적 참조와 설정 복원·재진입 확인.
-  prompt_seed_evidence: expression_prompt_seed_followup 참조. 프리셋 변경 표시·모바일 너비·시드 무실행 변경 확인.
-  reference_readiness_evidence: expression_reference_readiness_followup 및 expression_reference_browser_followup. 최소 한 장 준비·확인 중 제거·취소 후 복귀를 격리 실제 Blocks에서 검증. 운영 파일 업로드·GPU 생성·결과는 미검증.
-  mobile_review: result_restore_reentry_verified_upload_pending
-  mobile_evidence: 운영 초기 배치와 격리 완료 이력의 결과 조회·입력 복원·재진입을 390×844에서 확인. 문서 clientWidth/scrollWidth 375px 일치. 파일 업로드·2~3장 참조 조합·모바일 접수 확정은 미검증.
-  gpu_observation_followup: gpu_sample_failure_recovery_followup 및 gpu_partial_device_sample_followup 참조. 공용 코드·격리 관측 계약 검증이며 해당 생성기의 실제 GPU 장애 검증과 구분.
-  label: 표정 생성기
-  category: image-generation
-  ui_mode: gradio
-  url: /management/frame/expression-generator/
-  source_review: in_progress
-  contract_tests: partial_verified
-  browser_review: partial_live_verified
-  findings:
-  - saved-history-prompt-display
-  - image-stage-transition-progress
-  - history-restore-error-feedback
-  implementation: gui/ui/gradio/qwen_2511_app.py
-  applicability: generation
-  browser_note: 2026-10-15 실제 합성 화면에서 AU 프리셋 39종 목록, 엄격함에서 기쁨 변경 시 AU6/12/25 및 움직임 14·외형 유지 29·최종 43단어 갱신 확인. 참조 1~3장·시드·빈 이력 안내 및 콘솔 오류 없음 확인. 후속 격리 검증에서 데스크톱·모바일 완료 이미지 조회와 명시적 입력 복원·재진입, 결과 조회 시 편집값 보존을 확인. 결과 누락 및 폐기 프리셋 복원 오류 안내도 확인. 실제 GPU 생성·파일 업로드·서버 재시작 영속성은 미검증.
-  contract_evidence: 39개 프리셋 단어 수·참조 사본·게이트웨이 요청 저장·생성기별 이력 분리 검증. 전체 UI 동작·GPU 생성 검증과 구분.
-  restore_failure_evidence: expression_invalid_preset_restore_followup 및 reference_restore_record_schema_followup. 폐기 ID 브라우저 거절·입력 보존과 공용 메타데이터 계약 검증의 범위를 구분.
-  missing_result_evidence: expression_missing_result_browser_followup
 - id: map-review-grove
   accessibility_followup: map_keyboard_registered_data_followup
   completion_requirement_matrix: field_final_batch_requirement_verdict
@@ -1770,19 +1402,6 @@ pages:
     공용 UI 테스트 통과를 각 데이터 페이지 완료로 간주하지 않음.
   browser_evidence: 2026-10-15 실제 공용 메뉴 합성 화면에서 해당 맵 제목·타일과 기본 캐릭터 로딩 완료·공용 필드 렌더러 표시 확인. 전체 보기 후 200%에서 32%로 변경 및 콘솔 오류 없음 확인. 타일별 시각 품질·재연결·화면 크기 검증은 미완료.
 shared_findings:
-- id: vace-mask-edit-readiness
-  status: verified_contract_isolated_browser
-  source: gui/ui/gradio/vace_timeline_app.py
-  finding: 복원한 동적 수정 가능 체크박스가 비활성화되어 원본 프레임 보존 전환 불가
-  change: interactive=True 명시
-  evidence: vace_mask_interactive_browser_fix 및 vace_mobile_mask_confirmation_followup; 실제 17개 행 편집·재렌더 유지·취소 무실행·확정 모의 요청의 마스크 값 보존 확인
-  remaining: 운영 서버에는 재시작 없이 변경 소스만 준비; 실행 중 작업 방해 금지 유지
-- id: saved-history-prompt-display
-  status: verified_contract_partial_browser
-  source: workflow/common/gradio_history_inputs.py
-  evidence: 저장 final_prompt 우선·원문 및 최종 단어 수·VACE/Phantom 저장 부정 입력 단어 수. 이력 회귀 25건
-    및 부정 입력 5건 통과. MiniMax 격리 결과 조회에서 과거 문구 보존·현재 입력 무변경 확인.
-  remaining: 다른 소비 화면의 기록 형식별 브라우저 확인.
 - id: music-added-prompt-count
   status: verified_contract_both_music_browser
   source: gui/ui/gradio/music_app.py
@@ -1792,10 +1411,6 @@ shared_findings:
   resolution_evidence: ace_status_prompt_followup 및 기존 MiniMax 합성 브라우저 입력·반복·초기화 검증
   current_remaining: 두 음악 서비스의 원문·자동 추가·최종 단어 수 및 반복 ON/OFF 범위 확인. 음악 생성 품질과 구분.
 
-- id: qwen-options-duplicate-keys
-  status: verified_contract
-  source: generators/image/qwen_21_prompt_options.py
-  evidence: 중복 키 덮어쓰기 재현 후 엄격 로더 적용. 명령 회귀 6건 통과.
 - id: pose-reference-manifest-validation
   status: verified_contract
   source: workflow/domains/image/pose_motion_reference.py
@@ -1831,49 +1446,6 @@ shared_findings:
   regression_result: .tmp/test/management-menu-invalid-record/2026-10-15_14-17-46/summary.json
   source_followup: 최상위 JSON이 객체가 아닌 경우도 get 호출 전에 명시적 오류로 거절. 필수 문자열 필드 누락·타입 오류는 잘못된 필드 이름을 함께 안내. 정상 등록 페이지·기본 도구 병합 계약 유지.
   source_regression: .tmp/test/management-menu-source-validation/2026-10-15_14-20-21/summary.json · 메뉴·실행·정적 검수 37건 통과. null·배열·문자열·숫자 최상위, 잘못된 pages 타입, 필수 5필드 타입·path 누락 및 정상 항목 포함 검증.
-- id: image-stage-transition-progress
-  status: verified_contract_mock_browser
-  browser_evidence: 2026-10-15 실제 Qwen Blocks+공용 메뉴 격리 브라우저에서 loading heartbeat 0/40은 모델 로딩 중만 표시, 이전 40/40 뒤 postprocess는 후처리 중만 표시, 새 추론 1/20은 추론 중 5%·1/20스텝 표시 확인. 모의 로그 파일만 교체하고 목록 새로고침으로 검증. 콘솔 오류·생성 요청 없음.
-  source: workflow/domains/image/image_generation.py
-  finding: 마지막 추론 스텝 이후 새 loading·saving·postprocess 기록이 나와도 이전 스텝으로 추론 또는 저장 단계와 진행률을 표시함. 실제 Qwen loading heartbeat의 0/40도 inference로 오인함.
-  change: 로그 내 단계·스텝의 순서를 비교해 새 단계 이후 이전 스텝을 사용하지 않음. 모델 로딩 heartbeat의 준비된 스텝 분모는 추론 진행으로 표시하지 않음. 새 추론 스텝이 나오면 해당 분모로 계산하며 종료 상태는 보존.
-  evidence: 40/40 이후 loading·saving·postprocess의 진행률 미정, 새 1/20 추론의 5%, loading heartbeat의 추론 오표시 방지, 실패 상태 보존 확인. 실제 GPU 실행 없이 격리 테스트.
-  regression_result: .tmp/test/management-image-stage-transition/2026-10-15_14-03-29/summary.json
-  history_label_followup: 공용 이력에서 loading·download-model·postprocess가 영문 코드로 노출되는 누락을 수정. 로그 단계 전환 후 모델 로딩 중·모델 다운로드 중·후처리 중만 표시하고 이전 100%와 스텝 수를 붙이지 않는 파서→표시 통합 검증 통과. cancelled의 한국어 표시도 공용 매핑에 추가.
-  history_label_regression: .tmp/test/management-history-stage-labels/2026-10-15_14-08-17/summary.json
-  saving_progress_followup: 실행 중 추론 40/40을 저장 진행률 100%로 잘못 전달하던 부분 수정. 저장 진행량은 미정으로 반환하고 실제 completed 상태에서만 완료 100% 유지. 격리 Qwen 2.1 공용 메뉴 합성 브라우저에서 상태 생성 중·진행 결과 저장 중만 표시되고 100%·40/40은 표시되지 않음 확인. 콘솔 오류 없음, 생성 실행 없음, 탭·서버 종료.
-  saving_progress_regression: .tmp/test/management-inference-save-progress/2026-10-15_14-11-09/summary.json
-  queued_progress_followup: resume_gpu_generation이 worker.log를 이어 쓰므로 재대기 상태에서 이전 추론 진행률이 표시되고 대기 순서가 가려짐. queued는 이전 로그의 스텝을 진행률로 사용하지 않도록 수정. 임시 작업 폴더의 실제 서비스 상태 조회에서 과거 28/40 로그 보존·대기 순서 3 표시·진행률 미정 확인. 사용자 작업 재개나 로그 삭제 없이 검증. 후속 실제 Qwen Blocks+공용 메뉴 격리 브라우저에서 과거 28/40 로그를 queued로 파싱한 기록이 GPU 대기 중·대기 순서 3으로 표시되고 70%·28/40이 남지 않음 확인. 이력 선택 시 우선 실행·작업 중지 활성, 생성 재개·선택 이력 삭제 비활성 및 삭제 사유 표시 확인. 해당 명령은 누르지 않았으며 콘솔 오류 없음. 실제 작업 재대기 전환은 모의하지 않고 저장된 대기 상태 표시를 검증함.
-  queued_progress_regression: .tmp/test/management-requeued-history-progress/2026-10-15_14-13-01/summary.json
-  history_browser_evidence: 2026-10-15 격리 8798의 실제 Qwen 2.1 Blocks와 공용 메뉴 합성 화면에서 모의 gateway 기록을 실제 summarize_generation_progress로 해석. 초기 loading 0/40은 모델 로딩 중만 표시, 새로고침 후 inference 1/20은 추론 중 5% · 1/20스텝 표시, 40/40 뒤 postprocess는 후처리 중만 표시함. 콘솔 오류 없음. 생성 명령 차단, 검증 탭·서버 종료. 메뉴 선택값은 고정 fixture이므로 경로별 메뉴 정합성·실제 GPU·다른 소비 페이지 검증 근거로 사용하지 않음.
-  remaining: Qwen 2.1·VNCCS의 worker-progress.json 및 공용 큐 병합은 구현·격리 검증됨. 다른 작업자 런타임과 실제 GPU 표본은 별도 확인.
-- id: nested-worker-stage-observation
-  status: verified_contract
-  source: workflow/common/queue_generation_telemetry.py
-  finding: HY-Motion 작업자는 status.json의 progress.stage에 추론·렌더·출력 단계를 쓰지만 공용 실행 관측은 최상위 stage만 읽어 worker로 저장함.
-  change: 현재 실행 시도 이후 started_at을 가진 작업 상태의 progress.stage를 공용 관측 단계에 반영. 전체 step_total과 ETA 범위는 유지하며 종료 상태를 작업자 단계로 덮어쓰지 않음.
-  evidence: 임시 작업에서 이전 시도의 render 제외, 현재 inference→render→export 기록, 전체 step_total 0 유지, 취소 후 cancelled 유지 확인. GPU 측정은 모의 처리.
-  regression_result: .tmp/test/management-nested-stage-observation/2026-10-15_14-00-51/summary.json
-  remaining: Qwen 2.1·VNCCS는 로그 외 영구 진행 기록을 제공하도록 보완됨. 나머지 런타임의 기록 범위와 실제 GPU 관측은 별도 확인.
-- id: separation-retired-baseline-catalog
-  status: verified_contract
-  source: workflow/domains/image/animation_separation.py
-  finding: 이미 폐기한 원본 목록 선택·프레임 미리보기 구현이 삭제된 body-baseline-v3.yaml을 계속 참조함.
-  change: 현행 업로드 기반 계약과 가이드에 맞춰 과거 목록·미리보기 소비 코드를 제거. 기존 catalog/source-preview 주소는 Host 검증 후 HTTP 410·source_selection_retired 및 PNG 1장 첨부 안내를 반환. 결과 파일 조회·생성·이력 계약 유지. 모순된 가이드의 과거 선택 안내 제거.
-  evidence: 폐기 경로에서 설정·에셋 파일을 읽지 않는 검사 및 잘못된 Host 거절 확인. 전체 330건 통과. 최초 실패 48건 통과·1건 오류 기록은 보존.
-  regression_result: .tmp/test/management-audit/2026-10-15_13-53-38/summary.json
-  gateway_regression: .tmp/test/management-separation-retirement/2026-10-15_13-54-19/summary.json · 10건 통과. POST /management/command의 catalog도 동일 HTTP 410과 오류 코드를 전달.
-  remaining: 현재 업로드 화면의 전체 모바일·재연결 검증은 별도.
-
-- id: worker-progress-common-display
-  status: verified_contract_mock_browser
-  source: workflow/common/generation_status_display.py
-  finding: 실행기의 worker_progress 기록이 별도 서비스 progress 없는 공용 상태 화면에서 표시되지 않음.
-  change: 작업자 마지막 관측 단계·완료 스텝/전체 스텝·갱신 시각을 표시하고 전체 예상 진행률과 구분. 서비스 progress가 있으면 중복 표시하지 않으며 종료 단계는 유지.
-  evidence: 실패 종료 단계와 inference 12/40 구분·30%로 환산하지 않음·서비스 progress 우선 검사. Phantom 실제 Blocks 합성 격리 화면에서 12/40·전체 관측 피크 900 MiB·갱신 시각 및 재연결 후 자동 갱신 복원·콘솔 오류 0개 확인. 재연결 직후 첫 locator는 자동 갱신 전 시간 초과 후 동일 탭에서 정상 표시 확인. 모의 생성 횟수 0.
-  regression_result: .tmp/test/management-worker-progress-display/2026-10-15_13-38-35/summary.json
-  regression_summary: 관련 16건 통과.
-  remaining: 다른 소비 화면 및 실제 GPU 생성 단계 검증은 별도.
 - id: queue-worker-stage-observation
   status: verified_contract_browser_pending
   source: workflow/common/queue_generation_telemetry.py
@@ -1882,45 +1454,6 @@ shared_findings:
   evidence: 임시 오래된 작업자 관측 제외·현재 시도 12/40 단계 기록·전체 분모 0 유지·실패 종료 상태 보존 검증. 실제 GPU 사용 없음.
   regression_result: .tmp/test/management-worker-stage/2026-10-15_13-37-32/summary.json
   remaining: current-attempt.json 외 worker-progress.json도 현재 시도 일치 조건으로 병합됨. 소비 런타임 전체 범위 및 실제 GPU 표본은 별도 확인.
-- id: vace-restored-frame-rows
-  status: verified_contract_mock_browser
-  source: gui/ui/gradio/vace_timeline_app.py
-  finding: 이력 입력 복원 후 일반 입력은 갱신되지만 gr.State 기반 동적 프레임 배치 행이 나타나지 않아 복원된 이미지와 번호를 확인·편집할 수 없음.
-  evidence: 실제 Blocks·공용 메뉴 격리 화면에서 13번 프레임·보존 마스크가 있는 요청 복원. 프롬프트·시드·전체 프레임은 갱신되나 프레임 번호 컨트롤 없음·초기 PNG 첨부 안내 유지. Gradio queue 활성 상태에서도 재현했고 생성 명령은 미실행.
-  change: 공용 이력 복원에서 State 출력이 있을 때만 Gradio UI 이벤트 큐 사용. 직접 응답에서 누락되던 상태 변경 이벤트 전달 복구. GPU 실행 대기열 계약은 유지.
-  browser_fix_evidence: 동일 격리 화면에서 복원 후 프레임 번호 13 행 표시·수정 가능 false 보존·콘솔 오류 0개 확인. 임시 서버 종료.
-  regression_directory: .tmp/test/management-state-restore/2026-10-15_13-30-14
-  followup_change: VACE 선택·선택 해제·입력 목록 삭제·행 편집의 State 반환 이벤트도 UI 큐로 전달. 동적 프레임 Number는 interactive=True로 편집 가능 명시.
-  followup_browser: 임시 이력 복원 후 전체 선택 체크·해제 확인. 13→14 프레임 편집과 수정 가능 체크가 재렌더링 후에도 유지됨. 선택 삭제로 화면 목록이 비워짐 확인. 파일 삭제·GPU 생성 없음.
-  regression_note: 13-30-14 실행은 25통과·1시간초과(샌드박스 Gradio process_api). 외부 환경 재검사 실행.
-  regression_result: .tmp/test/management-state-restore/2026-10-15_13-33-04/summary.json · 34건 통과
-  prevention_evidence: UI·공용 모듈 AST에서 명시적 State.change 구독은 VACE의 current_sorted_files, gr.render 사용도 VACE 한 곳으로 확인. 실제 메뉴 합성 구성의 관찰 대상 State를 반환하는 모든 정적 이벤트가 queue를 사용하는지 검사하며 복원·전체 선택·삭제 포함을 확인. 동적 행 이벤트는 앞선 브라우저 검증으로 확인.
-  prevention_regression: .tmp/test/management-state-event-contract/2026-10-15_13-34-11/summary.json · 27건 통과
-  prevention_change: 전체 관리도구 회귀 실행기에 VACE 타임라인 계약·편집기 검사 2개 모듈 추가.
-  remaining: 변수 별칭을 통한 동적 구독까지 AST 결과로 보장하지 않음. 확대된 전체 회귀 255건 통과(13-35-10).
-- id: vace-verified-request-restore
-  status: verified_contract_mock_browser
-  source: gui/ui/gradio/vace_timeline_app.py
-  finding: 디스크 요청을 verify_timeline_request로 검증한 뒤 반환값을 버리고 이력 목록의 별도 요청 사본에서 입력을 복원함.
-  change: 검증 함수가 반환한 디스크 요청으로 프롬프트·시드·프레임 배치·참조 경로를 복원.
-  evidence: 실제 임시 요청·이미지 저장 후 이력 사본의 프롬프트·시드·참조 경로를 다르게 제공해도 검증된 디스크 값으로 복원됨을 확인.
-  regression_result: .tmp/test/management-vace-restore/2026-10-15_13-24-39/summary.json
-  browser_evidence: 실제 VACE Blocks·메뉴 격리 화면에서 프롬프트·시드 123·전체 65프레임 복원과 사본 변조 시 무결성 오류 안내·기존 문구 보존 확인. 단, 이미지별 배치 행은 초기 빈 안내로 남음. queue 활성 재검증에서도 재현.
-  resolution: 동적 배치 행 누락은 vace-restored-frame-rows에서 수정. 동일 격리 브라우저에서 13번 행 표시·마스크 false 복원, 14번 편집·마스크 true의 재렌더링 유지 확인.
-  remaining: 모바일 단일 이력 복원과 마스크 편집·확인 취소는 vace_mobile_history_restore_followup 및 vace_mobile_mask_confirmation_followup에서 검증. 추가 파일 병합·여러 저장 형식은 별도.
-  boundary_change: 복원 전에 생성 ID 형식과 작업 폴더 심볼릭 링크를 검증. 잘못된 ID·절대 경로·상위 경로·작업 폴더 링크는 요청 파일 읽기 전에 거절.
-  boundary_browser_evidence: 2026-10-15 별도 8798 포트의 실제 VACE Blocks·공용 메뉴·임시 이력에서 작업 폴더 링크를 구성하고 입력값 불러오기 실행. 복원할 작업 폴더는 심볼릭 링크일 수 없다는 인라인 오류 안내 확인. 콘솔 오류 없음. 생성 명령은 차단했으며 검증 탭과 서버 종료.
-  boundary_test_isolation: State 이벤트 검사에서 운영 .tmp/manager-current/manager-source.json 의존을 제거하고 임시 메뉴 원본으로 합성. 첫 실행은 해당 운영 파일 부재로 14건 통과·1건 오류였으며 수정 후 재검증.
-  boundary_regression: .tmp/test/management-vace-restore-boundary/2026-10-15_13-49-15/summary.json
-- id: phantom-reference-restore-verification
-  status: verified_contract_mock_browser
-  source: gui/ui/gradio/phantom_app.py
-  finding: 복원 시 reference-1.png 경로만 검사하고 실제 references 목록의 이미지들을 해시 검증 없이 열었음.
-  change: 공용 참조 복원 함수로 1~4장 사본의 슬롯 순서·작업 경계·파일 존재·SHA-256을 검증. 기존 비디오·마스크 이력 거절 유지.
-  evidence: 임시 실제 저장 요청의 이미지·빈 슬롯·프롬프트 복원 및 사본 변조 거절 확인. 운영 파일 변경 없음.
-  regression_result: .tmp/test/management-phantom-restore/2026-10-15_13-22-05/summary.json
-  browser_evidence: 실제 Phantom Blocks·공용 메뉴 합성 격리 화면에서 임시 이력 선택 후 프롬프트 복원·생성 버튼 활성 확인. 사본 변조 후 해시 불일치 안내와 이전 프롬프트 유지·오류 오버레이 0개·콘솔 오류 0개 확인. 생성 명령은 차단했고 요청하지 않음.
-  remaining: 모바일 단일 이력 복원은 active_inventory_phantom_mobile_followup에서 검증. 2~4장 전체 조합의 실제 화면 검증은 별도.
 - id: reference-restore-job-boundary
   status: verified_contract_browser_pending
   source: workflow/common/gradio_reference_restore.py
@@ -1937,16 +1470,6 @@ shared_findings:
   evidence: 분리 생성기 격리 브라우저에서 해시 불일치 원인 안내·기존 두 문구 유지·오류 오버레이 0개 검증. 공용 이력·분리 테스트 24건 통과.
   regression_result: .tmp/test/management-history-restore-errors/2026-10-15_13-11-09/summary.json
   remaining: 다른 입력 복원 소비 화면의 브라우저 회귀는 별도.
-- id: separation-history-input-restore
-  status: verified_contract_mock_browser
-  source: gui/ui/gradio/animation_separation_app.py
-  finding: 애니메이션 분리 생성기에 restore_input_callback이 없어 공용 입력값 불러오기 기능이 비활성 상태로 고정됨.
-  change: 현재 단일 참조 형식의 이미지·크기·시드·신체 및 복장 프롬프트 복원 연결. Qwen에서 쓰던 경로·SHA-256 검증 복원 함수를 common/gradio_reference_restore.py로 이동해 공유. 이전 프레임 형식과 참조 사본 누락은 명시적으로 거절.
-  evidence: 실제 save_three_reference_inputs로 임시 PNG 사본을 저장한 뒤 복원 값 비교. 변경된 이미지 해시와 이전 schema_version 거절 확인. 운영 이력 변경·생성 없음.
-  regression_result: .tmp/test/management-separation-restore/2026-10-15_13-07-37/summary.json
-  shared_regression: .tmp/test/management-reference-restore/2026-10-15_13-08-13/summary.json · Qwen 포함 9건 통과
-  browser_evidence: 실제 분리 Blocks·공용 메뉴를 합성한 8798 격리 화면에서 이력 선택 후 32×32 참조 이미지·두 문구·시드 123 복원, 생성 버튼 활성 확인. 사본 해시 변경 시 공용 오류 안내 표시·이전 문구 유지·입력칸 오류 오버레이 0개 확인. 생성 명령 차단.
-  remaining: 다른 복원 소비 화면과 모바일 검증은 별도.
 - id: gradio-style-source-coverage
   status: verified_source_regression
   source: workflow/tests/test_gradio_standard_components.py
@@ -1955,23 +1478,6 @@ shared_findings:
   evidence: 소스 검색에서 추가 window.confirm·window.alert·iframe·srcdoc 주입은 발견되지 않음. 두 스프라이트 CSS 원문은 캔버스 확대·체커보드·프레임 스크롤·배치 용도로 확인. 공용·스프라이트 구성 회귀 17건 통과.
   regression_result: .tmp/test/management-style-coverage/2026-10-15_13-05-48/summary.json
   remaining: 동적 외부 JavaScript·독립 HTML·실제 브라우저 스타일 검증을 이 AST 검사로 대체하지 않음. 26개 구현 모듈 검사는 메뉴 66페이지의 전체 동작 검증 완료가 아님.
-- id: anny-native-attribute-input
-  status: verified_unit_live_browser
-  source: gui/ui/gradio/anny_attributes_app.py
-  finding: Gradio 속성값 입력으로 전환된 화면에도 기존 직접 입력 HTML dialog와 숨겨진 직접 입력 버튼이 포함됨.
-  change: Gradio 본문 추출을 main으로 제한해 dialog 제외. 독립 HTML에서만 직접 입력 이벤트·버튼 구성. 표준 Gradio Slider 수치 입력과 속성값 적용 사용.
-  evidence: 구성 회귀 7건과 추출 JavaScript node --check 통과. 실제 8770 ANNY 합성 화면에서 dialog 0개, 속성 목록·현재 값 읽기 후 성별 0.5·허용 범위 0~1 표시와 콘솔 오류 없음 확인. 생성·적용·취소 명령 미실행.
-  regression_result: .tmp/test/management-anny-native-input/2026-10-15_13-01-28/summary.json
-  standalone_evidence: POST를 전부 403으로 차단한 8799 격리 서버에서 실제 독립 HTML을 로드. 성별 직접 입력 열림·초기값 0.5·허용 범위 0~1 확인. 0.6 입력 후 취소하면 dialog 닫힘·기존 슬라이더 0.5 유지·콘솔 오류 없음. 운영 주소는 Gradio로 리디렉션되어 독립 화면은 격리 환경에서만 검증.
-  remaining: anny_mobile_attribute_apply_followup에서 모바일 키 직접 입력·적용 및 잠금 속성을 확인. 렌더 실행 및 결과 품질은 별도. 실행 중 사용자 GPU 작업은 유지.
-- id: worker-queue-observation-scope
-  status: verified_contract_mock_browser
-  source: workflow/common/queue_generation_telemetry.py
-  finding: Phantom·VACE 작업자 metrics가 공용 실행기 metrics 전체를 대체해 더 넓은 범위의 VRAM 피크·전체 ETA가 사라짐.
-  change: 전체 실행기 metrics·estimate 유지. 최신 작업자 관측은 worker_metrics에 별도로 보존하며 단계·스텝은 progress로 표시. 실행기 기록이 없는 과거 이력은 작업자 관측을 사용.
-  regression_result: .tmp/test/management-telemetry-scope/2026-10-15_12-57-50/summary.json
-  evidence: 관련 39건 통과. 실제 Phantom Blocks와 공용 메뉴를 합성한 8798 격리 화면에서 단계 inference·2/40과 전체 ETA 23초·VRAM 피크 900 MiB 표시. 작업자 값 12초·400 MiB로 덮어쓰지 않음. 새로고침 후 같은 상태 복원·콘솔 오류 없음·생성 호출 0. 초기 재조회 대기에서 타이머 갱신 전 locator timeout이 있었으나 후속 AX에서 정상 복원 확인.
-  remaining: 실제 GPU 작업과 모바일·다른 소비 페이지 재연결 검증은 별도. 전체 도구 검증 완료 아님.
 - id: running-metrics-publication-order
   status: verified_executor_contract
   source: workflow/common/gpu_job_queue.py
@@ -1980,31 +1486,6 @@ shared_findings:
   evidence: 실제 execute_queued_generation을 임시 폴더·모의 GPU 조회·모의 자식 프로세스로 실행. 완료·실패·취소·일시정지 모두 running 쓰기 시점에 새 metrics 존재와 running 관측 상태 확인. 관련 7건 통과.
   regression_result: .tmp/test/management-running-publication/2026-10-15_12-55-08/summary.json
   remaining: 운영 GPU 작업 실행은 검증하지 않음. 브라우저 재연결과 전체 관측·작업자 단계 통합은 추가 점검.
-- id: resumed-worker-metrics-freshness
-  status: verified_service_contract
-  source: workflow/common/queue_generation_telemetry.py
-  finding: Phantom·VACE가 running 전환 후 이전 current-attempt의 metrics를 읽어 새 실행기 상태를 이전 완료 단계·ETA로 덮어쓸 수 있음.
-  change: 공용 비교 함수로 작업자 시작 시각이 현재 실행기 시작 시각 이상일 때만 병합. 실행기 기록이 있는 경우 시각이 없는 작업자 기록도 현재 관측으로 채택하지 않음. 실행기 기록이 없는 기존 이력 조회는 유지.
-  evidence: 두 실제 서비스에서 이전 시각·누락 시각은 제외하고 시간대가 다른 새 시각은 병합됨을 임시 작업 폴더로 검증. 이전 기록 파일은 보존. 관련 32건 통과.
-  regression_result: .tmp/test/management-attempt-status/2026-10-15_12-54-21/summary.json
-  remaining: 실행기 자체 포인터 갱신 전 상태 전환 구간은 running-metrics-publication-order에서 보완. 전체 GPU 관측 범위 병합과 브라우저 재연결 표시 검증은 별도.
-- id: worker-step-denominator-record
-  status: verified_contract
-  source: workflow/common/generation_telemetry.py
-  finding: 작업자 로그에는 완료 스텝과 전체 스텝이 있으나 metrics.json에는 완료 스텝만 저장되어 기록 단독으로 분모를 확인할 수 없었음.
-  change: step_total을 실행 관측 기록에 추가하여 단계 변경과 실패 종료 후에도 실제 완료 스텝과 함께 보존.
-  evidence: 40스텝 설정에서 20스텝 관측 후 saving 단계와 failed 종료를 거쳐도 20/40 기록 유지. 기존 실행기 종료·시도 분리 계약 포함 6건 통과.
-  regression_result: .tmp/test/management-step-telemetry/2026-10-15_12-52-44/summary.json
-  remaining: Qwen 2.1·VNCCS의 추론 단계 분모와 heartbeat 기록·큐 병합을 검증함. 전체 작업 진행률과 단계 진행률을 구분하며 다른 런타임 적용은 별도 확인.
-- id: reference-preview-native-component
-  status: verified_unit_mock_browser
-  source: gui/ui/shared/reference-image-drop.js
-  finding: 공용 참조 이미지 확대 버튼을 가로채 부모 문서에 직접 dialog와 크기 스타일을 삽입하는 이전 구현 잔존.
-  change: 참조 미리보기 클릭 가로채기·부모 문서 삽입·별도 크기 스타일 제거. 기본 Gradio Image 전체 화면과 종료 동작 사용. 드롭 교체 파일 보존 처리는 유지.
-  evidence: 실제 Phantom Blocks와 공용 메뉴를 합성한 격리 브라우저에서 참조 입력 후 Fullscreen이 Exit fullscreen mode로 전환되고 닫기 후 Fullscreen으로 복귀. dialog 0개·콘솔 오류 없음. 사용자 생성 접수 없음.
-  regression_summary: node --test workflow/tests/test_reference_image_drop.cjs 3건 통과. 재마운트 시 drop 리스너 하나만 등록하고 클릭 가로채기 없음 확인.
-  mobile_evidence: 2026-10-15 별도 8798 포트의 실제 의상 변환 Blocks·공용 메뉴·모의 명령 화면에서 390×844 검증. 문서 폭/scrollWidth 375/375px. 두 참조 Fullscreen 진입 및 종료 후 카드 309×230px 복귀 확인. 두 장 입력 시 생성 활성, 아웃핏 제거 시 비활성 복귀. aria-describedby로 비활성 사유 연결, 콘솔 오류 없음, 생성 명령 0건. viewport 복원·검증 탭과 서버 종료. 메뉴의 기본 선택은 ACE-Step이므로 실제 의상 페이지 경로 선택 검증과 구분.
-  remaining: 의상 변환 외 소비 화면의 모바일 확대·닫기 검증은 별도. 생성 결과 갤러리와 구분.
 - id: cleanup-resume-lock-order
   status: verified_concurrent_contract
   source: workflow/tests/test_generation_cleanup.py
@@ -2013,82 +1494,12 @@ shared_findings:
   regression_result: .tmp/test/management-cleanup-resume-race/2026-10-15_12-45-06/summary.json
   regression_summary: 삭제 계약 14건 통과. 경합 테스트는 재개 우선과 삭제 우선 양방향 포함.
   remaining: image_new_generation_reset_concurrency_followup에서 공용 이미지 서비스 신규 생성 예약 중 전체 초기화 거절을 검증. 다른 서비스·역순 경합 및 GUI 선택 변경은 별도 범위.
-- id: image-family-cleanup-contract-matrix
-  status: verified_service_contract
-  source: workflow/tests/test_generation_cleanup.py
-  coverage: ImageGenerationManager, QwenPlainGenerationManager, ExpressionGenerationManager, PoseTransferGenerationManager, OutfitTransferGenerationManager, QwenCircularGenerationManager, AnimationSeparationManager, SeamlessGenerationManager, VaceGenerationManager, VaceTimelineGenerationManager, PhantomGenerationManager
-  evidence: 각 실제 서비스 클래스의 저장 루트와 인덱스 경로만 임시 디렉터리로 변경하여 선택 삭제·전체 초기화 실행. 대기 작업 거절·전체 사전 검증으로 다른 완료 작업 보존·입력 사본·결과·시도 로그·인덱스 삭제·숨긴 작업 초기화 포함·삭제 바이트 일치·외부 원본 및 별도 에셋 폴더 보존 확인.
-  regression_result: .tmp/test/management-cleanup-family/2026-10-15_12-43-49/summary.json
-  regression_summary: 공용 삭제 검사 13건 통과. 신규 매트릭스는 11개 실제 서비스 클래스를 각각 실행. 운영 파일 삭제 없음.
-  remaining: 이 검사는 GUI 확인 취소·동시 실행 경합·모든 개별 서비스 게이트웨이 라우팅까지 증명하지 않음. HY-Motion·ANNY·음악은 별도 검사 범위.
-- id: separation-prompt-readiness-contract
-  status: verified_contract_mock_browser
-  source: gui/ui/gradio/animation_separation_app.py
-  finding: 이미지 입력 후 두 필수 프롬프트를 비우거나 100단어로 바꿔도 생성 버튼이 활성화되어 서비스 거절 전까지 입력 오류를 알 수 없음.
-  change: 서비스 validate_separation_prompt를 재사용해 두 프롬프트 모두 유효할 때만 제출 활성. 안내를 이미지 1장·두 프롬프트 각각 1~99단어 조건으로 변경.
-  evidence: 격리 합성 브라우저에서 참조 입력 후 활성, 첫 프롬프트 빈 값·100단어 비활성, 99단어 복구 활성, 두 번째 프롬프트 공백 비활성 확인. aria-describedby 연결 유지, 콘솔 오류 없음. 생성 접수 없음.
-- id: required-input-accessible-guidance
-  status: implemented_partial_browser
-  source: workflow/common/gradio_button_guidance.py
-  finding: 필수 입력 안내는 표시되지만 생성 버튼의 aria-describedby와 연결되지 않음.
-  change: 기본 Gradio 버튼과 Markdown을 공용 HTML 자식 컴포넌트에 유지하고 해당 컴포넌트 내부에서 설명 속성만 연결. CSS·테마·부모 문서 삽입 없음. 포즈·의상 변환, Phantom, 이미지 분리에 적용.
-  evidence: 격리 Phantom 합성 화면에서 버튼이 안내 ID를 참조하고 확인·취소 후 동일 연결 유지 및 버튼 활성 복구 확인. 콘솔 오류 없음. active 조회 모의 응답을 보완한 검증 화면 사용.
-  regression_result: .tmp/test/management-button-guidance/2026-10-15_12-39-32/summary.json
-  regression_summary: 공용 확인·Qwen·분리·기본 컴포넌트 회귀 17건 통과.
-  remaining: 다른 소비 화면의 실제 접근성 트리와 스크린리더 안내 검증. 전체 비활성 버튼 적용은 아직 완료하지 않음.
-- id: phantom-separation-required-input-readiness
-  regression_result: .tmp/test/management-reference-consumers/2026-10-15_12-32-38/summary.json
-  regression_summary: 필수 입력 누락·공백·허용 슬롯·확인 중 잠금과 기존 생성·결과 계약 21건 통과.
-  status: verified_contract_mock_browser
-  source: gui/ui/gradio/phantom_app.py, gui/ui/gradio/animation_separation_app.py
-  finding: Phantom 참조·장면 프롬프트와 이미지 분리 참조가 비어 있어도 생성 버튼이 활성화됨.
-  change: 공용 확인 UI의 입력 준비 조건에 Phantom은 이미지 1장 이상과 공백 아닌 프롬프트, 이미지 분리는 참조 1장을 연결. 초기 비활성 및 해결 안내 추가.
-  remaining: 필수 입력 준비·설명 연결·모의 접수 오류 복구 범위 검증 완료. 실제 GPU 생성 및 영구 생성 이력은 이 항목의 모의 UI 증거와 구분.
-  recovery_evidence: phantom_submit_recovery_browser_followup·separation_submit_recovery_browser_followup에서 실패 후 재활성 및 재시도 ID 반환 확인. 접근성 설명은 phantom_required_guidance_dom_followup·separation_required_guidance_dom_followup 참조.
-  browser_evidence: 공용 메뉴와 실제 도구 Blocks를 합성한 격리 화면에서 초기 비활성, Phantom 이미지 단독 비활성·프롬프트 추가 후 활성, 이미지 분리 참조 추가 후 활성 확인. 두 화면 모두 확인 영역 표시·이미지 제거·취소 후 비활성 유지. 모의 생성 호출 각각 0회.
-  fixture_limitation: Phantom 초기 active 조회는 모의 게이트웨이 허용 목록 누락으로 오류 표시됨. 생성 준비 콜백 검증과 구분하며 화면 전체 무오류로 판정하지 않음.
-  current_scope_verdict: phantom_submit_recovery_browser_followup·separation_submit_recovery_browser_followup·두 required_guidance_dom_followup 및 separation-prompt-readiness-contract로 빈 입력·정상 준비·확인 취소·실패 복구·재접수 검증. 현행 공용 확인 readiness 바인딩 확인. 생성 품질 및 영구 기록 검증은 별도 항목으로 유지.
-
-- id: confirmation-error-readiness-recovery
-  status: verified_contract_mock_browser
-  source: workflow/common/gradio_gpu_confirmation.py
-  finding: 격리 포즈 UI에서 접수 콜백이 gr.Error로 종료되면 기존 then 후속 정리가 실행되지 않아 확인 영역과 생성 버튼 잠금이 유지됨.
-  change: 성공과 실패 후속 이벤트를 분리하고 실패 정리는 queue=False로 연결. 오류 자체는 유지하며 현재 참조 준비 상태에 따라 새 접수를 허용.
-  evidence: 첫 모의 접수에 입력 검증 오류를 주입한 실제 Gradio·공용 메뉴 합성 화면에서 실패 후 버튼 활성·확인 영역 숨김 확인. 새 확인 후 두 번째 접수 완료 및 모의 호출 합계 2회 확인. 사용자 GPU 접수 없음.
-  regression_result: .tmp/test/management-confirmation-failure/2026-10-15_12-30-53/summary.json
-  regression_summary: 오류 전파·소비된 확인 재사용 거절·새 입력 재접수와 Qwen 연결 9건 통과.
-- id: required-reference-generation-readiness
-  status: verified_contract_mock_browser
-  source: gui/ui/gradio/qwen_2511_app.py
-  finding: 실제 포즈 생성기에서 필수 참조 2장이 비어 있는데 생성 버튼 활성 및 생성 가능 안내 표시. 입력 부족 시 비활성 규칙 위반.
-  evidence: 초기 generation_button_value와 status_value가 무조건 활성·생성 가능으로 구성됨. 참조 검증은 start_reference_generation에서만 수행되어 확인 단계 이전 준비 상태와 불일치.
-  required_change: 공용 확인 UI의 대기·취소·입력 스냅샷 정책을 유지하면서 필수 참조 준비 조건을 연결. 확인 중 이미지 변경과 취소 후 활성 복귀 경합도 함께 검증해야 함.
-  change: 포즈·의상 변환의 필수 참조 준비 조건을 공용 확인 UI에 연결하고 확인 중 잠금과 취소·완료 후 현재 입력 기준 활성 상태 복구.
-  validation: 격리된 실제 Gradio 포즈 UI와 공용 메뉴에서 빈 참조 비활성·두 장 입력 활성·확인 중 잠금·참조 제거 후 취소 비활성 확인. 추가 검증에서 모의 등록 1회만 실행, 완료 표시·확인 영역 닫힘·생성 버튼 활성 복구 및 콘솔 오류 없음 확인. 사용자 GPU 작업 접수 없음.
-  regression_result: .tmp/test/management-reference-readiness/2026-10-15_12-20-32/summary.json
-  outfit_browser_evidence: 2026-10-15 별도 8798 포트의 실제 의상 변환 Blocks·공용 메뉴·모의 명령 화면에서 390×844 검증. 문서 폭/scrollWidth 375/375px. 두 참조 Fullscreen 진입 및 종료 후 카드 309×230px 복귀 확인. 두 장 입력 시 생성 활성, 아웃핏 제거 시 비활성 복귀. aria-describedby로 비활성 사유 연결, 콘솔 오류 없음, 생성 명령 0건. viewport 복원·검증 탭과 서버 종료. 메뉴의 기본 선택은 ACE-Step이므로 실제 의상 페이지 경로 선택 검증과 구분.
-  outfit_confirmation_evidence: 2026-10-15 실제 의상 Blocks·공용 메뉴 격리 화면에서 확인 중 참조 비움→취소 시 생성 비활성 및 모의 접수 0건. 첫 모의 접수 ValueError 뒤 확인 영역 닫힘·시작 버튼 복구, 다음 접수 완료·확인 영역 닫힘 확인. 확인 시점 태그를 변경한 뒤 확정해도 전송 요청은 원래 태그와 참조 2장을 보존. 모의 접수 총 2회(실패 1·성공 1), 새로고침 후 추가 접수 없음·생성 비활성·확인 영역 숨김. 실제 GPU 명령 없음. 탭·서버 종료.
-  remaining: 의상 변환의 실제 이력 재연결·실제 GPU 진행 검증은 별도. 새로고침 중복 접수 검사와 이력 복원을 혼동하지 않음.
 - id: running-estimate-rounding-boundary
   status: verified_contract
   source: workflow/common/generation_estimates.py
   finding: 실행 중 예상 진행률 99.95% 이상에서 소수 첫째 자리 반올림으로 완료 전 100% 표시 가능.
   change: 실행 중 표시 상한 99.9% 적용. 표본 시간 초과 시 기존 계산 중·지연 안내 유지.
   evidence: 고정 시각에서 99.94·99.96·99.999·100·101초 경계와 공용 상태·시도 기록 회귀 13건 통과. 실제 작업 상태는 변경하지 않음.
-- id: history-missing-thumbnail-label
-  status: verified_contract_mock_browser
-  browser_evidence: 2026-10-15 격리 HY-Motion 이력에서 이미지 없는 칸이 썸네일 없음으로 표시됨을 확인. 결과 없음으로 단정하지 않음.
-  evidence: .tmp/test/management-history-label/2026-10-15_11-05-05/summary.json
-  validation: 공용 이력 검사 27개 통과. 샌드박스 내부 직접 실행은 비동기 대기에서 중단하고 제한·로그 실행기로 재검증.
-  finding: HY-Motion 완료 이력에 실제 결과가 있지만 썸네일이 없어서 결과 없음으로 표시됨.
-  change: 공용 이력의 이미지 없는 칸은 썸네일 없음으로 표시. 결과 존재 여부를 이미지 유무로 단정하지 않음.
-- id: hy-motion-memory-status
-  status: verified_contract_mock_browser
-  browser_evidence: 2026-10-15 생성 명령 차단 격리 HY-Motion 합성 화면에서 현재 120 MiB·관측 피크 7123 MiB·자식 프로세스 측정 범위·순간 피크 누락 한계·품질 경고·12초 ETA 확인. 5초 자동 갱신으로 완료 전환 후 피크·경고 유지와 ETA 갱신 종료 및 콘솔 오류 없음 확인. 실제 GPU 실측 전체 계약은 별도.
-  finding: HY-Motion 서비스 상태 응답에 공용 대기열 VRAM 기록이 없고 GUI는 상태·ETA만 표시.
-  change: 시작·종료 작업 상태에 공용 실행 시도 측정값 연결, GUI 공용 VRAM·단계 표시 적용. 기존 ETA 별도 영역과 품질 경고 유지. queued에서는 이전 측정값 미조회.
-  evidence: .tmp/test/management-hy-telemetry/2026-10-15_11-01-56/summary.json
-  validation: HY-Motion·재접속 복원·상태 표시 30개 통과. 실제 브라우저 표시 및 GPU 실측 전체 계약은 별도 검증 필요.
 - id: map-container-resize-observation
   status: verified_unit_live_browser
   change: 부모 영역 ResizeObserver와 animation frame 병합 적용. 숨김 영역은 표시 이벤트까지 렌더링 유보, pagehide에서 관찰·예약 정리, 실패 상태 안내.
@@ -2148,86 +1559,12 @@ shared_findings:
   finding: 후보 이력 선택 변경 후 기존 교체 확인이 남고 미선택 불러오기 버튼 활성.
   change: 대상 ID 확인과 선택 변경 시 확인 초기화 및 비활성 안내.
   evidence: .tmp/test/management-landmark-confirmation/2026-10-15_10-22-17/summary.json
-- id: queue-confirmation-reuse
-  status: verified_unit_and_browser
-  source: workflow/common/gradio_gpu_confirmation.py
-  description: 확인 입력 중복 소비와 취소 후 실행 방지 검증 부재; 잠금 아래 일회 소비하도록 보강
-  evidence: test_gpu_confirmation 통과; 격리 Qwen 2.1 합성 화면 취소 0건·확인 1건·확인 중 시작 비활성·종료
-    후 복원 확인
-- id: history-reset-preview
-  status: verified_shared_ui_contract
-  source: workflow/common/gradio_history.py
-  description: 전체 초기화 확인에 서비스 소유 작업 수·숨긴 이력 수·명시적 취소 표시 필요
-  evidence: 공용 Gradio 이력과 이미지·영상·음악·HY-Motion 서비스에 읽기 전용 미리보기 연결. 브라우저 작업 2건 표시·취소
-    0회·모의 확인 1회·완료 후 비활성 확인. ANNY 사전 조회 연결 및 격리 브라우저 2건 표시·자동 갱신 후 확인 유지·취소 검증 완료.
-  scope_verdict: 공용 초기화 미리보기의 대상 수·취소·확인 유지 요구는 위 브라우저 증거와 browser_history_reset_snapshot_followup으로 검증됨. 서비스 파일 삭제 안전성은 별도 계약이며 이 UI 항목의 미완료 사유로 중복 집계하지 않음.
-- id: image-telemetry
-  status: verified_mock_runtime_partial_consumer_browser
-  memory_scope_evidence: 2026-10-15 모의 프로세스 부모 관계와 두 GPU의 연속 표본으로 작업자·자식·손자 포함, 다른 작업 제외, 장치별 현재값·관측 피크 분리 및 영구 기록 일치 확인. 실제 GPU 측정 및 생성기별 단계 연결 검증을 대체하지 않음.
-  source: workflow/domains/image/image_generation.py
-  description: 이미지 서비스 공통 ETA·VRAM 전체 단계 측정 계약 미구현 범위 확인 필요
-  evidence: '공용 GPU 실행기에 queue-telemetry/<시도>/metrics.json 및 현재 시도 포인터 연결. 이미지 상태가
-    해당 기록의 ETA·장치별 관측값을 반환. 모의 기록 회귀 21건 통과(재개 시도 분리·완료/실패·측정 오류·대기 중 이전 관측 제외). 실제
-    실행기 통합 모의 검증, 단계별 진행·브라우저 전수 연결은 남음. 공용 실행기 통합 모의 검사: 완료·실패·취소·일시정지의 최종 기록 보존
-    및 예약 해제 확인(5건 통과).'
-  current_runtime_evidence:
-    - structured_image_worker_progress_followup
-    - qwen_idle_heartbeat_followup
-    - vnccs_idle_heartbeat_followup
-    - qwen_2511_failure_progress_followup
-    - queue_worker_stage_scope_followup
-  current_browser_evidence: [history_worker_progress_browser_followup, expression_worker_progress_browser_followup]
-  remaining: '현재 런타임의 구조화 단계·실제 스레드 heartbeat·실패 기록 연결은 위 격리 증거로 확인됨. 소비 화면별 결과 조회 증거는 아직 모두 연결되지 않음. 실 GPU 부하에서의 측정 정확도는 모의 검증과 구분하며 검증 목적의 사용자 작업 접수·중단은 하지 않음.'
-
-- id: browser-history-standard-actions
-  followup_evidence: browser_history_confirmation_data_followup 및 browser_history_reset_snapshot_followup에서 Dropdown 전처리·State 전달 문제 수정과 모의 확인·취소 검증.
-  separate_contract: 실제 생성기별 디스크 삭제·동시 실행 경합은 공용 UI 전달 검증과 구분하며 격리 서비스 검사로 판단.
-  status: verified_shared_ui_contract
-  source: workflow/common/gradio_browser_history.py
-  description: ANNY 브라우저 이력의 우선 실행 및 공통 6열 상태별 비활성 규칙 적용 필요; 편집 이력에는 생성기 규칙을 오적용하지
-    않음
-  evidence: ANNY 공통 6열·상태별 활성화·우선 실행 게이트웨이 연결. 회귀 33건 및 자동 갱신 회귀 18건 통과. 격리 브라우저 대기
-    상태 우선 실행 활성·삭제 비활성, 초기화 2건 표시·자동 갱신 중 확인 유지·취소 확인. 실제 생성·삭제 미실행. 8806 수정 화면에서
-    실패·대기 상태별 결과·재개·우선 실행·중지·삭제 활성 조건 확인.
-  scope_verdict: 공용 6열·상태별 활성·대기 우선 실행 연결·확인 전달 요구를 검증. 실제 운영 작업의 실행·삭제는 UI 검증 요건이 아니며 시행하지 않음. 서비스 삭제 안전성은 격리 계약 검사 범위로 유지.
-- id: anny-legacy-confirmation
-  status: verified_shared_ui_contract
-  source: gui/ui/gradio/anny_attributes_app.py
-  description: Gradio ANNY 생성·재개를 공용 Gradio 인라인 확인으로 연결. GPU 사용·대기 조건과 입력 스냅샷 유지.
-    독립 HTML 호환 화면은 별도 범위.
-  evidence: 모의 JS 회귀(유휴·사용 중·취소·중복·조회 오류) 및 ANNY 합성 브라우저 취소 무접수·확인 1건·버튼 복원 검증. 후속 8806 합성 모의 화면에서 실패 작업 재개 확인 영역 열림·취소 후 버튼 복원·확인 후 모의 명령 완료와 영역 닫힘
-    확인.
-  scope_verdict: 활성 Gradio 생성·재개 확인의 조건·스냅샷·취소 무실행·확인 완료 요구는 현행 바인딩과 격리 브라우저 증거로 검증됨. 미사용 독립 HTML 및 GPU 결과 품질까지 완료로 확대하지 않음.
-- id: anny-generation-gateway
-  status: verified_contract_browser_pending
-  source: gui/ui/anny/anny-attributes.html
-  description: ANNY 프리뷰·렌더를 anny-preview·anny-render 명령으로 등록하고 GUI를 공용 HTTP 명령에 연결.
-    CLI --payload-file·help·기존 호환 경로 유지.
-  evidence: 게이트웨이/런타임/ANNY 회귀 20건 통과. GUI·CLI payload 및 호환 URL 동일 서비스 전달, 알 수 없는 필드·범위
-    초과·bool 입력의 생성 전 거절 확인. 실제 GPU 실행 없음.
 - id: map-texture-alias-collision
   status: verified_unit_live_browser
   recheck: 2026-10-15 실제 바람 구릉 합성 화면 타일·캐릭터 로딩 완료, 90도 회전 반영 및 중복 텍스처 등록 오류 없는 콘솔 확인.
   source: gui/ui/map/field-map-view.js
   evidence: 실제 바람 구릉 화면에서 stonewarm-stone-roof 중복 등록 오류 확인. 동일 이미지 별칭 재사용 및 다른 이미지
     충돌 거절 회귀 통과. 수정본은 위 recheck의 실제 바람 구릉 브라우저에서 확인했으며 다른 맵 전체 동작까지 증명하지 않음.
-- id: anny-telemetry-display
-  status: verified_contract_mock_browser
-  source: workflow/domains/anny/anny_attributes.py
-  description: ANNY 상태·이력에 공용 실행 시도별 ETA·VRAM 제공, Gradio 5초 상태 표시 연결. 대기 중 이전 시도 측정값
-    미표시.
-  evidence: 공용 메뉴와 합성한 8806 격리 화면에서 실패 작업 선택 후 현재 120 MiB·관측 피크 480 MiB·측정 범위·샘플링
-    한계 표시 확인. API 값 계약은 회귀 검사로 검증. 실 GPU 생성은 실행하지 않음.
-- id: media-status-unification
-  status: verified_contract_mock_browser
-  source: workflow/common/gradio_video_results.py; workflow/common/gradio_audio_results.py
-  description: 영상·음악 상태 표시를 공용 구현에 연결. 미측정 VRAM과 0 구분, 관측 피크 샘플링 한계, 실패 원인 표시. 영상
-    추론 전용 ETA 유지.
-  evidence: 음악·Phantom·VACE·공용 상태 회귀 47건 통과. 추가 음악 회귀 26건에서 두 서비스의 종료 후 피크 유지·대기 중 이전 시도 숨김·새 시도 분리·이전 기록 보존 확인. 두 음악 서비스의 running 상태는 임시 HTTP 게이트웨이에서 GUI 클라이언트와 CLI의 전체 응답·ETA·VRAM 값 일치 검증. 개별 수치 표시 브라우저 검증 대기.
-  browser_followup: "2026-10-15 MiniMax 실제 Blocks와 공용 메뉴의 격리 상태 응답 검증: 남은 12초·총 30초·예상 60%·표본 3개·갱신 시각·측정 범위 표시가 입력과 일치. GPU 현재 120 MiB·관측 피크 7123 MiB·샘플링 한계·미측정 구간 안내 확인. 콘솔 오류 없음. 생성 명령 차단, 임시 탭·서버 종료. ACE-Step·영상별 수치 표시와 실제 GPU 측정은 미검증. 기존 개별 수치 표시 대기는 이 후속 범위만 해소."
-
-  current_scope_verdict: ace_status_prompt_followup·phantom_status_browser_followup·vace_worker_estimate_browser_followup 및 기존 MiniMax browser_followup으로 네 활성 소비 화면의 수치·미측정·종료 표시 검증. 현행 music_app·phantom_app·vace_timeline_app의 공용 상태 함수 연결 확인. 실제 GPU 측정 정확도는 별도 계약이며 이 UI 항목 완료로 확대하지 않음.
-
 - id: writer-selection-apply
   status: verified_contract_mock_browser
   source: gui/ui/gradio/writer_agent_app.py
@@ -2244,57 +1581,18 @@ shared_findings:
   resolution_evidence: writer_gateway_real_apply_followup · writer_socket_transport_followup · writer_apply_history_refresh_followup · writer_mobile_real_apply_followup
   current_remaining: 기존 브라우저 대기 문구는 후속 적용·조회 증거로 해소. 실제 모델 문서 품질은 별도이며 이 항목의 완료 범위가 아님.
 
-- id: deleted-generation-status-refresh
-  status: verified_contract_partial_browser
-  source: workflow/common/generation_status_lookup.py
-  description: 바닥·심리스 타일도 삭제된 ID 추적을 해제하며 심리스 결과·로그·단계 버튼을 초기화. 타일 변경은 콜백 및 격리 브라우저 상태 전환 검증 완료. Phantom·VACE V2V·HY-Motion의 삭제된 작업 ID 반복 조회를 해제하고 이전 결과·로그를 비움. Qwen 계열에도 삭제 추적 해제를 적용하고 음악의 기존 처리를 공통화하며 이력이 존재하는 오류·게이트웨이 오류는 보존.
-  evidence: 회귀 33건 통과. Phantom 격리 화면에서 삭제 안내·ID 비움·상태 요청 1회 후 반복 중단 확인. VACE V2V 격리 화면에서도 삭제 안내·빈 ID·콘솔 오류 없음 확인; 두 탭을 연 서버의 합산 상태 요청은 2건으로 개별 횟수는 분리하지 않음. HY-Motion은 복원 도중 이력 삭제 경합의 빈 ID·안내 표시와 반복 조회 중단을 격리 합성 화면에서 확인. 실제 이력 삭제는 실행하지 않음. Qwen 2.1 및 2512 격리 UI에서 ETA·VRAM 자동 갱신과 삭제 후 빈 ID·안내·콘솔 오류 없음을 확인. 2512는 현행 메뉴 페이지가 아닌 공용 레거시 빌더 검증이며 메뉴 선택 검증에 포함하지 않음.
 - id: gradio-startup-error-visibility
   status: verified_contract_isolated_browser
   source: workflow/serve.py
   description: Gradio 시작 ValueError를 정적 에셋 404로 숨기지 않고 503 및 원인 안내로 응답하며 서버 로그에 요청 경로와 실패 원인을 남김.
   evidence: 실제 포즈 import 오류가 404로 가려진 사례에서 확인. 공용 프록시 메서드의 시작 실패·비대상 경로 분기 및 기존 헤더/연결 종료 회귀 3건 통과. 실제 프록시 메서드를 격리 HTTP 서버에 연결해 브라우저에서 503·한국어 누락 의존성 안내 확인. 요청 경로와 원인의 로그 기록 확인. 운영 서버에 실패를 주입하지 않음.
-- id: separation-live-status-refresh
-  status: verified_contract_isolated_browser
-  source: gui/ui/gradio/animation_separation_app.py
-  description: 생성 또는 명시적 조회로 확인된 ID만 5초마다 공용 상태·ETA·로그를 갱신하며 재생기는 재로드하지 않음. 삭제된 ID는 결과·로그와 함께 해제.
-  evidence: 빈 ID 및 입력 중 ID 무조회·진행/종료 상태·재생기 보존·삭제·재개 불가 작업 포함 3건 회귀 통과. 격리 합성 화면에서 조회 전/후/삭제 후 버튼 정책·ID 해제·ETA/VRAM 표시·콘솔 오류 없음을 확인.
 regression_runs:
-- path: .tmp/test/management-audit/2026-10-15_13-53-38/summary.json
-  passed: 330
-  failed: 0
-  errors: 0
-  scope: 45개 모듈 전체 실행. 활성 서비스 계약 확대·VACE 복원 경계·운영 메뉴 의존 제거·폐기된 분리 목록 API 정리 포함.
-  limitation: 실제 GPU 실행 및 모든 페이지의 브라우저 전수 검증 완료는 아님.
 - path: .tmp/test/management-page-contract-coverage/2026-10-15_13-50-54/summary.json
   passed: 48
   failed: 0
   errors: 1
   scope: 추가한 순환·의상·표정·분리·스프라이트 v2 및 GUI/게이트웨이 분리의 6개 계약 모듈.
   limitation: 분리 참조 목록의 삭제된 제작 기준 매니페스트 참조 오류가 남아 있으며 통과로 처리하지 않음.
-- path: .tmp/test/management-motion-contract-audit/2026-10-15_13-46-01/summary.json
-  passed: 24
-  failed: 0
-  errors: 0
-  scope: 공용 실행 목록에 누락됐던 HY-Motion·포즈 변환 모듈 추가 및 격리 계약 검사. HY-Motion 입력·프리셋·CLI·HTTP·삭제·초기화·취소·재개와 포즈 입력 수·역할·해상도·스텝·이력 경로 확인.
-  limitation: GPU 실행은 모의 처리. 운영 브라우저는 연결 불가 화면이며 모바일 후속 검사는 미실행. 운영 서버는 재시작하지 않고 임시 viewport를 복원함.
-- path: .tmp/test/management-audit/2026-10-15_13-45-18/summary.json
-  passed: 257
-  failed: 0
-  errors: 0
-  scope: 7b110d50의 작업자 단계 관측·공용 진행 표시를 포함한 등록 회귀 전체 재검증.
-  limitation: 실제 GPU 실행과 페이지별 모바일·재연결 검증은 별도이며 완료되지 않음. 후속 점검에서 HY-Motion·포즈 변환 핵심 계약 모듈 누락을 발견하여 실행 목록에 추가함.
-- path: .tmp/test/management-audit/2026-10-15_13-35-10/summary.json
-  passed: 255
-  failed: 0
-  errors: 0
-  scope: 공용 참조 복원 작업 경계·Phantom 사본 검증·VACE 디스크 요청 복원·State 이벤트 전달 및 타임라인 계약·편집기 추가를 포함한 전체 관리도구 회귀.
-  limitation: 실제 GPU 측정·모든 페이지의 모바일 및 재연결 완료를 뜻하지 않음.
-- path: .tmp/test/management-audit/2026-10-15_13-13-12/summary.json
-  passed: 238
-  failed: 0
-  errors: 0
-  note: 공용 복원 오류 안내·분리 입력 복원·참조 공용 모듈·실행 관측 통합·ANNY 중복 dialog 제거·26개 앱 스타일 검사 포함. 페이지별 브라우저 완료와 구분.
 - path: .tmp/test/management-audit/2026-10-15_12-56-35/summary.json
   passed: 235
   failed: 0
@@ -2341,26 +1639,11 @@ regression_runs:
   failed: 0
   errors: 0
   note: 앱 시작 실패 503 및 진단 로그, 프록시 헤더와 브라우저 연결 종료 계약.
-- path: .tmp/test/management-entrypoint-status/2026-10-15_11-42-46/summary.json
-  passed: 6
-  failed: 0
-  errors: 0
-  note: Qwen 공용 상태 import를 저장소 경로 초기화 뒤로 이동. PYTHONPATH 없는 외부 작업 디렉터리에서 포즈·2512 직접 진입점 --help 검증. 서버 재연결 후 실제 포즈 화면 및 프리셋 적용 복구 확인.
 - path: .tmp/test/management-tile-status/2026-10-15_11-38-32/summary.json
   passed: 24
   failed: 0
   errors: 0
   note: 바닥·심리스 타일 삭제 상태 해제 및 활성 작업 추적·재개 버튼 계약 검증. 격리 브라우저 검증에서 심리스 삭제 안내·ID 비움·이전 결과 제거·다음 단계/일시정지 비활성, 바닥 타일 검수 대기에서 작업 없음 전환·콘솔 오류 없음. 두 도구는 메뉴에서 제외된 레거시 빌더이며 활성 66페이지 검증 수에 포함하지 않음.
-- path: .tmp/test/management-status-commit/2026-10-15_11-34-09/summary.json
-  passed: 16
-  failed: 0
-  errors: 0
-  note: 삭제 상태 공용 조회·Qwen 변형·HY 복원·음악 상태 및 HTTP 계약 회귀.
-- path: .tmp/test/management-hy-deleted-status/2026-10-15_11-28-05/summary.json
-  passed: 26
-  failed: 0
-  errors: 0
-  note: HY-Motion 삭제된 이력 추적 해제·복원 경합·기존 상태 및 서비스 계약 회귀.
 - path: .tmp/test/management-deleted-status/2026-10-15_11-24-48/summary.json
   passed: 33
   failed: 0
@@ -2386,46 +1669,11 @@ regression_runs:
   failed: 3
   errors: 1
   note: 구형 테스트 3개 수정 후 재검증 필요; Gradio process_api 시간초과 원인 미확인
-- path: .tmp/test/management-audit-fixes/2026-10-15_09-34-14/summary.json
-  passed: 18
-  failed: 0
-  errors: 0
-  note: 확인 일회 소비·취소, 삭제 응답 계약, ANNY 동작 계약 및 Qwen 2512 검증
-- path: .tmp/test/management-cleanup-preview-external/2026-10-15_09-39-02/summary.json
-  passed: 74
-  failed: 0
-  errors: 0
-  note: 초기화 미리보기·변경 대상 거절·취소·삭제 계약·게이트웨이·HY-Motion·음악. Gradio 비동기 포함 샌드박스 밖 검증
 - path: .tmp/test/management-async-isolated/2026-10-15_09-38-32/summary.json
   passed: 1
   failed: 0
   errors: 0
   note: 동일 Gradio process_api 테스트는 샌드박스 밖에서 1.02초에 통과. 테스트를 생략하지 않음
-- path: .tmp/test/management-anny-audit/2026-10-15_09-44-29/summary.json
-  passed: 33
-  failed: 0
-  errors: 0
-  note: ANNY 상태별 이력 버튼, 숨긴 작업 미리보기·대기 중 거절 및 게이트웨이·앵커 화면 호환
-- path: .tmp/test/management-anny-confirmation/2026-10-15_09-47-53/summary.json
-  passed: 18
-  failed: 0
-  errors: 0
-  note: 자동 갱신이 삭제 확인을 무효화하지 않는 이벤트 계약과 앵커 화면 호환
-- path: .tmp/test/management-browser-confirmation/2026-10-15_09-51-09/summary.json
-  passed: 19
-  failed: 0
-  errors: 0
-  note: 브라우저 소유 입력의 조건부 Gradio 확인·취소·중복·입력 보존, ANNY·앵커 구성
-- path: .tmp/test/management-anny-gateway/2026-10-15_09-53-57/summary.json
-  passed: 20
-  failed: 0
-  errors: 0
-  note: ANNY 생성 명령·CLI 파일 입력·help·호환 경로·잘못된 속성 거절·GPU 미실행
-- path: .tmp/test/management-queue-telemetry/2026-10-15_09-56-00/summary.json
-  passed: 21
-  failed: 0
-  errors: 0
-  note: 시도별 GPU 관측·동일 입력 ETA 표본·측정 오류·이미지 상태 연결 및 기존 VACE/대기열 계약
 - path: .tmp/test/management-queue-integration/2026-10-15_09-57-08/summary.json
   passed: 5
   failed: 0
@@ -2441,11 +1689,6 @@ regression_runs:
   failed: 0
   errors: 0
   note: 결과 없는 작업 비활성·준비된 중간 결과 허용·지원 재개 상태·앵커 호환
-- path: .tmp/test/management-anny-telemetry/2026-10-15_10-03-57/summary.json
-  passed: 19
-  failed: 0
-  errors: 0
-  note: ANNY 상태·공용 Gradio 표시·게이트웨이 및 대기 중 이전 측정 제외
 - path: .tmp/test/management-telemetry-conditions/2026-10-15_10-04-51/summary.json
   passed: 5
   failed: 0
@@ -2456,11 +1699,6 @@ regression_runs:
   failed: 0
   errors: 0
   note: 동일 이미지 텍스처 재사용·다른 원본 충돌 거절
-- path: .tmp/test/management-media-status/2026-10-15_10-08-05/summary.json
-  passed: 47
-  failed: 0
-  errors: 0
-  note: 미측정 GPU·실패 원인·단계 스텝 표시 및 기존 음악/Phantom/VACE 계약
 - path: .tmp/test/management-writer-gateway/2026-10-15_10-13-02/summary.json
   passed: 26
   failed: 0
@@ -2476,11 +1714,6 @@ regression_runs:
   failed: 0
   errors: 0
   note: 작가 게이트웨이·선택 상태 및 확인 후 삭제 대상 변경 거절 회귀; 운영 파일 삭제 없음
-- path: .tmp/test/management-cleanup-service-snapshots/2026-10-15_10-20-37/summary.json
-  passed: 12
-  failed: 0
-  errors: 0
-  note: 이미지·HY-Motion·ANNY·음악 실제 서비스별 빈 미리보기 후 새 완료 작업 추가 시 초기화 거절 및 결과 파일 보존; 브라우저 검증과 구분
 - path: .tmp/test/management-landmark-confirmation/2026-10-15_10-22-17/summary.json
   passed: 17
   failed: 0
@@ -2523,20 +1756,6 @@ outfit_cli_reference_order_followup:
   result: 5건 통과. 임시 이미지와 모의 API만 사용하며 운영 생성 접수 없음.
   remaining: 실제 이력 재연결·GPU 진행 및 페이지별 전체 검증은 별도.
 
-legacy_reference_path_validation_followup:
-  status: verified_contract
-  finding: 사본 메타데이터가 없는 구형 이력에서 공용 검증이 즉시 반환하여 참조 경로와 심볼릭 링크 검사를 건너뜀.
-  change: 메타데이터 유무와 관계없이 references 목록·순차 파일명·심볼릭 링크를 먼저 검증. 구형 이력에 없는 해시 기록을 새로 요구하지 않음.
-  evidence: .tmp/test/legacy-reference-path-validation/2026-10-15_23-20-37/summary.json
-  result: 참조 공용·Qwen 2.1·복장 착용 28건 통과. 경로 이탈·잘못된 순서·링크 거절과 정상 구형 목록 호환 확인.
-  scope: 공용 검증을 사용하는 이미지 실행기·VNCCS·심리스·바닥 파이프라인·이미지 분리 소비 경로. 운영 생성 및 파일 변경 없음.
-  remaining: 각 소비 화면의 재개 오류 안내 브라우저 검증은 별도.
-
-reference_resume_regression_coverage:
-  modules_added: [test_three_reference_generation, test_qwen_21_generation]
-  evidence: .tmp/test/management-audit/2026-10-15_23-22-26/summary.json
-  result: 64개 모듈 531건 통과. 정기 목록에 누락되었던 공용 참조 사본 및 Qwen 재개 검증 23건 포함.
-
 outfit_history_reconnect_browser_followup:
   status: verified_mock_browser_with_live_empty_history
   live_evidence: 실제 8770 복장 착용 화면은 이력 0건. 재연결 후 빈 이력·참조 부족 생성 비활성 유지, 콘솔 오류 없음.
@@ -2547,16 +1766,6 @@ outfit_history_reconnect_browser_followup:
   safety: 생성·재개·삭제 등 모든 변경 명령 차단. 운영 GPU 작업 유지. 검증 탭과 임시 서버 종료.
   remaining: 운영 완료 이력이 없어 실제 서비스 영구 저장소를 통한 결과 재연결은 이번 범위로 증명하지 않음. 참조 원본 열기 HTTP 링크와 실제 GPU 진행은 별도.
 
-incomplete_reference_restore_followup:
-  status: verified_contract_mock_browser
-  finding: 참조 목록이 있으나 사본 메타데이터가 없으면 이미지를 비운 채 입력 복원 성공으로 표시함.
-  change: 사본 정보 누락과 참조 목록 대비 개수·순서 불일치 시 명시적으로 복원 거절. 참조 없는 정상 기록은 기존 설정 복원 유지.
-  browser_evidence: 실제 복장 착용 Blocks·공용 메뉴 격리 화면에서 사본 정보 누락 원인과 직접 첨부 안내 확인. 기존 기본 프롬프트 유지 및 생성 버튼 비활성. 생성·삭제 명령 차단, 검증 서버 종료.
-  fixture: /tmp/outfit-history-incomplete.py
-  limitation: 최초 격리 서버는 기존 임시 사본 파일 충돌로 종료되어 별도 임시 폴더로 재실행. 최초 샌드박스 테스트의 Gradio 비동기 1건 시간초과는 외부 재검증 결과와 구분.
-  regression_evidence: .tmp/test/reference-restore-incomplete-external/2026-10-15_23-31-18/summary.json
-  regression_result: Qwen 공용 UI·이력 복원 33건 통과. 실패·오류·건너뜀 0건.
-
 pose_mobile_preset_apply_followup:
   status: verified_live_browser
   evidence: 운영 합성 포즈 화면 390×844에서 프리셋 32번 선택만으로 편집 보조 문구는 Walking pose. 유지. 적용 버튼 후 등록 보조 문구 16단어·기본 29단어·최종 45단어로 변경, 512×512 이미지 두 개 로드 확인.
@@ -2565,14 +1774,6 @@ pose_mobile_preset_apply_followup:
   reconnect: 새로고침 후 기본 보조 2단어·최종 31단어 및 빈 참조·생성 비활성 복귀. 빈 이력 유지, 콘솔 오류 없음.
   safety: 새 검증 탭의 입력만 변경. 생성·삭제·파일 업로드 없음. viewport 복원 및 검증 탭 종료.
   remaining: 두 입력 준비 후 모바일 확인·취소와 모바일 결과 이력 조회는 별도.
-
-reference_restore_consumer_regression:
-  status: verified_contract
-  consumers: [qwen_2511_app, phantom_app, animation_separation_app]
-  evidence: .tmp/test/management-audit/2026-10-15_23-36-12/summary.json
-  coverage: Phantom 실제 임시 PNG 크기·빈 슬롯·저장 프롬프트 복원 및 변조 거절, 이미지 분리 실제 임시 PNG 픽셀·해상도·시드·두 프롬프트 복원 및 변조·구형 스키마 거절 포함.
-  result: 전체 532건 통과. 저장소의 검사표도 중복 키를 거절하는 UniqueConfigLoader로 로드 성공, 페이지 ID 66개 모두 고유함.
-  remaining: 공용 코드 계약 검증이며 각 소비 페이지의 모든 모바일·재연결 동작을 증명하지 않음.
 
 queue_top_level_stage_attempt_followup:
   status: verified_contract
@@ -2583,19 +1784,6 @@ queue_top_level_stage_attempt_followup:
   evidence: .tmp/test/queue-stale-stage-fixed/2026-10-15_23-39-31/summary.json
   result: 큐 관측·상태 표시·GPU 대기열 42건 통과. 현재 실행의 inference/render/export 및 취소 최종 상태 보존 확인. 운영 GPU 작업 무변경.
   remaining: 실제 재개 GPU 작업을 실행한 검증은 아니며 페이지별 재연결 표시는 별도.
-
-structured_image_worker_progress_followup:
-  status: implemented_partial_runtime_verified
-  finding: 일반 Qwen 2.1·VNCCS는 로드·추론 단계와 스텝을 로그에만 출력하여 실행기가 구조화된 진행 관측을 읽지 못함.
-  change: 공용 WorkerGenerationProgress로 worker-progress.json을 원자적 저장. 두 런타임의 최초 단계·기존 5초 heartbeat·스텝 콜백·후처리에 연결. 공용 큐는 현재 실행의 기록만 worker_progress로 병합하며 전체 작업 step_total은 변경하지 않음.
-  contract_evidence: .tmp/test/structured-image-worker-progress/2026-10-15_23-42-38/summary.json
-  runtime_evidence: .tmp/test/image-runtime-progress-mock/2026-10-15_23-43-39/summary.json
-  result: 공용 단계 기록·이전 시도 제외·잘못된 수치 거절 검증. Qwen 실제 실행 함수를 모의 torch/diffusers로 호출해 스텝 1·40 및 후처리 파일 기록과 결과 저장 확인, 관련 26건 통과. GPU 실행 없음.
-  vnccs_runtime_evidence: .tmp/test/vnccs-worker-progress-mock/2026-10-15_23-45-12/summary.json
-  vnccs_runtime_result: 실제 run_vnccs_pipeline을 모의 모델로 실행하여 denoise 1·40스텝 및 postprocess 기록을 공용 큐가 읽는지 확인. 임시 결과 PNG 저장 포함 관련 21건 통과.
-  full_regression_evidence: .tmp/test/management-audit/2026-10-15_23-48-45/summary.json
-  full_regression_result: 64개 모듈 535건 통과, 실패·오류·건너뜀 0건.
-  remaining: 구조화 진행의 실제 합성 화면 브라우저 표시와 실제 heartbeat 시간 간격 검증 필요. 모델과 스레드를 모의 처리한 검사이며 전체 단계 ETA 구현 완료로 간주하지 않음.
 
 history_worker_progress_browser_followup:
   status: fixed_and_verified_isolated_browser
@@ -2608,39 +1796,6 @@ history_worker_progress_browser_followup:
   persistence: 임시 WorkerGenerationProgress 파일을 공용 QueueGenerationTelemetry가 읽어 저장한 metrics.json을 모의 상태 응답으로 사용.
   safety: 생성·취소·삭제 명령 차단. 운영 작업 무변경. 검증 탭·서버 종료.
   limitation: 재시작 시 운영 메뉴 원본 부재로 임시 서버가 종료되어 독립 메뉴 자료로 재구성. 최종 화면은 기본 메뉴 14개 합성 범위이며 전체 66개 메뉴 검증으로 간주하지 않음. 실제 GPU heartbeat 시간 간격 및 나머지 소비 화면 검증은 별도.
-
-qwen_idle_heartbeat_followup:
-  status: verified_real_thread_mock_model
-  evidence: .tmp/test/worker-heartbeat-live-thread/2026-10-15_23-56-30/summary.json
-  method: Qwen 실제 실행 함수와 실제 heartbeat 스레드를 사용하고 torch·diffusers만 모의 처리. 추론 콜백을 발생시키지 않고 heartbeat 관측 이벤트를 기다림.
-  result: 관련 12건 통과. 추론 단계의 step=0을 유지한 두 기록 사이 갱신 시각 차이가 4초 초과·7초 미만임을 확인. 완료 후 postprocess 기록 유지.
-  scope: 스텝 정체 중 기존 5초 주기의 기록 연결을 확인한 검사. 실제 GPU 부하에서의 스케줄링 상한이나 VNCCS heartbeat 실측을 증명하지 않음.
-  safety: GPU 호출·운영 생성·이력 변경 없이 임시 경로에서 실행.
-
-shared_result_status_scope_followup:
-  source_consumers: [animation_separation_app, floor_tile_app, hy_motion_app, music_app, phantom_app, qwen_2511_app, qwen_2512_app, seamless_tile_app, vace_timeline_app]
-  source_evidence: 위 9개 UI 모듈의 build_generation_history_view 호출 확인. 공용 결과 상태 표시 변경을 소비하며 독립 구현은 포함하지 않음.
-  browser_verified: [outfit-transfer-generator]
-  remaining: 다른 소비 화면의 모의 실행·종료 기록 결과 조회 검증. 레거시 Qwen 2512와 타일 빌더의 소스 존재를 활성 메뉴로 해석하지 않음.
-  inventory_recheck: 운영 메뉴 원본 재생성 후 load_manager_page_records 결과 66개와 검사표 ID 66개가 일치. 추가·제거 없음. 원본 SHA-256 92859b253bd09419c0f8414dd10ec69e0408e1edc23751c63912235ef0550fc8.
-  review_decision: 공용 구현의 적용 범위와 페이지별 브라우저 증거 범위를 구분하며 전수 완료 상태로 올리지 않음.
-
-vnccs_idle_heartbeat_followup:
-  status: verified_real_thread_mock_model
-  evidence: .tmp/test/vnccs-heartbeat-live-thread/2026-10-16_00-00-04/summary.json
-  method: 기존 VNCCS 실행 함수 연결 검사를 실제 heartbeat 스레드로 강화. torch·diffusers와 모델 준비만 모의 처리하고 추론 진입 후 heartbeat 이벤트까지 대기.
-  result: 관련 6건 통과. inference 단계 step=0 유지 및 갱신 시각 간격 4초 초과·7초 미만 확인. 이어 denoise 1·40스텝을 공용 큐가 읽고 postprocess·전체 step_total=0 및 임시 결과 파일 유지 확인.
-  limitation: 실제 모델 부하의 스케줄링 상한·VRAM 측정 정확도·운영 GPU 실행 검증은 아님. 앞선 structured_image_worker_progress_followup의 VNCCS 스레드 모의 처리 제한은 이번 검사 범위에서 해소.
-  safety: 임시 작업 폴더만 사용. 운영 작업 접수·취소·기록 수정 없음.
-
-history_result_observation_refresh_followup:
-  status: implemented_contract_verified_browser_pending
-  finding: 공용 결과 조회는 최초 상태만 표시하고 자동 갱신하지 않음. Qwen의 별도 생성 ID가 비어 있는 과거 실행 이력 조회에서는 상단 상태 타이머도 해당 작업을 추적하지 않음.
-  change: 명시적으로 결과 조회한 ID의 상태만 5초 간격 갱신. 갤러리·저장 입력은 그대로 두고 완료 시 최신 결과 재조회 안내. 삭제된 ID는 결과 추적·갤러리 표시·저장 입력을 해제. 조회 실패는 원인 표시 후 추적 유지.
-  evidence: .tmp/test/history-observation-refresh/2026-10-16_00-02-24/summary.json
-  result: 공용 이력·Qwen UI 35건 통과. 빈 ID 무조회·진행 갱신·매체 재렌더링 없음·완료 안내·삭제 추적 해제 검증.
-  remaining: 실제 합성 브라우저에서 시간 경과에 따른 상태 갱신·완료·삭제 전환 및 갤러리 보존 확인 필요. 이번 변경의 UI 검증 완료를 주장하지 않음.
-  safety: 운영 생성·취소·삭제 요청 없음.
 
 history_result_observation_browser_followup:
   status: deleted_timer_issue_verified_followup
@@ -2689,14 +1844,6 @@ history_refresh_guide_alignment:
   change: 공용 결과 상태 5초 갱신·갤러리 재렌더링 제외·완료 결과 수동 재조회, 실제 삭제와 일시 조회 장애 구분, 로그 갱신 OFF 무조회 계약을 사용 가이드에 명시.
   scope: 공용 Gradio 이력 소비 화면에 대한 구현 설명. 독립 이력 페이지의 전환 완료를 의미하지 않음.
   evidence: history_result_observation_browser_followup·history_deleted_timer_browser_recheck·history_transient_lookup_browser_followup 및 해당 회귀 결과 참조.
-
-qwen_gallery_status_refresh_followup:
-  status: verified_isolated_browser
-  fixture: /tmp/qwen-gallery-refresh.py
-  evidence: 실제 Qwen 2.1 Blocks·공용 메뉴에서 모의 완료 이력 결과 조회. 상태 타이머 갱신 이후에도 생성 원본 PNG complete=true·naturalWidth/Height=64 유지. 저장 입력 상세를 펼친 상태와 읽기 전용 프롬프트·4단어·참조 2장 표시 유지.
-  input_preservation: 현재 편집 입력은 빈 상태이며 저장 문구 Fit the blue outfit.는 읽기 전용 입력에만 존재. 생성 시작 비활성 유지, 콘솔 오류 없음.
-  limitation: 기존 복장 착용 임시 데이터를 Qwen UI 응답에 사용한 표시 검증. Qwen 실제 저장 루트·참조 원본 HTTP 링크·입력 복원 검증으로 간주하지 않음. 이미지 DOM 동일성·네트워크 재요청 여부는 이번 검증에서 측정하지 않음.
-  safety: 생성·재개·삭제 명령 차단. 운영 작업 및 저장 데이터 무변경. 격리 서버·탭 종료.
 
 crystal_lizard_mobile_playback_followup:
   page_id: animation-10
@@ -2765,15 +1912,6 @@ sand_scorpion_mobile_playback_followup:
   evidence: 실제 8770 공용 메뉴와 모래집게전갈 콘텐츠 일치. 390×844 문서 폭 375/375. 프레임4 직접 이동 후 4/8 정지, 재생 후 재생 중, 정지 후 정지 안내 확인. reload 후 1/8 정지 및 동일 콘텐츠 로드 확인. 콘솔 오류 없음.
   limitation: 재생 중 서로 다른 프레임 번호의 진행은 이번 관측에서 확보하지 않음. 좌표 저장·시각 품질·메모리 검증은 별도. 전체 준수 완료로 확대하지 않음.
   safety: 프레임 탐색·재생·reload만 수행. 운영 데이터·GPU 무변경. 검증 탭 종료 및 viewport 복원.
-
-pose_reference_all_files_followup:
-  status: verified_readonly_files
-  source: assets/motion-sheet/hy-motion-walking-v2/manifest.yaml
-  manifest_sha256: 0330a30d0a79ae995c30130e059c690d662add59f469ca0dabb747819f7c3840
-  evidence: 엄격 매니페스트 검증 후 등록된 전체 283파일·12030170바이트를 읽어 SHA-256 대조. 누락·심볼릭 링크·해시 불일치·Git 미추적 0건. 소비 ANNY 이미지 외의 등록 파일까지 포함. 매니페스트와 포즈 보조 프롬프트 YAML도 Git 추적 및 ignore 비대상 확인.
-  result: .tmp/test/management-audit/pose-reference-all-files-2026-10-16.json
-  limitation: 파일 무결성과 추적 여부 검증. 이미지 품질·생성 포즈 적합성·스키마 오류별 브라우저 표시를 증명하지 않음.
-  safety: 원본 파일 무변경. 감사 결과만 임시 검사 경로에 기록.
 
 pose_reference_all_loader_followup:
   status: verified_real_data_contract
@@ -2928,84 +2066,6 @@ meadow_reconnect_verified_followup:
     - 메뉴·맵 제목 일치, 콘솔 오류 없음, viewport 해제·탭 종료
   limitation: 이전 선택자 시간초과만으로 제품 로딩 실패를 추정하지 않음; 시각 품질·메모리 검증은 별도
 
-image_runtime_coverage_followup:
-  date: '2026-10-16'
-  findings:
-    - 순환 VAE와 복장 착용은 QwenPlainGenerationManager 및 qwen_21_runtime 경로를 사용하여 공용 진행 기록을 공유함; 전용 분기 후처리 검증은 별도
-    - 표정 생성기는 three_reference_mode=True이며 run_qwen_2511_three_reference를 통해 generators/animation/qwen_pose/runtime.py를 호출함
-    - Qwen 2511 런타임의 5초 heartbeat와 denoise 콜백은 로그만 기록하며 worker-progress.json 연결이 없음
-    - Qwen 2512 작업자의 단계 heartbeat 역시 로그만 기록함; 별도 floor_separation 조기 반환 경로 존재
-  next_action: 활성 표정 생성의 Qwen 2511 런타임부터 공용 영구 진행 기록을 연결하고 GPU 없는 모의 파이프라인에서 단계·heartbeat·현재 시도 병합을 검증
-  limitation: 공용 큐의 VRAM 측정 존재와 작업자 단계 기록 누락을 구분; 전체 측정 부재로 표현하지 않음
-
-qwen_2511_worker_progress_followup:
-  date: '2026-10-16'
-  change: 활성 표정 생성에 사용되는 Qwen 2511 공용 런타임에 imports·load·adapters·inference·postprocess·complete 단계와 스텝·5초 heartbeat의 worker-progress.json 기록 연결
-  verification:
-    - GPU 없는 모의 파이프라인으로 실제 실행 함수 호출; 추론 스텝 1~4가 현재 큐 시도에 병합되고 complete 기록 저장 확인
-    - 참조 VAE 전역 설정 복원과 실행 잠금 해제 확인
-    - test_qwen_2511_progress·test_queue_generation_telemetry 16개 통과; /tmp/qwen2511-progress-tests.log
-    - 관리도구 회귀 실행기에 신규 모듈 등록
-  remaining:
-    - 실제 5초 heartbeat 동작·실패 경로 기록·소비 화면 표시 검증은 추가 필요
-    - generators.animation.tests.test_qwen_pose의 폐기된 AnyPose 허용 가정으로 13개 하위 검사 실패·어댑터 검증 1개 오류가 관측되어 별도 정리 필요; 전체 통과로 보고하지 않음
-    - Qwen 2512 별도 런타임은 이번 변경 대상에 포함되지 않음
-
-qwen_2511_heartbeat_retirement_followup:
-  date: '2026-10-16'
-  verification:
-    - 실제 Thread·5초 Event 대기를 사용하는 GPU 없는 추론 모의 실행에서 inference 0스텝 기록의 updated_at 갱신 확인
-    - nvidia-smi 호출을 OSError로 모의 처리해도 공용 진행 기록이 먼저 저장됨을 확인
-    - 신규 진행 테스트 1개 5.016초 통과; /tmp/qwen2511-heartbeat-test.log
-    - 기존 AnyPose 테스트를 폐기 진입점 거절 계약으로 갱신; 일반 strength 자료형 검증은 비활성 AnyPose 경로에서 유지; 8개 통과
-  supersedes: qwen_2511_worker_progress_followup의 heartbeat 미검증 및 기존 AnyPose 테스트 충돌 항목
-  remaining: 런타임 추론 실패·소비 화면 진행 표시·실제 GPU 실행은 별도 검증 필요
-
-qwen_2511_failure_progress_followup:
-  date: '2026-10-16'
-  evidence:
-    - 실제 런타임 함수의 모의 추론 2/4스텝에서 오류 주입; 마지막 inference 2/4 기록 보존
-    - 실패 시 result.png·result.json 미생성, 참조 VAE 전역 설정 복원 및 실행 잠금 해제 확인
-    - 성공·실패 두 경로 모두 실제 5초 heartbeat 검증; 2개 10.024초 통과
-    - 독립 작업자 --help 정상 실행으로 공용 모듈 import 경로 확인
-    - 폐기 정책 테스트를 전체 관리도구 회귀에 포함
-  remaining: 소비 화면별 단계 표시와 실제 GPU 실행 검증은 별도
-
-expression_worker_progress_browser_followup:
-  date: '2026-10-16'
-  scope: 공용 메뉴와 실제 표정 생성 Gradio Blocks를 합성한 격리 화면
-  evidence:
-    - 임시 작업의 QueueGenerationTelemetry와 WorkerGenerationProgress로 inference 2/4 기록 생성
-    - 브라우저에서 이력 선택 및 결과 조회 후 단계 진행 2/4가 전체 예상 진행률과 별개라고 표시됨을 확인
-    - ETA 근거 없음은 계산 중·실측 근거 수집 중·표본 0개로 표시; VRAM 미측정을 0으로 표시하지 않음
-    - 실행·취소 명령을 차단한 8798 임시 서버 사용; 운영 GPU 작업 접수 없음
-    - 검증 탭 및 임시 서버 종료
-  limitation: 모의 관측 기록을 사용하는 소비 화면 검증이며 실제 GPU 추론 및 단계별 ETA 정확도 검증은 아님
-  remaining: Qwen 2512의 일반 생성 및 floor_separation 조기 분기 진행 기록 연동은 미완료
-
-qwen_2512_inference_progress_followup:
-  date: '2026-10-16'
-  change: 일반 Qwen 2512 작업자의 대기·로드·추론·후처리 단계 및 5초 heartbeat를 WorkerGenerationProgress에 연결; 추론 함수에 관측 콜백 추가
-  evidence:
-    - GPU 없는 모의 파이프라인에서 추론 0~4스텝 및 postprocess 기록 확인
-    - 2스텝 추론 실패 시 inference 2/4 유지 및 결과 이미지 미생성 확인
-    - test_qwen_2512_progress 1개 통과; /tmp/qwen2512-progress-test.log
-    - 독립 작업자 --help 실행 및 git diff --check 통과
-  remaining:
-    - 작업자 전체 수명 heartbeat·잠금·준비 명령의 통합 검증 필요
-    - floor_separation의 부모 작업으로 하위 진행 관측을 전달하는 경로는 미완료
-    - 실제 GPU 실행 및 이번 변경 이후 전체 회귀는 아직 미검증
-
-qwen_2512_worker_lifecycle_followup:
-  date: '2026-10-16'
-  evidence:
-    - 실제 작업자 진입 함수를 임시 작업 루트와 모의 GPU 모듈로 실행
-    - waiting-gpu 단계 전달 및 잠금 핸들 종료 확인
-    - 실제 Thread·5초 대기로 inference 2/4의 updated_at 갱신 확인
-    - 추론 예외 시 status.json failed와 마지막 inference 2/4 관측 보존 확인
-    - test_qwen_2512_progress 2개 5.019초 통과; /tmp/qwen2512-worker-test.log
-  remaining: 준비 명령 및 floor_separation 부모 전달은 미검증; 전체 회귀는 실행 후 최종 결과 확인 필요
-
 floor_child_progress_forwarding_followup:
   date: '2026-10-16'
   change: 바닥 타일 하위 작업의 worker-progress.json을 5초 대기 및 종료 시 부모 기록으로 전달; 단계 디렉터리 이름으로 추론 범위 구분
@@ -3019,24 +2079,6 @@ floor_child_progress_forwarding_followup:
     - 실제 하위 프로세스와 브라우저 표시 검증은 별도
     - 이전 전체 회귀 실행 이후 추가 변경이므로 해당 실행의 통과 여부와 무관하게 이번 수정 전체 회귀는 미검증
 
-floor_pipeline_stage_scope_followup:
-  date: '2026-10-16'
-  change: 크롭·참조 준비·전체 완료를 파이프라인 단계 수로 기록하고 추론 스텝과 범위 구분; 크롭 구간 5초 heartbeat 및 종료 후 thread join 추가
-  evidence:
-    - 기계식 크롭 진입 시 부모 관측 1/3 및 파이프라인 범위 확인
-    - 최종 완료 시 3/3 및 파이프라인 범위 확인
-    - 실패·재개 포함 바닥 타일 및 공용 큐 관측 테스트 36개 통과; /tmp/floor-stage-progress-tests.log
-    - git diff --check 통과
-  previous_regression:
-    result_path: .tmp/test/management-audit/2026-10-16_01-35-52/summary.json
-    passed: 553
-    failed: 0
-    errors: 0
-    skipped: 0
-    elapsed_seconds: 66.1
-    scope: Qwen 2512 일반 작업자 보완까지; 이후 바닥 타일 진행 전달 및 크롭 단계 수정 제외
-  remaining: 실제 하위 프로세스 관측·크롭 5초 경과·브라우저 표시 및 후속 전체 회귀 검증 필요
-
 floor_real_child_observation_followup:
   date: '2026-10-16'
   change: 공용 상태 표시가 worker_progress.scope를 출력하도록 보완; 파이프라인 단계 수의 의미가 기록에서 UI로 전달됨
@@ -3046,72 +2088,6 @@ floor_real_child_observation_followup:
     - 하위 프로세스 정상 종료 후 complete 4/4 및 체크포인트 생성 확인
     - 바닥 타일·공용 표시 테스트 34개 통과; /tmp/floor-child-process-tests.log
   remaining: 크롭 자체의 5초 heartbeat 및 수정된 범위 설명의 브라우저 검증 필요; 실제 GPU 추론 검증으로 간주하지 않음
-
-floor_scope_browser_heartbeat_followup:
-  date: '2026-10-16'
-  evidence:
-    - 크롭 진입 뒤 실제 Thread·Event로 5초 heartbeat 대기; updated_at 변경 확인
-    - 실패·재개·실제 하위 프로세스 테스트 포함 test_floor_generation 22개 통과; /tmp/floor-crop-heartbeat-tests.log
-    - 격리 Gradio 이력 결과 조회에서 단계 진행 1/3 및 관측 범위 완료한 파이프라인 단계 수 문구 확인
-    - ETA는 근거 없음 계산 중으로 유지; 운영 GPU 실행 없이 임시 서버와 탭 종료
-  scope_correction:
-    - management_menu_app.load_manager_page_records는 floor-tile-generator를 메뉴에서 제외함
-    - 이번 화면은 기존 build_floor_interface를 격리 합성한 소비 화면 검증이며 활성 메뉴 페이지 검증 완료로 계산하지 않음
-    - 메뉴에서 제외된 ID로 구성하여 메뉴 제목은 기본 음악 도구로 표시됨; 공용 결과 표시 확인에만 증거 사용
-  remaining: 활성 페이지 전수 검사와 이번 변경 전체 회귀 필요
-
-active_inventory_phantom_mobile_followup:
-  date: '2026-10-16'
-  inventory:
-    active_menu_count: 66
-    audited_page_count: 66
-    missing_ids: []
-    obsolete_ids: []
-    source: load_manager_page_records(.tmp/manager-current/manager-source.json)와 감사 pages ID 집합 비교
-  phantom_browser:
-    - 실제 8770 공용 메뉴 합성 화면에서 빈 참조·프롬프트의 생성 버튼 disabled 확인
-    - aria-describedby가 참조 1장 이상 및 장면·동작 입력 안내 요소를 가리키고 실제 안내 문자열과 일치
-    - 390×844에서 완료 이력 2026-10-13_07-02-09-32848efd 입력 복원; 저장 프롬프트와 생성 ID 및 참조 이미지 복원 확인
-    - 복원 후 생성 버튼 활성 확인; 생성 명령은 실행하지 않음
-    - 문서 clientWidth와 scrollWidth 모두 375px; 브라우저 console error 없음
-    - viewport 원복 및 검증 탭 종료
-  limitation: 단일 저장 이력의 모바일 복원 확인이며 다중 참조 전체 조합·접수 오류 복구는 별도
-
-vace_mobile_history_restore_followup:
-  date: '2026-10-16'
-  generation_id: 2026-10-15_21-59-20-551c3615
-  evidence:
-    - 실제 8770 공용 메뉴 합성 문서에서 viewport 390×844로 완료 이력 입력값 복원
-    - 17개 프레임 행 번호가 저장 request.json frame_entries의 0기준 값을 1기준으로 표시한 결과와 일치
-    - 121프레임·7.56초·시드 2692808807·저장 프롬프트 복원 확인
-    - 영상 생성 설정 확인 버튼 활성화; 생성·재개·삭제 명령은 실행하지 않음
-    - clientWidth·scrollWidth 375px 일치 및 console error 없음
-    - viewport 원복 및 검증 탭 종료
-  remaining: 추가 파일 병합·여러 저장 형식 및 모바일 확인 취소 경로는 별도 검증
-
-vace_mask_interactive_browser_fix:
-  date: '2026-10-16'
-  finding: 실제 이력 복원 후 수정 가능 체크박스가 disabled여서 안내된 원본 프레임 보존 전환을 사용할 수 없었음
-  change: 동적 마스크 체크박스에 interactive=True 명시
-  evidence:
-    - 운영 문서에서 disabled 관측 후 수정 코드를 8798 격리 Gradio·공용 메뉴에서 검증
-    - 17개 복원 마스크 모두 disabled=False 확인
-    - 첫 마스크 해제 후 재렌더에도 False 유지, 나머지 16개 True 보존 및 다시 체크 가능 확인
-    - 생성·재개·삭제 명령을 차단하고 기존 입력은 읽기만 사용; 임시 서버 및 탭 종료
-    - 기존 편집기 계약 테스트 실행; /tmp/vace-mask-editor-tests.log
-  remaining: 운영 서버 재시작 없이 격리 화면에서 수정 검증; 기존 555건 전체 회귀 이후의 변경
-
-vace_mobile_mask_confirmation_followup:
-  date: '2026-10-16'
-  evidence:
-    - Gradio @render는 현재 UI 소스에서 VACE 프레임 편집기에만 존재함을 검색 확인
-    - 390×844 격리 합성 화면에서 17개 복원 프레임 중 첫 수정 가능 체크 해제
-    - 영상 생성 설정 확인 후 인라인 영역의 추가하지 않기 선택; 모의 접수 파일 미생성으로 0건 확인
-    - 다시 확인 후 대기열에 추가 선택; 모의 접수 정확히 1건 및 생성 ID 표시·시작 버튼 복귀 확인
-    - 모의 요청 frame_entries의 첫 editable False, 나머지 16개 True 및 frames 121 유지
-    - 실제 게이트웨이 생성 호출 없음; viewport 원복·임시 탭 및 서버 종료
-  artifact: /tmp/vace-mask-submissions.jsonl
-  limitation: 격리 GUI 명령 전달 검증이며 실제 GPU 작업 생성 및 처리 결과와 구분
 
 writer_mobile_readiness_followup:
   date: '2026-10-16'
@@ -3133,28 +2109,6 @@ anny_mobile_attribute_apply_followup:
     - clientWidth·scrollWidth 375px 일치 및 console error 없음; viewport 원복·임시 탭 종료
     - 소스 annyNumericControls apply는 브라우저 속성값 할당 및 변경 표시만 수행하고 생성 요청을 호출하지 않음
   limitation: DOM 기반 모바일 입력 검증. 실제 렌더·저장·결과 품질 검증은 포함하지 않음.
-
-qwen_worker_lock_setup_cleanup_followup:
-  date: '2026-10-16'
-  source: generators/image/run_qwen_2512.py
-  finding: 잠금 디렉터리 생성·파일 열기가 예외 처리 밖에 있어 실패 상태 미기록 및 시작된 heartbeat 잔존 가능
-  changes:
-    - 잠금 디렉터리 생성·파일 열기를 실패 기록 처리 범위로 이동
-    - 잠금 파일 준비 후 heartbeat 시작; 종료 시 stop 및 join 후 파일 닫기
-    - 임시 루트의 .local 파일로 디렉터리 충돌을 재현하여 failed 상태·원인·스레드 미시작 검증 추가
-  tests: workflow/tests/test_qwen_2512_progress.py
-  validation: git diff --check 및 qwen_prepare_lifecycle_followup의 작업자 4건 통과. 전체 자동 회귀 최종 결과는 후속 확인 필요.
-  limitation: 운영 서버 재시작·GPU 추론·사용자 작업 변경 없음.
-
-qwen_prepare_lifecycle_followup:
-  date: '2026-10-16'
-  tests: workflow/tests/test_qwen_2512_progress.py
-  coverage:
-    - 모델 및 어댑터 준비 성공 시 검증 함수 호출·completed·complete 진행 단계·잠금 해제
-    - 모델 다운로드 실패 시 어댑터 다운로드 및 에셋 검증 미실행·failed·실패 단계 보존·잠금 해제
-    - 준비 경로에서 이미지 추론 함수 미호출
-  isolation: 임시 작업 루트와 모의 CUDA·Hugging Face 함수 사용; 모델 다운로드·GPU 추론 없음
-  validation: 자동 회귀 실행기 4건 통과·실패/오류/건너뜀 0·5.07초. .tmp/test/qwen-worker-lifecycle-audit/2026-10-16_02-06-03/summary.json
 
 management_regression_environment_followup:
   date: '2026-10-16'
@@ -3183,21 +2137,6 @@ management_regression_recovery_result:
   result: .tmp/test/management-audit/2026-10-16_02-07-17/summary.json
   summary: 샌드박스 밖 재검증 557건 통과·오류 0. 이전 소켓 제한 및 비동기 시간 초과 6건 재현되지 않음.
   limitation: 실행 도중 추가한 실행기 인자 테스트는 별도 management-runner-cli-audit 3건으로 확인. 운영 GPU 작업 및 모든 페이지 동작 검증을 대체하지 않음.
-
-hy_motion_readiness_cancel_browser_followup:
-  date: '2026-10-16'
-  source: gui/ui/gradio/hy_motion_app.py
-  fixture: /tmp/hy-readiness-audit-20261016.py
-  evidence:
-    - 실제 HY-Motion Blocks와 공용 메뉴를 합성한 격리 8798 화면에서 390×844 검사
-    - 모델 상태·이력 조회만 모의 허용하고 생성·준비·상태 변경 명령은 예외로 차단
-    - 빈 프롬프트 시 1~29단어 안내 및 모션 생성 버튼 비활성
-    - 걷기 프리셋 선택 후 25단어·최종 85단어 표시 및 버튼 활성
-    - 확인 영역에서 추가하지 않기 선택 시 영역 닫힘 및 버튼 활성 복귀
-    - 재확인 중 프롬프트를 비운 뒤 취소하면 영역 닫힘 및 버튼 비활성 유지
-    - 문서 clientWidth·scrollWidth 375px 일치 및 console error 없음
-    - viewport 원복·검사 탭 종료·임시 서버 중지; 운영 서버 및 사용자 작업 변경 없음
-  limitation: 수정 소스의 격리 DOM 검증. 실제 GPU 접수·모델 생성 및 운영 서버 재시작 적용은 포함하지 않음.
 
 image_new_generation_reset_concurrency_followup:
   date: '2026-10-16'
@@ -3268,30 +2207,6 @@ cleanup_preview_finalization_followup:
   result: .tmp/test/cleanup-preview-finalization/2026-10-16_02-20-56/summary.json
   limitation: 공용 확인 컴포넌트 검증이며 개별 생성기의 전체 화면 검증으로 확대하지 않음.
 
-browser_history_finalization_guidance_followup:
-  date: '2026-10-16'
-  source: workflow/common/gradio_browser_history.py; workflow/common/gradio_history.py; workflow/common/generation_cleanup.py
-  correction: 삭제 차단 사유의 문자열 구성을 공용 함수로 통합하고 ANNY 브라우저 이력 확인에서도 경로와 최종 기록 저장 중 사유 표시
-  evidence:
-    - ANNY의 실제 Gradio 확인 콜백이 can_reset False에서 확인 영역을 열지 않고 차단 오류 반환
-    - completed 상태인 job의 최종 기록 저장 중 사유가 오류 메시지에 포함됨
-    - 공용 이력·ANNY·삭제 계약 60건 통과 및 diff 공백 검사 통과
-  result: .tmp/test/browser-history-finalization-guidance/2026-10-16_02-23-56/summary.json
-  limitation: 콜백 계약 검증. ANNY 소비 화면의 해당 오류 메시지 브라우저 표시는 후속 확인 필요. 삭제·생성 명령 미실행.
-
-anny_persistent_cleanup_guidance_followup:
-  date: '2026-10-16'
-  finding: 초기화 차단 시 gr.Error만 발생하여 이력 안내에 사유가 남지 않음; 격리 화면에서 안내 미유지 확인
-  correction: 확인 영역을 숨기고 확인 액션·대상을 지운 뒤 이력 안내 Textbox에 차단 사유를 반환. 성공 시 확인·취소 안내 제공.
-  evidence:
-    - 실제 ANNY Blocks와 공용 메뉴를 합성한 8798 격리 화면; tool=anny-attribute-renderer로 정확한 메뉴 확인
-    - 초기화 클릭 후 completed-job의 최종 기록 저장 중 사유 및 작업 종료 후 재확인 안내가 이력 안내에 남음
-    - 삭제 확인 영역 미표시; 삭제 명령 실행 없음
-    - 관련 Gradio 계약 42건 통과; 탭 및 임시 서버 종료
-  result: .tmp/test/browser-history-persistent-guidance/2026-10-16_02-27-35/summary.json
-  fixture: /tmp/anny-finalization-browser.py
-  limitation: 초기화 미리보기만 임시 저장소로 대체한 검증. 격리 화면의 속성 로더는 준비 상태이므로 속성 편집 검증으로 산입하지 않음. 최초 잘못된 tool=anny-attributes 메뉴 관측은 제외.
-
 service_finalization_cleanup_matrix_followup:
   date: '2026-10-16'
   source: workflow/tests/test_generation_cleanup.py
@@ -3323,29 +2238,6 @@ resume_command_validation_followup:
   evidence: 잘못된 기록 10종에서 ValueError, paused 상태 및 cancel/pause/stage-pause 내용 보존, worker.log 미생성·접수 미호출. 관련 37건 통과.
   result: .tmp/test/resume-command-validation/2026-10-16_02-36-20/summary.json
   limitation: 격리 파일·모의 실행 계약 검증. GPU 실행 및 브라우저 재개 검증과 구분.
-
-outfit_empty_history_live_followup:
-  date: '2026-10-16'
-  url: /management/frame/outfit-transfer-generator/?tool=outfit-transfer-generator&category=image-generation
-  evidence:
-    - 운영 8770 직접 문서에서 이미지 생성 분류·복장 착용 메뉴·제목 일치, 전체 66개 도구 확인
-    - 고정 프롬프트 39단어·참조 슬롯 2개·해상도 768·40스텝 표시. 빈 참조에서는 생성 비활성 및 두 필수 참조 첨부 안내 표시
-    - 현재 생성 이력 없음. 이전 12건 관측은 과거 시점 증거이며 현재 입력 복원 대상으로 사용하지 않음
-    - 초기화 펼침 후 확인 체크·삭제 버튼 비활성. 삭제 대상 확인은 0개 작업·복구 불가·보호 범위 표시
-    - 취소 후 재확인 안내 및 확인 체크 비활성 복귀. 삭제 확정·생성·재개 미실행. 콘솔 경고·오류 없음, 검증 탭 종료
-  limitation: 저장 이력의 입력 복원·결과 조회는 현재 빈 이력으로 검증하지 못함. 격리 기록을 사용한 후속 검증 필요. 운영 서버의 소스 재로딩 여부는 확인하지 않음.
-
-outfit_saved_input_restore_followup:
-  date: '2026-10-16'
-  source: workflow/tests/test_outfit_transfer.py
-  evidence:
-    - 실제 복장 Gradio Blocks에 연결된 복원 콜백을 임시 저장 이력으로 실행
-    - 과거 사용자 프롬프트·태그·512 해상도·30스텝·시드 12345 그대로 복원 확인
-    - SHA-256이 있는 빨강 바디·파랑 복장 PNG 사본의 픽셀로 슬롯 순서 확인
-    - 현재 기본 프롬프트로 덮어쓰지 않고 편집 가능 및 고정 프롬프트 OFF·사용자 문구 기억 복원
-    - 게이트웨이 호출 없음. 관련 6건 통과
-  result: .tmp/test/outfit-saved-input-restore/2026-10-16_02-38-57/summary.json
-  limitation: 실제 UI에 연결된 Python 콜백 계약 검증. 브라우저에서 이력 선택·입력 표시·결과 조회 연속 동작은 후속 검증 필요.
 
 outfit_saved_input_browser_followup:
   date: '2026-10-16'
@@ -3529,14 +2421,6 @@ anchor_selection_preprocess_browser_verified:
   limitation: 현재 운영 임시 메뉴 파일이 없어 명시적 검증 메뉴 1개 사용. 선택 응답은 모의 처리하며 운영 좌표 저장·전체 17개 렌더 검증을 대체하지 않음.
   setup_note: 첫 실행은 운영 임시 메뉴 원본 부재로 종료. 검증 메뉴를 명시한 후 서버 HTTP200 확인하여 재실행. 연결 오류 탭 300은 도구 자동 정리 대상이며 수동 닫기 확인 없음.
 
-browser_choice_preprocessing_followup:
-  date: '2026-10-16'
-  evidence: 정적 검수·스프라이트 v2·ANNY 속성 실제 Blocks 구성에서 JS가 채우는 초기 빈 Dropdown을 소비하는 Python 콜백을 대조. 정적 좌표 선택·작업 삭제 확인·공용 이력 파일 확인 모두 preprocess False 확인.
-  regression: 브라우저 동적 목록을 서버의 초기 빈 choices로 재검증하는 오류가 재발하지 않도록 구성 계약 검사 추가. 관련 17건 통과.
-  result: .tmp/test/browser-choice-preprocessing/2026-10-16_04-50-17/summary.json
-  distinction: ANNY 기준점 저장 기록과 작성기 이력은 Python 응답으로 choices를 갱신하므로 초기 빈 목록이라는 이유만으로 전처리를 제거하지 않음.
-  limitation: 세 공용 소비 구현의 이벤트 계약 검사. 모든 Dropdown의 의미 검증·모든 페이지 브라우저 완료를 뜻하지 않음.
-
 anchor_reset_preflight_followup:
   date: '2026-10-16'
   evidence: 임시 좌표 이력 2개 중 하나의 기록 ID를 경로와 불일치하게 만들어 공용 게이트웨이 초기화 요청. 명시적 거절 후 두 기록 바이트와 숨김 표시 무생성을 확인. 기존 누적 저장·복원·링크 보호 포함 3건 통과.
@@ -3608,51 +2492,6 @@ history_delete_readiness_followup:
   limitation: 다른 소비 페이지의 개별 브라우저 검증 및 이번 변경 이후 전체 회귀는 별도. fixture 최초 메뉴 설명 누락과 재시작 시 입력 사본 중복을 보완하여 새 임시 디렉터리에서 최종 검증.
   safety: 생성·삭제 명령 차단. 운영 이력 무변경. 격리 서버와 탭 종료.
 
-generator_history_delete_wiring_review:
-  date: '2026-10-16'
-  scope: 감사 목록에서 applicability가 generation인 12개 페이지와 실제 UI 호출을 대조.
-  common_history_pages:
-    - music-ace-step
-    - music-minimax
-    - hy-motion-generator
-    - phantom-generator
-    - qwen-21-circular-generator
-    - qwen-21-generator
-    - vace-v2v-generator
-    - outfit-transfer-generator
-    - animation-separation
-    - pose-transfer-generator
-    - expression-generator
-  common_history_evidence: 위 11개는 music·hy_motion·phantom·qwen_2511·vace_timeline·animation_separation 모듈의 build_generation_history_view 호출에서 allow_individual_delete=True. 추가 비메뉴 소비자 floor_tile·seamless_tile·qwen_2512도 True. 전체 9개 호출을 Python AST로 확인.
-  separate_history_page: anny-attribute-renderer
-  separate_history_evidence: anny_attributes_app은 build_browser_history_controls에 anny 서비스를 전달. 기본 허용 동작에 delete·reset 포함, 선택 상태별 버튼 갱신·대상 ID 고정 확인·5초 목록 자동 갱신 연결.
-  conclusion: 현재 감사 대상 생성기의 선택 삭제 연결 누락은 발견하지 못함. 이전 history_delete_readiness_followup의 3초 상태 갱신은 common_history_pages 경로이며 ANNY의 별도 브라우저 경로에 적용됐다고 간주하지 않음.
-  limitation: 소스 연결 범위 대조이며 각 생성기 실제 파일 삭제·복구·브라우저 완료 증거가 아님. 기존 격리 서비스 계약과 개별 브라우저 증거를 별도로 유지.
-
-browser_history_lookup_failure_followup:
-  date: '2026-10-16'
-  finding: ANNY 등이 사용하는 브라우저 이력의 자동 조회 실패는 피드백만 교체하여 이전 완료 상태에 의존하는 삭제·재개 등 버튼이 남음. 정상 자동 응답도 피드백을 건너뛰어 오류 안내가 복구되지 않음.
-  correction: 최신 자동 요청 실패 시 선택 ID와 기존 로그는 보존하고 상태 레코드를 비워 상태 의존 행동 비활성화. 자동 재확인 안내 표시. 정상 응답 복구에서 상태·피드백을 함께 복원하고 이후 일반 자동 갱신은 기존 피드백 보존 정책 유지. 오래된 응답 무시·자동 갱신 OFF 계약 유지.
-  result: .tmp/test/browser-history-recovery/2026-10-16_05-12-16/summary.json
-  tests: ANNY·정적 검수 관련 35건 통과. 실제 구성의 JavaScript 콜백 실행으로 실패·복구·정상 반복·자동 OFF 무호출 검사, Python 행동 콜백에서 상태 없음 비활성 확인.
-  limitation: 실제 합성 브라우저의 모의 장애·복구 표시 검증은 browser_history_lookup_recovery_browser에서 후속 확인. 실제 서비스 장애 주입·이력 삭제·GPU 작업 없음.
-
-browser_history_lookup_recovery_browser:
-  date: '2026-10-16'
-  fixture: /tmp/anny-history-recovery-browser.py
-  evidence: 실제 ANNY Blocks·공용 메뉴에서 모의 완료 이력 sample 선택 후 삭제 버튼 활성 확인. 조회 장애 버튼으로 브리지 읽기만 실패시켜 자동 갱신에서 선택 ID 유지·오류 안내·모든 상태 의존 버튼 비활성 확인. 복구 후 재선택 없이 정상 안내·삭제 버튼 활성 복귀.
-  errors: 브라우저 오류 없음. 격리 서버 로그는 시작·정상 종료만 기록.
-  limitation: 이력 브리지 응답만 모의 처리한 UI 검증. 실제 ANNY 모델·렌더·삭제 동작 검증과 구분하며 전체 페이지 검증 완료를 뜻하지 않음.
-  safety: list·inspect 외 브리지 명령 차단. 운영 작업 변경 없이 서버·탭 종료.
-
-landmark_live_reentry_followup:
-  date: '2026-10-16'
-  url: /management/frame/anny-landmarks/?tool=anny-landmarks&category=animation-tool
-  evidence: 운영 공용 메뉴 합성 화면을 별도 탭에서 열고 새로고침 후 ANNY 해부학 기준점 제목·메뉴 선택·neutral_v4 안내·기준점 미지정 상태·빈 후보 표·누적 이력 선택 및 미선택 불러오기 비활성을 재확인. 브라우저 오류 없음.
-  scope: 기본 상태에서 데스크톱 문서 재진입 확인. 이전 연결 거부 관측과 달리 이번 새로고침은 성공.
-  limitation: 미저장 편집·저장된 후보 복원·모바일 재연결 및 원본 메타데이터 상세 값 검증은 포함하지 않음. 운영 프로세스의 최신 소스 반영을 증명하지 않음.
-  safety: 운영 GPU 작업은 표시만 조회. 후보 반영·삭제·저장 없이 검증 탭 종료.
-
 landmark_record_boundary_followup:
   date: '2026-10-16'
   finding: 후보 이력 목록은 경로를 검증하지 않고 열거하며 불러오기는 저장 JSON의 ID·후보 상태를 요청과 대조하지 않음.
@@ -3669,14 +2508,6 @@ landmark_strict_json_followup:
   result: .tmp/test/landmark-strict-json/2026-10-16_05-20-07/summary.json
   tests: 관련 16건 통과. 실제 임시 저장 기록에 최상위 status·중첩 method 중복 및 NaN/Infinity/-Infinity를 주입하여 불러오기 거절, 정상 기록 복원 후 동일 반환 확인. 정상 원본 조회와 기존 GUI/CLI 계약도 통과.
   limitation: 잘못된 JSON의 호환 HTTP 응답 상태 코드 검증은 별도. UI 변경 및 실제 운영 데이터 수정 없음.
-
-landmark_http_validation_followup:
-  date: '2026-10-16'
-  evidence: 중복 source·NaN·Infinity 원문을 호환 /anny-landmarks/landmark-save와 통합 /management/command에 전달하는 모의 HTTP 요청 6조건에서 400 및 error 응답 확인. execute_landmark_command는 모두 호출되지 않음.
-  result: .tmp/test/landmark-http-validation/2026-10-16_05-21-00/summary.json
-  tests: 랜드마크·공용 게이트웨이 관련 27건 통과. 이전 strict JSON 기록의 HTTP 응답 검증 대기를 이번 범위에서 해소.
-  limitation: 인메모리 HTTP 핸들러 계약 검증으로 실제 네트워크·브라우저 오류 표시 검증과 구분.
-  safety: 운영 HTTP 요청 및 저장 명령 실행 없음.
 
 landmark_directory_boundary_followup:
   date: '2026-10-16'
@@ -3730,15 +2561,6 @@ writer_progress_selection_reconnect_followup:
   fixture: /tmp/writer-reconnect-browser.py
   limitation: 모의 저장 이력 응답을 사용하는 UI 재연결 검증. 실제 비공개 문서 저장소 영속성·원본 적용 완료를 검증한 것은 아님. latest_regression 이후 변경으로 관련 13건 회귀 결과를 별도 기록.
   safety: 환경 준비·학습·작성·적용 명령 차단. 운영 문서·생성 작업 변경 없음. 격리 서버·탭 종료.
-
-browser_history_open_selection_followup:
-  date: '2026-10-16'
-  scope: Writer 자동 갱신 문제의 공용 브라우저 이력 전파 여부 확인.
-  fixture: /tmp/anny-history-recovery-browser.py
-  evidence: ANNY 실제 Blocks·공용 메뉴·5초 자동 갱신을 모의 list/inspect 브리지에 연결. 수동 목록 조회 후 선택 메뉴를 펼치고 다음 관측에서 aria-expanded=true와 동일 옵션 유지 확인. 이후 격리 완료 이력 선택 성공·결과 조회 활성·콘솔 경고/오류 없음.
-  result: 해당 JS 전용 공용 이력 경로에서는 Writer의 목록 닫힘이 재현되지 않아 소스 변경하지 않음.
-  limitation: 단일 모의 완료 이력의 선택 상태 유지 검증. 목록 항목 추가·삭제 및 실제 저장소 읽기는 이전 증거와 구분하며 정적 전장 선택 컨트롤 검증을 대신하지 않음.
-  safety: list/inspect 외 명령 차단. 운영 생성·삭제 없음. 격리 서버와 탭 종료.
 
 reed_crossing_mobile_reconnect_followup:
   date: '2026-10-16'
@@ -3837,20 +2659,6 @@ generator_evidence_reconciliation:
     - 순환 VAE 결과 비교 및 참조가 있는 저장 이력의 설정 복원.
   validation: 기존 후속 기록과 현재 UI 복원 콜백 소비 경로 대조. 문서 정정이므로 회귀 재실행 없음. 모든 페이지 partial 상태 유지.
 
-circular_saved_input_contract_followup:
-  date: '2026-10-16'
-  previous_turn: 후속 검증과 충돌하는 복장·포즈 페이지 요약을 정정하여 진전함.
-  source: workflow/tests/test_qwen_2511_gradio.py
-  evidence:
-    - 실제 순환 VAE Gradio Blocks에 연결된 이력 복원 콜백을 임시 저장 입력으로 실행.
-    - 최종 문구와 구별되는 빈 user_prompt·시드 0·768×512·30스텝·반경 24를 그대로 복원.
-    - 부드러운 음영·탑뷰·기본 VAE 비교 옵션을 각각 True 및 False로 저장한 두 경우 모두 그대로 복원.
-    - SHA-256으로 검증한 빨강·파랑 참조 두 장의 픽셀·슬롯 순서 및 나머지 빈 슬롯 확인.
-    - 콜백 반환 개수와 실제 연결 출력 개수 일치, 게이트웨이 호출 없음.
-  result: .tmp/test/management-audit/2026-10-16_06-00-00
-  tests: 관련 Qwen Gradio 모듈 11개 통과. 전체 회귀 재실행 없음.
-  limitation: 저장 값 보존과 UI 콜백 계약 증거. 브라우저 클릭·복원 표시·결과 비교·재연결 검증은 남음.
-
 circular_saved_input_browser_followup:
   date: '2026-10-16'
   previous_turn: 실제 순환 VAE 복원 콜백의 저장 옵션·참조 순서 검사 11개 통과로 진전함.
@@ -3890,15 +2698,6 @@ circular_mobile_results_restore_followup:
   limitation: 모바일 입력 복원·결과 비교 배치 증거. 실제 생성·접수 확인·모바일 재연결은 별도 검증 범위.
   safety: 생성 명령 차단, 운영 작업 무변경. 탭·임시 서버 종료 및 viewport 복원.
 
-circular_result_accessible_labels_followup:
-  date: '2026-10-16'
-  previous_turn: 모바일 입력 복원·비교 이미지 배치·문서 폭 검증으로 진전함.
-  finding: 순환·일반 VAE 원본·반복 이미지 네 개가 같은 Qwen 생성 결과 대체 텍스트를 사용함.
-  change: result_preview_html이 비교 제목을 받아 각 이미지의 alt에 이스케이프하여 표시하도록 수정.
-  validation: HTML 파서로 네 라벨 확인. 실제 격리 Blocks에서 결과 조회 후 이미지 접근성 이름이 순환 원본·순환 반복·일반 원본·일반 반복으로 구별되고 모두 로드됨을 확인.
-  test_scope: 표시 문구 변경의 생성 HTML·브라우저 검증 및 diff 검사만 수행. 전체 회귀 생략.
-  safety: 생성 명령 차단, 운영 기록 무변경. 임시 탭·서버 종료.
-
 history_input_selected_identity_followup:
   date: '2026-10-16'
   previous_turn: 비교 이미지 접근성 이름 수정 및 실제 브라우저 확인으로 진전함.
@@ -3930,15 +2729,6 @@ history_stage_selected_identity_followup:
   result: .tmp/test/management-audit/2026-10-16_06-09-21
   limitation: 단계별 원문 비노출은 Python 계약 검사. 실제 단계별 UI의 오류 안내 검증과 구분. ID 미기록 과거 데이터 계약 유지.
   safety: 임시 단계 요청 파일만 사용, 운영 기록·GPU 작업 무변경.
-
-stage_history_active_scope_correction:
-  date: '2026-10-16'
-  previous_turn: 단계별 입력과 참조 조회의 생성 ID 검증을 공용화하고 관련12개 검사 통과로 진전함.
-  source: gui/ui/gradio/management_menu_app.py의 load_manager_page_records 제외 목록
-  finding: seamless-tile-generator는 현행 활성 메뉴에서 제외됨. 단계별 요청 조회는 과거 seamless 이력을 읽는 공용 호환 경로이며 활성66개 페이지와 별도임.
-  action: 단계별 안내 브라우저 검증용 격리 서버를 준비했으나 현재 메뉴 범위 확인 후 브라우저를 열지 않고 종료. 제외 페이지를 활성 검수 기준으로 재도입하지 않음.
-  evidence_scope: history_stage_selected_identity_followup은 과거 기록 조회의 파일 접근 계약 검사로 유지. 브라우저 안내는 미검증이며 활성 페이지 전체 검증의 증거로 사용하지 않음.
-  safety: 임시 서버만 기동·정상 종료. GPU·운영 데이터·메뉴 등록 변경 없음.
 
 pose_mobile_confirmation_cancel_followup:
   date: '2026-10-16'
@@ -4470,16 +3260,6 @@ writer_mobile_confirmation_followup:
   limitation: 모바일 동의·해제·재연결 검증. 모바일 실제 적용 성공은 별도이며 데스크톱 실제 적용 증거와 구분. 이번 확인은 DOM 상태·폭 측정으로 시각 품질 전체 검증 아님.
   safety: 운영 문서·GPU 작업 미변경. 자체 서버·탭 종료, viewport 복원.
 
-gateway_strict_numeric_request_followup:
-  date: '2026-10-16'
-  previous_turn: Writer 모바일 동의·해제·재연결 및 무적용 확인으로 progress.
-  finding: 공용 HTTP 게이트웨이는 중복 키만 검사하고 Python JSON 기본 파서의 NaN·Infinity를 허용했음. CLI 파일 입력은 중복 키도 허용함.
-  correction: parse_management_request_json으로 HTTP·CLI 요청 파일 파싱 통합. 중첩 중복 키, NaN·양음 Infinity, 1e999처럼 float 범위를 벗어나는 숫자 거절. 정상 유한 숫자 유지.
-  verification: 통합·레거시 HTTP 경로에서 비유한 숫자400·원인 안내·서비스 호출0건. CLI ANNY payload 파일의 비유한 숫자·중복 키는 명령 디스패치 이전 ValueError. 정상 GUI/CLI 계약 포함 관련12건 통과.
-  result: .tmp/test/management-audit/2026-10-16_08-37-43
-  limitation: 요청 입력 경계 검사. 응답·전체 저장 기록 파싱의 엄격 검증을 완료한 것은 아님. UI 구성 변경이 없어 새 브라우저 배치 검증은 실행하지 않음.
-  safety: 인메모리 핸들러·임시 파일·명령 대역만 사용. 운영 HTTP 서버·기록·GPU 작업 변경 없음.
-
 anchor_draft_restore_failure_contract:
   date: '2026-10-16'
   previous_turn: 공용 게이트웨이·CLI JSON 검증 통합과12건 통과로 progress.
@@ -4580,15 +3360,6 @@ anchor_draft_recovery_browser_followup:
   evidence_boundary: 원문 보관의 정확한 값은 이전 JS 계약 검사에서 확인. 브라우저는 보관 안내와 정상 화면 복귀를 확인했으며 장기 디스크 백업은 제공하지 않음.
   safety: 합성 초안만 사용. 운영 서버·GPU 작업·서버 기록 변경 없음. 격리 서버와 검증 탭 종료.
 
-cli_help_and_gate_reconciliation_followup:
-  date: '2026-10-16'
-  previous_turn: 손상 초안 복구 브라우저 검증 및 URL null 오류 수정으로 progress.
-  finding: 통합 CLI 최상위 help가 모든 명령을 거절하는 폐기 MoMask의 generate를 사용 예로 안내.
-  correction: 현행 hy-motion generate 도움말 예시로 교체. 기존 폐기 명령 거절 계약은 유지.
-  verification: tools/manager.py help 출력 확인 후 help hy-motion generate 실행 종료0과 실제 인자 안내 확인. 문구만 변경하여 전체 회귀 생략.
-  reconciliation: Writer 모바일 동의·해제 검증과 앵커 실제 동작 전환·손상 초안 복구 증거를 next_evidence_by_group에 연결하여 이미 끝난 검증을 재요구하지 않도록 정정.
-  safety: 도움말 읽기만 수행. 생성·서버 재시작·저장 데이터 변경 없음.
-
 gateway_client_finite_json_followup:
   date: '2026-10-16'
   previous_turn: 폐기 CLI 예시 수정 및 완료 증거와 잔여 목록 대조로 progress.
@@ -4626,28 +3397,6 @@ expression_mobile_result_restore_followup:
   verification: 완료 이력 선택 후 결과 갤러리 표시. 문서 clientWidth/scrollWidth 모두375px. 입력값 불러오기 후 분개·최종43단어·참조1장·30스텝·시드12345 복원. 새로고침 뒤 같은 완료 이력을 선택하여 생성 원본 갤러리 재조회 성공. 콘솔 오류0.
   limitation: 합성 한 장 참조 및 모의 완료 이력의 모바일 소비 흐름. 2~3장 참조 조합·파일 업로드·GPU 품질 및 서버 재시작 영속성 검증과 구분.
   safety: 생성·삭제 명령 차단. 운영 기록 변경 없음. 임시 서버·탭 종료 및 viewport 복원.
-
-expression_invalid_preset_restore_followup:
-  date: '2026-10-16'
-  previous_turn: 모바일 완료 결과·입력 복원·재진입 검증으로 progress.
-  finding: 저장 expression.id를 검증 없이 드롭다운에 전달. 누락 시 KeyError, 폐기 ID는 잘못된 선택값이 될 수 있었음.
-  correction: 저장 표정 정보의 객체 형식·문자열 ID·현재 선택 목록 포함 여부를 검사하고 공용 복원 오류 안내로 전달. 오류 시 출력값을 적용하지 않음.
-  tests: test_qwen_2511_gradio 12건 통과. 누락·null·배열·빈 객체·폐기 ID·숫자 및 배열 ID 거절과 입력 기록 불변 확인.
-  result: .tmp/test/management-audit/2026-10-16_09-11-50
-  browser: /tmp/expression-invalid-preset-browser.py의 합성 완료 이력에서 입력값 불러오기 실행. 현재 엄격함·4스텝·시드10107·빈 참조 유지, 저장 표정 ID가 현재 프리셋에 없다는 오류 안내, 콘솔 오류0 확인.
-  safety: 운영 데이터·GPU 작업 무변경. 격리 서버·탭 종료.
-
-reference_restore_record_schema_followup:
-  date: '2026-10-16'
-  previous_turn: 표정 ID 복원 검증 수정·12건 및 격리 브라우저 안내 확인으로 progress.
-  finding: 공용 참조 복원에서 null 요청·비목록 참조·잘못된 사본·누락 해시·비문자 ID가 AttributeError/KeyError/TypeError로 빠질 수 있었음.
-  correction: 이력과 요청 객체, 파일명 목록, 사본 목록과 경로·SHA256 형식, 생성 ID 자료형을 명시적으로 검사. 손상된 메타데이터는 파일 읽기 전에 gr.Error로 거절하여 공용 입력 복원 안내 경로를 사용.
-  verification: Qwen Gradio13건 통과. 손상 구조12종 거절과 파일 읽기0 확인. 기존 정상·순환 옵션·참조 순서·다른 작업 심볼릭 링크 보호 유지. 직접 소비하는 Phantom 및 신체·복장 분리 도구 관련21건 추가 통과.
-  results:
-    - .tmp/test/management-audit/2026-10-16_09-13-57
-    - .tmp/test/management-audit/2026-10-16_09-14-22
-  limitation: 공용 Python 복원 계약과 소비 콜백 검사. 이번 손상 메타데이터 종류별 브라우저 재검증은 하지 않았으며 이전 표정 ID 실패 브라우저 증거와 구분.
-  safety: 임시 파일과 모의 명령만 사용. 운영 파일·생성 작업 변경 없음.
 
 page_summary_evidence_reconciliation_followup:
   date: '2026-10-16'
@@ -4700,24 +3449,6 @@ design_current_controls_reset_followup:
   observation: 새로고침 직후 입력 evaluate는3초 시간 초과. 동일 탭 후속 DOM snapshot에서 초기화 완료 확인. 재접수·서버 재시작 없음. 응답 지연의 원인은 이 관측만으로 특정하지 않음.
   limitation: 현재 게시본 기본 입력·선택·버튼·수동 초기화 검증. 모든 버튼 변형의 시각 품질과 성능 측정은 포함하지 않음.
   safety: 샘플 UI 조작만 수행. 운영 데이터·GPU 작업 변경 없음. 임시 탭 종료.
-
-reference_restore_setting_types_followup:
-  date: '2026-10-16'
-  previous_turn: 후속 검증이 완료된 미준수 상태3건을 해결 근거와 연결하여 progress.
-  finding: 공용 참조 복원은 파일 메타데이터를 검증하지만 prompt·tag·width·height·steps·seed의 잘못된 자료형을 Gradio 출력값으로 반환할 수 있었음.
-  correction: 명시된 prompt·tag는 문자열, 크기·스텝·시드는 bool을 제외한 정수인지 파일 읽기 전에 검사. 누락 필드의 기존 기본값과 생성기별 허용 범위 정책은 유지.
-  verification: 관련 Qwen Gradio14건 통과. null·목록·객체·숫자형 텍스트·bool·소수·NaN 거절, 파일 읽기0 및 입력 기록 불변 검증 포함.
-  result: .tmp/test/management-audit/2026-10-16_09-26-42
-  limitation: 공용 Python 복원 계약 검증. 각 잘못된 설정값의 개별 브라우저 안내 검증은 미실행. 운영 이력 수정·GPU 접수 없음.
-
-reference_restore_consumer_compatibility_followup:
-  date: '2026-10-16'
-  previous_turn: 공용 저장 설정 자료형 검증을 추가하고 관련14건 통과하여 progress.
-  scope: 공용 restore_reference_inputs를 사용하는 Phantom과 신체·복장 분리 도구.
-  verification: test_phantom_generation 및 test_animation_separation 합계24건 통과. 이번 공용 설정 자료형 보강 이후 직접 소비 경로의 기존 계약 회귀검사.
-  result: .tmp/test/management-audit/2026-10-16_09-27-26
-  limitation: 해당 모듈이 검사하는 Python 계약 범위. 개별 소비 화면의 손상 입력 브라우저 표시·실제 GPU 생성은 검증하지 않음.
-  safety: 기존 격리 검사만 실행. 운영 서버·이력·GPU 작업 변경 없음.
 
 reference_restore_invalid_setting_browser_followup:
   date: '2026-10-16'
@@ -4928,36 +3659,6 @@ sprite_download_request_browser_followup:
   boundary: 동일 내보내기 중복 실행이나 운영 서버 재시작 없음. 도구 관측 timeout만으로 제품 다운로드 실패라고 단정하지 않음.
   safety: 합성 이미지와 임시 저장소만 사용. 격리 탭·서버 종료.
 
-landmark_actual_mesh_pick_browser_followup:
-  checked_at: '2026-10-16'
-  page: anny-landmarks
-  isolation: /tmp/landmark-real-mesh-browser.py · 8798 · 임시 후보 저장소 · 운영 저장/생성 명령 차단
-  actual_path: 공용 메뉴 + 실제 Gradio 기준점 UI + create_landmark_loader의 WebGL 메시와 표면 피킹 + 실제 landmark-preview 서비스
-  observed:
-    - 실제 neutral_v4 메시가 표시되고 표면 클릭 후 선택 좌표 읽기 버튼 활성화
-    - '읽은 XYZ: [-0.04062286182296675, -0.11485848319514397, 1.1010283474715077], 지정 방식 surface_pick'
-    - 후보 반영 후 표의 좌표·방식·근거 일치 및 후보 마커 표시 확인
-    - 후보 반영 후에도 동일 좌표에 미반영 마커가 겹치는 오류 발견 및 수정
-    - 수정 후 후보 마커만 표시되고 선택 좌표 읽기는 새 선택까지 비활성화 · 브라우저 오류 0건
-  change: 반영된 후보와 정확히 일치하는 임시 선택만 해제하며 다른 좌표 선택은 보존
-  verification: node workflow/tests/anny_landmarks.test.mjs 통과 · 투영/가시 면/후면 선택과 반영 좌표 해제·미반영 좌표 보존 검사
-  limits: 데스크톱 정면 표면 선택 경로 검증. 모바일 선택·실제 회전 후 피킹은 미검증. 해부학 기준점 정확도 승인 아님.
-
-landmark_rotation_narrow_pick_followup:
-  checked_at: '2026-10-16'
-  page: anny-landmarks
-  isolation: /tmp/landmark-real-mesh-browser.py · 실제 메시·임시 저장소 · 운영 작업 무변경
-  observed:
-    - 데스크톱 후면 선택 후 실제 뒤쪽 메시 표시 확인
-    - '후면 몸통 클릭 후 XYZ [0.03750402497205456, 0.06722834235578361, 1.1028502041416408] 읽기 성공'
-    - 390×844 재진입 시 본문 표시 및 메뉴 접힘 확인 · 문서 clientWidth/scrollWidth 모두 375
-    - 좁은 화면에서 후면 선택 버튼과 메시 표시 확인
-    - '좁은 화면 다리 클릭 후 XYZ [0.1324077869007173, 0.046144151128188746, 0.4858705669654454] 읽기 성공'
-    - 브라우저 오류 0건 · 검증 탭 종료·viewport 복원
-  remaining:
-    - 데스크톱에서 좁은 화면으로 전환 직후 메뉴 토글 상태가 불명확했음. 재진입은 정상이나 실시간 크기 변경 메뉴 동작 추가 확인 필요.
-    - 좁은 화면 검증은 포인터 클릭이며 실제 터치 제스처 검증으로 해석하지 않음.
-
 shared_sidebar_resize_state_followup:
   checked_at: '2026-10-16'
   resolves: landmark_rotation_narrow_pick_followup.remaining의 실시간 크기 변경 메뉴 동작 불확실성
@@ -4970,76 +3671,6 @@ shared_sidebar_resize_state_followup:
     - 브라우저 오류 0건 · 검증 탭 종료 및 viewport 복원
   conclusion: 이번 재현에서 화면 폭 전환·메뉴 열기·Escape 닫기 모두 정상. 이전 즉시 스크린샷과 토글 관측만으로 결함을 확정하지 않으며 코드 변경 없음.
 
-landmark_drag_click_boundary_followup:
-  checked_at: '2026-10-16'
-  page: anny-landmarks
-  defect: 시작·종료 위치만 비교하여 왕복 회전 드래그를 클릭으로 오인하고 표면 좌표를 선택함
-  reproduction: 실제 AnnyLandmarkPreview 생성자의 이벤트 리스너에 down(10)→move(30)→move(10)→up(10) 전달 시 수정 전 선택 호출 1회로 실패
-  change: 이동 도중 임계 거리 초과를 보존. pointerup에서 상태 소비 및 pointercancel/lostpointercapture에서 원점 해제.
-  verification: node workflow/tests/anny_landmarks.test.mjs 통과 · 왕복 드래그/취소/중복 up/캡처 해제 무선택 및 작은 흔들림 클릭 선택
-  remaining: WebGL 대역을 사용하는 이벤트 회귀 검사이며 수정 후 실제 브라우저 드래그·클릭 재검증 필요
-
-landmark_drag_browser_followup:
-  checked_at: '2026-10-16'
-  page: anny-landmarks
-  isolation: /tmp/landmark-real-mesh-browser.py · 실제 WebGL 메시·공용 메뉴·임시 저장소
-  observed:
-    - 실제 포인터 드래그 (1005,390)→(1085,390) 후 메시 회전 확인 · 선택 좌표 읽기는 비활성 유지
-    - '회전된 몸통 클릭 뒤 읽기 활성화 및 XYZ [-0.0998176505199987, -0.10255398633186526, 1.072010697811756] 전달'
-    - 브라우저 오류 0건 · 검증 탭·서버 종료
-  scope: 수정 후 실제 브라우저 드래그 무선택과 후속 클릭 정상 선택 검증. 한 번 누른 상태의 왕복 경로·pointercancel은 이벤트 회귀 테스트로 검증했으며 브라우저 실조작 증거와 구분.
-
-landmark_narrow_saved_marker_followup:
-  checked_at: '2026-10-16'
-  page: anny-landmarks
-  isolation: /tmp/landmark-real-mesh-browser.py · 임시 실제 저장 서비스·실제 WebGL 메시·공용 메뉴
-  record: 2026-10-16_11-04-20/c8eb24ce7612458fb59625df7a7ce05b
-  observed:
-    - 390×844에서 이력 새로고침·기록 선택·교체 확인 후 불러오기 성공
-    - '표 및 현재 후보 좌표 읽기 모두 [-0.05210994102778191, -0.16324458436778413, 1.454533480972458]와 surface_pick 표시'
-    - 실제 메시의 해당 위치에 left_shoulder_center 마커 표시 및 후면 전환 후 마커 유지 확인
-    - 불러오기 후 확인 해제로 재불러오기 비활성 · 브라우저 오류 0건
-  boundary: 원본 첫 정점을 사용하는 합성 후보이므로 머리 위치에 어깨 후보명이 표시됨. 데이터 전달 검증이며 해부학 위치 채택이 아님.
-  safety: 운영 저장·생성 없음. 임시 탭·서버 종료·viewport 복원.
-
-landmark_actual_ui_save_followup:
-  checked_at: '2026-10-16'
-  page: anny-landmarks
-  fixture: /tmp/landmark-ui-save-browser.py · 임시 실제 서비스 저장 허용 · 실제 UI·메시·공용 메뉴
-  record: 2026-10-16_11-06-44/bdf9803e41aa402ca3a2efe0581a518c
-  evidence:
-    - 수동 XYZ [0,0,1.1]와 근거를 후보에 반영한 뒤 새 후보 기록 저장 클릭
-    - 후보 저장 완료·리타기팅 미적용·새 ID 응답 확인
-    - 페이지 재로딩 후 이력 새로고침으로 새 기록과 기존 fixture 기록 2건 유지 확인
-    - 새 ID 선택·교체 확인·불러오기 후 표에서 동일 XYZ·manual_xyz·지정 근거 복원
-    - 브라우저 오류 0건
-  boundary: HTTP 전송은 fixture의 서비스 직접 연결로 대체. 실제 서비스 저장과 UI 콜백은 사용했으나 소켓 게이트웨이 저장 검증으로 확대하지 않음. 해부학 품질 승인 아님.
-  safety: 운영 저장 경로와 분리된 임시 저장소만 변경. 검증 탭·서버 종료.
-
-landmark_gateway_saved_roundtrip_followup:
-  checked_at: '2026-10-16'
-  page: anny-landmarks
-  gap: 기존 GUI/CLI 게이트웨이 검사는 preview만 비교. UI 실제 저장 검증은 서비스 직접 연결이므로 게이트웨이 저장·이력·불러오기 연속 계약 증거 부족.
-  change: test_gateway_save_history_load_preserves_candidate 추가. 임시 실제 저장소에 통합 /management/command save→history→load 요청을 전달하여 HTTP 200·동일 ID·원본 초안 보존 확인.
-  result: 관련 test_anny_landmarks 19건 통과 · .tmp/test/management-audit/2026-10-16_11-08-16
-  scope: 실제 게이트웨이 핸들러와 서비스·파일 저장 사용. 요청 객체는 메모리 대역이며 소켓 HTTP 전송 증거와 구분. 변경된 브라우저 이벤트 회귀 검사도 이 모듈에 포함.
-
-shared_findings_scope_review:
-  checked_at: '2026-10-16'
-  inventory: 66페이지·59개 공용 항목 유지
-  resolved_update: landmark-selection-confirmation의 실제 임시 저장 기록 브라우저 증거를 연결하고 오래된 모바일·재연결 미검증 설명 수정
-  next_action: phantom-separation-required-input-readiness의 오류 복구·접수 성공 및 required-input-accessible-guidance의 실제 aria-describedby 연결을 해당 소비 화면에서 확인
-  boundary: 개별 오류를 모두 모든 화면에서 재현하는 무제한 검사로 확대하지 않는다. 공용 계약 증거와 소비 화면의 실제 연결 검증을 구분하고 기존 통과 조건을 이유 없이 반복하지 않는다.
-
-phantom_required_guidance_dom_followup:
-  checked_at: '2026-10-16'
-  page: phantom-generator
-  fixture: /tmp/management-phantom-telemetry-browser.py · 생성 명령 차단·공용 메뉴 실제 합성
-  evidence: 영상 생성 · 대기열 등록 버튼 disabled=true. aria-describedby가 실제 button-guidance 요소 ID를 참조하고 해당 요소 내용이 참조 이미지 1장 이상과 장면·동작 프롬프트 입력 안내임을 DOM으로 확인.
-  errors: 브라우저 오류 0건
-  scope: 실제 접근성 설명 속성 연결 검증. 스크린리더 음성 출력 검증과 구분. 입력 오류 후 복구·접수 성공 및 분리 생성기 연결 검증은 별도.
-  safety: GPU 접수·운영 데이터 변경 없음. 격리 탭·서버 종료.
-
 separation_required_guidance_dom_followup:
   checked_at: '2026-10-16'
   fixture: /tmp/management-separation-history-browser.py · 모의 게이트웨이·실제 분리 UI
@@ -5047,16 +3678,6 @@ separation_required_guidance_dom_followup:
   errors: 브라우저 오류 0건
   boundary: fixture 메뉴 메타데이터는 기본 ACE-Step 항목으로 표시되어 페이지 이름 일치 검증에 사용하지 않음. 실제 분리 버튼의 접근성 속성 연결만 검증. 스크린리더 음성 출력·접수 성공·오류 복구는 별도.
   safety: 실제 생성 요청 없이 읽기만 수행. 격리 탭·서버 종료.
-
-phantom_submit_recovery_browser_followup:
-  checked_at: '2026-10-16'
-  fixture: /tmp/phantom-submit-recovery-browser.py · 실제 Phantom Blocks·공용 메뉴·합성 이미지·모의 접수
-  evidence:
-    - 참조 이미지와 장면 프롬프트 준비 후 확인 영역을 거쳐 첫 모의 접수
-    - 의도한 격리 접수 오류 표시 후 확인 영역 종료 및 생성 버튼 재활성 확인
-    - 같은 입력으로 다시 확인·접수하여 생성 ID 2026-10-16_11-10-00-12345678 표시 및 생성 버튼 재활성 확인
-  boundary: 성공 안내 문자열은 후속 상태 갱신 뒤 표시 여부 검사에서 false여서 성공 근거로 사용하지 않음. 생성 ID 반환과 모의 접수 횟수로 판단. 실제 GPU 작업 및 영구 이력 생성 없음.
-  safety: 모의 게이트웨이만 사용. 격리 탭·서버 종료.
 
 separation_submit_recovery_browser_followup:
   checked_at: '2026-10-16'
@@ -5068,23 +3689,6 @@ separation_submit_recovery_browser_followup:
     - 대기 상태의 작업 중지 활성·재개 비활성·미완료 결과 재생 비활성 확인
   boundary: 모의 generate 2회(첫 실패·두 번째 성공). 실제 GPU 접수와 영구 이력 생성 없음.
   safety: 격리 탭·서버 종료. 운영 저장소 무변경.
-
-qwen_2512_restore_type_boundary_followup:
-  date: '2026-10-16'
-  finding: 'Qwen 2512 이력 복원에서 요청·프롬프트 자료형을 검사하지 않아 비문자열 prompt가 AttributeError로 공용 복원 실패 안내를 우회함.'
-  change: '참조 이미지 복원의 자료형 검증을 validate_history_input_settings로 추출하여 Qwen 2512도 같은 검증을 사용. 기본값과 정상 복원 값은 유지하며 공용 이력 콜백이 gr.Error를 처리해 입력을 보존.'
-  verification: '잘못된 기록·요청·문자열 필드 및 정수 필드의 bool/문자열/null 거절 검사 추가. Qwen 2512·2511·공용 이력 합산 47건 통과, 공용 이력 process_api 1건은 샌드박스에서 30초 제한 초과. 공용 이력 단독 샌드박스 재검사에서도 같은 제한 초과 후 샌드박스 외부 격리 실행에서 29건 전부 통과(2.65초). GPU 작업·운영 기록 접근 없음.'
-  test_run: '.tmp/test/management-audit/2026-10-16_11-19-52; 공용 이력 최종 .tmp/test/management-audit/2026-10-16_11-21-51'
-  browser_verification: '2026-10-16 실제 Qwen 2512 Blocks와 공용 메뉴를 8798 격리 화면에 합성. prompt=42인 모의 이력 선택 후 입력값 불러오기 실행 시 문자열 형식 오류 안내 표시. 기존 프롬프트 Preserve this prompt.와 보존 태그가 DOM에 그대로 남음. 콘솔 오류 0건. 생성 명령 차단, 운영 기록 변경·GPU 실행 없음. 검증 탭 및 임시 서버 종료.'
-  remaining: '이번 확인은 손상 prompt 자료형의 복원 경계이며 전체 Qwen 2512 페이지 준수 완료를 의미하지 않음.'
-
-qwen_2512_status_recovery_followup:
-  date: '2026-10-16'
-  finding: 'Qwen 2512의 생성 직후 상태 갱신에서 상태 조회 예외를 처리하지 않아 콜백 오류가 발생하는 경로 확인.'
-  change: 'ValueError·RuntimeError·OSError를 상태 안내로 표시하고 기존 로그·결과·생성 ID는 gr.skip으로 보존. 삭제 확인과 일시 조회 실패를 구분.'
-  contract_evidence: '.tmp/test/management-audit/2026-10-16_11-49-59: Qwen 2512 모듈 6건 통과. 오류 3종·정상 복구·삭제 확인 검사 포함.'
-  browser_evidence: '실제 Blocks와 공용 메뉴의 8798 격리 화면에서 모의 상태 연결 오류 안내와 생성 ID 유지 확인. 장애 해제 후 Timer가 완료 상태·복구 로그 표시. 다시 장애를 주고 상태 새로고침 시 원인 안내와 기존 복구 로그·ID 유지, 콘솔 오류 0건. 임시 서버·탭 종료.'
-  scope: '비메뉴 공용 이력 소비자인 Qwen 2512 보완 검증이며 전체 66페이지 완료와 구분. 생성·모델 준비 명령 차단, 운영 작업·기록 변경 없음.'
 
 registered_page_inventory_reconciliation:
   date: '2026-10-16'
@@ -5121,14 +3725,6 @@ landmark_requirement_evidence_matrix:
   responsive: 'landmark_rotation_narrow_pick_followup·shared_sidebar_resize_state_followup: 좁은 화면 선택·메뉴 접힘/열기/키보드 닫기'
   not_applicable: 'GPU 생성·ETA·VRAM·생성 프롬프트/시드·생성 이력 삭제는 후보 편집기의 제공 기능이 아님. 후보 저장은 승인·리타기팅 적용과 구분.'
   provenance_and_keyboard: 'landmark_provenance_keyboard_followup에서 원본 참고 정보 표시 대조·접이식 영역 Enter·방향 Tab/Space 조작 확인. 수동 좌표·근거 입력부터 후보 반영·저장까지는 landmark_keyboard_edit_save_followup에서 추가 확인.'
-
-landmark_provenance_keyboard_followup:
-  date: '2026-10-16'
-  fixture: '/tmp/landmark-ui-save-browser.py · 실제 메시 및 임시 서비스 · 공용 메뉴 합성'
-  provenance: 'Enter로 고정 원본 참고 영역을 열어 asset_id anny-neutral·version 4·NPZ 및 validation SHA-256·Z-up/+X left/-Y forward/meters·바닥 오프셋·미터 변환 배율과 좌우 어깨/팔꿈치/손목 6개 리그 참고값 확인. load_landmark_source의 실제 반환값과 모두 일치.'
-  keyboard: '참고 영역 Enter 펼치기 및 방향 라디오 Tab→Space로 정면에서 왼쪽 선택 변경 확인. Right 키만으로는 선택 변경이 관측되지 않았으므로 방향키 이동 성공으로 기록하지 않음.'
-  safety: '운영 후보 저장·리타기팅 없음. 콘솔 오류 0건, 임시 탭·서버 종료.'
-  limits: '전체 키보드 편집·저장 왕복 및 스크린리더 읽기 검증을 의미하지 않음.'
 
 landmark_keyboard_edit_save_followup:
   date: '2026-10-16'
@@ -5181,13 +3777,6 @@ map_renderer_success_disposal_browser_followup:
   scope: '맵 초기화·실패·종료 수명 계약의 브라우저 검증이며 지도 전체 렌더 품질이나 GPU 메모리 반환량 측정과 구분.'
   safety: '운영 맵·생성 작업 무변경. 격리 탭·서버 종료.'
 
-vace_required_guidance_dom_followup:
-  date: '2026-10-16'
-  fixture: '/tmp/vace-mask-browser.py · 모의 게이트웨이·실제 VACE 타임라인 Blocks·공용 메뉴 합성'
-  verification: '영상 생성 설정 확인 버튼 disabled=true. aria-describedby가 존재하는 button-guidance 요소를 참조하고 포즈 PNG 첨부·배치표 준비·장면 프롬프트 입력 안내와 일치. 브라우저 콘솔 오류 0건.'
-  scope: '공용 안내 컴포넌트의 추가 소비 화면 연결 검증. 스크린리더 음성 출력·생성 접수·화면 전체 준수 완료를 의미하지 않음. 메뉴 메타데이터의 도구 선택 일치는 검증하지 않음.'
-  safety: '생성·저장·삭제 버튼 미실행. 임시 탭·서버 종료.'
-
 music_button_guidance_shared_followup:
   date: '2026-10-16'
   finding: '두 음악 생성기의 공용 music_app에서 필수 입력 안내 Markdown은 있으나 생성 버튼의 접근성 설명으로 연결되지 않음.'
@@ -5196,27 +3785,6 @@ music_button_guidance_shared_followup:
   scope: '공용 코드 변경은 ACE-Step·MiniMax에 적용. 브라우저 동작 확인은 MiniMax에 한정. 스크린리더 음성 출력과 구분.'
   safety: '모의 게이트웨이로 생성 차단. 운영 작업·기록 변경 없음, 임시 탭·서버 종료.'
   validation: '공용 안내·음악 관리 검사 8건 통과(.tmp/test/management-audit/2026-10-16_12-31-00). 앞선 샌드박스 실행은 7건 통과·HTTP 소켓 권한 오류 1건으로, 외부 격리 실행에서 해소.'
-
-hy_motion_button_guidance_followup:
-  date: '2026-10-16'
-  finding: '모델 준비·입력 검증 안내가 상단에 있으나 생성 버튼의 접근성 설명으로 연결되지 않음.'
-  change: '기존 생성 버튼을 build_button_guidance에 연결하고 원인 확인 위치·입력 수정·상태 새로고침 절차를 안내. 기존 readiness 콜백과 생성 정책 유지.'
-  browser: '실제 HY-Motion Blocks·공용 메뉴 격리 화면에서 생성 버튼의 aria-describedby가 실제 안내 요소를 참조함을 DOM 확인. 관측 시 버튼은 활성 상태였으며 비활성 전환 검증으로 확대하지 않음. 콘솔 오류 0건. 메뉴 선택 메타데이터 일치는 검증하지 않음.'
-  safety: '모델·이력 조회 모의 처리, 생성 명령 차단. 운영 작업 무변경, 임시 탭·서버 종료.'
-  validation: 'HY-Motion 입력 준비·복구 및 공용 안내 관련 7건 통과(.tmp/test/management-audit/2026-10-16_12-32-03).'
-
-existing_terminal_gpu_observation_review:
-  date: '2026-10-16'
-  method: '기존 종료 작업의 queue-telemetry.json 포인터와 각 시도 metrics.json을 읽기 전용 대조. 신규 GPU 작업·모델 준비 미실행.'
-  records:
-    - job: music-minimax/2026-10-15_19-41-52-a26815f8
-      evidence: '실패 시도 1792066275064617287과 완료 시도 1792069015195083280 모두 보존. 현재 포인터는 완료 시도. 각 프로세스 피크 5254 MiB, 장치 피크 5412 MiB, 표본 수 각각 144·36.'
-    - job: music-ace-step/2026-10-15_19-42-03-b3456b04
-      evidence: '완료 시도 1792066983342779754. 프로세스 피크 5158 MiB·장치 피크 5276 MiB·35표본 보존.'
-    - job: wan21-vace-v2v/2026-10-16_05-08-46-1d3e13a7
-      evidence: '완료 시도 1792100535321089976. 프로세스 피크 6450 MiB·장치 피크 6568 MiB·1091표본 보존. 작업자 saving 100/100은 전체 완료 상태와 별도 필드에 기록.'
-  shared_fields: '모두 nvidia-smi·MiB·5초 설정·작업자 및 자식 범위·장치 전체의 타 작업 포함 및 순간 피크 누락 한계·갱신 시각 보존. 종료 후 process_current_mib=null과 GPU 프로세스 표본 없음 사유 기록. 전체 ETA는 종료 상태 사유와 null 추정값으로 확정.'
-  limits: '기존 실제 작업의 종료 기록 보존 증거. 최종 기록만으로 실행 중 매 5초 이하 기록 간격·모든 생성기 단계·GUI/CLI 전체 동일성을 입증하지 않음. 과거 실행 기록은 현재 수정 소스의 전체 회귀 증거로 사용하지 않음.'
 
 telemetry_heartbeat_cadence_followup:
   date: '2026-10-16'
@@ -5253,13 +3821,6 @@ pose_saved_result_mobile_followup:
   limitation: '합성 이력은 다른 도구 fixture에서 가져온 steps30을 포함하여 포즈의 허용25/40과 다름. 스텝 선택 복원은 이번 통과 범위에서 제외하며 운영 기록의 유효 입력 계약 증거로 사용하지 않음. 서버 재시작 영속성·GPU 생성 품질은 미검증. 현재 관측은 완료 결과 조회·참조/문구 복원·모바일 가로 넘침에 한정.'
   safety: '운영 기록·작업 변경 없음. 임시 서버·탭 종료 및 viewport 복원.'
 
-vnccs_saved_steps_validation_followup:
-  date: '2026-10-16'
-  finding: 'VNCCS 이력의 잘못된 steps30을 입력 복원 시 그대로 Dropdown에 전달하여 선택값이 비워짐. 격리 합성 이력으로 재현.'
-  change: '참조 파일 로드·입력 갱신 전에 VNCCS 이력의 steps가 정확한 int25/40인지 검증하고 명확한 ValueError로 거절. VNCCS 이전 이력의 기존 변환 정책은 유지.'
-  contract_evidence: '30·누락·bool·float·문자열 거절 및 참조 로더 미호출 검사 포함 Qwen UI15건 통과. .tmp/test/management-audit/2026-10-16_12-52-27'
-  browser_evidence: '실제 포즈 Blocks+공용 메뉴의 임시 완료 이력에서 입력값 불러오기 후 VNCCS 스텝25/40 안내 표시. 기존 스텝40·보조 Walking pose.·시드와 빈 참조 유지. 잘못된 값으로 부분 갱신되지 않음. 실제 생성·기록 수정 없음.'
-
 grainstead_mobile_reconnect_followup:
   date: '2026-10-16'
   scope: '실제8770 합성 마을 검수 문서 · 별도 읽기 전용 탭 · viewport390×844'
@@ -5284,21 +3845,6 @@ remaining_town_reconnect_followup:
   observation: '동시4탭에서 타일 로딩과 기본 캐릭터 로딩이 수십 초 걸렸으나 진행 상태 갱신 후 모두 완료됨. 로딩 중 비활성을 실패로 오판하거나 서버를 재시작하지 않음.'
   resolves: 'remaining_town_mobile_display_followup의 네 마을 재접속 미검증 항목. 모바일 표시 증거와 이번 데스크톱 재접속 증거의 화면 조건은 구분.'
   safety: '사용자 탭·작업·저장 데이터 무변경. 검증용4탭 종료.'
-
-town_readonly_requirement_verdict:
-  date: '2026-10-16'
-  pages: [map-review-reedhaven, map-review-stonewarm, map-review-saltford, map-review-iseulon, map-review-grainstead]
-  authority: 'docs/management-ui.md §9 및 AGENTS.md 공용 UI 규칙. 다섯 마을은 동일 map_review_app.py의 읽기 전용 데이터 페이지.'
-  requirement_evidence:
-    framework: '현행 map_review_app.py의 표준 Gradio 버튼·Dropdown·Checkbox·Accordion. 기능용 캔버스의 접근성 이름·tabindex·role=status 확인. 공용 카메라 경로는 map_shared_camera_consolidation 참조.'
-    source: 'map_registered_inventory_followup의5개 마을 ID/분류/격자 검증, town_all_terrain_sources_followup의 마을별22개 지형 원본 연결. 개별 기본 렌더 결과는 각 페이지 browser_note와 연결.'
-    desktop_and_narrow: '각 페이지 기존 데스크톱 렌더와 grainstead_mobile_reconnect_followup·remaining_town_mobile_display_followup의5개 모바일 맵/원본 목록·가로 넘침 검증.'
-    disabled_and_error: 'map_all_controls_followup의 공용 비활성/활성 계약, map_data_failure_reload_followup과 map_tile_failure_consistency_followup의 실제 데이터/타일 실패 안내·비활성·복구. 동일 공용 오류 처리이며 의도적인 실패를5번 복제하지 않음.'
-    reentry: '곡온벌은 grainstead_mobile_reconnect_followup, 나머지4개는 remaining_town_reconnect_followup. 각각 로딩 완료·초기 시점·회전 재작동 확인.'
-    interaction: 'map_shared_camera_browser_validation 회전·확대·전체 보기, town_keyboard_camera_browser_followup 방향키 이동·복원. 페이지별 회전은 각 브라우저 기록에 포함. 공용 옵션은 map_all_controls_followup과 docs/management-ui.md의 마을 옵션 검수 기록 참조.'
-    lifecycle: 'map_renderer_failure_real_browser_followup·map_renderer_early_exit_browser_followup·map_renderer_success_disposal_browser_followup의 공용 생성 실패/초기 이탈/정상 종료 정리 계약.'
-  not_applicable: '생성·취소·ETA·VRAM 작업 기록·생성이력 삭제·로그·FPS/프레임 편집은 읽기 전용 마을 UI에 없음. 캐릭터 PNG 캡처는 CLI 명령으로 제공하며 character-review 페이지는 폐기됨.'
-  verdict: '다섯 마을의 적용 가능한 관리 UI 요구 검증 완료. 게임 건물 충돌·동선·타일 미술 품질 또는 다른 페이지의 완료를 의미하지 않음. 과거 browser_note의 미완료 문구는 후속 증거가 해소한 시점 이전 기록으로 보존.'
 
 field_first_batch_reconnect_followup:
   date: '2026-10-16'
@@ -5326,13 +3872,6 @@ field_first_batch_requirement_verdict:
     errors_and_lifetime: 'map_data_failure_reload_followup·map_tile_failure_consistency_followup·map_renderer_failure_real_browser_followup·map_renderer_early_exit_browser_followup·map_renderer_success_disposal_browser_followup. 공용 오류 안내·조작 차단·재로딩·자원 정리.'
   not_applicable: '이 페이지에는 작업 생성/취소·이력 삭제·로그·ETA·VRAM 기록·프레임 편집이 없음. 표시 옵션은 메모리상의 검수 설정이며 에셋·지형 원본을 저장하지 않음.'
   verdict: '네 필드의 적용 관리 UI 검증 완료. 게임 밸런스·충돌·타일 미술 품질이나 나머지 필드의 개별 검증을 포함하지 않음.'
-
-landmark_candidate_requirement_verdict:
-  date: '2026-10-16'
-  page: anny-landmarks
-  evidence: 'current_requirement_review와 landmark_requirement_evidence_matrix를 가이드§9에 대조. 표준 UI·원본/기록 경계·게이트웨이 실제 HTTP·선택 변경 시 교체 확인 무효화·후보 저장/이력/재연결·정면/후면 피킹·모바일 표시/복원·수동 좌표 키보드 저장 모두 기존 개별 증거 존재.'
-  final_gap: '휠 전용 확대의 키보드 조작 누락은 landmark_keyboard_zoom_followup에서 Slider 추가 후 방향키/Home/End 및 휠 동기화를 실제 브라우저로 검증하여 해소.'
-  verdict: '후보 편집기에 적용되는 관리 UI 계약 검증 완료. 생성기 ETA/VRAM/작업 삭제 및 후보 해부학 품질 승인은 비적용. 이전 partial 문구는 후속 증거 이전 기록이며 이번 요구별 판정으로 갱신.'
 
 writer_copy_clipboard_boundary_followup:
   date: '2026-10-16'
@@ -5419,51 +3958,6 @@ queue_worker_stage_scope_followup:
   verification: 'test_queue_generation_telemetry 16개 통과: .tmp/test/management-audit/2026-10-16_14-08-51. 현재 시도 inference → model-load → export 변경 시 영구 기록의 단계·범위가 일치하고 전체 step_total은 0으로 유지됨.'
   scope: '공용 기록 설명과 단계 병합 계약. 실제 GPU 실행·브라우저 전수 재검증으로 확대하지 않음. UI 배치·이벤트 변경 없음.'
 
-character_review_mobile_reconnect_followup:
-  environment: '2026-10-16 운영 공용 메뉴 합성 character-review 문서, viewport 390×844, clientWidth/scrollWidth 375/375px.'
-  verified:
-    - '100개 원본 로딩 중 설정·캡처 비활성, 완료 후 조작 가능 안내와 버튼 활성 확인.'
-    - '잔디·들꽃 선택 및 90도 회전 후 원본·조정본 두 캔버스의 같은 캐릭터 위치와 잔디 3×3 맵을 좁은 화면에서 확인. 가로 넘침 없음.'
-    - '같은 문서 새로고침 후 석판 선택·100%·캐릭터 (2, 2) 초기 상태와 두 캔버스 준비 완료 확인. 콘솔 오류 없음.'
-  remaining: 'PNG 캡처 3종 파일 생성·내용 검증은 별도. 이번 검증에서 캡처·파일 저장·GPU 작업을 실행하지 않음.'
-  cleanup: '검수 탭 종료와 viewport 기본값 복원 완료.'
-
-character_capture_blank_output_followup:
-  reproduced: '실제 GUI 캡처 2026-10-16_14-12-23가 completed를 반환했지만 baseline/adjusted 모두 RGBA 전체 (0,0,0,0). 비교 파일도 빈 이미지. 정상 캡처 완료로 인정하지 않음.'
-  artifact: '.tmp/test/character-review-capture/2026-10-16_14-12-23/result.yaml'
-  change: 'PNG 크기·형식 검증에 알파 채널 유효 영역 검사를 추가하여 완전히 투명한 캡처의 성공 기록 방지.'
-  remaining: '빈 렌더의 근본 원인 수정과 실제 캡처 재검증 필요. 운영 서버 재시작하지 않아 새 거절 코드의 GUI 반영은 미확인.'
-
-character_capture_initial_canvas_size_fix:
-  resolves: character_capture_blank_output_followup
-  cause: '캡처 전용 HTML이 CSS 표시 크기 없이 공용 렌더러를 초기화함. 내부 해상도 2배 설정이 캔버스 표시 크기도 변경하여 ResizeObserver와 초기 렌더가 크기를 반복 확대할 수 있음.'
-  fix: '렌더러 import 전에 원본·조정본 캔버스의 CSS width/height를 검증된 캡처 크기로 고정. Gradio 테마나 운영 맵 레이아웃은 변경하지 않음. 빈 PNG 거절 검증도 유지.'
-  verified_artifact: '.tmp/test/character-review-capture/2026-10-16_14-15-50/result.yaml'
-  verification:
-    - '수정된 캡처 서비스를 독립 실행하여 completed 확인. 운영 게이트웨이 재시작·GPU 생성 작업 변경 없음.'
-    - 'baseline/adjusted 각각 1536×1152, comparison 3072×1152. 알파 영역 존재 및 비교 PNG 양쪽 픽셀이 각 원본과 일치함을 확인.'
-    - '실제 비교 PNG 시각 검수에서 석판 바닥과 캐릭터·그림자가 양쪽에 표시됨. 이전 14-12-23의 투명 PNG와 구분.'
-    - '관련 검사 5개 통과: .tmp/test/management-audit/2026-10-16_14-15-57.'
-  limitation: '기본 설정의 실제 파일 검증. 변경 소스를 운영 서버에 재적용한 뒤 GUI 다운로드 연결 확인과 조정 옵션별 캡처 비교는 남음.'
-
-character_capture_adjusted_options_followup:
-  artifact: '.tmp/test/character-review-capture/2026-10-16_14-17-21/result.yaml'
-  verification_artifact: '.tmp/test/character-review-capture/2026-10-16_14-17-21/verification.json'
-  input: 'grass, rotation=1, column=2, row=1, outline/rim/shadow=false, saturation_reduced/brightness_reduced=true'
-  result: 'completed. 저장 설정과 입력 일치. 실제 비교 PNG에서 잔디·회전된 비대칭 위치·원본의 형태선/그림자 유지와 조정본의 제거를 확인.'
-  pixel_contract: 'RGBA tobytes로 baseline != adjusted 확인. comparison 좌우 크롭 바이트가 각각 baseline/adjusted와 완전히 일치. 알파만 검사하는 차이 bbox에 의존하지 않음.'
-  scope: '새 임시 폴더에 실제 캡처 서비스를 실행함. 운영 서버 재시작·사용자 작업 중단·제작 원본 변경 없음. GUI의 수정 후 다운로드 연결은 여전히 별도 검증.'
-
-character_capture_gui_download_followup:
-  environment: '8798 격리 서버에 실제 공용 메뉴·map_review_app 합성. 원격 명령 전송만 격리 어댑터로 바꾸고 수정된 실제 capture_character_review 실행. 운영 8770/8771 미변경.'
-  input_evidence: '/tmp/character-capture-browser-request.json: GUI 흙·자갈 및 밝은 분리선 OFF 선택이 meadow-road/rim=false로 전달됨.'
-  output_artifact: '.tmp/test/character-review-capture/2026-10-16_14-19-38/result.yaml'
-  browser_result: '완료 후 Gradio File 목록에 baseline.png·adjusted.png·comparison.png 세 다운로드 링크 표시. 콘솔 오류 0건.'
-  download_verification: '브라우저 비교 PNG 다운로드 /home/cbsim/다운로드/comparison.png. 서비스 원본과 SHA-256 01b0afff463b154995ee8655f47134d2bb9cb8fb7b2d7110f105abd65927b313 일치.'
-  resolves: 'character_capture_initial_canvas_size_fix 및 character_capture_adjusted_options_followup의 수정 후 GUI 결과 표시·다운로드 연결 검증 공백.'
-  limitation: '운영 서버 변경 소스 재적용은 하지 않음. GUI→명령 전송 계약은 기존 test_character_review_capture 검사와 구분하며 이번 격리 어댑터를 실제 HTTP 게이트웨이 종단 검증으로 표현하지 않음.'
-  cleanup: '검증 탭과 8798 서버 종료. 새 검증 산출물·다운로드 파일 보존.'
-
 character_capture_failure_feedback_followup:
   environment: '8798 실제 공용 메뉴·map_review_app 합성, 캡처 명령만 ValueError 모의 실패. 실제 캡처 생성·운영 작업 변경 없음.'
   observed: '결과 영역 오류 표시와 별도로 Gradio Error 알림에 격리 캡처 실패: 렌더 원본을 읽을 수 없습니다. 원문 표시 확인. 실패 뒤 렌더링 PNG 캡처 버튼 enabled=true.'
@@ -5515,39 +4009,6 @@ anchor_reset_confirmation_browser_followup:
   confirm: '다시 확인 후 1건 목록 초기화 · 원본 파일 유지 안내. history-hidden.json만 추가되고 기존 4파일 SHA-256 모두 동일. 운영 이력 미변경.'
   limitation: '초기화 확인·취소와 원본 보존 UI 증거를 보완. ID 복사 및 확인 중 동작 전환은 이번 검증에 포함하지 않으며 전체 완료로 확대하지 않음.'
 
-character_review_requirement_matrix:
-  scope: '캐릭터 표현 검수의 설정·동기 렌더·PNG 캡처. 이미지 생성기 작업 수명과 미술 품질 판정은 별도.'
-  source_checked: 'gui/ui/gradio/map_review_app.py 및 workflow/domains/character_review/capture.py, eecfec23 기준'
-  requirements:
-    standard_controls_and_readiness:
-      verdict: verified_shared_contract_and_browser
-      evidence: 'map_all_controls_followup 및 character_review_mobile_reconnect_followup: 로딩 중 비활성·완료 후 활성. Gradio 설정과 캔버스 기능 분리.'
-    responsive_and_reentry:
-      verdict: verified
-      evidence: 'character_review_mobile_reconnect_followup: 390×844, 문서375/375px, 새로고침 초기 설정 복원, 콘솔 오류 없음.'
-    synchronized_render_and_capture:
-      verdict: verified_for_recorded_options
-      evidence: '페이지 browser_evidence 및 character_capture_adjusted_options_followup: 바닥·회전·위치·표현 설정과 좌우 결과 픽셀 대조.'
-    capture_validation_and_transport:
-      verdict: verified_contract_and_isolated_service
-      evidence: 'character_capture_client_followup, character_capture_initial_canvas_size_fix, test_character_review_capture 5건. 알 수 없는 입력·경로·형식·범위·빈 PNG 거절 및 지정 게이트웨이 전달.'
-    result_download_and_failure:
-      verdict: verified_browser
-      evidence: 'character_capture_gui_download_followup 및 character_capture_failure_feedback_followup: 3개 결과 링크·실제 다운로드 해시 일치·오류 원문과 재시도 버튼 활성.'
-  pointer_zoom_evidence: character_pointer_zoom_browser_followup
-  keyboard_evidence: map_character_keyboard_placement_fix
-  remaining: '공용 위치 지정 접근성 결함은 구현·자동 검사·격리 브라우저로 해소. 전체 관리도구 목표는 다른 페이지의 미완료 요구를 포함하므로 유지.'
-  not_applicable: 'GPU 모델 추론·대기열·시드·프롬프트·추론 ETA/VRAM. 이 페이지는 브라우저 렌더와 동기 PNG 캡처 도구임.'
-  completion: '후속 증거로 해결된 모바일·캡처 공백을 명시하고 남은 직접 조작 검증까지 전체 완료로 표현하지 않음.'
-
-character_pointer_zoom_browser_followup:
-  environment: '운영 8770 공용 메뉴 합성 character-review, 별도 임시 브라우저 탭. GPU·캡처·파일 저장 미실행.'
-  pointer: '원본·조정본 중앙 (2, 2)에서 오른쪽 맵의 우측 앞 타일을 실제 클릭. 상태 (3, 2)로 변경되고 두 캔버스 캐릭터가 같은 우측 앞 타일로 함께 이동하는 화면 확인.'
-  zoom: '지도 확대 버튼으로 화면 100%에서 125% 변경. PNG 안내는 고정 200%·표시768×576·출력1536×1152로 유지. block-map-review.js의 capture settings도 zoom=2 고정이며 기존 캡처 산출물 검증과 일치.'
-  errors: '브라우저 콘솔 오류 0건.'
-  resolves: 'character_review_requirement_matrix의 포인터 위치 동기화 및 화면/캡처 배율 구분 관측 공백.'
-  limitation: '데스크톱 실제 클릭 검증. 터치 제스처나 모든 셀·배율 조합의 미술 품질 승인으로 확대하지 않음.'
-
 map_character_keyboard_placement_gap:
   requirement: 'docs/management-ui.md §9: 모든 컨트롤의 키보드 조작 지원'
   source: 'gui/ui/map/block-map-review.js의 currentMapCanvas.onclick 및 onkeydown'
@@ -5570,23 +4031,6 @@ map_keyboard_registered_data_followup:
   field: '바람 구릉 시작 (17,17)에서 Up2·Left5 후 (12,15), Left 차단 안내. Right 후 (13,15), 원본 blocked (10,14) 거절과 일치. 콘솔 오류 없음.'
   tests: '상태 안내 보완 후 lifecycle 6건 통과: .tmp/test/management-audit/2026-10-16_14-42-22. 앞선 Gradio 계약 검사 7건 통과 유지.'
   verdict: 'map_character_keyboard_placement_fix의 마을·필드 실제 차단 타일 브라우저 공백 해소. 모든 셀의 콘텐츠·충돌 품질 검증으로 확대하지 않음.'
-
-qwen21_history_worker_progress_browser_followup:
-  environment: '공용 메뉴·실제 Qwen 2.1 Gradio Blocks를 합성한 격리8798. 임시 WorkerGenerationProgress→QueueGenerationTelemetry 저장 기록 사용. history/status/active 외 명령은 예외로 차단.'
-  fixture: '/tmp/qwen-worker-progress-audit.py'
-  observed:
-    - '실행 중 임시 이력 선택 후 결과 조회에서 denoise 단계와 12/40 표시. 전체 예상 진행률과 별개 및 관측 범위·갱신 시각 표시.'
-    - '추정 근거 없는 값은 계산 중·실측 근거 수집 중·표본0으로 표시. VRAM 측정 자료 없음 표시로 0 MiB와 구분.'
-    - '실행 중 이력의 재개·우선 실행·삭제 비활성, 결과 조회 및 중지 버튼 표시 확인. 중지 명령은 실행하지 않음.'
-  scope: '공용 결과 표시의 Qwen 2.1 소비 연결 검증. 실제 GPU 측정·전체 ETA 추정 정확도·순환 VAE 별도 화면을 검증했다는 의미는 아님.'
-  cleanup: '검증 탭·격리 서버 종료. 운영 기록·작업 변경 없음.'
-
-circular_history_worker_status_browser_followup:
-  environment: '8798 실제 순환 VAE Gradio·공용 메뉴 합성. 임시 이력·모의 ETA/VRAM 응답만 사용하고 생성·중지·삭제 명령 차단.'
-  fixture: '/tmp/circular-worker-progress-audit.py'
-  verification: '선택 후 결과 조회에서 남은45초·총60초·진행25%·표본3·완료15:00+09:00·대기 제외 범위가 모의 응답과 일치. denoise12/40은 별도의 단계 진행으로 표시. audit-gpu 현재120MiB·관측피크480MiB·작업자/자식 범위 및 샘플링 한계 표시 확인.'
-  limitation: '모의 값의 표시·소비 계약 검증. 실제 GPU 측정 정확도·ETA 품질 또는 완료 이미지 생성 검증은 아님.'
-  safety: '운영 이력·GPU 작업 변경 없음. 검증 탭·격리 서버 종료.'
 
 anchor_reset_target_change_browser_followup:
   environment: '8798 공용 메뉴·실제 앵커 편집기, /tmp/anchor-reset-ui-audit-data/history 격리 저장소'
@@ -5639,48 +4083,6 @@ battlefield_surrender_preview_followup:
   ownership: 게임 게시 번들의 디자인 검수 컴포넌트에서 제공하는 게임 내 대화상자다. 관리도구 생성·삭제·대기열 확인 UI의 Gradio 대체 구현이 아니며 이 경로를 관리 명령 확인에 재사용하지 않는다.
   limitation: 미리보기 확인·취소 흐름 검증이며 게임 서버 도주 정책·실제 전투 결과 검증이 아니다.
 
-generator_consumer_evidence_index:
-  date: 2026-10-16
-  purpose: 12개 생성기의 후속 근거를 다음 검사에 연결한다. 아래 next는 결함 확정이나 새 테스트 요구가 아니라 기존 근거를 먼저 대조할 조건이다.
-  completion: 미입증. 개별 화면과 공용 서비스 계약의 전체 요구 대조가 남아 있다.
-  consumers:
-    music-ace-step:
-      evidence: ace_persisted_history_restore_browser_followup
-      next: 실패·취소·삭제 공용 계약의 ACE 서비스 소비 근거 대조
-    music-minimax:
-      evidence: music_saved_input_contract_followup
-      next: 저장 이력 복원·오디오 다운로드 실파일 근거 대조
-    anny-attribute-renderer:
-      evidence: browser_history_reset_snapshot_followup
-      next: 완료 결과 및 입력 복원 경로와 개별 서비스 삭제 근거 대조
-    hy-motion-generator:
-      evidence: hy_motion_readiness_cancel_browser_followup
-      next: 완료 모션 결과·로그·저장 입력 재진입 근거 대조
-    phantom-generator:
-      evidence: phantom_submit_recovery_browser_followup
-      next: 완료 영상 결과·로그 재진입 근거 대조
-    qwen-21-circular-generator:
-      evidence: circular_mobile_results_restore_followup
-      next: 부분 결과 상태와 선택 삭제·초기화 서비스 계약 근거 대조
-    qwen-21-generator:
-      evidence: qwen_history_prompt_followup
-      next: 참조 포함 저장 입력 복원·결과 재진입 근거 대조
-    vace-v2v-generator:
-      evidence: vace_mobile_reconnection_followup
-      next: 선택 삭제·초기화와 재개 공용 계약의 소비 근거 대조
-    outfit-transfer-generator:
-      evidence: outfit_saved_input_browser_followup
-      next: 완료 결과 재진입 및 삭제 공용 계약의 소비 근거 대조
-    animation-separation:
-      evidence: separation_submit_recovery_browser_followup
-      next: schema 2 저장 입력의 모바일 복원 및 두 결과 재진입 근거 대조
-    pose-transfer-generator:
-      evidence: pose_saved_prompt_browser_followup
-      next: 명시적 입력 불러오기·결과 재진입 및 삭제 계약 근거 대조
-    expression-generator:
-      evidence: expression_mobile_result_restore_followup
-      next: 선택 삭제·초기화 공용 계약의 소비 근거 대조
-
 music_deletion_consumer_contract_followup:
   date: 2026-10-16
   consumers: [music-ace-step, music-minimax]
@@ -5692,17 +4094,6 @@ music_deletion_consumer_contract_followup:
   result: .tmp/test/management-audit/2026-10-16_05-28-16/execution.log의 해당 두 테스트 ok를 직접 확인했다. 요약 JUnit은 개별 사례를 포함하지 않으므로 588건 집계만으로 이 계약을 판단하지 않았다.
   conclusion: 기존 서비스 소비 검증 근거가 있어 동일 조건 회귀를 재실행하지 않는다. GUI 확인·취소·대상 변경 검증과 실제 GPU 추론 품질은 별도 범위다.
   safety: 이번 대조는 소스·기존 로그 읽기만 수행. 운영 이력 삭제 없음.
-
-remaining_deletion_consumers_followup:
-  date: 2026-10-16
-  scope: 음악 외 10개 활성 생성기의 삭제·초기화 구현 소비 경로
-  inheritance_artifact: .tmp/test/deletion-consumer-audit/inheritance.json
-  image_family: Qwen 일반·순환·포즈·복장·분리·표정·Phantom·VACE timeline 8개 클래스의 AST 상속 경로를 검사했다. 선택 삭제·초기화는 모두 ImageGenerationManager가 소유하며 해당 하위 클래스에 중복 재정의가 없다.
-  other_services: HY-Motion은 jobs.py의 서비스 파일 잠금, ANNY는 anny_attributes.py의 ANNY_HISTORY_SERVICE_LOCK 안에서 공용 delete_generation_job_files를 호출한다. 각각 소유 루트를 열거하는 초기화와 선택 ID 삭제 경로를 확인했다.
-  existing_tests: test_image_generation의 숨긴 작업·타 서비스 보호 및 실행/링크 거절, test_hy_motion의 선택 삭제·초기화, test_anny_history의 파일 삭제·실행 거절, test_vace_generation·test_phantom_generation의 삭제 후 이력 미복원·실행 거절, test_expression_generation의 타 생성기 보존 검사를 대조했다.
-  result: .tmp/test/management-audit/2026-10-16_05-28-16/execution.log에서 관련 사례의 ok를 확인했다. 기존 통과 근거를 사용하며 같은 조건의 전체 회귀는 재실행하지 않았다.
-  boundary: 상속 연결은 각 서비스의 실제 입력 저장 형식 전체 검증을 대신하지 않는다. 서비스별 경로 설정·잠금 경계·GUI 확인 대상 보존은 해당 기존 근거와 별도 대조해야 하며 전수 완료 판정은 유지하지 않는다.
-  safety: 이번 검증은 AST·소스·기존 로그만 읽었다. 운영 작업 및 파일 삭제 없음.
 
 separation_schema2_restore_browser_followup:
   date: 2026-10-16
@@ -5731,68 +4122,12 @@ separation_invalid_restore_browser_followup:
   preservation: 두 현재 문구와 각각3단어 표시가 유지됐다. 참조 미첨부와 생성 비활성도 유지되어 부분 복원되지 않았다.
   safety: 모의 history/status만 제공하고 생성·삭제 명령 차단. 운영 데이터 무변경. 검증 탭과 실행 세션 종료.
 
-separation_restore_settings_validation_fix:
-  date: 2026-10-16
-  finding: 저장 입력 복원에서 크기·스텝·시드의 자료형만 확인하여 서비스가 거절하는 범위를 폼에 반영할 수 있었고 reference_snapshots null/숫자는 len 호출의 일반 Python 오류가 발생했다.
-  correction: 서비스의 512/768 정사각형·40스텝·uint32 규칙을 validate_separation_settings로 추출해 생성과 복원에서 공유한다. 복원은 참조 목록 자료형과1장 조건을 검사하고 명시적 Gradio 오류로 거절한다.
-  tests: 기존 정상 복원 검사와 함께 잘못된 크기·비정사각형·스텝·음수/초과/불리언/누락 시드·잘못된 참조 목록 거절 및 파일 읽기 미호출 사례 추가.
-  validation: test_separation_preview_gradio와 test_animation_separation 19건 통과·실패/오류/건너뜀0건. .tmp/test/management-audit/2026-10-16_15-17-39/summary.json. 브라우저 근거는 separation_invalid_settings_browser_followup 참조.
-  safety: 운영 데이터 변경 없음.
-
 separation_invalid_settings_browser_followup:
   date: 2026-10-16
   fixture: /tmp/separation-invalid-settings.py · 8799 · 실제 Gradio 분리 화면과 공용 메뉴
   input: 저장 시드 -1인 임시 schema 2 이력. 현재 폼 시드는777로 지정.
   result: 입력값 불러오기를 거절하고 저장된 분리 설정의 정사각형·40스텝·uint32 제한을 안내했다. 현재 시드777과 참조 미첨부·생성 비활성 상태가 유지됐다.
   safety: 모의 history/status 외 실행 차단. 운영 데이터 무변경. 검증 탭과 실행 세션 종료.
-
-phantom_restore_settings_validation_fix:
-  date: 2026-10-16
-  finding: 참조 복원을 모의 처리한 격리 콜백에서 frames999·목록형 negative_prompt·NaN flow_shift가 폼 출력으로 반환됨을 확인했다.
-  correction: 공용 자료형·참조 해시 검증 후 기존 verify_phantom_request로 저장 요청 전체를 검증하고 선택 이력과 현재 저장 요청의 불일치를 거절한다. 중첩 설정·참조 목록 자료형도 명확히 거절한다.
-  validation: 최종 수정본 test_phantom_generation 14건 통과·실패/오류/건너뜀0건. .tmp/test/management-audit/2026-10-16_15-24-34/summary.json. 손상 프레임·선택 이력 불일치 회귀 포함. 격리 브라우저 정상 복원·손상 요청 거절·현재 입력 보존은 phantom_restore_contract_browser_followup 참조.
-  safety: 운영 기록·GPU 실행 없음.
-
-phantom_restore_contract_browser_followup:
-  date: 2026-10-16
-  fixture: /tmp/phantom-current-restore.py · 8799 · 실제 Phantom Blocks와 공용 메뉴 합성 · 임시 저장 요청과 참조 사본
-  normal: 참조 1장과 A character waves. 3단어, 65프레임, 시드123이 복원되고 생성 버튼이 활성화됨을 확인했다. 생성은 실행하지 않았다.
-  rejection: 임시 request.json의 frames를999로 바꾼 후 복원을 시도하자 1~161 범위의4n+1 정수 규칙을 안내하며 거절했다.
-  preservation: 거절 후 현재 문구 Keep current scene., 시드777, 기존65프레임이 유지됐다.
-  safety: history/status/active만 모의 제공하고 생성·삭제 명령은 차단했다. 운영 기록과 GPU 작업은 변경하지 않았으며 검증 탭과 서버를 종료했다.
-  scope: 이번 입력 복원 변경의 브라우저 검증 근거이며 Phantom 전체 기능이나 전체 페이지의 검수 완료를 뜻하지 않는다.
-
-qwen2512_restore_range_validation_followup:
-  date: 2026-10-16
-  finding: 입력 복원은 자료형만 검증하여 잘못된 해상도·스텝·음수/초과 시드와 빈 프롬프트를 반환할 수 있었다.
-  correction: 기존 validate_image_request에 복원 대상 필드를 전달하여 생성 서비스와 같은 범위 검증을 사용한다. 기존 누락 필드 기본값은 유지한다.
-  tests: test_qwen_2512_gradio 7건 통과·실패/오류/건너뜀0건. .tmp/test/management-audit/2026-10-16_15-28-59/summary.json. 정상 복원과 손상 설정 거절 포함.
-  browser: /tmp/qwen-settings-restore-audit.py · 8799 · 공용 메뉴와 실제 Qwen2512 화면. 음수 시드 이력 복원을 거절하며 uint32 범위를 안내했고 현재 Keep current scene. 문구와 시드777이 유지됐다.
-  safety: 모의 history/active 외 명령 차단. GPU 생성 및 운영 기록 변경 없음. 검증 탭과 서버 종료.
-  remaining: 서비스와 화면의 해상도 차이는 qwen2512_resolution_contract_followup에서 수정·검증했다.
-
-qwen2512_resolution_contract_followup:
-  date: 2026-10-16
-  finding: 서비스가 허용하는640 해상도를 기존 Dropdown에 반환하면 선택지에 없는 값이라는 Gradio 경고가 발생했다.
-  correction: 서비스의 해상도 최소256·최대1664·16단위 상수를 UI와 공유하고 표준 Number 입력으로 전환했다. 정상 CLI 이력의 해상도를 그대로 표시하고 편집한다.
-  regression: test_qwen_2512_gradio 7건 통과·실패/오류/건너뜀0건. .tmp/test/management-audit/2026-10-16_15-31-27/summary.json.
-  browser: /tmp/qwen-resolution-restore-audit.py · 공용 메뉴와 실제 Qwen2512 Blocks. 임시 이력 복원 후 너비640·높이960·시드123·Saved scene. 표시 및 성공 안내 확인.
-  safety: 생성 명령 차단·운영 데이터 무변경. 검증 탭과8799서버 종료.
-
-qwen2512_request_coercion_followup:
-  date: 2026-10-16
-  finding: GUI 요청 작성의 int 변환으로 소수·문자열·불리언 숫자 입력이 서비스의 엄격한 자료형 검증 전에 변환될 수 있었다.
-  correction: build_generation_request는 원래 값을 validate_image_request에 전달한 뒤 유효한 프롬프트만 공백 정리한다. 해상도·스텝·시드의 임의 형변환을 제거했다.
-  validation: 요청 작성 함수의 각 숫자 필드에 불리언·문자열·소수·None을 전달하는 회귀를 추가했다. 첫 검사에서는 확인 UI 래퍼 내부 콜백을 직접 찾는 테스트가 실패하여 실제 요청 작성 함수를 검증하도록 수정했다. 최종 test_qwen_2512_gradio 8건 통과·실패/오류/건너뜀0건. .tmp/test/management-audit/2026-10-16_15-34-00/summary.json.
-  scope: 요청 검증 로직 변경이며 신규 브라우저 검증은 수행하지 않았다. 운영 생성 명령 없음.
-
-qwen2512_request_browser_followup:
-  date: 2026-10-16
-  fixture: /tmp/qwen-submit-audit.py · 8799 · 실제 공용 메뉴와 Qwen2512 화면. generate는 임시 JSON 기록과 모의 queued 응답만 반환.
-  verified: Forest scene.·640×960·4스텝·시드251204 입력으로 생성 시작 후 공용 확인 영역이 표시됐다. 확인 후 동일 값이 /tmp/qwen-submit-audit-request.json에 전달되고 모의 생성 ID와 GPU 대기 상태가 표시됐으며 시작 버튼이 다시 활성화됐다.
-  limitation: 잘못된 숫자의 거절은 요청 작성 함수 회귀 검사 근거다. 이번 브라우저 검증은 정상 정수 입력 전달과 확인 후 복구를 확인했다.
-  fixture_failure: 첫 모의 실행은 검증 스크립트의 Path import 누락으로 실패했다. 해당 스크립트만 수정한 뒤 정상 전달을 확인했다.
-  safety: 실제 게이트웨이·GPU 실행 없음. 운영 이력 무변경. 검증 탭과 서버 종료.
 
 music_restore_validation_followup:
   date: 2026-10-16
@@ -5818,13 +4153,6 @@ seamless_restore_validation_followup:
   runner: 해당 기존 테스트 모듈이 관리도구 검사 실행기의 허용 목록에서 빠져 있어 등록했다. 최초 요청은 argparse에서 거절됐고 등록 후 해당 모듈만 실행했다.
   remaining: 이번 수정의 브라우저 검증은 seamless_restore_browser_followup 참조.
   safety: 모의 서비스와 임시 작업만 사용. 운영 데이터·GPU 실행 무변경.
-
-seamless_restore_browser_followup:
-  date: 2026-10-16
-  fixture: /tmp/seamless-restore-audit.py · 8799 · 공용 메뉴와 실제 심리스 Blocks. 메뉴의 임시 테스트 라벨은 Qwen2512로 남아 있으나 검증 대상 화면·콜백은 seamless_tile_app이다.
-  result: 음수 시드 이력의 입력 복원 시 uint32 정수 제한을 명시한 오류 안내가 표시됐다. 현재 Keep grass. 문구·시드777·해당 문구의 최종 프롬프트 미리보기가 유지됐다.
-  safety: history/active만 모의 제공하고 생성·삭제 차단. 운영 기록·GPU 작업 무변경. 임시 탭과 서버 종료.
-  limitation: 임시 서비스에서 status 조회를 차단하여 백그라운드 상태 조회 오류가 발생했다. 입력 복원 거절과 폼 보존 관측만 근거로 사용하며 상태 폴링 정상 동작의 증거로 사용하지 않는다.
 
 seamless_status_failure_followup:
   date: 2026-10-16

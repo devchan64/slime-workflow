@@ -1,7 +1,6 @@
 import unittest
 
 
-
 class ModelManagementTest(unittest.TestCase):
     def test_minimax_image_model_catalog_and_readiness_endpoint(self):
         import tempfile
@@ -81,7 +80,7 @@ class ModelManagementTest(unittest.TestCase):
     def test_four_models_have_preparation_controls(self):
         from workflow.common.model_management_catalog import MODEL_PREPARATION_SERVICES
         current_services = {current_service for _, current_service in MODEL_PREPARATION_SERVICES}
-        self.assertTrue({'music-heartmula', 'sfx-dasheng-audiogen', 'wan22-vace', 'writer-agent'} <= current_services)
+        self.assertTrue({'music-heartmula', 'sfx-dasheng-audiogen', 'minimax-h3-i2v', 'writer-agent'} <= current_services)
 
     def test_four_model_readiness_responses_supply_correct_download_command(self):
         import tempfile
@@ -94,7 +93,7 @@ class ModelManagementTest(unittest.TestCase):
             root=Path(directory)
             app=build_management_application(SimpleHTTPRequestHandler,root,root/'source.json',8770,[])
             with patch('workflow.common.model_preparation_controls.execute_model_preparation_command',return_value={'ready':False,'message':'준비 필요'}), TestClient(app) as client:
-                for service in ('music-heartmula','sfx-dasheng-audiogen','wan22-vace','writer-agent'):
+                for service in ('music-heartmula','sfx-dasheng-audiogen','minimax-h3-i2v','writer-agent'):
                     with self.subTest(service=service):
                         response=client.get('/management/assistant/model-readiness/'+service)
                         self.assertEqual(response.status_code,200,response.text)
@@ -323,49 +322,14 @@ class ModelManagementTest(unittest.TestCase):
         self.assertTrue(current_result['ready'])
         self.assertFalse(current_result['generation_ready'])
 
-    def test_vace_prepare_uses_detached_worker(self):
-        from types import SimpleNamespace
-        from unittest.mock import patch
-        from workflow.common.management_gateway import resolve_management_command
-        from workflow.domains.wan_vace.generation import VaceVideoGenerationManager
-        self.assertEqual(resolve_management_command('wan22-vace', 'prepare', {'action': 'prepare'}), ('POST', '/wan22-vace/jobs'))
-        current_manager_value = VaceVideoGenerationManager()
-        current_handler_value = SimpleNamespace(command='POST', path='/wan22-vace/jobs', management_command_payload={'action': 'prepare'})
-        with patch.object(current_manager_value, 'start_model_download', return_value={'preparation_status': 'running'}) as current_start_mock, \
-             patch('workflow.domains.wan_vace.generation.send_management_json_response') as current_response_mock:
-            self.assertTrue(current_manager_value.handle_image_request(current_handler_value))
-        current_start_mock.assert_called_once()
-        self.assertEqual(current_response_mock.call_args.args[2]['preparation_status'], 'running')
 
-    def test_fun_shared_http_downloads_appear_in_progress(self):
+    def test_shared_http_downloads_appear_in_progress(self):
         from workflow.common.model_download_progress import format_model_download_status
-        records = [{'model': 'wan22-fun-control/encoder', 'status': 'running',
+        records = [{'model': 'kimodo/encoder', 'status': 'running',
                     'stage': '다운로드', 'bytes': 4, 'total_bytes': 8}]
-        self.assertIn('wan22-fun-control/encoder', format_model_download_status(records, 'wan22-fun-control'))
-        self.assertIn('50.0%', format_model_download_status(records, 'wan22-fun-control'))
+        self.assertIn('kimodo/encoder', format_model_download_status(records, 'kimodo'))
+        self.assertIn('50.0%', format_model_download_status(records, 'kimodo'))
 
-    def test_vace_preparation_downloads_shared_vae(self):
-        import hashlib
-        from pathlib import Path
-        from tempfile import TemporaryDirectory
-        from unittest.mock import Mock, patch
-        from generators.wan_fun import prepare as fun_prepare
-        from generators.wan_vace import prepare as vace_prepare
-        with TemporaryDirectory() as current_directory_name:
-            current_root = Path(current_directory_name)
-            current_files = {current_key: (f'.model/{"wan22-vace-official" if current_key in ("high", "low") else "wan22-vace"}/{current_key}.bin', 3, 'hash') for current_key in ('high', 'low', 'encoder', 'tokenizer')}
-            current_files['vae'] = ('.model/wan22-animate-components/split_files/vae/wan_2.1_vae.safetensors', 3, None)
-            def download_test_http(current_url, current_target_path, *current_args, **current_kwargs):
-                current_target_path.write_bytes(b'vae' if 'repo/vae/resolve/' in current_url else b'abc')
-            current_vae_source = ('repo/vae', 'a'*40, 'split_files/vae/wan_2.1_vae.safetensors', hashlib.sha256(b'vae').hexdigest())
-            with patch.object(vace_prepare, 'VACE_WORKSPACE_ROOT', current_root), patch.object(vace_prepare, 'VACE_MODEL_FILES', current_files), \
-                 patch.object(vace_prepare, 'validate_vace_assets'), patch.dict(fun_prepare.FUN_SHARED_MODEL_SOURCES, {'vae': current_vae_source}), \
-                 patch('workflow.common.model_http_download.download_verified_http', side_effect=download_test_http) as current_download_mock, \
-                 patch('workflow.common.model_backup_restore.restore_verified_backup', return_value=False), \
-                 patch('generators.wan_vace.official_prepare.prepare_official_runtime'):
-                vace_prepare.execute_vace_preparation(Mock())
-            self.assertTrue(any('repo/vae/resolve/' in call.args[0] for call in current_download_mock.call_args_list))
-            self.assertEqual((current_root/'.model/wan-2.1-vae/wan_2.1_vae.safetensors').read_bytes(), b'vae')
 
     def test_writer_models_verify_without_document_workspace(self):
         import hashlib
@@ -433,37 +397,6 @@ class ModelManagementTest(unittest.TestCase):
         self.assertTrue(labels)
         self.assertEqual(labels, sorted(labels, key=str.casefold))
 
-    def test_flux_prepare_gateway_rejects_retired_model(self):
-        import json
-        from unittest.mock import patch
-        from workflow.common.management_gateway import ManagementCommandGateway
-        from workflow.domains.image.flux_image_generation import FluxImageGenerationManager
-        from workflow.tests.test_management_gateway import GatewayContractTest
-        current_flux_manager = FluxImageGenerationManager('flux-image')
-        current_gateway_value = ManagementCommandGateway({'flux-image': current_flux_manager.handle_image_request})
-        current_handler_value = GatewayContractTest().create_request_handler('/management/command', {'service': 'flux-image', 'command': 'prepare', 'payload': {'action': 'prepare'}})
-        with patch('workflow.common.model_prepare_process.start_registered_preparation') as start:
-            self.assertTrue(current_gateway_value.handle(current_handler_value))
-        self.assertEqual(current_handler_value.responses, [400])
-        start.assert_not_called()
-
-    def test_flux_model_observation_uses_service_status_and_propagates_failures(self):
-        from workflow.common.model_preparation_controls import execute_model_preparation_command
-        def execute_trial_command(current_service_name, current_command_name, current_payload_record):
-            self.assertEqual((current_service_name, current_command_name, current_payload_record), ('flux-image', 'model-status', {}))
-            return {'ready': True, 'message': '구성 파일 확인'}
-        result=execute_model_preparation_command('flux-image','model-status',{},execute_trial_command)
-        self.assertIn('구성 파일 확인',result['message'])
-        def execute_failed_command(current_service_name, current_command_name, current_payload_record):
-            raise RuntimeError('연결 실패')
-        with self.assertRaisesRegex(RuntimeError,'연결 실패'):
-            execute_model_preparation_command('flux-image','model-status',{},execute_failed_command)
-
-    def test_retired_flux_model_is_absent_from_inventory_and_preparation(self):
-        from workflow.common.model_file_inventory import resolve_model_inventory_paths
-        from workflow.common.model_management_catalog import MODEL_PREPARATION_SERVICES
-        self.assertNotIn('flux-image', resolve_model_inventory_paths())
-        self.assertNotIn('flux-image', [service for _, service in MODEL_PREPARATION_SERVICES])
 
     def test_model_inventory_tracks_shared_minimax_encoder_after_move(self):
         from pathlib import Path
@@ -490,24 +423,6 @@ class ModelManagementTest(unittest.TestCase):
                 self.assertIn(new, paths[service])
                 self.assertNotIn(old, paths[service])
 
-    def test_model_inventory_tracks_separated_wan_shared_paths(self):
-        from pathlib import Path
-        from tempfile import TemporaryDirectory
-        from unittest.mock import patch
-        from workflow.common.model_file_inventory import resolve_model_inventory_paths
-        from generators.wan_fun import contracts as fun
-        from generators.wan_vace import contracts as vace
-        with TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            (root/'.model/umt5-xxl-fp16').mkdir(parents=True)
-            (root/'.model/wan-2.1-vae').mkdir()
-            with patch.object(fun, 'FUN_WORKSPACE_ROOT', root), patch.object(vace, 'VACE_WORKSPACE_ROOT', root):
-                paths = resolve_model_inventory_paths()
-            self.assertIn(root/'.model/umt5-xxl-fp16/umt5_xxl_fp16.safetensors', paths['wan22-fun-control'])
-            self.assertIn(root/'.model/wan-2.1-vae/wan_2.1_vae.safetensors', paths['wan22-fun-control'])
-            self.assertIn(root/'.model/wan-2.1-vae/wan_2.1_vae.safetensors', paths['wan22-vace'])
-            self.assertIn(root/'.model/umt5-xxl-fp16/umt5_xxl_fp16.safetensors', paths['wan22-i2v'])
-            self.assertIn(root/'.model/wan-2.1-vae/wan_2.1_vae.safetensors', paths['wan22-i2v'])
 
     def test_model_file_inventory_excludes_partial_cache_and_symlinks(self):
         from pathlib import Path
@@ -592,7 +507,7 @@ class ModelManagementTest(unittest.TestCase):
                 {'id': 'generation', 'request': {'action': 'generate'}, 'status': {'status': 'running'}},
                 {'id': 'preparation', 'request': {'action': 'prepare'}, 'status': {'status': 'running'}},
             ]}
-        result=execute_model_preparation_command('wan22-fun-control','model-status',{},execute_test_command)
+        result=execute_model_preparation_command('kimodo','model-status',{},execute_test_command)
         self.assertEqual(result['preparation_status'],'running')
         self.assertIn('최근 모델 준비: 진행 중',result['message'])
 
@@ -601,7 +516,7 @@ class ModelManagementTest(unittest.TestCase):
         def execute_test_command(service_name_value, command_name_value, payload_record_value):
             raise OSError('연결 실패')
         with self.assertRaisesRegex(OSError,'연결 실패'):
-            execute_model_preparation_command('wan22-fun-control','model-status',{},execute_test_command)
+            execute_model_preparation_command('kimodo','model-status',{},execute_test_command)
 
     def test_interface_builds(self):
         import os
@@ -1065,18 +980,18 @@ class CurrentDownloadStatusTest(unittest.TestCase):
 
     def test_completed_aggregate_does_not_claim_zero_percent(self):
         from workflow.common.model_download_progress import format_model_download_status
-        current_status_values = [{'model': 'wan22-vace', 'status': 'completed',
+        current_status_values = [{'model': 'minimax-h3-i2v', 'status': 'completed',
                                   'stage': 'download-tokenizer', 'bytes': 0, 'total_bytes': 4548313}]
-        current_status_text = format_model_download_status(current_status_values, 'wan22-vace')
+        current_status_text = format_model_download_status(current_status_values, 'minimax-h3-i2v')
         self.assertIn('전송량 기록 불일치', current_status_text)
         self.assertNotIn('0.0%', current_status_text)
         self.assertNotIn('이어받은 바이트 확인 불가', current_status_text)
 
     def test_completed_preparation_has_no_stale_transfer_progress(self):
         from workflow.common.model_download_progress import format_model_download_status
-        current_status_values = [{'model': 'wan22-vace', 'status': 'completed',
+        current_status_values = [{'model': 'minimax-h3-i2v', 'status': 'completed',
                                   'stage': '준비 완료', 'bytes': 0, 'total_bytes': None}]
-        current_status_text = format_model_download_status(current_status_values, 'wan22-vace')
+        current_status_text = format_model_download_status(current_status_values, 'minimax-h3-i2v')
         self.assertIn('모델 준비 상태 확인', current_status_text)
         self.assertNotIn('0.0%', current_status_text)
 
@@ -1316,7 +1231,7 @@ from workflow.gateway_server import create_gateway_request_handler
 root=Path(sys.argv[1]);worker=sys.argv[2]
 def handle_request(handler):
  return send_management_json_response(handler,200,start_detached_preparation(root,[sys.executable,worker],Path.cwd()))
-gateway=ManagementCommandGateway({'wan22-fun-control':handle_request})
+gateway=ManagementCommandGateway({'kimodo':handle_request})
 server=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(gateway.handle))
 server.emit_gateway_trace=lambda *args: None
 print(server.server_port,flush=True)
@@ -1331,7 +1246,7 @@ server.serve_forever()
                         self.skipTest('로컬 소켓 권한이 없어 실제 게이트웨이 검사를 생략합니다.')
                     self.fail('격리 게이트웨이 시작 실패: '+current_error_text)
                 current_gateway_address = f'http://127.0.0.1:{int(current_port_line)}'
-                current_response_value = execute_management_command('wan22-fun-control', 'prepare', {'action': 'prepare'}, current_gateway_address)
+                current_response_value = execute_management_command('kimodo', 'prepare', {'action': 'prepare'}, current_gateway_address)
                 self.assertEqual(current_response_value['preparation_status'], 'running')
                 current_deadline_value = time.monotonic()+10
                 while not (current_root_path/'ready').exists() and time.monotonic()<current_deadline_value:
@@ -1418,7 +1333,7 @@ class CommonPreparationProfileTest(unittest.TestCase):
         from workflow.common.model_prepare_process import start_registered_preparation
         current_root_path = Path('/tmp/isolated-profile')
         with patch('workflow.common.model_prepare_process.start_detached_preparation', return_value={'preparation_status': 'running'}) as current_start_mock:
-            for current_profile_name in ('qwen-21', 'kimodo', 'wan-animate2'):
+            for current_profile_name in ('dwpose-pose', 'kimodo', 'animationgpt'):
                 self.assertEqual(start_registered_preparation(current_root_path, current_profile_name), {'preparation_status': 'running'})
                 current_command_values = current_start_mock.call_args.args[1]
                 self.assertEqual(current_command_values[1:3], ['-m', 'workflow.common.model_prepare_worker'])
@@ -1426,31 +1341,6 @@ class CommonPreparationProfileTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 start_registered_preparation(current_root_path, '../unknown')
 
-    def test_legacy_vace_partial_uses_common_downloader(self):
-        import hashlib
-        from email.message import Message
-        from io import BytesIO
-        from pathlib import Path
-        import tempfile
-        from unittest.mock import patch
-        from workflow.common import model_http_download
-        from workflow.common.model_download_records import track_model_download
-        current_content_bytes = b'known-model-data'
-        class PartialResponse(BytesIO):
-            status = 206
-            def __init__(self):
-                super().__init__(current_content_bytes[5:])
-                self.headers = Message()
-                self.headers['Content-Range'] = f'bytes 5-{len(current_content_bytes)-1}/{len(current_content_bytes)}'
-        with tempfile.TemporaryDirectory() as current_directory_name:
-            current_root_path = Path(current_directory_name)
-            current_target_path = current_root_path/'model.gguf'
-            current_legacy_path = current_target_path.with_suffix('.partial')
-            current_legacy_path.write_bytes(current_content_bytes[:5])
-            with patch.object(model_http_download, 'track_model_download', lambda current_name: track_model_download(current_name, current_root_path/'records')), patch('urllib.request.urlopen', return_value=PartialResponse()):
-                model_http_download.download_verified_http('https://example.invalid/model', current_target_path, hashlib.sha256(current_content_bytes).hexdigest(), 'vace-test', current_partial_path=current_legacy_path, expected_total_bytes=len(current_content_bytes))
-            self.assertEqual(current_target_path.read_bytes(), current_content_bytes)
-            self.assertFalse(current_legacy_path.exists())
 
 class SingleFileSharedRecoveryTest(unittest.TestCase):
     def test_single_file_uses_same_recovery_path(self):
@@ -1617,10 +1507,8 @@ class RegisteredPreparationServiceTest(unittest.TestCase):
     def test_all_direct_services_use_shared_profiles_after_manager_recreation(self):
         from unittest.mock import patch
         from workflow.domains.kimodo import generation as kimodo_generation
-        from workflow.domains.wan_animate2 import generation as animate_generation
         current_service_specs = (
             (kimodo_generation, kimodo_generation.KimodoGenerationManager, 'kimodo', 'start_model_preparation', 'inspect_model_preparation', 'inspect_kimodo_assets'),
-            (animate_generation, animate_generation.AnimateTwoGenerationManager, 'wan-animate2', 'start_model_download', 'inspect_model_download', 'inspect_animate_assets'),
         )
         for current_module_value, current_manager_class, current_profile_name, current_start_name, current_inspect_name, current_asset_name in current_service_specs:
             with self.subTest(profile=current_profile_name):

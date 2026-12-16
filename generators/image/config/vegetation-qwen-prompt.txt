@@ -1,1 +1,0 @@
-One complete fantasy vegetation sprite, elevated orthographic view, constant scale and grounded roots. Match layout references for projection and botanical references for plant shape. Soft upper-left light, transparent background; no terrain or container.

@@ -1,6 +1,0 @@
-schema_version: 5
-base_prompt: Top down view. Close up. Square.
-margin_prompt: Blank margins.
-style_prompt: Illustration.
-default_add_margins: true
-default_user_prompt: 잔디와 들꽃

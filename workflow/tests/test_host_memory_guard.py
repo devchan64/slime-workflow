@@ -40,7 +40,7 @@ class HostMemoryGuardTests(unittest.TestCase):
                       patch.object(guard_module.time, 'monotonic', side_effect=lambda: index * 5),
                       patch.object(stop, 'wait', side_effect=advance),
                       patch.object(guard_module.os, 'killpg', side_effect=lambda pid, sig: signals.append((index, pid, sig)))):
-                    guard_module.monitor_animate_host_memory(worker, stop, result, current_include_group=True,
+                    guard_module.monitor_host_memory(worker, stop, result, current_include_group=True,
                         current_swap_aware=True, low_swap_reserve_kib=3 * gib, pause_on_warning=True)
                 self.assertEqual(signals, [(i, worker.pid, sig) for i, sig in enumerate(expected) if sig])
                 self.assertEqual('error' in result, signal.SIGKILL in expected)
@@ -64,7 +64,7 @@ class HostMemoryGuardTests(unittest.TestCase):
         current_worker_mock.poll.return_value = None
         current_guard_result = {}
         with patch.object(guard_module, 'read_memory_field_kib', side_effect=[1024, 9 * 1024 * 1024]), patch.object(guard_module.os, 'killpg') as current_kill_mock:
-            guard_module.monitor_animate_host_memory(current_worker_mock, threading.Event(), current_guard_result)
+            guard_module.monitor_host_memory(current_worker_mock, threading.Event(), current_guard_result)
         current_kill_mock.assert_called_once_with(1234, signal.SIGKILL)
         self.assertIn('시스템 RAM 보호', current_guard_result['error'])
 
@@ -123,7 +123,7 @@ class HostMemoryGuardTests(unittest.TestCase):
                     return 1
                 return current_original_reader(current_file_path,current_field_name)
             with patch.object(guard_module,'read_memory_field_kib',side_effect=read_isolated_test_memory),patch.object(guard_module,'HOST_WORKER_MINIMUM_RSS_KIB',1):
-                guard_module.monitor_animate_host_memory(current_parent_process,threading.Event(),current_guard_result,True,lambda:signal.pidfd_send_signal(current_pid_descriptor,signal.SIGKILL,None,HERMES_PIDFD_GROUP_FLAG))
+                guard_module.monitor_host_memory(current_parent_process,threading.Event(),current_guard_result,True,lambda:signal.pidfd_send_signal(current_pid_descriptor,signal.SIGKILL,None,HERMES_PIDFD_GROUP_FLAG))
             self.assertNotEqual(current_parent_process.wait(timeout=5),0)
             stop_hermes_worker_process_group(current_parent_process.pid,current_pid_descriptor)
             current_child_stat=Path(f'/proc/{current_child_identifier}/stat')
@@ -168,7 +168,7 @@ class HostMemoryGuardTests(unittest.TestCase):
         current_worker_mock.poll.return_value=None
         current_guard_result={}
         with patch.object(guard_module,'read_memory_field_kib',return_value=1024),patch.object(guard_module,'read_worker_group_rss_kib',return_value=9*1024*1024) as current_group_mock,patch.object(guard_module.os,'killpg') as current_kill_mock:
-            guard_module.monitor_animate_host_memory(current_worker_mock,threading.Event(),current_guard_result,True)
+            guard_module.monitor_host_memory(current_worker_mock,threading.Event(),current_guard_result,True)
         current_group_mock.assert_called_once_with(1234)
         current_kill_mock.assert_called_once_with(1234,signal.SIGKILL)
         self.assertIn('시스템 RAM 보호',current_guard_result['error'])
@@ -179,7 +179,7 @@ class HostMemoryGuardTests(unittest.TestCase):
         current_terminate_mock=Mock()
         current_guard_result={}
         with patch.object(guard_module,'read_memory_field_kib',return_value=1024),patch.object(guard_module,'read_worker_group_rss_kib',return_value=9*1024*1024),patch.object(guard_module.os,'killpg') as current_kill_mock:
-            guard_module.monitor_animate_host_memory(current_worker_mock,threading.Event(),current_guard_result,True,current_terminate_mock)
+            guard_module.monitor_host_memory(current_worker_mock,threading.Event(),current_guard_result,True,current_terminate_mock)
         current_terminate_mock.assert_called_once_with()
         current_kill_mock.assert_not_called()
         self.assertIn('시스템 RAM 보호',current_guard_result['error'])
@@ -189,7 +189,7 @@ class HostMemoryGuardTests(unittest.TestCase):
         current_worker_mock.poll.return_value = None
         current_guard_result = {}
         with patch.object(guard_module, 'read_memory_field_kib', side_effect=OSError('접근 불가')), patch.object(guard_module.os, 'killpg') as current_kill_mock:
-            guard_module.monitor_animate_host_memory(current_worker_mock, threading.Event(), current_guard_result)
+            guard_module.monitor_host_memory(current_worker_mock, threading.Event(), current_guard_result)
         current_kill_mock.assert_called_once_with(1234, signal.SIGKILL)
         self.assertIn('감시 실패', current_guard_result['error'])
 
@@ -198,7 +198,7 @@ class HostMemoryGuardTests(unittest.TestCase):
         current_worker_mock.poll.side_effect=[None,0]
         current_guard_result={}
         with patch.object(guard_module,'read_memory_field_kib',side_effect=[1024,9*1024*1024]),patch.object(guard_module.os,'killpg') as current_kill_mock:
-            guard_module.monitor_animate_host_memory(current_worker_mock,threading.Event(),current_guard_result)
+            guard_module.monitor_host_memory(current_worker_mock,threading.Event(),current_guard_result)
         self.assertEqual(current_guard_result,{})
         current_kill_mock.assert_not_called()
 
@@ -206,7 +206,7 @@ class HostMemoryGuardTests(unittest.TestCase):
         current_worker_mock = Mock(pid=1234)
         current_worker_mock.poll.side_effect = [None, 0]
         with patch.object(guard_module, 'read_memory_field_kib', side_effect=[1024, 1024]), patch.object(guard_module.os, 'killpg') as current_kill_mock, patch.object(guard_module, 'HOST_MEMORY_POLL_SECONDS', 0):
-            guard_module.monitor_animate_host_memory(current_worker_mock, threading.Event(), {})
+            guard_module.monitor_host_memory(current_worker_mock, threading.Event(), {})
         current_kill_mock.assert_not_called()
 
     def test_swap_aware_policy_preserves_ram_and_swap_safety_floors(self):
@@ -221,7 +221,7 @@ class HostMemoryGuardTests(unittest.TestCase):
                 with patch.object(guard_module, 'read_memory_field_kib', side_effect=read_memory), \
                      patch.object(guard_module.os, 'killpg') as kill, \
                      patch.object(guard_module, 'HOST_MEMORY_POLL_SECONDS', 0):
-                    guard_module.monitor_animate_host_memory(worker, threading.Event(), result, current_swap_aware=True, low_swap_reserve_kib=reserve * gib)
+                    guard_module.monitor_host_memory(worker, threading.Event(), result, current_swap_aware=True, low_swap_reserve_kib=reserve * gib)
                 self.assertEqual(kill.called, should_stop)
                 if should_stop:
                     self.assertIn('스왑 여유', result['error'])
@@ -231,7 +231,7 @@ class HostMemoryGuardTests(unittest.TestCase):
         current_worker_mock.poll.return_value = None
         current_guard_result = {}
         with patch.object(guard_module, 'read_memory_field_kib', side_effect=[1024, ValueError('VmRSS 누락')]), patch.object(guard_module.Path, 'read_text', return_value='Name:\tpython\nState:\tZ (zombie)\n'), patch.object(guard_module.os, 'killpg') as current_kill_mock:
-            guard_module.monitor_animate_host_memory(current_worker_mock, threading.Event(), current_guard_result)
+            guard_module.monitor_host_memory(current_worker_mock, threading.Event(), current_guard_result)
         self.assertEqual(current_guard_result, {})
         current_kill_mock.assert_not_called()
 
@@ -242,7 +242,7 @@ class HostMemoryGuardTests(unittest.TestCase):
         with patch.object(guard_module, 'read_memory_field_kib', return_value=1024), \
              patch.object(guard_module, 'read_worker_group_rss_kib', side_effect=ValueError('VmRSS 누락')), \
              patch.object(guard_module.os, 'killpg') as kill:
-            guard_module.monitor_animate_host_memory(worker, threading.Event(), result, True)
+            guard_module.monitor_host_memory(worker, threading.Event(), result, True)
         self.assertEqual(result, {})
         kill.assert_not_called()
 
@@ -256,7 +256,7 @@ class HostMemoryGuardTests(unittest.TestCase):
         with patch.object(guard_module, 'read_memory_field_kib', return_value=10 * 1024 * 1024), \
              patch.object(guard_module, 'read_worker_group_rss_kib', side_effect=[ValueError('VmRSS 누락'), ValueError('VmRSS 누락'), 1024]) as read, \
              patch.object(guard_module.os, 'killpg') as kill:
-            guard_module.monitor_animate_host_memory(worker, stop, result, True)
+            guard_module.monitor_host_memory(worker, stop, result, True)
         self.assertEqual(read.call_count, 3)
         self.assertEqual(result, {})
         kill.assert_not_called()
@@ -270,7 +270,7 @@ class HostMemoryGuardTests(unittest.TestCase):
              patch.object(guard_module, 'read_worker_group_rss_kib', side_effect=ValueError('VmRSS 누락')), \
              patch.object(guard_module.Path, 'read_text', return_value='State: S (sleeping)\n'), \
              patch.object(guard_module.os, 'killpg') as kill:
-            guard_module.monitor_animate_host_memory(worker, threading.Event(), result, True)
+            guard_module.monitor_host_memory(worker, threading.Event(), result, True)
         self.assertIn('시스템 여유 부족', result['error'])
         kill.assert_called_once_with(1234, signal.SIGKILL)
 
@@ -283,7 +283,7 @@ class HostMemoryGuardTests(unittest.TestCase):
              patch.object(guard_module, 'read_worker_group_rss_kib', side_effect=ValueError('VmRSS 누락')) as read, \
              patch.object(guard_module.Path, 'read_text', return_value='State: S (sleeping)\n'), \
              patch.object(guard_module.os, 'killpg') as kill:
-            guard_module.monitor_animate_host_memory(worker, threading.Event(), result, True)
+            guard_module.monitor_host_memory(worker, threading.Event(), result, True)
         self.assertEqual(read.call_count, guard_module.HOST_GROUP_READ_ATTEMPTS)
         self.assertIn('감시 실패', result['error'])
         kill.assert_called_once_with(1234, signal.SIGKILL)

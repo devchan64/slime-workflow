@@ -1,7 +1,7 @@
 import {formStateLabel} from './minimaxFormState.mjs';
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {managementCommand,untilAborted} from './managementCommand.js';
-import {fluxProposalRequestId} from './fluxProposalReceipt.mjs';
+import {imageProposalRequestId} from './imageProposalReceipt.mjs';
 
 export function useMinimaxReportReceipt(scope, service) {
   const session=scope?.session, job=scope?.job;
@@ -18,7 +18,7 @@ export function useMinimaxReportReceipt(scope, service) {
     async function check(){
       controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),30000);
       try{
-        const id=await fluxProposalRequestId(session,job,service);
+        const id=await imageProposalRequestId(session,job,service);
         const result=await untilAborted(managementCommand('hermes-agent','hermes-minimax-report-status',{
           session_id:session,proposal_job_id:job,request_id:id,service
         },{signal:controller.signal}),controller.signal);

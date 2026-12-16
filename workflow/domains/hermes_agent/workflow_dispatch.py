@@ -73,8 +73,7 @@ def advance_workflow_run(workflow_run_store, workflow_run_identifier, gateway_co
                     elif audio_step_selected:
                         workflow_run_store.record_effect_audio_completion(workflow_run_identifier, current_step_identifier, current_status_record)
                     else:
-                        workflow_run_store.record_flux_completion(workflow_run_identifier, current_step_identifier,
-                                                                  current_status_record)
+                        raise ValueError('지원하지 않는 워크플로우 생성기입니다.')
                 except (ValueError, FileNotFoundError):
                     workflow_run_store.block_unusable_result(workflow_run_identifier, current_step_record,
                         "완료 결과가 없거나 형식 검증에 실패했습니다. 원 서비스의 결과를 확인하세요.")

@@ -166,7 +166,7 @@ export default function TranslationPage({embedded=false,session:embeddedSession=
     <h1 className={embedded ? "embedded-page-title" : undefined}>프롬프트 번역</h1>
     <p>TranslateGemma 4B · ROCm BF16 · <a href="https://ai.google.dev/gemma/terms">Gemma 이용약관</a></p>
     <GeneratorChangelog generator={service} card/>
-    <GeneratorSectionCard title="사용설명" summary="사용 방법과 제한 사항" className="vace-usage-card">
+    <GeneratorSectionCard title="사용설명" summary="사용 방법과 제한 사항" className="media-generator-usage-card">
       <p>한국어 프롬프트를 영어 또는 중국어 간체로 번역합니다.</p>
       <ol><li>한국어 원문과 목표 언어를 입력합니다.</li><li>필요하면 확인할 용어를 한 줄에 하나씩 <code>원문 =&gt; 번역어</code> 형식으로 입력합니다.</li><li>번역 요청을 검토하고 확인한 뒤 대기열에 추가합니다. 결과는 생성 이력에서 확인합니다.</li></ol>
       <p>번역 결과와 지정한 용어가 의도에 맞는지 확인한 뒤 사용하세요. 모델이 준비되지 않으면 모델 준비 상태에서 필요한 조치를 확인하세요.</p>

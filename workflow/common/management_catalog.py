@@ -6,29 +6,64 @@ from workflow.common.static_review_registry import retired_design_review
 
 CATEGORY_LABEL_VALUES={'all':'전체','model-management':'모델 관리','map-review':'맵 검수','sound-management':'소리 관리','writer-agent':'텍스트 기반','image-generation':'이미지 생성','animation-tool':'애니메이션 도구','game-ui':'게임 UI'}
 ARCHIVED_IMAGE_PAGE_IDENTIFIERS=frozenset(('mannequin-generator','character-generator','qwen-21-generator','qwen-21-circular-generator','expression-generator','vegetation-generator','prop-generator','billboard-generator','building-generator'))
-from workflow.domains.image.flux_profiles import ARCHIVED_FLUX_SERVICES
-ARCHIVED_IMAGE_PAGE_IDENTIFIERS |= {name+'-generator' for name in ARCHIVED_FLUX_SERVICES}
+from workflow.common.management_gateway import RETIRED_GENERATOR_SERVICES
+ARCHIVED_IMAGE_PAGE_IDENTIFIERS |= {name+'-generator' for name in RETIRED_GENERATOR_SERVICES if name.startswith('flux-')}
 LEGACY_SOUND_CATEGORY_NAMES=('music-generation','sound-effects')
 MANAGEMENT_FRAME_PATH_PREFIX='/management/frame/'
 MANAGEMENT_FRAME_IDENTIFIER_VALUES={}
 MINIMAX_IMAGE_PROFILES = {'character': '캐릭터', 'expression': '표정', 'prop': '소품', 'vegetation': '식생', 'billboard': '빌보드 가이드', 'seamless': '심리스 타일'}
-NATIVE_MANAGEMENT_APPLICATIONS=frozenset(('mannequin-generator','character-generator','model-management','qwen-image-layered-generator','dwpose-generator','wan22-animate2-generator','kimodo-generator','wan22-vace-generator','wan22-fun-control-generator','billboard-generator','effect-editor','asset-editor','building-editor','world-map','vegetation-generator','prop-generator','sfx-dasheng-audiogen','music-heartmula','qwen-21-circular-generator','qwen-21-generator','expression-generator','map-review','writer-agent','sprite-sheet-editor'))
+NATIVE_MANAGEMENT_APPLICATIONS = frozenset(['agent-hub',
+ 'asset-editor',
+ 'building-editor',
+ 'dwpose-generator',
+ 'effect-editor',
+ 'hermes-agent',
+ 'kimodo-generator',
+ 'map-review',
+ 'minimax-h3-billboard-generator',
+ 'minimax-h3-building-generator',
+ 'minimax-h3-character-generator',
+ 'minimax-h3-expression-generator',
+ 'minimax-h3-i2v-generator',
+ 'minimax-h3-image-generator',
+ 'minimax-h3-mannequin-generator',
+ 'minimax-h3-prop-generator',
+ 'minimax-h3-ref2va-generator',
+ 'minimax-h3-seamless-generator',
+ 'minimax-h3-vegetation-generator',
+ 'model-management',
+ 'music-heartmula',
+ 'prompt-translation',
+ 'qwen-image-layered-generator',
+ 'sfx-dasheng-audiogen',
+ 'sprite-sheet-editor',
+ 'story-editor',
+ 'world-map',
+ 'writer-agent'])
 NATIVE_MANAGEMENT_APPLICATIONS = NATIVE_MANAGEMENT_APPLICATIONS | {'prompt-translation'}
 NATIVE_MANAGEMENT_APPLICATIONS = NATIVE_MANAGEMENT_APPLICATIONS | {'hermes-agent', 'agent-hub'}
-NATIVE_MANAGEMENT_APPLICATIONS = NATIVE_MANAGEMENT_APPLICATIONS | {'wan22-i2v-generator','minimax-h3-i2v-generator'}
-NATIVE_MANAGEMENT_APPLICATIONS = NATIVE_MANAGEMENT_APPLICATIONS | {'minimax-h3-image-generator', 'minimax-h3-building-generator', 'minimax-h3-mannequin-generator'}
-NATIVE_MANAGEMENT_APPLICATIONS = NATIVE_MANAGEMENT_APPLICATIONS | {'minimax-h3-ref2va-generator'}
-NATIVE_MANAGEMENT_APPLICATIONS = NATIVE_MANAGEMENT_APPLICATIONS | {'wan21-t2v-generator','wan21-i2v-generator'}
 LEGACY_PAGE_IDENTIFIER_VALUES={'map-review':'map-review-iseulon','animation-2':'animation-1','animation-3':'animation-1'}
-REACT_REVIEW_PATHS = {"kimodo-generator": "/management/frame/kimodo-generator/", "asset-editor": "/management/frame/asset-editor/", "sprite-sheet-editor": "/management/frame/sprite-sheet-editor/", "effect-editor": "/management/frame/effect-editor/", "building-editor": "/management/frame/building-editor/", "map-review": "/management/frame/map-review/", "wan22-fun-control-generator":"/management/frame/wan22-fun-control-generator/", "wan22-vace-generator":"/management/frame/wan22-vace-generator/", "wan22-animate2-generator":"/management/frame/wan22-animate2-generator/", "writer-agent":"/management/frame/writer-agent/", "music-heartmula": "/management/frame/music-heartmula/", "sfx-dasheng-audiogen": "/management/frame/sfx-dasheng-audiogen/", "qwen-image-layered-generator": "/management/frame/qwen-image-layered-generator/", "dwpose-generator": "/management/frame/dwpose-generator/", "hermes-agent": "/management/frame/hermes-agent/", "model-management": "/management/frame/model-management/", "world-map": "/management/frame/world-map/", "prompt-translation": "/management/frame/prompt-translation/"}
+REACT_REVIEW_PATHS = {'kimodo-generator': '/management/frame/kimodo-generator/',
+ 'asset-editor': '/management/frame/asset-editor/',
+ 'sprite-sheet-editor': '/management/frame/sprite-sheet-editor/',
+ 'effect-editor': '/management/frame/effect-editor/',
+ 'building-editor': '/management/frame/building-editor/',
+ 'map-review': '/management/frame/map-review/',
+ 'writer-agent': '/management/frame/writer-agent/',
+ 'music-heartmula': '/management/frame/music-heartmula/',
+ 'sfx-dasheng-audiogen': '/management/frame/sfx-dasheng-audiogen/',
+ 'qwen-image-layered-generator': '/management/frame/qwen-image-layered-generator/',
+ 'dwpose-generator': '/management/frame/dwpose-generator/',
+ 'hermes-agent': '/management/frame/hermes-agent/',
+ 'model-management': '/management/frame/model-management/',
+ 'world-map': '/management/frame/world-map/',
+ 'prompt-translation': '/management/frame/prompt-translation/'}
 REACT_REVIEW_PATHS['agent-hub'] = '/management/frame/agent-hub/'
 REACT_REVIEW_PATHS['minimax-h3-i2v-generator'] = '/management/frame/minimax-h3-i2v-generator/'
 REACT_REVIEW_PATHS['minimax-h3-ref2va-generator'] = '/management/frame/minimax-h3-ref2va-generator/'
 REACT_REVIEW_PATHS['minimax-h3-mannequin-generator'] = '/management/frame/minimax-h3-mannequin-generator/'
 REACT_REVIEW_PATHS['minimax-h3-building-generator'] = '/management/frame/minimax-h3-building-generator/'
 REACT_REVIEW_PATHS['minimax-h3-image-generator'] = '/management/frame/minimax-h3-image-generator/'
-REACT_REVIEW_PATHS['wan22-i2v-generator'] = '/management/frame/wan22-i2v-generator/'
-REACT_REVIEW_PATHS.update({name: '/management/frame/'+name+'/' for name in ('wan21-t2v-generator','wan21-i2v-generator')})
 MINIMAX_PROFILE_PATHS = {f'minimax-h3-{name}-generator': f'/management/frame/minimax-h3-{name}-generator/' for name in MINIMAX_IMAGE_PROFILES}
 REACT_REVIEW_PATHS.update(MINIMAX_PROFILE_PATHS)
 NATIVE_MANAGEMENT_APPLICATIONS |= MINIMAX_PROFILE_PATHS.keys()
@@ -53,17 +88,9 @@ DEFAULT_PAGE_RECORDS=(
     {'id':'minimax-h3-image-generator','label':'MiniMax H3 이미지 생성기','path':'/management/frame/minimax-h3-image-generator/','category':'image-generation','uiMode':'react','description':'INT8 · 텍스트 이미지 실험'},
     {'id':'qwen-image-layered-generator','label':'Qwen 이미지 레이어 분리','path':REACT_REVIEW_PATHS['qwen-image-layered-generator'],'category':'image-generation','uiMode':'react','description':'PNG 한 장에서 RGBA 레이어를 생성합니다.'},
     {'id':'dwpose-generator','label':'DWPose 이미지 추출','path':REACT_REVIEW_PATHS['dwpose-generator'],'category':'animation-tool','uiMode':'react','description':'단일 PNG · 포즈와 좌표 추출 · ROCm 대기열'},
-    {'id':'qwen-21-circular-generator','label':'Qwen 2.1 순환 VAE 생성기','path':'/image-generation-21-circular/','category':'image-generation','uiMode':'archive','description':'XY 순환 디코더 · 3×3 반복 검수'},
-    {'id':'vegetation-generator','label':'Qwen 2.1 빌보드 자연물타입 생성기','path':'/vegetation-generator/','category':'image-generation','uiMode':'archive','description':'자연물 빌보드 기본 문구 · 레이아웃·외형 참조 · 전용 대기열·이력'},
-    {'id':'billboard-generator','label':'Qwen2.1 빌보드 가이드참조 생성기','path':'/billboard-generator/','category':'image-generation','uiMode':'archive','description':'높은형·중간형·바닥형 점유 가이드 · 80% 채움 · 벽면 밀착·낮은 판형 · 빌보드 독립 대기열·이력'},
-    {'id':'prop-generator','label':'Qwen 2.1 빌보드 소품타입 생성기','path':'/prop-generator/','category':'image-generation','uiMode':'archive','description':'소품 직교투영 기본 문구 · 레이아웃·자재 참조 · 전용 대기열·이력'},
-    {'id':'mannequin-generator','label':'Qwen 2.1 마네킨 생성기','path':'/mannequin-generator/','category':'image-generation','uiMode':'archive','description':'관절 신체·피부·기본복·얼굴 기준 후보 생성 · 마네킨 전용 이력'},
-    {'id':'character-generator','label':'Qwen 2.1 캐릭터 이미지 생성기','path':'/character-generator/','category':'image-generation','uiMode':'archive','description':'공용 화풍 v1.5.0 원문 · 캐릭터 외관 예시 · Qwen 이력 공유'},
-    {'id':'qwen-21-generator','label':'Qwen 2.1 이미지 생성기','path':'/image-generation-21/','category':'image-generation','uiMode':'archive','description':'공용 화풍 v1.5.0 기본 적용 · 투명 배경·참조 이미지 선택'},
     {'id':'agent-hub','label':'Agent Hub 협업 메시지','path':REACT_REVIEW_PATHS['agent-hub'],'category':'writer-agent','uiMode':'react','description':'Codex·Antigravity 공유 보드 메시지'},
     {'id':'hermes-agent','label':'헤르메스','path':REACT_REVIEW_PATHS['hermes-agent'],'category':'writer-agent','uiMode':'react','description':'운영 대화 · 설계 문서 조회 · 변경 제안과 적용'},
     {'id':'prompt-translation','label':'프롬프트 번역','path':REACT_REVIEW_PATHS['prompt-translation'],'category':'writer-agent','uiMode':'react','description':'한국어 프롬프트 번역 · 작업 이력과 결과 검토'},
-    {'id':'expression-generator','label':'Qwen 2.1 표정 생성기','path':'/expression-generator/','category':'image-generation','uiMode':'archive','description':'Qwen 2.1 · AU 표정 39종 · 참조 1~3장'},
 )
 
 def load_manager_page_records(source_file_path, current_animation_catalog=False):
@@ -89,9 +116,6 @@ def load_manager_page_records(source_file_path, current_animation_catalog=False)
         if current_page_record['id'].startswith(('wan21-', 'wan22-')) or current_page_record['id'] in ARCHIVED_IMAGE_PAGE_IDENTIFIERS: continue
         if current_page_record['id'] in ('tile-map-generator','sprite-editor-v2','character-review'):continue
         if current_page_record['id'] in ('wan22-animate-generator', 'anny-attribute-renderer', 'anny-attributes', 'anny-landmarks', 'pose-transfer-generator', 'animation-separation', 'outfit-transfer-generator', 'hy-motion-generator', 'character-animation', 'momask-generator', 'wan21-vace-generator', 'music-stable-audio', 'music-ace-step', 'sfx-stable-audio'):continue
-        if current_page_record['id'] in ('qwen-21-generator','expression-generator','vegetation-generator','prop-generator','billboard-generator'):
-            current_release_record = next(current_default_record for current_default_record in DEFAULT_PAGE_RECORDS if current_default_record['id'] == current_page_record['id'])
-            current_page_record = {**current_page_record, 'label': current_release_record['label'], 'description': current_release_record['description']}
         if current_page_record['id'].startswith('map-review-'):
             # 빌드된 메뉴의 분류를 사용한다. 공용 메뉴 표시에는 콘텐츠 API가 필요하지 않다.
             current_review_category=current_page_record['category']

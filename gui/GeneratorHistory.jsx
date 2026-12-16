@@ -22,8 +22,8 @@ function recordedTime(id) {
   const match=typeof id==="string" && id.match(/^(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})-(\d{2})-/);
   return match ? `ID 시각 · ${match[1]} ${match[2]}:${match[3]}:${match[4]} (한국 시간)` : "";
 }
-const fluxServices=new Set(["minimax-h3-image","flux-image","flux-character","flux-mannequin","flux-billboard","flux-prop","flux-vegetation","flux-building","flux-seamless","flux-expression"]);
-const videoServices=new Set(["wan22-fun-control","wan22-vace","wan22-i2v","minimax-h3-i2v","minimax-h3-ref2va","wan21-t2v","wan21-i2v","wan22-animate2","dwpose","kimodo"]);
+const imageServices=new Set(["minimax-h3-image"]);
+const videoServices=new Set(["minimax-h3-i2v","minimax-h3-ref2va","dwpose","kimodo"]);
 function layeredQualityLabel(service,state,quality){
   if(service!=="qwen-image-layered")return null;
   if(["queued","running"].includes(state))return <span>입력 이미지</span>;
@@ -33,21 +33,21 @@ function layeredQualityLabel(service,state,quality){
 
 export function HistoryImage({service,record,summary,unavailable,revision=0}) {
 
-  const flux=fluxServices.has(service), layered=service==="qwen-image-layered";
+  const isImage=imageServices.has(service), layered=service==="qwen-image-layered";
   const hasAttempt=videoServices.has(service) || layered;
-  if(!flux && !hasAttempt)return null;
+  if(!isImage && !hasAttempt)return null;
   if(layered && ["queued","running"].includes(record.recorded_status)){
     const src=imageRetryUrl(`/management/assistant/layered-input-preview/${encodeURIComponent(record.id)}`,revision);
     return <HistoryThumbnail key={src} src={src} alt="레이어 분리 입력 이미지"/>;
   }
   if(layered && record.recorded_status!=="completed")return null;
   if(!summary)return <span className="history-card-image-placeholder">{unavailable || !/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(record.id) ? "이미지 확인 불가" : "이미지 확인 중"}</span>;
-  if((flux && typeof summary.image_available!=="boolean") || (hasAttempt && (!Object.hasOwn(summary,"image_attempt") || (summary.image_attempt!==null && (typeof summary.image_attempt!=="string" || !/^[a-f0-9]{32}$/.test(summary.image_attempt))))))return <span className="history-card-image-placeholder">이미지 확인 불가</span>;
+  if((isImage && typeof summary.image_available!=="boolean") || (hasAttempt && (!Object.hasOwn(summary,"image_attempt") || (summary.image_attempt!==null && (typeof summary.image_attempt!=="string" || !/^[a-f0-9]{32}$/.test(summary.image_attempt))))))return <span className="history-card-image-placeholder">이미지 확인 불가</span>;
   const attempt=typeof summary.image_attempt==="string" && /^[a-f0-9]{32}$/.test(summary.image_attempt) ? summary.image_attempt : "";
-  if((flux && !summary.image_available) || (hasAttempt && !attempt))return <span className="history-card-image-placeholder">{["queued","running"].includes(record.recorded_status) ? "결과 준비 중" : "이미지 없음"}</span>;
+  if((isImage && !summary.image_available) || (hasAttempt && !attempt))return <span className="history-card-image-placeholder">{["queued","running"].includes(record.recorded_status) ? "결과 준비 중" : "이미지 없음"}</span>;
   let src;
   if(layered)src=`/management/assistant/layered-preview/${encodeURIComponent(record.id)}/${attempt}?representative=${summary.quality?.index ?? "input"}`;
-  else src=flux ? `/${service}${service === "minimax-h3-image" ? "" : "-generator"}/jobs/${encodeURIComponent(record.id)}/result.png` : `/${service}/jobs/${encodeURIComponent(record.id)}/attempts/${attempt}/output-000.png`;
+  else src=isImage ? `/${service}/jobs/${encodeURIComponent(record.id)}/result.png` : `/${service}/jobs/${encodeURIComponent(record.id)}/attempts/${attempt}/output-000.png`;
   const retrySrc=imageRetryUrl(src,revision);
   return <HistoryThumbnail key={retrySrc} src={retrySrc} alt={layered ? (summary.quality?.index===null ? `${summary.quality.state} · 입력 이미지` : "분리 결과 대표 레이어 미리보기") : "생성 결과 미리보기"}/>;
 }
@@ -362,7 +362,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
             {busy && busyInSelection && <p id={busyId} className="history-action-detail" role="status">이력 요청을 처리하고 있습니다.</p>}
             {errorScope==="input" && error && <p className="history-input-error" role="alert">{error}{!/다시\s*(시도|조회|검색)/.test(error) && " · 입력 상태를 확인한 후 다시 시도하세요."}</p>}
             {job?.id===record.id && <section id={`${resultPanelId}-input`} ref={inputReviewRef} tabIndex={-1} aria-label="불러온 입력 확인" className={`history-action-detail${layeredHistory ? ' layered-history-input' : ''}`}><HistoryInputPreview request={job.request} service={service} jobId={job.id}/>
-              {restore && !service.startsWith("flux-") && <>
+              {restore && <>
                 <button type="button" disabled={Boolean(job.restore_error)} aria-describedby={layeredHistory ? `${resultPanelId}-apply-note` : undefined} onClick={()=>perform(()=>restore(job.request,job),"input")}>이 입력으로 생성하기</button>
                 {layeredHistory && <p className="history-input-apply-note" id={`${resultPanelId}-apply-note`}>{job.restore_error || "저장 입력을 생성폼에 적용합니다. 생성은 자동으로 시작하지 않습니다."}</p>}
               </>}

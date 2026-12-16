@@ -20,7 +20,7 @@ if __name__ == '__main__':
     unittest.main()
 
 class AnimationGPTPipelineExecutionTest(unittest.TestCase):
-    def test_incompatible_vace_length_preserves_generated_motion(self):
+    def test_oversized_pose_length_preserves_generated_motion(self):
         import json
         import tempfile
         from pathlib import Path
@@ -32,7 +32,7 @@ class AnimationGPTPipelineExecutionTest(unittest.TestCase):
         def run_worker(*args, **kwargs):
             data = json.loads(kwargs['input'])
             destination = Path(data['output'])
-            points = np.zeros((120, 22, 3), dtype=np.float32)
+            points = np.zeros((180, 22, 3), dtype=np.float32)
             points[:, :, 1] = np.arange(22) / 22
             np.save(destination / 'joints.npy', points)
             (destination / 'motion.json').write_text(json.dumps({'fps': 20}), encoding='utf-8')
@@ -48,5 +48,5 @@ class AnimationGPTPipelineExecutionTest(unittest.TestCase):
             result = run_pipeline({'prompt': 'one handed sword', 'seed': 43}, output, '.', ANIMATIONGPT_MODEL_DIRECTORY)
             self.assertTrue((output / 'joints.npy').exists())
             self.assertIsNone(result['pose_manifest'])
-            self.assertIn('4n+1', result['pose_unavailable_reason'])
+            self.assertIn('5~129', result['pose_unavailable_reason'])
             self.assertEqual(json.loads((output / 'result.json').read_text())['pose_segments'], 0)

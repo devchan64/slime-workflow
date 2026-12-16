@@ -86,7 +86,7 @@ export default function WriterPage({embedded=false,session:embeddedSession=""}={
   return <main className="writer-page-shell"><article className="writer-page generator-page-common">{!embedded && <nav aria-label="워크플로우 탐색"><a href={"/management/frame/hermes-agent/"+(session?"?"+new URLSearchParams({session}):"")}>헤르메스 대화로 돌아가기</a></nav>}
     <h1 className={embedded ? "embedded-page-title" : undefined}>헤르메스 문서 작업</h1><GeneratorChangelog generator="writer-agent" card/>
     <DocumentRelationReview/>
-    <GeneratorSectionCard title="사용설명" summary="사용 방법과 제한 사항" className="vace-usage-card">
+    <GeneratorSectionCard title="사용설명" summary="사용 방법과 제한 사항" className="media-generator-usage-card">
       <p>연결된 문서를 바탕으로 작성 제안을 만들거나 중복 내용을 검토합니다.</p>
       <ol><li>모델과 문서 폴더의 준비 상태를 확인하고 필요한 환경을 준비합니다.</li><li>문서를 학습해 검색 색인을 만든 뒤 작성 지시 또는 중복 검토 범위를 입력합니다.</li><li>요청 내용을 검토한 뒤 작업을 접수하고 이력에서 결과를 확인합니다.</li></ol>
       <p>중복 검토 범위를 비우면 전체 색인을 검사합니다. 작성 제안은 문서에 자동 적용되지 않습니다.</p>

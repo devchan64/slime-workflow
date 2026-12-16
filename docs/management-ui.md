@@ -352,7 +352,6 @@ Qwen 레이어 분리에서 이력 열기, 입력폼 복귀, 저장 입력 복�
 | 책임 | 기준 파일 |
 | --- | --- |
 | 색상·기본 레이아웃·입력·버튼 | [management.css](../gui/ui/shared/management.css) |
-| 목록·페이지네이션·이력 로그 | [generation-history.js](../gui/ui/shared/generation-history.js) |
 | 접이식 로그의 자동 스크롤 | [management_log_viewer.py](../workflow/common/management_log_viewer.py) |
 | 기존 이미지 생성 진행 UI | [generation-progress.js](../gui/ui/shared/generation-progress.js) |
 | GUI·CLI 명령 계약 | [management_gateway.py](../workflow/common/management_gateway.py) |
@@ -624,7 +623,7 @@ React 생성 이력과 결과의 작업 상태는 공용 `JobStatus`로 표시�
 | 화면 | 이번 순회에서 확인한 내용 | 남은 확인 |
 | --- | --- | --- |
 
-외곽 탐색 검수 화면은 `/tmp/management-menu-anny-480.png`에 임시 기록했다. 입력 반영에는 비동기 지연이 있어 중간 스냅샷의 이전 개수를 실패로 판정하지 않고 최종 상태를 확인했다. 검수 후 뷰포트는 원래 크기로 복원했다. 이 표는 확인 범위이며 64개 전체 도구의 완료 선언이 아니다.
+입력 반영에는 비동기 지연이 있어 중간 스냅샷의 이전 개수를 실패로 판정하지 않고 최종 상태를 확인했다. 검수 후 뷰포트는 원래 크기로 복원했다. 이 표는 확인 범위이며 64개 전체 도구의 완료 선언이 아니다.
 
 - 앵커 동작 전환 후 재검수: 대기→걷기 12프레임으로 바꾼 뒤 12번 이동(down_left.11), iframe 높이/스크롤 높이 472px 일치를 확인했다. 같은 이름의 대기 2종은 등록 버전을 목록 라벨에 추가해 구분한다. 실제 v2/v3 및 휴식/걷기 버전 표시를 확인했고 동작 전환 계약 검사 1건 통과. 임시 화면: `/tmp/anchor-action-versions.png`. 저장은 실행하지 않았다.
 
@@ -644,7 +643,7 @@ React 생성 이력과 결과의 작업 상태는 공용 `JobStatus`로 표시�
 
 - 분리 결과 문서가 교체될 때 보기·X/Y·배율·프레임 입력을 초기 상태로 맞추도록 보강했다. 같은 결과 재조회에서는 편집 보기를 유지한다. `bdf6d656`에서 전체 비교/X=1 변경 후 `be18b6e4`로 조회하여 원본·합성/X=0 동기화를 확인했다. 480px에서 iframe 문서/스크롤 너비 362px 일치, 표준 컨트롤 줄바꿈, 콘솔 오류 없음을 확인했다(`/tmp/separation-responsive-480.png`). 뷰포트 복원 완료. 보존된 schema 2 결과 12건은 모두 단일 프레임이므로 다중 프레임은 격리 Node 검사로 이동·재생·정지·범위 거절·조이패드·초기화 2건을 검증했다(`node workflow/tests/separation_preview_controls.test.mjs`). 실제 다중 프레임 결과에 대한 브라우저 검증으로 확대 해석하지 않는다.
 
-- 캐릭터 애니메이션 생성기의 설정·참조 갤러리·누적 이력 3건과 완료 결과 `2026-10-06_08-57-52-1dba9136`를 조회했다. 결과 플레이어에 남아 있던 별도 탐색 버튼 배치를 `build_frame_navigation_widgets()`로 통합하여 편집기와 같은 이전·다음·재생·정지·숫자 이동 UI를 사용한다. 방향/FPS와 지연 미리보기 로딩 계약은 유지한다. 관련 회귀 16건 통과(`/tmp/frame-navigation-check.log`), 실제 12번 프레임 이동과 재생 후 정지 확인(`/tmp/character-shared-navigator.png`). 변경 전 콘솔 오류 없음. 소스 자동 재시작 중 연결 오류 1건이 기록됐으나 재조회 후 결과와 조작은 정상 동작했다. 좁은 화면 및 다른 플레이어 소비 화면의 후속 검증은 남아 있다. 생성·취소·저장 이력 변경은 수행하지 않았다.
+결과 플레이어에 남아 있던 별도 탐색 버튼 배치를 `build_frame_navigation_widgets()`로 통합하여 편집기와 같은 이전·다음·재생·정지·숫자 이동 UI를 사용한다. 방향/FPS와 지연 미리보기 로딩 계약은 유지한다. 관련 회귀 16건 통과(`/tmp/frame-navigation-check.log`), 실제 12번 프레임 이동과 재생 후 정지 확인(`/tmp/character-shared-navigator.png`). 변경 전 콘솔 오류 없음. 소스 자동 재시작 중 연결 오류 1건이 기록됐으나 재조회 후 결과와 조작은 정상 동작했다. 좁은 화면 및 다른 플레이어 소비 화면의 후속 검증은 남아 있다. 생성·취소·저장 이력 변경은 수행하지 않았다.
 
 - 공용 탐색기를 사용하는 캐릭터 결과 플레이어를 480px에서 확인했다. iframe 문서/스크롤 너비 362px 일치, 방향·FPS·탐색 버튼·숫자 이동이 세로로 줄바꿈되었다(`/tmp/character-navigator-480.png`). 화면 크기는 복원했다. 입력 포즈의 명시적 불러오기 버튼을 탐색기 앞에 배치했으며 기존 등록 모션을 읽어 `원본 1 · 1/30`에서 다음 프레임 `원본 3 · 2/30` 이동을 확인했다(`/tmp/character-pose-shared-controls.png`). 생성 없이 원본 2배 샘플링과 브라우저 프레임 이동이 유지됨을 확인했고 관련 회귀 12건이 통과했다(`/tmp/frame-player-order-check.log`).
 

@@ -17,17 +17,10 @@ test('저장 입력 상세는 이미지 데이터만 생략하고 경로와 설�
 });
 
 test('저장 입력 상세는 짧은 영상 데이터도 생략하고 저장 경로를 유지한다',()=>{
- const encoded='AAAA'.repeat(40),path='/management/assistant/vace-input/2026-11-24_11-17-24-15f79014/edit_video';
- const detail=JSON.parse(historyInputDetails({edit_video:encoded,pose_video:path,prompt:'장면'}));
- assert.deepEqual(detail,{edit_video:'[영상 데이터 생략]',pose_video:path,prompt:'장면'});
+ const encoded='AAAA'.repeat(40),path='/management/assistant/minimax-h3-ref2va-input/2026-11-24_11-17-24-15f79014/edit_video';
+ const detail=JSON.parse(historyInputDetails({edit_video:encoded,saved_path:path,prompt:'장면'}));
+ assert.deepEqual(detail,{edit_video:'[영상 데이터 생략]',saved_path:path,prompt:'장면'});
  assert.deepEqual(historyInputAdditionalSettings({images:['reference-1.png'],edit_video:'/saved/source.mp4'}),{images:['reference-1.png'],edit_video:'/saved/source.mp4'});
-});
-
-test("Wan 2.1 저장 입력의 동작 LoRA 선택을 구분한다",()=>{
-  assert.deepEqual(historyInputSummary({action_lora:true,action_variant:"attack_high",action_strength:0.45},"wan21-i2v"),["동작 LoRA Attack Sprite high · 강도 0.45"]);
-  assert.deepEqual(historyInputSummary({action_lora:true,action_strength:1},"wan21-t2v"),["동작 LoRA KXSR · 강도 1"]);
-  assert.deepEqual(historyInputSummary({action_lora:false},"wan21-i2v"),["동작 LoRA 사용 안 함"]);
-  assert.deepEqual(historyInputSummary({action_lora:true,action_variant:"unknown"},"wan21-i2v"),["동작 LoRA 종류 확인 필요"]);
 });
 
 test("summarizes supported saved fields without inventing missing values",()=>{
@@ -51,7 +44,7 @@ test("pose options distinguish excluded values from unavailable settings",()=>{
 test("DWPose omits fixed generation parameters while other generators retain them",()=>{
   const request={width:832,height:480,frames:1,steps:1,seed:0,pose_include_hands:true};
   assert.deepEqual(historyInputSummary(request,"dwpose"),["832 × 480","손 상세 포함"]);
-  assert.deepEqual(historyInputSummary(request,"wan22-fun-control"),["832 × 480","1프레임","1스텝","시드 0","손 상세 포함"]);
+  assert.deepEqual(historyInputSummary(request,"minimax-h3-i2v"),["832 × 480","1프레임","1스텝","시드 0","손 상세 포함"]);
 });
 
 

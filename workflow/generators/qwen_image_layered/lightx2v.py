@@ -21,12 +21,12 @@ def config_ready():
 def runtime_issue():
     """선택한 작업자 환경에서 공식 CLI의 진입점을 검사한다."""
     import subprocess
-    from generators.wan_fun.contracts import FUN_PYTHON_EXECUTABLE
+    from generators.common.setup_rocm import ROCM_PYTHON_EXECUTABLE
     if not config_ready():
         return '모델 관리에서 LightX2V Layered 설정을 준비하세요.'
     try:
         check = subprocess.run(
-            [str(FUN_PYTHON_EXECUTABLE), '-c',
+            [str(ROCM_PYTHON_EXECUTABLE), '-c',
              'import sys; sys.path[:0]=sys.argv[1:]; import lightx2v.infer', str(RUNTIME), str(DEPS)],
             capture_output=True, timeout=20, check=False)
     except (OSError, subprocess.TimeoutExpired):

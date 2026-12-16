@@ -11,7 +11,7 @@ POSE_BUILD_CACHE_ROOT = WORKFLOW_ROOT_DIRECTORY/'.local/model-builds/kimodo-dwpo
 
 def resolve_pose_cache_directories(current_torch_module, current_ort_module, current_provider_module):
     """가중치, GPU 및 실행 라이브러리별로 캐시 경로를 격리한다."""
-    from generators.kimodo.dwpose_runtime import FUN_POSE_MODEL_NAMES, pose_model_path
+    from generators.kimodo.dwpose_runtime import DWPOSE_MODEL_NAMES, pose_model_path
     current_gpu_properties = current_torch_module.cuda.get_device_properties(0)
     current_provider_path = Path(current_provider_module.get_library_paths()[0])
     with current_provider_path.open('rb') as current_provider_stream:
@@ -36,7 +36,7 @@ def resolve_pose_cache_directories(current_torch_module, current_ort_module, cur
                                 if current_key_name.startswith('MIGRAPHX_') or (current_key_name.startswith('ORT_MIGRAPHX_') and current_key_name != 'ORT_MIGRAPHX_CACHE_DIR')},
     }
     current_cache_directories = {}
-    for current_model_name in FUN_POSE_MODEL_NAMES:
+    for current_model_name in DWPOSE_MODEL_NAMES:
         current_model_path = pose_model_path(Path(current_model_name).with_suffix('.cuda.onnx').name)
         with current_model_path.open('rb') as current_model_stream:
             current_model_hash = hashlib.file_digest(current_model_stream, 'sha256').hexdigest()
@@ -71,7 +71,7 @@ def build_pose_execution_cache():
     import torch
     import onnxruntime as ort
     import onnxruntime_ep_migraphx as current_provider_plugin
-    from generators.kimodo.dwpose_runtime import create_fun_pose_detector
+    from generators.kimodo.dwpose_runtime import create_pose_detector
     from workflow.common.generation_records import write_record_atomically
     current_cache_directories = resolve_pose_cache_directories(torch, ort, current_provider_plugin)
     for current_cache_directory in current_cache_directories.values():
@@ -79,7 +79,7 @@ def build_pose_execution_cache():
             import uuid
             current_cache_directory.rename(current_cache_directory.with_name(current_cache_directory.name+'.invalid-'+uuid.uuid4().hex))
         (current_cache_directory/'verified.json').unlink(missing_ok=True)
-    current_detector_value = create_fun_pose_detector(current_build_cache=True)
+    current_detector_value = create_pose_detector(current_build_cache=True)
     def sample_detector_outputs(current_detector_instance):
         current_sample_outputs = []
         for current_session_field, current_input_shape in (('session_det', (1, 3, 640, 640)), ('session_pose', (1, 3, 384, 288))):
@@ -103,7 +103,7 @@ def build_pose_execution_cache():
                 current_file_hashes[current_cache_file.name] = hashlib.file_digest(current_cache_stream, 'sha256').hexdigest()
         current_all_file_hashes[current_cache_directory] = current_file_hashes
         print(f'MIGraphX 빌드 생성: {current_model_name} · {len(current_cache_files)}개', flush=True)
-    current_reloaded_detector = create_fun_pose_detector(current_build_cache=True)
+    current_reloaded_detector = create_pose_detector(current_build_cache=True)
     current_reloaded_outputs = sample_detector_outputs(current_reloaded_detector)
     for current_first_outputs, current_second_outputs in zip(current_original_outputs, current_reloaded_outputs):
         for current_first_value, current_second_value in zip(current_first_outputs, current_second_outputs):

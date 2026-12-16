@@ -411,20 +411,6 @@ class GpuJobQueueTests(unittest.TestCase):
                     self.assertEqual(queue_module.select_runnable_ticket(
                         100, 'vram', available_host_memory_mib=memory), tickets[0])
 
-    def test_legacy_wan_prepare_ticket_shares_available_memory(self):
-        with tempfile.TemporaryDirectory() as current_temp_directory:
-            current_root_path = Path(current_temp_directory)
-            current_job_path = current_root_path / 'job'
-            current_job_path.mkdir()
-            (current_job_path / 'gpu-command.json').write_text(json.dumps({'command': ['python', 'prepare_worker.py'], 'service': 'wan-fun-prepare'}))
-            current_ticket_path = current_root_path / 'ticket.json'
-            import os
-            current_ticket_path.write_text(json.dumps({'pid': os.getpid(), 'path': str(current_job_path)}))
-            with patch.object(queue_module, 'read_priority_tickets', return_value=[current_ticket_path]), patch.object(queue_module, 'estimate_required_memory', return_value={'required_memory_mib': 1}):
-                self.assertEqual(queue_module.select_runnable_ticket(100, 'vram', ['wan-fun']), current_ticket_path)
-                self.assertEqual(queue_module.select_runnable_ticket(100, 'vram', ['image']), current_ticket_path)
-                self.assertEqual(queue_module.select_runnable_ticket(100, 'vram', ['wan-fun-prepare']), current_ticket_path)
-                self.assertEqual(queue_module.select_runnable_ticket(100, 'vram', []), current_ticket_path)
 
     def test_gpu_workers_share_capacity_in_both_directions(self):
         import os
@@ -731,20 +717,6 @@ class GpuJobQueueTests(unittest.TestCase):
         self.assertEqual(current_status_record['status'],'completed')
         self.assertIn('completed_at',current_status_record)
 
-    def test_animate_guard_failure_is_recorded_as_failed(self):
-        current_worker_path = queue_module.WORKFLOW_ROOT_DIRECTORY/'generators/wan_animate2/worker.py'
-        (self.current_job_path/'gpu-command.json').write_text(json.dumps({'command':['python',str(current_worker_path)],'service':'image'}))
-        (self.current_job_path/'request.json').write_text(json.dumps({'frames': 65}))
-        current_worker_mock = Mock(returncode=-9)
-        current_worker_mock.poll.return_value = -9
-        current_event_mock = Mock()
-        current_thread_mock = Mock()
-        current_guard_result = {'error':'시스템 RAM 보호: 테스트'}
-        with patch.object(queue_module,'read_gpu_memory',return_value=(98304,98304)), patch.object(queue_module.subprocess,'Popen',return_value=current_worker_mock), patch.object(queue_module,'start_animate_memory_guard',return_value=(current_event_mock,current_thread_mock,current_guard_result)):
-            self.assertEqual(queue_module.execute_queued_generation(self.current_job_path),-9)
-        current_status_record = json.loads((self.current_job_path/'status.json').read_text())
-        self.assertEqual(current_status_record['status'],'failed')
-        self.assertIn('시스템 RAM 보호',current_status_record['error'])
 
     def test_kimodo_uses_host_memory_guard_and_records_failure(self):
         current_worker_path = queue_module.WORKFLOW_ROOT_DIRECTORY / 'generators/kimodo/worker.py'
@@ -753,7 +725,7 @@ class GpuJobQueueTests(unittest.TestCase):
         current_worker_mock.poll.return_value = -9
         current_guard_event = Mock()
         current_guard_thread = Mock()
-        with patch.object(queue_module, 'read_gpu_memory', return_value=(98304, 98304)), patch.object(queue_module.subprocess, 'Popen', return_value=current_worker_mock), patch.object(queue_module, 'start_animate_memory_guard', return_value=(current_guard_event, current_guard_thread, {'error':'시스템 RAM 보호: 시험'})) as current_guard_mock:
+        with patch.object(queue_module, 'read_gpu_memory', return_value=(98304, 98304)), patch.object(queue_module.subprocess, 'Popen', return_value=current_worker_mock), patch.object(queue_module, 'start_host_memory_guard', return_value=(current_guard_event, current_guard_thread, {'error':'시스템 RAM 보호: 시험'})) as current_guard_mock:
             self.assertEqual(queue_module.execute_queued_generation(self.current_job_path), -9)
         current_guard_mock.assert_called_once_with(current_worker_mock)
         current_status_record = json.loads((self.current_job_path / 'status.json').read_text())
@@ -770,7 +742,7 @@ class GpuJobQueueTests(unittest.TestCase):
                 current_worker_mock=Mock(returncode=-9)
                 current_worker_mock.poll.return_value=-9
                 current_guard_event,current_guard_thread=Mock(),Mock()
-                with patch.object(queue_module,'read_gpu_memory',return_value=(98304,98304)),patch.object(queue_module.subprocess,'Popen',return_value=current_worker_mock),patch.object(queue_module,'start_animate_memory_guard',return_value=(current_guard_event,current_guard_thread,{'error':'시스템 RAM 보호: 시험'})) as current_guard_mock:
+                with patch.object(queue_module,'read_gpu_memory',return_value=(98304,98304)),patch.object(queue_module.subprocess,'Popen',return_value=current_worker_mock),patch.object(queue_module,'start_host_memory_guard',return_value=(current_guard_event,current_guard_thread,{'error':'시스템 RAM 보호: 시험'})) as current_guard_mock:
                     self.assertEqual(queue_module.execute_queued_generation(self.current_job_path),-9)
                 if current_service_name=='prompt-translation':
                     current_guard_mock.assert_called_once_with(current_worker_mock,current_include_group=True)
@@ -790,7 +762,7 @@ class GpuJobQueueTests(unittest.TestCase):
             return 1
         current_worker_mock.poll.side_effect = record_worker_failure
         current_fd_value = os.open('/dev/null',os.O_RDONLY)
-        with patch.object(queue_module,'read_gpu_memory',return_value=(98304,98304)), patch.object(queue_module.subprocess,'Popen',return_value=current_worker_mock), patch.object(queue_module.os,'pidfd_open',return_value=current_fd_value), patch.object(queue_module,'stop_hermes_worker_process_group'), patch.object(queue_module,'start_animate_memory_guard',return_value=(Mock(),Mock(),{})):
+        with patch.object(queue_module,'read_gpu_memory',return_value=(98304,98304)), patch.object(queue_module.subprocess,'Popen',return_value=current_worker_mock), patch.object(queue_module.os,'pidfd_open',return_value=current_fd_value), patch.object(queue_module,'stop_hermes_worker_process_group'), patch.object(queue_module,'start_host_memory_guard',return_value=(Mock(),Mock(),{})):
             self.assertEqual(queue_module.execute_queued_generation(self.current_job_path),1)
         current_status_record = json.loads((self.current_job_path/'status.json').read_text())
         self.assertEqual(current_status_record, {'status':'failed','error':current_error_text})
@@ -801,7 +773,7 @@ class GpuJobQueueTests(unittest.TestCase):
         current_worker_mock=Mock(pid=os.getpid(),returncode=-9)
         current_worker_mock.poll.return_value=-9
         current_fd_value=os.open('/dev/null',os.O_RDONLY)
-        with patch.object(queue_module,'read_gpu_memory',return_value=(98304,98304)),patch.object(queue_module.subprocess,'Popen',return_value=current_worker_mock),patch.object(queue_module.os,'pidfd_open',return_value=current_fd_value),patch.object(queue_module.signal,'pidfd_send_signal') as current_signal_mock,patch.object(queue_module,'stop_hermes_worker_process_group') as current_cleanup_mock,patch.object(queue_module,'start_animate_memory_guard',return_value=(Mock(),Mock(),{'error':'시스템 RAM 보호: 시험'})) as current_guard_mock:
+        with patch.object(queue_module,'read_gpu_memory',return_value=(98304,98304)),patch.object(queue_module.subprocess,'Popen',return_value=current_worker_mock),patch.object(queue_module.os,'pidfd_open',return_value=current_fd_value),patch.object(queue_module.signal,'pidfd_send_signal') as current_signal_mock,patch.object(queue_module,'stop_hermes_worker_process_group') as current_cleanup_mock,patch.object(queue_module,'start_host_memory_guard',return_value=(Mock(),Mock(),{'error':'시스템 RAM 보호: 시험'})) as current_guard_mock:
             self.assertEqual(queue_module.execute_queued_generation(self.current_job_path),-9)
             current_callback=current_guard_mock.call_args.kwargs['current_terminate_callback']
             self.assertTrue(current_guard_mock.call_args.kwargs['current_include_group'])
@@ -815,7 +787,7 @@ class GpuJobQueueTests(unittest.TestCase):
         (self.current_job_path/'gpu-command.json').write_text(json.dumps({'command':['python',str(current_worker_path)],'service':'image'}))
         current_worker_mock=Mock(returncode=-9)
         current_worker_mock.poll.return_value=-9
-        with patch.object(queue_module,'read_gpu_memory',return_value=(98304,98304)),patch.object(queue_module.subprocess,'Popen',return_value=current_worker_mock),patch.object(queue_module,'start_animate_memory_guard',return_value=(Mock(),Mock(),{'error':'시스템 RAM 보호: 시험'})) as current_guard_mock:
+        with patch.object(queue_module,'read_gpu_memory',return_value=(98304,98304)),patch.object(queue_module.subprocess,'Popen',return_value=current_worker_mock),patch.object(queue_module,'start_host_memory_guard',return_value=(Mock(),Mock(),{'error':'시스템 RAM 보호: 시험'})) as current_guard_mock:
             self.assertEqual(queue_module.execute_queued_generation(self.current_job_path),-9)
         current_guard_mock.assert_called_once_with(current_worker_mock,current_include_group=True)
         current_status_record=json.loads((self.current_job_path/'status.json').read_text())
@@ -843,7 +815,7 @@ class GpuJobQueueTests(unittest.TestCase):
         (self.current_job_path/'gpu-command.json').write_text(json.dumps({'command':['python','-m','generators.writer_agent.jobs'],'service':'writer-agent'}))
         current_worker_mock=Mock(returncode=-9)
         current_worker_mock.poll.return_value=-9
-        with patch.object(queue_module,'read_gpu_memory',return_value=(98304,98304)),patch.object(queue_module.subprocess,'Popen',return_value=current_worker_mock),patch.object(queue_module,'start_animate_memory_guard',return_value=(Mock(),Mock(),{'error':'시스템 RAM 보호: 시험'})) as current_guard_mock:
+        with patch.object(queue_module,'read_gpu_memory',return_value=(98304,98304)),patch.object(queue_module.subprocess,'Popen',return_value=current_worker_mock),patch.object(queue_module,'start_host_memory_guard',return_value=(Mock(),Mock(),{'error':'시스템 RAM 보호: 시험'})) as current_guard_mock:
             self.assertEqual(queue_module.execute_queued_generation(self.current_job_path),-9)
         current_guard_mock.assert_called_once_with(current_worker_mock,current_include_group=True)
         self.assertEqual(json.loads((self.current_job_path/'status.json').read_text())['status'],'failed')
@@ -852,7 +824,7 @@ class GpuJobQueueTests(unittest.TestCase):
         (self.current_job_path/'gpu-command.json').write_text(json.dumps({'command':['python','h3-worker'],'service':'minimax-h3-ref2va'}))
         worker = Mock(returncode=0)
         worker.poll.return_value = 0
-        with patch.object(queue_module,'read_gpu_memory',return_value=(98304,98304)), patch.object(queue_module.subprocess,'Popen',return_value=worker), patch.object(queue_module,'start_animate_memory_guard',return_value=(Mock(),Mock(),{})) as guard:
+        with patch.object(queue_module,'read_gpu_memory',return_value=(98304,98304)), patch.object(queue_module.subprocess,'Popen',return_value=worker), patch.object(queue_module,'start_host_memory_guard',return_value=(Mock(),Mock(),{})) as guard:
             self.assertEqual(queue_module.execute_queued_generation(self.current_job_path), 0)
             guard.assert_called_once_with(worker, current_include_group=True, current_swap_aware=True,
                                           low_swap_reserve_kib=3 * 1024 * 1024, pause_on_warning=True)
@@ -861,31 +833,10 @@ class GpuJobQueueTests(unittest.TestCase):
         (self.current_job_path/'gpu-command.json').write_text(json.dumps({'command':['python','h3-worker'],'service':'minimax-h3-experiment'}))
         current_worker_mock=Mock(returncode=0)
         current_worker_mock.poll.return_value=0
-        with patch.object(queue_module,'read_gpu_memory',return_value=(98304,98304)), patch.object(queue_module.subprocess,'Popen',return_value=current_worker_mock), patch.object(queue_module,'start_animate_memory_guard',return_value=(Mock(),Mock(),{})) as guard:
+        with patch.object(queue_module,'read_gpu_memory',return_value=(98304,98304)), patch.object(queue_module.subprocess,'Popen',return_value=current_worker_mock), patch.object(queue_module,'start_host_memory_guard',return_value=(Mock(),Mock(),{})) as guard:
             self.assertEqual(queue_module.execute_queued_generation(self.current_job_path),0)
             guard.assert_called_once_with(current_worker_mock,current_include_group=True,current_swap_aware=True)
 
-    def test_wan_fun_uses_host_memory_guard(self):
-        current_worker_path=queue_module.WORKFLOW_ROOT_DIRECTORY/'generators/wan_fun/worker.py'
-        (self.current_job_path/'gpu-command.json').write_text(json.dumps({'command':['python',str(current_worker_path)],'service':'anny'}))
-        (self.current_job_path/'request.json').write_text(json.dumps({'width':832,'height':480,'frames':113}))
-        current_worker_mock=Mock(returncode=0)
-        current_worker_mock.poll.return_value=0
-        current_event_mock=Mock()
-        current_thread_mock=Mock()
-        with patch.object(queue_module,'read_gpu_memory',return_value=(98304,90000)),patch.object(queue_module.subprocess,'Popen',return_value=current_worker_mock),patch.object(queue_module,'start_animate_memory_guard',return_value=(current_event_mock,current_thread_mock,{})) as current_guard_mock:
-            self.assertEqual(queue_module.execute_queued_generation(self.current_job_path),0)
-            current_guard_mock.assert_called_once_with(current_worker_mock)
-
-    def test_wan_vace_uses_host_memory_guard(self):
-        current_worker_path = queue_module.WORKFLOW_ROOT_DIRECTORY/'generators/wan_vace/worker.py'
-        (self.current_job_path/'gpu-command.json').write_text(json.dumps({'command':['python',str(current_worker_path)],'service':'image'}))
-        (self.current_job_path/'request.json').write_text(json.dumps({'width':832,'height':480,'frames':65,'model_profile':'official-bf16-resident-v1'}))
-        current_worker_mock = Mock(returncode=0)
-        current_worker_mock.poll.return_value = 0
-        with patch.object(queue_module,'read_gpu_memory',return_value=(98304,98304)), patch.object(queue_module.subprocess,'Popen',return_value=current_worker_mock), patch.object(queue_module,'start_animate_memory_guard',return_value=(Mock(),Mock(),{})) as current_guard_mock:
-            self.assertEqual(queue_module.execute_queued_generation(self.current_job_path),0)
-            current_guard_mock.assert_called_once_with(current_worker_mock)
 
     def test_unavailable_gpu_memory_never_launches_worker(self):
         for current_memory_values in ((OSError('GPU 조회 실패'),), ((24000, 20000), OSError('GPU 재조회 실패'))):

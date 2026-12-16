@@ -79,7 +79,7 @@ def load_generation_history_records(history_directory_path, generation_jobs_dire
 
 
 
-def observe_generation_history_records(history_directory_path, generation_jobs_directory, current_page_request, nested_index_only=False, include_legacy_preparation=False):
+def observe_generation_history_records(history_directory_path, generation_jobs_directory, current_page_request, nested_index_only=False):
     """숨김 이력 정책을 유지하고 복구·로그 없이 작업 ID와 기록 상태만 페이지로 읽는다."""
     import hashlib
     import re
@@ -101,7 +101,7 @@ def observe_generation_history_records(history_directory_path, generation_jobs_d
     from datetime import datetime
     from zoneinfo import ZoneInfo
     current_identifier_pattern=r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}'
-    current_directory_pattern=r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-(?:[a-f0-9]{8}|prepare)' if include_legacy_preparation else current_identifier_pattern
+    current_directory_pattern=current_identifier_pattern
     current_reset_path=history_directory_path/'.reset-marker' if history_directory_path is not None else None
     current_reset_timestamp=current_reset_path.stat().st_mtime if current_reset_path is not None and current_reset_path.is_file() else 0
     current_history_order={}

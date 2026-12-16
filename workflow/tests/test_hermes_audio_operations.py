@@ -269,14 +269,14 @@ except ValueError as error:
         from workflow.domains.hermes_agent.service import HermesServiceManager
         from workflow.domains.hermes_agent import video_operations
         from workflow.domains.music.generation import MusicGenerationManager
-        from workflow.domains.wan_vace.generation import VaceVideoGenerationManager
+        from workflow.domains.minimax_h3.generation import MiniMaxH3GenerationManager
         from workflow.gateway_server import create_gateway_request_handler
         current_job_identifier='2026-11-18_00-00-00-12345678'
         with TemporaryDirectory() as current_directory_name:
             current_root_path=Path(current_directory_name)
             current_audio_manager=MusicGenerationManager('music-heartmula')
             current_audio_manager.job_storage_root=current_root_path/'music'
-            current_video_manager=VaceVideoGenerationManager()
+            current_video_manager=MiniMaxH3GenerationManager()
             current_video_manager.job_storage_root=current_root_path/'video'
             for current_storage_root,current_file_names in ((current_audio_manager.job_storage_root,('music.wav',)),(current_video_manager.job_storage_root,('preview.mp4','output-000.png','frames.zip'))):
                 current_job_root=current_storage_root/current_job_identifier
@@ -289,7 +289,7 @@ except ValueError as error:
             current_gateway_value=ManagementCommandGateway({'hermes-agent':current_hermes_manager.handle_hermes_request,'music-heartmula':current_audio_manager.handle_music_request})
             def dispatch_test_runtime(current_http_handler):
                 if current_http_handler.path.startswith('/music-heartmula/jobs/'):return current_audio_manager.handle_music_request(current_http_handler)
-                if current_http_handler.path.startswith('/wan22-vace/jobs/'):return current_video_manager.handle_image_request(current_http_handler)
+                if current_http_handler.path.startswith('/minimax-h3-i2v/jobs/'):return current_video_manager.handle_image_request(current_http_handler)
                 return current_gateway_value.handle(current_http_handler)
             current_gateway_server=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(dispatch_test_runtime))
             current_gateway_server.emit_gateway_trace=lambda *current_values:None
@@ -306,7 +306,7 @@ except ValueError as error:
             current_proxy_url='http://127.0.0.1:'+str(current_proxy_server.server_port)
             try:
                 with patch.dict('os.environ',{'SLIME_MANAGEMENT_GATEWAY_URL':current_gateway_url}),patch.object(video_operations,'make_hermes_video_manager',return_value=current_video_manager):
-                    for current_service_name,current_field_name,current_expected_name in (('music-heartmula','audio','music.wav'),('wan22-vace','video','preview.mp4'),('wan22-vace','image','output-000.png'),('wan22-vace','download','frames.zip')):
+                    for current_service_name,current_field_name,current_expected_name in (('music-heartmula','audio','music.wav'),('minimax-h3-i2v','video','preview.mp4'),('minimax-h3-i2v','image','output-000.png'),('minimax-h3-i2v','download','frames.zip')):
                         current_result_value=execute_management_command('hermes-agent','hermes-'+('audio' if current_service_name=='music-heartmula' else 'video')+'-source-status',{'service':current_service_name,'job_id':current_job_identifier},current_gateway_url)
                         current_link_value=current_result_value['job'][current_field_name]
                         with urlopen(current_proxy_url+current_link_value,timeout=5) as current_response_value:
@@ -473,26 +473,26 @@ except ValueError as error:
         current_release_event=threading.Event()
         current_empty_result={'records':[],'total':0,'offset':0,'next_offset':None,'snapshot':'a'*64,'unavailable_count':0}
         def current_source_response(current_service_name,current_command_name,current_request_value,current_gateway_address):
-            if current_service_name=='building-generator':
+            if current_service_name=='minimax-h3-image':
                 current_entered_event.set()
                 if not current_release_event.wait(5):raise RuntimeError('시험 동기화 실패')
             return current_empty_result
         with patch.object(audio_operations,'execute_management_command',side_effect=current_source_response) as current_gateway_mock:
             with ThreadPoolExecutor(max_workers=2) as current_executor_value:
-                current_pending_future=current_executor_value.submit(audio_operations.read_hermes_generator_source_history,'building-generator',{})
+                current_pending_future=current_executor_value.submit(audio_operations.read_hermes_generator_source_history,'minimax-h3-image',{})
                 try:
                     self.assertTrue(current_entered_event.wait(3))
-                    with self.assertRaisesRegex(ValueError,'조회 중'):audio_operations.read_hermes_generator_source_history('billboard-generator',{})
+                    with self.assertRaisesRegex(ValueError,'조회 중'):audio_operations.read_hermes_generator_source_history('minimax-h3-image',{})
                     self.assertEqual(audio_operations.read_hermes_audio_source_history('music-heartmula',{})['total'],0)
                 finally:
                     current_release_event.set()
-                self.assertEqual(current_pending_future.result(timeout=5)['source_service'],'billboard-generator')
+                self.assertEqual(current_pending_future.result(timeout=5)['source_service'],'minimax-h3-image')
             self.assertEqual(current_gateway_mock.call_count,2)
-            self.assertEqual(audio_operations.read_hermes_generator_source_history('billboard-generator',{})['total'],0)
+            self.assertEqual(audio_operations.read_hermes_generator_source_history('minimax-h3-image',{})['total'],0)
 
     def test_invalid_history_request_does_not_call_source_service(self):
         current_invalid_requests=[{'offset':1},{'offset':True},{'limit':31},{'snapshot':'bad'},{'query':'bad query'},{'extra':1}]
-        for current_reader_value,current_service_name in ((audio_operations.read_hermes_audio_source_history,'music-heartmula'),(audio_operations.read_hermes_generator_source_history,'wan22-fun-control')):
+        for current_reader_value,current_service_name in ((audio_operations.read_hermes_audio_source_history,'music-heartmula'),(audio_operations.read_hermes_generator_source_history,'minimax-h3-i2v')):
             for current_request_value in current_invalid_requests:
                 with self.subTest(service=current_service_name,request=current_request_value),patch.object(audio_operations,'execute_management_command') as current_gateway_mock:
                     with self.assertRaises(ValueError):current_reader_value(current_service_name,current_request_value)

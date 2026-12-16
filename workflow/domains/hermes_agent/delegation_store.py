@@ -8,6 +8,7 @@ import os
 import stat
 from pathlib import Path
 import re
+from workflow.common.management_gateway import RETIRED_GENERATOR_SERVICES
 import threading
 
 from workflow.common.generation_records import write_record_atomically
@@ -181,7 +182,7 @@ class HermesDelegationStore:
 
     def read_service_delegation(self, delegation_identifier_value, expected_service_name, *, expected_request_sha256=None):
         """서비스가 일치하는 새 버전의 접수 상태만 반환한다."""
-        if not isinstance(expected_service_name, str) or not HERMES_DELEGATION_SERVICE_PATTERN.fullmatch(expected_service_name) or len(expected_service_name) > 80:
+        if not isinstance(expected_service_name, str) or not HERMES_DELEGATION_SERVICE_PATTERN.fullmatch(expected_service_name) or len(expected_service_name) > 80 or expected_service_name in RETIRED_GENERATOR_SERVICES:
             raise ValueError('위임 서비스 식별자 형식 오류')
         with self.hold_delegation_storage_lock():
             current_record_path = self.resolve_delegation_record_path(delegation_identifier_value)
@@ -203,7 +204,7 @@ class HermesDelegationStore:
 
     def list_service_delegations(self, expected_service_name):
         """선택 서비스의 새 접수 기록을 최근 순으로 읽는다."""
-        if not isinstance(expected_service_name, str) or not HERMES_DELEGATION_SERVICE_PATTERN.fullmatch(expected_service_name) or len(expected_service_name) > 80:
+        if not isinstance(expected_service_name, str) or not HERMES_DELEGATION_SERVICE_PATTERN.fullmatch(expected_service_name) or len(expected_service_name) > 80 or expected_service_name in RETIRED_GENERATOR_SERVICES:
             raise ValueError('위임 서비스 식별자 형식 오류')
         with self.hold_delegation_storage_lock():
             current_records_list = []
@@ -236,7 +237,7 @@ class HermesDelegationStore:
 
     def execute_service_delegation_once(self, delegation_identifier_value, delegation_service_name, delegation_request_record, delegation_submit_callback, delegation_validate_callback, *, record_validation_rejection=False):
         """서비스와 입력을 함께 고정하고 접수 결과가 불확실하면 재실행하지 않는다."""
-        if not isinstance(delegation_service_name, str) or not HERMES_DELEGATION_SERVICE_PATTERN.fullmatch(delegation_service_name) or len(delegation_service_name) > 80:
+        if not isinstance(delegation_service_name, str) or not HERMES_DELEGATION_SERVICE_PATTERN.fullmatch(delegation_service_name) or len(delegation_service_name) > 80 or delegation_service_name in RETIRED_GENERATOR_SERVICES:
             raise ValueError('위임 서비스 식별자 형식 오류')
         if not isinstance(delegation_request_record, dict) or not callable(delegation_validate_callback):
             raise ValueError('검증 가능한 위임 입력이 필요합니다.')

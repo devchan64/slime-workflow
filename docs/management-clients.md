@@ -2,7 +2,7 @@
 
 ## 보관 이력
 
-CLI와 MCP는 현행 서비스만 등록한다. 폐기된 Qwen 이미지·FLUX·Wan·Magenta·기존 캐릭터 생성기의 명령은 이력 조회와 정리까지 제외한다. 스프라이트 시트·앵커 편집 이력과 Qwen 이미지 레이어 분리는 유지한다. 명령 목록 변경은 저장된 파일을 삭제하지 않는다.
+CLI와 MCP는 현행 서비스만 등록한다. 스프라이트 시트·앵커 편집 이력과 Qwen 이미지 레이어 분리는 유지한다. 명령 목록 변경은 저장된 파일을 삭제하지 않는다.
 
 - CLI 서비스는 `python3 tools/manager.py command --help`, 모델은 `python3 tools/manager.py model list`로 확인한다.
 - MCP는 `list_management_gateway_commands`에서 서비스와 허용 명령을 조회한다. MiniMax 이미지 제안 검증에는 `read_hermes_image_proposal`을 사용한다.
@@ -220,10 +220,6 @@ GUI와 CLI는 `character-animation sprite-history <원본 ID>` 명령을 공유�
 
 편집기 v2와 전용 GUI·CLI 명령은 폐기했다. 기존 작업 파일은 `.tmp/test/sprite-editor-v2/`에 보존한다.
 
-### 캐릭터 표현 검수 PNG 캡처 폐기
-
-캐릭터 검수 페이지와 `character-review capture` 명령은 폐기되었다. 기존 명령 요청과 직접 실행은 거절하며 기존 캡처 자료는 보존한다. 공용 맵 검수 캡처는 별도 기능으로 유지한다.
-
 ## iframe 제거와 클라이언트 계약
 
 동기 재생·프레임 번호 이동·원본/합성/분리 보기·겹쳐보기 위치와 배율은 브라우저의 해당 재생기에만 적용한다. 결과 탭과 이력 재생기는 서로의 프레임·위치를 바꾸지 않으며 이미지 원본을 저장하거나 덮어쓰지 않는다. 조회한 결과를 바꾸면 기존 재생·요청을 폐기하고 새 결과를 준비한다. 단일 프레임 결과는 재생 대신 비교 안내를 제공한다. 외곽 메뉴와 앵커 래퍼는 직접 합성으로 전환했으며 전장도 번들 v2의 직접 마운트로 전환했다.
@@ -404,14 +400,14 @@ python tools/manager.py command map-assets asset-crop --payload-file crop-save.j
 
 ### HeartMuLa 입력 페이지
 
-현행 예제 선택·가사 입력·대기열·원곡/MR 비교·320kbps MP3 다운로드·에셋 전달 절차는 [배경음악 생성 워크플로우](../generators/music/README.md)를 따른다. 폐기된 생성기의 과거 실행 기록은 현행 사용법과 분리한다.
+현행 예제 선택·가사 입력·대기열·원곡/MR 비교·320kbps MP3 다운로드·에셋 전달 절차는 [배경음악 생성 워크플로우](../generators/music/README.md)를 따른다.
 
 HeartMuLa `generate`는 보컬곡 생성 후 CUDA Demucs MR 분리까지 수행합니다. 요청 필드는 유지합니다.
 원곡 `music.wav`를 보존하고 `mr.wav`, `vocals.wav`를 같은 실행 시도에 추가합니다.
 GUI 결과 조회와 CLI `status`의 `audio_stems`로 MR·보컬을 조회합니다. 세 파일 모두 기존 선택 삭제·전체 초기화의 작업 폴더 정리 범위에 포함됩니다.
 분리 실패 시 작업은 실패이며 원곡은 남습니다. 분리 모델은 `.model/music/music-heartmula/demucs/`에서 준비하며 자동 CPU 추론은 허용하지 않습니다.
 
-`music-magenta`는 신규 생성·준비·재개를 차단하며 과거 이력·결과 조회와 명시적 삭제는 유지합니다. 신규 `music-heartmula`는 공용 게이트웨이·GUI·CLI에 등록되어 입력·모델 상태·누적 이력 계약을 공유합니다. `help music-heartmula`에서 입력을 확인할 수 있습니다. 공용 CUDA 작업자에서 실행하며 GUI는 현재 런타임의 GPU 검증 완료를 확인합니다. tags와 lyrics를 직접 입력하며 무보컬 지시를 자동 삽입하지 않습니다. 논문의 특화 모드를 별도 공개 API로 가정하지 않습니다. UI의 최대 출력 시간은 곡의 완결 길이를 의미하지 않습니다.
+`music-heartmula`는 공용 게이트웨이·GUI·CLI에 등록되어 입력·모델 상태·누적 이력 계약을 공유합니다. `help music-heartmula`에서 입력을 확인할 수 있습니다. 공용 CUDA 작업자에서 실행하며 GUI는 현재 런타임의 GPU 검증 완료를 확인합니다. tags와 lyrics를 직접 입력하며 무보컬 지시를 자동 삽입하지 않습니다. 논문의 특화 모드를 별도 공개 API로 가정하지 않습니다. UI의 최대 출력 시간은 곡의 완결 길이를 의미하지 않습니다.
 
 ### 1×3 도복목 빌보드 가이드
 

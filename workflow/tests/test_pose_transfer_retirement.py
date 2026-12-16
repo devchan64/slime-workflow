@@ -15,7 +15,7 @@ class PoseTransferRetirementTests(unittest.TestCase):
         for current_command_name in ('generate','resume','history','status','history-reset'):
             with self.subTest(command=current_command_name), self.assertRaisesRegex(ValueError,'폐기'):
                 resolve_management_command('pose-transfer',current_command_name,{})
-        for current_service_name in ('qwen-21','kimodo'):
+        for current_service_name in ('minimax-h3-image','kimodo'):
             self.assertIn(current_service_name,MANAGEMENT_SERVICE_COMMANDS)
 
     def test_previous_routes_return_gone(self):
@@ -39,8 +39,7 @@ class PoseTransferRetirementTests(unittest.TestCase):
             app = build_management_application(SimpleHTTPRequestHandler, Path(current_directory_name), current_source_path, 8770, [])
             with TestClient(app) as client:
                 response = client.get('/image-generation-21/', follow_redirects=False)
-                self.assertEqual(response.status_code, 307)
-                self.assertEqual(response.headers['location'], '/management/assistant/qwen-archive/?service=qwen-21')
+                self.assertIn(response.status_code, (404, 410))
 
     def test_retired_source_removed(self):
         current_repository_root=Path(__file__).resolve().parents[2]

@@ -17,9 +17,18 @@ import urllib.request
 from email.message import Message
 from urllib.parse import urlsplit, parse_qs
 
-MANAGEMENT_SERVICE_ROUTES = {'qwen-21-circular': '/image-generation-21-circular', 'qwen-21': '/image-generation-21', 'seamless-tile': '/seamless-tile-generator', 'expression': '/expression-generator', 'floor-tile': '/floor-tile-generator', 'character-animation': '/character-animation', 'momask': '/momask-generator', 'qwen-2511': '/image-generation-2511'}
+MANAGEMENT_SERVICE_ROUTES = {'character-animation': '/character-animation'}
 MANAGEMENT_COMMAND_ROUTES = {'anchor-history-reset':('POST','/anchor/history/reset'),'anchor-save':('POST','/anchor/save'),'anchor-history':('POST','/anchor/history'),'anchor-load':('POST','/anchor/load'),'history-delete':('POST','/history/{id}/delete'),'pause':('POST','/pause'),'resume':('POST','/resume'),'sprite-source':('POST','/sprite/source'),'sprite-save':('POST','/sprite/save'),'sprite-load':('POST','/sprite/load'),'sprite-history':('POST','/sprite/history'),'sprite-history-reset':('POST','/sprite/history/reset'),'sprite-history-delete':('POST','/sprite/history/delete'),'record-alpha-vnccs':('POST','/alpha/vnccs/record'),'catalog':('GET','/catalog'),'generate':('POST','/jobs'),'queue':('POST','/jobs'),'prepare':('POST','/jobs'),'status':('GET','/jobs/{id}'),'logs':('GET','/jobs/{id}/worker.log'),'history':('GET','/history'),'active':('GET','/active'),'model-status':('GET','/model-status'),'cancel':('POST','/cancel'),'history-reset':('POST','/history/reset')}
-MANAGEMENT_SERVICE_COMMANDS = {'qwen-21-circular': ('history-delete', 'resume', 'generate', 'status', 'logs', 'history', 'active', 'model-status', 'cancel', 'history-reset'), 'qwen-21': ('history-delete', 'resume', 'generate', 'status', 'logs', 'history', 'active', 'model-status', 'cancel', 'history-reset'), 'seamless-tile': ('pause', 'history-delete', 'resume', 'generate', 'status', 'logs', 'history', 'active', 'model-status', 'cancel', 'history-reset'), 'expression': ('history-delete', 'resume', 'generate', 'status', 'logs', 'history', 'active', 'model-status', 'cancel', 'history-reset'), 'floor-tile': ('history-delete', 'resume', 'catalog', 'generate', 'status', 'logs', 'history', 'active', 'model-status', 'cancel', 'history-reset'), 'character-animation': ('anchor-save', 'anchor-history', 'anchor-load', 'anchor-history-reset', 'history-delete', 'resume', 'sprite-source', 'sprite-save', 'sprite-load', 'sprite-history', 'sprite-history-reset', 'sprite-history-delete', 'record-alpha-vnccs', 'catalog', 'generate', 'status', 'logs', 'history', 'active', 'cancel', 'history-reset'), 'momask': ('history-delete', 'resume', 'generate', 'status', 'logs', 'history', 'cancel', 'history-reset'), 'qwen-2511': ('history-delete', 'resume', 'generate', 'status', 'logs', 'history', 'active', 'model-status', 'cancel', 'history-reset')}
+MANAGEMENT_SERVICE_COMMANDS = {'character-animation': ('anchor-save',
+                         'anchor-history',
+                         'anchor-load',
+                         'anchor-history-reset',
+                         'sprite-source',
+                         'sprite-save',
+                         'sprite-load',
+                         'sprite-history',
+                         'sprite-history-reset',
+                         'sprite-history-delete')}
 
 
 MANAGEMENT_SERVICE_ROUTES['model-downloads']='/model-downloads'
@@ -28,14 +37,6 @@ MANAGEMENT_SERVICE_ROUTES['hermes-model'] = '/hermes-model'
 MANAGEMENT_SERVICE_COMMANDS['hermes-model'] = ('model-status', 'prepare')
 MANAGEMENT_SERVICE_ROUTES['animationgpt'] = '/animationgpt'
 MANAGEMENT_SERVICE_COMMANDS['animationgpt'] = ('model-status', 'prepare')
-MANAGEMENT_SERVICE_ROUTES['wan22-vace-q8'] = '/wan22-vace-q8'
-MANAGEMENT_SERVICE_COMMANDS['wan22-vace-q8'] = ('model-status', 'prepare')
-MANAGEMENT_SERVICE_ROUTES['wan22-fighting-lora'] = '/wan22-fighting-lora'
-MANAGEMENT_SERVICE_COMMANDS['wan22-fighting-lora'] = ('model-status', 'prepare')
-MANAGEMENT_SERVICE_ROUTES['wan22-vace-lightning'] = '/wan22-vace-lightning'
-MANAGEMENT_SERVICE_COMMANDS['wan22-vace-lightning'] = ('model-status', 'prepare')
-MANAGEMENT_SERVICE_ROUTES['wan22-i2v-assets'] = '/wan22-i2v-assets'
-MANAGEMENT_SERVICE_COMMANDS['wan22-i2v-assets'] = ('model-status', 'prepare')
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-int8-encoder'] = '/minimax-h3-int8-encoder'
 MANAGEMENT_SERVICE_COMMANDS['minimax-h3-int8-encoder'] = ('model-status', 'prepare')
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-ref2va-licenses'] = '/minimax-h3-ref2va-licenses'
@@ -45,22 +46,15 @@ MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image-licenses'] = ('model-status', 'pre
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-i2v-licenses'] = '/minimax-h3-i2v-licenses'
 MANAGEMENT_SERVICE_COMMANDS['minimax-h3-i2v-licenses'] = ('model-status', 'prepare')
 LICENSE_ONLY_SERVICES = ('minimax-h3-ref2va-licenses', 'minimax-h3-image-licenses', 'minimax-h3-i2v-licenses')
-for _wan21_assets_service in ('wan21-t2v-assets', 'wan21-i2v-assets', 'wan21-i2v-attack-lora'):
-    MANAGEMENT_SERVICE_ROUTES[_wan21_assets_service] = '/' + _wan21_assets_service
-    MANAGEMENT_SERVICE_COMMANDS[_wan21_assets_service] = ('model-status', 'prepare')
-MANAGEMENT_SERVICE_ROUTES['wan22-i2v'] = '/wan22-i2v'
-MANAGEMENT_SERVICE_COMMANDS['wan22-i2v'] = ('history-delete', 'generate', 'status', 'logs', 'history', 'active', 'model-status', 'cancel', 'history-reset')
+VIDEO_GENERATION_COMMANDS = ('history-delete', 'generate', 'status', 'logs', 'history', 'active', 'model-status', 'cancel', 'history-reset')
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-i2v'] = '/minimax-h3-i2v'
-MANAGEMENT_SERVICE_COMMANDS['minimax-h3-i2v'] = MANAGEMENT_SERVICE_COMMANDS['wan22-i2v']
+MANAGEMENT_SERVICE_COMMANDS['minimax-h3-i2v'] = VIDEO_GENERATION_COMMANDS
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-ref2va'] = '/minimax-h3-ref2va'
-MANAGEMENT_SERVICE_COMMANDS['minimax-h3-ref2va'] = MANAGEMENT_SERVICE_COMMANDS['wan22-i2v']
+MANAGEMENT_SERVICE_COMMANDS['minimax-h3-ref2va'] = VIDEO_GENERATION_COMMANDS
 MANAGEMENT_COMMAND_ROUTES.update({'building-review-send': ('POST', '/building-review/send'), 'building-review-read': ('POST', '/building-review/read')})
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-image'] = '/minimax-h3-image'
 MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image'] = ('building-review-send', 'building-review-read', 'history-delete', 'generate', 'preview', 'status', 'logs', 'history', 'active', 'model-status', 'cancel', 'history-reset', 'prioritize')
 MANAGEMENT_COMMAND_ROUTES['preview'] = ('POST', '/preview')
-for _wan21_service in ('wan21-t2v', 'wan21-i2v'):
-    MANAGEMENT_SERVICE_ROUTES[_wan21_service] = '/' + _wan21_service
-    MANAGEMENT_SERVICE_COMMANDS[_wan21_service] = MANAGEMENT_SERVICE_COMMANDS['wan22-i2v']
 MANAGEMENT_COMMAND_ROUTES['download-observe']=('GET','/observe')
 MANAGEMENT_COMMAND_ROUTES['download-status']=('GET','/status')
 MANAGEMENT_COMMAND_ROUTES['download-inventory']=('GET','/inventory')
@@ -74,12 +68,6 @@ MANAGEMENT_COMMAND_ROUTES['backup-verify']=('POST','/backup/verify')
 MANAGEMENT_COMMAND_ROUTES['backup-verify-status']=('POST','/backup/verify/status')
 MANAGEMENT_COMMAND_ROUTES['backup-verify-history']=('GET','/backup/verify/history')
 
-MANAGEMENT_SERVICE_ROUTES['wan22-animate2']='/wan22-animate2'
-MANAGEMENT_SERVICE_COMMANDS['wan22-animate2']=('history-delete','resume','generate','prepare','status','logs','history','active','model-status','cancel','history-reset')
-MANAGEMENT_SERVICE_ROUTES['wan22-animate2-lightx2v']='/wan22-animate2-lightx2v'
-MANAGEMENT_SERVICE_COMMANDS['wan22-animate2-lightx2v']=('model-status','prepare')
-MANAGEMENT_SERVICE_ROUTES['wan22-fun-control']='/wan22-fun-control'
-MANAGEMENT_SERVICE_COMMANDS['wan22-fun-control']=('history-delete','resume','generate','prepare','status','logs','history','active','model-status','cancel','history-reset')
 MANAGEMENT_SERVICE_ROUTES['lightx2v-runtime']='/lightx2v-runtime'
 MANAGEMENT_SERVICE_COMMANDS['lightx2v-runtime']=('model-status','prepare')
 MANAGEMENT_SERVICE_ROUTES['lightx2v-qwen-layered']='/lightx2v-qwen-layered'
@@ -102,8 +90,6 @@ MANAGEMENT_COMMAND_ROUTES['keyframe-list'] = ('POST','/keyframes/list')
 MANAGEMENT_COMMAND_ROUTES['keyframe-preview'] = ('POST','/keyframes/preview')
 MANAGEMENT_COMMAND_ROUTES['keyframe-replace'] = ('POST','/keyframes/replace')
 MANAGEMENT_COMMAND_ROUTES['keyframe-retire'] = ('POST','/keyframes/retire')
-MANAGEMENT_SERVICE_ROUTES['wan22-vace']='/wan22-vace'
-MANAGEMENT_SERVICE_COMMANDS['wan22-vace']=('history-delete','resume','generate','prepare','status','logs','history','active','model-status','cancel','history-reset')
 
 MANAGEMENT_COMMAND_ROUTES['sheet-auto'] = ('POST', '/sheet/auto')
 MANAGEMENT_COMMAND_ROUTES['sheet-export'] = ('POST', '/sheet/export')
@@ -163,30 +149,10 @@ MANAGEMENT_COMMAND_ROUTES.update({'asset-crop-preview':('POST','/editor-crop-pre
 MANAGEMENT_COMMAND_ROUTES['resize']=('POST','/resize')
 MANAGEMENT_SERVICE_ROUTES['map-review']='/map-review'
 MANAGEMENT_SERVICE_COMMANDS['map-review']=('capture',)
-MANAGEMENT_SERVICE_ROUTES['character-review']='/character-review'
-MANAGEMENT_SERVICE_COMMANDS['character-review']=('capture',)
 MANAGEMENT_COMMAND_ROUTES['capture']=('POST','/capture')
 
 
-from generators.music.service_constants import AUDIO_SERVICE_NAMES, RETIRED_AUDIO_SERVICE_NAMES
-for current_service_name in ('billboard-generator','prop-generator', 'vegetation-generator', 'mannequin-generator'):
-    MANAGEMENT_SERVICE_ROUTES[current_service_name] = '/' + current_service_name
-    MANAGEMENT_SERVICE_COMMANDS[current_service_name] = MANAGEMENT_SERVICE_COMMANDS['qwen-21']
-
-MANAGEMENT_SERVICE_COMMANDS['prop-generator'] += ('prepare',)
-MANAGEMENT_SERVICE_ROUTES['expression-lora'] = '/expression-lora'
-MANAGEMENT_SERVICE_COMMANDS['expression-lora'] = ('model-status', 'prepare')
-MANAGEMENT_SERVICE_ROUTES['flux-expression'] = '/flux-expression-generator'
-MANAGEMENT_SERVICE_COMMANDS['flux-expression'] = ('history-delete', 'resume', 'generate', 'status', 'logs', 'history', 'active', 'model-status', 'cancel', 'history-reset')
-from workflow.domains.image.flux_profiles import ARCHIVED_FLUX_SERVICES, FLUX_RETIREMENT_MESSAGE, FLUX_IMAGE_PROFILE_RECORDS
-for current_flux_profile in FLUX_IMAGE_PROFILE_RECORDS:
-    MANAGEMENT_SERVICE_ROUTES[current_flux_profile] = '/' + current_flux_profile + '-generator'
-    MANAGEMENT_SERVICE_COMMANDS[current_flux_profile] = MANAGEMENT_SERVICE_COMMANDS['flux-expression']
-MANAGEMENT_SERVICE_COMMANDS['flux-image'] += ('prepare',)
-
-MANAGEMENT_SERVICE_ROUTES['building-generator'] = '/building-generator'
-MANAGEMENT_SERVICE_COMMANDS['building-generator'] = MANAGEMENT_SERVICE_COMMANDS['qwen-21']
-
+from generators.music.service_constants import AUDIO_SERVICE_NAMES
 for current_service_name in AUDIO_SERVICE_NAMES:
     MANAGEMENT_SERVICE_ROUTES[current_service_name] = '/' + current_service_name
     MANAGEMENT_SERVICE_COMMANDS[current_service_name] = ('generate','prepare','status','logs','history','history-observe','active','model-status','cancel','resume','history-delete','history-reset')
@@ -198,18 +164,16 @@ MANAGEMENT_COMMAND_ROUTES.update({'download-model': ('POST', '/model-download'),
 MANAGEMENT_COMMAND_ROUTES['resume-reviewed'] = ('POST', '/resume/reviewed')
 MANAGEMENT_SERVICE_COMMANDS['kimodo'] += ('resume-reviewed',)
 MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image'] += ('resume-preview','resume-reviewed')
-for current_video_service in ('minimax-h3-i2v','minimax-h3-ref2va','dwpose','wan22-animate2','wan22-vace','wan22-fun-control'):
+for current_video_service in ('minimax-h3-i2v','minimax-h3-ref2va','dwpose'):
     MANAGEMENT_SERVICE_COMMANDS[current_video_service] += ('resume-reviewed',)
-for current_flux_profile in FLUX_IMAGE_PROFILE_RECORDS:
-    MANAGEMENT_SERVICE_COMMANDS[current_flux_profile] += ('resume-reviewed',)
 MANAGEMENT_COMMAND_ROUTES['resume-preview'] = ('POST', '/resume/preview')
-for current_service_name in ('minimax-h3-i2v','minimax-h3-ref2va','music-heartmula','sfx-dasheng-audiogen','prompt-translation','kimodo','dwpose','wan22-animate2','wan22-vace','wan22-fun-control',*FLUX_IMAGE_PROFILE_RECORDS):
+for current_service_name in ('minimax-h3-i2v','minimax-h3-ref2va','music-heartmula','sfx-dasheng-audiogen','prompt-translation','kimodo','dwpose'):
     MANAGEMENT_SERVICE_COMMANDS[current_service_name] += ('resume-preview',)
 
 MANAGEMENT_COMMAND_ROUTES['history-observe'] = ('POST', '/history/observe')
 MANAGEMENT_COMMAND_ROUTES['history-reset-preview'] = ('GET', '/history/reset-preview')
 for current_service_name, current_command_names in tuple(MANAGEMENT_SERVICE_COMMANDS.items()):
-    if 'history-reset' in current_command_names and current_service_name not in ('momask', 'character-animation'):
+    if 'history-reset' in current_command_names and current_service_name != 'character-animation':
         MANAGEMENT_SERVICE_COMMANDS[current_service_name] += ('history-reset-preview',)
 
 MANAGEMENT_COMMAND_ROUTES['prioritize'] = ('POST', '/history/{id}/prioritize')
@@ -217,8 +181,7 @@ for current_service_name, current_command_names in tuple(MANAGEMENT_SERVICE_COMM
     if 'resume' in current_command_names:
         MANAGEMENT_SERVICE_COMMANDS[current_service_name] += ('prioritize',)
 
-from workflow.common.source_history_catalog import SOURCE_HISTORY_ARCHIVED_IMAGE_SERVICES, SOURCE_HISTORY_GENERATOR_SERVICES
-ARCHIVED_QWEN_IMAGE_SERVICES = frozenset(SOURCE_HISTORY_ARCHIVED_IMAGE_SERVICES)
+from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERVICES
 for current_service_name in SOURCE_HISTORY_GENERATOR_SERVICES:
     if current_service_name != 'writer-agent':
         MANAGEMENT_SERVICE_COMMANDS[current_service_name] += ('history-observe',)
@@ -228,20 +191,44 @@ MANAGEMENT_SERVICE_COMMANDS['qwen-image-layered'] += ('prioritize',)
 MANAGEMENT_SERVICE_COMMANDS['qwen-image-layered'] += ('resume-preview', 'resume-reviewed')
 
 
-# HTTP 호환 경로는 런타임 바인딩에 필요하다. 명령 등록과 이력 접근은 별도로 제한한다.
-RETIRED_GENERATOR_SERVICES = (
-    ARCHIVED_QWEN_IMAGE_SERVICES | ARCHIVED_FLUX_SERVICES | RETIRED_AUDIO_SERVICE_NAMES
-    | {'qwen-2511', 'expression-lora', 'floor-tile', 'momask', 'character-review'}
-    | {name for name in MANAGEMENT_SERVICE_COMMANDS if name.startswith(('wan21-', 'wan22-'))}
-)
-for service in RETIRED_GENERATOR_SERVICES:
-    MANAGEMENT_SERVICE_COMMANDS.pop(service, None)
-
-# 스프라이트와 앵커는 생성 이력과 독립적으로 편집한다.
-MANAGEMENT_SERVICE_COMMANDS['character-animation'] = tuple(
-    command for command in MANAGEMENT_SERVICE_COMMANDS['character-animation']
-    if command.startswith(('anchor-', 'sprite-', 'sheet-'))
-)
+RETIRED_GENERATOR_SERVICES = frozenset(['billboard-generator',
+ 'building-generator',
+ 'character-review',
+ 'expression',
+ 'expression-lora',
+ 'floor-tile',
+ 'flux-billboard',
+ 'flux-building',
+ 'flux-character',
+ 'flux-expression',
+ 'flux-image',
+ 'flux-mannequin',
+ 'flux-prop',
+ 'flux-seamless',
+ 'flux-vegetation',
+ 'mannequin-generator',
+ 'momask',
+ 'music-magenta',
+ 'prop-generator',
+ 'qwen-21',
+ 'qwen-21-circular',
+ 'qwen-2511',
+ 'seamless-tile',
+ 'vegetation-generator',
+ 'wan21-i2v',
+ 'wan21-i2v-assets',
+ 'wan21-i2v-attack-lora',
+ 'wan21-t2v',
+ 'wan21-t2v-assets',
+ 'wan22-animate2',
+ 'wan22-animate2-lightx2v',
+ 'wan22-fighting-lora',
+ 'wan22-fun-control',
+ 'wan22-i2v',
+ 'wan22-i2v-assets',
+ 'wan22-vace',
+ 'wan22-vace-lightning',
+ 'wan22-vace-q8'])
 
 
 RETIRED_HERMES_CHAT_COMMANDS = frozenset({
@@ -303,8 +290,6 @@ def resolve_management_command(service_command_name, operation_command_name, com
         reject_retired_hermes_target(operation_command_name, command_payload_value)
     if service_command_name in LICENSE_ONLY_SERVICES and ((operation_command_name == 'prepare' and command_payload_value != {'action': 'prepare'}) or (operation_command_name == 'model-status' and command_payload_value)):
         raise ValueError('라이선스 문서 상태 조회에는 입력이 없으며 준비에는 action=prepare만 허용합니다.')
-    if service_command_name == 'wan22-fun-control' and operation_command_name in ('generate', 'prepare', 'queue') and command_payload_value.get('model_profile') == 'wan21-1.3b':
-        raise ValueError('Wan 2.1 Fun Control은 폐기되어 새 생성과 모델 준비를 지원하지 않습니다.')
     if service_command_name == 'kimodo' and operation_command_name == 'active-observe' and command_payload_value:
         raise ValueError('Kimodo 기록 관측은 입력을 받지 않습니다.')
     if operation_command_name in ('migraphx-build', 'migraphx-build-status', 'migraphx-build-observe') and command_payload_value:
@@ -329,15 +314,9 @@ def resolve_management_command(service_command_name, operation_command_name, com
             raise ValueError('검증 작업 ID를 입력하세요.')
     if service_command_name == 'model-downloads' and operation_command_name == 'backup-verify-history' and command_payload_value:
         raise ValueError('검증 이력에는 입력을 전달할 수 없습니다.')
-    if service_command_name == 'expression-lora' and operation_command_name == 'prepare' and command_payload_value != {'action': 'prepare'}:
-        raise ValueError('표정 LoRA 준비에는 action=prepare만 허용합니다.')
-    if service_command_name == 'prop-generator' and operation_command_name == 'prepare' and command_payload_value != {'action': 'prepare'}:
-        raise ValueError('소품 모델 준비에는 action=prepare만 허용합니다.')
-    if service_command_name == 'wan22-fun-control' and operation_command_name == 'prepare' and command_payload_value not in ({'action': 'prepare'}, {'action': 'prepare', 'model_profile': 'wan21-1.3b'}):
-        raise ValueError('Fun Control 준비 프로필이 올바르지 않습니다.')
-    if service_command_name in ('lightx2v-runtime', 'lightx2v-qwen-layered', 'minimax-h3-int8-encoder', 'wan22-vace', 'wan22-vace-q8', 'wan22-fighting-lora', 'wan22-vace-lightning', 'wan22-animate2-lightx2v', 'wan22-i2v-assets', 'wan21-t2v-assets', 'wan21-i2v-assets', 'wan21-i2v-attack-lora', 'writer-agent', 'prompt-translation', 'hermes-model', 'animationgpt', 'dwpose', 'qwen-image-layered') and operation_command_name == 'prepare' and command_payload_value != {'action': 'prepare'}:
+    if service_command_name in ('lightx2v-runtime', 'lightx2v-qwen-layered', 'minimax-h3-int8-encoder', 'writer-agent', 'prompt-translation', 'hermes-model', 'animationgpt', 'dwpose', 'qwen-image-layered') and operation_command_name == 'prepare' and command_payload_value != {'action': 'prepare'}:
         raise ValueError('모델 준비에는 action=prepare만 허용합니다.')
-    if service_command_name in ('lightx2v-runtime', 'lightx2v-qwen-layered', 'minimax-h3-int8-encoder', 'hermes-model', 'animationgpt', 'wan22-vace-q8', 'wan22-fighting-lora', 'wan22-vace-lightning', 'wan22-animate2-lightx2v', 'wan22-i2v-assets', 'wan21-t2v-assets', 'wan21-i2v-assets', 'wan21-i2v-attack-lora') and operation_command_name == 'model-status' and command_payload_value:
+    if service_command_name in ('lightx2v-runtime', 'lightx2v-qwen-layered', 'minimax-h3-int8-encoder', 'hermes-model', 'animationgpt') and operation_command_name == 'model-status' and command_payload_value:
         raise ValueError('모델 상태 조회에는 입력을 전달할 수 없습니다.')
     request_method_value, request_suffix_value = MANAGEMENT_COMMAND_ROUTES[operation_command_name]
     if '{id}' in request_suffix_value:
@@ -453,63 +432,34 @@ class ManagementCommandGateway:
         return True
 
 
-MANAGEMENT_COMMAND_DESCRIPTIONS = {'flux-expression': 'FLUX 3 표정 생성 · 얼굴 참조 1장', 'expression-lora': 'Qwen 2.1 표정 LoRA 사용·다운로드 중단 · 기존 모델 상태 조회', 'qwen-21-circular': 'Qwen 2.1 순환 VAE 생성기 아카이브 · 기존 이력 조회', 'qwen-21': 'Qwen Image 2.1 생성기 아카이브 · 기존 이력 조회', 'seamless-tile': 'Qwen 심리스 패턴 생성기 아카이브 · 기존 이력 조회', 'expression': 'Qwen 2.1 표정 생성기 아카이브 · 기존 이력 조회', 'floor-tile': '바닥 타일 생성기 폐기 · 기존 이력 조회·삭제 가능 · 생성·재개 불가', 'character-animation': '생성기 폐기 · 기존 이력·결과 조회·스프라이트 편집 (generate/resume 거절)', 'momask': '폐기된 MoMask 도구 · 모든 명령 거절 · Kimodo 사용', 'qwen-2511': 'Qwen Image Edit 2511 생성기 폐기 · 모든 관리 명령 거부 · 사용 가능한 FLUX 생성기 확인'}
+MANAGEMENT_COMMAND_DESCRIPTIONS = {}
 
 MANAGEMENT_COMMAND_DESCRIPTIONS['model-downloads']='공유 모델 다운로드와 Samba 백업 조회·비교·스냅샷 백업·검증 · JSON 입력은 --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['hermes-model']='Qwen3.8 27B IQ4_XS 모델 다운로드와 SHA-256 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['animationgpt']='AnimationGPT FP16·FLAN-T5 Base·제작자 가중치 준비와 SHA-256 검증'
-MANAGEMENT_COMMAND_DESCRIPTIONS['wan22-vace-q8']='Wan VACE Q8_0 High/Low 파일 다운로드 및 SHA-256 검증 · Q8 생성 경로 실험'
-MANAGEMENT_COMMAND_DESCRIPTIONS['wan22-fighting-lora']='Wan 2.2 Videogame Fighting High LoRA 다운로드와 SHA-256 검증 · VACE 추론 미검증'
-MANAGEMENT_COMMAND_DESCRIPTIONS['wan22-vace-lightning']='Wan 2.2 T2V Lightning High/Low LoRA 다운로드와 SHA-256 검증'
-MANAGEMENT_COMMAND_DESCRIPTIONS['wan22-i2v-assets']='Wan 2.2 I2V FP16 및 Lightning LoRA 파일 다운로드와 SHA-256 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-int8-encoder']='MiniMax 공유 INT8 인코더의 Samba 복원과 SHA-256 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-image-licenses']='MiniMax H3 Image 공식 라이선스 문서 준비와 SHA-256 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-ref2va-licenses']='MiniMax H3 Ref2VA 공식·Turbo 라이선스 문서 준비와 SHA-256 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-i2v-licenses']='MiniMax H3 공유 VAE·Turbo 라이선스 문서 준비와 SHA-256 검증'
-MANAGEMENT_COMMAND_DESCRIPTIONS['wan21-t2v-assets']='폐기 · Wan 2.1 T2V 모델 상태 기록 조회 · 새 준비 차단'
-MANAGEMENT_COMMAND_DESCRIPTIONS['wan21-i2v-assets']='폐기 · Wan 2.1 I2V 모델 상태 기록 조회 · 새 준비 차단'
-MANAGEMENT_COMMAND_DESCRIPTIONS['wan21-i2v-attack-lora']='폐기 · Wan 2.1 공격 LoRA 상태 기록 조회 · 새 준비 차단'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-i2v']='MiniMax H3 FL2VA · 첫 프레임 모드 · 8스텝 Turbo'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-ref2va']='MiniMax H3 Ref2VA · 참조 영상 기반 생성'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-image']='MiniMax H3 Image INT8 · 텍스트 이미지 생성 · 6스텝'
-MANAGEMENT_COMMAND_DESCRIPTIONS['wan22-i2v']='Wan 2.2 I2V 실험 · 참조 1장 · --payload-file · GPU 품질 미검증'
-MANAGEMENT_COMMAND_DESCRIPTIONS['wan21-t2v']='폐기 · Wan 2.1 T2V 기존 이력 조회 · 생성과 재개 차단'
-MANAGEMENT_COMMAND_DESCRIPTIONS['wan21-i2v']='폐기 · Wan 2.1 I2V 기존 이력 조회 · 생성과 재개 차단'
 MANAGEMENT_COMMAND_DESCRIPTIONS['agent-hub']='에이전트 협업 보드 및 CLI 대화 · --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['hermes-agent']='격리 Hermes 작업 접수·상태·이력·취소 --payload-file'
-for current_flux_profile, current_flux_values in FLUX_IMAGE_PROFILE_RECORDS.items():
-    MANAGEMENT_COMMAND_DESCRIPTIONS[current_flux_profile] = 'FLUX 3 ' + current_flux_values[0] + ' 이미지 생성'
-for archived_service in ARCHIVED_FLUX_SERVICES:
-    MANAGEMENT_COMMAND_DESCRIPTIONS[archived_service] = FLUX_RETIREMENT_MESSAGE
 MANAGEMENT_COMMAND_DESCRIPTIONS['writer-agent']='작가 문서 학습·제안·조회·해시 확인 적용 · --payload-file · 기존 문서/기록 경로 유지'
 MANAGEMENT_COMMAND_DESCRIPTIONS['prompt-translation']='한국어 프롬프트 번역 · 요청·상태·취소·이력 --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['map-assets']='맵 PNG 축소·투명 여백 크롭(asset-crop-preview / asset-crop)·빌보드 속성·야외·도시 맵 편집 · map-edit-load / map-edit-preview / map-edit-save / city-edit-load / city-edit-preview / city-edit-save / asset-list(category: vegetation·herbaceous·large-trees·rocks-minerals·props) / asset-preview / asset-save / asset-retire-preview / asset-retire / building-list / building-save / building-register / building-retire / database-seed / database-status / database-sync / database-restore(폐기) --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['map-review']='전체 맵 헤드리스 Chrome PNG 캡처 · --payload-file 설정'
-MANAGEMENT_COMMAND_DESCRIPTIONS['character-review']='캐릭터 검수 렌더링 PNG 캡처 · --payload-file 설정'
-MANAGEMENT_COMMAND_DESCRIPTIONS['billboard-generator'] = 'Qwen 가이드 빌보드 생성 · 독립 대기열·이력'
-MANAGEMENT_COMMAND_DESCRIPTIONS['prop-generator'] = 'Qwen 소품 생성 · 독립 대기열·이력 · 참조 선택'
-MANAGEMENT_COMMAND_DESCRIPTIONS['mannequin-generator'] = 'Qwen 마네킨 생성 · 전용 이력 · 공용 GPU 대기열'
-MANAGEMENT_COMMAND_DESCRIPTIONS['vegetation-generator'] = 'Qwen 자연물 생성 · 독립 대기열·이력 · 참조 선택'
-MANAGEMENT_COMMAND_DESCRIPTIONS['building-generator'] = '빌보드·건물 통합 생성기의 호환 명령 · 공용 대기열·이력'
-
-for current_archived_service in ARCHIVED_QWEN_IMAGE_SERVICES:
-    MANAGEMENT_COMMAND_DESCRIPTIONS[current_archived_service] = 'Qwen 이미지 생성기 폐기 · 생성·재개·모델 준비 차단 · 기존 이력 조회'
-
 for current_service_name in AUDIO_SERVICE_NAMES:
     MANAGEMENT_COMMAND_DESCRIPTIONS[current_service_name] = '음악생성 · 고정 로컬 모델 · ROCm GPU · WAV · 실측 검증 필요'
 
 MANAGEMENT_COMMAND_DESCRIPTIONS['music-minimax']='MiniMax-Music3 · 공용 .venv · ROCm 음악 생성 및 모델 준비'
 MANAGEMENT_COMMAND_DESCRIPTIONS['music-heartmula']='HeartMuLa 3B · 음악 생성·모델 준비·기존 이력 · GPU 실행은 별도 확인'
-MANAGEMENT_COMMAND_DESCRIPTIONS['music-magenta']='폐기 · 기존 결과와 로그 조회 · 신규 생성·준비·재개 차단'
 MANAGEMENT_COMMAND_DESCRIPTIONS['sfx-dasheng-audiogen']='효과음 생성 · Dasheng-AudioGen · ROCm GPU · 길이 자동 예측 · 16kHz mono WAV'
 
 
-MANAGEMENT_COMMAND_DESCRIPTIONS['wan22-animate2']='Animate-2 · RGB 동작 영상과 캐릭터 참조 · --payload-file'
-MANAGEMENT_COMMAND_DESCRIPTIONS['wan22-animate2-lightx2v']='Animate-2 LightX2V LoRA 다운로드와 SHA-256 검증'
-MANAGEMENT_COMMAND_DESCRIPTIONS['wan22-fun-control']='Wan2.2 Fun Control BF16 · 참조/포즈 영상 · --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['dwpose']='단일 832×480 PNG DWPose 추출 · ROCm MIGraphX · --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['kimodo']='Kimodo SOMA v1.2 · 비양자화 BF16 텍스트 인코더 · 원본 관절 모션·미리보기 · --payload-file'
-MANAGEMENT_COMMAND_DESCRIPTIONS['wan22-vace']='Wan2.2 VACE-Fun A14B BF16 · 텍스트·외형 참조·첫 프레임·DWPose·부분 편집·영상 전체 조건 실험 · --payload-file'
 
 MANAGEMENT_COMMAND_DESCRIPTIONS.update({
     'character-animation': '스프라이트 시트 및 앵커 편집',
@@ -678,40 +628,6 @@ def execute_management_command(service_command_name, operation_command_name, com
                 return send_management_json_response(gateway_request_handler, 200, {'records':current_observed_records,**current_issue_counts})
             from workflow.common.model_download_records import list_model_download_records
             return send_management_json_response(gateway_request_handler, 200, {'records': list_model_download_records()})
-        if service_command_name == 'wan22-vace-q8':
-            from generators.wan_vace.q8_assets import ROOT, inspect_q8_assets
-            from workflow.common.model_prepare_process import inspect_registered_preparation_strict, start_registered_preparation
-            from workflow.common.management_transport import send_management_json_response
-            from workflow.common.model_licenses import add_license_status, license_preparation_needed
-            try:
-                status = inspect_registered_preparation_strict(ROOT, service_command_name)
-            except (OSError, ValueError, TypeError, UnicodeError):
-                status = 'unknown'
-            ready = inspect_q8_assets()
-            if operation_command_name == 'prepare' and status == 'unknown':
-                raise ValueError('Q8 모델 준비 상태를 확인할 수 없습니다.')
-            if operation_command_name == 'prepare' and status != 'running':
-                licenses_needed = license_preparation_needed(service_command_name)
-                if not ready or licenses_needed:
-                    status = start_registered_preparation(ROOT, service_command_name, licenses_only=True)['preparation_status'] if ready else start_registered_preparation(ROOT, service_command_name)['preparation_status']
-            from generators.wan_vace.contracts import inspect_vace_assets
-            runtime_status = inspect_vace_assets('q8-gguf-resident-v1') if ready else {'ready': False}
-            message = ('Q8 파일 SHA-256 검증 완료' if ready else 'Q8 파일 준비 필요') + ' · Q8 생성 경로는 실험적이며 제한된 GPU 생성만 검증했습니다.'
-            if ready and not runtime_status['ready']:
-                message += ' · ' + runtime_status['message']
-            if status == 'failed':
-                message += ' · 다운로드 실패: 모델 준비 로그 확인'
-            return send_management_json_response(gateway_request_handler, 200, add_license_status({'ready': ready, 'generation_ready': ready and runtime_status['ready'], 'preparation_status': status, 'can_prepare': status != 'unknown', 'message': message}, service_command_name))
-        if service_command_name in ('wan21-t2v-assets', 'wan21-i2v-assets', 'wan21-i2v-attack-lora'):
-            from workflow.common.model_prepare_process import inspect_registered_preparation_strict
-            from workflow.common.management_transport import send_management_json_response
-            try:
-                status = inspect_registered_preparation_strict(Path(__file__).resolve().parents[2], service_command_name)
-            except (OSError, ValueError, TypeError, UnicodeError):
-                status = 'unknown'
-            return send_management_json_response(gateway_request_handler, 200,
-                {'ready': False, 'generation_ready': False, 'preparation_status': status, 'can_prepare': False,
-                 'message': 'Wan 2.1 모델 준비 기능은 폐기되었습니다. 기존 작업 이력만 확인할 수 있습니다.'})
         if service_command_name == 'minimax-h3-int8-encoder':
             from generators.minimax_h3.assets import ROOT, inspect_int8_encoder_nonblocking
             from workflow.common.model_prepare_process import inspect_registered_preparation_strict, start_registered_preparation
@@ -735,63 +651,6 @@ def execute_management_command(service_command_name, operation_command_name, com
                 {'ready': verification == 'verified', 'generation_ready': False, 'preparation_status': status,
                  'verification_status': verification, 'can_prepare': status not in ('running', 'unknown') and verification in ('missing', 'unverified'),
                  'message': message + ' · 다른 모델과 실행 환경은 별도'})
-        if service_command_name == 'wan22-i2v-assets':
-            from generators.wan_i2v.assets import ROOT, inspect_assets_nonblocking
-            from workflow.common.model_prepare_process import inspect_registered_preparation_strict, start_registered_preparation
-            from workflow.common.management_transport import send_management_json_response
-            from workflow.common.model_licenses import add_license_status, license_preparation_needed
-            try:
-                status = inspect_registered_preparation_strict(ROOT, service_command_name)
-            except (OSError, ValueError, TypeError, UnicodeError):
-                status = 'unknown'
-            verification = inspect_assets_nonblocking()
-            ready = verification == 'verified'
-            if operation_command_name == 'prepare' and status == 'unknown':
-                raise ValueError('I2V 모델 준비 상태를 확인할 수 없습니다.')
-            if operation_command_name == 'prepare' and status != 'running' and verification != 'verifying':
-                licenses_needed = license_preparation_needed(service_command_name)
-                if not ready or licenses_needed:
-                    status = start_registered_preparation(ROOT, service_command_name, licenses_only=True)['preparation_status'] if ready else start_registered_preparation(ROOT, service_command_name)['preparation_status']
-            message = ('I2V 모델 및 LoRA 파일 SHA-256 검증 완료' if ready else 'I2V 모델 및 LoRA 파일 SHA-256 검증 중' if verification == 'verifying' else 'I2V 모델 및 LoRA 파일 준비 필요') + ' · 생성기와 GPU 실행은 별도 준비 필요'
-            if status == 'failed':
-                message += ' · 다운로드 실패: 모델 준비 로그 확인'
-            return send_management_json_response(gateway_request_handler, 200, add_license_status({'ready': ready, 'generation_ready': False, 'preparation_status': status, 'verification_status': verification, 'can_prepare': status != 'unknown' and verification != 'verifying', 'message': message}, service_command_name))
-        if service_command_name in ('wan22-fighting-lora', 'wan22-vace-lightning', 'wan22-animate2-lightx2v'):
-            from generators.wan_vace.fighting_lora import ROOT, inspect_fighting_lora
-            from generators.wan_vace.lightning_lora import inspect_lightning_loras
-            from generators.wan_animate2.lightx2v_assets import inspect_lightx2v
-            from workflow.common.model_prepare_process import inspect_registered_preparation_strict, start_registered_preparation
-            from workflow.common.management_transport import send_management_json_response
-            from workflow.common.model_licenses import add_license_status, license_preparation_needed
-            try:
-                status = inspect_registered_preparation_strict(ROOT, service_command_name)
-            except (OSError, ValueError, TypeError, UnicodeError):
-                status = 'unknown'
-            ready = {'wan22-fighting-lora': inspect_fighting_lora, 'wan22-vace-lightning': inspect_lightning_loras, 'wan22-animate2-lightx2v': inspect_lightx2v}[service_command_name]()
-            if operation_command_name == 'prepare' and status == 'unknown':
-                raise ValueError('LoRA 준비 상태를 확인할 수 없습니다.')
-            if operation_command_name == 'prepare' and status != 'running':
-                licenses_needed = license_preparation_needed(service_command_name)
-                if not ready or licenses_needed:
-                    status = start_registered_preparation(ROOT, service_command_name, licenses_only=True)['preparation_status'] if ready else start_registered_preparation(ROOT, service_command_name)['preparation_status']
-            label = {'wan22-fighting-lora':'격투', 'wan22-vace-lightning':'Lightning', 'wan22-animate2-lightx2v':'Animate-2 LightX2V'}[service_command_name]
-            message = (label + ' LoRA 파일 SHA-256 검증 완료' if ready else label + ' LoRA 파일 준비 필요') + ' · 적용과 생성 품질은 별도 검증'
-            if status == 'failed':
-                message += ' · 다운로드 실패: 모델 준비 로그 확인'
-            return send_management_json_response(gateway_request_handler, 200, add_license_status({'ready': ready, 'preparation_status': status, 'can_prepare': status != 'unknown', 'message': message}, service_command_name))
-        if service_command_name == 'expression-lora':
-            from workflow.domains.image.expression_generation import validate_expression_adapter, WORKFLOW_ROOT_PATH
-            from workflow.common.model_prepare_process import inspect_registered_preparation
-            from workflow.common.management_transport import send_management_json_response
-            current_status_value = inspect_registered_preparation(WORKFLOW_ROOT_PATH, 'expression-lora')
-            try:
-                validate_expression_adapter()
-                current_ready_value = True
-                current_message_text = '표정 LoRA 파일과 SHA-256 검증 완료'
-            except (OSError, ValueError) as current_validation_error:
-                current_ready_value = False
-                current_message_text = f'표정 LoRA 준비 필요: {current_validation_error}'
-            return send_management_json_response(gateway_request_handler, 200, {'ready': current_ready_value, 'message': current_message_text, 'preparation_status': current_status_value})
         if service_command_name == 'writer-agent' and operation_command_name in ('model-status', 'prepare'):
             from generators.writer_agent.prepare import WORKFLOW_REPOSITORY_ROOT, inspect_writer_model_files
             from workflow.common.model_prepare_process import inspect_detached_preparation, inspect_registered_preparation, start_registered_preparation
@@ -878,8 +737,6 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
             operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='교체할 old_id와 사용할 new_id JSON')
         if operation_command_name == 'keyframe-retire':
             operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='폐기할 키프레임 ID 배열을 담은 JSON')
-        if service_command_name=='momask' and operation_command_name=='generate':
-            operation_argument_parser.add_argument('--face',action=argparse.BooleanOptionalAction,default=False,help='ANNY 얼굴 5점 포함')
         if operation_command_name in WRITER_PAYLOAD_COMMAND_NAMES + TRANSLATION_PAYLOAD_COMMAND_NAMES + HERMES_PAYLOAD_COMMAND_NAMES + AGENT_HUB_COMMAND_NAMES or operation_command_name in ('building-review-send','building-review-read','sheet-auto','sheet-export','sheet-gif','sheet-search','sheet-image','sheet-update','sheet-register','capture','export-vnccs','resize','map-anchor-save','effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','asset-list','asset-register','asset-preview','asset-save','asset-save-reviewed','asset-crop-preview','asset-crop','asset-retire-preview','asset-retire','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save','building-list','building-save','building-register','building-retire','database-seed','database-status','database-sync','database-snapshot','database-restore'):
             operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='GUI와 동일한 명령 JSON 입력 파일')
         if operation_command_name=='anchor-save':operation_argument_parser.add_argument('--document-file',type=Path,required=True)
@@ -914,8 +771,6 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
                 elif service_command_name == 'music-heartmula':
                     operation_argument_parser.add_argument('--lyrics',help='가사·구간 태그; 반주 입력 방식은 검증 전')
                     operation_argument_parser.add_argument('--duration-seconds',type=float,default=current_music_defaults['duration_seconds'],help='최대 출력 시간(초), max_audio_length_ms로 환산 예정')
-                elif service_command_name == 'music-magenta':
-                    operation_argument_parser.add_argument('--duration-seconds',type=float,default=current_music_defaults['duration_seconds'],help='실험 길이(초); GPU 경로 검증 전 실행 차단')
                 else:
                     current_lyrics_group = operation_argument_parser.add_mutually_exclusive_group()
                     current_lyrics_group.add_argument('--lyrics',help='별도 가사 입력; 지정 시 반주 문구 자동 추가 해제')
@@ -1058,8 +913,7 @@ def execute_gateway_cli(command_argument_list=None):
                 model_argument_parser.error('model list는 서비스나 서버 주소를 받지 않습니다.')
             print(json.dumps({current_service_name: {'status': inspect_registered_model_operation(current_service_name, current_command_names, 'status'),
                   'prepare': inspect_registered_model_operation(current_service_name, current_command_names, 'prepare'),
-                  'qwen_archived': current_service_name in ARCHIVED_QWEN_IMAGE_SERVICES,
-                  'retired': current_service_name.startswith(('wan21-', 'wan22-')) or current_service_name in ARCHIVED_FLUX_SERVICES or current_service_name in ARCHIVED_QWEN_IMAGE_SERVICES or current_service_name in RETIRED_AUDIO_SERVICE_NAMES or current_service_name in ('qwen-2511', 'floor-tile', 'expression-lora')}
+                  'retired': False}
                 for current_service_name, current_command_names in current_model_services.items()}, ensure_ascii=False, indent=2))
             return 0
         current_service_name = management_argument_values.service

@@ -133,7 +133,7 @@ def inspect_kimodo_environment(environment_python_path, include_dependency_check
 def inspect_generator_environment(environment_python_path, selected_service_name, include_dependency_check=False):
     """기존 서비스 계약에서 전용 Python을 찾고 패키지와 선택적 메타데이터를 검사한다."""
     current_service_probes = {
-        'wan22-fun-control': ("from generators.wan_fun.contracts import FUN_PYTHON_EXECUTABLE; print(FUN_PYTHON_EXECUTABLE)", ('torch', 'migraphx', 'onnxruntime')),
+        'shared-rocm': ("from generators.common.setup_rocm import ROCM_PYTHON_EXECUTABLE; print(ROCM_PYTHON_EXECUTABLE)", ('torch', 'migraphx', 'onnxruntime')),
         'music-heartmula': ("from generators.music.contracts import resolve_music_paths; print(resolve_music_paths('music-heartmula')[2])", ('torch', 'transformers', 'heartlib')),
         'sfx-dasheng-audiogen': ("from generators.music.contracts import resolve_music_paths; print(resolve_music_paths('sfx-dasheng-audiogen')[2])", ('torch', 'transformers', 'soundfile')),
     }
@@ -166,7 +166,7 @@ def inspect_image_worker_environment(include_dependency_check=False):
     current_image_modules = ('torch', 'diffusers', 'transformers', 'accelerate', 'safetensors',
                              'einops', 'imageio', 'imageio_ffmpeg', 'ftfy', 'librosa', 'func_timeout', 'cv2', 'av')
     current_image_record = inspect_management_python(current_image_path, current_image_modules)
-    current_image_record.update({'optional_for': 'image, wan22-vace, wan22-animate2',
+    current_image_record.update({'optional_for': 'MiniMax, DWPose',
                                  'next': './scripts/workflow.sh setup --scope image',
                                  'detail': '패키지 발견 여부만 확인; 버전·공식 소스·모델·GPU 실행은 별도 검증'})
     if include_dependency_check:
@@ -231,7 +231,7 @@ def attach_environment_recovery_guidance(current_checks_record):
     """진단 결과에 실제 지원하는 선택 준비 명령과 보존 조건을 덧붙인다."""
     current_setup_scopes = {'management_ui_python': 'management', 'frontend_source': 'renderer',
         'hermes_mcp': 'hermes-mcp', 'writer_server': 'writer-runtime', 'kimodo_python': 'kimodo-runtime',
-        'wan_fun_python': 'wan-fun-runtime', 'heartmula_python': 'heartmula-runtime', 'sfx_python': 'sfx-runtime'}
+        'shared_rocm_python': 'shared-rocm', 'heartmula_python': 'heartmula-runtime', 'sfx_python': 'sfx-runtime'}
     for current_check_name, current_scope_name in current_setup_scopes.items():
         current_checks_record[current_check_name]['next'] = './scripts/workflow.sh setup --scope ' + current_scope_name
     current_checks_record['hermes_model']['next'] = './scripts/workflow.sh model status hermes-model'
@@ -306,7 +306,7 @@ def inspect_management_environment(include_model_inventory=False, include_depend
         'hermes_model': {'status': current_model_status, 'detail': 'marker_valid는 이전 해시 검증 후 크기·수정 시각 일치이며 전체 해시는 실행 시 검사', 'optional_for': 'hermes'},
         'writer_server': {'status': 'present_unverified' if RUNTIME_SERVER_PATH.is_file() else 'missing', 'detail': '파일 존재만 확인; 바이너리 해시·GPU 구동은 미검사', 'optional_for': 'hermes'},
         'kimodo_python': inspect_kimodo_environment(current_runtime_path / 'bin/python', include_dependency_check),
-        'wan_fun_python': inspect_generator_environment(current_runtime_path / 'bin/python', 'wan22-fun-control', include_dependency_check),
+        'shared_rocm_python': inspect_generator_environment(current_runtime_path / 'bin/python', 'shared-rocm', include_dependency_check),
         'heartmula_python': inspect_generator_environment(current_runtime_path / 'bin/python', 'music-heartmula', include_dependency_check),
         'sfx_python': inspect_generator_environment(current_runtime_path / 'bin/python', 'sfx-dasheng-audiogen', include_dependency_check),
         'system_memory': inspect_system_memory(),

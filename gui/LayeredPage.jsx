@@ -175,7 +175,7 @@ export default function LayeredPage({embedded=false}){
     region.closest("details").open=true;
     focusGeneratorRegion(region);
   }
-  return <article className="vace-page generator-page-common">
+  return <article className="media-generator-page generator-page-common">
     <GeneratorPageIdentity service={service} embedded={embedded} returnHref="/management/" returnLabel="관리 화면" changelogCard/>
     <GeneratorUsage generator={service} title="사용설명서"/>
     <nav className="generator-section-navigation" aria-label="생성기 페이지 이동">
@@ -260,7 +260,7 @@ function LayerInput({inputBox}){
         <ActionButton variant={pending ? undefined : "primary"} buttonRef={reviewButton} reasons={reasons} onClick={review}>생성 요청 검토</ActionButton>
       </fieldset></div>
     </GeneratorSectionCard>
-    {pending && <section className="fun-request-review" ref={reviewBox} tabIndex={-1} aria-label="생성 요청 확인"><h2>생성 요청 확인</h2>
+    {pending && <section className="generator-request-review" ref={reviewBox} tabIndex={-1} aria-label="생성 요청 확인"><h2>생성 요청 확인</h2>
       <p>원본 1장 · {pending.name} · {engineLabels[engine]} · 레이어 {count}개 · 시드 {seed}</p><p>640×640 추론 · {effectiveSteps}스텝 · 최종 {pending.size}</p>
       <p>전신 경계 병합 · {pending.payload.merge_edges ? "사용" : "미사용"}</p>
       <p>밝은 연결 배경 정리 · {pending.payload.clean_background ? "사용" : "미사용"}</p>

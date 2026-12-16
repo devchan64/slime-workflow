@@ -64,17 +64,6 @@ def read_history_summary(directory, service=''):
         sampler = request.get('sampler', 'euler')
         if sampler in ('euler', 'lcm'):
             summary['sampler'] = sampler
-    if service in ('wan21-i2v','wan21-t2v'):
-        enabled=request.get('action_lora')
-        variant=request.get('action_variant','fight')
-        variants=('fight','attack_high','attack_low') if service=='wan21-i2v' else ('fight',)
-        if type(enabled) is bool and (not enabled or variant in variants):
-            summary['action_lora']=enabled
-            if enabled:
-                summary['action_variant']=variant
-                strength=request.get('action_strength')
-                if type(strength) in (int,float) and math.isfinite(strength) and 0 < strength <= 2:
-                    summary['action_strength']=strength
     duration=request.get('duration_seconds')
     if type(duration) in (int,float) and math.isfinite(duration) and 0<duration<=3600:
         summary['duration_seconds']=duration
@@ -147,10 +136,10 @@ def handle_history_summaries_request(handler, routes):
             try:
                 directory=resolve_record_folder(routes,route,id)
                 summaries[id]=read_history_summary(directory,payload['service'])
-                if payload['service'] in {'minimax-h3-image','flux-image','flux-character','flux-mannequin','flux-billboard','flux-prop','flux-vegetation','flux-building','flux-seamless','flux-expression'}:
+                if payload['service'] == 'minimax-h3-image':
                     image=directory/'result.png'
                     summaries[id]['image_available']=not image.is_symlink() and image.is_file()
-                elif payload['service'] in {'wan22-fun-control','wan22-vace','wan22-i2v','minimax-h3-i2v','minimax-h3-ref2va','wan21-t2v','wan21-i2v','wan22-animate2','dwpose','kimodo','qwen-image-layered'}:
+                elif payload['service'] in {'minimax-h3-i2v','minimax-h3-ref2va','dwpose','kimodo','qwen-image-layered'}:
                     summaries[id]['image_attempt']=video_image_attempt(directory)
                     if payload['service']=='qwen-image-layered':
                         from workflow.domains.hermes_agent.delegation_store import read_bounded_delegation_record
@@ -161,7 +150,7 @@ def handle_history_summaries_request(handler, routes):
                             if status.get('status') == 'completed' and attempt:
                                 from workflow.generators.qwen_image_layered.quality import layer_quality
                                 summaries[id]['quality'] = layer_quality(directory / 'attempts' / attempt)
-                elif payload['service'] in {'music-heartmula','music-minimax','music-magenta','sfx-dasheng-audiogen'}:
+                elif payload['service'] in {'music-heartmula','music-minimax','sfx-dasheng-audiogen'}:
                     summaries[id]['audio_available']=audio_result_available(directory,payload['service'])
             except (OSError,ValueError,TypeError):
                 continue

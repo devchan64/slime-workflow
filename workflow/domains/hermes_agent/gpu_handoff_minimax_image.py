@@ -1,5 +1,5 @@
 """Run a confirmed revision of the MiniMax image form after resident release."""
-from .gpu_handoff_flux import FluxHandoffAdapter
+from .gpu_handoff_receipt import ReceiptHandoffAdapter
 from .gpu_handoff_kimodo import inspect_target_release
 from .proposal_receipt import proposal_request_id
 from .minimax_form_store import MiniMaxFormStore
@@ -18,7 +18,7 @@ def verify_form(session, target):
     return proposal_request_id(session, form['source_job_id'], form['service'])
 
 
-class MiniMaxImageHandoff(FluxHandoffAdapter):
+class MiniMaxImageHandoff(ReceiptHandoffAdapter):
     def validate_service(self, service):
         if service != 'minimax-h3-image':
             raise ValueError('MiniMax 이미지 서비스 오류')

@@ -11,7 +11,6 @@ import {ReviewLayout,ReviewActions} from "./ReviewLayout.jsx";
 const terminalStates=new Set(["completed","failed","cancelled","paused"]);
 function statusCommand(service) {
   if (service === "prompt-translation") return null;
-  if (service.startsWith("flux-")) return "hermes-flux-source-status";
   if (service === "minimax-h3-image") return "hermes-image-source-status";
   if (service === "music-heartmula" || service === "sfx-dasheng-audiogen") return "hermes-audio-source-status";
   return "hermes-video-source-status";
@@ -91,7 +90,7 @@ function SelectedHistoryDeletionForJob({service,id,onDeleted,allowPriority=false
   }
   return <section ref={controlsOnly ? live.ref : undefined} className="history-selected-actions" aria-label="선택 작업 관리">
     {controlsOnly && <p className="history-action-detail" role="status">작업 상태 · {({queued:"대기",running:"실행 중",completed:"완료",paused:"일시 정지",cancelled:"취소",failed:"실패"})[state] || state || (error?"확인 실패":"조회 중")}</p>}
-    <GeneratorJobControls service={service} id={id} state={state} showLog={controlsOnly} showUnavailable={!controlsOnly} resumeEnabled={!['wan22-animate2','wan21-i2v','wan21-t2v','flux-mannequin'].includes(service)} disabled={busy || review || priorityActive} onInteractionChange={setControlActive} refresh={()=>setRevision(value=>value+1)}
+    <GeneratorJobControls service={service} id={id} state={state} showLog={controlsOnly} showUnavailable={!controlsOnly} resumeEnabled disabled={busy || review || priorityActive} onInteractionChange={setControlActive} refresh={()=>setRevision(value=>value+1)}
       renderPriority={allowPriority ? controlsDisabled=>state === "queued" ?
         <JobPriority inline disabled={busy || review || controlActive} onInteractionChange={setPriorityActive} key={service+"/"+id} service={service} id={id} call={(command,payload)=>managementCommand("hermes-agent","hermes-"+command,payload)}/> :
         <button className="history-action-priority" type="button" disabled aria-describedby={priorityHelp}>우선 실행 검토</button> : null}/>

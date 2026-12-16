@@ -1,7 +1,7 @@
 import unittest
 import numpy as np
 from workflow.domains.joint_proportions.face_anchors import estimate_face_anchors
-from workflow.domains.joint_proportions.vace_pose_export import prepare_pose_frames
+from workflow.domains.joint_proportions.pose_export import prepare_pose_frames
 
 
 class FaceEstimateTests(unittest.TestCase):

@@ -81,11 +81,11 @@
 - CLI 인자 파싱·파일 입력·진행 대기·취소와 명령 디스패치는 게이트웨이의 공통 구현을 사용한다. 생성기별 독립 CLI 실행 모듈이나 로그/상태 직접 조회 루프를 만들지 않는다. GUI와 CLI 모두 `execute_management_command`로 진입하며 실제 생성·상태 변경·기록 저장은 작업 서비스에 둔다.
 - 웹 페이지는 GUI 클라이언트다. 명령 요청은 게이트웨이를 거쳐 CLI와 같은 작업 서비스를 호출한다. 기존 웹 API 주소는 호환 어댑터로 유지할 수 있으며, 새 통합 HTTP 명령은 `POST /management/command`의 `{service, command, payload}` 계약을 사용한다.
 - 브라우저 요청을 셸 문자열로 변환하거나 요청마다 CLI 프로세스를 실행하지 않는다. 명령 게이트웨이와 서비스 코드를 공유한다. 이미지·프레임·정적 UI 파일 조회는 명령 실행과 구분한다.
-- 현행 모션 생성 서비스는 `kimodo`다. `hy-motion`과 `pose-transfer`는 폐기했다. Qwen 이미지 및 편집 서비스의 지원 명령은 게이트웨이 등록과 클라이언트 가이드를 따른다. `momask`는 폐기되었고 `character-animation`의 생성·재개는 차단하며 스프라이트·앵커 편집 명령만 현행 사용법으로 안내한다. GUI와 통합 CLI는 독립 `gateway_server.py`의 HTTP API를 사용하며 GUI 서버 없이도 CLI 실행이 가능하다. GUI 서버는 작업 서비스를 생성하거나 게이트웨이 수명을 관리하지 않는다. GPU 대기·실행기는 기존 독립 프로세스를 유지한다. 개별 서비스 등록이나 호환 코드의 존재만으로 모든 기능의 통합이 완료됐다고 기술하지 않는다. 신규 관리 기능과 기존 기능의 통합 작업에는 이 구조를 적용한다.
+- 현행 모션 생성 서비스는 `kimodo`다. MiniMax 이미지 및 편집 서비스의 지원 명령은 게이트웨이 등록과 클라이언트 가이드를 따른다. `character-animation`은 스프라이트·앵커 편집 명령만 현행 사용법으로 안내한다. GUI와 통합 CLI는 독립 `gateway_server.py`의 HTTP API를 사용하며 GUI 서버 없이도 CLI 실행이 가능하다. GUI 서버는 작업 서비스를 생성하거나 게이트웨이 수명을 관리하지 않는다. GPU 대기·실행기는 기존 독립 프로세스를 유지한다. 개별 서비스 등록이나 호환 코드의 존재만으로 모든 기능의 통합이 완료됐다고 기술하지 않는다. 신규 관리 기능과 기존 기능의 통합 작업에는 이 구조를 적용한다.
 - GUI와 CLI는 같은 생성 ID·요청·상태·로그·결과·이력 경로를 공유한다. 클라이언트별 저장소를 만들거나 기존 경로를 임의로 이전하지 않는다. 현재 서비스별 경로는 클라이언트 가이드를 기준으로 하며, 이 경로에 대한 통합 작업은 일반 실험 폴더 규칙을 이유로 기존 기록을 이동하지 않는다.
 - 생성 이력은 누적하고 결과를 양쪽에서 조회할 수 있어야 한다. 생성 이력 초기화는 명시적인 수동 명령으로 수행하는 디스크 정리 기능이며, 해당 생성기의 작업별 입력 사본·결과·로그·실행 기록과 이력 인덱스를 함께 삭제한다. 목록만 비우는 동작으로 구현하지 않는다. 상세 삭제 범위와 보호 규칙은 아래 Generator History Reset Disk Cleanup Standard를 따른다. 초기화된 이력을 작업 종료 시 자동 복원하지 않는다.
 - 입력 검증·동시 실행 제어·취소·완료/실패 상태 기록은 작업 서비스가 책임진다. HTTP 어댑터는 Host·Origin·요청 크기·JSON 형식 검사를 유지하고, 허용된 서비스·명령만 전달한다. GPU 실행 및 모델 경로 정책도 GUI·CLI에서 동일하게 적용한다.
-- 새 명령을 추가하면 게이트웨이 등록·CLI 인자·`help`·GUI 연결·사용 가이드를 함께 갱신한다. 해당 기능의 GUI/CLI 계약 일치, 잘못된 입력 거절, 상태·이력 공유를 검증한다. 구조 변경 시 `test_management_gateway.py`, `test_kimodo_generation.py`, `test_pose_transfer_retirement.py`, `test_qwen_commands.py` 중 영향받는 테스트를 실행하고 필요한 계약 검증을 보강한다.
+- 새 명령을 추가하면 게이트웨이 등록·CLI 인자·`help`·GUI 연결·사용 가이드를 함께 갱신한다. 해당 기능의 GUI/CLI 계약 일치, 잘못된 입력 거절, 상태·이력 공유를 검증한다. 구조 변경 시 `test_management_gateway.py`, `test_kimodo_generation.py`, `test_active_generator_contracts.py` 중 영향받는 테스트를 실행하고 필요한 계약 검증을 보강한다.
 
 ## Generator History Reset Disk Cleanup Standard
 - 생성기의 `생성 이력 초기화`·공용 게이트웨이 `history-reset`은 디스크 용량 확보를 위한 실제 파일 삭제 기능이다. 해당 생성기의 관리 작업 폴더에 있는 입력 이미지·영상·마스크 사본, 중간 산출물, 결과 이미지·영상·프레임 시트·다운로드 묶음, 모든 실행 시도의 요청·상태·로그·측정 기록 및 이력 인덱스를 함께 삭제한다. 목록만 초기화하고 작업 파일을 남기는 구현은 요구사항을 충족하지 않는다.
@@ -167,8 +167,6 @@
 ## Workflow Model Policy
 - Nodes must not select models from user input.
 - Model selection must be fixed by code/pipeline configuration.
-- Qwen 로컬 생성은 프롬프트 단어 수와 순서의 영향을 크게 받으므로 전체 프롬프트를 100단어 미만으로 유지하고, 캐릭터·동작·카메라·스타일처럼 핵심 요구를 짧고 우선순위가 분명한 양성 지시로 작성한다.
-- Qwen 로컬 생성에서 긴 부정적 프롬프트에 의존하지 않는다. 부정적 프롬프트는 기본 보정 수단으로 사용하지 말고, 필요한 경우에도 짧은 금지어만 최소한으로 사용하며 실제 교정은 양성 지시와 참조 이미지로 해결한다.
 - 프롬프트에는 의미가 충돌하거나 스타일을 오인시킬 수 있는 표현을 넣지 않는다. 예를 들어 포즈 정밀도를 뜻하는 `pixel accurate` 대신 `match the pose precisely`처럼 작성하고, `pixel art`와 혼동될 수 있는 표현은 명시적으로 피한다.
 - 생성 실험은 최종 프롬프트 원문·단어 수·해시를 실행 기록에 보존하고, 프롬프트 변경마다 1프레임 샘플로 먼저 검증한 뒤 배치 생성으로 확대한다.
 - Use `.model` only as model download/cache directory.
@@ -182,9 +180,7 @@
 - AMD 모델 실행과 준비는 해당 GPU·OS·Python에 맞는 ROCm PyTorch 및 전처리 런타임을 검증한다. PyTorch의 `torch.cuda` API는 ROCm에서도 사용하므로 이름만으로 NVIDIA 전용 여부를 판정하지 않는다. CUDA 전용 확장·ONNX 실행 공급자·OpenCV 전처리는 AMD 지원 여부를 별도로 확인한다. 패키지 설치가 기존 ROCm PyTorch를 다른 빌드로 교체하지 않도록 확인한다.
 - CUDA에서 ROCm으로 생성기를 이전할 때 실행 완료·출력 파일 존재·유한한 최종 출력만으로 수치 정확도나 생성 품질을 승인하지 않는다. 해당 모델의 실제 입력·정밀도·텐서 크기·마스크·캐시·시드와 GPU 환경을 기록하고, 중간 활성값·어텐션 출력·생성 점수와 최종 결과의 NaN·무한대를 확인한다. 비정상 값이 있으면 원인과 발생 단계를 기록하고 실패 처리하며 임의 치환하거나 결과를 정상 완료로 표시하지 않는다. 음악·이미지·영상의 품질은 별도로 청취·시각 검수한다.
 - ROCm 어텐션에서 유한한 Q·K·V로 NaN이 나오면 실제 문제 입력과 마스크를 보존하여 같은 GPU의 기본 SDPA와 수학 SDPA를 비교하고, 입력 모양·정밀도·GPU·ROCm·PyTorch 버전과 결과를 기록한다. HeartMuLa 코드북 디코더에서는 기본 구현의 NaN과 동일 입력에서 수학 구현의 정상 출력을 관측하여 해당 디코더에만 수학 SDPA를 적용했다. 이것이 모든 ROCm 환경이나 모든 어텐션에 같은 문제가 있다는 뜻은 아니며, 내부 커널의 근본 원인은 미확인이다. 대체 구현을 적용할 때는 영향을 받는 경로에 한정하고 실제 생성·결과 품질과 메모리·속도를 다시 검증한다. GPU 부족을 이유로 CPU 추론이나 자동 양자화·오프로드로 우회하지 않는다.
-- GPU 메모리 할당 옵션은 PyTorch와 GPU를 초기화하기 전에 설정하고 실행 기록에 실제 적용값을 남긴다. gfx1151의 Wan Fun Control에서는 `expandable_segments:True`와 조건값 불안정이 함께 관측되어 해당 작업자는 `False`로 고정했다. HeartMuLa 어텐션 NaN은 `False`에서도 재현됐으므로 할당 옵션을 일률적 원인으로 단정하지 않고 모델별로 분리 검증한다.
-- Wan 2.2 Fun Control은 2026-11-14에 Radeon 8060S에서 ROCm PyTorch·MIGraphX 포즈 전처리와 BF16 5프레임·2스텝 생성을 검증했다. 더 긴 입력과 다른 환경은 별도 검증하며, 실행 성공과 결과물 품질 승인을 구분한다.
-- Wan 2.2 VACE 비양자화 모델은 전문가·인코더·VAE·활성값의 CPU 오프로드 없이 AMD GPU에서 실행한다. GPU 메모리 부족 시 자동 오프로드·양자화·CPU 추론으로 대체하지 않고 실패한다. 기존 Q4 생성과 재개는 폐기하고 이력은 보존한다.
+- GPU 메모리 할당 옵션은 PyTorch와 GPU를 초기화하기 전에 설정하고 실행 기록에 실제 적용값을 남긴다. HeartMuLa 어텐션 NaN은 `False`에서도 재현됐으므로 할당 옵션을 일률적 원인으로 단정하지 않고 모델별로 분리 검증한다.
 - VRAM 절감을 위한 CPU 메모리 오프로드는 허용한다. 가중치를 CPU RAM에 대기시키고 연산 시 GPU로 옮기는 모델·레이어 단위 오프로드와 단계별 GPU 로드·해제를 사용할 수 있다. CPU 추론 금지를 CPU 메모리 오프로드 금지로 해석하지 않는다.
 - 비양자화 이미지 생성·편집 모델은 CPU 오프로드 없이 AMD GPU에서 실행한다. GPU 메모리가 부족하면 자동 오프로드·양자화·CPU 추론으로 대체하지 않는다. GPU 대기열은 오프로드 실행과 별도의 메모리 프로필을 사용한다.
 - 외부 구현의 `offload` 옵션은 실제 연산 장치를 확인한다. 텍스트 인코더 등 모델 구성요소를 CPU에서 연산하는 방식은 CPU 메모리 오프로드와 구분하며 위 GPU 추론 규칙을 적용한다.
@@ -197,7 +193,6 @@
   - `TEXT2MIDI_MODEL_ROOT=.model/music_midi_composer`
 - Recommended model prepare entrypoints:
   - Ollama: `workflow.nodes.music_structure_plan.runtime.prepare`
-  - Magenta: `workflow.nodes.music_midi_generate.runtime.prepare`
 ## Fail-Fast Rules
 - Do not add/keep fallback logic by default.
 - Unsupported input/missing dependency/invalid state must fail fast with explicit root-cause exception.
@@ -250,8 +245,7 @@
 - 이 규칙은 정식 등록되지 않은 후보·실험 에셋에 적용한다. 현행 승인된 리그 및 버전이 고정된 제작 자산은 기존 보관 정책을 유지하며 `.tmp` 정리 대상에 포함하지 않는다.
 - 재사용 근거가 없고 폐기된 실험 프롬프트는 삭제한다. 현재 실행·재사용 근거가 확인된 제작 방식·정식 채택 에셋의 출처 기록만 유지하며 동일 프롬프트의 불필요한 복사본을 남기지 않는다.
 ## Animation Pose Reference
-- 현행 캐릭터 애니메이션의 모션·포즈 준비는 Kimodo의 SOMA 렌더와 직접 포즈 또는 DWPose 경로를 사용한다. VNCCS 포즈 변환 생성기는 폐기했으며 자동 배치 통합을 가정하지 않는다. 모션 자산 ID·버전·해시·원본 프레임 번호·방향·투영과 변환 경로를 실행 기록에 남긴다.
-- MoMask + AnyPose 생성 구조는 폐기했다. 신규 생성·재개·오류 프레임 복구의 기본값이나 대체 경로로 안내하거나 복원하지 않는다. MoMask 및 ANNY 리그의 리타기팅·렌더 코드는 폐기한다.
+- 현행 캐릭터 애니메이션의 모션·포즈 준비는 Kimodo의 SOMA 렌더와 직접 포즈 또는 DWPose 경로를 사용한다. 모션 자산 ID·버전·해시·원본 프레임 번호·방향·투영과 변환 경로를 실행 기록에 남긴다.
 - 이미지 생성 결과에서 추측한 관절이나 임의로 만든 포즈로 대체하지 않는다. 투영 관절 맵과 실제 OpenPose 검출 결과를 구분해 기록한다.
 ## Registered Workflow Asset Paths
 - 정식 재사용 제작 자산은 Git 추적 대상인 `assets/` 아래에서 식별자·버전·출처·해시와 함께 관리한다. `.tmp/`에만 보관한 상태를 정식 자산 등록으로 간주하지 않는다.
@@ -327,4 +321,4 @@
 
 ## ROCm 드라이버 변경 시 재매핑 점검
 - GPU 드라이버·커널·ROCm/HSA를 설치하거나 변경할 때는 사용 전후 환경과 버전을 기록하고 [ROCm 드라이버 점검 원칙](docs/rocm-inference.md#드라이버-설치와-갱신-후-점검)을 따른다. 실제 변경을 하기 전 복구 가능한 부팅 경로와 사용자 작업 상태를 확인한다.
-- GPU가 유휴 상태일 때 `tools/rocm_diagnostics/check_vmm_remap.py`의 동일 주소 재사용·별도 주소 대조를 실행한다. 실패 또는 진단 불가는 통과가 아니며 결과를 보존한다. 통과만으로 모든 모델·입력의 안전을 보장하거나 Animate2의 `expandable_segments:False` 정책을 해제하지 않는다.
+- GPU가 유휴 상태일 때 `tools/rocm_diagnostics/check_vmm_remap.py`의 동일 주소 재사용·별도 주소 대조를 실행한다. 실패 또는 진단 불가는 통과가 아니며 결과를 보존한다. 통과만으로 모든 모델·입력의 안전을 보장하지 않는다.

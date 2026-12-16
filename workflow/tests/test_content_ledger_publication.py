@@ -1,6 +1,7 @@
 """개발 DB 원장 반영의 저장소 경계·해시·공개 전달 계약."""
 from contextlib import ExitStack
 import hashlib
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -49,6 +50,23 @@ class ContentLedgerPublicationTests(unittest.TestCase):
             ('load_billboard_catalog',{'review_categories':{},'billboards':[],'families':{}}),
             ('write_billboard_catalog',None),('build_catalog_reference',{}),('list_billboard_catalog_paths',[])):
             current_test_case.current_resource_stack.enter_context(patch('workflow.domains.map_assets.database_ledger.'+current_helper_name,return_value=current_helper_result))
+
+    def test_publish_updates_explicit_public_consumer_lock(current_test_case):
+        current_public_lock = current_test_case.current_asset_root.parent / 'public-map-data.lock.yaml'
+        current_test_case.current_backend_lock.replace(current_public_lock)
+        current_test_case.current_backend_lock.parent.rmdir()
+        with patch.dict(os.environ, {'SLIME_MAP_CONSUMER_LOCK': str(current_public_lock)}):
+            current_publish_result = publish_content_asset_ledger(current_test_case.current_asset_root,
+                                                                 current_test_case.current_payload_record)
+            current_test_case.assertTrue(current_publish_result['consumerLocksUpdated'])
+            current_lock_record = yaml.safe_load(current_public_lock.read_text())
+            for current_lock_entry in current_lock_record['files']:
+                current_source_path = current_test_case.current_asset_root / current_lock_entry['path']
+                current_test_case.assertEqual(hashlib.sha256(current_source_path.read_bytes()).hexdigest(),
+                                             current_lock_entry['sha256'])
+            current_test_case.assertEqual(publish_content_asset_ledger(current_test_case.current_asset_root,
+                                                                       current_test_case.current_payload_record)['updatedFiles'], 0)
+        current_test_case.assertFalse(current_test_case.current_backend_lock.exists())
 
     def test_publish_with_backend_lock_and_repeat(current_test_case):
         current_publish_result=publish_content_asset_ledger(current_test_case.current_asset_root,current_test_case.current_payload_record)

@@ -1,4 +1,4 @@
-"""DWPose·Wan 서비스별 접수, 결과 경로, 중지 경계 검사."""
+"""DWPose·MiniMax 서비스별 접수, 결과 경로, 중지 경계 검사."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -19,11 +19,11 @@ class HermesVideoOperationsTests(unittest.TestCase):
             self.assertEqual(current_gateway_mock.call_count,len(video_operations.HERMES_VIDEO_SERVICES))
             self.assertEqual(current_validate_mock.call_count,len(video_operations.HERMES_VIDEO_SERVICES))
             with self.assertRaises(ValueError):
-                video_operations.read_hermes_video_status('video_request_0','wan22-vace')
+                video_operations.read_hermes_video_status('video_request_0','minimax-h3-i2v')
             with self.assertRaises(ValueError):
                 video_operations.list_hermes_video_receipts('arbitrary-service')
         with self.assertRaises(ValueError):
-            video_operations.validate_hermes_video_request('wan22-fun-control',{'action':'prepare'})
+            video_operations.validate_hermes_video_request('minimax-h3-ref2va',{'action':'prepare'})
 
     def test_video_source_observation_rejects_status_change_and_special_file(self):
         import os
@@ -46,7 +46,7 @@ class HermesVideoOperationsTests(unittest.TestCase):
     def test_video_source_observation_uses_each_actual_manager_storage(self):
         import json
         current_job_identifier='2026-11-18_00-00-00-12345678'
-        current_service_settings=(('dwpose','workflow.domains.dwpose.generation.DWPOSE_JOB_STORAGE'),('wan22-animate2','workflow.domains.wan_animate2.generation.ANIMATE_JOB_STORAGE'),('wan22-vace','workflow.domains.wan_vace.generation.VACE_JOB_STORAGE'),('wan22-fun-control','workflow.domains.wan_fun.generation.FUN_JOB_STORAGE'),('kimodo','workflow.domains.kimodo.generation.KIMODO_JOB_STORAGE'))
+        current_service_settings=(('dwpose','workflow.domains.dwpose.generation.DWPOSE_JOB_STORAGE'),('kimodo','workflow.domains.kimodo.generation.KIMODO_JOB_STORAGE'))
         with TemporaryDirectory() as current_directory_name:
             current_root_path=Path(current_directory_name)
             for current_service_name,current_storage_setting in current_service_settings:
@@ -170,51 +170,51 @@ class HermesVideoOperationsTests(unittest.TestCase):
             current_status_path.write_text(json.dumps({'status':'running'}))
             current_manager_value=SimpleNamespace(job_storage_root=current_root_path)
             with patch.object(video_operations,'make_hermes_video_manager',return_value=current_manager_value),patch('workflow.common.video_job_recovery.recover_interrupted_video_job') as current_recovery_mock,patch.object(video_operations,'call_hermes_video_service') as current_gateway_mock:
-                self.assertEqual(video_operations.read_hermes_video_source_job('wan22-vace',current_job_identifier)['status'],'running')
+                self.assertEqual(video_operations.read_hermes_video_source_job('minimax-h3-i2v',current_job_identifier)['status'],'running')
                 current_status_path.write_text(json.dumps({'status':'completed'}))
                 (current_job_path/'result.json').write_text(json.dumps({'attempt':'a'*32}))
                 current_attempt_path=current_job_path/'attempts'/('a'*32)
                 current_attempt_path.mkdir(parents=True)
                 for current_file_name in ('preview.mp4','output-000.png','frames.zip'):(current_attempt_path/current_file_name).write_bytes(b'mock')
-                current_result_value=video_operations.read_hermes_video_source_job('wan22-vace',current_job_identifier)
+                current_result_value=video_operations.read_hermes_video_source_job('minimax-h3-i2v',current_job_identifier)
                 self.assertEqual(current_result_value['result_status'],'available')
                 self.assertTrue(current_result_value['video'].endswith('/preview.mp4'))
                 (current_attempt_path/'frames.zip').unlink()
-                self.assertEqual(video_operations.read_hermes_video_source_job('wan22-vace',current_job_identifier)['result_status'],'unavailable')
+                self.assertEqual(video_operations.read_hermes_video_source_job('minimax-h3-i2v',current_job_identifier)['result_status'],'unavailable')
                 self.assertEqual(json.loads(current_status_path.read_text()),{'status':'completed'})
                 current_recovery_mock.assert_not_called()
                 current_gateway_mock.assert_not_called()
-                with self.assertRaises(ValueError):video_operations.read_hermes_video_source_job('wan22-vace','../invalid')
+                with self.assertRaises(ValueError):video_operations.read_hermes_video_source_job('minimax-h3-i2v','../invalid')
 
     def test_video_paths_are_same_service_job_and_attempt(self):
         current_job_identifier='2026-11-18_00-00-00-12345678'
-        current_good_path='/wan22-vace/jobs/'+current_job_identifier+'/attempts/'+'a'*32+'/preview.mp4'
+        current_good_path='/minimax-h3-i2v/jobs/'+current_job_identifier+'/attempts/'+'a'*32+'/preview.mp4'
         with TemporaryDirectory() as current_root_name:
             current_store_value=HermesDelegationStore(Path(current_root_name))
-            current_store_value.execute_service_delegation_once('video_request_123','wan22-vace',{},lambda current_request_value:{'id':current_job_identifier},lambda current_request_value:None)
+            current_store_value.execute_service_delegation_once('video_request_123','minimax-h3-i2v',{},lambda current_request_value:{'id':current_job_identifier},lambda current_request_value:None)
             with patch.object(video_operations,'HermesDelegationStore',return_value=current_store_value), patch.object(video_operations,'call_hermes_video_service',return_value={'status':'completed','video':current_good_path,'log':'private'}) as current_gateway_mock:
-                current_result_value=video_operations.read_hermes_video_status('video_request_123','wan22-vace')
+                current_result_value=video_operations.read_hermes_video_status('video_request_123','minimax-h3-i2v')
                 current_gateway_mock.return_value={'id':'2026-11-18_00-00-00-ffffffff','status':'completed','video':current_good_path}
                 with self.assertRaises(ValueError):
-                    video_operations.read_hermes_video_status('video_request_123','wan22-vace')
+                    video_operations.read_hermes_video_status('video_request_123','minimax-h3-i2v')
                 current_gateway_mock.return_value={'id':current_job_identifier,'status':'completed','video':current_good_path}
-                self.assertEqual(video_operations.read_hermes_video_status('video_request_123','wan22-vace')['job']['video'],current_good_path)
+                self.assertEqual(video_operations.read_hermes_video_status('video_request_123','minimax-h3-i2v')['job']['video'],current_good_path)
                 self.assertEqual(current_result_value['job']['video'],current_good_path)
                 self.assertEqual(current_result_value['job']['result_status'],'partial')
                 self.assertNotIn('private',str(current_result_value))
                 current_gateway_mock.return_value={'status':'completed','video':current_good_path,'image':current_good_path.replace('preview.mp4','output-000.png'),'download':current_good_path.replace('preview.mp4','frames.zip')}
-                self.assertEqual(video_operations.read_hermes_video_status('video_request_123','wan22-vace')['job']['result_status'],'available')
+                self.assertEqual(video_operations.read_hermes_video_status('video_request_123','minimax-h3-i2v')['job']['result_status'],'available')
                 current_gateway_mock.return_value={'status':'completed','result_error':'private filesystem detail','video':current_good_path}
-                current_result_value=video_operations.read_hermes_video_status('video_request_123','wan22-vace')
+                current_result_value=video_operations.read_hermes_video_status('video_request_123','minimax-h3-i2v')
                 self.assertEqual(current_result_value['job']['result_status'],'unavailable')
                 self.assertIsNone(current_result_value['job']['video'])
                 self.assertNotIn('private',str(current_result_value))
                 current_gateway_mock.return_value={'status':'completed','video':current_good_path,'image':current_good_path.replace('a'*32,'b'*32).replace('preview.mp4','output-000.png')}
-                self.assertEqual(video_operations.read_hermes_video_status('video_request_123','wan22-vace')['job']['result_status'],'unavailable')
+                self.assertEqual(video_operations.read_hermes_video_status('video_request_123','minimax-h3-i2v')['job']['result_status'],'unavailable')
                 current_gateway_mock.return_value={'status':'completed','video':'https://evil.invalid/video.mp4'}
-                self.assertIsNone(video_operations.read_hermes_video_status('video_request_123','wan22-vace')['job']['video'])
+                self.assertIsNone(video_operations.read_hermes_video_status('video_request_123','minimax-h3-i2v')['job']['video'])
                 with self.assertRaises(ValueError):
-                    video_operations.cancel_hermes_video_request('video_request_123','wan22-vace','2026-11-18_00-00-00-ffffffff')
+                    video_operations.cancel_hermes_video_request('video_request_123','minimax-h3-i2v','2026-11-18_00-00-00-ffffffff')
 
     def test_retired_session_video_form_rejects_writes_without_dispatch(self):
         from workflow.domains.hermes_agent.service import HermesServiceManager

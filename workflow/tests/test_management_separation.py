@@ -102,5 +102,5 @@ class ManagementSeparationTests(unittest.TestCase):
     def test_gateway_failure_does_not_run_local_or_retry(self):
         with patch.dict(os.environ, {'SLIME_MANAGEMENT_GATEWAY_URL': 'http://127.0.0.1:9871'}), patch('workflow.common.management_gateway.call_management_api', side_effect=ValueError('게이트웨이 종료')) as remote_command_mock:
             with self.assertRaisesRegex(ValueError, '게이트웨이 종료'):
-                execute_remote_management_command('qwen-21', 'history', {})
+                execute_remote_management_command('minimax-h3-image', 'history', {})
             remote_command_mock.assert_called_once()

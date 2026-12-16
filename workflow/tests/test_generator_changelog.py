@@ -47,15 +47,3 @@ class GeneratorChangelogTests(unittest.TestCase):
     def test_unregistered_path_is_rejected(self):
         with self.assertRaises(ValueError):
             read_generator_changelog('../../AGENTS.md')
-
-    def test_archive_services_expose_their_changelog_page(self):
-        from workflow.common.management_asgi import GENERATOR_PAGE_PACKAGES
-        aliases = {'qwen-21-generator': 'qwen-21', 'qwen-21-circular-generator': 'qwen-21-circular',
-                   'character-generator': 'qwen-21', 'expression-generator': 'expression',
-                   'building-generator': 'billboard-generator'}
-        for name in GENERATOR_PAGE_PACKAGES:
-            service = aliases.get(name, name)
-            with self.subTest(service=service):
-                date, content = paginate_changelog(GENERATOR_CHANGELOG_PATHS[service].read_text())[0]
-                page = read_changelog_page(service)
-                self.assertEqual((page['date'], page['content']), (date, content))

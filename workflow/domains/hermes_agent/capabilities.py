@@ -516,15 +516,6 @@ HERMES_SERVICE_CONDITIONAL_LIMITATIONS = {
     'map-review': [
         {'command':'capture','note':'Hermes에서는 맵 캡처를 실행하지 않는다. 원 서비스는 등록 맵을 준비하고 8770의 헤드리스 Chrome WebGL로 렌더링해 PNG와 기록 파일을 생성하며 GPU를 사용할 수 있다. 요청 ID 중복 방지 계약이 없으므로 응답이 불확실하면 결과를 확인한다.'},
     ],
-    'character-review': [
-        {'command':'capture','note':'Hermes에서는 캐릭터 캡처를 실행하지 않는다. 캐릭터 표현 검수 화면은 폐기되었다. 기존 원 서비스 명령은 8770의 헤드리스 Chrome WebGL로 렌더링해 PNG와 기록 파일을 생성하며 GPU를 사용할 수 있다. 요청 ID 중복 방지 계약이 없으므로 응답이 불확실하면 결과를 확인한다.'},
-    ],
-    'floor-tile': [
-        {'command':'catalog','note':'폐기된 바닥 타일 생성기의 과거 프롬프트·기본 설정 조회다. 생성과 재개 가능 상태를 뜻하지 않으며 Hermes에서 직접 조회하지 않는다.'},
-    ],
-    'seamless-tile': [
-        {'command':'pause','note':'원 서비스는 과거 단계별 작업에 단계 완료 후 일시정지 요청을 기록한다. 실제 중단 완료나 GPU 해제를 뜻하지 않는다. Hermes는 직접 일시정지를 지원하지 않는다.'},
-    ],
     'map-assets': [
         {'command':'database-seed','note':'원 서비스는 에셋·맵·이펙트 원본을 검증해 콘텐츠 DB 초기화 요청을 보낸다. Hermes는 직접 실행하지 않는다.'},
         {'command':'database-sync','note':'원 서비스는 콘텐츠 DB 내용을 에셋 원장에 동기화하고 DB 완료 기록을 갱신한다. Hermes는 직접 실행하지 않는다.'},
@@ -552,7 +543,7 @@ HERMES_SERVICE_CONDITIONAL_LIMITATIONS = {
         {'command':'anchor-load','note':'원 서비스는 지정한 과거 좌표 이력의 전체 문서를 읽으며 숨김 여부를 확인하지 않는다. 문서 크기 제한과 경로 없는 응답 계약이 없어 Hermes에서 직접 연결하지 않는다.'},
         {'command':'anchor-history-reset','note':'원 서비스는 해당 앵커 이력을 숨김 처리하며 원본 파일은 보존한다. Hermes는 직접 연결하지 않는다.'},
         {'command':'sprite-save','note':'원 서비스는 별도 정렬 편집 프로젝트와 시트 결과를 로컬 이력에 저장한다. Hermes의 등록 원본 시트 저장과 다른 기능이다.'},
-        {'command':'sprite-history','note':'과거 정렬 프로젝트의 숨기지 않은 버전과 전체 문서를 읽는다. 원본은 임시 카탈로그 또는 완료된 과거 생성 기록을 사용하며 Hermes의 등록 에셋 이력과 다르다. 조회량과 문서 크기에 제한이 없어 Hermes에서 직접 연결하지 않는다.'},
+        {'command':'sprite-history','note':'과거 정렬 프로젝트의 숨기지 않은 버전과 전체 문서를 읽는다. 원본은 등록 에셋 카탈로그을 사용하며 Hermes의 등록 에셋 이력과 다르다. 조회량과 문서 크기에 제한이 없어 Hermes에서 직접 연결하지 않는다.'},
         {'command':'sprite-load','note':'과거 정렬 프로젝트의 최신 문서를 원본 호환성 검증 후 읽는다. 원본이 바뀌었거나 숨긴 기록이면 문서를 반환하지 않는다. Hermes의 등록 에셋 조회와 별도이며 직접 연결하지 않는다.'},
         {'command':'sprite-history-reset','note':'원 서비스는 편집 프로젝트 이력을 숨기며 파일을 보존한다. Hermes는 직접 연결하지 않는다.'},
         {'command':'sprite-history-delete','note':'원 서비스는 선택한 편집 프로젝트 이력을 숨기며 파일을 보존한다. Hermes는 직접 연결하지 않는다.'},
@@ -577,7 +568,6 @@ def list_management_service_registration():
     from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS, inspect_management_policy_rejection, inspect_registered_model_operation
     from workflow.common.model_management_catalog import MODEL_PREPARATION_SERVICES
     from generators.music.service_constants import AUDIO_SERVICE_NAMES, inspect_retired_audio_rejection
-    from workflow.domains.character_animation.retirement_policy import inspect_animation_retirement_policy
     from workflow.domains.hermes_agent.audio_operations import HERMES_AUDIO_SERVICES
     from workflow.domains.hermes_agent.video_operations import HERMES_VIDEO_SERVICES
     from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERVICES,SOURCE_HISTORY_AUDIO_SERVICES
@@ -591,7 +581,7 @@ def list_management_service_registration():
                 current_blocked_commands.append({'command':current_command_name,'reason':current_rejection_reason})
         current_owner_blocks=[]
         for current_command_name in current_command_names:
-            current_owner_reason=(inspect_animation_retirement_policy(current_command_name) if current_service_name=='character-animation' else inspect_retired_audio_rejection(current_service_name,current_command_name))
+            current_owner_reason=inspect_retired_audio_rejection(current_service_name,current_command_name)
             if current_owner_reason:
                 current_owner_blocks.append({'command':current_command_name,'reason':current_owner_reason})
         from workflow.domains.hermes_agent.priority_observer import inspect_hermes_priority_retirement

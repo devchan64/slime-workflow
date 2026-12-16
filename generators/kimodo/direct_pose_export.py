@@ -1,11 +1,11 @@
-"""검출 없이 SOMA 몸 관절을 Fun Control 규격 영상으로 내보낸다."""
+"""검출 없이 SOMA 몸 관절을 BODY18 규격 영상으로 내보낸다."""
 import json
 from pathlib import Path
 import numpy as np
 import imageio.v2 as imageio
 from PIL import ImageOps
 from generators.kimodo.soma_pose import project_recorded_camera_points, SOMA_BODY_JOINT_NAMES
-from generators.kimodo.pose_rendering import render_fun_control_body
+from generators.kimodo.pose_rendering import render_body18
 
 DIRECT_POSE_OUTPUT_FPS = 30
 DIRECT_POSE_OUTPUT_SIZE = (832, 480)
@@ -114,7 +114,7 @@ def export_direct_pose_video(current_attempt_root, current_output_root, current_
             raise ValueError('기존 직접 투영 결과는 덮어쓰지 않습니다.')
         with imageio.get_writer(str(current_video_path), fps=DIRECT_POSE_OUTPUT_FPS, codec='libx264', quality=8, macro_block_size=1) as current_video_writer:
             for current_source_index in current_source_indices:
-                current_pose_image = render_fun_control_body(current_pose_points[current_source_index].tolist())
+                current_pose_image = render_body18(current_pose_points[current_source_index].tolist())
                 current_video_writer.append_data(np.asarray(ImageOps.pad(current_pose_image, DIRECT_POSE_OUTPUT_SIZE, color='black')))
         current_output_records[current_direction_name] = {'video': current_video_path.name, 'source_frames': current_source_indices, 'body_points_832x480': current_pose_points[current_source_indices].tolist()}
     current_hip_anchor_record = {'basis':'각 프레임 SOMA 보정 전 좌우 고관절 중점 Y', 'unit':'meter', 'maximum_error':float(np.max(np.abs(current_body_positions[:,[8,11],1].mean(1)-current_original_hip_y))), 'frames':len(current_body_positions)}

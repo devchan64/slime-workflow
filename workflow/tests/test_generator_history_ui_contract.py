@@ -13,15 +13,15 @@ from workflow.common.generation_records import observe_generation_history_record
 
 class GeneratorHistoryUiContractTests(unittest.TestCase):
     def test_thumbnail_retry_query_reaches_image_and_video_files(self):
-        from workflow.domains.image.image_generation import ImageGenerationManager
+        from workflow.domains.minimax_h3_image.generation import MiniMaxH3ImageManager
         from workflow.common.reference_video_generation import ReferenceVideoGenerationManager
         identifier='2026-11-24_12-34-56-1234abcd';attempt='a'*32
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);job=root/identifier;video=job/'attempts'/attempt
             video.mkdir(parents=True);(job/'result.png').write_bytes(b'image');(video/'output-000.png').write_bytes(b'video-frame')
-            image=ImageGenerationManager();image.job_storage_root=root
+            image=MiniMaxH3ImageManager();image.job_storage_root=root
             video_manager=ReferenceVideoGenerationManager('/test-video',root,'unused',lambda value:value,lambda:None)
-            for manager,path,expected in [(image,'/image-generation/jobs/'+identifier+'/result.png?retry=2',b'image'),
+            for manager,path,expected in [(image,'/minimax-h3-image/jobs/'+identifier+'/result.png?retry=2',b'image'),
                                           (video_manager,'/test-video/jobs/'+identifier+'/attempts/'+attempt+'/output-000.png?retry=2',b'video-frame')]:
                 handler=SimpleNamespace(path=path,command='GET',headers={'Host':'127.0.0.1:8770'},server=SimpleNamespace(server_port=8770),wfile=io.BytesIO(),status=None)
                 handler.send_response=lambda status:setattr(handler,'status',status)
@@ -39,14 +39,14 @@ class GeneratorHistoryUiContractTests(unittest.TestCase):
             script="""const React=require('react'),server=require('react-dom/server'),assert=require('node:assert/strict');
               const Image=require(process.argv[1]).HistoryImage;
               const History=require(process.argv[1]).default;
-              assert.equal(History({service:'wan22-i2v',resultId:'one'}).key,History({service:'wan22-i2v',resultId:'two'}).key);
-              assert.notEqual(History({service:'wan22-i2v'}).key,History({service:'wan21-i2v'}).key);
+              assert.equal(History({service:'minimax-h3-i2v',resultId:'one'}).key,History({service:'minimax-h3-i2v',resultId:'two'}).key);
+              assert.notEqual(History({service:'minimax-h3-i2v'}).key,History({service:'minimax-h3-ref2va'}).key);
               const render=(service,status,summary)=>server.renderToStaticMarkup(React.createElement(Image,{service,record:{id:'2026-11-24_12-34-56-1234abcd',recorded_status:status},summary}));
               assert.match(render('minimax-h3-image','completed',{}),/확인 불가/);
               assert.match(render('minimax-h3-image','completed',{image_available:false}),/이미지 없음/);
               assert.match(render('minimax-h3-image','running',{image_available:false}),/결과 준비 중/);
-              assert.match(render('wan22-i2v','completed',{image_attempt:'invalid'}),/확인 불가/);
-              assert.match(render('wan22-i2v','completed',{image_attempt:null}),/이미지 없음/);
+              assert.match(render('minimax-h3-i2v','completed',{image_attempt:'invalid'}),/확인 불가/);
+              assert.match(render('minimax-h3-i2v','completed',{image_attempt:null}),/이미지 없음/);
               const layerAttempt='1'.repeat(32);
               assert.match(render('qwen-image-layered','queued',null),/layered-input-preview/);
               const runningLayer=render('qwen-image-layered','running',null);
@@ -72,8 +72,8 @@ class GeneratorHistoryUiContractTests(unittest.TestCase):
             bundle=Path(directory)/'progress.cjs'
             subprocess.run([str(gui/'node_modules/.bin/esbuild'),'ActiveGeneratorProgress.jsx','--bundle','--platform=node','--format=cjs','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
             script="""const assert=require('node:assert/strict'),Progress=require(process.argv[1]).default;
-              assert.equal(Progress({service:'wan22-i2v',revision:1}).key,Progress({service:'wan22-i2v',revision:2}).key);
-              assert.notEqual(Progress({service:'wan22-i2v'}).key,Progress({service:'wan21-i2v'}).key);"""
+              assert.equal(Progress({service:'minimax-h3-i2v',revision:1}).key,Progress({service:'minimax-h3-i2v',revision:2}).key);
+              assert.notEqual(Progress({service:'minimax-h3-i2v'}).key,Progress({service:'minimax-h3-ref2va'}).key);"""
             subprocess.run(['node','-e',script,str(bundle)],cwd=gui,check=True,capture_output=True,text=True)
 
     def test_active_progress_accepts_actual_observed_pages(self):

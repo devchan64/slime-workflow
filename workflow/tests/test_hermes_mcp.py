@@ -358,7 +358,7 @@ class HermesMcpTests(unittest.TestCase):
 
     def test_source_history_rejects_invalid_page_before_gateway(self):
         current_invalid_arguments=[{'offset_value':1},{'limit_value':31},{'query_text':'bad query'},{'snapshot_value':'bad'},{'query_text':None}]
-        for current_reader_value,current_service_name in ((hermes_module_value.list_hermes_generator_source_history,'wan22-fun-control'),(hermes_module_value.list_hermes_audio_source_history,'music-heartmula')):
+        for current_reader_value,current_service_name in ((hermes_module_value.list_hermes_generator_source_history,'minimax-h3-ref2va'),(hermes_module_value.list_hermes_audio_source_history,'music-heartmula')):
             for current_argument_values in current_invalid_arguments:
                 with self.subTest(service=current_service_name,arguments=current_argument_values),patch.object(hermes_module_value,'run_hermes_mcp_command') as current_gateway_mock:
                     with self.assertRaises(ValueError):current_reader_value(current_service_name,**current_argument_values)

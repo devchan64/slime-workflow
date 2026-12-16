@@ -138,7 +138,7 @@ export default function ModelPage() {
         const responseItems=await untilAborted((async()=>{const response=await fetch("/management/assistant/model-services",{signal:controller.signal});if(!response.ok)throw new Error("모델 목록을 조회할 수 없습니다.");return response.json();})(),controller.signal);
         if(!Array.isArray(responseItems) || responseItems.some(item=>!item || typeof item.id!=="string" || !item.id.trim() || typeof item.label!=="string" || !item.label.trim()) || new Set(responseItems.map(item=>item.id)).size!==responseItems.length)throw new Error("모델 목록 형식을 확인할 수 없습니다.");
         if(!active)return;
-        const items=responseItems.filter(item=>!/^wan2[12]-/.test(item.id));
+        const items=responseItems;
         setModels(items);setCheckedAt(new Date());
         const requested = new URLSearchParams(location.search).get("model");
         const choice=resolveModelSelection(items,selectedRef.current || missingRef.current,requested);

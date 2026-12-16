@@ -23,9 +23,9 @@ class HermesDelegationTests(unittest.TestCase):
 
     def test_model_preparation_proposal_accepts_only_one_registered_service(self):
         from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_model_preparation_proposal
-        current_answer_text='제안입니다.\nHERMES_MODEL_PREPARATION_PROPOSAL\n{"service":"flux-image"}\nEND_HERMES_MODEL_PREPARATION_PROPOSAL'
-        self.assertEqual(parse_hermes_model_preparation_proposal(current_answer_text),{'service':'flux-image'})
-        for current_bad_text in (current_answer_text+'\n'+current_answer_text,current_answer_text.replace('flux-image','unknown-service'),current_answer_text.replace('{"service":"flux-image"}','{"service":"flux-image","request_id":"invented"}'),current_answer_text.replace('{"service":"flux-image"}','{"service":"flux-image","service":"kimodo"}')):
+        current_answer_text='제안입니다.\nHERMES_MODEL_PREPARATION_PROPOSAL\n{"service":"dwpose"}\nEND_HERMES_MODEL_PREPARATION_PROPOSAL'
+        self.assertEqual(parse_hermes_model_preparation_proposal(current_answer_text),{'service':'dwpose'})
+        for current_bad_text in (current_answer_text+'\n'+current_answer_text,current_answer_text.replace('dwpose','unknown-service'),current_answer_text.replace('{"service":"dwpose"}','{"service":"dwpose","request_id":"invented"}'),current_answer_text.replace('{"service":"dwpose"}','{"service":"dwpose","service":"kimodo"}')):
             with self.subTest(current_bad_text=current_bad_text),self.assertRaises(ValueError):parse_hermes_model_preparation_proposal(current_bad_text)
 
     def test_unreadable_receipt_never_dispatches_or_reports_absent(self):
@@ -111,34 +111,16 @@ class HermesDelegationTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 parse_hermes_kimodo_proposal(answer(value))
 
-    def test_flux_proposal_rejects_extra_duplicate_and_invalid_inputs(self):
-        current_answer = '제안입니다.\nHERMES_FLUX_PROPOSAL\n{"prompt":"blue sky","width":512,"height":512,"seed":42}\nEND_HERMES_FLUX_PROPOSAL'
+    def test_image_proposal_rejects_extra_duplicate_and_invalid_inputs(self):
+        current_answer = '제안입니다.\nHERMES_IMAGE_PROPOSAL\n{"prompt":"blue sky","width":512,"height":512,"seed":42}\nEND_HERMES_IMAGE_PROPOSAL'
         self.assertEqual(select_image_proposal(parse_hermes_image_proposal(current_answer), {})['seed'],42)
-        for current_bad_answer in (current_answer+'\n'+current_answer, current_answer.replace('"seed":42','"seed":42,"seed":43'), current_answer.replace('"seed":42','"seed":42,"images":[]'), current_answer.replace('"width":512','"width":513'), current_answer.replace('END_HERMES_FLUX_PROPOSAL','')):
+        for current_bad_answer in (current_answer+'\n'+current_answer, current_answer.replace('"seed":42','"seed":42,"seed":43'), current_answer.replace('"seed":42','"seed":42,"images":[]'), current_answer.replace('"width":512','"width":513'), current_answer.replace('END_HERMES_IMAGE_PROPOSAL','')):
             with self.subTest(answer=current_bad_answer), self.assertRaises(ValueError):
                 select_image_proposal(parse_hermes_image_proposal(current_bad_answer), {})
 
-    def test_flux_proposal_supports_registered_image_profiles(self):
-        import json
-        for current_service in ('flux-image','flux-character','flux-prop','flux-vegetation','flux-seamless','flux-building','flux-billboard'):
-            current_payload={'service':current_service,'prompt':'blue sky','width':512,'height':512,'seed':42}
-            current_answer='HERMES_FLUX_PROPOSAL\n'+json.dumps(current_payload)+'\nEND_HERMES_FLUX_PROPOSAL'
-            self.assertEqual(select_image_proposal(parse_hermes_image_proposal(current_answer), {})['service'],current_service)
-        for current_service in ('flux-expression','flux-mannequin','unknown'):
-            current_payload={'service':current_service,'prompt':'blue sky','width':512,'height':512,'seed':42}
-            with self.assertRaises(ValueError):select_image_proposal(parse_hermes_image_proposal('HERMES_FLUX_PROPOSAL\n'+json.dumps(current_payload)+'\nEND_HERMES_FLUX_PROPOSAL'), {})
-        current_payload={'service':'flux-seamless','prompt':'blue sky','width':768,'height':512,'seed':42}
-        with self.assertRaises(ValueError):select_image_proposal(parse_hermes_image_proposal('HERMES_FLUX_PROPOSAL\n'+json.dumps(current_payload)+'\nEND_HERMES_FLUX_PROPOSAL'), {})
 
-    def test_flux_expression_proposal_validates_registered_preset(self):
-        import json
-        current_payload={'service':'flux-expression','prompt':'joy','width':512,'height':512,'seed':42}
-        current_answer='HERMES_FLUX_PROPOSAL\n'+json.dumps(current_payload)+'\nEND_HERMES_FLUX_PROPOSAL'
-        self.assertEqual(select_image_proposal(parse_hermes_image_proposal(current_answer), {}),current_payload)
-        current_payload['prompt']='not_a_real_expression'
-        with self.assertRaises(ValueError):select_image_proposal(parse_hermes_image_proposal('HERMES_FLUX_PROPOSAL\n'+json.dumps(current_payload)+'\nEND_HERMES_FLUX_PROPOSAL'), {})
 
-    def test_flux_proposal_requires_completed_untruncated_job(self):
+    def test_image_proposal_requires_completed_untruncated_job(self):
         import json
         from workflow.domains.hermes_agent.service import HermesServiceManager
         with tempfile.TemporaryDirectory() as current_temp_root:
@@ -148,15 +130,15 @@ class HermesDelegationTests(unittest.TestCase):
             current_job_path.mkdir()
             (current_job_path / 'request.json').write_text('{}')
             (current_job_path / 'status.json').write_text('{"status":"running"}')
-            current_answer = 'HERMES_FLUX_PROPOSAL\n{"prompt":"blue sky","width":512,"height":512,"seed":42}\nEND_HERMES_FLUX_PROPOSAL'
+            current_answer = 'HERMES_IMAGE_PROPOSAL\n{"prompt":"blue sky","width":512,"height":512,"seed":42}\nEND_HERMES_IMAGE_PROPOSAL'
             (current_job_path / 'hermes-events.jsonl').write_text(json.dumps({'type':'result','text':current_answer}))
             with self.assertRaises(ValueError):
-                current_service.execute_hermes_command('hermes-flux-proposal', {'id':current_job_id})
+                current_service.execute_hermes_command('hermes-image-proposal', {'id':current_job_id})
             (current_job_path / 'status.json').write_text('{"status":"completed"}')
-            self.assertEqual(current_service.execute_hermes_command('hermes-flux-proposal', {'id':current_job_id})['proposal']['width'],512)
+            self.assertEqual(current_service.execute_hermes_command('hermes-image-proposal', {'id':current_job_id})['proposal']['width'],512)
             (current_job_path / 'hermes-events.jsonl').write_text(json.dumps({'type':'result','text':current_answer+'x'*8001}))
             with self.assertRaises(ValueError):
-                current_service.execute_hermes_command('hermes-flux-proposal', {'id':current_job_id})
+                current_service.execute_hermes_command('hermes-image-proposal', {'id':current_job_id})
 
     def test_video_proposal_limits_service_mode_and_attachments(self):
         import json
@@ -167,7 +149,7 @@ class HermesDelegationTests(unittest.TestCase):
                 current_proposal_value={'service':current_service_name,'mode':current_mode_value,'prompt':'' if current_service_name=='dwpose' else 'a scene'}
                 current_answer_value='설명\nHERMES_VIDEO_PROPOSAL\n'+json.dumps(current_proposal_value)+'\nEND_HERMES_VIDEO_PROPOSAL\n검토 필요'
                 self.assertEqual(parse_hermes_video_proposal(current_answer_value),current_proposal_value)
-        current_proposal_value={'service':'wan22-vace','mode':'text','prompt':'a scene'}
+        current_proposal_value={'service':'minimax-h3-i2v','mode':'first_frame','prompt':'a scene'}
         for current_bad_value in ({**current_proposal_value,'path':'/private'},{**current_proposal_value,'mode':'pose_video'},{**current_proposal_value,'service':'unknown'},{**current_proposal_value,'prompt':''}):
             with self.assertRaises(ValueError):
                 parse_hermes_video_proposal('HERMES_VIDEO_PROPOSAL\n'+json.dumps(current_bad_value)+'\nEND_HERMES_VIDEO_PROPOSAL')
@@ -573,22 +555,22 @@ HermesDelegationStore(sys.argv[1]).execute_delegation_once('crash_request_123', 
         with tempfile.TemporaryDirectory() as current_temp_root:
             current_store_value = HermesDelegationStore(current_temp_root)
             current_job_id = '2026-11-18_00-00-00-12345678'
-            self.assertEqual(current_store_value.read_service_delegation('missing_request_1','flux-image'),{'state':'not_found','request_id':'missing_request_1','service':'flux-image'})
+            self.assertEqual(current_store_value.read_service_delegation('missing_request_1','minimax-h3-image'),{'state':'not_found','request_id':'missing_request_1','service':'minimax-h3-image'})
             current_submit_mock = Mock(return_value={'id':current_job_id})
             current_validate_mock = Mock()
             current_store_value.execute_delegation_once('legacy_request_1', {'service':'kimodo'}, current_submit_mock)
-            current_result = current_store_value.execute_service_delegation_once('future_request_1', 'flux-image', {'prompt':'x'}, current_submit_mock, current_validate_mock)
-            self.assertEqual(current_result['service'], 'flux-image')
-            self.assertEqual(current_store_value.read_service_delegation('future_request_1', 'flux-image')['job_id'], current_job_id)
-            self.assertEqual(current_store_value.read_service_delegation('future_request_1', 'flux-image')['request_id'],'future_request_1')
+            current_result = current_store_value.execute_service_delegation_once('future_request_1', 'minimax-h3-image', {'prompt':'x'}, current_submit_mock, current_validate_mock)
+            self.assertEqual(current_result['service'], 'minimax-h3-image')
+            self.assertEqual(current_store_value.read_service_delegation('future_request_1', 'minimax-h3-image')['job_id'], current_job_id)
+            self.assertEqual(current_store_value.read_service_delegation('future_request_1', 'minimax-h3-image')['request_id'],'future_request_1')
             with self.assertRaises(ValueError):
                 current_store_value.read_service_delegation('future_request_1', 'kimodo')
             with self.assertRaises(ValueError):
                 current_store_value.read_delegation_status('future_request_1')
             with self.assertRaises(ValueError):
-                current_store_value.read_service_delegation('legacy_request_1', 'flux-image')
+                current_store_value.read_service_delegation('legacy_request_1', 'minimax-h3-image')
             with self.assertRaises(ValueError):
-                current_store_value.execute_service_delegation_once('legacy_request_1', 'flux-image', {'prompt':'x'}, current_submit_mock, current_validate_mock)
+                current_store_value.execute_service_delegation_once('legacy_request_1', 'minimax-h3-image', {'prompt':'x'}, current_submit_mock, current_validate_mock)
             with self.assertRaises(ValueError):
                 current_store_value.execute_service_delegation_once('future_request_1', 'kimodo', {'prompt':'x'}, current_submit_mock, current_validate_mock)
             self.assertEqual([item['request_id'] for item in current_store_value.list_delegation_receipts()['records']], ['legacy_request_1'])
@@ -600,20 +582,20 @@ HermesDelegationStore(sys.argv[1]).execute_delegation_once('crash_request_123', 
             current_submit_mock = Mock(return_value={'id':'2026-11-18_00-00-00-12345678'})
             current_validate_mock = Mock()
             def submit_current_request(current_unused_value):
-                return current_store_value.execute_service_delegation_once('same_request_123', 'flux-image', {'prompt':'x'}, current_submit_mock, current_validate_mock)
+                return current_store_value.execute_service_delegation_once('same_request_123', 'minimax-h3-image', {'prompt':'x'}, current_submit_mock, current_validate_mock)
             with ThreadPoolExecutor(max_workers=6) as current_thread_pool:
                 current_results = list(current_thread_pool.map(submit_current_request, range(6)))
             self.assertEqual(current_submit_mock.call_count, 1)
             self.assertEqual(current_validate_mock.call_count, 1)
             self.assertEqual(sum(not current_result['duplicate'] for current_result in current_results), 1)
             with self.assertRaises(ValueError):
-                current_store_value.execute_service_delegation_once('same_request_123', 'flux-image', {'prompt':'y'}, current_submit_mock, current_validate_mock)
+                current_store_value.execute_service_delegation_once('same_request_123', 'minimax-h3-image', {'prompt':'y'}, current_submit_mock, current_validate_mock)
             current_failed_mock = Mock(side_effect=TimeoutError('lost'))
             with self.assertRaises(TimeoutError):
-                current_store_value.execute_service_delegation_once('lost_request_123', 'flux-image', {}, current_failed_mock, current_validate_mock)
-            self.assertEqual(current_store_value.read_service_delegation('lost_request_123', 'flux-image')['state'], 'unknown')
-            self.assertEqual(current_store_value.read_service_delegation('lost_request_123', 'flux-image')['request_id'],'lost_request_123')
-            self.assertEqual(current_store_value.execute_service_delegation_once('lost_request_123', 'flux-image', {}, current_failed_mock, current_validate_mock)['state'], 'unknown')
+                current_store_value.execute_service_delegation_once('lost_request_123', 'minimax-h3-image', {}, current_failed_mock, current_validate_mock)
+            self.assertEqual(current_store_value.read_service_delegation('lost_request_123', 'minimax-h3-image')['state'], 'unknown')
+            self.assertEqual(current_store_value.read_service_delegation('lost_request_123', 'minimax-h3-image')['request_id'],'lost_request_123')
+            self.assertEqual(current_store_value.execute_service_delegation_once('lost_request_123', 'minimax-h3-image', {}, current_failed_mock, current_validate_mock)['state'], 'unknown')
             current_failed_mock.assert_called_once()
 
     def test_changed_receipt_is_not_overwritten_after_service_accepts(self):
@@ -632,12 +614,12 @@ HermesDelegationStore(sys.argv[1]).execute_delegation_once('crash_request_123', 
                     current_submit_mock=Mock(side_effect=current_submit_value)
                     with self.assertRaisesRegex(ValueError,'기록이 변경'):
                         if current_version_name=='legacy':current_store_value.execute_delegation_once(current_identifier_value,{},current_submit_mock)
-                        else:current_store_value.execute_service_delegation_once(current_identifier_value,'flux-image',{},current_submit_mock,lambda current_value:None)
+                        else:current_store_value.execute_service_delegation_once(current_identifier_value,'minimax-h3-image',{},current_submit_mock,lambda current_value:None)
                     current_changed_record=json.loads(current_record_path.read_text())
                     self.assertEqual(current_changed_record['state'],'dispatching')
                     self.assertEqual(current_changed_record['external_change'],'preserve')
                     if current_version_name=='legacy':current_retry_value=current_store_value.execute_delegation_once(current_identifier_value,{},current_submit_mock)
-                    else:current_retry_value=current_store_value.execute_service_delegation_once(current_identifier_value,'flux-image',{},current_submit_mock,lambda current_value:None)
+                    else:current_retry_value=current_store_value.execute_service_delegation_once(current_identifier_value,'minimax-h3-image',{},current_submit_mock,lambda current_value:None)
                     self.assertEqual(current_retry_value['state'],'unknown')
                     self.assertTrue(current_retry_value['duplicate'])
                     current_submit_mock.assert_called_once()
@@ -647,9 +629,9 @@ HermesDelegationStore(sys.argv[1]).execute_delegation_once('crash_request_123', 
             current_store_value = HermesDelegationStore(current_temp_root)
             current_submit_mock = Mock(return_value={'id':'2026-11-18_00-00-00-12345678'})
             current_store_value.execute_delegation_once('legacy_request_1', {'prompt':'legacy-secret'}, current_submit_mock)
-            current_store_value.execute_service_delegation_once('flux_request_123', 'flux-image', {'prompt':'secret'}, current_submit_mock, Mock())
+            current_store_value.execute_service_delegation_once('flux_request_123', 'minimax-h3-image', {'prompt':'secret'}, current_submit_mock, Mock())
             current_store_value.execute_service_delegation_once('other_request_123', 'other-service', {'prompt':'secret'}, current_submit_mock, Mock())
-            current_records = current_store_value.list_service_delegations('flux-image')['records']
+            current_records = current_store_value.list_service_delegations('minimax-h3-image')['records']
             self.assertEqual([item['request_id'] for item in current_records], ['flux_request_123'])
             self.assertNotIn('secret', str(current_records))
             self.assertNotIn('sha256', str(current_records))
@@ -660,13 +642,13 @@ HermesDelegationStore(sys.argv[1]).execute_delegation_once('crash_request_123', 
             current_submit_mock = Mock(return_value={'id':'invalid'})
             current_validator_mock = Mock(side_effect=ValueError('bad input'))
             with self.assertRaises(ValueError):
-                current_store_value.execute_service_delegation_once('valid_request_1', 'flux-image', {}, current_submit_mock, current_validator_mock)
+                current_store_value.execute_service_delegation_once('valid_request_1', 'minimax-h3-image', {}, current_submit_mock, current_validator_mock)
             self.assertFalse((Path(current_temp_root) / 'valid_request_1.json').exists())
             current_submit_mock.assert_not_called()
             with self.assertRaises(ValueError):
-                current_store_value.execute_service_delegation_once('valid_request_1', 'flux-image', {}, current_submit_mock, Mock())
-            self.assertEqual(current_store_value.read_service_delegation('valid_request_1', 'flux-image')['state'], 'unknown')
-            self.assertEqual(current_store_value.execute_service_delegation_once('valid_request_1', 'flux-image', {}, current_submit_mock, Mock())['state'], 'unknown')
+                current_store_value.execute_service_delegation_once('valid_request_1', 'minimax-h3-image', {}, current_submit_mock, Mock())
+            self.assertEqual(current_store_value.read_service_delegation('valid_request_1', 'minimax-h3-image')['state'], 'unknown')
+            self.assertEqual(current_store_value.execute_service_delegation_once('valid_request_1', 'minimax-h3-image', {}, current_submit_mock, Mock())['state'], 'unknown')
             current_submit_mock.assert_called_once()
 
     def test_versioned_receipt_is_unique_across_processes(self):
@@ -680,7 +662,7 @@ def submit(record):
  with (root/'calls').open('a') as stream: stream.write('called\\n')
  time.sleep(.15)
  return {'id':'2026-11-18_00-00-00-12345678'}
-HermesDelegationStore(root/'records').execute_service_delegation_once('same_request_123', 'flux-image', {'prompt':'x'}, submit, lambda request: None)
+HermesDelegationStore(root/'records').execute_service_delegation_once('same_request_123', 'minimax-h3-image', {'prompt':'x'}, submit, lambda request: None)
 """
             current_children = [subprocess.Popen([sys.executable, '-c', current_child_source, current_temp_root], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for _ in range(4)]
             for current_child_process in current_children:
@@ -724,45 +706,6 @@ HermesDelegationStore(root/'records').execute_service_delegation_once('same_requ
             self.assertEqual(current_store_value.execute_delegation_once('request_123456', {}, current_submit_mock, current_validate_mock)['state'], 'accepted')
             self.assertEqual(current_validate_mock.call_count, 1)
 
-    def test_flux_delegation_rejects_dispatch_and_confines_historical_job_target(self):
-        from workflow.domains.hermes_agent.service import HermesServiceManager
-        from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore as CurrentStore
-        with tempfile.TemporaryDirectory() as current_temp_root:
-            current_store_value = CurrentStore(Path(current_temp_root) / 'delegations')
-            current_service_value = HermesServiceManager(Path(current_temp_root) / 'jobs')
-            current_job_id = '2026-11-18_00-00-00-12345678'
-            current_request_record = {'action':'generate', 'prompt':'blue sky', 'images':[], 'width':512, 'height':512, 'steps':16, 'seed':42}
-            current_payload_record = {'request_id':'flux_request_123', 'request':current_request_record}
-            with patch('workflow.domains.hermes_agent.delegation_store.HermesDelegationStore', return_value=current_store_value), patch('workflow.common.management_gateway.execute_management_command', return_value={'id':current_job_id}) as current_gateway_mock:
-                with self.assertRaises(ValueError):
-                    current_service_value.execute_hermes_command('hermes-delegate-flux-image', {'request_id':'invalid_req_123', 'request':{**current_request_record, 'steps':999}})
-                current_gateway_mock.assert_not_called()
-                self.assertFalse((Path(current_temp_root) / 'delegations' / 'invalid_req_123.json').exists())
-                with self.assertRaisesRegex(ValueError, '폐기'):
-                    current_service_value.execute_hermes_command('hermes-delegate-flux-image', current_payload_record)
-                current_store_value.execute_service_delegation_once(
-                    'flux_request_123', 'flux-image', current_request_record, lambda _: {'id': current_job_id}, lambda _: None)
-                with self.assertRaises(ValueError):
-                    current_service_value.execute_hermes_command('hermes-delegation-cancel', {'request_id':'flux_request_123','job_id':current_job_id})
-                with self.assertRaises(ValueError):
-                    current_service_value.execute_hermes_command('hermes-flux-delegation-cancel', {'request_id':'flux_request_123','job_id':'2026-11-18_00-00-01-12345678'})
-                current_gateway_mock.assert_not_called()
-                current_gateway_mock.return_value = {'status':'running', 'cancel_requested':True,'id':'2026-11-18_00-00-01-12345678'}
-                with self.assertRaises(ValueError):
-                    current_service_value.execute_hermes_command('hermes-flux-delegation-cancel', {'request_id':'flux_request_123','job_id':current_job_id})
-                current_gateway_mock.return_value = {'status':'running', 'cancel_requested':True}
-                self.assertTrue(current_service_value.execute_hermes_command('hermes-flux-delegation-cancel', {'request_id':'flux_request_123','job_id':current_job_id})['cancel_requested'])
-                self.assertEqual(current_gateway_mock.call_args.args[:3], ('flux-image','cancel', {'id':current_job_id}))
-                current_gateway_mock.return_value = {'status':'cancelled'}
-                self.assertEqual(current_service_value.execute_hermes_command('hermes-flux-delegation-status', {'request_id':'flux_request_123'})['job']['status'], 'cancelled')
-                current_image_path='/flux-image-generator/jobs/'+current_job_id+'/result.png'
-                current_gateway_mock.return_value={'status':'completed','image':current_image_path,'legacy_field':'preserved'}
-                current_status_value=current_service_value.execute_hermes_command('hermes-flux-delegation-status', {'request_id':'flux_request_123'})
-                self.assertEqual(current_status_value['job'],current_gateway_mock.return_value)
-                self.assertEqual(current_status_value['result'],{'image':current_image_path,'status':'available'})
-                current_gateway_mock.return_value={'status':'completed','image':'https://example.com/result.png'}
-                self.assertEqual(current_service_value.execute_hermes_command('hermes-flux-delegation-status', {'request_id':'flux_request_123'})['result'],{'image':None,'status':'unavailable'})
-                self.assertEqual(current_gateway_mock.call_args.args[:3], ('flux-image','status', {'id':current_job_id}))
 
     def test_service_dispatches_to_registered_kimodo_command_once(self):
         from generators.kimodo.contracts import KIMODO_DEFAULT_SETTINGS

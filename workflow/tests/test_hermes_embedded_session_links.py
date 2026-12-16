@@ -15,7 +15,7 @@ class EmbeddedSessionLinksTests(unittest.TestCase):
         from workflow.domains.hermes_agent.service import HermesServiceManager
         from workflow.domains.hermes_agent.session_store import HermesSessionStore
         root=Path(__file__).resolve().parents[2]
-        session='a'*32; identifier='request_123'; service='flux-image'
+        session='a'*32; identifier='request_123'; service='minimax-h3-image'
         request={'prompt':'test','steps':16}
         with tempfile.TemporaryDirectory() as directory:
             temporary=Path(directory)
@@ -31,8 +31,8 @@ class EmbeddedSessionLinksTests(unittest.TestCase):
             self.assertEqual(found['target_summary']['prompt'],'test')
             script="""import {validateGpuHandoffStatus} from './gui/validateGpuHandoffStatus.mjs';
               const [found,missing]=JSON.parse(process.argv[1]);
-              validateGpuHandoffStatus(found,process.argv[2],'request_123','flux-image');
-              validateGpuHandoffStatus(missing,process.argv[2],'missing_123','flux-image');"""
+              validateGpuHandoffStatus(found,process.argv[2],'request_123','minimax-h3-image');
+              validateGpuHandoffStatus(missing,process.argv[2],'missing_123','minimax-h3-image');"""
             result=subprocess.run(['node','--input-type=module','-e',script,json.dumps([found,missing]),session],cwd=root,capture_output=True,text=True)
         self.assertEqual(result.returncode,0,result.stderr)
 

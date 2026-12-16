@@ -1,13 +1,13 @@
 export function historyImageSource(value) {
   if (typeof value !== 'string') return '';
-  if (value.startsWith('data:image/') || /^\/management\/assistant\/(?:animate-input|vace-input)\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}\/reference$/.test(value)) return value;
+  if (value.startsWith('data:image/')) return value;
   if (value.startsWith('iVBORw0KGgo') || value.startsWith('/9j/')) return `data:${value.startsWith('/9j/') ? 'image/jpeg' : 'image/png'};base64,${value}`;
   return '';
 }
 
 export function historyVideoSource(value) {
   if (typeof value !== 'string') return '';
-  if (value.startsWith('data:video/') || /^\/management\/assistant\/(?:animate-input\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}\/motion|vace-input\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}\/(?:pose_video|edit_video|edit_mask)|fun-pose\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8})$/.test(value)) return value;
+  if (value.startsWith('data:video/')) return value;
   return value.length>100 && /^[A-Za-z0-9+/=]+$/.test(value) ? `data:video/mp4;base64,${value}` : '';
 }
 
@@ -41,16 +41,6 @@ export function historyInputSummary(request, service="") {
   if (service!=="dwpose" && Number.isInteger(request.steps) && request.steps>0) result.push(`${request.steps}스텝`);
   if (service==="minimax-h3-image") result.push(request.sampler==="euler" ? "Euler" : request.sampler==="lcm" ? "LCM · 실험" : "샘플러 확인 필요");
   if (service!=="dwpose" && Number.isInteger(request.seed) && request.seed>=0) result.push(`시드 ${request.seed}`);
-  if (["wan21-i2v","wan21-t2v"].includes(service) && typeof request.action_lora==="boolean") {
-    if (!request.action_lora) result.push("동작 LoRA 사용 안 함");
-    else {
-      const variants={fight:service==="wan21-t2v" ? "KXSR" : "Fight",attack_high:"Attack Sprite high",attack_low:"Attack Sprite low"};
-      const name=request.action_variant ?? "fight";
-      const variant=Object.hasOwn(variants,name) ? variants[name] : "";
-      if (variant) result.push(`동작 LoRA ${variant}${typeof request.action_strength==="number" && Number.isFinite(request.action_strength) ? ` · 강도 ${request.action_strength}` : ""}`);
-      else result.push("동작 LoRA 종류 확인 필요");
-    }
-  }
   if (typeof request.pose_include_hands==="boolean") result.push(`손 상세 ${request.pose_include_hands ? "포함" : "제외"}`);
   if (typeof request.pose_include_face==="boolean") result.push(`얼굴 상세 ${request.pose_include_face ? "포함" : "제외"}`);
   return result;
@@ -60,7 +50,7 @@ export function historyInputDetails(request){
   return JSON.stringify(request,(key,value)=>{
     if(key==='images' && Array.isArray(value))return value.map(item=>
       typeof item==='string' && (item.startsWith('data:') || /^(?:iVBORw0KGgo|\/9j\/|R0lGOD|UklGR|Qk0)/.test(item)) ? '[이미지 데이터 생략]' : item);
-    if(['edit_video','driving_video','pose_video','edit_mask'].includes(key) && typeof value==='string' && value.length>100 && /^[A-Za-z0-9+/=]+$/.test(value))return '[영상 데이터 생략]';
+    if(key==='edit_video' && typeof value==='string' && value.length>100 && /^[A-Za-z0-9+/=]+$/.test(value))return '[영상 데이터 생략]';
     return typeof value==='string' && (value.startsWith('data:') || value.length>10000) ? '[첨부 또는 긴 데이터 생략]' : value;
   },2);
 }
@@ -82,7 +72,7 @@ export function historyInputAdditionalSettings(request, service="") {
     if (typeof request[key] === "string" && request[key].trim()) delete rest[key];
   }
   if (Array.isArray(request.images) && request.images.length && request.images.every(value=>Boolean(historyImageSource(value)))) delete rest.images;
-  for (const key of ["edit_video","driving_video","pose_video","edit_mask"]) {
+  for (const key of ["edit_video"]) {
     if (historyVideoSource(request[key])) delete rest[key];
   }
   if (typeof request.tag === "string" && request.tag.trim()) delete rest.tag;

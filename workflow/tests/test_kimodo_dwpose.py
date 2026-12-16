@@ -5,7 +5,6 @@ from pathlib import Path
 from collections import namedtuple
 import numpy as np
 from generators.kimodo.dwpose_export import adjust_detected_pose_frames
-from generators.wan_fun.video_input import validate_processed_pose_video
 
 class KimodoDwposeTests(unittest.TestCase):
     def test_occluded_joints_use_soma_vectors_and_preserve_detected_points(self):
@@ -178,7 +177,7 @@ class KimodoDwposeTests(unittest.TestCase):
                 (current_output_directory/'pose.mp4').write_bytes(b'fixture')
                 (current_output_directory/'pose-preprocess.json').write_text(json.dumps({'soma_foreground_fallback_frames': []}))
                 self.assertTrue(current_soma_foreground_fallback)
-            with patch('generators.kimodo.dwpose_export.prepare_fun_pose_frames',side_effect=prepare_fixture_pose):
+            with patch('generators.kimodo.dwpose_export.prepare_pose_frames',side_effect=prepare_fixture_pose):
                 export_kimodo_dwpose(current_job_root,current_attempt_root)
             current_export_record=json.loads((current_attempt_root/'dwpose-export.json').read_text())
             self.assertEqual(current_calls,[(40,30)])
@@ -263,49 +262,3 @@ class KimodoDwposeTests(unittest.TestCase):
         self.assertEqual(current_lengths,[80,40])
         for current_frame in current_results:
             self.assertEqual(current_frame[0].right_hand[0].x,current_frame[0].body.keypoints[4].x)
-
-    def test_pose_video_rejects_invalid_container(self):
-        with self.assertRaises(ValueError):
-            validate_processed_pose_video('',21)
-
-    def test_processed_video_attachment_decode_and_restore(self):
-        import cv2
-        import base64
-        from unittest.mock import patch
-        from PIL import Image
-        from workflow.domains.wan_fun.generation import FunControlGenerationManager
-        from generators.wan_fun.video_input import decode_processed_pose_video
-        with tempfile.TemporaryDirectory() as current_temporary_root:
-            current_job_identifier='2026-11-18_00-00-00-12345678'
-            current_job_root = Path(current_temporary_root)/current_job_identifier
-            current_job_root.mkdir()
-            current_video_path = current_job_root/'source.mp4'
-            current_video_writer = cv2.VideoWriter(str(current_video_path),cv2.VideoWriter_fourcc(*'mp4v'),16,(832,480))
-            for current_frame_index in range(5):
-                current_video_writer.write(np.zeros((480,832,3),dtype=np.uint8))
-            current_video_writer.release()
-            current_reference_path = current_job_root/'reference-1.png'
-            Image.new('RGB',(832,480),'white').save(current_reference_path)
-            current_payload_record={'action':'generate','prompt':'walking','negative_prompt':'','control_type':'pose','width':832,'height':480,'frames':5,'seed':42,'steps':20,'flow_shift':5,'guidance_scale':6,'switch_ratio':.5,'images':[base64.b64encode(current_reference_path.read_bytes()).decode()],'pose_video':base64.b64encode(current_video_path.read_bytes()).decode()}
-            self.assertIn('pose_video',current_payload_record)
-            self.assertNotIn('driving_video',current_payload_record)
-            current_saved_record = FunControlGenerationManager.save_generation_attachments(None,current_job_root,current_payload_record)
-            current_saved_record['references']=['reference-1.png']
-            import hashlib
-            current_reference_bytes = current_reference_path.read_bytes()
-            current_saved_record['reference_snapshots']=[{'path':'reference-1.png','order':1,'bytes':len(current_reference_bytes),'sha256':hashlib.sha256(current_reference_bytes).hexdigest()}]
-            current_attempt_root = current_job_root/'attempt'
-            current_attempt_root.mkdir()
-            self.assertEqual(len(decode_processed_pose_video(current_job_root,current_attempt_root,current_saved_record)),5)
-            import json
-            from types import SimpleNamespace
-            from fastapi.testclient import TestClient
-            from http.server import SimpleHTTPRequestHandler
-            from workflow.common.management_asgi import build_management_application
-            (current_job_root/'request.json').write_text(json.dumps(current_saved_record))
-            root=Path(current_temporary_root);app=build_management_application(SimpleHTTPRequestHandler,root,root/'source.json',8770,[])
-            with patch('workflow.domains.hermes_agent.video_operations.make_hermes_video_source_manager',return_value=SimpleNamespace(job_storage_root=root)),TestClient(app) as client:
-                response=client.get('/management/assistant/fun-input/'+current_job_identifier)
-                self.assertEqual(response.status_code,200,response.text)
-                self.assertEqual(response.json()['id'],current_job_identifier)
-                self.assertEqual(response.json()['request']['pose_video'],current_payload_record['pose_video'])

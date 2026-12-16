@@ -38,12 +38,11 @@ class HermesFailureObserverTests(unittest.TestCase):
         self.assertEqual(observe_hermes_generator_failure('failed','HIP out of memory')['failure_code'],'gpu_out_of_memory')
 
     def test_media_status_reports_unclassified_failure_without_source_details(self):
-        from workflow.domains.hermes_agent import video_operations,flux_profile_operations
+        from workflow.domains.hermes_agent import video_operations
         current_job_identifier='2026-11-20_20-00-00-12345678'
         current_cases=(
             (audio_operations,'call_hermes_audio_service','music-heartmula',lambda:audio_operations.read_hermes_audio_status('request_123','music-heartmula')),
             (video_operations,'call_hermes_video_service','dwpose',lambda:video_operations.read_hermes_video_status('request_123','dwpose')),
-            (flux_profile_operations,'call_hermes_flux_profile','flux-character',lambda:flux_profile_operations.read_hermes_flux_profile_status('request_123','flux-character')),
         )
         for current_module_value,current_call_name,current_service_name,current_reader_value in current_cases:
             with self.subTest(service=current_service_name),patch.object(current_module_value,'HermesDelegationStore') as current_store_mock,patch.object(current_module_value,current_call_name,return_value={'id':current_job_identifier,'status':'failed','error':'exit /private/secret'}):

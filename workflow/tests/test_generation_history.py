@@ -4,7 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from workflow.domains.image.image_generation import ImageGenerationManager, summarize_generation_progress
+from workflow.domains.image.image_generation import summarize_generation_progress
+from workflow.domains.minimax_h3_image.generation import MiniMaxH3ImageManager
 from workflow.tests import test_image_generation
 
 
@@ -15,14 +16,14 @@ class GenerationHistoryTests(unittest.TestCase):
             current_saved_log = 'heartbeat stage=inference step=28/40\n사용자가 중지했습니다.'
             (current_job_directory/'worker.log').write_text(current_saved_log)
             (current_job_directory/'status.json').write_text(json.dumps({'status':'queued','queue_position':3}))
-            current_status_record = ImageGenerationManager().read_generation_status_record(current_job_directory)
+            current_status_record = MiniMaxH3ImageManager().read_generation_status_record(current_job_directory)
             self.assertEqual(current_status_record['progress'], {'stage':'queued','step':0,'total':None,'percent':None,'queue_position':3})
             self.assertEqual(current_status_record['log'], current_saved_log)
             self.assertEqual((current_job_directory/'worker.log').read_text(), current_saved_log)
 
     def test_individual_history_delete_removes_image_result_files(self):
-        with tempfile.TemporaryDirectory() as current_directory_name, patch('workflow.domains.image.image_generation.MANAGER_HISTORY_ROOT',Path(current_directory_name)/'history'):
-            current_manager_value=ImageGenerationManager()
+        with tempfile.TemporaryDirectory() as current_directory_name, patch('workflow.domains.minimax_h3_image.generation.MANAGER_HISTORY_ROOT',Path(current_directory_name)/'history'):
+            current_manager_value=MiniMaxH3ImageManager()
             current_manager_value.job_storage_root=Path(current_directory_name)/'jobs'
             current_job_identifier='2026-09-27_12-00-00-1234abcd'
             current_job_directory=current_manager_value.job_storage_root/current_job_identifier
@@ -41,8 +42,8 @@ class GenerationHistoryTests(unittest.TestCase):
             self.assertFalse(current_job_directory.exists())
 
     def test_individual_history_delete_rejects_active_job(self):
-        with tempfile.TemporaryDirectory() as current_directory_name, patch('workflow.domains.image.image_generation.MANAGER_HISTORY_ROOT',Path(current_directory_name)/'history'):
-            current_manager_value=ImageGenerationManager()
+        with tempfile.TemporaryDirectory() as current_directory_name, patch('workflow.domains.minimax_h3_image.generation.MANAGER_HISTORY_ROOT',Path(current_directory_name)/'history'):
+            current_manager_value=MiniMaxH3ImageManager()
             current_manager_value.job_storage_root=Path(current_directory_name)/'jobs'
             current_job_identifier='2026-09-27_12-00-00-1234abcd'
             current_job_directory=current_manager_value.job_storage_root/current_job_identifier
@@ -55,8 +56,8 @@ class GenerationHistoryTests(unittest.TestCase):
                 current_manager_value.delete_generation_history(current_job_identifier)
 
     def test_history_delete_endpoint_uses_selected_identifier_only(self):
-        with tempfile.TemporaryDirectory() as current_directory_name, patch('workflow.domains.image.image_generation.MANAGER_HISTORY_ROOT',Path(current_directory_name)/'history'):
-            current_manager_value=ImageGenerationManager()
+        with tempfile.TemporaryDirectory() as current_directory_name, patch('workflow.domains.minimax_h3_image.generation.MANAGER_HISTORY_ROOT',Path(current_directory_name)/'history'):
+            current_manager_value=MiniMaxH3ImageManager()
             current_manager_value.job_storage_root=Path(current_directory_name)/'jobs'
             current_job_identifier='2026-09-27_12-00-00-1234abcd'
             current_job_directory=current_manager_value.job_storage_root/current_job_identifier
@@ -64,7 +65,7 @@ class GenerationHistoryTests(unittest.TestCase):
             (current_job_directory/'status.json').write_text('{"status":"completed"}')
             current_manager_value.history_storage_path().mkdir(parents=True)
             (current_manager_value.history_storage_path()/(current_job_identifier+'.json')).write_text(json.dumps({'id':current_job_identifier}))
-            current_http_handler=test_image_generation.ImageGenerationTests().make_http_handler('/image-generation/history/'+current_job_identifier+'/delete','POST')
+            current_http_handler=test_image_generation.ImageGenerationTests().make_http_handler('/minimax-h3-image/history/'+current_job_identifier+'/delete','POST')
             current_request_bytes=json.dumps({'id':current_job_identifier}).encode()
             current_http_handler.rfile=io.BytesIO(current_request_bytes)
             current_http_handler.headers['Content-Length']=str(len(current_request_bytes))
@@ -76,7 +77,7 @@ class GenerationHistoryTests(unittest.TestCase):
 
     def test_delete_rejects_unsafe_or_unknown_job_without_removing_files(self):
         with tempfile.TemporaryDirectory() as temporary_directory_name:
-            current_manager_value = ImageGenerationManager()
+            current_manager_value = MiniMaxH3ImageManager()
             current_manager_value.job_storage_root = Path(temporary_directory_name) / 'jobs'
             current_job_identifier = '2026-09-27_12-00-00-1234abcd'
             current_job_directory = current_manager_value.job_storage_root / current_job_identifier
@@ -134,25 +135,25 @@ class GenerationHistoryTests(unittest.TestCase):
         self.assertEqual(summarize_generation_progress('step=40/40\nstage=saving', 'failed')['stage'], 'failed')
 
     def test_history_reset_scope(self):
-        with tempfile.TemporaryDirectory() as current_directory_name, patch('workflow.domains.image.image_generation.MANAGER_HISTORY_ROOT',Path(current_directory_name)/'history'):
-            current_manager_value=ImageGenerationManager(three_reference_mode=True)
-            other_manager_value=ImageGenerationManager()
+        with tempfile.TemporaryDirectory() as current_directory_name, patch('workflow.domains.minimax_h3_image.generation.MANAGER_HISTORY_ROOT',Path(current_directory_name)/'history'):
+            current_manager_value=MiniMaxH3ImageManager()
+            other_history_path=Path(current_directory_name)/'history'/'other-service'
             current_manager_value.job_storage_root=Path(current_directory_name)/'jobs'
             current_job_identifier='2026-09-23_22-00-00-1234abcd'
             current_job_directory=current_manager_value.job_storage_root/current_job_identifier
             current_job_directory.mkdir(parents=True)
             (current_job_directory/'status.json').write_text('{"status":"completed"}')
             (current_job_directory/'result.png').write_bytes(b'image')
-            for selected_manager_value in (current_manager_value,other_manager_value):
-                selected_manager_value.history_storage_path().mkdir(parents=True)
-                (selected_manager_value.history_storage_path()/(current_job_identifier+'.json')).write_text(json.dumps({'id':current_job_identifier,'request':{'prompt':'테스트'}}))
+            for history in (current_manager_value.history_storage_path(),other_history_path):
+                history.mkdir(parents=True)
+                (history/(current_job_identifier+'.json')).write_text(json.dumps({'id':current_job_identifier,'request':{'prompt':'테스트'}}))
             self.assertEqual(current_manager_value.list_generation_history()[0]['status']['status'],'completed')
-            current_http_handler=test_image_generation.ImageGenerationTests().make_http_handler('/image-generation-2511/history/reset','POST')
+            current_http_handler=test_image_generation.ImageGenerationTests().make_http_handler('/minimax-h3-image/history/reset','POST')
             current_request_bytes=b'{"action":"reset"}'
             current_http_handler.rfile=io.BytesIO(current_request_bytes)
             current_http_handler.headers['Content-Length']=str(len(current_request_bytes))
             current_manager_value.handle_image_request(current_http_handler)
             self.assertEqual(current_http_handler.status,200)
             self.assertEqual(current_manager_value.list_generation_history(),[])
-            self.assertEqual(len(list(other_manager_value.history_storage_path().glob('*.json'))),1)
+            self.assertEqual(len(list(other_history_path.glob('*.json'))),1)
             self.assertFalse(current_job_directory.exists())

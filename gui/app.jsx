@@ -2,16 +2,10 @@ import StoryEditor from "./StoryEditor.jsx";
 import ManagementLookupPage, {lookupPages} from "./ManagementLookupPage.jsx";
 import "./equal-blocks.js";
 import AgentHubPanel from "./AgentHubPanel.jsx";
-import FunControlHistoryPage from "./FunControlHistoryPage.jsx";
-import VaceHistoryPage from "./VaceHistoryPage.jsx";
-import AnimateHistoryPage from "./AnimateHistoryPage.jsx";
-import WanVideoHistoryPage,{WanI2VHistoryPage} from "./WanVideoHistoryPage.jsx";
 import AudioHistoryPage from "./AudioHistoryPage.jsx";
 import DwposeHistoryPage from "./DwposeHistoryPage.jsx";
 import KimodoHistoryPage from "./KimodoHistoryPage.jsx";
 import MiniMaxVideoHistoryPage from "./MiniMaxVideoHistoryPage.jsx";
-import FluxHistoryPage from "./FluxHistoryPage.jsx";
-import QwenArchive from "./QwenArchive.jsx";
 import KimodoPage from "./KimodoPage.jsx";
 import BillboardCatalog from "./BillboardCatalog.jsx";
 import SpriteSheetEditor from "./SpriteSheetEditor.jsx";
@@ -29,7 +23,6 @@ const minimaxProfilePages = Object.fromEntries(Object.keys(minimaxProfiles).map(
   'minimax-h3-'+profile+'-generator', props => <MiniMaxH3ImagePage {...props} profile={profile}/>
 ]));
 const MiniMaxH3BuildingPage = props => <MiniMaxH3ImagePage {...props} building/>;
-import {Wan21T2VPage,Wan21I2VPage,FunControlArchive,VaceArchive,I2VArchive,AnimateArchive} from "./Wan21VideoPage.jsx";
 import WriterPage from "./WriterPage.jsx";
 import SoundEffectPage, {HeartmulaPage} from "./SoundEffectPage.jsx";
 import LayeredPage from "./LayeredPage.jsx";
@@ -47,7 +40,6 @@ const pages = {
   "/management/frame/agent-hub": AgentHubPanel,
   "/management/frame/kimodo-generator": KimodoPage,
   "/management/frame/kimodo-history": KimodoHistoryPage,
-  "/management/assistant/qwen-archive": QwenArchive,
   "/management/assistant/kimodo": KimodoPage,
   "/management/frame/effect-editor": EffectEditor,
   "/management/frame/story-editor": StoryEditor,
@@ -61,14 +53,6 @@ const pages = {
   "/management/assistant/field-map": MapReview,
   "/management/assistant/town-map": MapReview,
   "/management/assistant/battlefield": BattlefieldReview,
-  "/management/frame/wan22-fun-control-generator": FunControlArchive,
-  "/management/frame/wan22-fun-control-history": FunControlHistoryPage,
-  "/management/assistant/fun-control": FunControlArchive,
-  "/management/frame/wan22-vace-generator": VaceArchive,
-  "/management/frame/wan22-vace-history": VaceHistoryPage,
-  "/management/frame/wan22-i2v-generator": I2VArchive,
-  "/management/frame/wan-video-history": WanVideoHistoryPage,
-  "/management/frame/wan22-i2v-history": WanI2VHistoryPage,
   "/management/frame/minimax-h3-video-history": MiniMaxVideoHistoryPage,
   "/management/frame/minimax-h3-i2v-generator": MiniMaxH3Page,
   "/management/frame/minimax-h3-ref2va-generator": MiniMaxH3Ref2VAPage,
@@ -77,14 +61,8 @@ const pages = {
   "/management/frame/minimax-h3-image-generator": MiniMaxH3ImagePage,
   "/management/frame/minimax-h3-building-generator": MiniMaxH3BuildingPage,
   "/management/frame/minimax-h3-mannequin-generator": MiniMaxH3MannequinPage,
-  "/management/frame/wan21-t2v-generator": Wan21T2VPage,
-  "/management/frame/wan21-i2v-generator": Wan21I2VPage,
-  "/management/assistant/vace": VaceArchive,
-  "/management/frame/wan22-animate2-generator": AnimateArchive,
-  "/management/frame/wan22-animate2-history": AnimateHistoryPage,
   "/management/frame/hermes-agent/documents": WriterPage,
   "/management/frame/writer-agent": WriterPage,
-  "/management/frame/flux-image-history": FluxHistoryPage,
   "/management/frame/audio-history": AudioHistoryPage,
   "/management/frame/music-heartmula": HeartmulaPage,
   "/management/assistant/heartmula": HeartmulaPage,

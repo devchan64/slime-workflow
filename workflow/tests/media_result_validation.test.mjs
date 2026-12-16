@@ -36,10 +36,10 @@ test("결과 안내는 문자열이어야 한다",()=>{
 
 test("완료된 영상과 이미지의 표시 경로가 필요하다",()=>{
   const available={result_status:"available"};
-  assert.equal(validMediaResultDetails({...available,video:"/preview.mp4"},"video","wan22-vace"),true);
-  assert.equal(validMediaResultDetails(available,"video","wan22-vace"),false);
+  assert.equal(validMediaResultDetails({...available,video:"/preview.mp4"},"video","minimax-h3-i2v"),true);
+  assert.equal(validMediaResultDetails(available,"video","minimax-h3-i2v"),false);
   assert.equal(validMediaResultDetails({...available,image:"/pose.png"},"video","dwpose"),true);
-  assert.equal(validMediaResultDetails({...available,image:"/result.png"},"image","flux-image"),true);
-  assert.equal(validMediaResultDetails(available,"image","flux-image"),false);
-  assert.equal(validMediaResultDetails({result_status:"partial"},"video","wan22-vace"),true);
+  assert.equal(validMediaResultDetails({...available,image:"/result.png"},"image","minimax-h3-image"),true);
+  assert.equal(validMediaResultDetails(available,"image","minimax-h3-image"),false);
+  assert.equal(validMediaResultDetails({result_status:"partial"},"video","minimax-h3-i2v"),true);
 });

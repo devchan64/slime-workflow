@@ -44,7 +44,7 @@ class GpuTicketNamespaceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             queue = root / '.tmp/gpu-queue'
-            job = root / '.tmp/test/wan22-vace/2026-11-22_21-00-00-12345678'
+            job = root / '.tmp/test/minimax-h3-i2v/2026-11-22_21-00-00-12345678'
             queue.mkdir(parents=True)
             job.mkdir(parents=True)
             (job / 'status.json').write_text(json.dumps({'status': 'queued'}))

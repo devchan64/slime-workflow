@@ -22,11 +22,11 @@ def validate_map_capture_settings(current_request_payload):
 
 
 def capture_map_review(current_request_payload):
-    from workflow.domains.character_review.capture import execute_review_capture
+    from workflow.domains.map_review.renderer import execute_review_capture
     from workflow.build_block_map_review import build_registered_map_review
     current_setting_values = validate_map_capture_settings(current_request_payload)
     build_registered_map_review(current_setting_values['map'])
-    return execute_review_capture(current_setting_values, current_map_capture=True)
+    return execute_review_capture(current_setting_values)
 
 
 def build_map_capture_document():

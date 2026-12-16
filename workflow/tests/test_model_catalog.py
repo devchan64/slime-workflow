@@ -6,7 +6,7 @@ from workflow.common.model_catalog import catalog_overview, read_catalog, read_r
 
 class CatalogTest(unittest.TestCase):
     def test_current_moved_models_are_classified_at_their_current_paths(self):
-        names = ('translategemma-4b', 'qwen3-embedding-0.6b', 'umt5-xxl-fp16', 'wan-2.1-vae')
+        names = ('translategemma-4b', 'qwen3-embedding-0.6b')
         survey = {'version': 1, 'entries': [{'path': name} for name in names], 'errors': []}
         result = reconcile_catalog(read_catalog(), survey)
         self.assertEqual(result['unclassified'], [])
@@ -34,12 +34,6 @@ class CatalogTest(unittest.TestCase):
             path.symlink_to(Path(directory)/'missing')
             self.assertIsNone(read_external_weight_survey(path))
 
-    def test_retired_wan21_and_flux_entries(self):
-        entries = {item['id']: item for item in read_catalog()['components']}
-        for identifier in ('wan-fun-21', 'wan21-i2v-assets', 'wan21-t2v-assets', 'wan-move'):
-            self.assertNotIn(identifier, entries)
-        self.assertIn('wan-21-vae', entries)  # Wan 2.2 services still share it.
-        self.assertNotIn('flux-klein-prompt-upsampler', entries)
 
     def test_animationgpt_declares_primary_weight_source_only(self):
         from workflow.common.animationgpt_model_download import REVISION, URL
@@ -311,7 +305,6 @@ class CatalogTest(unittest.TestCase):
         for identifier in ('yolox-l', 'dwpose-ll-ucoco-384'):
             self.assertIn('kimodo', entries[identifier]['services'])
             self.assertIn('dwpose', entries[identifier]['services'])
-        self.assertEqual(entries['wan-fun-pose']['services'], [])
 
     def test_optional_service_is_registered_and_must_be_related(self):
         catalog = read_catalog()

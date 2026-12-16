@@ -82,7 +82,7 @@ def read_worker_group_rss_kib(current_worker_identifier):
     return current_total_rss
 
 
-def monitor_animate_host_memory(current_worker_process, current_stop_event, current_guard_result, current_include_group=False, current_terminate_callback=None, current_swap_aware=False, low_swap_reserve_kib=HOST_MEMORY_RESERVE_KIB, pause_on_warning=False):
+def monitor_host_memory(current_worker_process, current_stop_event, current_guard_result, current_include_group=False, current_terminate_callback=None, current_swap_aware=False, low_swap_reserve_kib=HOST_MEMORY_RESERVE_KIB, pause_on_warning=False):
     """시스템 RAM 부족 시 해당 작업 프로세스 그룹만 종료한다."""
     paused = False
     recovery_started = None
@@ -185,11 +185,11 @@ def monitor_animate_host_memory(current_worker_process, current_stop_event, curr
         return
 
 
-def start_animate_memory_guard(current_worker_process, current_include_group=False, current_terminate_callback=None, current_swap_aware=False, low_swap_reserve_kib=HOST_MEMORY_RESERVE_KIB, pause_on_warning=False):
+def start_host_memory_guard(current_worker_process, current_include_group=False, current_terminate_callback=None, current_swap_aware=False, low_swap_reserve_kib=HOST_MEMORY_RESERVE_KIB, pause_on_warning=False):
     """GPU 조회가 지연되어도 RAM 감시가 독립적으로 진행되게 한다."""
     current_stop_event = threading.Event()
     current_guard_result = {}
-    current_guard_thread = threading.Thread(target=monitor_animate_host_memory,
+    current_guard_thread = threading.Thread(target=monitor_host_memory,
         args=(current_worker_process, current_stop_event, current_guard_result, current_include_group, current_terminate_callback, current_swap_aware, low_swap_reserve_kib, pause_on_warning), daemon=True)
     current_guard_thread.start()
     return current_stop_event, current_guard_thread, current_guard_result

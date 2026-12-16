@@ -18,7 +18,7 @@ def current_files(files=None):
 def prepare_int8_encoder_from_backup():
     """Restore the pinned encoder from a configured backup without overwriting."""
     from workflow.common.model_backup_restore import restore_verified_backup
-    from workflow.common.model_vace_encoder_move import _verify
+    from workflow.common.model_checkpoint import verify_checkpoint
     from workflow.common.model_download_records import track_model_download
     path, size, digest = current_files()[1]
     if path.is_symlink():
@@ -26,7 +26,7 @@ def prepare_int8_encoder_from_backup():
     with track_model_download('minimax-h3-int8-encoder/weights') as record:
         if path.exists():
             record.update(stage='기존 파일 SHA-256 검증', total_bytes=size)
-            info = _verify(path, size, digest)
+            info = verify_checkpoint(path, size, digest)
             _write_int8_verification(path, info, digest)
             record.update(stage='기존 파일 검증 완료', bytes=size, total_bytes=size)
             return
@@ -36,7 +36,7 @@ def prepare_int8_encoder_from_backup():
                 report=lambda count: record.update(stage='Samba에서 복원', bytes=count, total_bytes=size),
                 outcome=lambda reason: record.update(backup_warning=reason)):
             raise ValueError('고정 해시와 일치하는 Samba 백업 인코더를 찾지 못했습니다.')
-        info = _verify(path, size, digest)
+        info = verify_checkpoint(path, size, digest)
         _write_int8_verification(path, info, digest)
         record.update(stage='Samba 복원 검증 완료', bytes=size, total_bytes=size)
 

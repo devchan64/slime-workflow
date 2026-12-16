@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 JOB_STORAGE = ROOT / '.tmp/test/minimax-h3-ref2va'
-PYTHON = ROOT / '.local/venvs/wan-fun-rocm/bin/python'
+from generators.common.setup_rocm import ROCM_PYTHON_EXECUTABLE as PYTHON
 MAX_VIDEO_BYTES = 27 * 1024 * 1024
 SOURCE_RESOLUTIONS = {(512, 512), (768, 512), (512, 768), (1024, 1024), (1344, 768)}
 OUTPUT_RESOLUTIONS = SOURCE_RESOLUTIONS | {(1920, 1088)}

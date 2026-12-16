@@ -12,11 +12,9 @@ import threading
 import uuid
 from workflow.common.generation_cleanup import delete_generation_job_files, describe_generation_cleanup, hold_cleanup_preview_guard, read_cleanup_confirmation
 from workflow.common.generation_records import load_generation_history_records, write_record_atomically
-from workflow.domains.image.image_runtime import validate_image_runtime
 from workflow.common.gpu_job_queue import launch_gpu_process, cancel_gpu_generation, resume_gpu_generation
 
 WORKFLOW_ROOT_PATH = Path(__file__).resolve().parents[3]
-IMAGE_JOB_ROOT = WORKFLOW_ROOT_PATH / '.tmp/test/qwen-image-2512'
 IMAGE_REQUEST_LIMIT = 32768
 MANAGER_HISTORY_ROOT = WORKFLOW_ROOT_PATH / ".tmp/manager-current"
 MANAGER_HISTORY_LOCK = threading.Lock()
@@ -65,10 +63,8 @@ def summarize_generation_progress(current_log_text, current_job_status):
 
 
 class ImageGenerationManager:
-    def __init__(self, *, three_reference_mode=False):
-        self.three_reference_mode = three_reference_mode
-        self.route_prefix_value = "/image-generation-2511" if three_reference_mode else "/image-generation"
-        self.job_storage_root = WORKFLOW_ROOT_PATH / ".tmp/test/qwen-image-2511-three-reference" if three_reference_mode else IMAGE_JOB_ROOT
+    def __init__(self, *, reference_upload_enabled=False):
+        self.reference_upload_enabled = reference_upload_enabled
         self.current_worker_process = None
         self.current_job_identifier = None
         self.current_request_lock = threading.Lock()
@@ -101,25 +97,16 @@ class ImageGenerationManager:
         return current_request_record
 
     def validate_generation_request(self, request_record_value):
-        raise ValueError('폐기된 이미지 생성기는 신규 생성을 지원하지 않습니다.')
+        raise NotImplementedError
 
     def validate_generation_resume(self, selected_job_directory):
         """도메인별 재개 가능 기록을 GPU 명령 실행 전에 검증한다."""
-        if type(self) is ImageGenerationManager and not self.three_reference_mode:
-            raise ValueError('Qwen Image 2512 모델과 생성 기능은 폐기되었습니다.')
 
     def validate_generation_runtime(self, saved_request_record=None):
-        if type(self) is ImageGenerationManager and self.three_reference_mode:
-            raise ValueError('Qwen Image Edit 2511 생성기는 폐기되었습니다. 사용 가능한 FLUX 생성기를 확인하세요.')
-        if type(self) is ImageGenerationManager and not self.three_reference_mode:
-            raise ValueError('Qwen Image 2512 모델과 생성 기능은 폐기되었습니다.')
-        validate_image_runtime()
+        raise NotImplementedError
 
     def select_generation_runner(self, saved_request_record=None):
-        saved_request_record = saved_request_record or {}
-        if self.three_reference_mode or saved_request_record.get('references'):
-            return 'generators/image/run_qwen_2511_three_reference.py'
-        raise ValueError('폐기된 이미지 생성기는 실행할 수 없습니다.')
+        raise NotImplementedError
 
     def select_generation_python(self, saved_request_record=None):
         return WORKFLOW_ROOT_PATH / '.venv/bin/python'
@@ -146,7 +133,7 @@ class ImageGenerationManager:
         """도메인별 중복 접수 조건을 잠금 안에서 확인한다."""
 
     def history_storage_path(self):
-        return MANAGER_HISTORY_ROOT / ('qwen-2511' if self.three_reference_mode else 'retired-image')
+        raise NotImplementedError
 
     def reset_generation_history(self,current_expected_jobs=None):
         return self.clear_image_generation_files(current_expected_jobs)
@@ -217,14 +204,14 @@ class ImageGenerationManager:
                 if (current_url_path not in (self.route_prefix_value+'/jobs',self.route_prefix_value+'/history/reset',self.route_prefix_value+'/cancel',self.route_prefix_value+'/resume',self.route_prefix_value+'/resume/preview',self.route_prefix_value+'/resume/reviewed',self.route_prefix_value+'/pause',self.route_prefix_value+'/history/observe') and history_delete_match is None) or current_http_handler.headers.get('Content-Type','').split(';')[0] != 'application/json':
                     raise ValueError('요청 경로 또는 형식 오류')
                 current_body_length = int(current_http_handler.headers.get('Content-Length','0'))
-                if not 1 <= current_body_length <= (getattr(self, 'reference_request_limit', 12_100_000) if self.three_reference_mode or getattr(self,'reference_upload_enabled',False) else IMAGE_REQUEST_LIMIT):
+                if not 1 <= current_body_length <= (getattr(self, 'reference_request_limit', 12_100_000) if self.reference_upload_enabled else IMAGE_REQUEST_LIMIT):
                     raise ValueError('요청 크기 오류')
                 current_request_record = json.loads(current_http_handler.rfile.read(current_body_length),object_pairs_hook=parse_unique_request)
                 if current_url_path == self.route_prefix_value+'/history/observe':
                     from workflow.common.generation_records import hold_history_observation_guard, observe_generation_history_records
                     with hold_history_observation_guard(self.job_storage_root):
                         with MANAGER_HISTORY_LOCK:
-                            current_history_observation=observe_generation_history_records(self.history_storage_path(),self.job_storage_root,current_request_record,include_legacy_preparation=getattr(self,'observe_legacy_prepare_history',False))
+                            current_history_observation=observe_generation_history_records(self.history_storage_path(),self.job_storage_root,current_request_record)
                     send_response_data(200,current_history_observation)
                     return True
                 if current_url_path==self.route_prefix_value+'/resume/reviewed':
@@ -290,7 +277,7 @@ class ImageGenerationManager:
                     current_job_identifier = datetime.now(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d_%H-%M-%S')+'-'+uuid.uuid4().hex[:8]
                     current_job_root = self.job_storage_root / current_job_identifier
                     current_job_root.mkdir(parents=True,exist_ok=False)
-                    if self.three_reference_mode or current_request_record.get('images'):
+                    if self.reference_upload_enabled or current_request_record.get('images'):
                         from workflow.domains.image.three_reference_generation import save_three_reference_inputs
                         reference_request_record=save_three_reference_inputs(current_job_root,current_request_record)
                         current_request_record={**{key:value for key,value in current_request_record.items() if key!='images'},**reference_request_record}
@@ -336,12 +323,7 @@ class ImageGenerationManager:
             elif current_url_path == self.route_prefix_value+'/history':
                 send_response_data(200,{'records':self.list_generation_history()})
             elif current_url_path == self.route_prefix_value+'/model-status':
-                if self.select_generation_runner().endswith('run_qwen_21_reference.py'):
-                    send_response_data(200, {'ready': False, 'message': 'Qwen Image 2.1 생성기는 폐기되었습니다.'})
-                elif self.select_generation_runner().endswith('run_qwen_2511_three_reference.py'):
-                    send_response_data(200,{'ready':False,'message':'Qwen Image Edit 2511 생성기는 폐기되었습니다.'})
-                else:
-                    send_response_data(200, {'ready': False, 'message': '폐기된 이미지 생성기입니다.'})
+                send_response_data(404, {'error':'모델 상태 조회를 지원하지 않습니다.'})
             elif current_url_path in (self.route_prefix_value,self.route_prefix_value+'/'):
                 send_response_data(410,{'error':'이전 관리 화면은 폐기되었습니다. /management/에서 관리 화면을 여세요.'})
             else:
