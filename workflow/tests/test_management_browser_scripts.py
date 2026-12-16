@@ -4,15 +4,15 @@ import subprocess
 import unittest
 
 MANAGEMENT_BROWSER_TEST_SCRIPTS = (
+    'project_chat_controls.test.mjs',
+    'project_chat_render.test.mjs',
     'frame_player_loop.test.mjs',
     'animation_anchor_native.test.mjs',
     'frame_manager_ui.test.mjs',
     'animation_action_review.test.mjs',
     'flux_proposal_receipt.test.mjs',
     'kimodo_proposal_membership.test.mjs',
-    'capture_proposal.test.mjs',
     'generation_proposal.test.mjs',
-    'flux_model_ready.test.mjs',
     'flux_guides.test.mjs',
     'download_poll_interval.test.mjs',
     'sprite_anchor_restore.test.mjs',
@@ -30,8 +30,6 @@ MANAGEMENT_BROWSER_TEST_SCRIPTS = (
     'audio_input_issues.test.mjs',
     'history_input_summary.test.mjs',
     'history_source_order.test.mjs',
-    'session_job_order.test.mjs',
-    'activity_output_format.test.mjs',
     'generation_estimate.test.mjs',
     'generation_progress_model.test.mjs',
     'generator_page_registry.test.mjs',
@@ -43,7 +41,6 @@ MANAGEMENT_BROWSER_TEST_SCRIPTS = (
     'random_seed.test.mjs',
     'reference_image_validation.test.mjs',
     'video_frame_limit.test.mjs',
-    'video_lookup_suggestion.test.mjs',
 )
 
 

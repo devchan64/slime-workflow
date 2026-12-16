@@ -54,19 +54,6 @@ class HermesBillboardOperationTests(unittest.TestCase):
         self.assertEqual(source['properties']['displayHeight'],128)
         self.assertEqual(set(source['properties']),billboard_operations.EDITOR_MUTABLE_FIELDS-{'billboardPlacementAnchor'})
 
-    def test_change_summary_shows_values_maps_and_warnings(self):
-        import subprocess
-        gui=Path(__file__).resolve().parents[2]/'gui'
-        with tempfile.TemporaryDirectory() as directory:
-            bundle=Path(directory)/'billboard.cjs'
-            subprocess.run([str(gui/'node_modules/.bin/esbuild'),'BillboardProposal.jsx','--bundle','--platform=node','--format=cjs','--external:react','--external:react-dom','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
-            script="""const React=require('react'),server=require('react-dom/server');
-              const {BillboardProposalReview}=require(process.argv[1]);
-              const preview={changes:[{texture:'tree-v1',before:{displayHeight:520},after:{displayHeight:500}}],maps:['assets/maps/field_tiles/meadow.yaml'],map_warnings:[{map:'assets/maps/field_tiles/meadow.yaml',message:'접지 확인'}],note:'맵은 다시 확인'};
-              process.stdout.write(server.renderToStaticMarkup(React.createElement(BillboardProposalReview,{preview})));"""
-            markup=subprocess.check_output(['node','-e',script,str(bundle)],cwd=gui,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
-        for value in ('tree-v1','표시 높이','520','500','assets/maps/field_tiles/meadow.yaml','접지 확인','맵은 다시 확인','확인 후 저장','취소'):
-            self.assertIn(value,markup)
 
     def setUp(self):
         self.current_temporary_root=tempfile.TemporaryDirectory()

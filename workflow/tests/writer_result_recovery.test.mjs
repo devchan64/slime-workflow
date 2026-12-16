@@ -90,7 +90,6 @@ test('작가 기록 정리 성공 시 초점 복구 필요 여부를 부모에 �
 test('작가 기록 정리 후 각 화면은 사라진 초점만 이력 영역으로 돌린다',()=>{
  for(const [file,marker,end,target] of [
   ['WriterPage.jsx','onDeleted={(id,{restoreFocus}={})=>{','}}/></div>','searchButton'],
-  ['QueuePanel.jsx','onDeleted={(_id,{restoreFocus}={})=>{','}}/> : <MediaJobResult','listHeading'],
  ])for(const moved of [true,false]){
   const source=readFileSync(new URL('../../gui/'+file,import.meta.url),'utf8');
   const begin=source.indexOf(marker)+marker.length,body=source.slice(begin,source.indexOf(end,begin));

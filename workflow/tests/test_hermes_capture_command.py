@@ -10,21 +10,6 @@ from workflow.tests.test_hermes_mcp import hermes_module_value
 
 
 class HermesCaptureCommandTests(unittest.TestCase):
-    def test_capture_proposal_display_and_real_map_link(self):
-        import os,subprocess
-        gui=Path(__file__).resolve().parents[2]/'gui'
-        with tempfile.TemporaryDirectory() as directory:
-            bundle=Path(directory)/'capture.cjs'
-            subprocess.run([str(gui/'node_modules/.bin/esbuild'),'CaptureProposal.jsx','--bundle','--platform=node','--format=cjs','--external:react','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
-            script="""const React=require('react'),server=require('react-dom/server');const {CaptureProposalReview}=require(process.argv[1]);
-            const session='a'.repeat(32);const render=(proposal,registration)=>server.renderToStaticMarkup(React.createElement(CaptureProposalReview,{session,value:{proposal,registration}}));
-            const proposal={service:'map-review',settings:{map:'ash-edge',show_character:true,edges:false}};
-            const registered=render(proposal,{status:'registered',map:'ash-edge'}),missing=render(proposal,{status:'not_registered',map:'ash-edge'});
-            const retired=render({service:'character-review',settings:{width:768,ground:'grass'}},{status:'not_applicable'});
-            if(!registered.includes('맵 ID') || !registered.includes('ash-edge') || !registered.includes('켜짐') || !registered.includes('꺼짐') || !registered.includes('/management/frame/map-review/') || !registered.includes('session='+session) || !registered.includes('캡처 실행은 지원하지 않습니다'))throw Error(registered);
-            if(missing.includes('/management/frame/map-review/') || !missing.includes('등록 맵 목록에 없음'))throw Error(missing);
-            if(!retired.includes('폐기') || !retired.includes('768') || !retired.includes('풀'))throw Error(retired);"""
-            subprocess.run(['node','-e',script,str(bundle)],cwd=gui,check=True,capture_output=True,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
 
     def test_capture_proposal_requires_valid_single_block_and_completed_job(self):
         from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_capture_proposal

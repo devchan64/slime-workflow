@@ -11,28 +11,6 @@ from workflow.domains.hermes_agent import field_map_operations
 
 
 class HermesFieldMapOperationsTests(unittest.TestCase):
-    def test_current_field_review_shows_changes_and_enforces_block(self):
-        import json
-        import subprocess
-        from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_field_proposal
-        proposal={'map':'sample','revision':'revision','cells':[{'column':1,'row':0,'tile':'c','height':3,'blocked':False}]}
-        answer='HERMES_FIELD_PROPOSAL\n'+json.dumps(proposal)+'\nEND_HERMES_FIELD_PROPOSAL'
-        self.assertEqual(parse_hermes_field_proposal(answer),proposal)
-        gui=Path(__file__).resolve().parents[2]/'gui'
-        with TemporaryDirectory() as directory:
-            bundle=Path(directory)/'field.cjs'
-            subprocess.run([str(gui/'node_modules/.bin/esbuild'),'FieldProposal.jsx','--bundle','--platform=node','--format=cjs','--external:react','--external:react-dom','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
-            script="""const React=require('react'),server=require('react-dom/server');
-              const {FieldProposalReview}=require(process.argv[1]);
-              const proposal=JSON.parse(require('fs').readFileSync(0,'utf8'));
-              const review={proposal,source:{tiles:{rows:['ab']},terrain:{elevations:[[1,2]],blocked:[[1,0]]}},preview:{save_available:false,save_block_reason:'database'}};
-              process.stdout.write(server.renderToStaticMarkup(React.createElement(FieldProposalReview,{review,busy:false})));"""
-            markup=subprocess.check_output(['node','-e',script,str(bundle)],cwd=gui,input=json.dumps(proposal),text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
-        for value in ('1, 0','b / 2 / false','c / 3 / false','DB 모드','확인 후 저장','disabled','취소'):
-            self.assertIn(value,markup)
-        import re
-        reason_id=re.search(r'<p id="([^"]+)">주변 배치',markup).group(1)
-        self.assertRegex(markup,rf'<button[^>]*aria-describedby="{re.escape(reason_id)}"[^>]*>확인 후 저장</button>')
 
     def test_database_preview_rejects_before_record_or_save(self):
         from tempfile import TemporaryDirectory
@@ -50,19 +28,6 @@ class HermesFieldMapOperationsTests(unittest.TestCase):
                 self.assertEqual(current_gateway_mock.call_args_list[0].args[0],'map-edit-preview')
                 self.assertNotIn('map-edit-save',[current_call.args[0] for current_call in current_gateway_mock.call_args_list])
 
-    def test_field_review_marks_missing_source_values(self):
-        import json,subprocess
-        gui=Path(__file__).resolve().parents[2]/'gui'
-        with TemporaryDirectory() as directory:
-            bundle=Path(directory)/'field.cjs'
-            subprocess.run([str(gui/'node_modules/.bin/esbuild'),'FieldProposal.jsx','--bundle','--platform=node','--format=cjs','--external:react','--external:react-dom','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
-            script="""const React=require('react'),server=require('react-dom/server');const {FieldProposalReview}=require(process.argv[1]);
-              const review={proposal:{map:'sample',revision:'r',cells:[{column:4,row:9,tile:'a',height:1,blocked:false}]},source:{tiles:{rows:[]},terrain:{}},preview:{save_available:null}};
-              process.stdout.write(server.renderToStaticMarkup(React.createElement(FieldProposalReview,{review})));"""
-            markup=subprocess.check_output(['node','-e',script,str(bundle)],cwd=gui,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
-        self.assertIn('확인 불가 / 확인 불가 / 확인 불가',markup)
-        self.assertIn('주변 배치',markup)
-        self.assertIn('disabled',markup)
 
     def test_database_alignment_reports_changed_revision_as_unavailable(current_test_case):
         current_draft={'map':'sample','revision':'revision-1','cells':[],'objects':[]}

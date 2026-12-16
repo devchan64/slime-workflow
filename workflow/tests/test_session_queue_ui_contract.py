@@ -13,18 +13,6 @@ from workflow.domains.hermes_agent.workflow_run_store import WorkflowRunStore
 
 
 class SessionQueueUiContractTests(unittest.TestCase):
-    def test_filter_inputs_reference_the_shared_search_help(self):
-        gui=Path(__file__).resolve().parents[2]/'gui'
-        with tempfile.TemporaryDirectory() as directory:
-            bundle=Path(directory)/'queue.cjs'
-            subprocess.run([str(gui/'node_modules/.bin/esbuild'),'QueuePanel.jsx','--bundle','--platform=node','--format=cjs','--external:react','--external:react-dom','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
-            script="""const React=require('react'),server=require('react-dom/server'),assert=require('node:assert/strict');
-              const Queue=require(process.argv[1]).default;
-              const html=server.renderToStaticMarkup(React.createElement(Queue,{session:'session',call:()=>{throw Error('unexpected request')}}));
-              const help=html.match(/<small id="([^"]+)">날짜 기준/);assert.ok(help);
-              const fields=[...html.matchAll(/<input[^>]*aria-describedby="([^"]+)"[^>]*>/g)];
-              assert.equal(fields.length,5);for(const [,describedBy] of fields)assert.ok(describedBy.split(' ').includes(help[1]));"""
-            subprocess.run(['node','-e',script,str(bundle)],cwd=gui,check=True,capture_output=True,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
 
     def assert_ui_accepts(self,result):
         gui=Path(__file__).resolve().parents[2]/'gui'

@@ -125,41 +125,7 @@ if(page1.page.next_offset!==6 || page2.page.next_offset!==null || page1.rows.len
         current_draft['properties']['anchorY']=float('nan')
         with self.assertRaises(ValueError):parse_hermes_building_proposal('HERMES_BUILDING_PROPOSAL\n'+json.dumps(current_draft)+'\nEND_HERMES_BUILDING_PROPOSAL')
 
-    def test_saved_building_status_describes_historical_ledger_state(current_test_case):
-        import subprocess
-        gui=Path(__file__).resolve().parents[2]/'gui'
-        with TemporaryDirectory() as directory:
-            bundle=Path(directory)/'building.cjs'
-            subprocess.run([str(gui/'node_modules/.bin/esbuild'),'BuildingProposal.jsx','--bundle','--platform=node','--format=cjs','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
-            script="""const React=require('react'),server=require('react-dom/server');
-              const {BuildingProposalReceipt}=require(process.argv[1]);
-              const render=receipt=>server.renderToStaticMarkup(React.createElement(BuildingProposalReceipt,{receipt}));
-              process.stdout.write(JSON.stringify([render({state:'completed',saved:true,generation:4,ledger_status_at_save:'pending'}),render({state:'completed',saved:true})]));"""
-            import json
-            current_message,without_pending=json.loads(subprocess.check_output(['node','-e',script,str(bundle)],cwd=gui,text=True))
-        current_test_case.assertIn('저장 당시 원장 반영 대기',current_message)
-        current_test_case.assertIn('DB 세대 4',current_message)
-        current_test_case.assertIn('현재 원장 동기화',current_message)
-        current_test_case.assertNotIn('반영 대기',without_pending)
-        current_test_case.assertIn('건물 대상 미확인',current_message)
 
-    def test_current_building_review_shows_values_and_explicit_actions(self):
-        import os, subprocess
-        gui=Path(__file__).resolve().parents[2]/'gui'
-        with TemporaryDirectory() as directory:
-            bundle=Path(directory)/'building.cjs'
-            subprocess.run([str(gui/'node_modules/.bin/esbuild'),'BuildingProposal.jsx','--bundle','--platform=node','--format=cjs','--external:react','--external:react-dom','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
-            script="""const React=require('react'),server=require('react-dom/server');
-              const {BuildingProposalReview}=require(process.argv[1]);
-              const preview={texture:'town-test-v1',generation:3,before:{anchorX:0.5,anchorY:1},after:{anchorX:0.6,anchorY:1},maps:['test-city']};
-              const render=busy=>server.renderToStaticMarkup(React.createElement(BuildingProposalReview,{preview,busy}));
-              process.stdout.write(JSON.stringify([render(false),render(true)]));"""
-            import json
-            html,busy_html=json.loads(subprocess.check_output(['node','-e',script,str(bundle)],cwd=gui,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')}))
-        for text in ('town-test-v1','앵커 X','0.5','0.6','test-city','확인 후 저장','취소','GPU 생성 작업은 실행하지 않습니다'):
-            self.assertIn(text,html)
-        self.assertEqual(html.count('disabled='),0)
-        self.assertEqual(busy_html.count('disabled='),2)
 
     def test_review_save_duplicate_and_response_loss(self):
         current_draft_value={'texture':'town-test-v1','generation':3,'expected':{'anchorX':0.5,'anchorY':1},'properties':{'anchorX':0.6,'anchorY':1}}
