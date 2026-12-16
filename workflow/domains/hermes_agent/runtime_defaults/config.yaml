@@ -1,0 +1,14 @@
+# 독립 Hermes 전환을 위한 초기값. 실제 운영 설정은 별도 HERMES_HOME에 둔다.
+# MCP는 격리된 실행 경로와 소켓이 검증되기 전까지 비활성 상태다.
+agent:
+  max_turns: 20
+# SLIME 접수 기록과 대조하기 전 중단 작업이 자동 재실행되지 않게 한다.
+desktop:
+  auto_continue:
+    enabled: false
+mcp_servers:
+  slime-readonly:
+    enabled: false
+    command: /runtime/.venv/bin/python
+    args:
+      - /control/slime-readonly-server.py

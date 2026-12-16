@@ -1,0 +1,67 @@
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from workflow.domains.hermes_agent.independent_boundary_probe import inspect_isolated_workspace
+
+
+class IndependentBoundaryProbeTests(unittest.TestCase):
+    def test_gateway_boundary_check_has_fixed_paths_and_rejects_input(self):
+        from workflow.common.management_gateway import identify_management_command, resolve_management_command
+        from workflow.domains.hermes_agent import service
+        name = 'hermes-independent-boundary-check'
+        method, route = resolve_management_command('hermes-agent', name, {})
+        self.assertEqual(identify_management_command(route, method, {}), ('hermes-agent', name, {}))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manager = service.HermesServiceManager(root / 'jobs', root / 'sessions')
+            with patch.object(service, 'WORKFLOW_ROOT_DIRECTORY', root), \
+                 patch('workflow.domains.hermes_agent.independent_boundary_probe.inspect_isolated_workspace', return_value={'state': 'observed'}) as inspect, \
+                 patch('workflow.domains.hermes_agent.independent_boundary_probe.inspect_direct_workspace_masks', return_value={'state': 'observed'}) as inspect_masks:
+                result = manager.execute_hermes_command(name, {})
+                self.assertEqual(result['integration'], 'not_connected')
+                self.assertEqual(result['direct_workspace']['state'], 'observed')
+                inspect.assert_called_once_with(root / '.local/hermes-agent-runtime', root / '.local/hermes-independent/venv')
+                inspect_masks.assert_called_once_with(root / '.local/hermes-agent-runtime', root / '.local/hermes-independent/venv')
+                with self.assertRaises(ValueError):
+                    manager.execute_hermes_command(name, {'path': '/tmp'})
+
+    def test_probe_checks_result_and_workspace_write(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            runtime, environment = root / 'runtime', root / 'venv'
+            runtime.mkdir()
+            (environment / 'bin').mkdir(parents=True)
+            (environment / 'bin/python').touch()
+            def run(command, **kwargs):
+                workspace = Path(command[command.index('--bind') + 1])
+                (workspace / 'inside-probe').write_bytes(b'workspace fixture')
+                self.assertIn('--unshare-all', command)
+                self.assertIn('--clearenv', command)
+                return subprocess.CompletedProcess(command, 0)
+            with patch('workflow.domains.hermes_agent.independent_boundary_probe.shutil.which', return_value='/usr/bin/bwrap'), \
+                 patch('workflow.domains.hermes_agent.independent_boundary_probe.subprocess.run', side_effect=run):
+                self.assertEqual(inspect_isolated_workspace(runtime, environment)['state'], 'observed')
+            with patch('workflow.domains.hermes_agent.independent_boundary_probe.shutil.which', return_value='/usr/bin/bwrap'), \
+                 patch('workflow.domains.hermes_agent.independent_boundary_probe.subprocess.run', return_value=subprocess.CompletedProcess([], 1)):
+                self.assertEqual(inspect_isolated_workspace(runtime, environment)['state'], 'unconfirmed')
+
+    def test_external_python_runtime_has_separate_readonly_mount(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            runtime, environment, python_runtime = root / 'runtime', root / 'venv', root / 'tools'
+            runtime.mkdir()
+            python_runtime.mkdir()
+            (environment / 'bin').mkdir(parents=True)
+            (environment / 'bin/python').touch()
+            def run(command, **kwargs):
+                workspace = Path(command[command.index('--bind') + 1])
+                (workspace / 'inside-probe').write_bytes(b'workspace fixture')
+                self.assertIn('/venv/bin/python', command)
+                self.assertEqual(command[command.index(str(python_runtime)) - 1], '--ro-bind')
+                return subprocess.CompletedProcess(command, 0)
+            with patch('workflow.domains.hermes_agent.independent_boundary_probe.shutil.which', return_value='/usr/bin/bwrap'), \
+                 patch('workflow.domains.hermes_agent.independent_boundary_probe.subprocess.run', side_effect=run):
+                self.assertEqual(inspect_isolated_workspace(runtime, environment, python_runtime=python_runtime)['state'], 'observed')

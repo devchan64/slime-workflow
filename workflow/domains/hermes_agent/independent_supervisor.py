@@ -1,0 +1,476 @@
+"""게이트웨이가 소유할 제한된 독립 Hermes 기동 조합.
+
+현재 사용자 대화·모델·생성기 접수와 자동 재시작에는 연결하지 않는다.
+게이트웨이 종료 시 독립 프로세스를 임의로 중단하지 않는다.
+"""
+import os
+import json
+from pathlib import Path
+import socket
+import sqlite3
+import stat
+import threading
+
+from workflow.domains.hermes_agent.independent_config_snapshot import open_launch_config
+from workflow.domains.hermes_agent.independent_prepare import inspect_bubblewrap, inspect_independent_lock, inspect_mcp_python
+from workflow.domains.hermes_agent.independent_process_registry import open_private_process_registry
+from workflow.domains.hermes_agent.independent_sandbox_command import build_sandbox_command
+from workflow.domains.hermes_agent.independent_sandbox_launch import SandboxLaunchAttempt, launch_reserved_sandbox
+from workflow.domains.hermes_agent.independent_secrets import open_sealed_server_secret
+
+
+def _private_directory(path):
+    info = path.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) & 0o077:
+        raise ValueError('Hermes 감독 경로는 소유자 전용이어야 합니다.')
+
+
+def _unlink_owned_socket(path, owned):
+    try:
+        current = path.lstat()
+        if stat.S_ISSOCK(current.st_mode) and (current.st_dev, current.st_ino) == owned:
+            path.unlink()
+    except FileNotFoundError:
+        pass
+
+
+def _runtime_binding(runtime, environment):
+    """기동할 소스와 Python 디렉터리의 신원을 기록한다."""
+    from workflow.domains.hermes_agent.runtime_integrity import HERMES_RUNTIME_REVISION, verify_hermes_runtime_integrity
+    runtime, environment = Path(runtime), Path(environment)
+    verify_hermes_runtime_integrity(runtime)
+    values = []
+    for path in (runtime, environment):
+        info = path.lstat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid():
+            raise ValueError('Hermes 실행본 디렉터리 신원을 확인할 수 없습니다.')
+        values.append(info)
+    return {'revision': HERMES_RUNTIME_REVISION, 'runtime_path': str(runtime),
+            'runtime_device': values[0].st_dev, 'runtime_inode': values[0].st_ino,
+            'environment_path': str(environment), 'environment_device': values[1].st_dev,
+            'environment_inode': values[1].st_ino}
+
+
+class IndependentRuntimeSupervisor:
+    """호출자가 소유하는 단일 기동 시도. 실패를 자동 복구하지 않는다."""
+    def __init__(self, runtime, root, management_runtime, gateway_port):
+        self.runtime = Path(runtime)
+        self.root = Path(root)
+        if not self.runtime.is_absolute() or not self.root.is_absolute():
+            raise ValueError('Hermes 감독 경로는 절대 경로여야 합니다.')
+        from workflow.domains.hermes_agent.independent_prepare import independent_environment_for_runtime
+        self.environment = independent_environment_for_runtime(self.runtime)
+        self.management_runtime = management_runtime
+        self.gateway_port = gateway_port
+        self._lock = threading.Lock()
+        self._lifecycle_lock = threading.Lock()
+        self._started = False
+        self._registry_context = None
+        self.registry = None
+        self.attempt = None
+        self.rpc_path = None
+        self._launch_id = None
+
+    def start(self, launch_id, *, readonly_mcp=False):
+        """준비된 설정으로 한 번만 기동한다. 반환값에는 인증·프로세스 토큰이 없다."""
+        if type(readonly_mcp) is not bool:
+            raise ValueError('Hermes 조회 MCP 선택 오류')
+        with self._lock:
+            if self._started:
+                raise ValueError('이미 시도한 Hermes 감독기는 다시 기동하지 않습니다.')
+            self._started = True
+            _private_directory(self.root)
+            if inspect_bubblewrap()['state'] != 'available':
+                raise ValueError('Hermes 격리 환경을 확인할 수 없습니다.')
+            if inspect_independent_lock(self.runtime)['state'] != 'metadata_matched':
+                raise ValueError('Hermes 독립 실행 환경을 확인할 수 없습니다.')
+            if readonly_mcp and inspect_mcp_python(self.environment / 'bin/python')['state'] != 'available':
+                raise ValueError('Hermes MCP 의존성을 확인할 수 없습니다.')
+            runtime_binding = _runtime_binding(self.runtime, self.environment)
+            sockets = self.root / 'sockets'
+            sockets.mkdir(mode=0o700, exist_ok=True)
+            _private_directory(sockets)
+            config_fd = secret_fd = read_fd = write_fd = None
+            provision = listener = None
+            created = []
+            attempted = False
+            try:
+                config_fd, _config_selection = open_launch_config(self.root / 'home')
+                secret_fd = open_sealed_server_secret(self.root)
+                context = open_private_process_registry(self.root)
+                self.registry = context.__enter__()
+                self._registry_context = context
+                if self.registry.status()['state'] != 'not_reserved':
+                    raise ValueError('기존 Hermes 기동 기록을 먼저 확인해야 합니다.')
+                provision_path = sockets / 'provision.sock'
+                self.rpc_path = sockets / 'rpc.sock'
+                provision = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                for sock, path in ((provision, provision_path), (listener, self.rpc_path)):
+                    sock.bind(str(path))
+                    info = path.lstat()
+                    created.append((path, (info.st_dev, info.st_ino)))
+                    path.chmod(0o600)
+                    sock.listen(8)
+                bridge_directory = sockets / 'readonly' if readonly_mcp else None
+                if bridge_directory is not None:
+                    bridge_directory.mkdir(mode=0o700, exist_ok=True)
+                    _private_directory(bridge_directory)
+                bridge = (self.management_runtime.start_independent_readonly_bridge(bridge_directory, self.gateway_port)
+                          if readonly_mcp else None)
+                read_fd, write_fd = os.pipe()
+                command = build_sandbox_command(self.runtime, self.environment, self.root / 'home', provision_path,
+                                                config_fd, write_fd, readonly_bridge=bridge)
+                if _runtime_binding(self.runtime, self.environment) != runtime_binding:
+                    raise ValueError('Hermes 기동 전에 실행본이 변경되었습니다.')
+                attempted = True  # 기동 조합 진입 후 예외는 결과 불명이므로 경로를 보존한다.
+                self._launch_id = launch_id
+                self.attempt = launch_reserved_sandbox(self.registry, launch_id, command, read_fd, write_fd,
+                                                       provision, listener, secret_fd, extra_fds=(config_fd,),
+                                                       runtime_binding=runtime_binding)
+                write_fd = None  # 예약 성공 후 기동 조합이 닫는다.
+                if self.attempt.state == 'prepared':
+                    try:
+                        self.registry.require_runtime_binding(launch_id, _runtime_binding(self.runtime, self.environment))
+                        self.registry.record_endpoint(launch_id, self.rpc_path, self.attempt.identity,
+                                                      readonly_mcp=readonly_mcp, bridge_directory=bridge_directory)
+                        from workflow.domains.hermes_agent.independent_socket_cleanup import record_cleanup_sockets
+                        record_cleanup_sockets(self.registry, launch_id, sockets,
+                                               {path.name: identity for path, identity in created}, self.attempt.identity)
+                    except (OSError, ValueError, sqlite3.Error):
+                        self.attempt.state = 'unconfirmed'
+                        self.attempt.reason = 'endpoint_record_unconfirmed'
+                return {'state': self.attempt.state, 'reason': self.attempt.reason,
+                        'integration': 'not_connected', 'restart_safe': False}
+            finally:
+                for sock in (provision, listener):
+                    if sock is not None:
+                        sock.close()
+                for fd in (config_fd, secret_fd, read_fd, write_fd):
+                    if fd is not None:
+                        os.close(fd)
+                if not attempted:
+                    for path, owned in created:
+                        _unlink_owned_socket(path, owned)
+
+    def recover(self):
+        """살아 있는 기존 서버의 소유·인증을 재관측한다. 새 기동은 하지 않는다."""
+        from workflow.domains.hermes_agent.independent_retirement import UnixRetirementHTTP
+        from workflow.domains.hermes_agent.independent_rpc import connect_unix_hermes, validate_private_unix_socket
+        with self._lock:
+            if self._started:
+                raise ValueError('이미 시도한 Hermes 감독기는 다시 복구하지 않습니다.')
+            self._started = True
+            proof = None
+            try:
+                _private_directory(self.root)
+                context = open_private_process_registry(self.root)
+                self.registry = context.__enter__()
+                self._registry_context = context
+                restored = self.registry.recover_with_endpoint()
+                if restored is None:
+                    return {'state': 'unconfirmed', 'reason': 'record_or_process', 'restart_safe': False}
+                launch_id, record, proof, endpoint = restored
+                if inspect_independent_lock(self.runtime)['state'] != 'metadata_matched':
+                    return {'state': 'unconfirmed', 'reason': 'runtime_environment', 'restart_safe': False}
+                self.registry.require_runtime_binding(launch_id, _runtime_binding(self.runtime, self.environment))
+                self.rpc_path = self.root / 'sockets/rpc.sock'
+                validate_private_unix_socket(self.rpc_path)
+                info = self.rpc_path.lstat()
+                if (info.st_dev, info.st_ino) != (endpoint['device'], endpoint['inode']):
+                    return {'state': 'unconfirmed', 'reason': 'socket_identity', 'restart_safe': False}
+                secret_fd = open_sealed_server_secret(self.root)
+                try:
+                    token = os.pread(secret_fd, 66, 0).strip().decode('ascii')
+                finally:
+                    os.close(secret_fd)
+                identity = UnixRetirementHTTP(self.rpc_path, token)('GET', '/api/host/identity', None)
+                if not proof.matches(identity, record['worker_pgid']):
+                    return {'state': 'unconfirmed', 'reason': 'server_identity', 'restart_safe': False}
+                rpc = connect_unix_hermes(self.rpc_path, token, lambda _event: None, timeout=5)
+                try:
+                    if rpc.call('gateway.ping', {}) != {'ok': True}:
+                        raise ValueError('Hermes 준비 응답 오류')
+                finally:
+                    rpc.close()
+                current = self.rpc_path.lstat()
+                if (current.st_dev, current.st_ino) != (endpoint['device'], endpoint['inode']) or not proof.alive():
+                    return {'state': 'unconfirmed', 'reason': 'socket_or_process_changed', 'restart_safe': False}
+                if endpoint['readonly_mcp']:
+                    bridge_dir = self.root / 'sockets/readonly'
+                    _private_directory(bridge_dir)
+                    bridge_info = bridge_dir.lstat()
+                    saved_bridge = endpoint['bridge_directory']
+                    if (bridge_info.st_dev, bridge_info.st_ino) != (saved_bridge['device'], saved_bridge['inode']):
+                        return {'state': 'unconfirmed', 'reason': 'mcp_directory_identity', 'restart_safe': False}
+                    if {item.name for item in bridge_dir.iterdir()} - {'slime-readonly.sock'}:
+                        return {'state': 'unconfirmed', 'reason': 'mcp_bridge_conflict', 'restart_safe': False}
+                    try:
+                        bridge_path = self.management_runtime.start_independent_readonly_bridge(
+                            bridge_dir, self.gateway_port,
+                            stale_expected={'device': saved_bridge['socket_device'], 'inode': saved_bridge['socket_inode']})
+                    except (OSError, ValueError):
+                        return {'state': 'unconfirmed', 'reason': 'mcp_bridge_conflict', 'restart_safe': False}
+                    health = UnixRetirementHTTP(self.rpc_path, token)('GET', '/api/slime/readonly-ready', None)
+                    if health.get('ok') is not True or not proof.alive():
+                        return {'state': 'unconfirmed', 'reason': 'mcp_bridge_unconfirmed', 'restart_safe': False}
+                    self.registry.update_bridge_socket(launch_id, endpoint, bridge_path, proof)
+                attempt = SandboxLaunchAttempt()
+                attempt.state, attempt.reason = 'prepared', 'recovered_identity'
+                attempt.process_record, attempt.identity = record, proof
+                proof = None
+                self.attempt, self._launch_id = attempt, launch_id
+                return {'state': 'observed_live', 'integration': 'not_connected', 'restart_safe': False}
+            except (OSError, ValueError, RuntimeError, sqlite3.Error):
+                return {'state': 'unconfirmed', 'reason': 'recovery_failed', 'restart_safe': False}
+            finally:
+                if proof is not None:
+                    proof.close()
+
+    def request_retirement(self, drain_id, *, timeout=5):
+        """접수를 막고 유휴 서버의 종료를 한 번 요청한다. 재시작하지 않는다."""
+        from workflow.domains.hermes_agent.independent_admission import IndependentAdmission
+        from workflow.domains.hermes_agent.independent_retirement import UnixRetirementHTTP, prepare_and_commit_retirement, request_owned_stop
+        IndependentAdmission._drain_id(drain_id)
+        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 0 < timeout <= 30:
+            raise ValueError('Hermes 종료 대기 시간 오류')
+        with self._lock:
+            attempt = self.attempt
+            if self.registry is None or attempt is None or attempt.state != 'prepared' or attempt.identity is None:
+                return {'state': 'unconfirmed', 'reason': 'supervisor_identity', 'restart_safe': False}
+            recovered = self.registry.recover()
+            if recovered is None:
+                return {'state': 'unconfirmed', 'reason': 'registry_identity', 'restart_safe': False}
+            record, identity = recovered
+            try:
+                if record != attempt.process_record or identity.binding() != attempt.identity.binding():
+                    return {'state': 'unconfirmed', 'reason': 'registry_identity', 'restart_safe': False}
+            finally:
+                identity.close()
+            secret_fd = open_sealed_server_secret(self.root)
+            try:
+                token = os.pread(secret_fd, 66, 0).strip().decode('ascii')
+            finally:
+                os.close(secret_fd)
+            admission = IndependentAdmission(self.registry.db)
+            transport = UnixRetirementHTTP(self.rpc_path, token)
+            outcome = prepare_and_commit_retirement(admission, drain_id, record, transport,
+                                                    sandbox_identity=attempt.identity)
+            if outcome['state'] != 'committed':
+                return {**outcome, 'restart_safe': False}
+            stopped = request_owned_stop(admission, drain_id, record, timeout=timeout, sandbox_identity=attempt.identity)
+            return {**stopped, 'restart_safe': False}
+
+    def cancel_retirement(self, drain_id):
+        """종료 펜스 전 대기를 취소한다. 서버 신원이 불명확하면 접수를 열지 않는다."""
+        from workflow.domains.hermes_agent.independent_admission import AdmissionConflict, IndependentAdmission
+        from workflow.domains.hermes_agent.independent_retirement import UnixRetirementHTTP
+        from workflow.domains.hermes_agent.independent_rpc import connect_unix_hermes, validate_private_unix_socket
+        IndependentAdmission._drain_id(drain_id)
+        with self._lifecycle_lock, self._lock:
+            attempt = self.attempt
+            if self.registry is None or attempt is None or attempt.state != 'prepared' or attempt.identity is None:
+                return {'state': 'unconfirmed', 'reason': 'supervisor_identity'}
+            proof = None
+            try:
+                restored = self.registry.recover_with_endpoint()
+                if restored is None:
+                    return {'state': 'unconfirmed', 'reason': 'registry_identity'}
+                launch_id, record, proof, endpoint = restored
+                if (launch_id != self._launch_id or record != attempt.process_record
+                        or proof.binding() != attempt.identity.binding()):
+                    return {'state': 'unconfirmed', 'reason': 'registry_identity'}
+                path = self.root / 'sockets/rpc.sock'
+                validate_private_unix_socket(path)
+                info = path.lstat()
+                if (info.st_dev, info.st_ino) != (endpoint['device'], endpoint['inode']):
+                    return {'state': 'unconfirmed', 'reason': 'socket_identity'}
+                secret_fd = open_sealed_server_secret(self.root)
+                try:
+                    token = os.pread(secret_fd, 66, 0).strip().decode('ascii')
+                finally:
+                    os.close(secret_fd)
+                identity = UnixRetirementHTTP(path, token)('GET', '/api/host/identity', None)
+                if not proof.matches(identity, record['worker_pgid']):
+                    return {'state': 'unconfirmed', 'reason': 'server_identity'}
+                rpc = connect_unix_hermes(path, token, lambda _event: None, timeout=5)
+                try:
+                    if rpc.call('gateway.ping', {}) != {'ok': True}:
+                        return {'state': 'unconfirmed', 'reason': 'server_not_ready'}
+                finally:
+                    rpc.close()
+                if endpoint['readonly_mcp']:
+                    health = UnixRetirementHTTP(path, token)('GET', '/api/slime/readonly-ready', None)
+                    if health.get('ok') is not True:
+                        return {'state': 'unconfirmed', 'reason': 'mcp_bridge_unconfirmed'}
+                current = path.lstat()
+                if (current.st_dev, current.st_ino) != (endpoint['device'], endpoint['inode']) or not proof.alive():
+                    return {'state': 'unconfirmed', 'reason': 'socket_or_process_changed'}
+                return IndependentAdmission(self.registry.db).cancel_drain(drain_id)
+            except AdmissionConflict:
+                return {'state': 'refused', 'reason': 'retirement_started_or_drain_mismatch'}
+            except (OSError, ValueError, RuntimeError, sqlite3.Error):
+                return {'state': 'unconfirmed', 'reason': 'cancel_verification_failed'}
+            finally:
+                if proof is not None:
+                    proof.close()
+
+    def observe_retirement(self, drain_id):
+        """종료가 관측되면 제한된 네임스페이스 증거를 저장한다."""
+        from workflow.domains.hermes_agent.independent_admission import IndependentAdmission
+        from workflow.domains.hermes_agent.independent_exit_evidence import record_namespace_exit
+        IndependentAdmission._drain_id(drain_id)
+        with self._lock:
+            attempt = self.attempt
+            if self.registry is None or attempt is None or attempt.identity is None or self._launch_id is None:
+                return {'state': 'unconfirmed', 'reason': 'supervisor_identity', 'restart_safe': False}
+            observed = attempt.identity.observe_exit()
+            if any(observed[key] != 'exited' for key in ('leader', 'server', 'namespace_init')):
+                return {'state': 'cleanup_unverified', 'reason': 'namespace_exit_unconfirmed', 'restart_safe': False}
+            admission = IndependentAdmission(self.registry.db)
+            try:
+                return record_namespace_exit(self.registry, admission, self._launch_id, drain_id,
+                                             attempt.process_record, attempt.identity)
+            except (ValueError, sqlite3.Error):
+                return {'state': 'unconfirmed', 'reason': 'retirement_evidence', 'restart_safe': False}
+
+    def cleanup_retired_sockets(self, drain_id):
+        """증거가 기록된 종료 기동의 제어 소켓만 정리한다."""
+        from workflow.domains.hermes_agent.independent_admission import IndependentAdmission
+        from workflow.domains.hermes_agent.independent_socket_cleanup import cleanup_retired_sockets
+        IndependentAdmission._drain_id(drain_id)
+        with self._lock:
+            if self.registry is None or self._launch_id is None:
+                return {'state': 'unconfirmed', 'reason': 'supervisor_identity', 'restart_safe': False}
+            try:
+                return cleanup_retired_sockets(self.registry, self._launch_id, drain_id, self.root / 'sockets')
+            except (OSError, ValueError, sqlite3.Error):
+                return {'state': 'unconfirmed', 'reason': 'socket_cleanup', 'restart_safe': False}
+
+    def close_retired_readonly_bridge(self, drain_id):
+        """종료가 기록된 기동의 조회 브리지와 남은 요청을 정리한다."""
+        from workflow.domains.hermes_agent.independent_admission import IndependentAdmission
+        IndependentAdmission._drain_id(drain_id)
+        with self._lock:
+            if self.registry is None or self._launch_id is None:
+                return {'state': 'unconfirmed', 'reason': 'supervisor_identity', 'restart_safe': False}
+            db = self.registry.db
+            try:
+                with db:
+                    db.execute('BEGIN IMMEDIATE')
+                    owner = db.execute('SELECT launch_id, state, sandbox_json, endpoint_json FROM independent_process_registry WHERE singleton=1').fetchone()
+                    evidence = db.execute('SELECT drain_id, server_sha256 FROM independent_namespace_exit WHERE launch_id=?', (self._launch_id,)).fetchone()
+                    gate = db.execute('SELECT mode, drain_id FROM independent_gate WHERE singleton=1').fetchone()
+                    unresolved = db.execute("SELECT count(*) FROM independent_admission WHERE state != 'terminal'").fetchone()[0]
+                    sandbox = json.loads(owner[2]) if owner and owner[2] else None
+                    endpoint = json.loads(owner[3]) if owner and owner[3] else None
+                    if (not owner or owner[:2] != (self._launch_id, 'owned') or not isinstance(sandbox, dict)
+                            or evidence != (drain_id, sandbox.get('binding')) or gate != ('draining', drain_id)
+                            or unresolved or not isinstance(endpoint, dict) or type(endpoint.get('readonly_mcp')) is not bool):
+                        raise ValueError('조회 브리지 종료 증거가 다릅니다.')
+                    if not endpoint['readonly_mcp']:
+                        if endpoint.get('bridge_directory') is not None:
+                            raise ValueError('조회 브리지 설정이 다릅니다.')
+                        return {'state': 'not_used', 'restart_safe': False}
+                    expected = endpoint.get('bridge_directory')
+                    if (not isinstance(expected, dict) or set(expected) != {'device', 'inode', 'socket_device', 'socket_inode'}
+                            or any(type(value) is not int or value < 0 for value in expected.values())):
+                        raise ValueError('조회 브리지 신원 기록 오류')
+                    binding, endpoint_json = sandbox['binding'], owner[3]
+                directory = self.root / 'sockets/readonly'
+                result = self.management_runtime.stop_independent_readonly_bridge(directory, self.gateway_port, expected)
+                if result.get('state') == 'waiting':
+                    return {'state': 'waiting', 'reason': 'mcp_request_active', 'restart_safe': False}
+                if result.get('state') != 'closed':
+                    raise ValueError('조회 브리지 종료 상태를 확인할 수 없습니다.')
+                fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+                try:
+                    info = os.fstat(fd)
+                    if (info.st_dev, info.st_ino) != (expected['device'], expected['inode']):
+                        raise ValueError('조회 브리지 디렉터리가 변경되었습니다.')
+                    try:
+                        os.stat('slime-readonly.sock', dir_fd=fd, follow_symlinks=False)
+                    except FileNotFoundError:
+                        pass
+                    else:
+                        raise ValueError('조회 브리지 소켓이 남아 있습니다.')
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
+                with db:
+                    db.execute('BEGIN IMMEDIATE')
+                    owner = db.execute('SELECT launch_id, state, sandbox_json, endpoint_json FROM independent_process_registry WHERE singleton=1').fetchone()
+                    evidence = db.execute('SELECT drain_id, server_sha256 FROM independent_namespace_exit WHERE launch_id=?', (self._launch_id,)).fetchone()
+                    gate = db.execute('SELECT mode, drain_id FROM independent_gate WHERE singleton=1').fetchone()
+                    unresolved = db.execute("SELECT count(*) FROM independent_admission WHERE state != 'terminal'").fetchone()[0]
+                    if (not owner or owner[:2] != (self._launch_id, 'owned') or owner[3] != endpoint_json
+                            or json.loads(owner[2]).get('binding') != binding or evidence != (drain_id, binding)
+                            or gate != ('draining', drain_id) or unresolved):
+                        raise ValueError('조회 브리지 종료 기록 중 기동이 변경되었습니다.')
+                    db.execute('''CREATE TABLE IF NOT EXISTS independent_bridge_exit (
+                        launch_id TEXT PRIMARY KEY, drain_id TEXT NOT NULL, binding TEXT NOT NULL, endpoint_json TEXT NOT NULL)''')
+                    prior = db.execute('SELECT drain_id, binding, endpoint_json FROM independent_bridge_exit WHERE launch_id=?', (self._launch_id,)).fetchone()
+                    if prior is not None and prior != (drain_id, binding, endpoint_json):
+                        raise ValueError('기존 조회 브리지 종료 증거가 다릅니다.')
+                    if prior is None:
+                        db.execute('INSERT INTO independent_bridge_exit VALUES (?, ?, ?, ?)', (self._launch_id, drain_id, binding, endpoint_json))
+                return {'state': 'closed', 'duplicate': result['duplicate'], 'restart_safe': False}
+            except (OSError, ValueError, RuntimeError, sqlite3.Error):
+                return {'state': 'unconfirmed', 'reason': 'mcp_bridge_cleanup', 'restart_safe': False}
+
+    def advance_retirement(self, drain_id, *, timeout=5):
+        """종료 단계를 한 번 진행한다. 재호출해도 종료 신호를 중복 전송하지 않는다.
+
+        대기·불명 상태는 보존한다. 외부 작업 정리나 새 기동은 수행하지 않는다.
+        """
+        from workflow.domains.hermes_agent.independent_admission import IndependentAdmission
+        IndependentAdmission._drain_id(drain_id)
+        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 0 < timeout <= 30:
+            raise ValueError('Hermes 종료 대기 시간 오류')
+        with self._lifecycle_lock:
+            try:
+                with self._lock:
+                    if self.registry is None or self.attempt is None or self._launch_id is None:
+                        return {'state': 'unconfirmed', 'phase': 'identity', 'restart_safe': False}
+                    db = self.registry.db
+                    table = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='independent_retirement'").fetchone()
+                    row = db.execute('SELECT state FROM independent_retirement WHERE drain_id=?', (drain_id,)).fetchone() if table else None
+                    phase = row[0] if row else None
+                if phase not in ('stop_requested', 'cleanup_unverified'):
+                    if phase not in (None, 'committed'):
+                        return {'state': 'refused' if phase == 'refused' else 'unconfirmed',
+                                'phase': 'retirement', 'reason': phase, 'restart_safe': False}
+                    stopped = self.request_retirement(drain_id, timeout=timeout)
+                    if stopped['state'] == 'waiting':
+                        return {'state': 'waiting', 'phase': 'admission', 'unresolved': stopped['unresolved'], 'restart_safe': False}
+                    if stopped['state'] not in ('stop_requested', 'cleanup_unverified'):
+                        return {'state': 'refused' if stopped['state'] == 'refused' else 'unconfirmed',
+                                'phase': 'retirement', 'reason': stopped.get('reason', stopped['state']), 'restart_safe': False}
+                observed = self.observe_retirement(drain_id)
+                if observed['state'] == 'cleanup_unverified':
+                    return {'state': 'waiting', 'phase': 'namespace', 'restart_safe': False}
+                if observed['state'] != 'recorded':
+                    return {'state': 'unconfirmed', 'phase': 'namespace', 'restart_safe': False}
+                sockets = self.cleanup_retired_sockets(drain_id)
+                if sockets['state'] != 'cleaned':
+                    return {'state': 'unconfirmed', 'phase': 'sockets', 'restart_safe': False}
+                bridge = self.close_retired_readonly_bridge(drain_id)
+                if bridge['state'] == 'waiting':
+                    return {'state': 'waiting', 'phase': 'mcp_bridge', 'restart_safe': False}
+                if bridge['state'] not in ('closed', 'not_used'):
+                    return {'state': 'unconfirmed', 'phase': 'mcp_bridge', 'restart_safe': False}
+                return {'state': 'retired', 'external_cleanup_verified': False, 'restart_safe': False}
+            except (OSError, ValueError, RuntimeError, sqlite3.Error, KeyError, TypeError):
+                return {'state': 'unconfirmed', 'phase': 'retirement', 'restart_safe': False}
+
+    def close_observation(self):
+        """로컬 감시 자원만 닫는다. 프로세스 종료나 기록·소켓 해제는 하지 않는다."""
+        with self._lock:
+            if self.attempt is not None:
+                self.attempt.close_identity()
+                if self.attempt.process is not None and self.attempt.process.stdin is not None:
+                    self.attempt.process.stdin.close()
+                    self.attempt.process.stdin = None
+            if self._registry_context is not None:
+                self._registry_context.__exit__(None, None, None)
+                self._registry_context = self.registry = None
