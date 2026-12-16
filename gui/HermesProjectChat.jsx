@@ -264,7 +264,7 @@ export default function HermesProjectChat() {
         </div>)}
         {sid && !current && !error && <p role="status">대화를 불러오는 중입니다.</p>}
         {current?.busy && <p role="status">공식 Hermes가 처리 중입니다. GPU 대기 시간이 포함될 수 있습니다.</p>}
-        {current && !model && <p>현재 모델은 조회 전용입니다. 하단에서 지원 모델을 선택하세요.</p>}
+        {current && !model && <p>현재 모델은 조회 전용입니다. 메뉴에서 대화 모델을 선택하세요.</p>}
         {error && <p role="alert">{error}</p>}
         {sendError && <p role="alert">{sendError}</p>}
         <div ref={end}/>
@@ -281,6 +281,14 @@ export default function HermesProjectChat() {
         }}>
           <summary>메뉴</summary>
           <div className="composer-menu-panel">
+            <label className="composer-model">대화 모델
+              <select value={model} disabled={changing || sending || Boolean(sid && (!current || current.busy || error))}
+                onChange={e=>changeModel(e.target.value)}>
+                {!model && <option disabled value="">{current?.model || "조회 중"}</option>}
+                <option value={localModel}>로컬 Qwen 3.8 27B</option>
+                <option value={openaiModel}>OpenAI GPT-6.2 Sol</option>
+              </select>
+            </label>
             <button type="button" aria-expanded={panel==="tools"} onClick={()=>changePanel(panel==="tools"?"":"tools",menu.current.querySelector("summary"))}>도구 탐색</button>
             <a href="https://platform.openai.com/settings/organization/billing/credit-grants" target="_blank" rel="noopener noreferrer"
               title="OpenAI 조직의 지급 내역과 잔액을 새 탭에서 확인합니다">OpenAI API 그랜트 크레딧 조회 ↗</a>
@@ -294,14 +302,6 @@ export default function HermesProjectChat() {
           {name==="gpu"?<><span ref={telemetry.live.ref} className="gpu-util-icon" aria-hidden="true"
             style={{"--gpu-fill":(percent ?? 0)+"%"}}/> GPU {percent==null?"—":percent+"%"}</>:"작업 일정"}
         </button>)}
-        <label className="composer-model">대화 모델
-          <select value={model} disabled={changing || sending || Boolean(sid && (!current || current.busy || error))}
-            onChange={e=>changeModel(e.target.value)}>
-            {!model && <option disabled value="">{current?.model || "조회 중"}</option>}
-            <option value={localModel}>로컬 Qwen 3.8 27B</option>
-            <option value={openaiModel}>OpenAI GPT-6.2 Sol</option>
-          </select>
-        </label>
         {changing && <small role="status">모델 변경 중…</small>}
         {model===openaiModel && <small>OpenAI 외부 전송 · API 과금</small>}
         {draft.length>=7000 && <small role="status">{draft.length.toLocaleString()} / 8,000자</small>}

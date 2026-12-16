@@ -1144,7 +1144,7 @@ MiniMax가 참조하는 Hugging Face 캐시는 프로젝트의 `.cache/huggingfa
 
 - 하단 **메뉴 → 도구 탐색**에서 도구 이름을 초안에 넣거나 생성기와 이력 화면을 연다. **메뉴 → OpenAI API 그랜트 크레딧 조회**는 [공식 Credit grants](https://platform.openai.com/settings/organization/billing/credit-grants)를 새 탭에서 연다. 로그인한 조직을 확인한다.
 - 하단 **GPU**는 사용률과 프로세스를, **작업 일정**은 공용 대기열과 예약을 보여 준다. 원 서비스를 확인할 수 있는 지원 생성기의 **작업 관리**에서 로그와 상태를 조회하고 우선 실행·중지를 검토한다. 변경은 확인을 거쳐 적용한다. 대화별 작업으로 한정되지 않으므로 서비스와 작업 ID를 확인한다.
-- 초안은 탭 안에서 공유 대화 ID별로 유지한다. Enter로 보내고 Shift+Enter로 줄을 바꾼다. 메시지는 원문을 복사할 수 있으며 허용된 로컬 결과 링크는 미리보기를 제공한다. 하단 **대화 모델**에서 로컬 Qwen과 OpenAI GPT-6.2 Sol을 선택한다. 기존 대화의 모델 변경은 Desktop과 공유된다. 도구 승인은 Desktop에서 처리한다. OpenAI로 기존 대화 내용을 보내지 않으려면 반드시 새 대화를 사용한다.
+- 초안은 탭 안에서 공유 대화 ID별로 유지한다. Enter로 보내고 Shift+Enter로 줄을 바꾼다. 메시지는 원문을 복사할 수 있으며 허용된 로컬 결과 링크는 미리보기를 제공한다. 하단 **메뉴 → 대화 모델**에서 로컬 Qwen과 OpenAI GPT-6.2 Sol을 선택한다. 기존 대화의 모델 변경은 Desktop과 공유된다. 도구 승인은 Desktop에서 처리한다. OpenAI로 기존 대화 내용을 보내지 않으려면 반드시 새 대화를 사용한다.
 
 통합 CLI는 `python3 tools/manager.py command hermes-agent hermes-project-chat --payload-file 요청.json`을 사용한다. 목록은 `{"action":"list"}`, 조회는 `{"action":"view","session_id":"목록의 ID"}`로 요청한다. 전송은 `action`을 `send`로 지정하고 `text`와 소문자 16진수 32자리의 고유 `request_id`를 보낸다. 기존 대화는 `session_id`를 포함하고 새 대화만 생략한다. 응답은 접수된 대화 ID다. 기본 모델은 `qwen3.8-27b-local`이다. 기존 대화의 모델을 변경하려면 `action=model`에 `session_id`, 새 `request_id`, `model`, 조회한 `revision`과 `generation`을 전달한다. 공식 확인 요청이 돌아오면 내용을 검토한 후에만 새 요청 ID와 `confirm`을 넣어 다시 요청한다. OpenAI 변경·전송에는 `model=gpt-6.2-sol`과 `allow_openai=true`가 필요하다. 연결 오류 시 재전송 전에 해당 대화의 상태를 확인한다.
 

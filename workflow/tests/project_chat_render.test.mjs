@@ -32,11 +32,11 @@ test('하단 메뉴 안에만 도구 탐색이 있고 GPU와 작업 일정은 �
     assert.match(menu,/도구 탐색/);
     assert.doesNotMatch(menu,/운영 작업 이력|관리 명령 검색|서비스 등록 상태|콘텐츠 DB 상태/);
     assert.match(menu,/billing\/credit-grants/);
-    assert.match(form,/대화 모델/);
-    assert.match(form,/qwen3.8-27b-local/);
-    assert.match(form,/gpt-6.2-sol/);
+    assert.match(menu,/대화 모델/);
+    assert.match(menu,/qwen3.8-27b-local/);
+    assert.match(menu,/gpt-6.2-sol/);
     const bar=form.replace(menu,'');
-    assert.doesNotMatch(bar,/도구 탐색/);
+    assert.doesNotMatch(bar,/도구 탐색|대화 모델|<select/);
     assert.match(bar,/GPU 현황/);
     assert.match(bar,/작업 일정/);
     assert.match(bar,/임시 입력/);

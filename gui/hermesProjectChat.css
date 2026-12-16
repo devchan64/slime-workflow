@@ -18,6 +18,7 @@
   .project-chat .project-new {margin-top:.4rem}
 }
 .project-chat .composer-menu-panel {max-height:55dvh;overflow:auto}
+.project-chat .composer-menu-panel .composer-model {display:grid;gap:.35rem;min-width:0;color:var(--muted);font-size:.88rem}
 .project-chat .project-jobs {padding:0;list-style:none}
 .project-chat .project-jobs li > strong {display:block;margin-bottom:.35rem}
 .project-chat .project-jobs li > a {display:inline-block;margin:.5rem}
