@@ -188,7 +188,7 @@ export default function LayeredPage({embedded=false}){
 }
 
 function LayerInput({inputBox}){
-  const [file,setFile]=useState(null),[prompt,setPrompt]=useState(""),[layers,setLayers]=useState(4),[seed,setSeed]=useState("42");
+  const [file,setFile]=useState(null),[prompt,setPrompt]=useState(""),[layers,setLayers]=useState(5),[seed,setSeed]=useState("42");
   const [engine,setEngine]=useState("diffusers"),[model,setModel]=useState(null);
   const [pending,setPending]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
   const [checking,setChecking]=useState(false),[imageError,setImageError]=useState(false),[previewError,setPreviewError]=useState(false);

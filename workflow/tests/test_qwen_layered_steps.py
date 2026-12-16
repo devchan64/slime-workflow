@@ -27,6 +27,8 @@ class LayeredStepsTest(unittest.TestCase):
         Image.new('RGB', (32, 32)).save(data, format='PNG')
         request = dict(action='generate', images=[base64.b64encode(data.getvalue()).decode()], prompt='test')
         self.assertEqual(validate_request(request)['steps'], 10)
+        self.assertEqual(validate_request(request)['layers'], 5)
+        self.assertEqual(validate_request(dict(request, engine='lightx2v'))['layers'], 4)
         self.assertEqual(validate_request(dict(request, steps=10))['steps'], 10)
         for steps in (20, 50, 10.0, None):
             with self.subTest(steps=steps), self.assertRaisesRegex(ValueError, '10스텝'):

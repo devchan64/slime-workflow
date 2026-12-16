@@ -42,7 +42,7 @@ def validate_request(payload):
         raise ValueError('PNG 이미지 한 장이 필요합니다.')
     with Image.open(io.BytesIO(decode_reference_image(images[0]))) as image:
         width, height = image.size
-    layers, seed, prompt = payload.get('layers',4), payload.get('seed',42), payload.get('prompt','')
+    layers, seed, prompt = payload.get('layers', 4 if engine == 'lightx2v' else 5), payload.get('seed',42), payload.get('prompt','')
     if type(layers) != int or layers not in (4, 5) or type(seed) != int or not 0 <= seed <= 2147483647:
         raise ValueError('레이어 수 또는 시드 범위를 확인하세요.')
     if not isinstance(prompt,str) or not prompt.strip():
