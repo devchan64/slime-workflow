@@ -40,7 +40,7 @@ OpenAI 이미지 결과는 대화에서 미리 볼 수 있으며, 아이콘으�
 
 Hermes 스킬은 저장소의 `workflow/domains/hermes_agent/skills/`에서 관리한다. `registry.json`은 스킬 이름과 선택 키워드를 순서대로 등록하고, 각 `이름/SKILL.md`는 같은 이름과 설명을 가진 메타데이터 및 지침을 담는다. 추가·변경할 때 두 파일을 함께 검토하고 `.venv/bin/python -m unittest workflow.tests.test_hermes_workflow_skills`로 검증한다. 작업자는 실행 시점의 격리 스냅샷에서 등록부와 본문을 읽으며, 사용자 입력을 경로로 사용하지 않는다. 잘못된 이름·중복·누락·심볼릭 링크는 거절한다. `workflow-introduction.md`는 매 요청에 포함하고, 현재 요청에서 키워드를 찾는다. 짧은 후속 요청에는 직전 사용자 발화만 함께 사용한다. MiniMax 이미지와 I2V 검수 보고서는 모델·매체와 결과 확인 또는 검수 의도가 함께 있을 때 선택한다.
 
-격리 스킬 11개의 본문은 `skills/<이름>/SKILL.md`에서 편집한다. 공식 스킬 12개는 공통 진입점 `slime-workflow`와 대응 스킬 11개로 구성한다. 공식 환경의 실행 지침은 각 공식 스킬의 `SKILL.md`에서 관리한다. `references/legacy-skill.md`는 격리 환경용 본문의 참조 사본이다. 원본 변경 후 `.venv/bin/python -m workflow.maintenance.check_hermes_skills --sync`로 사본을 갱신한다. 옵션을 생략하면 파일을 변경하지 않고 등록 목록, 사본 일치 여부와 CLI·MCP·격리 조회 명령을 검사한다.
+격리 스킬 11개의 본문은 `skills/<이름>/SKILL.md`에서 편집한다. 공식 환경의 실행 지침은 `official_skills/<이름>/SKILL.md`에서 관리한다. `.venv/bin/python -m workflow.maintenance.check_hermes_skills`로 등록 목록과 CLI·MCP·격리 조회 명령을 검사한다.
 
 Hermes는 관리도구의 현재 추적 파일과 Git에서 무시하지 않는 새 파일을 격리 작업 공간에 복사해 작업한다. GUI, 통합 CLI, MCP는 공용 관리 게이트웨이와 같은 작업 기록을 사용한다. 격리된 터미널과 파일 읽기·검색·패치 도구를 제공하며 한 작업의 도구 호출은 최대 20회다. 작업 결과는 검토용 diff이며 원본에 자동 적용하지 않는다.
 

@@ -1,4 +1,4 @@
-"""Hermes 스킬 원본, 공식 참조본과 CLI·MCP 계약을 대조한다."""
+"""Hermes 스킬 등록 목록과 CLI·MCP 계약을 대조한다."""
 import argparse
 import ast
 import re
@@ -41,7 +41,7 @@ def check_text(text, tools, bridge):
     return problems
 
 
-def check_skills(workspace=DEFAULT_WORKSPACE, sync=False):
+def check_skills(workspace=DEFAULT_WORKSPACE):
     root = Path(workspace) / SKILL_ROOT
     official = root.parent / 'official_skills'
     registry = dict(load_skill_registry(workspace))
@@ -52,17 +52,6 @@ def check_skills(workspace=DEFAULT_WORKSPACE, sync=False):
         actual = {p.parent.name for p in directory.glob('*/SKILL.md')}
         if actual != expected:
             problems.append(f'{directory} 스킬 목록 불일치 {sorted(actual ^ expected)}')
-    for name in registry:
-        original = root / name / 'SKILL.md'
-        copy = official / ('slime-' + name) / 'references/legacy-skill.md'
-        if copy.is_symlink() or not copy.resolve().is_relative_to(official.resolve()):
-            raise ValueError(f'공식 참조 경로 오류 {copy}')
-        if not copy.exists() or original.read_bytes() != copy.read_bytes():
-            if sync:
-                copy.parent.mkdir(parents=True, exist_ok=True)
-                copy.write_bytes(original.read_bytes())
-            else:
-                problems.append(f'{name} 참조본 갱신 필요')
     source = (Path(workspace) / 'mcp/hermes_server.py').read_text()
     tools = {n.name for n in ast.parse(source).body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
              and any(isinstance(d, ast.Call) and ast.unparse(d.func) == 'hermes_mcp_server.tool' for d in n.decorator_list)}
@@ -88,8 +77,8 @@ def check_skills(workspace=DEFAULT_WORKSPACE, sync=False):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--sync', action='store_true', help='격리 스킬에서 공식 참조본을 갱신한다.')
-    errors = check_skills(sync=parser.parse_args().sync)
+    parser.parse_args()
+    errors = check_skills()
     if errors:
         raise SystemExit('\n'.join(errors))
-    print('Hermes 스킬 등록·참조본·CLI·MCP 명령 대조 통과')
+    print('Hermes 스킬 등록·CLI·MCP 명령 대조 통과')
