@@ -7,7 +7,7 @@ SPRITE_ANCHOR_FIELD_NAMES = {'anchorX', 'anchorY'}
 BUILDING_SIZE_FIELD_NAMES = {'displayWidthAdjustment', 'displayHeightAdjustment'}
 SPRITE_LAYOUT_FIELD_NAMES = {'groundFootprintColumns', 'groundFootprintRows', 'displayHeight'}
 BILLBOARD_PLACEMENT_FIELD_NAMES = {'billboardPlacementAnchor', 'billboardBlocksMovement'}
-BUILDING_GRADIENT_LIMITS = {'shadowGradientStart': 1.5, 'shadowLengthX': 256, 'shadowLengthY': 256, 'shadowOpacity': 1}
+BUILDING_GRADIENT_LIMITS = {'shadowGradientStart': 1.5, 'shadowLength': 256, 'shadowOpacity': 1}
 BILLBOARD_SHADOW_DEFAULTS = {'shadowOffsetColumn':0, 'shadowOffsetRow':0, 'shadowScaleX':1, 'shadowScaleY':1}
 BILLBOARD_SHADOW_FIELD_NAMES = set(BILLBOARD_SHADOW_DEFAULTS)
 

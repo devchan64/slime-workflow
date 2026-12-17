@@ -10,11 +10,11 @@ class BuildingEditorTest(unittest.TestCase):
         from workflow.domains.map_assets.building_editor import validate_building_editor_anchor
         old = dict(anchorX=.5, anchorY=.8, shadowShape='rectangle', shadowScaleX=1, shadowScaleY=1,
                    shadowOffsetColumn=0, shadowOffsetRow=0)
-        new = dict(old, shadowGradientStart=.88, shadowLengthX=0, shadowLengthY=11, shadowOpacity=.3)
+        new = dict(old, shadowGradientStart=.88, shadowLength=0, shadowOpacity=.3)
         request = dict(texture='town-grainstead-communal-granary-v2', generation=1, expected=old, properties=new)
         validate_building_editor_anchor(request)
-        for key, value in [('shadowGradientStart', 1.51), ('shadowLengthX', -1),
-                           ('shadowLengthY', 257), ('shadowOpacity', 1.1), ('shadowOpacity', True)]:
+        for key, value in [('shadowGradientStart', 1.51), ('shadowLength', -1),
+                           ('shadowLength', 257), ('shadowOpacity', 1.1), ('shadowOpacity', True)]:
             with self.subTest(key=key), self.assertRaises(ValueError):
                 validate_building_editor_anchor(dict(request, properties={**new, key:value}))
 
@@ -58,6 +58,9 @@ class BuildingEditorTest(unittest.TestCase):
               const {BuildingProperties}=require(process.argv[1]);
               const building={texture:'house',width:100,height:200,properties:{anchorX:.5,anchorY:1,displayWidthAdjustment:-125},maps:[{map:'narrow',name:'집',facing:'front',width:1,height:2,contentWidth:1}]};
               const html=server.renderToStaticMarkup(React.createElement(BuildingProperties,{building,generation:1,busy:false,setBusy:()=>{},onSaved:()=>{},onDirtyChange:()=>{}}));
+              for(const label of ['가로 크기 보정 (px)','세로 크기 보정 (px)','그림자 길이 (px)']){
+                for(const direction of ['감소','증가'])assert.ok(html.includes('aria-label="'+label+' 1px '+direction+'"'));
+              }
               assert.match(html,/narrow에서 표시 너비가 0 이하입니다/);
               assert.equal((html.match(/aria-invalid=\"true\"/g)||[]).length,1);
               assert.doesNotMatch(html,/aria-invalid=\"narrow/);

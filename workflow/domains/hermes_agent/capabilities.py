@@ -416,8 +416,7 @@ def list_hermes_capability_catalog():
                     'shadowScaleX':{'type':'number','minimum':0.1,'maximum':4},
                     'shadowScaleY':{'type':'number','minimum':0.1,'maximum':4},
                     'shadowGradientStart':{'type':'number','minimum':0,'maximum':1.5},
-                    'shadowLengthX':{'type':'number','minimum':0,'maximum':256},
-                    'shadowLengthY':{'type':'number','minimum':0,'maximum':256},
+                    'shadowLength':{'type':'number','minimum':0,'maximum':256},
                     'shadowOpacity':{'type':'number','minimum':0,'maximum':1}},
                 'dependentRequired':{
                     'displayWidthAdjustment':['displayHeightAdjustment'],
