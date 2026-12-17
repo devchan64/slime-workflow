@@ -35,6 +35,28 @@
 - 머리카락, 얼굴, 의상 등 실제 레이어 수는 입력에 따라 달라집니다. 가려진 부분은 모델이 추정합니다. 가는 머리카락, 작은 장신구, 손과 의상의 겹침은 별도 확인하세요. 리깅은 포함하지 않습니다.
 - 로컬 AMD ROCm과 BF16을 사용합니다. CPU 추론과 자동 양자화는 사용하지 않습니다. 실행 실패 시 작업 로그에서 최초 오류를 확인하세요.
 
+## 상업용 게임 에셋과 라이선스
+
+2026-12-18에 확인한 버전에서는 **See-through를 내부 제작 도구로 사용해 상업용 게임에 완성된 PNG와 스프라이트 시트를 배포할 수 있습니다.** Open RAIL의 사용 제한을 준수하고 입력 이미지와 영상의 상업적 이용 권한을 확보한 경우에 해당합니다. MiniMax H3 등 원본을 만든 도구의 약관은 별도로 확인하세요.
+
+### 배포 범위별 확인 사항
+
+- **완성된 에셋만 배포**할 때는 모델 가중치를 게임에 포함하지 않습니다. 검토한 라이선스에서 출력물만 배포하는 경우에 적용되는 매출 상한, 로열티 또는 게임 크레딧 표기 의무는 확인되지 않았습니다. Open RAIL의 출력물 조항은 제공자가 원칙적으로 출력물에 권리를 주장하지 않으며 사용자가 이후 이용에 책임을 진다고 명시합니다. 출력물의 저작권 성립이나 제3자 권리까지 보장하는 조항은 아닙니다.
+- **모델이나 파생 가중치를 재배포**할 때는 구성 요소별 라이선스 사본과 해당 저작권·NOTICE 고지를 보존하고 변경 사항을 표시하세요. Open RAIL 제5항과 부록 A의 사용 제한을 배포 계약에 집행 가능한 조항으로 포함하고 사용자에게 알리세요.
+- **외부 사용자가 서버에서 직접 추론**할 수 있게 할 때도 해당 사용 제한을 이용약관에 반영하고 고지해야 합니다. 가중치를 다운로드할 수 없는 경우에도 적용됩니다.
+- **코드를 재배포**할 때는 [Apache 2.0 제4조](https://www.apache.org/licenses/LICENSE-2.0#redistribution)에 따라 라이선스 사본 제공, 수정 파일 표시, 관련 고지 보존 요건을 확인하세요.
+
+Open RAIL의 사용 제한은 내부 제작에도 적용됩니다. 불법 이용, 미성년자 착취, 타인을 해칠 목적의 허위 정보 유포, 유해한 개인정보 이용 등이 금지됩니다. 전체 목록은 아래 원문의 부록 A를 확인하세요.
+
+### 검토한 버전과 원문
+
+- [See-through 실행 코드](https://github.com/qingkong151/see-through-live2d/blob/e4cb250dc69defe6f982168dab684aa461552b5b/LICENSE) · `e4cb250dc69d` · Apache 2.0
+- [LayerDiff 3D V3](https://huggingface.co/layerdifforg/seethroughv0.0.2_layerdiff3d/blob/4477e6ce529bc6a141732e1a55a4932176db3b89/LICENSE) · `4477e6ce529b` · Apache 2.0, CreativeML Open RAIL++-M, CreativeML Open RAIL-M, MIT · [NOTICE](https://huggingface.co/layerdifforg/seethroughv0.0.2_layerdiff3d/blob/4477e6ce529bc6a141732e1a55a4932176db3b89/NOTICE)
+- [Marigold Depth](https://huggingface.co/24yearsold/seethroughv0.0.1_marigold/blob/4f4ffc46050b6feb764b628859968a26e76e6b6a/LICENSE) · `4f4ffc46050b` · Apache 2.0, Open RAIL++-M, CreativeML Open RAIL++-M. 사용 제한은 Part C의 Stable Diffusion 2 부록 A를 적용합니다. · [NOTICE](https://huggingface.co/24yearsold/seethroughv0.0.1_marigold/blob/4f4ffc46050b6feb764b628859968a26e76e6b6a/NOTICE)
+- [SAM Body Parsing](https://huggingface.co/24yearsold/l2d_sam_iter2/blob/0b0608310fb7a89e32ecd7397147a249540cf1e7/LICENSE) · `0b0608310fb7` · Apache 2.0. 설치 패키지에 포함되며 기본 PSD 추론에는 사용하지 않습니다. · [NOTICE](https://huggingface.co/24yearsold/l2d_sam_iter2/blob/0b0608310fb7a89e32ecd7397147a249540cf1e7/NOTICE)
+
+실행 코드 버전은 `assets.py`의 `REVISION`, 가중치 버전은 `files.json`에서 확인합니다. 설치된 세 모델의 LICENSE와 NOTICE 총 6개가 등록 해시와 일치했습니다. 모델을 교체하거나 배포 범위를 바꿀 때는 해당 버전의 원문을 다시 검토하세요.
+
 ## 설치와 복구
 
 관리 화면의 모델 관리에서 See-through를 선택해 파일을 준비합니다. files.json에 기록한 리비전과 SHA-256 또는 Git blob ID를 확인합니다. SAM Body Parsing도 함께 보관하며 기본 PSD 추론에는 LayerDiff 3D와 Marigold를 사용합니다. 각 모델의 LICENSE와 NOTICE는 .model/see-through 아래 구성 요소별 폴더에 있습니다.
