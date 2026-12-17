@@ -4,7 +4,7 @@ engine: 'Phaser 3.90.0'
 source_repository: slime-frontend
 source_path: packages/field-renderer
 files:
-  town-renderer.mjs: 93865ccf7fd95a24477f883ce25a305e0a92f878742e92c80cb09147c4561f61
+  town-renderer.mjs: 8c5ffbba48cb571eb937f46cda713ec86279a71cb552ccea259e21677feb20a0
   game-render-profile.mjs: d9f6c04baf2b7fd9e553974c78b7bea48c81680b41d96d91e9f884ea319d3fbe
   field-renderer.mjs: 59b2c87502133ec7474fd5a75d6abf2f1ef873c3410ff1ff2a629ae36f6ece8e
   phaser.mjs: 7162b8e9cd971ce5f53b7822c55d0348385caa08380784e94851a092997ea09d
