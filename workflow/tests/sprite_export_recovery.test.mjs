@@ -37,3 +37,32 @@ test('베이스라인과 등록 에셋은 원본 갱신 검토에 머리 기준�
     assert.deepEqual({...reference},{frame:2,headY:0});
   }
 });
+
+test('공용 저장은 좌표와 마커, 머리 기준, 크기, 그림자를 한 번에 반영한다',async()=>{
+  const source=readFileSync(new URL('../../gui/SpriteSheetEditor.jsx',import.meta.url),'utf8');
+  const start=source.indexOf('  async function exportSheet(event,direct=false)');
+  const code=source.slice(start,source.indexOf('  async function save(review)',start));
+  const row={x:0,y:0,width:64,height:64,anchorX:32,anchorY:60};
+  const markers=[{clipId:'attack.down_right',frameIndex:0,type:'hit'}];
+  const noop=()=>{},saved=[];
+  let error;
+  const context=vm.createContext({
+    AbortController,structuredClone,setTimeout,clearTimeout,requestErrorMessage,
+    document:{activeElement:{}},exportFocus:{},exportRequest:{},saving:{},reviewTrigger:{},
+    setOperation:noop,setBusy:noop,setError:value=>error=value,rows:[row],spriteFrameIssue:()=>false,
+    invalidOutputColumns:false,sheetSizeIssues:[],image:'png',columns:1,fields:Object.keys(row),
+    bounds:[[0,0,64,64]],fps:6,original:{},sourceFrameCount:1,sourceCountError:'',
+    gameHeight:'80',savedHeight:40,fieldShadow:null,battleShadow:{opacity:0.5},
+    normalizedShadow:v=>v,normalizedBattleSpriteShadow:v=>v,markers,
+    readBodyReference:()=>({frame:1,headY:5}),save:draft=>saved.push(draft)
+  });
+  vm.runInContext(code,context);
+  await context.exportSheet({preventDefault:noop,currentTarget:{contains:()=>true}},true);
+  assert.equal(error,'');
+  assert.equal(saved.length,1);
+  assert.deepEqual(saved[0].markers,markers);
+  assert.equal(saved[0].payload.frames[0].anchorX,32);
+  assert.equal(saved[0].bodyReference.headY,5);
+  assert.equal(saved[0].gameBodyHeight,80);
+  assert.equal(saved[0].battleShadow.opacity,0.5);
+});

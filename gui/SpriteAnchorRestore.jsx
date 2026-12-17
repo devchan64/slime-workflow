@@ -9,9 +9,9 @@ export function spriteAnchorSourceIdentity(original){
   return JSON.stringify([original.source,original.path,original.imageSha256,original.metadataSha256,original.animation.animationId,original.animation.version]);
 }
 
-export default function SpriteAnchorRestore({original,rows,onRestore}){
+export default function SpriteAnchorRestore({original,rows,onRestore,saveButton}){
   const identity=spriteAnchorSourceIdentity(original);
-  return <SpriteAnchorRestoreForSource key={identity} original={original} rows={rows} onRestore={onRestore}/>;
+  return <SpriteAnchorRestoreForSource key={identity} saveButton={saveButton} original={original} rows={rows} onRestore={onRestore}/>;
 }
 
 export function SpriteAnchorRestoreHelp(){
@@ -22,7 +22,7 @@ export function SpriteAnchorRestoreExpired({review,rows,noticeRef}){
   return review && review.before!==rows ? <p ref={noticeRef} tabIndex={-1} className="ui-focus-target" role="status">편집표가 변경되어 복원 검토가 만료되었습니다. 복원 내용을 다시 확인하세요.</p> : null;
 }
 
-function SpriteAnchorRestoreForSource({original,rows,onRestore}){
+function SpriteAnchorRestoreForSource({original,rows,onRestore,saveButton}){
   const [items,setItems]=useState([]),[id,select]=useState(""),[review,setReview]=useState(null);
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[failed,setFailed]=useState(false),[loaded,setLoaded]=useState(false),[saveUncertain,setSaveUncertain]=useState(false);
   const readRequest=useRef(null),writeRequest=useRef(null),saving=useRef(false),uncertainRef=useRef(false),mounted=useRef(true),uncertainHelp=useId();
@@ -124,5 +124,6 @@ function SpriteAnchorRestoreForSource({original,rows,onRestore}){
       <button type="button" onClick={event=>{beginFocus(event);if(focusPending.current)focusPending.current.target="prepare";setReview(null);}}>복원 취소</button></div></section>}
     {busy && <p role="status">앵커 이력을 처리하고 있습니다.</p>}
     {notice && <p ref={noticeRef} tabIndex={-1} className="ui-focus-target" role={failed ? "alert" : "status"}>{notice}</p>}
+    {saveButton && !review && <div className="ui-action-row">{saveButton}</div>}
   </fieldset></GeneratorSectionCard>;
 }
