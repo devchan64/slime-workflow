@@ -1,6 +1,7 @@
 """게이트웨이 소스 변경 감시. GUI·실행 기록은 제외하고 기존 프로세스 실행기를 사용한다."""
 import os
 from pathlib import Path
+import subprocess
 import sys
 import time
 import traceback
@@ -8,6 +9,7 @@ import traceback
 from workflow.common.management_environment import WORKFLOW_ROOT_DIRECTORY
 from workflow.common.management_process import ManagementLaunchLogger, run_logged_management_command
 
+MISSING_GENERATOR_EXIT = 75
 GATEWAY_WATCH_SETTLE_SECONDS = .5
 GATEWAY_WATCH_SOURCE_SUFFIXES = frozenset(('.py', '.yaml', '.yml', '.json'))
 GATEWAY_WATCH_IGNORED_DIRECTORIES = frozenset(('__pycache__', 'node_modules', 'ui', 'tests'))
@@ -23,6 +25,7 @@ def collect_gateway_watch_paths(writer_workspace_config=None):
         WORKFLOW_ROOT_DIRECTORY/'workflow/build_block_map_review.py',
         WORKFLOW_ROOT_DIRECTORY/'workflow/common',
         WORKFLOW_ROOT_DIRECTORY/'workflow/domains',
+        WORKFLOW_ROOT_DIRECTORY/'workflow/generators',
         WORKFLOW_ROOT_DIRECTORY/'generators',
         Path(writer_workspace_config) if writer_workspace_config is not None else WORKFLOW_ROOT_DIRECTORY/'.local/writer-agent/workspace.yaml',
     )
@@ -73,8 +76,18 @@ def run_gateway_watch_mode(server_port_number, writer_workspace_config=None, min
                     pending_change_time = time.monotonic()
                 return pending_change_time is not None and time.monotonic() - pending_change_time >= GATEWAY_WATCH_SETTLE_SECONDS
 
-            if not run_logged_management_command(gateway_command_values, launcher_trace_logger, check_gateway_changes):
-                return
+            try:
+                if not run_logged_management_command(gateway_command_values, launcher_trace_logger, check_gateway_changes):
+                    return
+            except subprocess.CalledProcessError as error:
+                if error.returncode != MISSING_GENERATOR_EXIT:
+                    raise
+                launcher_trace_logger.emit_launch_trace('wait', '생성기 모듈 누락 · 소스 변경 후 게이트웨이를 다시 시작합니다.')
+                try:
+                    while not check_gateway_changes():
+                        time.sleep(GATEWAY_WATCH_SETTLE_SECONDS)
+                except KeyboardInterrupt:
+                    return
     except Exception:
         launcher_trace_logger.emit_launch_trace('failure', traceback.format_exc())
         print('최근 실행 로그:\n' + '\n'.join(launcher_trace_logger.recent_output_lines), file=sys.stderr, flush=True)

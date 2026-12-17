@@ -17,7 +17,9 @@ class GatewayWatchTests(unittest.TestCase):
         current_builder_path = gateway_watch.WORKFLOW_ROOT_DIRECTORY/'workflow/build_block_map_review.py'
         self.assertIn(current_builder_path, gateway_watch.collect_gateway_watch_paths())
 
-    def test_gateway_exposes_selected_writer_config_and_restores_environment(self):
+    @patch("workflow.common.agent_hub_http_runtime.HubHttpRuntime")
+    def test_gateway_exposes_selected_writer_config_and_restores_environment(self, hub_runtime):
+        hub_runtime.return_value.start.return_value = {"codex": 8772, "antigravity": 8773}
         import os
         from types import SimpleNamespace
         from workflow import gateway_server
@@ -59,7 +61,9 @@ class GatewayWatchTests(unittest.TestCase):
             current_signal_mock.assert_not_called()
             self.assertEqual(os.environ['SLIME_WRITER_WORKSPACE_CONFIG'],'previous-config')
 
-    def test_gateway_custom_writer_config_reaches_hermes_queue_snapshot(self):
+    @patch("workflow.common.agent_hub_http_runtime.HubHttpRuntime")
+    def test_gateway_custom_writer_config_reaches_hermes_queue_snapshot(self, hub_runtime):
+        hub_runtime.return_value.start.return_value = {"codex": 8772, "antigravity": 8773}
         import json
         import os
         import yaml
@@ -143,6 +147,27 @@ class GatewayWatchTests(unittest.TestCase):
                 self.assertIn('/restart ', launcher_trace_logger.output_log_path.read_text())
             finally:
                 launcher_trace_logger.close_launch_log()
+
+    def test_missing_generator_waits_for_source_change(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            service = root/'workflow/generators/see_through/service.py'
+            service.parent.mkdir(parents=True)
+            failure = subprocess.CalledProcessError(gateway_watch.MISSING_GENERATOR_EXIT, ['gateway'])
+            with (patch.object(gateway_watch, 'WORKFLOW_ROOT_DIRECTORY', root),
+                  patch.object(management_process, 'WORKFLOW_ROOT_DIRECTORY', root),
+                  patch.object(gateway_watch, 'GATEWAY_WATCH_SETTLE_SECONDS', 0),
+                  patch.object(gateway_watch.time, 'sleep') as wait,
+                  patch.object(gateway_watch, 'run_logged_management_command', side_effect=[failure, False]) as run,
+                  contextlib.redirect_stdout(io.StringIO())):
+                def create_module(delay):
+                    self.assertEqual(run.call_count, 1)
+                    self.assertEqual(wait.call_count, 1)
+                    service.touch()
+                wait.side_effect = create_module
+                gateway_watch.run_gateway_watch_mode(9871)
+                wait.assert_called_once()
+                self.assertEqual(run.call_count, 2)
 
     def test_failed_start_does_not_loop_or_hide_error(self):
         with tempfile.TemporaryDirectory() as temporary_directory_name, patch.object(management_process, 'WORKFLOW_ROOT_DIRECTORY', Path(temporary_directory_name)), patch.object(gateway_watch, 'run_logged_management_command', side_effect=subprocess.CalledProcessError(1, ['gateway'])) as run_command_mock, contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):

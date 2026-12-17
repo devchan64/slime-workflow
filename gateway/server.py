@@ -203,4 +203,11 @@ if __name__ == '__main__':
         from workflow.common.gateway_watch import run_gateway_watch_mode
         run_gateway_watch_mode(gateway_argument_values.port, gateway_argument_values.writer_agent_config, gateway_argument_values.minimax)
     else:
-        run_management_gateway(gateway_argument_values.port, gateway_argument_values.writer_agent_config, gateway_argument_values.minimax)
+        try:
+            run_management_gateway(gateway_argument_values.port, gateway_argument_values.writer_agent_config, gateway_argument_values.minimax)
+        except ModuleNotFoundError as error:
+            if not (error.name or '').startswith('workflow.generators.'):
+                raise
+            from workflow.common.gateway_watch import MISSING_GENERATOR_EXIT
+            print(error, file=sys.stderr, flush=True)
+            raise SystemExit(MISSING_GENERATOR_EXIT) from None

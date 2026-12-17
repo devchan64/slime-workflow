@@ -504,7 +504,10 @@ def run_review_server(parsed_argument_values, listener=None):
             try: log_size_value=server_log_path.stat().st_size
             except FileNotFoundError: log_size_value=0
             emit_server_trace('heartbeat',f'requests={request_counter_value[0]} root={review_root_directory.name} log_bytes={log_size_value}')
+    termination_requested = False
     def terminate_review_server(current_signal_number,current_stack_frame):
+        nonlocal termination_requested
+        termination_requested = True
         raise KeyboardInterrupt
     previous_termination_handler=signal.signal(signal.SIGTERM,terminate_review_server)
     try:
@@ -530,6 +533,10 @@ def run_review_server(parsed_argument_values, listener=None):
         finally:
             server_stop_event.set()
             heartbeat_worker_thread.join(timeout=1)
+    except KeyboardInterrupt:
+        if not termination_requested:
+            raise
+        emit_server_trace('shutdown', '종료 신호를 받아 서버를 정상 종료했습니다.')
     except Exception:
         emit_server_trace('failure',traceback.format_exc())
         print('\n'.join(server_log_path.read_text().splitlines()[-20:]),flush=True)
