@@ -6,13 +6,22 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from workflow.common.gpu_residency import run_resident_jobs
 from workflow.common.generation_records import write_record_atomically
 from workflow.generators.see_through.rocm import install_vae_attention
 from generators.common.reference_video_worker import run_reference_video_worker
 from workflow.generators.see_through.assets import DEPS, DIRECTORY, JOBS, MODELS, REVISION, SOURCE, validate
 
 
+_pipelines = {}
+
+
 def monitor(pipe, stage, recorder=None):
+    # 파이프라인 훅은 한 번만 설치한다. 진행률은 작업마다 새 대상으로 바꾼다.
+    if hasattr(pipe, '_slime_progress'):
+        pipe._slime_progress.update(recorder=recorder, count=0)
+        return
+    progress = pipe._slime_progress = dict(recorder=recorder, count=0)
     import torch
 
     def check(value, name):
@@ -46,15 +55,13 @@ def monitor(pipe, stage, recorder=None):
 
         decoder.estimate_augmented = checked_estimate
     original_step = pipe.scheduler.step
-    count = 0
 
     def step(*args, **kwargs):
-        nonlocal count
         result = original_step(*args, **kwargs)
         check(result, 'scheduler')
-        count += 1
-        if recorder:
-            recorder.record_generation_step(count)
+        progress['count'] += 1
+        if progress['recorder']:
+            progress['recorder'].record_generation_step(progress['count'])
         return result
 
     pipe.scheduler.step = step
@@ -62,7 +69,9 @@ def monitor(pipe, stage, recorder=None):
 
 def separate(job, attempt, request, recorder):
     os.environ.update(HF_HUB_OFFLINE='1', MPLCONFIGDIR=str(attempt/'runtime-tmp'), OMP_NUM_THREADS='8')
-    sys.path[:0] = [str(SOURCE/'common'), str(DEPS)]
+    if not _pipelines:
+        sys.path[:0] = [str(SOURCE/'common'), str(DEPS)]
+    resident = bool(os.environ.get('SLIME_GPU_RESIDENT_KEY'))
     import torch
     from diffusers import DPMSolverMultistepScheduler
     from psd_tools import PSDImage
@@ -76,10 +85,13 @@ def separate(job, attempt, request, recorder):
                        if Path('/sys/module/amdgpu/version').is_file() else 'unknown',
                        torch=torch.__version__, hip=torch.version.hip, dtype='bfloat16',
                        allocator=torch.cuda.memory._snapshot().get('allocator_settings', {}),
-                       seed=request['seed'], resolution=request['resolution'], vae_math_sdpa={})
+                       seed=request['seed'], resolution=request['resolution'], vae_math_sdpa={},
+                       worker_pid=os.getpid(), residency='reuse' if _pipelines else 'load' if resident else 'single')
 
     def configure_vae(pipeline, name):
-        selected = install_vae_attention(pipeline.vae, architecture)
+        if not hasattr(pipeline, '_slime_attention'):
+            pipeline._slime_attention = install_vae_attention(pipeline.vae, architecture)
+        selected = pipeline._slime_attention
         environment['vae_math_sdpa'][name] = selected
         write_record_atomically(attempt/'runtime-environment.json', environment)
         print(name, 'VAE math SDPA', selected, flush=True)
@@ -93,31 +105,41 @@ def separate(job, attempt, request, recorder):
     recorder.update_generation_stage('load')
     model = str(DIRECTORY/'layerdiff3d')
     # 배포본에 포함된 DPM++ 스케줄러를 지정해 실행 중 외부 모델 조회를 막는다.
-    pipe = api.KDiffusionStableDiffusionXLPipeline.from_pretrained(
-        model, trans_vae=api.TransparentVAE.from_pretrained(model, subfolder='trans_vae'),
-        unet=api.UNetFrameConditionModel.from_pretrained(model, subfolder='unet'),
-        scheduler=DPMSolverMultistepScheduler.from_pretrained(model, subfolder='scheduler'))
-    for module in (pipe.vae, pipe.trans_vae, pipe.unet, pipe.text_encoder, pipe.text_encoder_2):
-        module.to(device='cuda', dtype=torch.bfloat16)
+    pipe = _pipelines.get('layerdiff')
+    if pipe is None:
+        pipe = api.KDiffusionStableDiffusionXLPipeline.from_pretrained(
+            model, trans_vae=api.TransparentVAE.from_pretrained(model, subfolder='trans_vae'),
+            unet=api.UNetFrameConditionModel.from_pretrained(model, subfolder='unet'),
+            scheduler=DPMSolverMultistepScheduler.from_pretrained(model, subfolder='scheduler'))
+        for module in (pipe.vae, pipe.trans_vae, pipe.unet, pipe.text_encoder, pipe.text_encoder_2):
+            module.to(device='cuda', dtype=torch.bfloat16)
+        if resident:
+            _pipelines['layerdiff'] = pipe
     configure_vae(pipe, 'layerdiff')
     monitor(pipe, 'layerdiff', recorder)
     api.layerdiff_pipeline = pipe
     recorder.update_generation_stage('inference')
     api.apply_layerdiff(src, model, save_dir=str(attempt), seed=seed,
                         resolution=request['resolution'], num_inference_steps=request['steps']//2)
+    pipe._slime_progress['recorder'] = None
     api.layerdiff_pipeline = None
     del pipe
     gc.collect()
     torch.cuda.empty_cache()
     recorder.update_generation_stage('depth')
     model = str(DIRECTORY/'marigold')
-    depth = api.MarigoldDepthPipeline.from_pretrained(
-        model, unet=api.UNetFrameConditionModel.from_pretrained(model, subfolder='unet'))
-    depth.to(device='cuda', dtype=torch.bfloat16)
+    depth = _pipelines.get('marigold')
+    if depth is None:
+        depth = api.MarigoldDepthPipeline.from_pretrained(
+            model, unet=api.UNetFrameConditionModel.from_pretrained(model, subfolder='unet'))
+        depth.to(device='cuda', dtype=torch.bfloat16)
+        if resident:
+            _pipelines['marigold'] = depth
     configure_vae(depth, 'marigold')
     monitor(depth, 'marigold')
     api.marigold_pipeline = depth
     api.apply_marigold(src, model, save_dir=str(attempt), seed=seed, resolution=768)
+    api.marigold_pipeline = None
     recorder.update_generation_stage('save')
     api.further_extr(str(folder), rotate=False, save_to_psd=True, tblr_split=False)
     for suffix in ('.psd', '_depth.psd'):
@@ -132,5 +154,10 @@ def separate(job, attempt, request, recorder):
                 models={key: MODELS[key]['revision'] for key in ('layerdiff3d', 'marigold')})
 
 
-if __name__ == '__main__':
+def run_once():
     run_reference_video_worker(JOBS, Path(__file__), validate, separate, use_attempt_temp=True)
+
+
+
+if __name__ == '__main__':
+    run_resident_jobs(run_once, JOBS)

@@ -47,6 +47,8 @@ class GenerationTelemetryRecorder:
 
     def sample_generation_memory(self):
         current_process_ids = {os.getpid()}
+        if getattr(self, 'resident_worker_pid', None):
+            current_process_ids.add(self.resident_worker_pid)
         current_parent_records = {}
         for current_stat_path in Path('/proc').glob('[0-9]*/stat'):
             try:

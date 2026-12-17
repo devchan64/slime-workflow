@@ -146,3 +146,55 @@ class SeeThroughAttentionTests(unittest.TestCase):
         self.assertEqual([event[:2] for event in self_seen], [(False, True), (False, True), initial])
         self.assertEqual(self_seen[0][2]['attention_mask'], 'mask')
         self.assertEqual(self_seen[0][2]['temb'], 'time')
+
+
+class SeeThroughResidencyTests(unittest.TestCase):
+    def test_models_and_hooks_reused_but_steps_and_seed_are_per_job(self):
+        import os
+        import sys
+        from types import SimpleNamespace as NS
+        from unittest.mock import Mock, call
+        from workflow.generators.see_through import worker
+
+        def pipeline():
+            return NS(vae=Mock(), trans_vae=Mock(), unet=Mock(), text_encoder=Mock(),
+                      text_encoder_2=Mock(), scheduler=NS(step=lambda: (1,)), to=Mock())
+
+        color, depth = pipeline(), pipeline()
+        api = Mock()
+        api.KDiffusionStableDiffusionXLPipeline.from_pretrained.return_value = color
+        api.MarigoldDepthPipeline.from_pretrained.return_value = depth
+        def infer(*args, **kwargs):
+            folder = Path(kwargs['save_dir'])/'reference-1'
+            folder.mkdir()
+            Image.new('RGBA',(1,1),'white').save(folder/'reconstruction.png')
+            color.scheduler.step()
+            color.scheduler.step()
+        api.apply_layerdiff.side_effect = infer
+        api.apply_marigold.side_effect = lambda *a, **kw: depth.scheduler.step()
+        fake_torch = Mock(__version__='test', Tensor=bytes)
+        fake_torch.cuda.get_device_properties.return_value.gcnArchName='gfx1151'
+        fake_torch.cuda.get_device_name.return_value='test'
+        fake_torch.cuda.memory._snapshot.return_value={}
+        fake_torch.version.hip='test'
+        psd = Mock()
+        psd.PSDImage.open.return_value=[NS(width=1,height=1)]
+        seeds=Mock()
+        modules={'torch':fake_torch, 'diffusers':Mock(), 'psd_tools':psd,
+                 'utils':NS(inference_utils=api), 'utils.torch_utils':NS(seed_everything=seeds)}
+        with (TemporaryDirectory() as tmp, patch.dict(sys.modules, modules),
+              patch.dict(os.environ, SLIME_GPU_RESIDENT_KEY='test'), patch.object(sys,'path',sys.path.copy()),
+              patch.object(worker,'_pipelines',{}), patch.object(worker,'install_vae_attention',return_value=[]) as install):
+            for seed,mode in [(42,'load'),(43,'reuse')]:
+                out=Path(tmp)/str(seed)
+                out.mkdir()
+                recorder=Mock()
+                worker.separate(out,out,dict(seed=seed,resolution=1024,steps=60),recorder)
+                self.assertEqual(recorder.record_generation_step.call_args_list,[call(1),call(2)])
+                self.assertEqual(json.loads((out/'runtime-environment.json').read_text())['residency'],mode)
+        self.assertEqual(seeds.call_args_list,[call(42),call(43)])
+        self.assertEqual(install.call_count,2)
+        color.unet.register_forward_hook.assert_called_once()
+        depth.unet.register_forward_hook.assert_called_once()
+        api.KDiffusionStableDiffusionXLPipeline.from_pretrained.assert_called_once()
+        api.MarigoldDepthPipeline.from_pretrained.assert_called_once()

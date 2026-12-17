@@ -18,6 +18,7 @@ import uuid
 
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
+from workflow.common import gpu_residency as residency
 from workflow.common.generation_records import write_record_atomically
 from workflow.common.queue_generation_telemetry import QueueGenerationTelemetry
 from workflow.common.gpu_memory_history import read_worker_memory, save_memory_observation, estimate_required_memory, identify_execution_command, identify_hermes_memory_profile
@@ -46,6 +47,7 @@ KIMODO_MAX_CONCURRENT_JOBS = 2
 HERMES_RESIDENT_HOST_FLOOR_MIB = 12 * 1024  # Qwen 3.8 실측 약 9.6 GiB와 로딩 여유를 포함한 초기 추정.
 GPU_QUEUE_PUBLIC_WAIT_MESSAGES = frozenset((
     'GPU 실행 대기', 'GPU 대기열 잠금을 기다리는 중입니다.',
+    '앞선 작업이 끝나면 같은 모델을 재사용할 수 있는지 확인합니다.',
     'GPU 대기열 순서를 확인할 수 없어 대기 중입니다. 기록을 확인하세요.',
     'GPU 대기열 예약을 확인하는 중입니다.', '대기열 실행 조건을 확인할 수 없어 대기 중입니다.',
     '실행 중인 GPU 예약을 확인할 수 없어 대기 중입니다.',
@@ -625,6 +627,8 @@ def select_runnable_ticket(available_memory_mib, current_memory_domain=None, act
         if not isinstance(waiting_command_record,dict) or not isinstance(waiting_command_record.get('service'),str) or waiting_command_record['service'] not in GPU_MEMORY_REQUIREMENTS or not isinstance(waiting_command_record.get('command'),list):
             return None
         waiting_service = waiting_command_record['service']
+        if waiting_service in residency.PROFILES and waiting_service in active_service_names and os.getenv('SLIME_GPU_RESIDENCY') != '0':
+            continue
         if (current_memory_domain == 'vram' and available_host_memory_mib is not None
                 and waiting_service == 'hermes-agent' and is_hermes_resident_job(waiting_job_directory)
                 and available_host_memory_mib < HERMES_RESIDENT_HOST_FLOOR_MIB):
@@ -721,7 +725,7 @@ def _ticket_matches_resident(ticket_path, resident_path):
 def calculate_queue_revision():
     """실행기·메모리 추정·호스트 보호 기준의 변경을 감지한다."""
     source_file_paths = [Path(__file__), Path(__file__).with_name('gpu_queue_recovery.py'), Path(__file__).with_name('gpu_memory_history.py'), Path(__file__).with_name('host_memory_guard.py'),
-                         Path(__file__).with_name('gpu_chat_admission.py')]
+                         Path(__file__).with_name('gpu_chat_admission.py'), Path(residency.__file__)]
     return hashlib.sha256(b''.join(source_file_path.read_bytes() for source_file_path in source_file_paths)).hexdigest()
 
 
@@ -990,6 +994,13 @@ def queue_ticket_order_ns(generation_job_path, service, now_ns):
     return order
 
 
+def signal_worker(process, sig):
+    if isinstance(process, residency.AdoptedWorker):
+        process.send_signal(sig)
+    else:
+        os.killpg(process.pid, sig)
+
+
 def execute_locked_generation(generation_job_path, recovery_ticket=None, recovery_fingerprint=None):
     generation_job_path = Path(generation_job_path)
     generation_command_record = json.loads((generation_job_path/'gpu-command.json').read_text())
@@ -1084,6 +1095,10 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
     memory_measurement_error = None
     last_memory_sample_time = 0
     generation_worker_process = None
+    resident_key = None
+    resident_done = False
+    transferred = False
+    lease = uuid.uuid4().hex
     hermes_worker_pid_descriptor = None
     hermes_group_signal_supported = False
     current_writer_cleanup_unverified = False
@@ -1118,6 +1133,7 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                     continue
                 current_memory_domain = read_gpu_memory_domain()
                 memory_total_value, memory_free_value = read_gpu_memory()
+                resident_key = residency.profile_key(WORKFLOW_ROOT_DIRECTORY, generation_job_path, generation_command_record, current_memory_domain)
                 memory_estimate_record = estimate_required_memory(generation_command_record['service'], GPU_MEMORY_REQUIREMENTS[generation_command_record['service']], identify_execution_command(generation_command_record['command'], generation_job_path, current_memory_domain))
                 required_memory_value = memory_estimate_record['required_memory_mib']
                 if memory_total_value < required_memory_value:
@@ -1137,6 +1153,8 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                 if execution_lock_acquired:
                     try:
                         active_service_names = []
+                        idle_candidate = None
+                        other_idle = []
                         active_hermes_sessions = []
                         active_kimodo_count = 0
                         try:
@@ -1175,7 +1193,7 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                                 try:
                                     reservation_command_record = json.loads((reservation_job_directory/'gpu-command.json').read_text())
                                     reservation_memory_estimate = estimate_required_memory(reservation_command_record['service'], GPU_MEMORY_REQUIREMENTS[reservation_command_record['service']], identify_execution_command(reservation_command_record['command'], reservation_job_directory, current_memory_domain))
-                                    if reservation_memory_estimate['samples']:
+                                    if reservation_memory_estimate['samples'] and not reservation_record.get('resident_key'):
                                         reservation_record['required_memory_mib'] = reservation_memory_estimate['required_memory_mib']
                                         write_record_atomically(reservation_path, reservation_record)
                                 except (OSError,ValueError,TypeError,KeyError,AttributeError):
@@ -1198,10 +1216,20 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                                     reserved_host_memory_value += max(0, HERMES_RESIDENT_HOST_FLOOR_MIB - measured_host_memory_mib)
                             # 실측 여유에는 이미 사용 중인 메모리가 반영되어 있다.
                             try:
-                                measured_reservation_mib = read_worker_memory(reservation_record['pid'], current_memory_domain=current_memory_domain)
+                                measured_reservation_mib = read_worker_memory(reservation_record['worker_pgid'] if reservation_record.get('resident_key') and reservation_record.get('worker_pgid') else reservation_record['pid'], current_memory_domain=current_memory_domain)
                             except (OSError, ValueError, subprocess.SubprocessError):
                                 measured_reservation_mib = 0
-                            reserved_memory_value += max(0, reservation_record['required_memory_mib']-measured_reservation_mib)
+                            unused = max(0, reservation_record['required_memory_mib']-measured_reservation_mib)
+                            reserved_memory_value += unused
+                            if reservation_service != generation_command_record['service'] and reservation_record.get('resident_state') == 'idle':
+                                other_idle.append((reservation_path, reservation_record))
+                            if reservation_service == generation_command_record['service'] and reservation_record.get('resident_state') == 'idle':
+                                ordered = read_priority_tickets()
+                                if residency.claimable(reservation_record, resident_key, queue_ticket_path, ordered, current_ticket_record):
+                                    idle_candidate = (reservation_path, reservation_record, measured_reservation_mib, unused)
+                                elif ordered and ordered[0] == queue_ticket_path:
+                                    reservation_record.update(resident_state='stop', release_reason='incompatible')
+                                    write_record_atomically(reservation_path, reservation_record)
                         # 아직 사용하지 않은 예약분만 차감해 모델 로딩 여유를 확보한다.
                         memory_total_value, memory_free_value = read_gpu_memory()
                         host_available_memory = read_host_available_memory()
@@ -1234,7 +1262,24 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                                 wait_message = '시스템 메모리 보호 여유가 부족해 대기 중입니다.'
                             else:
                                 wait_message = 'GPU 메모리 여유 또는 예약 가능량이 부족해 대기 중입니다.'
-                        selected_ticket = select_runnable_ticket(available_memory_value, current_memory_domain, active_service_names, active_hermes_sessions, active_kimodo_count, available_host_memory)
+                        # 양도할 예약만 한 번 돌려 계산한다. 다른 티켓에는 이 여유를 제공하지 않는다.
+                        if (resident_key and generation_command_record['service'] in active_service_names
+                                and wait_message == '대기열 실행 조건을 확인할 수 없어 대기 중입니다.'):
+                            wait_message = '앞선 작업이 끝나면 같은 모델을 재사용할 수 있는지 확인합니다.'
+                        admission_services = active_service_names.copy()
+                        admission_memory = available_memory_value
+                        if idle_candidate:
+                            _, previous, measured, unused = idle_candidate
+                            required = max(required_memory_value, previous['required_memory_mib'])
+                            capacity = current_pool_available - reserved_memory_value + unused + measured
+                            if capacity >= required and available_host_memory > 0:
+                                admission_services.remove(generation_command_record['service'])
+                                admission_memory = capacity
+                            else:
+                                previous.update(resident_state='stop',release_reason='capacity')
+                                write_record_atomically(idle_candidate[0],previous)
+                                idle_candidate = None
+                        selected_ticket = select_runnable_ticket(admission_memory, current_memory_domain, admission_services, active_hermes_sessions, active_kimodo_count, available_host_memory)
                         if (selected_ticket is None and wait_message == '대기열 실행 조건을 확인할 수 없어 대기 중입니다.'
                                 and has_unlocked_foreign_gpu_ticket(queued_ticket_values)):
                             wait_message = '이전 실행기의 대기 기록을 확인해야 합니다. 작업 기록과 잠금을 확인하세요.'
@@ -1245,12 +1290,42 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                                 and wait_message != 'Qwen 적재에 필요한 시스템 메모리와 보호 여유가 부족해 대기 중입니다.'):
                             wait_message = '실행 가능한 앞선 작업이 예약되기를 기다리는 중입니다.'
                         if selected_ticket == queue_ticket_path:
+                            for idle_path, idle in other_idle:
+                                idle.update(resident_state='stop', release_reason='queue')
+                                write_record_atomically(idle_path, idle)
                             current_queue_stat = Path(f'/proc/{os.getpid()}/stat').read_text().rpartition(') ')[2].split()
                             current_reservation_record={'pid':os.getpid(), 'pid_start_token':current_queue_stat[19], 'path':str(generation_job_path), 'service':generation_command_record['service'], 'required_memory_mib':required_memory_value}
                             if 'pid_namespace' in current_ticket_record:
                                 current_reservation_record['pid_namespace'] = current_ticket_record['pid_namespace']
                             if 'boot_id' in current_ticket_record:current_reservation_record['boot_id']=current_ticket_record['boot_id']
-                            write_record_atomically(active_reservation_path,current_reservation_record)
+                            if resident_key:
+                                floor = max(required_memory_value, residency.PROFILES[generation_command_record['service']][1])
+                                if idle_candidate:
+                                    old_path, previous, _, _ = idle_candidate
+                                    try:
+                                        adopted = residency.AdoptedWorker(previous)
+                                    except (OSError, ValueError, KeyError):
+                                        previous.update(resident_state='stop', release_reason='identity')
+                                        write_record_atomically(old_path, previous)
+                                        continue
+                                    current_reservation_record.update({k: previous[k] for k in
+                                        ('worker_pgid','worker_start_token','worker_process_token')})
+                                    current_reservation_record.update(resident_key=resident_key, lease=lease,
+                                        resident_state='claimed', required_memory_mib=max(floor,previous['required_memory_mib']))
+                                    try:
+                                        write_record_atomically(old_path,current_reservation_record)
+                                    except BaseException:
+                                        adopted.close()
+                                        raise
+                                    active_reservation_path = old_path
+                                    generation_worker_process = adopted
+                                elif available_memory_value >= floor and current_ticket_record.get('boot_id') and current_ticket_record.get('pid_namespace'):
+                                    current_reservation_record.update(resident_key=resident_key, lease=lease,
+                                        resident_state='running', required_memory_mib=floor)
+                                else:
+                                    resident_key = None
+                            if generation_worker_process is None:
+                                write_record_atomically(active_reservation_path,current_reservation_record)
                             queue_ticket_path.unlink(missing_ok=True)
                             break
                     finally:
@@ -1263,6 +1338,12 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                 time.sleep(GPU_POLL_INTERVAL)
             queue_ticket_path.unlink(missing_ok=True)
             current_telemetry_recorder = QueueGenerationTelemetry(generation_job_path, identify_execution_command(generation_command_record['command'], generation_job_path))
+            if isinstance(generation_worker_process, residency.AdoptedWorker):
+                current_telemetry_recorder.resident_worker_pid = generation_worker_process.pid
+                # 다음 작업 로그는 인계받은 작업자와 실행기가 각자 append한다.
+                for fd in (1, 2):
+                    if stat.S_ISREG(os.fstat(fd).st_mode):
+                        fcntl.fcntl(fd, fcntl.F_SETFL, fcntl.fcntl(fd, fcntl.F_GETFL) | os.O_APPEND)
             current_telemetry_recorder.capture_generation_memory()
             current_telemetry_recorder.save_generation_metrics()
             write_record_atomically(generation_job_path/'status.json', {'status':'running', 'memory_estimate':memory_estimate_record})
@@ -1271,7 +1352,17 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
             worker_environment_values = dict(os.environ, SLIME_GPU_RESERVATION_PATH=str(active_reservation_path.resolve()))
             if worker_process_token is not None:
                 worker_environment_values['SLIME_HERMES_PROCESS_TOKEN'] = worker_process_token
-            generation_worker_process = subprocess.Popen(generation_command_record['command'], start_new_session=True, env=worker_environment_values)
+            worker_environment_values.pop('SLIME_GPU_RESIDENT_KEY', None)
+            if resident_key:
+                worker_environment_values['SLIME_GPU_RESIDENT_KEY'] = resident_key
+            if generation_worker_process is None:
+                generation_worker_process = subprocess.Popen(generation_command_record['command'], start_new_session=True, env=worker_environment_values)
+            else:
+                worker_process_token = current_reservation_record['worker_process_token']
+                with hold_gpu_queue_lock(GPU_QUEUE_DIRECTORY):
+                    current_reservation_record.update(resident_state='running')
+                    write_record_atomically(active_reservation_path,current_reservation_record)
+                print('GPU 상주 작업자 인수', generation_worker_process.pid, flush=True)
             if generation_command_record['service'] == 'hermes-agent':
                 hermes_worker_pid_descriptor = os.pidfd_open(generation_worker_process.pid)
                 signal.pidfd_send_signal(hermes_worker_pid_descriptor, 0, None, HERMES_PIDFD_GROUP_FLAG)
@@ -1286,7 +1377,7 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                     write_record_atomically(active_reservation_path, current_reservation_record)
                 finally:
                     fcntl.flock(gpu_execution_handle, fcntl.LOCK_UN)
-            if generation_command_record['service']!='hermes-agent':
+            if generation_command_record['service']!='hermes-agent' and not isinstance(generation_worker_process, residency.AdoptedWorker):
                 try:
                     current_writer_stat_fields=Path(f'/proc/{generation_worker_process.pid}/stat').read_text().rpartition(') ')[2].split()
                     if int(current_writer_stat_fields[2])!=generation_worker_process.pid or int(current_writer_stat_fields[3])!=generation_worker_process.pid:
@@ -1345,7 +1436,7 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                         except ProcessLookupError:
                             pass
                     else:
-                        os.killpg(generation_worker_process.pid, signal.SIGTERM)
+                        signal_worker(generation_worker_process, signal.SIGTERM)
                     try: generation_worker_process.wait(timeout=30 if generation_command_record['service'] == 'hermes-agent' else 5)
                     except subprocess.TimeoutExpired:
                         if generation_command_record['service'] == 'hermes-agent':
@@ -1354,9 +1445,14 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                             except ProcessLookupError:
                                 pass
                         else:
-                            os.killpg(generation_worker_process.pid, signal.SIGKILL)
+                            signal_worker(generation_worker_process, signal.SIGKILL)
                         generation_worker_process.wait()
                     break
+                if resident_key and (generation_job_path/'resident-ready.json').is_file():
+                    ready = residency.read(generation_job_path/'resident-ready.json')
+                    if ready == {'lease':lease,'pid':generation_worker_process.pid}:
+                        resident_done = True
+                        break
                 if time.monotonic()-last_memory_sample_time >= GPU_POLL_INTERVAL:
                     last_memory_sample_time = time.monotonic()
                     try:
@@ -1365,7 +1461,7 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                     except (OSError, ValueError, subprocess.SubprocessError) as measurement_error:
                         memory_measurement_error = str(measurement_error)
                 time.sleep(.25)
-            generation_exit_value = generation_worker_process.returncode
+            generation_exit_value = 0 if resident_done else generation_worker_process.returncode
             if generation_command_record['service'] == 'hermes-agent':
                 stop_hermes_worker_process_group(generation_worker_process.pid, hermes_worker_pid_descriptor)
             if current_memory_guard is not None:
@@ -1382,6 +1478,27 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
             if generation_status_record.get('status') == 'completed':
                 generation_status_record.setdefault('completed_at', datetime.now(timezone.utc).isoformat())
             write_record_atomically(generation_job_path/'status.json', generation_status_record)
+            if resident_done and generation_status_record['status']=='completed':
+                current_telemetry_recorder.finish_generation_telemetry('completed')
+                current_telemetry_recorder = None
+                try:
+                    transferred = residency.offer(active_reservation_path, generation_worker_process, resident_key,
+                        read_priority_tickets, lambda: read_host_available_memory() <= HOST_MEMORY_RESERVE_KIB//1024,
+                        WORKFLOW_ROOT_DIRECTORY, current_memory_domain)
+                    if not transferred:
+                        generation_worker_process.wait(timeout=5)
+                except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as error:
+                    print('GPU 상주 반환 확인', error, flush=True)
+                    # 양도 직후 예외가 나더라도 새 소유자의 작업자와 예약은 건드리지 않는다.
+                    with hold_gpu_queue_lock(GPU_QUEUE_DIRECTORY):
+                        if not active_reservation_path.exists():
+                            transferred = True
+                        else:
+                            state = residency.read(active_reservation_path)
+                            transferred = state.get('lease') != lease
+                            if not transferred:
+                                state.update(resident_state='stop')
+                                write_record_atomically(active_reservation_path,state)
             return generation_exit_value
     except Exception as generation_error_value:
         write_record_atomically(generation_job_path/'status.json', {'status':'failed', 'error':str(generation_error_value)})
@@ -1404,13 +1521,15 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
             finally:
                 if hermes_worker_pid_descriptor is not None:
                     os.close(hermes_worker_pid_descriptor)
-        elif generation_worker_process is not None and generation_worker_process.poll() is None:
+        elif not transferred and generation_worker_process is not None and generation_worker_process.poll() is None:
             try:
-                os.killpg(generation_worker_process.pid, signal.SIGKILL)
+                signal_worker(generation_worker_process, signal.SIGKILL)
             except ProcessLookupError:
                 pass  # poll 직후 그룹이 종료된 경우에도 wait와 예약 해제를 마친다.
             generation_worker_process.wait()
-        if not current_writer_cleanup_unverified:
+        if isinstance(generation_worker_process,residency.AdoptedWorker):
+            generation_worker_process.close()
+        if not transferred and not current_writer_cleanup_unverified:
             active_reservation_path.unlink(missing_ok=True)
         try:
             if generation_worker_process is not None:
