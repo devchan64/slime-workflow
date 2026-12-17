@@ -4,13 +4,51 @@
 
 | 원화 | 참조 용도 | SHA-256 |
 |---|---|---|
-| [iseulon-approach-v1.webp](iseulon-approach-v1.webp) | 마을 진입로 | `b865e275f806d89a9701030af34072c92b1c19de81233c566c22d4d23368d820` |
-| [iseulon-courtyard-v1.webp](iseulon-courtyard-v1.webp) | 마을 안뜰 | `756612d0563b353f1507c928b361b6ca136ed0cfefe2469bef124ff98bf72366` |
-| [iseulon-market-awning-v1.webp](iseulon-market-awning-v1.webp) | 장터 차양과 적재장으로 이어지는 오프닝 배경 | `e4422137b013d8e1356c0e8d9d56ce0bbeb2db91b50ba55bcd3571690155be5f` |
-| [iseulon-eagle-eye-v1.png](iseulon-eagle-eye-v1.png) | 이글아이뷰 원경 | `fd18b1d0b08e17c91625ac7905884edda477ede4005897987bcf86c30ad6bac9` |
+| [iseulon-approach-v1.webp](iseulon-approach-v1.webp) | 초원 진입로 | `33486d3ff8b8b3eb05e154941f316b5cb7ba75f3d19b9a3b8fb832a4de401b00` |
+| [iseulon-courtyard-v1.webp](iseulon-courtyard-v1.webp) | 공동 마당 | `840c07a372178f66f3f2bf81860a2f39302b4f284463484c92c529fe9e0648a6` |
+| [iseulon-market-awning-v1.webp](iseulon-market-awning-v1.webp) | 장터 차양과 적재장으로 이어지는 오프닝 배경 | `22335a87298f01154dda84ca74d0947d35e405534b2f96b16a00d5e13f9e4f7e` |
+| [iseulon-eagle-eye-v1.png](iseulon-eagle-eye-v1.png) | 이글아이뷰 원경 | `e7f20afae7b751e6bc9e403fa5c0509932c5c32c6542953ed346ba7011c06ef0` |
 | [iseulon-world-scene-v1.png](iseulon-world-scene-v1.png) | 세계관 장면: 길드 앞 첫 인계 | `82f17c4e1e205a19198bf192be90c532efb621ec9e54af80bf3016fac291900b` |
 
+2026-12-17 오프닝 3점에 재생성 후보를 채택해 기존 v1 경로로 교체했다. 요청 모델은 `gpt-image-2.6-sunburst`, 공통 화풍은 v1.5.0이다. 원본 1536×1024에서 중앙 16:9 영역을 잘라 960×540 WebP로 등록했다. 아래 조감도와 세계관 삽화의 제작 이력에 적힌 시장 참조 해시는 교체 전 원본 기준이다.
+
+## 이슬온 도시 양식 기준
+
+2026-12-17 채택. 이슬온은 초원길에서 돌아오는 모험가를 맞이하는 외곽 소도시다.
+
+1. [길드 앞 첫 인계](iseulon-world-scene-v1.png)를 주 참조로 전달한다. 밝은 석재와 목조 골조, 황갈색 경사 지붕, 낮은 처마, 단층과 2층 건물을 쓴다. 길드는 푸른 바탕의 이삭 깃발과 목조 현관으로 식별한다. 인물은 천과 무광 가죽 복장을 입고 금속 갑옷을 쓰지 않는다.
+2. [조감도](iseulon-eagle-eye-v1.png)는 공간 관계의 보조 참조다. 초원 진입로에서 길드와 시장이 함께 보이고 그 사이에 넓은 자연석 포장 마당이 열린다. 여관과 공방은 그 뒤에 둔다. 눈높이 장면에 조감 시점을 옮기지 않는다.
+3. 기존 오프닝 구도는 진입로의 들꽃과 굽은 길, 마당의 큰 활엽수, 시장의 말아 올린 차양과 빵 바구니 순으로 이어진다. 이전 원화의 원형 초가집을 도시 건축 기준으로 쓰지 않는다. 식량과 포장재, 수레의 흔적으로 납품과 검수가 일상인 도시를 표현한다.
+
+공통 화풍 원문을 유지하고 배경까지 따뜻한 갈색 선과 부드러운 셀 음영으로 그린다. 최종 16:9 화면에서 장면별 단서와 건물의 연속성을 확인한다.
+
 ## 이글아이뷰 v1
+
+- 관리 ID `baseline.city.iseulon.eagle-eye` · v1 · 1536×1024 PNG
+- 2026-12-17 도시 전체가 보이는 원경으로 수정했다. OpenAI Images API `gpt-image-2.6-sunburst` 작업 `iseulon-eye-20261217-173502`에서 직전 조감도와 길드 앞 첫 인계, 여관·서점·공방의 게임 건물 가이드 3점을 참조했다.
+
+### 원경에서 시설과 길 찾기
+
+- 중앙 마당에는 푸른 깃발의 길드 회관과 천막 시장이 있다. 오른쪽 책 모양 간판과 바깥 책장이 있는 건물이 서점이다.
+- 왼쪽 아래에는 마구간과 야외 탁자를 갖춘 2층 여관이 있다. 오른쪽 아래에는 굴뚝과 화덕, 모루가 있는 대장간·공방이 있다.
+- 위쪽 주택가에는 과수와 경작지가 이어진다. 왼쪽 숲길은 이끼 공터, 오른쪽 돌다리는 등불 숲, 아래 수레길은 이슬초원 방향이다.
+- 시설과 연결 방향은 `slime-assets/assets/maps/city_layouts/iseulon.yaml` v34를 참고했다. 주택 수와 간격은 회화적으로 구성했으며 통행 좌표는 게임 맵을 따른다.
+
+직전 조감도 SHA-256 `81f4132398aac3c1a8aba32a95bc0531c8427f4a180259f72502a7d1da0c6cfc`
+
+- 2026-12-17 오프닝 동선에 맞춰 배치를 수정했다. OpenAI Images API `gpt-image-2.6-sunburst`로 작업했다. 작업 기록은 `iseulon-eye-20261217-173303`에 있다. 이전 조감도, 길드 앞 첫 인계, 진입로, 공동 마당, 시장 차양 순으로 참조했다.
+
+### 조감도에서 오프닝 장면 찾기
+
+좌우는 조감도를 보는 사람 기준이다. 아래 길에서 마당으로 들어와 왼쪽 빵 가판대로 이동한다.
+
+| 화면 | 조감도 위치와 시선 |
+|---|---|
+| [진입로 · town · 005](iseulon-approach-v1.webp) | 아래 중앙의 흰 들꽃 사이로 굽은 두 줄 수레 자국을 따라 마당을 본다. 왼쪽에 푸른 이삭 깃발이 달린 길드, 오른쪽에 밝은 천막 두 동이 보인다. |
+| [공동 마당 · tree · 006](iseulon-courtyard-v1.webp) | 길이 돌바닥과 만나는 곳에서 마당 안쪽 원형 화단의 큰 나무를 본다. 나무와 길드 사이에 빨랫줄이 있다. |
+| [시장 차양 · market · 007](iseulon-market-awning-v1.webp) | 마당 왼쪽 아래 올리브색 차양의 빵 진열대에서 오른쪽 위를 본다. 길드가 왼편에 걸리고 큰 나무 너머로 장터와 적재 수레가 이어진다. |
+
+### 이전 조감도 제작 이력 (SHA-256 `fd18b1d0b08e17c91625ac7905884edda477ede4005897987bcf86c30ad6bac9`)
 
 - 상태: 2026-12-16 사용자 채택. 관리 ID `baseline.city.iseulon.eagle-eye`, 버전 `v1`, 1536×1024 PNG.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_22-13-44-fc02ee99`. 직접 참조: 직전 조감 SHA-256 `fc02ee99272815e7843efe5608c49954ff556e43ea9be7785510dcb5836aa5f9`, 전체 맵 렌더 SHA-256 `f0ebaabc8c6d8ab237633268568ec3e6c05c2fc3a376a98aca65d18e76d001d8`, `iseulon-market-awning-v1.webp` SHA-256 `e4422137b013d8e1356c0e8d9d56ce0bbeb2db91b50ba55bcd3571690155be5f` (전송용 PNG SHA-256 `3d0fd280c71ae5bbcef10764d72fdc59a286bbc9e67ec69da2e424efe5ac173d`).
