@@ -1,4 +1,5 @@
 from pathlib import Path
+import os
 import sys
 ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT), str(ROOT/'.local/minimax-h3-diffusers/deps')]
@@ -46,7 +47,7 @@ def install_text_encoder_diagnostics(pipeline, torch):
     return handles
 
 
-def install_finite_checks(pipeline, torch):
+def install_finite_checks(pipeline, torch, profile=None):
     encode_prompt = pipeline.encode_prompt
     def checked_prompt(*args, **kwargs):
         result = encode_prompt(*args, **kwargs)
@@ -62,6 +63,8 @@ def install_finite_checks(pipeline, torch):
     pipeline.prepare_latents = checked_latents
     decode = pipeline.vae.decode
     def checked_decode(*args, **kwargs):
+        if profile:
+            profile.mark("decode")
         check_finite(args[0] if args else kwargs.get('z'), 'VAE 디코딩 입력', torch)
         result = decode(*args, **kwargs)
         check_finite(result[0] if isinstance(result, (tuple, list)) else result.sample, 'VAE 디코딩 출력', torch)
@@ -69,11 +72,16 @@ def install_finite_checks(pipeline, torch):
     pipeline.vae.decode = checked_decode
 
 
-def install_denoising_checks(pipeline, torch):
+def install_denoising_checks(pipeline, torch, profile=None):
     """트랜스포머와 CFG 정규화·스케줄러 사이의 비유한 경계를 구분한다."""
     def transformer_input(_module, args, kwargs):
-        check_finite(kwargs.get('hidden_states', args[0] if args else None), '트랜스포머 입력 잠재값', torch)
+        hidden = kwargs.get('hidden_states', args[0] if args else None)
+        check_finite(hidden, '트랜스포머 입력 잠재값', torch)
+        if profile:
+            profile.begin(hidden)
     def transformer_output(_module, _args, output):
+        if profile:
+            profile.end()
         check_finite(output[0] if isinstance(output, (tuple, list)) else output.sample, '트랜스포머 출력 노이즈 예측', torch)
     before = pipeline.transformer.register_forward_pre_hook(transformer_input, with_kwargs=True)
     after = pipeline.transformer.register_forward_hook(transformer_output)
@@ -92,6 +100,21 @@ def install_denoising_checks(pipeline, torch):
 
 
 def separate(job, attempt, request, recorder):
+    profile = None
+    if request.get('engine','diffusers') == 'diffusers' and os.getenv('SLIME_QWEN_DIT_PROFILE','1') != '0':
+        from workflow.generators.qwen_image_layered.dit_profile import DitProfile
+        profile = DitProfile(attempt, request)
+    success = False
+    try:
+        result = _separate(job, attempt, request, recorder, profile)
+        success = True
+        return result
+    finally:
+        if profile:
+            profile.save(success)
+
+
+def _separate(job, attempt, request, recorder, profile):
     from PIL import Image
     with Image.open(job/'reference-1.png') as source:
         original = source.convert('RGBA')
@@ -114,23 +137,36 @@ def separate(job, attempt, request, recorder):
     else:
         import torch
         from diffusers import QwenImageLayeredPipeline
+        if profile:
+            profile.mark("load")
         pipeline = QwenImageLayeredPipeline.from_pretrained(DIRECTORY, torch_dtype=torch.bfloat16,
                                                            local_files_only=True,device_map='cuda')
-        install_finite_checks(pipeline, torch)
-        install_denoising_checks(pipeline, torch)
+        if profile:
+            profile.mark("setup")
+        install_finite_checks(pipeline, torch, profile)
+        install_denoising_checks(pipeline, torch, profile)
         diagnostic_flag = job/'diagnose-text-encoder'
-        if diagnostic_flag.is_file() and not diagnostic_flag.is_symlink():
+        diagnostics = diagnostic_flag.is_file() and not diagnostic_flag.is_symlink()
+        if profile:
+            profile.attach(torch, pipeline, diagnostics)
+        if diagnostics:
             install_text_encoder_diagnostics(pipeline, torch)
         def record_step(pipe, step, timestep, tensors):
             check_finite(tensors['latents'], f'추론 {step + 1}스텝 잠재값', torch)
+            if profile:
+                profile.step(step+1)
             recorder.record_generation_step(step + 1)
             return tensors
 
         recorder.update_generation_stage("inference")
+        if profile:
+            profile.mark("encode")
         result = pipeline(image=canvas,prompt=request['prompt'],negative_prompt=' ',layers=request['layers'],
                           resolution=640,num_inference_steps=request['steps'],true_cfg_scale=4,cfg_normalize=True,
                           callback_on_step_end=record_step,generator=torch.Generator('cpu').manual_seed(request['seed']))
         layers = result.images[0]
+        if profile:
+            profile.mark("save")
     recorder.update_generation_stage("save")
     crop_box = (x, y, x + image.width, y + image.height)
     if not layers:

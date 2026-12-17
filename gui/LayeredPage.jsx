@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from "react";
 import HistoryTagInput from "./HistoryTagInput.jsx";
+import RecoverableImage from "./RecoverableImage.jsx";
 import CardGallery from "./CardGallery.jsx";
 import GalleryIconButton from "./GalleryIconButton.jsx";
 import GeneratorPageIdentity from "./GeneratorPageIdentity.jsx";
@@ -68,10 +69,25 @@ function LayerGallery({label,items}){
   if(!items.length)return null;
   return <CardGallery label={label} items={items.map(({url,name,description})=>({id:url || name,url,label:name,description}))} imageUrl={item=>item.url}
     showSearch={false} external={{emptyMessage:"결과가 없습니다."}}
-    renderAction={item=>item.url && <div className="choice-buttons">
-      <GalleryIconButton icon="open" label={item.label+" 새 탭에서 열기"} onClick={()=>window.open(item.url,"_blank","noopener,noreferrer")}/>
-      <GalleryIconButton icon="download" label={item.label+" PNG 저장"} onClick={()=>downloadLayerPng(item.url,item.label)}/>
-    </div>}/>;
+    renderAction={item=>item.url && <LayerActions url={item.url} label={item.label}/>}/>;
+}
+
+function LayerActions({url,label}){
+  return <div className="choice-buttons">
+    <GalleryIconButton icon="open" label={label+" 새 탭에서 열기"} onClick={()=>window.open(url,"_blank","noopener,noreferrer")}/>
+    <GalleryIconButton icon="download" label={label+" PNG 저장"} onClick={()=>downloadLayerPng(url,label)}/>
+  </div>;
+}
+
+function RepresentativePreview({item}){
+  const label=`대표 결과 · ${item.label}`;
+  return <figure className="layered-representative">
+    <RecoverableImage src={item.url} name={label} kind="미리보기" maxHeight={240}/>
+    <figcaption className="ui-action-row">
+      <strong>{label}</strong>
+      <LayerActions url={item.url} label={label}/>
+    </figcaption>
+  </figure>;
 }
 
 function RepresentativeLayer({id,result,onChange}){
@@ -113,7 +129,7 @@ function RepresentativeLayer({id,result,onChange}){
       {options.map(option=><option key={option.index} value={option.index}>{option.label}</option>)}
     </select></label>
     {error && <p role="alert">{error}</p>}
-    {chosen ? <LayerGallery label="대표 결과" items={[{url:chosen.url,name:`대표 결과 · ${chosen.label}`}]}/>
+    {chosen ? <RepresentativePreview item={chosen}/>
       : inspection ? <><p>자동 판정이 실패해 대표 결과로 적용하지 않았습니다. 아래 후보를 검수하고 필요하면 직접 선택하세요.</p><LayerGallery label="실패 후보 검수" items={[{url:inspection.url,name:`검수용 실패 후보 · ${inspection.label}`}]}/></>
       : <p>표시할 기본 병합 후보가 없습니다. 아래 분리 레이어를 검수하고 병합할 수 있습니다.</p>}
   </section>;

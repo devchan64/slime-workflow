@@ -18,7 +18,7 @@ class LayeredResumeTests(unittest.TestCase):
         self.manager=LayeredManager(); self.manager.job_storage_root=Path(self.temp.name)
         self.job=self.manager.job_storage_root/'2026-12-15_14-22-43-fe93fc15'; self.job.mkdir()
         buf=io.BytesIO(); Image.new('RGB',(32,48),'white').save(buf,format='PNG')
-        request=validate_request({'action':'generate','images':[base64.b64encode(buf.getvalue()).decode()],'prompt':'character','layers':4,'seed':42,'steps':10})
+        request=validate_request({'action':'generate','images':[base64.b64encode(buf.getvalue()).decode()],'prompt':'character','layers':8,'seed':42,'steps':10})
         saved=save_three_reference_inputs(self.job,request)
         (self.job/'request.json').write_text(json.dumps(saved))
         (self.job/'status.json').write_text(json.dumps({'status':'failed'}))

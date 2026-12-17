@@ -1107,6 +1107,9 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .history-input-review > section {margin-block:.75rem;padding-block-start:.75rem;border-block-start:1px solid var(--line)}
 .history-input-review dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.5rem 1rem;margin:.5rem 0}
 .history-input-review dd {margin:0}
+.layered-representative {display:grid;justify-items:center;gap:.5rem;margin:1rem 0;min-width:0}
+.layered-representative > img {width:min(100%,240px);height:auto}
+.layered-representative figcaption {justify-content:center;overflow-wrap:anywhere}
 .layered-history-input {padding:clamp(1rem,2.5vw,1.5rem);background:var(--surface);border:1px solid var(--line);border-radius:.8rem}
 .layered-history-input .history-input-review > h4 {margin:0 0 1rem;font-size:1.1rem;color:var(--ink)}
 .layered-history-input .history-input-review > section {margin:.85rem 0 0;padding-top:.85rem}
