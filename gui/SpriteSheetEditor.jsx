@@ -1,3 +1,4 @@
+import SegmentedControl from "./SegmentedControl.jsx";
 import {toggleMarker,sameMarkers,readSavedSheet} from "./spriteSave.mjs";
 import {measureGrid} from './spriteSilhouette.mjs';
 import GeneratorChangelog from "./GeneratorChangelog.jsx";
@@ -194,27 +195,28 @@ function SpritePreview({saveButton,headCoordinateDraft,setHeadCoordinateDraft,on
     {previewStatus && <p id={previewStatusId} role="status">{previewStatus}</p>}
     {playing && <p id={playbackHelpId} role="status">재생을 정지하면 캔버스 편집과 프레임 선택을 사용할 수 있습니다.</p>}
     <fieldset className="ui-control-panel sprite-canvas-controls" disabled={playing} aria-describedby={playing ? playbackHelpId : undefined}><legend>캔버스 편집</legend>
-      <div className="ui-action-row ui-field-row">
-      <div className="ui-action-row" role="group" aria-label="편집 도구">
-        {["크롭","배치 앵커","머리 기준"].map(tool=>
-          <button key={tool} type="button" aria-pressed={mode===tool}
-            disabled={hasDraft && tool!==mode}
-            onClick={()=>{setMode(tool);setNotice(null);}}>{tool}</button>)}
+      <div className="sprite-canvas-choices">
+        <SegmentedControl label="편집 도구" value={mode}
+          options={["크롭","배치 앵커","머리 기준"].map(tool=>({value:tool,label:tool,disabled:hasDraft && tool!==mode}))}
+          onChange={tool=>{setMode(tool);setNotice(null);}}/>
+        {mode!=="머리 기준" && <SegmentedControl label="반영 대상" value={target}
+          options={[
+            {value:"전체",label:`전체 (${rows.length}개)`},
+            {value:"현재 프레임",label:`현재 (${frame}번)`},
+            {value:"선택 프레임",label:`선택 (${selection.length}개)`}
+          ]} onChange={scope=>{setTarget(scope);setNotice(null);}}/>}
       </div>
-      {mode!=="머리 기준" &&
-      <label>반영 대상<select value={target} onChange={e=>{setTarget(e.target.value);setNotice(null);}}>
-        <option value="전체">전체 ({rows.length}개)</option><option value="현재 프레임">현재 ({frame}번)</option><option value="선택 프레임">선택 ({selection.length}개)</option></select></label>}
-      </div>
-      {mode!=="머리 기준" && !playing && <p role="status">{hasDraft
-        ? frame+"번 변경량 · "+draftSummary
-        : mode==="크롭"?"캔버스에서 남길 영역을 드래그하세요.":"캔버스를 클릭하거나 드래그해 앵커를 옮기세요."}</p>}
+      {mode!=="머리 기준" && !playing && <div className="sprite-canvas-help" role="status">
+        <span>{hasDraft ? frame+"번 변경량 · "+draftSummary
+          : mode==="크롭"?"캔버스에서 남길 영역을 드래그하세요.":"캔버스를 클릭하거나 드래그해 앵커를 옮기세요. 크롭 밖에도 지정할 수 있습니다."}</span>
+        <small>{target==="전체" ? rows.length+"개 프레임에 같은 변경량을 더합니다." : target==="선택 프레임" ? "선택한 프레임에 같은 변경량을 더합니다." : frame+"번 프레임만 변경합니다."}</small>
+      </div>}
       {!playing && mode!=="크롭" && rows[frame-1] && <div className="sprite-reference-summary" role="status">
         <div><small>{frame}번 배치 앵커{hasDraft?" · 반영 전":""}</small><strong>X {rows[frame-1].anchorX} · Y {rows[frame-1].anchorY}</strong></div>
         <div><small>머리 기준{reference?" · "+reference.frame+"번":""}</small><strong>{reference?"Y "+reference.headY+" px":"미지정"}</strong></div>
         <div><small>머리부터 앵커까지</small><strong>{reference?Number(reference.height.toFixed(2))+" px":"—"}</strong></div>
       </div>}
       {mode==="머리 기준" && reference && <small>{isSaved?"머리 기준 저장됨":original?.metadataSha256?"머리 기준 미저장 · 변경사항을 저장하세요.":reference.frame===1 && original?.estimatedHeadY===reference.headY?"실루엣에서 추정한 머리 기준입니다. 등록 전에 확인하세요.":"신규 등록 시 신체 기준 높이에 반영됩니다."}</small>}
-      {mode!=="머리 기준" && <small>{target==="전체" ? rows.length+"개 프레임에 같은 변경량을 더합니다." : target==="선택 프레임" ? "선택한 프레임에 같은 변경량을 더합니다." : frame+"번 프레임만 변경합니다."}{mode==="배치 앵커"?" 크롭 밖에도 앵커를 지정할 수 있습니다.":""}</small>}
       {showTargets && <FrameTargets count={rows.length} selection={selection} helpId={targetHelpId}
         onChange={next=>{setSelection(next);setNotice(null);}}/>}
       {mode==="머리 기준" && <>
@@ -232,12 +234,12 @@ function SpritePreview({saveButton,headCoordinateDraft,setHeadCoordinateDraft,on
         <small id={headCoordinateHelpId}>{headCoordinateIssue || (fieldShadow ? "적용 후 변경사항을 저장하세요. 몬스터의 게임 배율은 유지됩니다." : original?.metadataSha256 ? "적용 후 게임 크기를 확인하고 변경사항을 저장하세요." : "적용하면 동료 신규 등록의 신체 기준 높이도 바뀝니다.")}</small>
       </>}
       {canvasIssue && (!hasDraft || !canvasIssue.includes("미반영 좌표")) && <p role="alert">{canvasIssue}</p>}
-      {hasDraft && <div className="ui-action-row">
+      {hasDraft && <div className="ui-action-row sprite-canvas-actions">
         <button type="button" data-variant="primary" disabled={missingTargets} aria-describedby={missingTargets ? targetHelpId : undefined} onClick={()=>apply("apply")}>
           {target==="전체"?"전체 "+rows.length+"개":showTargets?"선택 "+selection.length+"개":frame+"번 프레임"}에 반영</button>
         <button type="button" onClick={()=>apply("discard")}>미반영 변경 취소</button>
       </div>}
-      {(saveButton || (!hasDraft && canUndo)) && <div className="ui-action-row">
+      {(saveButton || (!hasDraft && canUndo)) && <div className="ui-action-row sprite-canvas-actions">
         {saveButton}
         {!hasDraft && !headCoordinateDraft && canUndo && <button type="button" onClick={()=>apply("undo")}>직전 좌표 반영 되돌리기</button>}
       </div>}

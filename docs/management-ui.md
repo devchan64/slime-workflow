@@ -252,6 +252,48 @@ Qwen 레이어 분리에서 이력 열기, 입력폼 복귀, 저장 입력 복�
 
 모델·실행기 경로 등 구현 세부사항은 사용자의 선택이나 문제 해결에 필요할 때 표시한다. 용도를 알 수 없는 상태 태그·빈 버튼·중복 설명을 넣지 않는다.
 
+### 공용 세그먼트 선택기
+
+짧은 선택지 2~4개 중 하나를 고를 때 [SegmentedControl](../gui/SegmentedControl.jsx)을 사용한다. 항목이 많거나 이름이 길면 드롭다운을, 복수 선택에는 체크박스를 사용한다. 저장·삭제처럼 즉시 실행하는 작업에는 버튼을 사용한다.
+
+| 속성 | 사용 기준 |
+| --- | --- |
+| `label` | 화면에 표시할 그룹 제목이다. 라디오 그룹의 접근성 이름으로도 사용한다. |
+| `value` | 현재 선택값이다. 부모에서 기본값을 정하고 한 항목의 `value`와 일치시킨다. |
+| `options` | 각 항목에 고유한 `value`와 짧은 `label`을 지정한다. 선택할 수 없는 항목에는 `disabled: true`를 지정한다. |
+| `onChange` | 선택한 항목의 값을 직접 받는다. 부모의 선택 상태를 갱신한다. |
+
+#### 편집 도구 적용 예시
+
+```jsx
+import React, {useState} from "react";
+import SegmentedControl from "./SegmentedControl.jsx";
+
+function EditTool({hasDraft}) {
+  const [mode, setMode] = useState("크롭");
+  return (
+    <SegmentedControl
+      label="편집 도구"
+      value={mode}
+      options={["크롭", "배치 앵커", "머리 기준"].map(tool => ({
+        value: tool,
+        label: tool,
+        disabled: hasDraft && tool !== mode
+      }))}
+      onChange={setMode}
+    />
+  );
+}
+```
+
+[스프라이트 시트 편집기](../gui/SpriteSheetEditor.jsx)에서는 편집 도구와 반영 대상을 별도 그룹으로 둔다. 반영 대상은 전체가 기본이며 머리 기준을 편집할 때는 숨긴다. 프레임 수처럼 바뀌는 정보는 표시 문구에만 넣어 선택값을 유지한다.
+
+#### 배치와 검수 기준
+
+- [공용 스타일](../gui/style.css)의 `.ui-segmented`와 `.ui-segmented-track`을 사용한다. 항목은 한 트랙에서 같은 너비로 배치하고 선택된 항목을 강조색 배경과 굵은 글자로 표시한다.
+- 그룹 제목과 트랙 사이는 0.25rem, 그룹 간격과 안내·실행 영역 사이는 0.75rem으로 둔다. 폭이 부족하면 그룹 단위로 다음 행에 배치한다.
+- Tab으로 그룹에 진입하고 방향키로 활성 항목을 이동할 수 있어야 한다. 선택 표시와 키보드 초점 표시가 구분되고, 한 그룹의 선택이 다른 그룹에 영향을 주지 않는지 확인한다.
+
 ### 참조 이미지 첨부 컴포넌트
 
 참조 이미지 첨부기는 생성 결과 미리보기나 생성 이력 썸네일과 구분되는 공용 입력 컴포넌트다. 페이지마다 입력 방식이나 슬롯 동작을 새로 정의하지 않는다.
@@ -352,6 +394,7 @@ Qwen 레이어 분리에서 이력 열기, 입력폼 복귀, 저장 입력 복�
 | 책임 | 기준 파일 |
 | --- | --- |
 | 색상·기본 레이아웃·입력·버튼 | [management.css](../gui/ui/shared/management.css) |
+| 세그먼트 단일 선택 | [SegmentedControl.jsx](../gui/SegmentedControl.jsx) · [사용 기준](#공용-세그먼트-선택기) |
 | 접이식 로그의 자동 스크롤 | [management_log_viewer.py](../workflow/common/management_log_viewer.py) |
 | 기존 이미지 생성 진행 UI | [generation-progress.js](../gui/ui/shared/generation-progress.js) |
 | GUI·CLI 명령 계약 | [management_gateway.py](../workflow/common/management_gateway.py) |
