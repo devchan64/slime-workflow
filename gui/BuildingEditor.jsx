@@ -176,11 +176,14 @@ export function BuildingProperties({building,generation,busy,disabledReason,setB
     {building.maps.length>0 && <label>미리보기 맵 배치<select value={placement} onChange={e=>onPlacementChange(Number(e.target.value))}>
       {building.maps.map((item,i)=><option key={i} value={i}>{item.map} · {item.name} · {item.width}×{item.height} · {item.facing}</option>)}</select></label>}
     {building.maps.length>0 && <label><input type="checkbox" checked={tileOverlay} onChange={event=>setTileOverlay(event.target.checked)}/> 바닥 타일 격자 오버레이</label>}
+    <div className="building-edit-layout">
+    <div className="building-preview-panel">
     <canvas ref={canvas} tabIndex={-1} width="480" height="360" aria-label="건물 타일 배치 미리보기" style={{maxWidth:"100%",height:"auto"}}/>
     {previewStatus==="loading" && <p role="status">건물 미리보기를 불러오는 중입니다.</p>}
     {previewStatus==="invalid" && <p ref={previewInvalid} tabIndex={-1} role="status">입력값과 표시 크기를 확인하면 미리보기를 볼 수 있습니다.</p>}
     {previewStatus==="image-error" && <p role="alert">건물 이미지를 불러오지 못했습니다. <button ref={previewRetryButton} type="button" onClick={()=>{restorePreviewFocus.current=document.activeElement===previewRetryButton.current;retryPreview(value=>value+1);}}>미리보기 다시 불러오기</button></p>}
     {previewStatus==="ready" && <p>{!building.maps.length ? "등록된 맵 배치가 없어 원본 이미지를 표시합니다." : tileOverlay ? "노란 윤곽은 점유 타일, 빨간 십자는 앵커, 점선은 주변 타일입니다." : "바닥 타일 격자가 꺼져 있습니다. 빨간 십자는 앵커입니다."}</p>}
+    </div>
     <div className="ui-option-grid building-property-blocks" onFocusCapture={rememberField} onClickCapture={rememberField}>{fields.map(([key,label,min,max,step])=>{
       const minimum=fieldMinimum(key,min);
       const sizeError=key==="displayWidthAdjustment" ? widthSizeError : key==="displayHeightAdjustment" ? heightSizeError : "";
@@ -196,17 +199,20 @@ export function BuildingProperties({building,generation,busy,disabledReason,setB
     })}
     <label>그림자 형태<select value={values.shadowShape} onChange={e=>edit({...values,shadowShape:e.target.value})}>
       <option value="circle">원형</option><option value="rectangle">사각형</option></select></label></div>
+    </div>
     {widthSizeError && <p id={`${sizeErrorId}-displayWidthAdjustment`} role="alert">{widthSizeError}</p>}
     {heightSizeError && <p id={`${sizeErrorId}-displayHeightAdjustment`} role="alert">{heightSizeError}</p>}
-    <p>시작 배율까지 최대 농도를 유지합니다. 길이는 기본 줌에서 상하좌우로 똑같이 번지는 거리입니다.</p>
-    <div role="group" aria-label="층별 그림자 길이 추천">
-      <p>층별 권장 길이 · 선택하면 길이만 바뀝니다. 건물에 맞춰 자유롭게 조절하세요.</p>
+    <p className="building-shadow-help">시작 배율까지 최대 농도를 유지하고, 지정한 길이만큼 상하좌우로 번집니다.</p>
+    <div className="building-control-row" role="group" aria-label="층별 그림자 길이 추천">
+      <span>층별 권장 길이</span>
       <button type="button" onClick={()=>edit({...values,shadowLength:30})}>1층 · 30px</button>
       <button type="button" onClick={()=>edit({...values,shadowLength:40})}>2층 · 40px</button>
     </div>
+    <div className="building-control-row">
     <button type="button" onClick={()=>edit({...values,...BUILDING_GRADIENT_DEFAULTS})}>그라데이션 초기화</button>
     <button type="button" onClick={()=>edit({...values,displayWidthAdjustment:0,displayHeightAdjustment:0})}>크기 보정 초기화</button>
     {changed && <button type="button" onClick={event=>{restoreCancelFocus.current=document.activeElement===event.currentTarget;edit(original);}}>편집 취소</button>}
+    </div>
     {changed && <><p>{building.maps.length ? `이 에셋의 표시 속성을 사용하는 배치 ${building.maps.length}곳에 변경이 적용됩니다.` : "등록된 맵 배치가 없는 에셋의 표시 속성을 저장합니다."}</p><ResultTable table={{title:"저장할 표시 속성",summary:building.texture,columns:["항목","기존 값","편집값"],rows:propertyChanges(original,values)}}/></>}
     <ActionButton variant="primary" type="submit" buttonRef={saveButton} reasons={[!changed && "변경한 속성이 없습니다.",Object.values(fieldIssues).some(Boolean) && "범위를 벗어난 속성을 수정하세요.",sizeError && "표시 크기 보정을 수정하세요."]}>표시 속성 저장</ActionButton>
     {error && <p ref={saveErrorRef} tabIndex={-1} role="alert">{error}</p>}

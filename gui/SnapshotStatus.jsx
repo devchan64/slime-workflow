@@ -19,7 +19,12 @@ export default function SnapshotStatus(){
         const state=pending?(failed?"재시도 필요":"대기"):"완료";
         const parts=[`에셋 원장 동기화 ${state}`,`DB ${generation} / 원장 반영 ${snapshotGeneration}`];
         if(pending && failed)parts.push(latestSnapshot.error || "작업자 응답 기한 만료");
-        if(latestSnapshot?.finishedAt)parts.push("최근 처리 "+latestSnapshot.finishedAt);
+        if(latestSnapshot?.finishedAt){
+          const snapshotFinishedTime=new Date(latestSnapshot.finishedAt);
+          if(Number.isFinite(snapshotFinishedTime.getTime())){
+            parts.push("최근 처리 "+snapshotFinishedTime.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"})+" KST");
+          }
+        }
         if(active)setMessage(parts.join(" · "));
       }catch(error){if(active)setMessage(error?.name==="AbortError" ? "에셋 원장 상태 조회 시간이 초과됐습니다. 다시 확인합니다." : "에셋 원장 상태 조회 실패 · "+(error instanceof TypeError ? "서버 연결을 확인하세요." : requestErrorMessage(error)));}
       finally{clearTimeout(timeout);}
