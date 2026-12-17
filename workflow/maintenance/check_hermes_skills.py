@@ -48,7 +48,7 @@ def check_skills(workspace=DEFAULT_WORKSPACE, sync=False):
     problems = []
     if {n for n in registry if n.startswith('report-')} != {'report-' + n for n in REPORT_SERVICES}:
         problems.append('자동 보고서 서비스와 등록 스킬 불일치')
-    for directory, expected in [(root, set(registry)), (official, {'slime-workflow'} | {'slime-' + n for n in registry})]:
+    for directory, expected in [(root, set(registry)), (official, {'slime-workflow', 'slime-sprite-sheet-registration'} | {'slime-' + n for n in registry})]:
         actual = {p.parent.name for p in directory.glob('*/SKILL.md')}
         if actual != expected:
             problems.append(f'{directory} 스킬 목록 불일치 {sorted(actual ^ expected)}')

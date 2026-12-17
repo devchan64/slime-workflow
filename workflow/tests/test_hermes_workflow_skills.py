@@ -34,6 +34,7 @@ class WorkflowSkillTests(unittest.TestCase):
     def test_writer_document_skill_is_selected_and_describes_current_limits(self):
         guidance = selected_skill_content(Path(__file__).resolve().parents[2], '세계관 문서를 수정해줘')
         self.assertIn('writer-document', select_workflow_skills('세계관 문서를 수정해줘'))
+        self.assertIn('writer-document', select_workflow_skills('메인스토리 삽화를 지정하기 전에 기존 그림을 찾아줘'))
         self.assertIn('target_path', guidance)
         self.assertIn('기존 문단 한 개의 교체 제안', guidance)
         self.assertIn('원본 적용은 전체 변경안과 근거를 검토', guidance)

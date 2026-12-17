@@ -1,6 +1,6 @@
 ---
 name: writer-document
-description: 헤르메스의 문서 색인과 근거를 확인하고 문서 변경 요청을 검토 가능한 제안으로 연결한다.
+description: 스토리 대본의 삽화 지정·편성·재사용 시 기존 원본과 제작 계획을 찾는다. 헤르메스의 문서 색인과 근거를 확인하고 문서 변경 요청을 검토 가능한 제안으로 연결한다.
 ---
 
 # 헤르메스 문서와 근거
@@ -17,3 +17,9 @@ description: 헤르메스의 문서 색인과 근거를 확인하고 문서 변�
 5. 장면 본문은 `management-status.py story-scene '{"scene_id":"MS-SC0001"}'`, 설계 참조는 `management-status.py design-references '{"target":"SYS-0012"}'`, 관계와 이력은 `management-status.py relation-list '{"offset":0}'`로 조회한다. 각 명령은 위와 같은 인터프리터와 /control/ 경로를 사용한다. 다음 페이지는 응답의 next_offset을 사용한다.
    규칙 ID를 모를 때는 접근 가능한 실제 `slime-server-private/docs/design`에서 사용자 용어와 동의어로 원문·`system/registry.yaml`을 검색해 후보 ID와 경로를 찾고, 그 후보의 참조 그래프를 조회한다. 그래프는 명시적 문서 링크를 보여 주며 색인 검색이나 내용상 관련 문서 전체와 같지 않다. 색인이 unavailable이어도 그래프 조회를 시도하고, 실패·빈 결과·검색 범위의 한계를 구분한다. 서로 다른 규칙의 충돌과 미결정 사항은 실제 원문을 확인해 설명한다.
 6. 사용자 메시지 첫 줄이 `장면 본문 제안`, `장면 소속 제안`, `장면 제안 적용`, `관계 승인`, `관계 기각`, `관계 재추출`이고 다음 줄에 해당 JSON이 있으면 /control/writer-edit.py를 인자 없이 호출한다. 장면 제안에는 조회한 scene_id·revision·source_hash와 before·after 또는 event_id가 필요하다. 적용에는 검토한 id·proposal_hash가 필요하다. 관계 작업에는 목록에서 조회한 64자리 id 하나를 사용한다. 재추출의 queued 응답 뒤에는 목록에서 pending·no_relation·failed 등 최종 상태를 확인한다. 같은 제안 요청을 새 작업에서 재전송하면 별도 제안이 생길 수 있다.
+
+## 삽화 지정 전 기존 원본 검색
+
+한 화면의 대본을 고치거나 삽화를 지정할 때도 먼저 기존 그림을 찾는다. 메인스토리는 `docs/design/world/main-story/illustrated-edition/editorial-guide.md`의 ‘삽화 지정 전 기존 원본 찾기’를 따른다. 직전·이전 화면, 전체 편성표와 별칭, 미연결 등록 원본, 진행 중인 제작 요청까지 확인한다. 인물·소품·행동의 다른 표현으로도 검색한다.
+
+검색 범위, 후보 ID, 공개 가능한 첫 화면과 판정 근거를 남긴다. 원장·실물·공개 조건이 맞으면 기존 ID를, 공용 제작 계획이 맞으면 해당 계획 ID를 쓴다. 둘 다 없을 때만 새 ID를 제안한다. 접근 불가·해시 불일치·판정 불명은 확인 보류로 구분한다. 문서 요청만으로 생성이나 등록을 시작하지 않는다.

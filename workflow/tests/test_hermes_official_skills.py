@@ -29,7 +29,7 @@ from agent.skill_utils import get_external_skills_dirs, iter_skill_index_files, 
 root = Path(sys.argv[2])
 assert root in get_external_skills_dirs()
 rows = [parse_frontmatter(p.read_text())[0] for p in iter_skill_index_files(root, "SKILL.md")]
-expected = {"slime-workflow", "slime-body-mannequin", "slime-generation-request", "slime-generation-result-lookup", "slime-generator-development", "slime-git-workspace", "slime-history-operations", "slime-map-asset-review", "slime-model-backup-sync", "slime-writer-document", "slime-report-minimax-h3-image", "slime-report-minimax-h3-i2v"}
+expected = {"slime-workflow", "slime-sprite-sheet-registration", "slime-body-mannequin", "slime-generation-request", "slime-generation-result-lookup", "slime-generator-development", "slime-git-workspace", "slime-history-operations", "slime-map-asset-review", "slime-model-backup-sync", "slime-writer-document", "slime-report-minimax-h3-image", "slime-report-minimax-h3-i2v"}
 assert {row.get("name") for row in rows} == expected
 assert len(rows) == len(expected) and all(row.get("description") for row in rows)
 '''
