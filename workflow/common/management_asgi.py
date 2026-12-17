@@ -734,6 +734,7 @@ def build_management_application(current_handler_class, current_root_path, curre
         except (ValueError, OSError, KeyError, TypeError):
             return JSONResponse({'detail':'저장된 입력 또는 참조 이미지를 확인할 수 없습니다.'}, status_code=422)
 
+    @current_root_application.post('/management/assistant/see-through/{job}/merge/{attempt}')
     @current_root_application.post('/management/assistant/see-through/{job}/order/{attempt}')
     def save_see_through_order(job: str, attempt: str, payload: dict, request: Request):
         import re
@@ -755,7 +756,12 @@ def build_management_application(current_handler_class, current_root_path, curre
             state = json.loads((folder/'status.json').read_bytes())
             if state.get('status') != 'completed' or state.get('attempt') != attempt:
                 return Response(status_code=409)
-            order_record(path.parent, len(read_preview(path)['layers']), payload)
+            count = len(read_preview(path)['layers'])
+            if request.url.path.endswith('/merge/' + attempt):
+                from workflow.generators.see_through.layer_order import save_merge
+                save_merge(path.parent, count, payload)
+            else:
+                order_record(path.parent, count, payload)
             return {'saved': True}
         except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError):
             return Response(status_code=422)
@@ -806,11 +812,21 @@ def build_management_application(current_handler_class, current_root_path, curre
                         from workflow.generators.see_through.layer_order import order_record
                         data['attempt'] = status['attempt']
                         data['stack'] = order_record(path.parent, len(data['layers']))
+                        from workflow.generators.see_through.layer_order import read_merge
+                        merge = read_merge(path.parent)
+                        if merge:
+                            merge.pop('png')
+                            data['merge'] = merge
                     return data
                 except (subprocess.SubprocessError, OSError, ValueError):
                     return Response(status_code=422)
             if name == 'preview.png':
-                return FileResponse(path, media_type='image/png')
+                from workflow.generators.see_through.layer_order import read_merge
+                merge = read_merge(path.parent)
+                headers = {'Cache-Control': 'no-store'}
+                if merge:
+                    return Response(base64.b64decode(merge['png']), media_type='image/png', headers=headers)
+                return FileResponse(path, media_type='image/png', headers=headers)
             return FileResponse(path, media_type='image/vnd.adobe.photoshop', filename=f'{job}-{name}')
         except (ValueError, KeyError, TypeError, OSError):
             return Response(status_code=404)

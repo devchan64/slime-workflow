@@ -61,3 +61,25 @@ class BaselineSearchTests(unittest.TestCase):
                 save(result, anchor=(2, 8), bodyReference={'frame': 1, 'headY': 0})
                 self.assertEqual(load()['animation']['frames'][0]['anchor'], {'x': 2, 'y': 8})
                 self.assertEqual(load()['runtimeDimensions']['bodyReference'], {'frameId': 'frame.0', 'headY': 0})
+
+
+class SheetLabelTests(unittest.TestCase):
+    def test_label_search_conflict_and_reset(self):
+        from workflow.common.management_gateway import execute_management_command
+        from workflow.domains.character_animation import sheet_labels
+        with TemporaryDirectory() as directory:
+            root, key = baseline_sheet(directory, 'rest.png', (40,60), 4, 6, description='기본 휴식')
+            with patch.object(editor,'SPRITE_BASELINE_ROOT',root), patch.object(sheet_labels,'DATABASE',root/'test.sqlite'):
+                def run(command, **args):
+                    return execute_management_command('character-animation',command,dict(source='baseline',**args))
+                item = run('sheet-search',query='휴식')['items'][0]
+                target = dict(path=key,sha256=item['sha256'])
+                run('sheet-label',**target,previous='',label='새 이름')
+                for query in ('새 이름','휴식'):
+                    self.assertEqual(run('sheet-search',query=query)['items'][0]['displayLabel'],'새 이름')
+                for previous,label in [('', '충돌'),('새 이름',' '),('새 이름','줄\n바꿈')]:
+                    with self.assertRaises(ValueError):
+                        run('sheet-label',**target,previous=previous,label=label)
+                run('sheet-label',**target,previous='새 이름',label='')
+                self.assertEqual(run('sheet-search',query='새 이름')['items'],[])
+                self.assertEqual(run('sheet-search',query='휴식')['items'],[item])

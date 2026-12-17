@@ -1346,3 +1346,7 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .sprite-canvas-help small {color:var(--muted)}
 .sprite-canvas-controls .sprite-canvas-actions {padding-top:.75rem;border-top:1px solid var(--line)}
 .sprite-canvas-controls .sprite-canvas-actions + .sprite-canvas-actions {padding-top:0;border:0}
+
+.editable-label {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;min-width:0}
+.editable-label strong {flex:1 1 6rem;overflow-wrap:anywhere}
+.editable-label input {flex:1 0 100%;width:100%;min-width:0;box-sizing:border-box}

@@ -77,7 +77,7 @@ function LayerResult({id}){
         <p>{result.metrics.worker_progress.step < totalSteps/2 ? "몸과 의상 분리" : result.metrics.worker_progress.step < totalSteps ? "머리와 얼굴 분리" : "레이어 복원 및 깊이 추정"}</p>}
       {result.status==="failed" && <p role="alert">{result.error || "작업 로그에서 실패 원인을 확인하세요."}</p>}
       {result.status==="completed" &&
-        <SeeThroughPsd key={revision} output={output} initial={new URLSearchParams(location.search).get("psd")}/>}
+        <SeeThroughPsd key={revision} output={output}/>}
     </>}
   </section>;
 }

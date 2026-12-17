@@ -1,6 +1,7 @@
 import React from "react";
 
 const paths = {
+  edit: "M4 16L16 4l4 4L8 20H4z M13 7l4 4",
   up: "M12 20V4 M5 11l7-7 7 7",
   down: "M12 4v16 M5 13l7 7 7-7",
   previous: "M15 5l-7 7 7 7",

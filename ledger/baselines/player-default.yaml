@@ -1,5 +1,5 @@
 schema: 1
-sha256: d3ad0850b08cc10f7a280e5fe2084c2983413e91ecd8a3d4f4e4196b7c69f01e
+sha256: 9cc5fdd413fdf94f70b312f997636985eea6e5ece1d0f0033d6a64a965869829
 sheets:
   - - player/default/sprite-sheets/default-boxing-one-two-right-12fps-v1.png
     - animation:
@@ -405,6 +405,189 @@ sheets:
         height: 3840
         width: 3072
       sourceSha256: 1efd91dedccae1a4fe32410f16daf286aaf538c2434f7c1dd9f6b1b49861dd4c
+  - - player/default/sprite-sheets/default-light-armor-walk-front-right-6frames-v1.png
+    - anchor_status: 임시 공통 앵커 (512, 970) · 편집기에서 발 접지 검수 필요
+      animation:
+        action: walk
+        direction: front-right
+        fps: 6
+        frame_order:
+          - 1
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+        loop: true
+        page: 1
+        page_count: 1
+      coordinates: default-light-armor-walk-front-right-6frames-v1.coordinates.json
+      description: 라이트아머 걷기 v1 · 오른쪽 앞 제자리 걷기 · 6fps 파생 시트
+      generation_source:
+        frame_stride: 4
+        frames:
+          - job: 2026-12-17_20-05-18-0d70ba67
+            savedOrder: false
+            seed: 42
+            sha256: 3445e1c6a006bf8301a9df05b552a3b2ca6d9e2e86ef8158d6e93adc52aa0d62
+            steps: 60
+          - job: 2026-12-17_21-03-27-3059bb0c
+            savedOrder: true
+            seed: 1945581820
+            sha256: f1b626e1385cad9ac38e5744c1ac7d0685b276da277e773b8920111013c30b84
+            steps: 60
+          - job: 2026-12-17_20-05-19-48bcc11a
+            savedOrder: false
+            seed: 42
+            sha256: 60567af52fba70e048b43742a24942eb53cbc68c6a0dab659df13e5be8f8063a
+            steps: 60
+          - job: 2026-12-17_20-05-19-7b197af7
+            savedOrder: true
+            seed: 42
+            sha256: d34e49ea803de483243eabab2328064db7f84caba91049f6df8032ba85e74fad
+            steps: 60
+          - job: 2026-12-17_20-05-20-a2fdaad8
+            savedOrder: true
+            seed: 42
+            sha256: 67bf155919768009dc6c7d409c12dfdd9766cb848fb031de7f711717ff904360
+            steps: 60
+          - job: 2026-12-17_21-46-21-027b1481
+            savedOrder: false
+            seed: 271278505
+            sha256: af1bff5e59513dab62915465783b4b84712a1c04576ae3f02ac985adcb1cea04
+            steps: 120
+        id: 2026-12-16_23-21-53-f816db5e
+        render: See-through · 전체 레이어 미리보기 · 저장된 순서 및 브러시 반영
+        source_files:
+          - output-090.png
+          - output-094.png
+          - output-098.png
+          - output-102.png
+          - output-106.png
+          - output-110.png
+        source_fps: 24
+      height: 2048
+      image: default-light-armor-walk-front-right-6frames-v1.png
+      image_sha256: cfcc6b6d36d20ce123545b9d07929c668ce2de7acd499e1efb6e20b281b5f2f8
+      image_size:
+        - 3072
+        - 2048
+      layout:
+        columns: 3
+        frame_count: 6
+        frame_width: 1024
+        row_heights:
+          - 1024
+          - 1024
+        rows: 2
+      schema_version: 1
+      sha256: cfcc6b6d36d20ce123545b9d07929c668ce2de7acd499e1efb6e20b281b5f2f8
+      width: 3072
+    - fps: 6
+      frames:
+        - anchor:
+            x: 512
+            y: 970
+          frameId: frame.0
+          rect:
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+          source:
+            anchorX: 512
+            anchorY: 970
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 512
+            y: 970
+          frameId: frame.1
+          rect:
+            height: 1024
+            width: 1024
+            x: 1024
+            y: 0
+          source:
+            anchorX: 512
+            anchorY: 970
+            height: 1024
+            width: 1024
+            x: 1024
+            y: 0
+        - anchor:
+            x: 512
+            y: 970
+          frameId: frame.2
+          rect:
+            height: 1024
+            width: 1024
+            x: 2048
+            y: 0
+          source:
+            anchorX: 512
+            anchorY: 970
+            height: 1024
+            width: 1024
+            x: 2048
+            y: 0
+        - anchor:
+            x: 512
+            y: 970
+          frameId: frame.3
+          rect:
+            height: 1024
+            width: 1024
+            x: 0
+            y: 1024
+          source:
+            anchorX: 512
+            anchorY: 970
+            height: 1024
+            width: 1024
+            x: 0
+            y: 1024
+        - anchor:
+            x: 512
+            y: 970
+          frameId: frame.4
+          rect:
+            height: 1024
+            width: 1024
+            x: 1024
+            y: 1024
+          source:
+            anchorX: 512
+            anchorY: 970
+            height: 1024
+            width: 1024
+            x: 1024
+            y: 1024
+        - anchor:
+            x: 512
+            y: 970
+          frameId: frame.5
+          rect:
+            height: 1024
+            width: 1024
+            x: 2048
+            y: 1024
+          source:
+            anchorX: 512
+            anchorY: 970
+            height: 1024
+            width: 1024
+            x: 2048
+            y: 1024
+      image: default-light-armor-walk-front-right-6frames-v1.png
+      schemaVersion: 1
+      sha256: cfcc6b6d36d20ce123545b9d07929c668ce2de7acd499e1efb6e20b281b5f2f8
+      sheet:
+        height: 2048
+        width: 3072
+      sourceSha256: cfcc6b6d36d20ce123545b9d07929c668ce2de7acd499e1efb6e20b281b5f2f8
   - - player/default/sprite-sheets/default-longsword-ready-right-28frames-v1.png
     - anchor:
         status: 첫 프레임 발 영역 기준 추정, 편집기 정렬 검수 필요

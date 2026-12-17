@@ -378,7 +378,18 @@ def execute_baseline_sheet_command(current_command_name,current_payload_record):
     current_sheet_records = registered_baseline_sheets()
     if current_command_name=='sheet-search':
         current_search_tokens=current_payload_record['query'].casefold().split()
-        return {'items':[{'path':current_relative_path,'label':str(current_sidecar_record.get('description',current_image_path.stem)),'sha256':sha256(current_image_path.read_bytes()).hexdigest()} for current_relative_path,(current_image_path,current_sidecar_record,_) in current_sheet_records.items() if all(current_search_token in (current_relative_path+' '+str(current_sidecar_record.get('description',''))).casefold() for current_search_token in current_search_tokens)]}
+        from .sheet_labels import labels_for
+        aliases = labels_for('baseline')
+        items = []
+        for path, (image, sidecar, _) in current_sheet_records.items():
+            label = str(sidecar.get('description', image.stem))
+            terms = ' '.join([path, label, aliases.get(path, '')]).casefold()
+            if all(token in terms for token in current_search_tokens):
+                item = {'path':path, 'label':label, 'sha256':sha256(image.read_bytes()).hexdigest()}
+                if path in aliases:
+                    item['displayLabel'] = aliases[path]
+                items.append(item)
+        return {'items':items}
     if current_payload_record['path'] not in current_sheet_records:
         raise ValueError('목록에 있는 베이스라인 시트를 선택하세요.')
     current_image_path,current_sidecar_record,current_coordinate_record=current_sheet_records[current_payload_record['path']]
@@ -491,6 +502,8 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
     directories = sprite_metadata_by_directory(current_registry_records)
     if current_command_name=='sheet-search':
         current_search_tokens=current_payload_record['query'].casefold().split()
+        from .sheet_labels import labels_for
+        aliases = labels_for('assets')
         current_animation_lookup={}
         metadata_by_image = {path: registered_sprite_metadata_paths(path, directories) for path in current_sprite_records}
         for current_metadata_path in {path for matches in metadata_by_image.values() for path in matches}:
@@ -517,11 +530,13 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
             ids = image_ids[path]
             names = [name for key in ids if (name := find_animation_label(key, labels))]
             label = record.get('name') or ' · '.join([*Path(path).parts[2:-1], Path(path).stem])
-            terms = ' '.join([path, label, record['managementId'], *ids, *names]).casefold()
+            terms = ' '.join([path, label, record['managementId'], *ids, *names, aliases.get(path, '')]).casefold()
             if all(token in terms for token in current_search_tokens):
                 if names and path.startswith('assets/characters/'):
                     label = ' / '.join(names) + ' · ' + Path(path).stem
                 items.append({'path': path, 'label': label, 'sha256': record['sha256'], 'animationIds': ids})
+                if path in aliases:
+                    items[-1]['displayLabel'] = aliases[path]
         return {'items': items}
     current_asset_path=current_payload_record['path']
     if current_asset_path not in current_sprite_records:raise ValueError('등록된 스프라이트 PNG를 선택하세요.')

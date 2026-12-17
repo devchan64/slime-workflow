@@ -1,3 +1,8 @@
+// 병합을 시작한 뒤 선택, 순서 또는 보기가 바뀌면 최신 편집을 우선한다.
+export function currentMerge(result,visible,stack,depthView) {
+  return result && result.visible===visible && result.stack===stack && result.depthView===depthView ? result : null;
+}
+
 export function mergeIndices(visible,scope) {
   return visible.flatMap((shown,i)=>scope==="all" || shown ? [i] : []);
 }

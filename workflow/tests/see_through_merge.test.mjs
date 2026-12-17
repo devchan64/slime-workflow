@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mergeIndices,composePixels,pairLayers,moveLayer,originalStack} from "../../gui/seeThroughMerge.mjs";
+import {currentMerge,mergeIndices,composePixels,pairLayers,moveLayer,originalStack} from "../../gui/seeThroughMerge.mjs";
 
 test("full merge includes hidden layers across pages and preserves selection",()=>{
   const visible=Array.from({length:14},(_,i)=>i===2 || i===13);
@@ -87,4 +87,20 @@ test("brush fills fast drags continuously and clips at the image boundary",()=>{
   const layers=[layer([255,0,0],Array(8).fill(200)),layer([0,0,255],Array(8).fill(0))];
   const stack={...originalStack(layers),strokes:[{points:[[-10,.5],[5,.5]],radius:1,value:1}]};
   assert.deepEqual([...composePixels(8,1,layers,[0,1],false,stack)].filter((_,i)=>i%4===0),[255,255,255,255,255,255,0,0]);
+});
+
+test("preview follows the latest merge until selection, brush, order or view changes",()=>{
+  const visible=[true,false,true],stack={order:[2,1,0],strokes:[]};
+  for(const scope of ["selected","all"]){
+    const result={visible,stack,depthView:false,indices:mergeIndices(visible,scope)};
+    assert.equal(currentMerge(result,visible,stack,false),result);
+    assert.equal(currentMerge(result,[...visible],stack,false),null);
+    assert.equal(currentMerge(result,visible,{...stack,strokes:[{}]},false),null);
+    assert.equal(currentMerge(result,visible,{...stack,order:[0,1,2]},false),null);
+    assert.equal(currentMerge(result,visible,stack,true),null);
+  }
+  const hidden=visible.map(()=>false);
+  const full={visible:hidden,stack,depthView:false,indices:mergeIndices(hidden,"all")};
+  assert.deepEqual(currentMerge(full,hidden,stack,false).indices,[0,1,2]);
+  assert.equal(currentMerge(null,hidden,stack,false),null);
 });

@@ -31,11 +31,22 @@ function layeredQualityLabel(service,state,quality){
   return <span>{quality.index===null ? `${quality.state} · 입력 이미지` : quality.manual ? "수동 지정" : quality.state}</span>;
 }
 
+function SeeThroughThumbnail({id,revision}){
+  const [version,setVersion]=useState(0);
+  const path=`/management/assistant/see-through/${encodeURIComponent(id)}/`;
+  useEffect(()=>{
+    const refresh=event=>{if(event.detail===path)setVersion(v=>v+1);};
+    window.addEventListener("see-through-merge",refresh);
+    return ()=>window.removeEventListener("see-through-merge",refresh);
+  },[path]);
+  const src=imageRetryUrl(path+"preview.png",revision+"-"+version);
+  return <HistoryThumbnail key={src} src={src} alt="캐릭터 레이어 병합 미리보기"/>;
+}
+
 export function HistoryImage({service,record,summary,unavailable,revision=0}) {
 
   if(service==="see-through" && record.recorded_status==="completed"){
-    const src=imageRetryUrl(`/management/assistant/see-through/${encodeURIComponent(record.id)}/preview.png`,revision);
-    return <HistoryThumbnail key={src} src={src} alt="캐릭터 레이어 재합성"/>;
+    return <SeeThroughThumbnail id={record.id} revision={revision}/>;
   }
   const isImage=imageServices.has(service), layered=service==="qwen-image-layered";
   const hasAttempt=videoServices.has(service) || layered;

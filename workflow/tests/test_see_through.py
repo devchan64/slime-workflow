@@ -124,6 +124,30 @@ class SeeThroughTests(unittest.TestCase):
                     reset = dict(order=[1,0], manual=[])
                     self.assertEqual(client.post(endpoint,json=reset,headers=headers).status_code,200)
                     self.assertEqual(client.get(url+'layers.json').json()['stack'],reset)
+                (out/'layer-order.json').unlink()
+                (out/'output-000.png').write_bytes(b'original')
+                endpoint = url+'merge/'+attempt
+                image = io.BytesIO()
+                Image.new('RGBA',(1024,1024),(12,34,56,255)).save(image,'PNG')
+                data = dict(scope='selected', visible=[False,True,True],
+                            stack=dict(order=[2,1,0],manual=[]))
+                payload = dict(data,png=base64.b64encode(image.getvalue()).decode())
+                with patch('workflow.generators.see_through.psd_preview.read_preview',
+                           side_effect=lambda path: {'layers':[{}, {}, {}]}):
+                    self.assertEqual(client.post(endpoint,json=payload).status_code,403)
+                    self.assertEqual(client.post(endpoint,json=payload,headers=headers).status_code,200)
+                    self.assertEqual(client.get(url+'layers.json').json()['merge'],data)
+                    self.assertEqual(Image.open(io.BytesIO(client.get(url+'preview.png').content)).getpixel((0,0)),(12,34,56,255))
+                    for invalid in (dict(payload,visible=[False,False,False]),dict(payload,png='bad')):
+                        self.assertEqual(client.post(endpoint,json=invalid,headers=headers).status_code,422)
+                    self.assertEqual(client.get(url+'layers.json').json()['merge'],data)
+                    single = dict(payload,visible=[True,False,False])
+                    self.assertEqual(client.post(endpoint,json=single,headers=headers).status_code,200)
+                    self.assertEqual(client.get(url+'layers.json').json()['merge']['visible'],single['visible'])
+                    self.assertEqual(client.post(endpoint,json=dict(payload,scope='all'),headers=headers).status_code,200)
+                    self.assertEqual(client.get(url+'layers.json').json()['merge']['scope'],'all')
+                    self.assertEqual(client.post(endpoint,json={'remove':True},headers=headers).status_code,200)
+                    self.assertEqual(client.get(url+'preview.png').content,b'original')
                 self.assertEqual(client.get(url+'status.json').status_code, 404)
                 (out/'reference-1_depth.psd').symlink_to(folder/'status.json')
                 self.assertEqual(client.get(url+'depth.psd').status_code, 404)

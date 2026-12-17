@@ -46,3 +46,39 @@ def order_record(folder, count, stack=None):
     elif path.exists():
         stack = validate_order(json.loads(path.read_bytes()), count)
     return stack
+
+
+def read_merge(folder):
+    path = folder / 'layer-merge.json'
+    if path.is_symlink():
+        raise ValueError('병합 경로 오류')
+    return json.loads(path.read_bytes()) if path.exists() else None
+
+
+def save_merge(folder, count, payload):
+    import base64
+    from io import BytesIO
+    from PIL import Image
+    path = folder / 'layer-merge.json'
+    if path.is_symlink():
+        raise ValueError('병합 경로 오류')
+    if payload == {'remove': True}:
+        path.unlink(missing_ok=True)
+        return
+    if set(payload) != {'scope', 'visible', 'stack', 'png'} or payload['scope'] not in ('selected', 'all'):
+        raise ValueError('병합 형식 오류')
+    visible = payload['visible']
+    if (not isinstance(visible, list) or len(visible) != count or any(type(v) is not bool for v in visible)
+            or (payload['scope'] == 'selected' and not any(visible))):
+        raise ValueError('병합 선택 오류')
+    validate_order(payload['stack'], count)
+    png = payload['png']
+    if not isinstance(png, str) or len(png) > 6000000:
+        raise ValueError('병합 이미지 크기 오류')
+    with Image.open(BytesIO(base64.b64decode(png, validate=True)), formats=['PNG']) as image:
+        if image.size != (1024, 1024) or image.mode != 'RGBA' or image.is_animated:
+            raise ValueError('병합 이미지 형식 오류')
+        clean = BytesIO()
+        image.info.clear()
+        image.save(clean, format='PNG')
+    write_record_atomically(path, {**payload, 'png': base64.b64encode(clean.getvalue()).decode('ascii')})

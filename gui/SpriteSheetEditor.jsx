@@ -15,6 +15,7 @@ import {managementCommand,untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
 import {registrationIssues,isRegistrationCurrent} from "./spriteRegistration.mjs";
 import JobIdentifier from "./JobIdentifier.jsx";
+import EditableLabel from "./EditableLabel.jsx";
 import CardGallery from "./CardGallery.jsx";
 import GalleryPagination from "./GalleryPagination.jsx";
 import GalleryToolbar from "./GalleryToolbar.jsx";
@@ -1104,7 +1105,15 @@ export default function SpriteSheetEditor(){
     {items?.length > 0 && <GeneratorSectionCard title="검색 결과" open={resultsOpen} onOpenChange={setResultsOpen}
       summary={!resultsOpen && `${items.length}개 시트${items.some(item=>item.path===selected) ? " · 원본 선택됨" : ""}`}>
       <CardGallery key={JSON.stringify([category,request?.query,pageSize])} label="스프라이트 시트" showDetail pageSize={pageSize} showSearch={false} searchFocusRef={searchRef}
-        items={items.map(item=>({id:item.path,label:sheetTitle(item.path,item.label)}))} selected={selected}
+        items={items.map(item=>({...item,id:item.path,label:item.displayLabel || sheetTitle(item.path,item.label)}))}
+        renderLabel={(item,blocked)=><EditableLabel value={item.label} custom={!!item.displayLabel} disabled={blocked}
+          onSave={async label=>{
+            const result=await managementCommand("character-animation","sheet-label",{
+              source,path:item.path,sha256:item.sha256,previous:item.displayLabel || "",label
+            });
+            if(typeof result?.displayLabel!=="string")throw new Error("라벨 변경 결과를 확인할 수 없습니다.");
+            setItems(rows=>rows?.map(row=>row.path===item.path ? {...row,displayLabel:result.displayLabel} : row) ?? null);
+          }}/> } selected={selected}
         imageUrl={item=>"/management/map-assets/sprite-thumbnails/"+source+"/"+item.id.split("/").map(encodeURIComponent).join("/")}
         disabled={!!pendingChange || searchBusy} disabledReason={pendingChange ? "원본 변경을 확인하세요." : "검색 결과를 불러오는 중입니다."}
         onSelect={path=>requestChange({kind:"select",path})}/>
