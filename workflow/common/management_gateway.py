@@ -130,6 +130,8 @@ HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-minimax-submit', 'hermes-minimax-report
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-minimax-form-prepare', 'hermes-minimax-form-create', 'hermes-minimax-form-list', 'hermes-minimax-form-read', 'hermes-minimax-form-save', 'hermes-minimax-form-update', 'hermes-minimax-form-submit')
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-tool-result', 'hermes-project-chat')
 MANAGEMENT_SERVICE_COMMANDS['hermes-agent'] = HERMES_PAYLOAD_COMMAND_NAMES
+# 로컬 파일을 읽고 유료 요청을 보내므로 HTTP 라우트에 노출하지 않는다.
+MANAGEMENT_SERVICE_COMMANDS['openai-image'] = ('generate', 'status')
 MANAGEMENT_COMMAND_ROUTES.update({current_command_name: ('POST', '/' + current_command_name) for current_command_name in HERMES_PAYLOAD_COMMAND_NAMES})
 MANAGEMENT_SERVICE_ROUTES['prompt-translation'] = '/prompt-translation'
 MANAGEMENT_SERVICE_COMMANDS['prompt-translation'] = (*TRANSLATION_PAYLOAD_COMMAND_NAMES, 'model-status', 'prepare', 'history', 'status', 'logs', 'cancel', 'resume', 'history-delete', 'history-reset')
@@ -282,6 +284,8 @@ def reject_retired_hermes_target(command, payload):
 
 
 def resolve_management_command(service_command_name, operation_command_name, command_payload_value):
+    if service_command_name == 'openai-image':
+        raise ValueError('OpenAI 이미지는 호스트 CLI 전용이며 HTTP에서 실행할 수 없습니다.')
     current_policy_rejection=inspect_management_policy_rejection(service_command_name,operation_command_name)
     if current_policy_rejection:
         raise ValueError(current_policy_rejection)
@@ -449,6 +453,7 @@ MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-ref2va']='MiniMax H3 Ref2VA · 참�
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-image']='MiniMax H3 Image INT8 · 텍스트 이미지 생성 · 6스텝'
 MANAGEMENT_COMMAND_DESCRIPTIONS['agent-hub']='에이전트 협업 보드 및 CLI 대화 · --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['hermes-agent']='격리 Hermes 작업 접수·상태·이력·취소 --payload-file'
+MANAGEMENT_COMMAND_DESCRIPTIONS['openai-image']='OpenAI 이미지 1장: 호스트 전용, 기본 무전송 사전 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['writer-agent']='작가 문서 학습·제안·조회·해시 확인 적용 · --payload-file · 기존 문서/기록 경로 유지'
 MANAGEMENT_COMMAND_DESCRIPTIONS['prompt-translation']='한국어 프롬프트 번역 · 요청·상태·취소·이력 --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['map-assets']='맵 PNG 축소·투명 여백 크롭(asset-crop-preview / asset-crop)·빌보드 속성·야외·도시 맵 편집 · map-edit-load / map-edit-preview / map-edit-save / city-edit-load / city-edit-preview / city-edit-save / asset-list(category: vegetation·herbaceous·large-trees·rocks-minerals·props) / asset-preview / asset-save / asset-retire-preview / asset-retire / building-list / building-save / building-register / building-retire / database-seed / database-status / database-sync / database-restore(폐기) --payload-file'
@@ -721,10 +726,22 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
     if service_command_name not in MANAGEMENT_COMMAND_DESCRIPTIONS:
         raise ValueError('알 수 없는 관리 서비스입니다.')
     command_argument_parser=argparse.ArgumentParser(prog=f'python3 tools/manager.py command {service_command_name}',description=MANAGEMENT_COMMAND_DESCRIPTIONS[service_command_name])
-    command_argument_parser.add_argument('--server-url',default=os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL',DEFAULT_GATEWAY_ADDRESS),help='독립 HTTP 게이트웨이 주소 (기본: 127.0.0.1:8771)')
+    if service_command_name != 'openai-image':
+        command_argument_parser.add_argument('--server-url',default=os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL',DEFAULT_GATEWAY_ADDRESS),help='독립 HTTP 게이트웨이 주소 (기본: 127.0.0.1:8771)')
     command_subparser_group=command_argument_parser.add_subparsers(dest='command',required=True)
     for operation_command_name in MANAGEMENT_SERVICE_COMMANDS[service_command_name]:
         operation_argument_parser=command_subparser_group.add_parser(operation_command_name)
+        if service_command_name == 'openai-image':
+            from workflow.domains.hermes_agent.openai_image import SUPPORTED_IMAGE_QUALITIES, SUPPORTED_IMAGE_SIZES
+            operation_argument_parser.add_argument('job_id', help='고정 작업 ID: YYYY-MM-DD_HH-MM-SS-<소문자 16진수 8자리>')
+            if operation_command_name == 'generate':
+                operation_argument_parser.add_argument('--prompt-file', type=Path, required=True, help='최종 프롬프트 UTF-8 파일')
+                operation_argument_parser.add_argument('--reference', action='append', default=[], help='절대 PNG 경로. 입력 순서대로 최대 4회 반복')
+                operation_argument_parser.add_argument('--size', choices=SUPPORTED_IMAGE_SIZES, default='1024x1024')
+                operation_argument_parser.add_argument('--quality', choices=SUPPORTED_IMAGE_QUALITIES, default='low')
+                operation_argument_parser.add_argument('--submit', action='store_true', help='승인한 유료 생성 1회. 생략하면 키를 읽지 않고 사전 검증만 수행')
+                operation_argument_parser.add_argument('--expect-plan-sha256', help='사전 검증 JSON의 plan_sha256. 제출 시 필수')
+            continue
         if service_command_name == 'sfx-dasheng-audiogen' and operation_command_name == 'prepare':
             operation_argument_parser.add_argument('--offline-backup', action='store_true', help='Samba 스냅샷과 로컬 파일을 SHA-256 검증한 뒤 로컬 파일만 사용')
         if service_command_name == 'model-downloads' and operation_command_name in ('backup-compare', 'backup-metadata', 'backup-sync', 'backup-resume', 'backup-verify', 'backup-verify-status'):
@@ -799,6 +816,18 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
                 operation_argument_parser.add_argument('--reference', type=Path, action='append', default=[],
                                                        help='불투명 RGB/RGBA PNG, 장당 3MB 이하, 최대 2장')
     command_argument_values=command_argument_parser.parse_args(command_argument_list)
+    if service_command_name == 'openai-image':
+        from workflow.domains.hermes_agent.openai_image_host import execute_host_image_generation, read_host_image_status
+        if command_argument_values.command == 'status':
+            image_result_record = read_host_image_status(command_argument_values.job_id)
+        else:
+            image_result_record = execute_host_image_generation(
+                command_argument_values.job_id, command_argument_values.prompt_file,
+                command_argument_values.reference, command_argument_values.size, command_argument_values.quality,
+                command_argument_values.submit, command_argument_values.expect_plan_sha256,
+            )
+        print(json.dumps(image_result_record, ensure_ascii=False, indent=2))
+        return int(command_argument_values.command == 'generate' and image_result_record['status'] not in ('preflight', 'completed'))
     server_base_address=command_argument_values.server_url
     if server_base_address is not None:
         server_base_address=server_base_address.rstrip('/')

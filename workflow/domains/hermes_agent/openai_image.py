@@ -16,6 +16,9 @@ IMAGE_MODEL = 'gpt-image-2.5-sunburst'
 IMAGE_ENDPOINT = 'https://api.openai.com/v1/images/generations'
 IMAGE_EDIT_ENDPOINT = 'https://api.openai.com/v1/images/edits'
 MAX_RESPONSE = 32 * 1024 * 1024
+MAX_IMAGE_PROMPT_BYTES = 12000
+SUPPORTED_IMAGE_SIZES = ('1024x1024', '1024x1536', '1536x1024')
+SUPPORTED_IMAGE_QUALITIES = ('low', 'medium', 'high')
 JOB_PATTERN = re.compile(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}')
 
 
@@ -30,13 +33,8 @@ def authorizes_image_request(prompt, model_profile=None):
         and not re.search(r'(?:생성|제작|편집|수정)(?:을|를)?\s*(?:하지\s*(?:마|말)|금지|검토|확인해\s*봐)|(?:생성|제작|편집|수정)\s*하지\s*(?:마|말)|(?:만들|그리|그려|생성하|제작하|편집하|수정하)지\s*(?:마|말)|(?:생성|제작|편집|수정)\s*금지|(?:don.t|do not)\s+(?:generate|create|draw|edit)|가능한지|가능할까|가능한가|방법|\?', prompt, re.I))
 
 
-def stage_external_reference(job_directory, reference_path, user_prompt):
-    """현재 요청에 명시된 외부 PNG 한 장을 작업 디렉터리에 보관한다."""
-    directory = Path(job_directory)
-    if not JOB_PATTERN.fullmatch(directory.name) or directory.is_symlink() or not directory.is_dir():
-        raise ValueError('작업 경로 오류')
-    if not isinstance(reference_path, str) or not isinstance(user_prompt, str) or reference_path not in user_prompt:
-        raise ValueError('사용자가 지정한 참조 경로가 필요합니다.')
+def read_explicit_png_reference(reference_path):
+    """호출자가 명시한 일반 PNG의 바이트를 읽는다. 인증·네트워크·저장 없음."""
     source = Path(reference_path)
     if not source.is_absolute() or source.suffix.lower() != '.png' or '..' in source.parts or source.resolve(strict=True) != source:
         raise ValueError('참조는 심볼릭 링크가 없는 절대 PNG 경로여야 합니다.')
@@ -50,6 +48,17 @@ def stage_external_reference(job_directory, reference_path, user_prompt):
     from PIL import Image
     with Image.open(io.BytesIO(data), formats=['PNG']) as image:
         image.verify()
+    return data
+
+
+def stage_external_reference(job_directory, reference_path, user_prompt):
+    """현재 요청에 명시된 외부 PNG 한 장을 작업 디렉터리에 보관한다."""
+    directory = Path(job_directory)
+    if not JOB_PATTERN.fullmatch(directory.name) or directory.is_symlink() or not directory.is_dir():
+        raise ValueError('작업 경로 오류')
+    if not isinstance(reference_path, str) or not isinstance(user_prompt, str) or reference_path not in user_prompt:
+        raise ValueError('사용자가 지정한 참조 경로가 필요합니다.')
+    data = read_explicit_png_reference(reference_path)
     digest = hashlib.sha256(data).hexdigest()
     staged = directory / ('openai-reference-' + digest + '.png')
     try:
@@ -65,7 +74,8 @@ def stage_external_reference(job_directory, reference_path, user_prompt):
     return {'reference_path': reference_path, 'sha256': digest, 'size_bytes': len(data), 'staged_name': staged.name}
 
 
-def generate_image(job_directory, key_path, payload, *, opener=None, workspace=None, user_prompt=None, image_model_name=IMAGE_MODEL):
+def generate_image(job_directory, key_path, payload, *, opener=None, workspace=None, user_prompt=None,
+                   image_model_name=IMAGE_MODEL, expected_reference_sha256s=None):
     """한 작업에서 한 번만 발송한다. 응답 불명확 상태도 재발송하지 않는다."""
     directory = Path(job_directory)
     if not JOB_PATTERN.fullmatch(directory.name) or directory.is_symlink() or not directory.is_dir():
@@ -77,9 +87,9 @@ def generate_image(job_directory, key_path, payload, *, opener=None, workspace=N
     prompt = payload.get('prompt')
     size = payload.get('size', '1024x1024')
     quality = payload.get('quality', 'low')
-    if not isinstance(prompt, str) or not prompt.strip() or len(prompt.encode('utf-8')) > 12000:
+    if not isinstance(prompt, str) or not prompt.strip() or len(prompt.encode('utf-8')) > MAX_IMAGE_PROMPT_BYTES:
         raise ValueError('이미지 프롬프트 오류')
-    if size not in ('1024x1024', '1024x1536', '1536x1024') or quality not in ('low', 'medium', 'high'):
+    if size not in SUPPORTED_IMAGE_SIZES or quality not in SUPPORTED_IMAGE_QUALITIES:
         raise ValueError('이미지 크기 또는 품질 오류')
     reference_path = payload.get('reference_path')
     ordered_reference_paths = payload.get('reference_paths')
@@ -143,6 +153,8 @@ def generate_image(job_directory, key_path, payload, *, opener=None, workspace=N
             decoded.verify()
         reference_image_bytes.append(reference)
     ordered_reference_digests = [hashlib.sha256(data).hexdigest() for data in reference_image_bytes]
+    if expected_reference_sha256s is not None and ordered_reference_digests != list(expected_reference_sha256s):
+        raise ValueError('실제 전송 참조의 SHA-256이 검토한 입력과 다릅니다.')
     key = read_api_key(key_path)
     receipt = directory / 'openai-image-request.json'
     request_record = {'status': 'submitted', 'prompt': prompt, 'model': image_model_name, 'size': size, 'quality': quality,
