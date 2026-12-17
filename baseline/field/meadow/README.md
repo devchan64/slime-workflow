@@ -2,10 +2,29 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [meadow-cart-tracks-v1.webp](meadow-cart-tracks-v1.webp) | 오프닝 장면 | `image.backend.story.ms-s01-ep00-art-004` | v1 | `6e2685a44e29ae84d558ecbef0ca184464a43313e0ecd1f378a82051bd92185f` |
+| [meadow-cart-tracks-v1.webp](meadow-cart-tracks-v1.webp) | 오프닝 장면 | `image.backend.story.ms-s01-ep00-art-004` | v1 | `badab123f6a70794b9cc3e59f8a5b161aef6eddc45c453d819581e1eac3a9d84` |
 | [meadow-dewdrop-v1.webp](meadow-dewdrop-v1.webp) | 오프닝 장면 | `image.backend.story.ms-s01-ep00-art-002` | v1 | `8d59a389d2e816c112744598f1bf5ddf0c938f6af4ab082d60d34f6d979a8850` |
 | [meadow-first-light-v1.webp](meadow-first-light-v1.webp) | 오프닝 장면 | `image.backend.story.ms-s01-ep00-art-001` | v1 | `3b467fe195e78061169d0ad446ba4ad4f1e1b7a8d0607d4688cd066652df73fc` |
 | [meadow-eagle-view-v1.png](meadow-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.meadow.eagle-view` | v1 | `dcb3cb116f55bd631d2f1736ba864b38bce770b5197eea9d8d7dac0e21cb3582` |
+| [meadow-ward-tower-v1.png](meadow-ward-tower-v1.png) | 이슬온 양식의 첫빛탑과 귀환로 | `baseline.field.meadow.ward-tower` | v1 | `5412de03330b38ace58622e7a958978ba7e1bded57d6a3f14b73ace65677179c` |
+
+## 첫빛탑 주변 환경 v1
+
+결계탑은 인근 도시가 관리하며 실제 높이는 3층 건물 규모다. 맵의 축소 비율을 삽화에 옮기지 않는다. 관리 도시의 건축 양식과 해당 탑의 원화를 확인해 실루엣·지붕·석재·창과 장식을 정한다. 이슬 초원 첫빛탑을 다른 도시의 표준형으로 복제하지 않는다.
+
+이슬온의 밝은 석재와 아치형 문을 적용한 원형 석탑이다. 문이 있는 층 위로 창 두 줄이 보인다. 전신 원경에는 상단 수정을 포함하고, 좌측 돌자리와 우측 나무 뒤 굽이는 탑 없이도 장면을 연결하는 단서로 쓴다. 프롤로그 041과 067은 탑을 그리지 않는다.
+
+2026-12-17 사용자 채택 · 3층 높이 교정본 · OpenAI Images API `gpt-image-2.6-sunburst` · 공통 화풍 v1.5.0 · 1536×1024 PNG. 작업 `ward-height-20261217-181229`. 앞선 환경 원화와 지도용 `ward-tower-v1.png`를 형태와 색상 참조로 사용했다. 지도용 그림과 실제 통행 판정은 그대로 둔다.
+
+### 교체 전 원화 · 제작 이력
+
+교체 전 원화 · SHA-256 `3b8ab868a2f52e5e79fad79c65f34d82788f556b7bd5bd9426fe2cd5b4c19e5f`. 낮은 비례는 새 삽화에 사용하지 않는다.
+
+2026-12-17 사용자 채택 · 제작용 환경 기준. OpenAI Images API `gpt-image-2.6-sunburst`, 공통 화풍 v1.5.0, 1536×1024 PNG. 작업 `ward-meadow-20261217-180238`. 참조 순서는 게임의 `slime-assets/assets/buildings/ward-tower-v1.png`, 초원 조감도, 초원 수레길이다.
+
+- 세계관 근거는 `slime-server-private/docs/design/world/cities/WARD-TOWERS.md`다. 밝은 돌과 낮은 이끼, 청록 지붕과 수정 봉화를 유지한다. 불빛은 보호 범위의 표식이다.
+- 왼쪽 아래 완만하게 기운 돌자리는 식사, 탑 앞 흙마당은 인계, 오른쪽 나무 뒤 굽이는 귀환 장면에 쓴다. 배치는 삽화 연속성을 위한 해석이며 맵과 보호 판정을 바꾸지 않는다.
+- 16:9로 옮길 때는 탑 위 수정이 잘리지 않게 여백을 확보한다. 식사 근접 컷에는 돌 표면만 보여도 된다. 장면에 없는 성벽이나 시설은 추가하지 않는다.
 
 ## 필드맵 보강 계획
 
@@ -83,7 +102,7 @@
 
 - 상태: 2026-12-17 사용자 채택. 관리 ID `baseline.field.meadow.world-scene`, 버전 `v1`, 1536×1024 PNG.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-6d02f7d6`.
-- 직접 참조 순서: `meadow-cart-tracks-v1.webp` (`6e2685a44e29ae84d558ecbef0ca184464a43313e0ecd1f378a82051bd92185f`, 전송 PNG `3241bbdf8c626674c62209b934b1fe1dd23cb88a3148c728f8dce105ed061481`), `meadow-v1.png` (`a14f310ed3ca04c0cc7d2c65bb7a1e78d3a2c7b9b6214970b49cffb46ca9a431`), `meadow-eagle-view-v1.png` (`6731ae63b136443e17536adb72e59e64774202abcdafde48edaa48c8df0220e1`).
+- 직접 참조 순서: `meadow-cart-tracks-v1.webp` (`badab123f6a70794b9cc3e59f8a5b161aef6eddc45c453d819581e1eac3a9d84`, 전송 PNG `3241bbdf8c626674c62209b934b1fe1dd23cb88a3148c728f8dce105ed061481`), `meadow-v1.png` (`a14f310ed3ca04c0cc7d2c65bb7a1e78d3a2c7b9b6214970b49cffb46ca9a431`), `meadow-eagle-view-v1.png` (`6731ae63b136443e17536adb72e59e64774202abcdafde48edaa48c8df0220e1`).
 - 사용 범위: 이슬이 맺힌 풀과 바퀴 자국 옆으로 작은 슬라임이 지나간다. 도시 광경 대신 초원의 열린 길이 중심이다. 그림은 제작용 콘셉트이며 확정 게임 배치·판정이 아니다.
 
 ## 현행 파일과 제작 이력

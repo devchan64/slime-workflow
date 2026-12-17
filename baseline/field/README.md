@@ -10,6 +10,8 @@
 
 길의 원근, 물가 경계, 근경 생태, 작업 흔적처럼 비슷한 화면 구성을 비교하려면 [구도별 비교](../map-compositions.md)를 사용한다.
 
+- 결계탑은 인근 도시가 관리하며 실제 높이는 3층 건물 규모다. 맵의 축소 비율을 삽화에 옮기지 않는다. 관리 도시의 건축 양식과 해당 탑의 원화를 확인해 실루엣·지붕·석재·창과 장식을 정한다. 이슬 초원 첫빛탑을 다른 도시의 표준형으로 복제하지 않는다.
+
 | 필드 | 맵 ID | 대표 이미지 | 자료 수 |
 |---|---|---|---:|
 | [갈대 여울](reed-crossing/README.md) | `reed-crossing` | [조감 v1](reed-crossing/reed-crossing-eagle-eye-v1.png) · [세계관 삽화](reed-crossing/reed-crossing-world-scene-v1.png) | 3 |
@@ -30,7 +32,7 @@
 | [은빛 습지](silver-marsh/README.md) | `silver-marsh` | [조감 v1](silver-marsh/silver-marsh-eagle-eye-v1.png) · [세계관 삽화](silver-marsh/silver-marsh-world-scene-v1.png) | 2 |
 | [이끼 공터](moss-clearing/README.md) | `moss-clearing` | [조감 v1](moss-clearing/moss-clearing-eagle-eye-v1.png) · [세계관 삽화](moss-clearing/moss-clearing-world-scene-v1.png) | 2 |
 | [이삭바람길](windrow-road/README.md) | `windrow-road` | [조감 v1](windrow-road/windrow-road-eagle-eye-v1.png) · [세계관 삽화](windrow-road/windrow-road-world-scene-v1.png) | 2 |
-| [이슬 초원](meadow/README.md) | `meadow` | [조감 v1](meadow/meadow-eagle-view-v1.png) | 4 |
+| [이슬 초원](meadow/README.md) | `meadow` | [조감 v1](meadow/meadow-eagle-view-v1.png) · [결계탑](meadow/meadow-ward-tower-v1.png) | 5 |
 | [잿빛 숲가](ash-edge/README.md) | `ash-edge` | [조감 v2](ash-edge/ash-edge-eagle-view-v1.png) · [세계관 삽화](ash-edge/ash-edge-world-scene-v1.png) | 2 |
 | [조약돌 물가](pebble-shore/README.md) | `pebble-shore` | [조감 v1](pebble-shore/pebble-shore-eagle-eye-v1.png) · [세계관 삽화](pebble-shore/pebble-shore-world-scene-v1.png) | 2 |
 | [짠물둔덕](brine-bank/README.md) | `brine-bank` | [조감 v1](brine-bank/brine-bank-eagle-view-v1.png) · [세계관 삽화](brine-bank/brine-bank-world-scene-v1.png) | 2 |

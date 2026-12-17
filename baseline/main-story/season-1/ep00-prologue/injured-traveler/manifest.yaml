@@ -1,0 +1,30 @@
+schema_version: 1
+reference_id: ms-s01-ep00-injured-traveler
+version: v1
+status: user_approved
+subject: 프롤로그 5~7장면 부상자 · 저장고 포로와 별개 인물
+path: injured-traveler-four-directions-v1.png
+width: 1024
+height: 1024
+sha256: 62fdde95e89d07009fc4060f784c7b6244325d9979133ce2c91fe238e08d6a77
+views:
+- 정면
+- 우측 3/4
+- 우측 측면
+- 후면
+appearance: 흐트러진 갈색 머리와 짧은 수염, 갈색 조끼와 소매를 걷은 미색 셔츠, 복부의 작은 얼룩, 갈색 바지와 낮은 가죽 신발
+usage: 037·039와 같은 사람. 038·040에서 얼굴과 복색을 유지한다. 망토 없음.
+source:
+  generator: OpenAI Image API CLI
+  model: gpt-image-2.6-sunburst
+  artifact: prologue-injured/2026-12-17_21-07-10/candidate.png
+  references:
+  - path: ms-s01-ep00-art-037-v5.webp
+    sha256: 06b698e39e70164076682cc4faf564173125fc271360eebec8329ddebe88145b
+  - path: ms-s01-ep00-art-039-v1.webp
+    sha256: 8f4189ec30fa0205240586add1acdb09eebc8ce0f59dc10e631cc4a71f72f34b
+  art_style: slime_common_art_style 1.5.0
+  style_prompt:
+    path: ../../../../../prompts/common/art-style-v1.5.0.yaml
+    field: prompt
+    sha256: ca366d541fda72a98d6746a0cbf8d01c008398b15f8dcc0226a49cc3231000c7

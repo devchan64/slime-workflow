@@ -48,7 +48,7 @@
 | 지역 | 월드맵 전경 | 높은 사선 원경 | 눈높이·낮은 사선 장면 | 국소 원화·시설 |
 |---|---|---|---|---|
 | [푸른 숲](field/grove/README.md) | — | [v1](field/grove/grove-eagle-view-v1.png) | [운반길과 짐승의 영역](field/grove/grove-world-scene-v1.png) | — |
-| [이슬 초원](field/meadow/README.md) | — | [v1](field/meadow/meadow-eagle-view-v1.png) | — | [meadow-cart-tracks-v1.webp](field/meadow/meadow-cart-tracks-v1.webp) |
+| [이슬 초원](field/meadow/README.md) | — | [v1](field/meadow/meadow-eagle-view-v1.png) | [결계탑](field/meadow/meadow-ward-tower-v1.png) | [meadow-cart-tracks-v1.webp](field/meadow/meadow-cart-tracks-v1.webp) |
 | [마른 개울](field/dry-creek/README.md) | — | [v1](field/dry-creek/dry-creek-eagle-view-v1.png) | [물이 옮겨 간 자리](field/dry-creek/dry-creek-world-scene-v1.png) | — |
 | [뿌리 오솔길](field/root-trail/README.md) | — | [v1](field/root-trail/root-trail-eagle-view-v1.png) | [뿌리 아래 남은 옛 수레 홈](field/root-trail/root-trail-world-scene-v1.png) | — |
 | [바람 구릉](field/wind-hills/README.md) | — | [v1](field/wind-hills/wind-hills-eagle-view-v1.png) | [바람에 노출된 운반길](field/wind-hills/wind-hills-world-scene-v1.png) | — |
@@ -92,6 +92,6 @@
 
 - **잿빛 숲가:** [현행 조감](field/ash-edge/ash-edge-eagle-view-v1.png)의 파일명은 v1이지만 등록 v2의 해시와 일치한다. 이전 판본 정보는 [지역 README](field/ash-edge/README.md)에서 확인한다.
 - **강모 능선:** [현행 조감](field/boar-ridge/boar-ridge-eagle-view-v1.png)의 파일명은 v1이지만 등록 v2의 해시와 일치한다. 이전 판본 정보는 [지역 README](field/boar-ridge/README.md)에서 확인한다.
-- **이슬 초원:** 현행 폴더에 세계관 삽화가 없어 해당 칸은 비워 둔다. 남아 있는 원화와 제작 이력은 [지역 README](field/meadow/README.md)에서 확인한다.
+- **이슬 초원:** 결계탑 앞 돌자리, 인계 공터와 나무 뒤 굽이를 비교한다. 남아 있는 원화와 제작 이력은 [지역 README](field/meadow/README.md)에서 확인한다.
 
 모든 장면·시설·판본의 전체 목록과 출처는 각 지역 README에서 확인한다.
