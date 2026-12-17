@@ -150,6 +150,7 @@ function SpritePreview({saveButton,headCoordinateDraft,setHeadCoordinateDraft,on
   const singleClip=clips?.length===1 ? clips[0] : null;
   const [shadow,setShadow]=useState(true),[baseline,setBaseline]=useState(true),[onion,setOnion]=useState(false);
   const [tileGuide,setTileGuide]=useState(true);
+  const [previewBackground,setPreviewBackground]=useState("#888");
   const [renderer,setRenderer]=useState(null);
   useEffect(()=>{
     import(rendererModule).then(setRenderer).catch(()=>setRenderer(false));
@@ -177,7 +178,13 @@ function SpritePreview({saveButton,headCoordinateDraft,setHeadCoordinateDraft,on
   const invalidReferenceHeight=previewStatus.includes(referenceHeightError);
   const invalidGameHeight=previewStatus.includes(gameHeightError);
   return <>
-    <canvas ref={canvas} onPointerUp={()=>{if(!playing){syncCanvas();setHeadCoordinateDraft(null);setNotice(null);onReferenceEdit();}}} width="640" height="640" aria-label="크롭과 앵커 미리보기" style={{width:"100%",maxWidth:640,touchAction:"none"}}/>
+    <SegmentedControl label="투명 배경 검수" value={previewBackground} onChange={setPreviewBackground}
+      options={[["#888","회색"],["#fff","흰색"],["#000","검정"],["#00ff80","민트"]].map(([value,name])=>({
+        value,label:<span style={{display:"inline-flex",alignItems:"center",gap:6}}>
+          <span aria-hidden="true" style={{width:14,height:14,borderRadius:"50%",border:"1px solid currentColor",backgroundColor:value}}/>{name}
+        </span>
+      }))}/>
+    <canvas ref={canvas} onPointerUp={()=>{if(!playing){syncCanvas();setHeadCoordinateDraft(null);setNotice(null);onReferenceEdit();}}} width="640" height="640" aria-label="크롭과 앵커 미리보기" style={{backgroundColor:previewBackground,width:"100%",maxWidth:640,touchAction:"none"}}/>
     <div className="ui-action-row" role="group" aria-label="프레임 재생">
     <button type="button" disabled={hasDraft} onClick={togglePlayback}>{playing?"정지":"재생"}</button>
     <div className="ui-action-row sprite-frame-slider" role="group" aria-label="정지 프레임">

@@ -224,3 +224,14 @@ renderCurrentPreview('tile',currentFrameRows,1,false,true,'크롭',null,6,false,
 const [ax,ay]=currentAnchorCalls[0];
 currentAssertModule.deepStrictEqual(ellipses.map(e=>e.slice(0,2)),[[ax,ay],[ax,ay]]);
 currentAssertModule.deepStrictEqual(vertices[0],[ax-40,ay]);
+
+// 투명 영역은 매 프레임 비우고 검수 배경을 이미지에 굽지 않는다.
+const clears=[],fills=[];
+currentCanvasContext.clearRect=(...args)=>clears.push(args);
+currentCanvasContext.fillRect=(...args)=>fills.push(args);
+renderCurrentPreview('image',currentFrameRows,1,true,false,'크롭',null);
+currentAnimationCallback(performance.now()+180);
+currentAssertModule.ok(clears.length>=3);
+currentAssertModule.ok(clears.every(args=>args.join(',')==='0,0,640,640'));
+currentAssertModule.ok(!fills.some(args=>args.join(',')==='0,0,640,640'));
+console.log('검수 배경 분리 및 재생 중 투명 영역 초기화 검증');
