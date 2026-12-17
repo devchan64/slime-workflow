@@ -995,7 +995,7 @@ def preview_companion_sprite_binding(request):
     if not isinstance(request, dict) or set(request) != {'companionPreview', 'action'}:
         raise ValueError('동료 바인딩 조회 입력 오류')
     actor, action = request['companionPreview'], request['action']
-    if not isinstance(actor, str) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', actor) or action not in ('idle', 'walk'):
+    if not isinstance(actor, str) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', actor) or action not in ('idle', 'walk', 'attack'):
         raise ValueError('동료 ID 또는 동작 오류')
     with hold_sprite_asset_update_lock() as asset_root:
         manifest_path = asset_root/'ledger/manifest.yaml'
@@ -1005,23 +1005,28 @@ def preview_companion_sprite_binding(request):
         if path.is_symlink() or not path.is_file() or manifest.get('actors', {}).get(name) != sha256(path.read_bytes()).hexdigest():
             raise ValueError('동료 원장의 프로필을 확인할 수 없습니다.')
         doc = yaml.load(path.read_bytes(), Loader=UniqueConfigLoader)
-        matches = [row for row in doc['sprite_action_bindings']['rows'] if row[:3] == [actor, 'story', action]]
-        if len(matches) != 1: raise ValueError('동료 동작 바인딩이 없습니다.')
-        return {'binding': matches[0]}
+        profiles = [row for row in doc['sprite_profiles']['rows'] if row[0] == actor and row[1] == 'companion']
+        if len(profiles) != 1: raise ValueError('동료 프로필이 없습니다.')
+        context = 'battle' if action == 'attack' else 'story'
+        matches = [row for row in doc['sprite_action_bindings']['rows'] if row[:3] == [actor, context, action]]
+        if len(matches) > 1 or (not matches and action != 'attack'): raise ValueError('동료 동작 바인딩을 확인할 수 없습니다.')
+        return {'binding': matches[0] if matches else None}
 
 
 def register_new_companion_sprite(request):
-    """기존 동료 프로필의 대기·걷기 시트를 신규 불변 버전으로 등록한다."""
+    """기존 동료 프로필의 대기·걷기·공격 시트를 신규 불변 버전으로 등록한다."""
     import re
     import yaml
     from workflow.common.map_tile_assets import UniqueAssetYamlLoader, load_registered_tiles
-    required = {'companion', 'action', 'version', 'source', 'rightsConfirmed', 'payload', 'referenceBodyHeight', 'expectedBinding'}
+    required = {'companion', 'action', 'version', 'source', 'rightsConfirmed', 'payload', 'referenceBodyHeight', 'expectedBinding', 'alignmentReviewed'}
     if not isinstance(request, dict) or set(request) != required:
         raise ValueError('동료 신규 시트 등록 입력 오류')
+    if request['alignmentReviewed'] is not True:
+        raise ValueError('프레임 앵커와 신체 기준 높이 검수가 필요합니다.')
     actor, action, version, source = (request[key] for key in ('companion', 'action', 'version', 'source'))
     if not isinstance(actor, str) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', actor):
         raise ValueError('동료 ID 오류')
-    if action not in ('idle', 'walk') or not isinstance(version, str) or not re.fullmatch(r'v[1-9][0-9]*', version):
+    if action not in ('idle', 'walk', 'attack') or not isinstance(version, str) or not re.fullmatch(r'v[1-9][0-9]*', version):
         raise ValueError('동료 동작 또는 버전 오류')
     if not isinstance(source, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', source) or request['rightsConfirmed'] is not True:
         raise ValueError('공개 출처와 권한 확인이 필요합니다.')
@@ -1029,13 +1034,14 @@ def register_new_companion_sprite(request):
     if type(height) not in (int, float) or not math.isfinite(height) or height <= 0:
         raise ValueError('신체 기준 높이 오류')
     expected = request['expectedBinding']
-    if not isinstance(expected, list) or len(expected) != 10 or expected[:3] != [actor, 'story', action]:
+    context = 'battle' if action == 'attack' else 'story'
+    if not (expected is None and action == 'attack') and (not isinstance(expected, list) or len(expected) != 10 or expected[:3] != [actor, context, action]):
         raise ValueError('검토한 동료 바인딩 오류')
     exported = execute_sprite_sheet_export(request['payload'])
     coords = exported['coordinates']; frames = coords['frames']
     animation = {'animationId': f'character.{actor}.{action}', 'version': version, 'fps': 6,
                  'sheet': coords['sheet'], 'frames': [{k: frame[k] for k in ('frameId', 'rect', 'anchor')} for frame in frames],
-                 'clips': [{'clipId': f'{action}.down_right', 'action': action, 'direction': 'down_right', 'loop': True, 'nextClipId': None,
+                 'clips': [{'clipId': f'{action}.down_right', 'action': action, 'direction': 'down_right', 'loop': action != 'attack', 'nextClipId': None,
                             'frames': [{'frameId': frame['frameId'], 'durationMs': 166 if i % 3 == 1 else 167} for i, frame in enumerate(frames)]}]}
     image_bytes = base64.b64decode(exported['image']); metadata_bytes = encode_animation_record(animation)
     prefix = f'assets/characters/{actor}/animations/{action}/{action}-{version}'
@@ -1064,7 +1070,7 @@ def register_new_companion_sprite(request):
                    lock_path: yaml.safe_dump(lock, allow_unicode=True, sort_keys=False).encode()}
         job = SPRITE_SHEET_JOB_ROOT/exported['id'][:19]/exported['id']
         source_data = {'source': source, 'referenceBodyHeight': height,
-                       'replaceBinding': [actor, 'story', action], 'expectedBinding': expected}
+                       'replaceBinding': [actor, context, action], 'expectedBinding': expected}
         write_new_sprite_transaction(pending, asset_root/'.local/content-ledger/sprite-update-pending.json',
                                      job/'before-register', {'sourceMetadata': source_data, 'beforeSource': None})
     return {'id': exported['id'], 'path': paths[0], 'metadata': paths[1]}
