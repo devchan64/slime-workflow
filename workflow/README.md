@@ -134,7 +134,7 @@ vendor에는 채택한 최신 렌더러 배포본 하나만 보관합니다. 버
 
 | 검사 | 실행 방법과 조건 |
 |---|---|
-| Codex MCP 배포 | `./scripts/workflow.sh test --group codex-ci` 또는 [배포 CI](../.github/workflows/hermes-mcp-deployment.yml). Codex CLI와 Hermes MCP 설치가 필요하며 임시 설정을 사용한다. |
+| Codex MCP 배포 | `./scripts/workflow.sh test --group codex-ci`로 검사한다. Codex CLI와 Hermes MCP 설치가 필요하며 임시 설정을 사용한다. |
 | TRELLIS 메시 | `PYTHONPATH=.local/trellis-experiment/mesh-inspection .local/trellis-experiment/venv/bin/python -m unittest discover -s workflow/domains/trellis_experiment`. 전용 환경의 trimesh, OpenCV, PyMeshLab을 사용한다. |
 | 실제 게이트웨이 조회 | 기존 서비스를 조회할 때만 `SLIME_TEST_LIVE_GATEWAY=1 ./scripts/workflow.sh test --group live-gateway`를 사용한다. 기본 회귀는 임시 서비스와 격리 소켓을 사용한다. |
 
