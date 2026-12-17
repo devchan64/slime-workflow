@@ -13,7 +13,6 @@ import {imageRetryUrl} from "./imageRetryUrl.mjs";
 import {DecimalStepField} from "./RatioField.jsx";
 import ResultTable from "./ResultTable.jsx";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
-import {numberInputWidth} from "./numberInputWidth.mjs";
 import CardGallery from "./CardGallery.jsx";
 
 export function buildingCatalogError(problem){
@@ -28,7 +27,7 @@ const fields=[
   ["shadowOffsetColumn","그림자 열 이동",-4,4,0.1],["shadowOffsetRow","그림자 행 이동",-4,4,0.1],
   ["shadowScaleX","그림자 열 배율",0.1,4,0.1],["shadowScaleY","그림자 행 배율",0.1,4,0.1],
   ["shadowGradientStart","그림자 시작 배율",0,1.5,0.01],["shadowOpacity","그림자 최대 농도 (0~1)",0,1,0.01],
-  ["shadowLengthX","그림자 길이 X (px)",0,256,1],["shadowLengthY","그림자 길이 Y (px)",0,256,1],
+  ["shadowLength","그림자 길이 (px)",0,256,1],
 ];
 
 const anchorKeys=["anchorX","anchorY"];
@@ -189,23 +188,21 @@ export function BuildingProperties({building,generation,busy,disabledReason,setB
       const description=[fieldIssues[key] && `${fieldErrorId}-${key}`,sizeError && `${sizeErrorId}-${key}`].filter(Boolean).join(" ") || undefined;
       const onChange=value=>edit({...values,[key]:value});
       const message=fieldIssues[key] && <small id={`${fieldErrorId}-${key}`}>{anchorKeys.includes(key) && excessAnchorPrecision(values[key]) ? "소수점 이하 두 자리까지 입력하세요." : `${minimum}~${max}${step===1 ? "의 정수" : " 사이"}로 입력하세요.`}</small>;
-      if(step!==1)return <DecimalStepField key={key} label={label} value={values[key]} onChange={onChange}
-        decimalPlaces={anchorKeys.includes(key) ? 2 : undefined} inputStep={anchorKeys.includes(key) ? 0.01 : "any"} inputRef={key==="anchorX" ? firstField : undefined} min={minimum} max={max} increment={step}
-        unit={key.startsWith("shadowOffset") ? "타일" : key.startsWith("shadowScale") || key==="shadowGradientStart" ? "배" : ""}
+      const precision=step===1 ? 0 : anchorKeys.includes(key) ? 2 : undefined;
+      return <DecimalStepField key={key} label={label} value={values[key]} onChange={onChange}
+        decimalPlaces={precision} inputStep={precision===undefined ? "any" : step} inputRef={key==="anchorX" ? firstField : undefined} min={minimum} max={max} increment={step}
+        unit={step===1 ? "px" : key.startsWith("shadowOffset") ? "타일" : key.startsWith("shadowScale") || key==="shadowGradientStart" ? "배" : ""}
         invalid={invalid} description={description}>{message}</DecimalStepField>;
-      return <div key={key}><label>{label}<input type="number" style={{"--number-content-width":numberInputWidth(minimum,max,step,0,values[key])}} required min={minimum} max={max} step={step}
-        value={values[key]} aria-invalid={invalid || undefined} aria-describedby={description}
-        onChange={event=>onChange(event.target.value)}/></label>{message}</div>;
     })}
     <label>그림자 형태<select value={values.shadowShape} onChange={e=>edit({...values,shadowShape:e.target.value})}>
       <option value="circle">원형</option><option value="rectangle">사각형</option></select></label></div>
     {widthSizeError && <p id={`${sizeErrorId}-displayWidthAdjustment`} role="alert">{widthSizeError}</p>}
     {heightSizeError && <p id={`${sizeErrorId}-displayHeightAdjustment`} role="alert">{heightSizeError}</p>}
-    <p>시작 배율까지 최대 농도를 유지합니다. 길이 X·Y는 기본 줌에서 좌우와 상하로 각각 번지는 거리입니다.</p>
+    <p>시작 배율까지 최대 농도를 유지합니다. 길이는 기본 줌에서 상하좌우로 똑같이 번지는 거리입니다.</p>
     <div role="group" aria-label="층별 그림자 길이 추천">
-      <p>층별 권장 길이 (X × Y) · 선택하면 길이만 바뀝니다. 건물에 맞춰 자유롭게 조절하세요.</p>
-      <button type="button" onClick={()=>edit({...values,shadowLengthX:20,shadowLengthY:10})}>1층 · 20 × 10px</button>
-      <button type="button" onClick={()=>edit({...values,shadowLengthX:40,shadowLengthY:20})}>2층 · 40 × 20px</button>
+      <p>층별 권장 길이 · 선택하면 길이만 바뀝니다. 건물에 맞춰 자유롭게 조절하세요.</p>
+      <button type="button" onClick={()=>edit({...values,shadowLength:30})}>1층 · 30px</button>
+      <button type="button" onClick={()=>edit({...values,shadowLength:40})}>2층 · 40px</button>
     </div>
     <button type="button" onClick={()=>edit({...values,...BUILDING_GRADIENT_DEFAULTS})}>그라데이션 초기화</button>
     <button type="button" onClick={()=>edit({...values,displayWidthAdjustment:0,displayHeightAdjustment:0})}>크기 보정 초기화</button>
