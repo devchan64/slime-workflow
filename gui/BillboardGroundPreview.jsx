@@ -69,11 +69,12 @@ export default function BillboardGroundPreview({source,edits,invalidInputs=false
       canvas.current.width=0;setSummary("앵커·점유·표시 높이의 입력 범위를 확인하세요.");return;
     }
     try{
+      const mapRenderOptions=assets.renderer.resolveMapRenderOptions();
       const result=assets.ground.drawAssetGroundPreview(canvas.current,assets.image,values,{
-        ...assets.renderer.resolveMapRenderOptions(),previewZoom:zoom,characterPreview:assets.person,
+        ...mapRenderOptions,previewZoom:zoom,characterPreview:assets.person,
         showBlockedAreas:blocking,showHeightGuidelines:guides,showTileOverlay:tileOverlay,drawShadow:assets.renderer.drawBillboardContactShadow
       });
-      setSummary(`실제 점유 ${result.occupiedCells}칸 · 표시 ${result.width.toFixed(1)} × ${result.height.toFixed(1)} px`);
+      setSummary(`점유 ${result.occupiedCells}칸 · 설정 높이 ${values.displayHeight}px · 게임 적용 ${result.width.toFixed(1)} × ${result.height.toFixed(1)}px (×${mapRenderOptions.billboardScale ?? 1})`);
     }catch(problem){canvas.current.width=0;setSummary(problem.message);}
   },[source,edits,assets,zoom,blocking,guides,tileOverlay,invalidInputs]);
   return <><fieldset hidden={invalidInputs} className="billboard-ground-preview"><legend>빌보드 배치 미리보기</legend>

@@ -25,6 +25,11 @@ function imageUrl(id){
   return "/management/map-assets/billboards/"+encodeURIComponent(id)+".png";
 }
 
+function billboardVariantLabel(asset){
+  const variantNumber=asset.id.match(/-variant-(\d+)-v\d+$/)?.[1];
+  return variantNumber ? asset.name+" · 변형 "+variantNumber : asset.name;
+}
+
 export default function BillboardCatalog({choose}){
   const detailId=useId(),queryRef=useRef(null);
   const [query,setQuery]=useState(""),[category,setCategory]=useState("");
@@ -137,9 +142,9 @@ export default function BillboardCatalog({choose}){
         hint={hint} hintId={pageReasonId}
         previous={{label:"이전 페이지",disabled:disabled || !!pageReason || !page.offset,onClick:event=>movePage(Math.max(0,page.offset-page.limit),event)}}
         next={{label:"다음 페이지",disabled:disabled || !!pageReason || page.next_offset==null,onClick:event=>movePage(page.next_offset,event)}}/>
-      <CardGallery label="빌보드" showDetail items={page.items.map(asset=>({id:asset.id,label:asset.name,description:billboardCategoryLabel(categories,asset.category)}))} selected={selected?.id} imageUrl={item=>imageUrl(item.id)+"?r="+imageRevision} onSelect={selectAsset} external={{detailId,emptyMessage:emptyResults,disabledItem:item=>loading || (locked && selected?.id!==item.id),disabledReasonId:disabledBy,focusFallback:searchRef}}/>
+      <CardGallery label="빌보드" showDetail items={page.items.map(asset=>({id:asset.id,label:billboardVariantLabel(asset),description:billboardCategoryLabel(categories,asset.category)}))} selected={selected?.id} imageUrl={item=>imageUrl(item.id)+"?r="+imageRevision} onSelect={selectAsset} external={{detailId,emptyMessage:emptyResults,disabledItem:item=>loading || (locked && selected?.id!==item.id),disabledReasonId:disabledBy,focusFallback:searchRef}}/>
     </div>}
-    {selected && <section id={detailId} ref={detailRef} tabIndex={-1} aria-label="선택한 빌보드 상세"><button type="button" disabled={locked} aria-describedby={lockDescription} onClick={closeDetail}>상세 닫기</button><SectionHeading className="billboard-section-heading">{selected.name}</SectionHeading>
+    {selected && <section id={detailId} ref={detailRef} tabIndex={-1} aria-label="선택한 빌보드 상세"><button type="button" disabled={locked} aria-describedby={lockDescription} onClick={closeDetail}>상세 닫기</button><SectionHeading className="billboard-section-heading">{billboardVariantLabel(selected)}</SectionHeading>
       {editingProperties && <p>편집 중에는 상세를 닫을 수 없습니다. 입력 아래에서 편집을 취소하거나 변경을 검토한 뒤 저장하세요.</p>}
       {page && !page.items.some(item=>item.id===selected.id) && <p role="status">열린 빌보드는 현재 검색 결과에 없습니다. 마지막으로 선택한 상세를 유지합니다.</p>}
       <fieldset disabled={lifecycleActive} style={{border:0,padding:0,margin:0}}><BillboardProperties detailRef={detailRef} key={selected.id} texture={selected.id} onDirtyChange={setEditingProperties} onSaveResolved={id=>setUncertainNotices(previous=>previous.filter(item=>item.requestId!==id))} onSaveUncertain={warning=>setUncertainNotices(previous=>previous.some(item=>item.texture===warning.texture && item.requestId===warning.requestId) ? previous : [...previous,warning])} onCrop={()=>setImageRevision(n=>n+1)}/></fieldset>

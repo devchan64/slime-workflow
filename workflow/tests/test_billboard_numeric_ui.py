@@ -30,6 +30,14 @@ class BillboardNumericUiTests(unittest.TestCase):
             subprocess.run([str(gui/'node_modules/.bin/esbuild'),'BillboardProperties.jsx','--bundle','--platform=node','--format=cjs','--external:react','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
             script="""const React=require('react'),server=require('react-dom/server'),assert=require('node:assert/strict');
               const Field=require(process.argv[1]).BillboardNumericField;
+              const control=(property,label)=>server.renderToStaticMarkup(React.createElement(Field,{property,label,value:1,onChange:()=>{}}));
+              for(const [property,label] of [['groundFootprintColumns','점유 열'],['groundFootprintRows','점유 행']]){
+                const html=control(property,label);
+                assert.match(html,/min="1" max="8" step="1"/);
+                assert.ok(html.includes(label+' 1칸 감소" disabled'));
+                assert.ok(html.includes(label+' 1칸 증가"'));
+              }
+              assert.ok(control('anchorX','앵커 X').includes('앵커 X 0.01 증가'));
               const render=error=>server.renderToStaticMarkup(React.createElement(Field,{label:'표시 높이',value:'',required:true,error,onChange:()=>{}}));
               const invalid=render(['height-error','값을 입력하세요.']);
               assert.match(invalid,/<label>표시 높이<input[^>]*aria-invalid="true"[^>]*aria-describedby="height-error"[^>]*\\/><\\/label><span id="height-error">값을 입력하세요[.]<\\/span>/);

@@ -11,9 +11,9 @@ import {requestErrorMessage} from "./requestError.mjs";
 import ResultTable from "./ResultTable.jsx";
 import {billboardSaveNotice} from "./billboardSaveNotice.mjs";
 
-export const billboardPropertyLabels={anchorX:"앵커 X",anchorY:"앵커 Y",displayHeight:"표시 높이",groundFootprintColumns:"점유 열",groundFootprintRows:"점유 행",
+export const billboardPropertyLabels={anchorX:"앵커 X",anchorY:"앵커 Y",displayHeight:"표시 높이",billboardPlacementAnchor:"배치 기준",groundFootprintColumns:"점유 열",groundFootprintRows:"점유 행",
   shadowOffsetColumn:"그림자 열 이동",shadowOffsetRow:"그림자 행 이동",shadowScaleX:"그림자 가로 배율",shadowScaleY:"그림자 세로 배율",
-  billboardPlacementAnchor:"배치 기준",billboardBlocksMovement:"통행 차단"};
+  billboardBlocksMovement:"통행 차단"};
 const labels=billboardPropertyLabels;
 export function invalidDisplayHeight(value){return value!=="" && (!Number.isFinite(Number(value)) || Number(value)<0.005 || Number(value)>1024);}
 export function invalidFootprint(value){return value!=="" && (!Number.isInteger(Number(value)) || Number(value)<1 || Number(value)>8);}
@@ -57,11 +57,12 @@ export function BillboardReviewSummary({result}){
 
 export function BillboardNumericField({property,tileAnchor,shadowVersion,label,value,required,error,onChange}){
   const limits=billboardNumberInput(property,{tileAnchor,shadowVersion});
-  if(limits.step==="any" && limits.min!==undefined){
-    const increment=property.startsWith("shadow") ? 0.05 : property==="displayHeight" ? 1 : 0.1;
-    const unit=property==="displayHeight" ? "px" : property.startsWith("shadowOffset") ? "타일" : property.startsWith("shadowScale") ? "배" : "";
+  if(limits.min!==undefined){
+    const isFootprintField=limits.step===1;
+    const increment=property.startsWith("shadow") ? 0.05 : property==="displayHeight" || isFootprintField ? 1 : 0.01;
+    const unit=isFootprintField ? "칸" : property==="displayHeight" ? "px" : property.startsWith("shadowOffset") ? "타일" : property.startsWith("shadowScale") ? "배" : "";
     return <DecimalStepField label={label} value={value ?? ""} min={limits.min} max={limits.max}
-      increment={increment} unit={unit} required={Boolean(required)} onChange={onChange}
+      inputStep={limits.step} decimalPlaces={isFootprintField ? 0 : undefined} increment={increment} unit={unit} required={Boolean(required)} onChange={onChange}
       invalid={Boolean(error)} description={error?.[0]}>
       {error && <span id={error[0]}>{error[1]}</span>}
     </DecimalStepField>;
@@ -189,10 +190,13 @@ export default function BillboardProperties({texture,detailRef,onCrop,onDirtyCha
       {source.initial && <p>최초 설정 초안 · 기본 점유 1×1, 표시 높이 128px입니다. 원본을 확인한 뒤 검토하세요.</p>}
       <div className="billboard-edit-layout">
         <BillboardGroundPreview source={source} edits={edits} invalidInputs={invalidNumericEdits} onFit={editFields}/>
-        <div className="billboard-properties-grid">{Object.keys(labels).filter(key=>!key.startsWith("billboard")).map(key=><BillboardNumericField key={key} property={key} tileAnchor={automaticPlacement} shadowVersion={shadowVersion} label={labels[key]} value={properties[key]} required={key in edits} error={fieldError(key)} onChange={value=>edit(key,value)}/>)}
-      <label>배치 기준<select disabled={automaticPlacement} aria-describedby={automaticPlacement ? placementReasonId : undefined} value={automaticPlacement?(Number(properties.anchorY)<0.5?"top":"bottom"):(properties.billboardPlacementAnchor ?? "")} onChange={e=>edit("billboardPlacementAnchor",e.target.value)}>
+        <div className="billboard-properties-grid">
+          {Object.keys(labels).filter(key=>key!=="billboardBlocksMovement").map(key=>key==="billboardPlacementAnchor" ?
+            <div key={key} className="billboard-placement-field"><label>배치 기준<select disabled={automaticPlacement} aria-describedby={automaticPlacement ? placementReasonId : undefined} value={automaticPlacement?(Number(properties.anchorY)<0.5?"top":"bottom"):(properties.billboardPlacementAnchor ?? "")} onChange={e=>edit("billboardPlacementAnchor",e.target.value)}>
         <option value="" disabled>미지정</option><option value="top">위쪽</option><option value="bottom">아래쪽</option></select></label>
-      {automaticPlacement && <p id={placementReasonId}>현재 앵커 설정에 따라 배치 기준이 자동으로 결정됩니다.</p>}
+              {automaticPlacement && <small id={placementReasonId}>앵커에 따라 자동 설정됩니다.</small>}
+            </div>
+            : <BillboardNumericField key={key} property={key} tileAnchor={automaticPlacement} shadowVersion={shadowVersion} label={labels[key]} value={properties[key]} required={key in edits} error={fieldError(key)} onChange={value=>edit(key,value)}/>)}
       <label className="billboard-checkbox"><input type="checkbox" checked={properties.billboardBlocksMovement ?? false} onChange={e=>edit("billboardBlocksMovement",e.target.checked)}/>통행 차단</label></div>
       </div>
       {saveWarning && <p role="alert">{saveWarning}</p>}
