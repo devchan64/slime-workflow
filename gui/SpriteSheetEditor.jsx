@@ -750,7 +750,8 @@ function GridEditor({sheetImage,detail,size,onSaved,onGridCreated}){
     {grid && <FrameEditor key={grid.key+"/"+grid.revision} frames={grid.frames} initialColumns={grid.columns} image={detail.image} original={grid.original} onSaved={onSaved}/>}</>;
 }
 
-function Sheet({path,source,focusFrom,region}){
+function Sheet({path,source,focusFrom,region,onPublished}){
+  const [waiting,setWaiting]=useState(false);
   const [saved,setSaved]=useState(null);
   const [detail,setDetail]=useState(null),[error,setError]=useState("");
   const [revision,retry]=useState(0);
@@ -766,18 +767,19 @@ function Sheet({path,source,focusFrom,region}){
     const controller=new AbortController();
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setError("");
+    setWaiting(false);
     const load=()=>managementCommand("character-animation","sheet-image",{path,source},{signal:controller.signal});
-    untilAborted(readSavedSheet(load,saved,controller.signal),controller.signal).then(record=>{
+    untilAborted(readSavedSheet(load,saved,controller.signal,undefined,{onWait:()=>setWaiting(true)}),controller.signal).then(record=>{
       if(record?.path!==path || typeof record.image!=="string" || !record.image)throw new Error("선택한 시트 원본을 확인할 수 없습니다.");
-      if(active)setDetail({...record,source});
+      if(active){setDetail({...record,source});if(saved && source==="assets")onPublished(saved);}
     }).catch(problem=>{if(active)setError(timedOut ? "시트 조회 시간이 초과됐습니다." : requestErrorMessage(problem));}).finally(()=>clearTimeout(timeout));
     return ()=>{active=false;clearTimeout(timeout);controller.abort();};
-  },[path,source,saved,revision]);
+  },[path,source,saved,revision,onPublished]);
   return <section ref={region} tabIndex={-1} className="ui-focus-target" aria-label="원본 시트" aria-busy={!detail && !error}>{saved && <p role="status">{detail?"저장 확인 완료":error?"저장 확인 필요":"저장 요청 접수 · 원본 확인 중"} · {saved.path}</p>}
     {saved && <div className="ui-action-row"><JobIdentifier compact label="갱신 기록 ID" id={saved.id}/></div>}
     {error?<div><p role="alert">{error}</p><button ref={retryButton} type="button" onClick={()=>{if(document.activeElement===retryButton.current)region.current?.focus();retry(value=>value+1);}}>원본 시트 다시 불러오기</button></div>:detail?<SheetView path={path} detail={detail} onSaved={record=>{
       setDetail(null);setSaved(record);
-    }}/>:<p role="status">원본 시트를 불러오는 중…</p>}</section>;
+    }}/>:<p role="status">{waiting?"원장 반영 대기 중 · 자동으로 다시 조회합니다.":"원본 시트를 불러오는 중…"}</p>}</section>;
 }
 
 function AutoCrop({image,size,onApply,originalFrameCount,hasFrameEditor,initialCropPadding=30}){
@@ -923,6 +925,7 @@ export function SheetSourceChangeConfirmation({change,onConfirm,onCancel,returnF
 }
 
 export default function SpriteSheetEditor(){
+  const [publishedSheet,setPublishedSheet]=useState(null);
   usePageTitle("스프라이트 시트 편집기");
   const [link]=useState(()=>linkedSpriteSheet(location.search));
   const [category,setCategory]=useState(()=>sheetCategory(link.path,link.source));
@@ -1001,7 +1004,7 @@ export default function SpriteSheetEditor(){
     </header>
     <GeneratorChangelog generator="sprite-sheet-editor" card title="생성기 변경이력"/>
     <GeneratorUsage generator="sprite-sheet-editor" title="사용설명서"/>
-    <MonsterBattlePlayer/>
+    <MonsterBattlePlayer publishedSheet={publishedSheet}/>
     <LocalSheet/>
     <div className="sprite-browser">
     <form className="sprite-search" aria-busy={searchBusy} onSubmit={event=>{event.preventDefault();search(category);}}>
@@ -1037,6 +1040,6 @@ export default function SpriteSheetEditor(){
     </GeneratorSectionCard>}
     {pendingChange && <SheetSourceChangeConfirmation change={pendingChange} returnFocus={changeTrigger.current} descriptionId={changeDescriptionId} onConfirm={()=>{const change=pendingChange;setPendingChange(null);applyChange(change);}} onCancel={()=>{setResultsOpen(pendingChange.resultsOpen);setPendingChange(null);}}/>}
     </div>
-    {selection && <Sheet key={selection.source+":"+selection.path} path={selection.path} source={selection.source} focusFrom={selectionFocus.current} region={sheetRegion}/>}
+    {selection && <Sheet onPublished={setPublishedSheet} key={selection.source+":"+selection.path} path={selection.path} source={selection.source} focusFrom={selectionFocus.current} region={sheetRegion}/>}
   </article>;
 }

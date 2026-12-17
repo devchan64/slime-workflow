@@ -24,3 +24,36 @@ test('이전 원장을 읽으면 해시와 마커가 모두 일치할 때까지 
 test('발행 미완료와 마커 삭제 미반영은 성공으로 표시하지 않는다',async()=>{
   await assert.rejects(readSavedSheet(async()=>({metadataSha256:'new',animation:{markers}}),{...saved,expectedMarkers:[]},signal,immediate),/원장 반영/);
 });
+
+test('최적화 직후 해시가 다르면 발행 중에만 다시 읽고 마커까지 확인한다',async()=>{
+  let reads=0,waiting=0;
+  const result=await readSavedSheet(async()=>{
+    if(++reads<=4)throw Error('등록부와 스프라이트 해시가 다릅니다.');
+    return {metadataSha256:'new',animation:{markers}};
+  },saved,signal,immediate,{status:async()=>({tableLedger:{pending_transactions:1}}),onWait:()=>waiting++});
+  assert.equal(result.metadataSha256,'new');
+  assert.equal(waiting,4);
+  assert.equal(reads,5);
+});
+
+test('전투 미리보기는 원장 충돌과 지속적인 파일 불일치를 구분한다',async()=>{
+  const load=async()=>{throw Error('등록부와 스프라이트 해시가 다릅니다.');};
+  await assert.rejects(readSavedSheet(load,null,signal,immediate,{
+    status:async()=>({tableLedger:{last_error:'LedgerMergeConflict'}})
+  }),/원장 변경 충돌/);
+  await assert.rejects(readSavedSheet(load,null,signal,immediate,{
+    status:async()=>({tableLedger:{pending_transactions:0}})
+  }),/스프라이트 해시/);
+});
+
+test('공격자 전환으로 조회를 취소하면 이전 응답을 재요청하지 않는다',async()=>{
+  const controller=new AbortController();
+  let reads=0;
+  await assert.rejects(readSavedSheet(async()=>{
+    reads++;
+    throw Error('미레의 등록 정보와 시트가 다릅니다.');
+  },null,controller.signal,async()=>controller.abort(),{
+    status:async()=>({tableLedger:{pending_transactions:1}})
+  }),{name:'AbortError'});
+  assert.equal(reads,1);
+});

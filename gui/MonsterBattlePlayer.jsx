@@ -1,3 +1,4 @@
+import {readSavedSheet} from "./spriteSave.mjs";
 import {actorFolder,attackMotions,attackClipFor,slashPath} from './battleMotions.mjs';
 import {isHumanActor,loadMireBattleActor} from './companionBattle.mjs';
 import {battleFrontGuide,validFrontDistance} from './battleFrontGuide.mjs';
@@ -156,7 +157,8 @@ function SheetPaths({role,actor,action}){
   </div>;
 }
 
-export default function MonsterBattlePlayer(){
+export default function MonsterBattlePlayer({publishedSheet}){
+  const [waiting,setWaiting]=useState(false);
   const [open,setOpen]=useState(false),[attacker,setAttacker]=useState('player'),[target,setTarget]=useState('slime'),[actors,setActors]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[frame,setFrame]=useState(''),[zoom,setZoom]=useState(1),[paused,setPaused]=useState(true),[request,setRequest]=useState({action:'idle',serial:0});
   const [heightGuide,setHeightGuide]=useState(true),[anchorGuide,setAnchorGuide]=useState(true);
   const [targetSize,setTargetSize]=useState('registered');
@@ -172,6 +174,7 @@ export default function MonsterBattlePlayer(){
   const [retry,setRetry]=useState(0);
   const [motions,setMotions]=useState([]),[motionPath,setMotionPath]=useState(''),[clipId,setClipId]=useState('');
   const [motionError,setMotionError]=useState('');
+  const publishedRevision=[attacker,target].some(id=>publishedSheet?.path.startsWith(actorFolder(id))) ? publishedSheet.id : null;
   const defaultPath=attacker==='player'?slashPath:attacker==='mire'?actorFolder(attacker)+'attack/attack-v1.png':registeredMonsterBattleSheetPath(attacker,'attack');
   useEffect(()=>{
     if(!open)return;
@@ -185,12 +188,14 @@ export default function MonsterBattlePlayer(){
   const selectedPath=motionPath||defaultPath||motions[0]?.path||'';
   const clips=actors?.[0].attack?.animation.clips??[];
   useEffect(()=>{if(!open)return;setAutomatic([]);const controller=new AbortController();setBusy(true);setActors(null);setError('');setFrame('');setReviewFrame(1);setPaused(true);setRequest(previous=>({action:'idle',serial:previous.serial+1}));
-    Promise.all([loadActor(attacker,'attack',controller.signal,'registered',selectedPath),loadActor(target,'hurt',controller.signal,isHumanActor(target)?'registered':hurtSource)]).then(result=>{if(!controller.signal.aborted){if(result[0].attack){
+    setWaiting(false);
+    const load=()=>Promise.all([loadActor(attacker,'attack',controller.signal,'registered',selectedPath),loadActor(target,'hurt',controller.signal,isHumanActor(target)?'registered':hurtSource)]);
+    readSavedSheet(load,null,controller.signal,undefined,{onWait:()=>setWaiting(true)}).then(result=>{if(!controller.signal.aborted){if(result[0].attack){
       result[0].attack.clipId=clipId||undefined;
       attackClipFor(result[0].attack);
     }
     setActors(result);setBusy(false);}}).catch(problem=>{if(!controller.signal.aborted){setError(problem.message==='Failed to fetch'?'전투 시트를 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.':problem.message);setBusy(false);}});return()=>controller.abort();
-  },[attacker,target,hurtSource,open,retry,selectedPath,clipId]);
+  },[attacker,target,hurtSource,open,retry,selectedPath,clipId,publishedRevision]);
   useEffect(()=>setFrontInputs([]),[actors,targetSize,zoom,viewportId,customViewport]);
   const play=action=>{setPaused(false);setRequest(previous=>({action,serial:previous.serial+1}));};
   const seekReadyFrame=value=>{setReviewFrame(value);setPaused(true);setRequest(previous=>({action:'seek',frame:value,serial:previous.serial+1}));};
@@ -224,7 +229,7 @@ export default function MonsterBattlePlayer(){
         <button type="button" disabled={!customViewportValid} onClick={()=>setCustomViewport({width:Number(viewportDraft.width),height:Number(viewportDraft.height)})}>화면 크기 적용</button>
       </div>}
       {motionError&&<div className="ui-action-row"><span role="alert">공격 모션 목록 조회 실패 · {motionError}</span><button type="button" onClick={()=>setRetry(value=>value+1)}>다시 조회</button></div>}
-      {busy&&<p role="status">전투 시트를 불러오는 중입니다…</p>}
+      {busy&&<p role="status">{waiting?"전투 시트 원장 반영 대기 중 · 자동으로 다시 조회합니다.":"전투 시트를 불러오는 중입니다…"}</p>}
       {error&&<div className="ui-action-row"><span role="alert">{error}</span>
         <button type="button" onClick={()=>setRetry(value=>value+1)}>다시 불러오기</button>
       </div>}

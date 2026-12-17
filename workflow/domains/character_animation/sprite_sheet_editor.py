@@ -529,7 +529,7 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
     if not current_image_path.is_relative_to(current_repository_path):raise ValueError('에셋 경로가 저장소 밖을 가리킵니다.')
     if current_image_path.stat().st_size>SPRITE_SHEET_IMAGE_LIMIT:raise ValueError('편집기는 64MB 이하 PNG만 지원합니다.')
     current_image_bytes=current_image_path.read_bytes()
-    if sha256(current_image_bytes).hexdigest()!=current_sprite_records[current_asset_path]['sha256']:raise ValueError('등록부와 스프라이트 해시가 다릅니다.')
+    if sha256(current_image_bytes).hexdigest()!=current_sprite_records[current_asset_path]['sha256']:raise ValueError(f'등록부와 스프라이트 해시가 다릅니다. {current_asset_path} · 원본 저장 직후라면 원장 발행이 끝난 뒤 다시 불러오세요. 계속되면 에셋 서버의 발행 오류를 확인하세요.')
     current_metadata_matches=[current_registry_records[path] for path in registered_sprite_metadata_paths(current_asset_path,directories)]
     current_animation_record=None
     if len(current_metadata_matches)==1:
