@@ -1,3 +1,4 @@
+import {readBattleSpriteGeometry,calculateBattleActorBounds} from './ui/battle/vendor/battle-renderer/battle-renderer.mjs';
 import SegmentedControl from "./SegmentedControl.jsx";
 import {toggleMarker,sameMarkers,readSavedSheet} from "./spriteSave.mjs";
 import {measureGrid} from './spriteSilhouette.mjs';
@@ -78,7 +79,7 @@ export function FrameTargets({count,selection,onChange,helpId}){
   </div>;
 }
 
-function SpritePreview({saveButton,headCoordinateDraft,setHeadCoordinateDraft,onMeasured,fieldShadow,onShadowChange,gifRange,onGifRange,gameHeight,setGameHeight,rows,image,bounds,fps,original,onEdit,canvas,onReferenceEdit,canvasIssue,setCanvasIssue,restoredFeet}){
+function SpritePreview({front,saveButton,headCoordinateDraft,setHeadCoordinateDraft,onMeasured,fieldShadow,onShadowChange,gifRange,onGifRange,gameHeight,setGameHeight,rows,image,bounds,fps,original,onEdit,canvas,onReferenceEdit,canvasIssue,setCanvasIssue,restoredFeet}){
   const playbackHelpId=useId(),previewStatusId=useId(),targetHelpId=useId();
   const [gameSize,setGameSize]=useState(false),[guide,setGuide]=useState(true),[feet,setFeet]=useState(false);
   const [referenceHeight,setReferenceHeight]=useState(original?.runtimeDimensions?.referenceBodyHeight ?? original?.animation?.referenceBodyHeight ?? "");
@@ -102,7 +103,10 @@ function SpritePreview({saveButton,headCoordinateDraft,setHeadCoordinateDraft,on
   }
   const [draftSummary,setDraftSummary]=useState("");
   const [hasDraft,setHasDraft]=useState(false),[canUndo,setCanUndo]=useState(false);
-  const showTargets=target==="선택 프레임" && (mode!=="머리 기준" || hasDraft);
+  const editingFront=mode==="전면 기준선";
+  const frontCache=useRef(null);
+  const [autoFront,setAutoFront]=useState(null);
+  const showTargets=!editingFront && target==="선택 프레임" && (mode!=="머리 기준" || hasDraft);
   const missingTargets=showTargets && !selection.length;
   function syncCanvas(){
     const state=canvas.current?.spriteEditorState;
@@ -158,6 +162,33 @@ function SpritePreview({saveButton,headCoordinateDraft,setHeadCoordinateDraft,on
   useEffect(()=>{
     const el=canvas.current;
     const source={...original,tileMetrics:tileGuide && renderer?.FIELD_RENDER_METRICS};
+    if(editingFront && front){
+      const direction=(clips?.find(item=>item.clipId===clip)??clips?.[0])?.direction;
+      source.frontGuide={
+        facing:direction?.endsWith("left")?-1:1,
+        distance:front.value,
+        onChange:front.change,
+        measure:(image,rows)=>{
+          const signature=JSON.stringify(rows);
+          if(frontCache.current?.src!==image.src || frontCache.current.signature!==signature){
+            const frames=rows.map(([x,y,width,height,anchorX,anchorY],index)=>({
+              frameId:String(index),rect:{x,y,width,height},anchor:{x:anchorX,y:anchorY}
+            }));
+            try{
+              const geometry=readBattleSpriteGeometry(image,{data:{frames}});
+              frontCache.current={src:image.src,signature,bounds:calculateBattleActorBounds(geometry.values(),false,1,"ally")};
+            }catch{
+              setAutoFront(null);
+              return null;
+            }
+          }
+          const {bounds}=frontCache.current;
+          const distance=source.frontGuide.facing===1?bounds.maximumOffsetX:-bounds.minimumOffsetX;
+          setAutoFront(distance);
+          return distance;
+        }
+      };
+    }
     if(singleClip){
       source.previewLoop=repeat;
       source.onPlaybackEnd=index=>{
@@ -174,7 +205,7 @@ function SpritePreview({saveButton,headCoordinateDraft,setHeadCoordinateDraft,on
     syncCanvas();
     setPreviewStatus(message);
     return ()=>{el.spritePreviewRevision++;};
-  },[image,rows,frame,playing,shadow,bounds,fps,baseline,onion,clip,singleClip,repeat,original,mode,revision,gameSize,referenceHeight,gameHeight,feet,restoredFeet,guide,fieldShadow,renderer,tileGuide]);
+  },[image,rows,frame,playing,shadow,bounds,fps,baseline,onion,clip,singleClip,repeat,original,mode,revision,gameSize,referenceHeight,gameHeight,feet,restoredFeet,guide,fieldShadow,renderer,tileGuide,front?.value]);
   const invalidReferenceHeight=previewStatus.includes(referenceHeightError);
   const invalidGameHeight=previewStatus.includes(gameHeightError);
   return <>
@@ -204,25 +235,40 @@ function SpritePreview({saveButton,headCoordinateDraft,setHeadCoordinateDraft,on
     <fieldset className="ui-control-panel sprite-canvas-controls" disabled={playing} aria-describedby={playing ? playbackHelpId : undefined}><legend>캔버스 편집</legend>
       <div className="sprite-canvas-choices">
         <SegmentedControl label="편집 도구" value={mode}
-          options={["크롭","배치 앵커","머리 기준"].map(tool=>({value:tool,label:tool,disabled:hasDraft && tool!==mode}))}
+          options={["크롭","배치 앵커","머리 기준",...(front?["전면 기준선"]:[])].map(tool=>({value:tool,label:tool,disabled:hasDraft && tool!==mode}))}
           onChange={tool=>{setMode(tool);setNotice(null);}}/>
-        {mode!=="머리 기준" && <SegmentedControl label="반영 대상" value={target}
+        {!editingFront && mode!=="머리 기준" && <SegmentedControl label="반영 대상" value={target}
           options={[
             {value:"전체",label:`전체 (${rows.length}개)`},
             {value:"현재 프레임",label:`현재 (${frame}번)`},
             {value:"선택 프레임",label:`선택 (${selection.length}개)`}
           ]} onChange={scope=>{setTarget(scope);setNotice(null);}}/>}
       </div>
-      {mode!=="머리 기준" && !playing && <div className="sprite-canvas-help" role="status">
+      {!editingFront && mode!=="머리 기준" && !playing && <div className="sprite-canvas-help" role="status">
         <span>{hasDraft ? frame+"번 변경량 · "+draftSummary
           : mode==="크롭"?"캔버스에서 남길 영역을 드래그하세요.":"캔버스를 클릭하거나 드래그해 앵커를 옮기세요. 크롭 밖에도 지정할 수 있습니다."}</span>
         <small>{target==="전체" ? rows.length+"개 프레임에 같은 변경량을 더합니다." : target==="선택 프레임" ? "선택한 프레임에 같은 변경량을 더합니다." : frame+"번 프레임만 변경합니다."}</small>
       </div>}
-      {!playing && mode!=="크롭" && rows[frame-1] && <div className="sprite-reference-summary" role="status">
+      {!playing && !editingFront && mode!=="크롭" && rows[frame-1] && <div className="sprite-reference-summary" role="status">
         <div><small>{frame}번 배치 앵커{hasDraft?" · 반영 전":""}</small><strong>X {rows[frame-1].anchorX} · Y {rows[frame-1].anchorY}</strong></div>
         <div><small>머리 기준{reference?" · "+reference.frame+"번":""}</small><strong>{reference?"Y "+reference.headY+" px":"미지정"}</strong></div>
         <div><small>머리부터 앵커까지</small><strong>{reference?Number(reference.height.toFixed(2))+" px":"—"}</strong></div>
       </div>}
+      {editingFront && front && <>
+        <div className="sprite-front-fields">
+          <DecimalStepField label="앵커에서 전면까지" unit="px" min={0} max={3840} increment={1}
+            value={front.value??autoFront??""} required={false} invalid={front.invalid} onChange={front.change}/>
+          <div className="sprite-canvas-help">
+            <strong role="status" data-dirty={front.dirty}>
+              {front.value==null?"자동 계산":"직접 지정"} · {front.dirty?"미저장":"저장됨"}
+            </strong>
+            <span>노란 선을 드래그하거나 거리를 입력하세요.</span>
+            <small>시트 전체에 적용되며 전투 시작 시 준비 자세의 위치를 정합니다.</small>
+          </div>
+        </div>
+        {front.value==null && autoFront==null && <small>불투명 영역을 확인할 수 없으면 직접 지정하세요.</small>}
+        {front.invalid && <p role="alert">전면 거리를 0~3840px로 입력하세요.</p>}
+      </>}
       {mode==="머리 기준" && reference && <small>{isSaved?"머리 기준 저장됨":original?.metadataSha256?"머리 기준 미저장 · 변경사항을 저장하세요.":reference.frame===1 && original?.estimatedHeadY===reference.headY?"실루엣에서 추정한 머리 기준입니다. 등록 전에 확인하세요.":"신규 등록 시 신체 기준 높이에 반영됩니다."}</small>}
       {showTargets && <FrameTargets count={rows.length} selection={selection} helpId={targetHelpId}
         onChange={next=>{setSelection(next);setNotice(null);}}/>}
@@ -248,7 +294,8 @@ function SpritePreview({saveButton,headCoordinateDraft,setHeadCoordinateDraft,on
       </div>}
       {(saveButton || (!hasDraft && canUndo)) && <div className="ui-action-row sprite-canvas-actions">
         {saveButton}
-        {!hasDraft && !headCoordinateDraft && canUndo && <button type="button" onClick={()=>apply("undo")}>직전 좌표 반영 되돌리기</button>}
+        {editingFront && front?.value!=null && <button type="button" onClick={()=>front.change(null)}>자동 계산으로 복원</button>}
+        {!editingFront && !hasDraft && !headCoordinateDraft && canUndo && <button type="button" onClick={()=>apply("undo")}>직전 좌표 반영 되돌리기</button>}
       </div>}
       {notice?.rows===rows && <p role="status">{notice.message}</p>}
     </fieldset>
@@ -415,6 +462,16 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     ? "앵커 정렬 후 출력 시트가 50,331,648픽셀을 초과합니다. 프레임 크기나 앵커 위치, 출력 열 수를 조정하세요." : "";
   const gifSizeIssues=invalidRange ? [] : spriteOutputSizeIssues(rows.slice(Number(first)-1,Number(last)),4,true);
   const [fieldShadow,setFieldShadow]=useState(original?.runtimeDimensions?.fieldShadow ?? null);
+  const savedFront=original?.runtimeDimensions?.frontDistance??null;
+  const [frontValue,setFrontValue]=useState(savedFront);
+  const frontInvalid=frontValue!=null && (String(frontValue).trim()==="" || !Number.isFinite(Number(frontValue)) || Number(frontValue)<0 || Number(frontValue)>3840);
+  const frontDistance=frontValue==null?null:Number(frontValue);
+  const frontDirty=frontInvalid||frontDistance!==savedFront;
+  const front=original?.source!=="baseline" && original?.runtimeDimensions?.sourceSha256 && original?.animation?.frames &&
+    !original.path.startsWith("assets/sprites/effects/") ? {
+      value:frontValue,invalid:frontInvalid,dirty:frontDirty,
+      change:value=>{setFrontValue(value);setReview(null);}
+    }:null;
   const [battleShadow,setBattleShadow]=useState(original?.runtimeDimensions?.battleShadow ?? null);
   const savedHeight=original?.runtimeDimensions?.gameBodyHeight ?? original?.animation?.gameBodyHeight ?? "";
   const [gameHeight,setGameHeight]=useState(savedHeight);
@@ -493,7 +550,8 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
         if(heightChanged && (!Number.isFinite(height) || height<=0))throw new Error(gameHeightError);
         if(fieldShadow && !normalizedShadow(fieldShadow))throw new Error("야외필드 그림자 범위를 확인하세요.");
         if(battleShadow && !normalizedBattleSpriteShadow(battleShadow))throw new Error("전투 그림자 범위를 확인하세요.");
-        const draft={payload,changed,markers:structuredClone(markers),fieldShadow:normalizedShadow(fieldShadow),battleShadow:normalizedBattleSpriteShadow(battleShadow),gameBodyHeight:heightChanged ? height : undefined,bodyReference:readBodyReference()};
+        if(frontInvalid)throw new Error("전면 거리를 0~3840px로 입력하세요.");
+        const draft={frontDistance:frontDirty?frontDistance:undefined,payload,changed,markers:structuredClone(markers),fieldShadow:normalizedShadow(fieldShadow),battleShadow:normalizedBattleSpriteShadow(battleShadow),gameBodyHeight:heightChanged ? height : undefined,bodyReference:readBodyReference()};
         if(direct)await save(draft);
         else {exportFocus.current=false;setReview(draft);}
         return;
@@ -522,6 +580,10 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
         request.fieldShadow=review.fieldShadow;
         request.sourceSha256=original.runtimeDimensions.sourceSha256;
       }
+      if(review.frontDistance!==undefined){
+        request.frontDistance=review.frontDistance;
+        request.sourceSha256=original.runtimeDimensions.sourceSha256;
+      }
       if(review.battleShadow){request.battleShadow=review.battleShadow;request.sourceSha256=original.runtimeDimensions.sourceSha256;}
       if(review.gameBodyHeight)request.gameBodyHeight=review.gameBodyHeight;
       if(review.bodyReference)request.bodyReference=review.bodyReference;
@@ -537,7 +599,8 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
   function reviewOptimized(){
     if(!result?.optimizePayload || !original?.metadataSha256 || original.source==='baseline' || sourceCountError)return;
     reviewTrigger.current=document.activeElement;
-    setReview({payload:result.optimizePayload,changed:rows.length,markers:structuredClone(markers),fieldShadow:normalizedShadow(fieldShadow),battleShadow:normalizedBattleSpriteShadow(battleShadow),bodyReference:readBodyReference(),optimized:true,expectedSha256:result.coordinates.sha256});
+    if(frontInvalid){setError("전면 거리를 확인하세요.");return;}
+    setReview({frontDistance:frontDirty?frontDistance:undefined,payload:result.optimizePayload,changed:rows.length,markers:structuredClone(markers),fieldShadow:normalizedShadow(fieldShadow),battleShadow:normalizedBattleSpriteShadow(battleShadow),bodyReference:readBodyReference(),optimized:true,expectedSha256:result.coordinates.sha256});
   }
   const markerDirty=!sameMarkers(markers,original?.animation?.markers);
   const assetSave=original?.metadataSha256 && original.source!=="baseline";
@@ -613,7 +676,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     })}
     {original?.animation?.animationId && original.animation.version && <SpriteAnchorRestore saveButton={saveButton} original={original} rows={rows}
       onRestore={snapshot=>{editRows(snapshot.rows);setRestoredFeet(snapshot.feet);}}/>}
-    <SpritePreview headCoordinateDraft={headCoordinateDraft} setHeadCoordinateDraft={setHeadCoordinateDraft} saveButton={saveButton} onMeasured={setMeasured} fieldShadow={fieldShadow} onShadowChange={value=>{setFieldShadow(value);setReview(null);}} gifRange={invalidRange ? "GIF 범위 확인 필요" : `GIF ${first}–${last} · ${Number(last)-Number(first)+1}프레임`} onGifRange={markGifRange}
+    <SpritePreview front={front} headCoordinateDraft={headCoordinateDraft} setHeadCoordinateDraft={setHeadCoordinateDraft} saveButton={saveButton} onMeasured={setMeasured} fieldShadow={fieldShadow} onShadowChange={value=>{setFieldShadow(value);setReview(null);}} gifRange={invalidRange ? "GIF 범위 확인 필요" : `GIF ${first}–${last} · ${Number(last)-Number(first)+1}프레임`} onGifRange={markGifRange}
       gameHeight={gameHeight} setGameHeight={value=>{setGameHeight(value);setReview(null);}} restoredFeet={restoredFeet} canvas={canvas} onReferenceEdit={()=>{setReview(null);setResult(null);}} canvasIssue={canvasIssue} setCanvasIssue={setCanvasIssue} onEdit={editRows} rows={rows} image={image} bounds={bounds} fps={fps} original={original}/></div>
     {battleShadow && <fieldset className="ui-control-panel"><legend>이 스프라이트의 전투 그림자</legend><p>시트별 속성입니다. 전투에서 이 시트가 표시될 때 적용되며 크기는 전투자 높이의 배수입니다.</p><div className="ui-action-row ui-field-row">{[['width','너비',0.05,3],['height','높이',0.01,1.5],['opacity','불투명도',0,1]].map(([key,label,min,max])=><DecimalStepField key={key} label={label} min={min} max={max} increment={0.01} inputStep={0.01} decimalPlaces={2} value={battleShadow[key]} onChange={value=>{setBattleShadow(previous=>({...previous,[key]:value}));setReview(null);}}/>)}</div>{!normalizedBattleSpriteShadow(battleShadow)&&<p role="alert">너비 0.05~3, 높이 0.01~1.5, 불투명도 0~1을 입력하세요.</p>}<div className="ui-action-row">{saveButton}<button type="button" onClick={()=>{setBattleShadow(original.runtimeDimensions.battleShadow);setReview(null);}}>저장값으로 복원</button></div><p>변경사항을 저장하면 이 시트의 출처와 등록 해시가 함께 갱신됩니다.</p></fieldset>}
     <section className="sprite-export ui-control-panel"><h2>{original?.metadataSha256?"저장 및 내보내기":"파일 내보내기"}</h2>
@@ -639,6 +702,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
       {review.bodyReference && <p>기준 프레임 앵커 · X {review.payload.frames[review.bodyReference.frame-1].anchorX} · Y {review.payload.frames[review.bodyReference.frame-1].anchorY}</p>}
       {review.fieldShadow && <p>그림자 · {review.fieldShadow.kind==="air" ? "비행" : "지상"} · 배치 앵커 중심 · 너비 {review.fieldShadow.width}배 · 높이 {review.fieldShadow.height}배</p>}
       {review.battleShadow && <p>이 스프라이트의 전투 그림자 · 너비 {review.battleShadow.width}배 · 높이 {review.battleShadow.height}배 · 불투명도 {review.battleShadow.opacity}</p>}
+      {review.frontDistance!==undefined && <p>전면 기준선 · {review.frontDistance==null?"자동 계산":review.frontDistance+"px"}</p>}
       {review.gameBodyHeight && <p>게임 출력 신체 높이 · {review.gameBodyHeight}px</p>}
       {review.bodyReference && <p>머리 기준 · {review.bodyReference.frame}번 프레임 · Y {review.bodyReference.headY}px</p>}
       <p>{original.source==="baseline"?"베이스라인 이미지·좌표맵·YAML 파일을 갱신":"등록 이미지·좌표맵·등록부와 잠금 해시를 갱신하고 에셋 워커에 DB 반영을 요청"}합니다.</p>

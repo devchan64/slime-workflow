@@ -1313,7 +1313,9 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .sprite-reference-summary > div {display:grid;gap:.25rem}
 .sprite-reference-summary small,.sprite-distance-state span {color:var(--muted)}
 .sprite-distance-state {align-items:center;justify-content:space-between}
-.sprite-front-fields .ratio-input-field {width:100%}
+.sprite-front-fields {grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));align-items:center}
+.sprite-front-fields .ratio-input-field {max-width:100%}
+.sprite-front-fields [data-dirty="true"] {color:var(--state-warning)}
 .sprite-canvas-controls .sprite-head-actions {align-self:center}
 /* 한 그룹에서 한 항목만 선택하는 공용 컨트롤 */
 .ui-segmented {display:grid;gap:.25rem;min-width:0;font-weight:600}

@@ -549,7 +549,7 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
 
     current_runtime_dimensions={}
     if current_animation_record:
-        current_runtime_dimensions={current_field_name:current_animation_record[current_field_name] for current_field_name in ('referenceBodyHeight','gameBodyHeight') if current_field_name in current_animation_record}
+        current_runtime_dimensions={current_field_name:current_animation_record[current_field_name] for current_field_name in ('referenceBodyHeight','gameBodyHeight','frontDistance') if current_field_name in current_animation_record}
         current_ledger_source=read_actor_source(current_metadata_file)
         current_manifest_paths=[] if current_ledger_source else sprite_source_paths(current_metadata_file)
         if current_ledger_source:
@@ -569,7 +569,7 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
                 current_runtime_dimensions['sourceSha256']=current_manifest_registration['sha256']
         if current_ledger_source or current_manifest_paths:
             if not isinstance(current_manifest_record,dict):raise ValueError('출처 메타데이터는 객체여야 합니다.')
-            current_runtime_dimensions.update({current_field_name:current_manifest_record[current_field_name] for current_field_name in ('referenceBodyHeight','gameBodyHeight') if current_field_name in current_manifest_record})
+            current_runtime_dimensions.update({current_field_name:current_manifest_record[current_field_name] for current_field_name in ('referenceBodyHeight','gameBodyHeight','frontDistance') if current_field_name in current_manifest_record})
             if 'fieldShadow' in current_manifest_record and current_asset_path.startswith('assets/sprites/monsters/'):
                 validate_field_shadow(current_manifest_record['fieldShadow'])
                 current_runtime_dimensions['fieldShadow']=current_manifest_record['fieldShadow']
@@ -644,6 +644,20 @@ def update_baseline_sprite_sheet(current_request_record):
         return {'id':current_export_record['id'],'path':current_request_record['path'],'metadata':snapshot_path(SPRITE_BASELINE_ROOT,baseline_owner(current_request_record['path'])).name}
 
 
+def update_front_distance(source, request, optimization):
+    """전면 거리는 시트 원본 픽셀 단위이며 키가 없으면 자동 계산한다."""
+    if 'frontDistance' in request:
+        value = request['frontDistance']
+        if value is None:
+            source.pop('frontDistance', None)
+        elif type(value) in (int, float) and 0 <= value <= 3840:
+            source['frontDistance'] = value
+        else:
+            raise ValueError('전면 거리는 0~3840px 범위로 입력하세요.')
+    if optimization and 'frontDistance' in source:
+        source['frontDistance'] *= optimization['scaleX']
+
+
 def update_registered_sprite_sheet(current_request_record):
     """등록 시트와 기존 애니메이션 좌표를 보존 계약에 따라 함께 갱신한다."""
     if isinstance(current_request_record,dict) and 'gameBodyHeight' in current_request_record:
@@ -657,12 +671,14 @@ def update_registered_sprite_sheet(current_request_record):
     import yaml
     from workflow.common.strict_yaml import UniqueConfigLoader
     from workflow.common.map_tile_assets import load_registered_tiles, UniqueAssetYamlLoader
-    if not isinstance(current_request_record,dict) or set(current_request_record)-{'gameBodyHeight','fieldShadow','battleShadow','sourceSha256','markers','expectedOptimizedSha256'} not in ({'path','metadataSha256','payload','confirm'},{'path','metadataSha256','payload','confirm','bodyReference'}) or current_request_record['confirm'] is not True:
+    if not isinstance(current_request_record,dict) or set(current_request_record)-{'gameBodyHeight','fieldShadow','battleShadow','frontDistance','sourceSha256','markers','expectedOptimizedSha256'} not in ({'path','metadataSha256','payload','confirm'},{'path','metadataSha256','payload','confirm','bodyReference'}) or current_request_record['confirm'] is not True:
         raise ValueError('대상·좌표맵 해시·편집 입력·확인이 필요합니다.')
     with hold_sprite_asset_update_lock() as current_asset_root, registration_edit(current_asset_root):
         current_asset_root,current_asset_records=load_registered_tiles(current_asset_root)
         current_asset_path=current_request_record['path']
         current_verified_image=execute_sprite_asset_command('sheet-image',{'path':current_asset_path})
+        if 'frontDistance' in current_request_record and not current_request_record.get('sourceSha256'):
+            raise ValueError('전면 기준선을 저장할 시트 출처를 확인하세요.')
         if 'fieldShadow' in current_request_record or 'battleShadow' in current_request_record or 'sourceSha256' in current_request_record:
             dimensions=current_verified_image['runtimeDimensions']
             if not dimensions.get('sourceSha256') or current_request_record.get('sourceSha256')!=dimensions['sourceSha256']:
@@ -735,6 +751,9 @@ def update_registered_sprite_sheet(current_request_record):
                 current_source_document=yaml.load(current_source_bytes,Loader=UniqueAssetYamlLoader) if current_source_path.suffix=='.yaml' else json.loads(current_source_bytes)
                 current_source_hash=sha256(current_source_bytes).hexdigest()
             current_source_changed=False
+            if 'frontDistance' in current_request_record or (optimization and 'frontDistance' in current_source_document):
+                update_front_distance(current_source_document, current_request_record, optimization)
+                current_source_changed=True
             if 'fieldShadow' in current_request_record:
                 if current_source_hash!=current_request_record['sourceSha256']:
                     raise ValueError('몬스터 출처가 변경되었습니다. 다시 불러오세요.')

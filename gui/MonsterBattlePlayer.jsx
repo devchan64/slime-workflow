@@ -1,7 +1,6 @@
 import {readSavedSheet} from "./spriteSave.mjs";
 import {actorFolder,attackMotions,attackClipFor,slashPath} from './battleMotions.mjs';
 import {isHumanActor,loadMireBattleActor} from './companionBattle.mjs';
-import {battleFrontGuide,validFrontDistance} from './battleFrontGuide.mjs';
 import React,{useEffect,useRef,useState} from 'react';
 import {createBattleActorImage,renderBattleSceneFrame,placeBattleActors,createBattleActorLabel,calculateBattleActorBounds,createBattleStage,readBattleSpriteGeometry,BATTLE_PRESENTATION_DEFINITION,BATTLE_BACKGROUND_OPTIONS,CellAnimation,firstHitMarkerFrame,hitMarkerFrames,hurtMarkerOffset,createBoardActorAnimation,bindCellTexture,calculateMonsterIdleScale,resolveCharacterBodyHeight,calculateBattleActorSheetScale,ACTOR_SIZES,MONSTER_BATTLE_OPTIONS,registeredMonsterBattleSheetPath,resolveActorArtworkDirection,shouldMirrorPresentationActor,calculateBattleViewport,prepareBattlePlayback,sampleBattleCombatant,advanceBattlePlayback,hasPresentationPlaybackCompleted} from './ui/battle/vendor/battle-renderer/battle-renderer.mjs';
 import StatusTag from './StatusTag.jsx';
@@ -45,8 +44,8 @@ async function loadActor(id,role,signal,hurtSource='registered',motionPath){
   else if(role==='hurt'&&hurtPath)hurt=await load(hurtPath);
   return {id,idle,attack,hurt,candidateError,fallbackIdle:registeredIdle};
 }
-function BattleCanvas({actors,request,zoom,backgroundId,paused,heightGuide,anchorGuide,frontInputs,targetSize,viewportSize,onAutomatic,onFrame,onError}){
-  const holder=useRef(null),requestRef=useRef(request),zoomRef=useRef(zoom),pausedRef=useRef(paused),guideRef=useRef({heightGuide,anchorGuide,frontInputs}),callbacks=useRef({onFrame,onError});requestRef.current=request;zoomRef.current=zoom;pausedRef.current=paused;guideRef.current={heightGuide,anchorGuide,frontInputs};callbacks.current={onFrame,onError};
+function BattleCanvas({actors,request,zoom,backgroundId,paused,heightGuide,anchorGuide,targetSize,viewportSize,onFrame,onError}){
+  const holder=useRef(null),requestRef=useRef(request),zoomRef=useRef(zoom),pausedRef=useRef(paused),guideRef=useRef({heightGuide,anchorGuide}),callbacks=useRef({onFrame,onError});requestRef.current=request;zoomRef.current=zoom;pausedRef.current=paused;guideRef.current={heightGuide,anchorGuide};callbacks.current={onFrame,onError};
   useEffect(()=>{let disposed=false,game,sceneFailed=false;
     const reportSceneError=error=>{if(!disposed&&!sceneFailed){sceneFailed=true;callbacks.current.onError('전투 미리보기를 표시하지 못했습니다: '+(error instanceof Error?error.message:String(error)));}};
     (async()=>{
@@ -83,14 +82,15 @@ function BattleCanvas({actors,request,zoom,backgroundId,paused,heightGuide,ancho
           guideScale=baseHeight/80;
           shadows=stage.shadows;
           renders=entries.map((actor,index)=>{const image=createBattleActorImage(this,0,ground,`actor-${index}-idle`,{depth:2,scale:scales[index],mirror:shouldMirrorPresentationActor(resolveActorArtworkDirection(isHumanActor(actor.id)?'human':actor.id),index===leftIndex),outline:actor.id==='player'});const name=actor.id==='player'?null:createBattleActorLabel(this,{x:0,ground,baseHeight,text:labelFor(actor.id),side:index===leftIndex?'ally':'enemy',zoom:1,depth:4});actor.frameGeometry=readBattleSpriteGeometry(actor.sheets.idle.image,actor.sheets.idle.animation);actor.hitGeometry=actor.sheets.hurt?new Map([...actor.frameGeometry,...readBattleSpriteGeometry(actor.sheets.hurt.image,actor.sheets.hurt.animation)]):actor.frameGeometry;return {actor,image,name,mirror:image.flipX};});
-          const layout=placeBattleActors({width:viewportWidth,originX:0,ground,baseHeight,contactBodyGapRatio:definition.contactBodyGapRatio,initialGapViewportRatio:definition.initialGapViewportRatio,actors:renders.map((render,index)=>({image:render.image,label:render.name,geometries:render.actor.frameGeometry.values(),side:index===leftIndex?'ally':'enemy',height:heights[index]}))});
+          const layout=placeBattleActors({width:viewportWidth,originX:0,ground,baseHeight,contactBodyGapRatio:definition.contactBodyGapRatio,initialGapViewportRatio:definition.initialGapViewportRatio,actors:renders.map((render,index)=>({frontDistance:render.actor.sheets.idle.runtimeDimensions?.frontDistance,image:render.image,label:render.name,geometries:render.actor.frameGeometry.values(),side:index===leftIndex?'ally':'enemy',height:heights[index]}))});
           renders.forEach((render,index)=>Object.assign(render,{baseX:layout.actors[index].x,height:layout.actors[index].height,scale:layout.actors[index].scale,approach:layout.approachDistance}));
           automatic=renders.map((render,index)=>{
+            const distance=render.actor.sheets.idle.runtimeDimensions?.frontDistance;
+            if(distance!=null)return distance*render.scale;
             const facing=Math.sign(renders[1-index].baseX-render.baseX);
             const bounds=calculateBattleActorBounds(render.actor.frameGeometry.values(),render.mirror,render.scale,facing>0?'ally':'enemy');
             return facing>0?bounds.maximumOffsetX:-bounds.minimumOffsetX;
           });
-          if(!disposed)onAutomatic(automatic);
           impact=stage.effect;
           guides=this.add.graphics().setDepth(5);
           distanceLabel=this.add.text(5,5,"",{fontSize:"13px",color:"#ffd36a",backgroundColor:"#102d33"}).setDepth(6);
@@ -108,18 +108,17 @@ function BattleCanvas({actors,request,zoom,backgroundId,paused,heightGuide,ancho
           const direction=Math.sign(renders[1].baseX-renders[0].baseX);
           guides.clear();
           guideLabels.forEach((label,i)=>{const y=ground-[40,80,120,160][i]*guideScale;label.setVisible(guideRef.current.heightGuide && y>=0 && y<viewportHeight).setY(Math.max(0,y-14));if(guideRef.current.heightGuide && y>=0){guides.lineStyle(1,0x64e8d1,0.85).lineBetween(0,y,viewportWidth,y);}});
-          const front=battleFrontGuide(renders[0].baseX,renders[1].baseX,renders[0].approach,automatic,guideRef.current.frontInputs);
           const edges=[];
           const renderActors=renders.map((render,index)=>{
-            const {x:position,playback}=sampleBattleCombatant({active:playing,position:{baseX:render.baseX,direction,actorIndex:index,elapsed,firstHitTime:hitTime,lastHitTime,reactionElapsed,reactionInitial:reaction.initial,reactionPeak:reaction.peak,bodyHeight:render.height,approachDistance:front.travel,preparationRatio:definition.preparationBodyRatio,attackRatio:definition.attackBodyRatio,reactionRiseMs:definition.reactionRiseMs,recoveryMs:definition.recoveryDurationMs,melee:true},playback:{isAttacker:index===0,isTarget:playing&&index===1,attackActive:playing&&clock.attackActive,clipElapsed:playing?elapsed:playbackTime,attackElapsed:clock.attackElapsed,reactionElapsed:playing?reactionElapsed:Infinity,hurtDuration,outcome:'hit'}});
+            const {x:position,playback}=sampleBattleCombatant({active:playing,position:{baseX:render.baseX,direction,actorIndex:index,elapsed,firstHitTime:hitTime,lastHitTime,reactionElapsed,reactionInitial:reaction.initial,reactionPeak:reaction.peak,bodyHeight:render.height,approachDistance:renders[0].approach,preparationRatio:definition.preparationBodyRatio,attackRatio:definition.attackBodyRatio,reactionRiseMs:definition.reactionRiseMs,recoveryMs:definition.recoveryDurationMs,melee:true},playback:{isAttacker:index===0,isTarget:playing&&index===1,attackActive:playing&&clock.attackActive,clipElapsed:playing?elapsed:playbackTime,attackElapsed:clock.attackElapsed,reactionElapsed:playing?reactionElapsed:Infinity,hurtDuration,outcome:'hit'}});
             if(guideRef.current.anchorGuide){guides.lineStyle(1,0xff6767,0.95).lineBetween(render.baseX,0,render.baseX,viewportHeight).lineBetween(position-10,ground,position+10,ground).strokeCircle(position,ground,5);}
-            if(guideRef.current.anchorGuide){const edge=direction*(index===0?1:-1)*automatic[index];const x=position+edge+front.shifts[index];edges.push(x);guides.lineStyle(1,0xffd36a,0.95).lineBetween(x,0,x,viewportHeight);}
+            if(guideRef.current.anchorGuide){const edge=direction*(index===0?1:-1)*automatic[index];const x=position+edge;edges.push(x);guides.lineStyle(1,0xffd36a,0.95).lineBetween(x,0,x,viewportHeight);}
             return {image:render.image,label:render.name,shadows,sheets:render.actor.sheets,playback,x:position,y:ground,bodyHeight:render.height,mirror:render.mirror,style:({action,sheet})=>({scale:calculateBattleActorSheetScale({actorKind:isHumanActor(render.actor.id)?'human':render.actor.id,action,version:sheet.animation.data.version,bodyHeight:render.height,baseScale:render.scale,playerAttackBodyHeight:sheet.runtimeDimensions?.referenceBodyHeight}),shadow:sheet.runtimeDimensions?.battleShadow??{width:0.48,height:0.1,opacity:0.45}})};
           });
           distanceLabel.setVisible(edges.length===2);
           if(edges.length===2){
             const gap=(edges[1]-edges[0])*direction;
-            distanceLabel.setText((gap<0?'전면 겹침 ':'전면 간격 ')+Math.abs(gap).toFixed(1)+' px · 접근량 '+front.travel.toFixed(1)+' px');
+            distanceLabel.setText((gap<0?'전면 겹침 ':'전면 간격 ')+Math.abs(gap).toFixed(1)+' px · 접근량 '+renders[0].approach.toFixed(1)+' px');
             guides.lineStyle(2,0xffd36a,0.95).lineBetween(edges[0],ground+8,edges[1],ground+8);
           }
           const rendered=renderBattleSceneFrame({actors:renderActors,targetGeometry:renders[1].actor.hitGeometry,effect:impact,effectState:{visible:playing&&reactionElapsed<definition.effectDurationMs,elapsed:reactionElapsed,duration:definition.effectDurationMs,healing:false,referenceHeight:baseHeight*zoomRef.current}});
@@ -164,8 +163,6 @@ export default function MonsterBattlePlayer({publishedSheet}){
   const [targetSize,setTargetSize]=useState('registered');
   const [reviewFrame,setReviewFrame]=useState(1);
   const [hurtSource,setHurtSource]=useState('registered');
-  const [frontInputs,setFrontInputs]=useState([]);
-  const [automatic,setAutomatic]=useState([]);
 
   const [backgroundId,setBackgroundId]=useState('mist-lake');
   const [viewportId,setViewportId]=useState('4:3');
@@ -187,7 +184,7 @@ export default function MonsterBattlePlayer({publishedSheet}){
   },[open,attacker,defaultPath,retry]);
   const selectedPath=motionPath||defaultPath||motions[0]?.path||'';
   const clips=actors?.[0].attack?.animation.clips??[];
-  useEffect(()=>{if(!open)return;setAutomatic([]);const controller=new AbortController();setBusy(true);setActors(null);setError('');setFrame('');setReviewFrame(1);setPaused(true);setRequest(previous=>({action:'idle',serial:previous.serial+1}));
+  useEffect(()=>{if(!open)return;const controller=new AbortController();setBusy(true);setActors(null);setError('');setFrame('');setReviewFrame(1);setPaused(true);setRequest(previous=>({action:'idle',serial:previous.serial+1}));
     setWaiting(false);
     const load=()=>Promise.all([loadActor(attacker,'attack',controller.signal,'registered',selectedPath),loadActor(target,'hurt',controller.signal,isHumanActor(target)?'registered':hurtSource)]);
     readSavedSheet(load,null,controller.signal,undefined,{onWait:()=>setWaiting(true)}).then(result=>{if(!controller.signal.aborted){if(result[0].attack){
@@ -196,7 +193,6 @@ export default function MonsterBattlePlayer({publishedSheet}){
     }
     setActors(result);setBusy(false);}}).catch(problem=>{if(!controller.signal.aborted){setError(problem.message==='Failed to fetch'?'전투 시트를 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.':problem.message);setBusy(false);}});return()=>controller.abort();
   },[attacker,target,hurtSource,open,retry,selectedPath,clipId,publishedRevision]);
-  useEffect(()=>setFrontInputs([]),[actors,targetSize,zoom,viewportId,customViewport]);
   const play=action=>{setPaused(false);setRequest(previous=>({action,serial:previous.serial+1}));};
   const seekReadyFrame=value=>{setReviewFrame(value);setPaused(true);setRequest(previous=>({action:'seek',frame:value,serial:previous.serial+1}));};
   const reportFrame=(value,targetFrame)=>{setFrame(value);if(targetFrame!==null)setReviewFrame(targetFrame);};
@@ -245,33 +241,8 @@ export default function MonsterBattlePlayer({publishedSheet}){
           <label><input type="checkbox" checked={heightGuide} onChange={event=>setHeightGuide(event.target.checked)}/>높이 기준선 · 40 / 80 / 120 / 160 px</label>
           <label><input type="checkbox" checked={anchorGuide} onChange={event=>setAnchorGuide(event.target.checked)}/>앵커·거리 기준선</label>
         </div>
-        <fieldset className="ui-control-panel sprite-front-panel" disabled={automatic.length!==2}>
-          <legend>전면 거리 조정 · 미리보기 전용</legend>
-          <div className="sprite-front-fields">
-            {['공격자','피격자'].map((role,index)=>{
-              const input=frontInputs[index],auto=automatic[index]?.toFixed(2);
-              const invalid=input!=null&&!validFrontDistance(input);
-              const update=value=>{
-                setAnchorGuide(true);
-                setFrontInputs(previous=>[0,1].map(i=>i===index?value:previous[i]));
-              };
-              return <div className="ui-control-panel" key={role}>
-                <div className="ui-action-row ui-field-row">
-                  <DecimalStepField label={role+' 전면 거리'} value={input??auto??''}
-                    min={-3840} max={3840} increment={1} unit="px" invalid={invalid}
-                    onChange={update}/>
-                </div>
-                <div className="ui-action-row sprite-distance-state">
-                  <span>{auto==null?'계산 중…':invalid?'자동값 적용 중':input==null?'자동 계산':'직접 입력'}</span>
-                  <button type="button" disabled={input==null} aria-label={role+' 자동 거리로 복원'} onClick={()=>update(undefined)}>자동값 {auto??'…'} px{input!=null?'로 복원':''}</button>
-                </div>
-                {invalid&&<small role="alert">{role} 거리를 −3840~3840 px로 입력하세요.</small>}
-              </div>;
-            })}
-          </div>
-          <small>빨간 앵커에서 상대 쪽 노란 선까지의 거리입니다. 값을 키우면 공격 시 덜 다가갑니다. 캐릭터·체급·확대·화면 크기를 바꾸면 자동값으로 돌아갑니다.</small>
-        </fieldset>
-    <BattleCanvas onAutomatic={setAutomatic} frontInputs={frontInputs} backgroundId={backgroundId} heightGuide={heightGuide} anchorGuide={anchorGuide} actors={actors} request={request} zoom={zoom} paused={paused} targetSize={isHumanActor(target)?'registered':targetSize} viewportSize={viewportId==='custom'?customViewport:viewportOptions.find(option=>option.id===viewportId)} onFrame={reportFrame} onError={setError}/>
+        <small>노란 선은 각 준비 시트의 전면 기준선입니다. 시트 편집기의 ‘캔버스 편집 → 전면 기준선’에서 조정하세요.</small>
+    <BattleCanvas backgroundId={backgroundId} heightGuide={heightGuide} anchorGuide={anchorGuide} actors={actors} request={request} zoom={zoom} paused={paused} targetSize={isHumanActor(target)?'registered':targetSize} viewportSize={viewportId==='custom'?customViewport:viewportOptions.find(option=>option.id===viewportId)} onFrame={reportFrame} onError={setError}/>
         <div className="ui-action-row" role="group" aria-label="전투 재생">
           <button type="button" disabled={!frame} onClick={()=>play('attack')}>공격 재생</button>
           <button type="button" disabled={!frame} onClick={()=>setPaused(value=>!value)}>{paused?'재생':'일시정지'}</button>

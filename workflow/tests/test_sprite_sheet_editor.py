@@ -312,6 +312,7 @@ class SpriteSheetEditorTests(unittest.TestCase):
                             execute_management_command('character-animation','sheet-update',dict(current_request,**change))
                     with self.assertRaises(ValueError):
                         execute_management_command('character-animation','sheet-update',dict(current_request,battleShadow={'width':0.7,'height':0.2,'opacity':2}))
+                current_request.update(frontDistance=1.25,sourceSha256=current_records[2]['sha256'])
                 current_invalid_request={**current_request,'bodyReference':{'frame':1,'headY':1}}
                 with self.assertRaisesRegex(ValueError,'머리 기준'):
                     execute_management_command('character-animation','sheet-update',current_invalid_request)
@@ -323,6 +324,7 @@ class SpriteSheetEditorTests(unittest.TestCase):
                 self.assertEqual((current_source_document['width'],current_source_document['height']),(2,2))
                 self.assertEqual(current_source_document['sha256'],hashlib.sha256(current_image_path.read_bytes()).hexdigest())
                 current_loaded_image=execute_management_command('character-animation','sheet-image',{'path':current_records[0]['path']})
+                self.assertEqual(current_loaded_image['runtimeDimensions'].pop('frontDistance'),1.25)
                 if shadow:
                     dimensions=current_loaded_image['runtimeDimensions']
                     self.assertEqual(dimensions.pop('fieldShadow'),current_request['fieldShadow'])

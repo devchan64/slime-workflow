@@ -126,6 +126,9 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
  const currentImageElement=new Image();
  currentImageElement.onload=()=>{
   if(currentCanvasElement.spritePreviewRevision!==currentPreviewRevision)return;
+  const frontGuide=currentEditMode==='전면 기준선'?currentSourceRecord.frontGuide:null;
+  const initialDistance=frontGuide?frontGuide.distance??frontGuide.measure(currentImageElement,currentRows):null;
+  let frontDistance=initialDistance;
   // 수동 이동과 재생은 전체 프레임의 공통 배율과 화면 앵커를 사용한다.
   // 비행형의 바닥과 넓은 그림자까지 포함해 재생 중 같은 앵커를 유지한다.
   const tiles=groundTileGuide(currentSourceRecord.tileMetrics,currentBodyReference.height ?? currentEffectiveHeight,currentEffectiveGameHeight);
@@ -224,7 +227,7 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
      }
     }else{currentCanvasContext.fillStyle='#222';drawPreviewText('크기 기준선: 원본 신체 높이와 게임 출력 높이를 입력하세요.',16,44);}
    }
-   if(currentBodyReference?.frame===currentActiveIndex+1){
+   if(!frontGuide && currentBodyReference?.frame===currentActiveIndex+1){
     if(JSON.stringify(currentBodyReference.row)===JSON.stringify(currentDrawRow)){
      for(const [currentLineY,currentLineLabel] of [[currentBodyReference.headY,'머리끝'],[currentBodyReference.floorY,'바닥']]){
       const currentLinePosition=currentDrawTop+currentCropOffsetTop+currentLineY*currentDrawScale;
@@ -237,7 +240,7 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
     currentCanvasContext.strokeStyle='#176e38';currentCanvasContext.lineWidth=2;currentCanvasContext.beginPath();currentCanvasContext.moveTo(currentDrawLeft+currentCropOffsetLeft,currentHeadLine);currentCanvasContext.lineTo(currentDrawLeft+currentCropOffsetLeft+currentDrawRow[2]*currentDrawScale,currentHeadLine);currentCanvasContext.stroke();currentCanvasContext.fillStyle='#135b2f';drawPreviewText(`머리끝 Y ${currentEditorState.headValues[currentSelectedIndex]}`,currentDrawLeft+currentCropOffsetLeft+4,currentHeadLine-4);
     if(currentBodyReference.height)drawPreviewText(`신체 높이 ${currentBodyReference.height}px · ${currentEffectiveGameHeight}px 배율 ${(currentEffectiveGameHeight/currentEffectiveHeight).toFixed(4)}`,16,60);
    }
-   if(!currentPlayEnabled){currentCanvasContext.strokeStyle='#987000';currentCanvasContext.lineWidth=2;currentCanvasContext.strokeRect(currentOriginLeft+(currentDraftRow[0]-currentOriginalRow[0])*currentScaleValue,currentOriginTop+(currentDraftRow[1]-currentOriginalRow[1])*currentScaleValue,currentDraftRow[2]*currentScaleValue,currentDraftRow[3]*currentScaleValue);}
+   if(!frontGuide&&!currentPlayEnabled){currentCanvasContext.strokeStyle='#987000';currentCanvasContext.lineWidth=2;currentCanvasContext.strokeRect(currentOriginLeft+(currentDraftRow[0]-currentOriginalRow[0])*currentScaleValue,currentOriginTop+(currentDraftRow[1]-currentOriginalRow[1])*currentScaleValue,currentDraftRow[2]*currentScaleValue,currentDraftRow[3]*currentScaleValue);}
    if(currentBaselineEnabled&&!currentPlayEnabled){
     currentCanvasContext.save();
     currentCanvasContext.strokeStyle='#e22';
@@ -252,8 +255,24 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
     currentCanvasContext.restore();
    }
    currentCanvasContext.strokeStyle='#e22';currentCanvasContext.beginPath();currentCanvasContext.arc(currentAnchorLeft,currentAnchorTop,currentAnchorRadius,0,Math.PI*2);currentCanvasContext.moveTo(currentAnchorLeft-14,currentAnchorTop);currentCanvasContext.lineTo(currentAnchorLeft+14,currentAnchorTop);currentCanvasContext.moveTo(currentAnchorLeft,currentAnchorTop-14);currentCanvasContext.lineTo(currentAnchorLeft,currentAnchorTop+14);currentCanvasContext.stroke();
-   currentCanvasContext.fillStyle='#222';drawPreviewText(`프레임 ${currentActiveIndex+1}/${currentRows.length} · ${currentPlayEnabled?(playbackEnded?'재생 완료 · 정지를 눌러 마지막 프레임을 편집하세요.':'재생 중에는 편집할 수 없습니다.'):(currentEditMode==='머리 기준'?'머리끝을 지정하면 신체 높이를 계산합니다.':currentEditMode+' 드래그 후 적용 버튼을 누르세요.')}`,16,24);
-   drawPreviewText(`크롭 X ${currentActiveRow[0]} · Y ${currentActiveRow[1]} · ${currentActiveRow[2]}×${currentActiveRow[3]} / 앵커 X ${currentActiveRow[4]} · Y ${currentActiveRow[5]}`,16,currentCanvasSize-16);
+   let frontLabel='전면 거리 미지정';
+   if(frontGuide && frontDistance!=null && frontDistance!=='' && Number(frontDistance)>=0 && Number(frontDistance)<=3840){
+    const x=currentAnchorLeft+frontGuide.facing*frontDistance*currentDrawScale;
+    frontLabel=`전면 ${frontGuide.facing>0?'오른쪽':'왼쪽'} · ${Number(Number(frontDistance).toFixed(2))} px${x<0||x>currentCanvasSize?' · 화면 밖':''}`;
+    currentCanvasContext.save();
+    currentCanvasContext.beginPath();
+    currentCanvasContext.moveTo(x,0);
+    currentCanvasContext.lineTo(x,currentCanvasSize);
+    currentCanvasContext.strokeStyle='#473414';
+    currentCanvasContext.lineWidth=4;
+    currentCanvasContext.stroke();
+    currentCanvasContext.strokeStyle='#ffd36a';
+    currentCanvasContext.lineWidth=2;
+    currentCanvasContext.stroke();
+    currentCanvasContext.restore();
+   }
+   currentCanvasContext.fillStyle='#222';drawPreviewText(`프레임 ${currentActiveIndex+1}/${currentRows.length} · ${currentPlayEnabled?(playbackEnded?'재생 완료 · 정지를 눌러 마지막 프레임을 편집하세요.':'재생 중에는 편집할 수 없습니다.') :frontGuide?'전면 기준선':(currentEditMode==='머리 기준'?'머리끝을 지정하면 신체 높이를 계산합니다.':currentEditMode+' 드래그 후 적용 버튼을 누르세요.')}`,16,24);
+   drawPreviewText(frontGuide?frontLabel:`크롭 X ${currentActiveRow[0]} · Y ${currentActiveRow[1]} · ${currentActiveRow[2]}×${currentActiveRow[3]} / 앵커 X ${currentActiveRow[4]} · Y ${currentActiveRow[5]}`,16,currentCanvasSize-16);
    if(currentPlayEnabled && playbackEnded)currentSourceRecord.onPlaybackEnd?.(currentActiveIndex);
    else if(currentPlayEnabled)requestAnimationFrame(drawCurrentEditorFrame);
   };
@@ -262,7 +281,9 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
   currentCanvasElement.onpointerdown=currentEvent=>{if(currentPlayEnabled)return;currentEvent.preventDefault();currentCanvasElement.setPointerCapture(currentEvent.pointerId);currentDragStart=readCurrentPointer(currentEvent);currentDragBackup=[...currentDraftRow];currentCanvasElement.onpointermove(currentEvent);};
   currentCanvasElement.onpointermove=currentEvent=>{
    if(!currentDragStart)return;const currentPoint=readCurrentPointer(currentEvent);
-   if(currentEditMode==='머리 기준'){
+   if(frontGuide){
+    frontDistance=Math.max(0,Math.min(3840,Math.round((currentPoint[0]-currentOriginalRow[4])*frontGuide.facing*100)/100));
+   }else if(currentEditMode==='머리 기준'){
     currentEditorState.headValues[currentSelectedIndex]=Math.max(0,Math.min(currentDraftRow[3]-1,currentOriginalRow[1]+currentPoint[1]-currentDraftRow[1]));
    }else if(currentEditMode==='배치 앵커'){
     currentDraftRow[4]=currentOriginalRow[0]+currentPoint[0]-currentDraftRow[0];currentDraftRow[5]=currentOriginalRow[1]+currentPoint[1]-currentDraftRow[1];
@@ -274,6 +295,11 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
    drawCurrentEditorFrame(performance.now());
   };
   currentCanvasElement.onpointerup=()=>{
+   if(frontGuide){
+    if(currentDragStart)frontGuide.onChange(frontDistance);
+    currentDragStart=null;
+    return;
+   }
    currentDragStart=null;
    if(currentEditMode==='머리 기준'){
     const currentHeadY=currentEditorState.headValues[currentSelectedIndex];
@@ -284,7 +310,7 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
     renderSpriteSheetPreview(currentImageData,currentFrameRows,currentFrameIndex,currentPlayEnabled,currentShadowEnabled,currentEditMode,currentSourceBounds,currentPlaybackRate,currentBaselineEnabled,currentOnionEnabled,currentPreviewClip,currentSourceRecord,currentGameSizeEnabled,currentReferenceHeight,currentGameBodyHeight,currentFeetEnabled,currentRestoredFeet,currentHeightGuideEnabled,currentCanvasElement);
    }
   };
-  currentCanvasElement.onpointercancel=()=>{if(currentDragBackup)currentDraftRow.splice(0,6,...currentDragBackup);currentDragStart=null;drawCurrentEditorFrame(performance.now());};
+  currentCanvasElement.onpointercancel=()=>{frontDistance=initialDistance;if(currentDragBackup)currentDraftRow.splice(0,6,...currentDragBackup);currentDragStart=null;drawCurrentEditorFrame(performance.now());};
   drawCurrentEditorFrame(currentStartTime);
  };
  currentImageElement.src=currentImageData;

@@ -235,3 +235,20 @@ currentAssertModule.ok(clears.length>=3);
 currentAssertModule.ok(clears.every(args=>args.join(',')==='0,0,640,640'));
 currentAssertModule.ok(!fills.some(args=>args.join(',')==='0,0,640,640'));
 console.log('검수 배경 분리 및 재생 중 투명 영역 초기화 검증');
+
+for(const facing of [1,-1]){
+ const changes=[], rows=[[0,0,100,100,50,90]], labels=[];
+ currentCanvasContext.fillText=text=>labels.push(text);
+ currentCanvasContext.strokeRect=()=>currentAssertModule.fail('전면 편집 중 크롭 테두리 표시');
+ const frontGuide={facing,measure:()=>30,onChange:value=>changes.push(value)};
+ renderCurrentPreview('front',rows,1,false,false,'전면 기준선',null,6,false,false,'',{frontGuide});
+ const event={pointerId:1,preventDefault(){},clientX:320+facing*109,clientY:320};
+ currentCanvasElement.onpointerdown(event);
+ currentAssertModule.ok(labels.includes("전면 "+(facing>0?"오른쪽":"왼쪽")+" · 20 px"));
+ currentCanvasElement.onpointercancel();
+ currentAssertModule.deepStrictEqual(changes,[]);
+ currentCanvasElement.onpointerdown(event);
+ currentCanvasElement.onpointerup();
+ currentAssertModule.deepStrictEqual(changes,[20]);
+ currentAssertModule.deepStrictEqual(rows,[[0,0,100,100,50,90]]);
+}
