@@ -91,6 +91,14 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
   }
   currentEditorState.referenceLoaded=true;
  }
+ if(!currentEditorState.referenceLoaded && Number.isInteger(currentSourceRecord.estimatedHeadY)){
+  const headY=currentSourceRecord.estimatedHeadY,row=currentRows[0];
+  currentEditorState.referenceLoaded=true;
+  if(row && headY>=0 && headY<row[5]){
+   currentEditorState.headValues[0]=headY;
+   currentEditorState.bodyReference={frame:1,row:[...row],headY,floorY:row[5],height:row[5]-headY};
+  }
+ }
  const currentBodyReference=currentEditorState.bodyReference||{};
  const currentEffectiveHeight=currentSourceRecord.fieldShadow ? Number(currentReferenceHeight) : currentBodyReference.height??Number(currentReferenceHeight);
  const currentConfiguredGameHeight=Number(currentGameBodyHeight);
@@ -271,7 +279,5 @@ export default function renderSpriteSheetPreview(currentImageData,currentFrameRo
   drawCurrentEditorFrame(currentStartTime);
  };
  currentImageElement.src=currentImageData;
- if(currentEditMode==='머리 기준' && currentSourceRecord.fieldShadow)return '배치 앵커에서 머리 윗선까지의 높이를 측정합니다.';
- if(currentEditMode==='머리 기준')return '배치 앵커를 바닥으로 사용합니다. 머리끝을 다시 지정해 높이를 조정하세요.';
- return '크롭: 영역을 드래그 · 앵커: 클릭 또는 드래그 · 적용 전까지 출력에 반영되지 않습니다.';
+ return "";
 }

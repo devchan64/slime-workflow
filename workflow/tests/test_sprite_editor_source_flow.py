@@ -28,5 +28,12 @@ class SpriteEditorSourceFlowTests(unittest.TestCase):
                 current_search_result=execute_sprite_asset_command('sheet-search',{'query':'character.rest'})
                 self.assertEqual([item['path'] for item in current_search_result['items']],[current_image_name])
                 self.assertEqual(current_search_result['items'][0]['animationIds'],['character.rest'])
+                ui=current_root_path/'assets/ui'
+                ui.mkdir()
+                (ui/'animation-labels.yaml').write_text('animations:\n- animationId: character.mire.idle\n  displayNameKo: 미레 · 대기\n')
+                current_metadata_path.write_text(json.dumps({'animationId':'character.mire.attack'}))
+                current_registry_records[current_metadata_name]['sha256']=hashlib.sha256(current_metadata_path.read_bytes()).hexdigest()
+                matches=execute_sprite_asset_command('sheet-search',{'query':'미레 공격'})['items']
+                self.assertEqual([item['path'] for item in matches],[current_image_name])
                 current_metadata_path.write_text('{}')
                 with self.assertRaises(ValueError):execute_sprite_asset_command('sheet-search',{'query':'character.rest'})

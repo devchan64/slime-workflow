@@ -2,6 +2,7 @@
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from workflow.common.animation_labels import find_animation_label
 from workflow.common.game_render_metrics import load_game_render_metrics
 from workflow.common.map_asset_sources import load_review_map_identifiers
 from workflow.common.sprite_asset_sources import load_review_sprite_sources
@@ -95,6 +96,13 @@ def load_animation_labels(frontend_asset_root):
             raise ValueError(f'한글이 포함된 한 줄 displayNameKo가 필요합니다: {animation_identifier_text}')
         animation_label_lookup[animation_identifier_text] = display_label_text
     return animation_label_lookup
+
+
+def resolve_review_label(identifier, labels):
+    label = find_animation_label(identifier, labels)
+    if label:
+        return label
+    raise ValueError(f'한국어 라벨 누락: {identifier} / slime-assets/assets/ui/animation-labels.yaml')
 
 
 def load_animation_review(frontend_asset_root, animation_metadata_path):
@@ -382,9 +390,7 @@ def _build_frontend_review_locked(frontend_repository_path, ui_bundle_directory=
             if runtime_scale_metadata['actorKind'] not in ('scenery', 'monster'):
                 runtime_scale_metadata['baseHeight'] = game_render_metrics['characterHeight'] * (game_render_metrics['restHeightRatio'] if runtime_scale_metadata['actorKind'] == 'human-rest' else 1)
             animation_identifier_text = review_source_metadata['animationId']
-            if animation_identifier_text not in animation_label_lookup:
-                raise ValueError(f'한국어 라벨 누락: {animation_identifier_text} / slime-assets/assets/ui/animation-labels.yaml')
-            review_source_metadata['displayNameKo'] = animation_label_lookup[animation_identifier_text]
+            review_source_metadata['displayNameKo'] = resolve_review_label(animation_identifier_text, animation_label_lookup)
             page_identifier_text = f'animation-{animation_sequence_index+1}'
             destination_asset_directory = output_review_directory/page_identifier_text
             destination_asset_directory.mkdir()

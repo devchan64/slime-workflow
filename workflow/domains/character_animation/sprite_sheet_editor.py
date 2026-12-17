@@ -504,7 +504,25 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
             if not isinstance(current_animation_identifier,str) or not current_animation_identifier:raise ValueError('애니메이션 식별자 누락')
             current_animation_lookup[current_metadata_path] = current_animation_identifier
         image_ids = {image: [current_animation_lookup[path] for path in paths] for image, paths in metadata_by_image.items()}
-        return {'items':[{'path':current_asset_path,'label':current_asset_record.get('name') or ' · '.join(Path(current_asset_path).parts[2:-1])+' · '+Path(current_asset_path).stem,'sha256':current_asset_record['sha256'],'animationIds':image_ids[current_asset_path]} for current_asset_path,current_asset_record in current_sprite_records.items() if all(current_search_token in (current_asset_path+' '+str(current_asset_record.get('name',''))+' '+current_asset_record['managementId']+' '+' '.join(image_ids[current_asset_path])).casefold() for current_search_token in current_search_tokens)]}
+        from workflow.common.animation_labels import find_animation_label
+        from workflow.common.strict_yaml import UniqueConfigLoader
+        import yaml
+        label_path = current_repository_path / 'assets/ui/animation-labels.yaml'
+        labels = {}
+        if label_path.is_file() and label_path.resolve().is_relative_to(current_repository_path):
+            catalog = yaml.load(label_path.read_text(), Loader=UniqueConfigLoader)
+            labels = {row['animationId']: row['displayNameKo'] for row in catalog['animations']}
+        items = []
+        for path, record in current_sprite_records.items():
+            ids = image_ids[path]
+            names = [name for key in ids if (name := find_animation_label(key, labels))]
+            label = record.get('name') or ' · '.join([*Path(path).parts[2:-1], Path(path).stem])
+            terms = ' '.join([path, label, record['managementId'], *ids, *names]).casefold()
+            if all(token in terms for token in current_search_tokens):
+                if names and path.startswith('assets/characters/'):
+                    label = ' / '.join(names) + ' · ' + Path(path).stem
+                items.append({'path': path, 'label': label, 'sha256': record['sha256'], 'animationIds': ids})
+        return {'items': items}
     current_asset_path=current_payload_record['path']
     if current_asset_path not in current_sprite_records:raise ValueError('등록된 스프라이트 PNG를 선택하세요.')
     current_image_path=(current_repository_path/current_asset_path).resolve()
@@ -792,7 +810,8 @@ def update_registered_sprite_sheet(current_request_record):
         for current_file_index,(current_file_path,current_file_bytes) in enumerate(physical_files(current_previous_files).items()):(current_backup_root/str(current_file_index)).write_bytes(current_file_bytes)
         write_record_atomically(current_backup_root/'paths.json',[str(current_file_path) for current_file_path in current_previous_files if not isinstance(current_file_path, RegistrationEdit)])
         write_sprite_asset_transaction(current_pending_files,current_previous_files,current_transaction_marker=current_asset_root/'.local/content-ledger/sprite-update-pending.json',current_backup_root=current_backup_root,current_delivery_source=current_delivery_source)
-        return {'id':current_export_record['id'],'path':current_asset_path,'metadata':current_metadata_paths[0]}
+        return {'id':current_export_record['id'],'path':current_asset_path,'metadata':current_metadata_paths[0],
+                'metadataSha256':sha256(current_pending_files[current_metadata_path]).hexdigest()}
 
 
 import threading

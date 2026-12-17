@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from PIL import Image
-from workflow.build_frontend_review import DEFAULT_MANAGEMENT_TOOL_PAGE_RECORDS, load_animation_review, load_animation_labels, read_source_metadata, REVIEW_DIRECTION_NAMES
+from workflow.build_frontend_review import resolve_review_label, DEFAULT_MANAGEMENT_TOOL_PAGE_RECORDS, load_animation_review, load_animation_labels, read_source_metadata, REVIEW_DIRECTION_NAMES
 from workflow.serve import parse_review_arguments, prepare_review_directory
 from unittest.mock import patch
 
@@ -225,6 +225,19 @@ class FrontendReviewTests(unittest.TestCase):
         (self.frontend_asset_root/'source.json').write_text(json.dumps({'sheets': [{'direction': current_direction_name, 'image': 'idle.png', 'sha256': 'incorrect'} for current_direction_name in REVIEW_DIRECTION_NAMES]}))
         with self.assertRaisesRegex(ValueError, '해시 불일치'):
             load_animation_review(self.frontend_asset_root, self.animation_metadata_path)
+
+    def test_companion_action_label_uses_one_unambiguous_name(self):
+        labels = {'character.mire.idle': '미레 · 대기'}
+        key = 'character.mire.attack'
+        self.assertEqual(resolve_review_label(key, labels), '미레 · 공격')
+        for unknown in ('monster.mire.attack', 'character.other.attack', 'character.mire.unknown'):
+            with self.assertRaises(ValueError):
+                resolve_review_label(unknown, labels)
+        labels['character.mire.walk'] = '다른 이름 · 걷기'
+        with self.assertRaises(ValueError):
+            resolve_review_label(key, labels)
+        labels[key] = '미레 · 조사봉 공격'
+        self.assertEqual(resolve_review_label(key, labels), labels[key])
 
     def test_korean_labels_are_loaded_from_data(self):
         (self.frontend_asset_root/'animation-labels.yaml').write_text('schemaVersion: 1\nanimations:\n  - animationId: monster.test.idle\n    displayNameKo: 시험 몬스터 · 대기\n')

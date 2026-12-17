@@ -1302,3 +1302,21 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .sprite-battle > p {margin:0}
 .sprite-battle-canvas {width:min(100%,720px);aspect-ratio:4/3;justify-self:center}
 .sprite-battle-canvas canvas {display:block}
+
+.sprite-front-fields,.sprite-reference-summary {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));
+  gap:.75rem;
+  font-variant-numeric:tabular-nums;
+}
+.sprite-reference-summary {grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}
+.sprite-reference-summary > div {display:grid;gap:.25rem}
+.sprite-reference-summary small,.sprite-distance-state span {color:var(--muted)}
+.sprite-distance-state {align-items:center;justify-content:space-between}
+.sprite-front-fields .ratio-input-field {width:100%}
+.sprite-canvas-controls .sprite-head-actions {align-self:center}
+.sprite-canvas-controls button[aria-pressed="true"] {
+  color:var(--accent);
+  border-color:var(--accent);
+  box-shadow:inset 0 0 0 1px var(--accent);
+}

@@ -174,7 +174,8 @@ class SpriteSheetEditorTests(unittest.TestCase):
             current_payload={'image':base64.b64encode(current_image_path.read_bytes()).decode(),'frames':[{'x':1,'y':1,'width':2,'height':2,'anchorX':0,'anchorY':0}],'columns':1}
             current_request={'path':current_records[0]['path'],'metadataSha256':current_records[1]['sha256'],'payload':current_payload,'confirm':True,'markers':[{'clipId':'idle','frameIndex':0,'type':'hit'}]}
             with patch.dict(os.environ,{'SLIME_ASSETS_ROOT':str(current_asset_root)}),patch.object(sprite_sheet_editor,'SPRITE_SHEET_JOB_ROOT',current_root_path/'jobs'):
-                execute_management_command('character-animation','sheet-update',current_request)
+                saved=execute_management_command('character-animation','sheet-update',current_request)
+                self.assertEqual(saved['metadataSha256'],hashlib.sha256(current_metadata_path.read_bytes()).hexdigest())
                 current_updated_metadata=json.loads(current_metadata_path.read_text())
                 self.assertEqual(current_updated_metadata['clips'],current_metadata_record['clips'])
                 self.assertEqual(current_updated_metadata['markers'],current_request['markers'])
