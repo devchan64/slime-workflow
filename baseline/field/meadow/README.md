@@ -7,6 +7,24 @@
 | [meadow-first-light-v1.webp](meadow-first-light-v1.webp) | 오프닝 장면 | `image.backend.story.ms-s01-ep00-art-001` | v1 | `3b467fe195e78061169d0ad446ba4ad4f1e1b7a8d0607d4688cd066652df73fc` |
 | [meadow-eagle-view-v1.png](meadow-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.meadow.eagle-view` | v1 | `dcb3cb116f55bd631d2f1736ba864b38bce770b5197eea9d8d7dac0e21cb3582` |
 
+## 필드맵 보강 계획
+
+2026-12-17 채택·적용 완료. 조감도 v1을 기준으로 [가이드 기반 생성](../../../docs/map-sprite-output-guide.md#야외-필드-보강용-빌보드와-건물)한 Sunburst 이미지 3종을 등록했다. 이슬 초원 전용 팔레트 `meadow-outdoor` v1에서 참조한다. 아래 좌표는 (열, 행)이다.
+
+| 지형지물 | 가이드와 등록 키 | 적용 위치 |
+|---|---|---|
+| 길가 풀꽃 | `1x1-grass-cover` · `meadow-verge-v1` | (14,13), (15,16), (19,18), (23,17), (26,16), (15,20), (17,23), (16,25) |
+| 연못가 사초 | `1x1-rooted-grass` · `meadow-sedge-v1` | (10,13), (13,14), (19,20), (22,22) |
+| 동쪽 길가 건물 | `building-structure-01` · `meadow-roadside-shelter-v1` | (24,13)~(25,14), 남향 문이 15행 길에 면한다. |
+
+동쪽 건물은 `assets/buildings/`의 완성형 PNG를 야외 장식으로 표시한다. 기존 가판대의 외형만 교체해 통행을 유지하고 별도 상호작용은 추가하지 않았다. 상자와 북쪽 이슬온 경비센터는 유지한다.
+
+등록 썸네일 `image.ui.world-map.meadow` v1의 SHA-256은 `a14f310ed3ca04c0cc7d2c65bb7a1e78d3a2c7b9b6214970b49cffb46ca9a431`이다. 밝은 황록색 풀과 흰 꽃, 따뜻한 흙길 색을 참조한다. 길과 출구는 실제 맵을 따른다.
+
+동쪽 돌 (20,15)·(22,15)는 `pebble-shore-pebble-scatter-v1`, 외곽 나무 (2,7)·(29,27)는 `orchard-young-tree-variant-2-v2`로 교체했다. 전체 보기와 100%에서 배치를 확인했다. 길가 풀꽃은 주변 잔디보다 밝아 일부 마름모 윤곽이 보인다.
+
+현재 기준은 탑 (16,16), 서버 출현 (16,17), 안전 반경 1, 도로 109칸, 수면 13칸이다. 서버 이동 판정에서 네 출구 왕복과 도달 가능 989칸을 확인했다.
+
 ## 필드 조감 참고 v1
 
 2026-12-17 이슬온 도시 원경을 확대한 v2와 비교한 뒤 이슬 초원 조감 기준으로 v1을 유지하기로 확정했다.

@@ -237,6 +237,13 @@ def _publish_content_asset_ledger(current_asset_root, current_payload_record, *,
         for current_catalog_asset in current_catalog_record['billboards']:
             current_database_asset=current_asset_lookup[current_catalog_asset['texture_key']]
             current_image_record=current_database_asset['image']
+            # 야외 장식으로 참조한 건물도 등록된 구조물 경로에서 검수한다.
+            current_structure_path = Path(current_image_record['path'])
+            if current_structure_path.parent == Path('assets/buildings') and current_structure_path.suffix == '.png':
+                current_staged_structure = current_staging_root / current_structure_path
+                current_staged_structure.parent.mkdir(parents=True, exist_ok=True)
+                if not current_staged_structure.exists():
+                    current_staged_structure.symlink_to(current_asset_root / current_structure_path)
             if current_catalog_asset['source_file']['sha256']!=current_image_record['sha256']:
                 raise ValueError('DB와 원장 이미지 버전이 다릅니다: '+current_database_asset['assetId'])
             current_catalog_asset['modeling']=current_database_asset['metadata']['modeling']
