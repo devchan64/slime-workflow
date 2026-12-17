@@ -1,6 +1,8 @@
 import React from "react";
 
 const paths = {
+  up: "M12 20V4 M5 11l7-7 7 7",
+  down: "M12 4v16 M5 13l7 7 7-7",
   previous: "M15 5l-7 7 7 7",
   next: "M9 5l7 7-7 7",
   search: "M16 16l5 5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0",

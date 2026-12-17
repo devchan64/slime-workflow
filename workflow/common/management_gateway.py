@@ -190,9 +190,9 @@ for current_service_name in SOURCE_HISTORY_GENERATOR_SERVICES:
 for _minimax_video_service in ('minimax-h3-i2v', 'minimax-h3-ref2va'):
     MANAGEMENT_SERVICE_COMMANDS[_minimax_video_service] += ('prioritize',)
 MANAGEMENT_SERVICE_COMMANDS['qwen-image-layered'] += ('prioritize',)
+MANAGEMENT_SERVICE_COMMANDS['see-through'] += ('prioritize',)
 MANAGEMENT_SERVICE_COMMANDS['qwen-image-layered'] += ('resume-preview', 'resume-reviewed')
 
-MANAGEMENT_SERVICE_COMMANDS['see-through'] += ('prioritize',)
 
 RETIRED_GENERATOR_SERVICES = frozenset(['billboard-generator',
  'building-generator',
@@ -469,12 +469,12 @@ MANAGEMENT_COMMAND_DESCRIPTIONS.update({
     'lightx2v-runtime': 'LightX2V 추론 런타임',
     'lightx2v-qwen-layered': 'Qwen 레이어 분리 실행 설정',
     'qwen-image-layered': 'Qwen 이미지 레이어 분리',
+    'see-through': 'See-through 캐릭터 레이어 분리',
 })
 MANAGEMENT_COMMAND_DESCRIPTIONS = {
     name: MANAGEMENT_COMMAND_DESCRIPTIONS[name] for name in MANAGEMENT_SERVICE_COMMANDS
 }
 
-    'see-through': 'See-through 캐릭터 레이어 분리',
 
 def execute_management_command(service_command_name, operation_command_name, command_payload_value, server_base_address=None, *, gateway_request_handler=None, service_handler_values=None):
     request_method_value,request_route_value=resolve_management_command(service_command_name,operation_command_name,command_payload_value)

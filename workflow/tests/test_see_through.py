@@ -38,6 +38,23 @@ class SeeThroughTests(unittest.TestCase):
             verify_reference_snapshots(folder, record)
             self.assertEqual((folder/'reference-1.png').read_bytes(), base64.b64decode(self.payload['images'][0]))
 
+    def test_omitted_seed_is_random_and_explicit_seed_is_preserved(self):
+        request={k:v for k,v in self.payload.items() if k!='seed'}
+        with patch('workflow.generators.see_through.service.secrets.randbelow',side_effect=[0,2147483647]) as rng:
+            self.assertEqual(validate_request(request)['seed'],0)
+            self.assertEqual(validate_request(request)['seed'],2147483647)
+            self.assertEqual(validate_request(self.payload)['seed'],42)
+            with self.assertRaises(ValueError):
+                validate_request(dict(request,seed=None))
+            self.assertEqual(rng.call_count,2)
+            rng.assert_called_with(2**31)
+
+    def test_double_steps(self):
+        self.assertEqual(validate_request(dict(self.payload, steps=120))['steps'], 120)
+        for steps in (119, 120.0, '120', True):
+            with self.assertRaises(ValueError):
+                validate_request(dict(self.payload, steps=steps))
+
     def test_reject_invalid_request(self):
         for change in (dict(images=[]), dict(images=[sample(0)]), dict(seed=True),
                        dict(seed=-1), dict(seed=2**31), dict(resolution=4096),
@@ -89,8 +106,23 @@ class SeeThroughTests(unittest.TestCase):
                     if state != 'completed':
                         self.assertEqual(client.get(url+'layers.json').status_code, 404)
                 with patch('workflow.generators.see_through.psd_preview.read_preview', return_value={'layers':[]}) as read:
-                    self.assertEqual(client.get(url+'layers.json').json(), {'layers':[]})
+                    self.assertEqual(client.get(url+'layers.json').json(), {'layers':[], 'attempt':attempt, 'stack':None})
                     read.assert_called_once_with(out/'reference-1.psd')
+                endpoint = url+'order/'+attempt
+                headers = {'origin':'http://testserver'}
+                stack = dict(order=[1,0], manual=[0], strokes=[
+                    dict(points=[[400,218],[400,320]], radius=45, value=1, serial=1)])
+                with patch('workflow.generators.see_through.psd_preview.read_preview',
+                           side_effect=lambda path: {'layers':[{},{}]}):
+                    self.assertEqual(client.post(endpoint,json=stack).status_code,403)
+                    self.assertEqual(client.post(endpoint,json=stack,headers=headers).json(),{'saved':True})
+                    for invalid in (dict(stack,order=[1,1]),dict(stack,strokes=[dict(stack['strokes'][0],value=3)])):
+                        self.assertEqual(client.post(endpoint,json=invalid,headers=headers).status_code,422)
+                    self.assertEqual(client.get(url+'layers.json').json()['stack'],stack)
+                    self.assertEqual((out/'reference-1.psd').read_bytes(),b'8BPS')
+                    reset = dict(order=[1,0], manual=[])
+                    self.assertEqual(client.post(endpoint,json=reset,headers=headers).status_code,200)
+                    self.assertEqual(client.get(url+'layers.json').json()['stack'],reset)
                 self.assertEqual(client.get(url+'status.json').status_code, 404)
                 (out/'reference-1_depth.psd').symlink_to(folder/'status.json')
                 self.assertEqual(client.get(url+'depth.psd').status_code, 404)

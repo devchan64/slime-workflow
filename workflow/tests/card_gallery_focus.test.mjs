@@ -26,3 +26,25 @@ test('페이지 경계에서 잃은 초점만 복구하고 사용자가 옮긴 �
     assert.equal(document.activeElement,situation==='moved' ? other : fallback);
   }
 });
+
+test('이동한 카드의 페이지를 따라간 뒤 초점을 한 번만 복원한다',()=>{
+  const source=readFileSync(new URL('../../gui/CardGallery.jsx',import.meta.url),'utf8');
+  const start=source.indexOf('  useEffect(',source.indexOf('const followed='));
+  const end=source.indexOf('  const pages=',start);
+  let focus=0;
+  const context=vm.createContext({
+    useEffect:fn=>fn(),followed:{current:null},external:null,size:2,page:0,
+    results:[{id:'1'},{id:'2'},{id:'4'}],setPage:n=>context.page=n,
+    followMove:{id:'4',focus:()=>focus++}
+  });
+  const render=()=>vm.runInContext(source.slice(start,end),context);
+  render();
+  assert.equal(context.page,1);
+  assert.equal(focus,0);
+  render();
+  assert.equal(focus,1);
+  context.page=0;
+  render();
+  assert.equal(context.page,0);
+  assert.equal(focus,1);
+});

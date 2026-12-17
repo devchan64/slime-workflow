@@ -2,6 +2,7 @@
 import io
 import json
 import re
+import secrets
 from urllib.parse import urlsplit
 
 from PIL import Image
@@ -29,10 +30,15 @@ def inspect_model():
 
 def validate_request(payload):
     if (not isinstance(payload, dict) or payload.get('action') != 'generate'
-            or set(payload) - {'action', 'images', 'seed', 'history_tag'}
+            or set(payload) - {'action', 'images', 'seed', 'history_tag', 'profile_unet', 'steps'}
             or not isinstance(payload.get('images'), list) or len(payload['images']) != 1):
-        raise ValueError('캐릭터 PNG 한 장과 시드를 지정하세요.')
-    seed = payload.get('seed')
+        raise ValueError('캐릭터 PNG 한 장과 요청 항목을 확인하세요.')
+    if type(payload.get('profile_unet', False)) is not bool:
+        raise ValueError('profile_unet은 참 또는 거짓이어야 합니다.')
+    steps = payload.get('steps', 60)
+    if type(steps) is not int or steps not in (60, 120):
+        raise ValueError('총 스텝은 60 또는 120이어야 합니다.')
+    seed = payload['seed'] if 'seed' in payload else secrets.randbelow(2**31)
     if type(seed) is not int or not 0 <= seed <= 2147483647:
         raise ValueError('시드는 0~2147483647 정수여야 합니다.')
     data = decode_reference_image(payload['images'][0], preserve_alpha=True)
@@ -42,8 +48,8 @@ def validate_request(payload):
         if image.is_animated or (image.mode == 'RGBA' and not image.getchannel('A').getbbox()):
             raise ValueError('캐릭터가 보이는 정지 PNG 한 장을 선택하세요.')
         width, height = image.size
-    return dict(payload, history_tag=validate_history_tag(payload.get('history_tag', '')),
-                width=width, height=height, frames=1, steps=60, resolution=1024)
+    return dict(payload, seed=seed, history_tag=validate_history_tag(payload.get('history_tag', '')),
+                width=width, height=height, frames=1, steps=steps, resolution=1024)
 
 
 class SeeThroughManager(ReferenceVideoGenerationManager):

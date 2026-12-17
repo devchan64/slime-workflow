@@ -8,3 +8,9 @@
 .see-psd > div {min-width:0}
 .see-psd .choice-buttons label {display:inline-flex;align-items:center;gap:.5rem;cursor:pointer}
 .see-psd .choice-buttons input[type=checkbox] {width:1.15rem;height:1.15rem}
+.see-psd-canvas {overflow:hidden}
+.see-psd-canvas canvas {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;opacity:.45}
+.see-brush-ring {position:absolute;display:none;transform:translate(-50%,-50%);pointer-events:none;border:1px solid white;box-shadow:0 0 0 1px #222;border-radius:50%;box-sizing:border-box}
+.see-brush-tools {display:grid;gap:.6rem;min-width:0;margin-block:.65rem}
+.see-brush-tools label {min-width:0}
+.see-brush-tools select,.see-brush-tools input[type=range] {width:100%;max-width:100%}

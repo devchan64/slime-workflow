@@ -734,6 +734,32 @@ def build_management_application(current_handler_class, current_root_path, curre
         except (ValueError, OSError, KeyError, TypeError):
             return JSONResponse({'detail':'저장된 입력 또는 참조 이미지를 확인할 수 없습니다.'}, status_code=422)
 
+    @current_root_application.post('/management/assistant/see-through/{job}/order/{attempt}')
+    def save_see_through_order(job: str, attempt: str, payload: dict, request: Request):
+        import re
+        import subprocess
+        from workflow.generators.see_through.assets import JOBS
+        from workflow.generators.see_through.layer_order import order_record
+        from workflow.generators.see_through.psd_preview import read_preview
+        from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
+        if (request.headers.get('origin') != str(request.base_url).rstrip('/')
+                or request.headers.get('content-type', '').split(';')[0] != 'application/json'):
+            return Response(status_code=403)
+        if not validate_service_job_identifier('see-through', job) or not re.fullmatch('[a-f0-9]{32}', attempt):
+            return Response(status_code=400)
+        folder = JOBS/job
+        path = folder/'attempts'/attempt/'reference-1.psd'
+        try:
+            if path.resolve() != path or not path.is_file() or (folder/'status.json').is_symlink():
+                return Response(status_code=404)
+            state = json.loads((folder/'status.json').read_bytes())
+            if state.get('status') != 'completed' or state.get('attempt') != attempt:
+                return Response(status_code=409)
+            order_record(path.parent, len(read_preview(path)['layers']), payload)
+            return {'saved': True}
+        except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError):
+            return Response(status_code=422)
+
     @current_root_application.get('/management/assistant/see-through/{job}/{name}')
     def see_through_file(job: str, name: str):
         import base64
@@ -775,7 +801,12 @@ def build_management_application(current_handler_class, current_root_path, curre
                 import subprocess
                 from workflow.generators.see_through.psd_preview import read_preview
                 try:
-                    return read_preview(path)
+                    data = read_preview(path)
+                    if name == 'layers.psd':
+                        from workflow.generators.see_through.layer_order import order_record
+                        data['attempt'] = status['attempt']
+                        data['stack'] = order_record(path.parent, len(data['layers']))
+                    return data
                 except (subprocess.SubprocessError, OSError, ValueError):
                     return Response(status_code=422)
             if name == 'preview.png':

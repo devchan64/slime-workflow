@@ -24,6 +24,11 @@ const service="see-through";
 const toolId="see-through-generator";
 const page=`/management/frame/${toolId}/`;
 
+function nextSeed(){
+  try{return String(randomSeed(2147483647));}
+  catch{return "";}
+}
+
 function inputHref(currentSessionId,restoreJobId){
   const inputQuery=new URLSearchParams();
   if(currentSessionId)inputQuery.set("session",currentSessionId);
@@ -59,6 +64,7 @@ function LayerResult({id}){
     poll();
     return ()=>{controller.abort();clearTimeout(timer);};
   },[id,revision]);
+  const totalSteps=result?.metrics?.worker_progress?.step_total || 60;
   return <section className="media-result-card"><h3>분리 결과</h3>
     <JobIdentifier id={id} action={<button onClick={()=>refresh(n=>n+1)}>결과 새로고침</button>}/>
     {error && <p role="alert">{error}</p>}
@@ -67,17 +73,10 @@ function LayerResult({id}){
       <GeneratorJobControls service={service} id={id} state={result.status} resumeEnabled={false} refresh={()=>refresh(n=>n+1)}/>
 
       {result.status==="running" && result.metrics?.worker_progress?.stage==="inference" &&
-        <p>{result.metrics.worker_progress.step < 30 ? "몸과 의상 분리" : result.metrics.worker_progress.step < 60 ? "머리와 얼굴 분리" : "레이어 복원 및 깊이 추정"}</p>}
+        <p>{result.metrics.worker_progress.step < totalSteps/2 ? "몸과 의상 분리" : result.metrics.worker_progress.step < totalSteps ? "머리와 얼굴 분리" : "레이어 복원 및 깊이 추정"}</p>}
       {result.status==="failed" && <p role="alert">{result.error || "작업 로그에서 실패 원인을 확인하세요."}</p>}
-      {result.status==="completed" && <>
-        <SeeThroughPsd key={revision} output={output} initial={new URLSearchParams(location.search).get("psd")}/>
-        <div className="choice-buttons">
-          <a target="_blank" rel="noopener" href={page+"?job="+id+"&psd=layers"}>PSD 새 탭에서 보기</a>
-          <a download href={output+"layers.psd"}>캐릭터 PSD 저장</a>
-          <a download href={output+"depth.psd"}>깊이 PSD 저장</a>
-          <a download href={output+"preview.png"}>재합성 PNG 저장</a>
-        </div>
-      </>}
+      {result.status==="completed" &&
+        <SeeThroughPsd key={revision} output={output} initial={new URLSearchParams(location.search).get("psd")}/>}
     </>}
   </section>;
 }
@@ -118,7 +117,8 @@ export default function SeeThroughPage({embedded=false}){
 function LayerInput({inputBox}){
 
   const [file,setFile]=useState(null);
-  const [seed,setSeed]=useState(()=>String(randomSeed(2147483647)));
+  const [seed,setSeed]=useState(nextSeed);
+  const [randomize,setRandomize]=useState(true);
   const [model,setModel]=useState(null);
   const [historyTag,setHistoryTag]=useState("");
   const [pending,setPending]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
@@ -161,7 +161,9 @@ function LayerInput({inputBox}){
     try{
       const next=await managementCommand(service,"generate",pending.payload);
       if(!validGenerationJobId(next.id))throw new Error("접수 여부를 생성 이력에서 확인하세요.");
-      setJob(next.id);setPending(null);setNotice("GPU 대기열에 접수했습니다.");
+      setJob(next.id);setPending(null);
+      setNotice("GPU 대기열에 접수했습니다. 사용한 시드 "+pending.payload.seed);
+      if(randomize)setSeed(nextSeed());
       const url=new URL(location.href);url.searchParams.set("job",next.id);history.replaceState(history.state,"",url);
     }catch(e){setError(e.message);}finally{submitLock.current=false;setBusy(false);}
   }
@@ -175,12 +177,13 @@ function LayerInput({inputBox}){
         <p>몸과 머리를 각각 1024×1024에서 30스텝으로 분리하고 768 해상도에서 깊이를 추정합니다.</p>
         <HistoryTagInput value={historyTag} onChange={setHistoryTag}/>
         <SeedInput value={seed} onChange={setSeed} max={2147483647} error={seedValid ? "" : "0부터 2,147,483,647까지의 정수로 입력하세요."}/>
+        <label><input type="checkbox" checked={randomize} onChange={event=>setRandomize(event.target.checked)}/> 접수 후 다음 작업에 랜덤 시드 사용</label>
         <ActionButton variant={pending ? undefined : "primary"} buttonRef={reviewButton} reasons={reasons} onClick={review}>생성 요청 검토</ActionButton>
       </fieldset></div>
     </GeneratorSectionCard>
     {pending && <section className="generator-request-review" ref={reviewBox} tabIndex={-1} aria-label="생성 요청 확인"><h2>생성 요청 확인</h2>
 
-      <p>{pending.name} · {pending.size} · 시드 {seed} · 태그 {pending.payload.history_tag || "없음"}</p>
+      <p>{pending.name} · {pending.size} · 시드 {pending.payload.seed} · 태그 {pending.payload.history_tag || "없음"}</p>
       <p>원본과 설정을 로컬 작업 이력에 저장합니다. 캐릭터 PSD, 깊이 PSD와 재합성 PNG를 생성합니다.</p>
       <GpuQueueSummary/>
       <GenerationReviewActions busy={busy} disabledReason={reasons.filter(Boolean).join(" ")} onConfirm={submit} onCancel={()=>{setPending(null);requestAnimationFrame(()=>reviewButton.current?.focus());}}/>

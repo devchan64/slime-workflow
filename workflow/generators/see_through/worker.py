@@ -1,4 +1,5 @@
 """고정된 See-through V3 실행 환경에서 한 캐릭터의 PSD를 생성한다."""
+from contextlib import nullcontext
 import gc
 import platform
 import os
@@ -68,6 +69,23 @@ def monitor(pipe, stage, recorder=None):
 
 
 def separate(job, attempt, request, recorder):
+    if not request.get('profile_unet'):
+        return _separate(job, attempt, request, recorder, None)
+    from workflow.generators.see_through.unet_profile import UnetProfile
+    profile = UnetProfile(attempt, request)
+    success = False
+    try:
+        result = _separate(job, attempt, request, recorder, profile)
+        success = True
+        return result
+    finally:
+        try:
+            profile.save(success)
+        except Exception as exc:
+            print('UNet 계측 저장 실패', exc, flush=True)
+
+
+def _separate(job, attempt, request, recorder, profile):
     os.environ.update(HF_HUB_OFFLINE='1', MPLCONFIGDIR=str(attempt/'runtime-tmp'), OMP_NUM_THREADS='8')
     if not _pipelines:
         sys.path[:0] = [str(SOURCE/'common'), str(DEPS)]
@@ -103,6 +121,8 @@ def separate(job, attempt, request, recorder):
     src = str(job/'reference-1.png')
     folder = attempt/'reference-1'
     recorder.update_generation_stage('load')
+    if profile:
+        profile.mark('load')
     model = str(DIRECTORY/'layerdiff3d')
     # 배포본에 포함된 DPM++ 스케줄러를 지정해 실행 중 외부 모델 조회를 막는다.
     pipe = _pipelines.get('layerdiff')
@@ -119,14 +139,19 @@ def separate(job, attempt, request, recorder):
     monitor(pipe, 'layerdiff', recorder)
     api.layerdiff_pipeline = pipe
     recorder.update_generation_stage('inference')
-    api.apply_layerdiff(src, model, save_dir=str(attempt), seed=seed,
-                        resolution=request['resolution'], num_inference_steps=request['steps']//2)
+    if profile:
+        profile.mark('inference')
+    with profile.trace(pipe, torch, 'layerdiff') if profile else nullcontext():
+        api.apply_layerdiff(src, model, save_dir=str(attempt), seed=seed,
+                            resolution=request['resolution'], num_inference_steps=request['steps']//2)
     pipe._slime_progress['recorder'] = None
     api.layerdiff_pipeline = None
     del pipe
     gc.collect()
     torch.cuda.empty_cache()
     recorder.update_generation_stage('depth')
+    if profile:
+        profile.mark('depth')
     model = str(DIRECTORY/'marigold')
     depth = _pipelines.get('marigold')
     if depth is None:
@@ -138,9 +163,14 @@ def separate(job, attempt, request, recorder):
     configure_vae(depth, 'marigold')
     monitor(depth, 'marigold')
     api.marigold_pipeline = depth
-    api.apply_marigold(src, model, save_dir=str(attempt), seed=seed, resolution=768)
+    if profile:
+        profile.mark('depth_inference')
+    with profile.trace(depth, torch, 'depth') if profile else nullcontext():
+        api.apply_marigold(src, model, save_dir=str(attempt), seed=seed, resolution=768)
     api.marigold_pipeline = None
     recorder.update_generation_stage('save')
+    if profile:
+        profile.mark('save')
     api.further_extr(str(folder), rotate=False, save_to_psd=True, tblr_split=False)
     for suffix in ('.psd', '_depth.psd'):
         doc = PSDImage.open(attempt/('reference-1'+suffix))

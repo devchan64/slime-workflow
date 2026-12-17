@@ -20,7 +20,7 @@ function GalleryThumbnail({src,onFailure}) {
 }
 
 /** 검색·페이지 이동·선택을 제공하는 재사용 가능한 썸네일 카드 목록. */
-export default function CardGallery({items, selected, onSelect, imageUrl, matches=()=>true, searchItems, label="항목", pageSize=8, pageSizeOptions, placeholder="이름, 크기, 지붕 또는 입구", disabled=false, disabledReason="", revealSelection="", showSearch=true, showDetail, renderAction, searchFocusRef, external=null}) {
+export default function CardGallery({items, selected, onSelect, imageUrl, matches=()=>true, searchItems, label="항목", pageSize=8, pageSizeOptions, placeholder="이름, 크기, 지붕 또는 입구", disabled=false, disabledReason="", revealSelection="", followMove=null, showSearch=true, showDetail, renderAction, searchFocusRef, external=null}) {
   const [query,setQuery]=useState(""), [page,setPage]=useState(0), [failed,setFailed]=useState({});
   const [size,setSize]=useState(pageSize);
   const [imageRevisions,setImageRevisions]=useState({});
@@ -31,6 +31,17 @@ export default function CardGallery({items, selected, onSelect, imageUrl, matche
   const disabledId=useId();
   useEffect(()=>{if(!revealSelection || revealed.current===revealSelection)return;const index=items.findIndex(item=>item.id===revealSelection);if(index>=0){revealed.current=revealSelection;setQuery("");setPage(Math.floor(index/size));}},[revealSelection,items,size]);
   const results=searchItems ? searchItems(items,query) : items.filter(item=>matches(item,query));
+  // 이동한 항목을 필터된 목록에서 찾아 페이지 경계를 넘어도 검색어를 유지한다.
+  const followed=useRef(null);
+  useEffect(()=>{
+    if(!followMove || followed.current===followMove || external)return;
+    const index=results.findIndex(item=>item.id===followMove.id);
+    if(index<0)return;
+    const target=Math.floor(index/size);
+    if(page!==target){setPage(target);return;}
+    followed.current=followMove;
+    followMove.focus?.();
+  },[followMove,external,results,page,size]);
   const pages=Math.ceil(results.length/size);
   const current=Math.min(page,Math.max(0,pages-1));
   const visible=external ? items : results.slice(current*size,(current+1)*size);

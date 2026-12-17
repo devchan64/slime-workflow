@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mergeIndices,composePixels,pairLayers} from "../../gui/seeThroughMerge.mjs";
+import {mergeIndices,composePixels,pairLayers,moveLayer,originalStack} from "../../gui/seeThroughMerge.mjs";
 
 test("full merge includes hidden layers across pages and preserves selection",()=>{
   const visible=Array.from({length:14},(_,i)=>i===2 || i===13);
@@ -38,4 +38,53 @@ test("depth matching checks names and bounds, independent of file order",()=>{
   assert.deepEqual(pairLayers(color,depth).map(l=>l.depthPng),["arm","leg"]);
   depth.layers[0].x=0;
   assert.throws(()=>pairLayers(color,depth));
+});
+
+test("moving a layer overrides depth in its footprint only and is reversible",()=>{
+  const pants=layer([255,0,0],[10,10]),boots=layer([0,0,255],[200,200]);
+  const layers=[pants,boots,layer([0,255,0],[2],0)];
+  boots.rgba[3]=0;
+  const original=originalStack(layers);
+  const moved=moveLayer(original,1,1);
+  assert.deepEqual(moved.order,[2,0,1]);
+  const raised=moveLayer(moved,1,-1);
+  assert.deepEqual(raised.order,[2,1,0]);
+  const render=(stack,indices=[0,1,2],depth=false)=>[...composePixels(2,1,layers,indices,depth,stack)];
+  assert.deepEqual(render(original),[0,255,0,255,255,0,0,255]);
+  assert.deepEqual(render(raised),[0,255,0,255,0,0,255,255]);
+  assert.deepEqual(render(raised,[1,0]),[255,0,0,255,0,0,255,255]);
+  assert.deepEqual(render(raised,[0,1],true),[10,10,10,255,200,200,200,255]);
+  assert.deepEqual(render(raised,[0]),[255,0,0,255,255,0,0,255]);
+  assert.deepEqual(render(originalStack(layers)),render(original));
+});
+
+test("movement uses original IDs across page boundaries and stops at both ends",()=>{
+  const stack=originalStack(Array.from({length:16}));
+  assert.equal(moveLayer(stack,15,-1),stack);
+  assert.equal(moveLayer(stack,0,1),stack);
+  const moved=moveLayer(stack,7,-1);
+  assert.deepEqual(moved.order.slice(7,9),[7,8]);
+  assert.deepEqual(stack.order.slice(7,9),[8,7]);
+});
+
+test("brush moves just the target locally, respecting depth view, hiding, and erase",()=>{
+  const layers=[layer([255,0,0],[150,150,150]),layer([0,255,0],[90,90,90]),layer([0,0,255],[10,10,10])];
+  const base=originalStack(layers);
+  const stroke=value=>({points:[[1.5,.5]],radius:.6,value});
+  const painted={...base,strokes:[stroke(1)]};
+  const render=(s,ids=[0,1,2],depth=false)=>[...composePixels(3,1,layers,ids,depth,s)];
+  assert.deepEqual(render(painted),[0,0,255,255,255,0,0,255,0,0,255,255]);
+  assert.equal(render(painted,[0,1],true)[4],150);
+  assert.deepEqual(render(painted,[1,2]),render(base,[1,2]));
+  assert.equal(render({...base,strokes:[stroke(-3)]})[5],255);
+  assert.deepEqual(render({...base,strokes:[stroke(1),stroke(0)]}),render(base));
+  assert.equal(render(moveLayer(painted,2,1))[4],255);
+  layers[0].rgba[7]=0;
+  assert.deepEqual(render(painted),render(base));
+});
+
+test("brush fills fast drags continuously and clips at the image boundary",()=>{
+  const layers=[layer([255,0,0],Array(8).fill(200)),layer([0,0,255],Array(8).fill(0))];
+  const stack={...originalStack(layers),strokes:[{points:[[-10,.5],[5,.5]],radius:1,value:1}]};
+  assert.deepEqual([...composePixels(8,1,layers,[0,1],false,stack)].filter((_,i)=>i%4===0),[255,255,255,255,255,255,0,0]);
 });
