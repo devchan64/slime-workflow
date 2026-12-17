@@ -28,7 +28,7 @@ class LayeredStepsTest(unittest.TestCase):
         Image.new('RGB', (32, 32)).save(data, format='PNG')
         request = dict(action='generate', images=[base64.b64encode(data.getvalue()).decode()], prompt='test')
         self.assertEqual(validate_request(request)['steps'], 10)
-        self.assertEqual(validate_request(request)['layers'], 5)
+        self.assertEqual(validate_request(request)['layers'], 8)
         self.assertEqual(validate_request(dict(request, history_tag=' 라이트아머 '))['history_tag'], '라이트아머')
         with self.assertRaises(ValueError): validate_request(dict(request, history_tag='잘못된\n태그'))
         with self.assertRaises(ValueError): validate_request(dict(request, engine='lightx2v'))
