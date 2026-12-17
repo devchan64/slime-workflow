@@ -16,7 +16,7 @@ function statusCommand(service) {
   return "hermes-video-source-status";
 }
 async function readState(service,id,signal) {
-  if (service === "qwen-image-layered") {
+  if (service === "qwen-image-layered" || service === "see-through") {
     const history = await untilAborted(managementCommand(service, "history-observe",
       {query:id, limit:1, offset:0}, {signal}), signal);
     const state = history.records?.find(record => record.id === id)?.recorded_status;

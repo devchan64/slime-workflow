@@ -13,6 +13,7 @@ GENERATOR_USAGE_PATHS = {
     'minimax-h3-building': ROOT / 'generators/minimax_h3_building/README.md',
     'minimax-h3-image': ROOT / 'generators/minimax_h3_image/README.md',
     'qwen-image-layered': ROOT / 'workflow/generators/qwen_image_layered/README.md',
+    'see-through': ROOT / 'workflow/generators/see_through/README.md',
     'kimodo': ROOT / 'generators/kimodo/README.md',
 }
 

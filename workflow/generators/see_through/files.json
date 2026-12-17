@@ -1,0 +1,188 @@
+{
+  "layerdiff3d": {
+    "repo": "layerdifforg/seethroughv0.0.2_layerdiff3d",
+    "revision": "4477e6ce529bc6a141732e1a55a4932176db3b89",
+    "files": {
+      "LICENSE": [
+        43567,
+        "c8fbc5e0969b7d4a424ac096d7f7c449a30c6cd4"
+      ],
+      "NOTICE": [
+        2321,
+        "7f4b3f70eefc6bd4465e9131bed05b4006aca406"
+      ],
+      "README.md": [
+        2656,
+        "b4df872731d9a4e0968077d62dbbfd6c2a5d1848"
+      ],
+      "model_index.json": [
+        668,
+        "3bf962198a9bcee304310516457916338f909520"
+      ],
+      "scheduler/scheduler_config.json": [
+        992,
+        "ed256528d77fda40249c8ab68434fa2e0178aaff"
+      ],
+      "text_encoder/config.json": [
+        561,
+        "184c41a8a1122dbf4125eb4ecfab3cf9f679cfe9"
+      ],
+      "text_encoder/model.safetensors": [
+        246144352,
+        "e4c36502d1f3fca20e6a8db3af2ab8213bb59178a5ff77aab086f0992cd0237d"
+      ],
+      "text_encoder_2/config.json": [
+        571,
+        "5c56b6649e5039930e088dee8f609070f156f26f"
+      ],
+      "text_encoder_2/model.safetensors": [
+        1389382688,
+        "b361da6fb93514411949c779d3abd7684e19900a6e566eaf64ea5a3697b23a21"
+      ],
+      "tokenizer/merges.txt": [
+        524619,
+        "76e821f1b6f0a9709293c3b6b51ed90980b3166b"
+      ],
+      "tokenizer/special_tokens_map.json": [
+        585,
+        "b5018cd2c0d0f31e08ba78d639e05736101ca08a"
+      ],
+      "tokenizer/tokenizer_config.json": [
+        755,
+        "0ad88c5e80ee19b52006a7330ae588a34a399848"
+      ],
+      "tokenizer/vocab.json": [
+        1059962,
+        "469be27c5c010538f845f518c4f5e8574c78f7c8"
+      ],
+      "tokenizer_2/merges.txt": [
+        524619,
+        "76e821f1b6f0a9709293c3b6b51ed90980b3166b"
+      ],
+      "tokenizer_2/special_tokens_map.json": [
+        574,
+        "eaf8780e3c90b1af01a8574bf8596a9acebe6858"
+      ],
+      "tokenizer_2/tokenizer_config.json": [
+        906,
+        "dc097ae967f931ac94b3762db0073a76abf66b41"
+      ],
+      "tokenizer_2/vocab.json": [
+        1059962,
+        "469be27c5c010538f845f518c4f5e8574c78f7c8"
+      ],
+      "trans_vae/config.json": [
+        139,
+        "b87fabc870d5f3ed2a0c9990d168394693ac7fac"
+      ],
+      "trans_vae/diffusion_pytorch_model.safetensors": [
+        210639792,
+        "925ffed4df7b2f57dbb549ac1ef374a26a1ead8d247eaf054dab641f82a8e0b7"
+      ],
+      "unet/config.json": [
+        1985,
+        "f63649415e2b89eed138af0e8cdce46ceda7812f"
+      ],
+      "unet/diffusion_pytorch_model.safetensors": [
+        8142919672,
+        "05b5cd5ee2cbd7cd9c23008b7f76918cfc8e75aa0c45e7ce4cd1c741629b8f1d"
+      ],
+      "vae/config.json": [
+        932,
+        "52868beadc84182071c8bc41804560dac30bc660"
+      ],
+      "vae/diffusion_pytorch_model.safetensors": [
+        167335590,
+        "ce4b137acad050c9072769cfb02fdc6ecb8dc0957586db5f6fab71d18103ccc1"
+      ]
+    }
+  },
+  "marigold": {
+    "repo": "24yearsold/seethroughv0.0.1_marigold",
+    "revision": "4f4ffc46050b6feb764b628859968a26e76e6b6a",
+    "files": {
+      "LICENSE": [
+        39470,
+        "447ff5a7dbe9450b8c97c5eb7da196927385c4c6"
+      ],
+      "NOTICE": [
+        1909,
+        "243694479d490640d31d66342e9f4f3c4c8a3173"
+      ],
+      "README.md": [
+        2634,
+        "3312e38bc2f2f3c821d3fe7e303fc5070119e8eb"
+      ],
+      "model_index.json": [
+        499,
+        "503a2ec28d6d20759efc004ee4be4cfd224a48d3"
+      ],
+      "scheduler/scheduler_config.json": [
+        538,
+        "077bfbd780f0c0a7898ae7a1a7197c79aed8a48b"
+      ],
+      "text_encoder/config.json": [
+        556,
+        "a149b3c1ae840e9da60bb7b2ff3be97d6c9d4d8d"
+      ],
+      "text_encoder/model.safetensors": [
+        680820760,
+        "305b018799a2e1dba83e9db17654309814ff4212e40b8096b237ce2e3794a132"
+      ],
+      "tokenizer/merges.txt": [
+        524619,
+        "76e821f1b6f0a9709293c3b6b51ed90980b3166b"
+      ],
+      "tokenizer/special_tokens_map.json": [
+        460,
+        "ae0c5be6f35217e51c4c000fd325d8de0294e99c"
+      ],
+      "tokenizer/tokenizer_config.json": [
+        886,
+        "94655315ab76e016a2ae4c594e13df5c54342183"
+      ],
+      "tokenizer/vocab.json": [
+        1059962,
+        "469be27c5c010538f845f518c4f5e8574c78f7c8"
+      ],
+      "unet/config.json": [
+        1890,
+        "fdce9929db4883757c28389d5a037149aee86f2a"
+      ],
+      "unet/diffusion_pytorch_model.safetensors": [
+        2426482432,
+        "baf19abcc3b59af0e9a32b19781bf062aa99ced5d6f7d661902b59b0b4e1fb29"
+      ],
+      "vae/config.json": [
+        919,
+        "3de849a1cb61c767c47ce3ebf54507975ba32414"
+      ],
+      "vae/diffusion_pytorch_model.safetensors": [
+        167335590,
+        "8d0c34f57abe50f323040f2366c8e22b941068dcdf53c8eb1d6fafb838afecb7"
+      ]
+    }
+  },
+  "sam": {
+    "repo": "24yearsold/l2d_sam_iter2",
+    "revision": "0b0608310fb7a89e32ecd7397147a249540cf1e7",
+    "files": {
+      "LICENSE": [
+        11357,
+        "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64"
+      ],
+      "NOTICE": [
+        1672,
+        "d7a103ecdb3483b14e5e09735835bb80d8be3a55"
+      ],
+      "README.md": [
+        1691,
+        "7b3d85e0cc0d509d8d548836852abd352914725f"
+      ],
+      "checkpoint-18000.pt": [
+        1294766917,
+        "dda82b916f6c340bc5a6c3a077ff1214f9906906abe3707b1076d55b508f253f"
+      ]
+    }
+  }
+}

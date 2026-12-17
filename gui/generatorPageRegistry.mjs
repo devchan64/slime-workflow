@@ -6,6 +6,7 @@ export const generatorPages=Object.freeze({
     'minimax-h3-'+name, Object.freeze({title: 'MiniMax H3 '+label+' 생성', changelog: 'minimax-h3-'+name+'-generator'})
   ])),
   'qwen-image-layered':Object.freeze({title:'Qwen 이미지 레이어 분리',changelog:'qwen-image-layered-generator'}),
+  'see-through':Object.freeze({title:'See-through 캐릭터 레이어 분리',changelog:'see-through-generator'}),
   dwpose:Object.freeze({title:'DWPose 이미지 추출',changelog:'dwpose-generator'}),
   kimodo:Object.freeze({title:'Kimodo 모션 생성기',changelog:'kimodo-generator'}),
   'minimax-h3-i2v':Object.freeze({title:'MiniMax H3 FL2VA 영상 생성 · 첫 프레임 모드',changelog:'minimax-h3-i2v-generator'}),

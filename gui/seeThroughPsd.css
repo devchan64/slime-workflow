@@ -1,0 +1,10 @@
+.see-psd {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:1rem;margin-block:1rem;align-items:start}
+.see-psd-canvas {position:relative;isolation:isolate;aspect-ratio:1}
+.see-psd .see-psd-canvas,.see-psd .ui-card-gallery .gallery-card-preview img {background:var(--see-preview-bg,repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/24px 24px)}
+.see-background {display:flex;flex-wrap:wrap;gap:.75rem;margin-top:.5rem;align-items:end}
+.see-background > label {display:inline-flex;align-items:center;gap:.5rem}
+.see-background input[type=color] {width:3rem;height:2.25rem;padding:.15rem;cursor:pointer}
+.see-psd .see-psd-canvas img {position:absolute;inset:0;width:100%;height:100%;max-height:none;max-width:none;border-radius:0;margin:0}
+.see-psd > div {min-width:0}
+.see-psd .choice-buttons label {display:inline-flex;align-items:center;gap:.5rem;cursor:pointer}
+.see-psd .choice-buttons input[type=checkbox] {width:1.15rem;height:1.15rem}

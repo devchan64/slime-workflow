@@ -205,6 +205,7 @@ def create_management_runtime(writer_workspace_config=None):
     from workflow.domains.map_review.renderer import CAPTURE_STORAGE_DIRECTORY
 
     from workflow.generators.qwen_image_layered.service import LayeredManager
+    from workflow.generators.see_through.service import SeeThroughManager
     from workflow.domains.dwpose.generation import DwposeGenerationManager
     from workflow.domains.kimodo.generation import KimodoGenerationManager
     from workflow.domains.minimax_h3.generation import MiniMaxH3GenerationManager
@@ -219,6 +220,7 @@ def create_management_runtime(writer_workspace_config=None):
     current_handoff_scheduler_stop = None
     try:
         layered_service = LayeredManager()
+        see_through_service = SeeThroughManager()
         dwpose_generation_service = DwposeGenerationManager()
         kimodo_generation_service = KimodoGenerationManager()
         minimax_h3_generation_service = MiniMaxH3GenerationManager()
@@ -240,6 +242,7 @@ def create_management_runtime(writer_workspace_config=None):
             'lightx2v-qwen-layered': ManagementServiceBinding(handle_model_download_request, MODEL_DOWNLOAD_RECORD_ROOT, reject_model_download_folder),
             'writer-agent': ManagementServiceBinding(hermes_document_service.handle_writer_request,hermes_document_service.workspace_config_path.parent,reject_writer_folder_access),
             'qwen-image-layered': bind_stored_management_service(layered_service.handle_image_request, layered_service.job_storage_root),
+            'see-through': bind_stored_management_service(see_through_service.handle_image_request, see_through_service.job_storage_root),
             'dwpose': bind_stored_management_service(dwpose_generation_service.handle_image_request,dwpose_generation_service.job_storage_root),
             'kimodo': bind_stored_management_service(kimodo_generation_service.handle_image_request,kimodo_generation_service.job_storage_root),
             'minimax-h3-i2v': bind_stored_management_service(minimax_h3_generation_service.handle_image_request,minimax_h3_generation_service.job_storage_root),

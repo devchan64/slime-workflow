@@ -33,6 +33,10 @@ function layeredQualityLabel(service,state,quality){
 
 export function HistoryImage({service,record,summary,unavailable,revision=0}) {
 
+  if(service==="see-through" && record.recorded_status==="completed"){
+    const src=imageRetryUrl(`/management/assistant/see-through/${encodeURIComponent(record.id)}/preview.png`,revision);
+    return <HistoryThumbnail key={src} src={src} alt="캐릭터 레이어 재합성"/>;
+  }
   const isImage=imageServices.has(service), layered=service==="qwen-image-layered";
   const hasAttempt=videoServices.has(service) || layered;
   if(!isImage && !hasAttempt)return null;

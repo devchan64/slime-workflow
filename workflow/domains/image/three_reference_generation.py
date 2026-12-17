@@ -40,7 +40,7 @@ def validate_three_reference_request(current_request_record, allowed_inference_s
     return current_request_record
 
 
-def decode_reference_image(current_image_text, composite_transparent_background=False):
+def decode_reference_image(current_image_text, composite_transparent_background=False, *, preserve_alpha=False):
     if not isinstance(current_image_text,str) or len(current_image_text)>REFERENCE_IMAGE_LIMIT*4//3+4:
         raise ValueError('참조 이미지 크기 제한 초과')
     try:
@@ -49,7 +49,7 @@ def decode_reference_image(current_image_text, composite_transparent_background=
             if current_image_value.format!='PNG' or current_image_value.mode not in ('RGB','RGBA'):
                 raise ValueError('참조는 RGB/RGBA PNG여야 합니다.')
             current_image_value.load()
-            if current_image_value.mode=='RGBA' and current_image_value.getextrema()[3]!=(255,255):
+            if not preserve_alpha and current_image_value.mode=='RGBA' and current_image_value.getextrema()[3]!=(255,255):
                 if not composite_transparent_background:
                     raise ValueError('투명 이미지는 배경을 합성한 뒤 입력하세요.')
                 reference_background_image = Image.new('RGBA', current_image_value.size, (255, 255, 255, 255))
@@ -63,11 +63,11 @@ def decode_reference_image(current_image_text, composite_transparent_background=
     return current_image_bytes
 
 
-def save_three_reference_inputs(current_job_root,current_request_record):
+def save_three_reference_inputs(current_job_root,current_request_record, *, preserve_alpha=False):
     reference_snapshot_records=[]
     for current_image_index,current_image_text in enumerate(current_request_record['images'],1):
         reference_snapshot_path=current_job_root/f'reference-{current_image_index}.png'
-        reference_snapshot_bytes=decode_reference_image(current_image_text)
+        reference_snapshot_bytes=decode_reference_image(current_image_text, preserve_alpha=preserve_alpha)
         with reference_snapshot_path.open('xb') as reference_output_stream:
             reference_output_stream.write(reference_snapshot_bytes)
         reference_snapshot_records.append({'path':reference_snapshot_path.name,'sha256':hashlib.sha256(reference_snapshot_bytes).hexdigest(),'bytes':len(reference_snapshot_bytes),'order':current_image_index})

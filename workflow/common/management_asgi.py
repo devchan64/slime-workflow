@@ -734,6 +734,56 @@ def build_management_application(current_handler_class, current_root_path, curre
         except (ValueError, OSError, KeyError, TypeError):
             return JSONResponse({'detail':'저장된 입력 또는 참조 이미지를 확인할 수 없습니다.'}, status_code=422)
 
+    @current_root_application.get('/management/assistant/see-through/{job}/{name}')
+    def see_through_file(job: str, name: str):
+        import base64
+        import json
+        import re
+        from workflow.generators.see_through.assets import JOBS
+        from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
+        from workflow.domains.image.three_reference_generation import verify_reference_snapshots
+        if not validate_service_job_identifier('see-through', job):
+            return Response(status_code=404)
+        folder = JOBS / job
+        if folder.resolve() != folder or not folder.is_dir():
+            return Response(status_code=404)
+        try:
+            if name == 'input':
+                request_path = folder / 'request.json'
+                if request_path.is_symlink():
+                    return Response(status_code=404)
+                record = json.loads(request_path.read_bytes())
+                verify_reference_snapshots(folder, record)
+                if record['references'] != ['reference-1.png']:
+                    return Response(status_code=404)
+                image = base64.b64encode((folder / 'reference-1.png').read_bytes()).decode('ascii')
+                return {'id':job, 'request':{'images':[image], 'seed':record['seed'],
+                                              'history_tag':record.get('history_tag', '')}}
+            files = {'preview.png':'output-000.png', 'layers.psd':'reference-1.psd',
+                     'depth.psd':'reference-1_depth.psd'}
+            preview = name in ('layers.json', 'depth.json')
+            if preview:
+                name = name.replace('.json', '.psd')
+            status = json.loads((folder / 'status.json').read_bytes())
+            if (name not in files or status['status'] != 'completed'
+                    or not re.fullmatch('[a-f0-9]{32}', status['attempt'])):
+                return Response(status_code=404)
+            path = folder / 'attempts' / status['attempt'] / files[name]
+            if path.resolve() != path or not path.is_file():
+                return Response(status_code=404)
+            if preview:
+                import subprocess
+                from workflow.generators.see_through.psd_preview import read_preview
+                try:
+                    return read_preview(path)
+                except (subprocess.SubprocessError, OSError, ValueError):
+                    return Response(status_code=422)
+            if name == 'preview.png':
+                return FileResponse(path, media_type='image/png')
+            return FileResponse(path, media_type='image/vnd.adobe.photoshop', filename=f'{job}-{name}')
+        except (ValueError, KeyError, TypeError, OSError):
+            return Response(status_code=404)
+
     @current_root_application.get('/management/assistant/layered-output/{job}/{attempt}/{index}')
     def layered_output(job: str, attempt: str, index: int):
         import re
@@ -993,7 +1043,9 @@ def build_management_application(current_handler_class, current_root_path, curre
     @current_root_application.get('/management/frame/dwpose-history')
     @current_root_application.get('/management/frame/dwpose-history/')
     @current_root_application.get('/management/frame/qwen-image-layered-generator')
+    @current_root_application.get('/management/frame/see-through-generator')
     @current_root_application.get('/management/frame/qwen-image-layered-generator/')
+    @current_root_application.get('/management/frame/see-through-generator/')
     @current_root_application.get('/management/frame/dwpose-generator')
     @current_root_application.get('/management/frame/dwpose-generator/')
     @current_root_application.get('/management/frame/audio-history')

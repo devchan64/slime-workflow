@@ -15,6 +15,7 @@ GENERATOR_CHANGELOG_PATHS = {
     'writer-agent': WORKFLOW_ROOT_DIRECTORY / 'generators/writer_agent/CHANGELOG.md',
     'hermes-agent': WORKFLOW_ROOT_DIRECTORY / 'generators/hermes_agent/CHANGELOG.md',
     'qwen-image-layered-generator': WORKFLOW_ROOT_DIRECTORY / 'workflow/generators/qwen_image_layered/CHANGELOG.md',
+    'see-through-generator': WORKFLOW_ROOT_DIRECTORY / 'workflow/generators/see_through/CHANGELOG.md',
     'dwpose-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/dwpose/CHANGELOG.md',
     'minimax-h3-i2v-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/minimax_h3/CHANGELOG.md',
     'minimax-h3-ref2va-generator': WORKFLOW_ROOT_DIRECTORY / 'workflow/generators/minimax_h3_ref2va/CHANGELOG.md',

@@ -7,7 +7,7 @@ import hashlib
 
 def read_operations_verified_source(current_service_name,current_source_value):
     """GPU 관측 응답에서 허용된 공유 대기열의 원 서비스만 표시한다."""
-    current_image_sources={'kimodo','dwpose','qwen-image-layered'}
+    current_image_sources={'kimodo','dwpose','qwen-image-layered','see-through'}
     if current_service_name=='image' and isinstance(current_source_value,str) and current_source_value in current_image_sources:return current_source_value
     from workflow.common.gpu_job_queue import is_dedicated_gpu_source_verifiable
     if is_dedicated_gpu_source_verifiable(current_service_name):

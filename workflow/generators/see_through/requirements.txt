@@ -1,0 +1,13 @@
+aggdraw==1.5.0
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.69.1
+kiwisolver==1.5.1
+kornia==0.8.2
+kornia_rs==0.2.0
+matplotlib==3.11.2
+psd-tools==1.14.2
+pycocotools==2.0.11
+pyparsing==3.3.4
+scikit-image==0.26.0
+tifffile==2026.12.12

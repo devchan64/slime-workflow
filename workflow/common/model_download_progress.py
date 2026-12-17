@@ -10,6 +10,7 @@ MODEL_DOWNLOAD_PREFIXES = {
     'lightx2v-runtime': ('lightx2v-runtime/',),
     'lightx2v-qwen-layered': ('lightx2v-qwen-layered/',),
     'qwen-image-layered': ('Qwen/Qwen-Image-Layered',),
+    'see-through': ('layerdifforg/seethroughv0.0.2_layerdiff3d/', '24yearsold/seethroughv0.0.1_marigold/', '24yearsold/l2d_sam_iter2/'),
     'dwpose': ('yzd-v/DWPose',),
     'kimodo': ('nvidia/Kimodo', 'McGill-NLP/LLM2Vec', 'ollama/llama3'),
     'music-heartmula': ('HeartMuLa/', 'heartmula/'),

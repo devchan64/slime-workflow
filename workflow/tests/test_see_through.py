@@ -1,0 +1,148 @@
+import base64
+import hashlib
+import io
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from PIL import Image
+
+from workflow.common.management_gateway import resolve_management_command
+from workflow.domains.image.three_reference_generation import (
+    decode_reference_image, save_three_reference_inputs, verify_reference_snapshots,
+)
+from workflow.generators.see_through import assets
+from workflow.generators.see_through.service import SeeThroughManager, validate_request
+
+
+def sample(alpha):
+    stream = io.BytesIO()
+    Image.new('RGBA', (32, 32), (20, 35, 120, alpha)).save(stream, format='PNG')
+    return base64.b64encode(stream.getvalue()).decode()
+
+
+class SeeThroughTests(unittest.TestCase):
+    def setUp(self):
+        self.payload = dict(action='generate', images=[sample(128)], seed=42)
+
+    def test_transparent_snapshot_preserves_alpha_and_default_rejects(self):
+        checked = validate_request(self.payload)
+        self.assertEqual((checked['resolution'], checked['steps']), (1024, 60))
+        with self.assertRaises(ValueError):
+            decode_reference_image(self.payload['images'][0])
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            record = save_three_reference_inputs(folder, checked, preserve_alpha=True)
+            verify_reference_snapshots(folder, record)
+            self.assertEqual((folder/'reference-1.png').read_bytes(), base64.b64decode(self.payload['images'][0]))
+
+    def test_reject_invalid_request(self):
+        for change in (dict(images=[]), dict(images=[sample(0)]), dict(seed=True),
+                       dict(seed=-1), dict(seed=2**31), dict(resolution=4096),
+                       dict(images=['not png']), dict(model='other'), dict(history_tag='a\nb')):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                validate_request({**self.payload, **change})
+
+    def test_gateway_and_worker(self):
+        self.assertEqual(resolve_management_command('see-through', 'generate', self.payload),
+                         ('POST', '/see-through/jobs'))
+        manager = SeeThroughManager()
+        self.assertEqual(manager.select_generation_service(), 'see-through')
+        self.assertTrue((assets.ROOT / manager.select_generation_runner()).is_file())
+        with self.assertRaises(ValueError):
+            resolve_management_command('see-through', 'prepare', dict(action='prepare', repo='other'))
+
+    def test_verified_files_detect_same_size_replacement(self):
+        model = {'files': {'file': [4, hashlib.sha256(b'data').hexdigest()]}}
+        with TemporaryDirectory() as tmp, patch.object(assets, 'DIRECTORY', Path(tmp)), \
+             patch.object(assets, 'MODELS', {'part': model}):
+            path = Path(tmp)/'part/file'
+            path.parent.mkdir()
+            path.write_bytes(b'data')
+            self.assertEqual(assets.missing_files(), ['part/file'])
+            assets.prepare()
+            self.assertEqual(assets.missing_files(), [])
+            path.rename(path.with_suffix('.old'))
+            path.write_bytes(b'changed'[:4])
+            self.assertEqual(assets.missing_files(), ['part/file'])
+            self.assertIsNone(assets.verified_identity(path, *model['files']['file']))
+
+    def test_result_routes_only_expose_completed_files(self):
+        from http.server import SimpleHTTPRequestHandler
+        from fastapi.testclient import TestClient
+        from workflow.common.management_asgi import build_management_application
+        with TemporaryDirectory() as tmp, patch.object(assets, 'JOBS', Path(tmp)):
+            job = '2026-12-17_11-22-33-12345678'
+            attempt = 'a'*32
+            folder = Path(tmp)/job
+            out = folder/'attempts'/attempt
+            out.mkdir(parents=True)
+            app = build_management_application(SimpleHTTPRequestHandler, Path(tmp), Path(tmp)/'source.json', 8770, [])
+            url = '/management/assistant/see-through/'+job+'/'
+            with TestClient(app) as client:
+                (out/'reference-1.psd').write_bytes(b'8BPS')
+                for state, code in [('running',404),('failed',404),('completed',200)]:
+                    (folder/'status.json').write_text(json.dumps(dict(status=state, attempt=attempt)))
+                    self.assertEqual(client.get(url+'layers.psd').status_code, code)
+                    if state != 'completed':
+                        self.assertEqual(client.get(url+'layers.json').status_code, 404)
+                with patch('workflow.generators.see_through.psd_preview.read_preview', return_value={'layers':[]}) as read:
+                    self.assertEqual(client.get(url+'layers.json').json(), {'layers':[]})
+                    read.assert_called_once_with(out/'reference-1.psd')
+                self.assertEqual(client.get(url+'status.json').status_code, 404)
+                (out/'reference-1_depth.psd').symlink_to(folder/'status.json')
+                self.assertEqual(client.get(url+'depth.psd').status_code, 404)
+                self.assertEqual(client.get(url+'depth.json').status_code, 404)
+
+    def test_worker_progress_keeps_queue_metrics(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            attempt = 'b'*32
+            out = folder/'attempts'/attempt
+            out.mkdir(parents=True)
+            (folder/'current-attempt.json').write_text(json.dumps({'id':attempt}))
+            (folder/'status.json').write_text('{"status":"running"}')
+            metrics = dict(stage='inference', step=33, step_total=60,
+                           started_at='2026-12-17T12:00:05+09:00', updated_at='2026-12-17T12:03:00+09:00',
+                           estimate={}, inference_estimate=dict(basis='steps', sample_count=5, scope='inference',
+                                                                remaining=120, completion='2026-12-17T12:05:00+09:00'))
+            (out/'metrics.json').write_text(json.dumps(metrics))
+            queue = dict(started_at='2026-12-17T12:00:00+09:00', estimate={}, step=0)
+            with patch('workflow.common.queue_generation_telemetry.read_queue_generation_metrics', return_value=queue):
+                status = SeeThroughManager().read_generation_status_record(folder)
+            self.assertEqual(status['metrics'], queue)
+            self.assertEqual(status['progress_event']['generation.step'], 33)
+            self.assertEqual(status['progress_event']['generation.estimate.remaining_seconds'], 120)
+
+
+class SeeThroughAttentionTests(unittest.TestCase):
+    def test_only_gfx1151_vae_d512_uses_math_and_restores_backend(self):
+        from types import SimpleNamespace
+        from workflow.generators.see_through.rocm import install_vae_attention
+        from torch.backends.cuda import flash_sdp_enabled, math_sdp_enabled
+
+        class Attention:
+            heads = 1
+            to_q = SimpleNamespace(out_features=512)
+
+            def processor(self, attn, hidden, **kwargs):
+                self_seen.append((flash_sdp_enabled(), math_sdp_enabled(), kwargs))
+                return hidden
+
+            def set_processor(self, processor):
+                self.processor = processor
+
+        self_seen = []
+        modules = {f'{block}.mid_block.attentions.0': Attention() for block in ('encoder', 'decoder', 'unet')}
+        vae = SimpleNamespace(named_modules=modules.items)
+        self.assertEqual(install_vae_attention(vae, 'gfx1100'), [])
+        initial = (flash_sdp_enabled(), math_sdp_enabled())
+        self.assertEqual(install_vae_attention(vae, 'gfx1151:xnack-'), list(modules)[:2])
+        for module in modules.values():
+            self.assertEqual(module.processor(module, 'input', attention_mask='mask', temb='time'), 'input')
+            self.assertEqual((flash_sdp_enabled(), math_sdp_enabled()), initial)
+        self.assertEqual([event[:2] for event in self_seen], [(False, True), (False, True), initial])
+        self.assertEqual(self_seen[0][2]['attention_mask'], 'mask')
+        self.assertEqual(self_seen[0][2]['temb'], 'time')

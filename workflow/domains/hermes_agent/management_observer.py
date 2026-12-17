@@ -223,7 +223,7 @@ def read_hermes_queue_snapshot():
             current_source_service=current_job_record.get('source_service')
             if isinstance(current_source_service,str):
                 from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERVICES,SOURCE_HISTORY_AUDIO_SERVICES
-                if current_source_service in (*SOURCE_HISTORY_GENERATOR_SERVICES,*SOURCE_HISTORY_AUDIO_SERVICES) or (current_job_record['service']==current_source_service and current_source_service in ('review-capture','qwen-image-layered')):
+                if current_source_service in (*SOURCE_HISTORY_GENERATOR_SERVICES,*SOURCE_HISTORY_AUDIO_SERVICES) or (current_job_record['service']==current_source_service and current_source_service in ('review-capture','qwen-image-layered','see-through')):
                     current_public_job['source_service']=current_source_service
                 if current_job_record['service']=='review-capture' and current_source_service=='review-capture':
                     from workflow.common.management_environment import WORKFLOW_ROOT_DIRECTORY

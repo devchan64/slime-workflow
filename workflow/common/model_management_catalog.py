@@ -5,6 +5,7 @@ MODEL_PREPARATION_SERVICES = (
     ('Qwen3.8 27B IQ4_XS · Hermes·작가 AI', 'hermes-model'),
     ('LightX2V · 추론 런타임 (lightx2v.infer)', 'lightx2v-runtime'),
     ('LightX2V · Qwen-Image-Layered 실행 설정', 'lightx2v-qwen-layered'),
+    ('See-through · 캐릭터 레이어 분리', 'see-through'),
     ('Qwen-Image-Layered · RGBA 레이어 분리', 'qwen-image-layered'),
     ('Kimodo', 'kimodo'),
     ('MiniMax H3 이미지 · 파일 상태', 'minimax-h3-image'),

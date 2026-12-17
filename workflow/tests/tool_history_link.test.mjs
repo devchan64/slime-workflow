@@ -49,3 +49,10 @@ test('생성기별 이력 바로가기는 생성 입력의 종류와 세션을 �
   assert.equal(toolHistoryLink('dwpose-generator'),'/management/frame/dwpose-history/');
   assert.equal(toolHistoryLink('kimodo-generator'),'/management/frame/kimodo-history/');
 });
+
+test('See-through 생성 이력은 독립 페이지에서 같은 세션을 연다',()=>{
+  const link=new URL(toolHistoryLink('see-through-generator','a+b'),'http://localhost');
+  assert.equal(link.pathname,'/management/frame/see-through-generator/');
+  assert.equal(link.searchParams.get('view'),'history');
+  assert.equal(link.searchParams.get('session'),'a+b');
+});
