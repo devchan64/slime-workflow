@@ -1,0 +1,30 @@
+schema_version: 1
+reference_id: ms-s01-ep00-prisoner
+version: v1
+status: pending_review
+subject: 시즌 1 프롤로그 저장고에서 구출된 포로 · 익명 남성 엑스트라
+path: prisoner-four-directions-v1.png
+width: 1024
+height: 1024
+sha256: ce0a67371a47770776cbbe3dcfa0a47b614016798a494a7247a47b2d7e09e38d
+views:
+- 정면
+- 우측 3/4
+- 우측 측면
+- 후면
+appearance: 짧은 회색 머리와 수염, 빛바랜 회녹색 튜닉, 걷은 소매, 밧줄 허리띠, 갈색 긴바지와 낡은 가죽 신발, 맨손
+usage: 포로의 외형과 복장만 참조한다. 배경과 조명은 해당 장면의 원화를 따른다. 도윤과 가온에게 적용하지 않는다.
+source:
+  generator: OpenAI Image API CLI
+  model: gpt-image-2.6-sunburst
+  artifact: prologue-prisoner/2026-12-17_20-32-34/candidate.png
+  character_reference: prologue-extra/2026-12-17_20-30-29/062/candidate.png · 오른쪽
+    포로
+  reference_sha256: 5ed2b870ef68007f85df93d8172509d79e48c9845615d7b36effdf413d8cf65a
+  body_reference: ../../../../mannequin/male-body-four-directions-6.7heads-v1.png
+  body_sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+  art_style: slime_common_art_style 1.5.0
+  style_prompt:
+    path: ../../../../../prompts/common/art-style-v1.5.0.yaml
+    field: prompt
+    sha256: ca366d541fda72a98d6746a0cbf8d01c008398b15f8dcc0226a49cc3231000c7

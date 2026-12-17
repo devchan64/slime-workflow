@@ -20,6 +20,10 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 
 외형 베이스라인은 `baseline/character-baselines/`에서 관리한다. 과거 실행 기록의 입력 경로는 당시 출처로 보존한다. 공개 자산에 비공개 설계·인증정보를 포함하지 않는다.
 
+## 시즌 1 프롤로그 포로
+
+[저장고 포로 4방향 v1](main-story/season-1/ep00-prologue/prisoner/prisoner-four-directions-v1.png) · [제작 정보](main-story/season-1/ep00-prologue/prisoner/manifest.yaml) · 검토 대기. 062 재생성본 오른쪽 인물의 외형과 복장 기준이다. 배경과 조명은 장면별 원화를 따른다.
+
 ## 메인스토리 시즌 1 프롤로그 운송대 제작 기준
 
 | 대상 | 참조 원화 | 장면에서 대조할 부분 |
