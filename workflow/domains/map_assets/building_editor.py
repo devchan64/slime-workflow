@@ -6,10 +6,10 @@ import re
 from pathlib import Path
 from urllib.parse import quote
 from uuid import uuid4
-from workflow.common.sprite_display_properties import validate_sprite_display_properties
+from workflow.common.sprite_display_properties import BUILDING_GRADIENT_LIMITS, validate_sprite_display_properties
 
 BUILDING_SHADOW_DEFAULT_VALUES = {"shadowShape":"circle","shadowOffsetColumn":0,"shadowOffsetRow":0,"shadowScaleX":1,"shadowScaleY":1}
-BUILDING_SHADOW_PROPERTY_FIELDS = set(BUILDING_SHADOW_DEFAULT_VALUES)
+BUILDING_SHADOW_PROPERTY_FIELDS = set(BUILDING_SHADOW_DEFAULT_VALUES) | BUILDING_GRADIENT_LIMITS.keys()
 from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset
 from workflow.domains.map_assets.database_client import execute_content_api_request
 
@@ -64,7 +64,7 @@ def validate_building_editor_anchor(current_request_payload):
     for current_name in ('expected','properties'):
         current_value=current_request_payload[current_name]
         validate_sprite_display_properties({current_identifier:current_value})
-        if set(current_value) & BUILDING_SHADOW_PROPERTY_FIELDS and not BUILDING_SHADOW_PROPERTY_FIELDS <= set(current_value):raise ValueError('그림자 형태·위치·크기를 함께 지정하세요.')
+        if set(current_value) & BUILDING_SHADOW_PROPERTY_FIELDS and not BUILDING_SHADOW_DEFAULT_VALUES.keys() <= set(current_value):raise ValueError('그림자 형태·위치·크기를 함께 지정하세요.')
         if any(not .1 <= current_value[current_field_name] <= 4 for current_field_name in ('shadowScaleX','shadowScaleY') if current_field_name in current_value):raise ValueError('그림자 크기는 0.1~4배여야 합니다.')
         if not isinstance(current_value,dict) or set(current_value)-BUILDING_SHADOW_PROPERTY_FIELDS not in ({'anchorX','anchorY'}, {'anchorX','anchorY','displayWidthAdjustment','displayHeightAdjustment'}):raise ValueError('건물 공용 속성 형식 오류')
         if any(type(current_value[k]) not in (int,float) or not math.isfinite(current_value[k]) or not 0<=current_value[k]<=16 for k in ('anchorX','anchorY')):raise ValueError('앵커는 0~16 범위여야 합니다.')

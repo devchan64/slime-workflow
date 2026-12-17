@@ -1,3 +1,4 @@
+import {BUILDING_GRADIENT_DEFAULTS} from "./ui/map/vendor/field-renderer/field-renderer.mjs";
 import React,{useEffect,useId,useRef,useState} from "react";
 import BuildingReviewCandidate from "./BuildingReviewCandidate.jsx";
 import ConversationLink from "./ConversationLink.jsx";
@@ -26,6 +27,8 @@ const fields=[
   ["displayHeightAdjustment","세로 크기 보정 (px)",-2048,2048,1],
   ["shadowOffsetColumn","그림자 열 이동",-4,4,0.1],["shadowOffsetRow","그림자 행 이동",-4,4,0.1],
   ["shadowScaleX","그림자 열 배율",0.1,4,0.1],["shadowScaleY","그림자 행 배율",0.1,4,0.1],
+  ["shadowGradientStart","그림자 시작 배율",0,1.5,0.01],["shadowOpacity","그림자 최대 농도 (0~1)",0,1,0.01],
+  ["shadowLengthX","그림자 길이 X (px)",0,256,1],["shadowLengthY","그림자 길이 Y (px)",0,256,1],
 ];
 
 const anchorKeys=["anchorX","anchorY"];
@@ -63,7 +66,7 @@ function BuildingSaveCheck({request,onDismiss}){
       if(!validBuildingCatalog(catalog))throw new Error("건물 목록 응답을 확인할 수 없습니다.");
       const building=catalog.assets.find(asset=>asset.texture===request.texture);
       if(!building)throw new Error("현재 목록에 해당 건물이 없습니다.");
-      const actual={displayWidthAdjustment:0,displayHeightAdjustment:0,shadowShape:"circle",shadowOffsetColumn:0,shadowOffsetRow:0,shadowScaleX:1,shadowScaleY:1,...building.properties};
+      const actual={displayWidthAdjustment:0,displayHeightAdjustment:0,shadowShape:"circle",shadowOffsetColumn:0,shadowOffsetRow:0,shadowScaleX:1,shadowScaleY:1,...BUILDING_GRADIENT_DEFAULTS,...building.properties};
       const rows=propertyChanges(request.properties,actual);
       setDifferences(rows);
       const matches=rows.length===0;
@@ -114,7 +117,7 @@ export function buildingPropertiesChanged(original,values){
 
 export function BuildingProperties({building,generation,busy,disabledReason,setBusy,onSaved,onDirtyChange,onSaveUncertain,editTarget,placement=0,onPlacementChange}){
   const expected={displayWidthAdjustment:0,displayHeightAdjustment:0,...building.properties};
-  const original={shadowShape:"circle",shadowOffsetColumn:0,shadowOffsetRow:0,shadowScaleX:1,shadowScaleY:1,...expected,anchorX:roundedAnchor(expected.anchorX),anchorY:roundedAnchor(expected.anchorY)};
+  const original={shadowShape:"circle",shadowOffsetColumn:0,shadowOffsetRow:0,shadowScaleX:1,shadowScaleY:1,...BUILDING_GRADIENT_DEFAULTS,...expected,anchorX:roundedAnchor(expected.anchorX),anchorY:roundedAnchor(expected.anchorY)};
   const [values,edit]=useState(original),[error,setError]=useState("");
   const sizeErrorId=useId(),fieldErrorId=useId(),disabledHelp=useId();
   const fieldMinimum=(key,min)=>building.texture==="ward-tower-v1" && ["displayWidthAdjustment","displayHeightAdjustment"].includes(key) ? -138 : min;
@@ -188,7 +191,7 @@ export function BuildingProperties({building,generation,busy,disabledReason,setB
       const message=fieldIssues[key] && <small id={`${fieldErrorId}-${key}`}>{anchorKeys.includes(key) && excessAnchorPrecision(values[key]) ? "소수점 이하 두 자리까지 입력하세요." : `${minimum}~${max}${step===1 ? "의 정수" : " 사이"}로 입력하세요.`}</small>;
       if(step!==1)return <DecimalStepField key={key} label={label} value={values[key]} onChange={onChange}
         decimalPlaces={anchorKeys.includes(key) ? 2 : undefined} inputStep={anchorKeys.includes(key) ? 0.01 : "any"} inputRef={key==="anchorX" ? firstField : undefined} min={minimum} max={max} increment={step}
-        unit={key.startsWith("shadowOffset") ? "타일" : key.startsWith("shadowScale") ? "배" : ""}
+        unit={key.startsWith("shadowOffset") ? "타일" : key.startsWith("shadowScale") || key==="shadowGradientStart" ? "배" : ""}
         invalid={invalid} description={description}>{message}</DecimalStepField>;
       return <div key={key}><label>{label}<input type="number" style={{"--number-content-width":numberInputWidth(minimum,max,step,0,values[key])}} required min={minimum} max={max} step={step}
         value={values[key]} aria-invalid={invalid || undefined} aria-describedby={description}
@@ -198,6 +201,13 @@ export function BuildingProperties({building,generation,busy,disabledReason,setB
       <option value="circle">원형</option><option value="rectangle">사각형</option></select></label></div>
     {widthSizeError && <p id={`${sizeErrorId}-displayWidthAdjustment`} role="alert">{widthSizeError}</p>}
     {heightSizeError && <p id={`${sizeErrorId}-displayHeightAdjustment`} role="alert">{heightSizeError}</p>}
+    <p>시작 배율까지 최대 농도를 유지합니다. 길이 X·Y는 기본 줌에서 좌우와 상하로 각각 번지는 거리입니다.</p>
+    <div role="group" aria-label="층별 그림자 길이 추천">
+      <p>층별 권장 길이 (X × Y) · 선택하면 길이만 바뀝니다. 건물에 맞춰 자유롭게 조절하세요.</p>
+      <button type="button" onClick={()=>edit({...values,shadowLengthX:20,shadowLengthY:10})}>1층 · 20 × 10px</button>
+      <button type="button" onClick={()=>edit({...values,shadowLengthX:40,shadowLengthY:20})}>2층 · 40 × 20px</button>
+    </div>
+    <button type="button" onClick={()=>edit({...values,...BUILDING_GRADIENT_DEFAULTS})}>그라데이션 초기화</button>
     <button type="button" onClick={()=>edit({...values,displayWidthAdjustment:0,displayHeightAdjustment:0})}>크기 보정 초기화</button>
     {changed && <button type="button" onClick={event=>{restoreCancelFocus.current=document.activeElement===event.currentTarget;edit(original);}}>편집 취소</button>}
     {changed && <><p>{building.maps.length ? `이 에셋의 표시 속성을 사용하는 배치 ${building.maps.length}곳에 변경이 적용됩니다.` : "등록된 맵 배치가 없는 에셋의 표시 속성을 저장합니다."}</p><ResultTable table={{title:"저장할 표시 속성",summary:building.texture,columns:["항목","기존 값","편집값"],rows:propertyChanges(original,values)}}/></>}

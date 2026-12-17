@@ -414,7 +414,11 @@ def list_hermes_capability_catalog():
                     'shadowOffsetColumn':{'type':'number','minimum':-4,'maximum':4},
                     'shadowOffsetRow':{'type':'number','minimum':-4,'maximum':4},
                     'shadowScaleX':{'type':'number','minimum':0.1,'maximum':4},
-                    'shadowScaleY':{'type':'number','minimum':0.1,'maximum':4}},
+                    'shadowScaleY':{'type':'number','minimum':0.1,'maximum':4},
+                    'shadowGradientStart':{'type':'number','minimum':0,'maximum':1.5},
+                    'shadowLengthX':{'type':'number','minimum':0,'maximum':256},
+                    'shadowLengthY':{'type':'number','minimum':0,'maximum':256},
+                    'shadowOpacity':{'type':'number','minimum':0,'maximum':1}},
                 'dependentRequired':{
                     'displayWidthAdjustment':['displayHeightAdjustment'],
                     'displayHeightAdjustment':['displayWidthAdjustment'],

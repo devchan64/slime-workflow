@@ -6,6 +6,19 @@ from workflow.common.management_gateway import resolve_management_command
 
 
 class BuildingEditorTest(unittest.TestCase):
+    def test_gradient_settings_accept_legacy_record_and_reject_out_of_range(self):
+        from workflow.domains.map_assets.building_editor import validate_building_editor_anchor
+        old = dict(anchorX=.5, anchorY=.8, shadowShape='rectangle', shadowScaleX=1, shadowScaleY=1,
+                   shadowOffsetColumn=0, shadowOffsetRow=0)
+        new = dict(old, shadowGradientStart=.88, shadowLengthX=0, shadowLengthY=11, shadowOpacity=.3)
+        request = dict(texture='town-grainstead-communal-granary-v2', generation=1, expected=old, properties=new)
+        validate_building_editor_anchor(request)
+        for key, value in [('shadowGradientStart', 1.51), ('shadowLengthX', -1),
+                           ('shadowLengthY', 257), ('shadowOpacity', 1.1), ('shadowOpacity', True)]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                validate_building_editor_anchor(dict(request, properties={**new, key:value}))
+
+
     def test_new_anchors_use_hundredths_and_unchanged_legacy_axes_are_allowed(self):
         from workflow.domains.map_assets.building_editor import validate_anchor_precision
         expected = {'anchorX': .49522, 'anchorY': .72408}

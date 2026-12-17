@@ -1,3 +1,4 @@
+import {buildBillboardShadowPolygon,buildBuildingShadowLayers} from "./ui/map/vendor/field-renderer/field-renderer.mjs";
 import {startImageLoadDeadline} from "./imageLoadDeadline.mjs";
 
 export function drawBuildingPreview(canvas,preview,placement,values,onStatus=()=>{},options={}){
@@ -25,14 +26,18 @@ export function drawBuildingPreview(canvas,preview,placement,values,onStatus=()=
   const imageWidth=baseWidth+Number(widthAdjustment||0),imageHeight=baseHeight+Number(heightAdjustment||0);if(imageWidth<=0||imageHeight<=0){onStatus("invalid");return;}
   const imageLeft=front.x-Number(anchorX)*imageWidth,imageTop=front.y-Number(anchorY)*imageHeight;
   const currentShadowCenter=project(cols/2+Number(currentShadowColumnOffset),rows/2+Number(currentShadowRowOffset));
-  const buildShadowOutline=(currentLayerScale)=>{const currentHalfColumn=cols*Number(currentShadowColumnScale)*currentLayerScale/2,currentHalfRow=rows*Number(currentShadowRowScale)*currentLayerScale/2;return (currentShadowShape==='circle'?Array.from({length:48},(_,index)=>({column:Math.cos(index*Math.PI/24)*currentHalfColumn,row:Math.sin(index*Math.PI/24)*currentHalfRow})):[{column:-currentHalfColumn,row:-currentHalfRow},{column:currentHalfColumn,row:-currentHalfRow},{column:currentHalfColumn,row:currentHalfRow},{column:-currentHalfColumn,row:currentHalfRow}]).map(point=>{const offset=project(point.column,point.row);return {x:currentShadowCenter.x+offset.x,y:currentShadowCenter.y+offset.y};});};
-  const bounds=[...buildShadowOutline(1),project(-1,-1),project(cols+1,-1),project(-1,rows+1),project(cols+1,rows+1),{x:imageLeft,y:imageTop},{x:imageLeft+imageWidth,y:imageTop+imageHeight}];
+  const base=buildBillboardShadowPolygon(cols,rows,currentShadowCenter,{
+    tileWidth:TILE_WIDTH,tileHeight:TILE_HEIGHT,shadowShape:currentShadowShape,
+    shadowScaleX:cols*Number(currentShadowColumnScale),shadowScaleY:rows*Number(currentShadowRowScale)
+  });
+  const layers=buildBuildingShadowLayers(base,currentShadowCenter,values);
+  const bounds=[...layers[0].points,project(-1,-1),project(cols+1,-1),project(-1,rows+1),project(cols+1,rows+1),{x:imageLeft,y:imageTop},{x:imageLeft+imageWidth,y:imageTop+imageHeight}];
   const minX=Math.min(...bounds.map(p=>p.x)),maxX=Math.max(...bounds.map(p=>p.x)),minY=Math.min(...bounds.map(p=>p.y)),maxY=Math.max(...bounds.map(p=>p.y));
   const scale=Math.min((canvas.width-2*PADDING)/(maxX-minX),(canvas.height-2*PADDING)/(maxY-minY));
   ctx.save();ctx.translate((canvas.width-(maxX-minX)*scale)/2-minX*scale,(canvas.height-(maxY-minY)*scale)/2-minY*scale);ctx.scale(scale,scale);
   const outline=(c,r)=>{const points=[project(c,r),project(c+1,r),project(c+1,r+1),project(c,r+1)];ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(const p of points.slice(1))ctx.lineTo(p.x,p.y);ctx.closePath();};
   if(options.showTileOverlay!==false)for(let r=-1;r<=rows;r++)for(let c=-1;c<=cols;c++){outline(c,r);ctx.fillStyle=c>=0&&c<cols&&r>=0&&r<rows?'#c2d6a3':'#d8dfd4';ctx.fill();ctx.strokeStyle='#aab8a4';ctx.lineWidth=1/scale;ctx.stroke();}
-  for(const layer of [{scale:1,alpha:.14},{scale:.78,alpha:.20},{scale:.5,alpha:.26}]){const points=buildShadowOutline(layer.scale);ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(const point of points.slice(1))ctx.lineTo(point.x,point.y);ctx.closePath();ctx.fillStyle=`rgba(24,32,27,${layer.alpha})`;ctx.fill();}
+  for(const layer of layers){const points=layer.points;ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(const point of points.slice(1))ctx.lineTo(point.x,point.y);ctx.closePath();ctx.fillStyle=`rgba(24,32,27,${layer.alpha})`;ctx.fill();}
   ctx.drawImage(img,imageLeft,imageTop,imageWidth,imageHeight);
   if(options.showTileOverlay!==false)for(let r=-1;r<=rows;r++)for(let c=-1;c<=cols;c++){const occupied=c>=0&&c<cols&&r>=0&&r<rows;outline(c,r);ctx.strokeStyle=occupied?'#f1b900':'#737d82';ctx.lineWidth=(occupied?1.5:1)/scale;ctx.setLineDash(occupied?[]:[4/scale,4/scale]);ctx.stroke();}
   ctx.setLineDash([]);ctx.strokeStyle='#ef3340';ctx.lineWidth=2/scale;ctx.beginPath();ctx.moveTo(front.x-8/scale,front.y);ctx.lineTo(front.x+8/scale,front.y);ctx.moveTo(front.x,front.y-8/scale);ctx.lineTo(front.x,front.y+8/scale);ctx.stroke();ctx.restore();

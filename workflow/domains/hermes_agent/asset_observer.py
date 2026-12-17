@@ -134,7 +134,7 @@ def read_hermes_world_map_catalog(current_map_identifier=None):
         raise ValueError('월드맵 원본을 검증해 조회할 수 없습니다.') from current_world_error
 
 
-BUILDING_PUBLIC_PROPERTIES = ('anchorX','anchorY','displayWidthAdjustment','displayHeightAdjustment','shadowShape','shadowOffsetColumn','shadowOffsetRow','shadowScaleX','shadowScaleY')
+BUILDING_PUBLIC_PROPERTIES = ('anchorX','anchorY','displayWidthAdjustment','displayHeightAdjustment','shadowShape','shadowOffsetColumn','shadowOffsetRow','shadowScaleX','shadowScaleY','shadowGradientStart','shadowLengthX','shadowLengthY','shadowOpacity')
 
 
 def read_hermes_building_catalog(current_request_record):
