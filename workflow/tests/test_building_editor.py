@@ -11,7 +11,7 @@ class BuildingEditorTest(unittest.TestCase):
         old = dict(anchorX=.5, anchorY=.8, shadowShape='rectangle', shadowScaleX=1, shadowScaleY=1,
                    shadowOffsetColumn=0, shadowOffsetRow=0)
         new = dict(old, shadowGradientStart=.88, shadowLength=0, shadowOpacity=.3)
-        request = dict(texture='town-grainstead-communal-granary-v2', generation=1, expected=old, properties=new)
+        request = dict(texture='town-grainstead-communal-granary-v1', generation=1, expected=old, properties=new)
         validate_building_editor_anchor(request)
         for key, value in [('shadowGradientStart', 1.51), ('shadowLength', -1),
                            ('shadowLength', 257), ('shadowOpacity', 1.1), ('shadowOpacity', True)]:

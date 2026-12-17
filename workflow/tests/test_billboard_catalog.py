@@ -11,20 +11,20 @@ class BillboardCatalogTest(unittest.TestCase):
         current_test_class.current_texture_lookup={x['texture_key']:x for x in current_test_class.current_catalog_record['billboards']}
 
     def test_default_tree_dimensions(self):
-        current_tree_record=self.current_texture_lookup['orchard-dead-tree-variant-1-v2']
+        current_tree_record=self.current_texture_lookup['orchard-dead-tree-variant-1-v1']
         self.assertEqual(current_tree_record['placement']['displayHeight'],300)
         self.assertEqual(current_tree_record['placement']['outdoorDisplayHeight'],150)
         self.assertEqual(current_tree_record['placement']['movement'],'내부 타일 통행 불가')
         self.assertTrue(current_tree_record['source_file']['path'].endswith('.png'))
 
     def test_apple_tree_properties_and_modeling_basis(self):
-        current_apple_record=self.current_texture_lookup['orchard-apple-tree-v2']
+        current_apple_record=self.current_texture_lookup['orchard-apple-tree-v1']
         self.assertEqual(current_apple_record['placement']['status'],'공용 속성 등록됨')
         self.assertEqual(current_apple_record['placement']['displayHeight'],540)
         self.assertIn('등록 명칭·계열에 근거한 배치 지침',current_apple_record['modeling']['basis'])
 
     def test_ash_reference_and_footprint(self):
-        current_tree_record=self.current_texture_lookup['orchard-dead-tree-variant-1-v2']
+        current_tree_record=self.current_texture_lookup['orchard-dead-tree-variant-1-v1']
         self.assertIn('assets/maps/field_tiles/ash-edge.yaml',[x['path'] for x in current_tree_record['map_references']])
         current_pebble_record=self.current_texture_lookup['pebble-shore-rounded-pair-v1']
         self.assertEqual(current_pebble_record['placement']['occupied_tile_count'],9)
