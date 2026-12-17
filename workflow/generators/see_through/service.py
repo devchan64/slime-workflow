@@ -35,9 +35,9 @@ def validate_request(payload):
         raise ValueError('캐릭터 PNG 한 장과 요청 항목을 확인하세요.')
     if type(payload.get('profile_unet', False)) is not bool:
         raise ValueError('profile_unet은 참 또는 거짓이어야 합니다.')
-    steps = payload.get('steps', 60)
-    if type(steps) is not int or steps not in (60, 120):
-        raise ValueError('총 스텝은 60 또는 120이어야 합니다.')
+    steps = payload.get('steps', 120)
+    if type(steps) is not int or steps not in (60, 80, 100, 120):
+        raise ValueError('총 스텝은 60, 80, 100 또는 120이어야 합니다.')
     seed = payload['seed'] if 'seed' in payload else secrets.randbelow(2**31)
     if type(seed) is not int or not 0 <= seed <= 2147483647:
         raise ValueError('시드는 0~2147483647 정수여야 합니다.')

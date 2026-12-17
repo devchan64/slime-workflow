@@ -29,7 +29,7 @@ class SeeThroughTests(unittest.TestCase):
 
     def test_transparent_snapshot_preserves_alpha_and_default_rejects(self):
         checked = validate_request(self.payload)
-        self.assertEqual((checked['resolution'], checked['steps']), (1024, 60))
+        self.assertEqual((checked['resolution'], checked['steps']), (1024, 120))
         with self.assertRaises(ValueError):
             decode_reference_image(self.payload['images'][0])
         with TemporaryDirectory() as tmp:
@@ -49,8 +49,9 @@ class SeeThroughTests(unittest.TestCase):
             self.assertEqual(rng.call_count,2)
             rng.assert_called_with(2**31)
 
-    def test_double_steps(self):
-        self.assertEqual(validate_request(dict(self.payload, steps=120))['steps'], 120)
+    def test_supported_steps(self):
+        for steps in (60, 80, 100, 120):
+            self.assertEqual(validate_request(dict(self.payload, steps=steps))['steps'], steps)
         for steps in (119, 120.0, '120', True):
             with self.assertRaises(ValueError):
                 validate_request(dict(self.payload, steps=steps))

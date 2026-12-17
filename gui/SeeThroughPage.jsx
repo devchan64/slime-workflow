@@ -22,6 +22,7 @@ import {managementCommand} from "./managementCommand.js";
 import {toolHistoryLink} from "./toolHistoryLink.mjs";
 const service="see-through";
 const toolId="see-through-generator";
+const defaultSteps=120;
 const page=`/management/frame/${toolId}/`;
 
 function nextSeed(){
@@ -64,7 +65,7 @@ function LayerResult({id}){
     poll();
     return ()=>{controller.abort();clearTimeout(timer);};
   },[id,revision]);
-  const totalSteps=result?.metrics?.worker_progress?.step_total || 60;
+  const totalSteps=result?.metrics?.worker_progress?.step_total || result?.request?.steps || defaultSteps;
   return <section className="media-result-card"><h3>분리 결과</h3>
     <JobIdentifier id={id} action={<button onClick={()=>refresh(n=>n+1)}>결과 새로고침</button>}/>
     {error && <p role="alert">{error}</p>}
@@ -152,7 +153,7 @@ function LayerInput({inputBox}){
       const bitmap=await createImageBitmap(file);
       const size=bitmap.width+"×"+bitmap.height;bitmap.close();
       const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(",")[1]);reader.onerror=()=>reject(new Error("PNG를 다시 선택하세요."));reader.readAsDataURL(file);});
-      setPending({name:file.name,size,payload:{action:"generate",images:[data],seed:Number(seed),history_tag:historyTag.trim()}});
+      setPending({name:file.name,size,payload:{action:"generate",images:[data],steps:defaultSteps,seed:Number(seed),history_tag:historyTag.trim()}});
     }catch(e){setError(e.message);}finally{submitLock.current=false;setBusy(false);}
   }
   async function submit(){
@@ -174,7 +175,7 @@ function LayerInput({inputBox}){
       <div role="group" aria-label="레이어 분리 입력" tabIndex={-1} ref={inputBox}><fieldset className="dwpose-workflow" disabled={locked}><legend className="generator-visually-hidden">레이어 분리 입력</legend>
         <ReferenceImageInput label="원본 PNG 한 장 (필수) · RGB/RGBA · 최대 3MB" accept="image/png" maxBytes={3000000} source={file} disabled={locked} onChange={setFile} onCheckingChange={setChecking} onErrorChange={setImageError} onPreviewErrorChange={setPreviewError}/>
 
-        <p>몸과 머리를 각각 1024×1024에서 30스텝으로 분리하고 768 해상도에서 깊이를 추정합니다.</p>
+        <p>1024×1024에서 몸과 머리를 각각 {defaultSteps/2}스텝씩 총 {defaultSteps}스텝으로 분리합니다. 깊이는 768 해상도에서 별도로 추정합니다.</p>
         <HistoryTagInput value={historyTag} onChange={setHistoryTag}/>
         <SeedInput value={seed} onChange={setSeed} max={2147483647} error={seedValid ? "" : "0부터 2,147,483,647까지의 정수로 입력하세요."}/>
         <label><input type="checkbox" checked={randomize} onChange={event=>setRandomize(event.target.checked)}/> 접수 후 다음 작업에 랜덤 시드 사용</label>
@@ -183,7 +184,7 @@ function LayerInput({inputBox}){
     </GeneratorSectionCard>
     {pending && <section className="generator-request-review" ref={reviewBox} tabIndex={-1} aria-label="생성 요청 확인"><h2>생성 요청 확인</h2>
 
-      <p>{pending.name} · {pending.size} · 시드 {pending.payload.seed} · 태그 {pending.payload.history_tag || "없음"}</p>
+      <p>{pending.name} · {pending.size} · 총 {pending.payload.steps}스텝 · 시드 {pending.payload.seed} · 태그 {pending.payload.history_tag || "없음"}</p>
       <p>원본과 설정을 로컬 작업 이력에 저장합니다. 캐릭터 PSD, 깊이 PSD와 재합성 PNG를 생성합니다.</p>
       <GpuQueueSummary/>
       <GenerationReviewActions busy={busy} disabledReason={reasons.filter(Boolean).join(" ")} onConfirm={submit} onCancel={()=>{setPending(null);requestAnimationFrame(()=>reviewButton.current?.focus());}}/>
