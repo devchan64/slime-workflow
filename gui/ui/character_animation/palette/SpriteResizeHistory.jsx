@@ -1,3 +1,4 @@
+import HistoryCleanup from "../../../HistoryCleanup.jsx";
 import { focusGeneratorRegion } from "../../../GeneratorSectionNavigation.jsx";
 import PaletteSheetPreview from "./PaletteSheetPreview.jsx";
 import SpriteColorPalette from "./SpriteColorPalette";
@@ -458,6 +459,24 @@ export default function SpriteResizeHistory({
             </div>
           </section>
         )}
+        <HistoryCleanup
+          service="character-animation"
+          title="생성 이력 전체 삭제"
+          scopeLabel="스프라이트 팔레트"
+          resetCommand="palette-reset"
+          allowSelected={false}
+          blockedReason={
+            isSheetBusy || loadingHistory ? "진행 중인 작업이나 이력 조회가 끝난 뒤 삭제하세요." : ""
+          }
+          onResetComplete={(jobs) => {
+            const ids = new Set(jobs.map((job) => job.id));
+            setHistoryRecordList((items) => items.filter((item) => !ids.has(item.id)));
+            setSelectedHistoryId((id) => (ids.has(id) ? "" : id));
+            setResultPreviewData((result) => (ids.has(result?.id) ? null : result));
+            setPendingMaskRecord((record) => (ids.has(record?.id) ? null : record));
+            setHistoryReloadIndex((value) => value + 1);
+          }}
+        />
         <PaletteHistoryGallery
           editingId={convertedSheetData?.historyId}
           onEditMask={openHistoryEditor}

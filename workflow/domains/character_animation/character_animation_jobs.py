@@ -2,7 +2,7 @@
 
 
 def execute_animation_command(operation_command_name,command_payload_value):
-    if operation_command_name in ('palette-marker', 'palette-delete', 'palette-save', 'palette-history', 'palette-load', 'palette-resize'):
+    if operation_command_name in ('palette-reset-preview', 'palette-reset', 'palette-marker', 'palette-delete', 'palette-save', 'palette-history', 'palette-load', 'palette-resize'):
         from .palette_history import execute_palette_command
         return execute_palette_command(operation_command_name, command_payload_value)
     if operation_command_name == 'sheet-register':

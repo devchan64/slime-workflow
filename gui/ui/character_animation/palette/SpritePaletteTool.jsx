@@ -552,6 +552,7 @@ export default function SpritePaletteTool() {
         </details>
         <details>
           <summary>변경 기록</summary>
+          <p>2026-12-18 · 생성 이력 전체 삭제 전에 마커 포함 건수와 삭제 제외 대상을 확인할 수 있습니다.</p>
           <p>
             2026-12-18 · 편집 도구와 비교 화면을 정리하고 확대·축소, 현재 편집 결과 저장 이동을 추가했습니다.
           </p>

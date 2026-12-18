@@ -90,6 +90,49 @@ def read_palette_record(history_record_id):
     return json.loads(record_metadata_file.read_text(encoding='utf-8'))
 
 
+def inspect_palette_deletion(record_id):
+    record = read_palette_record(record_id)
+    if not isinstance(record, dict) or record.get('id') != record_id or not isinstance(record.get('settings'), dict):
+        raise ValueError('이력 ID 또는 설정 오류')
+    expected = {'result.json', *(name + '.png' for name in PALETTE_IMAGE_NAMES)}
+    files = {}
+    for path in sorted((PALETTE_HISTORY_ROOT / record_id).iterdir()):
+        if path.name not in expected or path.is_symlink() or not path.is_file():
+            raise ValueError('예상하지 못한 파일이 있어 이력을 삭제할 수 없습니다.')
+        stat = path.stat()
+        files[path.name] = [stat.st_size, str(stat.st_mtime_ns)]
+    return dict(id=record_id, marked=bool(record.get('marked')), files=files)
+
+
+def delete_palette_files(job):
+    directory = PALETTE_HISTORY_ROOT / job['id']
+    for name in PALETTE_IMAGE_NAMES:
+        (directory / (name + '.png')).unlink(missing_ok=True)
+    (directory / 'result.json').unlink()
+    directory.rmdir()
+
+
+def palette_reset_preview():
+    jobs, blocked = [], []
+    for path in sorted(PALETTE_HISTORY_ROOT.glob('*')):
+        if not PALETTE_RECORD_PATTERN.fullmatch(path.name):
+            continue
+        try:
+            job = inspect_palette_deletion(path.name)
+            if len(job['files']) != len(PALETTE_IMAGE_NAMES) + 1:
+                raise ValueError('미완성 이력')
+            jobs.append(job)
+        except (ValueError, OSError):
+            blocked.append(dict(id=path.name, reason='파일 구성 또는 기록 확인 불가'))
+    marked = sum(job['marked'] for job in jobs)
+    notice = f'마커 이력 {marked}건 포함. 입력 파일, 다운로드한 파일과 등록 에셋은 유지됩니다.'
+    if blocked:
+        notice += ' 파일 구성이나 기록을 확인할 수 없는 이력은 보존합니다.'
+    return dict(jobs=jobs, blocked_jobs=blocked, job_count=len(jobs), can_reset=bool(jobs),
+                scope='검색·마커 필터와 페이지에 관계없이 팔레트 이력의 원본 사본, 축소 전후 PNG, 팔레트와 설정을 영구 삭제합니다.',
+                notice=notice)
+
+
 def execute_palette_command(operation_command_name, command_payload_value):
     if not isinstance(command_payload_value, dict) or PALETTE_HISTORY_ROOT.is_symlink():
         raise ValueError('팔레트 이력 요청 오류')
@@ -107,19 +150,23 @@ def execute_palette_command(operation_command_name, command_payload_value):
         if set(command_payload_value) != {'id', 'confirm'} or command_payload_value['confirm'] is not True:
             raise ValueError('삭제할 이력 ID와 확인이 필요합니다.')
         history_record_id = command_payload_value['id']
-        if read_palette_record(history_record_id).get('id') != history_record_id:
-            raise ValueError('이력 ID 불일치')
-        history_record_path = PALETTE_HISTORY_ROOT / history_record_id
-        expected_record_names = {'result.json', *(name + '.png' for name in PALETTE_IMAGE_NAMES)}
-        for record_file_path in history_record_path.iterdir():
-            if (record_file_path.name not in expected_record_names or record_file_path.is_symlink()
-                    or not record_file_path.is_file()):
-                raise ValueError('예상하지 못한 파일이 있어 이력을 삭제할 수 없습니다.')
-        for image_field_name in PALETTE_IMAGE_NAMES:
-            (history_record_path / (image_field_name + '.png')).unlink(missing_ok=True)
-        (history_record_path / 'result.json').unlink()
-        history_record_path.rmdir()
+        delete_palette_files(inspect_palette_deletion(history_record_id))
         return {'deleted': history_record_id}
+    if operation_command_name == 'palette-reset-preview' and not command_payload_value:
+        return palette_reset_preview()
+    if operation_command_name == 'palette-reset':
+        if set(command_payload_value) != {'action', 'expected_jobs'} or command_payload_value['action'] != 'reset':
+            raise ValueError('전체 삭제 대상과 확인이 필요합니다.')
+        preview = palette_reset_preview()
+        jobs = preview['jobs']
+        if not jobs or jobs != command_payload_value['expected_jobs']:
+            raise ValueError('삭제 대상이 변경되었거나 없습니다. 다시 조회하세요.')
+        for job in jobs:
+            if inspect_palette_deletion(job['id']) != job:
+                raise ValueError('이력이 변경되었습니다. 삭제 결과를 다시 확인하세요.')
+            delete_palette_files(job)
+        return dict(status='cleared', deleted_jobs=len(jobs), skipped_jobs=preview['blocked_jobs'],
+                    deleted_bytes=sum(size for job in jobs for size, _ in job['files'].values()))
     if operation_command_name == 'palette-resize':
         from .palette_resize import resize_palette_history
         return resize_palette_history(command_payload_value)

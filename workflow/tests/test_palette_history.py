@@ -32,6 +32,39 @@ class PaletteHistoryTests(unittest.TestCase):
             command_payload_value), ('POST', '/character-animation/' + operation_command_name.replace('-', '/')))
         return execute_management_command('character-animation', operation_command_name, command_payload_value)
 
+    def test_palette_reset_scope_and_confirmation(self):
+        run = self.run_palette_command
+        preview = lambda: run('palette-reset-preview', {})
+        self.assertFalse(preview()['can_reset'])
+        saved = run('palette-save', self.save_payload_value)['id']
+        blocked = run('palette-save', self.save_payload_value)['id']
+        extra = self.history_root_path / blocked / 'extra.txt'
+        extra.write_text('keep')
+        outside = self.history_root_path / 'other'
+        outside.mkdir()
+        request = dict(action='reset', expected_jobs=preview()['jobs'])
+        for invalid in [{}, dict(request, action='delete'), dict(request, expected_jobs=[])]:
+            with self.assertRaises(ValueError):
+                run('palette-reset', invalid)
+        run('palette-marker', dict(id=saved, marked=True))
+        with self.assertRaises(ValueError):
+            run('palette-reset', request)
+        request['expected_jobs'] = preview()['jobs']
+        run('palette-save', self.save_payload_value)
+        with self.assertRaises(ValueError):
+            run('palette-reset', request)
+        targets = preview()
+        self.assertEqual(targets['job_count'], 2)
+        self.assertIn('마커 이력 1건', targets['notice'])
+        self.assertEqual(targets['blocked_jobs'][0]['id'], blocked)
+        result = run('palette-reset', dict(action='reset', expected_jobs=targets['jobs']))
+        self.assertEqual(result['deleted_jobs'], 2)
+        self.assertGreater(result['deleted_bytes'], 0)
+        self.assertFalse(preview()['can_reset'])
+        self.assertTrue(outside.is_dir())
+        self.assertEqual(extra.read_text(), 'keep')
+        self.assertTrue((extra.parent / 'result.png').is_file())
+
     def test_palette_history_marker(self):
         saved = self.run_palette_command('palette-save', self.save_payload_value)
         other = self.run_palette_command('palette-save', self.save_payload_value)

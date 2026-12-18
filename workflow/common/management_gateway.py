@@ -91,6 +91,8 @@ MANAGEMENT_COMMAND_ROUTES['sheet-auto'] = ('POST', '/sheet/auto')
 MANAGEMENT_COMMAND_ROUTES['sheet-export'] = ('POST', '/sheet/export')
 MANAGEMENT_COMMAND_ROUTES['sheet-gif'] = ('POST', '/sheet/gif')
 SPRITE_PALETTE_HELP = {
+    'palette-reset-preview': '팔레트 전체 이력 삭제 대상 및 제외 건수 조회',
+    'palette-reset': '조회한 팔레트 이력 전체 영구 삭제 (action=reset, expected_jobs 필요)',
     'palette-marker': '선택한 팔레트 이력의 별표 설정 또는 해제',
     'palette-delete': '선택한 팔레트 이력 한 건을 영구 삭제',
     'palette-resize': '이력 id 또는 투명 png와 목표 프레임 width·height, optimize·cleanup JSON',
