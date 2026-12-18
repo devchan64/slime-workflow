@@ -53,7 +53,7 @@ export function FieldFrame(){
   </div>;
 }
 
-export function StoryStage({result,history,busy,apply,advance,blocked,requestRoute,audit}){
+export function StoryStage({mode,result,history,busy,apply,advance,blocked,requestRoute,audit}){
   const {stage,view}=result;
   const frame=useRef(null),clock=useRef(0),audio=useRef(null);
   const tracks=useRef(new Map()),music=useRef(null),effects=useRef(new Set());
@@ -199,7 +199,7 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
     apply({stage:updatedStage});
   }
   function placeStoryCell(cellCoordinate) {
-    if(!target||!field||busy||playing)return;
+    if(mode!=="edit"||!target||!field||busy||playing)return;
     try {
       if(!cellCoordinate.every(coordinateValue=>Number.isSafeInteger(coordinateValue)&&coordinateValue>=0)){
         throw new Error("열과 행은 0 이상의 정수로 입력하세요.");
@@ -258,6 +258,7 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
     clock.current=time;setElapsed(Math.floor(time));
   }
   useEffect(()=>{
+    if(mode==="review"){stopAudio();setPlaying(false);return;}
     if(!playing||busy||unavailable)return;
     const sample=sampleStoryDirection();
     return director.playDirection(sample,{elapsed:clock.current,length,draw,audio:(name,sounds)=>{
@@ -273,12 +274,13 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
         if(!director.playStoryEffect(audio.current,sound))setHint(sound+" 게임 음원 미등록");
       }
     },done:()=>{setPlaying(false);advance();}});
-  },[playing,busy,result,unavailable]);
+  },[playing,busy,result,unavailable,mode]);
   return <section className="story-stage">
     <h2>필드 검수 · {stage.mapId}</h2>
     {stage.references&&<p>선택한 지점만 바뀝니다. 영역 중심을 옮기면 영역의 모든 칸이 함께 이동합니다.</p>}
     {director&&<small>스토리 플레이어 · {director.bundleManifestHash}{!director.confirmedDirection&&" · 구버전 검수본, 게임과 대조하려면 최신 빌드를 선택하세요."}</small>}
     <div className="story-toolbar">
+      {mode==="edit"&&<>
       <select aria-label="배치 대상" value={target} disabled={busy||playing} onChange={e=>{setTarget(e.target.value);setHint("");}}>
         <option value="">배치 대상 선택</option>
         {stage.references&&<optgroup label="배우 추가·이동">
@@ -292,6 +294,7 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
         <option value="left">왼쪽</option><option value="right">오른쪽</option>
       </select></label>}
       <button disabled={busy||playing||!target||!!stage.references&&!route} onClick={()=>place(route?route.slice(0,-1):null)}>{route?"끝 셀 제거":"지점 해제"}</button>
+      </>}
       <label><input type="checkbox" checked={showMarkers} disabled={busy||playing} onChange={e=>setShowMarkers(e.target.checked)}/> 지점 이름</label>
       <label>주인공 위치 <select aria-label="주인공 위치" value={playerMode} disabled={busy||playing} onChange={event=>setPlayerMode(event.target.value)}>
         <option value="auto">확인한 위치 자동 표시{at?" · "+at:""}</option>
@@ -312,6 +315,9 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
           draw(sampleStoryDirection()(ms),ms);
         }}/> {elapsed} / {length} ms
     </div>
+    {playing?<p>편집하려면 연출을 일시정지하세요.</p>:view.status!=="WAIT_ANIMATION"&&<p>연출 단계에서 재생과 시간 이동을 사용할 수 있습니다.</p>}
+    <div hidden={mode!=="edit"}>
+    {!target?<p>배치 대상을 먼저 선택하세요.</p>:stage.references&&!route&&<p>참조 지점은 해제할 수 없습니다.</p>}
     {contactStep&&<fieldset disabled={busy||playing||!field}>
       <legend>시설과 NPC 접점</legend>
       <div className="story-toolbar">
@@ -346,6 +352,7 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
       {!field&&<p>필드가 준비되면 좌표를 적용할 수 있습니다.</p>}
     </form>}
     {!target&&<p>지점이나 경로를 선택하면 좌표를 직접 입력할 수 있습니다.</p>}
+    </div>
     {result.audit&&<section aria-label="필드 사전검사 결과">
       <strong>지형·경로 문제 {result.audit.issues.length}건 · 연출 에셋 확인 {missingAssets.size}건</strong>
       <ul>{result.audit.issues.map(({ref,reason},i)=><li key={i}>{ref} · {reason}</li>)}
@@ -372,7 +379,7 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
       </details>}
       <p>주인공 표시는 위치 비교용입니다. 실제 전투·도착·엄폐 판정은 게임에서 확인하세요.</p>
     </section>}
-    {route&&<fieldset disabled={busy||playing}>
+    {mode==="edit"&&route&&<fieldset disabled={busy||playing}>
       <legend>{key} · 게임 서버 경로 검사</legend>
       <div className="story-toolbar">
         {[["출발점",from,setFrom],["목적지",to,setTo]].map(([label,value,change])=><label key={label}>{label}
@@ -386,6 +393,7 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
         <button disabled={!route.length||!stage.anchors[from]||!stage.anchors[to]}
           onClick={()=>{setHint("");requestRoute({...(stage.references?{mapId:stage.mapId}:{}),path:key,from,to,mode:"check"});}}>지정 경로 검사</button>
       </div>
+      {(!stage.anchors[from]||!stage.anchors[to]||from===to)?<p>배치된 서로 다른 출발점과 도착점을 선택하세요.</p>:!route.length&&<p>경로를 지정한 뒤 검사하세요.</p>}
       {result.route?.path===key&&result.route.from===from&&result.route.to===to&&<p role="status">
         통행 가능 · {route.length}칸 · 예상 FP {Number(result.route.expectedFP.toFixed(2))} ({result.route.minimumFP}~{result.route.maximumFP}) · 필드 지형 기준, 실제 차감 없음
       </p>}
@@ -398,7 +406,7 @@ export function StoryStage({result,history,busy,apply,advance,blocked,requestRou
         <input type="file" multiple accept="audio/*" onChange={e=>bindAudio(e.target.files)}/>
       </label><button onClick={stopAudio}>음향 정지</button>
     </details>
-    <p>열·행은 0부터 시작합니다. 경로는 배우의 시작 칸을 제외하고 한 칸씩 지정하세요. 필드 시트가 없는 배우는 기본 검수 캐릭터로 표시하며 게임 검수본 생성 전에 등록해야 합니다.</p>
+    <p hidden={mode!=="edit"}>열·행은 0부터 시작합니다. 경로는 배우의 시작 칸을 제외하고 한 칸씩 지정하세요. 필드 시트가 없는 배우는 기본 검수 캐릭터로 표시하며 게임 검수본 생성 전에 등록해야 합니다.</p>
     {(hint||problem)&&<p role="alert">{hint||problem}</p>}
     {actorInfo&&<p>{actorInfo}</p>}
     {storyPictures.map(picture=><img key={picture.actor} alt={picture.alt}

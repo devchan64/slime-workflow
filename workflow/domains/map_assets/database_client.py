@@ -10,6 +10,13 @@ CONTENT_REQUEST_TIMEOUT_SECONDS = 20
 CONTENT_RESPONSE_MAXIMUM_BYTES = 32 * 1024 * 1024
 
 
+class ContentAPIError(ValueError):
+    def __init__(self, status, body):
+        super().__init__(f'콘텐츠 API 오류 ({status}): {body}')
+        self.status = status
+        self.body = body
+
+
 class RejectContentServiceRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -52,7 +59,7 @@ def execute_content_api_request(current_http_method,current_relative_route,curre
             current_error_bytes=current_http_error.read(4097)
         current_error_body=current_error_bytes[:4096].decode('utf-8',errors='replace')
         if len(current_error_bytes)>4096:current_error_body+=' [오류 응답 일부만 표시]'
-        raise ValueError(f'콘텐츠 API 오류 ({current_http_error.code}): {current_error_body}') from current_http_error
+        raise ContentAPIError(current_http_error.code, current_error_body) from current_http_error
     except URLError as current_transport_error:
         raise RuntimeError(f'콘텐츠 API 연결 실패: {current_service_origin} · {current_transport_error.reason}. 콘텐츠 API를 먼저 실행하고 연결 설정(serviceOrigin)을 확인한 뒤 관리도구를 다시 시작하세요.') from current_transport_error
 

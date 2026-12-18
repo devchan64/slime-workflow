@@ -49,3 +49,20 @@ def resolve_story_music(current_music_id):
             or hashlib.sha256(current_audio_path.read_bytes()).hexdigest() != current_track_data['sha256']):
         raise ValueError('등록 음원과 파일이 다릅니다.')
     return current_audio_path
+
+
+def story_validation_message(problem):
+    """콘텐츠 API의 대본 검증 상세만 전달한다. 전송 오류·파일 경로는 보내지 않는다."""
+    import json
+    from workflow.domains.map_assets.database_client import ContentAPIError
+
+    if not isinstance(problem, ContentAPIError) or problem.status != 422:
+        return None
+    try:
+        body = json.loads(problem.body)
+    except (ValueError, RecursionError):
+        return None
+    detail = body.get('detail') if isinstance(body, dict) else None
+    if not isinstance(detail, str) or re.search(r'(?<!\w)/(?:[\w.-]+/)+|https?://|Traceback|Bearer\s', detail, re.I):
+        return None
+    return detail[:600]

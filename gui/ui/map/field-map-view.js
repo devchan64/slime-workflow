@@ -184,27 +184,40 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
   attachActorOutlineLayers(currentCharacterSprite);
  }
  function drawStoryFrameActors(currentViewSettings,currentMapRecord,lookup,depth){
-     const label=(point,text)=>currentFieldScene.add.text(point.x,point.y,text,{fontSize:'13px',color:'#fff',backgroundColor:'#092732dd',padding:{x:5,y:3}}).setOrigin(.5,1).setDepth(1e8);
+     // 지도 축소 시에도 이름표 글자와 간격은 화면 픽셀 기준으로 유지한다.
+     const unit=1/currentViewSettings.scale;
+     const labels=[];
+     function label(point,text){
+      const node=currentFieldScene.add.text(point.x,point.y,text,{
+       fontSize:'13px',fontStyle:'bold',color:'#fff',backgroundColor:'#092732',
+       resolution:GAME_INTERNAL_RESOLUTION_SCALE,padding:{x:5,y:3}
+      }).setOrigin(.5,1).setScale(unit).setDepth(1e8);
+      const width=node.displayWidth,height=node.displayHeight;
+      for(const other of labels.slice().sort((a,b)=>b.y-a.y)){
+       if(Math.abs(other.x-node.x)<(other.width+width)/2+2*unit &&
+          node.y>other.y-other.height-2*unit && node.y-height<other.y+2*unit){
+        node.y=other.y-other.height-2*unit;
+       }
+      }
+      labels.push({x:node.x,y:node.y,width,height});
+     }
      const positions=currentViewSettings.storyFrame.actors.map(actor=>{
       const a=lookup(actor.cell),b=actor.to?lookup(actor.to):a;
       const mix=(x,y)=>x+(y-x)*(actor.progress||0);
       const point={x:mix(a.center.x,b.center.x),y:mix(a.center.y,b.center.y)};
       return {point,actor,depthValue:mix(depth(a),depth(b)),left:b.center.x<a.center.x};
      });
-     for(const [name,cell] of Object.entries(currentViewSettings.storyFrame.markers||{})){
-      const record=cell&&lookup(cell);
-      if(record&&!positions.some(({point})=>Math.abs(point.x-record.center.x)<48&&Math.abs(point.y-record.center.y)<100))label(record.center,name);
-     }
-     const labels=[];
      for(const {actor,point,depthValue,left} of positions){
       drawSharedReviewActor(point,depthValue,currentMapRecord,actor.to?{...actor,direction:left?'left':'right'}:actor,currentViewSettings.storyFrame.drawActor);
       const tag={x:point.x,y:point.y-currentCharacterRecord.displayHeight-5};
       for(const other of positions){
        if(Math.abs(other.point.x-tag.x)<40)tag.y=Math.min(tag.y,other.point.y-currentCharacterRecord.displayHeight-5);
       }
-      while(labels.some(other=>Math.abs(other.x-tag.x)<44&&Math.abs(other.y-tag.y)<24))tag.y-=24;
-      labels.push(tag);
       label(tag,actor.name);
+     }
+     for(const [name,cell] of Object.entries(currentViewSettings.storyFrame.markers||{})){
+      const record=cell&&lookup(cell);
+      if(record&&!positions.some(({point})=>Math.abs(point.x-record.center.x)<48&&Math.abs(point.y-record.center.y)<100))label(record.center,name);
      }
  }
  function updateSharedReviewCamera(currentViewSettings){
@@ -355,7 +368,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
     mountTerrainEffectLayer(currentFieldScene,currentMapRecord,currentCellPosition=>findFieldCell(currentCellPosition)?.center);
     currentRenderSignature=currentNextSignature;
    }
-   const currentActorSignature=JSON.stringify([currentViewSettings.character,currentViewSettings.characterCell,currentViewSettings.storyFrame?.actors,currentViewSettings.storyFrame?.markers,currentMapRecord.ambientTint]);
+   const currentActorSignature=JSON.stringify([currentViewSettings.character,currentViewSettings.characterCell,currentViewSettings.storyFrame?.actors,currentViewSettings.storyFrame?.markers,currentViewSettings.storyFrame&&currentViewSettings.scale,currentMapRecord.ambientTint]);
    if(currentActorSignature!==currentFieldActorSignature){
     for(const currentActorObject of currentFieldActorObjects)if(currentActorObject.scene)currentActorObject.destroy();
     const previousSceneObjects=new Set(currentFieldScene.children.list);
@@ -417,7 +430,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
     if(currentViewSettings.temporaryBillboard){const p=currentViewSettings.temporaryBillboard;drawTemporaryBillboard(p,currentMapRecord,currentProjectPosition(p),{...FIELD_RENDER_METRICS,tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,rotation:currentViewSettings.rotation});}
     currentTownMapSignature=currentMapSignature;
    }
-   const currentActorSignature=JSON.stringify([currentViewSettings.character,currentViewSettings.characterCell,currentViewSettings.storyFrame?.actors,currentViewSettings.storyFrame?.markers,currentMapRecord.ambientTint]);
+   const currentActorSignature=JSON.stringify([currentViewSettings.character,currentViewSettings.characterCell,currentViewSettings.storyFrame?.actors,currentViewSettings.storyFrame?.markers,currentViewSettings.storyFrame&&currentViewSettings.scale,currentMapRecord.ambientTint]);
    if(currentActorSignature!==currentTownActorSignature){
     for(const currentActorObject of currentTownActorObjects)if(currentActorObject.scene)currentActorObject.destroy();
     const previousSceneObjects=new Set(currentFieldScene.children.list);

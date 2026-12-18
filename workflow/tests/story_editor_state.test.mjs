@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {storyPreviewPage,buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "../../gui/storyEditorState.mjs";
+import {storyNavigationOptions,storyPreviewPage,buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "../../gui/storyEditorState.mjs";
 
 test("장면 교체 응답은 오류와 필수 데이터 누락을 반영 전에 거부한다",async()=>{
   const validPreviewResult={source:"sceneId: opening",header:{sceneId:"opening"},steps:[],view:{status:"COMPLETED"}};
@@ -82,4 +82,24 @@ test("현재 지문, 기본 삽화, 직접 표시 명령 순으로 그림을 선
   assert.equal(storyPreviewPage(view,2).text,"본문");
   assert.equal(storyPreviewPage({op:"show",asset:"opening"},0).asset,"opening");
   assert.equal(storyPreviewPage({status:"COMPLETED"},0).asset,null);
+});
+
+test("공통 탐색은 에피소드 순서와 검수 조건을 보존하고 미등록 대본을 구분한다",()=>{
+  const catalog=[{sceneId:"a"},{sceneId:"b",draft:true,facts:{x:1}},{sceneId:"b",draft:true,facts:{x:2}},{sceneId:"c",rehearsal:true}];
+  const scenes={b:"b 두 번째",a:"a 첫 번째",d:"d 미등록"};
+  const options=storyNavigationOptions(catalog,scenes,"episode","");
+  assert.deepEqual(options.map(o=>o.sceneId),["b","b","a","d"]);
+  assert.notEqual(options[0].key,options[1].key);
+  assert.equal(options[3].missing,true);
+  assert.equal(storyNavigationOptions(catalog,scenes,"episode","두 x=2")[0].facts.x,2);
+  assert.deepEqual(storyNavigationOptions(catalog,scenes,"special","").map(o=>o.sceneId),["opening","b","b","c"]);
+  assert.deepEqual(storyNavigationOptions(catalog,scenes,"all","검수본").map(o=>o.sceneId),["c"]);
+});
+
+test("에피소드 경로표는 같은 ID의 게임 검수본을 사용하지 않는다",()=>{
+  const catalog=[{sceneId:"a",rehearsal:true},{sceneId:"a",draft:true}];
+  const choices=storyNavigationOptions(catalog,{a:"a 장면"},"episode","");
+  assert.equal(choices.length,1);
+  assert.equal(choices[0].draft,true);
+  assert.equal(storyNavigationOptions(catalog,{},"special","검수본")[0].rehearsal,true);
 });

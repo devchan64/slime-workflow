@@ -70,6 +70,8 @@ function Segment({step,apply,busy,onDirtyChange}){
         <button type="button" disabled={!dirty} onClick={event=>{const trigger=event.currentTarget;const restoreFocus=document.activeElement===trigger;changeItems(step.children??[step]);if(restoreFocus)requestAnimationFrame(()=>{if(document.activeElement===document.body||document.activeElement===trigger)fieldsetRef.current?.querySelector('input:not(:disabled),select:not(:disabled)')?.focus();});}}>수정 취소</button>
         <button disabled={!dirty}>검사 후 대본에 적용</button>
       </div>
+      {step.children&&items.length===1&&<small>병렬 구간에 한 행 이상 남겨야 합니다.</small>}
+      {step.children&&items.filter(item=>"durationMs" in item).length<2&&<small>시간을 맞추려면 길이가 지정된 연출 두 개가 필요합니다.</small>}
       <p role="status">{dirty ? "이 구간에 적용하지 않은 변경이 있습니다." : "이 구간에 변경된 내용이 없습니다."}</p>
     </fieldset>
   </form>;

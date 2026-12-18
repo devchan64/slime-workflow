@@ -98,7 +98,9 @@ def execute_legacy_request(current_handler_class, current_root_path, current_req
 
 def build_management_application(current_handler_class, current_root_path, current_source_path, current_review_port, current_static_routes):
     os.environ['SLIME_MANAGEMENT_MENU_SOURCE'] = str(current_source_path)
+    from workflow.common.story_access import StoryAccess
     current_root_application = FastAPI()
+    current_root_application.add_middleware(StoryAccess, port=current_review_port)
 
     @current_root_application.get('/management/assistant/hermes-media')
     def hermes_media(request: Request, path: str):
@@ -618,6 +620,14 @@ def build_management_application(current_handler_class, current_root_path, curre
     register_audio_input_routes('/management/assistant/sfx-input', 'sfx-dasheng-audiogen')
     register_audio_input_routes('/management/assistant/heartmula-input', 'music-heartmula')
 
+    @current_root_application.get('/management/assistant/story-episode/{episode}')
+    def review_story_episode(episode: str):
+        from workflow.common.story_episode import episode_review
+        try:
+            return JSONResponse(episode_review(episode), headers={'Cache-Control': 'no-store'})
+        except (ValueError, KeyError, OSError, IndexError):
+            return JSONResponse({'error': '에피소드 경로표와 장면 문서를 확인하세요.'}, status_code=422)
+
     @current_root_application.post('/management/assistant/story-preview')
     async def preview_story_document(request: Request):
         from workflow.common.story_preview import request_story_preview
@@ -631,9 +641,18 @@ def build_management_application(current_handler_class, current_root_path, curre
             current_request_data.extend(current_request_chunk)
         try:
             current_request_payload = parse_management_request_json(current_request_data.decode('utf-8'))
+            if not isinstance(current_request_payload, dict):
+                raise ValueError
+        except (ValueError, RecursionError):
+            return JSONResponse({'error': '검수 요청의 JSON 형식을 확인하세요.'}, status_code=422)
+        try:
             return await asyncio.to_thread(request_story_preview, payload=current_request_payload)
-        except (ValueError, RuntimeError, OSError) as current_request_error:
-            return JSONResponse({'error': str(current_request_error)}, status_code=422)
+        except (ValueError, RuntimeError, OSError, RecursionError) as problem:
+            from workflow.common.story_preview import story_validation_message
+            detail = story_validation_message(problem)
+            if detail:
+                return JSONResponse({'error': detail}, status_code=422)
+            return JSONResponse({'error': '콘텐츠 API 연결 및 검수 설정을 확인하세요.'}, status_code=502)
 
     @current_root_application.get('/management/assistant/story-music/{asset}')
     def preview_story_music(asset: str):

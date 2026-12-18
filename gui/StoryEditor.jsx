@@ -1,3 +1,6 @@
+import {playbackPath,followPlaybackPath} from "./ui/story/episode.mjs";
+import StoryImage from "./ui/story/StoryImage.jsx";
+import EpisodeReview,{useEpisode} from "./ui/story/EpisodeReview.jsx";
 import StoryConnections from "./StoryConnections.jsx";
 import {currentStoryMapView} from "./storyMapViews.mjs";
 import StoryBindings from "./StoryBindings.jsx";
@@ -11,7 +14,7 @@ import Markdown from "react-markdown";
 import storyUsage from "../docs/tools/story-editor/README.md";
 import storyChangelog from "../docs/tools/story-editor/CHANGELOG.md";
 import {ReviewActions,ReviewLayout} from "./ReviewLayout.jsx";
-import {storyPreviewPage,buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "./storyEditorState.mjs";
+import {storyPreviewPage,storyNavigationOptions,buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "./storyEditorState.mjs";
 import "./storyEditor.css";
 
 const storyDraftStorageKey = "slime.story-editor.draft.v1";
@@ -35,7 +38,7 @@ function StoryPreviewPage({view}) {
   const page=Math.min(index,count);
   const {asset,alt,text}=storyPreviewPage(view,page);
   return <>
-    {asset&&<img key={asset} alt={alt} src={"/management/assistant/story-image/"+encodeURIComponent(asset)}/>}
+    {asset&&<StoryImage key={asset} alt={alt} asset={asset}/>}
     <p>{text}</p>
     {count>0&&<div className="story-toolbar">
       <button disabled={!page} onClick={()=>setIndex(page-1)}>이전 쪽</button>
@@ -71,20 +74,71 @@ function Workbench(){
   const [busy,setBusy]=useState(false),[error,setError]=useState(null),[notice,setNotice]=useState("");
   const [running,setRunning]=useState(false),[stops,setStops]=useState([]);
   const [needsStoryCheck,setNeedsStoryCheck]=useState(false);
-  const [sceneSearchText,setSceneSearchText]=useState(""),[sceneOptionKey,setSceneOptionKey]=useState("opening");
+  const [sceneSearchText,setSceneSearchText]=useState(""),[sceneOptionKey,setSceneOptionKey]=useState("");
   const [sceneReplacement,setSceneReplacement]=useState(null),[loadedSceneInfo,setLoadedSceneInfo]=useState(null);
   const [savedDraftSnapshot,setSavedDraftSnapshot]=useState("");
+  const loadError=useRef(null);
+  useEffect(()=>{if(error?.area==="load")loadError.current?.focus();},[error]);
   const requestNumber=useRef(0), editor=useRef(null), sceneReviewRef=useRef(null), sceneLoadRef=useRef(null);
   const draftSnapshot=JSON.stringify({source,facts,inputs:history,stops,scene:loadedSceneInfo});
   const isBrowserDraftSaved=draftSnapshot===savedDraftSnapshot;
-  const sceneOptions=buildStorySceneOptions(catalog,sceneSearchText);
-  const selectedSceneOption=sceneOptions.find(option=>option.key===sceneOptionKey)??sceneOptions[0];
+  const {episode,setEpisode,episodes,data,error:episodeError,retry}=useEpisode();
+  const [mode,setMode]=useState("review"),[scope,setScope]=useState("episode"),[route,setRoute]=useState("");
+  // 탭 안에서만 탐색 위치를 기억한다. 열린 대본과 실행 기록은 별도로 유지한다.
+  const [positions]=useState(()=>new Map([[episode,{}]]));
+  function changeScope(key){
+    if(scope==="episode"){
+      positions.get(episode).navigation={sceneSearchText,sceneOptionKey,route};
+    }
+    const special=key==="all"||key==="special";
+    if(special){
+      setScope(key);
+      if(mode==="review")switchMode("edit");
+    }else{
+      if(!positions.has(key))positions.set(key,{});
+      setScope("episode");setEpisode(key);
+    }
+    const saved=positions.get(key)?.navigation;
+    setSceneSearchText(saved?.sceneSearchText??"");
+    chooseScene(saved?.sceneOptionKey??"");
+    setRoute(saved?.route??"");
+  }
+  const reviewing=mode==="review",editing=mode==="edit";
+  const playback=useRef(null),reviewTrigger=useRef(null);
+  const sceneOptions=React.useMemo(()=>storyNavigationOptions(catalog,data?.scenes,scope,sceneSearchText),[catalog,data,scope,sceneSearchText]);
+  const selectedSceneOption=sceneOptions.find(option=>option.key===sceneOptionKey);
+  const scene=selectedSceneOption?.sceneId??"";
+  const routes=[...new Set(data?.rows.filter(r=>r.scene===scene).map(r=>r.route))];
+  const validRoute=routes.includes(route)?route:"";
+  function chooseScene(key){
+    reviewTrigger.current=null;
+    setSceneReplacement(null);setSceneOptionKey(key);setRoute("");
+  }
+  function switchMode(next){
+    setRunning(false);setSceneReplacement(null);setMode(next);
+    if(next==="review"&&reviewTrigger.current){
+      const trigger=reviewTrigger.current;
+      reviewTrigger.current=null;
+      requestAnimationFrame(()=>{
+        if(!trigger.isConnected)return;
+        trigger.focus({preventScroll:true});
+        trigger.scrollIntoView({block:"nearest"});
+      });
+    }
+  }
+  async function loadSelection(option){
+    const data=await loadStoryScene(option);
+    if(data){
+      switchMode("edit");
+      requestAnimationFrame(()=>editor.current?.focus());
+    }
+  }
 
   function invalidate() {
     requestNumber.current++;
     setBusy(false);setRunning(false);setResult(null);setHistory([]);setError(null);setNotice("");setNeedsStoryCheck(true);
   }
-  async function run(inputs=[],script=source,conditions=facts,{sceneOption,routeRequest,audit=false,restoredStops,seekStep}={}) {
+  async function run(inputs=[],script=source,conditions=facts,{sceneOption,routeRequest,audit=false,restoredStops,seekStep,path,restoreSource=false}={}) {
     const id=++requestNumber.current;
     const errorArea=sceneOption ? "load" : "preview";
     setBusy(true);setError(null);setNotice("");
@@ -95,27 +149,37 @@ function Workbench(){
         setError({area:"facts",message:problem instanceof SyntaxError?"검수 조건의 JSON 문법을 확인하세요.":problem.message});
         return;
       }
-      const response=await fetch("/management/assistant/story-preview",{
-        method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({sceneId:sceneOption?.sceneId,routeRequest,audit,seekStep,draft:sceneOption?.draft,rehearsal:sceneOption?.rehearsal,source:script===null?undefined:script,facts:parsedFacts,inputs}),
-      });
-      const data=await readStoryPreviewResult(response);
+      async function preview(entries,target){
+        if(id!==requestNumber.current)throw Error("검수가 취소됐습니다.");
+        const response=await fetch("/management/assistant/story-preview",{
+          method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({sceneId:sceneOption?.sceneId,routeRequest,audit,seekStep:target,draft:sceneOption?.draft,
+            rehearsal:sceneOption?.rehearsal,source:script===null?undefined:script,facts:parsedFacts,inputs:entries}),
+        });
+        return readStoryPreviewResult(response);
+      }
+      let data=await preview(inputs,seekStep);
       if(id!==requestNumber.current)return;
+      if(seekStep){
+        if(path)data=await followPlaybackPath(data,path,preview,inputChoices);
+        if(id!==requestNumber.current)return;
+        if(!Array.isArray(data.inputs)||data.cursor!==seekStep)throw Error("서버의 검수 위치와 입력 기록을 확인하세요.");
+      }
       // 교체 상태는 서버가 새 장면을 검사한 뒤에만 반영한다.
       if(sceneOption){
-        setLoadedSceneInfo({id:data.header.sceneId,title:data.header.title,kind:sceneOption.kind});
+        setLoadedSceneInfo({id:data.header.sceneId,title:data.header.title,kind:sceneOption.kind,key:sceneOption.key});
         setFacts(conditions);select("");setStops([]);setRunning(false);
         setNotice(`${sceneOption.label} 장면을 불러왔습니다.`);
       }
-      if(routeRequest||script===null||typeof script==="object")setSource(data.source);
+      if(restoreSource||routeRequest||script===null||typeof script==="object")setSource(data.source);
       if(seekStep){
-        if(!Array.isArray(data.inputs)||data.cursor!==seekStep)throw Error("서버의 검수 위치와 입력 기록을 확인하세요.");
         inputs=data.inputs;
         select(seekStep);setNotice(seekStep+" · 검수 입력 "+inputs.length+"개 재생");
       }
       if(seekStep||!data.mapViews?.some(item=>item.mapId===selectedMapId)||sceneOption)setSelectedMapId("");
       setBlocked(!!data.stage);setHistory(inputs);setResult(data);setNeedsStoryCheck(false);
       if((restoredStops??stops).includes(data.cursor)||data.view.status!=="WAIT_ANIMATION"||data.view.children)setRunning(false);
+      return data;
     } catch(problem) {
       if(id===requestNumber.current){
         setRunning(false);
@@ -144,11 +208,12 @@ function Workbench(){
 
   function loadStoryScene(sceneOption) {
     const conditions=sceneOption.sceneId==="opening"?defaultOpeningFacts:JSON.stringify(sceneOption.facts??{});
-    run([],null,conditions,{sceneOption,audit:!!sceneOption.rehearsal});
+    return run([],null,conditions,{sceneOption,audit:!!sceneOption.rehearsal});
   }
   function closeSceneReview() {
     setSceneReplacement(null);
-    sceneLoadRef.current?.focus();
+    const trigger=sceneReplacement?.trigger;
+    (trigger?.isConnected?trigger:sceneLoadRef.current)?.focus();
   }
   function saveBrowserDraft() {
     try {
@@ -167,7 +232,7 @@ function Workbench(){
   },[busy,running,result]);
   function apply(changes,preserveStoryHistory=false){
     setRunning(false);
-    run(changes.stage||preserveStoryHistory?history:[],{...result.header,...(result.field?{field:result.field}:{}),...(result.stage?{stage:result.stage}:{}),steps:result.steps,...changes});
+    return run(changes.stage||preserveStoryHistory?history:[],{...result.header,...(result.field?{field:result.field}:{}),...(result.stage?{stage:result.stage}:{}),steps:result.steps,...changes});
   }
   function focusStorySource(sourceLocation) {
     const sourceInput=editor.current;
@@ -179,6 +244,35 @@ function Workbench(){
     select(stepId);
     focusStorySource(findStorySourceLocation(source,stepId));
   }
+
+  async function openEpisodeScene(sceneId,step,play,trigger,branch){
+    const option=scene===sceneId?selectedSceneOption:sceneOptions.find(item=>item.sceneId===sceneId);
+    const same=result?.header.sceneId===sceneId&&!needsStoryCheck&&loadedSceneInfo?.kind!=="게임 검수본"&&
+      (!loadedSceneInfo?.key||loadedSceneInfo.key===option?.key);
+    if(!same&&(!option||option.missing)){setError({area:"load",message:"장면 목록에서 해당 장면을 찾지 못했습니다."});return;}
+
+    if(!same&&trigger&&(source||facts!==defaultOpeningFacts)){
+      setSceneReplacement({...option,trigger,step,play,branch,label:option.label+" · "+(step??"장면 처음")});
+      return;
+    }
+    const seekStep=play?step??undefined:undefined;
+    let path;
+    if(seekStep&&branch){
+      try{path=playbackPath(data.rows,sceneId,branch,seekStep);}
+      catch(error){setError({area:"load",message:error.message});return;}
+    }
+    const opened=same&&!play?result:await run([],same?source:null,same?facts:JSON.stringify(option.facts??{}),
+      {sceneOption:same?undefined:option,seekStep,path});
+    if(!opened)return;
+    reviewTrigger.current=trigger??sceneReplacement?.trigger;
+    switchMode(play?"play":"edit");
+    select(step??opened.cursor);
+    requestAnimationFrame(()=>{
+      if(play){playback.current?.focus();return;}
+      editor.current?.scrollIntoView({block:"center"});
+      focusStorySource(findStorySourceLocation(opened.source,step??opened.cursor));
+    });
+  }
   const current=result?.view;
   const activeStep=result?.steps.find(step=>step.id===result.cursor);
   const editStep=result?.steps.find(item=>item.id===selected)||activeStep;
@@ -187,45 +281,76 @@ function Workbench(){
   return <article className="generator-page-common story-workbench">
     <header><h1>메인스토리 편집기</h1><p>장면을 편집하고 검수합니다. 초안 저장과 검수 입력은 서버 원본·캐릭터 진행·보상을 변경하지 않습니다.</p>
       <div className="story-toolbar">
-        <strong>{[currentSceneId,currentSceneTitle].filter(Boolean).join(" · ")||"장면 미확인"}</strong>
+        <strong>열린 대본 · {[currentSceneId,currentSceneTitle].filter(Boolean).join(" · ")||"장면 미확인"}</strong>
         <span>{loadedSceneInfo?.kind??(source?"브라우저 초안":"장면을 불러오세요")}</span>
         {source&&<span>{isBrowserDraftSaved?"브라우저에 저장됨":"현재 작업 내용이 브라우저에 저장되지 않음"}</span>}
       </div>
     </header>
     <GeneratorSectionCard title="생성기 변경 기록" summary="업데이트 내역"><div className="assistant-markdown"><Markdown>{storyChangelog}</Markdown></div></GeneratorSectionCard>
     <GeneratorSectionCard title="사용설명서" summary="사용 방법과 제한 사항"><div className="assistant-markdown"><Markdown>{storyUsage}</Markdown></div></GeneratorSectionCard>
-    <section className="story-workbench-panel" aria-labelledby="story-scene-picker">
-      <h2 id="story-scene-picker">장면 불러오기</h2>
+    <section className="story-workbench-panel" aria-label="장면 탐색">
       <div className="story-scene-picker">
-        <label>장면 검색<input type="search" value={sceneSearchText} placeholder="장면 ID 또는 종류" onChange={event=>setSceneSearchText(event.target.value)}/></label>
-        <label>불러올 장면<select value={selectedSceneOption?.key??""} disabled={!sceneOptions.length} onChange={event=>setSceneOptionKey(event.target.value)}>
-          {!sceneOptions.length&&<option value="">검색 결과 없음</option>}
+        <label>에피소드<select value={scope==="episode"?episode:scope} onChange={e=>changeScope(e.target.value)}>
+          {Object.entries(episodes??{[episode]:""}).map(([id,title])=><option key={id} value={id}>{id} {title}</option>)}
+          <option value="all">전체 대본</option><option value="special">오프닝 · 초안 · 검수본</option>
+        </select></label>
+        <label>장면 검색<input type="search" value={sceneSearchText} placeholder="장면 ID 또는 제목" onChange={e=>{setSceneSearchText(e.target.value);chooseScene("");}}/></label>
+        <label>탐색 장면<select value={selectedSceneOption?.key??""} onChange={e=>chooseScene(e.target.value)}>
+          <option value="">{sceneSearchText.trim()?"검색 결과 "+sceneOptions.length+"건":scope==="episode"?"모든 장면":"장면 선택"}</option>
           {sceneOptions.map(option=><option key={option.key} value={option.key}>{option.label}</option>)}
         </select></label>
-        <button ref={sceneLoadRef} disabled={busy||running||!selectedSceneOption} onClick={()=>source||facts!==defaultOpeningFacts?setSceneReplacement(selectedSceneOption):loadStoryScene(selectedSceneOption)}>선택한 장면 불러오기</button>
+        {scope==="episode"&&<label>검수 경로<select disabled={!scene} value={validRoute} onChange={e=>setRoute(e.target.value)}>
+          <option value="">{scene?"모든 경로":"장면 선택 후 선택"}</option>
+          {routes.map(r=><option key={r}>{r}</option>)}
+        </select></label>}
+        <button ref={sceneLoadRef} disabled={busy||running||!selectedSceneOption||selectedSceneOption.missing}
+          onClick={()=>source||facts!==defaultOpeningFacts?setSceneReplacement(selectedSceneOption):loadSelection(selectedSceneOption)}>대본 불러와 편집</button>
       </div>
-      {!sceneOptions.length&&<p role="status">검색 결과가 없습니다. 검색어를 지우거나 장면 ID를 확인하세요.</p>}
+      <p>탐색은 열린 대본을 바꾸지 않습니다. {scope==="episode"?"단계부터 재생하면 선택한 검수 경로를 따릅니다. 게임 검수본은 ‘오프닝 · 초안 · 검수본’에서 여세요.":"검수를 누르면 직전 에피소드로 돌아갑니다."}</p>
+      {!!sceneSearchText.trim()&&!sceneOptions.length&&<p role="status">검색 결과가 없습니다. 검색어를 지우거나 장면 ID를 확인하세요.</p>}
+      {selectedSceneOption?.missing&&<p role="status">이 장면의 대본이 콘텐츠 목록에 없습니다.</p>}
+      {scope==="episode"&&!data&&(episodeError?<p role="alert">{episodeError} <button onClick={retry}>다시 시도</button></p>:<p role="status">경로표와 대본을 읽고 있습니다…</p>)}
+      <div className="story-toolbar story-modes" role="group" aria-label="작업 모드">
+        {[["review","검수"],["edit","편집"],["play","재생"]].map(([id,label])=>
+          <button key={id} aria-pressed={mode===id} disabled={busy} onClick={()=>{
+            if(id==="review"&&scope!=="episode"){
+              changeScope(episode);
+            }
+            switchMode(id);
+          }}>{label}</button>)}
+      </div>
+      {!reviewing&&<p>현재 {editing?"편집":"재생"} 대상 · {currentSceneId} {currentSceneTitle}</p>}
       {catalogError&&<p role="alert">장면 목록: {catalogError} 콘텐츠 API 연결을 확인한 후 다시 시도하세요.</p>}
       {sceneReplacement&&<ReviewLayout ref={sceneReviewRef} label="장면 교체 확인" className="story-replace-review">
         <p><strong>{sceneReplacement.label}</strong>으로 교체하면 열린 대본·조건·검수 위치와 중단점을 초기화합니다. {isBrowserDraftSaved?"브라우저에 저장한 초안은 덮어쓰지 않습니다.":"저장하지 않은 내용을 남기려면 먼저 브라우저에 초안을 저장하거나 대본을 내보내세요."}</p>
         <ReviewActions>
-          <button disabled={busy||running} onClick={()=>{closeSceneReview();loadStoryScene(sceneReplacement);}}>교체하고 불러오기</button>
+          <button disabled={busy||running} onClick={()=>{closeSceneReview();
+            if(sceneReplacement.trigger)openEpisodeScene(sceneReplacement.sceneId,sceneReplacement.step,sceneReplacement.play,undefined,sceneReplacement.branch);
+            else loadSelection(sceneReplacement);}}>교체하고 불러오기</button>
           <button onClick={closeSceneReview}>취소</button>
         </ReviewActions>
       </ReviewLayout>}
-      {error?.area==="load"&&<p role="alert">장면 불러오기: {error.message}{source&&" 기존 대본과 검수 위치는 바뀌지 않았습니다."}</p>}
+      {error?.area==="load"&&<p role="alert" tabIndex={-1} ref={loadError}>장면 불러오기: {error.message}{source&&" 기존 대본과 검수 위치는 바뀌지 않았습니다."}</p>}
     </section>
     <section className="story-workbench-panel" aria-label="검사와 초안 작업">
       <div className="story-toolbar">
-        <button disabled={busy||!source.trim()} onClick={()=>{setRunning(false);run();}}>검사 후 처음부터</button>
+        <button hidden={reviewing} disabled={busy||!source.trim()} onClick={()=>{setRunning(false);run();}}>검사 후 처음부터</button>
         <button disabled={!source} onClick={saveBrowserDraft}>브라우저에 초안 저장</button>
         <button disabled={!source} onClick={()=>{const link=document.createElement("a");link.href=URL.createObjectURL(new Blob([source],{type:"text/yaml"}));link.download="story.yaml";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}}>장면 대본 YAML 내보내기</button>
       </div>
-      <p role="status">{busy?"검수 요청 처리 중…":!source.trim()?"장면을 불러오거나 대본을 입력하면 검사할 수 있습니다.":needsStoryCheck||!result?"재검사 필요 · 대본 또는 조건을 확인한 뒤 ‘검사 후 처음부터’를 실행하세요.":error?.area==="preview"?"요청 실패 · 마지막으로 성공한 검수 위치를 표시합니다.":"검사 완료 · 단계별로 검수할 수 있습니다."}{notice&&<> · {notice}</>}</p>
+      <p role="status">{busy?"검수 요청 처리 중…":!source.trim()?"장면을 불러오거나 대본을 입력하면 검사할 수 있습니다.":needsStoryCheck||!result?"재검사 필요 · 대본 또는 조건을 확인한 뒤 ‘편집’에서 ‘검사 후 처음부터’를 실행하세요.":error?.area==="preview"?"요청 실패 · 마지막으로 성공한 검수 위치를 표시합니다.":"검사 완료 · 단계별로 검수할 수 있습니다."}{notice&&<> · {notice}</>}</p>
       {error?.area==="save"&&<p role="alert">{error.message}</p>}
     </section>
+    {error?.area==="preview"&&(!error.location||!editing)&&<p role="alert">{error.message}</p>}
+    {!editing&&error?.area==="facts"&&<p role="alert">{error.message} 편집에서 검수 조건을 수정하세요.</p>}
+    <section hidden={!reviewing||scope!=="episode"} className="story-workbench-panel" aria-label="에피소드 검수">
+      {scope==="episode"&&data&&<EpisodeReview key={episode} position={positions.get(episode)} active={reviewing} {...{episode,data,scene,apply}} route={validRoute} search={sceneSearchText} matches={sceneOptions.map(o=>o.sceneId)}
+        restore={text=>run(history,text,facts,{restoreSource:true})} openScene={openEpisodeScene} busy={busy||running} result={needsStoryCheck||loadedSceneInfo?.kind==="게임 검수본"?null:result}/>}
+    </section>
+    <div hidden={reviewing}>
+    <div hidden={!editing}>
     {result&&<StoryConnections key={result.digest} result={result} busy={busy||running} apply={apply} select={locate}
-      seek={seekStep=>run([],source,facts,{seekStep})}/>}
+      seek={async seekStep=>{if(await run([],source,facts,{seekStep})){switchMode("play");requestAnimationFrame(()=>playback.current?.focus());}}}/>}
     <div className="story-columns">
       <section><h2>장면 대본</h2><textarea ref={editor} spellCheck={false} aria-label="장면 대본 YAML" aria-describedby={error?.location?"story-yaml-error":undefined} value={source} onChange={e=>{invalidate();setSource(e.target.value);}}/>
         {error?.location&&<div id="story-yaml-error"><p role="alert">{error.message}</p><button onClick={()=>focusStorySource(findStorySourceLocation(source,undefined,error.location.line,error.location.column))}>YAML {error.location.line}행으로 이동</button></div>}
@@ -239,8 +364,18 @@ function Workbench(){
           <button onClick={()=>locate(item.id)}><b>{item.id}</b> · {item.op}<small>{[result.cursor===item.id&&"검수 위치",editStep===item&&"편집 대상"].filter(Boolean).join(" · ")}</small><small>{[item.next,item.nextScene,item.victory,item.defeat,item.escape,item.fallback,...(item.options||item.cases||[]).map(o=>o.next)].filter(Boolean).join(" · ")||"종료"}</small></button>
         </div>)}
       </section>
-      <section><h2>재생 디버거</h2>
-        {error?.area==="preview"&&!error.location&&<p role="alert">검수: {error.message}</p>}
+      <section><h2>단계 편집</h2>
+        {result?<>
+          {result.header.requires&&<details><summary>장면 시작 조건</summary>
+            <StepForm key={result.digest} step={{id:result.header.sceneId,op:"requires",requires:result.header.requires}} busy={busy} apply={({requires})=>apply({requires})}/>
+          </details>}
+          {editStep&&<StepForm key={result.digest+editStep.id} step={editStep} busy={busy} apply={updated=>apply({steps:result.steps.map(item=>item===editStep?updated:item)})}/>}
+        </>:<p>대본을 검사하면 단계별 편집 양식이 표시됩니다.</p>}
+      </section>
+    </div>
+    </div>
+    <div hidden={editing} className="story-columns story-playback">
+      <section><h2 ref={playback} tabIndex={-1}>재생 디버거</h2>
         {!result?<p>대본을 검사하면 현재 명령과 가능한 입력이 표시됩니다.</p>:<>
           <p role="status"><strong>{result.cursor||"종료"} · {running?"연출 연속 재생 중":storyPlaybackLabels[current.status]??current.status}</strong>{!running&&stops.includes(result.cursor)&&" · 중단점이 설정된 단계"}</p>
           {result.stage&&blocked&&<p>필드가 로딩 또는 재생 중이거나 검수 준비가 되지 않았습니다. 아래 필드 검수 상태를 확인하세요.</p>}
@@ -249,10 +384,7 @@ function Workbench(){
           {["WAIT_ANIMATION","WAIT_INPUT"].includes(current.status)&&current.skippable!==false&&!current.children?.some(c=>c.skippable===false)&&<button disabled={busy||running||(result.stage&&blocked)} onClick={()=>step("skip")}>연출 생략</button>}
           {!result.stage&&current.status==="WAIT_ANIMATION"&&!current.children&&<button disabled={busy} onClick={()=>setRunning(value=>!value)}>{running?"일시정지":"연출 연속 재생"}</button>}
           <button disabled={!history.length||busy||running} onClick={()=>run(history.slice(0,-1))}>이전 입력</button></div>
-          {result.header.requires&&<details><summary>장면 시작 조건</summary>
-            <StepForm key={result.digest} step={{id:result.header.sceneId,op:"requires",requires:result.header.requires}} busy={busy} apply={({requires})=>apply({requires})}/>
-          </details>}
-          {editStep&&<StepForm key={result.digest+editStep.id} step={editStep} busy={busy} apply={updated=>apply({steps:result.steps.map(item=>item===editStep?updated:item)})}/>}
+          {!history.length&&<small>첫 단계입니다. 입력을 진행한 뒤 되감을 수 있습니다.</small>}
           <h3>현재 명령</h3><pre>{JSON.stringify(activeStep,null,2)}</pre>
           <h3>실행 기록 · {history.length}</h3><p>이전 입력이나 기록을 선택하면 검수 위치만 되감습니다. 대본은 바뀌지 않습니다.</p><div className="story-toolbar">{history.map((entry,index)=><button disabled={busy||running} key={index} onClick={()=>run(history.slice(0,index))}>{index+1}. {entry.step} · {entry.value||entry.event}</button>)}</div>
         </>}
@@ -264,11 +396,14 @@ function Workbench(){
         {result.mapViews.map(item=><option key={item.mapId} value={item.mapId}>{item.mapKind==="town"?"마을":"야외필드"} · {item.mapId} · 지점 {Object.keys(item.anchors).length}개</option>)}
       </select></label>
     </section>}
-    {activeStageView&&<StoryStage key={activeStageView.mapId} result={result.stage?result:{...result,stage:activeStageView}} history={history} apply={apply} busy={busy} blocked={setBlocked}
+    {activeStageView&&<StoryStage mode={mode} key={activeStageView.mapId} result={result.stage?result:{...result,stage:activeStageView}} history={history} apply={apply} busy={busy} blocked={setBlocked}
       audit={()=>run(history,source,facts,{audit:true})}
       requestRoute={request=>run(history,source,facts,{routeRequest:request})}
       advance={()=>current.children?run([...history,...current.children.map(child=>({step:result.cursor,event:"child",value:child.id}))]):step("shown")}/>}
+    <div hidden={!editing}>
     {result?.field&&<StoryBindings result={result} busy={busy||running} apply={apply}/>}
     {result&&<StoryTimeline result={result} busy={busy||running} apply={apply}/>}
+    </div>
+    </div>
   </article>;
 }

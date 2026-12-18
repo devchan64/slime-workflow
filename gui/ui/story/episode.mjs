@@ -1,0 +1,133 @@
+export const screenKey=r=>r.scene+"/"+r.screen+(r.variant?"/"+r.asset:"");
+export const stepId=r=>r.screen.split(".")[0];
+// 접근 안내와 실제 이동 명령 모두 approach라는 화면 ID를 쓴다.
+export const reviewStep=r=>r.screen==="approach"&&r.actor==="접근"?null:stepId(r);
+export const routeKey=r=>r.scene+"/"+r.route;
+
+export function screens(rows){
+  const unique=new Map();
+  const first=new Map(),variants=new Set();
+  for(const r of rows){
+    const key=screenKey(r);
+    if(first.has(key)&&first.get(key)!==r.asset)variants.add(key);
+    first.set(key,r.asset);
+  }
+  for(const r of rows){
+    const row={...r,variant:variants.has(screenKey(r))};
+    const key=screenKey(row);
+    if(!unique.has(key))unique.set(key,{...row,routes:[]});
+    unique.get(key).routes.push(r.route);
+  }
+  return [...unique.values()];
+}
+
+export function groups(rows,notes){
+  const result=[];
+  for(const row of rows){
+    const asset=notes[screenKey(row)]?.asset||row.asset;
+    const last=result.at(-1);
+    if(!last||last.asset!==asset||last.scene!==row.scene)result.push({scene:row.scene,asset,items:[]});
+    result.at(-1).items.push(row);
+  }
+  return result;
+}
+
+export function changePictures(field,changes,episode,assets){
+  const draft=structuredClone(field);
+  const bindings=draft?.bindings;
+  if(!bindings?.illustrations)throw Error("이 장면에는 편집 가능한 삽화 바인딩이 없습니다.");
+  const {screens,palette}=bindings.illustrations;
+  for(const {screen,asset} of changes){
+    const parts=/^(ms-s\d+-ep\d+)-(art-\d+)-v\d+$/.exec(asset);
+    if(!parts||!assets[asset])throw Error("등록 삽화를 선택하세요.");
+    const owner=parts[1].toUpperCase();
+    const ref=(owner===episode?"":owner+"/")+parts[2];
+    let name=Object.keys(palette).find(k=>palette[k].ref===ref);
+    if(!name){
+      name="review-"+asset;
+      palette[name]={kind:"scene",ref,alt:assets[asset].frame||asset};
+    }
+    const [step,page]=screen.split(".");
+    const turns=bindings.narration?.[step];
+    if(page){
+      const turn=turns?.[Number(page)-1];
+      if(!turn||turn.op!=="say")throw Error(screen+" 지문을 확인하세요.");
+      turn.picture=name;
+    }else{
+      if(!Object.hasOwn(screens,step)||typeof screens[step]!=="string")throw Error(screen+" 연결을 직접 확인하세요.");
+      // 기본 그림을 바꿔도 해당 그림을 상속하던 개별 지문은 보존한다.
+      if(Array.isArray(turns))for(const turn of turns){
+        if(turn.op==="say"&&!turn.picture&&palette[screens[step]])turn.picture=screens[step];
+      }
+      screens[step]=name;
+    }
+  }
+  return draft;
+}
+
+// 브라우저 기록은 현재 경로표와 등록 삽화에 맞는 경우에만 편집에 사용한다.
+export function readNotes(text,rows,assets){
+  const notes=JSON.parse(text);
+  const object=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
+  const valid=value=>object(value)&&Object.entries(value).every(([name,item])=>
+    ["kind","status","asset","memo","at"].includes(name)&&typeof item==="string"&&
+    (name!=="asset"||!item||Object.hasOwn(assets,item)));
+  if(!object(notes))return null;
+  const byKey=new Map(rows.map(row=>[screenKey(row),row]));
+  for(const [key,note] of Object.entries(notes)){
+    if(!byKey.has(key)||!object(note))return null;
+    const {log=[],...current}=note;
+    if(!valid(current)||!Array.isArray(log)||!log.every(valid))return null;
+    if(byKey.get(key).variant&&(current.asset||log.some(x=>x.asset)))return null;
+  }
+  return notes;
+}
+
+// 경로표에는 연출 전용 단계가 생략될 수 있으므로 화면으로 등록된 단계끼리 비교한다.
+export function playbackPath(rows,scene,route,target){
+  const steps=new Set(),expected=[];
+  for(const row of rows){
+    if(row.scene!==scene)continue;
+    const id=reviewStep(row);
+    if(!id)continue;
+    steps.add(id);
+    if(row.route===route&&expected.at(-1)!==id&&expected.at(-1)!==target)expected.push(id);
+  }
+  if(expected.at(-1)!==target)throw Error("선택한 경로에서 재생할 단계를 찾지 못했습니다.");
+  return {steps,expected};
+}
+
+// 서버의 최단 경로가 다른 선택지를 지났다면 갈라진 구간만 실제 검수 입력으로 다시 진행한다.
+export async function followPlaybackPath(initial,path,preview,choices){
+  const {steps,expected}=path;
+  const target=expected.at(-1);
+  const mismatch=()=>new Error("선택한 경로와 대본의 단계가 다릅니다. 경로와 분기 연결을 확인하세요.");
+  const suffix=new Map(initial.inputs.map((input,i)=>[input.step,i]));
+  let current=initial;
+  for(let count=0;count<=256;count++){
+    const trace=[...current.inputs.map(input=>input.step),current.cursor].filter(id=>steps.has(id));
+    const wrong=trace.findIndex((id,i)=>id!==expected[i]);
+    if(wrong<0&&current.cursor===target&&trace.length===expected.length)return current;
+    if(wrong>=0){
+      const previous=expected[wrong-1];
+      const choice=current.steps.find(s=>s.id===previous&&s.op==="choice");
+      const option=choice?.options.find(o=>o.next===expected[wrong]);
+      const index=current.inputs.findIndex(i=>i.step===previous);
+      if(!option||index<0||current.inputs[index].value===option.id)throw mismatch();
+      current=await preview([...current.inputs.slice(0,index),{step:previous,event:"choice",value:option.id}]);
+      continue;
+    }
+    const index=suffix.get(current.cursor);
+    if(index!==undefined){
+      current=await preview([...current.inputs,...initial.inputs.slice(index)]);
+      continue;
+    }
+    const available=choices(current.view);
+    const next=available.find(([,event,value])=>event==="battle"&&value==="victory")??
+      (available.length===1?available[0]:null);
+    if(!next)throw mismatch();
+    const [,event,value]=next;
+    current=await preview([...current.inputs,{step:current.cursor,event,value}]);
+  }
+  throw mismatch();
+}

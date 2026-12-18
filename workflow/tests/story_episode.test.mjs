@@ -1,0 +1,76 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {changePictures,groups,screens,screenKey,reviewStep,playbackPath,followPlaybackPath} from "../../gui/ui/story/episode.mjs";
+
+const row={scene:"MS-SC0015",route:"DSL-01",screen:"step-04",asset:"a"};
+test("같은 그림은 경로를 합치고 분기별 그림은 따로 보존한다",()=>{
+  const result=screens([row,{...row,route:"DSL-02"},{...row,route:"DSL-03",asset:"b"}]);
+  assert.equal(result.length,2);
+  assert.deepEqual(result[0].routes,["DSL-01","DSL-02"]);
+  assert.notEqual(screenKey(result[0]),screenKey(result[1]));
+  assert.ok(result.every(x=>x.variant));
+});
+test("그림이 다시 등장하면 별도 구간으로 표시한다",()=>{
+  const rows=[row,{...row,screen:"step-05"},{...row,screen:"step-06"}];
+  assert.equal(groups(rows,{}).length,1);
+  assert.equal(groups(rows,{[screenKey(rows[1])]:{asset:"b"}}).length,3);
+});
+test("교체안은 선택한 지문만 변경하고 다른 화 참조를 유지한다",()=>{
+  const field={bindings:{illustrations:{screens:{"step-04":"a"},palette:{a:{ref:"art-001"}}},
+    narration:{"step-04":[{op:"say"},{op:"say"}]}}};
+  const asset="ms-s01-ep02-art-199-v1";
+  const assets={[asset]:{frame:"장부"}};
+  const change=screen=>({screen,asset});
+  const next=changePictures(field,[change("step-04"),change("step-04.2")],"MS-S01-EP01",assets);
+  const turns=next.bindings.narration["step-04"];
+  assert.equal(turns[0].picture,"a");
+  assert.equal(next.bindings.illustrations.palette[turns[1].picture].ref,"MS-S01-EP02/art-199");
+  assert.equal(field.bindings.narration["step-04"][0].picture,undefined);
+  assert.throws(()=>changePictures(field,[change("step-04.3")],"MS-S01-EP01",assets));
+  assert.throws(()=>changePictures(field,[change("step-04")],"MS-S01-EP01",{}));
+});
+
+import {readNotes} from "../../gui/ui/story/episode.mjs";
+test("등록되지 않은 교체안과 잘못된 기록은 적용하지 않는다",()=>{
+  const key=screenKey(row);
+  const read=note=>readNotes(JSON.stringify({[key]:note}),[row],{a:{}});
+  assert.deepEqual(read({asset:"a",log:[{memo:"확인"}]})[key].asset,"a");
+  assert.equal(read({asset:"unknown"}),null);
+  assert.equal(read({asset:"constructor"}),null);
+  assert.equal(read({log:[{asset:"unknown"}]}),null);
+  assert.equal(read({memo:{}}),null);
+  assert.equal(readNotes('{"__proto__":{}}',[row],{}),null);
+});
+
+test("장면 접근 안내와 EP02의 실제 approach 이동 단계를 구분한다",()=>{
+  assert.equal(reviewStep({screen:"approach",actor:"접근"}),null);
+  assert.equal(reviewStep({screen:"approach",actor:"이동"}),"approach");
+  assert.equal(reviewStep({screen:"step-03.2"}),"step-03");
+});
+
+test("합류 지점에서 선택한 검수 경로를 복원하고 공통 구간을 재사용한다",async()=>{
+  const rows=["choice","long.1","long","join","last"].map(screen=>({...row,screen}));
+  rows.push({...row,screen:"short",route:"DSL-02"});
+  const path=playbackPath(rows,row.scene,row.route,"last");
+  assert.deepEqual(path.expected,["choice","long","join","last"]);
+  const choice={step:"choice",event:"choice",value:"A"};
+  const join={step:"join",event:"continue"};
+  const initial={cursor:"last",steps:[{id:"choice",op:"choice",options:[{id:"B",next:"long"}]}],
+    inputs:[choice,{step:"short",event:"continue"},join]};
+  const cursors=["long","join","last"];
+  const replay=await followPlaybackPath(initial,path,async inputs=>({inputs,cursor:cursors.shift()}),
+    ()=>[["대사 확인","continue"]]);
+  assert.equal(replay.cursor,"last");
+  assert.deepEqual(replay.inputs.map(i=>i.step),["choice","long","join"]);
+  assert.equal(replay.inputs[0].value,"B");
+  assert.equal(initial.inputs[0].value,"A");
+  await assert.rejects(followPlaybackPath({...initial,steps:[]},path,()=>assert.fail()),/분기 연결/);
+});
+
+test("화면 없는 연출은 허용하고 목표 단계 이후의 화면은 제외한다",async()=>{
+  const rows=["first","second.1","second","third"].map(screen=>({...row,screen}));
+  const path=playbackPath(rows,row.scene,row.route,"second");
+  const result={cursor:"second",inputs:[{step:"first"},{step:"camera"}]};
+  assert.equal(await followPlaybackPath(result,path,()=>assert.fail()),result);
+  assert.throws(()=>playbackPath(rows,row.scene,row.route,"missing"),/찾지 못했습니다/);
+});

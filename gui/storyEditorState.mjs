@@ -66,3 +66,18 @@ export function storyPreviewPage(view, index) {
                : view.text || view.objective || view.asset
   };
 }
+
+export function storyNavigationOptions(catalog,scenes,scope,searchText){
+  if(scope==="all")return buildStorySceneOptions(catalog,searchText);
+  if(scope==="special")return buildStorySceneOptions(catalog,searchText)
+    .filter(o=>o.sceneId==="opening"||o.rehearsal||o.draft);
+  const options=buildStorySceneOptions(catalog,"");
+  const words=searchText.trim().toLowerCase().split(/\s+/);
+  return Object.entries(scenes??{}).flatMap(([sceneId,title])=>{
+    // 게임 검수본은 같은 장면 ID라도 경로표와 단계 구성이 다를 수 있다.
+    const matches=options.filter(o=>o.sceneId===sceneId&&!o.rehearsal);
+    const name=title.startsWith(sceneId)?title:sceneId+" "+title;
+    if(!matches.length)return [{key:sceneId,sceneId,missing:true,label:name}];
+    return matches.map(o=>({...o,label:[name,...o.label.split(" · ").slice(1).filter(part=>!name.endsWith(" "+part))].join(" · ")}));
+  }).filter(o=>words.every(word=>o.label.toLowerCase().includes(word)));
+}
