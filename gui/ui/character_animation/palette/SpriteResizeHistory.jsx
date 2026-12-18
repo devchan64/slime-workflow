@@ -1,3 +1,5 @@
+import PaletteIntegerField from "./PaletteIntegerField.jsx";
+import { ReviewLayout, ReviewActions } from "../../../ReviewLayout.jsx";
 import HistoryCleanup from "../../../HistoryCleanup.jsx";
 import { focusGeneratorRegion } from "../../../GeneratorSectionNavigation.jsx";
 import PaletteSheetPreview from "./PaletteSheetPreview.jsx";
@@ -325,41 +327,27 @@ export default function SpriteResizeHistory({
             <p>먼저 시트를 변환하거나 생성 이력에서 축소 전 시트를 선택하세요.</p>
           )}
           <div className="ui-action-row ui-field-row">
-            <label>
-              축소 전 여백 (px)
-              <input
-                type="number"
-                min="0"
-                max="8192"
-                step="1"
-                value={margin}
-                onChange={(event) =>
-                  updateResizeOption({ margin: event.target.value === "" ? "" : Number(event.target.value) })
-                }
-              />
-            </label>
             {[
-              ["width", "목표 너비 (px)"],
-              ["height", "목표 높이 (px)"],
-            ].map(([field, label]) => (
-              <label key={field}>
-                {label}
-                <input
-                  type="number"
-                  min="1"
-                  max="8192"
-                  step="1"
-                  value={resizeOptionsValue[field] || ""}
-                  onChange={(event) => updateResizeOption({ [field]: Number(event.target.value) })}
-                />
-              </label>
+              ["margin", "축소 전 여백", 0],
+              ["width", "목표 너비", 1],
+              ["height", "목표 높이", 1],
+            ].map(([field, label, min]) => (
+              <PaletteIntegerField
+                key={field}
+                label={label}
+                unit="px"
+                min={min}
+                max={8192}
+                value={resizeOptionsValue[field]}
+                onChange={(value) => updateResizeOption({ [field]: value })}
+              />
             ))}
           </div>
           <small>
             모든 프레임에 같은 영역을 적용합니다. 원본 칸 안에서 투명 여백을 정리한 뒤 비율을 유지해
             축소합니다.
           </small>
-          <div className="palette-actions">
+          <div className="ui-option-grid" role="group" aria-label="축소 후 보정">
             <label>
               <input
                 type="checkbox"
@@ -466,18 +454,18 @@ export default function SpriteResizeHistory({
       >
         {operationRegion === "history" && operationFeedback}
         {pendingMaskRecord && (
-          <section ref={confirmationRef} tabIndex={-1} aria-label="편집 시트 변경">
+          <ReviewLayout ref={confirmationRef} label="편집 시트 변경">
             <p>
               {pendingMaskRecord.settings.name} · {pendingMaskRecord.id} 마스크를 열면 저장하지 않은 현재 편집
               내용이 사라집니다.
             </p>
-            <div className="palette-actions">
+            <ReviewActions>
               <button onClick={() => setPendingMaskRecord(null)}>취소</button>
               <button disabled={isSheetBusy} onClick={() => loadHistoryEditor(pendingMaskRecord)}>
                 편집 시트 변경
               </button>
-            </div>
-          </section>
+            </ReviewActions>
+          </ReviewLayout>
         )}
         <HistoryCleanup
           service="character-animation"

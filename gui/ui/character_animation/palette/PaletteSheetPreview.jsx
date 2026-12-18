@@ -33,15 +33,17 @@ export default function PaletteSheetPreview({ src, alt, onError, settings }) {
             ]}
           />
         )}
-        <label>
-          미리보기 배경
-          <select value={previewBackground} onChange={(event) => setPreviewBackground(event.target.value)}>
-            <option value="black">검은색</option>
-            <option value="white">흰색</option>
-            <option value="grid">체크무늬</option>
-            <option value="custom">직접 선택</option>
-          </select>
-        </label>
+        <SegmentedControl
+          label="미리보기 배경"
+          value={previewBackground}
+          onChange={setPreviewBackground}
+          options={[
+            { value: "black", label: "검은색" },
+            { value: "white", label: "흰색" },
+            { value: "grid", label: "체크무늬" },
+            { value: "custom", label: "직접 선택" },
+          ]}
+        />
         {previewBackground === "custom" && (
           <label>
             배경색

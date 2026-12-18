@@ -151,6 +151,7 @@ export default function PaletteHistoryGallery({
     }
   }
   const [deletionNotice, setDeletionNotice] = useState("");
+  const [draft, setDraft] = useState("");
   const [query, setQuery] = useState(""),
     [size, setSize] = useState(5),
     [page, setPage] = useState(0),
@@ -160,6 +161,7 @@ export default function PaletteHistoryGallery({
     searchRef = useRef(null);
   const detailId = useId(),
     hintId = useId();
+  const pendingQuery = draft.trim() !== query;
   const matches = records.filter(
     ({ id, settings, marked }) =>
       (!markedOnly || marked) &&
@@ -174,7 +176,8 @@ export default function PaletteHistoryGallery({
     setPage(next);
   }
   function search(text) {
-    setQuery(text);
+    setDraft(text.trim());
+    setQuery(text.trim());
     move(0);
   }
   function open(event, id) {
@@ -207,30 +210,38 @@ export default function PaletteHistoryGallery({
         search={
           <label>
             파일명 또는 ID 검색{" "}
-            <input ref={searchRef} type="search" value={query} onChange={(e) => search(e.target.value)} />
+            <input
+              ref={searchRef}
+              type="search"
+              placeholder="예: walk.png 또는 생성 ID"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  search(draft);
+                }
+              }}
+            />
           </label>
         }
         actions={
           <>
+            <GalleryIconButton icon="search" label="이력 조회" onClick={() => search(draft)} />
+            <GalleryIconButton
+              icon="clear"
+              label="검색 초기화"
+              onClick={() => {
+                search("");
+                searchRef.current.focus();
+              }}
+            />
             <GalleryIconButton
               icon="refresh"
               label="이력 새로고침"
               disabled={busy || loading}
-              onClick={() => {
-                move(0);
-                refresh();
-              }}
+              onClick={refresh}
             />
-            {query && (
-              <GalleryIconButton
-                icon="clear"
-                label="검색 초기화"
-                onClick={() => {
-                  search("");
-                  searchRef.current.focus();
-                }}
-              />
-            )}
           </>
         }
         pageSize={
@@ -252,7 +263,15 @@ export default function PaletteHistoryGallery({
           </label>
         }
       />
-      {loading && <p role="status">이력을 불러오는 중입니다.</p>}
+      <small role="status">
+        조회 조건 · {markedOnly ? "마커만" : "전체"} · {query || "모든 파일"}
+        {pendingQuery && " · 변경한 검색어를 적용하려면 조회를 누르거나 Enter를 입력하세요."}
+      </small>
+      {loading ? (
+        <p role="status">이력을 불러오는 중입니다.</p>
+      ) : (
+        busy && <p role="status">처리가 끝나면 이력을 새로고침하거나 수정할 수 있습니다.</p>
+      )}
       {error && <p role="alert">{error}</p>}
       <GalleryPagination
         label="생성 이력 페이지 이동"
@@ -260,16 +279,26 @@ export default function PaletteHistoryGallery({
         hintId={hintId}
         count={`검색 결과 ${matches.length}건 · 전체 ${records.length}건`}
         range={`${pages ? current + 1 : 0} / ${pages} 페이지`}
-        previous={{ label: "이전 페이지", disabled: current === 0, onClick: () => move(current - 1) }}
-        next={{ label: "다음 페이지", disabled: current + 1 >= pages, onClick: () => move(current + 1) }}
+        previous={{
+          label: "이전 페이지",
+          disabled: pendingQuery || current === 0,
+          onClick: () => move(current - 1),
+        }}
+        next={{
+          label: "다음 페이지",
+          disabled: pendingQuery || current + 1 >= pages,
+          onClick: () => move(current + 1),
+        }}
         hint={
-          pages <= 1
-            ? "표시할 다른 페이지가 없습니다."
-            : !current
-              ? "첫 페이지입니다."
-              : current + 1 === pages
-                ? "마지막 페이지입니다."
-                : ""
+          pendingQuery
+            ? "변경한 검색어를 조회하거나 초기화하면 페이지를 이동할 수 있습니다."
+            : pages <= 1
+              ? "표시할 다른 페이지가 없습니다."
+              : !current
+                ? "첫 페이지입니다."
+                : current + 1 === pages
+                  ? "마지막 페이지입니다."
+                  : ""
         }
       />
       {!loading && !error && !visible.length && (

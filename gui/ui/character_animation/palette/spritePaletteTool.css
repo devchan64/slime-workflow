@@ -41,7 +41,7 @@
 .sprite-palette-tool .palette-swatches span {
   height: 1.45rem;
   width: 100%;
-  border: 1px solid #8888;
+  border: 1px solid var(--line);
 }
 .sprite-palette-tool .palette-previews canvas {
   display: block;
@@ -63,9 +63,6 @@
 .sprite-palette-tool .palette-stage[data-tone="light"] {
   background: white;
 }
-.sprite-palette-tool input[type="number"] {
-  width: 5rem;
-}
 .sprite-palette-tool :is(textarea, input, select) {
   max-width: 100%;
 }
@@ -75,7 +72,7 @@
 }
 .sprite-palette-tool .sprite-wand-panel {
   display: grid;
-  gap: 0.65rem;
+  gap: 0.75rem;
   min-width: 0;
 }
 .sprite-palette-tool .palette-stage {
@@ -94,15 +91,16 @@
   align-items: center;
   flex-wrap: wrap;
 }
-.sprite-palette-tool .palette-actions input[type="checkbox"] {
-  width: auto;
+.sprite-palette-tool :is(input[type="file"], input[type="range"], input[type="color"]) {
+  box-sizing: border-box;
+  min-height: var(--control-height);
+  min-width: 0;
+}
+.sprite-palette-tool input[type="file"]::file-selector-button {
+  min-height: var(--control-height);
 }
 .sprite-palette-tool .palette-actions input[type="range"] {
   width: 9rem;
-}
-.sprite-palette-tool .palette-actions button[aria-pressed="true"] {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
 }
 .sprite-palette-tool .palette-swatches button {
   min-width: 0;
@@ -139,7 +137,7 @@
 .sprite-palette-tool .generator-section-card-body,
 .sprite-palette-tool .ui-control-panel {
   display: grid;
-  gap: 0.9rem;
+  gap: 0.75rem;
   grid-template-columns: minmax(0, 1fr);
 }
 .sprite-palette-tool .generator-section-card-body > fieldset.ui-control-panel {
@@ -214,7 +212,7 @@
   container-type: inline-size;
 }
 @container (max-width: 32rem) {
-  .sprite-palette-tool .ui-segmented-track {
+  .sprite-palette-tool .ui-segmented-track:has(> label:nth-child(4)) {
     grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

@@ -443,10 +443,15 @@ def select_sprite_texture_frames(current_animation_record,current_image_name):
     return current_selected_frames
 
 
+def is_retired_sprite(record):
+    source = record.get('source', {})
+    return source.get('lifecycle_status') == 'retired' or bool(source.get('retirement_reason'))
+
+
 def sprite_metadata_by_directory(registry):
     directories = {}
     for path, record in registry.items():
-        if path.endswith('.animation.json') and not record.get('source', {}).get('retirement_reason'):
+        if path.endswith('.animation.json') and not is_retired_sprite(record):
             directories.setdefault(Path(path).parent, []).append(path)
     return directories
 
@@ -462,7 +467,7 @@ def registered_sprite_metadata_paths(asset_path, directories):
 
 
 def is_sprite_sheet(path, record):
-    return (path.endswith('.png') and not record['source'].get('retirement_reason')
+    return (path.endswith('.png') and not is_retired_sprite(record)
             and (path.startswith('assets/sprites/') or (path.startswith('assets/characters/') and '/animations/' in path)))
 
 

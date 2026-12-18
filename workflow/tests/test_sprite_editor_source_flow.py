@@ -7,6 +7,21 @@ from unittest.mock import patch
 
 class SpriteEditorSourceFlowTests(unittest.TestCase):
 
+    def test_retired_field_sheets_are_not_editable(self):
+        from workflow.domains.character_animation import sprite_sheet_editor as editor
+        records = {}
+        for actor, source in [('mire', {'lifecycle_status': 'retired'}), ('raon', {'retirement_reason': '교체'})]:
+            base = f'assets/characters/{actor}/animations/field/field-v1'
+            for extension in ('.png', '.animation.json'):
+                records[base + extension] = {'source': source}
+        self.assertEqual(editor.sprite_metadata_by_directory(records), {})
+        with patch('workflow.common.map_tile_assets.load_registered_tiles', return_value=(Path.cwd(), records)):
+            self.assertEqual(editor.execute_sprite_asset_command('sheet-search', {'query': ''})['items'], [])
+            for path in records:
+                if path.endswith('.png'):
+                    with self.assertRaisesRegex(ValueError, '등록된 스프라이트'):
+                        editor.execute_sprite_asset_command('sheet-image', {'path': path})
+
     def test_asset_search_indexes_verified_animation_identifier(self):
         import json,hashlib
         from workflow.domains.character_animation.sprite_sheet_editor import execute_sprite_asset_command

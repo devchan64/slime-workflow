@@ -1,3 +1,4 @@
+import ToggleSwitch from "../../../ToggleSwitch.jsx";
 import SegmentedControl from "../../../SegmentedControl.jsx";
 import { mergeFootShadowMask } from "./footShadowIndices.mjs";
 import { correctHairOutline } from "./correctHairOutline.mjs";
@@ -341,32 +342,30 @@ export function useSpriteWand(
             ))}
           </select>
         </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={trimBrightTips}
-            onChange={(toggleInputEvent) => setTrimBrightTips(toggleInputEvent.target.checked)}
-          />
+        <ToggleSwitch
+          label="붙어 있는 밝은 돌기까지 제거"
+          checked={trimBrightTips}
+          onChange={setTrimBrightTips}
+        >
           붙어 있는 밝은 돌기까지 제거
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={showOutlineCorrections}
-            onChange={(toggleInputEvent) => setShowOutlineCorrections(toggleInputEvent.target.checked)}
-          />
-          외곽·그림자 위치 표시 · 외곽 {currentFrameMasks?.removedPixelCount ?? 0}픽셀
-        </label>
+        </ToggleSwitch>
+        <ToggleSwitch
+          label="외곽·그림자 위치 표시"
+          checked={showOutlineCorrections}
+          onChange={setShowOutlineCorrections}
+        >
+          외곽·그림자 위치 표시
+        </ToggleSwitch>
+        <span>외곽 {currentFrameMasks?.removedPixelCount ?? 0}픽셀</span>
       </div>
       <div className="palette-actions">
-        <label>
-          <input
-            type="checkbox"
-            checked={removeFootShadows}
-            onChange={(toggleInputEvent) => setRemoveFootShadows(toggleInputEvent.target.checked)}
-          />
+        <ToggleSwitch
+          label="발바닥 그림자 제거 · 전체 시트"
+          checked={removeFootShadows}
+          onChange={setRemoveFootShadows}
+        >
           발바닥 그림자 제거 · 전체 시트
-        </label>
+        </ToggleSwitch>
         <span>
           {editScopeLabel} {currentFrameMasks?.shadowPixelCount ?? 0}픽셀 추가 제거
         </span>
@@ -380,25 +379,19 @@ export function useSpriteWand(
         ‘유지’로 지정하세요.
       </small>
       <div className="palette-actions">
-        <label>
-          <input
-            type="checkbox"
-            checked={protectFaceEyes}
-            onChange={(eyeGuardEvent) => {
-              setProtectFaceEyes(eyeGuardEvent.target.checked);
-              clearWandSelection();
-            }}
-          />
+        <ToggleSwitch
+          label="눈 보호 · 전체 시트"
+          checked={protectFaceEyes}
+          onChange={(checked) => {
+            setProtectFaceEyes(checked);
+            clearWandSelection();
+          }}
+        >
           눈 보호 · 전체 시트
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={showEyeBounds}
-            onChange={(boundsToggleEvent) => setShowEyeBounds(boundsToggleEvent.target.checked)}
-          />
+        </ToggleSwitch>
+        <ToggleSwitch label="보호 범위 표시" checked={showEyeBounds} onChange={setShowEyeBounds}>
           보호 범위 표시
-        </label>
+        </ToggleSwitch>
         <span>
           {!protectFaceEyes
             ? "보호 해제"
@@ -411,14 +404,13 @@ export function useSpriteWand(
         </span>
       </div>
       <div className="palette-actions">
-        <label>
-          <input
-            type="checkbox"
-            checked={correctHairEdges}
-            onChange={(toggleInputEvent) => setCorrectHairEdges(toggleInputEvent.target.checked)}
-          />
+        <ToggleSwitch
+          label="머리카락 외곽 색상 보정 · 전체 시트"
+          checked={correctHairEdges}
+          onChange={setCorrectHairEdges}
+        >
           머리카락 외곽 색상 보정 · 전체 시트
-        </label>
+        </ToggleSwitch>
         <span>
           {editScopeLabel} {currentFrameMasks?.changedPixelCount ?? 0}픽셀 보정
         </span>
@@ -460,6 +452,7 @@ export function useSpriteWand(
               type="range"
               min="0"
               max="32"
+              aria-valuetext={`지름 ${brushPixelRadius * 2 + 1}px`}
               value={brushPixelRadius}
               onChange={(sliderChangeEvent) => setBrushPixelRadius(Number(sliderChangeEvent.target.value))}
             />
@@ -493,18 +486,12 @@ export function useSpriteWand(
       </div>
       {wandToolActive && (
         <>
-          <div className="palette-actions">
-            {Object.entries(selectionModeLabels).map(([combineModeKey, combineModeName]) => (
-              <button
-                key={combineModeKey}
-                aria-pressed={selectionCombineMode === combineModeKey}
-                onClick={() => setSelectionCombineMode(combineModeKey)}
-              >
-                {selectionCombineMode === combineModeKey ? "✓ " : ""}
-                {combineModeName}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label="선택 방식"
+            value={selectionCombineMode}
+            onChange={setSelectionCombineMode}
+            options={Object.entries(selectionModeLabels).map(([value, label]) => ({ value, label }))}
+          />
           <div className="palette-actions">
             <label>
               허용치 {wandToolSettings.colorToleranceValue}{" "}
@@ -518,32 +505,27 @@ export function useSpriteWand(
                 }
               />
             </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={wandToolSettings.requireAdjacentPixels}
-                onChange={(adjacentToggleEvent) =>
-                  updateWandSetting({ requireAdjacentPixels: adjacentToggleEvent.target.checked })
-                }
-              />
+            <ToggleSwitch
+              label="인접"
+              checked={wandToolSettings.requireAdjacentPixels}
+              onChange={(checked) => updateWandSetting({ requireAdjacentPixels: checked })}
+            >
               인접
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={wandToolSettings.includeDiagonalPixels}
-                onChange={(diagonalToggleEvent) =>
-                  updateWandSetting({ includeDiagonalPixels: diagonalToggleEvent.target.checked })
-                }
-              />
+            </ToggleSwitch>
+            <ToggleSwitch
+              label="대각선 포함"
+              checked={wandToolSettings.includeDiagonalPixels}
+              onChange={(checked) => updateWandSetting({ includeDiagonalPixels: checked })}
+            >
               대각선 포함
-            </label>
+            </ToggleSwitch>
             <label>
               경계 확장 {wandToolSettings.expansionLevelCount}px{" "}
               <input
                 type="range"
                 min="0"
                 max="24"
+                aria-valuetext={`${wandToolSettings.expansionLevelCount}px`}
                 value={wandToolSettings.expansionLevelCount}
                 onChange={(expansionInputEvent) =>
                   updateWandSetting({ expansionLevelCount: Number(expansionInputEvent.target.value) })
@@ -552,18 +534,24 @@ export function useSpriteWand(
             </label>
           </div>
           <small>
-            왼쪽에서 색을 찍으세요. Shift 추가 · Alt 빼기 · Shift+Alt 교차. 허용치 0은 같은 색만, 확장 1은
-            인접한 한 겹을 더 선택합니다.
+            두 미리보기 중 하나에서 색을 찍으세요. Shift 추가 · Alt 빼기 · Shift+Alt 교차. 허용치 0은 같은
+            색만, 확장 1은 인접한 한 겹을 더 선택합니다.
           </small>
           <div className="palette-actions">
-            <strong>{selectedPixelCount.toLocaleString()}픽셀</strong>
+            <strong role="status">
+              {selectedPixelCount
+                ? selectedPixelCount.toLocaleString() + "픽셀 선택"
+                : "미리보기에서 수정할 영역을 먼저 선택하세요."}
+            </strong>
             <button disabled={!selectedPixelCount} onClick={() => applyWandCorrection(true)}>
               선택 제거
             </button>
             <button disabled={!selectedPixelCount} onClick={() => applyWandCorrection(false)}>
               선택 복원
             </button>
-            <button onClick={clearWandSelection}>선택 해제</button>
+            <button disabled={!selectedPixelCount} onClick={clearWandSelection}>
+              선택 해제
+            </button>
           </div>
         </>
       )}

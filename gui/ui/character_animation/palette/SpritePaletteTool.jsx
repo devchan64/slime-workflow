@@ -1,3 +1,6 @@
+import PaletteIntegerField from "./PaletteIntegerField.jsx";
+import SegmentedControl from "../../../SegmentedControl.jsx";
+import { ReviewLayout, ReviewActions } from "../../../ReviewLayout.jsx";
 import PaletteInputGrid from "./PaletteInputGrid.jsx";
 import PalettePlayback, { previewRate } from "./PalettePlayback.jsx";
 import { restorePaletteHistory } from "./restorePaletteHistory.mjs";
@@ -56,6 +59,8 @@ function createOutputCanvas(canvasWidthPixels, canvasHeightPixels) {
 
 export default function SpritePaletteTool() {
   usePageTitle("스프라이트 팔레트 · 배경 제거");
+  const [pendingSource, setPendingSource] = useState(null);
+  const fileInputRef = useRef(null);
   const [sheetSourceFile, setSheetSourceFile] = useState(null);
   const [sheetProcessSettings, setSheetProcessSettings] = useState(initialSheetSettings);
   const inputPalette = useMemo(() => {
@@ -253,6 +258,14 @@ export default function SpritePaletteTool() {
       setProcessingStatusText("");
     }
   }
+  function chooseSheet(file) {
+    if (!file) return;
+    if (convertedSheetData) {
+      setPendingSource(file);
+      return;
+    }
+    loadSheetFile(file);
+  }
   function loadSheetFile(selectedSheetFile) {
     if (!selectedSheetFile) return;
 
@@ -324,6 +337,7 @@ export default function SpritePaletteTool() {
     signal.throwIfAborted();
     restorePaletteHistory(sheet, before);
     resetSheetResult();
+    setPendingSource(null);
     configureHistoryTools(true);
     setPlaybackFrameRate(previewRate(processing?.fps));
     setSheetSourceFile({ canvas, name, file: sourceFile, autoPaletteText: options.paletteSourceText });
@@ -557,6 +571,7 @@ export default function SpritePaletteTool() {
         </details>
         <details>
           <summary>변경 기록</summary>
+          <p>2026-12-18 · 숫자 입력에 증감 버튼과 범위 안내를 추가하고, 원본 교체 전 편집 내용 확인과 이력 검색을 개선했습니다.</p>
           <p>2026-12-18 · 입력 격자 검증, 축소 결과와 이력의 프레임 재생, 저장 상태 표시를 추가했습니다.</p>
           <p>2026-12-18 · 생성 이력 전체 삭제 전에 마커 포함 건수와 삭제 제외 대상을 확인할 수 있습니다.</p>
           <p>
@@ -615,52 +630,86 @@ export default function SpritePaletteTool() {
           <legend>원본 PNG</legend>
           <div className="palette-actions">
             <input
+              ref={fileInputRef}
               aria-label="PNG 시트"
               type="file"
               accept="image/png"
               onChange={(event) => {
-                loadSheetFile(event.target.files[0]);
+                chooseSheet(event.target.files[0]);
                 event.target.value = "";
               }}
             />
             {sheetSourceFile && (
               <span>
-                {sheetSourceFile.canvas.width} × {sheetSourceFile.canvas.height}px
+                {sheetSourceFile.name} · {sheetSourceFile.canvas.width} × {sheetSourceFile.canvas.height}px
               </span>
             )}
           </div>
+          {pendingSource && (
+            <ReviewLayout label="원본 교체 확인">
+              <p>
+                {sheetSourceFile.name} → {pendingSource.name}
+              </p>
+              <p>원본을 교체하면 저장하지 않은 마스크 보정과 팔레트 변경이 사라집니다.</p>
+              <ReviewActions>
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => {
+                    setPendingSource(null);
+                    fileInputRef.current?.focus();
+                  }}
+                >
+                  취소
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingSource(null);
+                    fileInputRef.current?.focus();
+                    loadSheetFile(pendingSource);
+                  }}
+                >
+                  원본 교체
+                </button>
+              </ReviewActions>
+            </ReviewLayout>
+          )}
           <div className="ui-action-row ui-field-row">
             {[
-              ["columnCountValue", "열"],
-              ["rowCountValue", "행"],
-            ].map(([settingFieldKey, settingFieldLabel]) => (
-              <label key={settingFieldKey}>
-                {settingFieldLabel}{" "}
-                <input
-                  type="number"
-                  min="1"
-                  max="256"
-                  aria-invalid={!!layoutError}
-                  aria-describedby={sheetSourceFile ? "palette-grid-feedback" : undefined}
-                  value={sheetProcessSettings[settingFieldKey] || ""}
-                  onChange={(numberInputEvent) =>
-                    updateSheetSettings({ [settingFieldKey]: Number(numberInputEvent.target.value) })
-                  }
+              ["columnCountValue", "열", sheetSourceFile?.canvas.width],
+              ["rowCountValue", "행", sheetSourceFile?.canvas.height],
+            ].map(([key, label, side]) => {
+              const value = sheetProcessSettings[key];
+              const problem =
+                side && side % value
+                  ? (label === "열" ? "가로" : "세로") + " " + side + "px을 나누어떨어지게 입력하세요."
+                  : columns * rows > 256
+                    ? "열 × 행이 256 이하가 되도록 줄이세요."
+                    : "";
+              return (
+                <PaletteIntegerField
+                  key={key}
+                  label={label}
+                  value={value}
+                  min={1}
+                  max={256}
+                  problem={problem}
+                  onChange={(number) => updateSheetSettings({ [key]: number })}
                 />
-              </label>
-            ))}
-            <label>
-              처리 단위{" "}
-              <select
-                value={sheetProcessSettings.processWholeSheet ? "sheet" : "frame"}
-                onChange={(modeChangeEvent) =>
-                  updateSheetSettings({ processWholeSheet: modeChangeEvent.target.value === "sheet" })
-                }
-              >
-                <option value="frame">프레임별</option>
-                <option value="sheet">시트 전체 · 한 번에</option>
-              </select>
-            </label>
+              );
+            })}
+          </div>
+          <div className="ui-action-row ui-field-row">
+            <SegmentedControl
+              label="처리 단위"
+              value={sheetProcessSettings.processWholeSheet ? "sheet" : "frame"}
+              options={[
+                { value: "frame", label: "프레임별" },
+                { value: "sheet", label: "시트 전체" },
+              ]}
+              onChange={(mode) => updateSheetSettings({ processWholeSheet: mode === "sheet" })}
+            />
             <label>
               CNN-S{" "}
               <select
@@ -677,7 +726,7 @@ export default function SpritePaletteTool() {
               </select>
             </label>
           </div>
-          <div className="palette-actions">
+          <div className="ui-option-grid" role="group" aria-label="변환 옵션">
             <label>
               <input
                 type="checkbox"
@@ -733,7 +782,7 @@ export default function SpritePaletteTool() {
             <small>PNG를 선택하면 전체 시트에서 최대 64색을 자동 추출합니다.</small>
           )}
           <details>
-            <summary>팔레트 편집 · HEX 파일 가져오기</summary>
+            <summary>팔레트 편집 · HEX 또는 TXT 파일 가져오기</summary>
             <textarea
               rows="5"
               aria-label="HEX 색상 목록"
@@ -743,22 +792,25 @@ export default function SpritePaletteTool() {
               }
             />
             <div className="palette-actions">
-              <input
-                type="file"
-                aria-label="팔레트 파일"
-                accept=".hex,.txt"
-                onChange={(paletteFileEvent) => {
-                  const selectedPaletteFile = paletteFileEvent.target.files[0];
-                  if (selectedPaletteFile)
-                    runSheetOperation(async (signal) => {
-                      const importedPaletteText = await selectedPaletteFile.text();
-                      signal.throwIfAborted();
-                      parseSpritePalette(importedPaletteText);
-                      updateSheetSettings({ paletteSourceText: importedPaletteText });
-                    });
-                  paletteFileEvent.target.value = "";
-                }}
-              />
+              <label>
+                팔레트 파일 (HEX, TXT)
+                <input
+                  type="file"
+                  aria-label="팔레트 파일 (HEX, TXT)"
+                  accept=".hex,.txt"
+                  onChange={(paletteFileEvent) => {
+                    const selectedPaletteFile = paletteFileEvent.target.files[0];
+                    if (selectedPaletteFile)
+                      runSheetOperation(async (signal) => {
+                        const importedPaletteText = await selectedPaletteFile.text();
+                        signal.throwIfAborted();
+                        parseSpritePalette(importedPaletteText);
+                        updateSheetSettings({ paletteSourceText: importedPaletteText });
+                      });
+                    paletteFileEvent.target.value = "";
+                  }}
+                />
+              </label>
               <button
                 onClick={() => {
                   updateSheetSettings({ paletteSourceText: defaultSpritePalette });
@@ -811,7 +863,11 @@ export default function SpritePaletteTool() {
         {operationRegion === "input" && operationFeedback}
       </PaletteSection>
       {openingMask && (
-        <PaletteSection title="마스크 편집 준비" cardRef={loadingCardRef}>
+        <PaletteSection
+          title="마스크 편집 준비"
+          summary={pageErrorMessage ? "불러오기 실패" : processingStatusText}
+          cardRef={loadingCardRef}
+        >
           {operationFeedback}
           <button onClick={() => focusPaletteSection(historyCardRef)}>생성 이력으로 이동</button>
         </PaletteSection>
@@ -839,18 +895,13 @@ export default function SpritePaletteTool() {
               {wandControlPanel}
               {!wandToolActive && !brushEvents && (
                 <>
+                  <SegmentedControl
+                    label="색상표에서 지정할 역할"
+                    value={activeColorRole}
+                    options={Object.entries(colorRoleLabels).map(([value, label]) => ({ value, label }))}
+                    onChange={setActiveColorRole}
+                  />
                   <div className="palette-actions">
-                    색상표에서 지정할 역할{" "}
-                    {Object.entries(colorRoleLabels).map(([colorRoleKey, colorRoleName]) => (
-                      <button
-                        key={colorRoleKey}
-                        aria-pressed={activeColorRole === colorRoleKey}
-                        onClick={() => setActiveColorRole(colorRoleKey)}
-                      >
-                        {activeColorRole === colorRoleKey ? "✓ " : ""}
-                        {colorRoleName}
-                      </button>
-                    ))}
                     <button
                       disabled={isSheetBusy}
                       onClick={() => {
@@ -948,36 +999,30 @@ export default function SpritePaletteTool() {
                   ＋
                 </button>
                 <button onClick={() => changeZoom(0)}>화면 맞춤</button>{" "}
-                <label>
-                  배경{" "}
-                  <select
-                    value={previewBackgroundTone}
-                    onChange={(toneChangeEvent) => setPreviewBackgroundTone(toneChangeEvent.target.value)}
-                  >
-                    <option value="grid">체크무늬</option>
-                    <option value="dark">어둡게</option>
-                    <option value="light">흰색</option>
-                  </select>
-                </label>
               </div>
+              <SegmentedControl
+                label="미리보기 배경"
+                value={previewBackgroundTone}
+                onChange={setPreviewBackgroundTone}
+                options={[
+                  { value: "grid", label: "체크무늬" },
+                  { value: "dark", label: "어둡게" },
+                  { value: "light", label: "흰색" },
+                ]}
+              />
+              <SegmentedControl
+                label="비교 대상"
+                value={selectedViewName}
+                onChange={setSelectedViewName}
+                options={Object.entries(paletteViewNames)
+                  .filter(([key]) => key !== "palette")
+                  .map(([value, label]) => ({ value, label }))}
+              />
               <div className="palette-previews">
                 <div>
-                  <label className="palette-actions">
-                    편집 결과{" "}
-                    <select
-                      aria-label="비교 대상"
-                      value={selectedViewName}
-                      onChange={(viewChangeEvent) => setSelectedViewName(viewChangeEvent.target.value)}
-                    >
-                      {Object.entries(paletteViewNames)
-                        .filter(([previewViewKey]) => previewViewKey !== "palette")
-                        .map(([previewViewKey, previewViewLabel]) => (
-                          <option key={previewViewKey} value={previewViewKey}>
-                            {previewViewLabel}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
+                  <strong>
+                    {paletteViewNames[selectedViewName]} · {frameWidthPixels} × {frameHeightPixels}
+                  </strong>
                   <div
                     className="palette-stage"
                     onScroll={syncPreviewScroll}
