@@ -31,6 +31,16 @@ class HermesBillboardOperationTests(unittest.TestCase):
         result=subprocess.run(['node','--input-type=module','-e',script,json.dumps([parsed,preview])],cwd=root,capture_output=True,text=True,timeout=30)
         self.assertEqual(result.returncode,0,result.stderr)
 
+    def test_battlefield_review_accepts_only_canonical_paths(self):
+        current_review_path='assets/maps/terrain/battlefields/root-trail-field-2.yaml'
+        self.current_preview_record['maps']=[current_review_path]
+        with patch.object(billboard_operations,'call_field_map_editor',return_value=self.current_preview_record):
+            current_review_result=billboard_operations.preview_hermes_billboard_edit(self.current_draft_record)
+            self.assertEqual(current_review_result['maps'],[current_review_path])
+            self.current_preview_record['maps']=['assets/maps/terrain/battlefields/../other.yaml']
+            with self.assertRaisesRegex(ValueError,'영향 맵 경로'):
+                billboard_operations.preview_hermes_billboard_edit(self.current_draft_record)
+
     def test_current_billboard_review_displays_target_changes_and_warnings(self):
         import subprocess
         gui=Path(__file__).resolve().parents[2]/'gui'

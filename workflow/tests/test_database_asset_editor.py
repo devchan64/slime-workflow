@@ -98,6 +98,31 @@ class DatabaseAssetEditorTests(unittest.TestCase):
             with self.subTest(metadata=current_metadata_record), self.assertRaises(ValueError):
                 database_editor.inspect_database_billboard_maps([{'metadata':current_metadata_record}],[])
 
+    def test_battlefield_review_checks_changed_footprint_and_generation(self):
+        current_map_path='assets/maps/terrain/battlefields/test-field.yaml'
+        current_asset_records=[{'metadata':{'mapReferences':[{'path':current_map_path}]}}]
+        current_original_values=dict(groundFootprintColumns=1,groundFootprintRows=1)
+        current_field_document={'data':{'elevations':['000','000'],'objects':[
+            dict(id=current_object_id,kind='decoration',textureKey='grass-v1',position=dict(column=current_column_index,row=0))
+            for current_column_index,current_object_id in enumerate(('left','right'))]}}
+        current_api_responses=[{'generation':5},{'data':{'includes':{'battlefields':{'test-field':'battlefields/test-field.yaml'}}}},
+            {'data':{'grass-v1':current_original_values}},current_field_document,{'generation':5}]
+        current_preview_changes=[dict(texture='grass-v1',before=current_original_values,after=dict(current_original_values,groundFootprintColumns=2))]
+        with patch.object(database_editor,'execute_content_api_request',side_effect=current_api_responses) as current_api_mock:
+            current_map_paths,current_map_warnings=database_editor.inspect_database_billboard_maps(current_asset_records,current_preview_changes)
+            self.assertEqual(current_map_paths,[current_map_path])
+            self.assertIn('점유 영역 충돌',current_map_warnings[0]['message'])
+            self.assertIn('terrain%2Fbattlefields%2Ftest-field.yaml',current_api_mock.call_args_list[3].args[1])
+        self.assertIn('변경 후 경고',current_map_warnings[0]['message'])
+        current_field_document['data']['objects'][1].update(role='obstacle',blockedCells=[[1,0],[2,0]])
+        with patch.object(database_editor,'execute_content_api_request',side_effect=current_api_responses):
+            _,current_existing_warnings=database_editor.inspect_database_billboard_maps(current_asset_records,[])
+        self.assertIn('변경 전과 동일한 경고',current_existing_warnings[0]['message'])
+        self.assertIn('차단 칸이 점유 범위',current_existing_warnings[0]['message'])
+        with patch.object(database_editor,'execute_content_api_request',side_effect=current_api_responses[:-1]+[{'generation':6}]):
+            with self.assertRaisesRegex(ValueError,'전장 검토 중'):
+                database_editor.inspect_database_billboard_maps(current_asset_records,current_preview_changes)
+
     def test_unlisted_map_reports_unchecked_placement(self):
         path='assets/maps/field_tiles/old-field.yaml'
         with patch.object(database_editor,'execute_content_api_request',return_value={'data':{'includes':{'maps':{'meadow':'meadow.yaml'}}}}) as api:

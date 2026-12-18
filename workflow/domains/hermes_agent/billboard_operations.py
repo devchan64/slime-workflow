@@ -70,7 +70,7 @@ def preview_hermes_billboard_edit(current_draft_record):
     current_review_record={current_field_name:current_preview_record.get(current_field_name) for current_field_name in ('changes','maps','map_warnings','note')}
     if not isinstance(current_review_record['changes'],list) or len(current_review_record['changes'])!=len(current_draft_record['changes']) or not isinstance(current_review_record['maps'],list) or not isinstance(current_review_record['map_warnings'],list) or not isinstance(current_review_record['note'],str):
         raise ValueError('빌보드 미리보기 응답 오류')
-    if any(not isinstance(current_map_path,str) or not re.fullmatch(r'assets/maps/(?:field_tiles|city_layouts)/[a-z][a-z0-9-]*\.yaml',current_map_path) for current_map_path in current_review_record['maps']):
+    if any(not isinstance(current_map_path,str) or not re.fullmatch(r'assets/maps/(?:field_tiles|city_layouts|terrain/battlefields)/[a-z][a-z0-9-]*\.yaml',current_map_path) for current_map_path in current_review_record['maps']):
         raise ValueError('빌보드 영향 맵 경로 오류')
     if any(not isinstance(current_warning_record,dict) or set(current_warning_record)!={'map','message'} or current_warning_record['map'] not in current_review_record['maps'] or not isinstance(current_warning_record['message'],str) or re.search(r'(?<![\w.])/(?:home|tmp|root|opt|srv)/',current_warning_record['message']) for current_warning_record in current_review_record['map_warnings']):
         raise ValueError('빌보드 맵 경고 형식 오류')

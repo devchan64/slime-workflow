@@ -44,6 +44,30 @@ def load_database_editor_catalog(current_request_payload):
 
 
 
+def battlefield_placement_warnings(current_object_records,current_property_catalog,current_elevation_rows):
+    """공용 접지 검사와 전장에 명시된 차단 칸의 점유 관계를 함께 확인한다."""
+    from workflow.domains.map_assets.placement import calculate_centered_footprint_cells, validate_scenery_object_collisions
+    current_validation_messages=[]
+    try:
+        validate_scenery_object_collisions(current_object_records,current_property_catalog,current_elevation_rows)
+    except ValueError as current_collision_error:
+        current_validation_messages.append(str(current_collision_error))
+    current_blocked_positions={tuple(current_blocked_cell) for current_object_record in current_object_records
+                               for current_blocked_cell in current_object_record.get('blockedCells',[])}
+    for current_object_record in current_object_records:
+        current_asset_properties=current_property_catalog[current_object_record['textureKey']]
+        current_object_position=current_object_record['position']
+        current_ground_cells=calculate_centered_footprint_cells(
+            (current_object_position['column'],current_object_position['row']),
+            current_asset_properties['groundFootprintColumns'],current_asset_properties['groundFootprintRows'])
+        if current_object_record.get('role','scenery')=='scenery':
+            if current_asset_properties.get('billboardBlocksMovement') or current_ground_cells & current_blocked_positions:
+                current_validation_messages.append(current_object_record['id']+' · 통행 장식이 이동을 차단하거나 차단 칸과 겹칩니다.')
+        elif any(tuple(current_blocked_cell) not in current_ground_cells for current_blocked_cell in current_object_record['blockedCells']):
+            current_validation_messages.append(current_object_record['id']+' · 장애물의 차단 칸이 점유 범위를 벗어납니다.')
+    return current_validation_messages
+
+
 def inspect_database_billboard_maps(current_asset_records, current_preview_changes):
     """DB 사용 맵별 스냅샷에서 변경 후 접지와 장식 간 충돌을 검사한다."""
     from workflow.domains.map_assets.placement import validate_scenery_object_collisions
@@ -54,26 +78,42 @@ def inspect_database_billboard_maps(current_asset_records, current_preview_chang
             raise ValueError('DB 사용 맵 목록을 확인할 수 없습니다.')
         for current_reference_record in current_reference_records:
             current_map_path=current_reference_record.get('path') if isinstance(current_reference_record,dict) else None
-            if not isinstance(current_map_path,str) or not re.fullmatch(r'assets/maps/(field_tiles|city_layouts)/[a-z][a-z0-9-]*\.yaml',current_map_path):
+            if not isinstance(current_map_path,str) or not re.fullmatch(r'assets/maps/(field_tiles|city_layouts|terrain/battlefields)/[a-z][a-z0-9-]*\.yaml',current_map_path):
                 raise ValueError('지원하지 않는 빌보드 사용 맵 경로입니다.')
             current_map_paths.add(current_map_path)
     current_map_warnings=[]
     active_maps_by_directory={}
+    # 전장은 야외·도시용 review-bundle이 없어 개별 문서 조회 전후에 세대를 대조한다.
+    battlefield_review_generation=None
+    battlefield_property_document=None
     for current_map_path in sorted(current_map_paths):
         current_relative_path=current_map_path.removeprefix('assets/maps/')
         current_map_identifier=Path(current_map_path).stem
         directory=Path(current_relative_path).parent.name
+        is_battlefield_document=directory=='battlefields'
         if directory not in active_maps_by_directory:
-            index=execute_content_api_request('GET','/internal/v1/content/map-document?'+urlencode({'path':directory+'/index.yaml'}))
-            entries=index['data']['includes']['maps' if directory=='field_tiles' else 'layouts']
-            if not isinstance(entries,dict) or any(filename!=identifier+'.yaml' for identifier,filename in entries.items()):
+            if is_battlefield_document:
+                battlefield_review_generation=execute_content_api_request('GET','/internal/v1/content/status')['generation']
+            current_index_path='terrain/index.yaml' if is_battlefield_document else directory+'/index.yaml'
+            index=execute_content_api_request('GET','/internal/v1/content/map-document?'+urlencode({'path':current_index_path}))
+            current_index_group={'field_tiles':'maps','city_layouts':'layouts','battlefields':'battlefields'}[directory]
+            entries=index['data']['includes'][current_index_group]
+            current_file_prefix='battlefields/' if is_battlefield_document else ''
+            if not isinstance(entries,dict) or any(filename!=current_file_prefix+identifier+'.yaml' for identifier,filename in entries.items()):
                 raise ValueError('현행 맵 목록의 경로를 확인할 수 없습니다.')
             active_maps_by_directory[directory]=entries
         if current_map_identifier not in active_maps_by_directory[directory]:
             current_map_warnings.append({'map':current_map_path,'message':'현행 맵 목록 밖의 배치 참조입니다. 이 맵의 배치 영향은 검사하지 않았습니다.'})
             continue
-        current_bundle_record=execute_content_api_request('GET','/internal/v1/content/review-bundle?'+urlencode({'map':current_map_identifier}))
-        current_documents_record=current_bundle_record['documents']
+        if is_battlefield_document:
+            if battlefield_property_document is None:
+                battlefield_property_document=execute_content_api_request('GET','/internal/v1/content/map-document?path=sprite-display-properties.yaml')
+            current_documents_record={
+                'sprite-display-properties.yaml':battlefield_property_document,
+                current_relative_path:execute_content_api_request('GET','/internal/v1/content/map-document?'+urlencode({'path':current_relative_path}))}
+        else:
+            current_bundle_record=execute_content_api_request('GET','/internal/v1/content/review-bundle?'+urlencode({'map':current_map_identifier}))
+            current_documents_record=current_bundle_record['documents']
         current_property_catalog=dict(current_documents_record['sprite-display-properties.yaml']['data'])
         for current_change_record in current_preview_changes:
             if current_property_catalog.get(current_change_record['texture'])!=current_change_record['before']:
@@ -87,10 +127,21 @@ def inspect_database_billboard_maps(current_asset_records, current_preview_chang
             current_elevation_rows=current_map_data.get('elevations')
             if current_elevation_rows is None:
                 current_elevation_rows=[[0]*current_map_data['columns'] for current_row_index in range(current_map_data['rows'])]
+        if is_battlefield_document:
+            # 기존 경계·고도 경고를 그림자 편집으로 생긴 오류와 구별한다.
+            current_previous_warnings=battlefield_placement_warnings(
+                current_object_records,battlefield_property_document['data'],current_elevation_rows)
+            for current_validation_message in battlefield_placement_warnings(
+                    current_object_records,current_property_catalog,current_elevation_rows):
+                current_warning_label='변경 전과 동일한 경고' if current_validation_message in current_previous_warnings else '변경 후 경고'
+                current_map_warnings.append({'map':current_map_path,'message':current_warning_label+' · '+current_validation_message})
+            continue
         try:
             validate_scenery_object_collisions(current_object_records,current_property_catalog,current_elevation_rows)
         except (ValueError,KeyError,TypeError,IndexError) as current_map_error:
             current_map_warnings.append({'map':current_map_path,'message':str(current_map_error)})
+    if battlefield_review_generation is not None and execute_content_api_request('GET','/internal/v1/content/status')['generation']!=battlefield_review_generation:
+        raise ValueError('전장 검토 중 맵 데이터가 변경되었습니다. 다시 검토하세요.')
     return sorted(current_map_paths),current_map_warnings
 
 
