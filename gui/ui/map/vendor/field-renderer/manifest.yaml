@@ -1,11 +1,11 @@
 package: '@slime/field-renderer'
-version: '1.0.272'
+version: '1.0.273'
 engine: 'Phaser 3.90.0'
 source_repository: slime-frontend
 source_path: packages/field-renderer
 files:
-  town-renderer.mjs: 46ab2ac0f6a42d468cbcc931b0653cd29da369c43175bdc678fc1e947502d146
-  game-render-profile.mjs: 2e559a016e2f456e93f52a0ce7912b86dbdea83b9ff9198bf44339feeeb5869a
-  field-renderer.mjs: 2cca17a7f91c8ffb7108cacd65f2f5480b0085e32e624df3c21988a837c81bfd
+  town-renderer.mjs: 616b72050ffa223dc0623ac59fc671ee970edec8fda0195169f0f3ed0838e6df
+  game-render-profile.mjs: bf56cd01269fa66808504f2d812622befe90572d380c70ee79a6d1ef58e2109a
+  field-renderer.mjs: 67e48c54eb19bf072e82971da58eb9dd6e3adcf224af01253d66d94bbd35b8eb
   phaser.mjs: 7162b8e9cd971ce5f53b7822c55d0348385caa08380784e94851a092997ea09d
   LICENSE.phaser.md: 080f3d5539e766bb556df5b8e86c4f5d581ece35c692b80956ca352b84d29134

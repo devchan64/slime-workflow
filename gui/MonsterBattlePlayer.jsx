@@ -2,7 +2,7 @@ import {readSavedSheet} from "./spriteSave.mjs";
 import {actorFolder,attackMotions,attackClipFor,slashPath} from './battleMotions.mjs';
 import {isHumanActor,loadMireBattleActor} from './companionBattle.mjs';
 import React,{useEffect,useRef,useState} from 'react';
-import {createBattleActorImage,renderBattleSceneFrame,placeBattleActors,createBattleActorLabel,calculateBattleActorBounds,createBattleStage,readBattleSpriteGeometry,BATTLE_PRESENTATION_DEFINITION,BATTLE_BACKGROUND_OPTIONS,CellAnimation,firstHitMarkerFrame,hitMarkerFrames,hurtMarkerOffset,createBoardActorAnimation,bindCellTexture,calculateMonsterIdleScale,resolveCharacterBodyHeight,calculateBattleActorSheetScale,ACTOR_SIZES,MONSTER_BATTLE_OPTIONS,registeredMonsterBattleSheetPath,resolveActorArtworkDirection,shouldMirrorPresentationActor,calculateBattleViewport,prepareBattlePlayback,sampleBattleCombatant,advanceBattlePlayback,hasPresentationPlaybackCompleted} from './ui/battle/vendor/battle-renderer/battle-renderer.mjs';
+import {createBattleActorImage,renderBattleSceneFrame,placeBattleActors,createBattleActorLabel,calculateBattleActorBounds,createBattleStage,readBattleSpriteGeometry,BATTLE_PRESENTATION_DEFINITION,BATTLE_BACKGROUND_OPTIONS,CellAnimation,firstHitMarkerFrame,hitMarkerFrames,hurtMarkerOffset,createBoardActorAnimation,bindCellTexture,calculateMonsterIdleScale,resolveActorBodyHeight,calculateBattleActorSheetScale,ACTOR_SIZES,MONSTER_BATTLE_OPTIONS,registeredMonsterBattleSheetPath,resolveActorArtworkDirection,shouldMirrorPresentationActor,calculateBattleViewport,prepareBattlePlayback,sampleBattleCombatant,advanceBattlePlayback,hasPresentationPlaybackCompleted} from './ui/battle/vendor/battle-renderer/battle-renderer.mjs';
 import StatusTag from './StatusTag.jsx';
 import GeneratorSectionCard from './GeneratorSectionCard.jsx';
 import {managementCommand} from './managementCommand.js';
@@ -18,17 +18,17 @@ async function loadActor(id,role,signal,hurtSource='registered',motionPath){
   const load=path=>managementCommand('character-animation','sheet-image',{source:'assets',path},{signal});
   if(id==='mire'){
     const alternate=role==='attack' && motionPath && motionPath!==actorFolder(id)+'attack/attack-v1.png';
-    const actor=await loadMireBattleActor(alternate?'hurt':role,(command,payload)=>managementCommand('character-animation',command,payload,{signal}),resolveCharacterBodyHeight);
+    const actor=await loadMireBattleActor(alternate?'hurt':role,(command,payload)=>managementCommand('character-animation',command,payload,{signal}),resolveActorBodyHeight);
     if(alternate){
       actor.attack=await load(motionPath);
       const sheet=actor.attack;
-      sheet.runtimeDimensions={...sheet.runtimeDimensions,referenceBodyHeight:resolveCharacterBodyHeight(sheet.runtimeDimensions,sheet.animation)};
+      sheet.runtimeDimensions={...sheet.runtimeDimensions,referenceBodyHeight:resolveActorBodyHeight(sheet.runtimeDimensions,sheet.animation)};
     }
     return actor;
   }
   if(id==='player'){
     const [fieldIdle,attack,ready]=await Promise.all([load('assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png'),role==='attack'?load(motionPath||slashPath):null,load('assets/characters/default/animations/light-leather/longsword-ready/ready-v1.png')]);
-    for(const sheet of [fieldIdle,attack,ready])if(sheet)sheet.runtimeDimensions={...sheet.runtimeDimensions,referenceBodyHeight:resolveCharacterBodyHeight(sheet.runtimeDimensions,sheet.animation)};
+    for(const sheet of [fieldIdle,attack,ready])if(sheet)sheet.runtimeDimensions={...sheet.runtimeDimensions,referenceBodyHeight:resolveActorBodyHeight(sheet.runtimeDimensions,sheet.animation)};
     const idle={...ready,isReady:true};
     return {id,idle,attack,hurt:null,fallbackIdle:fieldIdle};
   }

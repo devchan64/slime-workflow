@@ -24,7 +24,7 @@ def read_numeric_render_constant(source_file_text, constant_identifier_text):
 def load_game_render_metrics(frontend_repository_path):
     metrics_source_path = frontend_repository_path / 'packages/field-renderer/render-constants.mjs'
     metrics_source_text = metrics_source_path.read_text()
-    required_metric_names = {'defaultZoom':'MAP_DEFAULT_ZOOM','tileWidth':'MAP_TILE_WIDTH','tileHeight':'MAP_TILE_HEIGHT','townTileWidth':'TOWN_TILE_WIDTH','townTileHeight':'TOWN_TILE_HEIGHT','characterHeight':'CHARACTER_BODY_HEIGHT','elevationHeight':'MAP_ELEVATION_HEIGHT','baseThickness':'MAP_BASE_THICKNESS'}
+    required_metric_names = {'defaultZoom':'MAP_DEFAULT_ZOOM','tileWidth':'MAP_TILE_WIDTH','tileHeight':'MAP_TILE_HEIGHT','townTileWidth':'TOWN_TILE_WIDTH','townTileHeight':'TOWN_TILE_HEIGHT','characterHeight':'HUMAN_BODY_HEIGHT','elevationHeight':'MAP_ELEVATION_HEIGHT','baseThickness':'MAP_BASE_THICKNESS'}
     current_metric_values = {key:read_numeric_render_constant(metrics_source_text,name) for key,name in required_metric_names.items()}
     game_block_height, game_source_records = load_game_city_export_sources()
     # 원장의 블록 높이를 공용 건물 렌더 높이로 정규화한다.

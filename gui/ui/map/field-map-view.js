@@ -1,6 +1,6 @@
 import {applyTerrainAmbientTint,mountTerrainEffectLayer} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 import {resolveCityTileTextures,resolveTownGroundFrame,resolveReedFrameForMap,drawWaypoint,resolveFieldTileTextures,collectTerrainTextureSources,createTerrainAtlas,TERRAIN_ATLAS,drawCityBuildingSprite,resolveCityGroundDepth,TERRAIN_DEPTH,mapAnnotationDepth,resolveMapTileSize,resolveGrassFrameForMap,resolvePavingFrameForMap,selectFieldRoadFrame} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
-import {GAME_INTERNAL_RESOLUTION_SCALE,drawCharacterContactShadow,attachCharacterOutlineLayers,roadConnections,waterConnections} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/game-render-profile.mjs';
+import {GAME_INTERNAL_RESOLUTION_SCALE,drawActorContactShadow,attachActorOutlineLayers,roadConnections,waterConnections} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/game-render-profile.mjs';
 import * as Phaser from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/phaser.mjs';
 import {FIELD_TILE_BOUNDARY_ALPHA,FIELD_RENDER_METRICS,updateFieldActorOcclusion,resolveGuardDisplayPlacement,projectGuardDisplayCenter,GUARD_CENTER_FOOTPRINT_SIZE,drawTownMaterialEdges,drawFieldCellObjects,drawFieldSceneryObject,resolveFieldSceneryPlacement,resolveFieldSceneryDepth,resolveFieldSurfaceDepth,drawFieldAuraPanel,drawFieldMeshBoundary,buildFieldBoundaryPanels,rotateSurfacePosition} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 
@@ -175,13 +175,13 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
   const frame=walking?walk.frames[Math.floor(actor.frameMs*walk.fps/1000)%walk.frames.length]:currentCharacterRecord.frame;
   const currentCharacterAnchor=frame.anchor;
   const currentShadowGraphic=currentFieldScene.add.graphics().setDepth(currentActorDepth);
-  drawCharacterContactShadow(currentShadowGraphic,currentActorPoint);
+  drawActorContactShadow(currentShadowGraphic,currentActorPoint);
   const storySprite=actor&&drawActor?.(currentFieldScene,actor,currentActorPoint.x,currentActorPoint.y,currentCharacterRecord.displayHeight);
   const currentCharacterSprite=storySprite?.setDepth(currentActorDepth+.01)??currentFieldScene.add.image(currentActorPoint.x,currentActorPoint.y,walking?'review-walk':'review-character',walking?frame.frameId:'review-frame').setOrigin(currentCharacterAnchor.x/frame.rect.width,currentCharacterAnchor.y/frame.rect.height).setScale(currentCharacterRecord.displayHeight/currentCharacterRecord.bodyHeight).setDepth(currentActorDepth+.01);
   applyTerrainAmbientTint(currentCharacterSprite,currentAmbientSurface);
   currentCharacterSprite.setData('fieldActorVisibility',true);
   if(!storySprite&&(walking?actor.direction==='left':actor?.direction==='right'))currentCharacterSprite.setFlipX(true);
-  attachCharacterOutlineLayers(currentCharacterSprite);
+  attachActorOutlineLayers(currentCharacterSprite);
  }
  function drawStoryFrameActors(currentViewSettings,currentMapRecord,lookup,depth){
      const label=(point,text)=>currentFieldScene.add.text(point.x,point.y,text,{fontSize:'13px',color:'#fff',backgroundColor:'#092732dd',padding:{x:5,y:3}}).setOrigin(.5,1).setDepth(1e8);

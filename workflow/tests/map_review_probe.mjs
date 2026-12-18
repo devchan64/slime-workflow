@@ -36,9 +36,9 @@ function actor() {
   const draw = runInNewContext(code+';drawSharedReviewActor',{
     walk:null, currentCharacterRecord:{frame:{anchor:{x:1,y:1},rect:{width:2,height:2}},displayHeight:4,bodyHeight:2},
     currentFieldScene:{add:{graphics:()=>shadow,image:()=>sprite}},
-    drawCharacterContactShadow(g,p){assert.equal(g,shadow);assert.equal(p,point);calls.push('shadow')},
+    drawActorContactShadow(g,p){assert.equal(g,shadow);assert.equal(p,point);calls.push('shadow')},
     applyTerrainAmbientTint(s,t){assert.equal(s,sprite);assert.equal(t,'grass');calls.push('tint')},
-    attachCharacterOutlineLayers(s){assert.equal(s,sprite);calls.push('outline')}
+    attachActorOutlineLayers(s){assert.equal(s,sprite);calls.push('outline')}
   })
   draw(point,3,'grass')
   assert.deepEqual(calls,['shadow','tint','outline'])
