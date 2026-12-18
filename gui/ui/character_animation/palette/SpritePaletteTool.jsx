@@ -1,3 +1,5 @@
+import PaletteInputGrid from "./PaletteInputGrid.jsx";
+import PalettePlayback, { previewRate } from "./PalettePlayback.jsx";
 import { restorePaletteHistory } from "./restorePaletteHistory.mjs";
 import SpriteColorPalette from "./SpriteColorPalette";
 import { extractSpritePalette } from "./resizePaletteSheet.mjs";
@@ -15,6 +17,7 @@ import {
   maskModeNames,
   defaultColorRoles,
   maxSheetPixelCount,
+  validateFrameLayout,
   convertSheetFrames,
   renderPaletteFrame,
 } from "./composeSpriteSheet.mjs";
@@ -294,7 +297,7 @@ export default function SpritePaletteTool() {
   }
   async function editHistoryMask(record, sourceFile, before, signal) {
     const { settings, id } = record;
-    const { columns, rows, sourcePalette, name, processing } = settings;
+    const { columns, rows, sourcePalette, name, processing = {} } = settings;
     const bitmap = await createImageBitmap(sourceFile, { colorSpaceConversion: "none" });
     const canvas = createOutputCanvas(bitmap.width, bitmap.height);
     try {
@@ -322,6 +325,7 @@ export default function SpritePaletteTool() {
     restorePaletteHistory(sheet, before);
     resetSheetResult();
     configureHistoryTools(true);
+    setPlaybackFrameRate(previewRate(processing?.fps));
     setSheetSourceFile({ canvas, name, file: sourceFile, autoPaletteText: options.paletteSourceText });
     setSheetProcessSettings(options);
     setPaletteColorRoles({});
@@ -458,20 +462,34 @@ export default function SpritePaletteTool() {
   }, [previewZoomFactor]);
   const operationFeedback = (
     <div className="palette-actions">
-      <span role="status">{processingStatusText}</span>
+      <span role="status">
+        {processingStatusText}
+        {isSheetBusy && " · 남은 시간과 완료 시각 계산 중"}
+      </span>
       {isSheetBusy && <button onClick={() => processingAbortRef.current?.abort()}>중단</button>}
       {pageErrorMessage && <p role="alert">{pageErrorMessage}</p>}
     </div>
   );
-  function stepPreviewFrame(offset) {
+  const { columnCountValue: columns, rowCountValue: rows } = sheetProcessSettings;
+  let layoutError = "";
+  if (sheetSourceFile) {
+    try {
+      validateFrameLayout(sheetSourceFile.canvas, columns, rows);
+    } catch (error) {
+      layoutError = error.message;
+    }
+  }
+  const inputSummary =
+    (operationRegion === "input" && (pageErrorMessage ? "입력 확인 필요" : processingStatusText)) ||
+    (layoutError ? "격자 확인 필요" : sheetSourceFile?.name || "PNG 선택");
+  function changePlayback(playing) {
     clearWandSelection();
-    setPlaybackRunning(false);
-    setCurrentFrameIndex((currentFrameIndex + offset + totalFrameCount) % totalFrameCount);
+    setPlaybackRunning(playing);
   }
   return (
     <article className="generator-page-common sprite-editor-page sprite-palette-tool">
       <header className="generator-page-header">
-        <nav className="palette-actions">
+        <nav className="palette-actions" aria-label="워크플로우 탐색">
           <ConversationLink />
           <a href="/management/frame/sprite-sheet-editor/">시트 편집기</a>
         </nav>
@@ -481,26 +499,13 @@ export default function SpritePaletteTool() {
         </div>
       </header>
 
-      <nav className="generator-section-navigation" aria-label="팔레트 작업 이동">
-        {[
-          [inputCardRef, "시트 입력"],
-          ...(convertedSheetData
-            ? [
-                [editCardRef, "마스크 편집"],
-                [exportCardRef, "다운로드"],
-              ]
-            : []),
-          [resizeCardRef, "프레임 축소"],
-          [historyCardRef, "생성 이력"],
-        ].map(([ref, label]) => (
-          <button key={label} onClick={() => focusPaletteSection(ref)}>
-            {label}
-          </button>
-        ))}
-      </nav>
-      <div>
+      <div className="palette-help">
         <details>
           <summary>사용설명서</summary>
+          <p>
+            PNG를 선택한 뒤 격자선과 각 프레임이 맞도록 열과 행을 입력하세요. 축소 결과와 이력 상세에서
+            ‘프레임 재생’을 선택하면 배경과 속도를 바꿔 반복 동작을 확인할 수 있습니다.
+          </p>
           <p>
             생성 이력에서 상세 보기 → 마스크 수정을 선택하세요. 칠하기는 배경을 지우고 지우개는 색을
             복원합니다. 두 화면은 배율과 스크롤을 공유합니다. 다시 변환하면 수동 보정이 초기화됩니다.
@@ -552,6 +557,7 @@ export default function SpritePaletteTool() {
         </details>
         <details>
           <summary>변경 기록</summary>
+          <p>2026-12-18 · 입력 격자 검증, 축소 결과와 이력의 프레임 재생, 저장 상태 표시를 추가했습니다.</p>
           <p>2026-12-18 · 생성 이력 전체 삭제 전에 마커 포함 건수와 삭제 제외 대상을 확인할 수 있습니다.</p>
           <p>
             2026-12-18 · 편집 도구와 비교 화면을 정리하고 확대·축소, 현재 편집 결과 저장 이동을 추가했습니다.
@@ -587,9 +593,26 @@ export default function SpritePaletteTool() {
         </details>
       </div>
 
-      <PaletteSection title="시트와 팔레트" cardRef={inputCardRef} summary={sheetSourceFile?.name}>
+      <nav className="generator-section-navigation" aria-label="팔레트 작업 이동">
+        {[
+          [inputCardRef, "시트 입력"],
+          ...(convertedSheetData
+            ? [
+                [editCardRef, "마스크 편집"],
+                [exportCardRef, "다운로드"],
+              ]
+            : []),
+          [resizeCardRef, "프레임 축소"],
+          [historyCardRef, "생성 이력"],
+        ].map(([ref, label]) => (
+          <button key={label} onClick={() => focusPaletteSection(ref)}>
+            {label}
+          </button>
+        ))}
+      </nav>
+      <PaletteSection title="시트와 팔레트" cardRef={inputCardRef} summary={inputSummary}>
         <fieldset className="ui-control-panel" disabled={isSheetBusy}>
-          <legend>PNG 입력</legend>
+          <legend>원본 PNG</legend>
           <div className="palette-actions">
             <input
               aria-label="PNG 시트"
@@ -606,7 +629,7 @@ export default function SpritePaletteTool() {
               </span>
             )}
           </div>
-          <div className="palette-actions">
+          <div className="ui-action-row ui-field-row">
             {[
               ["columnCountValue", "열"],
               ["rowCountValue", "행"],
@@ -617,6 +640,8 @@ export default function SpritePaletteTool() {
                   type="number"
                   min="1"
                   max="256"
+                  aria-invalid={!!layoutError}
+                  aria-describedby={sheetSourceFile ? "palette-grid-feedback" : undefined}
                   value={sheetProcessSettings[settingFieldKey] || ""}
                   onChange={(numberInputEvent) =>
                     updateSheetSettings({ [settingFieldKey]: Number(numberInputEvent.target.value) })
@@ -651,6 +676,8 @@ export default function SpritePaletteTool() {
                 ))}
               </select>
             </label>
+          </div>
+          <div className="palette-actions">
             <label>
               <input
                 type="checkbox"
@@ -662,6 +689,15 @@ export default function SpritePaletteTool() {
               고립 픽셀 제거
             </label>
           </div>
+          {sheetSourceFile && (
+            <div id="palette-grid-feedback">
+              {layoutError ? (
+                <p role="alert">{layoutError}</p>
+              ) : (
+                <PaletteInputGrid source={sheetSourceFile.canvas} columns={columns} rows={rows} />
+              )}
+            </div>
+          )}
           {sheetSourceFile && inputPalette ? (
             <>
               <div className="palette-actions">
@@ -671,14 +707,25 @@ export default function SpritePaletteTool() {
                     : "직접 지정"}{" "}
                   · {inputPalette.length}색
                 </strong>
-                <button
-                  disabled={sheetProcessSettings.paletteSourceText === sheetSourceFile.autoPaletteText}
-                  onClick={() => updateSheetSettings({ paletteSourceText: sheetSourceFile.autoPaletteText })}
-                >
-                  자동 팔레트 복원
-                </button>
+                {sheetProcessSettings.paletteSourceText !== sheetSourceFile.autoPaletteText && (
+                  <button
+                    onClick={() =>
+                      updateSheetSettings({ paletteSourceText: sheetSourceFile.autoPaletteText })
+                    }
+                  >
+                    자동 팔레트 복원
+                  </button>
+                )}
               </div>
-              <SpriteColorPalette label="입력 팔레트" colors={inputPalette} />
+              <div className="palette-strip" aria-hidden="true">
+                {inputPalette.map((hex) => (
+                  <span key={hex} style={{ backgroundColor: "#" + hex }} />
+                ))}
+              </div>
+              <details className="palette-options">
+                <summary>색상표 · HEX 값 보기</summary>
+                <SpriteColorPalette label="입력 팔레트" colors={inputPalette} />
+              </details>
             </>
           ) : sheetSourceFile ? (
             <p role="alert">중복 없이 6자리 HEX 색상 1~255개를 입력하세요.</p>
@@ -746,13 +793,15 @@ export default function SpritePaletteTool() {
         <div className="palette-actions generation-review-actions">
           <button
             data-variant="primary"
-            disabled={isSheetBusy || !sheetSourceFile || !inputPalette}
+            disabled={isSheetBusy || !sheetSourceFile || !inputPalette || !!layoutError}
             onClick={convertSelectedSheet}
           >
             {convertedSheetData ? "다시 변환" : "시트 변환"}
           </button>
           {!sheetSourceFile ? (
             <span>먼저 PNG 시트를 선택하세요.</span>
+          ) : layoutError ? (
+            <span>열과 행을 확인하세요.</span>
           ) : !inputPalette ? (
             <span>팔레트에 유효한 HEX 색상을 입력하세요.</span>
           ) : (
@@ -852,52 +901,23 @@ export default function SpritePaletteTool() {
                   </details>
                 </>
               )}
-              <div className="palette-actions">
-                {totalFrameCount > 1 && (
-                  <>
-                    <button onClick={() => stepPreviewFrame(-1)}>이전 프레임</button>
-                    <button onClick={() => stepPreviewFrame(1)}>다음 프레임</button>
-                    <button
-                      onClick={() => {
-                        clearWandSelection();
-                        setPlaybackRunning(!isPlaybackRunning);
-                      }}
-                    >
-                      {isPlaybackRunning ? "정지" : "재생"}
-                    </button>
-                    <input
-                      type="range"
-                      aria-label="프레임"
-                      min={0}
-                      max={totalFrameCount - 1}
-                      value={currentFrameIndex}
-                      onChange={(frameChangeEvent) => {
-                        clearWandSelection();
-                        setPlaybackRunning(false);
-                        setCurrentFrameIndex(Number(frameChangeEvent.target.value));
-                      }}
-                    />
-                    <label>
-                      FPS{" "}
-                      <select
-                        value={playbackFrameRate}
-                        onChange={(rateChangeEvent) =>
-                          setPlaybackFrameRate(Number(rateChangeEvent.target.value))
-                        }
-                      >
-                        {[1, 3, 4, 6, 8, 10, 12, 15, 16, 24, 30].map((playbackRateValue) => (
-                          <option key={playbackRateValue}>{playbackRateValue}</option>
-                        ))}
-                      </select>
-                    </label>
-                  </>
-                )}
+              {totalFrameCount > 1 ? (
+                <PalettePlayback
+                  frame={currentFrameIndex}
+                  count={totalFrameCount}
+                  rate={playbackFrameRate}
+                  playing={isPlaybackRunning}
+                  onRate={setPlaybackFrameRate}
+                  onFrame={setCurrentFrameIndex}
+                  onPlaying={changePlayback}
+                />
+              ) : (
                 <span>
                   {convertedSheetData.processWholeSheet
                     ? `시트 전체 · ${convertedSheetData.columnCountValue * convertedSheetData.rowCountValue}프레임`
-                    : `${currentFrameIndex + 1} / ${totalFrameCount} 프레임`}
+                    : "단일 프레임"}
                 </span>
-              </div>
+              )}
               <div className="palette-actions" role="group" aria-label="마스크 확대 및 축소">
                 <button
                   aria-label="축소"
@@ -1087,7 +1107,15 @@ export default function SpritePaletteTool() {
               </div>
             </details>
           </PaletteSection>
-          <PaletteSection title="원본 크기 다운로드" cardRef={exportCardRef} summary="PNG · HEX">
+          <PaletteSection
+            title="원본 크기 다운로드"
+            cardRef={exportCardRef}
+            defaultOpen={false}
+            summary={
+              (operationRegion === "export" && (pageErrorMessage ? "다운로드 실패" : processingStatusText)) ||
+              "PNG · HEX"
+            }
+          >
             <label>
               컬러키{" "}
               <input
@@ -1162,6 +1190,7 @@ export default function SpritePaletteTool() {
         {...{ resizeCardRef, historyCardRef, operationFeedback, operationRegion }}
         setProcessingStatusText={setProcessingStatusText}
         processingStatusText={processingStatusText}
+        operationFailed={Boolean(pageErrorMessage)}
         downloadPaletteFile={downloadPaletteFile}
       />
     </article>

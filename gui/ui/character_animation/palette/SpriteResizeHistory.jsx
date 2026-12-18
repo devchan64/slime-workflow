@@ -55,6 +55,7 @@ export default function SpriteResizeHistory({
   historyCardRef,
   operationRegion,
   operationFeedback,
+  operationFailed,
   setProcessingStatusText,
   processingStatusText,
   downloadPaletteFile,
@@ -70,10 +71,11 @@ export default function SpriteResizeHistory({
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [historyRecordList, setHistoryRecordList] = useState([]);
 
+  const previewSequence = React.useRef(0);
   const [resultPreviewData, setResultPreviewData] = useState(null);
   const [historyErrorMessage, setHistoryErrorMessage] = useState("");
   const [historyReloadIndex, setHistoryReloadIndex] = useState(0);
-  const [savingHistoryRecord, setSavingHistoryRecord] = useState(false);
+  const [saveError, setSaveError] = useState("");
   useEffect(() => {
     setSelectedHistoryId("");
   }, [convertedSheetData, setSelectedHistoryId]);
@@ -208,9 +210,9 @@ export default function SpriteResizeHistory({
       updateResizeOption({
         width: settings.width,
         height: settings.height,
-        optimize: settings.optimize,
-        cleanup: settings.cleanup,
-        margin: settings.processing.margin ?? 2,
+        optimize: settings.optimize ?? true,
+        cleanup: settings.cleanup ?? true,
+        margin: settings.processing?.margin ?? 2,
       });
     }, "mask");
   }
@@ -248,11 +250,11 @@ export default function SpriteResizeHistory({
       const result = finalSheetCanvas.toDataURL("image/png").split(",")[1];
       const settings = { ...resizeOutputSettings, palette: resizedOutputData.colorHexValues };
       const outputFileName = settings.name.replace(/\.png$/i, "") + "-" + width + "x" + height;
-      const generatedPreviewData = { result, settings, outputFileName };
-      setResultPreviewData(generatedPreviewData);
-      await yieldProgressUpdate("원본과 축소 전후 시트 저장 중");
-      setSavingHistoryRecord(true);
+      const generatedPreviewData = { result, settings, outputFileName, previewId: ++previewSequence.current };
+      setSaveError("");
+      setResultPreviewData({ ...generatedPreviewData, saving: true });
       try {
+        await yieldProgressUpdate("원본과 축소 전후 시트 저장 중");
         if (source.length + before.length + result.length > 89900000)
           throw Error("PNG 세 장의 인코딩 용량이 서버 한도를 넘습니다. 축소 시트 PNG를 직접 다운로드하세요.");
         const savedHistoryRecord = await managementCommand(
@@ -265,9 +267,11 @@ export default function SpriteResizeHistory({
         setResultPreviewData({ ...generatedPreviewData, id: savedHistoryRecord.id });
         setHistoryErrorMessage("");
       } catch (error) {
-        setHistoryErrorMessage("이력 저장을 확인하지 못했습니다. 새로고침해 확인하세요. " + error.message);
-      } finally {
-        setSavingHistoryRecord(false);
+        setResultPreviewData(generatedPreviewData);
+        setSaveError(
+          "이력 저장을 확인하지 못했습니다. 이력을 새로고침하거나 아래에서 PNG를 다운로드하세요. " +
+            error.message,
+        );
       }
     }, "resize");
   }
@@ -282,7 +286,10 @@ export default function SpriteResizeHistory({
       <PaletteSection
         title="프레임 축소"
         cardRef={resizeCardRef}
-        summary={width + " × " + height + "px · 프레임당"}
+        summary={
+          (operationRegion === "resize" && (operationFailed ? "축소 실패" : processingStatusText)) ||
+          (resizeValidationMessage ? "크기 확인 필요" : width + " × " + height + "px · 프레임당")
+        }
       >
         <fieldset disabled={isSheetBusy} className="palette-control-panel ui-control-panel">
           <legend>축소할 시트</legend>
@@ -317,9 +324,9 @@ export default function SpriteResizeHistory({
           ) : (
             <p>먼저 시트를 변환하거나 생성 이력에서 축소 전 시트를 선택하세요.</p>
           )}
-          <div className="palette-actions">
+          <div className="ui-action-row ui-field-row">
             <label>
-              축소 전 여백
+              축소 전 여백 (px)
               <input
                 type="number"
                 min="0"
@@ -330,11 +337,10 @@ export default function SpriteResizeHistory({
                   updateResizeOption({ margin: event.target.value === "" ? "" : Number(event.target.value) })
                 }
               />
-              px
             </label>
             {[
-              ["width", "목표 너비"],
-              ["height", "목표 높이"],
+              ["width", "목표 너비 (px)"],
+              ["height", "목표 높이 (px)"],
             ].map(([field, label]) => (
               <label key={field}>
                 {label}
@@ -346,7 +352,6 @@ export default function SpriteResizeHistory({
                   value={resizeOptionsValue[field] || ""}
                   onChange={(event) => updateResizeOption({ [field]: Number(event.target.value) })}
                 />
-                px
               </label>
             ))}
           </div>
@@ -406,7 +411,7 @@ export default function SpriteResizeHistory({
         </small>
         {operationRegion === "resize" && operationFeedback}
         {resultPreviewData && (
-          <div>
+          <div className="ui-control-panel">
             <strong>
               생성 결과 · {resultPreviewData.settings.name} · {resultPreviewData.settings.width} ×{" "}
               {resultPreviewData.settings.height}px · {resultPreviewData.settings.palette.length}색
@@ -415,8 +420,17 @@ export default function SpriteResizeHistory({
               <summary>축소 결과 팔레트</summary>
               <SpriteColorPalette label="축소 결과 팔레트" colors={resultPreviewData.settings.palette} />
             </details>
-            <p>{resultPreviewData.id ?? (savingHistoryRecord ? "저장 중" : "이력 저장 미확인")}</p>
+            <p role="status">
+              {resultPreviewData.id
+                ? "이력 저장 완료 · " + resultPreviewData.id
+                : resultPreviewData.saving
+                  ? "저장 중"
+                  : "이력 저장 미확인"}
+            </p>
+            {!resultPreviewData.id && saveError && <p role="alert">{saveError}</p>}
             <PaletteSheetPreview
+              key={resultPreviewData.previewId}
+              settings={resultPreviewData.settings}
               src={"data:image/png;base64," + resultPreviewData.result}
               alt="축소된 전체 투명 시트"
             />
@@ -442,7 +456,13 @@ export default function SpriteResizeHistory({
       <PaletteSection
         title="생성 이력"
         cardRef={historyCardRef}
-        summary={loadingHistory ? "불러오는 중" : historyRecordList.length + "건"}
+        summary={
+          loadingHistory
+            ? "불러오는 중"
+            : historyErrorMessage
+              ? "이력 확인 필요"
+              : historyRecordList.length + "건"
+        }
       >
         {operationRegion === "history" && operationFeedback}
         {pendingMaskRecord && (
@@ -494,7 +514,8 @@ export default function SpriteResizeHistory({
               <p>
                 {settings.processing?.margin != null && `공통 여백 ${settings.processing.margin}px · `}축소 전{" "}
                 {original.join(" × ")}px · {settings.columns}열 {settings.rows}행 · 팔레트{" "}
-                {settings.optimize ? "재최적화" : "유지"} · 고립 픽셀 제거 {settings.cleanup ? "켬" : "끔"}
+                {(settings.optimize ?? true) ? "재최적화" : "유지"} · 고립 픽셀 제거{" "}
+                {(settings.cleanup ?? true) ? "켬" : "끔"}
                 {typeof settings.processing?.removeFootShadows === "boolean" &&
                   ` · 발바닥 그림자 제거 ${settings.processing.removeFootShadows ? "켬" : "끔"}`}
               </p>
@@ -534,8 +555,8 @@ export default function SpriteResizeHistory({
                       margin: settings.processing?.margin ?? 2,
                       width: settings.width,
                       height: settings.height,
-                      optimize: settings.optimize,
-                      cleanup: settings.cleanup,
+                      optimize: settings.optimize ?? true,
+                      cleanup: settings.cleanup ?? true,
                     });
                   }}
                 >

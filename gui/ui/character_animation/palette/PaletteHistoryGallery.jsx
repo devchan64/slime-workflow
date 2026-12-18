@@ -1,3 +1,4 @@
+import { ReviewLayout, ReviewActions } from "../../../ReviewLayout.jsx";
 import GalleryMarkerFilter from "../../../GalleryMarkerFilter.jsx";
 import HistoryMarkerButton from "../../../HistoryMarkerButton.jsx";
 import PaletteSheetPreview from "./PaletteSheetPreview.jsx";
@@ -9,7 +10,7 @@ import GalleryIconButton from "../../../GalleryIconButton.jsx";
 import { focusGeneratorRegion } from "../../../GeneratorSectionNavigation.jsx";
 import SpriteColorPalette from "./SpriteColorPalette.jsx";
 
-function HistorySheetImage({ id, load, thumbnail = false }) {
+function HistorySheetImage({ id, load, settings, thumbnail = false }) {
   const element = useRef(null);
   const [src, setSrc] = useState("");
   const [error, setError] = useState(false);
@@ -52,7 +53,14 @@ function HistorySheetImage({ id, load, thumbnail = false }) {
       </button>
     );
   if (src && !error && !thumbnail)
-    return <PaletteSheetPreview src={src} alt={"축소 후 시트 " + id} onError={() => setError(true)} />;
+    return (
+      <PaletteSheetPreview
+        settings={settings}
+        src={src}
+        alt={"축소 후 시트 " + id}
+        onError={() => setError(true)}
+      />
+    );
   return src && !error ? (
     <img className="history-card-image" alt="" src={src} onError={() => setError(true)} />
   ) : (
@@ -74,7 +82,7 @@ function PaletteDeleteAction({ record, busy, onDelete }) {
       </button>
     );
   return (
-    <div className="sprite-wand-panel" role="group" aria-label="생성 이력 삭제 확인">
+    <ReviewLayout className="history-confirmation" label="생성 이력 삭제 확인">
       <p>
         {record.settings.name} · {record.id}
       </p>
@@ -82,7 +90,7 @@ function PaletteDeleteAction({ record, busy, onDelete }) {
         이 이력에 저장된 원본 사본, 축소 전후 PNG, 팔레트와 설정을 영구 삭제합니다. 복구할 수 없습니다. 입력
         파일과 다운로드한 파일은 유지됩니다.
       </p>
-      <div className="palette-actions">
+      <ReviewActions>
         <button
           autoFocus
           disabled={pending}
@@ -109,9 +117,9 @@ function PaletteDeleteAction({ record, busy, onDelete }) {
         >
           {pending ? "삭제 중…" : "영구 삭제"}
         </button>
-      </div>
+      </ReviewActions>
       {failure && <p role="alert">{failure}</p>}
-    </div>
+    </ReviewLayout>
   );
 }
 export default function PaletteHistoryGallery({
@@ -342,7 +350,7 @@ export default function PaletteHistoryGallery({
             축소 후 프레임 {record.settings.width} × {record.settings.height}px ·{" "}
             {record.settings.palette.length}색
           </p>
-          <HistorySheetImage id={selected} load={load} />
+          <HistorySheetImage settings={record.settings} id={selected} load={load} />
           {children(record)}
           {[
             [record.settings.sourcePalette, "축소 전"],
