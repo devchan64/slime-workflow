@@ -5,6 +5,7 @@ import {
   mergeFootShadowMask,
 } from "../../gui/ui/character_animation/palette/footShadowIndices.mjs";
 import {
+  extractSpritePalette,
   resizePaletteSheet,
   cleanReducedPixels,
   validateResizeLayout,
@@ -516,4 +517,13 @@ test("그림자 전용 인덱스는 팔레트와 독립적이며 보호와 수�
     { packedSelectionBits: packSelectionBits(Uint8Array.of(0, 0, 0, 1, 0)), removeSelectedPixels: false },
   ]);
   assert.deepEqual([...mask], [0, 0, 0, 0, 1]);
+});
+
+test("입력 팔레트는 투명색을 제외하고 원색과 순백 배경을 유지한다", async () => {
+  const pixels = [10, 20, 30, 0, 255, 255, 255, 255, 1, 2, 3, 255];
+  assert.deepEqual(await extractSpritePalette(Uint8ClampedArray.from(pixels)), ["FFFFFF", "010203"]);
+  for (let i = 0; i < 200; i++) pixels.push(i, 200 - i, i, 255);
+  const colors = await extractSpritePalette(Uint8ClampedArray.from(pixels));
+  assert.ok(colors.includes("FFFFFF") && colors.length <= 64 && colors.length > 1);
+  await assert.rejects(extractSpritePalette([1, 2, 3, 0]));
 });

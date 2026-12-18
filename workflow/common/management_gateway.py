@@ -734,7 +734,7 @@ def add_palette_arguments(parser, command):
         parser.add_argument('--image', choices=('source', 'before', 'result'), help='기본값 result')
     if command == 'palette-resize':
         parser.add_argument('--input', type=Path, help='보정된 투명 PNG 파일. --id와 택일')
-        parser.add_argument('--palette', type=Path, help='새 PNG용 HEX 파일. 기본값 라이트아머 64색')
+        parser.add_argument('--palette', type=Path, help='새 PNG용 HEX 파일. 생략 시 최대 64색 자동 추출')
         for field, label in [('columns','열'),('rows','행'),('width','프레임 너비 (기본 256)'),('height','프레임 높이 (기본 256)')]:
             parser.add_argument('--' + field, type=int, help=label)
         parser.add_argument('--optimize', action=argparse.BooleanOptionalAction, help='공통 팔레트 재최적화 (기본 켬)')

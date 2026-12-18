@@ -206,7 +206,7 @@ python3 tools/manager.py command character-animation palette-resize --input befo
 python3 tools/manager.py command character-animation palette-load --id "$ID" --image before --output before-copy.png
 ```
 
-`ID`는 조회한 이력 ID로 설정한다. 기본값은 한 칸 256×256, 두 후처리 옵션 켬이다. 새 PNG는 기본 1열 1행이며 HEX 파일을 생략하면 라이트아머 64색을 입력 팔레트로 쓴다. `--dry-run`은 계산한 PNG의 SHA-256과 설정을 돌려주며 저장하지 않는다. 출력 경로는 기존 파일과 겹치지 않게 정한다. `--payload-file` JSON도 지원한다.
+`ID`는 조회한 이력 ID로 설정한다. 기본값은 한 칸 256×256, 두 후처리 옵션 켬이다. 새 PNG는 기본 1열 1행이며 HEX 파일을 생략하면 시트에서 최대 64색을 추출한다. `--dry-run`은 계산한 PNG의 SHA-256과 설정을 돌려주며 저장하지 않는다. 출력 경로는 기존 파일과 겹치지 않게 정한다. `--payload-file` JSON도 지원한다.
 
 통합 MCP에서 `list_sprite_palette_history(offset, limit)`로 이력을 찾고 `read_sprite_palette_image(history_id, image)`로 source, before, result PNG를 확인한다. `resize_sprite_palette_sheet`에 `history_id` 또는 `png_base64` 중 하나를 전달한다. 새 PNG에만 `columns`, `rows`, `name`, `palette`(6자리 HEX 배열)를 지정한다. 두 입력 모두 `width`, `height`, `optimize`, `cleanup`, `dry_run`을 지원한다. 저장 후 응답을 받지 못하면 재실행 전에 이력 목록에서 결과를 확인한다.
 

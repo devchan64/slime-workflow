@@ -97,7 +97,7 @@ class PaletteHistoryTests(unittest.TestCase):
                 execute_gateway_arguments('character-animation', arguments)
         with Image.open(output) as image:
             self.assertEqual(image.size, (2, 1))
-        self.assertEqual(len(palette.read_text().splitlines()), 64)
+        self.assertEqual(palette.read_text().splitlines(), ['000000'])
         records = self.run_palette_command('palette-history', {})['items']
         self.assertEqual(len(records), 1)
         self.assertFalse(records[0]['settings']['cleanup'])
