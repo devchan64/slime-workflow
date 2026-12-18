@@ -13,7 +13,8 @@ import yaml
 from workflow.common.sprite_display_properties import validate_sprite_display_properties, calculate_billboard_blocking_state, calculate_billboard_intersection_properties
 from workflow.maintenance.sync_billboard_catalog import build_catalog_reference, load_unique_yaml_document
 
-EDITOR_MUTABLE_FIELDS = {'billboardBlocksMovement','anchorX','anchorY','groundFootprintColumns','groundFootprintRows','displayHeight','billboardPlacementAnchor','shadowOffsetColumn','shadowOffsetRow','shadowScaleX','shadowScaleY'}
+EDITOR_GRADIENT_FIELDS = {'shadowGradientStart','shadowLengthRatio','shadowOpacity'}
+EDITOR_MUTABLE_FIELDS = EDITOR_GRADIENT_FIELDS | {'billboardBlocksMovement','anchorX','anchorY','groundFootprintColumns','groundFootprintRows','displayHeight','billboardPlacementAnchor','shadowOffsetColumn','shadowOffsetRow','shadowScaleX','shadowScaleY'}
 EDITOR_STORAGE_DIRECTORY = Path(__file__).resolve().parents[3]/'.tmp/map-asset-editor'
 
 
@@ -60,7 +61,7 @@ def prepare_editor_changes(current_request_payload,current_asset_root=None):
         current_original_values=current_property_document['data'].get(current_texture_key)
         if current_original_values is None:
             current_required_fields={'anchorX','anchorY','groundFootprintColumns','groundFootprintRows','displayHeight','shadowOffsetColumn','shadowOffsetRow','shadowScaleX','shadowScaleY','billboardBlocksMovement'}
-            if set(current_input_values)!=current_required_fields:raise ValueError('최초 등록에는 앵커·점유·높이·그림자·통행 속성을 모두 지정하세요.')
+            if set(current_input_values)-EDITOR_GRADIENT_FIELDS!=current_required_fields:raise ValueError('최초 등록에는 앵커·점유·높이·그림자·통행 속성을 모두 지정하세요.')
             current_original_values={'billboardAnchorMode':'tile-intersection','shadowCoordinateVersion':2,'shadowSizeVersion':2}
         if current_original_values.get('billboardAnchorMode') in ('tile-bottom-center','tile-intersection') and 'billboardPlacementAnchor' in current_input_values:raise ValueError('상하 배치는 앵커에서 자동 판정됩니다.')
         current_updated_values={**current_original_values,**current_input_values}

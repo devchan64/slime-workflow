@@ -366,6 +366,8 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .billboard-standalone .generator-changelog .assistant-markdown :is(h3,h4) {margin:.75rem 0 .5rem}
 .billboard-review-results {max-height:60vh;overflow:auto;overflow-wrap:anywhere;margin-bottom:.75rem}
 .billboard-review-results + button {margin-inline-end:.5rem}
+.billboard-gradient-help {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+.billboard-gradient-help p {margin:0;flex:1 1 22rem;color:var(--muted);font-size:.9rem;line-height:1.45}
 .billboard-edit-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
 .billboard-edit-actions > p {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:0}
 .billboard-map-review table {width:100%;min-width:0;table-layout:fixed}

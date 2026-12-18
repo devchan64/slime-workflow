@@ -1,3 +1,4 @@
+import {BILLBOARD_GRADIENT_DEFAULTS} from "./ui/map/vendor/field-renderer/field-renderer.mjs";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import {billboardNumberInput} from "./billboardNumberInput.mjs";
 import BillboardHistory,{receiptLabel} from "./BillboardHistory.jsx";
@@ -13,6 +14,7 @@ import {billboardSaveNotice} from "./billboardSaveNotice.mjs";
 
 export const billboardPropertyLabels={anchorX:"앵커 X",anchorY:"앵커 Y",displayHeight:"표시 높이",billboardPlacementAnchor:"배치 기준",groundFootprintColumns:"점유 열",groundFootprintRows:"점유 행",
   shadowOffsetColumn:"그림자 열 이동",shadowOffsetRow:"그림자 행 이동",shadowScaleX:"그림자 가로 배율",shadowScaleY:"그림자 세로 배율",
+  shadowGradientStart:"그림자 시작 배율",shadowLengthRatio:"그림자 길이 (반경 비율)",shadowOpacity:"그림자 최대 농도",
   billboardBlocksMovement:"통행 차단"};
 const labels=billboardPropertyLabels;
 export function invalidDisplayHeight(value){return value!=="" && (!Number.isFinite(Number(value)) || Number(value)<0.005 || Number(value)>1024);}
@@ -59,8 +61,8 @@ export function BillboardNumericField({property,tileAnchor,shadowVersion,label,v
   const limits=billboardNumberInput(property,{tileAnchor,shadowVersion});
   if(limits.min!==undefined){
     const isFootprintField=limits.step===1;
-    const increment=property.startsWith("shadow") ? 0.05 : property==="displayHeight" || isFootprintField ? 1 : 0.01;
-    const unit=isFootprintField ? "칸" : property==="displayHeight" ? "px" : property.startsWith("shadowOffset") ? "타일" : property.startsWith("shadowScale") ? "배" : "";
+    const increment=Object.hasOwn(BILLBOARD_GRADIENT_DEFAULTS,property) ? 0.01 : property.startsWith("shadow") ? 0.05 : property==="displayHeight" || isFootprintField ? 1 : 0.01;
+    const unit=isFootprintField ? "칸" : property==="displayHeight" ? "px" : property.startsWith("shadowOffset") ? "타일" : property.startsWith("shadowScale") || property==="shadowGradientStart" || property==="shadowLengthRatio" ? "배" : "";
     return <DecimalStepField label={label} value={value ?? ""} min={limits.min} max={limits.max}
       inputStep={limits.step} decimalPlaces={isFootprintField ? 0 : undefined} increment={increment} unit={unit} required={Boolean(required)} onChange={onChange}
       invalid={Boolean(error)} description={error?.[0]}>
@@ -130,6 +132,7 @@ export default function BillboardProperties({texture,detailRef,onCrop,onDirtyCha
       if(["groundFootprintColumns","groundFootprintRows"].some(key=>Object.hasOwn(edits,key) && invalidFootprint(edits[key])))throw new Error("점유 열과 행은 각각 1부터 8까지의 정수여야 합니다.");
       if(["shadowOffsetColumn","shadowOffsetRow"].some(key=>Object.hasOwn(edits,key) && invalidShadowOffset(edits[key])))throw new Error("그림자 열과 행 이동은 각각 -4부터 4까지여야 합니다.");
       if(["shadowScaleX","shadowScaleY"].some(key=>Object.hasOwn(edits,key) && invalidShadowScale(edits[key],key,source.initial ? 2 : source.properties.shadowSizeVersion)))throw new Error("그림자 배율의 입력 범위를 확인하세요.");
+      if(["shadowGradientStart","shadowLengthRatio","shadowOpacity"].some(key=>Object.hasOwn(edits,key) && gradientFieldError(key)))throw new Error("그림자 그라데이션 입력 범위를 확인하세요.");
       if(["anchorX","anchorY"].some(key=>Object.hasOwn(edits,key) && invalidBillboardAnchor(edits[key],source.initial || ["tile-intersection","tile-bottom-center"].includes(source.properties.billboardAnchorMode))))throw new Error("앵커 좌표의 입력 범위를 확인하세요.");
       const values=source.initial?{...source.properties}:{};
       for(const [key,raw] of Object.entries(edits)){
@@ -176,11 +179,18 @@ export default function BillboardProperties({texture,detailRef,onCrop,onDirtyCha
     finally{setBusy(false);}
   }
   const hasEdits=Object.keys(edits).length>0;
-  const properties=source?{...source.properties,...edits}:{};
+  const properties=source?{...BILLBOARD_GRADIENT_DEFAULTS,...source.properties,...edits}:{};
   const heightInvalid=Object.hasOwn(edits,"displayHeight") && invalidDisplayHeight(edits.displayHeight);
   const automaticPlacement=source?.initial || ["tile-intersection","tile-bottom-center"].includes(properties.billboardAnchorMode);
   const shadowVersion=source?.initial ? 2 : properties.shadowSizeVersion;
-  const fieldError=key=>Object.hasOwn(edits,key) && String(edits[key]).trim()==="" ? [`${emptyErrorId}-${key}`,"값을 입력하세요."] : key==="displayHeight" && heightInvalid ? [heightErrorId,"0.005부터 1024까지 입력하세요. 소수 둘째 자리로 반올림됩니다."] : key==="groundFootprintColumns" && Object.hasOwn(edits,key) && invalidFootprint(edits[key]) ? [columnsErrorId,"1부터 8까지의 정수여야 합니다."] : key==="groundFootprintRows" && Object.hasOwn(edits,key) && invalidFootprint(edits[key]) ? [rowsErrorId,"1부터 8까지의 정수여야 합니다."] : key==="shadowOffsetColumn" && Object.hasOwn(edits,key) && invalidShadowOffset(edits[key]) ? [shadowColumnErrorId,"-4부터 4까지 입력하세요."] : key==="shadowOffsetRow" && Object.hasOwn(edits,key) && invalidShadowOffset(edits[key]) ? [shadowRowErrorId,"-4부터 4까지 입력하세요."] : ["shadowScaleX","shadowScaleY"].includes(key) && Object.hasOwn(edits,key) && invalidShadowScale(edits[key],key,shadowVersion) ? [key==="shadowScaleX" ? scaleXErrorId : scaleYErrorId,`${shadowScaleMinimum(key,shadowVersion)}부터 4까지 입력하세요.`] : ["anchorX","anchorY"].includes(key) && Object.hasOwn(edits,key) && invalidBillboardAnchor(edits[key],automaticPlacement) ? [key==="anchorX" ? anchorXErrorId : anchorYErrorId,automaticPlacement ? "-16부터 16까지 입력하세요." : "0부터 1까지 입력하세요."] : null;
+  function gradientFieldError(key){
+    if(!Object.hasOwn(BILLBOARD_GRADIENT_DEFAULTS,key))return null;
+    const {min,max}=billboardNumberInput(key);
+    const value=Number(properties[key]);
+    return Number.isFinite(value) && value>=min && value<=max ? null :
+      [emptyErrorId+"-"+key, min+"부터 "+max+"까지 입력하세요."];
+  }
+  const fieldError=key=>Object.hasOwn(edits,key) && String(edits[key]).trim()==="" ? [`${emptyErrorId}-${key}`,"값을 입력하세요."] : key==="displayHeight" && heightInvalid ? [heightErrorId,"0.005부터 1024까지 입력하세요. 소수 둘째 자리로 반올림됩니다."] : key==="groundFootprintColumns" && Object.hasOwn(edits,key) && invalidFootprint(edits[key]) ? [columnsErrorId,"1부터 8까지의 정수여야 합니다."] : key==="groundFootprintRows" && Object.hasOwn(edits,key) && invalidFootprint(edits[key]) ? [rowsErrorId,"1부터 8까지의 정수여야 합니다."] : key==="shadowOffsetColumn" && Object.hasOwn(edits,key) && invalidShadowOffset(edits[key]) ? [shadowColumnErrorId,"-4부터 4까지 입력하세요."] : key==="shadowOffsetRow" && Object.hasOwn(edits,key) && invalidShadowOffset(edits[key]) ? [shadowRowErrorId,"-4부터 4까지 입력하세요."] : ["shadowScaleX","shadowScaleY"].includes(key) && Object.hasOwn(edits,key) && invalidShadowScale(edits[key],key,shadowVersion) ? [key==="shadowScaleX" ? scaleXErrorId : scaleYErrorId,`${shadowScaleMinimum(key,shadowVersion)}부터 4까지 입력하세요.`] : ["anchorX","anchorY"].includes(key) && Object.hasOwn(edits,key) && invalidBillboardAnchor(edits[key],automaticPlacement) ? [key==="anchorX" ? anchorXErrorId : anchorYErrorId,automaticPlacement ? "-16부터 16까지 입력하세요." : "0부터 1까지 입력하세요."] : gradientFieldError(key);
   const invalidNumericEdits=Object.keys(edits).some(key=>fieldError(key));
   return <section>
     {notice && <p role="status">{notice}</p>}
@@ -200,6 +210,10 @@ export default function BillboardProperties({texture,detailRef,onCrop,onDirtyCha
       <label className="billboard-checkbox"><input type="checkbox" checked={properties.billboardBlocksMovement ?? false} onChange={e=>edit("billboardBlocksMovement",e.target.checked)}/>통행 차단</label></div>
       </div>
       {saveWarning && <p role="alert">{saveWarning}</p>}
+      <div className="billboard-gradient-help">
+        <p>시작 배율까지 최대 농도를 유지합니다. 길이는 기본 반경에 대한 비율이며 두 값의 합이 1이면 기존 윤곽에서 끝납니다.</p>
+        <button type="button" onClick={()=>editFields(BILLBOARD_GRADIENT_DEFAULTS)}>그라데이션 초기화</button>
+      </div>
       <div className="billboard-edit-actions">{hasEdits && <p id={reloadReasonId} role="status">변경 사항이 있습니다. <button type="button" disabled={busy} onClick={event=>{restoreLoadFocus.current=document.activeElement===event.currentTarget;setEdits({});onDirtyChange(false);setReview(null);setNotice("");}}>편집 취소</button></p>}
       <ActionButton variant="primary" type="submit" reasons={[!source.initial && !hasEdits && "변경한 속성이 없습니다.",invalidNumericEdits && "숫자 속성의 입력을 확인하세요."]}>속성 변경 검토</ActionButton></div>
       {review && <section ref={reviewRef} tabIndex={-1} className="ui-focus-target" aria-label="빌보드 속성 변경 확인">

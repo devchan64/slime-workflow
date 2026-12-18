@@ -17,7 +17,8 @@ const currentMockScene={add:{graphics:()=>({setDepth(){return this;},fillStyle()
 for(const currentDisplayHeight of [42.5,87.64]){
  drawBillboardContactShadow(currentMockScene,{displayHeight:currentDisplayHeight,groundFootprintColumns:1,groundFootprintRows:1,shadowScaleX:2,shadowScaleY:2,billboardAnchorMode:'tile-intersection',anchorX:0,anchorY:0},{x:0,y:0},100,{tileWidth:80,tileHeight:40,billboardScale:.5});
 }
-assert.deepEqual(currentPolygonRecords.slice(0,3),currentPolygonRecords.slice(3));
+assert.equal(currentPolygonRecords.length,24);
+assert.deepEqual(currentPolygonRecords.slice(0,12),currentPolygonRecords.slice(12));
 const currentColumnValues=currentPolygonRecords[0].map(currentPointValue=>currentPointValue.x/80+currentPointValue.y/40);
 assert.ok(Math.abs(Math.max(...currentColumnValues)-Math.min(...currentColumnValues)-2)<1e-10);
 '''
