@@ -8,7 +8,7 @@
 2. 선택한 얼굴 이미지: 얼굴 정체성 기준. 리그의 머리 크기 안에 적용하며 얼굴 때문에 전신 비율을 늘리지 않는다.
 3. 복장 이미지: 의상 구조·색·재질만 제공한다. 해당 이미지의 체형은 상속하지 않는다.
 
-공통 화풍 설명은 [베이스라인 프롬프트](../baseline/character-baselines/baseline-style/base-prompt.txt)를 사용한다. 이번 테사 실행은 각 단계의 최종 프롬프트를 별도로 기록했으며, 공통 파일을 자동으로 결합한 실행은 아니다.
+공통 화풍 설명은 [공통 화풍 지침](../prompts/common/art-style.md)를 사용한다. 이번 테사 실행은 각 단계의 최종 프롬프트를 별도로 기록했으며, 공통 파일을 자동으로 결합한 실행은 아니다.
 
 ## 제작 순서
 
@@ -31,7 +31,7 @@
 
 ### 참조 이미지 선택
 
-NPC의 채택본은 `baseline/none-player/character-<id>/manifest.yaml`에서 확인한다. 작업 목적에 따라 생성 입력을 선택한다.
+NPC의 채택본은 `baseline/npc/<id>/manifest.yaml`에서 확인한다. 작업 목적에 따라 생성 입력을 선택한다.
 
 | 작업 | 생성 도구에 직접 넣을 이미지 |
 |---|---|
@@ -62,4 +62,4 @@ NPC의 채택본은 `baseline/none-player/character-<id>/manifest.yaml`에서 �
 
 새 실행은 `.tmp/test/<experiment-name>/<한국시간>/`에 최종 프롬프트·단어 수·해시·입력·출력을 보관한다. 사용자가 기록 보존을 지시한 실행은 연결 자산·목적·출처·버전·SHA-256과 함께 `baseline/generation-records/`에 보존한다. 같은 해시의 이미지는 기존 정식 자산 또는 보존 파일로 연결하여 중복하지 않는다.
 
-실제 사례와 현재 상태는 [테사 제작 기록](../baseline/generation-records/tesa-baseline-20261004/README.md)을 따른다.
+테사의 현재 채택본과 정면 크롭 좌표는 [테사 매니페스트](../baseline/npc/tesa/manifest.yaml)에서 확인한다.
