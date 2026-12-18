@@ -27,7 +27,7 @@ class BuildingRegistrationUiTests(unittest.TestCase):
             bundle = Path(directory) / 'building.cjs'
             subprocess.run([str(gui/'node_modules/.bin/esbuild'), 'BuildingEditor.jsx', '--bundle', '--platform=node', '--format=cjs', '--external:react', '--outfile='+str(bundle)], cwd=gui, check=True, capture_output=True)
             script = """const React=require('react'),server=require('react-dom/server'),List=require(process.argv[1]).BuildingAssetList;
-              const assets=[{texture:'town-long-building-v1',maps:[{name:'서점'}]},{texture:'town-other-v1'}];
+              const assets=[{texture:'town-long-building-v1',maps:[{name:'서점',map:'grainstead'}]},{texture:'town-other-v1'}];
               process.stdout.write(server.renderToStaticMarkup(React.createElement(List,{assets,selected:assets[0].texture,disabled:false,image:id=>'/image/'+id,onSelect:()=>{}})));"""
             markup = subprocess.check_output(['node', '-e', script, str(bundle)], cwd=gui, text=True, env={**os.environ, 'NODE_PATH':str(gui/'node_modules')})
         card_container = re.search(r'<div class="([^"]+)"><article class="ui-gallery-card"', markup)
@@ -45,7 +45,7 @@ class BuildingRegistrationUiTests(unittest.TestCase):
         self.assertIn('<strong>서점</strong>', markup)
         self.assertIn('<code>town-long-building-v1</code>', markup)
         self.assertIn('aria-label="건물 ID 복사 · town-long-building-v1"', markup)
-        self.assertIn('aria-label="서점 상세 보기"', markup)
+        self.assertIn('aria-label="서점 · grainstead · town-long-building-v1 상세 보기"', markup)
         self.assertIn('<strong>town-other-v1</strong>', markup)
 
 

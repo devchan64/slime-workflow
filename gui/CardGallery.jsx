@@ -1,5 +1,6 @@
 import React, {useEffect, useId, useRef, useState} from "react";
 import GalleryPagination from "./GalleryPagination.jsx";
+import UiIcon from "./UiIcon.jsx";
 import GalleryToolbar from "./GalleryToolbar.jsx";
 import GalleryIconButton from "./GalleryIconButton.jsx";
 import GalleryCard,{GalleryDetailButton,GalleryLayout} from "./GalleryCard.jsx";
@@ -20,7 +21,7 @@ function GalleryThumbnail({src,onFailure}) {
 }
 
 /** 검색·페이지 이동·선택을 제공하는 재사용 가능한 썸네일 카드 목록. */
-export default function CardGallery({items, selected, onSelect, imageUrl, matches=()=>true, searchItems, label="항목", pageSize=8, pageSizeOptions, placeholder="이름, 크기, 지붕 또는 입구", disabled=false, disabledReason="", revealSelection="", followMove=null, showSearch=true, showDetail, renderLabel, renderAction, searchFocusRef, external=null}) {
+export default function CardGallery({items, selected, onSelect, imageUrl, matches=()=>true, searchItems, label="항목", pageSize=8, pageSizeOptions, placeholder="이름, 크기, 지붕 또는 입구", disabled=false, disabledReason="", revealSelection="", followMove=null, showSearch=true, showDetail, renderLabel, renderAction, searchFocusRef, assetSearchMode=false, external=null}) {
   const [query,setQuery]=useState(""), [page,setPage]=useState(0), [failed,setFailed]=useState({});
   const [size,setSize]=useState(pageSize);
   const [imageRevisions,setImageRevisions]=useState({});
@@ -75,7 +76,7 @@ export default function CardGallery({items, selected, onSelect, imageUrl, matche
       {preview}
     </button> : preview;
     return <GalleryCard key={item.id} id={item.id} identifierLabel={label+" ID"} aria-label={item.label} preview={linkedPreview}
-      action={<GalleryDetailButton {...actionProps} itemName={target ? item.label+" "+item.id : item.label}
+      action={<GalleryDetailButton {...actionProps} itemName={target ? item.label+" "+item.id : item.detailActionLabel || item.label}
         aria-controls={open ? target : undefined}/>}/>;
   })}</GalleryLayout>;
   if(external)return <section className="card-gallery" aria-label={label+" 카드 갤러리"}>{!items.length && <p>{external.emptyMessage}</p>}{failures}{cards}</section>;
@@ -84,10 +85,12 @@ export default function CardGallery({items, selected, onSelect, imageUrl, matche
     hint={!pages ? "검색 결과가 없습니다." : pages===1 ? "표시할 다른 페이지가 없습니다." : current===0 ? "첫 페이지입니다." : current+1===pages ? "마지막 페이지입니다." : ""}
     previous={{label:"이전 페이지",disabled:current===0,onClick:event=>movePage(event,-1)}}
     next={{label:"다음 페이지",disabled:current+1>=pages,onClick:event=>movePage(event,1)}}/>;
+  const gallerySearchInput=<input ref={searchRef} type="search" value={query} disabled={assetSearchMode && disabled}
+    onChange={event=>{setQuery(event.target.value);setPage(0);}} placeholder={placeholder}/>;
   return <section className="card-gallery" aria-label={label+" 카드 갤러리"}>
     {showSearch && <GalleryToolbar
-      search={<label>{label} 검색 <input ref={searchRef} type="search" value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}} placeholder={placeholder}/></label>}
-      actions={query && <GalleryIconButton icon="clear" label="검색 초기화" onClick={()=>{setQuery("");setPage(0);searchRef.current?.focus();}}/>}
+      search={<label>{label} 검색 {assetSearchMode ? <span className="asset-search-field"><UiIcon name="search"/>{gallerySearchInput}</span> : gallerySearchInput}</label>}
+      actions={(query || assetSearchMode) && <GalleryIconButton disabled={assetSearchMode && (disabled || !query)} icon="clear" label="검색 초기화" onClick={()=>{setQuery("");setPage(0);searchRef.current?.focus();}}/>}
       pageSize={pageSizeOptions && <label>페이지 크기 <select value={size} onChange={event=>{setSize(Number(event.target.value));setPage(0);}}>{pageSizeOptions.map(value=><option key={value} value={value}>{value}개</option>)}</select></label>}/>}
     {selected && <p role="status">선택한 {label} · {selectedItem ? (selectedItem.label===selectedItem.id ? selectedItem.id : `${selectedItem.label} · ${selectedItem.id}`) : selected}{!visible.some(item=>item.id===selected) && " · 현재 페이지에 표시되지 않습니다."}</p>}
     {disabled && disabledReason && <p id={disabledId}>{disabledReason}</p>}

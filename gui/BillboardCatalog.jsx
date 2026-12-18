@@ -10,6 +10,7 @@ import ConversationLink from "./ConversationLink.jsx";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
 import {GalleryList, GalleryListItem} from "./GalleryCard.jsx";
+import UiIcon from "./UiIcon.jsx";
 import CardGallery from "./CardGallery.jsx";
 import GeneratorPageIdentity from "./GeneratorPageIdentity.jsx";
 import GeneratorUsage from "./GeneratorUsage.jsx";
@@ -86,7 +87,16 @@ export default function BillboardCatalog({choose}){
   }
   const resultsStale=!!page && displayedRequest!==request;
   const filtersChanged=query!==(request.query || "") || category!==(request.category || "");
-  const pageReason=loading ? "조회가 끝나면 페이지를 이동할 수 있습니다." : resultsStale ? "목록을 다시 검색한 뒤 페이지를 이동하세요." : filtersChanged ? "변경된 검색 조건으로 검색한 뒤 페이지를 이동하세요." : "";
+  const [composingQueryText,setComposingQueryText]=useState(false);
+  // 한글 조합이 끝난 뒤에만 요청하고 새 입력이 오면 예약된 검색을 취소한다.
+  useEffect(()=>{
+    if(!filtersChanged || locked || composingQueryText)return;
+    const pendingCatalogSearch=setTimeout(()=>{
+      setRequest({offset:0,limit:request.limit,query,...(category?{category}:{})});
+    },300);
+    return ()=>clearTimeout(pendingCatalogSearch);
+  },[filtersChanged,locked,composingQueryText,request.limit,query,category]);
+  const pageReason=loading ? "조회가 끝나면 페이지를 이동할 수 있습니다." : resultsStale ? "목록을 다시 검색한 뒤 페이지를 이동하세요." : filtersChanged ? "검색 결과가 갱신되면 페이지를 이동할 수 있습니다." : "";
   const emptyResults=loading || resultsStale || filtersChanged ? "이전 조회에서 표시할 빌보드가 없었습니다." : page?.total ? "현재 페이지에 표시할 빌보드가 없습니다. 이전 페이지를 확인하세요." : "조회한 조건에 맞는 빌보드가 없습니다.";
   function selectAsset(id,event){
     const asset=page.items.find(item=>item.id===id);
@@ -117,17 +127,17 @@ export default function BillboardCatalog({choose}){
       <GalleryToolbar
         filter={<label>분류<select disabled={disabled} aria-describedby={disabledBy} value={category} onChange={e=>setCategory(e.target.value)}>
           <option value="">전체</option>{Object.entries(categories).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>}
-        search={<label><span>이름·ID·모델링 설명·<wbr/>사용 맵</span><input disabled={disabled} aria-describedby={disabledBy} ref={queryRef} type="search" maxLength={100} value={query} onChange={e=>setQuery(e.target.value)}/></label>}
+        search={<label><span>이름·ID·모델링 설명·<wbr/>사용 맵</span><span className="asset-search-field"><UiIcon name="search"/><input disabled={locked} aria-describedby={lockDescription} onCompositionStart={()=>setComposingQueryText(true)} onCompositionEnd={()=>setComposingQueryText(false)} ref={queryRef} type="search" maxLength={100} value={query} onChange={e=>setQuery(e.target.value)}/></span></label>}
         actions={<>
           <GalleryIconButton ref={searchRef} type="submit" icon={refresh?"refresh":"search"} label={refresh?"빌보드 새로고침":"빌보드 검색"} disabled={disabled} aria-describedby={disabledBy}/>
-          <GalleryIconButton icon="clear" label="검색 초기화" onClick={resetFilters} disabled={disabled} aria-describedby={disabledBy}/>
+          <GalleryIconButton icon="clear" label="검색 초기화" onClick={resetFilters} disabled={disabled || (!category && !query && !request.offset && !filtersChanged)} aria-describedby={disabledBy}/>
         </>}
         pageSize={<label>페이지 크기<select value={request.limit} disabled={disabled} aria-describedby={disabledBy}
           onChange={changePageSize}>
           {[12,24,48].map(size=><option key={size} value={size}>{size}개</option>)}
         </select></label>}/>
     </form>
-    {filtersChanged && page && !loading && <p role="status">검색 조건이 변경되었습니다. {page.items.length ? "아래는 이전 조건의 결과입니다." : "이전 조회에 표시할 빌보드가 없었습니다."} 빌보드 검색을 눌러 적용하세요.</p>}
+    {filtersChanged && page && !loading && <p role="status">검색 조건이 변경되었습니다. {page.items.length ? "아래는 이전 조건의 결과입니다." : "이전 조회에 표시할 빌보드가 없었습니다."} 입력을 마치면 자동으로 검색합니다.</p>}
     {loading && <p id={loadingId} role="status">{page ? (page.items.length ? "새 결과를 조회하고 있습니다. 아래는 이전 조회 결과입니다." : "새 결과를 조회하고 있습니다. 이전 조회에 표시할 빌보드가 없었습니다.") : "카탈로그 조회 중…"}</p>}
     {resultsStale && !loading && <p role="status">조회에 실패했습니다. {page.items.length ? "아래는 이전 조회 결과입니다." : "이전 조회에 표시할 빌보드가 없었습니다."}</p>}
     {page?.storage==="database" && <SnapshotStatus/>}
@@ -140,7 +150,7 @@ export default function BillboardCatalog({choose}){
         hint={hint} hintId={pageReasonId}
         previous={{label:"이전 페이지",disabled:disabled || !!pageReason || !page.offset,onClick:event=>movePage(Math.max(0,page.offset-page.limit),event)}}
         next={{label:"다음 페이지",disabled:disabled || !!pageReason || page.next_offset==null,onClick:event=>movePage(page.next_offset,event)}}/>
-      <CardGallery label="빌보드" showDetail items={page.items.map(asset=>({id:asset.id,label:billboardVariantLabel(asset),description:billboardCategoryLabel(categories,asset.category)}))} selected={selected?.id} imageUrl={item=>imageUrl(item.id)+"?r="+imageRevision} onSelect={selectAsset} external={{detailId,emptyMessage:emptyResults,disabledItem:item=>loading || (locked && selected?.id!==item.id),disabledReasonId:disabledBy,focusFallback:searchRef}}/>
+      <CardGallery label="빌보드" showDetail items={page.items.map(asset=>({id:asset.id,label:billboardVariantLabel(asset),description:billboardCategoryLabel(categories,asset.category)}))} selected={selected?.id} imageUrl={item=>imageUrl(item.id)+"?r="+imageRevision} onSelect={selectAsset} external={{detailId,emptyMessage:emptyResults,disabledItem:item=>loading || filtersChanged || (locked && selected?.id!==item.id),disabledReasonId:disabledBy,focusFallback:searchRef}}/>
     </div>}
     {selected && <section id={detailId} ref={detailRef} tabIndex={-1} aria-label="선택한 빌보드 상세" className="billboard-detail">
       <div className="billboard-detail-heading">

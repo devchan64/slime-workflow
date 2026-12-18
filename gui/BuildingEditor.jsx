@@ -289,20 +289,23 @@ export function BuildingRegistration({generation,busy,disabledReason,setBusy,onR
 export function BuildingAssetList({assets,selected,disabled,disabledReason,onSelect,image,revealSelection}){
   const items=assets.map(asset=>{
     const names=[...new Set((asset.maps || []).map(usage=>usage.name).filter(Boolean))];
-    return {id:asset.texture,label:names[0] || asset.texture,names};
+    const buildingMapNames=[...new Set((asset.maps || []).map(usage=>usage.map).filter(Boolean))].join(", ");
+    const buildingDisplayName=names[0] || asset.texture;
+    return {id:asset.texture,label:buildingDisplayName,names,description:buildingMapNames,
+      detailActionLabel:buildingMapNames ? [buildingDisplayName,buildingMapNames,asset.texture].join(" · ") : undefined};
   });
   function searchItems(items,query){
     const term=query.trim().toLocaleLowerCase();
     if(!term)return items;
     return items.flatMap(item=>{
       const names=item.names.filter(name=>name.toLocaleLowerCase().includes(term));
-      if(!names.length && !item.id.toLocaleLowerCase().includes(term))return [];
+      if(!names.length && !item.description.toLocaleLowerCase().includes(term) && !item.id.toLocaleLowerCase().includes(term))return [];
       const aliases=names.filter(name=>name!==item.label);
       const matchedName=names.find(name=>name.toLocaleLowerCase()===term) || names[0];
-      return [{...item,matchedName,description:aliases.length ? "일치한 배치 이름 · "+aliases.join(", ") : ""}];
+      return [{...item,matchedName,description:[item.description,...aliases].filter(Boolean).join(" · ")}];
     });
   }
-  return <CardGallery items={items} selected={selected} onSelect={onSelect} imageUrl={item=>image(item.id)} searchItems={searchItems} label="건물" showDetail pageSize={10} pageSizeOptions={[10,20,40]} placeholder="건물 이름 또는 ID 검색" disabled={disabled} disabledReason={disabledReason} revealSelection={revealSelection}/>;
+  return <CardGallery items={items} selected={selected} onSelect={onSelect} imageUrl={item=>image(item.id)} searchItems={searchItems} label="건물" assetSearchMode showDetail pageSize={10} pageSizeOptions={[10,20,40]} placeholder="건물 이름 또는 ID 검색" disabled={disabled} disabledReason={disabledReason} revealSelection={revealSelection}/>;
 }
 
 export default function BuildingEditor(){
@@ -320,15 +323,19 @@ export default function BuildingEditor(){
   const editTarget=useRef(null),detailHeading=useRef(null),selectedCard=useRef(null),focusDetail=useRef(false);
   const [previewIndex,setPreviewIndex]=useState(0);
   const [detailOpen,setDetailOpen]=useState(false);
+  function focusBuildingDetail(){
+    detailHeading.current?.focus({preventScroll:true});
+    detailHeading.current?.scrollIntoView({block:"start"});
+  }
   function openBuilding(id,event,item){
     const asset=catalog.assets.find(row=>row.texture===id);
     setPreviewIndex(Math.max(0,asset.maps.findIndex(usage=>usage.name===item.matchedName)));
     selectedCard.current=event.currentTarget;
-    if(selected===id && detailOpen)detailHeading.current?.focus();
+    if(selected===id && detailOpen)focusBuildingDetail();
     else {focusDetail.current=true;setSelected(id);setDetailOpen(true);}
   }
   useEffect(()=>{
-    if(focusDetail.current){focusDetail.current=false;detailHeading.current?.focus();}
+    if(focusDetail.current){focusDetail.current=false;focusBuildingDetail();}
   },[selected,detailOpen]);
   useEffect(()=>{document.title="건물 에셋 관리";},[]);
   useEffect(()=>()=>{const request=retiring.current;retiring.current=null;request?.abort();},[]);

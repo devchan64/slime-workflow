@@ -1419,6 +1419,12 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
   :is(.building-edit-layout,.billboard-edit-layout) :is(input,select,button) {scroll-margin-top:calc(27vh + 1rem)}
 }
 
+.gallery-search-controls .asset-search-field {position:relative;display:block}
+.gallery-search-controls .asset-search-field .ui-icon {position:absolute;left:.7rem;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.gallery-search-controls .asset-search-field input[type=search] {padding-inline-start:2.4rem}
+
+.asset-search-field input[type=search]::-webkit-search-cancel-button {display:none}
+
 .editable-label {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;min-width:0}
 .editable-label strong {flex:1 1 6rem;overflow-wrap:anywhere}
 .editable-label input {flex:1 0 100%;width:100%;min-width:0;box-sizing:border-box}
