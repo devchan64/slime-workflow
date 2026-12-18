@@ -7,20 +7,18 @@ import unittest
 
 
 class BillboardNumericUiTests(unittest.TestCase):
-    def test_crop_threshold_has_help_and_busy_reason(self):
+    def test_crop_automatic_preview_and_busy_reason(self):
         gui=Path(__file__).resolve().parents[2]/'gui'
         with tempfile.TemporaryDirectory() as directory:
             bundle=Path(directory)/'crop.cjs'
             subprocess.run([str(gui/'node_modules/.bin/esbuild'),'BillboardCrop.jsx','--bundle','--platform=node','--format=cjs','--external:react','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
             script="""const React=require('react'),server=require('react-dom/server'),assert=require('node:assert/strict');
-              const {default:Crop,invalidCropThreshold}=require(process.argv[1]);
-              for(const value of ['0','5','254'])assert.equal(invalidCropThreshold(value),false);
-              for(const value of ['',null,'-1','255','1.5','not-a-number'])assert.equal(invalidCropThreshold(value),true);
+              const {default:Crop}=require(process.argv[1]);
               const html=server.renderToStaticMarkup(React.createElement(Crop,{source:{texture:'asset',revision:'r'},busy:true,setBusy:()=>{},onSaved:()=>{}}));
               const fieldset=html.match(/<fieldset[^>]*>/)[0],id=fieldset.match(/aria-describedby="([^"]+)"/)[1];
               assert.ok(html.includes('id="'+id+'" role="status"'));assert.match(fieldset,/disabled=""/);
-              const input=html.match(/<input[^>]*type="number"[^>]*>/)[0],help=input.match(/aria-describedby="([^"]+)"/)[1];
-              assert.ok(html.includes('id="'+help+'" class="billboard-crop-help"'));assert.match(input,/step="1"/);"""
+              assert.match(html,/1. 미리보기 생성/);
+              assert.doesNotMatch(html,/type="number"|크롭 저장|기준 자동 추천/);"""
             subprocess.run(['node','-e',script,str(bundle)],cwd=gui,check=True,capture_output=True,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
 
     def test_error_is_described_without_changing_label(self):

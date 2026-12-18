@@ -15,7 +15,8 @@ export function validResizeResult(result,plan,texture){
 }
 
 export default function BillboardLifecycle({texture,onComplete,onInteractionChange}){
-  const busyId=useId();
+  const busyId=useId(),lockId=useId();
+  const [active,setActive]=useState(null);
   const [size,setSize]=useState(128),[plan,setPlan]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
   const previewRequest=useRef(null),saving=useRef(null),details=useRef(null),origin=useRef(null),planHeading=useRef(null),status=useRef(null),restoreFocus=useRef(false);
   useEffect(()=>()=>{const preview=previewRequest.current,request=saving.current;previewRequest.current=null;saving.current=null;preview?.abort();request?.abort();},[]);
@@ -26,7 +27,8 @@ export default function BillboardLifecycle({texture,onComplete,onInteractionChan
     if(details.current?.open)restoreLostFocus(document,(plan ? planHeading : message ? status : origin).current);
   },[busy,plan,message]);
   async function prepare(kind){
-    if(previewRequest.current || saving.current)return;
+    if(previewRequest.current || saving.current || plan)return;
+    setActive(kind);
     origin.current=document.activeElement;restoreFocus.current=true;
     const controller=new AbortController();previewRequest.current=controller;let timedOut=false;
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
@@ -77,18 +79,37 @@ export default function BillboardLifecycle({texture,onComplete,onInteractionChan
     try{onComplete(texture+(retiring?" 폐기 완료":" 원본 축소 완료"),{retired:retiring});}
     catch{setMessage("처리는 완료됐지만 목록 갱신을 확인하지 못했습니다. 에셋 목록을 새로고침하세요.");}
   }
-  return <GeneratorSectionCard cardRef={details} onOpenChange={open=>{if(!open)restoreFocus.current=false;}} title="원본 해상도와 에셋 폐기"><fieldset disabled={busy} aria-describedby={busy ? busyId : undefined}><legend className="generator-visually-hidden">원본 해상도와 에셋 폐기 검토</legend>
-    <label>원본 긴 변 (px)<select value={size} onChange={e=>{setSize(Number(e.target.value));setPlan(null);}}>
-      {[128,256,384,512].map(v=><option key={v}>{v}</option>)}</select></label>
-    <button type="button" onClick={()=>prepare("resize")}>축소 내용 확인</button><button type="button" onClick={()=>prepare("retire")}>폐기 영향 조회</button>
-    {busy && <p id={busyId} role="status">에셋 요청을 처리하고 있습니다.</p>}
-    {plan && <section><h3 ref={planHeading} tabIndex={-1}>{texture}</h3>{plan.kind==="retire"?<>
-      <RecordGallery records={{title:"제거될 맵 배치",summary:plan.maps.reduce((n,m)=>n+m.removed,0)+"개 배치",
-        columns:["맵","제거 수"],rows:plan.maps.map(m=>[m.map,m.removed])}}/>
-      <p>{plan.storage==="database"?"원본 파일을 보존하고 DB에서 폐기합니다.":"원본과 생성 이력을 폐기 경로에 보존합니다."}</p></>:
-      <p>{plan.before.join(" × ")} px → 긴 변 {plan.request.size}px</p>}
-      <button type="button" onClick={confirm}>{plan.kind==="retire"?"확인한 에셋 폐기":"원본 축소 저장"}</button>
-      <button type="button" onClick={event=>{const focused=event.currentTarget;setPlan(null);requestAnimationFrame(()=>{if(details.current?.open && (document.activeElement===document.body || document.activeElement===focused) && origin.current?.isConnected)origin.current.focus();});}}>취소</button></section>}
-    {message && <p ref={status} tabIndex={-1} role="alert">{message}</p>}
-  </fieldset></GeneratorSectionCard>;
+  function renderCard(kind,title){
+    const current=active===kind;
+    const locked=!current && (busy || Boolean(plan));
+    const retiring=kind==="retire";
+    return <GeneratorSectionCard cardRef={current ? details : undefined} title={title}
+      summary={current && (busy ? "처리 중" : plan ? "검토 중" : message ? "확인 필요" : "")}
+      onOpenChange={open=>{if(current && !open)restoreFocus.current=false;}}>
+      {locked && <p id={lockId}>{retiring ? "원본 해상도" : "에셋 폐기"} 작업을 완료하거나 취소한 뒤 진행하세요.</p>}
+      <fieldset className="billboard-lifecycle" disabled={busy || locked} aria-describedby={locked ? lockId : busy ? busyId : undefined}>
+        <legend className="generator-visually-hidden">{title}</legend>
+        <div className="billboard-lifecycle-row">
+          {!retiring && <label>원본 긴 변 (px)<select value={size} onChange={e=>{setSize(Number(e.target.value));setPlan(null);if(current)setMessage("");}}>
+            {[128,256,384,512].map(v=><option key={v}>{v}</option>)}</select></label>}
+          <button type="button" disabled={current && Boolean(plan)} onClick={()=>prepare(kind)}>{retiring ? "폐기 영향 조회" : "축소 내용 확인"}</button>
+        </div>
+        {current && busy && <p id={busyId} role="status">{title} 요청을 처리하고 있습니다.</p>}
+        {plan?.kind===kind && <section>
+          <h3 ref={planHeading} tabIndex={-1}>{texture}</h3>
+          {retiring ? <>
+            <RecordGallery records={{title:"제거될 맵 배치",summary:plan.maps.reduce((n,m)=>n+m.removed,0)+"개 배치",
+              columns:["맵","제거 수"],rows:plan.maps.map(m=>[m.map,m.removed])}}/>
+            <p>{plan.storage==="database"?"원본 파일을 보존하고 DB에서 폐기합니다.":"원본과 생성 이력을 폐기 경로에 보존합니다."}</p></>:
+            <p>{plan.before.join(" × ")} px → 긴 변 {plan.request.size}px</p>}
+          <div className="billboard-lifecycle-row">
+            <button type="button" onClick={confirm}>{retiring ? "확인한 에셋 폐기" : "원본 축소 저장"}</button>
+            <button type="button" onClick={()=>{restoreFocus.current=true;setPlan(null);}}>취소</button>
+          </div>
+        </section>}
+        {current && message && <p ref={status} tabIndex={-1} role="alert">{message}</p>}
+      </fieldset>
+    </GeneratorSectionCard>;
+  }
+  return <>{renderCard("resize","원본 해상도")}{renderCard("retire","에셋 폐기")}</>;
 }

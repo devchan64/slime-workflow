@@ -1,5 +1,4 @@
 import {BILLBOARD_GRADIENT_DEFAULTS} from "./ui/map/vendor/field-renderer/field-renderer.mjs";
-import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import {billboardNumberInput} from "./billboardNumberInput.mjs";
 import BillboardHistory,{receiptLabel} from "./BillboardHistory.jsx";
 import BillboardGroundPreview from "./BillboardGroundPreview.jsx";
@@ -14,7 +13,7 @@ import {billboardSaveNotice} from "./billboardSaveNotice.mjs";
 
 export const billboardPropertyLabels={anchorX:"앵커 X",anchorY:"앵커 Y",displayHeight:"표시 높이",billboardPlacementAnchor:"배치 기준",groundFootprintColumns:"점유 열",groundFootprintRows:"점유 행",
   shadowOffsetColumn:"그림자 열 이동",shadowOffsetRow:"그림자 행 이동",shadowScaleX:"그림자 가로 배율",shadowScaleY:"그림자 세로 배율",
-  shadowGradientStart:"그림자 시작 배율",shadowLengthRatio:"그림자 길이 (반경 비율)",shadowOpacity:"그림자 최대 농도",
+  shadowGradientStart:"그림자 시작 배율",shadowLengthRatio:"그림자 길이",shadowOpacity:"그림자 최대 농도",
   billboardBlocksMovement:"통행 차단"};
 const labels=billboardPropertyLabels;
 export function invalidDisplayHeight(value){return value!=="" && (!Number.isFinite(Number(value)) || Number(value)<0.005 || Number(value)>1024);}
@@ -50,7 +49,7 @@ export function BillboardMapReview({preview}){
 
 export function BillboardReviewSummary({result}){
   const change=result.changes[0];
-  return <><p>에셋: {change.texture}</p><ResultTable table={{title:"공용 속성 변경",summary:result.note,columns:["속성","기존","변경 후"],
+  return <><p>에셋: {change.texture}</p><ResultTable table={{title:"속성 변경",summary:result.note,columns:["속성","기존","변경 후"],
     rows:Object.entries(change.after).filter(([key,value])=>value!==change.before[key])
       .map(([key,value])=>[labels[key] || key,String(change.before[key] ?? ""),String(value)])}}/>
     <BillboardMapReview preview={result}/>
@@ -200,7 +199,7 @@ export default function BillboardProperties({texture,detailRef,onCrop,onDirtyCha
       {source.initial && <p>최초 설정 초안 · 기본 점유 1×1, 표시 높이 128px입니다. 원본을 확인한 뒤 검토하세요.</p>}
       <div className="billboard-edit-layout">
         <BillboardGroundPreview source={source} edits={edits} invalidInputs={invalidNumericEdits} onFit={editFields}/>
-        <div className="billboard-properties-grid">
+        <div className="ui-option-grid billboard-properties-grid">
           {Object.keys(labels).filter(key=>key!=="billboardBlocksMovement").map(key=>key==="billboardPlacementAnchor" ?
             <div key={key} className="billboard-placement-field"><label>배치 기준<select disabled={automaticPlacement} aria-describedby={automaticPlacement ? placementReasonId : undefined} value={automaticPlacement?(Number(properties.anchorY)<0.5?"top":"bottom"):(properties.billboardPlacementAnchor ?? "")} onChange={e=>edit("billboardPlacementAnchor",e.target.value)}>
         <option value="" disabled>미지정</option><option value="top">위쪽</option><option value="bottom">아래쪽</option></select></label>
@@ -210,23 +209,17 @@ export default function BillboardProperties({texture,detailRef,onCrop,onDirtyCha
       <label className="billboard-checkbox"><input type="checkbox" checked={properties.billboardBlocksMovement ?? false} onChange={e=>edit("billboardBlocksMovement",e.target.checked)}/>통행 차단</label></div>
       </div>
       {saveWarning && <p role="alert">{saveWarning}</p>}
-      <div className="billboard-gradient-help">
-        <p>시작 배율까지 최대 농도를 유지합니다. 길이는 기본 반경에 대한 비율이며 두 값의 합이 1이면 기존 윤곽에서 끝납니다.</p>
+      <div className="billboard-edit-actions">
         <button type="button" onClick={()=>editFields(BILLBOARD_GRADIENT_DEFAULTS)}>그라데이션 초기화</button>
-      </div>
-      <div className="billboard-edit-actions">{hasEdits && <p id={reloadReasonId} role="status">변경 사항이 있습니다. <button type="button" disabled={busy} onClick={event=>{restoreLoadFocus.current=document.activeElement===event.currentTarget;setEdits({});onDirtyChange(false);setReview(null);setNotice("");}}>편집 취소</button></p>}
+        {hasEdits && <p id={reloadReasonId} role="status">변경 사항이 있습니다. <button type="button" disabled={busy} onClick={event=>{restoreLoadFocus.current=document.activeElement===event.currentTarget;setEdits({});onDirtyChange(false);setReview(null);setNotice("");}}>편집 취소</button></p>}
       <ActionButton variant="primary" type="submit" reasons={[!source.initial && !hasEdits && "변경한 속성이 없습니다.",invalidNumericEdits && "숫자 속성의 입력을 확인하세요."]}>속성 변경 검토</ActionButton></div>
       {review && <section ref={reviewRef} tabIndex={-1} className="ui-focus-target" aria-label="빌보드 속성 변경 확인">
         <div className="billboard-review-results" role="region" aria-label="변경 전후와 맵 검토 결과" tabIndex={0}>
           <BillboardReviewSummary result={review.result}/>
         </div>
-        <button ref={saveButton} type="button" disabled={Boolean(saveWarning)} onClick={save}>검토한 속성 저장</button><button type="button" onClick={()=>{const focused=document.activeElement;setReview(null);requestAnimationFrame(()=>{if((document.activeElement===document.body || document.activeElement===focused) && reviewTrigger.current?.isConnected)reviewTrigger.current.focus();});}}>검토 닫기</button></section>}
+        <div className="billboard-review-actions"><button ref={saveButton} data-variant="primary" type="button" disabled={Boolean(saveWarning)} onClick={save}>검토한 속성 저장</button><button type="button" onClick={()=>{const focused=document.activeElement;setReview(null);requestAnimationFrame(()=>{if((document.activeElement===document.body || document.activeElement===focused) && reviewTrigger.current?.isConnected)reviewTrigger.current.focus();});}}>검토 닫기</button></div></section>}
     </fieldset></form>}
-    {(!busy || source) && <div className="action-button"><button data-variant={source ? undefined : "primary"} ref={loadButton} type="button" disabled={busy || hasEdits} aria-describedby={[busy && busyReasonId,hasEdits && reloadReasonId].filter(Boolean).join(" ") || undefined} onClick={load}>공용 속성 다시 불러오기</button></div>}
-    {source && <GeneratorSectionCard title="배치·크기·그림자 설명">
-      <p>점유는 타일 수, 표시 높이는 픽셀 단위입니다. 앵커는 {automaticPlacement ? "타일 교차점 기준" : "이미지 안의 0~1 좌표"}입니다. 그림자 이동은 타일 단위이며 자동 맞춤은 위치를 유지하고 배율만 조정합니다.</p>
-      <p>앵커·높이·그림자 이동은 소수 둘째 자리로 반올림됩니다. {shadowVersion===2 ? "그림자 배율은 소수 여섯째 자리로 반올림됩니다." : "그림자 배율도 소수 둘째 자리로 반올림됩니다."}</p>
-    </GeneratorSectionCard>}
+    {(!busy || source) && <div className="action-button"><button data-variant={source ? undefined : "primary"} ref={loadButton} type="button" disabled={busy || hasEdits} aria-describedby={[busy && busyReasonId,hasEdits && reloadReasonId].filter(Boolean).join(" ") || undefined} onClick={load}>속성 다시 불러오기</button></div>}
     <BillboardHistory texture={texture} labels={labels} refresh={historyRefresh}/>
     {source && !source.initial && !hasEdits && <BillboardCrop key={source.revision} source={source} busy={busy} setBusy={setBusy}
       onSaved={({restoreFocus}={})=>{restoreLoadFocus.current=Boolean(restoreFocus);setSource(null);setReview(null);setNotice("원본 크롭 저장 완료");onCrop();}}/>}

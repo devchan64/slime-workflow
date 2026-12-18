@@ -44,7 +44,7 @@ class DatabaseImageTests(unittest.TestCase):
                 'properties':{'anchorX':0,'anchorY':0,'displayHeight':100,'billboardAnchorMode':'tile-intersection','groundFootprintColumns':1,'groundFootprintRows':1,'billboardBlocksMovement':False,'shadowOffsetColumn':0,'shadowOffsetRow':0,'shadowScaleX':1,'shadowScaleY':1,'shadowCoordinateVersion':2,'shadowSizeVersion':2},
                 'image':{'imageId':'test','version':'v1','path':'assets/billboards/test.png','publishedPath':'/registered-assets/assets/billboards/test.png',
                     'sha256':hashlib.sha256(current_original_bytes).hexdigest(),'width':100,'height':100}}
-            current_request_record={'texture':'test','revision':json.dumps({'test':2})}
+            current_request_record={'alphaThreshold':'auto','texture':'test','revision':json.dumps({'test':2})}
             with patch.dict(os.environ,{'SLIME_ASSETS_ROOT':str(current_asset_root)}),patch.object(database_images,'EDITOR_STORAGE_DIRECTORY',current_asset_root/'pending'),patch.object(database_images,'execute_content_api_request') as current_api_mock:
                 current_api_mock.return_value=current_asset_record
                 current_preview_record=database_images.preview_database_image_crop(current_request_record)
@@ -60,7 +60,9 @@ class DatabaseImageTests(unittest.TestCase):
                 current_api_mock.side_effect=None
                 current_prepared_record=json.loads((current_asset_root/'pending'/(current_preview_record['token']+'-image.json')).read_text())
                 current_api_mock.side_effect=[{'saved':True},{'image':current_prepared_record['request']['image']}]
-                database_images.save_database_image_change(current_confirm_record)
+                current_saved_record=database_images.save_database_image_change(current_confirm_record)
+                self.assertEqual(current_saved_record['token'],current_preview_record['token'])
+                self.assertEqual(current_saved_record['alpha_threshold'],current_preview_record['alpha_threshold'])
                 self.assertEqual(current_api_mock.call_args_list[-2],current_first_request)
                 self.assertEqual(current_source_path.read_bytes(),current_original_bytes)
                 with Image.open(current_asset_root/current_prepared_record['request']['image']['path']) as current_saved_image:

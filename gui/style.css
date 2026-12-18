@@ -365,9 +365,7 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .billboard-standalone :is(.generator-changelog,.generator-usage) :is(.assistant-markdown,pre) {cursor:text;overflow-wrap:anywhere}
 .billboard-standalone .generator-changelog .assistant-markdown :is(h3,h4) {margin:.75rem 0 .5rem}
 .billboard-review-results {max-height:60vh;overflow:auto;overflow-wrap:anywhere;margin-bottom:.75rem}
-.billboard-review-results + button {margin-inline-end:.5rem}
-.billboard-gradient-help {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
-.billboard-gradient-help p {margin:0;flex:1 1 22rem;color:var(--muted);font-size:.9rem;line-height:1.45}
+.billboard-review-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
 .billboard-edit-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
 .billboard-edit-actions > p {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:0}
 .billboard-map-review table {width:100%;min-width:0;table-layout:fixed}
@@ -383,16 +381,9 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .billboard-catalog input[type=file] {max-width:100%;min-width:0;box-sizing:border-box}
 .billboard-preview-controls .ui-option-grid > label {padding-inline-end:.5rem}
 .billboard-ground-preview canvas {margin-bottom:.75rem}
-.billboard-edit-layout .billboard-properties-grid {
-  min-width:0;align-items:start;gap:12px 8px;margin:0;
-  grid-template-columns:repeat(auto-fit,minmax(min(100%,12.5rem),1fr));
-}
-.billboard-edit-layout .billboard-properties-grid > .billboard-checkbox {align-self:start}
-.billboard-edit-layout :is(.ratio-input-field,.billboard-placement-field) {display:grid;gap:4px;align-content:start}
-.billboard-edit-layout .billboard-properties-grid small {line-height:1.4;overflow-wrap:anywhere}
 .billboard-edit-layout .billboard-ground-preview {margin:0}
 .billboard-edit-layout .billboard-preview-controls {margin:0}
-.billboard-edit-layout .billboard-ground-preview p {line-height:1.45;font-size:.9rem}
+.billboard-edit-layout .billboard-ground-preview p {line-height:1.5;font-size:.875rem}
 @container (width < 49rem) {
   .billboard-edit-layout {gap:.5rem}
   .billboard-edit-layout .billboard-ground-preview p {margin:0}
@@ -811,12 +802,12 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .chat-queue-current p {white-space:pre-wrap;overflow-wrap:anywhere;margin:.5rem 0}
 
 .billboard-catalog .billboard-properties-form {display:block;width:100%;max-width:none;margin:.5rem 0;padding:0}
-.billboard-properties-form > fieldset {box-sizing:border-box;width:100%;margin:0;padding:.8rem;border:1px solid var(--line);border-radius:.5rem}
-.billboard-properties-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.75rem;margin-bottom:1rem}
-.billboard-properties-grid > label:not(.billboard-checkbox),.billboard-properties-grid > div > label {display:grid;gap:.35rem;min-width:0}
+.billboard-properties-form > fieldset {box-sizing:border-box;width:100%;margin:0;padding:.75rem;border:1px solid var(--line);border-radius:.5rem}
+.billboard-properties-grid:not(.ui-option-grid) {display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.75rem;margin-bottom:1rem}
+.billboard-properties-grid > label:not(.billboard-checkbox),.billboard-properties-grid > div > label {display:grid;gap:4px;min-width:0}
 .billboard-properties-grid > div {min-width:0}
 .billboard-properties-grid :is(input[type=number],select) {box-sizing:border-box;width:100%;min-width:0;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem}
-.billboard-properties-grid > .billboard-checkbox {display:flex;align-items:center;gap:.5rem;align-self:end;min-height:2.5rem}
+.billboard-properties-grid > .billboard-checkbox {display:flex;align-items:center;gap:.5rem;min-height:2.5rem}
 .billboard-properties-form > fieldset > button {margin:.75rem .5rem 0 0}
 
 .billboard-ground-preview {min-width:0;padding:.85rem;border:1px solid var(--line);border-radius:.5rem}
@@ -826,15 +817,16 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .billboard-ground-preview canvas[hidden] {display:none}
 .billboard-ground-preview p {margin:.5rem 0 0}
 
+.billboard-lifecycle {margin:0;padding:0;border:0;overflow-wrap:anywhere}
+.billboard-lifecycle-row {display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
+.billboard-lifecycle-row label {display:grid;gap:.25rem}
 .billboard-crop {margin-top:1rem}
 .billboard-crop > .generator-section-card-body > fieldset {max-width:44rem;margin-top:.5rem;padding:1rem;border:1px solid var(--line);border-radius:.5rem}
 .billboard-crop-controls {display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
-.billboard-crop-controls label {display:grid;gap:.35rem}
-.billboard-crop-controls input {width:7rem}
-.billboard-crop-preview {display:block;box-sizing:border-box;width:min(100%,24rem);max-height:24rem;margin:1rem 0;padding:4px;overflow:visible;background-color:#d9dce2;background-image:linear-gradient(45deg,var(--muted) 25%,transparent 25%),linear-gradient(-45deg,var(--muted) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,var(--muted) 75%),linear-gradient(-45deg,transparent 75%,var(--muted) 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0}
-.billboard-crop section > button {margin-right:.5rem}
+.billboard-crop-comparison {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.75rem;margin:.75rem 0}
+.billboard-crop-comparison figure {margin:0;min-width:0}
+.billboard-crop-preview {display:block;box-sizing:border-box;width:auto;max-width:100%;max-height:24rem;margin:.5rem auto 0;overflow:hidden;background-color:#d9dce2;background-image:linear-gradient(45deg,var(--muted) 25%,transparent 25%),linear-gradient(-45deg,var(--muted) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,var(--muted) 75%),linear-gradient(-45deg,transparent 75%,var(--muted) 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0}
 
-.billboard-crop-help {margin:.65rem 0;color:var(--muted);font-size:.9rem}
 .billboard-crop :where([tabindex="-1"]):focus {outline:2px solid var(--accent);outline-offset:3px}
 
 .gallery-result-list {list-style:none;padding:0;min-width:0}
@@ -1374,17 +1366,17 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .building-preview-panel canvas + p {margin-top:.5rem}
 .building-control-row {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
 .building-control-row > span {margin-inline-end:.25rem}
-.building-properties-form .building-property-blocks > * {gap:4px;margin:0}
-.building-property-blocks .ratio-input-field small {line-height:1.4}
+:is(.building-edit-layout,.billboard-edit-layout) > .ui-option-grid > :not(.billboard-checkbox) {
+  display:grid;align-content:start;min-inline-size:0;gap:4px;margin:0;
+}
+:is(.building-edit-layout,.billboard-edit-layout) > .ui-option-grid small {
+  font-size:.875rem;line-height:1.5;overflow-wrap:anywhere;
+}
 :is(.building-property-blocks,.billboard-edit-layout) .number-control {inline-size:100%}
 :is(.building-property-blocks,.billboard-edit-layout) .number-value input[type=number] {flex:1}
 
 .building-preview-panel canvas,.billboard-edit-layout canvas {
   display:block;margin-inline:auto;object-fit:contain;max-height:45vh;border-radius:.5rem;
-}
-.building-edit-layout .building-property-blocks {
-  grid-auto-rows:auto;
-  grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--block-width,100%)),1fr));
 }
 .building-detail h2 {scroll-margin-top:1rem}
 .billboard-properties-form [role=alert] {overflow-wrap:anywhere}
