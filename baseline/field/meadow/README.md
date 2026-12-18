@@ -7,6 +7,25 @@
 | [meadow-first-light-v1.webp](meadow-first-light-v1.webp) | 오프닝 장면 | `image.backend.story.ms-s01-ep00-art-001` | v1 | `3b467fe195e78061169d0ad446ba4ad4f1e1b7a8d0607d4688cd066652df73fc` |
 | [meadow-eagle-view-v1.png](meadow-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.meadow.eagle-view` | v1 | `dcb3cb116f55bd631d2f1736ba864b38bce770b5197eea9d8d7dac0e21cb3582` |
 | [meadow-ward-tower-v1.png](meadow-ward-tower-v1.png) | 이슬온 양식의 첫빛탑과 귀환로 | `baseline.field.meadow.ward-tower` | v1 | `5412de03330b38ace58622e7a958978ba7e1bded57d6a3f14b73ace65677179c` |
+| [외관과 남쪽 마당](meadow-prologue-depot-exterior-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.exterior` | v1 | `84f08b0108d1abe1f19f6cb7800b5338172d72e4df1df3ab351846ba152f3980` |
+| [지붕을 걷어낸 내부 구조](meadow-prologue-depot-structure-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.structure` | v1 | `1a88e68ccdad53374c07a6f1b2dbe431fd5eb5bf817c808a08d6be79c79650e0` |
+| [서쪽 옆문과 은신 통로](meadow-prologue-depot-passage-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.passage` | v1 | `2b337f14209dcb5f219dfebdc63de34c07688d302c3902e4b1821fb6ae2168b0` |
+| [심문 관찰 지점](meadow-prologue-depot-witness-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.witness` | v1 | `724d281b898b746b8eaa783b1c9eebb444f01bfd4aca502c90f46334b20cfb15` |
+| [감금실과 중앙 통로](meadow-prologue-depot-hall-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.hall` | v1 | `7c74adce58d633af37b9f5faac849c767c36fbf823f4c45159e4b1433211e06e` |
+
+## 동쪽 프롤로그 저장고 v1
+
+[구조도에서 이벤트 지점 보기](meadow-prologue-depot-v1.html) · 2026-12-18 사용자 채택 · 1536×1024 PNG 5점 · OpenAI Images API `gpt-image-2` high · 공통 화풍 v1.5.0 · 제작 기록 `meadow-prologue-depot/2026-12-18_17-44-08`.
+
+| 원화 | 제작 참조 순서 | 연속성 기준 |
+|---|---|---|
+| 외관 | 건물 원본 `meadow-prologue-depot-v1`, 이슬 초원 조감 v1, 049, 061 | 남향 박공과 쌍문, 서쪽 옆문, 낮은 돌담과 포장 마당을 유지한다. |
+| 내부 구조 | 외관, 감금실과 중앙 통로 | 오른쪽 아래가 남쪽이다. 실내 구획은 삽화 기준이며 필드의 2×2 점유와 구분한다. |
+| 은신 통로 | 050, 감금실과 중앙 통로, 심문 관찰 지점, 063 | 상자와 기둥 사이에서 건너편 칸막이를 본다. 나침반 회수 전에는 작은 빛만 보인다. |
+| 심문 관찰 지점 | 051, 052, 050, 055 | 문틈을 기준으로 왼쪽에 세르크, 오른쪽 가까이에 도윤을 배치한다. |
+| 감금실과 중앙 통로 | 055, 053, 058, 050 | 남쪽을 보면 높은 창은 왼쪽, 감금실은 오른쪽이다. 왼쪽 자물쇠를 유지하고 오른쪽 경첩이 떨어진다. |
+
+참조 번호는 제작 당시의 프롤로그 삽화다. 061과 063은 기존 구도와 소품을 참조했다. 문밖 풍경은 채택한 외관을 따른다. 현장 좌표와 맵 건물의 크기는 아래 필드 배치 기록을 따른다.
 
 ## 첫빛탑 주변 환경 v1
 

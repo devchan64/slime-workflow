@@ -48,7 +48,7 @@
 | 지역 | 월드맵 전경 | 높은 사선 원경 | 눈높이·낮은 사선 장면 | 국소 원화·시설 |
 |---|---|---|---|---|
 | [푸른 숲](field/grove/README.md) | — | [v1](field/grove/grove-eagle-view-v1.png) | [운반길과 짐승의 영역](field/grove/grove-world-scene-v1.png) | — |
-| [이슬 초원](field/meadow/README.md) | — | [v1](field/meadow/meadow-eagle-view-v1.png) | [결계탑](field/meadow/meadow-ward-tower-v1.png) | [meadow-cart-tracks-v1.webp](field/meadow/meadow-cart-tracks-v1.webp) |
+| [이슬 초원](field/meadow/README.md) | — | [v1](field/meadow/meadow-eagle-view-v1.png) | [결계탑](field/meadow/meadow-ward-tower-v1.png) · [저장고 v1](field/meadow/meadow-prologue-depot-v1.html) | [meadow-cart-tracks-v1.webp](field/meadow/meadow-cart-tracks-v1.webp) |
 | [마른 개울](field/dry-creek/README.md) | — | [v1](field/dry-creek/dry-creek-eagle-view-v1.png) | [물이 옮겨 간 자리](field/dry-creek/dry-creek-world-scene-v1.png) | — |
 | [뿌리 오솔길](field/root-trail/README.md) | — | [v1](field/root-trail/root-trail-eagle-view-v1.png) | [뿌리 아래 남은 옛 수레 홈](field/root-trail/root-trail-world-scene-v1.png) | — |
 | [바람 구릉](field/wind-hills/README.md) | — | [v1](field/wind-hills/wind-hills-eagle-view-v1.png) | [바람에 노출된 운반길](field/wind-hills/wind-hills-world-scene-v1.png) | — |
