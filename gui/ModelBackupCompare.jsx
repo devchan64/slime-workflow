@@ -4,10 +4,9 @@ import React, {useEffect, useId, useRef, useState} from 'react';
 import {managementCommand, untilAborted} from './managementCommand.js';
 import {requestErrorMessage} from './requestError.mjs';
 import {readPendingBackupRequest, validateBackupReceipt} from './modelBackupPending.mjs';
-import {backupDirectories, modelBackupPage, verificationSummary, validBackupJob, validBackupComparison, validBackupMetadata, validBackupModels, backupActionReasons} from './modelBackupResults.mjs';
+import {snapshotLabel, backupFileLabels, backupStorageLabel, backupDirectories, modelBackupPage, verificationSummary, validBackupJob, validBackupComparison, validBackupMetadata, validBackupModels, backupActionReasons} from './modelBackupResults.mjs';
 import {validCatalogHistory} from './modelCatalogSearch.mjs';
 
-const labels = {missing: '백업 누락', different: '차이 있음', matches_metadata: '크기·시간 일치', verified: 'SHA-256 일치', backup_only: '백업에만 있음', unknown: '확인 불가'};
 const jobLabels = {running: '진행 중', completed: '완료', failed: '실패', interrupted: '중단됨'};
 const presence = value => value === true ? '있음' : value === false ? '없음' : '확인 불가';
 const targets = {canonical: '기존 공유 디렉터리', latest_snapshot: '가장 최근 완료 스냅샷', snapshot_manifest: '스냅샷 자체 무결성', legacy: '이관 전 공유 디렉터리'};
@@ -63,8 +62,14 @@ export default function ModelBackupCompare({requestedSelection}) {
   });
 
   function selectModel(model) {
+    if (model.snapshot_target) {
+      model = {...model, name: model.snapshot_target, snapshot_present: true};
+    }
     if (model.local_present === false && model.snapshot_present === true) {
       setTarget('snapshot_manifest');
+      automaticSnapshotTarget.current = true;
+    } else if (model.local_present === true && model.snapshot_present === true && model.backup_present === false) {
+      setTarget('latest_snapshot');
       automaticSnapshotTarget.current = true;
     } else if (automaticSnapshotTarget.current) {
       setTarget('canonical');
@@ -117,7 +122,10 @@ export default function ModelBackupCompare({requestedSelection}) {
         setModels(result.models);
         setModelsError('');
         setBackupError(result.backup_error || '');
-        setSelected(previous => result.models.some(model => model.name === previous) ? previous : (result.models[0]?.name || ''));
+        if (!result.models.some(model => model.name === selected)) {
+          if (result.models.length) selectModel(result.models[0]);
+          else setSelected('');
+        }
       }
     }).catch(problem => {if (active) setModelsError(timedOut ? '모델 목록 조회 시간이 초과됐습니다. 다시 조회하세요.' : `모델 목록을 조회하지 못했습니다. ${requestErrorMessage(problem)}`);})
       .finally(() => {clearTimeout(timeout); if (active) {modelsRequestInFlight.current = false; setModelsLoading(false);}});
@@ -233,6 +241,7 @@ export default function ModelBackupCompare({requestedSelection}) {
   }
 
   const pageSize = 100;
+  const labels = backupFileLabels(comparison);
   const allFiles = comparison?.files || [];
   const directories = backupDirectories(allFiles, directory);
   const scopedFiles = allFiles.filter(item => !directory || item.path.startsWith(`${directory}/`));
@@ -241,7 +250,7 @@ export default function ModelBackupCompare({requestedSelection}) {
   const searchTerms = modelQuery.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const visibleJobs = jobs ? (selectedHistoryOnly ? jobs.filter(job => job.model === selected) : jobs) : [];
   const previousHistoryMessage = jobs ? visibleJobs.length ? ' 아래는 마지막 조회 결과입니다.' : selectedHistoryOnly && jobs.length ? ' 마지막 조회에서 선택한 디렉터리의 이력이 없었습니다.' : ' 마지막 조회에서 이력이 없었습니다.' : '';
-  const matchingModels = models.filter(model => searchTerms.every(term => `${model.name} ${directoryLabel(model.name, model.relative_path)}`.toLocaleLowerCase().includes(term)));
+  const matchingModels = models.filter(model => searchTerms.every(term => `${model.name} ${directoryLabel(model.name, model.relative_path)} ${backupStorageLabel(model)}`.toLocaleLowerCase().includes(term)));
   const localMissing = selectedModel?.local_present === false;
   const {compare:compareReason,metadata:metadataReason,verify:verifyReason,sync:syncReason}=backupActionReasons({busy,modelsLoading,modelsError,backupError,selected,localMissing,target,pendingRequest,selectionNeedsConfirmation});
   const actionReasons=[...new Set([compareReason,metadataReason,verifyReason,syncReason].filter(Boolean))];
@@ -258,17 +267,17 @@ export default function ModelBackupCompare({requestedSelection}) {
     {modelsLoading && <p id={modelsLoadingId} role="status">모델과 백업 목록을 확인하고 있습니다.{models.length > 0 && ' 아래는 마지막 조회 결과입니다.'}</p>}
     {(modelsLoading || modelsError) && (comparison || metadata) && <p role="status">비교·메타정보는 마지막으로 확인한 결과입니다. 모델 목록 확인 후 다시 조회하세요.</p>}
     <h3>1. 대상 선택</h3>
-    <p>로컬 모델 폴더와 Samba 백업의 최상위 디렉터리입니다. 아래 목록에서 비교할 디렉터리를 선택하세요.</p>
-    <label>디렉터리 검색 <input ref={searchRef} type="search" value={modelQuery} onChange={event => setModelQuery(event.target.value)} placeholder="예: minimax, kimodo"/></label>
+    <p>로컬 모델 폴더와 Samba 백업의 최상위 디렉터리입니다. 정상 보관(백업 전용)은 로컬에 없는 백업입니다. 보관 여부와 무결성은 별개입니다. 내용 변경은 SHA-256 검증으로 확인하세요.</p>
+    <label>디렉터리 검색 <input ref={searchRef} type="search" value={modelQuery} onChange={event => setModelQuery(event.target.value)} placeholder="예: 정상 보관, 백업 누락, kimodo"/></label>
     {modelQuery && <button type="button" onClick={() => {setModelQuery(''); searchRef.current?.focus();}}>디렉터리 검색 지우기</button>}
-    {selectedModel && <p>선택한 디렉터리 · <strong>{directoryLabel(selectedModel.name, selectedModel.relative_path)}</strong>{selectionNeedsConfirmation && ' · 직접 선택 확인 필요'} · 로컬 {presence(selectedModel.local_present)} · 기존 공유 {presence(selectedModel.backup_present)} · 완료 스냅샷 {presence(selectedModel.snapshot_present)}</p>}
+    {selectedModel && <p>선택한 디렉터리 · <strong>{directoryLabel(selectedModel.name, selectedModel.relative_path)}</strong>{selectionNeedsConfirmation && ' · 직접 선택 확인 필요'} · <strong>{backupStorageLabel(selectedModel)}</strong> · 로컬 {presence(selectedModel.local_present)} · 기존 공유 {presence(selectedModel.backup_present)} · 완료 스냅샷 {snapshotLabel(selectedModel)}</p>}
     {selectedModel?.included_targets?.length > 0 && <p>이 폴더에는 개별 백업 대상 {selectedModel.included_targets.map(name => directoryLabel(name)).join(', ')}이 포함됩니다. 전체 폴더와 개별 대상을 각각 백업하면 내용이 여러 스냅샷에 저장됩니다.</p>}
     {selectedModel?.parent_target && <p>이 설치본은 상위 백업 대상 {selectedModel.parent_target}에도 포함됩니다. 각각 백업하면 내용이 여러 스냅샷에 저장됩니다.</p>}
     {selectedModel?.equivalent_target && <p>백업 대상 {selectedModel.equivalent_target}은 같은 디렉터리입니다. 각각 백업하면 내용이 여러 스냅샷에 저장됩니다.</p>}
     {(models.length > 0 || (!modelsLoading && !modelsError)) && <PagedChoiceGallery key={modelQuery} label="백업 모델 디렉터리 목록" count={<>{modelQuery.trim() ? `검색 결과 ${matchingModels.length}개 / 전체 ${models.length}개` : `디렉터리 ${models.length}개`}{searchTerms.length > 0 && selected && !matchingModels.some(model => model.name === selected) ? ' · 현재 선택은 유지됩니다.' : ''}</>}>
       {matchingModels.map(model => <ChoiceCard key={model.name} title={directoryLabel(model.name, model.relative_path)}
-        selected={selected === model.name} selectedLabel={selectionNeedsConfirmation ? '선택 확인 필요' : '선택됨'}
-        description={`로컬 ${presence(model.local_present)} · 기존 공유 ${presence(model.backup_present)} · 완료 스냅샷 ${presence(model.snapshot_present)}`}
+        selected={selected === (model.snapshot_target || model.name)} selectedLabel={selectionNeedsConfirmation ? '선택 확인 필요' : '선택됨'}
+        description={`${backupStorageLabel(model)} · 로컬 ${presence(model.local_present)} · 기존 공유 ${presence(model.backup_present)} · 완료 스냅샷 ${snapshotLabel(model)}`}
         disabled={busy || modelsLoading || !!modelsError} onClick={() => {handledSelection.current = requestedSelection; setSelectionNotice(''); setSelectionNeedsConfirmation(false); selectModel(model); setComparison(null); setMetadata(null); setJobResult(null);}}/>)}
     </PagedChoiceGallery>}
     {modelQuery.trim() && matchingModels.length === 0 && !modelsLoading && !modelsError && <p>일치하는 디렉터리가 없습니다. 다른 이름으로 검색하세요.</p>}

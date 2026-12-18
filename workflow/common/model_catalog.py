@@ -507,6 +507,7 @@ def catalog_overview(catalog=None, listing=None, *, include_manifests=True):
                                   'backup_present': target_state.get('backup_present'),
                                   'legacy_backup_present': target_state.get('legacy_backup_present'),
                                   'snapshot_present': target_state.get('snapshot_present'),
+                                  'snapshot_target': target_state.get('snapshot_target'),
                                   'installation_metadata': alternate_metadata,
                                   'restore_record': observed_restore(target_name),
                                   'storage_observation': survey['entries'].get(path) if survey else None})

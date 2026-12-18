@@ -129,6 +129,7 @@ class CatalogBackupTargetTest(unittest.TestCase):
             root = Path(temporary)
             source, backup = root / 'local', root / 'backup'
             (source / 'audio/heartmula').mkdir(parents=True)
+            (source / 'audio/heartmula/weight').write_bytes(b'weight')
             (backup / 'models/audio/heartmula').mkdir(parents=True)
             config = root / 'config.json'
             config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
@@ -141,11 +142,48 @@ class CatalogBackupTargetTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 target_path(source, 'catalog-heartmula')
 
+    def test_empty_tree_excluded_but_snapshot_and_configuration_preserved(self):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, backup = root / 'local', root / 'backup'
+            (source / 'empty/models/child').mkdir(parents=True)
+            (source / 'config').mkdir()
+            (source / 'config/settings.json').write_text('{}')
+            backup.mkdir()
+            config = root / 'config.json'
+            config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
+            self.assertEqual([m['name'] for m in list_backup_models(config)['models']], ['config'])
+            sync_snapshot('config', 'a' * 32, roots=(source, backup, None))
+            (source / 'config/settings.json').rename(root / 'settings.json')
+            item, = list_backup_models(config)['models']
+            self.assertFalse(item['local_present'])
+            self.assertTrue(item['snapshot_present'])
+
+    def test_alias_uses_direct_snapshot_without_merging_histories(self):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, backup = root / 'local', root / 'backup'
+            name = 'qwen3.8-27b-iq4-xs'
+            (source / name).mkdir(parents=True)
+            (source / name / 'weight').write_bytes(b'weight')
+            backup.mkdir()
+            config = root / 'config.json'
+            config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
+            sync_snapshot(name, 'a' * 32, roots=(source, backup, None))
+            def alias():
+                return next(m for m in list_backup_models(config)['models'] if m['name'] == 'catalog-hermes-coding')
+            self.assertEqual(alias()['snapshot_target'], name)
+            self.assertFalse(alias()['snapshot_present'])
+            sync_snapshot('catalog-hermes-coding', 'b' * 32, roots=(source, backup, None))
+            self.assertTrue(alias()['snapshot_present'])
+            self.assertNotIn('snapshot_target', alias())
+
     def test_flattened_top_level_target_is_equivalent_not_its_own_parent(self):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             source, backup = root / 'local', root / 'backup'
             (source / 'hermes-coding').mkdir(parents=True)
+            (source / 'hermes-coding/weight').write_bytes(b'weight')
             backup.mkdir()
             config = root / 'config.json'
             config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
@@ -180,6 +218,7 @@ class CatalogBackupTargetTest(unittest.TestCase):
             root = Path(temporary)
             source, backup, outside = root / 'local', root / 'backup', root / 'outside'
             (source / 'models/audio/heartmula').mkdir(parents=True)
+            (source / 'models/audio/heartmula/weight').write_bytes(b'weight')
             backup.mkdir(); outside.mkdir()
             (backup / '.model-backup-snapshots').symlink_to(outside, target_is_directory=True)
             config = root / 'config.json'
@@ -216,6 +255,7 @@ class CatalogBackupTargetTest(unittest.TestCase):
             root = Path(temporary)
             source, backup = root / 'local', root / 'backup'
             (source / 'models/audio/heartmula').mkdir(parents=True)
+            (source / 'models/audio/heartmula/weight').write_bytes(b'weight')
             backup.mkdir()
             config = root / 'config.json'
             config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
@@ -235,6 +275,7 @@ class CatalogBackupTargetTest(unittest.TestCase):
             root = Path(temporary)
             source, backup = root / 'local', root / 'backup'
             (source / 'models/audio/heartmula').mkdir(parents=True)
+            (source / 'models/audio/heartmula/weight').write_bytes(b'weight')
             (backup / 'music/music-heartmula').mkdir(parents=True)
             config = root / 'config.json'
             config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))

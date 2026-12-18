@@ -158,6 +158,7 @@ class ModelBackupInventoryTest(unittest.TestCase):
             root = Path(directory)
             source = root / 'source'
             (source / 'model').mkdir(parents=True)
+            (source / 'model/weight').write_bytes(b'weight')
             config = root / 'config.json'
             config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(root / 'offline')}))
             result = list_backup_models(config)

@@ -41,9 +41,14 @@ export function validBackupJob(value,jobId) {
   return result.files==null || (typeof value.model==='string' && typeof value.target==='string' && validBackupComparison(result,value.model,value.target));
 }
 
-export function modelBackupPage(files, filter, page, pageSize = 100) {
+function countStatuses(files) {
   const counts = Object.create(null);
   for (const file of files) counts[file.status] = (counts[file.status] || 0) + 1;
+  return counts;
+}
+
+export function modelBackupPage(files, filter, page, pageSize = 100) {
+  const counts = countStatuses(files);
   const filtered = files.filter(file => filter === 'all' || file.status === filter);
   const lastPage = Math.max(0, Math.ceil(filtered.length / pageSize) - 1);
   const currentPage = Math.min(Math.max(0, page), lastPage);
@@ -51,12 +56,44 @@ export function modelBackupPage(files, filter, page, pageSize = 100) {
           files: filtered.slice(currentPage * pageSize, (currentPage + 1) * pageSize)};
 }
 
+export function snapshotLabel(model) {
+  if (model?.snapshot_target) return `있음 (실제 경로 ${model.snapshot_target})`;
+  return model?.snapshot_present === true ? '있음' : model?.snapshot_present === false ? '없음' : '확인 불가';
+}
+
+export function backupStorageLabel(model) {
+  if (!model || model.local_present == null) return '확인 불가';
+  if (model.snapshot_target || model.snapshot_present === true || model.backup_present === true) {
+    return model.local_present ? '로컬·백업 있음' : '정상 보관(백업 전용)';
+  }
+  if (model.backup_present !== false || model.snapshot_present !== false) return '확인 불가';
+  if (model.equivalent_target || model.parent_target || model.legacy_backup_present) return '다른 백업 경로 확인 필요';
+  return model.local_present ? '백업 누락' : '로컬·백업 없음';
+}
+
+export function backupFileLabels(result) {
+  const manifest = result?.target === 'snapshot_manifest';
+  return {
+    missing: manifest ? '스냅샷 파일 누락' : '백업 누락',
+    different: result?.comparison_basis === 'sha256' ? (manifest ? '해시 불일치' : '내용 변경') : '크기·수정 시각 차이',
+    matches_metadata: '크기·시간 일치', verified: 'SHA-256 일치',
+    backup_only: manifest ? '매니페스트 미등록' : '정상 보관(백업 전용)', unknown: '확인 불가',
+  };
+}
+
 export function verificationSummary(result) {
   if (!result || result.comparison_basis !== 'sha256' || typeof result.complete !== 'boolean' || !Array.isArray(result.files) || result.files.some(file=>!file || typeof file!=='object' || Array.isArray(file) || typeof file.status!=='string')) return null;
   if (!result.complete) return '일부 경로를 확인하지 못해 전체 일치를 판단할 수 없습니다.';
   if (!result.files.length) return '검증할 파일이 없어 전체 일치를 판단할 수 없습니다.';
   if (result.files.every(file => file.status === 'verified')) return '조회한 모든 파일의 SHA-256이 일치합니다.';
-  return '일치하지 않거나 확인할 수 없는 파일이 있습니다. 아래 전체 결과를 확인하세요.';
+  const labels = backupFileLabels(result);
+  const counts = countStatuses(result.files);
+  const details = Object.entries(counts).filter(([status]) => status !== 'verified')
+    .map(([status, count]) => `${labels[status] || labels.unknown} ${count}개`).join(' · ');
+  if (result.target !== 'snapshot_manifest' && result.files.every(file => ['verified', 'backup_only'].includes(file.status))) {
+    return `${counts.verified ? '공통 파일 SHA-256 일치 · ' : ''}${details}. 백업 전용 파일은 원본 대조에서 제외됩니다.`;
+  }
+  return `일치하지 않거나 확인할 수 없는 파일이 있습니다. ${details}`;
 }
 
 export function backupTargetLabel(target) {

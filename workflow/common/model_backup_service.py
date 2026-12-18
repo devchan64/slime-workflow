@@ -48,6 +48,18 @@ def _directory_presence(root, name, *, layout_root=None):
         return False
 
 
+def _empty_model_directory(path):
+    """Only exclude proven empty trees. Never follow links or hide scan errors."""
+    pending = [path]
+    while pending:
+        with os.scandir(pending.pop()) as entries:
+            for entry in entries:
+                if not entry.is_dir(follow_symlinks=False):
+                    return False
+                pending.append(entry.path)
+    return True
+
+
 def list_backup_models(config_path=None):
     source, config = read_model_source(config_path)
     try:
@@ -126,6 +138,29 @@ def list_backup_models(config_path=None):
                             backup_error = '이관 전 백업 경로 일부를 확인할 수 없습니다.'
         except (OSError, ValueError):
             backup_error = '백업 목록 일부를 확인할 수 없습니다.'
+    if snapshot_names is not None:
+        for name, record in models.items():
+            if name not in snapshot_names and record['snapshot_present'] is None:
+                record['snapshot_present'] = False
+    for name, record in list(models.items()):
+        if record['local_present'] is not True:
+            continue
+        try:
+            empty = _empty_model_directory(target_path(source, name))
+        except (OSError, ValueError):
+            record['local_present'] = None
+            continue
+        if empty:
+            if any(record.get(key) is True for key in ('backup_present', 'snapshot_present', 'legacy_backup_present')):
+                record['local_present'] = False
+            else:
+                del models[name]
+
+    # Keep the alias's own history separate from the direct snapshot used for comparison.
+    for record in models.values():
+        direct = models.get(record.get('equivalent_target'))
+        if direct and direct['snapshot_present'] is True and record['snapshot_present'] is False:
+            record['snapshot_target'] = direct['name']
     for name in CATALOG_TARGETS:
         try:
             parts = target_parts(source, name)
@@ -135,10 +170,6 @@ def list_backup_models(config_path=None):
         child = models.get(name)
         if len(parts) > 1 and parent is not None and child is not None and child.get('local_present') is True:
             parent.setdefault('included_targets', []).append(name)
-    if snapshot_names is not None:
-        for name, record in models.items():
-            if name not in snapshot_names and record['snapshot_present'] is None:
-                record['snapshot_present'] = False
     return {'models': sorted(models.values(), key=lambda item: item['name']), 'samba_uri': config.get('samba_uri'), 'backup_error': backup_error}
 
 

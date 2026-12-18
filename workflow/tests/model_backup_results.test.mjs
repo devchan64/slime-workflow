@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {untilAborted} from '../../gui/managementCommand.js';
 import {requestErrorMessage} from '../../gui/requestError.mjs';
-import {backupDirectories, backupTargetLabel, modelBackupPage, verificationSummary, validBackupJob, validBackupComparison, validBackupMetadata, validBackupModels, backupActionReasons} from '../../gui/modelBackupResults.mjs';
+import {snapshotLabel, backupStorageLabel, backupFileLabels, backupDirectories, backupTargetLabel, modelBackupPage, verificationSummary, validBackupJob, validBackupComparison, validBackupMetadata, validBackupModels, backupActionReasons} from '../../gui/modelBackupResults.mjs';
 import {validCatalogHistory} from '../../gui/modelCatalogSearch.mjs';
 
 test('스냅샷만 있는 모델 선택은 자체 무결성으로 이동하고 다음 모델은 기본값으로 돌아간다', () => {
@@ -18,6 +18,17 @@ test('스냅샷만 있는 모델 선택은 자체 무결성으로 이동하고 �
   assert.equal(context.target, 'snapshot_manifest');
   assert.equal(context.selected, 'snapshot-only');
   context.selectModel({name: 'local', local_present: true, snapshot_present: true});
+  assert.equal(context.target, 'canonical');
+  const alias = {name:'catalog-hermes-coding', local_present:true, backup_present:false,
+    snapshot_present:false, snapshot_target:'qwen3.8-27b-iq4-xs'};
+  assert.equal(backupStorageLabel(alias), '로컬·백업 있음');
+  assert.match(snapshotLabel(alias), /실제 경로 qwen3/);
+  context.selectModel(alias);
+  assert.equal(context.selected, alias.snapshot_target);
+  assert.equal(context.target, 'latest_snapshot');
+  context.selectModel({name: 'snapshot', local_present: true, snapshot_present: true, backup_present: false});
+  assert.equal(context.target, 'latest_snapshot');
+  context.selectModel({name: 'shared', local_present: true, backup_present: true});
   assert.equal(context.target, 'canonical');
   context.target = 'latest_snapshot';
   context.selectModel({name: 'unknown', local_present: null, snapshot_present: true});
@@ -58,11 +69,11 @@ test('손상된 모델 목록은 기존 목록을 보존하고 정상 재조회�
   let models=old,error='',response={models:[null]},cleanup,cleared=0,notice='';
   const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,validBackupModels,modelsRequestInFlight:{current:false},modelsRevision:0,selected:'old',setComparison:()=>cleared++,setMetadata:()=>cleared++,setSelectionNeedsConfirmation:()=>{},setSelectionNotice:value=>notice=value,
     useEffect:fn=>cleanup=fn(),setTimeout,clearTimeout,managementCommand:async()=>response,setModelsLoading:()=>{},setModelsError:value=>error=value,
-    setModels:value=>models=value,setBackupError:()=>{},setSelected:()=>{}});
+    setModels:value=>models=value,setBackupError:()=>{},selectModel:model=>context.selected=model.name,setSelected:value=>context.selected=value});
   vm.runInContext(source.slice(start,end),context);await new Promise(done=>setImmediate(done));
   assert.equal(models,old);assert.equal(cleared,0);assert.match(error,/응답이 올바르지/);cleanup();
   response=good;vm.runInContext(source.slice(start,end),context);await new Promise(done=>setImmediate(done));
-  assert.equal(models,good.models);assert.equal(cleared,2);assert.match(notice,/old.*새 목록에 없어/);assert.equal(error,'');cleanup();
+  assert.equal(models,good.models);assert.equal(context.selected,'new');assert.equal(cleared,2);assert.match(notice,/old.*새 목록에 없어/);assert.equal(error,'');cleanup();
   assert.equal(validBackupModels({models:[{name:'same'},{name:'same'}]}),false);
   assert.equal(validBackupModels({models:[{name:'model',local_present:'false'}]}),false);
 });
@@ -271,4 +282,26 @@ test('verification summary distinguishes completion from matching all files', ()
   assert.equal(verificationSummary({...result, complete:'false'}), null);
   assert.equal(verificationSummary({...result, files:[null]}), null);
   assert.equal(verificationSummary({...result, files:[{status:null}]}), null);
+});
+
+test('백업 전용 모델은 정상 보관으로 표시하고 조회 실패와 누락을 구분한다', () => {
+  const model = {local_present:false, backup_present:false, snapshot_present:true};
+  assert.equal(backupStorageLabel(model), '정상 보관(백업 전용)');
+  assert.equal(backupStorageLabel({...model, snapshot_present:false, backup_present:true}), '정상 보관(백업 전용)');
+  assert.equal(backupStorageLabel({...model, local_present:null}), '확인 불가');
+  assert.equal(backupStorageLabel({...model, local_present:true, snapshot_present:null}), '확인 불가');
+  assert.equal(backupStorageLabel({...model, local_present:true, snapshot_present:false}), '백업 누락');
+});
+
+test('원본 대조의 백업 전용 파일과 매니페스트 미등록 파일을 구분한다', () => {
+  const result = {comparison_basis:'sha256', complete:true, target:'latest_snapshot',
+    files:[{status:'verified'}, {status:'backup_only'}]};
+  assert.match(verificationSummary(result), /정상 보관.*1개/);
+  assert.doesNotMatch(verificationSummary(result), /일치하지|모든 파일/);
+  const manifest = {...result, target:'snapshot_manifest'};
+  assert.match(verificationSummary(manifest), /매니페스트 미등록/);
+  assert.doesNotMatch(verificationSummary(manifest), /정상 보관/);
+  const mixed = {...result, files:[...result.files,{status:'different'},{status:'missing'}]};
+  assert.match(verificationSummary(mixed), /정상 보관.*1개.*내용 변경 1개.*백업 누락 1개/);
+  assert.match(backupFileLabels({comparison_basis:'size_and_mtime'}).different, /수정 시각/);
 });
