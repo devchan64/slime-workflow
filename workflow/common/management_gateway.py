@@ -96,6 +96,16 @@ MANAGEMENT_COMMAND_ROUTES['keyframe-retire'] = ('POST','/keyframes/retire')
 MANAGEMENT_COMMAND_ROUTES['sheet-auto'] = ('POST', '/sheet/auto')
 MANAGEMENT_COMMAND_ROUTES['sheet-export'] = ('POST', '/sheet/export')
 MANAGEMENT_COMMAND_ROUTES['sheet-gif'] = ('POST', '/sheet/gif')
+SPRITE_PALETTE_HELP = {
+    'palette-resize': '이력 id 또는 투명 png와 목표 프레임 width·height, optimize·cleanup JSON',
+    'palette-save': '원본 source, 축소 전 before, 결과 result의 PNG Base64와 settings를 담은 JSON',
+    'palette-history': '스프라이트 팔레트 생성 이력 조회용 빈 JSON 객체 {}',
+    'palette-load': '이력 id와 image(source, before, result 중 하나)를 담은 JSON',
+}
+SPRITE_PALETTE_COMMANDS = tuple(SPRITE_PALETTE_HELP)
+MANAGEMENT_SERVICE_COMMANDS['character-animation'] += SPRITE_PALETTE_COMMANDS
+for palette_command_name in SPRITE_PALETTE_COMMANDS:
+    MANAGEMENT_COMMAND_ROUTES[palette_command_name] = ('POST', '/' + palette_command_name.replace('-', '/'))
 MANAGEMENT_SERVICE_COMMANDS['character-animation'] += ('sheet-auto','sheet-export','sheet-gif','sheet-search','sheet-label','sheet-image','sheet-update','sheet-register')
 MANAGEMENT_COMMAND_ROUTES['sheet-register'] = ('POST', '/sheet/register')
 MANAGEMENT_COMMAND_ROUTES['sheet-label'] = ('POST', '/sheet/label')
@@ -732,6 +742,77 @@ def execute_management_command(service_command_name, operation_command_name, com
     return call_management_api(server_base_address,request_route_value,command_payload_value if request_method_value=='POST' else None,operation_command_name!='logs')
 
 
+def add_palette_arguments(parser, command):
+    parser.add_argument('--payload-file', type=Path, required=command == 'palette-save',
+                        help=SPRITE_PALETTE_HELP[command])
+    if command == 'palette-history':
+        parser.add_argument('--offset', type=int)
+        parser.add_argument('--limit', type=int, help='조회 개수 1~100')
+    if command in ('palette-load', 'palette-resize'):
+        parser.add_argument('--id', help='기존 생성 이력 ID')
+        parser.add_argument('--output', type=Path, help='PNG를 새 파일로 저장')
+        parser.add_argument('--hex-output', type=Path, help='팔레트를 새 HEX 파일로 저장')
+    if command == 'palette-load':
+        parser.add_argument('--image', choices=('source', 'before', 'result'), help='기본값 result')
+    if command == 'palette-resize':
+        parser.add_argument('--input', type=Path, help='보정된 투명 PNG 파일. --id와 택일')
+        parser.add_argument('--palette', type=Path, help='새 PNG용 HEX 파일. 기본값 라이트아머 64색')
+        for field, label in [('columns','열'),('rows','행'),('width','프레임 너비 (기본 256)'),('height','프레임 높이 (기본 256)')]:
+            parser.add_argument('--' + field, type=int, help=label)
+        parser.add_argument('--optimize', action=argparse.BooleanOptionalAction, help='공통 팔레트 재최적화 (기본 켬)')
+        parser.add_argument('--cleanup', action=argparse.BooleanOptionalAction, help='고립 픽셀 제거 (기본 켬)')
+        parser.add_argument('--dry-run', action='store_true', default=None, help='계산만 하고 이력을 저장하지 않음')
+
+
+def build_palette_payload(args):
+    fields = ('id', 'image', 'offset', 'limit', 'width', 'height', 'columns', 'rows', 'optimize', 'cleanup')
+    payload = {key:getattr(args, key) for key in fields if getattr(args, key, None) is not None}
+    if args.payload_file:
+        if payload or any(getattr(args, key, None) for key in ('input','palette','dry_run')):
+            raise ValueError('--payload-file과 개별 입력 인자를 함께 사용할 수 없습니다.')
+        payload = parse_management_request_json(args.payload_file.read_text(encoding='utf-8'))
+        if not isinstance(payload, dict):
+            raise ValueError('JSON 객체가 필요합니다.')
+    elif args.command == 'palette-resize':
+        if bool(args.input) == bool(args.id):
+            raise ValueError('--input 또는 --id 중 하나를 지정하세요.')
+        if args.input:
+            if args.input.stat().st_size > 67_000_000:
+                raise ValueError('PNG 파일이 너무 큽니다.')
+            payload.update(name=args.input.name, png=base64.b64encode(args.input.read_bytes()).decode('ascii'))
+        if args.palette:
+            payload['sourcePalette'] = [value.removeprefix('#').upper() for value in args.palette.read_text().split()]
+        if args.dry_run:
+            payload['dryRun'] = True
+    elif args.command == 'palette-load':
+        if not args.id:
+            raise ValueError('--id를 지정하세요.')
+        payload.setdefault('image','result')
+    destinations = [getattr(args, field) for field in ('output','hex_output') if getattr(args, field, None)]
+    if destinations and payload.get('dryRun'):
+        raise ValueError('계산만 할 때는 출력 경로를 지정할 수 없습니다.')
+    if len(set(path.resolve() for path in destinations)) != len(destinations):
+        raise ValueError('PNG와 HEX 경로를 다르게 지정하세요.')
+    for path in destinations:
+        if not path.parent.is_dir() or path.exists() or path.is_symlink():
+            raise ValueError(f'기존 폴더에 새 출력 파일 이름을 지정하세요. {path}')
+    return payload
+
+
+def export_palette_response(args, payload, result, server_base_address):
+    record = result.get('record',result)
+    if args.output:
+        image_response = result if args.command == 'palette-load' else execute_management_command(
+            'character-animation','palette-load',{'id':record['id'],'image':'result'},server_base_address)
+        with args.output.open('xb') as output_file:
+            output_file.write(base64.b64decode(image_response['png'], validate=True))
+    if args.hex_output:
+        palette_field = 'sourcePalette' if payload.get('image') in ('before','source') else 'palette'
+        with args.hex_output.open('x',encoding='ascii') as output_file:
+            output_file.write('\n'.join(record['settings'][palette_field])+'\n')
+    return record if args.output or args.hex_output else result
+
+
 def execute_gateway_arguments(service_command_name, command_argument_list):
     if service_command_name not in MANAGEMENT_COMMAND_DESCRIPTIONS:
         raise ValueError('알 수 없는 관리 서비스입니다.')
@@ -777,6 +858,8 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
             operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='교체할 old_id와 사용할 new_id JSON')
         if operation_command_name == 'keyframe-retire':
             operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='폐기할 키프레임 ID 배열을 담은 JSON')
+        if operation_command_name in SPRITE_PALETTE_COMMANDS:
+            add_palette_arguments(operation_argument_parser, operation_command_name)
         if operation_command_name in WRITER_PAYLOAD_COMMAND_NAMES + TRANSLATION_PAYLOAD_COMMAND_NAMES + HERMES_PAYLOAD_COMMAND_NAMES + AGENT_HUB_COMMAND_NAMES or operation_command_name in ('building-review-send','building-review-read','sheet-auto','sheet-export','sheet-gif','sheet-search','sheet-label','sheet-image','sheet-update','sheet-register','capture','export-vnccs','resize','map-anchor-save','effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','asset-list','asset-register','asset-preview','asset-save','asset-save-reviewed','asset-crop-preview','asset-crop','asset-retire-preview','asset-retire','palette-editor','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save','building-list','building-save','building-register','building-retire','database-seed','database-status','database-sync','database-snapshot','database-restore'):
             operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='GUI와 동일한 명령 JSON 입력 파일')
         if operation_command_name=='anchor-save':operation_argument_parser.add_argument('--document-file',type=Path,required=True)
@@ -871,6 +954,8 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
         command_payload_value={'id':command_argument_values.id}
         if operation_command_name=='sprite-history-delete':command_payload_value['revision']=command_argument_values.revision
         if operation_command_name=='sprite-save':command_payload_value['document']=parse_management_request_json(command_argument_values.document_file.read_text())
+    if operation_command_name in SPRITE_PALETTE_COMMANDS:
+        command_payload_value = build_palette_payload(command_argument_values)
     if operation_command_name in WRITER_PAYLOAD_COMMAND_NAMES + TRANSLATION_PAYLOAD_COMMAND_NAMES + HERMES_PAYLOAD_COMMAND_NAMES + AGENT_HUB_COMMAND_NAMES or operation_command_name in ('building-review-send','building-review-read','sheet-auto','sheet-export','sheet-gif','sheet-search','sheet-label','sheet-image','sheet-update','sheet-register','capture','export-vnccs','resize','map-anchor-save','effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','asset-list','asset-register','asset-preview','asset-save','asset-save-reviewed','asset-crop-preview','asset-crop','asset-retire-preview','asset-retire','palette-editor','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save','building-list','building-save','building-register','building-retire','database-seed','database-status','database-sync','database-snapshot','database-restore'):command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text())
     if service_command_name == 'model-downloads' and operation_command_name in ('backup-compare', 'backup-metadata', 'backup-sync', 'backup-resume', 'backup-verify', 'backup-verify-status'):
         command_payload_value = parse_management_request_json(command_argument_values.payload_file.read_text(encoding='utf-8'))
@@ -918,6 +1003,8 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
         with command_argument_values.output.open('xb') as stream:
             stream.write(data)
         command_response_value['output'] = str(command_argument_values.output)
+    if operation_command_name in ('palette-load','palette-resize'):
+        command_response_value = export_palette_response(command_argument_values, command_payload_value, command_response_value, server_base_address)
     print(command_response_value if isinstance(command_response_value,str) else json.dumps(command_response_value,ensure_ascii=False,indent=2),flush=True)
     if operation_command_name not in ('generate','export-vnccs') or command_argument_values.detach:return 0
     generation_job_identifier=command_response_value['id']
@@ -1019,6 +1106,8 @@ def call_management_api(server_base_address, request_route_path, request_body_va
     current_command_timeout = 1230 if service_command_name == 'agent-hub' else (180 if operation_command_name=='capture' else 30)
     if operation_command_name in SEE_LAYER_COMMANDS:
         current_command_timeout = 75
+    if operation_command_name == 'palette-resize':
+        current_command_timeout = 90
     if service_command_name == 'map-assets' and operation_command_name in ('map-edit-save', 'city-edit-save', 'database-sync', 'palette-editor'):
         current_command_timeout = 90
     try:

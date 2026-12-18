@@ -180,6 +180,36 @@ python3 tools/manager.py character-animation sprite-save asset:character.default
 - 통합 CLI의 중지·재개·상태 명령 지원 범위는 각 현행 서비스의 계약을 따른다.
 - 대기·실행 중인 타일 작업은 파일 초기화 대상에서 제외한다. 서버 재시작은 별도 실행 중 작업을 중단하지 않으며, 운영체제 종료 뒤에는 자동으로 재실행하지 않는다.
 
+### 스프라이트 팔레트 축소와 생성 이력
+
+[팔레트 도구](/management/frame/sprite-palette-tool/)에서 마스크 보정 후 **프레임 축소**에 프레임 한 칸의 목표 너비·높이를 입력한다. 3열 2행에 256×256을 지정하면 768×512 투명 시트가 된다. 비율을 유지하며 남는 부분은 투명하게 처리한다. **축소 후 팔레트 재최적화**는 불투명 픽셀 표본을 전체 프레임에서 최대 10만 개 모아 입력 색 수 이내의 공통 팔레트를 만든다. 끄면 입력 팔레트를 유지한다. **축소 후 고립 픽셀 제거**는 상하좌우가 모두 불투명하고 중심과 색이 다른 경우에 주변에서 반복된 색과 채널 차이가 각각 10 이하인 점만 보정한다.
+
+**축소 생성 및 이력 저장**을 누르면 로컬 관리 서버의 `.local/generation-history/sprite-palette-tool/<생성 ID>/`에 원본 `source.png`, 수동 마스크와 머리카락 보정까지 적용한 `before.png`, 축소된 `result.png`, 설정과 두 팔레트가 든 `result.json`을 함께 저장한다. 이력의 **축소 전 시트 선택**은 기존 결과를 유지한 채 같은 보정본에서 다른 크기로 다시 생성할 때 쓴다. 보정본은 합성된 PNG이며 개별 완드 선택과 실행 취소 기록은 저장하지 않는다. 원본 크기 다운로드만으로는 새 이력이 생기지 않는다.
+
+```sh
+python3 tools/manager.py command character-animation palette-history --payload-file list.json
+python3 tools/manager.py command character-animation palette-load --payload-file load.json
+python3 tools/manager.py command character-animation palette-save --payload-file save.json
+```
+
+목록 입력은 `{}`, 파일 조회는 `{"id":"생성 ID","image":"before"}`로 지정한다. 조회 결과의 `png`는 Base64다. 저장 입력은 PNG의 순수 Base64 문자열 `source`, `before`, `result`와 `settings` 객체다. 설정에는 파일명 `name`, 열·행 `columns`·`rows`, 목표 프레임 크기 `width`·`height`, 불리언 `optimize`·`cleanup`, # 없는 6자리 HEX 배열 `sourcePalette`·`palette`, 원본 처리 설정 객체 `processing`을 담는다. HTTP 요청 본문 전체 한도는 90,000,000바이트다.
+
+#### CLI와 MCP에서 팔레트 시트 다시 생성하기
+
+게이트웨이 호스트에는 Node.js와 `gui/package-lock.json`에 지정된 설치 패키지가 필요하다. `palette-resize`는 저장된 축소 전 보정본을 읽거나 이미 배경을 제거한 PNG를 받아 GUI와 같은 축소 모듈을 실행한다. 새 PNG는 원본과 축소 전 시트 양쪽에 그대로 보관한다. 재생성은 이전 기록을 덮어쓰지 않으며 `settings.processing.parentId`에 이전 ID를 남긴다.
+
+```sh
+python3 tools/manager.py command character-animation palette-history --limit 10
+python3 tools/manager.py command character-animation palette-resize --id "$ID" --width 128 --height 128 --dry-run
+python3 tools/manager.py command character-animation palette-resize --id "$ID" --width 128 --height 128 --output walk128.png --hex-output walk128.hex
+python3 tools/manager.py command character-animation palette-resize --input before.png --columns 3 --rows 2 --palette colors.hex --no-optimize --no-cleanup
+python3 tools/manager.py command character-animation palette-load --id "$ID" --image before --output before-copy.png
+```
+
+`ID`는 조회한 이력 ID로 설정한다. 기본값은 한 칸 256×256, 두 후처리 옵션 켬이다. 새 PNG는 기본 1열 1행이며 HEX 파일을 생략하면 라이트아머 64색을 입력 팔레트로 쓴다. `--dry-run`은 계산한 PNG의 SHA-256과 설정을 돌려주며 저장하지 않는다. 출력 경로는 기존 파일과 겹치지 않게 정한다. `--payload-file` JSON도 지원한다.
+
+통합 MCP에서 `list_sprite_palette_history(offset, limit)`로 이력을 찾고 `read_sprite_palette_image(history_id, image)`로 source, before, result PNG를 확인한다. `resize_sprite_palette_sheet`에 `history_id` 또는 `png_base64` 중 하나를 전달한다. 새 PNG에만 `columns`, `rows`, `name`, `palette`(6자리 HEX 배열)를 지정한다. 두 입력 모두 `width`, `height`, `optimize`, `cleanup`, `dry_run`을 지원한다. 저장 후 응답을 받지 못하면 재실행 전에 이력 목록에서 결과를 확인한다.
+
 ### 앵커 좌표 생성 이력
 
 공통 앵커 편집기의 `좌표 저장`은 `character-animation anchor-save` 명령을 사용한다. 저장마다 `.tmp/test/animation-anchor-edits/<한국시간>/<생성ID>/`에 request.json, coordinates.json, result.json, status.json을 보관하며 기존 기록을 덮어쓰지 않는다. 원본 애니메이션 에셋 적용과 좌표 저장은 별개다.

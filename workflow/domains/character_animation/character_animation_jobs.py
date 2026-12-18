@@ -2,6 +2,9 @@
 
 
 def execute_animation_command(operation_command_name,command_payload_value):
+    if operation_command_name in ('palette-save', 'palette-history', 'palette-load', 'palette-resize'):
+        from .palette_history import execute_palette_command
+        return execute_palette_command(operation_command_name, command_payload_value)
     if operation_command_name == 'sheet-register':
         from .sprite_sheet_editor import register_new_monster_sprite, register_new_companion_sprite, preview_companion_sprite_binding
         if 'companionPreview' in command_payload_value:

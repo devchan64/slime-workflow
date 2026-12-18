@@ -44,6 +44,11 @@ def send_gateway_command(service, command, payload, writer_token=None):
         if service == 'see-through' and command in ('layers-inspect', 'layers-preview', 'layers-save'):
             current_timeout = 75
             response_limit = 6_100_000
+        if service == 'character-animation':
+            if command == 'palette-resize':
+                current_timeout = 90
+            elif command == 'palette-load':
+                response_limit = 90_000_000
         with hermes_http_opener.open(hermes_http_request, timeout=current_timeout) as hermes_http_response:
             hermes_response_bytes = hermes_http_response.read(response_limit + 1)
     except urllib.error.HTTPError as hermes_http_error:
@@ -670,6 +675,50 @@ def save_hermes_sprite_anchor(request_identifier_value: str, draft_record_value:
 def read_hermes_sprite_anchor_receipt(request_identifier_value: str) -> dict:
     """스프라이트 저장의 접수 상태를 확인한다."""
     return run_hermes_mcp_command('hermes-sprite-receipt',{'request_id':request_identifier_value})
+
+
+def call_sprite_palette(command, payload):
+    try:
+        return send_gateway_command('character-animation', command, payload)
+    except (ValueError, OSError, TypeError) as error:
+        raise ToolError('스프라이트 팔레트 명령 실패: ' + str(error)) from error
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def list_sprite_palette_history(offset: int = 0, limit: int = 20) -> dict:
+    """팔레트 도구의 축소 이력 ID, 파일명, 원본 크기와 프레임별 축소 설정을 조회한다. limit은 1~100이다."""
+    response = call_sprite_palette('palette-history', {'offset':offset, 'limit':limit})
+    items = []
+    for record in response['items']:
+        settings = record['settings']
+        items.append(dict(id=record['id'], original=record['original'], colors=len(settings['palette']),
+                          **{key:settings[key] for key in ('name','width','height','columns','rows','optimize','cleanup')}))
+    return {'items':items,'total':response['total'],'offset':offset}
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False), structured_output=False)
+def read_sprite_palette_image(history_id: str, image: str = 'result'):
+    """팔레트 이력의 원본(source), 보정된 축소 전(before), 축소 후(result) 중 하나를 PNG로 읽는다."""
+    from mcp.types import ImageContent
+    response = call_sprite_palette('palette-load', {'id':history_id, 'image':image})
+    return [ImageContent(type='image', data=response['png'], mimeType='image/png')]
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False))
+def resize_sprite_palette_sheet(history_id: str | None = None, width: int = 256, height: int = 256,
+                                optimize: bool = True, cleanup: bool = True, dry_run: bool = False,
+                                png_base64: str | None = None, columns: int | None = None,
+                                rows: int | None = None, palette: list[str] | None = None,
+                                name: str | None = None) -> dict:
+    """이력의 축소 전 시트 또는 투명 PNG Base64를 프레임당 width×height로 축소한다. 둘 중 하나만 지정한다.
+    새 PNG에만 열·행과 6자리 HEX 배열을 지정할 수 있다. optimize는 공통 팔레트 재최적화, cleanup은 저대비 고립점 제거다.
+    dry_run이면 저장하지 않는다. 실제 생성은 새 이력 ID를 반환하며 기존 이력을 유지한다."""
+    payload = dict(width=width, height=height, optimize=optimize, cleanup=cleanup, dryRun=dry_run)
+    for key, value in [('id',history_id),('png',png_base64),('columns',columns),('rows',rows),
+                       ('sourcePalette',palette),('name',name)]:
+        if value is not None:
+            payload[key] = value
+    return call_sprite_palette('palette-resize', payload)
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))

@@ -40,6 +40,18 @@ def check_proposal_command(reader, command, response):
 
 
 class HermesMcpTests(unittest.TestCase):
+    def test_palette_mcp_passes_explicit_options_and_readonly_history(self):
+        with patch.object(hermes_module_value, 'send_gateway_command', return_value={'items':[], 'total':0}) as send:
+            hermes_module_value.list_sprite_palette_history(offset=3, limit=7)
+            send.assert_called_once_with('character-animation', 'palette-history', {'offset':3,'limit':7})
+            self.assertTrue(hermes_module_value.list_sprite_palette_history.test_annotations['read_only_hint'])
+            hermes_module_value.resize_sprite_palette_sheet(history_id='job',width=64,height=80,
+                                                            optimize=False,cleanup=False,dry_run=True)
+            send.assert_called_with('character-animation','palette-resize',dict(id='job',width=64,height=80,
+                                                                                optimize=False,cleanup=False,dryRun=True))
+            self.assertFalse(hermes_module_value.resize_sprite_palette_sheet.test_annotations['read_only_hint'])
+
+
     def test_openai_image_result_requires_matching_session_and_completed_regular_png(self):
         import base64
         import tempfile
