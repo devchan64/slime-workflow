@@ -92,8 +92,7 @@ def _separate(job, attempt, request, recorder, profile):
     resident = bool(os.environ.get('SLIME_GPU_RESIDENT_KEY'))
     import torch
     from diffusers import DPMSolverMultistepScheduler
-    from psd_tools import PSDImage
-    from PIL import Image
+    from workflow.generators.see_through.psd_preview import compose
     from utils import inference_utils as api
     from utils.torch_utils import seed_everything
 
@@ -172,15 +171,9 @@ def _separate(job, attempt, request, recorder, profile):
     if profile:
         profile.mark('save')
     api.further_extr(str(folder), rotate=False, save_to_psd=True, tblr_split=False)
-    for suffix in ('.psd', '_depth.psd'):
-        doc = PSDImage.open(attempt/('reference-1'+suffix))
-        if not len(doc) or not any(layer.width and layer.height for layer in doc):
-            raise ValueError('PSD에 유효한 레이어가 없습니다.')
-    with Image.open(folder/'reconstruction.png') as preview:
-        if preview.mode != 'RGBA' or not preview.getchannel('A').getbbox():
-            raise ValueError('재합성 이미지 오류')
-        preview.save(attempt/'output-000.png')
-    return dict(attempt=attempt.name, source=REVISION, layers=len(doc),
+    png, count = compose(attempt)
+    (attempt/'output-000.png').write_bytes(png)
+    return dict(attempt=attempt.name, source=REVISION, layers=count,
                 models={key: MODELS[key]['revision'] for key in ('layerdiff3d', 'marigold')})
 
 

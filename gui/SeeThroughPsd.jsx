@@ -75,7 +75,7 @@ function LayerStack({document, output}) {
   const [brush,setBrush]=useState(false);
   const [target,setTarget]=useState(0);
   const [direction,setDirection]=useState("front");
-  const [diameter,setDiameter]=useState(36);
+  const [diameter,setDiameter]=useState(60);
   const serial=useRef(stack.strokes?.at(-1)?.serial ?? 0);
   const strokes=stack.strokes ?? [];
   const brushValue=direction==="erase" ? 0 : (target+1)*(direction==="front" ? 1 : -1);

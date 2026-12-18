@@ -87,6 +87,21 @@ class SeeThroughTests(unittest.TestCase):
             self.assertEqual(assets.missing_files(), ['part/file'])
             self.assertIsNone(assets.verified_identity(path, *model['files']['file']))
 
+    def test_composite_pairs_depth_by_name_and_preserves_transparency(self):
+        from workflow.generators.see_through.psd_preview import compose
+        def layer(name, rgba):
+            return dict(name=name, x=0, y=0, width=1, height=1, opacity=1,
+                        png=base64.b64encode(bytes(rgba)).decode())
+        color = dict(width=2,height=1,layers=[layer('front',[40,20,10,255]),layer('back',[255]*4)])
+        depth = dict(width=2,height=1,layers=[layer('back',[200]*4),layer('front',[10]*4)])
+        with TemporaryDirectory() as tmp, patch('workflow.generators.see_through.psd_preview.extract',
+                                                 side_effect=[color,depth]):
+            png,count = compose(Path(tmp))
+            self.assertEqual(count,2)
+            with Image.open(io.BytesIO(png)) as image:
+                self.assertEqual(image.getpixel((0,0)),(40,20,10,255))
+                self.assertEqual(image.getpixel((1,0)),(0,0,0,0))
+
     def test_result_routes_only_expose_completed_files(self):
         from http.server import SimpleHTTPRequestHandler
         from fastapi.testclient import TestClient
@@ -114,11 +129,13 @@ class SeeThroughTests(unittest.TestCase):
                 stack = dict(order=[1,0], manual=[0], strokes=[
                     dict(points=[[400,218],[400,320]], radius=45, value=1, serial=1)])
                 with patch('workflow.generators.see_through.psd_preview.read_preview',
-                           side_effect=lambda path: {'layers':[{},{}]}):
+                           side_effect=lambda path: {'layers':[{},{}]}), patch(
+                               'workflow.generators.see_through.psd_preview._render_frame',return_value=b'ordered'):
                     self.assertEqual(client.post(endpoint,json=stack).status_code,403)
                     self.assertEqual(client.post(endpoint,json=stack,headers=headers).json(),{'saved':True})
                     for invalid in (dict(stack,order=[1,1]),dict(stack,strokes=[dict(stack['strokes'][0],value=3)])):
                         self.assertEqual(client.post(endpoint,json=invalid,headers=headers).status_code,422)
+                    self.assertEqual((out/'output-000.png').read_bytes(),b'ordered')
                     self.assertEqual(client.get(url+'layers.json').json()['stack'],stack)
                     self.assertEqual((out/'reference-1.psd').read_bytes(),b'8BPS')
                     reset = dict(order=[1,0], manual=[])
@@ -137,7 +154,9 @@ class SeeThroughTests(unittest.TestCase):
                     self.assertEqual(client.post(endpoint,json=payload).status_code,403)
                     self.assertEqual(client.post(endpoint,json=payload,headers=headers).status_code,200)
                     self.assertEqual(client.get(url+'layers.json').json()['merge'],data)
-                    self.assertEqual(Image.open(io.BytesIO(client.get(url+'preview.png').content)).getpixel((0,0)),(12,34,56,255))
+                    saved = (out/'output-000.png').read_bytes()
+                    self.assertEqual(Image.open(io.BytesIO(saved)).getpixel((0,0)),(12,34,56,255))
+                    self.assertEqual(client.get(url+'preview.png').content,saved)
                     for invalid in (dict(payload,visible=[False,False,False]),dict(payload,png='bad')):
                         self.assertEqual(client.post(endpoint,json=invalid,headers=headers).status_code,422)
                     self.assertEqual(client.get(url+'layers.json').json()['merge'],data)
@@ -146,8 +165,16 @@ class SeeThroughTests(unittest.TestCase):
                     self.assertEqual(client.get(url+'layers.json').json()['merge']['visible'],single['visible'])
                     self.assertEqual(client.post(endpoint,json=dict(payload,scope='all'),headers=headers).status_code,200)
                     self.assertEqual(client.get(url+'layers.json').json()['merge']['scope'],'all')
-                    self.assertEqual(client.post(endpoint,json={'remove':True},headers=headers).status_code,200)
-                    self.assertEqual(client.get(url+'preview.png').content,b'original')
+                    # 복구할 PSD가 없으면 기존 저장본과 출력을 함께 유지한다.
+                    self.assertEqual(client.post(endpoint,json={'remove':True},headers=headers).status_code,422)
+                    self.assertEqual(client.get(url+'layers.json').json()['merge']['scope'],'all')
+                    self.assertEqual((out/'output-000.png').read_bytes(),saved)
+                    with patch('workflow.generators.see_through.psd_preview._render_frame',return_value=b'composite'):
+                        self.assertEqual(client.post(endpoint,json={'remove':True},headers=headers).status_code,200)
+                        self.assertEqual((out/'output-000.png').read_bytes(),b'composite')
+                        (out/'output-000.png').unlink()
+                        self.assertEqual(client.get(url+'preview.png').content,b'composite')
+                        self.assertEqual((out/'output-000.png').read_bytes(),b'composite')
                 self.assertEqual(client.get(url+'status.json').status_code, 404)
                 (out/'reference-1_depth.psd').symlink_to(folder/'status.json')
                 self.assertEqual(client.get(url+'depth.psd').status_code, 404)
@@ -241,12 +268,14 @@ class SeeThroughResidencyTests(unittest.TestCase):
                  'utils':NS(inference_utils=api), 'utils.torch_utils':NS(seed_everything=seeds)}
         with (TemporaryDirectory() as tmp, patch.dict(sys.modules, modules),
               patch.dict(os.environ, SLIME_GPU_RESIDENT_KEY='test'), patch.object(sys,'path',sys.path.copy()),
+              patch('workflow.generators.see_through.psd_preview.compose',return_value=(b'composite',1)),
               patch.object(worker,'_pipelines',{}), patch.object(worker,'install_vae_attention',return_value=[]) as install):
             for seed,mode in [(42,'load'),(43,'reuse')]:
                 out=Path(tmp)/str(seed)
                 out.mkdir()
                 recorder=Mock()
                 worker.separate(out,out,dict(seed=seed,resolution=1024,steps=60),recorder)
+                self.assertEqual((out/'output-000.png').read_bytes(),b'composite')
                 self.assertEqual(recorder.record_generation_step.call_args_list,[call(1),call(2)])
                 self.assertEqual(json.loads((out/'runtime-environment.json').read_text())['residency'],mode)
         self.assertEqual(seeds.call_args_list,[call(42),call(43)])

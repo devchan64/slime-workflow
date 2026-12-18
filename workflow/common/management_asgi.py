@@ -740,8 +740,7 @@ def build_management_application(current_handler_class, current_root_path, curre
         import re
         import subprocess
         from workflow.generators.see_through.assets import JOBS
-        from workflow.generators.see_through.layer_order import order_record
-        from workflow.generators.see_through.psd_preview import read_preview
+        from workflow.generators.see_through.psd_preview import frame_png, read_preview
         from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
         if (request.headers.get('origin') != str(request.base_url).rstrip('/')
                 or request.headers.get('content-type', '').split(';')[0] != 'application/json'):
@@ -757,11 +756,8 @@ def build_management_application(current_handler_class, current_root_path, curre
             if state.get('status') != 'completed' or state.get('attempt') != attempt:
                 return Response(status_code=409)
             count = len(read_preview(path)['layers'])
-            if request.url.path.endswith('/merge/' + attempt):
-                from workflow.generators.see_through.layer_order import save_merge
-                save_merge(path.parent, count, payload)
-            else:
-                order_record(path.parent, count, payload)
+            edit = 'merge' if request.url.path.endswith('/merge/' + attempt) else 'order'
+            frame_png(path.parent, edit=edit, count=count, payload=payload)
             return {'saved': True}
         except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError):
             return Response(status_code=422)
@@ -801,7 +797,7 @@ def build_management_application(current_handler_class, current_root_path, curre
                     or not re.fullmatch('[a-f0-9]{32}', status['attempt'])):
                 return Response(status_code=404)
             path = folder / 'attempts' / status['attempt'] / files[name]
-            if path.resolve() != path or not path.is_file():
+            if path.resolve() != path or (name != 'preview.png' and not path.is_file()):
                 return Response(status_code=404)
             if preview:
                 import subprocess
@@ -821,12 +817,13 @@ def build_management_application(current_handler_class, current_root_path, curre
                 except (subprocess.SubprocessError, OSError, ValueError):
                     return Response(status_code=422)
             if name == 'preview.png':
-                from workflow.generators.see_through.layer_order import read_merge
-                merge = read_merge(path.parent)
-                headers = {'Cache-Control': 'no-store'}
-                if merge:
-                    return Response(base64.b64decode(merge['png']), media_type='image/png', headers=headers)
-                return FileResponse(path, media_type='image/png', headers=headers)
+                import subprocess
+                from workflow.generators.see_through.psd_preview import frame_png
+                try:
+                    return Response(frame_png(path.parent), media_type='image/png',
+                                    headers={'Cache-Control': 'no-store'})
+                except (subprocess.SubprocessError, OSError, ValueError):
+                    return Response(status_code=422)
             return FileResponse(path, media_type='image/vnd.adobe.photoshop', filename=f'{job}-{name}')
         except (ValueError, KeyError, TypeError, OSError):
             return Response(status_code=404)
