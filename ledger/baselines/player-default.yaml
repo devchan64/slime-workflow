@@ -1,5 +1,5 @@
 schema: 1
-sha256: f615502dc0fff86e51fb0bfa9cef39db31a1472419bbf19cf08bfc2dc50bc33d
+sha256: be1a3702c3df0cf09723c504a894fb87d7b417799e87abf8c020e9253866e2b0
 sheets:
   - - player/default/sprite-sheets/default-boxing-one-two-right-12fps-v1.png
     - animation:
@@ -405,6 +405,489 @@ sheets:
         height: 3840
         width: 3072
       sourceSha256: 1efd91dedccae1a4fe32410f16daf286aaf538c2434f7c1dd9f6b1b49861dd4c
+  - - player/default/sprite-sheets/default-longsword-push-kick-right-24frames-v1.png
+    - anchor_status: 프레임별 지지 발 하단 중앙 자동 추정 · 접지 검수 필요
+      animation:
+        action: push-kick
+        direction: right
+        fps: 12
+        frame_order:
+          - 1
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+          - 7
+          - 8
+          - 9
+          - 10
+          - 11
+          - 12
+          - 13
+          - 14
+          - 15
+          - 16
+          - 17
+          - 18
+          - 19
+          - 20
+          - 21
+          - 22
+          - 23
+          - 24
+        loop: false
+        page: 1
+        page_count: 1
+      bodyReference:
+        frameId: frame.0
+        headY: 369
+      coordinates: default-longsword-push-kick-right-24frames-v1.coordinates.json
+      description: 기본복장 롱소드 밀치기 · 오른쪽 앞발 밀기와 복귀 · 24프레임
+      generation_source:
+        attempt: 13bef0e1df7f4b16884beea0be569f2d
+        fps: 24
+        frame_processing:
+          description: 24fps 원본 0~69에서 3프레임 간격으로 추출. 각 칸 오른쪽 배경 256px 제거. 12fps, 1.5배속, 2초 단발.
+        frames_one_based:
+          - 1
+          - 4
+          - 7
+          - 10
+          - 13
+          - 16
+          - 19
+          - 22
+          - 25
+          - 28
+          - 31
+          - 34
+          - 37
+          - 40
+          - 43
+          - 46
+          - 49
+          - 52
+          - 55
+          - 58
+          - 61
+          - 64
+          - 67
+          - 70
+        id: 2026-12-17_08-21-08-538a8d9a
+        service: minimax-h3-i2v
+      height: 4096
+      image: default-longsword-push-kick-right-24frames-v1.png
+      image_sha256: d6f390abd720fad400e28549d8cef1a9c63b676cea27156590369c45cc8ca897
+      image_size:
+        - 4608
+        - 4096
+      layout:
+        columns: 6
+        frame_count: 24
+        frame_width: 768
+        row_heights:
+          - 1024
+          - 1024
+          - 1024
+          - 1024
+        rows: 4
+      schema_version: 1
+      sha256: d6f390abd720fad400e28549d8cef1a9c63b676cea27156590369c45cc8ca897
+      width: 4608
+    - fps: 12
+      frames:
+        - anchor:
+            x: 164
+            y: 926
+          frameId: frame.0
+          rect:
+            height: 1024
+            width: 768
+            x: 0
+            y: 0
+          source:
+            anchorX: 164
+            anchorY: 926
+            height: 1024
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 164
+            y: 926
+          frameId: frame.1
+          rect:
+            height: 1024
+            width: 768
+            x: 768
+            y: 0
+          source:
+            anchorX: 164
+            anchorY: 926
+            height: 1024
+            width: 768
+            x: 768
+            y: 0
+        - anchor:
+            x: 168
+            y: 925
+          frameId: frame.2
+          rect:
+            height: 1024
+            width: 768
+            x: 1536
+            y: 0
+          source:
+            anchorX: 168
+            anchorY: 925
+            height: 1024
+            width: 768
+            x: 1536
+            y: 0
+        - anchor:
+            x: 184
+            y: 924
+          frameId: frame.3
+          rect:
+            height: 1024
+            width: 768
+            x: 2304
+            y: 0
+          source:
+            anchorX: 184
+            anchorY: 924
+            height: 1024
+            width: 768
+            x: 2304
+            y: 0
+        - anchor:
+            x: 188
+            y: 926
+          frameId: frame.4
+          rect:
+            height: 1024
+            width: 768
+            x: 3072
+            y: 0
+          source:
+            anchorX: 188
+            anchorY: 926
+            height: 1024
+            width: 768
+            x: 3072
+            y: 0
+        - anchor:
+            x: 190
+            y: 928
+          frameId: frame.5
+          rect:
+            height: 1024
+            width: 768
+            x: 3840
+            y: 0
+          source:
+            anchorX: 190
+            anchorY: 928
+            height: 1024
+            width: 768
+            x: 3840
+            y: 0
+        - anchor:
+            x: 192
+            y: 930
+          frameId: frame.6
+          rect:
+            height: 1024
+            width: 768
+            x: 0
+            y: 1024
+          source:
+            anchorX: 192
+            anchorY: 930
+            height: 1024
+            width: 768
+            x: 0
+            y: 1024
+        - anchor:
+            x: 195
+            y: 932
+          frameId: frame.7
+          rect:
+            height: 1024
+            width: 768
+            x: 768
+            y: 1024
+          source:
+            anchorX: 195
+            anchorY: 932
+            height: 1024
+            width: 768
+            x: 768
+            y: 1024
+        - anchor:
+            x: 198
+            y: 934
+          frameId: frame.8
+          rect:
+            height: 1024
+            width: 768
+            x: 1536
+            y: 1024
+          source:
+            anchorX: 198
+            anchorY: 934
+            height: 1024
+            width: 768
+            x: 1536
+            y: 1024
+        - anchor:
+            x: 200
+            y: 936
+          frameId: frame.9
+          rect:
+            height: 1024
+            width: 768
+            x: 2304
+            y: 1024
+          source:
+            anchorX: 200
+            anchorY: 936
+            height: 1024
+            width: 768
+            x: 2304
+            y: 1024
+        - anchor:
+            x: 200
+            y: 936
+          frameId: frame.10
+          rect:
+            height: 1024
+            width: 768
+            x: 3072
+            y: 1024
+          source:
+            anchorX: 200
+            anchorY: 936
+            height: 1024
+            width: 768
+            x: 3072
+            y: 1024
+        - anchor:
+            x: 201
+            y: 938
+          frameId: frame.11
+          rect:
+            height: 1024
+            width: 768
+            x: 3840
+            y: 1024
+          source:
+            anchorX: 201
+            anchorY: 938
+            height: 1024
+            width: 768
+            x: 3840
+            y: 1024
+        - anchor:
+            x: 202
+            y: 938
+          frameId: frame.12
+          rect:
+            height: 1024
+            width: 768
+            x: 0
+            y: 2048
+          source:
+            anchorX: 202
+            anchorY: 938
+            height: 1024
+            width: 768
+            x: 0
+            y: 2048
+        - anchor:
+            x: 202
+            y: 938
+          frameId: frame.13
+          rect:
+            height: 1024
+            width: 768
+            x: 768
+            y: 2048
+          source:
+            anchorX: 202
+            anchorY: 938
+            height: 1024
+            width: 768
+            x: 768
+            y: 2048
+        - anchor:
+            x: 200
+            y: 938
+          frameId: frame.14
+          rect:
+            height: 1024
+            width: 768
+            x: 1536
+            y: 2048
+          source:
+            anchorX: 200
+            anchorY: 938
+            height: 1024
+            width: 768
+            x: 1536
+            y: 2048
+        - anchor:
+            x: 200
+            y: 938
+          frameId: frame.15
+          rect:
+            height: 1024
+            width: 768
+            x: 2304
+            y: 2048
+          source:
+            anchorX: 200
+            anchorY: 938
+            height: 1024
+            width: 768
+            x: 2304
+            y: 2048
+        - anchor:
+            x: 198
+            y: 936
+          frameId: frame.16
+          rect:
+            height: 1024
+            width: 768
+            x: 3072
+            y: 2048
+          source:
+            anchorX: 198
+            anchorY: 936
+            height: 1024
+            width: 768
+            x: 3072
+            y: 2048
+        - anchor:
+            x: 196
+            y: 935
+          frameId: frame.17
+          rect:
+            height: 1024
+            width: 768
+            x: 3840
+            y: 2048
+          source:
+            anchorX: 196
+            anchorY: 935
+            height: 1024
+            width: 768
+            x: 3840
+            y: 2048
+        - anchor:
+            x: 194
+            y: 932
+          frameId: frame.18
+          rect:
+            height: 1024
+            width: 768
+            x: 0
+            y: 3072
+          source:
+            anchorX: 194
+            anchorY: 932
+            height: 1024
+            width: 768
+            x: 0
+            y: 3072
+        - anchor:
+            x: 192
+            y: 930
+          frameId: frame.19
+          rect:
+            height: 1024
+            width: 768
+            x: 768
+            y: 3072
+          source:
+            anchorX: 192
+            anchorY: 930
+            height: 1024
+            width: 768
+            x: 768
+            y: 3072
+        - anchor:
+            x: 180
+            y: 930
+          frameId: frame.20
+          rect:
+            height: 1024
+            width: 768
+            x: 1536
+            y: 3072
+          source:
+            anchorX: 180
+            anchorY: 930
+            height: 1024
+            width: 768
+            x: 1536
+            y: 3072
+        - anchor:
+            x: 168
+            y: 928
+          frameId: frame.21
+          rect:
+            height: 1024
+            width: 768
+            x: 2304
+            y: 3072
+          source:
+            anchorX: 168
+            anchorY: 928
+            height: 1024
+            width: 768
+            x: 2304
+            y: 3072
+        - anchor:
+            x: 166
+            y: 926
+          frameId: frame.22
+          rect:
+            height: 1024
+            width: 768
+            x: 3072
+            y: 3072
+          source:
+            anchorX: 166
+            anchorY: 926
+            height: 1024
+            width: 768
+            x: 3072
+            y: 3072
+        - anchor:
+            x: 165
+            y: 926
+          frameId: frame.23
+          rect:
+            height: 1024
+            width: 768
+            x: 3840
+            y: 3072
+          source:
+            anchorX: 165
+            anchorY: 926
+            height: 1024
+            width: 768
+            x: 3840
+            y: 3072
+      image: default-longsword-push-kick-right-24frames-v1.png
+      schemaVersion: 1
+      sha256: d6f390abd720fad400e28549d8cef1a9c63b676cea27156590369c45cc8ca897
+      sheet:
+        height: 4096
+        width: 4608
+      sourceSha256: d6f390abd720fad400e28549d8cef1a9c63b676cea27156590369c45cc8ca897
   - - player/default/sprite-sheets/default-longsword-ready-right-28frames-v1.png
     - anchor:
         status: 첫 프레임 발 영역 기준 추정, 편집기 정렬 검수 필요

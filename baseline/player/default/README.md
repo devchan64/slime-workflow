@@ -11,6 +11,7 @@
 - 기본복장 오른쪽 앞 제자리 걷기 · 12fps, 13프레임 반복, 5열 · [걷기 시트](sprite-sheets/default-walk-front-right-13frames-v1.png)
 - [복싱 원투 v1](sprite-sheets/default-boxing-one-two-right-12fps-v1.png) · 오른쪽 방향, 20프레임, 12fps·1배속, 4열×5행.
 - 기본 플레이어 롱소드 전투 준비 v1 · 12fps, 28프레임 반복, 768×768 · [준비 시트](sprite-sheets/default-longsword-ready-right-28frames-v1.png)
+- [기본 플레이어 롱소드 밀치기 v1](sprite-sheets/default-longsword-push-kick-right-24frames-v1.png) · 오른쪽, 24프레임, 12fps, 1.5배속, 2초 단발, 768×1024px, 6열×4행.
 - 기본 플레이어 롱소드 전진·베기·복귀 v1 · 12fps, 36프레임, 1024×1024 공통 크롭 · [베기 시트](sprite-sheets/default-longsword-slash-return-left-36frames-v1.png). 이전 4쪽 시트는 작업 트리에서 삭제했으며 기존 게임 에셋의 출처는 Git 이력으로 보존한다.
 - [휴식 45프레임 v1](sprite-sheets/default-rest-front-right-60frames-v1.png) · 기본복장 오른쪽 앞, 512×768px, 9열×5행, 12fps, 3.75초 반복. 마지막 두 프레임의 자세를 보정했다. 기존 링크 호환을 위해 파일명의 60frames를 유지한다.
 - [정면 대화 초상화](default-face-front-v1.png) · [생성 기록](default-face-front-v1.yaml): 채택된 8방향 시트의 정면 얼굴을 기준으로 생성했다.
