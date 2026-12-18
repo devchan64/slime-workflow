@@ -21,13 +21,21 @@ test('빌보드 속성 조회가 끝나면 잃은 초점만 조회 버튼으로 
     vm.runInContext(code.slice(start,end),context);assert.equal(focused,state==='body');assert.equal(context.restoreLoadFocus.current,false);
   }
 });
-test('속성 검토 오류에서 잃은 초점만 검토 시작 위치로 돌린다',()=>{
-  const code=readFileSync(new URL('../../gui/BillboardProperties.jsx',import.meta.url),'utf8');
-  const start=code.indexOf('  useEffect(()=>{if(!busy && restoreReviewFocus.current)'),end=code.indexOf('\n',start);assert.ok(start>=0 && end>start);
-  for(const state of ['body','other','success']){
-    const body={},document={body,activeElement:state==='other'?{}:body};let focused=false;
-    const context=vm.createContext({document,busy:false,notice:state==='success'?'':'오류',review:null,restoreReviewFocus:{current:true},reviewTrigger:{current:{isConnected:true,disabled:false,focus(){focused=true;}}},useEffect:fn=>fn()});
-    vm.runInContext(code.slice(start,end),context);assert.equal(focused,state==='body');assert.equal(context.restoreReviewFocus.current,false);
+test('검토 오류를 버튼 옆에 표시하고 사용자가 옮긴 초점은 유지한다',()=>{
+  const componentSourceText=readFileSync(new URL('../../gui/BillboardProperties.jsx',import.meta.url),'utf8');
+  const reviewEffectStart=componentSourceText.lastIndexOf('useEffect(',componentSourceText.indexOf('if(busy || !restoreReviewFocus.current)'));
+  const reviewEffectEnd=componentSourceText.indexOf(');\n  useEffect(',reviewEffectStart);
+  assert.ok(reviewEffectStart>=0 && reviewEffectEnd>reviewEffectStart);
+  for(const currentFocusState of ['body','trigger','other','success']){
+    const reviewTriggerButton={},currentDocumentBody={},reviewFocusEvents=[];
+    const currentTestContext=vm.createContext({
+      document:{body:currentDocumentBody,activeElement:currentFocusState==='other'?{}:currentFocusState==='trigger'?reviewTriggerButton:currentDocumentBody},
+      busy:false,notice:currentFocusState==='success'?'':'오류',review:null,restoreReviewFocus:{current:true},reviewTrigger:{current:reviewTriggerButton},
+      previewErrorTarget:{current:{focus(){reviewFocusEvents.push('focus');},scrollIntoView(){reviewFocusEvents.push('scroll');}}},useEffect:fn=>fn()
+    });
+    vm.runInContext(componentSourceText.slice(reviewEffectStart,reviewEffectEnd+2),currentTestContext);
+    assert.deepEqual(reviewFocusEvents,['body','trigger'].includes(currentFocusState)?['focus','scroll']:[]);
+    assert.equal(currentTestContext.restoreReviewFocus.current,false);
   }
 });
 test('표시 높이는 서버가 허용하는 양수와 1024 경계를 따른다',()=>{

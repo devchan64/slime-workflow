@@ -75,6 +75,7 @@ export default function BillboardProperties({texture,detailRef,mapUsage,children
   const [requestId,setRequestId]=useState(""),[historyRefresh,setHistoryRefresh]=useState(0);
   const [source,setSource]=useState(null),[edits,setEdits]=useState({}),[review,setReview]=useState(null);
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[saveWarning,setSaveWarning]=useState("");
+  const previewErrorTarget=useRef(null);
   const readRequest=useRef(null),saving=useRef(null),reviewRef=useRef(null),reviewTrigger=useRef(null),saveButton=useRef(null),restoreSaveFocus=useRef(false),loadButton=useRef(null),restoreLoadFocus=useRef(false),restoreReviewFocus=useRef(false);
   const placementReasonId=useId(),reloadReasonId=useId(),busyReasonId=useId(),heightErrorId=useId(),columnsErrorId=useId(),rowsErrorId=useId(),shadowColumnErrorId=useId(),shadowRowErrorId=useId(),scaleXErrorId=useId(),scaleYErrorId=useId(),anchorXErrorId=useId(),anchorYErrorId=useId(),emptyErrorId=useId();
   useEffect(()=>{
@@ -83,7 +84,14 @@ export default function BillboardProperties({texture,detailRef,mapUsage,children
     reviewRef.current?.scrollIntoView({block:"start"});
   },[review]);
   useEffect(()=>{if(!busy && restoreLoadFocus.current){restoreLoadFocus.current=false;if(document.activeElement===document.body && loadButton.current && !loadButton.current.disabled)loadButton.current.focus({preventScroll:true});}},[busy,source,notice,edits]);
-  useEffect(()=>{if(!busy && restoreReviewFocus.current){restoreReviewFocus.current=false;if(notice && document.activeElement===document.body && reviewTrigger.current?.isConnected && !reviewTrigger.current.disabled)reviewTrigger.current.focus({preventScroll:true});}},[busy,notice,review]);
+  useEffect(()=>{
+    if(busy || !restoreReviewFocus.current)return;
+    restoreReviewFocus.current=false;
+    if(notice && (document.activeElement===document.body || document.activeElement===reviewTrigger.current)){
+      previewErrorTarget.current?.focus({preventScroll:true});
+      previewErrorTarget.current?.scrollIntoView({block:"center"});
+    }
+  },[busy,notice,review]);
   useEffect(()=>{if(!busy && restoreSaveFocus.current){restoreSaveFocus.current=false;if(review && document.activeElement===document.body && saveButton.current?.isConnected && !saveButton.current.disabled)saveButton.current.focus({preventScroll:true});}},[busy,review,notice,saveWarning]);
   useEffect(()=>()=>{const read=readRequest.current,save=saving.current;readRequest.current=null;saving.current=null;read?.abort();save?.abort();},[]);
   // 카드가 바뀌면 상위 컴포넌트의 texture 키로 새 편집기가 열린다.
@@ -192,7 +200,7 @@ export default function BillboardProperties({texture,detailRef,mapUsage,children
   const fieldError=key=>Object.hasOwn(edits,key) && String(edits[key]).trim()==="" ? [`${emptyErrorId}-${key}`,"값을 입력하세요."] : key==="displayHeight" && heightInvalid ? [heightErrorId,"0.005부터 1024까지 입력하세요. 소수 둘째 자리로 반올림됩니다."] : key==="groundFootprintColumns" && Object.hasOwn(edits,key) && invalidFootprint(edits[key]) ? [columnsErrorId,"1부터 8까지의 정수여야 합니다."] : key==="groundFootprintRows" && Object.hasOwn(edits,key) && invalidFootprint(edits[key]) ? [rowsErrorId,"1부터 8까지의 정수여야 합니다."] : key==="shadowOffsetColumn" && Object.hasOwn(edits,key) && invalidShadowOffset(edits[key]) ? [shadowColumnErrorId,"-4부터 4까지 입력하세요."] : key==="shadowOffsetRow" && Object.hasOwn(edits,key) && invalidShadowOffset(edits[key]) ? [shadowRowErrorId,"-4부터 4까지 입력하세요."] : ["shadowScaleX","shadowScaleY"].includes(key) && Object.hasOwn(edits,key) && invalidShadowScale(edits[key],key,shadowVersion) ? [key==="shadowScaleX" ? scaleXErrorId : scaleYErrorId,`${shadowScaleMinimum(key,shadowVersion)}부터 4까지 입력하세요.`] : ["anchorX","anchorY"].includes(key) && Object.hasOwn(edits,key) && invalidBillboardAnchor(edits[key],automaticPlacement) ? [key==="anchorX" ? anchorXErrorId : anchorYErrorId,automaticPlacement ? "-16부터 16까지 입력하세요." : "0부터 1까지 입력하세요."] : gradientFieldError(key);
   const invalidNumericEdits=Object.keys(edits).some(key=>fieldError(key));
   return <section>
-    {notice && <p role="status">{notice}</p>}
+    {notice && !source && <p role="status">{notice}</p>}
     {requestId && <button type="button" disabled={busy} onClick={checkReceipt}>저장 결과 다시 확인</button>}
     {busy && <p id={busyReasonId} role="status">빌보드 요청을 처리하고 있습니다. 완료될 때까지 기다리세요.</p>}
     {source && <form className="billboard-properties-form" onSubmit={preview}><fieldset disabled={busy} aria-describedby={busy ? busyReasonId : undefined}><legend>빌보드 편집</legend>
@@ -208,6 +216,7 @@ export default function BillboardProperties({texture,detailRef,mapUsage,children
             : <BillboardNumericField key={key} property={key} tileAnchor={automaticPlacement} shadowVersion={shadowVersion} label={labels[key]} value={properties[key]} required={key in edits} error={fieldError(key)} onChange={value=>edit(key,value)}/>)}
       <label className="billboard-checkbox"><input type="checkbox" checked={properties.billboardBlocksMovement ?? false} onChange={e=>edit("billboardBlocksMovement",e.target.checked)}/>통행 차단</label></div>
       </div>
+      {notice && <p ref={previewErrorTarget} tabIndex={-1} className="ui-focus-target" role="alert">{notice}</p>}
       {saveWarning && <p role="alert">{saveWarning}</p>}
       <div className="billboard-edit-actions">
         <button type="button" onClick={()=>editFields(BILLBOARD_GRADIENT_DEFAULTS)}>그라데이션 초기화</button>
