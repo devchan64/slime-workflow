@@ -17,7 +17,7 @@ MODEL_PREPARATION_PROFILES = {
                      ('workflow.common.animationgpt_model_download', 'prepare_author_weight')),
     'hermes-model': (('workflow.common.hermes_model_download', 'prepare_hermes_model_files'),),
     'kimodo': (('generators.kimodo.prepare', 'prepare_kimodo_assets'),),
-    'lightx2v-runtime': (('workflow.generators.qwen_image_layered.lightx2v_runtime','prepare'),),
+    'lightx2v-runtime': (('workflow.common.lightx2v_runtime','prepare'),),
     'dwpose-pose': (('generators.dwpose.prepare', 'prepare_dwpose_model_files'),),
     'writer-model': (('generators.writer_agent.prepare', 'prepare_writer_model_files'),),
     'heartmula-model': (('workflow.common.audio_model_download', 'download_heartmula_model_files'),),

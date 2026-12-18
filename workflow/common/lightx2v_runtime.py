@@ -3,10 +3,10 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
-from .assets import ROOT
 from workflow.common.model_download_records import track_model_download
 from workflow.common.model_prepare_process import inspect_registered_preparation_strict, start_registered_preparation
 
+ROOT = Path(__file__).resolve().parents[2]
 SERVICE = 'lightx2v-runtime'
 REVISION = '3bcb8f9603fc196919443dba0ca863885dc14a92'
 REPOSITORY = 'https://github.com/ModelTC/LightX2V.git'

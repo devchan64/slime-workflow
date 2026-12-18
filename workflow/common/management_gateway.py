@@ -577,7 +577,7 @@ def execute_management_command(service_command_name, operation_command_name, com
             current_model_status['ready'] = current_model_ready and current_model_status['visual_projector_ready']
             return send_management_json_response(gateway_request_handler, 200, add_license_status(current_model_status, 'hermes-model'))
         if service_command_name == 'lightx2v-runtime':
-            from workflow.generators.qwen_image_layered.lightx2v_runtime import manage
+            from workflow.common.lightx2v_runtime import manage
             from workflow.common.management_transport import send_management_json_response
             return send_management_json_response(gateway_request_handler,200,manage(operation_command_name))
         if service_command_name == 'prompt-translation' and operation_command_name in ('model-status', 'prepare'):

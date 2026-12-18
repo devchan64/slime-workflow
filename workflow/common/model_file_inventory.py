@@ -8,7 +8,7 @@ MODEL_INVENTORY_LIMIT = 500
 
 def resolve_model_inventory_paths():
     """생성기 계약에 등록된 모델만 조회하며 실행 환경·시험 파일은 제외한다."""
-    from workflow.generators.qwen_image_layered.lightx2v_runtime import DIRECTORY as LIGHTX2V_RUNTIME
+    from workflow.common.lightx2v_runtime import DIRECTORY as LIGHTX2V_RUNTIME
     from generators.kimodo.contracts import KIMODO_MODEL_ROOT
     from generators.kimodo.dwpose_runtime import DWPOSE_MODEL_DIRECTORY, DWPOSE_MODEL_NAMES, pose_model_path
     from generators.music.contracts import resolve_music_paths

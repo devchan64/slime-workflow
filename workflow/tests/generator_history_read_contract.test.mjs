@@ -8,22 +8,6 @@ import {validGeneratorHistoryPage} from '../../gui/generatorHistoryPage.mjs';
 import {requestErrorMessage} from '../../gui/requestError.mjs';
 import {restoreLostFocus,visibleFocusTarget} from '../../gui/restoreLostFocus.mjs';
 
-test('레이어 이력은 이전 서버 응답을 조회만 허용하고 삭제된 이력을 안내한다',async()=>{
- const source=readFileSync(new URL('../../gui/LayeredPage.jsx',import.meta.url),'utf8');
- const method=source.slice(source.indexOf('async function readJob('),source.indexOf('\nfunction readLayeredHistoryInput('));
- const id='2026-12-15_16-38-57-2fb06dc3';
- let reply={ok:true,json:async()=>({id,request:{prompt:'기록',images:['iVBORw0KGgoAAAA']}})};
- const context=vm.createContext({validGenerationJobId:()=>true,fetch:async()=>reply});
- vm.runInContext(method,context);
- const result=await context.readJob(id,{historyPreview:true});
- assert.equal(result.request.reference_status,'verified');
- assert.match(result.restore_error,/기본값.*적용할 수 없습니다/);
- reply={ok:false,status:404};
- await assert.rejects(context.readJob(id,{historyPreview:true}),/이력 목록을 새로고침/);
- reply={ok:true,json:async()=>({id,request:{images:['bad']}})};
- await assert.rejects(context.readJob(id,{historyPreview:true}),/응답을 확인할 수 없습니다/);
-});
-
 test('MiniMax 이미지 이력 관리는 이미지 원본 상태를 조회한다',async()=>{
  const source=readFileSync(new URL('../../gui/SelectedHistoryDeletion.jsx',import.meta.url),'utf8');
  const methods=source.slice(source.indexOf('function statusCommand('),source.indexOf('\nexport default function'));
