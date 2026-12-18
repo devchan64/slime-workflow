@@ -1069,7 +1069,7 @@ export default function SpriteSheetEditor(){
   }
   return <article className="generator-page-common sprite-editor-page">
     <header className="generator-page-header">
-      <nav aria-label="도구 탐색"><ConversationLink/></nav>
+      <nav aria-label="도구 탐색"><ConversationLink/> <a href="/management/frame/sprite-palette-tool/" target="_blank" rel="noopener noreferrer">팔레트 · 배경 제거 (새 탭)</a></nav>
       <div className="generator-page-identity"><h1>스프라이트 시트 편집기</h1>
         <p>시트를 선택해 크롭과 앵커를 편집하고, 원본을 갱신하거나 파일로 내보내세요.</p>
       </div>

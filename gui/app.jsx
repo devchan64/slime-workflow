@@ -9,6 +9,7 @@ import MiniMaxVideoHistoryPage from "./MiniMaxVideoHistoryPage.jsx";
 import KimodoPage from "./KimodoPage.jsx";
 import BillboardCatalog from "./BillboardCatalog.jsx";
 import SpriteSheetEditor from "./SpriteSheetEditor.jsx";
+import SpritePaletteTool from "./ui/character_animation/palette/SpritePaletteTool.jsx";
 import EffectEditor from "./EffectEditor.jsx";
 import BuildingEditor from "./BuildingEditor.jsx";
 import MapReview from "./MapReview.jsx";
@@ -45,6 +46,7 @@ const pages = {
   "/management/frame/effect-editor": EffectEditor,
   "/management/frame/story-editor": StoryEditor,
   "/management/frame/sprite-sheet-editor": SpriteSheetEditor,
+  "/management/frame/sprite-palette-tool": SpritePaletteTool,
   "/management/assistant/sprite-sheets": SpriteSheetEditor,
   "/management/assistant/effects": EffectEditor,
   "/management/frame/building-editor": BuildingEditor,

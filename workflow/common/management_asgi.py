@@ -1158,6 +1158,8 @@ def build_management_application(current_handler_class, current_root_path, curre
     @current_root_application.get('/management/frame/effect-editor/')
     @current_root_application.get('/management/frame/story-editor')
     @current_root_application.get('/management/frame/story-editor/')
+    @current_root_application.get('/management/frame/sprite-palette-tool')
+    @current_root_application.get('/management/frame/sprite-palette-tool/')
     @current_root_application.get('/management/frame/sprite-sheet-editor')
     @current_root_application.get('/management/frame/sprite-sheet-editor/')
     @current_root_application.get('/management/assistant/sprite-sheets/')
