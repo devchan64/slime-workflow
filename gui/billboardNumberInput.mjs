@@ -1,4 +1,6 @@
 export function billboardNumberInput(key, {tileAnchor, shadowVersion} = {}) {
+  if (key === "shadowGradientStart") return {min: 0, max: 1.5, step: "any"};
+  if (key === "shadowLengthRatio" || key === "shadowOpacity") return {min: 0, max: 1, step: "any"};
   if (key === "groundFootprintColumns" || key === "groundFootprintRows") {
     return {min: 1, max: 8, step: 1};
   }

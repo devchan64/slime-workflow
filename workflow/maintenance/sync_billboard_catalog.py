@@ -150,8 +150,8 @@ def build_shadow_guidance(current_texture_key):
     elif re.search(r'rock|stone|boulder|stump|crate|barrel', current_texture_key):
         current_contact_advice = '단단한 밑면 아래 중심은 조금 진하고 가장자리는 부드럽게 표현한다.'
     return {
-        'runtime_profile': 'billboard-contact-tile-length-v3',
-        'current_rendering': '공용 렌더러 3겹 접지 그림자. 모든 점유 형태에 타일 열·행 축을 따르는 둥근 직사각형. 공용 속성 shadowOffsetColumn/Row와 shadowScaleX/Y로 위치·크기를 조절한다. 농도 수동 조절은 미지원.',
+        'runtime_profile': 'billboard-contact-gradient-v4',
+        'current_rendering': '둥근 접지 윤곽에 크기별 6~12단계 그라데이션을 적용한다. 시작 배율·반경 대비 길이·최대 농도는 에셋별로 조절한다.',
         'contact_guidance': current_contact_advice,
         'baked_shadow_review': '원본에 진한 그림자·지면 받침이 있으면 중복 음영을 확인한다. 원본별 그림자 포함 여부는 이미지 검수로 확정한다.',
         'placement_review': '타일 고도·상하 앵커·회전에 맞는 접지 위치를 확인하고 절벽 밖이나 다른 오브젝트 위로 그림자가 번지지 않게 검수한다.',
@@ -234,16 +234,16 @@ def build_catalog_reference(current_asset_root,current_registry_record=None):
         'blocking':'열·행이 모두 3 이상이면 외곽 한 줄을 제외한 내부 (열-2)×(행-2) 타일만 자동 차단한다. 기준 교차점 거리는 축별 1칸=0.5, 그 외 칸수-1이다. 앵커 X·Y는 이 교차점에서 이미지 아랫변 중심까지의 수동 이동값이다.',
         'missing':'설정 필요 항목은 크기를 추측하여 배치하지 않는다.',
         'shadow': {
-            'profile':'billboard-contact-tile-length-v3',
-            'implementation':'@slime/field-renderer 1.0.142 · drawBillboardContactShadow',
+            'profile':'billboard-contact-gradient-v4',
+            'implementation':'@slime/field-renderer 1.0.272 · drawBillboardContactShadow',
             'enabled':'기본 활성화. 렌더러 옵션 billboardShadows=false로 전체 비활성화.',
             'geometry':'열 길이=점유 열×shadowScaleX타일, 행 길이=점유 행×shadowScaleY타일(shadowSizeVersion=2). 모든 점유 형태에서 모서리 반경=짧은 반축×0.35인 둥근 직사각형을 지면에 투영한다. 표시 높이·이미지 여백과 무관하며 2×3 점유에서 1·1은 전체 2×3칸을 채운다.',
-            'layers':[{'scale':1,'alpha':0.14},{'scale':0.78,'alpha':0.20},{'scale':0.5,'alpha':0.26}],
+            'gradient':{'shadowGradientStart':0.55,'shadowLengthRatio':0.45,'shadowOpacity':0.4,'steps':[6,8,12]},
             'color':'#18201b',
             'position':'tile-intersection의 그림자 이동 0·0은 기준 교차점이다. 수동 이미지 앵커와 독립적이다. 빌보드 앵커의 화면 이동을 제거한다: X 보정=(column-row)×tileWidth×0.5, Y 보정=(column+row)×tileHeight×0.5를 뺀다. 열·행 오프셋은 카메라 회전을 반영한다.',
             'depth':'소속 타일의 지면 바로 위에 배치하며 빌보드·캐릭터 정렬과 분리한다.',
-            'limits':'접지 그림자만 지원. 광원 방향의 투사·실루엣 그림자, 에셋별 농도 설정, 지면 경계 클리핑은 지원하지 않는다.',
-            'catalog_role':'modeling.shadow는 제작·검수 지침이다. 이 지침만 편집해도 런타임은 바뀌지 않는다. 위치·크기는 공용 속성 편집기에서 shadowOffsetColumn/Row(-4~4타일), shadowScaleX/Y(점유 열·행 배율 0.001~4), 1은 해당 점유 축 전체이며 표시 높이는 크기에 곱하지 않음를 저장한다.',
+            'limits':'접지 그림자 전용. 다른 고도와 계단에는 그리지 않는다.',
+            'catalog_role':'공용 속성에서 위치·크기·시작 배율·길이·최대 농도를 편집한다. 길이는 기본 반경에 대한 비율이며 시작 배율과 길이의 합이 1이면 기본 윤곽에서 끝난다.',
         },
         'validation':'slime-workflow/workflow/maintenance/sync_billboard_catalog.py --check',
     }
