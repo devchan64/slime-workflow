@@ -540,3 +540,31 @@ test("축소 전 공통 영역은 2px 여백과 프레임 간 이동을 유지�
   );
   assert.throws(() => validateResizeLayout(40, 20, { ...settings, processing: { margin: -1 } }));
 });
+
+test("이력 마스크는 기존 보정색을 유지하고 가려진 원본 색을 프레임별로 복원한다", async () => {
+  const { restorePaletteHistory } =
+    await import("../../gui/ui/character_animation/palette/restorePaletteHistory.mjs");
+  const sheet = {
+    frameWidthPixels: 2,
+    frameHeightPixels: 1,
+    colorHexValues: ["FFFFFF", "FF0000"],
+    frameIndexList: [Uint8Array.of(1, 1), Uint8Array.of(2, 2)],
+    paletteUsageCounts: new Uint32Array(3),
+  };
+  const data = Uint8ClampedArray.of(255, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255);
+  restorePaletteHistory(sheet, { width: 4, height: 1, data });
+  const [first, second] = sheet.frameIndexList;
+  assert.deepEqual([...first], [2, 1]);
+  assert.deepEqual([...second], [2, 1]);
+  assert.deepEqual([...sheet.savedMasks[0]], [0, 1]);
+  assert.deepEqual([...sheet.savedMasks[1]], [1, 0]);
+  const mask = sheet.savedMasks[0].slice();
+  applyManualCorrections(mask, first, [
+    { packedSelectionBits: packSelectionBits([0, 1]), removeSelectedPixels: false },
+  ]);
+  assert.deepEqual(
+    [...renderPaletteFrame(first, mask, sheet.colorHexValues, "transparent", "000000")],
+    [255, 0, 0, 255, 255, 255, 255, 255],
+  );
+  assert.deepEqual([...sheet.savedMasks[0]], [0, 1]);
+});

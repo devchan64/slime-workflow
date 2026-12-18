@@ -1,3 +1,6 @@
+import GalleryMarkerFilter from "../../../GalleryMarkerFilter.jsx";
+import HistoryMarkerButton from "../../../HistoryMarkerButton.jsx";
+import PaletteSheetPreview from "./PaletteSheetPreview.jsx";
 import React, { useState, useRef, useEffect, useId } from "react";
 import GalleryCard, { GalleryLayout, GalleryDetailButton } from "../../../GalleryCard.jsx";
 import GalleryToolbar from "../../../GalleryToolbar.jsx";
@@ -48,13 +51,10 @@ function HistorySheetImage({ id, load, thumbnail = false }) {
         축소 결과 불러오기 실패 · 다시 시도
       </button>
     );
+  if (src && !error && !thumbnail)
+    return <PaletteSheetPreview src={src} alt={"축소 후 시트 " + id} onError={() => setError(true)} />;
   return src && !error ? (
-    <img
-      className={thumbnail ? "history-card-image" : "palette-resize-preview"}
-      alt={thumbnail ? "" : "축소 후 시트 " + id}
-      src={src}
-      onError={() => setError(true)}
-    />
+    <img className="history-card-image" alt="" src={src} onError={() => setError(true)} />
   ) : (
     <span ref={element} className={thumbnail ? "history-card-image-placeholder" : undefined}>
       {error ? "미리보기 없음" : "불러오는 중"}
@@ -62,7 +62,87 @@ function HistorySheetImage({ id, load, thumbnail = false }) {
   );
 }
 
-export default function PaletteHistoryGallery({ records, load, loading, error, busy, refresh, children }) {
+function PaletteDeleteAction({ record, busy, onDelete }) {
+  const [confirming, setConfirming] = useState(false);
+  const [failure, setFailure] = useState("");
+  const [pending, setPending] = useState(false);
+  const buttonRef = useRef(null);
+  if (!confirming)
+    return (
+      <button ref={buttonRef} disabled={busy} onClick={() => setConfirming(true)}>
+        이력 삭제
+      </button>
+    );
+  return (
+    <div className="sprite-wand-panel" role="group" aria-label="생성 이력 삭제 확인">
+      <p>
+        {record.settings.name} · {record.id}
+      </p>
+      <p>
+        이 이력에 저장된 원본 사본, 축소 전후 PNG, 팔레트와 설정을 영구 삭제합니다. 복구할 수 없습니다. 입력
+        파일과 다운로드한 파일은 유지됩니다.
+      </p>
+      <div className="palette-actions">
+        <button
+          autoFocus
+          disabled={pending}
+          onClick={() => {
+            setConfirming(false);
+            setFailure("");
+            requestAnimationFrame(() => buttonRef.current?.focus());
+          }}
+        >
+          취소
+        </button>
+        <button
+          disabled={busy || pending}
+          onClick={async () => {
+            setPending(true);
+            setFailure("");
+            try {
+              await onDelete(record.id);
+            } catch (error) {
+              setFailure(error.message);
+              setPending(false);
+            }
+          }}
+        >
+          {pending ? "삭제 중…" : "영구 삭제"}
+        </button>
+      </div>
+      {failure && <p role="alert">{failure}</p>}
+    </div>
+  );
+}
+export default function PaletteHistoryGallery({
+  onDelete,
+  onEditMask,
+  editingId,
+  onMarker,
+  records,
+  load,
+  loading,
+  error,
+  busy,
+  refresh,
+  children,
+}) {
+  const [markedOnly, setMarkedOnly] = useState(false);
+  const [markerError, setMarkerError] = useState("");
+  const markerFilterRef = useRef(null);
+  async function toggleMarker(id, marked) {
+    setMarkerError("");
+    try {
+      await onMarker(id, !marked);
+      if (markedOnly && marked) {
+        if (selected === id) setSelected("");
+        markerFilterRef.current?.focus();
+      }
+    } catch (error) {
+      setMarkerError(error.message || "마커 저장에 실패했습니다.");
+    }
+  }
+  const [deletionNotice, setDeletionNotice] = useState("");
   const [query, setQuery] = useState(""),
     [size, setSize] = useState(5),
     [page, setPage] = useState(0),
@@ -72,8 +152,10 @@ export default function PaletteHistoryGallery({ records, load, loading, error, b
     searchRef = useRef(null);
   const detailId = useId(),
     hintId = useId();
-  const matches = records.filter(({ id, settings }) =>
-    (id + " " + settings.name).toLowerCase().includes(query.toLowerCase().trim()),
+  const matches = records.filter(
+    ({ id, settings, marked }) =>
+      (!markedOnly || marked) &&
+      (id + " " + settings.name).toLowerCase().includes(query.toLowerCase().trim()),
   );
   const pages = Math.ceil(matches.length / size),
     current = Math.max(0, Math.min(page, pages - 1));
@@ -100,7 +182,20 @@ export default function PaletteHistoryGallery({ records, load, loading, error, b
   }
   return (
     <>
+      {deletionNotice && <p role="status">{deletionNotice}</p>}
+      {markerError && <p role="alert">{markerError}</p>}
       <GalleryToolbar
+        filter={
+          <GalleryMarkerFilter
+            ref={markerFilterRef}
+            active={markedOnly}
+            count={records.filter((item) => item.marked).length}
+            onChange={(active) => {
+              setMarkedOnly(active);
+              move(0);
+            }}
+          />
+        }
         search={
           <label>
             파일명 또는 ID 검색{" "}
@@ -171,13 +266,16 @@ export default function PaletteHistoryGallery({ records, load, loading, error, b
       />
       {!loading && !error && !visible.length && (
         <p>
-          {records.length
-            ? "검색 결과가 없습니다. 파일명이나 ID를 확인하세요."
-            : "축소한 시트가 여기에 저장됩니다."}
+          {markedOnly
+            ? "조건에 맞는 마커가 없습니다. 마커만 보기를 해제하거나 검색어를 변경하세요."
+            : records.length
+              ? "검색 결과가 없습니다. 파일명이나 ID를 확인하세요."
+              : "축소한 시트가 여기에 저장됩니다."}
         </p>
       )}
       <GalleryLayout className="generator-history-list">
-        {visible.map(({ id, settings }) => {
+        {visible.map((item) => {
+          const { id, settings, marked } = item;
           const active = selected === id;
           return (
             <GalleryCard
@@ -209,13 +307,21 @@ export default function PaletteHistoryGallery({ records, load, loading, error, b
                 </button>
               }
               action={
-                <GalleryDetailButton
-                  className="history-item-toggle"
-                  itemName={settings.name + " " + id}
-                  aria-expanded={active}
-                  aria-controls={active ? detailId : undefined}
-                  onClick={(e) => (active ? close() : open(e, id))}
-                />
+                <div className="ui-action-row">
+                  <GalleryDetailButton
+                    className="history-item-toggle"
+                    itemName={settings.name + " " + id}
+                    aria-expanded={active}
+                    aria-controls={active ? detailId : undefined}
+                    onClick={(e) => (active ? close() : open(e, id))}
+                  />
+                  <HistoryMarkerButton
+                    id={id}
+                    marked={marked}
+                    disabled={busy || loading}
+                    onClick={() => toggleMarker(id, marked)}
+                  />
+                </div>
               }
             />
           );
@@ -225,6 +331,9 @@ export default function PaletteHistoryGallery({ records, load, loading, error, b
         <section key={selected} id={detailId} aria-label="생성 이력 상세" ref={detailRef} tabIndex={-1}>
           <div className="palette-actions">
             <button onClick={close}>이력 목록으로</button>
+            <button data-variant="primary" disabled={busy || loading} onClick={() => onEditMask(record)}>
+              {editingId === record.id ? "편집기로 이동" : "마스크 수정"}
+            </button>
             <strong>
               {record.settings.name} · {record.id}
             </strong>
@@ -246,6 +355,19 @@ export default function PaletteHistoryGallery({ records, load, loading, error, b
               <SpriteColorPalette colors={colors} label={label + " 팔레트"} />
             </details>
           ))}
+          <div className="palette-actions">
+            {" "}
+            <PaletteDeleteAction
+              record={record}
+              busy={busy || loading}
+              onDelete={async (id) => {
+                await onDelete(id);
+                setSelected("");
+                setDeletionNotice(record.settings.name + " · " + id + " 이력을 삭제했습니다.");
+                requestAnimationFrame(() => searchRef.current?.focus());
+              }}
+            />
+          </div>
         </section>
       )}
     </>

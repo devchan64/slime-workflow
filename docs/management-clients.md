@@ -194,6 +194,12 @@ python3 tools/manager.py command character-animation palette-save --payload-file
 
 목록 입력은 `{}`, 파일 조회는 `{"id":"생성 ID","image":"before"}`로 지정한다. 조회 결과의 `png`는 Base64다. 저장 입력은 PNG의 순수 Base64 문자열 `source`, `before`, `result`와 `settings` 객체다. 설정에는 파일명 `name`, 열·행 `columns`·`rows`, 목표 프레임 크기 `width`·`height`, 불리언 `optimize`·`cleanup`, # 없는 6자리 HEX 배열 `sourcePalette`·`palette`, 원본 처리 설정 객체 `processing`을 담는다. HTTP 요청 본문 전체 한도는 90,000,000바이트다.
 
+#### 로컬 배치의 생성 이력 자동 등록
+
+Node.js에서 팔레트 결과를 만들 때는 `gui/generatePaletteSheet.mjs`의 `generatePaletteSheet({sourcePng, before, name, columns, rows, sourcePalette, processing})`를 사용한다. 원본 PNG 바이트와 보정한 축소 전 RGBA 시트(`width`, `height`, `data`)를 전달하면 축소 후 원본·축소 전후 PNG와 두 팔레트, 처리 설정을 함께 저장한다. 반환값의 `historyId`로 등록을 확인하고 같은 결과에서 GIF를 내보낸다. 저장 실패 시 오류를 반환한다. 단순 파일 복사와 순수 연산 함수 호출은 이력을 만들지 않는다.
+
+팔레트 도구는 표시 중 10초마다, 창으로 돌아올 때 새 이력을 확인한다. 검색어가 남아 있으면 조건에 맞는 이력만 표시된다.
+
 #### CLI와 MCP에서 팔레트 시트 다시 생성하기
 
 축소 전 모든 프레임의 불투명 영역을 합쳐 원본 칸 안에서 공통 여백을 남긴다. 기본값은 원본 기준 2px이며 CLI는 `--margin`, MCP는 `margin`으로 지정한다. 새 PNG에서 팔레트를 생략하면 최대 64색을 자동 추출한다.

@@ -1,3 +1,4 @@
+import SegmentedControl from "../../../SegmentedControl.jsx";
 import { mergeFootShadowMask } from "./footShadowIndices.mjs";
 import { correctHairOutline } from "./correctHairOutline.mjs";
 import { findOutlineSpecks } from "./cleanSpriteOutline.mjs";
@@ -32,7 +33,8 @@ export function useSpriteWand(
   outlineDepthPixels,
   setPlaybackRunning,
 ) {
-  const [maskEraserActive, setMaskEraserActive] = useState(false);
+  const [brushRemovesPixels, setBrushRemovesPixels] = useState(false);
+  const [brushActive, setBrushActive] = useState(false);
   const [brushPixelRadius, setBrushPixelRadius] = useState(4);
   const activeBrushStroke = useRef(null);
   const [draftStrokeMask, setDraftStrokeMask] = useState(null);
@@ -105,6 +107,8 @@ export function useSpriteWand(
       backgroundSelectionMode === "similar" ? "connected" : backgroundSelectionMode,
       protectedPixelMask,
     );
+    const savedMask = convertedSheetData.savedMasks?.[sheetFrameIndex];
+    if (savedMask) for (let i = 0; i < savedMask.length; i++) automaticPixelMask[i] |= savedMask[i];
     const outlinePixelMask = findOutlineSpecks(
       indexedFramePixels,
       convertedSheetData.frameWidthPixels,
@@ -183,14 +187,30 @@ export function useSpriteWand(
   const previewBackgroundMask = useMemo(() => {
     if (!draftStrokeMask || !currentFrameMasks) return currentFrameMasks?.automaticPixelMask;
     return currentFrameMasks.automaticPixelMask.map((pixelMaskValue, framePixelIndex) =>
-      draftStrokeMask[framePixelIndex] && frameColorIndices[framePixelIndex] ? 0 : pixelMaskValue,
+      draftStrokeMask[framePixelIndex] && frameColorIndices[framePixelIndex]
+        ? Number(brushRemovesPixels)
+        : pixelMaskValue,
     );
-  }, [currentFrameMasks, draftStrokeMask, frameColorIndices]);
+  }, [currentFrameMasks, draftStrokeMask, frameColorIndices, brushRemovesPixels]);
 
   function clearWandSelection() {
     activeBrushStroke.current = null;
     setDraftStrokeMask(null);
     setPendingSelectionSeed(null);
+  }
+  function configureHistoryTools(editing) {
+    setBrushActive(editing);
+    setBrushRemovesPixels(editing);
+    setBrushPixelRadius(editing ? 1 : 4);
+    setWandToolActive(!editing);
+    setWandToolSettings(initialWandSettings);
+    setSelectionCombineMode("replace");
+    setMaximumIslandSize(editing ? 0 : 32);
+    setTrimBrightTips(false);
+    setRemoveFootShadows(false);
+    setCorrectHairEdges(!editing);
+    setProtectFaceEyes(true);
+    setPreviewZoomFactor(0);
   }
   function resetSheetCorrections() {
     clearWandSelection();
@@ -218,7 +238,7 @@ export function useSpriteWand(
     setManualFrameHistory({ ...manualFrameHistory, [currentFrameIndex]: updatedFrameHistory });
     clearWandSelection();
   }
-  function extendEraserStroke(pointerInputEvent) {
+  function extendBrushStroke(pointerInputEvent) {
     const currentBrushStroke = activeBrushStroke.current;
     if (
       !currentBrushStroke ||
@@ -247,7 +267,7 @@ export function useSpriteWand(
     currentBrushStroke.point = currentBrushPoint;
     setDraftStrokeMask(currentBrushStroke.mask.slice());
   }
-  const maskEraserEvents = maskEraserActive
+  const brushEvents = brushActive
     ? {
         onPointerDown(pointerInputEvent) {
           if (pointerInputEvent.button !== 0 || !pointerInputEvent.isPrimary) return;
@@ -258,9 +278,9 @@ export function useSpriteWand(
             frame: frameColorIndices,
             mask: new Uint8Array(frameColorIndices.length),
           };
-          extendEraserStroke(pointerInputEvent);
+          extendBrushStroke(pointerInputEvent);
         },
-        onPointerMove: extendEraserStroke,
+        onPointerMove: extendBrushStroke,
         onPointerCancel: clearWandSelection,
         onLostPointerCapture: clearWandSelection,
         onPointerUp(pointerInputEvent) {
@@ -271,15 +291,18 @@ export function useSpriteWand(
             currentBrushStroke.frame !== frameColorIndices
           )
             return;
-          extendEraserStroke(pointerInputEvent);
-          const restoredPixelMask = currentBrushStroke.mask;
-          for (let framePixelIndex = 0; framePixelIndex < restoredPixelMask.length; framePixelIndex++)
-            if (!frameColorIndices[framePixelIndex] || !currentFrameMasks.automaticPixelMask[framePixelIndex])
-              restoredPixelMask[framePixelIndex] = 0;
-          if (!restoredPixelMask.some(Boolean)) return clearWandSelection();
+          extendBrushStroke(pointerInputEvent);
+          const changedPixelMask = currentBrushStroke.mask;
+          for (let framePixelIndex = 0; framePixelIndex < changedPixelMask.length; framePixelIndex++)
+            if (
+              !frameColorIndices[framePixelIndex] ||
+              Boolean(currentFrameMasks.automaticPixelMask[framePixelIndex]) === brushRemovesPixels
+            )
+              changedPixelMask[framePixelIndex] = 0;
+          if (!changedPixelMask.some(Boolean)) return clearWandSelection();
           const manualSelectionEdit = {
-            removeSelectedPixels: false,
-            packedSelectionBits: packSelectionBits(restoredPixelMask),
+            removeSelectedPixels: brushRemovesPixels,
+            packedSelectionBits: packSelectionBits(changedPixelMask),
           };
           updateFrameHistory({ past: [...currentFrameHistory.past, manualSelectionEdit], future: [] });
         },
@@ -412,19 +435,25 @@ export function useSpriteWand(
   );
   const wandControlPanel = convertedSheetData && (
     <fieldset className="ui-control-panel sprite-wand-panel">
-      <legend>선택 도구</legend>
+      <legend>마스크 도구</legend>
+      <SegmentedControl
+        label={brushActive || wandToolActive ? editScopeLabel : "전체 시트 색상"}
+        value={brushActive ? (brushRemovesPixels ? "paint" : "restore") : wandToolActive ? "wand" : "color"}
+        options={[
+          { value: "paint", label: "마스크 칠하기" },
+          { value: "restore", label: "마스크 지우개" },
+          { value: "wand", label: "매직 완드" },
+          { value: "color", label: "색상 지정" },
+        ]}
+        onChange={(tool) => {
+          clearWandSelection();
+          setBrushActive(tool === "paint" || tool === "restore");
+          setBrushRemovesPixels(tool === "paint");
+          setWandToolActive(tool === "wand");
+        }}
+      />
       <div className="palette-actions">
-        <button
-          aria-pressed={maskEraserActive}
-          onClick={() => {
-            clearWandSelection();
-            setWandToolActive(false);
-            setMaskEraserActive(true);
-          }}
-        >
-          {maskEraserActive ? "✓ " : ""}마스크 지우개
-        </button>
-        {maskEraserActive && (
+        {brushActive && (
           <label>
             지름 {brushPixelRadius * 2 + 1}px
             <input
@@ -436,39 +465,31 @@ export function useSpriteWand(
             />
           </label>
         )}
-        <button
-          aria-pressed={wandToolActive}
-          onClick={() => {
-            setMaskEraserActive(false);
-            setWandToolActive(true);
-          }}
-        >
-          {wandToolActive ? "✓ " : ""}매직 완드 · {editScopeLabel}
-        </button>
-        <button
-          aria-pressed={!wandToolActive && !maskEraserActive}
-          onClick={() => {
-            clearWandSelection();
-            setMaskEraserActive(false);
-            setWandToolActive(false);
-          }}
-        >
-          {!wandToolActive && !maskEraserActive ? "✓ " : ""}색상 지정 · 전체 시트
-        </button>
-        <label>
-          확대{" "}
-          <select
-            value={previewZoomFactor}
-            onChange={(zoomChangeEvent) => setPreviewZoomFactor(Number(zoomChangeEvent.target.value))}
+        <small role="status">보정 {pastFrameEdits.length}건</small>
+        {pastFrameEdits.length > 0 && (
+          <button
+            onClick={() =>
+              updateFrameHistory({
+                past: pastFrameEdits.slice(0, -1),
+                future: [pastFrameEdits.at(-1), ...futureFrameEdits].slice(0, maximumHistoryLength),
+              })
+            }
           >
-            <option value={0}>맞춤</option>
-            {[1, 2, 4, 8].map((zoomFactorValue) => (
-              <option key={zoomFactorValue} value={zoomFactorValue}>
-                {zoomFactorValue}×
-              </option>
-            ))}
-          </select>
-        </label>
+            실행 취소
+          </button>
+        )}
+        {futureFrameEdits.length > 0 && (
+          <button
+            onClick={() =>
+              updateFrameHistory({
+                past: [...pastFrameEdits, futureFrameEdits[0]],
+                future: futureFrameEdits.slice(1),
+              })
+            }
+          >
+            다시 실행
+          </button>
+        )}
       </div>
       {wandToolActive && (
         <>
@@ -546,39 +567,12 @@ export function useSpriteWand(
           </div>
         </>
       )}
-      {maskEraserActive && (
-        <small>어느 화면에서든 드래그하면 {editScopeLabel}의 마스크가 지워지고 팔레트 색이 복원됩니다.</small>
+      {brushActive && (
+        <small>
+          두 화면 중 하나에서 드래그하면 해당 부분이{" "}
+          {brushRemovesPixels ? "투명해집니다." : "팔레트 색으로 복원됩니다."}
+        </small>
       )}
-      <div className="palette-actions">
-        {pastFrameEdits.length > 0 && (
-          <button
-            onClick={() =>
-              updateFrameHistory({
-                past: pastFrameEdits.slice(0, -1),
-                future: [pastFrameEdits.at(-1), ...futureFrameEdits].slice(0, maximumHistoryLength),
-              })
-            }
-          >
-            실행 취소
-          </button>
-        )}
-        {futureFrameEdits.length > 0 && (
-          <button
-            onClick={() =>
-              updateFrameHistory({
-                past: [...pastFrameEdits, futureFrameEdits[0]],
-                future: futureFrameEdits.slice(1),
-              })
-            }
-          >
-            다시 실행
-          </button>
-        )}
-      </div>
-      <small>
-        {editScopeLabel} 보정 {pastFrameEdits.length}건 · 수동 보정은 자동 마스크보다 우선합니다. 시트를 다시
-        변환하면 보정이 초기화됩니다.
-      </small>
     </fieldset>
   );
   return {
@@ -588,6 +582,7 @@ export function useSpriteWand(
     setWandToolActive,
     selectFrameRegion,
     clearWandSelection,
+    configureHistoryTools,
     resetSheetCorrections,
     resolveFrameOutput: calculateFrameMasks,
     maskEditSettings: {
@@ -598,11 +593,12 @@ export function useSpriteWand(
       trimBrightTips,
     },
     correctedColorIndices: currentFrameMasks?.outputColorIndices,
-    maskEraserEvents,
+    brushEvents,
     currentBackgroundMask: previewBackgroundMask,
     visibleOutlineMask: showOutlineCorrections ? currentFrameMasks?.outlinePixelMask : null,
     selectedPixelMask,
     previewZoomFactor,
+    setPreviewZoomFactor,
     visibleEyeGuard: showEyeBounds ? currentEyeGuard : null,
   };
 }

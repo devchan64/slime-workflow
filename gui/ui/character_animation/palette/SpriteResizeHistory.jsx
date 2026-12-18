@@ -1,3 +1,5 @@
+import { focusGeneratorRegion } from "../../../GeneratorSectionNavigation.jsx";
+import PaletteSheetPreview from "./PaletteSheetPreview.jsx";
 import SpriteColorPalette from "./SpriteColorPalette";
 import PaletteSection, { focusPaletteSection } from "./PaletteSection";
 import PaletteHistoryGallery from "./PaletteHistoryGallery.jsx";
@@ -41,6 +43,10 @@ async function decodeHistoryImage(encodedImageBytes) {
 }
 
 export default function SpriteResizeHistory({
+  selectedHistoryId,
+  setSelectedHistoryId,
+  editHistoryMask,
+  showMaskEditor,
   convertedSheetData,
   currentSheetInput,
   runSheetOperation,
@@ -62,14 +68,14 @@ export default function SpriteResizeHistory({
 
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [historyRecordList, setHistoryRecordList] = useState([]);
-  const [selectedHistoryId, setSelectedHistoryId] = useState("");
+
   const [resultPreviewData, setResultPreviewData] = useState(null);
   const [historyErrorMessage, setHistoryErrorMessage] = useState("");
   const [historyReloadIndex, setHistoryReloadIndex] = useState(0);
   const [savingHistoryRecord, setSavingHistoryRecord] = useState(false);
   useEffect(() => {
     setSelectedHistoryId("");
-  }, [convertedSheetData]);
+  }, [convertedSheetData, setSelectedHistoryId]);
   const selectedHistoryRecord = historyRecordList.find((record) => record.id === selectedHistoryId);
   const activeSourceSettings = selectedHistoryRecord?.settings ?? currentSheetInput?.settings;
   const sourceSheetSize = selectedHistoryRecord?.original ?? currentSheetInput?.size;
@@ -80,7 +86,31 @@ export default function SpriteResizeHistory({
     processing: { ...activeSourceSettings?.processing, margin },
   };
   const { width, height, columns, rows } = resizeOutputSettings;
-  const isSheetBusy = Boolean(processingStatusText);
+  const [savingMarker, setSavingMarker] = useState(false);
+  async function updatePaletteMarker(id, marked) {
+    setSavingMarker(true);
+    try {
+      const result = await managementCommand("character-animation", "palette-marker", { id, marked });
+      if (result.id !== id || result.marked !== marked) throw Error("마커 저장을 확인하지 못했습니다.");
+      setHistoryRecordList((items) => items.map((item) => (item.id === id ? { ...item, marked } : item)));
+    } finally {
+      setSavingMarker(false);
+    }
+  }
+  const [deletingHistory, setDeletingHistory] = useState(false);
+  const isSheetBusy = Boolean(processingStatusText) || deletingHistory || savingMarker;
+  async function deleteHistoryRecord(id) {
+    setDeletingHistory(true);
+    try {
+      const result = await managementCommand("character-animation", "palette-delete", { id, confirm: true });
+      if (result.deleted !== id) throw Error("삭제 결과를 확인하지 못했습니다. 이력을 새로고침하세요.");
+      setHistoryRecordList((items) => items.filter((item) => item.id !== id));
+      setSelectedHistoryId((current) => (current === id ? "" : current));
+      setResultPreviewData((current) => (current?.id === id ? null : current));
+    } finally {
+      setDeletingHistory(false);
+    }
+  }
   let resizeValidationMessage = "";
   if (sourceSheetSize) {
     try {
@@ -107,8 +137,81 @@ export default function SpriteResizeHistory({
       });
     return () => historyLoadController.abort();
   }, [historyReloadIndex]);
+  // 다른 창이나 배치에서 등록한 결과도 검색·선택 상태를 유지하며 반영한다.
+  useEffect(() => {
+    if (loadingHistory || isSheetBusy) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let checking = false;
+    async function checkNewHistory() {
+      if (checking || document.hidden || signal.aborted) return;
+      checking = true;
+      try {
+        const { items, total } = await managementCommand(
+          "character-animation",
+          "palette-history",
+          { limit: 1 },
+          { signal },
+        );
+        if (
+          signal.aborted ||
+          (total === historyRecordList.length && items[0]?.id === historyRecordList[0]?.id)
+        )
+          return;
+        const latest = await managementCommand("character-animation", "palette-history", {}, { signal });
+        if (!signal.aborted) setHistoryRecordList(latest.items);
+      } catch {
+        // 일시적인 연결 실패는 기존 목록을 유지하고 다음 주기에 다시 확인한다.
+      } finally {
+        checking = false;
+      }
+    }
+    const timer = setInterval(checkNewHistory, 10000);
+    window.addEventListener("focus", checkNewHistory);
+    document.addEventListener("visibilitychange", checkNewHistory);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      window.removeEventListener("focus", checkNewHistory);
+      document.removeEventListener("visibilitychange", checkNewHistory);
+    };
+  }, [loadingHistory, isSheetBusy, historyRecordList]);
   function updateResizeOption(updatedFieldValues) {
     setResizeOptionsValue((previousSettings) => ({ ...previousSettings, ...updatedFieldValues }));
+  }
+  function openHistoryEditor(record) {
+    if (record.id === convertedSheetData?.historyId) return showMaskEditor();
+    if (convertedSheetData) return setPendingMaskRecord(record);
+    loadHistoryEditor(record);
+  }
+  const [pendingMaskRecord, setPendingMaskRecord] = useState(null);
+  const confirmationRef = React.useRef(null);
+  React.useLayoutEffect(() => {
+    if (pendingMaskRecord) focusGeneratorRegion(confirmationRef.current);
+  }, [pendingMaskRecord]);
+  function loadHistoryEditor(record) {
+    setPendingMaskRecord(null);
+    runSheetOperation(async (signal) => {
+      setProcessingStatusText("원본과 축소 전 마스크 불러오는 중");
+      const { id, settings } = record;
+      const raw = await readHistoryImage(id, "source", signal);
+      signal.throwIfAborted();
+      const decoded = atob(raw);
+      const bytes = new Uint8Array(decoded.length);
+      for (let i = 0; i < decoded.length; i++) bytes[i] = decoded.charCodeAt(i);
+      const file = new File([bytes], settings.name, { type: "image/png" });
+      const before = await decodeHistoryImage(await readHistoryImage(id, "before", signal));
+      signal.throwIfAborted();
+      await editHistoryMask(record, file, before, signal);
+      setSelectedHistoryId("");
+      updateResizeOption({
+        width: settings.width,
+        height: settings.height,
+        optimize: settings.optimize,
+        cleanup: settings.cleanup,
+        margin: settings.processing.margin ?? 2,
+      });
+    }, "mask");
   }
   function generateReducedSheet() {
     runSheetOperation(async (signal) => {
@@ -197,6 +300,14 @@ export default function SpriteResizeHistory({
               ))}
             </select>
           </label>
+          {selectedHistoryRecord && convertedSheetData && (
+            <div className="palette-actions">
+              <strong>이력의 축소 전 시트를 사용합니다.</strong>
+              <button type="button" onClick={() => setSelectedHistoryId("")}>
+                현재 편집 결과 사용
+              </button>
+            </div>
+          )}
           {sourceSheetSize ? (
             <p>
               {activeSourceSettings.name} · 프레임 {sourceSheetSize[0] / columns} ×{" "}
@@ -281,6 +392,11 @@ export default function SpriteResizeHistory({
             >
               축소 생성 및 이력 저장
             </button>
+            {convertedSheetData && (
+              <button type="button" onClick={showMaskEditor}>
+                마스크 편집으로 돌아가기
+              </button>
+            )}
           </div>
         </fieldset>
         <small>
@@ -299,8 +415,7 @@ export default function SpriteResizeHistory({
               <SpriteColorPalette label="축소 결과 팔레트" colors={resultPreviewData.settings.palette} />
             </details>
             <p>{resultPreviewData.id ?? (savingHistoryRecord ? "저장 중" : "이력 저장 미확인")}</p>
-            <img
-              className="palette-resize-preview"
+            <PaletteSheetPreview
               src={"data:image/png;base64," + resultPreviewData.result}
               alt="축소된 전체 투명 시트"
             />
@@ -329,7 +444,25 @@ export default function SpriteResizeHistory({
         summary={loadingHistory ? "불러오는 중" : historyRecordList.length + "건"}
       >
         {operationRegion === "history" && operationFeedback}
+        {pendingMaskRecord && (
+          <section ref={confirmationRef} tabIndex={-1} aria-label="편집 시트 변경">
+            <p>
+              {pendingMaskRecord.settings.name} · {pendingMaskRecord.id} 마스크를 열면 저장하지 않은 현재 편집
+              내용이 사라집니다.
+            </p>
+            <div className="palette-actions">
+              <button onClick={() => setPendingMaskRecord(null)}>취소</button>
+              <button disabled={isSheetBusy} onClick={() => loadHistoryEditor(pendingMaskRecord)}>
+                편집 시트 변경
+              </button>
+            </div>
+          </section>
+        )}
         <PaletteHistoryGallery
+          editingId={convertedSheetData?.historyId}
+          onEditMask={openHistoryEditor}
+          onMarker={updatePaletteMarker}
+          onDelete={deleteHistoryRecord}
           records={historyRecordList}
           load={readHistoryImage}
           loading={loadingHistory}

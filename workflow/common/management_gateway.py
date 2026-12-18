@@ -91,6 +91,8 @@ MANAGEMENT_COMMAND_ROUTES['sheet-auto'] = ('POST', '/sheet/auto')
 MANAGEMENT_COMMAND_ROUTES['sheet-export'] = ('POST', '/sheet/export')
 MANAGEMENT_COMMAND_ROUTES['sheet-gif'] = ('POST', '/sheet/gif')
 SPRITE_PALETTE_HELP = {
+    'palette-marker': '선택한 팔레트 이력의 별표 설정 또는 해제',
+    'palette-delete': '선택한 팔레트 이력 한 건을 영구 삭제',
     'palette-resize': '이력 id 또는 투명 png와 목표 프레임 width·height, optimize·cleanup JSON',
     'palette-save': '원본 source, 축소 전 before, 결과 result의 PNG Base64와 settings를 담은 JSON',
     'palette-history': '스프라이트 팔레트 생성 이력 조회용 빈 JSON 객체 {}',
@@ -723,6 +725,12 @@ def execute_management_command(service_command_name, operation_command_name, com
 def add_palette_arguments(parser, command):
     parser.add_argument('--payload-file', type=Path, required=command == 'palette-save',
                         help=SPRITE_PALETTE_HELP[command])
+    if command == 'palette-marker':
+        parser.add_argument('--id', help='생성 이력 ID')
+        parser.add_argument('--marked', action=argparse.BooleanOptionalAction, help='별표 설정 또는 해제')
+    if command == 'palette-delete':
+        parser.add_argument('--id', help='생성 이력 ID')
+        parser.add_argument('--confirm', action='store_true', default=None, help='이력 영구 삭제 확인')
     if command == 'palette-history':
         parser.add_argument('--offset', type=int)
         parser.add_argument('--limit', type=int, help='조회 개수 1~100')
@@ -744,7 +752,7 @@ def add_palette_arguments(parser, command):
 
 
 def build_palette_payload(args):
-    fields = ('id', 'image', 'offset', 'limit', 'width', 'height', 'columns', 'rows', 'optimize', 'cleanup', 'margin')
+    fields = ('id', 'image', 'offset', 'limit', 'width', 'height', 'columns', 'rows', 'optimize', 'cleanup', 'margin', 'confirm', 'marked')
     payload = {key:getattr(args, key) for key in fields if getattr(args, key, None) is not None}
     if args.payload_file:
         if payload or any(getattr(args, key, None) for key in ('input','palette','dry_run')):

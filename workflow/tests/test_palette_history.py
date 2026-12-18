@@ -32,6 +32,40 @@ class PaletteHistoryTests(unittest.TestCase):
             command_payload_value), ('POST', '/character-animation/' + operation_command_name.replace('-', '/')))
         return execute_management_command('character-animation', operation_command_name, command_payload_value)
 
+    def test_palette_history_marker(self):
+        saved = self.run_palette_command('palette-save', self.save_payload_value)
+        other = self.run_palette_command('palette-save', self.save_payload_value)
+        for invalid in [dict(id=saved['id']), dict(id=saved['id'], marked=1), dict(id='../', marked=True)]:
+            with self.assertRaises(ValueError):
+                self.run_palette_command('palette-marker', invalid)
+        for marked in (True, False):
+            request = dict(id=saved['id'], marked=marked)
+            self.assertEqual(self.run_palette_command('palette-marker', request), request)
+            records = {row['id']: row for row in self.run_palette_command('palette-history', {})['items']}
+            self.assertIs(records[saved['id']]['marked'], marked)
+            self.assertNotIn('marked', records[other['id']])
+            self.assertEqual(records[saved['id']]['settings'], saved['settings'])
+        self.run_palette_command('palette-delete', dict(id=saved['id'], confirm=True))
+
+    def test_palette_permanent_deletion(self):
+        saved = self.run_palette_command('palette-save', self.save_payload_value)
+        other = self.run_palette_command('palette-save', self.save_payload_value)
+        request = dict(id=saved['id'], confirm=True)
+        for invalid in [dict(id=saved['id']), dict(request, confirm=1), dict(request, id='../')]:
+            with self.assertRaises(ValueError):
+                self.run_palette_command('palette-delete', invalid)
+        record_directory_path = self.history_root_path / saved['id']
+        unexpected_file_path = record_directory_path / 'extra.txt'
+        unexpected_file_path.touch()
+        with self.assertRaises(ValueError):
+            self.run_palette_command('palette-delete', request)
+        unexpected_file_path.unlink()
+        self.assertEqual(self.run_palette_command('palette-delete', request), {'deleted': saved['id']})
+        self.assertFalse(record_directory_path.exists())
+        self.assertEqual([row['id'] for row in self.run_palette_command('palette-history', {})['items']], [other['id']])
+        with self.assertRaises(ValueError):
+            self.run_palette_command('palette-load', dict(id=saved['id'], image='result'))
+
     def test_palette_snapshot_roundtrip(self):
         first_saved_record = self.run_palette_command('palette-save', self.save_payload_value)
         second_saved_record = self.run_palette_command('palette-save', self.save_payload_value)

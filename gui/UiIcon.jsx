@@ -1,6 +1,7 @@
 import React from "react";
 
 const paths = {
+  markedFilter: "M2 3h16l-8 9v7l-4 2v-9z M18 10l1.5 3 3.5.5-2.5 2.5.6 3.5-3.1-1.6-3.1 1.6.6-3.5-2.5-2.5 3.5-.5z",
   edit: "M4 16L16 4l4 4L8 20H4z M13 7l4 4",
   up: "M12 20V4 M5 11l7-7 7 7",
   down: "M12 4v16 M5 13l7 7 7-7",

@@ -204,3 +204,18 @@
 .sprite-palette-tool .palette-swatches button[aria-current="true"] {
   outline: 2px solid var(--accent);
 }
+.sprite-palette-tool .palette-resize-preview[data-tone="white"] {
+  background: white;
+}
+.sprite-palette-tool .palette-resize-preview[data-tone="grid"] {
+  background: repeating-conic-gradient(#adb4bb 0 25%, #dee2e6 0 50%) 0 0 / 24px 24px;
+}
+.sprite-palette-tool .sprite-wand-panel {
+  container-type: inline-size;
+}
+@container (max-width: 32rem) {
+  .sprite-palette-tool .ui-segmented-track {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

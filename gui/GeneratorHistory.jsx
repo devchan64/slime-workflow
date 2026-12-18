@@ -1,3 +1,4 @@
+import HistoryMarkerButton from "./HistoryMarkerButton.jsx";
 import {useHistorySummaries} from "./useHistorySummaries.js";
 import VideoFileSize from "./VideoFileSize.jsx";
 import JobStatus from "./JobStatus.jsx";
@@ -421,7 +422,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
             aria-current={selected?.id===record.id ? "true" : undefined}
             aria-controls={selected?.id===record.id ? `${resultPanelId}-${record.id}` : undefined}
             onClick={event=>openBottomDetail(record, event.currentTarget)}
-          /><button type="button" className="gallery-icon-button history-marker-button" aria-label={`작업 ID ${record.id} 마커`} aria-pressed={Boolean(summaries[record.id]?.marked)} disabled={Boolean(markerBusy) || !summaries[record.id]} onClick={()=>toggleHistoryMarker(record)}><span aria-hidden="true">{summaries[record.id]?.marked ? '★' : '☆'}</span></button></div>}/>)}</GalleryLayout>
+          /><HistoryMarkerButton id={record.id} marked={summaries[record.id]?.marked} disabled={Boolean(markerBusy) || !summaries[record.id]} onClick={()=>toggleHistoryMarker(record)}/></div>}/>)}</GalleryLayout>
         {selected && renderDetail(selected, true)}
         {resultId && resultLookup?.id===resultId && !resultLookup.loading && !resultLookup.error && !page.records.some(record=>record.id===resultId) && <section ref={resultPanelRef} tabIndex={-1} className="history-action-detail" aria-label="이력 범위 밖 선택 결과">{renderHistoryHeading(resultId,onCloseResult && closeOutsideResult,"결과 닫기")}<p>선택한 작업이 현재 이력 검색 또는 페이지 범위 밖에 있습니다.</p>{renderResult?.(resultId,closeOutsideResult)}</section>}
       </>}

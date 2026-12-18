@@ -93,6 +93,33 @@ def read_palette_record(history_record_id):
 def execute_palette_command(operation_command_name, command_payload_value):
     if not isinstance(command_payload_value, dict) or PALETTE_HISTORY_ROOT.is_symlink():
         raise ValueError('팔레트 이력 요청 오류')
+    if operation_command_name == 'palette-marker':
+        if set(command_payload_value) != {'id', 'marked'} or type(command_payload_value['marked']) is not bool:
+            raise ValueError('생성 이력 ID와 마커 상태가 필요합니다.')
+        history_record_id = command_payload_value['id']
+        history_record_data = read_palette_record(history_record_id)
+        if history_record_data.get('id') != history_record_id:
+            raise ValueError('이력 ID 불일치')
+        history_record_data['marked'] = command_payload_value['marked']
+        write_record_atomically(PALETTE_HISTORY_ROOT / history_record_id / 'result.json', history_record_data)
+        return {'id': history_record_id, 'marked': history_record_data['marked']}
+    if operation_command_name == 'palette-delete':
+        if set(command_payload_value) != {'id', 'confirm'} or command_payload_value['confirm'] is not True:
+            raise ValueError('삭제할 이력 ID와 확인이 필요합니다.')
+        history_record_id = command_payload_value['id']
+        if read_palette_record(history_record_id).get('id') != history_record_id:
+            raise ValueError('이력 ID 불일치')
+        history_record_path = PALETTE_HISTORY_ROOT / history_record_id
+        expected_record_names = {'result.json', *(name + '.png' for name in PALETTE_IMAGE_NAMES)}
+        for record_file_path in history_record_path.iterdir():
+            if (record_file_path.name not in expected_record_names or record_file_path.is_symlink()
+                    or not record_file_path.is_file()):
+                raise ValueError('예상하지 못한 파일이 있어 이력을 삭제할 수 없습니다.')
+        for image_field_name in PALETTE_IMAGE_NAMES:
+            (history_record_path / (image_field_name + '.png')).unlink(missing_ok=True)
+        (history_record_path / 'result.json').unlink()
+        history_record_path.rmdir()
+        return {'deleted': history_record_id}
     if operation_command_name == 'palette-resize':
         from .palette_resize import resize_palette_history
         return resize_palette_history(command_payload_value)

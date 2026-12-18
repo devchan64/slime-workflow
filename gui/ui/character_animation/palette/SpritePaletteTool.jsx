@@ -1,3 +1,4 @@
+import { restorePaletteHistory } from "./restorePaletteHistory.mjs";
 import SpriteColorPalette from "./SpriteColorPalette";
 import { extractSpritePalette } from "./resizePaletteSheet.mjs";
 import PaletteSection, { focusPaletteSection } from "./PaletteSection";
@@ -32,7 +33,7 @@ const initialSheetSettings = {
   processWholeSheet: false,
   columnCountValue: 3,
   rowCountValue: 2,
-  restoreStrengthPercent: 50,
+  restoreStrengthPercent: 100,
   removeIsolatedPixels: true,
   paletteSourceText: "",
 };
@@ -85,7 +86,12 @@ export default function SpritePaletteTool() {
   const [previewBackgroundTone, setPreviewBackgroundTone] = useState("grid");
   const [keyColorHex, setKeyColorHex] = useState("00FF00");
   const [currentFrameIndex, setCurrentFrameIndex] = useState(0);
-  const [playbackFrameRate, setPlaybackFrameRate] = useState(6);
+  const [selectedHistoryId, setSelectedHistoryId] = useState("");
+  function openCurrentResize() {
+    setSelectedHistoryId("");
+    focusPaletteSection(resizeCardRef);
+  }
+  const [playbackFrameRate, setPlaybackFrameRate] = useState(4);
   const [isPlaybackRunning, setPlaybackRunning] = useState(false);
   const [processingStatusText, setProcessingStatusText] = useState("");
   const [pageErrorMessage, setPageErrorMessage] = useState("");
@@ -104,10 +110,11 @@ export default function SpritePaletteTool() {
   const {
     automaticMaskPanel,
     wandControlPanel,
-    maskEraserEvents,
+    brushEvents,
     wandToolActive,
     selectFrameRegion,
     clearWandSelection,
+    configureHistoryTools,
     resetSheetCorrections,
     resolveFrameOutput,
     maskEditSettings,
@@ -115,6 +122,7 @@ export default function SpritePaletteTool() {
     currentBackgroundMask,
     selectedPixelMask,
     previewZoomFactor,
+    setPreviewZoomFactor,
     visibleEyeGuard,
     visibleOutlineMask,
   } = useSpriteWand(
@@ -208,6 +216,11 @@ export default function SpritePaletteTool() {
   ]);
 
   function resetSheetResult() {
+    if (convertedSheetData?.savedMasks) {
+      configureHistoryTools(false);
+      setBackgroundSelectionMode("similar");
+      setPaletteColorRoles(defaultColorRoles);
+    }
     resetSheetCorrections();
     setPlaybackRunning(false);
     setCurrentFrameIndex(0);
@@ -279,6 +292,43 @@ export default function SpritePaletteTool() {
       }
     });
   }
+  async function editHistoryMask(record, sourceFile, before, signal) {
+    const { settings, id } = record;
+    const { columns, rows, sourcePalette, name, processing } = settings;
+    const bitmap = await createImageBitmap(sourceFile, { colorSpaceConversion: "none" });
+    const canvas = createOutputCanvas(bitmap.width, bitmap.height);
+    try {
+      if (before.width !== bitmap.width || before.height !== bitmap.height)
+        throw Error("원본과 축소 전 시트 크기가 다릅니다.");
+      canvas.getContext("2d", { willReadFrequently: true }).drawImage(bitmap, 0, 0);
+    } finally {
+      bitmap.close();
+    }
+    const options = {
+      columnCountValue: columns,
+      rowCountValue: rows,
+      processWholeSheet: false,
+      restoreStrengthPercent: processing.restoreStrengthPercent ?? 100,
+      removeIsolatedPixels: processing.removeIsolatedPixels ?? true,
+      paletteSourceText: sourcePalette.join("\n"),
+    };
+    const sheet = await convertSheetFrames(
+      canvas,
+      { ...options, colorHexValues: sourcePalette, restoreStrengthPercent: 0, removeIsolatedPixels: false },
+      setProcessingStatusText,
+      signal,
+    );
+    signal.throwIfAborted();
+    restorePaletteHistory(sheet, before);
+    resetSheetResult();
+    configureHistoryTools(true);
+    setSheetSourceFile({ canvas, name, file: sourceFile, autoPaletteText: options.paletteSourceText });
+    setSheetProcessSettings(options);
+    setPaletteColorRoles({});
+    setBackgroundSelectionMode("connected");
+    setSelectedViewName("transparent");
+    setConvertedSheetData({ ...sheet, ...options, historyId: id, previousProcessing: processing });
+  }
   function convertSelectedSheet() {
     runSheetOperation(async (operationAbortSignal) => {
       const colorHexValues = parseSpritePalette(sheetProcessSettings.paletteSourceText);
@@ -290,7 +340,6 @@ export default function SpritePaletteTool() {
       );
       resetSheetResult();
       setConvertedSheetData(processedSpriteSheet);
-      requestAnimationFrame(() => focusPaletteSection(editCardRef));
     });
   }
   function assignPaletteRole(selectedColorHex) {
@@ -370,6 +419,43 @@ export default function SpritePaletteTool() {
         }
       : undefined;
 
+  const loadingCardRef = useRef(null);
+  const openingMask = operationRegion === "mask" && Boolean(processingStatusText || pageErrorMessage);
+  React.useLayoutEffect(() => {
+    if (openingMask) focusPaletteSection(loadingCardRef);
+    else if (convertedSheetData) focusPaletteSection(editCardRef);
+  }, [convertedSheetData, openingMask]);
+  const zoomSteps = [0.125, 0.25, 0.5, 1, 2, 4, 8, 16];
+  const zoomCenter = useRef(null);
+  function changeZoom(value) {
+    const canvas = inputPreviewCanvas.current;
+    const stage = canvas.parentElement;
+    const scale = canvas.clientWidth / frameWidthPixels;
+    const next =
+      value === "in"
+        ? zoomSteps.find((step) => step > scale)
+        : value === "out"
+          ? zoomSteps.findLast((step) => step < scale)
+          : Number(value);
+    if (next == null || next === previewZoomFactor) return;
+    zoomCenter.current = next
+      ? [
+          (stage.scrollLeft + Math.min(stage.clientWidth, canvas.clientWidth) / 2) / canvas.clientWidth,
+          (stage.scrollTop + Math.min(stage.clientHeight, canvas.clientHeight) / 2) / canvas.clientHeight,
+        ]
+      : [0, 0];
+    setPreviewZoomFactor(next);
+  }
+  React.useLayoutEffect(() => {
+    if (!zoomCenter.current) return;
+    const [x, y] = zoomCenter.current;
+    for (const canvas of [inputPreviewCanvas.current, outputPreviewCanvas.current]) {
+      const stage = canvas.parentElement;
+      stage.scrollLeft = x * canvas.clientWidth - stage.clientWidth / 2;
+      stage.scrollTop = y * canvas.clientHeight - stage.clientHeight / 2;
+    }
+    zoomCenter.current = null;
+  }, [previewZoomFactor]);
   const operationFeedback = (
     <div className="palette-actions">
       <span role="status">{processingStatusText}</span>
@@ -391,10 +477,7 @@ export default function SpritePaletteTool() {
         </nav>
         <div className="generator-page-identity">
           <h1>스프라이트 팔레트 · 배경 제거</h1>
-          <p>
-            시트의 색을 맞추고 배경색을 찍어 투명 PNG와 마스크를 만듭니다. 축소 생성 시 원본과 축소 전후
-            결과를 로컬 관리 서버에 보관합니다.
-          </p>
+          <p>PNG 시트의 배경을 지우고 프레임 크기와 팔레트를 조정합니다.</p>
         </div>
       </header>
 
@@ -418,6 +501,10 @@ export default function SpritePaletteTool() {
       <div>
         <details>
           <summary>사용설명서</summary>
+          <p>
+            생성 이력에서 상세 보기 → 마스크 수정을 선택하세요. 칠하기는 배경을 지우고 지우개는 색을
+            복원합니다. 두 화면은 배율과 스크롤을 공유합니다. 다시 변환하면 수동 보정이 초기화됩니다.
+          </p>
           <p>
             발바닥 그림자 제거는 원본에서 각 칸 하단 약 15%의 흰 배경과 연결된 저채도 픽셀을 따로 분류합니다.
             변환 후에도 켜고 끌 수 있으며, 색상 유지와 수동 복원이 우선합니다.
@@ -465,7 +552,17 @@ export default function SpritePaletteTool() {
         </details>
         <details>
           <summary>변경 기록</summary>
-          <p>2026-12-18 · 생성 이력에 카드 갤러리, 파일명·ID 검색과 축소 전후 팔레트 상세보기를 추가했습니다.</p>
+          <p>
+            2026-12-18 · 편집 도구와 비교 화면을 정리하고 확대·축소, 현재 편집 결과 저장 이동을 추가했습니다.
+          </p>
+          <p>2026-12-18 · 이력 상세에서 축소 전 마스크를 열어 프레임별로 수정할 수 있습니다.</p>
+          <p>2026-12-18 · 생성 이력 카드에서 별표를 설정하고 마커가 있는 이력만 볼 수 있습니다.</p>
+          <p>2026-12-18 · 생성 이력 자동 갱신과 상세보기에서 개별 이력 영구 삭제를 지원합니다.</p>
+          <p>2026-12-18 · 축소 결과와 생성 이력 상세에서 미리보기 배경색을 선택할 수 있습니다.</p>
+          <p>2026-12-18 · CNN-S 선명화 기본 강도를 100%로 변경했습니다.</p>
+          <p>
+            2026-12-18 · 생성 이력에 카드 갤러리, 파일명·ID 검색과 축소 전후 팔레트 상세보기를 추가했습니다.
+          </p>
           <p>2026-12-18 · 입력 팔레트 자동 추출, 색상표와 축소 전 공통 여백 정리를 추가했습니다.</p>
           <p>
             2026-12-18 · 작업 단계 이동, 확대 화면 동시 스크롤, 이전·다음 프레임 이동과 입력 설정 변경 취소를
@@ -653,10 +750,22 @@ export default function SpritePaletteTool() {
           >
             {convertedSheetData ? "다시 변환" : "시트 변환"}
           </button>
-          {!sheetSourceFile && <span>먼저 PNG 시트를 선택하세요.</span>}
+          {!sheetSourceFile ? (
+            <span>먼저 PNG 시트를 선택하세요.</span>
+          ) : !inputPalette ? (
+            <span>팔레트에 유효한 HEX 색상을 입력하세요.</span>
+          ) : (
+            convertedSheetData && <small>다시 변환하면 수동 보정이 초기화됩니다.</small>
+          )}
         </div>
         {operationRegion === "input" && operationFeedback}
       </PaletteSection>
+      {openingMask && (
+        <PaletteSection title="마스크 편집 준비" cardRef={loadingCardRef}>
+          {operationFeedback}
+          <button onClick={() => focusPaletteSection(historyCardRef)}>생성 이력으로 이동</button>
+        </PaletteSection>
+      )}
       {convertedSheetData && (
         <>
           <PaletteSection
@@ -672,84 +781,13 @@ export default function SpritePaletteTool() {
               if (!open) setPlaybackRunning(false);
             }}
           >
-            <details className="palette-options">
-              <summary>
-                자동 보정 · {maskModeNames[backgroundSelectionMode]} · 눈 보호{" "}
-                {maskEditSettings.protectFaceEyes ? "켜짐" : "꺼짐"} · 그림자 제거{" "}
-                {maskEditSettings.removeFootShadows ? "켜짐" : "꺼짐"}
-              </summary>
-              <div className="sprite-wand-panel" inert={isSheetBusy}>
-                <div className="palette-actions">
-                  <label>
-                    제거 범위{" "}
-                    <select
-                      disabled={isSheetBusy}
-                      value={backgroundSelectionMode}
-                      onChange={(maskChangeEvent) => setBackgroundSelectionMode(maskChangeEvent.target.value)}
-                    >
-                      {Object.entries(maskModeNames).map(([maskModeKey, maskModeLabel]) => (
-                        <option key={maskModeKey} value={maskModeKey}>
-                          {maskModeLabel}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {backgroundSelectionMode === "similar" && (
-                    <>
-                      {[
-                        ["globalTolerance", "전체 허용치", 100],
-                        ["outlineTolerance", "외곽 허용치", 100],
-                        ["outlineDepth", "탐색 깊이", 12],
-                      ].map(([settingFieldKey, settingFieldLabel, maximumSettingValue]) => (
-                        <label key={settingFieldKey}>
-                          {settingFieldLabel} {maskSearchSettings[settingFieldKey]}
-                          {settingFieldKey === "outlineDepth" ? "픽셀" : ""}
-                          <input
-                            type="range"
-                            min="0"
-                            max={maximumSettingValue}
-                            value={maskSearchSettings[settingFieldKey]}
-                            disabled={isSheetBusy}
-                            onChange={(sliderChangeEvent) =>
-                              setMaskSearchSettings({
-                                ...maskSearchSettings,
-                                [settingFieldKey]: Number(sliderChangeEvent.target.value),
-                              })
-                            }
-                          />
-                        </label>
-                      ))}
-                      <button
-                        disabled={isSheetBusy}
-                        onClick={() => setMaskSearchSettings(defaultMaskSettings)}
-                      >
-                        탐색 기본값 복원
-                      </button>
-                    </>
-                  )}
-                </div>
-                {backgroundSelectionMode === "similar" && (
-                  <small>
-                    {outlineTolerance <= globalTolerance
-                      ? "외곽 탐색 꺼짐 · 외곽 허용치를 전체 허용치보다 높이세요."
-                      : outlineDepth === 0
-                        ? "외곽 탐색 꺼짐 · 탐색 깊이를 1픽셀 이상으로 설정하세요."
-                        : `바깥 배경부터 상하좌우로 최대 ${outlineDepth}픽셀을 탐색합니다.`}{" "}
-                    전체 배경색{" "}
-                    {
-                      convertedSheetData.colorHexValues.filter(
-                        (colorHexToken) => effectiveColorRoles[colorHexToken] === "background",
-                      ).length
-                    }
-                    개 · 눈 보호와 직접 지정한 유지 색상 우선
-                  </small>
-                )}
-                {automaticMaskPanel}
-              </div>
-            </details>
+            <div className="palette-actions">
+              <strong>{sheetSourceFile.name}</strong>
+              {convertedSheetData.historyId && <small>원본 이력 · {convertedSheetData.historyId}</small>}
+            </div>
             <div className="sprite-wand-panel" inert={isSheetBusy}>
               {wandControlPanel}
-              {!wandToolActive && !maskEraserEvents && (
+              {!wandToolActive && !brushEvents && (
                 <>
                   <div className="palette-actions">
                     색상표에서 지정할 역할{" "}
@@ -846,7 +884,7 @@ export default function SpritePaletteTool() {
                           setPlaybackFrameRate(Number(rateChangeEvent.target.value))
                         }
                       >
-                        {[1, 3, 6, 8, 10, 12, 15, 24, 30].map((playbackRateValue) => (
+                        {[1, 3, 4, 6, 8, 10, 12, 15, 16, 24, 30].map((playbackRateValue) => (
                           <option key={playbackRateValue}>{playbackRateValue}</option>
                         ))}
                       </select>
@@ -858,8 +896,39 @@ export default function SpritePaletteTool() {
                     ? `시트 전체 · ${convertedSheetData.columnCountValue * convertedSheetData.rowCountValue}프레임`
                     : `${currentFrameIndex + 1} / ${totalFrameCount} 프레임`}
                 </span>
+              </div>
+              <div className="palette-actions" role="group" aria-label="마스크 확대 및 축소">
+                <button
+                  aria-label="축소"
+                  title="최소 12.5%까지 축소"
+                  disabled={previewZoomFactor === zoomSteps[0]}
+                  onClick={() => changeZoom("out")}
+                >
+                  −
+                </button>
+                <select
+                  aria-label="편집 배율"
+                  value={previewZoomFactor}
+                  onChange={(e) => changeZoom(e.target.value)}
+                >
+                  <option value={0}>맞춤</option>
+                  {zoomSteps.map((step) => (
+                    <option key={step} value={step}>
+                      {step * 100}%
+                    </option>
+                  ))}
+                </select>
+                <button
+                  aria-label="확대"
+                  title="최대 1,600%까지 확대"
+                  disabled={previewZoomFactor === zoomSteps.at(-1)}
+                  onClick={() => changeZoom("in")}
+                >
+                  ＋
+                </button>
+                <button onClick={() => changeZoom(0)}>화면 맞춤</button>{" "}
                 <label>
-                  미리보기 배경{" "}
+                  배경{" "}
                   <select
                     value={previewBackgroundTone}
                     onChange={(toneChangeEvent) => setPreviewBackgroundTone(toneChangeEvent.target.value)}
@@ -872,6 +941,43 @@ export default function SpritePaletteTool() {
               </div>
               <div className="palette-previews">
                 <div>
+                  <label className="palette-actions">
+                    편집 결과{" "}
+                    <select
+                      aria-label="비교 대상"
+                      value={selectedViewName}
+                      onChange={(viewChangeEvent) => setSelectedViewName(viewChangeEvent.target.value)}
+                    >
+                      {Object.entries(paletteViewNames)
+                        .filter(([previewViewKey]) => previewViewKey !== "palette")
+                        .map(([previewViewKey, previewViewLabel]) => (
+                          <option key={previewViewKey} value={previewViewKey}>
+                            {previewViewLabel}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <div
+                    className="palette-stage"
+                    onScroll={syncPreviewScroll}
+                    data-tone={previewBackgroundTone}
+                  >
+                    <canvas
+                      style={
+                        brushEvents
+                          ? { ...previewCanvasStyle, touchAction: "none", cursor: "crosshair" }
+                          : previewCanvasStyle
+                      }
+                      ref={outputPreviewCanvas}
+                      width={frameWidthPixels}
+                      height={frameHeightPixels}
+                      onClick={brushEvents ? undefined : pickFrameColor}
+                      {...brushEvents}
+                      aria-label="비교 프레임"
+                    />
+                  </div>
+                </div>
+                <div>
                   <strong>
                     팔레트 적용 · {frameWidthPixels} × {frameHeightPixels}
                   </strong>
@@ -882,55 +988,103 @@ export default function SpritePaletteTool() {
                   >
                     <canvas
                       style={
-                        maskEraserEvents
+                        brushEvents
                           ? { ...previewCanvasStyle, touchAction: "none", cursor: "crosshair" }
                           : previewCanvasStyle
                       }
                       ref={inputPreviewCanvas}
                       width={frameWidthPixels}
                       height={frameHeightPixels}
-                      onClick={maskEraserEvents ? undefined : pickFrameColor}
-                      {...maskEraserEvents}
+                      onClick={brushEvents ? undefined : pickFrameColor}
+                      {...brushEvents}
                       aria-label="팔레트 적용 프레임"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <select
-                    aria-label="비교 대상"
-                    value={selectedViewName}
-                    onChange={(viewChangeEvent) => setSelectedViewName(viewChangeEvent.target.value)}
-                  >
-                    {Object.entries(paletteViewNames)
-                      .filter(([previewViewKey]) => previewViewKey !== "palette")
-                      .map(([previewViewKey, previewViewLabel]) => (
-                        <option key={previewViewKey} value={previewViewKey}>
-                          {previewViewLabel}
-                        </option>
-                      ))}
-                  </select>
-                  <div
-                    className="palette-stage"
-                    onScroll={syncPreviewScroll}
-                    data-tone={previewBackgroundTone}
-                  >
-                    <canvas
-                      style={
-                        maskEraserEvents
-                          ? { ...previewCanvasStyle, touchAction: "none", cursor: "crosshair" }
-                          : previewCanvasStyle
-                      }
-                      ref={outputPreviewCanvas}
-                      width={frameWidthPixels}
-                      height={frameHeightPixels}
-                      onClick={maskEraserEvents ? undefined : pickFrameColor}
-                      {...maskEraserEvents}
-                      aria-label="비교 프레임"
                     />
                   </div>
                 </div>
               </div>
             </div>
+            <div className="palette-actions">
+              <button data-variant="primary" disabled={isSheetBusy} onClick={openCurrentResize}>
+                축소 및 저장으로 이동
+              </button>
+              <button onClick={() => focusPaletteSection(historyCardRef)}>생성 이력</button>
+              <small>축소하면 현재 편집 결과가 새 이력으로 저장됩니다.</small>
+            </div>
+            <details className="palette-options">
+              <summary>
+                자동 보정 · {maskModeNames[backgroundSelectionMode]} · 눈 보호{" "}
+                {maskEditSettings.protectFaceEyes ? "켜짐" : "꺼짐"} · 그림자 제거{" "}
+                {maskEditSettings.removeFootShadows ? "켜짐" : "꺼짐"}
+              </summary>
+              <div className="sprite-wand-panel" inert={isSheetBusy}>
+                <div className="palette-actions">
+                  <label>
+                    제거 범위{" "}
+                    <select
+                      disabled={isSheetBusy}
+                      value={backgroundSelectionMode}
+                      onChange={(maskChangeEvent) => setBackgroundSelectionMode(maskChangeEvent.target.value)}
+                    >
+                      {Object.entries(maskModeNames).map(([maskModeKey, maskModeLabel]) => (
+                        <option key={maskModeKey} value={maskModeKey}>
+                          {maskModeLabel}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {backgroundSelectionMode === "similar" && (
+                    <>
+                      {[
+                        ["globalTolerance", "전체 허용치", 100],
+                        ["outlineTolerance", "외곽 허용치", 100],
+                        ["outlineDepth", "탐색 깊이", 12],
+                      ].map(([settingFieldKey, settingFieldLabel, maximumSettingValue]) => (
+                        <label key={settingFieldKey}>
+                          {settingFieldLabel} {maskSearchSettings[settingFieldKey]}
+                          {settingFieldKey === "outlineDepth" ? "픽셀" : ""}
+                          <input
+                            type="range"
+                            min="0"
+                            max={maximumSettingValue}
+                            value={maskSearchSettings[settingFieldKey]}
+                            disabled={isSheetBusy}
+                            onChange={(sliderChangeEvent) =>
+                              setMaskSearchSettings({
+                                ...maskSearchSettings,
+                                [settingFieldKey]: Number(sliderChangeEvent.target.value),
+                              })
+                            }
+                          />
+                        </label>
+                      ))}
+                      <button
+                        disabled={isSheetBusy}
+                        onClick={() => setMaskSearchSettings(defaultMaskSettings)}
+                      >
+                        탐색 기본값 복원
+                      </button>
+                    </>
+                  )}
+                </div>
+                {backgroundSelectionMode === "similar" && (
+                  <small>
+                    {outlineTolerance <= globalTolerance
+                      ? "외곽 탐색 꺼짐 · 외곽 허용치를 전체 허용치보다 높이세요."
+                      : outlineDepth === 0
+                        ? "외곽 탐색 꺼짐 · 탐색 깊이를 1픽셀 이상으로 설정하세요."
+                        : `바깥 배경부터 상하좌우로 최대 ${outlineDepth}픽셀을 탐색합니다.`}{" "}
+                    전체 배경색{" "}
+                    {
+                      convertedSheetData.colorHexValues.filter(
+                        (colorHexToken) => effectiveColorRoles[colorHexToken] === "background",
+                      ).length
+                    }
+                    개 · 눈 보호와 직접 지정한 유지 색상 우선
+                  </small>
+                )}
+                {automaticMaskPanel}
+              </div>
+            </details>
           </PaletteSection>
           <PaletteSection title="원본 크기 다운로드" cardRef={exportCardRef} summary="PNG · HEX">
             <label>
@@ -972,6 +1126,10 @@ export default function SpritePaletteTool() {
         </>
       )}
       <SpriteResizeHistory
+        selectedHistoryId={selectedHistoryId}
+        setSelectedHistoryId={setSelectedHistoryId}
+        showMaskEditor={() => focusPaletteSection(editCardRef)}
+        editHistoryMask={editHistoryMask}
         convertedSheetData={convertedSheetData}
         currentSheetInput={
           convertedSheetData && {
@@ -983,6 +1141,10 @@ export default function SpritePaletteTool() {
               rows: convertedSheetData.rowCountValue,
               sourcePalette: convertedSheetData.colorHexValues,
               processing: {
+                ...convertedSheetData.previousProcessing,
+                ...(convertedSheetData.historyId
+                  ? { parentId: convertedSheetData.historyId, maskEdited: true }
+                  : {}),
                 ...maskEditSettings,
                 ...maskSearchSettings,
                 backgroundSelectionMode,
