@@ -6,7 +6,7 @@
 
 ## 보관 이력
 
-CLI와 MCP는 현행 서비스만 등록한다. 스프라이트 시트·앵커 편집 이력과 Qwen 이미지 레이어 분리는 유지한다. 명령 목록 변경은 저장된 파일을 삭제하지 않는다.
+CLI와 MCP는 현행 서비스만 등록한다. 스프라이트 시트·앵커 편집 이력은 유지한다. 명령 목록 변경은 저장된 파일을 삭제하지 않는다.
 
 - CLI 서비스는 `python3 tools/manager.py command --help`, 모델은 `python3 tools/manager.py model list`로 확인한다.
 - MCP는 `list_management_gateway_commands`에서 서비스와 허용 명령을 조회한다. MiniMax 이미지 제안 검증에는 `read_hermes_image_proposal`을 사용한다.

@@ -151,7 +151,7 @@ class GatewayWatchTests(unittest.TestCase):
     def test_missing_generator_waits_for_source_change(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            service = root/'workflow/generators/see_through/service.py'
+            service = root/'workflow/generators/example/service.py'
             service.parent.mkdir(parents=True)
             failure = subprocess.CalledProcessError(gateway_watch.MISSING_GENERATOR_EXIT, ['gateway'])
             with (patch.object(gateway_watch, 'WORKFLOW_ROOT_DIRECTORY', root),

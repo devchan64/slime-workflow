@@ -15,20 +15,6 @@ export function isTranslationCheckTerms(value) {
   return Array.isArray(value) && value.every(term=>term && typeof term.source==='string' && typeof term.target==='string' && typeof term.source_ref==='string' && Object.keys(term).every(key=>['source','target','source_ref'].includes(key)));
 }
 
-export function layeredHistoryInputFields(savedLayeredRequest) {
-  const missingValue='기록 없음';
-  const formatIntegerValue=(value,minimum,suffix='')=>value==null ? missingValue : Number.isInteger(value) && value>=minimum ? `${value}${suffix}` : '확인 불가';
-  const formatBooleanValue=value=>value==null ? missingValue : typeof value==='boolean' ? value ? '켜짐' : '꺼짐' : '확인 불가';
-  const {width,height,steps,seed,engine,layers,merge_edges,clean_background,lightning}=savedLayeredRequest;
-  const recordedImageSize=width==null || height==null ? missingValue : [width,height].every(value=>Number.isInteger(value) && value>0) ? `${width}×${height}` : '확인 불가';
-  return {
-    summary:[['원본 크기',recordedImageSize],['레이어',formatIntegerValue(layers,1,'개')],['스텝',formatIntegerValue(steps,1)],['시드',formatIntegerValue(seed,0)]],
-    settings:[['엔진',engine==null ? missingValue : engine==='diffusers' ? 'Diffusers' : engine==='lightx2v' ? 'LightX2V' : '확인 불가'],
-      ['전신 경계 병합',formatBooleanValue(merge_edges)],['밝은 연결 배경 정리',formatBooleanValue(clean_background)],
-      ...(lightning==null ? [] : [['Lightning',formatBooleanValue(lightning)]])]
-  };
-}
-
 export function historyInputSummary(request, service="") {
   if (!request || typeof request!=="object" || Array.isArray(request)) return [];
   const result=[];

@@ -24,9 +24,6 @@ for(const stage of ['prepare','load','reference_prepare','reference_text_encode'
 assert.match(renderStage('inference','minimax-h3-ref2va'),/<progress aria-label="추론 단계 진행" aria-valuetext="0 \/ 8"/);
 assert.match(renderStage('saving','other'),/<progress/);
 for(const stage of ['__proto__','constructor','toString'])assert.ok(renderStage(stage,'other').includes(`${stage} 단계 진행`));
-const layeredProgress=renderToStaticMarkup(React.createElement(renderedModule.exports.default,{service:'qwen-image-layered',job:{status:'running',metrics:{worker_progress:{stage:'inference',step:3,total:10,updated_at:'2026-12-13T00:00:00Z'}}}}));
-assert.match(layeredProgress,/3\/10 · 30%/);
-assert.doesNotMatch(renderStage('save','qwen-image-layered'),/<progress/);
 const damagedScope=renderToStaticMarkup(React.createElement(renderedModule.exports.default,{job:{status:'running',worker_progress:{stage:'inference',step:1,total:2,updated_at:'2026-11-25T00:00:00Z',scope:{invalid:true}}}}));
 assert.match(damagedScope,/관측 범위 · 현재 단계/);
 assert.match(damagedScope,/<progress/);

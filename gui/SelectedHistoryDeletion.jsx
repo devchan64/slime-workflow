@@ -16,13 +16,6 @@ function statusCommand(service) {
   return "hermes-video-source-status";
 }
 async function readState(service,id,signal) {
-  if (service === "qwen-image-layered" || service === "see-through") {
-    const history = await untilAborted(managementCommand(service, "history-observe",
-      {query:id, limit:1, offset:0}, {signal}), signal);
-    const state = history.records?.find(record => record.id === id)?.recorded_status;
-    if (typeof state !== "string") throw new Error("선택한 작업의 상태를 확인할 수 없습니다.");
-    return state;
-  }
   const command=statusCommand(service);
   if (!command) {
     const result=await untilAborted(managementCommand(service,"translation-status",{id},{signal}),signal);

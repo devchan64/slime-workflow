@@ -279,7 +279,7 @@ class ImageGenerationManager:
                     current_job_root.mkdir(parents=True,exist_ok=False)
                     if self.reference_upload_enabled or current_request_record.get('images'):
                         from workflow.domains.image.three_reference_generation import save_three_reference_inputs
-                        reference_request_record=save_three_reference_inputs(current_job_root,current_request_record, preserve_alpha=generation_service == "see-through")
+                        reference_request_record=save_three_reference_inputs(current_job_root,current_request_record)
                         current_request_record={**{key:value for key,value in current_request_record.items() if key!='images'},**reference_request_record}
                     else:
                         current_request_record.pop('images',None)

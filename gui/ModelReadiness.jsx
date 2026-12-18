@@ -38,7 +38,7 @@ export function modelReadinessText(service,status,error,hasStatusSummary=false) 
   if(error) text="모델 상태 조회 실패 · "+error;
   else if(status) {
     if(status.license_only) return "라이선스 문서 · "+status.message;
-    if(["lightx2v-qwen-layered","lightx2v-runtime"].includes(service)) return status.message;
+    if(service==="lightx2v-runtime") return status.message;
     const ready=["minimax-h3-int8-encoder"].includes(service) ? status.ready : (status.generation_ready ?? status.ready);
     if(hasStatusSummary) {
       text=status.message.replace(/^(?:모델 파일 준비 완료 · |모델 준비 필요: )/,"");

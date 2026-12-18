@@ -1,13 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {historyInputAdditionalSettings,historyInputDetails,historyInputSummary,layeredHistoryInputFields} from "../../gui/historyInputSummary.mjs";
-
-test('레이어 분리 입력은 과거 스텝, 시드 0, 꺼진 옵션을 그대로 표시한다',()=>{
-  const {summary,settings}=layeredHistoryInputFields({width:512,height:768,steps:20,seed:0,engine:'diffusers',layers:4,merge_edges:false});
-  assert.deepEqual(Object.fromEntries(summary),{'원본 크기':'512×768','레이어':'4개','스텝':'20','시드':'0'});
-  assert.deepEqual(Object.fromEntries(settings),{'엔진':'Diffusers','전신 경계 병합':'꺼짐','밝은 연결 배경 정리':'기록 없음'});
-  assert.equal(Object.fromEntries(layeredHistoryInputFields({engine:'unknown'}).settings).엔진,'확인 불가');
-});
+import {historyInputAdditionalSettings,historyInputDetails,historyInputSummary} from "../../gui/historyInputSummary.mjs";
 
 test('저장 입력 상세는 이미지 데이터만 생략하고 경로와 설정을 유지한다',()=>{
   const request={prompt:'움직임',images:['iVBORw0KGgoAAAANSUhEUg==','data:image/png;base64,AAAA','reference-1.png','/saved/reference.png'],seed:42};

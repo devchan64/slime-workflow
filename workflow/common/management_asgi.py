@@ -23,54 +23,6 @@ def verify_history_reference_snapshots(directory, saved):
         raise ValueError('참조 사본 무결성 기록이 없습니다.')
     verify_reference_snapshots(directory, saved)
 
-def read_layered_history_input(saved_job_directory, saved_request_record, validate_layered_request):
-    """과거 설정의 조회 가능 여부와 현재 입력폼의 복원 가능 여부를 분리한다."""
-    import base64
-    import hashlib
-    from PIL import Image
-    from workflow.domains.image.three_reference_generation import REFERENCE_IMAGE_LIMIT, decode_reference_image
-
-    if not isinstance(saved_request_record, dict):
-        raise ValueError('저장 요청이 객체가 아닙니다.')
-    restore_field_names = ('action', 'prompt', 'engine', 'layers', 'seed', 'merge_edges', 'clean_background', 'steps')
-    history_request = {field: saved_request_record[field] for field in (*restore_field_names, 'width', 'height', 'lightning') if field in saved_request_record}
-    reference_path = saved_job_directory / 'reference-1.png'
-    history_request['reference_status'] = 'unverified'
-    if saved_request_record.get('references') == []:
-        history_request['reference_status'] = 'not-recorded'
-    elif saved_request_record.get('references') == ['reference-1.png'] and not reference_path.is_symlink():
-        if not reference_path.is_file():
-            history_request['reference_status'] = 'missing'
-        else:
-            try:
-                verify_history_reference_snapshots(saved_job_directory, saved_request_record)
-                snapshot_record = saved_request_record['reference_snapshots'][0]
-                reference_descriptor = os.open(reference_path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-                with os.fdopen(reference_descriptor, 'rb') as reference_stream:
-                    reference_bytes = reference_stream.read(REFERENCE_IMAGE_LIMIT + 1)
-                if (len(reference_bytes) > REFERENCE_IMAGE_LIMIT or len(reference_bytes) != snapshot_record['bytes']
-                        or hashlib.sha256(reference_bytes).hexdigest() != snapshot_record['sha256']):
-                    raise ValueError('응답 참조 PNG와 무결성 기록이 다릅니다.')
-                reference_base64 = base64.b64encode(reference_bytes).decode('ascii')
-                decode_reference_image(reference_base64)
-                history_request.update(images=[reference_base64], reference_status='verified')
-            except (OSError, ValueError, KeyError, TypeError, Image.DecompressionBombError):
-                pass
-
-    restore_error = ''
-    if history_request['reference_status'] != 'verified':
-        restore_error = '확인된 참조 PNG가 없어 입력폼에 적용할 수 없습니다. 입력을 접고 다시 조회하거나 입력폼에서 원본 PNG를 선택하세요.'
-    else:
-        try:
-            if not all(field in history_request for field in restore_field_names) or history_request.get('lightning') not in (None, False):
-                raise ValueError('지원하지 않는 저장 설정')
-            validate_layered_request({**{field: history_request[field] for field in restore_field_names}, 'images': history_request['images']})
-        except (ValueError, OSError, Image.DecompressionBombError):
-            restore_error = '저장 설정이 누락됐거나 현재 지원 범위와 다릅니다. 설정을 참고해 입력폼에서 직접 입력하세요.'
-    return history_request, restore_error
-
-
-
 def execute_legacy_request(current_handler_class, current_root_path, current_request_scope, current_request_body):
     """기존 파일·게이트웨이 핸들러를 소켓 없이 호출한다."""
     current_path_bytes = current_request_scope.get('raw_path', current_request_scope['path'].encode())

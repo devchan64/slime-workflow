@@ -85,8 +85,6 @@ function GeneratorJobControlsForJob({service,id,state,refresh,showLog=true,showA
       const response=await managementCommand(service,command==="resume"?resumeCommand:command,payload);
       if(!validateGenerationControlResponse(command,id,response))
         throw new Error("응답에서 요청 접수를 확인할 수 없습니다. 다시 요청하기 전에 이력과 작업 상태를 확인하세요.");
-      if(command==="resume" && service==="see-through" && showUnavailable)
-        window.dispatchEvent(new CustomEvent("see-through-resumed",{detail:id}));
       setNotice(command==="resume"?"재개를 접수했습니다. 실제 실행 상태를 확인하세요.":"중지를 요청했습니다. 실제 종료 상태를 확인하세요.");
     } catch(problem) {
       throw new Error(requestErrorMessage(problem)+" · 결과가 불확실할 수 있습니다. 다시 요청하기 전에 이력과 작업 상태를 확인하세요.");
@@ -116,7 +114,7 @@ function GeneratorJobControlsForJob({service,id,state,refresh,showLog=true,showA
       <p className={showUnavailable ? "history-action-detail" : undefined} id={resumeReasonId}>{resumeReason}</p>}
     {showActions && !review && !canStop && showUnavailable &&
       <p className="history-action-detail" id={stopReasonId}>{stopReason}</p>}
-    {showActions && review && <ReviewLayout ref={reviewRef} label="작업 제어 확인" className={showUnavailable ? "history-action-detail ui-focus-target" : "ui-focus-target"}><p>{id} · {review.command==="resume"?(service==="see-through" ? "같은 작업 ID와 저장된 PNG·시드·스텝으로 처음부터 다시 실행합니다. 이전 시도는 유지됩니다." : "저장된 입력으로 GPU 대기열에 다시 등록합니다."):"선택한 작업에 중지를 요청합니다."}</p>
+    {showActions && review && <ReviewLayout ref={reviewRef} label="작업 제어 확인" className={showUnavailable ? "history-action-detail ui-focus-target" : "ui-focus-target"}><p>{id} · {review.command==="resume"?"저장된 입력으로 GPU 대기열에 다시 등록합니다.":"선택한 작업에 중지를 요청합니다."}</p>
       {(reviewOutdated || busy || disabled) && <p id={confirmReasonId} role="status">{busy ? "작업 제어 요청을 처리하고 있습니다." : reviewOutdated ? "검토한 뒤 작업 상태가 변경됐습니다. 취소하고 현재 상태에서 다시 검토하세요." : "다른 작업 검토를 마치거나 취소하세요."}</p>}
       <ReviewActions><button type="button" disabled={busy} onClick={event=>{const focused=document.activeElement===event.currentTarget;setReview(null);if(focused)requestAnimationFrame(()=>{if(document.activeElement===document.body){if(reviewTrigger.current?.isConnected && !reviewTrigger.current.disabled)reviewTrigger.current.focus();else controlsRef.current?.focus();}});}}>취소</button>
       <button type="button" disabled={disabled || busy || reviewOutdated} aria-describedby={disabled || busy || reviewOutdated ? confirmReasonId : undefined} onClick={()=>perform(confirm)}>{review.command==="resume"?"확인 후 재개":"확인 후 중지"}</button>

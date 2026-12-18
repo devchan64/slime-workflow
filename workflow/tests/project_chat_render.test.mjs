@@ -53,7 +53,7 @@ test('공식 응답의 표와 로컬 결과 이미지는 표시하고 원격 이
 });
 
 test('GPU 작업 관리에 생성 이력 삭제가 노출되지 않는다',()=>{
-  const html=render(QueueJobControls,{service:'qwen-image-layered',id:'2026-12-16_12-34-56-aaaaaaaa',queued:true});
+  const html=render(QueueJobControls,{service:'minimax-h3-i2v',id:'2026-12-16_12-34-56-aaaaaaaa',queued:true});
   assert.match(html,/우선 실행 검토/);
   assert.doesNotMatch(html,/이력 삭제/);
 });

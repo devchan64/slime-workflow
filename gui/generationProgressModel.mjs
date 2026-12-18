@@ -5,12 +5,7 @@ export function validInferenceCompletion(value){
 export const referencePreparationLabels=Object.freeze({reference_prepare:'참조 영상 준비',reference_text_encode:'편집 지시 인코딩',reference_vae_encode:'참조 영상 인코딩'});
 const videoEditStageLabels=Object.freeze({...referencePreparationLabels,prepare:'작업 준비',load:'모델 불러오기',saving:'결과 저장'});
 export function unmeasuredStageLabel(progress,service){
-  if(service==='see-through'){
-    const labels={prepare:'작업 준비',load:'모델 불러오기',depth:'깊이 추정',save:'PSD 저장'};
-    return Object.hasOwn(labels,progress?.stage) ? labels[progress.stage] : '';
-  }
-  if(service==='qwen-image-layered' && progress?.stage==='save')return '결과 저장';
-  const labels=service==='qwen-image-layered' || service==='minimax-h3-ref2va' ? videoEditStageLabels : referencePreparationLabels;
+  const labels=service==='minimax-h3-ref2va' ? videoEditStageLabels : referencePreparationLabels;
   return progress && Object.hasOwn(labels,progress.stage) ? labels[progress.stage] : '';
 }
 export function generationProgressSummary(progress,service){

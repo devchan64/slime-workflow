@@ -94,7 +94,7 @@ class WorkflowSkillTests(unittest.TestCase):
     def test_models_and_reports(self):
         for term in ('FLUX', 'Wan', 'Wan22', 'Qwen 2.1'):
             self.assertEqual(select_workflow_skills(term), [], term)
-        for term in ('MiniMax', '미니맥스', 'DWPose', 'Kimodo', 'HeartMuLa', 'Dasheng', 'TranslateGemma', 'Qwen Image Layered'):
+        for term in ('MiniMax', '미니맥스', 'DWPose', 'Kimodo', 'HeartMuLa', 'Dasheng', 'TranslateGemma', 'Image'):
             self.assertIn('generation-request', select_workflow_skills(term), term)
         for prompt, expected in [('미니맥스 H3 영상 검수', ['report-minimax-h3-i2v']),
                                  ('MiniMax H3 이미지 보고서', ['report-minimax-h3-image']),

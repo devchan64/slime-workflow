@@ -47,15 +47,6 @@ class GeneratorHistoryUiContractTests(unittest.TestCase):
               assert.match(render('minimax-h3-image','running',{image_available:false}),/결과 준비 중/);
               assert.match(render('minimax-h3-i2v','completed',{image_attempt:'invalid'}),/확인 불가/);
               assert.match(render('minimax-h3-i2v','completed',{image_attempt:null}),/이미지 없음/);
-              const layerAttempt='1'.repeat(32);
-              assert.match(render('qwen-image-layered','queued',null),/layered-input-preview/);
-              const runningLayer=render('qwen-image-layered','running',null);
-              assert.match(runningLayer,/layered-input-preview/);
-              assert.match(runningLayer,/레이어 분리 입력 이미지/);
-              const layerCard=render('qwen-image-layered','completed',{image_attempt:layerAttempt});
-              assert.ok(layerCard.includes('/management/assistant/layered-preview/2026-11-24_12-34-56-1234abcd/'+layerAttempt));
-              assert.match(layerCard,/분리 결과 대표 레이어 미리보기/);
-              assert.match(render('qwen-image-layered','completed',{image_attempt:null}),/이미지 없음/);
               const refreshed=server.renderToStaticMarkup(React.createElement(Image,{service:'minimax-h3-image',record:{id:'2026-11-24_12-34-56-1234abcd',recorded_status:'completed'},summary:{image_available:true},revision:2}));
               assert.match(refreshed,/result.png\\?retry=2/);
               const Pagination=require(process.argv[1]).HistoryPagination;
