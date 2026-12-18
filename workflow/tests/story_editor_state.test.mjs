@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "../../gui/storyEditorState.mjs";
+import {storyPreviewPage,buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "../../gui/storyEditorState.mjs";
 
 test("장면 교체 응답은 오류와 필수 데이터 누락을 반영 전에 거부한다",async()=>{
   const validPreviewResult={source:"sceneId: opening",header:{sceneId:"opening"},steps:[],view:{status:"COMPLETED"}};
@@ -70,4 +70,16 @@ test("영역 이동은 셀 간격을 보존하고 시설과 배우는 같은 맵
   const placed=placeStoryActor(bound,view,"미레","left",[6,6],[{id:"go",op:"moveActor",actor:"미레",at:"desk"}]);
   assert.deepEqual(placed.bindings.stages.town.paths.go,[]);
   assert.throws(()=>placeStoryActor(placed,view,"라온","right",[6,6],[]),/겹칩니다/);
+});
+
+test("현재 지문, 기본 삽화, 직접 표시 명령 순으로 그림을 선택한다",()=>{
+  const view={op:"say",text:"본문",propImage:{asset:"base"},readingTurns:[
+    {speaker:"지문",line:"문 앞",propImage:{asset:"door",alt:"닫힌 문"}},
+    {speaker:"미레",line:"가요."}
+  ]};
+  assert.deepEqual(storyPreviewPage(view,0),{asset:"door",alt:"닫힌 문",text:"문 앞"});
+  assert.equal(storyPreviewPage(view,1).asset,"base");
+  assert.equal(storyPreviewPage(view,2).text,"본문");
+  assert.equal(storyPreviewPage({op:"show",asset:"opening"},0).asset,"opening");
+  assert.equal(storyPreviewPage({status:"COMPLETED"},0).asset,null);
 });

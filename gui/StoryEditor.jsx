@@ -11,7 +11,7 @@ import Markdown from "react-markdown";
 import storyUsage from "../docs/tools/story-editor/README.md";
 import storyChangelog from "../docs/tools/story-editor/CHANGELOG.md";
 import {ReviewActions,ReviewLayout} from "./ReviewLayout.jsx";
-import {buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "./storyEditorState.mjs";
+import {storyPreviewPage,buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "./storyEditorState.mjs";
 import "./storyEditor.css";
 
 const storyDraftStorageKey = "slime.story-editor.draft.v1";
@@ -27,6 +27,22 @@ function inputChoices(view) {
     case "WAIT_ANIMATION": return view.children?.map(child=>[child.id+" 완료","child",child.id]) ?? [["연출 완료","shown"]];
     default: return [];
   }
+}
+
+function StoryPreviewPage({view}) {
+  const [index,setIndex]=useState(0);
+  const count=view.readingTurns?.length ?? 0;
+  const page=Math.min(index,count);
+  const {asset,alt,text}=storyPreviewPage(view,page);
+  return <>
+    {asset&&<img key={asset} alt={alt} src={"/management/assistant/story-image/"+encodeURIComponent(asset)}/>}
+    <p>{text}</p>
+    {count>0&&<div className="story-toolbar">
+      <button disabled={!page} onClick={()=>setIndex(page-1)}>이전 쪽</button>
+      <span>{page===count?"본 단계":(page+1)+" / "+count}</span>
+      <button disabled={page===count} onClick={()=>setIndex(page+1)}>다음 쪽</button>
+    </div>}
+  </>;
 }
 
 export default function StoryEditor() {
@@ -228,8 +244,7 @@ function Workbench(){
         {!result?<p>대본을 검사하면 현재 명령과 가능한 입력이 표시됩니다.</p>:<>
           <p role="status"><strong>{result.cursor||"종료"} · {running?"연출 연속 재생 중":storyPlaybackLabels[current.status]??current.status}</strong>{!running&&stops.includes(result.cursor)&&" · 중단점이 설정된 단계"}</p>
           {result.stage&&blocked&&<p>필드가 로딩 또는 재생 중이거나 검수 준비가 되지 않았습니다. 아래 필드 검수 상태를 확인하세요.</p>}
-          {!result.stage&&current.op==="show"&&<img alt={current.asset} src={"/management/assistant/story-image/"+encodeURIComponent(current.asset)}/>}
-          <p>{current.text||current.objective||current.asset}</p>
+          <StoryPreviewPage key={[result.header.sceneId,result.cursor,current.requestId].join("/")} view={current}/>
           <div className="story-toolbar">{inputChoices(current).map(([label,event,value])=><button key={label+value} disabled={busy||running||(result.stage&&blocked)} onClick={()=>step(event,value)}>{label}</button>)}
           {["WAIT_ANIMATION","WAIT_INPUT"].includes(current.status)&&current.skippable!==false&&!current.children?.some(c=>c.skippable===false)&&<button disabled={busy||running||(result.stage&&blocked)} onClick={()=>step("skip")}>연출 생략</button>}
           {!result.stage&&current.status==="WAIT_ANIMATION"&&!current.children&&<button disabled={busy} onClick={()=>setRunning(value=>!value)}>{running?"일시정지":"연출 연속 재생"}</button>}

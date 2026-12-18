@@ -54,3 +54,15 @@ export function findStoryErrorLocation(errorMessage) {
   const reportedPosition=[...errorMessage.matchAll(errorPosition)].at(-1);
   return reportedPosition ? {line:Number(reportedPosition[1]),column:reportedPosition[2]?Number(reportedPosition[2]):undefined} : null;
 }
+
+// 지문에 별도 그림이 없으면 해당 단계의 기본 그림으로 돌아간다.
+export function storyPreviewPage(view, index) {
+  const turn = view.readingTurns?.[index];
+  const picture = turn?.propImage ?? view.propImage;
+  const asset = picture?.asset ?? (view.op === "show" ? view.asset : null);
+  return {
+    asset, alt: picture?.alt ?? asset,
+    text: turn ? (turn.speaker === "지문" ? turn.line : turn.speaker + " · " + turn.line)
+               : view.text || view.objective || view.asset
+  };
+}
