@@ -1,6 +1,6 @@
 import SpriteColorPalette from "./SpriteColorPalette";
 import PaletteSection, { focusPaletteSection } from "./PaletteSection";
-import { focusGeneratorRegion } from "../../../GeneratorSectionNavigation";
+import PaletteHistoryGallery from "./PaletteHistoryGallery.jsx";
 import React, { useState, useEffect } from "react";
 import { managementCommand } from "../../../managementCommand.js";
 import { resizePaletteSheet, validateResizeLayout } from "./resizePaletteSheet.mjs";
@@ -59,7 +59,7 @@ export default function SpriteResizeHistory({
     optimize: true,
     cleanup: true,
   });
-  const resultPreviewRef = React.useRef(null);
+
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [historyRecordList, setHistoryRecordList] = useState([]);
   const [selectedHistoryId, setSelectedHistoryId] = useState("");
@@ -109,19 +109,6 @@ export default function SpriteResizeHistory({
   }, [historyReloadIndex]);
   function updateResizeOption(updatedFieldValues) {
     setResizeOptionsValue((previousSettings) => ({ ...previousSettings, ...updatedFieldValues }));
-  }
-  function previewHistoryResult(record) {
-    runSheetOperation(async (signal) => {
-      setProcessingStatusText("축소 결과 불러오는 중");
-      const result = await readHistoryImage(record.id, "result", signal);
-      setResultPreviewData({ ...record, result, outputFileName: record.id });
-      requestAnimationFrame(() => {
-        if (resultPreviewRef.current) {
-          resizeCardRef.current.open = true;
-          focusGeneratorRegion(resultPreviewRef.current);
-        }
-      });
-    }, "history");
   }
   function generateReducedSheet() {
     runSheetOperation(async (signal) => {
@@ -302,7 +289,7 @@ export default function SpriteResizeHistory({
         </small>
         {operationRegion === "resize" && operationFeedback}
         {resultPreviewData && (
-          <div ref={resultPreviewRef} tabIndex={-1}>
+          <div>
             <strong>
               생성 결과 · {resultPreviewData.settings.name} · {resultPreviewData.settings.width} ×{" "}
               {resultPreviewData.settings.height}px · {resultPreviewData.settings.palette.length}색
@@ -342,81 +329,70 @@ export default function SpriteResizeHistory({
         summary={loadingHistory ? "불러오는 중" : historyRecordList.length + "건"}
       >
         {operationRegion === "history" && operationFeedback}
-        <div className="palette-actions">
-          {loadingHistory ? (
-            <span role="status">이력을 불러오는 중입니다.</span>
-          ) : (
-            !historyErrorMessage && !historyRecordList.length && <span>축소한 시트가 여기에 저장됩니다.</span>
-          )}
-          <button
-            disabled={isSheetBusy || loadingHistory}
-            onClick={() => setHistoryReloadIndex((value) => value + 1)}
-          >
-            새로고침
-          </button>
-        </div>
-        {historyErrorMessage && <p role="alert">{historyErrorMessage}</p>}
-        {historyRecordList.map(({ id, original, settings }) => (
-          <details className="palette-options" key={id}>
-            <summary>
-              {id} · {settings.name} · {settings.width} × {settings.height}px
-            </summary>
-            <p>
-              {settings.processing?.margin != null && `공통 여백 ${settings.processing.margin}px · `}축소 전{" "}
-              {original.join(" × ")}px · {settings.columns}열 {settings.rows}행 · 팔레트{" "}
-              {settings.optimize ? "재최적화" : "유지"} · 고립 픽셀 제거 {settings.cleanup ? "켬" : "끔"}
-              {typeof settings.processing?.removeFootShadows === "boolean" &&
-                ` · 발바닥 그림자 제거 ${settings.processing.removeFootShadows ? "켬" : "끔"}`}
-            </p>
-            <div className="palette-actions">
-              <button disabled={isSheetBusy} onClick={() => previewHistoryResult({ id, settings })}>
-                결과 보기
-              </button>
-              {[
-                ["source", "원본"],
-                ["before", "축소 전"],
-                ["result", "축소 후"],
-              ].map(([image, label]) => (
-                <button
-                  key={image}
-                  disabled={isSheetBusy}
-                  onClick={() =>
-                    runSheetOperation(async (signal) => {
-                      downloadSheetImage(
-                        await readHistoryImage(id, image, signal),
-                        id + "-" + image + ".png",
-                      );
-                    }, "history")
-                  }
-                >
-                  {label} PNG
+        <PaletteHistoryGallery
+          records={historyRecordList}
+          load={readHistoryImage}
+          loading={loadingHistory}
+          busy={isSheetBusy}
+          error={historyErrorMessage}
+          refresh={() => setHistoryReloadIndex((value) => value + 1)}
+        >
+          {({ id, original, settings }) => (
+            <>
+              <p>
+                {settings.processing?.margin != null && `공통 여백 ${settings.processing.margin}px · `}축소 전{" "}
+                {original.join(" × ")}px · {settings.columns}열 {settings.rows}행 · 팔레트{" "}
+                {settings.optimize ? "재최적화" : "유지"} · 고립 픽셀 제거 {settings.cleanup ? "켬" : "끔"}
+                {typeof settings.processing?.removeFootShadows === "boolean" &&
+                  ` · 발바닥 그림자 제거 ${settings.processing.removeFootShadows ? "켬" : "끔"}`}
+              </p>
+              <div className="palette-actions">
+                {[
+                  ["source", "원본"],
+                  ["before", "축소 전"],
+                  ["result", "축소 후"],
+                ].map(([image, label]) => (
+                  <button
+                    key={image}
+                    disabled={isSheetBusy}
+                    onClick={() =>
+                      runSheetOperation(async (signal) => {
+                        downloadSheetImage(
+                          await readHistoryImage(id, image, signal),
+                          id + "-" + image + ".png",
+                        );
+                      }, "history")
+                    }
+                  >
+                    {label} PNG
+                  </button>
+                ))}
+                <button onClick={() => exportPaletteColors(settings.sourcePalette, id + "-before")}>
+                  축소 전 HEX
                 </button>
-              ))}
-              <button onClick={() => exportPaletteColors(settings.sourcePalette, id + "-before")}>
-                축소 전 HEX
-              </button>
-              <button onClick={() => exportPaletteColors(settings.palette, id + "-result")}>
-                축소 후 HEX
-              </button>
-              <button
-                disabled={isSheetBusy}
-                onClick={() => {
-                  setSelectedHistoryId(id);
-                  focusPaletteSection(resizeCardRef);
-                  updateResizeOption({
-                    margin: settings.processing?.margin ?? 2,
-                    width: settings.width,
-                    height: settings.height,
-                    optimize: settings.optimize,
-                    cleanup: settings.cleanup,
-                  });
-                }}
-              >
-                축소 전 시트 선택
-              </button>
-            </div>
-          </details>
-        ))}
+                <button onClick={() => exportPaletteColors(settings.palette, id + "-result")}>
+                  축소 후 HEX
+                </button>
+                <button
+                  disabled={isSheetBusy}
+                  onClick={() => {
+                    setSelectedHistoryId(id);
+                    focusPaletteSection(resizeCardRef);
+                    updateResizeOption({
+                      margin: settings.processing?.margin ?? 2,
+                      width: settings.width,
+                      height: settings.height,
+                      optimize: settings.optimize,
+                      cleanup: settings.cleanup,
+                    });
+                  }}
+                >
+                  축소 전 시트 선택
+                </button>
+              </div>
+            </>
+          )}
+        </PaletteHistoryGallery>
       </PaletteSection>
     </>
   );
