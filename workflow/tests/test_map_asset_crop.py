@@ -13,7 +13,7 @@ class MapAssetCropTests(unittest.TestCase):
     def test_ui_accepts_real_saved_crop_receipt(self):
         import json
         import subprocess
-        input_request={**self.current_request_payload,'alphaThreshold':5}
+        input_request={**self.current_request_payload,'alphaThreshold':'auto'}
         preview=crop.preview_billboard_crop(input_request)
         request={**input_request,'token':preview['token']}
         result=crop.save_billboard_crop(request)
@@ -22,10 +22,10 @@ class MapAssetCropTests(unittest.TestCase):
             bundle=Path(directory)/'crop.cjs'
             subprocess.run([str(gui/'node_modules/.bin/esbuild'),'BillboardCrop.jsx','--bundle','--platform=node','--format=cjs','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
             script="""const assert=require('node:assert/strict'),{validCropSave}=require(process.argv[1]);
-              let data='';process.stdin.on('data',x=>data+=x);process.stdin.on('end',()=>{const {result,request}=JSON.parse(data);
-              assert.equal(validCropSave(result,request),true);assert.equal(validCropSave(result,{...request,texture:'other'}),false);
-              assert.equal(validCropSave(result,{...request,token:'other'}),false);});"""
-            subprocess.run(['node','-e',script,str(bundle)],input=json.dumps({'result':result,'request':request}),cwd=gui,check=True,capture_output=True,text=True)
+              let data='';process.stdin.on('data',x=>data+=x);process.stdin.on('end',()=>{const {result,request,preview}=JSON.parse(data);
+              assert.equal(validCropSave(result,request,preview),true);assert.equal(validCropSave(result,{...request,texture:'other'},preview),false);
+              assert.equal(validCropSave(result,{...request,token:'other'},preview),false);});"""
+            subprocess.run(['node','-e',script,str(bundle)],input=json.dumps({'result':result,'request':request,'preview':preview}),cwd=gui,check=True,capture_output=True,text=True)
 
     def test_ui_validates_preview_against_crop_contract(self):
         import json

@@ -106,14 +106,14 @@ export default function BillboardCatalog({choose}){
     !page?.total ? "검색 결과가 없습니다." : !page.offset && page.next_offset==null ? "한 페이지입니다." :
     !page.offset ? "첫 페이지입니다." : page.next_offset==null ? "마지막 페이지입니다." : "");
   return <section className={"billboard-catalog"+(!choose ? " billboard-standalone" : "")}>
-    {choose ? <h3>공용 빌보드 에셋</h3> : <>
+    {choose ? <h3>빌보드 에셋</h3> : <>
       <ConversationLink/>
       <GeneratorPageIdentity service="asset-editor" showReturn={false} changelogCard formatChangelog/>
       <GeneratorUsage generator="asset-editor"/>
     </>}
     {!choose && <BillboardCandidatePreview/>}
     <fieldset disabled={locked} style={{border:0,padding:0,margin:0}}><BillboardRegistration onSaved={()=>setRequest({...request,offset:0})}/></fieldset>
-    {editingProperties && <p id={editingReasonId} role="status">공용 속성 편집 중입니다. 다른 에셋을 열거나 검색하려면 편집을 취소하거나 저장하세요.</p>}
+    {editingProperties && <p id={editingReasonId} role="status">속성 편집 중입니다. 다른 에셋을 열거나 검색하려면 편집을 취소하거나 저장하세요.</p>}
     {lifecycleActive && <p id={lifecycleReasonId} role="status">원본 축소 또는 폐기를 검토 중입니다. 다른 에셋을 열거나 검색하려면 검토를 취소하거나 완료하세요.</p>}
     <form className="billboard-search" onSubmit={search}>
       <GalleryToolbar

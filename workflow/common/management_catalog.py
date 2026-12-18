@@ -78,7 +78,7 @@ DEFAULT_PAGE_RECORDS=(
     {'id':'sprite-sheet-editor','label':'스프라이트 시트 편집기','path':REACT_REVIEW_PATHS['sprite-sheet-editor'],'category':'animation-tool','uiMode':'react','description':'프레임 크롭 · 앵커 정렬 · 시트와 좌표맵 출력'},
     {'id':'effect-editor','label':'발광 이펙트 좌표 검수','path':REACT_REVIEW_PATHS['effect-editor'],'category':'map-review','uiMode':'react','description':'빌보드 연결 발광·프레임 정렬·DB 저장'},
     {'id':'building-editor','label':'건물 에셋 관리','path':'/management/frame/building-editor/','category':'map-review','uiMode':'react','description':'건물 원본·사용 맵·공용 앵커 관리'},
-    {'id':'asset-editor','label':'공용 빌보드 에셋 관리','path':REACT_REVIEW_PATHS['asset-editor'],'category':'map-review','uiMode':'react','description':'전체 에셋 속성·점유 타일·미리보기·일괄 편집'},
+    {'id':'asset-editor','label':'빌보드 에셋 관리','path':REACT_REVIEW_PATHS['asset-editor'],'category':'map-review','uiMode':'react','description':'전체 에셋 속성·점유 타일·미리보기·일괄 편집'},
     {'id':'world-map','label':'월드맵 검수','path':REACT_REVIEW_PATHS['world-map'],'category':'map-review','uiMode':'react','description':'전체 맵 썸네일·노드·연결·원본 해시 검증'},
     {'id': 'sfx-dasheng-audiogen', 'label': 'Dasheng-AudioGen 효과음 생성기', 'path': REACT_REVIEW_PATHS['sfx-dasheng-audiogen'], 'category': 'sound-management', 'uiMode': 'react', 'description': '로컬 ROCm · 길이 자동 예측 · 시드 · 16kHz WAV'},
     {'id': 'music-heartmula', 'label': 'HeartMuLa 3B 음악 생성기', 'path': REACT_REVIEW_PATHS['music-heartmula'], 'category': 'sound-management', 'uiMode': 'react', 'description': 'tags·lyrics 입력 · 무보컬 보장 없음'},

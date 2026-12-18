@@ -130,7 +130,7 @@ def save_database_image_change(current_request_payload):
         if current_live_record['image']!=current_image_record:
             raise ValueError('더 최근 이미지가 저장되었습니다. 최신 에셋을 다시 선택하세요.')
 
-    return {**current_prepared_record['preview'],**current_saved_record}
+    return {**current_prepared_record['preview'],**current_saved_record,'token':current_preview_token}
 
 
 def resize_database_asset_image(current_request_payload):
