@@ -1,0 +1,12 @@
+[Unit]
+Description=SLIME verified UI review cache cleanup
+ConditionPathExists=%h/ws_slime/slime-workflow/.tmp/ui-review/latest.json
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/ws_slime/slime-workflow
+ExecStart=/usr/bin/python3 -B scripts/cleanup_ui_reviews.py --apply
+Nice=15
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+UMask=0077

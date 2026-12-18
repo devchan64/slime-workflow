@@ -10,7 +10,7 @@ from workflow.common.model_storage_layout import resolve_minimax_snapshot
 BASE=resolve_minimax_snapshot(ROOT / '.model')
 from generators.minimax_h3.loading_memory import record_loading_memory
 from generators.minimax_h3.assets import ASSETS, FILES, current_files
-from generators.minimax_h3.contracts import MOTION_LORAS, selected_motion_lora
+from generators.minimax_h3.contracts import JOB_STORAGE, MOTION_LORAS, selected_motion_lora
 from generators.minimax_h3.numeric_diagnostics import check_transformer_output, check_boundary_tensor
 
 def mux_preview_audio(attempt_root, frame_count, frame_rate):
@@ -156,4 +156,4 @@ def execute(job,attempt,request,metrics):
  sf.write(str(attempt/'audio.wav'),audio,int(result['sampling_rate']))
  mux_preview_audio(attempt,len(frames),24)
  return {'attempt':attempt.name,'frames':len(frames),'fps':24,'video':'preview.mp4','output_sha256':hashes,'video_sha256':hashlib.sha256((attempt/'preview.mp4').read_bytes()).hexdigest(),'turbo':request.get('turbo',True),'steps':request['steps'],'model_id':'MiniMax H3 Diffusers FP8' + (' + Turbo' if request.get('turbo',True) else ''),'quality_status':'사용자 검수 대기'}
-if __name__=='__main__':run_reference_video_worker(ROOT/'.tmp/test/minimax-h3-i2v',Path(__file__),validate,execute,assets_validator_takes_request=True,use_attempt_temp=True)
+if __name__=='__main__':run_reference_video_worker(JOB_STORAGE,Path(__file__),validate,execute,assets_validator_takes_request=True,use_attempt_temp=True)

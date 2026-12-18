@@ -26,7 +26,9 @@ class ResidentChatExecutorTests(unittest.TestCase):
             job = workspace / 'job'; job.mkdir()
             with patch('workflow.domains.hermes_agent.resident_chat_executor.ROOT', workspace):
                 self.assertEqual(execute_resident_chat(job, 'resident_123', 'a'*32), 0)
-            self.assertEqual(json.loads((job / 'status.json').read_text())['status'], 'completed')
+            current_job_status = json.loads((job / 'status.json').read_text())
+            self.assertEqual(current_job_status['status'], 'completed')
+            self.assertTrue(current_job_status['completed_at'].endswith('+00:00'))
 
     def test_preexisting_cancel_never_starts_child(self):
         with TemporaryDirectory() as root:

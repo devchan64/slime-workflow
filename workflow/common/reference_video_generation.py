@@ -1,4 +1,5 @@
 """참조 이미지 기반 영상 생성기의 공용 작업·이력·결과 파일 계약."""
+from workflow.common.generation_storage import resolve_generation_index
 import json
 from workflow.domains.image.image_generation import ImageGenerationManager, MANAGER_HISTORY_ROOT
 from workflow.domains.image.three_reference_generation import verify_reference_snapshots
@@ -148,7 +149,7 @@ class ReferenceVideoGenerationManager(ImageGenerationManager):
  def select_generation_runner(self,saved_request_record=None):
   return self.current_runner_path
  def history_storage_path(self):
-  return MANAGER_HISTORY_ROOT/self.route_prefix_value.lstrip('/')
+  return resolve_generation_index(MANAGER_HISTORY_ROOT, self.route_prefix_value.lstrip('/'), self.job_storage_root)
  def read_generation_status_record(self,current_job_root,fallback_status_record=None,include_log_value=False):
   recover_interrupted_video_job(current_job_root)
   current_status_record=super().read_generation_status_record(current_job_root,fallback_status_record,include_log_value)

@@ -1,4 +1,5 @@
 """MiniMax H3 I2V의 입력 및 준비 상태 계약."""
+from workflow.common.generation_storage import resolve_generation_paths
 from pathlib import Path
 import io
 from PIL import Image
@@ -7,7 +8,7 @@ from generators.minimax_h3.assets import FILES, current_files
 from workflow.common.model_storage_layout import resolve_minimax_snapshot
 
 ROOT = Path(__file__).resolve().parents[2]
-JOB_STORAGE = ROOT / '.tmp/test/minimax-h3-i2v'
+JOB_STORAGE = resolve_generation_paths(ROOT, 'minimax-h3-i2v')[0]
 from generators.common.setup_rocm import ROCM_PYTHON_EXECUTABLE as PYTHON
 RUNTIME = ROOT / '.local/minimax-h3-diffusers'
 REVISION = 'e9e031d2fabec27d62269623737fbc0ba611862c'

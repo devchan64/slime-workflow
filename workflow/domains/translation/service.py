@@ -1,4 +1,5 @@
 """프롬프트 번역을 공용 GPU 대기열과 연결한다."""
+from workflow.common.generation_storage import resolve_generation_paths
 from contextlib import contextmanager
 import fcntl
 import threading
@@ -16,7 +17,7 @@ from workflow.common.generation_cleanup import delete_generation_job_files, desc
 from generators.prompt_translation.terms import validate_translation_glossary, load_approved_translation_terms
 
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[3]
-TRANSLATION_JOB_ROOT = WORKFLOW_ROOT_DIRECTORY / '.tmp/test/prompt-translation'
+TRANSLATION_JOB_ROOT = resolve_generation_paths(WORKFLOW_ROOT_DIRECTORY, 'prompt-translation')[0]
 TRANSLATION_MODEL_ROOT = WORKFLOW_ROOT_DIRECTORY / '.model/prompt-translation'
 _INITIAL_TRANSLATION_MODEL_ROOT = TRANSLATION_MODEL_ROOT
 

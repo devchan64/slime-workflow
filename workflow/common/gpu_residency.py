@@ -1,4 +1,5 @@
 """동일 모델의 연속 실행. GPU 예약 하나를 대기열 잠금 안에서 다음 실행기로 넘긴다."""
+from workflow.common.generation_storage import resolve_queue_storage
 import hashlib
 import json
 import os
@@ -27,7 +28,7 @@ def profile_key(root, job, command, domain):
             or not hasattr(os, 'pidfd_open') or not hasattr(signal, 'pidfd_send_signal')):
         return None
     runner, _, manifests = PROFILES[service]
-    if (job.parent != root/'.tmp/test'/service or not re.fullmatch(r'[\w-]+', job.name)
+    if (job.parent != resolve_queue_storage(root, service) or not re.fullmatch(r'[\w-]+', job.name)
             or job.resolve() != job or command['command'] != [str(root/'.venv/bin/python'), str(root/runner), '--job-dir', str(job)]):
         return None
     try:

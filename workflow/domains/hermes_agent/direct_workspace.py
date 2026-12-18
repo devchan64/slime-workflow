@@ -77,6 +77,14 @@ def stage_names(control, root, names):
 def prepare_direct_workspace(root, control, multi):
     root, control = Path(root), Path(control)
     repos = repositories(root, multi)
+    # 작업 전 원본 커밋을 남겨 이후 변경이 반영된 사본도 대조할 수 있게 한다.
+    original_source_heads = {}
+    for current_repo_name, current_repo_path in repos:
+        try:
+            original_source_heads[current_repo_name] = run_snapshot_git_command(
+                current_repo_path, ['rev-parse', '--verify', 'HEAD']).decode('ascii').strip()
+        except subprocess.CalledProcessError:
+            continue
     control.mkdir()
     if multi:
         for name, _ in repos:
@@ -93,7 +101,7 @@ def prepare_direct_workspace(root, control, multi):
     stage_names(control, root, names)
     record_git(control, root, ['commit', '-q', '--allow-empty', '-m', 'Hermes 작업 전 기준'])
     commit = record_git(control, root, ['rev-parse', 'HEAD']).decode('ascii').strip()
-    return {'baseline_commit': commit, 'workspace_mode': 'multi-repository' if multi else 'single-repository',
+    return {'source_heads': original_source_heads, 'baseline_commit': commit, 'workspace_mode': 'multi-repository' if multi else 'single-repository',
             'execution_scope': 'direct_workspace', 'file_count': len(names)}, repos
 
 

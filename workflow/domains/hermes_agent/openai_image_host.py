@@ -14,7 +14,7 @@ from .openai_image import (
 )
 
 WORKFLOW_ROOT_PATH = Path(__file__).resolve().parents[3]
-OPENAI_CLI_JOB_ROOT = WORKFLOW_ROOT_PATH / '.tmp/test/openai-image'
+OPENAI_CLI_JOB_ROOT = WORKFLOW_ROOT_PATH / '.local/generation-history/openai-image/jobs'
 
 
 def resolve_image_job_path(job_identifier):

@@ -1,4 +1,5 @@
 """H3 Image requests use the common image history and GPU queue."""
+from workflow.common.generation_storage import resolve_generation_index
 import json
 import re
 from pathlib import Path
@@ -25,7 +26,7 @@ class MiniMaxH3ImageManager(ImageGenerationManager):
         return 'minimax-h3-image'
 
     def history_storage_path(self):
-        return MANAGER_HISTORY_ROOT / 'minimax-h3-image'
+        return resolve_generation_index(MANAGER_HISTORY_ROOT, 'minimax-h3-image', self.job_storage_root)
 
     def validate_generation_request(self, request):
         return validate_request(request)

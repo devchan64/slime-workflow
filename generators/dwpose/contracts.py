@@ -1,11 +1,12 @@
 """단일 PNG DWPose 추출 요청 계약."""
+from workflow.common.generation_storage import resolve_generation_paths
 import io
 from pathlib import Path
 from PIL import Image
 from workflow.domains.image.three_reference_generation import decode_reference_image
 from generators.kimodo.dwpose_runtime import validate_pose_assets
 DWPOSE_WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
-DWPOSE_JOB_STORAGE = DWPOSE_WORKSPACE_ROOT / '.tmp/test/dwpose'
+DWPOSE_JOB_STORAGE = resolve_generation_paths(DWPOSE_WORKSPACE_ROOT, 'dwpose')[0]
 
 
 def validate_dwpose_request(current_request_record):

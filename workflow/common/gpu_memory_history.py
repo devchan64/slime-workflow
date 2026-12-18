@@ -1,4 +1,5 @@
 """GPU 작업별 실측 최고 메모리 기록과 보수적 예약량 추정."""
+from workflow.common.generation_storage import resolve_generation_paths
 import json
 import fcntl
 import os
@@ -9,7 +10,7 @@ from workflow.common.generation_records import write_record_atomically
 
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
 
-FL2VA_JOB_DIRECTORY = WORKFLOW_ROOT_DIRECTORY / '.tmp/test/minimax-h3-i2v'
+FL2VA_JOB_DIRECTORY = resolve_generation_paths(WORKFLOW_ROOT_DIRECTORY, 'minimax-h3-i2v')[0]
 MEMORY_HISTORY_DIRECTORY = Path(__file__).resolve().parents[2]/'.tmp/gpu-memory-history'
 
 

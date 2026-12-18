@@ -1,4 +1,5 @@
 """검증된 상주 GPU 예약을 공유하는 대화의 독립 실행과 취소."""
+from datetime import datetime, timezone
 import fcntl
 import os
 from pathlib import Path
@@ -70,7 +71,10 @@ def execute_resident_chat(job_directory, resident_id, session_id):
             stop_hermes_worker_process_group(child.pid, pidfd)
             child.wait()
             status = 'cancelled' if cancelled or (directory / 'cancel.request').exists() else 'completed' if child.returncode == 0 else 'failed'
-            write_record_atomically(directory / 'status.json', {'status':status, 'exit_code':child.returncode})
+            current_completion_record = {'status': status, 'exit_code': child.returncode}
+            if status == 'completed':
+                current_completion_record['completed_at'] = datetime.now(timezone.utc).isoformat()
+            write_record_atomically(directory / 'status.json', current_completion_record)
             return 0 if status == 'completed' else 1
         except BaseException as error:
             write_record_atomically(directory / 'status.json', {'status':'failed', 'error':str(error)})

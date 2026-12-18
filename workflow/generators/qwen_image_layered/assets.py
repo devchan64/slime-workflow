@@ -1,12 +1,13 @@
 """Qwen-Image-Layered 고정 스냅샷과 모델 관리 계약."""
 from pathlib import Path
+from workflow.common.generation_storage import resolve_generation_paths
 import hashlib
 import json
 
 ROOT = Path(__file__).resolve().parents[3]
 SERVICE = 'qwen-image-layered'
 DIRECTORY = ROOT / '.model' / SERVICE
-JOBS = ROOT / '.tmp/test' / SERVICE
+JOBS = resolve_generation_paths(ROOT, SERVICE)[0]
 REPOSITORY = 'Qwen/Qwen-Image-Layered'
 REVISION = '8f0ca708dfff6ba1dd5f2d85d78f8c108a040bcf'
 FILES = json.loads(Path(__file__).with_name('files.json').read_text())

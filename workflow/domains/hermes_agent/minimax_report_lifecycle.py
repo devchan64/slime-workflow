@@ -1,4 +1,5 @@
 """MiniMax 보고서의 관찰·작성·전달 상태를 생성 상태와 독립해 관리한다."""
+from workflow.common.generation_storage import resolve_generation_paths
 import hashlib
 import json
 from pathlib import Path
@@ -205,7 +206,7 @@ def watch_minimax_reports(root, stop, dispatch, *, sessions=None, interval=5):
     root = Path(root)
     while not stop.is_set():
         for service in ('minimax-h3-image', 'minimax-h3-i2v'):
-            storage = root / '.tmp/test' / service
+            storage = resolve_generation_paths(root, service)[0]
             if storage.is_symlink() or not storage.is_dir():
                 continue
             for path in storage.glob('*/' + REPORT_FILE):

@@ -2,6 +2,7 @@
 import hashlib
 import json
 from pathlib import Path
+from workflow.common.generation_storage import resolve_generation_paths
 import subprocess
 
 from workflow.common.generation_records import write_record_atomically
@@ -9,7 +10,7 @@ from workflow.common.generation_records import write_record_atomically
 ROOT = Path(__file__).resolve().parents[3]
 SERVICE = 'see-through'
 DIRECTORY = ROOT / '.model' / SERVICE
-JOBS = ROOT / '.tmp/test' / SERVICE
+JOBS = resolve_generation_paths(ROOT, SERVICE)[0]
 SOURCE = ROOT / '.local/see-through'
 DEPS = ROOT / '.local/see-through-deps'
 REVISION = 'e4cb250dc69defe6f982168dab684aa461552b5b'

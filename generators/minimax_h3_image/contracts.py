@@ -1,4 +1,5 @@
 """Input and local model readiness for the experimental image generator."""
+from workflow.common.generation_storage import resolve_generation_paths
 from pathlib import Path
 import hashlib
 
@@ -7,7 +8,7 @@ from workflow.domains.image.three_reference_generation import validate_three_ref
 from workflow.common.model_storage_layout import resolve_minimax_snapshot
 
 ROOT = Path(__file__).resolve().parents[2]
-STORAGE = ROOT / '.tmp/test/minimax-h3-image'
+STORAGE = resolve_generation_paths(ROOT, 'minimax-h3-image')[0]
 from generators.common.setup_rocm import ROCM_PYTHON_EXECUTABLE as PYTHON
 RUNTIME = ROOT / '.local/minimax-h3-diffusers'
 BASE = ROOT / '.model/minimax-h3-image'

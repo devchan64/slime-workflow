@@ -24,7 +24,12 @@ class ImageGenerationTests(unittest.TestCase):
             other_service_directory = current_manager_value.job_storage_root / 'tile-map'
             other_service_directory.mkdir()
             (other_service_directory / 'result.png').write_bytes(b'keep')
-            with patch('workflow.domains.image.image_generation.MANAGER_HISTORY_ROOT', temporary_root_path / 'history'):
+            current_index_root = current_manager_value.history_storage_path()
+            self.assertTrue(current_index_root.is_relative_to(temporary_root_path))
+            current_index_root.mkdir(parents=True)
+            current_index_file = current_index_root/(current_job_directory.name+'.json')
+            current_index_file.write_text('{}')
+            with self.subTest(operation='isolated-reset'):
                 current_handler_value = self.make_http_handler('/minimax-h3-image/history/reset', 'POST')
                 current_request_bytes = b'{"action":"reset"}'
                 current_handler_value.rfile = io.BytesIO(current_request_bytes)
@@ -32,6 +37,7 @@ class ImageGenerationTests(unittest.TestCase):
                 current_manager_value.handle_image_request(current_handler_value)
                 self.assertEqual(current_handler_value.status, 200)
                 self.assertFalse(current_job_directory.exists())
+                self.assertFalse(current_index_file.exists())
                 self.assertTrue((other_service_directory / 'result.png').exists())
 
     def test_reset_rejects_active_or_symlink_before_deleting(self):

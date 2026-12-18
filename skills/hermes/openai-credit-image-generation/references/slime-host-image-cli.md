@@ -18,4 +18,4 @@
    "$HERMES_PYTHON" tools/manager.py command openai-image status "$JOB_ID"
    ```
 
-   기록은 `.tmp/test/openai-image/` 아래에 있다. JSON의 `job_path`, `receipt_path`, `image_path`를 사용하고 `completed`이면 원본의 SHA-256과 영수증을 대조한다. 이 상태는 화풍 검수·채택·원장 반영을 뜻하지 않는다. 납품 규격 변환과 등록은 승인된 프로젝트 절차로 따로 처리한다.
+   기록은 `.local/generation-history/openai-image/jobs/` 아래에 있다. JSON의 `job_path`, `receipt_path`, `image_path`를 사용하고 `completed`이면 원본의 SHA-256과 영수증을 대조한다. 이 상태는 화풍 검수·채택·원장 반영을 뜻하지 않는다. 납품 규격 변환과 등록은 승인된 프로젝트 절차로 따로 처리한다.

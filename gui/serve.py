@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import quote, unquote, urlsplit, parse_qs
 import argparse
+import fcntl
 import errno
 import os
 from workflow.common.management_environment import DEFAULT_GATEWAY_ADDRESS, validate_gateway_address
@@ -285,29 +286,59 @@ def calculate_frontend_review_source_hash(frontend_repository_path):
     return digest_builder.hexdigest()
 
 def ensure_frontend_ui_review_bundle(frontend_repository_path):
+    ui_review_snapshot_root = Path(__file__).resolve().parents[1]/'.tmp/ui-review'
+    ui_review_snapshot_root.mkdir(parents=True, exist_ok=True)
+    with (ui_review_snapshot_root/'.build.lock').open('a') as current_build_lock:
+        fcntl.flock(current_build_lock, fcntl.LOCK_EX)
+        return prepare_locked_review_bundle(Path(frontend_repository_path).resolve(), ui_review_snapshot_root)
+
+
+def publish_latest_review_record(ui_review_snapshot_root, current_source_record):
+    with tempfile.NamedTemporaryFile(mode='w', dir=ui_review_snapshot_root, delete=False) as current_record_file:
+        json.dump(current_source_record, current_record_file, ensure_ascii=False, indent=2)
+    os.replace(current_record_file.name, ui_review_snapshot_root/'latest.json')
+
+
+def prepare_locked_review_bundle(frontend_repository_path, ui_review_snapshot_root):
     from workflow.import_ui_bundle import load_ui_bundle
-    frontend_repository_path = Path(frontend_repository_path).resolve()
-    workflow_temporary_root = Path(__file__).resolve().parents[1]/'.tmp'
-    ui_review_snapshot_root = workflow_temporary_root/'ui-review'
     source_hash_value = calculate_frontend_review_source_hash(frontend_repository_path)
     for current_bundle_path in sorted(ui_review_snapshot_root.glob('*/ui-review'), reverse=True):
         source_hash_path = current_bundle_path.parent/'ui-review-source.json'
-        if source_hash_path.is_file():
+        if not source_hash_path.is_file():
+            continue
+        try:
             source_hash_record = json.loads(source_hash_path.read_text())
-            if source_hash_record.get('sourceHash') == source_hash_value:
-                try:
-                    load_ui_bundle(current_bundle_path)
-                except (OSError, ValueError) as current_validation_error:
-                    print(f'{datetime.now().isoformat()}/asset-review-server/ui-cache-invalid {current_bundle_path}: {current_validation_error}', flush=True)
-                    break
-                return current_bundle_path
+            if (not isinstance(source_hash_record, dict) or source_hash_record.get('sourceHash') != source_hash_value
+                    or source_hash_record.get('sourceRepository') != str(frontend_repository_path)
+                    or source_hash_record.get('snapshotBundle') != str(current_bundle_path)):
+                continue
+            cached_source_path = Path(source_hash_record['sourceBundle'])
+            if cached_source_path.parent.parent != frontend_repository_path/'.tmp' or cached_source_path.name != 'ui-review':
+                continue
+            if (cached_source_path/'manifest.json').read_bytes() != (current_bundle_path/'manifest.json').read_bytes():
+                continue
+            load_ui_bundle(current_bundle_path)
+            load_ui_bundle(cached_source_path)
+        except (OSError, ValueError, KeyError, TypeError) as current_validation_error:
+            print(f'{datetime.now().isoformat()}/asset-review-server/ui-cache-invalid {current_bundle_path}: {current_validation_error}', flush=True)
+            continue
+        publish_latest_review_record(ui_review_snapshot_root, source_hash_record)
+        return current_bundle_path
     print(f'{datetime.now().isoformat()}/asset-review-server/ui-build 프론트엔드 UI 검수 빌드를 생성합니다.', flush=True)
-    subprocess.run(['npm', 'run', 'build:review'], cwd=frontend_repository_path, check=True)
-    frontend_temporary_root = frontend_repository_path/'.tmp'
-    source_bundle_candidates = sorted((current_path for current_path in frontend_temporary_root.glob('*/ui-review') if (current_path/'manifest.json').is_file()), reverse=True)
-    if not source_bundle_candidates:
-        raise ValueError('npm run build:review 결과에서 ui-review 사본을 찾지 못했습니다.')
-    source_bundle_path = source_bundle_candidates[0]
+    # 재사용된 번들은 최신 경로가 아닐 수 있으므로 이 실행의 완료 로그만 사용한다.
+    current_build_result = subprocess.run(['npm', 'run', 'build:review'], cwd=frontend_repository_path,
+                                          stdout=subprocess.PIPE, text=True)
+    print(current_build_result.stdout, end='', flush=True)
+    current_build_result.check_returncode()
+    completed_bundle_paths = [Path(current_output_line.split('/ui-review/complete ', 1)[1])
+                              for current_output_line in current_build_result.stdout.splitlines()
+                              if '/ui-review/complete ' in current_output_line]
+    if len(completed_bundle_paths) != 1:
+        raise ValueError('npm run build:review 완료 경로를 확인할 수 없습니다.')
+    source_bundle_path = completed_bundle_paths[0]
+    if (source_bundle_path.parent.parent != frontend_repository_path/'.tmp' or source_bundle_path.name != 'ui-review'
+            or source_bundle_path.resolve() != source_bundle_path):
+        raise ValueError('검수 빌드 경로가 올바르지 않습니다.')
     load_ui_bundle(source_bundle_path)
     snapshot_directory = ui_review_snapshot_root/(datetime.now(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d_%H-%M-%S')+'-'+source_hash_value[:12])
     snapshot_directory.mkdir(parents=True, exist_ok=False)
@@ -316,7 +347,7 @@ def ensure_frontend_ui_review_bundle(frontend_repository_path):
     load_ui_bundle(destination_bundle_path)
     source_record = {'sourceHash': source_hash_value, 'sourceRepository': str(frontend_repository_path), 'sourceBundle': str(source_bundle_path), 'snapshotBundle': str(destination_bundle_path)}
     (snapshot_directory/'ui-review-source.json').write_text(json.dumps(source_record, ensure_ascii=False, indent=2))
-    (ui_review_snapshot_root/'latest.json').write_text(json.dumps(source_record, ensure_ascii=False, indent=2))
+    publish_latest_review_record(ui_review_snapshot_root, source_record)
     return destination_bundle_path
 
 

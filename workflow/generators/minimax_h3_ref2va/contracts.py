@@ -1,4 +1,5 @@
 """MiniMax H3 Ref2VA 영상 편집 입력과 저장 사본 계약."""
+from workflow.common.generation_storage import resolve_generation_paths
 import base64
 import binascii
 import hashlib
@@ -6,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-JOB_STORAGE = ROOT / '.tmp/test/minimax-h3-ref2va'
+JOB_STORAGE = resolve_generation_paths(ROOT, 'minimax-h3-ref2va')[0]
 from generators.common.setup_rocm import ROCM_PYTHON_EXECUTABLE as PYTHON
 MAX_VIDEO_BYTES = 27 * 1024 * 1024
 SOURCE_RESOLUTIONS = {(512, 512), (768, 512), (512, 768), (768, 768), (1024, 1024), (1344, 768)}

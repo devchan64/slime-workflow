@@ -1,0 +1,10 @@
+[Unit]
+Description=Check completed Hermes workspaces daily
+
+[Timer]
+OnCalendar=*-*-* 03:35:00 Asia/Seoul
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

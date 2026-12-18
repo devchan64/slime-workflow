@@ -1,4 +1,5 @@
 """음악생성의 고정 모델·요청·준비 산출물 계약."""
+from workflow.common.generation_storage import resolve_generation_paths
 import hashlib
 import json
 import math
@@ -100,7 +101,7 @@ def resolve_music_profile(current_service_name):
 def resolve_music_paths(current_service_name):
     from workflow.common.model_storage_layout import resolve_audio_model_directory
     current_profile_record = resolve_music_profile(current_service_name)
-    return (WORKFLOW_ROOT_DIRECTORY/'.tmp/test'/current_service_name,
+    return (resolve_generation_paths(WORKFLOW_ROOT_DIRECTORY, current_service_name)[0],
             resolve_audio_model_directory(WORKFLOW_ROOT_DIRECTORY/'.model', current_service_name),
             WORKFLOW_ROOT_DIRECTORY/current_profile_record['runtime_directory']/'bin/python')
 

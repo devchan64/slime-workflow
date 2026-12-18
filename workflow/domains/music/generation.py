@@ -1,4 +1,5 @@
 """음악생성 공용 작업 서비스: GUI·CLI는 같은 이력과 GPU 대기열을 사용한다."""
+from workflow.common.generation_storage import resolve_generation_paths
 from contextlib import contextmanager, nullcontext
 from workflow.common.generation_cleanup import delete_generation_job_files, describe_generation_cleanup, hold_cleanup_preview_guard, read_cleanup_confirmation
 from datetime import datetime
@@ -23,7 +24,7 @@ class MusicGenerationManager:
         self.job_storage_root,_,self.runtime_python_path = resolve_music_paths(current_service_name)
         self.route_prefix_value = '/'+current_service_name
         self.audio_output_filename = 'sound.wav' if current_service_name=='sfx-dasheng-audiogen' else 'music.wav'
-        self.history_storage_root = WORKFLOW_ROOT_DIRECTORY/'.tmp/manager-current'/current_service_name
+        self.history_storage_root = resolve_generation_paths(WORKFLOW_ROOT_DIRECTORY, current_service_name)[1]
         self.current_request_lock = threading.RLock()
 
     @property

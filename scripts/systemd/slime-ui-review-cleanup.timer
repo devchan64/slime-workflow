@@ -1,0 +1,10 @@
+[Unit]
+Description=Check SLIME UI review caches every two hours
+
+[Timer]
+OnCalendar=*-*-* 00/2:15:00 Asia/Seoul
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

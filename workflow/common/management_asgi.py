@@ -1,4 +1,5 @@
 """추가 TCP 포트 없이 관리 화면과 기존 HTTP 계약을 같은 서버에서 제공한다."""
+from workflow.common.generation_storage import managed_generation_path
 import asyncio
 import importlib
 import io
@@ -123,7 +124,7 @@ def build_management_application(current_handler_class, current_root_path, curre
         file = Path(path)
         kind = media_types.get(file.suffix.lower())
         try:
-            if (not kind or not file.is_relative_to(root) or '..' in file.parts
+            if (not kind or not (file.is_relative_to(root) or managed_generation_path(root.parents[1], file)) or '..' in file.parts
                     or file.resolve(strict=True) != file or not file.is_file()):
                 raise ValueError
         except (OSError, RuntimeError, ValueError):

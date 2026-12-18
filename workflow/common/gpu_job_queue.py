@@ -18,6 +18,7 @@ import uuid
 
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
+from workflow.common.generation_storage import managed_generation_path, resolve_queue_storage
 from workflow.common import gpu_residency as residency
 from workflow.common.generation_records import write_record_atomically
 from workflow.common.queue_generation_telemetry import QueueGenerationTelemetry
@@ -539,7 +540,7 @@ def is_kimodo_queue_job(job_directory):
     """Kimodo와 다른 image 서비스를 기존 작업 경로로 구분한다."""
     try:
         path = Path(job_directory)
-        root = WORKFLOW_ROOT_DIRECTORY / '.tmp/test/kimodo'
+        root = resolve_queue_storage(WORKFLOW_ROOT_DIRECTORY, 'kimodo')
         return path.is_absolute() and path.parent == root and not path.is_symlink() and path.resolve().parent == root.resolve()
     except (OSError, TypeError, ValueError, RuntimeError):
         return False
@@ -559,7 +560,7 @@ def is_registered_minimax_report(directory):
         service, job = evidence['service'], evidence['job_id']
         if service not in ('minimax-h3-image', 'minimax-h3-i2v') or not re.fullmatch(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[0-9a-f]{8}', job):
             return False
-        source = WORKFLOW_ROOT_DIRECTORY / '.tmp/test' / service / job
+        source = resolve_queue_storage(WORKFLOW_ROOT_DIRECTORY, service) / job
         if source.resolve() != source:
             return False
         report = json.loads(read_bounded_gpu_observation_bytes(source / 'hermes-report.json', 131072)[0])
@@ -804,7 +805,7 @@ def recover_stale_hermes_reservation(reservation_record_value):
     if isinstance(worker_job_value, str):
         worker_job_path = Path(worker_job_value)
         worker_status_path = worker_job_path / 'status.json'
-        if worker_job_path.resolve().is_relative_to(WORKFLOW_ROOT_DIRECTORY / '.tmp/test') and not worker_status_path.is_symlink() and worker_status_path.is_file():
+        if (worker_job_path.resolve().is_relative_to(WORKFLOW_ROOT_DIRECTORY / '.tmp/test') or managed_generation_path(WORKFLOW_ROOT_DIRECTORY, worker_job_path)) and not worker_status_path.is_symlink() and worker_status_path.is_file():
             worker_status_record = json.loads(worker_status_path.read_text())
             if worker_status_record.get('status') in ('queued', 'running'):
                 write_record_atomically(worker_status_path, {'status':'failed', 'error':'GPU 대기열 실행기가 종료되어 Hermes 하위 프로세스를 정리했습니다.'})
@@ -913,7 +914,7 @@ def recovery_job_path_allowed(job):
                 or job.resolve(strict=True) != job or not re.fullmatch(r'[A-Za-z0-9_-]{1,128}', job.name)):
             return False
         test_root = WORKFLOW_ROOT_DIRECTORY / '.tmp/test'
-        return ((test_root.resolve(strict=True) == test_root and job.is_relative_to(test_root))
+        return (managed_generation_path(WORKFLOW_ROOT_DIRECTORY, job) or (test_root.resolve(strict=True) == test_root and job.is_relative_to(test_root))
                 or verify_hermes_resident_queue_job_path(job) or verify_writer_queue_job_path(job))
     except (OSError, ValueError, RuntimeError):
         return False
@@ -963,7 +964,7 @@ def validate_waiter_recovery(ticket_path, expected_fingerprint, job_path, *, can
             or is_gpu_control_requested(job / 'pause.request')):
         raise ValueError('복구 대상이 실행 전 대기 작업이 아닙니다.')
     service = command['service']
-    qwen_root = WORKFLOW_ROOT_DIRECTORY / '.tmp/test/qwen-image-layered'
+    qwen_root = resolve_queue_storage(WORKFLOW_ROOT_DIRECTORY, 'qwen-image-layered')
     allowed_qwen = service == 'qwen-image-layered' and job.parent == qwen_root and qwen_root.resolve() == qwen_root
     allowed_resident = service == 'hermes-agent' and verify_hermes_resident_queue_job_path(job)
     allowed_writer = service == 'writer-agent' and verify_writer_queue_job_path(job)
@@ -1568,11 +1569,12 @@ def identify_gpu_queue_source(current_job_path,current_queue_service,current_wor
         return None
     try:
         if current_root_path.is_symlink() or not current_root_path.is_dir():return None
-        current_base_path=current_root_path/'.tmp'/'test'
-        if (current_root_path/'.tmp').is_symlink() or current_base_path.is_symlink() or not current_base_path.is_dir():return None
         current_source_values=[]
         for current_service_name,current_directory_name in current_storage_paths.items():
-            current_storage_path=current_base_path/current_directory_name
+            try:
+                current_storage_path=resolve_queue_storage(current_root_path,current_directory_name)
+            except (OSError, ValueError, RuntimeError):
+                continue
             if current_storage_path.is_symlink() or not current_storage_path.is_dir() or current_storage_path.resolve()!=current_storage_path.absolute():continue
             current_expected_path=current_storage_path/current_path_value.name
             if current_expected_path.is_symlink() or not current_expected_path.is_dir():continue
@@ -1604,11 +1606,10 @@ def identify_dedicated_gpu_reservation_source(current_job_path,current_queue_ser
     current_path_value=Path(current_job_path)
     if not current_path_value.is_absolute() or not re.fullmatch(r'[A-Za-z0-9_-]{1,80}',current_path_value.name):return None
     try:
-        current_temporary_root=current_root_path/'.tmp'
-        current_base_root=current_temporary_root/'test'
-        current_service_root=current_base_root/current_directory_name
+        current_service_root=resolve_queue_storage(current_root_path,current_directory_name)
+        if current_service_root.resolve()!=current_service_root.absolute():return None
         current_expected_path=current_service_root/current_path_value.name
-        for current_path_part in (current_root_path,current_temporary_root,current_base_root,current_service_root,current_expected_path):
+        for current_path_part in (current_root_path,current_service_root,current_expected_path):
             if current_path_part.is_symlink() or not current_path_part.is_dir():return None
         if current_path_value!=current_expected_path or current_path_value.resolve()!=current_expected_path.resolve():return None
         return current_queue_service
@@ -1691,7 +1692,7 @@ def list_waiting_gpu_jobs(include_source_identity=False,observation_limits=False
                 else:
                     raise ValueError('대기 실행기의 생존 여부를 확인할 수 없습니다.')
             waiting_job_directory=Path(waiting_ticket_record['path'])
-            current_external_job=not waiting_job_directory.resolve().is_relative_to(WORKFLOW_ROOT_DIRECTORY/'.tmp')
+            current_external_job=not (waiting_job_directory.resolve().is_relative_to(WORKFLOW_ROOT_DIRECTORY/'.tmp') or managed_generation_path(WORKFLOW_ROOT_DIRECTORY, waiting_job_directory))
             current_resident_verified = current_external_job and verify_hermes_resident_queue_job_path(waiting_job_directory)
             if observation_limits and current_external_job and not current_resident_verified:
                 try:current_writer_verified=verify_writer_queue_job_path(waiting_job_directory)

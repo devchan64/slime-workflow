@@ -116,6 +116,26 @@ class UiBundleTests(unittest.TestCase):
                 self.assertEqual((history_directory_path/'record.json').read_text(), 'preserved')
                 self.assertTrue(unrelated_directory_path.exists())
 
+    def test_review_reuses_reported_bundle_and_refreshes_latest(self):
+        with tempfile.TemporaryDirectory() as temporary_directory_name:
+            current_test_root = Path(temporary_directory_name).resolve()
+            current_frontend_root = current_test_root/'frontend'
+            current_source_path = current_frontend_root/'.tmp/older/ui-review'
+            current_source_path.parent.mkdir(parents=True)
+            self.make_bundle(current_test_root).rename(current_source_path)
+            newer_bundle_path = current_frontend_root/'.tmp/newer/ui-review'
+            newer_bundle_path.mkdir(parents=True)
+            (newer_bundle_path/'manifest.json').write_text('{}')
+            current_build_result = serve.subprocess.CompletedProcess([], 0, f'time/ui-review/complete {current_source_path}\n')
+            with patch.object(serve, '__file__', str(current_test_root/'gui/serve.py')), patch.object(
+                    serve.subprocess, 'run', return_value=current_build_result) as current_build_mock:
+                current_snapshot_path = serve.ensure_frontend_ui_review_bundle(current_frontend_root)
+                latest_record_path = current_snapshot_path.parent.parent/'latest.json'
+                latest_record_path.write_text('{}')
+                self.assertEqual(serve.ensure_frontend_ui_review_bundle(current_frontend_root), current_snapshot_path)
+                self.assertEqual(json.loads(latest_record_path.read_text())['sourceBundle'], str(current_source_path))
+                current_build_mock.assert_called_once()
+
     def test_invalid_cache_triggers_build_instead_of_reuse(self):
         with tempfile.TemporaryDirectory() as temporary_directory_name:
             temporary_directory_path = Path(temporary_directory_name)
@@ -123,12 +143,17 @@ class UiBundleTests(unittest.TestCase):
             snapshot_parent_path = temporary_directory_path/'.tmp/ui-review/snapshot'
             snapshot_parent_path.mkdir(parents=True)
             source_bundle_directory.rename(snapshot_parent_path/'ui-review')
-            (snapshot_parent_path/'ui-review-source.json').write_text(json.dumps({'sourceHash': 'test-source'}))
+            original_bundle_path = temporary_directory_path/'.tmp/original/ui-review'
+            original_bundle_path.parent.mkdir()
+            self.make_bundle(temporary_directory_path).rename(original_bundle_path)
+            (snapshot_parent_path/'ui-review-source.json').write_text(json.dumps({
+                'sourceHash': 'test-source', 'sourceRepository': str(temporary_directory_path),
+                'sourceBundle': str(original_bundle_path), 'snapshotBundle': str(snapshot_parent_path/'ui-review')}))
             (snapshot_parent_path/'ui-review/review/sample.html').write_text('changed')
             with patch.object(serve, '__file__', str(temporary_directory_path/'workflow/serve.py')), patch.object(serve, 'calculate_frontend_review_source_hash', return_value='test-source'), patch.object(serve.subprocess, 'run', side_effect=RuntimeError('build requested')) as rebuild_command_mock:
                 with self.assertRaisesRegex(RuntimeError, 'build requested'):
                     serve.ensure_frontend_ui_review_bundle(temporary_directory_path)
-                rebuild_command_mock.assert_called_once_with(['npm', 'run', 'build:review'], cwd=temporary_directory_path, check=True)
+                rebuild_command_mock.assert_called_once_with(['npm', 'run', 'build:review'], cwd=temporary_directory_path, stdout=serve.subprocess.PIPE, text=True)
 
     def test_rejects_changed_bundle_file(self):
         with tempfile.TemporaryDirectory() as temporary_directory_name:

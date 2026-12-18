@@ -5,7 +5,7 @@ ROOT=Path(__file__).resolve().parents[3]
 sys.path[:0]=[str(ROOT),str(ROOT/'.local/minimax-h3-diffusers/deps'),str(ROOT/'.local/minimax-h3-diffusers/backend')]
 os.environ['HF_HUB_OFFLINE']='1';os.environ['UNSLOTH_DIFFUSION_FP8_STORAGE']='1';os.environ['PYTORCH_ALLOC_CONF']='expandable_segments:False'
 from generators.common.reference_video_worker import run_reference_video_worker,save_video_outputs
-from workflow.generators.minimax_h3_ref2va.contracts import validate_source_fps
+from workflow.generators.minimax_h3_ref2va.contracts import JOB_STORAGE, validate_source_fps
 from workflow.common.generation_records import write_record_atomically
 from workflow.generators.minimax_h3_ref2va.assets import PIPELINE as BASE, prepare_pipeline_config
 from generators.minimax_h3.assets import ASSETS, FILES, current_files
@@ -186,4 +186,4 @@ def execute(job,attempt,request,metrics):
  subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-y','-i',str(attempt/'preview.mp4'),'-i',str(attempt/'audio.wav'),'-c:v','copy','-c:a','aac','-shortest',str(attempt/'preview-audio.mp4')],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
  os.replace(attempt/'preview-audio.mp4',attempt/'preview.mp4')
  return {'attempt':attempt.name,'frames':len(frames),'fps':24,'video':'preview.mp4','output_sha256':hashes,'video_sha256':hashlib.sha256((attempt/'preview.mp4').read_bytes()).hexdigest(),'model_id':'MiniMax H3 Ref2VA Diffusers FP8' + (' + Turbo' if request.get('turbo',True) else ''),'turbo':request.get('turbo',True),'steps':request['steps'],'quality_status':'사용자 검수 대기'}
-if __name__=='__main__':run_reference_video_worker(ROOT/'.tmp/test/minimax-h3-ref2va',Path(__file__),validate,execute,assets_validator_takes_request=True,use_attempt_temp=True)
+if __name__=='__main__':run_reference_video_worker(JOB_STORAGE,Path(__file__),validate,execute,assets_validator_takes_request=True,use_attempt_temp=True)

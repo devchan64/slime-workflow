@@ -1,4 +1,5 @@
 """Kimodo의 고정 모델·입력·준비 상태 계약."""
+from workflow.common.generation_storage import resolve_generation_paths
 import base64
 import hashlib
 import json
@@ -12,7 +13,7 @@ from generators.kimodo.ollama_encoder import OLLAMA_ENCODER_SHA256
 KIMODO_WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
 KIMODO_MODEL_ROOT = KIMODO_WORKSPACE_ROOT / '.model/kimodo'
 KIMODO_SOURCE_ROOT = KIMODO_WORKSPACE_ROOT / '.local/kimodo/upstream'
-KIMODO_JOB_STORAGE = KIMODO_WORKSPACE_ROOT / '.tmp/test/kimodo'
+KIMODO_JOB_STORAGE = resolve_generation_paths(KIMODO_WORKSPACE_ROOT, 'kimodo')[0]
 KIMODO_ENVIRONMENT_PYTHON = KIMODO_WORKSPACE_ROOT / '.local/venvs/kimodo-rocm/bin/python'
 KIMODO_CONFIG_ROOT = Path(__file__).parent / 'config'
 KIMODO_MAXIMUM_SEED_VALUE = 2147483647
