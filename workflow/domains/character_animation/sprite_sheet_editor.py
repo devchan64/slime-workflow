@@ -484,6 +484,9 @@ def validate_sprite_frame_markers(markers, animation):
         if kind == 'hurtStart': hurt_clips.add(clip_id)
 
 
+COMPANION_ID_PATTERN = r'[a-z][a-z0-9_-]{0,63}'
+
+
 def battle_companions(root):
     import re
     import yaml
@@ -493,7 +496,7 @@ def battle_companions(root):
     manifest = yaml.load(read_asset_bytes(ledger / 'manifest.yaml'), Loader=UniqueConfigLoader)
     items = []
     for name, digest in sorted(manifest['actors'].items()):
-        match = re.fullmatch(r'actors/companion-([a-z0-9]+(?:-[a-z0-9]+)*)\.yaml', name)
+        match = re.fullmatch(r'actors/companion-(' + COMPANION_ID_PATTERN + r')\.yaml', name)
         if not match:
             continue
         actor = match[1]
@@ -1089,27 +1092,36 @@ def hold_sprite_asset_update_lock():
 
 def preview_companion_sprite_binding(request):
     import re
-    import yaml
-    from workflow.common.strict_yaml import UniqueConfigLoader
     if not isinstance(request, dict) or set(request) != {'companionPreview', 'action'}:
         raise ValueError('동료 바인딩 조회 입력 오류')
     actor, action = request['companionPreview'], request['action']
-    if not isinstance(actor, str) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', actor) or action not in ('idle', 'walk', 'attack'):
+    if not isinstance(actor, str) or not re.fullmatch(COMPANION_ID_PATTERN, actor) or action not in ('idle', 'walk', 'attack'):
         raise ValueError('동료 ID 또는 동작 오류')
     with hold_sprite_asset_update_lock() as asset_root:
-        manifest_path = asset_root/'ledger/manifest.yaml'
-        manifest = yaml.load(manifest_path.read_bytes(), Loader=UniqueConfigLoader)
-        name = f'actors/companion-{actor}.yaml'
-        path = asset_root/'ledger'/name
-        if path.is_symlink() or not path.is_file() or manifest.get('actors', {}).get(name) != sha256(path.read_bytes()).hexdigest():
-            raise ValueError('동료 원장의 프로필을 확인할 수 없습니다.')
-        doc = yaml.load(path.read_bytes(), Loader=UniqueConfigLoader)
-        profiles = [row for row in doc['sprite_profiles']['rows'] if row[0] == actor and row[1] == 'companion']
-        if len(profiles) != 1: raise ValueError('동료 프로필이 없습니다.')
-        context = 'battle' if action == 'attack' else 'story'
-        matches = [row for row in doc['sprite_action_bindings']['rows'] if row[:3] == [actor, context, action]]
-        if len(matches) > 1 or (not matches and action != 'attack'): raise ValueError('동료 동작 바인딩을 확인할 수 없습니다.')
-        return {'binding': matches[0] if matches else None}
+        return active_companion_binding(asset_root, actor, action)
+
+
+def active_companion_binding(asset_root, actor, action):
+    import yaml
+    from workflow.common.strict_yaml import UniqueConfigLoader
+    manifest_path = asset_root/'ledger/manifest.yaml'
+    manifest = yaml.load(manifest_path.read_bytes(), Loader=UniqueConfigLoader)
+    name = f'actors/companion-{actor}.yaml'
+    path = asset_root/'ledger'/name
+    if path.is_symlink() or not path.is_file():
+        raise ValueError('동료 원장의 프로필을 확인할 수 없습니다.')
+    raw = path.read_bytes()
+    if manifest.get('actors', {}).get(name) != sha256(raw).hexdigest():
+        raise ValueError('동료 원장의 프로필을 확인할 수 없습니다.')
+    doc = yaml.load(raw, Loader=UniqueConfigLoader)
+    profiles = [row for row in doc['sprite_profiles']['rows'] if row[0] == actor and row[1] == 'companion']
+    if len(profiles) != 1: raise ValueError('동료 프로필이 없습니다.')
+    if profiles[0][4] is not False:
+        raise ValueError('퇴역한 동료의 동작은 변경할 수 없습니다.')
+    context = 'battle' if action == 'attack' else 'story'
+    matches = [row for row in doc['sprite_action_bindings']['rows'] if row[:3] == [actor, context, action]]
+    if len(matches) > 1 or (not matches and action != 'attack'): raise ValueError('동료 동작 바인딩을 확인할 수 없습니다.')
+    return {'binding': matches[0] if matches else None}
 
 
 def register_new_companion_sprite(request):
@@ -1123,7 +1135,7 @@ def register_new_companion_sprite(request):
     if request['alignmentReviewed'] is not True:
         raise ValueError('프레임 앵커와 신체 기준 높이 검수가 필요합니다.')
     actor, action, version, source = (request[key] for key in ('companion', 'action', 'version', 'source'))
-    if not isinstance(actor, str) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', actor):
+    if not isinstance(actor, str) or not re.fullmatch(COMPANION_ID_PATTERN, actor):
         raise ValueError('동료 ID 오류')
     if action not in ('idle', 'walk', 'attack') or not isinstance(version, str) or not re.fullmatch(r'v[1-9][0-9]*', version):
         raise ValueError('동료 동작 또는 버전 오류')
@@ -1146,6 +1158,8 @@ def register_new_companion_sprite(request):
     prefix = f'assets/characters/{actor}/animations/{action}/{action}-{version}'
     paths = [prefix + '.png', prefix + '.animation.json']
     with hold_sprite_asset_update_lock() as asset_root, registration_edit(asset_root):
+        if active_companion_binding(asset_root, actor, action)['binding'] != expected:
+            raise ValueError('검토한 동료 동작 바인딩이 변경됐습니다.')
         _, records = load_registered_tiles(asset_root)
         registry_path = RegistrationEdit.open(asset_root); lock_path = asset_root.parent/'slime-frontend/sprite-assets.lock.yaml'
         registry = yaml.load(registry_path.read_text(), Loader=UniqueAssetYamlLoader)

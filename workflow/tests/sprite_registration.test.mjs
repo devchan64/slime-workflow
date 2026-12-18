@@ -30,3 +30,11 @@ test("동료 등록은 10프레임과 양수 신체 높이를 허용한다",()=>
   assert.ok(registrationIssues({...companion,rows:[]}).length);
   assert.ok(registrationIssues({...companion,alignmentReviewed:false}).length);
 });
+
+test('동료 ID는 필드 배우 규칙을 적용하고 몬스터 입력과 구분한다',()=>{
+  const entry={...valid,kind:'companion',referenceBodyHeight:120,alignmentReviewed:true};
+  assert.deepEqual(registrationIssues({...entry,monster:'guest_'+'a'.repeat(58)}),[]);
+  for(const monster of ['1guest','a'.repeat(65),'Guest','guest/other'])
+    assert.match(registrationIssues({...entry,monster}).join(' '),/동료 ID/);
+  assert.deepEqual(registrationIssues({...valid,monster:'1guest'}),[]);
+});

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadCompanionBattleActor,isHumanActor,companionCatalog} from '../../gui/companionBattle.mjs';
 
-import {actorFolder,attackMotions} from '../../gui/battleMotions.mjs';
+import {actorFolder,attackMotions,attackClipFor} from '../../gui/battleMotions.mjs';
 
 const binding=action=>({path:'assets/characters/guest/animations/'+action+'/custom.png',
   animationId:'character.guest.'+action,version:'v1.edit-test',clipId:action+'.down_right'});
@@ -23,7 +23,7 @@ function command(name,{path}){
   assert.equal(name,'sheet-image');
   const key=path.split('/').at(-2);
   assert.equal(path,profile[key].path);
-  return {animation:{animationId:'character.guest.'+key,version:'v1.edit-test',clips:[{clipId:key+'.down_right'}]},runtimeDimensions:{referenceBodyHeight:key==='idle'?243:628}};
+  return {animation:{animationId:'character.guest.'+key,version:'v1.edit-test',clips:[{action:key,clipId:key+'.down_right'}]},runtimeDimensions:{referenceBodyHeight:key==='idle'?243:628}};
 }
 const height=d=>d.referenceBodyHeight;
 
@@ -47,4 +47,17 @@ test('등록 버전이 다르면 잘못된 시트를 재생하지 않는다',asy
     if(result.animation)result.animation.version='v2';
     return result;
   },height),/등록 정보와 시트/);
+});
+
+test('동료의 대기와 공격은 배열 순서와 무관하게 등록 동작과 클립을 사용한다',async()=>{
+  const read=(name,payload)=>{
+    const sheet=command(name,payload);
+    sheet.animation.clips.unshift({action:'walk',clipId:'walk.down_right'});
+    return sheet;
+  };
+  const actor=await loadCompanionBattleActor(profile,'attack',read,height);
+  assert.equal(actor.idle.clipId,profile.idle.clipId);
+  assert.equal(attackClipFor(actor.attack).clipId,profile.attack.clipId);
+  const invalid={...profile,attack:{...profile.attack,clipId:'walk.down_right'}};
+  await assert.rejects(loadCompanionBattleActor(invalid,'attack',read,height),/등록 정보와 시트/);
 });

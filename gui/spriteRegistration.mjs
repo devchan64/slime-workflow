@@ -4,7 +4,9 @@ export function registrationIssues({rows,disabled,monster,version,source,rights,
     kind==='companion' && !(Number(referenceBodyHeight)>0) && '신체 기준 높이를 입력하세요.',
     kind==='companion' && !alignmentReviewed && '앵커와 신체 기준 높이를 검수하세요.',
     disabled && "프레임과 출력 설정을 확인하세요.",
-    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(monster) && "몬스터 ID는 영문 소문자와 숫자를 사용하고 단어 사이에 하이픈을 넣을 수 있습니다.",
+    kind==='companion' && (typeof monster!=='string'||!/^[a-z][a-z0-9_-]{0,63}$/.test(monster)) &&
+      '동료 ID는 영문 소문자로 시작하고 영문 소문자·숫자·밑줄·하이픈으로 64자까지 입력하세요.',
+    kind==='monster' && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(monster) && "몬스터 ID는 영문 소문자와 숫자를 사용하고 단어 사이에 하이픈을 넣을 수 있습니다.",
     !/^v[1-9][0-9]*$/.test(version) && "버전은 v1처럼 v와 양의 정수로 입력하세요.",
     !/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(source.trim()) && "공개 출처는 영문이나 숫자로 시작하고 영문·숫자·점·하이픈·밑줄로 80자까지 입력하세요.",
     !rights && "공개 및 사용 권한을 확인하세요."

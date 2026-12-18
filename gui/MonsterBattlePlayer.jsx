@@ -56,7 +56,7 @@ function BattleCanvas({actors,request,zoom,backgroundId,paused,heightGuide,ancho
       if(!backgroundOption)throw Error('등록된 전투 배경을 찾을 수 없습니다: '+backgroundId);
       const background=await loadImage('/management/map-assets/files/assets/backgrounds/battle/'+backgroundOption.imageId+'-v1.png');
       const impactImage=await loadImage('/management/map-assets/files/assets/sprites/effects/battle/impact-burst-v1.png');
-      const entries=await Promise.all(actors.map(async actor=>{const sheets={};for(const action of ['idle','attack','hurt']){const record=actor[action];if(record)sheets[action]={...record,animation:action==='idle'&&!record.isReady?createBoardActorAnimation(record.animation):new CellAnimation(record.animation),image:await imageFromData(record.image)};}const fallbackClip=createBoardActorAnimation(actor.fallbackIdle.animation).data.clips.find(clip=>clip.action==='idle');if(!fallbackClip)throw Error('대기 애니메이션이 없습니다: '+actor.id);return {...actor,sheets,fallbackDurations:fallbackClip.frames.map(frame=>frame.durationMs)};}));
+      const entries=await Promise.all(actors.map(async actor=>{const sheets={};for(const action of ['idle','attack','hurt']){const record=actor[action];if(record)sheets[action]={...record,animation:action==='idle'&&!record.isReady?createBoardActorAnimation(record.animation):new CellAnimation(record.animation),image:await imageFromData(record.image)};}const fallbackClip=createBoardActorAnimation(actor.fallbackIdle.animation).data.clips.find(clip=>actor.fallbackIdle.clipId?clip.clipId===actor.fallbackIdle.clipId:clip.action==='idle');if(!fallbackClip)throw Error('대기 애니메이션이 없습니다: '+actor.id);return {...actor,sheets,fallbackDurations:fallbackClip.frames.map(frame=>frame.durationMs)};}));
       if(disposed)return;
       const attackClip=attackClipFor(entries[0].sheets.attack);
       const durations=attackClip?.frames.map(frame=>frame.durationMs)||entries[0].fallbackDurations;
@@ -212,7 +212,7 @@ export default function MonsterBattlePlayer({publishedSheet}){
     setWaiting(false);
     const load=()=>Promise.all([loadActor(selectedCatalog,attacker,'attack',controller.signal,'registered',selectedPath),loadActor(selectedCatalog,target,'hurt',controller.signal,isHumanActor(target)?'registered':hurtSource)]);
     readSavedSheet(load,null,controller.signal,undefined,{onWait:()=>setWaiting(true)}).then(result=>{if(!controller.signal.aborted){if(result[0].attack){
-      result[0].attack.clipId=clipId||undefined;
+      if(clipId)result[0].attack.clipId=clipId;
       attackClipFor(result[0].attack);
     }
     setActors(result);setBusy(false);}}).catch(problem=>{if(!controller.signal.aborted){setError(problem.message==='Failed to fetch'?'전투 시트를 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.':problem.message);setBusy(false);}});return()=>controller.abort();
@@ -220,6 +220,8 @@ export default function MonsterBattlePlayer({publishedSheet}){
   const play=action=>{setPaused(false);setRequest(previous=>({action,serial:previous.serial+1}));};
   const seekReadyFrame=value=>{setReviewFrame(value);setPaused(true);setRequest(previous=>({action:'seek',frame:value,serial:previous.serial+1}));};
   const reportFrame=(value,targetFrame)=>{setFrame(value);if(targetFrame!==null)setReviewFrame(targetFrame);};
+  const registeredAttack=selectedPath===defaultPath&&(!isCompanion(attacker)||
+    actors?.[0].attack?.clipId===catalog.get(attacker)?.attack.clipId);
   const candidate=actors?.[1].hurt?.candidate;
   const customViewportValid=Object.values(viewportDraft).every(value=>/^\d+$/.test(value)&&Number(value)>=120&&Number(value)<=3840);
   const readyFrameCount=actors?.[1].idle.isReady?actors[1].idle.animation.clips[0].frames.length:0;
@@ -231,7 +233,7 @@ export default function MonsterBattlePlayer({publishedSheet}){
           {!motions.some(item=>item.path===selectedPath)&&<option value={selectedPath}>{selectedPath?'기본 공격':'등록 모션 없음'}</option>}
           {motions.map(item=><option key={item.path} value={item.path}>{item.label}</option>)}
         </select></label>
-        {clips.length>1&&<label>공격 클립<select value={clipId||clips[0].clipId} onChange={event=>setClipId(event.target.value)}>
+        {clips.length>1&&<label>공격 클립<select value={clipId||actors?.[0].attack?.clipId||clips[0].clipId} onChange={event=>setClipId(event.target.value)}>
           {clips.map(clip=><option key={clip.clipId} value={clip.clipId}>{clip.clipId} · {clip.frames.length}프레임</option>)}
         </select></label>}
         <ActorField actorOptions={actorOptions} label="피격자" value={target} onChange={setTarget}/>
@@ -257,7 +259,7 @@ export default function MonsterBattlePlayer({publishedSheet}){
       {actors&&!error&&<>
         <p>{actors.some(actor=>isCompanion(actor.id))?'동료는 전투 준비 시트 대신 대기 자세를 사용합니다.':'전투자는 공격·피격 전후에 전투 준비 자세를 표시합니다.'}</p>
         <div className="ui-action-row" role="status">
-          <SheetStatus label="공격" sheet={actors[0].attack} registeredCompanion={isCompanion(attacker)&&selectedPath===defaultPath} connected={selectedPath===defaultPath}/>
+          <SheetStatus label="공격" sheet={actors[0].attack} registeredCompanion={isCompanion(attacker)&&registeredAttack} connected={registeredAttack}/>
           <SheetStatus label="피격" sheet={actors[1].hurt} connected={!isHumanActor(target)&&!!registeredMonsterBattleSheetPath(target,'hurt')}/>
         </div>
         {candidate&&<p>피격 후보는 6 FPS로 재생됩니다. 앵커와 머리 기준을 확인하세요.</p>}

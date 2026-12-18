@@ -5,7 +5,7 @@ from unittest import TestCase
 
 import yaml
 
-from workflow.domains.character_animation.sprite_sheet_editor import battle_companions
+from workflow.domains.character_animation.sprite_sheet_editor import battle_companions, active_companion_binding
 
 
 class BattleCompanionTests(TestCase):
@@ -43,6 +43,8 @@ class BattleCompanionTests(TestCase):
         self.profile[4] = True
         self.publish()
         self.assertEqual(battle_companions(self.root)['items'], [])
+        with self.assertRaisesRegex(ValueError, "퇴역"):
+            active_companion_binding(self.root, "guest", "attack")
         self.profile[4] = False
         self.bindings.pop()
         self.publish()
