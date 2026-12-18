@@ -1,8 +1,9 @@
+import {isCompanion} from './companionBattle.mjs';
 export const slashPath='assets/characters/default/animations/light-leather/longsword-slash/slash-v1.png';
 
 export function actorFolder(id){
   if(id==='player')return 'assets/characters/default/animations/light-leather/';
-  if(id==='mire')return 'assets/characters/mire/animations/';
+  if(isCompanion(id))return 'assets/characters/'+id.slice('companion:'.length)+'/animations/';
   return 'assets/sprites/monsters/registered/'+id+'/';
 }
 

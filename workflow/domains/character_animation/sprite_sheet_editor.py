@@ -484,9 +484,55 @@ def validate_sprite_frame_markers(markers, animation):
         if kind == 'hurtStart': hurt_clips.add(clip_id)
 
 
+def battle_companions(root):
+    import re
+    import yaml
+    from workflow.common.strict_yaml import UniqueConfigLoader
+
+    ledger = root / 'ledger'
+    manifest = yaml.load(read_asset_bytes(ledger / 'manifest.yaml'), Loader=UniqueConfigLoader)
+    items = []
+    for name, digest in sorted(manifest['actors'].items()):
+        match = re.fullmatch(r'actors/companion-([a-z0-9]+(?:-[a-z0-9]+)*)\.yaml', name)
+        if not match:
+            continue
+        actor = match[1]
+        if (ledger / name).is_symlink():
+            raise ValueError('동료 원장 링크 오류 ' + actor)
+        raw = read_asset_bytes(ledger / name)
+        if sha256(raw).hexdigest() != digest:
+            raise ValueError('동료 원장 해시 불일치 ' + actor)
+        doc = yaml.load(raw, Loader=UniqueConfigLoader)
+        profile, = doc['sprite_profiles']['rows']
+        if profile[:2] != [actor, 'companion']:
+            raise ValueError('동료 프로필 불일치 ' + actor)
+        if profile[4]:
+            continue
+        bindings = doc['sprite_action_bindings']['rows']
+        if not any(row[:3] == [actor, 'battle', 'attack'] for row in bindings):
+            continue
+        item = dict(id=actor, name=profile[2], direction=profile[3])
+        for context, action in [('story', 'idle'), ('battle', 'attack')]:
+            matches = [row for row in bindings if row[:3] == [actor, context, action]]
+            if len(matches) != 1:
+                raise ValueError('동료 동작 등록 오류 ' + actor + '/' + action)
+            animation, version, clip = matches[0][3:6]
+            paths = [row[4] for row in doc['sprite_sheet_versions']['rows'] if row[:2] == [animation, version]]
+            if (len(paths) != 1 or not paths[0].startswith(f'assets/characters/{actor}/animations/')
+                    or '..' in Path(paths[0]).parts or not paths[0].endswith('.animation.json')):
+                raise ValueError('동료 시트 경로 오류 ' + actor)
+            item[action] = dict(animationId=animation, version=version, clipId=clip,
+                                path=paths[0].removesuffix('.animation.json') + '.png')
+        items.append(item)
+    return {'items': items}
+
+
 def execute_sprite_asset_command(current_command_name,current_payload_record):
     import json
     from workflow.common.map_tile_assets import load_registered_tiles
+    if current_command_name == 'sheet-search' and current_payload_record == {'source':'battle-companions','query':''}:
+        with hold_sprite_asset_update_lock() as root:
+            return battle_companions(root)
     current_expected_fields={'query'} if current_command_name=='sheet-search' else {'path'}
     if not isinstance(current_payload_record,dict) or set(current_payload_record) not in (current_expected_fields,current_expected_fields|{'source'}) or any(not isinstance(current_field_value,str) for current_field_value in current_payload_record.values()):
         raise ValueError('스프라이트 검색 입력 형식 오류')
