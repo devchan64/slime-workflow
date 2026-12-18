@@ -62,7 +62,12 @@ class HermesBillboardOperationTests(unittest.TestCase):
             source=billboard_operations.load_hermes_billboard_edit('grass-v1')
         self.assertTrue(source['initial'])
         self.assertEqual(source['properties']['displayHeight'],128)
-        self.assertEqual(set(source['properties']),billboard_operations.EDITOR_MUTABLE_FIELDS-{'billboardPlacementAnchor'})
+        # 선택 항목인 그림자 그라데이션은 최초 등록 시 렌더러 기본값을 따른다.
+        self.assertEqual(set(source['properties']), {
+            'anchorX', 'anchorY', 'groundFootprintColumns', 'groundFootprintRows',
+            'displayHeight', 'shadowOffsetColumn', 'shadowOffsetRow',
+            'shadowScaleX', 'shadowScaleY', 'billboardBlocksMovement',
+        })
 
 
     def setUp(self):
