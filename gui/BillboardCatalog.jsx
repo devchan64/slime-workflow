@@ -111,11 +111,9 @@ export default function BillboardCatalog({choose}){
       <GeneratorPageIdentity service="asset-editor" showReturn={false} changelogCard formatChangelog/>
       <GeneratorUsage generator="asset-editor"/>
     </>}
-    {!choose && <BillboardCandidatePreview/>}
-    <fieldset disabled={locked} style={{border:0,padding:0,margin:0}}><BillboardRegistration onSaved={()=>setRequest({...request,offset:0})}/></fieldset>
     {editingProperties && <p id={editingReasonId} role="status">속성 편집 중입니다. 다른 에셋을 열거나 검색하려면 편집을 취소하거나 저장하세요.</p>}
     {lifecycleActive && <p id={lifecycleReasonId} role="status">원본 축소 또는 폐기를 검토 중입니다. 다른 에셋을 열거나 검색하려면 검토를 취소하거나 완료하세요.</p>}
-    <form className="billboard-search" onSubmit={search}>
+    <form aria-label="등록된 빌보드 검색" className="billboard-search" onSubmit={search}>
       <GalleryToolbar
         filter={<label>분류<select disabled={disabled} aria-describedby={disabledBy} value={category} onChange={e=>setCategory(e.target.value)}>
           <option value="">전체</option>{Object.entries(categories).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>}
@@ -144,25 +142,38 @@ export default function BillboardCatalog({choose}){
         next={{label:"다음 페이지",disabled:disabled || !!pageReason || page.next_offset==null,onClick:event=>movePage(page.next_offset,event)}}/>
       <CardGallery label="빌보드" showDetail items={page.items.map(asset=>({id:asset.id,label:billboardVariantLabel(asset),description:billboardCategoryLabel(categories,asset.category)}))} selected={selected?.id} imageUrl={item=>imageUrl(item.id)+"?r="+imageRevision} onSelect={selectAsset} external={{detailId,emptyMessage:emptyResults,disabledItem:item=>loading || (locked && selected?.id!==item.id),disabledReasonId:disabledBy,focusFallback:searchRef}}/>
     </div>}
-    {selected && <section id={detailId} ref={detailRef} tabIndex={-1} aria-label="선택한 빌보드 상세"><button type="button" disabled={locked} aria-describedby={lockDescription} onClick={closeDetail}>상세 닫기</button><SectionHeading className="billboard-section-heading">{billboardVariantLabel(selected)}</SectionHeading>
+    {selected && <section id={detailId} ref={detailRef} tabIndex={-1} aria-label="선택한 빌보드 상세" className="billboard-detail">
+      <div className="billboard-detail-heading">
+        <SectionHeading className="billboard-section-heading">{billboardVariantLabel(selected)}</SectionHeading>
+        {choose && <button onClick={()=>choose("빌보드 "+selected.name,selected.id)}>대화 입력에 추가</button>}
+        <button type="button" disabled={locked} aria-describedby={lockDescription} onClick={closeDetail}>상세 닫기</button>
+      </div>
       {editingProperties && <p>편집 중에는 상세를 닫을 수 없습니다. 입력 아래에서 편집을 취소하거나 변경을 검토한 뒤 저장하세요.</p>}
       {page && !page.items.some(item=>item.id===selected.id) && <p role="status">열린 빌보드는 현재 검색 결과에 없습니다. 마지막으로 선택한 상세를 유지합니다.</p>}
-      <fieldset disabled={lifecycleActive} style={{border:0,padding:0,margin:0}}><BillboardProperties detailRef={detailRef} key={selected.id} texture={selected.id} onDirtyChange={setEditingProperties} onSaveResolved={id=>setUncertainNotices(previous=>previous.filter(item=>item.requestId!==id))} onSaveUncertain={warning=>setUncertainNotices(previous=>previous.some(item=>item.texture===warning.texture && item.requestId===warning.requestId) ? previous : [...previous,warning])} onCrop={()=>setImageRevision(n=>n+1)}/></fieldset>
-      <GeneratorSectionCard key={"original-"+selected.id} title="원본 이미지">
-      <RecoverableImage key={selected.id+":"+imageRevision} src={imageUrl(selected.id)+"?r="+imageRevision} name={selected.name}/>
-      <p>{selected.modeling.purpose}</p><p>{selected.modeling.composition}</p>
-      </GeneratorSectionCard>
-      <GeneratorSectionCard key={selected.id} title="사용 맵" summary={selected.maps_truncated ? "처음 20개 맵" : selected.maps.length+"개 맵"}>
-        {selected.maps.length ? <GalleryList>{selected.maps.map(map=>
-          <GalleryListItem key={JSON.stringify([map.map,map.source_path])}>
-            <strong>{map.map}</strong>
-            <p>사용 횟수 · {map.occurrences ?? "미확인"}</p>
-            <code>{map.source_path}</code>
-          </GalleryListItem>
-        )}</GalleryList> : <p>{selected.maps_truncated ? "표시할 사용 맵 정보가 없습니다. 다시 검색하세요." : "이 빌보드가 배치된 맵이 없습니다."}</p>}
-      </GeneratorSectionCard>
+      <fieldset disabled={lifecycleActive} style={{border:0,padding:0,margin:0}}><BillboardProperties detailRef={detailRef} key={selected.id} texture={selected.id} onDirtyChange={setEditingProperties} onSaveResolved={id=>setUncertainNotices(previous=>previous.filter(item=>item.requestId!==id))} onSaveUncertain={warning=>setUncertainNotices(previous=>previous.some(item=>item.texture===warning.texture && item.requestId===warning.requestId) ? previous : [...previous,warning])} onCrop={()=>setImageRevision(n=>n+1)}
+        mapUsage={
+          <GeneratorSectionCard key={selected.id} title="사용 맵" summary={selected.maps_truncated ? "처음 20개 맵" : selected.maps.length+"개 맵"}>
+            {selected.maps.length ? <GalleryList>{selected.maps.map(map=>
+              <GalleryListItem key={JSON.stringify([map.map,map.source_path])}>
+                <strong>{map.map}</strong>
+                <p>사용 횟수 · {map.occurrences ?? "미확인"}</p>
+                <code>{map.source_path}</code>
+              </GalleryListItem>
+            )}</GalleryList> : <p>{selected.maps_truncated ? "표시할 사용 맵 정보가 없습니다. 다시 검색하세요." : "이 빌보드가 배치된 맵이 없습니다."}</p>}
+          </GeneratorSectionCard>
+        }>
+          <GeneratorSectionCard key={"original-"+selected.id} title="원본 이미지">
+            <RecoverableImage key={selected.id+":"+imageRevision} src={imageUrl(selected.id)+"?r="+imageRevision} name={selected.name}/>
+            <p>{selected.modeling.purpose}</p><p>{selected.modeling.composition}</p>
+          </GeneratorSectionCard>
+      </BillboardProperties></fieldset>
       <fieldset disabled={editingProperties} style={{border:0,padding:0,margin:0}}><BillboardLifecycle key={selected.id} texture={selected.id} onInteractionChange={setLifecycleActive} onComplete={(msg,{retired})=>{setNotice(msg);if(retired){restoreSearchFocus.current=document.activeElement===document.body || Boolean(detailRef.current?.contains(document.activeElement));select(null);}setImageRevision(n=>n+1);setRequest({...request,offset:0});}}/></fieldset>
-      {choose && <button onClick={()=>choose("빌보드 "+selected.name,selected.id)}>대화 입력에 추가</button>}
     </section>}
+    <section className="billboard-registration-group" aria-label="새 빌보드 등록">
+      <SectionHeading className="billboard-section-heading">새 빌보드 등록</SectionHeading>
+      {!choose && <BillboardCandidatePreview/>}
+      {locked && <p>진행 중인 편집이나 검토를 완료하거나 취소하면 새 빌보드를 등록할 수 있습니다.</p>}
+      <fieldset disabled={locked} aria-describedby={lockDescription} style={{border:0,padding:0,margin:0}}><BillboardRegistration onSaved={()=>setRequest({...request,offset:0})}/></fieldset>
+    </section>
   </section>;
 }

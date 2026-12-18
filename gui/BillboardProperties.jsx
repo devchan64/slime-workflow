@@ -71,7 +71,7 @@ export function BillboardNumericField({property,tileAnchor,shadowVersion,label,v
   return <div><label>{label}<input type="number" {...limits} required={required} aria-invalid={error ? true : undefined} aria-describedby={error?.[0]} value={value ?? ""} onChange={event=>onChange(event.target.value)}/></label>{error && <span id={error[0]}>{error[1]}</span>}</div>;
 }
 
-export default function BillboardProperties({texture,detailRef,onCrop,onDirtyChange=()=>{},onSaveUncertain=()=>{},onSaveResolved=()=>{}}){
+export default function BillboardProperties({texture,detailRef,mapUsage,children,onCrop,onDirtyChange=()=>{},onSaveUncertain=()=>{},onSaveResolved=()=>{}}){
   const [requestId,setRequestId]=useState(""),[historyRefresh,setHistoryRefresh]=useState(0);
   const [source,setSource]=useState(null),[edits,setEdits]=useState({}),[review,setReview]=useState(null);
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[saveWarning,setSaveWarning]=useState("");
@@ -220,7 +220,9 @@ export default function BillboardProperties({texture,detailRef,onCrop,onDirtyCha
         <div className="billboard-review-actions"><button ref={saveButton} data-variant="primary" type="button" disabled={Boolean(saveWarning)} onClick={save}>검토한 속성 저장</button><button type="button" onClick={()=>{const focused=document.activeElement;setReview(null);requestAnimationFrame(()=>{if((document.activeElement===document.body || document.activeElement===focused) && reviewTrigger.current?.isConnected)reviewTrigger.current.focus();});}}>검토 닫기</button></div></section>}
     </fieldset></form>}
     {(!busy || source) && <div className="action-button"><button data-variant={source ? undefined : "primary"} ref={loadButton} type="button" disabled={busy || hasEdits} aria-describedby={[busy && busyReasonId,hasEdits && reloadReasonId].filter(Boolean).join(" ") || undefined} onClick={load}>속성 다시 불러오기</button></div>}
+    {mapUsage}
     <BillboardHistory texture={texture} labels={labels} refresh={historyRefresh}/>
+    {children}
     {source && !source.initial && !hasEdits && <BillboardCrop key={source.revision} source={source} busy={busy} setBusy={setBusy}
       onSaved={({restoreFocus}={})=>{restoreLoadFocus.current=Boolean(restoreFocus);setSource(null);setReview(null);setNotice("원본 크롭 저장 완료");onCrop();}}/>}
   </section>;

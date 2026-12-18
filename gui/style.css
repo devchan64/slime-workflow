@@ -391,11 +391,16 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
   .billboard-edit-layout .billboard-properties-grid :is(input,select,button) {scroll-margin-top:calc(27vh + 3rem)}
 }
 .billboard-catalog fieldset {min-inline-size:0}
-.billboard-standalone {width:min(100% - 2rem,76rem);margin:1.5rem auto}
+.billboard-standalone {width:min(100% - 2rem,56rem);margin:1.5rem auto}
+.billboard-detail,.billboard-registration-group {margin-block-start:1.25rem;min-inline-size:0}
+.billboard-detail-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+.billboard-catalog .billboard-section-heading {margin:0;overflow-wrap:anywhere}
+.billboard-registration-group {display:grid;gap:.5rem}
+.billboard-detail .generator-section-card {margin-block-start:.5rem}
 .billboard-catalog > h3,.billboard-catalog .billboard-section-heading {font-size:var(--ui-font-section);line-height:1.3}
 .billboard-properties-form legend {font-size:var(--ui-font-section);line-height:1.35}
 .billboard-standalone > .generator-page-identity > h1 {font-size:var(--ui-font-page);line-height:1.25;margin:0 0 .8rem}
-.billboard-catalog > .billboard-search {width:100%;max-width:none;margin:.8rem 0;padding:0;display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
+.billboard-catalog > .billboard-search {width:100%;max-width:none;margin:1.25rem 0 .5rem;padding:0;display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
 .billboard-search :is(input,select) {width:100%;min-width:0;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem}
 .sprite-editor-page.generator-page-common {
   --generator-section-gap:1.25rem;
@@ -820,8 +825,7 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .billboard-lifecycle {margin:0;padding:0;border:0;overflow-wrap:anywhere}
 .billboard-lifecycle-row {display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
 .billboard-lifecycle-row label {display:grid;gap:.25rem}
-.billboard-crop {margin-top:1rem}
-.billboard-crop > .generator-section-card-body > fieldset {max-width:44rem;margin-top:.5rem;padding:1rem;border:1px solid var(--line);border-radius:.5rem}
+.billboard-crop > .generator-section-card-body > fieldset {margin:0;padding:0;border:0}
 .billboard-crop-controls {display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
 .billboard-crop-comparison {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.75rem;margin:.75rem 0}
 .billboard-crop-comparison figure {margin:0;min-width:0}
