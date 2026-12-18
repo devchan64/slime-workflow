@@ -62,7 +62,7 @@ function BattleCanvas({actors,request,zoom,backgroundId,paused,heightGuide,ancho
       const contactFrameIndex=attackClip?firstHitMarkerFrame(entries[0].sheets.attack.animation.data,attackClip.clipId):undefined;
       const contactFrameIndices=attackClip?hitMarkerFrames(entries[0].sheets.attack.animation.data,attackClip.clipId):[];
       const result=contactFrameIndices.length>1?{presentationHits:contactFrameIndices.map(()=>({outcome:'hit'}))}:{};
-      const plan=prepareBattlePlayback({frameDurations:durations,hasAttackClip:!!attackClip,playerSlash:entries[0].attack?.path===slashPath,contactFrameIndex,contactFrameIndices,result,layoutDuration:definition.layoutDurationMs,recoveryDuration:definition.recoveryDurationMs,effectDuration:definition.effectDurationMs,hurtDuration});
+      const plan=prepareBattlePlayback({frameDurations:durations,hasAttackClip:!!attackClip,humanSlash:entries[0].attack?.path===slashPath,contactFrameIndex,contactFrameIndices,result,layoutDuration:definition.layoutDurationMs,recoveryDuration:definition.recoveryDurationMs,effectDuration:definition.effectDurationMs,hurtDuration});
       const hitTime=plan.hitTimes[0],lastHitTime=plan.lastHitTime,attackDuration=plan.clipDuration,total=plan.totalDuration;
       let automatic=[],renders=[],serial=-1,startedAt=0,playing=false,lastFrame='',impact,shadows,guides,distanceLabel,guideLabels=[],guideScale=1,playbackTime=0,lastTick=null,previousClip=-1,reaction={lastHitTime:null,lastObserved:null,initial:0,peak:0};
       const sizes=entries.map((actor,index)=>isHumanActor(actor.id)?1:index===1&&targetSize!=='registered'?ACTOR_SIZES[targetSize].scale:(actor.sheets.idle.runtimeDimensions?.gameBodyHeight||80)/80);
