@@ -212,6 +212,16 @@ class SeeThroughTests(unittest.TestCase):
                     for invalid in (dict(payload,visible=[False,False,False]),dict(payload,png='bad')):
                         self.assertEqual(client.post(endpoint,json=invalid,headers=headers).status_code,422)
                     self.assertEqual(client.get(url+'layers.json').json()['merge'],data)
+                    pattern = dict(source=0, target=1, size=16, pick=[20, 30], feather=4,
+                                   strokes=stack['strokes'])
+                    corrected = dict(payload, stack=dict(data['stack'], patterns=[pattern]))
+                    self.assertEqual(client.post(endpoint, json=corrected, headers=headers).status_code, 200)
+                    for invalid in (dict(pattern, target=3), dict(pattern, pick=[0, 1024]),
+                                    dict(pattern, strokes=[]), dict(pattern, feather=-1)):
+                        bad = dict(payload, stack=dict(data['stack'], patterns=[invalid]))
+                        self.assertEqual(client.post(endpoint, json=bad, headers=headers).status_code, 422)
+                    self.assertEqual(client.get(url+'layers.json').json()['merge']['stack'], corrected['stack'])
+                    self.assertEqual((out/'reference-1.psd').read_bytes(), b'8BPS')
                     single = dict(payload,visible=[True,False,False])
                     self.assertEqual(client.post(endpoint,json=single,headers=headers).status_code,200)
                     self.assertEqual(client.get(url+'layers.json').json()['merge']['visible'],single['visible'])

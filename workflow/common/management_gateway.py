@@ -193,7 +193,10 @@ for current_service_name in SOURCE_HISTORY_GENERATOR_SERVICES:
 for _minimax_video_service in ('minimax-h3-i2v', 'minimax-h3-ref2va'):
     MANAGEMENT_SERVICE_COMMANDS[_minimax_video_service] += ('prioritize',)
 MANAGEMENT_SERVICE_COMMANDS['qwen-image-layered'] += ('prioritize',)
-MANAGEMENT_SERVICE_COMMANDS['see-through'] += ('prioritize',)
+SEE_LAYER_COMMANDS = ('layers-inspect', 'layers-preview', 'layers-save')
+MANAGEMENT_SERVICE_COMMANDS['see-through'] += ('prioritize',) + SEE_LAYER_COMMANDS
+for name in SEE_LAYER_COMMANDS:
+    MANAGEMENT_COMMAND_ROUTES[name] = ('POST', '/' + name)
 MANAGEMENT_SERVICE_COMMANDS['qwen-image-layered'] += ('resume-preview', 'resume-reviewed')
 MANAGEMENT_SERVICE_COMMANDS['see-through'] += ('resume-preview', 'resume-reviewed')
 
@@ -712,6 +715,11 @@ def execute_management_command(service_command_name, operation_command_name, com
             if current_preparation_status == 'failed':
                 current_status_message += ' · 이전 다운로드 실패, 로그 확인 후 다시 시도하세요.'
             return send_management_json_response(gateway_request_handler, 200, {'ready': current_models_ready and license_status not in ('missing', 'invalid'), 'generation_ready': current_models_ready, 'license_status': license_status, 'can_prepare': license_status != 'invalid', 'prepare_blocked_reason': '라이선스 파일이 다릅니다. 기존 파일을 확인하세요.' if license_status == 'invalid' else None, 'message': current_status_message, 'preparation_status': current_preparation_status})
+        if service_command_name == 'see-through' and operation_command_name in SEE_LAYER_COMMANDS:
+            from workflow.generators.see_through.layer_commands import execute_layers
+            from workflow.common.management_transport import send_management_json_response
+            result = execute_layers(operation_command_name, command_payload_value)
+            return send_management_json_response(gateway_request_handler, 200, result)
         if operation_command_name == 'prioritize':
             from workflow.common.gpu_job_queue import prioritize_waiting_generation
             from workflow.common.management_transport import send_management_json_response
@@ -733,6 +741,15 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
     command_subparser_group=command_argument_parser.add_subparsers(dest='command',required=True)
     for operation_command_name in MANAGEMENT_SERVICE_COMMANDS[service_command_name]:
         operation_argument_parser=command_subparser_group.add_parser(operation_command_name)
+        if operation_command_name in SEE_LAYER_COMMANDS:
+            operation_argument_parser.add_argument('id')
+            if operation_command_name != 'layers-inspect':
+                operation_argument_parser.add_argument('--edit-file', type=Path, help='1부터 시작하는 order, manual, visible, strokes JSON')
+            if operation_command_name == 'layers-preview':
+                operation_argument_parser.add_argument('--output', type=Path, required=True, help='새 PNG 파일 경로')
+            if operation_command_name == 'layers-save':
+                operation_argument_parser.add_argument('--review', required=True, help='미리보기 review 값')
+            continue
         if service_command_name == 'openai-image':
             from workflow.domains.hermes_agent.openai_image import SUPPORTED_IMAGE_QUALITIES, SUPPORTED_IMAGE_SIZES
             operation_argument_parser.add_argument('job_id', help='고정 작업 ID: YYYY-MM-DD_HH-MM-SS-<소문자 16진수 8자리>')
@@ -842,6 +859,11 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
         command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text())
     if operation_command_name in ('keyframe-replace','keyframe-retire'):
         command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text())
+    if operation_command_name in SEE_LAYER_COMMANDS:
+        if getattr(command_argument_values, 'edit_file', None):
+            command_payload_value['edit'] = parse_management_request_json(command_argument_values.edit_file.read_text(encoding='utf-8'))
+        if operation_command_name == 'layers-save':
+            command_payload_value['review'] = command_argument_values.review
     if hasattr(command_argument_values,'face'):command_payload_value['face']=command_argument_values.face
     if hasattr(command_argument_values,'id'):
         command_payload_value['id']=command_argument_values.id
@@ -891,6 +913,11 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
                     raise ValueError('참조 이미지 크기 제한 초과')
                 command_payload_value['images'].append(base64.b64encode(path.read_bytes()).decode())
     command_response_value=execute_management_command(service_command_name,operation_command_name,command_payload_value,server_base_address)
+    if operation_command_name == 'layers-preview':
+        data = base64.b64decode(command_response_value.pop('png'), validate=True)
+        with command_argument_values.output.open('xb') as stream:
+            stream.write(data)
+        command_response_value['output'] = str(command_argument_values.output)
     print(command_response_value if isinstance(command_response_value,str) else json.dumps(command_response_value,ensure_ascii=False,indent=2),flush=True)
     if operation_command_name not in ('generate','export-vnccs') or command_argument_values.detach:return 0
     generation_job_identifier=command_response_value['id']
@@ -990,6 +1017,8 @@ def call_management_api(server_base_address, request_route_path, request_body_va
     management_request_value = urllib.request.Request(server_base_address+request_route_path, data=request_body_bytes, headers=request_header_values)
     current_request_started = time.monotonic()
     current_command_timeout = 1230 if service_command_name == 'agent-hub' else (180 if operation_command_name=='capture' else 30)
+    if operation_command_name in SEE_LAYER_COMMANDS:
+        current_command_timeout = 75
     if service_command_name == 'map-assets' and operation_command_name in ('map-edit-save', 'city-edit-save', 'database-sync', 'palette-editor'):
         current_command_timeout = 90
     try:

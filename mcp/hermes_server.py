@@ -40,8 +40,12 @@ def send_gateway_command(service, command, payload, writer_token=None):
     hermes_http_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), RejectHermesGatewayRedirect())
     try:
         current_timeout = 1230 if service == 'agent-hub' and command in ('agent-hub-chat-with-peer', 'agent-hub-ask-peer-review') else 30
+        response_limit = 2_000_000
+        if service == 'see-through' and command in ('layers-inspect', 'layers-preview', 'layers-save'):
+            current_timeout = 75
+            response_limit = 6_100_000
         with hermes_http_opener.open(hermes_http_request, timeout=current_timeout) as hermes_http_response:
-            hermes_response_bytes = hermes_http_response.read(2_000_001)
+            hermes_response_bytes = hermes_http_response.read(response_limit + 1)
     except urllib.error.HTTPError as hermes_http_error:
         with hermes_http_error:
             hermes_error_bytes = hermes_http_error.read(16_001)
@@ -53,7 +57,7 @@ def send_gateway_command(service, command, payload, writer_token=None):
             except (ValueError, AttributeError):
                 hermes_error_message = '관리 게이트웨이 요청 실패'
         raise ValueError(f'{hermes_http_error.code}: {hermes_error_message}') from hermes_http_error
-    if len(hermes_response_bytes) > 2_000_000:
+    if len(hermes_response_bytes) > response_limit:
         raise ValueError('관리 게이트웨이 응답이 너무 큽니다.')
     if command == 'logs' and 'application/json' not in hermes_http_response.headers.get('Content-Type', ''):
         return hermes_response_bytes.decode()
@@ -1238,6 +1242,29 @@ def execute_management_gateway_command(service: str, command: str, payload: dict
         return {'result': send_gateway_command(service, command, payload, token)}
     except (KeyError, OSError, TypeError, ValueError) as error:
         raise ToolError('관리 게이트웨이 명령 실패: ' + str(error)) from error
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def inspect_see_through_layers(job_id: str) -> dict:
+    """완료된 See-through 작업의 1부터 시작하는 PSD 번호, 이름, 위치, 순서, 표시, 수동 우선순위와 순서 획을 조회한다."""
+    return execute_management_gateway_command('see-through', 'layers-inspect', {'id':job_id})['result']
+
+
+@hermes_mcp_server.tool(structured_output=False, annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def preview_see_through_layers(job_id: str, edit: dict | None = None):
+    """저장 없이 PNG와 review를 반환한다. edit의 order는 앞부터 모든 PSD 번호, manual은 순서를 우선할 번호, visible은 표시 번호다. strokes는 전체 순서 획 목록으로 points=[[x,y]], radius, value(앞 +번호, 뒤 -번호, 복원 0)를 사용한다. 생략한 항목과 패턴은 유지한다."""
+    from mcp.types import ImageContent, TextContent
+    payload = {'id': job_id, 'edit': {} if edit is None else edit}
+    result = execute_management_gateway_command('see-through', 'layers-preview', payload)['result']
+    image = ImageContent(type='image', data=result.pop('png'), mime_type='image/png')
+    return [TextContent(type='text', text=json.dumps(result, ensure_ascii=False)), image]
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=False))
+def save_see_through_layers(job_id: str, review: str, edit: dict | None = None) -> dict:
+    """미리보기와 동일한 edit 및 review로 기존 조합과 출력 PNG를 교체하고 픽셀을 검증한다. 원본 PSD는 보존한다."""
+    payload = {'id': job_id, 'edit': {} if edit is None else edit, 'review': review}
+    return execute_management_gateway_command('see-through', 'layers-save', payload)['result']
 
 
 if __name__ == '__main__':

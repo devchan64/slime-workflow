@@ -40,14 +40,18 @@ def read_preview(path):
     return json.loads(result.stdout)
 
 
-def compose(folder):
+def compose(folder, edit=None):
     import subprocess
     from PIL import Image
     from workflow.generators.see_through.layer_order import order_record
     color = extract(folder/'reference-1.psd', raw=True)
     depth = extract(folder/'reference-1_depth.psd', raw=True)
     payload = dict(color=color, depth=depth)
-    stack = order_record(folder, len(color['layers']))
+    if edit is not None:
+        payload['visible'] = edit['visible']
+        stack = edit['stack']
+    else:
+        stack = order_record(folder, len(color['layers']))
     if stack is not None:
         payload['stack'] = stack
     pixels = subprocess.run(['node', str(Path(__file__).with_name('compose.mjs'))],
@@ -97,7 +101,7 @@ def _replace_bytes(path, data):
         temporary.unlink(missing_ok=True)
 
 
-def frame_png(folder, *, edit=None, count=None, payload=None):
+def frame_png(folder, *, edit=None, count=None, payload=None, before_edit=None):
     """같은 시도의 저장·제거·조회가 서로의 출력 파일을 덮지 않게 직렬화한다."""
     import os
     import fcntl
@@ -109,6 +113,8 @@ def frame_png(folder, *, edit=None, count=None, payload=None):
         if output.is_symlink():
             raise ValueError('출력 경로 오류')
         if edit is not None:
+            if before_edit is not None:
+                before_edit()
             name, apply = {'merge': ('layer-merge.json', save_merge),
                            'order': ('layer-order.json', order_record)}[edit]
             record = folder/name
@@ -135,7 +141,9 @@ def frame_png(folder, *, edit=None, count=None, payload=None):
 if __name__ == '__main__':
     root = Path(__file__).resolve().parents[3]
     sys.path[:0] = [str(root), str(root/'.local/see-through-deps')]
-    if sys.argv[2:] == ['--compose']:
+    if sys.argv[2:] == ['--edit-preview']:
+        sys.stdout.buffer.write(compose(Path(sys.argv[1]), json.load(sys.stdin))[0])
+    elif sys.argv[2:] == ['--compose']:
         sys.stdout.buffer.write(compose(Path(sys.argv[1]))[0])
     else:
         json.dump(extract(sys.argv[1]), sys.stdout)

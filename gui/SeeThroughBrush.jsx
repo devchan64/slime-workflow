@@ -1,6 +1,6 @@
 import React,{useRef} from "react";
 
-export default function SeeThroughBrush({width,height,radius,value,onStroke}){
+export default function SeeThroughBrush({width,height,radius,value,onStroke,label="레이어 순서 브러시 영역"}){
   const current=useRef(null);
   const ring=useRef(null);
   function draw(e,start=false){
@@ -35,7 +35,7 @@ export default function SeeThroughBrush({width,height,radius,value,onStroke}){
     if(commit)onStroke(stroke);
   }
   return <>
-    <canvas width={width} height={height} aria-label="레이어 순서 브러시 영역"
+    <canvas width={width} height={height} aria-label={label}
       onPointerDown={e=>{
         if(e.button!==0 || current.current)return;
         e.currentTarget.setPointerCapture(e.pointerId);

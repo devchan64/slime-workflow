@@ -58,6 +58,7 @@ export function brushMask(width,height,strokes) {
 // 수동 이동한 레이어의 불투명 영역에서만 카드 순서가 깊이보다 우선한다.
 export function composePixels(width,height,layers,indices,depthView=false,stack=originalStack(layers)) {
   const selected = new Set(indices);
+  if(stack.patterns?.length)layers=correctedLayers(width,height,layers,stack.patterns,selected);
   const active = stack.order.filter(i=>selected.has(i)).map(i=>({...layers[i],number:i+1,manual:stack.manual.includes(i)}));
   const mask=brushMask(width,height,stack.strokes);
   const output = new Uint8ClampedArray(width*height*4);
@@ -129,4 +130,65 @@ export function composePixels(width,height,layers,indices,depthView=false,stack=
     }
   }
   return output;
+}
+
+// 같은 기준점에서 반사 반복하여 획이 만나는 곳에서도 무늬가 이어진다.
+function mirror(n,size){
+  const p=((n%(2*size))+2*size)%(2*size);
+  return p<size?p:2*size-1-p;
+}
+
+export function patternOffset(layer,x,y){
+  x=Math.floor(x)-layer.x;
+  y=Math.floor(y)-layer.y;
+  return x<0 || y<0 || x>=layer.width || y>=layer.height ? -1 : 4*(y*layer.width+x);
+}
+
+export function patternMask(width,height,patch){
+  const mask=brushMask(width,height,patch.strokes);
+  if(!mask || !patch.feather)return mask;
+  // 안쪽 거리만 계산해 마스크 밖으로 색이 번지지 않게 한다.
+  const cap=patch.feather+1;
+  for(let i=0;i<mask.length;i++){
+    if(mask[i])mask[i]=Math.min(cap,i%width?mask[i-1]+1:1,i>=width?mask[i-width]+1:1);
+  }
+  for(let i=mask.length-1;i>=0;i--){
+    if(mask[i])mask[i]=Math.min(mask[i],(i+1)%width?mask[i+1]+1:1,i+width<mask.length?mask[i+width]+1:1);
+  }
+  return mask;
+}
+
+function correctedLayers(width,height,layers,patterns,selected){
+  const result=layers.slice();
+  for(const patch of patterns){
+    const {source,target,pick,size,feather,strokes}=patch;
+    if(!selected.has(target) || !pick || !strokes.length)continue;
+    const sample=layers[source],base=layers[target];
+    const mask=patternMask(width,height,patch);
+    let dest=result[target];
+    if(dest===base){
+      dest=result[target]={...base,x:0,y:0,width,height,rgba:new Uint8ClampedArray(width*height*4),depth:new Uint8ClampedArray(width*height*4)};
+      for(let y=0;y<base.height;y++){
+        const start=y*base.width*4;
+        for(const key of ["rgba","depth"])dest[key].set(base[key].subarray(start,start+4*base.width),4*((base.y+y)*width+base.x));
+      }
+    }
+    const [ax,ay]=strokes[0].points[0].map(Math.floor);
+    const half=Math.floor(size/2);
+    for(let i=0;i<mask.length;i++){
+      if(!mask[i])continue;
+      const x=pick[0]-half+mirror(i%width-ax+half,size);
+      const y=pick[1]-half+mirror(Math.floor(i/width)-ay+half,size);
+      const k=patternOffset(sample,x,y);
+      if(k<0 || !sample.rgba[k+3])continue;
+      const p=i*4,old=dest.rgba[p+3]/255;
+      // 투명한 틈은 채우고 기존 색과 겹치는 경계에서만 부드럽게 섞는다.
+      const a=sample.rgba[k+3]/255*(1-old*(1-mask[i]/(feather+1)));
+      const b=old*(1-a);
+      for(let c=0;c<3;c++)dest.rgba[p+c]=(sample.rgba[k+c]*a+dest.rgba[p+c]*b)/(a+b);
+      if(!old)dest.depth[p]=sample.depth[k];
+      dest.rgba[p+3]=(a+b)*255;
+    }
+  }
+  return result;
 }

@@ -2,6 +2,7 @@ import React, {useEffect, useRef, useState} from "react";
 import {currentMerge,mergeIndices,pairLayers,composePixels,originalStack,moveLayer} from "./seeThroughMerge.mjs";
 import SegmentedControl from "./SegmentedControl.jsx";
 import GalleryIconButton from "./GalleryIconButton.jsx";
+import SeeThroughPattern from "./SeeThroughPattern.jsx";
 import SeeThroughBrush from "./SeeThroughBrush.jsx";
 import GalleryCard,{GalleryLayout} from "./GalleryCard.jsx";
 import CardGallery from "./CardGallery.jsx";
@@ -48,7 +49,7 @@ function downloadPng(url,name){
 function MergeCard({item,url,busy,title,active,changed,onRestore,onRemove}){
   return <div style={{gridColumn:"1 / -1"}}>
     <h4>저장 결과</h4>
-    <p>{changed?"순서가 변경되었습니다. 다시 저장하면 보정이 반영됩니다.":"다시 저장하면 이 결과가 교체됩니다."}</p>
+    <p>{changed?"편집 내용이 변경되었습니다. 다시 저장하면 보정이 반영됩니다.":"다시 저장하면 이 결과가 교체됩니다."}</p>
     <GalleryLayout>
       <GalleryCard aria-label={item.label} preview={<>
         {url && <img width="110" src={url} alt=""/>}
@@ -73,6 +74,13 @@ function LayerStack({document, output}) {
   const [followMove,setFollowMove]=useState(null);
   const actions=useRef(null);
   const [brush,setBrush]=useState(false);
+  const [editing,setEditing]=useState(null);
+  const patterns=stack.patterns??[];
+  function changePatterns(next){
+    setStack({...stack,patterns:next});
+    setEditing(null);
+    setStatus("패턴 보정이 변경되었습니다. 저장하면 이력에 반영됩니다.");
+  }
   const [target,setTarget]=useState(0);
   const [direction,setDirection]=useState("front");
   const [diameter,setDiameter]=useState(60);
@@ -201,6 +209,16 @@ function LayerStack({document, output}) {
   });
   return <div className="see-psd">
     <div>
+      <SegmentedControl label="편집 모드" value={editing!==null?"pattern":brush?"order":"view"}
+        options={[{value:"view",label:"보기",disabled:editing!==null},{value:"order",label:"순서 브러시",disabled:editing!==null},
+          {value:"pattern",label:"패턴 브러시",disabled:busy || patterns.length>=32 && editing===null}]}
+        onChange={mode=>{setBrush(mode==="order");if(mode==="pattern")setEditing(patterns.length);}}/>
+      {editing!==null ? <SeeThroughPattern width={width} height={height} stack={stack} layers={layers} visible={visible}
+        index={editing} onCancel={()=>setEditing(null)} onApply={patch=>{
+          const next=patterns.slice();
+          next[editing]=patch;
+          changePatterns(next);
+        }}/> : <>
       <div className="see-psd-canvas" style={{aspectRatio:width+"/"+height}} role="group" aria-label={title+" 레이어 합성"}>
         {previewUrl && <img src={previewUrl} alt={title+" 미리보기"}/>}
         {brush && canPaint && selection.length>0 && <SeeThroughBrush width={width} height={height}
@@ -211,7 +229,7 @@ function LayerStack({document, output}) {
           onClick={()=>window.open(previewUrl,"_blank","noopener,noreferrer")}/>
         <GalleryIconButton icon="download" label={title+" 미리보기 PNG 저장"} disabled={!previewUrl}
           onClick={savePreview}/>
-        <button type="button" aria-pressed={brush} onClick={()=>setBrush(!brush)}>순서 브러시</button>
+
         {strokes.length>0 && <span>영역 보정 {strokes.length}획</span>}
       </div>
       {brush && <div className="see-brush-tools">
@@ -233,19 +251,25 @@ function LayerStack({document, output}) {
           "미리보기 위를 칠하고 놓으면 적용됩니다. 겹친 곳은 마지막 획이 우선하며 지우개는 기존 순서를 복원합니다. 저장을 누르면 이력을 다시 열어도 유지됩니다."}</small>
       </div>}
       {!merged && preview?.visible===visible && preview.stack===stack && !previewUrl && <p role="alert">미리보기 PNG를 만들지 못했습니다.</p>}
+      {patterns.map((patch,i)=><div className="choice-buttons" key={i}>
+        <span>패턴 {i+1} · {layerLabel(patch.source)} → {layerLabel(patch.target)}{visible[patch.target]?"":" (숨김)"}</span>
+        <button type="button" disabled={busy} onClick={()=>{setBrush(false);setEditing(i);}}>재편집</button>
+        <button type="button" disabled={busy} onClick={()=>changePatterns(patterns.filter((_,j)=>j!==i))}>삭제</button>
+      </div>)}
+      </>}
     </div>
     <div>
       <p aria-live="polite">{width} × {height} · {layers.length}개 중 {selection.length}개 선택</p>
       <div className="choice-buttons">
         <button type="button" onClick={()=>setVisible(layers.map(()=>true))}>모든 레이어 선택</button>
         <button type="button" disabled={!selection.length} onClick={()=>setVisible(layers.map(()=>false))}>선택 해제</button>
-        <button type="button" data-variant="primary" disabled={busy || !selection.length} onClick={saveSelection}>저장</button>
+        <button type="button" data-variant="primary" disabled={busy || editing!==null || !selection.length} onClick={saveSelection}>저장</button>
       </div>
-      <small>{selection.length ? "선택한 레이어와 현재 순서, 브러시 보정을 이력에 저장합니다." : "저장하려면 레이어를 하나 이상 선택하세요."}</small>
+      <small>{editing!==null ? "패턴 보정을 적용하거나 취소한 뒤 저장하세요." : selection.length ? "선택한 레이어와 현재 순서, 브러시 보정을 이력에 저장합니다." : "저장하려면 레이어를 하나 이상 선택하세요."}</small>
       <p role="status">{status}</p>
       <p>번호는 원본 PSD 기준입니다. 화살표로 전체 목록에서 한 칸씩 옮기세요. 이동한 레이어가 보이는 영역은 위쪽 카드가 앞에 오고 나머지는 픽셀별 깊이를 따릅니다.</p>
       {(stack.manual.length>0 || strokes.length>0) && <div className="choice-buttons">
-        <button type="button" onClick={()=>{setStack(originalStack(layers));setStatus("원래 순서와 자동 깊이를 복원했습니다.");}}>원래 순서 복원</button>
+        <button type="button" onClick={()=>{setStack({...originalStack(layers),patterns});setStatus("원래 순서와 자동 깊이를 복원했습니다.");}}>원래 순서 복원</button>
       </div>}
       <CardGallery label={title+" 레이어"} items={cards} followMove={followMove} imageUrl={item=>item.src}
         placeholder="레이어 번호 또는 이름" pageSize={8} pageSizeOptions={[8,16,32]}
@@ -261,7 +285,7 @@ function LayerStack({document, output}) {
             onClick={()=>setVisible(layers.map((_,j)=>j===index))}>단독 보기</button>
         </div>}/>
     </div>
-    {result && <MergeCard item={result} url={resultUrl} busy={busy} title={title}
+    {result && editing===null && <MergeCard item={result} url={resultUrl} busy={busy} title={title}
       changed={result.stack!==stack}
       active={result.stack===stack && result.indices.length===selection.length && result.indices.every(i=>visible[i])}
       onRestore={()=>{setStack(result.stack);setVisible(result.visible);setStatus("저장한 조합을 불러왔습니다.");}}

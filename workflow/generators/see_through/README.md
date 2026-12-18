@@ -133,3 +133,38 @@ git -C .local/see-through checkout --detach e4cb250dc69defe6f982168dab684aa46155
 ## UNet 성능 진단
 
 관리 명령의 생성 요청에 `"profile_unet": true`를 넣으면 해당 시도 폴더에 `unet-profile.json`을 저장합니다. 기본은 꺼짐입니다. 몸·머리·깊이 UNet의 호출별 GPU 시간, 센서 표본과 단계별 경과 시각을 기록합니다. [반복 측정 방법](../../../docs/see-through-performance-plan.md)을 따릅니다.
+
+## 브라우저 없이 레이어 순서 보정
+
+관리 게이트웨이가 실행 중이면 저장소 루트에서 CLI 또는 통합 MCP를 사용한다. 완료된 작업에만 적용하며 GPU 추론을 다시 실행하지 않는다. 먼저 레이어를 조회한다.
+
+```sh
+job=2026-12-18_11-15-55-40910e71
+.venv/bin/python -m cli command see-through layers-inspect "$job"
+```
+
+다음은 휴식 22번의 얼굴 보정 예시다. 다른 작업은 같은 이름의 레이어도 번호가 다를 수 있다. 조회한 번호를 기준으로 edit.json을 작성한다.
+
+```json
+{"order":[14,13,12,11,10,5,15,9,8,7,6,4,3,2,1],"manual":[5,8,9,10,15]}
+```
+
+- 번호는 모두 1부터 시작한다. bounds는 왼쪽, 위쪽, 너비, 높이 순서이며 단위는 픽셀이다.
+- order는 가장 앞부터 전체 레이어 번호를 한 번씩 나열한다. manual은 자동 깊이보다 카드 순서를 우선하는 레이어 목록이다. 순서를 직접 바꿀 때 두 필드를 함께 지정한다.
+- visible은 표시할 번호 목록이다. 한 번호만 넣으면 단독으로 검수할 수 있다. 이 상태에서 저장하면 해당 레이어만 출력된다.
+- strokes는 순서 브러시 전체 획 목록이다. 예를 들어 `[{"points":[[527,557],[522,581]],"radius":14,"value":-6}]`은 6번을 해당 영역에서 맨 뒤로 보낸다. 양수는 맨 앞, 0은 순서 보정 지우개다. 좌표와 반지름은 원본 캔버스 픽셀 기준이다.
+- 생략한 필드는 현재 조합을 유지한다. 기존 패턴 보정은 유지하며 패턴 생성과 수정은 GUI에서 지원한다.
+
+```sh
+.venv/bin/python -m cli command see-through layers-preview "$job" --edit-file edit.json --output preview.png
+```
+
+미리보기는 새 PNG 파일을 만든다. 기존 파일은 덮어쓰지 않는다. 편집 파일을 생략하면 현재 저장 조합을 렌더링한다. 이미지를 확인한 뒤 출력 JSON의 review 값을 아래 명령에 넣는다.
+
+```sh
+.venv/bin/python -m cli command see-through layers-save "$job" --edit-file edit.json --review '<review 값>'
+```
+
+저장하면 작업의 기존 조합과 output-000.png가 교체된다. 원본 PSD는 보존한다. saved와 verified가 모두 true인지 확인한다. 작업 시도, 원본, 편집 기록 또는 검토한 합성 결과가 달라지면 미리보기를 다시 생성한다.
+
+MCP는 **inspect_see_through_layers**에 job_id를 전달하고 **preview_see_through_layers**에 job_id와 edit 객체를 전달한다. 응답의 이미지와 review를 확인한 뒤 **save_see_through_layers**에 같은 job_id, edit, review를 전달한다. 기존 MCP 세션에 도구가 보이지 않으면 재연결한다. 공용 execute_management_gateway_command에서도 서비스 see-through와 위 명령 이름을 사용할 수 있다. 공용 명령의 작업 식별자 키는 id다.

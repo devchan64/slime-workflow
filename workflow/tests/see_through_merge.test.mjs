@@ -104,3 +104,27 @@ test("preview follows the latest merge until selection, brush, order or view cha
   assert.deepEqual(currentMerge(full,hidden,stack,false).indices,[0,1,2]);
   assert.equal(currentMerge(null,hidden,stack,false),null);
 });
+
+test("pattern uses hidden raw source, fixed origin, erased mask and immutable PSD",()=>{
+  const src=layer([80,0,0],[10,20],1);
+  src.rgba[4]=120;
+  const dst=layer([0,90,0],[50],5);
+  const layers=[src,dst].map(l=>({...l,rgba:Uint8ClampedArray.from(l.rgba),depth:Uint8ClampedArray.from(l.depth)}));
+  const original=structuredClone(layers);
+  const stroke=(x,value=1)=>({points:[[x+.5,.5]],value,radius:1});
+  const patch={source:0,target:1,size:2,pick:[2,0],feather:0,strokes:[stroke(1),stroke(2),stroke(3),stroke(4,0)]};
+  const stack={...originalStack(layers),patterns:[patch]};
+  const render=s=>composePixels(6,1,layers,[1],false,s);
+  const pixels=render(stack);
+  assert.deepEqual([...pixels.filter((_,i)=>i%4===0)],[80,120,120,0,0,0]);
+  assert.equal(pixels[4*4+3],0);
+  assert.equal(pixels[5*4+1],90);
+  assert.deepEqual(render(JSON.parse(JSON.stringify(stack))),pixels);
+  assert.deepEqual(layers,original);
+  assert.deepEqual(composePixels(6,1,layers,[0],false,stack),composePixels(6,1,layers,[0]));
+  patch.feather=4;
+  assert.equal(render(stack)[7],255);
+  patch.strokes.push(stroke(5));
+  assert.equal(render(stack)[20],24);
+  assert.equal(render(stack)[21],72);
+});

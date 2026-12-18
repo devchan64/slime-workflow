@@ -2,9 +2,9 @@
 import {readFileSync} from "node:fs";
 import {pairLayers,composePixels} from "../../../gui/seeThroughMerge.mjs";
 
-const {color,depth,stack}=JSON.parse(readFileSync(0,"utf8"));
+const {color,depth,stack,visible}=JSON.parse(readFileSync(0,"utf8"));
 const layers=pairLayers(color,depth).map(({png,depthPng,...layer})=>({
   ...layer,rgba:Buffer.from(png,"base64"),depth:Buffer.from(depthPng,"base64")
 }));
-const pixels=composePixels(color.width,color.height,layers,layers.map((_,i)=>i),false,stack);
+const pixels=composePixels(color.width,color.height,layers,layers.flatMap((_,i)=>!visible || visible[i]?[i]:[]),false,stack);
 process.stdout.write(Buffer.from(pixels.buffer));

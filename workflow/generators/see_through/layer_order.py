@@ -71,7 +71,27 @@ def save_merge(folder, count, payload):
     if (not isinstance(visible, list) or len(visible) != count or any(type(v) is not bool for v in visible)
             or (payload['scope'] == 'selected' and not any(visible))):
         raise ValueError('병합 선택 오류')
-    validate_order(payload['stack'], count)
+    stack = payload['stack']
+    if not isinstance(stack, dict):
+        raise ValueError('병합 순서 오류')
+    validate_order({k: v for k, v in stack.items() if k != 'patterns'}, count)
+    patterns = stack.get('patterns', [])
+    if not isinstance(patterns, list) or len(patterns) > 32:
+        raise ValueError('패턴 수 오류')
+    total = 0
+    for patch in patterns:
+        if (not isinstance(patch, dict) or set(patch) != {'source', 'target', 'pick', 'size', 'feather', 'strokes'}
+                or any(type(patch[k]) is not int or not 0 <= patch[k] < count for k in ('source', 'target'))
+                or type(patch['size']) is not int or not 2 <= patch['size'] <= 128
+                or type(patch['feather']) is not int or not 0 <= patch['feather'] <= 32
+                or not isinstance(patch['pick'], list) or len(patch['pick']) != 2
+                or any(type(v) is not int or not 0 <= v < 1024 for v in patch['pick'])
+                or not patch['strokes']):
+            raise ValueError('패턴 설정 오류')
+        validate_order(dict(order=stack['order'], manual=[], strokes=patch['strokes']), count)
+        total += sum(len(stroke['points']) for stroke in patch['strokes'])
+        if total > 100000 or any(stroke['value'] not in (0, 1) for stroke in patch['strokes']):
+            raise ValueError('마스크 획 오류')
     png = payload['png']
     if not isinstance(png, str) or len(png) > 6000000:
         raise ValueError('병합 이미지 크기 오류')
