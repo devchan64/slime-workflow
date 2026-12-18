@@ -2,7 +2,7 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [empty-yard-v1.webp](empty-yard-v1.webp) | 적재장 스토리 장면 MS-SC0024 | `image.backend.story.ms-s01-ep01-art-042` | v3 | `37f7cf17a00cca5192d5b111eab4de76fba1d4cbfba92465c7fae587b09b61a4` |
+| [empty-yard-v1.webp](empty-yard-v1.webp) | 적재장 스토리 장면 MS-SC0024 | `image.backend.story.ms-s01-ep01-art-041` | v3 | `37f7cf17a00cca5192d5b111eab4de76fba1d4cbfba92465c7fae587b09b61a4` |
 | [reed-crossing-eagle-eye-v1.png](reed-crossing-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.reed-crossing.eagle-eye` | v1 | `e1de405c64a7a53aa6c6596c04561b74c03db119116c56fdfb96d0df517fa257` |
 | [reed-crossing-world-scene-v1.png](reed-crossing-world-scene-v1.png) | 세계관 장면: 갈대 물가를 지나는 마른 둑길 | `baseline.field.reed-crossing.world-scene` | v1 | `9400c04147a0a4b2d45490f3fe305eeea63604dc44179796e4021ecd1573c479` |
 
