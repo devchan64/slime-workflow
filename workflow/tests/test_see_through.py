@@ -168,6 +168,13 @@ class SeeThroughTests(unittest.TestCase):
             url = '/management/assistant/see-through/'+job+'/'
             with TestClient(app) as client:
                 (out/'reference-1.psd').write_bytes(b'8BPS')
+                Image.new('RGBA', (16,32), (40,80,160,255)).save(folder/'reference-1.png')
+                (folder/'request.json').write_text(json.dumps({'references':['reference-1.png']}))
+                original = client.get(url+'original.rgba')
+                self.assertEqual(original.status_code, 200)
+                self.assertEqual(len(original.content), 1024*1024*4)
+                self.assertEqual(original.content[:4], bytes(4))
+                self.assertEqual(original.content[2048:2052], bytes([40,80,160,255]))
                 for state, code in [('running',404),('failed',404),('completed',200)]:
                     (folder/'status.json').write_text(json.dumps(dict(status=state, attempt=attempt)))
                     self.assertEqual(client.get(url+'layers.psd').status_code, code)

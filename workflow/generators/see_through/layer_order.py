@@ -67,21 +67,23 @@ def save_merge(folder, count, payload):
         return
     if set(payload) != {'scope', 'visible', 'stack', 'png'} or payload['scope'] not in ('selected', 'all'):
         raise ValueError('병합 형식 오류')
+    if not isinstance(payload['stack'], dict):
+        raise ValueError('병합 순서 오류')
+    base_count = count
+    count = validate_restores(payload['stack'].get('restores', []), count)
     visible = payload['visible']
     if (not isinstance(visible, list) or len(visible) != count or any(type(v) is not bool for v in visible)
             or (payload['scope'] == 'selected' and not any(visible))):
         raise ValueError('병합 선택 오류')
     stack = payload['stack']
-    if not isinstance(stack, dict):
-        raise ValueError('병합 순서 오류')
-    validate_order({k: v for k, v in stack.items() if k != 'patterns'}, count)
+    validate_order({k: v for k, v in stack.items() if k not in ('patterns', 'restores')}, count)
     patterns = stack.get('patterns', [])
     if not isinstance(patterns, list) or len(patterns) > 32:
         raise ValueError('패턴 수 오류')
     total = 0
     for patch in patterns:
         if (not isinstance(patch, dict) or set(patch) != {'source', 'target', 'pick', 'size', 'feather', 'strokes'}
-                or any(type(patch[k]) is not int or not 0 <= patch[k] < count for k in ('source', 'target'))
+                or any(type(patch[k]) is not int or not 0 <= patch[k] < base_count for k in ('source', 'target'))
                 or type(patch['size']) is not int or not 2 <= patch['size'] <= 128
                 or type(patch['feather']) is not int or not 0 <= patch['feather'] <= 32
                 or not isinstance(patch['pick'], list) or len(patch['pick']) != 2
@@ -102,3 +104,29 @@ def save_merge(folder, count, payload):
         image.info.clear()
         image.save(clean, format='PNG')
     write_record_atomically(path, {**payload, 'png': base64.b64encode(clean.getvalue()).decode('ascii')})
+
+
+def validate_restores(restores, count):
+    if not isinstance(restores, list) or len(restores) > min(16, 64-count):
+        raise ValueError('복원 레이어 수 오류')
+    total = 0
+    for patch in restores:
+        if (not isinstance(patch, dict) or set(patch) != {'paths', 'dx', 'dy', 'feather', 'white'}
+                or any(type(patch[k]) is not int or abs(patch[k]) > 1024 for k in ('dx', 'dy'))
+                or type(patch['white']) is not bool or type(patch['feather']) is not int
+                or not 0 <= patch['feather'] <= 32 or not isinstance(patch['paths'], list)
+                or not 1 <= len(patch['paths']) <= 32):
+            raise ValueError('원본 복원 설정 오류')
+        for path in patch['paths']:
+            if (not isinstance(path, dict) or set(path) != {'subtract', 'points'}
+                    or type(path['subtract']) is not bool or not isinstance(path['points'], list)
+                    or not 3 <= len(path['points']) <= 256):
+                raise ValueError('닫힌 패스 형식 오류')
+            total += len(path['points'])
+            if total > 1024 or any(not isinstance(p, list) or len(p) != 6 or
+                    any(type(n) not in (int, float) or not -1024 <= n <= 2048 for n in p)
+                    or not 0 <= p[0] <= 1024 or not 0 <= p[1] <= 1024 for p in path['points']):
+                raise ValueError('패스 좌표 오류')
+        if all(path['subtract'] for path in patch['paths']):
+            raise ValueError('복원할 영역이 없습니다.')
+    return count + len(restores)

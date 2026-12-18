@@ -9,6 +9,7 @@
     "@json-render/core": "0.23.2",
     "@json-render/react": "0.23.2",
     "cmdk": "1.1.1",
+    "fast-png": "8.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "^10.1.0",

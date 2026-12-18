@@ -11,7 +11,7 @@ from PIL import Image
 
 from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
 from .assets import JOBS, ROOT
-from .layer_order import order_record, read_merge, validate_order
+from .layer_order import order_record, read_merge, validate_order, validate_restores
 from .psd_preview import frame_png, read_preview
 
 
@@ -46,12 +46,21 @@ def revision(folder):
 
 
 def selection(folder, count, edit):
-    if not isinstance(edit, dict) or set(edit) - {'order', 'manual', 'visible', 'strokes'}:
-        raise ValueError('order, manual, visible, strokes만 지원합니다.')
+    if not isinstance(edit, dict) or set(edit) - {'order', 'manual', 'visible', 'strokes', 'restores'}:
+        raise ValueError('order, manual, visible, strokes, restores만 지원합니다.')
     saved = read_merge(folder)
     stack = saved['stack'] if saved else order_record(folder, count)
     stack = stack or dict(order=list(reversed(range(count))), manual=[])
     visible = saved['visible'] if saved and saved['scope'] == 'selected' else [True]*count
+    old_count = count + len(stack.get('restores', []))
+    if 'restores' in edit:
+        stack['restores'] = edit['restores']
+    count = validate_restores(stack.get('restores', []), count)
+    if count != old_count:
+        stack['order'] = list(reversed(range(old_count, count))) + [i for i in stack['order'] if i < count]
+        stack['manual'] = [i for i in stack['manual'] if i < count]
+        stack['strokes'] = [s for s in stack.get('strokes', []) if abs(s['value']) <= count]
+        visible = visible[:count] + [True]*max(0, count-old_count)
     for key in ('order', 'manual', 'visible'):
         if key not in edit:
             continue
@@ -71,7 +80,7 @@ def selection(folder, count, edit):
         if not isinstance(strokes, list) or any(not isinstance(s, dict) or set(s) != {'points','radius','value'} for s in strokes):
             raise ValueError('순서 브러시 형식 오류')
         stack['strokes'] = [dict(s, serial=i+1) for i,s in enumerate(strokes)]
-    validate_order({k:v for k,v in stack.items() if k != 'patterns'}, count)
+    validate_order({k:v for k,v in stack.items() if k not in ('patterns','restores')}, count)
     return dict(scope='selected', visible=visible, stack=stack)
 
 
@@ -94,6 +103,9 @@ def execute_layers(command, payload):
         if command == 'layers-inspect':
             result['layers'] = [dict(number=i+1, name=l['name'], bounds=[l[k] for k in ('x','y','width','height')])
                                 for i,l in enumerate(layers)]
+            result['restores'] = stack.get('restores', [])
+            result['layers'].extend(dict(number=len(layers)+i+1, name=f'원본 복원 {i+1}')
+                                    for i in range(len(result['restores'])))
             result['strokes'] = [{k:s[k] for k in ('points','radius','value')} for s in stack.get('strokes', [])]
             return result
         png = subprocess.run([str(ROOT/'.venv/bin/python'), '-I', str(Path(__file__).with_name('psd_preview.py')),

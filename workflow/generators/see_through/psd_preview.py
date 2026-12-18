@@ -40,6 +40,23 @@ def read_preview(path):
     return json.loads(result.stdout)
 
 
+def aligned_input(job):
+    from PIL import Image
+    from workflow.domains.image.three_reference_generation import verify_reference_snapshots
+    request = job/'request.json'
+    if request.is_symlink() or job.resolve() != job:
+        raise ValueError('입력 경로 오류')
+    record = json.loads(request.read_bytes())
+    if record['references'] != ['reference-1.png']:
+        raise ValueError('입력 파일 오류')
+    verify_reference_snapshots(job, record)
+    with Image.open(job/'reference-1.png') as image:
+        side = max(image.size)
+        square = Image.new('RGBA', (side, side))
+        square.paste(image.convert('RGBA'), ((side-image.width)//2, (side-image.height)//2))
+        return square.resize((1024, 1024), Image.Resampling.BILINEAR if side <= 1024 else Image.Resampling.BOX).tobytes()
+
+
 def compose(folder, edit=None):
     import subprocess
     from PIL import Image
@@ -54,6 +71,8 @@ def compose(folder, edit=None):
         stack = order_record(folder, len(color['layers']))
     if stack is not None:
         payload['stack'] = stack
+        if stack.get('restores'):
+            payload['source'] = base64.b64encode(aligned_input(folder.parents[1])).decode('ascii')
     pixels = subprocess.run(['node', str(Path(__file__).with_name('compose.mjs'))],
                             input=json.dumps(payload).encode(), capture_output=True,
                             check=True, timeout=30).stdout

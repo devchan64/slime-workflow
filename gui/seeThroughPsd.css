@@ -14,3 +14,9 @@
 .see-brush-tools {display:grid;gap:.6rem;min-width:0;margin-block:.65rem}
 .see-brush-tools label {min-width:0}
 .see-brush-tools select,.see-brush-tools input[type=range] {width:100%;max-width:100%}
+.see-viewport {width:100%;min-width:0;min-height:0;overflow:auto;align-self:start;touch-action:none;overscroll-behavior:contain}
+.see-viewport img {pointer-events:none}
+.see-path {position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+.see-path circle {r:calc(8px / var(--zoom));stroke-width:2;vector-effect:non-scaling-stroke;cursor:grab}
+.see-path circle.start {r:calc(11px / var(--zoom))}
+.see-brush-tools input[type=number] {width:6rem}

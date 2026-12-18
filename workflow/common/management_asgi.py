@@ -776,6 +776,10 @@ def build_management_application(current_handler_class, current_root_path, curre
         if folder.resolve() != folder or not folder.is_dir():
             return Response(status_code=404)
         try:
+            if name == 'original.rgba':
+                from workflow.generators.see_through.psd_preview import aligned_input
+                return Response(aligned_input(folder), media_type='application/octet-stream',
+                                headers={'Cache-Control': 'no-store'})
             if name == 'input':
                 request_path = folder / 'request.json'
                 if request_path.is_symlink():

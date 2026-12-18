@@ -59,7 +59,7 @@ export function brushMask(width,height,strokes) {
 export function composePixels(width,height,layers,indices,depthView=false,stack=originalStack(layers)) {
   const selected = new Set(indices);
   if(stack.patterns?.length)layers=correctedLayers(width,height,layers,stack.patterns,selected);
-  const active = stack.order.filter(i=>selected.has(i)).map(i=>({...layers[i],number:i+1,manual:stack.manual.includes(i)}));
+  const active = stack.order.filter(i=>selected.has(i)).map(i=>({...layers[i],number:i+1,manual:stack.manual.includes(i) && !layers[i].restored}));
   const mask=brushMask(width,height,stack.strokes);
   const output = new Uint8ClampedArray(width*height*4);
   const order = [];
@@ -84,12 +84,16 @@ export function composePixels(width,height,layers,indices,depthView=false,stack=
       if(!manual){
         for(let i=1;i<count;i++){
           const z=depths[i],layer=order[i],offset=offsets[i];
+          // 복원 레이어는 카드 위치를 유지하고 PSD끼리만 깊이를 비교한다.
+          if(layer.restored)continue;
           let j=i;
-          while(j>0 && depths[j-1]>z){
-            depths[j]=depths[j-1];
-            order[j]=order[j-1];
-            offsets[j]=offsets[j-1];
-            j--;
+          for(let prev=i-1;prev>=0;prev--){
+            if(order[prev].restored)continue;
+            if(depths[prev]<=z)break;
+            depths[j]=depths[prev];
+            order[j]=order[prev];
+            offsets[j]=offsets[prev];
+            j=prev;
           }
           depths[j]=z;
           order[j]=layer;

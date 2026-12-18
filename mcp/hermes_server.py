@@ -1252,7 +1252,7 @@ def inspect_see_through_layers(job_id: str) -> dict:
 
 @hermes_mcp_server.tool(structured_output=False, annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 def preview_see_through_layers(job_id: str, edit: dict | None = None):
-    """저장 없이 PNG와 review를 반환한다. edit의 order는 앞부터 모든 PSD 번호, manual은 순서를 우선할 번호, visible은 표시 번호다. strokes는 전체 순서 획 목록으로 points=[[x,y]], radius, value(앞 +번호, 뒤 -번호, 복원 0)를 사용한다. 생략한 항목과 패턴은 유지한다."""
+    """저장 없이 PNG와 review를 반환한다. edit의 order는 앞부터 모든 PSD 번호, manual은 순서를 우선할 번호, visible은 표시 번호다. strokes는 전체 순서 획 목록으로 points=[[x,y]], radius, value(앞 +번호, 뒤 -번호, 복원 0)를 사용한다. restores는 전체 원본 복원 목록이다. 각 항목은 정수 dx, dy, feather, 불리언 white 및 paths=[{subtract:불리언, points:[[x,y,inX,inY,outX,outY], ...]}]를 가진다. 생략한 항목과 기존 패턴은 유지한다."""
     from mcp.types import ImageContent, TextContent
     payload = {'id': job_id, 'edit': {} if edit is None else edit}
     result = execute_management_gateway_command('see-through', 'layers-preview', payload)['result']

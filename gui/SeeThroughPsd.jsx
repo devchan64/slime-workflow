@@ -1,8 +1,10 @@
-import React, {useEffect, useRef, useState} from "react";
-import {currentMerge,mergeIndices,pairLayers,composePixels,originalStack,moveLayer} from "./seeThroughMerge.mjs";
+import React, {useEffect, useMemo, useRef, useState} from "react";
+import {currentMerge,mergeIndices,originalStack,moveLayer} from "./seeThroughMerge.mjs";
 import SegmentedControl from "./SegmentedControl.jsx";
 import GalleryIconButton from "./GalleryIconButton.jsx";
-import SeeThroughPattern from "./SeeThroughPattern.jsx";
+import SeeThroughPath,{ZoomCanvas} from "./SeeThroughPath.jsx";
+import {decodeLayers,expandLayers,renderPng,toBase64} from "./seeThroughPng.mjs";
+import {updateRestore} from "./seeThroughPath.mjs";
 import SeeThroughBrush from "./SeeThroughBrush.jsx";
 import GalleryCard,{GalleryLayout} from "./GalleryCard.jsx";
 import CardGallery from "./CardGallery.jsx";
@@ -10,31 +12,23 @@ import "./seeThroughPsd.css";
 
 const title="캐릭터 PSD";
 
-async function decodePixels(png,width,height) {
-  const image=new Image();
-  image.src="data:image/png;base64,"+png;
-  await image.decode();
-  if(image.naturalWidth!==width || image.naturalHeight!==height)throw new Error("레이어 크기 불일치");
-  const canvas=document.createElement("canvas");
-  canvas.width=width;
-  canvas.height=height;
-  const ctx=canvas.getContext("2d");
-  ctx.drawImage(image,0,0);
-  return ctx.getImageData(0,0,width,height).data;
-}
-
 async function loadPair(output,signal) {
   const [color,depth]=await Promise.all(["layers","depth"].map(async mode=>{
     const response=await fetch(output+mode+".json",{signal,cache:"no-store"});
     if(!response.ok)throw new Error();
     return response.json();
   }));
-  const layers=await Promise.all(pairLayers(color,depth).map(async layer=>{
-    const {width,height,png,depthPng}=layer;
-    const [rgba,z]=await Promise.all([decodePixels(png,width,height),decodePixels(depthPng,width,height)]);
-    return {...layer,rgba,depth:z};
-  }));
-  return {...color,layers};
+  const layers=decodeLayers(color,depth);
+  const source=color.merge?.stack?.restores?.length ? await loadSource(output,signal) : null;
+  return {...color,layers,source};
+}
+
+async function loadSource(output,signal){
+  const response=await fetch(output+"original.rgba",{signal,cache:"no-store"});
+  if(!response.ok)throw new Error();
+  const rgba=new Uint8ClampedArray(await response.arrayBuffer());
+  if(rgba.length!==1024*1024*4)throw new Error();
+  return rgba;
 }
 
 function downloadPng(url,name){
@@ -67,19 +61,33 @@ function MergeCard({item,url,busy,title,active,changed,onRestore,onRemove}){
 }
 
 function LayerStack({document, output}) {
-  const {layers, width, height} = document;
+  const {width,height}=document;
+  const [source,setSource]=useState(document.source);
+  const [stack,setStack]=useState(()=>document.merge?.stack ?? document.stack ?? originalStack(document.layers));
+  const layers=useMemo(()=>expandLayers(document,source,stack.restores),[document,source,stack.restores]);
   const [visible,setVisible]=useState(()=>document.merge?.scope==="selected" ? document.merge.visible : layers.map(()=>true));
-  const [stack,setStack]=useState(()=>document.merge?.stack ?? document.stack ?? originalStack(layers));
   const [saved,setSaved]=useState(()=>document.merge ? {visible,stack} : null);
   const [followMove,setFollowMove]=useState(null);
   const actions=useRef(null);
   const [brush,setBrush]=useState(false);
   const [editing,setEditing]=useState(null);
   const patterns=stack.patterns??[];
-  function changePatterns(next){
-    setStack({...stack,patterns:next});
+  const restores=stack.restores??[];
+  async function startRestore(index){
+    if(!source){
+      setBusy(true);
+      try{setSource(await loadSource(output));}
+      catch{setStatus("입력 원본을 읽지 못했습니다. 입력 파일을 확인하세요.");return;}
+      finally{setBusy(false);}
+    }
+    setBrush(false);
+    setEditing(index);
+  }
+  function changeRestore(index,patch){
+    const next=updateRestore(stack,visible,index,patch);
+    setVisible(next.visible);setStack(next.stack);setTarget(0);
     setEditing(null);
-    setStatus("패턴 보정이 변경되었습니다. 저장하면 이력에 반영됩니다.");
+    setStatus("복원 레이어가 변경되었습니다. 저장하면 이력에 반영됩니다.");
   }
   const [target,setTarget]=useState(0);
   const [direction,setDirection]=useState("front");
@@ -98,29 +106,26 @@ function LayerStack({document, output}) {
   const [status,setStatus] = useState("");
   const [preview,setPreview] = useState(null);
   const previewUrl = merged ? resultUrl : preview?.visible===visible && preview.stack===stack ? preview.url : null;
-  const fullCanvas = useRef(null);
+  const fullPng = useRef(null);
   async function renderLayers(indices,signal,order=stack) {
     await Promise.resolve();
     if(signal?.aborted)return;
-    const full = indices.length===layers.length;
-    if(full && fullCanvas.current?.stack===order)return fullCanvas.current.canvas;
-    const canvas=window.document.createElement("canvas");
-    canvas.width=width;
-    canvas.height=height;
-    const pixels=composePixels(width,height,layers,indices,false,order);
-    canvas.getContext("2d").putImageData(new ImageData(pixels,width,height),0,0);
-    if(full)fullCanvas.current={stack:order,canvas};
-    return canvas;
+    const items=order.restores===stack.restores?layers:expandLayers(document,source,order.restores);
+    const full = indices.length===items.length;
+    if(full && fullPng.current?.stack===order)return fullPng.current.bytes;
+    const bytes=renderPng(width,height,items,indices,order);
+    if(full)fullPng.current={stack:order,bytes};
+    return bytes;
   }
   useEffect(()=>{
     if(!selection.length)return;
     const controller = new AbortController();
     let url;
-    renderLayers(selection,controller.signal).then(canvas=>canvas?.toBlob(blob=>{
-      if(controller.signal.aborted)return;
-      if(blob)url=URL.createObjectURL(blob);
+    renderLayers(selection,controller.signal).then(bytes=>{
+      if(!bytes || controller.signal.aborted)return;
+      url=URL.createObjectURL(new Blob([bytes],{type:"image/png"}));
       setPreview({visible,stack,url});
-    },"image/png")).catch(()=>{
+    }).catch(()=>{
       if(!controller.signal.aborted)setPreview({visible,stack,url:null});
     });
     return ()=>{
@@ -149,32 +154,32 @@ function LayerStack({document, output}) {
       setStatus("저장 결과를 제거하지 못했습니다.");
     }finally{setBusy(false);}
   }
-  const layerLabel = i => (i+1)+" · "+layers[i].name;
+  const layerLabel = i => (i+1)+" · "+(document.layers[i]?.name??("원본 복원 "+(i-document.layers.length+1)));
   useEffect(()=>{
     if(!saved)return;
     const controller=new AbortController();
     const indices=mergeIndices(saved.visible,"selected");
     let url;
-    renderLayers(indices,controller.signal,saved.stack).then(canvas=>canvas?.toBlob(blob=>{
-      if(controller.signal.aborted || !blob)return;
-      url=URL.createObjectURL(blob);
+    renderLayers(indices,controller.signal,saved.stack).then(bytes=>{
+      if(!bytes || controller.signal.aborted)return;
+      url=URL.createObjectURL(new Blob([bytes],{type:"image/png"}));
       setResultImage({...saved,snapshot:saved,url,indices,
         id:"saved-"+indices.map(i=>i+1).join("-"),
         label:indices.length+"개 레이어",
         description:saved.stack.order.filter(i=>saved.visible[i]).map(layerLabel).join(" / ")});
-    },"image/png")).catch(()=>{if(!controller.signal.aborted)setStatus("저장 결과를 표시하지 못했습니다.");});
+    }).catch(()=>{if(!controller.signal.aborted)setStatus("저장 결과를 표시하지 못했습니다.");});
     return ()=>{
       controller.abort();
       if(url)URL.revokeObjectURL(url);
     };
   },[saved]);
   async function saveSelection(){
-    if(busy || !selection.length)return;
+    if(busy || editing!==null || !selection.length)return;
     setBusy(true);
     setStatus("저장 중입니다.");
     try{
-      const canvas=await renderLayers(selection);
-      await persistMerge({scope:"selected",visible,stack,png:canvas.toDataURL("image/png").split(",")[1]});
+      const bytes=await renderLayers(selection);
+      await persistMerge({scope:"selected",visible,stack,png:toBase64(bytes)});
       setSaved({visible,stack});
       setStatus(selection.length+"개 레이어를 이력에 저장했습니다.");
     }catch{
@@ -209,21 +214,17 @@ function LayerStack({document, output}) {
   });
   return <div className="see-psd">
     <div>
-      <SegmentedControl label="편집 모드" value={editing!==null?"pattern":brush?"order":"view"}
+      <SegmentedControl label="편집 모드" value={editing!==null?"restore":brush?"order":"view"}
         options={[{value:"view",label:"보기",disabled:editing!==null},{value:"order",label:"순서 브러시",disabled:editing!==null},
-          {value:"pattern",label:"패턴 브러시",disabled:busy || patterns.length>=32 && editing===null}]}
-        onChange={mode=>{setBrush(mode==="order");if(mode==="pattern")setEditing(patterns.length);}}/>
-      {editing!==null ? <SeeThroughPattern width={width} height={height} stack={stack} layers={layers} visible={visible}
-        index={editing} onCancel={()=>setEditing(null)} onApply={patch=>{
-          const next=patterns.slice();
-          next[editing]=patch;
-          changePatterns(next);
-        }}/> : <>
-      <div className="see-psd-canvas" style={{aspectRatio:width+"/"+height}} role="group" aria-label={title+" 레이어 합성"}>
+          {value:"restore",label:"원본 복원",disabled:busy || restores.length>=16 || layers.length>=64}]}
+        onChange={mode=>{if(mode==="restore")startRestore(restores.length);else setBrush(mode==="order");}}/>
+      {editing!==null ? <SeeThroughPath width={width} height={height} source={source} stack={stack} layers={layers} visible={visible}
+        index={editing} onCancel={()=>setEditing(null)} onApply={patch=>changeRestore(editing,patch)}/> : <>
+      <ZoomCanvas width={width} height={height}>
         {previewUrl && <img src={previewUrl} alt={title+" 미리보기"}/>}
         {brush && canPaint && selection.length>0 && <SeeThroughBrush width={width} height={height}
           radius={diameter/2} value={brushValue} onStroke={paint}/>}
-      </div>
+      </ZoomCanvas>
       <div className="choice-buttons">
         <GalleryIconButton icon="open" label={title+" 미리보기 새 탭에서 열기"} disabled={!previewUrl}
           onClick={()=>window.open(previewUrl,"_blank","noopener,noreferrer")}/>
@@ -251,11 +252,7 @@ function LayerStack({document, output}) {
           "미리보기 위를 칠하고 놓으면 적용됩니다. 겹친 곳은 마지막 획이 우선하며 지우개는 기존 순서를 복원합니다. 저장을 누르면 이력을 다시 열어도 유지됩니다."}</small>
       </div>}
       {!merged && preview?.visible===visible && preview.stack===stack && !previewUrl && <p role="alert">미리보기 PNG를 만들지 못했습니다.</p>}
-      {patterns.map((patch,i)=><div className="choice-buttons" key={i}>
-        <span>패턴 {i+1} · {layerLabel(patch.source)} → {layerLabel(patch.target)}{visible[patch.target]?"":" (숨김)"}</span>
-        <button type="button" disabled={busy} onClick={()=>{setBrush(false);setEditing(i);}}>재편집</button>
-        <button type="button" disabled={busy} onClick={()=>changePatterns(patterns.filter((_,j)=>j!==i))}>삭제</button>
-      </div>)}
+      {patterns.length>0 && <small>기존 패턴 보정 {patterns.length}개 유지 중</small>}
       </>}
     </div>
     <div>
@@ -265,11 +262,11 @@ function LayerStack({document, output}) {
         <button type="button" disabled={!selection.length} onClick={()=>setVisible(layers.map(()=>false))}>선택 해제</button>
         <button type="button" data-variant="primary" disabled={busy || editing!==null || !selection.length} onClick={saveSelection}>저장</button>
       </div>
-      <small>{editing!==null ? "패턴 보정을 적용하거나 취소한 뒤 저장하세요." : selection.length ? "선택한 레이어와 현재 순서, 브러시 보정을 이력에 저장합니다." : "저장하려면 레이어를 하나 이상 선택하세요."}</small>
+      <small>{editing!==null ? "원본 복원을 적용하거나 취소한 뒤 저장하세요." : selection.length ? "선택한 레이어와 현재 순서, 브러시 보정을 이력에 저장합니다." : "저장하려면 레이어를 하나 이상 선택하세요."}</small>
       <p role="status">{status}</p>
-      <p>번호는 원본 PSD 기준입니다. 화살표로 전체 목록에서 한 칸씩 옮기세요. 이동한 레이어가 보이는 영역은 위쪽 카드가 앞에 오고 나머지는 픽셀별 깊이를 따릅니다.</p>
+      <p>원본 번호는 PSD 기준이며 복원 레이어는 그 뒤에 번호가 붙습니다. 화살표로 전체 목록에서 한 칸씩 옮기세요. 이동한 레이어가 보이는 영역은 위쪽 카드가 앞에 오고 나머지는 픽셀별 깊이를 따릅니다.</p>
       {(stack.manual.length>0 || strokes.length>0) && <div className="choice-buttons">
-        <button type="button" onClick={()=>{setStack({...originalStack(layers),patterns});setStatus("원래 순서와 자동 깊이를 복원했습니다.");}}>원래 순서 복원</button>
+        <button type="button" onClick={()=>{setStack({...originalStack(layers),patterns,restores});setStatus("원래 순서와 자동 깊이를 복원했습니다.");}}>원래 순서 복원</button>
       </div>}
       <CardGallery label={title+" 레이어"} items={cards} followMove={followMove} imageUrl={item=>item.src}
         placeholder="레이어 번호 또는 이름" pageSize={8} pageSizeOptions={[8,16,32]}
@@ -281,6 +278,10 @@ function LayerStack({document, output}) {
             disabled={pos===0} onClick={()=>move(index,-1)}/>
           <GalleryIconButton icon="down" data-move="down" label={label+" 아래로 이동"+(pos===layers.length-1?" · 이미 최하단입니다":"")}
             disabled={pos===layers.length-1} onClick={()=>move(index,1)}/>
+          {layers[index].restored && <>
+            <button type="button" disabled={busy || editing!==null} onClick={()=>startRestore(index-document.layers.length)}>패스 편집</button>
+            <button type="button" disabled={busy || editing!==null} onClick={()=>changeRestore(index-document.layers.length,null)}>복원 삭제</button>
+          </>}
           <button type="button" aria-label={label+"만 보기"}
             onClick={()=>setVisible(layers.map((_,j)=>j===index))}>단독 보기</button>
         </div>}/>
@@ -288,7 +289,7 @@ function LayerStack({document, output}) {
     {result && editing===null && <MergeCard item={result} url={resultUrl} busy={busy} title={title}
       changed={result.stack!==stack}
       active={result.stack===stack && result.indices.length===selection.length && result.indices.every(i=>visible[i])}
-      onRestore={()=>{setStack(result.stack);setVisible(result.visible);setStatus("저장한 조합을 불러왔습니다.");}}
+      onRestore={()=>{setStack(result.stack);setVisible(result.visible);setTarget(0);setStatus("저장한 조합을 불러왔습니다.");}}
       onRemove={removeMerge}/>}
   </div>;
 }

@@ -54,6 +54,24 @@ class LayerCommandsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.call('save', edit=edit, review=preview['review'])
 
+    def test_path_round_trip_and_limits(self):
+        path = dict(subtract=False, points=[[x,y]*3 for x,y in [(2,2),(4,2),(2,4)]])
+        layer = dict(dx=-1, dy=3, white=False, feather=1, paths=[path])
+        edit = dict(restores=[layer])
+        preview = self.call('preview', edit=edit)
+        self.assertEqual(preview['order'], [3,2,1])
+        self.call('save', edit=edit, review=preview['review'])
+        current = self.call('inspect')
+        self.assertEqual(current['restores'], [layer])
+        self.assertEqual(current['layers'][-1]['number'], 3)
+        self.assertEqual(self.call('preview', edit={'restores':[]})['order'], [2,1])
+        for bad in (dict(layer, dx=True), dict(layer, feather=33), dict(layer, paths=[]),
+                    dict(layer, paths=[dict(path, subtract=True)]),
+                    dict(layer, paths=[dict(path, points=[[1,2]]*3)])):
+            with self.assertRaises(ValueError):
+                self.call('preview', edit=dict(restores=[bad]))
+        self.assertEqual(self.call('inspect')['restores'], [layer])
+
     def test_invalid_inputs(self):
         for edit in ({'visible':[]}, {'order':[1,1]}, {'manual':[True]}, {'visible':[0]}, {'png':'x'}):
             with self.assertRaises(ValueError):
