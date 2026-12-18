@@ -333,13 +333,16 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .effect-waypoint-replacement label {display:grid;gap:.3rem;min-width:0}
 .effect-waypoint-replacement textarea {width:100%;min-width:0;max-width:100%}
 .effect-waypoint-replacement fieldset > button {justify-self:start}
-.building-editor-page {width:min(100% - 2rem,56rem);margin:1.5rem auto;gap:.8rem}
-.building-detail {display:grid;gap:8px;min-width:0;align-content:start}
+.building-editor-page {--building-section-gap:1.25rem;width:min(100% - 2rem,56rem);margin:1.5rem auto;gap:var(--building-section-gap)}
+.building-editor-page > .card-gallery {display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem}
+.building-editor-page > .card-gallery > :is(.gallery-results-bar,.ui-card-gallery,p) {margin:0}
+.building-editor-page .action-button {margin:0;gap:.5rem}
+.building-detail {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--building-section-gap);min-width:0;align-content:start}
 .building-detail > :is(p,details,.building-properties-form),.building-detail > .ui-action-row h2 {margin:0}
 .building-detail > button {justify-self:start}
 .building-editor-page > h1 {flex:none;font-size:var(--ui-font-page)}
 .building-editor-page > button {align-self:flex-start}
-.building-editor-page :is(.building-properties-form,.building-registration-form) {display:block;width:100%;max-width:none;margin:.5rem 0;padding:0}
+.building-editor-page :is(.building-properties-form,.building-registration-form) {display:block;width:100%;max-width:none;margin:0;padding:0}
 .building-editor-page :is(.building-properties-form,.building-registration-form) fieldset {display:grid;gap:.65rem;min-width:0;padding:.8rem}
 .building-editor-page :is(.building-properties-form,.building-registration-form) label {display:grid;gap:.3rem;min-width:0}
 .building-editor-page :is(.building-properties-form,.building-registration-form) :is(input,select) {width:100%;min-width:0}
@@ -1308,7 +1311,8 @@ input, textarea, select, .hermes-chat input, .hermes-chat textarea, .hermes-chat
 .gpu-memory-table tbody th {font-weight:400}
 .gpu-memory-table tbody tr:last-child > * {border-bottom:0}
 
-:is(.building-editor-page,.sprite-editor-page) details.generator-section-card > summary {padding:9px 12px;font-size:1rem;line-height:1.5}
+.sprite-editor-page details.generator-section-card > summary {padding:9px 12px;font-size:1rem;line-height:1.5}
+.building-editor-page details.generator-section-card > summary {padding:.8rem;font-size:1rem;line-height:1.5}
 :is(.building-editor-page,.sprite-editor-page) .generator-section-card-heading {font-size:var(--ui-font-section)}
 :is(.building-editor-page,.sprite-editor-page) .generator-section-card > summary:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 :is(.building-editor-page,.sprite-editor-page) .generator-section-card[open] > summary {box-shadow:inset 0 0 0 1px var(--accent)}
@@ -1380,10 +1384,12 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .building-edit-layout {display:grid;align-items:start;gap:1rem;min-width:0}
 .building-preview-panel {min-width:0}
 .building-properties-form fieldset > p,.building-properties-form fieldset > label {margin:0}
-.building-preview-panel p,.building-shadow-help {margin:0;color:var(--muted);font-size:.9rem;line-height:1.45}
+.building-preview-panel p,.building-shadow-help {margin:0;color:var(--muted);font-size:.875rem;line-height:1.5}
 .building-preview-panel canvas + p {margin-top:.5rem}
+.building-edit-actions {display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem}
+.building-edit-actions > p {margin:0}
 .building-control-row {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
-.building-control-row > span {margin-inline-end:.25rem}
+.building-properties-form .building-control-row > span {margin:0}
 :is(.building-edit-layout,.billboard-edit-layout) > .ui-option-grid > :not(.billboard-checkbox) {
   display:grid;align-content:start;min-inline-size:0;gap:4px;margin:0;
 }

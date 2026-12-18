@@ -203,19 +203,21 @@ export function BuildingProperties({building,generation,busy,disabledReason,setB
     {widthSizeError && <p id={`${sizeErrorId}-displayWidthAdjustment`} role="alert">{widthSizeError}</p>}
     {heightSizeError && <p id={`${sizeErrorId}-displayHeightAdjustment`} role="alert">{heightSizeError}</p>}
     <p className="building-shadow-help">시작 배율까지 최대 농도를 유지하고, 지정한 길이만큼 상하좌우로 번집니다.</p>
-    <div className="building-control-row" role="group" aria-label="층별 그림자 길이 추천">
-      <span>층별 권장 길이</span>
-      <button type="button" onClick={()=>edit({...values,shadowLength:30})}>1층 · 30px</button>
-      <button type="button" onClick={()=>edit({...values,shadowLength:40})}>2층 · 40px</button>
+    <div className="building-edit-actions">
+      <div className="building-control-row" role="group" aria-label="층별 그림자 길이 추천">
+        <span>층별 권장 길이</span>
+        <button type="button" onClick={()=>edit({...values,shadowLength:30})}>1층 · 30px</button>
+        <button type="button" onClick={()=>edit({...values,shadowLength:40})}>2층 · 40px</button>
+      </div>
+      <div className="building-control-row">
+      <button type="button" onClick={()=>edit({...values,...BUILDING_GRADIENT_DEFAULTS})}>그라데이션 초기화</button>
+      <button type="button" onClick={()=>edit({...values,displayWidthAdjustment:0,displayHeightAdjustment:0})}>크기 보정 초기화</button>
+      {changed && <button type="button" onClick={event=>{restoreCancelFocus.current=document.activeElement===event.currentTarget;edit(original);}}>편집 취소</button>}
+      </div>
+      {changed && <><p>{building.maps.length ? `이 에셋의 표시 속성을 사용하는 배치 ${building.maps.length}곳에 변경이 적용됩니다.` : "등록된 맵 배치가 없는 에셋의 표시 속성을 저장합니다."}</p><ResultTable table={{title:"저장할 표시 속성",summary:building.texture,columns:["항목","기존 값","편집값"],rows:propertyChanges(original,values)}}/></>}
+      <ActionButton variant="primary" type="submit" buttonRef={saveButton} reasons={[!changed && "변경한 속성이 없습니다.",Object.values(fieldIssues).some(Boolean) && "범위를 벗어난 속성을 수정하세요.",sizeError && "표시 크기 보정을 수정하세요."]}>표시 속성 저장</ActionButton>
+      {error && <p ref={saveErrorRef} tabIndex={-1} role="alert">{error}</p>}
     </div>
-    <div className="building-control-row">
-    <button type="button" onClick={()=>edit({...values,...BUILDING_GRADIENT_DEFAULTS})}>그라데이션 초기화</button>
-    <button type="button" onClick={()=>edit({...values,displayWidthAdjustment:0,displayHeightAdjustment:0})}>크기 보정 초기화</button>
-    {changed && <button type="button" onClick={event=>{restoreCancelFocus.current=document.activeElement===event.currentTarget;edit(original);}}>편집 취소</button>}
-    </div>
-    {changed && <><p>{building.maps.length ? `이 에셋의 표시 속성을 사용하는 배치 ${building.maps.length}곳에 변경이 적용됩니다.` : "등록된 맵 배치가 없는 에셋의 표시 속성을 저장합니다."}</p><ResultTable table={{title:"저장할 표시 속성",summary:building.texture,columns:["항목","기존 값","편집값"],rows:propertyChanges(original,values)}}/></>}
-    <ActionButton variant="primary" type="submit" buttonRef={saveButton} reasons={[!changed && "변경한 속성이 없습니다.",Object.values(fieldIssues).some(Boolean) && "범위를 벗어난 속성을 수정하세요.",sizeError && "표시 크기 보정을 수정하세요."]}>표시 속성 저장</ActionButton>
-    {error && <p ref={saveErrorRef} tabIndex={-1} role="alert">{error}</p>}
   </fieldset></form>;
 }
 
