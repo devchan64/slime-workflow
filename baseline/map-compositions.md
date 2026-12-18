@@ -37,7 +37,7 @@
 
 | 지역 | 월드맵 전경 | 높은 사선 원경 | 눈높이·낮은 사선 장면 | 국소 원화·시설 |
 |---|---|---|---|---|
-| [이슬온](city/iseulon/README.md) | — | [v1](city/iseulon/iseulon-eagle-eye-v1.png) | [길드 앞 첫 인계](city/iseulon/iseulon-world-scene-v1.png) | [iseulon-market-awning-v1.webp](city/iseulon/iseulon-market-awning-v1.webp) |
+| [이슬온](city/iseulon/README.md) | — | [v1](city/iseulon/iseulon-eagle-eye-v1.png) | [길드 앞 첫 인계](city/iseulon/iseulon-world-scene-v1.png) | [공동 마당과 시장 차양](city/iseulon/iseulon-courtyard-v1.webp) · [길드 회관](city/iseulon/iseulon-guild-v1.html) |
 | [갈대나루](city/reedhaven/README.md) | [썸네일](city/reedhaven/reedhaven-v1.png) | [v1](city/reedhaven/reedhaven-eagle-eye-v1.png) | [들판 기록이 서점으로 돌아오는 순간](city/reedhaven/reedhaven-world-scene-v1.png) | — |
 | [돌온재](city/stonewarm/README.md) | [썸네일](city/stonewarm/stonewarm-v1.png) | [v1](city/stonewarm/stonewarm-eagle-eye-v1.png) | [돌을 분류하고 작업을 인계하는 공방](city/stonewarm/stonewarm-world-scene-v1.png) | — |
 | [곡온벌](city/grainstead/README.md) | — | [v1](city/grainstead/grainstead-eagle-eye-v1.png) | [건조 마당에서 공동 창고로](city/grainstead/grainstead-world-scene-v1.png) | — |
