@@ -47,9 +47,15 @@ async function readJob(id,{signal}={}){
   return data;
 }
 
-function LayerResult({id}){
+function LayerResult({id,history=false}){
   const output="/management/assistant/see-through/"+id+"/";
   const [result,setResult]=useState(null),[error,setError]=useState(""),[revision,refresh]=useState(0);
+  useEffect(()=>{
+    if(!history)return;
+    const resumed=event=>{if(event.detail===id)refresh(n=>n+1);};
+    window.addEventListener("see-through-resumed",resumed);
+    return ()=>window.removeEventListener("see-through-resumed",resumed);
+  },[id,history]);
   useEffect(()=>{
     const controller=new AbortController();
     let timer;
@@ -71,7 +77,7 @@ function LayerResult({id}){
     {error && <p role="alert">{error}</p>}
     {!result && !error && <p role="status">분리 결과를 불러오는 중입니다.</p>}
     {result && <><JobStatus state={result.status}/><GenerationProgress job={result} jobId={id} service={service}/>
-      <GeneratorJobControls service={service} id={id} state={result.status} resumeEnabled={false} refresh={()=>refresh(n=>n+1)}/>
+      <GeneratorJobControls service={service} id={id} state={result.status} showActions={!history} refresh={()=>refresh(n=>n+1)}/>
 
       {result.status==="running" && result.metrics?.worker_progress?.stage==="inference" &&
         <p>{result.metrics.worker_progress.step < totalSteps/2 ? "몸과 의상 분리" : result.metrics.worker_progress.step < totalSteps ? "머리와 얼굴 분리" : "레이어 복원 및 깊이 추정"}</p>}
@@ -111,7 +117,7 @@ export default function SeeThroughPage({embedded=false}){
     </nav>
     {historyView ? <StandaloneGeneratorHistory service={service} readJob={readJob}
       restore={(_,record)=>location.assign(inputHref(currentSessionId,record.id))}
-      renderResult={id=><LayerResult key={id} id={id}/>}/> : <LayerInput inputBox={inputBox}/>}
+      renderResult={id=><LayerResult key={id} id={id} history/>}/> : <LayerInput inputBox={inputBox}/>}
   </article>;
 }
 

@@ -5,6 +5,16 @@ from workflow.domains.image.three_reference_generation import verify_reference_s
 from workflow.common.video_result_files import enrich_video_result_status
 from workflow.common.queue_generation_telemetry import merge_generation_worker_metrics
 from workflow.common.video_job_recovery import normalize_recovered_video_metrics, recover_interrupted_video_job
+
+RESUME_PROFILES = {
+    '/dwpose': 'dwpose-pose',
+    '/minimax-h3-i2v': 'minimax-h3-i2v-licenses',
+    '/minimax-h3-ref2va': 'minimax-h3-ref2va',
+    '/qwen-image-layered': 'qwen-image-layered',
+    '/see-through': 'see-through',
+}
+
+
 class ReferenceVideoGenerationManager(ImageGenerationManager):
  def __init__(self,current_route_prefix,current_job_storage,current_runner_path,current_request_validator,current_assets_validator,current_assets_inspector=None):
   super().__init__(reference_upload_enabled=True)
@@ -37,10 +47,9 @@ class ReferenceVideoGenerationManager(ImageGenerationManager):
  def inspect_video_resume_availability(self):
   from workflow.common.model_prepare_process import inspect_registered_preparation_strict
   from workflow.domains.image.image_generation import WORKFLOW_ROOT_PATH
-  current_preparation_profiles={'/dwpose':'dwpose-pose','/minimax-h3-i2v':'minimax-h3-i2v-licenses','/minimax-h3-ref2va':'minimax-h3-ref2va','/qwen-image-layered':'qwen-image-layered'}
-  if self.route_prefix_value not in current_preparation_profiles:return 'unknown'
+  if self.route_prefix_value not in RESUME_PROFILES:return 'unknown'
   try:
-   current_preparation_state=inspect_registered_preparation_strict(WORKFLOW_ROOT_PATH,current_preparation_profiles[self.route_prefix_value])
+   current_preparation_state=inspect_registered_preparation_strict(WORKFLOW_ROOT_PATH,RESUME_PROFILES[self.route_prefix_value])
   except (OSError,ValueError,TypeError):return 'unknown'
   if current_preparation_state=='running':return 'download_running'
   return 'available' if current_preparation_state in ('idle','completed','failed') else 'unknown'
@@ -56,7 +65,7 @@ class ReferenceVideoGenerationManager(ImageGenerationManager):
   from pathlib import Path
   from workflow.common.gpu_job_queue import open_gpu_resume_lock
   selected_job_directory=Path(selected_job_directory)
-  if self.route_prefix_value not in ('/minimax-h3-i2v','/minimax-h3-ref2va','/dwpose','/qwen-image-layered'):
+  if self.route_prefix_value not in RESUME_PROFILES:
    raise ValueError('이 영상 서비스는 재개 검토를 지원하지 않습니다.')
   if (not re.fullmatch(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}',selected_job_directory.name)
       or selected_job_directory.is_symlink() or not selected_job_directory.is_dir()
@@ -108,8 +117,7 @@ class ReferenceVideoGenerationManager(ImageGenerationManager):
   from workflow.common.gpu_job_queue import resume_gpu_generation
   from workflow.common.model_prepare_process import hold_registered_preparation_guard
   selected_job_directory=Path(selected_job_directory)
-  current_preparation_profiles={'/dwpose':'dwpose-pose','/minimax-h3-i2v':'minimax-h3-i2v-licenses','/minimax-h3-ref2va':'minimax-h3-ref2va','/qwen-image-layered':'qwen-image-layered'}
-  if (self.route_prefix_value not in current_preparation_profiles
+  if (self.route_prefix_value not in RESUME_PROFILES
       or not re.fullmatch(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}',selected_job_directory.name)
       or selected_job_directory.is_symlink() or not selected_job_directory.is_dir()
       or selected_job_directory.parent.resolve()!=Path(self.job_storage_root).resolve()):
@@ -135,7 +143,7 @@ class ReferenceVideoGenerationManager(ImageGenerationManager):
    if self.fingerprint_generation_resume_inputs(current_locked_directory)['fingerprint']!=expected_fingerprint_value:
     raise ValueError('영상 재개 검증 중 입력이 변경됐습니다.')
   current_legacy_record={'command':expected_command_values,'service':expected_service_value}
-  with hold_registered_preparation_guard(WORKFLOW_ROOT_PATH,current_preparation_profiles[self.route_prefix_value]):
+  with hold_registered_preparation_guard(WORKFLOW_ROOT_PATH,RESUME_PROFILES[self.route_prefix_value]):
    return resume_gpu_generation(selected_job_directory,legacy_command_record=current_legacy_record,expected_resume_service=expected_service_value,expected_resume_command=expected_command_values,resume_locked_preflight_callback=validate_locked_video_resume)
  def select_generation_runner(self,saved_request_record=None):
   return self.current_runner_path

@@ -27,6 +27,58 @@ class SeeThroughTests(unittest.TestCase):
     def setUp(self):
         self.payload = dict(action='generate', images=[sample(128)], seed=42)
 
+    def test_reviewed_resume_preserves_job_and_rechecks_inputs(self):
+        from contextlib import nullcontext
+        with TemporaryDirectory() as tmp:
+            manager = SeeThroughManager()
+            manager.job_storage_root = Path(tmp)
+            manager.current_assets_validator = lambda: None
+            job = Path(tmp)/'2026-12-18_11-11-50-18ad2fc4'
+            job.mkdir()
+            saved = save_three_reference_inputs(job, validate_request(self.payload), preserve_alpha=True)
+            request = job/'request.json'
+            request.write_text(json.dumps(saved))
+            status = job/'status.json'
+            for command in ('resume-preview','resume-reviewed'):
+                payload = {'id':job.name}
+                if command == 'resume-reviewed':
+                    payload['expected_resume_fingerprint'] = 'a'*64
+                self.assertIsNotNone(resolve_management_command('see-through',command,payload))
+            with (patch.object(manager,'inspect_video_resume_availability',return_value='available'),
+                  patch('workflow.common.reference_video_generation.recover_interrupted_video_job'),
+                  patch('workflow.common.model_prepare_process.hold_registered_preparation_guard',return_value=nullcontext()),
+                  patch('workflow.common.gpu_job_queue.launch_gpu_process') as launch):
+                for state in ('queued','running','completed'):
+                    status.write_text(json.dumps({'status':state}))
+                    with self.assertRaises(ValueError):
+                        manager.preview_generation_resume(job)
+                for state in ('failed','cancelled'):
+                    status.write_text(json.dumps({'status':state}))
+                    preview = manager.preview_generation_resume(job)
+                    self.assertEqual(preview['status'],state)
+                fingerprint = preview['expected_resume_fingerprint']
+                request.write_text(json.dumps(dict(saved,seed=43)))
+                with self.assertRaises(ValueError):
+                    manager.resume_reviewed_generation_job(job,fingerprint)
+                request.write_text(json.dumps(dict(saved,steps=99)))
+                with self.assertRaises(ValueError):
+                    manager.preview_generation_resume(job)
+                request.write_text(json.dumps(saved))
+                launch.assert_not_called()
+                (job/'cancel.request').touch()
+                result = manager.resume_reviewed_generation_job(job,fingerprint)
+                self.assertEqual(result,{'id':job.name,'status':'queued'})
+                self.assertEqual(launch.call_args.args[1:3],(job,'see-through'))
+                self.assertEqual(json.loads(request.read_text()),saved)
+                self.assertFalse((job/'cancel.request').exists())
+                with self.assertRaises(ValueError):
+                    manager.resume_reviewed_generation_job(job,fingerprint)
+                launch.assert_called_once()
+                status.write_text(json.dumps({'status':'failed'}))
+                (job/'reference-1.png').write_bytes(b'changed')
+                with self.assertRaises(ValueError):
+                    manager.preview_generation_resume(job)
+
     def test_transparent_snapshot_preserves_alpha_and_default_rejects(self):
         checked = validate_request(self.payload)
         self.assertEqual((checked['resolution'], checked['steps']), (1024, 120))

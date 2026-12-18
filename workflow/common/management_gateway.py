@@ -195,6 +195,7 @@ for _minimax_video_service in ('minimax-h3-i2v', 'minimax-h3-ref2va'):
 MANAGEMENT_SERVICE_COMMANDS['qwen-image-layered'] += ('prioritize',)
 MANAGEMENT_SERVICE_COMMANDS['see-through'] += ('prioritize',)
 MANAGEMENT_SERVICE_COMMANDS['qwen-image-layered'] += ('resume-preview', 'resume-reviewed')
+MANAGEMENT_SERVICE_COMMANDS['see-through'] += ('resume-preview', 'resume-reviewed')
 
 
 RETIRED_GENERATOR_SERVICES = frozenset(['billboard-generator',

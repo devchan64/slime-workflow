@@ -57,6 +57,18 @@ class SeeThroughManager(ReferenceVideoGenerationManager):
         super().__init__('/'+SERVICE, JOBS, 'workflow/generators/see_through/worker.py',
                          validate_request, validate, inspect_model)
 
+    def validate_generation_resume(self, selected_job_directory, recover_interrupted_value=True):
+        import base64
+        saved = super().validate_generation_resume(selected_job_directory, recover_interrupted_value)
+        if saved.get('references') != ['reference-1.png'] or not {'seed', 'steps'} <= saved.keys():
+            raise ValueError('재개할 See-through 입력과 시드, 스텝을 확인하세요.')
+        payload = {key:saved[key] for key in ('action', 'seed', 'steps', 'history_tag', 'profile_unet') if key in saved}
+        payload['images'] = [base64.b64encode((selected_job_directory/'reference-1.png').read_bytes()).decode('ascii')]
+        checked = validate_request(payload)
+        if any(saved.get(key) != checked[key] for key in ('width', 'height', 'frames', 'resolution')):
+            raise ValueError('저장된 See-through 입력 크기 또는 프레임 설정이 다릅니다.')
+        return saved
+
     def select_generation_service(self, saved_request_record=None):
         return SERVICE
 
