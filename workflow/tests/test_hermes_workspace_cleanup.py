@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 from scripts.cleanup_hermes_workspaces import cleanup_hermes_workspaces
+from scripts.hermes_workspace_archive import restore_workspace_copy, workspace_archive_root
 from workflow.domains.hermes_agent.direct_workspace import prepare_direct_workspace, collect_direct_diff
 from workflow.domains.hermes_agent.workspace_snapshot import copy_snapshot_source_files, run_snapshot_git_command
 
@@ -104,7 +105,51 @@ class HermesWorkspaceCleanupTests(unittest.TestCase):
         self.current_source_path.write_text('uncommitted')
         self.create_isolated_snapshot()
         self.current_source_path.write_text('before')
-        self.assertFalse(cleanup_hermes_workspaces(self.workflow_repository_root, apply_cleanup=True))
+        previous_status_bytes = (self.current_job_path/'status.json').read_bytes()
         (self.current_job_path/'status.json').write_text('{"status":"completed","exit_code":0,"completed_at":"2099-01-01T00:00:00Z"}')
         self.assertFalse(cleanup_hermes_workspaces(self.workflow_repository_root, apply_cleanup=True))
         self.assertEqual((self.current_workspace_path/'source').read_text(), 'uncommitted')
+
+        (self.current_job_path/'status.json').write_bytes(previous_status_bytes)
+        self.assertEqual(cleanup_hermes_workspaces(self.workflow_repository_root, apply_cleanup=True), [self.current_workspace_path])
+        current_restore_path = self.workflow_repository_root/'recovered'
+        restore_workspace_copy(self.workflow_repository_root, self.current_job_path.name, current_restore_path)
+        self.assertEqual((current_restore_path/'source').read_text(), 'uncommitted')
+        self.assertEqual(run_snapshot_git_command(current_restore_path, ['status', '--porcelain']), b'')
+        with self.assertRaises(FileExistsError):
+            restore_workspace_copy(self.workflow_repository_root, self.current_job_path.name, current_restore_path)
+        with self.assertRaises(ValueError):
+            restore_workspace_copy(self.workflow_repository_root, '../invalid', self.workflow_repository_root/'unsafe')
+
+    def test_archive_corruption_keeps_original_and_rejects_restore(self):
+        import hashlib
+        self.create_isolated_snapshot()
+        current_file_digest = hashlib.sha256(b'before').hexdigest()
+        current_object_path = workspace_archive_root(self.workflow_repository_root)/'objects'/current_file_digest[:2]/current_file_digest
+        current_object_path.parent.mkdir(parents=True)
+        current_object_path.write_bytes(b'corrupt')
+        self.assertFalse(cleanup_hermes_workspaces(self.workflow_repository_root, apply_cleanup=True))
+        self.assertEqual((self.current_workspace_path/'source').read_text(), 'before')
+
+    def test_two_jobs_share_content_but_restore_independently(self):
+        import hashlib
+        import shutil
+        self.create_isolated_snapshot()
+        second_job_path = self.current_job_path.with_name('2026-01-01_00-00-01-abcdef02')
+        shutil.copytree(self.current_job_path, second_job_path)
+        run_snapshot_git_command(second_job_path/'workspace', ['update-index', '--refresh'])
+        selected_job_names = {self.current_job_path.name}
+        self.assertEqual(cleanup_hermes_workspaces(self.workflow_repository_root, apply_cleanup=True,
+                                                   selected_job_names=selected_job_names), [self.current_workspace_path])
+        self.assertTrue((second_job_path/'workspace').is_dir())
+        self.assertEqual(cleanup_hermes_workspaces(self.workflow_repository_root, apply_cleanup=True),
+                         [second_job_path/'workspace'])
+        current_archive_root = workspace_archive_root(self.workflow_repository_root)
+        current_file_digest = hashlib.sha256(b'before').hexdigest()
+        self.assertEqual(len(list((current_archive_root/'objects').glob('*/'+current_file_digest))), 1)
+        self.assertEqual(len(list((current_archive_root/'jobs').glob('*.json.zlib'))), 2)
+        self.current_source_path.unlink()
+        for current_job_path in (self.current_job_path, second_job_path):
+            restored_workspace_path = self.workflow_repository_root/current_job_path.name
+            restore_workspace_copy(self.workflow_repository_root, current_job_path.name, restored_workspace_path)
+            self.assertEqual((restored_workspace_path/'source').read_text(), 'before')

@@ -18,6 +18,7 @@ import http.client
 import hashlib
 import json
 import shutil
+import stat
 import subprocess
 import threading
 import time
@@ -299,6 +300,27 @@ def publish_latest_review_record(ui_review_snapshot_root, current_source_record)
     os.replace(current_record_file.name, ui_review_snapshot_root/'latest.json')
 
 
+def snapshot_review_bundle(source, destination):
+    """검증한 불변 에셋만 공유하고 출처와 수정 가능한 파일은 독립적으로 저장한다."""
+    from workflow.import_ui_bundle import load_ui_bundle
+    _, files, manifest = load_ui_bundle(source)
+    destination.mkdir()
+    for name, content in files.items():
+        original = source/name
+        target = destination/name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        mode = original.lstat().st_mode
+        if name.startswith('assets/') and stat.S_ISREG(mode) and stat.S_IMODE(mode) == 0o444:
+            try:
+                os.link(original, target, follow_symlinks=False)
+                continue
+            except OSError as error:
+                if error.errno not in (errno.EXDEV, errno.EMLINK, errno.EPERM, errno.EOPNOTSUPP):
+                    raise
+        target.write_bytes(content)
+    (destination/'manifest.json').write_bytes(manifest)
+
+
 def prepare_locked_review_bundle(frontend_repository_path, ui_review_snapshot_root):
     from workflow.import_ui_bundle import load_ui_bundle
     source_hash_value = calculate_frontend_review_source_hash(frontend_repository_path)
@@ -339,11 +361,10 @@ def prepare_locked_review_bundle(frontend_repository_path, ui_review_snapshot_ro
     if (source_bundle_path.parent.parent != frontend_repository_path/'.tmp' or source_bundle_path.name != 'ui-review'
             or source_bundle_path.resolve() != source_bundle_path):
         raise ValueError('검수 빌드 경로가 올바르지 않습니다.')
-    load_ui_bundle(source_bundle_path)
     snapshot_directory = ui_review_snapshot_root/(datetime.now(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d_%H-%M-%S')+'-'+source_hash_value[:12])
     snapshot_directory.mkdir(parents=True, exist_ok=False)
     destination_bundle_path = snapshot_directory/'ui-review'
-    shutil.copytree(source_bundle_path, destination_bundle_path)
+    snapshot_review_bundle(source_bundle_path, destination_bundle_path)
     load_ui_bundle(destination_bundle_path)
     source_record = {'sourceHash': source_hash_value, 'sourceRepository': str(frontend_repository_path), 'sourceBundle': str(source_bundle_path), 'snapshotBundle': str(destination_bundle_path)}
     (snapshot_directory/'ui-review-source.json').write_text(json.dumps(source_record, ensure_ascii=False, indent=2))

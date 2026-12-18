@@ -14,6 +14,7 @@ import time
 
 WORKFLOW_REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(WORKFLOW_REPOSITORY_ROOT))
+from scripts.hermes_workspace_archive import archive_and_verify_workspace, restore_workspace_copy
 from scripts.review_tmp_usage import completed_hermes_workspace, list_physical_directories, read_temporary_record
 from workflow.domains.hermes_agent.direct_workspace import REPOSITORIES
 from workflow.domains.hermes_agent.workspace_config import resolve_workspace
@@ -151,7 +152,6 @@ def verify_workspace_changes(workflow_repository_root, current_workspace_path, c
             raise ValueError('미반영·미추적·무시 파일 존재')
     # 복사 당시 미커밋 파일까지 모두 보존한다. 변경분은 실제 저장소 HEAD와 일치해야 한다.
     current_head_entries = {}
-    current_saved_entries = {}
     current_repo_names = {Path(name).parts[0] for name in current_baseline_tree.keys() | current_index_tree.keys()} if current_multi_mode else {''}
     for current_repo_name in current_repo_names:
         if current_multi_mode and current_repo_name == 'AGENTS.md':
@@ -164,32 +164,24 @@ def verify_workspace_changes(workflow_repository_root, current_workspace_path, c
         current_repo_path = current_source_root/current_repo_name
         if current_repo_path.resolve(strict=True) != current_repo_path or not (current_repo_path/'.git').is_dir():
             raise ValueError('원본 저장소 경로 불일치')
-        current_source_head = (current_baseline_record.get('source_heads', {}).get(current_repo_name)
-                               if current_multi_mode else current_baseline_record.get('source_head') or current_baseline_record.get('source_heads', {}).get(''))
-        for current_revision_name, current_target_entries in [('HEAD', current_head_entries),
-                                                              (current_source_head, current_saved_entries)]:
-            if current_revision_name is None and current_direct_mode:
-                continue
-            if current_revision_name != 'HEAD' and not re.fullmatch('[a-f0-9]{40}', current_revision_name):
-                raise ValueError('원본 커밋 형식 오류')
-            current_target_entries.update({str(Path(current_repo_name)/name): entry for name, entry in
-                                           read_workspace_tree(current_repo_path, current_revision_name).items()})
-    for current_relative_name, current_saved_entry in current_baseline_tree.items():
-        if current_saved_entry not in (current_saved_entries.get(current_relative_name), current_head_entries.get(current_relative_name)):
-            raise ValueError('기준 사본에만 남은 파일')
+        current_head_entries.update({str(Path(current_repo_name)/name): entry for name, entry in
+                                     read_workspace_tree(current_repo_path, 'HEAD').items()})
+    # 기준 사본 고유 파일은 별도로 보관한다. 작업에서 생긴 변경은 여전히 실제 반영을 요구한다.
     for current_relative_name in current_baseline_tree.keys() | current_index_tree.keys():
         current_index_entry = current_index_tree.get(current_relative_name)
         if current_index_entry != current_baseline_tree.get(current_relative_name) and current_index_entry != current_head_entries.get(current_relative_name):
             raise ValueError('실제 저장소에 반영되지 않은 패치')
 
 
-def cleanup_hermes_workspaces(workflow_repository_root, *, apply_cleanup=False):
+def cleanup_hermes_workspaces(workflow_repository_root, *, apply_cleanup=False, selected_job_names=None):
     current_jobs_root = workflow_repository_root/'.tmp/test/hermes-agent/jobs'
     current_time_value = time.time()
     selected_workspace_paths = []
     if current_jobs_root.resolve() != current_jobs_root:
         raise ValueError('작업 루트 링크')
     for current_job_path in list_physical_directories(current_jobs_root):
+        if selected_job_names is not None and current_job_path.name not in selected_job_names:
+            continue
         current_workspace_path = current_job_path/'workspace'
         if not HERMES_JOB_IDENTIFIER.fullmatch(current_job_path.name) or not current_workspace_path.is_dir():
             continue
@@ -218,6 +210,9 @@ def cleanup_hermes_workspaces(workflow_repository_root, *, apply_cleanup=False):
                     fcntl.flock(current_resume_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 elif os.path.lexists(current_job_path/'resume.lock'):
                     acquire_cleanup_lock(current_job_path/'resume.lock')
+                if apply_cleanup:
+                    archive_and_verify_workspace(workflow_repository_root, current_workspace_path,
+                                                 current_file_states, current_job_records[0])
                 acquire_cleanup_lock(current_jobs_root/'.service.lock')
                 check_pending_work(workflow_repository_root, current_job_path)
                 if (verify_workspace_records(current_job_path, current_time_value) != current_job_records
@@ -244,5 +239,18 @@ def cleanup_hermes_workspaces(workflow_repository_root, *, apply_cleanup=False):
 
 if __name__ == '__main__':
     cleanup_argument_parser = argparse.ArgumentParser(description=__doc__)
-    cleanup_argument_parser.add_argument('--apply', action='store_true', help='검증된 Hermes 작업 사본만 삭제')
-    cleanup_hermes_workspaces(WORKFLOW_REPOSITORY_ROOT, apply_cleanup=cleanup_argument_parser.parse_args().apply)
+    cleanup_mode_group = cleanup_argument_parser.add_mutually_exclusive_group()
+    cleanup_mode_group.add_argument('--restore', nargs=2, metavar=('JOB_ID', 'NEW_DIRECTORY'),
+                                    help='보관 사본을 새 폴더에 복원')
+    cleanup_mode_group.add_argument('--apply', action='store_true', help='검증된 Hermes 작업 사본만 삭제')
+    current_command_options = cleanup_argument_parser.parse_args()
+    if current_command_options.restore:
+        current_job_name, current_restore_target = current_command_options.restore
+        restored_manifest = restore_workspace_copy(
+            WORKFLOW_REPOSITORY_ROOT, current_job_name, Path(current_restore_target).absolute())
+        if restored_manifest.get('revision'):
+            print('폐기 파일 제외', len(restored_manifest['revision']['discarded']),
+                  '복원 기준 커밋', restored_manifest['baseline']['baseline_commit'])
+        print('복원 검증 완료', current_restore_target)
+    else:
+        cleanup_hermes_workspaces(WORKFLOW_REPOSITORY_ROOT, apply_cleanup=current_command_options.apply)

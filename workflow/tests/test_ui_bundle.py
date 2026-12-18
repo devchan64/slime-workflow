@@ -26,6 +26,28 @@ class UiBundleTests(unittest.TestCase):
         (bundle_directory_path/'manifest.json').write_text(json.dumps(manifest_value))
         return bundle_directory_path
 
+    def test_snapshot_shares_only_verified_readonly_assets(self):
+        import errno
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = self.make_bundle(root)
+            asset = source/'assets/shared.js'
+            asset.parent.mkdir()
+            asset.write_bytes(b'shared')
+            asset.chmod(0o444)
+            record = json.loads((source/'manifest.json').read_text())
+            record['files'].append(dict(path='assets/shared.js', sha256=hashlib.sha256(b'shared').hexdigest()))
+            (source/'manifest.json').write_text(json.dumps(record))
+            serve.snapshot_review_bundle(source, root/'snapshot')
+            self.assertTrue(asset.samefile(root/'snapshot/assets/shared.js'))
+            for name in ('manifest.json', 'review/sample.html'):
+                self.assertFalse((source/name).samefile(root/'snapshot'/name))
+            with patch.object(serve.os, 'link', side_effect=OSError(errno.EXDEV, 'cross-device')):
+                serve.snapshot_review_bundle(source, root/'copy')
+            self.assertFalse(asset.samefile(root/'copy/assets/shared.js'))
+            asset.unlink()
+            self.assertEqual(load_ui_bundle(root/'snapshot'), load_ui_bundle(root/'copy'))
+
     def test_review_source_hash_tracks_shared_renderer_and_asset_locks(self):
         with tempfile.TemporaryDirectory() as current_temporary_directory:
             current_frontend_root = Path(current_temporary_directory)

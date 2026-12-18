@@ -110,12 +110,14 @@ def inspect_bundle_files(current_bundle_path, current_bundle_root, is_snapshot_b
             raise ValueError('혼합 자료 또는 누락 파일')
     for current_entry_path in expected_file_paths | expected_directory_paths:
         current_entry_stat = current_entry_path.lstat()
+        shared_asset = (current_entry_path.is_relative_to(current_bundle_path/'assets')
+                        and stat.S_IMODE(current_entry_stat.st_mode) == 0o444)
         if (current_entry_stat.st_mtime >= cutoff_time_value or
                 (current_entry_path in expected_file_paths and
-                 (not stat.S_ISREG(current_entry_stat.st_mode) or current_entry_stat.st_nlink != 1))):
+                 (not stat.S_ISREG(current_entry_stat.st_mode) or (current_entry_stat.st_nlink != 1 and not shared_asset)))):
             raise ValueError('최근 변경 또는 특수 파일')
         current_file_states[current_entry_path] = (current_entry_stat.st_ino, current_entry_stat.st_ctime_ns,
-                                                   current_entry_stat.st_blocks * 512)
+                                                   current_entry_stat.st_blocks * 512 if current_entry_stat.st_nlink == 1 or current_entry_path in expected_directory_paths else 0)
     return current_file_states, expected_file_paths, expected_directory_paths
 
 

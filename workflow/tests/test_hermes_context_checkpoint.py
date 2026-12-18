@@ -87,9 +87,13 @@ class HermesContextCheckpointTest(unittest.TestCase):
         self.assertIn('현재 요청', measured[0])
         self.assertIn('현재 요청', result['query'])
         self.assertIn('summary', result['query'])
-        disabled = prepare_context_request(messages, '현재 요청', lambda _: 54400, 'http://localhost',
-                                           automatic=False, compressor_factory=Compressor)
+        original_messages = [dict(message) for message in messages]
+        with patch('workflow.domains.hermes_agent.context_runtime.compress_context') as compress:
+            disabled = prepare_context_request(messages, '현재 요청', lambda _: 54400, 'http://localhost',
+                                               automatic=False, compressor_factory=Compressor)
+            compress.assert_not_called()
         self.assertEqual(disabled['state'], 'disabled')
+        self.assertEqual(disabled['messages'], original_messages)
         class Fallback(Compressor):
             _previous_summary = None
         with self.assertRaises(RuntimeError):

@@ -95,6 +95,29 @@ class AutomaticReviewCleanupTests(unittest.TestCase):
                 self.assertEqual(current_bundle_path.exists(), current_bundle_path not in expected_review_paths)
         self.assertFalse(self.cleanup_review_cache(self.workflow_repository_root, apply_cleanup=True))
 
+    def test_shared_asset_survives_cleanup_of_another_bundle(self):
+        import hashlib
+        shared = None
+        for bundle in (*self.current_bundle_pairs[1], *self.current_bundle_pairs[6]):
+            asset = bundle/'assets/shared.js'
+            asset.parent.mkdir()
+            if shared is None:
+                asset.write_bytes(b'shared')
+                asset.chmod(0o444)
+                shared = asset
+            else:
+                os.link(shared, asset)
+            manifest = bundle/'manifest.json'
+            record = json.loads(manifest.read_bytes())
+            record['files'].append(dict(path='assets/shared.js', sha256=hashlib.sha256(b'shared').hexdigest()))
+            manifest.write_text(json.dumps(record))
+            for item in (asset, asset.parent, manifest, bundle):
+                os.utime(item, (100, 100))
+        removed = self.cleanup_review_cache(self.workflow_repository_root, apply_cleanup=True)
+        self.assertTrue(set(self.current_bundle_pairs[1]) <= removed)
+        for bundle in self.current_bundle_pairs[6]:
+            self.assertEqual((bundle/'assets/shared.js').read_bytes(), b'shared')
+
     def test_mixed_modified_and_linked_bundles_protect_sources(self):
         current_changed_file = self.current_bundle_pairs[1][1]/'review/sample.html'
         current_changed_file.write_text('changed')
