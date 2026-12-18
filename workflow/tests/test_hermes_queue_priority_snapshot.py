@@ -4,7 +4,7 @@ from workflow.domains.hermes_agent.management_observer import read_hermes_queue_
 from workflow.domains.hermes_agent.priority_observer import preview_hermes_queue_priority
 
 
-class QwenPrioritySnapshotTests(unittest.TestCase):
+class HermesQueuePrioritySnapshotTests(unittest.TestCase):
     def test_verified_owner_survives_snapshot_and_preview(self):
         job='2026-12-15_16-38-57-2fb06dc3'
         item={'id':job,'service':'minimax-h3-i2v','source_service':'minimax-h3-i2v','executor_identity':'verified','ticket_revision':'a'*64}
