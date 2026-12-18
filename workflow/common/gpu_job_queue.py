@@ -35,8 +35,6 @@ GPU_MEMORY_REQUIREMENTS['minimax-h3-i2v'] = 81920
 GPU_MEMORY_REQUIREMENTS['minimax-h3-ref2va'] = 81920
 GPU_MEMORY_REQUIREMENTS['minimax-h3-experiment'] = 81920  # H3 최초 실행 전 보수적 GPU 단독 예약.
 GPU_MEMORY_REQUIREMENTS['minimax-h3-image'] = 81920  # 이미지 모델 실측 전 단독 예약.
-GPU_MEMORY_REQUIREMENTS['see-through'] = 24 * 1024  # BF16 두 모델과 작업 공간의 초기 예약
-GPU_MEMORY_REQUIREMENTS['qwen-image-layered'] = 64 * 1024  # 공유 가중치 약 54 GiB 기반의 실측 전 초기 예약.
 GPU_MEMORY_REQUIREMENTS['unirig-experiment'] = 32768  # 초기 실측 전 보수적 단독 예약.
 # 공유 실행 환경을 변경하는 동안에만 새 작업 시작을 막는다.
 GPU_EXCLUSIVE_SERVICES = frozenset({'management-setup'})
@@ -105,6 +103,9 @@ def calculate_gpu_pool_capacity(current_memory_domain,current_gpu_free_mib,curre
 
 
 def launch_gpu_process(command_argument_values, generation_job_path, generation_service_name, **process_option_values):
+    from workflow.common.management_gateway import RETIRED_GENERATOR_SERVICES
+    if generation_service_name in RETIRED_GENERATOR_SERVICES:
+        raise ValueError(f'{generation_service_name} 서비스는 폐기 대상이라 새 GPU 작업을 접수할 수 없습니다.')
     if generation_service_name == 'unirig-experiment':
         raise ValueError('UniRig 실험은 폐기되어 새 GPU 작업을 접수할 수 없습니다.')
     generation_job_path = Path(generation_job_path).resolve()
@@ -964,13 +965,11 @@ def validate_waiter_recovery(ticket_path, expected_fingerprint, job_path, *, can
             or is_gpu_control_requested(job / 'pause.request')):
         raise ValueError('복구 대상이 실행 전 대기 작업이 아닙니다.')
     service = command['service']
-    qwen_root = resolve_queue_storage(WORKFLOW_ROOT_DIRECTORY, 'qwen-image-layered')
-    allowed_qwen = service == 'qwen-image-layered' and job.parent == qwen_root and qwen_root.resolve() == qwen_root
     allowed_resident = service == 'hermes-agent' and verify_hermes_resident_queue_job_path(job)
     allowed_writer = service == 'writer-agent' and verify_writer_queue_job_path(job)
     allowed_registered = (identify_dedicated_gpu_reservation_source(str(job), service) is not None
                           or identify_gpu_queue_source(job, service) is not None)
-    if not (allowed_qwen or allowed_resident or allowed_writer or allowed_registered):
+    if not (allowed_resident or allowed_writer or allowed_registered):
         raise ValueError('자동 복구를 지원하지 않는 작업 경로입니다.')
     return record
 
@@ -1560,7 +1559,7 @@ def identify_gpu_queue_source(current_job_path,current_queue_service,current_wor
     """허용된 작업 루트와 원본 티켓 경로가 일치하면 서비스 ID만 반환한다."""
     import re
     current_root_path=Path(current_workflow_root or WORKFLOW_ROOT_DIRECTORY)
-    current_storage_paths={name:name for name in ('kimodo','dwpose','qwen-image-layered','see-through')}
+    current_storage_paths={name:name for name in ('kimodo','dwpose')}
     current_expected_service='image'
     if current_queue_service!=current_expected_service:
         return None
@@ -1589,7 +1588,7 @@ def identify_gpu_queue_source(current_job_path,current_queue_service,current_wor
 def is_dedicated_gpu_source_verifiable(current_queue_service):
     """원 서비스 작업 루트를 지정해 검증할 수 있는 대기열 서비스다."""
     from generators.music.service_constants import AUDIO_SERVICE_NAMES
-    return current_queue_service in (*AUDIO_SERVICE_NAMES,'prompt-translation','minimax-h3-experiment','minimax-h3-i2v','minimax-h3-ref2va','minimax-h3-image','review-capture','qwen-image-layered','see-through')
+    return current_queue_service in (*AUDIO_SERVICE_NAMES,'prompt-translation','minimax-h3-experiment','minimax-h3-i2v','minimax-h3-ref2va','minimax-h3-image','review-capture')
 
 
 def identify_dedicated_gpu_reservation_source(current_job_path,current_queue_service,current_workflow_root=None):
@@ -1597,8 +1596,6 @@ def identify_dedicated_gpu_reservation_source(current_job_path,current_queue_ser
     import re
     from generators.music.service_constants import AUDIO_SERVICE_NAMES
     current_source_directories={current_audio_name:current_audio_name for current_audio_name in AUDIO_SERVICE_NAMES}
-    current_source_directories['see-through']='see-through'
-    current_source_directories['qwen-image-layered']='qwen-image-layered'
     current_source_directories.update({'prompt-translation':'prompt-translation','minimax-h3-experiment':'minimax-h3-experiment','minimax-h3-i2v':'minimax-h3-i2v','minimax-h3-ref2va':'minimax-h3-ref2va','minimax-h3-image':'minimax-h3-image','review-capture':'review-capture'})
     current_directory_name=current_source_directories.get(current_queue_service)
     if current_directory_name is None or not isinstance(current_job_path,str):return None

@@ -4,9 +4,9 @@ import re
 from generators.music.service_constants import AUDIO_SERVICE_NAMES
 
 GENERATION_SERVICE_NAMES = ('minimax-h3-image', 'minimax-h3-i2v', 'minimax-h3-ref2va',
-                            'kimodo', 'dwpose', 'prompt-translation', 'see-through', 'qwen-image-layered', *AUDIO_SERVICE_NAMES)
+                            'kimodo', 'dwpose', 'prompt-translation', *AUDIO_SERVICE_NAMES)
 # 기존 이력만 보관하는 서비스는 실행·미디어 허용 목록에 추가하지 않는다.
-ARCHIVED_HISTORY_NAMES = ('flux-image', 'flux-building', 'flux-character', 'flux-expression',
+ARCHIVED_HISTORY_NAMES = ('see-through', 'qwen-image-layered', 'flux-image', 'flux-building', 'flux-character', 'flux-expression',
                           'flux-mannequin', 'flux-seamless', 'wan21-t2v', 'wan21-i2v',
                           'wan22-animate2', 'wan22-i2v', 'wan22-vace', 'wan22-fun-control')
 

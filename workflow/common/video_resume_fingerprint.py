@@ -6,7 +6,7 @@ import stat
 from pathlib import Path
 
 
-VIDEO_RESUME_SERVICES = ('minimax-h3-i2v', 'minimax-h3-ref2va', 'dwpose', 'qwen-image-layered', 'see-through')
+VIDEO_RESUME_SERVICES = ('minimax-h3-i2v', 'minimax-h3-ref2va', 'dwpose')
 
 
 def fingerprint_video_resume_inputs(current_job_directory, current_service_name):

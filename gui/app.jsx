@@ -26,8 +26,6 @@ const minimaxProfilePages = Object.fromEntries(Object.keys(minimaxProfiles).map(
 const MiniMaxH3BuildingPage = props => <MiniMaxH3ImagePage {...props} building/>;
 import WriterPage from "./WriterPage.jsx";
 import SoundEffectPage, {HeartmulaPage} from "./SoundEffectPage.jsx";
-import LayeredPage from "./LayeredPage.jsx";
-import SeeThroughPage from "./SeeThroughPage.jsx";
 import DwposePage from "./DwposePage.jsx";
 import ModelPage from "./ModelPage.jsx";
 import TranslationPage from "./TranslationPage.jsx";
@@ -72,8 +70,6 @@ const pages = {
   "/management/frame/sfx-dasheng-audiogen": SoundEffectPage,
   "/management/assistant/sound-effect": SoundEffectPage,
   "/management/assistant/dwpose": DwposePage,
-  "/management/frame/qwen-image-layered-generator":LayeredPage,
-  "/management/frame/see-through-generator":SeeThroughPage,
   "/management/frame/dwpose-generator": DwposePage,
   "/management/frame/dwpose-history": DwposeHistoryPage,
   "/management/assistant/models": ModelPage,

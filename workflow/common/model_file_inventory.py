@@ -26,9 +26,6 @@ def resolve_model_inventory_paths():
     return {
         'animationgpt': [ANIMATIONGPT_MODEL_DIRECTORY, AUTHOR_T5_DIRECTORY, MODEL_INVENTORY_ROOT / '.model/animationgpt-author'],
         'lightx2v-runtime': [LIGHTX2V_RUNTIME / 'lightx2v/infer.py'],
-        'lightx2v-qwen-layered': [MODEL_INVENTORY_ROOT / '.model/lightx2v-qwen-layered/qwen_image_i2i_layered.json'],
-        'qwen-image-layered': [MODEL_INVENTORY_ROOT / '.model/qwen-image-layered'],
-        'see-through': [MODEL_INVENTORY_ROOT / '.model/see-through'],
         'kimodo': [KIMODO_MODEL_ROOT, *(pose_model_path(Path(name).with_suffix('.cuda.onnx').name) for name in DWPOSE_MODEL_NAMES)],
         'dwpose': [pose_model_path(Path(name).with_suffix('.cuda.onnx').name) for name in DWPOSE_MODEL_NAMES],
         'music-heartmula': [resolve_heart_component(resolve_music_paths('music-heartmula')[1], name) for name in ('HeartMuLa-oss-3B','HeartCodec-oss')] + [resolve_heart_bundle(resolve_music_paths('music-heartmula')[1]), resolve_demucs_directory(resolve_music_paths('music-heartmula')[1])],

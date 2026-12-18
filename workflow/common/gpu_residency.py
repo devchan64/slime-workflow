@@ -16,10 +16,7 @@ from workflow.common.gpu_chat_admission import hold_gpu_queue_lock
 
 IDLE_SECONDS = 30
 # 서비스별 고정 워커, 동시 상주에 필요한 최소 예약, 모델 신원 파일.
-PROFILES = {
-    'see-through': ('workflow/generators/see_through/worker.py', 24 * 1024,
-                    ('.model/see-through/.verified', 'workflow/generators/see_through/files.json')),
-}
+PROFILES = {}
 
 
 def profile_key(root, job, command, domain):

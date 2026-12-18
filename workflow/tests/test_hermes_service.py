@@ -1826,14 +1826,14 @@ class HermesServiceTests(unittest.TestCase):
         services = {row['service'] for row in execute('hermes-service-registration', {})['services']}
         self.assertEqual(services, set(MANAGEMENT_SERVICE_COMMANDS))
         self.assertEqual(services, set(MANAGEMENT_COMMAND_DESCRIPTIONS))
-        self.assertTrue({'minimax-h3-image','kimodo','qwen-image-layered','character-animation'} <= services)
+        self.assertTrue({'minimax-h3-image','kimodo','character-animation'} <= services)
         self.assertFalse(services & RETIRED_GENERATOR_SERVICES)
         self.assertFalse(set(read_workflow_generator_catalog()) & RETIRED_GENERATOR_SERVICES)
         self.assertFalse({name for _,name in MODEL_PREPARATION_SERVICES} & RETIRED_GENERATOR_SERVICES)
         for entry in execute('hermes-capabilities', {})['records']:
             fields = entry['payload_schema'].get('properties', {})
             self.assertFalse(set(fields.get('service', {}).get('enum', [])) & RETIRED_GENERATOR_SERVICES, entry['command'])
-        for name in ('flux-seamless', 'flux-image', 'flux-building', 'wan22-vace', 'wan21-i2v',
+        for name in ('qwen-image-layered', 'see-through', 'lightx2v-qwen-layered', 'flux-seamless', 'flux-image', 'flux-building', 'wan22-vace', 'wan21-i2v',
                      'qwen-21', 'building-generator', 'floor-tile', 'momask', 'music-magenta'):
             with self.subTest(service=name):
                 self.assertNotIn(name, services)

@@ -51,8 +51,6 @@
 | MiniMax H3 이미지 생성기 | `minimax-h3-image-generator` | `/management/frame/minimax-h3-image-generator/` |
 | MiniMax H3 캐릭터 생성기 | `minimax-h3-character-generator` | `/management/frame/minimax-h3-character-generator/` |
 | MiniMax H3 표정 생성기 | `minimax-h3-expression-generator` | `/management/frame/minimax-h3-expression-generator/` |
-| Qwen 이미지 레이어 분리 | `qwen-image-layered-generator` | `/management/frame/qwen-image-layered-generator/` |
-| See-through 캐릭터 레이어 분리 | `see-through-generator` | `/management/frame/see-through-generator/` |
 | 건물 에셋 관리 | `building-editor` | `/management/frame/building-editor/` |
 | 빌보드 에셋 관리 | `asset-editor` | `/management/frame/asset-editor/` |
 | 메인스토리 편집기 | `story-editor` | `/management/frame/story-editor/` |

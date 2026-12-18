@@ -191,4 +191,4 @@ def _separate(job, attempt, request, recorder, profile):
 
 
 if __name__ == '__main__':
-    run_reference_video_worker(JOBS,Path(__file__),validate,separate,use_attempt_temp=True)
+    raise SystemExit('사용 종료된 레이어 분리 작업자입니다.')

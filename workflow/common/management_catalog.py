@@ -5,7 +5,7 @@ from workflow.common.static_review_registry import retired_design_review
 
 
 CATEGORY_LABEL_VALUES={'all':'전체','model-management':'모델 관리','map-review':'맵 검수','sound-management':'소리 관리','writer-agent':'텍스트 기반','image-generation':'이미지 생성','animation-tool':'애니메이션 도구','game-ui':'게임 UI'}
-ARCHIVED_IMAGE_PAGE_IDENTIFIERS=frozenset(('mannequin-generator','character-generator','qwen-21-generator','qwen-21-circular-generator','expression-generator','vegetation-generator','prop-generator','billboard-generator','building-generator'))
+ARCHIVED_IMAGE_PAGE_IDENTIFIERS=frozenset(('qwen-image-layered-generator','see-through-generator','mannequin-generator','character-generator','qwen-21-generator','qwen-21-circular-generator','expression-generator','vegetation-generator','prop-generator','billboard-generator','building-generator'))
 from workflow.common.management_gateway import RETIRED_GENERATOR_SERVICES
 ARCHIVED_IMAGE_PAGE_IDENTIFIERS |= {name+'-generator' for name in RETIRED_GENERATOR_SERVICES if name.startswith('flux-')}
 LEGACY_SOUND_CATEGORY_NAMES=('music-generation','sound-effects')
@@ -34,8 +34,6 @@ NATIVE_MANAGEMENT_APPLICATIONS = frozenset(['agent-hub',
  'model-management',
  'music-heartmula',
  'prompt-translation',
- 'qwen-image-layered-generator',
- 'see-through-generator',
  'sfx-dasheng-audiogen',
  'sprite-sheet-editor',
  'sprite-palette-tool',
@@ -55,8 +53,6 @@ REACT_REVIEW_PATHS = {'kimodo-generator': '/management/frame/kimodo-generator/',
  'writer-agent': '/management/frame/writer-agent/',
  'music-heartmula': '/management/frame/music-heartmula/',
  'sfx-dasheng-audiogen': '/management/frame/sfx-dasheng-audiogen/',
- 'qwen-image-layered-generator': '/management/frame/qwen-image-layered-generator/',
- 'see-through-generator': '/management/frame/see-through-generator/',
  'dwpose-generator': '/management/frame/dwpose-generator/',
  'hermes-agent': '/management/frame/hermes-agent/',
  'model-management': '/management/frame/model-management/',
@@ -91,8 +87,6 @@ DEFAULT_PAGE_RECORDS=(
     {'id':'minimax-h3-mannequin-generator','label':'MiniMax H3 마네킨 생성기','path':'/management/frame/minimax-h3-mannequin-generator/','category':'image-generation','uiMode':'react','description':'마네킨 제작 단계 · MiniMax 이미지 이력 공유'},
     {'id':'minimax-h3-building-generator','label':'MiniMax H3 건물 생성기','path':'/management/frame/minimax-h3-building-generator/','category':'image-generation','uiMode':'react','description':'건물 배치 가이드 · MiniMax 이미지 이력 공유'},
     {'id':'minimax-h3-image-generator','label':'MiniMax H3 이미지 생성기','path':'/management/frame/minimax-h3-image-generator/','category':'image-generation','uiMode':'react','description':'INT8 · 텍스트 이미지 실험'},
-    {'id':'qwen-image-layered-generator','label':'Qwen 이미지 레이어 분리','path':REACT_REVIEW_PATHS['qwen-image-layered-generator'],'category':'image-generation','uiMode':'react','description':'PNG 한 장에서 RGBA 레이어를 생성합니다.'},
-    {'id':'see-through-generator','label':'See-through 캐릭터 레이어 분리','path':REACT_REVIEW_PATHS['see-through-generator'],'category':'image-generation','uiMode':'react','description':'캐릭터 PNG를 부위별 PSD와 깊이 PSD로 분리합니다.'},
     {'id':'dwpose-generator','label':'DWPose 이미지 추출','path':REACT_REVIEW_PATHS['dwpose-generator'],'category':'animation-tool','uiMode':'react','description':'단일 PNG · 포즈와 좌표 추출 · ROCm 대기열'},
     {'id':'agent-hub','label':'Agent Hub 협업 메시지','path':REACT_REVIEW_PATHS['agent-hub'],'category':'writer-agent','uiMode':'react','description':'Codex·Antigravity 공유 보드 메시지'},
     {'id':'hermes-agent','label':'헤르메스','path':REACT_REVIEW_PATHS['hermes-agent'],'category':'writer-agent','uiMode':'react','description':'운영 대화 · 설계 문서 조회 · 변경 제안과 적용'},

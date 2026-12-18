@@ -70,12 +70,6 @@ MANAGEMENT_COMMAND_ROUTES['backup-verify-history']=('GET','/backup/verify/histor
 
 MANAGEMENT_SERVICE_ROUTES['lightx2v-runtime']='/lightx2v-runtime'
 MANAGEMENT_SERVICE_COMMANDS['lightx2v-runtime']=('model-status','prepare')
-MANAGEMENT_SERVICE_ROUTES['lightx2v-qwen-layered']='/lightx2v-qwen-layered'
-MANAGEMENT_SERVICE_COMMANDS['lightx2v-qwen-layered']=('model-status','prepare')
-MANAGEMENT_SERVICE_ROUTES['qwen-image-layered']='/qwen-image-layered'
-MANAGEMENT_SERVICE_ROUTES['see-through']='/see-through'
-MANAGEMENT_SERVICE_COMMANDS['qwen-image-layered']=('history-observe','history-delete','history-reset','generate','prepare','model-status','status','logs','history','active','cancel')
-MANAGEMENT_SERVICE_COMMANDS['see-through']=('history-observe','history-delete','history-reset','generate','prepare','model-status','status','logs','history','active','cancel')
 MANAGEMENT_SERVICE_ROUTES['dwpose']='/dwpose'
 MANAGEMENT_SERVICE_COMMANDS['dwpose']=('history-delete','resume','generate','prepare','status','logs','history','active','model-status','cancel','history-reset')
 MANAGEMENT_SERVICE_ROUTES['kimodo']='/kimodo'
@@ -202,16 +196,12 @@ for current_service_name in SOURCE_HISTORY_GENERATOR_SERVICES:
         MANAGEMENT_SERVICE_COMMANDS[current_service_name] += ('history-observe',)
 for _minimax_video_service in ('minimax-h3-i2v', 'minimax-h3-ref2va'):
     MANAGEMENT_SERVICE_COMMANDS[_minimax_video_service] += ('prioritize',)
-MANAGEMENT_SERVICE_COMMANDS['qwen-image-layered'] += ('prioritize',)
-SEE_LAYER_COMMANDS = ('layers-inspect', 'layers-preview', 'layers-save')
-MANAGEMENT_SERVICE_COMMANDS['see-through'] += ('prioritize',) + SEE_LAYER_COMMANDS
-for name in SEE_LAYER_COMMANDS:
-    MANAGEMENT_COMMAND_ROUTES[name] = ('POST', '/' + name)
-MANAGEMENT_SERVICE_COMMANDS['qwen-image-layered'] += ('resume-preview', 'resume-reviewed')
-MANAGEMENT_SERVICE_COMMANDS['see-through'] += ('resume-preview', 'resume-reviewed')
 
 
 RETIRED_GENERATOR_SERVICES = frozenset(['billboard-generator',
+ 'lightx2v-qwen-layered',
+ 'qwen-image-layered',
+ 'see-through',
  'building-generator',
  'character-review',
  'expression',
@@ -336,9 +326,9 @@ def resolve_management_command(service_command_name, operation_command_name, com
             raise ValueError('검증 작업 ID를 입력하세요.')
     if service_command_name == 'model-downloads' and operation_command_name == 'backup-verify-history' and command_payload_value:
         raise ValueError('검증 이력에는 입력을 전달할 수 없습니다.')
-    if service_command_name in ('lightx2v-runtime', 'lightx2v-qwen-layered', 'minimax-h3-int8-encoder', 'writer-agent', 'prompt-translation', 'hermes-model', 'animationgpt', 'dwpose', 'qwen-image-layered', 'see-through') and operation_command_name == 'prepare' and command_payload_value != {'action': 'prepare'}:
+    if service_command_name in ('lightx2v-runtime', 'minimax-h3-int8-encoder', 'writer-agent', 'prompt-translation', 'hermes-model', 'animationgpt', 'dwpose') and operation_command_name == 'prepare' and command_payload_value != {'action': 'prepare'}:
         raise ValueError('모델 준비에는 action=prepare만 허용합니다.')
-    if service_command_name in ('lightx2v-runtime', 'lightx2v-qwen-layered', 'minimax-h3-int8-encoder', 'hermes-model', 'animationgpt', 'see-through') and operation_command_name == 'model-status' and command_payload_value:
+    if service_command_name in ('lightx2v-runtime', 'minimax-h3-int8-encoder', 'hermes-model', 'animationgpt') and operation_command_name == 'model-status' and command_payload_value:
         raise ValueError('모델 상태 조회에는 입력을 전달할 수 없습니다.')
     request_method_value, request_suffix_value = MANAGEMENT_COMMAND_ROUTES[operation_command_name]
     if '{id}' in request_suffix_value:
@@ -487,9 +477,6 @@ MANAGEMENT_COMMAND_DESCRIPTIONS['kimodo']='Kimodo SOMA v1.2 · 비양자화 BF16
 MANAGEMENT_COMMAND_DESCRIPTIONS.update({
     'character-animation': '스프라이트 시트 및 앵커 편집',
     'lightx2v-runtime': 'LightX2V 추론 런타임',
-    'lightx2v-qwen-layered': 'Qwen 레이어 분리 실행 설정',
-    'qwen-image-layered': 'Qwen 이미지 레이어 분리',
-    'see-through': 'See-through 캐릭터 레이어 분리',
 })
 MANAGEMENT_COMMAND_DESCRIPTIONS = {
     name: MANAGEMENT_COMMAND_DESCRIPTIONS[name] for name in MANAGEMENT_SERVICE_COMMANDS
@@ -591,10 +578,6 @@ def execute_management_command(service_command_name, operation_command_name, com
             from workflow.generators.qwen_image_layered.lightx2v_runtime import manage
             from workflow.common.management_transport import send_management_json_response
             return send_management_json_response(gateway_request_handler,200,manage(operation_command_name))
-        if service_command_name == 'lightx2v-qwen-layered':
-            from workflow.generators.qwen_image_layered.lightx2v import manage
-            from workflow.common.management_transport import send_management_json_response
-            return send_management_json_response(gateway_request_handler, 200, manage(operation_command_name))
         if service_command_name == 'prompt-translation' and operation_command_name in ('model-status', 'prepare'):
             if operation_command_name == 'model-status' and command_payload_value:
                 raise ValueError('모델 상태 조회에는 입력을 전달할 수 없습니다.')
@@ -725,11 +708,6 @@ def execute_management_command(service_command_name, operation_command_name, com
             if current_preparation_status == 'failed':
                 current_status_message += ' · 이전 다운로드 실패, 로그 확인 후 다시 시도하세요.'
             return send_management_json_response(gateway_request_handler, 200, {'ready': current_models_ready and license_status not in ('missing', 'invalid'), 'generation_ready': current_models_ready, 'license_status': license_status, 'can_prepare': license_status != 'invalid', 'prepare_blocked_reason': '라이선스 파일이 다릅니다. 기존 파일을 확인하세요.' if license_status == 'invalid' else None, 'message': current_status_message, 'preparation_status': current_preparation_status})
-        if service_command_name == 'see-through' and operation_command_name in SEE_LAYER_COMMANDS:
-            from workflow.generators.see_through.layer_commands import execute_layers
-            from workflow.common.management_transport import send_management_json_response
-            result = execute_layers(operation_command_name, command_payload_value)
-            return send_management_json_response(gateway_request_handler, 200, result)
         if operation_command_name == 'prioritize':
             from workflow.common.gpu_job_queue import prioritize_waiting_generation
             from workflow.common.management_transport import send_management_json_response
@@ -822,15 +800,6 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
     command_subparser_group=command_argument_parser.add_subparsers(dest='command',required=True)
     for operation_command_name in MANAGEMENT_SERVICE_COMMANDS[service_command_name]:
         operation_argument_parser=command_subparser_group.add_parser(operation_command_name)
-        if operation_command_name in SEE_LAYER_COMMANDS:
-            operation_argument_parser.add_argument('id')
-            if operation_command_name != 'layers-inspect':
-                operation_argument_parser.add_argument('--edit-file', type=Path, help='1부터 시작하는 order, manual, visible, strokes JSON')
-            if operation_command_name == 'layers-preview':
-                operation_argument_parser.add_argument('--output', type=Path, required=True, help='새 PNG 파일 경로')
-            if operation_command_name == 'layers-save':
-                operation_argument_parser.add_argument('--review', required=True, help='미리보기 review 값')
-            continue
         if service_command_name == 'openai-image':
             from workflow.domains.hermes_agent.openai_image import SUPPORTED_IMAGE_QUALITIES, SUPPORTED_IMAGE_SIZES
             operation_argument_parser.add_argument('job_id', help='고정 작업 ID: YYYY-MM-DD_HH-MM-SS-<소문자 16진수 8자리>')
@@ -904,8 +873,8 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
                     current_duration_group.add_argument('--max-new-tokens',type=int,help='MiniMax 오디오 프레임 상한 125~3000; 25개≈1초, 조기 종료 가능')
                 operation_argument_parser.add_argument('--seed',type=int,default=current_music_defaults['seed'])
                 operation_argument_parser.add_argument('--loop-request',action=argparse.BooleanOptionalAction,default=current_music_defaults['loop_request'],help='반복 구조 요청; 심리스 연결 보장 없음')
-            elif service_command_name in ('minimax-h3-i2v','minimax-h3-ref2va','kimodo','dwpose','qwen-image-layered','see-through'):
-                operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='PNG 한 장, seed JSON 요청' if service_command_name=='see-through' else 'PNG 한 장, prompt, layers, seed JSON 요청' if service_command_name=='qwen-image-layered' else 'action=generate, images=[선택 PNG base64 최대 9장], edit_video=MP4 base64, prompt, width, height, frames, steps, seed JSON 요청' if service_command_name=='minimax-h3-ref2va' else 'action=generate, images=[PNG base64], pose_include_hands/pose_include_face bool JSON' if service_command_name=='dwpose' else 'Kimodo 텍스트·프레임·샘플링·키프레임 배치 JSON 요청' if service_command_name=='kimodo' else 'images PNG base64와 frame_entries를 포함한 JSON 요청')
+            elif service_command_name in ('minimax-h3-i2v','minimax-h3-ref2va','kimodo','dwpose'):
+                operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='action=generate, images=[선택 PNG base64 최대 9장], edit_video=MP4 base64, prompt, width, height, frames, steps, seed JSON 요청' if service_command_name=='minimax-h3-ref2va' else 'action=generate, images=[PNG base64], pose_include_hands/pose_include_face bool JSON' if service_command_name=='dwpose' else 'Kimodo 텍스트·프레임·샘플링·키프레임 배치 JSON 요청' if service_command_name=='kimodo' else 'images PNG base64와 frame_entries를 포함한 JSON 요청')
             elif service_command_name == 'minimax-h3-image':
                 prompt = operation_argument_parser.add_mutually_exclusive_group(required=True)
                 prompt.add_argument('--prompt')
@@ -942,11 +911,6 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
         command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text())
     if operation_command_name in ('keyframe-replace','keyframe-retire'):
         command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text())
-    if operation_command_name in SEE_LAYER_COMMANDS:
-        if getattr(command_argument_values, 'edit_file', None):
-            command_payload_value['edit'] = parse_management_request_json(command_argument_values.edit_file.read_text(encoding='utf-8'))
-        if operation_command_name == 'layers-save':
-            command_payload_value['review'] = command_argument_values.review
     if hasattr(command_argument_values,'face'):command_payload_value['face']=command_argument_values.face
     if hasattr(command_argument_values,'id'):
         command_payload_value['id']=command_argument_values.id
@@ -980,7 +944,7 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
             if getattr(command_argument_values,'max_new_tokens',None) is not None:
                 command_payload_value.pop('duration_seconds')
                 command_payload_value['max_new_tokens'] = command_argument_values.max_new_tokens
-        elif service_command_name in ('minimax-h3-i2v','minimax-h3-ref2va','kimodo','dwpose','qwen-image-layered','see-through'):
+        elif service_command_name in ('minimax-h3-i2v','minimax-h3-ref2va','kimodo','dwpose'):
             command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text())
         elif service_command_name == 'minimax-h3-image':
             args = command_argument_values
@@ -998,11 +962,6 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
                     raise ValueError('참조 이미지 크기 제한 초과')
                 command_payload_value['images'].append(base64.b64encode(path.read_bytes()).decode())
     command_response_value=execute_management_command(service_command_name,operation_command_name,command_payload_value,server_base_address)
-    if operation_command_name == 'layers-preview':
-        data = base64.b64decode(command_response_value.pop('png'), validate=True)
-        with command_argument_values.output.open('xb') as stream:
-            stream.write(data)
-        command_response_value['output'] = str(command_argument_values.output)
     if operation_command_name in ('palette-load','palette-resize'):
         command_response_value = export_palette_response(command_argument_values, command_payload_value, command_response_value, server_base_address)
     print(command_response_value if isinstance(command_response_value,str) else json.dumps(command_response_value,ensure_ascii=False,indent=2),flush=True)
@@ -1104,8 +1063,6 @@ def call_management_api(server_base_address, request_route_path, request_body_va
     management_request_value = urllib.request.Request(server_base_address+request_route_path, data=request_body_bytes, headers=request_header_values)
     current_request_started = time.monotonic()
     current_command_timeout = 1230 if service_command_name == 'agent-hub' else (180 if operation_command_name=='capture' else 30)
-    if operation_command_name in SEE_LAYER_COMMANDS:
-        current_command_timeout = 75
     if operation_command_name == 'palette-resize':
         current_command_timeout = 90
     if service_command_name == 'map-assets' and operation_command_name in ('map-edit-save', 'city-edit-save', 'database-sync', 'palette-editor'):

@@ -10,7 +10,7 @@ from workflow.common import gpu_job_queue as queue
 
 class RecoveryTests(unittest.TestCase):
     def setUp(self):
-        self.record = dict(service='qwen-image-layered', pid=os.getpid(), pid_start_token='1',
+        self.record = dict(service='minimax-h3-i2v', pid=os.getpid(), pid_start_token='1',
                            worker_pgid=12345, worker_start_token='9876',
                            boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),
                            pid_namespace=os.readlink('/proc/self/ns/pid'))

@@ -11,8 +11,6 @@ RESUME_PROFILES = {
     '/dwpose': 'dwpose-pose',
     '/minimax-h3-i2v': 'minimax-h3-i2v-licenses',
     '/minimax-h3-ref2va': 'minimax-h3-ref2va',
-    '/qwen-image-layered': 'qwen-image-layered',
-    '/see-through': 'see-through',
 }
 
 

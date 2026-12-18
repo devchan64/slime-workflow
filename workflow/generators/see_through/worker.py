@@ -183,4 +183,4 @@ def run_once():
 
 
 if __name__ == '__main__':
-    run_resident_jobs(run_once, JOBS)
+    raise SystemExit('사용 종료된 레이어 분리 작업자입니다.')

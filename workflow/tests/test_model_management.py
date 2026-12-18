@@ -944,24 +944,24 @@ class CurrentDownloadStatusTest(unittest.TestCase):
     def test_each_model_shows_own_progress_and_recent_result(self):
         from workflow.common.model_download_progress import format_model_download_status
         current_status_values = [
-            {'model': 'Qwen/Qwen-Image-Layered', 'status': 'running', 'stage': '다운로드', 'bytes': 50, 'total_bytes': 100},
+            {'model': 'animationgpt/model', 'status': 'running', 'stage': '다운로드', 'bytes': 50, 'total_bytes': 100},
             {'model': 'nvidia/Kimodo', 'status': 'failed', 'stage': '다운로드', 'bytes': 0, 'total_bytes': None},
-            {'model': 'Qwen/Qwen-Image-Layered/shard', 'status': 'completed', 'stage': '검증', 'bytes': 100, 'total_bytes': 100},
-            {'model': 'Qwen/Qwen-Image-Layered/old', 'status': 'failed', 'stage': '다운로드', 'bytes': 0, 'total_bytes': None},
+            {'model': 'animationgpt/model/shard', 'status': 'completed', 'stage': '검증', 'bytes': 100, 'total_bytes': 100},
+            {'model': 'animationgpt/model/old', 'status': 'failed', 'stage': '다운로드', 'bytes': 0, 'total_bytes': None},
         ]
-        current_status_text = format_model_download_status(current_status_values, 'qwen-image-layered')
-        self.assertIn('Qwen/Qwen-Image-Layered · 진행 중', current_status_text)
+        current_status_text = format_model_download_status(current_status_values, 'animationgpt')
+        self.assertIn('animationgpt/model · 진행 중', current_status_text)
         self.assertIn('50.0%', current_status_text)
-        self.assertIn('Qwen/Qwen-Image-Layered/shard · 완료', current_status_text)
+        self.assertIn('animationgpt/model/shard · 완료', current_status_text)
         self.assertNotIn('nvidia/Kimodo', current_status_text)
-        self.assertNotIn('Qwen/Qwen-Image-Layered/old', current_status_text)
+        self.assertNotIn('animationgpt/model/old', current_status_text)
 
     def test_existing_partial_verification_is_distinct_from_download(self):
         from workflow.common.model_download_progress import format_model_download_status
-        current_status_values = [{'model': 'Qwen/Qwen-Image-Layered/shard', 'status': 'running',
+        current_status_values = [{'model': 'animationgpt/model/shard', 'status': 'running',
                                   'stage': '기존 부분 파일 검증', 'bytes': 40, 'total_bytes': 200,
                                   'existing_bytes': 100, 'resumed_bytes': 20}]
-        current_status_text = format_model_download_status(current_status_values, 'qwen-image-layered')
+        current_status_text = format_model_download_status(current_status_values, 'animationgpt')
         self.assertIn('기존 부분 100바이트 보존', current_status_text)
         self.assertIn('검증 40.0% (40 / 100바이트)', current_status_text)
         self.assertIn('시작 시 검증 지점 20바이트', current_status_text)

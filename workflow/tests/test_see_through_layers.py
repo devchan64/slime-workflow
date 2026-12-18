@@ -34,8 +34,8 @@ class LayerCommandsTest(unittest.TestCase):
     def call(self, action, **kwargs):
         cmd = 'layers-' + action
         payload = dict(id=self.job, **kwargs)
-        method, path = resolve_management_command('see-through', cmd, payload)
-        self.assertEqual(identify_management_command(path, method, payload), ('see-through', cmd, payload))
+        with self.assertRaisesRegex(ValueError, "폐기"):
+            resolve_management_command("see-through", cmd, payload)
         return commands.execute_layers(cmd, payload)
 
     def test_review_save_reload(self):

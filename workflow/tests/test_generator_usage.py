@@ -17,11 +17,10 @@ class GeneratorUsageTests(unittest.TestCase):
         for action in ("상세 보기", "검토 닫기", "저장 결과 다시 확인", "폐기 영향 조회"):
             self.assertIn(action, manual)
 
-    def test_layered_manual_serves_the_domain_quick_start(self):
-        manual_text = read_generator_usage("qwen-image-layered")
-        manual_path = Path(__file__).resolve().parents[1] / "generators/qwen_image_layered/README.md"
-        self.assertEqual(manual_text, manual_path.read_text(encoding="utf-8"))
-        self.assertIn("## 빠른 사용법", manual_text)
+    def test_retired_layer_manual_unavailable(self):
+        for service in ("qwen-image-layered", "see-through"):
+            with self.assertRaises(ValueError):
+                read_generator_usage(service)
 
     def test_missing_document_is_reported(self):
         with patch.dict(GENERATOR_USAGE_PATHS, {"kimodo": Path("/nonexistent/README.md")}):

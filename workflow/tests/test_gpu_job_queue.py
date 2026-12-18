@@ -14,10 +14,10 @@ class GpuJobQueueTests(unittest.TestCase):
             root = Path(directory)
             queue = root / '.tmp/gpu-queue'; queue.mkdir(parents=True)
             (queue / 'active').mkdir()
-            job = root / '.tmp/test/qwen-image-layered/job-1'; job.mkdir(parents=True)
+            job = root / '.tmp/test/minimax-h3-experiment/job-1'; job.mkdir(parents=True)
             (job/'execution.lock').touch()
             (job/'status.json').write_text(json.dumps({'status':'queued'}))
-            (job/'gpu-command.json').write_text(json.dumps({'service':'qwen-image-layered','command':['python','worker.py']}))
+            (job/'gpu-command.json').write_text(json.dumps({'service':'minimax-h3-experiment','command':['python','worker.py']}))
             ticket = queue / '00000000000000000001-42.json'
             record = {'pid':42,'pid_namespace':'pid:[123]','pid_start_token':'12345','boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().strip(),'path':str(job)}
             raw = json.dumps(record).encode(); ticket.write_bytes(raw)
@@ -40,9 +40,9 @@ class GpuJobQueueTests(unittest.TestCase):
         from workflow.common.gpu_queue_recovery import recover_waiter
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory); queue = root/'.tmp/gpu-queue'; queue.mkdir(parents=True); (queue/'active').mkdir()
-            job = root/'.tmp/test/qwen-image-layered/job-1'; job.mkdir(parents=True); (job/'execution.lock').touch()
+            job = root/'.tmp/test/minimax-h3-experiment/job-1'; job.mkdir(parents=True); (job/'execution.lock').touch()
             (job/'status.json').write_text(json.dumps({'status':'queued'}))
-            (job/'gpu-command.json').write_text(json.dumps({'service':'qwen-image-layered','command':['python','worker.py']}))
+            (job/'gpu-command.json').write_text(json.dumps({'service':'minimax-h3-experiment','command':['python','worker.py']}))
             ticket = queue/'00000000000000000001-42.json'
             raw = json.dumps({'pid':42,'pid_namespace':'pid:[123]','pid_start_token':'12345','boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().strip(),'path':str(job)}).encode()
             ticket.write_bytes(raw)
@@ -60,10 +60,10 @@ class GpuJobQueueTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory); queue=root/'.tmp/gpu-queue'; queue.mkdir(parents=True)
             (queue/'active').mkdir(); (queue/'recovered').mkdir()
-            job=root/'.tmp/test/qwen-image-layered/job-1'; job.mkdir(parents=True)
+            job=root/'.tmp/test/minimax-h3-experiment/job-1'; job.mkdir(parents=True)
             (job/'execution.lock').touch(); (job/'cancel.request').touch()
             (job/'status.json').write_text(json.dumps({'status':'queued'}))
-            (job/'gpu-command.json').write_text(json.dumps({'service':'qwen-image-layered','command':['python','worker.py']}))
+            (job/'gpu-command.json').write_text(json.dumps({'service':'minimax-h3-experiment','command':['python','worker.py']}))
             ticket=queue/'00000000000000000001-42.json'
             raw=json.dumps({'pid':42,'pid_namespace':'pid:[123]','pid_start_token':'12345','boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().strip(),'path':str(job)}).encode(); ticket.write_bytes(raw)
             with patch.object(queue_module,'WORKFLOW_ROOT_DIRECTORY',root), patch.object(queue_module,'GPU_QUEUE_DIRECTORY',queue), patch.object(queue_module,'gpu_ticket_foreign_pid_namespace',return_value=True), patch('workflow.common.gpu_queue_recovery.subprocess.Popen') as launch:
@@ -77,9 +77,9 @@ class GpuJobQueueTests(unittest.TestCase):
         import os
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory); queue=root/'.tmp/gpu-queue'; queue.mkdir(parents=True); (queue/'active').mkdir()
-            job=root/'.tmp/test/qwen-image-layered/job-1'; job.mkdir(parents=True); (job/'execution.lock').touch()
+            job=root/'.tmp/test/minimax-h3-experiment/job-1'; job.mkdir(parents=True); (job/'execution.lock').touch()
             (job/'status.json').write_text(json.dumps({'status':'queued'}))
-            (job/'gpu-command.json').write_text(json.dumps({'service':'qwen-image-layered','command':['python','worker.py']}))
+            (job/'gpu-command.json').write_text(json.dumps({'service':'minimax-h3-experiment','command':['python','worker.py']}))
             marker=job/'recovery.lock'; marker.touch(); ticket=queue/'00000000000000000001-42.json'
             raw=json.dumps({'pid':42,'pid_namespace':'pid:[123]','pid_start_token':'12345','boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().strip(),'path':str(job)}).encode(); ticket.write_bytes(raw)
             writes=[]; real_write=queue_module.write_record_atomically
@@ -422,8 +422,8 @@ class GpuJobQueueTests(unittest.TestCase):
                   patch.object(queue_module, 'estimate_required_memory', return_value={'required_memory_mib': 16}),
                   patch('workflow.common.gpu_chat_admission.list_live_chat_admissions', return_value=[])):
                 select = queue_module.select_runnable_ticket
-                for waiting, active in [('hermes-agent', 'qwen-image-layered'),
-                                        ('qwen-image-layered', 'hermes-agent'),
+                for waiting, active in [('hermes-agent', 'minimax-h3-i2v'),
+                                        ('minimax-h3-i2v', 'hermes-agent'),
                                         ('kimodo-cache-check', 'image'),
                                         ('minimax-h3-image', 'pixal-experiment')]:
                     with self.subTest(waiting=waiting, active=active):
@@ -945,7 +945,7 @@ class GpuJobQueueTests(unittest.TestCase):
         active.mkdir(parents=True)
         path = active / 'previous.json'
         record = dict(pid=os.getpid(), pid_start_token='0', worker_pgid=12345,
-                      worker_start_token='123', service='qwen-image-layered',
+                      worker_start_token='123', service='minimax-h3-i2v',
                       required_memory_mib=62152, pid_namespace=os.readlink('/proc/self/ns/pid'),
                       boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip())
         path.write_text(json.dumps(record))

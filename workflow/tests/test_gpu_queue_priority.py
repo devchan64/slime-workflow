@@ -10,16 +10,16 @@ from workflow.common.management_gateway import resolve_management_command
 
 
 class QueuePriorityContractTests(unittest.TestCase):
-    def test_layered_priority_requires_matching_verified_job_root(self):
+    def test_video_priority_requires_matching_verified_job_root(self):
         from workflow.domains.hermes_agent.priority_observer import preview_hermes_queue_priority
         job_id='2026-12-15_07-10-03-793aabb7'
         with tempfile.TemporaryDirectory() as temporary:
             root=Path(temporary)
-            valid=root/'.tmp/test/qwen-image-layered'/job_id
+            valid=root/'.local/generation-history/minimax-h3-i2v/jobs'/job_id
             valid.mkdir(parents=True)
             other=root/'.tmp/test/other'/job_id
             other.mkdir(parents=True)
-            service='qwen-image-layered'
+            service='minimax-h3-i2v'
             self.assertTrue(gpu_job_queue.is_dedicated_gpu_source_verifiable(service))
             self.assertEqual(gpu_job_queue.identify_dedicated_gpu_reservation_source(str(valid),service,root),service)
             self.assertIsNone(gpu_job_queue.identify_dedicated_gpu_reservation_source(str(other),service,root))

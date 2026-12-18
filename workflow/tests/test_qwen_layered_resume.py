@@ -30,12 +30,10 @@ class LayeredResumeTests(unittest.TestCase):
         for operation in ('resume-preview','resume-reviewed'):
             payload={'id':self.job.name}
             if operation=='resume-reviewed':payload['expected_resume_fingerprint']='a'*64
-            self.assertIsNotNone(resolve_management_command('qwen-image-layered',operation,payload))
-        result=self.manager.preview_generation_resume(self.job)
-        self.assertEqual((result['service'],result['status']),('qwen-image-layered','failed'))
-        self.assertEqual(len(result['expected_resume_fingerprint']),64)
-        (self.job/'reference-1.png').write_bytes(b'changed')
-        with self.assertRaises(ValueError):self.manager.preview_generation_resume(self.job)
+            with self.assertRaisesRegex(ValueError, "폐기"):
+                resolve_management_command("qwen-image-layered", operation, payload)
+        with self.assertRaises(ValueError):
+            self.manager.preview_generation_resume(self.job)
 
     def test_queued_and_retired_settings_cannot_resume(self):
         (self.job/'status.json').write_text('{"status":"queued"}')
@@ -44,16 +42,10 @@ class LayeredResumeTests(unittest.TestCase):
         p=self.job/'request.json';d=json.loads(p.read_text());d['steps']=20;p.write_text(json.dumps(d))
         with self.assertRaises(ValueError):self.manager.preview_generation_resume(self.job)
 
-    def test_reviewed_resume_revalidates_and_submits(self):
-        preview=self.manager.preview_generation_resume(self.job)
-        def submit(path, **kwargs):
-            kwargs['resume_locked_preflight_callback'](path)
-            return {'id':path.name,'status':'queued'}
-        with patch('workflow.common.model_prepare_process.hold_registered_preparation_guard',return_value=nullcontext()), patch('workflow.common.gpu_job_queue.resume_gpu_generation',side_effect=submit) as enqueue:
-            result=self.manager.resume_reviewed_generation_job(self.job,preview['expected_resume_fingerprint'])
-            self.assertEqual(result['status'],'queued')
-            self.assertEqual(enqueue.call_args.kwargs['expected_resume_service'],'qwen-image-layered')
-            (self.job/'reference-1.png').write_bytes(b'changed')
-            with self.assertRaises(ValueError):self.manager.resume_reviewed_generation_job(self.job,preview['expected_resume_fingerprint'])
+    def test_reviewed_resume_cannot_submit(self):
+        with patch("workflow.common.gpu_job_queue.resume_gpu_generation") as enqueue:
+            with self.assertRaises(ValueError):
+                self.manager.resume_reviewed_generation_job(self.job, "a"*64)
+            enqueue.assert_not_called()
 
 if __name__=='__main__': unittest.main()

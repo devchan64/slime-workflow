@@ -19,10 +19,10 @@ class GpuQueueSourceIdentityTests(unittest.TestCase):
             self.assertIsNone(identify_gpu_queue_source(current_root/'.tmp/test/kimodo/../kimodo/job-1','image',current_root))
             current_other=current_root/'.tmp/test/qwen-image-layered/job-2'
             current_other.mkdir(parents=True)
-            self.assertEqual(identify_gpu_queue_source(current_other,'image',current_root),'qwen-image-layered')
+            self.assertIsNone(identify_gpu_queue_source(current_other,'image',current_root))
             self.assertIsNone(identify_gpu_queue_source(current_other,'kimodo',current_root))
             from workflow.common.operations_history import read_operations_verified_source
-            self.assertEqual(read_operations_verified_source('image','qwen-image-layered'),'qwen-image-layered')
+            self.assertIsNone(read_operations_verified_source('image','qwen-image-layered'))
 
     def test_gpu_ticket_source_is_optional_and_does_not_expose_paths(self):
         import json

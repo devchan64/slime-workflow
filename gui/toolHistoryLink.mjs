@@ -17,10 +17,7 @@ export function toolHistoryLink(id, session = '') {
     path = '/management/frame/prompt-translation/';
     params.set('view', 'history');
   }
-  else if (id === 'qwen-image-layered-generator' || id === 'see-through-generator') {
-    path = `/management/frame/${id}/`;
-    params.set('view', 'history');
-  } else return '';
+  else return '';
   if (session) params.set('session', session);
   return path + (params.size ? '?' + params : '');
 }

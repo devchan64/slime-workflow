@@ -27,7 +27,7 @@ class SeeThroughTests(unittest.TestCase):
     def setUp(self):
         self.payload = dict(action='generate', images=[sample(128)], seed=42)
 
-    def test_reviewed_resume_preserves_job_and_rechecks_inputs(self):
+    def test_reviewed_resume_is_disabled(self):
         from contextlib import nullcontext
         with TemporaryDirectory() as tmp:
             manager = SeeThroughManager()
@@ -43,41 +43,10 @@ class SeeThroughTests(unittest.TestCase):
                 payload = {'id':job.name}
                 if command == 'resume-reviewed':
                     payload['expected_resume_fingerprint'] = 'a'*64
-                self.assertIsNotNone(resolve_management_command('see-through',command,payload))
-            with (patch.object(manager,'inspect_video_resume_availability',return_value='available'),
-                  patch('workflow.common.reference_video_generation.recover_interrupted_video_job'),
-                  patch('workflow.common.model_prepare_process.hold_registered_preparation_guard',return_value=nullcontext()),
-                  patch('workflow.common.gpu_job_queue.launch_gpu_process') as launch):
-                for state in ('queued','running','completed'):
-                    status.write_text(json.dumps({'status':state}))
-                    with self.assertRaises(ValueError):
-                        manager.preview_generation_resume(job)
-                for state in ('failed','cancelled'):
-                    status.write_text(json.dumps({'status':state}))
-                    preview = manager.preview_generation_resume(job)
-                    self.assertEqual(preview['status'],state)
-                fingerprint = preview['expected_resume_fingerprint']
-                request.write_text(json.dumps(dict(saved,seed=43)))
-                with self.assertRaises(ValueError):
-                    manager.resume_reviewed_generation_job(job,fingerprint)
-                request.write_text(json.dumps(dict(saved,steps=99)))
-                with self.assertRaises(ValueError):
-                    manager.preview_generation_resume(job)
-                request.write_text(json.dumps(saved))
-                launch.assert_not_called()
-                (job/'cancel.request').touch()
-                result = manager.resume_reviewed_generation_job(job,fingerprint)
-                self.assertEqual(result,{'id':job.name,'status':'queued'})
-                self.assertEqual(launch.call_args.args[1:3],(job,'see-through'))
-                self.assertEqual(json.loads(request.read_text()),saved)
-                self.assertFalse((job/'cancel.request').exists())
-                with self.assertRaises(ValueError):
-                    manager.resume_reviewed_generation_job(job,fingerprint)
-                launch.assert_called_once()
-                status.write_text(json.dumps({'status':'failed'}))
-                (job/'reference-1.png').write_bytes(b'changed')
-                with self.assertRaises(ValueError):
-                    manager.preview_generation_resume(job)
+                with self.assertRaisesRegex(ValueError, "폐기"):
+                    resolve_management_command("see-through", command, payload)
+            with self.assertRaises(ValueError):
+                manager.preview_generation_resume(job)
 
     def test_transparent_snapshot_preserves_alpha_and_default_rejects(self):
         checked = validate_request(self.payload)
@@ -116,8 +85,8 @@ class SeeThroughTests(unittest.TestCase):
                 validate_request({**self.payload, **change})
 
     def test_gateway_and_worker(self):
-        self.assertEqual(resolve_management_command('see-through', 'generate', self.payload),
-                         ('POST', '/see-through/jobs'))
+        with self.assertRaisesRegex(ValueError, "폐기"):
+            resolve_management_command("see-through", "generate", self.payload)
         manager = SeeThroughManager()
         self.assertEqual(manager.select_generation_service(), 'see-through')
         self.assertTrue((assets.ROOT / manager.select_generation_runner()).is_file())
@@ -154,7 +123,7 @@ class SeeThroughTests(unittest.TestCase):
                 self.assertEqual(image.getpixel((0,0)),(40,20,10,255))
                 self.assertEqual(image.getpixel((1,0)),(0,0,0,0))
 
-    def test_result_routes_only_expose_completed_files(self):
+    def test_result_routes_closed_even_for_completed_files(self):
         from http.server import SimpleHTTPRequestHandler
         from fastapi.testclient import TestClient
         from workflow.common.management_asgi import build_management_application
@@ -171,79 +140,9 @@ class SeeThroughTests(unittest.TestCase):
                 Image.new('RGBA', (16,32), (40,80,160,255)).save(folder/'reference-1.png')
                 (folder/'request.json').write_text(json.dumps({'references':['reference-1.png']}))
                 original = client.get(url+'original.rgba')
-                self.assertEqual(original.status_code, 200)
-                self.assertEqual(len(original.content), 1024*1024*4)
-                self.assertEqual(original.content[:4], bytes(4))
-                self.assertEqual(original.content[2048:2052], bytes([40,80,160,255]))
-                for state, code in [('running',404),('failed',404),('completed',200)]:
-                    (folder/'status.json').write_text(json.dumps(dict(status=state, attempt=attempt)))
-                    self.assertEqual(client.get(url+'layers.psd').status_code, code)
-                    if state != 'completed':
-                        self.assertEqual(client.get(url+'layers.json').status_code, 404)
-                with patch('workflow.generators.see_through.psd_preview.read_preview', return_value={'layers':[]}) as read:
-                    self.assertEqual(client.get(url+'layers.json').json(), {'layers':[], 'attempt':attempt, 'stack':None})
-                    read.assert_called_once_with(out/'reference-1.psd')
-                endpoint = url+'order/'+attempt
-                headers = {'origin':'http://testserver'}
-                stack = dict(order=[1,0], manual=[0], strokes=[
-                    dict(points=[[400,218],[400,320]], radius=45, value=1, serial=1)])
-                with patch('workflow.generators.see_through.psd_preview.read_preview',
-                           side_effect=lambda path: {'layers':[{},{}]}), patch(
-                               'workflow.generators.see_through.psd_preview._render_frame',return_value=b'ordered'):
-                    self.assertEqual(client.post(endpoint,json=stack).status_code,403)
-                    self.assertEqual(client.post(endpoint,json=stack,headers=headers).json(),{'saved':True})
-                    for invalid in (dict(stack,order=[1,1]),dict(stack,strokes=[dict(stack['strokes'][0],value=3)])):
-                        self.assertEqual(client.post(endpoint,json=invalid,headers=headers).status_code,422)
-                    self.assertEqual((out/'output-000.png').read_bytes(),b'ordered')
-                    self.assertEqual(client.get(url+'layers.json').json()['stack'],stack)
-                    self.assertEqual((out/'reference-1.psd').read_bytes(),b'8BPS')
-                    reset = dict(order=[1,0], manual=[])
-                    self.assertEqual(client.post(endpoint,json=reset,headers=headers).status_code,200)
-                    self.assertEqual(client.get(url+'layers.json').json()['stack'],reset)
-                (out/'layer-order.json').unlink()
-                (out/'output-000.png').write_bytes(b'original')
-                endpoint = url+'merge/'+attempt
-                image = io.BytesIO()
-                Image.new('RGBA',(1024,1024),(12,34,56,255)).save(image,'PNG')
-                data = dict(scope='selected', visible=[False,True,True],
-                            stack=dict(order=[2,1,0],manual=[]))
-                payload = dict(data,png=base64.b64encode(image.getvalue()).decode())
-                with patch('workflow.generators.see_through.psd_preview.read_preview',
-                           side_effect=lambda path: {'layers':[{}, {}, {}]}):
-                    self.assertEqual(client.post(endpoint,json=payload).status_code,403)
-                    self.assertEqual(client.post(endpoint,json=payload,headers=headers).status_code,200)
-                    self.assertEqual(client.get(url+'layers.json').json()['merge'],data)
-                    saved = (out/'output-000.png').read_bytes()
-                    self.assertEqual(Image.open(io.BytesIO(saved)).getpixel((0,0)),(12,34,56,255))
-                    self.assertEqual(client.get(url+'preview.png').content,saved)
-                    for invalid in (dict(payload,visible=[False,False,False]),dict(payload,png='bad')):
-                        self.assertEqual(client.post(endpoint,json=invalid,headers=headers).status_code,422)
-                    self.assertEqual(client.get(url+'layers.json').json()['merge'],data)
-                    pattern = dict(source=0, target=1, size=16, pick=[20, 30], feather=4,
-                                   strokes=stack['strokes'])
-                    corrected = dict(payload, stack=dict(data['stack'], patterns=[pattern]))
-                    self.assertEqual(client.post(endpoint, json=corrected, headers=headers).status_code, 200)
-                    for invalid in (dict(pattern, target=3), dict(pattern, pick=[0, 1024]),
-                                    dict(pattern, strokes=[]), dict(pattern, feather=-1)):
-                        bad = dict(payload, stack=dict(data['stack'], patterns=[invalid]))
-                        self.assertEqual(client.post(endpoint, json=bad, headers=headers).status_code, 422)
-                    self.assertEqual(client.get(url+'layers.json').json()['merge']['stack'], corrected['stack'])
-                    self.assertEqual((out/'reference-1.psd').read_bytes(), b'8BPS')
-                    single = dict(payload,visible=[True,False,False])
-                    self.assertEqual(client.post(endpoint,json=single,headers=headers).status_code,200)
-                    self.assertEqual(client.get(url+'layers.json').json()['merge']['visible'],single['visible'])
-                    self.assertEqual(client.post(endpoint,json=dict(payload,scope='all'),headers=headers).status_code,200)
-                    self.assertEqual(client.get(url+'layers.json').json()['merge']['scope'],'all')
-                    # 복구할 PSD가 없으면 기존 저장본과 출력을 함께 유지한다.
-                    self.assertEqual(client.post(endpoint,json={'remove':True},headers=headers).status_code,422)
-                    self.assertEqual(client.get(url+'layers.json').json()['merge']['scope'],'all')
-                    self.assertEqual((out/'output-000.png').read_bytes(),saved)
-                    with patch('workflow.generators.see_through.psd_preview._render_frame',return_value=b'composite'):
-                        self.assertEqual(client.post(endpoint,json={'remove':True},headers=headers).status_code,200)
-                        self.assertEqual((out/'output-000.png').read_bytes(),b'composite')
-                        (out/'output-000.png').unlink()
-                        self.assertEqual(client.get(url+'preview.png').content,b'composite')
-                        self.assertEqual((out/'output-000.png').read_bytes(),b'composite')
+                self.assertEqual(original.status_code, 404)
+                for filename in ("preview.png","reference-1.psd","output-000.png","layers.json"):
+                    self.assertEqual(client.get(url+filename).status_code, 404)
                 self.assertEqual(client.get(url+'status.json').status_code, 404)
                 (out/'reference-1_depth.psd').symlink_to(folder/'status.json')
                 self.assertEqual(client.get(url+'depth.psd').status_code, 404)

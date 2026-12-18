@@ -10,11 +10,15 @@ import unittest
 
 from workflow.common import gpu_residency as resident
 
+RESIDENT_TEST_PROFILE = ("workflow/generators/fixture_resident/worker.py", 24576,
+                         (".model/minimax-h3-experiment/.verified", "workflow/generators/fixture_resident/files.json"))
 EXECUTOR = """
 import sys
 from pathlib import Path
 from unittest.mock import Mock
 from workflow.common import gpu_job_queue as queue
+queue.residency.PROFILES["minimax-h3-experiment"] = """ + repr(RESIDENT_TEST_PROFILE) + """
+queue.GPU_MEMORY_REQUIREMENTS["minimax-h3-experiment"] = 24576
 root = Path(sys.argv[1])
 queue.WORKFLOW_ROOT_DIRECTORY = root
 queue.GPU_QUEUE_DIRECTORY = root/'.tmp/gpu-queue'
@@ -34,6 +38,8 @@ WORKER = """
 import os,sys,time
 from pathlib import Path
 from workflow.common.gpu_residency import run_resident_jobs,read,write_record_atomically
+from workflow.common.gpu_residency import PROFILES
+PROFILES["minimax-h3-experiment"] = """ + repr(RESIDENT_TEST_PROFILE) + """
 def run():
     job=Path(sys.argv[-1])
     write_record_atomically(job/'started.json',{'pid':os.getpid()})
@@ -47,11 +53,13 @@ run_resident_jobs(run,Path(sys.argv[-1]).parent)
 
 class ResidencyTests(unittest.TestCase):
     def setUp(self):
+        from unittest.mock import patch
+        self.enterContext(patch.dict(resident.PROFILES, {"minimax-h3-experiment": RESIDENT_TEST_PROFILE}))
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.queue = self.root/'.tmp/gpu-queue'
-        runner, _, manifests = resident.PROFILES['see-through']
+        runner, _, manifests = resident.PROFILES['minimax-h3-experiment']
         self.runner = self.root/runner
         for name in [runner,*manifests,'generators/common/reference_video_worker.py']:
             path = self.root/name
@@ -61,14 +69,14 @@ class ResidencyTests(unittest.TestCase):
         self.python = self.root/'.venv/bin/python'
         self.python.parent.mkdir(parents=True)
         self.python.symlink_to(sys.executable)
-        self.jobs = self.root/'.tmp/test/see-through'
+        self.jobs = self.root/'.tmp/test/minimax-h3-experiment'
 
     def launch(self,name,free=32000,fail=False):
         job = self.jobs/name
         job.mkdir(parents=True)
         if fail:(job/'fail').touch()
         cmd = [str(self.python),str(self.runner),'--job-dir',str(job)]
-        (job/'gpu-command.json').write_text(json.dumps(dict(command=cmd,service='see-through')))
+        (job/'gpu-command.json').write_text(json.dumps(dict(command=cmd,service='minimax-h3-experiment')))
         (job/'status.json').write_text('{"status":"queued"}')
         env = dict(os.environ,PYTHONPATH=str(Path(__file__).resolve().parents[2]),SLIME_GPU_RESIDENCY='1')
         with (job/'worker.log').open('a') as log:
@@ -131,7 +139,7 @@ class ResidencyTests(unittest.TestCase):
     def test_manifest_change_reloads(self):
         a,first=self.launch('first')
         pid=self.started(first)
-        (self.root/'.model/see-through/.verified').write_text('changed')
+        (self.root/'.model/minimax-h3-experiment/.verified').write_text('changed')
         b,second=self.launch('second')
         self.assertNotEqual(self.started(second),pid)
         self.assertEqual(a.wait(8),0)

@@ -68,6 +68,8 @@ class ActiveGeneratorContracts(unittest.TestCase):
             app = build_management_application(SimpleHTTPRequestHandler, root, menu, 8770, [])
             with TestClient(app) as client:
                 for path in ('/image-generation-21/', '/image-generation-2511/',
+                             '/management/frame/qwen-image-layered-generator/?view=history',
+                             '/management/frame/see-through-generator/',
                              '/management/assistant/qwen-archive/?service=qwen-21',
                              '/management/frame/wan22-vace-generator/',
                              '/management/assistant/fun-control/',
