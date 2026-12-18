@@ -196,6 +196,8 @@ python3 tools/manager.py command character-animation palette-save --payload-file
 
 #### CLI와 MCP에서 팔레트 시트 다시 생성하기
 
+축소 전 모든 프레임의 불투명 영역을 합쳐 원본 칸 안에서 공통 여백을 남긴다. 기본값은 원본 기준 2px이며 CLI는 `--margin`, MCP는 `margin`으로 지정한다. 새 PNG에서 팔레트를 생략하면 최대 64색을 자동 추출한다.
+
 게이트웨이 호스트에는 Node.js와 `gui/package-lock.json`에 지정된 설치 패키지가 필요하다. `palette-resize`는 저장된 축소 전 보정본을 읽거나 이미 배경을 제거한 PNG를 받아 GUI와 같은 축소 모듈을 실행한다. 새 PNG는 원본과 축소 전 시트 양쪽에 그대로 보관한다. 재생성은 이전 기록을 덮어쓰지 않으며 `settings.processing.parentId`에 이전 ID를 남긴다.
 
 ```sh

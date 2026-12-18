@@ -527,3 +527,16 @@ test("입력 팔레트는 투명색을 제외하고 원색과 순백 배경을 �
   assert.ok(colors.includes("FFFFFF") && colors.length <= 64 && colors.length > 1);
   await assert.rejects(extractSpritePalette([1, 2, 3, 0]));
 });
+
+test("축소 전 공통 영역은 2px 여백과 프레임 간 이동을 유지한다", async () => {
+  const data = new Uint8ClampedArray(40 * 20 * 4);
+  for (let y = 8; y < 12; y++)
+    for (let x = 5; x < 9; x++) for (const dx of [0, 24]) data.set([255, 0, 0, 255], 4 * (y * 40 + x + dx));
+  const settings = { width: 6, height: 4, columns: 2, rows: 1, optimize: false };
+  const result = await resizePaletteSheet({ data, width: 40, height: 20 }, settings, ["FF0000"]);
+  assert.deepEqual(
+    [...result.data.filter((_, i) => i % 4 === 3).slice(12, 24)],
+    [0, 255, 255, 0, 0, 0, 0, 0, 0, 255, 255, 0],
+  );
+  assert.throws(() => validateResizeLayout(40, 20, { ...settings, processing: { margin: -1 } }));
+});

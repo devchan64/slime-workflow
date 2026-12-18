@@ -100,5 +100,6 @@ class PaletteHistoryTests(unittest.TestCase):
         self.assertEqual(palette.read_text().splitlines(), ['000000'])
         records = self.run_palette_command('palette-history', {})['items']
         self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]['settings']['processing']['margin'], 2)
         self.assertFalse(records[0]['settings']['cleanup'])
         self.assertFalse(records[0]['settings']['optimize'])

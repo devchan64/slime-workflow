@@ -41,7 +41,7 @@ def run_palette_worker(before_image_bytes, sheet_output_settings):
 def resize_palette_history(command_payload_value):
     input_from_history = 'id' in command_payload_value
     allowed_input_fields = {'id'} if input_from_history else {'png', 'name', 'columns', 'rows', 'sourcePalette'}
-    if set(command_payload_value) - allowed_input_fields - {'width', 'height', 'optimize', 'cleanup', 'dryRun'}:
+    if set(command_payload_value) - allowed_input_fields - {'width', 'height', 'optimize', 'cleanup', 'dryRun', 'margin'}:
         raise ValueError('이력 ID와 새 PNG 입력을 섞을 수 없습니다. 요청 항목을 확인하세요.')
     if not PALETTE_WORKER_SLOT.acquire(blocking=False):
         raise ValueError('다른 시트를 축소 중입니다. 완료 후 다시 시도하세요.')
@@ -69,6 +69,10 @@ def process_palette_resize(payload, input_from_history):
                     isinstance(value, str) and len(value) == 6 for value in palette_color_values):
                 raise ValueError('입력 팔레트는 6자리 HEX 색상 배열이어야 합니다.')
             settings['sourcePalette'] = palette_color_values
+    margin = payload.get('margin', 2)
+    if type(margin) is not int or not 0 <= margin <= 8192:
+        raise ValueError('축소 전 여백은 0~8192px 정수로 입력하세요.')
+    settings['processing']['margin'] = margin
     settings.update(width=payload.get('width', 256), height=payload.get('height', 256),
                     optimize=payload.get('optimize', True), cleanup=payload.get('cleanup', True))
     if (not isinstance(settings['name'], str) or not 1 <= len(settings['name']) <= 255

@@ -706,13 +706,14 @@ def resize_sprite_palette_sheet(history_id: str | None = None, width: int = 256,
                                 optimize: bool = True, cleanup: bool = True, dry_run: bool = False,
                                 png_base64: str | None = None, columns: int | None = None,
                                 rows: int | None = None, palette: list[str] | None = None,
-                                name: str | None = None) -> dict:
+                                name: str | None = None, margin: int | None = None) -> dict:
     """이력의 축소 전 시트 또는 투명 PNG Base64를 프레임당 width×height로 축소한다. 둘 중 하나만 지정한다.
+    margin은 원본 기준 공통 여백(기본 2px)이다. 새 PNG의 팔레트 생략 시 최대 64색을 추출한다.
     새 PNG에만 열·행과 6자리 HEX 배열을 지정할 수 있다. optimize는 공통 팔레트 재최적화, cleanup은 저대비 고립점 제거다.
     dry_run이면 저장하지 않는다. 실제 생성은 새 이력 ID를 반환하며 기존 이력을 유지한다."""
     payload = dict(width=width, height=height, optimize=optimize, cleanup=cleanup, dryRun=dry_run)
     for key, value in [('id',history_id),('png',png_base64),('columns',columns),('rows',rows),
-                       ('sourcePalette',palette),('name',name)]:
+                       ('sourcePalette',palette),('name',name),('margin',margin)]:
         if value is not None:
             payload[key] = value
     return call_sprite_palette('palette-resize', payload)

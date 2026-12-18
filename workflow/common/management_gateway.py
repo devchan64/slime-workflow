@@ -738,12 +738,13 @@ def add_palette_arguments(parser, command):
         for field, label in [('columns','열'),('rows','행'),('width','프레임 너비 (기본 256)'),('height','프레임 높이 (기본 256)')]:
             parser.add_argument('--' + field, type=int, help=label)
         parser.add_argument('--optimize', action=argparse.BooleanOptionalAction, help='공통 팔레트 재최적화 (기본 켬)')
+        parser.add_argument('--margin', type=int, help='축소 전 공통 여백 px (기본 2)')
         parser.add_argument('--cleanup', action=argparse.BooleanOptionalAction, help='고립 픽셀 제거 (기본 켬)')
         parser.add_argument('--dry-run', action='store_true', default=None, help='계산만 하고 이력을 저장하지 않음')
 
 
 def build_palette_payload(args):
-    fields = ('id', 'image', 'offset', 'limit', 'width', 'height', 'columns', 'rows', 'optimize', 'cleanup')
+    fields = ('id', 'image', 'offset', 'limit', 'width', 'height', 'columns', 'rows', 'optimize', 'cleanup', 'margin')
     payload = {key:getattr(args, key) for key in fields if getattr(args, key, None) is not None}
     if args.payload_file:
         if payload or any(getattr(args, key, None) for key in ('input','palette','dry_run')):
