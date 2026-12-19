@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {toggleMarker,readSavedSheet,sameMarkers,sheetThumbnailUrl,refreshSheetHash} from '../../gui/spriteSave.mjs';
+import {toggleMarker,readSavedSheet,sameMarkers,sheetThumbnailUrl,refreshSheetHash,frameSizeLabel} from '../../gui/spriteSave.mjs';
 
 const clip='attack.down_right';
 const markers=toggleMarker([],clip,7,'hit',true);
@@ -74,4 +74,13 @@ test('저장 후 원본 종류와 경로가 같은 카드만 최신 해시를 �
   assert.notEqual(sheetThumbnailUrl('assets',row,1),sheetThumbnailUrl('assets',next[0],1));
   assert.equal(next[1],rows[1]);
   assert.equal(next[2],rows[2]);
+});
+
+test('카드 크기는 저장한 프레임 기준으로 중복을 빼고 갱신한다',()=>{
+  const row={path:'sheet.png',sheetSource:'assets',frameSizes:[[256,256]]};
+  assert.equal(frameSizeLabel(row.frameSizes),'프레임 256 × 256 px');
+  const frames=[195,195,128].map(width=>({rect:{width,height:256}}));
+  const [next]=refreshSheetHash([row],'assets',{path:row.path,imageSha256:'new',animation:{frames}});
+  assert.equal(frameSizeLabel(next.frameSizes),'프레임 195 × 256 px 외 1종');
+  assert.equal(frameSizeLabel([]),'프레임 크기 미확인');
 });

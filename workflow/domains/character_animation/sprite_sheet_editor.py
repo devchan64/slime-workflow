@@ -382,6 +382,21 @@ def update_body_reference(metadata, request, frames, previous_frames, exported_f
     return False
 
 
+def sheet_frame_sizes(animation, image_name):
+    """시트 전체 크기 대신 좌표맵의 실제 프레임 크기를 순서대로 한 번씩 반환한다."""
+    sizes = {}
+    if not animation or not animation.get('frames'):
+        return []
+    if 'sheets' in animation and not any(sheet['image'] == image_name for sheet in animation['sheets']):
+        return []
+    for frame in select_sprite_texture_frames(animation, image_name):
+        rect = frame.get('rect') or {}
+        size = rect.get('width'), rect.get('height')
+        if all(type(value) is int and value > 0 for value in size):
+            sizes[size] = None
+    return [list(size) for size in sizes]
+
+
 def execute_baseline_sheet_command(current_command_name,current_payload_record):
     import json
     current_root_path = SPRITE_BASELINE_ROOT.resolve()
@@ -391,11 +406,11 @@ def execute_baseline_sheet_command(current_command_name,current_payload_record):
         from .sheet_labels import labels_for
         aliases = labels_for('baseline')
         items = []
-        for path, (image, sidecar, _) in current_sheet_records.items():
+        for path, (image, sidecar, coordinates) in current_sheet_records.items():
             label = str(sidecar.get('description', image.stem))
             terms = ' '.join([path, label, aliases.get(path, '')]).casefold()
             if all(token in terms for token in current_search_tokens):
-                item = {'path':path, 'label':label, 'sha256':sha256(image.read_bytes()).hexdigest()}
+                item = {'path':path, 'label':label, 'frameSizes':sheet_frame_sizes(coordinates, image.name), 'sha256':sha256(image.read_bytes()).hexdigest()}
                 if path in aliases:
                     item['displayLabel'] = aliases[path]
                 items.append(item)
@@ -569,6 +584,7 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
         from .sheet_labels import labels_for
         aliases = labels_for('assets')
         current_animation_lookup={}
+        animations_by_path = {}
         metadata_by_image = {path: registered_sprite_metadata_paths(path, directories) for path in current_sprite_records}
         for current_metadata_path in {path for matches in metadata_by_image.values() for path in matches}:
             current_metadata_record = current_registry_records[current_metadata_path]
@@ -580,6 +596,7 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
             current_animation_identifier=current_metadata_value.get('animationId')
             if not isinstance(current_animation_identifier,str) or not current_animation_identifier:raise ValueError('애니메이션 식별자 누락')
             current_animation_lookup[current_metadata_path] = current_animation_identifier
+            animations_by_path[current_metadata_path] = current_metadata_value
         image_ids = {image: [current_animation_lookup[path] for path in paths] for image, paths in metadata_by_image.items()}
         from workflow.common.animation_labels import add_companion_labels, find_animation_label
         from workflow.common.strict_yaml import UniqueConfigLoader
@@ -599,7 +616,10 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
             if all(token in terms for token in current_search_tokens):
                 if names and path.startswith('assets/characters/'):
                     label = ' / '.join(names) + ' · ' + Path(path).stem
-                items.append({'path': path, 'label': label, 'sha256': record['sha256'], 'animationIds': ids})
+                metadata = metadata_by_image[path]
+                sizes = sheet_frame_sizes(animations_by_path[metadata[0]], Path(path).name) if metadata else []
+                items.append({'path': path, 'label': label, 'sha256': record['sha256'],
+                              'animationIds': ids, 'frameSizes': sizes})
                 if path in aliases:
                     items[-1]['displayLabel'] = aliases[path]
         return {'items': items}

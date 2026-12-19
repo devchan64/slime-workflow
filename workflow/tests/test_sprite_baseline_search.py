@@ -6,6 +6,13 @@ from workflow.tests.baseline_fixture import baseline_sheet
 from PIL import Image
 from workflow.domains.character_animation import sprite_sheet_editor as editor
 class BaselineSearchTests(unittest.TestCase):
+    def test_frame_sizes_follow_selected_texture(self):
+        animation = {'sheets': [{'image': name} for name in ('a.png', 'b.png')],
+                     'frames': [{'texture': name, 'rect': {'width': width, 'height': 64}}
+                                for name, width in [('a.png', 32), ('b.png', 48)]]}
+        self.assertEqual(editor.sheet_frame_sizes(animation, 'b.png'), [[48, 64]])
+        self.assertEqual(editor.sheet_frame_sizes(animation, 'other.png'), [])
+
     def test_search_load_and_hash_validation(self):
         with TemporaryDirectory() as current_temp_directory:
             current_root_path, key = baseline_sheet(current_temp_directory, 'rest.png', (40,60), 4, 6, description='기본 휴식')

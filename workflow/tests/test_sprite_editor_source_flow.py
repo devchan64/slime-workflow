@@ -31,7 +31,7 @@ class SpriteEditorSourceFlowTests(unittest.TestCase):
             current_metadata_name='assets/characters/default/animations/rest/sheet.animation.json'
             current_metadata_path=current_root_path/current_metadata_name
             current_metadata_path.parent.mkdir(parents=True)
-            current_metadata_path.write_text(json.dumps({'animationId':'character.rest'}))
+            current_metadata_path.write_text(json.dumps({'animationId':'character.rest','frames':[{'rect':{'width':w,'height':32}} for w in (48,48,24)]}))
             current_registry_records={current_image_name:{'source':{},'sha256':'a'*64,'managementId':'image.rest'},current_metadata_name:{'source':{},'sha256':hashlib.sha256(current_metadata_path.read_bytes()).hexdigest()}}
             second_image=current_image_name.replace('sheet.png','other.png')
             second_metadata=current_metadata_name.replace('sheet.animation','other.animation')
@@ -43,6 +43,7 @@ class SpriteEditorSourceFlowTests(unittest.TestCase):
                 current_search_result=execute_sprite_asset_command('sheet-search',{'query':'character.rest'})
                 self.assertEqual([item['path'] for item in current_search_result['items']],[current_image_name])
                 self.assertEqual(current_search_result['items'][0]['animationIds'],['character.rest'])
+                self.assertEqual(current_search_result['items'][0]['frameSizes'],[[48,32],[24,32]])
                 ui=current_root_path/'assets/ui'
                 ui.mkdir()
                 (ui/'animation-labels.yaml').write_text('animations:\n- animationId: character.mire.idle\n  displayNameKo: 미레 · 대기\n')

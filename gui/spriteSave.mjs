@@ -59,8 +59,20 @@ export function sheetThumbnailUrl(source,item,searchRevision){
     "?sha256="+encodeURIComponent(item.sha256 ?? "")+"&search="+searchRevision;
 }
 
+export function frameSizeLabel(sizes){
+  if(!sizes?.length)return "프레임 크기 미확인";
+  const [width,height]=sizes[0];
+  return `프레임 ${width} × ${height} px`+(sizes.length>1 ? ` 외 ${sizes.length-1}종` : "");
+}
+
 export function refreshSheetHash(items,source,record){
   if(!items || !record.imageSha256)return items;
+  const sizes=new Map();
+  for(const {rect} of record.animation?.frames ?? []){
+    if(rect)sizes.set(rect.width+"x"+rect.height,[rect.width,rect.height]);
+  }
+  const update={sha256:record.imageSha256};
+  if(record.animation)update.frameSizes=[...sizes.values()];
   return items.map(item=>item.sheetSource===source && item.path===record.path
-    ? {...item,sha256:record.imageSha256} : item);
+    ? {...item,...update} : item);
 }

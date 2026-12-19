@@ -1,7 +1,7 @@
 import {saveSheet} from "./sheetUpdate.js";
 import {readBattleSpriteGeometry,calculateBattleActorBounds} from './ui/battle/vendor/battle-renderer/battle-renderer.mjs';
 import SegmentedControl from "./SegmentedControl.jsx";
-import {toggleMarker,sameMarkers,readSavedSheet,sheetThumbnailUrl,refreshSheetHash} from "./spriteSave.mjs";
+import {toggleMarker,sameMarkers,readSavedSheet,sheetThumbnailUrl,refreshSheetHash,frameSizeLabel} from "./spriteSave.mjs";
 import {measureGrid} from './spriteSilhouette.mjs';
 import GeneratorChangelog from "./GeneratorChangelog.jsx";
 import GeneratorUsage from "./GeneratorUsage.jsx";
@@ -1128,7 +1128,7 @@ export default function SpriteSheetEditor(){
     {items?.length > 0 && <GeneratorSectionCard title="검색 결과" open={resultsOpen} onOpenChange={setResultsOpen}
       summary={!resultsOpen && `${items.length}개 시트${items.some(item=>item.path===selected) ? " · 원본 선택됨" : ""}`}>
       <CardGallery key={JSON.stringify([category,request?.query,pageSize])} label="스프라이트 시트" showDetail pageSize={pageSize} showSearch={false} searchFocusRef={searchRef}
-        items={items.map(item=>({...item,id:item.path,label:item.displayLabel || sheetTitle(item.path,item.label)}))}
+        items={items.map(item=>({...item,id:item.path,description:frameSizeLabel(item.frameSizes),label:item.displayLabel || sheetTitle(item.path,item.label)}))}
         renderLabel={(item,blocked)=><EditableLabel value={item.label} custom={!!item.displayLabel} disabled={blocked}
           onSave={async label=>{
             const result=await managementCommand("character-animation","sheet-label",{
