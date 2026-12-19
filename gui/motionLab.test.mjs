@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {encode} from 'fast-png';
+import {catalog,clipsFor,preset,timeline,segment,endAt,pose,raster,compare,pair,candidates,exportComparison} from './motionLab.mjs';
+
+const item={path:'assets/characters/harin/animations/walk/walk-v1.png',label:'하린 · 걷기',sha256:'abc'};
+const pixels=new Uint8Array(12*8*4);
+for(let y=0;y<8;y++)for(const x of [0,1,5,6,8,9])pixels.set([135,57,42,255],4*(y*12+x));
+const frames=[0,1,2].map(i=>({frameId:String(i),rect:{x:4*i,y:0,width:4,height:8},anchor:{x:2,y:8}}));
+const sheet={imageSha256:'abc',image:Buffer.from(encode({width:12,height:8,data:pixels})).toString('base64'),
+ runtimeDimensions:{referenceBodyHeight:8},animation:{frames,clips:[{clipId:'walk.down_right',direction:'down_right',action:'walk',loop:true,
+ frames:frames.map(({frameId},i)=>({frameId,durationMs:100+i*20}))}]}};
+const [walk]=clipsFor(item,sheet),idle={...walk,action:'idle'};
+test('동료 공격 등록 없이 필드 시트를 묶고 이미지 불일치를 거부한다',()=>{
+  const actors=catalog([item,{...item,path:'assets/characters/harin/animations/idle/idle-v1.png'},
+    {path:'assets/sprites/monsters/registered/guard/walk-v1/sheet.png',animationIds:['monster.guard.walk']}]);
+  assert.equal(actors[0].items.length,2);
+  assert.equal(actors[1].kind,'인간형 적');
+  assert.throws(()=>clipsFor({...item,sha256:'other'},sheet),/변경/);
+});
+test('시작 셀 순환과 두 번째 보행 중 정지 시 다음 대기를 보존한다',()=>{
+  const rows=preset([idle,walk],['idle','walk','idle']);
+  rows[1].start=3;
+  const {list,time}=timeline(rows);
+  assert.equal(time,1440);
+  assert.deepEqual(list.slice(3,9).map(e=>e.index),[2,0,1,2,0,1]);
+  const cut=timeline(endAt(rows,list[7],4));
+  assert.equal(cut.time,1320);
+  assert.equal(cut.list[8].row.clip.action,'idle');
+  assert.deepEqual(cut.list.slice(3,8).map(e=>e.index),[2,0,1,2,0]);
+  assert.throws(()=>timeline([{...segment({...walk,loop:false}),repeat:2}]));
+});
+test('앵커와 배율은 실험본에만 적용하고 반전 시 중심이 대칭이다',()=>{
+  const row={...segment(walk),x:.5,offsets:{0:{y:.5}}};
+  const [base,trial]=pair(timeline([row]).list[0],false);
+  assert.equal(base.foot,0);assert.ok(trial.foot<0);
+  assert.equal(trial.center,-raster(pose(row,0,true)).center);
+  assert.equal(compare(base,base).shape,0);
+  assert.equal(candidates(base,segment(walk),false)[0].start,1);
+  assert.equal(candidates(base,segment({...walk,action:'attack'}),false).length,0);
+  row.height=10;assert.equal(raster(pose(row,0,false)).height,144);
+});
+test('비교 GIF 출력과 취소',async()=>{
+  const {list}=timeline([segment(walk)]);
+  const controller=new AbortController();
+  const bytes=await exportComparison(list,false,controller.signal);
+  assert.equal(Buffer.from(bytes.slice(0,3)).toString(),'GIF');
+  controller.abort();
+  await assert.rejects(exportComparison(list,false,controller.signal),{name:'AbortError'});
+});

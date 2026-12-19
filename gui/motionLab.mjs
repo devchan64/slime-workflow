@@ -1,0 +1,158 @@
+import {sheetCategory} from './spriteSourceLink.mjs';
+import {decode,convertIndexedToRgb} from 'fast-png';
+import * as gif from 'gifenc';
+
+export const labels={idle:'대기',walk:'걷기',ready:'전투 준비',attack:'공격',hurt:'피격',rest:'휴식'};
+export const stage={width:256,height:288,ground:236};
+export function catalog(items){
+  const groups=new Map();
+  for(const item of items){
+    const actor=item.path.match(/^assets\/characters\/([^/]+)\/animations\//)?.[1];
+    const monster=item.animationIds?.find(id=>id.startsWith('monster.'))?.split('.')[1];
+    if(!actor&&!monster)continue;
+    const kind=actor?(actor==='default'?'플레이어':'동료'):sheetCategory(item.path).startsWith('humanEnemy')?'인간형 적':'몬스터';
+    const key=kind+'/'+(actor||monster);
+    if(!groups.has(key))groups.set(key,{key,kind,name:actor?item.label.split(' · ')[0]:monster,items:[]});
+    groups.get(key).items.push(item);
+  }
+  return [...groups.values()];
+}
+
+export function clipsFor(item,sheet){
+  if(item.sha256!==sheet.imageSha256)throw Error('시트가 변경됐습니다. 목록을 새로고침하세요.');
+  const png=decode(Uint8Array.from(atob(sheet.image),c=>c.charCodeAt(0)));
+  const pixels=png.palette?convertIndexedToRgb(png):png.data;
+  if(pixels.length!==png.width*png.height*4||pixels.BYTES_PER_ELEMENT!==1)throw Error('RGBA 시트가 필요합니다.');
+  const frames=new Map(sheet.animation.frames.map(f=>[f.frameId,f]));
+  const dim=sheet.runtimeDimensions||{};
+  const ref=dim.bodyReference;
+  const height=ref?frames.get(ref.frameId)?.anchor.y-ref.headY:dim.referenceBodyHeight;
+  return sheet.animation.clips.map(clip=>{
+    const cells=clip.frames.map(({frameId,durationMs})=>{
+      const frame=frames.get(frameId);
+      if(!frame||!(durationMs>0))throw Error('프레임 또는 재생 시간 오류');
+      return {...frame,durationMs};
+    });
+    if(!cells.length)throw Error('빈 동작입니다.');
+    return {...clip,cells,pixels,stride:png.width,path:item.path,
+      name:(labels[clip.action]||clip.action)+' · '+clip.clipId,
+      height:height>0?height:cells[0].rect.height,estimated:!(height>0)};
+  });
+}
+
+export function segment(clip){
+  return {clip,start:1,count:clip.cells.length,repeat:1,height:clip.height,x:0,y:0,offsets:{}};
+}
+export function preset(clips,actions){
+  return actions.map(action=>clips.find(c=>c.action===action)).filter(Boolean)
+    .map(clip=>({...segment(clip),repeat:clip.action==='walk'&&clip.loop?2:1}));
+}
+
+// 실험과 등록본이 같은 구간에서 시작하도록 구간마다 시간을 맞춘다.
+export function timeline(rows){
+  const list=[];
+  let time=0;
+  rows.forEach((row,part)=>{
+    const {clip,start,count,repeat}=row,n=clip.cells.length;
+    if(!Number.isInteger(start)||start<1||start>n||!Number.isInteger(count)||count<1||count>n||
+        !Number.isInteger(repeat)||repeat<1||repeat>8||(!clip.loop&&(start+count-1>n||repeat>1)))
+      throw Error('재생 범위를 확인하세요.');
+    for(let i=0;i<count*repeat;i++){
+      const index=(start-1+i%count)%n;
+      const duration=clip.cells[index].durationMs;
+      list.push({row,part,index,original:i%count,time,duration,position:i});
+      time+=duration;
+    }
+  });
+  return {list,time};
+}
+
+export function pose(row,index,left,original=false){
+  const {clip}=row,cell=clip.cells[index],offset=row.offsets[index]||{};
+  const scale=180/(original?clip.height:row.height);
+  const flip=left!==Boolean(clip.direction?.endsWith('left'));
+  const ax=cell.anchor.x+(original?0:row.x+(offset.x||0));
+  const ay=cell.anchor.y+(original?0:row.y+(offset.y||0));
+  return {clip,cell,scale,flip,ax,ay};
+}
+
+// 화면과 GIF가 동일한 원본 셀, 앵커 및 반전 기준을 사용한다.
+export function raster({clip,cell,scale,flip,ax,ay}){
+  const {width,height,ground}=stage,rect=cell.rect;
+  const data=new Uint8ClampedArray(width*height*4);
+  let top=height,bottom=-1,sum=0,count=0,area=0,edge=false;
+  for(let y=0;y<height;y++){
+    const sy=Math.floor((y+.5-ground)/scale+ay);
+    if(sy<0||sy>=rect.height)continue;
+    for(let x=0;x<width;x++){
+      const sx=Math.floor((x+.5-width/2)*(flip?-1:1)/scale+ax);
+      if(sx<0||sx>=rect.width)continue;
+      const src=4*((rect.y+sy)*clip.stride+rect.x+sx),dst=4*(y*width+x);
+      if(!clip.pixels[src+3])continue;
+      for(let k=0;k<4;k++)data[dst+k]=clip.pixels[src+k];
+      if(data[dst+3]<128)continue;
+      top=Math.min(top,y);bottom=y;area++;
+      if(x===0||x===width-1)edge=true;
+      if(y>=ground-130&&y<ground-72){sum+=x+.5;count++;}
+    }
+  }
+  return {data,area,height:area?bottom-top+1:0,foot:bottom+1-ground,
+    center:count?sum/count-width/2:null,clipped:edge||top===0||bottom===height-1};
+}
+
+export function compare(a,b){
+  if(!a.area||!b.area||a.center===null||b.center===null||a.clipped||b.clipped)return null;
+  let overlap=0;
+  for(let i=3;i<a.data.length;i+=4)if(a.data[i]>=128&&b.data[i]>=128)overlap++;
+  const shape=100*(1-overlap/(a.area+b.area-overlap));
+  const foot=b.foot-a.foot,center=b.center-a.center,height=b.height-a.height;
+  return {shape,foot,center,height,score:shape+Math.abs(center)+2*Math.abs(foot)+Math.abs(height)};
+}
+export function candidates(from,row,left){
+  if(!row.clip.loop||!['idle','walk','ready'].includes(row.clip.action))return [];
+  return row.clip.cells.map((_,i)=>{
+    const metric=compare(from,raster(pose(row,i,left)));
+    return metric&&{start:i+1,...metric};
+  }).filter(Boolean).sort((a,b)=>a.score-b.score).slice(0,3);
+}
+
+export function pair(entry,left){
+  const {row,index,original}=entry;
+  return [raster(pose(row,original,left,true)),raster(pose(row,index,left))];
+}
+
+export async function exportComparison(list,left,signal){
+  const {GIFEncoder,quantize,applyPalette}=gif.GIFEncoder?gif:gif.default;
+  const encoder=GIFEncoder(),{width,height}=stage;
+  let elapsed=0,written=0;
+  for(const entry of list){
+    signal.throwIfAborted();
+    const data=new Uint8Array(width*2*height*4);
+    pair(entry,left).forEach(({data:src},side)=>{
+      for(let i=0;i<src.length;i+=4){
+        const pos=i+4*width*(Math.floor(i/(4*width))+side);
+        const alpha=src[i+3]/255;
+        for(let k=0;k<3;k++)data[pos+k]=Math.round(src[i+k]*alpha+[17,34,39][k]*(1-alpha));
+        data[pos+3]=255;
+      }
+    });
+    elapsed+=entry.duration;
+    const delay=Math.max(10,Math.round(elapsed/10)*10-written);
+    written+=delay;
+    const palette=quantize(data,256);
+    encoder.writeFrame(applyPalette(data,palette),width*2,height,{palette,delay,repeat:0});
+    await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  encoder.finish();
+  return encoder.bytes();
+}
+
+// 마지막 반복만 잘라 앞서 재생한 온전한 주기를 보존한다.
+export function endAt(rows,entry,position){
+  const {row,part}=entry;
+  const complete=Math.floor(position/row.count);
+  const tail=position%row.count+1;
+  const parts=tail===row.count?[{...row,repeat:complete+1}]:
+    [...(complete?[{...row,repeat:complete}]:[]),{...row,count:tail,repeat:1}];
+  return [...rows.slice(0,part),...parts,...rows.slice(part+1)];
+}
