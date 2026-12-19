@@ -737,7 +737,25 @@ def update_front_distance(source, request, optimization):
         source['frontDistance'] *= optimization['scaleX']
 
 
-def update_registered_sprite_sheet(current_request_record):
+def compact_ready_loop(animation, removed_ids):
+    """단일 6fps 준비 루프에서 검토한 프레임 ID만 제외하고 누적 시간을 반올림한다."""
+    clips = animation['clips']
+    if (animation.get('fps') != 6 or 'sheets' in animation or animation.get('markers')
+            or len(clips) != 1 or clips[0]['action'] != 'ready' or not clips[0]['loop']
+            or clips[0].get('nextClipId')):
+        raise ValueError('마커가 없는 단일 6fps 전투 준비 루프만 압축할 수 있습니다.')
+    clip = clips[0]
+    ids = [frame['frameId'] for frame in animation['frames']]
+    if (ids != [frame['frameId'] for frame in clip['frames']] or len(set(ids)) != len(ids)
+            or not removed_ids or not set(removed_ids) < set(ids)):
+        raise ValueError('삭제할 준비 프레임 ID 또는 재생 순서를 확인하세요.')
+    animation['frames'] = [frame for frame in animation['frames'] if frame['frameId'] not in removed_ids]
+    clip['frames'] = [frame for frame in clip['frames'] if frame['frameId'] not in removed_ids]
+    for i, frame in enumerate(clip['frames']):
+        frame['durationMs'] = round((i + 1) * 1000 / 6) - round(i * 1000 / 6)
+
+
+def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=None):
     """등록 시트와 기존 애니메이션 좌표를 보존 계약에 따라 함께 갱신한다."""
     if isinstance(current_request_record,dict) and 'gameBodyHeight' in current_request_record:
         height = current_request_record['gameBodyHeight']
@@ -785,6 +803,15 @@ def update_registered_sprite_sheet(current_request_record):
             other_markers=[marker for marker in current_metadata_record.get('markers',[]) if marker['clipId'] not in current_selected_ids]
             current_metadata_record['markers']=other_markers+current_request_record['markers']
             validate_sprite_frame_markers(current_metadata_record['markers'], current_metadata_record)
+        if remove_ready_ids is not None:
+            if (not current_asset_path.startswith('assets/sprites/monsters/registered/')
+                    or 'markers' in current_request_record or 'sourceSha256' not in current_request_record):
+                raise ValueError('출처를 검증한 등록 몬스터 시트만 압축할 수 있습니다.')
+            compact_ready_loop(current_metadata_record, remove_ready_ids)
+            current_request_record = {**current_request_record, 'payload': {
+                'image': current_verified_image['image'], 'columns': current_request_record['payload']['columns'],
+                'fps': 6, 'frames': [dict(**f['rect'], anchorX=f['anchor']['x'], anchorY=f['anchor']['y'])
+                                     for f in current_metadata_record['frames']]}}
         current_target_frames=select_sprite_texture_frames(current_metadata_record,Path(current_asset_path).name)
         current_previous_frames=json.loads(json.dumps(current_target_frames))
         if len(current_target_frames)!=len(current_request_record['payload']['frames']):raise ValueError('기존 프레임 수를 유지해야 합니다.')

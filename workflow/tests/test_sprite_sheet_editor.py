@@ -345,3 +345,19 @@ class SpriteSheetEditorTests(unittest.TestCase):
                 with self.assertRaises(ValueError):execute_management_command('character-animation','sheet-update',current_request)
 
 from workflow.tests.registration_fixture import setUpModule
+
+
+class ReadyLoopCompressionTests(unittest.TestCase):
+    def test_keep_ids_and_round_total_time(self):
+        frames = [{'frameId': f'frame.{i}'} for i in range(18)]
+        clip = dict(action='ready', loop=True, frames=[dict(f, durationMs=167) for f in frames])
+        animation = dict(fps=6, frames=frames, clips=[clip])
+        remove = {'frame.3', 'frame.12'}
+        for extra in ({'markers': [{'type': 'hit'}]}, {'clips': [dict(clip, action='attack')]}, {'fps': 3}):
+            with self.assertRaises(ValueError):
+                sprite_sheet_editor.compact_ready_loop(animation | extra, remove)
+        sprite_sheet_editor.compact_ready_loop(animation, remove)
+        expected = [f['frameId'] for f in frames if f['frameId'] not in remove]
+        self.assertEqual([f['frameId'] for f in animation['frames']], expected)
+        self.assertEqual([f['frameId'] for f in clip['frames']], expected)
+        self.assertEqual(sum(f['durationMs'] for f in clip['frames']), 2667)
