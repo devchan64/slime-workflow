@@ -695,6 +695,11 @@ Kimodo `generate`의 `openpose_scale_percent`는 OpenPose 출력 크기(10~100%,
 
 맵 검수 분류의 **건물 에셋 관리** 페이지에서 등록 건물·사용 맵을 조회하고 이미지 기준 앵커를 편집한다. 건물 점유 크기와 출입구는 맵 배치에서 관리한다. CLI는 같은 게이트웨이의 `map-assets building-list`와 `map-assets building-save`를 사용한다. 목록 입력은 빈 JSON 객체이며, 저장은 `texture`, 목록의 `generation`, `expected`와 `properties`의 `anchorX`·`anchorY`를 지정한다. 세대나 이전 앵커가 변경되면 저장을 거절하므로 목록을 다시 불러온다. DB 저장 후 원장은 주기적으로 동기화된다.
 
+<a id="building-image-cache"></a>
+**건물 이미지 캐시** — `map-assets building-list`의 각 에셋에 포함된 `imageSha256`은 등록 정보와 대조한 PNG의 SHA-256이다. 갤러리·상세 원본·타일 미리보기·사용 맵은 `/management/assistant/building-image/{texture}?sha256={imageSha256}`을 공유한다. 해시가 현재 등록본과 일치하면 `private, max-age=86400`, 없거나 다르면 `no-store`로 응답한다. 구형 게이트웨이에서 해시가 빠지면 UI는 `?generation=`에 세대 번호를 붙인다. 이 경우 같은 세대에서 발생한 이미지 변경을 주소로 구별할 수 없다.
+
+동일 ID로 등록 이미지를 변경하면 **건물 목록 다시 읽기**로 새 주소를 가져온다. `building-save`는 표시 속성 저장용이다. [이미지 교체·캐시 검수·원복 절차](building-renewal.md#building-cache)를 따른다.
+
 신규 건물은 `map-assets building-register`로 등록한다. 입력 JSON에는 `texture`(예: `town-iseulon-house-v1`), 목록의 `generation`, 고유한 `requestId`, 512px 이하 투명 PNG의 `imageBase64`, `properties`의 `anchorX`·`anchorY`를 지정한다. 원본 PNG와 불변 등록 항목을 먼저 게시하고 DB에 속성을 등록한다. 전송 오류로 성공 여부가 불명확하면 같은 입력과 요청 ID로 재시도한다. 건물 관리 화면에서도 PNG·ID·앵커를 입력한다.
 
 `map-assets building-retire`는 `texture`, 목록의 `generation`, 고유한 `requestId`를 받는다. 서버는 같은 세대 잠금에서 모든 마을의 사용 여부를 재검사하고, 사용 중이면 거절한다. 삭제는 건물 공용 속성과 활성 목록에서 제외하며 PNG 원본과 등록 이력은 보존한다. 화면은 대상 확인과 취소를 제공한다. 건물 에셋 등록·삭제는 맵에서 건물을 배치하거나 기존 배치를 변경하지 않는다.
