@@ -1,0 +1,16 @@
+schema_version: 1
+reference_id: freight-wagon-tallies
+version: v1
+status: user_approved
+subject: 인원 확인용 나무패
+path: freight-wagon-tallies-v1.png
+width: 1536
+height: 1024
+sha256: 2184bc1903b45326c9392aaa9335c5e88ad5172495a2a43551d136938de385b6
+source:
+  generator: OpenAI Images API
+  model: gpt-image-2
+  quality: high
+  artifact: sc0017-caravan-v1/04-tallies.png
+  art_style: slime_common_art_style 1.5.0
+  inputs: ["ms-s01-ep01-art-010-v1.webp", "freight-wagon-v1.png", "02-wagon.png", "03-interior.png"]

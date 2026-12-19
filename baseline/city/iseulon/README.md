@@ -5,6 +5,7 @@
 | 원화 | 참조 용도 | SHA-256 |
 |---|---|---|
 | [iseulon-approach-v1.webp](iseulon-approach-v1.webp) | 초원 진입로 | `33486d3ff8b8b3eb05e154941f316b5cb7ba75f3d19b9a3b8fb832a4de401b00` |
+| [iseulon-caravan-market-v1.png](iseulon-caravan-market-v1.png) | 운송대 시장 출발 지점 | `0835b39bf986e8578523169449877ea115f27e860e862898a9ed01a213ceb6c6` |
 | [iseulon-courtyard-v1.webp](iseulon-courtyard-v1.webp) | 공동 마당 | `840c07a372178f66f3f2bf81860a2f39302b4f284463484c92c529fe9e0648a6` |
 | [iseulon-eagle-eye-v1.png](iseulon-eagle-eye-v1.png) | 이글아이뷰 원경 | `e7f20afae7b751e6bc9e403fa5c0509932c5c32c6542953ed346ba7011c06ef0` |
 | [iseulon-world-scene-v1.png](iseulon-world-scene-v1.png) | 세계관 장면: 길드 앞 첫 인계 | `82f17c4e1e205a19198bf192be90c532efb621ec9e54af80bf3016fac291900b` |
@@ -110,3 +111,9 @@
 아래 파일은 현행 베이스라인 폴더에 없다. 제작 당시의 용도와 해시만 보존하며, 위 삽화의 직접 참조 기록은 그대로 둔다.
 
 - `iseulon-v1.png` — 도시 전경과 건물 색감. 기록 SHA-256 `5864dfa75ffc417fce4d6e8b96aad2b4461a5008a445eaaa811916f336cc7d99`.
+
+## 운송대 시장 출발 지점
+
+2026-12-19 사용자 채택. 01은 모라 작업대에서 시장 출발 지점으로 이어지는 배경과 두 수레의 위치를 정한다. [운송대와 짐수레](../../main-story/season-1/vehicles/freight-wagon/README.md)의 03은 적재물, 04는 나무패 간격, 06은 행렬 순서의 기준이다.
+
+OpenAI Images API `gpt-image-2` high, 1536×864 PNG. 01 시장 수정본과 채택된 06을 입력으로 사용했다. 생성 원본은 `sc0017-caravan-v1/market-spacing/01-market.png`이다.

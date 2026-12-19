@@ -1,0 +1,16 @@
+schema_version: 1
+reference_id: donkey-harness-detail
+version: v1
+status: user_approved
+subject: 회색 나귀와 앞차대
+path: donkey-harness-detail-v1.png
+width: 1536
+height: 1024
+sha256: 592c91b6740a9d5e694e358b6cd4486dae718bdc5356dc72fd15ec8dd07234af
+source:
+  generator: OpenAI Images API
+  model: gpt-image-2
+  quality: high
+  artifact: sc0017-caravan-v1/05-harness.png
+  art_style: slime_common_art_style 1.5.0
+  inputs: ["donkey-hitched-wagon-v1.png", "gray-draft-donkey-v1.png", "freight-wagon-v1.png"]

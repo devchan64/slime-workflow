@@ -1,0 +1,16 @@
+schema_version: 1
+reference_id: freight-wagon-elevations
+version: v1
+status: user_approved
+subject: 짐수레 투상도
+path: freight-wagon-elevations-v1.png
+width: 1536
+height: 1024
+sha256: b0fdc391c1f580ad7d81ed64759c7d7ddb1a03f0c73391bf6c1acd9ff97d1afe
+source:
+  generator: OpenAI Images API
+  model: gpt-image-2
+  quality: high
+  artifact: sc0017-caravan-v1/02-wagon.png
+  art_style: slime_common_art_style 1.5.0
+  inputs: ["freight-wagon-v1.png", "donkey-hitched-wagon-v1.png"]

@@ -1,0 +1,16 @@
+schema_version: 1
+reference_id: freight-wagon-interior
+version: v1
+status: user_approved
+subject: 좌석과 적재 공간
+path: freight-wagon-interior-v1.png
+width: 1536
+height: 1024
+sha256: 30e7eebfc1bef4cd1d8329dc16d5e0acea93bbf96b1f532e27ec929e12c368a1
+source:
+  generator: OpenAI Images API
+  model: gpt-image-2
+  quality: high
+  artifact: sc0017-caravan-v1/03-interior.png
+  art_style: slime_common_art_style 1.5.0
+  inputs: ["freight-wagon-v1.png", "02-wagon.png", "ms-s01-ep01-art-011-v1.webp", "ms-s01-ep01-art-010-v1.webp", "ms-s01-ep01-art-004-v1.webp"]

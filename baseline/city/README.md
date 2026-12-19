@@ -10,7 +10,7 @@
 
 | 도시 | 맵 ID | 대표 이미지 | 자료 수 |
 |---|---|---|---:|
-| [이슬온](iseulon/README.md) | `iseulon` | [이글아이뷰 v1](iseulon/iseulon-eagle-eye-v1.png) · [세계관 삽화](iseulon/iseulon-world-scene-v1.png) · [길드 회관](iseulon/iseulon-guild-v1.html) · [모라 인계 작업대](iseulon/README.md#모라-인계-작업대) | 15 |
+| [이슬온](iseulon/README.md) | `iseulon` | [이글아이뷰 v1](iseulon/iseulon-eagle-eye-v1.png) · [세계관 삽화](iseulon/iseulon-world-scene-v1.png) · [길드 회관](iseulon/iseulon-guild-v1.html) · [모라 인계 작업대](iseulon/README.md#모라-인계-작업대) · [운송대 출발](iseulon/iseulon-caravan-market-v1.png) | 16 |
 | [갈대나루](reedhaven/README.md) | `reedhaven` | [전경](reedhaven/reedhaven-v1.png) · [이글아이뷰 v1](reedhaven/reedhaven-eagle-eye-v1.png) · [세계관 삽화](reedhaven/reedhaven-world-scene-v1.png) | 3 |
 | [돌온재](stonewarm/README.md) | `stonewarm` | [전경](stonewarm/stonewarm-v1.png) · [이글아이뷰 v1](stonewarm/stonewarm-eagle-eye-v1.png) · [세계관 삽화](stonewarm/stonewarm-world-scene-v1.png) | 3 |
 | [곡온벌](grainstead/README.md) | `grainstead` | [이글아이뷰 v1](grainstead/grainstead-eagle-eye-v1.png) · [세계관 삽화](grainstead/grainstead-world-scene-v1.png) | 2 |

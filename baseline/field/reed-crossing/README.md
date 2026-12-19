@@ -5,6 +5,7 @@
 | [empty-yard-v1.webp](empty-yard-v1.webp) | 적재장 스토리 장면 MS-SC0024 | `image.backend.story.ms-s01-ep01-art-041` | v3 | `37f7cf17a00cca5192d5b111eab4de76fba1d4cbfba92465c7fae587b09b61a4` |
 | [reed-crossing-eagle-eye-v1.png](reed-crossing-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.reed-crossing.eagle-eye` | v1 | `e1de405c64a7a53aa6c6596c04561b74c03db119116c56fdfb96d0df517fa257` |
 | [reed-crossing-world-scene-v1.png](reed-crossing-world-scene-v1.png) | 세계관 장면: 갈대 물가를 지나는 마른 둑길 | `baseline.field.reed-crossing.world-scene` | v1 | `9400c04147a0a4b2d45490f3fe305eeea63604dc44179796e4021ecd1573c479` |
+| [reed-crossing-escort-v1.png](reed-crossing-escort-v1.png) | 운송대 후미와 호위 지점 | `baseline.field.reed-crossing.escort` | v1 | `7556dd5e0e9868308c9b559dd93455ad2720b43527b425aba0f2c2d265d04a21` |
 
 스토리 삽화는 에셋 저장소의 등록 원본에 연결한다. 장면의 시각적 참고이며 그림 속 시설·소품의 위치나 통행을 실제 맵의 배치로 확정하지 않는다. [현장 검수 기록](../../../../slime-server-private/docs/design/world/main-story/scene-trigger-review.md)에 따르면 중계소·적재장과 말뚝 등의 현장 표현은 미확정이다. 실제 위치와 이동은 등록 맵 원본을 따른다.
 
@@ -36,3 +37,7 @@
 - `reed-landing-v1.webp` — 기록 SHA-256 `6e8c4845cafa4e0c39523d39294de9dffb766349378ba0273e7a355e0ec518a1`. 현행 베이스라인에 파일이 없다.
 - `relay-side-door-v1.webp` — 기록 SHA-256 `7a110be346740160b99d33cd05af67537f105de2549817161199de707aabbee0`. 현행 베이스라인에 파일이 없다.
 - `reed-crossing-causeway-v1.png` — 기록 SHA-256 `726e8ae8a180936c310af68f54b68f299a0a3149f1b8a4fc13fe975715246f4a`. 현행 베이스라인에 파일이 없다.
+
+## 운송대 호위 지점
+
+2026-12-19 사용자 채택. OpenAI Images API `gpt-image-2` high, 1536×864 PNG. 갈대 여울의 조감도와 세계관 삽화, [운송대와 짐수레](../../main-story/season-1/vehicles/freight-wagon/README.md), 06 초안을 참조했다. 마지막 수레의 뒷바퀴 옆에서 호위자가 걸을 수 있는 마른 둑의 폭을 참고한다.
