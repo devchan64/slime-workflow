@@ -14,6 +14,23 @@
 | [stonewarm-mugyeom-workshop-blocking-v1.png](stonewarm-mugyeom-workshop-blocking-v1.png) | 무겸 공방 05 · 무겸·가온·미레의 위치와 비례 | `c448e1b0a705e099387fb9c92b02218264082edc5b3a523a7bef7f18bc2892a1` |
 | [stonewarm-mugyeom-workshop-cut-v1.png](stonewarm-mugyeom-workshop-cut-v1.png) | 무겸 공방 06 · 기존 각인 홈을 가로지르는 새 절삭면 | `6560c66df6f438952ea829690e6d7c8b7ac1d997f0b65ed3f34bb2e2b94b55a7` |
 | [stonewarm-mugyeom-workshop-props-v1.png](stonewarm-mugyeom-workshop-props-v1.png) | 무겸 공방 07 · 숟가락과 구속 부품 및 포장용 천의 비례 | `2263a05bd0b2eaaf3d8ee4e9f8e91d568e0871e0ee7f146f8ded7172f14040cb` |
+| [stonewarm-roen-interview-exterior-v1.png](stonewarm-roen-interview-exterior-v1.png) | 로엔 증언실 01 · 거리와 외관 | `e9bf4008dff9dde3b68dbfcc71cf4278ecc824bdaf9265d5b33cb66319e5560c` |
+| [stonewarm-roen-interview-interior-v1.png](stonewarm-roen-interview-interior-v1.png) | 로엔 증언실 02 · 실내 전경 | `e1e768ebebce61fe2ac9e154faeb918b284250d9f2adc9614eb14ec59feda065` |
+| [stonewarm-roen-interview-plan-v1.png](stonewarm-roen-interview-plan-v1.png) | 로엔 증언실 03 · 탁자와 좌석 평면 배치 | `94aeb59dabc1fd48aae25a2c4be352690474cb0b27b171af36d4faca6aacc716` |
+| [stonewarm-roen-interview-blocking-v1.png](stonewarm-roen-interview-blocking-v1.png) | 로엔 증언실 04 · 로엔과 가온, 증인의 좌석 배치 | `52c0a71c9adae2a7d56b94ccf8634f9b8498d744ca46b3b94f56fcd302672346` |
+| [stonewarm-roen-interview-door-v1.png](stonewarm-roen-interview-door-v1.png) | 로엔 증언실 05 · 증인석에서 본 출입문 | `dca4abfbbb5bddd2fbd5df1571382242cb966e70949feae323374e70dccdebf2` |
+| [stonewarm-roen-interview-window-v1.png](stonewarm-roen-interview-window-v1.png) | 로엔 증언실 06 · 의자를 돌린 뒤의 창가 | `a4c3402d624d0135f1ab513213bbeed4e32c905f55aa32862a627811c1be5074` |
+| [stonewarm-roen-interview-records-v1.png](stonewarm-roen-interview-records-v1.png) | 로엔 증언실 07 · 두 기록과 주소 보관용 가죽 케이스 | `03ed00241fd8adc0c27000df25b150fe5c297c6d091477d6612ac212a1fb478c` |
+
+## 로엔 증언실
+
+2026-12-19 사용자 채택 01~07. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
+
+- 01에서 건물 정면을 바라보면 오른쪽 측벽에 창이 있다. 외부 문고리는 오른쪽, 경첩은 왼쪽에 있다.
+- 02·03에서 로엔을 바라볼 때 왼쪽 벽에 창이 있고 맞은편 벽 오른쪽에 출입문이 있다. 실내에서 문을 보면 왼쪽에 고리, 오른쪽에 경첩이 있다.
+- 04에서 로엔은 탁자 건너편, 가온은 가까운 쪽 왼자리, 은발 증인은 오른자리에 앉는다. 가온은 왼손에 갈색 가죽 장갑을 끼고 오른손은 맨손이다.
+- 05·06은 같은 증인석에서 문을 보다가 왼쪽 창으로 시선을 돌린 순서다.
+- 07은 소품 대조용이다. 두 기록의 필체를 구분하고 주소를 적은 종이는 가죽 케이스에 따로 보관한다. 길만 그린 수첩은 후반에 공개한다.
 
 ## 이글아이뷰 v1
 
