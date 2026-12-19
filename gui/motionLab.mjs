@@ -40,6 +40,11 @@ export function clipsFor(item,sheet){
   });
 }
 
+export function motionScope(clip){
+  if(['ready','attack','hurt','slash','boxing'].includes(clip.action))return 'battle';
+  return sheetCategory(clip.path).endsWith('Battle')?'battle':'field';
+}
+
 export function segment(clip){
   return {clip,start:1,count:clip.cells.length,repeat:1,height:clip.height,x:0,y:0,offsets:{}};
 }

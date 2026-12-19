@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {encode} from 'fast-png';
-import {catalog,clipsFor,preset,timeline,segment,endAt,pose,raster,compare,pair,candidates,exportComparison} from './motionLab.mjs';
+import {motionScope,catalog,clipsFor,preset,timeline,segment,endAt,pose,raster,compare,pair,candidates,exportComparison} from './motionLab.mjs';
 
 const item={path:'assets/characters/harin/animations/walk/walk-v1.png',label:'하린 · 걷기',sha256:'abc'};
 const pixels=new Uint8Array(12*8*4);
@@ -47,4 +47,14 @@ test('비교 GIF 출력과 취소',async()=>{
   assert.equal(Buffer.from(bytes.slice(0,3)).toString(),'GIF');
   controller.abort();
   await assert.rejects(exportComparison(list,false,controller.signal),{name:'AbortError'});
+});
+
+test('필드 대기·휴식과 전투 준비·공격을 사용 위치에 따라 구분한다',()=>{
+  const root='assets/characters/default/animations/light-leather/';
+  for(const action of ['idle','walk','rest-entry','rest-exit'])
+    assert.equal(motionScope({action,path:root+'rest/rest.png'}),'field');
+  for(const action of ['ready','attack','hurt'])
+    assert.equal(motionScope({action,path:'assets/characters/mire/animations/'+action+'/v1.png'}),'battle');
+  assert.equal(motionScope({action:'idle',path:root+'longsword-ready/ready-v1.png'}),'battle');
+  assert.equal(motionScope({action:'idle',path:'assets/sprites/monsters/registered/guard/ready-v1/sheet.png'}),'battle');
 });

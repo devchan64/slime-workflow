@@ -2,14 +2,14 @@ import React,{useEffect,useMemo,useRef,useState} from 'react';
 import GeneratorSectionCard from './GeneratorSectionCard.jsx';
 import {managementCommand} from './managementCommand.js';
 import {DecimalStepField} from "./RatioField.jsx";
-import {endAt,catalog,clipsFor,segment,preset,timeline,stage,pair,compare,candidates,exportComparison} from './motionLab.mjs';
+import {motionScope,endAt,catalog,clipsFor,segment,preset,timeline,stage,pair,compare,candidates,exportComparison} from './motionLab.mjs';
 
-const sequences=[
-  ['야외필드','idle','walk','idle'],['전투 진입','idle','ready'],
-  ['공격','ready','attack','ready'],['피격','ready','hurt','ready'],['이동 공격','walk','attack','ready']
-];
+const sequences={
+  field:[['야외필드','idle','walk','idle']],
+  battle:[['공격','ready','attack','ready'],['피격','ready','hurt','ready']]
+};
 function initial(clips){
-  const seq=sequences.find(([, ...actions])=>actions.every(a=>clips.some(c=>c.action===a)));
+  const seq=sequences[motionScope(clips[0])].find(([, ...actions])=>actions.every(a=>clips.some(c=>c.action===a)));
   return seq?preset(clips,seq.slice(1)):clips.slice(0,3).map(segment);
 }
 function NumberField({label,value,onChange,min=-512,max=512,step=.5}){
@@ -66,6 +66,24 @@ function Diagnostics({list,part,left,choose,seek}){
 }
 
 export function MotionExperiment({clips,active,actor}){
+  const [selected,setSelected]=useState('field');
+  const groups=useMemo(()=>{
+    const result={field:[],battle:[]};
+    for(const clip of clips)result[motionScope(clip)].push(clip);
+    return result;
+  },[clips]);
+  const scope=groups[selected].length?selected:motionScope(clips[0]);
+  return <>
+    <label>사용 위치<select value={scope} onChange={e=>setSelected(e.target.value)}>
+      <option value="field" disabled={!groups.field.length}>야외필드</option>
+      <option value="battle" disabled={!groups.battle.length}>전투액션</option>
+    </select></label>
+    <p>같은 위치에서 사용하는 모션끼리 비교합니다. 위치를 바꾸면 실험 순서와 보정값이 초기화됩니다.</p>
+    <MotionSequence key={actor.key+scope} clips={groups[scope]} active={active} actor={actor}/>
+  </>;
+}
+
+function MotionSequence({clips,active,actor}){
   const [rows,setRows]=useState(()=>initial(clips)),[cursor,setCursor]=useState(0);
   const [playing,play]=useState(false),[speed,setSpeed]=useState(1);
   const [left,setLeft]=useState(()=>Boolean(rows[0].clip.direction?.endsWith('left')));
@@ -121,7 +139,7 @@ export function MotionExperiment({clips,active,actor}){
   return <>
     <fieldset disabled={busy} style={{minWidth:0,border:0,padding:0}}>
       <p>등록본은 각 구간의 첫 셀부터, 실험본은 지정한 시작 셀부터 같은 셀 수와 반복 횟수로 재생합니다.</p>
-      <div className="ui-action-row">{sequences.map(([name,...actions])=>
+      <div className="ui-action-row">{sequences[motionScope(clips[0])].map(([name,...actions])=>
         <button type="button" key={name} disabled={actions.some(a=>!clips.some(c=>c.action===a))}
           onClick={()=>reset(preset(clips,actions))}>{name}</button>)}</div>
       <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,marginBlock:12}}>
