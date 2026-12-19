@@ -51,3 +51,16 @@ export async function readSavedSheet(load,saved,signal,wait=ms=>new Promise(reso
   }
   throw new Error("원장 반영을 확인하지 못했습니다. 저장을 반복하지 말고 잠시 후 다시 불러오세요.");
 }
+
+// 같은 경로를 덮어쓴 경우와 같은 조건으로 다시 검색한 경우 모두 새 이미지를 요청한다.
+export function sheetThumbnailUrl(source,item,searchRevision){
+  const path=item.path.split("/").map(encodeURIComponent).join("/");
+  return "/management/map-assets/sprite-thumbnails/"+source+"/"+path+
+    "?sha256="+encodeURIComponent(item.sha256 ?? "")+"&search="+searchRevision;
+}
+
+export function refreshSheetHash(items,source,record){
+  if(!items || !record.imageSha256)return items;
+  return items.map(item=>item.sheetSource===source && item.path===record.path
+    ? {...item,sha256:record.imageSha256} : item);
+}

@@ -47,7 +47,7 @@ export default function CardGallery({items, selected, onSelect, imageUrl, matche
   const current=Math.min(page,Math.max(0,pages-1));
   const visible=external ? items : results.slice(current*size,(current+1)*size);
   const selectedItem=items.find(item=>item.id===selected);
-  const visibleFailures=visible.filter(item=>failed[item.id]);
+  const visibleFailures=visible.filter(item=>failed[item.id] && failed[item.id]===imageUrl(item));
   function movePage(event,delta) {
     const target=event.currentTarget,restore=document.activeElement===target;
     setPage(current+delta);
@@ -68,7 +68,7 @@ export default function CardGallery({items, selected, onSelect, imageUrl, matche
     const target=external?.detailId;
     const open=selected===item.id;
     const caption=<span className="gallery-card-caption">{renderLabel && showDetail && !target ? renderLabel(item,blocked) : <strong>{item.label}</strong>}{!showDetail && !renderAction && item.label!==item.id && <small>{item.id}</small>}{item.description && <small>{item.description}</small>}{target && open && <strong>상세 열림</strong>}</span>;
-    const preview=<>{!src ? <span>미리보기 없음</span> : failed[item.id] ? <span>미리보기 없음</span> : <GalleryThumbnail key={src+':'+(imageRevisions[item.id] || 0)} src={imageRevisions[item.id] ? imageRetryUrl(src,imageRevisions[item.id]) : src} onFailure={()=>setFailed(value=>({...value,[item.id]:true}))}/>}{caption}</>;
+    const preview=<>{!src ? <span>미리보기 없음</span> : failed[item.id]===src ? <span>미리보기 없음</span> : <GalleryThumbnail key={src+':'+(imageRevisions[item.id] || 0)} src={imageRevisions[item.id] ? imageRetryUrl(src,imageRevisions[item.id]) : src} onFailure={()=>setFailed(value=>({...value,[item.id]:src}))}/>}{caption}</>;
     if(renderAction)return <GalleryCard key={item.id} aria-label={item.label} preview={preview} action={renderAction(item)}/>;
     if(!showDetail)return <button key={item.id} {...actionProps}>{preview}</button>;
     const linkedPreview=target ? <button type="button" className="gallery-preview-button" tabIndex={-1}

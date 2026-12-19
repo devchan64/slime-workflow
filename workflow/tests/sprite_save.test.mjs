@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {toggleMarker,readSavedSheet,sameMarkers} from '../../gui/spriteSave.mjs';
+import {toggleMarker,readSavedSheet,sameMarkers,sheetThumbnailUrl,refreshSheetHash} from '../../gui/spriteSave.mjs';
 
 const clip='attack.down_right';
 const markers=toggleMarker([],clip,7,'hit',true);
@@ -56,4 +56,22 @@ test('공격자 전환으로 조회를 취소하면 이전 응답을 재요청�
     status:async()=>({tableLedger:{pending_transactions:1}})
   }),{name:'AbortError'});
   assert.equal(reads,1);
+});
+
+test('검색 조건이 같아도 다시 검색하면 썸네일을 갱신한다',()=>{
+  const row={path:'assets/병사 #1/sheet.png',sha256:'old'};
+  const url=sheetThumbnailUrl('assets',row,1);
+  assert.ok(url.includes('/assets/'+encodeURIComponent('병사 #1')+'/sheet.png?'));
+  assert.notEqual(url,sheetThumbnailUrl('assets',row,2));
+  assert.equal(url,sheetThumbnailUrl('assets',{...row,label:'수정'},1));
+});
+
+test('저장 후 원본 종류와 경로가 같은 카드만 최신 해시를 사용한다',()=>{
+  const row={path:'sheet.png',sheetSource:'assets',sha256:'old',displayLabel:'병사'};
+  const rows=[row,{...row,sheetSource:'baseline'},{...row,path:'other.png'}];
+  const next=refreshSheetHash(rows,'assets',{path:row.path,imageSha256:'new'});
+  assert.deepEqual(next[0],{...row,sha256:'new'});
+  assert.notEqual(sheetThumbnailUrl('assets',row,1),sheetThumbnailUrl('assets',next[0],1));
+  assert.equal(next[1],rows[1]);
+  assert.equal(next[2],rows[2]);
 });

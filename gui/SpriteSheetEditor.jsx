@@ -1,7 +1,7 @@
 import {saveSheet} from "./sheetUpdate.js";
 import {readBattleSpriteGeometry,calculateBattleActorBounds} from './ui/battle/vendor/battle-renderer/battle-renderer.mjs';
 import SegmentedControl from "./SegmentedControl.jsx";
-import {toggleMarker,sameMarkers,readSavedSheet} from "./spriteSave.mjs";
+import {toggleMarker,sameMarkers,readSavedSheet,sheetThumbnailUrl,refreshSheetHash} from "./spriteSave.mjs";
 import {measureGrid} from './spriteSilhouette.mjs';
 import GeneratorChangelog from "./GeneratorChangelog.jsx";
 import GeneratorUsage from "./GeneratorUsage.jsx";
@@ -858,7 +858,7 @@ function Sheet({path,source,focusFrom,region,onPublished}){
     const load=()=>managementCommand("character-animation","sheet-image",{path,source},{signal:controller.signal});
     untilAborted(readSavedSheet(load,saved,controller.signal,undefined,{onWait:()=>setWaiting(true)}),controller.signal).then(record=>{
       if(record?.path!==path || typeof record.image!=="string" || !record.image)throw new Error("선택한 시트 원본을 확인할 수 없습니다.");
-      if(active){setDetail({...record,source});if(saved && source==="assets")onPublished(saved);}
+      if(active){setDetail({...record,source});if(saved)onPublished(saved,source,record);}
     }).catch(problem=>{if(active)setError(timedOut ? "시트 조회 시간이 초과됐습니다." : requestErrorMessage(problem));}).finally(()=>clearTimeout(timeout));
     return ()=>{active=false;clearTimeout(timeout);controller.abort();};
   },[path,source,saved,revision,onPublished]);
@@ -1022,6 +1022,11 @@ export default function SpriteSheetEditor(){
   const [request,setRequest]=useState(()=>link.animation ? {category:"character",query:link.animation,linked:true}
     : link.path || link.error ? null : {category,query:""});
   const [items,setItems]=useState(null),[selection,select]=useState(link.path ? {path:link.path,source:link.source} : null);
+  const [searchRevision,setSearchRevision]=useState(0);
+  const handlePublished=React.useCallback((saved,savedSource,record)=>{
+    setItems(rows=>refreshSheetHash(rows,savedSource,record));
+    if(savedSource==="assets")setPublishedSheet(saved);
+  },[]);
   const selected=selection?.source===source ? selection.path : "";
   const [error,setError]=useState(link.error || ""),[searchBusy,setSearchBusy]=useState(Boolean(request));
   const [linkNotice,setLinkNotice]=useState("");
@@ -1043,7 +1048,8 @@ export default function SpriteSheetEditor(){
       const resultCategory=candidate ? sheetCategory(candidate,resultSource) : request.category;
       const results=result.items.filter(item=>sheetCategory(item.path,resultSource)===resultCategory);
       if(resultCategory==="monster" || resultCategory==="monsterBattle")results.sort((a,b)=>Number(b.path.includes("/registered/"))-Number(a.path.includes("/registered/")));
-      setItems(results);
+      setItems(results.map(item=>({...item,sheetSource:resultSource})));
+      setSearchRevision(value=>value+1);
       if(request.linked){
         setCategory(resultCategory);
         if(match){select({path:match,source:resultSource});setResultsOpen(false);}
@@ -1129,12 +1135,12 @@ export default function SpriteSheetEditor(){
             if(typeof result?.displayLabel!=="string")throw new Error("라벨 변경 결과를 확인할 수 없습니다.");
             setItems(rows=>rows?.map(row=>row.path===item.path ? {...row,displayLabel:result.displayLabel} : row) ?? null);
           }}/> } selected={selected}
-        imageUrl={item=>"/management/map-assets/sprite-thumbnails/"+source+"/"+item.id.split("/").map(encodeURIComponent).join("/")}
+        imageUrl={item=>sheetThumbnailUrl(source,item,searchRevision)}
         disabled={!!pendingChange || searchBusy} disabledReason={pendingChange ? "원본 변경을 확인하세요." : "검색 결과를 불러오는 중입니다."}
         onSelect={path=>requestChange({kind:"select",path})}/>
     </GeneratorSectionCard>}
     {pendingChange && <SheetSourceChangeConfirmation change={pendingChange} returnFocus={changeTrigger.current} descriptionId={changeDescriptionId} onConfirm={()=>{const change=pendingChange;setPendingChange(null);applyChange(change);}} onCancel={()=>{setResultsOpen(pendingChange.resultsOpen);setPendingChange(null);}}/>}
     </div>
-    {selection && <Sheet onPublished={setPublishedSheet} key={selection.source+":"+selection.path} path={selection.path} source={selection.source} focusFrom={selectionFocus.current} region={sheetRegion}/>}
+    {selection && <Sheet onPublished={handlePublished} key={selection.source+":"+selection.path} path={selection.path} source={selection.source} focusFrom={selectionFocus.current} region={sheetRegion}/>}
   </article>;
 }
