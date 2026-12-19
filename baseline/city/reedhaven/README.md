@@ -7,6 +7,13 @@
 | [reedhaven-v1.png](reedhaven-v1.png) | 도시 전경 | `dc4738eefe14c2c23c076a354af5ff27fc4aa710ff390b9469f18d28e89a25d7` |
 | [reedhaven-eagle-eye-v1.png](reedhaven-eagle-eye-v1.png) | 이글아이뷰 원경 | `6c24fd909647a819fd8b600e9a93f54700b36a41a56fc059bdb18d44f67004de` |
 | [reedhaven-world-scene-v1.png](reedhaven-world-scene-v1.png) | 세계관 장면: 들판 기록이 서점으로 돌아오는 순간 | `267545c9ab05464d8897c849d658105cd3ceac4a49ab36e73ae774e9f3bedc8a` |
+| [reedhaven-bookshop-elevations-v1.png](reedhaven-bookshop-elevations-v1.png) | 서점 01 · 서점 외부 투상도 | `fd90209753c38183d3672cd224100a7d69df98d88ec44c4e2d3f90f2ec22b309` |
+| [reedhaven-bookshop-plan-v1.png](reedhaven-bookshop-plan-v1.png) | 서점 02 · 평면도와 출입 동선 | `256bd6811216b4a6b241f99009ac0f39b37b06bcfc2882b9b6a807f8c690e8cf` |
+| [reedhaven-bookshop-interior-v1.png](reedhaven-bookshop-interior-v1.png) | 서점 03 · 입구에서 본 서점 | `e62c8115333a35a11ac016b08595983483eb23cc9c6f0dd53744c99cfa8bfbf8` |
+| [reedhaven-bookshop-table-v1.png](reedhaven-bookshop-table-v1.png) | 서점 04 · 기록 열람 탁자 | `629d13fe7d802367b8fb080a30bbd47e043891820ab3af87e8177afc7982d66c` |
+| [reedhaven-bookshop-reverse-v1.png](reedhaven-bookshop-reverse-v1.png) | 서점 05 · 책장 쪽에서 본 출입구 | `5825b54f8f9584aaa8ffc05f013b6c48539d58a1ac114355a0c14d97305ed09b` |
+| [reedhaven-bookshop-records-v1.png](reedhaven-bookshop-records-v1.png) | 서점 06 · 인수표와 기록 소품 | `fab83f2a0a4ee481bdf6258f13091f683f07318532c52a83a1631d4d76807cb5` |
+| [reedhaven-bookshop-blocking-v1.png](reedhaven-bookshop-blocking-v1.png) | 서점 07 · 열람 자리의 다섯 인물 | `54e46dbdd4579e9513228ebe0e72200ce2520993138aaa9f857908a1e06a30e3` |
 
 ## 이글아이뷰 v1
 
@@ -33,3 +40,12 @@
 - `town-reedhaven-residence-thatch-guide-v1.png` — 일반 주택 가. 기록 SHA-256 `979e0631f1fbf147daf8fd13f4f7f6a522dca03a94acb075287ff3946b81c34e`.
 - `town-reedhaven-residence-slate-guide-v1.png` — 일반 주택 나. 기록 SHA-256 `2a76d2226aaed0fac83b11c2a897c564330b8bd724cd40a164b117d46e0b6591`.
 - `town-reedhaven-residence-herbal-guide-v1.png` — 일반 주택 3. 기록 SHA-256 `04b7cfb4747069f62e78d97538c72f395c95d4ff7714702b5bacf76fb1814b58`.
+
+## 서점과 기록 열람 자리
+
+2026-12-19 사용자 채택. OpenAI Images API `gpt-image-2` high. 01·02·06은 1536×1024, 나머지는 1536×864 PNG다. 갈대나루 세계관 원화와 조감도를 기준으로 제작했다. 원본은 `sc0019-bookshop/01.png`부터 `07.png`까지다.
+
+- 01의 정면에는 펼친 책 간판과 초록색 깃발 두 개가 있다. 02·03에서 출입구를 등지면 왼쪽에 강변 창, 오른쪽에 진열창 두 개, 정면에 책장이 보인다.
+- 04에서 수첩은 왼쪽, 인수표 두 장은 중앙, 지도는 오른쪽이다. 05에서는 책장을 등지고 입구를 보므로 위치가 반대로 바뀐다.
+- 문서 세부는 06을 우선한다. 인수표 두 장의 날짜 표시는 다르고 장소 표식과 서명은 같다. 가온의 작은 가죽 수첩과 인수표를 구분한다.
+- 07은 인물 배치 기준이다. 창가의 가온과 맞은편 인계 담당이 앉고 미레·서린·라온이 선다. 가온은 왼손에 갈색 가죽 장갑을 끼고 오른손은 맨손이다.
