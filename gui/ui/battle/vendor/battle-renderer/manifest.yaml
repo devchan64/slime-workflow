@@ -1,6 +1,6 @@
 package: '@slime/battle-renderer'
-version: '1.0.58'
+version: '1.0.60'
 source_repository: slime-frontend
 source_path: packages/battle-renderer
 files:
-  battle-renderer.mjs: 8545bcbadb30b50232dd6ffce24d184c7be740fc23fc0095fa825434b5adee6a
+  battle-renderer.mjs: c6abce07752370b1de3b2c291e8a22f9563d92ca21f6c628e0e0ac945489f438
