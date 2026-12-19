@@ -12,6 +12,13 @@
 | [reed-crossing-landing-map-v1.png](reed-crossing-landing-map-v1.png) | 인계터 04 · 지도와 발자국 조사 지점 | `baseline.field.reed-crossing.landing.map` | v1 | `cc7965e6f3ea00a13ccbdac39ea6e9eef2e5fd389fe2c5b05ead80a57a037029` |
 | [reed-crossing-landing-return-v1.png](reed-crossing-landing-return-v1.png) | 인계터 05 · 물이 차오른 귀로 | `baseline.field.reed-crossing.landing.return` | v1 | `eab2277cf3095d9965b52f8fccd5b1d180f7b2ba4029a7c7228607b8af9f1136` |
 | [reed-crossing-landing-blocking-v1.png](reed-crossing-landing-blocking-v1.png) | 인계터 06 · 다온·가온·라온의 위치와 비례 | `baseline.field.reed-crossing.landing.blocking` | v1 | `c485b218da0441a0f4b0aaf0e4f8c0a21bbfb01aa056f2d8770651a8a0b5b7a2` |
+| [reed-crossing-relay-overview-v1.png](reed-crossing-relay-overview-v1.png) | 중계소 01 · 수로와 중계소 조감도 | `baseline.field.reed-crossing.relay.overview` | v1 | `07b3f9bae2752eb536239b0c8ddb714a228ca168a45800063bc16b8da8c2d470` |
+| [reed-crossing-relay-elevations-v1.png](reed-crossing-relay-elevations-v1.png) | 중계소 02 · 건물 외부 투상도 | `baseline.field.reed-crossing.relay.elevations` | v1 | `2574c0d9d7ad1d9529a6dc9bc0154c436d8a801707637e5d315f6969206f9d45` |
+| [reed-crossing-relay-plan-v1.png](reed-crossing-relay-plan-v1.png) | 중계소 03 · 내부 평면과 감금실 | `baseline.field.reed-crossing.relay.plan` | v1 | `2b9aa480e88bed81e72d6f24e5721bb6dc4eab6998a2038296c039e758c4804a` |
+| [reed-crossing-relay-approach-v1.png](reed-crossing-relay-approach-v1.png) | 중계소 04 · 정면 경비와 측면 진입로 | `baseline.field.reed-crossing.relay.approach` | v1 | `54012847fddad4211456d13ab82d1ae6b143c66e977daa0c9b95171028f54dfb` |
+| [reed-crossing-relay-wall-v1.png](reed-crossing-relay-wall-v1.png) | 중계소 05 · 두드림이 들리는 석벽 | `baseline.field.reed-crossing.relay.wall` | v1 | `9cf5e588140ba333dcd35f8b52fb3eb951951bb53a795d7adbda0efcbb8798a2` |
+| [reed-crossing-relay-bolt-v1.png](reed-crossing-relay-bolt-v1.png) | 중계소 06 · 측면 출입문과 외부 빗장 | `baseline.field.reed-crossing.relay.bolt` | v1 | `035aad0a60bfc6664365a4aa1339c3cb647e70cc9cd35f0d410231245c7e6141` |
+| [reed-crossing-relay-open-v1.png](reed-crossing-relay-open-v1.png) | 중계소 07 · 개방한 옆문과 내부 통로 | `baseline.field.reed-crossing.relay.open` | v1 | `cab380ae5d402ec953734eabe968c8e4161116e816e0e662195c3d6e22bb8736` |
 
 스토리 삽화는 에셋 저장소의 등록 원본에 연결한다. 장면의 시각적 참고이며 그림 속 시설·소품의 위치나 통행을 실제 맵의 배치로 확정하지 않는다. [현장 검수 기록](../../../../slime-server-private/docs/design/world/main-story/scene-trigger-review.md)에 따르면 중계소·적재장과 말뚝 등의 현장 표현은 미확정이다. 실제 위치와 이동은 등록 맵 원본을 따른다.
 
@@ -55,3 +62,12 @@
 - 01·02에서 진입 방향 왼쪽은 물에 잠긴 옛 인계터, 오른쪽은 상자와 자루를 쌓은 새 적재장이다. 맞은편 나무와 짧은 울타리 아래로 바퀴 자국이 이어진다.
 - 03은 말뚝의 쇠고리와 수면 높이, 04는 지도 바위와 발자국 실험 전 마른 흙의 위치를 정한다. 지도에는 푸른 물길과 갈색 길을 표시한다.
 - 05는 수위가 오른 뒤 진입로의 왼쪽 바퀴 자국이 잠긴 상태다. 06은 다온·가온·라온의 비례와 위치를 정한다. 다온은 물속 말뚝에서 떨어진 뭍에 선다. 가온은 오른손이 맨손이고 왼손에 장갑을 낀다.
+
+## 수로 중계소
+
+2026-12-19 사용자 채택. OpenAI Images API `gpt-image-2` high. 갈대 여울의 조감도·세계관 삽화와 MS-S01-EP01 024를 참조했다. 01~03은 1536×1024, 04~07은 1536×864 PNG다. 02·05는 06을 기준으로 옆문 철물 영역에만 API 수정본을 적용했다.
+
+- 01·04에서 두 경비는 파란 깃발 사이의 정면 양개문을 지킨다. 일행은 낮은 돌담 오른쪽의 수로변 돌길로 접근한다.
+- 02의 오른쪽 위는 수로 쪽 입면이다. 05에서 옆문을 지나 석교 쪽으로 이어지는 석벽이 구조 신호를 듣는 곳이다.
+- 03에서 아래쪽은 정문, 오른쪽은 수로와 옆문이다. 위쪽 두 감금실 가운데 오른쪽 방에서 수로에 면한 석벽을 두드릴 수 있다.
+- 06·07은 같은 외짝문이다. 밖에서 봤을 때 왼쪽 경첩을 축으로 문이 바깥으로 열린다. 오른쪽 고리 위의 빗장을 왼쪽으로 밀어 돌문틀의 받이에서 뺀다.

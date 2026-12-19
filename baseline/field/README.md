@@ -14,7 +14,7 @@
 
 | 필드 | 맵 ID | 대표 이미지 | 자료 수 |
 |---|---|---|---:|
-| [갈대 여울](reed-crossing/README.md) | `reed-crossing` | [조감 v1](reed-crossing/reed-crossing-eagle-eye-v1.png) · [세계관 삽화](reed-crossing/reed-crossing-world-scene-v1.png) · [호위 지점](reed-crossing/reed-crossing-escort-v1.png) · [인계터 6장](reed-crossing/README.md#갈대-여울-인계터) | 10 |
+| [갈대 여울](reed-crossing/README.md) | `reed-crossing` | [조감 v1](reed-crossing/reed-crossing-eagle-eye-v1.png) · [세계관 삽화](reed-crossing/reed-crossing-world-scene-v1.png) · [호위 지점](reed-crossing/reed-crossing-escort-v1.png) · [인계터 6장](reed-crossing/README.md#갈대-여울-인계터) · [중계소 7장](reed-crossing/README.md#수로-중계소) | 17 |
 | [강모 능선](boar-ridge/README.md) | `boar-ridge` | [조감 v2](boar-ridge/boar-ridge-eagle-view-v1.png) · [세계관 삽화](boar-ridge/boar-ridge-world-scene-v1.png) | 2 |
 | [결정 절개지](crystal-cut/README.md) | `crystal-cut` | [조감 v1](crystal-cut/crystal-cut-eagle-eye-v1.png) · [세계관 삽화](crystal-cut/crystal-cut-world-scene-v1.png) | 2 |
 | [곡창들](granary-flats/README.md) | `granary-flats` | [조감 v1](granary-flats/granary-flats-eagle-eye-v1.png) · [세계관 삽화](granary-flats/granary-flats-world-scene-v1.png) | 2 |
