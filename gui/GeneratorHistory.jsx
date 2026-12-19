@@ -91,11 +91,11 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
   const {summaries,summaryVersion,summaryNotice,updateHistoryTag,updateHistoryMarker}=useHistorySummaries(service,page);
   const [markerBusy,setMarkerBusy]=useState(null),[markerError,setMarkerError]=useState('');
   async function toggleHistoryMarker(record){
-    if(markerBusy)return;
+    if(markerBusy || typeof summaries[record.id]?.marked!=='boolean')return;
     const marked=!summaries[record.id]?.marked;
     setMarkerBusy(record.id);setMarkerError('');
     try{
-      const response=await fetch('/management/history-marker',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service,id:record.id,marked})});
+      const response=await fetch('/management/history-marker',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({service,id:record.id,marked})});
       const result=await response.json();
       if(!response.ok || result.id!==record.id || result.marked!==marked)throw new Error(result.error || '마커를 저장하지 못했습니다.');
       updateHistoryMarker(record.id,marked);
@@ -359,7 +359,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
             aria-current={selected?.id===record.id ? "true" : undefined}
             aria-controls={selected?.id===record.id ? `${resultPanelId}-${record.id}` : undefined}
             onClick={event=>openBottomDetail(record, event.currentTarget)}
-          /><HistoryMarkerButton id={record.id} marked={summaries[record.id]?.marked} disabled={Boolean(markerBusy) || !summaries[record.id]} onClick={()=>toggleHistoryMarker(record)}/></div>}/>)}</GalleryLayout>
+          /><HistoryMarkerButton id={record.id} marked={summaries[record.id]?.marked} saving={markerBusy===record.id} unknown={typeof summaries[record.id]?.marked!=='boolean'} unavailable={Boolean(summaryNotice)} disabled={Boolean(markerBusy)} onClick={()=>toggleHistoryMarker(record)}/></div>}/>)}</GalleryLayout>
         {selected && renderDetail(selected, true)}
         {resultId && resultLookup?.id===resultId && !resultLookup.loading && !resultLookup.error && !page.records.some(record=>record.id===resultId) && <section ref={resultPanelRef} tabIndex={-1} className="history-action-detail" aria-label="이력 범위 밖 선택 결과">{renderHistoryHeading(resultId,onCloseResult && closeOutsideResult,"결과 닫기")}<p>선택한 작업이 현재 이력 검색 또는 페이지 범위 밖에 있습니다.</p>{renderResult?.(resultId,closeOutsideResult)}</section>}
       </>}

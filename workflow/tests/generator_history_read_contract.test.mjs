@@ -96,7 +96,7 @@ test('이력 요약의 손상된 항목은 제외하고 일부 확인 불가를 
  const source=readFileSync(new URL('../../gui/useHistorySummaries.js',import.meta.url),'utf8');
  const effect=source.slice(source.indexOf('  useEffect(()=>{\n    setSummaries({})'),source.indexOf('  return {summaries,'));
  const good='2026-11-24_12-34-56-1234abcd',bad='2026-11-24_12-34-57-1234abcd';let summaries,notice='',cleanup;
- const context=vm.createContext({AbortController,untilAborted,page:{records:[{id:good},{id:bad}]},service:'service',useEffect:fn=>cleanup=fn(),setSummaries:value=>summaries=value,setSummaryVersion:()=>{},setSummaryNotice:value=>notice=value,setTimeout:()=>1,clearTimeout:()=>{},fetch:async()=>({ok:true,json:async()=>({summaries:{[good]:{width:1024},[bad]:[]}})})});
+ const context=vm.createContext({AbortController,untilAborted,page:{records:[{id:good},{id:bad}]},service:'service',useEffect:fn=>cleanup=fn(),setSummaries:value=>summaries=typeof value==="function"?value(summaries):value,setSummaryVersion:()=>{},setSummaryNotice:value=>notice=value,setTimeout:()=>1,clearTimeout:()=>{},fetch:async()=>({ok:true,json:async()=>({summaries:{[good]:{width:1024},[bad]:[]}})})});
  vm.runInContext(effect,context);await new Promise(done=>setImmediate(done));
  assert.equal(summaries[good].width,1024);assert.equal(Object.hasOwn(summaries,bad),false);assert.match(notice,/일부 저장 입력 요약/);cleanup();
 });
@@ -323,4 +323,29 @@ test('이력 새로고침이 실패해도 닫힌 상세는 다시 열리지 않�
  vm.runInContext(methods,context);
  await assert.rejects(context.submitHistoryQuery(),/이전 이력을 유지/);
  assert.equal(closed,true);assert.equal(selected,null);assert.equal(job,null);assert.equal(context.page.records[0],original);
+});
+
+test('새로고침 중 저장된 마커는 늦게 도착한 이전 값보다 우선하고 다음 조회에서는 서버를 따른다',async()=>{
+ const source=readFileSync(new URL('../../gui/useHistorySummaries.js',import.meta.url),'utf8');
+ const effect=source.slice(source.indexOf('  useEffect(()=>{\n    setSummaries({})'),source.indexOf('  return {summaries,'));
+ const id='2026-12-19_20-31-44-29dfe630';
+ for(const marked of [true,false]){
+  let summaries,finish,cleanup;
+  const context=vm.createContext({AbortController,untilAborted,page:{records:[{id}]},service:'minimax-h3-i2v',
+    useEffect:fn=>cleanup=fn(),setSummaries:value=>summaries=typeof value==='function'?value(summaries):value,
+    setSummaryVersion:()=>{},setSummaryNotice:()=>{},setTimeout,clearTimeout,
+    fetch:()=>new Promise(resolve=>finish=record=>resolve({ok:true,json:async()=>({summaries:{[id]:record}})}))});
+  vm.runInContext(effect,context);
+  context.updateHistoryMarker(id,marked);
+  finish({marked:!marked,width:512});
+  await new Promise(done=>setImmediate(done));
+  assert.equal(summaries[id].marked,marked);
+  assert.equal(summaries[id].width,512);
+  cleanup();
+  vm.runInContext(effect,context);
+  finish(marked?{}:{marked:true});
+  await new Promise(done=>setImmediate(done));
+  assert.equal(summaries[id].marked,!marked);
+  cleanup();
+ }
 });

@@ -15,8 +15,25 @@ export function useHistorySummaries(service,page){
     if(!ids.length){clearTimeout(timeout);return ()=>controller.abort();}
     untilAborted(fetch("/management/history-summaries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({service,ids}),signal:controller.signal})
       .then(response=>{if(!response.ok)throw new Error();return response.json();}),controller.signal)
-      .then(result=>{if(!result?.summaries || typeof result.summaries!=="object" || Array.isArray(result.summaries))throw new Error();if(!controller.signal.aborted){const valid=ids.filter(id=>Object.hasOwn(result.summaries,id) && result.summaries[id] && typeof result.summaries[id]==="object" && !Array.isArray(result.summaries[id]));setSummaries(Object.fromEntries(valid.map(id=>[id,result.summaries[id]])));setSummaryVersion(value=>value+1);if(valid.length!==ids.length)setSummaryNotice("일부 저장 입력 요약을 확인할 수 없습니다. 작업을 선택해 입력을 확인하세요.");}})
-      .catch(()=>{if(active && (timedOut || !controller.signal.aborted))setSummaryNotice("저장 입력 요약을 불러오지 못했습니다. 이력을 새로고침하거나 작업을 선택해 입력을 확인하세요.");})
+      .then(result=>{
+        if(!result?.summaries || typeof result.summaries!=="object" || Array.isArray(result.summaries))throw new Error();
+        if(controller.signal.aborted)return;
+        const valid=ids.filter(id=>{
+          const record=result.summaries[id];
+          return Object.hasOwn(result.summaries,id) && record && typeof record==="object" &&
+            !Array.isArray(record) && (!Object.hasOwn(record,"marked") || typeof record.marked==="boolean");
+        });
+        // 조회 시작 때 비운 뒤 저장이 확인된 마커·태그가 늦은 조회 응답보다 최신이다.
+        setSummaries(saved=>{
+          const next={};
+          for(const id of valid)next[id]={marked:false,...result.summaries[id]};
+          for(const id of ids)if(saved[id])next[id]={...next[id],...saved[id]};
+          return next;
+        });
+        setSummaryVersion(value=>value+1);
+        if(valid.length!==ids.length)setSummaryNotice("일부 저장 입력 요약 또는 마커를 확인하지 못했습니다. 이력을 새로고침하세요.");
+      })
+      .catch(()=>{if(active && (timedOut || !controller.signal.aborted))setSummaryNotice("저장 입력 요약과 마커를 불러오지 못했습니다. 이력을 새로고침하거나 작업을 선택해 입력을 확인하세요.");})
       .finally(()=>clearTimeout(timeout));
     return ()=>{active=false;clearTimeout(timeout);controller.abort();};
   },[page,service]);
