@@ -3,10 +3,14 @@ export const sheetCategoryNames = {
   baselineBattle: "캐릭터 베이스라인 전투액션",
   character: "캐릭터 에셋 야외필드",
   characterBattle: "캐릭터 에셋 전투액션",
+  humanEnemy: "인간형 적 에셋 야외필드",
+  humanEnemyBattle: "인간형 적 에셋 전투액션",
   monster: "몬스터 에셋 야외필드",
   monsterBattle: "몬스터 에셋 전투액션",
   effect: "이펙트 에셋",
 };
+
+const humanEnemyIds = new Set(["guard", "pursuer", "captain"]);
 
 export function sheetSource(category){
   return category==="baseline" || category==="baselineBattle" ? "baseline" : "assets";
@@ -20,7 +24,11 @@ export function sheetCategory(path="",source="assets"){
   }
   if(path.startsWith("assets/sprites/effects/"))return "effect";
   if(path.startsWith("assets/sprites/monsters/")){
-    return /^assets\/sprites\/monsters\/(?:registered\/[^/]+\/)?(?:attack|hurt|ready)-[^/]+\//.test(path) ? "monsterBattle" : "monster";
+    const [, , , folder, actor] = path.split("/");
+    const battle = /^assets\/sprites\/monsters\/(?:registered\/[^/]+\/)?(?:attack|hurt|ready)-[^/]+\//.test(path);
+    if (folder === "registered" && humanEnemyIds.has(actor))
+      return battle ? "humanEnemyBattle" : "humanEnemy";
+    return battle ? "monsterBattle" : "monster";
   }
   return /\/(?:boxing|longsword-(?:slash|ready)|attack)\//.test(path) ? "characterBattle" : "character";
 }

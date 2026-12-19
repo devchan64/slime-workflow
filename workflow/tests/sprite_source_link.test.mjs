@@ -22,6 +22,8 @@ test('시트 경로와 검색 분류가 원본 저장 위치를 유지한다',()
     ['characterBattle','assets/characters/mire/animations/attack/attack-v1.png'],
     ['characterBattle','assets/characters/default/animations/light-leather/boxing/boxing-v1.png'],
     ['characterBattle','assets/characters/default/animations/light-leather/longsword-ready/ready-v1.png'],
+    ['humanEnemy','assets/sprites/monsters/registered/guard/idle-v1/sheet.png'],
+    ['humanEnemyBattle','assets/sprites/monsters/registered/captain/ready-v1/sheet.png'],
     ['monster','assets/sprites/monsters/standing-v1/down-left-v1/slime-idle-v1.png'],
     ['monsterBattle','assets/sprites/monsters/registered/slime/attack-v1/sheet.png'],
     ['monsterBattle','assets/sprites/monsters/registered/slime/hurt-v1/sheet.png'],
@@ -41,4 +43,15 @@ test('전투 준비 시트는 전투 에셋으로 표시한다',()=>{
  const path='assets/sprites/monsters/registered/slime/ready-v1/sheet.png';
  assert.equal(sheetCategory(path),'monsterBattle');
  assert.equal(sheetTitle(path),'slime · 전투 준비 v1 · 등록본');
+});
+
+test('인간형 적은 등록 ID와 동작으로 구분하고 일반 몬스터와 섞이지 않는다',()=>{
+  for(const id of ['guard','pursuer','captain']){
+    for(const action of ['idle','walk','ready','attack','hurt']){
+      const path = `assets/sprites/monsters/registered/${id}/${action}-v2/sheet.png`;
+      const link = linkedSpriteSheet('?sprite_path='+encodeURIComponent(path));
+      assert.equal(sheetCategory(link.path,link.source),['idle','walk'].includes(action)?'humanEnemy':'humanEnemyBattle');
+    }
+  }
+  assert.equal(sheetCategory('assets/sprites/monsters/registered/guard-beast/ready-v1/sheet.png'),'monsterBattle');
 });
