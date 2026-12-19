@@ -4,6 +4,23 @@
 |---|---|---|---|---|
 | [broken-quarry-eagle-eye-v1.png](broken-quarry-eagle-eye-v1.png) | 이글아이뷰 환경 참고 | `baseline.field.broken-quarry.eagle-eye` | v1 | `3d865a7d2038ea3a62379f359641c387e05330392bcd8aadcb21288f0059ae76` |
 | [broken-quarry-world-scene-v1.png](broken-quarry-world-scene-v1.png) | 세계관 장면: 폐석재 운반대와 권양 흔적 | `baseline.field.broken-quarry.world-scene` | v1 | `7af4dbaf81b149f8496e282af2fa16f4188874805614b8daf9512e18ea961492` |
+| [broken-quarry-rally-approach-v1.png](broken-quarry-rally-approach-v1.png) | 01 · 기록 적재장 접근로 전경 | `baseline.field.broken-quarry.rally.approach` | v1 | `fb53969d9523f179b31a1e8a7da72e2f05471506d9654d35dbffef006540b5af` |
+| [broken-quarry-rally-bend-v1.png](broken-quarry-rally-bend-v1.png) | 02 · 첫 굽이와 수레 자국 | `baseline.field.broken-quarry.rally.bend` | v1 | `9012baae6918c093f3dc2637039388082373c376028d72c43397a5dbfd4d4cfe` |
+| [broken-quarry-rally-plan-v1.png](broken-quarry-rally-plan-v1.png) | 03 · 돌판과 수레 자국의 상부 배치 | `baseline.field.broken-quarry.rally.plan` | v1 | `684043f22a9dcbe1de7d17e2c4628cc4a632137fa110aac7515001428dbf7d44` |
+| [broken-quarry-rally-slab-v1.png](broken-quarry-rally-slab-v1.png) | 04 · 회색 돌판과 목재 지지대 | `baseline.field.broken-quarry.rally.slab` | v1 | `7d31523137b742b4a402bec88b19318bf759d7403c042bd56773d52b329eaf44` |
+| [broken-quarry-rally-visible-v1.png](broken-quarry-rally-visible-v1.png) | 05 · 미레 시점에서 라온이 보이는 위치 | `baseline.field.broken-quarry.rally.visible` | v1 | `c7dbfffa018247bf5611144f8928578487506ea3c792f534e5a287be2352d6ca` |
+| [broken-quarry-rally-hidden-v1.png](broken-quarry-rally-hidden-v1.png) | 06 · 라온이 돌판 뒤로 가려진 위치 | `baseline.field.broken-quarry.rally.hidden` | v1 | `81ebd0cc73438e0dac651d486b67ff25f0db0bdb96835bf577743c50ec4ad801` |
+| [broken-quarry-rally-blocking-v1.png](broken-quarry-rally-blocking-v1.png) | 07 · 재집결 위치와 반원 표식 | `baseline.field.broken-quarry.rally.blocking` | v1 | `e54bade15ff245c905c1be13c053cc667e0e48e13304bd1d16ac68f942e280e4` |
+
+## 기록 적재장 접근로와 재집결 지점
+
+2026-12-19 사용자 채택 01~07. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
+
+- 01·02에서 진입 방향 왼편에 회색 돌판이 서 있다. 한 쌍의 수레 자국은 돌판 오른쪽을 지나 S자로 굽는다. 재집결 지점은 수레 자국을 벗어난 돌판 앞 공터다.
+- 03은 상부에서 본 배치다. 돌판 왼쪽으로 수레 자국이 갈라지지 않는다.
+- 04에서 돌판의 앞면 왼쪽에 짧은 가로대를 단 목재 지지대가 있다. 돌판 오른쪽 모서리 뒤로 사람이 지나갈 수 있다.
+- 05·06은 미레의 시점과 배경을 고정한 한 쌍이다. 05에서 라온이 보이는 위치와 06에서 한 걸음 옮겨 완전히 가려진 위치를 비교한다. 06은 API 편집 영역 밖에 05의 배경을 유지했다.
+- 07에서 가온은 왼손에 장갑을 끼고 오른손은 맨손이다. 미레는 뒤가 열린 반원 안에 서고 라온은 오른쪽에서 두 사람을 바라본다.
 
 ## 이전 지역 환경 참고 v1 — 제작 이력
 
