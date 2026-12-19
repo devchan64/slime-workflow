@@ -43,8 +43,9 @@ def load_building_editor_catalog(current_request_payload):
         if current_identifier not in current_properties:continue
         current_property_values=current_properties[current_identifier]
         if set(current_property_values)-BUILDING_SHADOW_PROPERTY_FIELDS not in ({'anchorX','anchorY'}, {'anchorX','anchorY','displayWidthAdjustment','displayHeightAdjustment'}):continue
-        current_image_path,_=resolve_registered_asset(current_path,current_asset_root,current_registry_records,'assets/buildings')
-        current_catalog_rows.append({'texture':current_identifier,'image':str(current_image_path),'properties':current_property_values,'maps':current_usage_records.get(current_identifier,[]),'width':current_registry_record['width'],'height':current_registry_record['height']})
+        current_image_path,current_image_metadata=resolve_registered_asset(current_path,current_asset_root,current_registry_records,'assets/buildings')
+        current_registry_record=current_registry_records[current_path]
+        current_catalog_rows.append({'texture':current_identifier,'image':str(current_image_path),'imageSha256':current_image_metadata['sha256'],'properties':current_property_values,'maps':current_usage_records.get(current_identifier,[]),'width':current_registry_record['width'],'height':current_registry_record['height']})
     return {'generation':current_generation_number,'assets':current_catalog_rows}
 
 

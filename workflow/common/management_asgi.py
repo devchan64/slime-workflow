@@ -647,7 +647,7 @@ def build_management_application(current_handler_class, current_root_path, curre
         return RedirectResponse(f'/isloon-map-review/vendor/field-renderer/{version}/field-renderer.mjs')
 
     @current_root_application.get('/management/assistant/building-image/{texture}')
-    def building_image(texture: str):
+    def building_image(texture: str, sha256: str = ''):
         import re
         from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset
         if not re.fullmatch(r'town-[a-z0-9-]+-v[1-9][0-9]*|ward-tower-v1', texture):
@@ -656,8 +656,10 @@ def build_management_application(current_handler_class, current_root_path, curre
         relative = 'assets/buildings/' + texture + '.png'
         if relative not in records:
             return Response(status_code=404)
-        path, _ = resolve_registered_asset(relative, root, records, 'assets/buildings')
-        return FileResponse(path, media_type='image/png')
+        path, current_image_metadata = resolve_registered_asset(relative, root, records, 'assets/buildings')
+        # 목록 조회 후 같은 ID가 교체되면 이전 해시 주소에 새 PNG를 캐시하지 않는다.
+        current_cache_policy = 'private, max-age=86400' if sha256 == current_image_metadata['sha256'] else 'no-store'
+        return FileResponse(path, media_type='image/png', headers={'Cache-Control': current_cache_policy})
 
     @current_root_application.get('/management/assistant/minimax-h3-ref2va-input/{job}/preview')
     async def minimax_h3_ref2va_preview(job: str):

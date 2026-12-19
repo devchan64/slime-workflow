@@ -43,7 +43,7 @@ class BuildingEditorTest(unittest.TestCase):
               assert.equal(buildingCatalogError(new Error('다른 오류')),'다른 오류');
               const building={texture:'house',width:100,height:200,properties:{anchorX:.5,anchorY:1},maps:[]},reason='목록을 다시 확인하세요.';
               const props={busy:true,disabledReason:reason,setBusy:()=>{}};
-              const entries=[React.createElement(BuildingProperties,{...props,building,generation:1,onSaved:()=>{},onDirtyChange:()=>{}}),React.createElement(BuildingRegistration,{...props,generation:1,onRegistered:()=>{}}),React.createElement(BuildingAssetList,{assets:[{texture:'house'}],selected:'',disabled:true,disabledReason:reason,onSelect:()=>{},image:()=>'/house.png'})];
+              const entries=[React.createElement(BuildingProperties,{...props,building,generation:1,onSaved:()=>{},onDirtyChange:()=>{}}),React.createElement(BuildingRegistration,{...props,generation:1,onRegistered:()=>{}}),React.createElement(BuildingAssetList,{assets:[{texture:'house'}],selected:'',disabled:true,disabledReason:reason,onSelect:()=>{},generation:1})];
               for(const entry of entries){const html=server.renderToStaticMarkup(entry),descriptions=[...html.matchAll(/aria-describedby="([^"]+)"/g)];assert.ok(descriptions.some(([,id])=>html.includes('id="'+id+'">'+reason)));assert.match(html,/disabled=""/);}"""
             subprocess.run(['node','-e',script,str(bundle)],cwd=gui,check=True,capture_output=True,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
 
@@ -109,6 +109,12 @@ class BuildingEditorTest(unittest.TestCase):
             subprocess.run([str(gui/'node_modules/.bin/esbuild'),'BuildingEditor.jsx','--bundle','--platform=node','--format=cjs','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
             script="""const assert=require('node:assert/strict'),{validBuildingCatalog:valid,validBuildingChange:change,invalidBuildingSizeFields,buildingPropertiesChanged:changed}=require(process.argv[1]);
               const row={texture:'house',width:100,height:200,properties:{anchorX:.5,anchorY:1},maps:[{map:'town',name:'집',facing:'front',width:1,height:2,contentWidth:1}]};
+              const {buildingImageUrl}=require(process.argv[1]);
+              const firstBuildingImage={...row,imageSha256:'a'.repeat(64)};
+              const nextBuildingImage={...row,imageSha256:'b'.repeat(64)};
+              assert.notEqual(buildingImageUrl(firstBuildingImage,1),buildingImageUrl(nextBuildingImage,1));
+              assert.equal(buildingImageUrl(firstBuildingImage,1),buildingImageUrl(firstBuildingImage,2));
+              assert.notEqual(buildingImageUrl(row,1),buildingImageUrl(row,2));
               assert.equal(valid({generation:1,assets:[row]}),true);
               assert.equal(valid({generation:1,assets:[]}),true);
               assert.equal(valid({generation:1,assets:[row,row]}),false);
@@ -142,11 +148,40 @@ class BuildingEditorTest(unittest.TestCase):
         from pathlib import Path
         current_bundle={'generation':2,'documents':{'field_tiles/index.yaml':{'data':{'includes':{'maps':{}}}},'sprite-display-properties.yaml':{'data':{'ward-tower-v1':{'anchorX':.5,'anchorY':.8203125}}},'city_layouts/index.yaml':{'data':{'includes':{'layouts':{}}}}}}
         current_registry={'assets/buildings/ward-tower-v1.png':{'width':256,'height':256}}
-        with patch('workflow.domains.map_assets.building_editor.execute_content_api_request',return_value=current_bundle),patch('workflow.domains.map_assets.building_editor.load_registered_tiles',return_value=(Path('/assets'),current_registry)),patch('workflow.domains.map_assets.building_editor.resolve_registered_asset',return_value=(Path('/assets/ward-tower-v1.png'),{})):
+        with patch('workflow.domains.map_assets.building_editor.execute_content_api_request',return_value=current_bundle),patch('workflow.domains.map_assets.building_editor.load_registered_tiles',return_value=(Path('/assets'),current_registry)),patch('workflow.domains.map_assets.building_editor.resolve_registered_asset',return_value=(Path('/assets/ward-tower-v1.png'),{'sha256':'a'*64})):
             current_result=load_building_editor_catalog({})
+        self.assertEqual(current_result['assets'][0]['imageSha256'],'a'*64)
         self.assertEqual(current_result['assets'][0]['texture'],'ward-tower-v1')
         self.assertEqual(current_result['assets'][0]['properties']['anchorY'],.8203125)
 
+
+    def test_same_building_id_only_caches_matching_image_digest(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from http.server import SimpleHTTPRequestHandler
+        from fastapi.testclient import TestClient
+        from workflow.common.management_asgi import build_management_application
+
+        with tempfile.TemporaryDirectory() as temporary_asset_directory:
+            current_asset_root = Path(temporary_asset_directory)
+            building_image_path = 'assets/buildings/town-test-v1.png'
+            current_image_file = current_asset_root / building_image_path
+            current_image_file.parent.mkdir(parents=True)
+            current_registry_records = {}
+            current_test_app = build_management_application(SimpleHTTPRequestHandler, current_asset_root, current_asset_root/'source.json', 8770, [])
+            building_image_url = '/management/assistant/building-image/town-test-v1'
+            with patch('workflow.common.map_tile_assets.load_registered_tiles', return_value=(current_asset_root, current_registry_records)), TestClient(current_test_app) as current_test_client:
+                previous_image_hash = ''
+                for current_image_bytes in (b'first', b'other'):
+                    current_image_file.write_bytes(current_image_bytes)
+                    current_image_hash = hashlib.sha256(current_image_bytes).hexdigest()
+                    current_registry_records[building_image_path] = dict(sha256=current_image_hash, managementId='image.scenery.town-test-v1', version='v1')
+                    for current_query_params in ({}, {'sha256': previous_image_hash}, {'sha256': current_image_hash, 'retry': 1}):
+                        current_image_response = current_test_client.get(building_image_url, params=current_query_params)
+                        self.assertEqual(current_image_response.content, current_image_bytes)
+                        self.assertEqual(current_image_response.headers['cache-control'], 'private, max-age=86400' if current_query_params.get('sha256') == current_image_hash else 'no-store')
+                    previous_image_hash = current_image_hash
 
     def test_gateway_routes_building_commands(self):
         self.assertEqual(resolve_management_command('map-assets','building-list',{}),('POST','/map-assets/editor-building-list'))
