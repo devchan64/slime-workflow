@@ -1277,6 +1277,48 @@ def list_management_gateway_commands(service: str | None = None) -> dict:
                                                   if not inspect_management_policy_rejection(service, cmd))}
 
 
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def list_minimax_building_guides() -> dict:
+    """MiniMax 건물 가이드의 ID, 타일 폭·깊이, 층수, 지붕, 입구 방향을 조회한다."""
+    from workflow.common.minimax_image_client import building_guides
+    return {'guides': building_guides()}
+
+
+def _minimax_building_request(command, guide_id, prompt, seed, expected=None):
+    from workflow.common.minimax_image_client import prepare_image_request
+    try:
+        payload = prepare_image_request(
+            dict(action='generate', prompt=prompt, width=1024, height=1024,
+                 steps=6, sampler='lcm', seed=seed), guide_id, expected)
+    except (OSError, ValueError) as error:
+        raise ToolError(str(error)) from error
+    return execute_management_gateway_command('minimax-h3-image', command, payload)['result']
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def preview_minimax_building(guide_id: str, prompt: str, seed: int = 42) -> dict:
+    """등록 가이드를 첫 참조로 적용해 최종 프롬프트와 prompt_sha256을 조회한다. 1024×1024 LCM 6스텝. GPU 작업 없음."""
+    return _minimax_building_request('preview', guide_id, prompt, seed)
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False))
+def generate_minimax_building(guide_id: str, prompt: str, expected_prompt_sha256: str, seed: int = 42) -> dict:
+    """검토한 가이드, 원문, 시드와 preview의 prompt_sha256으로 GPU 작업 1건을 접수한다. 해시는 최종 문구만 검증한다. 응답 유실 시 active와 history를 먼저 확인한다."""
+    if not expected_prompt_sha256:
+        raise ToolError('검토한 프롬프트 확인값이 필요합니다.')
+    return _minimax_building_request('generate', guide_id, prompt, seed, expected_prompt_sha256)
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def read_minimax_image_status(job_id: str | None = None) -> dict:
+    """건물 포함 MiniMax H3 이미지 작업 상태를 조회한다. ID 생략 시 현재 활성 작업을 조회한다."""
+    if job_id is None:
+        return execute_management_gateway_command('minimax-h3-image', 'active', {})['result']
+    if not job_id.strip():
+        raise ToolError('작업 ID가 비어 있습니다.')
+    return execute_management_gateway_command('minimax-h3-image', 'status', {'id': job_id})['result']
+
+
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=False))
 def execute_management_gateway_command(service: str, command: str, payload: dict) -> dict:
     """등록된 서비스 명령을 /management/command로 한 번 전송한다. GUI와 같은 입력·검토 해시·확인 필드를 사용한다. 응답 유실 시 접수 이력을 먼저 확인한다. 응답은 result에 담긴다."""

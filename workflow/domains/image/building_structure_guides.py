@@ -1,14 +1,15 @@
 """고정 직교투영 건물 구조 가이드의 재현 가능한 제작."""
 from pathlib import Path
+import hashlib
 import json
 from datetime import datetime
-from PIL import Image, ImageDraw
 
 BUILDING_STRUCTURE_ROOT = Path(__file__).resolve().parents[3] / 'generators/image/config/building-structures'
 BUILDING_STRUCTURE_CATALOG = BUILDING_STRUCTURE_ROOT / 'catalog.yaml'
 
 
 def render_building_structure(current_structure_record, current_review_enabled=False):
+    from PIL import Image, ImageDraw
     current_width_count = current_structure_record['width']
     current_depth_count = current_structure_record['depth']
     current_wall_height = current_structure_record['floors'] * 80
@@ -94,6 +95,26 @@ def render_building_structure(current_structure_record, current_review_enabled=F
     return current_image_value,''.join(current_svg_parts)
 
 
+def building_review_index(records):
+    """저장된 참조 해시로 원본의 1024px 배치 좌표를 찾는다."""
+    index = {}
+    for record in records:
+        stem = BUILDING_STRUCTURE_ROOT / record['id']
+        digest = hashlib.sha256(stem.with_suffix('.png').read_bytes()).hexdigest()
+        geometry = json.loads(stem.with_suffix('.geometry.json').read_text())
+        if digest in index:
+            raise ValueError('중복 건물 참조 이미지: ' + record['id'])
+        index[digest] = {key: record[key] for key in ('id', 'width', 'depth', 'entrance', 'floors', 'roof')}
+        index[digest].update(ground=geometry['groundPoints'], door=geometry['doorPoints'])
+    return index
+
+
+def write_building_review_index(records):
+    index = building_review_index(records)
+    lines = [json.dumps(key) + ': ' + json.dumps(value, separators=(',', ':')) for key, value in index.items()]
+    (BUILDING_STRUCTURE_ROOT / 'review-index.json').write_text('{\n  ' + ',\n  '.join(lines) + '\n}\n')
+
+
 def generate_building_structure_files():
     from workflow.domains.image.building_prompt import read_building_structure_catalog
     current_catalog_records=read_building_structure_catalog().values()
@@ -105,6 +126,8 @@ def generate_building_structure_files():
         current_file_stem.with_suffix('.svg').write_text(current_svg_text)
         render_building_structure(current_structure_record,True)[0].save(BUILDING_STRUCTURE_ROOT/(current_structure_record['id']+'-review.png'))
         print(f"{datetime.now().isoformat()}/building-guide/generated {current_structure_record['id']}")
+
+    write_building_review_index(current_catalog_records)
 
 
 if __name__=='__main__':

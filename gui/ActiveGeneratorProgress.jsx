@@ -17,7 +17,7 @@ export default function ActiveGeneratorProgress(props){
   return <ActiveGeneratorProgressForService key={props.service} {...props}/>;
 }
 
-function ActiveGeneratorProgressForService({service,revision=0,onOpenResult,children}){
+function ActiveGeneratorProgressForService({service,revision=0,onOpenResult,resultHref,children}){
   const loadingId=useId();
   const [records,setRecords]=useState(null),[error,setError]=useState(''),[refreshKey,refresh]=useState(0),[truncated,setTruncated]=useState(false),[checkedAt,setCheckedAt]=useState(null);
   const [loading,setLoading]=useState(true),refreshRef=useRef(null),restoreFocus=useRef(false),jobRefs=useRef(new Map()),refreshLock=useRef(true);
@@ -85,7 +85,9 @@ function ActiveGeneratorProgressForService({service,revision=0,onOpenResult,chil
     {error && <p role="alert">{error}{records && (records.length ? ' 아래는 마지막 조회 결과입니다.' : ' 마지막 조회에서 표시할 진행 작업이 없었습니다.')}</p>}
     {truncated && <p role="status">일부 이력을 확인하지 못했습니다. 전체 이력에서 작업을 확인하세요.</p>}
     {records===null ? null : records.length===0 ? (!loading && !error && <p>{truncated ? '확인된 이력에 진행 중인 생성 작업이 없습니다.' : '진행 중인 생성 작업 없음'}</p>) : <GalleryList aria-label="진행 중인 생성 작업">{records.map(item=><GalleryListItem className="active-generator-job" key={item.id} itemRef={node=>{if(node)jobRefs.current.set(item.id,node);else jobRefs.current.delete(item.id);}}>
-      <div className="active-generator-job-heading"><JobIdentifier id={item.id} compact/>{item.job && <JobStatus state={item.job.status}/>}<button type="button" aria-label={item.id+" 작업 결과 보기"} onClick={()=>onOpenResult(item.id)}>작업 결과 보기</button></div>
+      <div className="active-generator-job-heading"><JobIdentifier id={item.id} compact/>{item.job && <JobStatus state={item.job.status}/>}{resultHref
+        ? <a href={resultHref(item.id)} target="_blank" rel="noopener" aria-label={item.id+" 작업 결과 보기 (새 탭)"}>작업 결과 보기 (새 탭)</a>
+        : <button type="button" aria-label={item.id+" 작업 결과 보기"} onClick={()=>onOpenResult(item.id)}>작업 결과 보기</button>}</div>
       {item.error ? <p role="alert">이 작업의 현재 상태를 확인하지 못했습니다.</p> : <GenerationProgress jobId={item.id} service={service} job={{...item.job,estimate:validGenerationEstimate(item.job.estimate)?item.job.estimate:null}} supportsProgress={service!=='prompt-translation'} showQueryTime={false} referenceTime={checkedAt}/>}
     </GalleryListItem>)}</GalleryList>}
   </GeneratorSectionCard>;

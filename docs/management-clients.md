@@ -233,6 +233,19 @@ Node.js에서 팔레트 결과를 만들 때는 `gui/generatePaletteSheet.mjs`�
 
 팔레트 도구는 표시 중 10초마다, 창으로 돌아올 때 새 이력을 확인한다. 검색어가 남아 있으면 조건에 맞는 이력만 표시된다.
 
+<a id="building-palette"></a>
+#### 건물의 원본 여백을 유지하는 팔레트 축소
+
+배경이 남은 RGB 이미지는 먼저 스프라이트 팔레트에서 마스크를 적용한다. 배치 작업에서는 `selectFrameMask`의 `border` 모드와 `renderPaletteFrame`의 `transparent` 출력을 사용한다. `generatePaletteSheet`에 실제 원본 PNG와 배경을 제거한 RGBA를 각각 전달하면 이력에서 둘을 구분할 수 있다.
+
+공통 여백은 원본 셀의 경계까지만 확장된다. 1024×1024 건물 한 장을 256×256으로 축소한 사례에서는 `columns=1`, `rows=1`, `processing.margin=1024`로 원본 전체를 포함했다. `--no-optimize`는 색상 재최적화를 끄는 옵션이다. 여백은 `--margin`으로 따로 조정한다. 기존 이력의 축소 전 보정본으로 좌표를 유지해 다시 축소할 때는 다음과 같이 먼저 검증한다.
+
+```bash
+python3 tools/manager.py command character-animation palette-resize --id "$ID" --width 256 --height 256 --margin 1024 --dry-run
+```
+
+저장 후 `palette-load --id "$ID" --image result --output result.png`로 새 파일에 내보낸 뒤 등록할 파일과 SHA-256을 대조한다. 이미 만든 이력의 결과를 그대로 사용할 때는 다시 축소할 필요가 없다.
+
 #### CLI와 MCP에서 팔레트 시트 다시 생성하기
 
 축소 전 모든 프레임의 불투명 영역을 합쳐 원본 칸 안에서 공통 여백을 남긴다. 기본값은 원본 기준 2px이며 CLI는 `--margin`, MCP는 `margin`으로 지정한다. 새 PNG에서 팔레트를 생략하면 최대 64색을 자동 추출한다.
@@ -915,6 +928,32 @@ python3 -m workflow.common.model_offline_audio_check music-heartmula
 Dasheng의 대기열 `prepare` 작업은 기존 `prepared.json`을 임시 보존하고 준비가 일반 오류나 취소로 실패해 기록이 없어진 경우에만 되돌린다. 다른 기록이 이미 생겼으면 덮어쓰지 않는다. 복원 자체가 실패하면 작업 오류 추적에 보존 사본 경로가 남는다. 강제 종료나 시스템 장애에서는 자동 복구를 보장하지 않으며 `.prepared-backup-*` 임시 사본이 남을 수 있다. 이 보호는 공용 작업 실행기에 적용되며 준비 함수를 직접 호출하는 경로에는 적용되지 않는다. 복구된 기록이 현재 파일과 일치하는지는 별도로 검증한다. 관리 CLI에 설정한 셸 환경 변수가 이미 실행 중인 게이트웨이와 그 작업자에게 자동으로 전달된다고 가정하지 않는다. 격리된 새 환경의 오프라인 재준비 경로는 아직 검증되지 않았다.
 
 ### MiniMax H3 이미지 참조 입력
+
+건물 가이드를 첫 참조로 지정하려면 아래 순서로 목록과 최종 문구를 확인한다. 생성할 때 원문과 가이드, 시드, 크기를 그대로 사용한다.
+
+```bash
+python3 tools/manager.py command minimax-h3-image building-guides
+python3 tools/manager.py command minimax-h3-image preview --building-guide building-structure-36 --prompt-file workshop.txt --seed 42
+python3 tools/manager.py command minimax-h3-image generate --building-guide building-structure-36 --prompt-file workshop.txt --seed 42 --expected-prompt-sha256 "$PROMPT_SHA256" --detach
+python3 tools/manager.py command minimax-h3-image status "$JOB_ID"
+```
+
+`PROMPT_SHA256`은 preview의 `prompt_sha256`, `JOB_ID`는 접수 응답의 `id`다. 해시는 공용 화풍이 포함된 최종 문구만 검증한다. 두 명령 모두 `--payload-file request.json`으로 같은 요청 객체를 받을 수 있다. 이 경우 prompt, images, seed 등은 JSON 안에 넣는다. `--building-guide`가 있으면 images 앞에 가이드가 추가되므로 추가 참조는 1장까지 가능하다. 일반 CLI 시드 기본값은 251204다.
+
+통합 MCP에서는 `list_minimax_building_guides`, `preview_minimax_building`, `generate_minimax_building` 순으로 사용한다. 두 건물 요청은 같은 guide_id, prompt, seed를 사용하며 생성 시 expected_prompt_sha256을 전달한다. 기본값은 건물 화면과 같은 1024×1024, LCM 6스텝, 시드 42다. `read_minimax_image_status`에 job_id를 주면 해당 작업, 생략하면 활성 작업을 조회한다. 응답이 끊기면 재제출 전에 활성 작업과 이력을 확인한다.
+
+건물 **화풍 편집**에는 가이드를 자동 삽입하는 건물 전용 MCP 도구 대신 아래 공용 CLI를 사용한다. 첫 PNG는 구조를 검수한 결과, 둘째 PNG는 화풍 자료다. 두 장을 모두 지정하면 `--building-guide`를 생략한다. 최종 문구와 두 파일의 순서를 확인한 뒤 제출한다.
+
+```bash
+args=(--prompt-file style.txt --reference structure.png --reference style.png --seed 42 --width 1024 --height 1024 --sampler lcm --steps 6)
+python3 tools/manager.py command minimax-h3-image preview "${args[@]}"
+# 위 결과의 prompt_sha256을 PROMPT_SHA256에 지정한 뒤 실행
+python3 tools/manager.py command minimax-h3-image generate "${args[@]}" --expected-prompt-sha256 "$PROMPT_SHA256" --detach
+```
+
+공용 MCP의 `execute_management_gateway_command`는 서비스 `minimax-h3-image`의 `preview`와 `generate`에 같은 순서의 PNG base64 배열 `images`를 전달한다. 생성 시 `expected_prompt_sha256`을 추가하고 접수 후 `status` 응답의 `request.reference_snapshots`에서 순서와 해시를 확인한다.
+
+기존 MCP 전용 환경에 PyYAML이 없으면 저장소 루트에서 `.local/hermes-mcp/bin/python -m pip install PyYAML==6.0.3`을 실행하고 MCP를 다시 연결한다.
 
 이미지 이력의 선택 작업에서 로그를 조회하고 실패·취소·일시정지 작업의 재개를 검토할 수 있다. 재개는 저장 입력, 참조 해시, 상태 및 실행 명령을 다시 검증하고 동일 작업의 로그에 이어 쓴다. 기존 결과 파일이 있으면 덮어쓰지 않도록 재개를 차단한다. 대기열 예외의 상세 추적은 이후 작업의 로그에 기록되며 과거 오류의 상세 원인을 복구하지는 못한다. CLI도 공용 게이트웨이의 `minimax-h3-image logs`, `resume-preview`, `resume-reviewed` 명령을 사용한다.
 

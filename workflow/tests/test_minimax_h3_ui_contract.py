@@ -55,7 +55,8 @@ class MiniMaxH3UiContractTests(unittest.TestCase):
                 assert.equal(html.includes('media-generator-standalone'),!embedded);
                 assert.match(html,/생성 입력/);
                 if(embedded){assert.match(html,/aria-label="생성기 영역 이동"/);assert.match(html,/class="generator-history/);assert.match(html,/작업 결과/);}
-                else {assert.match(html,/aria-label="생성기 페이지 이동"/);assert.match(html,/생성기 생성이력/);assert.doesNotMatch(html,/class="generator-history/);}}"""
+                else {assert.match(html,/aria-label="생성기 페이지 이동"/);assert.match(html,/생성기 생성이력/);
+                  assert.match(html,/href="[^"]*minimax-h3-image-history[/]" target="_blank" rel="noopener"/);assert.doesNotMatch(html,/class="generator-history/);}}"""
             subprocess.run(['node', '-e', script, str(bundle)], cwd=gui, check=True, capture_output=True, text=True, env={**os.environ, 'NODE_PATH': str(gui / 'node_modules')})
 
     def test_standalone_and_embedded_render(self):

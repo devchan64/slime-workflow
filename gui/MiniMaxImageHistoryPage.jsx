@@ -23,7 +23,21 @@ export default function MiniMaxImageHistoryPage({building:legacyBuilding=false,m
   const [job,setJob]=useState(validGenerationJobId(q.get('job')) ? q.get('job') : ''),[revision,setRevision]=useState(0);
   const historyRef=useRef(null),resultRef=useRef(null);
   useEffect(()=>{document.title=title;},[title]);
+  // 선택한 결과를 새로고침하거나 주소를 공유해도 같은 작업을 연다.
+  useEffect(()=>{
+    const url=new URL(location.href);
+    if(job){
+      url.searchParams.set('job',job);
+      url.hash='job-result';
+    }else if(validGenerationJobId(url.searchParams.get('job'))){
+      url.searchParams.delete('job');
+      if(url.hash==='#job-result')url.hash='';
+      if(url.pathname!==MINI_MAX_IMAGE_HISTORY)url.searchParams.set('view','history');
+    }else return;
+    if(url.href!==location.href)history.replaceState(history.state,'',url);
+  },[job]);
   async function readJob(id,{signal}={}){const response=await untilAborted(fetch('/management/assistant/minimax-h3-image-input/'+encodeURIComponent(id),{signal,cache:'no-store'}),signal);if(!response.ok)throw Error('저장된 입력을 읽을 수 없습니다.');const record=await untilAborted(response.json(),signal);if(record?.id!==id || !record?.request || typeof record.request!=='object')throw Error('저장된 입력을 확인할 수 없습니다.');return record;}
   function restore(request,record){if(!validGenerationJobId(record.id))throw Error('작업 ID를 확인할 수 없습니다.');const params=new URLSearchParams({restore:record.id});if(session)params.set('session',session);location.assign(form+'?'+params);}
-  return <article className="media-generator-page generator-page-common history-standalone"><h1>{title}</h1><nav className="generator-section-navigation" aria-label="생성기 페이지 이동"><a href={form+(session?'?'+new URLSearchParams({session}):'')}>생성기 입력폼</a><span aria-current="page">생성기 생성이력</span>{building && <a href="/management/frame/building-editor/">건물 검수 페이지</a>}</nav><InvalidHistoryJobNotice/><p>MiniMax 이미지 생성기의 전체 이력을 함께 표시합니다.</p><MiniMaxImageHistory job={job} setJob={setJob} revision={revision} setRevision={setRevision} readJob={readJob} restore={restore} historyRef={historyRef} resultRef={resultRef} building={building} profile={profile}/></article>;
+  return <article className="media-generator-page generator-page-common history-standalone"><h1>{title}</h1><nav className="generator-section-navigation" aria-label="생성기 페이지 이동"><a href={form+(session?'?'+new URLSearchParams({session}):'')}>생성기 입력폼</a><span aria-current="page">생성기 생성이력</span>
+    {job && <a href={minimaxImageHistoryUrl(building,job,session,mannequin,profile)} target="_blank" rel="noopener">선택한 작업 열기 (새 탭)</a>}{building && <a href="/management/frame/building-editor/" target="_blank" rel="noopener">건물 검수 페이지 (새 탭)</a>}</nav><InvalidHistoryJobNotice/><p>MiniMax 이미지 생성기의 전체 이력을 함께 표시합니다.</p><MiniMaxImageHistory job={job} setJob={setJob} revision={revision} setRevision={setRevision} readJob={readJob} restore={restore} historyRef={historyRef} resultRef={resultRef} building={building} profile={profile}/></article>;
 }

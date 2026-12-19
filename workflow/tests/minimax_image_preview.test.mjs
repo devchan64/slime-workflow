@@ -46,3 +46,26 @@ test('대화 이미지 제안은 고정 접수 ID로 위임하고 결과를 확�
  vm.runInContext(code,context);await context.submit();
  assert.equal(captured[0],'hermes-agent');assert.equal(captured[1],'hermes-minimax-submit');assert.equal(captured[2].request_id,receipt.id);assert.equal(captured[2].session_id,scope.session);assert.equal(job,'2026-11-24_12-00-00-12345678');assert.equal(refresh,1);
 });
+
+test('독립 화면은 중복 제출을 막고 입력 화면에서 접수 ID를 유지한다',async()=>{
+ const source=readFileSync(new URL('../../gui/MiniMaxH3ImagePage.jsx',import.meta.url),'utf8');
+ const code=source.slice(source.indexOf('  async function submit()'),source.indexOf('  return <article'));
+ let finish,calls=0,job='',error='',pending={prompt:'workshop'};
+ const context=vm.createContext({
+   AbortController,untilAborted,validGenerationJobId,requestErrorMessage,
+   proposalScope:null,separatePages:true,sending:{current:false},submissionRequest:{current:null},
+   modelStatus:{current:{generation_ready:true}},pending,service:'minimax-h3-image',
+   setBusyMessage:()=>{},setError:value=>error=value,setJob:value=>job=value,
+   setRevision:()=>{},setPending:value=>pending=value,setTimeout:()=>1,clearTimeout:()=>{},
+   managementCommand:()=>{calls++;return new Promise(resolve=>finish=resolve);}
+ });
+ vm.runInContext(code,context);
+ const task=context.submit();
+ await context.submit();
+ assert.equal(calls,1);
+ finish({id:'2026-12-18_21-12-03-c237a7aa'});
+ await task;
+ assert.equal(job,'2026-12-18_21-12-03-c237a7aa');
+ assert.equal(pending,null);
+ assert.equal(error,'');
+});

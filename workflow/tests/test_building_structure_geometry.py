@@ -6,6 +6,11 @@ from workflow.domains.image.building_structure_guides import BUILDING_STRUCTURE_
 
 
 class BuildingStructureGeometryTests(unittest.TestCase):
+    def test_review_index_matches_saved_reference_hashes(self):
+        from workflow.domains.image.building_structure_guides import building_review_index
+        saved = json.loads((BUILDING_STRUCTURE_ROOT / 'review-index.json').read_text())
+        self.assertEqual(saved, building_review_index(BUILDING_STRUCTURE_RECORDS.values()))
+
     def test_all_footprints_and_doors_match_world_units(self):
         for current_identifier,current_structure_record in BUILDING_STRUCTURE_RECORDS.items():
             with self.subTest(guide=current_identifier):

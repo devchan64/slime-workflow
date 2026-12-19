@@ -809,6 +809,9 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
     if service_command_name != 'openai-image':
         command_argument_parser.add_argument('--server-url',default=os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL',DEFAULT_GATEWAY_ADDRESS),help='독립 HTTP 게이트웨이 주소 (기본: 127.0.0.1:8771)')
     command_subparser_group=command_argument_parser.add_subparsers(dest='command',required=True)
+    if service_command_name == 'minimax-h3-image':
+        from workflow.common.minimax_image_client import add_image_arguments, building_guides, image_cli_request
+        command_subparser_group.add_parser('building-guides', help='로컬 건물 가이드 목록과 규격 조회')
     for operation_command_name in MANAGEMENT_SERVICE_COMMANDS[service_command_name]:
         operation_argument_parser=command_subparser_group.add_parser(operation_command_name)
         if service_command_name == 'openai-image':
@@ -826,6 +829,12 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
             operation_argument_parser.add_argument('--offline-backup', action='store_true', help='Samba 스냅샷과 로컬 파일을 SHA-256 검증한 뒤 로컬 파일만 사용')
         if service_command_name == 'model-downloads' and operation_command_name in ('backup-compare', 'backup-metadata', 'backup-sync', 'backup-resume', 'backup-verify', 'backup-verify-status'):
             operation_argument_parser.add_argument('--payload-file', type=Path, required=True, help='모델 이름 또는 작업 ID를 담은 JSON 파일')
+        if service_command_name == 'minimax-h3-image' and operation_command_name in ('preview', 'generate'):
+            add_image_arguments(operation_argument_parser, operation_command_name)
+            operation_argument_parser.add_argument('--tag', default='', help='생성 이력 구분 태그')
+            if operation_command_name == 'generate':
+                operation_argument_parser.add_argument('--detach', action='store_true', help='작업 ID 출력 후 반환')
+            continue
         if operation_command_name == 'preview':
             operation_argument_parser.add_argument('--payload-file', type=Path, required=True, help='생성 입력 JSON')
         if operation_command_name == 'resume-reviewed':
@@ -886,17 +895,6 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
                 operation_argument_parser.add_argument('--loop-request',action=argparse.BooleanOptionalAction,default=current_music_defaults['loop_request'],help='반복 구조 요청; 심리스 연결 보장 없음')
             elif service_command_name in ('minimax-h3-i2v','minimax-h3-ref2va','kimodo','dwpose'):
                 operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='action=generate, images=[선택 PNG base64 최대 9장], edit_video=MP4 base64, prompt, width, height, frames, steps, seed JSON 요청' if service_command_name=='minimax-h3-ref2va' else 'action=generate, images=[PNG base64], pose_include_hands/pose_include_face bool JSON' if service_command_name=='dwpose' else 'Kimodo 텍스트·프레임·샘플링·키프레임 배치 JSON 요청' if service_command_name=='kimodo' else 'images PNG base64와 frame_entries를 포함한 JSON 요청')
-            elif service_command_name == 'minimax-h3-image':
-                prompt = operation_argument_parser.add_mutually_exclusive_group(required=True)
-                prompt.add_argument('--prompt')
-                prompt.add_argument('--prompt-file', type=Path, help='UTF-8 프롬프트 파일')
-                operation_argument_parser.add_argument('--width', type=int, default=1024)
-                operation_argument_parser.add_argument('--height', type=int, default=1024)
-                operation_argument_parser.add_argument('--steps', type=int, choices=(6,), default=6)
-                operation_argument_parser.add_argument('--seed', type=int, default=251204)
-                operation_argument_parser.add_argument('--sampler', choices=('euler', 'lcm'), default='lcm')
-                operation_argument_parser.add_argument('--reference', type=Path, action='append', default=[],
-                                                       help='불투명 RGB/RGBA PNG, 장당 3MB 이하, 최대 2장')
     command_argument_values=command_argument_parser.parse_args(command_argument_list)
     if service_command_name == 'openai-image':
         from workflow.domains.hermes_agent.openai_image_host import execute_host_image_generation, read_host_image_status
@@ -934,7 +932,12 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
     if operation_command_name in WRITER_PAYLOAD_COMMAND_NAMES + TRANSLATION_PAYLOAD_COMMAND_NAMES + HERMES_PAYLOAD_COMMAND_NAMES + AGENT_HUB_COMMAND_NAMES or operation_command_name in ('building-review-send','building-review-read','sheet-auto','sheet-export','sheet-gif','sheet-search','sheet-label','sheet-image','sheet-update','sheet-register','capture','export-vnccs','resize','map-anchor-save','effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','asset-list','asset-register','asset-preview','asset-save','asset-save-reviewed','asset-crop-preview','asset-crop','asset-retire-preview','asset-retire','palette-editor','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save','building-list','building-save','building-register','building-retire','database-seed','database-status','database-sync','database-snapshot','database-restore'):command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text())
     if service_command_name == 'model-downloads' and operation_command_name in ('backup-compare', 'backup-metadata', 'backup-sync', 'backup-resume', 'backup-verify', 'backup-verify-status'):
         command_payload_value = parse_management_request_json(command_argument_values.payload_file.read_text(encoding='utf-8'))
-    if operation_command_name == 'preview': command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text(encoding='utf-8'))
+    if service_command_name == 'minimax-h3-image' and operation_command_name == 'building-guides':
+        print(json.dumps(building_guides(), ensure_ascii=False, indent=2))
+        return 0
+    if service_command_name == 'minimax-h3-image' and operation_command_name in ('preview', 'generate'):
+        command_payload_value = image_cli_request(command_argument_values)
+    elif operation_command_name == 'preview': command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text(encoding='utf-8'))
     if operation_command_name=='anchor-save':command_payload_value={'document':parse_management_request_json(command_argument_values.document_file.read_text())}
     if operation_command_name in ('anchor-history','anchor-history-reset'):command_payload_value={'animation_id':command_argument_values.animation_id,'animation_version':command_argument_values.animation_version}
     if operation_command_name=='history-reset':command_payload_value={'action':'reset'}
@@ -957,21 +960,6 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
                 command_payload_value['max_new_tokens'] = command_argument_values.max_new_tokens
         elif service_command_name in ('minimax-h3-i2v','minimax-h3-ref2va','kimodo','dwpose'):
             command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text())
-        elif service_command_name == 'minimax-h3-image':
-            args = command_argument_values
-            command_payload_value = {
-                'action': 'generate', 'prompt': args.prompt if args.prompt is not None else args.prompt_file.read_text(encoding='utf-8'),
-                'width': args.width, 'height': args.height, 'steps': args.steps,
-                'seed': args.seed, 'sampler': args.sampler, 'images': [],
-            }
-            if args.tag:
-                command_payload_value['tag'] = args.tag
-            if len(args.reference) > 2:
-                raise ValueError('참조 이미지는 최대 2장입니다.')
-            for path in args.reference:
-                if path.stat().st_size > 3_000_000:
-                    raise ValueError('참조 이미지 크기 제한 초과')
-                command_payload_value['images'].append(base64.b64encode(path.read_bytes()).decode())
     command_response_value=execute_management_command(service_command_name,operation_command_name,command_payload_value,server_base_address)
     if operation_command_name in ('palette-load','palette-resize'):
         command_response_value = export_palette_response(command_argument_values, command_payload_value, command_response_value, server_base_address)

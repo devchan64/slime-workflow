@@ -1135,7 +1135,29 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 
 .generator-history-selection .history-review-action {display:contents}.generator-history-selection .history-review-action button {min-width:0;width:100%}.generator-history-selection .history-review-action p {grid-column:1/-1;order:10;min-width:0;margin:0;overflow-wrap:anywhere}
 
-.building-candidate-stage {position:relative;display:inline-block;width:min(100%,640px);line-height:0}.building-candidate-stage img {width:100%;height:auto}.building-candidate-stage svg {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.building-candidate-controls {display:flex;flex-wrap:wrap;gap:.75rem}.building-candidate-controls label {display:grid;gap:.25rem}
+#building-candidate {min-width:0;scroll-margin-block-start:1rem}
+#building-candidate .generator-section-card-body,.candidate-review,.candidate-grid-panel {display:grid;gap:.75rem;min-width:0}
+.candidate-review {container-type:inline-size}
+.candidate-review-bar {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+.candidate-review-bar :is(button,label) {display:inline-flex;align-items:center;gap:.5rem;margin:0;min-height:var(--control-height)}
+.candidate-review-layout {display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:1rem}
+.candidate-review-layout figure {margin:0;min-width:0}
+.candidate-review-layout figcaption {margin-top:.5rem;font-size:var(--ui-font-label);color:var(--muted)}
+.building-candidate-stage {position:relative;line-height:0;overflow:hidden;border-radius:.5rem;background:var(--canvas)}
+.building-candidate-stage img {display:block;width:100%;height:auto}
+.building-candidate-stage svg {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 1px 1px var(--canvas))}
+.building-candidate-stage svg > * {vector-effect:non-scaling-stroke;stroke:var(--accent-light);fill:none;stroke-width:1.25;stroke-linejoin:round}
+.building-candidate-stage .candidate-base {fill:var(--accent);fill-opacity:.1}
+.building-candidate-stage .candidate-contact {stroke-width:3}
+.building-candidate-stage .candidate-door {stroke:var(--state-warning);stroke-width:2.5;stroke-dasharray:6 4}
+.building-candidate-stage svg circle {fill:var(--accent-light);stroke:var(--canvas);stroke-width:2}
+.candidate-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5rem),1fr));gap:.75rem .5rem}
+.candidate-grid-panel {align-content:start}
+.candidate-grid-panel small {color:var(--muted);line-height:1.5}
+@container (min-width:50rem) {
+  .candidate-review-layout:has(.candidate-grid-panel) {grid-template-columns:minmax(0,1fr) 22rem}
+}
+
 
 .saved-input-media {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, 260px),1fr));gap:1rem;margin:1rem 0}
 .saved-input-media figure {margin:0;min-width:0}

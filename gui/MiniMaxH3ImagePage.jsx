@@ -56,6 +56,7 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
     }
   }
   const session=embeddedSession || new URLSearchParams(window.location.search).get("session") || "";
+  const historyLink = id => minimaxImageHistoryUrl(building,id,session,mannequin,profile);
   const scaleHintId=useId(),inputLockId=useId(),secondReferenceId=useId(),samplerHintId=useId();
   const [prompt,setPrompt]=useState(initialInputs?.prompt || (building ? "첫 번째 참조 <Picture 1>을 같은 프레이밍의 건물 구조 원본으로 사용한다. 캔버스에서 왼쪽·앞쪽·오른쪽 벽의 접지 모서리 세 곳을 참조와 같은 위치에 고정한다. 참조의 여백과 건물 크기, 벽의 수직선, 지붕 형태와 용마루 방향, 문의 벽면과 위치를 유지한다. 재질과 장식은 이 구조에 맞춰 그리며 부속물은 바닥 점유를 넓히지 않는다. 건물 전체가 보이는 직교 아이소메트릭 스프라이트 하나, 왼쪽 위 조명, 단색 배경. 가이드 선과 지형은 생략한다. 건물 디자인: " : preset?.prompt || "")), [seed,setSeed]=useState(initialInputs?.seed ?? 42), [model,setModel]=useState(null), [modelError,setModelError]=useState("");
   const [size,setSize]=useState(initialInputs?.width===1216 && initialInputs?.height===1216 ? 1216 : initialInputs?.width===1536 && initialInputs?.height===1536 ? 1536 : initialInputs?.width===832 && initialInputs?.height===480 ? 832 : initialInputs?.width===512 && initialInputs?.height===512 ? 512 : 1024);
@@ -111,6 +112,10 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
     const linked=new URLSearchParams(window.location.search).get("job");
     return !embedded && validGenerationJobId(linked) ? linked : "";
   }), [revision,setRevision]=useState(0);
+  const acceptedRef = useRef(null);
+  useEffect(()=>{
+    if(separatePages && job)acceptedRef.current?.focus();
+  },[separatePages,job]);
   const localReceipt=useMinimaxReportReceipt(reportReceipt ? null : proposalScope,service);
   const receipt=reportReceipt || localReceipt;
   interaction.current={busy,pending,receiptState:receipt.state};
@@ -179,7 +184,7 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
   }
   function closeReview(){
     const restore=reviewRef.current?.contains(document.activeElement);
-    setPending(null);setPreview("");
+    setPending(null);setPreview("");setError("");
     if(restore)requestAnimationFrame(()=>restoreLostFocus(document,visibleFocusTarget(promptRef.current)));
   }
   useEffect(()=>{if(embedded)return;const syncJob=()=>{const id=new URLSearchParams(location.search).get("job");setJob(id || "");};window.addEventListener("popstate",syncJob);return ()=>window.removeEventListener("popstate",syncJob);},[embedded]);
@@ -195,18 +200,22 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
       const resultId=proposalScope ? (result?.state==="accepted" ? result.job_id : null) : result?.id;
       if(!validGenerationJobId(resultId))throw new Error("접수 ID를 확인할 수 없습니다.");
       if(proposalScope)receipt.refresh();
-      setJob(resultId);setRevision(n=>n+1);setPending(null);if(separatePages)navigatePage("history",resultId);
+      setJob(resultId);setRevision(n=>n+1);setPending(null);
     }catch(problem){if(proposalScope)receipt.unknown();if(submissionRequest.current===controller)setError((timedOut ? "응답 시간이 초과됐습니다." : problem?.message ? requestErrorMessage(problem) : "응답을 확인할 수 없습니다.")+" 접수 여부가 불확실합니다. 재접수 전에 이력을 확인하세요.");}
     finally{clearTimeout(timeout);if(submissionRequest.current===controller){submissionRequest.current=null;sending.current=false;setBusyMessage("");}}
   }
   return <article className={"media-generator-page generator-page-common"+(embedded ? "" : " media-generator-standalone")}>
     <GeneratorPageIdentity service={pageService} embedded={embedded} session={session} changelogCard/>
-    <GeneratorUsage generator={pageService}/>{building && <p>일반 MiniMax 이미지 생성기와 모델, 대기열 및 전체 이력을 공유합니다. 프롬프트는 입력한 그대로 전달하며 별도의 번역 기능을 사용하지 않습니다.</p>}{separatePages && <p>이력 페이지 이동 전 입력은 이 브라우저 탭에 임시 보존됩니다. 저장된 작업은 이력에서 입력을 다시 적용할 수 있습니다.</p>}
+    <GeneratorUsage generator={pageService}/>{building && <p>일반 MiniMax 이미지 생성기와 모델, 대기열 및 전체 이력을 공유합니다. 프롬프트는 입력한 그대로 전달하며 별도의 번역 기능을 사용하지 않습니다.</p>}{separatePages && <p>새 탭에서 이력을 열면 작성 중인 입력과 검토 내용이 유지됩니다. 현재 탭에서 이동하면 입력을 임시 보관합니다.</p>}
     {proposalScope && !reportReceipt && <MinimaxReportStatus receipt={receipt}/>}
-    {separatePages ? <MiniMaxPageNavigation navigate={navigatePage} locked={busy || !!pending} reviewHref={building ? "/management/frame/building-editor/" : undefined}/> : <GeneratorSectionNavigation inputRef={formRef} historyRef={historyRef} resultRef={resultRef} resultReady={Boolean(job)} openOnNavigate/>}
+    {separatePages ? <MiniMaxPageNavigation historyHref={historyLink()} navigate={navigatePage} locked={busy || !!pending} reviewHref={building ? "/management/frame/building-editor/" : undefined}/> : <GeneratorSectionNavigation inputRef={formRef} historyRef={historyRef} resultRef={resultRef} resultReady={Boolean(job)} openOnNavigate/>}
     <GeneratorSectionCard title="모델 준비" summary={modelError ? "상태 조회 실패" : !model ? "상태 확인 중" : model.generation_ready ? "준비 완료" : "준비 필요"}><ModelReadiness service={service} session={session} onStatus={updateModel} onError={setModelError}/></GeneratorSectionCard>
-    <ActiveGeneratorProgress service={service} revision={revision} onOpenResult={id=>separatePages ? navigatePage("history",id) : openGeneratorHistory(historyRef,id,setJob)}/>
-    {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
+    <ActiveGeneratorProgress service={service} revision={revision} resultHref={separatePages ? historyLink : undefined} onOpenResult={id=>openGeneratorHistory(historyRef,id,setJob)}/>
+    {error && !pending && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
+    {separatePages && job && <div className="generator-section-navigation" role="status" tabIndex={-1} ref={acceptedRef}>
+      <strong>마지막 접수 작업</strong><code>{job}</code>
+      <a href={historyLink(job)} target="_blank" rel="noopener">진행 상황 및 결과 보기 (새 탭)</a>
+    </div>}
     <div><GeneratorSectionCard title="생성 입력" summary={[checking.some(Boolean) && "참조 이미지 확인 중",referenceErrors.some(Boolean) && "참조 이미지 확인 실패",previewErrors.some(Boolean) && "참조 미리보기 실패"].filter(Boolean).join(" · ") || "프롬프트와 시드"} defaultOpen className="media-generator-input-card"><form ref={formRef} tabIndex={-1} aria-label="생성 입력" onChangeCapture={()=>{inputRevision.current++;setNotice("");}} onSubmit={review}><fieldset disabled={busy || !!pending} aria-describedby={busy || pending ? inputLockId : undefined}><legend className="generator-visually-hidden">생성 입력</legend>
       {building && <section className="building-guides"><h2 ref={guideHeadingRef} tabIndex={-1}>건물 배치 가이드</h2>{guideLoading && <p role="status">건물 가이드 목록을 불러오는 중입니다.</p>}{guideListError && <div role="alert"><p>{guideListError} 직접 참조 PNG를 선택할 수도 있습니다.</p><button type="button" onClick={event=>{if(document.activeElement===event.currentTarget)guideHeadingRef.current?.focus();setGuideAttempt(value=>value+1);}}>가이드 목록 다시 불러오기</button></div>}{!guideLoading && !guideListError && <CardGallery items={guides} selected={guide} onSelect={setGuide} label="가이드" matches={(item,query)=>filterBuildingGuides([item],query).length>0} imageUrl={item=>"/management/assistant/minimax-building-guide/"+encodeURIComponent(item.id)+"?thumbnail=true"}/>}<ActionButton type="button" reasons={[!guide && "가이드를 선택하세요.",checking.some(Boolean) && "참조 이미지 확인이 끝날 때까지 기다리세요."]} onClick={applyBuildingGuide}>선택한 가이드를 첫 참조에 적용</ActionButton>{guideError && <p role="alert">{guideError}</p>}</section>}
       {mannequin && <section><label>마네킨 제작 단계 <select value={stage} onChange={event=>setStage(event.target.value)}>{stages.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label><ActionButton type="button" reasons={[!stage && "제작 단계 목록을 확인하세요.",checking.some(Boolean) && "참조 이미지 확인이 끝날 때까지 기다리세요."]} onClick={applyStage}>선택한 단계와 프롬프트 예시 불러오기</ActionButton>{stageError && <p role="alert">{stageError}</p>}</section>}
@@ -224,7 +233,9 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
       <p>직접 생성 · 6스텝 · INT8{size===512 && " · 512×512 실제 생성 미검증"}</p>
       <ActionButton variant="primary" type="submit" reasons={reasons}>생성 요청 검토</ActionButton>
     </fieldset>{(busy || pending) && <p id={inputLockId} role="status">{busyMessage || "입력을 수정하려면 아래 검토에서 입력 수정을 선택하세요."}</p>}</form></GeneratorSectionCard>
-    {pending && <section ref={reviewRef} tabIndex={-1} className="generator-request-review minimax-image-review" aria-label="생성 요청 확인"><h2>공용 화풍 적용 프롬프트</h2><GpuQueueSummary/><pre className="generation-review-text" tabIndex={0} aria-label="검토할 프롬프트">{preview}</pre><PromptWordCount text={preview} label="최종 프롬프트"/><p>생성 {pending.width}×{pending.height}{pending.output_size && ` · 최종 ${pending.output_size.width}×${pending.output_size.height} (OpenCV)`} · 6스텝 · {(pending.sampler ?? "lcm") === "lcm" ? "LCM · 기본 · 실험" : "Euler"} · 시드 {pending.seed} · 참조 {pending.images.length}장</p><GenerationReviewActions busy={busy} disabledReason={!model?.generation_ready ? "모델 준비 상태를 확인하세요." : proposalScope && receipt.state!=="editing" ? "대화 접수 상태를 확인하세요." : ""} onCancel={closeReview} onConfirm={submit}/></section>}
+    {pending && <section ref={reviewRef} tabIndex={-1} className="generator-request-review minimax-image-review" aria-label="생성 요청 확인"><h2>공용 화풍 적용 프롬프트</h2><GpuQueueSummary/><pre className="generation-review-text" tabIndex={0} aria-label="검토할 프롬프트">{preview}</pre><PromptWordCount text={preview} label="최종 프롬프트"/><p>생성 {pending.width}×{pending.height}{pending.output_size && ` · 최종 ${pending.output_size.width}×${pending.output_size.height} (OpenCV)`} · 6스텝 · {(pending.sampler ?? "lcm") === "lcm" ? "LCM · 기본 · 실험" : "Euler"} · 시드 {pending.seed} · 참조 {pending.images.length}장</p>{separatePages && <a href={historyLink()} target="_blank" rel="noopener">생성 이력 확인 (새 탭)</a>}
+      {error && <p role="alert">{error}</p>}
+      <GenerationReviewActions busy={busy} disabledReason={error ? "접수 내역을 확인한 뒤 입력 수정에서 다시 검토하세요." : !model?.generation_ready ? "모델 준비 상태를 확인하세요." : proposalScope && receipt.state!=="editing" ? "대화 접수 상태를 확인하세요." : ""} onCancel={closeReview} onConfirm={submit}/></section>}
     </div>
     {!separatePages && <MiniMaxImageHistory job={job} setJob={setJob} revision={revision} setRevision={setRevision} readJob={readSavedInput} restore={restoreSavedInput} historyRef={historyRef} resultRef={resultRef} building={building} profile={profile}/>}
   </article>;
