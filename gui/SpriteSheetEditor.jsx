@@ -440,7 +440,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
   const [operation,setOperation]=useState("sheet");
   const [optBasis,setOptBasis]=useState("height"),[optSize,setOptSize]=useState(256),[optPadding,setOptPadding]=useState(2);
   const [result,setResult]=useState(null),[error,setError]=useState("");
-  const [first,setFirst]=useState(1),[last,setLast]=useState(rows.length),[fps,setFps]=useState(()=>original?.animation?.fps ?? (original?.source==="baseline" ? 12 : 6));
+  const [first,setFirst]=useState(1),[last,setLast]=useState(rows.length),[fps,setFps]=useState(()=>original?.animation?.fps ?? 6);
   const rangeErrorId=useId(),outputColumnsErrorId=useId(),frameErrorId=useId(),sheetSizeErrorId=useId(),gifSizeErrorId=useId(),busyId=useId();
   const frameFieldIssues=rows.map(spriteFrameFieldIssues);
   const frameIssues=frameFieldIssues.map(issue=>Object.values(issue).join(" "));
