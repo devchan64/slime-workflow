@@ -19,6 +19,11 @@
 | [reed-crossing-relay-wall-v1.png](reed-crossing-relay-wall-v1.png) | 중계소 05 · 두드림이 들리는 석벽 | `baseline.field.reed-crossing.relay.wall` | v1 | `9cf5e588140ba333dcd35f8b52fb3eb951951bb53a795d7adbda0efcbb8798a2` |
 | [reed-crossing-relay-bolt-v1.png](reed-crossing-relay-bolt-v1.png) | 중계소 06 · 측면 출입문과 외부 빗장 | `baseline.field.reed-crossing.relay.bolt` | v1 | `035aad0a60bfc6664365a4aa1339c3cb647e70cc9cd35f0d410231245c7e6141` |
 | [reed-crossing-relay-open-v1.png](reed-crossing-relay-open-v1.png) | 중계소 07 · 개방한 옆문과 내부 통로 | `baseline.field.reed-crossing.relay.open` | v1 | `cab380ae5d402ec953734eabe968c8e4161116e816e0e662195c3d6e22bb8736` |
+| [reed-crossing-relay-interior-v1.png](reed-crossing-relay-interior-v1.png) | 중계소 08 · 옆문에서 바라본 중계소 내부 | `baseline.field.reed-crossing.relay.interior` | v1 | `b33247d2a1a3a7c51d3a006fb72917d50310cbd21be0fb678bf6fda8108ab390` |
+| [reed-crossing-relay-cells-v1.png](reed-crossing-relay-cells-v1.png) | 중계소 09 · 적재 공간에서 본 감금실 두 곳 | `baseline.field.reed-crossing.relay.cells` | v1 | `aa0135e5481074409d062ccccb44ab079cd34df33c780a4069293e4730b1082a` |
+| [reed-crossing-relay-dami-cell-v1.png](reed-crossing-relay-dami-cell-v1.png) | 중계소 10 · 다미의 감금실 | `baseline.field.reed-crossing.relay.dami-cell` | v1 | `52c3e35c141d42ffad30fd507ef92973eed5368e030afb16b10c51bfbbf50658` |
+| [reed-crossing-relay-threshold-v1.png](reed-crossing-relay-threshold-v1.png) | 중계소 11 · 감금실 안에서 본 문지방 | `baseline.field.reed-crossing.relay.threshold` | v1 | `c736edd49650036e5306c989ecd74b475dc479e1df65e87f40ee6ca14785d19c` |
+| [reed-crossing-relay-rescue-v1.png](reed-crossing-relay-rescue-v1.png) | 중계소 12 · 다미의 부축과 이동 동선 | `baseline.field.reed-crossing.relay.rescue` | v1 | `38ccdc8f4019b7a0f43cac1f44a12478c1143d3029254c300214a0129380f3a5` |
 
 스토리 삽화는 에셋 저장소의 등록 원본에 연결한다. 장면의 시각적 참고이며 그림 속 시설·소품의 위치나 통행을 실제 맵의 배치로 확정하지 않는다. [현장 검수 기록](../../../../slime-server-private/docs/design/world/main-story/scene-trigger-review.md)에 따르면 중계소·적재장과 말뚝 등의 현장 표현은 미확정이다. 실제 위치와 이동은 등록 맵 원본을 따른다.
 
@@ -71,3 +76,15 @@
 - 02의 오른쪽 위는 수로 쪽 입면이다. 05에서 옆문을 지나 석교 쪽으로 이어지는 석벽이 구조 신호를 듣는 곳이다.
 - 03에서 아래쪽은 정문, 오른쪽은 수로와 옆문이다. 위쪽 두 감금실 가운데 오른쪽 방에서 수로에 면한 석벽을 두드릴 수 있다.
 - 06·07은 같은 외짝문이다. 밖에서 봤을 때 왼쪽 경첩을 축으로 문이 바깥으로 열린다. 오른쪽 고리 위의 빗장을 왼쪽으로 밀어 돌문틀의 받이에서 뺀다.
+
+### 중계소 내부
+
+2026-12-19 사용자 채택. OpenAI Images API `gpt-image-2` high, 1536×864 PNG. 평면도 03과 열린 옆문 07, 20장면의 025를 기준으로 삼았다.
+
+- 08은 수로 쪽 옆문으로 들어와 서쪽을 바라본 모습이다. 오른쪽 벽에 감금실 두 곳이 있고 왼쪽은 적재 공간이다.
+- 09는 적재 공간에서 북쪽 벽을 본 모습이다. 왼쪽 방에는 빗장이 걸려 있고 오른쪽 다미의 방은 문짝이 오른쪽으로 열려 있다.
+- 10은 열린 문에서 다미의 방 안을 본 모습이다. 정면 위쪽에 작은 창살 환기창이 있고 왼쪽에 짚자리, 오른쪽에 물그릇이 있다.
+- 11은 감금실 안에서 적재 공간을 바라본다. 흙바닥과 통로의 판석이 단차 없이 이어진다.
+- 12는 미레가 다미의 오른팔을 어깨에 걸쳐 부축하는 시점이다. 다미는 다친 오른발을 들고 왼발을 딛는다. 가온은 왼손에만 장갑을 낀다.
+
+11·12는 문지방과 다미의 다리 부분에 OpenAI Images API 수정본을 적용했다.
