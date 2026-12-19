@@ -14,6 +14,13 @@
 | [reedhaven-bookshop-reverse-v1.png](reedhaven-bookshop-reverse-v1.png) | 서점 05 · 책장 쪽에서 본 출입구 | `5825b54f8f9584aaa8ffc05f013b6c48539d58a1ac114355a0c14d97305ed09b` |
 | [reedhaven-bookshop-records-v1.png](reedhaven-bookshop-records-v1.png) | 서점 06 · 인수표와 기록 소품 | `fab83f2a0a4ee481bdf6258f13091f683f07318532c52a83a1631d4d76807cb5` |
 | [reedhaven-bookshop-blocking-v1.png](reedhaven-bookshop-blocking-v1.png) | 서점 07 · 열람 자리의 다섯 인물 | `54e46dbdd4579e9513228ebe0e72200ce2520993138aaa9f857908a1e06a30e3` |
+| [reedhaven-shelter-approach-v1.png](reedhaven-shelter-approach-v1.png) | 보호 지점 01 · 갈대 여울에서 돌아오는 둑길 | `8d6d84609b625e60bedf090c782fed2bea2044303434ca5d43d05811a908a559` |
+| [reedhaven-shelter-exterior-v1.png](reedhaven-shelter-exterior-v1.png) | 보호 지점 02 · 보호 지점 외관과 출입구 | `bfe2b743eec3f135ed54655b9b6c4c41f36f4b6c000cb21f47176bb09fc45f0f` |
+| [reedhaven-shelter-plan-v1.png](reedhaven-shelter-plan-v1.png) | 보호 지점 03 · 평면도와 인계 동선 | `f62f842c457098fba74722bb2e726967a8aefdcc3073d6bf533a52bee4b5b61c` |
+| [reedhaven-shelter-interior-v1.png](reedhaven-shelter-interior-v1.png) | 보호 지점 04 · 인계 및 휴식 공간 전경 | `ce510e3404153e51c5fadd9a1339d981a9e2f26c376482498b628e50aa717983` |
+| [reedhaven-shelter-reception-v1.png](reedhaven-shelter-reception-v1.png) | 보호 지점 05 · 인계 탁자와 생존자 명단 | `567915a03dba7746e9ef5aec957e6e692358e1b77ae2e3e7614ef373310f1615` |
+| [reedhaven-shelter-rest-v1.png](reedhaven-shelter-rest-v1.png) | 보호 지점 06 · 창가 탁자와 의자 다섯 개 | `6ca8155fe43784924cff6093685b183b240a6d8db3e91c8613af2568cd7dc316` |
+| [reedhaven-shelter-blocking-v1.png](reedhaven-shelter-blocking-v1.png) | 보호 지점 07 · 다섯 명의 착석 위치와 비례 | `502b86b9d2ebbbe1b9dd75898c2c7a30c9f333e6e425856477462e43c1444209` |
 
 ## 이글아이뷰 v1
 
@@ -49,3 +56,15 @@
 - 04에서 수첩은 왼쪽, 인수표 두 장은 중앙, 지도는 오른쪽이다. 05에서는 책장을 등지고 입구를 보므로 위치가 반대로 바뀐다.
 - 문서 세부는 06을 우선한다. 인수표 두 장의 날짜 표시는 다르고 장소 표식과 서명은 같다. 가온의 작은 가죽 수첩과 인수표를 구분한다.
 - 07은 인물 배치 기준이다. 창가의 가온과 맞은편 인계 담당이 앉고 미레·서린·라온이 선다. 가온은 왼손에 갈색 가죽 장갑을 끼고 오른손은 맨손이다.
+
+## 갈대나루 보호 지점
+
+2026-12-19 사용자 채택 01~07. OpenAI Images API `gpt-image-2` high. 03은 1024×1536 PNG, 나머지는 1536×864 PNG.
+
+- 01·02에서 갈대 여울의 마른 둑길을 따라가면 오른쪽 강가에 보호 지점이 보인다. 정면 출입구 위에는 둥근 찻잔 표식이 있고 강 쪽 벽에 창 두 개가 있다.
+- 03은 아래쪽 짧은 벽에 정문이 있고 오른쪽 긴 벽을 따라 강이 흐른다. 인계 탁자와 휴식 자리 사이의 중앙 통로는 비운다.
+- 04는 입구에서 본 기준이다. 왼쪽 책장과 인계 탁자 사이에 담당자가 앉고 방문자는 가운데 통로에서 명단을 확인한다.
+- 05에서 인수 담당 의자는 탁자 뒤 책장 앞에 둔다. 마지막 줄의 짙은 원으로 응답을 마친 명단과 중계소에서 가져온 그을린 인수표를 구분한다.
+- 06의 휴식 탁자는 창가에 둔다. 입구 쪽 두 자리와 맞은편 두 자리, 왼쪽 끝 한 자리로 구성한다. 잎무늬 큰 잔과 흰 꽃무늬 작은 잔, 접은 담요와 창가 배치는 EP00-078과 연결한다.
+- 07에서 입구 쪽에는 가온과 라온, 맞은편에는 다미와 이든, 왼쪽 끝에는 미레가 앉는다. 가온은 오른손으로 잔을 들며 맨손이다. 라온의 왼쪽 어깨에는 견갑이 있고 오른쪽 손목에는 붕대가 있다.
+- 23장면에서 라온의 자리는 040과 117의 등받이 없는 원형 나무 스툴을 기준으로 한다. 나머지 네 자리는 06·07의 등받이 의자를 유지한다.
