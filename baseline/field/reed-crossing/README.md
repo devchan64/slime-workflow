@@ -24,6 +24,12 @@
 | [reed-crossing-relay-dami-cell-v1.png](reed-crossing-relay-dami-cell-v1.png) | 중계소 10 · 다미의 감금실 | `baseline.field.reed-crossing.relay.dami-cell` | v1 | `52c3e35c141d42ffad30fd507ef92973eed5368e030afb16b10c51bfbbf50658` |
 | [reed-crossing-relay-threshold-v1.png](reed-crossing-relay-threshold-v1.png) | 중계소 11 · 감금실 안에서 본 문지방 | `baseline.field.reed-crossing.relay.threshold` | v1 | `c736edd49650036e5306c989ecd74b475dc479e1df65e87f40ee6ca14785d19c` |
 | [reed-crossing-relay-rescue-v1.png](reed-crossing-relay-rescue-v1.png) | 중계소 12 · 다미의 부축과 이동 동선 | `baseline.field.reed-crossing.relay.rescue` | v1 | `38ccdc8f4019b7a0f43cac1f44a12478c1143d3029254c300214a0129380f3a5` |
+| [reed-crossing-relay-eden-cell-v1.png](reed-crossing-relay-eden-cell-v1.png) | 중계소 13 · 이든의 감금실 | `baseline.field.reed-crossing.relay.eden-cell` | v1 | `eee0f072aaca8fe4b122ebb8a536a62eeae40cf567450b2e946ccd7ea99a3568` |
+| [reed-crossing-relay-cell-bolt-v1.png](reed-crossing-relay-cell-bolt-v1.png) | 중계소 14 · 감금실 외부 빗장 | `baseline.field.reed-crossing.relay.cell-bolt` | v1 | `4c7ad71627128d0e019033ea4fac2eee1e8dbb96d1816d35a387c6291692315a` |
+| [reed-crossing-relay-rear-guard-v1.png](reed-crossing-relay-rear-guard-v1.png) | 중계소 15 · 후방 경비의 퇴로 차단 | `baseline.field.reed-crossing.relay.rear-guard` | v1 | `540a898a21c87de96e9f04ce9c240549da7afcd5a0cf9083655e8a8bf0bb9089` |
+| [reed-crossing-relay-cells-open-v1.png](reed-crossing-relay-cells-open-v1.png) | 중계소 16 · 감금실 두 곳의 개방 상태 | `baseline.field.reed-crossing.relay.cells-open` | v1 | `53e01e46281f2111e9ea3f4dabcc9a91cda412926bb5a23249f061b58e0d8ac5` |
+| [reed-crossing-relay-evidence-v1.png](reed-crossing-relay-evidence-v1.png) | 중계소 17 · 인수표와 구속 부품의 분리 보관 | `baseline.field.reed-crossing.relay.evidence` | v1 | `cccc34e77a791d5ec8eb868309f131324c9bc293a614fd0515da751ad531ba0a` |
+| [reed-crossing-relay-escape-v1.png](reed-crossing-relay-escape-v1.png) | 중계소 18 · 감시병의 이탈 경로 | `baseline.field.reed-crossing.relay.escape` | v1 | `09971e6fc8b22575aca74b5397f95f8e4cf8ca56192a9982329e4a1aa85720d3` |
 
 스토리 삽화는 에셋 저장소의 등록 원본에 연결한다. 장면의 시각적 참고이며 그림 속 시설·소품의 위치나 통행을 실제 맵의 배치로 확정하지 않는다. [현장 검수 기록](../../../../slime-server-private/docs/design/world/main-story/scene-trigger-review.md)에 따르면 중계소·적재장과 말뚝 등의 현장 표현은 미확정이다. 실제 위치와 이동은 등록 맵 원본을 따른다.
 
@@ -88,3 +94,16 @@
 - 12는 미레가 다미의 오른팔을 어깨에 걸쳐 부축하는 시점이다. 다미는 다친 오른발을 들고 왼발을 딛는다. 가온은 왼손에만 장갑을 낀다.
 
 11·12는 문지방과 다미의 다리 부분에 OpenAI Images API 수정본을 적용했다.
+
+### 이든 구출과 감시병 이탈
+
+2026-12-19 사용자 채택. OpenAI Images API `gpt-image-2` high, 1536×864 PNG. 중계소 01~12의 건물과 주변 지형을 기준으로 삼았다.
+
+- 13은 09에서 왼쪽에 보이는 이든의 감금실이다. 짚자리 끝의 회청색 천으로 다미의 방과 구분한다.
+- 14는 적재 공간에서 바라본 감금실 문이다. 왼쪽 경첩을 축으로 열리며 오른쪽 고리 위에 외부 빗장이 있다.
+- 15는 서쪽 상자 옆에서 동쪽 수로를 바라본 구도다. 후방 경비가 일행과 열린 옆문 사이의 돌길을 막는다.
+- 16은 이든의 방까지 개방한 뒤의 모습이다. 왼쪽 문짝은 왼쪽 문틀에 붙어 바깥으로 열리고 다미의 방은 오른쪽으로 열린 상태를 유지한다.
+- 17은 적재 공간의 나무 상자 위에 탄 인수표와 구속 부품을 각각 다른 천에 싼 모습이다. 갈대와 나룻배 표식, 기록란, 서명과 그을린 모서리를 유지한다.
+- 18은 정문에서 수로 반대편으로 돌아 서쪽 외벽을 따라 건물 뒤로 이어지는 길이다. 별도 후문은 없다.
+
+16·17은 OpenAI Images API로 수정한 문짝과 인수표 영역을 적용했다. 인수표의 표식은 [갈대나루 서점의 기록](../../city/reedhaven/reedhaven-bookshop-records-v1.png)을 참조했다.
