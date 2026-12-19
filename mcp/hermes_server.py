@@ -40,6 +40,8 @@ def send_gateway_command(service, command, payload, writer_token=None):
     hermes_http_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), RejectHermesGatewayRedirect())
     try:
         current_timeout = 1230 if service == 'agent-hub' and command in ('agent-hub-chat-with-peer', 'agent-hub-ask-peer-review') else 30
+        if service == 'map-assets' and command in ('building-replace-preview', 'building-replace'):
+            current_timeout = 90
         response_limit = 2_000_000
         if service == 'character-animation':
             if command == 'palette-resize':
@@ -1275,6 +1277,20 @@ def list_management_gateway_commands(service: str | None = None) -> dict:
         raise ToolError('등록되지 않은 관리 서비스입니다.')
     return {'service': service, 'commands': sorted(cmd for cmd in MANAGEMENT_SERVICE_COMMANDS[service]
                                                   if not inspect_management_policy_rejection(service, cmd))}
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def preview_building_image_replacement(texture: str, image_base64: str) -> dict:
+    """도시 건물의 동일 ID 교체 검토. 투명 PNG의 순수 Base64를 전달해 전후 해시·크기, 배치, 속성, reviewSha256을 확인한다."""
+    return execute_management_gateway_command('map-assets', 'building-replace-preview',
+                                              dict(texture=texture, imageBase64=image_base64))['result']
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=False))
+def replace_building_image(texture: str, image_base64: str, review_sha256: str) -> dict:
+    """검토한 PNG와 reviewSha256으로 같은 ID의 건물 원본을 교체한다. 모든 사용처에 적용된다. 응답 유실 시 building-list의 imageSha256부터 대조한다."""
+    return execute_management_gateway_command('map-assets', 'building-replace',
+                                              dict(texture=texture, imageBase64=image_base64, reviewSha256=review_sha256))['result']
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))

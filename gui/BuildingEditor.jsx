@@ -1,5 +1,6 @@
 import {BUILDING_GRADIENT_DEFAULTS} from "./ui/map/vendor/field-renderer/field-renderer.mjs";
 import React,{useEffect,useId,useRef,useState} from "react";
+import BuildingImageReplacement from "./BuildingImageReplacement.jsx";
 import BuildingReviewCandidate from "./BuildingReviewCandidate.jsx";
 import ConversationLink from "./ConversationLink.jsx";
 import {drawBuildingPreview} from "./drawBuildingPreview.js";
@@ -426,6 +427,14 @@ export default function BuildingEditor(){
         <RecoverableImage key={selected+":"+catalogVersion} src={selectedImageUrl} name={selected}/>
       </GeneratorSectionCard>
       <p>{building.texture} · 앵커 X {roundedAnchor(building.properties.anchorX)} · Y {roundedAnchor(building.properties.anchorY)}</p>
+      {building.texture!=="ward-tower-v1" && <BuildingImageReplacement key={"replace:"+selected+":"+catalogVersion}
+        building={building} generation={catalog.generation} selectedImageUrl={selectedImageUrl} setBusy={setBusy}
+        disabledReason={busy ? "건물 요청이 끝날 때까지 기다리세요." : dirty ? "표시 속성을 저장하거나 편집을 취소하세요." :
+          unavailable || !building.imageSha256 ? "건물 목록을 다시 읽어 원본을 확인하세요." : ""}
+        onReplaced={replacementResult=>{
+          setNotice(selected+" 이미지 교체 완료 · 백업 ID "+replacementResult.backupId);
+          refreshCatalog(document.activeElement===document.body);
+        }}/>}
       <BuildingProperties key={building.texture+"/"+catalogVersion} building={building} generation={catalog.generation} busy={busy || unavailable} disabledReason={busy ? "건물 요청이 끝날 때까지 기다리세요." : loading ? "건물 목록 확인이 끝날 때까지 기다리세요." : error ? "건물 목록을 다시 확인한 뒤 속성을 편집하세요." : ""} setBusy={setBusy} onDirtyChange={setDirty} editTarget={editTarget} placement={previewIndex} onPlacementChange={setPreviewIndex}
         onSaveUncertain={(texture,properties)=>setUncertainSaves(items=>[...items.filter(item=>item.texture!==texture),{texture,properties,sequence:(items.find(item=>item.texture===texture)?.sequence ?? 0)+1}])}
         onSaved={id=>{setDirty(false);setNotice(id+" 표시 속성을 저장했습니다.");refreshCatalog(document.activeElement===document.body);}}/>

@@ -700,6 +700,22 @@ Kimodo `generate`의 `openpose_scale_percent`는 OpenPose 출력 크기(10~100%,
 
 동일 ID로 등록 이미지를 변경하면 **건물 목록 다시 읽기**로 새 주소를 가져온다. `building-save`는 표시 속성 저장용이다. [이미지 교체·캐시 검수·원복 절차](building-renewal.md#building-cache)를 따른다.
 
+<a id="building-replace"></a>
+#### 동일 ID 건물 이미지 교체
+
+건물 상세에서 **이미지 교체 → 교체할 이미지 → 교체 전후 비교**를 선택한다. 현재 이미지와 후보, 크기, SHA-256, 사용 도시와 배치 수를 확인한다. **이 이미지로 교체**를 누르면 같은 ID를 쓰는 모든 배치에 적용되고 목록을 다시 읽는다. 취소하면 파일을 쓰지 않는다. 앵커·그림자·표시 폭·점유 타일·입구는 유지한다. 외형이나 비율이 달라졌다면 타일 격자에서 접지를 다시 확인한다. 공용 결계탑은 대상에서 제외한다.
+
+CLI는 `slime-workflow` 루트에서 실행한다. `PNG`는 한 변 최대 512px, 16 MiB 이하인 투명 단일 PNG의 경로다. 첫 명령의 `before`, `after`, `maps`, `properties`, `frontendLock`을 확인한다. 실제 교체를 결정한 경우에만 반환된 `reviewSha256`을 `REVIEW`에 넣어 두 번째 명령을 실행한다.
+
+```bash
+python3 tools/manager.py command map-assets building-replace-preview --texture "$ID" --image-file "$PNG"
+python3 tools/manager.py command map-assets building-replace --texture "$ID" --image-file "$PNG" --review-sha256 "$REVIEW"
+```
+
+통합 MCP의 `preview_building_image_replacement(texture, image_base64)`와 `replace_building_image(texture, image_base64, review_sha256)`도 같은 명령을 쓴다. PNG는 데이터 URL 접두어 없이 Base64로 보낸다. 게이트웨이 JSON은 `texture`, `imageBase64`를 받고 저장 시 `reviewSha256`을 추가한다. 이 값은 검토 대상 일치 확인용이다. 디자인·화풍 검수 결과는 [교체 기준](building-renewal.md#building-review)에 따라 별도로 확인한다.
+
+원본이나 후보, DB 세대, 배치 또는 속성이 바뀌면 다시 검토한다. 교체 시 기존 PNG와 등록 행, 검토 정보는 `slime-assets/.local/content-ledger/building-replacements/<backupId>/`에 남는다. 프런트엔드 잠금에 해당 경로가 있으면 그 행의 해시도 바꾼다. 응답 유실 시 `building-list`의 `imageSha256`과 등록 행을 먼저 확인한다. 원복하려면 현재 상태와 백업을 대조하고 `original.png`를 후보로 같은 절차를 진행한다.
+
 신규 건물은 `map-assets building-register`로 등록한다. 입력 JSON에는 `texture`(예: `town-iseulon-house-v1`), 목록의 `generation`, 고유한 `requestId`, 512px 이하 투명 PNG의 `imageBase64`, `properties`의 `anchorX`·`anchorY`를 지정한다. 원본 PNG와 불변 등록 항목을 먼저 게시하고 DB에 속성을 등록한다. 전송 오류로 성공 여부가 불명확하면 같은 입력과 요청 ID로 재시도한다. 건물 관리 화면에서도 PNG·ID·앵커를 입력한다.
 
 `map-assets building-retire`는 `texture`, 목록의 `generation`, 고유한 `requestId`를 받는다. 서버는 같은 세대 잠금에서 모든 마을의 사용 여부를 재검사하고, 사용 중이면 거절한다. 삭제는 건물 공용 속성과 활성 목록에서 제외하며 PNG 원본과 등록 이력은 보존한다. 화면은 대상 확인과 취소를 제공한다. 건물 에셋 등록·삭제는 맵에서 건물을 배치하거나 기존 배치를 변경하지 않는다.

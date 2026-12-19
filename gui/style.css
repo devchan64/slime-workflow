@@ -1421,3 +1421,7 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .editable-label {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;min-width:0}
 .editable-label strong {flex:1 1 6rem;overflow-wrap:anywhere}
 .editable-label input {flex:1 0 100%;width:100%;min-width:0;box-sizing:border-box}
+
+.building-image-comparison {grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}
+.building-image-comparison figure {margin:0;min-width:0;overflow-wrap:anywhere}
+.building-image-comparison img {display:block;width:100%;height:16rem;object-fit:contain}

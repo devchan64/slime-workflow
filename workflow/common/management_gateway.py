@@ -151,8 +151,8 @@ MANAGEMENT_COMMAND_ROUTES.update({'writer-design-references': ('POST', '/api/des
 
 
 MANAGEMENT_SERVICE_ROUTES['map-assets']='/map-assets'
-MANAGEMENT_SERVICE_COMMANDS['map-assets']=('resize','map-anchor-save','effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','asset-list','asset-register','asset-preview','asset-save','asset-save-reviewed','asset-crop-preview','asset-crop','asset-retire-preview','asset-retire','palette-editor','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save','building-list','building-save','building-register','building-retire','database-seed','database-status','database-sync','database-snapshot','database-restore')
-MANAGEMENT_COMMAND_ROUTES.update({'building-list':('POST','/editor-building-list'),'building-save':('POST','/editor-building-save'),'building-register':('POST','/editor-building-register'),'building-retire':('POST','/editor-building-retire')})
+MANAGEMENT_SERVICE_COMMANDS['map-assets']=('resize','map-anchor-save','effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','asset-list','asset-register','asset-preview','asset-save','asset-save-reviewed','asset-crop-preview','asset-crop','asset-retire-preview','asset-retire','palette-editor','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save','building-list','building-save','building-register','building-retire','building-replace-preview','building-replace','database-seed','database-status','database-sync','database-snapshot','database-restore')
+MANAGEMENT_COMMAND_ROUTES.update({'building-list':('POST','/editor-building-list'),'building-save':('POST','/editor-building-save'),'building-register':('POST','/editor-building-register'),'building-retire':('POST','/editor-building-retire'),'building-replace-preview':('POST','/editor-building-replace-preview'),'building-replace':('POST','/editor-building-replace')})
 MANAGEMENT_COMMAND_ROUTES.update({current_command_name:('POST','/'+current_command_name) for current_command_name in ('database-seed','database-status','database-sync','database-snapshot','database-restore')})
 MANAGEMENT_COMMAND_ROUTES.update({current_command_name:('POST','/editor-'+current_command_name) for current_command_name in ('effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','palette-editor','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save')})
 MANAGEMENT_COMMAND_ROUTES.update({'asset-list':('POST','/editor-list'),'asset-preview':('POST','/editor-preview'),'asset-save':('POST','/editor-save'),'asset-save-reviewed':('POST','/editor-save-reviewed'),'asset-retire-preview':('POST','/editor-retire-preview'),'asset-retire':('POST','/editor-retire')})
@@ -465,7 +465,7 @@ MANAGEMENT_COMMAND_DESCRIPTIONS['hermes-agent']='격리 Hermes 작업 접수·�
 MANAGEMENT_COMMAND_DESCRIPTIONS['openai-image']='OpenAI 이미지 1장: 호스트 전용, 기본 무전송 사전 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['writer-agent']='작가 문서 학습·제안·조회·해시 확인 적용 · --payload-file · 기존 문서/기록 경로 유지'
 MANAGEMENT_COMMAND_DESCRIPTIONS['prompt-translation']='한국어 프롬프트 번역 · 요청·상태·취소·이력 --payload-file'
-MANAGEMENT_COMMAND_DESCRIPTIONS['map-assets']='맵 PNG 축소·투명 여백 크롭(asset-crop-preview / asset-crop)·빌보드 속성·야외·도시 맵 편집 · map-edit-load / map-edit-preview / map-edit-save / city-edit-load / city-edit-preview / city-edit-save / asset-list(category: vegetation·herbaceous·large-trees·rocks-minerals·props) / asset-preview / asset-save / asset-retire-preview / asset-retire / building-list / building-save / building-register / building-retire / database-seed / database-status / database-sync / database-restore(폐기) --payload-file'
+MANAGEMENT_COMMAND_DESCRIPTIONS['map-assets']='맵 PNG 축소·투명 여백 크롭(asset-crop-preview / asset-crop)·빌보드 속성·야외·도시 맵 편집 · map-edit-load / map-edit-preview / map-edit-save / city-edit-load / city-edit-preview / city-edit-save / asset-list(category: vegetation·herbaceous·large-trees·rocks-minerals·props) / asset-preview / asset-save / asset-retire-preview / asset-retire / building-list / building-save / building-register / building-retire / building-replace-preview / building-replace / database-seed / database-status / database-sync / database-restore(폐기) --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['map-review']='전체 맵 헤드리스 Chrome PNG 캡처 · --payload-file 설정'
 for current_service_name in AUDIO_SERVICE_NAMES:
     MANAGEMENT_COMMAND_DESCRIPTIONS[current_service_name] = '음악생성 · 고정 로컬 모델 · ROCm GPU · WAV · 실측 검증 필요'
@@ -843,6 +843,11 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
             operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='생성 ID·시도 ID·원본 프레임 번호·태그 JSON')
         if operation_command_name == 'keyframe-preview':
             operation_argument_parser.add_argument('id',help='저장된 키프레임 ID')
+        if operation_command_name in ('building-replace-preview','building-replace'):
+            operation_argument_parser.add_argument('--texture', required=True, help='유지할 도시 건물 ID')
+            operation_argument_parser.add_argument('--image-file', type=Path, required=True, help='교체할 투명 PNG (최대 512px, 16 MiB)')
+            if operation_command_name == 'building-replace':
+                operation_argument_parser.add_argument('--review-sha256', required=True, help='building-replace-preview 결과의 reviewSha256')
         if operation_command_name == 'keyframe-replace':
             operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='교체할 old_id와 사용할 new_id JSON')
         if operation_command_name == 'keyframe-retire':
@@ -916,6 +921,13 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
             raise ValueError('관리도구 주소는 http://127.0.0.1:포트 또는 http://localhost:포트 형식이어야 합니다.')
     operation_command_name=command_argument_values.command
     command_payload_value={}
+    if operation_command_name in ('building-replace-preview','building-replace'):
+        candidate_image_path = command_argument_values.image_file
+        if not candidate_image_path.is_file() or not 0 < candidate_image_path.stat().st_size <= 16 * 1024**2:
+            raise ValueError('16 MiB 이하의 PNG 파일을 지정하세요.')
+        command_payload_value = dict(texture=command_argument_values.texture, imageBase64=base64.b64encode(candidate_image_path.read_bytes()).decode())
+        if operation_command_name == 'building-replace':
+            command_payload_value['reviewSha256'] = command_argument_values.review_sha256
     if operation_command_name in ('keyframe-save','keyframe-source-review','keyframe-save-reviewed','resume-reviewed'):
         command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text())
     if operation_command_name in ('keyframe-replace','keyframe-retire'):
@@ -1064,7 +1076,7 @@ def call_management_api(server_base_address, request_route_path, request_body_va
     current_command_timeout = 1230 if service_command_name == 'agent-hub' else (180 if operation_command_name=='capture' else 30)
     if operation_command_name in ('palette-resize', 'sheet-update'):
         current_command_timeout = 90
-    if service_command_name == 'map-assets' and operation_command_name in ('map-edit-save', 'city-edit-save', 'database-sync', 'palette-editor'):
+    if service_command_name == 'map-assets' and operation_command_name in ('map-edit-save', 'city-edit-save', 'database-sync', 'palette-editor', 'building-replace-preview', 'building-replace'):
         current_command_timeout = 90
     try:
         with urllib.request.urlopen(management_request_value, timeout=current_command_timeout) as management_response_handle:

@@ -149,6 +149,14 @@ class HermesMcpTests(unittest.TestCase):
             current_gateway_mock.assert_called_once_with('hermes-expression-catalog',{'query':'기쁨','offset':3,'limit':3,'snapshot':'a'*64})
             self.assertTrue(hermes_module_value.list_hermes_expression_presets.test_annotations['read_only_hint'])
 
+    def test_building_image_replacement_uses_reviewed_gateway_payload(self):
+        current_image_payload = dict(texture='town-test-v1', imageBase64='YWJj')
+        with patch.object(hermes_module_value, 'send_gateway_command', return_value={'reviewSha256':'c'*64}) as current_gateway_mock:
+            current_review_data = hermes_module_value.preview_building_image_replacement('town-test-v1', 'YWJj')
+            current_gateway_mock.assert_called_with('map-assets', 'building-replace-preview', current_image_payload, None)
+            hermes_module_value.replace_building_image('town-test-v1', 'YWJj', current_review_data['reviewSha256'])
+            current_gateway_mock.assert_called_with('map-assets', 'building-replace', dict(current_image_payload, reviewSha256='c'*64), None)
+
     def test_building_anchor_review_save_and_receipt_are_forwarded(self):
         current_draft_value={'texture':'town-test-v1'}
         with patch.object(hermes_module_value,'run_hermes_mcp_command',return_value={}) as current_gateway_mock:
