@@ -362,7 +362,7 @@ function SpritePreview({front,saveButton,headCoordinateDraft,setHeadCoordinateDr
 }
 
 function NewMonsterRegistration({measured,image,rows,frames,bounds,columns,disabled}){
-  const [monster,setMonster]=useState(""),[action,setAction]=useState("idle"),[version,setVersion]=useState("v1"),[source,setSource]=useState(""),[rights,setRights]=useState(false);
+  const [monster,setMonster]=useState(""),[action,setAction]=useState("idle"),[version,setVersion]=useState("v1"),[source,setSource]=useState("");
   const [kind,setKind]=useState("monster"),[referenceBodyHeight,setReferenceBodyHeight]=useState("");
   useEffect(()=>{setReferenceBodyHeight(measured);setReview(null);},[measured]);
   const [alignmentReviewed,setAlignmentReviewed]=useState(false);
@@ -372,7 +372,7 @@ function NewMonsterRegistration({measured,image,rows,frames,bounds,columns,disab
   const selectedRows=useMemo(()=>rows.slice(0,count),[rows,count]);
   const [review,setReview]=useState(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
   const pending=useRef(false);
-  const reasons=registrationIssues({rows:selectedRows,disabled,monster,version,source,rights,kind,referenceBodyHeight,alignmentReviewed});
+  const reasons=registrationIssues({rows:selectedRows,disabled,monster,version,source,kind,referenceBodyHeight,alignmentReviewed});
   if(!Number.isInteger(count)||count<1||count>rows.length)reasons.push('등록 프레임 수를 확인하세요.');
   const currentReview=isRegistrationCurrent(review,selectedRows,columns,reasons);
   useEffect(()=>{
@@ -390,7 +390,7 @@ function NewMonsterRegistration({measured,image,rows,frames,bounds,columns,disab
   async function register(){
     if(pending.current || !currentReview)return;
     pending.current=true;setBusy(true);setNotice("");
-    const request={monster,action,version,source:source.trim(),rightsConfirmed:rights,payload:{
+    const request={monster,action,version,source:source.trim(),payload:{
       image,columns:Number(columns),frames:selectedRows.map(row=>Object.fromEntries(fields.map(key=>[key,Number(row[key])]))),
       sourceFrames:(bounds || frames.map(({rect})=>[rect.x,rect.y,rect.width,rect.height])).slice(0,count)
     }};
@@ -407,8 +407,8 @@ function NewMonsterRegistration({measured,image,rows,frames,bounds,columns,disab
     <label>동작<select value={action} onChange={e=>invalidate(setAction,e.target.value)}><option value="idle">대기</option>{kind==='companion'?<><option value="walk">걷기</option><option value="attack">공격</option></>:<><option value="ready">전투 준비</option><option value="attack">공격</option><option value="hurt">피격</option></>}</select></label>
     <label>등록 프레임 수<input type="number" min="1" max={rows.length} value={frameCount} placeholder={String(rows.length)} onChange={e=>invalidate(setFrameCount,e.target.value)}/></label>
     <label>버전<input value={version} onChange={e=>invalidate(setVersion,e.target.value)}/></label>
-    <label>공개 출처<input value={source} onChange={e=>invalidate(setSource,e.target.value)}/></label>{kind==='companion'&&<label>신체 기준 높이 (px)<input type="number" min="1" value={referenceBodyHeight} onChange={e=>invalidate(setReferenceBodyHeight,e.target.value)}/></label>}</div>
-    <div className="ui-option-grid"><label><input type="checkbox" checked={rights} onChange={e=>invalidate(setRights,e.target.checked)}/>공개 및 사용 권한을 확인했습니다</label>{kind==='companion'&&<label><input type="checkbox" checked={alignmentReviewed} onChange={e=>invalidate(setAlignmentReviewed,e.target.checked)}/>프레임 앵커와 신체 기준 높이를 검수했습니다</label>}</div>
+    <label>출처<input value={source} onChange={e=>invalidate(setSource,e.target.value)}/></label>{kind==='companion'&&<label>신체 기준 높이 (px)<input type="number" min="1" value={referenceBodyHeight} onChange={e=>invalidate(setReferenceBodyHeight,e.target.value)}/></label>}</div>
+    <div className="ui-option-grid">{kind==='companion'&&<label><input type="checkbox" checked={alignmentReviewed} onChange={e=>invalidate(setAlignmentReviewed,e.target.checked)}/>프레임 앵커와 신체 기준 높이를 검수했습니다</label>}</div>
     {busy ? <p role="status">시트 등록 정보를 처리하고 있습니다.</p> : currentReview ?
       <section className="ui-control-panel sprite-update-review" aria-label="시트 등록 검토">
         <p>{monster} · {action} · {version} · {selectedRows.length}프레임 · 출력 {columns}열 · 출처 {source.trim()}</p>{review.binding&&<p>교체할 바인딩: {review.binding[3]} · {review.binding[4]} · {review.binding[5]} → {`character.${monster}.${action} · ${version}`}</p>}

@@ -571,7 +571,7 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
             if not isinstance(current_animation_identifier,str) or not current_animation_identifier:raise ValueError('애니메이션 식별자 누락')
             current_animation_lookup[current_metadata_path] = current_animation_identifier
         image_ids = {image: [current_animation_lookup[path] for path in paths] for image, paths in metadata_by_image.items()}
-        from workflow.common.animation_labels import find_animation_label
+        from workflow.common.animation_labels import add_companion_labels, find_animation_label
         from workflow.common.strict_yaml import UniqueConfigLoader
         import yaml
         label_path = current_repository_path / 'assets/ui/animation-labels.yaml'
@@ -580,6 +580,7 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
             catalog = yaml.load(label_path.read_text(), Loader=UniqueConfigLoader)
             labels = {row['animationId']: row['displayNameKo'] for row in catalog['animations']}
         items = []
+        add_companion_labels(labels, current_repository_path)
         for path, record in current_sprite_records.items():
             ids = image_ids[path]
             names = [name for key in ids if (name := find_animation_label(key, labels))]
@@ -1113,6 +1114,9 @@ def active_companion_binding(asset_root, actor, action):
     manifest = yaml.load(manifest_path.read_bytes(), Loader=UniqueConfigLoader)
     name = f'actors/companion-{actor}.yaml'
     path = asset_root/'ledger'/name
+    if (action == 'idle' and not path.is_symlink() and not path.exists()
+            and name not in manifest['actors']):
+        return {'binding': None, 'requiresNewProfile': True}
     if path.is_symlink() or not path.is_file():
         raise ValueError('동료 원장의 프로필을 확인할 수 없습니다.')
     raw = path.read_bytes()
@@ -1125,17 +1129,17 @@ def active_companion_binding(asset_root, actor, action):
         raise ValueError('퇴역한 동료의 동작은 변경할 수 없습니다.')
     context = 'battle' if action == 'attack' else 'story'
     matches = [row for row in doc['sprite_action_bindings']['rows'] if row[:3] == [actor, context, action]]
-    if len(matches) > 1 or (not matches and action != 'attack'): raise ValueError('동료 동작 바인딩을 확인할 수 없습니다.')
+    if len(matches) > 1 or (not matches and action == 'idle'): raise ValueError('동료 동작 바인딩을 확인할 수 없습니다.')
     return {'binding': matches[0] if matches else None}
 
 
 def register_new_companion_sprite(request):
-    """기존 동료 프로필의 대기·걷기·공격 시트를 신규 불변 버전으로 등록한다."""
+    """동료 프로필의 대기·걷기·공격 시트를 신규 불변 버전으로 등록한다."""
     import re
     import yaml
     from workflow.common.map_tile_assets import UniqueAssetYamlLoader, load_registered_tiles
-    required = {'companion', 'action', 'version', 'source', 'rightsConfirmed', 'payload', 'referenceBodyHeight', 'expectedBinding', 'alignmentReviewed'}
-    if not isinstance(request, dict) or set(request) != required:
+    required = {'companion', 'action', 'version', 'source', 'payload', 'referenceBodyHeight', 'expectedBinding', 'alignmentReviewed'}
+    if not isinstance(request, dict) or (set(request) - {"rightsConfirmed"}) not in (required, required | {'newProfileName'}):
         raise ValueError('동료 신규 시트 등록 입력 오류')
     if request['alignmentReviewed'] is not True:
         raise ValueError('프레임 앵커와 신체 기준 높이 검수가 필요합니다.')
@@ -1144,14 +1148,20 @@ def register_new_companion_sprite(request):
         raise ValueError('동료 ID 오류')
     if action not in ('idle', 'walk', 'attack') or not isinstance(version, str) or not re.fullmatch(r'v[1-9][0-9]*', version):
         raise ValueError('동료 동작 또는 버전 오류')
-    if not isinstance(source, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', source) or request['rightsConfirmed'] is not True:
-        raise ValueError('공개 출처와 권한 확인이 필요합니다.')
+    if not isinstance(source, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', source):
+        raise ValueError('출처 식별자를 확인하세요.')
     height = request['referenceBodyHeight']
     if type(height) not in (int, float) or not math.isfinite(height) or height <= 0:
         raise ValueError('신체 기준 높이 오류')
     expected = request['expectedBinding']
     context = 'battle' if action == 'attack' else 'story'
-    if not (expected is None and action == 'attack') and (not isinstance(expected, list) or len(expected) != 10 or expected[:3] != [actor, context, action]):
+    creating = 'newProfileName' in request
+    if creating:
+        display = request['newProfileName']
+        if (action != 'idle' or expected is not None or not isinstance(display, str)
+                or not 1 <= len(display) <= 64 or not display.isprintable() or display.strip() != display):
+            raise ValueError('최초 동료 대기 등록에는 유효한 표시 이름이 필요합니다.')
+    if not (expected is None and (action in ('walk', 'attack') or creating)) and (not isinstance(expected, list) or len(expected) != 10 or expected[:3] != [actor, context, action]):
         raise ValueError('검토한 동료 바인딩 오류')
     exported = execute_sprite_sheet_export(request['payload'])
     coords = exported['coordinates']; frames = coords['frames']
@@ -1163,7 +1173,8 @@ def register_new_companion_sprite(request):
     prefix = f'assets/characters/{actor}/animations/{action}/{action}-{version}'
     paths = [prefix + '.png', prefix + '.animation.json']
     with hold_sprite_asset_update_lock() as asset_root, registration_edit(asset_root):
-        if active_companion_binding(asset_root, actor, action)['binding'] != expected:
+        preview = active_companion_binding(asset_root, actor, action)
+        if preview['binding'] != expected or preview.get('requiresNewProfile', False) != creating:
             raise ValueError('검토한 동료 동작 바인딩이 변경됐습니다.')
         _, records = load_registered_tiles(asset_root)
         registry_path = RegistrationEdit.open(asset_root); lock_path = asset_root.parent/'slime-frontend/sprite-assets.lock.yaml'
@@ -1189,6 +1200,8 @@ def register_new_companion_sprite(request):
         job = SPRITE_SHEET_JOB_ROOT/exported['id'][:19]/exported['id']
         source_data = {'source': source, 'referenceBodyHeight': height,
                        'replaceBinding': [actor, context, action], 'expectedBinding': expected}
+        if creating:
+            source_data['newProfileName'] = display
         write_new_sprite_transaction(pending, asset_root/'.local/content-ledger/sprite-update-pending.json',
                                      job/'before-register', {'sourceMetadata': source_data, 'beforeSource': None})
     return {'id': exported['id'], 'path': paths[0], 'metadata': paths[1]}
@@ -1200,9 +1213,9 @@ def register_new_monster_sprite(current_request_record):
     import re
     import yaml
     from workflow.common.map_tile_assets import UniqueAssetYamlLoader, load_registered_tiles
-    current_required_fields = {'monster', 'action', 'version', 'source', 'rightsConfirmed', 'payload'}
-    if not isinstance(current_request_record, dict) or set(current_request_record) != current_required_fields:
-        raise ValueError('몬스터·동작·버전·공개 출처·권한 확인·시트 입력이 필요합니다.')
+    current_required_fields = {'monster', 'action', 'version', 'source', 'payload'}
+    if not isinstance(current_request_record, dict) or (set(current_request_record) - {'rightsConfirmed'}) != current_required_fields:
+        raise ValueError('몬스터·동작·버전·출처·시트 입력이 필요합니다.')
     current_monster_name = current_request_record['monster']
     current_action_name = current_request_record['action']
     current_version_name = current_request_record['version']
@@ -1212,9 +1225,7 @@ def register_new_monster_sprite(current_request_record):
     if current_action_name not in ('idle', 'ready', 'attack', 'hurt') or not isinstance(current_version_name, str) or not re.fullmatch(r'v[1-9][0-9]*', current_version_name):
         raise ValueError('동작 또는 버전 형식이 올바르지 않습니다.')
     if not isinstance(current_source_name, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', current_source_name):
-        raise ValueError('공개 출처는 영문·숫자·점·하이픈·밑줄로 입력하세요.')
-    if current_request_record['rightsConfirmed'] is not True:
-        raise ValueError('공개 및 사용 권한 확인이 필요합니다.')
+        raise ValueError('출처는 영문·숫자·점·하이픈·밑줄로 입력하세요.')
     current_export_result = execute_sprite_sheet_export(current_request_record['payload'])
     current_output_frames = current_export_result['coordinates']['frames']
     if len(current_output_frames) != 8:

@@ -60,3 +60,34 @@ class BattleCompanionTests(TestCase):
         self.publish()
         with self.assertRaisesRegex(ValueError, '경로'):
             battle_companions(self.root)
+
+    def test_only_missing_idle_can_start_a_profile(self):
+        (self.ledger / 'manifest.yaml').write_text('actors: {}')
+        self.assertEqual(active_companion_binding(self.root, 'guest', 'idle'),
+                         {'binding': None, 'requiresNewProfile': True})
+        with self.assertRaises(ValueError):
+            active_companion_binding(self.root, 'guest', 'walk')
+        self.publish()
+        (self.ledger / self.name).unlink()
+        with self.assertRaises(ValueError):
+            active_companion_binding(self.root, 'guest', 'idle')
+
+    def test_first_walk_preview_preserves_idle(self):
+        self.publish()
+        self.assertEqual(active_companion_binding(self.root, 'guest', 'walk'), {'binding': None})
+        self.assertEqual(active_companion_binding(self.root, 'guest', 'idle')['binding'], self.bindings[0])
+
+    def test_new_companion_labels_from_verified_ledger(self):
+        from workflow.common.animation_labels import add_companion_labels
+        self.bindings[0][3] = 'character.guest.idle'
+        self.bindings[1][3] = 'character.guest.attack'
+        self.publish()
+        labels = {}
+        add_companion_labels(labels, self.root)
+        self.assertEqual(labels, {'character.guest.idle': '손님 · 대기', 'character.guest.attack': '손님 · 공격'})
+        custom = {'character.guest.idle': '손님 · 사용자 지정'}
+        add_companion_labels(custom, self.root)
+        self.assertEqual(custom['character.guest.idle'], '손님 · 사용자 지정')
+        (self.ledger / self.name).write_bytes(b'changed')
+        with self.assertRaisesRegex(ValueError, '해시'):
+            add_companion_labels({}, self.root)

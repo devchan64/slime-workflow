@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import {registrationIssues,isRegistrationCurrent} from "../../gui/spriteRegistration.mjs";
 
 const rows=Array.from({length:8},()=>({anchorX:12}));
-const valid={rows,disabled:false,monster:"ash-fox",version:"v1",source:"sample_1.png",rights:true};
+const valid={rows,disabled:false,monster:"ash-fox",version:"v1",source:"sample_1.png"};
 
 test("몬스터 등록 조건을 충족할 때만 검토를 허용한다",()=>{
   assert.deepEqual(registrationIssues(valid),[]);
   assert.deepEqual(registrationIssues({...valid,source:"a".repeat(80)}),[]);
   for(const change of [{rows:rows.slice(1)},{disabled:true},{monster:"-bad"},{version:"v0"},
-    {source:".hidden"},{source:"a".repeat(81)},{source:"invalid name"},{rights:false}]){
+    {source:".hidden"},{source:"a".repeat(81)},{source:"invalid name"}]){
     assert.equal(registrationIssues({...valid,...change}).length,1);
   }
 });

@@ -2,7 +2,7 @@
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from workflow.common.animation_labels import find_animation_label
+from workflow.common.animation_labels import add_companion_labels, find_animation_label
 from workflow.common.game_render_metrics import load_game_render_metrics
 from workflow.common.map_asset_sources import load_review_map_identifiers
 from workflow.common.sprite_asset_sources import load_review_sprite_sources
@@ -95,6 +95,7 @@ def load_animation_labels(frontend_asset_root):
         if not isinstance(display_label_text, str) or not display_label_text.strip() or display_label_text != display_label_text.strip() or not any('가' <= current_character_value <= '힣' for current_character_value in display_label_text) or any(ord(current_character_value) < 32 for current_character_value in display_label_text):
             raise ValueError(f'한글이 포함된 한 줄 displayNameKo가 필요합니다: {animation_identifier_text}')
         animation_label_lookup[animation_identifier_text] = display_label_text
+    add_companion_labels(animation_label_lookup, frontend_asset_root.parent.parent)
     return animation_label_lookup
 
 
