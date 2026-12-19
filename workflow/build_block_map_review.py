@@ -168,7 +168,15 @@ def build_block_map_review(output_directory_path):
     character_metadata_record=json.loads(read_asset_bytes(character_metadata_path))
     character_source_record,current_source_hash,_=read_actor_source(character_metadata_path)
     character_source_provenance={'path':'ledger/actors/player-default.yaml','sourceSha256':current_source_hash}
-    character_frame_record=next(current_frame_record for current_frame_record in character_metadata_record['frames'] if current_frame_record['frameId']=='down_left.0')
+    # 시트 편집으로 방향과 프레임 ID가 바뀌어도 신장을 측정한 자세를 표시한다.
+    reference_frame_identifier=character_source_record.get('bodyReference',{}).get('frameId')
+    if not isinstance(reference_frame_identifier,str) or not reference_frame_identifier:
+        raise ValueError(f'맵 검수 캐릭터의 bodyReference.frameId 누락: {character_metadata_path}')
+    matching_reference_frames=[current_frame_record for current_frame_record in character_metadata_record['frames']
+                               if current_frame_record['frameId']==reference_frame_identifier]
+    if len(matching_reference_frames)!=1:
+        raise ValueError(f'맵 검수 캐릭터 기준 프레임 {reference_frame_identifier} 일치 {len(matching_reference_frames)}개: {character_metadata_path}')
+    character_frame_record=matching_reference_frames[0]
     character_image_path,character_image_provenance=resolve_registered_sprite('assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png')
     current_character_image_path=publish_review_image_asset(character_image_path,texture_output_directory,'review-character')
     walk_prefix='assets/characters/default/animations/light-leather/walk/walk-v1'
