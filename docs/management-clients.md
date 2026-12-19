@@ -78,6 +78,8 @@ Hermes 설치는 `./scripts/workflow.sh setup --scope hermes-agent`로 고정 �
 - GUI와 게이트웨이는 `localhost`와 `127.0.0.1` 접속을 모두 허용한다. POST 요청의 Origin은 접속한 Host 및 포트와 일치해야 하므로 두 이름을 섞어 사용하지 않는다.
 - 게이트웨이 포트를 바꾸면 `scripts/workflow.sh gateway --port 9871`, GUI `scripts/workflow.sh gui --gateway-url http://127.0.0.1:9871`, CLI `<서비스> --server-url http://127.0.0.1:9871 <명령>`을 사용한다. GUI·CLI 기본 접속 주소는 `SLIME_MANAGEMENT_GATEWAY_URL`로 지정할 수도 있다.
 - `GET /management/health`는 게이트웨이 역할·PID·응답 상태를 반환한다. GUI 주소에서도 같은 경로로 중계 상태를 확인할 수 있다. GPU 가용성은 별도 상태 조회로 확인한다.
+- GUI `--watch`에서 프론트엔드 저장소만 변경되면 8770 서버를 유지한 채 별도 프로세스에서 새 화면을 빌드한다. 성공하면 관리 대상 파일을 교체하고 실패하면 기존 화면을 유지한다. 감시자 자체가 변경됐을 때는 GUI 감시자를 한 번 다시 시작해야 한다.
+- 원본 시트 갱신은 편집기와 CLI에서 90초, GUI 중계에서 95초까지 기다린다. 편집기는 응답 유실 시 같은 `requestId`와 `path`, `statusOnly: true`로 `sheet-update` 완료 기록만 조회한다. `unknown`, `pending`, `unconfirmed`는 성공을 뜻하지 않는다. 게이트웨이 표준 오류의 `sheet-update request=`로 요청을 찾아 `wait_ms`(잠금 대기)와 `elapsed_ms`(서버 전체 처리)를 비교한다.
 - GUI `--watch`는 게이트웨이·작업 서비스 코드를 감시하지 않는다. `scripts/workflow.sh gateway --watch` 또는 `python3 workflow/gateway_server.py --watch`로 실행하면 게이트웨이 코드 변경도 해당 프로세스만 자동 재시작한다. 일반 실행에서는 명시적으로 재시작한다. 기존 GPU 대기·실행기는 별도 프로세스와 기록을 유지한다. 접수 중 연결이 끊기면 자동 재전송하지 않으므로 이력을 확인한 뒤 다시 요청한다.
 - `--writer-agent-config`는 `gateway_server.py`의 옵션으로 이동했다. 작가 작업은 공용 GPU 대기열에서 실행하며 게이트웨이와 GUI 재시작 후에도 유지된다.
 - 게이트웨이 서비스 초기화 실패도 `.tmp/gateway-server-logs/`에 원인과 함께 기록한다. 정상 실행은 같은 경로에 로그를 저장하고 5초 heartbeat를 출력한다. GUI 로그·생성 ID·대기열·요청·결과·이력 경로는 유지한다.

@@ -15,8 +15,8 @@ def execute_animation_command(operation_command_name,command_payload_value):
         from .sheet_labels import save_label
         return save_label(command_payload_value)
     if operation_command_name == 'sheet-update':
-        from .sprite_sheet_editor import update_registered_sprite_sheet
-        return update_registered_sprite_sheet(command_payload_value)
+        from .sheet_update_receipts import execute_update
+        return execute_update(command_payload_value)
     if operation_command_name in ('sheet-search','sheet-image'):
         from .sprite_sheet_editor import execute_sprite_asset_command
         return execute_sprite_asset_command(operation_command_name,command_payload_value)

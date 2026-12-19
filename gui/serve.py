@@ -208,6 +208,29 @@ def stop_review_watch_server(review_server_process):
         raise
 
 
+def refresh_live_review(args, changed, prepared):
+    """프론트엔드 변경은 기존 HTTP 서버가 계속 요청을 처리하는 동안 빌드한다."""
+    if not args.frontend_repo or not prepared.is_file() or not changed:
+        return False
+    root = Path(args.frontend_repo).resolve()
+    if not all(Path(path).is_relative_to(root) for path in changed):
+        return False
+    try:
+        from workflow.common.management_environment import resolve_management_ui_environment
+        python = resolve_management_ui_environment() / 'bin/python'
+        command = [str(python), str(Path(__file__).resolve()), '--frontend-repo', str(root)]
+        if args.ui_bundle:
+            command.extend(['--ui-bundle', str(args.ui_bundle)])
+        subprocess.run(command, check=True, env=dict(os.environ, SLIME_REVIEW_BUILD_ONLY='1',
+                                                      SLIME_MANAGEMENT_GATEWAY_URL=args.gateway_url))
+    except Exception:
+        print(f'{datetime.now().isoformat()}/asset-review-server/rebuild 이전 화면 유지', flush=True)
+        traceback.print_exc()
+    else:
+        print(f'{datetime.now().isoformat()}/asset-review-server/rebuild 서버 유지 · 빌드 완료', flush=True)
+    return True
+
+
 def run_review_watch_mode(parsed_argument_values):
     gui_directory = Path(__file__).resolve().parents[1]/'gui'
     npm_path = shutil.which('npm')
@@ -241,6 +264,9 @@ def run_review_watch_mode(parsed_argument_values):
                         current_changed_paths=collect_changed_review_paths(previous_watch_snapshot,current_watch_snapshot)
                         current_reuse_directory=can_reuse_review_directory(current_changed_paths) and current_prepared_record.is_file()
                         print(f'{datetime.now().isoformat()}/asset-review-server/watch 변경 {len(current_changed_paths)}개 · 산출물 재사용={current_reuse_directory} · {current_changed_paths}',flush=True)
+                        if refresh_live_review(parsed_argument_values, current_changed_paths, current_prepared_record):
+                            previous_watch_snapshot=current_watch_snapshot
+                            continue
                         stop_review_watch_server(review_server_process)
                         previous_watch_snapshot=current_watch_snapshot
                         break
@@ -598,6 +624,9 @@ def run_review_server(parsed_argument_values, listener=None):
 
 if __name__ == '__main__':
     parsed_argument_values = parse_review_arguments()
+    if os.environ.pop('SLIME_REVIEW_BUILD_ONLY', None) == '1':
+        prepare_review_directory(parsed_argument_values)
+        sys.exit(0)
     if not parsed_argument_values.no_takeover and not os.environ.get('SLIME_REVIEW_PREPARED_RECORD'):
         from workflow.common.review_server_takeover import release_review_server_port
         release_review_server_port(parsed_argument_values.port, Path(__file__))

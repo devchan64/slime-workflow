@@ -1,6 +1,7 @@
 """스프라이트 프레임 크롭과 앵커 정렬 결과를 별도 작업으로 저장한다."""
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, physical_files
 import base64
+from .sheet_update_receipts import timed_lock
 from workflow.common.actor_ledger import read_asset_bytes, encode_animation_record
 import binascii
 import math
@@ -673,7 +674,7 @@ def update_baseline_sprite_sheet(current_request_record):
         raise ValueError('베이스라인 대상·해시·편집 입력·확인이 필요합니다.')
     if current_request_record.get('payload', {}).get('optimize') is not None:
         raise ValueError('베이스라인은 프레임 크기를 변경할 수 없습니다. 최적화 후보만 내보내세요.')
-    with SPRITE_SHEET_UPDATE_LOCK:
+    with timed_lock("baseline", SPRITE_SHEET_UPDATE_LOCK):
         current_loaded_record=execute_sprite_asset_command('sheet-image',{'path':current_request_record['path'],'source':'baseline'})
         if current_loaded_record['metadataSha256']!=current_request_record['metadataSha256'] or current_loaded_record['image']!=current_request_record['payload']['image']:
             raise ValueError('베이스라인 원본이 변경되었습니다. 다시 불러오세요.')
@@ -770,7 +771,7 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
     from workflow.common.map_tile_assets import load_registered_tiles, UniqueAssetYamlLoader
     if not isinstance(current_request_record,dict) or set(current_request_record)-{'faceEnemyLeft','gameBodyHeight','fieldShadow','battleShadow','frontDistance','sourceSha256','markers','expectedOptimizedSha256'} not in ({'path','metadataSha256','payload','confirm'},{'path','metadataSha256','payload','confirm','bodyReference'}) or current_request_record['confirm'] is not True:
         raise ValueError('대상·좌표맵 해시·편집 입력·확인이 필요합니다.')
-    with hold_sprite_asset_update_lock() as current_asset_root, registration_edit(current_asset_root):
+    with timed_lock("sprite", hold_sprite_asset_update_lock()) as current_asset_root, timed_lock("registration", registration_edit(current_asset_root)):
         current_asset_root,current_asset_records=load_registered_tiles(current_asset_root)
         current_asset_path=current_request_record['path']
         current_verified_image=execute_sprite_asset_command('sheet-image',{'path':current_asset_path})

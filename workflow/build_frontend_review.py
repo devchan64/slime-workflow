@@ -14,6 +14,7 @@ import hashlib
 import json
 import math
 import fcntl
+import tempfile
 import shutil
 import threading
 import traceback
@@ -316,14 +317,19 @@ def load_animation_review(frontend_asset_root, animation_metadata_path):
     return review_frame_records, review_source_metadata, set(direction_sheet_paths.values())
 
 
+def generated_review_path(path):
+    import re
+    return path.name in {'preview.html', 'sprite-assets.json', 'manager-source.json',
+                         'frontend-review.log', 'isloon-map-review'} or bool(
+        re.fullmatch(r'(?:animation-\d+|ui-[a-f0-9]{16})', path.name))
+
+
 def clear_generated_review_files(output_review_directory):
     """재생성 가능한 화면만 지우고 사용자의 이미지 생성 이력은 보존한다."""
-    import re
-    generated_review_names = {'preview.html', 'sprite-assets.json', 'manager-source.json', 'frontend-review.log', 'isloon-map-review'}
     output_review_directory.mkdir(parents=True, exist_ok=True)
     for current_review_path in output_review_directory.iterdir():
         # 소유한 화면 산출물만 삭제한다. 새 생성기·서버 기록은 기본적으로 보존한다.
-        if current_review_path.name not in generated_review_names and not re.fullmatch(r'(?:animation-\d+|ui-[a-f0-9]{16})', current_review_path.name):
+        if not generated_review_path(current_review_path):
             continue
         if current_review_path.is_dir() and not current_review_path.is_symlink():
             shutil.rmtree(current_review_path)
@@ -341,6 +347,52 @@ def build_frontend_review(frontend_repository_path, ui_bundle_directory=None):
 
 
 def _build_frontend_review_locked(frontend_repository_path, ui_bundle_directory=None):
+    live = WORKFLOW_REPO_ROOT / '.tmp' / 'manager-current'
+    with tempfile.TemporaryDirectory(dir=live.parent, prefix='review-stage-') as tmp:
+        staged = Path(tmp) / 'new'
+        staged.mkdir()
+        _render_frontend_review(frontend_repository_path, ui_bundle_directory, staged)
+        publish_review(staged, live)
+    return live
+
+
+def publish_review(staged, live):
+    """빌드가 끝난 뒤에만 관리 대상 파일을 교체하고 메뉴를 마지막에 게시한다."""
+    live.mkdir(exist_ok=True)
+    if live.is_symlink():
+        raise ValueError('검수 경로에 심볼릭 링크를 사용할 수 없습니다.')
+    new = {p.name for p in staged.iterdir()}
+    if not {'manager-source.json', 'preview.html'} <= new or not all(
+            generated_review_path(p) for p in staged.iterdir()):
+        raise ValueError('검수 산출물 구성을 확인하세요.')
+    old = {p.name for p in live.iterdir() if generated_review_path(p)}
+    order = sorted(new - {'manager-source.json', 'preview.html'}) + [
+        'preview.html', 'manager-source.json'] + sorted(old - new)
+    backup = staged.parent / 'previous'
+    backup.mkdir()
+    moved = []
+    try:
+        for name in order:
+            target = live / name
+            if name in old:
+                if target.is_file() and not target.is_symlink() and name in new:
+                    (backup / name).hardlink_to(target)
+                else:
+                    target.rename(backup / name)
+            moved.append(name)
+            if name in new:
+                (staged / name).replace(target)
+    except BaseException:
+        for name in reversed(moved):
+            target = live / name
+            if name in new and not (staged / name).exists():
+                target.rename(staged / name)
+            if name in old:
+                (backup / name).replace(target)
+        raise
+
+
+def _render_frontend_review(frontend_repository_path, ui_bundle_directory, output_review_directory):
     frontend_repository_path = frontend_repository_path.resolve()
     frontend_asset_root = frontend_repository_path.parent/'slime-assets/assets/ui'
     if not (frontend_repository_path/'package.json').is_file() or not frontend_asset_root.is_dir():
@@ -349,8 +401,6 @@ def _build_frontend_review_locked(frontend_repository_path, ui_bundle_directory=
     animation_metadata_paths = [frontend_repository_path/current_relative_path for current_relative_path in sorted(locked_sprite_sources) if current_relative_path.endswith('.animation.json')]
     if not animation_metadata_paths:
         raise ValueError(f'애니메이션 메타데이터가 없습니다: {frontend_asset_root}')
-    output_review_directory = WORKFLOW_REPO_ROOT/'.tmp'/'manager-current'
-    clear_generated_review_files(output_review_directory)
     execution_log_path = output_review_directory/'frontend-review.log'
     trace_write_lock = threading.Lock()
     heartbeat_stop_event = threading.Event()

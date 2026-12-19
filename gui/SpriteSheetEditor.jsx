@@ -1,3 +1,4 @@
+import {saveSheet} from "./sheetUpdate.js";
 import {readBattleSpriteGeometry,calculateBattleActorBounds} from './ui/battle/vendor/battle-renderer/battle-renderer.mjs';
 import SegmentedControl from "./SegmentedControl.jsx";
 import {toggleMarker,sameMarkers,readSavedSheet} from "./spriteSave.mjs";
@@ -437,6 +438,7 @@ function OptimizationPreview({result,fps}){
 function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
   const [rows,setRows]=useState(()=>frames.map(({rect,anchor})=>({...rect,anchorX:anchor.x,anchorY:anchor.y})));
   const [markers,setMarkers]=useState(()=>original?.animation?.markers ?? []);
+  const [checkingSave,setCheckingSave]=useState(false);
   const [columns,setColumns]=useState(initialColumns),[busy,setBusy]=useState(false);
   const [measured,setMeasured]=useState("");
   const canRegisterMonster=!original?.metadataSha256;
@@ -570,9 +572,8 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
   async function save(review){
     if(saving.current || !review)return;
     const controller=new AbortController();saving.current=controller;
-    let requested=false,timedOut=false;
+    let requested=false;
     exportFocus.current=Boolean(reviewRef.current?.contains(document.activeElement));
-    const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setError("");
     try{
       const request={path:original.path,metadataSha256:original.metadataSha256,payload:review.payload,confirm:true};
@@ -593,12 +594,12 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
       if(review.bodyReference)request.bodyReference=review.bodyReference;
       if(review.optimized){request.expectedOptimizedSha256=review.expectedSha256;if(original.runtimeDimensions?.sourceSha256)request.sourceSha256=original.runtimeDimensions.sourceSha256;}
       if(original.source==="baseline")request.source="baseline";
-      requested=true;const record=await untilAborted(managementCommand("character-animation","sheet-update",request,{signal:controller.signal}),controller.signal);
+      requested=true;const record=await saveSheet(request,controller.signal,()=>setCheckingSave(true));
       if(saving.current!==controller)return;
       if(!record.id || record.path!==original.path)throw new Error("원본 갱신 결과를 확인할 수 없습니다.");
       onSaved(original.source==="baseline"?record:{...record,expectedMarkers:review.markers,previousHash:original.metadataSha256});
-    }catch(problem){if(saving.current===controller && (!controller.signal.aborted || timedOut))setError((requested ? "원본 갱신 결과를 확인하지 못했습니다. 다시 요청하기 전에 원본과 갱신 기록을 확인하세요. · " : "")+(timedOut ? "응답 시간이 초과됐습니다." : requestErrorMessage(problem)));}
-    finally{clearTimeout(timeout);if(saving.current===controller){saving.current=null;setBusy(false);setReview(null);}}
+    }catch(problem){if(saving.current===controller && !controller.signal.aborted)setError((requested ? "원본 갱신 결과를 확인하지 못했습니다. 다시 요청하기 전에 원본과 갱신 기록을 확인하세요. · " : "")+requestErrorMessage(problem));}
+    finally{if(saving.current===controller){saving.current=null;setCheckingSave(false);setBusy(false);setReview(null);}}
   }
   function reviewOptimized(){
     if(!result?.optimizePayload || !original?.metadataSha256 || original.source==='baseline' || sourceCountError)return;
@@ -714,6 +715,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     <small>열 수는 {original?.metadataSha256?"원본과 PNG 시트에":"PNG 시트에"} 적용됩니다. GIF 재생 순서는 유지됩니다.</small>
     {original?.metadataSha256 && <div className="ui-control-panel">
       <small className="sprite-source-path">저장 대상 · {original.path}</small>
+      {checkingSave && <p role="status">저장 응답이 지연되어 갱신 이력을 확인하고 있습니다. 저장 요청은 다시 보내지 않습니다.</p>}
       <div className="ui-action-row">{saveButton}</div>
       {!review?.optimized && reviewPanel}
     </div>}

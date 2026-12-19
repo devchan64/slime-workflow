@@ -50,12 +50,15 @@ def validate_management_http_request(current_http_handler):
 
 
 def gateway_request_timeout(path, body):
-    """팔레트 발행 요청은 게이트웨이의 90초 저장 대기와 응답 전달 시간을 확보한다."""
-    if urlsplit(path).path == '/management/command' and body and len(body) <= 1_000_000:
+    """시트 갱신과 팔레트 발행 요청은 게이트웨이의 90초 저장 대기와 응답 전달 시간을 확보한다."""
+    if urlsplit(path).path == '/management/command' and body:
         try:
             command = json.loads(body)
         except (ValueError, RecursionError):
             return GATEWAY_REQUEST_TIMEOUT_SECONDS
+        if (isinstance(command, dict) and command.get('service') == 'character-animation'
+                and command.get('command') == 'sheet-update'):
+            return 95
         if (isinstance(command, dict) and command.get('service') == 'map-assets'
                 and command.get('command') == 'palette-editor' and isinstance(command.get('payload'), dict)
                 and command['payload'].get('action') in ('register', 'apply')):
