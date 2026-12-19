@@ -2,7 +2,7 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [empty-yard-v1.webp](empty-yard-v1.webp) | 적재장 스토리 장면 MS-SC0024 | `image.backend.story.ms-s01-ep01-art-041` | v3 | `37f7cf17a00cca5192d5b111eab4de76fba1d4cbfba92465c7fae587b09b61a4` |
+| [empty-yard-v1.webp](empty-yard-v1.webp) | 기존 적재장 구도 참고 041 | `image.backend.story.ms-s01-ep01-art-041` | v1 | `37f7cf17a00cca5192d5b111eab4de76fba1d4cbfba92465c7fae587b09b61a4` |
 | [reed-crossing-eagle-eye-v1.png](reed-crossing-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.reed-crossing.eagle-eye` | v1 | `e1de405c64a7a53aa6c6596c04561b74c03db119116c56fdfb96d0df517fa257` |
 | [reed-crossing-world-scene-v1.png](reed-crossing-world-scene-v1.png) | 세계관 장면: 갈대 물가를 지나는 마른 둑길 | `baseline.field.reed-crossing.world-scene` | v1 | `9400c04147a0a4b2d45490f3fe305eeea63604dc44179796e4021ecd1573c479` |
 | [reed-crossing-escort-v1.png](reed-crossing-escort-v1.png) | 운송대 후미와 호위 지점 | `baseline.field.reed-crossing.escort` | v1 | `7556dd5e0e9868308c9b559dd93455ad2720b43527b425aba0f2c2d265d04a21` |
@@ -30,6 +30,13 @@
 | [reed-crossing-relay-cells-open-v1.png](reed-crossing-relay-cells-open-v1.png) | 중계소 16 · 감금실 두 곳의 개방 상태 | `baseline.field.reed-crossing.relay.cells-open` | v1 | `53e01e46281f2111e9ea3f4dabcc9a91cda412926bb5a23249f061b58e0d8ac5` |
 | [reed-crossing-relay-evidence-v1.png](reed-crossing-relay-evidence-v1.png) | 중계소 17 · 인수표와 구속 부품의 분리 보관 | `baseline.field.reed-crossing.relay.evidence` | v1 | `cccc34e77a791d5ec8eb868309f131324c9bc293a614fd0515da751ad531ba0a` |
 | [reed-crossing-relay-escape-v1.png](reed-crossing-relay-escape-v1.png) | 중계소 18 · 감시병의 이탈 경로 | `baseline.field.reed-crossing.relay.escape` | v1 | `09971e6fc8b22575aca74b5397f95f8e4cf8ca56192a9982329e4a1aa85720d3` |
+| [reed-crossing-empty-yard-approach-v1.png](reed-crossing-empty-yard-approach-v1.png) | 빈 적재장 01 · 갈대나루 쪽 진입로 | `baseline.field.reed-crossing.empty-yard.approach` | v1 | `eb5f9efe9dc06fb2665a5d2a0ddd03833e2b0285b2779d5e53626163f7a5e854` |
+| [reed-crossing-empty-yard-overview-v1.png](reed-crossing-empty-yard-overview-v1.png) | 빈 적재장 02 · 습지와 적재장 조감도 | `baseline.field.reed-crossing.empty-yard.overview` | v1 | `e214ed9fc3b5bac96a25c974d68773cd720a965e0955398c8bc0c1c0b4a5e0c5` |
+| [reed-crossing-empty-yard-plan-v1.png](reed-crossing-empty-yard-plan-v1.png) | 빈 적재장 03 · 출입문과 조사 지점 평면도 | `baseline.field.reed-crossing.empty-yard.plan` | v1 | `f7b8d998574e4038316ea86cc848d08c83aafd81a33a0e2ce184850129313235` |
+| [reed-crossing-empty-yard-interior-v1.png](reed-crossing-empty-yard-interior-v1.png) | 빈 적재장 04 · 화물을 반출한 뒤의 전경 | `baseline.field.reed-crossing.empty-yard.interior` | v1 | `d92f79f5db45c81c4a6cbc1869a441dd0641bb570ffe1bfee7ab10b6cea02d05` |
+| [reed-crossing-empty-yard-brazier-v1.png](reed-crossing-empty-yard-brazier-v1.png) | 빈 적재장 05 · 화로와 소각된 장부 | `baseline.field.reed-crossing.empty-yard.brazier` | v1 | `229b95d9a6163410ba192d2bca78788b7c0eff91be8431c902d419a6b53d13db` |
+| [reed-crossing-empty-yard-ruts-v1.png](reed-crossing-empty-yard-ruts-v1.png) | 빈 적재장 06 · 두 바퀴 정차 흔적과 출문 방향 | `baseline.field.reed-crossing.empty-yard.ruts` | v1 | `f8ce322ac36672ea4cb3ffceda733ed5f172e38b94aab4cb8000d4973c2f2f4a` |
+| [reed-crossing-empty-yard-blocking-v1.png](reed-crossing-empty-yard-blocking-v1.png) | 빈 적재장 07 · 가온·미레·라온의 조사 위치 | `baseline.field.reed-crossing.empty-yard.blocking` | v1 | `2ce881d7810cc78ec71004383b81bbdfdefcfc84241c1eaa2fd273a607b96cc1` |
 
 스토리 삽화는 에셋 저장소의 등록 원본에 연결한다. 장면의 시각적 참고이며 그림 속 시설·소품의 위치나 통행을 실제 맵의 배치로 확정하지 않는다. [현장 검수 기록](../../../../slime-server-private/docs/design/world/main-story/scene-trigger-review.md)에 따르면 중계소·적재장과 말뚝 등의 현장 표현은 미확정이다. 실제 위치와 이동은 등록 맵 원본을 따른다.
 
@@ -107,3 +114,13 @@
 - 18은 정문에서 수로 반대편으로 돌아 서쪽 외벽을 따라 건물 뒤로 이어지는 길이다. 별도 후문은 없다.
 
 16·17은 OpenAI Images API로 수정한 문짝과 인수표 영역을 적용했다. 인수표의 표식은 [갈대나루 서점의 기록](../../city/reedhaven/reedhaven-bookshop-records-v1.png)을 참조했다.
+
+## 빈 적재장
+
+2026-12-19 사용자 채택 01~07. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
+
+- 01은 갈대나루에서 문을 향해 보는 방향이다. 02·03은 마을 쪽 문을 위에 두고, 아래쪽은 갈대 둑길로 열린다.
+- 04에서 마을 쪽을 보면 왼쪽에 지붕이 온전한 빈 적재대, 오른쪽에 화로가 있다. 수레와 화물은 이미 반출됐다.
+- 05에서 화로의 재 위에 가장자리가 탄 장부 귀퉁이가 남아 있다. 중계소에서 가져온 인수표와 구분한다.
+- 06은 두 바퀴가 같은 위치에서 지면을 눌러 생긴 짙은 자국과 문밖까지 이어지는 얕은 바퀴 자국을 구분하는 기준이다.
+- 07은 왼쪽의 라온이 정차 흔적을 살피고 오른쪽의 가온과 미레가 화로를 확인하는 배치다. 가온은 왼손에 가죽 장갑을 끼고 장갑을 끼지 않은 오른손으로 종이를 조사한다.
