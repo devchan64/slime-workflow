@@ -1,3 +1,4 @@
+import { bladeMaskSettings } from "./bladeProtection.mjs";
 import PaletteIntegerField from "./PaletteIntegerField.jsx";
 import SegmentedControl from "../../../SegmentedControl.jsx";
 import { ReviewLayout, ReviewActions } from "../../../ReviewLayout.jsx";
@@ -41,6 +42,7 @@ const initialSheetSettings = {
   rowCountValue: 2,
   restoreStrengthPercent: 100,
   removeIsolatedPixels: true,
+  protectBlade: false,
   paletteSourceText: "",
 };
 function downloadPaletteFile(downloadFileBlob, downloadFileName) {
@@ -325,6 +327,7 @@ export default function SpritePaletteTool() {
       rowCountValue: rows,
       processWholeSheet: false,
       restoreStrengthPercent: processing.restoreStrengthPercent ?? 100,
+      protectBlade: processing.protectBlade ?? processing.backgroundMask?.bladeInterior === "preserve",
       removeIsolatedPixels: processing.removeIsolatedPixels ?? true,
       paletteSourceText: sourcePalette.join("\n"),
     };
@@ -736,6 +739,12 @@ export default function SpritePaletteTool() {
                 }
               />{" "}
               고립 픽셀 제거
+            </label>
+            <label title="흰 배경과 비슷한 밝은 검날을 원본에서 찾아 자동 배경 제거와 외곽 정리에서 보호합니다.">
+              <input type="checkbox" checked={sheetProcessSettings.protectBlade}
+                onChange={(event) => updateSheetSettings({ protectBlade: event.target.checked })}
+              />{" "}
+              밝은 검날 보호
             </label>
           </div>
           {sheetSourceFile && (
@@ -1226,6 +1235,10 @@ export default function SpritePaletteTool() {
                 restoreStrengthPercent: convertedSheetData.restoreStrengthPercent,
                 processWholeSheet: convertedSheetData.processWholeSheet,
                 removeIsolatedPixels: convertedSheetData.removeIsolatedPixels,
+                protectBlade: convertedSheetData.protectBlade,
+                backgroundMask: convertedSheetData.protectBlade
+                  ? { ...bladeMaskSettings, bladeInterior: "preserve", bladeSource: "original" }
+                  : convertedSheetData.previousProcessing?.backgroundMask,
               },
             },
             render: (signal) => renderOutputSheet("transparent", signal),

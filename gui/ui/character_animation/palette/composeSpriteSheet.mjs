@@ -1,3 +1,4 @@
+import { findBladeProtection } from "./bladeProtection.mjs";
 import { classifyFootShadows } from "./footShadowIndices.mjs";
 import { detectSpriteFace, createEyeGuard } from "./detectSpriteFace.mjs";
 import {
@@ -63,6 +64,7 @@ export async function convertSheetFrames(
   const frameFaceBounds = [],
     frameIndexList = [],
     frameShadowIndices = [],
+    bladeGuards = [],
     paletteUsageCounts = new Uint32Array(colorHexValues.length + 1);
   const totalFrameCount = processWholeSheet ? 1 : columnCountValue * rowCountValue;
   const frameRestoreEngine = restoreStrengthPercent
@@ -126,6 +128,18 @@ export async function convertSheetFrames(
       const frameColorIndices = removeIsolatedPixels
         ? cleanSpritePixels(originalColorIndices, frameWidthPixels, paletteLookupTable.colorDistanceTable)
         : originalColorIndices;
+      if (processingSettings.protectBlade) {
+        const guard = findBladeProtection(originalFrameBytes, frameWidthPixels,
+          frameGridLayout.frameWidthPixels, frameGridLayout.frameHeightPixels);
+        bladeGuards.push(guard);
+        // 복원 필터가 밝은 금속을 흰 배경으로 바꾼 경우 원본 색으로 다시 양자화한다.
+        for (let i = 0; i < guard.length; i++) {
+          if (!guard[i]) continue;
+          const j = i * 4;
+          frameColorIndices[i] = paletteLookupTable.selectPaletteIndex(
+            originalFrameBytes[j], originalFrameBytes[j + 1], originalFrameBytes[j + 2]);
+        }
+      }
       for (const frameColorIndex of frameColorIndices) paletteUsageCounts[frameColorIndex]++;
       frameIndexList.push(frameColorIndices);
     }
@@ -136,6 +150,7 @@ export async function convertSheetFrames(
       frameIndexList,
       frameFaceBounds,
       frameShadowIndices,
+      bladeGuards,
       paletteUsageCounts,
       colorDistanceTable: paletteLookupTable.colorDistanceTable,
     };

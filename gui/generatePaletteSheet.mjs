@@ -4,11 +4,41 @@ import { existsSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { encode } from "fast-png";
+import { decode, encode } from "fast-png";
 import {
   resizePaletteSheet,
   extractSpritePalette,
 } from "./ui/character_animation/palette/resizePaletteSheet.mjs";
+
+import { bladeMaskSettings, findBladeProtection } from "./ui/character_animation/palette/bladeProtection.mjs";
+import { buildPaletteLookup } from "./ui/character_animation/palette/processSpritePalette.mjs";
+
+export function restoreBladePixels(sourcePng, before, columns, rows, sourcePalette) {
+  const { width, height, data, channels, depth } = decode(sourcePng);
+  if (width !== before.width || height !== before.height || depth !== 8 || ![3, 4].includes(channels))
+    throw Error("검날 보호에는 축소 전 시트와 동일한 크기의 8비트 RGB 또는 RGBA 원본이 필요합니다.");
+  const rgba = channels === 4 ? data : new Uint8Array(width * height * 4);
+  if (channels === 3) {
+    for (let i = 0, j = 0; i < data.length; i += 3, j += 4) {
+      rgba[j] = data[i];
+      rgba[j + 1] = data[i + 1];
+      rgba[j + 2] = data[i + 2];
+      rgba[j + 3] = 255;
+    }
+  }
+  const guard = findBladeProtection(rgba, width, width / columns, height / rows);
+  const output = new Uint8ClampedArray(before.data);
+  const lookup = sourcePalette && buildPaletteLookup(sourcePalette);
+  const colors = sourcePalette?.map(hex => Buffer.from(hex, "hex"));
+  for (let i = 0; i < guard.length; i++) {
+    if (!guard[i]) continue;
+    const j = i * 4;
+    const rgb = rgba.subarray(j, j + 3);
+    output.set(lookup ? colors[lookup.selectPaletteIndex(...rgb) - 1] : rgb, j);
+    output[j + 3] = 255;
+  }
+  return { width, height, data: output };
+}
 
 const workflowRootPath = fileURLToPath(new URL("../", import.meta.url));
 function encodePaletteImage({ width, height, data }) {
@@ -35,6 +65,12 @@ export async function generatePaletteSheet({
   sourcePalette,
   processing = {},
 }) {
+  if (processing.protectBlade && !processing.maskEdited) {
+    before = restoreBladePixels(sourcePng, before, columns, rows, sourcePalette);
+    processing = { ...processing, backgroundMask: {
+      ...bladeMaskSettings, bladeInterior: "preserve", bladeSource: "original",
+    }};
+  }
   const settings = {
     name,
     columns,

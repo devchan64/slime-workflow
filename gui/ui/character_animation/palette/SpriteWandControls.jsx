@@ -95,12 +95,16 @@ export function useSpriteWand(
   );
   function calculateFrameMasks(sheetFrameIndex) {
     const indexedFramePixels = convertedSheetData.frameIndexList[sheetFrameIndex];
-    const protectedPixelMask =
+    const eyeMask =
       sheetFrameIndex === currentFrameIndex
         ? currentEyeGuard
         : protectFaceEyes
           ? resolveEyeProtection(convertedSheetData, sheetFrameIndex, paletteColorRoles)
           : null;
+    const bladeMask = convertedSheetData.bladeGuards?.[sheetFrameIndex];
+    const protectedPixelMask = bladeMask && eyeMask
+      ? bladeMask.map((value, i) => value | eyeMask[i])
+      : bladeMask ?? eyeMask;
     const automaticPixelMask = selectFrameMask(
       indexedFramePixels,
       convertedSheetData,
