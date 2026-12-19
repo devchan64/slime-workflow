@@ -1,6 +1,6 @@
 export function registrationIssues({rows,disabled,monster,version,source,action,kind='monster',referenceBodyHeight,alignmentReviewed}){
   return [
-    (kind==='monster' && action!=='ready' ? rows.length!==8 : !rows.length || rows.length>128) && `현재 ${rows.length}프레임입니다. 프레임 수를 확인하세요.`,
+    (kind==='monster' && !['ready','idle','walk'].includes(action) ? rows.length!==8 : !rows.length || rows.length>128) && `현재 ${rows.length}프레임입니다. 프레임 수를 확인하세요.`,
     kind==='companion' && !(Number(referenceBodyHeight)>0) && '신체 기준 높이를 입력하세요.',
     kind==='companion' && !alignmentReviewed && '앵커와 신체 기준 높이를 검수하세요.',
     disabled && "프레임과 출력 설정을 확인하세요.",

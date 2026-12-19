@@ -742,7 +742,7 @@ GUI와 CLI는 `character-animation sheet-export`를 공유한다. CLI는 `--payl
 
 `direction`은 입력 PNG의 방향이다. `sheet-register`는 `down_right` 입력만 셀별 반전하여 `down_left`로 등록한다. 단독 오른쪽 전투 준비 시트의 방향을 수정할 때는 원본 프레임과 앵커를 유지한 `sheet-update`에 `faceEnemyLeft: true`를 추가한다. 다른 동작이 이미 연결된 경우에는 개별 시트만 반전하지 않는다.
 
-몬스터 신규 등록은 `python3 tools/manager.py command character-animation sheet-register --payload-file 요청.json`으로 실행한다. 입력은 `monster`(영문 소문자·숫자·하이픈), `action`(`idle`, `ready`, `attack` 또는 `hurt`), `version`(`v1` 형식), `source`(출처 식별자), `payload`(`sheet-export` 입력)다. `direction`은 원본 방향에 따라 `down_left`(기본) 또는 `down_right`를 지정한다. 전투 준비는 1~128프레임을 반복하고 대기·공격·피격은 8프레임을 사용한다. 필드 대기가 없는 전투 전용 개체는 준비 자세로 원본 방향을 정한다. 이미지·6fps 애니메이션과 출처를 신규 경로에 저장하고 등록부와 프런트엔드 잠금을 갱신한다. 중복 ID·경로는 거절하며 게임의 활성 시트 선택은 별도로 수행한다.
+몬스터 신규 등록은 `python3 tools/manager.py command character-animation sheet-register --payload-file 요청.json`으로 실행한다. 입력은 `monster`(영문 소문자·숫자·하이픈), `action`(`idle`, `walk`, `ready`, `attack` 또는 `hurt`), `version`(`v1` 형식), `source`(출처 식별자), `payload`(`sheet-export` 입력)다. `direction`은 원본 방향에 따라 `down_left`(기본) 또는 `down_right`를 지정한다. 대기·걷기·전투 준비는 1~128프레임을 반복하고 공격·피격은 8프레임을 사용한다. 필드 대기가 없는 전투 전용 개체는 준비 자세로 원본 방향을 정한다. 이미지·6fps 애니메이션과 출처를 신규 경로에 저장하고 등록부와 프런트엔드 잠금을 갱신한다. 중복 ID·경로는 거절하며 게임의 활성 시트 선택은 별도로 수행한다.
 
 동료의 첫 대기 시트는 CLI의 `sheet-register`에서 `{"companionPreview":"동료ID","action":"idle"}`로 조회한다. 프로필이 없어 `requiresNewProfile: true`가 반환되면 기존 동료 등록 입력에 `newProfileName`(표시 이름)을 추가하고 `expectedBinding: null`로 등록한다. 에셋 워커가 동료 프로필과 스토리 대기를 함께 생성한다. 이미 프로필이 있거나 조회 이후 생성된 경우 최초 등록 요청을 거절한다.
 

@@ -46,3 +46,14 @@ test("전투 준비는 18프레임을 유지하고 일반 공격의 8프레임 �
     assert.ok(registrationIssues({...request,...change}).length);
   }
 });
+
+test("병사 16프레임 대기는 허용하고 공격과 피격은 8프레임을 유지한다",()=>{
+  const request={...valid,monster:'guard',action:'idle',rows:[...rows,...rows]};
+  assert.deepEqual(registrationIssues(request),[]);
+  for(const change of [{action:'attack'},{action:'hurt'},{rows:[]},{rows:Array(129).fill(rows[0])}])
+    assert.ok(registrationIssues({...request,...change}).length);
+});
+
+test("병사 걷기 10프레임 루프를 등록할 수 있다",()=>{
+  assert.deepEqual(registrationIssues({...valid,monster:"guard",action:"walk",rows:Array(10).fill(rows[0])}),[]);
+});

@@ -782,7 +782,11 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
             if not dimensions.get('sourceSha256') or current_request_record.get('sourceSha256')!=dimensions['sourceSha256']:
                 raise ValueError('몬스터 출처가 변경되었거나 그림자가 없는 시트입니다. 다시 불러오세요.')
             if 'fieldShadow' in current_request_record:
-                if 'fieldShadow' not in dimensions:raise ValueError('야외필드 그림자가 없는 시트입니다.')
+                if 'fieldShadow' not in dimensions and not (
+                        current_asset_path.startswith('assets/sprites/monsters/registered/')
+                        and Path(current_asset_path).parent.name.startswith(('idle-v', 'walk-v'))
+                        and 'bodyReference' in current_request_record and 'gameBodyHeight' in current_request_record):
+                    raise ValueError('야외필드 그림자가 없는 시트입니다.')
                 validate_field_shadow(current_request_record['fieldShadow'])
             if 'battleShadow' in current_request_record:
                 if 'battleShadow' not in dimensions:raise ValueError('전투 그림자를 저장할 몬스터 시트가 아닙니다.')
@@ -894,6 +898,10 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
             if update_body_reference(current_source_document, current_request_record, current_target_frames,
                                      current_previous_frames, current_export_record['coordinates']['frames'], optimization):
                 current_source_changed=True
+                if current_asset_path.startswith('assets/sprites/monsters/registered/') and Path(current_asset_path).parent.name.startswith(('idle-v', 'walk-v')) and 'referenceBodyHeight' not in current_source_document:
+                    reference = current_source_document['bodyReference']
+                    frame = next(item for item in current_target_frames if item['frameId'] == reference['frameId'])
+                    current_source_document['referenceBodyHeight'] = frame['anchor']['y'] - reference['headY']
                 if current_asset_path.startswith('assets/characters/') and 'referenceBodyHeight' in current_source_document:
                     reference=current_source_document['bodyReference']
                     reference_frame=next(frame for frame in current_target_frames if frame['frameId']==reference['frameId'])
@@ -1280,7 +1288,7 @@ def register_new_monster_sprite(current_request_record):
     current_source_name = current_request_record['source']
     if not isinstance(current_monster_name, str) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', current_monster_name):
         raise ValueError('몬스터 ID는 영문 소문자·숫자·하이픈만 허용합니다.')
-    if current_action_name not in ('idle', 'ready', 'attack', 'hurt') or not isinstance(current_version_name, str) or not re.fullmatch(r'v[1-9][0-9]*', current_version_name):
+    if current_action_name not in ('idle', 'walk', 'ready', 'attack', 'hurt') or not isinstance(current_version_name, str) or not re.fullmatch(r'v[1-9][0-9]*', current_version_name):
         raise ValueError('동작 또는 버전 형식이 올바르지 않습니다.')
     if not isinstance(current_source_name, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', current_source_name):
         raise ValueError('출처는 영문·숫자·점·하이픈·밑줄로 입력하세요.')
@@ -1289,8 +1297,8 @@ def register_new_monster_sprite(current_request_record):
         raise ValueError('몬스터 원본 방향을 확인하세요.')
     current_export_result = execute_sprite_sheet_export(current_request_record['payload'], mirror_frames=direction == 'down_right')
     current_output_frames = current_export_result['coordinates']['frames']
-    if current_action_name != 'ready' and len(current_output_frames) != 8:
-        raise ValueError('몬스터 대기·공격·피격 시트는 8프레임이어야 합니다.')
+    if current_action_name not in ('idle', 'walk', 'ready') and len(current_output_frames) != 8:
+        raise ValueError('몬스터 공격·피격 시트는 8프레임이어야 합니다.')
     current_asset_directory = f'assets/sprites/monsters/registered/{current_monster_name}/{current_action_name}-{current_version_name}'
     current_logical_directory = f'assets/monsters/registered/{current_monster_name}/{current_action_name}-{current_version_name}'
     current_names = ('sheet.png', 'sheet.animation.json')
@@ -1303,7 +1311,7 @@ def register_new_monster_sprite(current_request_record):
         'frames': [{key: value for key, value in current_frame.items() if key in ('frameId', 'rect', 'anchor')} for current_frame in current_output_frames],
         'clips': [{'clipId': f'{current_action_name}.down_left', 'action': current_action_name, 'direction': 'down_left',
             'frames': [{'frameId': current_frame_id, 'durationMs': current_duration} for current_frame_id, current_duration in zip(current_frame_ids, current_frame_durations)],
-            'loop': current_action_name in ('idle', 'ready'), 'nextClipId': None}]}
+            'loop': current_action_name in ('idle', 'walk', 'ready'), 'nextClipId': None}]}
     current_image_bytes = base64.b64decode(current_export_result['image'])
     current_metadata_bytes = encode_animation_record(current_animation_record)
     with hold_sprite_asset_update_lock() as current_asset_root, registration_edit(current_asset_root):
