@@ -11,6 +11,23 @@
 | [broken-quarry-rally-visible-v1.png](broken-quarry-rally-visible-v1.png) | 05 · 미레 시점에서 라온이 보이는 위치 | `baseline.field.broken-quarry.rally.visible` | v1 | `c7dbfffa018247bf5611144f8928578487506ea3c792f534e5a287be2352d6ca` |
 | [broken-quarry-rally-hidden-v1.png](broken-quarry-rally-hidden-v1.png) | 06 · 라온이 돌판 뒤로 가려진 위치 | `baseline.field.broken-quarry.rally.hidden` | v1 | `81ebd0cc73438e0dac651d486b67ff25f0db0bdb96835bf577743c50ec4ad801` |
 | [broken-quarry-rally-blocking-v1.png](broken-quarry-rally-blocking-v1.png) | 07 · 재집결 위치와 반원 표식 | `baseline.field.broken-quarry.rally.blocking` | v1 | `e54bade15ff245c905c1be13c053cc667e0e48e13304bd1d16ac68f942e280e4` |
+| [broken-quarry-record-yard-lookout-v1.png](broken-quarry-record-yard-lookout-v1.png) | 08 · 재집결 지점에서 본 적재장 | `baseline.field.broken-quarry.record-yard.lookout` | v1 | `96dfcedb2adbff04345341072146ef25e1b98908681e8fcfcf4ce09bb95ba7f8` |
+| [broken-quarry-record-yard-overview-v1.png](broken-quarry-record-yard-overview-v1.png) | 09 · 기록 파기 구역 전경 | `baseline.field.broken-quarry.record-yard.overview` | v1 | `7801a3c4127d7b6c8542a0700eaf73e99b1909ecbab9a3a02bc7f5ba5d9d249a` |
+| [broken-quarry-record-yard-plan-v1.png](broken-quarry-record-yard-plan-v1.png) | 10 · 기록 파기 구역 상부 배치 | `baseline.field.broken-quarry.record-yard.plan` | v1 | `dcc86a31b159d85a67dcfe6d04a97613b247ac336dcb3b01e4f61849babfd29b` |
+| [broken-quarry-record-yard-guards-v1.png](broken-quarry-record-yard-guards-v1.png) | 11 · 경계조와 파기조의 위치 | `baseline.field.broken-quarry.record-yard.guards` | v1 | `0b8ea79e06fdb9927c0a226599eae58354605a9e7eb26c737b7eb362dd7a859e` |
+| [broken-quarry-record-yard-brazier-v1.png](broken-quarry-record-yard-brazier-v1.png) | 12 · 화로와 닫힌 보관함 | `baseline.field.broken-quarry.record-yard.brazier` | v1 | `2861494731a24c3795ea2b34a95babe4a7209ecb5390e78ba106ea5b51fc67ca` |
+| [broken-quarry-record-yard-chest-v1.png](broken-quarry-record-yard-chest-v1.png) | 13 · 문서 묶음과 봉인 봉투 | `baseline.field.broken-quarry.record-yard.chest` | v1 | `379b777a762a43d0f0dfa9f75887aa51b4301ef6ef722abbcff2b81c1334045d` |
+| [broken-quarry-record-yard-orders-v1.png](broken-quarry-record-yard-orders-v1.png) | 14 · 주문서와 인계 지시의 글줄 | `baseline.field.broken-quarry.record-yard.orders` | v1 | `90e128a4faa6d525775518298a87f4bf713e33a95a8b2e8e3c75c0c6da5d3896` |
+| [broken-quarry-record-yard-collar-v1.png](broken-quarry-record-yard-collar-v1.png) | 15 · 금속 부품의 절삭면과 두 기록 | `baseline.field.broken-quarry.record-yard.collar` | v1 | `a7b26442fd0c7c48f50f96fb9aa82805a6d0cbe8588b671ab1a6e9c6d7126c6f` |
+
+## 기록 파기 구역
+
+2026-12-19 사용자 채택 08~15. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
+
+- 08은 재집결 지점 돌판 너머로 본 원경이다. API로 복원한 바닥에 기존 보관함을 오른쪽으로 52px 옮겨 합성했다.
+- 09~11에서 진입 방향을 기준으로 왼쪽 수레길에 경계조가 선다. 파기조는 화로 오른쪽과 보관함 사이에서 종이를 불에 넣는다. 적재대 오른쪽으로 퇴로가 이어진다.
+- 12·13에서 낮은 돌 받침 위 화로와 닫힌 보관함 사이에 한 걸음 정도 간격을 둔다. 보관함 앞면 중앙에 황동 잠금쇠가 있고 안쪽에는 녹색 끈으로 묶은 문서 두 묶음과 밀랍으로 봉인한 봉투가 있다.
+- 14·15에서 위쪽 주문서 끝줄과 아래쪽 인계 지시 첫 줄을 맞춘다. 금속 부품의 사선 절삭면은 중앙 홈을 위아래로 가로지른다.
 
 ## 기록 적재장 접근로와 재집결 지점
 
