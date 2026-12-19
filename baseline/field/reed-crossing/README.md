@@ -2,7 +2,7 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [empty-yard-v1.webp](empty-yard-v1.webp) | 기존 적재장 구도 참고 041 | `image.backend.story.ms-s01-ep01-art-041` | v1 | `37f7cf17a00cca5192d5b111eab4de76fba1d4cbfba92465c7fae587b09b61a4` |
+| [empty-yard-v1.webp](empty-yard-v1.webp) | 25장면 빈 적재장 041 | `image.backend.story.ms-s01-ep01-art-041` | v1 | `c2fc9b1df2c2471a2bbf496407f8f44b1908b2e1c36c97f2de376f1d1216819a` |
 | [reed-crossing-eagle-eye-v1.png](reed-crossing-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.reed-crossing.eagle-eye` | v1 | `e1de405c64a7a53aa6c6596c04561b74c03db119116c56fdfb96d0df517fa257` |
 | [reed-crossing-world-scene-v1.png](reed-crossing-world-scene-v1.png) | 세계관 장면: 갈대 물가를 지나는 마른 둑길 | `baseline.field.reed-crossing.world-scene` | v1 | `9400c04147a0a4b2d45490f3fe305eeea63604dc44179796e4021ecd1573c479` |
 | [reed-crossing-escort-v1.png](reed-crossing-escort-v1.png) | 운송대 후미와 호위 지점 | `baseline.field.reed-crossing.escort` | v1 | `7556dd5e0e9868308c9b559dd93455ad2720b43527b425aba0f2c2d265d04a21` |

@@ -21,6 +21,11 @@
 | [reedhaven-shelter-reception-v1.png](reedhaven-shelter-reception-v1.png) | 보호 지점 05 · 인계 탁자와 생존자 명단 | `567915a03dba7746e9ef5aec957e6e692358e1b77ae2e3e7614ef373310f1615` |
 | [reedhaven-shelter-rest-v1.png](reedhaven-shelter-rest-v1.png) | 보호 지점 06 · 창가 탁자와 의자 다섯 개 | `6ca8155fe43784924cff6093685b183b240a6d8db3e91c8613af2568cd7dc316` |
 | [reedhaven-shelter-blocking-v1.png](reedhaven-shelter-blocking-v1.png) | 보호 지점 07 · 다섯 명의 착석 위치와 비례 | `502b86b9d2ebbbe1b9dd75898c2c7a30c9f333e6e425856477462e43c1444209` |
+| [reedhaven-shelter-interview-seating-v1.png](reedhaven-shelter-interview-seating-v1.png) | 보호 지점 08 · 면담 좌석과 인물 배치 | `a2ea2a9799392282d3cd82c9264c13244fc875dd147429bf1b58eb5e1237749b` |
+| [reedhaven-shelter-interview-fitting-v1.png](reedhaven-shelter-interview-fitting-v1.png) | 보호 지점 09 · 홈이 닳은 구속 부품과 천 | `8eb5e21b4b78c0a2819c0fbbd13f2e27a261c3865d7992d8f2749f7eb8373ab1` |
+| [reedhaven-shelter-interview-cover-v1.png](reedhaven-shelter-interview-cover-v1.png) | 보호 지점 10 · 미레가 부품을 천으로 덮는 동작 | `0364259dea6e97cb9d6f81191f76797136d240eb3460703436192faa305af862` |
+| [reedhaven-shelter-interview-witness-v1.png](reedhaven-shelter-interview-witness-v1.png) | 보호 지점 11 · 생존자가 손바닥에 그리는 간격 | `2193b8fbb36550c95c7c960f981ce30e4d2e61b239bd3b93ea270d10153bb0f2` |
+| [reedhaven-shelter-interview-gaon-v1.png](reedhaven-shelter-interview-gaon-v1.png) | 보호 지점 12 · 가온의 왼손 장갑과 오른손 검지 | `134def3548cea0f752f261a1d2e5a4b01d286e67665c6f6b97d22d4a823ef6aa` |
 
 ## 이글아이뷰 v1
 
@@ -68,3 +73,13 @@
 - 06의 휴식 탁자는 창가에 둔다. 입구 쪽 두 자리와 맞은편 두 자리, 왼쪽 끝 한 자리로 구성한다. 잎무늬 큰 잔과 흰 꽃무늬 작은 잔, 접은 담요와 창가 배치는 EP00-078과 연결한다.
 - 07에서 입구 쪽에는 가온과 라온, 맞은편에는 다미와 이든, 왼쪽 끝에는 미레가 앉는다. 가온은 오른손으로 잔을 들며 맨손이다. 라온의 왼쪽 어깨에는 견갑이 있고 오른쪽 손목에는 붕대가 있다.
 - 23장면에서 라온의 자리는 040과 117의 등받이 없는 원형 나무 스툴을 기준으로 한다. 나머지 네 자리는 06·07의 등받이 의자를 유지한다.
+
+### 25장면 면담 자리
+
+2026-12-19 사용자 채택 08~12. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
+
+- 08은 06의 창가 탁자를 면담에 사용하는 구도다. 생존자는 입구 쪽에 등을 보이고 앉으며 맞은편에는 가온이 왼손에 손끝까지 덮는 장갑을 끼고 앉는다. 미레는 왼쪽 끝에 앉는다.
+- 09는 24장면 122의 부품을 기준으로 한다. 얇은 천 위에 놓인 부품은 한 손바닥 안에 들어가는 낮은 금속 고리이며 바깥쪽에 닳은 홈이 있다.
+- 10에서 생존자가 소리 재현을 거절하면 미레는 부품을 천으로 덮는다. 찻잔은 손보다 작게 그린다.
+- 11에서 생존자는 무릎의 격자 담요 위에서 자신의 손바닥에 짧게 두 번, 뜸을 들여 길게 한 번 긋는다.
+- 12에서 가온은 검은 가루가 묻은 맨 오른손 검지로 손끝까지 가죽 장갑을 낀 왼손의 손바닥에 간격을 따라 그린다.
