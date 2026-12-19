@@ -57,3 +57,17 @@ face_reference:
     - 15
     - 1131
     - 1131
+
+field_motion_inputs:
+  idle:
+    path: edran-front-right-512x768-v1.png
+    sha256: c2fead5fc64b82b8a0c60a77031a74b6119ca88c099310128974f22d48931b9d
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: edran-front-right-512x768-v1.png
+    sha256: c2fead5fc64b82b8a0c60a77031a74b6119ca88c099310128974f22d48931b9d
+    width: 512
+    height: 768
+    direction: front-right

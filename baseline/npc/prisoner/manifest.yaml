@@ -1,0 +1,17 @@
+schema_version: 1
+character_id: prisoner
+reference_scope: field_motion_only
+
+field_motion_inputs:
+  idle:
+    path: prisoner-front-right-512x768-v1.png
+    sha256: 0ef2d707259a8ffd26710312f2d9831411391718f6dc23430a1c28dc5763acf5
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: prisoner-front-right-512x768-v1.png
+    sha256: 0ef2d707259a8ffd26710312f2d9831411391718f6dc23430a1c28dc5763acf5
+    width: 512
+    height: 768
+    direction: front-right

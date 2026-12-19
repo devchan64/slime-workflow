@@ -88,3 +88,17 @@ face_reference:
       Full hair with margin, face, collar and upper shoulders on warm ivory. Accurately
       retain age, build, eyes, hair, skin tone, expression and collar. Fine warm brown
       contours. Readable at 80px. No text or border.
+
+field_motion_inputs:
+  idle:
+    path: mora-front-right-512x768-v1.png
+    sha256: f14a225ee90d8680a7afd1c2a32806ffb45f1616f02bc920906ba48a287b05c0
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: mora-front-right-512x768-v1.png
+    sha256: f14a225ee90d8680a7afd1c2a32806ffb45f1616f02bc920906ba48a287b05c0
+    width: 512
+    height: 768
+    direction: front-right

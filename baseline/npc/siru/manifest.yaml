@@ -58,3 +58,17 @@ face_reference:
     - 12
     - 1193
     - 1193
+
+field_motion_inputs:
+  idle:
+    path: siru-front-right-512x768-v1.png
+    sha256: 6bb94c5aa6783910c6a2c858eed49c55faf216b1878c4d11622833b46c0c3e2e
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: siru-front-right-512x768-v1.png
+    sha256: 6bb94c5aa6783910c6a2c858eed49c55faf216b1878c4d11622833b46c0c3e2e
+    width: 512
+    height: 768
+    direction: front-right

@@ -59,3 +59,17 @@ face_reference:
     - 44
     - 1127
     - 1127
+
+field_motion_inputs:
+  idle:
+    path: eungyeol-front-right-512x768-v1.png
+    sha256: 8c056f141e5969f856aad66e1377f952eaeac1332ed9177e7dd7c18c3bed2e4e
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: eungyeol-front-right-512x768-v1.png
+    sha256: 8c056f141e5969f856aad66e1377f952eaeac1332ed9177e7dd7c18c3bed2e4e
+    width: 512
+    height: 768
+    direction: front-right

@@ -57,3 +57,17 @@ face_reference:
     - 59
     - 1112
     - 1112
+
+field_motion_inputs:
+  idle:
+    path: romi-front-right-512x768-v1.png
+    sha256: 5ea0dfd3f0881b411493b58e385375d3b20c07be309450bf0172e9c4b1685786
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: romi-front-right-512x768-v1.png
+    sha256: 5ea0dfd3f0881b411493b58e385375d3b20c07be309450bf0172e9c4b1685786
+    width: 512
+    height: 768
+    direction: front-right

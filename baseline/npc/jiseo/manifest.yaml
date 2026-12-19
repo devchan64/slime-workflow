@@ -58,3 +58,17 @@ face_reference:
     - 52
     - 1183
     - 1183
+
+field_motion_inputs:
+  idle:
+    path: jiseo-front-right-512x768-v1.png
+    sha256: d4e7db4098d02ab4a6788d7be4cec48be5e1f046c0c0495ca3c87184de4e16ce
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: jiseo-front-right-512x768-v1.png
+    sha256: d4e7db4098d02ab4a6788d7be4cec48be5e1f046c0c0495ca3c87184de4e16ce
+    width: 512
+    height: 768
+    direction: front-right

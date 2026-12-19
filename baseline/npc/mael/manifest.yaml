@@ -60,3 +60,17 @@ face_reference:
     - 34
     - 1145
     - 1145
+
+field_motion_inputs:
+  idle:
+    path: mael-front-right-512x768-v1.png
+    sha256: 3d9350f5bcac06142b4a09e6ad1698d386eff554b667c6ee76f64a77518e792e
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: mael-front-right-512x768-v1.png
+    sha256: 3d9350f5bcac06142b4a09e6ad1698d386eff554b667c6ee76f64a77518e792e
+    width: 512
+    height: 768
+    direction: front-right

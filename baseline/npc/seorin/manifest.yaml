@@ -77,3 +77,17 @@ face_reference:
     - 7
     - 401
     - 193
+
+field_motion_inputs:
+  idle:
+    path: seorin-front-right-512x768-v1.png
+    sha256: d9e0d4de4ce73f9def7df0d176b87cfc0bb27cf2048c160b0018ae316ca991f2
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: seorin-front-right-512x768-v1.png
+    sha256: d9e0d4de4ce73f9def7df0d176b87cfc0bb27cf2048c160b0018ae316ca991f2
+    width: 512
+    height: 768
+    direction: front-right

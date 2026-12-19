@@ -59,3 +59,17 @@ face_reference:
     - 68
     - 999
     - 999
+
+field_motion_inputs:
+  idle:
+    path: haje-front-right-512x768-v1.png
+    sha256: d59faf0280a5fb52b67e9e8de4e7fa12ee24ec7e8d84ce77859c368d5c8fbaa3
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: haje-front-right-512x768-v1.png
+    sha256: d59faf0280a5fb52b67e9e8de4e7fa12ee24ec7e8d84ce77859c368d5c8fbaa3
+    width: 512
+    height: 768
+    direction: front-right

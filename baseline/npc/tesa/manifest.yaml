@@ -57,3 +57,17 @@ face_reference:
     - 46
     - 1077
     - 1077
+
+field_motion_inputs:
+  idle:
+    path: tesa-front-right-512x768-v1.png
+    sha256: bac1c4b5fcfcc200154c829100ebacebbf3845fb18ab532737a088aa5e489994
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: tesa-front-right-512x768-v1.png
+    sha256: bac1c4b5fcfcc200154c829100ebacebbf3845fb18ab532737a088aa5e489994
+    width: 512
+    height: 768
+    direction: front-right

@@ -60,3 +60,17 @@ face_reference:
     - 36
     - 1083
     - 1083
+
+field_motion_inputs:
+  idle:
+    path: dren-front-right-512x768-v1.png
+    sha256: 0c7a7f5feff05aa2cb75bd5f76ca95ad8847b42714f96db1f6f39704ab635b6d
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: dren-front-right-512x768-v1.png
+    sha256: 0c7a7f5feff05aa2cb75bd5f76ca95ad8847b42714f96db1f6f39704ab635b6d
+    width: 512
+    height: 768
+    direction: front-right

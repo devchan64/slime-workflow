@@ -97,3 +97,17 @@ face_reference:
       Full hair with margin, face, collar and upper shoulders on warm ivory. Accurately
       retain age, build, eyes, hair, skin tone, expression and collar. Fine warm brown
       contours. Readable at 80px. No text or border.
+
+field_motion_inputs:
+  idle:
+    path: roen-front-right-512x768-v1.png
+    sha256: 2163b0f0bc7eea25eb350f6ab183b837f9a63ddf65a928b15c843b76b77d5a88
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: roen-front-right-512x768-v1.png
+    sha256: 2163b0f0bc7eea25eb350f6ab183b837f9a63ddf65a928b15c843b76b77d5a88
+    width: 512
+    height: 768
+    direction: front-right

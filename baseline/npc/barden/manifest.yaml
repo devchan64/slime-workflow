@@ -58,3 +58,17 @@ face_reference:
     - 47
     - 1053
     - 1053
+
+field_motion_inputs:
+  idle:
+    path: barden-front-right-512x768-v1.png
+    sha256: a9464097b58dd63e156924f199be6ec9f8f5588558a674464b7b5cbe84d090f2
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: barden-front-right-512x768-v1.png
+    sha256: a9464097b58dd63e156924f199be6ec9f8f5588558a674464b7b5cbe84d090f2
+    width: 512
+    height: 768
+    direction: front-right

@@ -58,3 +58,17 @@ face_reference:
     - 55
     - 1109
     - 1109
+
+field_motion_inputs:
+  idle:
+    path: irek-front-right-512x768-v1.png
+    sha256: a9c36bb78a32070cceb292399833331503ce7b2a46df89f1b5cead2b1a09b96c
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: irek-front-right-512x768-v1.png
+    sha256: a9c36bb78a32070cceb292399833331503ce7b2a46df89f1b5cead2b1a09b96c
+    width: 512
+    height: 768
+    direction: front-right

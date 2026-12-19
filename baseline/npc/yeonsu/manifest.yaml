@@ -57,3 +57,17 @@ face_reference:
     - 52
     - 1101
     - 1101
+
+field_motion_inputs:
+  idle:
+    path: yeonsu-front-right-512x768-v1.png
+    sha256: ea9111bb804f359b109a62ee332d47ba8fe82010d2befb9d9199396cbc78b242
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: yeonsu-front-right-512x768-v1.png
+    sha256: ea9111bb804f359b109a62ee332d47ba8fe82010d2befb9d9199396cbc78b242
+    width: 512
+    height: 768
+    direction: front-right

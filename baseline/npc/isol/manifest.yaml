@@ -59,3 +59,17 @@ face_reference:
     - 14
     - 1155
     - 1155
+
+field_motion_inputs:
+  idle:
+    path: isol-front-right-512x768-v1.png
+    sha256: 28c27eb7343caca89f786382eb997c7c69575076b98f0d081d09a85604571052
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: isol-front-right-512x768-v1.png
+    sha256: 28c27eb7343caca89f786382eb997c7c69575076b98f0d081d09a85604571052
+    width: 512
+    height: 768
+    direction: front-right

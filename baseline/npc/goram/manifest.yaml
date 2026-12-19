@@ -59,3 +59,17 @@ face_reference:
     - 55
     - 1109
     - 1109
+
+field_motion_inputs:
+  idle:
+    path: goram-front-right-512x768-v1.png
+    sha256: 18bfd363b891ca71adc93e1fa73adbdf05c64bb4552042d515201b1160901e15
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: goram-front-right-512x768-v1.png
+    sha256: 18bfd363b891ca71adc93e1fa73adbdf05c64bb4552042d515201b1160901e15
+    width: 512
+    height: 768
+    direction: front-right

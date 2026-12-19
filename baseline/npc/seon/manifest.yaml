@@ -57,3 +57,17 @@ face_reference:
     - 37
     - 1103
     - 1103
+
+field_motion_inputs:
+  idle:
+    path: seon-front-right-512x768-v1.png
+    sha256: d5beedddf601e00916fd3eb289d7c29b56d3adc29bf19c5c1475e3545d5a00fd
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: seon-front-right-512x768-v1.png
+    sha256: d5beedddf601e00916fd3eb289d7c29b56d3adc29bf19c5c1475e3545d5a00fd
+    width: 512
+    height: 768
+    direction: front-right

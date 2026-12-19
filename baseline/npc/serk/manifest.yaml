@@ -115,3 +115,17 @@ combat_side_reference:
       haircut, outfit, joint heights, proportions and colors. Image 2 is old prop
       and pose design ONLY. Keep both feet and whole prop visible, clean off-white
       ground, hand painted 2D. No target, injury, text or diagram.
+
+field_motion_inputs:
+  idle:
+    path: serk-front-right-512x768-v1.png
+    sha256: 6f076ac99ec4d447192652ba28dc94e4b9044fc9ab75a92d6b7fa199146c9c4d
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: serk-front-right-512x768-v1.png
+    sha256: 6f076ac99ec4d447192652ba28dc94e4b9044fc9ab75a92d6b7fa199146c9c4d
+    width: 512
+    height: 768
+    direction: front-right

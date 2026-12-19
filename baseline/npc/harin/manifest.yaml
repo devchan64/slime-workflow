@@ -92,3 +92,17 @@ face_reference:
       Full hair with margin, face, collar and upper shoulders on warm ivory. Accurately
       retain age, build, eyes, hair, skin tone, expression and collar. Fine warm brown
       contours. Readable at 80px. No text or border.
+
+field_motion_inputs:
+  idle:
+    path: harin-front-right-512x768-v1.png
+    sha256: 79ddded8aa486b9fdd93a71be2bae746ca1b644698af3334d29a880f28ed6532
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: harin-front-right-512x768-v1.png
+    sha256: 79ddded8aa486b9fdd93a71be2bae746ca1b644698af3334d29a880f28ed6532
+    width: 512
+    height: 768
+    direction: front-right

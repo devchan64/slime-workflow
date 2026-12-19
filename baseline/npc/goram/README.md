@@ -12,3 +12,7 @@
 ## 대화 초상화 v1
 
 2026-12-12 사용자가 [정면 초상화 최종 크롭](character-goram-face-front-square-v1.png)을 채택했다.
+
+## 필드 동작
+
+[걷기·대기 공통 시작 이미지](goram-front-right-512x768-v1.png) · [출처 및 해시](goram-front-right-v1.md)

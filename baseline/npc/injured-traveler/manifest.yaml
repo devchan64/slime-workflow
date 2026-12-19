@@ -1,0 +1,23 @@
+schema_version: 1
+character_id: injured-traveler
+reference_scope: field_motion_only
+
+field_motion_inputs:
+  idle:
+    path: injured-traveler-front-right-512x768-v1.png
+    sha256: 0f84b077b82f63229e8b8725717e61b10d79c8a616f0e86730a8809842b80187
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: injured-traveler-front-right-512x768-v1.png
+    sha256: 0f84b077b82f63229e8b8725717e61b10d79c8a616f0e86730a8809842b80187
+    width: 512
+    height: 768
+    direction: front-right
+field_motion_source:
+  path: injured-traveler-front-right-source-1024x1536-v1.png
+  sha256: 048ea29b174059f74add98ef4b04b797b1c92d72a10a75cd6c47f44e2f62fb04
+  width: 1024
+  height: 1536
+  direction: front-right

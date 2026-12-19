@@ -58,3 +58,17 @@ face_reference:
     - 47
     - 1065
     - 1065
+
+field_motion_inputs:
+  idle:
+    path: orsen-front-right-512x768-v1.png
+    sha256: f91df815c0bd299255b78479259354c2238d0422a3d9dfc5f66b3e70d7d6aa17
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: orsen-front-right-512x768-v1.png
+    sha256: f91df815c0bd299255b78479259354c2238d0422a3d9dfc5f66b3e70d7d6aa17
+    width: 512
+    height: 768
+    direction: front-right

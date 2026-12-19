@@ -30,3 +30,17 @@ face_reference:
     references:
     - character-mugyeom-four-directions-v1.png
     input_four_directions_sha256: 6ad49d7bcc75f490ca9031bd9bfd88bac843210545cd8912d5d027a004fc0374
+
+field_motion_inputs:
+  idle:
+    path: mugyeom-front-right-512x768-v1.png
+    sha256: 268ead8677d11af9a0c065aaa45514e4aa5bd2bf5634fbe8208744939a4db3af
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: mugyeom-front-right-512x768-v1.png
+    sha256: 268ead8677d11af9a0c065aaa45514e4aa5bd2bf5634fbe8208744939a4db3af
+    width: 512
+    height: 768
+    direction: front-right

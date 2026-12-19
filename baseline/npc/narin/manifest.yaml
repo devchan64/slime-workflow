@@ -57,3 +57,17 @@ face_reference:
     - 70
     - 1098
     - 1098
+
+field_motion_inputs:
+  idle:
+    path: narin-front-right-512x768-v1.png
+    sha256: 7a27604d5d433204830fb043335e720e9275727a9381cdcd2c19deff230aca6e
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: narin-front-right-512x768-v1.png
+    sha256: 7a27604d5d433204830fb043335e720e9275727a9381cdcd2c19deff230aca6e
+    width: 512
+    height: 768
+    direction: front-right

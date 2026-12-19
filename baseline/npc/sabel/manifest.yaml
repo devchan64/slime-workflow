@@ -58,3 +58,17 @@ face_reference:
     - 27
     - 994
     - 994
+
+field_motion_inputs:
+  idle:
+    path: sabel-front-right-512x768-v1.png
+    sha256: d27232547f5d2b84adbbdb04f26fe197ae4750c02c8a80155e3ade6aaad47ff4
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: sabel-front-right-512x768-v1.png
+    sha256: d27232547f5d2b84adbbdb04f26fe197ae4750c02c8a80155e3ade6aaad47ff4
+    width: 512
+    height: 768
+    direction: front-right

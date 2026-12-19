@@ -19,10 +19,14 @@ class BaselineSourcePathTests(unittest.TestCase):
             with self.subTest(npc=npc_directory.name):
                 current_manifest_data = yaml.safe_load((npc_directory / 'manifest.yaml').read_text(encoding='utf-8'))
                 self.assertEqual(current_manifest_data['character_id'], npc_directory.name)
-                for reference_field_name in ('four_directions_reference', 'face_reference'):
-                    current_reference_data = current_manifest_data.get(reference_field_name)
-                    if reference_field_name == 'face_reference' and current_reference_data is None:
-                        continue
+                current_motion_inputs = current_manifest_data['field_motion_inputs']
+                current_image_references = [current_motion_inputs['idle'], current_motion_inputs['walk']]
+                if current_manifest_data.get('reference_scope') != 'field_motion_only':
+                    current_image_references.append(current_manifest_data['four_directions_reference'])
+                for reference_field_name in ('face_reference', 'field_motion_source'):
+                    if current_manifest_data.get(reference_field_name):
+                        current_image_references.append(current_manifest_data[reference_field_name])
+                for current_reference_data in current_image_references:
                     current_image_path = (npc_directory / current_reference_data['path']).resolve()
                     self.assertTrue(current_image_path.is_relative_to(npc_directory))
                     self.assertEqual(sha256(current_image_path.read_bytes()).hexdigest(), current_reference_data['sha256'])

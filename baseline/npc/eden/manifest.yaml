@@ -1,0 +1,23 @@
+schema_version: 1
+character_id: eden
+reference_scope: field_motion_only
+
+field_motion_inputs:
+  idle:
+    path: eden-front-right-512x768-v1.png
+    sha256: b2cf7864e1eadcb81835eea38d8b3b1f15c6ed942bc3dc39b9c5f8216f12fcff
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: eden-front-right-512x768-v1.png
+    sha256: b2cf7864e1eadcb81835eea38d8b3b1f15c6ed942bc3dc39b9c5f8216f12fcff
+    width: 512
+    height: 768
+    direction: front-right
+field_motion_source:
+  path: eden-front-right-source-1024x1536-v1.png
+  sha256: 2ef76567a0535352dbc3c35eba8be35f0aa1b6dcb90291d03186b100e3bafbf9
+  width: 1024
+  height: 1536
+  direction: front-right

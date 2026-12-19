@@ -60,3 +60,17 @@ face_reference:
     - 9
     - 1152
     - 1152
+
+field_motion_inputs:
+  idle:
+    path: jiwan-front-right-512x768-v1.png
+    sha256: 4de7b455e21ded5cc26be86f44e420c50d7fdde0cf9b499e9ca8ff41fb801f65
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: jiwan-front-right-512x768-v1.png
+    sha256: 4de7b455e21ded5cc26be86f44e420c50d7fdde0cf9b499e9ca8ff41fb801f65
+    width: 512
+    height: 768
+    direction: front-right
