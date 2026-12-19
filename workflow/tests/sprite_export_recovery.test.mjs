@@ -52,7 +52,7 @@ test('공용 저장은 좌표와 마커, 머리 기준, 크기, 그림자를 한
     setOperation:noop,setBusy:noop,setError:value=>error=value,rows:[row],spriteFrameIssue:()=>false,
     invalidOutputColumns:false,sheetSizeIssues:[],image:'png',columns:1,fields:Object.keys(row),
     bounds:[[0,0,64,64]],fps:6,original:{},sourceFrameCount:1,sourceCountError:'',
-    gameHeight:'80',savedHeight:40,fieldShadow:null,battleShadow:{opacity:0.5},
+    frontInvalid:false,frontDirty:false,gameHeight:'80',savedHeight:40,fieldShadow:null,battleShadow:{opacity:0.5},
     normalizedShadow:v=>v,normalizedBattleSpriteShadow:v=>v,markers,
     readBodyReference:()=>({frame:1,headY:5}),save:draft=>saved.push(draft)
   });
@@ -65,4 +65,10 @@ test('공용 저장은 좌표와 마커, 머리 기준, 크기, 그림자를 한
   assert.equal(saved[0].bodyReference.headY,5);
   assert.equal(saved[0].gameBodyHeight,80);
   assert.equal(saved[0].battleShadow.opacity,0.5);
+});
+
+test('최적화 교체 검토는 후보 바로 아래에, 일반 검토는 저장 영역에 표시한다',()=>{
+  const source=readFileSync(new URL('../../gui/SpriteSheetEditor.jsx',import.meta.url),'utf8');
+  assert.match(source,/<OptimizationPreview [^>]+\/>[^]*?최적화 결과로 교체 검토<\/button>\s*<\/div>}\s*{review\?\.optimized && reviewPanel}/);
+  assert.match(source,/{saveButton}<\/div>\s*{!review\?\.optimized && reviewPanel}/);
 });

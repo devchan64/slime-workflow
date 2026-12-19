@@ -614,13 +614,32 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
   const feedback=busy
     ? <p id={busyId} role="status">{operation==="review"?"원본 갱신을 처리하고 있습니다.":"내보내는 중입니다."}</p>
     : error && <p ref={exportErrorRef} tabIndex={-1} role="alert">{error}</p>;
+  const reviewPanel=review && <section ref={reviewRef} className="sprite-update-review ui-control-panel" tabIndex={-1} aria-label="원본 갱신 검토">
+      <h3>{review.optimized ? "최적화 결과로 원본 교체" : "원본 갱신 검토"}</h3>
+      <p className="sprite-source-path">저장 대상 · {original.path}</p>
+      {review.optimized && <p>최적화 결과로 교체 · 프레임 크기 {result?.coordinates?.frames?.[0]?.rect?.width} × {result?.coordinates?.frames?.[0]?.rect?.height}px · 머리와 신체 높이 기준은 함께 변환됩니다.</p>}<p>좌표 변경 {review.changed} / {rows.length}프레임 · 출력 {columns}열</p>
+      {review.bodyReference && <p>기준 프레임 앵커 · X {review.payload.frames[review.bodyReference.frame-1].anchorX} · Y {review.payload.frames[review.bodyReference.frame-1].anchorY}</p>}
+      {review.fieldShadow && <p>그림자 · {review.fieldShadow.kind==="air" ? "비행" : "지상"} · 배치 앵커 중심 · 너비 {review.fieldShadow.width}배 · 높이 {review.fieldShadow.height}배</p>}
+      {review.battleShadow && <p>이 스프라이트의 전투 그림자 · 너비 {review.battleShadow.width}배 · 높이 {review.battleShadow.height}배 · 불투명도 {review.battleShadow.opacity}</p>}
+      {review.frontDistance!==undefined && <p>전면 기준선 · {review.frontDistance==null?"자동 계산":review.frontDistance+"px"}</p>}
+      {review.gameBodyHeight && <p>게임 출력 신체 높이 · {review.gameBodyHeight}px</p>}
+      {review.bodyReference && <p>머리 기준 · {review.bodyReference.frame}번 프레임 · Y {review.bodyReference.headY}px</p>}
+      <p>{original.source==="baseline"?"베이스라인 이미지·좌표맵·YAML 파일을 갱신":"등록 이미지·좌표맵·등록부와 잠금 해시를 갱신하고 에셋 워커에 DB 반영을 요청"}합니다.</p>
+      <div className="ui-action-row generation-review-actions"><button type="button" data-variant="primary" onClick={()=>save(review)}>원본에 저장</button>
+      <button type="button" onClick={()=>{const focused=document.activeElement;setReview(null);requestAnimationFrame(()=>{if((document.activeElement===document.body || document.activeElement===focused) && reviewTrigger.current?.isConnected)reviewTrigger.current.focus();});}}>검토 취소</button></div></section>;
   const output=result && <section className="ui-control-panel ui-export-result" ref={exportResultRef} tabIndex={-1} aria-label="내보내기 결과">
     <div className="ui-action-row">
       <strong role="status">{result.gif?"GIF":result.aligned?"앵커 정렬 시트":"시트와 좌표맵"} 내보내기 완료</strong>
       <JobIdentifier compact id={result.id}/>
     </div>
     {result.gif && <small>{result.frameCount}프레임 · 프레임당 {result.durationMs}ms</small>}
-    {result.optimizePayload && <><OptimizationPreview result={result} fps={result.optimizePayload.fps}/>{original?.metadataSha256 && original.source!=='baseline' && <div className="ui-action-row"><button type="button" onClick={reviewOptimized} disabled={!!sourceCountError}>최적화 결과로 교체 검토</button></div>}</>}
+    {result.optimizePayload && <>
+      <OptimizationPreview result={result} fps={result.optimizePayload.fps}/>
+      {original?.metadataSha256 && original.source!=='baseline' && <div className="ui-action-row">
+        <button type="button" onClick={reviewOptimized} disabled={!!sourceCountError} aria-expanded={!!review?.optimized}>최적화 결과로 교체 검토</button>
+      </div>}
+      {review?.optimized && reviewPanel}
+    </>}
     <div className="ui-action-row">
       {result.gif ? <a download="preview.gif" href={"data:image/gif;base64,"+result.gif}>GIF 다운로드</a> : <>
         <a href={"data:image/png;base64,"+result.image} download="sprite-sheet.png">시트 PNG 다운로드</a>
@@ -693,22 +712,13 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     {original?.metadataSha256 && <div className="ui-control-panel">
       <small className="sprite-source-path">저장 대상 · {original.path}</small>
       <div className="ui-action-row">{saveButton}</div>
+      {!review?.optimized && reviewPanel}
     </div>}
     </fieldset>
     {sheetSizeIssues.length>0 && <p id={sheetSizeErrorId}>{sheetSizeIssues.join(" ")}</p>}
     {canvasIssue && <p id={canvasIssueId}>{canvasIssue}</p>}
     {operation!=="gif" && operation!=="sheet" && operation!=="aligned" && feedback}
     {sourceCountError && <p id={sourceCountErrorId}>{sourceCountError}</p>}
-    {review && <section ref={reviewRef} className="sprite-update-review ui-control-panel" tabIndex={-1} aria-label="원본 갱신 검토"><h3>{original.path}</h3>{review.optimized && <p>최적화 결과로 교체 · 프레임 크기 {result?.coordinates?.frames?.[0]?.rect?.width} × {result?.coordinates?.frames?.[0]?.rect?.height}px · 머리와 신체 높이 기준은 함께 변환됩니다.</p>}<p>좌표 변경 {review.changed} / {rows.length}프레임 · 출력 {columns}열</p>
-      {review.bodyReference && <p>기준 프레임 앵커 · X {review.payload.frames[review.bodyReference.frame-1].anchorX} · Y {review.payload.frames[review.bodyReference.frame-1].anchorY}</p>}
-      {review.fieldShadow && <p>그림자 · {review.fieldShadow.kind==="air" ? "비행" : "지상"} · 배치 앵커 중심 · 너비 {review.fieldShadow.width}배 · 높이 {review.fieldShadow.height}배</p>}
-      {review.battleShadow && <p>이 스프라이트의 전투 그림자 · 너비 {review.battleShadow.width}배 · 높이 {review.battleShadow.height}배 · 불투명도 {review.battleShadow.opacity}</p>}
-      {review.frontDistance!==undefined && <p>전면 기준선 · {review.frontDistance==null?"자동 계산":review.frontDistance+"px"}</p>}
-      {review.gameBodyHeight && <p>게임 출력 신체 높이 · {review.gameBodyHeight}px</p>}
-      {review.bodyReference && <p>머리 기준 · {review.bodyReference.frame}번 프레임 · Y {review.bodyReference.headY}px</p>}
-      <p>{original.source==="baseline"?"베이스라인 이미지·좌표맵·YAML 파일을 갱신":"등록 이미지·좌표맵·등록부와 잠금 해시를 갱신하고 에셋 워커에 DB 반영을 요청"}합니다.</p>
-      <div className="ui-action-row generation-review-actions"><button type="button" data-variant="primary" onClick={()=>save(review)}>원본에 저장</button>
-      <button type="button" onClick={()=>{const focused=document.activeElement;setReview(null);requestAnimationFrame(()=>{if((document.activeElement===document.body || document.activeElement===focused) && reviewTrigger.current?.isConnected)reviewTrigger.current.focus();});}}>검토 취소</button></div></section>}
     <fieldset className="ui-control-panel"><legend>PNG 시트와 좌표맵</legend>
     <p>원본은 유지됩니다. 앵커 정렬을 선택하면 각 프레임에 투명 여백을 더해 앵커 위치를 맞춥니다.</p>
     <div className="ui-action-row"><button disabled={!!canvasIssue || invalidOutputColumns || hasFrameIssues || sheetSizeIssues.length>0} aria-describedby={[canvasIssue && canvasIssueId,invalidOutputColumns && outputColumnsErrorId,hasFrameIssues && frameErrorId,sheetSizeIssues.length>0 && sheetSizeErrorId].filter(Boolean).join(" ") || undefined}>기본 시트 내보내기</button>
