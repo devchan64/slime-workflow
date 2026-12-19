@@ -66,7 +66,7 @@
 | [조약돌 물가](field/pebble-shore/README.md) | — | [v1](field/pebble-shore/pebble-shore-eagle-eye-v1.png) | [둥근 돌과 호숫가 마른 길](field/pebble-shore/pebble-shore-world-scene-v1.png) | — |
 | [은빛 습지](field/silver-marsh/README.md) | — | [v1](field/silver-marsh/silver-marsh-eagle-eye-v1.png) | [갈대 사이 작은 수면과 마른 길](field/silver-marsh/silver-marsh-world-scene-v1.png) | — |
 | [곡창들](field/granary-flats/README.md) | — | [v1](field/granary-flats/granary-flats-eagle-eye-v1.png) | [밭길이 배수로를 건너는 지점](field/granary-flats/granary-flats-world-scene-v1.png) | — |
-| [갈대 여울](field/reed-crossing/README.md) | — | [v1](field/reed-crossing/reed-crossing-eagle-eye-v1.png) | [갈대 물가를 지나는 마른 둑길](field/reed-crossing/reed-crossing-world-scene-v1.png) · [호위 지점](field/reed-crossing/reed-crossing-escort-v1.png) | — |
+| [갈대 여울](field/reed-crossing/README.md) | — | [v1](field/reed-crossing/reed-crossing-eagle-eye-v1.png) | [갈대 물가를 지나는 마른 둑길](field/reed-crossing/reed-crossing-world-scene-v1.png) · [호위 지점](field/reed-crossing/reed-crossing-escort-v1.png) · [인계터 6장](field/reed-crossing/README.md#갈대-여울-인계터) | — |
 
 ## 야외: 가까운 생태 표식과 뒤편 환경
 

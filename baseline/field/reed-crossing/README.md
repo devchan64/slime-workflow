@@ -6,6 +6,12 @@
 | [reed-crossing-eagle-eye-v1.png](reed-crossing-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.reed-crossing.eagle-eye` | v1 | `e1de405c64a7a53aa6c6596c04561b74c03db119116c56fdfb96d0df517fa257` |
 | [reed-crossing-world-scene-v1.png](reed-crossing-world-scene-v1.png) | 세계관 장면: 갈대 물가를 지나는 마른 둑길 | `baseline.field.reed-crossing.world-scene` | v1 | `9400c04147a0a4b2d45490f3fe305eeea63604dc44179796e4021ecd1573c479` |
 | [reed-crossing-escort-v1.png](reed-crossing-escort-v1.png) | 운송대 후미와 호위 지점 | `baseline.field.reed-crossing.escort` | v1 | `7556dd5e0e9868308c9b559dd93455ad2720b43527b425aba0f2c2d265d04a21` |
+| [reed-crossing-landing-overview-v1.png](reed-crossing-landing-overview-v1.png) | 인계터 01 · 운송대 둑길과 인계터 조감도 | `baseline.field.reed-crossing.landing.overview` | v1 | `b693feea3e3925cbda0e9f2c943c641703428227fe932caa18b0093375a9d1c9` |
+| [reed-crossing-landing-junction-v1.png](reed-crossing-landing-junction-v1.png) | 인계터 02 · 옛 인계터와 새 인계터 | `baseline.field.reed-crossing.landing.junction` | v1 | `8f93c2dcc76a7c7647aec8fd08b2735bb1cad37e3b89ff6b1645d32d8b03acb7` |
+| [reed-crossing-landing-post-v1.png](reed-crossing-landing-post-v1.png) | 인계터 03 · 쇠고리 말뚝과 바퀴 자국 | `baseline.field.reed-crossing.landing.post` | v1 | `18156930d411a41b42ce163a6655075abb5b0b03af041ff01da0377b7cda7a6c` |
+| [reed-crossing-landing-map-v1.png](reed-crossing-landing-map-v1.png) | 인계터 04 · 지도와 발자국 조사 지점 | `baseline.field.reed-crossing.landing.map` | v1 | `cc7965e6f3ea00a13ccbdac39ea6e9eef2e5fd389fe2c5b05ead80a57a037029` |
+| [reed-crossing-landing-return-v1.png](reed-crossing-landing-return-v1.png) | 인계터 05 · 물이 차오른 귀로 | `baseline.field.reed-crossing.landing.return` | v1 | `eab2277cf3095d9965b52f8fccd5b1d180f7b2ba4029a7c7228607b8af9f1136` |
+| [reed-crossing-landing-blocking-v1.png](reed-crossing-landing-blocking-v1.png) | 인계터 06 · 다온·가온·라온의 위치와 비례 | `baseline.field.reed-crossing.landing.blocking` | v1 | `c485b218da0441a0f4b0aaf0e4f8c0a21bbfb01aa056f2d8770651a8a0b5b7a2` |
 
 스토리 삽화는 에셋 저장소의 등록 원본에 연결한다. 장면의 시각적 참고이며 그림 속 시설·소품의 위치나 통행을 실제 맵의 배치로 확정하지 않는다. [현장 검수 기록](../../../../slime-server-private/docs/design/world/main-story/scene-trigger-review.md)에 따르면 중계소·적재장과 말뚝 등의 현장 표현은 미확정이다. 실제 위치와 이동은 등록 맵 원본을 따른다.
 
@@ -41,3 +47,11 @@
 ## 운송대 호위 지점
 
 2026-12-19 사용자 채택. OpenAI Images API `gpt-image-2` high, 1536×864 PNG. 갈대 여울의 조감도와 세계관 삽화, [운송대와 짐수레](../../main-story/season-1/vehicles/freight-wagon/README.md), 06 초안을 참조했다. 마지막 수레의 뒷바퀴 옆에서 호위자가 걸을 수 있는 마른 둑의 폭을 참고한다.
+
+## 갈대 여울 인계터
+
+2026-12-19 사용자 채택. OpenAI Images API `gpt-image-2` high, 1536×864 PNG 6장. 갈대 여울 조감도·세계관 삽화와 [운송대 및 짐수레](../../main-story/season-1/vehicles/freight-wagon/README.md)를 참조했다. 원본은 `sc0018-landing/01.png`부터 `06.png`까지다. 06은 API 편집 결과에서 오른손 영역만 적용했다.
+
+- 01·02에서 진입 방향 왼쪽은 물에 잠긴 옛 인계터, 오른쪽은 상자와 자루를 쌓은 새 적재장이다. 맞은편 나무와 짧은 울타리 아래로 바퀴 자국이 이어진다.
+- 03은 말뚝의 쇠고리와 수면 높이, 04는 지도 바위와 발자국 실험 전 마른 흙의 위치를 정한다. 지도에는 푸른 물길과 갈색 길을 표시한다.
+- 05는 수위가 오른 뒤 진입로의 왼쪽 바퀴 자국이 잠긴 상태다. 06은 다온·가온·라온의 비례와 위치를 정한다. 다온은 물속 말뚝에서 떨어진 뭍에 선다. 가온은 오른손이 맨손이고 왼손에 장갑을 낀다.
