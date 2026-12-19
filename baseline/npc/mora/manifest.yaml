@@ -2,7 +2,6 @@ schema_version: 1
 character_id: mora
 npc_id: iseulon-grocer
 status: user_approved
-previous_manifest: ../../archive/none-player-legacy-20261210/character-mora/manifest.yaml
 body_proportion_reference:
   path: ../../mannequin/female-broad-sturdy-four-directions-6.5heads-v1.png
   sha256: d0943472c9340e3ec957797088fe34fa4d862e8560d8a33cd13e09e941b93815

@@ -20,7 +20,6 @@ retired_assets:
   sha256: 9ff18e549a8fafe48cac9b8881ceb5ad649267d13937a38e7a862eae572486f7
   retired_at: '2026-12-10'
 status: user_approved
-previous_manifest: ../../archive/none-player-legacy-20261210/character-raon/manifest.yaml
 body_proportion_reference:
   path: ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.png
   sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
@@ -67,7 +66,7 @@ retired_combat_side_source:
     input_four_directions_sha256: 0544dc52b49ace863a0546a300d18e7aa7637b62edfc8edc7c7d3726d6667938
     references:
     - character-raon-four-directions-v1.png
-    - ../../archive/none-player-legacy-20261210/character-raon/character-raon-combat-side-v1.png
+    # 이전 제작 참조(삭제됨) character-raon-combat-side-v1.png SHA-256 3afcb54c2a231d1ce9bf9c990f45e76b1aa76dd0c2e262f0e3be5daf9f1fff4a
     generation_prompt: A single full-body side-view RPG idle battle illustration facing
       screen right, in a relaxed alert pose holding his two-handed longsword in both
       hands. Use image 1 as authoritative actual adult body, same age, face, haircut,

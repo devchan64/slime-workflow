@@ -1,7 +1,6 @@
 schema_version: 1
 character_id: roen
 status: user_approved
-previous_manifest: ../../archive/none-player-legacy-20261210/character-roen/manifest.yaml
 body_proportion_reference:
   path: ../../mannequin/male-body-four-directions-6.7heads-v1.png
   sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a

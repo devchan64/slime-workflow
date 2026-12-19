@@ -1,7 +1,6 @@
 schema_version: 1
 character_id: seorin
 status: user_approved
-previous_manifest: ../../archive/none-player-legacy-20261210/character-seorin/manifest.yaml
 body_proportion_reference:
   path: ../../mannequin/female-body-four-directions-6.7heads-v1.png
   sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861

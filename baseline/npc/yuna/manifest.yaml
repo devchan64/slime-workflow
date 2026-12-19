@@ -1,7 +1,6 @@
 schema_version: 1
 character_id: yuna
 status: user_approved
-previous_manifest: ../../archive/none-player-legacy-20261210/character-yuna/manifest.yaml
 body_proportion_reference:
   path: ../../mannequin/female-body-four-directions-6.7heads-v1.png
   sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
@@ -43,7 +42,7 @@ combat_side_reference:
     input_four_directions_sha256: f429cf59ee9fcaa25d761dc76430b0fb26e54aa7789d27b69ae84ea19b627485
     references:
     - character-yuna-four-directions-v1.png
-    - ../../archive/none-player-legacy-20261210/character-yuna/character-yuna-longgun-combat-side-v1.png
+    # 이전 제작 참조(삭제됨) character-yuna-longgun-combat-side-v1.png SHA-256 3bf892faa0012455c61ab6426ac19e3856ddef4909dfdf1142cbb1ef09a5aeae
     generation_prompt: A single full-body side-view RPG idle battle illustration facing
       screen right, in a relaxed alert pose holding her fantasy long gun in both hands.
       Use image 1 as authoritative actual adult body, same age, face, haircut, outfit,

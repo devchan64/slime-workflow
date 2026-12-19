@@ -1,7 +1,6 @@
 schema_version: 1
 character_id: mugyeom
 status: user_approved
-previous_manifest: ../../archive/none-player-legacy-20261210/character-mugyeom/manifest.yaml
 body_proportion_reference:
   path: ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.png
   sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9

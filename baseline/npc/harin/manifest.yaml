@@ -2,7 +2,6 @@ schema_version: 1
 character_id: harin
 npc_id: iseulon-registrar
 status: user_approved
-previous_manifest: ../../archive/none-player-legacy-20261210/character-harin/manifest.yaml
 body_proportion_reference:
   path: ../../mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
   sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106

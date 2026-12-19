@@ -16,8 +16,6 @@
 | 세르크 | 6.7 | 6.4 | [채택본](serk/README.md) · [좌표](serk/manifest.yaml) |
 | 유나 | 6.7 | 6.6 | [채택본](yuna/README.md) · [좌표](yuna/manifest.yaml) |
 
-[이전 원본과 당시 기록](../archive/none-player-legacy-20261210/)
-
 ## 정면 전신과 4방향 채택
 
 - [지서 v1](jiseo/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.

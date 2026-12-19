@@ -1,7 +1,6 @@
 schema_version: 1
 character_id: mire
 status: user_approved
-previous_manifest: ../../archive/none-player-legacy-20261210/character-mire/manifest.yaml
 body_proportion_reference:
   path: ../../mannequin/female-slim-four-directions-6.7heads-v1.png
   sha256: 2fd6b0bca73ef034ec7c63466c4e7a77e5150f4808452183fe83328499b6ca03
@@ -49,7 +48,7 @@ retired_combat_side_source:
     input_four_directions_sha256: ca7d0e9d6c1bcc2b874c6e01da627e0ee9617e30c2bf222dba6e8841737a7a61
     references:
     - character-mire-four-directions-v1.png
-    - ../../archive/none-player-legacy-20261210/character-mire/character-mire-staff-combat-side-v1.png
+    # 이전 제작 참조(삭제됨) character-mire-staff-combat-side-v1.png SHA-256 43974eec154b0ca93743d18e363231ba7b9acc4acf3731ce30966fadc586d4d2
     generation_prompt: A single full-body side-view RPG idle battle illustration facing
       screen right, in a relaxed alert pose holding her two-handed field investigation
       staff in both hands. Use image 1 as authoritative actual adult body, same age,

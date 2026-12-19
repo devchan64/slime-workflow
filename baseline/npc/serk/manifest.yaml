@@ -1,7 +1,6 @@
 schema_version: 1
 character_id: serk
 status: user_approved
-previous_manifest: ../../archive/none-player-legacy-20261210/character-serk/manifest.yaml
 body_proportion_reference:
   path: ../../mannequin/male-muscular-body-four-directions-6.7heads-v1.png
   sha256: 200f2cabb018496d7c98834d9e4ec130a2d05e1294968dff902762fba737cfe6
@@ -108,7 +107,7 @@ combat_side_reference:
     status: user_approved
     references:
     - character-serk-four-directions-v1.png
-    - ../../archive/none-player-legacy-20261210/character-serk/character-serk-two-handed-axe-combat-side-v1.png
+    # 이전 제작 참조(삭제됨) character-serk-two-handed-axe-combat-side-v1.png SHA-256 e58a82e9b5a99258614e4e18fe2c79b89f451f6964c3e953d95ded9ac8b71e35
     generation_prompt: A single full-body side-view RPG idle battle illustration facing
       screen right, in a relaxed alert pose holding one massive two-handed axe in
       both hands. Use image 1 as authoritative actual adult body, same age, face,

@@ -17,4 +17,4 @@
 | 남성 다부형 4방향 표준 마네킨 | 6.6 | [PNG](male-sturdy-body-four-directions-6.6heads-v1.png) · [측정 기록](male-sturdy-body-four-directions-6.6heads-v1.yaml) |
 | 중성 기본형 4방향 표준 마네킨 | 6.4 | [PNG](neutral-body-four-directions-6.4heads-v1.png) · [측정 기록](neutral-body-four-directions-6.4heads-v1.yaml) |
 
-[생성기 참조 목록](body-reference-catalog.yaml) · [이전 표준 아카이브](../archive/mannequin-legacy-20261210/README.md) · [제작 및 검수 절차](../../docs/character-baseline-mannequin.md)
+[생성기 참조 목록](body-reference-catalog.yaml) · [제작 및 검수 절차](../../docs/character-baseline-mannequin.md)
