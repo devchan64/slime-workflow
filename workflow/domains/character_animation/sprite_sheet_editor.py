@@ -1167,7 +1167,7 @@ def preview_companion_sprite_binding(request):
     if not isinstance(request, dict) or set(request) != {'companionPreview', 'action'}:
         raise ValueError('동료 바인딩 조회 입력 오류')
     actor, action = request['companionPreview'], request['action']
-    if not isinstance(actor, str) or not re.fullmatch(COMPANION_ID_PATTERN, actor) or action not in ('idle', 'walk', 'attack'):
+    if not isinstance(actor, str) or not re.fullmatch(COMPANION_ID_PATTERN, actor) or action not in ('idle', 'walk', 'ready', 'attack'):
         raise ValueError('동료 ID 또는 동작 오류')
     with hold_sprite_asset_update_lock() as asset_root:
         return active_companion_binding(asset_root, actor, action)
@@ -1193,7 +1193,7 @@ def active_companion_binding(asset_root, actor, action):
     if len(profiles) != 1: raise ValueError('동료 프로필이 없습니다.')
     if profiles[0][4] is not False:
         raise ValueError('퇴역한 동료의 동작은 변경할 수 없습니다.')
-    context = 'battle' if action == 'attack' else 'story'
+    context = 'battle' if action in ('ready', 'attack') else 'story'
     matches = [row for row in doc['sprite_action_bindings']['rows'] if row[:3] == [actor, context, action]]
     if len(matches) > 1 or (not matches and action == 'idle'): raise ValueError('동료 동작 바인딩을 확인할 수 없습니다.')
     return {'binding': matches[0] if matches else None}
@@ -1212,7 +1212,7 @@ def register_new_companion_sprite(request):
     actor, action, version, source = (request[key] for key in ('companion', 'action', 'version', 'source'))
     if not isinstance(actor, str) or not re.fullmatch(COMPANION_ID_PATTERN, actor):
         raise ValueError('동료 ID 오류')
-    if action not in ('idle', 'walk', 'attack') or not isinstance(version, str) or not re.fullmatch(r'v[1-9][0-9]*', version):
+    if action not in ('idle', 'walk', 'ready', 'attack') or not isinstance(version, str) or not re.fullmatch(r'v[1-9][0-9]*', version):
         raise ValueError('동료 동작 또는 버전 오류')
     if not isinstance(source, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', source):
         raise ValueError('출처 식별자를 확인하세요.')
@@ -1220,14 +1220,14 @@ def register_new_companion_sprite(request):
     if type(height) not in (int, float) or not math.isfinite(height) or height <= 0:
         raise ValueError('신체 기준 높이 오류')
     expected = request['expectedBinding']
-    context = 'battle' if action == 'attack' else 'story'
+    context = 'battle' if action in ('ready', 'attack') else 'story'
     creating = 'newProfileName' in request
     if creating:
         display = request['newProfileName']
         if (action != 'idle' or expected is not None or not isinstance(display, str)
                 or not 1 <= len(display) <= 64 or not display.isprintable() or display.strip() != display):
             raise ValueError('최초 동료 대기 등록에는 유효한 표시 이름이 필요합니다.')
-    if not (expected is None and (action in ('walk', 'attack') or creating)) and (not isinstance(expected, list) or len(expected) != 10 or expected[:3] != [actor, context, action]):
+    if not (expected is None and (action in ('walk', 'ready', 'attack') or creating)) and (not isinstance(expected, list) or len(expected) != 10 or expected[:3] != [actor, context, action]):
         raise ValueError('검토한 동료 바인딩 오류')
     exported = execute_sprite_sheet_export(request['payload'])
     coords = exported['coordinates']; frames = coords['frames']
