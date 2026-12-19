@@ -46,7 +46,7 @@ test('전투 준비 시트는 전투 에셋으로 표시한다',()=>{
 });
 
 test('인간형 적은 등록 ID와 동작으로 구분하고 일반 몬스터와 섞이지 않는다',()=>{
-  for(const id of ['guard','pursuer','captain']){
+  for(const id of ['guard','pursuer','captain','serk']){
     for(const action of ['idle','walk','ready','attack','hurt']){
       const path = `assets/sprites/monsters/registered/${id}/${action}-v2/sheet.png`;
       const link = linkedSpriteSheet('?sprite_path='+encodeURIComponent(path));

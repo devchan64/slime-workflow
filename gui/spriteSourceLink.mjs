@@ -10,7 +10,7 @@ export const sheetCategoryNames = {
   effect: "이펙트 에셋",
 };
 
-const humanEnemyIds = new Set(["guard", "pursuer", "captain"]);
+const humanEnemyIds = new Set(["guard", "pursuer", "captain", "serk"]);
 
 export function sheetSource(category){
   return category==="baseline" || category==="baselineBattle" ? "baseline" : "assets";
