@@ -93,11 +93,17 @@ class SpriteNewTransactionTests(TestCase):
                 self.assertEqual(current_hurt_animation['clips'][0]['action'], 'hurt')
                 self.assertFalse(current_hurt_animation['clips'][0]['loop'])
                 self.assertEqual(len(yaml.safe_load((current_frontend / 'sprite-assets.lock.yaml').read_text())['files']), 4)
-                current_ready_request = {**current_request, 'action': 'ready'}
+                current_ready_request = {**current_request, 'action': 'ready', 'direction': 'down_right',
+                    'payload': {**current_payload, 'frames': (current_payload['frames'] * 3)[:18]}}
                 current_ready_result = execute_management_command('character-animation', 'sheet-register', current_ready_request)
                 current_ready_animation = json.loads((current_assets / current_ready_result['metadata']).read_text())
                 self.assertEqual(current_ready_animation['clips'][0]['action'], 'ready')
                 self.assertTrue(current_ready_animation['clips'][0]['loop'])
+                clip = current_ready_animation['clips'][0]
+                self.assertEqual(clip['direction'], 'down_left')
+                self.assertEqual(current_ready_animation['frames'][0]['anchor']['x'], 1)
+                self.assertEqual(len(clip['frames']), 18)
+                self.assertEqual(sum(f['durationMs'] for f in clip['frames']), 3000)
                 self.assertEqual(len(yaml.safe_load((current_frontend / 'sprite-assets.lock.yaml').read_text())['files']), 6)
 
     def test_registration_rolls_back_all_files_when_registry_write_fails(self):

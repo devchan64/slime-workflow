@@ -38,3 +38,11 @@ test('동료 ID는 필드 배우 규칙을 적용하고 몬스터 입력과 구�
     assert.match(registrationIssues({...entry,monster}).join(' '),/동료 ID/);
   assert.deepEqual(registrationIssues({...valid,monster:'1guest'}),[]);
 });
+
+test("전투 준비는 18프레임을 유지하고 일반 공격의 8프레임 조건은 유지한다",()=>{
+  const request={...valid,action:"ready",rows:Array.from({length:18},()=>rows[0])};
+  assert.deepEqual(registrationIssues(request),[]);
+  for(const change of [{rows:[]},{rows:Array(129).fill(rows[0])},{action:"attack"}]){
+    assert.ok(registrationIssues({...request,...change}).length);
+  }
+});

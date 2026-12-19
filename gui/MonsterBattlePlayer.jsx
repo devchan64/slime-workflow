@@ -2,7 +2,7 @@ import {readSavedSheet} from "./spriteSave.mjs";
 import {actorFolder,attackMotions,attackClipFor,slashPath} from './battleMotions.mjs';
 import {isHumanActor,isCompanion,companionCatalog,loadCompanionBattleActor} from './companionBattle.mjs';
 import React,{useEffect,useRef,useState} from 'react';
-import {createBattleActorImage,renderBattleSceneFrame,placeBattleActors,createBattleActorLabel,calculateBattleActorBounds,createBattleStage,readBattleSpriteGeometry,BATTLE_PRESENTATION_DEFINITION,BATTLE_BACKGROUND_OPTIONS,CellAnimation,firstHitMarkerFrame,hitMarkerFrames,hurtMarkerOffset,createBoardActorAnimation,bindCellTexture,calculateMonsterIdleScale,resolveActorBodyHeight,calculateBattleActorSheetScale,ACTOR_SIZES,MONSTER_BATTLE_OPTIONS,registeredMonsterBattleSheetPath,resolveActorArtworkDirection,shouldMirrorPresentationActor,calculateBattleViewport,prepareBattlePlayback,sampleBattleCombatant,advanceBattlePlayback,hasPresentationPlaybackCompleted} from './ui/battle/vendor/battle-renderer/battle-renderer.mjs';
+import {createBattleActorImage,renderBattleSceneFrame,placeBattleActors,createBattleActorLabel,calculateBattleActorBounds,createBattleStage,readBattleSpriteGeometry,BATTLE_PRESENTATION_DEFINITION,BATTLE_BACKGROUND_OPTIONS,CellAnimation,firstHitMarkerFrame,hitMarkerFrames,hurtMarkerOffset,createBoardActorAnimation,bindCellTexture,calculateMonsterIdleScale,resolveActorBodyHeight,calculateBattleActorSheetScale,ACTOR_SIZES,MONSTER_BATTLE_OPTIONS,registeredMonsterIdlePath,registeredMonsterBattleSheetPath,resolveActorArtworkDirection,shouldMirrorPresentationActor,calculateBattleViewport,prepareBattlePlayback,sampleBattleCombatant,advanceBattlePlayback,hasPresentationPlaybackCompleted} from './ui/battle/vendor/battle-renderer/battle-renderer.mjs';
 import StatusTag from './StatusTag.jsx';
 import GeneratorSectionCard from './GeneratorSectionCard.jsx';
 import {managementCommand} from './managementCommand.js';
@@ -11,7 +11,6 @@ import {DecimalStepField} from './RatioField.jsx';
 const definition=BATTLE_PRESENTATION_DEFINITION;
 const baseOptions=[['player','기본 플레이어'],...MONSTER_BATTLE_OPTIONS];
 const viewportOptions=[{id:'4:3',label:'4:3',width:720,height:540},{id:'16:9',label:'16:9',width:720,height:405},{id:'2:1',label:'2:1',width:720,height:360}];
-const rootPath=monster=>`assets/sprites/monsters/registered/${monster}/`;
 function loadImage(source){return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('전투 이미지 로딩에 실패했습니다.'));image.src=source;});}
 const imageFromData=data=>loadImage('data:image/png;base64,'+data);
 async function loadActor(catalog,id,role,signal,hurtSource='registered',motionPath){
@@ -34,13 +33,13 @@ async function loadActor(catalog,id,role,signal,hurtSource='registered',motionPa
     const idle={...ready,isReady:true};
     return {id,idle,attack,hurt:null,fallbackIdle:fieldIdle};
   }
-  const idlePath=rootPath(id)+(id==='ash-fox'?'idle-v2':'idle-v1')+'/sheet.png';
+  const idlePath=registeredMonsterIdlePath(id);
   const attackPath=motionPath||registeredMonsterBattleSheetPath(id,'attack');
   const hurtPath=registeredMonsterBattleSheetPath(id,'hurt');
   const readyPath=registeredMonsterBattleSheetPath(id,'ready');
   if(!readyPath)throw new Error('등록된 전투 준비 시트가 없습니다: '+id);
-  const [registeredIdle,attack,ready]=await Promise.all([load(idlePath),role==='attack'&&attackPath?load(attackPath):null,load(readyPath)]);
-  const idle={...ready,isReady:true,runtimeDimensions:{...ready.runtimeDimensions,gameBodyHeight:registeredIdle.runtimeDimensions?.gameBodyHeight}};
+  const [registeredIdle,attack,ready]=await Promise.all([idlePath?load(idlePath):null,role==='attack'&&attackPath?load(attackPath):null,load(readyPath)]);
+  const idle={...ready,isReady:true,runtimeDimensions:{...ready.runtimeDimensions,gameBodyHeight:registeredIdle?.runtimeDimensions?.gameBodyHeight??ready.runtimeDimensions?.gameBodyHeight}};
   let hurt=null,candidateError='';
   if(role==='hurt'&&hurtSource==='candidate'){try{hurt=await managementCommand('character-animation','sheet-image',{source:'candidate',path:id},{signal});}catch(error){if(signal.aborted)throw error;candidateError=error.message;}}
   else if(role==='hurt'&&hurtPath)hurt=await load(hurtPath);
@@ -56,7 +55,7 @@ function BattleCanvas({actors,request,zoom,backgroundId,paused,heightGuide,ancho
       if(!backgroundOption)throw Error('등록된 전투 배경을 찾을 수 없습니다: '+backgroundId);
       const background=await loadImage('/management/map-assets/files/assets/backgrounds/battle/'+backgroundOption.imageId+'-v1.png');
       const impactImage=await loadImage('/management/map-assets/files/assets/sprites/effects/battle/impact-burst-v1.png');
-      const entries=await Promise.all(actors.map(async actor=>{const sheets={};for(const action of ['idle','attack','hurt']){const record=actor[action];if(record)sheets[action]={...record,animation:action==='idle'&&!record.isReady?createBoardActorAnimation(record.animation):new CellAnimation(record.animation),image:await imageFromData(record.image)};}const fallbackClip=createBoardActorAnimation(actor.fallbackIdle.animation).data.clips.find(clip=>actor.fallbackIdle.clipId?clip.clipId===actor.fallbackIdle.clipId:clip.action==='idle');if(!fallbackClip)throw Error('대기 애니메이션이 없습니다: '+actor.id);return {...actor,sheets,fallbackDurations:fallbackClip.frames.map(frame=>frame.durationMs)};}));
+      const entries=await Promise.all(actors.map(async actor=>{const sheets={};for(const action of ['idle','attack','hurt']){const record=actor[action];if(record)sheets[action]={...record,animation:action==='idle'&&!record.isReady?createBoardActorAnimation(record.animation):new CellAnimation(record.animation),image:await imageFromData(record.image)};}const fallbackClip=!actor.fallbackIdle?sheets.idle.animation.data.clips[0]:createBoardActorAnimation(actor.fallbackIdle.animation).data.clips.find(clip=>actor.fallbackIdle.clipId?clip.clipId===actor.fallbackIdle.clipId:clip.action==='idle');if(!fallbackClip)throw Error('대기 애니메이션이 없습니다: '+actor.id);return {...actor,sheets,fallbackDurations:fallbackClip.frames.map(frame=>frame.durationMs)};}));
       if(disposed)return;
       const attackClip=attackClipFor(entries[0].sheets.attack);
       const durations=attackClip?.frames.map(frame=>frame.durationMs)||entries[0].fallbackDurations;

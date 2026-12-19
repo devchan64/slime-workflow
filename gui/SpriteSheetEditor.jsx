@@ -366,13 +366,14 @@ function NewMonsterRegistration({measured,image,rows,frames,bounds,columns,disab
   const [kind,setKind]=useState("monster"),[referenceBodyHeight,setReferenceBodyHeight]=useState("");
   useEffect(()=>{setReferenceBodyHeight(measured);setReview(null);},[measured]);
   const [alignmentReviewed,setAlignmentReviewed]=useState(false);
+  const [direction,setDirection]=useState('down_left');
   const [frameCount,setFrameCount]=useState('');
   useEffect(()=>setAlignmentReviewed(false),[rows,frameCount,referenceBodyHeight,kind,monster,action]);
   const count=frameCount===''?rows.length:Number(frameCount);
   const selectedRows=useMemo(()=>rows.slice(0,count),[rows,count]);
   const [review,setReview]=useState(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
   const pending=useRef(false);
-  const reasons=registrationIssues({rows:selectedRows,disabled,monster,version,source,kind,referenceBodyHeight,alignmentReviewed});
+  const reasons=registrationIssues({rows:selectedRows,disabled,monster,version,source,action,kind,referenceBodyHeight,alignmentReviewed});
   if(!Number.isInteger(count)||count<1||count>rows.length)reasons.push('등록 프레임 수를 확인하세요.');
   const currentReview=isRegistrationCurrent(review,selectedRows,columns,reasons);
   useEffect(()=>{
@@ -394,6 +395,7 @@ function NewMonsterRegistration({measured,image,rows,frames,bounds,columns,disab
       image,columns:Number(columns),frames:selectedRows.map(row=>Object.fromEntries(fields.map(key=>[key,Number(row[key])]))),
       sourceFrames:(bounds || frames.map(({rect})=>[rect.x,rect.y,rect.width,rect.height])).slice(0,count)
     }};
+    if(kind==='monster')request.direction=direction;
     if(kind==='companion'){delete request.monster;request.companion=monster;request.referenceBodyHeight=Number(referenceBodyHeight);request.expectedBinding=review.binding;request.alignmentReviewed=alignmentReviewed;}
     try{const record=await managementCommand("character-animation","sheet-register",request);if(!record?.path)throw new Error("등록 결과를 확인할 수 없습니다.");setNotice("등록 요청 접수 · "+record.path+" · DB 반영과 원장 발행 상태를 확인하세요.");}
     catch(problem){setNotice("등록 결과를 확인하세요. "+requestErrorMessage(problem));}
@@ -405,13 +407,14 @@ function NewMonsterRegistration({measured,image,rows,frames,bounds,columns,disab
     <p>시트·앵커·재생 정보와 등록부·프런트엔드 잠금을 함께 저장합니다. 기존 버전은 덮어쓰지 않습니다.</p>
     <div className="ui-action-row ui-field-row"><label>대상<select value={kind} onChange={e=>{invalidate(setKind,e.target.value);setAction('idle');}}><option value="monster">몬스터</option><option value="companion">동료</option></select></label><label>대상 ID<input value={monster} onChange={e=>invalidate(setMonster,e.target.value)} placeholder={kind==='companion'?'mire':'slime'}/></label>
     <label>동작<select value={action} onChange={e=>invalidate(setAction,e.target.value)}><option value="idle">대기</option>{kind==='companion'?<><option value="walk">걷기</option><option value="attack">공격</option></>:<><option value="ready">전투 준비</option><option value="attack">공격</option><option value="hurt">피격</option></>}</select></label>
+    {kind==='monster'&&<label>원본 방향<select value={direction} onChange={e=>invalidate(setDirection,e.target.value)}><option value="down_left">왼쪽</option><option value="down_right">오른쪽 (등록 시 왼쪽으로 반전)</option></select></label>}
     <label>등록 프레임 수<input type="number" min="1" max={rows.length} value={frameCount} placeholder={String(rows.length)} onChange={e=>invalidate(setFrameCount,e.target.value)}/></label>
     <label>버전<input value={version} onChange={e=>invalidate(setVersion,e.target.value)}/></label>
     <label>출처<input value={source} onChange={e=>invalidate(setSource,e.target.value)}/></label>{kind==='companion'&&<label>신체 기준 높이 (px)<input type="number" min="1" value={referenceBodyHeight} onChange={e=>invalidate(setReferenceBodyHeight,e.target.value)}/></label>}</div>
     <div className="ui-option-grid">{kind==='companion'&&<label><input type="checkbox" checked={alignmentReviewed} onChange={e=>invalidate(setAlignmentReviewed,e.target.checked)}/>프레임 앵커와 신체 기준 높이를 검수했습니다</label>}</div>
     {busy ? <p role="status">시트 등록 정보를 처리하고 있습니다.</p> : currentReview ?
       <section className="ui-control-panel sprite-update-review" aria-label="시트 등록 검토">
-        <p>{monster} · {action} · {version} · {selectedRows.length}프레임 · 출력 {columns}열 · 출처 {source.trim()}</p>{review.binding&&<p>교체할 바인딩: {review.binding[3]} · {review.binding[4]} · {review.binding[5]} → {`character.${monster}.${action} · ${version}`}</p>}
+        <p>{monster} · {action} · {version}{kind==='monster'&&' · '+direction} · {selectedRows.length}프레임 · 출력 {columns}열 · 출처 {source.trim()}</p>{review.binding&&<p>교체할 바인딩: {review.binding[3]} · {review.binding[4]} · {review.binding[5]} → {`character.${monster}.${action} · ${version}`}</p>}
         <div className="ui-action-row">
           <button type="button" data-variant="primary" onClick={register}>등록하기</button>
           <button type="button" onClick={()=>setReview(null)}>검토 취소</button>

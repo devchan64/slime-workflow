@@ -180,7 +180,7 @@ def optimize_sprite_sheet(sheet, frames, columns, options):
     return output, frames, {'left':left,'top':top,'padding':padding,'scaleX':out_width/width,'scaleY':out_height/height}
 
 
-def execute_sprite_sheet_export(command_payload_value):
+def execute_sprite_sheet_export(command_payload_value, *, mirror_frames=False):
     if not isinstance(command_payload_value, dict) or not {'image','frames','columns'} <= set(command_payload_value) or set(command_payload_value)-{'image','frames','columns','sourceFrames','alignAnchors','fps','optimize'}:
         raise ValueError('시트 내보내기 입력 필드가 올바르지 않습니다.')
     current_playback_fps = command_payload_value.get('fps', 6)
@@ -267,12 +267,21 @@ def execute_sprite_sheet_export(command_payload_value):
     if current_optimization is not None:
         current_output_image, current_output_frames, current_transform = optimize_sprite_sheet(current_output_image, current_output_frames, current_column_count, current_optimization)
     current_output_stream = BytesIO()
+    if mirror_frames:
+        for frame in current_output_frames:
+            rect = frame['rect']
+            x, y, width, height = (rect[k] for k in ('x', 'y', 'width', 'height'))
+            box = (x, y, x + width, y + height)
+            current_output_image.paste(current_output_image.crop(box).transpose(Image.Transpose.FLIP_LEFT_RIGHT), box)
+            frame['anchor']['x'] = width - frame['anchor']['x']
     current_output_image.save(current_output_stream,format='PNG')
     current_output_bytes = current_output_stream.getvalue()
     current_identifier = datetime.now(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d_%H-%M-%S')+'-'+uuid4().hex[:8]
     current_job_directory = SPRITE_SHEET_JOB_ROOT / current_identifier[:19] / current_identifier
     current_job_directory.mkdir(parents=True,exist_ok=False)
     current_coordinate_map = {'schemaVersion':1,'fps':current_playback_fps,'image':'sprite-sheet.png','sheet':{'width':current_output_image.width,'height':current_output_image.height},'sourceSha256':sha256(current_image_bytes).hexdigest(),'sha256':sha256(current_output_bytes).hexdigest(),'frames':current_output_frames}
+    if mirror_frames:
+        current_coordinate_map['mirroredFrames'] = True
     if current_transform is not None: current_coordinate_map['optimization'] = current_transform
     (current_job_directory/'source.png').write_bytes(current_image_bytes)
     (current_job_directory/'sprite-sheet.png').write_bytes(current_output_bytes)
@@ -741,7 +750,7 @@ def update_registered_sprite_sheet(current_request_record):
     import yaml
     from workflow.common.strict_yaml import UniqueConfigLoader
     from workflow.common.map_tile_assets import load_registered_tiles, UniqueAssetYamlLoader
-    if not isinstance(current_request_record,dict) or set(current_request_record)-{'gameBodyHeight','fieldShadow','battleShadow','frontDistance','sourceSha256','markers','expectedOptimizedSha256'} not in ({'path','metadataSha256','payload','confirm'},{'path','metadataSha256','payload','confirm','bodyReference'}) or current_request_record['confirm'] is not True:
+    if not isinstance(current_request_record,dict) or set(current_request_record)-{'faceEnemyLeft','gameBodyHeight','fieldShadow','battleShadow','frontDistance','sourceSha256','markers','expectedOptimizedSha256'} not in ({'path','metadataSha256','payload','confirm'},{'path','metadataSha256','payload','confirm','bodyReference'}) or current_request_record['confirm'] is not True:
         raise ValueError('대상·좌표맵 해시·편집 입력·확인이 필요합니다.')
     with hold_sprite_asset_update_lock() as current_asset_root, registration_edit(current_asset_root):
         current_asset_root,current_asset_records=load_registered_tiles(current_asset_root)
@@ -786,7 +795,18 @@ def update_registered_sprite_sheet(current_request_record):
         current_source_candidates=[] if current_ledger_source else sprite_source_paths(current_metadata_path)
         if optimization_requested and (current_ledger_source or current_source_candidates) and 'sourceSha256' not in current_request_record:
             raise ValueError('최적화 교체에는 출처 해시가 필요합니다. 다시 불러오세요.')
-        current_export_record=execute_sprite_sheet_export(current_request_record['payload'])
+        mirror_ready = current_request_record.get('faceEnemyLeft', False)
+        if type(mirror_ready) is not bool:
+            raise ValueError('적 방향 보정은 불리언이어야 합니다.')
+        if mirror_ready:
+            clips = current_metadata_record['clips']
+            if (not current_asset_path.startswith('assets/sprites/monsters/registered/')
+                    or not current_ledger_source or len(clips) != 1 or clips[0]['action'] != 'ready'
+                    or clips[0]['direction'] != 'down_right' or clips[0]['clipId'] != 'ready.down_right'
+                    or current_metadata_record.get('markers') or clips[0].get('nextClipId')):
+                raise ValueError('오른쪽을 향한 단일 적 준비 시트만 보정할 수 있습니다.')
+            clips[0].update(direction='down_left', clipId='ready.down_left')
+        current_export_record=execute_sprite_sheet_export(current_request_record['payload'], mirror_frames=mirror_ready)
         optimization=current_export_record['coordinates'].get('optimization')
         if optimization and current_request_record.get('expectedOptimizedSha256') != current_export_record['coordinates']['sha256']:
             raise ValueError('검토한 최적화 결과와 일치하지 않습니다. 후보를 다시 만드세요.')
@@ -812,6 +832,9 @@ def update_registered_sprite_sheet(current_request_record):
             if current_ledger_source:
                 current_source_document,current_source_hash,_=current_ledger_source
                 current_delivery_source={'sourceMetadata':current_source_document,'beforeSource':current_source_hash}
+                if mirror_ready:
+                    current_delivery_source['faceEnemyLeft'] = True
+                    current_source_document['mirroredFrames'] = True
             else:
                 current_source_relative=current_source_path.relative_to(current_asset_root).as_posix()
                 if current_source_relative not in current_asset_records:raise ValueError('출처 메타데이터가 등록부에 없습니다.')
@@ -1084,12 +1107,19 @@ def hold_sprite_asset_update_lock():
             current_lock_path=current_ledger_root/'sprite-asset-update.lock'
             current_lock_descriptor=os.open(current_lock_path,os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
             try:
-                fcntl.flock(current_lock_descriptor,fcntl.LOCK_EX)
-                current_pending_path=current_ledger_root/'sprite-update-pending.json'
-                if check_sprite_transaction_presence(current_ledger_root/'sprite-ready.json'):
-                    raise ValueError('이전 시트를 DB에 반영 중입니다. 에셋 API 실행과 원장 상태를 확인하세요.')
-                if check_sprite_transaction_presence(current_pending_path):
-                    raise ValueError('완료되지 않은 스프라이트 저장이 있습니다. 원본·등록부·잠금과 백업을 확인하세요.')
+                import time
+                deadline = time.monotonic() + 10
+                while True:
+                    fcntl.flock(current_lock_descriptor, fcntl.LOCK_EX)
+                    if check_sprite_transaction_presence(current_ledger_root/'sprite-update-pending.json'):
+                        raise ValueError('완료되지 않은 스프라이트 저장이 있습니다. 원본·등록부·잠금과 백업을 확인하세요.')
+                    if not check_sprite_transaction_presence(current_ledger_root/'sprite-ready.json'):
+                        break
+                    # 워커가 같은 잠금으로 접수하고 발행할 수 있도록 대기 중에는 놓는다.
+                    fcntl.flock(current_lock_descriptor, fcntl.LOCK_UN)
+                    if time.monotonic() >= deadline:
+                        raise ValueError('이전 시트를 DB에 반영 중입니다. 에셋 API 실행과 원장 상태를 확인하세요.')
+                    time.sleep(0.2)
                 yield current_asset_root
             finally:
                 os.close(current_lock_descriptor)
@@ -1214,7 +1244,7 @@ def register_new_monster_sprite(current_request_record):
     import yaml
     from workflow.common.map_tile_assets import UniqueAssetYamlLoader, load_registered_tiles
     current_required_fields = {'monster', 'action', 'version', 'source', 'payload'}
-    if not isinstance(current_request_record, dict) or (set(current_request_record) - {'rightsConfirmed'}) != current_required_fields:
+    if not isinstance(current_request_record, dict) or (set(current_request_record) - {'rightsConfirmed', 'direction'}) != current_required_fields:
         raise ValueError('몬스터·동작·버전·출처·시트 입력이 필요합니다.')
     current_monster_name = current_request_record['monster']
     current_action_name = current_request_record['action']
@@ -1226,17 +1256,20 @@ def register_new_monster_sprite(current_request_record):
         raise ValueError('동작 또는 버전 형식이 올바르지 않습니다.')
     if not isinstance(current_source_name, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', current_source_name):
         raise ValueError('출처는 영문·숫자·점·하이픈·밑줄로 입력하세요.')
-    current_export_result = execute_sprite_sheet_export(current_request_record['payload'])
+    direction = current_request_record.get('direction', 'down_left')
+    if direction not in ('down_left', 'down_right'):
+        raise ValueError('몬스터 원본 방향을 확인하세요.')
+    current_export_result = execute_sprite_sheet_export(current_request_record['payload'], mirror_frames=direction == 'down_right')
     current_output_frames = current_export_result['coordinates']['frames']
-    if len(current_output_frames) != 8:
-        raise ValueError('몬스터 전투 시트는 8프레임이어야 합니다.')
+    if current_action_name != 'ready' and len(current_output_frames) != 8:
+        raise ValueError('몬스터 대기·공격·피격 시트는 8프레임이어야 합니다.')
     current_asset_directory = f'assets/sprites/monsters/registered/{current_monster_name}/{current_action_name}-{current_version_name}'
     current_logical_directory = f'assets/monsters/registered/{current_monster_name}/{current_action_name}-{current_version_name}'
     current_names = ('sheet.png', 'sheet.animation.json')
     current_asset_paths = [f'{current_asset_directory}/{current_name}' for current_name in current_names]
     current_logical_paths = [f'{current_logical_directory}/{current_name}' for current_name in current_names]
     current_frame_ids = [current_frame['frameId'] for current_frame in current_output_frames]
-    current_frame_durations = [167, 166, 167, 167, 166, 167, 167, 166]
+    current_frame_durations = [166 if i % 3 == 1 else 167 for i in range(len(current_frame_ids))]
     current_animation_record = {'animationId': f'monster.{current_monster_name}.{current_action_name}', 'version': current_version_name, 'fps': 6,
         'sheet': current_export_result['coordinates']['sheet'],
         'frames': [{key: value for key, value in current_frame.items() if key in ('frameId', 'rect', 'anchor')} for current_frame in current_output_frames],
@@ -1276,5 +1309,5 @@ def register_new_monster_sprite(current_request_record):
         current_pending_files[current_lock_path] = yaml.safe_dump(current_lock_document, allow_unicode=True, sort_keys=False).encode()
         current_job_path = SPRITE_SHEET_JOB_ROOT / current_export_result['id'][:19] / current_export_result['id']
         write_new_sprite_transaction(current_pending_files, current_asset_root / '.local/content-ledger/sprite-update-pending.json', current_job_path / 'before-register',
-            {'sourceMetadata':{'source':current_source_name.strip()},'beforeSource':None})
+            {'sourceMetadata':{'source':current_source_name.strip(), 'mirroredFrames':direction == 'down_right'},'beforeSource':None})
     return {'id': current_export_result['id'], 'path': current_asset_paths[0], 'metadata': current_asset_paths[1]}
