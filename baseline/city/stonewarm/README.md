@@ -7,6 +7,13 @@
 | [stonewarm-v1.png](stonewarm-v1.png) | 도시 전경 | `602f3b91883870ef8105845f240087fe68063f4f994fb03121129b269f535375` |
 | [stonewarm-eagle-eye-v1.png](stonewarm-eagle-eye-v1.png) | 이글아이뷰 원경 | `ce5ae61c241d33779b36e8d0fcebb0331211c14100cb21ae940adc6677cd9db3` |
 | [stonewarm-world-scene-v1.png](stonewarm-world-scene-v1.png) | 세계관 장면: 돌을 분류하고 작업을 인계하는 공방 | `6b04850a246c5091b6f348617aafee8045efdef1eefb2f0bf5325c6604d56d79` |
+| [stonewarm-mugyeom-workshop-approach-v1.png](stonewarm-mugyeom-workshop-approach-v1.png) | 무겸 공방 01 · 공방 진입 동선 | `ac797506a5fd1dce0b38e3ad8c8f26550e4745eb54364de9fb552e1c1ffec787` |
+| [stonewarm-mugyeom-workshop-front-v1.png](stonewarm-mugyeom-workshop-front-v1.png) | 무겸 공방 02 · 공방 정면과 망치 간판 | `724a6d7b77f9dbd6f6a8033e3a8ca0625101b54c533f8798db1657463a302d87` |
+| [stonewarm-mugyeom-workshop-plan-v1.png](stonewarm-mugyeom-workshop-plan-v1.png) | 무겸 공방 03 · 평면도와 외부 감식대 위치 | `8344719a9367167bbf7e2398ef521c8f03e9e525ff3de5727f9f336f6f68e9d7` |
+| [stonewarm-mugyeom-workshop-bench-v1.png](stonewarm-mugyeom-workshop-bench-v1.png) | 무겸 공방 04 · 감식 작업대와 채광 방향 | `d9ae0fda4433d90b1e1e30c1da92b464c37ff179834e52af3f9306c7db9ef37b` |
+| [stonewarm-mugyeom-workshop-blocking-v1.png](stonewarm-mugyeom-workshop-blocking-v1.png) | 무겸 공방 05 · 무겸·가온·미레의 위치와 비례 | `c448e1b0a705e099387fb9c92b02218264082edc5b3a523a7bef7f18bc2892a1` |
+| [stonewarm-mugyeom-workshop-cut-v1.png](stonewarm-mugyeom-workshop-cut-v1.png) | 무겸 공방 06 · 기존 각인 홈을 가로지르는 새 절삭면 | `6560c66df6f438952ea829690e6d7c8b7ac1d997f0b65ed3f34bb2e2b94b55a7` |
+| [stonewarm-mugyeom-workshop-props-v1.png](stonewarm-mugyeom-workshop-props-v1.png) | 무겸 공방 07 · 숟가락과 구속 부품 및 포장용 천의 비례 | `2263a05bd0b2eaaf3d8ee4e9f8e91d568e0871e0ee7f146f8ded7172f14040cb` |
 
 ## 이글아이뷰 v1
 
@@ -20,6 +27,16 @@
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-9e9c0aca`.
 - 직접 참조 순서: `town-stonewarm-workshop-guide-v1.png` (`8b13281835cfd88c472f1e54ed7f523d83e01ff4b7e1d445d6f7887ddcb3e314`), `stonewarm-v1.png` (`602f3b91883870ef8105845f240087fe68063f4f994fb03121129b269f535375`), `stonewarm-eagle-eye-v1.png` (`ce5ae61c241d33779b36e8d0fcebb0331211c14100cb21ae940adc6677cd9db3`).
 - 사용 범위: 낮은 석조 공방 앞 마른 길에서 반입 자재와 검수대, 사람 통로가 서로 가리지 않게 배치한다. 그림은 제작용 콘셉트이며 확정 게임 배치·판정이 아니다.
+
+## 무겸 공방
+
+2026-12-19 사용자 채택 01~07. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
+
+- 01·02에서 돌온재의 낮은 석조 공방은 동쪽으로 열린 단층 건물이다. 정면을 바라볼 때 왼쪽에는 석재와 도구통, 오른쪽에는 망치 간판과 외부 감식대가 있다.
+- 03은 출입구가 아래쪽을 향한다. 안쪽 오른쪽에 화덕, 가운데에 모루가 있다. 마당의 통행로와 감식 작업 공간을 구분한다. 실제 통행은 도시 배치도를 따른다.
+- 04·05에서 작업대 왼쪽 공방 쪽에 무겸이 선다. 가온은 관찰자 쪽에서 왼손에 손가락 전체를 덮는 가죽 장갑을 끼고 오른손은 맨손이다. 미레는 작업대 오른쪽 끝에 선다.
+- 06은 감식용 확대도다. 고리 바깥쪽의 오래된 수평 홈을 새 절삭면이 왼쪽 아래에서 오른쪽 위로 가로지른다. 밝은 가공 자국은 홈 위아래까지 이어지며 양쪽에는 기존 홈이 남는다.
+- 07은 24장면 122와 25장면 126에서 이어지는 작은 고리 한 개를 기준으로 한다. 바깥지름은 숟가락의 오목한 부분 너비 정도다. 검은 손잡이와 반사되는 금속 부분을 구분한다.
 
 ## 이전 원화 — 제작 이력
 
