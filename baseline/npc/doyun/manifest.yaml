@@ -17,6 +17,15 @@ four_directions_reference:
     input_character_sheet_sha256: bc95ee7a41ad4638c93b9f37771f19d9828b0426b3cd377de3fad0a3a6c2ab1f
   review:
     front_head_silhouette_width_px: 79
+    measurement_status: front_estimated
+    front_recheck:
+      reviewed_on: '2026-12-20'
+      crown_y_px: 19
+      chin_y_px: 97
+      sole_y_px: 587
+      estimated_heads_with_shoes: 7.3
+      antigravity_estimated_heads: 7.3
+      result: estimated_above_range
 face_reference:
   path: character-doyun-face-front-square-v1.png
   sha256: ae5d358d188aae0ab583038bf078dce47a7e36d193ff877880e24470cebbc6ad

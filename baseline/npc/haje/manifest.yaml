@@ -33,8 +33,16 @@ four_directions_reference:
     status: user_approved
   review:
     approved_on: '2026-12-12'
-    measurement_status: unmeasured
-    note: 사용자가 4방향 후보를 채택. 방향별 실제 등신과 관절 높이는 미측정. 정면·우측 쿼터·측면에 발가락 노출 오류가 확인됨.
+    measurement_status: front_estimated
+    front_recheck:
+      reviewed_on: '2026-12-20'
+      crown_y_px: 32
+      chin_y_px: 130
+      sole_y_px: 734
+      estimated_heads_with_shoes: 7.2
+      antigravity_estimated_heads: 7.2
+      result: estimated_above_range
+    note: 사용자가 4방향 후보를 채택. 정면 외 방향의 등신과 관절 높이는 미측정. 정면·우측 쿼터·측면에 발가락 노출 오류가 확인됨.
 face_reference:
   path: character-haje-face-front-square-v1.png
   version: v1

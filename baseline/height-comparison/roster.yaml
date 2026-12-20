@@ -1,0 +1,392 @@
+garam_height_cm: 160
+sheets:
+  1:
+  - daon
+  - doyun
+  - harin
+  - mire
+  2:
+  - raon
+  - roen
+  - mora
+  - yuna
+  3:
+  - serk
+  - orsen
+  - mugyeom
+  - seorin
+  4:
+  - damho
+  - null
+  - eden
+  - jiwan
+  5:
+  - barden
+  - edran
+  - irek
+  - sabel
+  6:
+  - eungyeol
+  - haje
+  - jiseo
+  - suan
+  7:
+  - dren
+  - mael
+  - romi
+  - tesa
+  8:
+  - goram
+  - isol
+  - narin
+  - siru
+  9:
+  - seon
+  - yeonsu
+  - null
+  - null
+people:
+  garam:
+    name: 가람
+    percent: 100
+    view: front
+    source: player/default/default-light-armor-four-directions-v1.png
+    sha256: 653f509a98fec074bad5400ba248b1eb366aaed7585e30e50d00db9b1dc45051
+    crown_y: 21
+    chin_y: 113
+    sole_y: 595
+  daon:
+    name: 다온
+    percent: 96
+    view: front
+    source: npc/daon/character-daon-four-directions-v1.png
+    sha256: 8c55b9b08790daee7a8c65dbd1effb4015233ffcaa544fa8d04387e216d4db05
+    crown_y: 21
+    chin_y: 101
+    sole_y: 588
+  doyun:
+    name: 도윤
+    percent: 115
+    view: front
+    source: npc/doyun/character-doyun-four-directions-v1.png
+    sha256: 6bbcf701bfe6cdc0f13209b4246321fd0b4728be414303559b445e3df83dd2ac
+    crown_y: 19
+    chin_y: 97
+    sole_y: 587
+  harin:
+    name: 하린
+    percent: 95
+    view: front
+    source: npc/harin/character-harin-four-directions-v1.png
+    sha256: 40f0516c1e46a4285361a42e2981714d381ee71a10aeb66553c1f4ab1fa9d4b0
+    crown_y: 29
+    chin_y: 114
+    sole_y: 592
+  mire:
+    name: 미레
+    percent: 99
+    view: front
+    source: npc/mire/character-mire-four-directions-v1.png
+    sha256: 86e8a57d737ab129ba78e2c84c2a28f4b1ce62470247bb86d365be6d8c1554c8
+    crown_y: 18
+    chin_y: 99
+    sole_y: 580
+  raon:
+    name: 라온
+    percent: 115
+    view: front
+    source: npc/raon/character-raon-four-directions-v1.png
+    sha256: 03b595b4b8583f0437963982f0a17ea34c417e4b861794c851d861c150a4542c
+    crown_y: 15
+    chin_y: 94
+    sole_y: 576
+  roen:
+    name: 로엔
+    percent: 95
+    view: front
+    source: npc/roen/character-roen-four-directions-v1.png
+    sha256: e7d3b5df5732018e42aa31f9d915f35c89d734ccf21506872ca62f3386345ee1
+    crown_y: 27
+    chin_y: 113
+    sole_y: 582
+  mora:
+    name: 모라
+    percent: 110
+    view: front
+    source: npc/mora/character-mora-four-directions-v1.png
+    sha256: 19a6e030b5342b1a8bb8d038f355d883dd5a9afe0ac0cc159adee5e0bb937dba
+    crown_y: 28
+    chin_y: 115
+    sole_y: 605
+  yuna:
+    name: 유나
+    percent: 100
+    view: front
+    source: npc/yuna/character-yuna-four-directions-v1.png
+    sha256: 5348288e0fb747ce6738eda4952b7e7d091c1a4c57032d9d4ff16c59a9cdfe03
+    crown_y: 22
+    chin_y: 104
+    sole_y: 576
+  serk:
+    name: 세르크
+    percent: 113
+    view: front
+    source: npc/serk/character-serk-four-directions-v1.png
+    sha256: e9992e9490ca988339d55229bceb33008433e86d5736860bb46875e27cdb1dcb
+    crown_y: 24
+    chin_y: 109
+    sole_y: 587
+  orsen:
+    name: 오르센
+    percent: 105
+    view: front
+    source: npc/orsen/character-orsen-four-directions-v1.png
+    sha256: e4dacbafc6cb134cd4c0341cdf9f7ca7447e66923335b9a5e433a3ba8ce364ed
+    crown_y: 26
+    chin_y: 116
+    sole_y: 603
+  mugyeom:
+    name: 무겸
+    percent: 110
+    view: front
+    source: npc/mugyeom/character-mugyeom-four-directions-v1.png
+    sha256: 6ad49d7bcc75f490ca9031bd9bfd88bac843210545cd8912d5d027a004fc0374
+    crown_y: 18
+    chin_y: 102
+    sole_y: 577
+  seorin:
+    name: 서린
+    percent: 102
+    view: front
+    source: npc/seorin/character-seorin-four-directions-v1.png
+    sha256: 4659a2c83737c533f3417a28782a2494f5d73f6ad3b3d11047f62ff3affc07db
+    crown_y: 24
+    chin_y: 112
+    sole_y: 605
+  damho:
+    name: 담호
+    percent: 98
+    view: front
+    source: npc/damho/character-damho-four-directions-v1.png
+    sha256: 32dfcf673c06a3f1c2821ea4d8b459d886f1356b93b7655a2488fee59acf9803
+    crown_y: 33
+    chin_y: 121
+    sole_y: 592
+  eden:
+    name: 이든
+    percent: 99
+    view: front
+    source: npc/eden/character-eden-four-directions-v1.png
+    sha256: 26e0b7e352a45623539b74e18bbc55d2579363c0b17100c73f0e5ed8999e9a1c
+    crown_y: 29
+    chin_y: 118
+    sole_y: 600
+  jiwan:
+    name: 지완
+    percent: 105
+    view: front
+    source: npc/jiwan/character-jiwan-four-directions-v1.png
+    sha256: 77305c901b4d5a477f651fb64852cc7251f5011677b53d57be65a7b658acbed0
+    crown_y: 22
+    chin_y: 102
+    sole_y: 594
+  barden:
+    name: 바르덴
+    percent: 105
+    view: front
+    source: npc/barden/character-barden-four-directions-v1.png
+    sha256: e90194bedfec98e2035c7a424cecab9532f731918206fda20e7b5992f590ec04
+    crown_y: 25
+    chin_y: 103
+    sole_y: 582
+  edran:
+    name: 에드란
+    percent: 115
+    view: front
+    source: npc/edran/character-edran-four-directions-v1.png
+    sha256: 3c262b37f135ae32064f505117e8301e6a3059abb18f170b0c9deceaaf436880
+    crown_y: 33
+    chin_y: 113
+    sole_y: 605
+  irek:
+    name: 이레크
+    percent: 110
+    view: front
+    source: npc/irek/character-irek-four-directions-v2.png
+    sha256: 4d891895aeecb22a21fe757f28ed235ae245f10666c9e6832550d31531847727
+    crown_y: 37
+    chin_y: 117
+    sole_y: 591
+  sabel:
+    name: 사벨
+    percent: 98
+    view: front
+    source: npc/sabel/character-sabel-four-directions-v1.png
+    sha256: dad5d58157cc32989a8e62475c31e05d1048428c0fcea18f889c150580d3ab01
+    crown_y: 27
+    chin_y: 128
+    sole_y: 711
+  eungyeol:
+    panel_bottom: 725
+    name: 은결
+    percent: 99
+    view: front
+    source: npc/eungyeol/character-eungyeol-four-directions-v1.png
+    sha256: cea702b0d30fac995ab1df92586b1fb0cca670a3a5e243a6c26a0efd3091f078
+    crown_y: 36
+    chin_y: 137
+    sole_y: 700
+  haje:
+    name: 하제
+    percent: 110
+    view: front
+    source: npc/haje/character-haje-four-directions-v1.png
+    sha256: c000ce594329d0c7499763f707000672f69b978dfcd0780b8883ce6714e55332
+    crown_y: 32
+    chin_y: 130
+    sole_y: 734
+  jiseo:
+    name: 지서
+    percent: 110
+    view: front
+    source: npc/jiseo/character-jiseo-four-directions-v1.png
+    sha256: 0be41f9d7bd16b0e2b798ab4299406cddb7c1a62394162224b3cc023652e2a16
+    crown_y: 31
+    chin_y: 132
+    sole_y: 722
+  suan:
+    name: 수안
+    percent: 110
+    view: front
+    source: npc/suan/character-suan-four-directions-v1.png
+    sha256: 1474d48d2f8ddb24ade8f9a448f026bb423bf1f3fd89f8f89c5c00db6684030f
+    crown_y: 30
+    chin_y: 111
+    sole_y: 601
+  dren:
+    name: 드렌
+    percent: 102
+    view: front
+    source: npc/dren/character-dren-four-directions-v1.png
+    sha256: 54ee036075401a9cd0e5dbebeec9c7fbb7a51e3bbd2d33e3506c7fd26046c9a2
+    crown_y: 23
+    chin_y: 107
+    sole_y: 590
+  mael:
+    name: 마엘
+    percent: 100
+    view: front
+    source: npc/mael/character-mael-four-directions-v1.png
+    sha256: 807214f5d22c5b9ee291ba81b66387ca5f85ceee3f5c1347a8a1dbce280653ee
+    crown_y: 24
+    chin_y: 116
+    sole_y: 606
+  romi:
+    name: 로미
+    percent: 97
+    view: front
+    source: npc/romi/character-romi-four-directions-v1.png
+    sha256: 7d52024f2048e6202560d751637da602240e03ce282d2af8a0bc5f62d8def08c
+    crown_y: 26
+    chin_y: 111
+    sole_y: 595
+  tesa:
+    name: 테사
+    percent: 98
+    view: front
+    source: npc/tesa/character-tesa-four-directions-v1.png
+    sha256: 08eaf4d29762d7bb565b25cb86aac5bfcb1762c328d1568bde4ddcb571c6687a
+    crown_y: 26
+    chin_y: 114
+    sole_y: 607
+  goram:
+    name: 고람
+    percent: 110
+    view: front
+    source: npc/goram/character-goram-four-directions-v1.png
+    sha256: 6a4bcb333a280b917fd54d5b61298c3f56462f63426ccd88a1afb6c5ba2a6db3
+    crown_y: 25
+    chin_y: 109
+    sole_y: 603
+  isol:
+    name: 이솔
+    percent: 99
+    view: front
+    source: npc/isol/character-isol-four-directions-v1.png
+    sha256: df10beb5d06879a1c19c508f6de75f34d068c9d55e4c69df77fbc52e63b301d2
+    crown_y: 31
+    chin_y: 112
+    sole_y: 606
+  narin:
+    name: 나린
+    percent: 96
+    view: front
+    source: npc/narin/character-narin-four-directions-v2.png
+    sha256: 0b11a8b6d91426c5c61c4d597c36675d6cd8d970940ec70345a9021e0a804972
+    crown_y: 26
+    chin_y: 113
+    sole_y: 574
+  siru:
+    name: 시루
+    percent: 98
+    view: front
+    source: npc/siru/character-siru-four-directions-v1.png
+    sha256: ff5b24baa1e2c25578d71fce374985ff624be4dc7c64c64ff500ab4edeadb9f1
+    crown_y: 35
+    chin_y: 124
+    sole_y: 599
+  seon:
+    name: 세온
+    percent: 110
+    view: front
+    source: npc/seon/character-seon-four-directions-v1.png
+    sha256: 94785d3cb83733deb1805c8e543fa13f38a677ef8eac8a339432f238e6324bb1
+    crown_y: 30
+    chin_y: 115
+    sole_y: 613
+  yeonsu:
+    name: 연수
+    percent: 110
+    view: front
+    source: npc/yeonsu/character-yeonsu-four-directions-v1.png
+    sha256: ae8cf88287d7d9ef9176c0f944e5e792494990942fed336159e2d1aa8318cb01
+    crown_y: 28
+    chin_y: 107
+    sole_y: 601
+excluded_people:
+  dami:
+    name: 다미
+    percent: 105
+    view: front
+    source: npc/dami/character-dami-four-directions-v1.png
+    sha256: 6e06c35b546d5bb1451580e37deb477a5e13b93ef96b6fa6b497cf07216301f2
+    crown_y: 27
+    chin_y: 110
+    sole_y: 593
+    reason: 화풍 불일치
+    previous_sheet: 4
+    previous_column: 3
+  injured-traveler:
+    name: 부상자
+    percent: 108
+    view: field
+    source: npc/injured-traveler/injured-traveler-front-right-512x768-v1.png
+    sha256: 0f84b077b82f63229e8b8725717e61b10d79c8a616f0e86730a8809842b80187
+    crown_y: 47
+    chin_y: null
+    sole_y: 736
+    reason: 화풍 불일치
+    previous_sheet: 9
+    previous_column: 4
+  prisoner:
+    name: 저장고 포로
+    percent: 104
+    view: field
+    source: npc/prisoner/prisoner-front-right-512x768-v1.png
+    sha256: 0ef2d707259a8ffd26710312f2d9831411391718f6dc23430a1c28dc5763acf5
+    crown_y: 34
+    chin_y: null
+    sole_y: 736
+    reason: 화풍 불일치
+    previous_sheet: 9
+    previous_column: 5
