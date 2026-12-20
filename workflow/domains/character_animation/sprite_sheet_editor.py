@@ -142,7 +142,7 @@ def optimize_sprite_sheet(sheet, frames, columns, options):
     """공통 영역과 배율을 이용해 투명 시트를 별도 후보로 축소한다."""
     if (not isinstance(options, dict) or set(options) != {'basis', 'size', 'padding'}
             or options['basis'] not in ('width', 'height', 'longest')
-            or type(options['size']) is not int or options['size'] not in (256, 384, 512)
+            or type(options['size']) is not int or options['size'] not in (128, 256, 384, 512)
             or type(options['padding']) is not int or not 0 <= options['padding'] <= 20):
         raise ValueError('최적화 기준·크기·여백을 확인하세요.')
     dimensions = {(f['rect']['width'], f['rect']['height']) for f in frames}

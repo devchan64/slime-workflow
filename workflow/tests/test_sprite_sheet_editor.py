@@ -37,6 +37,18 @@ class SpriteSheetEditorTests(unittest.TestCase):
         payload['optimize']['size']=300
         with self.assertRaises(ValueError): sprite_sheet_editor.execute_sprite_sheet_export(payload)
 
+    def test_monster_height_limits_include_padding(self):
+        image = Image.new('RGBA', (300, 600))
+        image.paste('red', (10, 10, 290, 590))
+        for size in (128, 256, 384, 512):
+            with self.subTest(size=size):
+                frames = [dict(rect=dict(x=0, y=0, width=300, height=600), anchor=dict(x=150, y=590))]
+                result, frames, _ = sprite_sheet_editor.optimize_sprite_sheet(
+                    image, frames, 1, dict(basis='height', size=size, padding=2))
+                self.assertEqual(result.height, size)
+                self.assertEqual(result.getbbox()[1::2], (2, size-2))
+                self.assertEqual(frames[0]['anchor']['y'], size-2)
+
     def test_outside_anchor_exports_and_aligns_without_clipping(self):
         current_stream=BytesIO();Image.new('RGBA',(2,2),'red').save(current_stream,format='PNG')
         current_payload={'image':base64.b64encode(current_stream.getvalue()).decode(),'frames':[{'x':0,'y':0,'width':2,'height':2,'anchorX':-3,'anchorY':5}],'columns':1}

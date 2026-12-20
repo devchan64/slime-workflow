@@ -754,8 +754,9 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     </GeneratorSectionCard>
     {original?.source!=='baseline' && <GeneratorSectionCard title="스프라이트 최적화">
       <div className="ui-control-panel"><p>모든 프레임에 같은 크롭과 배율을 적용합니다. 투명 배경 시트만 사용하세요. 결과는 별도 후보로 저장됩니다.</p>
+        <p>세로 기준 권장 크기는 캐릭터 256px, 몬스터 소형 128px · 중형 256px · 대형 384px · 초대형 512px입니다. 여백이 포함된 크기입니다.</p>
         <div className="ui-action-row ui-field-row"><label>크기 기준<select value={optBasis} onChange={e=>{setOptBasis(e.target.value);setResult(null);setReview(null);}}><option value="height">세로</option><option value="width">가로</option><option value="longest">가장 긴 변</option></select></label>
-        <label>최대 크기<select value={optSize} onChange={e=>{setOptSize(Number(e.target.value));setResult(null);setReview(null);}}><option value={256}>256px</option><option value={384}>384px</option><option value={512}>512px</option></select></label>
+        <label>최대 크기<select value={optSize} onChange={e=>{setOptSize(Number(e.target.value));setResult(null);setReview(null);}}><option value={128}>128px</option><option value={256}>256px</option><option value={384}>384px</option><option value={512}>512px</option></select></label>
         <DecimalStepField label="여백" min={0} max={20} unit="px" increment={1} inputStep={1} value={optPadding} onChange={value=>{setOptPadding(value);setResult(null);setReview(null);}}/></div>
         <button type="submit" value="optimize" disabled={hasFrameIssues || invalidOutputColumns || optPadding==="" || !Number.isInteger(Number(optPadding)) || Number(optPadding)<0 || Number(optPadding)>20}>최적화 후보 내보내기</button>
       </div>
