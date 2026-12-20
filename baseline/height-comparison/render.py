@@ -124,7 +124,7 @@ def write_height_settings(comparison_roster_data):
         '',
         '# 가람 대비 키 설정과 원화 재검수',
         '',
-        f"가람 {format_character_height(comparison_roster_data, 100)}(100%) 기준으로 라온·도윤·하제·연수·로엔·모라·다미·부상자·저장고 포로의 지정 비율을 적용했다. 오르센과 무겸을 포함한 나머지 인물의 키는 시안이다. "
+        f"가람 {format_character_height(comparison_roster_data, 100)}(100%) 기준으로 라온·도윤·하제·연수·로엔·모라·미레·다미·부상자·저장고 포로의 지정 비율을 적용했다. 오르센과 무겸을 포함한 나머지 인물의 키는 시안이다. "
         '[도윤·하제·연수 재검수](README.md#정면-재검수) · [측정 방법과 한계](README.md) · [시트 목록](index.md)',
         '',
         '| 시트 | 원화 | 키 설정 | 환산 키 | 필드 1배(px) | 비교 시트(px) | 정수리 C | 턱끝 H | 밑창 S | 추정 등신 | 민감도 범위 | 검수 |',
