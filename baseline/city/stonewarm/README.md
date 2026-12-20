@@ -21,6 +21,23 @@
 | [stonewarm-roen-interview-door-v1.png](stonewarm-roen-interview-door-v1.png) | 로엔 증언실 05 · 증인석에서 본 출입문 | `dca4abfbbb5bddd2fbd5df1571382242cb966e70949feae323374e70dccdebf2` |
 | [stonewarm-roen-interview-window-v1.png](stonewarm-roen-interview-window-v1.png) | 로엔 증언실 06 · 의자를 돌린 뒤의 창가 | `a4c3402d624d0135f1ab513213bbeed4e32c905f55aa32862a627811c1be5074` |
 | [stonewarm-roen-interview-records-v1.png](stonewarm-roen-interview-records-v1.png) | 로엔 증언실 07 · 두 기록과 주소 보관용 가죽 케이스 | `03ed00241fd8adc0c27000df25b150fe5c297c6d091477d6612ac212a1fb478c` |
+| [stonewarm-transport-handoff-exterior-v1.png](stonewarm-transport-handoff-exterior-v1.png) | 운송 인계처 01 · 귀환로와 외관 | `cfc269a00a5d4b71b677bab0daf926c566d1b7d4dfe82ae3eb6d0fa364b99c74` |
+| [stonewarm-transport-handoff-interior-v1.png](stonewarm-transport-handoff-interior-v1.png) | 운송 인계처 02 · 입구에서 본 실내 | `c6c23bda335e4698a7ecd1f93d5d0fc9d4dce67a24d16de3941bcb5bd4dcdf2e` |
+| [stonewarm-transport-handoff-plan-v1.png](stonewarm-transport-handoff-plan-v1.png) | 운송 인계처 03 · 탁자와 좌석 평면 배치 | `b70c8689ac4556bc671266a430e30ac8f1696618e060d12a8fd6259a5bf4cfb5` |
+| [stonewarm-transport-handoff-blocking-v1.png](stonewarm-transport-handoff-blocking-v1.png) | 운송 인계처 04 · 인수 담당과 일행의 위치 | `96afa93769359816ef8fbd82853d8121d6c49a038fe058dc21b2e5d5b605ab83` |
+| [stonewarm-transport-handoff-records-v1.png](stonewarm-transport-handoff-records-v1.png) | 운송 인계처 05 · 문서 묶음·봉투·운송 서류 | `f644f3def3ff66b31cd70913bc31c2885468a541f21af2e811fdacf57a824503` |
+| [stonewarm-transport-handoff-seating-v1.png](stonewarm-transport-handoff-seating-v1.png) | 운송 인계처 06 · 인계 후 세 사람의 좌석 | `443d9ff95c4cf463596d26e3b42ee723c1c3e532ac3ba85a811928c73992aa80` |
+| [stonewarm-transport-handoff-writing-v1.png](stonewarm-transport-handoff-writing-v1.png) | 운송 인계처 07 · 동행 조건 기록용 탁자 | `1cdab015cdef514f407822a75a1236c8bc8e6cb61276c970c18ad95665d8ddc5` |
+
+## 운송 인계처
+
+2026-12-20 사용자 채택 01~07. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
+
+- 01은 바퀴 간판이 있는 돌온재 운송 인계처다. 건물 정면에서 보면 왼쪽 측벽에 창이 있다.
+- 02·03은 입구를 기준으로 왼쪽에 창문, 뒤쪽 오른편에 기록장이 있다. 긴 탁자의 양 끝과 맞은편 중앙에 의자를 한 개씩 둔다.
+- 04·05에서 녹색 끈으로 묶은 문서와 밀랍으로 봉인한 봉투는 별개다. 황갈색 끈은 라온의 운송 서류에 사용한다.
+- 06은 인계를 마친 뒤의 자리다. 입구에서 보면 라온은 왼쪽, 미레는 맞은편 중앙, 가온은 오른쪽에 앉는다.
+- 07은 인계 후 세 의자를 유지한 채 탁자 왼쪽에 풀린 황갈색 끈, 오른쪽에 종이와 펜, 잉크병을 둔다. 중앙 의자 부분만 API 편집 결과를 합성했다.
 
 ## 로엔 증언실
 
