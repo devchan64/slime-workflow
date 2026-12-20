@@ -17,3 +17,38 @@ test('이력 페이지의 경계, 다음 위치, 중복과 스냅샷을 확인�
   assert.equal(validGeneratorHistoryPage({records:[],total:0,offset:0,next_offset:null,snapshot},0,2),true);
   assert.equal(validGeneratorHistoryPage({records:[],total:1,offset:0,next_offset:0,snapshot},0,2),false);
 });
+
+import {withJobStatus} from '../../gui/generatorHistoryPage.mjs';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {validateGenerationControlResponse} from '../../gui/generationControlResponse.mjs';
+
+test('재개 접수된 카드만 대기 상태로 바꾸고 이후 실행과 완료를 반영한다',async()=>{
+  const source=readFileSync(new URL('../../gui/GeneratorJobControls.jsx',import.meta.url),'utf8');
+  const start=source.indexOf('  async function confirm()');
+  const method=source.slice(start,source.indexOf('  return <section',start));
+  const other={id:'other',recorded_status:'failed'};
+  const original={records:[other,{id:'job',recorded_status:'failed'}],offset:10,total:12,snapshot:'a'.repeat(64)};
+  let page=original,refreshes=0;
+  const context=vm.createContext({service:'minimax-h3-i2v',id:'job',resumeCommand:'resume',
+    review:{command:'resume',payload:{id:'job'}},setReview(){},setNotice(){},validateGenerationControlResponse,
+    requestErrorMessage:error=>error.message,refresh(){refreshes++;},
+    onResumeAccepted:status=>{page=withJobStatus(page,'job',status);},
+    managementCommand:async()=>({id:'other',status:'queued'})});
+  vm.runInContext(method,context);
+  await assert.rejects(context.confirm(),/접수/);
+  assert.equal(page,original);
+  context.managementCommand=async()=>({id:'job',status:'queued'});
+  await context.confirm();
+  assert.equal(refreshes,2);
+  assert.equal(page.records[1].recorded_status,'queued');
+  for(const status of ['running','completed']){
+    page=withJobStatus(page,'job',status);
+    assert.equal(page.records[1].recorded_status,status);
+    assert.equal(page.records[0],other);
+    assert.equal(page.snapshot,original.snapshot);
+    assert.equal(page.offset,10);
+    assert.equal(withJobStatus(page,'job',status),page);
+    assert.equal(withJobStatus(page,'missing','failed'),page);
+  }
+});

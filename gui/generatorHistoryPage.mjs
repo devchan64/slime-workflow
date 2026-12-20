@@ -8,3 +8,9 @@ export function validGeneratorHistoryPage(page,offset,limit,snapshot) {
   const end=offset+page.records.length;
   return page.next_offset===null ? end===page.total : page.records.length===limit && page.next_offset===end && end<page.total;
 }
+
+// Keep the current search, pagination snapshot and other cards intact.
+export function withJobStatus(page,id,status) {
+  if(!status || !page?.records.some(row=>row.id===id && row.recorded_status!==status))return page;
+  return {...page,records:page.records.map(row=>row.id===id ? {...row,recorded_status:status} : row)};
+}

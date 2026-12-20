@@ -9,7 +9,7 @@ export default function GeneratorJobControls(props) {
   return <GeneratorJobControlsForJob key={props.service+"/"+props.id} {...props}/>;
 }
 
-function GeneratorJobControlsForJob({service,id,state,refresh,showLog=true,showActions=true,showUnavailable=false,resumeEnabled=true,disabled=false,renderPriority=null,onInteractionChange}) {
+function GeneratorJobControlsForJob({service,id,state,refresh,onResumeAccepted,showLog=true,showActions=true,showUnavailable=false,resumeEnabled=true,disabled=false,renderPriority=null,onInteractionChange}) {
   const [review,setReview]=useState(null);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
@@ -85,6 +85,7 @@ function GeneratorJobControlsForJob({service,id,state,refresh,showLog=true,showA
       const response=await managementCommand(service,command==="resume"?resumeCommand:command,payload);
       if(!validateGenerationControlResponse(command,id,response))
         throw new Error("응답에서 요청 접수를 확인할 수 없습니다. 다시 요청하기 전에 이력과 작업 상태를 확인하세요.");
+      if(command==="resume")onResumeAccepted?.(response.status);
       setNotice(command==="resume"?"재개를 접수했습니다. 실제 실행 상태를 확인하세요.":"중지를 요청했습니다. 실제 종료 상태를 확인하세요.");
     } catch(problem) {
       throw new Error(requestErrorMessage(problem)+" · 결과가 불확실할 수 있습니다. 다시 요청하기 전에 이력과 작업 상태를 확인하세요.");

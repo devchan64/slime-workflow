@@ -11,7 +11,7 @@ import {managementCommand,untilAborted} from "./managementCommand.js";
 import SelectedHistoryDeletion from "./SelectedHistoryDeletion.jsx";
 import {requestErrorMessage} from "./requestError.mjs";
 import {historyInputSummary} from "./historyInputSummary.mjs";
-import {validGeneratorHistoryPage} from "./generatorHistoryPage.mjs";
+import {validGeneratorHistoryPage,withJobStatus} from "./generatorHistoryPage.mjs";
 import {restoreLostFocus,visibleFocusTarget} from "./restoreLostFocus.mjs";
 import HistoryInputPreview from "./HistoryInputPreview.jsx";
 import HistoryTagEditor from "./HistoryTagEditor.jsx";
@@ -76,6 +76,10 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
   const bottomDetailRef = useRef(null);
   const detailTriggerRef = useRef(null);
   const [page,setPage]=useState(null);
+  const [resultRevision,setResultRevision]=useState(0);
+  const updateJobStatus=React.useCallback((id,status)=>{
+    setPage(current=>withJobStatus(current,id,status));
+  },[]);
   const [query,setQuery]=useState("");
   const searchRef=useRef(null);
   const inputReviewRef=useRef(null);
@@ -320,9 +324,10 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
                 <button type="button" onClick={()=>perform(()=>restore(job.request,job),"input")}>이 입력으로 생성하기</button>
               )}
             </section>}
-            {onSelectedDeleted && <SelectedHistoryDeletion key={service+"/"+record.id} service={service} id={record.id} allowPriority={allowPriority} onDeleted={deleted}/>}
+            {onSelectedDeleted && <SelectedHistoryDeletion key={service+"/"+record.id} service={service} id={record.id} allowPriority={allowPriority} onDeleted={deleted}
+              onJobStatus={updateJobStatus} onControlRefresh={()=>setResultRevision(value=>value+1)}/>}
             {renderSelectionAction?.(record)}
-            {renderResult && <div tabIndex={-1} aria-label={"선택 이력의 작업 결과 · "+record.id} className="history-action-detail history-inline-result">{renderResult(record.id,returnToHistory)}</div>}
+            {renderResult && <div tabIndex={-1} aria-label={"선택 이력의 작업 결과 · "+record.id} className="history-action-detail history-inline-result" key={resultRevision}>{renderResult(record.id,returnToHistory)}</div>}
           </>}</section>);
   }
   return <details ref={detailsRef} className={`generator-history${card ? ' generator-section-card' : ''}`} onToggle={toggleHistory}><summary>{card ? <><span className="generator-section-card-heading" role="heading" aria-level="2">생성 이력</span><span className="generator-section-card-summary">{historySummary}</span></> : <>생성 이력 · {historySummary}</>}</summary>

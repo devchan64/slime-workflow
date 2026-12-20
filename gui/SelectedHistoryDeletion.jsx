@@ -28,15 +28,15 @@ async function readState(service,id,signal) {
   return result.job.status;
 }
 
-export default function SelectedHistoryDeletion({service,id,onDeleted,allowPriority=false}) {
-  return <SelectedHistoryDeletionForJob key={JSON.stringify([service,id])} service={service} id={id} onDeleted={onDeleted} allowPriority={allowPriority}/>;
+export default function SelectedHistoryDeletion({service,id,onDeleted,onJobStatus,onControlRefresh,allowPriority=false}) {
+  return <SelectedHistoryDeletionForJob key={JSON.stringify([service,id])} service={service} id={id} onDeleted={onDeleted} onJobStatus={onJobStatus} onControlRefresh={onControlRefresh} allowPriority={allowPriority}/>;
 }
 
 export function QueueJobControls({service,id,queued}) {
   return <SelectedHistoryDeletionForJob key={service+"/"+id} service={service} id={id} allowPriority={queued} controlsOnly/>;
 }
 
-function SelectedHistoryDeletionForJob({service,id,onDeleted,allowPriority=false,controlsOnly=false}) {
+function SelectedHistoryDeletionForJob({service,id,onDeleted,onJobStatus,onControlRefresh,allowPriority=false,controlsOnly=false}) {
   const mounted=useRef(false),deleteButton=useRef(null),reviewRef=useRef(null);
   const priorityHelp=useId(),deleteHelp=useId(),confirmHelp=useId();
   const [state,setState]=useState(null),[error,setError]=useState("");
@@ -54,12 +54,12 @@ function SelectedHistoryDeletionForJob({service,id,onDeleted,allowPriority=false
       try {
         const current=await readState(service,id,controller.signal);
         if (!active) return;
-        setState(current);setError("");
+        setState(current);setError("");onJobStatus?.(id,current);
       } catch(problem) {if(active){setState(null);setError(timedOut ? "작업 상태 조회 시간이 초과됐습니다. 다시 확인하세요." : problem instanceof TypeError ? "작업 상태를 조회할 수 없습니다. 연결을 확인하고 다시 시도하세요." : problem?.message || "작업 상태를 확인할 수 없습니다. 다시 확인하세요.");}}
       finally{clearTimeout(timeout);}
     }
     read();return ()=>{active=false;mounted.current=false;clearTimeout(timeout);controller.abort();};
-  },[service,id,revision]);
+  },[service,id,revision,onJobStatus]);
   async function remove(){
     if (!review || !ack || !terminalStates.has(state) || busy) return;
     setBusy(true);setError("");
@@ -83,7 +83,11 @@ function SelectedHistoryDeletionForJob({service,id,onDeleted,allowPriority=false
   }
   return <section ref={controlsOnly ? live.ref : undefined} className="history-selected-actions" aria-label="선택 작업 관리">
     {controlsOnly && <p className="history-action-detail" role="status">작업 상태 · {({queued:"대기",running:"실행 중",completed:"완료",paused:"일시 정지",cancelled:"취소",failed:"실패"})[state] || state || (error?"확인 실패":"조회 중")}</p>}
-    <GeneratorJobControls service={service} id={id} state={state} showLog={controlsOnly} showUnavailable={!controlsOnly} resumeEnabled disabled={busy || review || priorityActive} onInteractionChange={setControlActive} refresh={()=>setRevision(value=>value+1)}
+    <GeneratorJobControls service={service} id={id} state={state} showLog={controlsOnly} showUnavailable={!controlsOnly} resumeEnabled disabled={busy || review || priorityActive} onInteractionChange={setControlActive} onResumeAccepted={status=>{
+        setState(status);
+        onJobStatus?.(id,status);
+      }}
+      refresh={()=>{setRevision(value=>value+1);onControlRefresh?.(id);}}
       renderPriority={allowPriority ? controlsDisabled=>state === "queued" ?
         <JobPriority inline disabled={busy || review || controlActive} onInteractionChange={setPriorityActive} key={service+"/"+id} service={service} id={id} call={(command,payload)=>managementCommand("hermes-agent","hermes-"+command,payload)}/> :
         <button className="history-action-priority" type="button" disabled aria-describedby={priorityHelp}>우선 실행 검토</button> : null}/>
