@@ -110,7 +110,7 @@ def load_current_texture_records(validate_complete_inventory=True):
 def build_field_safe_visual_records(texture_output_directory):
     """필드맵 검수에서 게임과 같은 결계탑·외곽 오러를 그릴 수 있게 등록 원본을 게시한다."""
     safe_tower_source_path, safe_tower_provenance = resolve_registered_sprite('assets/buildings/ward-tower-v1.png')
-    safe_aura_source_path, safe_aura_provenance = resolve_registered_sprite('assets/sprites/effects/safe-barrier/safe-barrier-aura-v2-source.png')
+    safe_aura_source_path, safe_aura_provenance = resolve_registered_sprite('assets/sprites/effects/safe-barrier/safe-barrier-aura-loop-v1-source.png')
     safe_tower_output_path = texture_output_directory/'review-safe-tower.png'
     safe_aura_output_path = texture_output_directory/'review-safe-barrier-aura.png'
     shutil.copy2(safe_tower_source_path,safe_tower_output_path)
@@ -130,7 +130,7 @@ def build_field_safe_visual_records(texture_output_directory):
             current_source_size=list(current_source_image.size)
         current_visual_records['terrain-glow-'+current_glow_name]={'name':'발광 시트 '+current_glow_name,'image':'textures/'+current_output_path.name+'?v='+current_source_provenance['sha256'],'sourceSize':current_source_size,'provenance':current_source_provenance}
     for current_swarm_name in ['firefly-swarm','moth-swarm','lake-fog']:
-        current_source_path,current_source_provenance=resolve_registered_sprite('assets/sprites/effects/terrain/'+current_swarm_name+('-sheet-v2.png' if current_swarm_name=='lake-fog' else '-sheet-v1.png'))
+        current_source_path,current_source_provenance=resolve_registered_sprite('assets/sprites/effects/terrain/'+current_swarm_name+('-loop-sheet-v1.png' if current_swarm_name=='lake-fog' else '-sheet-v1.png'))
         current_output_path=texture_output_directory/current_source_path.name
         shutil.copy2(current_source_path,current_output_path)
         current_visual_records['terrain-'+current_swarm_name]={'name':current_swarm_name,'image':'textures/'+current_output_path.name+'?v='+current_source_provenance['sha256'],'sourceSize':[1774,887],'provenance':current_source_provenance}

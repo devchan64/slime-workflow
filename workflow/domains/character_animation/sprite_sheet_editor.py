@@ -809,7 +809,7 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
             if 'fieldShadow' in current_request_record:
                 if 'fieldShadow' not in dimensions and not (
                         current_asset_path.startswith('assets/sprites/monsters/registered/')
-                        and Path(current_asset_path).parent.name.startswith(('idle-v', 'walk-v'))
+                        and Path(current_asset_path).parent.name.startswith(('idle-v', 'idle-battle-v', 'walk-v'))
                         and 'bodyReference' in current_request_record and ('gameBodyHeight' in current_request_record or 'profileHeightPercent' in dimensions)):
                     raise ValueError('야외필드 그림자가 없는 시트입니다.')
                 validate_field_shadow(current_request_record['fieldShadow'])
@@ -923,7 +923,7 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
             if update_body_reference(current_source_document, current_request_record, current_target_frames,
                                      current_previous_frames, current_export_record['coordinates']['frames'], optimization):
                 current_source_changed=True
-                if current_asset_path.startswith('assets/sprites/monsters/registered/') and Path(current_asset_path).parent.name.startswith(('idle-v', 'walk-v')) and 'referenceBodyHeight' not in current_source_document:
+                if current_asset_path.startswith('assets/sprites/monsters/registered/') and Path(current_asset_path).parent.name.startswith(('idle-v', 'idle-battle-v', 'walk-v')) and 'referenceBodyHeight' not in current_source_document:
                     reference = current_source_document['bodyReference']
                     frame = next(item for item in current_target_frames if item['frameId'] == reference['frameId'])
                     current_source_document['referenceBodyHeight'] = frame['anchor']['y'] - reference['headY']
