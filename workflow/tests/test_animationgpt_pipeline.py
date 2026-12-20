@@ -49,7 +49,7 @@ class AnimationGPTPipelineExecutionTest(unittest.TestCase):
                 python = Path(directory) / '.local/animationgpt-legacy/venv/bin/python'
                 python.parent.mkdir(parents=True)
                 python.touch()
-                result = run_pipeline({'prompt': 'one handed sword', 'seed': 43}, output, '.', ANIMATIONGPT_MODEL_DIRECTORY)
+                result = run_pipeline({'prompt': 'two-handed longsword', 'seed': 43}, output, '.', ANIMATIONGPT_MODEL_DIRECTORY)
             self.assertTrue((output / 'joints.npy').exists())
             self.assertIsNone(result['pose_manifest'])
             self.assertIn('5~129', result['pose_unavailable_reason'])
