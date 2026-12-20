@@ -8,6 +8,7 @@ from generators.common.reference_video_worker import run_reference_video_worker,
 from workflow.common.generation_records import write_record_atomically
 from workflow.common.model_storage_layout import resolve_minimax_snapshot
 BASE=resolve_minimax_snapshot(ROOT / '.model')
+from generators.minimax_h3.video_output import detach_audio_decoder, save_with_optional_audio
 from generators.minimax_h3.loading_memory import record_loading_memory
 from generators.minimax_h3.assets import ASSETS, FILES, current_files
 from generators.minimax_h3.contracts import JOB_STORAGE, MOTION_LORAS, selected_motion_lora
@@ -140,20 +141,25 @@ def execute(job,attempt,request,metrics):
  hook=model.register_forward_hook(check_output,with_kwargs=True)
  try:
   with torch.no_grad():
-   result=pipe(prompt=request['prompt'],image=image,last_image=last_image,width=request['width'],height=request['height'],num_frames=request['frames'],num_inference_steps=request['steps']+(0 if request.get('step_convention')=='diffusers' else 1),generator=torch.Generator(device='cpu').manual_seed(request['seed']),output_type='np',output=['videos','audio','sampling_rate'])
+   decode_audio=detach_audio_decoder(pipe)
+   state=pipe(prompt=request['prompt'],image=image,last_image=last_image,width=request['width'],height=request['height'],num_frames=request['frames'],num_inference_steps=request['steps']+(0 if request.get('step_convention')=='diffusers' else 1),generator=torch.Generator(device='cpu').manual_seed(request['seed']),output_type='np',output=None)
  finally:
   hook.remove();pre_hook.remove();h3_encoders.encode_vae_condition=original_encode
- videos=result['videos'];frames=np.asarray(videos[0])
+ videos=state.get('videos');frames=np.asarray(videos[0])
  if not np.isfinite(frames).all():raise ValueError('영상에 비유한 값이 있습니다.')
  frames=(np.clip(frames,0,1)*255).round().astype(np.uint8)
  if len(frames)!=request['frames'] or step[0]!=request['steps']-(1 if request.get('step_convention')=='diffusers' else 0):raise ValueError(f'프레임 또는 스텝 수 불일치: {len(frames)}, {step[0]}')
- metrics.update_generation_stage('saving');hashes=save_video_outputs(attempt,frames,24)
- import soundfile as sf
- audio=result['audio'];audio=audio.detach().cpu().numpy() if torch.is_tensor(audio) else np.asarray(audio)
- if not np.isfinite(audio).all():raise ValueError('오디오 비유한 값')
- audio=np.squeeze(audio)
- if audio.ndim==2 and audio.shape[0]<=2:audio=audio.T
- sf.write(str(attempt/'audio.wav'),audio,int(result['sampling_rate']))
- mux_preview_audio(attempt,len(frames),24)
- return {'attempt':attempt.name,'frames':len(frames),'fps':24,'video':'preview.mp4','output_sha256':hashes,'video_sha256':hashlib.sha256((attempt/'preview.mp4').read_bytes()).hexdigest(),'turbo':request.get('turbo',True),'steps':request['steps'],'model_id':'MiniMax H3 Diffusers FP8' + (' + Turbo' if request.get('turbo',True) else ''),'quality_status':'사용자 검수 대기'}
+ metrics.update_generation_stage('saving')
+ def add_audio():
+  _,decoded=decode_audio(pipe,state)
+  result=decoded.get(['audio','sampling_rate'])
+  import soundfile as sf
+  audio=result['audio'];audio=audio.detach().cpu().numpy() if torch.is_tensor(audio) else np.asarray(audio)
+  if not np.isfinite(audio).all():raise ValueError('오디오 비유한 값')
+  audio=np.squeeze(audio)
+  if audio.ndim==2 and audio.shape[0]<=2:audio=audio.T
+  sf.write(str(attempt/'audio.wav'),audio,int(result['sampling_rate']))
+  mux_preview_audio(attempt,len(frames),24)
+ hashes,audio_status=save_with_optional_audio(attempt,frames,request,save_video_outputs,add_audio)
+ return {'audio_status':audio_status,'attempt':attempt.name,'frames':len(frames),'fps':24,'video':'preview.mp4','output_sha256':hashes,'video_sha256':hashlib.sha256((attempt/'preview.mp4').read_bytes()).hexdigest(),'turbo':request.get('turbo',True),'steps':request['steps'],'model_id':'MiniMax H3 Diffusers FP8' + (' + Turbo' if request.get('turbo',True) else ''),'quality_status':'사용자 검수 대기 · 오디오 처리 실패로 무음 저장' if audio_status=='fallback' else '사용자 검수 대기'}
 if __name__=='__main__':run_reference_video_worker(JOB_STORAGE,Path(__file__),validate,execute,assets_validator_takes_request=True,use_attempt_temp=True)

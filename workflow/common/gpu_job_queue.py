@@ -1112,7 +1112,14 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                     write_record_atomically(generation_job_path/'status.json', {'status':'cancelled'})
                     return 0
                 if (generation_job_path/'pause.request').exists():
-                    write_record_atomically(generation_job_path/'status.json', {'status':'paused','message':'대기 중 일시정지'})
+                    message = '대기 중 일시정지'
+                    if generation_command_record['service'] == 'minimax-h3-i2v':
+                        try:
+                            if read_bounded_gpu_observation_bytes(generation_job_path/'pause.request', 128)[0] == b'minimax-i2v-repeated-failure':
+                                message = 'MiniMax 영상 생성에서 같은 오류가 2회 연속 발생해 일시정지했습니다. 원인 확인 후 생성 재개를 선택하세요.'
+                        except (OSError, ValueError):
+                            pass
+                    write_record_atomically(generation_job_path/'status.json', {'status':'paused','message':message})
                     return 0
                 reload_waiting_executor(queue_ticket_path, initial_source_revision)
                 # 죽은 대기 프로세스의 표만 제거한다. 생성 기록은 보존한다.
@@ -1152,6 +1159,9 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                     pass
                 if execution_lock_acquired:
                     try:
+                        # A previous job can request a pause while this ticket waits for the lock.
+                        if (generation_job_path / 'pause.request').exists() or (generation_job_path / 'cancel.request').exists():
+                            continue
                         active_service_names = []
                         idle_candidate = None
                         other_idle = []
@@ -1478,6 +1488,13 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
             if generation_status_record.get('status') == 'completed':
                 generation_status_record.setdefault('completed_at', datetime.now(timezone.utc).isoformat())
             write_record_atomically(generation_job_path/'status.json', generation_status_record)
+            if generation_command_record['service'] == 'minimax-h3-i2v':
+                from workflow.common.minimax_failure_guard import record_outcome
+                try:
+                    jobs = resolve_queue_storage(WORKFLOW_ROOT_DIRECTORY, 'minimax-h3-i2v')
+                    record_outcome(GPU_QUEUE_DIRECTORY, jobs, generation_job_path, generation_status_record)
+                except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+                    print('MiniMax 반복 실패 확인 오류', exc, flush=True)
             if resident_done and generation_status_record['status']=='completed':
                 current_telemetry_recorder.finish_generation_telemetry('completed')
                 current_telemetry_recorder = None
