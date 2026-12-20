@@ -1,11 +1,10 @@
 schema_version: 1
 character_id: damho
-status: user_approved_front_four_directions_and_face
+status: user_approved
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
   metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
-  note: 생성 입력으로 사용했으며 결과 이미지의 비율 일치를 검증한 것은 아님.
 body_front_reference:
   source: four_directions_reference
   panel: top_left
@@ -17,7 +16,7 @@ body_front_reference:
 four_directions_reference:
   path: character-damho-four-directions-v1.png
   version: v1
-  sha256: a84652798551fa5aa52ff543cf0d447d410b90b14240240f8bd54a5ae30835ac
+  sha256: 32dfcf673c06a3f1c2821ea4d8b459d886f1356b93b7655a2488fee59acf9803
   width: 1254
   height: 1254
   layout:
@@ -27,12 +26,26 @@ four_directions_reference:
     bottom_right: back
   provenance:
     generator: ImageGen
-    input_body_front_sha256: edd710e1f872309de4149c92aa2736194c16387aede4d9007c242d0517ed2aac
     status: user_approved
+    approved_on: '2026-12-20'
+    references:
+    - ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+    input_appearance_sha256:
+    - a84652798551fa5aa52ff543cf0d447d410b90b14240240f8bd54a5ae30835ac
+    - 24f7bb7ead5f2987bdb7259ffb981e9d822d331bde88e6dfac27cd4a44307e2d
+    previous_revision: 12eddbcc757badaed8bda568a6d77f835f88b963
+    prompt_sha256: 985a6e9195fe655a25ea3327097864930a0b666476b39fd21a6a2af9c0a5665d
+    prompt_word_count: 97
+    edit_source_sha256: 66a7c82bb2ca83b4635d540cb7fd02bcf7ac6efb71f53419d10e31ddf7d4c0c4
   review:
-    approved_on: '2026-12-12'
-    measurement_status: unmeasured
-    note: 사용자가 4방향 시트를 채택했다. 6.3~6.7등신 기준 충족 여부는 미확인이다.
+    approved_on: '2026-12-20'
+    front_landmarks_y_px:
+      estimated_crown: 32
+      chin: 121
+      sole: 591
+    estimated_heads: 6.3
+    mannequin_heads: 6.4
+    measurement_note: 정수리 위치는 추정이며 전신 높이에 신발 밑창을 포함했다.
 face_reference:
   path: character-damho-face-front-square-v1.png
   version: v1
@@ -57,17 +70,28 @@ face_reference:
     - 83
     - 1003
     - 1003
-
 field_motion_inputs:
   idle:
     path: damho-front-right-512x768-v1.png
-    sha256: 24f7bb7ead5f2987bdb7259ffb981e9d822d331bde88e6dfac27cd4a44307e2d
+    sha256: ad61782ee8d91aebf6a70fe70b973ee8e1f9ed514d8853ad0b0eb461dae3dff5
     width: 512
     height: 768
     direction: front-right
   walk:
     path: damho-front-right-512x768-v1.png
-    sha256: 24f7bb7ead5f2987bdb7259ffb981e9d822d331bde88e6dfac27cd4a44307e2d
+    sha256: ad61782ee8d91aebf6a70fe70b973ee8e1f9ed514d8853ad0b0eb461dae3dff5
     width: 512
     height: 768
     direction: front-right
+field_motion_review:
+  approved_on: '2026-12-20'
+  version: v1
+  source_sheet_sha256: 32dfcf673c06a3f1c2821ea4d8b459d886f1356b93b7655a2488fee59acf9803
+  source_panel: top_right
+  panel_landmarks_y_px:
+    estimated_crown: 32
+    chin: 119
+    sole: 591
+  estimated_heads: 6.43
+  extraction: crop=433:595:711:5,scale=526:723:flags=lanczos,setsar=1,pad=max(iw\,512):768:(ow-iw)/2:(oh-ih)/2:white,crop=512:768
+  source_sheet: character-damho-four-directions-v1.png

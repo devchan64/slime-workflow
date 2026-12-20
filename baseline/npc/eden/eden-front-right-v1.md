@@ -1,7 +1,7 @@
-# 이든 우측 쿼터뷰 모션 기준 v1
+# 이든 야외 대기·걷기 v1
 
-ImageGen으로 메인 스토리 삽화 ms-s01-ep01-art-118-v1의 외형과 ms-s01-ep01-art-037-v1의 전신 복장을 참고해 제작했다. 걷기와 대기에 동일한 시작·종료 프레임을 사용한다.
+2026-12-20 채택. [4방향 원화](character-eden-four-directions-v1.png)의 오른쪽 위 우측 사선을 비율 유지해 추출했다. 두 동작의 공통 시작·종료 입력이다.
 
-- [원화 1024x1536](eden-front-right-source-1024x1536-v1.png) · SHA-256 `2ef76567a0535352dbc3c35eba8be35f0aa1b6dcb90291d03186b100e3bafbf9`
-
-- [공통 프레임 512x768](eden-front-right-512x768-v1.png) · SHA-256 `b2cf7864e1eadcb81835eea38d8b3b1f15c6ed942bc3dc39b9c5f8216f12fcff`
+- [공통 PNG](eden-front-right-512x768-v1.png) · 512×768 · SHA-256 `8923b0f62afcb5b14a64d110b5444c62685e4fbfff70e67a2ca41279b3fd4010`
+- 원화 SHA-256 `26e0b7e352a45623539b74e18bbc55d2579363c0b17100c73f0e5ed8999e9a1c`
+- 원화 사선의 추정 정수리·턱끝·밑창 Y는 27·119·603px이며 약 6.26등신이다. [측정 및 추출 기록](manifest.yaml)

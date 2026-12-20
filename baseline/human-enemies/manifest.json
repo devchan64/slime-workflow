@@ -10,12 +10,14 @@
       "images": {
         "field": {
           "path": "guard/guard-field-v1.png",
-          "sha256": "62b920cc102dacddb4c235021f1def23ecffdbb0afa877d3fbda179cc4c99c44",
+          "sha256": "4cab6e7e03298120feb990bb6e5722eac1032d5c88727e9a6c51a8fee6a8b5f9",
           "width": 512,
           "height": 768,
-          "source": ".tmp/fl2va-preparation/story-human-enemies-field-v1/guard-512x768.png",
+          "source": "guard/guard-four-directions-v1.png",
           "generator": "ImageGen",
-          "status": "user_approved"
+          "status": "user_approved",
+          "source_panel": "top_right",
+          "extraction": "crop=446:613:678:1,scale=526:723:flags=lanczos,setsar=1,pad=max(iw\\,512):768:(ow-iw)/2:(oh-ih)/2:white,crop=512:768"
         },
         "combat_ready": {
           "path": "guard/guard-combat-ready-v1.png",
@@ -40,6 +42,72 @@
         "idle": "2026-12-15_05-02-06-eaf163d4",
         "walk": "2026-12-15_05-02-06-a2991964",
         "slash": "2026-12-15_05-19-57-25be2dd7"
+      },
+      "previous_field_sha256": "62b920cc102dacddb4c235021f1def23ecffdbb0afa877d3fbda179cc4c99c44",
+      "four_directions_reference": {
+        "path": "guard/guard-four-directions-v1.png",
+        "sha256": "038e6f48248b8f4eb69e080f2d3e0ec217c435fea3c264fdf353a39ff89518e5",
+        "generator": "ImageGen",
+        "width": 1254,
+        "height": 1254,
+        "status": "user_approved"
+      },
+      "review": {
+        "approved_on": "2026-12-20",
+        "mannequin": "../mannequin/male-sturdy-body-four-directions-6.6heads-v1.png",
+        "mannequin_sha256": "c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20",
+        "front": {
+          "y": [
+            18,
+            106,
+            601
+          ],
+          "mannequin_y": [
+            12,
+            100,
+            594
+          ],
+          "heads": 6.625,
+          "reference_heads": 6.6136,
+          "width_pct": [
+            34.648,
+            40.48
+          ],
+          "reference_width_pct": [
+            33.076,
+            40.034
+          ],
+          "relative_delta_pct": [
+            4.8,
+            1.1
+          ]
+        },
+        "quarter": {
+          "y": [
+            18,
+            107,
+            605
+          ],
+          "mannequin_y": [
+            12,
+            100,
+            595
+          ],
+          "heads": 6.5955,
+          "reference_heads": 6.625,
+          "width_pct": [
+            25.128,
+            28.961
+          ],
+          "reference_width_pct": [
+            29.331,
+            35.678
+          ],
+          "relative_delta_pct": [
+            -14.3,
+            -18.8
+          ]
+        }
       }
     },
     "pursuer": {
@@ -47,12 +115,14 @@
       "images": {
         "field": {
           "path": "pursuer/pursuer-field-v1.png",
-          "sha256": "55e0257bba391e06af0b295dd4fb06b15503c715af8348f675c0572b4fccd480",
+          "sha256": "39173730b430920768b1345a608bc748f8a21db33ef51c17d4c8d089bb8035ef",
           "width": 512,
           "height": 768,
-          "source": ".tmp/fl2va-preparation/story-human-enemies-field-v1/pursuer-512x768.png",
+          "source": "pursuer/pursuer-four-directions-v1.png",
           "generator": "ImageGen",
-          "status": "user_approved"
+          "status": "user_approved",
+          "source_panel": "top_right",
+          "extraction": "crop=426:586:705:4,scale=526:724:flags=lanczos,setsar=1,pad=max(iw\\,512):768:(ow-iw)/2:(oh-ih)/2:white,crop=512:768"
         },
         "combat_ready": {
           "path": "pursuer/pursuer-combat-ready-v1.png",
@@ -77,6 +147,72 @@
         "idle": "2026-12-15_05-02-07-e8c05a34",
         "walk": "2026-12-15_05-02-07-2d7bf4a9",
         "slash": "2026-12-15_05-20-03-782d0589"
+      },
+      "previous_field_sha256": "55e0257bba391e06af0b295dd4fb06b15503c715af8348f675c0572b4fccd480",
+      "four_directions_reference": {
+        "path": "pursuer/pursuer-four-directions-v1.png",
+        "sha256": "363e0dfd6d86301ebe87033944a2e277fe31d9ec648b9fbb0c252dd00d175fe2",
+        "generator": "ImageGen",
+        "width": 1254,
+        "height": 1254,
+        "status": "user_approved"
+      },
+      "review": {
+        "approved_on": "2026-12-20",
+        "mannequin": "../mannequin/male-athletic-body-four-directions-6.4heads-v1.png",
+        "mannequin_sha256": "fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9",
+        "front": {
+          "y": [
+            16,
+            102,
+            578
+          ],
+          "mannequin_y": [
+            10,
+            98,
+            572
+          ],
+          "heads": 6.5349,
+          "reference_heads": 6.3864,
+          "width_pct": [
+            32.918,
+            37.011
+          ],
+          "reference_width_pct": [
+            31.762,
+            34.875
+          ],
+          "relative_delta_pct": [
+            3.6,
+            6.1
+          ]
+        },
+        "quarter": {
+          "y": [
+            16,
+            101,
+            581
+          ],
+          "mannequin_y": [
+            10,
+            98,
+            573
+          ],
+          "heads": 6.6471,
+          "reference_heads": 6.3977,
+          "width_pct": [
+            23.982,
+            29.558
+          ],
+          "reference_width_pct": [
+            28.33,
+            31.616
+          ],
+          "relative_delta_pct": [
+            -15.3,
+            -6.5
+          ]
+        }
       }
     },
     "captain": {
@@ -84,12 +220,14 @@
       "images": {
         "field": {
           "path": "captain/captain-field-v1.png",
-          "sha256": "505c0c921b976715508be23b28c815d8a97a4cbe7465508bb7cd923453ea4f5b",
+          "sha256": "aa4f5caac11ea04b5e0780d374b25d8428a0a2b84a3b93409127a106456aab81",
           "width": 512,
           "height": 768,
-          "source": ".tmp/fl2va-preparation/story-human-enemies-field-v1/captain-512x768.png",
+          "source": "captain/captain-four-directions-v1.png",
           "generator": "ImageGen",
-          "status": "user_approved"
+          "status": "user_approved",
+          "source_panel": "top_right",
+          "extraction": "crop=431:593:714:12,scale=526:724:flags=lanczos,setsar=1,pad=max(iw\\,512):768:(ow-iw)/2:(oh-ih)/2:white,crop=512:768"
         },
         "combat_ready": {
           "path": "captain/captain-combat-ready-v1.png",
@@ -114,6 +252,74 @@
         "idle": "2026-12-15_05-02-07-964470d9",
         "walk": "2026-12-15_05-02-07-ac709d33",
         "slash": "2026-12-15_05-20-03-8f4466d1"
+      },
+      "previous_field_sha256": "505c0c921b976715508be23b28c815d8a97a4cbe7465508bb7cd923453ea4f5b",
+      "four_directions_reference": {
+        "path": "captain/captain-four-directions-v1.png",
+        "sha256": "f310b24fc33161cd9b86e1956368ee2aa30288e4ba8ea3787bfc0d7209a174b6",
+        "generator": "ImageGen",
+        "width": 1254,
+        "height": 1254,
+        "status": "user_approved"
+      },
+      "review": {
+        "approved_on": "2026-12-20",
+        "candidate": 7,
+        "mannequin": "../mannequin/male-muscular-body-four-directions-6.7heads-v1.png",
+        "mannequin_sha256": "200f2cabb018496d7c98834d9e4ec130a2d05e1294968dff902762fba737cfe6",
+        "note": "정수리는 투구 상단에서 5px 아래로 추정했다. 신발 밑창을 포함한다. 사선은 방향별 머리 크기와 목 여유를 고려해 후보 7을 채택했다.",
+        "front": {
+          "y": [
+            23,
+            109,
+            595
+          ],
+          "mannequin_y": [
+            22,
+            106,
+            584
+          ],
+          "heads": 6.6512,
+          "reference_heads": 6.6905,
+          "width_pct": [
+            35.49,
+            39.86
+          ],
+          "reference_width_pct": [
+            33.986,
+            40.391
+          ],
+          "relative_delta_pct": [
+            4.4,
+            -1.3
+          ]
+        },
+        "quarter": {
+          "y": [
+            25,
+            108,
+            596
+          ],
+          "mannequin_y": [
+            22,
+            107,
+            584
+          ],
+          "heads": 6.8795,
+          "reference_heads": 6.6118,
+          "width_pct": [
+            28.109,
+            32.925
+          ],
+          "reference_width_pct": [
+            28.203,
+            34.875
+          ],
+          "relative_delta_pct": [
+            -0.3,
+            -5.6
+          ]
+        }
       }
     }
   }

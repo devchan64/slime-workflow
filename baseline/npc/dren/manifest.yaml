@@ -1,11 +1,10 @@
 schema_version: 1
 character_id: dren
-status: user_approved_front_four_directions_and_face
+status: user_approved
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
   metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
-  note: 생성 입력으로 사용했으며 결과 이미지의 비율 일치를 검증한 것은 아님.
 body_front_reference:
   source: four_directions_reference
   panel: top_left
@@ -17,7 +16,7 @@ body_front_reference:
 four_directions_reference:
   path: character-dren-four-directions-v1.png
   version: v1
-  sha256: 14ad231473457d62e5fc03e5bf333e14a33ae4810d7f864e7a598867c8fa62f9
+  sha256: 54ee036075401a9cd0e5dbebeec9c7fbb7a51e3bbd2d33e3506c7fd26046c9a2
   width: 1254
   height: 1254
   layout:
@@ -27,15 +26,26 @@ four_directions_reference:
     bottom_right: back
   provenance:
     generator: ImageGen
-    input_body_front_sha256: c59e31f222327736a9e4530d40a0da3e84f210c92fbbbc06f8f53a37dfd77c73
-    input_previous_sheet_sha256: 445a75b95cbd4118d0d10b6959bdb4f1aa297c1fb2c643100dc1f724e220454d
-    prompt_sha256: 417b3d12acaaca2ef2f70bc28485e6f761ce71e179355780c6c9ef3e30ce9f76
-    prompt_word_count: 137
     status: user_approved
+    approved_on: '2026-12-20'
+    references:
+    - ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+    input_appearance_sha256:
+    - 14ad231473457d62e5fc03e5bf333e14a33ae4810d7f864e7a598867c8fa62f9
+    - 0c7a7f5feff05aa2cb75bd5f76ca95ad8847b42714f96db1f6f39704ab635b6d
+    previous_revision: 12eddbcc757badaed8bda568a6d77f835f88b963
+    prompt_sha256: 29a0871fb6214cb5605b06706089d271e6e311c6e0a914154c0abc0154a622b4
+    prompt_word_count: 110
+    edit_source_sha256: 3b653b5a2c5bfcdefc80ffc8300b4cab42f4ff3acd87f6b1cd10b865e507b300
   review:
-    approved_on: '2026-12-12'
-    measurement_status: unmeasured
-    note: 사용자가 수정 후보를 채택. 실제 등신과 관절 높이는 미측정.
+    approved_on: '2026-12-20'
+    front_landmarks_y_px:
+      estimated_crown: 19
+      chin: 108
+      sole: 589
+    estimated_heads: 6.4
+    mannequin_heads: 6.4
+    measurement_note: 정수리 위치는 추정이며 전신 높이에 신발 밑창을 포함했다.
 face_reference:
   path: character-dren-face-front-square-v1.png
   version: v1
@@ -60,17 +70,28 @@ face_reference:
     - 36
     - 1083
     - 1083
-
 field_motion_inputs:
   idle:
     path: dren-front-right-512x768-v1.png
-    sha256: 0c7a7f5feff05aa2cb75bd5f76ca95ad8847b42714f96db1f6f39704ab635b6d
+    sha256: 696888be678a988855f59e192e57a42539fffd48afa0e79ddfb155192a293cce
     width: 512
     height: 768
     direction: front-right
   walk:
     path: dren-front-right-512x768-v1.png
-    sha256: 0c7a7f5feff05aa2cb75bd5f76ca95ad8847b42714f96db1f6f39704ab635b6d
+    sha256: 696888be678a988855f59e192e57a42539fffd48afa0e79ddfb155192a293cce
     width: 512
     height: 768
     direction: front-right
+field_motion_review:
+  approved_on: '2026-12-20'
+  version: v1
+  source_sheet_sha256: 54ee036075401a9cd0e5dbebeec9c7fbb7a51e3bbd2d33e3506c7fd26046c9a2
+  source_panel: top_right
+  panel_landmarks_y_px:
+    estimated_crown: 20
+    chin: 108
+    sole: 590
+  estimated_heads: 6.48
+  extraction: crop=435:598:702:0,scale=524:721:flags=lanczos,setsar=1,pad=max(iw\,512):768:(ow-iw)/2:(oh-ih)/2:white,crop=512:768
+  source_sheet: character-dren-four-directions-v1.png

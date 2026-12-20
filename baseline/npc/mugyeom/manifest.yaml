@@ -29,17 +29,39 @@ face_reference:
     references:
     - character-mugyeom-four-directions-v1.png
     input_four_directions_sha256: 6ad49d7bcc75f490ca9031bd9bfd88bac843210545cd8912d5d027a004fc0374
-
 field_motion_inputs:
   idle:
     path: mugyeom-front-right-512x768-v1.png
-    sha256: 268ead8677d11af9a0c065aaa45514e4aa5bd2bf5634fbe8208744939a4db3af
+    sha256: 0ea67808efb5c017c8969da2eae018fde4d5ea3ff6dd6162ca2ff05e66bb33b3
     width: 512
     height: 768
     direction: front-right
   walk:
     path: mugyeom-front-right-512x768-v1.png
-    sha256: 268ead8677d11af9a0c065aaa45514e4aa5bd2bf5634fbe8208744939a4db3af
+    sha256: 0ea67808efb5c017c8969da2eae018fde4d5ea3ff6dd6162ca2ff05e66bb33b3
     width: 512
     height: 768
     direction: front-right
+field_motion_review:
+  approved_on: '2026-12-20'
+  version: v1
+  source_sheet_sha256: d683226bfaa18dafb80176d34edb4bea6ef0f166e3e9f9402b77e80ccf57c103
+  source_panel: top_right
+  panel_landmarks_y_px:
+    estimated_crown: 25
+    chin: 113
+    sole: 588
+  estimated_heads: 6.4
+  extraction: crop=431:592:707:5,scale=527:724:flags=lanczos,setsar=1,pad=max(iw\,512):768:(ow-iw)/2:(oh-ih)/2:white,crop=512:768
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-20'
+    references:
+    - ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    input_appearance_sha256:
+    - 6ad49d7bcc75f490ca9031bd9bfd88bac843210545cd8912d5d027a004fc0374
+    - 268ead8677d11af9a0c065aaa45514e4aa5bd2bf5634fbe8208744939a4db3af
+    previous_revision: 12eddbcc757badaed8bda568a6d77f835f88b963
+    prompt_sha256: 380c597d7e112010636507cf6e7b6fa219ff67868278af56955a6dd5b2b26552
+    prompt_word_count: 281

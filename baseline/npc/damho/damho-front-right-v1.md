@@ -1,6 +1,7 @@
-# 담호 우측 쿼터뷰 모션 기준 v1
+# 담호 야외 대기·걷기 v1
 
-4방향 원화 오른쪽 위 칸에서 추출한 걷기·대기 공통 프레임이다. 전신 비율을 유지하고 상하 여백을 32px로 맞췄다.
+2026-12-20 채택. [4방향 원화](character-damho-four-directions-v1.png)의 오른쪽 위 우측 사선을 비율 유지해 추출했다. 두 동작의 공통 시작·종료 입력이다.
 
-- [character-damho-four-directions-v1.png](character-damho-four-directions-v1.png) · SHA-256 `a84652798551fa5aa52ff543cf0d447d410b90b14240240f8bd54a5ae30835ac`
-- [damho-front-right-512x768-v1.png](damho-front-right-512x768-v1.png) · SHA-256 `24f7bb7ead5f2987bdb7259ffb981e9d822d331bde88e6dfac27cd4a44307e2d`
+- [공통 PNG](damho-front-right-512x768-v1.png) · 512×768 · SHA-256 `ad61782ee8d91aebf6a70fe70b973ee8e1f9ed514d8853ad0b0eb461dae3dff5`
+- 원화 SHA-256 `32dfcf673c06a3f1c2821ea4d8b459d886f1356b93b7655a2488fee59acf9803`
+- 원화 사선의 추정 정수리·턱끝·밑창 Y는 32·119·591px이며 약 6.43등신이다. [측정 및 추출 기록](manifest.yaml)

@@ -1,11 +1,10 @@
 schema_version: 1
 character_id: jiwan
-status: user_approved_front_four_directions_and_face
+status: user_approved
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
   metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
-  note: 생성 입력으로 사용했으며 결과 이미지의 비율 일치를 검증한 것은 아님.
 body_front_reference:
   source: four_directions_reference
   panel: top_left
@@ -17,7 +16,7 @@ body_front_reference:
 four_directions_reference:
   path: character-jiwan-four-directions-v1.png
   version: v1
-  sha256: a461e4393f9f14aec336e0893c3cbfd4bd8be4d680959f9e78decb104d8490a0
+  sha256: 77305c901b4d5a477f651fb64852cc7251f5011677b53d57be65a7b658acbed0
   width: 1254
   height: 1254
   layout:
@@ -27,15 +26,26 @@ four_directions_reference:
     bottom_right: back
   provenance:
     generator: ImageGen
-    input_body_front_sha256: 0eb7e2fd62d015d4ad07b72fc1652c64cd5c994a23e89a3ef898b4dd07e3f2df
-    input_previous_sheet_sha256: 2e282e7d26c70430767cf0741b083cdc01ed0c60f86f4e4151f5295d884605f0
-    prompt_sha256: 417b3d12acaaca2ef2f70bc28485e6f761ce71e179355780c6c9ef3e30ce9f76
-    prompt_word_count: 137
     status: user_approved
+    approved_on: '2026-12-20'
+    references:
+    - ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+    input_appearance_sha256:
+    - a461e4393f9f14aec336e0893c3cbfd4bd8be4d680959f9e78decb104d8490a0
+    - 4de7b455e21ded5cc26be86f44e420c50d7fdde0cf9b499e9ca8ff41fb801f65
+    previous_revision: 12eddbcc757badaed8bda568a6d77f835f88b963
+    prompt_sha256: e5607c4a6b51b840b0fb1bb4acbc6d658a3ffa5d6ed37b15d32360f5c551c693
+    prompt_word_count: 121
+    edit_source_sha256: 1ae7879471643962a3effb3da9fcbe2c7ceacbe7addaa73e7cf127747db0daaa
   review:
-    approved_on: '2026-12-12'
-    measurement_status: unmeasured
-    note: 사용자가 수정 후보를 채택. 실제 등신과 관절 높이는 미측정.
+    approved_on: '2026-12-20'
+    front_landmarks_y_px:
+      estimated_crown: 18
+      chin: 104
+      sole: 593
+    estimated_heads: 6.7
+    mannequin_heads: 6.4
+    measurement_note: 정수리 위치는 추정이며 전신 높이에 신발 밑창을 포함했다.
 face_reference:
   path: character-jiwan-face-front-square-v1.png
   version: v1
@@ -60,17 +70,28 @@ face_reference:
     - 9
     - 1152
     - 1152
-
 field_motion_inputs:
   idle:
     path: jiwan-front-right-512x768-v1.png
-    sha256: 4de7b455e21ded5cc26be86f44e420c50d7fdde0cf9b499e9ca8ff41fb801f65
+    sha256: 0a9743c6202c97f8d82bdea02924093e06d3ef8fe29d97739f6b066985be58e7
     width: 512
     height: 768
     direction: front-right
   walk:
     path: jiwan-front-right-512x768-v1.png
-    sha256: 4de7b455e21ded5cc26be86f44e420c50d7fdde0cf9b499e9ca8ff41fb801f65
+    sha256: 0a9743c6202c97f8d82bdea02924093e06d3ef8fe29d97739f6b066985be58e7
     width: 512
     height: 768
     direction: front-right
+field_motion_review:
+  approved_on: '2026-12-20'
+  version: v1
+  source_sheet_sha256: 77305c901b4d5a477f651fb64852cc7251f5011677b53d57be65a7b658acbed0
+  source_panel: top_right
+  panel_landmarks_y_px:
+    estimated_crown: 18
+    chin: 107
+    sole: 594
+  estimated_heads: 6.47
+  extraction: crop=436:600:714:3,scale=526:723:flags=lanczos,setsar=1,pad=max(iw\,512):768:(ow-iw)/2:(oh-ih)/2:white,crop=512:768
+  source_sheet: character-jiwan-four-directions-v1.png

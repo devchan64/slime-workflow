@@ -1,11 +1,10 @@
 schema_version: 1
 character_id: mael
-status: user_approved_front_four_directions_and_face
+status: user_approved
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
   metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
-  note: 생성 입력으로 사용했으며 결과 이미지의 비율 일치를 검증한 것은 아님.
 body_front_reference:
   source: four_directions_reference
   panel: top_left
@@ -17,7 +16,7 @@ body_front_reference:
 four_directions_reference:
   path: character-mael-four-directions-v1.png
   version: v1
-  sha256: 02209ed5746d886380847f45f64a1477f1df731b97e3df950e26016452657449
+  sha256: 807214f5d22c5b9ee291ba81b66387ca5f85ceee3f5c1347a8a1dbce280653ee
   width: 1254
   height: 1254
   layout:
@@ -27,15 +26,26 @@ four_directions_reference:
     bottom_right: back
   provenance:
     generator: ImageGen
-    input_body_front_sha256: a4f16ef6513262104d979ae8a1564f704336d52e0ac7ce5ff4f37f487a7cb9dd
-    input_previous_sheet_sha256: ddd14f0c1148b4626798c955723a07f10a8b545bfc8ff892d4ab6362fa627aaa
-    prompt_sha256: 417b3d12acaaca2ef2f70bc28485e6f761ce71e179355780c6c9ef3e30ce9f76
-    prompt_word_count: 137
     status: user_approved
+    approved_on: '2026-12-20'
+    references:
+    - ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+    input_appearance_sha256:
+    - 02209ed5746d886380847f45f64a1477f1df731b97e3df950e26016452657449
+    - 3d9350f5bcac06142b4a09e6ad1698d386eff554b667c6ee76f64a77518e792e
+    previous_revision: 12eddbcc757badaed8bda568a6d77f835f88b963
+    prompt_sha256: da67244c3fc4e01c15725121d5b3e17a99ae451ed1b211a20a43a0e1b126b7db
+    prompt_word_count: 97
+    edit_source_sha256: 539d9eee8f38390d2341334a43ac830d47a28698894df371c9403133c3758191
   review:
-    approved_on: '2026-12-12'
-    measurement_status: unmeasured
-    note: 사용자가 수정 후보를 채택. 실제 등신과 관절 높이는 미측정.
+    approved_on: '2026-12-20'
+    front_landmarks_y_px:
+      estimated_crown: 25
+      chin: 116
+      sole: 605
+    estimated_heads: 6.4
+    mannequin_heads: 6.4
+    measurement_note: 정수리 위치는 추정이며 전신 높이에 신발 밑창을 포함했다.
 face_reference:
   path: character-mael-face-front-square-v1.png
   version: v1
@@ -60,17 +70,28 @@ face_reference:
     - 34
     - 1145
     - 1145
-
 field_motion_inputs:
   idle:
     path: mael-front-right-512x768-v1.png
-    sha256: 3d9350f5bcac06142b4a09e6ad1698d386eff554b667c6ee76f64a77518e792e
+    sha256: 06d668c359ce20bd01bc9e06a14558be53a87730f37b76f8a43d345cc4d61af7
     width: 512
     height: 768
     direction: front-right
   walk:
     path: mael-front-right-512x768-v1.png
-    sha256: 3d9350f5bcac06142b4a09e6ad1698d386eff554b667c6ee76f64a77518e792e
+    sha256: 06d668c359ce20bd01bc9e06a14558be53a87730f37b76f8a43d345cc4d61af7
     width: 512
     height: 768
     direction: front-right
+field_motion_review:
+  approved_on: '2026-12-20'
+  version: v1
+  source_sheet_sha256: 807214f5d22c5b9ee291ba81b66387ca5f85ceee3f5c1347a8a1dbce280653ee
+  source_panel: top_right
+  panel_landmarks_y_px:
+    estimated_crown: 25
+    chin: 115
+    sole: 606
+  estimated_heads: 6.46
+  extraction: crop=446:613:706:0,scale=522:718:flags=lanczos,setsar=1,pad=max(iw\,512):768:(ow-iw)/2:(oh-ih)/2:white,crop=512:768
+  source_sheet: character-mael-four-directions-v1.png

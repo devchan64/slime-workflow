@@ -6,6 +6,10 @@ Codex, Hermes, Antigravity가 slime-workflow의 `skills/` 원본을 직접 읽�
 
 이 폴더는 공개 저장소에서 관리한다. 실제 계정명, 인증 정보, 개인별 승인 내역, 비공개 자료와 대화 내용은 포함하지 않는다. 전역으로 등록한 스킬은 다른 프로젝트에서도 사용될 수 있으므로 등록과 업데이트 전에 지침을 검토한다.
 
+## 캐릭터 베이스라인
+
+[slime-human-enemy-baseline](shared/slime-human-enemy-baseline/SKILL.md)은 인간형 NPC와 인간형 적에 공통으로 적용한다. [전신과 야외 대기 검수](../docs/character-baseline-body-first.md#전신과-야외-대기-검수)에서 측정과 재제작 범위를 확인한다.
+
 ## 처음 등록하기
 
 Python 3.10 이상과 PyYAML을 준비한다. 아래 명령은 `slime-workflow` 루트에서 실행한다. Hermes 공식 스킬은 [기존 공식 폴더](../workflow/domains/hermes_agent/official_skills/)에서 따로 관리한다.
@@ -23,7 +27,7 @@ Python 3.10 이상과 PyYAML을 준비한다. 아래 명령은 `slime-workflow` 
 
 | 원본 폴더 | 적용 대상 | 현재 스킬 |
 |---|---|---|
-| [shared/](shared/) | 세 도구 공통 | `agent-hub-to-app-chat`, `hermes-instruct`, `openai-event-credit-balance`, `slime-game-login-review`, `slime-building-renewal` |
+| [shared/](shared/) | 세 도구 공통 | `agent-hub-to-app-chat`, `hermes-instruct`, `openai-event-credit-balance`, `slime-game-login-review`, `slime-building-renewal`, `slime-human-enemy-baseline` |
 | [codex-antigravity/](codex-antigravity/) | Codex와 Antigravity | `antigravity-collaboration`, `openai-credit-image-generation` |
 | [hermes/](hermes/) | Hermes 전용 | 위 두 스킬의 Hermes 전용 지침 |
 | [codex/](codex/) | Codex 전용 | 비어 있음 |

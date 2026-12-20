@@ -14,12 +14,20 @@
 | 무겸 | 6.4 | 6.3 | [채택본](mugyeom/README.md) · [좌표](mugyeom/manifest.yaml) |
 | 라온 | 6.4 | 6.4 | [채택본](raon/README.md) · [좌표](raon/manifest.yaml) |
 | 로엔 | 6.7 | 6.3 | [채택본](roen/README.md) · [좌표](roen/manifest.yaml) |
-| 서린 | 6.7 | 6.5 | [채택본](seorin/README.md) · [좌표](seorin/manifest.yaml) |
-| 세르크 | 6.7 | 6.4 | [채택본](serk/README.md) · [좌표](serk/manifest.yaml) |
+| 서린 | 6.7 | 6.4 | [채택본](seorin/README.md) · [좌표](seorin/manifest.yaml) |
+| 세르크 | 6.7 | 6.6 | [채택본](serk/README.md) · [좌표](serk/manifest.yaml) |
 | 유나 | 6.7 | 6.6 | [채택본](yuna/README.md) · [좌표](yuna/manifest.yaml) |
+| 드렌 | 6.4 | 6.4 | [채택본](dren/README.md) · [좌표](dren/manifest.yaml) |
+| 마엘 | 6.4 | 6.4 | [채택본](mael/README.md) · [좌표](mael/manifest.yaml) |
+| 오르센 | 6.6 | 6.3 | [채택본](orsen/README.md) · [좌표](orsen/manifest.yaml) |
 | 저장고 포로 | 6.6 | 6.5 | [채택본](prisoner/README.md) · [좌표](prisoner/manifest.yaml) |
 | 부상자 | 6.7 | 6.7 | [채택본](injured-traveler/README.md) · [좌표](injured-traveler/manifest.yaml) |
 | 다미 | 6.7 | 6.7 | [채택본](dami/README.md) · [좌표](dami/manifest.yaml) |
+| 담호 | 6.4 | 6.3 | [채택본](damho/README.md) · [좌표](damho/manifest.yaml) |
+| 지완 | 6.4 | 6.7 | [채택본](jiwan/README.md) · [좌표](jiwan/manifest.yaml) |
+| 이든 | 6.7 | 6.3 | [채택본](eden/README.md) · [좌표](eden/manifest.yaml) |
+| 테사 | 6.4 | 6.5 | [채택본](tesa/README.md) · [좌표](tesa/manifest.yaml) |
+| 로미 | 6.4 | 6.6 | [채택본](romi/README.md) · [좌표](romi/manifest.yaml) |
 
 ## 정면 전신과 4방향 채택
 
@@ -27,7 +35,6 @@
 
 - [은결 v1](eungyeol/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
 - [사벨 v1](sabel/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
-- [오르센 v1](orsen/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
 - [하제 v1](haje/README.md)은 정면 전신과 4방향 채택, 정면 7.2등신 추정. 대화 초상화 v1 채택. 발가락 노출 오류 확인.
 - [바르덴 v1](barden/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
 - [시루 v1](siru/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
@@ -35,17 +42,11 @@
 ## 정면 전신만 채택된 인물
 
 
-- [테사 v1](tesa/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
-- [드렌 v1](dren/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
-- [지완 v1](jiwan/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
 - [수안 v1](suan/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
-- [로미 v1](romi/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
 - [에드란 v1](edran/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
 - [연수 v1](yeonsu/README.md)은 정면 전신과 4방향 채택, 정면 7.3등신 추정.
 - [세온 v1](seon/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
-- [마엘 v1](mael/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
 - [이레크 v1](irek/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
-- [담호 v1](damho/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
 - [이솔 v1](isol/README.md): 정면 전신 채택, 등신 미측정. 4방향·대화 초상화 v1 채택.
 - [나린 v1](narin/README.md): 정면 전신 채택, 등신 미측정. 4방향·대화 초상화 v1 채택.
 - [고람 v1](goram/README.md): 정면 전신 채택, 등신 미측정. 4방향·대화 초상화 v1 채택.
@@ -54,9 +55,33 @@
 
 [지서](jiseo/character-jiseo-face-front-square-v1.png) · [은결](eungyeol/character-eungyeol-face-front-square-v1.png) · [사벨](sabel/character-sabel-face-front-square-v1.png) · [오르센](orsen/character-orsen-face-front-square-v1.png) · [테사](tesa/character-tesa-face-front-square-v1.png) · [드렌](dren/character-dren-face-front-square-v1.png) · [하제](haje/character-haje-face-front-square-v1.png) · [지완](jiwan/character-jiwan-face-front-square-v1.png) · [수안](suan/character-suan-face-front-square-v1.png) · [로미](romi/character-romi-face-front-square-v1.png) · [에드란](edran/character-edran-face-front-square-v1.png) · [연수](yeonsu/character-yeonsu-face-front-square-v1.png) · [세온](seon/character-seon-face-front-square-v1.png) · [마엘](mael/character-mael-face-front-square-v1.png) · [이레크](irek/character-irek-face-front-square-v1.png) · [담호](damho/character-damho-face-front-square-v1.png) · [이솔](isol/character-isol-face-front-square-v1.png) · [바르덴](barden/character-barden-face-front-square-v1.png) · [나린](narin/character-narin-face-front-square-v1.png) · [고람](goram/character-goram-face-front-square-v1.png) · [시루](siru/character-siru-face-front-square-v1.png)
 
+## 2026-12-20 재제작 검수와 v1 채택
+
+12월 19일 등록한 야외 대기·걷기 입력 중 12명에 대해 마네킨을 적용한 4방향 원화와 512×768 시작 프레임을 제작했다. 아래 수치는 재제작 당시의 정면 및 사선 추정치다. 테사와 로미는 보정한 후속 채택본의 값이다. 채택 범위는 마지막 열에 표시한다. 미채택 인물은 이전 원장을 유지한다.
+
+| 인물 | 비교 마네킨 | 후보 정면 | 후보 사선 | 상태 |
+|---|---|---:|---:|---|
+| 담호 | 중성 기본형 | 6.28 | 6.43 | 전신·필드 v1 채택 |
+| 드렌 | 중성 기본형 | 6.40 | 6.48 | 전신·필드 v1 채택 |
+| 지완 | 중성 기본형 | 6.69 | 6.47 | 전신·필드 v1 채택 |
+| 마엘 | 중성 기본형 | 6.37 | 6.46 | 전신·필드 v1 채택 |
+| 오르센 | 남성 다부형 | 6.34 | 6.35 | 전신·필드 v1 채택 |
+| 로미 | 중성 기본형 | 6.60 | 6.62 | 부분 보정 후 전신·필드 v1 채택 |
+| 서린 | 여성 기본형 | 6.40 | 6.40 | 전신·필드 v1 채택 |
+| 세르크 | 근육형 남성 | 6.61 | 6.80 | 전신·필드 v1 채택 |
+| 테사 | 중성 기본형 | 6.54 | 6.49 | 재생성 후 전신·필드 v1 채택 |
+| 이든 | 남성 기본형 | 6.30 | 6.26 | 전신·필드 v1 채택 |
+| 무겸 | 운동형 남성 | 6.31 | 6.40 | 필드만 v1 채택 |
+
+추정 정수리와 신발 밑창을 사용했다. 정면은 소수 첫째 자리로 반올림하면 모두 6.3~6.7 범위다. 다미와 이든은 기존 정면 원화가 없어 남성 기본형을 선택했다. 다미와 부상자는 부상 표현을 뺀 v1을 채택했다. 무겸은 기존 정면을 유지하고 필드 입력만 교체했다. 세르크는 사선이 6.80으로 마네킨 사선 6.61보다 약간 높다.
+
+부분 보정 검토 대상도 현재 그림을 v1으로 채택했다. 담호는 어깨와 팔의 굵기, 지완은 어깨폭, 이든은 머리 크기를 다음 보정 시 확인한다.
+
+[전신과 야외 대기 검수 절차](../../docs/character-baseline-body-first.md#전신과-야외-대기-검수)에 따라 원화와 사선을 구분한다.
+
 ## 스토리 인물 걷기·대기 기준 이미지
 
-대기 자세로 표시한 7명은 원화 오른쪽 걷기 자세에 오류가 있어 왼쪽 대기 자세만 채택했다. 걷기 영상도 대기 자세에서 시작한다.
+대기 자세로 표시한 4명은 원화 오른쪽 걷기 자세에 오류가 있어 왼쪽 대기 자세만 채택했다. 걷기 영상도 대기 자세에서 시작한다.
 
 공통 프레임은 두 동작에 같은 512×768 이미지를 사용한다. 기존에 별도 입력을 사용한 인물은 두 파일을 유지한다.
 
@@ -74,13 +99,13 @@
 | 로엔 | [대기 자세](roen/roen-front-right-512x768-v1.png) | [기록](roen/roen-front-right-v1.md) |
 | 마엘 | [공통](mael/mael-front-right-512x768-v1.png) | [기록](mael/mael-front-right-v1.md) |
 | 모라 | [대기 자세](mora/mora-front-right-512x768-v1.png) | [기록](mora/mora-front-right-v1.md) |
-| 무겸 | [대기 자세](mugyeom/mugyeom-front-right-512x768-v1.png) | [기록](mugyeom/mugyeom-front-right-v1.md) |
+| 무겸 | [공통](mugyeom/mugyeom-front-right-512x768-v1.png) | [기록](mugyeom/mugyeom-front-right-v1.md) |
 | 미레 | [대기](mire/character-mire-field-idle-quarter-512x768-v1.png) [걷기](mire/character-mire-field-walk-quarter-512x768-v1.png)  | [기록](mire/manifest.yaml) |
 | 바르덴 | [공통](barden/barden-front-right-512x768-v1.png) | [기록](barden/barden-front-right-v1.md) |
 | 부상자 | [공통](injured-traveler/injured-traveler-front-right-512x768-v1.png) | [기록](injured-traveler/manifest.yaml) |
 | 사벨 | [공통](sabel/sabel-front-right-512x768-v1.png) | [기록](sabel/sabel-front-right-v1.md) |
-| 서린 | [대기 자세](seorin/seorin-front-right-512x768-v1.png) | [기록](seorin/seorin-front-right-v1.md) |
-| 세르크 | [대기 자세](serk/serk-front-right-512x768-v1.png) | [기록](serk/serk-front-right-v1.md) |
+| 서린 | [공통](seorin/seorin-front-right-512x768-v1.png) | [기록](seorin/seorin-front-right-v1.md) |
+| 세르크 | [공통](serk/serk-front-right-512x768-v1.png) | [기록](serk/serk-front-right-v1.md) |
 | 세온 | [공통](seon/seon-front-right-512x768-v1.png) | [기록](seon/seon-front-right-v1.md) |
 | 수안 | [공통](suan/suan-front-right-512x768-v1.png) | [기록](suan/suan-front-right-v1.md) |
 | 시루 | [공통](siru/siru-front-right-512x768-v1.png) | [기록](siru/siru-front-right-v1.md) |

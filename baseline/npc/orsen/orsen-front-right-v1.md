@@ -1,6 +1,7 @@
-# 오르센 우측 쿼터뷰 모션 기준 v1
+# 오르센 야외 대기·걷기 v1
 
-4방향 원화 오른쪽 위 칸에서 추출한 걷기·대기 공통 프레임이다. 전신 비율을 유지하고 상하 여백을 32px로 맞췄다.
+2026-12-20 채택. [4방향 원화](character-orsen-four-directions-v1.png)의 오른쪽 위 우측 사선을 비율 유지해 추출했다. 두 동작의 공통 시작·종료 입력이다.
 
-- [character-orsen-four-directions-v1.png](character-orsen-four-directions-v1.png) · SHA-256 `dc125ce81cd7d81d11adfd22550bdc8b96e98d9c3232401d70096bd4a6d1eb03`
-- [orsen-front-right-512x768-v1.png](orsen-front-right-512x768-v1.png) · SHA-256 `f91df815c0bd299255b78479259354c2238d0422a3d9dfc5f66b3e70d7d6aa17`
+- [공통 PNG](orsen-front-right-512x768-v1.png) · 512×768 · SHA-256 `3dc4c68a1c1b1befff5489c07ff659917c231cab7c169ffd1bc52d698824a0b0`
+- 원화 SHA-256 `e4dacbafc6cb134cd4c0341cdf9f7ca7447e66923335b9a5e433a3ba8ce364ed`
+- 원화 사선의 추정 정수리·턱끝·밑창 Y는 25·116·603px이며 약 6.35등신이다. [측정 및 추출 기록](manifest.yaml)

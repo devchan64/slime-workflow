@@ -1,11 +1,10 @@
 schema_version: 1
 character_id: romi
-status: user_approved_front_four_directions_and_face
+status: user_approved
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
   metadata: ../../mannequin/neutral-body-four-directions-6.4heads-v1.yaml
-  note: 생성 입력으로 사용했으며 결과 이미지의 비율 일치를 검증한 것은 아님.
 body_front_reference:
   source: four_directions_reference
   panel: top_left
@@ -17,7 +16,7 @@ body_front_reference:
 four_directions_reference:
   path: character-romi-four-directions-v1.png
   version: v1
-  sha256: bb716a944d693c043f39998a2a42848696b400b79982a1266280c7815794bd07
+  sha256: 7d52024f2048e6202560d751637da602240e03ce282d2af8a0bc5f62d8def08c
   width: 1254
   height: 1254
   layout:
@@ -27,12 +26,24 @@ four_directions_reference:
     bottom_right: back
   provenance:
     generator: ImageGen
-    input_body_front_sha256: ed515aa06cef95bee34d8745ad430fa17dbacc52c68ebbf0d645482f7e18475e
     status: user_approved
+    approved_on: '2026-12-20'
+    references:
+    - ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+    input_appearance_sha256:
+    - 29dc17e5cf01ca7320a31a4c494b4148cd7cb2733a1c71b925cadcd033420394
+    previous_revision: 12c1c994e4d42959e937bd14e01496306895afcb
+    prompt_sha256: 83e14843c86de766727da1eb189bec86640abf32296d661e621f42818498311d
+    prompt_word_count: 115
   review:
-    approved_on: '2026-12-12'
-    measurement_status: unmeasured
-    note: 사용자가 4방향 시트를 채택했다. 6.3~6.7등신 기준 충족 여부는 미확인이다.
+    approved_on: '2026-12-20'
+    front_landmarks_y_px:
+      estimated_crown: 26
+      chin: 112
+      sole: 594
+    estimated_heads: 6.6
+    mannequin_heads: 6.4
+    measurement_note: 정수리 위치는 추정이며 전신 높이에 신발 밑창을 포함했다.
 face_reference:
   path: character-romi-face-front-square-v1.png
   version: v1
@@ -57,17 +68,28 @@ face_reference:
     - 59
     - 1112
     - 1112
-
 field_motion_inputs:
   idle:
     path: romi-front-right-512x768-v1.png
-    sha256: 5ea0dfd3f0881b411493b58e385375d3b20c07be309450bf0172e9c4b1685786
+    sha256: 7ecaf0bae1cc92bf7fa14b81bab48a3c8a7ae312c94c12f45abeac599bc93da1
     width: 512
     height: 768
     direction: front-right
   walk:
     path: romi-front-right-512x768-v1.png
-    sha256: 5ea0dfd3f0881b411493b58e385375d3b20c07be309450bf0172e9c4b1685786
+    sha256: 7ecaf0bae1cc92bf7fa14b81bab48a3c8a7ae312c94c12f45abeac599bc93da1
     width: 512
     height: 768
     direction: front-right
+field_motion_review:
+  approved_on: '2026-12-20'
+  version: v1
+  source_sheet_sha256: 7d52024f2048e6202560d751637da602240e03ce282d2af8a0bc5f62d8def08c
+  source_panel: top_right
+  panel_landmarks_y_px:
+    estimated_crown: 26
+    chin: 112
+    sole: 595
+  estimated_heads: 6.62
+  extraction: crop=438:602:713:2,scale=526:723:flags=lanczos,setsar=1,pad=max(iw\,512):768:(ow-iw)/2:(oh-ih)/2:white,crop=512:768
+  source_sheet: character-romi-four-directions-v1.png

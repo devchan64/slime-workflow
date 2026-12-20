@@ -1,5 +1,7 @@
-# 무겸 우측 쿼터뷰 모션 기준 v1
+# 무겸 야외 대기·걷기 v1
 
-ImageGen 원화의 왼쪽 대기 자세만 채택했다. 오른쪽 걷기 자세는 오류로 제외했다. 두 영상의 시작·종료 입력은 아래 대기 자세다.
+2026-12-20 채택. 대기용으로 별도 생성한 4방향 시트의 오른쪽 위 우측 사선을 비율 유지해 추출했다. 두 동작의 공통 시작·종료 입력이다. 정면과 기존 4방향 채택본은 유지했다.
 
-- [mugyeom-front-right-512x768-v1.png](mugyeom-front-right-512x768-v1.png) · SHA-256 `268ead8677d11af9a0c065aaa45514e4aa5bd2bf5634fbe8208744939a4db3af`
+- [공통 PNG](mugyeom-front-right-512x768-v1.png) · 512×768 · SHA-256 `0ea67808efb5c017c8969da2eae018fde4d5ea3ff6dd6162ca2ff05e66bb33b3`
+- 원화 SHA-256 `d683226bfaa18dafb80176d34edb4bea6ef0f166e3e9f9402b77e80ccf57c103`
+- 원화 사선의 추정 정수리·턱끝·밑창 Y는 25·113·588px이며 약 6.40등신이다. [측정 및 추출 기록](manifest.yaml)

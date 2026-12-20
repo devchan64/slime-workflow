@@ -1,6 +1,7 @@
-# 드렌 우측 쿼터뷰 모션 기준 v1
+# 드렌 야외 대기·걷기 v1
 
-4방향 원화 오른쪽 위 칸에서 추출한 걷기·대기 공통 프레임이다. 전신 비율을 유지하고 상하 여백을 32px로 맞췄다.
+2026-12-20 채택. [4방향 원화](character-dren-four-directions-v1.png)의 오른쪽 위 우측 사선을 비율 유지해 추출했다. 두 동작의 공통 시작·종료 입력이다.
 
-- [character-dren-four-directions-v1.png](character-dren-four-directions-v1.png) · SHA-256 `14ad231473457d62e5fc03e5bf333e14a33ae4810d7f864e7a598867c8fa62f9`
-- [dren-front-right-512x768-v1.png](dren-front-right-512x768-v1.png) · SHA-256 `0c7a7f5feff05aa2cb75bd5f76ca95ad8847b42714f96db1f6f39704ab635b6d`
+- [공통 PNG](dren-front-right-512x768-v1.png) · 512×768 · SHA-256 `696888be678a988855f59e192e57a42539fffd48afa0e79ddfb155192a293cce`
+- 원화 SHA-256 `54ee036075401a9cd0e5dbebeec9c7fbb7a51e3bbd2d33e3506c7fd26046c9a2`
+- 원화 사선의 추정 정수리·턱끝·밑창 Y는 20·108·590px이며 약 6.48등신이다. [측정 및 추출 기록](manifest.yaml)

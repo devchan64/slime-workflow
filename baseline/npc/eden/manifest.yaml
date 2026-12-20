@@ -1,17 +1,15 @@
 schema_version: 1
 character_id: eden
-reference_scope: field_motion_only
-
 field_motion_inputs:
   idle:
     path: eden-front-right-512x768-v1.png
-    sha256: b2cf7864e1eadcb81835eea38d8b3b1f15c6ed942bc3dc39b9c5f8216f12fcff
+    sha256: 8923b0f62afcb5b14a64d110b5444c62685e4fbfff70e67a2ca41279b3fd4010
     width: 512
     height: 768
     direction: front-right
   walk:
     path: eden-front-right-512x768-v1.png
-    sha256: b2cf7864e1eadcb81835eea38d8b3b1f15c6ed942bc3dc39b9c5f8216f12fcff
+    sha256: 8923b0f62afcb5b14a64d110b5444c62685e4fbfff70e67a2ca41279b3fd4010
     width: 512
     height: 768
     direction: front-right
@@ -21,3 +19,61 @@ field_motion_source:
   width: 1024
   height: 1536
   direction: front-right
+  usage: appearance_reference_only
+status: user_approved
+body_proportion_reference:
+  path: ../../mannequin/male-body-four-directions-6.7heads-v1.png
+  sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+  metadata: ../../mannequin/male-body-four-directions-6.7heads-v1.yaml
+body_front_reference:
+  source: four_directions_reference
+  panel: top_left
+  crop_xywh_px:
+  - 0
+  - 0
+  - 627
+  - 627
+four_directions_reference:
+  path: character-eden-four-directions-v1.png
+  version: v1
+  sha256: 26e0b7e352a45623539b74e18bbc55d2579363c0b17100c73f0e5ed8999e9a1c
+  width: 1254
+  height: 1254
+  layout:
+    top_left: front
+    top_right: right_three_quarter
+    bottom_left: right_profile
+    bottom_right: back
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-20'
+    references:
+    - ../../mannequin/male-body-four-directions-6.7heads-v1.png
+    input_appearance_sha256:
+    - 2ef76567a0535352dbc3c35eba8be35f0aa1b6dcb90291d03186b100e3bafbf9
+    previous_revision: 12eddbcc757badaed8bda568a6d77f835f88b963
+    prompt_sha256: 6193fc8f4bf6b23e8e4a4a6dd28e81a29b4c59f1738c4689daa398be8bebd17d
+    prompt_word_count: 97
+    edit_source_sha256: 9df69dbb4f6a7d6746cff0d34dc6b05587743bbb774ebe32889024449f5d94d4
+  review:
+    approved_on: '2026-12-20'
+    front_landmarks_y_px:
+      estimated_crown: 27
+      chin: 118
+      sole: 600
+    estimated_heads: 6.3
+    mannequin_heads: 6.7
+    measurement_note: 정수리 위치는 추정이며 전신 높이에 신발 밑창을 포함했다.
+field_motion_review:
+  approved_on: '2026-12-20'
+  version: v1
+  source_sheet_sha256: 26e0b7e352a45623539b74e18bbc55d2579363c0b17100c73f0e5ed8999e9a1c
+  source_panel: top_right
+  panel_landmarks_y_px:
+    estimated_crown: 27
+    chin: 119
+    sole: 603
+  estimated_heads: 6.26
+  extraction: crop=445:612:698:0,scale=526:723:flags=lanczos,setsar=1,pad=max(iw\,512):768:(ow-iw)/2:(oh-ih)/2:white,crop=512:768
+  source_sheet: character-eden-four-directions-v1.png

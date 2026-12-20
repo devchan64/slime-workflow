@@ -117,7 +117,7 @@ def write_height_settings(comparison_roster_data):
         '',
         '# 가람 대비 키 설정과 원화 재검수',
         '',
-        f"가람 {format_character_height(comparison_roster_data, 100)}(100%) 기준으로 라온·도윤·하제·연수·로엔·모라의 지정 비율을 적용했다. 오르센과 무겸을 포함한 나머지 인물의 키는 시안이다. "
+        f"가람 {format_character_height(comparison_roster_data, 100)}(100%) 기준으로 라온·도윤·하제·연수·로엔·모라·다미·부상자·저장고 포로의 지정 비율을 적용했다. 오르센과 무겸을 포함한 나머지 인물의 키는 시안이다. "
         '[도윤·하제·연수 재검수](README.md#정면-재검수) · [측정 방법과 한계](README.md) · [시트 목록](index.md)',
         '',
         '| 시트 | 원화 | 키 설정 | 환산 키 | 필드 1배(px) | 비교 시트(px) | 정수리 C | 턱끝 H | 밑창 S | 추정 등신 | 민감도 범위 | 검수 |',
@@ -194,7 +194,8 @@ def render_height_comparisons(field_output_only=False):
             draw_sheet_label(sheet_drawing_context, (235, 47), '가람 기준 키 비교', 35, 'white')
             draw_sheet_label(sheet_drawing_context, (980, 47), f"정수리 추정선   ·   가람 {format_character_height(comparison_roster_data, 100)} (100%)", 23, '#cadbe1')
         else:
-            draw_sheet_label(sheet_drawing_context, (263, 47), f'{sheet_number_value:02}    가람 기준 키 비교  /  시안', 32, 'white')
+            sheet_display_label = comparison_roster_data.get('sheet_labels', {}).get(sheet_number_value, '시안')
+            draw_sheet_label(sheet_drawing_context, (263, 47), f'{sheet_number_value:02}    가람 기준 키 비교  /  {sheet_display_label}', 32, 'white')
             draw_sheet_label(sheet_drawing_context, (1060, 48), f"정수리 추정선 기준   ·   가람 {format_character_height(comparison_roster_data, 100)} (100%)", 21, '#cadbe1')
             draw_sheet_label(sheet_drawing_context, (1450, 48), f'{current_sheet_count} / 5명    빈자리 {5-current_sheet_count}', 24, '#ffda91')
         for height_tick_percent in range(0, 116, 5):

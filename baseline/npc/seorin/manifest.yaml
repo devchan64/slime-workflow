@@ -7,54 +7,36 @@ body_proportion_reference:
   metadata: ../../mannequin/female-body-four-directions-6.7heads-v1.yaml
 four_directions_reference:
   path: character-seorin-four-directions-v1.png
-  sha256: 3c81a0f854e322511396c3cdb864a4baddce0fdf4d7f98c28869b56855ad2581
+  version: v1
+  sha256: 4659a2c83737c533f3417a28782a2494f5d73f6ad3b3d11047f62ff3affc07db
   width: 1254
   height: 1254
+  layout:
+    top_left: front
+    top_right: right_three_quarter
+    bottom_left: right_profile
+    bottom_right: back
   provenance:
     generator: ImageGen
     status: user_approved
+    approved_on: '2026-12-20'
     references:
     - ../../mannequin/female-body-four-directions-6.7heads-v1.png
-    generation_prompt: Reduce the entire head including face, hair and bun across
-      all four views by 11 percent around the neck junction, using the female basic
-      6.7-head mannequin. Preserve character identity, costume, body dimensions and
-      pose.
-    iterations:
-    - sha256: e8d8fb52e2bfc58fd2bc24fee7516ac8479e2cf61fbbc40b79d0d2b0a682400b
-      prompt: Edit this square wooden mannequin directly, painting human skin and
-        the described identity and clothes over its exact joint positions, shoulder
-        span, torso and pelvis, limbs, anatomical head size and sole levels. Match
-        mannequin's adult 6.5-ish heads, no chibi.  Seorin, adult woman archivist.
-        Straight posture, elongated oval face, dark narrow almond eyes, black hair
-        in low neat bun, long muted indigo open-front overcoat over pale gray linen
-        high-cuffed sleeves, straight charcoal skirt, flat shoes. Quiet thoughtful
-        expression; no books in hands.  All four consistent full bodies in 2x2 front,
-        screen-right front oblique, right profile, straight back. Soft painted 2D
-        RPG game art, fine warm brown contours, plain ivory ground, calm idle, empty
-        hands, uncropped, no lettering.
-      selected: false
-    - sha256: 49fff80a80221967deee22c3f85a93f7cfe5ead2ce3bd1b83debbe2143f14620
-      prompt: Make a proportion correction to image 1 using mannequin image 2. Current
-        anatomical head length 77px, target 86px; enlarge the whole head including
-        skull width, facial features and jaw by 11% in ALL four views. NOT more hair
-        volume. Keep skull crown and boot soles approximately fixed; lower chin, shoulder
-        line and elbow positions accordingly. Weighty limbs and same shoulder-to-height
-        and pelvis-to-height ratios as mannequin. Maintain individual facial identity,
-        colors, outfit, 2x2 correct directions and square canvas. Leave visible white
-        margin above hair in every panel, including any headband. Feet fully visible.
-        Exact 2D hand-painted game art. No guides or text.
-      selected: false
-    - sha256: 3c81a0f854e322511396c3cdb864a4baddce0fdf4d7f98c28869b56855ad2581
-      prompt: Reduce the entire head including face, hair and bun across all four
-        views by 11 percent around the neck junction, using the female basic 6.7-head
-        mannequin. Preserve character identity, costume, body dimensions and pose.
-      selected: true
-    art_style_version: 1.5.0
-    edit_source_sha256: 3298a22d1f23aa7cff01a032bd306aecc59a968982b0f73114516d926fb1c48e
+    input_appearance_sha256:
+    - 3c81a0f854e322511396c3cdb864a4baddce0fdf4d7f98c28869b56855ad2581
+    - d9e0d4de4ce73f9def7df0d176b87cfc0bb27cf2048c160b0018ae316ca991f2
+    previous_revision: 12eddbcc757badaed8bda568a6d77f835f88b963
+    prompt_sha256: dd9cc7cf4dcf62e0ed2d5e4f1efb6f2fc16ef995480a78f43dd6afdc830dfb65
+    prompt_word_count: 262
   review:
-    estimated_heads: 6.8
+    approved_on: '2026-12-20'
+    front_landmarks_y_px:
+      estimated_crown: 22
+      chin: 113
+      sole: 604
+    estimated_heads: 6.4
     mannequin_heads: 6.7
-    measurement_note: 머리카락 최상단부터 턱끝 기준 정면 근삿값. 방향별 동일 전신 높이 비교 후 사용자 채택.
+    measurement_note: 정수리 위치는 추정이며 전신 높이에 신발 밑창을 포함했다.
 face_reference:
   path: character-seorin-face-front-square-v1.png
   sha256: 59a15eb85b22b0bcd2d41e4ef162119f058e51075ad9a745bbd24655daa09289
@@ -65,10 +47,9 @@ face_reference:
     status: user_approved
     references:
     - character-seorin-four-directions-v1.png
-    generation_prompt: Redraw the approved front-view bust crop as a square dialogue
-      portrait. Preserve the face, center part, low bun, soft painted skin, muted
-      mauve coat and overlapping beige collar. Use the front crop as the sole image
-      reference.
+    generation_prompt: Redraw the approved front-view bust crop as a square dialogue portrait. Preserve the face,
+      center part, low bun, soft painted skin, muted mauve coat and overlapping beige collar. Use the front crop
+      as the sole image reference.
     art_style_version: 1.5.0
     source_sha256: 3c81a0f854e322511396c3cdb864a4baddce0fdf4d7f98c28869b56855ad2581
     source_crop_xyxy:
@@ -76,17 +57,37 @@ face_reference:
     - 7
     - 401
     - 193
-
+    references_revision: 12eddbcc757badaed8bda568a6d77f835f88b963
 field_motion_inputs:
   idle:
     path: seorin-front-right-512x768-v1.png
-    sha256: d9e0d4de4ce73f9def7df0d176b87cfc0bb27cf2048c160b0018ae316ca991f2
+    sha256: 92b845850e3c8d50f30a3d71cdb1d26cd7e9db18763b5204eee20785088360e0
     width: 512
     height: 768
     direction: front-right
   walk:
     path: seorin-front-right-512x768-v1.png
-    sha256: d9e0d4de4ce73f9def7df0d176b87cfc0bb27cf2048c160b0018ae316ca991f2
+    sha256: 92b845850e3c8d50f30a3d71cdb1d26cd7e9db18763b5204eee20785088360e0
     width: 512
     height: 768
     direction: front-right
+body_front_reference:
+  source: four_directions_reference
+  panel: top_left
+  crop_xywh_px:
+  - 0
+  - 0
+  - 627
+  - 627
+field_motion_review:
+  approved_on: '2026-12-20'
+  version: v1
+  source_sheet_sha256: 4659a2c83737c533f3417a28782a2494f5d73f6ad3b3d11047f62ff3affc07db
+  source_panel: top_right
+  panel_landmarks_y_px:
+    estimated_crown: 22
+    chin: 113
+    sole: 604
+  estimated_heads: 6.4
+  extraction: crop=440:605:709:8,scale=526:723:flags=lanczos,setsar=1,pad=max(iw\,512):768:(ow-iw)/2:(oh-ih)/2:white,crop=512:768
+  source_sheet: character-seorin-four-directions-v1.png

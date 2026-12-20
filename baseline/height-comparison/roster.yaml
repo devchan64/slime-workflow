@@ -1,4 +1,7 @@
-field_height_version: v1
+field_height_version: v2
+sheet_labels:
+  4: 정규
+  9: 정규
 sheets:
   1:
   - daon
@@ -17,7 +20,7 @@ sheets:
   - seorin
   4:
   - damho
-  - null
+  - dami
   - eden
   - jiwan
   5:
@@ -43,8 +46,8 @@ sheets:
   9:
   - seon
   - yeonsu
-  - null
-  - null
+  - injured-traveler
+  - prisoner
 people:
   garam:
     name: 가람
@@ -319,7 +322,6 @@ people:
     crown_y: 28
     chin_y: 107
     sole_y: 601
-excluded_people:
   dami:
     name: 다미
     view: front
@@ -327,10 +329,7 @@ excluded_people:
     sha256: 88730d0e40ec7ea2e638f7aee382a0dca50ee099020e5399a5ab1fdaae0c6343
     crown_y: 20
     chin_y: 105
-    sole_y: 589
-    reason: 키 배율 미지정
-    previous_sheet: 4
-    previous_column: 3
+    sole_y: 595
   injured-traveler:
     name: 부상자
     view: front
@@ -338,10 +337,8 @@ excluded_people:
     sha256: 87646313a25375e4ec7f01275c3eb68a6c17ff1addd60d8e53cb1f308690673e
     crown_y: 16
     chin_y: 101
-    sole_y: 582
-    reason: 키 배율 미지정
-    previous_sheet: 9
-    previous_column: 4
+    sole_y: 587
+    panel_bottom: 610
   prisoner:
     name: 저장고 포로
     view: front
@@ -349,8 +346,5 @@ excluded_people:
     sha256: 5d6c636e5802ccb28554e223ef7831d640a2bb9925aa8e80096d1fad676974ff
     crown_y: 22
     chin_y: 110
-    sole_y: 591
-    reason: 키 배율 미지정
-    previous_sheet: 9
-    previous_column: 5
-    previous_percent: 104
+    sole_y: 598
+excluded_people: {}

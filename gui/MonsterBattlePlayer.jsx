@@ -2,7 +2,7 @@ import {readSavedSheet} from "./spriteSave.mjs";
 import {actorFolder,attackMotions,attackClipFor,slashPath} from './battleMotions.mjs';
 import {isHumanActor,isCompanion,companionCatalog,loadCompanionBattleActor} from './companionBattle.mjs';
 import React,{useEffect,useRef,useState} from 'react';
-import {createBattleActorImage,renderBattleSceneFrame,placeBattleActors,createBattleActorLabel,calculateBattleActorBounds,createBattleStage,readBattleSpriteGeometry,BATTLE_PRESENTATION_DEFINITION,BATTLE_BACKGROUND_OPTIONS,CellAnimation,firstHitMarkerFrame,hitMarkerFrames,hurtMarkerOffset,createBoardActorAnimation,bindCellTexture,calculateMonsterIdleScale,resolveActorBodyHeight,calculateBattleActorSheetScale,ACTOR_SIZES,MONSTER_BATTLE_OPTIONS,registeredMonsterIdlePath,registeredMonsterBattleSheetPath,resolveActorArtworkDirection,shouldMirrorPresentationActor,calculateBattleViewport,prepareBattlePlayback,sampleBattleCombatant,advanceBattlePlayback,hasPresentationPlaybackCompleted} from './ui/battle/vendor/battle-renderer/battle-renderer.mjs';
+import {createBattleActorImage,renderBattleSceneFrame,placeBattleActors,createBattleActorLabel,calculateBattleActorBounds,createBattleStage,readBattleSpriteGeometry,BATTLE_PRESENTATION_DEFINITION,BATTLE_BACKGROUND_OPTIONS,CellAnimation,firstHitMarkerFrame,hitMarkerFrames,hurtMarkerOffset,createBoardActorAnimation,bindCellTexture,calculateMonsterIdleScale,resolveActorDisplayHeight,resolveActorBodyHeight,calculateBattleActorSheetScale,ACTOR_SIZES,MONSTER_BATTLE_OPTIONS,registeredMonsterIdlePath,registeredMonsterBattleSheetPath,resolveActorArtworkDirection,shouldMirrorPresentationActor,calculateBattleViewport,prepareBattlePlayback,sampleBattleCombatant,advanceBattlePlayback,hasPresentationPlaybackCompleted} from './ui/battle/vendor/battle-renderer/battle-renderer.mjs';
 import StatusTag from './StatusTag.jsx';
 import GeneratorSectionCard from './GeneratorSectionCard.jsx';
 import {managementCommand} from './managementCommand.js';
@@ -66,7 +66,12 @@ function BattleCanvas({actors,request,zoom,backgroundId,paused,heightGuide,ancho
       const plan=prepareBattlePlayback({frameDurations:durations,hasAttackClip:!!attackClip,humanSlash:entries[0].attack?.path===slashPath,contactFrameIndex,contactFrameIndices,result,layoutDuration:definition.layoutDurationMs,recoveryDuration:definition.recoveryDurationMs,effectDuration:definition.effectDurationMs,hurtDuration});
       const hitTime=plan.hitTimes[0],lastHitTime=plan.lastHitTime,attackDuration=plan.clipDuration,total=plan.totalDuration;
       let automatic=[],renders=[],serial=-1,startedAt=0,playing=false,lastFrame='',impact,shadows,guides,distanceLabel,guideLabels=[],guideScale=1,playbackTime=0,lastTick=null,previousClip=-1,reaction={lastHitTime:null,lastObserved:null,initial:0,peak:0};
-      const sizes=entries.map((actor,index)=>isHumanActor(actor.id)?1:index===1&&targetSize!=='registered'?ACTOR_SIZES[targetSize].scale:(actor.sheets.idle.runtimeDimensions?.gameBodyHeight||80)/80);
+      const sizes=entries.map((actor,index)=>{
+        if(!isHumanActor(actor.id)&&index===1&&targetSize!=='registered')return ACTOR_SIZES[targetSize].scale;
+        const actorProfileId=isCompanion(actor.id)?actor.id.slice('companion:'.length):actor.id;
+        const defaultSizeRatio=isHumanActor(actor.id)?1:(actor.sheets.idle.runtimeDimensions?.gameBodyHeight||80)/80;
+        return resolveActorDisplayHeight(1,actorProfileId,defaultSizeRatio);
+      });
       const {width:viewportWidth,height:viewportHeight}=viewportSize;
       const viewport=calculateBattleViewport(viewportWidth,viewportHeight,Math.max(...sizes),definition.heightViewportRatio,definition.groundViewportRatio);
       const ground=viewport.ground, baseHeight=viewport.baseHeight;
@@ -79,7 +84,7 @@ function BattleCanvas({actors,request,zoom,backgroundId,paused,heightGuide,ancho
           entries.forEach((actor,index)=>Object.entries(actor.sheets).forEach(([action,sheet])=>{const key=`actor-${index}-${action}`;sheet.key=key;this.textures.addImage(key,sheet.image);bindCellTexture(this,key,sheet.animation);}));
           const leftIndex=isHumanActor(entries[1].id)&&!isHumanActor(entries[0].id)?1:0;
           const heights=sizes.map(size=>baseHeight*size*zoomRef.current);
-          const scales=entries.map((actor,index)=>isHumanActor(actor.id)?heights[index]/actor.sheets.idle.runtimeDimensions.referenceBodyHeight:calculateMonsterIdleScale(heights[index],actor.sheets.idle.animation.data.frames[0].rect.height));
+          const scales=entries.map((actor,index)=>isHumanActor(actor.id)?heights[index]/actor.sheets.idle.runtimeDimensions.referenceBodyHeight:calculateMonsterIdleScale(heights[index],actor.sheets.idle.animation.data.frames[0].rect.height,actor.id));
           guideScale=baseHeight/80;
           shadows=stage.shadows;
           renders=entries.map((actor,index)=>{const image=createBattleActorImage(this,0,ground,`actor-${index}-idle`,{depth:2,scale:scales[index],mirror:shouldMirrorPresentationActor((actor.direction||resolveActorArtworkDirection(isHumanActor(actor.id)?'human':actor.id)),index===leftIndex),outline:actor.id==='player'});const name=actor.id==='player'?null:createBattleActorLabel(this,{x:0,ground,baseHeight,text:actor.name||labelFor(actor.id),side:index===leftIndex?'ally':'enemy',zoom:1,depth:4});actor.frameGeometry=readBattleSpriteGeometry(actor.sheets.idle.image,actor.sheets.idle.animation);actor.hitGeometry=actor.sheets.hurt?new Map([...actor.frameGeometry,...readBattleSpriteGeometry(actor.sheets.hurt.image,actor.sheets.hurt.animation)]):actor.frameGeometry;return {actor,image,name,mirror:image.flipX};});

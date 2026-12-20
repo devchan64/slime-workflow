@@ -7,76 +7,37 @@ body_proportion_reference:
   metadata: ../../mannequin/male-muscular-body-four-directions-6.7heads-v1.yaml
 four_directions_reference:
   path: character-serk-four-directions-v1.png
-  sha256: 597af463cda3177e9efa3ddc35267d40520da049d99a4e1af8c2e8f0556fa53f
+  version: v1
+  sha256: e9992e9490ca988339d55229bceb33008433e86d5736860bb46875e27cdb1dcb
   width: 1254
   height: 1254
+  layout:
+    top_left: front
+    top_right: right_three_quarter
+    bottom_left: right_profile
+    bottom_right: back
   provenance:
     generator: ImageGen
     status: user_approved
+    approved_on: '2026-12-20'
     references:
     - ../../mannequin/male-muscular-body-four-directions-6.7heads-v1.png
-    generation_prompt: Reduce the entire head in all four views by 5 percent around
-      the neck junction. Match the 6.7-head male muscular mannequin and preserve the
-      character, costume, body, stance and layout.
-    iterations:
-    - sha256: 750bea4fd63bcb477f37bb32654f3e9f7ea7339c7d56787781680adec671a706
-      prompt: Edit this square wooden mannequin directly, painting human skin and
-        the described identity and clothes over its exact joint positions, shoulder
-        span, torso and pelvis, limbs, anatomical head size and sole levels. Match
-        mannequin's adult 6.5-ish heads, no chibi. Muscular adult man with very short
-        ash brown buzz cut, angular broad jaw, dark amber eyes, reddish tan complexion.
-        Stacked horizontal reddish-brown hide torso bands, rounded pauldrons, thick
-        bracers, short squared thigh panels, charcoal trousers, square-toe boots.
-        All four consistent full bodies in 2x2 front, screen-right front oblique,
-        right profile, straight back. Soft painted 2D RPG game art, fine warm brown
-        contours, plain ivory ground, calm idle, empty hands, uncropped, no lettering.
-      selected: false
-    - sha256: 83bf068461e90d0dbfd4727cce56a14070418964c91bee2bb0b086e516961d7b
-      prompt: Make a proportion correction to image 1 using mannequin image 2. Current
-        anatomical head length 76px, target 85px; enlarge the whole head including
-        skull width, facial features and jaw by 12% in ALL four views. NOT more hair
-        volume. Keep skull crown and boot soles approximately fixed; lower chin, shoulder
-        line and elbow positions accordingly. Weighty limbs and same shoulder-to-height
-        and pelvis-to-height ratios as mannequin. Maintain individual facial identity,
-        colors, outfit, 2x2 correct directions and square canvas. Leave visible white
-        margin above hair in every panel, including any headband. Feet fully visible.
-        Exact 2D hand-painted game art. No guides or text.
-      selected: false
-    - sha256: 63d4cbaa7bc120f3cc845898f14f41d2cd9942456623eda5a41f5f314ea9800a
-      prompt: Edit this four-direction illustration. The head is now slightly too
-        large. Shrink each full head including face and hair by exactly 10% around
-        its top/crown; raise chin and leave neck visible. Match the silhouette of
-        reference 2. Preserve all remaining body outlines, pose, colors, costume,
-        lighting, alignment and margins, unlabelled. Four anatomically consistent
-        adult views.
-      selected: false
-    - sha256: e4d40757af86f2fd0b3bef1e918492e8eb796c48d1ed09d378e4ae2b5550e9d1
-      prompt: Repaint the character in reference 1 using reference 2 mannequin for
-        actual proportions. Increase head height by 4 percent with unchanged hair,
-        face and body height, visible neck. Match the mannequin's shoulder width,
-        pelvis, relaxed leg and calf thickness and knee location. Keep all four clear
-        directions, original costume details, face identity and same color rendering.  No
-        text or held items.
-      selected: false
-    - sha256: 215e63c011de08f53f4631f0e9030b4015025d79ad87bddc019d8db6ddda810e
-      prompt: Enlarge the entire head by 8 percent on these four adult character views.
-        Keep the position of chin, feet, all joints and body the same; slightly expand
-        cranium UPWARD and sidewards, leaving top margin (allow a bit more white margin
-        around each full figure). Keep the precise face identity, outfit, adult sturdy
-        proportions and all existing weapon-free four directions. Match exact square
-        framing, no writing.
-      selected: false
-    - sha256: 597af463cda3177e9efa3ddc35267d40520da049d99a4e1af8c2e8f0556fa53f
-      prompt: Reduce the entire head in all four views by 5 percent around the neck
-        junction. Match the 6.7-head male muscular mannequin and preserve the character,
-        costume, body, stance and layout.
-      selected: true
-    art_style_version: 1.5.0
-    edit_source_sha256: 411b91fc775f7f0a4266a6361a51fde95b8ddee7dff2d22053de22cfbecdeb6b
+    input_appearance_sha256:
+    - 597af463cda3177e9efa3ddc35267d40520da049d99a4e1af8c2e8f0556fa53f
+    - 6f076ac99ec4d447192652ba28dc94e4b9044fc9ab75a92d6b7fa199146c9c4d
+    previous_revision: 12eddbcc757badaed8bda568a6d77f835f88b963
+    prompt_sha256: 1bc88e984ccba85c3c356ebe9ae66ba7271e5617cd7fe8f1b11b21ab937914ca
+    prompt_word_count: 111
+    edit_source_sha256: 93bc976c885e1b459bde76c1c727aa2834efddb83f882ac3088d4d781a3cc457
   review:
-    estimated_heads: 6.9
+    approved_on: '2026-12-20'
+    front_landmarks_y_px:
+      estimated_crown: 24
+      chin: 109
+      sole: 586
+    estimated_heads: 6.6
     mannequin_heads: 6.7
-    measurement_note: 정면 머리카락 최상단부터 턱끝까지를 기준으로 한 근삿값. 같은 전신 높이에서 마네킨과 나란히 비교한 뒤 채택.
+    measurement_note: 정수리 위치는 추정이며 전신 높이에 신발 밑창을 포함했다.
 face_reference:
   path: character-serk-face-front-square-v1.png
   sha256: 5813c48d070fa942d04a4e92ec463e1f26b927a79c09251e2c0287b39030594c
@@ -94,9 +55,10 @@ face_reference:
     - 382
     - 159
     art_style_version: 1.5.0
-    generation_prompt: Faithful high-resolution redrawing of the approved front-view
-      bust crop. Preserve narrow eyes, angled eyebrows, close brown hair, broad angular
-      jaw, reddish tan complexion, curved leather binding and rounded pauldrons.
+    generation_prompt: Faithful high-resolution redrawing of the approved front-view bust crop. Preserve narrow
+      eyes, angled eyebrows, close brown hair, broad angular jaw, reddish tan complexion, curved leather binding
+      and rounded pauldrons.
+    references_revision: 12eddbcc757badaed8bda568a6d77f835f88b963
 combat_side_reference:
   path: character-serk-two-handed-axe-combat-side-v1.png
   sha256: ac1f78730cda2458727e8317437d7d859c6fd2b75181e35561ee174ad7cfd0c6
@@ -107,24 +69,42 @@ combat_side_reference:
     status: user_approved
     references:
     - character-serk-four-directions-v1.png
-    # 이전 제작 참조(삭제됨) character-serk-two-handed-axe-combat-side-v1.png SHA-256 e58a82e9b5a99258614e4e18fe2c79b89f451f6964c3e953d95ded9ac8b71e35
-    generation_prompt: A single full-body side-view RPG idle battle illustration facing
-      screen right, in a relaxed alert pose holding one massive two-handed axe in
-      both hands. Use image 1 as authoritative actual adult body, same age, face,
-      haircut, outfit, joint heights, proportions and colors. Image 2 is old prop
-      and pose design ONLY. Keep both feet and whole prop visible, clean off-white
-      ground, hand painted 2D. No target, injury, text or diagram.
-
+    generation_prompt: A single full-body side-view RPG idle battle illustration facing screen right, in a relaxed
+      alert pose holding one massive two-handed axe in both hands. Use image 1 as authoritative actual adult body,
+      same age, face, haircut, outfit, joint heights, proportions and colors. Image 2 is old prop and pose design
+      ONLY. Keep both feet and whole prop visible, clean off-white ground, hand painted 2D. No target, injury, text
+      or diagram.
+    references_revision: 12eddbcc757badaed8bda568a6d77f835f88b963
 field_motion_inputs:
   idle:
     path: serk-front-right-512x768-v1.png
-    sha256: 6f076ac99ec4d447192652ba28dc94e4b9044fc9ab75a92d6b7fa199146c9c4d
+    sha256: e11b7d1654e98918d65a567307e1b9bb7d79f4eb10349800959719ae66ab2d97
     width: 512
     height: 768
     direction: front-right
   walk:
     path: serk-front-right-512x768-v1.png
-    sha256: 6f076ac99ec4d447192652ba28dc94e4b9044fc9ab75a92d6b7fa199146c9c4d
+    sha256: e11b7d1654e98918d65a567307e1b9bb7d79f4eb10349800959719ae66ab2d97
     width: 512
     height: 768
     direction: front-right
+body_front_reference:
+  source: four_directions_reference
+  panel: top_left
+  crop_xywh_px:
+  - 0
+  - 0
+  - 627
+  - 627
+field_motion_review:
+  approved_on: '2026-12-20'
+  version: v1
+  source_sheet_sha256: e9992e9490ca988339d55229bceb33008433e86d5736860bb46875e27cdb1dcb
+  source_panel: top_right
+  panel_landmarks_y_px:
+    estimated_crown: 24
+    chin: 107
+    sole: 588
+  estimated_heads: 6.8
+  extraction: crop=425:585:714:12,scale=526:724:flags=lanczos,setsar=1,pad=max(iw\,512):768:(ow-iw)/2:(oh-ih)/2:white,crop=512:768
+  source_sheet: character-serk-four-directions-v1.png

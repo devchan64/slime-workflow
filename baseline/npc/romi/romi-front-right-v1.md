@@ -1,6 +1,7 @@
-# 로미 우측 쿼터뷰 모션 기준 v1
+# 로미 야외 대기·걷기 v1
 
-4방향 원화 오른쪽 위 칸에서 추출한 걷기·대기 공통 프레임이다. 전신 비율을 유지하고 상하 여백을 32px로 맞췄다.
+2026-12-20 채택. [4방향 원화](character-romi-four-directions-v1.png)의 오른쪽 위 우측 사선을 비율 유지해 추출했다. 두 동작의 공통 시작·종료 입력이다.
 
-- [character-romi-four-directions-v1.png](character-romi-four-directions-v1.png) · SHA-256 `bb716a944d693c043f39998a2a42848696b400b79982a1266280c7815794bd07`
-- [romi-front-right-512x768-v1.png](romi-front-right-512x768-v1.png) · SHA-256 `5ea0dfd3f0881b411493b58e385375d3b20c07be309450bf0172e9c4b1685786`
+- [공통 PNG](romi-front-right-512x768-v1.png) · 512×768 · SHA-256 `7ecaf0bae1cc92bf7fa14b81bab48a3c8a7ae312c94c12f45abeac599bc93da1`
+- 원화 SHA-256 `7d52024f2048e6202560d751637da602240e03ce282d2af8a0bc5f62d8def08c`
+- 원화 사선의 추정 정수리·턱끝·밑창 Y는 26·112·595px이며 약 6.62등신이다. [측정 및 추출 기록](manifest.yaml)

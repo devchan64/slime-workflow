@@ -1,5 +1,7 @@
 # 워크플로우 재사용 자산
 
+베이스라인은 대상별 디렉터리에 개별 원본 파일로 보관한다. ZIP 등 압축 묶음을 만들지 않고 문서와 원장에서 각 파일을 직접 참조한다.
+
 ## 애니메이션 시트
 
 PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 YAML 원장](../ledger/baselines/)에서 관리한다. 기본 플레이어의 여러 동작은 [player-default.yaml](../ledger/baselines/player-default.yaml) 하나에 들어 있다. 시트마다 좌표 JSON이나 설정 YAML을 추가하지 않는다.
