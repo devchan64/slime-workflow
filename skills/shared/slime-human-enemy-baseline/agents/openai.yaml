@@ -1,4 +1,4 @@
 interface:
   display_name: "SLIME 인간형 NPC와 적 베이스라인"
-  short_description: "인간형 원화와 신체 비율을 검수하고 가람 기준 키 비교 시트와 인원을 관리합니다"
+  short_description: "인간형 원화와 가람 기준 키 비교 시트를 관리하고 필드·전투·관전 배율을 검수합니다"
   default_prompt: "$slime-human-enemy-baseline 스킬로 NPC와 인간형 적의 전신과 야외 대기 이미지를 마네킨과 비교하고 재제작 범위를 정리해 주세요."

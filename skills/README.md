@@ -10,7 +10,7 @@ Codex, Hermes, Antigravity가 slime-workflow의 `skills/` 원본을 직접 읽�
 
 ## 캐릭터 베이스라인
 
-[slime-human-enemy-baseline](shared/slime-human-enemy-baseline/SKILL.md)은 인간형 NPC와 인간형 적에 공통으로 적용한다. [전신과 야외 대기 검수](../docs/character-baseline-body-first.md#전신과-야외-대기-검수)에서 측정과 재제작 범위를 확인한다.
+[slime-human-enemy-baseline](shared/slime-human-enemy-baseline/SKILL.md)은 인간형 NPC와 인간형 적에 공통으로 적용한다. [전신과 야외 대기 검수](../docs/character-baseline-body-first.md#전신과-야외-대기-검수)에서 측정과 재제작 범위를 확인한다. 일반 전투와 관전 화면에서 크기가 다르면 [관전 배율 검수](../baseline/height-comparison/README.md#관전-배율-검수)를 따른다.
 
 ## 처음 등록하기
 
