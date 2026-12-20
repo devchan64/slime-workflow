@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {linkedSpriteSheet,findLinkedSprite,sheetCategory,sheetSource,sheetCategoryNames,sheetTitle} from '../../gui/spriteSourceLink.mjs';
+import {linkedSpriteSheet,findLinkedSprite,preferRegisteredMonsterIdle,sheetCategory,sheetSource,sheetCategoryNames,sheetTitle} from '../../gui/spriteSourceLink.mjs';
 test('links preserve valid source and select only one exact animation match',()=>{
   assert.deepEqual(linkedSpriteSheet('?sprite_path=rest.png&sprite_source=baseline'),{path:'rest.png',source:'baseline'});
   assert.ok(linkedSpriteSheet('?sprite_path=rest.png&sprite_source=outside').error);
@@ -61,4 +61,24 @@ test('캐릭터 직접 링크는 같은 파일명을 구분하고 검색 라벨�
   assert.equal(sheetTitle(characterWalkPath),'mire · walk-v1');
   assert.equal(sheetTitle(characterWalkPath.replace('/mire/','/raon/')),'raon · walk-v1');
   assert.equal(sheetTitle(characterWalkPath,'미레 · 걷기'),'미레 · 걷기');
+});
+
+test('잿빛 여우의 전투 대기와 야외 대기를 구분한다',()=>{
+  const root='assets/sprites/monsters/registered/ash-fox/';
+  const battle=root+'idle-battle-v1/sheet.png';
+  assert.equal(sheetCategory(battle),'monsterBattle');
+  assert.equal(sheetTitle(battle),'ash-fox · 전투 대기 v1 · 등록본');
+  assert.equal(sheetCategory(root+'idle-v1/sheet.png'),'monster');
+  assert.equal(sheetCategory(root+'idle-v2/sheet.png'),'monster');
+});
+
+test('야외 대기 중복은 등록본을 우선하고 기존본 단독 검색과 다른 동작은 유지한다',()=>{
+  const animationIds=['monster.ash-fox.idle'];
+  const old={path:'assets/sprites/monsters/standing-v1/down-left-v1/ash-fox-idle-v1.png',animationIds};
+  const active={path:'assets/sprites/monsters/registered/ash-fox/idle-v1/sheet.png',animationIds};
+  const battle={...active,path:active.path.replace('idle-v1','idle-battle-v1')};
+  assert.deepEqual(preferRegisteredMonsterIdle([old,active,battle]),[active,battle]);
+  assert.deepEqual(preferRegisteredMonsterIdle([old,battle]),[old,battle]);
+  assert.equal(preferRegisteredMonsterIdle([active,{...old,animationIds:['other']}]).length,2);
+  assert.equal(findLinkedSprite(preferRegisteredMonsterIdle([old,active]),animationIds[0]),active.path);
 });

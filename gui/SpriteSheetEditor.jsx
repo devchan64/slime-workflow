@@ -31,7 +31,7 @@ import {restoreLostFocus,visibleFocusTarget} from "./restoreLostFocus.mjs";
 import applySpriteCanvas from "./applySpriteCanvas.mjs";
 import renderSpritePreview,{referenceHeightError,gameHeightError,maximumSpriteHeadY,commitSpriteHeadReference} from "./renderSpritePreview.mjs";
 import {cropCandidate,confirmCropCandidate} from "./spriteCropCandidate.mjs";
-import {linkedSpriteSheet,findLinkedSprite,sheetCategoryNames,sheetSource,sheetCategory,sheetTitle} from "./spriteSourceLink.mjs";
+import {linkedSpriteSheet,findLinkedSprite,preferRegisteredMonsterIdle,sheetCategoryNames,sheetSource,sheetCategory,sheetTitle} from "./spriteSourceLink.mjs";
 
 const fields=["x","y","width","height","anchorX","anchorY"];
 const labels=["X","Y","너비","높이","앵커 X","앵커 Y"];
@@ -1130,11 +1130,12 @@ export default function SpriteSheetEditor(){
     untilAborted(managementCommand("character-animation","sheet-search",{source:sheetSource(request.category),query:request.query},{signal:controller.signal}),controller.signal).then(result=>{
       if(!active)return;
       if(!Array.isArray(result?.items) || result.items.some(item=>!item || typeof item.path!=="string" || !item.path || typeof item.label!=="string"))throw new Error("스프라이트 검색 결과 형식을 확인할 수 없습니다.");
-      const match=request.linked && findLinkedSprite(result.items,request.query);
       const resultSource=sheetSource(request.category);
-      const candidate=request.linked && (match || result.items[0]?.path);
+      const candidates=resultSource==="assets" ? preferRegisteredMonsterIdle(result.items) : result.items;
+      const match=request.linked && findLinkedSprite(candidates,request.query);
+      const candidate=request.linked && (match || candidates[0]?.path);
       const resultCategory=candidate ? sheetCategory(candidate,resultSource) : request.category;
-      const results=result.items.filter(item=>sheetCategory(item.path,resultSource)===resultCategory);
+      const results=candidates.filter(item=>sheetCategory(item.path,resultSource)===resultCategory);
       if(resultCategory==="monster" || resultCategory==="monsterBattle")results.sort((a,b)=>Number(b.path.includes("/registered/"))-Number(a.path.includes("/registered/")));
       setItems(results.map(item=>({...item,sheetSource:resultSource})));
       setSearchRevision(value=>value+1);
