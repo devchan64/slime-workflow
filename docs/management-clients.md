@@ -762,6 +762,16 @@ python3 tools/manager.py command map-assets building-replace --texture "$ID" --i
 
 **앵커 이력 저장·복원**은 공용 `anchor-save`, `anchor-history`, `anchor-load`를 사용한다. 현재 이미지 해시·등록 버전·프레임 영역이 일치할 때 복원하며 확인 중 원본이나 편집이 달라지면 거절한다. 앵커·발 중심·발 끝점 이력의 앵커를 복원하고 발 좌표는 오버레이로 제공한다. 저장은 원본 적용과 별개이며 크롭 변경은 먼저 원본 업데이트해야 한다. 등록 애니메이션 ID·버전이 없는 직접 PNG나 베이스라인은 좌표맵 다운로드와 원본 업데이트를 사용한다. 원본 업데이트 성공 후 현재 편집을 재조회하며 재조회 실패 시 이전 해시로 추가 저장하지 않는다.
 
+#### 걷기 시트 보정과 저장 확인
+
+[대기와 걷기 크기 맞추기](tools/sprite-sheet-editor/README.md#대기와-걷기-크기-맞추기)는 편집기에서 계산한다. `character-animation`의 `sheet-search`로 같은 인물의 대기 폴더를 찾고 `sheet-image`로 등록본을 읽는다. 보정안 반영은 편집 상태만 바꾼다. 저장은 기존 `sheet-update`로 프레임 좌표와 `bodyReference`를 함께 보낸다. 원장 비율이 있는 인물의 `gameBodyHeight`는 별도로 저장하지 않는다.
+
+저장 직후 `에셋 등록·잠금 불일치`가 나오면 오류에 나온 시트 경로와 저장 요청 ID를 기록한다. `map-assets`의 `database-status` 응답에서 `tableLedger.pending_transactions`와 `last_error`를 확인한다. 대기 작업이 남아 있으면 발행을 기다리고 오류가 지속되면 에셋 워커 로그에서 원인을 확인한다. 전달 기록을 삭제하거나 잠금 해시를 직접 바꾸지 않는다.
+
+발행이 끝나면 해당 캐릭터 원장의 선택 버전과 `sheet-image`의 기준 높이·앵커를 대조한다. 프런트엔드에서 `npm run prepare:sprite-assets`와 `node scripts/prepare-map-assets.mjs --sprites --check`를 실행한다. 검수 빌드가 중단됐다면 `npm run build:review`까지 확인한다.
+
+#### 시트 편집과 내보내기
+
 애니메이션 도구의 `sprite-sheet-editor`는 단일 PNG 시트를 균등한 행·열로 불러온 뒤 각 프레임의 원본 크롭 사각형과 크롭 내부 앵커를 편집한다. 크롭은 정수 픽셀, 앵커는 소수점 좌표를 보존한다. 캔버스에서 공통 앵커·고정 배율로 4·6·8·12·16·24·30fps 재생을 검수한다(시트 JSON의 FPS를 기본으로 사용하며, FPS가 없는 등록 에셋과 로컬 시트는 6fps). 출력 열 수를 지정하고 생성하면 투명 PNG 시트와 `coordinates.json`을 받는다. 프레임은 원본보다 크게 확장할 수 있으며 이미지 바깥은 투명 픽셀로 출력한다. 앵커가 프레임 범위를 벗어나면 거절한다. GUI는 불러온 셀 경계를 보존해 인접 셀의 픽셀이 확장 영역에 섞이지 않게 한다. 원본은 덮어쓰지 않으며 `.tmp/test/sprite-sheet-editor/<한국 시각>/<작업 ID>/`에 입력 사본·요청·이미지·좌표맵을 보관한다.
 
 GUI와 CLI는 `character-animation sheet-export`를 공유한다. CLI는 `--payload-file`로 `image`(PNG base64), `frames`(각각 `x`, `y`, `width`, `height`, `anchorX`, `anchorY`), `columns`가 포함된 JSON을 전달한다. 선택 필드 `sourceFrames`는 프레임별 원본 셀 경계 `[x,y,width,height]` 목록이며, 생략하면 전체 이미지 경계를 사용한다. 원본 PNG는 최대 64MB·50,331,648픽셀, 프레임은 최대 128개다. 출력은 승인된 에셋에 자동 등록하지 않는다.
