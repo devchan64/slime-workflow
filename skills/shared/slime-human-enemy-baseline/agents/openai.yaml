@@ -1,0 +1,4 @@
+interface:
+  display_name: "SLIME 인간형 NPC와 적 베이스라인"
+  short_description: "NPC와 인간형 적의 마네킨 비율을 검수하고 전신과 야외 대기 원화를 보정합니다"
+  default_prompt: "$slime-human-enemy-baseline 스킬로 NPC와 인간형 적의 전신과 야외 대기 이미지를 마네킨과 비교하고 재제작 범위를 정리해 주세요."
