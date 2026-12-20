@@ -551,11 +551,15 @@ def battle_companions(root):
             if len(matches) != 1:
                 raise ValueError('동료 동작 등록 오류 ' + actor + '/' + action)
             animation, version, clip = matches[0][3:6]
-            paths = [row[4] for row in doc['sprite_sheet_versions']['rows'] if row[:2] == [animation, version]]
+            sheets = [row for row in doc['sprite_sheet_versions']['rows'] if row[:2] == [animation, version]]
+            paths = [row[4] for row in sheets]
             if (len(paths) != 1 or not paths[0].startswith(f'assets/characters/{actor}/animations/')
                     or '..' in Path(paths[0]).parts or not paths[0].endswith('.animation.json')):
                 raise ValueError('동료 시트 경로 오류 ' + actor)
-            item[action] = dict(animationId=animation, version=version, clipId=clip,
+            history = sheets[0][5].get('sheetHistoryId') if len(sheets[0]) > 5 else None
+            if history and version != 'v1.edit-' + history:
+                raise ValueError('동료 시트 이력 불일치')
+            item[action] = dict(animationId=animation, version='v1' if history else version, clipId=clip,
                                 path=paths[0].removesuffix('.animation.json') + '.png')
         items.append(item)
     return {'items': items}
@@ -881,7 +885,15 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
             current_original_frame['rect']=current_new_frame['rect'];current_original_frame['anchor']=current_new_frame['anchor']
         if 'gameBodyHeight' in current_request_record and ('gameBodyHeight' in current_metadata_record or not (current_ledger_source or current_source_candidates)):
             current_metadata_record['gameBodyHeight']=current_request_record['gameBodyHeight']
-        current_metadata_record['version']=current_metadata_record['version']+'.edit-'+current_export_record['id']
+        # 등록 확정본을 다시 편집할 때도 공개 버전과 불변 이력 ID를 분리한다.
+        tracked = (current_ledger_source is not None and current_metadata_record['version'] == 'v1'
+                   and ('historyId' in current_metadata_record
+                        or 'replaceBinding' in current_ledger_source[0]
+                        or 'mirroredFrames' in current_ledger_source[0]))
+        if tracked:
+            current_metadata_record['historyId'] = current_export_record['id']
+        else:
+            current_metadata_record['version']=current_metadata_record['version']+'.edit-'+current_export_record['id']
         current_pending_files={current_asset_root/current_asset_path:base64.b64decode(current_export_record['image']),current_metadata_path:((json.dumps(current_metadata_record,ensure_ascii=False,indent=2)+'\n').encode() if 'effects' in current_metadata_path.parts else encode_animation_record(current_metadata_record))}
         if len(current_source_candidates)>1:raise ValueError('source.yaml과 source.json이 중복되었습니다.')
         if 'bodyReference' in current_request_record and not (current_ledger_source or current_source_candidates):raise ValueError('머리 기준을 저장할 등록 출처 메타데이터가 없습니다.')
@@ -889,6 +901,8 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
         for current_source_path in ([None] if current_ledger_source else current_source_candidates):
             if current_ledger_source:
                 current_source_document,current_source_hash,_=current_ledger_source
+                if tracked:
+                    current_source_document['sheetHistoryId'] = current_export_record['id']
                 current_delivery_source={'sourceMetadata':current_source_document,'beforeSource':current_source_hash}
                 if mirror_ready:
                     current_delivery_source['faceEnemyLeft'] = True
@@ -972,7 +986,11 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
             if current_registry_entry['sha256']!=current_asset_records[current_relative_path]['sha256'] or current_lock_entry['sha256']!=current_asset_records[current_relative_path]['sha256']:
                 raise ValueError('소비자 잠금 해시가 등록부와 다릅니다.')
             current_registry_entry['sha256']=current_new_hash
-            current_registry_entry['version']+='-edit-'+current_export_record['id']
+            if tracked:
+                current_registry_entry['version'] = 'v1'
+                current_registry_entry['source']['sheetHistoryId'] = current_export_record['id']
+            else:
+                current_registry_entry['version']+='-edit-'+current_export_record['id']
             if 'width' in current_registry_entry:current_registry_entry['width']=current_export_record['coordinates']['sheet']['width']
             if 'height' in current_registry_entry:current_registry_entry['height']=current_export_record['coordinates']['sheet']['height']
             current_lock_entry['sha256']=current_new_hash
@@ -1240,6 +1258,13 @@ def active_companion_binding(asset_root, actor, action):
     if not doc['sprite_action_bindings']['rows'] and action != 'idle':
         raise ValueError('동료 최초 등록은 대기 시트가 필요합니다.')
     if len(matches) > 1: raise ValueError('동료 동작 바인딩을 확인할 수 없습니다.')
+    if matches:
+        binding = matches[0]
+        for sheet in doc['sprite_sheet_versions']['rows']:
+            if sheet[:2] == binding[3:5] and len(sheet) > 5 and sheet[5].get('sheetHistoryId'):
+                if binding[4] != 'v1.edit-' + sheet[5]['sheetHistoryId']:
+                    raise ValueError('동료 시트 이력 불일치')
+                return {'binding': binding, 'displayVersion': 'v1'}
     return {'binding': matches[0] if matches else None}
 
 

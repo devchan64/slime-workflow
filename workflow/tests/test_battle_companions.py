@@ -39,6 +39,16 @@ class BattleCompanionTests(TestCase):
         with self.assertRaisesRegex(ValueError, '해시'):
             battle_companions(self.root)
 
+    def test_reconfirmed_sheet_displays_v1_without_changing_binding(self):
+        self.bindings[1][4] = self.versions[1][1] = 'v1.edit-job'
+        self.versions[1].append({'sheetHistoryId': 'job'})
+        self.publish()
+        actor, = battle_companions(self.root)['items']
+        self.assertEqual(actor['attack']['version'], 'v1')
+        preview = active_companion_binding(self.root, 'guest', 'attack')
+        self.assertEqual(preview['binding'][4], 'v1.edit-job')
+        self.assertEqual(preview['displayVersion'], 'v1')
+
     def test_retired_and_story_only_are_excluded(self):
         self.profile[4] = True
         self.publish()

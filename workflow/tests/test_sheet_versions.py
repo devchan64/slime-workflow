@@ -149,3 +149,68 @@ class SheetVersionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.register('v1', candidateVersion='v1-r1', source='other')
         self.assertFalse((self.root/'assets').exists())
+
+    def test_reconfirm_preserves_reviewed_markers_and_shadows(self):
+        del self.request['monster']
+        self.request.update(companion='fox', action='attack', expectedBinding=None,
+                            referenceBodyHeight=3, alignmentReviewed=True)
+        self.request['payload']['frames'] *= 2
+        markers = [dict(clipId='attack.down_right', frameIndex=i, type='hit') for i in (0, 1)]
+        shadows = dict(fieldShadow={'x': 1}, battleShadow={'x': 2})
+        with patch.object(editor, 'active_companion_binding', return_value={'binding': None}), patch(
+                'workflow.domains.character_animation.sheet_versions.read_actor_source',
+                return_value=(shadows, 'old-source', [])):
+            first = self.register('v1')
+            meta = self.root/first['metadata']
+            old = json.loads(meta.read_bytes())
+            meta.write_text(json.dumps(dict(old, markers=markers)))
+            for file in (self.registry, self.lock):
+                file.write_text(file.read_text().replace(first['metadataSha256'], sha256(meta.read_bytes()).hexdigest()))
+            before = self.snapshot()
+            for version in ('test', 'v1'):
+                with self.assertRaisesRegex(ValueError, '마커'):
+                    self.register(version, payload=payload('blue'))
+            trial = self.register('test')
+            self.assertEqual(json.loads(Path(trial['metadata']).read_bytes())['markers'], markers)
+            shadows['battleShadow']['x'] = 3
+            with self.assertRaisesRegex(ValueError, '선택한 테스트본'):
+                self.register('v1', candidateVersion=trial['version'])
+            shadows['battleShadow']['x'] = 2
+            self.assertEqual(before, self.snapshot())
+            with patch.object(editor, 'write_sprite_asset_transaction', wraps=editor.write_sprite_asset_transaction) as save:
+                result = self.register('v1', candidateVersion=trial['version'])
+                delivery = save.call_args.kwargs['current_delivery_source']
+            self.assertEqual(delivery['beforeSource'], 'old-source')
+            for key, value in shadows.items():
+                self.assertEqual(delivery['sourceMetadata'][key], value)
+            confirmed = json.loads(meta.read_bytes())
+            self.assertEqual(confirmed['markers'], markers)
+            self.assertEqual(confirmed['version'], 'v1')
+            self.assertEqual(confirmed['historyId'], result['id'])
+            for entry in yaml.safe_load(self.registry.read_bytes())['assets']:
+                self.assertEqual(entry['version'], 'v1')
+                self.assertEqual(entry['source']['sheetHistoryId'], result['id'])
+
+    def test_lock_requires_exact_logical_pairs_before_trial_or_replacement(self):
+        result = self.register('v1')
+        original = yaml.safe_load(self.lock.read_bytes())
+        first, second = original['files']
+        for paths in [('other.png', second['path']), (second['path'], first['path']), (first['path'], first['path'])]:
+            self.lock.write_text(yaml.safe_dump(dict(original, files=[
+                dict(first, path=paths[0]), dict(second, path=paths[1])])))
+            before = self.snapshot()
+            for version in ('test', 'v1'):
+                with self.assertRaisesRegex(ValueError, '논리 경로'):
+                    self.register(version, expectedMetadataSha256=result['metadataSha256'])
+            self.assertEqual(before, self.snapshot())
+
+    def test_yuna_walk_keeps_existing_distribution_directory(self):
+        del self.request['monster']
+        self.request.update(companion='yuna', action='walk', expectedBinding=None,
+                            referenceBodyHeight=3, alignmentReviewed=True)
+        with patch.object(editor, 'active_companion_binding', return_value={'binding': None}):
+            self.register('v1')
+            self.register('v1', payload=payload('blue'))
+        for row in yaml.safe_load(self.lock.read_bytes())['files']:
+            self.assertIn('/animations/walk/', row['source_path'])
+            self.assertEqual(row['path'], row['source_path'].replace('/animations/walk/', '/walk-v1/'))

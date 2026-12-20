@@ -467,7 +467,7 @@ function NewMonsterRegistration({measured,image,rows,frames,bounds,columns,disab
       <section className="ui-control-panel sprite-update-review" aria-label="시트 등록 검토">
         <p>{monster} · {action} · {version}{kind==='monster'&&' · '+direction} · {selectedRows.length}프레임 · 출력 {columns}열 · 출처 {source.trim()}</p>{version==='v1'&&review.metadataSha256&&<p>기존 몬스터 v1 교체 · {review.metadataSha256.slice(0,12)}</p>}
         {version==='v1'&&candidate&&<p>{candidate}와 현재 입력이 일치할 때만 확정합니다.</p>}
-        {version==='v1'&&review.binding&&<p>교체할 바인딩: {review.binding[3]} · {review.binding[4]} · {review.binding[5]} → {`character.${monster}.${action} · ${version}`}</p>}
+        {version==='v1'&&review.binding&&<p>교체할 바인딩: {review.binding[3]} · {review.displayVersion ?? review.binding[4]} · {review.binding[5]} → {`character.${monster}.${action} · ${version}`}</p>}
         <div className="ui-action-row">
           <button type="button" data-variant="primary" onClick={register}>{version==="test"?"테스트본 저장":"v1 확정하기"}</button>
           <button type="button" onClick={()=>setReview(null)}>검토 취소</button>

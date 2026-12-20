@@ -67,7 +67,8 @@ def revision(root, job, request, animation, image, source, previous_hash):
 
 
 def register_sheet(root, job, request, animation, image, source, paths, logical, ids):
-    from .sprite_sheet_editor import write_new_sprite_transaction, write_sprite_asset_transaction
+    from .sprite_sheet_editor import (validate_sprite_frame_markers, write_new_sprite_transaction,
+                                      write_sprite_asset_transaction)
 
     catalog = RegistrationEdit.open(root)
     lock = root.parent/'slime-frontend/sprite-assets.lock.yaml'
@@ -77,27 +78,24 @@ def register_sheet(root, job, request, animation, image, source, paths, logical,
     previous_hash = originals.get(paths[1], {}).get('sha256')
     if 'expectedMetadataSha256' in request and request['expectedMetadataSha256'] != previous_hash:
         raise ValueError('검토 후 등록 시트가 변경됐습니다.')
-    candidate = revision(root, job, request, animation, image, source, previous_hash)
-    if candidate:
-        return candidate
-    directory((root/paths[0]).parent)
     if any((root/p).is_symlink() for p in paths) or lock.is_symlink():
         raise ValueError('등록 파일 링크 오류')
     marker = root/'.local/content-ledger/sprite-update-pending.json'
     backup = job/'before-register'
     delivery = {'sourceMetadata': dict(source), 'beforeSource': None}
-    if request.get('candidateVersion'):
-        delivery['sourceMetadata']['confirmedRevision'] = request['candidateVersion']
+    # 유나 걷기는 기존 소비자가 사용하는 별도 배포 경로를 유지한다.
+    if paths[0] == 'assets/characters/yuna/animations/walk/walk-v1.png':
+        logical = [p.replace('/animations/walk/', '/walk-v1/') for p in paths]
     locks = [e for e in consumer['files'] if e['source_path'] in paths or e['path'] in logical]
     previous = None
     if originals:
         if len(originals) != 2 or any(e['source'].get('lifecycle_status') == 'retired' for e in originals.values()):
             raise ValueError('기존 등록 쌍이 불완전하거나 폐기된 경로입니다.')
-        if 'monster' in request and not request.get('candidateVersion') and not request.get('expectedMetadataSha256'):
+        if request['version'] == 'v1' and 'monster' in request and not request.get('candidateVersion') and not request.get('expectedMetadataSha256'):
             raise ValueError('기존 몬스터 재등록에는 검토한 expectedMetadataSha256 또는 테스트 회차가 필요합니다.')
         previous = {p: read_asset_bytes(p) for p in (root/paths[0], root/paths[1], catalog, lock)}
-        if len(locks) != 2 or {e['source_path'] for e in locks} != set(paths):
-            raise ValueError('기존 소비자 잠금 쌍이 다릅니다.')
+        if len(locks) != 2 or {(e['source_path'], e['path']) for e in locks} != set(zip(paths, logical)):
+            raise ValueError('기존 소비자 잠금 원본·논리 경로 쌍이 다릅니다.')
         for entry in locks:
             path = entry['source_path']
             if not (entry['sha256'] == originals[path]['sha256'] == digest(previous[root/path])):
@@ -110,10 +108,26 @@ def register_sheet(root, job, request, animation, image, source, paths, logical,
                 raise ValueError('이미 등록된 시트에 신규 프로필을 생성할 수 없습니다.')
             delivery['reconfirmCompanion'] = True
         ledger_source = read_actor_source(root/paths[1])
+        if 'markers' in old:
+            validate_sprite_frame_markers(old['markers'], animation)
+            animation['markers'] = old['markers']
         if ledger_source:
             delivery['beforeSource'] = ledger_source[1]
-        # 공개 경로는 v1으로 고정하고 DB 불변 키에만 기존 편집 식별자를 사용한다.
-        animation['version'] = 'v1.edit-' + job.name
+            for key in ('fieldShadow', 'battleShadow'):
+                if key in ledger_source[0]:
+                    delivery['sourceMetadata'][key] = ledger_source[0][key]
+    elif locks or any((root/p).exists() for p in paths) or any(e['managementId'] in ids for e in registry['assets']):
+        raise ValueError('이미 등록된 시트 ID 또는 경로입니다.')
+
+    candidate = revision(root, job, request, animation, image, delivery['sourceMetadata'], previous_hash)
+    if candidate:
+        return candidate
+    if request.get('candidateVersion'):
+        delivery['sourceMetadata']['confirmedRevision'] = request['candidateVersion']
+    directory((root/paths[0]).parent)
+    if previous:
+        animation['historyId'] = job.name
+        delivery['sourceMetadata']['sheetHistoryId'] = job.name
         entries = [originals[path] for path in paths]
         backup.mkdir(parents=True, exist_ok=False)
         for index, data in enumerate(physical_files(previous).values()):
@@ -123,16 +137,16 @@ def register_sheet(root, job, request, animation, image, source, paths, logical,
         delivery['sourceMetadata']['previousRegistrations'] = json.loads(
             (backup/'registrations.json').read_bytes())
     else:
-        if locks or any((root/p).exists() for p in paths) or any(e['managementId'] in ids for e in registry['assets']):
-            raise ValueError('이미 등록된 시트 ID 또는 경로입니다.')
         entries = [dict(managementId=id_, path=path) for id_, path in zip(ids, paths)]
         registry['assets'].extend(entries)
         consumer['files'].extend(dict(path=name, source_path=path) for name, path in zip(logical, paths))
 
     metadata = encode_animation_record(animation)
     for entry, data in zip(entries, (image, metadata)):
-        entry.update(sha256=digest(data), version='v1-edit-'+job.name if previous else 'v1',
+        entry.update(sha256=digest(data), version='v1',
                      source={'repository': source['source']})
+        if previous:
+            entry['source']['sheetHistoryId'] = job.name
         if 'width' in entry:
             entry.update(width=animation['sheet']['width'], height=animation['sheet']['height'])
         for item in consumer['files']:
