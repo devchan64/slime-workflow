@@ -1,3 +1,4 @@
+import SpriteMotionFit from "./SpriteMotionFit.jsx";
 import {saveSheet} from "./sheetUpdate.js";
 import {readBattleSpriteGeometry,calculateBattleActorBounds} from './ui/battle/vendor/battle-renderer/battle-renderer.mjs';
 import SegmentedControl from "./SegmentedControl.jsx";
@@ -144,7 +145,8 @@ function SpritePreview({front,saveButton,headCoordinateDraft,setHeadCoordinateDr
   const headCoordinateHelpId=useId();
   const headCoordinateValue=headCoordinateDraft?.frame===frame ? headCoordinateDraft.value : reference?.frame===frame ? reference.headY : "";
   const headCoordinateNumber=Number(headCoordinateValue);
-  const headCoordinateIssue=headCoordinateMax<0 ? "현재 크롭과 배치 앵커를 확인하세요. 크롭 안에서 앵커보다 위에 있는 픽셀이 필요합니다."
+  const hasCalculatedHeadCoordinate=!headCoordinateDraft && reference?.frame===frame && !Number.isInteger(reference.headY);
+  const headCoordinateIssue=hasCalculatedHeadCoordinate ? "" : headCoordinateMax<0 ? "현재 크롭과 배치 앵커를 확인하세요. 크롭 안에서 앵커보다 위에 있는 픽셀이 필요합니다."
     : String(headCoordinateValue).trim()==="" ? "크롭 위쪽을 0으로 하여 머리끝 Y를 입력하세요."
     : !Number.isInteger(headCoordinateNumber) || headCoordinateNumber<0 || headCoordinateNumber>headCoordinateMax ? `크롭 안에서 배치 앵커보다 위인 0~${headCoordinateMax}px의 정수를 입력하세요.` : "";
   function applyHeadCoordinate(){
@@ -212,6 +214,18 @@ function SpritePreview({front,saveButton,headCoordinateDraft,setHeadCoordinateDr
   const invalidReferenceHeight=previewStatus.includes(referenceHeightError);
   const invalidGameHeight=previewStatus.includes(gameHeightError);
   return <>
+    {original?.runtimeDimensions?.profileHeightPercent && original.path?.includes("/animations/walk/") &&
+      <SpriteMotionFit original={original} rows={rows} referenceHeight={reference?.height ?? Number(referenceHeight)}
+        disabled={playing || hasDraft || !!canvasIssue || !!headCoordinateDraft || rows.some(spriteFrameIssue)}
+        onApply={currentFitPlan=>{
+          const currentCanvasState=canvas.current.spriteEditorState;
+          const currentFrameRow=currentFitPlan.rows[currentFitPlan.frame-1];
+          currentCanvasState.bodyReference={frame:currentFitPlan.frame,headY:currentFitPlan.headY,height:currentFitPlan.height,
+            floorY:currentFrameRow.anchorY,row:fields.map(currentFieldName=>Number(currentFrameRow[currentFieldName]))};
+          currentCanvasState.headValues={[currentFitPlan.frame-1]:currentFitPlan.headY};
+          currentCanvasState.referenceError="";
+          setFrame(currentFitPlan.frame);setGameSize(true);setNotice(null);onEdit(currentFitPlan.rows);
+        }}/>}
     <SegmentedControl label="투명 배경 검수" value={previewBackground} onChange={setPreviewBackground}
       options={[["#888","회색"],["#fff","흰색"],["#000","검정"],["#00ff80","민트"]].map(([value,name])=>({
         value,label:<span style={{display:"inline-flex",alignItems:"center",gap:6}}>
@@ -281,10 +295,10 @@ function SpritePreview({front,saveButton,headCoordinateDraft,setHeadCoordinateDr
           if(event.key==="Enter" && event.target.tagName==="INPUT"){event.preventDefault();applyHeadCoordinate();}
         }}>
           <DecimalStepField label={`${frame}번 프레임 머리끝 Y`} min={0} max={Math.max(0,headCoordinateMax)} unit="px"
-            increment={1} inputStep={1} required={false} readOnly={headCoordinateMax<0} value={headCoordinateValue}
+            increment={1} inputStep={hasCalculatedHeadCoordinate?"any":1} required={false} readOnly={headCoordinateMax<0} value={headCoordinateValue}
             invalid={headCoordinateMax>=0 && headCoordinateValue!=="" && Boolean(headCoordinateIssue)} description={headCoordinateHelpId}
             onChange={nextValue=>setHeadCoordinateDraft({frame,value:nextValue})}/>
-          <div className="ui-action-row sprite-head-actions"><button type="button" disabled={!!headCoordinateIssue} aria-describedby={headCoordinateHelpId} onClick={applyHeadCoordinate}>머리 기준 적용</button>
+          <div className="ui-action-row sprite-head-actions"><button type="button" disabled={hasCalculatedHeadCoordinate || !!headCoordinateIssue} aria-describedby={headCoordinateHelpId} onClick={applyHeadCoordinate}>머리 기준 적용</button>
           {headCoordinateDraft?.frame===frame && <button type="button" onClick={()=>setHeadCoordinateDraft(null)}>입력 취소</button>}</div>
         </div>
         <small id={headCoordinateHelpId}>{headCoordinateIssue || (fieldShadow ? "적용 후 변경사항을 저장하세요. 몬스터의 게임 배율은 유지됩니다." : original?.metadataSha256 ? "적용 후 게임 크기를 확인하고 변경사항을 저장하세요." : "적용하면 동료 신규 등록의 신체 기준 높이도 바뀝니다.")}</small>
