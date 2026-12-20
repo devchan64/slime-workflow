@@ -1365,6 +1365,21 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 @media (forced-colors:active) {
   .ui-segmented-track input:checked + span {outline:2px solid Highlight;outline-offset:-3px}
 }
+/* 시트 좌표는 표 안에서만 가로로 이동하고, 편집 버튼은 좁은 패널에서 줄을 바꾼다. */
+.sprite-editor-page .sprite-browser > h2 {margin:0}
+.sprite-editor-page .sprite-frame-table {overflow-x:auto}
+.sprite-editor-page .sprite-edit-form :is(.ui-action-row,.sprite-reference-summary,.sprite-frame-slider) > * {
+  min-width:0;max-width:100%;overflow-wrap:anywhere;
+}
+.sprite-editor-page .sprite-edit-form .ui-action-row {flex-wrap:wrap;align-items:center}
+.sprite-editor-page .sprite-frame-slider {flex:1 1 19rem;max-width:32rem}
+.sprite-editor-page .sprite-frame-slider input[type="range"] {flex:1 1 6rem;width:auto}
+.sprite-editor-page .sprite-edit-form .ui-focus-target {margin:0;scroll-margin-block-start:1rem}
+.sprite-editor-page .sprite-edit-form .ui-focus-target:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.sprite-editor-page .sprite-motion-fit .sprite-reference-summary {grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
+.sprite-editor-page .sprite-motion-fit .sprite-reference-summary strong {font-size:var(--ui-font-section)}
+.sprite-editor-page .sprite-motion-fit :is(small,span) {color:var(--muted)}
+.sprite-editor-page .sprite-motion-fit [role="status"]:empty {display:none}
 .sprite-canvas-controls {gap:.75rem}
 .sprite-canvas-choices {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.75rem}
 .sprite-canvas-help {display:grid;gap:.25rem}

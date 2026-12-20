@@ -55,3 +55,10 @@ test('인간형 적은 등록 ID와 동작으로 구분하고 일반 몬스터�
   }
   assert.equal(sheetCategory('assets/sprites/monsters/registered/guard-beast/ready-v1/sheet.png'),'monsterBattle');
 });
+
+test('캐릭터 직접 링크는 같은 파일명을 구분하고 검색 라벨을 우선한다',()=>{
+  const characterWalkPath='assets/characters/mire/animations/walk/walk-v1.png';
+  assert.equal(sheetTitle(characterWalkPath),'mire · walk-v1');
+  assert.equal(sheetTitle(characterWalkPath.replace('/mire/','/raon/')),'raon · walk-v1');
+  assert.equal(sheetTitle(characterWalkPath,'미레 · 걷기'),'미레 · 걷기');
+});

@@ -213,10 +213,13 @@ function SpritePreview({front,saveButton,headCoordinateDraft,setHeadCoordinateDr
   },[image,rows,frame,playing,shadow,bounds,fps,baseline,onion,clip,singleClip,repeat,original,mode,revision,gameSize,referenceHeight,gameHeight,feet,restoredFeet,guide,fieldShadow,renderer,tileGuide,front?.value]);
   const invalidReferenceHeight=previewStatus.includes(referenceHeightError);
   const invalidGameHeight=previewStatus.includes(gameHeightError);
+  const pendingFrameEdit=hasDraft || Boolean(headCoordinateDraft);
+  const pendingEditHintId=useId();
   return <>
     {original?.runtimeDimensions?.profileHeightPercent && original.path?.includes("/animations/walk/") &&
       <SpriteMotionFit original={original} rows={rows} referenceHeight={reference?.height ?? Number(referenceHeight)}
-        disabled={playing || hasDraft || !!canvasIssue || !!headCoordinateDraft || rows.some(spriteFrameIssue)}
+        blockedReason={playing ? "재생을 정지한 뒤 비교하세요." : canvasIssue ||
+          (pendingFrameEdit ? "미반영 입력을 적용하거나 취소하세요." : rows.some(spriteFrameIssue) ? "등록 프레임 좌표의 오류를 수정하세요." : "")}
         onApply={currentFitPlan=>{
           const currentCanvasState=canvas.current.spriteEditorState;
           const currentFrameRow=currentFitPlan.rows[currentFitPlan.frame-1];
@@ -224,7 +227,7 @@ function SpritePreview({front,saveButton,headCoordinateDraft,setHeadCoordinateDr
             floorY:currentFrameRow.anchorY,row:fields.map(currentFieldName=>Number(currentFrameRow[currentFieldName]))};
           currentCanvasState.headValues={[currentFitPlan.frame-1]:currentFitPlan.headY};
           currentCanvasState.referenceError="";
-          setFrame(currentFitPlan.frame);setGameSize(true);setNotice(null);onEdit(currentFitPlan.rows);
+          setFrame(currentFitPlan.frame);setGameSize(true);setNotice({rows:currentFitPlan.rows,message:"보정 반영됨 · 미리보기 확인 후 저장하세요."});onEdit(currentFitPlan.rows);
         }}/>}
     <SegmentedControl label="투명 배경 검수" value={previewBackground} onChange={setPreviewBackground}
       options={[["#888","회색"],["#fff","흰색"],["#000","검정"],["#00ff80","민트"]].map(([value,name])=>({
@@ -233,26 +236,33 @@ function SpritePreview({front,saveButton,headCoordinateDraft,setHeadCoordinateDr
         </span>
       }))}/>
     <canvas ref={canvas} onPointerUp={()=>{if(!playing){syncCanvas();setHeadCoordinateDraft(null);setNotice(null);onReferenceEdit();}}} width="640" height="640" aria-label="크롭과 앵커 미리보기" style={{backgroundColor:previewBackground,width:"100%",maxWidth:640,touchAction:"none"}}/>
-    <div className="ui-action-row" role="group" aria-label="프레임 재생">
-    <button type="button" disabled={hasDraft} onClick={togglePlayback}>{playing?"정지":"재생"}</button>
+    <div className="ui-action-row" role="group" aria-label="프레임 재생" aria-describedby={pendingFrameEdit ? pendingEditHintId : undefined}>
+    <button type="button" disabled={pendingFrameEdit} onClick={togglePlayback}>{playing?"정지":"재생"}</button>
+    <button type="button" disabled={playing || pendingFrameEdit || frame===1} onClick={()=>setFrame(1)}>첫 프레임</button>
     <div className="ui-action-row sprite-frame-slider" role="group" aria-label="정지 프레임">
-      <GalleryIconButton icon="previous" label="이전 프레임" disabled={playing || hasDraft || frame<=1} onClick={()=>setFrame(frame-1)}/>
-      <input type="range" aria-label="정지 프레임" min="1" max={rows.length} aria-valuetext={`${frame} / ${rows.length} 프레임`} disabled={playing || hasDraft} aria-describedby={playing ? playbackHelpId : undefined} value={frame}
+      <GalleryIconButton icon="previous" label="이전 프레임" disabled={playing || pendingFrameEdit || frame<=1} onClick={()=>setFrame(frame-1)}/>
+      <input type="range" aria-label="정지 프레임" min="1" max={rows.length} aria-valuetext={`${frame} / ${rows.length} 프레임`} disabled={playing || pendingFrameEdit} aria-describedby={playing ? playbackHelpId : undefined} value={frame}
       onChange={e=>setFrame(Number(e.target.value))}/>
-      <GalleryIconButton icon="next" label="다음 프레임" disabled={playing || hasDraft || frame>=rows.length} onClick={()=>setFrame(frame+1)}/>
+      <GalleryIconButton icon="next" label="다음 프레임" disabled={playing || pendingFrameEdit || frame>=rows.length} onClick={()=>setFrame(frame+1)}/>
       <span aria-hidden="true">{playing ? "재생 중" : frame+" / "+rows.length}</span>
     </div>
-    {singleClip && <label><input type="checkbox" checked={repeat} disabled={hasDraft}
+    <button type="button" disabled={playing || pendingFrameEdit || frame===rows.length} onClick={()=>setFrame(rows.length)}>마지막 프레임</button>
+    {singleClip && <label><input type="checkbox" checked={repeat} disabled={pendingFrameEdit}
       onChange={e=>setRepeat(e.target.checked)}/>반복 재생</label>}
-    {clips?.length>1 && <label>검수 동작<select disabled={hasDraft} value={clip} onChange={e=>selectClip(e.target.value)}>
+    {clips?.length>1 && <label>검수 동작<select disabled={pendingFrameEdit} value={clip} onChange={e=>selectClip(e.target.value)}>
       <option value="">전체 시트</option>{original.animation.clips.map(item=><option key={item.clipId} value={item.clipId}>{item.action} · {item.direction}</option>)}</select></label>}
     </div>
+    {!playing && !pendingFrameEdit && <small>슬라이더에 초점을 두고 방향키로 한 장씩, Home과 End로 처음과 끝을 확인하세요.</small>}
+    {pendingFrameEdit && <p id={pendingEditHintId} role="status">{headCoordinateDraft ?
+      "머리끝 Y를 적용하거나 입력을 취소하면 프레임을 이동할 수 있습니다." :
+      "좌표를 반영하거나 미반영 변경을 취소하면 재생과 프레임 이동을 사용할 수 있습니다."}</p>}
     {previewStatus && <p id={previewStatusId} role="status">{previewStatus}</p>}
+    {!playing && reference && mode!=="머리 기준" && <small>머리 기준 · {reference.frame}번 프레임 · Y {reference.headY}px · {isSaved ? "저장됨" : "원본 반영 전"}</small>}
     {playing && <p id={playbackHelpId} role="status">재생을 정지하면 캔버스 편집과 프레임 선택을 사용할 수 있습니다.</p>}
     <fieldset className="ui-control-panel sprite-canvas-controls" disabled={playing} aria-describedby={playing ? playbackHelpId : undefined}><legend>캔버스 편집</legend>
       <div className="sprite-canvas-choices">
         <SegmentedControl label="편집 도구" value={mode}
-          options={["크롭","배치 앵커","머리 기준",...(front?["전면 기준선"]:[])].map(tool=>({value:tool,label:tool,disabled:hasDraft && tool!==mode}))}
+          options={["크롭","배치 앵커","머리 기준",...(front?["전면 기준선"]:[])].map(tool=>({value:tool,label:tool,disabled:pendingFrameEdit && tool!==mode}))}
           onChange={tool=>{setMode(tool);setNotice(null);}}/>
         {!editingFront && mode!=="머리 기준" && <SegmentedControl label="반영 대상" value={target}
           options={[
@@ -318,8 +328,8 @@ function SpritePreview({front,saveButton,headCoordinateDraft,setHeadCoordinateDr
     </fieldset>
     <GeneratorSectionCard title="GIF 범위 지정" summary={gifRange}>
     <div className="ui-action-row" role="group" aria-label="미리보기에서 GIF 범위 지정">
-      <button type="button" disabled={playing || hasDraft} onClick={()=>onGifRange("first",frame)}>GIF 시작 지정</button>
-      <button type="button" disabled={playing || hasDraft} onClick={()=>onGifRange("last",frame)}>GIF 끝 지정</button>
+      <button type="button" disabled={playing || pendingFrameEdit} onClick={()=>onGifRange("first",frame)}>GIF 시작 지정</button>
+      <button type="button" disabled={playing || pendingFrameEdit} onClick={()=>onGifRange("last",frame)}>GIF 끝 지정</button>
       <button type="button" onClick={()=>onGifRange("all")}>GIF 전체 범위</button>
     </div>
     </GeneratorSectionCard>
@@ -456,6 +466,16 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
   const [rows,setRows]=useState(()=>frames.map(({rect,anchor})=>({...rect,anchorX:anchor.x,anchorY:anchor.y})));
   const [markers,setMarkers]=useState(()=>original?.animation?.markers ?? []);
   const [checkingSave,setCheckingSave]=useState(false);
+  const previewSectionRef=useRef(null),exportSectionRef=useRef(null),coordinateCardRef=useRef(null);
+  const [coordinateCardOpen,setCoordinateCardOpen]=useState(false);
+  function focusEditorSection(currentSectionRef){
+    currentSectionRef.current?.focus({preventScroll:true});
+    currentSectionRef.current?.scrollIntoView({block:"start"});
+  }
+  function openCoordinateTable(){
+    setCoordinateCardOpen(true);
+    requestAnimationFrame(()=>focusEditorSection({current:coordinateCardRef.current?.querySelector("summary")}));
+  }
   const [columns,setColumns]=useState(initialColumns),[busy,setBusy]=useState(false);
   const [measured,setMeasured]=useState("");
   const canRegisterMonster=!original?.metadataSha256;
@@ -476,6 +496,19 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
       : "원본 프레임 수를 확인할 수 없어 갱신할 수 없습니다."
     : "";
   const hasFrameIssues=frameIssues.some(Boolean);
+  const invalidFrameCount=frameIssues.filter(Boolean).length;
+  const editedFrameCount=rows.filter((currentFrameRow,currentFrameIndex)=>{
+    const initialFrameRecord=frames[currentFrameIndex];
+    return !initialFrameRecord || fields.some(currentFieldName=>{
+      const initialFieldValue=currentFieldName==="anchorX" ? initialFrameRecord.anchor.x :
+        currentFieldName==="anchorY" ? initialFrameRecord.anchor.y : initialFrameRecord.rect[currentFieldName];
+      return Number(currentFrameRow[currentFieldName])!==initialFieldValue;
+    });
+  }).length;
+  function focusFirstInvalidCoordinate(){
+    setCoordinateCardOpen(true);
+    requestAnimationFrame(()=>frameTableRef.current?.querySelector('input[aria-invalid="true"]')?.focus());
+  }
   const invalidOutputColumns=invalidSpriteGridCount(columns);
   const rangeIssues=spriteFrameRangeIssues(first,last,rows.length);
   const invalidRange=rangeIssues.first || rangeIssues.last;
@@ -590,7 +623,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     if(saving.current || !review)return;
     const controller=new AbortController();saving.current=controller;
     let requested=false;
-    exportFocus.current=Boolean(reviewRef.current?.contains(document.activeElement));
+    if(reviewRef.current)exportFocus.current=reviewRef.current.contains(document.activeElement);
     setBusy(true);setError("");
     try{
       const request={path:original.path,metadataSha256:original.metadataSha256,payload:review.payload,confirm:true};
@@ -630,7 +663,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     disabled={busy || !!canvasIssue || Boolean(sourceCountError) || invalidOutputColumns || hasFrameIssues || sheetSizeIssues.length>0}
     aria-describedby={[canvasIssue && canvasIssueId,sourceCountError && sourceCountErrorId,invalidOutputColumns && outputColumnsErrorId,hasFrameIssues && frameErrorId,sheetSizeIssues.length>0 && sheetSizeErrorId].filter(Boolean).join(" ") || undefined}
     onClick={assetSave ? event=>exportSheet(event,true) : undefined}>
-    {assetSave ? "변경사항 저장" : "원본 갱신 검토"}
+    {checkingSave ? "저장 결과 확인 중…" : busy && operation==="review" ? "원본 갱신 중…" : assetSave ? "변경사항 저장" : "원본 갱신 검토"}
   </button>;
   const feedback=busy
     ? <p id={busyId} role="status">{operation==="review"?"원본 갱신을 처리하고 있습니다.":"내보내는 중입니다."}</p>
@@ -670,10 +703,19 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
   </section>;
   return <form noValidate onSubmit={event=>canvasIssue ? event.preventDefault() : exportSheet(event)} className="sprite-edit-form"><fieldset disabled={busy} aria-describedby={busy ? busyId : undefined}><legend className="generator-visually-hidden">시트 편집과 내보내기</legend>
     <h2>크롭과 앵커 편집</h2>
+    <div className="ui-action-row" role="group" aria-label="편집 영역 이동">
+      <button type="button" onClick={()=>focusEditorSection(previewSectionRef)}>미리보기로 이동</button>
+      <button type="button" onClick={openCoordinateTable}>좌표표 열기</button>
+      <button type="button" onClick={()=>focusEditorSection(exportSectionRef)}>내보내기로 이동</button>
+    </div>
     {assetSave && <p>어느 곳에서든 ‘변경사항 저장’을 누르면 현재 시트에 반영한 모든 편집 내용이 함께 저장됩니다.</p>}
     <div className="ui-control-panel">
-    <GeneratorSectionCard title="등록 프레임 좌표"
-      summary={rows.length+"프레임"+(hasFrameIssues ? " · 입력 확인 필요" : "")}>
+    {hasFrameIssues && <div className="ui-action-row">
+      <span id={frameErrorId} role="alert">{invalidFrameCount}개 프레임의 크롭과 앵커 입력을 확인하세요.</span>
+      <button type="button" onClick={focusFirstInvalidCoordinate}>첫 오류로 이동</button>
+    </div>}
+    <GeneratorSectionCard title="등록 프레임 좌표" cardRef={coordinateCardRef} open={coordinateCardOpen} onOpenChange={setCoordinateCardOpen}
+      summary={rows.length+"프레임 · 좌표 변경 "+editedFrameCount+"개"+(hasFrameIssues ? " · 입력 확인 필요 "+invalidFrameCount+"개" : "")}>
     <p>크롭 좌표와 크기는 정수로 입력하세요. 앵커는 소수를 직접 입력할 수 있습니다. 모든 증감 버튼은 1px씩 조정합니다.</p>
     <div ref={frameTableRef} className="sprite-frame-table"><ResultTable hideTitle table={{title:"등록 프레임 좌표",columns:["프레임",...labels],
       rows:rows.map((row,i)=>[i+1,...fields.map((field,j)=>{
@@ -682,7 +724,6 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
           invalid={!!frameFieldIssues[i][field]} description={frameFieldIssues[i][field] ? `${frameErrorId}-${i}-${field}` : undefined}
           value={row[field]} onChange={value=>update(i,field,value)}/>;
       })])}}/></div>
-    {hasFrameIssues && <p><span id={frameErrorId}>프레임 크롭과 앵커 입력을 확인하세요.</span> <button type="button" onClick={()=>frameTableRef.current?.querySelector('input[aria-invalid="true"]')?.focus()}>첫 오류로 이동</button></p>}
     {frameFieldIssues.map((issues,i)=>Object.entries(issues).map(([field,issue])=><p id={`${frameErrorId}-${i}-${field}`} key={`${i}-${field}`}>{i+1}번 {labels[fields.indexOf(field)]}: {issue}</p>))}
     {saveButton && <div className="ui-action-row">{saveButton}</div>}
     </GeneratorSectionCard>
@@ -717,10 +758,12 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     })}
     {original?.animation?.animationId && original.animation.version && <SpriteAnchorRestore saveButton={saveButton} original={original} rows={rows}
       onRestore={snapshot=>{editRows(snapshot.rows);setRestoredFeet(snapshot.feet);}}/>}
+    <h2 ref={previewSectionRef} tabIndex={-1} className="ui-focus-target">프레임 미리보기</h2>
     <SpritePreview front={front} headCoordinateDraft={headCoordinateDraft} setHeadCoordinateDraft={setHeadCoordinateDraft} saveButton={saveButton} onMeasured={setMeasured} fieldShadow={fieldShadow} onShadowChange={value=>{setFieldShadow(value);setReview(null);}} gifRange={invalidRange ? "GIF 범위 확인 필요" : `GIF ${first}–${last} · ${Number(last)-Number(first)+1}프레임`} onGifRange={markGifRange}
       gameHeight={gameHeight} setGameHeight={value=>{setGameHeight(value);setReview(null);}} restoredFeet={restoredFeet} canvas={canvas} onReferenceEdit={()=>{setReview(null);setResult(null);}} canvasIssue={canvasIssue} setCanvasIssue={setCanvasIssue} onEdit={editRows} rows={rows} image={image} bounds={bounds} fps={fps} original={original}/></div>
     {battleShadow && <fieldset className="ui-control-panel"><legend>이 스프라이트의 전투 그림자</legend><p>시트별 속성입니다. 전투에서 이 시트가 표시될 때 적용되며 크기는 전투자 높이의 배수입니다.</p><div className="ui-action-row ui-field-row">{[['width','너비',0.05,3],['height','높이',0.01,1.5],['opacity','불투명도',0,1]].map(([key,label,min,max])=><DecimalStepField key={key} label={label} min={min} max={max} increment={0.01} inputStep={0.01} decimalPlaces={2} value={battleShadow[key]} onChange={value=>{setBattleShadow(previous=>({...previous,[key]:value}));setReview(null);}}/>)}</div>{!normalizedBattleSpriteShadow(battleShadow)&&<p role="alert">너비 0.05~3, 높이 0.01~1.5, 불투명도 0~1을 입력하세요.</p>}<div className="ui-action-row">{saveButton}<button type="button" onClick={()=>{setBattleShadow(original.runtimeDimensions.battleShadow);setReview(null);}}>저장값으로 복원</button></div><p>변경사항을 저장하면 이 시트의 출처와 등록 해시가 함께 갱신됩니다.</p></fieldset>}
-    <section className="sprite-export ui-control-panel"><h2>{original?.metadataSha256?"저장 및 내보내기":"파일 내보내기"}</h2>
+    <section className="sprite-export ui-control-panel"><h2 ref={exportSectionRef} tabIndex={-1} className="ui-focus-target">{original?.metadataSha256?"저장 및 내보내기":"파일 내보내기"}</h2>
+    <div className="ui-action-row"><button type="button" onClick={()=>focusEditorSection(previewSectionRef)}>미리보기로 돌아가기</button></div>
     <fieldset className="ui-control-panel"><legend>시트 배치</legend>
     <div className="ui-action-row ui-field-row"><DecimalStepField label="출력 열 수" min={1} max={128} increment={1} inputStep={1}
       value={columns} invalid={invalidOutputColumns} description={invalidOutputColumns ? outputColumnsErrorId : undefined}
@@ -731,6 +774,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     </div>
     <small>열 수는 {original?.metadataSha256?"원본과 PNG 시트에":"PNG 시트에"} 적용됩니다. GIF 재생 순서는 유지됩니다.</small>
     {original?.metadataSha256 && <div className="ui-control-panel">
+      <p>좌표 변경 {editedFrameCount} / {rows.length}프레임{markerDirty ? " · 마커 변경" : ""}{frontDirty ? " · 전면 거리 변경" : ""}</p>
       <small className="sprite-source-path">저장 대상 · {original.path}</small>
       {checkingSave && <p role="status">저장 응답이 지연되어 갱신 이력을 확인하고 있습니다. 저장 요청은 다시 보내지 않습니다.</p>}
       <div className="ui-action-row">{saveButton}</div>
@@ -747,10 +791,10 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
     <button value="aligned" disabled={!!canvasIssue || Boolean(alignedSizeError) || firstNonIntegerAnchor>=0 || invalidOutputColumns || hasFrameIssues || sheetSizeIssues.length>0} aria-describedby={[canvasIssue && canvasIssueId,invalidOutputColumns && outputColumnsErrorId,hasFrameIssues && frameErrorId,sheetSizeIssues.length>0 && sheetSizeErrorId,firstNonIntegerAnchor>=0 && alignedAnchorErrorId,alignedSizeError && alignedSizeErrorId].filter(Boolean).join(" ") || undefined}>앵커 정렬 시트 내보내기</button>
     </div>
     {alignedSizeError && <p id={alignedSizeErrorId}>{alignedSizeError}</p>}
-    {firstNonIntegerAnchor>=0 && <p id={alignedAnchorErrorId}>정렬 시트를 내보내려면 {firstNonIntegerAnchor+1}번 프레임부터 소수 앵커 좌표를 정수 픽셀로 수정하세요.</p>}
-    </fieldset>
+    {firstNonIntegerAnchor>=0 && <p id={alignedAnchorErrorId}>앵커 정렬에는 정수 좌표가 필요합니다. {firstNonIntegerAnchor+1}번 프레임에 소수 앵커가 있습니다. 정밀도를 유지하려면 시트와 좌표맵을 함께 내보내세요.</p>}
     {(operation==="sheet" || operation==="aligned") && feedback}
     {!result?.gif && output}
+    </fieldset>
     <fieldset className="ui-control-panel"><legend>GIF 내보내기</legend>
       <div className="ui-action-row ui-field-row">
       <DecimalStepField label="시작 프레임" min={1} max={rows.length} increment={1} inputStep={1}
@@ -854,7 +898,7 @@ function GridEditor({sheetImage,detail,size,onSaved,onGridCreated}){
     {grid && <FrameEditor key={grid.key+"/"+grid.revision} frames={grid.frames} initialColumns={grid.columns} image={detail.image} original={grid.original} onSaved={onSaved}/>}</>;
 }
 
-function Sheet({path,source,focusFrom,region,onPublished}){
+function Sheet({path,selectedSheetTitle,source,focusFrom,region,onPublished}){
   const [waiting,setWaiting]=useState(false);
   const [saved,setSaved]=useState(null);
   const [detail,setDetail]=useState(null),[error,setError]=useState("");
@@ -881,7 +925,7 @@ function Sheet({path,source,focusFrom,region,onPublished}){
   },[path,source,saved,revision,onPublished]);
   return <section ref={region} tabIndex={-1} className="ui-focus-target" aria-label="원본 시트" aria-busy={!detail && !error}>{saved && <p role="status">{detail?"저장 확인 완료":error?"저장 확인 필요":"저장 요청 접수 · 원본 확인 중"} · {saved.path}</p>}
     {saved && <div className="ui-action-row"><JobIdentifier compact label="갱신 기록 ID" id={saved.id}/></div>}
-    {error?<div><p role="alert">{error}</p><button ref={retryButton} type="button" onClick={()=>{if(document.activeElement===retryButton.current)region.current?.focus();retry(value=>value+1);}}>원본 시트 다시 불러오기</button></div>:detail?<SheetView path={path} detail={detail} onSaved={record=>{
+    {error?<div><p role="alert">{error}</p><button ref={retryButton} type="button" onClick={()=>{if(document.activeElement===retryButton.current)region.current?.focus();retry(value=>value+1);}}>원본 시트 다시 불러오기</button></div>:detail?<SheetView selectedSheetTitle={selectedSheetTitle} path={path} detail={detail} onSaved={record=>{
       setDetail(null);setSaved(record);
     }}/>:<p role="status">{waiting?"원장 반영 대기 중 · 자동으로 다시 조회합니다.":"원본 시트를 불러오는 중…"}</p>}</section>;
 }
@@ -942,7 +986,7 @@ function AutoCrop({image,size,onApply,originalFrameCount,hasFrameEditor,initialC
   </GeneratorSectionCard>;
 }
 
-function SheetView({path,detail,onSaved}){
+function SheetView({path,selectedSheetTitle,detail,onSaved}){
   const sheetImage=useRef(null);
   const [size,setSize]=useState(null),[imageError,setImageError]=useState(false);
   const [detected,setDetected]=useState(null),[revision,setRevision]=useState(0);
@@ -957,7 +1001,7 @@ function SheetView({path,detail,onSaved}){
     if(restore)requestAnimationFrame(()=>{if(editorRegion.current?.isConnected && (document.activeElement===document.body || document.activeElement===origin))editorRegion.current.focus();});
   }
   return <section className="sprite-sheet-view">
-    <div><h2>{sheetTitle(path)}</h2>{path.includes("/") && <p className="sprite-source-path">{path}</p>}</div>
+    <div><h2>{selectedSheetTitle || sheetTitle(path)}</h2>{path.includes("/") && <p className="sprite-source-path">{path}</p>}</div>
     <div className="ui-control-panel">
     <GeneratorSectionCard title="원본 시트 이미지" summary={imageError ? "불러오기 실패" : size ? `${size.width} × ${size.height} px`+(detail.layout ? ` · ${detail.layout.columns}열 × ${detail.layout.rows}행` : "") : "불러오는 중…"}>
       <img ref={sheetImage} src={"data:image/png;base64,"+detail.image} onLoad={e=>{setImageError(false);setSize({width:e.target.naturalWidth,height:e.target.naturalHeight});}} onError={()=>{setSize(null);setImageError(true);}} alt="원본 스프라이트 시트" style={{display:"block",maxWidth:"100%",height:"auto"}}/>
@@ -1044,6 +1088,8 @@ export default function SpriteSheetEditor(){
     setItems(rows=>refreshSheetHash(rows,savedSource,record));
     if(savedSource==="assets")setPublishedSheet(saved);
   },[]);
+  const selectedSheetItem=items?.find(item=>item.path===selection?.path && item.sheetSource===selection?.source);
+  const selectedSheetTitle=selection && (selectedSheetItem?.displayLabel || sheetTitle(selection.path,selectedSheetItem?.label));
   const selected=selection?.source===source ? selection.path : "";
   const [error,setError]=useState(link.error || ""),[searchBusy,setSearchBusy]=useState(Boolean(request));
   const [linkNotice,setLinkNotice]=useState("");
@@ -1117,7 +1163,8 @@ export default function SpriteSheetEditor(){
     <MonsterBattlePlayer publishedSheet={publishedSheet}/>
     <MotionLab publishedSheet={publishedSheet}/>
     <LocalSheet/>
-    <div className="sprite-browser">
+    <section className="sprite-browser" aria-label="원본 선택">
+    <h2>원본 선택</h2>
     <form className="sprite-search" aria-busy={searchBusy} onSubmit={event=>{event.preventDefault();search(category);}}>
       <GalleryToolbar
         filter={<label>검색 원본<select value={category} disabled={!!pendingChange} aria-describedby={pendingChange?changeDescriptionId:undefined} onChange={event=>search(event.target.value)}>
@@ -1133,14 +1180,14 @@ export default function SpriteSheetEditor(){
     </form>
     {selection && !pendingChange && <div className="ui-action-row">
       <button type="button" onClick={returnToSheet}>편집으로 돌아가기</button>
-      <span className="sprite-source-path">편집 중 · {sheetTitle(selection.path)}</span>
+      <span className="sprite-source-path">편집 중 · {selectedSheetTitle} · {selection.path}</span>
     </div>}
     {request && query!==request.query && <p role="status">검색어가 변경되었습니다. {items?.length === 0 ? "이전 검색 조건에 일치하는 시트가 없었습니다." : items?.length ? "아래 결과는 이전 검색 조건입니다." : "표시된 검색 결과가 없습니다."} 원본 검색을 눌러 적용하세요.</p>}
     {linkNotice && <p role="status">{linkNotice}</p>}
     {error && <div role="alert"><p>{error}</p>{request && <button type="button" disabled={!!pendingChange} aria-describedby={pendingChange?changeDescriptionId:undefined} onClick={event=>{if(document.activeElement===event.currentTarget)searchRef.current?.focus();setSearchBusy(true);setError("");setRequest({...request});}}>이전 조건으로 다시 검색</button>}</div>}
     {searchBusy && <p id={searchStatusId} role="status">스프라이트 검색 중…{items && (items.length ? " 이전 검색 결과를 표시합니다." : " 이전 검색 결과는 없습니다.")}</p>}
     {error && items && <p role="status">{items.length ? "이전 검색 결과를 표시합니다. 검색 결과를 다시 확인하세요." : "이전 검색 결과가 없습니다. 검색을 다시 시도하세요."}</p>}
-    {!searchBusy && !error && !linkNotice && items?.length === 0 && query===request?.query && <p role="status">일치하는 시트가 없습니다. 검색어를 바꾸거나 검색을 초기화하세요.</p>}
+    {!searchBusy && !error && !linkNotice && items?.length === 0 && query===request?.query && <p role="status">‘{sheetCategoryNames[category]}’에 일치하는 시트가 없습니다. 검색 원본이나 검색어를 바꿔 보세요.</p>}
     {items?.length > 0 && <GeneratorSectionCard title="검색 결과" open={resultsOpen} onOpenChange={setResultsOpen}
       summary={!resultsOpen && `${items.length}개 시트${items.some(item=>item.path===selected) ? " · 원본 선택됨" : ""}`}>
       <CardGallery key={JSON.stringify([category,request?.query,pageSize])} label="스프라이트 시트" showDetail pageSize={pageSize} showSearch={false} searchFocusRef={searchRef}
@@ -1158,7 +1205,7 @@ export default function SpriteSheetEditor(){
         onSelect={path=>requestChange({kind:"select",path})}/>
     </GeneratorSectionCard>}
     {pendingChange && <SheetSourceChangeConfirmation change={pendingChange} returnFocus={changeTrigger.current} descriptionId={changeDescriptionId} onConfirm={()=>{const change=pendingChange;setPendingChange(null);applyChange(change);}} onCancel={()=>{setResultsOpen(pendingChange.resultsOpen);setPendingChange(null);}}/>}
-    </div>
-    {selection && <Sheet onPublished={handlePublished} key={selection.source+":"+selection.path} path={selection.path} source={selection.source} focusFrom={selectionFocus.current} region={sheetRegion}/>}
+    </section>
+    {selection && <Sheet selectedSheetTitle={selectedSheetTitle} onPublished={handlePublished} key={selection.source+":"+selection.path} path={selection.path} source={selection.source} focusFrom={selectionFocus.current} region={sheetRegion}/>}
   </article>;
 }

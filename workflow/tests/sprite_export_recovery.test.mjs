@@ -19,10 +19,26 @@ test('원본 갱신 지연은 중복을 막고 결과 확인을 안내한다',as
  const end=source.indexOf('\n  }',start);
  assert.ok(start>=0 && end>start);
  const code=source.slice(start,end+4);
- let timer,busy=false,error='',review={payload:{},bodyReference:null},calls=0,saved=0;
+ let rejectPendingSave,checkingSaveResult=false,busy=false,error='',review={payload:{},bodyReference:null},calls=0,saved=0;
  const button={},controllerRef={current:null};
- const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,document:{activeElement:button},reviewRef:{current:{contains:value=>value===button}},exportFocus:{current:false},saving:controllerRef,review,original:{path:'source.png',metadataSha256:'hash'},readBodyReference:()=>null,setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{},setBusy:value=>busy=value,setError:value=>error=value,setReview:value=>review=value,onSaved:()=>saved++,managementCommand:()=>{calls++;return new Promise(()=>{});}});
- vm.runInContext(code,context);const first=context.save(review);await context.save(review);assert.equal(calls,1);timer();await first;assert.match(error,/원본과 갱신 기록을 확인/);assert.match(error,/시간이 초과/);assert.equal(busy,false);assert.equal(review,null);assert.equal(saved,0);assert.equal(controllerRef.current,null);assert.equal(context.exportFocus.current,true);
+ const context=vm.createContext({AbortController,requestErrorMessage,document:{activeElement:button},
+   reviewRef:{current:{contains:value=>value===button}},exportFocus:{current:false},saving:controllerRef,review,
+   original:{path:'source.png',metadataSha256:'hash'},readBodyReference:()=>null,
+   setBusy:value=>busy=value,setError:value=>error=value,setReview:value=>review=value,onSaved:()=>saved++,
+   setCheckingSave:currentCheckValue=>checkingSaveResult=currentCheckValue,
+   saveSheet(currentSaveRequest,currentSaveSignal,notifyCheckingSave){
+     calls++;notifyCheckingSave();
+     return new Promise((resolveSaveRequest,rejectSaveRequest)=>{rejectPendingSave=rejectSaveRequest;});
+   }});
+ vm.runInContext(code,context);
+ const pendingSaveRequest=context.save(review);
+ await context.save(review);
+ assert.equal(calls,1);assert.equal(checkingSaveResult,true);assert.equal(busy,true);
+ rejectPendingSave(new Error('자동 조회에서 완료 기록을 확인하지 못했습니다. 저장 요청 ID 123'));
+ await pendingSaveRequest;
+ assert.match(error,/원본과 갱신 기록을 확인/);assert.match(error,/요청 ID 123/);
+ assert.equal(checkingSaveResult,false);assert.equal(busy,false);assert.equal(review,null);assert.equal(saved,0);
+ assert.equal(controllerRef.current,null);assert.equal(context.exportFocus.current,true);
 });
 
 test('베이스라인과 등록 에셋은 원본 갱신 검토에 머리 기준을 포함한다',()=>{

@@ -34,12 +34,14 @@ export function sheetCategory(path="",source="assets"){
 }
 
 // 파일명이 sheet.png로 같은 등록 원본도 목록과 편집 화면에서 구분한다.
-export function sheetTitle(path,fallback=path.split("/").pop()){
+export function sheetTitle(path,fallback){
+  const characterSheetMatch=path.match(/^assets\/characters\/([^/]+)\/animations\/[^/]+\/([^/]+)\.png$/);
+  if(characterSheetMatch)return fallback || `${characterSheetMatch[1]} · ${characterSheetMatch[2]}`;
   const registered=path.match(/^assets\/sprites\/monsters\/registered\/([^/]+)\/(attack|hurt|ready|idle)-(v\d+)\/sheet\.png$/);
   const legacy=path.match(/^assets\/sprites\/monsters\/attack-(v\d+)\/([^/]+)\/attack-\1\.png$/);
   if(registered)return `${registered[1]} · ${registered[2]==="attack"?"공격":registered[2]==="hurt"?"피격":registered[2]==="ready"?"전투 준비":"대기"} ${registered[3]} · 등록본`;
   if(legacy)return `${legacy[2]} · 공격 ${legacy[1]} · 기존본`;
-  return fallback;
+  return fallback ?? path.split("/").pop();
 }
 
 export function linkedSpriteSheet(search){
