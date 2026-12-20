@@ -52,7 +52,7 @@ def observe(path, expected_hash, reference=None, reference_hash=None):
     if reference is not None:
         content.insert(0, image_input(reference, reference_hash))
         question = ('Image 1 is the reference and image 2 the result. Compare their subjects, poses, '
-                    'layout and visible differences. For a visible sword compare grip, hand and tip positions.')
+                    'layout and visible differences. For a visible longsword compare grip, hand and tip positions.')
     content.append({'type': 'text', 'text': question + ' Report only visible evidence. Say when unclear.'})
     if not assets.inspect_hermes_model_files():
         raise ValueError('Qwen 모델 준비 상태를 확인하세요.')

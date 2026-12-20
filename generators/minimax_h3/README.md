@@ -73,14 +73,14 @@ MiniMax H3 FL2VA로 프롬프트와 선택한 이미지에 따라 영상과 오�
 
 ## 소리와 음악 프롬프트
 
-[공식 FL2VA 프롬프트 작성 가이드](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_base_en.md)는 장면·동작을 `integrated_multimodal_description`, 환경음과 발소리·검소리 같은 동작음을 `overall_soundscape`, 장면 밖 배경음악을 `non_diegetic_music`으로 구분해 설명합니다. 예를 들어 효과음은 원하고 배경음악은 원하지 않으면 다음처럼 작성할 수 있습니다.
+[공식 FL2VA 프롬프트 작성 가이드](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_base_en.md)는 장면·동작을 `integrated_multimodal_description`, 환경음과 발소리나 롱소드를 휘두르는 소리 같은 동작음을 `overall_soundscape`, 장면 밖 배경음악을 `non_diegetic_music`으로 구분해 설명합니다. 예를 들어 효과음은 원하고 배경음악은 원하지 않으면 다음처럼 작성할 수 있습니다.
 
 ```text
 For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.
 
 integrated_multimodal_description: [Shot 1] The swordsman advances and slashes once.
 
-overall_soundscape: Footsteps and one sword swish.
+overall_soundscape: Footsteps and one swish of the longsword.
 
 non_diegetic_music: N/A
 ```
@@ -101,7 +101,7 @@ Turbo 설정은 선택 사항이며 생략한 기존 요청·이력은 Turbo 사
 
 ### 동작 LoRA 사용과 확인 사례
 
-> **과거 생성 실험** — 이 문서의 한손검·한손검술 사례는 당시 입력과 모델의 동작을 비교하기 위해 보존합니다. 현행 게임에서는 한손검과 한손검술을 폐기했으며, 검 동작은 롱소드와 롱소드 검술을 기준으로 제작합니다.
+> **과거 생성 실험** — 이 문서의 한손검·한손검술 사례는 당시 입력과 모델의 동작을 비교하기 위해 보존합니다. 현행 게임에서는 한손검과 한손검술을 폐기했으며, 롱소드 동작은 롱소드 검술을 기준으로 제작합니다.
 
 - 한손검술 실험에서는 Weapon Combat LoRA를 사용해도 검을 쥔 손이 바뀐 것처럼 보이거나, 베기 중 몸이 돌아가고 발·무기 움직임이 부자연스러운 결과가 관찰됐습니다. 한손 사용과 손 유지 지시만으로 해결되지 않은 사례가 있으므로 실제 영상과 프레임에서 검을 쥔 손, 무기 궤적, 스탠스와 발 이동을 확인해야 합니다. 이 관찰은 사용한 입력과 설정의 실험 결과이며 모든 한손검 동작에서 동일한 문제가 발생한다는 뜻은 아닙니다.
 
@@ -152,9 +152,9 @@ Fixed camera, full-body side view. The character advances horizontally toward sc
 예를 들어, 한 걸음 전진하며 내려베는 동작은 다음처럼 작성할 수 있습니다.
 
 ```text
-integrated_multimodal_description: [Shot 1] A full-body sword fighter in the reference image faces right against a plain white background. The camera holds a static side view. The fighter pushes off the rear foot and steps forward. As the foot travels, the hips and center of mass move forward and the right arm raises the sword overhead. While still stepping, the fighter makes one vertical downward slash, driven by the forward weight shift and rotation of the hips and torso. The advancing foot plants as the sword comes down, and the fighter follows through into a low, balanced stance. The steel sword remains in the right hand; the entire body and sword stay visible.
+integrated_multimodal_description: [Shot 1] The fighter from the reference image stands in full view facing right with a steel longsword against a plain white background. The camera holds a static side view. The fighter pushes off the rear foot and steps forward. As the foot travels, the hips and center of mass move forward and both hands raise the longsword overhead. While still stepping, the fighter makes one vertical downward slash, driven by the forward weight shift and rotation of the hips and torso. The advancing foot plants as the longsword comes down, and the fighter follows through into a low, balanced stance. The right hand stays just below the guard and the left near the pommel. The entire body and longsword stay visible.
 
-overall_soundscape: A footstep and clothing movement accompany the step, followed by the sound of the sword moving through the air.
+overall_soundscape: A footstep and clothing movement accompany the step, followed by the sound of the longsword moving through the air.
 
 non_diegetic_music: N/A
 ```
