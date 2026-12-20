@@ -1,7 +1,6 @@
 """4방향 스탠딩의 양발 접지 중간점 추정과 브라우저 검수 자료를 만든다."""
 from pathlib import Path
 from datetime import datetime
-from zoneinfo import ZoneInfo
 import argparse
 import hashlib
 import json
@@ -11,8 +10,10 @@ import traceback
 from PIL import Image, ImageDraw
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+from generators.animation.candidate_revision import ANIMATION_REVIEW_ROOT, CANDIDATE_VERSION_PATTERN, reserve_candidate_directory
 from gui.ui_assets import read_animation_anchor_template, read_review_shared_styles
 
+STANDING_ANIMATION_IDENTIFIER = 'character.default.white-shirt.idle'
 STANDING_DIRECTION_NAMES = ('down_left', 'down_right', 'up_left', 'up_right')
 STANDING_FRAME_COUNT = 4
 STANDING_FRAME_DURATION = 400
@@ -87,7 +88,12 @@ def load_contact_overrides(contact_source_path, coordinate_input_mode="toe-heel"
             raise ValueError('좌표 산출물 버전·종류·설명·입력 모드 오류')
         source_artifact_record = parsed_contact_data['source']
         require_exact_fields(source_artifact_record, ('animationId','animationVersion','sheets'))
-        if source_artifact_record['animationId'] != 'character.default.white-shirt.idle' or source_artifact_record['animationVersion'] != '4':
+        # 과거 검수 좌표도 동일한 시트 해시와 셀 영역을 확인한 뒤 재사용한다.
+        source_animation_version = source_artifact_record['animationVersion']
+        if (source_artifact_record['animationId'] != STANDING_ANIMATION_IDENTIFIER
+                or not isinstance(source_animation_version, str)
+                or (source_animation_version not in ('4', 'v1')
+                    and not CANDIDATE_VERSION_PATTERN.fullmatch(source_animation_version))):
             raise ValueError('다른 애니메이션용 좌표입니다.')
         if not isinstance(source_artifact_record['sheets'],list) or len(source_artifact_record['sheets']) != 4:
             raise ValueError('방향별 시트 출처 4개가 필요합니다.')
@@ -147,14 +153,19 @@ def build_anchor_review(parsed_argument_values):
     workflow_temporary_root = Path(__file__).resolve().parents[2] / ".tmp"
     if not output_review_directory.is_relative_to(workflow_temporary_root):
         raise ValueError("검수 산출물은 워크플로우 .tmp 아래에만 생성합니다.")
-    output_review_directory.mkdir(parents=True, exist_ok=False)
+    with reserve_candidate_directory(output_review_directory, STANDING_ANIMATION_IDENTIFIER) as current_output_directory:
+        return write_anchor_candidate(parsed_argument_values, current_output_directory)
+
+
+def write_anchor_candidate(parsed_argument_values, output_review_directory):
+    candidate_version_label = output_review_directory.name
     def emit_trace_message(trace_stage_name, trace_message_text):
         trace_output_line = f'{datetime.now().isoformat()}/standing-anchor/{trace_stage_name} {trace_message_text}'
         print(trace_output_line, flush=True)
         with (output_review_directory/'execution.log').open('a') as trace_output_stream:
             trace_output_stream.write(trace_output_line+'\n')
     try:
-        emit_trace_message('start', str(parsed_argument_values.sheets_dir))
+        emit_trace_message('start', f'입력 {parsed_argument_values.sheets_dir} 출력 {output_review_directory}')
         if parsed_argument_values.coordinate_mode == 'foot-centers' and parsed_argument_values.contacts_file is None:
             raise ValueError('foot-centers 모드는 명시적인 좌표 파일이 필요합니다.')
         manual_contact_data = load_contact_overrides(parsed_argument_values.contacts_file, parsed_argument_values.coordinate_mode, parsed_argument_values.contacts_format, parsed_argument_values.sheets_dir) if parsed_argument_values.contacts_file else None
@@ -197,13 +208,13 @@ def build_anchor_review(parsed_argument_values):
                     emit_trace_message('frame', f'{current_frame_identifier} contacts={foot_contact_points} anchor={current_frame_anchor}')
                 output_clip_records.append({'clipId':f'idle.{direction_identifier_text}','action':'idle','direction':direction_identifier_text,'frames':direction_clip_frames,'loop':True,'nextClipId':None})
         reference_body_height = round(sum(body_height_values)/len(body_height_values),3)
-        animation_metadata_data = {'animationId':'character.default.white-shirt.idle','version':'4','sheet':{'width':common_sheet_dimensions[0],'height':common_sheet_dimensions[1]},'frames':output_frame_records,'clips':output_clip_records}
-        (output_review_directory/'idle-v4.animation.json').write_text(json.dumps(animation_metadata_data,ensure_ascii=False,indent=2)+'\n')
-        source_manifest_data = {'version':4,'sheets':source_sheet_records,'referenceBodyHeight':reference_body_height,'anchorMethod':('mean-of-user-foot-centers' if parsed_argument_values.coordinate_mode == 'foot-centers' else 'mean-of-two-toe-heel-midpoints'),'contacts':{current_frame_record['frameId']:current_frame_record['contacts'] for current_frame_record in output_review_records},'footprintEndpoints':{current_frame_record['frameId']:current_frame_record['endpoints'] for current_frame_record in output_review_records},'coordinateMode':parsed_argument_values.coordinate_mode,'endpointMethod':('not-supplied' if parsed_argument_values.coordinate_mode == 'foot-centers' else 'lower-contour-12-percent-inset-estimate-requires-visual-review'),'source':str(parsed_argument_values.sheets_dir.resolve()),'bodyHeightRange':[min(body_height_values),max(body_height_values)]}
+        animation_metadata_data = {'animationId':STANDING_ANIMATION_IDENTIFIER,'version':candidate_version_label,'sheet':{'width':common_sheet_dimensions[0],'height':common_sheet_dimensions[1]},'frames':output_frame_records,'clips':output_clip_records}
+        (output_review_directory/f'idle-{candidate_version_label}.animation.json').write_text(json.dumps(animation_metadata_data,ensure_ascii=False,indent=2)+'\n')
+        source_manifest_data = {'version':candidate_version_label,'animationId':STANDING_ANIMATION_IDENTIFIER,'animationVersion':candidate_version_label,'runtimeAdopted':False,'sheets':source_sheet_records,'referenceBodyHeight':reference_body_height,'anchorMethod':('mean-of-user-foot-centers' if parsed_argument_values.coordinate_mode == 'foot-centers' else 'mean-of-two-toe-heel-midpoints'),'contacts':{current_frame_record['frameId']:current_frame_record['contacts'] for current_frame_record in output_review_records},'footprintEndpoints':{current_frame_record['frameId']:current_frame_record['endpoints'] for current_frame_record in output_review_records},'coordinateMode':parsed_argument_values.coordinate_mode,'endpointMethod':('not-supplied' if parsed_argument_values.coordinate_mode == 'foot-centers' else 'lower-contour-12-percent-inset-estimate-requires-visual-review'),'source':str(parsed_argument_values.sheets_dir.resolve()),'bodyHeightRange':[min(body_height_values),max(body_height_values)]}
         (output_review_directory/'source.json').write_text(json.dumps(source_manifest_data,ensure_ascii=False,indent=2)+'\n')
         (output_review_directory/'contacts.json').write_text(json.dumps(source_manifest_data['contacts'] if parsed_argument_values.coordinate_mode == 'foot-centers' else source_manifest_data['footprintEndpoints'],ensure_ascii=False,indent=2)+'\n')
-        coordinate_artifact_data = {'schemaVersion':1,'artifactType':'character-standing-anchor-review','description':'기본 캐릭터 standing-v4 방향별 4프레임 시트 4장의 정수 앵커 검수 좌표. 셀 왼쪽 위 원점, x는 오른쪽, y는 아래. points는 '+('화면 왼쪽·오른쪽 발 중심' if parsed_argument_values.coordinate_mode == 'foot-centers' else '화면 왼쪽 발 앞꿈치·뒤꿈치, 오른쪽 발 앞꿈치·뒤꿈치')+'이다. anchor는 두 발 중심 평균을 반올림하며 프레임별로 독립적이다.','coordinateMode':parsed_argument_values.coordinate_mode,'source':{'animationId':animation_metadata_data['animationId'],'animationVersion':animation_metadata_data['version'],'sheets':source_sheet_records},'frames':[{'frameId':frame_record_value['frameId'],'direction':frame_record_value['direction'],'image':frame_record_value['image'],'rect':frame_record_value['rect'],'points':frame_record_value['contacts'] if parsed_argument_values.coordinate_mode == 'foot-centers' else frame_record_value['endpoints'],'anchor':frame_record_value['anchor']} for frame_record_value in output_review_records]}
-        (output_review_directory/'character-default-standing-v4-anchor-review.json').write_text(json.dumps(coordinate_artifact_data,ensure_ascii=False,indent=2)+'\n')
+        coordinate_artifact_data = {'schemaVersion':1,'artifactType':'character-standing-anchor-review','description':f'기본 캐릭터 standing-{candidate_version_label} 방향별 4프레임 시트 4장의 정수 앵커 검수 좌표. 셀 왼쪽 위 원점, x는 오른쪽, y는 아래. points는 '+('화면 왼쪽·오른쪽 발 중심' if parsed_argument_values.coordinate_mode == 'foot-centers' else '화면 왼쪽 발 앞꿈치·뒤꿈치, 오른쪽 발 앞꿈치·뒤꿈치')+'이다. anchor는 두 발 중심 평균을 반올림하며 프레임별로 독립적이다.','coordinateMode':parsed_argument_values.coordinate_mode,'source':{'animationId':animation_metadata_data['animationId'],'animationVersion':animation_metadata_data['version'],'sheets':source_sheet_records},'frames':[{'frameId':frame_record_value['frameId'],'direction':frame_record_value['direction'],'image':frame_record_value['image'],'rect':frame_record_value['rect'],'points':frame_record_value['contacts'] if parsed_argument_values.coordinate_mode == 'foot-centers' else frame_record_value['endpoints'],'anchor':frame_record_value['anchor']} for frame_record_value in output_review_records]}
+        (output_review_directory/f'character-default-standing-{candidate_version_label}-anchor-review.json').write_text(json.dumps(coordinate_artifact_data,ensure_ascii=False,indent=2)+'\n')
         review_page_text = read_animation_anchor_template().replace('</style>', '</style><style>'+read_review_shared_styles()+'</style>',1).replace('__FRAME_RECORDS__',json.dumps(output_review_records,ensure_ascii=False)).replace('__SOURCE_METADATA__',json.dumps(source_manifest_data,ensure_ascii=False))
         review_page_text = review_page_text.replace('</style>', '</style><style>'+(Path(__file__).resolve().parents[2]/'gui/ui/shared/review-ui.css').read_text()+'</style>',1)
         (output_review_directory/'preview.html').write_text(review_page_text)
@@ -230,6 +241,7 @@ def build_anchor_review(parsed_argument_values):
                 overview_draw_context.text((direction_sequence_index*300+25,15),selected_frame_record['direction'],fill='white')
         overview_image_canvas.save(output_review_directory/'anchor-overview.png')
         emit_trace_message('complete', f'{output_review_directory}/preview.html bodyHeight={reference_body_height}')
+        return output_review_directory
     except Exception:
         emit_trace_message('failure',traceback.format_exc())
         print('\n'.join((output_review_directory/'execution.log').read_text().splitlines()[-20:]),flush=True)
@@ -241,5 +253,5 @@ if __name__ == '__main__':
     argument_value_parser.add_argument('--contacts-file',type=Path)
     argument_value_parser.add_argument('--contacts-format',choices=('review','legacy'),default='review')
     argument_value_parser.add_argument('--coordinate-mode',choices=('toe-heel','foot-centers'),default='toe-heel')
-    argument_value_parser.add_argument('--output-dir',type=Path,default=Path(__file__).resolve().parents[2]/'.tmp'/datetime.now(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d_%H-%M-%S'))
+    argument_value_parser.add_argument('--output-dir',type=Path,default=ANIMATION_REVIEW_ROOT,help='동작별 v1-rN을 누적하는 검수 루트')
     build_anchor_review(argument_value_parser.parse_args())

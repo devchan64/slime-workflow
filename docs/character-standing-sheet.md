@@ -60,7 +60,7 @@ Codex 내장 `image_gen`으로 승인된 **4방향 2×2 베이스라인 시트 �
 python3 generators/animation/review_standing_anchors.py --sheets-dir .tmp/2026-09-20_21-53-32
 ```
 
-Pillow가 필요하다. 이미지 생성·추론이 아닌 기존 PNG의 좌표 분석 도구다. 새 `.tmp/한국시간` 폴더에 원본 사본, 공통 애니메이션 메타데이터, 시트 해시·접지점 기록, `contacts.json`, `anchor-overview.png`, `preview.html`, 단계별 로그를 만든다. 네 방향 입력은 같은 크기의 RGBA PNG여야 하며 너비가 4로 나누어져야 한다.
+Pillow가 필요하다. 이미지 생성·추론이 아닌 기존 PNG의 좌표 분석 도구다. 새 `.tmp/test/character.default.white-shirt.idle/YYYY-MM-DD_HH-mm-ss/v1-rN/` 폴더에 원본 사본, `idle-v1-rN.animation.json`, 시트 해시·접지점 기록, `contacts.json`, `anchor-overview.png`, `preview.html`, 단계별 로그를 만든다. 네 방향 입력은 같은 크기의 RGBA PNG여야 하며 너비가 4로 나누어져야 한다.
 
 밝은 무채색 신발 두 영역의 앞꿈치·뒤꿈치를 잇는 중심을 각 발의 기준점으로 추정하여 `anchor.x=(left.x+right.x)/2`, `anchor.y=(left.y+right.y)/2`로 지정한다. 화면 좌우 기준이며 해부학적 좌우 발 구분과 무관하다. 앞꿈치·뒤꿈치 후보는 신발 하단 외곽선 양끝에서 너비 12% 안쪽 점이며 반드시 육안 검수한다. 밑창 최하단이 아닌 앞뒤 중심을 사용한다. 신발 둘을 분리할 수 없으면 임의 셀 중앙으로 대체하지 않고 실패한다. 자동 검출은 현재 흰 운동화용이며 다른 색·형태에는 검수 좌표를 지정한다.
 
@@ -70,8 +70,10 @@ Pillow가 필요하다. 이미지 생성·추론이 아닌 기존 PNG의 좌표 
 
 ## 로컬 검증 서버
 
+완료 로그에 나온 검수 폴더를 `REVIEW_DIR`에 지정한다. 아래 좌표 재입력 예시는 첫 회차의 기본 앞꿈치·뒤꿈치 모드 기준이다.
+
 ```bash
-python3 workflow/serve.py --root .tmp/2026-09-20_22-22-51 --port 8765
+python3 workflow/serve.py --root "$REVIEW_DIR" --port 8765
 ```
 
 `http://127.0.0.1:8765/`에서 앵커 검수 페이지를 연다. 선택한 개별 검수 폴더만 읽기 전용으로 제공하며 디렉터리 목록·상위 경로·숨김 파일·프롬프트·로그·모델 캐시는 제공하지 않는다. 외부 접속용 바인딩은 지원하지 않는다. 실행 로그는 별도 `.tmp/한국시간/review-server.log`에 남기며 5초마다 요청 수와 로그 크기를 출력한다. 종료는 실행 터미널에서 Ctrl+C다. 포트가 사용 중이면 자동으로 다른 포트를 선택하지 않고 실패한다.
@@ -80,10 +82,10 @@ python3 workflow/serve.py --root .tmp/2026-09-20_22-22-51 --port 8765
 
 이전/다음 프레임 버튼과 슬라이더로 이동하면 자동 일시정지한다. 각 프레임의 앵커는 독립적이며 수정값을 다른 프레임으로 자동 전파하지 않는다. 선택한 점 또는 최종 앵커를 X/Y ±1px 버튼으로 이동할 수 있다. 최종 앵커 이동은 해당 프레임의 두 발 기준점을 함께 평행이동한다. 좌표와 평균 앵커는 0.5 올림으로 정수 반올림한다.
 
-저장은 `character-default-standing-v4-anchor-review.json`이다. schemaVersion, artifactType, 설명, 좌표 모드, 애니메이션 ID·버전, 시트 파일·방향·SHA-256, 프레임별 셀 영역·점·앵커를 포함한다. 셀 왼쪽 위 (0,0), x 오른쪽·y 아래 원본 픽셀 단위다. `toe-heel`은 발별 앞꿈치/뒤꿈치 네 점, `foot-centers`는 사용자 지정 두 발 중심이다. 서로 자동 변환하거나 끝점을 임의 복원하지 않는다.
+좌표 파일명은 `character-default-standing-v1-rN-anchor-review.json`이다. 이전 버전 `4`와 확정본 `v1`의 좌표도 원본 검증을 거쳐 읽는다. schemaVersion, artifactType, 설명, 좌표 모드, 애니메이션 ID·버전, 시트 파일·방향·SHA-256, 프레임별 셀 영역·점·앵커를 포함한다. 셀 왼쪽 위 (0,0), x 오른쪽·y 아래 원본 픽셀 단위다. `toe-heel`은 발별 앞꿈치/뒤꿈치 네 점, `foot-centers`는 사용자 지정 두 발 중심이다. 서로 자동 변환하거나 끝점을 임의 복원하지 않는다.
 
 ```bash
-python3 generators/animation/review_standing_anchors.py --sheets-dir .tmp/2026-09-20_21-53-32 --contacts-file /경로/character-default-standing-v4-anchor-review.json --coordinate-mode foot-centers
+python3 generators/animation/review_standing_anchors.py --sheets-dir .tmp/2026-09-20_21-53-32 --contacts-file "$REVIEW_DIR/character-default-standing-v1-r1-anchor-review.json" --coordinate-mode toe-heel
 ```
 
 기본 입력은 설명 포함 review 형식이며 스키마·중복 키·16프레임·정수 좌표·셀 영역·앵커 계산·원본 해시를 검증한다. 이전 좌표만 있는 파일은 명시적인 `--contacts-format legacy`로만 읽는다. 당시 채택 좌표는 `contacts (1).json`의 프레임별 네 끝점을 정수화한 결과다. 이전 방향별 보정량 전파 결과를 대체하며 프레임별 값을 독립 적용한다. 원본 입력과 설명 포함 좌표 산출물은 `.tmp/2026-09-20_22-22-51/`에 보존한다.
