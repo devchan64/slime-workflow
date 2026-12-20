@@ -1,0 +1,150 @@
+"""sheet-register의 후보 회차와 확정본. 호출자는 저장소 갱신 잠금을 보유한다."""
+from hashlib import sha256
+import json
+import re
+
+import yaml
+
+from workflow.common.actor_ledger import encode_animation_record, read_actor_source, read_asset_bytes
+from workflow.common.asset_registrations import RegistrationEdit, RegistrationLoader, physical_files
+from workflow.common.generation_records import write_record_atomically
+
+REVISION = re.compile(r'v1-r([1-9][0-9]{0,8})')
+OPTIONS = {'candidateVersion', 'expectedMetadataSha256'}
+
+
+def check_version(request):
+    version = request['version']
+    if not isinstance(version, str) or (version not in ('v1', 'test') and not REVISION.fullmatch(version)):
+        raise ValueError('확정은 v1, 테스트는 test 또는 다음 v1-rN으로 지정하세요.')
+    if 'candidateVersion' in request and (version != 'v1' or not isinstance(request['candidateVersion'], str)
+                                          or not REVISION.fullmatch(request['candidateVersion'])):
+        raise ValueError('채택할 테스트 회차를 확인하세요.')
+
+
+def directory(path):
+    if path.resolve() != path.absolute():
+        raise ValueError('등록 경로에 심볼릭 링크를 사용할 수 없습니다.')
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def digest(raw):
+    return sha256(raw).hexdigest()
+
+
+def revision(root, job, request, animation, image, source, previous_hash):
+    """후보 파일은 작업 폴더에 두고 회차 영수증은 임시 파일 정리 후에도 유지한다."""
+    selected = request.get('candidateVersion')
+    if request['version'] == 'v1' and not selected:
+        return
+    folder = directory(root/'.local/sprite-revisions'/animation['animationId'])
+    if selected:
+        version = selected
+    else:
+        greatest = max((int(m[1]) for f in folder.glob('*.json') if (m := REVISION.fullmatch(f.stem))), default=0)
+        version = f'v1-r{greatest + 1}'
+        if not REVISION.fullmatch(version) or request['version'] not in ('test', version):
+            raise ValueError('다음 테스트 회차는 ' + version + '입니다.')
+    receipt = folder/(version + '.json')
+    if receipt.is_symlink():
+        raise ValueError('테스트 회차 링크 오류')
+    metadata = encode_animation_record(dict(animation, version=version))
+    identity = dict(image=digest(image), metadata=digest(metadata), source=source, before=previous_hash)
+    if selected:
+        if not receipt.is_file() or json.loads(receipt.read_bytes())['identity'] != identity:
+            raise ValueError('선택한 테스트본과 이미지·좌표·출처 또는 기존 확정본이 다릅니다.')
+        return
+    target = directory(job/version)
+    png = target/'sheet.png'
+    meta = target/'sheet.animation.json'
+    for path, raw in ((png, image), (meta, metadata)):
+        with path.open('xb') as stream:
+            stream.write(raw)
+    write_record_atomically(receipt, dict(identity=identity, job=job.name))
+    return dict(id=job.name, version=version, confirmed=False, path=str(png), metadata=str(meta),
+                expectedMetadataSha256=previous_hash)
+
+
+def register_sheet(root, job, request, animation, image, source, paths, logical, ids):
+    from .sprite_sheet_editor import write_new_sprite_transaction, write_sprite_asset_transaction
+
+    catalog = RegistrationEdit.open(root)
+    lock = root.parent/'slime-frontend/sprite-assets.lock.yaml'
+    registry = yaml.load(catalog.read_text(), Loader=RegistrationLoader)
+    consumer = yaml.load(lock.read_text(), Loader=RegistrationLoader)
+    originals = {e['path']: e for e in registry['assets'] if e['path'] in paths}
+    previous_hash = originals.get(paths[1], {}).get('sha256')
+    if 'expectedMetadataSha256' in request and request['expectedMetadataSha256'] != previous_hash:
+        raise ValueError('검토 후 등록 시트가 변경됐습니다.')
+    candidate = revision(root, job, request, animation, image, source, previous_hash)
+    if candidate:
+        return candidate
+    directory((root/paths[0]).parent)
+    if any((root/p).is_symlink() for p in paths) or lock.is_symlink():
+        raise ValueError('등록 파일 링크 오류')
+    marker = root/'.local/content-ledger/sprite-update-pending.json'
+    backup = job/'before-register'
+    delivery = {'sourceMetadata': dict(source), 'beforeSource': None}
+    if request.get('candidateVersion'):
+        delivery['sourceMetadata']['confirmedRevision'] = request['candidateVersion']
+    locks = [e for e in consumer['files'] if e['source_path'] in paths or e['path'] in logical]
+    previous = None
+    if originals:
+        if len(originals) != 2 or any(e['source'].get('lifecycle_status') == 'retired' for e in originals.values()):
+            raise ValueError('기존 등록 쌍이 불완전하거나 폐기된 경로입니다.')
+        if 'monster' in request and not request.get('candidateVersion') and not request.get('expectedMetadataSha256'):
+            raise ValueError('기존 몬스터 재등록에는 검토한 expectedMetadataSha256 또는 테스트 회차가 필요합니다.')
+        previous = {p: read_asset_bytes(p) for p in (root/paths[0], root/paths[1], catalog, lock)}
+        if len(locks) != 2 or {e['source_path'] for e in locks} != set(paths):
+            raise ValueError('기존 소비자 잠금 쌍이 다릅니다.')
+        for entry in locks:
+            path = entry['source_path']
+            if not (entry['sha256'] == originals[path]['sha256'] == digest(previous[root/path])):
+                raise ValueError('원본과 등록부·잠금 해시가 다릅니다.')
+        old = json.loads(previous[root/paths[1]])
+        if old['animationId'] != animation['animationId'] or [c['clipId'] for c in old['clips']] != [c['clipId'] for c in animation['clips']]:
+            raise ValueError('다른 애니메이션 또는 클립을 덮어쓸 수 없습니다.')
+        if 'companion' in request:
+            if request.get('newProfileName'):
+                raise ValueError('이미 등록된 시트에 신규 프로필을 생성할 수 없습니다.')
+            delivery['reconfirmCompanion'] = True
+        ledger_source = read_actor_source(root/paths[1])
+        if ledger_source:
+            delivery['beforeSource'] = ledger_source[1]
+        # 공개 경로는 v1으로 고정하고 DB 불변 키에만 기존 편집 식별자를 사용한다.
+        animation['version'] = 'v1.edit-' + job.name
+        entries = [originals[path] for path in paths]
+        backup.mkdir(parents=True, exist_ok=False)
+        for index, data in enumerate(physical_files(previous).values()):
+            (backup/str(index)).write_bytes(data)
+        write_record_atomically(backup/'registrations.json', entries)
+        # 이전 등록 ID·출처·해시는 작업 폴더가 정리되어도 발행 원장에 남긴다.
+        delivery['sourceMetadata']['previousRegistrations'] = json.loads(
+            (backup/'registrations.json').read_bytes())
+    else:
+        if locks or any((root/p).exists() for p in paths) or any(e['managementId'] in ids for e in registry['assets']):
+            raise ValueError('이미 등록된 시트 ID 또는 경로입니다.')
+        entries = [dict(managementId=id_, path=path) for id_, path in zip(ids, paths)]
+        registry['assets'].extend(entries)
+        consumer['files'].extend(dict(path=name, source_path=path) for name, path in zip(logical, paths))
+
+    metadata = encode_animation_record(animation)
+    for entry, data in zip(entries, (image, metadata)):
+        entry.update(sha256=digest(data), version='v1-edit-'+job.name if previous else 'v1',
+                     source={'repository': source['source']})
+        if 'width' in entry:
+            entry.update(width=animation['sheet']['width'], height=animation['sheet']['height'])
+        for item in consumer['files']:
+            if item['source_path'] == entry['path']:
+                item['sha256'] = entry['sha256']
+    pending = {root/paths[0]: image, root/paths[1]: metadata,
+               catalog: yaml.safe_dump(registry, allow_unicode=True, sort_keys=False).encode(),
+               lock: yaml.safe_dump(consumer, allow_unicode=True, sort_keys=False).encode()}
+    if previous:
+        write_sprite_asset_transaction(pending, previous, current_transaction_marker=marker,
+                                       current_backup_root=backup, current_delivery_source=delivery)
+    else:
+        write_new_sprite_transaction(pending, marker, backup, delivery)
+    return dict(id=job.name, version='v1', confirmed=True, path=paths[0], metadata=paths[1],
+                metadataSha256=digest(metadata))

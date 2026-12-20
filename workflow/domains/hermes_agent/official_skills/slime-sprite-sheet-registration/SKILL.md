@@ -11,6 +11,13 @@ SLIME 작업 자료에 적용한다. 테스트본은 자료별로 `v1-r1`, `v1-r
 
 플레이어, 몬스터, 논플레이어(NPC)의 애니메이션 시트 제작부터 요청받으면 `slime-generation-request`의 스프라이트 애니메이션 시트 제작 지침을 따른다. 검수한 투명 PNG를 원본 순서로 배열한다. 이미 검수된 시트를 등록할 때는 재처리하거나 별도 PSD를 요구하지 않는다.
 
+### 테스트 회차와 확정
+
+- 동료와 몬스터 모두 테스트 요청에는 `sheet-register`의 `version: test`를 사용한다. 반환된 `v1-rN`과 경로를 기록한다. 다음 번호는 서버가 결정한다. 테스트는 활성 원장과 게임 잠금을 바꾸지 않는다.
+- 사용자가 선택한 회차는 해당 입력을 유지하고 `version: v1`, `candidateVersion: v1-rN`으로 확정한다. 회차 또는 해시가 맞지 않으면 새로 검토한다. 실패 시 회차를 삭제하거나 다른 번호로 우회하지 않는다.
+- 직접 확정할 때만 `candidateVersion`을 생략한다. 몬스터는 `{"monsterPreview":"대상ID","action":"동작"}`의 `metadataSha256`을 `expectedMetadataSha256`으로 전달한다. 동료는 항상 최신 `expectedBinding`을 대조한다. 재확정에도 `v1`을 사용한다.
+- `confirmed: false`는 테스트 저장이다. 확정 응답 후에는 아래 원장 발행과 소비자 검증까지 진행한다. DB 편집 식별자를 다음 공개 버전으로 사용하지 않는다.
+
 ### 제작본 인수 확인
 
 - 새 제작본은 `slime-generation-request`의 결과 검수 절차에 따라 최신 합성 PNG를 사용한다. 원본 번호와 시트 순번, PNG 해시를 검수 GIF에 사용한 기록과 대조한다. 재생성 대기 중 임시로 넣은 컷은 최종 등록에서 제외하고 교체 후 다시 검수한다. 임시 컷을 빼고 나머지만 등록하지 않는다.
@@ -62,7 +69,7 @@ SLIME 작업 자료에 적용한다. 테스트본은 자료별로 `v1-r1`, `v1-r
 
 1. 원본 시트, 캐릭터 또는 몬스터 ID, 동작, 버전, 출처를 확인한다. 시트 편집기에서 검수할 수 있도록 먼저 원본을 불러오거나 지원되는 편집기 등록 경로로 연결한다. 사용자가 편집기에서 지정하려는 앵커·신체 높이를 앞서 임의 산정하여 게임 바인딩에 반영하지 않는다. 실제 프레임 순서·개수와 빈 셀을 구분하고, 편집기에서 크롭·프레임별 앵커·신체 기준 높이·방향·재생 속도를 확인한다. 베이스라인은 별도 지시 없이 크롭하거나 크기를 바꾸지 않는다. 에셋 검색에서 기존 버전을 먼저 확인한다. 기존 시트 좌표를 수정할 때는 변경사항 저장(`sheet-update`)하고 신규 등록 단계는 건너뛴다. 로컬 PNG 열기와 내보내기는 DB에 저장되지 않는다.
 2. 동료는 `sheet-register`에 `{"companionPreview":"대상ID","action":"동작"}`을 보내 현재 바인딩을 조회한다. 조회된 `binding`을 등록 요청의 `expectedBinding`에 그대로 넣는다. 첫 대기 조회에서 `requiresNewProfile: true`가 반환되면 `newProfileName`에 표시 이름을 지정하고 `expectedBinding: null`을 보낸다. 키만 선등록한 동료는 첫 대기에 `expectedBinding: null`을 보내고 `newProfileName`을 생략한다. 기존 `sprite_profiles.height_percent`가 유지되는지 확인한다. 기존 동료의 첫 걷기와 첫 공격도 조회 결과가 `null`이면 그 값을 명시한다. 바인딩 충돌이나 대기 중인 원장 반영이 있으면 상태를 다시 확인하고 충돌을 해소하기 전 덮어쓰지 않는다.
-3. CLI는 `python3 tools/manager.py command character-animation sheet-register --payload-file 요청.json`, MCP는 제공되는 통합 관리 명령 도구에 `service: character-animation`, `command: sheet-register`와 같은 요청 객체를 전달한다. 이 명령은 편집기용 임시 연결이 아니라 게임 바인딩과 원장 반영까지 요청하므로, 사용자가 편집기에서 앵커·높이를 정하려는 단계에는 실행하지 않는다. 동료 요청은 `companion`, `action`, `version`, `source`, `referenceBodyHeight`, `expectedBinding`, `payload`와 검수를 마친 경우에만 `alignmentReviewed: true`를 포함한다. `payload`는 현재 `sheet-export` 계약에 맞는 이미지와 실제 프레임 좌표·앵커 및 열 수를 담는다. 자체 제작 에셋은 저장소 기본 라이선스를 적용하며 실제 출처를 기록한다. 입력 파일에는 원본 바깥 경로의 자료를 임의로 이동하거나 삭제하지 않는다.
+3. CLI는 `python3 tools/manager.py command character-animation sheet-register --payload-file 요청.json`, MCP는 제공되는 통합 관리 명령 도구에 `service: character-animation`, `command: sheet-register`와 같은 요청 객체를 전달한다. 이 명령의 v1 확정은 게임 바인딩과 원장 반영까지 요청하므로, 사용자가 편집기에서 앵커·높이를 정하려는 단계에는 실행하지 않는다. 동료 요청은 `companion`, `action`, `version`, `source`, `referenceBodyHeight`, `expectedBinding`, `payload`와 검수를 마친 경우에만 `alignmentReviewed: true`를 포함한다. `payload`는 현재 `sheet-export` 계약에 맞는 이미지와 실제 프레임 좌표·앵커 및 열 수를 담는다. 자체 제작 에셋은 저장소 기본 라이선스를 적용하며 실제 출처를 기록한다. 입력 파일에는 원본 바깥 경로의 자료를 임의로 이동하거나 삭제하지 않는다.
 4. 등록 후 `sheet-search`에서 동료 이름과 동작으로 찾고 `sheet-image`로 다시 열어 저장한 마커와 좌표를 대조한다. 자동 추정값과 저장된 값만으로 검수가 끝났다고 판단하지 않는다. 등록 응답의 파일 경로와 메타데이터, 프레임 수·순서·앵커·재생 설정을 확인한다. 저장 응답 후 에셋 워커의 `sprite-ready.json` 인도 처리와 DB의 대상 버전·좌표·바인딩을 확인한다. 인도 기록을 수동 삭제하지 않는다. `/internal/v1/content/status`의 `tableLedger` 발행 대기·오류와 발행 원장의 대상 변경을 확인한다. 원장 발행 결과와 바인딩, 프런트엔드 에셋 준비 및 관련 검사를 확인한 범위만 완료로 보고한다. 응답 유실이나 실패가 불명확하면 등록 파일과 작업·원장 상태를 확인하고 중복 등록하지 않는다. 기존 불변 버전을 덮어쓰지 않는다.
 
 현재 동료 등록은 대기·걷기를 스토리 바인딩에, 공격을 전투 바인딩에 연결한다. 코드가 고정하는 방향과 반복 설정이 요청한 동작에 맞는지 등록 전에 확인하고, 맞지 않거나 미지원이면 기능을 확장하거나 제한을 알린다. 브라우저 확인은 작업공간의 사전 승인 규칙과 사용자가 승인한 범위를 따른다.

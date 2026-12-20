@@ -2,6 +2,7 @@
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, physical_files
 import base64
 from .sheet_update_receipts import timed_lock
+from .sheet_versions import OPTIONS, check_version, register_sheet
 from workflow.common.actor_ledger import read_asset_bytes, encode_animation_record
 import binascii
 import math
@@ -1187,6 +1188,22 @@ def hold_sprite_asset_update_lock():
     return acquire_sprite_update_lock()
 
 
+def preview_monster_sprite(request):
+    import re
+    import yaml
+    from workflow.common.asset_registrations import RegistrationLoader
+    actor, action = request.get('monsterPreview'), request.get('action')
+    if (set(request) != {'monsterPreview', 'action'} or not isinstance(actor, str)
+            or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', actor)
+            or action not in ('idle', 'walk', 'ready', 'attack', 'hurt')):
+        raise ValueError('몬스터 시트 조회 입력 오류')
+    path = f'assets/sprites/monsters/registered/{actor}/{action}-v1/sheet.animation.json'
+    with hold_sprite_asset_update_lock() as root, registration_edit(root):
+        catalog = yaml.load(RegistrationEdit.open(root).read_text(), Loader=RegistrationLoader)
+        entry = next((e for e in catalog['assets'] if e['path'] == path), None)
+        return {'metadataSha256': entry['sha256'] if entry else None}
+
+
 def preview_companion_sprite_binding(request):
     import re
     if not isinstance(request, dict) or set(request) != {'companionPreview', 'action'}:
@@ -1229,17 +1246,17 @@ def active_companion_binding(asset_root, actor, action):
 def register_new_companion_sprite(request):
     """동료 프로필의 대기·걷기·공격 시트를 신규 불변 버전으로 등록한다."""
     import re
-    import yaml
-    from workflow.common.map_tile_assets import UniqueAssetYamlLoader, load_registered_tiles
     required = {'companion', 'action', 'version', 'source', 'payload', 'referenceBodyHeight', 'expectedBinding', 'alignmentReviewed'}
-    if not isinstance(request, dict) or (set(request) - {"rightsConfirmed"}) not in (required, required | {'newProfileName'}):
+    if not isinstance(request, dict) or (set(request) - {"rightsConfirmed"} - OPTIONS) not in (required, required | {'newProfileName'}):
         raise ValueError('동료 신규 시트 등록 입력 오류')
     if request['alignmentReviewed'] is not True:
         raise ValueError('프레임 앵커와 신체 기준 높이 검수가 필요합니다.')
-    actor, action, version, source = (request[key] for key in ('companion', 'action', 'version', 'source'))
+    check_version(request)
+    version = 'v1'
+    actor, action, source = (request[key] for key in ('companion', 'action', 'source'))
     if not isinstance(actor, str) or not re.fullmatch(COMPANION_ID_PATTERN, actor):
         raise ValueError('동료 ID 오류')
-    if action not in ('idle', 'walk', 'ready', 'attack') or not isinstance(version, str) or not re.fullmatch(r'v[1-9][0-9]*', version):
+    if action not in ('idle', 'walk', 'ready', 'attack'):
         raise ValueError('동료 동작 또는 버전 오류')
     if not isinstance(source, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', source):
         raise ValueError('출처 식별자를 확인하세요.')
@@ -1262,60 +1279,36 @@ def register_new_companion_sprite(request):
                  'sheet': coords['sheet'], 'frames': [{k: frame[k] for k in ('frameId', 'rect', 'anchor')} for frame in frames],
                  'clips': [{'clipId': f'{action}.down_right', 'action': action, 'direction': 'down_right', 'loop': action != 'attack', 'nextClipId': None,
                             'frames': [{'frameId': frame['frameId'], 'durationMs': 166 if i % 3 == 1 else 167} for i, frame in enumerate(frames)]}]}
-    image_bytes = base64.b64decode(exported['image']); metadata_bytes = encode_animation_record(animation)
+    image_bytes = base64.b64decode(exported['image'])
     prefix = f'assets/characters/{actor}/animations/{action}/{action}-{version}'
     paths = [prefix + '.png', prefix + '.animation.json']
     with hold_sprite_asset_update_lock() as asset_root, registration_edit(asset_root):
         preview = active_companion_binding(asset_root, actor, action)
         if preview['binding'] != expected or preview.get('requiresNewProfile', False) != creating:
             raise ValueError('검토한 동료 동작 바인딩이 변경됐습니다.')
-        _, records = load_registered_tiles(asset_root)
-        registry_path = RegistrationEdit.open(asset_root); lock_path = asset_root.parent/'slime-frontend/sprite-assets.lock.yaml'
-        registry = yaml.load(registry_path.read_text(), Loader=UniqueAssetYamlLoader)
-        lock = yaml.load(lock_path.read_text(), Loader=UniqueAssetYamlLoader)
-        ids = [f'sprite.{kind}.characters.{actor}.{action}.{version}' for kind in ('image', 'animation')]
-        if any(path in records or (asset_root/path).exists() for path in paths) or any(item.get('managementId') in ids for item in registry['assets']):
-            raise ValueError('이미 등록된 동료 시트 ID 또는 경로입니다.')
-        if any(item.get('source_path') in paths for item in lock['files']):
-            raise ValueError('프런트엔드 잠금 경로가 중복됩니다.')
-        parent = asset_root
-        for part in Path(prefix).parent.parts:
-            parent /= part
-            if parent.is_symlink(): raise ValueError('등록 경로에 심볼릭 링크를 사용할 수 없습니다.')
-            parent.mkdir(exist_ok=True)
-        for id_, path, data in zip(ids, paths, (image_bytes, metadata_bytes)):
-            digest = sha256(data).hexdigest()
-            registry['assets'].append({'managementId': id_, 'version': version, 'path': path, 'sha256': digest, 'source': {'repository': source}})
-            lock['files'].append({'path': path, 'source_path': path, 'sha256': digest})
-        pending = {asset_root/paths[0]: image_bytes, asset_root/paths[1]: metadata_bytes,
-                   registry_path: yaml.safe_dump(registry, allow_unicode=True, sort_keys=False).encode(),
-                   lock_path: yaml.safe_dump(lock, allow_unicode=True, sort_keys=False).encode()}
+        ids = [f'sprite.{kind}.characters.{actor}.{action}.v1' for kind in ('image', 'animation')]
         job = SPRITE_SHEET_JOB_ROOT/exported['id'][:19]/exported['id']
         source_data = {'source': source, 'referenceBodyHeight': height,
                        'replaceBinding': [actor, context, action], 'expectedBinding': expected}
         if creating:
             source_data['newProfileName'] = display
-        write_new_sprite_transaction(pending, asset_root/'.local/content-ledger/sprite-update-pending.json',
-                                     job/'before-register', {'sourceMetadata': source_data, 'beforeSource': None})
-    return {'id': exported['id'], 'path': paths[0], 'metadata': paths[1]}
+        return register_sheet(asset_root, job, request, animation, image_bytes, source_data, paths, paths, ids)
 
 
 def register_new_monster_sprite(current_request_record):
     """몬스터 시트와 재생 메타데이터를 불변 경로에 함께 등록한다."""
-    import json
     import re
-    import yaml
-    from workflow.common.map_tile_assets import UniqueAssetYamlLoader, load_registered_tiles
     current_required_fields = {'monster', 'action', 'version', 'source', 'payload'}
-    if not isinstance(current_request_record, dict) or (set(current_request_record) - {'rightsConfirmed', 'direction'}) != current_required_fields:
+    if not isinstance(current_request_record, dict) or (set(current_request_record) - {'rightsConfirmed', 'direction'} - OPTIONS) != current_required_fields:
         raise ValueError('몬스터·동작·버전·출처·시트 입력이 필요합니다.')
     current_monster_name = current_request_record['monster']
     current_action_name = current_request_record['action']
-    current_version_name = current_request_record['version']
+    check_version(current_request_record)
+    current_version_name = 'v1'
     current_source_name = current_request_record['source']
     if not isinstance(current_monster_name, str) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', current_monster_name):
         raise ValueError('몬스터 ID는 영문 소문자·숫자·하이픈만 허용합니다.')
-    if current_action_name not in ('idle', 'walk', 'ready', 'attack', 'hurt') or not isinstance(current_version_name, str) or not re.fullmatch(r'v[1-9][0-9]*', current_version_name):
+    if current_action_name not in ('idle', 'walk', 'ready', 'attack', 'hurt'):
         raise ValueError('동작 또는 버전 형식이 올바르지 않습니다.')
     if not isinstance(current_source_name, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', current_source_name):
         raise ValueError('출처는 영문·숫자·점·하이픈·밑줄로 입력하세요.')
@@ -1340,37 +1333,10 @@ def register_new_monster_sprite(current_request_record):
             'frames': [{'frameId': current_frame_id, 'durationMs': current_duration} for current_frame_id, current_duration in zip(current_frame_ids, current_frame_durations)],
             'loop': current_action_name in ('idle', 'walk', 'ready'), 'nextClipId': None}]}
     current_image_bytes = base64.b64decode(current_export_result['image'])
-    current_metadata_bytes = encode_animation_record(current_animation_record)
-    with hold_sprite_asset_update_lock() as current_asset_root, registration_edit(current_asset_root):
-        _, current_asset_records = load_registered_tiles(current_asset_root)
-        current_registry_path = RegistrationEdit.open(current_asset_root)
-        current_lock_path = current_asset_root.parent / 'slime-frontend/sprite-assets.lock.yaml'
-        current_registry_document = yaml.load(current_registry_path.read_text(), Loader=UniqueAssetYamlLoader)
-        current_lock_document = yaml.load(current_lock_path.read_text(), Loader=UniqueAssetYamlLoader)
-        if not isinstance(current_lock_document, dict) or not isinstance(current_lock_document.get('files'), list):
-            raise ValueError('프런트엔드 잠금 목록 형식 오류')
-        current_ids = [f'sprite.monster.{current_monster_name}.{current_action_name}.{current_version_name}.{current_suffix}' for current_suffix in ('image', 'animation')]
-        if any(current_path in current_asset_records for current_path in current_asset_paths) or any(current_record.get('managementId') in current_ids for current_record in current_registry_document['assets']):
-            raise ValueError('이미 등록된 몬스터 시트 ID 또는 경로입니다.')
-        if any(current_entry.get('path') in current_logical_paths or current_entry.get('source_path') in current_asset_paths for current_entry in current_lock_document['files']):
-            raise ValueError('프런트엔드 잠금 경로가 중복됩니다.')
-        current_parent = current_asset_root
-        for current_component in Path(current_asset_directory).parts:
-            current_parent = current_parent / current_component
-            if current_parent.is_symlink():
-                raise ValueError('등록 경로에 심볼릭 링크를 사용할 수 없습니다.')
-            current_parent.mkdir(exist_ok=True)
-        if any((current_asset_root / current_path).exists() or (current_asset_root / current_path).is_symlink() for current_path in current_asset_paths):
-            raise ValueError('등록할 파일이 이미 존재합니다.')
-        current_bytes_list = (current_image_bytes, current_metadata_bytes)
-        for current_id, current_path, current_logical_path, current_bytes in zip(current_ids, current_asset_paths, current_logical_paths, current_bytes_list):
-            current_hash = sha256(current_bytes).hexdigest()
-            current_registry_document['assets'].append({'managementId': current_id, 'version': current_version_name, 'path': current_path, 'sha256': current_hash, 'source': {'repository': current_source_name.strip()}})
-            current_lock_document['files'].append({'path': current_logical_path, 'source_path': current_path, 'sha256': current_hash})
-        current_pending_files = {current_asset_root / current_path: current_bytes for current_path, current_bytes in zip(current_asset_paths, current_bytes_list)}
-        current_pending_files[current_registry_path] = yaml.safe_dump(current_registry_document, allow_unicode=True, sort_keys=False).encode()
-        current_pending_files[current_lock_path] = yaml.safe_dump(current_lock_document, allow_unicode=True, sort_keys=False).encode()
-        current_job_path = SPRITE_SHEET_JOB_ROOT / current_export_result['id'][:19] / current_export_result['id']
-        write_new_sprite_transaction(current_pending_files, current_asset_root / '.local/content-ledger/sprite-update-pending.json', current_job_path / 'before-register',
-            {'sourceMetadata':{'source':current_source_name.strip(), 'mirroredFrames':direction == 'down_right'},'beforeSource':None})
-    return {'id': current_export_result['id'], 'path': current_asset_paths[0], 'metadata': current_asset_paths[1]}
+    with hold_sprite_asset_update_lock() as root, registration_edit(root):
+        ids = [f'sprite.monster.{current_monster_name}.{current_action_name}.v1.{suffix}'
+               for suffix in ('image', 'animation')]
+        job = SPRITE_SHEET_JOB_ROOT / current_export_result['id'][:19] / current_export_result['id']
+        source = {'source': current_source_name, 'mirroredFrames': direction == 'down_right'}
+        return register_sheet(root, job, current_request_record, current_animation_record, current_image_bytes,
+                              source, current_asset_paths, current_logical_paths, ids)

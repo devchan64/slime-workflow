@@ -1,0 +1,151 @@
+"""동료와 몬스터의 후보 저장·채택·재확정 계약."""
+import base64
+from hashlib import sha256
+from io import BytesIO
+import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from PIL import Image
+import yaml
+
+from workflow.domains.character_animation import sprite_sheet_editor as editor
+from workflow.domains.character_animation.character_animation_jobs import execute_animation_command
+from workflow.tests.registration_fixture import setUpModule
+
+
+def payload(color):
+    buffer = BytesIO()
+    Image.new('RGBA', (4, 4), color).save(buffer, format='PNG')
+    return dict(image=base64.b64encode(buffer.getvalue()).decode(), columns=1,
+                frames=[dict(x=0, y=0, width=4, height=4, anchorX=2, anchorY=3)])
+
+
+class SheetVersionTests(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)/'slime-assets'
+        self.root.mkdir()
+        self.registry = self.root/'registration-fixture.yaml'
+        self.registry.write_text('schema_version: 1\nassets: []\n')
+        self.lock = self.root.parent/'slime-frontend/sprite-assets.lock.yaml'
+        self.lock.parent.mkdir()
+        self.lock.write_text('schema_version: 1\nrepository: slime-assets\nfiles: []\n')
+        self.jobs = self.root.parent/'jobs'
+        for mock in (patch.dict(os.environ, SLIME_ASSETS_ROOT=str(self.root)),
+                     patch.object(editor, 'SPRITE_SHEET_JOB_ROOT', self.jobs)):
+            mock.start()
+            self.addCleanup(mock.stop)
+        self.request = dict(monster='fox', action='idle', source='local', payload=payload('red'))
+
+    def register(self, version, **changes):
+        return execute_animation_command('sheet-register', dict(self.request, version=version, **changes))
+
+    def snapshot(self):
+        return {p:p.read_bytes() for p in [self.registry, self.lock, *(self.root/'assets').rglob('*')] if p.is_file()}
+
+    def test_revision_sequence_selection_and_reconfirmation(self):
+        initial = self.snapshot()
+        candidate = self.register('test')
+        self.assertEqual(candidate['version'], 'v1-r1')
+        self.assertFalse(candidate['confirmed'])
+        self.assertEqual(json.loads(Path(candidate['metadata']).read_bytes())['version'], 'v1-r1')
+        self.assertEqual(initial, self.snapshot())
+        for invalid in ('v2', 'v1-r1', 'v1-r3', 'v1-r0', 'v1-r01', '../v1'):
+            with self.assertRaises(ValueError):
+                self.register(invalid)
+        blue = payload('blue')
+        later = self.register('v1-r2', payload=blue)
+        with self.assertRaises(ValueError):
+            self.register('v1', candidateVersion='v1-r2')
+        first = self.register('v1', candidateVersion='v1-r1')
+        self.assertEqual(first['version'], 'v1')
+        self.assertEqual((self.root/first['path']).read_bytes(), Path(candidate['path']).read_bytes())
+        snapshot = self.snapshot()
+        with self.assertRaises(ValueError):
+            self.register('v1', candidateVersion='v1-r2', payload=blue)
+        self.assertEqual(self.snapshot(), snapshot)
+        third = self.register('test', payload=blue)
+        self.assertEqual(third['version'], 'v1-r3')
+        self.assertEqual(self.snapshot(), snapshot)
+        result = self.register('v1', candidateVersion='v1-r3', payload=blue)
+        self.assertEqual(result['version'], 'v1')
+        self.assertEqual(first['path'], result['path'])
+        self.assertEqual((self.root/result['path']).read_bytes(), Path(later['path']).read_bytes())
+        backup = self.jobs/result['id'][:19]/result['id']/'before-register'
+        self.assertEqual((backup/'0').read_bytes(), Path(candidate['path']).read_bytes())
+        self.assertEqual(json.loads((backup/'registrations.json').read_bytes()), yaml.safe_load(snapshot[self.registry])['assets'])
+        locks = yaml.safe_load(self.lock.read_bytes())['files']
+        self.assertEqual(len(locks), 2)
+        for row in locks:
+            self.assertIn('idle-v1/', row['source_path'])
+            self.assertEqual(row['sha256'], sha256((self.root/row['source_path']).read_bytes()).hexdigest())
+        self.assertEqual(self.register('test')['version'], 'v1-r4')
+        self.assertEqual(self.register('test', action='walk')['version'], 'v1-r1')
+
+    def test_monster_preview_and_stale_direct_replacement(self):
+        preview = dict(monsterPreview='fox', action='idle')
+        first = self.register('v1')
+        token = execute_animation_command('sheet-register', preview)['metadataSha256']
+        self.assertEqual(token, first['metadataSha256'])
+        self.register('v1', expectedMetadataSha256=token, payload=payload('blue'))
+        with self.assertRaises(ValueError):
+            self.register('v1', expectedMetadataSha256=token)
+
+    def test_companion_keeps_v1_path_and_rejects_stale_review(self):
+        del self.request['monster']
+        self.request.update(companion='fox', expectedBinding=None, referenceBodyHeight=3, alignmentReviewed=True)
+        with patch.object(editor, 'active_companion_binding', return_value={'binding':None}):
+            first = self.register('v1')
+        expected = ['fox','story','idle','character.fox.idle','v1','idle.down_right',6,'3','1',None]
+        with patch.object(editor, 'active_companion_binding', return_value={'binding':expected}):
+            with self.assertRaises(ValueError):
+                self.register('v1')
+            self.request['expectedBinding'] = expected
+            self.assertEqual(self.register('test')['version'], 'v1-r1')
+            result = self.register('v1', payload=payload('blue'))
+        self.assertEqual(result['path'], first['path'])
+        self.assertTrue(result['path'].endswith('/idle/idle-v1.png'))
+        self.assertEqual(len(yaml.safe_load(self.registry.read_bytes())['assets']), 2)
+
+    def test_failure_restores_confirmed_files_and_keeps_revision(self):
+        self.register('v1')
+        original = self.snapshot()
+        blue = payload('blue')
+        trial = self.register('test', payload=blue)
+        replace = os.replace
+
+        def fail_lock(src, dst):
+            if Path(dst) == self.lock:
+                raise OSError('injected lock failure')
+            replace(src, dst)
+
+        with patch('os.replace', side_effect=fail_lock), self.assertRaises(OSError):
+            self.register('v1', candidateVersion=trial['version'], payload=blue)
+        self.assertEqual(original, self.snapshot())
+        self.assertFalse((self.root/'.local/content-ledger/sprite-update-pending.json').exists())
+        self.assertEqual(self.register('test')['version'], 'v1-r2')
+        self.assertTrue(self.register('v1', candidateVersion='v1-r1', payload=blue)['confirmed'])
+
+    def test_old_lock_is_checked_before_replacement(self):
+        result = self.register('v1')
+        self.lock.write_text(self.lock.read_text().replace(result['metadataSha256'], 'bad'))
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, '해시'):
+            self.register('v1', expectedMetadataSha256=result['metadataSha256'])
+        self.assertEqual(before, self.snapshot())
+
+    def test_candidate_scope_and_concurrent_numbers(self):
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            results = list(pool.map(self.register, ['test'] * 3))
+        self.assertEqual(sorted(r['version'] for r in results), ['v1-r1', 'v1-r2', 'v1-r3'])
+        with self.assertRaises(ValueError):
+            self.register('v1', candidateVersion='v1-r1', monster='other')
+        with self.assertRaises(ValueError):
+            self.register('v1', candidateVersion='v1-r1', source='other')
+        self.assertFalse((self.root/'assets').exists())

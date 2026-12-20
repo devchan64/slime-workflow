@@ -7,7 +7,7 @@ export function registrationIssues({rows,disabled,monster,version,source,action,
     kind==='companion' && (typeof monster!=='string'||!/^[a-z][a-z0-9_-]{0,63}$/.test(monster)) &&
       '동료 ID는 영문 소문자로 시작하고 영문 소문자·숫자·밑줄·하이픈으로 64자까지 입력하세요.',
     kind==='monster' && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(monster) && "몬스터 ID는 영문 소문자와 숫자를 사용하고 단어 사이에 하이픈을 넣을 수 있습니다.",
-    !/^v[1-9][0-9]*$/.test(version) && "버전은 v1처럼 v와 양의 정수로 입력하세요.",
+    !["test","v1"].includes(version) && !/^v1-r[1-9][0-9]{0,8}$/.test(version) && "확정은 v1, 테스트는 test 또는 다음 v1-rN으로 지정하세요.",
     !/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(source.trim()) && "출처는 영문이나 숫자로 시작하고 영문·숫자·점·하이픈·밑줄로 80자까지 입력하세요.",
   ].filter(Boolean);
 }

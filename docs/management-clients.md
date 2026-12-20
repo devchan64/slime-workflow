@@ -784,7 +784,7 @@ GUI와 CLI는 `character-animation sheet-export`를 공유한다. CLI는 `--payl
 
 #### 편집기에서 게임 시트 저장 및 반영 확인
 
-1. 에셋 검색에서 캐릭터·동작·버전을 먼저 확인한다. 기존 에셋은 명중·피격 마커를 선택하거나 캔버스 편집을 반영한 후 **변경사항 저장**을 한 번 누른다. 모든 편집 영역의 저장 버튼은 현재 시트에 반영된 전체 변경을 함께 저장한다. 미반영 좌표와 머리끝 Y 입력은 먼저 적용하거나 취소한다. 원본 재조회에서 해시와 마커가 일치해야 저장 확인이 완료된다. 베이스라인과 최적화 교체는 별도로 검토한다. 새 시트는 로컬 PNG를 열고 검수한 뒤 **신규 등록 검토 → 등록하기**를 사용한다. 동료는 이때 동작 바인딩도 함께 요청한다.
+1. 에셋 검색에서 캐릭터·동작·버전을 먼저 확인한다. 기존 에셋은 명중·피격 마커를 선택하거나 캔버스 편집을 반영한 후 **변경사항 저장**을 한 번 누른다. 모든 편집 영역의 저장 버튼은 현재 시트에 반영된 전체 변경을 함께 저장한다. 미반영 좌표와 머리끝 Y 입력은 먼저 적용하거나 취소한다. 원본 재조회에서 해시와 마커가 일치해야 저장 확인이 완료된다. 베이스라인과 최적화 교체는 별도로 검토한다. 새 시트는 로컬 PNG를 열고 검수한 뒤 **등록 검토 → v1 확정하기**를 사용한다. 동료는 이때 동작 바인딩도 함께 요청한다.
 2. 저장 응답의 경로를 확인한다. 에셋 워커가 `.local/content-ledger/sprite-ready.json`을 받아 DB에 반영한다. 인도 기록이 남으면 워커 상태와 바인딩 충돌을 확인한다. 이 파일을 직접 삭제하거나 같은 요청을 반복하지 않는다.
 3. DB에서 해당 버전과 좌표·바인딩을 대조하고 `/internal/v1/content/status`의 `tableLedger`에서 발행 대기 건수와 오류를 확인한다. 발행된 원장에 대상 변경이 포함됐는지 확인한 뒤 프런트엔드에서 `npm run prepare:sprite-assets`와 해당 동작의 소비 경로를 검증한다. 로컬 내보내기와 베이스라인 저장에는 이 DB 절차가 적용되지 않는다.
 
@@ -792,11 +792,26 @@ GUI와 CLI는 `character-animation sheet-export`를 공유한다. CLI는 `--payl
 
 `direction`은 입력 PNG의 방향이다. `sheet-register`는 `down_right` 입력만 셀별 반전하여 `down_left`로 등록한다. 단독 오른쪽 전투 준비 시트의 방향을 수정할 때는 원본 프레임과 앵커를 유지한 `sheet-update`에 `faceEnemyLeft: true`를 추가한다. 다른 동작이 이미 연결된 경우에는 개별 시트만 반전하지 않는다.
 
-몬스터 신규 등록은 `python3 tools/manager.py command character-animation sheet-register --payload-file 요청.json`으로 실행한다. 입력은 `monster`(영문 소문자·숫자·하이픈), `action`(`idle`, `walk`, `ready`, `attack` 또는 `hurt`), `version`(`v1` 형식), `source`(출처 식별자), `payload`(`sheet-export` 입력)다. `direction`은 원본 방향에 따라 `down_left`(기본) 또는 `down_right`를 지정한다. 대기·걷기·전투 준비는 1~128프레임을 반복하고 공격·피격은 8프레임을 사용한다. 필드 대기가 없는 전투 전용 개체는 준비 자세로 원본 방향을 정한다. 이미지·6fps 애니메이션과 출처를 신규 경로에 저장하고 등록부와 프런트엔드 잠금을 갱신한다. 중복 ID·경로는 거절하며 게임의 활성 시트 선택은 별도로 수행한다.
+#### 동료·몬스터의 테스트와 확정
+
+GUI, CLI, MCP는 모두 `character-animation sheet-register`를 사용한다. CLI 호출은 `python3 tools/manager.py command character-animation sheet-register --payload-file 요청.json`이다.
+
+| 요청 | 결과 |
+|---|---|
+| `"version":"test"` | 종류·개체·동작별 최대 회차 다음 번호로 저장한다. 처음은 `v1-r1`이다. |
+| `"version":"v1-r2"` | 다음 회차가 정확히 2일 때만 저장한다. 중복·건너뛰기를 거절한다. |
+| `"version":"v1","candidateVersion":"v1-r2"` | 선택한 테스트 때의 입력을 그대로 다시 제출한다. 출력 PNG·재생 정보·출처·검토 기준이 모두 일치해야 확정한다. |
+| `"version":"v1"` | 검수한 입력을 직접 확정한다. 재확정해도 같은 v1 경로를 사용한다. |
+
+테스트 응답은 `confirmed: false`와 회차, 로컬 PNG·좌표 파일 경로를 반환한다. 게임 바인딩과 등록부, 소비자 잠금은 바뀌지 않는다. 후보는 워크플로의 `.tmp/test/sprite-sheet-editor/<날짜시간>/<작업 ID>/v1-rN/`에 있다. 에셋 저장소의 `.local/sprite-revisions/<animationId>/`에 회차별 해시 영수증을 보관한다. 임시 작업 폴더를 정리해도 영수증은 유지한다. 여러 작업자가 같은 에셋 저장소를 사용하는 경우 같은 잠금 아래에서 번호를 배정한다.
+
+확정 응답의 `confirmed: true`는 v1 저장 요청이 접수됐다는 뜻이다. DB 발행 완료는 별도로 확인한다. 재확정 전 작업 폴더의 `before-register/`에 교체 전 파일과 등록 내역을 보관한다. 원장에서는 공개 파일명과 구분해 불변 키 `v1.edit-작업ID`와 `v1-edit-작업ID`를 사용한다. 기존 원본은 에셋 저장소의 `assets/versions/<SHA-256>.png`로 복구할 수 있고 애니메이션은 이전 원장 행에서 복원한다. 새 등록에 `v2` 이상을 사용하지 않는다.
+
+몬스터는 `monster`(영문 소문자·숫자·하이픈), `action`(`idle`, `walk`, `ready`, `attack`, `hurt`), `version`, `source`, `payload`를 입력한다. 대기·걷기·전투 준비는 1~128프레임, 공격·피격은 8프레임이다. 직접 재확정 전 `{"monsterPreview":"ash-fox","action":"attack"}`처럼 조회해 `metadataSha256` 값을 `expectedMetadataSha256`으로 제출한다. 새 대상은 null이다. 테스트 회차로 재확정할 때는 영수증으로도 이전 상태를 대조한다.
 
 동료의 첫 대기 시트는 CLI의 `sheet-register`에서 `{"companionPreview":"동료ID","action":"idle"}`로 조회한다. 프로필이 없어 `requiresNewProfile: true`가 반환되면 기존 동료 등록 입력에 `newProfileName`(표시 이름)을 추가하고 `expectedBinding: null`로 등록한다. 에셋 워커가 동료 프로필과 스토리 대기를 함께 생성한다. 이미 프로필이 있거나 조회 이후 생성된 경우 최초 등록 요청을 거절한다.
 
-동료 신규 등록은 편집기에서 대상·ID·대기, 걷기 또는 공격·버전·출처·신체 기준 높이을 입력한다. 등록 프레임 수를 지정하면 시트 앞쪽부터 해당 수만 등록하여 마지막 행의 빈 칸을 제외한다. 대기는 스토리 바인딩을 교체하고 걷기는 스토리 바인딩을 생성하거나 교체하며 공격은 전투 바인딩을 신규 생성하거나 교체한다. 검토한 바인딩이 원장 반영 전에 바뀌면 거절한다. 등록 후 에셋 원장 발행 상태와 프런트엔드 스프라이트 준비·검사를 확인한다. 기존 버전을 덮어쓰거나 원장·등록부 해시를 직접 편집하지 않는다.
+동료는 편집기에서 대상·ID·동작·저장 방식·출처·신체 기준 높이를 입력한다. 등록 프레임 수를 지정하면 시트 앞쪽부터 해당 수만 등록하여 마지막 행의 빈 칸을 제외한다. 대기는 스토리 바인딩을 교체하고 걷기는 스토리 바인딩을 생성하거나 교체하며 공격은 전투 바인딩을 신규 생성하거나 교체한다. 검토한 바인딩이 원장 반영 전에 바뀌면 거절한다. 등록 후 에셋 원장 발행 상태와 프런트엔드 스프라이트 준비·검사를 확인한다. 기존 불변 이력과 원장·등록부 해시를 직접 편집하지 않는다.
 
 CLI의 `character-animation sheet-register`와 MCP의 `execute_management_gateway_command`도 같은 계약을 사용한다. 먼저 `{"companionPreview":"mire","action":"attack"}`으로 바인딩을 조회하고, 등록 요청에 `companion`, `action`, `version`, `source`, `referenceBodyHeight`, 조회한 `expectedBinding`과 `sheet-export` 형식의 `payload`를 넣는다. 편집기에서 앵커와 신체 기준 높이 검수를 마친 경우에만 `alignmentReviewed: true`를 전달한다. 이 값이 없거나 false이면 서비스가 등록을 거절한다. 기존 동료의 첫 걷기 또는 공격은 조회 결과가 null이며 등록 시 expectedBinding에 null을 명시한다. MCP에서는 service를 `character-animation`, command를 `sheet-register`로 지정한다. 응답이 끊겼을 때는 재전송하기 전에 등록 결과와 원장 발행 상태를 확인한다.
 

@@ -67,7 +67,7 @@ class SpriteNewTransactionTests(TestCase):
             current_buffer = BytesIO(); Image.new('RGBA', (8, 1), 'red').save(current_buffer, format='PNG')
             current_payload = {'image': base64.b64encode(current_buffer.getvalue()).decode(), 'columns': 4,
                 'frames': [{'x': index, 'y': 0, 'width': 1, 'height': 1, 'anchorX': 0, 'anchorY': 0} for index in range(8)]}
-            current_request = {'monster': 'slime', 'action': 'idle', 'version': 'v9', 'source': 'community', 'rightsConfirmed': True, 'payload': current_payload}
+            current_request = {'monster': 'slime', 'action': 'idle', 'version': 'v1', 'source': 'community', 'rightsConfirmed': True, 'payload': current_payload}
             with patch.dict(os.environ, {'SLIME_ASSETS_ROOT': str(current_assets)}), patch.object(sprite_sheet_editor, 'SPRITE_SHEET_JOB_ROOT', current_root / 'jobs'):
                 self.assertEqual(resolve_management_command('character-animation', 'sheet-register', current_request), ('POST', '/character-animation/sheet/register'))
                 current_result = execute_management_command('character-animation', 'sheet-register', current_request)
@@ -128,7 +128,7 @@ class SpriteNewTransactionTests(TestCase):
             current_lock.write_text('schema_version: 1\nrepository: slime-assets\nfiles: []\n')
             current_registry_before = current_registry.read_bytes(); current_lock_before = current_lock.read_bytes()
             current_buffer = BytesIO(); Image.new('RGBA', (8, 1), 'red').save(current_buffer, format='PNG')
-            current_request = {'monster': 'slime', 'action': 'attack', 'version': 'v8', 'source': 'community', 'rightsConfirmed': True,
+            current_request = {'monster': 'slime', 'action': 'attack', 'version': 'v1', 'source': 'community', 'rightsConfirmed': True,
                 'payload': {'image': base64.b64encode(current_buffer.getvalue()).decode(), 'columns': 4,
                     'frames': [{'x': index, 'y': 0, 'width': 1, 'height': 1, 'anchorX': 0, 'anchorY': 0} for index in range(8)]}}
             failure_path = {'registry': current_registry, 'lock': current_lock}[target]
@@ -142,7 +142,7 @@ class SpriteNewTransactionTests(TestCase):
                     execute_management_command('character-animation', 'sheet-register', current_request)
             self.assertEqual(current_registry.read_bytes(), current_registry_before)
             self.assertEqual(current_lock.read_bytes(), current_lock_before)
-            self.assertFalse((current_assets / 'assets/sprites/monsters/registered/slime/attack-v8/sheet.png').exists())
+            self.assertFalse((current_assets / 'assets/sprites/monsters/registered/slime/attack-v1/sheet.png').exists())
             self.assertFalse((current_assets / '.local/content-ledger/sprite-update-pending.json').exists())
 
     def test_existing_actor_handoff_preserves_previous_version(self):

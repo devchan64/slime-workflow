@@ -390,6 +390,7 @@ function SpritePreview({front,saveButton,headCoordinateDraft,setHeadCoordinateDr
 }
 
 function NewMonsterRegistration({measured,image,rows,frames,bounds,columns,disabled}){
+  const [candidate,setCandidate]=useState(""),[displayName,setDisplayName]=useState("");
   const [monster,setMonster]=useState(""),[action,setAction]=useState("idle"),[version,setVersion]=useState("v1"),[source,setSource]=useState("");
   const [kind,setKind]=useState("monster"),[referenceBodyHeight,setReferenceBodyHeight]=useState("");
   useEffect(()=>{setReferenceBodyHeight(measured);setReview(null);},[measured]);
@@ -402,6 +403,7 @@ function NewMonsterRegistration({measured,image,rows,frames,bounds,columns,disab
   const [review,setReview]=useState(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
   const pending=useRef(false);
   const reasons=registrationIssues({rows:selectedRows,disabled,monster,version,source,action,kind,referenceBodyHeight,alignmentReviewed});
+  if(version==="v1" && candidate && !/^v1-r[1-9][0-9]{0,8}$/.test(candidate))reasons.push("채택할 테스트 회차를 확인하세요.");
   if(!Number.isInteger(count)||count<1||count>rows.length)reasons.push('등록 프레임 수를 확인하세요.');
   const currentReview=isRegistrationCurrent(review,selectedRows,columns,reasons);
   useEffect(()=>{
@@ -413,7 +415,12 @@ function NewMonsterRegistration({measured,image,rows,frames,bounds,columns,disab
   async function prepare(){
     if(busy || reasons.length)return;
     setNotice("");setBusy(true);
-    try{const binding=kind==='companion'?(await managementCommand('character-animation','sheet-register',{companionPreview:monster,action})).binding:null;setReview({rows:selectedRows,columns,binding});}
+    try{
+      const preview=await managementCommand('character-animation','sheet-register',
+        kind==='companion'?{companionPreview:monster,action}:{monsterPreview:monster,action});
+      if(preview.requiresNewProfile&&!displayName.trim())throw new Error("신규 동료의 표시 이름을 입력하세요.");
+      setReview({...preview,rows:selectedRows,columns});
+    }
     catch(problem){setNotice('바인딩 조회 실패 · '+requestErrorMessage(problem));}finally{setBusy(false);}
   }
   async function register(){
@@ -423,31 +430,49 @@ function NewMonsterRegistration({measured,image,rows,frames,bounds,columns,disab
       image,columns:Number(columns),frames:selectedRows.map(row=>Object.fromEntries(fields.map(key=>[key,Number(row[key])]))),
       sourceFrames:(bounds || frames.map(({rect})=>[rect.x,rect.y,rect.width,rect.height])).slice(0,count)
     }};
-    if(kind==='monster')request.direction=direction;
+    if(version==='v1'&&candidate)request.candidateVersion=candidate;
+    if(kind==='monster'){request.direction=direction;request.expectedMetadataSha256=review.metadataSha256;}
+    if(review.requiresNewProfile)request.newProfileName=displayName.trim();
     if(kind==='companion'){delete request.monster;request.companion=monster;request.referenceBodyHeight=Number(referenceBodyHeight);request.expectedBinding=review.binding;request.alignmentReviewed=alignmentReviewed;}
-    try{const record=await managementCommand("character-animation","sheet-register",request);if(!record?.path)throw new Error("등록 결과를 확인할 수 없습니다.");setNotice("등록 요청 접수 · "+record.path+" · DB 반영과 원장 발행 상태를 확인하세요.");}
+    try{
+      const record=await managementCommand("character-animation","sheet-register",request);
+      if(!record?.path)throw new Error("등록 결과를 확인할 수 없습니다.");
+      if(record.confirmed===false){
+        setCandidate(record.version);
+        setNotice(record.version+" 테스트본 저장 · "+record.path+" · 현재 게임 연결은 유지됩니다.");
+      }else{
+        setCandidate("");
+        setNotice("v1 확정 요청 접수 · "+record.path+" · DB 반영과 원장 발행 상태를 확인하세요.");
+      }
+    }
     catch(problem){setNotice("등록 결과를 확인하세요. "+requestErrorMessage(problem));}
     finally{pending.current=false;setBusy(false);setReview(null);}
   }
   function invalidate(setter,value){setter(value);setReview(null);setNotice("");}
-  return <GeneratorSectionCard title="스프라이트 시트 신규 등록" summary={busy ? "등록 중" : `${rows.length}프레임`}>
+  return <GeneratorSectionCard title="스프라이트 시트 등록" summary={busy ? "등록 중" : `${rows.length}프레임`}>
     <fieldset className="ui-control-panel" disabled={busy}><legend className="generator-visually-hidden">몬스터 등록 정보</legend>
-    <p>시트·앵커·재생 정보와 등록부·프런트엔드 잠금을 함께 저장합니다. 기존 버전은 덮어쓰지 않습니다.</p>
+    <p>테스트는 동작별로 다음 회차를 저장합니다. 확정하면 기존 원본을 보관하고 게임에 v1으로 연결합니다.</p>
     <div className="ui-action-row ui-field-row"><label>대상<select value={kind} onChange={e=>{invalidate(setKind,e.target.value);setAction('idle');}}><option value="monster">몬스터</option><option value="companion">동료</option></select></label><label>대상 ID<input value={monster} onChange={e=>invalidate(setMonster,e.target.value)} placeholder={kind==='companion'?'mire':'slime'}/></label>
     <label>동작<select value={action} onChange={e=>invalidate(setAction,e.target.value)}><option value="idle">대기</option><option value="walk">걷기</option><option value="ready">전투 준비</option><option value="attack">공격</option>{kind==='monster'&&<option value="hurt">피격</option>}</select></label>
     {kind==='monster'&&<label>원본 방향<select value={direction} onChange={e=>invalidate(setDirection,e.target.value)}><option value="down_left">왼쪽</option><option value="down_right">오른쪽 (등록 시 왼쪽으로 반전)</option></select></label>}
     <label>등록 프레임 수<input type="number" min="1" max={rows.length} value={frameCount} placeholder={String(rows.length)} onChange={e=>invalidate(setFrameCount,e.target.value)}/></label>
-    <label>버전<input value={version} onChange={e=>invalidate(setVersion,e.target.value)}/></label>
+    <label>저장 방식<select value={version} onChange={e=>invalidate(setVersion,e.target.value)}>
+      <option value="v1">v1 확정</option><option value="test">테스트본 저장 (자동 번호)</option>
+    </select></label>
+    {version==="v1"&&<label>채택 회차<input value={candidate} placeholder="직접 확정 시 비움" onChange={e=>invalidate(setCandidate,e.target.value.trim())}/></label>}
+    {kind==='companion'&&action==='idle'&&<label>신규 동료 표시 이름<input value={displayName} onChange={e=>invalidate(setDisplayName,e.target.value)}/></label>}
     <label>출처<input value={source} onChange={e=>invalidate(setSource,e.target.value)}/></label>{kind==='companion'&&<label>신체 기준 높이 (px)<input type="number" min="1" value={referenceBodyHeight} onChange={e=>invalidate(setReferenceBodyHeight,e.target.value)}/></label>}</div>
     <div className="ui-option-grid">{kind==='companion'&&<label><input type="checkbox" checked={alignmentReviewed} onChange={e=>invalidate(setAlignmentReviewed,e.target.checked)}/>프레임 앵커와 신체 기준 높이를 검수했습니다</label>}</div>
     {busy ? <p role="status">시트 등록 정보를 처리하고 있습니다.</p> : currentReview ?
       <section className="ui-control-panel sprite-update-review" aria-label="시트 등록 검토">
-        <p>{monster} · {action} · {version}{kind==='monster'&&' · '+direction} · {selectedRows.length}프레임 · 출력 {columns}열 · 출처 {source.trim()}</p>{review.binding&&<p>교체할 바인딩: {review.binding[3]} · {review.binding[4]} · {review.binding[5]} → {`character.${monster}.${action} · ${version}`}</p>}
+        <p>{monster} · {action} · {version}{kind==='monster'&&' · '+direction} · {selectedRows.length}프레임 · 출력 {columns}열 · 출처 {source.trim()}</p>{version==='v1'&&review.metadataSha256&&<p>기존 몬스터 v1 교체 · {review.metadataSha256.slice(0,12)}</p>}
+        {version==='v1'&&candidate&&<p>{candidate}와 현재 입력이 일치할 때만 확정합니다.</p>}
+        {version==='v1'&&review.binding&&<p>교체할 바인딩: {review.binding[3]} · {review.binding[4]} · {review.binding[5]} → {`character.${monster}.${action} · ${version}`}</p>}
         <div className="ui-action-row">
-          <button type="button" data-variant="primary" onClick={register}>등록하기</button>
+          <button type="button" data-variant="primary" onClick={register}>{version==="test"?"테스트본 저장":"v1 확정하기"}</button>
           <button type="button" onClick={()=>setReview(null)}>검토 취소</button>
         </div>
-      </section> : <ActionButton onClick={prepare} reasons={reasons}>신규 등록 검토</ActionButton>}
+      </section> : <ActionButton onClick={prepare} reasons={reasons}>등록 검토</ActionButton>}
     {notice && <p role="status">{notice}</p>}
     </fieldset>
   </GeneratorSectionCard>;
