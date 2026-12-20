@@ -23,6 +23,12 @@ description: Use OpenAI API credits to generate or edit images through the user'
 
 실제 사용한 경로와 생성한 결과, 보관 경로, 검수 결과, 실패·미완료 항목을 간결하게 보고한다.
 
+## SLIME 삽화·베이스라인 화풍 검수
+
+생성 후 `slime-workflow/prompts/common/art-style.md`에 연결된 이슬온 원화 세 장과 결과물을 나란히 본다. 공동 마당은 선과 재질, 진입로는 고유색과 원근, 조감도는 원경 묘사 밀도를 대조한다. 이 검수 기준으로 생성 버전이나 첨부 이미지를 지정하지 않는다.
+
+원본과 납품 크기에서 갈색 착색, 과도한 입자, 사진식 미세 묘사를 확인한다. 장소와 시간대에 따른 차이를 감안하고 화풍과 앞 컷의 연속성을 따로 판정한다.
+
 ## SLIME 이슬온 삽화
 
 이슬온은 `slime-workflow/baseline/city/iseulon/README.md`를 확인한다. `iseulon-world-scene-v1.png`를 건축·색채·복식의 주 참조로, `iseulon-eagle-eye-v1.png`를 공간 배치의 보조 참조로 전달한다. 밝은 석재와 목조 골조, 황갈색 경사 지붕, 낮은 처마를 유지한다. 초원 진입로 전경을 그릴 때는 길드와 시장이 넓은 공동 마당에 함께 보이게 한다. 기존 컷은 구도와 소품만 참고하고 원형 초가집이나 조감 시점을 눈높이 장면에 옮기지 않는다.
