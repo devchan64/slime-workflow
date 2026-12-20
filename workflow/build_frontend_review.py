@@ -1,5 +1,6 @@
 """프론트엔드 에셋 계약을 읽어 독립적인 애니메이션 검수 스냅샷을 만든다."""
 import sys
+import re
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from workflow.common.animation_labels import add_companion_labels, find_animation_label
@@ -155,8 +156,12 @@ def load_animation_review(frontend_asset_root, animation_metadata_path):
         animation_source_data = {'animationId': animation_source_data['animationId'], 'version': animation_source_data['version'], 'sheet': {'width': packed_sheet_size[0], 'height': packed_sheet_size[1]}, 'frames': normalized_frame_records, 'clips': animation_source_data['clips'], **({'markers': animation_source_data['markers']} if 'markers' in animation_source_data else {})}
         packed_sheet_manifest_data = {'sheets': packed_direction_records}
     animation_fields = {'animationId', 'version', 'sheet', 'frames', 'clips'}
-    if not isinstance(animation_source_data, dict) or not animation_fields.issubset(animation_source_data) or set(animation_source_data) - animation_fields - {'markers', 'fps'}:
+    if not isinstance(animation_source_data, dict) or not animation_fields.issubset(animation_source_data) or set(animation_source_data) - animation_fields - {'markers', 'fps', 'historyId'}:
         raise ValueError(f'{animation_metadata_path}: 필수 필드 누락 또는 알 수 없는 필드')
+    if 'historyId' in animation_source_data and (
+            animation_source_data['version'] != 'v1' or not isinstance(animation_source_data['historyId'], str)
+            or not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', animation_source_data['historyId'])):
+        raise ValueError(f'{animation_metadata_path}: 확정 시트 이력 ID 오류')
     if 'fps' in animation_source_data and (type(animation_source_data['fps']) is not int or animation_source_data['fps'] < 1):
         raise ValueError(f'{animation_metadata_path}: fps는 양의 정수여야 합니다.')
     for identity_field_name in ('animationId', 'version'):
@@ -168,6 +173,8 @@ def load_animation_review(frontend_asset_root, animation_metadata_path):
     current_ledger_source = read_actor_source(animation_metadata_path)
     if current_ledger_source:
         current_source_record,_,current_image_record=current_ledger_source
+        if current_source_record.get('sheetHistoryId') != animation_source_data.get('historyId'):
+            raise ValueError(f'{animation_metadata_path}: 시트 출처 이력 불일치')
         source_manifest_path=animation_metadata_path
         source_manifest_data={**current_source_record,'image':Path(current_image_record[2]).name,'sha256':current_image_record[3]}
     else:

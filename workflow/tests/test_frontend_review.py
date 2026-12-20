@@ -57,6 +57,17 @@ class FrontendReviewTests(unittest.TestCase):
     def write_source_fixture(self):
         self.animation_metadata_path.write_text(json.dumps(self.animation_source_data))
 
+    def test_review_accepts_only_confirmed_history(self):
+        self.animation_source_data.update(version='v1', historyId='job-1')
+        self.write_source_fixture()
+        _, metadata, _ = load_animation_review(self.frontend_asset_root, self.animation_metadata_path)
+        self.assertEqual(metadata['animationVersion'], 'v1')
+        for version, history in [('v2', 'job-1'), ('v1', ''), ('v1', 1)]:
+            self.animation_source_data.update(version=version, historyId=history)
+            self.write_source_fixture()
+            with self.assertRaisesRegex(ValueError, '이력 ID'):
+                load_animation_review(self.frontend_asset_root, self.animation_metadata_path)
+
     def test_monster_review_uses_registered_size_once(self):
         for height, size, base in [(40, 'small', 80), (80, 'medium', 80), (120, 'large', 80), (92, 'medium', 92)]:
             (self.frontend_asset_root/'idle.source.yaml').write_text(f'gameBodyHeight: {height}\nreferenceBodyHeight: 11.25\n')
