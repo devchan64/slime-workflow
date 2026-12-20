@@ -4,7 +4,9 @@
 
 ## 현재 배치
 
-정규 시트 9장에 가람과 NPC 36명이 있다. 모든 시트가 5명으로 차 있어 빈자리는 없다. 가람은 매 시트 첫 칸에 표시하고 전체 인원에는 한 번만 센다. 로컬에서 생성하는 가람·도윤·하제·연수 비교본(`garam-comparison.png`)은 별도 참고 자료로 인원과 빈자리 집계에서 제외한다. 이후 변경된 배치는 인원표에서 확인한다.
+정규 시트 10장에 가람 포함 40명이 있다. [10번 시트](height-10.png)는 병사·경비, 도적 추격자, 근육질 경비대장을 배치하고 마지막 한 칸을 비워 두었다. 세르크는 3번 시트에 있다. 가람은 매 시트 첫 칸에 표시하고 전체 인원에는 한 번만 센다. 이후 변경된 배치는 인원표에서 확인한다.
+
+[인간형 적 원화](../human-enemies/README.md)의 정면 측정값을 사용했다. 밑창은 그림 아래쪽 경계로 계산해 병사·경비와 도적 추격자는 원화 검수 좌표에 1px을 더했다.
 
 ## 필드와 전투 액션의 스프라이트 출력
 
@@ -99,5 +101,5 @@
 1. 인원표에서 빈자리가 있는 시트를 먼저 찾는다. 가람은 모든 시트에 자동으로 들어가며 전체 인원에는 한 번만 센다.
 2. 원장의 people에 고유 ID, 이름(name), 방향(view), baseline 기준 원본 경로(source), 원장과 대조한 sha256을 기록한다. front는 2×2 원화의 왼쪽 위, field는 단독 대기 이미지다. 정수리(crown_y), 턱끝(chin_y), 밑창(sole_y)을 원본 픽셀로 입력한다. 사선의 턱끝은 null로 둔다. 아래 패널이 섞이면 은결처럼 panel_bottom에 정면 패널의 끝 Y를 지정한다.
 3. sheets의 해당 null만 ID로 바꾼다. 모두 찼으면 다음 번호에 [새ID, null, null, null]을 추가한다. 제외할 때는 해당 칸을 null로 돌리고 people에서 excluded_people로 기록을 옮긴다. 기존 번호와 자리는 유지한다.
-4. slime-workflow에서 `python3 baseline/height-comparison/render.py`를 실행한다. PyYAML, Pillow, Ubuntu fonts-noto-cjk가 필요하다. 중복·누락, 원본 해시와 슬롯 개수를 검사하고 정규 PNG, 별도 비교본, `index.md`, `settings.md`를 갱신한다. 키는 에셋, 배치와 측정 좌표는 원장에서 수정한다.
+4. slime-workflow에서 `python3 baseline/height-comparison/render.py`를 실행한다. PyYAML, Pillow, Ubuntu fonts-noto-cjk가 필요하다. 중복·누락, 원본 해시와 슬롯 개수를 검사하고 정규 PNG, `index.md`, `settings.md`를 갱신한다. 키는 에셋, 배치와 측정 좌표는 원장에서 수정한다.
 5. 변경 시트에서 머리와 신발 잘림, 다른 패널 혼입, 접지선, 이름과 비율을 확인한다. 변경 대상 외 시트는 이전 해시와 대조한다. 배치가 바뀌면 이 문서의 요약도 갱신한다.

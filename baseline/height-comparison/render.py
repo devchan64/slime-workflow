@@ -126,7 +126,7 @@ def write_height_settings(comparison_roster_data):
         '',
         '# 가람 대비 키 설정과 원화 재검수',
         '',
-        f"가람 {format_character_height(comparison_roster_data, 100)}(100%) 기준으로 라온·도윤·하제·연수·로엔·모라·미레·다미·부상자·저장고 포로의 지정 비율을 적용했다. 오르센과 무겸을 포함한 나머지 인물의 키는 시안이다. "
+        f"가람 {format_character_height(comparison_roster_data, 100)}(100%) 기준으로 라온·도윤·하제·연수·로엔·모라·미레·다미·부상자·저장고 포로와 10번 시트의 병사·경비, 도적 추격자, 근육질 경비대장의 지정 비율을 적용했다. 오르센과 무겸을 포함한 나머지 인물의 키는 시안이다. "
         '[도윤·하제·연수 재검수](README.md#정면-재검수) · [측정 방법과 한계](README.md) · [시트 목록](index.md)',
         '',
         '| 시트 | 원화 | 키 설정 | 환산 키 | 필드 1배(px) | 비교 시트(px) | 정수리 C | 턱끝 H | 밑창 S | 추정 등신 | 민감도 범위 | 검수 |',
@@ -190,23 +190,16 @@ def render_height_comparisons(field_output_only=False):
                                  for character_record_id, character_source_record in character_source_records.items()}
     sheet_index_lines = [f'# 가람 포함 {len(assigned_character_ids)}명 · 시트당 최대 5명',
                          '', '| 시트 | 인원 | 빈자리 | 왼쪽부터 | SHA-256 |', '|---|---:|---:|---|---|']
-    # 별도 비교본은 정규 시트의 인원과 빈자리 집계에 포함하지 않는다.
-    comparison_sheet_groups = list(comparison_roster_data['sheets'].items())
-    comparison_sheet_groups.append((None, ['doyun', 'haje', 'yeonsu']))
-    for sheet_number_value, sheet_slot_list in comparison_sheet_groups:
+    for sheet_number_value, sheet_slot_list in comparison_roster_data['sheets'].items():
         print(datetime.now(), '/height/render', sheet_number_value)
         current_sheet_count = 5 - sheet_slot_list.count(None)
         sheet_canvas_image = Image.new('RGB', (1620, 910), 'white')
         sheet_drawing_context = ImageDraw.Draw(sheet_canvas_image)
         sheet_drawing_context.rectangle((0, 0, 1620, sheet_header_bottom), '#172e40')
-        if sheet_number_value is None:
-            draw_sheet_label(sheet_drawing_context, (235, 47), '가람 기준 키 비교', 35, 'white')
-            draw_sheet_label(sheet_drawing_context, (980, 47), f"정수리 추정선   ·   가람 {format_character_height(comparison_roster_data, 100)} (100%)", 23, '#cadbe1')
-        else:
-            sheet_display_label = comparison_roster_data.get('sheet_labels', {}).get(sheet_number_value, '시안')
-            draw_sheet_label(sheet_drawing_context, (263, 47), f'{sheet_number_value:02}    가람 기준 키 비교  /  {sheet_display_label}', 32, 'white')
-            draw_sheet_label(sheet_drawing_context, (1060, 48), f"정수리 추정선 기준   ·   가람 {format_character_height(comparison_roster_data, 100)} (100%)", 21, '#cadbe1')
-            draw_sheet_label(sheet_drawing_context, (1450, 48), f'{current_sheet_count} / 5명    빈자리 {5-current_sheet_count}', 24, '#ffda91')
+        sheet_display_label = comparison_roster_data.get('sheet_labels', {}).get(sheet_number_value, '시안')
+        draw_sheet_label(sheet_drawing_context, (263, 47), f'{sheet_number_value:02}    가람 기준 키 비교  /  {sheet_display_label}', 32, 'white')
+        draw_sheet_label(sheet_drawing_context, (1060, 48), f"정수리 추정선 기준   ·   가람 {format_character_height(comparison_roster_data, 100)} (100%)", 21, '#cadbe1')
+        draw_sheet_label(sheet_drawing_context, (1450, 48), f'{current_sheet_count} / 5명    빈자리 {5-current_sheet_count}', 24, '#ffda91')
         highest_sheet_percent = max([115] + [character_source_records[actor_record_key]["percent"]
                                              for actor_record_key in sheet_slot_list if actor_record_key])
         for height_tick_percent in range(0, highest_sheet_percent + 1, 5):
@@ -243,9 +236,6 @@ def render_height_comparisons(field_output_only=False):
             draw_sheet_label(sheet_drawing_context,(slot_center_position,853),
                              f"{character_source_record['percent']}%  ·  {format_character_height(comparison_roster_data, character_source_record['percent'])}  ·  {posture_note_text}",20,'#12756e')
         sheet_drawing_context.line((85,764,1590,764),'#203548',3)
-        if sheet_number_value is None:
-            sheet_canvas_image.crop((0, 0, 1320, 910)).save(sheet_output_directory / 'garam-comparison.png')
-            continue
         sheet_output_path = sheet_output_directory / f'height-{sheet_number_value:02}.png'
         sheet_canvas_image.save(sheet_output_path)
         sheet_index_lines.append(f'| [{sheet_number_value:02}]({sheet_output_path.name}) | {current_sheet_count} | '

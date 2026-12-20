@@ -1,6 +1,7 @@
 sheet_labels:
   4: 정규
   9: 정규
+  10: 정규
 sheets:
   1:
   - daon
@@ -47,6 +48,11 @@ sheets:
   - yeonsu
   - injured-traveler
   - prisoner
+  10:
+  - guard
+  - pursuer
+  - captain
+  - null
 people:
   garam:
     name: 가람
@@ -346,4 +352,28 @@ people:
     crown_y: 22
     chin_y: 110
     sole_y: 598
+  guard:
+    name: 병사·경비
+    view: front
+    source: human-enemies/guard/guard-four-directions-v1.png
+    sha256: 038e6f48248b8f4eb69e080f2d3e0ec217c435fea3c264fdf353a39ff89518e5
+    crown_y: 18
+    chin_y: 106
+    sole_y: 602
+  pursuer:
+    name: 도적 추격자
+    view: front
+    source: human-enemies/pursuer/pursuer-four-directions-v1.png
+    sha256: 363e0dfd6d86301ebe87033944a2e277fe31d9ec648b9fbb0c252dd00d175fe2
+    crown_y: 16
+    chin_y: 102
+    sole_y: 579
+  captain:
+    name: 근육질 경비대장
+    view: front
+    source: human-enemies/captain/captain-four-directions-v1.png
+    sha256: f310b24fc33161cd9b86e1956368ee2aa30288e4ba8ea3787bfc0d7209a174b6
+    crown_y: 23
+    chin_y: 109
+    sole_y: 595
 excluded_people: {}
