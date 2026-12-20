@@ -9,11 +9,49 @@ from unittest.mock import patch
 
 import yaml
 
-from workflow import install_battle_renderer
+from workflow import install_battle_renderer, install_field_renderer
+from workflow.common.actor_ledger import read_asset_bytes
+from workflow.common.asset_registrations import SERVICE_ROOT
 from workflow.common import management_setup
 
 
 class BattleRendererBundleTest(unittest.TestCase):
+    def test_installed_renderers_match_locked_animation_data(self):
+        default_frontend_root = Path(__file__).resolve().parents[3] / 'slime-frontend'
+        frontend_repository_root = Path(os.environ.get('FRONTEND_REPOSITORY_PATH', default_frontend_root))
+        sprite_lock_path = frontend_repository_root / 'sprite-assets.lock.yaml'
+        if not sprite_lock_path.exists() or not (SERVICE_ROOT / 'ledger/manifest.yaml').exists():
+            self.skipTest('애니메이션 원장과 프런트엔드 잠금 파일이 필요합니다.')
+        locked_animation_data = {}
+        for current_lock_entry in yaml.safe_load(sprite_lock_path.read_bytes())['files']:
+            animation_source_path = current_lock_entry['source_path']
+            if not animation_source_path.endswith('.animation.json'):
+                continue
+            current_animation_bytes = read_asset_bytes(SERVICE_ROOT / animation_source_path)
+            self.assertEqual(hashlib.sha256(current_animation_bytes).hexdigest(), current_lock_entry['sha256'], animation_source_path)
+            current_animation_data = json.loads(current_animation_bytes)
+            self.assertEqual(current_animation_data['version'], 'v1', animation_source_path)
+            locked_animation_data[animation_source_path] = current_animation_data
+        self.assertTrue(locked_animation_data)
+        for renderer_vendor_directory, renderer_module_name in (
+            (install_field_renderer.RENDERER_VENDOR_DIRECTORY, 'town-renderer.mjs'),
+            (install_battle_renderer.RENDERER_VENDOR_DIRECTORY, 'battle-renderer.mjs'),
+        ):
+            with self.subTest(renderer=renderer_module_name):
+                renderer_manifest_data = yaml.safe_load((renderer_vendor_directory / 'manifest.yaml').read_bytes())
+                renderer_package_path = frontend_repository_root / renderer_manifest_data['source_path'] / 'package.json'
+                self.assertEqual(renderer_manifest_data['version'], json.loads(renderer_package_path.read_bytes())['version'])
+                for current_module_name, expected_module_hash in renderer_manifest_data['files'].items():
+                    self.assertEqual(hashlib.sha256((renderer_vendor_directory / current_module_name).read_bytes()).hexdigest(),
+                                     expected_module_hash, current_module_name)
+                # 번들을 실행하지 않고 esbuild가 삽입한 시트 객체를 읽어 폐기 경로와 오래된 좌표도 검출한다.
+                renderer_module_text = (renderer_vendor_directory / renderer_module_name).read_text()
+                animation_object_start = renderer_module_text.index('var sheets = ') + len('var sheets = ')
+                embedded_animation_data = json.JSONDecoder().raw_decode(renderer_module_text, animation_object_start)[0]
+                self.assertSetEqual(set(embedded_animation_data), set(locked_animation_data))
+                for animation_source_path, expected_animation_data in locked_animation_data.items():
+                    self.assertEqual(embedded_animation_data[animation_source_path], expected_animation_data, animation_source_path)
+
     def test_renderer_setup_builds_and_installs_both_pinned_packages(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             current_root = Path(temporary_directory)
