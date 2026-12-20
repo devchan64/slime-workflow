@@ -10,6 +10,17 @@ SKILLS = WORKSPACE / 'workflow/domains/hermes_agent/official_skills'
 
 
 class OfficialSkillsTests(unittest.TestCase):
+    def test_illustration_example_uses_separate_id_and_confirmed_version(self):
+        import re
+        for path in (WORKSPACE / 'skills/hermes/openai-credit-image-generation/SKILL.md',
+                     SKILLS / 'slime-writer-document/references/story-illustration-preparation.md'):
+            with self.subTest(path=path):
+                text = path.read_text(encoding='utf-8')
+                examples = re.findall(r'season-01/ep00-prologue/(ms-s01-ep00-art-013)-(v[0-9]+)\.webp', text)
+                self.assertEqual(examples, [('ms-s01-ep00-art-013', 'v1')])
+                self.assertIn('`image.backend.story.' + examples[0][0] + '`', text)
+                self.assertIn('`v1-r1`', text)
+
     def test_installed_hermes_discovers_external_git_skill(self):
         source = Path.home() / '.hermes/hermes-agent'
         try:

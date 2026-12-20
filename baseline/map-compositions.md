@@ -74,8 +74,8 @@
 
 | 지역 | 월드맵 전경 | 높은 사선 원경 | 눈높이·낮은 사선 장면 | 국소 원화·시설 |
 |---|---|---|---|---|
-| [잿빛 숲가](field/ash-edge/README.md) | — | [등록 v2 (파일명 v1)](field/ash-edge/ash-edge-eagle-view-v1.png) | [잿층과 새잎의 경계](field/ash-edge/ash-edge-world-scene-v1.png) | — |
-| [강모 능선](field/boar-ridge/README.md) | — | — | [길 밖으로 이어지는 짐승 자국](field/boar-ridge/boar-ridge-world-scene-v1.png) | 이전 원화는 지역 README의 이력 참조 |
+| [잿빛 숲가](field/ash-edge/README.md) | — | [조감 v1](field/ash-edge/ash-edge-eagle-view-v1.png) | [잿층과 새잎의 경계](field/ash-edge/ash-edge-world-scene-v1.png) | — |
+| [강모 능선](field/boar-ridge/README.md) | — | [조감 v1](field/boar-ridge/boar-ridge-eagle-view-v1.png) | [길 밖으로 이어지는 짐승 자국](field/boar-ridge/boar-ridge-world-scene-v1.png) | 이전 원화는 지역 README의 이력 참조 |
 | [토끼풀 언덕](field/clover-bank/README.md) | — | [v1](field/clover-bank/clover-bank-eagle-eye-v1.png) | [밭 가장자리의 토끼굴](field/clover-bank/clover-bank-world-scene-v1.png) | — |
 | [묵은 과수원](field/old-orchard/README.md) | — | [v1](field/old-orchard/old-orchard-eagle-eye-v1.png) | [낙과와 다시 돌보는 과수](field/old-orchard/old-orchard-world-scene-v1.png) | — |
 | [등불 숲](field/lantern-wood/README.md) | — | [v1](field/lantern-wood/lantern-wood-eagle-eye-v1.png) | [숲길의 여러 빛무리](field/lantern-wood/lantern-wood-world-scene-v1.png) | — |
@@ -92,8 +92,8 @@
 
 ## 같은 구도의 버전 비교
 
-- **잿빛 숲가:** [현행 조감](field/ash-edge/ash-edge-eagle-view-v1.png)의 파일명은 v1이지만 등록 v2의 해시와 일치한다. 이전 판본 정보는 [지역 README](field/ash-edge/README.md)에서 확인한다.
-- **강모 능선:** [현행 조감](field/boar-ridge/boar-ridge-eagle-view-v1.png)의 파일명은 v1이지만 등록 v2의 해시와 일치한다. 이전 판본 정보는 [지역 README](field/boar-ridge/README.md)에서 확인한다.
+- **잿빛 숲가:** [현행 조감](field/ash-edge/ash-edge-eagle-view-v1.png)은 확정본 v1이다. 이전 판본 정보는 [지역 README](field/ash-edge/README.md)에서 확인한다.
+- **강모 능선:** [현행 조감](field/boar-ridge/boar-ridge-eagle-view-v1.png)은 확정본 v1이다. 이전 판본 정보는 [지역 README](field/boar-ridge/README.md)에서 확인한다.
 - **이슬 초원:** 결계탑 앞 돌자리, 인계 공터와 나무 뒤 굽이를 비교한다. 남아 있는 원화와 제작 이력은 [지역 README](field/meadow/README.md)에서 확인한다.
 
 모든 장면·시설·판본의 전체 목록과 출처는 각 지역 README에서 확인한다.

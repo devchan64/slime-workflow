@@ -2,11 +2,17 @@
 
 신규 인물 제작에는 [실사 인체 비율 기준](../prompts/common/character-appearance.md)을 적용한다. 아래 기존 시트의 등신과 마네킨 사양은 해당 원본의 제작 기록이다.
 
+기본 캐릭터의 현행 대기 시트는 `slime-assets/assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png`다. 시트 크기는 1536×512이며 좌표맵은 256×256 셀 12개를 6fps로 재생한다. 프레임 수는 파일명 대신 원장의 클립을 기준으로 확인한다.
+
+제작 기준은 [기본 플레이어 참조](../baseline/player/default/README.md)의 `default-outfit-four-directions-v1.png`와 해당 YAML이다. 아래는 구형 4방향 시트 제작·검수 이력이다.
+
+## 이전 제작 방식
+
 Codex 내장 `image_gen`으로 승인된 **4방향 2×2 베이스라인 시트 전체를 참조하여 방향별 4×1 제자리 스탠딩 시트 총 4장**를 생성한다. 생성 소스는 4방향×방향당 4프레임이다. 최종 전달은 [캐릭터 애니메이션 생성 규칙](character-animation.md)의 격자·정규화 원칙에 따라 16프레임을 4×4 한 장으로 통합한다. 생성 후보 검수와 기존 런타임 에셋 교체는 구분한다.
 
 ## 입력 기준
 
-- 현재 참조 원본: `slime-frontend/src/assets/characters/default/baseline/character-default-white-shirt-four-directions-v2.png`.
+- 당시 참조 원본: `slime-frontend/src/assets/characters/default/baseline/character-default-white-shirt-four-directions-v2.png`.
 - 같은 이름의 sidecar YAML에서 실제 크기·셀 좌표·출처를 확인하고 실행 시 파일 해시를 기록한다.
 - 베이스라인 시트 전체를 하나의 참조 이미지로 전달한다. 단일 방향을 잘라 유일한 외형 참조로 사용하거나 기존 스탠딩 결과를 연쇄 참조하지 않는다.
 - 외형·복장·렌더링 스타일과 신체 비율은 승인된 베이스라인을 기준으로 유지한다. 사용자가 채택한 명시적 5등신 표현을 유지한다. 추가 체형 보정 문구를 임의로 누적하지 않는다.
@@ -26,7 +32,7 @@ Codex 내장 `image_gen`으로 승인된 **4방향 2×2 베이스라인 시트 �
 
 ## 실행 프롬프트
 
-관리 원본은 `prompts/character-default-standing-v4.yaml`이다. 2×2 전체 참조와 짧은 프롬프트에 명시적 5등신 표현을 사용하는 방식을 채택했다. 사용자 요청에 따라 이 제작 프롬프트를 워크플로우에서 관리한다. 공통 화풍 블록이나 장문의 금지사항을 자동 결합하지 않는다. 프롬프트 채택은 실험 이미지 채택과 별개이며, 최근 결과의 행 순서·행 내부 방향 혼합은 미해결 검수 항목이다.
+당시 사용한 프롬프트는 `prompts/character-default-standing-v4.yaml`에 보존한다. 2×2 전체 참조와 짧은 프롬프트에 명시적 5등신 표현을 사용하는 방식을 채택했다. 사용자 요청에 따라 이 제작 프롬프트를 워크플로우에서 관리한다. 공통 화풍 블록이나 장문의 금지사항을 자동 결합하지 않는다. 프롬프트 채택은 실험 이미지 채택과 별개이며, 최근 결과의 행 순서·행 내부 방향 혼합은 미해결 검수 항목이다.
 
 ## 생성과 실행 기록
 
@@ -46,7 +52,7 @@ Codex 내장 `image_gen`으로 승인된 **4방향 2×2 베이스라인 시트 �
 - 알파 채널 존재뿐 아니라 배경에 불필요한 반투명 색이나 광채가 남았는지 확인한다.
 - 사용자 채택 후에만 새 버전으로 프론트엔드에 등록한다. 실제 이미지 크기로 셀 좌표·방향별 프레임·발 anchor·재생 시간을 기록하고 런타임 채택은 별도로 처리한다.
 
-현재 채택본은 `slime-frontend/src/assets/characters/default/standing-v4/`의 방향별 PNG 네 장이다. 생성 출처는 `2026-09-20_21-53-32`, 앵커 검수 출처는 `2026-09-20_22-22-51`이다. 기존 standing-v3 시트는 폐기했다. 실제 2172×724 원본과 543×724 셀을 유지하는 사용자 채택 예외이며, 새 납품 목표로 비균일 축소하지 않는다. 현재 파일은 다음 명시적 export 전까지 유지하며 4×4 재패킹 시 기존 셀·앵커를 보존한다. 방향마다 4개 고유 프레임을 재생한다.
+당시 채택본은 `slime-frontend/src/assets/characters/default/standing-v4/`의 방향별 PNG 네 장이다. 생성 출처는 `2026-09-20_21-53-32`, 앵커 검수 출처는 `2026-09-20_22-22-51`이다. 기존 standing-v3 시트는 폐기했다. 실제 2172×724 원본과 543×724 셀을 유지하는 사용자 채택 예외이며, 새 납품 목표로 비균일 축소하지 않는다. 현재 파일은 다음 명시적 export 전까지 유지하며 4×4 재패킹 시 기존 셀·앵커를 보존한다. 방향마다 4개 고유 프레임을 재생한다.
 
 ## 양발 앵커 검수 도구
 
@@ -80,7 +86,7 @@ python3 workflow/serve.py --root .tmp/2026-09-20_22-22-51 --port 8765
 python3 generators/animation/review_standing_anchors.py --sheets-dir .tmp/2026-09-20_21-53-32 --contacts-file /경로/character-default-standing-v4-anchor-review.json --coordinate-mode foot-centers
 ```
 
-기본 입력은 설명 포함 review 형식이며 스키마·중복 키·16프레임·정수 좌표·셀 영역·앵커 계산·원본 해시를 검증한다. 이전 좌표만 있는 파일은 명시적인 `--contacts-format legacy`로만 읽는다. 현재 채택 좌표는 `contacts (1).json`의 프레임별 네 끝점을 정수화한 결과다. 이전 방향별 보정량 전파 결과를 대체하며 프레임별 값을 독립 적용한다. 원본 입력과 설명 포함 좌표 산출물은 `.tmp/2026-09-20_22-22-51/`에 보존한다.
+기본 입력은 설명 포함 review 형식이며 스키마·중복 키·16프레임·정수 좌표·셀 영역·앵커 계산·원본 해시를 검증한다. 이전 좌표만 있는 파일은 명시적인 `--contacts-format legacy`로만 읽는다. 당시 채택 좌표는 `contacts (1).json`의 프레임별 네 끝점을 정수화한 결과다. 이전 방향별 보정량 전파 결과를 대체하며 프레임별 값을 독립 적용한다. 원본 입력과 설명 포함 좌표 산출물은 `.tmp/2026-09-20_22-22-51/`에 보존한다.
 
 ### 게임용 프레임 내보내기
 

@@ -1,13 +1,13 @@
 # 강모 능선 필드 참조 이미지
 
-| 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
+| 이미지 | 용도 | 관리 ID | 확정 버전 | SHA-256 |
 |---|---|---|---|---|
-| [boar-ridge-eagle-view-v1.png](boar-ridge-eagle-view-v1.png) | 필드 조감 보완 (파일명 v1, 등록 v2) | `baseline.field.boar-ridge.eagle-view` | v2 | `a2092bcdfe3c0da5028a3683973fa006d70f957606b1d9e1233a8c0116e7d194` |
+| [boar-ridge-eagle-view-v1.png](boar-ridge-eagle-view-v1.png) | 필드 조감 보완 | `baseline.field.boar-ridge.eagle-view` | v1 | `a2092bcdfe3c0da5028a3683973fa006d70f957606b1d9e1233a8c0116e7d194` |
 | [boar-ridge-world-scene-v1.png](boar-ridge-world-scene-v1.png) | 세계관 장면: 길 밖으로 이어지는 짐승 자국 | `baseline.field.boar-ridge.world-scene` | v1 | `65276fbbd0df7a45ceb710a136bdcee7007be8733998b920c15658bd4271dc22` |
 
-## 필드 조감 참고 v2
+## 필드 조감 참고 v1
 
-- 상태: 2026-12-16 사용자 채택. 현재 대표 조감이다. 조감 v1은 아래 이력에서 확인한다.
+- 상태: 2026-12-16 사용자 채택. 현재 대표 조감이다. 초기 조감의 출처는 아래 제작 이력을 참고한다.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_21-19-20-35d12da9`, 1536×1024 PNG. 직접 참조는 직전 조감 보완본(`2026-12-16_21-09-49-c09e193e`, SHA-256 `35d12da92f9cf4315dd4bd2a2d46d2c74e081ca639cdf5eec26f05473055c461`)과 기존 지역 환경 참고 v1이다.
 - 사용 범위: 높은 사선 원경에서 자연 암반, 나무뿌리를 돌아가는 흙길과 길가의 작은 짐승 흔적을 표현하는 데 참고한다. 발자국은 종이나 위험도 표식이 아니며, 실제 배치·연결·통행은 맵 원본을 따른다. 게임 런타임에는 등록하지 않는다.
 
@@ -26,4 +26,4 @@
 
 ## 현행 파일과 제작 이력
 
-- `boar-ridge-eagle-view-v1.png`는 파일명이 v1이지만 SHA-256은 등록 v2와 일치한다. 파일명과 바이트는 변경하지 않았다.
+- `boar-ridge-eagle-view-v1.png`는 현행 확정본 v1이다. 채택 당시 등록 버전은 v2였으며 원본과 SHA-256을 유지했다.

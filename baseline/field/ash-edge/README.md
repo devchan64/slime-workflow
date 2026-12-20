@@ -1,11 +1,11 @@
 # 잿빛 숲가 필드 참조 이미지
 
-| 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
+| 이미지 | 용도 | 관리 ID | 확정 버전 | SHA-256 |
 |---|---|---|---|---|
-| [ash-edge-eagle-view-v1.png](ash-edge-eagle-view-v1.png) | 필드 조감 보완 (파일명 v1, 등록 v2) | `baseline.field.ash-edge.eagle-view` | v2 | `8f1a91cf95781d111cef4fb4fb8f80a999a6de895face95bc0ca35216331297b` |
+| [ash-edge-eagle-view-v1.png](ash-edge-eagle-view-v1.png) | 필드 조감 보완 | `baseline.field.ash-edge.eagle-view` | v1 | `8f1a91cf95781d111cef4fb4fb8f80a999a6de895face95bc0ca35216331297b` |
 | [ash-edge-world-scene-v1.png](ash-edge-world-scene-v1.png) | 세계관 장면: 잿층과 새잎의 경계 | `baseline.field.ash-edge.world-scene` | v1 | `7c1b1080eca0c487f6a862dbb18fbca7ff7a81130177394d6888ab54f26d27f0` |
 
-## 필드 조감 참고 v2
+## 필드 조감 참고 v1
 
 - 상태: 2026-12-16 사용자 채택. 초기 v1의 출처는 아래 제작 이력을 참고한다.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 작업 `2026-12-16_20-58-48-3255c8e2`, 1536×1024 PNG. 직접 참조는 이 목록의 필드 조감 v1과 지역 환경 참고 v1이다.
@@ -36,7 +36,7 @@
 
 ## 현행 파일과 제작 이력
 
-- `ash-edge-eagle-view-v1.png`는 파일명이 v1이지만 SHA-256은 등록 v2와 일치한다. 파일명과 바이트는 변경하지 않았다.
+- `ash-edge-eagle-view-v1.png`는 현행 확정본 v1이다. 채택 당시 등록 버전은 v2였으며 원본과 SHA-256을 유지했다.
 - `ash-edge-v1.png` — 기록 SHA-256 `395aa2663c06de0467993cafc5aa631e4b9d07c591059250208022def193b04d`. 현행 베이스라인에 파일이 없다.
 - `ash-edge-regrowth-v1.png` — 기록 SHA-256 `8a96e31dff7cae29014ab262c99ebb8a6f0dbc43cd7b632a5b844328bc183146`. 현행 베이스라인에 파일이 없다.
 - `ash-edge-eagle-view-v1.png` — 기록 SHA-256 `3255c8e246941c40b38ee1e1ea9ce5abef348d0f8b08c9eaf8808fb12510ef0c`. 같은 경로에 다른 판본이 있다.
