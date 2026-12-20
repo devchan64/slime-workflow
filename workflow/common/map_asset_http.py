@@ -10,6 +10,10 @@ from workflow.common.map_tile_assets import registry_read_scope, load_registered
 @registry_read_scope()
 def read_map_asset_response(request_path_value):
     current_request_path = unquote(request_path_value)
+    if current_request_path.startswith('/management/map-assets/sprite-cards/'):
+        from workflow.domains.character_animation import card_preview
+        data = card_preview.read(current_request_path.removeprefix('/management/map-assets/sprite-cards/'))
+        return data, 'image/gif' if data.startswith(b'GIF') else 'image/png'
     if current_request_path.startswith('/management/map-assets/sprite-thumbnails/'):
         from workflow.domains.character_animation.sprite_sheet_editor import sprite_sheet_thumbnail
         source, _, path = current_request_path.removeprefix('/management/map-assets/sprite-thumbnails/').partition('/')

@@ -1,5 +1,6 @@
 """스프라이트 프레임 크롭과 앵커 정렬 결과를 별도 작업으로 저장한다."""
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, physical_files
+from . import card_preview
 import base64
 from .sheet_update_receipts import timed_lock
 from .sheet_versions import OPTIONS, check_version, register_sheet
@@ -412,6 +413,7 @@ def execute_baseline_sheet_command(current_command_name,current_payload_record):
             terms = ' '.join([path, label, aliases.get(path, '')]).casefold()
             if all(token in terms for token in current_search_tokens):
                 item = {'path':path, 'label':label, 'frameSizes':sheet_frame_sizes(coordinates, image.name), 'sha256':sha256(image.read_bytes()).hexdigest()}
+                item['previewKey'] = card_preview.describe(current_root_path, path, item['sha256'], coordinates)
                 if path in aliases:
                     item['displayLabel'] = aliases[path]
                 items.append(item)
@@ -430,7 +432,7 @@ def execute_baseline_sheet_command(current_command_name,current_payload_record):
     dimensions = {key:current_sidecar_record[key] for key in ('gameBodyHeight','referenceBodyHeight','bodyReference') if key in current_sidecar_record}
     if 'bodyReference' in dimensions:
         validate_body_reference(dimensions['bodyReference'], (current_coordinate_record or {}).get('frames', []))
-    return {'runtimeDimensions':dimensions,'imageSha256':sha256(current_image_bytes).hexdigest(),'path':current_payload_record['path'],'image':base64.b64encode(current_image_bytes).decode(),'animation':current_coordinate_record,'layout':current_layout_record,'metadataSha256':baseline_digest(current_sidecar_record,current_coordinate_record)}
+    return {'previewKey':card_preview.describe(current_root_path,current_payload_record['path'],current_coordinate_record['sha256'],current_coordinate_record),'runtimeDimensions':dimensions,'imageSha256':sha256(current_image_bytes).hexdigest(),'path':current_payload_record['path'],'image':base64.b64encode(current_image_bytes).decode(),'animation':current_coordinate_record,'layout':current_layout_record,'metadataSha256':baseline_digest(current_sidecar_record,current_coordinate_record)}
 
 
 def sprite_sheet_thumbnail(source, path):
@@ -624,6 +626,8 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
                 metadata = metadata_by_image[path]
                 sizes = sheet_frame_sizes(animations_by_path[metadata[0]], Path(path).name) if metadata else []
                 items.append({'path': path, 'label': label, 'sha256': record['sha256'],
+                              'previewKey': card_preview.describe(current_repository_path, path, record['sha256'],
+                                                                  animations_by_path[metadata[0]] if metadata else None),
                               'animationIds': ids, 'frameSizes': sizes})
                 if path in aliases:
                     items[-1]['displayLabel'] = aliases[path]
@@ -693,7 +697,7 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
             current_runtime_dimensions['gameBodyHeight'] = 80 * actor_height_percent / 100
         for current_dimension_value in (current_runtime_dimensions[current_dimension_name] for current_dimension_name in ('referenceBodyHeight','gameBodyHeight') if current_dimension_name in current_runtime_dimensions):
             if type(current_dimension_value) not in (int,float) or not math.isfinite(current_dimension_value) or current_dimension_value<=0:raise ValueError('게임 신체 높이는 유한한 양수여야 합니다.')
-    return {'imageSha256':current_sprite_records[current_asset_path]['sha256'],'image':base64.b64encode(current_image_bytes).decode(),'path':current_asset_path,'metadataSha256':current_metadata_matches[0]['sha256'] if len(current_metadata_matches)==1 else None,'animation':current_animation_record,'runtimeDimensions':current_runtime_dimensions}
+    return {'previewKey':card_preview.describe(current_repository_path,current_asset_path,current_sprite_records[current_asset_path]['sha256'],current_animation_record),'imageSha256':current_sprite_records[current_asset_path]['sha256'],'image':base64.b64encode(current_image_bytes).decode(),'path':current_asset_path,'metadataSha256':current_metadata_matches[0]['sha256'] if len(current_metadata_matches)==1 else None,'animation':current_animation_record,'runtimeDimensions':current_runtime_dimensions}
 
 
 def update_baseline_sprite_sheet(current_request_record):
@@ -749,6 +753,7 @@ def update_baseline_sprite_sheet(current_request_record):
                 if current_file_bytes is None:current_file_path.unlink(missing_ok=True)
                 else:current_file_path.write_bytes(current_file_bytes)
             raise
+        card_preview.describe(SPRITE_BASELINE_ROOT, current_request_record['path'], current_coordinate_record['sha256'], current_coordinate_record, warm=True)
         return {'id':current_export_record['id'],'path':current_request_record['path'],'metadata':snapshot_path(SPRITE_BASELINE_ROOT,baseline_owner(current_request_record['path'])).name}
 
 
@@ -1002,6 +1007,7 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
         for current_file_index,(current_file_path,current_file_bytes) in enumerate(physical_files(current_previous_files).items()):(current_backup_root/str(current_file_index)).write_bytes(current_file_bytes)
         write_record_atomically(current_backup_root/'paths.json',[str(current_file_path) for current_file_path in current_previous_files if not isinstance(current_file_path, RegistrationEdit)])
         write_sprite_asset_transaction(current_pending_files,current_previous_files,current_transaction_marker=current_asset_root/'.local/content-ledger/sprite-update-pending.json',current_backup_root=current_backup_root,current_delivery_source=current_delivery_source)
+        card_preview.describe(current_asset_root, current_asset_path, sha256(current_pending_files[current_asset_root/current_asset_path]).hexdigest(), current_metadata_record, warm=True)
         return {'id':current_export_record['id'],'path':current_asset_path,'metadata':current_metadata_paths[0],
                 'metadataSha256':sha256(current_pending_files[current_metadata_path]).hexdigest()}
 

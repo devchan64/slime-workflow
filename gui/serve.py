@@ -505,7 +505,11 @@ def run_review_server(parsed_argument_values, listener=None):
                 except (ValueError,KeyError,OSError) as current_asset_error:
                     current_error_content=json.dumps({'error':str(current_asset_error)},ensure_ascii=False).encode('utf-8')
                     self.send_response(422);self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Content-Length',str(len(current_error_content)));self.end_headers();self.wfile.write(current_error_content);return
-                self.send_response(200);self.send_header('Content-Type',response_content_type);self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(response_content)));self.end_headers();self.wfile.write(response_content)
+                self.send_response(200)
+                self.send_header('Content-Type', response_content_type)
+                self.send_header('Content-Length', str(len(response_content)))
+                self.end_headers(cache_card=current_asset_request_path.startswith('/management/map-assets/sprite-cards/'))
+                self.wfile.write(response_content)
                 return
             if urlsplit(self.path).path=='/management/gpu-queue-confirmation.js':
                 response_content=(Path(__file__).parent/'ui/shared/gpu-queue-confirmation.js').read_bytes()
@@ -566,8 +570,8 @@ def run_review_server(parsed_argument_values, listener=None):
         def list_directory(self,requested_directory_path):
             self.send_error(403,'Directory listing disabled')
             return None
-        def end_headers(self):
-            self.send_header('Cache-Control','no-store')
+        def end_headers(self, *, cache_card=False):
+            self.send_header('Cache-Control', 'private, max-age=31536000, immutable' if cache_card else 'no-store')
             self.send_header('X-Content-Type-Options','nosniff')
             self.send_header('Cross-Origin-Resource-Policy','same-origin')
             super().end_headers()

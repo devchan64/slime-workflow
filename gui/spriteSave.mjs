@@ -54,6 +54,7 @@ export async function readSavedSheet(load,saved,signal,wait=ms=>new Promise(reso
 
 // 같은 경로를 덮어쓴 경우와 같은 조건으로 다시 검색한 경우 모두 새 이미지를 요청한다.
 export function sheetThumbnailUrl(source,item,searchRevision){
+  if(item.previewKey)return "/management/map-assets/sprite-cards/"+item.previewKey;
   const path=item.path.split("/").map(encodeURIComponent).join("/");
   return "/management/map-assets/sprite-thumbnails/"+source+"/"+path+
     "?sha256="+encodeURIComponent(item.sha256 ?? "")+"&search="+searchRevision;
@@ -72,6 +73,7 @@ export function refreshSheetHash(items,source,record){
     if(rect)sizes.set(rect.width+"x"+rect.height,[rect.width,rect.height]);
   }
   const update={sha256:record.imageSha256};
+  if("previewKey" in record)update.previewKey=record.previewKey;
   if(record.animation)update.frameSizes=[...sizes.values()];
   return items.map(item=>item.sheetSource===source && item.path===record.path
     ? {...item,...update} : item);

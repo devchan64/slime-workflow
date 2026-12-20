@@ -84,3 +84,11 @@ test('카드 크기는 저장한 프레임 기준으로 중복을 빼고 갱신�
   assert.equal(frameSizeLabel(next.frameSizes),'프레임 195 × 256 px 외 1종');
   assert.equal(frameSizeLabel([]),'프레임 크기 미확인');
 });
+
+test('카드 GIF는 재검색 때 재사용하고 좌표만 바뀌어도 교체한다',()=>{
+  const row={path:'sheet.png',sheetSource:'assets',sha256:'same',previewKey:'one'};
+  const url=sheetThumbnailUrl('assets',row,1);
+  assert.equal(url,sheetThumbnailUrl('assets',row,2));
+  const [updated]=refreshSheetHash([row],'assets',{path:row.path,imageSha256:'same',previewKey:'two'});
+  assert.notEqual(url,sheetThumbnailUrl('assets',updated,2));
+});
