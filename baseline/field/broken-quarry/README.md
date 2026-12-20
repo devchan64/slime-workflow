@@ -19,6 +19,22 @@
 | [broken-quarry-record-yard-chest-v1.png](broken-quarry-record-yard-chest-v1.png) | 13 · 문서 묶음과 봉인 봉투 | `baseline.field.broken-quarry.record-yard.chest` | v1 | `379b777a762a43d0f0dfa9f75887aa51b4301ef6ef722abbcff2b81c1334045d` |
 | [broken-quarry-record-yard-orders-v1.png](broken-quarry-record-yard-orders-v1.png) | 14 · 주문서와 인계 지시의 글줄 | `baseline.field.broken-quarry.record-yard.orders` | v1 | `90e128a4faa6d525775518298a87f4bf713e33a95a8b2e8e3c75c0c6da5d3896` |
 | [broken-quarry-record-yard-collar-v1.png](broken-quarry-record-yard-collar-v1.png) | 15 · 금속 부품의 절삭면과 두 기록 | `baseline.field.broken-quarry.record-yard.collar` | v1 | `a7b26442fd0c7c48f50f96fb9aa82805a6d0cbe8588b671ab1a6e9c6d7126c6f` |
+| [broken-quarry-return-road-v1.png](broken-quarry-return-road-v1.png) | 16 · 기록 파기 구역에서 본 귀환로 | `baseline.field.broken-quarry.return.road` | v1 | `fef9f341c1d16b3c559d91bd8e0bbd0ec37ceb1411af486d4ac1ef66550a23f5` |
+| [broken-quarry-return-pursuit-v1.png](broken-quarry-return-pursuit-v1.png) | 17 · 귀환 중 후방 경계와 추적병 배치 | `baseline.field.broken-quarry.return.pursuit` | v1 | `6dd591059593e5595f1fc701afbf7aa395a63d4aaeb9272f713552a65e48882c` |
+| [broken-quarry-return-cleft-v1.png](broken-quarry-return-cleft-v1.png) | 18 · 귀환로의 끈이 걸리는 돌 틈 | `baseline.field.broken-quarry.return.cleft` | v1 | `e1dd3f79dc7e109681c9456ec79cca8471f6d4cde508c4cf8495c6d9f58807f7` |
+| [broken-quarry-return-cord-v1.png](broken-quarry-return-cord-v1.png) | 19 · 문서 매듭에서 돌 틈으로 이어지는 끈 | `baseline.field.broken-quarry.return.cord` | v1 | `61b72831bdb597ba514fb959bb1a1572093c8c5dc749f8e3738ac51a82dd3f9d` |
+| [broken-quarry-return-sightline-v1.png](broken-quarry-return-sightline-v1.png) | 20 · 귀환 방향에서 본 돌판과 라온 | `baseline.field.broken-quarry.return.sightline` | v1 | `428d797cb99e9d93f532d33f4ec2dbf1ba7d15f5159807a0f2f5a8e61ed215eb` |
+| [broken-quarry-return-exit-v1.png](broken-quarry-return-exit-v1.png) | 21 · 출구에서 돌아본 재집결 지점 | `baseline.field.broken-quarry.return.exit` | v1 | `a134b9adbb6b8c5feed383e904b842a3702def7649511bcf8666d796d5ca5340` |
+
+## 귀환로와 탈출 지점
+
+2026-12-19 사용자 채택 16~21. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
+
+- 16은 파기 구역에서 귀환하는 방향이다. 목재 적재대가 왼쪽에 있고 수레 자국은 재집결 돌판 왼쪽을 지난다.
+- 17은 출구 쪽부터 라온, 문서를 든 미레, 후방을 경계하는 가온, 추적병 순이다. 가온의 복장만 API로 확대 편집해 원경에 합성했다.
+- 18·19는 길 오른쪽의 갈라진 돌과 미레가 품은 문서 묶음을 보여 준다. 녹색 끈 한 가닥은 매듭 중심에서 돌 틈까지 이어진다.
+- 20은 미레가 문서 묶음을 내리면서 라온을 확인하는 시야다. 라온의 왼쪽 어깨 보호대는 돌판 뒤에 가려진다.
+- 21은 출구를 넘어서 뒤돌아본 방향이다. 돌판과 지지대는 왼쪽에 있고 수레 자국은 오른쪽으로 이어진다.
 
 ## 기록 파기 구역
 
