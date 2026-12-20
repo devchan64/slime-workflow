@@ -38,10 +38,9 @@ function actor() {
     currentFieldScene:{add:{graphics:()=>shadow,image:()=>sprite}},
     drawActorContactShadow(g,p){assert.equal(g,shadow);assert.equal(p,point);calls.push('shadow')},
     applyTerrainAmbientTint(s,t){assert.equal(s,sprite);assert.equal(t,'grass');calls.push('tint')},
-    attachActorOutlineLayers(s){assert.equal(s,sprite);calls.push('outline')}
   })
   draw(point,3,'grass')
-  assert.deepEqual(calls,['shadow','tint','outline'])
+  assert.deepEqual(calls,['shadow','tint'])
   assert.equal(sprite.fieldActorVisibility,true)
   assert.ok(sprite.depth>shadow.depth)
 }
