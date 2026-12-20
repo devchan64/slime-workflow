@@ -25,7 +25,7 @@
 | 04 | [지완](../npc/jiwan/character-jiwan-four-directions-v1.png) | 105% | 168cm | 84 | 567 | 22 | 102 | 594 | 7.2 | 6.7–7.7 | 경계 |
 | 05 | [바르덴](../npc/barden/character-barden-four-directions-v1.png) | 105% | 168cm | 84 | 567 | 25 | 103 | 582 | 7.1 | 6.7–7.7 | 경계 |
 | 05 | [에드란](../npc/edran/character-edran-four-directions-v1.png) | 115% | 184cm | 92 | 621 | 33 | 113 | 605 | 7.2 | 6.7–7.7 | 경계 |
-| 05 | [이레크](../npc/irek/character-irek-four-directions-v2.png) | 110% | 176cm | 88 | 594 | 37 | 117 | 591 | 6.9 | 6.5–7.4 | 경계 |
+| 05 | [이레크](../npc/irek/character-irek-four-directions-v1.png) | 110% | 176cm | 88 | 594 | 37 | 117 | 591 | 6.9 | 6.5–7.4 | 경계 |
 | 05 | [사벨](../npc/sabel/character-sabel-four-directions-v1.png) | 98% | 156.8cm | 78.4 | 529 | 27 | 128 | 711 | 6.8 | 6.4–7.2 | 경계 |
 | 06 | [은결](../npc/eungyeol/character-eungyeol-four-directions-v1.png) | 99% | 158.4cm | 79.2 | 535 | 36 | 137 | 700 | 6.6 | 6.2–6.9 | 경계 |
 | 06 | [하제](../npc/haje/character-haje-four-directions-v1.png) | 110% | 176cm | 88 | 594 | 32 | 130 | 734 | 7.2 | 6.8–7.6 | 상한 초과 추정 |
@@ -37,7 +37,7 @@
 | 07 | [테사](../npc/tesa/character-tesa-four-directions-v1.png) | 98% | 156.8cm | 78.4 | 529 | 26 | 114 | 607 | 6.6 | 6.2–7.0 | 경계 |
 | 08 | [고람](../npc/goram/character-goram-four-directions-v1.png) | 110% | 176cm | 88 | 594 | 25 | 109 | 603 | 6.9 | 6.5–7.4 | 경계 |
 | 08 | [이솔](../npc/isol/character-isol-four-directions-v1.png) | 99% | 158.4cm | 79.2 | 535 | 31 | 112 | 606 | 7.1 | 6.7–7.6 | 경계 |
-| 08 | [나린](../npc/narin/character-narin-four-directions-v2.png) | 96% | 153.6cm | 76.8 | 518 | 26 | 113 | 574 | 6.3 | 5.9–6.7 | 경계 |
+| 08 | [나린](../npc/narin/character-narin-four-directions-v1.png) | 96% | 153.6cm | 76.8 | 518 | 26 | 113 | 574 | 6.3 | 5.9–6.7 | 경계 |
 | 08 | [시루](../npc/siru/character-siru-four-directions-v1.png) | 98% | 156.8cm | 78.4 | 529 | 35 | 124 | 599 | 6.3 | 6.0–6.7 | 경계 |
 | 09 | [세온](../npc/seon/character-seon-four-directions-v1.png) | 110% | 176cm | 88 | 594 | 30 | 115 | 613 | 6.9 | 6.5–7.3 | 경계 |
 | 09 | [연수](../npc/yeonsu/character-yeonsu-four-directions-v1.png) | 110% | 176cm | 88 | 594 | 28 | 107 | 601 | 7.3 | 6.8–7.8 | 상한 초과 추정 |

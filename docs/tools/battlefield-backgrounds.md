@@ -4,7 +4,7 @@
 
 | 용도 | slime-assets 원본 | 선택 기준 |
 |---|---|---|
-| 전술 이동과 지형 표시 | `assets/backgrounds/battlefield/<mapId>-<version>.png` | 안개 호수·깨진 채석장 v2, 나머지 v1 |
+| 전술 이동과 지형 표시 | `assets/backgrounds/battlefield/<mapId>-<version>.png` | 전체 v1 |
 | 공격·회복 연출과 스프라이트 편집기 | `assets/backgrounds/battle/<imageId>-v1.png` | 맵 ID와 동일하되 푸른 숲은 `forest-clearing` |
 
 ## 작업 순서
@@ -48,12 +48,12 @@ node_modules/.bin/tsc -p tsconfig.app.json --noEmit
 | 갈대 여울 | `reed-crossing` | 갈대와 징검돌 |
 | 옛 경계문터 | `old-boundary-gate` | 무너진 돌기둥과 포석 |
 | 이슬 초원 | `meadow` | 야생화와 풀밭 |
-| 안개 호수 | `mist-lake` | v2 · 작은 수련과 물가 자갈, 전투판과 호수 사이의 잔디 |
-| 깨진 채석장 | `broken-quarry` | v2 · 낮은 석단과 파쇄석, 판 가장자리의 평탄한 자갈 지면 |
+| 안개 호수 | `mist-lake` | v1 · 작은 수련과 물가 자갈, 전투판과 호수 사이의 잔디 |
+| 깨진 채석장 | `broken-quarry` | v1 · 낮은 석단과 파쇄석, 판 가장자리의 평탄한 자갈 지면 |
 
 ## 안개 호수 수변 검수
 
-전투필드용 `mist-lake-v2.png`와 액션용 `battle/mist-lake-v1.png`를 구분한다. 안개 호수 전투필드에는 v2만 등록한다.
+전투필드용 `mist-lake-v1.png`와 액션용 `battle/mist-lake-v1.png`를 구분한다. 안개 호수 전투필드에는 v1만 등록한다.
 
 12×12 전투판의 좌상단 변은 원본 좌표를 가로·세로 크기로 각각 나눈 값의 합이 약 0.630인 선이다. 이는 정사각형 맵의 세로 여유 배율 1.35에서 계산한 값이다. 배율이나 판 비율이 바뀌면 다시 계산한다.
 
@@ -63,7 +63,7 @@ node_modules/.bin/tsc -p tsconfig.app.json --noEmit
 
 ## 깨진 채석장 암벽 거리와 시점 검수
 
-전술판에는 `battlefield/broken-quarry-v2.png`를 쓴다. 액션은 `battle/broken-quarry-v1.png`를 유지한다.
+전술판에는 `battlefield/broken-quarry-v1.png`를 쓴다. 액션은 `battle/broken-quarry-v1.png`를 유지한다.
 
 - 기준 전투판은 ‘채석 도구와 흩어진 돌 15’다. 12×12 평지의 좌상단 변은 위의 안개 호수와 같은 식으로 계산한다. 1774×887 원본에서 이 변은 대략 `y = 558.5 − x/2`다.
 - 기본 배율에서는 석단의 수직면이 화면을 차지하는 정도와 앞쪽 돌의 크기를 비교한다. 석단 아래 자갈 지면이 판까지 이어지고 채석 흔적이 남아야 한다.

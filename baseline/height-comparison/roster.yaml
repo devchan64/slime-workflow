@@ -195,7 +195,7 @@ people:
   irek:
     name: 이레크
     view: front
-    source: npc/irek/character-irek-four-directions-v2.png
+    source: npc/irek/character-irek-four-directions-v1.png
     sha256: 4d891895aeecb22a21fe757f28ed235ae245f10666c9e6832550d31531847727
     crown_y: 37
     chin_y: 117
@@ -292,7 +292,7 @@ people:
   narin:
     name: 나린
     view: front
-    source: npc/narin/character-narin-four-directions-v2.png
+    source: npc/narin/character-narin-four-directions-v1.png
     sha256: 0b11a8b6d91426c5c61c4d597c36675d6cd8d970940ec70345a9021e0a804972
     crown_y: 26
     chin_y: 113

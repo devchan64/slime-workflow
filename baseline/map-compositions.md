@@ -1,5 +1,7 @@
 # 도시·야외 필드 원화 — 구도별 비교
 
+테스트본은 자료별로 `v1-r1`, `v1-r2` 순으로 보관한다. 사용자가 확정하면 회차를 뺀 `v1`로 반영한다. 재확정해도 `v1`을 유지한다. [자료 버전 규칙](../AGENTS.md#자료-버전-규칙)을 따른다.
+
 같은 구도의 원화를 도시와 야외 필드에서 나란히 찾는 제작용 색인이다. 그림의 기능과 화면에서 차지하는 영역에 따라 묶었으며 픽셀 단위로 동일하다는 뜻은 아니다. 파일 원본과 관리 ID는 각 지역에 그대로 둔다.
 
 | 구도 | 비교할 요소 |
@@ -41,7 +43,7 @@
 | [갈대나루](city/reedhaven/README.md) | [썸네일](city/reedhaven/reedhaven-v1.png) | [v1](city/reedhaven/reedhaven-eagle-eye-v1.png) | [들판 기록이 서점으로 돌아오는 순간](city/reedhaven/reedhaven-world-scene-v1.png) · [서점과 기록 열람 자리](city/reedhaven/README.md#서점과-기록-열람-자리) · [보호 지점](city/reedhaven/README.md#갈대나루-보호-지점) · [면담 자리](city/reedhaven/README.md#25장면-면담-자리) | — |
 | [돌온재](city/stonewarm/README.md) | [썸네일](city/stonewarm/stonewarm-v1.png) | [v1](city/stonewarm/stonewarm-eagle-eye-v1.png) | [돌을 분류하고 작업을 인계하는 공방](city/stonewarm/stonewarm-world-scene-v1.png) | [무겸 공방](city/stonewarm/README.md#무겸-공방) |
 | [곡온벌](city/grainstead/README.md) | — | [v1](city/grainstead/grainstead-eagle-eye-v1.png) | [건조 마당에서 공동 창고로](city/grainstead/grainstead-world-scene-v1.png) | — |
-| [소금여울](city/saltford/README.md) | [썸네일](city/saltford/saltford-v2.png) | [v1](city/saltford/saltford-eagle-eye-v1.png) | [마른 소금과 젖은 화물의 검수](city/saltford/saltford-world-scene-v1.png) | — |
+| [소금여울](city/saltford/README.md) | [썸네일](city/saltford/saltford-v1.png) | [v1](city/saltford/saltford-eagle-eye-v1.png) | [마른 소금과 젖은 화물의 검수](city/saltford/saltford-world-scene-v1.png) | — |
 
 ## 야외: 길을 따라 시선이 이어지는 구도
 

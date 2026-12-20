@@ -5,6 +5,8 @@ description: SLIME 인간형 NPC와 인간형 적의 전신 베이스라인, 4�
 
 # 인간형 NPC와 적의 전신 및 시작 프레임
 
+SLIME 작업 자료에 적용한다. 테스트본은 자료별로 `v1-r1`, `v1-r2` 순으로 보관한다. 사용자가 확정하면 회차를 뺀 `v1`로 반영한다. 재확정해도 `v1`을 유지한다. 등록 이력과 원본 영수증은 보존한다.
+
 slime-workflow의 `docs/character-baseline-body-first.md`에서 ‘전신과 야외 대기 검수’를 읽는다. NPC는 `baseline/npc/<id>/manifest.yaml`, 인간형 적은 `baseline/human-enemies/manifest.json`에서 현재 채택 파일과 해시를 확인한다.
 
 1. 기간별 검수는 파일 이동과 중복 입력을 제외하고 인물별로 집계한다. 정면 원화와 실제 영상 시작 프레임을 각각 연다. 기록 누락, 측정 불가, 비율 이탈을 구분한다.

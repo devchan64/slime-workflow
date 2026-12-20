@@ -2806,8 +2806,8 @@ map_field_alias_trace_followup:
   source: 배포된 고정 field-renderer1.0.48의 field_material_frames_default·terrain_asset_list_default·SOURCES·SPECIAL_TERRAIN_SOURCES 및 등록 field_tiles/codes.yaml
   evidence: 필드 지형30코드 모두 렌더러 원본까지 해석. 카탈로그 ID 직접 조회에서 빠진 flowers·road·wall·water도 게임 원본 키 매핑으로 해결됨.
   shared_raw_sources:
-    - paving(c)와 road(p)는 limestone-road-v3.png 공유.
-    - water(w)와 shallow-water(h)는 transparent-shallow-water-v2.png 공유.
+    - paving(c)와 road(p)는 limestone-road-v1.png 공유.
+    - water(w)와 shallow-water(h)는 transparent-shallow-water-v1.png 공유.
   interpretation: 카탈로그100개 이름과69개 파일의 차이 전체를 지형코드 충돌로 취급하지 않음. 위 두 쌍은 실제 지형코드 원본 공유이며, 연결 마스크 등 최종 합성 차이를 추가 확인해야 함.
   remaining: 코드별 다른 타일 사용 요구에 대한 위 두 쌍의 최종 렌더링·연결 도로 선택 검증. 고정 외부 렌더러를 이 저장소에서 임의 수정하지 않음.
   result: .tmp/test/map-inventory-audit/2026-10-16/aliases.json

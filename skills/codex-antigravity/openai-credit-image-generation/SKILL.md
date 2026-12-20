@@ -5,6 +5,8 @@ description: Use OpenAI API credits to generate or edit images through the user'
 
 # OpenAI 크레딧 이미지 제작
 
+SLIME 작업 자료에 적용한다. 테스트본은 자료별로 `v1-r1`, `v1-r2` 순으로 보관한다. 사용자가 확정하면 회차를 뺀 `v1`로 반영한다. 재확정해도 `v1`을 유지한다. 등록 이력과 원본 영수증은 보존한다.
+
 사용자가 요청한 OpenAI API 크레딧 사용 범위와 이미지 수, 모델 및 경로 선택을 따른다. Playground와 API 결제는 프로젝트와 크레딧 적용 조건에 따라 달라질 수 있으므로 실제 차감이나 잔액을 추측하지 않는다. 별도 잔액 조회가 필요할 때만 관련 잔액 조회 스킬을 사용한다.
 
 ## 실행 경로

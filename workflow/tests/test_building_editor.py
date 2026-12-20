@@ -190,21 +190,21 @@ class BuildingEditorTest(unittest.TestCase):
     def test_save_rejects_invalid_values_before_network(self):
         for values in ({'anchorX':16.1,'anchorY':0.5},{'anchorX':True,'anchorY':0.5},{'anchorX':0.5}):
             with self.subTest(values=values),patch('workflow.domains.map_assets.building_editor.execute_content_api_request') as current_remote:
-                with self.assertRaises(ValueError):save_building_editor_anchor({'texture':'town-iseulon-guild-v2','generation':1,'expected':{'anchorX':0.5,'anchorY':1.0},'properties':values})
+                with self.assertRaises(ValueError):save_building_editor_anchor({'texture':'town-iseulon-guild-guide-v1','generation':1,'expected':{'anchorX':0.5,'anchorY':1.0},'properties':values})
                 current_remote.assert_not_called()
 
     def test_save_preserves_generation_and_expected(self):
-        current_request={'texture':'town-iseulon-guild-v2','generation':12,'expected':{'anchorX':0.5,'anchorY':1.0},'properties':{'anchorX':1.1,'anchorY':1.2}}
+        current_request={'texture':'town-iseulon-guild-guide-v1','generation':12,'expected':{'anchorX':0.5,'anchorY':1.0},'properties':{'anchorX':1.1,'anchorY':1.2}}
         with patch('workflow.domains.map_assets.building_editor.execute_content_api_request',return_value={'saved':True}) as current_remote:
             self.assertTrue(save_building_editor_anchor(current_request)['saved'])
         current_method,current_path,current_payload=current_remote.call_args.args
-        self.assertEqual((current_method,current_path),('POST','/internal/v1/content/buildings/town-iseulon-guild-v2/anchor'))
+        self.assertEqual((current_method,current_path),('POST','/internal/v1/content/buildings/town-iseulon-guild-guide-v1/anchor'))
         self.assertEqual(current_payload['expectedGeneration'],12)
         self.assertEqual(current_payload['expected'],current_request['expected'])
         self.assertEqual(current_payload['properties'],current_request['properties'])
 
     def test_size_adjustment_is_sent_with_anchor(self):
-        current_request={'texture':'town-iseulon-guild-v2','generation':12,'expected':{'anchorX':0.5,'anchorY':1.0,'displayWidthAdjustment':0,'displayHeightAdjustment':0},'properties':{'anchorX':0.5,'anchorY':1.0,'displayWidthAdjustment':15,'displayHeightAdjustment':-7}}
+        current_request={'texture':'town-iseulon-guild-guide-v1','generation':12,'expected':{'anchorX':0.5,'anchorY':1.0,'displayWidthAdjustment':0,'displayHeightAdjustment':0},'properties':{'anchorX':0.5,'anchorY':1.0,'displayWidthAdjustment':15,'displayHeightAdjustment':-7}}
         with patch('workflow.domains.map_assets.building_editor.execute_content_api_request',return_value={'saved':True}) as current_remote:
             self.assertTrue(save_building_editor_anchor(current_request)['saved'])
         self.assertEqual(current_remote.call_args.args[2]['properties'],current_request['properties'])
@@ -213,12 +213,12 @@ class BuildingEditorTest(unittest.TestCase):
         for current_size in ({'displayWidthAdjustment':1}, {'displayWidthAdjustment':0.5,'displayHeightAdjustment':0}):
             with self.subTest(current_size=current_size):
                 with self.assertRaises(ValueError):
-                    save_building_editor_anchor({'texture':'town-iseulon-guild-v2','generation':1,'expected':{'anchorX':0.5,'anchorY':1.0},'properties':{'anchorX':0.5,'anchorY':1.0,**current_size}})
+                    save_building_editor_anchor({'texture':'town-iseulon-guild-guide-v1','generation':1,'expected':{'anchorX':0.5,'anchorY':1.0},'properties':{'anchorX':0.5,'anchorY':1.0,**current_size}})
 
     def test_shared_size_flows_to_map(self):
         from workflow.common.sprite_display_properties import validate_sprite_display_properties, apply_sprite_display_properties
-        current_properties={'town-iseulon-guild-v2':{'anchorX':0.5,'anchorY':1.1,'displayWidthAdjustment':15,'displayHeightAdjustment':-7}}
-        current_map={'buildings':[{'sprite':{'textureKey':'town-iseulon-guild-v2'}}]}
+        current_properties={'town-iseulon-guild-guide-v1':{'anchorX':0.5,'anchorY':1.1,'displayWidthAdjustment':15,'displayHeightAdjustment':-7}}
+        current_map={'buildings':[{'sprite':{'textureKey':'town-iseulon-guild-guide-v1'}}]}
         validate_sprite_display_properties(current_properties)
         apply_sprite_display_properties(current_map,current_properties)
         self.assertEqual(current_map['buildings'][0]['sprite']['displayWidthAdjustment'],15)

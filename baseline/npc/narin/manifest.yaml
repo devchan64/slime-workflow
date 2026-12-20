@@ -14,8 +14,8 @@ body_front_reference:
   - 627
   - 627
 four_directions_reference:
-  path: character-narin-four-directions-v2.png
-  version: v2
+  path: character-narin-four-directions-v1.png
+  version: v1
   sha256: 0b11a8b6d91426c5c61c4d597c36675d6cd8d970940ec70345a9021e0a804972
   width: 1254
   height: 1254

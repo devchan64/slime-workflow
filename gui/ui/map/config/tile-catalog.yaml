@@ -9,10 +9,10 @@ tiles:
   - {id: brine-bank-shallow-water-v1, category: ground, asset: assets/tiles/terrain/blocked/brine-bank-shallow-water-v1.png}
   - {id: salt-flat-calm-brine-v1, category: ground, asset: assets/tiles/terrain/blocked/salt-flat-calm-brine-v1.png}
   - {id: salt-flat-mixed-soil-v1, category: ground, asset: assets/tiles/terrain/non-road/salt-flat-mixed-soil-v1.png}
-  - {id: salt-flat-crust-v2, category: ground, asset: assets/tiles/terrain/non-road/salt-flat-crust-v2.png}
+  - {id: salt-flat-crust-v2, category: ground, asset: assets/tiles/terrain/non-road/salt-flat-crust-v1.png}
   - {id: mist-lake-deep-water-v1, category: ground, asset: assets/tiles/terrain/blocked/mist-lake-deep-water-v1.png}
   - {id: mist-lake-moss-bank-wall-v1, category: wall, asset: assets/tiles/terrain/blocked/mist-lake-moss-bank-wall-v1.png}
-  - {id: mist-lake-silver-water-v2, category: ground, asset: assets/tiles/terrain/blocked/mist-lake-silver-water-v2.png}
+  - {id: mist-lake-silver-water-v2, category: ground, asset: assets/tiles/terrain/blocked/mist-lake-silver-water-v1.png}
   - {id: dry-creek-eroded-sand-v1, category: ground, asset: assets/tiles/terrain/non-road/dry-creek-eroded-sand-v1.png}
   - {id: reed-crossing-calm-water-v1, category: ground, asset: assets/tiles/terrain/blocked/reed-crossing-calm-water-v1.png}
   - {id: silver-marsh-muddy-grass-v1, category: ground, asset: assets/tiles/terrain/non-road/silver-marsh-muddy-grass-v1.png}
@@ -40,7 +40,7 @@ tiles:
   - {id: stone-road, category: ground, asset: assets/tiles/terrain/road/granite-slab-road-v1.png}
   - {id: granite-slab-road, category: ground, asset: assets/tiles/terrain/road/granite-slab-road-v1.png}
   - {id: meadow-road, category: ground, asset: assets/tiles/terrain/road/ochre-pebble-road-v1.png}
-  - {id: broken-stone-slab-road, category: ground, asset: assets/tiles/terrain/road/limestone-road-v3.png}
+  - {id: broken-stone-slab-road, category: ground, asset: assets/tiles/terrain/road/limestone-road-v1.png}
   - {id: ochre-pebble-road, category: ground, asset: assets/tiles/terrain/road/ochre-pebble-road-v1.png}
   - {id: soil-pebble-road, category: ground, asset: assets/tiles/terrain/road/ochre-pebble-road-v1.png}
   - {id: boulder-type-a, category: ground, asset: assets/tiles/terrain/non-road/orchard-grass-v1.png}
@@ -51,11 +51,11 @@ tiles:
   - {id: iseulon-grass-mud-frame, category: ground, asset: assets/tiles/terrain/non-road/orchard-grass-v1.png}
   - {id: grass, category: ground, asset: assets/tiles/terrain/non-road/orchard-grass-v1.png}
   # 포장 논리 ID는 어두운 석회석 도로 원본을 사용한다.
-  - {id: paving, category: ground, asset: assets/tiles/terrain/road/limestone-road-v3.png}
-  - {id: reedhaven-dirt-road, category: ground, asset: assets/tiles/terrain/road/limestone-road-v3.png}
-  - {id: stonewarm-gravel-paving, category: ground, asset: assets/tiles/terrain/road/limestone-road-v3.png}
+  - {id: paving, category: ground, asset: assets/tiles/terrain/road/limestone-road-v1.png}
+  - {id: reedhaven-dirt-road, category: ground, asset: assets/tiles/terrain/road/limestone-road-v1.png}
+  - {id: stonewarm-gravel-paving, category: ground, asset: assets/tiles/terrain/road/limestone-road-v1.png}
   - {id: stonewarm-exposed-rock-ground, category: ground, asset: assets/tiles/terrain/non-road/rock-ground-v1.png}
-  - {id: spring_water, category: ground, asset: assets/tiles/terrain/blocked/transparent-shallow-water-v2.png}
+  - {id: spring_water, category: ground, asset: assets/tiles/terrain/blocked/transparent-shallow-water-v1.png}
   - {id: flower_bed, category: decoration, asset: assets/tiles/terrain/non-road/orchard-grass-v1.png}
   - {id: packed_dirt_road, category: ground, asset: assets/tiles/terrain/road/ochre-pebble-road-v1.png}
   - {id: stone_slab_road, category: ground, asset: assets/tiles/terrain/road/granite-slab-road-v1.png}
@@ -64,9 +64,9 @@ tiles:
   - {id: gravel, category: ground, asset: assets/tiles/terrain/non-road/sand-ground-v1.png}
   - {id: mud, category: ground, asset: assets/tiles/terrain/non-road/wet-soil-ground-v1.png}
   - {id: boulder, category: ground, asset: assets/tiles/terrain/blocked/clustered-boulder-ground-v1.png}
-  - {id: shallow-water, category: ground, asset: assets/tiles/terrain/blocked/transparent-shallow-water-v2.png}
+  - {id: shallow-water, category: ground, asset: assets/tiles/terrain/blocked/transparent-shallow-water-v1.png}
   - {id: reed-bed, category: ground, asset: assets/tiles/terrain/non-road/wet-soil-ground-v1.png}
-  - {id: deep-water, category: ground, asset: assets/tiles/terrain/blocked/transparent-deep-water-v2.png}
+  - {id: deep-water, category: ground, asset: assets/tiles/terrain/blocked/transparent-deep-water-v1.png}
   - {id: stone, category: ground, asset: assets/tiles/terrain/non-road/rock-ground-v1.png}
   - {id: dry-soil-branches, category: ground, asset: assets/tiles/terrain/non-road/orchard-grass-soil-v1.png}
   - {id: stonewarm-marble-paving, category: ground, asset: assets/tiles/terrain/road/marble-circular-road-v1.png}

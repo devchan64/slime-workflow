@@ -15,8 +15,8 @@ body_front_reference:
   - 627
   - 627
 four_directions_reference:
-  path: character-irek-four-directions-v2.png
-  version: v2
+  path: character-irek-four-directions-v1.png
+  version: v1
   sha256: 4d891895aeecb22a21fe757f28ed235ae245f10666c9e6832550d31531847727
   width: 1254
   height: 1254

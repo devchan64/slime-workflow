@@ -4,7 +4,7 @@
 
 1. `illustrated-edition/episode-scenes.csv`에서 장면 소속을 찾고 `illustrations/`에서 소유·외부 참조를 확인한다. `episode-id-map.csv`의 이전 ID·관리 ID·경로와 원본 SHA-256까지 역추적해 과거 영수증을 대조한다. 과거 영수증은 고치지 않는다.
 2. `config/main-story/episode-palettes/`의 소유 키를 쓴다. 같은 부는 `art-013`, 다른 부는 `MS-S01-EP00/art-013`처럼 참조한다. 로컬 대체문과 최초 공개·분기·패배 복귀 조건을 유지한다.
-3. 신규 그림은 최초 사용 에피소드의 마지막 번호 다음에만 배정한다. 최초 소유처를 유지하며 번호 재배정은 명시적인 재정렬 요청에 한한다. 기존 구도 교정은 관리 ID를 유지하고 버전을 올린다. `episode-queue.csv`는 미등록 대상이다. 등록·검수 보류·기존 요청·이전 실행 결과부터 대조하고 사용자가 지정한 범위만 처리한다.
+3. 신규 그림은 최초 사용 에피소드의 마지막 번호 다음에만 배정한다. 최초 소유처를 유지하며 번호 재배정은 명시적인 재정렬 요청에 한한다. 기존 구도 교정은 관리 ID를 유지한다. 테스트본은 자료별로 `v1-r1`, `v1-r2` 순으로 보관한다. 사용자가 확정하면 회차를 뺀 `v1`로 반영한다. 재확정해도 `v1`을 유지한다. `episode-queue.csv`는 미등록 대상이다. 등록·검수 보류·기존 요청·이전 실행 결과부터 대조하고 사용자가 지정한 범위만 처리한다.
 
 메인스토리의 `illustrated-edition/`에서 `illustration-plan.csv`의 frame·cast·hidden과 `illustration-aliases.csv`의 before·after를 비교한다. 같은 장면과 인접 장면에서 시작해 전체로 넓힌다. 이전 명칭은 target, `illustration-reuse.csv`의 retired는 representative로 추적한다. `illustration-files.csv`와 최신 원장을 관리 ID·버전으로 대조하고 편성표에 없는 등록분도 확인한다. `replacement-review.csv`에서 폐기·교체 대기 원본을 걸러낸다. 경로별 시점은 `illustration-routes.csv`와 현행 대본에서 확인한다. 단일 지정 요청에는 해당 후보와 검토 결과만 제시한다.
 
