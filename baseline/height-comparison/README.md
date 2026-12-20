@@ -6,13 +6,14 @@
 
 정규 시트 9장에 가람과 NPC 36명이 있다. 모든 시트가 5명으로 차 있어 빈자리는 없다. 가람은 매 시트 첫 칸에 표시하고 전체 인원에는 한 번만 센다. 로컬에서 생성하는 가람·도윤·하제·연수 비교본(`garam-comparison.png`)은 별도 참고 자료로 인원과 빈자리 집계에서 제외한다. 이후 변경된 배치는 인원표에서 확인한다.
 
-## 필드 스프라이트 출력
+## 필드와 전투 액션의 스프라이트 출력
 
 **키 데이터는 `slime-assets/assets/characters/field-heights-v2.yaml`에서만 관리한다.** 가람은 `referenceHeightCm`(160cm)와 `referenceHeightPx`(80px)로 정의한다. 나머지 인물은 `heightPercent`에 고유 ID와 가람 대비 백분율만 기록한다. [전체 설정표](settings.md)는 재생성 결과다.
 
 - 환산 키(cm) = 기준 키 × 비율 ÷ 100
 - 필드 1배 신체 높이(px) = 기준 높이 × 비율 ÷ 100 = 환산 키 ÷ 2
-- 동작별 배율 = 필드 1배 신체 높이 ÷ 등록된 기준 신체 높이(`bodyHeight`)
+- 전투 액션 신체 높이 = 해당 화면의 가람 기준 높이 × 비율 ÷ 100 (예를 들어 기준 160px에서 110%는 176px)
+- 동작별 배율 = 해당 화면의 신체 높이 ÷ 등록된 기준 신체 높이(`bodyHeight`)
 - 비교 시트의 가람은 검수용으로 540px로 확대한다. 이 값을 필드 배율 계산에 사용하지 않는다.
 
 필드 픽셀은 카메라 확대 전 월드 단위다. 원본 셀의 여백, 머리 장식, 무기까지 포함한 이미지 높이와 구분한다. 가로세로에 동일한 배율을 적용하고 각 프레임의 발 앵커를 맵 좌표에 고정한다. 소수점은 유지하며 걷는 중 무릎이 굽거나 호흡으로 정수리가 움직여도 프레임마다 배율을 다시 맞추지 않는다. 시트별 기준 높이가 다르면 동작을 바꿀 때 해당 동작의 기준 높이로 계산한다.
@@ -21,7 +22,14 @@
 
 1. 에셋 저장소에 수정한 버전을 등록하고 등록부와 SHA-256을 검증한다. `roster.yaml`의 `field_height_version`과 클라이언트의 `sprite-assets.lock.yaml`에서 같은 버전을 선택한다. 이전 버전의 원본은 유지한다.
 2. 워크플로우에서 `python3 baseline/height-comparison/render.py`로 갱신한다. 원화 없이 환산표만 필요하면 `--field-only`를 붙인다. 에셋 루트는 인접한 slime-assets 또는 `SLIME_ASSETS_ROOT`다.
-3. 프론트엔드에서 `npm run prepare:sprite-assets`와 `npm run check:sprite-assets`를 실행한다. 생성된 모듈은 직접 편집하지 않는다. 등록된 필드 스토리 배우만 비율을 사용하고 비율이 없는 배우는 기본 높이를 유지한다.
+3. 프론트엔드에서 `npm run prepare:sprite-assets`와 `npm run check:sprite-assets`를 실행한다. 생성된 모듈은 직접 편집하지 않는다. 필드와 전투판, 전투 액션, 관전 화면에서 같은 인물별 비율을 사용한다. 미등록 인물은 기본 높이, 미등록 몬스터는 기존 체급을 유지한다.
+4. 관리도구 전투 미리보기에도 변경된 비율을 적용하려면 프론트엔드에서 전투 렌더러를 다시 빌드하고 [설치 절차](../../docs/tools/sprite-sheet-editor/README.md)에 따라 갱신한다.
+
+### 렌더링 검증
+
+- 프론트엔드에서 `node scripts/run-regression.mjs tests/story-actor-size.test.mjs tests/battle-renderer-lifecycle.test.mjs tests/battle-viewport-size.test.mjs`로 필드 신장, 공격자와 피격자의 상대 키, 화면 크기별 배치를 검사한다.
+- 필드에서 110% 인물은 88px다. 전투 화면에서 가람의 기준 높이가 160px이면 같은 인물은 176px다. 화면 확대와 인물 비율을 각각 한 번만 적용한다.
+- 동작 전환만으로 같은 인물이 커지거나 접지점이 튀면 시트의 기준 신체 높이와 발 앵커를 먼저 확인한다. 의도한 이동과 반동은 유지한다.
 
 ## 비교 시트 눈금
 
