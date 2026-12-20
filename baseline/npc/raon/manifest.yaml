@@ -105,14 +105,14 @@ field_motion_inputs:
     reference: four_directions_reference
     method: ImageGen; 512×768 입력용 비율 유지 조정
     note: 시작·종료 동일 이미지; 영상 결과는 별도 검수
-  walk:
-    path: character-raon-field-walk-quarter-512x768-v1.png
-    sha256: 601a07b54dcd49d831dcf2630629002135faf66d4bd1126ce3dc2febab9d9291
-    width: 512
-    height: 768
-    direction: front-right
-    status: user_approved
-    generation_job_id: 2026-12-14_23-29-53-45d6c874
-    reference: four_directions_reference
-    method: ImageGen; 512×768 입력용 비율 유지 조정
-    note: 시작·종료 동일 이미지; 영상 결과는 별도 검수
+retired_field_walk_source:
+  former_path: character-raon-field-walk-quarter-512x768-v1.png
+  sha256: 601a07b54dcd49d831dcf2630629002135faf66d4bd1126ce3dc2febab9d9291
+  width: 512
+  height: 768
+  direction: front-right
+  status: deleted
+  generation_job_id: 2026-12-14_23-29-53-45d6c874
+  reference: four_directions_reference
+  method: ImageGen; 512×768 입력용 비율 유지 조정
+  note: 시작·종료 동일 이미지; 영상 결과는 별도 검수

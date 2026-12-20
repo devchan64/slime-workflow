@@ -83,7 +83,7 @@
 
 대기 자세로 표시한 4명은 원화 오른쪽 걷기 자세에 오류가 있어 왼쪽 대기 자세만 채택했다. 걷기 영상도 대기 자세에서 시작한다.
 
-공통 프레임은 두 동작에 같은 512×768 이미지를 사용한다. 기존에 별도 입력을 사용한 인물은 두 파일을 유지한다.
+공통 프레임은 두 동작에 같은 512×768 이미지를 사용한다. 대기만 표시된 인물은 별도 걷기 입력이 없다.
 
 | 인물 | 기준 이미지 | 출처 및 해시 |
 |---|---|---|
@@ -94,13 +94,13 @@
 | 담호 | [공통](damho/damho-front-right-512x768-v1.png) | [기록](damho/damho-front-right-v1.md) |
 | 도윤 | [대기](doyun/character-doyun-field-idle-quarter-512x768-v1.png) [걷기](doyun/character-doyun-field-walk-quarter-512x768-v1.png)  | [기록](doyun/manifest.yaml) |
 | 드렌 | [공통](dren/dren-front-right-512x768-v1.png) | [기록](dren/dren-front-right-v1.md) |
-| 라온 | [대기](raon/character-raon-field-idle-quarter-512x768-v1.png) [걷기](raon/character-raon-field-walk-quarter-512x768-v1.png)  | [기록](raon/manifest.yaml) |
+| 라온 | [공통](raon/character-raon-field-idle-quarter-512x768-v1.png)  | [기록](raon/manifest.yaml) |
 | 로미 | [공통](romi/romi-front-right-512x768-v1.png) | [기록](romi/romi-front-right-v1.md) |
 | 로엔 | [대기 자세](roen/roen-front-right-512x768-v1.png) | [기록](roen/roen-front-right-v1.md) |
 | 마엘 | [공통](mael/mael-front-right-512x768-v1.png) | [기록](mael/mael-front-right-v1.md) |
 | 모라 | [대기 자세](mora/mora-front-right-512x768-v1.png) | [기록](mora/mora-front-right-v1.md) |
 | 무겸 | [공통](mugyeom/mugyeom-front-right-512x768-v1.png) | [기록](mugyeom/mugyeom-front-right-v1.md) |
-| 미레 | [대기](mire/character-mire-field-idle-quarter-512x768-v1.png) [걷기](mire/character-mire-field-walk-quarter-512x768-v1.png)  | [기록](mire/manifest.yaml) |
+| 미레 | [공통](mire/character-mire-field-idle-quarter-512x768-v1.png)  | [기록](mire/manifest.yaml) |
 | 바르덴 | [공통](barden/barden-front-right-512x768-v1.png) | [기록](barden/barden-front-right-v1.md) |
 | 부상자 | [공통](injured-traveler/injured-traveler-front-right-512x768-v1.png) | [기록](injured-traveler/manifest.yaml) |
 | 사벨 | [공통](sabel/sabel-front-right-512x768-v1.png) | [기록](sabel/sabel-front-right-v1.md) |
