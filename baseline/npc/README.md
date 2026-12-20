@@ -17,6 +17,9 @@
 | 서린 | 6.7 | 6.5 | [채택본](seorin/README.md) · [좌표](seorin/manifest.yaml) |
 | 세르크 | 6.7 | 6.4 | [채택본](serk/README.md) · [좌표](serk/manifest.yaml) |
 | 유나 | 6.7 | 6.6 | [채택본](yuna/README.md) · [좌표](yuna/manifest.yaml) |
+| 저장고 포로 | 6.6 | 6.5 | [채택본](prisoner/README.md) · [좌표](prisoner/manifest.yaml) |
+| 부상자 | 6.7 | 6.7 | [채택본](injured-traveler/README.md) · [좌표](injured-traveler/manifest.yaml) |
+| 다미 | 6.7 | 6.7 | [채택본](dami/README.md) · [좌표](dami/manifest.yaml) |
 
 ## 정면 전신과 4방향 채택
 
@@ -61,7 +64,7 @@
 |---|---|---|
 | 고람 | [공통](goram/goram-front-right-512x768-v1.png) | [기록](goram/goram-front-right-v1.md) |
 | 나린 | [공통](narin/narin-front-right-512x768-v1.png) | [기록](narin/narin-front-right-v1.md) |
-| 다미 | [공통](dami/dami-front-right-512x768-v1.png) | [기록](dami/dami-front-right-v1.md) |
+| 다미 | [공통](dami/dami-front-right-512x768-v1.png) | [기록](dami/manifest.yaml) |
 | 다온 | [대기 자세](daon/daon-front-right-512x768-v1.png) | [기록](daon/daon-front-right-v1.md) |
 | 담호 | [공통](damho/damho-front-right-512x768-v1.png) | [기록](damho/damho-front-right-v1.md) |
 | 도윤 | [대기](doyun/character-doyun-field-idle-quarter-512x768-v1.png) [걷기](doyun/character-doyun-field-walk-quarter-512x768-v1.png)  | [기록](doyun/manifest.yaml) |
@@ -74,7 +77,7 @@
 | 무겸 | [대기 자세](mugyeom/mugyeom-front-right-512x768-v1.png) | [기록](mugyeom/mugyeom-front-right-v1.md) |
 | 미레 | [대기](mire/character-mire-field-idle-quarter-512x768-v1.png) [걷기](mire/character-mire-field-walk-quarter-512x768-v1.png)  | [기록](mire/manifest.yaml) |
 | 바르덴 | [공통](barden/barden-front-right-512x768-v1.png) | [기록](barden/barden-front-right-v1.md) |
-| 부상자 | [공통](injured-traveler/injured-traveler-front-right-512x768-v1.png) | [기록](injured-traveler/injured-traveler-front-right-v1.md) |
+| 부상자 | [공통](injured-traveler/injured-traveler-front-right-512x768-v1.png) | [기록](injured-traveler/manifest.yaml) |
 | 사벨 | [공통](sabel/sabel-front-right-512x768-v1.png) | [기록](sabel/sabel-front-right-v1.md) |
 | 서린 | [대기 자세](seorin/seorin-front-right-512x768-v1.png) | [기록](seorin/seorin-front-right-v1.md) |
 | 세르크 | [대기 자세](serk/serk-front-right-512x768-v1.png) | [기록](serk/serk-front-right-v1.md) |
@@ -89,7 +92,7 @@
 | 이든 | [공통](eden/eden-front-right-512x768-v1.png) | [기록](eden/eden-front-right-v1.md) |
 | 이레크 | [공통](irek/irek-front-right-512x768-v1.png) | [기록](irek/irek-front-right-v1.md) |
 | 이솔 | [공통](isol/isol-front-right-512x768-v1.png) | [기록](isol/isol-front-right-v1.md) |
-| 저장고 포로 | [공통](prisoner/prisoner-front-right-512x768-v1.png) | [기록](prisoner/prisoner-front-right-v1.md) |
+| 저장고 포로 | [공통](prisoner/prisoner-front-right-512x768-v1.png) | [기록](prisoner/manifest.yaml) |
 | 지서 | [공통](jiseo/jiseo-front-right-512x768-v1.png) | [기록](jiseo/jiseo-front-right-v1.md) |
 | 지완 | [공통](jiwan/jiwan-front-right-512x768-v1.png) | [기록](jiwan/jiwan-front-right-v1.md) |
 | 테사 | [공통](tesa/tesa-front-right-512x768-v1.png) | [기록](tesa/tesa-front-right-v1.md) |

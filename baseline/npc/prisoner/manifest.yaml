@@ -1,17 +1,64 @@
 schema_version: 1
 character_id: prisoner
-reference_scope: field_motion_only
-
 field_motion_inputs:
   idle:
     path: prisoner-front-right-512x768-v1.png
-    sha256: 0ef2d707259a8ffd26710312f2d9831411391718f6dc23430a1c28dc5763acf5
+    sha256: 8015071e64b33b0292d79b9ee38c433cddb8b5b92455deb4958f5c73936d2001
     width: 512
     height: 768
     direction: front-right
   walk:
     path: prisoner-front-right-512x768-v1.png
-    sha256: 0ef2d707259a8ffd26710312f2d9831411391718f6dc23430a1c28dc5763acf5
+    sha256: 8015071e64b33b0292d79b9ee38c433cddb8b5b92455deb4958f5c73936d2001
     width: 512
     height: 768
     direction: front-right
+body_proportion_reference:
+  path: ../../mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+  sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+  metadata: ../../mannequin/male-sturdy-body-four-directions-6.6heads-v1.yaml
+body_front_reference:
+  source: four_directions_reference
+  panel: top_left
+  crop_xywh_px:
+  - 0
+  - 0
+  - 627
+  - 627
+four_directions_reference:
+  path: character-prisoner-four-directions-v1.png
+  version: v1
+  sha256: 5d6c636e5802ccb28554e223ef7831d640a2bb9925aa8e80096d1fad676974ff
+  width: 1254
+  height: 1254
+  layout:
+    top_left: front
+    top_right: right_three_quarter
+    bottom_left: right_profile
+    bottom_right: back
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-20'
+    references:
+    - ../../mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    input_appearance_sha256:
+    - 0ef2d707259a8ffd26710312f2d9831411391718f6dc23430a1c28dc5763acf5
+    prompt_sha256: 4a533ace357ab5bef2a013540430b88cf8d64b80b7419828dc835c51968249b4
+    edit_source_sha256: 338674801cd425bade54a275991b60cf6e63fc2eacdb2d2178e345967f94ba03
+  review:
+    approved_on: '2026-12-20'
+    front_landmarks_y_px:
+      estimated_crown: 22
+      chin: 110
+      sole: 591
+    estimated_heads: 6.5
+    mannequin_heads: 6.6
+    measurement_note: 머리카락과 수염, 신발 굽을 제외한 추정치
+field_motion_review:
+  approved_on: '2026-12-20'
+  version: v1
+  source_sheet: character-prisoner-four-directions-v1.png
+  source_sheet_sha256: 5d6c636e5802ccb28554e223ef7831d640a2bb9925aa8e80096d1fad676974ff
+  source_panel: top_right
+  extraction: 오른쪽 위 패널의 전신을 비율 유지해 704px 높이로 맞추고 상하 32px 여백 적용

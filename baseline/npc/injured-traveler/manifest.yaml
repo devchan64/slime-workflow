@@ -1,23 +1,65 @@
 schema_version: 1
 character_id: injured-traveler
-reference_scope: field_motion_only
-
 field_motion_inputs:
   idle:
     path: injured-traveler-front-right-512x768-v1.png
-    sha256: 0f84b077b82f63229e8b8725717e61b10d79c8a616f0e86730a8809842b80187
+    sha256: 4f30c5687bb62953bad431363bfe1c2e18e485432c0e1e60f47279fdc384d723
     width: 512
     height: 768
     direction: front-right
   walk:
     path: injured-traveler-front-right-512x768-v1.png
-    sha256: 0f84b077b82f63229e8b8725717e61b10d79c8a616f0e86730a8809842b80187
+    sha256: 4f30c5687bb62953bad431363bfe1c2e18e485432c0e1e60f47279fdc384d723
     width: 512
     height: 768
     direction: front-right
-field_motion_source:
-  path: injured-traveler-front-right-source-1024x1536-v1.png
-  sha256: 048ea29b174059f74add98ef4b04b797b1c92d72a10a75cd6c47f44e2f62fb04
-  width: 1024
-  height: 1536
-  direction: front-right
+body_proportion_reference:
+  path: ../../mannequin/male-body-four-directions-6.7heads-v1.png
+  sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+  metadata: ../../mannequin/male-body-four-directions-6.7heads-v1.yaml
+body_front_reference:
+  source: four_directions_reference
+  panel: top_left
+  crop_xywh_px:
+  - 0
+  - 0
+  - 627
+  - 627
+four_directions_reference:
+  path: character-injured-traveler-four-directions-v1.png
+  version: v1
+  sha256: 87646313a25375e4ec7f01275c3eb68a6c17ff1addd60d8e53cb1f308690673e
+  width: 1254
+  height: 1254
+  layout:
+    top_left: front
+    top_right: right_three_quarter
+    bottom_left: right_profile
+    bottom_right: back
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-20'
+    references:
+    - ../../mannequin/male-body-four-directions-6.7heads-v1.png
+    input_appearance_sha256:
+    - 703f274a754d4d8c5e81e7131f6960b9bf02af8088f43f00aaa515404297428c
+    prompt_sha256: 3c4b2112ad7c96b99b3665b7d9544c30deaf647a59e82068b68c899afe7dae9d
+    edit_source_sha256: 703f274a754d4d8c5e81e7131f6960b9bf02af8088f43f00aaa515404297428c
+  review:
+    approved_on: '2026-12-20'
+    front_landmarks_y_px:
+      estimated_crown: 16
+      chin: 101
+      sole: 582
+    estimated_heads: 6.66
+    mannequin_heads: 6.7
+    measurement_note: 머리카락 아래 추정 정수리와 신발 밑창 기준
+field_motion_review:
+  approved_on: '2026-12-20'
+  version: v1
+  source_sheet: character-injured-traveler-four-directions-v1.png
+  source_sheet_sha256: 87646313a25375e4ec7f01275c3eb68a6c17ff1addd60d8e53cb1f308690673e
+  source_panel: top_right
+  extraction: 오른쪽 위 패널의 전신을 비율 유지해 704px 높이로 맞추고 상하 32px 여백 적용
+  comparison: 남성 기본형과 어깨, 손끝, 발 위치가 비슷하며 고개를 들고 양팔을 내린 중립 자세다.

@@ -1,23 +1,65 @@
 schema_version: 1
 character_id: dami
-reference_scope: field_motion_only
-
 field_motion_inputs:
   idle:
     path: dami-front-right-512x768-v1.png
-    sha256: cafa8caa10af0df3de446998817ef90714563811161022e0ab53e870547d9988
+    sha256: 9389528cf5e5decfcf68b07f460cf9360c34eb560393c589830386f63f2debe0
     width: 512
     height: 768
     direction: front-right
   walk:
     path: dami-front-right-512x768-v1.png
-    sha256: cafa8caa10af0df3de446998817ef90714563811161022e0ab53e870547d9988
+    sha256: 9389528cf5e5decfcf68b07f460cf9360c34eb560393c589830386f63f2debe0
     width: 512
     height: 768
     direction: front-right
-field_motion_source:
-  path: dami-front-right-source-1024x1536-v1.png
-  sha256: f8249f1e01c3cdc9f93b1768160e7e0b8cd242c2fa983c2c23cd8d7164d36bba
-  width: 1024
-  height: 1536
-  direction: front-right
+body_proportion_reference:
+  path: ../../mannequin/male-body-four-directions-6.7heads-v1.png
+  sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+  metadata: ../../mannequin/male-body-four-directions-6.7heads-v1.yaml
+body_front_reference:
+  source: four_directions_reference
+  panel: top_left
+  crop_xywh_px:
+  - 0
+  - 0
+  - 627
+  - 627
+four_directions_reference:
+  path: character-dami-four-directions-v1.png
+  version: v1
+  sha256: 88730d0e40ec7ea2e638f7aee382a0dca50ee099020e5399a5ab1fdaae0c6343
+  width: 1254
+  height: 1254
+  layout:
+    top_left: front
+    top_right: right_three_quarter
+    bottom_left: right_profile
+    bottom_right: back
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-20'
+    references:
+    - ../../mannequin/male-body-four-directions-6.7heads-v1.png
+    input_appearance_sha256:
+    - 9c8a4f136736f240acb7d4577f6c0175101a706c7b937437c0059a1e11631368
+    prompt_sha256: 2107e759453db76cbc21c5402668361178fa4ab7b82fdd7097289430e2b380ac
+    edit_source_sha256: 9c8a4f136736f240acb7d4577f6c0175101a706c7b937437c0059a1e11631368
+  review:
+    approved_on: '2026-12-20'
+    front_landmarks_y_px:
+      estimated_crown: 20
+      chin: 105
+      sole: 589
+    estimated_heads: 6.69
+    mannequin_heads: 6.7
+    measurement_note: 머리카락 아래 추정 정수리와 신발 밑창 기준
+field_motion_review:
+  approved_on: '2026-12-20'
+  version: v1
+  source_sheet: character-dami-four-directions-v1.png
+  source_sheet_sha256: 88730d0e40ec7ea2e638f7aee382a0dca50ee099020e5399a5ab1fdaae0c6343
+  source_panel: top_right
+  extraction: 오른쪽 위 패널의 전신을 비율 유지해 704px 높이로 맞추고 상하 32px 여백 적용
+  comparison: 남성 기본형과 어깨, 손끝, 발 위치가 비슷하며 고개를 들고 양팔을 내린 중립 자세다.

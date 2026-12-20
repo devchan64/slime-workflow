@@ -324,35 +324,33 @@ excluded_people:
     name: 다미
     view: front
     source: npc/dami/character-dami-four-directions-v1.png
-    sha256: 6e06c35b546d5bb1451580e37deb477a5e13b93ef96b6fa6b497cf07216301f2
-    crown_y: 27
-    chin_y: 110
-    sole_y: 593
-    reason: 화풍 불일치
+    sha256: 88730d0e40ec7ea2e638f7aee382a0dca50ee099020e5399a5ab1fdaae0c6343
+    crown_y: 20
+    chin_y: 105
+    sole_y: 589
+    reason: 키 배율 미지정
     previous_sheet: 4
     previous_column: 3
-    previous_percent: 105
   injured-traveler:
     name: 부상자
-    view: field
-    source: npc/injured-traveler/injured-traveler-front-right-512x768-v1.png
-    sha256: 0f84b077b82f63229e8b8725717e61b10d79c8a616f0e86730a8809842b80187
-    crown_y: 47
-    chin_y: null
-    sole_y: 736
-    reason: 화풍 불일치
+    view: front
+    source: npc/injured-traveler/character-injured-traveler-four-directions-v1.png
+    sha256: 87646313a25375e4ec7f01275c3eb68a6c17ff1addd60d8e53cb1f308690673e
+    crown_y: 16
+    chin_y: 101
+    sole_y: 582
+    reason: 키 배율 미지정
     previous_sheet: 9
     previous_column: 4
-    previous_percent: 108
   prisoner:
     name: 저장고 포로
-    view: field
-    source: npc/prisoner/prisoner-front-right-512x768-v1.png
-    sha256: 0ef2d707259a8ffd26710312f2d9831411391718f6dc23430a1c28dc5763acf5
-    crown_y: 34
-    chin_y: null
-    sole_y: 736
-    reason: 화풍 불일치
+    view: front
+    source: npc/prisoner/character-prisoner-four-directions-v1.png
+    sha256: 5d6c636e5802ccb28554e223ef7831d640a2bb9925aa8e80096d1fad676974ff
+    crown_y: 22
+    chin_y: 110
+    sole_y: 591
+    reason: 키 배율 미지정
     previous_sheet: 9
     previous_column: 5
     previous_percent: 104
