@@ -439,6 +439,8 @@ def _render_frontend_review(frontend_repository_path, ui_bundle_directory, outpu
             related_source_records = {current_source_path: current_provenance_record for current_source_path, current_provenance_record in locked_sprite_sources.values()}
             if any(current_source_path not in related_source_records for current_source_path in source_image_paths):
                 raise ValueError('검수 시트가 스프라이트 잠금 목록에 없습니다.')
+            review_source_metadata['metadataPath'] = registered_metadata_path.relative_to(registered_sprite_root.parent).as_posix()
+            review_source_metadata['metadataSha256'] = metadata_provenance_record['sha256']
             review_source_metadata['provenance'] = {
                 'animation': metadata_provenance_record,
                 'files': [current_provenance_record for current_source_path, current_provenance_record in locked_sprite_sources.values() if current_source_path.parent == registered_metadata_path.parent],
@@ -456,9 +458,9 @@ def _render_frontend_review(frontend_repository_path, ui_bundle_directory, outpu
                 link_or_copy_review_file(source_image_path, destination_asset_directory/source_image_path.name)
             rendered_page_text = anchor_template_text.replace('__FRAME_RECORDS__', json.dumps(review_frame_records, ensure_ascii=False).replace('<', '\\u003c')).replace('__SOURCE_METADATA__', json.dumps(review_source_metadata, ensure_ascii=False).replace('<', '\\u003c'))
             (destination_asset_directory/'anchors.html').write_text(rendered_page_text)
-            sprite_asset_records.append({'id':'asset:'+animation_identifier_text,'label':review_source_metadata['displayNameKo']+' v'+review_source_metadata['animationVersion'],'fps':1000/review_source_metadata['frameDurationMs'],'frames':[{**frame_record_value,'url':'/'+page_identifier_text+'/'+frame_record_value['image']} for frame_record_value in review_frame_records],'source':review_source_metadata})
+            sprite_asset_records.append({'id':'asset:'+animation_identifier_text,'label':review_source_metadata['displayNameKo']+' '+review_source_metadata['animationVersion'],'fps':1000/review_source_metadata['frameDurationMs'],'frames':[{**frame_record_value,'url':'/'+page_identifier_text+'/'+frame_record_value['image']} for frame_record_value in review_frame_records],'source':review_source_metadata})
             relative_metadata_path = animation_metadata_path.relative_to(frontend_repository_path).as_posix()
-            manager_page_records.append({'id': page_identifier_text, 'label': review_source_metadata['displayNameKo']+' · v'+review_source_metadata['animationVersion'], 'path': page_identifier_text+'/anchors.html', 'anchorEditor': True, 'category': 'animation-tool', 'uiMode':'static', 'description':'React · '+animation_identifier_text+' · '+relative_metadata_path})
+            manager_page_records.append({'id': page_identifier_text, 'label': review_source_metadata['displayNameKo']+' · '+review_source_metadata['animationVersion'], 'path': page_identifier_text+'/anchors.html', 'anchorEditor': True, 'category': 'animation-tool', 'uiMode':'static', 'description':'React · '+animation_identifier_text+' · '+relative_metadata_path})
             discovered_source_records.append({'metadata': relative_metadata_path, 'displayNameKo': review_source_metadata['displayNameKo'], 'sha256': metadata_provenance_record['sha256'], 'sheets': review_source_metadata['sheets'], 'provenance': review_source_metadata['provenance']})
             completed_asset_count[0] += 1
             emit_review_trace('asset', relative_metadata_path)

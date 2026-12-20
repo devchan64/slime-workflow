@@ -31,11 +31,14 @@ class RegisteredAnchorSaveTests(unittest.TestCase):
             current_lock_path=current_frontend_root/'sprite-assets.lock.yaml'
             current_lock_path.write_text(yaml.safe_dump({'files':[{'source_path':current_asset_record['path'],'sha256':current_asset_record['sha256']} for current_asset_record in current_asset_records]}))
             current_document_record={'schemaVersion':1,'artifactType':'character-animation-anchor-review','description':'등록 좌표','coordinateMode':'anchor','source':{'animationId':'test.idle','animationVersion':'v1','sheets':[{'image':'sheet.png','sha256':current_asset_records[0]['sha256']}]},'frames':[{**copy.deepcopy(current_frame_record),'image':'sheet.png','direction':'down_left','points':[{'x':51,'y':80}],'anchor':{'x':51,'y':80}}]}
+            current_document_record['source'].update(metadataPath=current_asset_records[1]['path'],
+                                                     metadataSha256=current_asset_records[1]['sha256'])
             with patch.dict('os.environ',{'SLIME_ASSETS_ROOT':str(current_asset_root)}),patch.object(anchor_history,'ANCHOR_HISTORY_ROOT',current_workspace_path/'history'),patch.object(anchor_assets,'publish_registered_anchor_review') as current_publish_mock:
                 current_saved_result=anchor_history.execute_anchor_history_command('anchor-save',{'document':current_document_record,'apply_registered':True})
                 current_updated_metadata=json.loads(current_metadata_path.read_text())
                 self.assertEqual(current_updated_metadata['frames'][0]['anchor'],{'x':51,'y':80})
                 self.assertEqual(current_updated_metadata['clips'],[{'direction':'down_left'}])
+                self.assertEqual(current_updated_metadata['version'], 'v1')
                 self.assertEqual(current_updated_metadata['version'],current_saved_result['assetUpdate']['version'])
                 current_updated_digest=hashlib.sha256(current_metadata_path.read_bytes()).hexdigest()
                 self.assertEqual(yaml.safe_load(current_registry_path.read_text())['assets'][1]['sha256'],current_updated_digest)
@@ -46,7 +49,7 @@ class RegisteredAnchorSaveTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'버전이 변경'):
                     anchor_history.execute_anchor_history_command('anchor-save',{'document':current_document_record,'apply_registered':True})
                 self.assertEqual(current_metadata_path.read_bytes(),current_saved_bytes)
-                current_document_record['source']['animationVersion']=current_updated_metadata['version']
+                current_document_record['source']['metadataSha256']=current_updated_digest
                 current_document_record['source']['sheets'][0]['sha256']='0'*64
                 with self.assertRaisesRegex(ValueError,'원본 시트'):
                     anchor_history.execute_anchor_history_command('anchor-save',{'document':current_document_record,'apply_registered':True})

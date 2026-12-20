@@ -2,6 +2,7 @@
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, physical_files
 from . import card_preview
 import base64
+import json
 from .sheet_update_receipts import timed_lock
 from .sheet_versions import OPTIONS, check_version, register_sheet
 from workflow.common.actor_ledger import read_asset_bytes, encode_animation_record
@@ -789,6 +790,20 @@ def compact_ready_loop(animation, removed_ids):
         frame['durationMs'] = round((i + 1) * 1000 / 6) - round(i * 1000 / 6)
 
 
+def validate_animation_lock_pair(consumer_lock_entries, metadata_source_path):
+    """논리 경로가 원본 경로와 달라도 시트와 좌표맵은 같은 쌍이어야 한다."""
+    image_source_path = metadata_source_path.removesuffix('.animation.json') + '.png'
+    selected_pair_entries = [entry for entry in consumer_lock_entries
+                             if entry['source_path'] in (image_source_path, metadata_source_path)]
+    logical_path_lookup = {entry['source_path']: entry.get('path') for entry in selected_pair_entries}
+    logical_metadata_path = logical_path_lookup.get(metadata_source_path)
+    if (len(selected_pair_entries) != 2 or not isinstance(logical_metadata_path, str)
+            or not logical_metadata_path.endswith('.animation.json')
+            or logical_path_lookup.get(image_source_path) != logical_metadata_path.removesuffix('.animation.json') + '.png'
+            or sum(entry.get('path') in logical_path_lookup.values() for entry in consumer_lock_entries) != 2):
+        raise ValueError('시트와 좌표맵의 소비자 잠금 경로가 일치하지 않습니다.')
+
+
 def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=None):
     """등록 시트와 기존 애니메이션 좌표를 보존 계약에 따라 함께 갱신한다."""
     if isinstance(current_request_record,dict) and 'gameBodyHeight' in current_request_record:
@@ -890,15 +905,10 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
             current_original_frame['rect']=current_new_frame['rect'];current_original_frame['anchor']=current_new_frame['anchor']
         if 'gameBodyHeight' in current_request_record and ('gameBodyHeight' in current_metadata_record or not (current_ledger_source or current_source_candidates)):
             current_metadata_record['gameBodyHeight']=current_request_record['gameBodyHeight']
-        # 등록 확정본을 다시 편집할 때도 공개 버전과 불변 이력 ID를 분리한다.
-        tracked = (current_ledger_source is not None and current_metadata_record['version'] == 'v1'
-                   and ('historyId' in current_metadata_record
-                        or 'replaceBinding' in current_ledger_source[0]
-                        or 'mirroredFrames' in current_ledger_source[0]))
-        if tracked:
+        # 확정 버전은 고정하고 원장의 불변 키만 작업별로 분리한다.
+        current_metadata_record['version'] = 'v1'
+        if current_ledger_source:
             current_metadata_record['historyId'] = current_export_record['id']
-        else:
-            current_metadata_record['version']=current_metadata_record['version']+'.edit-'+current_export_record['id']
         current_pending_files={current_asset_root/current_asset_path:base64.b64decode(current_export_record['image']),current_metadata_path:((json.dumps(current_metadata_record,ensure_ascii=False,indent=2)+'\n').encode() if 'effects' in current_metadata_path.parts else encode_animation_record(current_metadata_record))}
         if len(current_source_candidates)>1:raise ValueError('source.yaml과 source.json이 중복되었습니다.')
         if 'bodyReference' in current_request_record and not (current_ledger_source or current_source_candidates):raise ValueError('머리 기준을 저장할 등록 출처 메타데이터가 없습니다.')
@@ -906,8 +916,7 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
         for current_source_path in ([None] if current_ledger_source else current_source_candidates):
             if current_ledger_source:
                 current_source_document,current_source_hash,_=current_ledger_source
-                if tracked:
-                    current_source_document['sheetHistoryId'] = current_export_record['id']
+                current_source_document['sheetHistoryId'] = current_export_record['id']
                 current_delivery_source={'sourceMetadata':current_source_document,'beforeSource':current_source_hash}
                 if mirror_ready:
                     current_delivery_source['faceEnemyLeft'] = True
@@ -991,14 +1000,16 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
             if current_registry_entry['sha256']!=current_asset_records[current_relative_path]['sha256'] or current_lock_entry['sha256']!=current_asset_records[current_relative_path]['sha256']:
                 raise ValueError('소비자 잠금 해시가 등록부와 다릅니다.')
             current_registry_entry['sha256']=current_new_hash
-            if tracked:
-                current_registry_entry['version'] = 'v1'
+            current_registry_entry['version'] = 'v1'
+            if current_ledger_source:
                 current_registry_entry['source']['sheetHistoryId'] = current_export_record['id']
-            else:
-                current_registry_entry['version']+='-edit-'+current_export_record['id']
+            elif current_relative_path.startswith('assets/sprites/effects/') and current_file_path == current_metadata_path:
+                preserve_effect_edit_history(current_registry_entry, current_asset_records, current_metadata_bytes, current_export_record['id'])
             if 'width' in current_registry_entry:current_registry_entry['width']=current_export_record['coordinates']['sheet']['width']
             if 'height' in current_registry_entry:current_registry_entry['height']=current_export_record['coordinates']['sheet']['height']
             current_lock_entry['sha256']=current_new_hash
+        if (current_asset_root/'ledger/manifest.yaml').is_file():
+            validate_animation_lock_pair(current_lock_document['files'], current_metadata_paths[0])
         current_pending_files[current_registry_path]=yaml.safe_dump(current_registry_document,allow_unicode=True,sort_keys=False).encode()
         current_pending_files[current_lock_path]=yaml.safe_dump(current_lock_document,allow_unicode=True,sort_keys=False).encode()
         current_previous_files={current_file_path:read_asset_bytes(current_file_path) for current_file_path in current_pending_files}
@@ -1025,6 +1036,20 @@ def check_sprite_transaction_presence(current_path_value):
     return True
 
 
+def preserve_effect_edit_history(metadata_registration_entry, registered_asset_records, previous_metadata_bytes, current_history_identifier):
+    """이펙트는 시트 버전 테이블이 없으므로 이전 본문과 등록 쌍을 평탄하게 보존한다."""
+    previous_metadata_path = metadata_registration_entry['path']
+    previous_image_path = previous_metadata_path.removesuffix('.animation.json') + '.png'
+    previous_metadata_entry = registered_asset_records[previous_metadata_path].copy()
+    previous_metadata_entry['source'] = previous_metadata_entry['source'].copy()
+    previous_metadata_entry['source'].pop('editHistory', None)
+    metadata_registration_entry['source'].setdefault('editHistory', []).append({
+        'historyId': current_history_identifier,
+        'animationData': json.loads(previous_metadata_bytes),
+        'previousRegistrations': [registered_asset_records[previous_image_path], previous_metadata_entry],
+    })
+
+
 def sprite_registration_delivery(pending, previous, source):
     import yaml
     for edit in pending:
@@ -1034,7 +1059,13 @@ def sprite_registration_delivery(pending, previous, source):
             paths = {metadata, metadata.removesuffix('.animation.json') + '.png'}
             def select(raw):
                 return [entry for entry in yaml.load(raw, Loader=yaml.CSafeLoader)['assets'] if entry['path'] in paths]
-            return {**(source or {}), 'previousRegistrations': select(previous[edit]), 'registrations': select(pending[edit])}
+            previous_registration_pair = select(previous[edit])
+            current_delivery_record = {**(source or {}), 'previousRegistrations': previous_registration_pair,
+                                       'registrations': select(pending[edit])}
+            if ((current_delivery_record.get('sourceMetadata') or {}).get('sheetHistoryId')
+                    and previous_registration_pair):
+                current_delivery_record['sourceMetadata']['previousRegistrations'] = previous_registration_pair
+            return current_delivery_record
     return source
 
 

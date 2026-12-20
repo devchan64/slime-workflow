@@ -29,7 +29,13 @@ def validate_anchor_document(document_record_value):
     if document_record_value['artifactType'] not in ('character-animation-anchor-review','character-standing-anchor-review') or not isinstance(document_record_value['description'],str):
         raise ValueError('좌표 산출물 형식 오류')
     source_record_value=document_record_value['source']
-    if not isinstance(source_record_value,dict) or set(source_record_value)!={'animationId','animationVersion','sheets'}:raise ValueError('좌표 출처 필드 오류')
+    if not isinstance(source_record_value,dict) or set(source_record_value) not in ({'animationId','animationVersion','sheets'}, {'animationId','animationVersion','sheets','metadataPath','metadataSha256'}):raise ValueError('좌표 출처 필드 오류')
+    if 'metadataPath' in source_record_value:
+        if (not isinstance(source_record_value['metadataPath'], str)
+                or not source_record_value['metadataPath'].endswith('.animation.json')
+                or not isinstance(source_record_value['metadataSha256'], str)
+                or not re.fullmatch('[0-9a-f]{64}', source_record_value['metadataSha256'])):
+            raise ValueError('등록 좌표맵 경로 또는 해시 오류')
     for field_name_value in ('animationId','animationVersion'):
         if not isinstance(source_record_value[field_name_value],str) or not re.fullmatch(r'[A-Za-z0-9._-]{1,160}',source_record_value[field_name_value]):raise ValueError('애니메이션 식별자 오류')
     sheets_record_values=source_record_value['sheets']

@@ -274,13 +274,17 @@ python3 tools/manager.py command character-animation palette-load --id "$ID" --i
 
 ### 앵커 좌표 생성 이력
 
-공통 앵커 편집기의 `좌표 저장`은 `character-animation anchor-save` 명령을 사용한다. 저장마다 `.tmp/test/animation-anchor-edits/<한국시간>/<생성ID>/`에 request.json, coordinates.json, result.json, status.json을 보관하며 기존 기록을 덮어쓰지 않는다. 원본 애니메이션 에셋 적용과 좌표 저장은 별개다.
+공통 앵커 편집기의 `좌표 저장`은 `character-animation anchor-save` 명령을 사용한다. 검수용 이력만 저장하면 `.tmp/test/animation-anchor-edits/<한국시간>/<생성ID>/`에 request.json, coordinates.json, result.json, status.json을 보관하며 기존 기록을 덮어쓰지 않는다. 원본 애니메이션 에셋 적용과 좌표 저장은 별개다.
 
 ```sh
 python tools/manager.py command character-animation anchor-save --document-file coordinates.json
-python tools/manager.py command character-animation anchor-history --animation-id character.default.white-shirt.idle --animation-version 6
+python tools/manager.py command character-animation anchor-history --animation-id character.default.white-shirt.idle --animation-version v1
 python tools/manager.py command character-animation anchor-load 2026-09-27_22-00-00-12345678
 ```
+
+등록 원본에 적용하는 `apply_registered: true` 요청에는 `document.source`의 `metadataPath`(에셋 저장소 기준 경로)와 `metadataSha256`(검수 당시 좌표맵 SHA-256)이 필요하다. 같은 애니메이션 ID와 버전을 여러 시트가 공유할 수 있으므로 원본 경로, 좌표맵 해시와 PNG 해시를 함께 대조한다. 이전 형식의 좌표 이력은 계속 열 수 있다. 등록본을 수정할 때는 새 검수 페이지에서 원본을 다시 확인한다.
+
+등록 앵커와 시트 교체의 확정 버전은 `v1`이다. 캐릭터·몬스터의 원장에는 이미지와 좌표맵의 이전 등록 쌍을 `previousRegistrations`에 보존한다. 새 `historyId`와 등록 출처의 `sheetHistoryId`가 같아야 한다. 웨이포인트는 별도 이펙트 원장을 사용하며 좌표맵 출처의 `editHistory`에 적용 직전 본문과 등록 쌍을 순서대로 보존한다. 앵커 저장 응답의 `assetUpdate.sha256`은 다음 저장의 좌표맵 해시다. 발행 대기 중에는 새 원장이 반영된 뒤 다시 시도한다.
 
 GUI의 좌표 생성 이력에서 저장 시각·완료 상태·프레임 수를 확인하고 불러올 수 있다. 불러오기는 현재 애니메이션 버전·시트 해시·좌표 모드·프레임 구성을 확인한 뒤 편집 화면에 적용한다. 좌표 JSON 다운로드는 제공하지 않는다. 이력은 공용 저장형 카드 UI에서 8건씩 탐색하고, 카드 선택 후 입력값 조회와 불러오기를 분리한다.
 
