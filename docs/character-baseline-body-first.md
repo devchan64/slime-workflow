@@ -105,4 +105,4 @@ NPC의 채택본은 `baseline/npc/<id>/manifest.yaml`에서 확인한다. 작업
 
 [키 비교 관리 절차](../baseline/height-comparison/README.md)에 따라 라이트아머 가람을 첫 칸에 고정한다. 가람의 추정 정수리부터 밑창까지를 160cm(100%, 540px)로 맞춘다. 머리카락과 장식은 키에서 제외한다. 키를 조정해도 원화의 등신은 유지되므로 [키 설정과 정면 등신](../baseline/height-comparison/settings.md)을 따로 검수한다.
 
-[배치 원장](../baseline/height-comparison/roster.yaml)에서 비율과 인원을 변경한 뒤 시트를 다시 생성한다. 시트당 가람 포함 최대 5명이다. [인원표](../baseline/height-comparison/index.md)의 빈자리를 먼저 채우고 기존 인물의 위치는 유지한다. 화풍 차이로 제외한 인물은 원화와 설정을 보존하고 자동으로 다시 넣지 않는다.
+필드 표시 높이는 가람 160cm를 80px로 환산한다. 비율은 에셋 저장소의 필드 신장 데이터에서만 관리하고 [배치 원장](../baseline/height-comparison/roster.yaml)은 버전과 인원·좌표만 관리한다. [출력 계산과 갱신 순서](../baseline/height-comparison/README.md#필드-스프라이트-출력)를 따른다. 시트당 가람 포함 최대 5명이다. [인원표](../baseline/height-comparison/index.md)의 빈자리를 먼저 채우고 기존 인물의 위치는 유지한다. 화풍 차이로 제외한 인물은 원화와 설정을 보존하고 자동으로 다시 넣지 않는다.
