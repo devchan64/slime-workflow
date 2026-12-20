@@ -30,6 +30,22 @@ class SpriteAssetSourceTests(unittest.TestCase):
                         _, locked_source_records = load_locked_sprite_sources(temporary_root_path)
                         self.assertEqual(locked_source_records[target_relative_path][0],source_file_path)
 
+    def test_legacy_height_file_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = 'assets/characters/field-heights-v2.yaml'
+            source = root/path
+            source.parent.mkdir(parents=True)
+            source.write_bytes(b'{}')
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            registry = {path: {'managementId': 'heights', 'version': 'v2', 'sha256': digest}}
+            lock = root/'sprite-assets.lock.yaml'
+            record = {'path': path, 'source_path': path, 'sha256': digest}
+            with patch('workflow.common.sprite_asset_sources.load_registered_tiles', return_value=(root, registry)):
+                lock.write_text(yaml.safe_dump({'schema_version': 1, 'repository': 'slime-assets', 'files': [record]}))
+                with self.assertRaisesRegex(ValueError, '전달 경로'):
+                    load_locked_sprite_sources(root)
+
     def test_locked_source_resolution(self):
         with tempfile.TemporaryDirectory() as temporary_directory_name:
             temporary_root_path = Path(temporary_directory_name)

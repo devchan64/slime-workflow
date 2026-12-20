@@ -8,7 +8,7 @@
 
 ## 필드와 전투 액션의 스프라이트 출력
 
-**키 데이터는 `slime-assets/assets/characters/field-heights-v2.yaml`에서만 관리한다.** 가람은 `referenceHeightCm`(160cm)와 `referenceHeightPx`(80px)로 정의한다. 나머지 인물은 `heightPercent`에 고유 ID와 가람 대비 백분율만 기록한다. [전체 설정표](settings.md)는 재생성 결과다.
+**키 비율은 `slime-assets/ledger/actors/*.yaml`의 `sprite_profiles.height_percent`에서만 관리한다.** 비교 시트의 가람(`garam`)은 기본 플레이어(`player-default.yaml`의 `default`)와 연결하며 100%를 160cm·80px로 환산한다. [전체 설정표](settings.md)는 재생성 결과다. 동작이 없는 프로필도 비율과 비교용 원화가 있으면 시트에 넣을 수 있다.
 
 - 환산 키(cm) = 기준 키 × 비율 ÷ 100
 - 필드 1배 신체 높이(px) = 기준 높이 × 비율 ÷ 100 = 환산 키 ÷ 2
@@ -20,9 +20,9 @@
 
 ### 변경 순서
 
-1. 에셋 저장소에 수정한 버전을 등록하고 등록부와 SHA-256을 검증한다. `roster.yaml`의 `field_height_version`과 클라이언트의 `sprite-assets.lock.yaml`에서 같은 버전을 선택한다. 이전 버전의 원본은 유지한다.
+1. 에셋 저장소 README의 ‘키 변경과 선등록’에 따라 `python -m asset_service.actor_height`로 프로필을 수정한다. 원장 발행 후 매니페스트와 캐릭터별 SHA-256을 확인한다. 배치 원장에는 시트·원화·측정값을 관리하고 키 비율과 키 파일 버전은 적지 않는다.
 2. 워크플로우에서 `python3 baseline/height-comparison/render.py`로 갱신한다. 원화 없이 환산표만 필요하면 `--field-only`를 붙인다. 에셋 루트는 인접한 slime-assets 또는 `SLIME_ASSETS_ROOT`다.
-3. 프론트엔드에서 `npm run prepare:sprite-assets`와 `npm run check:sprite-assets`를 실행한다. 생성된 모듈은 직접 편집하지 않는다. 필드와 전투판, 전투 액션, 관전 화면에서 같은 인물별 비율을 사용한다. 미등록 인물은 기본 높이, 미등록 몬스터는 기존 체급을 유지한다.
+3. 프론트엔드에서 `npm run prepare:sprite-assets`와 `npm run check:sprite-assets`를 실행한다. `actor-ledger.lock.yaml`의 인물별 해시 변경을 확인한다. 생성된 모듈은 직접 편집하지 않는다. 필드와 전투판, 전투 액션, 관전 화면에서 같은 인물별 비율을 사용한다. 미등록 인물은 기본 높이, 미등록 몬스터는 기존 체급을 유지한다.
 4. 관리도구 전투 미리보기에도 변경된 비율을 적용하려면 프론트엔드에서 전투 렌더러를 다시 빌드하고 [설치 절차](../../docs/tools/sprite-sheet-editor/README.md)에 따라 갱신한다.
 
 ### 동료 식별과 전투 시트 선택

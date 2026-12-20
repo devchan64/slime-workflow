@@ -72,6 +72,16 @@ class BattleCompanionTests(TestCase):
         with self.assertRaises(ValueError):
             active_companion_binding(self.root, 'guest', 'idle')
 
+    def test_profile_only_accepts_first_idle(self):
+        self.profile.append(110)
+        self.bindings.clear()
+        self.versions.clear()
+        self.publish()
+        self.assertEqual(active_companion_binding(self.root, 'guest', 'idle'), {'binding': None})
+        self.assertEqual(battle_companions(self.root)['items'], [])
+        with self.assertRaisesRegex(ValueError, '대기'):
+            active_companion_binding(self.root, 'guest', 'attack')
+
     def test_first_walk_preview_preserves_idle(self):
         self.publish()
         self.assertEqual(active_companion_binding(self.root, 'guest', 'walk'), {'binding': None})

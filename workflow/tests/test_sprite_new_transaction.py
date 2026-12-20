@@ -199,7 +199,10 @@ class SpriteNewTransactionTests(TestCase):
             current_actor_file.parent.mkdir(parents=True)
             current_source_record={'gameBodyHeight':80,'referenceBodyHeight':3,'notes':'이전 버전'}
             current_source_hash=hashlib.sha256(json.dumps(current_source_record,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()).hexdigest()
-            current_actor_file.write_text(json.dumps({'sprite_sheet_versions':{'rows':[['character.default.boxing','v1','img','v1',
+            current_actor_file.write_text(json.dumps({'sprite_profiles':{
+                'columns':'profile_id actor_kind display_name artwork_direction retired height_percent'.split(),
+                'rows':[['default','player','기본 캐릭터','down_right',False,100]]},
+                'sprite_sheet_versions':{'rows':[['character.default.boxing','v1','img','v1',
                 current_asset_entries[1]['path'],current_source_record,current_asset_entries[1]['sha256'],current_source_hash,6,False]]},
                 'image_versions':{'rows':[['img','v1',current_asset_entries[0]['path'],current_asset_entries[0]['sha256'],4,4,'/boxing.png']]}}))
             (current_assets/'ledger/manifest.yaml').write_text(json.dumps({'schemaVersion':3,'actors':{
@@ -215,9 +218,15 @@ class SpriteNewTransactionTests(TestCase):
                     'sourceSha256':current_source_hash,'confirm':True,'gameBodyHeight':120,'payload':{
                     'image':base64.b64encode(current_image_buffer.getvalue()).decode(),'columns':1,
                     'frames':[{'x':0,'y':0,'width':4,'height':4,'anchorX':1,'anchorY':3}]}}
+                self.assertEqual(current_image_entry['runtimeDimensions']['gameBodyHeight'],80)
+                self.assertEqual(current_image_entry['runtimeDimensions']['profileHeightPercent'],100)
+                with self.assertRaisesRegex(ValueError, '캐릭터 원장'):
+                    sprite_sheet_editor.update_registered_sprite_sheet(current_request)
+                del current_request['gameBodyHeight']
+                current_request['frontDistance']=2
                 sprite_sheet_editor.update_registered_sprite_sheet(current_request)
                 current_delivery=json.loads((current_assets/'.local/content-ledger/sprite-ready.json').read_bytes())
-                self.assertEqual(current_delivery['sourceMetadata'],dict(current_source_record,gameBodyHeight=120))
+                self.assertEqual(current_delivery['sourceMetadata'],dict(current_source_record,frontDistance=2))
                 self.assertEqual(current_delivery['beforeSource'],current_source_hash)
                 self.assertFalse(list(current_sheet_root.glob('*source.*')))
 

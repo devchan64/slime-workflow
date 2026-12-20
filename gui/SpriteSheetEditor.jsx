@@ -330,14 +330,16 @@ function SpritePreview({front,saveButton,headCoordinateDraft,setHeadCoordinateDr
         <DecimalStepField label={fieldShadow ? "배율 기준 높이 (px)" : "원본 신체 높이 (px)"} min={0} positive increment={1} unit="px" required={false}
           value={fieldShadow ? referenceHeight : reference?.height ?? referenceHeight} readOnly={!!fieldShadow || !!reference} onChange={setReferenceHeight}
           invalid={invalidReferenceHeight} description={invalidReferenceHeight ? previewStatusId : undefined}/>
-        <label>스프라이트 크기<select value={[40,80,120].includes(Number(gameHeight)) ? gameHeight : ""} onChange={e=>setGameHeight(e.target.value)}>
+        {original?.runtimeDimensions?.profileHeightPercent != null ?
+          <output>게임 출력 신체 높이 · {original.runtimeDimensions.gameBodyHeight}px (캐릭터 원장 {original.runtimeDimensions.profileHeightPercent}%)</output> :
+          <><label>스프라이트 크기<select value={[40,80,120].includes(Number(gameHeight)) ? gameHeight : ""} onChange={e=>setGameHeight(e.target.value)}>
           <option value="" disabled>직접 입력</option>
           <option value="40">소형 · 40px</option>
           <option value="80">중형 · 80px</option>
           <option value="120">대형 · 120px</option>
         </select></label>
         <DecimalStepField label="게임 출력 신체 높이 (px)" min={0} positive increment={1} unit="px" required={false}
-          value={gameHeight} onChange={setGameHeight} invalid={invalidGameHeight} description={invalidGameHeight ? previewStatusId : undefined}/>
+          value={gameHeight} onChange={setGameHeight} invalid={invalidGameHeight} description={invalidGameHeight ? previewStatusId : undefined}/></>}
         </div>
         {saveButton && <div className="ui-action-row">{saveButton}</div>}
         {fieldShadow && <fieldset className="ui-control-panel">

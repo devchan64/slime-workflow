@@ -109,4 +109,4 @@ NPC의 채택본은 `baseline/npc/<id>/manifest.yaml`에서 확인한다. 작업
 
 [키 비교 관리 절차](../baseline/height-comparison/README.md)에 따라 라이트아머 가람을 첫 칸에 고정한다. 가람의 추정 정수리부터 밑창까지를 160cm(100%, 540px)로 맞춘다. 머리카락과 장식은 키에서 제외한다. 키를 조정해도 원화의 등신은 유지되므로 [키 설정과 정면 등신](../baseline/height-comparison/settings.md)을 따로 검수한다.
 
-필드 표시 높이는 가람 160cm를 80px로 환산한다. 비율은 에셋 저장소의 필드 신장 데이터에서만 관리하고 [배치 원장](../baseline/height-comparison/roster.yaml)은 버전과 인원·좌표만 관리한다. 전투판과 확대 전투 액션도 같은 인물별 비율을 사용한다. 공격자와 피격자 모두 화면별 가람 기준 높이에 비율을 한 번 적용한다. [출력 계산과 갱신 순서](../baseline/height-comparison/README.md#필드와-전투-액션의-스프라이트-출력)를 따른다. 시트당 가람 포함 최대 5명이다. [인원표](../baseline/height-comparison/index.md)의 빈자리를 먼저 채우고 기존 인물의 위치는 유지한다. 화풍 차이로 제외한 인물은 원화와 설정을 보존하고 자동으로 다시 넣지 않는다.
+필드 표시 높이는 가람 160cm를 80px로 환산한다. 비율은 캐릭터별 에셋 원장의 `sprite_profiles.height_percent`에서만 관리하고 [배치 원장](../baseline/height-comparison/roster.yaml)은 원화와 인원·좌표만 관리한다. 전투판과 확대 전투 액션도 같은 인물별 비율을 사용한다. 공격자와 피격자 모두 화면별 가람 기준 높이에 비율을 한 번 적용한다. [출력 계산과 갱신 순서](../baseline/height-comparison/README.md#필드와-전투-액션의-스프라이트-출력)를 따른다. 시트당 가람 포함 최대 5명이다. [인원표](../baseline/height-comparison/index.md)의 빈자리를 먼저 채우고 기존 인물의 위치는 유지한다. 화풍 차이로 제외한 인물은 원화와 설정을 보존하고 자동으로 다시 넣지 않는다.

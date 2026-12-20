@@ -650,10 +650,10 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
     current_runtime_dimensions={}
     if current_animation_record:
         current_runtime_dimensions={current_field_name:current_animation_record[current_field_name] for current_field_name in ('referenceBodyHeight','gameBodyHeight','frontDistance') if current_field_name in current_animation_record}
-        current_ledger_source=read_actor_source(current_metadata_file)
+        current_ledger_source=read_actor_source(current_metadata_file, include_actor_height=True)
         current_manifest_paths=[] if current_ledger_source else sprite_source_paths(current_metadata_file)
         if current_ledger_source:
-            current_manifest_record,current_source_hash,current_image_record=current_ledger_source
+            current_manifest_record,current_source_hash,current_image_record,actor_height_percent=current_ledger_source
             if current_image_record[3]!=current_sprite_records[current_asset_path]['sha256']:
                 raise ValueError('캐릭터 원장 이미지 해시 불일치')
             current_runtime_dimensions['sourceSha256']=current_source_hash
@@ -683,6 +683,9 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
             if current_body_reference is not None:
                 validate_body_reference(current_body_reference, current_animation_record['frames'])
                 current_runtime_dimensions['bodyReference']=current_body_reference
+        if current_ledger_source and actor_height_percent is not None:
+            current_runtime_dimensions['profileHeightPercent'] = actor_height_percent
+            current_runtime_dimensions['gameBodyHeight'] = 80 * actor_height_percent / 100
         for current_dimension_value in (current_runtime_dimensions[current_dimension_name] for current_dimension_name in ('referenceBodyHeight','gameBodyHeight') if current_dimension_name in current_runtime_dimensions):
             if type(current_dimension_value) not in (int,float) or not math.isfinite(current_dimension_value) or current_dimension_value<=0:raise ValueError('게임 신체 높이는 유한한 양수여야 합니다.')
     return {'imageSha256':current_sprite_records[current_asset_path]['sha256'],'image':base64.b64encode(current_image_bytes).decode(),'path':current_asset_path,'metadataSha256':current_metadata_matches[0]['sha256'] if len(current_metadata_matches)==1 else None,'animation':current_animation_record,'runtimeDimensions':current_runtime_dimensions}
@@ -795,6 +798,8 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
         current_asset_root,current_asset_records=load_registered_tiles(current_asset_root)
         current_asset_path=current_request_record['path']
         current_verified_image=execute_sprite_asset_command('sheet-image',{'path':current_asset_path})
+        if 'gameBodyHeight' in current_request_record and 'profileHeightPercent' in current_verified_image['runtimeDimensions']:
+            raise ValueError('인물의 게임 출력 높이는 캐릭터 원장의 키 비율에서 변경하세요.')
         if 'frontDistance' in current_request_record and not current_request_record.get('sourceSha256'):
             raise ValueError('전면 기준선을 저장할 시트 출처를 확인하세요.')
         if 'fieldShadow' in current_request_record or 'battleShadow' in current_request_record or 'sourceSha256' in current_request_record:
@@ -805,7 +810,7 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
                 if 'fieldShadow' not in dimensions and not (
                         current_asset_path.startswith('assets/sprites/monsters/registered/')
                         and Path(current_asset_path).parent.name.startswith(('idle-v', 'walk-v'))
-                        and 'bodyReference' in current_request_record and 'gameBodyHeight' in current_request_record):
+                        and 'bodyReference' in current_request_record and ('gameBodyHeight' in current_request_record or 'profileHeightPercent' in dimensions)):
                     raise ValueError('야외필드 그림자가 없는 시트입니다.')
                 validate_field_shadow(current_request_record['fieldShadow'])
             if 'battleShadow' in current_request_record:
@@ -1215,7 +1220,9 @@ def active_companion_binding(asset_root, actor, action):
         raise ValueError('퇴역한 동료의 동작은 변경할 수 없습니다.')
     context = 'battle' if action in ('ready', 'attack') else 'story'
     matches = [row for row in doc['sprite_action_bindings']['rows'] if row[:3] == [actor, context, action]]
-    if len(matches) > 1 or (not matches and action == 'idle'): raise ValueError('동료 동작 바인딩을 확인할 수 없습니다.')
+    if not doc['sprite_action_bindings']['rows'] and action != 'idle':
+        raise ValueError('동료 최초 등록은 대기 시트가 필요합니다.')
+    if len(matches) > 1: raise ValueError('동료 동작 바인딩을 확인할 수 없습니다.')
     return {'binding': matches[0] if matches else None}
 
 
@@ -1247,7 +1254,7 @@ def register_new_companion_sprite(request):
         if (action != 'idle' or expected is not None or not isinstance(display, str)
                 or not 1 <= len(display) <= 64 or not display.isprintable() or display.strip() != display):
             raise ValueError('최초 동료 대기 등록에는 유효한 표시 이름이 필요합니다.')
-    if not (expected is None and (action in ('walk', 'ready', 'attack') or creating)) and (not isinstance(expected, list) or len(expected) != 10 or expected[:3] != [actor, context, action]):
+    if expected is not None and (not isinstance(expected, list) or len(expected) != 10 or expected[:3] != [actor, context, action]):
         raise ValueError('검토한 동료 바인딩 오류')
     exported = execute_sprite_sheet_export(request['payload'])
     coords = exported['coordinates']; frames = coords['frames']

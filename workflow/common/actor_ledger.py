@@ -8,7 +8,7 @@ from workflow.common.strict_yaml import UniqueConfigLoader
 from pathlib import Path
 
 
-def read_actor_source(current_metadata_path):
+def read_actor_source(current_metadata_path, *, include_actor_height=False):
     current_metadata_path = Path(current_metadata_path).absolute()
     current_assets_root = next((current_parent_path for current_parent_path in current_metadata_path.parents
                                 if current_parent_path.name=='assets'),None)
@@ -60,6 +60,18 @@ def read_actor_source(current_metadata_path):
     current_image_path = Path(current_image_record[2])
     if current_image_path.parent!=Path(current_relative_path).parent or current_image_path.suffix!='.png':
         raise ValueError('캐릭터 시트 이미지 경로 오류')
+    if include_actor_height:
+        # 출처 원문과 해시는 보존하고 편집기 표시용 값만 별도로 전달한다.
+        actor_profile_table = current_actor_document['sprite_profiles']
+        actor_profile_row, = actor_profile_table['rows']
+        if actor_profile_table['columns'] != 'profile_id actor_kind display_name artwork_direction retired height_percent'.split():
+            raise ValueError('캐릭터 프로필 열 오류')
+        if current_file_names[0] != f'actors/{actor_profile_row[1]}-{actor_profile_row[0]}.yaml':
+            raise ValueError('캐릭터 프로필 소유자 오류')
+        actor_height_percent = actor_profile_row[5]
+        if actor_height_percent is not None and (type(actor_height_percent) is not int or not 0 < actor_height_percent <= 2147483647):
+            raise ValueError('캐릭터 키 비율 오류')
+        return current_source_record, current_sheet_row[7], current_image_record, actor_height_percent
     return current_source_record,current_sheet_row[7],current_image_record
 
 

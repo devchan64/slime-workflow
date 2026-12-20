@@ -1,5 +1,6 @@
 """명단의 고정 슬롯을 읽어 비교 시트와 인원표를 함께 갱신한다."""
 import argparse
+import json
 import os
 import re
 from datetime import datetime
@@ -73,41 +74,47 @@ def read_height_mapping(source_file_bytes):
 
 
 def load_field_heights(comparison_roster_data):
-    # 카탈로그에 등록된 버전만 읽고 원화 원장에는 환산값을 쓰지 않는다.
     asset_repository_root = Path(os.environ.get('SLIME_ASSETS_ROOT', sheet_output_directory.parents[2] / 'slime-assets'))
-    registration_catalog_path = asset_repository_root / 'ledger/catalog/characters.yaml'
-    registration_catalog_bytes = registration_catalog_path.read_bytes()
-    asset_ledger_manifest = read_height_mapping((asset_repository_root / 'ledger/manifest.yaml').read_bytes())
-    if sha256(registration_catalog_bytes).hexdigest() != asset_ledger_manifest['tables']['asset_registrations']['files']['catalog/characters.yaml']:
-        raise ValueError('캐릭터 등록부 해시 불일치')
-    selected_height_version = comparison_roster_data['field_height_version']
-    if not re.fullmatch(r'v[1-9][0-9]*', selected_height_version):
-        raise ValueError('필드 신장 버전 오류')
-    selected_height_path = f'assets/characters/field-heights-{selected_height_version}.yaml'
-    selected_height_records = [
-        current_asset_record for current_asset_record in read_height_mapping(registration_catalog_bytes)['registrations']
-        if current_asset_record['managementId'] == 'sprite.metadata.characters.field-heights'
-        and current_asset_record['version'] == selected_height_version and current_asset_record['path'] == selected_height_path]
-    height_asset_bytes = (asset_repository_root / selected_height_path).read_bytes()
-    if len(selected_height_records) != 1 or sha256(height_asset_bytes).hexdigest() != selected_height_records[0]['sha256']:
-        raise ValueError('필드 신장 등록 또는 해시 불일치')
-    height_asset_data = read_height_mapping(height_asset_bytes)
-    if (set(height_asset_data) != {'referenceHeightCm', 'referenceHeightPx', 'heightPercent'}
-            or height_asset_data['referenceHeightCm'] != 160 or height_asset_data['referenceHeightPx'] != 80):
-        raise ValueError('필드 신장 기준 오류')
-    field_height_percentages = height_asset_data['heightPercent']
-    if not isinstance(field_height_percentages, dict) or 'garam' in field_height_percentages:
-        raise ValueError('가람은 기준 인물로 비율 목록에서 제외합니다.')
-    for member_record_id, member_height_percent in field_height_percentages.items():
-        if (not re.fullmatch('[a-z][a-z0-9-]*', member_record_id)
-                or type(member_height_percent) not in (int, float) or not 0 < member_height_percent < float('inf')):
-            raise ValueError(f'{member_record_id} 키 비율 오류')
-    comparison_roster_data['garam_height_cm'] = height_asset_data['referenceHeightCm']
-    comparison_roster_data['field_height_px'] = height_asset_data['referenceHeightPx']
+    actor_ledger_root = (asset_repository_root / 'ledger').resolve()
+    actor_manifest_path = actor_ledger_root / 'manifest.yaml'
+    actor_manifest_bytes = actor_manifest_path.read_bytes()
+    actor_manifest_document = read_height_mapping(actor_manifest_bytes)
+    actor_generation_hash = actor_manifest_document.pop('generation')
+    actor_manifest_payload = json.dumps(actor_manifest_document, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode()
+    if actor_manifest_document['schemaVersion'] != 3 or sha256(actor_manifest_payload).hexdigest() != actor_generation_hash:
+        raise ValueError('캐릭터 원장 세대 불일치')
+    field_height_percentages = {}
+    for actor_file_name, actor_file_hash in actor_manifest_document['actors'].items():
+        actor_file_path = actor_ledger_root / actor_file_name
+        if (not re.fullmatch(r'actors/(player|monster|companion)-[a-z][a-z0-9_-]*\.yaml', actor_file_name)
+                or actor_file_path.resolve() != actor_file_path):
+            raise ValueError('캐릭터 원장 경로 오류')
+        actor_file_bytes = actor_file_path.read_bytes()
+        if sha256(actor_file_bytes).hexdigest() != actor_file_hash:
+            raise ValueError('캐릭터 원장 해시 불일치 ' + actor_file_name)
+        actor_profile_table = read_height_mapping(actor_file_bytes)['sprite_profiles']
+        if actor_profile_table['columns'] != 'profile_id actor_kind display_name artwork_direction retired height_percent'.split():
+            raise ValueError('캐릭터 프로필 열 오류 ' + actor_file_name)
+        actor_profile_row, = actor_profile_table['rows']
+        actor_profile_id, actor_profile_kind, _, _, _, actor_height_percent = actor_profile_row
+        if actor_file_name != f'actors/{actor_profile_kind}-{actor_profile_id}.yaml' or actor_profile_id in field_height_percentages:
+            raise ValueError('캐릭터 프로필 소유자 오류 ' + actor_file_name)
+        if actor_height_percent is not None and (type(actor_height_percent) is not int or not 0 < actor_height_percent <= 2147483647):
+            raise ValueError('캐릭터 키 비율 오류 ' + actor_profile_id)
+        field_height_percentages[actor_profile_id] = actor_height_percent
+    if actor_manifest_path.read_bytes() != actor_manifest_bytes:
+        raise ValueError('키 설정 조회 중 캐릭터 원장 변경')
+    if 'actors/player-default.yaml' not in actor_manifest_document['actors'] or field_height_percentages.get('default') != 100:
+        raise ValueError('가람의 기준 키 비율은 100입니다.')
+    comparison_roster_data['garam_height_cm'] = 160
+    comparison_roster_data['field_height_px'] = 80
     for member_record_id, member_source_record in comparison_roster_data['people'].items():
         if 'percent' in member_source_record:
             raise ValueError('키 비율은 에셋에서만 관리합니다.')
-        member_source_record['percent'] = 100 if member_record_id == 'garam' else field_height_percentages[member_record_id]
+        actor_profile_id = 'default' if member_record_id == 'garam' else member_record_id
+        if field_height_percentages.get(actor_profile_id) is None:
+            raise ValueError('비교 대상의 캐릭터 키 누락 ' + member_record_id)
+        member_source_record['percent'] = field_height_percentages[actor_profile_id]
 
 
 def write_height_settings(comparison_roster_data):
