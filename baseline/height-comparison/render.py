@@ -14,6 +14,8 @@ sheet_output_directory = Path(__file__).resolve().parent
 font_source_directory = Path('/usr/share/fonts/opentype/noto')
 comparison_sheet_capacity = 5
 ground_line_position = 764
+# 제목 영역 아래에 10px 이상 여백을 두고 머리카락까지 표시한다.
+sheet_header_bottom = 98
 garam_height_pixels = 540
 
 
@@ -51,7 +53,7 @@ def prepare_character_panel(character_source_record):
     target_pixel_height = round(garam_height_pixels * character_source_record['percent'] / 100
                                 * character_visible_panel.height / (source_sole_position - source_crown_position))
     target_pixel_width = round(character_visible_panel.width * target_pixel_height / character_visible_panel.height)
-    if target_pixel_width > 298 or not 0 < target_pixel_height <= 640:
+    if target_pixel_width > 298 or not 0 < target_pixel_height <= ground_line_position - sheet_header_bottom - 10:
         raise ValueError(source_image_path)
     return character_visible_panel.resize((target_pixel_width, target_pixel_height), Image.Resampling.LANCZOS)
 
@@ -196,7 +198,7 @@ def render_height_comparisons(field_output_only=False):
         current_sheet_count = 5 - sheet_slot_list.count(None)
         sheet_canvas_image = Image.new('RGB', (1620, 910), 'white')
         sheet_drawing_context = ImageDraw.Draw(sheet_canvas_image)
-        sheet_drawing_context.rectangle((0, 0, 1620, 98), '#172e40')
+        sheet_drawing_context.rectangle((0, 0, 1620, sheet_header_bottom), '#172e40')
         if sheet_number_value is None:
             draw_sheet_label(sheet_drawing_context, (235, 47), '가람 기준 키 비교', 35, 'white')
             draw_sheet_label(sheet_drawing_context, (980, 47), f"정수리 추정선   ·   가람 {format_character_height(comparison_roster_data, 100)} (100%)", 23, '#cadbe1')
@@ -205,7 +207,9 @@ def render_height_comparisons(field_output_only=False):
             draw_sheet_label(sheet_drawing_context, (263, 47), f'{sheet_number_value:02}    가람 기준 키 비교  /  {sheet_display_label}', 32, 'white')
             draw_sheet_label(sheet_drawing_context, (1060, 48), f"정수리 추정선 기준   ·   가람 {format_character_height(comparison_roster_data, 100)} (100%)", 21, '#cadbe1')
             draw_sheet_label(sheet_drawing_context, (1450, 48), f'{current_sheet_count} / 5명    빈자리 {5-current_sheet_count}', 24, '#ffda91')
-        for height_tick_percent in range(0, 116, 5):
+        highest_sheet_percent = max([115] + [character_source_records[actor_record_key]["percent"]
+                                             for actor_record_key in sheet_slot_list if actor_record_key])
+        for height_tick_percent in range(0, highest_sheet_percent + 1, 5):
             tick_line_position = ground_line_position-round(garam_height_pixels*height_tick_percent/100)
             tick_line_color = '#14847c' if height_tick_percent == 100 else '#e4e9eb'
             sheet_drawing_context.line((85,tick_line_position,1590,tick_line_position), tick_line_color, 2)

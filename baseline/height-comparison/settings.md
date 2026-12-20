@@ -10,8 +10,8 @@
 | 01 | [다온](../npc/daon/character-daon-four-directions-v1.png) | 96% | 153.6cm | 76.8 | 518 | 21 | 101 | 588 | 7.1 | 6.6–7.6 | 경계 |
 | 01 | [도윤](../npc/doyun/character-doyun-four-directions-v1.png) | 115% | 184cm | 92 | 621 | 19 | 97 | 587 | 7.3 | 6.8–7.8 | 상한 초과 추정 |
 | 01 | [하린](../npc/harin/character-harin-four-directions-v1.png) | 95% | 152cm | 76 | 513 | 29 | 114 | 592 | 6.6 | 6.2–7.1 | 경계 |
-| 01 | [미레](../npc/mire/character-mire-four-directions-v1.png) | 105% | 168cm | 84 | 567 | 18 | 99 | 580 | 6.9 | 6.5–7.4 | 경계 |
-| 02 | [라온](../npc/raon/character-raon-four-directions-v1.png) | 115% | 184cm | 92 | 621 | 15 | 94 | 576 | 7.1 | 6.6–7.6 | 경계 |
+| 01 | [미레](../npc/mire/character-mire-four-directions-v1.png) | 110% | 176cm | 88 | 594 | 18 | 99 | 580 | 6.9 | 6.5–7.4 | 경계 |
+| 02 | [라온](../npc/raon/character-raon-four-directions-v1.png) | 120% | 192cm | 96 | 648 | 15 | 94 | 576 | 7.1 | 6.6–7.6 | 경계 |
 | 02 | [로엔](../npc/roen/character-roen-four-directions-v1.png) | 95% | 152cm | 76 | 513 | 27 | 113 | 582 | 6.5 | 6.1–6.9 | 경계 |
 | 02 | [모라](../npc/mora/character-mora-four-directions-v1.png) | 110% | 176cm | 88 | 594 | 28 | 115 | 605 | 6.6 | 6.2–7.1 | 경계 |
 | 02 | [유나](../npc/yuna/character-yuna-four-directions-v1.png) | 100% | 160cm | 80 | 540 | 22 | 104 | 576 | 6.8 | 6.3–7.2 | 경계 |
