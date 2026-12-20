@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {actorFolder,attackMotions,attackClipFor,slashPath} from '../../gui/battleMotions.mjs';
 
-test('기본 캐릭터는 장검 베기를 우선하고 대기와 다른 공격자의 시트를 제외한다',()=>{
+test('기본 캐릭터는 롱소드 베기를 우선하고 대기와 다른 공격자의 시트를 제외한다',()=>{
   const folder=actorFolder('player');
   const items=[folder+'boxing/boxing-v1.png',folder+'longsword-ready/ready-v1.png',slashPath,actorFolder('companion:mire')+'attack/attack-v1.png'].map(path=>({path}));
-  assert.deepEqual(attackMotions('player',items,slashPath).map(m=>m.label),['장검 베기','복싱']);
+  assert.deepEqual(attackMotions('player',items,slashPath).map(m=>m.label),['롱소드 베기','복싱']);
 });
 test('몬스터의 게임 등록 공격을 우선하고 추가 동작도 제공한다',()=>{
   const items=['attack-v1','attack-v2','attack-heavy-v1','hurt-v1','ready-v1'].map(action=>({path:actorFolder('beast')+action+'/sheet.png'}));

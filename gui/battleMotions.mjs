@@ -14,7 +14,7 @@ export function attackMotions(id,items,defaultPath){
     if(!item.path.startsWith(folder))continue;
     const action=item.path.slice(folder.length).split('/')[0];
     if(item.path!==defaultPath && !/(^|-)(attack|boxing|slash|thrust|strike|kick|push|stab)(-|$)/.test(action))continue;
-    const label=item.path===slashPath?'장검 베기':action==='boxing'?'복싱':
+    const label=item.path===slashPath?'롱소드 베기':action==='boxing'?'복싱':
       action==='attack'?'공격':action.replace(/^attack-v(\d+)$/,'공격 v$1');
     motions.push({path:item.path,label});
   }
