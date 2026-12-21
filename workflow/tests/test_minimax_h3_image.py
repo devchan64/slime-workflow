@@ -1,11 +1,16 @@
 """H3 Image input, service, and queue contracts without starting GPU work."""
+from pathlib import Path
+import tempfile
 import io
 import json
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from generators.minimax_h3_image.contracts import validate_request, verify_saved_request
+from workflow.common.generation_storage import resolve_generation_paths, resolve_queue_storage
+from workflow.domains.minimax_h3_image import generation
+from workflow.domains.minimax_h3_image.input_restore import load_saved_input
+from generators.minimax_h3_image.contracts import ROOT, validate_request, verify_saved_request
 from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS, MANAGEMENT_SERVICE_ROUTES, ManagementCommandGateway
 from workflow.domains.minimax_h3_image.generation import MiniMaxH3ImageManager
 
@@ -24,10 +29,46 @@ class MiniMaxH3ImageTests(unittest.TestCase):
         self.assertIn(result['common_style']['prompt'], result['prompt'])
         verify_saved_request(result)
         self.assertEqual(manager.select_generation_service(), 'minimax-h3-image')
-        self.assertEqual(manager.job_storage_root.name, 'minimax-h3-image')
+        self.assertEqual((manager.job_storage_root, manager.history_storage_path()),
+                         resolve_generation_paths(ROOT, manager.select_generation_service()))
         self.assertEqual(MANAGEMENT_SERVICE_ROUTES['minimax-h3-image'], '/minimax-h3-image')
         self.assertIn('generate', MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image'])
         self.assertIn('history-delete', MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image'])
+
+    def test_storage_layouts_keep_queue_index_and_saved_input_together(self):
+        service = 'minimax-h3-image'
+        job = '2026-11-26_12-00-00-12345678'
+        for layout in ('fresh', 'legacy', 'migrated', 'both'):
+            with self.subTest(layout=layout), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp).resolve()
+                legacy = root / '.tmp/test' / service
+                history = root / '.tmp/manager-current'
+                current = root / '.local/generation-history' / service
+                if layout in ('legacy', 'both'):
+                    (legacy / job).mkdir(parents=True)
+                    (legacy / job / 'request.json').write_bytes(b'old')
+                if layout in ('migrated', 'both'):
+                    current.mkdir(parents=True)
+                    marker = current.parent / '_migration' / (service + '.json')
+                    marker.parent.mkdir()
+                    marker.write_text('{}')
+                expected = (legacy, history / service) if layout == 'legacy' else (current / 'jobs', current / 'index')
+                jobs, index = resolve_generation_paths(root, service)
+                self.assertEqual((jobs, index), expected)
+                with patch.object(generation, 'STORAGE', jobs), patch.object(generation, 'MANAGER_HISTORY_ROOT', history):
+                    manager = MiniMaxH3ImageManager()
+                    self.assertEqual(manager.history_storage_path(), index)
+                    self.assertEqual(resolve_queue_storage(root, manager.select_generation_service()), jobs)
+                    saved = dict(manager.validate_generation_request(self.request), references=[], reference_snapshots=[])
+                    path = jobs / job / 'request.json'
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    raw = json.dumps(saved).encode()
+                    path.write_bytes(raw)
+                    restored = load_saved_input(manager.job_storage_root, job)
+                    self.assertEqual(restored, {'id': job, 'request': dict(self.request, sampler='lcm')})
+                    self.assertEqual(path.read_bytes(), raw)
+                    if layout == 'both':
+                        self.assertEqual((legacy / job / 'request.json').read_bytes(), b'old')
 
     def test_rejects_invalid_or_unsupported_inputs(self):
         result = validate_request({**self.request, 'width': 512, 'height': 512})
