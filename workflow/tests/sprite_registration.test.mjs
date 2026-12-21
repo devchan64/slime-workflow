@@ -62,3 +62,11 @@ test("확정 v1과 자동·명시 테스트 회차만 허용한다",()=>{
   for(const version of ["v1","test","v1-r1","v1-r12"])assert.deepEqual(registrationIssues({...valid,version}),[]);
   for(const version of ["v2","v1-r0","v1-r01","v2-r1"])assert.ok(registrationIssues({...valid,version}).length);
 });
+
+test("인간형 적 3종의 18프레임 공격을 허용하고 피격 제한을 유지한다",()=>{
+  for(const monster of ['guard','captain','pursuer']){
+    const request={...valid,monster,action:'attack',rows:Array(18).fill(rows[0])};
+    assert.deepEqual(registrationIssues(request),[]);
+    assert.ok(registrationIssues({...request,action:'hurt'}).length);
+  }
+});

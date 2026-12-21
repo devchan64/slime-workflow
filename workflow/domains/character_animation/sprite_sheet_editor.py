@@ -1392,8 +1392,9 @@ def register_new_monster_sprite(current_request_record):
         raise ValueError('몬스터 원본 방향을 확인하세요.')
     current_export_result = execute_sprite_sheet_export(current_request_record['payload'], mirror_frames=direction == 'down_right')
     current_output_frames = current_export_result['coordinates']['frames']
-    if current_action_name not in ('idle', 'walk', 'ready') and len(current_output_frames) != 8:
-        raise ValueError('몬스터 공격·피격 시트는 8프레임이어야 합니다.')
+    human_attack = (current_monster_name in ('guard', 'captain', 'pursuer') and current_action_name == 'attack' and len(current_output_frames) == 18)
+    if current_action_name not in ('idle', 'walk', 'ready') and len(current_output_frames) != 8 and not human_attack:
+        raise ValueError('몬스터 공격·피격은 8프레임이며 병사·경비대장·추격자 공격은 18프레임도 허용합니다.')
     current_asset_directory = f'assets/sprites/monsters/registered/{current_monster_name}/{current_action_name}-{current_version_name}'
     current_logical_directory = f'assets/monsters/registered/{current_monster_name}/{current_action_name}-{current_version_name}'
     current_names = ('sheet.png', 'sheet.animation.json')
