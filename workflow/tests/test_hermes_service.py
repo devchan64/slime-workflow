@@ -557,6 +557,18 @@ class HermesServiceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.hermes_service_manager.execute_hermes_command('hermes-kimodo-build-status',{'extra':True})
 
+    def test_review_numbered_combat_account(self):
+        self.assertEqual(resolve_management_command('hermes-agent','hermes-combat-review',{'account':'test08'}),
+                         ('POST','/hermes-agent/hermes-combat-review'))
+        for invalid_review_payload in ({}, {'account':'test'}, {'account':'test10'}, {'account':'test08','path':'other'}):
+            with self.assertRaises(ValueError):
+                self.hermes_service_manager.execute_hermes_command('hermes-combat-review', invalid_review_payload)
+        with patch('workflow.domains.hermes_agent.combat_review.read_local_combat_review',
+                   return_value={'issues':[]}) as local_review_method:
+            self.assertEqual(self.hermes_service_manager.execute_hermes_command(
+                'hermes-combat-review', {'account':'test08'}), {'issues':[]})
+            local_review_method.assert_called_once_with({'account':'test08'})
+
     def test_field_commands_require_exact_payloads(self):
         with patch('workflow.domains.hermes_agent.field_map_operations.load_hermes_field_map', return_value={'map':'moss-clearing'}) as current_load_mock:
             self.assertEqual(self.hermes_service_manager.execute_hermes_command('hermes-field-load', {'map':'moss-clearing'})['map'],'moss-clearing')

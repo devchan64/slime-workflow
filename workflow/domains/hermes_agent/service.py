@@ -1300,6 +1300,9 @@ class HermesServiceManager:
                 raise ValueError('DB 맵 변경 요청 ID와 원본 요청 해시가 필요합니다.')
             from workflow.domains.map_assets.database_client import read_content_map_receipt_by_hash
             return read_content_map_receipt_by_hash(hermes_payload_record['database_request_id'],hermes_payload_record['request_sha256'])
+        if hermes_command_name == 'hermes-combat-review':
+            from workflow.domains.hermes_agent.combat_review import read_local_combat_review
+            return read_local_combat_review(hermes_payload_record)
         if hermes_command_name == 'hermes-content-database-status':
             if hermes_payload_record:
                 raise ValueError('콘텐츠 DB 상태 조회에는 입력을 전달할 수 없습니다.')
