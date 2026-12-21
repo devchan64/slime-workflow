@@ -5,7 +5,7 @@
 | 이미지 | 참조 용도 | SHA-256 |
 |---|---|---|
 | [stonewarm-v1.png](stonewarm-v1.png) | 도시 전경 | `602f3b91883870ef8105845f240087fe68063f4f994fb03121129b269f535375` |
-| [stonewarm-eagle-eye-v1.png](stonewarm-eagle-eye-v1.png) | 이글아이뷰 원경 | `beacdeab4c612db4644ca521a14a52bd7c8ad6311812ce4320567ae5390b0d10` |
+| [stonewarm-eagle-eye-v1.png](stonewarm-eagle-eye-v1.png) | 이글아이뷰 원경 | `e8430b3ba19e77438aa0c83a7f481472a0668a4706e6d752cab9648913ac0dbf` |
 | [stonewarm-world-scene-v1.png](stonewarm-world-scene-v1.png) | 세계관 장면: 돌을 분류하고 작업을 인계하는 공방 | `6b04850a246c5091b6f348617aafee8045efdef1eefb2f0bf5325c6604d56d79` |
 | [stonewarm-mugyeom-workshop-approach-v1.png](stonewarm-mugyeom-workshop-approach-v1.png) | 무겸 공방 01 · 공방 진입 동선 | `ac797506a5fd1dce0b38e3ad8c8f26550e4745eb54364de9fb552e1c1ffec787` |
 | [stonewarm-mugyeom-workshop-front-v1.png](stonewarm-mugyeom-workshop-front-v1.png) | 무겸 공방 02 · 공방 정면과 망치 간판 | `724a6d7b77f9dbd6f6a8033e3a8ca0625101b54c533f8798db1657463a302d87` |
@@ -21,11 +21,11 @@
 | [stonewarm-roen-interview-door-v1.png](stonewarm-roen-interview-door-v1.png) | 로엔 증언실 05 · 증인석에서 본 출입문 | `dca4abfbbb5bddd2fbd5df1571382242cb966e70949feae323374e70dccdebf2` |
 | [stonewarm-roen-interview-window-v1.png](stonewarm-roen-interview-window-v1.png) | 로엔 증언실 06 · 의자를 돌린 뒤의 창가 | `a4c3402d624d0135f1ab513213bbeed4e32c905f55aa32862a627811c1be5074` |
 | [stonewarm-roen-interview-records-v1.png](stonewarm-roen-interview-records-v1.png) | 로엔 증언실 07 · 두 기록과 주소 보관용 가죽 케이스 | `03ed00241fd8adc0c27000df25b150fe5c297c6d091477d6612ac212a1fb478c` |
-| [stonewarm-transport-handoff-exterior-v1.png](stonewarm-transport-handoff-exterior-v1.png) | 운송 인계처 01 · 귀환로와 외관 | `cfc269a00a5d4b71b677bab0daf926c566d1b7d4dfe82ae3eb6d0fa364b99c74` |
-| [stonewarm-transport-handoff-interior-v1.png](stonewarm-transport-handoff-interior-v1.png) | 운송 인계처 02 · 입구에서 본 실내 | `c6c23bda335e4698a7ecd1f93d5d0fc9d4dce67a24d16de3941bcb5bd4dcdf2e` |
+| [stonewarm-transport-handoff-exterior-v1.png](stonewarm-transport-handoff-exterior-v1.png) | 운송 인계처 01 · 귀환로와 외관 | `1aa4b0b25ccdf87287f322fdd0bca488ad279aaf644ff8ddbf584fbe1c9369c8` |
+| [stonewarm-transport-handoff-interior-v1.png](stonewarm-transport-handoff-interior-v1.png) | 운송 인계처 02 · 입구에서 본 실내 | `5a19648bc6482ca4f3afb3fa0aa83f6e303958787bae896bc4c4d902f0184965` |
 | [stonewarm-transport-handoff-plan-v1.png](stonewarm-transport-handoff-plan-v1.png) | 운송 인계처 03 · 탁자와 좌석 평면 배치 | `b70c8689ac4556bc671266a430e30ac8f1696618e060d12a8fd6259a5bf4cfb5` |
 | [stonewarm-transport-handoff-blocking-v1.png](stonewarm-transport-handoff-blocking-v1.png) | 운송 인계처 04 · 인수 담당과 일행의 위치 | `ddeede32927378a12d0f2e4a006f183b0a78d71fa138c2c8ff73907aa8c45140` |
-| [stonewarm-transport-handoff-records-v1.png](stonewarm-transport-handoff-records-v1.png) | 운송 인계처 05 · 문서 묶음·봉투·운송 서류 | `f644f3def3ff66b31cd70913bc31c2885468a541f21af2e811fdacf57a824503` |
+| [stonewarm-transport-handoff-records-v1.png](stonewarm-transport-handoff-records-v1.png) | 운송 인계처 05 · 문서 묶음·봉투·운송 서류 | `4362a7c66c1d8eff6382c9a4daa3ab36139faf7b6f77db01fdc32989f5e2d79b` |
 | [stonewarm-transport-handoff-seating-v1.png](stonewarm-transport-handoff-seating-v1.png) | 운송 인계처 06 · 인계 후 세 사람의 좌석 | `621e931f5851b0d58b79fedc7aea635a00bf79d96b291860f3e5640e521ea6b5` |
 | [stonewarm-transport-handoff-writing-v1.png](stonewarm-transport-handoff-writing-v1.png) | 운송 인계처 07 · 동행 조건 기록용 탁자 | `1cdab015cdef514f407822a75a1236c8bc8e6cb61276c970c18ad95665d8ddc5` |
 

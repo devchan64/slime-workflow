@@ -22,7 +22,7 @@
 | [reedhaven-shelter-rest-v1.png](reedhaven-shelter-rest-v1.png) | 보호 지점 06 · 창가 탁자와 의자 다섯 개 | `6ca8155fe43784924cff6093685b183b240a6d8db3e91c8613af2568cd7dc316` |
 | [reedhaven-shelter-blocking-v1.png](reedhaven-shelter-blocking-v1.png) | 보호 지점 07 · 다섯 명의 착석 위치와 비례 | `0a0496d0343112f9701bf567cad7129839280a5ac551174d8c8d6f9dc42ca869` |
 | [reedhaven-shelter-interview-seating-v1.png](reedhaven-shelter-interview-seating-v1.png) | 보호 지점 08 · 면담 좌석과 인물 배치 | `a01563cf847e2364947b3fdfd613d1d27a8cd449345fe8a39f930d37b9082eb5` |
-| [reedhaven-shelter-interview-fitting-v1.png](reedhaven-shelter-interview-fitting-v1.png) | 보호 지점 09 · 홈이 닳은 구속 부품과 천 | `8eb5e21b4b78c0a2819c0fbbd13f2e27a261c3865d7992d8f2749f7eb8373ab1` |
+| [reedhaven-shelter-interview-fitting-v1.png](reedhaven-shelter-interview-fitting-v1.png) | 보호 지점 09 · 홈이 닳은 구속 부품과 천 | `02259ee73d1d224dba616755d5ccde8bedf7b27b65aba97a14819bc1dee3167a` |
 | [reedhaven-shelter-interview-cover-v1.png](reedhaven-shelter-interview-cover-v1.png) | 보호 지점 10 · 미레가 부품을 천으로 덮는 동작 | `0364259dea6e97cb9d6f81191f76797136d240eb3460703436192faa305af862` |
 | [reedhaven-shelter-interview-witness-v1.png](reedhaven-shelter-interview-witness-v1.png) | 보호 지점 11 · 생존자가 손바닥에 그리는 간격 | `2193b8fbb36550c95c7c960f981ce30e4d2e61b239bd3b93ea270d10153bb0f2` |
 | [reedhaven-shelter-interview-gaon-v1.png](reedhaven-shelter-interview-gaon-v1.png) | 보호 지점 12 · 가온의 왼손 장갑과 오른손 검지 | `134def3548cea0f752f261a1d2e5a4b01d286e67665c6f6b97d22d4a823ef6aa` |
