@@ -153,7 +153,8 @@ def build_anchor_review(parsed_argument_values):
     workflow_temporary_root = Path(__file__).resolve().parents[2] / ".tmp"
     if not output_review_directory.is_relative_to(workflow_temporary_root):
         raise ValueError("검수 산출물은 워크플로우 .tmp 아래에만 생성합니다.")
-    with reserve_candidate_directory(output_review_directory, STANDING_ANIMATION_IDENTIFIER) as current_output_directory:
+    with reserve_candidate_directory(output_review_directory, STANDING_ANIMATION_IDENTIFIER,
+                                     imported_coordinate_path=parsed_argument_values.contacts_file) as current_output_directory:
         return write_anchor_candidate(parsed_argument_values, current_output_directory)
 
 

@@ -1,15 +1,16 @@
 """sheet-register의 후보 회차와 확정본. 호출자는 저장소 갱신 잠금을 보유한다."""
 from hashlib import sha256
 import json
-import re
 
 import yaml
 
 from workflow.common.actor_ledger import encode_animation_record, read_actor_source, read_asset_bytes
 from workflow.common.asset_registrations import RegistrationEdit, RegistrationLoader, physical_files
 from workflow.common.generation_records import write_record_atomically
+from workflow.common.animation_revisions import (
+    CANDIDATE_VERSION_PATTERN as REVISION, allocate_animation_revision, validate_animation_identifier,
+)
 
-REVISION = re.compile(r'v1-r([1-9][0-9]{0,8})')
 OPTIONS = {'candidateVersion', 'expectedMetadataSha256'}
 
 
@@ -38,14 +39,15 @@ def revision(root, job, request, animation, image, source, previous_hash):
     selected = request.get('candidateVersion')
     if request['version'] == 'v1' and not selected:
         return
+    validate_animation_identifier(animation['animationId'])
     folder = directory(root/'.local/sprite-revisions'/animation['animationId'])
     if selected:
-        version = selected
-    else:
-        greatest = max((int(m[1]) for f in folder.glob('*.json') if (m := REVISION.fullmatch(f.stem))), default=0)
-        version = f'v1-r{greatest + 1}'
-        if not REVISION.fullmatch(version) or request['version'] not in ('test', version):
-            raise ValueError('다음 테스트 회차는 ' + version + '입니다.')
+        return store_sheet_revision(folder, job, selected, animation, image, source, previous_hash, True)
+    with allocate_animation_revision(animation['animationId'], request['version'], asset_repository_root=root) as version:
+        return store_sheet_revision(folder, job, version, animation, image, source, previous_hash, False)
+
+
+def store_sheet_revision(folder, job, version, animation, image, source, previous_hash, selected):
     receipt = folder/(version + '.json')
     if receipt.is_symlink():
         raise ValueError('테스트 회차 링크 오류')

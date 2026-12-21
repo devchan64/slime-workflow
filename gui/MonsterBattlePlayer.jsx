@@ -154,7 +154,7 @@ function SheetStatus({label,sheet,connected,registeredCompanion}){
 
 function SheetPaths({role,actor,action}){
   const sheet=actor[action];
-  const source=sheet?.candidate?'로컬 후보 · '+sheet.review.run+' / '+actor.id:sheet?.path;
+  const source=sheet?.candidate?'로컬 후보 · '+sheet.animation.version+' · '+sheet.review.run+' / '+actor.id:sheet?.path;
   return <div>
     <strong>{role} · {actor.name||baseOptions.find(([id])=>id===actor.id)[1]}</strong>
     <p className="sprite-source-path">{actor.idle.isReady?'전투 준비 등록본 · ':'대기 · '}{actor.idle.path}</p>
@@ -266,7 +266,7 @@ export default function MonsterBattlePlayer({publishedSheet}){
           <SheetStatus label="공격" sheet={actors[0].attack} registeredCompanion={isCompanion(attacker)&&registeredAttack} connected={registeredAttack}/>
           <SheetStatus label="피격" sheet={actors[1].hurt} connected={!isHumanActor(target)&&!!registeredMonsterBattleSheetPath(target,'hurt')}/>
         </div>
-        {candidate&&<p>피격 후보는 6 FPS로 재생됩니다. 앵커와 머리 기준을 확인하세요.</p>}
+        {candidate&&<p>피격 후보 {actors[1].hurt.animation.version}은 6 FPS로 재생됩니다. 앵커와 머리 기준을 확인하세요.</p>}
         {actors[1].candidateError&&<p role="alert">피격 후보 · {actors[1].candidateError}</p>}
         <div className="ui-option-grid" role="group" aria-label="미리보기 기준선">
           <label><input type="checkbox" checked={heightGuide} onChange={event=>setHeightGuide(event.target.checked)}/>높이 기준선 · 40 / 80 / 120 / 160 px</label>

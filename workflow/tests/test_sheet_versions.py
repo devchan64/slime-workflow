@@ -48,6 +48,26 @@ class SheetVersionTests(unittest.TestCase):
     def snapshot(self):
         return {p:p.read_bytes() for p in [self.registry, self.lock, *(self.root/'assets').rglob('*')] if p.is_file()}
 
+    def test_generator_and_registration_share_revision_history(self):
+        from generators.animation.candidate_revision import reserve_candidate_directory
+        from concurrent.futures import ThreadPoolExecutor
+        animation_asset_identifier = 'monster.fox.idle'
+        custom_output_root = self.root.parent/'generated'
+        (custom_output_root/animation_asset_identifier/'prior'/'v1-r10').mkdir(parents=True)
+        with reserve_candidate_directory(custom_output_root, animation_asset_identifier) as generated_output_path:
+            self.assertEqual(generated_output_path.name, 'v1-r11')
+        with self.assertRaises(ValueError):
+            self.register('v1', candidateVersion='v1-r11')
+        self.assertEqual(self.register('test')['version'], 'v1-r12')
+        self.assertTrue(self.register('v1', candidateVersion='v1-r12')['confirmed'])
+        def generate_next_candidate():
+            with reserve_candidate_directory(self.root.parent/'other', animation_asset_identifier) as generated_output_path:
+                return generated_output_path.name
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            generation_task = executor.submit(generate_next_candidate)
+            registration_task = executor.submit(self.register, 'test')
+            self.assertEqual({generation_task.result(), registration_task.result()['version']}, {'v1-r13','v1-r14'})
+
     def test_revision_sequence_selection_and_reconfirmation(self):
         initial = self.snapshot()
         candidate = self.register('test')

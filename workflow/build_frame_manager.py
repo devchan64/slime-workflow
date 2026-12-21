@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from workflow.common.animation_review_payload import read_animation_review_payload
+from workflow.common.animation_revisions import CANDIDATE_VERSION_PATTERN
 from gui.ui_assets import resolve_review_ui_asset, read_review_shared_styles, read_animation_anchor_template
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -14,11 +15,31 @@ import traceback
 WORKFLOW_REPO_ROOT=Path(__file__).resolve().parents[1]
 MANAGER_PAGE_SPECS=(('walk-review','걷기 비교','walking','preview.html',False),('walk-anchors','걷기 앵커','walking','anchors.html',True),('standing-anchors','스탠딩 앵커','standing','preview.html',True))
 
+def select_walking_anchor_page(walking_review_directory):
+    # 시험 회차가 여러 개면 숫자로 비교한다. 구형 실행 폴더에는 anchors.html만 존재한다.
+    versioned_anchor_pages = {}
+    for anchor_page_path in walking_review_directory.glob('anchors-v1*.html'):
+        if anchor_page_path.is_symlink() or not anchor_page_path.is_file():
+            continue
+        anchor_version_label = anchor_page_path.stem.removeprefix('anchors-')
+        version_label_match = CANDIDATE_VERSION_PATTERN.fullmatch(anchor_version_label)
+        if version_label_match:
+            versioned_anchor_pages[int(version_label_match[1])] = anchor_page_path
+        elif anchor_version_label == 'v1':
+            versioned_anchor_pages[0] = anchor_page_path
+    if versioned_anchor_pages:
+        return versioned_anchor_pages[max(versioned_anchor_pages)]
+    return walking_review_directory/'anchors.html'
+
+
 def build_frame_manager(parsed_argument_values):
     selected_source_directories={'walking':parsed_argument_values.walking.resolve(),'standing':parsed_argument_values.standing.resolve()}
     for source_kind_name,source_directory_path in selected_source_directories.items():
         if not source_directory_path.is_relative_to(WORKFLOW_REPO_ROOT/'.tmp') or not source_directory_path.is_dir():raise ValueError(f'{source_kind_name}: 워크플로우 .tmp 실행 폴더가 필요합니다.')
+    walking_anchor_page = select_walking_anchor_page(selected_source_directories['walking'])
     for page_identifier_text,page_label_text,source_kind_name,page_filename_text,anchor_editor_enabled in MANAGER_PAGE_SPECS:
+        if page_identifier_text=='walk-anchors' and walking_anchor_page.is_file():
+            continue
         if not (selected_source_directories[source_kind_name]/page_filename_text).is_file():raise ValueError(f'검수 페이지 누락: {source_kind_name}/{page_filename_text}')
     output_manager_directory=WORKFLOW_REPO_ROOT/'.tmp'/datetime.now(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d_%H-%M-%S')
     output_manager_directory.mkdir(exist_ok=False)
@@ -38,6 +59,8 @@ def build_frame_manager(parsed_argument_values):
             for source_file_path in source_directory_path.iterdir():
                 if source_file_path.is_file() and (source_file_path.suffix.lower() in ('.png','.jpg','.webp','.gif') or source_file_path.name in permitted_page_names):
                     shutil.copy2(source_file_path,destination_asset_directory/source_file_path.name)
+            if source_kind_name == 'walking' and walking_anchor_page.name != 'anchors.html':
+                shutil.copy2(walking_anchor_page, destination_asset_directory/'anchors.html')
             emit_manager_trace('copy',source_kind_name)
         for page_identifier_text,page_label_text,source_kind_name,page_filename_text,anchor_editor_enabled in MANAGER_PAGE_SPECS:
             copied_review_path=output_manager_directory/source_kind_name/page_filename_text

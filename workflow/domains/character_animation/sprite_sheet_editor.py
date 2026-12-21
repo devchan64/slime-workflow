@@ -1,5 +1,6 @@
 """스프라이트 프레임 크롭과 앵커 정렬 결과를 별도 작업으로 저장한다."""
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, physical_files
+from workflow.common.animation_revisions import allocate_animation_revision
 from . import card_preview
 import base64
 import json
@@ -89,8 +90,10 @@ def read_monster_hurt_review_candidate(current_monster_identifier):
         current_image_bytes = current_paths[0].read_bytes()
         if not current_image_bytes or len(current_image_bytes) > SPRITE_SHEET_IMAGE_LIMIT:
             raise ValueError('후보 PNG 크기를 확인하세요.')
-        current_coordinates = json.loads(current_paths[1].read_text())
-        current_reference = json.loads(current_paths[2].read_text())
+        candidate_coordinate_bytes = current_paths[1].read_bytes()
+        candidate_reference_bytes = current_paths[2].read_bytes()
+        current_coordinates = json.loads(candidate_coordinate_bytes)
+        current_reference = json.loads(candidate_reference_bytes)
         if sha256(current_image_bytes).hexdigest() != current_reference.get('sheet_sha256'):
             raise ValueError('후보 이미지 해시가 검수 기록과 다릅니다.')
         with Image.open(BytesIO(current_image_bytes)) as current_image:
@@ -102,7 +105,17 @@ def read_monster_hurt_review_candidate(current_monster_identifier):
         current_frames = [{'frameId':frame['frameId'], 'rect':frame['rect'], 'anchor':frame['anchor']} for frame in current_coordinates['frames']]
         current_durations = [167,166,167,167,166,167,167,166]
         current_clip = {'clipId':'hurt.down_left','action':'hurt','direction':'down_left','frames':[{'frameId':frame['frameId'],'durationMs':duration} for frame,duration in zip(current_frames,current_durations)],'loop':False,'nextClipId':None}
-        return {'image':base64.b64encode(current_image_bytes).decode(),'animation':{'animationId':'monster.'+current_monster_identifier+'.hurt','version':'candidate','sheet':current_sheet,'frames':current_frames,'clips':[current_clip]},'path':current_monster_identifier,'candidate':True,'runtimeDimensions':{},'review':{'run':current_run.name,'head_basis':current_reference.get('head_basis'),'head_reference':current_reference.get('head_reference'),'head_requires_review':current_reference.get('head_requires_review',True)}}
+        candidate_animation_identifier = 'monster.' + current_monster_identifier + '.hurt'
+        candidate_source_key = 'hurt/' + current_run.name + '/' + '/'.join(
+            sha256(content).hexdigest() for content in (current_image_bytes, candidate_coordinate_bytes, candidate_reference_bytes))
+        with allocate_animation_revision(candidate_animation_identifier, candidate_source_key=candidate_source_key) as candidate_version_label:
+            return {'image':base64.b64encode(current_image_bytes).decode(),
+                    'animation':{'animationId':candidate_animation_identifier,'version':candidate_version_label,
+                                 'sheet':current_sheet,'frames':current_frames,'clips':[current_clip]},
+                    'path':current_monster_identifier,'candidate':True,'runtimeDimensions':{},
+                    'review':{'run':current_run.name, 'version':candidate_version_label,
+                              'head_basis':current_reference.get('head_basis'),'head_reference':current_reference.get('head_reference'),
+                              'head_requires_review':current_reference.get('head_requires_review',True)}}
     raise ValueError('이 몬스터의 피격 후보가 없습니다.')
 
 

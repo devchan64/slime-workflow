@@ -4,6 +4,7 @@ import tempfile
 import json
 import hashlib
 import unittest
+from unittest.mock import patch
 from argparse import Namespace
 from generators.animation.candidate_revision import reserve_candidate_directory
 from generators.animation.review_standing_anchors import build_anchor_review, load_contact_overrides
@@ -12,7 +13,14 @@ from PIL import Image
 from generators.animation.pack_walk_sheets import pack_walk_frames
 
 
-class WalkSheetPackingTests(unittest.TestCase):
+class IsolatedRevisionTests(unittest.TestCase):
+    def setUp(self):
+        temporary_history_root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.dict('os.environ', SLIME_ASSETS_ROOT=str(temporary_history_root/'assets')))
+        self.enterContext(patch('workflow.common.animation_revisions.ANIMATION_REVIEW_ROOT', temporary_history_root/'review'))
+
+
+class WalkSheetPackingTests(IsolatedRevisionTests):
     def test_all_cells_preserve_rgba(self):
         with tempfile.TemporaryDirectory() as temporary_root_name:
             temporary_root_path=Path(temporary_root_name)
@@ -54,7 +62,7 @@ class WalkSheetPackingTests(unittest.TestCase):
                 self.assertEqual(next_output_directory.name, 'v1-r1')
 
 
-class AnimationCandidateTests(unittest.TestCase):
+class AnimationCandidateTests(IsolatedRevisionTests):
     def test_numeric_revision_survives_confirmation_and_gaps(self):
         with tempfile.TemporaryDirectory() as temporary_root_name:
             review_output_root = Path(temporary_root_name)

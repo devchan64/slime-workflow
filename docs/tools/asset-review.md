@@ -30,14 +30,14 @@
 스탠딩은 기존 양발 중심/앞뒤 끝점 모드를 유지한다. 걷기 등 생성 시트는 공통 진입점으로 수동 지면 앵커를 편집한다.
 
 ```bash
-python3 workflow/build_animation_anchors.py --root .tmp/실행폴더 --animation-id character.default.white-shirt.walk --animation-version candidate-2026-09-20
+python3 workflow/build_animation_anchors.py --root .tmp/실행폴더 --animation-id character.default.white-shirt.walk --animation-version test
 ```
 
-`result.json`의 layout(열·행), frame_duration_ms, 4방향 outputs(image·size)를 읽어 `anchors.html`을 만든다. 같은 서버의 `/anchors.html`에서 열거나 `--entry anchors.html`로 시작한다. 프레임 수는 레이아웃에서 결정하므로 4×2 걷기는 방향당 8개, 총 32개다. 시트 크기가 열·행으로 나누어떨어지지 않으면 경계를 정수 내림 분할하여 443/444px 같은 셀을 명시하며 픽셀을 리사이즈하지 않는다.
+`result.json`의 layout(열·행), frame_duration_ms, 4방향 outputs(image·size)를 읽어 `anchors-v1-rN.html`을 만든다. 완료 로그에 표시된 파일명으로 연다. 예를 들어 첫 회차는 `--entry anchors-v1-r1.html`이다. 걷기 비교 링크용 `anchors.html`은 자동 생성한 사본만 갱신하며 기존 수동 페이지를 보존한다. 프레임 수는 레이아웃에서 결정하므로 4×2 걷기는 방향당 8개, 총 32개다. 시트 크기가 열·행으로 나누어떨어지지 않으면 경계를 정수 내림 분할하여 443/444px 같은 셀을 명시하며 픽셀을 리사이즈하지 않는다.
 
-초기 좌표는 셀 하단 중앙의 수동 편집 시작점이며 자동 검출·승인 좌표가 아니다. 공중 발과 접지 발의 평균으로 지면 앵커를 추정하지 않는다. 각 프레임의 지면 기준점을 클릭 또는 1px 버튼으로 지정한다. 저장 파일 `character-animation-anchor-review.json`에는 설명, 애니메이션 ID·버전, 시트 해시, 방향·프레임·정수 셀 영역·앵커가 포함된다. 좌표 모드는 anchor이며 points는 앵커 한 점이다. 저장해도 게임에 자동 적용되지 않는다.
+초기 좌표는 셀 하단 중앙의 수동 편집 시작점이며 자동 검출·승인 좌표가 아니다. 공중 발과 접지 발의 평균으로 지면 앵커를 추정하지 않는다. 각 프레임의 지면 기준점을 클릭 또는 1px 버튼으로 지정한다. 좌표 이력의 `coordinates.json`에는 설명, 애니메이션 ID·버전, 시트 해시, 방향·프레임·정수 셀 영역·앵커가 포함된다. 좌표 모드는 anchor이며 points는 앵커 한 점이다. 검수 JSON을 별도 보관할 때는 페이지에 기록된 `character-animation-anchor-review-v1-rN.json` 이름을 사용한다. 정규화 검수 JSON도 같은 버전을 표시한다. 저장해도 게임에 자동 적용되지 않는다.
 
-동일 명령에 `--coordinates /경로/character-animation-anchor-review.json`을 추가하면 편집값을 다시 읽는다. 스키마·중복 키·대상 ID/버전·시트 해시·프레임 수·셀 영역·정수 범위를 검증하며 불일치 시 실패한다. 스탠딩 전용 JSON과 공통 JSON은 구분한다.
+`--animation-version test`는 생략할 수 있다. `--coordinates /경로/character-animation-anchor-review-v1-r1.json`을 추가하면 같은 동작의 좌표를 새 회차로 불러온다. 기존 숫자형·날짜형 후보의 좌표도 원래 출처와 시트 해시를 검증한다. 명시적 회차는 다음 번호만 허용한다. 이미 확정된 시트를 검수할 때는 `--animation-version v1`을 사용한다. 이 경우 `anchors-v1.html`을 만들고 별도 보관 이름은 `character-animation-anchor-review-v1.json`이다. 기존 페이지의 내용이 다르면 별도 실행 폴더에서 검수한다. 스키마·중복 키·대상 ID/버전·시트 해시·프레임 수·셀 영역·정수 범위를 검증하며 불일치 시 실패한다. 스탠딩 전용 JSON과 공통 JSON은 구분한다.
 
 ## 워크프레임 관리도구
 
@@ -50,7 +50,7 @@ python3 workflow/build_animation_anchors.py --root .tmp/실행폴더 --animation
 ./scripts/workflow.sh gui --root .tmp/생성된관리도구폴더 --port 8770
 ```
 
-걷기 입력은 preview.html과 anchors.html, 스탠딩 입력은 preview.html이 필요하다. 필요한 페이지와 이미지 사본을 새 한국시간 실행 폴더에 모으며 원본 프롬프트와 로그는 복사하지 않는다. 메뉴 경로는 `/#walk-review`, `/#walk-anchors`, `/#standing-anchors`다. 통합 화면은 실행 시점의 스냅샷이며 후속 생성 결과는 명시적으로 다시 묶는다. 원본 실행 정보는 manager-source.json에 기록한다.
+걷기 입력은 preview.html과 앵커 페이지, 스탠딩 입력은 preview.html이 필요하다. 걷기 앵커는 가장 큰 숫자 회차를 검수 메뉴에 복사한다. 회차가 없으면 anchors-v1.html, 이전 실행의 anchors.html 순으로 찾는다. 메뉴에 복사하는 동작은 확정이나 등록을 수행하지 않는다. 필요한 페이지와 이미지 사본을 새 한국시간 실행 폴더에 모으며 원본 프롬프트와 로그는 복사하지 않는다. 메뉴 경로는 `/#walk-review`, `/#walk-anchors`, `/#standing-anchors`다. 통합 화면은 실행 시점의 스냅샷이며 후속 생성 결과는 명시적으로 다시 묶는다. 원본 실행 정보는 manager-source.json에 기록한다.
 
 화면의 색상·간격·입력·버튼·포커스 스타일은 `gui/ui/shared/review-ui.css`에서 관리한다. 각 생성기는 공통 스타일을 HTML에 삽입하므로 결과 페이지를 별도로 열어도 같은 UI를 사용한다. 통합 생성기는 입력 페이지의 좌표·이미지 메타데이터를 현재 템플릿에 적용한다. 기존 입력 파일은 변경하지 않는다. 앵커 편집은 미리보기와 방향·프레임/좌표 조정/저장 패널로 구성하며 좁은 화면에서는 세로로 배치한다.
 

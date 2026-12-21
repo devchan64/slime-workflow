@@ -128,8 +128,10 @@ for(const coordinateModeValue of ['anchor','foot-centers','endpoints']){
  const sampleFrameRecords=['down_left','down_right','up_left','up_right'].map(currentDirectionName=>({frameId:currentDirectionName+'.0',direction:currentDirectionName,image:'test.png',rect:{x:0,y:0,width:100,height:100},anchor:coordinateModeValue==='anchor'?{...sampleContactPoints[0]}:{x:10,y:20},contacts:sampleContactPoints.map(currentPointRecord=>({...currentPointRecord})),endpoints:coordinateModeValue==='endpoints'?[{x:6,y:20},{x:10,y:20},{x:10,y:20},{x:14,y:20}]:[]}));
  elementLookupTable.clear();
  const modeExecutionContext=vm.createContext({document:fakeDocumentAdapter,window:{addEventListener(){}},CustomEvent:class{},Image:class{set src(sourceImageLocation){this.onload();}},requestAnimationFrame(){},performance:{now:()=>0},URL,URLSearchParams,structuredClone,sessionStorage:{getItem:()=>null,removeItem(){}},Blob,setTimeout});
- currentReviewPayloadText=JSON.stringify({schemaVersion:1,frames:sampleFrameRecords,sourceMetadata:{coordinateMode:coordinateModeValue,sheets:[],gameRenderMetrics:{tileWidth:64,tileHeight:32,characterHeight:60}}});
+ currentReviewPayloadText=JSON.stringify({schemaVersion:1,frames:sampleFrameRecords,sourceMetadata:{animationId:"test.idle",animationVersion:"v1-r3",coordinateMode:coordinateModeValue,sheets:[],gameRenderMetrics:{tileWidth:64,tileHeight:32,characterHeight:60}}});
  vm.runInContext(anchorTemplateSource,modeExecutionContext);
+ assert.equal(vm.runInContext('buildCoordinateArtifact().source.animationVersion',modeExecutionContext),'v1-r3');
+ assert.match(selectMockElement('#anchorVersionLabel').textContent,/v1-r3/);
  await new Promise(currentResolveCallback=>setTimeout(currentResolveCallback,0));
  vm.runInContext(`
  const originalExportSnapshot=JSON.stringify(buildCoordinateArtifact());
@@ -211,3 +213,8 @@ for(const currentFailureText of [null,'이미지 로드 실패: sheet.png']){
 }
 currentImageLoadComplete=true;currentImageLoadFailure=null;
 `,testExecutionContext);
+
+for(const invalidVersionLabel of [undefined,'','v2','v1-r0','v1-r01','v1-r1000000000']){
+ currentReviewPayloadText=JSON.stringify({schemaVersion:1,frames:[{}],sourceMetadata:{animationId:'test.idle',animationVersion:invalidVersionLabel}});
+ assert.throws(()=>vm.runInNewContext(anchorTemplateSource,{document:fakeDocumentAdapter,window:{},URLSearchParams,structuredClone}),/검수 버전/);
+}
