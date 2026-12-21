@@ -1,0 +1,73 @@
+{
+  "actor": "mire",
+  "action": "idle",
+  "source": "assets/characters/mire/animations/idle/idle-v1.png",
+  "sha256": "3edff10b74d7f7f492315181f3adcf9ab1df387981af4c136d12a0e4d3a654db",
+  "referenceBodyHeight": 248.16058394160584,
+  "bodyReference": {
+    "frameId": "frame.0",
+    "headY": 3.839416058394164
+  },
+  "frames": [
+    {
+      "frame_id": "frame.0",
+      "anchor_x": 39.68472906403941,
+      "anchor_y": 252,
+      "duration_ms": 167
+    },
+    {
+      "frame_id": "frame.1",
+      "anchor_x": 39.68472906403941,
+      "anchor_y": 252,
+      "duration_ms": 166
+    },
+    {
+      "frame_id": "frame.2",
+      "anchor_x": 39.68472906403941,
+      "anchor_y": 252,
+      "duration_ms": 167
+    },
+    {
+      "frame_id": "frame.3",
+      "anchor_x": 39.68472906403941,
+      "anchor_y": 252,
+      "duration_ms": 167
+    },
+    {
+      "frame_id": "frame.4",
+      "anchor_x": 39.68472906403941,
+      "anchor_y": 252,
+      "duration_ms": 166
+    },
+    {
+      "frame_id": "frame.5",
+      "anchor_x": 39.68472906403941,
+      "anchor_y": 252,
+      "duration_ms": 167
+    },
+    {
+      "frame_id": "frame.6",
+      "anchor_x": 39.68472906403941,
+      "anchor_y": 252,
+      "duration_ms": 167
+    },
+    {
+      "frame_id": "frame.7",
+      "anchor_x": 39.68472906403941,
+      "anchor_y": 252,
+      "duration_ms": 166
+    },
+    {
+      "frame_id": "frame.8",
+      "anchor_x": 39.68472906403941,
+      "anchor_y": 252,
+      "duration_ms": 167
+    },
+    {
+      "frame_id": "frame.9",
+      "anchor_x": 39.68472906403941,
+      "anchor_y": 252,
+      "duration_ms": 167
+    }
+  ]
+}
