@@ -59,9 +59,9 @@ export function useSpriteWand(
   const currentEyeGuard = useMemo(
     () =>
       protectFaceEyes && frameColorIndices
-        ? resolveEyeProtection(convertedSheetData, currentFrameIndex, paletteColorRoles)
+        ? resolveEyeProtection(convertedSheetData, currentFrameIndex, effectiveColorRoles)
         : null,
-    [protectFaceEyes, frameColorIndices, convertedSheetData, currentFrameIndex, paletteColorRoles],
+    [protectFaceEyes, frameColorIndices, convertedSheetData, currentFrameIndex, effectiveColorRoles],
   );
   const selectedPixelMask = useMemo(() => {
     if (!pendingSelectionSeed || !frameColorIndices || !wandToolActive) return null;
@@ -99,7 +99,7 @@ export function useSpriteWand(
       sheetFrameIndex === currentFrameIndex
         ? currentEyeGuard
         : protectFaceEyes
-          ? resolveEyeProtection(convertedSheetData, sheetFrameIndex, paletteColorRoles)
+          ? resolveEyeProtection(convertedSheetData, sheetFrameIndex, effectiveColorRoles)
           : null;
     const bladeMask = convertedSheetData.bladeGuards?.[sheetFrameIndex];
     const protectedPixelMask = bladeMask && eyeMask

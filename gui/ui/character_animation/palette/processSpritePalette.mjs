@@ -224,8 +224,23 @@ export function expandBackgroundRoles(
   const expandedColorRoles = { ...paletteColorRoles };
   const maximumColorDistance = (backgroundColorTolerance / 100) ** 2;
   const maximumWhiteDistance = (whiteColorTolerance / 100) ** 2;
+  // 자동 추출한 팔레트에 순백이 없어도 지정된 흰 배경을 기준으로 비교한다.
+  const missingWhiteReference =
+    paletteColorRoles.FFFFFF === "background" && !colorHexValues.includes("FFFFFF")
+      ? convertSpriteColor(255, 255, 255)
+      : null;
   colorHexValues.forEach((colorHexToken, paletteIndexValue) => {
     if (paletteColorRoles[colorHexToken] === "keep") return;
+    if (missingWhiteReference) {
+      const packedColorValue = parseInt(colorHexToken, 16);
+      const paletteEntryLab = convertSpriteColor(
+        packedColorValue >> 16,
+        (packedColorValue >> 8) & 255,
+        packedColorValue & 255,
+      );
+      if (squaredColorDistance(missingWhiteReference, paletteEntryLab) <= maximumWhiteDistance)
+        expandedColorRoles[colorHexToken] = "background";
+    }
     if (
       backgroundColorIndices.some(
         (backgroundColorIndex) =>

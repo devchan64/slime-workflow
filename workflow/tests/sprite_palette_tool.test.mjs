@@ -568,3 +568,20 @@ test("이력 마스크는 기존 보정색을 유지하고 가려진 원본 색�
   );
   assert.deepEqual([...sheet.savedMasks[0]], [0, 1]);
 });
+
+test("순백 없는 팔레트에서 흰 배경과 외곽을 구분하고 유지색과 눈을 보호한다", () => {
+  const colorHexValues = parseSpritePalette("F8F4F2 D6D5D5 F7F7F7 382720");
+  const convertedSheetData = { colorHexValues, ...buildPaletteLookup(colorHexValues), frameWidthPixels: 5 };
+  const originalColorRoles = { FFFFFF: "background", F7F7F7: "keep" };
+  const globalColorRoles = expandBackgroundRoles(convertedSheetData, originalColorRoles, 10);
+  assert.deepEqual(globalColorRoles, { ...originalColorRoles, F8F4F2: "background" });
+  assert.equal(expandBackgroundRoles(convertedSheetData, originalColorRoles, 13).D6D5D5, "background");
+  assert.deepEqual(expandBackgroundRoles(convertedSheetData, {}, 10), {});
+  assert.deepEqual(expandBackgroundRoles(convertedSheetData, originalColorRoles, 0), originalColorRoles);
+  const frameColorIndices = Uint8Array.of(1, 1, 4, 3, 1);
+  const protectedPixelMask = Uint8Array.of(0, 1, 0, 0, 0);
+  assert.deepEqual(
+    [...selectFrameMask(frameColorIndices, convertedSheetData, globalColorRoles, "connected", protectedPixelMask)],
+    [1, 0, 0, 0, 1],
+  );
+});
