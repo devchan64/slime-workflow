@@ -1,6 +1,6 @@
 import {applyTerrainAmbientTint,mountTerrainEffectLayer} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 import {resolveCityTileTextures,resolveTownGroundFrame,resolveReedFrameForMap,drawWaypoint,resolveFieldTileTextures,collectTerrainTextureSources,createTerrainAtlas,TERRAIN_ATLAS,drawCityBuildingSprite,resolveCityGroundDepth,TERRAIN_DEPTH,mapAnnotationDepth,resolveMapTileSize,resolveGrassFrameForMap,resolvePavingFrameForMap,selectFieldRoadFrame} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
-import {GAME_INTERNAL_RESOLUTION_SCALE,drawActorContactShadow,roadConnections,waterConnections} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/game-render-profile.mjs';
+import {MAP_BUFFER_WIDTH,MAP_BUFFER_HEIGHT,drawActorContactShadow,roadConnections,waterConnections} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/game-render-profile.mjs';
 import * as Phaser from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/phaser.mjs';
 import {FIELD_TILE_BOUNDARY_ALPHA,FIELD_RENDER_METRICS,updateFieldActorOcclusion,resolveGuardDisplayPlacement,projectGuardDisplayCenter,GUARD_CENTER_FOOTPRINT_SIZE,drawTownMaterialEdges,drawFieldCellObjects,drawFieldSceneryObject,resolveFieldSceneryPlacement,resolveFieldSceneryDepth,resolveFieldSurfaceDepth,drawFieldAuraPanel,drawFieldMeshBoundary,buildFieldBoundaryPanels,rotateSurfacePosition} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 
@@ -105,15 +105,18 @@ const MAP_EXPORT_TIMEOUT_MS=15000;
 
 function readReviewViewportSize(currentMapCanvas){
  const currentViewportBounds=currentMapCanvas.parentElement.getBoundingClientRect();
- const currentPixelWidth=Math.round(currentViewportBounds.width*GAME_INTERNAL_RESOLUTION_SCALE);
- const currentPixelHeight=Math.round(currentViewportBounds.height*GAME_INTERNAL_RESOLUTION_SCALE);
+ // 4:3 검수 화면은 게임 버퍼와 일치시키고 다른 비율은 축별 왜곡 없이 맞춘다.
+ const scale=Math.min(MAP_BUFFER_WIDTH/currentViewportBounds.width,MAP_BUFFER_HEIGHT/currentViewportBounds.height);
+ const currentPixelWidth=Math.round(currentViewportBounds.width*scale);
+ const currentPixelHeight=Math.round(currentViewportBounds.height*scale);
  if(!Number.isFinite(currentPixelWidth)||!Number.isFinite(currentPixelHeight)||currentPixelWidth<=0||currentPixelHeight<=0)throw Error('맵 표시 영역 크기가 유효하지 않습니다. 화면을 펼친 뒤 새로고침하세요.');
- return {width:currentPixelWidth,height:currentPixelHeight};
+ return {width:currentPixelWidth,height:currentPixelHeight,scale};
 }
 function resizeReviewViewport(currentFieldGame,currentMapCanvas){
  const currentViewportSize=readReviewViewportSize(currentMapCanvas);
  if(currentFieldGame.scale.width!==currentViewportSize.width||currentFieldGame.scale.height!==currentViewportSize.height)currentFieldGame.scale.resize(currentViewportSize.width,currentViewportSize.height);
  currentMapCanvas.style.width='100%';currentMapCanvas.style.height='100%';
+ return currentViewportSize.scale;
 }
 
 /** 화면 컨트롤·에셋 로딩은 어댑터, 면·UV·탑·오러 그리기는 공용 라이브러리가 소유한다. */
@@ -127,7 +130,8 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
  let currentExportInProgress=false;
  const currentReadyPromise=new Promise((currentResolveValue,currentRejectValue)=>{currentResolveReady=currentResolveValue;currentRejectReady=currentRejectValue;});
  const currentInitialSize=readReviewViewportSize(currentMapCanvas);
- const currentFieldGame=new Phaser.Game({type:Phaser.WEBGL,canvas:currentMapCanvas,width:currentInitialSize.width,height:currentInitialSize.height,scale:{mode:Phaser.Scale.NONE,zoom:1/GAME_INTERNAL_RESOLUTION_SCALE},render:{antialias:true,pixelArt:false,roundPixels:false},transparent:true,banner:false,audio:{noAudio:true},input:{mouse:false,touch:false,keyboard:false},scene:{create(){currentFieldScene=this;currentResolveReady();}}});
+ let bufferScale=currentInitialSize.scale;
+ const currentFieldGame=new Phaser.Game({type:Phaser.WEBGL,canvas:currentMapCanvas,width:currentInitialSize.width,height:currentInitialSize.height,scale:{mode:Phaser.Scale.NONE,zoom:1/bufferScale},render:{antialias:true,pixelArt:false,roundPixels:false},transparent:true,banner:false,audio:{noAudio:true},input:{mouse:false,touch:false,keyboard:false},scene:{create(){currentFieldScene=this;currentResolveReady();}}});
  function disposeSharedFieldReview(){
   if(currentReviewDisposed)return;
   currentReviewDisposed=true;
@@ -189,7 +193,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      function label(point,text){
       const node=currentFieldScene.add.text(point.x,point.y,text,{
        fontSize:'13px',fontStyle:'bold',color:'#fff',backgroundColor:'#092732',
-       resolution:GAME_INTERNAL_RESOLUTION_SCALE,padding:{x:5,y:3}
+       resolution:bufferScale,padding:{x:5,y:3}
       }).setOrigin(.5,1).setScale(unit).setDepth(1e8);
       const width=node.displayWidth,height=node.displayHeight;
       for(const other of labels.slice().sort((a,b)=>b.y-a.y)){
@@ -221,8 +225,8 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
  }
  function updateSharedReviewCamera(currentViewSettings){
   if(currentExportInProgress)return;
-  resizeReviewViewport(currentFieldGame,currentMapCanvas);
-  currentFieldScene.cameras.main.setOrigin(0,0).setZoom(currentViewSettings.scale*GAME_INTERNAL_RESOLUTION_SCALE).setScroll(-currentViewSettings.offsetX/currentViewSettings.scale,-currentViewSettings.offsetY/currentViewSettings.scale);
+  bufferScale=resizeReviewViewport(currentFieldGame,currentMapCanvas);
+  currentFieldScene.cameras.main.setOrigin(0,0).setZoom(currentViewSettings.scale*bufferScale).setScroll(-currentViewSettings.offsetX/currentViewSettings.scale,-currentViewSettings.offsetY/currentViewSettings.scale);
  }
  function drawTemporaryBillboard(currentPreview,currentMapRecord,currentCenter,currentOptions){
   if(!currentPreview)return;
@@ -280,11 +284,11 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
    if(!currentTargetRecord)return;
    const currentTargetPoints=currentTargetRecord.points;
    currentHoverGraphic=currentFieldScene.add.graphics().setDepth(MAP_HOVER_OVERLAY_DEPTH);
-   currentHoverGraphic.lineStyle(MAP_HOVER_BORDER_WIDTH/currentFieldScene.cameras.main.zoom*GAME_INTERNAL_RESOLUTION_SCALE,MAP_HOVER_OVERLAY_COLOR,1);
+   currentHoverGraphic.lineStyle(MAP_HOVER_BORDER_WIDTH/currentFieldScene.cameras.main.zoom*bufferScale,MAP_HOVER_OVERLAY_COLOR,1);
    currentHoverGraphic.fillStyle(MAP_HOVER_OVERLAY_COLOR,MAP_HOVER_OVERLAY_ALPHA);
    currentHoverGraphic.fillPoints(currentTargetPoints,true);
    currentHoverGraphic.strokePoints(currentTargetPoints,true);
-   const currentLabelScale=GAME_INTERNAL_RESOLUTION_SCALE/currentFieldScene.cameras.main.zoom;
+   const currentLabelScale=bufferScale/currentFieldScene.cameras.main.zoom;
    const currentLabelText=`${currentTargetRecord.kind} (${currentTargetRecord.column}, ${currentTargetRecord.row})${currentTargetRecord.object?' · '+currentTargetRecord.object:''}`;
    currentHoverLabel=currentFieldScene.add.text(currentTargetPoints.reduce((currentPointSum,currentFacePoint)=>currentPointSum+currentFacePoint.x,0)/currentTargetPoints.length,Math.min(...currentTargetPoints.map(currentFacePoint=>currentFacePoint.y))-MAP_HOVER_LABEL_OFFSET*currentLabelScale,currentLabelText,MAP_HOVER_LABEL_STYLE).setOrigin(0.5,1).setScale(currentLabelScale).setDepth(MAP_HOVER_OVERLAY_DEPTH);
   },

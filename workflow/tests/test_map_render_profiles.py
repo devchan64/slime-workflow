@@ -26,6 +26,7 @@ class MapRenderProfileTests(unittest.TestCase):
     def test_town_billboards_resolve_registered_originals(self):
         from workflow.build_block_map_review import load_current_texture_records
         current_texture_catalog = load_current_texture_records()
+        self.assertEqual(current_texture_catalog['waypoint-guide-v1']['source'], 'assets/sprites/effects/waypoint/waypoint-guide-v1.png')
         for current_city_identifier in ('iseulon', 'reedhaven', 'stonewarm', 'grainstead', 'saltford'):
             current_map_record = load_registered_map_review(current_city_identifier)
             self.assertTrue(current_map_record['objects'])

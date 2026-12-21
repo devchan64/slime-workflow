@@ -324,7 +324,7 @@ assert.equal(currentSourceList.children[1].children[1].children[0].children[0].c
         current_adapter_source=current_adapter_source.replace('export async function','async function').replace('export function','function')
         current_script_source=r"""
 const assert=require('node:assert/strict');
-const TERRAIN_DEPTH={actor:1,overlay:2},GAME_INTERNAL_RESOLUTION_SCALE=2;
+const TERRAIN_DEPTH={actor:1,overlay:2},MAP_BUFFER_WIDTH=1280,MAP_BUFFER_HEIGHT=960;
 const currentEventHandlers=new Map();
 const window={addEventListener:(name,callback)=>currentEventHandlers.set(name,callback),removeEventListener:name=>currentEventHandlers.delete(name)};
 let currentDestroyCount=0,currentBootCallback,currentFailAtlas=false;
@@ -389,21 +389,25 @@ SOURCE
         current_resize_source=current_adapter_source.split('function readReviewViewportSize',1)[1].split('/** 화면 컨트롤',1)[0]
         current_script_source=r"""
 const assert=require('node:assert/strict');
-const GAME_INTERNAL_RESOLUTION_SCALE=2;
+const MAP_BUFFER_WIDTH=1280,MAP_BUFFER_HEIGHT=960;
 SOURCE
 let currentParentBounds={width:859,height:644.25};
 const currentCanvasElement={clientWidth:287,clientHeight:0,style:{},parentElement:{getBoundingClientRect:()=>currentParentBounds}};
 let currentResizeCalls=0;
 const currentFieldGame={scale:{width:574,height:0,resize(width,height){currentResizeCalls++;this.width=width;this.height=height;currentCanvasElement.style.height='0px';}}};
 resizeReviewViewport(currentFieldGame,currentCanvasElement);
-assert.equal(currentFieldGame.scale.width,1718);
-assert.equal(currentFieldGame.scale.height,1289);
+assert.equal(currentFieldGame.scale.width,1280);
+assert.equal(currentFieldGame.scale.height,960);
 assert.equal(currentCanvasElement.style.height,'100%');
 resizeReviewViewport(currentFieldGame,currentCanvasElement);
 assert.equal(currentResizeCalls,1);
 currentParentBounds={width:390,height:292.5};
-resizeReviewViewport(currentFieldGame,currentCanvasElement);
-assert.equal(currentFieldGame.scale.height,585);
+assert.equal(resizeReviewViewport(currentFieldGame,currentCanvasElement),1280/390);
+assert.equal(currentFieldGame.scale.height,960);
+assert.equal(currentResizeCalls,1);
+currentParentBounds={width:800,height:400};
+assert.equal(resizeReviewViewport(currentFieldGame,currentCanvasElement),1.6);
+assert.equal(currentFieldGame.scale.height,640);
 currentParentBounds={width:390,height:0};
 assert.throws(()=>resizeReviewViewport(currentFieldGame,currentCanvasElement),/크기가 유효하지/);
 assert.equal(currentResizeCalls,2);

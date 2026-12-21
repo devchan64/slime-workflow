@@ -65,6 +65,7 @@ def load_current_texture_records(validate_complete_inventory=True):
         if current_asset_record.get('source', {}).get('lifecycle_status') == 'retired':
             continue
         if (not current_asset_record.get('managementId', '').startswith('image.scenery.')
+                and current_asset_record.get('managementId') != 'image.effects.waypoint-guide.loop'
                 and current_asset_record.get('managementId') not in current_billboard_categories):
             continue
         current_billboard_id = current_asset_record['managementId']

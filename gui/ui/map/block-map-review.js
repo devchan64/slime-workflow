@@ -238,9 +238,10 @@ function renderSharedReviewMap(currentFitRequested,currentOptionOverrides={}){
   renderAppliedTileSourceList();
  }
  updateReviewZoomControls();
+ const resolutionLabel=`내부 해상도 ${currentMapCanvas.width}×${currentMapCanvas.height}px`;
  document.querySelector('#status').textContent=isFieldMapReview
-  ?`게임 공용 필드 렌더러 · 내부 해상도 2배 · 높이 단위 ${FIELD_RENDER_METRICS.elevationHeight}px · 타일 ${currentMapRenderOptions.tileWidth}×${currentMapRenderOptions.tileHeight} · 빌보드 ${currentMapRenderOptions.billboardScale}배 · 결계 높이 ${FIELD_SAFE_AURA_PROFILE.height}px · 고정 시점`
-  :`게임 공용 마을 렌더러 · 내부 해상도 2배 · 건물 ${currentMapRecord.buildings.length}개 · 고정 시점`;
+  ?`게임 공용 필드 렌더러 · ${resolutionLabel} · 높이 단위 ${FIELD_RENDER_METRICS.elevationHeight}px · 타일 ${currentMapRenderOptions.tileWidth}×${currentMapRenderOptions.tileHeight} · 빌보드 ${currentMapRenderOptions.billboardScale}배 · 결계 높이 ${FIELD_SAFE_AURA_PROFILE.height}px · 고정 시점`
+  :`게임 공용 마을 렌더러 · ${resolutionLabel} · 건물 ${currentMapRecord.buildings.length}개 · 고정 시점`;
 }
 if(document.querySelector('#show-safe-boundary'))document.querySelector('#show-safe-boundary').onchange=()=>renderBlockMap();
 function focusReviewBuilding(currentBuildingIdentifier){
