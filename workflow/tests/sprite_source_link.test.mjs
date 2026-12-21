@@ -40,6 +40,10 @@ test('시트 경로와 검색 분류가 원본 저장 위치를 유지한다',()
 });
 
 test('전투 준비 시트는 전투 에셋으로 표시한다',()=>{
+  const root = 'assets/characters/doyun/animations/';
+  assert.equal(sheetCategory(root+'ready/ready-v1.png'),'characterBattle');
+  assert.equal(sheetCategory(root+'idle/idle-v1.png'),'character');
+  assert.equal(sheetCategory(root+'walk/walk-v1.png'),'character');
  const path='assets/sprites/monsters/registered/slime/ready-v1/sheet.png';
  assert.equal(sheetCategory(path),'monsterBattle');
  assert.equal(sheetTitle(path),'slime · 전투 준비 v1 · 등록본');
