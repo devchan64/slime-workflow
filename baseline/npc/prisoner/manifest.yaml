@@ -62,3 +62,12 @@ field_motion_review:
   source_sheet_sha256: 5d6c636e5802ccb28554e223ef7831d640a2bb9925aa8e80096d1fad676974ff
   source_panel: top_right
   extraction: 오른쪽 위 패널의 전신을 비율 유지해 704px 높이로 맞추고 상하 32px 여백 적용
+
+face_reference:
+  path: character-prisoner-face-front-square-v1.png
+  sha256: 339d443298bc465a3bc2619619270ea41d4545c1421a927b52135113503765d5
+  width: 256
+  height: 256
+  provenance:
+    generator: ImageGen
+    status: user_approved

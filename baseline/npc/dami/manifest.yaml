@@ -63,3 +63,12 @@ field_motion_review:
   source_panel: top_right
   extraction: 오른쪽 위 패널의 전신을 비율 유지해 704px 높이로 맞추고 상하 32px 여백 적용
   comparison: 남성 기본형과 어깨, 손끝, 발 위치가 비슷하며 고개를 들고 양팔을 내린 중립 자세다.
+
+face_reference:
+  path: character-dami-face-front-square-v1.png
+  sha256: e6351bdee0b7d821b41b1efb862f4cf4c2ce68a55bf3d61c5b0814640fa2bc0b
+  width: 256
+  height: 256
+  provenance:
+    generator: ImageGen
+    status: user_approved

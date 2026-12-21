@@ -77,3 +77,12 @@ field_motion_review:
   estimated_heads: 6.26
   extraction: crop=445:612:698:0,scale=526:723:flags=lanczos,setsar=1,pad=max(iw\,512):768:(ow-iw)/2:(oh-ih)/2:white,crop=512:768
   source_sheet: character-eden-four-directions-v1.png
+
+face_reference:
+  path: character-eden-face-front-square-v1.png
+  sha256: 172407c91be2178cbf06f53f20d163951b4f93a8deadb225fa058dff1450fcdd
+  width: 256
+  height: 256
+  provenance:
+    generator: ImageGen
+    status: user_approved
