@@ -4,7 +4,7 @@
 
 | 이미지 | 참조 용도 | SHA-256 |
 |---|---|---|
-| [grainstead-eagle-eye-v1.png](grainstead-eagle-eye-v1.png) | 이글아이뷰 원경 | `b867a0a714048a120482a07932695fae051aacee9d433a2766ffd67e82295d44` |
+| [grainstead-eagle-eye-v1.png](grainstead-eagle-eye-v1.png) | 이글아이뷰 원경 | `49dcbcb4e883bdf917a4396ace5bd6548ead936a359209144d60092c9409b156` |
 | [grainstead-world-scene-v1.png](grainstead-world-scene-v1.png) | 세계관 장면: 건조 마당에서 공동 창고로 | `344ef7b78efad84257679ddcf55f71185776cd9b847723d1c77099eb42feba3d` |
 
 ## 이글아이뷰 v1
