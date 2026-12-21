@@ -2,7 +2,7 @@ import {readSavedSheet} from "./spriteSave.mjs";
 import {actorFolder,attackMotions,attackClipFor,slashPath} from './battleMotions.mjs';
 import {isHumanActor,isCompanion,companionCatalog,loadCompanionBattleActor} from './companionBattle.mjs';
 import React,{useEffect,useRef,useState} from 'react';
-import {createBattleActorImage,renderBattleSceneFrame,placeBattleActors,createBattleActorLabel,calculateBattleActorBounds,createBattleStage,readBattleSpriteGeometry,BATTLE_PRESENTATION_DEFINITION,BATTLE_BACKGROUND_OPTIONS,CellAnimation,firstHitMarkerFrame,hitMarkerFrames,hurtMarkerOffset,createBoardActorAnimation,bindCellTexture,calculateMonsterIdleScale,resolveActorDisplayHeight,resolveActorBodyHeight,calculateBattleActorSheetScale,ACTOR_SIZES,MONSTER_BATTLE_OPTIONS,registeredMonsterIdlePath,registeredMonsterBattleSheetPath,resolveActorArtworkDirection,shouldMirrorPresentationActor,calculateBattleViewport,prepareBattlePlayback,sampleBattleCombatant,advanceBattlePlayback,hasPresentationPlaybackCompleted} from './ui/battle/vendor/battle-renderer/battle-renderer.mjs';
+import {createBattleActorImage,renderBattleSceneFrame,placeBattleActors,createBattleActorLabel,calculateBattleActorBounds,createBattleStage,readBattleSpriteGeometry,BATTLE_PRESENTATION_DEFINITION,BATTLE_BACKGROUND_OPTIONS,CellAnimation,firstHitMarkerFrame,hitMarkerFrames,hurtMarkerOffset,createBoardActorAnimation,bindCellTexture,calculateMonsterReadyScale,combatSheetId,resolveActorDisplayHeight,resolveActorBodyHeight,calculateBattleActorSheetScale,ACTOR_SIZES,MONSTER_BATTLE_OPTIONS,registeredMonsterIdlePath,registeredMonsterBattleSheetPath,resolveActorArtworkDirection,shouldMirrorPresentationActor,calculateBattleViewport,prepareBattlePlayback,sampleBattleCombatant,advanceBattlePlayback,hasPresentationPlaybackCompleted} from './ui/battle/vendor/battle-renderer/battle-renderer.mjs';
 import StatusTag from './StatusTag.jsx';
 import GeneratorSectionCard from './GeneratorSectionCard.jsx';
 import {managementCommand} from './managementCommand.js';
@@ -13,7 +13,7 @@ const baseOptions=[['player','기본 플레이어'],...MONSTER_BATTLE_OPTIONS];
 const viewportOptions=[{id:'4:3',label:'4:3',width:720,height:540},{id:'16:9',label:'16:9',width:720,height:405},{id:'2:1',label:'2:1',width:720,height:360}];
 function loadImage(source){return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('전투 이미지 로딩에 실패했습니다.'));image.src=source;});}
 const imageFromData=data=>loadImage('data:image/png;base64,'+data);
-async function loadActor(catalog,id,role,signal,hurtSource='registered',motionPath){
+async function loadActor(catalog,id,role,signal,hurtSource='registered',motionPath,sizeClass){
   const load=path=>managementCommand('character-animation','sheet-image',{source:'assets',path},{signal});
   if(isCompanion(id)){
     const profile=catalog.get(id);
@@ -33,17 +33,18 @@ async function loadActor(catalog,id,role,signal,hurtSource='registered',motionPa
     const idle={...ready,isReady:true};
     return {id,idle,attack,hurt:null,fallbackIdle:fieldIdle};
   }
+  const sheetId=combatSheetId(id,sizeClass);
   const idlePath=registeredMonsterIdlePath(id);
-  const attackPath=motionPath||registeredMonsterBattleSheetPath(id,'attack');
-  const hurtPath=registeredMonsterBattleSheetPath(id,'hurt');
-  const readyPath=registeredMonsterBattleSheetPath(id,'ready');
+  const attackPath=motionPath||registeredMonsterBattleSheetPath(sheetId,'attack');
+  const hurtPath=registeredMonsterBattleSheetPath(sheetId,'hurt');
+  const readyPath=registeredMonsterBattleSheetPath(sheetId,'ready');
   if(!readyPath)throw new Error('등록된 전투 준비 시트가 없습니다: '+id);
   const [registeredIdle,attack,ready]=await Promise.all([idlePath?load(idlePath):null,role==='attack'&&attackPath?load(attackPath):null,load(readyPath)]);
   const idle={...ready,isReady:true,runtimeDimensions:{...ready.runtimeDimensions,gameBodyHeight:registeredIdle?.runtimeDimensions?.gameBodyHeight??ready.runtimeDimensions?.gameBodyHeight}};
   let hurt=null,candidateError='';
   if(role==='hurt'&&hurtSource==='candidate'){try{hurt=await managementCommand('character-animation','sheet-image',{source:'candidate',path:id},{signal});}catch(error){if(signal.aborted)throw error;candidateError=error.message;}}
   else if(role==='hurt'&&hurtPath)hurt=await load(hurtPath);
-  return {id,idle,attack,hurt,candidateError,fallbackIdle:registeredIdle};
+  return {id,sheetId,idle,attack,hurt,candidateError,fallbackIdle:registeredIdle};
 }
 function BattleCanvas({actors,request,zoom,backgroundId,paused,heightGuide,anchorGuide,targetSize,viewportSize,onFrame,onError}){
   const holder=useRef(null),requestRef=useRef(request),zoomRef=useRef(zoom),pausedRef=useRef(paused),guideRef=useRef({heightGuide,anchorGuide}),callbacks=useRef({onFrame,onError});requestRef.current=request;zoomRef.current=zoom;pausedRef.current=paused;guideRef.current={heightGuide,anchorGuide};callbacks.current={onFrame,onError};
@@ -84,7 +85,7 @@ function BattleCanvas({actors,request,zoom,backgroundId,paused,heightGuide,ancho
           entries.forEach((actor,index)=>Object.entries(actor.sheets).forEach(([action,sheet])=>{const key=`actor-${index}-${action}`;sheet.key=key;this.textures.addImage(key,sheet.image);bindCellTexture(this,key,sheet.animation);}));
           const leftIndex=isHumanActor(entries[1].id)&&!isHumanActor(entries[0].id)?1:0;
           const heights=sizes.map(size=>baseHeight*size*zoomRef.current);
-          const scales=entries.map((actor,index)=>isHumanActor(actor.id)?heights[index]/actor.sheets.idle.runtimeDimensions.referenceBodyHeight:calculateMonsterIdleScale(heights[index],actor.sheets.idle.animation.data.frames[0].rect.height,actor.id));
+          const scales=entries.map((actor,index)=>isHumanActor(actor.id)?heights[index]/actor.sheets.idle.runtimeDimensions.referenceBodyHeight:calculateMonsterReadyScale(heights[index],actor.sheets.idle.animation.data.frames[0].rect.height,actor.sheetId));
           guideScale=baseHeight/80;
           shadows=stage.shadows;
           renders=entries.map((actor,index)=>{const image=createBattleActorImage(this,0,ground,`actor-${index}-idle`,{depth:2,scale:scales[index],mirror:shouldMirrorPresentationActor((actor.direction||resolveActorArtworkDirection(isHumanActor(actor.id)?'human':actor.id)),index===leftIndex),outline:actor.id==='player'});const name=actor.id==='player'?null:createBattleActorLabel(this,{x:0,ground,baseHeight,text:actor.name||labelFor(actor.id),side:index===leftIndex?'ally':'enemy',zoom:1,depth:4});actor.frameGeometry=readBattleSpriteGeometry(actor.sheets.idle.image,actor.sheets.idle.animation);actor.hitGeometry=actor.sheets.hurt?new Map([...actor.frameGeometry,...readBattleSpriteGeometry(actor.sheets.hurt.image,actor.sheets.hurt.animation)]):actor.frameGeometry;return {actor,image,name,mirror:image.flipX};});
@@ -119,7 +120,7 @@ function BattleCanvas({actors,request,zoom,backgroundId,paused,heightGuide,ancho
             const {x:position,playback}=sampleBattleCombatant({active:playing,position:{baseX:render.baseX,direction,actorIndex:index,elapsed,firstHitTime:hitTime,lastHitTime,reactionElapsed,reactionInitial:reaction.initial,reactionPeak:reaction.peak,bodyHeight:render.height,approachDistance:renders[0].approach,preparationRatio:definition.preparationBodyRatio,attackRatio:definition.attackBodyRatio,reactionRiseMs:definition.reactionRiseMs,recoveryMs:definition.recoveryDurationMs,melee:true},playback:{isAttacker:index===0,isTarget:playing&&index===1,attackActive:playing&&clock.attackActive,clipElapsed:playing?elapsed:playbackTime,attackElapsed:clock.attackElapsed,reactionElapsed:playing?reactionElapsed:Infinity,hurtDuration,outcome:'hit'}});
             if(guideRef.current.anchorGuide){guides.lineStyle(1,0xff6767,0.95).lineBetween(render.baseX,0,render.baseX,viewportHeight).lineBetween(position-10,ground,position+10,ground).strokeCircle(position,ground,5);}
             if(guideRef.current.anchorGuide){const edge=direction*(index===0?1:-1)*automatic[index];const x=position+edge;edges.push(x);guides.lineStyle(1,0xffd36a,0.95).lineBetween(x,0,x,viewportHeight);}
-            return {image:render.image,label:render.name,shadows,sheets:render.actor.sheets,playback,x:position,y:ground,bodyHeight:render.height,mirror:render.mirror,style:({action,sheet})=>({scale:calculateBattleActorSheetScale({actorKind:isHumanActor(render.actor.id)?'human':render.actor.id,action,version:sheet.animation.data.version,bodyHeight:render.height,baseScale:render.scale,playerAttackBodyHeight:sheet.runtimeDimensions?.referenceBodyHeight}),shadow:sheet.runtimeDimensions?.battleShadow??{width:0.48,height:0.1,opacity:0.45}})};
+            return {image:render.image,label:render.name,shadows,sheets:render.actor.sheets,playback,x:position,y:ground,bodyHeight:render.height,mirror:render.mirror,style:({action,sheet})=>({scale:calculateBattleActorSheetScale({actorKind:isHumanActor(render.actor.id)?'human':render.actor.sheetId,action,version:sheet.animation.data.version,bodyHeight:render.height,baseScale:render.scale,playerAttackBodyHeight:sheet.runtimeDimensions?.referenceBodyHeight}),shadow:sheet.runtimeDimensions?.battleShadow??{width:0.48,height:0.1,opacity:0.45}})};
           });
           distanceLabel.setVisible(edges.length===2);
           if(edges.length===2){
@@ -214,13 +215,13 @@ export default function MonsterBattlePlayer({publishedSheet}){
   const clips=actors?.[0].attack?.animation.clips??[];
   useEffect(()=>{if(!open)return;const controller=new AbortController();setBusy(true);setActors(null);setError('');setFrame('');setReviewFrame(1);setPaused(true);setRequest(previous=>({action:'idle',serial:previous.serial+1}));
     setWaiting(false);
-    const load=()=>Promise.all([loadActor(selectedCatalog,attacker,'attack',controller.signal,'registered',selectedPath),loadActor(selectedCatalog,target,'hurt',controller.signal,isHumanActor(target)?'registered':hurtSource)]);
+    const load=()=>Promise.all([loadActor(selectedCatalog,attacker,'attack',controller.signal,'registered',selectedPath),loadActor(selectedCatalog,target,'hurt',controller.signal,isHumanActor(target)?'registered':hurtSource,undefined,targetSize)]);
     readSavedSheet(load,null,controller.signal,undefined,{onWait:()=>setWaiting(true)}).then(result=>{if(!controller.signal.aborted){if(result[0].attack){
       if(clipId)result[0].attack.clipId=clipId;
       attackClipFor(result[0].attack);
     }
     setActors(result);setBusy(false);}}).catch(problem=>{if(!controller.signal.aborted){setError(problem.message==='Failed to fetch'?'전투 시트를 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.':problem.message);setBusy(false);}});return()=>controller.abort();
-  },[attacker,target,hurtSource,open,retry,selectedPath,clipId,publishedRevision,selectedCatalog]);
+  },[attacker,target,targetSize,hurtSource,open,retry,selectedPath,clipId,publishedRevision,selectedCatalog]);
   const play=action=>{setPaused(false);setRequest(previous=>({action,serial:previous.serial+1}));};
   const seekReadyFrame=value=>{setReviewFrame(value);setPaused(true);setRequest(previous=>({action:'seek',frame:value,serial:previous.serial+1}));};
   const reportFrame=(value,targetFrame)=>{setFrame(value);if(targetFrame!==null)setReviewFrame(targetFrame);};
