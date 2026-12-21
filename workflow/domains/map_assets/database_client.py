@@ -46,7 +46,9 @@ def execute_content_api_request(current_http_method,current_relative_route,curre
     current_http_request=Request(current_service_origin.rstrip('/')+current_relative_route,data=current_request_bytes,
         method=current_http_method,headers=current_request_headers)
     try:
-        with build_opener(RejectContentServiceRedirect()).open(current_http_request,timeout=CONTENT_REQUEST_TIMEOUT_SECONDS) as current_http_response:
+        # 등록 대사는 최초 저장 시 전체 장면과 연출 참조를 검증한다.
+        content_request_timeout = 50 if current_relative_route == '/internal/v1/content/story/workspace' else CONTENT_REQUEST_TIMEOUT_SECONDS
+        with build_opener(RejectContentServiceRedirect()).open(current_http_request,timeout=content_request_timeout) as current_http_response:
             current_response_bytes=current_http_response.read(CONTENT_RESPONSE_MAXIMUM_BYTES+1)
         if len(current_response_bytes)>CONTENT_RESPONSE_MAXIMUM_BYTES:
             raise ValueError('콘텐츠 API 응답 크기 초과')

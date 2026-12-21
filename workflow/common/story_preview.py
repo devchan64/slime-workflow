@@ -7,7 +7,7 @@ from workflow.common.content_launch_config import DEFAULT_CONTENT_CONFIG_PATH, r
 from workflow.domains.map_assets.database_client import execute_content_api_request
 
 
-def request_story_preview(*, payload=None, asset=None):
+def game_content_options():
     current_game_environment = os.environ
     if not current_game_environment.get('SLIME_GAME_CONTENT_ORIGIN'):
         current_game_environment = read_content_launch_environment(
@@ -18,6 +18,11 @@ def request_story_preview(*, payload=None, asset=None):
         raise ValueError('게임 콘텐츠 API 연결 설정이 필요합니다.')
     current_service_options = dict(current_service_origin_override=current_game_origin,
                                    current_service_secret_override=current_game_secret)
+    return current_service_options
+
+
+def request_story_preview(*, payload=None, asset=None):
+    current_service_options = game_content_options()
     if asset is not None:
         if not re.fullmatch(r'[a-z0-9-]{1,100}', asset):
             raise ValueError('삽화 식별자를 확인하세요.')
@@ -66,3 +71,36 @@ def story_validation_message(problem):
     if not isinstance(detail, str) or re.search(r'(?<!\w)/(?:[\w.-]+/)+|https?://|Traceback|Bearer\s', detail, re.I):
         return None
     return detail[:600]
+
+
+def reject_dialogue_folder(current_record_identifier):
+    raise ValueError('대사 리비전은 DEV 콘텐츠 API에서 관리합니다.')
+
+
+def handle_dialogue_workspace(current_gateway_request):
+    from workflow.common.management_transport import send_management_json_response
+    from workflow.domains.map_assets.database_client import ContentAPIError
+
+    if current_gateway_request.path != '/story-editor/dialogue-workspace' or not hasattr(
+            current_gateway_request, 'management_command_payload'):
+        return False
+    current_editor_payload = current_gateway_request.management_command_payload
+    if (int(current_gateway_request.headers['Content-Length']) > 500000
+            or current_editor_payload.get('action') not in ('open','save','import','export')
+            or current_editor_payload.get('kind') not in ('registered','preview','rehearsal')
+            or not re.fullmatch(r'MS-SC[0-9]{4}', str(current_editor_payload.get('sceneId','')))):
+        raise ValueError('대사 장면과 요청 형식을 확인하세요. 최대 500KB까지 전송할 수 있습니다.')
+    try:
+        current_workspace_result = execute_content_api_request(
+            'POST', '/internal/v1/content/story/workspace', current_editor_payload, **game_content_options())
+    except ContentAPIError as current_service_error:
+        if current_service_error.status in (409,422):
+            current_editor_message = ('다른 변경과 충돌했습니다. 편집 중인 내용을 보관하고 DEV DB를 다시 불러오세요.'
+                                      if current_service_error.status == 409 else
+                                      story_validation_message(current_service_error) or '대사 입력과 원장 상태를 확인하세요.')
+            return send_management_json_response(current_gateway_request,current_service_error.status,
+                                                 {'error':current_editor_message})
+        raise ValueError('DEV 콘텐츠 API 응답 오류입니다. 편집 서비스 상태를 확인하세요.') from current_service_error
+    except (OSError, RuntimeError, ValueError) as current_transport_error:
+        raise ValueError('DEV 콘텐츠 API에 연결하지 못했습니다. 연결 설정을 확인하세요.') from current_transport_error
+    return send_management_json_response(current_gateway_request,200,current_workspace_result)

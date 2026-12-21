@@ -103,3 +103,42 @@ test("에피소드 경로표는 같은 ID의 게임 검수본을 사용하지 �
   assert.equal(choices[0].draft,true);
   assert.equal(storyNavigationOptions(catalog,{},"special","검수본")[0].rehearsal,true);
 });
+
+import {createStoryDraftQueue} from "../../gui/storyDraftQueue.mjs";
+
+test("연속 편집은 진행 중인 요청 다음에 마지막 대사만 새 수정 번호로 저장한다",async()=>{
+  const sentSaveRequests=[],reportedSaveStates=[];
+  const firstSaveResult=Promise.withResolvers();
+  const currentDraftQueue=createStoryDraftQueue({sceneId:"MS-SC0037",kind:"preview"},
+    {source:"원문",baseRevision:1,editVersion:4},currentSaveRequest=>{
+      sentSaveRequests.push(currentSaveRequest);
+      return sentSaveRequests.length===1?firstSaveResult.promise:{baseRevision:1,editVersion:6};
+    },currentSaveState=>reportedSaveStates.push(currentSaveState));
+  await currentDraftQueue.submit("원문");
+  assert.equal(sentSaveRequests.length,0);
+  const pendingSaveLoop=currentDraftQueue.submit("첫 수정");
+  currentDraftQueue.submit("중간");
+  currentDraftQueue.submit("마지막 수정");
+  assert.equal(sentSaveRequests.length,1);
+  firstSaveResult.resolve({baseRevision:1,editVersion:5});
+  await pendingSaveLoop;
+  assert.deepEqual(sentSaveRequests.map(({editVersion,source})=>[editVersion,source]),[[4,"첫 수정"],[5,"마지막 수정"]]);
+  assert.equal(reportedSaveStates.at(-1).savedSceneSource,"마지막 수정");
+  assert.equal(reportedSaveStates.at(-1).saving,false);
+});
+
+test("저장 응답이 끊겨도 같은 초안 재시도는 같은 요청 ID를 보낸다",async()=>{
+  const sentSaveRequests=[],reportedSaveStates=[];
+  const currentDraftQueue=createStoryDraftQueue({sceneId:"MS-SC0037",kind:"rehearsal"},
+    {source:"원문",baseRevision:2,editVersion:1},currentSaveRequest=>{
+      sentSaveRequests.push(currentSaveRequest);
+      if(sentSaveRequests.length===1)throw Error("응답 중단");
+      return {baseRevision:2,editVersion:2};
+    },currentSaveState=>reportedSaveStates.push(currentSaveState));
+  await currentDraftQueue.submit("수정");
+  assert.equal(reportedSaveStates.at(-1).saveErrorMessage,"응답 중단");
+  assert.equal(reportedSaveStates.at(-1).savedSceneSource,"원문");
+  await currentDraftQueue.submit("수정");
+  assert.equal(sentSaveRequests[0].requestId,sentSaveRequests[1].requestId);
+  assert.equal(reportedSaveStates.at(-1).savedSceneSource,"수정");
+});

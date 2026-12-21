@@ -16,6 +16,12 @@ import storyChangelog from "../docs/tools/story-editor/CHANGELOG.md";
 import {ReviewActions,ReviewLayout} from "./ReviewLayout.jsx";
 import {storyPreviewPage,storyNavigationOptions,buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "./storyEditorState.mjs";
 import "./storyEditor.css";
+import {managementCommand} from "./managementCommand.js";
+import {createStoryDraftQueue} from "./storyDraftQueue.mjs";
+import StoryDraftPanel from "./StoryDraftPanel.jsx";
+
+const sendWorkspaceCommand=currentEditorRequest=>managementCommand("story-editor","dialogue-workspace",currentEditorRequest);
+
 
 const storyDraftStorageKey = "slime.story-editor.draft.v1";
 const defaultOpeningFacts = '{"openingPending": true}';
@@ -76,12 +82,21 @@ function Workbench(){
   const [needsStoryCheck,setNeedsStoryCheck]=useState(false);
   const [sceneSearchText,setSceneSearchText]=useState(""),[sceneOptionKey,setSceneOptionKey]=useState("");
   const [sceneReplacement,setSceneReplacement]=useState(null),[loadedSceneInfo,setLoadedSceneInfo]=useState(null);
+  const [currentWorkspaceData,setCurrentWorkspaceData]=useState(null);
+  const [syncWorkspaceBusy,setSyncWorkspaceBusy]=useState(false);
+  const currentDraftQueue=useRef(null),currentSceneOption=useRef(null),previewChangeTimer=useRef(null);
   const [savedDraftSnapshot,setSavedDraftSnapshot]=useState("");
   const loadError=useRef(null);
   useEffect(()=>{if(error?.area==="load")loadError.current?.focus();},[error]);
   const requestNumber=useRef(0), editor=useRef(null), sceneReviewRef=useRef(null), sceneLoadRef=useRef(null);
   const draftSnapshot=JSON.stringify({source,facts,inputs:history,stops,scene:loadedSceneInfo});
   const isBrowserDraftSaved=draftSnapshot===savedDraftSnapshot;
+  useEffect(()=>{
+    if(!currentWorkspaceData||isBrowserDraftSaved||(!currentWorkspaceData.saving&&!currentWorkspaceData.saveErrorMessage&&source===currentWorkspaceData.savedSceneSource))return;
+    function confirmLeavingEditor(currentUnloadEvent){currentUnloadEvent.preventDefault();currentUnloadEvent.returnValue=true;}
+    window.addEventListener("beforeunload",confirmLeavingEditor);
+    return ()=>window.removeEventListener("beforeunload",confirmLeavingEditor);
+  },[source,currentWorkspaceData,isBrowserDraftSaved]);
   const {episode,setEpisode,episodes,data,error:episodeError,retry}=useEpisode();
   const [mode,setMode]=useState("review"),[scope,setScope]=useState("episode"),[route,setRoute]=useState("");
   // 탭 안에서만 탐색 위치를 기억한다. 열린 대본과 실행 기록은 별도로 유지한다.
@@ -134,11 +149,49 @@ function Workbench(){
     }
   }
 
+  function attachDraftWorkspace(sceneOption,sceneWorkspaceKey,initialWorkspaceData){
+    currentSceneOption.current=sceneOption;
+    currentDraftQueue.current=null;
+    if(!initialWorkspaceData){setCurrentWorkspaceData(null);return;}
+    const nextDraftQueue=createStoryDraftQueue(sceneWorkspaceKey,initialWorkspaceData,sendWorkspaceCommand,
+      nextWorkspaceData=>{
+        if(currentDraftQueue.current===nextDraftQueue)setCurrentWorkspaceData({...nextWorkspaceData,sceneWorkspaceKey});
+      });
+    currentDraftQueue.current=nextDraftQueue;
+    setCurrentWorkspaceData({...initialWorkspaceData,sceneWorkspaceKey,savedSceneSource:initialWorkspaceData.source});
+  }
+  async function synchronizeDialogueWorkspace(currentSyncAction){
+    const {sceneWorkspaceKey,baseRevision,editVersion,workspaceHash,managementId}=currentWorkspaceData;
+    if(!window.confirm(managementId+" 원장 전체를 "+(currentSyncAction==="export"?
+      "검수 후보로 내보낼까요? 다른 장면의 저장분도 포함되고 게임 채택본은 유지됩니다.":
+      "Git에서 가져올까요? 양쪽 변경이 다르면 중단합니다.")))return;
+    setSyncWorkspaceBusy(true);
+    setNotice("");setError(null);
+    try{
+      const nextWorkspaceData=await sendWorkspaceCommand({...sceneWorkspaceKey,baseRevision,editVersion,workspaceHash,action:currentSyncAction});
+      if(currentSyncAction==="import"){
+        const nextSceneResult=await run([],null,facts,{sceneOption:currentSceneOption.current,workspaceResult:nextWorkspaceData});
+        if(!nextSceneResult)return;
+        setNotice(nextWorkspaceData.syncStatus==="draft"?"DEV 초안 변경분을 유지했습니다.":"Git 원장 대조를 마쳤습니다.");
+      }else{
+        setCurrentWorkspaceData(previous=>({...previous,...nextWorkspaceData}));
+        setNotice(nextWorkspaceData.syncStatus==="unchanged"?"원장과 같습니다.":nextWorkspaceData.syncStatus+" 검수 후보를 기록했습니다.");
+      }
+    }catch(currentSyncError){
+      setError({area:"save",message:currentSyncError.message});
+    }finally{setSyncWorkspaceBusy(false);}
+  }
   function invalidate() {
+    clearTimeout(previewChangeTimer.current);
     requestNumber.current++;
     setBusy(false);setRunning(false);setResult(null);setHistory([]);setError(null);setNotice("");setNeedsStoryCheck(true);
   }
-  async function run(inputs=[],script=source,conditions=facts,{sceneOption,routeRequest,audit=false,restoredStops,seekStep,path,restoreSource=false}={}) {
+  async function run(inputs=[],script=source,conditions=facts,{sceneOption,routeRequest,audit=false,restoredStops,seekStep,path,restoreSource=false,workspaceResult}={}) {
+    clearTimeout(previewChangeTimer.current);
+    if(sceneOption&&currentWorkspaceData?.saving){
+      setError({area:"load",message:"현재 장면 저장이 끝나면 다시 불러오세요."});return;
+    }
+    if(syncWorkspaceBusy&&!workspaceResult)return;
     const id=++requestNumber.current;
     const errorArea=sceneOption ? "load" : "preview";
     setBusy(true);setError(null);setNotice("");
@@ -149,12 +202,20 @@ function Workbench(){
         setError({area:"facts",message:problem instanceof SyntaxError?"검수 조건의 JSON 문법을 확인하세요.":problem.message});
         return;
       }
+      const sceneWorkspaceKey=sceneOption&&sceneOption.sceneId!=="opening"?{
+        sceneId:sceneOption.sceneId,kind:sceneOption.rehearsal?"rehearsal":sceneOption.draft?"preview":"registered",
+      }:null;
+      if(sceneWorkspaceKey){
+        workspaceResult??=await sendWorkspaceCommand({...sceneWorkspaceKey,action:"open"});
+        if(id!==requestNumber.current)return;
+        script=workspaceResult.source;
+      }
       async function preview(entries,target){
         if(id!==requestNumber.current)throw Error("검수가 취소됐습니다.");
         const response=await fetch("/management/assistant/story-preview",{
           method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify({sceneId:sceneOption?.sceneId,routeRequest,audit,seekStep:target,draft:sceneOption?.draft,
-            rehearsal:sceneOption?.rehearsal,source:script===null?undefined:script,facts:parsedFacts,inputs:entries}),
+            rehearsal:sceneWorkspaceKey?undefined:sceneOption?.rehearsal,source:script===null?undefined:script,facts:parsedFacts,inputs:entries}),
         });
         return readStoryPreviewResult(response);
       }
@@ -167,11 +228,15 @@ function Workbench(){
       }
       // 교체 상태는 서버가 새 장면을 검사한 뒤에만 반영한다.
       if(sceneOption){
+        attachDraftWorkspace(sceneOption,sceneWorkspaceKey,workspaceResult);
         setLoadedSceneInfo({id:data.header.sceneId,title:data.header.title,kind:sceneOption.kind,key:sceneOption.key});
         setFacts(conditions);select("");setStops([]);setRunning(false);
         setNotice(`${sceneOption.label} 장면을 불러왔습니다.`);
       }
-      if(restoreSource||routeRequest||script===null||typeof script==="object")setSource(data.source);
+      if(sceneOption||restoreSource||routeRequest||script===null||typeof script==="object")setSource(data.source);
+      if(!sceneOption&&currentDraftQueue.current){
+        currentDraftQueue.current.submit(data.source);
+      }
       if(seekStep){
         inputs=data.inputs;
         select(seekStep);setNotice(seekStep+" · 검수 입력 "+inputs.length+"개 재생");
@@ -202,7 +267,7 @@ function Workbench(){
         run(savedInputs,savedDraft.source,savedDraft.facts,{restoredStops:savedStops});
       } else loadStoryScene(buildStorySceneOptions([],"")[0]);
     } catch {setError({area:"load",message:"브라우저에 저장한 초안을 읽을 수 없습니다. 오프닝이나 다른 장면을 직접 불러오세요."});}
-    return ()=>{requestNumber.current++;};
+    return ()=>{requestNumber.current++;clearTimeout(previewChangeTimer.current);currentDraftQueue.current=null;};
   },[]);
   useEffect(()=>{if(sceneReplacement)sceneReviewRef.current?.focus();},[sceneReplacement]);
 
@@ -218,7 +283,7 @@ function Workbench(){
   function saveBrowserDraft() {
     try {
       localStorage.setItem(storyDraftStorageKey,draftSnapshot);
-      setSavedDraftSnapshot(draftSnapshot);setNotice("이 브라우저에 초안을 저장했습니다.");
+      setSavedDraftSnapshot(draftSnapshot);setNotice("이 브라우저에 검수 상태와 대본 사본을 저장했습니다.");
       if(error?.area==="save")setError(null);
     } catch {setError({area:"save",message:"초안을 저장할 수 없습니다. 브라우저 저장 공간을 확인하거나 장면 대본 YAML을 내려받으세요."});}
   }
@@ -324,7 +389,7 @@ function Workbench(){
       {sceneReplacement&&<ReviewLayout ref={sceneReviewRef} label="장면 교체 확인" className="story-replace-review">
         <p><strong>{sceneReplacement.label}</strong>으로 교체하면 열린 대본·조건·검수 위치와 중단점을 초기화합니다. {isBrowserDraftSaved?"브라우저에 저장한 초안은 덮어쓰지 않습니다.":"저장하지 않은 내용을 남기려면 먼저 브라우저에 초안을 저장하거나 대본을 내보내세요."}</p>
         <ReviewActions>
-          <button disabled={busy||running} onClick={()=>{closeSceneReview();
+          <button disabled={busy||running||syncWorkspaceBusy||currentWorkspaceData?.saving} onClick={()=>{closeSceneReview();
             if(sceneReplacement.trigger)openEpisodeScene(sceneReplacement.sceneId,sceneReplacement.step,sceneReplacement.play,undefined,sceneReplacement.branch);
             else loadSelection(sceneReplacement);}}>교체하고 불러오기</button>
           <button onClick={closeSceneReview}>취소</button>
@@ -333,6 +398,10 @@ function Workbench(){
       {error?.area==="load"&&<p role="alert" tabIndex={-1} ref={loadError}>장면 불러오기: {error.message}{source&&" 기존 대본과 검수 위치는 바뀌지 않았습니다."}</p>}
     </section>
     <section className="story-workbench-panel" aria-label="검사와 초안 작업">
+      <StoryDraftPanel workspace={currentWorkspaceData} source={source} busy={busy||running} syncing={syncWorkspaceBusy}
+        onRetry={()=>run()} onSync={synchronizeDialogueWorkspace}
+        onReload={()=>setSceneReplacement({...currentSceneOption.current,trigger:undefined})}/>
+      {!currentWorkspaceData&&source&&<p>브라우저에서만 편집 중입니다. DEV DB에 저장하려면 등록 장면·초안·검수본을 목록에서 여세요. 오프닝은 별도 파일입니다.</p>}
       <div className="story-toolbar">
         <button hidden={reviewing} disabled={busy||!source.trim()} onClick={()=>{setRunning(false);run();}}>검사 후 처음부터</button>
         <button disabled={!source} onClick={saveBrowserDraft}>브라우저에 초안 저장</button>
@@ -352,7 +421,13 @@ function Workbench(){
     {result&&<StoryConnections key={result.digest} result={result} busy={busy||running} apply={apply} select={locate}
       seek={async seekStep=>{if(await run([],source,facts,{seekStep})){switchMode("play");requestAnimationFrame(()=>playback.current?.focus());}}}/>}
     <div className="story-columns">
-      <section><h2>장면 대본</h2><textarea ref={editor} spellCheck={false} aria-label="장면 대본 YAML" aria-describedby={error?.location?"story-yaml-error":undefined} value={source} onChange={e=>{invalidate();setSource(e.target.value);}}/>
+      <section><h2>장면 대본</h2><textarea ref={editor} spellCheck={false} aria-label="장면 대본 YAML" aria-describedby={error?.location?"story-yaml-error":undefined} value={source} readOnly={syncWorkspaceBusy} onChange={e=>{
+        const nextSceneSource=e.target.value;
+        invalidate();setSource(nextSceneSource);
+        if(currentDraftQueue.current&&nextSceneSource.trim()){
+          previewChangeTimer.current=setTimeout(()=>run([],nextSceneSource,facts),300);
+        }
+      }}/>
         {error?.location&&<div id="story-yaml-error"><p role="alert">{error.message}</p><button onClick={()=>focusStorySource(findStorySourceLocation(source,undefined,error.location.line,error.location.column))}>YAML {error.location.line}행으로 이동</button></div>}
         <label>검수 조건 (JSON)<textarea aria-invalid={error?.area==="facts"} aria-describedby={error?.area==="facts"?"story-facts-error":undefined} value={facts} onChange={e=>{const value=e.target.value;invalidate();setFacts(value);try{parseStoryPreviewFacts(value);}catch(problem){setError({area:"facts",message:problem instanceof SyntaxError?"검수 조건의 JSON 문법을 확인하세요.":problem.message});}}}/></label>
         {error?.area==="facts"&&<p id="story-facts-error" role="alert">{error.message}</p>}

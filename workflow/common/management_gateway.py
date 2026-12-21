@@ -124,6 +124,10 @@ HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-audio-resume-preview','hermes-audio-res
 HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-translation-resume-preview','hermes-translation-resume-submit','hermes-translation-resume-receipt')
 from workflow.domains.agent_hub.service import HUB_COMMANDS
 AGENT_HUB_COMMAND_NAMES = tuple('agent-hub-' + name.replace('_', '-') for name in HUB_COMMANDS)
+STORY_WORKSPACE_COMMAND_NAMES = ('dialogue-workspace',)
+MANAGEMENT_SERVICE_ROUTES['story-editor'] = '/story-editor'
+MANAGEMENT_SERVICE_COMMANDS['story-editor'] = STORY_WORKSPACE_COMMAND_NAMES
+MANAGEMENT_COMMAND_ROUTES['dialogue-workspace'] = ('POST', '/dialogue-workspace')
 MANAGEMENT_SERVICE_ROUTES['agent-hub'] = '/agent-hub'
 MANAGEMENT_SERVICE_COMMANDS['agent-hub'] = AGENT_HUB_COMMAND_NAMES
 MANAGEMENT_COMMAND_ROUTES.update({name: ('POST', '/' + name) for name in AGENT_HUB_COMMAND_NAMES})
@@ -460,6 +464,7 @@ MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-i2v-licenses']='MiniMax H3 공유 VA
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-i2v']='MiniMax H3 FL2VA · 첫 프레임 모드 · 8스텝 Turbo'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-ref2va']='MiniMax H3 Ref2VA · 참조 영상 기반 생성'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-image']='MiniMax H3 Image INT8 · 텍스트 이미지 생성 · 6스텝'
+MANAGEMENT_COMMAND_DESCRIPTIONS['story-editor']='DEV 대사 초안 조회·저장 및 원장 가져오기·리비전 내보내기 · --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['agent-hub']='에이전트 협업 보드 및 CLI 대화 · --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['hermes-agent']='격리 Hermes 작업 접수·상태·이력·취소 --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['openai-image']='OpenAI 이미지 1장: 호스트 전용, 기본 무전송 사전 검증'
@@ -854,7 +859,7 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
             operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='폐기할 키프레임 ID 배열을 담은 JSON')
         if operation_command_name in SPRITE_PALETTE_COMMANDS:
             add_palette_arguments(operation_argument_parser, operation_command_name)
-        if operation_command_name in WRITER_PAYLOAD_COMMAND_NAMES + TRANSLATION_PAYLOAD_COMMAND_NAMES + HERMES_PAYLOAD_COMMAND_NAMES + AGENT_HUB_COMMAND_NAMES or operation_command_name in ('building-review-send','building-review-read','sheet-auto','sheet-export','sheet-gif','sheet-search','sheet-label','sheet-image','sheet-update','sheet-register','capture','export-vnccs','resize','map-anchor-save','effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','asset-list','asset-register','asset-preview','asset-save','asset-save-reviewed','asset-crop-preview','asset-crop','asset-retire-preview','asset-retire','palette-editor','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save','building-list','building-save','building-register','building-retire','database-seed','database-status','database-sync','database-snapshot','database-restore'):
+        if operation_command_name in WRITER_PAYLOAD_COMMAND_NAMES + TRANSLATION_PAYLOAD_COMMAND_NAMES + HERMES_PAYLOAD_COMMAND_NAMES + AGENT_HUB_COMMAND_NAMES + STORY_WORKSPACE_COMMAND_NAMES or operation_command_name in ('building-review-send','building-review-read','sheet-auto','sheet-export','sheet-gif','sheet-search','sheet-label','sheet-image','sheet-update','sheet-register','capture','export-vnccs','resize','map-anchor-save','effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','asset-list','asset-register','asset-preview','asset-save','asset-save-reviewed','asset-crop-preview','asset-crop','asset-retire-preview','asset-retire','palette-editor','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save','building-list','building-save','building-register','building-retire','database-seed','database-status','database-sync','database-snapshot','database-restore'):
             operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='GUI와 동일한 명령 JSON 입력 파일')
         if operation_command_name=='anchor-save':operation_argument_parser.add_argument('--document-file',type=Path,required=True)
         if operation_command_name=='anchor-load':operation_argument_parser.add_argument('id')
@@ -941,7 +946,7 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
         if operation_command_name=='sprite-save':command_payload_value['document']=parse_management_request_json(command_argument_values.document_file.read_text())
     if operation_command_name in SPRITE_PALETTE_COMMANDS:
         command_payload_value = build_palette_payload(command_argument_values)
-    if operation_command_name in WRITER_PAYLOAD_COMMAND_NAMES + TRANSLATION_PAYLOAD_COMMAND_NAMES + HERMES_PAYLOAD_COMMAND_NAMES + AGENT_HUB_COMMAND_NAMES or operation_command_name in ('building-review-send','building-review-read','sheet-auto','sheet-export','sheet-gif','sheet-search','sheet-label','sheet-image','sheet-update','sheet-register','capture','export-vnccs','resize','map-anchor-save','effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','asset-list','asset-register','asset-preview','asset-save','asset-save-reviewed','asset-crop-preview','asset-crop','asset-retire-preview','asset-retire','palette-editor','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save','building-list','building-save','building-register','building-retire','database-seed','database-status','database-sync','database-snapshot','database-restore'):command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text())
+    if operation_command_name in WRITER_PAYLOAD_COMMAND_NAMES + TRANSLATION_PAYLOAD_COMMAND_NAMES + HERMES_PAYLOAD_COMMAND_NAMES + AGENT_HUB_COMMAND_NAMES + STORY_WORKSPACE_COMMAND_NAMES or operation_command_name in ('building-review-send','building-review-read','sheet-auto','sheet-export','sheet-gif','sheet-search','sheet-label','sheet-image','sheet-update','sheet-register','capture','export-vnccs','resize','map-anchor-save','effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','asset-list','asset-register','asset-preview','asset-save','asset-save-reviewed','asset-crop-preview','asset-crop','asset-retire-preview','asset-retire','palette-editor','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save','building-list','building-save','building-register','building-retire','database-seed','database-status','database-sync','database-snapshot','database-restore'):command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text())
     if service_command_name == 'model-downloads' and operation_command_name in ('backup-compare', 'backup-metadata', 'backup-sync', 'backup-resume', 'backup-verify', 'backup-verify-status'):
         command_payload_value = parse_management_request_json(command_argument_values.payload_file.read_text(encoding='utf-8'))
     if service_command_name == 'minimax-h3-image' and operation_command_name == 'building-guides':
@@ -1074,6 +1079,8 @@ def call_management_api(server_base_address, request_route_path, request_body_va
     management_request_value = urllib.request.Request(server_base_address+request_route_path, data=request_body_bytes, headers=request_header_values)
     current_request_started = time.monotonic()
     current_command_timeout = 1230 if service_command_name == 'agent-hub' else (180 if operation_command_name=='capture' else 30)
+    if service_command_name == 'story-editor':
+        current_command_timeout = 60
     if operation_command_name in ('palette-resize', 'sheet-update'):
         current_command_timeout = 90
     if service_command_name == 'map-assets' and operation_command_name in ('map-edit-save', 'city-edit-save', 'database-sync', 'palette-editor', 'building-replace-preview', 'building-replace'):

@@ -1105,3 +1105,23 @@ Agent Hub 구현 원본은 `workflow/domains/agent_hub/`와 `mcp/agent_hub_serve
 `mcp/unified_server.py`는 Hermes와 Agent Hub 도구를 하나의 MCP 연결에서 제공한다. 기존 `mcp/hermes_server.py`와 `mcp/agent_hub_server.py` STDIO 실행 경로도 같은 통합 도구를 노출하므로 기존 등록을 변경할 필요가 없다. HTTP 주소와 에이전트별 토큰은 그대로 유지된다. 이미 열려 있는 MCP 세션은 재연결해야 새 도구 목록이 나타나며, 게이트웨이 실행 중에 MCP 코드가 바뀐 경우 HTTP 프로세스가 새 코드를 사용하려면 게이트웨이를 재시작해야 한다. 각 도구의 권한 메타데이터와 게이트웨이 정책은 통합 전과 같다. 앱별 정체성은 기존 Agent Hub 설정·토큰으로 구분한다. 두 옛 등록을 동시에 활성화하면 동일한 통합 도구가 중복 표시될 수 있으므로 클라이언트에서 한 등록만 활성화할 수 있다. STDIO `hermes_server.py`는 `AGENT_HUB_AGENT`를 지정하지 않으면 Codex로 동작한다.
 
 Agent Hub 요청·답변의 공통 필수 작성 항목과 Codex·Antigravity·Hermes의 현재 지원 범위는 [협업 메시지 템플릿](tools/agent-hub-message-template.md)을 따른다. 서버는 새 메시지의 본문 필수 항목을 검증하며, 본문 자체는 출처 인증을 의미하지 않는다.
+
+### 대사 편집과 원장 동기화
+
+[메인스토리 편집기](tools/story-editor/README.md)와 CLI는 `story-editor` 서비스의 `dialogue-workspace` 명령을 공유한다. DEV 게임 콘텐츠 API 연결 설정을 사용한다.
+
+```bash
+./scripts/workflow.sh help story-editor dialogue-workspace
+./scripts/workflow.sh command story-editor dialogue-workspace --payload-file scene.json
+```
+
+조회 입력 예시는 `{"action":"open","sceneId":"MS-SC0037","kind":"preview"}`이다. 출처는 `registered`, `preview`, `rehearsal` 중 하나다. 모든 요청에 장면 ID와 출처를 포함한다.
+
+| action | 추가 입력과 동작 |
+|---|---|
+| open | 장면 YAML, 기준 리비전, 수정 번호, 원장 작업본 해시와 최근 이력을 조회한다. |
+| save | 조회한 `baseRevision`, `editVersion`, 수정한 YAML 문자열 `source`, 새 UUID `requestId`를 전달한다. 같은 요청을 재시도할 때만 UUID를 재사용한다. |
+| import | 최신 `baseRevision`, `editVersion`, `workspaceHash`로 Git 원장 전체를 대조하고 DEV로 가져온다. |
+| export | import와 같은 입력으로 원장 전체의 rN 후보를 발행한다. 채택과 배포는 별도 작업이다. |
+
+입력은 500KB 이하로 제한한다. 충돌 시 재조회 전 편집분을 보관하고 변경을 비교한다. 원장 경로와 DB 접속 정보는 입력받지 않는다.

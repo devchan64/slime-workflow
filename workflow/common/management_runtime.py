@@ -253,6 +253,9 @@ def create_management_runtime(writer_workspace_config=None):
         current_hermes_service = HermesServiceManager(document_service=hermes_document_service)
         current_chat_dispatcher_stop = current_hermes_service.start_chat_queue_dispatcher()
         service_binding_records['hermes-agent'] = bind_stored_management_service(current_hermes_service.handle_hermes_request, current_hermes_service.hermes_storage_root)
+        from workflow.common.story_preview import handle_dialogue_workspace, reject_dialogue_folder
+        service_binding_records['story-editor'] = ManagementServiceBinding(
+            handle_dialogue_workspace, Path(__file__).resolve().parents[2] / '.local/story-editor', reject_dialogue_folder)
         service_binding_records['agent-hub'] = ManagementServiceBinding(handle_model_download_request, Path(__file__).resolve().parents[2] / '.local/hermes-workflows', reject_model_download_folder)
         for current_service_name in AUDIO_SERVICE_NAMES:
             current_music_manager = MusicGenerationManager(current_service_name)

@@ -56,6 +56,9 @@ def gateway_request_timeout(path, body):
             command = json.loads(body)
         except (ValueError, RecursionError):
             return GATEWAY_REQUEST_TIMEOUT_SECONDS
+        if (isinstance(command, dict) and command.get('service') == 'story-editor'
+                and command.get('command') == 'dialogue-workspace'):
+            return 60
         if (isinstance(command, dict) and command.get('service') == 'character-animation'
                 and command.get('command') == 'sheet-update'):
             return 95

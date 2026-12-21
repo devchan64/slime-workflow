@@ -229,6 +229,31 @@ class GatewayContractTest(unittest.TestCase):
 
 
 
+    def test_dialogue_workspace_gateway(self):
+        from workflow.common.story_preview import handle_dialogue_workspace
+        from workflow.domains.map_assets.database_client import ContentAPIError
+
+        from workflow.common.management_transport import gateway_request_timeout
+        current_command_gateway = ManagementCommandGateway({'story-editor':handle_dialogue_workspace})
+        self.assertEqual(gateway_request_timeout('/management/command',
+            b'{"service":"story-editor","command":"dialogue-workspace"}'),60)
+        current_scene_payload = {'sceneId':'MS-SC0037','kind':'preview','action':'open'}
+        def dispatch_editor_request(current_request_payload):
+            current_request_handler = self.create_request_handler('/management/command', {
+                'service':'story-editor','command':'dialogue-workspace','payload':current_request_payload})
+            current_command_gateway.handle(current_request_handler)
+            return current_request_handler
+        with patch('workflow.common.story_preview.game_content_options',return_value={}), \
+             patch('workflow.common.story_preview.execute_content_api_request',return_value={'editVersion':2}) as current_api_call:
+            self.assertEqual(dispatch_editor_request({'action':'publish'}).responses,[400])
+            current_api_call.assert_not_called()
+            self.assertEqual(dispatch_editor_request(current_scene_payload).responses,[200])
+            current_api_call.assert_called_once_with('POST','/internal/v1/content/story/workspace',current_scene_payload)
+            current_api_call.side_effect=ContentAPIError(409,'hidden')
+            current_conflict_response=dispatch_editor_request(current_scene_payload)
+            self.assertEqual(current_conflict_response.responses,[409])
+            self.assertNotIn(b'hidden',current_conflict_response.wfile.getvalue())
+
     def test_invalid_origin_does_not_dispatch(self):
         gateway=ManagementCommandGateway({})
         handler=self.create_request_handler('/management/command',{'service':'momask','command':'history','payload':{}},'http://evil.example')
