@@ -3,7 +3,9 @@
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
 | [grove-eagle-view-v1.png](grove-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.grove.eagle-view` | v1 | `2d2a08074783122972972393ec9b5e369477b826d1edb7ae85b6412b879eb5fe` |
-| [grove-world-scene-v1.png](grove-world-scene-v1.png) | 세계관 장면: 운반길과 짐승의 영역 | `baseline.field.grove.world-scene` | v1 | `21230e04e8ecc144b04f8beaa035d1f6e7d5b823fbbea9febe8612e1a9558aaa` |
+| [grove-world-scene-v1.png](grove-world-scene-v1.png) | 세계관 장면: 운반길과 짐승의 영역 | `baseline.field.grove.world-scene` | v1 | `566e44f6cf693d6f08ebdc9d918994e803dbc0c9759d327600f2924f9013b696` |
+
+2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [grove-world-scene-v1.png](grove-world-scene-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
 ## 필드 조감 참고 v1
 

@@ -15,16 +15,18 @@
 | [broken-quarry-record-yard-overview-v1.png](broken-quarry-record-yard-overview-v1.png) | 09 · 기록 파기 구역 전경 | `baseline.field.broken-quarry.record-yard.overview` | v1 | `7801a3c4127d7b6c8542a0700eaf73e99b1909ecbab9a3a02bc7f5ba5d9d249a` |
 | [broken-quarry-record-yard-plan-v1.png](broken-quarry-record-yard-plan-v1.png) | 10 · 기록 파기 구역 상부 배치 | `baseline.field.broken-quarry.record-yard.plan` | v1 | `dcc86a31b159d85a67dcfe6d04a97613b247ac336dcb3b01e4f61849babfd29b` |
 | [broken-quarry-record-yard-guards-v1.png](broken-quarry-record-yard-guards-v1.png) | 11 · 경계조와 파기조의 위치 | `baseline.field.broken-quarry.record-yard.guards` | v1 | `0b8ea79e06fdb9927c0a226599eae58354605a9e7eb26c737b7eb362dd7a859e` |
-| [broken-quarry-record-yard-brazier-v1.png](broken-quarry-record-yard-brazier-v1.png) | 12 · 화로와 닫힌 보관함 | `baseline.field.broken-quarry.record-yard.brazier` | v1 | `2861494731a24c3795ea2b34a95babe4a7209ecb5390e78ba106ea5b51fc67ca` |
+| [broken-quarry-record-yard-brazier-v1.png](broken-quarry-record-yard-brazier-v1.png) | 12 · 화로와 닫힌 보관함 | `baseline.field.broken-quarry.record-yard.brazier` | v1 | `f86f92e4f4fb864c4915982dc0fd39e9ebdac9683d0ef55ee46d304a6b5345a8` |
 | [broken-quarry-record-yard-chest-v1.png](broken-quarry-record-yard-chest-v1.png) | 13 · 문서 묶음과 봉인 봉투 | `baseline.field.broken-quarry.record-yard.chest` | v1 | `379b777a762a43d0f0dfa9f75887aa51b4301ef6ef722abbcff2b81c1334045d` |
 | [broken-quarry-record-yard-orders-v1.png](broken-quarry-record-yard-orders-v1.png) | 14 · 주문서와 인계 지시의 글줄 | `baseline.field.broken-quarry.record-yard.orders` | v1 | `90e128a4faa6d525775518298a87f4bf713e33a95a8b2e8e3c75c0c6da5d3896` |
 | [broken-quarry-record-yard-collar-v1.png](broken-quarry-record-yard-collar-v1.png) | 15 · 금속 부품의 절삭면과 두 기록 | `baseline.field.broken-quarry.record-yard.collar` | v1 | `a7b26442fd0c7c48f50f96fb9aa82805a6d0cbe8588b671ab1a6e9c6d7126c6f` |
 | [broken-quarry-return-road-v1.png](broken-quarry-return-road-v1.png) | 16 · 기록 파기 구역에서 본 귀환로 | `baseline.field.broken-quarry.return.road` | v1 | `fef9f341c1d16b3c559d91bd8e0bbd0ec37ceb1411af486d4ac1ef66550a23f5` |
 | [broken-quarry-return-pursuit-v1.png](broken-quarry-return-pursuit-v1.png) | 17 · 귀환 중 후방 경계와 추적병 배치 | `baseline.field.broken-quarry.return.pursuit` | v1 | `6dd591059593e5595f1fc701afbf7aa395a63d4aaeb9272f713552a65e48882c` |
-| [broken-quarry-return-cleft-v1.png](broken-quarry-return-cleft-v1.png) | 18 · 귀환로의 끈이 걸리는 돌 틈 | `baseline.field.broken-quarry.return.cleft` | v1 | `e1dd3f79dc7e109681c9456ec79cca8471f6d4cde508c4cf8495c6d9f58807f7` |
+| [broken-quarry-return-cleft-v1.png](broken-quarry-return-cleft-v1.png) | 18 · 귀환로의 끈이 걸리는 돌 틈 | `baseline.field.broken-quarry.return.cleft` | v1 | `81a8f10321227f65857626c80a6440eb4798c01f543cd1ce1b2c6c13f2b7e107` |
 | [broken-quarry-return-cord-v1.png](broken-quarry-return-cord-v1.png) | 19 · 문서 매듭에서 돌 틈으로 이어지는 끈 | `baseline.field.broken-quarry.return.cord` | v1 | `61b72831bdb597ba514fb959bb1a1572093c8c5dc749f8e3738ac51a82dd3f9d` |
 | [broken-quarry-return-sightline-v1.png](broken-quarry-return-sightline-v1.png) | 20 · 귀환 방향에서 본 돌판과 라온 | `baseline.field.broken-quarry.return.sightline` | v1 | `428d797cb99e9d93f532d33f4ec2dbf1ba7d15f5159807a0f2f5a8e61ed215eb` |
 | [broken-quarry-return-exit-v1.png](broken-quarry-return-exit-v1.png) | 21 · 출구에서 돌아본 재집결 지점 | `baseline.field.broken-quarry.return.exit` | v1 | `a134b9adbb6b8c5feed383e904b842a3702def7649511bcf8666d796d5ca5340` |
+
+2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [broken-quarry-record-yard-brazier-v1.png](broken-quarry-record-yard-brazier-v1.png) · [broken-quarry-return-cleft-v1.png](broken-quarry-return-cleft-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
 ## 귀환로와 탈출 지점
 

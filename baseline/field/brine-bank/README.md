@@ -3,7 +3,9 @@
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
 | [brine-bank-eagle-view-v1.png](brine-bank-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.brine-bank.eagle-view` | v1 | `2f1a8ab7ad3f483b5506f1759cf89e4031da3f7619196e9c759f06c3d3235815` |
-| [brine-bank-world-scene-v1.png](brine-bank-world-scene-v1.png) | 세계관 장면: 젖은 포대를 옮기는 마른 둔덕 | `baseline.field.brine-bank.world-scene` | v1 | `62982508587fa3c4d24fe8597b36024b50f443c1a3a0fd3788ccb44c9af25875` |
+| [brine-bank-world-scene-v1.png](brine-bank-world-scene-v1.png) | 세계관 장면: 젖은 포대를 옮기는 마른 둔덕 | `baseline.field.brine-bank.world-scene` | v1 | `5b22caa57935779e2210eb5063f65fdc5953651f06122dc72433c1b7945404d2` |
+
+2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [brine-bank-world-scene-v1.png](brine-bank-world-scene-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
 ## 필드 조감 참고 v1
 

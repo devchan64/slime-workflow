@@ -2,8 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [pebble-shore-eagle-eye-v1.png](pebble-shore-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.pebble-shore.eagle-eye` | v1 | `c2adead9fd9d29a1718d23f5d54fe6abc1b2b0407515c62d4e8bef63f022cb73` |
+| [pebble-shore-eagle-eye-v1.png](pebble-shore-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.pebble-shore.eagle-eye` | v1 | `61fed3c209c7cbf9d3ef73b0a30be779f5cb7ac133b1db345f725207ddffff55` |
 | [pebble-shore-world-scene-v1.png](pebble-shore-world-scene-v1.png) | 세계관 장면: 둥근 돌과 호숫가 마른 길 | `baseline.field.pebble-shore.world-scene` | v1 | `035d50dbb0a90395b9b2ab0ac577d69d57a39e16337cc20cb298262380b8707c` |
+
+2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [pebble-shore-eagle-eye-v1.png](pebble-shore-eagle-eye-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
 ## 이전 지역 환경 참고 v1 — 제작 이력
 

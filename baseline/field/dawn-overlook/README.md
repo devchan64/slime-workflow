@@ -2,8 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [dawn-overlook-eagle-eye-v1.png](dawn-overlook-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.dawn-overlook.eagle-eye` | v1 | `71a93b93066e2e6b61f009708c41e87fed44485fcd8e33624667121f4ad7b499` |
+| [dawn-overlook-eagle-eye-v1.png](dawn-overlook-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.dawn-overlook.eagle-eye` | v1 | `3c53bd0e637063f0d4eff1a03f012fa84916d3aecd8a52c9080f0bc569439d4e` |
 | [dawn-overlook-world-scene-v1.png](dawn-overlook-world-scene-v1.png) | 세계관 장면: 새벽 접근로 끝에서 보는 탑빛 | `baseline.field.dawn-overlook.world-scene` | v1 | `6712711654caec641c72551f4c4cded746811244234267533c6195e86e43e140` |
+
+2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [dawn-overlook-eagle-eye-v1.png](dawn-overlook-eagle-eye-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
 ## 이전 지역 환경 참고 v1 — 제작 이력
 

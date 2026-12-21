@@ -2,8 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [mist-lake-eagle-view-v1.png](mist-lake-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.mist-lake.eagle-view` | v1 | `8e679378d2937faa15fd0fd67d4c73543a29b4f405ab9050d2f870c01b198c37` |
+| [mist-lake-eagle-view-v1.png](mist-lake-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.mist-lake.eagle-view` | v1 | `6ceb9db99f1bba616a625f6b2f9503d8c027cdd16418dc9724016b10140f19da` |
 | [mist-lake-world-scene-v1.png](mist-lake-world-scene-v1.png) | 세계관 장면: 안개 속 육상 길과 물 경계 | `baseline.field.mist-lake.world-scene` | v1 | `0201fc166858a1917b9ac180e723567e36780d9c70be7f2ea5cf4af8e5156908` |
+
+2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [mist-lake-eagle-view-v1.png](mist-lake-eagle-view-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
 ## 필드 조감 참고 v1
 

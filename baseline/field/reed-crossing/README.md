@@ -3,8 +3,8 @@
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
 | [empty-yard-v1.webp](empty-yard-v1.webp) | 25장면 빈 적재장 041 | `image.backend.story.ms-s01-ep01-art-041` | v1 | `c2fc9b1df2c2471a2bbf496407f8f44b1908b2e1c36c97f2de376f1d1216819a` |
-| [reed-crossing-eagle-eye-v1.png](reed-crossing-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.reed-crossing.eagle-eye` | v1 | `e1de405c64a7a53aa6c6596c04561b74c03db119116c56fdfb96d0df517fa257` |
-| [reed-crossing-world-scene-v1.png](reed-crossing-world-scene-v1.png) | 세계관 장면: 갈대 물가를 지나는 마른 둑길 | `baseline.field.reed-crossing.world-scene` | v1 | `9400c04147a0a4b2d45490f3fe305eeea63604dc44179796e4021ecd1573c479` |
+| [reed-crossing-eagle-eye-v1.png](reed-crossing-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.reed-crossing.eagle-eye` | v1 | `58884f249abb2b7ff7d4b41d1090dc634eaef691bc244b79e89c3d3fc02ca356` |
+| [reed-crossing-world-scene-v1.png](reed-crossing-world-scene-v1.png) | 세계관 장면: 갈대 물가를 지나는 마른 둑길 | `baseline.field.reed-crossing.world-scene` | v1 | `a69bd392f51c00ea51073c0a5356236109c3d963009472b279f6a8ec7f1752e5` |
 | [reed-crossing-escort-v1.png](reed-crossing-escort-v1.png) | 운송대 후미와 호위 지점 | `baseline.field.reed-crossing.escort` | v1 | `7556dd5e0e9868308c9b559dd93455ad2720b43527b425aba0f2c2d265d04a21` |
 | [reed-crossing-landing-overview-v1.png](reed-crossing-landing-overview-v1.png) | 인계터 01 · 운송대 둑길과 인계터 조감도 | `baseline.field.reed-crossing.landing.overview` | v1 | `b693feea3e3925cbda0e9f2c943c641703428227fe932caa18b0093375a9d1c9` |
 | [reed-crossing-landing-junction-v1.png](reed-crossing-landing-junction-v1.png) | 인계터 02 · 옛 인계터와 새 인계터 | `baseline.field.reed-crossing.landing.junction` | v1 | `8f93c2dcc76a7c7647aec8fd08b2735bb1cad37e3b89ff6b1645d32d8b03acb7` |
@@ -37,6 +37,8 @@
 | [reed-crossing-empty-yard-brazier-v1.png](reed-crossing-empty-yard-brazier-v1.png) | 빈 적재장 05 · 화로와 소각된 장부 | `baseline.field.reed-crossing.empty-yard.brazier` | v1 | `229b95d9a6163410ba192d2bca78788b7c0eff91be8431c902d419a6b53d13db` |
 | [reed-crossing-empty-yard-ruts-v1.png](reed-crossing-empty-yard-ruts-v1.png) | 빈 적재장 06 · 두 바퀴 정차 흔적과 출문 방향 | `baseline.field.reed-crossing.empty-yard.ruts` | v1 | `f8ce322ac36672ea4cb3ffceda733ed5f172e38b94aab4cb8000d4973c2f2f4a` |
 | [reed-crossing-empty-yard-blocking-v1.png](reed-crossing-empty-yard-blocking-v1.png) | 빈 적재장 07 · 가온·미레·라온의 조사 위치 | `baseline.field.reed-crossing.empty-yard.blocking` | v1 | `2ce881d7810cc78ec71004383b81bbdfdefcfc84241c1eaa2fd273a607b96cc1` |
+
+2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [reed-crossing-eagle-eye-v1.png](reed-crossing-eagle-eye-v1.png) · [reed-crossing-world-scene-v1.png](reed-crossing-world-scene-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
 스토리 삽화는 에셋 저장소의 등록 원본에 연결한다. 장면의 시각적 참고이며 그림 속 시설·소품의 위치나 통행을 실제 맵의 배치로 확정하지 않는다. [현장 검수 기록](../../../../slime-server-private/docs/design/world/main-story/scene-trigger-review.md)에 따르면 중계소·적재장과 말뚝 등의 현장 표현은 미확정이다. 실제 위치와 이동은 등록 맵 원본을 따른다.
 

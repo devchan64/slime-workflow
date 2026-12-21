@@ -2,8 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [old-boundary-gate-eagle-eye-v1.png](old-boundary-gate-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.old-boundary-gate.eagle-eye` | v1 | `48a7436e92133deb18b9e2d56250a6487e799f456c94c2a4d6c702e930e5a4c1` |
+| [old-boundary-gate-eagle-eye-v1.png](old-boundary-gate-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.old-boundary-gate.eagle-eye` | v1 | `93dabab3af6b0259d3e183426e0bc451a7593b9647391796fe275949ae499c35` |
 | [old-boundary-gate-world-scene-v1.png](old-boundary-gate-world-scene-v1.png) | 세계관 장면: 오래된 문기둥과 계속 이어지는 길 | `baseline.field.old-boundary-gate.world-scene` | v1 | `689c434574d968cade946aa8109fae99237b3236b6c4e86600b7aeefeb2127c5` |
+
+2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [old-boundary-gate-eagle-eye-v1.png](old-boundary-gate-eagle-eye-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
 ## 이전 지역 환경 참고 v1 — 제작 이력
 
