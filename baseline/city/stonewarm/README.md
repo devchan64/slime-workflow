@@ -6,25 +6,30 @@
 |---|---|---|
 | [stonewarm-v1.png](stonewarm-v1.png) | 도시 전경 | `602f3b91883870ef8105845f240087fe68063f4f994fb03121129b269f535375` |
 | [stonewarm-eagle-eye-v1.png](stonewarm-eagle-eye-v1.png) | 이글아이뷰 원경 | `e8430b3ba19e77438aa0c83a7f481472a0668a4706e6d752cab9648913ac0dbf` |
-| [stonewarm-world-scene-v1.png](stonewarm-world-scene-v1.png) | 세계관 장면: 돌을 분류하고 작업을 인계하는 공방 | `6b04850a246c5091b6f348617aafee8045efdef1eefb2f0bf5325c6604d56d79` |
 | [stonewarm-mugyeom-workshop-approach-v1.png](stonewarm-mugyeom-workshop-approach-v1.png) | 무겸 공방 01 · 공방 진입 동선 | `212ed1b663e75734c2b748f1e9c10b6786ea0d917d6ac6db72be8686a76c1b99` |
 | [stonewarm-mugyeom-workshop-front-v1.png](stonewarm-mugyeom-workshop-front-v1.png) | 무겸 공방 02 · 공방 정면과 망치 간판 | `fc5ad82b964e1361db87385e0c40a882ad9acc59003cd5733cf6b86e2e05a5d1` |
 | [stonewarm-mugyeom-workshop-plan-v1.png](stonewarm-mugyeom-workshop-plan-v1.png) | 무겸 공방 03 · 평면도와 외부 감식대 위치 | `836e70bea8e62e19ee046a735a7250854a94c45f6f27a7a85605f42d6777c30e` |
 | [stonewarm-mugyeom-workshop-bench-v1.png](stonewarm-mugyeom-workshop-bench-v1.png) | 무겸 공방 04 · 감식 작업대와 채광 방향 | `56cffed4331446ba2570ab770bea8123bd7019c6187732e4bdb99187d02091a7` |
-| [stonewarm-mugyeom-workshop-blocking-v1.png](stonewarm-mugyeom-workshop-blocking-v1.png) | 무겸 공방 05 · 무겸·가온·미레의 위치와 비례 | `828c701edc50d276643002b97e880388b09407838fd4f9a1254d8ad2f22bad4c` |
-| [stonewarm-mugyeom-workshop-cut-v1.png](stonewarm-mugyeom-workshop-cut-v1.png) | 무겸 공방 06 · 기존 각인 홈을 가로지르는 새 절삭면 | `67c7c7c9f539f05a4d6e5f9a109a32e768a6010abcac6e5b2e761fee370e5f93` |
-| [stonewarm-mugyeom-workshop-props-v1.png](stonewarm-mugyeom-workshop-props-v1.png) | 무겸 공방 07 · 숟가락과 구속 부품 및 포장용 천의 비례 | `fc38ecd10dc54a04a078f06fa1584a538e4201916b76bda98f7637e553d8c3e5` |
 | [stonewarm-roen-interview-exterior-v1.png](stonewarm-roen-interview-exterior-v1.png) | 로엔 증언실 01 · 거리와 외관 | `e9bf4008dff9dde3b68dbfcc71cf4278ecc824bdaf9265d5b33cb66319e5560c` |
 | [stonewarm-roen-interview-interior-v1.png](stonewarm-roen-interview-interior-v1.png) | 로엔 증언실 02 · 실내 전경 | `e1e768ebebce61fe2ac9e154faeb918b284250d9f2adc9614eb14ec59feda065` |
 | [stonewarm-roen-interview-plan-v1.png](stonewarm-roen-interview-plan-v1.png) | 로엔 증언실 03 · 탁자와 좌석 평면 배치 | `c41e2387dc6ca7e684ba6aab75eba5a0205244cb298000773ac21ab7cc29c27e` |
 | [stonewarm-roen-interview-door-v1.png](stonewarm-roen-interview-door-v1.png) | 로엔 증언실 05 · 증인석에서 본 출입문 | `dca4abfbbb5bddd2fbd5df1571382242cb966e70949feae323374e70dccdebf2` |
 | [stonewarm-roen-interview-window-v1.png](stonewarm-roen-interview-window-v1.png) | 로엔 증언실 06 · 의자를 돌린 뒤의 창가 | `a4c3402d624d0135f1ab513213bbeed4e32c905f55aa32862a627811c1be5074` |
-| [stonewarm-roen-interview-records-v1.png](stonewarm-roen-interview-records-v1.png) | 로엔 증언실 07 · 두 기록과 주소 보관용 가죽 케이스 | `03ed00241fd8adc0c27000df25b150fe5c297c6d091477d6612ac212a1fb478c` |
 | [stonewarm-transport-handoff-exterior-v1.png](stonewarm-transport-handoff-exterior-v1.png) | 운송 인계처 01 · 귀환로와 외관 | `1aa4b0b25ccdf87287f322fdd0bca488ad279aaf644ff8ddbf584fbe1c9369c8` |
 | [stonewarm-transport-handoff-interior-v1.png](stonewarm-transport-handoff-interior-v1.png) | 운송 인계처 02 · 입구에서 본 실내 | `5a19648bc6482ca4f3afb3fa0aa83f6e303958787bae896bc4c4d902f0184965` |
 | [stonewarm-transport-handoff-plan-v1.png](stonewarm-transport-handoff-plan-v1.png) | 운송 인계처 03 · 탁자와 좌석 평면 배치 | `13bf23ce4653890200fe3f38bf614e403dfc2721df335a5aba6cffd70346384b` |
-| [stonewarm-transport-handoff-records-v1.png](stonewarm-transport-handoff-records-v1.png) | 운송 인계처 05 · 문서 묶음·봉투·운송 서류 | `4362a7c66c1d8eff6382c9a4daa3ab36139faf7b6f77db01fdc32989f5e2d79b` |
 | [stonewarm-transport-handoff-writing-v1.png](stonewarm-transport-handoff-writing-v1.png) | 운송 인계처 07 · 동행 조건 기록용 탁자 | `1cdab015cdef514f407822a75a1236c8bc8e6cb61276c970c18ad95665d8ddc5` |
+
+## 배경에서 제외한 원화
+
+아래 번호와 장면 설명은 제작 당시의 기록이다. 폐기한 인물 원화는 배경 참조에서 제외하며 주요 사물은 [메인스토리 원본 목록](../../main-story/season-1/props/README.md)에서 관리한다.
+
+- 인물 포함으로 폐기 · 무겸 공방 05 · 무겸·가온·미레의 위치와 비례 · `stonewarm-mugyeom-workshop-blocking-v1` · SHA-256 `3f3bd291ec02536a7be1570b7086cbdf5f47dcc3d3674237c19a86023ddc1c26` · 이전 문서 기록 `828c701edc50d276643002b97e880388b09407838fd4f9a1254d8ad2f22bad4c`
+- 인물 포함으로 폐기 · 세계관 장면: 돌을 분류하고 작업을 인계하는 공방 · `stonewarm-world-scene-v1` · SHA-256 `42f752d13167f84c40d36563e7d75d3683c4c2196dc2e8e59ec64d076a1dd414` · 이전 문서 기록 `6b04850a246c5091b6f348617aafee8045efdef1eefb2f0bf5325c6604d56d79`
+- 메인스토리 이동 · [무겸 공방 06 · 기존 각인 홈을 가로지르는 새 절삭면](../../main-story/season-1/props/stonewarm-mugyeom-workshop-cut-v1.png) · SHA-256 `67c7c7c9f539f05a4d6e5f9a109a32e768a6010abcac6e5b2e761fee370e5f93`
+- 메인스토리 이동 · [무겸 공방 07 · 숟가락과 구속 부품 및 포장용 천의 비례](../../main-story/season-1/props/stonewarm-mugyeom-workshop-props-v1.png) · SHA-256 `fc38ecd10dc54a04a078f06fa1584a538e4201916b76bda98f7637e553d8c3e5`
+- 메인스토리 이동 · [로엔 증언실 07 · 두 기록과 주소 보관용 가죽 케이스](../../main-story/season-1/props/stonewarm-roen-interview-records-v1.png) · SHA-256 `8f3ea8b682cc9bb5d015809052daec602cda26a11761a28dad69f031513adfed` · 이전 문서 기록 `03ed00241fd8adc0c27000df25b150fe5c297c6d091477d6612ac212a1fb478c`
+- 메인스토리 이동 · [운송 인계처 05 · 문서 묶음·봉투·운송 서류](../../main-story/season-1/props/stonewarm-transport-handoff-records-v1.png) · SHA-256 `4362a7c66c1d8eff6382c9a4daa3ab36139faf7b6f77db01fdc32989f5e2d79b`
 
 ## 운송 인계처
 
@@ -50,9 +55,9 @@
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_22-13-44-37fd99ce`. 직접 참조: 직전 조감 SHA-256 `37fd99ce1ecf99900119b5d6baff74e01c3e5dbfbe7c7627910417575fea44af`, 전체 맵 렌더 SHA-256 `5c3a89ef79c40aeb97c5c48ca2ba7bde31bf75f21d868ba7259e9df3b4109b2a`, `town-stonewarm-workshop-guide-v1.png` SHA-256 `8b13281835cfd88c472f1e54ed7f523d83e01ff4b7e1d445d6f7887ddcb3e314`.
 - 사용 범위: 석조 공방과 자재 작업 마당, 보행로의 관계를 높은 사선 원경에서 표현하는 제작용 참고다. 세계관에 맞춘 콘셉트이며 런타임 배치·통행의 근거가 아니다.
 
-## 세계관 참고 삽화 v1 — 돌을 분류하고 작업을 인계하는 공방
+## 폐기한 세계관 참고 삽화 v1 — 돌을 분류하고 작업을 인계하는 공방
 
-- 상태: 2026-12-17 사용자 채택. 관리 ID `baseline.city.stonewarm.world-scene`, 버전 `v1`, 1536×1024 PNG.
+- 상태: 2026-12-17 사용자 채택 후 폐기. 관리 ID `baseline.city.stonewarm.world-scene`, 버전 `v1`, 1536×1024 PNG.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-9e9c0aca`.
 - 직접 참조 순서: `town-stonewarm-workshop-guide-v1.png` (`8b13281835cfd88c472f1e54ed7f523d83e01ff4b7e1d445d6f7887ddcb3e314`), `stonewarm-v1.png` (`602f3b91883870ef8105845f240087fe68063f4f994fb03121129b269f535375`), `stonewarm-eagle-eye-v1.png` (`ce5ae61c241d33779b36e8d0fcebb0331211c14100cb21ae940adc6677cd9db3`).
 - 사용 범위: 낮은 석조 공방 앞 마른 길에서 반입 자재와 검수대, 사람 통로가 서로 가리지 않게 배치한다. 그림은 제작용 콘셉트이며 확정 게임 배치·판정이 아니다.

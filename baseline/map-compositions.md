@@ -46,10 +46,10 @@
 | 지역 | 월드맵 전경 | 높은 사선 원경 | 눈높이·낮은 사선 장면 | 국소 원화·시설 |
 |---|---|---|---|---|
 | [이슬온](city/iseulon/README.md) | — | [v1](city/iseulon/iseulon-eagle-eye-v1.png) | — | [공동 마당과 시장 차양](city/iseulon/iseulon-courtyard-v1.webp) · [길드 회관](city/iseulon/iseulon-guild-v1.html) · [모라 인계 작업대](city/iseulon/README.md#모라-인계-작업대) · [운송대 출발](city/iseulon/iseulon-caravan-market-v1.png) · [수레와 호위 동선](main-story/season-1/vehicles/freight-wagon/README.md) |
-| [갈대나루](city/reedhaven/README.md) | [썸네일](city/reedhaven/reedhaven-v1.png) | [v1](city/reedhaven/reedhaven-eagle-eye-v1.png) | [서점과 기록 열람 자리](city/reedhaven/README.md#서점과-기록-열람-자리) · [보호 지점](city/reedhaven/README.md#갈대나루-보호-지점) · [면담 자리](city/reedhaven/README.md#25장면-면담-자리) | — |
-| [돌온재](city/stonewarm/README.md) | [썸네일](city/stonewarm/stonewarm-v1.png) | [v1](city/stonewarm/stonewarm-eagle-eye-v1.png) | [돌을 분류하고 작업을 인계하는 공방](city/stonewarm/stonewarm-world-scene-v1.png) | [무겸 공방](city/stonewarm/README.md#무겸-공방) |
+| [갈대나루](city/reedhaven/README.md) | [썸네일](city/reedhaven/reedhaven-v1.png) | [v1](city/reedhaven/reedhaven-eagle-eye-v1.png) | [서점과 기록 열람 자리](city/reedhaven/README.md#서점과-기록-열람-자리) · [보호 지점](city/reedhaven/README.md#갈대나루-보호-지점) | — |
+| [돌온재](city/stonewarm/README.md) | [썸네일](city/stonewarm/stonewarm-v1.png) | [v1](city/stonewarm/stonewarm-eagle-eye-v1.png) | — | [무겸 공방](city/stonewarm/README.md#무겸-공방) |
 | [곡온벌](city/grainstead/README.md) | — | [v1](city/grainstead/grainstead-eagle-eye-v1.png) | [건조 마당에서 공동 창고로](city/grainstead/grainstead-world-scene-v1.png) | — |
-| [소금여울](city/saltford/README.md) | [썸네일](city/saltford/saltford-v1.png) | [v1](city/saltford/saltford-eagle-eye-v1.png) | [마른 소금과 젖은 화물의 검수](city/saltford/saltford-world-scene-v1.png) | — |
+| [소금여울](city/saltford/README.md) | [썸네일](city/saltford/saltford-v1.png) | [v1](city/saltford/saltford-eagle-eye-v1.png) | — | — |
 
 ## 야외: 길을 따라 시선이 이어지는 구도
 
@@ -74,7 +74,7 @@
 | [조약돌 물가](field/pebble-shore/README.md) | — | [v1](field/pebble-shore/pebble-shore-eagle-eye-v1.png) | [둥근 돌과 호숫가 마른 길](field/pebble-shore/pebble-shore-world-scene-v1.png) | — |
 | [은빛 습지](field/silver-marsh/README.md) | — | [v1](field/silver-marsh/silver-marsh-eagle-eye-v1.png) | [갈대 사이 작은 수면과 마른 길](field/silver-marsh/silver-marsh-world-scene-v1.png) | — |
 | [곡창들](field/granary-flats/README.md) | — | [v1](field/granary-flats/granary-flats-eagle-eye-v1.png) | [밭길이 배수로를 건너는 지점](field/granary-flats/granary-flats-world-scene-v1.png) | — |
-| [갈대 여울](field/reed-crossing/README.md) | — | [v1](field/reed-crossing/reed-crossing-eagle-eye-v1.png) | [갈대 물가를 지나는 마른 둑길](field/reed-crossing/reed-crossing-world-scene-v1.png) · [호위 지점](field/reed-crossing/reed-crossing-escort-v1.png) · [인계터 5장](field/reed-crossing/README.md#갈대-여울-인계터) · [중계소 17장](field/reed-crossing/README.md#수로-중계소) · [빈 적재장 6장](field/reed-crossing/README.md#빈-적재장) | — |
+| [갈대 여울](field/reed-crossing/README.md) | — | [v1](field/reed-crossing/reed-crossing-eagle-eye-v1.png) | [갈대 물가를 지나는 마른 둑길](field/reed-crossing/reed-crossing-world-scene-v1.png) · [호위 지점](field/reed-crossing/reed-crossing-escort-v1.png) · [인계터 5장](field/reed-crossing/README.md#갈대-여울-인계터) · [중계소 13장](field/reed-crossing/README.md#수로-중계소) · [빈 적재장 5장](field/reed-crossing/README.md#빈-적재장) | — |
 
 ## 야외: 가까운 생태 표식과 뒤편 환경
 

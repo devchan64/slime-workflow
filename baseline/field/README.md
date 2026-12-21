@@ -16,11 +16,11 @@
 
 | 필드 | 맵 ID | 대표 이미지 | 자료 수 |
 |---|---|---|---:|
-| [갈대 여울](reed-crossing/README.md) | `reed-crossing` | [조감 v1](reed-crossing/reed-crossing-eagle-eye-v1.png) · [세계관 삽화](reed-crossing/reed-crossing-world-scene-v1.png) · [호위 지점](reed-crossing/reed-crossing-escort-v1.png) · [인계터 5장](reed-crossing/README.md#갈대-여울-인계터) · [중계소 17장](reed-crossing/README.md#수로-중계소) · [빈 적재장 6장](reed-crossing/README.md#빈-적재장) | 32 |
+| [갈대 여울](reed-crossing/README.md) | `reed-crossing` | [조감 v1](reed-crossing/reed-crossing-eagle-eye-v1.png) · [세계관 삽화](reed-crossing/reed-crossing-world-scene-v1.png) · [호위 지점](reed-crossing/reed-crossing-escort-v1.png) · [인계터 5장](reed-crossing/README.md#갈대-여울-인계터) · [중계소 13장](reed-crossing/README.md#수로-중계소) · [빈 적재장 5장](reed-crossing/README.md#빈-적재장) | 27 |
 | [강모 능선](boar-ridge/README.md) | `boar-ridge` | [조감 v1](boar-ridge/boar-ridge-eagle-view-v1.png) · [세계관 삽화](boar-ridge/boar-ridge-world-scene-v1.png) | 2 |
 | [결정 절개지](crystal-cut/README.md) | `crystal-cut` | [조감 v1](crystal-cut/crystal-cut-eagle-eye-v1.png) · [세계관 삽화](crystal-cut/crystal-cut-world-scene-v1.png) | 2 |
 | [곡창들](granary-flats/README.md) | `granary-flats` | [조감 v1](granary-flats/granary-flats-eagle-eye-v1.png) · [세계관 삽화](granary-flats/granary-flats-world-scene-v1.png) | 2 |
-| [깨진 채석장](broken-quarry/README.md) | `broken-quarry` | [조감 v1](broken-quarry/broken-quarry-eagle-eye-v1.png) · [세계관 삽화](broken-quarry/broken-quarry-world-scene-v1.png) | 2 |
+| [깨진 채석장](broken-quarry/README.md) | `broken-quarry` | [조감 v1](broken-quarry/broken-quarry-eagle-eye-v1.png) · [세계관 삽화](broken-quarry/broken-quarry-world-scene-v1.png) | 13 |
 | [등불 숲](lantern-wood/README.md) | `lantern-wood` | [조감 v1](lantern-wood/lantern-wood-eagle-eye-v1.png) · [세계관 삽화](lantern-wood/lantern-wood-world-scene-v1.png) | 2 |
 | [마른 개울](dry-creek/README.md) | `dry-creek` | [조감 v1](dry-creek/dry-creek-eagle-view-v1.png) · [세계관 삽화](dry-creek/dry-creek-world-scene-v1.png) | 2 |
 | [맷돌등성이](mill-ridge/README.md) | `mill-ridge` | [조감 v1](mill-ridge/mill-ridge-eagle-view-v1.png) · [세계관 삽화](mill-ridge/mill-ridge-world-scene-v1.png) | 2 |

@@ -11,18 +11,23 @@
 | [reedhaven-bookshop-interior-v1.png](reedhaven-bookshop-interior-v1.png) | 서점 03 · 입구에서 본 서점 | `4e6e02aba69787e31732dd609305533204242afe120b9e893caf4c94a2d60032` |
 | [reedhaven-bookshop-table-v1.png](reedhaven-bookshop-table-v1.png) | 서점 04 · 기록 열람 탁자 | `91b950a14ab97b67590411ee54aab12e6888d23dde01931b6ed0580aab6862e2` |
 | [reedhaven-bookshop-reverse-v1.png](reedhaven-bookshop-reverse-v1.png) | 서점 05 · 책장 쪽에서 본 출입구 | `2f7a8c333c862bedc8171f9f0c423423cf8e9913a6939b6bbfa29d3ff0893abe` |
-| [reedhaven-bookshop-records-v1.png](reedhaven-bookshop-records-v1.png) | 서점 06 · 인수표와 기록 소품 | `fab83f2a0a4ee481bdf6258f13091f683f07318532c52a83a1631d4d76807cb5` |
 | [reedhaven-shelter-approach-v1.png](reedhaven-shelter-approach-v1.png) | 보호 지점 01 · 갈대 여울에서 돌아오는 둑길 | `d6216c4b8cf98443989870f2c7d610fb01195927189e56c5810891a7a42996bb` |
 | [reedhaven-shelter-exterior-v1.png](reedhaven-shelter-exterior-v1.png) | 보호 지점 02 · 보호 지점 외관과 출입구 | `776721fe1ee089a837f62b05e5048d7aeb21046de54cf663ffe3157c30ba1e32` |
 | [reedhaven-shelter-plan-v1.png](reedhaven-shelter-plan-v1.png) | 보호 지점 03 · 평면도와 인계 동선 | `8b7c4923140df2c208008026836f6b58171d0821cf74c5f73ff0209dafb8e295` |
 | [reedhaven-shelter-interior-v1.png](reedhaven-shelter-interior-v1.png) | 보호 지점 04 · 인계 및 휴식 공간 전경 | `ce510e3404153e51c5fadd9a1339d981a9e2f26c376482498b628e50aa717983` |
 | [reedhaven-shelter-reception-v1.png](reedhaven-shelter-reception-v1.png) | 보호 지점 05 · 인계 탁자와 생존자 명단 | `567915a03dba7746e9ef5aec957e6e692358e1b77ae2e3e7614ef373310f1615` |
 | [reedhaven-shelter-rest-v1.png](reedhaven-shelter-rest-v1.png) | 보호 지점 06 · 창가 탁자와 의자 다섯 개 | `6ca8155fe43784924cff6093685b183b240a6d8db3e91c8613af2568cd7dc316` |
-| [reedhaven-shelter-blocking-v1.png](reedhaven-shelter-blocking-v1.png) | 보호 지점 07 · 다섯 명의 착석 위치와 비례 | `0a0496d0343112f9701bf567cad7129839280a5ac551174d8c8d6f9dc42ca869` |
-| [reedhaven-shelter-interview-seating-v1.png](reedhaven-shelter-interview-seating-v1.png) | 보호 지점 08 · 면담 좌석과 인물 배치 | `a01563cf847e2364947b3fdfd613d1d27a8cd449345fe8a39f930d37b9082eb5` |
-| [reedhaven-shelter-interview-fitting-v1.png](reedhaven-shelter-interview-fitting-v1.png) | 보호 지점 09 · 홈이 닳은 구속 부품과 천 | `02259ee73d1d224dba616755d5ccde8bedf7b27b65aba97a14819bc1dee3167a` |
-| [reedhaven-shelter-interview-cover-v1.png](reedhaven-shelter-interview-cover-v1.png) | 보호 지점 10 · 미레가 부품을 천으로 덮는 동작 | `0364259dea6e97cb9d6f81191f76797136d240eb3460703436192faa305af862` |
-| [reedhaven-shelter-interview-gaon-v1.png](reedhaven-shelter-interview-gaon-v1.png) | 보호 지점 12 · 가온의 왼손 장갑과 오른손 검지 | `1805288be9b5206273007d23ce731e2583f9eed67c09978f4676b0aa3723ce64` |
+
+## 배경에서 제외한 원화
+
+아래 번호와 장면 설명은 제작 당시의 기록이다. 폐기한 인물 원화는 배경 참조에서 제외하며 주요 사물은 [메인스토리 원본 목록](../../main-story/season-1/props/README.md)에서 관리한다.
+
+- 인물 포함으로 폐기 · 보호 지점 07 · 다섯 명의 착석 위치와 비례 · `reedhaven-shelter-blocking-v1` · SHA-256 `b73553e7344406e1341398d892786e6ca68736c6253e18f51d7116840d5c731c` · 이전 문서 기록 `0a0496d0343112f9701bf567cad7129839280a5ac551174d8c8d6f9dc42ca869`
+- 인물 포함으로 폐기 · 보호 지점 10 · 미레가 부품을 천으로 덮는 동작 · `reedhaven-shelter-interview-cover-v1` · SHA-256 `f23876e16fddec93f5147bd58e646123524b9441d1a7762b1bca26f968ebe06b` · 이전 문서 기록 `0364259dea6e97cb9d6f81191f76797136d240eb3460703436192faa305af862`
+- 인물 포함으로 폐기 · 보호 지점 12 · 가온의 왼손 장갑과 오른손 검지 · `reedhaven-shelter-interview-gaon-v1` · SHA-256 `1805288be9b5206273007d23ce731e2583f9eed67c09978f4676b0aa3723ce64`
+- 인물 포함으로 폐기 · 보호 지점 08 · 면담 좌석과 인물 배치 · `reedhaven-shelter-interview-seating-v1` · SHA-256 `8e5fd82bc7834f5e165c5e1ad9e9353a2ba2c28ab73bdcf5033cdad7504a02bd` · 이전 문서 기록 `a01563cf847e2364947b3fdfd613d1d27a8cd449345fe8a39f930d37b9082eb5`
+- 메인스토리 이동 · [서점 06 · 인수표와 기록 소품](../../main-story/season-1/props/reedhaven-bookshop-records-v1.png) · SHA-256 `a0395f90c8eae598bb7d5b2891a477961dde00cd9a4d547546475885dba4b219` · 이전 문서 기록 `fab83f2a0a4ee481bdf6258f13091f683f07318532c52a83a1631d4d76807cb5`
+- 메인스토리 이동 · [보호 지점 09 · 홈이 닳은 구속 부품과 천](../../main-story/season-1/props/reedhaven-shelter-interview-fitting-v1.png) · SHA-256 `02259ee73d1d224dba616755d5ccde8bedf7b27b65aba97a14819bc1dee3167a`
 
 ## 이글아이뷰 v1
 
@@ -71,9 +76,9 @@
 - 07에서 입구 쪽에는 가온과 라온, 맞은편에는 다미와 이든, 왼쪽 끝에는 미레가 앉는다. 가온은 양손 모두 손끝까지 덮는 갈색 가죽 장갑을 착용하고 오른손으로 잔을 든다. 라온의 왼쪽 어깨에는 견갑이 있고 오른쪽 손목에는 붕대가 있다.
 - 23장면에서 라온의 자리는 040과 117의 등받이 없는 원형 나무 스툴을 기준으로 한다. 나머지 네 자리는 06·07의 등받이 의자를 유지한다.
 
-### 25장면 면담 자리
+### 25장면 면담 자리 제작 이력
 
-2026-12-19 사용자 채택 08~12. 이후 11을 폐기해 현행 원화는 08~10과 12다. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
+2026-12-19 사용자 채택 08~12. 08·10·11·12는 폐기했고 09는 메인스토리로 옮겼다. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
 
 - 08은 06의 창가 탁자를 면담에 사용하는 구도다. 생존자는 입구 쪽에 등을 보이고 앉으며 가온은 맞은편에 앉는다. 08 재제작 시 가온은 양손 모두 손끝까지 덮는 갈색 가죽 장갑을 착용한다. 12의 맨 오른손은 해당 동작에만 적용한다. 미레는 왼쪽 끝에 앉는다.
 - 09는 24장면 122의 부품을 기준으로 한다. 얇은 천 위에 놓인 부품은 한 손바닥 안에 들어가는 낮은 금속 고리이며 바깥쪽에 닳은 홈이 있다.

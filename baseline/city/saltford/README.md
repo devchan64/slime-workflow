@@ -8,7 +8,12 @@
 |---|---|---|
 | [saltford-v1.png](saltford-v1.png) | 도시 전경 | `79571dae31bd6194c9369813c7a1e8127cb71c08e42e95afeff3c50d89eacd88` |
 | [saltford-eagle-eye-v1.png](saltford-eagle-eye-v1.png) | 이글아이뷰 원경 | `9b8828c25d92f48fe67d3355d08ebcc3bced57a20fc3411650b257d28afdc881` |
-| [saltford-world-scene-v1.png](saltford-world-scene-v1.png) | 세계관 장면: 마른 소금과 젖은 화물의 검수 | `015d4f0f39469794c5eb6164b694a3468da5c2318e04209d8c43294737147017` |
+
+## 배경에서 제외한 원화
+
+아래 번호와 장면 설명은 제작 당시의 기록이다. 폐기한 인물 원화는 배경 참조에서 제외하며 주요 사물은 [메인스토리 원본 목록](../../main-story/season-1/props/README.md)에서 관리한다.
+
+- 인물 포함으로 폐기 · 세계관 장면: 마른 소금과 젖은 화물의 검수 · `saltford-world-scene-v1` · SHA-256 `0d60f9d7dd4d125846e58559565f6bf718d7d08055b2efd37eb5a530c96fb15f` · 이전 문서 기록 `015d4f0f39469794c5eb6164b694a3468da5c2318e04209d8c43294737147017`
 
 ## 이글아이뷰 v1
 
@@ -16,9 +21,9 @@
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_22-13-44-e0ec9519`. 직접 참조: 직전 조감 SHA-256 `e0ec9519beab1b33b8462930b8c69519843169c4a3be46ca8dec9759dfea05d4`, 전체 맵 렌더 SHA-256 `4d3f1e39b782aed3897566d2888e0f16db64a8350ea15f1549c5ba64566f75af`, `town-saltford-warehouse-guide-v1.png` SHA-256 `5b86335407b2b96f2314f6483d596f727371d11fc3d9e5ee31f4ce7409cbc0b8`.
 - 사용 범위: 상단 창고와 하단 소금 작업장을 잇는 돌둑·계단의 관계를 높은 사선 원경에서 표현하는 제작용 참고다. 세계관에 맞춘 콘셉트이며 런타임 배치·통행의 근거가 아니다.
 
-## 세계관 참고 삽화 v1 — 마른 소금과 젖은 화물의 검수
+## 폐기한 세계관 참고 삽화 v1 — 마른 소금과 젖은 화물의 검수
 
-- 상태: 2026-12-17 사용자 채택. 관리 ID `baseline.city.saltford.world-scene`, 버전 `v1`, 1536×1024 PNG.
+- 상태: 2026-12-17 사용자 채택 후 폐기. 관리 ID `baseline.city.saltford.world-scene`, 버전 `v1`, 1536×1024 PNG.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-7ceb1d3e`.
 - 직접 참조 순서: `town-saltford-warehouse-guide-v1.png` (`5b86335407b2b96f2314f6483d596f727371d11fc3d9e5ee31f4ce7409cbc0b8`), `saltford-v1.png` (`79571dae31bd6194c9369813c7a1e8127cb71c08e42e95afeff3c50d89eacd88`), `saltford-eagle-eye-v1.png` (`7f735ab687798671db133b3ac27f3bb4aef2f20671eaf409fe7cce43a0510d43`).
 - 사용 범위: 돌둑 위 창고 처마 아래 저울과 마른 소금 자루를 두고, 젖은 포대는 따로 말린다. 뒤쪽 마른 계단으로 아래 작업장이 보인다. 그림은 제작용 콘셉트이며 확정 게임 배치·판정이 아니다.
