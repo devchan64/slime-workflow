@@ -10,7 +10,6 @@
 | [iseulon-caravan-market-v1.png](iseulon-caravan-market-v1.png) | 운송대 시장 출발 지점 | `0835b39bf986e8578523169449877ea115f27e860e862898a9ed01a213ceb6c6` |
 | [iseulon-courtyard-v1.webp](iseulon-courtyard-v1.webp) | 공동 마당 | `840c07a372178f66f3f2bf81860a2f39302b4f284463484c92c529fe9e0648a6` |
 | [iseulon-eagle-eye-v1.png](iseulon-eagle-eye-v1.png) | 이글아이뷰 원경 | `e7f20afae7b751e6bc9e403fa5c0509932c5c32c6542953ed346ba7011c06ef0` |
-| [iseulon-world-scene-v1.png](iseulon-world-scene-v1.png) | 세계관 장면: 길드 앞 첫 인계 | `82f17c4e1e205a19198bf192be90c532efb621ec9e54af80bf3016fac291900b` |
 | [길드 회관 · 저녁 외관](iseulon-guild-exterior-v1.png) | 길드 회관 v1 | `4db985804c6bbdaf027e39639a914eeaf3026ebc142b03059e795a060d379362` |
 | [길드 회관 · 외부 투상도](iseulon-guild-elevations-v1.png) | 길드 회관 v1 | `d06c2cca2a0a60c971d215c6d701bc0cfac518c8af63f4cc0f496c3e764677e4` |
 | [길드 회관 · 층별 평면도](iseulon-guild-plan-v1.png) | 길드 회관 v1 | `07806223180b9093ddcaeeb2e2ecccc96fd1be89bc95714cd594f13d9291500c` |
@@ -19,10 +18,7 @@
 | [길드 회관 · 접수대에서 본 현관](iseulon-guild-reverse-v1.png) | 길드 회관 v1 | `75074b45487fa3c843e1363d742b7cf36cc9ee9878b80c6945c8023f9ac2c264` |
 | [길드 회관 · 길드 문장과 접수 소품](iseulon-guild-details-v1.png) | 길드 회관 v1 | `e6c719d604c63b53df84fc79e916633fa19a25ec4374b523590154181f0ba6ad` |
 | [길드 휘장 · 금빛 이삭 7잎](iseulon-guild-emblem-v1.png) | 휘장 대조용 v1 | `c90c5a3d3fbdf9b417530085b4ddfe88364f6f35f418b38023ae2d61423d529b` |
-| [모라 인계 작업대 · 방문객 시점](iseulon-mora-handover-front-v1.png) | 시장 인계 작업대 v1 | `08cef70a9cc9294f8bd82bcc401ebee97b735af7a2c673c4635783dc5968db40` |
 | [모라 인계 작업대 · 모라 시점](iseulon-mora-handover-reverse-v1.png) | 시장 인계 작업대 v1 | `7b82dc48676b4d2e57d2ebc41db54f0dde8959c9ba3d8eac2b14724ef7162bae` |
-| [모라 인계 작업대 · 상부 시점](iseulon-mora-handover-top-v1.png) | 시장 인계 작업대 v1 | `09105d9c3d26ba3e374406a09250cc0c3cfaf6c28f0b1bf25582a3c9f10a5e68` |
-| [모라 인계 작업대 · 인물 배치](iseulon-mora-handover-blocking-v1.png) | 시장 인계 작업대 v1 | `8ecb16e906a0ee9eaa62b4424476fa29cb22003c4b44d7b79c9ccd400c26a9e8` |
 
 2026-12-17 오프닝 3점에 재생성 후보를 채택해 기존 v1 경로로 교체했다. 요청 모델은 `gpt-image-2.6-sunburst`, 공통 화풍은 v1.5.0이다. 원본 1536×1024에서 중앙 16:9 영역을 잘라 960×540 WebP로 등록했다. 아래 조감도와 세계관 삽화의 제작 이력에 적힌 시장 참조 해시는 교체 전 원본 기준이다.
 
@@ -30,7 +26,7 @@
 
 2026-12-17 채택. 이슬온은 초원길에서 돌아오는 모험가를 맞이하는 외곽 소도시다.
 
-1. [길드 앞 첫 인계](iseulon-world-scene-v1.png)를 주 참조로 전달한다. 밝은 석재와 목조 골조, 황갈색 경사 지붕, 낮은 처마, 단층과 2층 건물을 쓴다. 길드는 푸른 바탕의 이삭 깃발과 목조 현관으로 식별한다. 인물은 천과 무광 가죽 복장을 입고 금속 갑옷을 쓰지 않는다.
+1. 밝은 석재와 목조 골조, 황갈색 경사 지붕, 낮은 처마, 단층과 2층 건물을 쓴다. 길드는 푸른 바탕의 이삭 깃발과 목조 현관으로 식별한다. 인물은 천과 무광 가죽 복장을 입고 금속 갑옷을 쓰지 않는다.
 2. [조감도](iseulon-eagle-eye-v1.png)는 공간 관계의 보조 참조다. 초원 진입로에서 길드와 시장이 함께 보이고 그 사이에 넓은 자연석 포장 마당이 열린다. 여관과 공방은 그 뒤에 둔다. 눈높이 장면에 조감 시점을 옮기지 않는다.
 3. 기존 오프닝 구도는 진입로의 들꽃과 굽은 길, 마당의 큰 활엽수, 시장의 말아 올린 차양과 빵 바구니 순으로 이어진다. 이전 원화의 원형 초가집을 도시 건축 기준으로 쓰지 않는다. 식량과 포장재, 수레의 흔적으로 납품과 검수가 일상인 도시를 표현한다.
 
@@ -38,7 +34,7 @@
 
 ## 길드 회관
 
-[길드 앞 첫 인계](iseulon-world-scene-v1.png)에서 현관·목조 차양·창문·석재 계단과 푸른 바탕의 금빛 이삭 문장을 확인한다. [도시 조감도](iseulon-eagle-eye-v1.png)로 공동 마당과 시장의 관계를 확인한다. [공동 마당 006](iseulon-courtyard-v1.webp)은 큰 나무와 시장 차양을 함께 보여 준다. 기존 007은 006으로 통합했다.
+길드 외관은 현관·목조 차양·창문·석재 계단과 푸른 바탕의 금빛 이삭 문장을 확인한다. [도시 조감도](iseulon-eagle-eye-v1.png)로 공동 마당과 시장의 관계를 확인한다. [공동 마당 006](iseulon-courtyard-v1.webp)은 큰 나무와 시장 차양을 함께 보여 준다. 기존 007은 006으로 통합했다.
 
 | 제작 대상 | 대조할 항목 |
 |---|---|
@@ -64,10 +60,10 @@
 
 2026-12-18 채택 · OpenAI Images API `gpt-image-2` high · 1536×864 PNG · 공통 화풍 v1.5.0 · 제작 기록 `iseulon-mora-market-v1`
 
-- [01 방문객 시점](iseulon-mora-handover-front-v1.png)에서 차양 너머로 공동 마당의 큰 나무가 보인다. 왼쪽에 꽃과 자루, 가운데에 장부, 오른쪽에 끈 바구니와 포장 짐 두 개를 둔다.
+- 폐기 기록 · 01 방문객 시점에서 차양 너머로 공동 마당의 큰 나무가 보인다. 왼쪽에 꽃과 자루, 가운데에 장부, 오른쪽에 끈 바구니와 포장 짐 두 개를 둔다.
 - [02 모라 시점](iseulon-mora-handover-reverse-v1.png)은 시장 통로를 향한다. 포장 짐은 왼쪽, 꽃과 자루는 오른쪽에 있다. 책등은 오른쪽, 서명은 왼쪽 아래, 빈칸은 왼쪽 위에 온다. 장부의 표식도 방문객 시점에서 180도 돌아간다. 제작 기록 `iseulon-mora-market-v1/revision2`.
-- [03 상부 시점](iseulon-mora-handover-top-v1.png)은 제1부 007의 인계 장부를 따른다. 방문객 기준으로 책등은 왼쪽이다. 두 줄 모두 왼쪽 칸에 갈대와 나룻배가 찍혀 있다. 오른쪽 위 칸에는 서명이 있고 그 아래는 비어 있다.
-- [04 인물 배치](iseulon-mora-handover-blocking-v1.png)는 꽃과 자루가 놓인 쪽에서 짐을 향해 본다. 왼쪽에 모라가 서고, 오른쪽에는 유나와 가온이 나란히 선다. 장부는 가운데 두고 양쪽에 손을 놓을 여백을 남긴다. 제작 기록 `iseulon-mora-market-v1/revision3`.
+- 폐기 기록 · 03 상부 시점은 제1부 007의 인계 장부를 따른다. 방문객 기준으로 책등은 왼쪽이다. 두 줄 모두 왼쪽 칸에 갈대와 나룻배가 찍혀 있다. 오른쪽 위 칸에는 서명이 있고 그 아래는 비어 있다.
+- 폐기 기록 · 04 인물 배치는 꽃과 자루가 놓인 쪽에서 짐을 향해 본다. 왼쪽에 모라가 서고, 오른쪽에는 유나와 가온이 나란히 선다. 장부는 가운데 두고 양쪽에 손을 놓을 여백을 남긴다. 제작 기록 `iseulon-mora-market-v1/revision3`.
 
 ### 16장면의 연속성
 
@@ -112,7 +108,7 @@
 
 ## 세계관 참고 삽화 v1 — 길드 앞 첫 인계
 
-- 상태: 2026-12-17 제작용 베이스라인 반영. 관리 ID `baseline.city.iseulon.world-scene`, 버전 `v1`, 1536×1024 PNG.
+- 상태: 폐기. 2026-12-17 제작용 베이스라인 반영 이력. 관리 ID `baseline.city.iseulon.world-scene`, 버전 `v1`, 1536×1024 PNG.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-25-35-a0efe813`.
 - 직접 참조 순서: `iseulon-market-awning-v1.webp` (`e4422137b013d8e1356c0e8d9d56ce0bbeb2db91b50ba55bcd3571690155be5f`, 전송 PNG `3d0fd280c71ae5bbcef10764d72fdc59a286bbc9e67ec69da2e424efe5ac173d`), `iseulon-v1.png` (`5864dfa75ffc417fce4d6e8b96aad2b4461a5008a445eaaa811916f336cc7d99`), `iseulon-eagle-eye-v1.png` (`fd18b1d0b08e17c91625ac7905884edda477ede4005897987bcf86c30ad6bac9`).
 - 사용 범위: 눈높이에서 길드 문턱·공동 마당·장터의 관계를 보여준다. 바구니 인계는 지역 생활의 시각적 해석이며 확정 NPC나 게임 이벤트가 아니다.

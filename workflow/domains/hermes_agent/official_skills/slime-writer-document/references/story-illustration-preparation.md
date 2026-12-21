@@ -66,7 +66,7 @@
 
 ## SLIME 이슬온 삽화
 
-이슬온은 `slime-workflow/baseline/city/iseulon/README.md`를 확인한다. `iseulon-world-scene-v1.png`를 건축·색채·복식의 주 참조로, `iseulon-eagle-eye-v1.png`를 공간 배치의 보조 참조로 전달한다. 밝은 석재와 목조 골조, 황갈색 경사 지붕, 낮은 처마를 유지한다. 초원 진입로에서 길드와 시장이 넓은 공동 마당에 함께 보이게 한다. 기존 컷은 구도와 소품만 참고하고 원형 초가집이나 조감 시점을 눈높이 장면에 옮기지 않는다.
+이슬온은 `slime-workflow/baseline/city/iseulon/README.md`를 확인한다. `iseulon-eagle-eye-v1.png`를 공간 배치의 보조 참조로 전달한다. 밝은 석재와 목조 골조, 황갈색 경사 지붕, 낮은 처마를 유지한다. 초원 진입로에서 길드와 시장이 넓은 공동 마당에 함께 보이게 한다. 기존 컷은 구도와 소품만 참고하고 원형 초가집이나 조감 시점을 눈높이 장면에 옮기지 않는다.
 
 ## SLIME 결계탑
 

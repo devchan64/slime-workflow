@@ -17,36 +17,30 @@
 | [stonewarm-roen-interview-exterior-v1.png](stonewarm-roen-interview-exterior-v1.png) | 로엔 증언실 01 · 거리와 외관 | `e9bf4008dff9dde3b68dbfcc71cf4278ecc824bdaf9265d5b33cb66319e5560c` |
 | [stonewarm-roen-interview-interior-v1.png](stonewarm-roen-interview-interior-v1.png) | 로엔 증언실 02 · 실내 전경 | `e1e768ebebce61fe2ac9e154faeb918b284250d9f2adc9614eb14ec59feda065` |
 | [stonewarm-roen-interview-plan-v1.png](stonewarm-roen-interview-plan-v1.png) | 로엔 증언실 03 · 탁자와 좌석 평면 배치 | `c41e2387dc6ca7e684ba6aab75eba5a0205244cb298000773ac21ab7cc29c27e` |
-| [stonewarm-roen-interview-blocking-v1.png](stonewarm-roen-interview-blocking-v1.png) | 로엔 증언실 04 · 로엔과 가온, 증인의 좌석 배치 | `84b60dd9dd9f57861ab54a604de8c80e901e1f644e8916952bb4f554aa4933e2` |
 | [stonewarm-roen-interview-door-v1.png](stonewarm-roen-interview-door-v1.png) | 로엔 증언실 05 · 증인석에서 본 출입문 | `dca4abfbbb5bddd2fbd5df1571382242cb966e70949feae323374e70dccdebf2` |
 | [stonewarm-roen-interview-window-v1.png](stonewarm-roen-interview-window-v1.png) | 로엔 증언실 06 · 의자를 돌린 뒤의 창가 | `a4c3402d624d0135f1ab513213bbeed4e32c905f55aa32862a627811c1be5074` |
 | [stonewarm-roen-interview-records-v1.png](stonewarm-roen-interview-records-v1.png) | 로엔 증언실 07 · 두 기록과 주소 보관용 가죽 케이스 | `03ed00241fd8adc0c27000df25b150fe5c297c6d091477d6612ac212a1fb478c` |
 | [stonewarm-transport-handoff-exterior-v1.png](stonewarm-transport-handoff-exterior-v1.png) | 운송 인계처 01 · 귀환로와 외관 | `1aa4b0b25ccdf87287f322fdd0bca488ad279aaf644ff8ddbf584fbe1c9369c8` |
 | [stonewarm-transport-handoff-interior-v1.png](stonewarm-transport-handoff-interior-v1.png) | 운송 인계처 02 · 입구에서 본 실내 | `5a19648bc6482ca4f3afb3fa0aa83f6e303958787bae896bc4c4d902f0184965` |
 | [stonewarm-transport-handoff-plan-v1.png](stonewarm-transport-handoff-plan-v1.png) | 운송 인계처 03 · 탁자와 좌석 평면 배치 | `13bf23ce4653890200fe3f38bf614e403dfc2721df335a5aba6cffd70346384b` |
-| [stonewarm-transport-handoff-blocking-v1.png](stonewarm-transport-handoff-blocking-v1.png) | 운송 인계처 04 · 인수 담당과 일행의 위치 | `ddeede32927378a12d0f2e4a006f183b0a78d71fa138c2c8ff73907aa8c45140` |
 | [stonewarm-transport-handoff-records-v1.png](stonewarm-transport-handoff-records-v1.png) | 운송 인계처 05 · 문서 묶음·봉투·운송 서류 | `4362a7c66c1d8eff6382c9a4daa3ab36139faf7b6f77db01fdc32989f5e2d79b` |
-| [stonewarm-transport-handoff-seating-v1.png](stonewarm-transport-handoff-seating-v1.png) | 운송 인계처 06 · 인계 후 세 사람의 좌석 | `621e931f5851b0d58b79fedc7aea635a00bf79d96b291860f3e5640e521ea6b5` |
 | [stonewarm-transport-handoff-writing-v1.png](stonewarm-transport-handoff-writing-v1.png) | 운송 인계처 07 · 동행 조건 기록용 탁자 | `1cdab015cdef514f407822a75a1236c8bc8e6cb61276c970c18ad95665d8ddc5` |
 
 ## 운송 인계처
 
-2026-12-20 사용자 채택 01~07. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
+2026-12-20 사용자 채택 01~07. OpenAI Images API `gpt-image-2` high, 1536×864 PNG. 이후 04·06 폐기.
 
 - 01은 바퀴 간판이 있는 돌온재 운송 인계처다. 건물 정면에서 보면 왼쪽 측벽에 창이 있다.
 - 02·03은 입구를 기준으로 왼쪽에 창문, 뒤쪽 오른편에 기록장이 있다. 긴 탁자의 양 끝과 맞은편 중앙에 의자를 한 개씩 둔다.
-- 04·05에서 녹색 끈으로 묶은 문서와 밀랍으로 봉인한 봉투는 별개다. 황갈색 끈은 라온의 운송 서류에 사용한다.
-- 운송 인계처 04·06 재제작 시 가온은 인계 중과 인계 후 모두 양손에 손끝까지 덮는 갈색 가죽 장갑을 착용한다.
-- 06은 인계를 마친 뒤의 자리다. 입구에서 보면 라온은 왼쪽, 미레는 맞은편 중앙, 가온은 오른쪽에 앉는다.
+- 05에서 녹색 끈으로 묶은 문서와 밀랍으로 봉인한 봉투는 별개다. 황갈색 끈은 라온의 운송 서류에 사용한다.
 - 07은 인계 후 세 의자를 유지한 채 탁자 왼쪽에 풀린 황갈색 끈, 오른쪽에 종이와 펜, 잉크병을 둔다. 중앙 의자 부분만 API 편집 결과를 합성했다.
 
 ## 로엔 증언실
 
-2026-12-19 사용자 채택 01~07. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
+2026-12-19 사용자 채택 01~07. OpenAI Images API `gpt-image-2` high, 1536×864 PNG. 이후 04 폐기.
 
 - 01에서 건물 정면을 바라보면 오른쪽 측벽에 창이 있다. 외부 문고리는 오른쪽, 경첩은 왼쪽에 있다.
 - 02·03에서 로엔을 바라볼 때 왼쪽 벽에 창이 있고 맞은편 벽 오른쪽에 출입문이 있다. 실내에서 문을 보면 왼쪽에 고리, 오른쪽에 경첩이 있다.
-- 04에서 로엔은 탁자 건너편, 가온은 가까운 쪽 왼자리, 은발 증인은 오른자리에 앉는다. 재제작 시 가온은 양손 모두 손끝까지 덮는 갈색 가죽 장갑을 착용한다.
 - 05·06은 같은 증인석에서 문을 보다가 왼쪽 창으로 시선을 돌린 순서다.
 - 07은 소품 대조용이다. 두 기록의 필체를 구분하고 주소를 적은 종이는 가죽 케이스에 따로 보관한다. 길만 그린 수첩은 후반에 공개한다.
 
@@ -72,6 +66,15 @@
 - 04·05에서 작업대 왼쪽 공방 쪽에 무겸이 선다. 가온은 관찰자 쪽에 선다. 05 재제작 시 가온은 양손 모두 손끝까지 덮는 갈색 가죽 장갑을 착용한다. 미레는 작업대 오른쪽 끝에 선다.
 - 06은 감식용 확대도다. 고리 바깥쪽의 오래된 수평 홈을 새 절삭면이 왼쪽 아래에서 오른쪽 위로 가로지른다. 밝은 가공 자국은 홈 위아래까지 이어지며 양쪽에는 기존 홈이 남는다.
 - 07은 24장면 122와 25장면 126에서 이어지는 작은 고리 한 개를 기준으로 한다. 바깥지름은 숟가락의 오목한 부분 너비 정도다. 검은 손잡이와 반사되는 금속 부분을 구분한다.
+
+## 폐기 원화 제작 기록
+
+- 로엔 증언실 04 · 로엔과 가온, 증인의 좌석 배치 · 기존 기록 SHA-256 `84b60dd9dd9f57861ab54a604de8c80e901e1f644e8916952bb4f554aa4933e2` · 폐기 당시 SHA-256 `6cbbcf88cde929799c04503c9d6d192ad96e0a2709a9f08274e2641e50299d44`
+- 운송 인계처 04 · 인수 담당과 일행의 위치 · 기존 기록 SHA-256 `ddeede32927378a12d0f2e4a006f183b0a78d71fa138c2c8ff73907aa8c45140` · 폐기 당시 SHA-256 `3cd0ff32b45fdddcaa021348ccb8c032df48aef503b822533d9f6edf7acef735`
+- 운송 인계처 06 · 인계 후 세 사람의 좌석 · 기존 기록 SHA-256 `621e931f5851b0d58b79fedc7aea635a00bf79d96b291860f3e5640e521ea6b5` · 폐기 당시 SHA-256 `2b02d03320bf08f09e38f7f56566ed681ddffb8e94e0ce9a8fa749d26b801f85`
+- 운송 인계처 04·06 재제작 시 가온은 인계 중과 인계 후 모두 양손에 손끝까지 덮는 갈색 가죽 장갑을 착용한다.
+- 운송 인계처 06은 인계를 마친 뒤의 자리다. 입구에서 보면 라온은 왼쪽, 미레는 맞은편 중앙, 가온은 오른쪽에 앉는다.
+- 로엔 증언실 04에서 로엔은 탁자 건너편, 가온은 가까운 쪽 왼자리, 은발 증인은 오른자리에 앉는다. 재제작 시 가온은 양손 모두 손끝까지 덮는 갈색 가죽 장갑을 착용한다.
 
 ## 이전 원화 — 제작 이력
 

@@ -6,14 +6,12 @@
 |---|---|---|
 | [reedhaven-v1.png](reedhaven-v1.png) | 도시 전경 | `dc4738eefe14c2c23c076a354af5ff27fc4aa710ff390b9469f18d28e89a25d7` |
 | [reedhaven-eagle-eye-v1.png](reedhaven-eagle-eye-v1.png) | 이글아이뷰 원경 | `3b95dc129d8e53283911bfa7a3733b820170d28c15f63e6cf47f2baa337493ff` |
-| [reedhaven-world-scene-v1.png](reedhaven-world-scene-v1.png) | 세계관 장면: 들판 기록이 서점으로 돌아오는 순간 | `267545c9ab05464d8897c849d658105cd3ceac4a49ab36e73ae774e9f3bedc8a` |
 | [reedhaven-bookshop-elevations-v1.png](reedhaven-bookshop-elevations-v1.png) | 서점 01 · 서점 외부 투상도 | `fd90209753c38183d3672cd224100a7d69df98d88ec44c4e2d3f90f2ec22b309` |
 | [reedhaven-bookshop-plan-v1.png](reedhaven-bookshop-plan-v1.png) | 서점 02 · 평면도와 출입 동선 | `256bd6811216b4a6b241f99009ac0f39b37b06bcfc2882b9b6a807f8c690e8cf` |
 | [reedhaven-bookshop-interior-v1.png](reedhaven-bookshop-interior-v1.png) | 서점 03 · 입구에서 본 서점 | `4e6e02aba69787e31732dd609305533204242afe120b9e893caf4c94a2d60032` |
 | [reedhaven-bookshop-table-v1.png](reedhaven-bookshop-table-v1.png) | 서점 04 · 기록 열람 탁자 | `91b950a14ab97b67590411ee54aab12e6888d23dde01931b6ed0580aab6862e2` |
 | [reedhaven-bookshop-reverse-v1.png](reedhaven-bookshop-reverse-v1.png) | 서점 05 · 책장 쪽에서 본 출입구 | `2f7a8c333c862bedc8171f9f0c423423cf8e9913a6939b6bbfa29d3ff0893abe` |
 | [reedhaven-bookshop-records-v1.png](reedhaven-bookshop-records-v1.png) | 서점 06 · 인수표와 기록 소품 | `fab83f2a0a4ee481bdf6258f13091f683f07318532c52a83a1631d4d76807cb5` |
-| [reedhaven-bookshop-blocking-v1.png](reedhaven-bookshop-blocking-v1.png) | 서점 07 · 열람 자리의 다섯 인물 | `fb28d9076bd5b27fba7bca8d39eff9ca04da3514f430c85bc89f00f042b679ca` |
 | [reedhaven-shelter-approach-v1.png](reedhaven-shelter-approach-v1.png) | 보호 지점 01 · 갈대 여울에서 돌아오는 둑길 | `d6216c4b8cf98443989870f2c7d610fb01195927189e56c5810891a7a42996bb` |
 | [reedhaven-shelter-exterior-v1.png](reedhaven-shelter-exterior-v1.png) | 보호 지점 02 · 보호 지점 외관과 출입구 | `776721fe1ee089a837f62b05e5048d7aeb21046de54cf663ffe3157c30ba1e32` |
 | [reedhaven-shelter-plan-v1.png](reedhaven-shelter-plan-v1.png) | 보호 지점 03 · 평면도와 인계 동선 | `8b7c4923140df2c208008026836f6b58171d0821cf74c5f73ff0209dafb8e295` |
@@ -24,7 +22,6 @@
 | [reedhaven-shelter-interview-seating-v1.png](reedhaven-shelter-interview-seating-v1.png) | 보호 지점 08 · 면담 좌석과 인물 배치 | `a01563cf847e2364947b3fdfd613d1d27a8cd449345fe8a39f930d37b9082eb5` |
 | [reedhaven-shelter-interview-fitting-v1.png](reedhaven-shelter-interview-fitting-v1.png) | 보호 지점 09 · 홈이 닳은 구속 부품과 천 | `02259ee73d1d224dba616755d5ccde8bedf7b27b65aba97a14819bc1dee3167a` |
 | [reedhaven-shelter-interview-cover-v1.png](reedhaven-shelter-interview-cover-v1.png) | 보호 지점 10 · 미레가 부품을 천으로 덮는 동작 | `0364259dea6e97cb9d6f81191f76797136d240eb3460703436192faa305af862` |
-| [reedhaven-shelter-interview-witness-v1.png](reedhaven-shelter-interview-witness-v1.png) | 보호 지점 11 · 생존자가 손바닥에 그리는 간격 | `0b0e0f004daa82137c4b60b4c8e9b5899ac0aeeb02aece2a1fc9f08999c95359` |
 | [reedhaven-shelter-interview-gaon-v1.png](reedhaven-shelter-interview-gaon-v1.png) | 보호 지점 12 · 가온의 왼손 장갑과 오른손 검지 | `1805288be9b5206273007d23ce731e2583f9eed67c09978f4676b0aa3723ce64` |
 
 ## 이글아이뷰 v1
@@ -35,7 +32,7 @@
 
 ## 세계관 참고 삽화 v1 — 들판 기록이 서점으로 돌아오는 순간
 
-- 상태: 2026-12-17 사용자 채택. 관리 ID `baseline.city.reedhaven.world-scene`, 버전 `v1`, 1536×1024 PNG.
+- 상태: 2026-12-17 사용자 채택 후 폐기. 기록 SHA-256 `267545c9ab05464d8897c849d658105cd3ceac4a49ab36e73ae774e9f3bedc8a`. 관리 ID `baseline.city.reedhaven.world-scene`, 버전 `v1`, 1536×1024 PNG.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-40a70200`.
 - 직접 참조 순서: `town-reedhaven-bookshop-guide-v1.png` (`f58e5e085a36e0de75b31d27198e4dd5a56480a43ed28e27e2dc0131530b2f24`), `reedhaven-v1.png` (`dc4738eefe14c2c23c076a354af5ff27fc4aa710ff390b9469f18d28e89a25d7`), `reedhaven-eagle-eye-v1.png` (`6c24fd909647a819fd8b600e9a93f54700b36a41a56fc059bdb18d44f67004de`).
 - 사용 범위: 청회색 광장 가장자리의 서점 문턱에서 여행자와 기록 담당자가 메모를 대조한다. 광장에서 둑길로 걸어 나갈 수 있다. 그림은 제작용 콘셉트이며 확정 게임 배치·판정이 아니다.
@@ -55,12 +52,12 @@
 
 ## 서점과 기록 열람 자리
 
-2026-12-19 사용자 채택. OpenAI Images API `gpt-image-2` high. 01·02·06은 1536×1024, 나머지는 1536×864 PNG다. 갈대나루 세계관 원화와 조감도를 기준으로 제작했다. 원본은 `sc0019-bookshop/01.png`부터 `07.png`까지다.
+2026-12-19 사용자 채택. OpenAI Images API `gpt-image-2` high. 01·02·06은 1536×1024, 나머지는 1536×864 PNG다. 현재는 폐기된 갈대나루 세계관 원화와 조감도를 기준으로 제작했다. 원본은 `sc0019-bookshop/01.png`부터 `07.png`까지다.
 
 - 01의 정면에는 펼친 책 간판과 초록색 깃발 두 개가 있다. 02·03에서 출입구를 등지면 왼쪽에 강변 창, 오른쪽에 진열창 두 개, 정면에 책장이 보인다.
 - 04에서 수첩은 왼쪽, 인수표 두 장은 중앙, 지도는 오른쪽이다. 05에서는 책장을 등지고 입구를 보므로 위치가 반대로 바뀐다.
 - 문서 세부는 06을 우선한다. 인수표 두 장의 날짜 표시는 다르고 장소 표식과 서명은 같다. 가온의 작은 가죽 수첩과 인수표를 구분한다.
-- 07은 인물 배치 기준이다. 창가의 가온과 맞은편 인계 담당이 앉고 미레·서린·라온이 선다. 재제작 시 가온은 양손 모두 손끝까지 덮는 갈색 가죽 장갑을 착용한다.
+- 07 인물 배치 원화는 폐기했다. 당시 제작 기록은 다음과 같다. 창가의 가온과 맞은편 인계 담당이 앉고 미레·서린·라온이 선다. 재제작 시 가온은 양손 모두 손끝까지 덮는 갈색 가죽 장갑을 착용한다.
 
 ## 갈대나루 보호 지점
 
@@ -76,10 +73,10 @@
 
 ### 25장면 면담 자리
 
-2026-12-19 사용자 채택 08~12. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
+2026-12-19 사용자 채택 08~12. 이후 11을 폐기해 현행 원화는 08~10과 12다. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
 
 - 08은 06의 창가 탁자를 면담에 사용하는 구도다. 생존자는 입구 쪽에 등을 보이고 앉으며 가온은 맞은편에 앉는다. 08 재제작 시 가온은 양손 모두 손끝까지 덮는 갈색 가죽 장갑을 착용한다. 12의 맨 오른손은 해당 동작에만 적용한다. 미레는 왼쪽 끝에 앉는다.
 - 09는 24장면 122의 부품을 기준으로 한다. 얇은 천 위에 놓인 부품은 한 손바닥 안에 들어가는 낮은 금속 고리이며 바깥쪽에 닳은 홈이 있다.
 - 10에서 생존자가 소리 재현을 거절하면 미레는 부품을 천으로 덮는다. 찻잔은 손보다 작게 그린다.
-- 11에서 생존자는 무릎의 격자 담요 위에서 자신의 손바닥에 짧게 두 번, 뜸을 들여 길게 한 번 긋는다.
+- 폐기한 11에서 생존자는 무릎의 격자 담요 위에서 자신의 손바닥에 짧게 두 번, 뜸을 들여 길게 한 번 긋는다.
 - 12에서 가온은 검은 가루가 묻은 맨 오른손 검지로 손끝까지 가죽 장갑을 낀 왼손의 손바닥에 간격을 따라 그린다.
