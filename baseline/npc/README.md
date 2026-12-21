@@ -1,13 +1,13 @@
 # NPC 신체 비율 검수
 
-[가람 기준 키 설정](../height-comparison/settings.md)과 [비교 시트 배치](../height-comparison/index.md)는 별도로 관리한다. [화풍 차이로 비교에서 제외](../height-comparison/README.md#화풍-차이로-제외한-인물)해도 NPC 채택 기록은 유지한다.
+가람 대비 키는 캐릭터 원장에서 관리한다. 화풍 차이로 [비교 시트](../height-comparison/)에서 제외해도 NPC 채택 기록은 유지한다.
 
 정면 전신 높이는 머리카락 아래 추정 정수리에서 신발 밑창까지로 잡았다. 머리 높이는 추정 정수리에서 턱끝까지다. 신발 굽과 머리 모양에 따른 오차가 있다. 폭은 정면 높이의 23%, 49%, 60% 지점에서 본 의상 포함 윤곽이며 순서대로 어깨, 골반, 한쪽 허벅지의 비교 지표다. 치마·앞치마로 다리가 분리되지 않는 지점은 생략했다. 무릎은 보호대나 관절 중심을 육안으로 추정했다. 수치는 해부학적 치수의 확정값이 아니다.
 
 | 인물 | 기준 등신 | 채택본 추정 등신 | 전신·얼굴·전투 및 측정 좌표 |
 |---|---:|---:|---|
 | 다온 | 6.4 | 6.4 | [채택본](daon/README.md) · [좌표](daon/manifest.yaml) |
-| 도윤 | 6.7 | 7.3 | [채택본](doyun/README.md) · [재검수 좌표](../height-comparison/README.md#정면-재검수) |
+| 도윤 | 6.7 | 7.3 | [채택본](doyun/README.md) |
 | 하린 | 6.4 | 6.3 | [채택본](harin/README.md) · [좌표](harin/manifest.yaml) |
 | 미레 | 6.7 | 6.5 | [채택본](mire/README.md) · [좌표](mire/manifest.yaml) |
 | 모라 | 6.5 | 6.3 | [채택본](mora/README.md) · [좌표](mora/manifest.yaml) |

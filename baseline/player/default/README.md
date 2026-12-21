@@ -1,6 +1,6 @@
 # 기본 플레이어 기준 자료
 
-가람의 키는 **160cm**다. [키 비교 시트](../../height-comparison/settings.md)에서는 라이트아머 정면을 100% 기준으로 사용한다.
+가람의 키는 **160cm**다. [키 비교 시트](../../height-comparison/height-01.png)에서는 라이트아머 정면을 100% 기준으로 사용한다.
 
 동작별 베이스라인은 [스프라이트 시트 폴더](sprite-sheets/)에 보관한다. PNG 원본은 이 폴더에 두고 프레임 좌표와 재생 설정은 [플레이어 베이스라인 원장](../../../ledger/baselines/player-default.yaml)에서 함께 관리한다.
 

@@ -17,7 +17,7 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 이 경로는 승인된 제작 자산을 식별자·버전·출처·해시와 함께 보관한다. 생성 후보와 게임 런타임 채택은 구분한다.
 
 - [기본 플레이어](player/default/README.md)의 외형과 전투 시작 프레임, 동작은 `player/default/`에 보관한다.
-- [가람 기준 키 비교 시안](height-comparison/README.md) · [인물별 키 설정](height-comparison/settings.md) · [시트별 인원과 빈자리](height-comparison/index.md)
+- [가람 기준 키 비교 PNG](height-comparison/) · [키 설정과 검수 기준](../docs/character-baseline-body-first.md#가람-기준-키-비교)
 - [NPC 목록](npc/README.md)에서 인물별 `npc/<id>/manifest.yaml`을 확인한다. 폴더명은 매니페스트의 `character_id`와 같으며 이미지 파일명과 해시는 유지한다.
 - [마네킨 베이스라인](mannequin/README.md): 현재 신체·피부·얼굴 기준의 원본과 생성기 참조 목록.
 - [인간형 적 외형 v1](human-enemies/README.md): 병사·경비, 도적 추격자, 경비대장의 필드·전투 영상 입력.
