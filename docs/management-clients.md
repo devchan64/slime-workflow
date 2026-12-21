@@ -835,7 +835,7 @@ GUI, CLI, MCP는 모두 `character-animation sheet-register`를 사용한다. CL
 
 확정 응답의 `confirmed: true`는 v1 저장 요청이 접수됐다는 뜻이다. DB 발행 완료는 별도로 확인한다. 재확정 전 작업 폴더의 `before-register/`에 교체 전 파일과 등록 내역을 보관한다. 재확정 시 PNG·좌표맵 등록 항목과 애니메이션 JSON의 `version`은 모두 `v1`이다. JSON의 `historyId`와 출처의 `sheetHistoryId`는 같은 작업 ID다. DB와 원장에서는 시트와 이미지의 불변 키로 각각 `v1.edit-작업ID`, `v1-edit-작업ID`를 사용한다. 이전 형식의 자료는 원래 버전으로 읽는다. 프런트엔드는 잠금 해시와 이력 ID를 대조한다. 기존 원본은 에셋 저장소의 `assets/versions/<SHA-256>.png`로 복구할 수 있고 애니메이션은 이전 원장 행에서 복원한다. 새 등록에 `v2` 이상을 사용하지 않는다.
 
-몬스터는 `monster`(영문 소문자·숫자·하이픈), `action`(`idle`, `walk`, `ready`, `attack`, `hurt`), `version`, `source`, `payload`를 입력한다. 대기·걷기·전투 준비는 1~128프레임, 공격·피격은 8프레임이다. 직접 재확정 전 `{"monsterPreview":"ash-fox","action":"attack"}`처럼 조회해 `metadataSha256` 값을 `expectedMetadataSha256`으로 제출한다. 새 대상은 null이다. 테스트 회차로 재확정할 때는 영수증으로도 이전 상태를 대조한다.
+몬스터는 `monster`(영문 소문자·숫자·하이픈), `action`(`idle`, `walk`, `ready`, `attack`, `hurt`), `version`, `source`, `payload`를 입력한다. 대기·걷기·전투 준비는 1~128프레임, 공격·피격은 8프레임이며 guard·captain·pursuer의 공격은 18프레임도 허용한다. 직접 재확정 전 `{"monsterPreview":"ash-fox","action":"attack"}`처럼 조회해 `metadataSha256` 값을 `expectedMetadataSha256`으로 제출한다. 새 대상은 null이다. 테스트 회차로 재확정할 때는 영수증으로도 이전 상태를 대조한다.
 
 동료의 첫 대기 시트는 CLI의 `sheet-register`에서 `{"companionPreview":"동료ID","action":"idle"}`로 조회한다. 프로필이 없어 `requiresNewProfile: true`가 반환되면 기존 동료 등록 입력에 `newProfileName`(표시 이름)을 추가하고 `expectedBinding: null`로 등록한다. 에셋 워커가 동료 프로필과 스토리 대기를 함께 생성한다. 이미 프로필이 있거나 조회 이후 생성된 경우 최초 등록 요청을 거절한다.
 
