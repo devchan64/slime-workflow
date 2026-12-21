@@ -90,5 +90,33 @@ class EncoderReleaseTests(unittest.TestCase):
             release_text_encoder(pipe,weakref.ref(held),cuda)
 
 
+
+
+class HeadSplitTests(unittest.TestCase):
+    def test_original_failure_and_boundaries(self):
+        from workflow.generators.minimax_h3_ref2va.contiguous_attention import select_heads
+        size = 90799 * 56 * 128 * 2
+        self.assertEqual(select_heads(size, 7174946816), 4)
+        for heads, smaller in ((56, 14), (14, 8), (8, 4), (4, 0)):
+            limit = 5 * 1024**3 + (4 * size if heads == 56 else size + 4 * size * heads // 56)
+            self.assertEqual(select_heads(size, limit), heads)
+            self.assertEqual(select_heads(size, limit - 1), smaller)
+
+    def test_split_matches_full_attention(self):
+        try:
+            import torch
+        except ImportError:
+            self.skipTest('requires torch')
+        from workflow.generators.minimax_h3_ref2va.contiguous_attention import run_heads
+        rng = torch.Generator().manual_seed(42)
+        inputs = [torch.randn(1, 31, 56, 128, dtype=torch.bfloat16, generator=rng) for _ in range(3)]
+        expected = run_heads(torch, *inputs, 56, 0.125)
+        for heads in (14, 8, 4):
+            actual = run_heads(torch, *inputs, heads, 0.125)
+            self.assertTrue(actual.is_contiguous())
+            self.assertTrue(torch.isfinite(actual).all())
+            torch.testing.assert_close(actual, expected, atol=0, rtol=0)
+
+
 if __name__ == '__main__':
     unittest.main()

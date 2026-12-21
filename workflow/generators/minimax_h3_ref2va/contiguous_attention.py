@@ -39,20 +39,50 @@ def install_contiguous_attention(attempt, torch):
                  key_shape=list(key.shape), value_shape=list(value.shape),
                  mask_present=kwargs.get('attn_mask') is not None)
         free, total = torch.cuda.mem_get_info(query.device)
-        needed = sum(t.numel() * t.element_size() for t in (query, key, value))
-        if free < needed + 5 * 1024**3:
-            stop('GPU 여유 메모리 부족', query, free_bytes=free, copy_bytes=needed)
-        q, k, v = (tensor.permute(0, 2, 1, 3).contiguous() for tensor in (query, key, value))
-        if not all(tensor.is_contiguous() for tensor in (q, k, v)):
-            stop('Q/K/V 연속 배치 확인 실패', query)
-        out = torch.nn.functional.scaled_dot_product_attention(
-            q, k, v, attn_mask=None, dropout_p=0.0, is_causal=False,
-            scale=kwargs.get('scale'), enable_gqa=False).permute(0, 2, 1, 3)
-        if shape not in recorded_shapes:
+        size = query.numel() * query.element_size()
+        heads = select_heads(size, free)
+        if not heads:
+            stop('GPU 여유 메모리 부족', query, free_bytes=free, copy_bytes=3 * size)
+        record = (shape, heads)
+        if record not in recorded_shapes:
             emit({'event': 'contiguous_attention', 'shape': list(shape), 'dtype': str(query.dtype),
-                  'free_bytes_before': free, 'total_bytes': total, 'copy_bytes': needed})
-            recorded_shapes.add(shape)
+                  'free_bytes_before': free, 'total_bytes': total, 'heads_per_chunk': heads,
+                  'copy_bytes': 3 * size * heads // 56})
+            recorded_shapes.add(record)
+        out = run_heads(torch, query, key, value, heads, kwargs.get('scale'))
         return out
 
     h3.dispatch_attention_fn = optimized
     return path
+
+
+def select_heads(size, free):
+    budget = free - 5 * 1024**3
+    if budget >= 4 * size:
+        return 56
+    for heads in (14, 8, 4):
+        # Final output plus one group's Q/K/V and temporary output.
+        if budget >= size + 4 * size * heads // 56:
+            return heads
+    return 0
+
+
+def run_heads(torch, query, key, value, heads, scale):
+    if heads < 56:
+        output = torch.empty_like(query, memory_format=torch.contiguous_format)
+    for start in range(0, 56, heads):
+        group = slice(start, start + heads)
+        q, k, v = (
+            (t if heads == 56 else t[:, :, group, :]).permute(0, 2, 1, 3).contiguous()
+            for t in (query, key, value)
+        )
+        if not all(t.is_contiguous() for t in (q, k, v)):
+            raise RuntimeError('Q/K/V 연속 배치 확인 실패')
+        result = torch.nn.functional.scaled_dot_product_attention(
+            q, k, v, attn_mask=None, dropout_p=0.0, is_causal=False,
+            scale=scale, enable_gqa=False).permute(0, 2, 1, 3)
+        if heads == 56:
+            return result
+        output[:, :, group, :].copy_(result)
+        del q, k, v, result
+    return output
