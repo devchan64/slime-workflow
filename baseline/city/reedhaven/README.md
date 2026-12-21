@@ -16,7 +16,7 @@
 | [reedhaven-bookshop-blocking-v1.png](reedhaven-bookshop-blocking-v1.png) | 서점 07 · 열람 자리의 다섯 인물 | `fb28d9076bd5b27fba7bca8d39eff9ca04da3514f430c85bc89f00f042b679ca` |
 | [reedhaven-shelter-approach-v1.png](reedhaven-shelter-approach-v1.png) | 보호 지점 01 · 갈대 여울에서 돌아오는 둑길 | `d6216c4b8cf98443989870f2c7d610fb01195927189e56c5810891a7a42996bb` |
 | [reedhaven-shelter-exterior-v1.png](reedhaven-shelter-exterior-v1.png) | 보호 지점 02 · 보호 지점 외관과 출입구 | `776721fe1ee089a837f62b05e5048d7aeb21046de54cf663ffe3157c30ba1e32` |
-| [reedhaven-shelter-plan-v1.png](reedhaven-shelter-plan-v1.png) | 보호 지점 03 · 평면도와 인계 동선 | `f62f842c457098fba74722bb2e726967a8aefdcc3073d6bf533a52bee4b5b61c` |
+| [reedhaven-shelter-plan-v1.png](reedhaven-shelter-plan-v1.png) | 보호 지점 03 · 평면도와 인계 동선 | `8b7c4923140df2c208008026836f6b58171d0821cf74c5f73ff0209dafb8e295` |
 | [reedhaven-shelter-interior-v1.png](reedhaven-shelter-interior-v1.png) | 보호 지점 04 · 인계 및 휴식 공간 전경 | `ce510e3404153e51c5fadd9a1339d981a9e2f26c376482498b628e50aa717983` |
 | [reedhaven-shelter-reception-v1.png](reedhaven-shelter-reception-v1.png) | 보호 지점 05 · 인계 탁자와 생존자 명단 | `567915a03dba7746e9ef5aec957e6e692358e1b77ae2e3e7614ef373310f1615` |
 | [reedhaven-shelter-rest-v1.png](reedhaven-shelter-rest-v1.png) | 보호 지점 06 · 창가 탁자와 의자 다섯 개 | `6ca8155fe43784924cff6093685b183b240a6d8db3e91c8613af2568cd7dc316` |
@@ -24,7 +24,7 @@
 | [reedhaven-shelter-interview-seating-v1.png](reedhaven-shelter-interview-seating-v1.png) | 보호 지점 08 · 면담 좌석과 인물 배치 | `a01563cf847e2364947b3fdfd613d1d27a8cd449345fe8a39f930d37b9082eb5` |
 | [reedhaven-shelter-interview-fitting-v1.png](reedhaven-shelter-interview-fitting-v1.png) | 보호 지점 09 · 홈이 닳은 구속 부품과 천 | `02259ee73d1d224dba616755d5ccde8bedf7b27b65aba97a14819bc1dee3167a` |
 | [reedhaven-shelter-interview-cover-v1.png](reedhaven-shelter-interview-cover-v1.png) | 보호 지점 10 · 미레가 부품을 천으로 덮는 동작 | `0364259dea6e97cb9d6f81191f76797136d240eb3460703436192faa305af862` |
-| [reedhaven-shelter-interview-witness-v1.png](reedhaven-shelter-interview-witness-v1.png) | 보호 지점 11 · 생존자가 손바닥에 그리는 간격 | `2193b8fbb36550c95c7c960f981ce30e4d2e61b239bd3b93ea270d10153bb0f2` |
+| [reedhaven-shelter-interview-witness-v1.png](reedhaven-shelter-interview-witness-v1.png) | 보호 지점 11 · 생존자가 손바닥에 그리는 간격 | `0b0e0f004daa82137c4b60b4c8e9b5899ac0aeeb02aece2a1fc9f08999c95359` |
 | [reedhaven-shelter-interview-gaon-v1.png](reedhaven-shelter-interview-gaon-v1.png) | 보호 지점 12 · 가온의 왼손 장갑과 오른손 검지 | `1805288be9b5206273007d23ce731e2583f9eed67c09978f4676b0aa3723ce64` |
 
 ## 이글아이뷰 v1
