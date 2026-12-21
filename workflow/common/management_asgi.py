@@ -974,6 +974,11 @@ def build_management_application(current_handler_class, current_root_path, curre
             for label, service in sorted(MODEL_PREPARATION_SERVICES, key=lambda item: item[0].casefold())
         ]
 
+    @current_root_application.api_route('/favicon.ico', methods=['GET', 'HEAD'], include_in_schema=False)
+    def management_favicon():
+        return FileResponse(assistant_root / 'management-v1.ico', media_type='image/x-icon',
+                            headers={'Cache-Control': 'no-cache'})
+
     @current_root_application.get('/management/assistant/{asset}')
     def assistant_asset(asset: str):
         files = {'app.js': 'dist/app.js', 'app.css': 'dist/app.css', 'app.js.LEGAL.txt': 'dist/app.js.LEGAL.txt', 'style.css': 'style.css'}

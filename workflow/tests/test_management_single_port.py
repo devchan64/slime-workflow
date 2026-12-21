@@ -10,6 +10,24 @@ from workflow.common.management_asgi import build_management_application
 
 
 class ManagementSinglePortTests(unittest.TestCase):
+    def test_management_favicon_is_served_for_shared_pages(self):
+        from io import BytesIO
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            app = build_management_application(SimpleHTTPRequestHandler, root, root/'source.json', 8770, [])
+            with TestClient(app) as client:
+                for page in ('sprite-sheet-editor', 'hermes-agent'):
+                    html = client.get(f'/management/frame/{page}/').text
+                    self.assertIn('rel="icon" type="image/x-icon" href="/favicon.ico"', html)
+                response = client.get('/favicon.ico')
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.headers['content-type'], 'image/x-icon')
+                with Image.open(BytesIO(response.content)) as icon:
+                    self.assertEqual(icon.format, 'ICO')
+                    self.assertIn((16, 16), icon.ico.sizes())
+                self.assertEqual(client.head('/favicon.ico').status_code, 200)
+
     def test_map_recovery_route_preserves_kind_and_selection(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
