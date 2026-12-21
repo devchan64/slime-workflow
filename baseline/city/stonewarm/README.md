@@ -84,3 +84,9 @@
 - `town-stonewarm-market-guide-v1.png` — 시장. 기록 SHA-256 `758de068077ac0a5965b3b7ce0f578bc91b70fdecf643c2f6d64f5869dd73439`.
 - `town-stonewarm-residence-small-guide-v1.png` — 일반 주택 가. 기록 SHA-256 `09cfde27bb0bcddd805987f614165b902295449d9139aa3508810fcf391e7c8a`.
 - `town-stonewarm-residence-artisan-guide-v1.png` — 일반 주택 나. 기록 SHA-256 `f156db9541ac308ad68bbec45cc12fb9e4a64366d89ef778455d3f9abdcdb3e3`.
+
+## 공용 소품
+
+[목재 기중기 4면 정투상도](../../props/quarry-wooden-derrick-orthographic-main.jpg)는 정면·측면·후면·평면의 외형 참조용이다. 권양기 지지대가 지면에 닿아 있으므로 상부 회전 동작은 별도로 검토한다.
+
+[목재 기중기 쿼터뷰](../../props/quarry-wooden-derrick-quarter-main.jpg)를 사선 구도와 화풍의 기준으로 사용한다. 이중 가로보 간격과 기단의 8방향 배치는 정투상도를 따른다.

@@ -16,6 +16,8 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 
 이 경로는 승인된 제작 자산을 식별자·버전·출처·해시와 함께 보관한다. 생성 후보와 게임 런타임 채택은 구분한다.
 
+- [목재 기중기 4면 정투상도](props/quarry-wooden-derrick-orthographic-main.jpg) · 깨진 채석장과 돌온재의 공용 소품 외형 기준. `baseline.props.quarry-wooden-derrick-orthographic` · `main` · Antigravity 제작, 사선 원화 r11 기반 투상도 r3 채택 · 1024×1024 JPG · SHA-256 `f1a3277703865248b3b99e81323bf1eac4db8cacf56ae0454ccabd61a3f74e03`
+- [목재 기중기 쿼터뷰](props/quarry-wooden-derrick-quarter-main.jpg) · 깨진 채석장과 돌온재의 공용 소품 사선 외형 기준. `baseline.props.quarry-wooden-derrick-quarter` · `main` · Antigravity 제작, 채택 정투상도 기반 쿼터뷰 r12 채택 · 1024×1024 JPG · SHA-256 `2d25447b9cb34876eabc884987851f7dfcb0d1db7ba437289c09307f45c5813e`
 - [기본 플레이어](player/default/README.md)의 외형과 전투 시작 프레임, 동작은 `player/default/`에 보관한다.
 - [가람 기준 키 비교 PNG](height-comparison/) · [키 설정과 검수 기준](../docs/character-baseline-body-first.md#가람-기준-키-비교)
 - [NPC 목록](npc/README.md)에서 인물별 `npc/<id>/manifest.yaml`을 확인한다. 폴더명은 매니페스트의 `character_id`와 같으며 이미지 파일명과 해시는 유지한다.
