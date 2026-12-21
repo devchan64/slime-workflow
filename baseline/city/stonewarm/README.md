@@ -23,7 +23,7 @@
 | [stonewarm-roen-interview-records-v1.png](stonewarm-roen-interview-records-v1.png) | 로엔 증언실 07 · 두 기록과 주소 보관용 가죽 케이스 | `03ed00241fd8adc0c27000df25b150fe5c297c6d091477d6612ac212a1fb478c` |
 | [stonewarm-transport-handoff-exterior-v1.png](stonewarm-transport-handoff-exterior-v1.png) | 운송 인계처 01 · 귀환로와 외관 | `1aa4b0b25ccdf87287f322fdd0bca488ad279aaf644ff8ddbf584fbe1c9369c8` |
 | [stonewarm-transport-handoff-interior-v1.png](stonewarm-transport-handoff-interior-v1.png) | 운송 인계처 02 · 입구에서 본 실내 | `5a19648bc6482ca4f3afb3fa0aa83f6e303958787bae896bc4c4d902f0184965` |
-| [stonewarm-transport-handoff-plan-v1.png](stonewarm-transport-handoff-plan-v1.png) | 운송 인계처 03 · 탁자와 좌석 평면 배치 | `b70c8689ac4556bc671266a430e30ac8f1696618e060d12a8fd6259a5bf4cfb5` |
+| [stonewarm-transport-handoff-plan-v1.png](stonewarm-transport-handoff-plan-v1.png) | 운송 인계처 03 · 탁자와 좌석 평면 배치 | `13bf23ce4653890200fe3f38bf614e403dfc2721df335a5aba6cffd70346384b` |
 | [stonewarm-transport-handoff-blocking-v1.png](stonewarm-transport-handoff-blocking-v1.png) | 운송 인계처 04 · 인수 담당과 일행의 위치 | `ddeede32927378a12d0f2e4a006f183b0a78d71fa138c2c8ff73907aa8c45140` |
 | [stonewarm-transport-handoff-records-v1.png](stonewarm-transport-handoff-records-v1.png) | 운송 인계처 05 · 문서 묶음·봉투·운송 서류 | `4362a7c66c1d8eff6382c9a4daa3ab36139faf7b6f77db01fdc32989f5e2d79b` |
 | [stonewarm-transport-handoff-seating-v1.png](stonewarm-transport-handoff-seating-v1.png) | 운송 인계처 06 · 인계 후 세 사람의 좌석 | `621e931f5851b0d58b79fedc7aea635a00bf79d96b291860f3e5640e521ea6b5` |
