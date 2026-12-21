@@ -80,13 +80,14 @@ function MediaJobResultForSelection({service,id,kind="video",children,folderLink
         }
         let estimate=validGenerationEstimate(response.job.estimate) ? response.job.estimate : null;
         setJob({...response.job,estimate});setCheckedAt(new Date());setError("");
-        let referenceEncoding=null, ramWait=null;
-        if(kind==="audio" || service==="minimax-h3-ref2va" || (service==="minimax-h3-i2v" && response.job.status==="queued")){
+        let referenceEncoding=null, ramWait=null, numericRecovery=null;
+        if(kind==="audio" || service==="minimax-h3-ref2va" || service==="minimax-h3-i2v"){
           const optionalController=new AbortController();let optionalDeadline;
           const abortOptional=()=>optionalController.abort();
           controller.signal.addEventListener("abort",abortOptional,{once:true});
           try {
             const detail=await Promise.race([managementCommand(service,"status",{id},{signal:optionalController.signal}),new Promise(resolve=>{optionalDeadline=setTimeout(()=>{resolve(null);optionalController.abort();},5000);})]);
+            if(service==="minimax-h3-i2v" && detail?.id===id && detail.status===response.job.status && typeof detail.numericRecovery==="string")numericRecovery=detail.numericRecovery;
             if(service==="minimax-h3-i2v" && detail?.status==="queued")ramWait=detail.ram_wait;
             if(service==="minimax-h3-ref2va" && detail?.status===response.job.status)referenceEncoding=ref2vaEncodingObservation(detail);
             if(detail && detail.id===id && detail.status===response.job.status && validGenerationEstimate(detail.estimate)) estimate=detail.estimate;
@@ -94,7 +95,7 @@ function MediaJobResultForSelection({service,id,kind="video",children,folderLink
           finally{clearTimeout(optionalDeadline);controller.signal.removeEventListener("abort",abortOptional);}
         }
         if(!active || controller.signal.aborted)return;
-        setJob({...response.job,estimate,referenceEncoding,ramWait});
+        setJob({...response.job,estimate,referenceEncoding,ramWait,numericRecovery});
 
       }catch(problem){if(active && !controller.signal.aborted)setError(mediaResultErrorMessage(problem,"작업 결과를 확인할 수 없습니다."));}
       finally{clearTimeout(deadline);if(active && !controller.signal.aborted){setAttemptedAt(new Date());setLoading(false);}}
@@ -115,6 +116,10 @@ function MediaJobResultForSelection({service,id,kind="video",children,folderLink
     {error && attemptedAt && <p className="media-result-checked">조회 실패 시각 · <time dateTime={attemptedAt.toISOString()}>{attemptedAt.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false})}</time></p>}
     {loading && <p id={loadingId} role="status">{job ? "작업 결과를 다시 조회하고 있습니다." : "작업 결과를 조회하고 있습니다."}</p>}
     {job ? <>
+      {service==="minimax-h3-i2v" && job.numericRecovery && <section className="ui-control-panel" aria-label="MiniMax 수치 진단">
+        <strong>실행 진단 및 복구</strong>
+        <p role={job.status==="failed" ? "alert" : "status"}>{job.numericRecovery}</p>
+      </section>}
       <p className="media-result-note" role="status">{inGenerator && kind==="audio" && typeof job.note==="string" ? job.note.replace(/^완료 결과와 상세 로그·분리 음원은 해당 생성기 이력에서 확인하세요\.\s*/,"") : job.note}</p>
       {!hideProgress && (["queued","running"].includes(job.status) ? <GenerationProgress jobId={id} service={service} job={job} live={live} supportsProgress={kind==="video"} showQueryTime={false} referenceTime={checkedAt}/> : <details><summary>진행 정보 보기</summary><GenerationProgress jobId={id} service={service} job={job} supportsProgress={kind==="video"} showQueryTime={false} referenceTime={checkedAt}/></details>)}
       {kind==="audio" && job.result_status==="available" && job.file_observation!=="unavailable" && <div className="media-audio-tracks">

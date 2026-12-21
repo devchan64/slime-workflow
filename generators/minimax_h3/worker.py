@@ -14,6 +14,8 @@ from generators.minimax_h3.assets import ASSETS, FILES, current_files
 from generators.minimax_h3.contracts import JOB_STORAGE, MOTION_LORAS, selected_motion_lora
 from generators.minimax_h3.numeric_diagnostics import check_transformer_output, check_boundary_tensor
 
+from generators.minimax_h3.numeric_guard import NonfiniteLayer, trace_transformer
+
 def mux_preview_audio(attempt_root, frame_count, frame_rate):
     import imageio_ffmpeg
     import subprocess
@@ -43,6 +45,10 @@ def validate(request):
 def execute(job,attempt,request,metrics):
  files=current_files(FILES)
  import logging,torch,numpy as np
+ retry=json.loads(os.environ['H3_RETRY_PLAN']) if os.environ.get('H3_PROCESS_ROLE')=='retry' else {}
+ write_record_atomically(attempt/'numeric-mode.json',dict(pid=os.getpid(),retry=retry,seed=request['seed'],allocator=os.environ['PYTORCH_ALLOC_CONF'],checks='blocks, attention, feed-forward and projections'))
+ if retry:
+  write_record_atomically(job/'status.json',dict(status='running',attempt=attempt.name))
  from PIL import Image
  import diffusers,utils.hf_xet_fallback as helper
  from safetensors import safe_open
@@ -140,7 +146,7 @@ def execute(job,attempt,request,metrics):
  pre_hook=model.register_forward_pre_hook(check_input,with_kwargs=True)
  hook=model.register_forward_hook(check_output,with_kwargs=True)
  try:
-  with torch.no_grad():
+  with torch.no_grad(), trace_transformer(torch,model,attempt,lambda:step[0]+1,retry):
    decode_audio=detach_audio_decoder(pipe)
    state=pipe(prompt=request['prompt'],image=image,last_image=last_image,width=request['width'],height=request['height'],num_frames=request['frames'],num_inference_steps=request['steps']+(0 if request.get('step_convention')=='diffusers' else 1),generator=torch.Generator(device='cpu').manual_seed(request['seed']),output_type='np',output=None)
  finally:
@@ -162,4 +168,24 @@ def execute(job,attempt,request,metrics):
   mux_preview_audio(attempt,len(frames),24)
  hashes,audio_status=save_with_optional_audio(attempt,frames,request,save_video_outputs,add_audio)
  return {'audio_status':audio_status,'attempt':attempt.name,'frames':len(frames),'fps':24,'video':'preview.mp4','output_sha256':hashes,'video_sha256':hashlib.sha256((attempt/'preview.mp4').read_bytes()).hexdigest(),'turbo':request.get('turbo',True),'steps':request['steps'],'model_id':'MiniMax H3 Diffusers FP8' + (' + Turbo' if request.get('turbo',True) else ''),'quality_status':'사용자 검수 대기 · 오디오 처리 실패로 무음 저장' if audio_status=='fallback' else '사용자 검수 대기'}
-if __name__=='__main__':run_reference_video_worker(JOB_STORAGE,Path(__file__),validate,execute,assets_validator_takes_request=True,use_attempt_temp=True)
+def main():
+ import argparse
+ from generators.minimax_h3.recovery import supervise
+ role=os.environ.get('H3_PROCESS_ROLE')
+ if role is None:
+  parser=argparse.ArgumentParser()
+  parser.add_argument('--job-dir',type=Path,required=True)
+  job=parser.parse_args().job_dir.resolve()
+  if job.parent!=JOB_STORAGE.resolve():
+   raise ValueError('작업 경로가 관리 루트 밖입니다.')
+  return supervise(job,Path(__file__))
+ try:
+  run_reference_video_worker(JOB_STORAGE,Path(__file__),validate,execute,assets_validator_takes_request=True,
+                             use_attempt_temp=True,retryable_errors=(NonfiniteLayer,) if role=='initial' else ())
+ except NonfiniteLayer:
+  return 75 if role=='initial' else 1
+ return 0
+
+
+if __name__=='__main__':
+ sys.exit(main())

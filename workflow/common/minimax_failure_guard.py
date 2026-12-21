@@ -47,3 +47,76 @@ def record_outcome(queue, jobs, job, status):
                 continue
             except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
                 print('MiniMax 대기 작업 확인 실패', ticket.name, exc, flush=True)
+
+        write_record_atomically(job/'attempts'/attempt/'repeated-failure.json', {'time':now})
+
+
+def _record(path):
+    try:
+        if path.is_symlink() or path.stat().st_size > 128 * 1024:
+            return {}
+        data = json.loads(path.read_text())
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def recovery_summary(job, status):
+    """Return only display fields, never tensor contents, traceback or input text."""
+    state = status.get('status')
+    if state == 'paused' and '같은 오류가 2회' in str(status.get('message')):
+        return '같은 오류가 2회 연속 발생해 대기열이 일시정지됐습니다. 최근 실패 작업의 진단을 확인하고 한 건만 먼저 재개하세요.'
+    if state not in ('failed', 'running', 'completed'):
+        return ''
+    attempt = status.get('attempt') or _record(job/'current-attempt.json').get('id')
+    if not isinstance(attempt, str) or not re.fullmatch('[a-f0-9]{32}', attempt):
+        return ''
+    root = job/'attempts'/attempt
+    if root.is_symlink():
+        return ''
+    retry = _record(root/'numeric-mode.json').get('retry')
+    messages = []
+    if status.get('retry_pending'):
+        messages.append('수치 오류로 독립 프로세스 재시도를 준비 중입니다.')
+    if isinstance(retry, dict) and re.fullmatch('[a-f0-9]{32}', str(retry.get('previous', ''))):
+        mode = {'bf16':'수학 SDPA BF16', 'fp32':'수학 SDPA FP32'}.get(retry.get('precision'), '상세 계층 검사')
+        messages.append(f'독립 프로세스 재시도 1/1 · {mode}')
+        first = job/'attempts'/retry['previous']
+    else:
+        first = root
+    if state == 'failed' and ((root/'repeated-failure.json').is_file() or
+            'MiniMax I2V 동일 오류 2회 연속 발생' in str(status.get('log', '')).rsplit('임시 작업 경로:', 1)[-1]):
+        messages.append('동일 오류 2회 연속 발생 · 대기 작업 일시정지 요청')
+    evidence = _record(root/'numeric-layer.json') or _record(root/'numeric-diagnostics.json')
+    if not evidence and first != root:
+        evidence = _record(first/'numeric-layer.json') or _record(first/'numeric-diagnostics.json')
+        if evidence:
+            messages.append('최초 시도 진단')
+    if evidence:
+        layer = evidence.get('layer', 'transformer')
+        boundary = evidence.get('boundary', '')
+        step = evidence.get('model_evaluation')
+        if type(step) is int and re.fullmatch(r'[\w.\[\]-]{1,180}', f'{layer}.{boundary}'):
+            location = boundary if boundary.startswith(layer + '.') else f'{layer} · {boundary}'
+            messages.append(f'평가 {step} · {location}')
+        comparison = evidence.get('math')
+        if isinstance(comparison, dict):
+            for name in ('bf16', 'fp32'):
+                values = comparison.get(name)
+                if isinstance(values, dict) and 'nan' in values and 'inf' in values:
+                    result = '비유한 값' if values['nan'] or values['inf'] else '유한'
+                    messages.append(f'수학 SDPA {name.upper()} · {result}')
+        tensors = evidence.get('tensors')
+        if isinstance(tensors, dict):
+            tensors = list(tensors.values())
+        if isinstance(tensors, list):
+            for item in tensors[:32]:
+                if not isinstance(item, dict):
+                    continue
+                nan, inf = item.get('nan_count', item.get('nan')), item.get('inf_count', item.get('inf'))
+                if type(nan) is int and type(inf) is int and (nan or inf):
+                    label = {'output[0]':'영상', 'output[1]':'오디오'}.get(str(item.get('path')), '텐서')
+                    messages.append(f'{label} NaN {nan:,}개 · Inf {inf:,}개')
+    if state == 'failed' and messages:
+        messages.append('작업 로그와 GPU 상태를 확인한 뒤 생성 재개 검토에서 한 건을 재개하세요. 반복되면 추가 재개를 중지하세요.')
+    return ' / '.join(messages)

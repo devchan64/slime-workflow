@@ -15,6 +15,16 @@ class MiniMaxH3GenerationManager(SelectiveGenerationCleanup, ReferenceVideoGener
     def __init__(self):
         super().__init__('/minimax-h3-i2v',JOB_STORAGE,'generators/minimax_h3/worker.py',validate_request,validate_runtime,inspect_runtime)
 
+    def read_generation_status_record(self, current_job_root, fallback_status_record=None, include_log_value=False):
+        from workflow.common.minimax_failure_guard import recovery_summary
+        status = super().read_generation_status_record(current_job_root, fallback_status_record, include_log_value)
+        if include_log_value:
+            status['id'] = current_job_root.name
+            summary = recovery_summary(current_job_root, status)
+            if summary:
+                status['numericRecovery'] = summary
+        return status
+
     def delete_generation_history(self, generation_job_identifier):
         result = super().delete_generation_history(generation_job_identifier)
         if self.job_storage_root == JOB_STORAGE:

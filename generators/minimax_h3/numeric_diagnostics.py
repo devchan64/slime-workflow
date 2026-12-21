@@ -2,6 +2,10 @@
 from workflow.common.generation_records import write_record_atomically
 
 
+class NonfiniteLayer(ValueError):
+    """Confirmed transformer numerical failure."""
+
+
 def check_boundary_tensor(torch, attempt, boundary, tensor):
     """검사 시점의 텐서 통계를 별도 기록하고 비유한 값은 즉시 중단한다."""
     if not torch.is_tensor(tensor):
@@ -60,4 +64,4 @@ def check_transformer_output(torch, attempt, step, args, kwargs, output):
         print(f'수치 진단: 평가 {step}, 비유한 출력 {failed}; numeric-diagnostics.json', flush=True)
     except Exception as error:
         print(f'수치 진단 기록 실패: {type(error).__name__}: {error}; 비유한 출력 {failed}', flush=True)
-    raise ValueError(f"생성 모델 출력에 비유한 값: 평가 {step}, {', '.join(failed)}")
+    raise NonfiniteLayer(f"생성 모델 출력에 비유한 값: 평가 {step}, {', '.join(failed)}")
