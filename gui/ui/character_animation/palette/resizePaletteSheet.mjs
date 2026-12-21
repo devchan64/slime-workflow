@@ -3,6 +3,8 @@ const quantize = gifEncoderModule.quantize ?? gifEncoderModule.default.quantize;
 import { buildPaletteLookup } from "./processSpritePalette.mjs";
 import { maxSheetPixelCount } from "./composeSpriteSheet.mjs";
 
+const minimumOutputPadding = 2;
+
 export function validateResizeLayout(sourceWidthPixels, sourceHeightPixels, settings) {
   const { columns, rows, width, height } = settings;
   if (
@@ -25,7 +27,7 @@ export function validateResizeLayout(sourceWidthPixels, sourceHeightPixels, sett
 }
 
 // 모든 칸에 같은 좌표 변환을 적용해 프레임 간 움직임을 유지한다.
-function fitSheetBounds({ data, width, height }, layout, settings) {
+export function fitSheetBounds({ data, width, height }, layout, settings) {
   const { cellWidthPixels: w, cellHeightPixels: h, margin } = layout;
   let left = w,
     top = h,
@@ -43,16 +45,32 @@ function fitSheetBounds({ data, width, height }, layout, settings) {
     }
   }
   if (!right) throw Error("시트 전체가 투명합니다. 마스크를 확인하세요.");
+  // 작은 색상 견본은 최소 한 픽셀을 남긴다. 일반 출력은 원본 여백과 별개로 사방 2px을 확보한다.
+  const outputPaddingPixels = Math.min(minimumOutputPadding, Math.floor((Math.min(settings.width, settings.height) - 1) / 2));
+  const contentLeftPixel = left;
+  const contentRightPixel = right;
+  const contentTopPixel = top;
+  const contentBottomPixel = bottom;
   left = Math.max(0, left - margin);
   right = Math.min(w, right + margin);
   top = Math.max(0, top - margin);
   bottom = Math.min(h, bottom + margin);
-  const scale = Math.max(1, (right - left) / settings.width, (bottom - top) / settings.height);
+  const scale = Math.max(
+    1, (right - left) / settings.width, (bottom - top) / settings.height,
+    (contentRightPixel - contentLeftPixel) / (settings.width - 2 * outputPaddingPixels),
+    (contentBottomPixel - contentTopPixel) / (settings.height - 2 * outputPaddingPixels),
+  );
+  // 원본 경계에서 한쪽 여백이 잘렸을 때에도 그림이 출력 여백 안으로 들어오게 한다.
+  function fitSamplingOrigin(centeredOriginValue, contentStartPixel, contentEndPixel, outputSizePixels) {
+    return Math.min(contentStartPixel - outputPaddingPixels * scale,
+      Math.max(centeredOriginValue, contentEndPixel - (outputSizePixels - outputPaddingPixels) * scale));
+  }
   return {
     ...layout,
     samplingScaleValue: scale,
-    originX: (left + right - settings.width * scale) / 2,
-    originY: (top + bottom - settings.height * scale) / 2,
+    outputPaddingPixels,
+    originX: fitSamplingOrigin((left + right - settings.width * scale) / 2, contentLeftPixel, contentRightPixel, settings.width),
+    originY: fitSamplingOrigin((top + bottom - settings.height * scale) / 2, contentTopPixel, contentBottomPixel, settings.height),
   };
 }
 
@@ -63,10 +81,11 @@ function sampleFramePixels(sourceImageData, settings, layout, cellFrameIndex) {
   const sourceLeftPixel = (cellFrameIndex % columns) * cellWidthPixels;
   const sourceTopPixel = Math.floor(cellFrameIndex / columns) * cellHeightPixels;
   const outputFrameBytes = new Uint8ClampedArray(width * height * 4);
-  for (let targetRowIndex = 0; targetRowIndex < height; targetRowIndex++) {
+  const { outputPaddingPixels } = layout;
+  for (let targetRowIndex = outputPaddingPixels; targetRowIndex < height - outputPaddingPixels; targetRowIndex++) {
     const topEdgeValue = layout.originY + targetRowIndex * scale;
     const bottomEdgeValue = Math.min(topEdgeValue + scale, cellHeightPixels);
-    for (let targetColumnIndex = 0; targetColumnIndex < width; targetColumnIndex++) {
+    for (let targetColumnIndex = outputPaddingPixels; targetColumnIndex < width - outputPaddingPixels; targetColumnIndex++) {
       const leftEdgeValue = layout.originX + targetColumnIndex * scale;
       const rightEdgeValue = Math.min(leftEdgeValue + scale, cellWidthPixels);
       let redWeightSum = 0,

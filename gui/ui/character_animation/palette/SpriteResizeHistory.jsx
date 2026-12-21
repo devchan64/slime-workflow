@@ -366,8 +366,7 @@ export default function SpriteResizeHistory({
             ))}
           </div>
           <small>
-            모든 프레임에 같은 영역을 적용합니다. 원본 칸 안에서 투명 여백을 정리한 뒤 비율을 유지해
-            축소합니다.
+            모든 프레임의 공통 영역을 같은 비율로 축소합니다. 축소 전 여백과 별도로 출력 셀의 상하좌우에 최소 2px의 투명 여백을 둡니다.
           </small>
           <div className="ui-option-grid" role="group" aria-label="축소 후 보정">
             <label>

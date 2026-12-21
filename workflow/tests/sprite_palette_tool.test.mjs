@@ -585,3 +585,45 @@ test("순백 없는 팔레트에서 흰 배경과 외곽을 구분하고 유지�
     [1, 0, 0, 0, 1],
   );
 });
+
+test("출력 여백은 원본 테두리에 닿은 셀과 비대칭 여백에서도 사방 2px을 지킨다", async () => {
+  const sourceSheetData = new Uint8ClampedArray(1024 * 1024 * 4);
+  for (let sourceRowIndex = 0; sourceRowIndex < 941; sourceRowIndex++)
+    for (let sourceColumnIndex = 0; sourceColumnIndex < 871; sourceColumnIndex++)
+      sourceSheetData[(sourceRowIndex * 1024 + sourceColumnIndex) * 4 + 3] = 255;
+  for (const sourceMarginPixels of [0, 2, 60]) {
+    const resizedSheetData = await resizePaletteSheet(
+      { data: sourceSheetData, width: 1024, height: 1024 },
+      { width: 384, height: 384, rows: 1, columns: 1, processing: { margin: sourceMarginPixels } },
+      ["000000"],
+    );
+    for (let outputRowIndex = 0; outputRowIndex < 384; outputRowIndex++) {
+      for (let outputColumnIndex = 0; outputColumnIndex < 384; outputColumnIndex++) {
+        if (Math.min(outputRowIndex, outputColumnIndex, 383 - outputRowIndex, 383 - outputColumnIndex) < 2)
+          assert.equal(resizedSheetData.data[(outputRowIndex * 384 + outputColumnIndex) * 4 + 3], 0);
+      }
+    }
+    if (sourceMarginPixels <= 2) {
+      for (const outputRowIndex of [2, 381])
+        assert.equal(resizedSheetData.data[(outputRowIndex * 384 + 192) * 4 + 3], 255);
+    }
+  }
+});
+
+test("가로가 긴 공통 영역은 모든 셀에 동일 배율과 출력 여백을 적용한다", async () => {
+  const sourceSheetData = new Uint8ClampedArray(40 * 10 * 4);
+  for (let sourceRowIndex = 0; sourceRowIndex < 10; sourceRowIndex++)
+    for (let sourceColumnIndex = 0; sourceColumnIndex < 10; sourceColumnIndex++)
+      for (const framePixelOffset of [0, 30])
+        sourceSheetData[(sourceRowIndex * 40 + framePixelOffset + sourceColumnIndex) * 4 + 3] = 255;
+  const resizedSheetData = await resizePaletteSheet(
+    { data: sourceSheetData, width: 40, height: 10 },
+    { width: 14, height: 9, columns: 2, rows: 1, optimize: true, cleanup: true }, ["000000"],
+  );
+  for (let outputRowIndex = 0; outputRowIndex < 9; outputRowIndex++)
+    for (let outputColumnIndex = 0; outputColumnIndex < 28; outputColumnIndex++) {
+      const insideFrameContent = outputRowIndex >= 2 && outputRowIndex < 7 &&
+        ((outputColumnIndex >= 2 && outputColumnIndex < 7) || (outputColumnIndex >= 21 && outputColumnIndex < 26));
+      assert.equal(resizedSheetData.data[(outputRowIndex * 28 + outputColumnIndex) * 4 + 3], insideFrameContent ? 255 : 0);
+    }
+});
