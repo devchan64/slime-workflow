@@ -2,13 +2,13 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [empty-yard-v1.webp](empty-yard-v1.webp) | 25장면 빈 적재장 041 | `image.backend.story.ms-s01-ep01-art-041` | v1 | `c2fc9b1df2c2471a2bbf496407f8f44b1908b2e1c36c97f2de376f1d1216819a` |
+| [empty-yard-v1.webp](empty-yard-v1.webp) | 빈 적재장 · 필드 전용 | `baseline.field.reed-crossing.empty-yard` | v1 | `d738a66185a79a00fa94e5c5e2884ed123d5640266732e80a9108c19b5ed950b` |
 | [reed-crossing-eagle-eye-v1.png](reed-crossing-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.reed-crossing.eagle-eye` | v1 | `58884f249abb2b7ff7d4b41d1090dc634eaef691bc244b79e89c3d3fc02ca356` |
 | [reed-crossing-world-scene-v1.png](reed-crossing-world-scene-v1.png) | 세계관 장면: 갈대 물가를 지나는 마른 둑길 | `baseline.field.reed-crossing.world-scene` | v1 | `a69bd392f51c00ea51073c0a5356236109c3d963009472b279f6a8ec7f1752e5` |
-| [reed-crossing-escort-v1.png](reed-crossing-escort-v1.png) | 운송대 후미와 호위 지점 | `baseline.field.reed-crossing.escort` | v1 | `7556dd5e0e9868308c9b559dd93455ad2720b43527b425aba0f2c2d265d04a21` |
+| [reed-crossing-escort-v1.png](reed-crossing-escort-v1.png) | 운송대 후미와 호위 지점 | `baseline.field.reed-crossing.escort` | v1 | `dcc7d8d192673bb236e98d9d59b0b6346b691c7992fed25833c0f84f07c7500f` |
 | [reed-crossing-landing-overview-v1.png](reed-crossing-landing-overview-v1.png) | 인계터 01 · 운송대 둑길과 인계터 조감도 | `baseline.field.reed-crossing.landing.overview` | v1 | `b693feea3e3925cbda0e9f2c943c641703428227fe932caa18b0093375a9d1c9` |
 | [reed-crossing-landing-junction-v1.png](reed-crossing-landing-junction-v1.png) | 인계터 02 · 옛 인계터와 새 인계터 | `baseline.field.reed-crossing.landing.junction` | v1 | `8f93c2dcc76a7c7647aec8fd08b2735bb1cad37e3b89ff6b1645d32d8b03acb7` |
-| [reed-crossing-landing-post-v1.png](reed-crossing-landing-post-v1.png) | 인계터 03 · 쇠고리 말뚝과 바퀴 자국 | `baseline.field.reed-crossing.landing.post` | v1 | `18156930d411a41b42ce163a6655075abb5b0b03af041ff01da0377b7cda7a6c` |
+| [reed-crossing-landing-post-v1.png](reed-crossing-landing-post-v1.png) | 인계터 03 · 쇠고리 말뚝과 바퀴 자국 | `baseline.field.reed-crossing.landing.post` | v1 | `80bf854d5cb39c0dacf11a090dfc87d287147fbe7d6948039579ca18a8967bee` |
 | [reed-crossing-landing-map-v1.png](reed-crossing-landing-map-v1.png) | 인계터 04 · 지도와 발자국 조사 지점 | `baseline.field.reed-crossing.landing.map` | v1 | `cc7965e6f3ea00a13ccbdac39ea6e9eef2e5fd389fe2c5b05ead80a57a037029` |
 | [reed-crossing-landing-return-v1.png](reed-crossing-landing-return-v1.png) | 인계터 05 · 물이 차오른 귀로 | `baseline.field.reed-crossing.landing.return` | v1 | `eab2277cf3095d9965b52f8fccd5b1d180f7b2ba4029a7c7228607b8af9f1136` |
 | [reed-crossing-landing-blocking-v1.png](reed-crossing-landing-blocking-v1.png) | 인계터 06 · 다온·가온·라온의 위치와 비례 | `baseline.field.reed-crossing.landing.blocking` | v1 | `c485b218da0441a0f4b0aaf0e4f8c0a21bbfb01aa056f2d8770651a8a0b5b7a2` |
@@ -17,26 +17,33 @@
 | [reed-crossing-relay-plan-v1.png](reed-crossing-relay-plan-v1.png) | 중계소 03 · 내부 평면과 감금실 | `baseline.field.reed-crossing.relay.plan` | v1 | `2b9aa480e88bed81e72d6f24e5721bb6dc4eab6998a2038296c039e758c4804a` |
 | [reed-crossing-relay-approach-v1.png](reed-crossing-relay-approach-v1.png) | 중계소 04 · 정면 경비와 측면 진입로 | `baseline.field.reed-crossing.relay.approach` | v1 | `54012847fddad4211456d13ab82d1ae6b143c66e977daa0c9b95171028f54dfb` |
 | [reed-crossing-relay-wall-v1.png](reed-crossing-relay-wall-v1.png) | 중계소 05 · 두드림이 들리는 석벽 | `baseline.field.reed-crossing.relay.wall` | v1 | `9cf5e588140ba333dcd35f8b52fb3eb951951bb53a795d7adbda0efcbb8798a2` |
-| [reed-crossing-relay-bolt-v1.png](reed-crossing-relay-bolt-v1.png) | 중계소 06 · 측면 출입문과 외부 빗장 | `baseline.field.reed-crossing.relay.bolt` | v1 | `035aad0a60bfc6664365a4aa1339c3cb647e70cc9cd35f0d410231245c7e6141` |
+| [reed-crossing-relay-bolt-v1.png](reed-crossing-relay-bolt-v1.png) | 중계소 06 · 측면 출입문과 외부 빗장 | `baseline.field.reed-crossing.relay.bolt` | v1 | `fce970da4a5ed8ab21f4786948aa547f3bc492f68e145b2224f53e1485b5ef01` |
 | [reed-crossing-relay-open-v1.png](reed-crossing-relay-open-v1.png) | 중계소 07 · 개방한 옆문과 내부 통로 | `baseline.field.reed-crossing.relay.open` | v1 | `cab380ae5d402ec953734eabe968c8e4161116e816e0e662195c3d6e22bb8736` |
 | [reed-crossing-relay-interior-v1.png](reed-crossing-relay-interior-v1.png) | 중계소 08 · 옆문에서 바라본 중계소 내부 | `baseline.field.reed-crossing.relay.interior` | v1 | `b33247d2a1a3a7c51d3a006fb72917d50310cbd21be0fb678bf6fda8108ab390` |
 | [reed-crossing-relay-cells-v1.png](reed-crossing-relay-cells-v1.png) | 중계소 09 · 적재 공간에서 본 감금실 두 곳 | `baseline.field.reed-crossing.relay.cells` | v1 | `aa0135e5481074409d062ccccb44ab079cd34df33c780a4069293e4730b1082a` |
-| [reed-crossing-relay-dami-cell-v1.png](reed-crossing-relay-dami-cell-v1.png) | 중계소 10 · 다미의 감금실 | `baseline.field.reed-crossing.relay.dami-cell` | v1 | `52c3e35c141d42ffad30fd507ef92973eed5368e030afb16b10c51bfbbf50658` |
+| [reed-crossing-relay-dami-cell-v1.png](reed-crossing-relay-dami-cell-v1.png) | 중계소 10 · 다미의 감금실 | `baseline.field.reed-crossing.relay.dami-cell` | v1 | `7cf37b61e515d13ea4f39618c2e95e1299c030560e1e17a36340d0cbe930f43b` |
 | [reed-crossing-relay-threshold-v1.png](reed-crossing-relay-threshold-v1.png) | 중계소 11 · 감금실 안에서 본 문지방 | `baseline.field.reed-crossing.relay.threshold` | v1 | `c736edd49650036e5306c989ecd74b475dc479e1df65e87f40ee6ca14785d19c` |
 | [reed-crossing-relay-rescue-v1.png](reed-crossing-relay-rescue-v1.png) | 중계소 12 · 다미의 부축과 이동 동선 | `baseline.field.reed-crossing.relay.rescue` | v1 | `38ccdc8f4019b7a0f43cac1f44a12478c1143d3029254c300214a0129380f3a5` |
 | [reed-crossing-relay-eden-cell-v1.png](reed-crossing-relay-eden-cell-v1.png) | 중계소 13 · 이든의 감금실 | `baseline.field.reed-crossing.relay.eden-cell` | v1 | `eee0f072aaca8fe4b122ebb8a536a62eeae40cf567450b2e946ccd7ea99a3568` |
-| [reed-crossing-relay-cell-bolt-v1.png](reed-crossing-relay-cell-bolt-v1.png) | 중계소 14 · 감금실 외부 빗장 | `baseline.field.reed-crossing.relay.cell-bolt` | v1 | `4c7ad71627128d0e019033ea4fac2eee1e8dbb96d1816d35a387c6291692315a` |
-| [reed-crossing-relay-rear-guard-v1.png](reed-crossing-relay-rear-guard-v1.png) | 중계소 15 · 후방 경비의 퇴로 차단 | `baseline.field.reed-crossing.relay.rear-guard` | v1 | `540a898a21c87de96e9f04ce9c240549da7afcd5a0cf9083655e8a8bf0bb9089` |
+| [reed-crossing-relay-cell-bolt-v1.png](reed-crossing-relay-cell-bolt-v1.png) | 중계소 14 · 감금실 외부 빗장 | `baseline.field.reed-crossing.relay.cell-bolt` | v1 | `90d026062ad179ce3b31e6d304ff5dfd360a8f4a93851e03c2b564717f6a6850` |
+| [reed-crossing-relay-rear-guard-v1.png](reed-crossing-relay-rear-guard-v1.png) | 중계소 15 · 후방 경비의 퇴로 차단 | `baseline.field.reed-crossing.relay.rear-guard` | v1 | `2d1c1556b1cd27ca73ff2841b0170c547d053f91569fd8f0120dc459d1831c89` |
 | [reed-crossing-relay-cells-open-v1.png](reed-crossing-relay-cells-open-v1.png) | 중계소 16 · 감금실 두 곳의 개방 상태 | `baseline.field.reed-crossing.relay.cells-open` | v1 | `53e01e46281f2111e9ea3f4dabcc9a91cda412926bb5a23249f061b58e0d8ac5` |
 | [reed-crossing-relay-evidence-v1.png](reed-crossing-relay-evidence-v1.png) | 중계소 17 · 인수표와 구속 부품의 분리 보관 | `baseline.field.reed-crossing.relay.evidence` | v1 | `cccc34e77a791d5ec8eb868309f131324c9bc293a614fd0515da751ad531ba0a` |
-| [reed-crossing-relay-escape-v1.png](reed-crossing-relay-escape-v1.png) | 중계소 18 · 감시병의 이탈 경로 | `baseline.field.reed-crossing.relay.escape` | v1 | `09971e6fc8b22575aca74b5397f95f8e4cf8ca56192a9982329e4a1aa85720d3` |
-| [reed-crossing-empty-yard-approach-v1.png](reed-crossing-empty-yard-approach-v1.png) | 빈 적재장 01 · 갈대나루 쪽 진입로 | `baseline.field.reed-crossing.empty-yard.approach` | v1 | `eb5f9efe9dc06fb2665a5d2a0ddd03833e2b0285b2779d5e53626163f7a5e854` |
-| [reed-crossing-empty-yard-overview-v1.png](reed-crossing-empty-yard-overview-v1.png) | 빈 적재장 02 · 습지와 적재장 조감도 | `baseline.field.reed-crossing.empty-yard.overview` | v1 | `e214ed9fc3b5bac96a25c974d68773cd720a965e0955398c8bc0c1c0b4a5e0c5` |
+| [reed-crossing-relay-escape-v1.png](reed-crossing-relay-escape-v1.png) | 중계소 18 · 감시병의 이탈 경로 | `baseline.field.reed-crossing.relay.escape` | v1 | `84800b767f1ece92dbc9d5c7b657d253d9a7a0055454160aaa7bc0681d0ddb52` |
+| [reed-crossing-empty-yard-approach-v1.png](reed-crossing-empty-yard-approach-v1.png) | 빈 적재장 01 · 갈대나루 쪽 진입로 | `baseline.field.reed-crossing.empty-yard.approach` | v1 | `74d911215506233189f78d065798315cc72a8f1a2b5e7bc25d4a3ea5c7e790f6` |
+| [reed-crossing-empty-yard-overview-v1.png](reed-crossing-empty-yard-overview-v1.png) | 빈 적재장 02 · 습지와 적재장 조감도 | `baseline.field.reed-crossing.empty-yard.overview` | v1 | `af3fdf04846488182ca2454a70e0d8ab000846546e5757f9277d0f9bd00f8066` |
 | [reed-crossing-empty-yard-plan-v1.png](reed-crossing-empty-yard-plan-v1.png) | 빈 적재장 03 · 출입문과 조사 지점 평면도 | `baseline.field.reed-crossing.empty-yard.plan` | v1 | `f7b8d998574e4038316ea86cc848d08c83aafd81a33a0e2ce184850129313235` |
 | [reed-crossing-empty-yard-interior-v1.png](reed-crossing-empty-yard-interior-v1.png) | 빈 적재장 04 · 화물을 반출한 뒤의 전경 | `baseline.field.reed-crossing.empty-yard.interior` | v1 | `d92f79f5db45c81c4a6cbc1869a441dd0641bb570ffe1bfee7ab10b6cea02d05` |
-| [reed-crossing-empty-yard-brazier-v1.png](reed-crossing-empty-yard-brazier-v1.png) | 빈 적재장 05 · 화로와 소각된 장부 | `baseline.field.reed-crossing.empty-yard.brazier` | v1 | `229b95d9a6163410ba192d2bca78788b7c0eff91be8431c902d419a6b53d13db` |
-| [reed-crossing-empty-yard-ruts-v1.png](reed-crossing-empty-yard-ruts-v1.png) | 빈 적재장 06 · 두 바퀴 정차 흔적과 출문 방향 | `baseline.field.reed-crossing.empty-yard.ruts` | v1 | `f8ce322ac36672ea4cb3ffceda733ed5f172e38b94aab4cb8000d4973c2f2f4a` |
+| [reed-crossing-empty-yard-brazier-v1.png](reed-crossing-empty-yard-brazier-v1.png) | 빈 적재장 05 · 화로와 소각된 장부 | `baseline.field.reed-crossing.empty-yard.brazier` | v1 | `62696498e818097d7a2ea7c4f64ce358ffc9e102365192399747f11ec1c2e975` |
+| [reed-crossing-empty-yard-ruts-v1.png](reed-crossing-empty-yard-ruts-v1.png) | 빈 적재장 06 · 두 바퀴 정차 흔적과 출문 방향 | `baseline.field.reed-crossing.empty-yard.ruts` | v1 | `1d2e8a63dd1a9a0826d7695146ebb27e5bd1bb24b0edcb17f88b31050f8f8778` |
 | [reed-crossing-empty-yard-blocking-v1.png](reed-crossing-empty-yard-blocking-v1.png) | 빈 적재장 07 · 가온·미레·라온의 조사 위치 | `baseline.field.reed-crossing.empty-yard.blocking` | v1 | `2ce881d7810cc78ec71004383b81bbdfdefcfc84241c1eaa2fd273a607b96cc1` |
+
+### 필드 화풍 2차 검수 채택본
+
+- OpenAI API · [empty-yard-v1.webp](empty-yard-v1.webp) · [reed-crossing-escort-v1.png](reed-crossing-escort-v1.png) · [reed-crossing-landing-post-v1.png](reed-crossing-landing-post-v1.png) · [reed-crossing-relay-bolt-v1.png](reed-crossing-relay-bolt-v1.png) · [reed-crossing-relay-dami-cell-v1.png](reed-crossing-relay-dami-cell-v1.png) · [reed-crossing-relay-cell-bolt-v1.png](reed-crossing-relay-cell-bolt-v1.png) · [reed-crossing-relay-rear-guard-v1.png](reed-crossing-relay-rear-guard-v1.png) · [reed-crossing-relay-escape-v1.png](reed-crossing-relay-escape-v1.png) · [reed-crossing-empty-yard-approach-v1.png](reed-crossing-empty-yard-approach-v1.png)
+- 이미지젠 · [reed-crossing-empty-yard-overview-v1.png](reed-crossing-empty-yard-overview-v1.png) · [reed-crossing-empty-yard-brazier-v1.png](reed-crossing-empty-yard-brazier-v1.png) · [reed-crossing-empty-yard-ruts-v1.png](reed-crossing-empty-yard-ruts-v1.png)
+
+빈 적재장 전경은 필드 전용으로 분리했다. 25장면의 EP01-041 원본은 유지한다.
 
 2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [reed-crossing-eagle-eye-v1.png](reed-crossing-eagle-eye-v1.png) · [reed-crossing-world-scene-v1.png](reed-crossing-world-scene-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 

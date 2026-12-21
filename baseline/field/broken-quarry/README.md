@@ -9,10 +9,10 @@
 | [broken-quarry-rally-plan-v1.png](broken-quarry-rally-plan-v1.png) | 03 · 돌판과 수레 자국의 상부 배치 | `baseline.field.broken-quarry.rally.plan` | v1 | `684043f22a9dcbe1de7d17e2c4628cc4a632137fa110aac7515001428dbf7d44` |
 | [broken-quarry-rally-slab-v1.png](broken-quarry-rally-slab-v1.png) | 04 · 회색 돌판과 목재 지지대 | `baseline.field.broken-quarry.rally.slab` | v1 | `7d31523137b742b4a402bec88b19318bf759d7403c042bd56773d52b329eaf44` |
 | [broken-quarry-rally-visible-v1.png](broken-quarry-rally-visible-v1.png) | 05 · 미레 시점에서 라온이 보이는 위치 | `baseline.field.broken-quarry.rally.visible` | v1 | `c7dbfffa018247bf5611144f8928578487506ea3c792f534e5a287be2352d6ca` |
-| [broken-quarry-rally-hidden-v1.png](broken-quarry-rally-hidden-v1.png) | 06 · 라온이 돌판 뒤로 가려진 위치 | `baseline.field.broken-quarry.rally.hidden` | v1 | `81ebd0cc73438e0dac651d486b67ff25f0db0bdb96835bf577743c50ec4ad801` |
+| [broken-quarry-rally-hidden-v1.png](broken-quarry-rally-hidden-v1.png) | 06 · 라온이 돌판 뒤로 가려진 위치 | `baseline.field.broken-quarry.rally.hidden` | v1 | `187a515f2886955b576b239dff3e16c30b2eac8798b3b0b5aa74f814416a84aa` |
 | [broken-quarry-rally-blocking-v1.png](broken-quarry-rally-blocking-v1.png) | 07 · 재집결 위치와 반원 표식 | `baseline.field.broken-quarry.rally.blocking` | v1 | `e54bade15ff245c905c1be13c053cc667e0e48e13304bd1d16ac68f942e280e4` |
-| [broken-quarry-record-yard-lookout-v1.png](broken-quarry-record-yard-lookout-v1.png) | 08 · 재집결 지점에서 본 적재장 | `baseline.field.broken-quarry.record-yard.lookout` | v1 | `96dfcedb2adbff04345341072146ef25e1b98908681e8fcfcf4ce09bb95ba7f8` |
-| [broken-quarry-record-yard-overview-v1.png](broken-quarry-record-yard-overview-v1.png) | 09 · 기록 파기 구역 전경 | `baseline.field.broken-quarry.record-yard.overview` | v1 | `7801a3c4127d7b6c8542a0700eaf73e99b1909ecbab9a3a02bc7f5ba5d9d249a` |
+| [broken-quarry-record-yard-lookout-v1.png](broken-quarry-record-yard-lookout-v1.png) | 08 · 재집결 지점에서 본 적재장 | `baseline.field.broken-quarry.record-yard.lookout` | v1 | `304efaef8af61ce47a301a08e6fadd53672fe320d3e2ac45009ffb1d8043aa28` |
+| [broken-quarry-record-yard-overview-v1.png](broken-quarry-record-yard-overview-v1.png) | 09 · 기록 파기 구역 전경 | `baseline.field.broken-quarry.record-yard.overview` | v1 | `0cb867b249e593592e2d7684e821e9c8a24e1720b27af10ad92b756c1bffc91f` |
 | [broken-quarry-record-yard-plan-v1.png](broken-quarry-record-yard-plan-v1.png) | 10 · 기록 파기 구역 상부 배치 | `baseline.field.broken-quarry.record-yard.plan` | v1 | `dcc86a31b159d85a67dcfe6d04a97613b247ac336dcb3b01e4f61849babfd29b` |
 | [broken-quarry-record-yard-guards-v1.png](broken-quarry-record-yard-guards-v1.png) | 11 · 경계조와 파기조의 위치 | `baseline.field.broken-quarry.record-yard.guards` | v1 | `0b8ea79e06fdb9927c0a226599eae58354605a9e7eb26c737b7eb362dd7a859e` |
 | [broken-quarry-record-yard-brazier-v1.png](broken-quarry-record-yard-brazier-v1.png) | 12 · 화로와 닫힌 보관함 | `baseline.field.broken-quarry.record-yard.brazier` | v1 | `f86f92e4f4fb864c4915982dc0fd39e9ebdac9683d0ef55ee46d304a6b5345a8` |
@@ -25,6 +25,10 @@
 | [broken-quarry-return-cord-v1.png](broken-quarry-return-cord-v1.png) | 19 · 문서 매듭에서 돌 틈으로 이어지는 끈 | `baseline.field.broken-quarry.return.cord` | v1 | `61b72831bdb597ba514fb959bb1a1572093c8c5dc749f8e3738ac51a82dd3f9d` |
 | [broken-quarry-return-sightline-v1.png](broken-quarry-return-sightline-v1.png) | 20 · 귀환 방향에서 본 돌판과 라온 | `baseline.field.broken-quarry.return.sightline` | v1 | `428d797cb99e9d93f532d33f4ec2dbf1ba7d15f5159807a0f2f5a8e61ed215eb` |
 | [broken-quarry-return-exit-v1.png](broken-quarry-return-exit-v1.png) | 21 · 출구에서 돌아본 재집결 지점 | `baseline.field.broken-quarry.return.exit` | v1 | `a134b9adbb6b8c5feed383e904b842a3702def7649511bcf8666d796d5ca5340` |
+
+### 필드 화풍 2차 검수 채택본
+
+- 이미지젠 · [broken-quarry-rally-hidden-v1.png](broken-quarry-rally-hidden-v1.png) · [broken-quarry-record-yard-lookout-v1.png](broken-quarry-record-yard-lookout-v1.png) · [broken-quarry-record-yard-overview-v1.png](broken-quarry-record-yard-overview-v1.png)
 
 2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [broken-quarry-record-yard-brazier-v1.png](broken-quarry-record-yard-brazier-v1.png) · [broken-quarry-return-cleft-v1.png](broken-quarry-return-cleft-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 

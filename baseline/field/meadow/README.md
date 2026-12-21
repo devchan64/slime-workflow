@@ -15,9 +15,13 @@
 | [접수대와 소품](meadow-handover-station-v1.png) | 생존자 인계 지점 | `baseline.field.meadow.handover.station` | v1 | `4dae31b88ad03ac91c19018586fca6950808010fc3f4fc4209ef6101f8311722` |
 | [외관과 남쪽 마당](meadow-prologue-depot-exterior-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.exterior` | v1 | `224a68a7d73143e57394b01682a676a59ad09be03f3b289b5fdad7844e1be96c` |
 | [지붕을 걷어낸 내부 구조](meadow-prologue-depot-structure-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.structure` | v1 | `1a88e68ccdad53374c07a6f1b2dbe431fd5eb5bf817c808a08d6be79c79650e0` |
-| [서쪽 옆문과 은신 통로](meadow-prologue-depot-passage-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.passage` | v1 | `2b337f14209dcb5f219dfebdc63de34c07688d302c3902e4b1821fb6ae2168b0` |
+| [서쪽 옆문과 은신 통로](meadow-prologue-depot-passage-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.passage` | v1 | `071832c88c9be8dac4c2d35ffe8b2bcbe6ae02048acfb37b4414ca1668797a64` |
 | [심문 관찰 지점](meadow-prologue-depot-witness-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.witness` | v1 | `762bb2ed46453162652c8318428ad31c9847bfd9d70daaef82faf41c23db20d0` |
 | [감금실과 중앙 통로](meadow-prologue-depot-hall-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.hall` | v1 | `7c74adce58d633af37b9f5faac849c767c36fbf823f4c45159e4b1433211e06e` |
+
+### 필드 화풍 2차 검수 채택본
+
+- OpenAI API · [meadow-prologue-depot-passage-v1.png](meadow-prologue-depot-passage-v1.png)
 
 2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [meadow-dewdrop-v1.webp](meadow-dewdrop-v1.webp) · [meadow-prologue-depot-exterior-v1.png](meadow-prologue-depot-exterior-v1.png) · [meadow-prologue-depot-witness-v1.png](meadow-prologue-depot-witness-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 

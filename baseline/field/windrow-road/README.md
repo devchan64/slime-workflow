@@ -2,8 +2,12 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [windrow-road-eagle-eye-v1.png](windrow-road-eagle-eye-v1.png) | 이글아이뷰 환경 참고 | `baseline.field.windrow-road.eagle-eye` | v1 | `ec5824c4b4b75c1dc16480bd1448c6ecea6c721468f9949d9d2dee33ad6c581f` |
+| [windrow-road-eagle-eye-v1.png](windrow-road-eagle-eye-v1.png) | 이글아이뷰 환경 참고 | `baseline.field.windrow-road.eagle-eye` | v1 | `1ea99f6510e932043eb1423d5ebd25229d091dded33769cf64eea64d99fe194d` |
 | [windrow-road-world-scene-v1.png](windrow-road-world-scene-v1.png) | 세계관 장면: 과수원권에서 곡물권으로 이어지는 인계길 | `baseline.field.windrow-road.world-scene` | v1 | `1c471c3acce6338655f798c1f54caf006f721eda951cd56a0f5070f010258fd9` |
+
+### 필드 화풍 2차 검수 채택본
+
+- OpenAI API · [windrow-road-eagle-eye-v1.png](windrow-road-eagle-eye-v1.png)
 
 2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [windrow-road-world-scene-v1.png](windrow-road-world-scene-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 

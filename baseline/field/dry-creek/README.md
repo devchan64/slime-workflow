@@ -2,8 +2,12 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [dry-creek-eagle-view-v1.png](dry-creek-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.dry-creek.eagle-view` | v1 | `730463b9afa56eb577cc47945d9d2f774e3ac63a8a376284fb15775315204e33` |
+| [dry-creek-eagle-view-v1.png](dry-creek-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.dry-creek.eagle-view` | v1 | `1de71a74b99d04b1ff656631906a592a09f7806aafa73b3a3a7d969ce5ed95f9` |
 | [dry-creek-world-scene-v1.png](dry-creek-world-scene-v1.png) | 세계관 장면: 물이 옮겨 간 자리 | `baseline.field.dry-creek.world-scene` | v1 | `29ead0ef218dcd341d3f3b33573cd93076837741940adde13fbb8af079305e13` |
+
+### 필드 화풍 2차 검수 채택본
+
+- OpenAI API · [dry-creek-eagle-view-v1.png](dry-creek-eagle-view-v1.png)
 
 2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [dry-creek-world-scene-v1.png](dry-creek-world-scene-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 

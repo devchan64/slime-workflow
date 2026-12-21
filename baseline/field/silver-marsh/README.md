@@ -3,7 +3,11 @@
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
 | [silver-marsh-eagle-eye-v1.png](silver-marsh-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.silver-marsh.eagle-eye` | v1 | `451c1b18efb10434ccf2e8ea264825312de2b0465db6265e4dec93c76359dbd8` |
-| [silver-marsh-world-scene-v1.png](silver-marsh-world-scene-v1.png) | 세계관 장면: 갈대 사이 작은 수면과 마른 길 | `baseline.field.silver-marsh.world-scene` | v1 | `ca99ad8a4db3684aafc9bfb8bbc64562b4fd3b12224629673df9666ce9295402` |
+| [silver-marsh-world-scene-v1.png](silver-marsh-world-scene-v1.png) | 세계관 장면: 갈대 사이 작은 수면과 마른 길 | `baseline.field.silver-marsh.world-scene` | v1 | `6350d625503d751f3be6ba81a141a9a4ec7ff2358ca256cc8d3a808cb25e64db` |
+
+### 필드 화풍 2차 검수 채택본
+
+- OpenAI API · [silver-marsh-world-scene-v1.png](silver-marsh-world-scene-v1.png)
 
 ## 이전 지역 환경 참고 v1 — 제작 이력
 
