@@ -14,7 +14,8 @@ class OfficialSkillsTests(unittest.TestCase):
         for path in (SKILLS / 'slime-writer-document/SKILL.md', SKILLS.parent / 'skills/writer-document/SKILL.md'):
             with self.subTest(path=path):
                 text = path.read_text(encoding='utf-8')
-                for rule in ('문서 버전: v1', 'guide-v1-r1.md', 'guide-v1-r2.md', '최대 회차', '개정 이력', '내부 명세 버전'):
+                for rule in ('문서 버전: v1', 'guide-v1-r1.md', 'guide-v1-r2.md', '최대 회차', '개정 이력', '내부 명세 버전',
+                             '파일명에 버전이 없어도', '문서 버전: v1-r2', 'guide-v1r2.md', 'scripts/check_design_docs.py'):
                     self.assertIn(rule, text)
 
 
