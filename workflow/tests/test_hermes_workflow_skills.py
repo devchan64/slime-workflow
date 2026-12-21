@@ -40,6 +40,9 @@ class WorkflowSkillTests(unittest.TestCase):
     def test_writer_document_skill_is_selected_and_describes_current_limits(self):
         guidance = selected_skill_content(Path(__file__).resolve().parents[2], '세계관 문서를 수정해줘')
         self.assertIn('writer-document', select_workflow_skills('세계관 문서를 수정해줘'))
+        for request in ('가람의 캐릭터 말투 정리', '프롤로그 대사, 지문 검수', '엑스트라 번호 확인'):
+            with self.subTest(request=request):
+                self.assertIn('writer-document', select_workflow_skills(request))
         self.assertIn('writer-document', select_workflow_skills('메인스토리 삽화를 지정하기 전에 기존 그림을 찾아줘'))
         self.assertIn('target_path', guidance)
         self.assertIn('기존 문단 한 개의 교체 제안', guidance)
