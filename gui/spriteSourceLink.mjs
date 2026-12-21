@@ -10,7 +10,9 @@ export const sheetCategoryNames = {
   effect: "이펙트 에셋",
 };
 
-const humanEnemyIds = new Set(["guard", "pursuer", "captain", "serk"]);
+const humanEnemyKoreanNames = new Map([
+  ["guard", "병사"], ["pursuer", "도적 추격자"], ["captain", "경비대장"], ["serk", "세르크"],
+]);
 
 export function sheetSource(category){
   return category==="baseline" || category==="baselineBattle" ? "baseline" : "assets";
@@ -26,20 +28,28 @@ export function sheetCategory(path="",source="assets"){
   if(path.startsWith("assets/sprites/monsters/")){
     const [, , , folder, actor] = path.split("/");
     const battle = /^assets\/sprites\/monsters\/(?:registered\/[^/]+\/)?(?:attack|hurt|ready|idle-battle)-[^/]+\//.test(path);
-    if (folder === "registered" && humanEnemyIds.has(actor))
+    if (folder === "registered" && humanEnemyKoreanNames.has(actor))
       return battle ? "humanEnemyBattle" : "humanEnemy";
     return battle ? "monsterBattle" : "monster";
   }
   return /\/(?:boxing|longsword-(?:slash|ready)|attack)\//.test(path) ? "characterBattle" : "character";
 }
 
+const registeredActionNames = new Map([
+  ["idle", "대기"], ["walk", "걷기"], ["ready", "전투 준비"],
+  ["idle-battle", "전투 대기"], ["attack", "공격"], ["hurt", "피격"],
+]);
+
 // 파일명이 sheet.png로 같은 등록 원본도 목록과 편집 화면에서 구분한다.
 export function sheetTitle(path,fallback){
   const characterSheetMatch=path.match(/^assets\/characters\/([^/]+)\/animations\/[^/]+\/([^/]+)\.png$/);
   if(characterSheetMatch)return fallback || `${characterSheetMatch[1]} · ${characterSheetMatch[2]}`;
-  const registered=path.match(/^assets\/sprites\/monsters\/registered\/([^/]+)\/(attack|hurt|ready|idle|idle-battle)-(v\d+)\/sheet\.png$/);
+  const registered=path.match(/^assets\/sprites\/monsters\/registered\/([^/]+)\/([^/]+)-(v\d+)\/sheet\.png$/);
   const legacy=path.match(/^assets\/sprites\/monsters\/attack-(v\d+)\/([^/]+)\/attack-\1\.png$/);
-  if(registered)return `${registered[1]} · ${registered[2]==="attack"?"공격":registered[2]==="hurt"?"피격":registered[2]==="ready"?"전투 준비":registered[2]==="idle-battle"?"전투 대기":"대기"} ${registered[3]} · 등록본`;
+  if(registered && registeredActionNames.has(registered[2])){
+    const [,actorIdentifierText,actionIdentifierText,sheetVersionText] = registered;
+    return `${humanEnemyKoreanNames.get(actorIdentifierText) ?? actorIdentifierText} · ${registeredActionNames.get(actionIdentifierText)} ${sheetVersionText} · 등록본`;
+  }
   if(legacy)return `${legacy[2]} · 공격 ${legacy[1]} · 기존본`;
   return fallback ?? path.split("/").pop();
 }

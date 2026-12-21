@@ -82,3 +82,19 @@ test('야외 대기 중복은 등록본을 우선하고 기존본 단독 검색�
   assert.equal(preferRegisteredMonsterIdle([active,{...old,animationIds:['other']}]).length,2);
   assert.equal(findLinkedSprite(preferRegisteredMonsterIdle([old,active]),animationIds[0]),active.path);
 });
+
+test('등록된 인간형 적 피격 시트는 한국어 이름과 버전을 표시한다',()=>{
+  for(const [enemyActorId,enemyDisplayName] of [['captain','경비대장'],['guard','병사'],['pursuer','도적 추격자'],['serk','세르크']]){
+    const registeredSheetPath = `assets/sprites/monsters/registered/${enemyActorId}/hurt-v1/sheet.png`;
+    assert.equal(sheetTitle(registeredSheetPath,'sheet.png'),`${enemyDisplayName} · 피격 v1 · 등록본`);
+  }
+});
+
+test('인간형 적 걷기 시트는 영문 경로 대신 한국어 제목을 표시한다',()=>{
+  for(const [enemyActorId,enemyDisplayName] of [['captain','경비대장'],['guard','병사'],['pursuer','도적 추격자']]){
+    const registeredWalkPath = `assets/sprites/monsters/registered/${enemyActorId}/walk-v1/sheet.png`;
+    const expectedWalkTitle = `${enemyDisplayName} · 걷기 v1 · 등록본`;
+    assert.equal(sheetTitle(registeredWalkPath),expectedWalkTitle);
+    assert.equal(sheetTitle(registeredWalkPath,'monsters · registered · '+enemyActorId+' · walk-v1 · sheet'),expectedWalkTitle);
+  }
+});
