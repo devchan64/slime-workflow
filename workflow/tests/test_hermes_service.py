@@ -558,9 +558,19 @@ class HermesServiceTests(unittest.TestCase):
             self.hermes_service_manager.execute_hermes_command('hermes-kimodo-build-status',{'extra':True})
 
     def test_review_numbered_combat_account(self):
+        from jsonschema import Draft202012Validator
+        from workflow.domains.hermes_agent.capabilities import list_hermes_capability_catalog
+
+        record = next(item for item in list_hermes_capability_catalog()['records']
+                      if item['command'] == 'hermes-combat-review')
+        validator = Draft202012Validator(record['payload_schema'])
+        for account in ('test00', 'test08', 'test09'):
+            validator.validate({'account': account})
         self.assertEqual(resolve_management_command('hermes-agent','hermes-combat-review',{'account':'test08'}),
                          ('POST','/hermes-agent/hermes-combat-review'))
-        for invalid_review_payload in ({}, {'account':'test'}, {'account':'test10'}, {'account':'test08','path':'other'}):
+        for invalid_review_payload in ({}, {'account':'test'}, {'account':'test10'}, {'account':8},
+                                       {'account':'test08','path':'other'}):
+            self.assertFalse(validator.is_valid(invalid_review_payload), invalid_review_payload)
             with self.assertRaises(ValueError):
                 self.hermes_service_manager.execute_hermes_command('hermes-combat-review', invalid_review_payload)
         with patch('workflow.domains.hermes_agent.combat_review.read_local_combat_review',
