@@ -410,7 +410,7 @@ GUI와 CLI는 `tools/manager.py command map-assets resize --payload-file <파일
 
 DB에서 교체 이미지는 `source-sha256-<해시>`와 `assets/billboards/versions/<해시>.png`로 보존한다. 발행 시 관리 ID와 등록 버전 `v1`, 카탈로그의 `asset_ref.version`, 소비자 논리 경로 `assets/structures/<텍스처 키>.png`를 유지한다. 등록 출처의 `billboardImageVersion`은 내부 이미지 키이며 `previousRegistrations`에 직전 등록 정보를 순서대로 남긴다. 기존 해시 파일 중 내부 버전이 `v1`인 원본은 경로만으로 버전을 추정하지 않는다.
 
-발행 시 카탈로그 원본과 장식 목록 `scenery.asset-list.yaml`, `sprite-assets.lock.yaml`의 원본 경로와 해시를 같이 확인한다. 이전 경로나 해시가 일치하지 않으면 발행을 중단하고 해당 참조를 확인한다. 발행 후 `./scripts/check-asset-versions.sh`로 검증한다.
+발행 시 카탈로그 원본과 장식 목록 `scenery.asset-list.yaml`, `sprite-assets.lock.yaml`의 원본 경로와 해시를 같이 확인한다. 빌보드 교체·폐기 시 프런트엔드 저장소, 잠금 파일, 장식 목록 중 하나라도 없거나 이전 경로·해시가 다르면 발행을 중단한다. 원본과 등록 이력을 유지하고 [소비자 잠금 검사](asset-version-audit.md)에 따라 세 자료의 연결을 확인한다. 발행 후 `./scripts/check-asset-versions.sh`로 검증한다.
 
 ### 빌보드 폐기
 

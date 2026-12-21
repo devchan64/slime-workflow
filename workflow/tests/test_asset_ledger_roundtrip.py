@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import yaml
+from workflow.common.asset_version_audit import check_replaced_billboard, matches_billboard_replacement
 from workflow.domains.map_assets.database_ledger import publish_content_asset_ledger
 from workflow.maintenance.sync_billboard_catalog import load_unique_yaml_document, load_billboard_catalog
 
@@ -120,6 +121,20 @@ class AssetLedgerRoundtripTests(unittest.TestCase):
                 'sha256':current_replacement_image['sha256'],'width':current_replacement_image['width'],
                 'height':current_replacement_image['height'],'publishedPath':'/assets/'+current_version_path}
             current_changed_payload['generation']+=1
+            scenery_path = consumer_fixture_root/'src/game/terrain/scenery.asset-list.yaml'
+            lock_path = consumer_fixture_root/'sprite-assets.lock.yaml'
+            protected = {path:path.read_bytes() for path in (current_asset_root/'registration-fixture.yaml', lock_path)}
+            baseline = next(row for row in load_unique_yaml_document(lock_path)['files']
+                            if row['source_path'] == current_previous_image['path'])
+            saved_scenery = scenery_path.with_suffix('.backup')
+            scenery_path.rename(saved_scenery)
+            try:
+                with current_test_case.assertRaisesRegex(ValueError, 'scenery.asset-list'):
+                    publish_content_asset_ledger(current_asset_root,current_changed_payload)
+                for path, original in protected.items():
+                    current_test_case.assertEqual(path.read_bytes(), original)
+            finally:
+                saved_scenery.rename(scenery_path)
             publish_content_asset_ledger(current_asset_root,current_changed_payload)
             current_test_case.assertEqual((current_asset_root/current_previous_image['path']).read_bytes(),current_previous_bytes)
             current_image_versions=[current_registry_record for current_registry_record in load_unique_yaml_document(current_asset_root/'registration-fixture.yaml')['assets']
@@ -158,6 +173,13 @@ class AssetLedgerRoundtripTests(unittest.TestCase):
                 if row['path']==current_second_path)
             current_test_case.assertEqual([row['path'] for row in current_stored_registration['source']['previousRegistrations']][-2:],
                 [current_previous_image['path'],current_version_path])
+            current_test_case.assertEqual([row['sha256'] for row in current_stored_registration['source']['previousRegistrations']][-2:],
+                [current_previous_image['sha256'], current_replacement_image['sha256']])
+            check_replaced_billboard(current_asset_root, current_stored_registration)
+            current_test_case.assertTrue(matches_billboard_replacement(
+                baseline['path'], baseline, current_stored_registration))
+            current_test_case.assertFalse(matches_billboard_replacement(
+                baseline['path'], dict(baseline,sha256='0'*64), current_stored_registration))
             current_retired_payload=copy.deepcopy(current_changed_payload)
             current_retired_asset=current_retired_payload['assets'][0]
             current_retired_asset['retired']=True

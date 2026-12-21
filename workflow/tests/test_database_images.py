@@ -87,6 +87,26 @@ class DatabaseImageTests(unittest.TestCase):
                 self.assertEqual(current_version_path.read_bytes(),b'conflicting-version')
                 self.assertEqual(current_source_path.read_bytes(),current_original_bytes)
 
+    def test_changed_billboard_requires_consumer_files(self):
+        from workflow.domains.map_assets.billboard_versions import prepare_billboard_consumers
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve() / 'slime-assets'
+            frontend = root.parent / 'slime-frontend'
+            previous = dict(path='assets/billboards/tree-v1.png', sha256='a'*64)
+            replacement = dict(path='assets/billboards/versions/' + 'b'*64 + '.png', sha256='b'*64)
+            pending = {}
+            self.assertEqual(prepare_billboard_consumers(root, {}, {}, pending), set())
+            for next_image in (replacement, None):
+                with self.assertRaisesRegex(ValueError, '소비자 저장소 누락'):
+                    prepare_billboard_consumers(root, {'tree-v1':(previous,next_image)}, {}, pending)
+            frontend.mkdir()
+            with self.assertRaisesRegex(ValueError, '소비자 파일 누락'):
+                prepare_billboard_consumers(root, {'tree-v1':(previous,replacement)}, {}, pending)
+            (frontend / 'sprite-assets.lock.yaml').write_text('files: []')
+            with self.assertRaisesRegex(ValueError, 'scenery.asset-list'):
+                prepare_billboard_consumers(root, {'tree-v1':(previous,None)}, {}, pending)
+            self.assertEqual(pending, {})
+
     def test_billboard_replacement_rejects_stale_consumer(self):
         from workflow.domains.map_assets.billboard_versions import prepare_billboard_consumers
         with TemporaryDirectory() as temporary_root_name:

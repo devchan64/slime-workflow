@@ -1,6 +1,7 @@
 """DB 이미지 이력과 공개 빌보드 등록·소비자 참조를 분리한다."""
 from copy import deepcopy
 from hashlib import sha256
+import re
 
 import yaml
 
@@ -10,7 +11,8 @@ from workflow.common.strict_yaml import UniqueConfigLoader
 def billboard_image_version(source_file_record):
     source_image_path = source_file_record['path']
     source_image_hash = source_file_record['sha256']
-    if source_image_path != f'assets/billboards/versions/{source_image_hash}.png':
+    if (not isinstance(source_image_hash, str) or not re.fullmatch('[0-9a-f]{64}', source_image_hash)
+            or source_image_path != f'assets/billboards/versions/{source_image_hash}.png'):
         raise ValueError('불변 빌보드 이미지 경로 오류')
     return 'source-sha256-' + source_image_hash
 
@@ -43,39 +45,56 @@ def update_billboard_registration(asset_repository_root, registration_entry, dat
     registration_entry.update({field:database_image_record[field] for field in ('path','sha256','width','height')})
 
 
+def validate_billboard_consumer(texture_key, image, lock_entries, scenery):
+    """카탈로그와 소비자의 논리 키, 원본 경로, 해시가 일대일이어야 한다."""
+    logical_path = f'assets/structures/{texture_key}.png'
+    source_path = image['path']
+    matches = [entry for entry in lock_entries if isinstance(entry, dict)
+               and (entry.get('path') == logical_path or entry.get('source_path') == source_path)]
+    if (matches != [dict(path=logical_path, source_path=source_path, sha256=image['sha256'])]
+            or scenery.get(texture_key.replace('-', '_')) != source_path
+            or list(scenery.values()).count(source_path) != 1):
+        raise ValueError('빌보드 소비자 잠금 또는 장식 경로 불일치 ' + texture_key)
+    return matches[0]
+
+
 def prepare_billboard_consumers(asset_repository_root, changed_texture_sources, original_file_bytes, pending_file_bytes):
     """잠금의 논리 경로와 장식 키는 유지하고 두 파일을 기존 원장 롤백 범위에 넣는다."""
     frontend_repository_root = asset_repository_root.parent / 'slime-frontend'
-    if not changed_texture_sources or not frontend_repository_root.exists():
+    if not changed_texture_sources:
         return set()
+    if not frontend_repository_root.is_dir():
+        raise ValueError('빌보드 소비자 저장소 누락: ' + str(frontend_repository_root))
     sprite_lock_path = frontend_repository_root / 'sprite-assets.lock.yaml'
     scenery_list_path = frontend_repository_root / 'src/game/terrain/scenery.asset-list.yaml'
     consumer_file_paths = {sprite_lock_path, scenery_list_path}
     for consumer_file_path in consumer_file_paths:
         if consumer_file_path.resolve() != consumer_file_path:
             raise ValueError('빌보드 소비자 경로 이탈')
+        if not consumer_file_path.is_file():
+            raise ValueError('빌보드 소비자 파일 누락: ' + str(consumer_file_path))
         original_file_bytes.setdefault(consumer_file_path, consumer_file_path.read_bytes())
     sprite_lock_data = yaml.load(pending_file_bytes.get(sprite_lock_path, original_file_bytes[sprite_lock_path]),
                                  Loader=UniqueConfigLoader)
-    scenery_list_data = yaml.load(original_file_bytes[scenery_list_path], Loader=UniqueConfigLoader)
-    if sprite_lock_data.get('repository') != 'slime-assets' or sprite_lock_data.get('schema_version') != 1:
+    scenery_list_data = yaml.load(pending_file_bytes.get(scenery_list_path, original_file_bytes[scenery_list_path]),
+                                  Loader=UniqueConfigLoader)
+    if (not isinstance(sprite_lock_data, dict) or sprite_lock_data.get('repository') != 'slime-assets'
+            or sprite_lock_data.get('schema_version') != 1 or not isinstance(sprite_lock_data.get('files'), list)
+            or not all(isinstance(entry, dict) for entry in sprite_lock_data['files'])
+            or not isinstance(scenery_list_data, dict)):
         raise ValueError('빌보드 소비자 잠금 형식 오류')
     for texture_key_name, (previous_image_source, next_image_source) in changed_texture_sources.items():
-        logical_texture_path = f'assets/structures/{texture_key_name}.png'
         scenery_texture_key = texture_key_name.replace('-', '_')
-        matched_lock_entries = [entry for entry in sprite_lock_data['files']
-                                if entry['path'] == logical_texture_path or entry['source_path'] == previous_image_source['path']]
-        if (matched_lock_entries != [dict(path=logical_texture_path, source_path=previous_image_source['path'],
-                                         sha256=previous_image_source['sha256'])]
-                or scenery_list_data.get(scenery_texture_key) != previous_image_source['path']
-                or list(scenery_list_data.values()).count(previous_image_source['path']) != 1):
-            raise ValueError('빌보드 소비자 잠금 또는 장식 경로 불일치 ' + texture_key_name)
+        lock_entry = validate_billboard_consumer(texture_key_name, previous_image_source,
+                                                  sprite_lock_data['files'], scenery_list_data)
         if next_image_source is None:
-            sprite_lock_data['files'].remove(matched_lock_entries[0])
+            sprite_lock_data['files'].remove(lock_entry)
             del scenery_list_data[scenery_texture_key]
         else:
-            matched_lock_entries[0].update(source_path=next_image_source['path'], sha256=next_image_source['sha256'])
+            billboard_image_version(next_image_source)
+            lock_entry.update(source_path=next_image_source['path'], sha256=next_image_source['sha256'])
             scenery_list_data[scenery_texture_key] = next_image_source['path']
+            validate_billboard_consumer(texture_key_name, next_image_source, sprite_lock_data['files'], scenery_list_data)
     for consumer_file_path, consumer_file_data in ((sprite_lock_path,sprite_lock_data),(scenery_list_path,scenery_list_data)):
         pending_file_bytes[consumer_file_path] = yaml.safe_dump(consumer_file_data, allow_unicode=True, sort_keys=False).encode()
     return consumer_file_paths

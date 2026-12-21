@@ -3,8 +3,11 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from copy import deepcopy
 
-from workflow.common.asset_version_audit import check_active_registrations, check_consumer_lock
+from workflow.common.asset_version_audit import (
+    check_active_registrations, check_asset_path, check_billboard_catalog, check_consumer_lock,
+)
 
 
 class AssetVersionAuditTests(unittest.TestCase):
@@ -24,7 +27,7 @@ class AssetVersionAuditTests(unittest.TestCase):
 
     def check_lock_entries(self, *consumer_lock_entries):
         validation_error_messages = []
-        check_consumer_lock('ui-assets.lock.yaml', dict(self.baseline_lock_data, files=consumer_lock_entries),
+        check_consumer_lock('ui-assets.lock.yaml', dict(self.baseline_lock_data, files=list(consumer_lock_entries)),
                             self.baseline_lock_data, {self.registered_source_path: self.active_registration_entry},
                             validation_error_messages)
         return '\n'.join(validation_error_messages)
@@ -69,22 +72,99 @@ class AssetVersionAuditTests(unittest.TestCase):
                 self.assertIn(expected_error_text, validation_error_text)
         self.assertIn('중복', self.check_lock_entries(self.consumer_lock_entry, self.consumer_lock_entry))
 
+    def test_nonfinal_paths_rejected_even_after_commit(self):
+        for version in ('v1-edit-2026-01', 'v1.edit-id', 'v1.2', 'v1.02.3', 'v1_EDIT_2',
+                        'v1-r1', 'v1.r1', 'v1_r2', 'v1-test', 'v1-draft', 'v1-candidate-3'):
+            with self.subTest(version=version):
+                path = f'assets/tree-{version}.png'
+                lock = dict(repository='slime-assets', files=[dict(self.consumer_lock_entry, path=path)])
+                errors = []
+                check_consumer_lock('ui-assets.lock.yaml', lock, lock,
+                                    {self.registered_source_path: self.active_registration_entry}, errors)
+                self.assertIn('확정 경로', str(errors))
+                with self.assertRaisesRegex(ValueError, '확정 경로'):
+                    check_asset_path(f'assets/{version}/tree.png')
+        for path in ('tree-v1.png', 'tree-v1.animation.json', 'tree-v1-source.png', 'icon-v1-32.png',
+                     'font-1.3.9.woff2', 'attack-v1/sheet.png', 'billboards/versions/'+'a'*64+'.png'):
+            check_asset_path('assets/' + path)
+
     def test_billboard_history_requires_matching_texture_and_source(self):
-        previous_image_source = 'assets/billboards/tree-v1.png'
-        immutable_image_digest = 'b'*64
-        immutable_image_source = 'assets/billboards/versions/'+immutable_image_digest+'.png'
-        logical_sprite_path = 'assets/structures/tree-v1.png'
-        previous_registration_entry = dict(managementId='tree',version='v1',path=previous_image_source)
-        source_registration_data = dict(billboardTextureKey='tree-v1',billboardImageVersion='source-sha256-'+immutable_image_digest,
-                                        previousRegistrations=[previous_registration_entry])
-        active_registration_entry = dict(managementId='tree',version='v1',path=immutable_image_source,
-                                         sha256=immutable_image_digest,source=source_registration_data)
-        for selected_texture_key, expected_error_count in [('tree-v1',0),('grass-v1',1)]:
-            source_registration_data['billboardTextureKey'] = selected_texture_key
-            validation_error_messages = []
-            check_consumer_lock('slime-frontend/sprite-assets.lock.yaml',
-                dict(repository='slime-assets',files=[dict(path=logical_sprite_path,source_path=immutable_image_source,
-                                                          sha256=immutable_image_digest)]),
-                dict(files=[dict(path=logical_sprite_path,source_path=previous_image_source)]),
-                {immutable_image_source:active_registration_entry}, validation_error_messages)
-            self.assertEqual(len(validation_error_messages),expected_error_count)
+        previous = dict(managementId='tree', version='v1', path='assets/billboards/tree-v1.png', sha256='a'*64)
+        digest = 'b'*64
+        immutable = 'assets/billboards/versions/'+digest+'.png'
+        logical = 'assets/structures/tree-v1.png'
+        baseline = dict(path=logical, source_path=previous['path'], sha256=previous['sha256'])
+        registration = dict(managementId='tree', version='v1', path=immutable, sha256=digest,
+                            source=dict(billboardTextureKey='tree-v1', billboardImageVersion='source-sha256-'+digest,
+                                        previousRegistrations=[previous]))
+        current = dict(repository='slime-assets', files=[dict(path=logical, source_path=immutable, sha256=digest)])
+
+        def errors_for(entry=registration, prior=baseline):
+            errors = []
+            check_consumer_lock('slime-frontend/sprite-assets.lock.yaml', current,
+                                dict(files=[prior]), {immutable:entry}, errors)
+            return errors
+
+        self.assertEqual(errors_for(), [])
+        for field, value in [('managementId','wrong'), ('version','v2'), ('path','wrong'), ('sha256','c'*64)]:
+            changed = deepcopy(registration)
+            changed['source']['previousRegistrations'][0][field] = value
+            with self.subTest(field=field):
+                self.assertTrue(errors_for(changed))
+        for field, value in [('billboardTextureKey','grass-v1'), ('billboardImageVersion','v1'),
+                             ('previousRegistrations',[]), ('previousRegistrations',[None])]:
+            changed = deepcopy(registration)
+            changed['source'][field] = value
+            self.assertTrue(errors_for(changed))
+        self.assertTrue(errors_for(prior=dict(baseline, sha256='c'*64)))
+        del baseline['sha256']
+        self.assertTrue(errors_for())
+        del previous['sha256']
+        self.assertTrue(errors_for())
+
+    def test_catalog_checks_consumer_pair_and_preserves_initial_db_version(self):
+        digest = 'b'*64
+        path = 'assets/billboards/versions/'+digest+'.png'
+        image = dict(path=path, sha256=digest)
+        registration = dict(image, managementId='tree', version='v1', source={'repository':'slime-workflow'})
+        catalog = dict(billboards=[dict(texture_key='tree-v1', source_file=image,
+                                       asset_ref=dict(management_id='tree', version='v1'))])
+        entry = dict(path='assets/structures/tree-v1.png', source_path=path, sha256=digest)
+        scenery = {'tree_v1':path}
+
+        def errors_for(entries, textures):
+            errors = []
+            check_billboard_catalog(catalog, dict(files=entries), textures, {path:registration}, errors)
+            return errors
+
+        self.assertEqual(errors_for([entry], scenery), [])
+        for entries, textures in [([], scenery), ([entry], {}), ([entry], {'tree_v1':'wrong'}),
+                                  ([entry, entry], scenery), ([entry], dict(scenery, duplicate=path)),
+                                  ([dict(entry, sha256='0'*64)], scenery),
+                                  ([entry], dict(scenery, orphan='assets/billboards/orphan-v1.png'))]:
+            with self.subTest(entries=entries, textures=textures):
+                self.assertTrue(errors_for(entries, textures))
+        registration['source']['billboardImageVersion'] = 'source-sha256-' + 'c'*64
+        self.assertTrue(errors_for([entry], scenery))
+
+    def test_committed_replacement_checks_preserved_original(self):
+        original = self.asset_repository_root/'assets/buildings/tree-v1.png'
+        original.parent.mkdir()
+        original.write_bytes(b'original')
+        digest = sha256(b'replacement').hexdigest()
+        path = 'assets/billboards/versions/' + digest + '.png'
+        active = self.asset_repository_root/path
+        active.parent.mkdir(parents=True)
+        active.write_bytes(b'replacement')
+        previous = dict(managementId='tree', version='v1', path='assets/buildings/tree-v1.png',
+                        sha256=sha256(original.read_bytes()).hexdigest())
+        entry = dict(managementId='tree', version='v1', path=path, sha256=digest,
+                     source=dict(billboardTextureKey='tree-v1', billboardImageVersion='source-sha256-'+digest,
+                                 previousRegistrations=[previous]))
+        errors = []
+        check_active_registrations(self.asset_repository_root, [entry], errors)
+        self.assertEqual(errors, [])
+        previous['sha256'] = 'f'*64
+        check_active_registrations(self.asset_repository_root, [entry], errors)
+        self.assertIn('이전 빌보드 원본 SHA-256 불일치', str(errors))
+        self.assertEqual(original.read_bytes(), b'original')
