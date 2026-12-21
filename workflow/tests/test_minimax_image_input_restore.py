@@ -69,6 +69,8 @@ class MiniMaxImageRestoreTests(unittest.TestCase):
                        'height':1024, 'steps':6, 'seed':2, 'sampler':'euler'}
             saved = save_three_reference_inputs(directory, validate_request(request))
             saved.pop('sampler')
+            style = saved['common_style']
+            style['version'] = style.pop('supplier_version')
             (directory / 'request.json').write_text(json.dumps(saved))
             self.assertEqual(load_saved_input(temp, job)['request']['sampler'], 'euler')
 

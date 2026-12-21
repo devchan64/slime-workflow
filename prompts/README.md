@@ -4,9 +4,9 @@
 
 ## 버전 관리 공통 프롬프트
 
-[공통 관리 문서](common/README.md)에서 화풍과 캐릭터 외관을 분리 관리한다.
+[공통 관리 문서](common/README.md)에서 화풍과 캐릭터 외관을 분리 관리한다. 아래 번호는 공급 버전이며 검수 회차와 확정 여부는 공통 관리 문서를 따른다.
 
-| 기준 문서 | 버전 원문 | 상태 |
+| 기준 문서 | 공급 원문 | 상태 |
 | --- | --- | --- |
 | [화풍 관리](common/art-style.md) | [1.5.0](common/art-style-v1.5.0.yaml) | 현재 문서 기준 · 원문 생성 검증 전; 1.0.0 폐기 |
 | [캐릭터 외관 기준](common/character-appearance.md) | [1.3.0](common/character-appearance-v1.3.0.yaml) | 현재 문서 기준 · 원문 생성 검증 전 |
