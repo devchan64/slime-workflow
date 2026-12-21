@@ -25,3 +25,8 @@ python3 generators/animation/review_standing_anchors.py --sheets-dir "$STANDING_
 완료 로그의 폴더에서 걷기는 `walk.animation.json`, 대기는 `idle-v1-rN.animation.json`을 확인한다.
 각 파일의 `version`과 `source.json`의 회차가 일치해야 한다. 대기 좌표와 검수 HTML도 같은 회차를 사용한다.
 이 도구들은 등록 원장을 변경하지 않는다. 사용자 확정 후 등록 프로그램에서 선택한 회차를 `v1`으로 등록하고 기존 원본과 등록 이력을 보존한다.
+
+## 회차 규칙 회귀 검사
+
+워크플로 루트에서 `.venv/bin/python -m unittest generators.animation.tests.test_walk_packing`으로 대기·걷기 출력의 회차와 관련 파일 표기를 검증한다.
+등록과 재확정까지 확인하려면 [자료 버전 검사](../../docs/asset-version-audit.md)를 실행한다.
