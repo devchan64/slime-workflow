@@ -159,7 +159,7 @@ def load_animation_review(frontend_asset_root, animation_metadata_path):
     if not isinstance(animation_source_data, dict) or not animation_fields.issubset(animation_source_data) or set(animation_source_data) - animation_fields - {'markers', 'fps', 'historyId'}:
         raise ValueError(f'{animation_metadata_path}: 필수 필드 누락 또는 알 수 없는 필드')
     if 'historyId' in animation_source_data and (
-            animation_source_data['version'] != 'v1' or not isinstance(animation_source_data['historyId'], str)
+            animation_source_data['version'] not in ('main', 'v1') or not isinstance(animation_source_data['historyId'], str)
             or not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', animation_source_data['historyId'])):
         raise ValueError(f'{animation_metadata_path}: 확정 시트 이력 ID 오류')
     if 'fps' in animation_source_data and (type(animation_source_data['fps']) is not int or animation_source_data['fps'] < 1):

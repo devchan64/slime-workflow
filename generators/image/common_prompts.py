@@ -26,12 +26,12 @@ class PromptSource:
 
     @property
     def revision(self):
-        return f'v1-r{REVISIONS[self.role].index(self) + 1}'
+        return f'r{REVISIONS[self.role].index(self) + 1}'
 
     @property
     def version(self):
         history = ADOPTIONS.get(self.role, ())
-        return 'v1' if history and history[-1] == self else self.revision
+        return 'main' if history and history[-1] == self else self.revision
 
     def read(self):
         path = ROOT / self.source
@@ -69,6 +69,6 @@ def matches_style_snapshot(style):
             # 이전 요청은 version 하나에 공급 버전을 기록했다.
             return item.supplier_version == '1.5.0' and style['version'] == item.supplier_version
         return (set(style) == fields | {'supplier_version'} and style['supplier_version'] == item.supplier_version
-                and (style['version'] == item.revision
-                     or (style['version'] == 'v1' and item in ADOPTIONS.get(item.role, ()))))
+                and (style['version'] in (item.revision, 'v1-' + item.revision)
+                     or (style['version'] in ('main', 'v1') and item in ADOPTIONS.get(item.role, ()))))
     return False

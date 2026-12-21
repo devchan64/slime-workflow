@@ -93,7 +93,7 @@ def load_contact_overrides(contact_source_path, coordinate_input_mode="toe-heel"
         source_animation_version = source_artifact_record['animationVersion']
         if (source_artifact_record['animationId'] != STANDING_ANIMATION_IDENTIFIER
                 or not isinstance(source_animation_version, str)
-                or (source_animation_version not in ('4', 'v1')
+                or (source_animation_version not in ('4', 'main', 'v1')
                     and not CANDIDATE_VERSION_PATTERN.fullmatch(source_animation_version))):
             raise ValueError('다른 애니메이션용 좌표입니다.')
         if not isinstance(source_artifact_record['sheets'],list) or len(source_artifact_record['sheets']) != 4:
@@ -257,5 +257,5 @@ if __name__ == '__main__':
     argument_value_parser.add_argument('--contacts-file',type=Path)
     argument_value_parser.add_argument('--contacts-format',choices=('review','legacy'),default='review')
     argument_value_parser.add_argument('--coordinate-mode',choices=('toe-heel','foot-centers'),default='toe-heel')
-    argument_value_parser.add_argument('--output-dir',type=Path,default=ANIMATION_REVIEW_ROOT,help='동작별 v1-rN을 누적하는 검수 루트')
+    argument_value_parser.add_argument('--output-dir',type=Path,default=ANIMATION_REVIEW_ROOT,help='동작별 rN을 누적하는 검수 루트')
     build_anchor_review(argument_value_parser.parse_args())

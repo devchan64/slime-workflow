@@ -575,9 +575,9 @@ def battle_companions(root):
                     or '..' in Path(paths[0]).parts or not paths[0].endswith('.animation.json')):
                 raise ValueError('동료 시트 경로 오류 ' + actor)
             history = sheets[0][5].get('sheetHistoryId') if len(sheets[0]) > 5 else None
-            if history and version != 'v1.edit-' + history:
+            if history and version not in ('v1.edit-' + history, 'main.edit-' + history):
                 raise ValueError('동료 시트 이력 불일치')
-            item[action] = dict(animationId=animation, version='v1' if history else version, clipId=clip,
+            item[action] = dict(animationId=animation, version=version.split('.edit-')[0] if history else version, clipId=clip,
                                 path=paths[0].removesuffix('.animation.json') + '.png')
         items.append(item)
     return {'items': items}
@@ -937,7 +937,8 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
         if 'gameBodyHeight' in current_request_record and ('gameBodyHeight' in current_metadata_record or not (current_ledger_source or current_source_candidates)):
             current_metadata_record['gameBodyHeight']=current_request_record['gameBodyHeight']
         # 확정 버전은 고정하고 원장의 불변 키만 작업별로 분리한다.
-        current_metadata_record['version'] = 'v1'
+        if current_metadata_record.get('version') not in ('main', 'v1'):
+            raise ValueError('등록 시트 버전 오류')
         if current_ledger_source:
             current_metadata_record['historyId'] = current_export_record['id']
         current_pending_files={current_asset_root/current_asset_path:base64.b64decode(current_export_record['image']),current_metadata_path:((json.dumps(current_metadata_record,ensure_ascii=False,indent=2)+'\n').encode() if 'effects' in current_metadata_path.parts else encode_animation_record(current_metadata_record))}
@@ -1031,7 +1032,7 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
             if current_registry_entry['sha256']!=current_asset_records[current_relative_path]['sha256'] or current_lock_entry['sha256']!=current_asset_records[current_relative_path]['sha256']:
                 raise ValueError('소비자 잠금 해시가 등록부와 다릅니다.')
             current_registry_entry['sha256']=current_new_hash
-            current_registry_entry['version'] = 'v1'
+            current_registry_entry['version'] = current_metadata_record['version']
             if current_ledger_source:
                 current_registry_entry['source']['sheetHistoryId'] = current_export_record['id']
             elif current_relative_path.startswith('assets/sprites/effects/') and current_file_path == current_metadata_path:
@@ -1286,7 +1287,7 @@ def preview_monster_sprite(request):
     path = f'assets/sprites/monsters/registered/{actor}/{action}-v1/sheet.animation.json'
     with hold_sprite_asset_update_lock() as root, registration_edit(root):
         catalog = yaml.load(RegistrationEdit.open(root).read_text(), Loader=RegistrationLoader)
-        entry = next((e for e in catalog['assets'] if e['path'] == path), None)
+        entry = next((e for e in catalog['assets'] if e['path'] in (path, path.replace(f'/{action}-v1/sheet.', f'/{action}-main/sheet.'))), None)
         return {'metadataSha256': entry['sha256'] if entry else None}
 
 
@@ -1330,9 +1331,9 @@ def active_companion_binding(asset_root, actor, action):
         binding = matches[0]
         for sheet in doc['sprite_sheet_versions']['rows']:
             if sheet[:2] == binding[3:5] and len(sheet) > 5 and sheet[5].get('sheetHistoryId'):
-                if binding[4] != 'v1.edit-' + sheet[5]['sheetHistoryId']:
+                if binding[4] not in (label + '.edit-' + sheet[5]['sheetHistoryId'] for label in ('main', 'v1')):
                     raise ValueError('동료 시트 이력 불일치')
-                return {'binding': binding, 'displayVersion': 'v1'}
+                return {'binding': binding, 'displayVersion': binding[4].split('.edit-')[0]}
     return {'binding': matches[0] if matches else None}
 
 

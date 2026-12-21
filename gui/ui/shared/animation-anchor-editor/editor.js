@@ -11,9 +11,9 @@ const reviewFrameRecords=selectedActionReview?structuredClone(selectedActionRevi
 const reviewSourceMetadata=selectedActionReview?.source||initialReviewMetadata;
 let reviewAnimationVersion=reviewSourceMetadata.animationVersion;
 if(typeof reviewAnimationVersion!=='string'||!reviewAnimationVersion.trim()||
-   (reviewSourceMetadata.registeredSource&&reviewAnimationVersion!=='v1')||
-   (!reviewSourceMetadata.registeredSource&&!/^(?:v1(?:-r[1-9][0-9]{0,8})?|[1-9][0-9]*|candidate(?:-[0-9]{4}-[0-9]{2}-[0-9]{2})?)$/.test(reviewAnimationVersion))){
- throw Error('앵커 검수 버전을 확인하세요. 새 검수 페이지에는 v1 또는 v1-rN이 필요합니다.');
+   (reviewSourceMetadata.registeredSource&&!['main','v1'].includes(reviewAnimationVersion))||
+   (!reviewSourceMetadata.registeredSource&&!/^(?:main|v1|(?:v1-)?r[1-9][0-9]{0,8}|[1-9][0-9]*|candidate(?:-[0-9]{4}-[0-9]{2}-[0-9]{2})?)$/.test(reviewAnimationVersion))){
+ throw Error('앵커 검수 버전을 확인하세요. 새 검수 페이지에는 main 또는 rN이 필요합니다.');
 }
 const anchorVersionLabel=document.querySelector('#anchorVersionLabel');
 if(anchorVersionLabel)anchorVersionLabel.textContent='수동 좌표 편집 · '+reviewAnimationVersion;
@@ -498,9 +498,9 @@ async function refreshAnchorHistoryList(){
 }
 const saveAnchorHistoryButton=document.querySelector('#saveAnchorHistory');
 function validateAnchorSaveVersion(version, registered){
- if(version==='v1'&&!registered)throw Error('확정본은 등록 검수 화면에서 저장하세요. 미등록 좌표는 내보낸 뒤 새 테스트 회차로 가져오세요.');
- if(version==='v1')return;
- if(registered||!/^v1-r[1-9][0-9]{0,8}$/.test(version))throw Error('확정본 v1 또는 발급된 테스트 회차 v1-rN만 저장할 수 있습니다. 검수 화면을 다시 생성하세요.');
+ if(['main','v1'].includes(version)&&!registered)throw Error('확정본은 등록 검수 화면에서 저장하세요. 미등록 좌표는 내보낸 뒤 새 테스트 회차로 가져오세요.');
+ if(['main','v1'].includes(version))return;
+ if(registered||!/^(?:v1-)?r[1-9][0-9]{0,8}$/.test(version))throw Error('확정본 main·v1 또는 발급된 리비전 rN·v1-rN만 저장할 수 있습니다. 검수 화면을 다시 생성하세요.');
 }
 async function saveCurrentAnchorCoordinates(){
  if(saveAnchorHistoryButton.disabled)throw Error('좌표 저장 중입니다. 완료 후 다시 시도하세요.');

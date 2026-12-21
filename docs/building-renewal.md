@@ -1,6 +1,6 @@
 # 도시 건물 일괄 교체와 재개
 
-테스트본은 자료별로 `v1-r1`, `v1-r2` 순으로 보관한다. 사용자가 확정하면 회차를 뺀 `v1`로 반영한다. 재확정해도 `v1`을 유지한다. [자료 버전 규칙](../AGENTS.md#자료-버전-규칙)을 따른다.
+신규 채택본은 `main`, 리비전은 `r1`, `r2` 순으로 표기한다. 기존 채택본은 `v1`을 유지하고 새 리비전은 기존 `v1-rN`을 포함한 최대 번호에서 이어간다. [자료 버전 규칙](../AGENTS.md#자료-버전-규칙)을 따른다.
 
 [제작·등록 기준](map-sprite-output-guide.md) · [MiniMax 실험과 측정 사례](minimax-building-guide-samples.md) · [관리 CLI와 MCP](management-clients.md)
 

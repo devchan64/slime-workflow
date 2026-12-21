@@ -25,6 +25,14 @@ class AssetVersionAuditTests(unittest.TestCase):
                                         sha256=self.active_registration_entry['sha256'])
         self.baseline_lock_data = dict(repository='slime-assets', schema_version=3, files=[self.consumer_lock_entry])
 
+    def test_main_registration_and_candidate_paths(self):
+        errors = []
+        check_active_registrations(self.asset_repository_root, [dict(self.active_registration_entry, version='main')], errors)
+        self.assertEqual(errors, [])
+        for suffix in ('r1', 'r03', 'main-r1', 'v1-r2'):
+            with self.assertRaises(ValueError):
+                check_asset_path(f'assets/font-{suffix}.png')
+
     def check_lock_entries(self, *consumer_lock_entries):
         validation_error_messages = []
         check_consumer_lock('ui-assets.lock.yaml', dict(self.baseline_lock_data, files=list(consumer_lock_entries)),

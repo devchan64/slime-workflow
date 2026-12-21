@@ -16,9 +16,9 @@ class CommonPromptTests(unittest.TestCase):
             for item in revisions:
                 self.assertEqual(item.role, role)
                 self.assertEqual(item.read()['version'], item.supplier_version)
-        self.assertEqual(catalog.STYLE.revision, 'v1-r1')
-        self.assertEqual(catalog.GLOSSARY_APPEARANCE.revision, 'v1-r1')
-        self.assertEqual(catalog.APPEARANCE.revision, 'v1-r2')
+        self.assertEqual(catalog.STYLE.revision, 'r1')
+        self.assertEqual(catalog.GLOSSARY_APPEARANCE.revision, 'r1')
+        self.assertEqual(catalog.APPEARANCE.revision, 'r2')
         with self.assertRaisesRegex(ValueError, '무결성'):
             replace(catalog.STYLE, digest='0' * 64).read()
 
@@ -26,16 +26,18 @@ class CommonPromptTests(unittest.TestCase):
         style = catalog.STYLE
         with patch.object(catalog, 'ADOPTIONS', {}):
             candidate = validate_request(self.request)
-            self.assertEqual(candidate['common_style']['version'], 'v1-r1')
+            self.assertEqual(candidate['common_style']['version'], 'r1')
             self.assertEqual(candidate['common_style']['supplier_version'], '1.5.0')
-            for changes in (dict(version='v1'), dict(version='v1r1'), dict(version='v1-r2'),
+            for changes in (dict(version='v1'), dict(version='v1r1'), dict(version='r2'),
                             dict(supplier_version='1.3.0'), dict(source=catalog.APPEARANCE.source)):
                 with self.subTest(changes=changes), self.assertRaises(ValueError):
                     verify_saved_request(dict(candidate, common_style={**candidate['common_style'], **changes}))
             for history in ((style,), (style, style)):
                 catalog.ADOPTIONS[style.role] = history
                 confirmed = validate_request(self.request)
-                self.assertEqual(confirmed['common_style']['version'], 'v1')
+                self.assertEqual(confirmed['common_style']['version'], 'main')
                 self.assertEqual(confirmed['prompt_sha256'], candidate['prompt_sha256'])
                 verify_saved_request(confirmed)
+                verify_saved_request(dict(confirmed, common_style={**confirmed['common_style'], 'version':'v1'}))
+                verify_saved_request(dict(candidate, common_style={**candidate['common_style'], 'version':'v1-r1'}))
                 verify_saved_request(candidate)

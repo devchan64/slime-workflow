@@ -26,16 +26,17 @@ ASSET_VERSION_TOKEN = re.compile(r'(?:^|[./_-])(v\d+)(?=$|[./_-])', re.I)
 
 # 숫자로만 된 공급 버전, -source 원본 구분자와 -32 크기 표기는 유지한다.
 NONFINAL_SUFFIX = re.compile(
-    r'(?:^|[./_-])v\d+(?:\.\d|[._-]?(?:edit(?:ed)?|candidate|test|draft|rev(?:ision)?|r)(?=[\d./_-]|$))', re.I)
+    r'(?:^|[./_-])(?:main|v\d+)(?:\.\d|[._-]?(?:edit(?:ed)?|candidate|test|draft|rev(?:ision)?|r)(?=[\d./_-]|$))', re.I)
 
 
 def check_asset_path(asset_relative_path):
     if (not isinstance(asset_relative_path, str) or not asset_relative_path.startswith('assets/') or '\\' in asset_relative_path
             or any(segment in ('', '.', '..') for segment in asset_relative_path.split('/'))):
         raise ValueError('자료 경로 이탈 또는 비정규 경로')
-    if (NONFINAL_SUFFIX.search(asset_relative_path)
+    if (re.search(r'(?:^|[./_-])r[0-9]+(?=$|[./_-])', asset_relative_path, re.I)
+            or NONFINAL_SUFFIX.search(asset_relative_path)
             or any(version != 'v1' for version in ASSET_VERSION_TOKEN.findall(asset_relative_path))):
-        raise ValueError('확정 경로에 v1 이외 버전 포함')
+        raise ValueError('확정 경로에 main·v1 이외 버전 포함')
 
 
 def check_replaced_billboard(asset_root, entry):
@@ -52,7 +53,7 @@ def check_replaced_billboard(asset_root, entry):
     previous = history[-1]
     path = previous.get('path')
     if (not isinstance(path, str) or not path.startswith(('assets/buildings/', 'assets/billboards/'))
-            or not path.endswith('.png') or previous.get('version') != 'v1'
+            or not path.endswith('.png') or previous.get('version') not in ('main', 'v1')
             or previous.get('managementId') != entry['managementId']):
         raise ValueError('이전 빌보드 등록 정보 불일치')
     original = asset_root / path
@@ -72,7 +73,7 @@ def check_active_registrations(asset_repository_root, registration_entries, audi
             if registered_source_path in active_registration_index:
                 raise ValueError('활성 경로 중복')
             active_registration_index[registered_source_path] = registration_entry
-            if registration_entry.get('version') != 'v1':
+            if registration_entry.get('version') not in ('main', 'v1'):
                 audit_errors.append(f"{registered_source_path}: 등록 버전 {registration_entry.get('version')!r}")
             registered_file_path = asset_repository_root / registered_source_path
             if registered_file_path.resolve() != registered_file_path:
@@ -83,7 +84,7 @@ def check_active_registrations(asset_repository_root, registration_entries, audi
             check_replaced_billboard(asset_repository_root, registration_entry)
             if registered_source_path.endswith('.animation.json'):
                 animation_version_label = json.loads(registered_asset_bytes).get('version')
-                if animation_version_label != 'v1':
+                if animation_version_label != registration_entry['version'] or animation_version_label not in ('main', 'v1'):
                     raise ValueError(f'좌표맵 내부 버전 {animation_version_label!r}')
         except (OSError, ValueError, KeyError) as validation_error:
             audit_errors.append(f'{registered_source_path}: {validation_error}')
@@ -100,14 +101,14 @@ def matches_billboard_replacement(logical_asset_path, previous_lock, registratio
     management_id = registration_entry.get('managementId')
     history = source.get('previousRegistrations')
     if (not previous_lock.get('source_path') or not key or logical_asset_path != f'assets/structures/{key}.png'
-            or not management_id or registration_entry.get('version') != 'v1'
+            or not management_id or registration_entry.get('version') not in ('main', 'v1')
             or not isinstance(previous_digest, str) or not re.fullmatch('[0-9a-f]{64}', previous_digest)
-            or previous_lock.get('version', 'v1') != 'v1' or not isinstance(history, list)):
+            or previous_lock.get('version', registration_entry['version']) != registration_entry['version'] or not isinstance(history, list)):
         return False
     if source.get('billboardImageVersion') != billboard_image_version(registration_entry):
         return False
     return any(isinstance(row, dict) and row.get('path') == previous_lock['source_path']
-               and row.get('version') == 'v1' and row.get('managementId') == management_id
+               and row.get('version') == registration_entry['version'] and row.get('managementId') == management_id
                and row.get('sha256') == previous_digest for row in history)
 
 
@@ -181,7 +182,7 @@ def check_consumer_lock(lock_relative_path, current_lock_data, baseline_lock_dat
             if registered_source_path not in active_registration_index:
                 raise ValueError(f'활성 등록 누락 {registered_source_path}')
             registration_entry = active_registration_index[registered_source_path]
-            if lock_file_entry.get('version', 'v1') != registration_entry['version']:
+            if lock_file_entry.get('version', registration_entry['version']) != registration_entry['version']:
                 raise ValueError('등록 버전 불일치')
             if lock_file_entry.get('sha256') != registration_entry['sha256']:
                 raise ValueError(f'잠금 SHA-256 불일치 {registered_source_path}')

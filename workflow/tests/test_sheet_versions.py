@@ -55,45 +55,45 @@ class SheetVersionTests(unittest.TestCase):
         custom_output_root = self.root.parent/'generated'
         (custom_output_root/animation_asset_identifier/'prior'/'v1-r10').mkdir(parents=True)
         with reserve_candidate_directory(custom_output_root, animation_asset_identifier) as generated_output_path:
-            self.assertEqual(generated_output_path.name, 'v1-r11')
+            self.assertEqual(generated_output_path.name, 'r11')
         with self.assertRaises(ValueError):
-            self.register('v1', candidateVersion='v1-r11')
-        self.assertEqual(self.register('test')['version'], 'v1-r12')
-        self.assertTrue(self.register('v1', candidateVersion='v1-r12')['confirmed'])
+            self.register('v1', candidateVersion='r11')
+        self.assertEqual(self.register('test')['version'], 'r12')
+        self.assertTrue(self.register('v1', candidateVersion='r12')['confirmed'])
         def generate_next_candidate():
             with reserve_candidate_directory(self.root.parent/'other', animation_asset_identifier) as generated_output_path:
                 return generated_output_path.name
         with ThreadPoolExecutor(max_workers=2) as executor:
             generation_task = executor.submit(generate_next_candidate)
             registration_task = executor.submit(self.register, 'test')
-            self.assertEqual({generation_task.result(), registration_task.result()['version']}, {'v1-r13','v1-r14'})
+            self.assertEqual({generation_task.result(), registration_task.result()['version']}, {'r13','r14'})
 
     def test_revision_sequence_selection_and_reconfirmation(self):
         initial = self.snapshot()
         candidate = self.register('test')
-        self.assertEqual(candidate['version'], 'v1-r1')
+        self.assertEqual(candidate['version'], 'r1')
         self.assertFalse(candidate['confirmed'])
-        self.assertEqual(json.loads(Path(candidate['metadata']).read_bytes())['version'], 'v1-r1')
+        self.assertEqual(json.loads(Path(candidate['metadata']).read_bytes())['version'], 'r1')
         self.assertEqual(initial, self.snapshot())
-        for invalid in ('v2', 'v1-r1', 'v1-r3', 'v1-r0', 'v1-r01', '../v1'):
+        for invalid in ('v2', 'r1', 'r3', 'r0', 'r01', '../v1'):
             with self.assertRaises(ValueError):
                 self.register(invalid)
         blue = payload('blue')
-        later = self.register('v1-r2', payload=blue)
+        later = self.register('r2', payload=blue)
         with self.assertRaises(ValueError):
-            self.register('v1', candidateVersion='v1-r2')
-        first = self.register('v1', candidateVersion='v1-r1')
-        self.assertEqual(first['version'], 'v1')
+            self.register('v1', candidateVersion='r2')
+        first = self.register('main', candidateVersion='r1')
+        self.assertEqual(first['version'], 'main')
         self.assertEqual((self.root/first['path']).read_bytes(), Path(candidate['path']).read_bytes())
         snapshot = self.snapshot()
         with self.assertRaises(ValueError):
-            self.register('v1', candidateVersion='v1-r2', payload=blue)
+            self.register('v1', candidateVersion='r2', payload=blue)
         self.assertEqual(self.snapshot(), snapshot)
         third = self.register('test', payload=blue)
-        self.assertEqual(third['version'], 'v1-r3')
+        self.assertEqual(third['version'], 'r3')
         self.assertEqual(self.snapshot(), snapshot)
-        result = self.register('v1', candidateVersion='v1-r3', payload=blue)
-        self.assertEqual(result['version'], 'v1')
+        result = self.register('v1', candidateVersion='r3', payload=blue)
+        self.assertEqual(result['version'], 'main')
         self.assertEqual(first['path'], result['path'])
         self.assertEqual((self.root/result['path']).read_bytes(), Path(later['path']).read_bytes())
         backup = self.jobs/result['id'][:19]/result['id']/'before-register'
@@ -102,10 +102,10 @@ class SheetVersionTests(unittest.TestCase):
         locks = yaml.safe_load(self.lock.read_bytes())['files']
         self.assertEqual(len(locks), 2)
         for row in locks:
-            self.assertIn('idle-v1/', row['source_path'])
+            self.assertIn('idle-main/', row['source_path'])
             self.assertEqual(row['sha256'], sha256((self.root/row['source_path']).read_bytes()).hexdigest())
-        self.assertEqual(self.register('test')['version'], 'v1-r4')
-        self.assertEqual(self.register('test', action='walk')['version'], 'v1-r1')
+        self.assertEqual(self.register('test')['version'], 'r4')
+        self.assertEqual(self.register('test', action='walk')['version'], 'r1')
 
     def test_monster_preview_and_stale_direct_replacement(self):
         preview = dict(monsterPreview='fox', action='idle')
@@ -116,7 +116,7 @@ class SheetVersionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.register('v1', expectedMetadataSha256=token)
 
-    def test_companion_keeps_v1_path_and_rejects_stale_review(self):
+    def test_companion_keeps_main_path_and_rejects_stale_review(self):
         del self.request['monster']
         self.request.update(companion='fox', expectedBinding=None, referenceBodyHeight=3, alignmentReviewed=True)
         with patch.object(editor, 'active_companion_binding', return_value={'binding':None}):
@@ -126,10 +126,10 @@ class SheetVersionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.register('v1')
             self.request['expectedBinding'] = expected
-            self.assertEqual(self.register('test')['version'], 'v1-r1')
+            self.assertEqual(self.register('test')['version'], 'r1')
             result = self.register('v1', payload=payload('blue'))
         self.assertEqual(result['path'], first['path'])
-        self.assertTrue(result['path'].endswith('/idle/idle-v1.png'))
+        self.assertTrue(result['path'].endswith('/idle/idle-main.png'))
         self.assertEqual(len(yaml.safe_load(self.registry.read_bytes())['assets']), 2)
 
     def test_failure_restores_confirmed_files_and_keeps_revision(self):
@@ -148,8 +148,8 @@ class SheetVersionTests(unittest.TestCase):
             self.register('v1', candidateVersion=trial['version'], payload=blue)
         self.assertEqual(original, self.snapshot())
         self.assertFalse((self.root/'.local/content-ledger/sprite-update-pending.json').exists())
-        self.assertEqual(self.register('test')['version'], 'v1-r2')
-        self.assertTrue(self.register('v1', candidateVersion='v1-r1', payload=blue)['confirmed'])
+        self.assertEqual(self.register('test')['version'], 'r2')
+        self.assertTrue(self.register('v1', candidateVersion='r1', payload=blue)['confirmed'])
 
     def test_old_lock_is_checked_before_replacement(self):
         result = self.register('v1')
@@ -163,11 +163,11 @@ class SheetVersionTests(unittest.TestCase):
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(max_workers=3) as pool:
             results = list(pool.map(self.register, ['test'] * 3))
-        self.assertEqual(sorted(r['version'] for r in results), ['v1-r1', 'v1-r2', 'v1-r3'])
+        self.assertEqual(sorted(r['version'] for r in results), ['r1', 'r2', 'r3'])
         with self.assertRaises(ValueError):
-            self.register('v1', candidateVersion='v1-r1', monster='other')
+            self.register('v1', candidateVersion='r1', monster='other')
         with self.assertRaises(ValueError):
-            self.register('v1', candidateVersion='v1-r1', source='other')
+            self.register('v1', candidateVersion='r1', source='other')
         self.assertFalse((self.root/'assets').exists())
 
     def test_reconfirm_preserves_reviewed_markers_and_shadows(self):
@@ -205,10 +205,10 @@ class SheetVersionTests(unittest.TestCase):
                 self.assertEqual(delivery['sourceMetadata'][key], value)
             confirmed = json.loads(meta.read_bytes())
             self.assertEqual(confirmed['markers'], markers)
-            self.assertEqual(confirmed['version'], 'v1')
+            self.assertEqual(confirmed['version'], 'main')
             self.assertEqual(confirmed['historyId'], result['id'])
             for entry in yaml.safe_load(self.registry.read_bytes())['assets']:
-                self.assertEqual(entry['version'], 'v1')
+                self.assertEqual(entry['version'], 'main')
                 self.assertEqual(entry['source']['sheetHistoryId'], result['id'])
 
     def test_lock_requires_exact_logical_pairs_before_trial_or_replacement(self):
@@ -229,8 +229,25 @@ class SheetVersionTests(unittest.TestCase):
         self.request.update(companion='yuna', action='walk', expectedBinding=None,
                             referenceBodyHeight=3, alignmentReviewed=True)
         with patch.object(editor, 'active_companion_binding', return_value={'binding': None}):
-            self.register('v1')
-            self.register('v1', payload=payload('blue'))
+            first = self.register('main')
+            # 기존 유나 등록부와 별도 배포 경로를 재현한다.
+            registry = yaml.safe_load(self.registry.read_text())
+            lock = yaml.safe_load(self.lock.read_text())
+            for entry, row in zip(registry['assets'], lock['files']):
+                old_path = self.root / entry['path']
+                entry['path'] = row['source_path'] = entry['path'].replace('walk-main', 'walk-v1')
+                row['path'] = entry['path'].replace('/animations/walk/', '/walk-v1/')
+                entry['version'] = 'v1'
+                entry['managementId'] = entry['managementId'].replace('.main', '.v1')
+                path = old_path.rename(self.root / entry['path'])
+                if path.suffix == '.json':
+                    path.write_text(json.dumps(dict(json.loads(path.read_bytes()), version='v1')))
+                    entry['sha256'] = row['sha256'] = sha256(path.read_bytes()).hexdigest()
+            self.registry.write_text(yaml.safe_dump(registry))
+            self.lock.write_text(yaml.safe_dump(lock))
+            saved = self.register('main', payload=payload('blue'))
+            self.assertEqual(saved['version'], 'v1')
+            self.assertFalse((self.root / first['path']).exists())
         for row in yaml.safe_load(self.lock.read_bytes())['files']:
             self.assertIn('/animations/walk/', row['source_path'])
             self.assertEqual(row['path'], row['source_path'].replace('/animations/walk/', '/walk-v1/'))

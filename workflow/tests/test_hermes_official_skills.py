@@ -14,8 +14,8 @@ class OfficialSkillsTests(unittest.TestCase):
         for path in (SKILLS / 'slime-writer-document/SKILL.md', SKILLS.parent / 'skills/writer-document/SKILL.md'):
             with self.subTest(path=path):
                 text = path.read_text(encoding='utf-8')
-                for rule in ('문서 버전: v1', 'guide-v1-r1.md', 'guide-v1-r2.md', '최대 회차', '개정 이력', '내부 명세 버전',
-                             '파일명에 버전이 없어도', '문서 버전: v1-r2', 'guide-v1r2.md', 'scripts/check_design_docs.py'):
+                for rule in ('문서 버전: v1', '문서 버전: main', 'guide-r1.md', 'guide-r2.md', '최대 번호', '개정 이력', '내부 명세 버전',
+                             '파일명에 버전이 없어도', '문서 버전: r2', 'guide-v1r2.md', 'scripts/check_design_docs.py'):
                     self.assertIn(rule, text)
 
 
@@ -28,7 +28,7 @@ class OfficialSkillsTests(unittest.TestCase):
                 examples = re.findall(r'season-01/ep00-prologue/(ms-s01-ep00-art-013)-(v[0-9]+)\.webp', text)
                 self.assertEqual(examples, [('ms-s01-ep00-art-013', 'v1')])
                 self.assertIn('`image.backend.story.' + examples[0][0] + '`', text)
-                self.assertIn('`v1-r1`', text)
+                self.assertIn('`r1`', text)
 
     def test_installed_hermes_discovers_external_git_skill(self):
         source = Path.home() / '.hermes/hermes-agent'

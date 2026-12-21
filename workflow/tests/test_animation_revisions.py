@@ -41,10 +41,10 @@ class AnimationRevisionTests(unittest.TestCase):
             anchor_input_options.animation_version = invalid_version_label
             with self.assertRaises(ValueError):
                 build_animation_anchors(anchor_input_options)
-        for candidate_version_label in ('v1','test','v1-r2'):
+        for candidate_version_label in ('v1','main','test','r2'):
             anchor_input_options.animation_version = candidate_version_label
             generated_review_page = build_animation_anchors(anchor_input_options)
-            expected_version_label = 'v1-r1' if candidate_version_label == 'test' else candidate_version_label
+            expected_version_label = 'r1' if candidate_version_label == 'test' else candidate_version_label
             self.assertEqual(generated_review_page.name, f'anchors-{expected_version_label}.html')
             generated_review_payload = read_animation_review_payload(generated_review_page.read_text())
             generated_source_metadata = generated_review_payload['sourceMetadata']
@@ -62,7 +62,7 @@ class AnimationRevisionTests(unittest.TestCase):
         history = self.review_root_path/'history/animation-anchor-edits'
         self.enterContext(patch.object(anchor_history, 'ANCHOR_HISTORY_ROOT', history))
         candidate = deepcopy(previous_coordinate_data)
-        candidate['source']['animationVersion'] = 'v1-r2'
+        candidate['source']['animationVersion'] = 'r2'
 
         def save(document, apply=False):
             return execute_management_command('character-animation', 'anchor-save',
@@ -89,7 +89,7 @@ class AnimationRevisionTests(unittest.TestCase):
         self.assertNotEqual(first['id'], save(candidate)['id'])
         with self.assertRaisesRegex(ValueError, '확정본'):
             save(candidate, True)
-        for invalid in ('1', 'v2', 'candidate', 'v1-r0', 'v1-r01', 'v1-r3', 'v1-r1000000000'):
+        for invalid in ('1', 'v2', 'candidate', 'r0', 'r01', 'r3', 'r1000000000'):
             with self.subTest(version=invalid), self.assertRaises(ValueError):
                 save(dict(candidate, source=dict(candidate['source'], animationVersion=invalid)))
         for field in ('hash', 'cell', 'id'):
@@ -106,12 +106,12 @@ class AnimationRevisionTests(unittest.TestCase):
         previous_coordinate_path.write_text(json.dumps(previous_coordinate_data))
         anchor_input_options.coordinates = previous_coordinate_path
         anchor_input_options.animation_version = 'test'
-        self.assertEqual(build_animation_anchors(anchor_input_options).name,'anchors-v1-r3.html')
+        self.assertEqual(build_animation_anchors(anchor_input_options).name,'anchors-r3.html')
         external_coordinate_path = self.review_root_path/'external.json'
         external_coordinate_data = dict(previous_coordinate_data, source=dict(previous_coordinate_data['source'],animationVersion='v1-r21'))
         external_coordinate_path.write_text(json.dumps(external_coordinate_data))
         anchor_input_options.coordinates = external_coordinate_path
-        self.assertEqual(build_animation_anchors(anchor_input_options).name,'anchors-v1-r22.html')
+        self.assertEqual(build_animation_anchors(anchor_input_options).name,'anchors-r22.html')
         self.assertEqual(legacy_review_page.read_text(),'original')
         self.assertEqual(json.loads(previous_coordinate_path.read_bytes()),previous_coordinate_data)
 
@@ -122,7 +122,7 @@ class AnimationRevisionTests(unittest.TestCase):
         identifier = '2026-01-02_03-04-05-1234abcd'
         folder = anchor_history.resolve_anchor_history_directory(identifier)
         folder.mkdir(parents=True)
-        source = dict(animationId='test.idle', animationVersion='v1-r12',
+        source = dict(animationId='test.idle', animationVersion='r12',
                       sheets=[dict(image='sheet.png', sha256='a'*64)])
         (folder/'result.json').write_text(json.dumps(dict(id=identifier, source=source)))
         (folder/'history-hidden.json').write_text('{"hidden":true}')
@@ -135,7 +135,7 @@ class AnimationRevisionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             anchor_history.execute_anchor_history_command('anchor-save', {'document':document})
         with allocate_animation_revision('test.idle', output_history_root=self.review_root_path) as version:
-            self.assertEqual(version, 'v1-r13')
+            self.assertEqual(version, 'r13')
 
     def test_incomplete_receipts_reserve_numbers_without_reuse(self):
         from workflow.common.animation_revisions import allocate_animation_revision
@@ -154,9 +154,9 @@ class AnimationRevisionTests(unittest.TestCase):
             (directory / f'v1-r{number}.json').write_bytes(data)
         with self.assertLogs('workflow.common.animation_revisions', level='WARNING'):
             with self.assertRaisesRegex(ValueError, '다음 테스트 회차'):
-                with allocate_animation_revision(identifier, 'v1-r6', candidate_source_key='one'):
+                with allocate_animation_revision(identifier, 'r6', candidate_source_key='one'):
                     self.fail('불완전한 회차를 재사용했습니다.')
-            for key, expected in [('one', 'v1-r7'), ('two', 'v1-r8'), ('one', 'v1-r7')]:
+            for key, expected in [('one', 'r7'), ('two', 'r8'), ('one', 'r7')]:
                 with allocate_animation_revision(identifier, candidate_source_key=key) as version:
                     self.assertEqual(version, expected)
         for number, data in originals.items():
@@ -167,7 +167,7 @@ class AnimationRevisionTests(unittest.TestCase):
         identifier = 'test.hurt'
         directory = self.review_root_path / 'assets/.local/sprite-revisions' / identifier / 'generated'
         directory.mkdir(parents=True)
-        for version in ('v1-r1', 'v1-r2'):
+        for version in ('r1', 'r2'):
             (directory / (version + '.json')).write_text(json.dumps(
                 dict(animationId=identifier, version=version, sourceKey='one')))
         with self.assertRaisesRegex(ValueError, '여러 회차'):
@@ -182,7 +182,7 @@ class AnimationRevisionTests(unittest.TestCase):
         (directory/'result.json').write_bytes(b'{')
         (directory/'coordinates.json').write_text(json.dumps(dict(source=dict(
             animationId='old.idle', animationVersion='v1-r9'))))
-        for identifier, expected in [('other.walk','v1-r1'), ('old.idle','v1-r10')]:
+        for identifier, expected in [('other.walk','r1'), ('old.idle','r10')]:
             with self.assertLogs('workflow.common.animation_revisions', level='WARNING'):
                 with allocate_animation_revision(identifier, output_history_root=self.review_root_path) as version:
                     self.assertEqual(version, expected)
@@ -191,11 +191,11 @@ class AnimationRevisionTests(unittest.TestCase):
             animationId='old.idle', animationVersion='v1-r14')))))
         with self.assertLogs('workflow.common.animation_revisions', level='WARNING'):
             with allocate_animation_revision('old.idle', output_history_root=self.review_root_path) as version:
-                self.assertEqual(version, 'v1-r15')
+                self.assertEqual(version, 'r15')
         (directory/'request.json').write_bytes(b'null')
         with self.assertLogs('workflow.common.animation_revisions', level='WARNING'):
             with allocate_animation_revision('other.walk', output_history_root=self.review_root_path) as version:
-                self.assertEqual(version, 'v1-r2')
+                self.assertEqual(version, 'r2')
         self.assertEqual((directory/'result.json').read_bytes(), b'{')
 
     def test_manager_uses_numeric_revision_and_preserves_manual_entry(self):
@@ -208,7 +208,7 @@ class AnimationRevisionTests(unittest.TestCase):
             self.assertTrue(default_entry_path.read_text().endswith(selected_review_page.name))
         self.assertEqual(select_walking_anchor_page(self.review_root_path),selected_review_page)
         default_entry_path.write_text('manual')
-        publish_anchor_page(self.review_root_path/'anchors-v1-r11.html','new')
+        publish_anchor_page(self.review_root_path/'anchors-r11.html','new')
         self.assertEqual(default_entry_path.read_text(),'manual')
 
     def test_hurt_candidate_identity_and_repeated_read(self):
@@ -223,7 +223,7 @@ class AnimationRevisionTests(unittest.TestCase):
                                        anchor=dict(x=5,y=8)) for index in range(8)]
         candidate_coordinate_path.write_text(json.dumps(dict(sheet=dict(width=80,height=10),frames=candidate_frame_records)))
         self.enterContext(patch.object(sprite_sheet_editor,'MONSTER_HURT_REVIEW_ROOT',self.review_root_path))
-        for expected_version_label in ('v1-r1','v1-r2'):
+        for expected_version_label in ('r1','r2'):
             original_file_bytes = {path:path.read_bytes() for path in candidate_run_directory.iterdir()}
             for repeated_read_index in range(2):
                 current_review_result = sprite_sheet_editor.read_monster_hurt_review_candidate('beast')

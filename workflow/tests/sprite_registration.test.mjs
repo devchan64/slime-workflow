@@ -59,7 +59,7 @@ test("병사 걷기 10프레임 루프를 등록할 수 있다",()=>{
 });
 
 test("확정 v1과 자동·명시 테스트 회차만 허용한다",()=>{
-  for(const version of ["v1","test","v1-r1","v1-r12"])assert.deepEqual(registrationIssues({...valid,version}),[]);
+  for(const version of ["main","r1","v1","test","v1-r1","v1-r12"])assert.deepEqual(registrationIssues({...valid,version}),[]);
   for(const version of ["v2","v1-r0","v1-r01","v2-r1"])assert.ok(registrationIssues({...valid,version}).length);
 });
 

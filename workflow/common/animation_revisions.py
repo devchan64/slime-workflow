@@ -12,7 +12,7 @@ from workflow.common.generation_records import write_record_atomically
 
 ANIMATION_REVIEW_ROOT = Path(__file__).resolve().parents[2] / '.tmp/test'
 DEFAULT_ASSET_REPOSITORY = Path(__file__).resolve().parents[3] / 'slime-assets'
-CANDIDATE_VERSION_PATTERN = re.compile(r'v1-r([1-9][0-9]{0,8})')
+CANDIDATE_VERSION_PATTERN = re.compile(r'(?:v1-)?r([1-9][0-9]{0,8})')
 
 
 def validate_animation_identifier(animation_asset_identifier):
@@ -39,7 +39,7 @@ def anchor_receipt_path(source):
     validate_animation_identifier(identifier)
     version = source['animationVersion']
     if not CANDIDATE_VERSION_PATTERN.fullmatch(version):
-        raise ValueError('확정본 v1 또는 발급된 테스트 회차 v1-rN이 필요합니다.')
+        raise ValueError('확정본 main·v1 또는 발급된 리비전 rN이 필요합니다.')
     root = Path(os.environ.get('SLIME_ASSETS_ROOT', DEFAULT_ASSET_REPOSITORY)).resolve()
     path = root / '.local/sprite-revisions' / identifier / 'generated' / (version + '.json')
     if path.resolve() != path or not path.is_file():
@@ -174,7 +174,7 @@ def allocate_animation_revision(animation_asset_identifier, requested_version_la
                     greatest_revision_number = max(greatest_revision_number, int(imported_version_match[1]))
         reusable_version = None
         for receipt_directory_path in (revision_history_root, generated_history_root):
-            for existing_receipt_path in receipt_directory_path.glob('v1-r*.json'):
+            for existing_receipt_path in receipt_directory_path.glob('*.json'):
                 existing_revision_match = CANDIDATE_VERSION_PATTERN.fullmatch(existing_receipt_path.stem)
                 if not existing_revision_match:
                     continue
@@ -204,16 +204,16 @@ def allocate_animation_revision(animation_asset_identifier, requested_version_la
             animation_history_root = review_output_root / animation_asset_identifier
             if animation_history_root.is_symlink():
                 raise ValueError('검수 이력 링크 경로 오류')
-            for previous_output_path in animation_history_root.glob('*/v1-r*'):
+            for previous_output_path in animation_history_root.glob('*/*'):
                 previous_revision_match = CANDIDATE_VERSION_PATTERN.fullmatch(previous_output_path.name)
-                if not previous_revision_match and re.fullmatch(r'v1-r[1-9][0-9]{9,}', previous_output_path.name):
+                if not previous_revision_match and re.fullmatch(r'(?:v1-)?r[1-9][0-9]{9,}', previous_output_path.name):
                     raise ValueError('기존 테스트 회차 한도 초과')
                 if previous_revision_match:
                     greatest_revision_number = max(greatest_revision_number, int(previous_revision_match[1]))
-        next_revision_label = f'v1-r{greatest_revision_number + 1}'
+        next_revision_label = f'r{greatest_revision_number + 1}'
         if not CANDIDATE_VERSION_PATTERN.fullmatch(next_revision_label):
             raise ValueError('테스트 회차 한도 초과')
-        if requested_version_label not in ('test', next_revision_label):
+        if requested_version_label not in ('test', next_revision_label, 'v1-' + next_revision_label):
             raise ValueError('다음 테스트 회차는 ' + next_revision_label + '입니다.')
         # 생성 실패는 같은 번호로 다시 시도한다. 등록기는 작성 완료 후 별도 채택 영수증을 남긴다.
         generated_receipt_path = generated_history_root / (next_revision_label + '.json')

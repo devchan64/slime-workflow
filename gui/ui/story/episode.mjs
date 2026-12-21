@@ -38,7 +38,7 @@ export function changePictures(field,changes,episode,assets){
   if(!bindings?.illustrations)throw Error("이 장면에는 편집 가능한 삽화 바인딩이 없습니다.");
   const {screens,palette}=bindings.illustrations;
   for(const {screen,asset} of changes){
-    const parts=/^(ms-s\d+-ep\d+)-(art-\d+)-v\d+$/.exec(asset);
+    const parts=/^(ms-s\d+-ep\d+)-(art-\d+)-(?:main|v\d+)$/.exec(asset);
     if(!parts||!assets[asset])throw Error("등록 삽화를 선택하세요.");
     const owner=parts[1].toUpperCase();
     const ref=(owner===episode?"":owner+"/")+parts[2];

@@ -39,9 +39,9 @@ class WalkSheetPackingTests(IsolatedRevisionTests):
             (source_cell_root/'frames.json').write_text(json.dumps({'frames':source_frame_records,'clips':[],'normalization':{'fixture':True}}))
             packed_output_root=temporary_root_path/'packed'
             packed_output_root=pack_walk_frames(source_cell_root,packed_output_root)
-            self.assertEqual(packed_output_root.name, 'v1-r1')
+            self.assertEqual(packed_output_root.name, 'r1')
             for candidate_metadata_name in ('walk.animation.json', 'source.json'):
-                self.assertEqual(json.loads((packed_output_root/candidate_metadata_name).read_text())['version'], 'v1-r1')
+                self.assertEqual(json.loads((packed_output_root/candidate_metadata_name).read_text())['version'], 'r1')
             output_frame_records=json.loads((packed_output_root/'walk.animation.json').read_text())['frames']
             self.assertEqual(len(output_frame_records),32)
             for output_frame_record in output_frame_records:
@@ -60,7 +60,7 @@ class WalkSheetPackingTests(IsolatedRevisionTests):
                 pack_walk_frames(temporary_root_path,temporary_root_path/'out')
             self.assertEqual(len(list(temporary_root_path.glob('out/*/*/failed-*/execution.log'))), 1)
             with reserve_candidate_directory(temporary_root_path/'out', 'character.default.white-shirt.walk') as next_output_directory:
-                self.assertEqual(next_output_directory.name, 'v1-r1')
+                self.assertEqual(next_output_directory.name, 'r1')
 
 
 class AnimationCandidateTests(IsolatedRevisionTests):
@@ -70,9 +70,9 @@ class AnimationCandidateTests(IsolatedRevisionTests):
             for previous_version_label in ('v1', 'v1-r2', 'v1-r10', 'v1-r100-old'):
                 (review_output_root / 'idle' / '2026-01-01_00-00-00' / previous_version_label).mkdir(parents=True)
             with reserve_candidate_directory(review_output_root, 'idle') as current_output_directory:
-                self.assertEqual(current_output_directory.name, 'v1-r11')
+                self.assertEqual(current_output_directory.name, 'r11')
             with reserve_candidate_directory(review_output_root, 'walk') as current_output_directory:
-                self.assertEqual(current_output_directory.name, 'v1-r1')
+                self.assertEqual(current_output_directory.name, 'r1')
 
     def test_anchor_review_round_trip_and_legacy_contacts(self):
         temporary_review_root = Path(__file__).resolve().parents[3] / '.tmp/test'
@@ -90,7 +90,7 @@ class AnimationCandidateTests(IsolatedRevisionTests):
             initial_contact_file.write_text(json.dumps(initial_contact_points))
             review_input_options = Namespace(output_dir=review_output_root, sheets_dir=review_output_root,
                 contacts_file=initial_contact_file, contacts_format='legacy', coordinate_mode='foot-centers')
-            for candidate_version_label in ('v1-r1', 'v1-r2'):
+            for candidate_version_label in ('r1', 'r2'):
                 current_review_path = build_anchor_review(review_input_options)
                 self.assertEqual(current_review_path.name, candidate_version_label)
                 current_animation_data = json.loads((current_review_path/f'idle-{candidate_version_label}.animation.json').read_text())
@@ -105,7 +105,7 @@ class AnimationCandidateTests(IsolatedRevisionTests):
             current_coordinate_data['source']['animationVersion'] = '4'
             initial_contact_file.write_text(json.dumps(current_coordinate_data))
             self.assertEqual(load_contact_overrides(initial_contact_file, 'foot-centers', 'review', review_output_root), initial_contact_points)
-            current_coordinate_data['source']['animationVersion'] = 'v1-r0'
+            current_coordinate_data['source']['animationVersion'] = 'r0'
             initial_contact_file.write_text(json.dumps(current_coordinate_data))
             with self.assertRaises(ValueError):
                 load_contact_overrides(initial_contact_file, 'foot-centers', 'review', review_output_root)

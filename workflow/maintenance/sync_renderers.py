@@ -42,7 +42,7 @@ def read_sheets(frontend):
         if hashlib.sha256(raw).hexdigest() != entry['sha256']:
             raise ValueError(f'좌표맵 해시 불일치 {source}')
         sheets[source] = json.loads(raw)
-        if sheets[source].get('version') != 'v1':
+        if sheets[source].get('version') not in ('main', 'v1'):
             raise ValueError(f'확정본 버전 오류 {source}')
     if not sheets:
         raise ValueError('잠금 좌표맵이 없습니다.')

@@ -67,8 +67,7 @@ def apply_registered_anchor_document(current_document_record, current_history_di
         if verify_only:
             return
         current_history_identifier = uuid.uuid4().hex
-        current_next_version = 'v1'
-        current_metadata_record['version'] = current_next_version
+        current_next_version = current_metadata_record['version']
         if current_actor_source:
             current_metadata_record['historyId'] = current_history_identifier
             current_actor_source[0]['sheetHistoryId'] = current_history_identifier
@@ -78,7 +77,7 @@ def apply_registered_anchor_document(current_document_record, current_history_di
         current_metadata_digest=sha256(current_metadata_bytes).hexdigest()
         for current_registry_record in current_registry_document['assets']:
             if current_actor_source and current_registry_record['path'] in (current_relative_path, current_image_path):
-                current_registry_record['version'] = 'v1'
+                current_registry_record['version'] = current_next_version
                 current_registry_record['source']['sheetHistoryId'] = current_history_identifier
             if current_registry_record['path']==current_relative_path:
                 if current_relative_path.startswith('assets/sprites/effects/'):

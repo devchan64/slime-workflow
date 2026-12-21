@@ -91,6 +91,6 @@ def write_walk_candidate(normalized_cell_root, packed_output_root):
 if __name__ == '__main__':
     argument_value_parser = argparse.ArgumentParser(description=__doc__)
     argument_value_parser.add_argument('--normalized-dir', type=Path, required=True)
-    argument_value_parser.add_argument('--output-dir', type=Path, default=ANIMATION_REVIEW_ROOT, help='동작별 v1-rN을 누적하는 검수 루트')
+    argument_value_parser.add_argument('--output-dir', type=Path, default=ANIMATION_REVIEW_ROOT, help='동작별 rN을 누적하는 검수 루트')
     parsed_argument_values = argument_value_parser.parse_args()
     pack_walk_frames(parsed_argument_values.normalized_dir, parsed_argument_values.output_dir)

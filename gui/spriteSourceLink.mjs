@@ -44,7 +44,7 @@ const registeredActionNames = new Map([
 export function sheetTitle(path,fallback){
   const characterSheetMatch=path.match(/^assets\/characters\/([^/]+)\/animations\/[^/]+\/([^/]+)\.png$/);
   if(characterSheetMatch)return fallback || `${characterSheetMatch[1]} · ${characterSheetMatch[2]}`;
-  const registered=path.match(/^assets\/sprites\/monsters\/registered\/([^/]+)\/([^/]+)-(v\d+)\/sheet\.png$/);
+  const registered=path.match(/^assets\/sprites\/monsters\/registered\/([^/]+)\/([^/]+)-(main|v\d+)\/sheet\.png$/);
   const legacy=path.match(/^assets\/sprites\/monsters\/attack-(v\d+)\/([^/]+)\/attack-\1\.png$/);
   if(registered && registeredActionNames.has(registered[2])){
     const [,actorIdentifierText,actionIdentifierText,sheetVersionText] = registered;
@@ -73,7 +73,7 @@ export function findLinkedSprite(items,animation){
 export function preferRegisteredMonsterIdle(items){
   const registered=new Set();
   for(const item of items){
-    const actor=item.path.match(/^assets\/sprites\/monsters\/registered\/([^/]+)\/idle-v\d+\/sheet\.png$/)?.[1];
+    const actor=item.path.match(/^assets\/sprites\/monsters\/registered\/([^/]+)\/idle-(?:main|v\d+)\/sheet\.png$/)?.[1];
     if(actor && item.animationIds?.includes(`monster.${actor}.idle`))registered.add(actor);
   }
   return items.filter(item=>{

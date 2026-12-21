@@ -73,13 +73,13 @@ def verify_editor_sheet(document, sheet):
     if (not isinstance(sheet, dict) or set(sheet) != {'source', 'path', 'metadataSha256'}
             or sheet['source'] not in ('baseline', 'assets') or not isinstance(sheet['path'], str)
             or not isinstance(sheet['metadataSha256'], str) or not sheet['metadataSha256']):
-        raise ValueError('확정본 v1의 등록 시트 또는 베이스라인 출처가 필요합니다.')
+        raise ValueError('확정본 main·v1의 등록 시트 또는 베이스라인 출처가 필요합니다.')
     current = execute_sprite_asset_command('sheet-image', {'source':sheet['source'], 'path':sheet['path']})
     animation = current.get('animation')
     source = document['source']
     image = Path(current['path']).name
     if (not animation or animation.get('animationId') != source['animationId']
-            or animation.get('version') != 'v1' or current['metadataSha256'] != sheet['metadataSha256']
+            or animation.get('version') != source['animationVersion'] or current['metadataSha256'] != sheet['metadataSha256']
             or source['sheets'] != [{'image':image, 'sha256':current['imageSha256']}]
             or len(animation['frames']) != len(document['frames'])):
         raise ValueError('확정본 시트 또는 좌표맵 불일치. 원본을 다시 불러오세요.')
@@ -95,9 +95,9 @@ def verify_editor_sheet(document, sheet):
 def verify_save_source(document, payload):
     source = document['source']
     apply_registered = payload.get('apply_registered', False)
-    if source['animationVersion'] != 'v1':
+    if source['animationVersion'] not in ('main', 'v1'):
         if apply_registered or 'metadataPath' in source or 'sheet' in payload:
-            raise ValueError('등록 앵커는 확정본 v1만 저장할 수 있습니다.')
+            raise ValueError('등록 앵커는 확정본 main·v1만 저장할 수 있습니다.')
         verify_anchor_revision(document)
         return
     if document['artifactType'] != 'character-animation-anchor-review' or document['coordinateMode'] != 'anchor':

@@ -18,7 +18,7 @@ function createActionContext(currentActionName){
  }
  assert.throws(()=>vm.runInContext("validateAnchorSaveVersion('v1',false)",actionContextValue),/등록 검수/);
  assert.throws(()=>vm.runInContext("validateAnchorSaveVersion('v1-r3',true)",actionContextValue),/확정본/);
- vm.runInContext("validateAnchorSaveVersion('v1',true);validateAnchorSaveVersion('v1-r3',false)",actionContextValue);
+ vm.runInContext("validateAnchorSaveVersion('main',true);validateAnchorSaveVersion('r3',false);validateAnchorSaveVersion('v1',true);validateAnchorSaveVersion('v1-r3',false)",actionContextValue);
  return actionContextValue;
 }
 for(const currentActionName of ['idle','rest','walk']){

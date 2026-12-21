@@ -19,7 +19,7 @@ def billboard_image_version(source_file_record):
 
 def update_billboard_registration(asset_repository_root, registration_entry, database_image_record, texture_key_name):
     """기존 등록을 한 번씩 평탄하게 보관한다. 같은 발행을 반복해도 이력은 늘지 않는다."""
-    if registration_entry['version'] != 'v1' or registration_entry['source'].get('lifecycle_status') == 'retired':
+    if registration_entry['version'] not in ('main', 'v1') or registration_entry['source'].get('lifecycle_status') == 'retired':
         raise ValueError('활성 빌보드 v1 등록 필요 ' + texture_key_name)
     if registration_entry['path'] == database_image_record['path']:
         if (registration_entry['source'].get('billboardImageVersion', 'v1') != database_image_record['version']

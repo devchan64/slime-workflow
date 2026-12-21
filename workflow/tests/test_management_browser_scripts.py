@@ -41,7 +41,7 @@ class ManagementBrowserScriptTests(unittest.TestCase):
             for current_direction_name in current_direction_names for current_frame_index in range(count)
         ]
         current_source_metadata = {
-            'animationId': 'isolated-walk', 'animationVersion': 'v1', 'coordinateMode': 'anchor',
+            'animationId': 'isolated-walk', 'animationVersion': 'r1', 'coordinateMode': 'anchor',
             'description': '격리 검증용 합성 프레임', 'artifactType': artifact,
             'sheets': [{'image': current_direction_name + '.png', 'sha256': '0' * 64} for current_direction_name in current_direction_names],
             'gameRenderMetrics': {'tileWidth': 64, 'tileHeight': 32, 'characterHeight': 60},

@@ -18,15 +18,15 @@ MANAGER_PAGE_SPECS=(('walk-review','걷기 비교','walking','preview.html',Fals
 def select_walking_anchor_page(walking_review_directory):
     # 시험 회차가 여러 개면 숫자로 비교한다. 구형 실행 폴더에는 anchors.html만 존재한다.
     versioned_anchor_pages = {}
-    for anchor_page_path in walking_review_directory.glob('anchors-v1*.html'):
+    for anchor_page_path in walking_review_directory.glob('anchors-*.html'):
         if anchor_page_path.is_symlink() or not anchor_page_path.is_file():
             continue
         anchor_version_label = anchor_page_path.stem.removeprefix('anchors-')
         version_label_match = CANDIDATE_VERSION_PATTERN.fullmatch(anchor_version_label)
         if version_label_match:
             versioned_anchor_pages[int(version_label_match[1])] = anchor_page_path
-        elif anchor_version_label == 'v1':
-            versioned_anchor_pages[0] = anchor_page_path
+        elif anchor_version_label in ('main', 'v1'):
+            versioned_anchor_pages[0 if anchor_version_label == 'main' else -1] = anchor_page_path
     if versioned_anchor_pages:
         return versioned_anchor_pages[max(versioned_anchor_pages)]
     return walking_review_directory/'anchors.html'

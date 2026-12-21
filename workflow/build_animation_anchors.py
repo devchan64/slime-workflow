@@ -42,7 +42,7 @@ def publish_anchor_page(review_output_path, rendered_page_text):
         return
     if review_entry_path.exists():
         previous_entry_text = review_entry_path.read_text()
-        previous_page_match = re.match(r'<!-- anchor-entry (anchors-v1(?:-r[1-9][0-9]{0,8})?\.html) -->\n', previous_entry_text)
+        previous_page_match = re.match(r'<!-- anchor-entry (anchors-(?:main|v1|(?:v1-)?r[1-9][0-9]{0,8})\.html) -->\n', previous_entry_text)
         if not previous_page_match:
             return
         previous_page_path = review_entry_path.with_name(previous_page_match[1])
@@ -59,9 +59,9 @@ def build_animation_anchors(parsed_argument_values):
     if not review_run_directory.is_relative_to(WORKFLOW_REPO_ROOT/'.tmp'): raise ValueError('워크플로우 .tmp 실행 폴더를 지정하세요.')
     validate_animation_identifier(parsed_argument_values.animation_id)
     requested_version_label = parsed_argument_values.animation_version
-    if requested_version_label not in ('test', 'v1') and not CANDIDATE_VERSION_PATTERN.fullmatch(requested_version_label):
-        raise ValueError('앵커 검수 버전은 test, 다음 v1-rN 또는 확정본 v1을 지정하세요.')
-    revision_context_manager = (nullcontext('v1') if requested_version_label == 'v1' else
+    if requested_version_label not in ('test', 'main', 'v1') and not CANDIDATE_VERSION_PATTERN.fullmatch(requested_version_label):
+        raise ValueError('앵커 검수 버전은 test, 다음 rN 또는 확정본 main·v1을 지정하세요.')
+    revision_context_manager = (nullcontext(requested_version_label) if requested_version_label in ('main', 'v1') else
         allocate_animation_revision(parsed_argument_values.animation_id, requested_version_label,
                                     output_history_root=review_run_directory,
                                     imported_coordinate_path=parsed_argument_values.coordinates if requested_version_label == 'test' else None))
@@ -114,7 +114,7 @@ def write_animation_review(parsed_argument_values, review_run_directory, animati
                 previous_version_label = imported_artifact_data['source']['animationVersion']
                 if not isinstance(previous_version_label, str) or not (
                         CANDIDATE_VERSION_PATTERN.fullmatch(previous_version_label)
-                        or re.fullmatch(r'v1|[1-9][0-9]*|candidate(?:-[0-9]{4}-[0-9]{2}-[0-9]{2})?', previous_version_label)):
+                        or re.fullmatch(r'main|v1|[1-9][0-9]*|candidate(?:-[0-9]{4}-[0-9]{2}-[0-9]{2})?', previous_version_label)):
                     raise ValueError('가져올 좌표 버전 오류')
                 expected_source_record['animationVersion'] = previous_version_label
             if set(imported_artifact_data)!={'schemaVersion','artifactType','description','coordinateMode','source','frames'} or type(imported_artifact_data['schemaVersion'])is not int or imported_artifact_data['schemaVersion']!=1 or imported_artifact_data['artifactType']!='character-animation-anchor-review' or imported_artifact_data['coordinateMode']!='anchor' or imported_artifact_data['source']!=expected_source_record or not isinstance(imported_artifact_data['description'],str) or not imported_artifact_data['description'].strip(): raise ValueError('좌표 스키마·대상 애니메이션·시트 해시 불일치')
@@ -133,7 +133,7 @@ def write_animation_review(parsed_argument_values, review_run_directory, animati
         template_source_text=template_source_text.replace('</style>', '</style><style>'+read_review_shared_styles()+'</style>',1)
         rendered_page_text=template_source_text.replace('__FRAME_RECORDS__',json.dumps(review_frame_records).replace('<','\\u003c')).replace('__SOURCE_METADATA__',json.dumps(review_source_metadata,ensure_ascii=False).replace('<','\\u003c'))
         review_output_path = review_run_directory / f'anchors-{animation_version_label}.html'
-        if animation_version_label != 'v1':
+        if animation_version_label not in ('main', 'v1'):
             bind_anchor_revision(source_identity_record, review_frame_records, review_run_directory,
                                  review_source_metadata['artifactType'], review_source_metadata['coordinateMode'])
         publish_anchor_page(review_output_path, rendered_page_text)
@@ -148,6 +148,6 @@ if __name__=='__main__':
     argument_value_parser=argparse.ArgumentParser(description=__doc__)
     argument_value_parser.add_argument('--root',type=Path,required=True)
     argument_value_parser.add_argument('--animation-id',required=True)
-    argument_value_parser.add_argument('--animation-version',default='test',help='test(다음 v1-rN 자동 배정), 다음 v1-rN 또는 확정본 v1')
+    argument_value_parser.add_argument('--animation-version',default='test',help='test(다음 rN 자동 배정), 다음 rN 또는 확정본 main·v1')
     argument_value_parser.add_argument('--coordinates',type=Path)
     build_animation_anchors(argument_value_parser.parse_args())

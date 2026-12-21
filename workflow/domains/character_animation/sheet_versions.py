@@ -16,9 +16,9 @@ OPTIONS = {'candidateVersion', 'expectedMetadataSha256'}
 
 def check_version(request):
     version = request['version']
-    if not isinstance(version, str) or (version not in ('v1', 'test') and not REVISION.fullmatch(version)):
-        raise ValueError('확정은 v1, 테스트는 test 또는 다음 v1-rN으로 지정하세요.')
-    if 'candidateVersion' in request and (version != 'v1' or not isinstance(request['candidateVersion'], str)
+    if not isinstance(version, str) or (version not in ('main', 'v1', 'test') and not REVISION.fullmatch(version)):
+        raise ValueError('확정은 main, 테스트는 test 또는 다음 rN으로 지정하세요.')
+    if 'candidateVersion' in request and (version not in ('main', 'v1') or not isinstance(request['candidateVersion'], str)
                                           or not REVISION.fullmatch(request['candidateVersion'])):
         raise ValueError('채택할 테스트 회차를 확인하세요.')
 
@@ -37,7 +37,7 @@ def digest(raw):
 def revision(root, job, request, animation, image, source, previous_hash):
     """후보 파일은 작업 폴더에 두고 회차 영수증은 임시 파일 정리 후에도 유지한다."""
     selected = request.get('candidateVersion')
-    if request['version'] == 'v1' and not selected:
+    if request['version'] in ('main', 'v1') and not selected:
         return
     validate_animation_identifier(animation['animationId'])
     folder = directory(root/'.local/sprite-revisions'/animation['animationId'])
@@ -76,6 +76,24 @@ def register_sheet(root, job, request, animation, image, source, paths, logical,
     lock = root.parent/'slime-frontend/sprite-assets.lock.yaml'
     registry = yaml.load(catalog.read_text(), Loader=RegistrationLoader)
     consumer = yaml.load(lock.read_text(), Loader=RegistrationLoader)
+    # 잠금 안에서 같은 동작의 기존 등록 경로를 우선한다. 새 동작에만 main을 배정한다.
+    registered = {entry['path'] for entry in registry['assets']}
+    def main_path(path):
+        prefix, suffix = path.rsplit('-v1', 1)
+        return prefix + '-main' + suffix
+
+    main_paths = [main_path(path) for path in paths]
+    if registered.intersection(paths) and registered.intersection(main_paths):
+        raise ValueError('같은 동작에 v1과 main 등록이 중복됩니다.')
+    if not registered.intersection(paths):
+        if any((root/path).exists() or (root/path).is_symlink() for path in paths) or any(
+                row['source_path'] in paths for row in consumer['files']):
+            raise ValueError('기존 v1 시트 또는 잠금에 대응하는 등록이 없습니다.')
+        paths = main_paths
+        logical = [main_path(path) for path in logical]
+        ids = ['.main.'.join(identifier.rsplit('.v1.', 1)) if 'monster' in request
+               else identifier.removesuffix('.v1') + '.main' for identifier in ids]
+        animation['version'] = 'main'
     originals = {e['path']: e for e in registry['assets'] if e['path'] in paths}
     previous_hash = originals.get(paths[1], {}).get('sha256')
     if 'expectedMetadataSha256' in request and request['expectedMetadataSha256'] != previous_hash:
@@ -91,9 +109,11 @@ def register_sheet(root, job, request, animation, image, source, paths, logical,
     locks = [e for e in consumer['files'] if e['source_path'] in paths or e['path'] in logical]
     previous = None
     if originals:
+        if any(entry['version'] != animation['version'] for entry in originals.values()):
+            raise ValueError('기존 시트 등록 버전 불일치')
         if len(originals) != 2 or any(e['source'].get('lifecycle_status') == 'retired' for e in originals.values()):
             raise ValueError('기존 등록 쌍이 불완전하거나 폐기된 경로입니다.')
-        if request['version'] == 'v1' and 'monster' in request and not request.get('candidateVersion') and not request.get('expectedMetadataSha256'):
+        if request['version'] in ('main', 'v1') and 'monster' in request and not request.get('candidateVersion') and not request.get('expectedMetadataSha256'):
             raise ValueError('기존 몬스터 재등록에는 검토한 expectedMetadataSha256 또는 테스트 회차가 필요합니다.')
         previous = {p: read_asset_bytes(p) for p in (root/paths[0], root/paths[1], catalog, lock)}
         if len(locks) != 2 or {(e['source_path'], e['path']) for e in locks} != set(zip(paths, logical)):
@@ -103,7 +123,7 @@ def register_sheet(root, job, request, animation, image, source, paths, logical,
             if not (entry['sha256'] == originals[path]['sha256'] == digest(previous[root/path])):
                 raise ValueError('원본과 등록부·잠금 해시가 다릅니다.')
         old = json.loads(previous[root/paths[1]])
-        if old['animationId'] != animation['animationId'] or [c['clipId'] for c in old['clips']] != [c['clipId'] for c in animation['clips']]:
+        if old['version'] != animation['version'] or old['animationId'] != animation['animationId'] or [c['clipId'] for c in old['clips']] != [c['clipId'] for c in animation['clips']]:
             raise ValueError('다른 애니메이션 또는 클립을 덮어쓸 수 없습니다.')
         if 'companion' in request:
             if request.get('newProfileName'):
@@ -145,7 +165,7 @@ def register_sheet(root, job, request, animation, image, source, paths, logical,
 
     metadata = encode_animation_record(animation)
     for entry, data in zip(entries, (image, metadata)):
-        entry.update(sha256=digest(data), version='v1',
+        entry.update(sha256=digest(data), version=animation['version'],
                      source={'repository': source['source']})
         if previous:
             entry['source']['sheetHistoryId'] = job.name
@@ -162,5 +182,5 @@ def register_sheet(root, job, request, animation, image, source, paths, logical,
                                        current_backup_root=backup, current_delivery_source=delivery)
     else:
         write_new_sprite_transaction(pending, marker, backup, delivery)
-    return dict(id=job.name, version='v1', confirmed=True, path=paths[0], metadata=paths[1],
+    return dict(id=job.name, version=animation['version'], confirmed=True, path=paths[0], metadata=paths[1],
                 metadataSha256=digest(metadata))
