@@ -13,7 +13,7 @@
 | [reedhaven-bookshop-table-v1.png](reedhaven-bookshop-table-v1.png) | 서점 04 · 기록 열람 탁자 | `629d13fe7d802367b8fb080a30bbd47e043891820ab3af87e8177afc7982d66c` |
 | [reedhaven-bookshop-reverse-v1.png](reedhaven-bookshop-reverse-v1.png) | 서점 05 · 책장 쪽에서 본 출입구 | `5825b54f8f9584aaa8ffc05f013b6c48539d58a1ac114355a0c14d97305ed09b` |
 | [reedhaven-bookshop-records-v1.png](reedhaven-bookshop-records-v1.png) | 서점 06 · 인수표와 기록 소품 | `fab83f2a0a4ee481bdf6258f13091f683f07318532c52a83a1631d4d76807cb5` |
-| [reedhaven-bookshop-blocking-v1.png](reedhaven-bookshop-blocking-v1.png) | 서점 07 · 열람 자리의 다섯 인물 | `54e46dbdd4579e9513228ebe0e72200ce2520993138aaa9f857908a1e06a30e3` |
+| [reedhaven-bookshop-blocking-v1.png](reedhaven-bookshop-blocking-v1.png) | 서점 07 · 열람 자리의 다섯 인물 | `fb28d9076bd5b27fba7bca8d39eff9ca04da3514f430c85bc89f00f042b679ca` |
 | [reedhaven-shelter-approach-v1.png](reedhaven-shelter-approach-v1.png) | 보호 지점 01 · 갈대 여울에서 돌아오는 둑길 | `8d6d84609b625e60bedf090c782fed2bea2044303434ca5d43d05811a908a559` |
 | [reedhaven-shelter-exterior-v1.png](reedhaven-shelter-exterior-v1.png) | 보호 지점 02 · 보호 지점 외관과 출입구 | `bfe2b743eec3f135ed54655b9b6c4c41f36f4b6c000cb21f47176bb09fc45f0f` |
 | [reedhaven-shelter-plan-v1.png](reedhaven-shelter-plan-v1.png) | 보호 지점 03 · 평면도와 인계 동선 | `f62f842c457098fba74722bb2e726967a8aefdcc3073d6bf533a52bee4b5b61c` |
@@ -21,7 +21,7 @@
 | [reedhaven-shelter-reception-v1.png](reedhaven-shelter-reception-v1.png) | 보호 지점 05 · 인계 탁자와 생존자 명단 | `567915a03dba7746e9ef5aec957e6e692358e1b77ae2e3e7614ef373310f1615` |
 | [reedhaven-shelter-rest-v1.png](reedhaven-shelter-rest-v1.png) | 보호 지점 06 · 창가 탁자와 의자 다섯 개 | `6ca8155fe43784924cff6093685b183b240a6d8db3e91c8613af2568cd7dc316` |
 | [reedhaven-shelter-blocking-v1.png](reedhaven-shelter-blocking-v1.png) | 보호 지점 07 · 다섯 명의 착석 위치와 비례 | `502b86b9d2ebbbe1b9dd75898c2c7a30c9f333e6e425856477462e43c1444209` |
-| [reedhaven-shelter-interview-seating-v1.png](reedhaven-shelter-interview-seating-v1.png) | 보호 지점 08 · 면담 좌석과 인물 배치 | `a2ea2a9799392282d3cd82c9264c13244fc875dd147429bf1b58eb5e1237749b` |
+| [reedhaven-shelter-interview-seating-v1.png](reedhaven-shelter-interview-seating-v1.png) | 보호 지점 08 · 면담 좌석과 인물 배치 | `a01563cf847e2364947b3fdfd613d1d27a8cd449345fe8a39f930d37b9082eb5` |
 | [reedhaven-shelter-interview-fitting-v1.png](reedhaven-shelter-interview-fitting-v1.png) | 보호 지점 09 · 홈이 닳은 구속 부품과 천 | `8eb5e21b4b78c0a2819c0fbbd13f2e27a261c3865d7992d8f2749f7eb8373ab1` |
 | [reedhaven-shelter-interview-cover-v1.png](reedhaven-shelter-interview-cover-v1.png) | 보호 지점 10 · 미레가 부품을 천으로 덮는 동작 | `0364259dea6e97cb9d6f81191f76797136d240eb3460703436192faa305af862` |
 | [reedhaven-shelter-interview-witness-v1.png](reedhaven-shelter-interview-witness-v1.png) | 보호 지점 11 · 생존자가 손바닥에 그리는 간격 | `2193b8fbb36550c95c7c960f981ce30e4d2e61b239bd3b93ea270d10153bb0f2` |
@@ -60,7 +60,7 @@
 - 01의 정면에는 펼친 책 간판과 초록색 깃발 두 개가 있다. 02·03에서 출입구를 등지면 왼쪽에 강변 창, 오른쪽에 진열창 두 개, 정면에 책장이 보인다.
 - 04에서 수첩은 왼쪽, 인수표 두 장은 중앙, 지도는 오른쪽이다. 05에서는 책장을 등지고 입구를 보므로 위치가 반대로 바뀐다.
 - 문서 세부는 06을 우선한다. 인수표 두 장의 날짜 표시는 다르고 장소 표식과 서명은 같다. 가온의 작은 가죽 수첩과 인수표를 구분한다.
-- 07은 인물 배치 기준이다. 창가의 가온과 맞은편 인계 담당이 앉고 미레·서린·라온이 선다. 가온은 왼손에 갈색 가죽 장갑을 끼고 오른손은 맨손이다.
+- 07은 인물 배치 기준이다. 창가의 가온과 맞은편 인계 담당이 앉고 미레·서린·라온이 선다. 재제작 시 가온은 양손 모두 손끝까지 덮는 갈색 가죽 장갑을 착용한다.
 
 ## 갈대나루 보호 지점
 
@@ -78,7 +78,7 @@
 
 2026-12-19 사용자 채택 08~12. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
 
-- 08은 06의 창가 탁자를 면담에 사용하는 구도다. 생존자는 입구 쪽에 등을 보이고 앉으며 맞은편에는 가온이 왼손에 손끝까지 덮는 장갑을 끼고 앉는다. 미레는 왼쪽 끝에 앉는다.
+- 08은 06의 창가 탁자를 면담에 사용하는 구도다. 생존자는 입구 쪽에 등을 보이고 앉으며 가온은 맞은편에 앉는다. 08 재제작 시 가온은 양손 모두 손끝까지 덮는 갈색 가죽 장갑을 착용한다. 12의 맨 오른손은 해당 동작에만 적용한다. 미레는 왼쪽 끝에 앉는다.
 - 09는 24장면 122의 부품을 기준으로 한다. 얇은 천 위에 놓인 부품은 한 손바닥 안에 들어가는 낮은 금속 고리이며 바깥쪽에 닳은 홈이 있다.
 - 10에서 생존자가 소리 재현을 거절하면 미레는 부품을 천으로 덮는다. 찻잔은 손보다 작게 그린다.
 - 11에서 생존자는 무릎의 격자 담요 위에서 자신의 손바닥에 짧게 두 번, 뜸을 들여 길게 한 번 긋는다.

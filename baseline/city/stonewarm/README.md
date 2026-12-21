@@ -11,22 +11,22 @@
 | [stonewarm-mugyeom-workshop-front-v1.png](stonewarm-mugyeom-workshop-front-v1.png) | 무겸 공방 02 · 공방 정면과 망치 간판 | `724a6d7b77f9dbd6f6a8033e3a8ca0625101b54c533f8798db1657463a302d87` |
 | [stonewarm-mugyeom-workshop-plan-v1.png](stonewarm-mugyeom-workshop-plan-v1.png) | 무겸 공방 03 · 평면도와 외부 감식대 위치 | `8344719a9367167bbf7e2398ef521c8f03e9e525ff3de5727f9f336f6f68e9d7` |
 | [stonewarm-mugyeom-workshop-bench-v1.png](stonewarm-mugyeom-workshop-bench-v1.png) | 무겸 공방 04 · 감식 작업대와 채광 방향 | `56cffed4331446ba2570ab770bea8123bd7019c6187732e4bdb99187d02091a7` |
-| [stonewarm-mugyeom-workshop-blocking-v1.png](stonewarm-mugyeom-workshop-blocking-v1.png) | 무겸 공방 05 · 무겸·가온·미레의 위치와 비례 | `c448e1b0a705e099387fb9c92b02218264082edc5b3a523a7bef7f18bc2892a1` |
+| [stonewarm-mugyeom-workshop-blocking-v1.png](stonewarm-mugyeom-workshop-blocking-v1.png) | 무겸 공방 05 · 무겸·가온·미레의 위치와 비례 | `828c701edc50d276643002b97e880388b09407838fd4f9a1254d8ad2f22bad4c` |
 | [stonewarm-mugyeom-workshop-cut-v1.png](stonewarm-mugyeom-workshop-cut-v1.png) | 무겸 공방 06 · 기존 각인 홈을 가로지르는 새 절삭면 | `6560c66df6f438952ea829690e6d7c8b7ac1d997f0b65ed3f34bb2e2b94b55a7` |
 | [stonewarm-mugyeom-workshop-props-v1.png](stonewarm-mugyeom-workshop-props-v1.png) | 무겸 공방 07 · 숟가락과 구속 부품 및 포장용 천의 비례 | `2263a05bd0b2eaaf3d8ee4e9f8e91d568e0871e0ee7f146f8ded7172f14040cb` |
 | [stonewarm-roen-interview-exterior-v1.png](stonewarm-roen-interview-exterior-v1.png) | 로엔 증언실 01 · 거리와 외관 | `e9bf4008dff9dde3b68dbfcc71cf4278ecc824bdaf9265d5b33cb66319e5560c` |
 | [stonewarm-roen-interview-interior-v1.png](stonewarm-roen-interview-interior-v1.png) | 로엔 증언실 02 · 실내 전경 | `e1e768ebebce61fe2ac9e154faeb918b284250d9f2adc9614eb14ec59feda065` |
 | [stonewarm-roen-interview-plan-v1.png](stonewarm-roen-interview-plan-v1.png) | 로엔 증언실 03 · 탁자와 좌석 평면 배치 | `94aeb59dabc1fd48aae25a2c4be352690474cb0b27b171af36d4faca6aacc716` |
-| [stonewarm-roen-interview-blocking-v1.png](stonewarm-roen-interview-blocking-v1.png) | 로엔 증언실 04 · 로엔과 가온, 증인의 좌석 배치 | `52c0a71c9adae2a7d56b94ccf8634f9b8498d744ca46b3b94f56fcd302672346` |
+| [stonewarm-roen-interview-blocking-v1.png](stonewarm-roen-interview-blocking-v1.png) | 로엔 증언실 04 · 로엔과 가온, 증인의 좌석 배치 | `84b60dd9dd9f57861ab54a604de8c80e901e1f644e8916952bb4f554aa4933e2` |
 | [stonewarm-roen-interview-door-v1.png](stonewarm-roen-interview-door-v1.png) | 로엔 증언실 05 · 증인석에서 본 출입문 | `dca4abfbbb5bddd2fbd5df1571382242cb966e70949feae323374e70dccdebf2` |
 | [stonewarm-roen-interview-window-v1.png](stonewarm-roen-interview-window-v1.png) | 로엔 증언실 06 · 의자를 돌린 뒤의 창가 | `a4c3402d624d0135f1ab513213bbeed4e32c905f55aa32862a627811c1be5074` |
 | [stonewarm-roen-interview-records-v1.png](stonewarm-roen-interview-records-v1.png) | 로엔 증언실 07 · 두 기록과 주소 보관용 가죽 케이스 | `03ed00241fd8adc0c27000df25b150fe5c297c6d091477d6612ac212a1fb478c` |
 | [stonewarm-transport-handoff-exterior-v1.png](stonewarm-transport-handoff-exterior-v1.png) | 운송 인계처 01 · 귀환로와 외관 | `cfc269a00a5d4b71b677bab0daf926c566d1b7d4dfe82ae3eb6d0fa364b99c74` |
 | [stonewarm-transport-handoff-interior-v1.png](stonewarm-transport-handoff-interior-v1.png) | 운송 인계처 02 · 입구에서 본 실내 | `c6c23bda335e4698a7ecd1f93d5d0fc9d4dce67a24d16de3941bcb5bd4dcdf2e` |
 | [stonewarm-transport-handoff-plan-v1.png](stonewarm-transport-handoff-plan-v1.png) | 운송 인계처 03 · 탁자와 좌석 평면 배치 | `b70c8689ac4556bc671266a430e30ac8f1696618e060d12a8fd6259a5bf4cfb5` |
-| [stonewarm-transport-handoff-blocking-v1.png](stonewarm-transport-handoff-blocking-v1.png) | 운송 인계처 04 · 인수 담당과 일행의 위치 | `96afa93769359816ef8fbd82853d8121d6c49a038fe058dc21b2e5d5b605ab83` |
+| [stonewarm-transport-handoff-blocking-v1.png](stonewarm-transport-handoff-blocking-v1.png) | 운송 인계처 04 · 인수 담당과 일행의 위치 | `ddeede32927378a12d0f2e4a006f183b0a78d71fa138c2c8ff73907aa8c45140` |
 | [stonewarm-transport-handoff-records-v1.png](stonewarm-transport-handoff-records-v1.png) | 운송 인계처 05 · 문서 묶음·봉투·운송 서류 | `f644f3def3ff66b31cd70913bc31c2885468a541f21af2e811fdacf57a824503` |
-| [stonewarm-transport-handoff-seating-v1.png](stonewarm-transport-handoff-seating-v1.png) | 운송 인계처 06 · 인계 후 세 사람의 좌석 | `443d9ff95c4cf463596d26e3b42ee723c1c3e532ac3ba85a811928c73992aa80` |
+| [stonewarm-transport-handoff-seating-v1.png](stonewarm-transport-handoff-seating-v1.png) | 운송 인계처 06 · 인계 후 세 사람의 좌석 | `621e931f5851b0d58b79fedc7aea635a00bf79d96b291860f3e5640e521ea6b5` |
 | [stonewarm-transport-handoff-writing-v1.png](stonewarm-transport-handoff-writing-v1.png) | 운송 인계처 07 · 동행 조건 기록용 탁자 | `1cdab015cdef514f407822a75a1236c8bc8e6cb61276c970c18ad95665d8ddc5` |
 
 ## 운송 인계처
@@ -36,6 +36,7 @@
 - 01은 바퀴 간판이 있는 돌온재 운송 인계처다. 건물 정면에서 보면 왼쪽 측벽에 창이 있다.
 - 02·03은 입구를 기준으로 왼쪽에 창문, 뒤쪽 오른편에 기록장이 있다. 긴 탁자의 양 끝과 맞은편 중앙에 의자를 한 개씩 둔다.
 - 04·05에서 녹색 끈으로 묶은 문서와 밀랍으로 봉인한 봉투는 별개다. 황갈색 끈은 라온의 운송 서류에 사용한다.
+- 운송 인계처 04·06 재제작 시 가온은 인계 중과 인계 후 모두 양손에 손끝까지 덮는 갈색 가죽 장갑을 착용한다.
 - 06은 인계를 마친 뒤의 자리다. 입구에서 보면 라온은 왼쪽, 미레는 맞은편 중앙, 가온은 오른쪽에 앉는다.
 - 07은 인계 후 세 의자를 유지한 채 탁자 왼쪽에 풀린 황갈색 끈, 오른쪽에 종이와 펜, 잉크병을 둔다. 중앙 의자 부분만 API 편집 결과를 합성했다.
 
@@ -45,7 +46,7 @@
 
 - 01에서 건물 정면을 바라보면 오른쪽 측벽에 창이 있다. 외부 문고리는 오른쪽, 경첩은 왼쪽에 있다.
 - 02·03에서 로엔을 바라볼 때 왼쪽 벽에 창이 있고 맞은편 벽 오른쪽에 출입문이 있다. 실내에서 문을 보면 왼쪽에 고리, 오른쪽에 경첩이 있다.
-- 04에서 로엔은 탁자 건너편, 가온은 가까운 쪽 왼자리, 은발 증인은 오른자리에 앉는다. 가온은 왼손에 갈색 가죽 장갑을 끼고 오른손은 맨손이다.
+- 04에서 로엔은 탁자 건너편, 가온은 가까운 쪽 왼자리, 은발 증인은 오른자리에 앉는다. 재제작 시 가온은 양손 모두 손끝까지 덮는 갈색 가죽 장갑을 착용한다.
 - 05·06은 같은 증인석에서 문을 보다가 왼쪽 창으로 시선을 돌린 순서다.
 - 07은 소품 대조용이다. 두 기록의 필체를 구분하고 주소를 적은 종이는 가죽 케이스에 따로 보관한다. 길만 그린 수첩은 후반에 공개한다.
 
@@ -68,7 +69,7 @@
 
 - 01·02에서 돌온재의 낮은 석조 공방은 동쪽으로 열린 단층 건물이다. 정면을 바라볼 때 왼쪽에는 석재와 도구통, 오른쪽에는 망치 간판과 외부 감식대가 있다.
 - 03은 출입구가 아래쪽을 향한다. 안쪽 오른쪽에 화덕, 가운데에 모루가 있다. 마당의 통행로와 감식 작업 공간을 구분한다. 실제 통행은 도시 배치도를 따른다.
-- 04·05에서 작업대 왼쪽 공방 쪽에 무겸이 선다. 가온은 관찰자 쪽에서 왼손에 손가락 전체를 덮는 가죽 장갑을 끼고 오른손은 맨손이다. 미레는 작업대 오른쪽 끝에 선다.
+- 04·05에서 작업대 왼쪽 공방 쪽에 무겸이 선다. 가온은 관찰자 쪽에 선다. 05 재제작 시 가온은 양손 모두 손끝까지 덮는 갈색 가죽 장갑을 착용한다. 미레는 작업대 오른쪽 끝에 선다.
 - 06은 감식용 확대도다. 고리 바깥쪽의 오래된 수평 홈을 새 절삭면이 왼쪽 아래에서 오른쪽 위로 가로지른다. 밝은 가공 자국은 홈 위아래까지 이어지며 양쪽에는 기존 홈이 남는다.
 - 07은 24장면 122와 25장면 126에서 이어지는 작은 고리 한 개를 기준으로 한다. 바깥지름은 숟가락의 오목한 부분 너비 정도다. 검은 손잡이와 반사되는 금속 부분을 구분한다.
 
