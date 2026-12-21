@@ -11,13 +11,14 @@
 | [iseulon-courtyard-v1.webp](iseulon-courtyard-v1.webp) | 공동 마당 | `840c07a372178f66f3f2bf81860a2f39302b4f284463484c92c529fe9e0648a6` |
 | [iseulon-eagle-eye-v1.png](iseulon-eagle-eye-v1.png) | 이글아이뷰 원경 | `e7f20afae7b751e6bc9e403fa5c0509932c5c32c6542953ed346ba7011c06ef0` |
 | [iseulon-world-scene-v1.png](iseulon-world-scene-v1.png) | 세계관 장면: 길드 앞 첫 인계 | `82f17c4e1e205a19198bf192be90c532efb621ec9e54af80bf3016fac291900b` |
-| [길드 회관 · 저녁 외관](iseulon-guild-exterior-v1.png) | 길드 회관 v1 | `3891845883c3c3015171b170cb237d6d0486eb905bebbad0dd7bef91d7140b30` |
+| [길드 회관 · 저녁 외관](iseulon-guild-exterior-v1.png) | 길드 회관 v1 | `4db985804c6bbdaf027e39639a914eeaf3026ebc142b03059e795a060d379362` |
 | [길드 회관 · 외부 투상도](iseulon-guild-elevations-v1.png) | 길드 회관 v1 | `d06c2cca2a0a60c971d215c6d701bc0cfac518c8af63f4cc0f496c3e764677e4` |
-| [길드 회관 · 층별 평면도](iseulon-guild-plan-v1.png) | 길드 회관 v1 | `27e5e89cfa42c525349497cafd79823de5caa7f8ee88d9cd64b81be66cded5b6` |
+| [길드 회관 · 층별 평면도](iseulon-guild-plan-v1.png) | 길드 회관 v1 | `07806223180b9093ddcaeeb2e2ecccc96fd1be89bc95714cd594f13d9291500c` |
 | [길드 회관 · 내부 단면도](iseulon-guild-cutaway-v1.png) | 길드 회관 v1 | `5e68b6521807ddb502a956c3f59cc9c781362258aef75d6f0d902cace40ddd68` |
 | [길드 회관 · 접수대 정면](iseulon-guild-counter-v1.png) | 길드 회관 v1 | `53c295aaca93f69b6d958256f499b34753cf2a57c06d1b10ceb3a9e5cdcf9556` |
-| [길드 회관 · 접수대에서 본 현관](iseulon-guild-reverse-v1.png) | 길드 회관 v1 | `cb2de2687735da1f29499930c4de014ab6e6c0888cd12f2008287f624cbb3b40` |
-| [길드 회관 · 길드 문장과 접수 소품](iseulon-guild-details-v1.png) | 길드 회관 v1 | `ca09e02911d1a8c1b381051c51e1716288a2f84d84450136e7986181f6225695` |
+| [길드 회관 · 접수대에서 본 현관](iseulon-guild-reverse-v1.png) | 길드 회관 v1 | `75074b45487fa3c843e1363d742b7cf36cc9ee9878b80c6945c8023f9ac2c264` |
+| [길드 회관 · 길드 문장과 접수 소품](iseulon-guild-details-v1.png) | 길드 회관 v1 | `e6c719d604c63b53df84fc79e916633fa19a25ec4374b523590154181f0ba6ad` |
+| [길드 휘장 · 금빛 이삭 7잎](iseulon-guild-emblem-v1.png) | 휘장 대조용 v1 | `c90c5a3d3fbdf9b417530085b4ddfe88364f6f35f418b38023ae2d61423d529b` |
 | [모라 인계 작업대 · 방문객 시점](iseulon-mora-handover-front-v1.png) | 시장 인계 작업대 v1 | `08cef70a9cc9294f8bd82bcc401ebee97b735af7a2c673c4635783dc5968db40` |
 | [모라 인계 작업대 · 모라 시점](iseulon-mora-handover-reverse-v1.png) | 시장 인계 작업대 v1 | `7b82dc48676b4d2e57d2ebc41db54f0dde8959c9ba3d8eac2b14724ef7162bae` |
 | [모라 인계 작업대 · 상부 시점](iseulon-mora-handover-top-v1.png) | 시장 인계 작업대 v1 | `09105d9c3d26ba3e374406a09250cc0c3cfaf6c28f0b1bf25582a3c9f10a5e68` |
@@ -48,9 +49,14 @@
 
 [길드 회관 7장 비교](iseulon-guild-v1.html) · 2026-12-18 최초 채택 · v1 · 1536×1024 PNG 7점 · OpenAI Images API `gpt-image-2` high · 공통 화풍 v1.5.0 · 제작 기록 `iseulon-guild/2026-12-18_20-59-16`.
 
+- 2026-12-21 저녁 외관 01을 재채택했다. OpenAI Images API `gpt-image-2` high로 제작하고 마스크 편집으로 왼쪽 측면에 층마다 아치창 하나씩을 추가했다.
 - 2026-12-21 외부 투상도 02를 재채택했다. OpenAI Images API `gpt-image-2` high로 이미지 첨부 없이 제작했다. 정면 2층 창은 문장 좌우에 두 개씩 있고, 후면 창은 층마다 하나씩 같은 세로선에 놓인다.
+- 2026-12-21 층별 평면도 03을 재채택했다. OpenAI Images API `gpt-image-2` high로 제작하고 마스크 편집으로 2층 양쪽 측면 창을 복원했다. 오른쪽 벽을 따라 올라간 계단은 2층 기록실로 연결된다.
 - 2026-12-21 내부 단면도 04를 재채택했다. OpenAI Images API `gpt-image-2` high로 이미지 첨부 없이 제작했다. 각 층 후면의 아치창 하나와 중앙 문장, 오른쪽 직선 계단을 기준으로 삼는다.
 - 2026-12-21 접수대 정면 05를 재채택했다. OpenAI Images API `gpt-image-2` high로 기존 회관의 구조와 배치만 설명문에 반영해 이미지 첨부 없이 제작했다.
+- 2026-12-21 접수대에서 본 현관 06을 재채택했다. OpenAI Images API `gpt-image-2` high로 이미지 첨부 없이 제작했다. 직원 시점에서 잔은 왼쪽, 등잔은 오른쪽이다.
+- 2026-12-21 길드 문장과 접수 소품 07을 재채택했다. OpenAI Images API 편집 후 기존 후보의 휘장을 합성해 목재색 외곽선을 제거하고 안쪽 금색 테두리와 이삭 7잎, 줄기 아래 여백을 보존했다.
+- [길드 휘장 단독 기준](iseulon-guild-emblem-v1.png)은 채택한 05의 좌상단 (690, 55)에서 280×440픽셀을 원본 배율로 추출한 대조 자료다. 회관 7점과 별도로 관리한다. 푸른 바탕과 뾰족한 하단, 금색 테두리, 가는 줄기와 좌우 세 쌍 및 끝잎 하나로 이뤄진 금빛 이삭 7잎을 확인한다.
 - 평면도 위쪽은 1층 접수실, 아래쪽은 2층 기록실이다. 현관에서 들어오면 왼쪽에 게시판과 긴 의자, 오른쪽에 계단이 있다. 접수대에서 현관을 바라보면 좌우가 바뀐다. 평면도에서 생략된 측면 창은 외부 투상도를 따른다.
 - 방문객 시점에서 접수대 뒤 왼쪽에는 아치창, 가운데에는 푸른 바탕의 금빛 이삭, 오른쪽에는 서가가 있다. 저녁에는 창밖의 푸른 하늘과 실내 등불을 함께 유지한다. 접수대의 등잔은 왼쪽에 둔다. 장부, 펜, 잉크병, 낱장과 잔은 장면의 진행에 따라 배치한다. 소품도의 문장 천은 견본이다.
 
