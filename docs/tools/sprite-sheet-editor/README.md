@@ -232,5 +232,6 @@ PNG와 좌표맵 각각의 원본 경로, 배포 경로와 해시가 맞아야 �
 
 ## 등록 후 버전 검사
 
-발행과 잠금 갱신 후 워크플로 루트에서 `./scripts/check-asset-versions.sh`를 실행한다.
+발행과 잠금 갱신 후 워크플로 루트에서 `./scripts/check-asset-versions.sh`로 검사한다.
+두 렌더러의 내장 좌표맵까지 갱신하려면 `./scripts/check-asset-versions.sh --sync-renderers`를 실행한다. 같은 v1의 앵커를 재확정해도 내용이 달라지면 다시 빌드한다.
 [자료 버전 검사 안내](../../asset-version-audit.md)에서 경로 변경과 해시 오류의 구분 방법을 확인할 수 있다.
