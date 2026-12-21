@@ -10,7 +10,7 @@ from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError
 import subprocess
 import sys
-from threading import local
+from threading import local, Lock
 import yaml
 
 from workflow.common.strict_yaml import load_unique_mapping
@@ -37,11 +37,16 @@ def catalog_snapshot(root, generation):
     return raw, frozenset(response['immutableImages'])
 
 
+# lru_cache는 동시에 빗나간 요청의 중복 실행을 막지 않는다.
+_catalog_lock = Lock()
+
+
 def registration_snapshot(root):
     root = Path(root).resolve()
     manifest = root / 'ledger/manifest.yaml'
     generation = manifest.read_bytes()
-    snapshot = catalog_snapshot(root, generation)
+    with _catalog_lock:
+        snapshot = catalog_snapshot(root, generation)
     if generation != manifest.read_bytes():
         raise ValueError('등록 원장 캐시 조회 중 세대 변경')
     return snapshot

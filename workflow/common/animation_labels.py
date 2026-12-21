@@ -1,4 +1,24 @@
 """등록 라벨과 같은 동료의 동작 이름을 검색·검수에서 공유한다."""
+from functools import lru_cache
+from threading import Lock
+import yaml
+from workflow.common.asset_registrations import RegistrationLoader
+
+_companion_lock = Lock()
+
+
+@lru_cache(maxsize=64)
+def _companion_index(raw):
+    doc = yaml.load(raw, Loader=RegistrationLoader)
+    return {key: doc[key] for key in ('sprite_profiles', 'sprite_action_bindings', 'sprite_sheet_versions') if key in doc}
+
+
+def companion_index(raw):
+    """해시 검증을 마친 동료 원장의 검색용 표를 읽기 전용으로 공유한다."""
+    with _companion_lock:
+        return _companion_index(raw)
+
+
 ACTIONS = {"idle": "대기", "walk": "걷기", "attack": "공격"}
 
 
@@ -45,7 +65,7 @@ def add_companion_labels(labels, asset_root):
         raw = file.read_bytes()
         if sha256(raw).hexdigest() != digest:
             raise ValueError(f'동료 원장 해시 불일치: {actor}')
-        doc = yaml.load(raw, Loader=UniqueConfigLoader)
+        doc = companion_index(raw)
         profile, = doc['sprite_profiles']['rows']
         if profile[:2] != [actor, 'companion']:
             raise ValueError(f'동료 프로필 불일치: {actor}')

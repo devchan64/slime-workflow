@@ -5,7 +5,37 @@ export async function untilAborted(promise,signal) {
   finally{signal.removeEventListener("abort",abort);}
 }
 
-export async function managementCommand(service, command, payload = {}, {signal} = {}) {
+// 편집기와 전투 미리보기가 한 페이지에서 같은 원장을 읽는다.
+const sheetReads = [];
+let runningSheetReads = 0;
+
+function drainSheetReads() {
+  while (runningSheetReads < 2 && sheetReads.length) {
+    const {run, resolve, reject} = sheetReads.shift();
+    runningSheetReads++;
+    run().then(resolve, reject).finally(() => {
+      runningSheetReads--;
+      drainSheetReads();
+    });
+  }
+}
+
+export async function managementCommand(service, command, payload = {}, {signal, shouldStart} = {}) {
+  const run = async () => {
+    if (shouldStart && !shouldStart()) throw new DOMException("선택 변경", "AbortError");
+    return sendCommand(service, command, payload, signal);
+  };
+  if (service !== "character-animation" || !["sheet-search", "sheet-image"].includes(command)) return run();
+  signal?.throwIfAborted();
+  const pending = new Promise((resolve, reject) => {
+    sheetReads.push({run, resolve, reject});
+    drainSheetReads();
+  });
+  return signal ? untilAborted(pending, signal) : pending;
+}
+
+async function sendCommand(service, command, payload, signal) {
+  signal?.throwIfAborted();
   const headers={"Content-Type":"application/json"};
   if(service==="writer-agent" && command.startsWith("writer-") && command!=="writer-state" && command!=="writer-token"){
     const tokenResponse=await fetch("/management/command",{method:"POST",headers,body:JSON.stringify({service,command:"writer-token",payload:{}}),signal});

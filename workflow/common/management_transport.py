@@ -97,6 +97,12 @@ def proxy_management_request(current_http_handler, gateway_base_address):
                                          body=request_body_bytes, headers=request_header_values)
         gateway_response_value = gateway_connection_value.getresponse()
         response_payload_bytes = gateway_response_value.read()
+    except TimeoutError as timeout_error:
+        send_management_json_response(current_http_handler, 504, {
+            'error': '게이트웨이 응답 대기 시간이 초과되었습니다. 조회는 다시 시도하고 저장 요청은 처리 결과를 먼저 확인하세요.',
+            'detail': str(timeout_error),
+        })
+        return True
     except (OSError, http.client.HTTPException) as gateway_connection_error:
         # 접수 여부가 불명확한 명령을 재전송하면 중복 작업이 생긴다. 자동 재시도하지 않는다.
         send_management_json_response(current_http_handler, 502, {

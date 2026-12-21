@@ -26,3 +26,29 @@ test('관리 요청의 오류 본문이 비어 있거나 문자열이 아니면 
   await assert.rejects(managementCommand('minimax-h3-i2v','history-observe'),{message:'다시 확인하세요.'});
  }finally{globalThis.fetch=original;}
 });
+
+test('시트 조회는 두 건씩 실행하고 취소된 대기 요청은 전송하지 않는다', async()=>{
+ const original=globalThis.fetch;
+ const sent=[], finish=[];
+ try {
+  globalThis.fetch=async(_,options)=>{
+   const {command,payload}=JSON.parse(options.body);
+   sent.push(payload.id);
+   if(command!=='sheet-update')await new Promise(done=>finish.push(done));
+   return {ok:true,json:async()=>payload.id};
+  };
+  const controller=new AbortController();
+  const read=(id,signal)=>managementCommand('character-animation',id%2?'sheet-image':'sheet-search',{id},{signal});
+  const first=read(1),second=read(2),cancelled=read(3,controller.signal),last=read(4);
+  controller.abort();
+  await assert.rejects(cancelled,{name:'AbortError'});
+  await managementCommand('character-animation','sheet-update',{id:5});
+  assert.deepEqual(sent,[1,2,5]);
+  finish.shift()();
+  await first;
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(sent,[1,2,5,4]);
+  finish.forEach(done=>done());
+  assert.deepEqual(await Promise.all([second,last]),[2,4]);
+ } finally {globalThis.fetch=original;}
+});

@@ -1,7 +1,8 @@
 import {readSavedSheet} from "./spriteSave.mjs";
 import {actorFolder,attackMotions,attackClipFor,slashPath} from './battleMotions.mjs';
 import {isHumanActor,isCompanion,companionCatalog,loadCompanionBattleActor} from './companionBattle.mjs';
-import React,{useEffect,useRef,useState} from 'react';
+import {afterSelection,createBattleReads} from './battleSheetReads.mjs';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {createBattleActorImage,renderBattleSceneFrame,placeBattleActors,createBattleActorLabel,calculateBattleActorBounds,createBattleStage,readBattleSpriteGeometry,BATTLE_PRESENTATION_DEFINITION,BATTLE_BACKGROUND_OPTIONS,CellAnimation,firstHitMarkerFrame,hitMarkerFrames,hurtMarkerOffset,createBoardActorAnimation,bindCellTexture,calculateMonsterReadyScale,combatSheetId,resolveActorDisplayHeight,resolveActorBodyHeight,calculateBattleActorSheetScale,ACTOR_SIZES,MONSTER_BATTLE_OPTIONS,registeredMonsterIdlePath,registeredMonsterBattleSheetPath,resolveActorArtworkDirection,shouldMirrorPresentationActor,calculateBattleViewport,prepareBattlePlayback,sampleBattleCombatant,advanceBattlePlayback,hasPresentationPlaybackCompleted} from './ui/battle/vendor/battle-renderer/battle-renderer.mjs';
 import StatusTag from './StatusTag.jsx';
 import GeneratorSectionCard from './GeneratorSectionCard.jsx';
@@ -13,13 +14,13 @@ const baseOptions=[['player','기본 플레이어'],...MONSTER_BATTLE_OPTIONS];
 const viewportOptions=[{id:'4:3',label:'4:3',width:720,height:540},{id:'16:9',label:'16:9',width:720,height:405},{id:'2:1',label:'2:1',width:720,height:360}];
 function loadImage(source){return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('전투 이미지 로딩에 실패했습니다.'));image.src=source;});}
 const imageFromData=data=>loadImage('data:image/png;base64,'+data);
-async function loadActor(catalog,id,role,signal,hurtSource='registered',motionPath,sizeClass){
-  const load=path=>managementCommand('character-animation','sheet-image',{source:'assets',path},{signal});
+async function loadActor(read,catalog,id,role,signal,hurtSource='registered',motionPath,sizeClass){
+  const load=path=>read('sheet-image',{source:'assets',path},signal);
   if(isCompanion(id)){
     const profile=catalog.get(id);
     if(!profile)throw Error('동료 등록 정보를 찾지 못했습니다.');
     const alternate=role==='attack' && motionPath && motionPath!==profile.attack.path;
-    const actor=await loadCompanionBattleActor(profile,alternate?'hurt':role,(command,payload)=>managementCommand('character-animation',command,payload,{signal}),resolveActorBodyHeight);
+    const actor=await loadCompanionBattleActor(profile,alternate?'hurt':role,(command,payload)=>read(command,payload,signal),resolveActorBodyHeight);
     if(alternate){
       actor.attack=await load(motionPath);
       const sheet=actor.attack;
@@ -42,7 +43,7 @@ async function loadActor(catalog,id,role,signal,hurtSource='registered',motionPa
   const [registeredIdle,attack,ready]=await Promise.all([idlePath?load(idlePath):null,role==='attack'&&attackPath?load(attackPath):null,load(readyPath)]);
   const idle={...ready,isReady:true,runtimeDimensions:{...ready.runtimeDimensions,gameBodyHeight:registeredIdle?.runtimeDimensions?.gameBodyHeight??ready.runtimeDimensions?.gameBodyHeight}};
   let hurt=null,candidateError='';
-  if(role==='hurt'&&hurtSource==='candidate'){try{hurt=await managementCommand('character-animation','sheet-image',{source:'candidate',path:id},{signal});}catch(error){if(signal.aborted)throw error;candidateError=error.message;}}
+  if(role==='hurt'&&hurtSource==='candidate'){try{hurt=await read('sheet-image',{source:'candidate',path:id},signal);}catch(error){if(signal.aborted)throw error;candidateError=error.message;}}
   else if(role==='hurt'&&hurtPath)hurt=await load(hurtPath);
   return {id,sheetId,idle,attack,hurt,candidateError,fallbackIdle:registeredIdle};
 }
@@ -199,29 +200,47 @@ export default function MonsterBattlePlayer({publishedSheet}){
     }
     if(isCompanion(target)&&!catalog.has(target))setTarget('slime');
   },[catalog,attacker,target]);
-  const publishedRevision=[attacker,target].some(id=>publishedSheet?.path.startsWith(actorFolder(id))) ? publishedSheet.id : null;
+  const reads=useMemo(()=>createBattleReads(),[open,retry,publishedSheet?.id]);
   const defaultPath=attacker==='player'?slashPath:isCompanion(attacker)?catalog.get(attacker)?.attack.path:registeredMonsterBattleSheetPath(attacker,'attack');
   useEffect(()=>{
     if(!open)return;
-    const controller=new AbortController();
     setMotionError('');
-    managementCommand('character-animation','sheet-search',{source:'assets',query:actorFolder(attacker)},{signal:controller.signal})
-      .then(({items})=>{if(!controller.signal.aborted)setMotions(attackMotions(attacker,items,defaultPath));})
-      .catch(problem=>{if(!controller.signal.aborted)setMotionError(problem.message);});
-    return ()=>controller.abort();
-  },[open,attacker,defaultPath,retry]);
+    return afterSelection(signal=>{
+      reads.read('sheet-search',{source:'battle-motions',query:actorFolder(attacker)},signal)
+        .then(({items})=>{if(!signal.aborted)setMotions(attackMotions(attacker,items,defaultPath));})
+        .catch(problem=>{if(!signal.aborted)setMotionError(problem.message);});
+    });
+  },[open,attacker,target,defaultPath,reads]);
   const selectedCatalog=isCompanion(attacker)||isCompanion(target)?catalog:null;
   const selectedPath=motionPath||defaultPath||motions[0]?.path||'';
   const clips=actors?.[0].attack?.animation.clips??[];
-  useEffect(()=>{if(!open)return;const controller=new AbortController();setBusy(true);setActors(null);setError('');setFrame('');setReviewFrame(1);setPaused(true);setRequest(previous=>({action:'idle',serial:previous.serial+1}));
+  useEffect(()=>{
+    if(!open)return;
+    setBusy(true);setActors(null);setError('');setFrame('');setReviewFrame(1);setPaused(true);
+    setRequest(previous=>({action:'idle',serial:previous.serial+1}));
     setWaiting(false);
-    const load=()=>Promise.all([loadActor(selectedCatalog,attacker,'attack',controller.signal,'registered',selectedPath),loadActor(selectedCatalog,target,'hurt',controller.signal,isHumanActor(target)?'registered':hurtSource,undefined,targetSize)]);
-    readSavedSheet(load,null,controller.signal,undefined,{onWait:()=>setWaiting(true)}).then(result=>{if(!controller.signal.aborted){if(result[0].attack){
-      if(clipId)result[0].attack.clipId=clipId;
-      attackClipFor(result[0].attack);
-    }
-    setActors(result);setBusy(false);}}).catch(problem=>{if(!controller.signal.aborted){setError(problem.message==='Failed to fetch'?'전투 시트를 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.':problem.message);setBusy(false);}});return()=>controller.abort();
-  },[attacker,target,targetSize,hurtSource,open,retry,selectedPath,clipId,publishedRevision,selectedCatalog]);
+    return afterSelection(signal=>{
+      const load=()=>Promise.all([
+        loadActor(reads.read,selectedCatalog,attacker,'attack',signal,'registered',selectedPath),
+        loadActor(reads.read,selectedCatalog,target,'hurt',signal,isHumanActor(target)?'registered':hurtSource,undefined,targetSize)
+      ]);
+      readSavedSheet(load,null,signal,undefined,{onWait:()=>{
+        reads.clear();
+        if(!signal.aborted)setWaiting(true);
+      }}).then(result=>{
+        if(signal.aborted)return;
+        if(result[0].attack){
+          if(clipId)result[0].attack.clipId=clipId;
+          attackClipFor(result[0].attack);
+        }
+        setActors(result);setBusy(false);
+      }).catch(problem=>{
+        if(signal.aborted)return;
+        setError(problem.message==='Failed to fetch'?'전투 시트를 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.':problem.message);
+        setBusy(false);
+      });
+    });
+  },[attacker,target,targetSize,hurtSource,open,reads,selectedPath,clipId,selectedCatalog]);
   const play=action=>{setPaused(false);setRequest(previous=>({action,serial:previous.serial+1}));};
   const seekReadyFrame=value=>{setReviewFrame(value);setPaused(true);setRequest(previous=>({action:'seek',frame:value,serial:previous.serial+1}));};
   const reportFrame=(value,targetFrame)=>{setFrame(value);if(targetFrame!==null)setReviewFrame(targetFrame);};

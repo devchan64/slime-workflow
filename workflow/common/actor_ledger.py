@@ -1,6 +1,7 @@
 """캐릭터 원장의 버전별 출처와 이미지 참조를 함께 확인한다."""
 from workflow.common.asset_registrations import RegistrationEdit
 from functools import lru_cache
+from threading import Lock
 from hashlib import sha256
 import json
 import yaml
@@ -89,6 +90,10 @@ def registered_hashes(root, registry_digest):
     return {key: value['sha256'] for key, value in load_registered_tiles(root)[1].items()}
 
 
+_hashes_lock = Lock()
+_projection_lock = Lock()
+
+
 def read_asset_bytes(path, expected=None):
     if isinstance(path, RegistrationEdit):
         return path.read_bytes()
@@ -100,11 +105,15 @@ def read_asset_bytes(path, expected=None):
         return path.read_bytes()
     root = assets.parent.resolve()
     key = path.resolve().relative_to(root).as_posix()
+    registry = root / 'ledger/manifest.yaml'
+    generation = sha256(registry.read_bytes()).digest()
     if expected is None:
-        registry = root / 'ledger/manifest.yaml'
-        expected = registered_hashes(root, sha256(registry.read_bytes()).digest())[key]
-    generation = sha256((root / 'ledger/manifest.yaml').read_bytes()).digest()
-    raw = projected_versions(root, generation).get(key, {}).get(expected)
+        with _hashes_lock:
+            expected = registered_hashes(root, generation)[key]
+    with _projection_lock:
+        raw = projected_versions(root, generation).get(key, {}).get(expected)
+    if sha256(registry.read_bytes()).digest() != generation:
+        raise ValueError('애니메이션 조회 중 원장 세대 변경')
     if raw is None:
         raise ValueError('해당 버전의 애니메이션 원장이 없습니다. ' + key)
     return raw.encode()

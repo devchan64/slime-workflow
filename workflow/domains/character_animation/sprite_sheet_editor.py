@@ -2,6 +2,8 @@
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, physical_files
 from workflow.common.animation_revisions import allocate_animation_revision
 from . import card_preview
+from functools import lru_cache
+from workflow.common.animation_labels import companion_index
 import base64
 import json
 from .sheet_update_receipts import timed_lock
@@ -552,7 +554,7 @@ def battle_companions(root):
         raw = read_asset_bytes(ledger / name)
         if sha256(raw).hexdigest() != digest:
             raise ValueError('동료 원장 해시 불일치 ' + actor)
-        doc = yaml.load(raw, Loader=UniqueConfigLoader)
+        doc = companion_index(raw)
         profile, = doc['sprite_profiles']['rows']
         if profile[:2] != [actor, 'companion']:
             raise ValueError('동료 프로필 불일치 ' + actor)
@@ -581,6 +583,16 @@ def battle_companions(root):
     return {'items': items}
 
 
+@lru_cache(maxsize=512)
+def _animation_index(raw):
+    """검색 전용 데이터. 편집 명령에는 공유 객체를 넘기지 않는다."""
+    animation = json.loads(raw)
+    identifier = animation.get('animationId')
+    if not isinstance(identifier, str) or not identifier:
+        raise ValueError('애니메이션 식별자 누락')
+    return identifier, animation
+
+
 def execute_sprite_asset_command(current_command_name,current_payload_record):
     import json
     from workflow.common.map_tile_assets import load_registered_tiles
@@ -595,9 +607,18 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
         return read_monster_ready_review_candidate(current_payload_record['path'])
     if current_source_kind=='candidate' and current_command_name=='sheet-image':
         return read_monster_hurt_review_candidate(current_payload_record['path'])
+    folder = None
+    if current_command_name == 'sheet-search' and current_source_kind == 'battle-motions':
+        import re
+        folder = current_payload_record['query']
+        if not re.fullmatch(r'assets/(?:characters/[a-z0-9_-]+/animations/(?:light-leather/)?|sprites/monsters/registered/[a-z0-9_-]+/)', folder):
+            raise ValueError('전투 모션 폴더가 올바르지 않습니다.')
+        current_source_kind = 'assets'
     if current_source_kind not in ('assets','baseline'):raise ValueError('지원하지 않는 스프라이트 원본입니다.')
     if current_source_kind=='baseline':return execute_baseline_sheet_command(current_command_name,current_payload_record)
     current_repository_path,current_registry_records=load_registered_tiles()
+    if folder:
+        current_registry_records = {path: record for path, record in current_registry_records.items() if path.startswith(folder)}
     current_sprite_records={current_asset_path:current_asset_record for current_asset_path,current_asset_record in current_registry_records.items() if is_sprite_sheet(current_asset_path, current_asset_record)}
     directories = sprite_metadata_by_directory(current_registry_records)
     if current_command_name=='sheet-search':
@@ -611,13 +632,9 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
             current_metadata_record = current_registry_records[current_metadata_path]
             current_metadata_file=(current_repository_path/current_metadata_path).resolve()
             if not current_metadata_file.is_relative_to(current_repository_path):raise ValueError('애니메이션 메타데이터 경로 이탈')
-            current_metadata_bytes=read_asset_bytes(current_metadata_file)
+            current_metadata_bytes=read_asset_bytes(current_metadata_file, current_metadata_record['sha256'])
             if sha256(current_metadata_bytes).hexdigest()!=current_metadata_record['sha256']:raise ValueError('애니메이션 메타데이터 해시 불일치')
-            current_metadata_value=json.loads(current_metadata_bytes)
-            current_animation_identifier=current_metadata_value.get('animationId')
-            if not isinstance(current_animation_identifier,str) or not current_animation_identifier:raise ValueError('애니메이션 식별자 누락')
-            current_animation_lookup[current_metadata_path] = current_animation_identifier
-            animations_by_path[current_metadata_path] = current_metadata_value
+            current_animation_lookup[current_metadata_path], animations_by_path[current_metadata_path] = _animation_index(current_metadata_bytes)
         image_ids = {image: [current_animation_lookup[path] for path in paths] for image, paths in metadata_by_image.items()}
         from workflow.common.animation_labels import add_companion_labels, find_animation_label
         from workflow.common.strict_yaml import UniqueConfigLoader
@@ -628,7 +645,8 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
             catalog = yaml.load(label_path.read_text(), Loader=UniqueConfigLoader)
             labels = {row['animationId']: row['displayNameKo'] for row in catalog['animations']}
         items = []
-        add_companion_labels(labels, current_repository_path)
+        if not folder or folder.startswith('assets/characters/') and not folder.startswith('assets/characters/default/'):
+            add_companion_labels(labels, current_repository_path)
         for path, record in current_sprite_records.items():
             ids = image_ids[path]
             names = [name for key in ids if (name := find_animation_label(key, labels))]
@@ -658,7 +676,7 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
     if len(current_metadata_matches)==1:
         current_metadata_file=(current_repository_path/current_metadata_matches[0]['path']).resolve()
         if not current_metadata_file.is_relative_to(current_repository_path):raise ValueError('좌표맵 경로 이탈')
-        current_metadata_bytes=read_asset_bytes(current_metadata_file)
+        current_metadata_bytes=read_asset_bytes(current_metadata_file, current_metadata_matches[0]['sha256'])
         if sha256(current_metadata_bytes).hexdigest()!=current_metadata_matches[0]['sha256']:raise ValueError('좌표맵 해시 불일치')
         current_animation_record=json.loads(current_metadata_bytes)
         if 'sheets' in current_animation_record:
