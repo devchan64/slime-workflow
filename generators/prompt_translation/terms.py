@@ -22,6 +22,7 @@ def validate_translation_glossary(translation_glossary_values):
 
 
 def load_approved_translation_terms(translation_target_language):
+    from generators.image.common_prompts import GLOSSARY_SOURCES
     from generators.writer_agent.documents import read_yaml_document
     translation_registry_value = read_yaml_document(TRANSLATION_GLOSSARY_PATH)
     if not isinstance(translation_registry_value, dict) or set(translation_registry_value) != {'version', 'terms'} or translation_registry_value['version'] != 1 or not isinstance(translation_registry_value['terms'], list):
@@ -34,10 +35,10 @@ def load_approved_translation_terms(translation_target_language):
             validate_translation_glossary([{'source': translation_term_record['source'], 'target': current_target}])
         translation_reference_path = Path(__file__).resolve().parents[3] / translation_term_record['source_ref']
         translation_is_map_reference = translation_term_record['source_ref'].startswith('slime-assets/assets/maps/map_names/')
-        translation_is_prompt_reference = translation_term_record['source_ref'] in {'slime-workflow/prompts/common/art-style-v1.5.0.yaml', 'slime-workflow/prompts/common/character-appearance-v1.2.0.yaml'}
-        if not (translation_is_map_reference or translation_is_prompt_reference) or translation_reference_path.is_symlink():
+        prompt_source = GLOSSARY_SOURCES.get(translation_term_record['source_ref'])
+        if not (translation_is_map_reference or prompt_source) or translation_reference_path.is_symlink():
             raise ValueError('승인 용어 출처 경로 오류')
-        translation_reference_record = read_yaml_document(translation_reference_path)
+        translation_reference_record = prompt_source.read() if prompt_source else read_yaml_document(translation_reference_path)
         if translation_is_map_reference:
             translation_reference_matches = isinstance(translation_reference_record, dict) and isinstance(translation_reference_record.get('data'), dict) and translation_reference_record['data'].get('ko') == translation_term_record['source'] and all(translation_reference_record['data'].get(current_language) == current_target for current_language, current_target in translation_term_record['targets'].items())
         else:

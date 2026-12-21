@@ -3,6 +3,7 @@ from workflow.common.generation_storage import resolve_generation_paths
 from pathlib import Path
 import hashlib
 
+from generators.image.common_prompts import matches_style_snapshot
 from generators.image.common_art_style import compose_common_style_prompt
 from workflow.domains.image.three_reference_generation import validate_three_reference_request
 from workflow.common.model_storage_layout import resolve_minimax_snapshot
@@ -84,9 +85,7 @@ def verify_saved_request(request):
     if 'common_style' not in request:
         raise ValueError('공용 화풍 기록이 없는 이전 실험은 새 실행에 사용할 수 없습니다.')
     style = request['common_style']
-    if (not isinstance(style, dict) or set(style) != {'id', 'version', 'source', 'prompt', 'sha256', 'already_present', 'user_prompt'}
-            or style['id'] != 'slime_common_art_style' or style['version'] != '1.5.0'
-            or style['source'] != 'prompts/common/art-style-v1.5.0.yaml'
+    if (not matches_style_snapshot(style)
             or not isinstance(style['prompt'], str) or type(style['already_present']) is not bool
             or not isinstance(style['user_prompt'], str) or request.get('user_prompt') != style['user_prompt']
             or hashlib.sha256(style['prompt'].encode('utf-8')).hexdigest() != style['sha256']):
