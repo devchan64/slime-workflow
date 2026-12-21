@@ -156,6 +156,10 @@ def execute(job,attempt,request,metrics):
   cls.__call__=profiled
  wrap_stage(h3_encoders.MiniMaxH3Ref2VATextEncoderStep,'reference_text_encode')
  wrap_stage(h3_encoders.MiniMaxH3Ref2VAReferenceEncoderStep,'reference_vae_encode')
+ from workflow.generators.minimax_h3_ref2va import finite_probe
+ if request.get("history_tag")==finite_probe.TAG:
+  shutil.copyfile(finite_probe.__file__,attempt/"finite-probe-source.py")
+  finite_probe.install(attempt,torch,encoder,vae,model)
  vae_encode_clip=vae._encode_clip
  clip_number=[0]
  def profiled_clip(x):
