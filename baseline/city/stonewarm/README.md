@@ -9,7 +9,7 @@
 | [stonewarm-world-scene-v1.png](stonewarm-world-scene-v1.png) | 세계관 장면: 돌을 분류하고 작업을 인계하는 공방 | `6b04850a246c5091b6f348617aafee8045efdef1eefb2f0bf5325c6604d56d79` |
 | [stonewarm-mugyeom-workshop-approach-v1.png](stonewarm-mugyeom-workshop-approach-v1.png) | 무겸 공방 01 · 공방 진입 동선 | `212ed1b663e75734c2b748f1e9c10b6786ea0d917d6ac6db72be8686a76c1b99` |
 | [stonewarm-mugyeom-workshop-front-v1.png](stonewarm-mugyeom-workshop-front-v1.png) | 무겸 공방 02 · 공방 정면과 망치 간판 | `fc5ad82b964e1361db87385e0c40a882ad9acc59003cd5733cf6b86e2e05a5d1` |
-| [stonewarm-mugyeom-workshop-plan-v1.png](stonewarm-mugyeom-workshop-plan-v1.png) | 무겸 공방 03 · 평면도와 외부 감식대 위치 | `8344719a9367167bbf7e2398ef521c8f03e9e525ff3de5727f9f336f6f68e9d7` |
+| [stonewarm-mugyeom-workshop-plan-v1.png](stonewarm-mugyeom-workshop-plan-v1.png) | 무겸 공방 03 · 평면도와 외부 감식대 위치 | `836e70bea8e62e19ee046a735a7250854a94c45f6f27a7a85605f42d6777c30e` |
 | [stonewarm-mugyeom-workshop-bench-v1.png](stonewarm-mugyeom-workshop-bench-v1.png) | 무겸 공방 04 · 감식 작업대와 채광 방향 | `56cffed4331446ba2570ab770bea8123bd7019c6187732e4bdb99187d02091a7` |
 | [stonewarm-mugyeom-workshop-blocking-v1.png](stonewarm-mugyeom-workshop-blocking-v1.png) | 무겸 공방 05 · 무겸·가온·미레의 위치와 비례 | `828c701edc50d276643002b97e880388b09407838fd4f9a1254d8ad2f22bad4c` |
 | [stonewarm-mugyeom-workshop-cut-v1.png](stonewarm-mugyeom-workshop-cut-v1.png) | 무겸 공방 06 · 기존 각인 홈을 가로지르는 새 절삭면 | `67c7c7c9f539f05a4d6e5f9a109a32e768a6010abcac6e5b2e761fee370e5f93` |
