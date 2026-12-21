@@ -5,7 +5,7 @@
 | 이미지 | 참조 용도 | SHA-256 |
 |---|---|---|
 | [reedhaven-v1.png](reedhaven-v1.png) | 도시 전경 | `dc4738eefe14c2c23c076a354af5ff27fc4aa710ff390b9469f18d28e89a25d7` |
-| [reedhaven-eagle-eye-v1.png](reedhaven-eagle-eye-v1.png) | 이글아이뷰 원경 | `6c24fd909647a819fd8b600e9a93f54700b36a41a56fc059bdb18d44f67004de` |
+| [reedhaven-eagle-eye-v1.png](reedhaven-eagle-eye-v1.png) | 이글아이뷰 원경 | `3b95dc129d8e53283911bfa7a3733b820170d28c15f63e6cf47f2baa337493ff` |
 | [reedhaven-world-scene-v1.png](reedhaven-world-scene-v1.png) | 세계관 장면: 들판 기록이 서점으로 돌아오는 순간 | `267545c9ab05464d8897c849d658105cd3ceac4a49ab36e73ae774e9f3bedc8a` |
 | [reedhaven-bookshop-elevations-v1.png](reedhaven-bookshop-elevations-v1.png) | 서점 01 · 서점 외부 투상도 | `fd90209753c38183d3672cd224100a7d69df98d88ec44c4e2d3f90f2ec22b309` |
 | [reedhaven-bookshop-plan-v1.png](reedhaven-bookshop-plan-v1.png) | 서점 02 · 평면도와 출입 동선 | `256bd6811216b4a6b241f99009ac0f39b37b06bcfc2882b9b6a807f8c690e8cf` |
@@ -25,7 +25,7 @@
 | [reedhaven-shelter-interview-fitting-v1.png](reedhaven-shelter-interview-fitting-v1.png) | 보호 지점 09 · 홈이 닳은 구속 부품과 천 | `02259ee73d1d224dba616755d5ccde8bedf7b27b65aba97a14819bc1dee3167a` |
 | [reedhaven-shelter-interview-cover-v1.png](reedhaven-shelter-interview-cover-v1.png) | 보호 지점 10 · 미레가 부품을 천으로 덮는 동작 | `0364259dea6e97cb9d6f81191f76797136d240eb3460703436192faa305af862` |
 | [reedhaven-shelter-interview-witness-v1.png](reedhaven-shelter-interview-witness-v1.png) | 보호 지점 11 · 생존자가 손바닥에 그리는 간격 | `2193b8fbb36550c95c7c960f981ce30e4d2e61b239bd3b93ea270d10153bb0f2` |
-| [reedhaven-shelter-interview-gaon-v1.png](reedhaven-shelter-interview-gaon-v1.png) | 보호 지점 12 · 가온의 왼손 장갑과 오른손 검지 | `134def3548cea0f752f261a1d2e5a4b01d286e67665c6f6b97d22d4a823ef6aa` |
+| [reedhaven-shelter-interview-gaon-v1.png](reedhaven-shelter-interview-gaon-v1.png) | 보호 지점 12 · 가온의 왼손 장갑과 오른손 검지 | `1805288be9b5206273007d23ce731e2583f9eed67c09978f4676b0aa3723ce64` |
 
 ## 이글아이뷰 v1
 

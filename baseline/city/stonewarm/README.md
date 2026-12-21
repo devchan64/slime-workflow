@@ -12,11 +12,11 @@
 | [stonewarm-mugyeom-workshop-plan-v1.png](stonewarm-mugyeom-workshop-plan-v1.png) | 무겸 공방 03 · 평면도와 외부 감식대 위치 | `8344719a9367167bbf7e2398ef521c8f03e9e525ff3de5727f9f336f6f68e9d7` |
 | [stonewarm-mugyeom-workshop-bench-v1.png](stonewarm-mugyeom-workshop-bench-v1.png) | 무겸 공방 04 · 감식 작업대와 채광 방향 | `56cffed4331446ba2570ab770bea8123bd7019c6187732e4bdb99187d02091a7` |
 | [stonewarm-mugyeom-workshop-blocking-v1.png](stonewarm-mugyeom-workshop-blocking-v1.png) | 무겸 공방 05 · 무겸·가온·미레의 위치와 비례 | `828c701edc50d276643002b97e880388b09407838fd4f9a1254d8ad2f22bad4c` |
-| [stonewarm-mugyeom-workshop-cut-v1.png](stonewarm-mugyeom-workshop-cut-v1.png) | 무겸 공방 06 · 기존 각인 홈을 가로지르는 새 절삭면 | `6560c66df6f438952ea829690e6d7c8b7ac1d997f0b65ed3f34bb2e2b94b55a7` |
+| [stonewarm-mugyeom-workshop-cut-v1.png](stonewarm-mugyeom-workshop-cut-v1.png) | 무겸 공방 06 · 기존 각인 홈을 가로지르는 새 절삭면 | `67c7c7c9f539f05a4d6e5f9a109a32e768a6010abcac6e5b2e761fee370e5f93` |
 | [stonewarm-mugyeom-workshop-props-v1.png](stonewarm-mugyeom-workshop-props-v1.png) | 무겸 공방 07 · 숟가락과 구속 부품 및 포장용 천의 비례 | `2263a05bd0b2eaaf3d8ee4e9f8e91d568e0871e0ee7f146f8ded7172f14040cb` |
 | [stonewarm-roen-interview-exterior-v1.png](stonewarm-roen-interview-exterior-v1.png) | 로엔 증언실 01 · 거리와 외관 | `e9bf4008dff9dde3b68dbfcc71cf4278ecc824bdaf9265d5b33cb66319e5560c` |
 | [stonewarm-roen-interview-interior-v1.png](stonewarm-roen-interview-interior-v1.png) | 로엔 증언실 02 · 실내 전경 | `e1e768ebebce61fe2ac9e154faeb918b284250d9f2adc9614eb14ec59feda065` |
-| [stonewarm-roen-interview-plan-v1.png](stonewarm-roen-interview-plan-v1.png) | 로엔 증언실 03 · 탁자와 좌석 평면 배치 | `94aeb59dabc1fd48aae25a2c4be352690474cb0b27b171af36d4faca6aacc716` |
+| [stonewarm-roen-interview-plan-v1.png](stonewarm-roen-interview-plan-v1.png) | 로엔 증언실 03 · 탁자와 좌석 평면 배치 | `c41e2387dc6ca7e684ba6aab75eba5a0205244cb298000773ac21ab7cc29c27e` |
 | [stonewarm-roen-interview-blocking-v1.png](stonewarm-roen-interview-blocking-v1.png) | 로엔 증언실 04 · 로엔과 가온, 증인의 좌석 배치 | `84b60dd9dd9f57861ab54a604de8c80e901e1f644e8916952bb4f554aa4933e2` |
 | [stonewarm-roen-interview-door-v1.png](stonewarm-roen-interview-door-v1.png) | 로엔 증언실 05 · 증인석에서 본 출입문 | `dca4abfbbb5bddd2fbd5df1571382242cb966e70949feae323374e70dccdebf2` |
 | [stonewarm-roen-interview-window-v1.png](stonewarm-roen-interview-window-v1.png) | 로엔 증언실 06 · 의자를 돌린 뒤의 창가 | `a4c3402d624d0135f1ab513213bbeed4e32c905f55aa32862a627811c1be5074` |
