@@ -22,12 +22,23 @@ test("팔레트 도구의 숫자 입력은 모두 단위와 증감 버튼을 갖
   const markup = requireGui("react-dom/server").renderToStaticMarkup(
     requireGui("react").createElement(mod.exports.default),
   );
-  assert.equal(markup.match(/type="number"/g)?.length, 5);
-  assert.equal(markup.match(/class="number-control"/g)?.length, 5);
-  for (const field of ["열 1", "행 1", "축소 전 여백 1px", "목표 너비 1px", "목표 높이 1px"]) {
+  assert.equal(markup.match(/type="number"/g)?.length, 3);
+  assert.equal(markup.match(/class="number-control"/g)?.length, 3);
+  for (const field of ["열 1", "행 1", "축소 전 여백 1px"]) {
     for (const action of ["증가", "감소"]) {
       assert.ok(markup.includes(`aria-label="${field} ${action}"`), field);
     }
+  }
+  for (const targetSizeLabel of ["목표 너비", "목표 높이"]) {
+    const sizeSelectMarkup = markup.match(new RegExp(`<label>${targetSizeLabel}<select>(.*?)</select></label>`))?.[1];
+    assert.ok(sizeSelectMarkup, targetSizeLabel);
+    const renderedSizeOptions = [...sizeSelectMarkup.matchAll(/<option value="([0-9]+)"( selected="")?>([0-9]+)px<\/option>/g)];
+    assert.deepEqual(
+      renderedSizeOptions.map((sizeOptionMatch) => sizeOptionMatch.slice(1)),
+      ["128", "256", "384", "512"].map((frameSizePixels) => [
+        frameSizePixels, frameSizePixels === "256" ? ' selected=""' : undefined, frameSizePixels,
+      ]),
+    );
   }
   const group = markup.match(/<span id="([^"]+)">처리 단위<\/span>/);
   assert.ok(group && markup.includes(`role="radiogroup" aria-labelledby="${group[1]}"`));

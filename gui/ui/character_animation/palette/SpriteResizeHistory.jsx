@@ -10,6 +10,8 @@ import React, { useState, useEffect } from "react";
 import { managementCommand } from "../../../managementCommand.js";
 import { resizePaletteSheet, validateResizeLayout } from "./resizePaletteSheet.mjs";
 
+const targetFrameSizes = [128, 256, 384, 512];
+
 function encodeSheetFile(sourceFileBlob) {
   return new Promise((resolveFileData, rejectFileRead) => {
     const sheetFileReader = new FileReader();
@@ -117,7 +119,9 @@ export default function SpriteResizeHistory({
     }
   }
   let resizeValidationMessage = "";
-  if (sourceSheetSize) {
+  if (!targetFrameSizes.includes(width) || !targetFrameSizes.includes(height)) {
+    resizeValidationMessage = "이력의 크기가 선택 범위에 없습니다. 목표 너비와 높이를 확인해 주세요.";
+  } else if (sourceSheetSize) {
     try {
       validateResizeLayout(...sourceSheetSize, resizeOutputSettings);
     } catch (validationErrorValue) {
@@ -327,20 +331,38 @@ export default function SpriteResizeHistory({
             <p>먼저 시트를 변환하거나 생성 이력에서 축소 전 시트를 선택하세요.</p>
           )}
           <div className="ui-action-row ui-field-row">
+            <PaletteIntegerField
+              label="축소 전 여백"
+              unit="px"
+              min={0}
+              max={8192}
+              value={margin}
+              onChange={(nextMarginPixels) => updateResizeOption({ margin: nextMarginPixels })}
+            />
             {[
-              ["margin", "축소 전 여백", 0],
-              ["width", "목표 너비", 1],
-              ["height", "목표 높이", 1],
-            ].map(([field, label, min]) => (
-              <PaletteIntegerField
-                key={field}
-                label={label}
-                unit="px"
-                min={min}
-                max={8192}
-                value={resizeOptionsValue[field]}
-                onChange={(value) => updateResizeOption({ [field]: value })}
-              />
+              ["width", "목표 너비"],
+              ["height", "목표 높이"],
+            ].map(([targetSizeField, targetSizeLabel]) => (
+              <label key={targetSizeField}>
+                {targetSizeLabel}
+                <select
+                  value={resizeOptionsValue[targetSizeField]}
+                  onChange={(sizeChangeEvent) =>
+                    updateResizeOption({ [targetSizeField]: Number(sizeChangeEvent.target.value) })
+                  }
+                >
+                  {!targetFrameSizes.includes(resizeOptionsValue[targetSizeField]) && (
+                    <option disabled value={resizeOptionsValue[targetSizeField]}>
+                      기존 {resizeOptionsValue[targetSizeField]}px · 다시 선택
+                    </option>
+                  )}
+                  {targetFrameSizes.map((frameSizePixels) => (
+                    <option key={frameSizePixels} value={frameSizePixels}>
+                      {frameSizePixels}px
+                    </option>
+                  ))}
+                </select>
+              </label>
             ))}
           </div>
           <small>
