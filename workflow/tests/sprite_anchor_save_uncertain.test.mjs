@@ -34,14 +34,16 @@ test('앵커 좌표가 유한하지 않거나 허용 범위를 넘으면 전송 
     assert.equal(calls,0);assert.equal(uncertain,false);assert.match(notice,/1번 프레임.*허용 범위/);
   }
 });
-test('프레임 밖 앵커 이력 저장은 등록 원본 적용 옵션 없이 저장 문서만 보낸다',async()=>{
-  let payload,notice='';const original={path:'sheet.png',imageSha256:'a'.repeat(64),animation:{animationId:'walk',version:'v1',frames:[{frameId:'f',rect:{x:0,y:0,width:4,height:4},direction:'south'}]}};
+test('프레임 밖 앵커 이력 저장은 등록 원본 적용 옵션 없이 시트 출처와 문서를 보낸다',async()=>{
+  let payload,notice='';const original={source:'baseline',metadataSha256:'b'.repeat(64),path:'sheet.png',imageSha256:'a'.repeat(64),animation:{animationId:'walk',version:'v1',frames:[{frameId:'f',rect:{x:0,y:0,width:4,height:4},direction:'south'}]}};
   const rows=[{x:0,y:0,width:4,height:4,anchorX:-1,anchorY:4}];
   const context=vm.createContext({AbortController,untilAborted,isSpriteAnchorHistoryId,beginFocus:()=>{},focusPending:{current:null},readRequest:{current:null},writeRequest:{current:null},saving:{current:false},uncertainRef:{current:false},mounted:{current:true},latestRows:{current:rows},original,rows,setTimeout,clearTimeout,
     setBusy:()=>{},setNotice:value=>notice=value,setFailed:()=>{},setReview:()=>{},setItems:()=>{},selectId:()=>{},setSaveUncertain:()=>{},
     managementCommand:async(_service,_operation,value)=>{payload=value;return {id:'2026-11-24_12-00-00-12345678'};}});
   vm.runInContext(source.slice(start,end)+'\nthis.save=save;',context);await context.save();
-  assert.deepEqual(Object.keys(payload),['document']);assert.equal(payload.document.coordinateMode,'anchor');assert.match(notice,/저장 완료/);
+  assert.deepEqual(Object.keys(payload),['document','sheet']);
+  assert.deepEqual({...payload.sheet},{source:'baseline',path:'sheet.png',metadataSha256:original.metadataSha256});
+  assert.equal(payload.document.coordinateMode,'anchor');assert.match(notice,/저장 완료/);
   assert.equal(payload.document.frames[0].anchor.x,-1);assert.equal(payload.document.frames[0].anchor.y,4);
   assert.doesNotMatch(notice,/편집표가 변경/);
 });

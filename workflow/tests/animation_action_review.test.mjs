@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 const editorSourceText=readFileSync(new URL('../../gui/ui/shared/animation-anchor-editor/editor.js',import.meta.url),'utf8');
-const actionReviewRecords=['idle','rest','walk'].map((currentActionName,currentActionIndex)=>({id:'asset:'+currentActionName,source:{animationId:currentActionName,animationVersion:'v1',coordinateMode:'anchor',sheets:[{image:currentActionName+'.png',sha256:currentActionName}],gameRenderMetrics:{tileWidth:80,tileHeight:40,characterHeight:80}},frames:[{frameId:'down_left.0',direction:'down_left',image:currentActionName+'.png',url:`/animation-${currentActionIndex+1}/${currentActionName}.png`,rect:{x:0,y:0,width:384,height:384},anchor:{x:192,y:346},contacts:[{x:192,y:346}],endpoints:[]}]}));
+const actionReviewRecords=['idle','rest','walk'].map((currentActionName,currentActionIndex)=>({id:'asset:'+currentActionName,source:{animationId:currentActionName,animationVersion:'v1',registeredSource:true,metadataPath:currentActionName+'.animation.json',metadataSha256:'b'.repeat(64),coordinateMode:'anchor',sheets:[{image:currentActionName+'.png',sha256:currentActionName}],gameRenderMetrics:{tileWidth:80,tileHeight:40,characterHeight:80}},frames:[{frameId:'down_left.0',direction:'down_left',image:currentActionName+'.png',url:`/animation-${currentActionIndex+1}/${currentActionName}.png`,rect:{x:0,y:0,width:384,height:384},anchor:{x:192,y:346},contacts:[{x:192,y:346}],endpoints:[]}]}));
 const draftStorageRecords=new Map();
 function createActionContext(currentActionName){
  const elementLookupRecords=new Map();
@@ -16,6 +16,7 @@ function createActionContext(currentActionName){
  for(const version of ['v2','1','v1-r0','v1-r01','v1-r1000000000']){
   assert.throws(()=>vm.runInContext(`validateAnchorSaveVersion('${version}',false)`,actionContextValue),/v1-rN/);
  }
+ assert.throws(()=>vm.runInContext("validateAnchorSaveVersion('v1',false)",actionContextValue),/등록 검수/);
  assert.throws(()=>vm.runInContext("validateAnchorSaveVersion('v1-r3',true)",actionContextValue),/확정본/);
  vm.runInContext("validateAnchorSaveVersion('v1',true);validateAnchorSaveVersion('v1-r3',false)",actionContextValue);
  return actionContextValue;

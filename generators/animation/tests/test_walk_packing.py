@@ -101,7 +101,7 @@ class AnimationCandidateTests(IsolatedRevisionTests):
                 review_input_options.contacts_file = current_review_path/f'character-default-standing-{candidate_version_label}-anchor-review.json'
                 current_coordinate_data = json.loads(review_input_options.contacts_file.read_text())
                 self.assertEqual(current_coordinate_data['source']['animationVersion'], candidate_version_label)
-                verify_anchor_revision(current_coordinate_data['source'], current_coordinate_data['frames'])
+                verify_anchor_revision(current_coordinate_data)
             current_coordinate_data['source']['animationVersion'] = '4'
             initial_contact_file.write_text(json.dumps(current_coordinate_data))
             self.assertEqual(load_contact_overrides(initial_contact_file, 'foot-centers', 'review', review_output_root), initial_contact_points)

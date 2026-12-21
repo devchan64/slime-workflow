@@ -44,7 +44,8 @@ class HermesAnchorHistoryObserverTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as current_temporary_directory:
             current_root_path = Path(current_temporary_directory) / 'history'
             with patch.object(anchor_history, 'ANCHOR_HISTORY_ROOT', current_root_path):
-                current_saved_record = anchor_history.execute_anchor_history_command('anchor-save', {'document': current_document_record})
+                with patch.object(anchor_history, 'verify_editor_sheet'):
+                    current_saved_record = anchor_history.execute_anchor_history_command('anchor-save', {'document': current_document_record})
                 current_original_page = anchor_history.execute_anchor_history_command('anchor-history', {'animation_id': 'walk', 'animation_version': 'v1'})
                 current_record_path = current_root_path / current_saved_record['id'][:19] / current_saved_record['id'] / 'result.json'
                 current_before_bytes = current_record_path.read_bytes()

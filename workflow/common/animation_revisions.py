@@ -3,6 +3,7 @@ from contextlib import contextmanager
 import fcntl
 from hashlib import sha256
 import json
+import logging
 import os
 from pathlib import Path
 import re
@@ -27,10 +28,10 @@ def checked_history_directory(history_directory_path):
     return history_directory_path
 
 
-def anchor_source_digest(source, frames):
+def anchor_source_digest(source, frames, artifact_type, coordinate_mode):
     # 앵커와 접점은 편집 대상이다. 시트와 셀 배치는 발급 시점에 고정한다.
     cells = [{key: frame[key] for key in ('frameId', 'direction', 'image', 'rect')} for frame in frames]
-    return sha256(json.dumps([source, cells], sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    return sha256(json.dumps([source, cells, artifact_type, coordinate_mode], sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
 def anchor_receipt_path(source):
@@ -54,39 +55,79 @@ def read_anchor_receipt(path, source):
     return receipt
 
 
-def bind_anchor_revision(source, frames):
+REVIEW_FILE_ROOT = Path(__file__).resolve().parents[2] / '.tmp'
+
+
+def verify_sheet_files(directory, sheets):
+    if directory.resolve() != directory or not directory.is_relative_to(REVIEW_FILE_ROOT):
+        raise ValueError('검수 시트 폴더 경로 오류')
+    for sheet in sheets:
+        path = directory / sheet['image']
+        if (path.name != sheet['image'] or path.is_symlink() or not path.is_file()
+                or sha256(path.read_bytes()).hexdigest() != sheet['sha256']):
+            raise ValueError('검수 시트 파일이 변경되었거나 없습니다. 검수 화면을 다시 생성하세요.')
+
+
+def bind_anchor_revision(source, frames, directory, artifact_type, coordinate_mode):
     """생성기가 배정 잠금을 보유한 동안 새 검수 회차에만 출처를 기록한다."""
     path = anchor_receipt_path(source)
     receipt = read_anchor_receipt(path, source)
     if 'anchorSourceSha256' in receipt:
         raise ValueError('이미 발급된 앵커 회차입니다.')
-    receipt['anchorSourceSha256'] = anchor_source_digest(source, frames)
+    verify_sheet_files(directory, source['sheets'])
+    receipt['sheetDirectory'] = directory.relative_to(REVIEW_FILE_ROOT).as_posix()
+    receipt['anchorSourceSha256'] = anchor_source_digest(source, frames, artifact_type, coordinate_mode)
     write_record_atomically(path, receipt)
 
 
-def verify_anchor_revision(source, frames):
+def verify_anchor_revision(document):
+    source = document['source']
     path = anchor_receipt_path(source)
     descriptor = os.open(path.parent.parent, os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         # 생성 도중 실패하여 회수된 번호는 저장할 수 없다.
         fcntl.flock(descriptor, fcntl.LOCK_SH)
         receipt = read_anchor_receipt(anchor_receipt_path(source), source)
-        if receipt.get('anchorSourceSha256') != anchor_source_digest(source, frames):
-            raise ValueError('앵커 발급 기록과 시트 또는 프레임 불일치. 검수 화면을 다시 생성하세요.')
+        directory = receipt.get('sheetDirectory')
+        if (not isinstance(directory, str) or not directory or Path(directory).is_absolute()
+                or receipt.get('anchorSourceSha256') != anchor_source_digest(
+                    source, document['frames'], document['artifactType'], document['coordinateMode'])):
+            raise ValueError('앵커 발급 기록과 시트·프레임·좌표 형식 불일치. 검수 화면을 다시 생성하세요.')
+        verify_sheet_files(REVIEW_FILE_ROOT / directory, source['sheets'])
     finally:
         os.close(descriptor)
+
+
+def saved_anchor_source(directory):
+    # 결과 파일이 손상되면 같은 저장의 좌표와 요청 사본에서 회차만 읽는다.
+    for name in ('result.json', 'coordinates.json', 'request.json'):
+        path = directory / name
+        if not path.exists() or path.is_symlink():
+            continue
+        try:
+            record = json.loads(path.read_bytes())
+            if name == 'request.json':
+                record = record['document']
+            source = record['source']
+            if isinstance(source['animationId'], str) and isinstance(source['animationVersion'], str):
+                return source
+        except (ValueError, KeyError, TypeError, OSError):
+            pass
+        logging.getLogger(__name__).warning('손상된 앵커 이력 확인 필요 %s', path)
+    logging.getLogger(__name__).warning('회차 확인 불가, 원본 보존 %s', directory)
+    return None
 
 
 def previous_anchor_revision(identifier):
     # 공통 발급 이전의 저장 기록과 화면에서 숨긴 기록도 회차를 점유한다.
     history = ANIMATION_REVIEW_ROOT / 'animation-anchor-edits'
     greatest = 0
-    for path in history.glob('*/*/result.json'):
-        if path.resolve() != path.absolute():
-            raise ValueError('앵커 저장 이력 링크 경로 오류')
-        source = json.loads(path.read_bytes()).get('source', {})
-        if source.get('animationId') == identifier:
-            match = CANDIDATE_VERSION_PATTERN.fullmatch(str(source.get('animationVersion')))
+    for directory in history.glob('*/*'):
+        if not directory.is_dir() or directory.resolve() != directory.absolute():
+            continue
+        source = saved_anchor_source(directory)
+        if source and source['animationId'] == identifier:
+            match = CANDIDATE_VERSION_PATTERN.fullmatch(source['animationVersion'])
             if match:
                 greatest = max(greatest, int(match[1]))
     return greatest

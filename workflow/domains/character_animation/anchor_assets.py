@@ -1,6 +1,7 @@
 """등록 애니메이션의 앵커와 소비 해시를 함께 갱신한다."""
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, physical_files
 from pathlib import Path
+from contextlib import nullcontext
 from workflow.common.actor_ledger import read_actor_source, read_asset_bytes, encode_animation_record
 from hashlib import sha256
 import json
@@ -12,9 +13,10 @@ from workflow.domains.character_animation.sprite_sheet_editor import (
 )
 
 
-def apply_registered_anchor_document(current_document_record, current_history_directory):
+def apply_registered_anchor_document(current_document_record, current_history_directory, *, verify_only=False):
     """원본 일치 검사 후 좌표를 반영하며 실패하면 파일을 복원한다."""
-    with hold_sprite_asset_update_lock() as current_asset_root, registration_edit(current_asset_root):
+    with hold_sprite_asset_update_lock() as current_asset_root, (
+            nullcontext() if verify_only else registration_edit(current_asset_root)):
         current_asset_root,current_asset_records=load_registered_tiles(current_asset_root)
         current_lock_path=current_asset_root.parent/'slime-frontend/sprite-assets.lock.yaml'
         current_lock_document=yaml.load(current_lock_path.read_text(),Loader=UniqueAssetYamlLoader)
@@ -62,6 +64,8 @@ def apply_registered_anchor_document(current_document_record, current_history_di
             current_saved_frame=current_frame_lookup[current_frame_record['frameId']]
             if current_frame_record['rect']!=current_saved_frame['rect']:raise ValueError('원본 프레임 영역이 다릅니다.')
             current_frame_record['anchor']=current_saved_frame['anchor'].copy()
+        if verify_only:
+            return
         current_history_identifier = uuid.uuid4().hex
         current_next_version = 'v1'
         current_metadata_record['version'] = current_next_version

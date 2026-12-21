@@ -34,6 +34,15 @@ class RegisteredAnchorSaveTests(unittest.TestCase):
             current_document_record['source'].update(metadataPath=current_asset_records[1]['path'],
                                                      metadataSha256=current_asset_records[1]['sha256'])
             with patch.dict('os.environ',{'SLIME_ASSETS_ROOT':str(current_asset_root)}),patch.object(anchor_history,'ANCHOR_HISTORY_ROOT',current_workspace_path/'history'),patch.object(anchor_assets,'publish_registered_anchor_review') as current_publish_mock:
+                before = current_metadata_path.read_bytes()
+                with patch.object(anchor_history, 'ANCHOR_HISTORY_ROOT', current_workspace_path/'history-only'):
+                    anchor_history.execute_anchor_history_command('anchor-save', {'document':current_document_record})
+                    self.assertEqual(before, current_metadata_path.read_bytes())
+                    current_publish_mock.assert_not_called()
+                    stale = copy.deepcopy(current_document_record)
+                    stale['source']['metadataSha256'] = 'a'*64
+                    with self.assertRaises(ValueError):
+                        anchor_history.execute_anchor_history_command('anchor-save', {'document':stale})
                 current_saved_result=anchor_history.execute_anchor_history_command('anchor-save',{'document':current_document_record,'apply_registered':True})
                 current_updated_metadata=json.loads(current_metadata_path.read_text())
                 self.assertEqual(current_updated_metadata['frames'][0]['anchor'],{'x':51,'y':80})

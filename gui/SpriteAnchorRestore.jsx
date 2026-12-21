@@ -82,7 +82,8 @@ function SpriteAnchorRestoreForSource({original,rows,onRestore,saveButton}){
         source:{animationId:animation.animationId,animationVersion:animation.version,sheets:[{image,sha256:original.imageSha256}]}};
       controller=new AbortController();writeRequest.current=controller;
       timer=setTimeout(()=>controller.abort(),30000);dispatched=true;
-      const saved=await untilAborted(managementCommand("character-animation","anchor-save",{document},{signal:controller.signal}),controller.signal);
+      const saved=await untilAborted(managementCommand("character-animation","anchor-save",{document,
+        sheet:{source:original.source || "assets",path:original.path,metadataSha256:original.metadataSha256}},{signal:controller.signal}),controller.signal);
       if(!isSpriteAnchorHistoryId(saved?.id))throw new Error("저장된 앵커 이력 ID를 확인할 수 없습니다.");
       setItems(previous=>[{id:saved.id},...previous.filter(item=>item.id!==saved.id)]);
       if(focusPending.current)focusPending.current.target="select";

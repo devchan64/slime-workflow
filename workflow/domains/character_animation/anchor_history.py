@@ -67,15 +67,60 @@ def validate_anchor_document(document_record_value):
                 if document_record_value['coordinateMode'] != 'anchor' and point_record_value is not frame_record_value['anchor'] and not 0<=number_value<rect_record_value[size_name_value]:raise ValueError('셀 내부 유한 좌표 필요')
     return document_record_value
 
+def verify_editor_sheet(document, sheet):
+    """편집기가 보낸 경로로 원본을 다시 조회한다. 요청에 포함된 해시만 신뢰하지 않는다."""
+    from .sprite_sheet_editor import execute_sprite_asset_command
+    if (not isinstance(sheet, dict) or set(sheet) != {'source', 'path', 'metadataSha256'}
+            or sheet['source'] not in ('baseline', 'assets') or not isinstance(sheet['path'], str)
+            or not isinstance(sheet['metadataSha256'], str) or not sheet['metadataSha256']):
+        raise ValueError('확정본 v1의 등록 시트 또는 베이스라인 출처가 필요합니다.')
+    current = execute_sprite_asset_command('sheet-image', {'source':sheet['source'], 'path':sheet['path']})
+    animation = current.get('animation')
+    source = document['source']
+    image = Path(current['path']).name
+    if (not animation or animation.get('animationId') != source['animationId']
+            or animation.get('version') != 'v1' or current['metadataSha256'] != sheet['metadataSha256']
+            or source['sheets'] != [{'image':image, 'sha256':current['imageSha256']}]
+            or len(animation['frames']) != len(document['frames'])):
+        raise ValueError('확정본 시트 또는 좌표맵 불일치. 원본을 다시 불러오세요.')
+    for original, frame in zip(animation['frames'], document['frames']):
+        directions = {original['direction']} if original.get('direction') else {
+            clip.get('direction') for clip in animation.get('clips', [])
+            if any(item['frameId'] == original['frameId'] for item in clip['frames'])}
+        if (frame['image'] != image or frame['frameId'] != original['frameId']
+                or frame['rect'] != original['rect'] or directions != {frame['direction']}):
+            raise ValueError('확정본 프레임 구성 불일치')
+
+
+def verify_save_source(document, payload):
+    source = document['source']
+    apply_registered = payload.get('apply_registered', False)
+    if source['animationVersion'] != 'v1':
+        if apply_registered or 'metadataPath' in source or 'sheet' in payload:
+            raise ValueError('등록 앵커는 확정본 v1만 저장할 수 있습니다.')
+        verify_anchor_revision(document)
+        return
+    if document['artifactType'] != 'character-animation-anchor-review' or document['coordinateMode'] != 'anchor':
+        raise ValueError('확정본은 애니메이션 앵커 형식만 허용합니다.')
+    if 'sheet' in payload and ('metadataPath' in source or apply_registered):
+        raise ValueError('등록 좌표맵과 편집기 시트 출처를 함께 지정할 수 없습니다.')
+    if apply_registered:
+        if 'metadataPath' not in source:
+            raise ValueError('등록 좌표맵 출처가 필요합니다.')
+        # 직접 적용은 원본 변경 잠금 안에서 출처를 대조한다.
+        return
+    if 'metadataPath' in source:
+        from .anchor_assets import apply_registered_anchor_document
+        apply_registered_anchor_document(document, None, verify_only=True)
+    else:
+        verify_editor_sheet(document, payload.get('sheet'))
+
+
 def execute_anchor_history_command(operation_command_name,command_payload_value):
     if operation_command_name=='anchor-save':
-        if set(command_payload_value) not in ({'document'},{'document','apply_registered'}) or ('apply_registered' in command_payload_value and type(command_payload_value['apply_registered']) is not bool):raise ValueError('저장 필드 오류')
+        if set(command_payload_value) not in ({'document'},{'document','apply_registered'},{'document','sheet'}) or ('apply_registered' in command_payload_value and type(command_payload_value['apply_registered']) is not bool):raise ValueError('저장 필드 오류')
         document_record_value=validate_anchor_document(command_payload_value['document'])
-        source = document_record_value['source']
-        if source['animationVersion'] != 'v1':
-            if command_payload_value.get('apply_registered') or 'metadataPath' in source:
-                raise ValueError('등록 앵커는 확정본 v1만 저장할 수 있습니다.')
-            verify_anchor_revision(source, document_record_value['frames'])
+        verify_save_source(document_record_value, command_payload_value)
         created_time_value=datetime.now(ZoneInfo('Asia/Seoul'))
         time_directory_name=created_time_value.strftime('%Y-%m-%d_%H-%M-%S')
         history_identifier_value=time_directory_name+'-'+uuid.uuid4().hex[:8]

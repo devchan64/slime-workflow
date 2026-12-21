@@ -56,8 +56,39 @@ class AnchorHistoryTests(unittest.TestCase):
     def test_persistent_versions_and_validation(self):
         document_record_value={'schemaVersion':1,'artifactType':'character-animation-anchor-review','description':'검수','coordinateMode':'anchor','source':{'animationId':'test.idle','animationVersion':'v1','sheets':[{'image':'sheet.png','sha256':'a'*64}]},'frames':[{'frameId':'down_left.0','direction':'down_left','image':'sheet.png','rect':{'x':0,'y':0,'width':100,'height':100},'points':[{'x':50.25,'y':90}],'anchor':{'x':50.25,'y':90}}]}
         with tempfile.TemporaryDirectory() as temporary_directory_value,patch.object(anchor_history,'ANCHOR_HISTORY_ROOT',Path(temporary_directory_value)):
-            first_record_value=execute_management_command('character-animation','anchor-save',{'document':document_record_value})
-            second_record_value=execute_management_command('character-animation','anchor-save',{'document':document_record_value})
+            sheet = dict(source='assets', path='assets/test/sheet.png', metadataSha256='b'*64)
+            current = dict(path=sheet['path'], imageSha256='a'*64, metadataSha256='b'*64,
+                           animation=dict(animationId='test.idle', version='v1',
+                                          frames=copy.deepcopy(document_record_value['frames'])))
+            loader = self.enterContext(patch('workflow.domains.character_animation.sprite_sheet_editor.execute_sprite_asset_command',
+                                              return_value=current))
+
+            def save(document, origin=sheet):
+                return execute_management_command('character-animation','anchor-save',{'document':document, 'sheet':origin})
+
+            with self.assertRaisesRegex(ValueError, '출처'):
+                execute_management_command('character-animation','anchor-save',{'document':document_record_value})
+            for source in ('candidate', 'untrusted'):
+                with self.assertRaises(ValueError):
+                    save(document_record_value, dict(sheet, source=source))
+            loader.assert_not_called()
+            for field in ('animationId', 'sha256', 'rect', 'direction'):
+                changed = copy.deepcopy(document_record_value)
+                if field == 'animationId':
+                    changed['source']['animationId'] = 'unissued.idle'
+                elif field == 'sha256':
+                    changed['source']['sheets'][0]['sha256'] = 'f'*64
+                elif field == 'rect':
+                    changed['frames'][0]['rect']['width'] += 1
+                else:
+                    changed['frames'][0]['direction'] = 'up_left'
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    save(changed)
+            with self.assertRaises(ValueError):
+                save(document_record_value, dict(sheet, metadataSha256='f'*64))
+            first_record_value=save(document_record_value)
+            second_record_value=save(document_record_value, dict(sheet, source='baseline'))
+            loader.assert_called_with('sheet-image', dict(source='baseline',path=sheet['path']))
             self.assertNotEqual(first_record_value['id'],second_record_value['id'])
             history_record_value=execute_management_command('character-animation','anchor-history',{'animation_id':'test.idle','animation_version':'v1'})
             self.assertEqual(len(history_record_value['items']),2)
@@ -65,7 +96,7 @@ class AnchorHistoryTests(unittest.TestCase):
             outside_document_value=copy.deepcopy(document_record_value)
             outside_document_value['frames'][0]['anchor']['x']=-1
             outside_document_value['frames'][0]['points'][0]['x']=-1
-            outside_record_value=execute_management_command('character-animation','anchor-save',{'document':outside_document_value})
+            outside_record_value=save(outside_document_value)
             self.assertEqual(execute_management_command('character-animation','anchor-load',{'id':outside_record_value['id']})['document'],outside_document_value)
             for invalid_coordinate_value in [float('nan'),16777217,True]:
                 invalid_document_value=copy.deepcopy(document_record_value);invalid_document_value['frames'][0]['anchor']['x']=invalid_coordinate_value
@@ -107,5 +138,5 @@ class AnchorHistoryTests(unittest.TestCase):
             self.assertEqual(execute_management_command('character-animation','anchor-history-reset',reset_scope_value)['cleared'],3)
             self.assertEqual(execute_management_command('character-animation','anchor-history',reset_scope_value)['items'],[])
             self.assertEqual(execute_management_command('character-animation','anchor-load',{'id':first_record_value['id']})['document'],document_record_value)
-            execute_management_command('character-animation','anchor-save',{'document':document_record_value})
+            save(document_record_value)
             self.assertEqual(len(execute_management_command('character-animation','anchor-history',reset_scope_value)['items']),1)

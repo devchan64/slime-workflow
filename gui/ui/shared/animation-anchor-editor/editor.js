@@ -498,6 +498,7 @@ async function refreshAnchorHistoryList(){
 }
 const saveAnchorHistoryButton=document.querySelector('#saveAnchorHistory');
 function validateAnchorSaveVersion(version, registered){
+ if(version==='v1'&&!registered)throw Error('확정본은 등록 검수 화면에서 저장하세요. 미등록 좌표는 내보낸 뒤 새 테스트 회차로 가져오세요.');
  if(version==='v1')return;
  if(registered||!/^v1-r[1-9][0-9]{0,8}$/.test(version))throw Error('확정본 v1 또는 발급된 테스트 회차 v1-rN만 저장할 수 있습니다. 검수 화면을 다시 생성하세요.');
 }

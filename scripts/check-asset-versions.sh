@@ -47,7 +47,7 @@ if [[ ${1:-} == --sync-renderers && $audit_failure_count == 0 ]]; then
 else
   run_audit_stage 렌더러 .venv/bin/python -u -m workflow.maintenance.sync_renderers
 fi
-run_audit_stage 앵커편집기 node --test workflow/tests/animation_action_review.test.mjs
+run_audit_stage 앵커편집기 node --test workflow/tests/animation_action_review.test.mjs workflow/tests/sprite_anchor*.test.mjs
 run_audit_stage 회귀 .venv/bin/python -m unittest -v workflow.tests.test_asset_version_audit \
   generators.animation.tests.test_walk_packing workflow.tests.test_animation_revisions workflow.tests.test_sheet_versions \
   workflow.tests.test_anchor_history workflow.tests.test_anchor_asset_update workflow.tests.test_registration_delivery \

@@ -134,7 +134,8 @@ def write_animation_review(parsed_argument_values, review_run_directory, animati
         rendered_page_text=template_source_text.replace('__FRAME_RECORDS__',json.dumps(review_frame_records).replace('<','\\u003c')).replace('__SOURCE_METADATA__',json.dumps(review_source_metadata,ensure_ascii=False).replace('<','\\u003c'))
         review_output_path = review_run_directory / f'anchors-{animation_version_label}.html'
         if animation_version_label != 'v1':
-            bind_anchor_revision(source_identity_record, review_frame_records)
+            bind_anchor_revision(source_identity_record, review_frame_records, review_run_directory,
+                                 review_source_metadata['artifactType'], review_source_metadata['coordinateMode'])
         publish_anchor_page(review_output_path, rendered_page_text)
         emit_anchor_trace('complete',f'{len(review_frame_records)}프레임: {review_output_path}')
         return review_output_path

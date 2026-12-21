@@ -68,6 +68,22 @@ class AnimationRevisionTests(unittest.TestCase):
             return execute_management_command('character-animation', 'anchor-save',
                                               {'document': document, 'apply_registered': apply})
 
+        with self.assertRaisesRegex(ValueError, '출처'):
+            save(dict(candidate, source=dict(candidate['source'], animationVersion='v1')))
+        with self.assertRaisesRegex(ValueError, '좌표 형식'):
+            save(dict(candidate, artifactType='character-standing-anchor-review'))
+        alternate = deepcopy(candidate)
+        alternate['coordinateMode'] = 'foot-centers'
+        for frame in alternate['frames']:
+            frame['points'] = [dict(x=2,y=3), dict(x=5,y=3)]
+        with self.assertRaisesRegex(ValueError, '좌표 형식'):
+            save(alternate)
+        actual = self.review_root_path / candidate['source']['sheets'][0]['image']
+        original = actual.read_bytes()
+        Image.new('RGBA',(32,32),'red').save(actual)
+        with self.assertRaisesRegex(ValueError, '시트 파일'):
+            save(candidate)
+        actual.write_bytes(original)
         first = save(candidate)
         candidate['frames'][0]['anchor']['x'] += 1
         self.assertNotEqual(first['id'], save(candidate)['id'])
@@ -120,6 +136,29 @@ class AnimationRevisionTests(unittest.TestCase):
             anchor_history.execute_anchor_history_command('anchor-save', {'document':document})
         with allocate_animation_revision('test.idle', output_history_root=self.review_root_path) as version:
             self.assertEqual(version, 'v1-r13')
+
+    def test_damaged_history_does_not_block_other_actions(self):
+        from workflow.common.animation_revisions import allocate_animation_revision
+        directory = self.review_root_path/'history/animation-anchor-edits/day/run'
+        directory.mkdir(parents=True)
+        (directory/'result.json').write_bytes(b'{')
+        (directory/'coordinates.json').write_text(json.dumps(dict(source=dict(
+            animationId='old.idle', animationVersion='v1-r9'))))
+        for identifier, expected in [('other.walk','v1-r1'), ('old.idle','v1-r10')]:
+            with self.assertLogs('workflow.common.animation_revisions', level='WARNING'):
+                with allocate_animation_revision(identifier, output_history_root=self.review_root_path) as version:
+                    self.assertEqual(version, expected)
+        (directory/'coordinates.json').write_bytes(b'[]')
+        (directory/'request.json').write_text(json.dumps(dict(document=dict(source=dict(
+            animationId='old.idle', animationVersion='v1-r14')))))
+        with self.assertLogs('workflow.common.animation_revisions', level='WARNING'):
+            with allocate_animation_revision('old.idle', output_history_root=self.review_root_path) as version:
+                self.assertEqual(version, 'v1-r15')
+        (directory/'request.json').write_bytes(b'null')
+        with self.assertLogs('workflow.common.animation_revisions', level='WARNING'):
+            with allocate_animation_revision('other.walk', output_history_root=self.review_root_path) as version:
+                self.assertEqual(version, 'v1-r2')
+        self.assertEqual((directory/'result.json').read_bytes(), b'{')
 
     def test_manager_uses_numeric_revision_and_preserves_manual_entry(self):
         from workflow.build_frame_manager import select_walking_anchor_page
