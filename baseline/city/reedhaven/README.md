@@ -11,7 +11,7 @@
 | [reedhaven-bookshop-plan-v1.png](reedhaven-bookshop-plan-v1.png) | 서점 02 · 평면도와 출입 동선 | `256bd6811216b4a6b241f99009ac0f39b37b06bcfc2882b9b6a807f8c690e8cf` |
 | [reedhaven-bookshop-interior-v1.png](reedhaven-bookshop-interior-v1.png) | 서점 03 · 입구에서 본 서점 | `4e6e02aba69787e31732dd609305533204242afe120b9e893caf4c94a2d60032` |
 | [reedhaven-bookshop-table-v1.png](reedhaven-bookshop-table-v1.png) | 서점 04 · 기록 열람 탁자 | `629d13fe7d802367b8fb080a30bbd47e043891820ab3af87e8177afc7982d66c` |
-| [reedhaven-bookshop-reverse-v1.png](reedhaven-bookshop-reverse-v1.png) | 서점 05 · 책장 쪽에서 본 출입구 | `5825b54f8f9584aaa8ffc05f013b6c48539d58a1ac114355a0c14d97305ed09b` |
+| [reedhaven-bookshop-reverse-v1.png](reedhaven-bookshop-reverse-v1.png) | 서점 05 · 책장 쪽에서 본 출입구 | `2f7a8c333c862bedc8171f9f0c423423cf8e9913a6939b6bbfa29d3ff0893abe` |
 | [reedhaven-bookshop-records-v1.png](reedhaven-bookshop-records-v1.png) | 서점 06 · 인수표와 기록 소품 | `fab83f2a0a4ee481bdf6258f13091f683f07318532c52a83a1631d4d76807cb5` |
 | [reedhaven-bookshop-blocking-v1.png](reedhaven-bookshop-blocking-v1.png) | 서점 07 · 열람 자리의 다섯 인물 | `fb28d9076bd5b27fba7bca8d39eff9ca04da3514f430c85bc89f00f042b679ca` |
 | [reedhaven-shelter-approach-v1.png](reedhaven-shelter-approach-v1.png) | 보호 지점 01 · 갈대 여울에서 돌아오는 둑길 | `d6216c4b8cf98443989870f2c7d610fb01195927189e56c5810891a7a42996bb` |
