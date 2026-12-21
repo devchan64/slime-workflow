@@ -3,7 +3,11 @@
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
 | [cinder-path-eagle-eye-v1.png](cinder-path-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.cinder-path.eagle-eye` | v1 | `878797c440b5d4691e85e805917204e28f54220d6e97bb27669be366c6c63ba3` |
-| [cinder-path-world-scene-v1.png](cinder-path-world-scene-v1.png) | 세계관 장면: 식은 재가 묻은 화물 | `baseline.field.cinder-path.world-scene` | v1 | `b0f82cb169e361f567d57d6603bb04f06c4cf61c6ca989e66758dfbb3bdc4055` |
+| [cinder-path-world-scene-v1.png](cinder-path-world-scene-v1.png) | 세계관 장면: 식은 재가 묻은 화물 | `baseline.field.cinder-path.world-scene` | v1 | `18ce1da40663a7626137b0ef1ee967878c8b44b05e14e035c4f11f0f14233e5f` |
+
+### 필드 화풍 3차 검수 채택본
+
+- 이미지젠 · [cinder-path-world-scene-v1.png](cinder-path-world-scene-v1.png)
 
 ## 이전 지역 환경 참고 v1 — 제작 이력
 

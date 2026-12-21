@@ -17,7 +17,11 @@
 | [지붕을 걷어낸 내부 구조](meadow-prologue-depot-structure-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.structure` | v1 | `1a88e68ccdad53374c07a6f1b2dbe431fd5eb5bf817c808a08d6be79c79650e0` |
 | [서쪽 옆문과 은신 통로](meadow-prologue-depot-passage-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.passage` | v1 | `071832c88c9be8dac4c2d35ffe8b2bcbe6ae02048acfb37b4414ca1668797a64` |
 | [심문 관찰 지점](meadow-prologue-depot-witness-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.witness` | v1 | `762bb2ed46453162652c8318428ad31c9847bfd9d70daaef82faf41c23db20d0` |
-| [감금실과 중앙 통로](meadow-prologue-depot-hall-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.hall` | v1 | `7c74adce58d633af37b9f5faac849c767c36fbf823f4c45159e4b1433211e06e` |
+| [감금실과 중앙 통로](meadow-prologue-depot-hall-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.hall` | v1 | `5f561efb548f27207b7bbf695655ccee19137ed008a6232a2d76413bd088baed` |
+
+### 필드 화풍 3차 검수 채택본
+
+- 이미지젠 · [meadow-prologue-depot-hall-v1.png](meadow-prologue-depot-hall-v1.png)
 
 ### 필드 화풍 2차 검수 채택본
 
