@@ -21,12 +21,12 @@ CONSUMER_LOCK_PATHS = (
     'slime-server-private/map-data.lock.yaml',
 )
 # 공급 버전(1.3.9), API 및 스키마 필드는 검사하지 않는다.
-ASSET_VERSION_TOKEN = re.compile(r'(?:^|[./_-])(v\d+(?:-r\d*)?)(?=$|[./_-])', re.I)
+ASSET_VERSION_TOKEN = re.compile(r'(?:^|[./_-])(v\d+)(?=$|[./_-])', re.I)
 
 
 # 숫자로만 된 공급 버전, -source 원본 구분자와 -32 크기 표기는 유지한다.
 NONFINAL_SUFFIX = re.compile(
-    r'(?:^|[./_-])v1(?:\.[0-9]|[._-](?:edit(?:ed)?|candidate|test|draft|rev(?:ision)?|r)(?=[0-9./_-]|$))', re.I)
+    r'(?:^|[./_-])v\d+(?:\.\d|[._-]?(?:edit(?:ed)?|candidate|test|draft|rev(?:ision)?|r)(?=[\d./_-]|$))', re.I)
 
 
 def check_asset_path(asset_relative_path):

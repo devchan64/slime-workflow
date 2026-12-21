@@ -137,6 +137,44 @@ class AnimationRevisionTests(unittest.TestCase):
         with allocate_animation_revision('test.idle', output_history_root=self.review_root_path) as version:
             self.assertEqual(version, 'v1-r13')
 
+    def test_incomplete_receipts_reserve_numbers_without_reuse(self):
+        from workflow.common.animation_revisions import allocate_animation_revision
+        identifier = 'test.hurt'
+        directory = self.review_root_path / 'assets/.local/sprite-revisions' / identifier / 'generated'
+        directory.mkdir(parents=True)
+        originals = {
+            1: b'{',
+            2: b'[]',
+            3: b'{"animationId":"other.hurt","version":"v1-r3","sourceKey":"one"}',
+            4: b'{"animationId":"test.hurt","version":"v1-r1","sourceKey":"one"}',
+            5: b'{"animationId":"test.hurt","version":"v1-r5","sourceKey":"two","sourceKey":"one"}',
+            6: b'{"sourceKey":"one"}',
+        }
+        for number, data in originals.items():
+            (directory / f'v1-r{number}.json').write_bytes(data)
+        with self.assertLogs('workflow.common.animation_revisions', level='WARNING'):
+            with self.assertRaisesRegex(ValueError, '다음 테스트 회차'):
+                with allocate_animation_revision(identifier, 'v1-r6', candidate_source_key='one'):
+                    self.fail('불완전한 회차를 재사용했습니다.')
+            for key, expected in [('one', 'v1-r7'), ('two', 'v1-r8'), ('one', 'v1-r7')]:
+                with allocate_animation_revision(identifier, candidate_source_key=key) as version:
+                    self.assertEqual(version, expected)
+        for number, data in originals.items():
+            self.assertEqual((directory / f'v1-r{number}.json').read_bytes(), data)
+
+    def test_conflicting_candidate_receipts_are_not_selected_by_directory_order(self):
+        from workflow.common.animation_revisions import allocate_animation_revision
+        identifier = 'test.hurt'
+        directory = self.review_root_path / 'assets/.local/sprite-revisions' / identifier / 'generated'
+        directory.mkdir(parents=True)
+        for version in ('v1-r1', 'v1-r2'):
+            (directory / (version + '.json')).write_text(json.dumps(
+                dict(animationId=identifier, version=version, sourceKey='one')))
+        with self.assertRaisesRegex(ValueError, '여러 회차'):
+            with allocate_animation_revision(identifier, candidate_source_key='one'):
+                self.fail('중복 발급된 회차를 선택했습니다.')
+        self.assertEqual(len(list(directory.iterdir())), 2)
+
     def test_damaged_history_does_not_block_other_actions(self):
         from workflow.common.animation_revisions import allocate_animation_revision
         directory = self.review_root_path/'history/animation-anchor-edits/day/run'

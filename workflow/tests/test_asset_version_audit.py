@@ -74,6 +74,7 @@ class AssetVersionAuditTests(unittest.TestCase):
 
     def test_nonfinal_paths_rejected_even_after_commit(self):
         for version in ('v1-edit-2026-01', 'v1.edit-id', 'v1.2', 'v1.02.3', 'v1_EDIT_2',
+                        'v1r2', 'v1R2', 'v1r', 'v2r3', 'v1r02', 'v1rev2', 'v1test3', 'v1-r01',
                         'v1-r1', 'v1.r1', 'v1_r2', 'v1-test', 'v1-draft', 'v1-candidate-3'):
             with self.subTest(version=version):
                 path = f'assets/tree-{version}.png'

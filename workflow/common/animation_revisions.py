@@ -47,10 +47,24 @@ def anchor_receipt_path(source):
     return path
 
 
+def unique_receipt_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError('회차 발급 기록에 중복 필드가 있습니다.')
+    return fields
+
+
+def read_generated_receipt(path, identifier):
+    receipt = json.loads(path.read_bytes(), object_pairs_hook=unique_receipt_fields)
+    if (not isinstance(receipt, dict) or receipt.get('animationId') != identifier
+            or receipt.get('version') != path.stem or 'sourceKey' not in receipt):
+        raise ValueError('회차 발급 정보 불일치')
+    return receipt
+
+
 def read_anchor_receipt(path, source):
-    receipt = json.loads(path.read_bytes())
-    if (not isinstance(receipt, dict) or receipt.get('animationId') != source['animationId']
-            or receipt.get('version') != source['animationVersion'] or receipt.get('sourceKey') is not None):
+    receipt = read_generated_receipt(path, source['animationId'])
+    if receipt['version'] != source['animationVersion'] or receipt['sourceKey'] is not None:
         raise ValueError('앵커 회차 발급 정보 불일치')
     return receipt
 
@@ -139,6 +153,8 @@ def allocate_animation_revision(animation_asset_identifier, requested_version_la
                                 imported_coordinate_path=None):
     """등록 영수증과 생성 기록을 구분해 생성 기록만으로 등록을 승인하지 않는다."""
     validate_animation_identifier(animation_asset_identifier)
+    if candidate_source_key is not None and (not isinstance(candidate_source_key, str) or not candidate_source_key.strip()):
+        raise ValueError('후보 출처 키 오류')
     asset_repository_root = Path(asset_repository_root or os.environ.get('SLIME_ASSETS_ROOT', DEFAULT_ASSET_REPOSITORY)).resolve()
     generated_candidate_request = output_history_root is not None or candidate_source_key is not None
     revision_history_root = checked_history_directory(
@@ -156,6 +172,7 @@ def allocate_animation_revision(animation_asset_identifier, requested_version_la
                 imported_version_match = CANDIDATE_VERSION_PATTERN.fullmatch(str(imported_source_record.get('animationVersion')))
                 if imported_version_match:
                     greatest_revision_number = max(greatest_revision_number, int(imported_version_match[1]))
+        reusable_version = None
         for receipt_directory_path in (revision_history_root, generated_history_root):
             for existing_receipt_path in receipt_directory_path.glob('v1-r*.json'):
                 existing_revision_match = CANDIDATE_VERSION_PATTERN.fullmatch(existing_receipt_path.stem)
@@ -164,12 +181,24 @@ def allocate_animation_revision(animation_asset_identifier, requested_version_la
                 if existing_receipt_path.is_symlink() or not existing_receipt_path.is_file():
                     raise ValueError('테스트 회차 링크 또는 파일 오류')
                 greatest_revision_number = max(greatest_revision_number, int(existing_revision_match[1]))
-                if (candidate_source_key and receipt_directory_path == generated_history_root
-                        and json.loads(existing_receipt_path.read_bytes()).get('sourceKey') == candidate_source_key):
-                    if requested_version_label not in ('test', existing_receipt_path.stem):
-                        raise ValueError('같은 후보에 다른 회차를 지정할 수 없습니다.')
-                    yield existing_receipt_path.stem
-                    return
+                if candidate_source_key is None or receipt_directory_path != generated_history_root:
+                    continue
+                # 손상된 기록도 번호를 점유한다. 다른 후보에 같은 번호를 발급하지 않는다.
+                try:
+                    receipt = read_generated_receipt(existing_receipt_path, animation_asset_identifier)
+                except ValueError:
+                    logging.getLogger(__name__).warning('회차 재사용 제외, 원본 보존 %s', existing_receipt_path)
+                    continue
+                if receipt['sourceKey'] != candidate_source_key:
+                    continue
+                if reusable_version is not None:
+                    raise ValueError('같은 후보에 여러 회차가 발급되어 이력 확인이 필요합니다.')
+                reusable_version = existing_receipt_path.stem
+        if reusable_version is not None:
+            if requested_version_label not in ('test', reusable_version):
+                raise ValueError('같은 후보에 다른 회차를 지정할 수 없습니다.')
+            yield reusable_version
+            return
         # 공용 영수증 도입 전에 생성된 실행 폴더도 다음 회차 계산에 포함한다.
         for review_output_root in {ANIMATION_REVIEW_ROOT, Path(output_history_root or ANIMATION_REVIEW_ROOT)}:
             animation_history_root = review_output_root / animation_asset_identifier
