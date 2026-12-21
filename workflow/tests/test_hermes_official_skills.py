@@ -10,6 +10,14 @@ SKILLS = WORKSPACE / 'workflow/domains/hermes_agent/official_skills'
 
 
 class OfficialSkillsTests(unittest.TestCase):
+    def test_writer_document_version_rules(self):
+        for path in (SKILLS / 'slime-writer-document/SKILL.md', SKILLS.parent / 'skills/writer-document/SKILL.md'):
+            with self.subTest(path=path):
+                text = path.read_text(encoding='utf-8')
+                for rule in ('문서 버전: v1', 'guide-v1-r1.md', 'guide-v1-r2.md', '최대 회차', '개정 이력', '내부 명세 버전'):
+                    self.assertIn(rule, text)
+
+
     def test_illustration_example_uses_separate_id_and_confirmed_version(self):
         import re
         for path in (WORKSPACE / 'skills/hermes/openai-credit-image-generation/SKILL.md',
