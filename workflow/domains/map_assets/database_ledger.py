@@ -1,6 +1,7 @@
 """개발 DB의 검증된 데이터를 에셋 저장소의 배포 원장으로 반영한다."""
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, RegistrationPending
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
+from workflow.domains.map_assets.billboard_versions import prepare_billboard_consumers, update_billboard_registration
 from copy import deepcopy
 import hashlib
 from workflow.domains.map_assets.display_lock import prepare_display_lock
@@ -80,6 +81,7 @@ def _publish_content_asset_ledger(current_asset_root, current_payload_record, *,
             versions.setdefault((entry['managementId'], entry['version']), []).append(entry)
     current_catalog_record['review_categories']=current_payload_record['types']
     current_asset_lookup=resolve_active_ledger_assets(current_payload_record['assets'],current_catalog_record['billboards'])
+    changed_texture_sources = {}
     # 이미지 내용은 저장 단계에서 게시되고 원장은 지연 동기화한다.
     for current_catalog_asset in current_catalog_record['billboards']:
         current_database_image=current_asset_lookup[current_catalog_asset['texture_key']]['image']
@@ -87,7 +89,7 @@ def _publish_content_asset_ledger(current_asset_root, current_payload_record, *,
         current_image_path=current_asset_root/current_database_image['path']
         if current_database_image['path']!=current_source_record['path'] and current_database_image['path']!='assets/billboards/versions/'+current_database_image['sha256']+'.png':
             raise ValueError('불변 이미지 버전 경로가 아닙니다: '+current_catalog_asset['texture_key'])
-        if current_image_path.is_symlink() or not current_image_path.resolve().is_relative_to(current_asset_root) or hashlib.sha256(current_image_path.read_bytes()).hexdigest()!=current_database_image['sha256']:
+        if current_image_path.resolve()!=current_image_path or not current_image_path.resolve().is_relative_to(current_asset_root) or hashlib.sha256(current_image_path.read_bytes()).hexdigest()!=current_database_image['sha256']:
             raise ValueError('DB 이미지와 실제 원본 해시가 다릅니다: '+current_catalog_asset['texture_key'])
         from PIL import Image
         with Image.open(current_image_path) as current_source_image:
@@ -99,19 +101,15 @@ def _publish_content_asset_ledger(current_asset_root, current_payload_record, *,
             raise ValueError('이미지 등록부와 카탈로그가 다릅니다')
         if current_database_image['imageId']!=current_asset_reference['management_id']:
             raise ValueError('이미지 관리 ID 변경은 별도 등록이 필요합니다.')
-        current_new_registry_record=deepcopy(current_registry_matches[0])
-        current_new_registry_record.update({current_field_name:current_database_image[current_field_name] for current_field_name in ('path','sha256','width','height','version')})
-        version_key = (current_database_image['imageId'], current_database_image['version'])
-        current_existing_versions = versions.get(version_key, [])
-        if current_existing_versions:
-            if len(current_existing_versions)!=1 or any(current_existing_versions[0][current_field_name]!=current_new_registry_record[current_field_name]
-                    for current_field_name in ('path','sha256','width','height')):
-                raise ValueError('등록된 불변 이미지 버전의 내용 불일치')
-        else:
-            current_registry_record['assets'].append(current_new_registry_record)
-            versions[version_key] = [current_new_registry_record]
-        current_asset_reference['version']=current_database_image['version']
-        current_catalog_asset['source_file']={current_field_name:current_database_image[current_field_name] for current_field_name in ('path','sha256','width','height')}
+        current_texture_key = current_catalog_asset['texture_key']
+        update_billboard_registration(current_asset_root, current_registry_matches[0], current_database_image, current_texture_key)
+        current_catalog_asset['source_file'] = {field:current_database_image[field] for field in ('path','sha256','width','height')}
+        if current_asset_lookup[current_texture_key]['retired']:
+            changed_texture_sources[current_texture_key] = (current_source_record, None)
+        elif current_source_record != current_catalog_asset['source_file']:
+            changed_texture_sources[current_texture_key] = (current_source_record, current_catalog_asset['source_file'])
+    if len({entry['path'] for entry in current_registry_record['assets']}) != len(current_registry_record['assets']):
+        raise ValueError('빌보드 등록 경로 중복')
     # 폐기된 에셋은 원본 파일·등록 이력을 보존하고 활성 카탈로그에서 제외한다.
     current_retired_identifiers={current_asset_identifier for current_asset_identifier,current_asset_record in current_asset_lookup.items()
         if current_asset_record['retired']}
@@ -258,6 +256,7 @@ def _publish_content_asset_ledger(current_asset_root, current_payload_record, *,
                 current_pending_files[current_target_path]=current_staged_path.read_bytes()
     current_frontend_lock = prepare_display_lock(current_asset_root, current_original_files, current_pending_files)
     current_consumer_locks = {current_backend_lock, current_frontend_lock}
+    current_consumer_locks.update(prepare_billboard_consumers(current_asset_root, changed_texture_sources, current_original_files, current_pending_files))
     for current_target_path,current_original_bytes in current_original_files.items():
         if current_target_path.is_symlink() or (current_target_path not in current_consumer_locks and not current_target_path.resolve().is_relative_to(current_asset_root)):
             raise ValueError('원장 반영 대상 경로 이탈')
@@ -321,7 +320,7 @@ def _publish_content_asset_ledger(current_asset_root, current_payload_record, *,
             'beforeSha256':hashlib.sha256(current_original_files[current_target_path]).hexdigest() if current_original_files[current_target_path] is not None else None,
             'afterSha256':hashlib.sha256(current_file_bytes).hexdigest()}
             for current_target_path,current_file_bytes in sorted(current_pending_files.items()) if current_target_path not in current_consumer_locks and not isinstance(current_target_path, RegistrationEdit)],
-        'consumerLocksUpdated':bool(current_map_changes)}
+        'consumerLocksUpdated':bool(current_consumer_locks.intersection(current_pending_files))}
 
 
 def resolve_active_ledger_assets(current_database_assets,current_catalog_assets):

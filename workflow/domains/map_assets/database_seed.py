@@ -1,5 +1,6 @@
 """등록 원본을 백엔드 최초 적재용 전달 계약으로 변환한다."""
 import hashlib
+from workflow.common.asset_registrations import RegistrationEdit
 from pathlib import Path
 from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog, load_unique_yaml_document
 from workflow.common.sprite_display_properties import validate_sprite_display_properties
@@ -14,6 +15,12 @@ def build_billboard_database_seed(current_asset_root, current_public_asset_prefi
     current_property_records = load_unique_yaml_document(current_asset_root/'assets/maps/sprite-display-properties.yaml')['data']
     validate_sprite_display_properties(current_property_records)
     current_asset_records = []
+    # 기존 해시 경로 중에는 DB에서 v1로 적재된 원본도 있다. 경로로 이력 키를 추정하지 않는다.
+    image_history_versions = {}
+    if any(row['source_file']['path'].startswith('assets/billboards/versions/') for row in current_catalog_record['billboards']):
+        registration_document = load_unique_yaml_document(RegistrationEdit.open(current_asset_root))
+        image_history_versions = {row['path']:row['source']['billboardImageVersion']
+            for row in registration_document['assets'] if 'billboardImageVersion' in row['source']}
     for current_catalog_asset in current_catalog_record['billboards']:
         current_texture_identifier = current_catalog_asset['texture_key']
         current_family_record = current_catalog_record['families'][current_catalog_asset['family']]
@@ -26,7 +33,7 @@ def build_billboard_database_seed(current_asset_root, current_public_asset_prefi
         current_asset_records.append({'assetId':current_texture_identifier,
             'assetType':current_family_record['review_category'],'name':current_family_record['name'],
             'image':{'imageId':current_catalog_asset['asset_ref']['management_id'],
-                'version':current_catalog_asset['asset_ref']['version'],
+                'version':image_history_versions.get(current_source_record['path'], current_catalog_asset['asset_ref']['version']),
                 'path':current_source_record['path'],'sha256':current_source_record['sha256'],
                 'width':current_source_record['width'],'height':current_source_record['height'],
                 'publishedPath':current_public_asset_prefix.rstrip('/')+'/'+current_source_record['path']},

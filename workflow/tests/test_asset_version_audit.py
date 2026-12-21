@@ -68,3 +68,23 @@ class AssetVersionAuditTests(unittest.TestCase):
                 self.assertIn('ui-assets.lock.yaml', validation_error_text)
                 self.assertIn(expected_error_text, validation_error_text)
         self.assertIn('중복', self.check_lock_entries(self.consumer_lock_entry, self.consumer_lock_entry))
+
+    def test_billboard_history_requires_matching_texture_and_source(self):
+        previous_image_source = 'assets/billboards/tree-v1.png'
+        immutable_image_digest = 'b'*64
+        immutable_image_source = 'assets/billboards/versions/'+immutable_image_digest+'.png'
+        logical_sprite_path = 'assets/structures/tree-v1.png'
+        previous_registration_entry = dict(managementId='tree',version='v1',path=previous_image_source)
+        source_registration_data = dict(billboardTextureKey='tree-v1',billboardImageVersion='source-sha256-'+immutable_image_digest,
+                                        previousRegistrations=[previous_registration_entry])
+        active_registration_entry = dict(managementId='tree',version='v1',path=immutable_image_source,
+                                         sha256=immutable_image_digest,source=source_registration_data)
+        for selected_texture_key, expected_error_count in [('tree-v1',0),('grass-v1',1)]:
+            source_registration_data['billboardTextureKey'] = selected_texture_key
+            validation_error_messages = []
+            check_consumer_lock('slime-frontend/sprite-assets.lock.yaml',
+                dict(repository='slime-assets',files=[dict(path=logical_sprite_path,source_path=immutable_image_source,
+                                                          sha256=immutable_image_digest)]),
+                dict(files=[dict(path=logical_sprite_path,source_path=previous_image_source)]),
+                {immutable_image_source:active_registration_entry}, validation_error_messages)
+            self.assertEqual(len(validation_error_messages),expected_error_count)

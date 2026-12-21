@@ -1,5 +1,6 @@
 """불변 이미지 파일을 게시한 뒤 DB 이미지 참조·공용 속성을 저장한다."""
 import hashlib
+from workflow.domains.map_assets.billboard_versions import billboard_image_version
 import io
 import json
 import os
@@ -41,9 +42,10 @@ def prepare_database_image_request(current_input_record,current_asset_record,cur
     if not current_original_image['publishedPath'].endswith('/'+current_original_image['path']):
         raise ValueError('이미지 게시 경로가 등록 경로와 일치하지 않습니다.')
     current_relative_path='assets/billboards/versions/'+current_output_hash+'.png'
-    current_image_record={**current_original_image,'version':'source-sha256-'+current_output_hash,'path':current_relative_path,
+    current_image_record={**current_original_image,'path':current_relative_path,
         'sha256':current_output_hash,'width':current_preview_record['after'][0],'height':current_preview_record['after'][1],
         'publishedPath':current_original_image['publishedPath'][:-len(current_original_image['path'])]+current_relative_path}
+    current_image_record['version'] = billboard_image_version(current_image_record)
     current_backend_request={'requestId':'image-'+uuid4().hex,'expectedRevision':current_asset_record['revision'],
         'properties':current_property_values,'image':current_image_record}
     current_prepared_record={'input':current_input_record,'assetId':current_asset_record['assetId'],'request':current_backend_request,'preview':current_preview_record}
@@ -98,7 +100,8 @@ def save_database_image_change(current_request_payload):
     current_target_path=current_asset_root/current_image_record['path']
     current_target_path.parent.mkdir(parents=True,exist_ok=True)
     if not current_target_path.resolve().is_relative_to(current_asset_root) or current_target_path.is_symlink():raise ValueError('이미지 저장 경로 이탈')
-    if current_image_record['path']!='assets/billboards/versions/'+current_image_record['sha256']+'.png':
+    if (current_image_record['path']!='assets/billboards/versions/'+current_image_record['sha256']+'.png'
+            or current_image_record['version'] != billboard_image_version(current_image_record)):
         raise ValueError('이전 이미지 저장 요청입니다. 범위를 다시 확인하세요.')
     import fcntl
     current_state_directory=current_asset_root/'.local/content-ledger'

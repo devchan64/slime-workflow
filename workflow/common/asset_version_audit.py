@@ -60,6 +60,19 @@ def check_active_registrations(asset_repository_root, registration_entries, audi
     return active_registration_index
 
 
+def matches_billboard_replacement(logical_asset_path, previous_source_path, registration_entry):
+    """같은 논리 키의 이전 등록과 새 불변 이미지가 모두 확인될 때만 경로 전환을 허용한다."""
+    source_registration_data = registration_entry.get('source', {})
+    billboard_texture_key = source_registration_data.get('billboardTextureKey')
+    return (billboard_texture_key and logical_asset_path == f'assets/structures/{billboard_texture_key}.png'
+            and registration_entry['version'] == 'v1'
+            and registration_entry['path'] == 'assets/billboards/versions/' + registration_entry['sha256'] + '.png'
+            and source_registration_data.get('billboardImageVersion') == 'source-sha256-' + registration_entry['sha256']
+            and any(row['path'] == previous_source_path and row['version'] == 'v1'
+                    and row['managementId'] == registration_entry['managementId']
+                    for row in source_registration_data.get('previousRegistrations', [])))
+
+
 def check_consumer_lock(lock_relative_path, current_lock_data, baseline_lock_data,
                         active_registration_index, audit_errors):
     if current_lock_data.get('repository') != 'slime-assets' or not current_lock_data.get('files'):
@@ -84,7 +97,11 @@ def check_consumer_lock(lock_relative_path, current_lock_data, baseline_lock_dat
                 raise ValueError('원본 경로 누락')
             registered_source_path = lock_file_entry.get('source_path', logical_asset_path)
             check_asset_path(registered_source_path)
-            if baseline_path_index.get(logical_asset_path) != registered_source_path:
+            previous_source_path = baseline_path_index.get(logical_asset_path)
+            if (previous_source_path != registered_source_path
+                    and not (lock_relative_path.endswith('sprite-assets.lock.yaml') and previous_source_path
+                             and matches_billboard_replacement(logical_asset_path, previous_source_path,
+                                                              active_registration_index.get(registered_source_path, {})))):
                 audit_errors.append(f'{lock_relative_path}: {logical_asset_path} → {registered_source_path} 경로 변경')
             if registered_source_path not in active_registration_index:
                 raise ValueError(f'활성 등록 누락 {registered_source_path}')

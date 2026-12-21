@@ -397,6 +397,12 @@ GUI와 CLI는 `tools/manager.py command map-assets resize --payload-file <파일
 
 공용 빌보드 편집기는 그림자 열·행 이동(-4~4타일)과 가로·세로 배율(0.1~4)을 제공한다. 기본값은 중앙 0·0과 배율 1·1이며, 값은 공용 표시 속성에 저장되어 게임·맵 검수에 함께 적용된다. 미리보기는 동일 렌더러를 사용한다. 타원은 화면 가로·세로, 긴 점유 직사각형은 지면 열·행 길이 배율이다.
 
+### 빌보드 이미지 재확정
+
+DB에서 교체 이미지는 `source-sha256-<해시>`와 `assets/billboards/versions/<해시>.png`로 보존한다. 발행 시 관리 ID와 등록 버전 `v1`, 카탈로그의 `asset_ref.version`, 소비자 논리 경로 `assets/structures/<텍스처 키>.png`를 유지한다. 등록 출처의 `billboardImageVersion`은 내부 이미지 키이며 `previousRegistrations`에 직전 등록 정보를 순서대로 남긴다. 기존 해시 파일 중 내부 버전이 `v1`인 원본은 경로만으로 버전을 추정하지 않는다.
+
+발행 시 카탈로그 원본과 장식 목록 `scenery.asset-list.yaml`, `sprite-assets.lock.yaml`의 원본 경로와 해시를 같이 확인한다. 이전 경로나 해시가 일치하지 않으면 발행을 중단하고 해당 참조를 확인한다. 발행 후 `./scripts/check-asset-versions.sh`로 검증한다.
+
 ### 빌보드 폐기
 
 파일 기반 폐기를 확인하면 원본 이미지와 등록부 항목을 삭제하고 활성 카탈로그·공용 속성·맵 객체·프론트엔드 목록·소비자 잠금을 함께 갱신한다. 실패 시 원복한다. 프레임 메타데이터가 있는 빌보드는 별도 검수가 필요하므로 UI 폐기를 거절한다. 취소는 아무것도 변경하지 않는다.

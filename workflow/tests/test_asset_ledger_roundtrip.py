@@ -51,7 +51,12 @@ class AssetLedgerRoundtripTests(unittest.TestCase):
             current_asset_root.mkdir()
             from workflow.common.asset_registrations import registration_bytes
             (current_asset_root/'registration-fixture.yaml').write_bytes(registration_bytes(current_source_root))
-            for current_relative_path in ('assets/maps','assets/billboards','assets/sprites/effects'):
+            consumer_fixture_root = current_asset_root.parent/'slime-frontend'
+            for consumer_relative_path in ('sprite-assets.lock.yaml','src/game/terrain/scenery.asset-list.yaml'):
+                consumer_fixture_path = consumer_fixture_root/consumer_relative_path
+                consumer_fixture_path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(current_source_root.parent/'slime-frontend'/consumer_relative_path, consumer_fixture_path)
+            for current_relative_path in ('assets/maps','assets/billboards','assets/buildings','assets/sprites/effects'):
                 shutil.copytree(current_source_root/current_relative_path,current_asset_root/current_relative_path)
             current_lock_path=current_asset_root.parent/'public-consumer/map-data.lock.yaml'
             current_lock_path.parent.mkdir()
@@ -119,9 +124,40 @@ class AssetLedgerRoundtripTests(unittest.TestCase):
             current_test_case.assertEqual((current_asset_root/current_previous_image['path']).read_bytes(),current_previous_bytes)
             current_image_versions=[current_registry_record for current_registry_record in load_unique_yaml_document(current_asset_root/'registration-fixture.yaml')['assets']
                 if current_registry_record['managementId']==current_previous_image['imageId']]
-            current_test_case.assertIn(current_previous_image['version'],{current_registry_record['version'] for current_registry_record in current_image_versions})
-            current_test_case.assertIn(current_selected_asset['image']['version'],{current_registry_record['version'] for current_registry_record in current_image_versions})
+            current_active_registration = next(row for row in current_image_versions if row['version']=='v1')
+            current_test_case.assertEqual(current_active_registration['source']['billboardImageVersion'], current_selected_asset['image']['version'])
+            current_test_case.assertEqual(current_active_registration['source']['previousRegistrations'][-1]['path'], current_previous_image['path'])
+            current_texture_key = current_selected_asset['assetId']
+            def verify_consumer_references():
+                current_consumer_lock = load_unique_yaml_document(consumer_fixture_root/'sprite-assets.lock.yaml')['files']
+                current_scenery_list = load_unique_yaml_document(consumer_fixture_root/'src/game/terrain/scenery.asset-list.yaml')
+                current_logical_path = 'assets/structures/'+current_texture_key+'.png'
+                current_test_case.assertEqual([row for row in current_consumer_lock if row['path']==current_logical_path],
+                    [dict(path=current_logical_path, source_path=current_selected_asset['image']['path'], sha256=current_selected_asset['image']['sha256'])])
+                current_test_case.assertEqual(current_scenery_list[current_texture_key.replace('-','_')], current_selected_asset['image']['path'])
+                current_catalog_entry = next(row for row in load_billboard_catalog(current_asset_root)['billboards'] if row['texture_key']==current_texture_key)
+                current_test_case.assertEqual(current_catalog_entry['asset_ref']['version'],'v1')
+                current_test_case.assertEqual(current_catalog_entry['source_file']['path'],current_selected_asset['image']['path'])
+            verify_consumer_references()
             current_test_case.assertEqual(publish_content_asset_ledger(current_asset_root,current_changed_payload)['updatedFiles'],0)
+            from workflow.domains.map_assets.database_seed import build_billboard_database_seed
+            restored_seed_data = build_billboard_database_seed(current_asset_root,'/assets')
+            current_test_case.assertEqual(next(row['image']['version'] for row in restored_seed_data['assets']
+                if row['assetId']==current_texture_key),current_selected_asset['image']['version'])
+            current_second_source = current_changed_payload['assets'][2]['image']
+            current_second_path = 'assets/billboards/versions/'+current_second_source['sha256']+'.png'
+            shutil.copyfile(current_asset_root/current_second_source['path'],current_asset_root/current_second_path)
+            current_selected_asset['image'].update({field:current_second_source[field] for field in ('sha256','width','height')})
+            current_selected_asset['image'].update(path=current_second_path, publishedPath='/assets/'+current_second_path,
+                version='source-sha256-'+current_second_source['sha256'])
+            current_changed_payload['generation']+=1
+            publish_content_asset_ledger(current_asset_root,current_changed_payload)
+            verify_consumer_references()
+            current_test_case.assertEqual((current_asset_root/current_version_path).read_bytes(),current_replacement_bytes)
+            current_stored_registration = next(row for row in load_unique_yaml_document(current_asset_root/'registration-fixture.yaml')['assets']
+                if row['path']==current_second_path)
+            current_test_case.assertEqual([row['path'] for row in current_stored_registration['source']['previousRegistrations']][-2:],
+                [current_previous_image['path'],current_version_path])
             current_retired_payload=copy.deepcopy(current_changed_payload)
             current_retired_asset=current_retired_payload['assets'][0]
             current_retired_asset['retired']=True
@@ -135,6 +171,10 @@ class AssetLedgerRoundtripTests(unittest.TestCase):
             publish_content_asset_ledger(current_asset_root,current_retired_payload)
             current_test_case.assertNotIn(current_retired_asset['assetId'],
                 {current_catalog_asset['texture_key'] for current_catalog_asset in load_billboard_catalog(current_asset_root)['billboards']})
+            current_test_case.assertNotIn(current_texture_key.replace('-','_'),
+                load_unique_yaml_document(consumer_fixture_root/'src/game/terrain/scenery.asset-list.yaml'))
+            current_test_case.assertNotIn('assets/structures/'+current_texture_key+'.png',
+                {row['path'] for row in load_unique_yaml_document(consumer_fixture_root/'sprite-assets.lock.yaml')['files']})
             current_test_case.assertNotIn(current_retired_asset['assetId'],load_unique_yaml_document(current_asset_root/'assets/maps/sprite-display-properties.yaml')['data'])
             current_test_case.assertEqual(hashlib.sha256(current_original_image.read_bytes()).hexdigest(),current_original_hash)
             current_registry_records=load_unique_yaml_document(current_asset_root/'registration-fixture.yaml')['assets']

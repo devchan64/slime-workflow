@@ -86,3 +86,21 @@ class DatabaseImageTests(unittest.TestCase):
                 current_api_mock.assert_not_called()
                 self.assertEqual(current_version_path.read_bytes(),b'conflicting-version')
                 self.assertEqual(current_source_path.read_bytes(),current_original_bytes)
+
+    def test_billboard_replacement_rejects_stale_consumer(self):
+        from workflow.domains.map_assets.billboard_versions import prepare_billboard_consumers
+        with TemporaryDirectory() as temporary_root_name:
+            asset_repository_root = Path(temporary_root_name).resolve()/'slime-assets'
+            frontend_repository_root = asset_repository_root.parent/'slime-frontend'
+            scenery_list_path = frontend_repository_root/'src/game/terrain/scenery.asset-list.yaml'
+            scenery_list_path.parent.mkdir(parents=True)
+            scenery_list_path.write_text('tree_v1: assets/billboards/tree-v1.png\n')
+            sprite_lock_path = frontend_repository_root/'sprite-assets.lock.yaml'
+            sprite_lock_path.write_text('schema_version: 1\nrepository: slime-assets\nfiles:\n'
+                '- path: assets/structures/tree-v1.png\n  source_path: assets/billboards/tree-v1.png\n  sha256: stale\n')
+            previous_image_record = dict(path='assets/billboards/tree-v1.png', sha256='a'*64)
+            pending_file_bytes = {}
+            with self.assertRaisesRegex(ValueError, '소비자 잠금'):
+                prepare_billboard_consumers(asset_repository_root, {'tree-v1':(previous_image_record,None)},
+                                            {},pending_file_bytes)
+            self.assertEqual(pending_file_bytes,{})
