@@ -50,7 +50,8 @@ class BattleRendererBundleTest(unittest.TestCase):
                 embedded_animation_data = json.JSONDecoder().raw_decode(renderer_module_text, animation_object_start)[0]
                 self.assertSetEqual(set(embedded_animation_data), set(locked_animation_data))
                 for animation_source_path, expected_animation_data in locked_animation_data.items():
-                    self.assertEqual(embedded_animation_data[animation_source_path], expected_animation_data, animation_source_path)
+                    with self.subTest(animation=animation_source_path):
+                        self.assertEqual(embedded_animation_data[animation_source_path], expected_animation_data, animation_source_path)
 
     def test_renderer_setup_builds_and_installs_both_pinned_packages(self):
         with tempfile.TemporaryDirectory() as temporary_directory:

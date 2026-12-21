@@ -40,6 +40,7 @@ run_audit_stage 지도 node ../slime-frontend/scripts/prepare-map-assets.mjs --c
 run_audit_stage UI node ../slime-frontend/scripts/prepare-map-assets.mjs --ui --check
 run_audit_stage 회귀 .venv/bin/python -m unittest -v workflow.tests.test_asset_version_audit \
   generators.animation.tests.test_walk_packing workflow.tests.test_animation_revisions workflow.tests.test_sheet_versions \
-  workflow.tests.test_anchor_asset_update workflow.tests.test_registration_delivery
+  workflow.tests.test_anchor_asset_update workflow.tests.test_registration_delivery \
+  workflow.tests.test_battle_renderer_bundle
 report_audit_step "완료 실패 단계 $audit_failure_count / $audit_log_path"
 exit "$audit_failure_count"
