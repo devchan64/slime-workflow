@@ -9,7 +9,7 @@
 | [reedhaven-world-scene-v1.png](reedhaven-world-scene-v1.png) | 세계관 장면: 들판 기록이 서점으로 돌아오는 순간 | `267545c9ab05464d8897c849d658105cd3ceac4a49ab36e73ae774e9f3bedc8a` |
 | [reedhaven-bookshop-elevations-v1.png](reedhaven-bookshop-elevations-v1.png) | 서점 01 · 서점 외부 투상도 | `fd90209753c38183d3672cd224100a7d69df98d88ec44c4e2d3f90f2ec22b309` |
 | [reedhaven-bookshop-plan-v1.png](reedhaven-bookshop-plan-v1.png) | 서점 02 · 평면도와 출입 동선 | `256bd6811216b4a6b241f99009ac0f39b37b06bcfc2882b9b6a807f8c690e8cf` |
-| [reedhaven-bookshop-interior-v1.png](reedhaven-bookshop-interior-v1.png) | 서점 03 · 입구에서 본 서점 | `e62c8115333a35a11ac016b08595983483eb23cc9c6f0dd53744c99cfa8bfbf8` |
+| [reedhaven-bookshop-interior-v1.png](reedhaven-bookshop-interior-v1.png) | 서점 03 · 입구에서 본 서점 | `4e6e02aba69787e31732dd609305533204242afe120b9e893caf4c94a2d60032` |
 | [reedhaven-bookshop-table-v1.png](reedhaven-bookshop-table-v1.png) | 서점 04 · 기록 열람 탁자 | `629d13fe7d802367b8fb080a30bbd47e043891820ab3af87e8177afc7982d66c` |
 | [reedhaven-bookshop-reverse-v1.png](reedhaven-bookshop-reverse-v1.png) | 서점 05 · 책장 쪽에서 본 출입구 | `5825b54f8f9584aaa8ffc05f013b6c48539d58a1ac114355a0c14d97305ed09b` |
 | [reedhaven-bookshop-records-v1.png](reedhaven-bookshop-records-v1.png) | 서점 06 · 인수표와 기록 소품 | `fab83f2a0a4ee481bdf6258f13091f683f07318532c52a83a1631d4d76807cb5` |

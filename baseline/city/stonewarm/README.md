@@ -5,12 +5,12 @@
 | 이미지 | 참조 용도 | SHA-256 |
 |---|---|---|
 | [stonewarm-v1.png](stonewarm-v1.png) | 도시 전경 | `602f3b91883870ef8105845f240087fe68063f4f994fb03121129b269f535375` |
-| [stonewarm-eagle-eye-v1.png](stonewarm-eagle-eye-v1.png) | 이글아이뷰 원경 | `ce5ae61c241d33779b36e8d0fcebb0331211c14100cb21ae940adc6677cd9db3` |
+| [stonewarm-eagle-eye-v1.png](stonewarm-eagle-eye-v1.png) | 이글아이뷰 원경 | `beacdeab4c612db4644ca521a14a52bd7c8ad6311812ce4320567ae5390b0d10` |
 | [stonewarm-world-scene-v1.png](stonewarm-world-scene-v1.png) | 세계관 장면: 돌을 분류하고 작업을 인계하는 공방 | `6b04850a246c5091b6f348617aafee8045efdef1eefb2f0bf5325c6604d56d79` |
 | [stonewarm-mugyeom-workshop-approach-v1.png](stonewarm-mugyeom-workshop-approach-v1.png) | 무겸 공방 01 · 공방 진입 동선 | `ac797506a5fd1dce0b38e3ad8c8f26550e4745eb54364de9fb552e1c1ffec787` |
 | [stonewarm-mugyeom-workshop-front-v1.png](stonewarm-mugyeom-workshop-front-v1.png) | 무겸 공방 02 · 공방 정면과 망치 간판 | `724a6d7b77f9dbd6f6a8033e3a8ca0625101b54c533f8798db1657463a302d87` |
 | [stonewarm-mugyeom-workshop-plan-v1.png](stonewarm-mugyeom-workshop-plan-v1.png) | 무겸 공방 03 · 평면도와 외부 감식대 위치 | `8344719a9367167bbf7e2398ef521c8f03e9e525ff3de5727f9f336f6f68e9d7` |
-| [stonewarm-mugyeom-workshop-bench-v1.png](stonewarm-mugyeom-workshop-bench-v1.png) | 무겸 공방 04 · 감식 작업대와 채광 방향 | `d9ae0fda4433d90b1e1e30c1da92b464c37ff179834e52af3f9306c7db9ef37b` |
+| [stonewarm-mugyeom-workshop-bench-v1.png](stonewarm-mugyeom-workshop-bench-v1.png) | 무겸 공방 04 · 감식 작업대와 채광 방향 | `56cffed4331446ba2570ab770bea8123bd7019c6187732e4bdb99187d02091a7` |
 | [stonewarm-mugyeom-workshop-blocking-v1.png](stonewarm-mugyeom-workshop-blocking-v1.png) | 무겸 공방 05 · 무겸·가온·미레의 위치와 비례 | `c448e1b0a705e099387fb9c92b02218264082edc5b3a523a7bef7f18bc2892a1` |
 | [stonewarm-mugyeom-workshop-cut-v1.png](stonewarm-mugyeom-workshop-cut-v1.png) | 무겸 공방 06 · 기존 각인 홈을 가로지르는 새 절삭면 | `6560c66df6f438952ea829690e6d7c8b7ac1d997f0b65ed3f34bb2e2b94b55a7` |
 | [stonewarm-mugyeom-workshop-props-v1.png](stonewarm-mugyeom-workshop-props-v1.png) | 무겸 공방 07 · 숟가락과 구속 부품 및 포장용 천의 비례 | `2263a05bd0b2eaaf3d8ee4e9f8e91d568e0871e0ee7f146f8ded7172f14040cb` |

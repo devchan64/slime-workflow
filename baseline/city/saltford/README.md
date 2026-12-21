@@ -7,7 +7,7 @@
 | 이미지 | 참조 용도 | SHA-256 |
 |---|---|---|
 | [saltford-v1.png](saltford-v1.png) | 도시 전경 | `79571dae31bd6194c9369813c7a1e8127cb71c08e42e95afeff3c50d89eacd88` |
-| [saltford-eagle-eye-v1.png](saltford-eagle-eye-v1.png) | 이글아이뷰 원경 | `7f735ab687798671db133b3ac27f3bb4aef2f20671eaf409fe7cce43a0510d43` |
+| [saltford-eagle-eye-v1.png](saltford-eagle-eye-v1.png) | 이글아이뷰 원경 | `9b8828c25d92f48fe67d3355d08ebcc3bced57a20fc3411650b257d28afdc881` |
 | [saltford-world-scene-v1.png](saltford-world-scene-v1.png) | 세계관 장면: 마른 소금과 젖은 화물의 검수 | `015d4f0f39469794c5eb6164b694a3468da5c2318e04209d8c43294737147017` |
 
 ## 이글아이뷰 v1
