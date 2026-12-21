@@ -2,7 +2,7 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [broken-quarry-eagle-eye-v1.png](broken-quarry-eagle-eye-v1.png) | 이글아이뷰 환경 참고 | `baseline.field.broken-quarry.eagle-eye` | v1 | `3d865a7d2038ea3a62379f359641c387e05330392bcd8aadcb21288f0059ae76` |
+| [broken-quarry-eagle-eye-v1.png](broken-quarry-eagle-eye-v1.png) | 이글아이뷰 환경 참고 · r11 채택 | `baseline.field.broken-quarry.eagle-eye` | v1 | `5d3095e81d6e9ea5d8595c00d1d3ef95288ef2336551609a868e5e45743130d2` |
 | [broken-quarry-world-scene-v1.png](broken-quarry-world-scene-v1.png) | 세계관 장면: 폐석재 운반대와 권양 흔적 | `baseline.field.broken-quarry.world-scene` | v1 | `7af4dbaf81b149f8496e282af2fa16f4188874805614b8daf9512e18ea961492` |
 | [broken-quarry-rally-approach-v1.png](broken-quarry-rally-approach-v1.png) | 01 · 기록 적재장 접근로 전경 | `baseline.field.broken-quarry.rally.approach` | v1 | `fb53969d9523f179b31a1e8a7da72e2f05471506d9654d35dbffef006540b5af` |
 | [broken-quarry-rally-bend-v1.png](broken-quarry-rally-bend-v1.png) | 02 · 첫 굽이와 수레 자국 | `baseline.field.broken-quarry.rally.bend` | v1 | `9012baae6918c093f3dc2637039388082373c376028d72c43397a5dbfd4d4cfe` |
@@ -95,6 +95,6 @@
 
 ## 공용 소품
 
-[목재 기중기 4면 정투상도](../../props/quarry-wooden-derrick-orthographic-main.jpg)는 정면·측면·후면·평면의 외형 참조용이다. 권양기 지지대가 지면에 닿아 있으므로 상부 회전 동작은 별도로 검토한다.
+[목재 기중기 4면 정투상도](../../props/quarry-wooden-derrick-orthographic-main.jpg)는 정면·측면·후면·평면의 외형 참조용이다. 지면에는 8방향 기단만 고정한다. 붐과 도르래, 손잡이식 권양기는 중앙 회전판 위에서 함께 회전한다.
 
-[목재 기중기 쿼터뷰](../../props/quarry-wooden-derrick-quarter-main.jpg)를 사선 구도와 화풍의 기준으로 사용한다. 이중 가로보 간격과 기단의 8방향 배치는 정투상도를 따른다.
+[목재 기중기 쿼터뷰](../../props/quarry-wooden-derrick-quarter-main.jpg)를 사선 구도와 화풍의 기준으로 사용한다. 권양기는 회전판에서 뒤로 뻗은 받침보 위에 놓고 그 아래에 지면과 연결되는 기둥을 두지 않는다.

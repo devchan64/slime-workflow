@@ -95,6 +95,6 @@
 
 ## 공용 소품
 
-[목재 기중기 4면 정투상도](../../props/quarry-wooden-derrick-orthographic-main.jpg)는 정면·측면·후면·평면의 외형 참조용이다. 권양기 지지대가 지면에 닿아 있으므로 상부 회전 동작은 별도로 검토한다.
+[목재 기중기 4면 정투상도](../../props/quarry-wooden-derrick-orthographic-main.jpg)는 정면·측면·후면·평면의 외형 참조용이다. 지면에는 8방향 기단만 고정한다. 붐과 도르래, 손잡이식 권양기는 중앙 회전판 위에서 함께 회전한다.
 
-[목재 기중기 쿼터뷰](../../props/quarry-wooden-derrick-quarter-main.jpg)를 사선 구도와 화풍의 기준으로 사용한다. 이중 가로보 간격과 기단의 8방향 배치는 정투상도를 따른다.
+[목재 기중기 쿼터뷰](../../props/quarry-wooden-derrick-quarter-main.jpg)를 사선 구도와 화풍의 기준으로 사용한다. 권양기는 회전판에서 뒤로 뻗은 받침보 위에 놓고 그 아래에 지면과 연결되는 기둥을 두지 않는다.
