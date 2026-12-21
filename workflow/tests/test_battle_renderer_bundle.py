@@ -4,10 +4,12 @@ import json
 import os
 import tempfile
 import unittest
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
 import yaml
+from PIL import Image
 
 from workflow import install_battle_renderer, install_field_renderer
 from workflow.common.actor_ledger import read_asset_bytes
@@ -23,7 +25,10 @@ class BattleRendererBundleTest(unittest.TestCase):
         if not sprite_lock_path.exists() or not (SERVICE_ROOT / 'ledger/manifest.yaml').exists():
             self.skipTest('애니메이션 원장과 프런트엔드 잠금 파일이 필요합니다.')
         locked_animation_data = {}
-        for current_lock_entry in yaml.safe_load(sprite_lock_path.read_bytes())['files']:
+        lock_entries = yaml.safe_load(sprite_lock_path.read_bytes())['files']
+        image_hashes = {entry['source_path']: entry['sha256'] for entry in lock_entries
+                        if entry['source_path'].endswith('.png')}
+        for current_lock_entry in lock_entries:
             animation_source_path = current_lock_entry['source_path']
             if not animation_source_path.endswith('.animation.json'):
                 continue
@@ -31,6 +36,21 @@ class BattleRendererBundleTest(unittest.TestCase):
             self.assertEqual(hashlib.sha256(current_animation_bytes).hexdigest(), current_lock_entry['sha256'], animation_source_path)
             current_animation_data = json.loads(current_animation_bytes)
             self.assertEqual(current_animation_data['version'], 'v1', animation_source_path)
+            image_path = animation_source_path.removesuffix('.animation.json') + '.png'
+            self.assertIn(image_path, image_hashes)
+            image_bytes = read_asset_bytes(SERVICE_ROOT / image_path, image_hashes[image_path])
+            self.assertEqual(hashlib.sha256(image_bytes).hexdigest(), image_hashes[image_path], image_path)
+            with Image.open(BytesIO(image_bytes)) as image:
+                width, height = image.size
+            sheet = current_animation_data['sheet']
+            self.assertEqual((sheet['width'], sheet['height']), (width, height), image_path)
+            for frame in current_animation_data['frames']:
+                rect = frame['rect']
+                self.assertTrue(
+                    0 <= rect['x'] < rect['x'] + rect['width'] <= width
+                    and 0 <= rect['y'] < rect['y'] + rect['height'] <= height,
+                    f"{image_path} {frame['frameId']} {rect} / {width}x{height}",
+                )
             locked_animation_data[animation_source_path] = current_animation_data
         self.assertTrue(locked_animation_data)
         for renderer_vendor_directory, renderer_module_name in (
