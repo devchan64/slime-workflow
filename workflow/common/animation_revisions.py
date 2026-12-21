@@ -1,6 +1,7 @@
 """생성기와 등록기의 동작별 검수 회차를 하나의 잠금 아래 배정한다."""
 from contextlib import contextmanager
 import fcntl
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -26,6 +27,71 @@ def checked_history_directory(history_directory_path):
     return history_directory_path
 
 
+def anchor_source_digest(source, frames):
+    # 앵커와 접점은 편집 대상이다. 시트와 셀 배치는 발급 시점에 고정한다.
+    cells = [{key: frame[key] for key in ('frameId', 'direction', 'image', 'rect')} for frame in frames]
+    return sha256(json.dumps([source, cells], sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def anchor_receipt_path(source):
+    identifier = source['animationId']
+    validate_animation_identifier(identifier)
+    version = source['animationVersion']
+    if not CANDIDATE_VERSION_PATTERN.fullmatch(version):
+        raise ValueError('확정본 v1 또는 발급된 테스트 회차 v1-rN이 필요합니다.')
+    root = Path(os.environ.get('SLIME_ASSETS_ROOT', DEFAULT_ASSET_REPOSITORY)).resolve()
+    path = root / '.local/sprite-revisions' / identifier / 'generated' / (version + '.json')
+    if path.resolve() != path or not path.is_file():
+        raise ValueError('앵커 회차 발급 기록이 없습니다. 검수 화면을 다시 생성하세요.')
+    return path
+
+
+def read_anchor_receipt(path, source):
+    receipt = json.loads(path.read_bytes())
+    if (not isinstance(receipt, dict) or receipt.get('animationId') != source['animationId']
+            or receipt.get('version') != source['animationVersion'] or receipt.get('sourceKey') is not None):
+        raise ValueError('앵커 회차 발급 정보 불일치')
+    return receipt
+
+
+def bind_anchor_revision(source, frames):
+    """생성기가 배정 잠금을 보유한 동안 새 검수 회차에만 출처를 기록한다."""
+    path = anchor_receipt_path(source)
+    receipt = read_anchor_receipt(path, source)
+    if 'anchorSourceSha256' in receipt:
+        raise ValueError('이미 발급된 앵커 회차입니다.')
+    receipt['anchorSourceSha256'] = anchor_source_digest(source, frames)
+    write_record_atomically(path, receipt)
+
+
+def verify_anchor_revision(source, frames):
+    path = anchor_receipt_path(source)
+    descriptor = os.open(path.parent.parent, os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        # 생성 도중 실패하여 회수된 번호는 저장할 수 없다.
+        fcntl.flock(descriptor, fcntl.LOCK_SH)
+        receipt = read_anchor_receipt(anchor_receipt_path(source), source)
+        if receipt.get('anchorSourceSha256') != anchor_source_digest(source, frames):
+            raise ValueError('앵커 발급 기록과 시트 또는 프레임 불일치. 검수 화면을 다시 생성하세요.')
+    finally:
+        os.close(descriptor)
+
+
+def previous_anchor_revision(identifier):
+    # 공통 발급 이전의 저장 기록과 화면에서 숨긴 기록도 회차를 점유한다.
+    history = ANIMATION_REVIEW_ROOT / 'animation-anchor-edits'
+    greatest = 0
+    for path in history.glob('*/*/result.json'):
+        if path.resolve() != path.absolute():
+            raise ValueError('앵커 저장 이력 링크 경로 오류')
+        source = json.loads(path.read_bytes()).get('source', {})
+        if source.get('animationId') == identifier:
+            match = CANDIDATE_VERSION_PATTERN.fullmatch(str(source.get('animationVersion')))
+            if match:
+                greatest = max(greatest, int(match[1]))
+    return greatest
+
+
 @contextmanager
 def allocate_animation_revision(animation_asset_identifier, requested_version_label='test', *,
                                 asset_repository_root=None, output_history_root=None, candidate_source_key=None,
@@ -40,7 +106,7 @@ def allocate_animation_revision(animation_asset_identifier, requested_version_la
     try:
         fcntl.flock(history_directory_descriptor, fcntl.LOCK_EX)
         generated_history_root = checked_history_directory(revision_history_root / 'generated')
-        greatest_revision_number = 0
+        greatest_revision_number = previous_anchor_revision(animation_asset_identifier)
         # 다른 출력 루트에서 가져온 좌표도 원본 검증에 성공한 경우에만 회차에 반영된다.
         if imported_coordinate_path:
             imported_coordinate_data = json.loads(Path(imported_coordinate_path).read_bytes())
@@ -48,7 +114,7 @@ def allocate_animation_revision(animation_asset_identifier, requested_version_la
             if isinstance(imported_source_record, dict) and imported_source_record.get('animationId') == animation_asset_identifier:
                 imported_version_match = CANDIDATE_VERSION_PATTERN.fullmatch(str(imported_source_record.get('animationVersion')))
                 if imported_version_match:
-                    greatest_revision_number = int(imported_version_match[1])
+                    greatest_revision_number = max(greatest_revision_number, int(imported_version_match[1]))
         for receipt_directory_path in (revision_history_root, generated_history_root):
             for existing_receipt_path in receipt_directory_path.glob('v1-r*.json'):
                 existing_revision_match = CANDIDATE_VERSION_PATTERN.fullmatch(existing_receipt_path.stem)

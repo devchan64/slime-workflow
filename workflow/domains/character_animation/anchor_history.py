@@ -6,6 +6,7 @@ import json
 import math
 import re
 import uuid
+from workflow.common.animation_revisions import verify_anchor_revision
 from workflow.common.generation_records import write_record_atomically
 
 ANCHOR_HISTORY_ROOT = Path(__file__).resolve().parents[3]/'.tmp/test/animation-anchor-edits'
@@ -70,6 +71,11 @@ def execute_anchor_history_command(operation_command_name,command_payload_value)
     if operation_command_name=='anchor-save':
         if set(command_payload_value) not in ({'document'},{'document','apply_registered'}) or ('apply_registered' in command_payload_value and type(command_payload_value['apply_registered']) is not bool):raise ValueError('저장 필드 오류')
         document_record_value=validate_anchor_document(command_payload_value['document'])
+        source = document_record_value['source']
+        if source['animationVersion'] != 'v1':
+            if command_payload_value.get('apply_registered') or 'metadataPath' in source:
+                raise ValueError('등록 앵커는 확정본 v1만 저장할 수 있습니다.')
+            verify_anchor_revision(source, document_record_value['frames'])
         created_time_value=datetime.now(ZoneInfo('Asia/Seoul'))
         time_directory_name=created_time_value.strftime('%Y-%m-%d_%H-%M-%S')
         history_identifier_value=time_directory_name+'-'+uuid.uuid4().hex[:8]

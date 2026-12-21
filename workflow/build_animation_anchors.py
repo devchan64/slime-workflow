@@ -6,7 +6,7 @@ from gui.ui_assets import read_review_shared_styles, read_animation_anchor_templ
 from contextlib import nullcontext
 from tempfile import NamedTemporaryFile
 from workflow.common.animation_revisions import (
-    allocate_animation_revision, validate_animation_identifier, CANDIDATE_VERSION_PATTERN,
+    allocate_animation_revision, bind_anchor_revision, validate_animation_identifier, CANDIDATE_VERSION_PATTERN,
 )
 from datetime import datetime
 import argparse
@@ -133,6 +133,8 @@ def write_animation_review(parsed_argument_values, review_run_directory, animati
         template_source_text=template_source_text.replace('</style>', '</style><style>'+read_review_shared_styles()+'</style>',1)
         rendered_page_text=template_source_text.replace('__FRAME_RECORDS__',json.dumps(review_frame_records).replace('<','\\u003c')).replace('__SOURCE_METADATA__',json.dumps(review_source_metadata,ensure_ascii=False).replace('<','\\u003c'))
         review_output_path = review_run_directory / f'anchors-{animation_version_label}.html'
+        if animation_version_label != 'v1':
+            bind_anchor_revision(source_identity_record, review_frame_records)
         publish_anchor_page(review_output_path, rendered_page_text)
         emit_anchor_trace('complete',f'{len(review_frame_records)}프레임: {review_output_path}')
         return review_output_path

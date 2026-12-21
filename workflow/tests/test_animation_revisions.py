@@ -2,6 +2,9 @@
 from argparse import Namespace
 from hashlib import sha256
 import json
+from copy import deepcopy
+from workflow.domains.character_animation import anchor_history
+from workflow.common.management_gateway import execute_management_command
 from pathlib import Path
 import tempfile
 import unittest
@@ -55,6 +58,35 @@ class AnimationRevisionTests(unittest.TestCase):
             previous_coordinate_data['frames'].append(dict(
                 {field:current_frame_record[field] for field in ('frameId','direction','image','rect','anchor')},
                 points=[current_frame_record['anchor']]))
+        # 실제 생성 페이지에서 내보낸 셀·시트로만 해당 회차를 저장한다.
+        history = self.review_root_path/'history/animation-anchor-edits'
+        self.enterContext(patch.object(anchor_history, 'ANCHOR_HISTORY_ROOT', history))
+        candidate = deepcopy(previous_coordinate_data)
+        candidate['source']['animationVersion'] = 'v1-r2'
+
+        def save(document, apply=False):
+            return execute_management_command('character-animation', 'anchor-save',
+                                              {'document': document, 'apply_registered': apply})
+
+        first = save(candidate)
+        candidate['frames'][0]['anchor']['x'] += 1
+        self.assertNotEqual(first['id'], save(candidate)['id'])
+        with self.assertRaisesRegex(ValueError, '확정본'):
+            save(candidate, True)
+        for invalid in ('1', 'v2', 'candidate', 'v1-r0', 'v1-r01', 'v1-r3', 'v1-r1000000000'):
+            with self.subTest(version=invalid), self.assertRaises(ValueError):
+                save(dict(candidate, source=dict(candidate['source'], animationVersion=invalid)))
+        for field in ('hash', 'cell', 'id'):
+            changed = deepcopy(candidate)
+            if field == 'hash':
+                changed['source']['sheets'][0]['sha256'] = '0' * 64
+            elif field == 'cell':
+                changed['frames'][0]['rect']['width'] += 1
+            else:
+                changed['source']['animationId'] = 'other.hurt'
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                save(changed)
+        self.assertEqual(len(list(history.glob('*/*/result.json'))), 2)
         previous_coordinate_path.write_text(json.dumps(previous_coordinate_data))
         anchor_input_options.coordinates = previous_coordinate_path
         anchor_input_options.animation_version = 'test'
@@ -66,6 +98,28 @@ class AnimationRevisionTests(unittest.TestCase):
         self.assertEqual(build_animation_anchors(anchor_input_options).name,'anchors-v1-r22.html')
         self.assertEqual(legacy_review_page.read_text(),'original')
         self.assertEqual(json.loads(previous_coordinate_path.read_bytes()),previous_coordinate_data)
+
+    def test_hidden_legacy_history_reserves_number_and_remains_readable(self):
+        from workflow.common.animation_revisions import allocate_animation_revision
+        history = self.review_root_path/'history/animation-anchor-edits'
+        self.enterContext(patch.object(anchor_history, 'ANCHOR_HISTORY_ROOT', history))
+        identifier = '2026-01-02_03-04-05-1234abcd'
+        folder = anchor_history.resolve_anchor_history_directory(identifier)
+        folder.mkdir(parents=True)
+        source = dict(animationId='test.idle', animationVersion='v1-r12',
+                      sheets=[dict(image='sheet.png', sha256='a'*64)])
+        (folder/'result.json').write_text(json.dumps(dict(id=identifier, source=source)))
+        (folder/'history-hidden.json').write_text('{"hidden":true}')
+        document = dict(schemaVersion=1, artifactType='character-animation-anchor-review',
+                        description='기존 검수', coordinateMode='anchor', source=dict(source, animationVersion='v2'),
+                        frames=[dict(frameId='0', direction='down_left', image='sheet.png',
+                                     rect=dict(x=0,y=0,width=10,height=10), points=[dict(x=1,y=2)], anchor=dict(x=1,y=2))])
+        (folder/'coordinates.json').write_text(json.dumps(document))
+        self.assertEqual(anchor_history.execute_anchor_history_command('anchor-load', {'id':identifier})['document'], document)
+        with self.assertRaises(ValueError):
+            anchor_history.execute_anchor_history_command('anchor-save', {'document':document})
+        with allocate_animation_revision('test.idle', output_history_root=self.review_root_path) as version:
+            self.assertEqual(version, 'v1-r13')
 
     def test_manager_uses_numeric_revision_and_preserves_manual_entry(self):
         from workflow.build_frame_manager import select_walking_anchor_page

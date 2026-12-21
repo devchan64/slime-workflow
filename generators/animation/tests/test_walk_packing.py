@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 from argparse import Namespace
 from generators.animation.candidate_revision import reserve_candidate_directory
+from workflow.common.animation_revisions import verify_anchor_revision
 from generators.animation.review_standing_anchors import build_anchor_review, load_contact_overrides
 from workflow.common.animation_review_payload import read_animation_review_payload
 from PIL import Image
@@ -100,6 +101,7 @@ class AnimationCandidateTests(IsolatedRevisionTests):
                 review_input_options.contacts_file = current_review_path/f'character-default-standing-{candidate_version_label}-anchor-review.json'
                 current_coordinate_data = json.loads(review_input_options.contacts_file.read_text())
                 self.assertEqual(current_coordinate_data['source']['animationVersion'], candidate_version_label)
+                verify_anchor_revision(current_coordinate_data['source'], current_coordinate_data['frames'])
             current_coordinate_data['source']['animationVersion'] = '4'
             initial_contact_file.write_text(json.dumps(current_coordinate_data))
             self.assertEqual(load_contact_overrides(initial_contact_file, 'foot-centers', 'review', review_output_root), initial_contact_points)

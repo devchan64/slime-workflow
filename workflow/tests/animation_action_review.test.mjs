@@ -13,6 +13,11 @@ function createActionContext(currentActionName){
  const actionLocationValue=new URL('file:///review.html?action=asset:'+currentActionName);actionLocationValue.replace=()=>{};
  const actionContextValue=vm.createContext({document:documentAdapterValue,window:{location:actionLocationValue,addEventListener(){}},sessionStorage:{getItem:key=>draftStorageRecords.get(key)||null,setItem:(key,value)=>draftStorageRecords.set(key,value),removeItem:key=>draftStorageRecords.delete(key)},Option:class{},CustomEvent:class{},Image:class{set src(value){this.onload();}},URL,URLSearchParams,structuredClone,requestAnimationFrame(){},performance:{now:()=>0}});
  vm.runInContext(editorSourceText,actionContextValue);
+ for(const version of ['v2','1','v1-r0','v1-r01','v1-r1000000000']){
+  assert.throws(()=>vm.runInContext(`validateAnchorSaveVersion('${version}',false)`,actionContextValue),/v1-rN/);
+ }
+ assert.throws(()=>vm.runInContext("validateAnchorSaveVersion('v1-r3',true)",actionContextValue),/확정본/);
+ vm.runInContext("validateAnchorSaveVersion('v1',true);validateAnchorSaveVersion('v1-r3',false)",actionContextValue);
  return actionContextValue;
 }
 for(const currentActionName of ['idle','rest','walk']){
