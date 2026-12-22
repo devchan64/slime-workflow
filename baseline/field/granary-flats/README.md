@@ -2,7 +2,7 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [granary-flats-eagle-eye-v1.png](granary-flats-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.granary-flats.eagle-eye` | v1 | `87e4718cc45394026ed20faf795e9ab3863f90c90195d475a2c2cf690a205641` |
+| [granary-flats-eagle-eye-v1.png](granary-flats-eagle-eye-v1.png) | 이글아이뷰 원경 참고 · r7 채택 | `baseline.field.granary-flats.eagle-eye` | v1 | `2cd01b40450acf70e1bd4387a08f9d493821175dbcc8c60fda3adda4903ae29d` |
 | [granary-flats-world-scene-v1.png](granary-flats-world-scene-v1.png) | 세계관 장면: 배수로를 건너는 밭길 | `baseline.field.granary-flats.world-scene` | v1 | `a80fcebef249848a70e6adf1a5e4c6944c1619e4505685a5b8c701d25f217579` |
 
 ### 필드 화풍 3차 검수 채택본

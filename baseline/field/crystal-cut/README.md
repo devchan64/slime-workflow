@@ -2,7 +2,7 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [crystal-cut-world-scene-v1.png](crystal-cut-world-scene-v1.png) | 세계관 장면: 석영 줄기와 통과로 | `baseline.field.crystal-cut.world-scene` | v1 | `584a74179e1da68f0377ca016fd574efbda152663aab485ee9efe387e205f6e3` |
+| [crystal-cut-world-scene-v1.png](crystal-cut-world-scene-v1.png) | 세계관 장면: 석영 줄기와 통과로 · r5 채택 | `baseline.field.crystal-cut.world-scene` | v1 | `f71e508db66afaea623736c72dfb52c1e8083941888cb8045202603c51610c50` |
 
 2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. 조감도 v1은 채택 후 폐기했다. 관리 ID `baseline.field.crystal-cut.eagle-eye`, 폐기 당시 SHA-256 `764fefaa421bdfe7825e4d8f680389e1a1006a35d8768bee5e25d9c2fdbe153a`. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
