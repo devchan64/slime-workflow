@@ -21,6 +21,7 @@ test('시트 경로와 검색 분류가 원본 저장 위치를 유지한다',()
     ['baselineBattle','player/default/sprite-sheets/default-longsword-push-kick-right-24frames-v1.png'],
     ['baselineBattle','player/default/sprite-sheets/default-longsword-thrust-right-56frames-v1.png'],
     ['baselineBattle','player/default/sprite-sheets/default-longsword-strong-strike-right-107frames-v1.png'],
+    ['baselineBattle','player/default/sprite-sheets/default-longsword-strong-strike-right-42frames-main.png'],
     ['character','assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png'],
     ['characterBattle','assets/characters/mire/animations/attack/attack-v1.png'],
     ['characterBattle','assets/characters/default/animations/light-leather/boxing/boxing-v1.png'],

@@ -15,7 +15,7 @@
 - 기본복장 오른쪽 앞 제자리 걷기 · 12fps, 13프레임 반복, 5열 · [걷기 시트](sprite-sheets/default-walk-front-right-13frames-v1.png)
 - [복싱 원투 v1](sprite-sheets/default-boxing-one-two-right-12fps-v1.png) · r2 조정본 채택 · 오른쪽 방향, 20프레임, 12fps·1배속, 4열×5행.
 - 기본 플레이어 롱소드 전투 준비 v1 · 12fps, 28프레임 반복, 768×768 · [준비 시트](sprite-sheets/default-longsword-ready-right-28frames-v1.png)
-- [기본 플레이어 롱소드 강격 v1](sprite-sheets/default-longsword-strong-strike-right-107frames-v1.png) · 오른쪽, 107프레임, 24fps, 1배속 단발, 1024×1024px, 9열×12행. 전체 모션 영역을 기준으로 중앙 정렬했다.
+- [기본 플레이어 롱소드 강격 main](sprite-sheets/default-longsword-strong-strike-right-42frames-main.png) · r1 최적화본 채택 · 오른쪽, 42프레임, 12fps 단발, 1024×1024px, 7열×6행. 원본 11~93번에서 2프레임 간격으로 추출했다.
 - [기본 플레이어 롱소드 강베기 main](sprite-sheets/default-longsword-heavy-slash-right-28frames-main.png) · r1 압축본 채택 · 오른쪽, 28프레임, 12fps 단발, 1024×1024px, 7열×4행. 원본 19·20번 검끝 보정 유지(7·8번).
 - [기본 플레이어 롱소드 틈새 찌르기 v1](sprite-sheets/default-longsword-thrust-right-56frames-v1.png) · 오른쪽, 56프레임, 24fps, 1배속 단발, 1024×768px, 8열×7행. 모션 영역 중앙 정렬.
 - [기본 플레이어 롱소드 전진 올려베기 v1](sprite-sheets/default-longsword-rising-slash-right-37frames-v1.png) · 오른쪽, 37프레임, 12fps, 1배속 단발, 1024×1024px, 8열×5행. 24fps 원본 `2026-12-19_21-50-19-b95bac16`에서 1~73번 홀수 프레임을 원본 크기와 여백 그대로 수록했다.

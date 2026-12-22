@@ -1,5 +1,5 @@
 schema: 1
-sha256: 2dfa9ca36d75a528923a6d224cbc55f09cc1758d42bde6fcc523fea71ce00aa0
+sha256: 26338175d98d78d426bd53a8a18a7d72071a76e2e979a662c7f56b5b8f0a5668
 sheets:
   - - player/default/sprite-sheets/default-boxing-one-two-right-12fps-v1.png
     - animation:
@@ -3442,12 +3442,12 @@ sheets:
         height: 9216
         width: 4096
       sourceSha256: 9f8a83ded9e64b92513f9ecde6954f36fb40daaddb72a949616fdd7f0b6b17b1
-  - - player/default/sprite-sheets/default-longsword-strong-strike-right-107frames-v1.png
+  - - player/default/sprite-sheets/default-longsword-strong-strike-right-42frames-main.png
     - anchor_status: 첫 자세 뒷발 접지점 기준 공통 앵커
       animation:
         action: strong-strike
         direction: right
-        fps: 24
+        fps: 12
         frame_order:
           - 1
           - 2
@@ -3491,79 +3491,14 @@ sheets:
           - 40
           - 41
           - 42
-          - 43
-          - 44
-          - 45
-          - 46
-          - 47
-          - 48
-          - 49
-          - 50
-          - 51
-          - 52
-          - 53
-          - 54
-          - 55
-          - 56
-          - 57
-          - 58
-          - 59
-          - 60
-          - 61
-          - 62
-          - 63
-          - 64
-          - 65
-          - 66
-          - 67
-          - 68
-          - 69
-          - 70
-          - 71
-          - 72
-          - 73
-          - 74
-          - 75
-          - 76
-          - 77
-          - 78
-          - 79
-          - 80
-          - 81
-          - 82
-          - 83
-          - 84
-          - 85
-          - 86
-          - 87
-          - 88
-          - 89
-          - 90
-          - 91
-          - 92
-          - 93
-          - 94
-          - 95
-          - 96
-          - 97
-          - 98
-          - 99
-          - 100
-          - 101
-          - 102
-          - 103
-          - 104
-          - 105
-          - 106
-          - 107
         loop: false
         page: 1
         page_count: 1
       bodyReference:
         frameId: frame.0
         headY: 400
-      coordinates: default-longsword-strong-strike-right-107frames-v1.coordinates.json
-      description: 기본복장 롱소드 강격 · 오른쪽 · 107프레임
+      coordinates: default-longsword-strong-strike-right-42frames-main.coordinates.json
+      description: 기본복장 롱소드 강격 main · r1 압축본 채택 · 오른쪽 · 42프레임 · 12fps
       generation_source:
         attempt: d4335b1ab68648368fc5a2644d85083b
         fps: 24
@@ -3573,129 +3508,65 @@ sheets:
             width: 1024
             x: 51
             y: 0
-          description: 사용자 승인 강격 v1 모션 영역 중앙 정렬. 1280×1024 원본에서 (51, 0, 1024, 974) 공통 크롭 후 상단 경계 50px 연장. 1배속.
+          description: 1280×1024 원본 공통 크롭 후 상단 경계 50px 연장. 원본 11~93번에서 2프레임 간격으로 추출. 42프레임 압축본.
           padding:
             mode: copy-edge
             top: 50
         frames_one_based:
-          - 1
-          - 2
-          - 3
-          - 4
-          - 5
-          - 6
-          - 7
-          - 8
-          - 9
-          - 10
           - 11
-          - 12
           - 13
-          - 14
           - 15
-          - 16
           - 17
-          - 18
           - 19
-          - 20
           - 21
-          - 22
           - 23
-          - 24
           - 25
-          - 26
           - 27
-          - 28
           - 29
-          - 30
           - 31
-          - 32
           - 33
-          - 34
           - 35
-          - 36
           - 37
-          - 38
           - 39
-          - 40
           - 41
-          - 42
           - 43
-          - 44
           - 45
-          - 46
           - 47
-          - 48
           - 49
-          - 50
           - 51
-          - 52
           - 53
-          - 54
           - 55
-          - 56
           - 57
-          - 58
           - 59
-          - 60
           - 61
-          - 62
           - 63
-          - 64
           - 65
-          - 66
           - 67
-          - 68
           - 69
-          - 70
           - 71
-          - 72
           - 73
-          - 74
           - 75
-          - 76
           - 77
-          - 78
           - 79
-          - 80
           - 81
-          - 82
           - 83
-          - 84
           - 85
-          - 86
           - 87
-          - 88
           - 89
-          - 90
           - 91
-          - 92
           - 93
-          - 94
-          - 95
-          - 96
-          - 97
-          - 98
-          - 99
-          - 100
-          - 101
-          - 102
-          - 103
-          - 104
-          - 105
-          - 106
-          - 107
         id: 2026-12-17_07-19-52-bf966ef0
+        revision: r1
         service: minimax-h3-i2v
-      height: 12288
-      image: default-longsword-strong-strike-right-107frames-v1.png
-      image_sha256: f23ac95f8bdfa2c2264ad8bfe2eef14b4ec4bbac32a716963955c7b4b604931f
+      height: 6144
+      image: default-longsword-strong-strike-right-42frames-main.png
+      image_sha256: daac90327ce01253eb0a49c2d3a69c8f4ebfab18f3990061444cd61813fc7eac
       image_size:
-        - 9216
-        - 12288
+        - 7168
+        - 6144
       layout:
-        columns: 9
-        frame_count: 107
+        columns: 7
+        frame_count: 42
         frame_width: 1024
         row_heights:
           - 1024
@@ -3704,17 +3575,11 @@ sheets:
           - 1024
           - 1024
           - 1024
-          - 1024
-          - 1024
-          - 1024
-          - 1024
-          - 1024
-          - 1024
-        rows: 12
+        rows: 6
       schema_version: 1
-      sha256: f23ac95f8bdfa2c2264ad8bfe2eef14b4ec4bbac32a716963955c7b4b604931f
-      width: 9216
-    - fps: 24
+      sha256: daac90327ce01253eb0a49c2d3a69c8f4ebfab18f3990061444cd61813fc7eac
+      width: 7168
+    - fps: 12
       frames:
         - anchor:
             x: 271
@@ -3835,38 +3700,6 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 7168
-            y: 0
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 0
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.8
-          rect:
-            height: 1024
-            width: 1024
-            x: 8192
-            y: 0
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 8192
-            y: 0
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.9
-          rect:
-            height: 1024
-            width: 1024
             x: 0
             y: 1024
           source:
@@ -3875,6 +3708,38 @@ sheets:
             height: 1024
             width: 1024
             x: 0
+            y: 1024
+        - anchor:
+            x: 271
+            y: 950
+          frameId: frame.8
+          rect:
+            height: 1024
+            width: 1024
+            x: 1024
+            y: 1024
+          source:
+            anchorX: 271
+            anchorY: 950
+            height: 1024
+            width: 1024
+            x: 1024
+            y: 1024
+        - anchor:
+            x: 271
+            y: 950
+          frameId: frame.9
+          rect:
+            height: 1024
+            width: 1024
+            x: 2048
+            y: 1024
+          source:
+            anchorX: 271
+            anchorY: 950
+            height: 1024
+            width: 1024
+            x: 2048
             y: 1024
         - anchor:
             x: 271
@@ -3883,14 +3748,14 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 1024
+            x: 3072
             y: 1024
           source:
             anchorX: 271
             anchorY: 950
             height: 1024
             width: 1024
-            x: 1024
+            x: 3072
             y: 1024
         - anchor:
             x: 271
@@ -3899,14 +3764,14 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 2048
+            x: 4096
             y: 1024
           source:
             anchorX: 271
             anchorY: 950
             height: 1024
             width: 1024
-            x: 2048
+            x: 4096
             y: 1024
         - anchor:
             x: 271
@@ -3915,14 +3780,14 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 3072
+            x: 5120
             y: 1024
           source:
             anchorX: 271
             anchorY: 950
             height: 1024
             width: 1024
-            x: 3072
+            x: 5120
             y: 1024
         - anchor:
             x: 271
@@ -3931,14 +3796,14 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 4096
+            x: 6144
             y: 1024
           source:
             anchorX: 271
             anchorY: 950
             height: 1024
             width: 1024
-            x: 4096
+            x: 6144
             y: 1024
         - anchor:
             x: 271
@@ -3947,70 +3812,6 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 5120
-            y: 1024
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 5120
-            y: 1024
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.15
-          rect:
-            height: 1024
-            width: 1024
-            x: 6144
-            y: 1024
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 6144
-            y: 1024
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.16
-          rect:
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 1024
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 1024
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.17
-          rect:
-            height: 1024
-            width: 1024
-            x: 8192
-            y: 1024
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 8192
-            y: 1024
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.18
-          rect:
-            height: 1024
-            width: 1024
             x: 0
             y: 2048
           source:
@@ -4019,6 +3820,70 @@ sheets:
             height: 1024
             width: 1024
             x: 0
+            y: 2048
+        - anchor:
+            x: 271
+            y: 950
+          frameId: frame.15
+          rect:
+            height: 1024
+            width: 1024
+            x: 1024
+            y: 2048
+          source:
+            anchorX: 271
+            anchorY: 950
+            height: 1024
+            width: 1024
+            x: 1024
+            y: 2048
+        - anchor:
+            x: 271
+            y: 950
+          frameId: frame.16
+          rect:
+            height: 1024
+            width: 1024
+            x: 2048
+            y: 2048
+          source:
+            anchorX: 271
+            anchorY: 950
+            height: 1024
+            width: 1024
+            x: 2048
+            y: 2048
+        - anchor:
+            x: 271
+            y: 950
+          frameId: frame.17
+          rect:
+            height: 1024
+            width: 1024
+            x: 3072
+            y: 2048
+          source:
+            anchorX: 271
+            anchorY: 950
+            height: 1024
+            width: 1024
+            x: 3072
+            y: 2048
+        - anchor:
+            x: 271
+            y: 950
+          frameId: frame.18
+          rect:
+            height: 1024
+            width: 1024
+            x: 4096
+            y: 2048
+          source:
+            anchorX: 271
+            anchorY: 950
+            height: 1024
+            width: 1024
+            x: 4096
             y: 2048
         - anchor:
             x: 271
@@ -4027,14 +3892,14 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 1024
+            x: 5120
             y: 2048
           source:
             anchorX: 271
             anchorY: 950
             height: 1024
             width: 1024
-            x: 1024
+            x: 5120
             y: 2048
         - anchor:
             x: 271
@@ -4043,14 +3908,14 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 2048
+            x: 6144
             y: 2048
           source:
             anchorX: 271
             anchorY: 950
             height: 1024
             width: 1024
-            x: 2048
+            x: 6144
             y: 2048
         - anchor:
             x: 271
@@ -4059,102 +3924,6 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 3072
-            y: 2048
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 3072
-            y: 2048
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.22
-          rect:
-            height: 1024
-            width: 1024
-            x: 4096
-            y: 2048
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 4096
-            y: 2048
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.23
-          rect:
-            height: 1024
-            width: 1024
-            x: 5120
-            y: 2048
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 5120
-            y: 2048
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.24
-          rect:
-            height: 1024
-            width: 1024
-            x: 6144
-            y: 2048
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 6144
-            y: 2048
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.25
-          rect:
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 2048
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 2048
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.26
-          rect:
-            height: 1024
-            width: 1024
-            x: 8192
-            y: 2048
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 8192
-            y: 2048
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.27
-          rect:
-            height: 1024
-            width: 1024
             x: 0
             y: 3072
           source:
@@ -4163,6 +3932,102 @@ sheets:
             height: 1024
             width: 1024
             x: 0
+            y: 3072
+        - anchor:
+            x: 271
+            y: 950
+          frameId: frame.22
+          rect:
+            height: 1024
+            width: 1024
+            x: 1024
+            y: 3072
+          source:
+            anchorX: 271
+            anchorY: 950
+            height: 1024
+            width: 1024
+            x: 1024
+            y: 3072
+        - anchor:
+            x: 271
+            y: 950
+          frameId: frame.23
+          rect:
+            height: 1024
+            width: 1024
+            x: 2048
+            y: 3072
+          source:
+            anchorX: 271
+            anchorY: 950
+            height: 1024
+            width: 1024
+            x: 2048
+            y: 3072
+        - anchor:
+            x: 271
+            y: 950
+          frameId: frame.24
+          rect:
+            height: 1024
+            width: 1024
+            x: 3072
+            y: 3072
+          source:
+            anchorX: 271
+            anchorY: 950
+            height: 1024
+            width: 1024
+            x: 3072
+            y: 3072
+        - anchor:
+            x: 271
+            y: 950
+          frameId: frame.25
+          rect:
+            height: 1024
+            width: 1024
+            x: 4096
+            y: 3072
+          source:
+            anchorX: 271
+            anchorY: 950
+            height: 1024
+            width: 1024
+            x: 4096
+            y: 3072
+        - anchor:
+            x: 271
+            y: 950
+          frameId: frame.26
+          rect:
+            height: 1024
+            width: 1024
+            x: 5120
+            y: 3072
+          source:
+            anchorX: 271
+            anchorY: 950
+            height: 1024
+            width: 1024
+            x: 5120
+            y: 3072
+        - anchor:
+            x: 271
+            y: 950
+          frameId: frame.27
+          rect:
+            height: 1024
+            width: 1024
+            x: 6144
+            y: 3072
+          source:
+            anchorX: 271
+            anchorY: 950
+            height: 1024
+            width: 1024
+            x: 6144
             y: 3072
         - anchor:
             x: 271
@@ -4171,15 +4036,15 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 1024
-            y: 3072
+            x: 0
+            y: 4096
           source:
             anchorX: 271
             anchorY: 950
             height: 1024
             width: 1024
-            x: 1024
-            y: 3072
+            x: 0
+            y: 4096
         - anchor:
             x: 271
             y: 950
@@ -4187,15 +4052,15 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 2048
-            y: 3072
+            x: 1024
+            y: 4096
           source:
             anchorX: 271
             anchorY: 950
             height: 1024
             width: 1024
-            x: 2048
-            y: 3072
+            x: 1024
+            y: 4096
         - anchor:
             x: 271
             y: 950
@@ -4203,15 +4068,15 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 3072
-            y: 3072
+            x: 2048
+            y: 4096
           source:
             anchorX: 271
             anchorY: 950
             height: 1024
             width: 1024
-            x: 3072
-            y: 3072
+            x: 2048
+            y: 4096
         - anchor:
             x: 271
             y: 950
@@ -4219,15 +4084,15 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 4096
-            y: 3072
+            x: 3072
+            y: 4096
           source:
             anchorX: 271
             anchorY: 950
             height: 1024
             width: 1024
-            x: 4096
-            y: 3072
+            x: 3072
+            y: 4096
         - anchor:
             x: 271
             y: 950
@@ -4235,15 +4100,15 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 5120
-            y: 3072
+            x: 4096
+            y: 4096
           source:
             anchorX: 271
             anchorY: 950
             height: 1024
             width: 1024
-            x: 5120
-            y: 3072
+            x: 4096
+            y: 4096
         - anchor:
             x: 271
             y: 950
@@ -4251,15 +4116,15 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 6144
-            y: 3072
+            x: 5120
+            y: 4096
           source:
             anchorX: 271
             anchorY: 950
             height: 1024
             width: 1024
-            x: 6144
-            y: 3072
+            x: 5120
+            y: 4096
         - anchor:
             x: 271
             y: 950
@@ -4267,15 +4132,15 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 7168
-            y: 3072
+            x: 6144
+            y: 4096
           source:
             anchorX: 271
             anchorY: 950
             height: 1024
             width: 1024
-            x: 7168
-            y: 3072
+            x: 6144
+            y: 4096
         - anchor:
             x: 271
             y: 950
@@ -4283,15 +4148,15 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 8192
-            y: 3072
+            x: 0
+            y: 5120
           source:
             anchorX: 271
             anchorY: 950
             height: 1024
             width: 1024
-            x: 8192
-            y: 3072
+            x: 0
+            y: 5120
         - anchor:
             x: 271
             y: 950
@@ -4299,15 +4164,15 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 0
-            y: 4096
+            x: 1024
+            y: 5120
           source:
             anchorX: 271
             anchorY: 950
             height: 1024
             width: 1024
-            x: 0
-            y: 4096
+            x: 1024
+            y: 5120
         - anchor:
             x: 271
             y: 950
@@ -4315,15 +4180,15 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 1024
-            y: 4096
+            x: 2048
+            y: 5120
           source:
             anchorX: 271
             anchorY: 950
             height: 1024
             width: 1024
-            x: 1024
-            y: 4096
+            x: 2048
+            y: 5120
         - anchor:
             x: 271
             y: 950
@@ -4331,15 +4196,15 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 2048
-            y: 4096
+            x: 3072
+            y: 5120
           source:
             anchorX: 271
             anchorY: 950
             height: 1024
             width: 1024
-            x: 2048
-            y: 4096
+            x: 3072
+            y: 5120
         - anchor:
             x: 271
             y: 950
@@ -4347,15 +4212,15 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 3072
-            y: 4096
+            x: 4096
+            y: 5120
           source:
             anchorX: 271
             anchorY: 950
             height: 1024
             width: 1024
-            x: 3072
-            y: 4096
+            x: 4096
+            y: 5120
         - anchor:
             x: 271
             y: 950
@@ -4363,15 +4228,15 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 4096
-            y: 4096
+            x: 5120
+            y: 5120
           source:
             anchorX: 271
             anchorY: 950
             height: 1024
             width: 1024
-            x: 4096
-            y: 4096
+            x: 5120
+            y: 5120
         - anchor:
             x: 271
             y: 950
@@ -4379,166 +4244,6 @@ sheets:
           rect:
             height: 1024
             width: 1024
-            x: 5120
-            y: 4096
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 5120
-            y: 4096
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.42
-          rect:
-            height: 1024
-            width: 1024
-            x: 6144
-            y: 4096
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 6144
-            y: 4096
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.43
-          rect:
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 4096
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 4096
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.44
-          rect:
-            height: 1024
-            width: 1024
-            x: 8192
-            y: 4096
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 8192
-            y: 4096
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.45
-          rect:
-            height: 1024
-            width: 1024
-            x: 0
-            y: 5120
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 0
-            y: 5120
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.46
-          rect:
-            height: 1024
-            width: 1024
-            x: 1024
-            y: 5120
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 1024
-            y: 5120
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.47
-          rect:
-            height: 1024
-            width: 1024
-            x: 2048
-            y: 5120
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 2048
-            y: 5120
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.48
-          rect:
-            height: 1024
-            width: 1024
-            x: 3072
-            y: 5120
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 3072
-            y: 5120
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.49
-          rect:
-            height: 1024
-            width: 1024
-            x: 4096
-            y: 5120
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 4096
-            y: 5120
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.50
-          rect:
-            height: 1024
-            width: 1024
-            x: 5120
-            y: 5120
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 5120
-            y: 5120
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.51
-          rect:
-            height: 1024
-            width: 1024
             x: 6144
             y: 5120
           source:
@@ -4548,893 +4253,13 @@ sheets:
             width: 1024
             x: 6144
             y: 5120
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.52
-          rect:
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 5120
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 5120
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.53
-          rect:
-            height: 1024
-            width: 1024
-            x: 8192
-            y: 5120
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 8192
-            y: 5120
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.54
-          rect:
-            height: 1024
-            width: 1024
-            x: 0
-            y: 6144
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 0
-            y: 6144
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.55
-          rect:
-            height: 1024
-            width: 1024
-            x: 1024
-            y: 6144
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 1024
-            y: 6144
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.56
-          rect:
-            height: 1024
-            width: 1024
-            x: 2048
-            y: 6144
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 2048
-            y: 6144
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.57
-          rect:
-            height: 1024
-            width: 1024
-            x: 3072
-            y: 6144
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 3072
-            y: 6144
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.58
-          rect:
-            height: 1024
-            width: 1024
-            x: 4096
-            y: 6144
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 4096
-            y: 6144
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.59
-          rect:
-            height: 1024
-            width: 1024
-            x: 5120
-            y: 6144
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 5120
-            y: 6144
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.60
-          rect:
-            height: 1024
-            width: 1024
-            x: 6144
-            y: 6144
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 6144
-            y: 6144
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.61
-          rect:
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 6144
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 6144
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.62
-          rect:
-            height: 1024
-            width: 1024
-            x: 8192
-            y: 6144
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 8192
-            y: 6144
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.63
-          rect:
-            height: 1024
-            width: 1024
-            x: 0
-            y: 7168
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 0
-            y: 7168
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.64
-          rect:
-            height: 1024
-            width: 1024
-            x: 1024
-            y: 7168
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 1024
-            y: 7168
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.65
-          rect:
-            height: 1024
-            width: 1024
-            x: 2048
-            y: 7168
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 2048
-            y: 7168
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.66
-          rect:
-            height: 1024
-            width: 1024
-            x: 3072
-            y: 7168
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 3072
-            y: 7168
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.67
-          rect:
-            height: 1024
-            width: 1024
-            x: 4096
-            y: 7168
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 4096
-            y: 7168
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.68
-          rect:
-            height: 1024
-            width: 1024
-            x: 5120
-            y: 7168
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 5120
-            y: 7168
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.69
-          rect:
-            height: 1024
-            width: 1024
-            x: 6144
-            y: 7168
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 6144
-            y: 7168
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.70
-          rect:
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 7168
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 7168
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.71
-          rect:
-            height: 1024
-            width: 1024
-            x: 8192
-            y: 7168
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 8192
-            y: 7168
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.72
-          rect:
-            height: 1024
-            width: 1024
-            x: 0
-            y: 8192
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 0
-            y: 8192
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.73
-          rect:
-            height: 1024
-            width: 1024
-            x: 1024
-            y: 8192
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 1024
-            y: 8192
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.74
-          rect:
-            height: 1024
-            width: 1024
-            x: 2048
-            y: 8192
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 2048
-            y: 8192
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.75
-          rect:
-            height: 1024
-            width: 1024
-            x: 3072
-            y: 8192
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 3072
-            y: 8192
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.76
-          rect:
-            height: 1024
-            width: 1024
-            x: 4096
-            y: 8192
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 4096
-            y: 8192
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.77
-          rect:
-            height: 1024
-            width: 1024
-            x: 5120
-            y: 8192
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 5120
-            y: 8192
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.78
-          rect:
-            height: 1024
-            width: 1024
-            x: 6144
-            y: 8192
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 6144
-            y: 8192
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.79
-          rect:
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 8192
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 8192
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.80
-          rect:
-            height: 1024
-            width: 1024
-            x: 8192
-            y: 8192
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 8192
-            y: 8192
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.81
-          rect:
-            height: 1024
-            width: 1024
-            x: 0
-            y: 9216
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 0
-            y: 9216
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.82
-          rect:
-            height: 1024
-            width: 1024
-            x: 1024
-            y: 9216
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 1024
-            y: 9216
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.83
-          rect:
-            height: 1024
-            width: 1024
-            x: 2048
-            y: 9216
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 2048
-            y: 9216
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.84
-          rect:
-            height: 1024
-            width: 1024
-            x: 3072
-            y: 9216
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 3072
-            y: 9216
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.85
-          rect:
-            height: 1024
-            width: 1024
-            x: 4096
-            y: 9216
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 4096
-            y: 9216
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.86
-          rect:
-            height: 1024
-            width: 1024
-            x: 5120
-            y: 9216
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 5120
-            y: 9216
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.87
-          rect:
-            height: 1024
-            width: 1024
-            x: 6144
-            y: 9216
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 6144
-            y: 9216
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.88
-          rect:
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 9216
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 9216
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.89
-          rect:
-            height: 1024
-            width: 1024
-            x: 8192
-            y: 9216
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 8192
-            y: 9216
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.90
-          rect:
-            height: 1024
-            width: 1024
-            x: 0
-            y: 10240
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 0
-            y: 10240
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.91
-          rect:
-            height: 1024
-            width: 1024
-            x: 1024
-            y: 10240
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 1024
-            y: 10240
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.92
-          rect:
-            height: 1024
-            width: 1024
-            x: 2048
-            y: 10240
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 2048
-            y: 10240
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.93
-          rect:
-            height: 1024
-            width: 1024
-            x: 3072
-            y: 10240
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 3072
-            y: 10240
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.94
-          rect:
-            height: 1024
-            width: 1024
-            x: 4096
-            y: 10240
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 4096
-            y: 10240
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.95
-          rect:
-            height: 1024
-            width: 1024
-            x: 5120
-            y: 10240
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 5120
-            y: 10240
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.96
-          rect:
-            height: 1024
-            width: 1024
-            x: 6144
-            y: 10240
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 6144
-            y: 10240
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.97
-          rect:
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 10240
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 10240
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.98
-          rect:
-            height: 1024
-            width: 1024
-            x: 8192
-            y: 10240
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 8192
-            y: 10240
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.99
-          rect:
-            height: 1024
-            width: 1024
-            x: 0
-            y: 11264
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 0
-            y: 11264
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.100
-          rect:
-            height: 1024
-            width: 1024
-            x: 1024
-            y: 11264
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 1024
-            y: 11264
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.101
-          rect:
-            height: 1024
-            width: 1024
-            x: 2048
-            y: 11264
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 2048
-            y: 11264
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.102
-          rect:
-            height: 1024
-            width: 1024
-            x: 3072
-            y: 11264
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 3072
-            y: 11264
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.103
-          rect:
-            height: 1024
-            width: 1024
-            x: 4096
-            y: 11264
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 4096
-            y: 11264
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.104
-          rect:
-            height: 1024
-            width: 1024
-            x: 5120
-            y: 11264
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 5120
-            y: 11264
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.105
-          rect:
-            height: 1024
-            width: 1024
-            x: 6144
-            y: 11264
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 6144
-            y: 11264
-        - anchor:
-            x: 271
-            y: 950
-          frameId: frame.106
-          rect:
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 11264
-          source:
-            anchorX: 271
-            anchorY: 950
-            height: 1024
-            width: 1024
-            x: 7168
-            y: 11264
-      image: default-longsword-strong-strike-right-107frames-v1.png
+      image: default-longsword-strong-strike-right-42frames-main.png
       schemaVersion: 1
-      sha256: f23ac95f8bdfa2c2264ad8bfe2eef14b4ec4bbac32a716963955c7b4b604931f
+      sha256: daac90327ce01253eb0a49c2d3a69c8f4ebfab18f3990061444cd61813fc7eac
       sheet:
-        height: 12288
-        width: 9216
-      sourceSha256: f23ac95f8bdfa2c2264ad8bfe2eef14b4ec4bbac32a716963955c7b4b604931f
+        height: 6144
+        width: 7168
+      sourceSha256: daac90327ce01253eb0a49c2d3a69c8f4ebfab18f3990061444cd61813fc7eac
   - - player/default/sprite-sheets/default-longsword-thrust-right-56frames-v1.png
     - anchor_status: 첫 자세 뒷발 접지점 기준 공통 앵커
       animation:
