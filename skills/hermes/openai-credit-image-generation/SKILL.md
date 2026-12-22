@@ -5,7 +5,7 @@ description: Use when making images with OpenAI API credits. Verify.
 
 # OpenAI 크레딧 이미지 제작
 
-SLIME 작업 자료에 적용한다. 신규 채택본은 `main`, 리비전은 `r1`, `r2` 순으로 표기한다. 기존 채택본은 `v1`을 유지하고 새 리비전은 기존 `v1-rN`을 포함한 최대 번호에서 이어간다. 등록 이력과 원본 영수증은 보존한다.
+SLIME 작업 자료에 적용한다. 신규 채택본은 `main`, 리비전은 `r1`, `r2` 순으로 표기한다. 기존 자료 자체를 재채택하면 원래 버전과 경로를 유지하고 새 리비전은 기존 `v1-rN`을 포함한 최대 번호에서 이어간다. 등록 이력과 원본 영수증은 보존한다.
 
 ## When to Use
 
