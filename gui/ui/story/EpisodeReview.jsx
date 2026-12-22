@@ -1,6 +1,6 @@
 import StoryImage,{ImageRevision} from "./StoryImage.jsx";
 import React,{useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
-import {currentReviewAssets,readNotes,groups,routeKey,screenKey,screens,reviewStep,changePictures} from "./episode.mjs";
+import {choiceDisplay,currentReviewAssets,readNotes,groups,routeKey,screenKey,screens,reviewStep,changePictures} from "./episode.mjs";
 
 const kinds=["유지 확인","연결 수정","재생성","신규 제작","보완 선택"];
 const states=["미검토","작업 대기","수정 완료","검수 완료","보류"];
@@ -61,6 +61,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
   const storage="story-review-v1/"+episode;
   const reader=useRef(null);
   const all=useMemo(()=>screens(rows),[rows]);
+  const {questions,branchNumber}=useMemo(()=>choiceDisplay(all),[all]);
   const [recorded,setNotes]=useState(()=>{
     try{return readNotes(localStorage.getItem(storage)??"{}",all,assets);}catch{return null;}
   });
@@ -151,7 +152,10 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
     starts.add(row.scene);
     if(!route&&(previous?.scene!==row.scene||row.routes.join()!==previous.routes.join())){
       const count=rowsByScene.get(row.scene);
-      if(row.routes.length<count)labels.set(row,"분기 · "+row.routes.join(", "));
+      if(row.routes.length<count){
+        const number=branchNumber(row);
+        labels.set(row,(number?"선택 "+number:"분기")+" · "+row.routes.join(", "));
+      }
       else if(previous?.scene===row.scene)labels.set(row,"공통 진행");
     }
     previous=row;
@@ -236,6 +240,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
           const key=screenKey(r),note=notes[key]||{};
           const branch=route||(r.routes.includes(branches[key])?branches[key]:r.routes[0]);
           const step=reviewStep(r);
+          const choice=questions.get(r);
           const reviewing=selected===key&&panel==="review";
           const summary=[!reviewing&&kind(r),!reviewing&&status(r)!=="미검토"&&status(r),note.asset&&"교체안 있음"].filter(Boolean).join(" · ");
           return <div className="episode-line" key={key} id={key}>
@@ -243,7 +248,12 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
             <button type="button" className="episode-dialogue" aria-expanded={selected===key}
               onClick={()=>toggleLine(key)}>
               <small>{r.screen} {r.victory&&" · 선행 승리 "+r.victory}{summary&&" · "+summary}</small>
-              <span><b>{r.actor}</b>　{r.text}</span>
+              {choice?<span className="episode-choice">
+                <b>{choice.prompt||"선택지"}</b>
+                {choice.options.map(({id,text,number})=><span className="episode-option" key={number} title={id}>
+                  <strong>{number}</strong><span>{text}</span>
+                </span>)}
+              </span>:<span><b>{r.actor}</b>　{r.text}</span>}
             </button>
             {selected===key&&<div className="story-toolbar episode-actions" role="group" aria-label={key+" 대사 작업"}>
               <button aria-expanded={panel==="review"} onClick={()=>setPanel(panel==="review"?"":"review")}>검수</button>

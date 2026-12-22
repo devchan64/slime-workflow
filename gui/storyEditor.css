@@ -123,3 +123,6 @@
 .story-workbench .episode-actions{gap:4px;margin-top:6px}
 .episode-actions button[aria-expanded=true]{background:var(--accent);color:var(--canvas);font-weight:700}
 .episode-branch{display:block;border-inline-start:3px solid currentColor;padding-inline-start:8px;margin-bottom:8px}
+.episode-dialogue>.episode-choice{display:grid;gap:6px;margin-top:4px}
+.episode-option{display:grid;grid-template-columns:1.6em minmax(0,1fr);align-items:baseline;gap:10px;padding:6px 10px;border-radius:6px;background:var(--input-bg)}
+.episode-option strong{color:var(--accent);text-align:center;font-variant-numeric:tabular-nums}

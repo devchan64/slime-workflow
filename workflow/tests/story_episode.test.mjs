@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {changePictures,groups,screens,screenKey,reviewStep,playbackPath,followPlaybackPath} from "../../gui/ui/story/episode.mjs";
+import {choiceDisplay,changePictures,groups,screens,screenKey,reviewStep,playbackPath,followPlaybackPath} from "../../gui/ui/story/episode.mjs";
 
 const row={scene:"MS-SC0015",route:"DSL-01",screen:"step-04",asset:"a"};
 test("같은 그림은 경로를 합치고 분기별 그림은 따로 보존한다",()=>{
@@ -110,4 +110,17 @@ test("분기 대사를 모두 표시한 뒤 공통 진행으로 한 번만 합�
   const merged=screens([...path("A",["start","a","a2","end"]),...path("B",["start","b","end"])]);
   assert.deepEqual(merged.map(x=>x.screen),["start","a","a2","b","end"]);
   assert.deepEqual(merged.at(-1).routes,["A","B"]);
+});
+
+test("선택지 번호는 경로 순서와 무관하게 같은 장면의 선택 ID에 연결한다",()=>{
+  const choice={...row,actor:"선택",text:"어디로?\n`B` 오른쪽\n`A` 왼쪽"};
+  const bare={...choice,screen:"step-05",text:"`C` 계속"};
+  const plain={...choice,text:"질문만 있는 경우"};
+  const {questions,branchNumber}=choiceDisplay([choice,bare,plain]);
+  assert.equal(questions.get(choice).prompt,"어디로?");
+  assert.equal(questions.get(choice).options[1].text,"왼쪽");
+  assert.equal(questions.get(bare).prompt,"");
+  assert.equal(questions.has(plain),false);
+  assert.equal(branchNumber({...row,screen:"step-04-A-2.1"}),2);
+  assert.equal(branchNumber({...row,scene:"other",screen:"step-04-A-2"}),undefined);
 });

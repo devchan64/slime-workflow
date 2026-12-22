@@ -40,6 +40,23 @@ export function screens(rows){
   return ordered;
 }
 
+// 선택지의 표시 순서와 DSL 경로 번호가 다를 수 있어 단계 ID로 연결한다.
+export function choiceDisplay(rows){
+  const questions=new Map(),branches=new Map();
+  for(const row of rows){
+    if(row.actor!=="선택")continue;
+    const lines=row.text.split(/\r?\n/);
+    const start=lines.findIndex(line=>line.trimStart().startsWith("`"));
+    if(start<0)continue;
+    const matches=lines.slice(start).filter(line=>line.trim()).map(line=>/^\s*`([^`]+)`\s+(.+)$/.exec(line));
+    if(!matches.length||matches.some(match=>!match))continue;
+    const options=matches.map(([,id,text],index)=>({id,text,number:index+1}));
+    questions.set(row,{prompt:lines.slice(0,start).join("\n").trim(),options});
+    for(const option of options)branches.set(row.scene+"/"+row.screen+"-"+option.id,option.number);
+  }
+  return {questions,branchNumber:row=>branches.get(row.scene+"/"+stepId(row).replace(/-\d+$/,""))};
+}
+
 export function groups(rows,notes){
   const result=[];
   for(const row of rows){
