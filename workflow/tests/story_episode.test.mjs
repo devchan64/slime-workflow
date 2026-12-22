@@ -104,3 +104,10 @@ test("이전 삽화 교체안과 취소 기록은 등록된 같은 번호의 mai
   assert.equal(read({...assets,[note.asset]:{}})[key].asset,note.asset);
   assert.equal(read({"ms-s01-ep01-art-010-main":{}}),null);
 });
+
+test("분기 대사를 모두 표시한 뒤 공통 진행으로 한 번만 합류한다",()=>{
+  const path=(route,steps)=>steps.map(screen=>({...row,route,screen}));
+  const merged=screens([...path("A",["start","a","a2","end"]),...path("B",["start","b","end"])]);
+  assert.deepEqual(merged.map(x=>x.screen),["start","a","a2","b","end"]);
+  assert.deepEqual(merged.at(-1).routes,["A","B"]);
+});

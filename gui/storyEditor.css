@@ -106,9 +106,9 @@
 .episode-reader{overflow-anchor:none}
 .story-image-error{overflow-wrap:anywhere}
 .story-track-scroll :is(th,td) button{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;min-width:8rem}
-.story-workbench :is(button,select,input,textarea):disabled{opacity:1;color:var(--muted);background:var(--input-bg);border-style:dashed;cursor:not-allowed}
+.story-workbench :is(button,select,input:where(:not([type=radio])),textarea):disabled{opacity:1;color:var(--muted);background:var(--input-bg);border-style:dashed;cursor:not-allowed}
 .story-workbench [hidden]{display:none!important}
-.story-modes button[aria-pressed=true]{background:var(--accent);color:var(--input-bg);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.story-workbench .ui-segmented-track label > span{min-height:44px;box-sizing:border-box}
 .story-columns.story-playback{grid-template-columns:minmax(0,1fr)}
 .story-playback img{max-width:720px}
 @media(min-width:901px){.story-scene-picker{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,2fr) minmax(0,1fr) auto}}
@@ -116,3 +116,10 @@
 .episode-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .story-workbench .episode-heading button{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0}
 .episode-heading>span{min-width:0;overflow-wrap:anywhere}
+.episode-reader h3.episode-heading{scroll-margin-top:calc(var(--controls,120px) + 8px)}
+.story-workbench .episode-line button.episode-dialogue{display:block;width:100%;padding:6px 10px;text-align:left;font:inherit;line-height:1.6;color:inherit;background:transparent;border:0;border-inline-start:3px solid transparent;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+.episode-dialogue>span{display:block;white-space:pre-line}
+.story-workbench .episode-line button.episode-dialogue:is(:hover,:focus-visible,[aria-expanded=true]){background:var(--control);border-inline-start-color:var(--accent)}
+.story-workbench .episode-actions{gap:4px;margin-top:6px}
+.episode-actions button[aria-expanded=true]{background:var(--accent);color:var(--canvas);font-weight:700}
+.episode-branch{display:block;border-inline-start:3px solid currentColor;padding-inline-start:8px;margin-bottom:8px}

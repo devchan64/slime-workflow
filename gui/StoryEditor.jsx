@@ -1,3 +1,4 @@
+import SegmentedControl from "./SegmentedControl.jsx";
 import {storySelection,storySelectionUrl,playbackPath,followPlaybackPath} from "./ui/story/episode.mjs";
 import StoryImage from "./ui/story/StoryImage.jsx";
 import OpeningReview from "./ui/story/OpeningReview.jsx";
@@ -391,15 +392,16 @@ function Workbench(){
       {!!sceneSearchText.trim()&&!sceneOptions.length&&<p role="status">검색 결과가 없습니다. 검색어를 지우거나 장면 ID를 확인하세요.</p>}
       {selectedSceneOption?.missing&&<p role="status">이 장면의 대본이 콘텐츠 목록에 없습니다.</p>}
       {scope==="episode"&&!data&&(episodeError?<p role="alert">{episodeError} <button onClick={retry}>다시 시도</button></p>:<p role="status">경로표와 대본을 읽고 있습니다…</p>)}
-      <div className="story-toolbar story-modes" role="group" aria-label="작업 모드">
-        {[["review","검수"],["edit","편집"],["play","재생"]].map(([id,label])=>
-          <button key={id} aria-pressed={mode===id} disabled={busy} onClick={()=>{
-            if(id==="review"&&scope!=="episode"&&scope!=="opening"){
-              changeScope(scene==="opening"?"opening":episode);
-            }
-            switchMode(id);
-          }}>{label}</button>)}
-      </div>
+      <SegmentedControl label="작업 모드" value={mode} options={[
+        {value:"review",label:"검수",disabled:busy},
+        {value:"edit",label:"편집",disabled:busy},
+        {value:"play",label:"재생",disabled:busy},
+      ]} onChange={id=>{
+        if(id==="review"&&scope!=="episode"&&scope!=="opening"){
+          changeScope(scene==="opening"?"opening":episode);
+        }
+        switchMode(id);
+      }}/>
       {!reviewing&&<p>현재 {editing?"편집":"재생"} 대상 · {currentSceneId} {currentSceneTitle}</p>}
       {catalogError&&<p role="alert">장면 목록: {catalogError} 콘텐츠 API 연결을 확인한 후 다시 시도하세요.</p>}
       {sceneReplacement&&<ReviewLayout ref={sceneReviewRef} label="장면 교체 확인" className="story-replace-review">

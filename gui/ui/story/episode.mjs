@@ -12,13 +12,32 @@ export function screens(rows){
     if(first.has(key)&&first.get(key)!==r.asset)variants.add(key);
     first.set(key,r.asset);
   }
+  const tails=new Map(),edges=new Map(),incoming=new Map();
   for(const r of rows){
     const row={...r,variant:variants.has(screenKey(r))};
     const key=screenKey(row);
     if(!unique.has(key))unique.set(key,{...row,routes:[]});
-    unique.get(key).routes.push(r.route);
+    const routes=unique.get(key).routes;
+    if(!routes.includes(r.route))routes.push(r.route);
+    const path=routeKey(r),prev=tails.get(path);
+    if(!edges.has(key))edges.set(key,new Set());
+    if(prev&&prev!==key&&!edges.get(prev).has(key)){
+      edges.get(prev).add(key);
+      incoming.set(key,(incoming.get(key)||0)+1);
+    }
+    tails.set(path,key);
   }
-  return [...unique.values()];
+  // 경로별 순서를 모두 만족하면서 먼저 등장한 분기를 끝까지 보여 준다.
+  const ordered=[];
+  while(unique.size){
+    const key=Array.from(unique.keys()).find(id=>!incoming.get(id));
+    // 순환 경로는 남은 화면을 원래 순서로 보존한다.
+    if(key===undefined)return ordered.concat([...unique.values()]);
+    ordered.push(unique.get(key));
+    unique.delete(key);
+    for(const next of edges.get(key))incoming.set(next,incoming.get(next)-1);
+  }
+  return ordered;
 }
 
 export function groups(rows,notes){
