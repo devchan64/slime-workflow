@@ -11,7 +11,7 @@
 | [시설 배치 조감도](meadow-handover-layout-v1.png) | 생존자 인계 지점 · r5 채택 | `baseline.field.meadow.handover.layout` | v1 | `abca43c015a77ea7fabf3259f3916e7045c39238e40848599fd9c0f68f3f5eaf` |
 | [접수대와 소품](meadow-handover-station-v1.png) | 생존자 인계 지점 · r5 채택 | `baseline.field.meadow.handover.station` | v1 | `c527bd0323c9caf8c25d4162cfe77fa8fff8b00a7ff6d9225c2844c753a8ccc6` |
 | [외관과 남쪽 마당](meadow-prologue-depot-exterior-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.exterior` | v1 | `224a68a7d73143e57394b01682a676a59ad09be03f3b289b5fdad7844e1be96c` |
-| [내부 구조도](meadow-prologue-depot-structure-v1.png) | 프롤로그 저장고 · r9 채택 | `baseline.field.meadow.prologue-depot.structure` | v1 | `81fb0dbab7e78382632d150b4690323bb8b627f006e2920f2f2f21d87c73174e` |
+| [내부 구조도](meadow-prologue-depot-structure-v1.png) | 프롤로그 저장고 · r10 채택 | `baseline.field.meadow.prologue-depot.structure` | v1 | `294acb42ffaaad44555be00e6aa69f770c1aa5a3629f2cf2877a0b629c1c025e` |
 | [서쪽 옆문과 은신 통로](meadow-prologue-depot-passage-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.passage` | v1 | `071832c88c9be8dac4c2d35ffe8b2bcbe6ae02048acfb37b4414ca1668797a64` |
 | [심문 관찰 지점](meadow-prologue-depot-witness-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.witness` | v1 | `762bb2ed46453162652c8318428ad31c9847bfd9d70daaef82faf41c23db20d0` |
 | [감금실과 중앙 통로](meadow-prologue-depot-hall-v1.png) | 프롤로그 저장고 · r6 채택 | `baseline.field.meadow.prologue-depot.hall` | v1 | `7c072ac32b163d04b3d003e419dad805efe748e92263423f0c2d6e7aaa124dfe` |
@@ -55,7 +55,7 @@
 | 심문 관찰 지점 | 051, 052, 050, 055 | 문틈을 기준으로 왼쪽에 세르크, 오른쪽 가까이에 도윤을 배치한다. |
 | 감금실과 중앙 통로 | 055, 053, 058, 050 | 남쪽을 보면 높은 창은 왼쪽, 감금실은 오른쪽이다. 왼쪽 자물쇠를 유지하고 오른쪽 경첩이 떨어진다. |
 
-103 내부 구조도는 내장 이미지젠으로 제작한 r9를 채택했다. 심문실과 감금실은 각각 벽과 문으로 구분하며 두 방 모두 중앙 통로에서 출입한다.
+103 내부 구조도는 내장 이미지젠으로 제작한 r10을 채택했다. 102 외관에 맞춰 정면 돌담 중앙에 출입구를 두고 마당 서쪽은 옆문까지 이어지도록 열어 두었다. 심문실과 감금실은 각각 벽과 문으로 구분하며 두 방 모두 중앙 통로에서 출입한다.
 
 종전 내부 구조도는 폐기했다. 관리 ID `baseline.field.meadow.prologue-depot.structure`, 버전 `v1`, SHA-256 `1a88e68ccdad53374c07a6f1b2dbe431fd5eb5bf817c808a08d6be79c79650e0`. 외관과 감금실·중앙 통로를 참조해 제작했다.
 
