@@ -2,10 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 확정 버전 | SHA-256 |
 |---|---|---|---|---|
-| [ash-edge-eagle-view-v1.png](ash-edge-eagle-view-v1.png) | 필드 조감 보완 | `baseline.field.ash-edge.eagle-view` | v1 | `8f1a91cf95781d111cef4fb4fb8f80a999a6de895face95bc0ca35216331297b` |
-| [ash-edge-world-scene-v1.png](ash-edge-world-scene-v1.png) | 세계관 장면: 잿층과 새잎의 경계 | `baseline.field.ash-edge.world-scene` | v1 | `930301c070843200f6e704a24ffd719bda7f1fd971e07b9e070030e20a8a510b` |
+| [ash-edge-eagle-view-v1.png](ash-edge-eagle-view-v1.png) | 필드 조감 보완 · 이미지젠 r5 채택 | `baseline.field.ash-edge.eagle-view` | v1 | `41e8e85a0a8df07409d1b76917582e48fbf478b4e8a34a5bd2d11f59765e40fe` |
+| [ash-edge-world-scene-v1.png](ash-edge-world-scene-v1.png) | 세계관 장면: 잿층과 새잎의 경계 · 이미지젠 r6 채택 | `baseline.field.ash-edge.world-scene` | v1 | `02e5599810e97a9eb1cbe42cf0642002ff11bce8049c49b8333824c6344167a3` |
 
-### 필드 화풍 3차 검수 채택본
+### 필드 화풍 3차 검수 당시의 채택 기록
 
 - 이미지젠 · [ash-edge-world-scene-v1.png](ash-edge-world-scene-v1.png)
 
