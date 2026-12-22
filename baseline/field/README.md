@@ -34,7 +34,7 @@
 | [은빛 습지](silver-marsh/README.md) | `silver-marsh` | [조감 v1](silver-marsh/silver-marsh-eagle-eye-v1.png) · [세계관 삽화](silver-marsh/silver-marsh-world-scene-v1.png) | 2 |
 | [이끼 공터](moss-clearing/README.md) | `moss-clearing` | [조감 v1](moss-clearing/moss-clearing-eagle-eye-v1.png) · [세계관 삽화](moss-clearing/moss-clearing-world-scene-v1.png) | 2 |
 | [이삭바람길](windrow-road/README.md) | `windrow-road` | [조감 v1](windrow-road/windrow-road-eagle-eye-v1.png) · [세계관 삽화](windrow-road/windrow-road-world-scene-v1.png) | 2 |
-| [이슬 초원](meadow/README.md) | `meadow` | [조감 v1](meadow/meadow-eagle-view-v1.png) · [결계탑](meadow/meadow-ward-tower-v1.png) · [외부 투상도](meadow/meadow-ward-tower-elevations-v1.png) · [단면도](meadow/meadow-ward-tower-section-v1.png) · [평면도](meadow/meadow-ward-tower-floorplans-v1.png) · [인계 지점 v1](meadow/meadow-handover-v1.html) · [저장고 v1](meadow/meadow-prologue-depot-v1.html) | 12 |
+| [이슬 초원](meadow/README.md) | `meadow` | [조감 v1](meadow/meadow-eagle-view-v1.png) · [결계탑](meadow/meadow-ward-tower-v1.png) · [외부 투상도](meadow/meadow-ward-tower-elevations-v1.png) · [단면도](meadow/meadow-ward-tower-section-v1.png) · [평면도](meadow/meadow-ward-tower-floorplans-v1.png) · [인계 지점 v1](meadow/meadow-handover-v1.html) · [저장고 v1](meadow/meadow-prologue-depot-v1.html) | 13 |
 | [잿빛 숲가](ash-edge/README.md) | `ash-edge` | [조감 v1](ash-edge/ash-edge-eagle-view-v1.png) · [세계관 삽화](ash-edge/ash-edge-world-scene-v1.png) | 2 |
 | [조약돌 물가](pebble-shore/README.md) | `pebble-shore` | [세계관 삽화](pebble-shore/pebble-shore-world-scene-v1.png) | 1 |
 | [짠물둔덕](brine-bank/README.md) | `brine-bank` | [조감 v1](brine-bank/brine-bank-eagle-view-v1.png) · [세계관 삽화](brine-bank/brine-bank-world-scene-v1.png) | 2 |

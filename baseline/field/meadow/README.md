@@ -11,9 +11,10 @@
 | [시설 배치 조감도](meadow-handover-layout-v1.png) | 생존자 인계 지점 · r5 채택 | `baseline.field.meadow.handover.layout` | v1 | `abca43c015a77ea7fabf3259f3916e7045c39238e40848599fd9c0f68f3f5eaf` |
 | [접수대와 소품](meadow-handover-station-v1.png) | 생존자 인계 지점 · r5 채택 | `baseline.field.meadow.handover.station` | v1 | `c527bd0323c9caf8c25d4162cfe77fa8fff8b00a7ff6d9225c2844c753a8ccc6` |
 | [외관과 남쪽 마당](meadow-prologue-depot-exterior-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.exterior` | v1 | `224a68a7d73143e57394b01682a676a59ad09be03f3b289b5fdad7844e1be96c` |
+| [내부 구조도](meadow-prologue-depot-structure-v1.png) | 프롤로그 저장고 · r9 채택 | `baseline.field.meadow.prologue-depot.structure` | v1 | `81fb0dbab7e78382632d150b4690323bb8b627f006e2920f2f2f21d87c73174e` |
 | [서쪽 옆문과 은신 통로](meadow-prologue-depot-passage-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.passage` | v1 | `071832c88c9be8dac4c2d35ffe8b2bcbe6ae02048acfb37b4414ca1668797a64` |
 | [심문 관찰 지점](meadow-prologue-depot-witness-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.witness` | v1 | `762bb2ed46453162652c8318428ad31c9847bfd9d70daaef82faf41c23db20d0` |
-| [감금실과 중앙 통로](meadow-prologue-depot-hall-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.hall` | v1 | `5f561efb548f27207b7bbf695655ccee19137ed008a6232a2d76413bd088baed` |
+| [감금실과 중앙 통로](meadow-prologue-depot-hall-v1.png) | 프롤로그 저장고 · r6 채택 | `baseline.field.meadow.prologue-depot.hall` | v1 | `7c072ac32b163d04b3d003e419dad805efe748e92263423f0c2d6e7aaa124dfe` |
 
 ### 필드 화풍 3차 검수 채택본
 
@@ -42,16 +43,21 @@
 
 ## 동쪽 프롤로그 저장고 v1
 
-[저장고 주요 지점 보기](meadow-prologue-depot-v1.html) · 2026-12-18 사용자 채택 · 1536×1024 PNG 현행 4점 · OpenAI Images API `gpt-image-2` high · 공통 화풍 v1.5.0 · 제작 기록 `meadow-prologue-depot/2026-12-18_17-44-08`.
+[저장고 주요 지점 보기](meadow-prologue-depot-v1.html) · 현행 PNG 5점 (1536×1024 4점, 1024×1536 1점)
+
+초기 제작 기록 · 2026-12-18 사용자 채택 · OpenAI Images API `gpt-image-2` high · 공통 화풍 v1.5.0 · 제작 기록 `meadow-prologue-depot/2026-12-18_17-44-08`.
 
 | 원화 | 제작 참조 순서 | 연속성 기준 |
 |---|---|---|
 | 외관 | 건물 원본 `meadow-prologue-depot-v1`, 이슬 초원 조감 v1, 049, 061 | 남향 박공과 쌍문, 서쪽 옆문, 낮은 돌담과 포장 마당을 유지한다. |
+| 내부 구조도 | 외관, 은신 통로, 심문 관찰 지점, 감금실과 중앙 통로 | 화면 위쪽이 남쪽이다. 중앙 통로 왼쪽에 독립된 심문실, 오른쪽에 서쪽 옆문과 상자 은신처, 오른쪽 아래에 감금실을 둔다. |
 | 은신 통로 | 050, 감금실과 중앙 통로, 심문 관찰 지점, 063 | 상자와 기둥 사이에서 건너편 칸막이를 본다. 나침반 회수 전에는 작은 빛만 보인다. |
 | 심문 관찰 지점 | 051, 052, 050, 055 | 문틈을 기준으로 왼쪽에 세르크, 오른쪽 가까이에 도윤을 배치한다. |
 | 감금실과 중앙 통로 | 055, 053, 058, 050 | 남쪽을 보면 높은 창은 왼쪽, 감금실은 오른쪽이다. 왼쪽 자물쇠를 유지하고 오른쪽 경첩이 떨어진다. |
 
-내부 구조도는 폐기했다. 관리 ID `baseline.field.meadow.prologue-depot.structure`, 버전 `v1`, SHA-256 `1a88e68ccdad53374c07a6f1b2dbe431fd5eb5bf817c808a08d6be79c79650e0`. 외관과 감금실·중앙 통로를 참조해 제작했다.
+103 내부 구조도는 내장 이미지젠으로 제작한 r9를 채택했다. 심문실과 감금실은 각각 벽과 문으로 구분하며 두 방 모두 중앙 통로에서 출입한다.
+
+종전 내부 구조도는 폐기했다. 관리 ID `baseline.field.meadow.prologue-depot.structure`, 버전 `v1`, SHA-256 `1a88e68ccdad53374c07a6f1b2dbe431fd5eb5bf817c808a08d6be79c79650e0`. 외관과 감금실·중앙 통로를 참조해 제작했다.
 
 참조 번호는 제작 당시의 프롤로그 삽화다. 061과 063은 기존 구도와 소품을 참조했다. 문밖 풍경은 채택한 외관을 따른다. 현장 좌표와 맵 건물의 크기는 아래 필드 배치 기록을 따른다.
 
