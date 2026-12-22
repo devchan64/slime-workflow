@@ -8,9 +8,9 @@
 |---|---|---|
 | [iseulon-approach-v1.webp](iseulon-approach-v1.webp) | 초원 진입로 | `985ea4e51da06982354352674c3108a73de99bea7bdf6921d880cf306f2c2a18` |
 | [iseulon-courtyard-v1.webp](iseulon-courtyard-v1.webp) | 공동 마당 | `840c07a372178f66f3f2bf81860a2f39302b4f284463484c92c529fe9e0648a6` |
-| [iseulon-eagle-eye-v1.png](iseulon-eagle-eye-v1.png) | 이글아이뷰 원경 | `64bfbd43c33838c2f2fb48eaa89a8d55e7bce3ac1508a13fc8b1ffaccb767c48` |
+| [iseulon-eagle-eye-v1.png](iseulon-eagle-eye-v1.png) | 이글아이뷰 원경 | `950dad6808ebd405a9c187892f9af7fd2fe800af99c18305ef6334c49f8d66c4` |
 | [길드 회관 · 층별 평면도](iseulon-guild-plan-v1.png) | 길드 회관 v1 | `07806223180b9093ddcaeeb2e2ecccc96fd1be89bc95714cd594f13d9291500c` |
-| [길드 회관 · 길드 문장과 접수 소품](iseulon-guild-details-v1.png) | 길드 회관 v1 | `e6c719d604c63b53df84fc79e916633fa19a25ec4374b523590154181f0ba6ad` |
+| [길드 회관 · 길드 문장과 접수 소품](iseulon-guild-emblem-and-reception-props-v1.png) | 길드 회관 v1 | `e6c719d604c63b53df84fc79e916633fa19a25ec4374b523590154181f0ba6ad` |
 | [길드 휘장 · 금빛 이삭 7잎](iseulon-guild-emblem-v1.png) | 휘장 대조용 v1 | `c90c5a3d3fbdf9b417530085b4ddfe88364f6f35f418b38023ae2d61423d529b` |
 
 진입로는 질감 완화 r1을 제작용 원화로 채택했다. 기존 v1 경로에 독립 WebP를 두고 프롤로그 005의 게임 등록본은 유지했다. 이전 연결 대상의 SHA-256은 `33486d3ff8b8b3eb05e154941f316b5cb7ba75f3d19b9a3b8fb832a4de401b00`이다.
@@ -88,6 +88,7 @@
 ## 이글아이뷰 v1
 
 - 관리 ID `baseline.city.iseulon.eagle-eye` · v1 · 1536×1024 PNG
+- 길드 회관을 단일 맞배지붕으로 단순화한 r6를 채택했다. 정면과 왼쪽 측면에 층마다 창문을 두 개씩 배치했다. 이전 r3의 SHA-256은 `64bfbd43c33838c2f2fb48eaa89a8d55e7bce3ac1508a13fc8b1ffaccb767c48`이다.
 - 질감 완화 검수본 r3를 채택했다. r1과 r2의 중간 밀도로 기와와 잎, 잔디를 정리하고 기존 v1 경로를 유지했다. 교체 전 SHA-256 `e7f20afae7b751e6bc9e403fa5c0509932c5c32c6542953ed346ba7011c06ef0`
 - 2026-12-17 도시 전체가 보이는 원경으로 수정했다. OpenAI Images API `gpt-image-2.6-sunburst` 작업 `iseulon-eye-20261217-173502`에서 직전 조감도와 길드 앞 첫 인계, 여관·서점·공방의 게임 건물 가이드 3점을 참조했다.
 
