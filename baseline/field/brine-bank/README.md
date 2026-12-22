@@ -2,7 +2,7 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [brine-bank-eagle-view-v1.png](brine-bank-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.brine-bank.eagle-view` | v1 | `2f1a8ab7ad3f483b5506f1759cf89e4031da3f7619196e9c759f06c3d3235815` |
+| [brine-bank-eagle-view-v1.png](brine-bank-eagle-view-v1.png) | 필드 조감 참고 · 이미지젠 r6 채택 | `baseline.field.brine-bank.eagle-view` | v1 | `190d946d6525584cf2c7192bf200ec6f79acab68529387cf3ac5f173ecdf9a9f` |
 | [brine-bank-world-scene-v1.png](brine-bank-world-scene-v1.png) | 세계관 장면: 젖은 포대를 옮기는 마른 둔덕 | `baseline.field.brine-bank.world-scene` | v1 | `5b22caa57935779e2210eb5063f65fdc5953651f06122dc72433c1b7945404d2` |
 
 2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [brine-bank-world-scene-v1.png](brine-bank-world-scene-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
@@ -27,5 +27,5 @@
 
 - 상태: 2026-12-17 사용자 채택. 관리 ID `baseline.field.brine-bank.world-scene`, 버전 `v1`, 1536×1024 PNG.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-70e0d4de`.
-- 직접 참조 순서: `brine-bank-cargo-v1.png` (`19596e83b13586236ef4305303d768c20523b1dad0ff9d923c7eec62b15287c8`), `brine-bank-v1.png` (`c7ff7a4a636155b0d38d041f520c64d8794e26411d833de9f210c6b835d0382a`), `brine-bank-eagle-view-v1.png` (`2f1a8ab7ad3f483b5506f1759cf89e4031da3f7619196e9c759f06c3d3235815`).
+- 직접 참조 순서: `brine-bank-cargo-v1.png` (`19596e83b13586236ef4305303d768c20523b1dad0ff9d923c7eec62b15287c8`), `brine-bank-v1.png` (`c7ff7a4a636155b0d38d041f520c64d8794e26411d833de9f210c6b835d0382a`), `brine-bank-eagle-view-v1.png` (`190d946d6525584cf2c7192bf200ec6f79acab68529387cf3ac5f173ecdf9a9f`).
 - 사용 범위: 염수 웅덩이 위의 자갈 둔덕에서 젖은 포대를 마른 쪽으로 따로 세운다. 작업 소품은 육지에 놓인다. 그림은 제작용 콘셉트이며 확정 게임 배치·판정이 아니다.
