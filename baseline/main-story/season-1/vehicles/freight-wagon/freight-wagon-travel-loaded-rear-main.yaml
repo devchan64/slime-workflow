@@ -1,0 +1,13 @@
+schema_version: 1
+reference_id: freight-wagon-travel-loaded-rear
+version: main
+status: user_approved
+subject: 이슬온 짐수레 여행 짐 추가 적재 후면 쿼터뷰
+path: freight-wagon-travel-loaded-rear-main.png
+width: 1536
+height: 1024
+sha256: 926e51492306ded535d0ca5dcbb6a78949f19f4e9996c702ad9c7396fe8748c8
+source:
+  generator: ImageGen
+  artifact: freight-wagon-travel-loaded-rear-r1.png
+  inputs: [freight-wagon-prologue-loaded-rear-main.png, freight-wagon-prologue-loaded-main.png, freight-wagon-interior-v1.png]
