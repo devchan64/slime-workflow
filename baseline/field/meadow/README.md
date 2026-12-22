@@ -12,9 +12,13 @@
 | [접수대와 소품](meadow-handover-station-v1.png) | 생존자 인계 지점 · r5 채택 | `baseline.field.meadow.handover.station` | v1 | `c527bd0323c9caf8c25d4162cfe77fa8fff8b00a7ff6d9225c2844c753a8ccc6` |
 | [외관과 남쪽 마당](meadow-prologue-depot-exterior-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.exterior` | v1 | `224a68a7d73143e57394b01682a676a59ad09be03f3b289b5fdad7844e1be96c` |
 | [내부 구조도](meadow-prologue-depot-structure-v1.png) | 프롤로그 저장고 · r10 채택 | `baseline.field.meadow.prologue-depot.structure` | v1 | `294acb42ffaaad44555be00e6aa69f770c1aa5a3629f2cf2877a0b629c1c025e` |
-| [서쪽 옆문과 은신 통로](meadow-prologue-depot-passage-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.passage` | v1 | `071832c88c9be8dac4c2d35ffe8b2bcbe6ae02048acfb37b4414ca1668797a64` |
-| [심문 관찰 지점](meadow-prologue-depot-witness-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.witness` | v1 | `762bb2ed46453162652c8318428ad31c9847bfd9d70daaef82faf41c23db20d0` |
-| [감금실과 중앙 통로](meadow-prologue-depot-hall-v1.png) | 프롤로그 저장고 · r6 채택 | `baseline.field.meadow.prologue-depot.hall` | v1 | `7c072ac32b163d04b3d003e419dad805efe748e92263423f0c2d6e7aaa124dfe` |
+| [서쪽 옆문과 은신 통로](meadow-prologue-depot-passage-v1.png) | 프롤로그 저장고 · r4 채택 | `baseline.field.meadow.prologue-depot.passage` | v1 | `630dbb8dfd034c51ec59343c62fe9e410af38944e8e165ed68be72d7ac3a99dc` |
+| [심문 관찰 지점](meadow-prologue-depot-witness-v1.png) | 프롤로그 저장고 · r2 채택 | `baseline.field.meadow.prologue-depot.witness` | v1 | `185b9875ecb84a576d86dca0149a2ecda9a38127e3daa06aa87b085b03775d72` |
+| [감금실과 중앙 통로](meadow-prologue-depot-hall-v1.png) | 프롤로그 저장고 · r8 채택 | `baseline.field.meadow.prologue-depot.hall` | v1 | `2db372bbbe82935e746d6e848fe1f97c2a1fa5496481ee7564ccb885c9e09249` |
+
+### 저장고 내부 재제작
+
+103 r10을 기준으로 내장 이미지젠으로 제작한 104 r4, 105 r2, 106 r8을 채택했다. 아래 화풍 검수 기록은 재제작 전 이력이다.
 
 ### 필드 화풍 3차 검수 채택본
 
@@ -51,9 +55,9 @@
 |---|---|---|
 | 외관 | 건물 원본 `meadow-prologue-depot-v1`, 이슬 초원 조감 v1, 049, 061 | 남향 박공과 쌍문, 서쪽 옆문, 낮은 돌담과 포장 마당을 유지한다. |
 | 내부 구조도 | 외관, 은신 통로, 심문 관찰 지점, 감금실과 중앙 통로 | 화면 위쪽이 남쪽이다. 중앙 통로 왼쪽에 독립된 심문실, 오른쪽에 서쪽 옆문과 상자 은신처, 오른쪽 아래에 감금실을 둔다. |
-| 은신 통로 | 050, 감금실과 중앙 통로, 심문 관찰 지점, 063 | 상자와 기둥 사이에서 건너편 칸막이를 본다. 나침반 회수 전에는 작은 빛만 보인다. |
-| 심문 관찰 지점 | 051, 052, 050, 055 | 문틈을 기준으로 왼쪽에 세르크, 오른쪽 가까이에 도윤을 배치한다. |
-| 감금실과 중앙 통로 | 055, 053, 058, 050 | 남쪽을 보면 높은 창은 왼쪽, 감금실은 오른쪽이다. 왼쪽 자물쇠를 유지하고 오른쪽 경첩이 떨어진다. |
+| 은신 통로 | 050, 감금실과 중앙 통로, 심문 관찰 지점, 063 | 서쪽 옆문과 짧은 목재 칸막이 사이가 은신 통로다. 칸막이 바깥쪽에 상자 두 개와 나무통을 둔다. 나침반 회수 전에는 작은 빛만 보인다. |
+| 심문 관찰 지점 | 051, 052, 050, 055 | 중앙 통로에서 심문실 안을 보면 왼쪽에 밧줄을 얹은 상자, 중앙에 원형 스툴, 맞은편에 아치창이 있다. 문틈을 기준으로 왼쪽에 세르크, 오른쪽 가까이에 도윤을 배치한다. |
+| 감금실과 중앙 통로 | 055, 053, 058, 050 | 남쪽을 보면 왼쪽에 아치창과 심문실, 오른쪽에 감금실이 있다. 통로 너머로 적재 공간과 쌍문이 보인다. 왼쪽 자물쇠를 유지하고 오른쪽 경첩이 떨어진다. |
 
 103 내부 구조도는 내장 이미지젠으로 제작한 r10을 채택했다. 102 외관에 맞춰 정면 돌담 중앙에 출입구를 두고 마당 서쪽은 옆문까지 이어지도록 열어 두었다. 심문실과 감금실은 각각 벽과 문으로 구분하며 두 방 모두 중앙 통로에서 출입한다.
 
