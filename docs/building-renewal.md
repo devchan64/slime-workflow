@@ -1,6 +1,6 @@
 # 도시 건물 일괄 교체와 재개
 
-신규 채택본은 `main`, 리비전은 `r1`, `r2` 순으로 표기한다. 기존 채택본은 `v1`을 유지하고 새 리비전은 기존 `v1-rN`을 포함한 최대 번호에서 이어간다. [자료 버전 규칙](../AGENTS.md#자료-버전-규칙)을 따른다.
+신규 채택본은 `main`, 리비전은 `r1`, `r2` 순으로 표기한다. 기존 `v1` 채택본도 수정 저장하거나 재채택할 때 `main`으로 바꾸고 참조를 갱신한다. 새 리비전은 기존 `v1-rN`을 포함한 최대 번호에서 이어간다. [자료 버전 규칙](../AGENTS.md#자료-버전-규칙)을 따른다.
 
 [제작·등록 기준](map-sprite-output-guide.md) · [MiniMax 실험과 측정 사례](minimax-building-guide-samples.md) · [관리 CLI와 MCP](management-clients.md)
 
