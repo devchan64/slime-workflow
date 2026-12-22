@@ -77,8 +77,8 @@ def validate_request(request):
         raise ValueError('참조 이미지는 0~9장이어야 합니다.')
     for image in request['images']:
         decode_reference_image(image)
-    if any(type(request[k]) is not int for k in ('width','height')) or (request['width'],request['height']) not in OUTPUT_RESOLUTIONS or type(request['frames']) is not int or request['frames'] not in range(124,346,17):
-        raise ValueError('출력은 512×512, 768×512, 512×768, 768×768, 1024×1024, 1344×768 또는 1920×1088 및 124~345프레임(17프레임 간격)을 사용하세요.')
+    if any(type(request[k]) is not int for k in ('width','height')) or (request['width'],request['height']) not in OUTPUT_RESOLUTIONS or type(request['frames']) is not int or request['frames'] not in range(39,346,17):
+        raise ValueError('출력은 512×512, 768×512, 512×768, 768×768, 1024×1024, 1344×768 또는 1920×1088 및 39~345프레임(17프레임 간격)을 사용하세요.')
     turbo=request.get('turbo',True)
     if type(turbo) is not bool or type(request['steps']) is not int or not 2 <= request['steps'] <= 51 or (turbo and request['steps'] not in (4,5,7,8,9)):
         raise ValueError('Turbo 사용 시 4, 5, 7, 8 또는 9스텝, 미사용 시 2~51스텝을 사용하세요.')

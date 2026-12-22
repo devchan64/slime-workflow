@@ -186,6 +186,11 @@ def execute(job,attempt,request,metrics):
    if isinstance(x,(tuple,list)):
     for y in x:check(y)
   check(output);step[0]+=1;metrics.record_generation_step(step[0])
+ if request["frames"] in (39,56,73,90,107):
+  # This worker runs one job per process. Keep the default limit for standard jobs.
+  from diffusers.modular_pipelines.minimax_h3.modular_pipeline import MiniMaxH3ModularPipeline
+  MiniMaxH3ModularPipeline.min_duration=property(lambda self: 39 / 24)
+  print(f"{request['frames']}프레임 실험: 최소 출력 길이 검사를 완화합니다.",flush=True)
  hook=model.register_forward_hook(check_output)
  with torch.no_grad():
   references=[MiniMaxH3ImageReference.from_file(str(job/name)) for name in request.get('references', [])]+[video_reference]
