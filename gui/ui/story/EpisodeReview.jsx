@@ -208,14 +208,14 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
         {!!changes.length&&<button disabled={busy||undo?.after===result&&undo.notes===notes} onClick={commit}>{result.header.sceneId} 변경 {changes.length}건 대본에 적용</button>}
       </div>
 
-      {busy&&<small>검사나 재생이 끝나면 대본을 변경할 수 있습니다.</small>}
+      {busy&&!!changes.length&&<small>검사나 재생이 끝나면 대본을 변경할 수 있습니다.</small>}
       {refreshError&&<p role="alert">새로고침 실패 · {refreshError} 기존 내용을 표시합니다.</p>}
       {refreshing&&<small role="status">검수 내용을 다시 불러오는 중입니다…</small>}
       {message&&<p role="status">{message}</p>}
       {!recorded&&<p role="alert">저장된 검수 기록을 확인할 수 없어 읽기 전용으로 표시합니다. 기존 기록은 보존됩니다.</p>}
       {error&&<p role="alert">{error}</p>}
     </div>
-    <p>대사를 선택하면 검수·삽화 교체·대본 편집·재생 도구가 열립니다. 과거 권고는 작성 당시 기록입니다. 판정과 교체안은 이 브라우저에 저장됩니다. 대본에 적용하려면 해당 장면을 먼저 여세요.</p>
+    {!!visible.length&&<p>대사를 선택하면 작업 도구가 열립니다.</p>}
     {!visible.length&&<p>선택한 조건에 맞는 화면이 없습니다.</p>}
     {blocks.map(({scene,asset,items},i)=><React.Fragment key={screenKey(items[0])}>
       {blocks[i-1]?.scene!==scene&&<h3 tabIndex={-1} id={"review-"+scene} className="episode-heading">{scenes[scene]}
@@ -297,6 +297,7 @@ function Inspector({position,r,note,rows,assets,episode,save,undoNote,panel,bran
   const patch=value=>save([[key,value]]);
   const kind=note.kind||r.prior?.kind||"";
   return <div className="episode-inspector">
+    <small>판정과 교체안은 이 브라우저에 저장됩니다.</small>
     {panel==="review"?<>
     <div className="story-toolbar">
       <select aria-label="판정" value={kind} onChange={e=>patch({kind:e.target.value})}>

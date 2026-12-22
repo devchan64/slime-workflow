@@ -359,12 +359,15 @@ function Workbench(){
   const currentSceneId=result?.header.sceneId??loadedSceneInfo?.id;
   const currentSceneTitle=result?.header.title??loadedSceneInfo?.title;
   return <article className="generator-page-common story-workbench">
-    <header><h1>메인스토리 편집기</h1><p>장면을 편집하고 검수합니다. 초안 저장과 검수 입력은 서버 원본·캐릭터 진행·보상을 변경하지 않습니다.</p>
+    <header><h1>메인스토리 편집기</h1>
+      {!reviewing&&<>
+      <p>장면을 편집하고 검수합니다. 초안 저장과 검수 입력은 서버 원본·캐릭터 진행·보상을 변경하지 않습니다.</p>
       <div className="story-toolbar">
         <strong>열린 대본 · {[currentSceneId,currentSceneTitle].filter(Boolean).join(" · ")||"장면 미확인"}</strong>
         <span>{loadedSceneInfo?.kind??(source?"브라우저 초안":"장면을 불러오세요")}</span>
         {source&&<span>{isBrowserDraftSaved?"브라우저에 저장됨":"현재 작업 내용이 브라우저에 저장되지 않음"}</span>}
       </div>
+      </>}
     </header>
     <GeneratorSectionCard title="생성기 변경 기록" summary="업데이트 내역"><div className="assistant-markdown"><Markdown>{storyChangelog}</Markdown></div></GeneratorSectionCard>
     <GeneratorSectionCard title="사용설명서" summary="사용 방법과 제한 사항"><div className="assistant-markdown"><Markdown>{storyUsage}</Markdown></div></GeneratorSectionCard>
@@ -385,10 +388,10 @@ function Workbench(){
           <option value="">{scene?"모든 경로":"장면 선택 후 선택"}</option>
           {routes.map(r=><option key={r}>{r}</option>)}
         </select></label>}
-        <button ref={sceneLoadRef} disabled={busy||running||!selectedSceneOption||selectedSceneOption.missing}
-          onClick={()=>source||facts!==defaultOpeningFacts?setSceneReplacement(selectedSceneOption):loadSelection(selectedSceneOption)}>대본 불러와 편집</button>
+        {!reviewing&&<button ref={sceneLoadRef} disabled={busy||running||!selectedSceneOption||selectedSceneOption.missing}
+          onClick={()=>source||facts!==defaultOpeningFacts?setSceneReplacement(selectedSceneOption):loadSelection(selectedSceneOption)}>대본 불러와 편집</button>}
       </div>
-      <p>탐색은 열린 대본을 바꾸지 않습니다. {scope==="episode"?"단계부터 재생하면 선택한 검수 경로를 따릅니다. 게임 검수본은 ‘오프닝 · 초안 · 검수본’에서 여세요.":scope==="opening"||scene==="opening"?"검수에서 삽화를 확대하거나 원하는 단계부터 재생할 수 있습니다.":"검수를 누르면 직전 에피소드로 돌아갑니다."}</p>
+      {!reviewing&&<p>탐색은 열린 대본을 바꾸지 않습니다. {scope==="episode"?"단계부터 재생하면 선택한 검수 경로를 따릅니다. 게임 검수본은 ‘오프닝 · 초안 · 검수본’에서 여세요.":scope==="opening"||scene==="opening"?"검수에서 삽화를 확대하거나 원하는 단계부터 재생할 수 있습니다.":"검수를 누르면 직전 에피소드로 돌아갑니다."}</p>}
       {!!sceneSearchText.trim()&&!sceneOptions.length&&<p role="status">검색 결과가 없습니다. 검색어를 지우거나 장면 ID를 확인하세요.</p>}
       {selectedSceneOption?.missing&&<p role="status">이 장면의 대본이 콘텐츠 목록에 없습니다.</p>}
       {scope==="episode"&&!data&&(episodeError?<p role="alert">{episodeError} <button onClick={retry}>다시 시도</button></p>:<p role="status">경로표와 대본을 읽고 있습니다…</p>)}
@@ -405,7 +408,7 @@ function Workbench(){
       {!reviewing&&<p>현재 {editing?"편집":"재생"} 대상 · {currentSceneId} {currentSceneTitle}</p>}
       {catalogError&&<p role="alert">장면 목록: {catalogError} 콘텐츠 API 연결을 확인한 후 다시 시도하세요.</p>}
       {sceneReplacement&&<ReviewLayout ref={sceneReviewRef} label="장면 교체 확인" className="story-replace-review">
-        <p><strong>{sceneReplacement.label}</strong>으로 교체하면 열린 대본·조건·검수 위치와 중단점을 초기화합니다. {isBrowserDraftSaved?"브라우저에 저장한 초안은 덮어쓰지 않습니다.":"저장하지 않은 내용을 남기려면 먼저 브라우저에 초안을 저장하거나 대본을 내보내세요."}</p>
+        <p><strong>{sceneReplacement.label}</strong>으로 교체하면 열린 대본·조건·검수 위치와 중단점을 초기화합니다. {isBrowserDraftSaved?"브라우저에 저장한 초안은 덮어쓰지 않습니다.":"저장하지 않은 내용을 남기려면 취소한 뒤 편집 모드에서 초안을 저장하거나 대본을 내보내세요."}</p>
         <ReviewActions>
           <button disabled={busy||running||syncWorkspaceBusy||currentWorkspaceData?.saving} onClick={()=>{closeSceneReview();
             if(sceneReplacement.trigger)openEpisodeScene(sceneReplacement.sceneId,sceneReplacement.step,sceneReplacement.play,undefined,sceneReplacement.branch);
@@ -415,19 +418,20 @@ function Workbench(){
       </ReviewLayout>}
       {error?.area==="load"&&<p role="alert" tabIndex={-1} ref={loadError}>장면 불러오기: {error.message}{source&&" 기존 대본과 검수 위치는 바뀌지 않았습니다."}</p>}
     </section>
-    <section className="story-workbench-panel" aria-label="검사와 초안 작업">
+    {!reviewing&&<section className="story-workbench-panel" aria-label="검사와 초안 작업">
       <StoryDraftPanel workspace={currentWorkspaceData} source={source} busy={busy||running} syncing={syncWorkspaceBusy}
         onRetry={()=>run()} onSync={synchronizeDialogueWorkspace}
         onReload={()=>setSceneReplacement({...currentSceneOption.current,trigger:undefined})}/>
       {!currentWorkspaceData&&source&&<p>브라우저에서만 편집 중입니다. DEV DB에 저장하려면 등록 장면·초안·검수본을 목록에서 여세요. 오프닝은 별도 파일입니다.</p>}
       <div className="story-toolbar">
-        <button hidden={reviewing} disabled={busy||!source.trim()} onClick={()=>{setRunning(false);run();}}>검사 후 처음부터</button>
+        <button disabled={busy||!source.trim()} onClick={()=>{setRunning(false);run();}}>검사 후 처음부터</button>
         <button disabled={!source} onClick={saveBrowserDraft}>브라우저에 초안 저장</button>
         <button disabled={!source} onClick={()=>{const link=document.createElement("a");link.href=URL.createObjectURL(new Blob([source],{type:"text/yaml"}));link.download="story.yaml";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}}>장면 대본 YAML 내보내기</button>
       </div>
       <p role="status">{busy?"검수 요청 처리 중…":!source.trim()?"장면을 불러오거나 대본을 입력하면 검사할 수 있습니다.":needsStoryCheck||!result?"재검사 필요 · 대본 또는 조건을 확인한 뒤 ‘편집’에서 ‘검사 후 처음부터’를 실행하세요.":error?.area==="preview"?"요청 실패 · 마지막으로 성공한 검수 위치를 표시합니다.":"검사 완료 · 단계별로 검수할 수 있습니다."}{notice&&<> · {notice}</>}</p>
-      {error?.area==="save"&&<p role="alert">{error.message}</p>}
-    </section>
+    </section>}
+    {reviewing&&currentWorkspaceData?.saveErrorMessage&&<p role="alert">{currentWorkspaceData.saveErrorMessage} 편집 모드에서 다시 저장하세요.</p>}
+    {error?.area==="save"&&<p role="alert">{error.message}</p>}
     {error?.area==="preview"&&(!error.location||!editing)&&<p role="alert">{error.message}</p>}
     {!editing&&error?.area==="facts"&&<p role="alert">{error.message} 편집에서 검수 조건을 수정하세요.</p>}
     {scope==="opening"&&<section hidden={!reviewing} className="story-workbench-panel" aria-label="오프닝 검수">
