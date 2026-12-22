@@ -11,6 +11,21 @@ from workflow.domains.character_animation import sprite_sheet_editor
 
 
 class SpriteSheetEditorTests(unittest.TestCase):
+    def test_large_baseline_coordinates_preserve_png_and_require_same_layout(self):
+        rects = [dict(x=i%8*1024,y=i//8*1024,width=1024,height=1024) for i in range(73)]
+        loaded = dict(layout=dict(columns=8),animation=dict(sha256='original',frames=[
+            dict(rect=r,anchor=dict(x=296,y=973)) for r in rects]))
+        payload = dict(image='original',columns=8,fps=24,sourceFrames=[list(r.values()) for r in rects],
+                       frames=[dict(**r,anchorX=357,anchorY=956) for r in rects])
+        update = sprite_sheet_editor.baseline_coordinate_update
+        result = update(payload,loaded)
+        self.assertEqual(result['sha256'],'original')
+        self.assertEqual(result['frames'][64]['anchor'],dict(x=357,y=956))
+        self.assertEqual(loaded['animation']['frames'][64]['anchor']['x'],296)
+        self.assertIsNone(update(dict(payload,columns=4),loaded))
+        payload['frames'][64]['x'] += 1
+        self.assertIsNone(update(payload,loaded))
+
     def test_optimization_uses_common_crop_and_preserves_relative_motion(self):
         image=Image.new('RGBA',(40,20))
         for x in range(3,9):

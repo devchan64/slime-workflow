@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from workflow.common.baseline_ledger import baseline_digest, read_baselines, save_baseline, snapshot_path
+from workflow.common.baseline_ledger import baseline_digest, read_baselines, save_baseline, save_main_baseline, snapshot_path
 
 
 class BaselineLedgerTests(unittest.TestCase):
@@ -39,3 +39,25 @@ class BaselineLedgerTests(unittest.TestCase):
             ledger.write_text(original_text.replace('편집', '손상'))
             with self.assertRaises(ValueError):
                 read_baselines(root)
+
+    def test_saved_baseline_moves_to_main_without_overwriting_existing_file(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory) / 'baseline'
+            path = 'player/default/sprite-sheets/slash-73frames-v1.png'
+            target = path.replace('73frames-v1','1frames-main')
+            image = root / path
+            image.parent.mkdir(parents=True)
+            image.write_bytes(b'frame')
+            metadata = {'layout': {'frame_count': 1}}
+            coordinates = {'sha256': sha256(image.read_bytes()).hexdigest(), 'frames': [{}]}
+            save_baseline(root,path,metadata,coordinates)
+            digest = baseline_digest(metadata,coordinates)
+            (root/target).write_bytes(b'other')
+            with self.assertRaises(ValueError):
+                save_main_baseline(root,path,metadata,coordinates,digest)
+            self.assertEqual((root/target).read_bytes(),b'other')
+            (root/target).unlink()
+            self.assertEqual(save_main_baseline(root,path,metadata,coordinates,digest),target)
+            self.assertFalse(image.exists())
+            self.assertEqual(list(read_baselines(root)),[target])
+            self.assertEqual((root/target).read_bytes(),b'frame')

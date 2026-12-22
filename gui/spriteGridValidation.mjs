@@ -98,3 +98,10 @@ export function packedSpriteColumnCount(frames){
   }
   return columns;
 }
+
+export function canReuseBaselineImage(original,rows,columns){
+  const frames=original?.animation?.frames;
+  return original?.source==="baseline" && original.layout?.columns===Number(columns)
+    && rows.length>0 && frames?.length===rows.length
+    && rows.every((row,i)=>["x","y","width","height"].every(key=>Number(row[key])===frames[i].rect[key]));
+}

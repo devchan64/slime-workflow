@@ -66,7 +66,7 @@ test('공용 저장은 좌표와 마커, 머리 기준, 크기, 그림자를 한
     AbortController,structuredClone,setTimeout,clearTimeout,requestErrorMessage,
     document:{activeElement:{}},exportFocus:{},exportRequest:{},saving:{},reviewTrigger:{},
     setOperation:noop,setBusy:noop,setError:value=>error=value,rows:[row],spriteFrameIssue:()=>false,
-    invalidOutputColumns:false,sheetSizeIssues:[],image:'png',columns:1,fields:Object.keys(row),
+    invalidOutputColumns:false,sheetSizeIssues:[],reviewSizeIssues:[],image:'png',columns:1,fields:Object.keys(row),
     bounds:[[0,0,64,64]],fps:6,original:{},sourceFrameCount:1,sourceCountError:'',
     frontInvalid:false,frontDirty:false,gameHeight:'80',savedHeight:40,fieldShadow:null,battleShadow:{opacity:0.5},
     normalizedShadow:v=>v,normalizedBattleSpriteShadow:v=>v,markers,

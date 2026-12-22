@@ -18,7 +18,7 @@ from pathlib import Path
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 from PIL import Image
-from workflow.common.baseline_ledger import baseline_digest, baseline_owner, read_baselines, save_baseline, snapshot_path
+from workflow.common.baseline_ledger import baseline_digest, baseline_owner, read_baselines, save_main_baseline, snapshot_path
 from workflow.common.generation_records import write_record_atomically
 from workflow.common.actor_ledger import read_actor_source
 
@@ -732,6 +732,33 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
     return {'previewKey':card_preview.describe(current_repository_path,current_asset_path,current_sprite_records[current_asset_path]['sha256'],current_animation_record),'imageSha256':current_sprite_records[current_asset_path]['sha256'],'image':base64.b64encode(current_image_bytes).decode(),'path':current_asset_path,'metadataSha256':current_metadata_matches[0]['sha256'] if len(current_metadata_matches)==1 else None,'animation':current_animation_record,'runtimeDimensions':current_runtime_dimensions}
 
 
+def baseline_coordinate_update(payload, loaded):
+    """원본 셀 배치가 같으면 PNG 재생성 없이 좌표만 갱신한다."""
+    from copy import deepcopy
+    coordinates = deepcopy(loaded['animation'])
+    frames = coordinates.get('frames')
+    if (not frames or set(payload) != {'image','frames','columns','sourceFrames','fps'}
+            or type(payload['columns']) is not int or payload['columns'] != loaded['layout']['columns']
+            or type(payload['fps']) is not int or payload['fps'] not in SPRITE_GIF_ALLOWED_FPS
+            or not isinstance(payload['frames'], list) or len(payload['frames']) != len(frames)):
+        return None
+    keys = ('x','y','width','height')
+    if payload['sourceFrames'] != [[frame['rect'][k] for k in keys] for frame in frames]:
+        return None
+    for frame, row in zip(frames, payload['frames']):
+        if (not isinstance(row, dict) or set(row) != {*keys,'anchorX','anchorY'}
+                or any(type(row[k]) is not int or row[k] != frame['rect'][k] for k in keys)):
+            return None
+        if any(type(row[k]) not in (int,float) or not abs(row[k]) <= SPRITE_SHEET_PIXEL_LIMIT
+               for k in ('anchorX','anchorY')):
+            raise ValueError('앵커 좌표가 허용 범위를 벗어났습니다.')
+        frame['anchor'] = {'x':row['anchorX'], 'y':row['anchorY']}
+        frame['source'] = row.copy()
+    coordinates['fps'] = payload['fps']
+    coordinates['sourceSha256'] = coordinates['sha256']
+    return coordinates
+
+
 def update_baseline_sprite_sheet(current_request_record):
     """베이스라인 이미지와 원장을 함께 갱신한다."""
     if set(current_request_record)-{'gameBodyHeight','bodyReference'}!={'path','source','metadataSha256','payload','confirm'} or current_request_record['confirm'] is not True:
@@ -748,6 +775,23 @@ def update_baseline_sprite_sheet(current_request_record):
         current_frame_count=len(current_previous_frames) if current_previous_frames else current_metadata_record['layout'].get('frame_count',current_metadata_record['layout']['columns']*current_metadata_record['layout']['rows'])
         if len(current_request_record['payload']['frames'])!=current_frame_count:
             raise ValueError('기존 베이스라인 프레임 수를 유지해야 합니다.')
+
+        coordinates = baseline_coordinate_update(current_request_record['payload'], current_loaded_record)
+        if coordinates is not None:
+            if 'gameBodyHeight' in current_request_record:
+                current_metadata_record['gameBodyHeight'] = current_request_record['gameBodyHeight']
+            if isinstance(current_metadata_record.get('animation'), dict):
+                current_metadata_record['animation']['fps'] = coordinates['fps']
+            update_body_reference(current_metadata_record, current_request_record, coordinates['frames'],
+                                  current_previous_frames, coordinates['frames'])
+            identifier = datetime.now(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d_%H-%M-%S')+'-'+uuid4().hex[:8]
+            backup = SPRITE_SHEET_JOB_ROOT / identifier[:19] / identifier / 'before'
+            backup.mkdir(parents=True)
+            write_record_atomically(backup/'coordinates.json', current_loaded_record['animation'])
+            saved_path = save_main_baseline(SPRITE_BASELINE_ROOT, current_request_record['path'], current_metadata_record,
+                          coordinates, current_request_record['metadataSha256'])
+            return {'id':identifier, 'path':saved_path,
+                    'metadata':snapshot_path(SPRITE_BASELINE_ROOT,baseline_owner(current_request_record['path'])).name}
 
         current_export_record=execute_sprite_sheet_export(current_request_record['payload'])
         if 'gameBodyHeight' in current_request_record:
@@ -779,14 +823,14 @@ def update_baseline_sprite_sheet(current_request_record):
         write_record_atomically(current_backup_root/'paths.json',[str(current_file_path) for current_file_path in current_previous_files if not isinstance(current_file_path, RegistrationEdit)])
         try:
             for current_file_path,current_file_bytes in current_pending_files.items():current_file_path.write_bytes(current_file_bytes)
-            save_baseline(SPRITE_BASELINE_ROOT,current_request_record['path'],current_metadata_record,current_coordinate_record,current_request_record['metadataSha256'])
+            saved_path = save_main_baseline(SPRITE_BASELINE_ROOT,current_request_record['path'],current_metadata_record,current_coordinate_record,current_request_record['metadataSha256'])
         except Exception:
             for current_file_path,current_file_bytes in current_previous_files.items():
                 if current_file_bytes is None:current_file_path.unlink(missing_ok=True)
                 else:current_file_path.write_bytes(current_file_bytes)
             raise
-        card_preview.describe(SPRITE_BASELINE_ROOT, current_request_record['path'], current_coordinate_record['sha256'], current_coordinate_record, warm=True)
-        return {'id':current_export_record['id'],'path':current_request_record['path'],'metadata':snapshot_path(SPRITE_BASELINE_ROOT,baseline_owner(current_request_record['path'])).name}
+        card_preview.describe(SPRITE_BASELINE_ROOT, saved_path, current_coordinate_record['sha256'], current_coordinate_record, warm=True)
+        return {'id':current_export_record['id'],'path':saved_path,'metadata':snapshot_path(SPRITE_BASELINE_ROOT,baseline_owner(saved_path)).name}
 
 
 def update_front_distance(source, request, optimization):

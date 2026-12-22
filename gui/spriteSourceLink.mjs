@@ -22,7 +22,7 @@ export function sheetSource(category){
 export function sheetCategory(path="",source="assets"){
   if(source==="baseline"){
     const file=path.split("/").pop();
-    return /(?:^|-)(?:boxing|slash|attack|longsword-ready)(?:-|[.])/.test(file) ? "baselineBattle" : "baseline";
+    return /(?:^|-)(?:boxing|slash|attack|longsword-(?:ready|push-kick|thrust|strong-strike))(?:-|[.])/.test(file) ? "baselineBattle" : "baseline";
   }
   if(path.startsWith("assets/sprites/effects/"))return "effect";
   if(path.startsWith("assets/sprites/monsters/")){

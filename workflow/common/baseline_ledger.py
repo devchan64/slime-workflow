@@ -139,3 +139,42 @@ def save_baseline(root, path, metadata, coordinates, expected=None):
         metadata['image_sha256'] = coordinates['sha256']
         database.execute('INSERT OR REPLACE INTO baseline_sheets VALUES (?,?,?,?)',
                          (path, owner, encode_baseline(metadata), encode_baseline(coordinates)))
+
+
+def save_main_baseline(root, path, metadata, coordinates, expected):
+    """수정된 v1 시트를 같은 소유자의 main 경로로 옮겨 한 번에 발행한다."""
+    target = re.sub(r'-v1(?=\.png$)', '-main', path)
+    if target != path:
+        target = re.sub(r"-[0-9]+frames-main[.]png$", f"-{len(coordinates['frames'])}frames-main.png", target)
+    if target == path:
+        save_baseline(root, path, metadata, coordinates, expected)
+        return path
+    owner = baseline_owner(path)
+    source, dest = root / path, root / target
+    if not source.resolve().is_relative_to(root.resolve()) or source.is_symlink():
+        raise ValueError('베이스라인 경로 오류')
+    if len(coordinates['frames']) != metadata['layout']['frame_count']:
+        raise ValueError('베이스라인 프레임 수 불일치')
+    metadata['image'] = coordinates['image'] = dest.name
+    metadata['coordinates'] = dest.stem + '.coordinates.json'
+    metadata['image_sha256'] = coordinates['sha256']
+    linked = False
+    try:
+        with baseline_database(root) as db:
+            row = db.execute('SELECT metadata, coordinates FROM baseline_sheets WHERE path=?', (path,)).fetchone()
+            if not row or baseline_digest(*map(json.loads,row)) != expected:
+                raise ValueError('베이스라인 변경 충돌')
+            if sha256(source.read_bytes()).hexdigest() != coordinates['sha256']:
+                raise ValueError('베이스라인 이미지 해시 불일치')
+            if dest.exists() or db.execute('SELECT 1 FROM baseline_sheets WHERE path=?',(target,)).fetchone():
+                raise ValueError('이미 같은 이름의 main 시트가 있습니다.')
+            dest.hardlink_to(source)
+            linked = True
+            db.execute('UPDATE baseline_sheets SET path=?,metadata=?,coordinates=? WHERE path=? AND owner=?',
+                       (target,encode_baseline(metadata),encode_baseline(coordinates),path,owner))
+    except Exception:
+        if linked:
+            dest.unlink()
+        raise
+    source.unlink()
+    return target

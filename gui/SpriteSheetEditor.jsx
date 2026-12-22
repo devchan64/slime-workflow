@@ -9,7 +9,7 @@ import GeneratorUsage from "./GeneratorUsage.jsx";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import MonsterBattlePlayer from "./MonsterBattlePlayer.jsx";
 import MotionLab from "./MotionLab.jsx";
-import {markedGifRange,invalidSpriteGridCount,invalidSpriteGrid,invalidSpriteFrameRange,spriteFrameRangeIssues,spriteFrameIssue,spriteFrameInputs,spriteFrameFieldIssues,spriteOutputSizeIssues,alignedSpriteSizeExceeded,packedSpriteColumnCount} from "./spriteGridValidation.mjs";
+import {canReuseBaselineImage,markedGifRange,invalidSpriteGridCount,invalidSpriteGrid,invalidSpriteFrameRange,spriteFrameRangeIssues,spriteFrameIssue,spriteFrameInputs,spriteFrameFieldIssues,spriteOutputSizeIssues,alignedSpriteSizeExceeded,packedSpriteColumnCount} from "./spriteGridValidation.mjs";
 import SpriteAnchorRestore from "./SpriteAnchorRestore.jsx";
 import React,{useEffect,useId,useMemo,useRef,useState} from "react";
 import usePageTitle from "./usePageTitle.js";
@@ -539,6 +539,8 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
   const invalidRange=rangeIssues.first || rangeIssues.last;
   const gifFrameError=!invalidRange && frameIssues.slice(Number(first)-1,Number(last)).some(Boolean);
   const sheetSizeIssues=spriteOutputSizeIssues(rows,columns);
+  const reuseImage=canReuseBaselineImage(original,rows,columns);
+  const reviewSizeIssues=reuseImage ? [] : sheetSizeIssues;
   const alignedSizeError=firstNonIntegerAnchor<0 && !sheetSizeIssues.length && alignedSpriteSizeExceeded(rows,columns)
     ? "앵커 정렬 후 출력 시트가 50,331,648픽셀을 초과합니다. 프레임 크기나 앵커 위치, 출력 열 수를 조정하세요." : "";
   const gifSizeIssues=invalidRange ? [] : spriteOutputSizeIssues(rows.slice(Number(first)-1,Number(last)),4,true);
@@ -601,7 +603,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
       if((gif ? rows.slice(Number(first)-1,Number(last)) : rows).some(spriteFrameIssue))throw new Error("프레임 크롭과 앵커 입력을 확인하세요.");
       if(!gif && invalidOutputColumns)throw new Error("출력 열 수는 1~128의 정수여야 합니다.");
       if(gif && invalidSpriteFrameRange(first,last,rows.length))throw new Error("GIF 시작·끝 프레임은 시트 범위 안의 정수여야 합니다.");
-      const sizeIssues=gif ? gifSizeIssues : sheetSizeIssues;
+      const sizeIssues=gif ? gifSizeIssues : action==="review" ? reviewSizeIssues : sheetSizeIssues;
       if(sizeIssues.length)throw new Error(sizeIssues.join(" "));
       const start=gif?Number(first)-1:0,end=gif?Number(last):rows.length;
       if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<=start||end>rows.length){
@@ -671,7 +673,10 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
       if(original.source==="baseline")request.source="baseline";
       requested=true;const record=await saveSheet(request,controller.signal,()=>setCheckingSave(true));
       if(saving.current!==controller)return;
-      if(!record.id || record.path!==original.path)throw new Error("원본 갱신 결과를 확인할 수 없습니다.");
+      const expectedPath=original.source==="baseline" && original.path.endsWith("-v1.png")
+        ? original.path.replace(/-v1[.]png$/,"-main.png").replace(/-[0-9]+frames-main[.]png$/,`-${review.payload.frames.length}frames-main.png`)
+        : original.path;
+      if(!record.id || record.path!==expectedPath)throw new Error("원본 갱신 결과를 확인할 수 없습니다.");
       onSaved(original.source==="baseline"?record:{...record,expectedMarkers:review.markers,previousHash:original.metadataSha256});
     }catch(problem){if(saving.current===controller && !controller.signal.aborted)setError((requested ? "원본 갱신 결과를 확인하지 못했습니다. 다시 요청하기 전에 원본과 갱신 기록을 확인하세요. · " : "")+requestErrorMessage(problem));}
     finally{if(saving.current===controller){saving.current=null;setCheckingSave(false);setBusy(false);setReview(null);}}
@@ -684,9 +689,9 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
   }
   const markerDirty=!sameMarkers(markers,original?.animation?.markers);
   const assetSave=original?.metadataSha256 && original.source!=="baseline";
-  const saveButton=original?.metadataSha256 && <button type={assetSave?"button":"submit"} value="review" data-variant="primary"
-    disabled={busy || !!canvasIssue || Boolean(sourceCountError) || invalidOutputColumns || hasFrameIssues || sheetSizeIssues.length>0}
-    aria-describedby={[canvasIssue && canvasIssueId,sourceCountError && sourceCountErrorId,invalidOutputColumns && outputColumnsErrorId,hasFrameIssues && frameErrorId,sheetSizeIssues.length>0 && sheetSizeErrorId].filter(Boolean).join(" ") || undefined}
+  const saveButton=original?.metadataSha256 && <button title={reviewSizeIssues.join(" ") || undefined} type={assetSave?"button":"submit"} value="review" data-variant="primary"
+    disabled={busy || !!canvasIssue || Boolean(sourceCountError) || invalidOutputColumns || hasFrameIssues || reviewSizeIssues.length>0}
+    aria-describedby={[canvasIssue && canvasIssueId,sourceCountError && sourceCountErrorId,invalidOutputColumns && outputColumnsErrorId,hasFrameIssues && frameErrorId,reviewSizeIssues.length>0 && sheetSizeErrorId].filter(Boolean).join(" ") || undefined}
     onClick={assetSave ? event=>exportSheet(event,true) : undefined}>
     {checkingSave ? "저장 결과 확인 중…" : busy && operation==="review" ? "원본 갱신 중…" : assetSave ? "변경사항 저장" : "원본 갱신 검토"}
   </button>;
@@ -942,10 +947,10 @@ function Sheet({path,selectedSheetTitle,source,focusFrom,region,onPublished}){
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setError("");
     setWaiting(false);
-    const load=()=>managementCommand("character-animation","sheet-image",{path,source},{signal:controller.signal});
+    const load=()=>managementCommand("character-animation","sheet-image",{path:saved?.path ?? path,source},{signal:controller.signal});
     untilAborted(readSavedSheet(load,saved,controller.signal,undefined,{onWait:()=>setWaiting(true)}),controller.signal).then(record=>{
-      if(record?.path!==path || typeof record.image!=="string" || !record.image)throw new Error("선택한 시트 원본을 확인할 수 없습니다.");
-      if(active){setDetail({...record,source});if(saved)onPublished(saved,source,record);}
+      if(record?.path!==(saved?.path ?? path) || typeof record.image!=="string" || !record.image)throw new Error("선택한 시트 원본을 확인할 수 없습니다.");
+      if(active){setDetail({...record,source});if(saved)onPublished(saved,source,record,path);}
     }).catch(problem=>{if(active)setError(timedOut ? "시트 조회 시간이 초과됐습니다." : requestErrorMessage(problem));}).finally(()=>clearTimeout(timeout));
     return ()=>{active=false;clearTimeout(timeout);controller.abort();};
   },[path,source,saved,revision,onPublished]);
@@ -1110,8 +1115,9 @@ export default function SpriteSheetEditor(){
     : link.path || link.error ? null : {category,query:""});
   const [items,setItems]=useState(null),[selection,select]=useState(link.path ? {path:link.path,source:link.source} : null);
   const [searchRevision,setSearchRevision]=useState(0);
-  const handlePublished=React.useCallback((saved,savedSource,record)=>{
-    setItems(rows=>refreshSheetHash(rows,savedSource,record));
+  const handlePublished=React.useCallback((saved,savedSource,record,oldPath)=>{
+    if(savedSource==="baseline" && oldPath!==record.path)select({path:record.path,source:savedSource});
+    setItems(rows=>refreshSheetHash(rows?.map(item=>item.sheetSource===savedSource && item.path===oldPath ? {...item,path:record.path} : item) ?? rows,savedSource,record));
     if(savedSource==="assets")setPublishedSheet(saved);
   },[]);
   const selectedSheetItem=items?.find(item=>item.path===selection?.path && item.sheetSource===selection?.source);

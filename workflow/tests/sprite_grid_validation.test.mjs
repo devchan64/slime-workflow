@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {markedGifRange,invalidSpriteGrid,invalidSpriteGridCount,invalidSpriteFrameRange,spriteFrameIssue,spriteFrameFieldIssues,spriteOutputSizeIssues,alignedSpriteSizeExceeded,packedSpriteColumnCount} from '../../gui/spriteGridValidation.mjs';
+import {canReuseBaselineImage,markedGifRange,invalidSpriteGrid,invalidSpriteGridCount,invalidSpriteFrameRange,spriteFrameIssue,spriteFrameFieldIssues,spriteOutputSizeIssues,alignedSpriteSizeExceeded,packedSpriteColumnCount} from '../../gui/spriteGridValidation.mjs';
 
 test('분할 행과 열은 양의 정수이며 셀과 전체 프레임 제한을 지킨다',()=>{
  for(const value of ['',null,0,1.5,129])assert.equal(invalidSpriteGridCount(value),true);
@@ -69,4 +69,14 @@ test('정지 프레임으로 GIF 양 끝을 지정하고 잘못된 범위는 한
   assert.deepEqual(markedGifRange("",3,16,"last",2),[2,2]);
   assert.deepEqual(markedGifRange(3,3,16,"all"),[1,16]);
   assert.deepEqual(markedGifRange(1,1,1,"first",1),[1,1]);
+});
+
+test('73프레임 베이스라인의 앵커 변경은 출력 픽셀 한도와 독립적이다',()=>{
+ const rows=Array.from({length:73},(_,i)=>({x:i%8*1024,y:Math.floor(i/8)*1024,width:1024,height:1024,anchorX:357,anchorY:956}));
+ const original={source:"baseline",layout:{columns:8},animation:{frames:rows.map(rect=>({rect:{...rect}}))}};
+ assert.ok(spriteOutputSizeIssues(rows,8).length);
+ assert.equal(canReuseBaselineImage(original,rows,8),true);
+ assert.equal(canReuseBaselineImage(original,rows,4),false);
+ rows[64].x++;
+ assert.equal(canReuseBaselineImage(original,rows,8),false);
 });
