@@ -15,7 +15,7 @@ import Markdown from "react-markdown";
 import storyUsage from "../docs/tools/story-editor/README.md";
 import storyChangelog from "../docs/tools/story-editor/CHANGELOG.md";
 import {ReviewActions,ReviewLayout} from "./ReviewLayout.jsx";
-import {storyPreviewPage,storyNavigationOptions,buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "./storyEditorState.mjs";
+import {restoreStoryPortraits,storyPreviewPage,storyNavigationOptions,buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "./storyEditorState.mjs";
 import "./storyEditor.css";
 import {managementCommand} from "./managementCommand.js";
 import {createStoryDraftQueue} from "./storyDraftQueue.mjs";
@@ -265,10 +265,12 @@ function Workbench(){
         const savedInputs=Array.isArray(savedDraft.inputs)?savedDraft.inputs:[];
         const savedStops=Array.isArray(savedDraft.stops)?savedDraft.stops:[];
         const savedScene=savedDraft.scene??null;
-        setSource(savedDraft.source);setFacts(savedDraft.facts);setHistory(savedInputs);setStops(savedStops);setLoadedSceneInfo(savedScene);
+        const restoredSource=restoreStoryPortraits(savedDraft.source);
+        setSource(restoredSource);setFacts(savedDraft.facts);setHistory(savedInputs);setStops(savedStops);setLoadedSceneInfo(savedScene);
         setSavedDraftSnapshot(JSON.stringify({source:savedDraft.source,facts:savedDraft.facts,inputs:savedInputs,stops:savedStops,scene:savedScene}));
         setNeedsStoryCheck(true);
-        run(savedInputs,savedDraft.source,savedDraft.facts,{restoredStops:savedStops});
+        run(savedInputs,restoredSource,savedDraft.facts,{restoredStops:savedStops});
+        if(restoredSource!==savedDraft.source)setNotice("라온 초상을 raon-face-v1으로 갱신했습니다. 브라우저에 초안을 저장하면 갱신한 내용을 유지합니다.");
       } else loadStoryScene(buildStorySceneOptions([],"")[0]);
     } catch {setError({area:"load",message:"브라우저에 저장한 초안을 읽을 수 없습니다. 오프닝이나 다른 장면을 직접 불러오세요."});}
     return ()=>{requestNumber.current++;clearTimeout(previewChangeTimer.current);currentDraftQueue.current=null;};

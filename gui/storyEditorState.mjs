@@ -83,6 +83,12 @@ export function storyNavigationOptions(catalog,scenes,scope,searchText){
   }).filter(o=>words.every(word=>o.label.toLowerCase().includes(word)));
 }
 
+// 이전 검수본의 초상만 복원 시 갱신한다. 브라우저에 저장한 원문은 그대로 둔다.
+export function restoreStoryPortraits(source) {
+  return source.replace(/^([ \t]*(?:-[ \t]+)?(?:\{[^{}\n]*?,[ \t]*)?portrait:[ \t]+)(["']?)raon-face-v2\2(?=[ \t]*(?:[,}#]|\r?$))/gm,
+    "$1$2raon-face-v1$2");
+}
+
 // 오프닝은 경로표 대신 대본의 진입점과 다음 단계 연결을 따른다.
 export function openingRows({header,steps}){
   const remaining=new Map(steps.map(step=>[step.id,step]));

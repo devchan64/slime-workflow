@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {openingRows,storyNavigationOptions,storyPreviewPage,buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "../../gui/storyEditorState.mjs";
+import {openingRows,restoreStoryPortraits,storyNavigationOptions,storyPreviewPage,buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "../../gui/storyEditorState.mjs";
 
 test("장면 교체 응답은 오류와 필수 데이터 누락을 반영 전에 거부한다",async()=>{
   const validPreviewResult={source:"sceneId: opening",header:{sceneId:"opening"},steps:[],view:{status:"COMPLETED"}};
@@ -141,6 +141,13 @@ test("저장 응답이 끊겨도 같은 초안 재시도는 같은 요청 ID를 
   await currentDraftQueue.submit("수정");
   assert.equal(sentSaveRequests[0].requestId,sentSaveRequests[1].requestId);
   assert.equal(reportedSaveStates.at(-1).savedSceneSource,"수정");
+});
+
+test("브라우저 초안의 라온 초상은 갱신하고 대사와 다른 ID는 보존한다",()=>{
+  const source = '  portrait: "raon-face-v2"\n  text: raon-face-v2\n  - {id: clue, portrait: raon-face-v2, text: 라온}\n  portrait: raon-face-v20';
+  const restored = restoreStoryPortraits(source);
+  assert.equal(restored,'  portrait: "raon-face-v1"\n  text: raon-face-v2\n  - {id: clue, portrait: raon-face-v1, text: 라온}\n  portrait: raon-face-v20');
+  assert.equal(restoreStoryPortraits(restored),restored);
 });
 
 test("오프닝 검수는 대본 연결 순서로 삽화와 대사·지문을 표시한다",()=>{
