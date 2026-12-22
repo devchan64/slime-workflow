@@ -65,14 +65,36 @@ export function changePictures(field,changes,episode,assets){
   return draft;
 }
 
+// 경로표에서 사라진 버전만 같은 삽화 번호의 main으로 연결한다.
+export function currentReviewAssets(notes,assets){
+  function resolve(note){
+    if(typeof note?.asset!=="string"||Object.hasOwn(assets,note.asset))return note;
+    const id=note.asset.replace(/^(ms-s\d+-ep\d+-art-\d+)-v[1-9]\d*$/,"$1-main");
+    return Object.hasOwn(assets,id)?{...note,asset:id}:note;
+  }
+  let result=notes;
+  for(const [key,note] of Object.entries(notes)){
+    let next=resolve(note);
+    if(Array.isArray(note?.log)){
+      const log=note.log.map(resolve);
+      if(log.some((entry,i)=>entry!==note.log[i]))next={...next,log};
+    }
+    if(next===note)continue;
+    if(result===notes)result={...notes};
+    result[key]=next;
+  }
+  return result;
+}
+
 // 브라우저 기록은 현재 경로표와 등록 삽화에 맞는 경우에만 편집에 사용한다.
 export function readNotes(text,rows,assets){
-  const notes=JSON.parse(text);
+  const raw=JSON.parse(text);
   const object=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
   const valid=value=>object(value)&&Object.entries(value).every(([name,item])=>
     ["kind","status","asset","memo","at"].includes(name)&&typeof item==="string"&&
     (name!=="asset"||!item||Object.hasOwn(assets,item)));
-  if(!object(notes))return null;
+  if(!object(raw))return null;
+  const notes=currentReviewAssets(raw,assets);
   const byKey=new Map(rows.map(row=>[screenKey(row),row]));
   for(const [key,note] of Object.entries(notes)){
     if(!byKey.has(key)||!object(note))return null;

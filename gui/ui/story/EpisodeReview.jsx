@@ -1,6 +1,6 @@
 import StoryImage,{ImageRevision} from "./StoryImage.jsx";
 import React,{useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
-import {readNotes,groups,routeKey,screenKey,screens,reviewStep,changePictures} from "./episode.mjs";
+import {currentReviewAssets,readNotes,groups,routeKey,screenKey,screens,reviewStep,changePictures} from "./episode.mjs";
 
 const kinds=["유지 확인","연결 수정","재생성","신규 제작","보완 선택"];
 const states=["미검토","작업 대기","수정 완료","검수 완료","보류"];
@@ -22,7 +22,7 @@ function download(name,value){
 }
 
 export function useEpisode(initial){
-  const [episode,setEpisode]=useState(initial),[retry,reload]=useState(0);
+  const [episode,setEpisode]=useState(initial),[retry,reload]=useState(null);
   const [loading,setLoading]=useState(false);
   const [data,setData]=useState(null),[error,setError]=useState("");
   useEffect(()=>{
@@ -40,18 +40,21 @@ export function useEpisode(initial){
           }
           throw Error(value.error||"검수 내용을 불러오지 못했습니다.");
         }
-        setData({...value,episode,revision:retry?Date.now():0});
+        const revision=Date.now();
+        setData(previous=>({...value,episode,revision:retry?.imageOnly&&previous?.episode===episode
+          ?previous.revision:retry?revision:0}));
       }).catch(e=>{if(!controller.signal.aborted)setError(e.message);})
       .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return ()=>controller.abort();
   },[episode,retry]);
-  return {episode,setEpisode,loading,episodes:data?.episodes??{[episode]:"","MS-S01-EP01":""},data:data?.episode===episode?data:null,error,retry:()=>reload(n=>n+1)};
+  return {episode,setEpisode,loading,episodes:data?.episodes??{[episode]:"","MS-S01-EP01":""},data:data?.episode===episode?data:null,error,retry:(imageOnly=false)=>reload({imageOnly:imageOnly===true})};
 }
 
 export default function EpisodeReview({refresh,refreshing,refreshError,episode,position,active,data,scene,route,search,matches,openScene,busy,result,apply,restore}){
   const {assets,rows,scenes}=data;
   const [revisions,setRevisions]=useState({});
   function refreshImage(asset){
+    refresh(true);
     const revision=Date.now();
     setRevisions(previous=>({...previous,[asset]:revision}));
   }
@@ -93,7 +96,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
     observer.observe(controls);
     return ()=>observer.disconnect();
   },[]);
-  const notes=recorded??{};
+  const notes=useMemo(()=>currentReviewAssets(recorded??{},assets),[recorded,assets]);
   function save(changes,record=true){
     if(!recorded)return;
     setMessage("");

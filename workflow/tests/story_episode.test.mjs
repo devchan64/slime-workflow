@@ -94,3 +94,13 @@ test("주소에 에피소드가 없거나 형식이 잘못되면 기본 검수 �
     assert.deepEqual(storySelection(query),{scope:"episode",episode:"MS-S01-EP01",mode:"review",scene:""});
   }
 });
+
+test("이전 삽화 교체안과 취소 기록은 등록된 같은 번호의 main만 따른다",()=>{
+  const id="ms-s01-ep00-art-010", key=screenKey(row);
+  const note={asset:id+"-v2",memo:"확인",log:[{asset:id+"-v1"}]};
+  const read=assets=>readNotes(JSON.stringify({[key]:note}),[row],assets);
+  const assets={[id+"-main"]:{}};
+  assert.deepEqual(read(assets)[key],{asset:id+"-main",memo:"확인",log:[{asset:id+"-main"}]});
+  assert.equal(read({...assets,[note.asset]:{}})[key].asset,note.asset);
+  assert.equal(read({"ms-s01-ep01-art-010-main":{}}),null);
+});
