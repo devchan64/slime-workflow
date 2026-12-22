@@ -3,11 +3,10 @@
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
 | [old-boundary-gate-eagle-eye-v1.png](old-boundary-gate-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.old-boundary-gate.eagle-eye` | v1 | `93dabab3af6b0259d3e183426e0bc451a7593b9647391796fe275949ae499c35` |
-| [old-boundary-gate-world-scene-v1.png](old-boundary-gate-world-scene-v1.png) | 세계관 장면: 오래된 문기둥과 계속 이어지는 길 | `baseline.field.old-boundary-gate.world-scene` | v1 | `5ad3c58150aa840334c78215b4183a168c87016855850569033e03368c8f1616` |
 
-### 필드 화풍 2차 검수 채택본
+### 필드 화풍 2차 검수 이력
 
-- OpenAI API · [old-boundary-gate-world-scene-v1.png](old-boundary-gate-world-scene-v1.png)
+- OpenAI API로 제작한 세계관 삽화 「오래된 문기둥과 계속 이어지는 길」은 채택 후 폐기했다. 폐기 당시 SHA-256 `5ad3c58150aa840334c78215b4183a168c87016855850569033e03368c8f1616`.
 
 2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [old-boundary-gate-eagle-eye-v1.png](old-boundary-gate-eagle-eye-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
@@ -26,7 +25,7 @@
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_19-32-16-e0d0b6d4`, 1536×1024 PNG. 전체 맵 렌더(SHA-256 `e0d0b6d43417b1d6058024a6326813c835f3d25950a980d0d592e752dbd5b249`)와 위 지역 환경 참고 v1을 직접 참조했다.
 - 사용 범위: 높은 사선 원경에서 높이가 다른 문기둥과 열린 문틈, 이어지는 석판길, 무너진 성벽 기단과 주변 풀밭의 관계를 표현하는 데 참고한다. 정확한 배치·통행은 맵 원본을 따르며 게임 런타임에는 등록하지 않는다.
 
-## 세계관 참고 삽화 v1 — 오래된 문기둥과 계속 이어지는 길
+## 폐기한 세계관 참고 삽화 v1 — 오래된 문기둥과 계속 이어지는 길
 
 - 상태: 2026-12-17 사용자 채택. 관리 ID `baseline.field.old-boundary-gate.world-scene`, 버전 `v1`, 1536×1024 PNG.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-c1754217`.

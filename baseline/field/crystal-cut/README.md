@@ -2,10 +2,9 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [crystal-cut-eagle-eye-v1.png](crystal-cut-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.crystal-cut.eagle-eye` | v1 | `764fefaa421bdfe7825e4d8f680389e1a1006a35d8768bee5e25d9c2fdbe153a` |
 | [crystal-cut-world-scene-v1.png](crystal-cut-world-scene-v1.png) | 세계관 장면: 석영 줄기와 통과로 | `baseline.field.crystal-cut.world-scene` | v1 | `584a74179e1da68f0377ca016fd574efbda152663aab485ee9efe387e205f6e3` |
 
-2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [crystal-cut-eagle-eye-v1.png](crystal-cut-eagle-eye-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
+2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. 조감도 v1은 채택 후 폐기했다. 관리 ID `baseline.field.crystal-cut.eagle-eye`, 폐기 당시 SHA-256 `764fefaa421bdfe7825e4d8f680389e1a1006a35d8768bee5e25d9c2fdbe153a`. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
 ## 이전 지역 환경 참고 v1 — 제작 이력
 
@@ -16,7 +15,7 @@
 - 검토: 회색 암벽과 옅은 결정 띠, 그 사이의 마른 길이 보이며 인물·도구·건물·문자는 없다. 결정이 썸네일의 띠보다 크고 돌출된 형태로 표현되어 크기와 세부 형상은 미확정인 시각적 해석이다. 실제 석영의 규모나 채집 가능성으로 해석하지 않는다.
 - 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.
 
-## 이글아이뷰 원경 참고 v1
+## 폐기한 이글아이뷰 원경 참고 v1
 
 - 상태: 2026-12-16 사용자 채택. 기존 석영 근경을 대체하지 않는 제작용 베이스라인이다.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_17-53-57-83842d87`, 1536×1024 PNG. 직접 편집 입력은 앞선 결정 절개지 이글아이뷰(`2026-12-16_17-50-19-fc3c9b2c`, SHA-256 `83842d874cf8ab8e2bf0366ef1b838546b6d88e6548aafcbb1a969faac87f5a7`)다. 최초 콘셉트는 사용자가 제공한 전체 맵 렌더와 위 지역 환경 참고 v1을 사용했다.

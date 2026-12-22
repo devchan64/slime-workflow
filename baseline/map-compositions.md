@@ -45,7 +45,7 @@
 
 | 지역 | 월드맵 전경 | 높은 사선 원경 | 눈높이·낮은 사선 장면 | 국소 원화·시설 |
 |---|---|---|---|---|
-| [이슬온](city/iseulon/README.md) | — | [v1](city/iseulon/iseulon-eagle-eye-v1.png) | — | [공동 마당과 시장 차양](city/iseulon/iseulon-courtyard-v1.webp) · [길드 회관](city/iseulon/iseulon-guild-v1.html) · [모라 인계 작업대](city/iseulon/README.md#모라-인계-작업대) · [수레와 호위 동선](main-story/season-1/vehicles/freight-wagon/README.md) |
+| [이슬온](city/iseulon/README.md) | — | [v1](city/iseulon/iseulon-eagle-eye-v1.png) | — | [공동 마당과 시장 차양](city/iseulon/iseulon-courtyard-v1.webp) · [길드 회관](city/iseulon/iseulon-guild-v1.html) · [수레와 호위 동선](main-story/season-1/vehicles/freight-wagon/README.md) |
 | [갈대나루](city/reedhaven/README.md) | [썸네일](city/reedhaven/reedhaven-v1.png) | [v1](city/reedhaven/reedhaven-eagle-eye-v1.png) | [서점과 기록 열람 자리](city/reedhaven/README.md#서점과-기록-열람-자리) · [보호 지점](city/reedhaven/README.md#갈대나루-보호-지점) | — |
 | [돌온재](city/stonewarm/README.md) | [썸네일](city/stonewarm/stonewarm-v1.png) | [v1](city/stonewarm/stonewarm-eagle-eye-v1.png) | — | [무겸 공방](city/stonewarm/README.md#무겸-공방) |
 | [곡온벌](city/grainstead/README.md) | — | [v1](city/grainstead/grainstead-eagle-eye-v1.png) | — | — |
@@ -62,7 +62,7 @@
 | [바람 구릉](field/wind-hills/README.md) | — | [v1](field/wind-hills/wind-hills-eagle-view-v1.png) | [바람에 노출된 운반길](field/wind-hills/wind-hills-world-scene-v1.png) | — |
 | [이삭바람길](field/windrow-road/README.md) | — | [v1](field/windrow-road/windrow-road-eagle-eye-v1.png) | [과수원권에서 곡물권으로 이어지는 인계길](field/windrow-road/windrow-road-world-scene-v1.png) | — |
 | [새벽 전망대](field/dawn-overlook/README.md) | — | [v1](field/dawn-overlook/dawn-overlook-eagle-eye-v1.png) | — | — |
-| [옛 경계문터](field/old-boundary-gate/README.md) | — | [v1](field/old-boundary-gate/old-boundary-gate-eagle-eye-v1.png) | [오래된 문기둥과 계속 이어지는 길](field/old-boundary-gate/old-boundary-gate-world-scene-v1.png) | — |
+| [옛 경계문터](field/old-boundary-gate/README.md) | — | [v1](field/old-boundary-gate/old-boundary-gate-eagle-eye-v1.png) | — | — |
 
 ## 야외: 물과 마른 길의 경계
 
@@ -92,9 +92,9 @@
 | 지역 | 월드맵 전경 | 높은 사선 원경 | 눈높이·낮은 사선 장면 | 국소 원화·시설 |
 |---|---|---|---|---|
 | [맷돌등성이](field/mill-ridge/README.md) | — | [v1](field/mill-ridge/mill-ridge-eagle-view-v1.png) | [맷돌을 살피는 돌턱 길](field/mill-ridge/mill-ridge-world-scene-v1.png) | — |
-| [식은 잿길](field/cinder-path/README.md) | — | [v1](field/cinder-path/cinder-path-eagle-eye-v1.png) | [식은 재가 묻은 화물](field/cinder-path/cinder-path-world-scene-v1.png) | — |
-| [결정 절개지](field/crystal-cut/README.md) | — | [v1](field/crystal-cut/crystal-cut-eagle-eye-v1.png) | [석영 줄기와 통과로](field/crystal-cut/crystal-cut-world-scene-v1.png) | — |
-| [깨진 채석장](field/broken-quarry/README.md) | — | [v1](field/broken-quarry/broken-quarry-eagle-eye-v1.png) | [폐석재 운반대와 권양 흔적](field/broken-quarry/broken-quarry-world-scene-v1.png) | — |
+| [식은 잿길](field/cinder-path/README.md) | — | [v1](field/cinder-path/cinder-path-eagle-eye-v1.png) | — | — |
+| [결정 절개지](field/crystal-cut/README.md) | — | — | [석영 줄기와 통과로](field/crystal-cut/crystal-cut-world-scene-v1.png) | — |
+| [깨진 채석장](field/broken-quarry/README.md) | — | [v1](field/broken-quarry/broken-quarry-eagle-eye-v1.png) | — | — |
 
 ## 같은 구도의 버전 비교
 

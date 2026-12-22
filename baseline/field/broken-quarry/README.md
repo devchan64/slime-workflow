@@ -3,10 +3,6 @@
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
 | [broken-quarry-eagle-eye-v1.png](broken-quarry-eagle-eye-v1.png) | 이글아이뷰 환경 참고 · r14 채택 | `baseline.field.broken-quarry.eagle-eye` | v1 | `500fcfdf840c201036ea4cb42ae9d0b5e18d3bf29c5425d25a77912c181528f8` |
-| [broken-quarry-world-scene-v1.png](broken-quarry-world-scene-v1.png) | 세계관 장면: 폐석재 운반대와 권양 흔적 | `baseline.field.broken-quarry.world-scene` | v1 | `7af4dbaf81b149f8496e282af2fa16f4188874805614b8daf9512e18ea961492` |
-| [broken-quarry-rally-plan-v1.png](broken-quarry-rally-plan-v1.png) | 03 · 돌판과 수레 자국의 상부 배치 | `baseline.field.broken-quarry.rally.plan` | v1 | `684043f22a9dcbe1de7d17e2c4628cc4a632137fa110aac7515001428dbf7d44` |
-| [broken-quarry-return-road-v1.png](broken-quarry-return-road-v1.png) | 16 · 기록 파기 구역에서 본 귀환로 | `baseline.field.broken-quarry.return.road` | v1 | `fef9f341c1d16b3c559d91bd8e0bbd0ec37ceb1411af486d4ac1ef66550a23f5` |
-| [broken-quarry-return-cleft-v1.png](broken-quarry-return-cleft-v1.png) | 18 · 귀환로의 끈이 걸리는 돌 틈 | `baseline.field.broken-quarry.return.cleft` | v1 | `81a8f10321227f65857626c80a6440eb4798c01f543cd1ce1b2c6c13f2b7e107` |
 
 ## 배경에서 제외한 원화
 
@@ -34,15 +30,20 @@
 - 폐기 · 01 · 기록 적재장 접근로 전경 · `baseline.field.broken-quarry.rally.approach` · v1 · SHA-256 `fb53969d9523f179b31a1e8a7da72e2f05471506d9654d35dbffef006540b5af`
 - 폐기 · 21 · 출구에서 돌아본 재집결 지점 · `baseline.field.broken-quarry.return.exit` · v1 · SHA-256 `a134b9adbb6b8c5feed383e904b842a3702def7649511bcf8666d796d5ca5340`
 
+- 폐기 · 03 · 돌판과 수레 자국의 상부 배치 · `baseline.field.broken-quarry.rally.plan` · v1 · SHA-256 `684043f22a9dcbe1de7d17e2c4628cc4a632137fa110aac7515001428dbf7d44`
+- 폐기 · 18 · 귀환로의 끈이 걸리는 돌 틈 · `baseline.field.broken-quarry.return.cleft` · v1 · SHA-256 `81a8f10321227f65857626c80a6440eb4798c01f543cd1ce1b2c6c13f2b7e107`
+- 폐기 · 16 · 기록 파기 구역에서 본 귀환로 · `baseline.field.broken-quarry.return.road` · v1 · SHA-256 `fef9f341c1d16b3c559d91bd8e0bbd0ec37ceb1411af486d4ac1ef66550a23f5`
+- 폐기 · 세계관 장면: 폐석재 운반대와 권양 흔적 · `baseline.field.broken-quarry.world-scene` · v1 · SHA-256 `7af4dbaf81b149f8496e282af2fa16f4188874805614b8daf9512e18ea961492`
+
 ### 필드 화풍 2차 검수 이력
 
 - 이미지젠으로 제작한 08·09와 OpenAI Images API로 재제작한 12는 이후 폐기했다.
 
-2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [broken-quarry-return-cleft-v1.png](broken-quarry-return-cleft-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
+2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. 귀환로 돌 틈 원화 18은 v1 채택 후 폐기했다. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
 ## 귀환로와 탈출 지점
 
-2026-12-19 사용자 채택 16~21. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
+2026-12-19 사용자 채택 16~21. 이후 모두 폐기했으며 아래는 제작 이력이다. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
 
 - 16은 파기 구역에서 귀환하는 방향이다. 목재 적재대가 왼쪽에 있고 수레 자국은 재집결 돌판 왼쪽을 지난다.
 - 17은 출구 쪽부터 라온, 문서를 든 미레, 후방을 경계하는 가온, 추적병 순이다. 가온의 복장만 API로 확대 편집해 원경에 합성했다.
@@ -61,7 +62,7 @@
 
 ## 기록 적재장 접근로와 재집결 지점
 
-2026-12-19 사용자 채택 01~07. 현행 원화는 03이며 나머지 번호는 제작 이력이다. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
+2026-12-19 사용자 채택 01~07. 01~07은 모두 폐기했으며 아래는 제작 이력이다. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
 
 - 폐기한 01·02에서 진입 방향 왼편에 회색 돌판이 서 있다. 한 쌍의 수레 자국은 돌판 오른쪽을 지나 S자로 굽는다. 재집결 지점은 수레 자국을 벗어난 돌판 앞 공터다.
 - 03은 상부에서 본 배치다. 돌판 왼쪽으로 수레 자국이 갈라지지 않는다.
@@ -84,7 +85,7 @@
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_17-45-12-03748c2c`, 1536×1024 PNG. 직접 편집 입력은 앞선 채석장 콘셉트(`2026-12-16_17-29-12-b1b1c499`, SHA-256 `03748c2c7c41b4b2e5fb29058fc77797d6041574b68a5f4817370df64e858fa4`)다. 최초 콘셉트는 사용자가 제공한 전체 맵 렌더와 위 지역 환경 참고 v1을 사용했다.
 - 사용 범위: 높은 사선 시점에서 단구 윗면·절벽 면·그림자로 높이 차를 표현하는 방식, 굽은 옛 운반길과 방치된 권양기의 분위기를 참고한다. 지형과 소품의 정확한 배치·통행은 맵 원본을 따르며, 게임 런타임 에셋으로 사용하지 않는다.
 
-## 세계관 참고 삽화 v1 — 폐석재 운반대와 권양 흔적
+## 폐기한 세계관 참고 삽화 v1 — 폐석재 운반대와 권양 흔적
 
 - 상태: 2026-12-17 사용자 채택. 관리 ID `baseline.field.broken-quarry.world-scene`, 버전 `v1`, 1536×1024 PNG.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-9b7c5f16`.

@@ -18,9 +18,9 @@
 |---|---|---|---:|
 | [갈대 여울](reed-crossing/README.md) | `reed-crossing` | [조감 v1](reed-crossing/reed-crossing-eagle-eye-v1.png) · [호위 지점](reed-crossing/reed-crossing-escort-v1.png) · [인계터 2장](reed-crossing/README.md#갈대-여울-인계터) · [중계소 7장](reed-crossing/README.md#수로-중계소) · [빈 적재장 3장](reed-crossing/README.md#빈-적재장) | 14 |
 | [강모 능선](boar-ridge/README.md) | `boar-ridge` | [조감 v1](boar-ridge/boar-ridge-eagle-view-v1.png) · [세계관 삽화](boar-ridge/boar-ridge-world-scene-v1.png) | 2 |
-| [결정 절개지](crystal-cut/README.md) | `crystal-cut` | [조감 v1](crystal-cut/crystal-cut-eagle-eye-v1.png) · [세계관 삽화](crystal-cut/crystal-cut-world-scene-v1.png) | 2 |
+| [결정 절개지](crystal-cut/README.md) | `crystal-cut` | [세계관 삽화](crystal-cut/crystal-cut-world-scene-v1.png) | 1 |
 | [곡창들](granary-flats/README.md) | `granary-flats` | [조감 v1](granary-flats/granary-flats-eagle-eye-v1.png) · [세계관 삽화](granary-flats/granary-flats-world-scene-v1.png) | 2 |
-| [깨진 채석장](broken-quarry/README.md) | `broken-quarry` | [조감 v1](broken-quarry/broken-quarry-eagle-eye-v1.png) · [세계관 삽화](broken-quarry/broken-quarry-world-scene-v1.png) | 5 |
+| [깨진 채석장](broken-quarry/README.md) | `broken-quarry` | [조감 v1](broken-quarry/broken-quarry-eagle-eye-v1.png) | 1 |
 | [등불 숲](lantern-wood/README.md) | `lantern-wood` | [조감 v1](lantern-wood/lantern-wood-eagle-eye-v1.png) · [세계관 삽화](lantern-wood/lantern-wood-world-scene-v1.png) | 2 |
 | [마른 개울](dry-creek/README.md) | `dry-creek` | [조감 v1](dry-creek/dry-creek-eagle-view-v1.png) · [세계관 삽화](dry-creek/dry-creek-world-scene-v1.png) | 2 |
 | [맷돌등성이](mill-ridge/README.md) | `mill-ridge` | [조감 v1](mill-ridge/mill-ridge-eagle-view-v1.png) · [세계관 삽화](mill-ridge/mill-ridge-world-scene-v1.png) | 2 |
@@ -28,9 +28,9 @@
 | [바람 구릉](wind-hills/README.md) | `wind-hills` | [조감 v1](wind-hills/wind-hills-eagle-view-v1.png) · [세계관 삽화](wind-hills/wind-hills-world-scene-v1.png) | 2 |
 | [뿌리 오솔길](root-trail/README.md) | `root-trail` | [조감 v1](root-trail/root-trail-eagle-view-v1.png) · [세계관 삽화](root-trail/root-trail-world-scene-v1.png) | 2 |
 | [새벽 전망대](dawn-overlook/README.md) | `dawn-overlook` | [조감 v1](dawn-overlook/dawn-overlook-eagle-eye-v1.png) | 1 |
-| [식은 잿길](cinder-path/README.md) | `cinder-path` | [조감 v1](cinder-path/cinder-path-eagle-eye-v1.png) · [세계관 삽화](cinder-path/cinder-path-world-scene-v1.png) | 2 |
+| [식은 잿길](cinder-path/README.md) | `cinder-path` | [조감 v1](cinder-path/cinder-path-eagle-eye-v1.png) | 1 |
 | [안개 호수](mist-lake/README.md) | `mist-lake` | [세계관 삽화](mist-lake/mist-lake-world-scene-v1.png) | 1 |
-| [옛 경계문터](old-boundary-gate/README.md) | `old-boundary-gate` | [조감 v1](old-boundary-gate/old-boundary-gate-eagle-eye-v1.png) · [세계관 삽화](old-boundary-gate/old-boundary-gate-world-scene-v1.png) | 2 |
+| [옛 경계문터](old-boundary-gate/README.md) | `old-boundary-gate` | [조감 v1](old-boundary-gate/old-boundary-gate-eagle-eye-v1.png) | 1 |
 | [은빛 습지](silver-marsh/README.md) | `silver-marsh` | [조감 v1](silver-marsh/silver-marsh-eagle-eye-v1.png) · [세계관 삽화](silver-marsh/silver-marsh-world-scene-v1.png) | 2 |
 | [이끼 공터](moss-clearing/README.md) | `moss-clearing` | [조감 v1](moss-clearing/moss-clearing-eagle-eye-v1.png) · [세계관 삽화](moss-clearing/moss-clearing-world-scene-v1.png) | 2 |
 | [이삭바람길](windrow-road/README.md) | `windrow-road` | [조감 v1](windrow-road/windrow-road-eagle-eye-v1.png) · [세계관 삽화](windrow-road/windrow-road-world-scene-v1.png) | 2 |

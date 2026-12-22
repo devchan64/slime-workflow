@@ -3,11 +3,10 @@
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
 | [cinder-path-eagle-eye-v1.png](cinder-path-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.cinder-path.eagle-eye` | v1 | `878797c440b5d4691e85e805917204e28f54220d6e97bb27669be366c6c63ba3` |
-| [cinder-path-world-scene-v1.png](cinder-path-world-scene-v1.png) | 세계관 장면: 식은 재가 묻은 화물 | `baseline.field.cinder-path.world-scene` | v1 | `18ce1da40663a7626137b0ef1ee967878c8b44b05e14e035c4f11f0f14233e5f` |
 
-### 필드 화풍 3차 검수 채택본
+### 필드 화풍 3차 검수 이력
 
-- 이미지젠 · [cinder-path-world-scene-v1.png](cinder-path-world-scene-v1.png)
+- 이미지젠으로 제작한 세계관 삽화 「식은 재가 묻은 화물」은 채택 후 폐기했다. 폐기 당시 SHA-256 `18ce1da40663a7626137b0ef1ee967878c8b44b05e14e035c4f11f0f14233e5f`.
 
 ## 이전 지역 환경 참고 v1 — 제작 이력
 
@@ -24,7 +23,7 @@
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_20-57-07-706eebe9`, 1536×1024 PNG. 직접 참조는 첫 식은 잿길 이글아이뷰(`2026-12-16_20-54-46-9f65b096`, SHA-256 `706eebe93cbba81495727780b21f43336a30f08b5a9b333685334af69dc10d66`)와 위 지역 환경 참고 v1이다.
 - 사용 범위: 식은 암반과 옅은 잿길, 재 묻은 운반 짐, 그을린 밑동 곁 어린 식생의 원경 표현을 참고한다. 그림은 전체 맵 렌더와 대조하지 않은 콘셉트이며, 정확한 배치·통행은 맵 원본을 따른다. 게임 런타임에는 등록하지 않는다.
 
-## 세계관 참고 삽화 v1 — 식은 재가 묻은 화물
+## 폐기한 세계관 참고 삽화 v1 — 식은 재가 묻은 화물
 
 - 상태: 2026-12-17 사용자 채택. 관리 ID `baseline.field.cinder-path.world-scene`, 버전 `v1`, 1536×1024 PNG.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-17_04-43-42-c2a40237`.
