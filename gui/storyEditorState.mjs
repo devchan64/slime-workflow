@@ -68,6 +68,7 @@ export function storyPreviewPage(view, index) {
 }
 
 export function storyNavigationOptions(catalog,scenes,scope,searchText){
+  if(scope==="opening")return [openingSceneOption];
   if(scope==="all")return buildStorySceneOptions(catalog,searchText);
   if(scope==="special")return buildStorySceneOptions(catalog,searchText)
     .filter(o=>o.sceneId==="opening"||o.rehearsal||o.draft);
@@ -80,4 +81,23 @@ export function storyNavigationOptions(catalog,scenes,scope,searchText){
     if(!matches.length)return [{key:sceneId,sceneId,missing:true,label:name}];
     return matches.map(o=>({...o,label:[name,...o.label.split(" · ").slice(1).filter(part=>!name.endsWith(" "+part))].join(" · ")}));
   }).filter(o=>words.every(word=>o.label.toLowerCase().includes(word)));
+}
+
+// 오프닝은 경로표 대신 대본의 진입점과 다음 단계 연결을 따른다.
+export function openingRows({header,steps}){
+  const remaining=new Map(steps.map(step=>[step.id,step]));
+  const rows=[];
+  let id=header.entry;
+  while(remaining.has(id)){
+    const step=remaining.get(id);
+    remaining.delete(id);
+    const pages=Array.from({length:step.readingTurns?.length||1},(_,index)=>{
+      const page=storyPreviewPage(step,index);
+      if(!step.readingTurns?.length&&!step.text&&!step.objective)page.text="";
+      return page;
+    });
+    rows.push({step,pages});
+    id=step.next;
+  }
+  return rows;
 }

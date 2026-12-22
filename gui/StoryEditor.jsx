@@ -1,5 +1,6 @@
 import {playbackPath,followPlaybackPath} from "./ui/story/episode.mjs";
 import StoryImage from "./ui/story/StoryImage.jsx";
+import OpeningReview from "./ui/story/OpeningReview.jsx";
 import EpisodeReview,{useEpisode} from "./ui/story/EpisodeReview.jsx";
 import StoryConnections from "./StoryConnections.jsx";
 import {currentStoryMapView} from "./storyMapViews.mjs";
@@ -106,7 +107,10 @@ function Workbench(){
       positions.get(episode).navigation={sceneSearchText,sceneOptionKey,route};
     }
     const special=key==="all"||key==="special";
-    if(special){
+    if(key==="opening"){
+      setScope(key);
+      switchMode("review");
+    }else if(special){
       setScope(key);
       if(mode==="review")switchMode("edit");
     }else{
@@ -115,7 +119,7 @@ function Workbench(){
     }
     const saved=positions.get(key)?.navigation;
     setSceneSearchText(saved?.sceneSearchText??"");
-    chooseScene(saved?.sceneOptionKey??"");
+    chooseScene(key==="opening"?key:saved?.sceneOptionKey??"");
     setRoute(saved?.route??"");
   }
   const reviewing=mode==="review",editing=mode==="edit";
@@ -326,11 +330,13 @@ function Workbench(){
       try{path=playbackPath(data.rows,sceneId,branch,seekStep);}
       catch(error){setError({area:"load",message:error.message});return;}
     }
-    const opened=same&&!play?result:await run([],same?source:null,same?facts:JSON.stringify(option.facts??{}),
+    const opened=same&&!play?result:await run([],same?source:null,same?facts:sceneId==="opening"?defaultOpeningFacts:JSON.stringify(option.facts??{}),
       {sceneOption:same?undefined:option,seekStep,path});
     if(!opened)return;
     reviewTrigger.current=trigger??sceneReplacement?.trigger;
     switchMode(play?"play":"edit");
+    if(play&&sceneId==="opening"&&opened.view.status==="WAIT_ANIMATION"&&!opened.view.children&&
+      !opened.stage&&!(same&&stops.includes(opened.cursor)))setRunning(true);
     select(step??opened.cursor);
     requestAnimationFrame(()=>{
       if(play){playback.current?.focus();return;}
@@ -356,14 +362,16 @@ function Workbench(){
     <section className="story-workbench-panel" aria-label="장면 탐색">
       <div className="story-scene-picker">
         <label>에피소드<select value={scope==="episode"?episode:scope} onChange={e=>changeScope(e.target.value)}>
+          <option value="opening">오프닝</option>
           {Object.entries(episodes??{[episode]:""}).map(([id,title])=><option key={id} value={id}>{id} {title}</option>)}
           <option value="all">전체 대본</option><option value="special">오프닝 · 초안 · 검수본</option>
         </select></label>
-        <label>장면 검색<input type="search" value={sceneSearchText} placeholder="장면 ID 또는 제목" onChange={e=>{setSceneSearchText(e.target.value);chooseScene("");}}/></label>
+        {scope!=="opening"&&<><label>장면 검색<input type="search" value={sceneSearchText} placeholder="장면 ID 또는 제목" onChange={e=>{setSceneSearchText(e.target.value);chooseScene("");}}/></label>
         <label>탐색 장면<select value={selectedSceneOption?.key??""} onChange={e=>chooseScene(e.target.value)}>
           <option value="">{sceneSearchText.trim()?"검색 결과 "+sceneOptions.length+"건":scope==="episode"?"모든 장면":"장면 선택"}</option>
           {sceneOptions.map(option=><option key={option.key} value={option.key}>{option.label}</option>)}
         </select></label>
+        </>}
         {scope==="episode"&&<label>검수 경로<select disabled={!scene} value={validRoute} onChange={e=>setRoute(e.target.value)}>
           <option value="">{scene?"모든 경로":"장면 선택 후 선택"}</option>
           {routes.map(r=><option key={r}>{r}</option>)}
@@ -371,15 +379,15 @@ function Workbench(){
         <button ref={sceneLoadRef} disabled={busy||running||!selectedSceneOption||selectedSceneOption.missing}
           onClick={()=>source||facts!==defaultOpeningFacts?setSceneReplacement(selectedSceneOption):loadSelection(selectedSceneOption)}>대본 불러와 편집</button>
       </div>
-      <p>탐색은 열린 대본을 바꾸지 않습니다. {scope==="episode"?"단계부터 재생하면 선택한 검수 경로를 따릅니다. 게임 검수본은 ‘오프닝 · 초안 · 검수본’에서 여세요.":"검수를 누르면 직전 에피소드로 돌아갑니다."}</p>
+      <p>탐색은 열린 대본을 바꾸지 않습니다. {scope==="episode"?"단계부터 재생하면 선택한 검수 경로를 따릅니다. 게임 검수본은 ‘오프닝 · 초안 · 검수본’에서 여세요.":scope==="opening"||scene==="opening"?"검수에서 삽화를 확대하거나 원하는 단계부터 재생할 수 있습니다.":"검수를 누르면 직전 에피소드로 돌아갑니다."}</p>
       {!!sceneSearchText.trim()&&!sceneOptions.length&&<p role="status">검색 결과가 없습니다. 검색어를 지우거나 장면 ID를 확인하세요.</p>}
       {selectedSceneOption?.missing&&<p role="status">이 장면의 대본이 콘텐츠 목록에 없습니다.</p>}
       {scope==="episode"&&!data&&(episodeError?<p role="alert">{episodeError} <button onClick={retry}>다시 시도</button></p>:<p role="status">경로표와 대본을 읽고 있습니다…</p>)}
       <div className="story-toolbar story-modes" role="group" aria-label="작업 모드">
         {[["review","검수"],["edit","편집"],["play","재생"]].map(([id,label])=>
           <button key={id} aria-pressed={mode===id} disabled={busy} onClick={()=>{
-            if(id==="review"&&scope!=="episode"){
-              changeScope(episode);
+            if(id==="review"&&scope!=="episode"&&scope!=="opening"){
+              changeScope(scene==="opening"?"opening":episode);
             }
             switchMode(id);
           }}>{label}</button>)}
@@ -412,6 +420,10 @@ function Workbench(){
     </section>
     {error?.area==="preview"&&(!error.location||!editing)&&<p role="alert">{error.message}</p>}
     {!editing&&error?.area==="facts"&&<p role="alert">{error.message} 편집에서 검수 조건을 수정하세요.</p>}
+    {scope==="opening"&&<section hidden={!reviewing} className="story-workbench-panel" aria-label="오프닝 검수">
+      <OpeningReview current={currentSceneId==="opening"?result:null} stale={currentSceneId==="opening"&&needsStoryCheck}
+        busy={busy||running} openScene={openEpisodeScene}/>
+    </section>}
     <section hidden={!reviewing||scope!=="episode"} className="story-workbench-panel" aria-label="에피소드 검수">
       {scope==="episode"&&data&&<EpisodeReview key={episode} position={positions.get(episode)} active={reviewing} {...{episode,data,scene,apply}} route={validRoute} search={sceneSearchText} matches={sceneOptions.map(o=>o.sceneId)}
         restore={text=>run(history,text,facts,{restoreSource:true})} openScene={openEpisodeScene} busy={busy||running} result={needsStoryCheck||loadedSceneInfo?.kind==="게임 검수본"?null:result}/>}

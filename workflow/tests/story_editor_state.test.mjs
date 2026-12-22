@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {storyNavigationOptions,storyPreviewPage,buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "../../gui/storyEditorState.mjs";
+import {openingRows,storyNavigationOptions,storyPreviewPage,buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "../../gui/storyEditorState.mjs";
 
 test("장면 교체 응답은 오류와 필수 데이터 누락을 반영 전에 거부한다",async()=>{
   const validPreviewResult={source:"sceneId: opening",header:{sceneId:"opening"},steps:[],view:{status:"COMPLETED"}};
@@ -141,4 +141,19 @@ test("저장 응답이 끊겨도 같은 초안 재시도는 같은 요청 ID를 
   await currentDraftQueue.submit("수정");
   assert.equal(sentSaveRequests[0].requestId,sentSaveRequests[1].requestId);
   assert.equal(reportedSaveStates.at(-1).savedSceneSource,"수정");
+});
+
+test("오프닝 검수는 대본 연결 순서로 삽화와 대사·지문을 표시한다",()=>{
+  assert.deepEqual(storyNavigationOptions([],{},"opening","").map(o=>o.key),["opening"]);
+  const rows=openingRows({header:{entry:"start"},steps:[
+    {id:"end",op:"complete"},
+    {id:"start",op:"show",asset:"town",next:"talk"},
+    {id:"talk",op:"say",propImage:{asset:"hall"},readingTurns:[
+      {speaker:"도윤",line:"어서 와."},{speaker:"지문",line:"문이 열린다.",propImage:{asset:"door"}},
+    ],next:"end"},
+  ]});
+  assert.deepEqual(rows.map(r=>r.step.id),["start","talk","end"]);
+  assert.deepEqual(rows.flatMap(r=>r.pages.map(p=>[p.asset,p.text])),[
+    ["town",""],["hall","도윤 · 어서 와."],["door","문이 열린다."],[null,""],
+  ]);
 });

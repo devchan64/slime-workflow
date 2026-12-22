@@ -72,6 +72,7 @@
 .story-edges select{min-width:0;max-width:63%}
 
 .episode-reader{max-height:78vh;overflow:auto;position:relative;margin-top:12px}
+.episode-reader.opening-reader{max-height:none;overflow:visible}
 .episode-controls{position:sticky;top:0;background:var(--canvas,var(--page));z-index:2;padding:8px 0}
 .episode-controls,.episode-inspector,.episode-inspector label{display:grid;gap:8px;min-width:0;grid-template-columns:minmax(0,1fr)}
 .episode-block{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:20px;padding:16px 0;border-top:1px solid var(--line)}
