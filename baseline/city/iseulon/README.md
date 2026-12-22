@@ -6,8 +6,8 @@
 
 | 원화 | 참조 용도 | SHA-256 |
 |---|---|---|
-| [iseulon-approach-v1.webp](iseulon-approach-v1.webp) | 초원 진입로 | `985ea4e51da06982354352674c3108a73de99bea7bdf6921d880cf306f2c2a18` |
-| [iseulon-courtyard-v1.webp](iseulon-courtyard-v1.webp) | 공동 마당 | `840c07a372178f66f3f2bf81860a2f39302b4f284463484c92c529fe9e0648a6` |
+| [iseulon-approach-v1.webp](iseulon-approach-v1.webp) | 초원 진입로 | `0dcb24ee6841963ccae4342754d8c44c5ddeb6d6499915a83dc9a40d647a4f6a` |
+| [iseulon-courtyard-v1.webp](iseulon-courtyard-v1.webp) | 공동 마당 | `e6121484a2d4fe60badef78f275c90168f86dab1a11dd0fce2ac640ef07c9713` |
 | [iseulon-eagle-eye-v1.png](iseulon-eagle-eye-v1.png) | 이글아이뷰 원경 | `950dad6808ebd405a9c187892f9af7fd2fe800af99c18305ef6334c49f8d66c4` |
 | [길드 회관 · 조감도](iseulon-guild-eagle-eye-main.png) | 길드 외관 main | `474999aefcdc8f0e96b437ce2cb88d67d1dc0ea6260b25a63f93dee525eb9946` |
 | [길드 회관 · 4면 투상도](iseulon-guild-elevations-main.png) | 길드 외관 main | `31c90e82a61b4249858796d30cd925c1d77564a57a4f4820defbda57b71f1e0b` |
@@ -15,7 +15,11 @@
 | [길드 회관 · 길드 문장과 접수 소품](iseulon-guild-emblem-and-reception-props-v1.png) | 길드 회관 v1 | `e6c719d604c63b53df84fc79e916633fa19a25ec4374b523590154181f0ba6ad` |
 | [길드 휘장 · 금빛 이삭 7잎](iseulon-guild-emblem-v1.png) | 휘장 대조용 v1 | `c90c5a3d3fbdf9b417530085b4ddfe88364f6f35f418b38023ae2d61423d529b` |
 
-진입로는 질감 완화 r1을 제작용 원화로 채택했다. 기존 v1 경로에 독립 WebP를 두고 프롤로그 005의 게임 등록본은 유지했다. 이전 연결 대상의 SHA-256은 `33486d3ff8b8b3eb05e154941f316b5cb7ba75f3d19b9a3b8fb832a4de401b00`이다.
+진입로는 이글아이뷰에 맞춰 길드 외관을 수정한 r2를 채택했다. 단일 맞배지붕과 석재 아치형 양개문을 적용하고 정면과 왼쪽 측면에 층마다 창을 두 개씩 배치했다. 이전 r1의 SHA-256은 `985ea4e51da06982354352674c3108a73de99bea7bdf6921d880cf306f2c2a18`이다.
+
+이전에는 질감 완화 r1을 제작용 원화로 채택했다. 기존 v1 경로에 독립 WebP를 두고 프롤로그 005의 게임 등록본은 유지했다. 이전 연결 대상의 SHA-256은 `33486d3ff8b8b3eb05e154941f316b5cb7ba75f3d19b9a3b8fb832a4de401b00`이다.
+
+공동 마당은 이글아이뷰의 시설 배치를 반영한 r2를 제작용 원화로 채택했다. 왼쪽에 빵 가판대와 길드, 중앙에 원형 화단과 큰 나무, 오른쪽에 시장 천막 두 동과 덮개 마차, 서점이 보인다. 기존 v1 경로에 독립 WebP를 두고 프롤로그 006 게임 등록본(SHA-256 `840c07a372178f66f3f2bf81860a2f39302b4f284463484c92c529fe9e0648a6`)을 유지했다.
 
 2026-12-17 오프닝 3점에 재생성 후보를 채택해 기존 v1 경로로 교체했다. 요청 모델은 `gpt-image-2.6-sunburst`, 공통 화풍은 v1.5.0이다. 원본 1536×1024에서 중앙 16:9 영역을 잘라 960×540 WebP로 등록했다. 아래 조감도와 세계관 삽화의 제작 이력에 적힌 시장 참조 해시는 교체 전 원본 기준이다.
 
@@ -44,7 +48,7 @@
 
 [길드 4면 투상도 main](iseulon-guild-elevations-main.png)으로 r4(1536×1024 PNG)를 채택했다. 위쪽은 왼쪽부터 정면과 후면, 아래쪽은 좌측면과 우측면이다. 네 면 모두 층마다 창이 두 개씩 있어 전체 창은 16개다. 창 위치와 수는 이 투상도를 기준으로 삼고 [층별 평면도](iseulon-guild-plan-v1.png)는 실내 동선과 가구 배치에 참고한다.
 
-길드 외관은 현관·목조 차양·창문·석재 계단과 푸른 바탕의 금빛 이삭 문장을 확인한다. [도시 조감도](iseulon-eagle-eye-v1.png)로 공동 마당과 시장의 관계를 확인한다. [공동 마당 006](iseulon-courtyard-v1.webp)은 큰 나무와 시장 차양을 함께 보여 준다. 기존 007은 006으로 통합하고 시장 차양 중복 링크를 삭제했다.
+길드 외관은 단일 맞배지붕·석재 아치형 현관·창문·석재 계단과 푸른 바탕의 금빛 이삭 문장을 확인한다. [도시 조감도](iseulon-eagle-eye-v1.png)로 공동 마당과 시장의 관계를 확인한다. [공동 마당 제작용 원화](iseulon-courtyard-v1.webp)은 큰 나무와 시장 차양을 함께 보여 준다. 기존 007은 006으로 통합하고 시장 차양 중복 링크를 삭제했다.
 
 ### 최초 제작 시 대조 항목
 
