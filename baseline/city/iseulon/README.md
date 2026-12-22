@@ -57,7 +57,7 @@
 
 ### 현행 원화와 제작 이력
 
-[길드 회관 4장 비교](iseulon-guild-v1.html) · 2026-12-18 최초 채택 · v1 · 1536×1024 PNG 최초 7점 중 03·07 유지 · OpenAI Images API `gpt-image-2` high · 공통 화풍 v1.5.0 · 제작 기록 `iseulon-guild/2026-12-18_20-59-16`.
+2026-12-18 최초 채택 · v1 · 1536×1024 PNG 최초 7점 중 03·07 유지 · OpenAI Images API `gpt-image-2` high · 공통 화풍 v1.5.0 · 제작 기록 `iseulon-guild/2026-12-18_20-59-16`.
 
 - 2026-12-21 저녁 외관 01을 재채택했다. OpenAI Images API `gpt-image-2` high로 제작하고 마스크 편집으로 왼쪽 측면에 층마다 아치창 하나씩을 추가했다.
 - 2026-12-21 외부 투상도 02를 재채택했다. OpenAI Images API `gpt-image-2` high로 이미지 첨부 없이 제작했다. 정면 2층 창은 문장 좌우에 두 개씩 있고, 후면 창은 층마다 하나씩 같은 세로선에 놓인다.
