@@ -2,8 +2,8 @@
 
 | 이미지 | 용도 | 관리 ID | 확정 버전 | SHA-256 |
 |---|---|---|---|---|
-| [boar-ridge-eagle-view-v1.png](boar-ridge-eagle-view-v1.png) | 필드 조감 보완 | `baseline.field.boar-ridge.eagle-view` | v1 | `a2092bcdfe3c0da5028a3683973fa006d70f957606b1d9e1233a8c0116e7d194` |
-| [boar-ridge-world-scene-v1.png](boar-ridge-world-scene-v1.png) | 세계관 장면: 길 밖으로 이어지는 짐승 자국 | `baseline.field.boar-ridge.world-scene` | v1 | `ef6bfeb29e203a8ea0285db0238338027fa6bf446f1eae9e4920e392bfbeaafe` |
+| [boar-ridge-eagle-view-v1.png](boar-ridge-eagle-view-v1.png) | 필드 조감 보완 · r7 채택 | `baseline.field.boar-ridge.eagle-view` | v1 | `f2bffc97ff976821bd305d4f733604ad86cbbee09c74ad3ae28b69024e498b5e` |
+| [boar-ridge-world-scene-v1.png](boar-ridge-world-scene-v1.png) | 세계관 장면: 길 밖으로 이어지는 짐승 자국 · r5 채택 | `baseline.field.boar-ridge.world-scene` | v1 | `e7e85383daec01d491c1d51eaa6afe78d328fca83563169163c0a1386d14dd69` |
 
 ### 필드 화풍 3차 검수 채택본
 
