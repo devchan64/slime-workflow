@@ -2,7 +2,7 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [cinder-path-eagle-eye-v1.png](cinder-path-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.cinder-path.eagle-eye` | v1 | `878797c440b5d4691e85e805917204e28f54220d6e97bb27669be366c6c63ba3` |
+| [cinder-path-eagle-eye-v1.png](cinder-path-eagle-eye-v1.png) | 이글아이뷰 원경 참고 · r5 채택 | `baseline.field.cinder-path.eagle-eye` | v1 | `a54ad7edbd1241e9a8a427e7da9d4090a804d5a1885f8b8600730ccf5729f458` |
 
 ### 필드 화풍 3차 검수 이력
 

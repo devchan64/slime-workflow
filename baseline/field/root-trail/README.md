@@ -2,8 +2,8 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [root-trail-eagle-view-v1.png](root-trail-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.root-trail.eagle-view` | v1 | `579eff88c38483b432333e3cecc4f1dc9d4f66cc6d03a19b147ec7567cf06947` |
-| [root-trail-world-scene-v1.png](root-trail-world-scene-v1.png) | 세계관 장면: 뿌리 아래 남은 옛 수레 홈 | `baseline.field.root-trail.world-scene` | v1 | `1991d723c12eec40b29d1deb22cc7a01af677c3d88c6aa840ec938f894c086eb` |
+| [root-trail-eagle-view-v1.png](root-trail-eagle-view-v1.png) | 필드 조감 참고 · r5 채택 | `baseline.field.root-trail.eagle-view` | v1 | `56b0a63815402d43d8b4ea1721b01575c4f73227d86463ab165c6fb621c5a873` |
+| [root-trail-world-scene-v1.png](root-trail-world-scene-v1.png) | 세계관 장면: 뿌리 아래 남은 옛 수레 홈 · r5 채택 | `baseline.field.root-trail.world-scene` | v1 | `9affdc8ab1c4292401c13ba04a337e82ab633a57ec00a31347bb4be5d6fd02e3` |
 
 ## 필드 조감 참고 v1
 
