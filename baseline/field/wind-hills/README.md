@@ -2,8 +2,8 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [wind-hills-eagle-view-v1.png](wind-hills-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.wind-hills.eagle-view` | v1 | `bea64ca857ebddb1d6a7ebc1cea277e9ac98bb649e6ea83ba2f63497a6060c28` |
-| [wind-hills-world-scene-v1.png](wind-hills-world-scene-v1.png) | 세계관 장면: 바람에 노출된 운반길 | `baseline.field.wind-hills.world-scene` | v1 | `c5c9a69f69ebf4f369e9ac11e8549efe1d3a11de8b5eae6ba4ec145df453804d` |
+| [wind-hills-eagle-view-v1.png](wind-hills-eagle-view-v1.png) | 필드 조감 참고 · r5 채택 | `baseline.field.wind-hills.eagle-view` | v1 | `dfa8a6fb8c8c124c93c7ff2805d47ef4d97ac40ee4672b8f55034c95875d5c13` |
+| [wind-hills-world-scene-v1.png](wind-hills-world-scene-v1.png) | 세계관 장면: 바람에 노출된 운반길 · r5 채택 | `baseline.field.wind-hills.world-scene` | v1 | `fb659806edd075a904ad9fc8266d9c90bc3ac5609e8bd6769a22c8a7cafd84ad` |
 
 ## 필드 조감 참고 v1
 
