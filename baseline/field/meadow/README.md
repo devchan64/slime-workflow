@@ -8,8 +8,8 @@
 | [첫빛탑 외부 투상도](meadow-ward-tower-elevations-v1.png) | 정면·측면·후면 | `baseline.field.meadow.ward-tower.elevations` | v1 | `7a04f6b87c19111284783ccc245bdefa6482971a830525619709d348a6d8890e` |
 | [첫빛탑 측면 단면도](meadow-ward-tower-section-v1.png) | 정문과 실내 승강로, 층별 배치 | `baseline.field.meadow.ward-tower.section` | v1 | `2fbfe61272ef4cce351b5b8d95f5f940fb05a72ad5b35a0a28fc601ac8b0fdbb` |
 | [첫빛탑 층별 평면도](meadow-ward-tower-floorplans-v1.png) | 1~3층 동선과 승강로 위치 | `baseline.field.meadow.ward-tower.floorplans` | v1 | `a25e0d868c10bdad4d820ed4b6fd29357f30f8bd60efcf8bf90a5a26a03c74cc` |
-| [시설 배치 조감도](meadow-handover-layout-v1.png) | 생존자 인계 지점 | `baseline.field.meadow.handover.layout` | v1 | `eb934170cd1edcd471f66350fb8be6e942a365df5c2047fd55b26bbc6cc6bc3d` |
-| [접수대와 소품](meadow-handover-station-v1.png) | 생존자 인계 지점 | `baseline.field.meadow.handover.station` | v1 | `4dae31b88ad03ac91c19018586fca6950808010fc3f4fc4209ef6101f8311722` |
+| [시설 배치 조감도](meadow-handover-layout-v1.png) | 생존자 인계 지점 · r5 채택 | `baseline.field.meadow.handover.layout` | v1 | `abca43c015a77ea7fabf3259f3916e7045c39238e40848599fd9c0f68f3f5eaf` |
+| [접수대와 소품](meadow-handover-station-v1.png) | 생존자 인계 지점 · r5 채택 | `baseline.field.meadow.handover.station` | v1 | `c527bd0323c9caf8c25d4162cfe77fa8fff8b00a7ff6d9225c2844c753a8ccc6` |
 | [외관과 남쪽 마당](meadow-prologue-depot-exterior-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.exterior` | v1 | `224a68a7d73143e57394b01682a676a59ad09be03f3b289b5fdad7844e1be96c` |
 | [서쪽 옆문과 은신 통로](meadow-prologue-depot-passage-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.passage` | v1 | `071832c88c9be8dac4c2d35ffe8b2bcbe6ae02048acfb37b4414ca1668797a64` |
 | [심문 관찰 지점](meadow-prologue-depot-witness-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.witness` | v1 | `762bb2ed46453162652c8318428ad31c9847bfd9d70daaef82faf41c23db20d0` |
