@@ -6,11 +6,13 @@ subject: 회색 나귀와 앞차대
 path: donkey-harness-detail-v1.png
 width: 1536
 height: 1024
-sha256: 592c91b6740a9d5e694e358b6cd4486dae718bdc5356dc72fd15ec8dd07234af
+sha256: 364301c8be103a8c50bc97f8729c3c52c5fce6cb9a1bfcc22013712a58b4b69d
 source:
-  generator: OpenAI Images API
-  model: gpt-image-2
-  quality: high
-  artifact: sc0017-caravan-v1/05-harness.png
-  art_style: slime_common_art_style 1.5.0
-  inputs: ["donkey-hitched-wagon-v1.png", "gray-draft-donkey-v1.png", "freight-wagon-v1.png"]
+  generator: ImageGen
+  artifact: donkey-harness-detail-r2.png
+  inputs: ["donkey-harness-detail-r1.png", "donkey-hitched-wagon-v1.png"]
+  edits:
+    - r1에서 배띠와 견인봉을 잇는 가죽 고정띠와 황동 리벳을 추가했다.
+    - r2에서 입가 재갈 고리와 목걸이 안내 고리를 잇고 좌우 고삐를 수레 앞판 위로 분리했다.
+  original_sha256: 592c91b6740a9d5e694e358b6cd4486dae718bdc5356dc72fd15ec8dd07234af
+  original_artifact: sc0017-caravan-v1/05-harness.png
