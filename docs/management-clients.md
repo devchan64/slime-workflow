@@ -582,7 +582,7 @@ GUI 결과 조회와 CLI `status`의 `audio_stems`로 MR·보컬을 조회합니
 
 게이트웨이는 `SLIME_CONTENT_SERVICE_ORIGIN`, `SLIME_CONTENT_SERVICE_SECRET_FILE`, `SLIME_CONTENT_SNAPSHOT_ROOT`를 사용한다. 비밀값은 환경변수에 넣지 않고 비밀 파일 경로만 지정한다. 신규 개발 편집 연결은 slime-assets의 `asset_service.api:ASSET_INTERNAL_API_APP`을 사용하며 공개 ingress에 노출하지 않는다. 에셋 DB의 별도 마이그레이션과 런타임 역할 준비는 해당 저장소의 database/README.md 및 asset_service/README.md를 따른다. 기존 backend API는 이전 연결의 호환 구현이며 신규 독립 에셋 서비스 실행 대상이 아니다.
 
-주기 실행은 `python workflow/maintenance/content_snapshot_worker.py --server <관리 게이트웨이 주소> --interval 60`이다. GUI와 독립된 프로세스이며 공용 게이트웨이 명령을 호출한다. `--once`는 같은 경로로 한 번 실행한다. 실행 로그는 `.tmp/content-snapshot-worker/worker.log`에 일별 회전·7일 보관하고 5초 heartbeat를 기록한다. 자동 시작 기능은 없으므로 독립 실행기를 명시적으로 시작한다.
+에셋 API가 소비 파일 전달 워커를 자동으로 실행한다. 관리 게이트웨이를 같은 API에 연결하고 `database-status`의 `consumerDelivery.running`과 `state`를 확인한다. 내장 워커가 실행 중이면 별도 주기 실행기를 중복 기동하지 않는다. 구형 API용 독립 실행은 `python workflow/maintenance/content_snapshot_worker.py --server <관리 게이트웨이 주소> --interval 60`이다. GUI와 독립된 프로세스이며 공용 게이트웨이 명령을 호출한다. `--once`는 같은 경로로 한 번 실행한다. 실행 로그는 `.tmp/content-snapshot-worker/worker.log`에 일별 회전·7일 보관하고 5초 heartbeat를 기록한다. 게이트웨이가 늦게 시작해도 내장 워커가 자동 재시도한다.
 
 `map-assets database-restore`는 폐기되어 파일 스냅샷을 읽거나 DB에 복구하지 않는다. 보관된 스냅샷은 전환 자료이며, 현재 복구 작업에 이 명령을 사용하지 않는다.
 
@@ -592,13 +592,7 @@ DB 모드의 `asset-retire-preview / asset-retire`는 확인한 세대와 에셋
 
 DB 모드의 빌보드 크롭·축소는 `assets/billboards/versions/<SHA-256>.png`에 새 이미지를 먼저 게시한 뒤 이미지 참조와 공용 속성을 같은 DB revision으로 저장합니다. 이전 이미지를 덮어쓰지 않으며 DB 오류 시 새 파일을 보존하여 같은 요청 재시도에 사용합니다. 크롭은 표시 위치 보정값을 함께 저장하고 축소는 기존 표시 속성을 유지합니다. 빌보드 DB 축소 payload는 `texture`, `revision`(목록의 revision 문자열), `size`입니다. 일반 타일·건물의 기존 `path`, `sha256`, `size` 계약과 구분합니다. 로컬 이미지 조회는 콘텐츠 API의 해시 검증 경로를 사용합니다. 배포 CDN에는 DB 참조 변경 전에 해당 이미지 파일을 먼저 게시해야 합니다.
 
-콘텐츠 스냅샷 작업자는 공용 실행기로도 독립 실행할 수 있습니다.
-
-```bash
-python3 workflow/common/management_launcher.py snapshot --server http://127.0.0.1:8771 --interval 60
-```
-
-GUI를 종료해도 이 프로세스는 유지됩니다. 게이트웨이에 연결할 수 없으면 기존 DB·스냅샷을 보존하고 재시도합니다. 재기동 시 마지막 공개 세대와 DB 세대를 비교하여 미반영 변경을 처리합니다. 이 명령을 시작해야 주기 실행되며 GUI 실행만으로 자동 시작하지 않습니다. 게이트웨이에는 `SLIME_CONTENT_STORAGE=database`, `SLIME_CONTENT_SERVICE_ORIGIN`, `SLIME_CONTENT_SERVICE_SECRET_FILE`, `SLIME_CONTENT_SNAPSHOT_ROOT`를 지정합니다. 비밀값 자체를 환경 파일에 넣지 않습니다.
+에셋 API에 내장된 워커는 GUI와 독립적으로 동작한다. 게이트웨이의 기본 포트는 8771이다. 다른 포트를 사용하면 에셋 API 측 `ASSET_DELIVERY_GATEWAY_PORT`도 같은 값으로 설정한다. 게이트웨이가 다른 에셋 API를 가리키면 동기화를 보류한다.
 
 DB 모드의 `map-assets anchor-save` 호환 명령도 공용 빌보드 속성 API로 저장합니다. 기존 요청 필드와 함께 고유한 `requestId` 및 조회 시 받은 `expectedRevision`을 필수로 보내야 합니다. 응답 유실 시 동일 요청을 다시 보내면 같은 저장 결과를 받습니다. 오래된 revision이나 선택 맵에서 사용하지 않는 빌보드는 거절합니다. 건물 전용 앵커는 이 빌보드 명령의 대상이 아닙니다.
 
@@ -615,10 +609,9 @@ gatewayOrigin: http://127.0.0.1:8771
 ```bash
 SLIME_CONTENT_CONFIG_FILE=/absolute/connection.yaml ./scripts/workflow.sh gateway --watch
 SLIME_CONTENT_CONFIG_FILE=/absolute/connection.yaml python3 workflow/common/management_launcher.py gui --watch
-SLIME_CONTENT_CONFIG_FILE=/absolute/connection.yaml python3 workflow/common/management_launcher.py snapshot --server http://127.0.0.1:8771 --interval 60
 ```
 
-콘텐츠 API를 먼저 실행하고 세 프로세스에 같은 설정을 사용합니다. 설정 파일은 시작할 때 읽으므로 변경 시 해당 실행기를 재시작합니다. 스냅샷 작업자는 자동 시작되지 않습니다. 최초 `database-seed`는 모든 파일을 검증한 뒤 `/internal/v1/content/seed/bundle` 한 요청으로 빌보드·맵을 같은 DB 트랜잭션에 적재합니다. 맵 적재가 실패하면 빌보드와 영수증도 롤백되며 같은 묶음 재시도는 중복 적재하지 않습니다.
+에셋 API를 실행하고 게이트웨이와 GUI에 같은 연결 설정을 사용합니다. 설정 파일은 시작할 때 읽으므로 변경 시 해당 실행기를 재시작합니다. 소비 파일 전달은 에셋 API가 자동으로 시작합니다. 최초 `database-seed`는 모든 파일을 검증한 뒤 `/internal/v1/content/seed/bundle` 한 요청으로 빌보드·맵을 같은 DB 트랜잭션에 적재합니다. 맵 적재가 실패하면 빌보드와 영수증도 롤백되며 같은 묶음 재시도는 중복 적재하지 않습니다.
 
 2026-10-25 로컬 전환 검증: 관리 게이트웨이(8771)·GUI(8770)·콘텐츠 API(18083)를 콘텐츠 DB 모드로 연결했습니다. 빌보드 267종·맵 문서 211개를 적재했으며, 통행용으로 승인된 `cinder-path` 연결 보정 후 DB·파일 스냅샷은 세대 3입니다. 폐기된 `fallen-canopy` 채널은 배치 플레이어와 미종료 전투가 없음을 확인한 뒤 기록을 유지하고 CLOSED 처리했습니다. 읽기 전용 DB 계정으로 31개 맵을 조회했고 게임 서버 health 응답과 실제 관리 화면의 깨진 채석장 리소스 23종 로딩을 확인했습니다.
 
