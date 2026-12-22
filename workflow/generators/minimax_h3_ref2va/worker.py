@@ -17,10 +17,17 @@ MOTION_REPAIR_SHA256='edfa0e2858caeba7be9108883f61da8525d3c58af998c94ac7a449d960
 
 def use_video_only_decode(pipe):
  # pipe.blocks는 복사본이다. 이 작업의 실행 그래프에서만 오디오 복원을 제외한다.
- decoders=pipe._blocks.sub_blocks['decode'].sub_blocks
- if set(decoders) != {'video','audio'}:
+ blocks=pipe._blocks.sub_blocks
+ # workflow='ref2va' 선택 시 Diffusers가 순차 블록을 점 경로로 펼친다.
+ if 'decode' in blocks:
+  decoders=blocks['decode'].sub_blocks
+  video,audio='video','audio'
+ else:
+  decoders=blocks
+  video,audio='decode.video','decode.audio'
+ if video not in decoders or audio not in decoders:
   raise RuntimeError(f'예상하지 못한 Ref2VA 디코더 구성 {list(decoders)}')
- del decoders['audio']
+ del decoders[audio]
 
 
 def validate(request):
@@ -46,6 +53,7 @@ def execute(job,attempt,request,metrics):
  metrics.update_generation_stage('load')
  prepare_pipeline_config()
  pipe=diffusers.ModularPipeline.from_pretrained(str(BASE),workflow='ref2va',local_files_only=True)
+ use_video_only_decode(pipe)
  tokenizer=AutoTokenizer.from_pretrained(str(BASE/'tokenizer'),local_files_only=True)
  processor=AutoProcessor.from_pretrained(str(BASE/'processor'),local_files_only=True)
  scheduler=diffusers.MiniMaxH3Scheduler.from_pretrained(str(BASE/'scheduler'),local_files_only=True)
@@ -178,7 +186,6 @@ def execute(job,attempt,request,metrics):
    if isinstance(x,(tuple,list)):
     for y in x:check(y)
   check(output);step[0]+=1;metrics.record_generation_step(step[0])
- use_video_only_decode(pipe)
  hook=model.register_forward_hook(check_output)
  with torch.no_grad():
   references=[MiniMaxH3ImageReference.from_file(str(job/name)) for name in request.get('references', [])]+[video_reference]
