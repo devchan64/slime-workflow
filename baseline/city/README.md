@@ -12,10 +12,10 @@
 
 | 도시 | 맵 ID | 대표 이미지 | 자료 수 |
 |---|---|---|---:|
-| [이슬온](iseulon/README.md) | `iseulon` | [이글아이뷰 v1](iseulon/iseulon-eagle-eye-v1.png) · [길드 회관](iseulon/iseulon-guild-v1.html) · [모라 인계 작업대](iseulon/README.md#모라-인계-작업대) · [운송대 출발](iseulon/iseulon-caravan-market-v1.png) | 14 |
-| [갈대나루](reedhaven/README.md) | `reedhaven` | [전경](reedhaven/reedhaven-v1.png) · [이글아이뷰 v1](reedhaven/reedhaven-eagle-eye-v1.png) · [서점과 기록 열람 자리](reedhaven/README.md#서점과-기록-열람-자리) · [보호 지점](reedhaven/README.md#갈대나루-보호-지점) | 13 |
-| [돌온재](stonewarm/README.md) | `stonewarm` | [전경](stonewarm/stonewarm-v1.png) · [이글아이뷰 v1](stonewarm/stonewarm-eagle-eye-v1.png) · [무겸 공방](stonewarm/README.md#무겸-공방) | 15 |
-| [곡온벌](grainstead/README.md) | `grainstead` | [이글아이뷰 v1](grainstead/grainstead-eagle-eye-v1.png) · [세계관 삽화](grainstead/grainstead-world-scene-v1.png) | 2 |
+| [이슬온](iseulon/README.md) | `iseulon` | [이글아이뷰 v1](iseulon/iseulon-eagle-eye-v1.png) · [길드 회관](iseulon/iseulon-guild-v1.html) · [모라 인계 작업대](iseulon/README.md#모라-인계-작업대) | 12 |
+| [갈대나루](reedhaven/README.md) | `reedhaven` | [전경](reedhaven/reedhaven-v1.png) · [이글아이뷰 v1](reedhaven/reedhaven-eagle-eye-v1.png) · [서점과 기록 열람 자리](reedhaven/README.md#서점과-기록-열람-자리) · [보호 지점](reedhaven/README.md#갈대나루-보호-지점) | 12 |
+| [돌온재](stonewarm/README.md) | `stonewarm` | [전경](stonewarm/stonewarm-v1.png) · [이글아이뷰 v1](stonewarm/stonewarm-eagle-eye-v1.png) · [무겸 공방](stonewarm/README.md#무겸-공방) | 10 |
+| [곡온벌](grainstead/README.md) | `grainstead` | [이글아이뷰 v1](grainstead/grainstead-eagle-eye-v1.png) | 1 |
 | [소금여울](saltford/README.md) | `saltford` | [전경](saltford/saltford-v1.png) · [이글아이뷰 v1](saltford/saltford-eagle-eye-v1.png) | 2 |
 
 전경은 지붕·색감·식생, 이글아이뷰는 도시 전체와 진입로, 세계관 삽화는 눈높이에서 보이는 생활과 공간의 관계를 참고한다. `slime-assets`의 등록 원본과 이 저장소의 제작용 원화는 구분한다.

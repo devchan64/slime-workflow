@@ -2,10 +2,9 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [pebble-shore-eagle-eye-v1.png](pebble-shore-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.pebble-shore.eagle-eye` | v1 | `61fed3c209c7cbf9d3ef73b0a30be779f5cb7ac133b1db345f725207ddffff55` |
 | [pebble-shore-world-scene-v1.png](pebble-shore-world-scene-v1.png) | 세계관 장면: 둥근 돌과 호숫가 마른 길 | `baseline.field.pebble-shore.world-scene` | v1 | `035d50dbb0a90395b9b2ab0ac577d69d57a39e16337cc20cb298262380b8707c` |
 
-2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [pebble-shore-eagle-eye-v1.png](pebble-shore-eagle-eye-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
+2026-12-21 화풍 재검수 후 OpenAI Images API로 재제작한 조감도는 폐기했다. 관리 ID `baseline.field.pebble-shore.eagle-eye`, 버전 `v1`, SHA-256 `61fed3c209c7cbf9d3ef73b0a30be779f5cb7ac133b1db345f725207ddffff55`. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
 ## 이전 지역 환경 참고 v1 — 제작 이력
 
@@ -16,7 +15,7 @@
 - 검토: 둥근 돌과 물속 돌·호수가 보이고 인물·동물·배·문자는 없다. 정확한 돌 수와 호수 경계는 생성된 해석이며 맵의 통행을 뜻하지 않는다.
 - 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.
 
-## 이글아이뷰 원경 참고 v1
+## 폐기한 이글아이뷰 원경 참고 v1
 
 - 상태: 2026-12-16 사용자 채택. 기존 조약돌 근경을 대체하지 않는 제작용 베이스라인이다.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_18-30-08-575a1bf9`, 1536×1024 PNG. 직접 참조는 앞선 조약돌 물가 이글아이뷰(`2026-12-16_18-28-06-a1dc851f`, SHA-256 `575a1bf91a29a9165c5329ed12fb9a2c0dbc2bcdcd4e75d958568209569851b7`)와 위 지역 환경 참고 v1이다.

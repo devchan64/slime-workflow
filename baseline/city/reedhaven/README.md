@@ -12,13 +12,14 @@
 | [reedhaven-bookshop-table-v1.png](reedhaven-bookshop-table-v1.png) | 서점 04 · 기록 열람 탁자 | `91b950a14ab97b67590411ee54aab12e6888d23dde01931b6ed0580aab6862e2` |
 | [reedhaven-bookshop-reverse-v1.png](reedhaven-bookshop-reverse-v1.png) | 서점 05 · 책장 쪽에서 본 출입구 | `2f7a8c333c862bedc8171f9f0c423423cf8e9913a6939b6bbfa29d3ff0893abe` |
 | [reedhaven-shelter-approach-v1.png](reedhaven-shelter-approach-v1.png) | 보호 지점 01 · 갈대 여울에서 돌아오는 둑길 | `d6216c4b8cf98443989870f2c7d610fb01195927189e56c5810891a7a42996bb` |
-| [reedhaven-shelter-exterior-v1.png](reedhaven-shelter-exterior-v1.png) | 보호 지점 02 · 보호 지점 외관과 출입구 | `776721fe1ee089a837f62b05e5048d7aeb21046de54cf663ffe3157c30ba1e32` |
 | [reedhaven-shelter-plan-v1.png](reedhaven-shelter-plan-v1.png) | 보호 지점 03 · 평면도와 인계 동선 | `8b7c4923140df2c208008026836f6b58171d0821cf74c5f73ff0209dafb8e295` |
 | [reedhaven-shelter-interior-v1.png](reedhaven-shelter-interior-v1.png) | 보호 지점 04 · 인계 및 휴식 공간 전경 | `ce510e3404153e51c5fadd9a1339d981a9e2f26c376482498b628e50aa717983` |
 | [reedhaven-shelter-reception-v1.png](reedhaven-shelter-reception-v1.png) | 보호 지점 05 · 인계 탁자와 생존자 명단 | `567915a03dba7746e9ef5aec957e6e692358e1b77ae2e3e7614ef373310f1615` |
 | [reedhaven-shelter-rest-v1.png](reedhaven-shelter-rest-v1.png) | 보호 지점 06 · 창가 탁자와 의자 다섯 개 | `6ca8155fe43784924cff6093685b183b240a6d8db3e91c8613af2568cd7dc316` |
 
 ## 배경에서 제외한 원화
+
+- 폐기 · 보호 지점 02 · 보호 지점 외관과 출입구 · SHA-256 `776721fe1ee089a837f62b05e5048d7aeb21046de54cf663ffe3157c30ba1e32`
 
 아래 번호와 장면 설명은 제작 당시의 기록이다. 폐기한 인물 원화는 배경 참조에서 제외하며 주요 사물은 [메인스토리 원본 목록](../../main-story/season-1/props/README.md)에서 관리한다.
 
@@ -68,7 +69,7 @@
 
 2026-12-19 사용자 채택 01~07. OpenAI Images API `gpt-image-2` high. 03은 1024×1536 PNG, 나머지는 1536×864 PNG.
 
-- 01·02에서 갈대 여울의 마른 둑길을 따라가면 오른쪽 강가에 보호 지점이 보인다. 정면 출입구 위에는 둥근 찻잔 표식이 있고 강 쪽 벽에 창 두 개가 있다.
+- 01에서 갈대 여울의 마른 둑길을 따라가면 오른쪽 강가에 보호 지점이 보인다. 정면 출입구 위에는 둥근 찻잔 표식이 있고 강 쪽 벽에 창 두 개가 있다.
 - 03은 아래쪽 짧은 벽에 정문이 있고 오른쪽 긴 벽을 따라 강이 흐른다. 인계 탁자와 휴식 자리 사이의 중앙 통로는 비운다.
 - 04는 입구에서 본 기준이다. 왼쪽 책장과 인계 탁자 사이에 담당자가 앉고 방문자는 가운데 통로에서 명단을 확인한다.
 - 05에서 인수 담당 의자는 탁자 뒤 책장 앞에 둔다. 마지막 줄의 짙은 원으로 응답을 마친 명단과 중계소에서 가져온 그을린 인수표를 구분한다.

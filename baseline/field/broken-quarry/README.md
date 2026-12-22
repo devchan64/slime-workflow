@@ -4,17 +4,9 @@
 |---|---|---|---|---|
 | [broken-quarry-eagle-eye-v1.png](broken-quarry-eagle-eye-v1.png) | 이글아이뷰 환경 참고 · r14 채택 | `baseline.field.broken-quarry.eagle-eye` | v1 | `500fcfdf840c201036ea4cb42ae9d0b5e18d3bf29c5425d25a77912c181528f8` |
 | [broken-quarry-world-scene-v1.png](broken-quarry-world-scene-v1.png) | 세계관 장면: 폐석재 운반대와 권양 흔적 | `baseline.field.broken-quarry.world-scene` | v1 | `7af4dbaf81b149f8496e282af2fa16f4188874805614b8daf9512e18ea961492` |
-| [broken-quarry-rally-approach-v1.png](broken-quarry-rally-approach-v1.png) | 01 · 기록 적재장 접근로 전경 | `baseline.field.broken-quarry.rally.approach` | v1 | `fb53969d9523f179b31a1e8a7da72e2f05471506d9654d35dbffef006540b5af` |
-| [broken-quarry-rally-bend-v1.png](broken-quarry-rally-bend-v1.png) | 02 · 첫 굽이와 수레 자국 | `baseline.field.broken-quarry.rally.bend` | v1 | `9012baae6918c093f3dc2637039388082373c376028d72c43397a5dbfd4d4cfe` |
 | [broken-quarry-rally-plan-v1.png](broken-quarry-rally-plan-v1.png) | 03 · 돌판과 수레 자국의 상부 배치 | `baseline.field.broken-quarry.rally.plan` | v1 | `684043f22a9dcbe1de7d17e2c4628cc4a632137fa110aac7515001428dbf7d44` |
-| [broken-quarry-rally-slab-v1.png](broken-quarry-rally-slab-v1.png) | 04 · 회색 돌판과 목재 지지대 | `baseline.field.broken-quarry.rally.slab` | v1 | `7d31523137b742b4a402bec88b19318bf759d7403c042bd56773d52b329eaf44` |
-| [broken-quarry-rally-hidden-v1.png](broken-quarry-rally-hidden-v1.png) | 06 · 라온이 돌판 뒤로 가려진 위치 | `baseline.field.broken-quarry.rally.hidden` | v1 | `187a515f2886955b576b239dff3e16c30b2eac8798b3b0b5aa74f814416a84aa` |
-| [broken-quarry-record-yard-lookout-v1.png](broken-quarry-record-yard-lookout-v1.png) | 08 · 재집결 지점에서 본 적재장 | `baseline.field.broken-quarry.record-yard.lookout` | v1 | `304efaef8af61ce47a301a08e6fadd53672fe320d3e2ac45009ffb1d8043aa28` |
-| [broken-quarry-record-yard-overview-v1.png](broken-quarry-record-yard-overview-v1.png) | 09 · 기록 파기 구역 전경 | `baseline.field.broken-quarry.record-yard.overview` | v1 | `0cb867b249e593592e2d7684e821e9c8a24e1720b27af10ad92b756c1bffc91f` |
-| [broken-quarry-record-yard-brazier-v1.png](broken-quarry-record-yard-brazier-v1.png) | 12 · 화로와 닫힌 보관함 | `baseline.field.broken-quarry.record-yard.brazier` | v1 | `f86f92e4f4fb864c4915982dc0fd39e9ebdac9683d0ef55ee46d304a6b5345a8` |
 | [broken-quarry-return-road-v1.png](broken-quarry-return-road-v1.png) | 16 · 기록 파기 구역에서 본 귀환로 | `baseline.field.broken-quarry.return.road` | v1 | `fef9f341c1d16b3c559d91bd8e0bbd0ec37ceb1411af486d4ac1ef66550a23f5` |
 | [broken-quarry-return-cleft-v1.png](broken-quarry-return-cleft-v1.png) | 18 · 귀환로의 끈이 걸리는 돌 틈 | `baseline.field.broken-quarry.return.cleft` | v1 | `81a8f10321227f65857626c80a6440eb4798c01f543cd1ce1b2c6c13f2b7e107` |
-| [broken-quarry-return-exit-v1.png](broken-quarry-return-exit-v1.png) | 21 · 출구에서 돌아본 재집결 지점 | `baseline.field.broken-quarry.return.exit` | v1 | `a134b9adbb6b8c5feed383e904b842a3702def7649511bcf8666d796d5ca5340` |
 
 ## 배경에서 제외한 원화
 
@@ -31,11 +23,22 @@
 - 메인스토리 이동 · [15 · 금속 부품의 절삭면과 두 기록](../../main-story/season-1/props/broken-quarry-record-yard-collar-v1.png) · `baseline.field.broken-quarry.record-yard.collar` · v1 · SHA-256 `a7b26442fd0c7c48f50f96fb9aa82805a6d0cbe8588b671ab1a6e9c6d7126c6f`
 - 메인스토리 이동 · [14 · 주문서와 인계 지시의 글줄](../../main-story/season-1/props/broken-quarry-record-yard-orders-v1.png) · `baseline.field.broken-quarry.record-yard.orders` · v1 · SHA-256 `90e128a4faa6d525775518298a87f4bf713e33a95a8b2e8e3c75c0c6da5d3896`
 
-### 필드 화풍 2차 검수 채택본
+- 구도 중복으로 폐기 · 02 · 첫 굽이와 수레 자국 · `baseline.field.broken-quarry.rally.bend` · v1 · SHA-256 `9012baae6918c093f3dc2637039388082373c376028d72c43397a5dbfd4d4cfe`
+- 구도 중복으로 폐기 · 04 · 회색 돌판과 목재 지지대 · `baseline.field.broken-quarry.rally.slab` · v1 · SHA-256 `7d31523137b742b4a402bec88b19318bf759d7403c042bd56773d52b329eaf44`
+- 구도 중복으로 폐기 · 06 · 라온이 돌판 뒤로 가려진 위치 · `baseline.field.broken-quarry.rally.hidden` · v1 · SHA-256 `187a515f2886955b576b239dff3e16c30b2eac8798b3b0b5aa74f814416a84aa`
 
-- 이미지젠 · [broken-quarry-rally-hidden-v1.png](broken-quarry-rally-hidden-v1.png) · [broken-quarry-record-yard-lookout-v1.png](broken-quarry-record-yard-lookout-v1.png) · [broken-quarry-record-yard-overview-v1.png](broken-quarry-record-yard-overview-v1.png)
+- 폐기 · 08 · 재집결 지점에서 본 적재장 · `baseline.field.broken-quarry.record-yard.lookout` · v1 · SHA-256 `304efaef8af61ce47a301a08e6fadd53672fe320d3e2ac45009ffb1d8043aa28`
+- 폐기 · 09 · 기록 파기 구역 전경 · `baseline.field.broken-quarry.record-yard.overview` · v1 · SHA-256 `0cb867b249e593592e2d7684e821e9c8a24e1720b27af10ad92b756c1bffc91f`
+- 폐기 · 12 · 화로와 닫힌 보관함 · `baseline.field.broken-quarry.record-yard.brazier` · v1 · SHA-256 `f86f92e4f4fb864c4915982dc0fd39e9ebdac9683d0ef55ee46d304a6b5345a8`
 
-2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [broken-quarry-record-yard-brazier-v1.png](broken-quarry-record-yard-brazier-v1.png) · [broken-quarry-return-cleft-v1.png](broken-quarry-return-cleft-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
+- 폐기 · 01 · 기록 적재장 접근로 전경 · `baseline.field.broken-quarry.rally.approach` · v1 · SHA-256 `fb53969d9523f179b31a1e8a7da72e2f05471506d9654d35dbffef006540b5af`
+- 폐기 · 21 · 출구에서 돌아본 재집결 지점 · `baseline.field.broken-quarry.return.exit` · v1 · SHA-256 `a134b9adbb6b8c5feed383e904b842a3702def7649511bcf8666d796d5ca5340`
+
+### 필드 화풍 2차 검수 이력
+
+- 이미지젠으로 제작한 08·09와 OpenAI Images API로 재제작한 12는 이후 폐기했다.
+
+2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [broken-quarry-return-cleft-v1.png](broken-quarry-return-cleft-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
 ## 귀환로와 탈출 지점
 
@@ -45,11 +48,11 @@
 - 17은 출구 쪽부터 라온, 문서를 든 미레, 후방을 경계하는 가온, 추적병 순이다. 가온의 복장만 API로 확대 편집해 원경에 합성했다.
 - 18·19는 길 오른쪽의 갈라진 돌과 미레가 품은 문서 묶음을 보여 준다. 녹색 끈 한 가닥은 매듭 중심에서 돌 틈까지 이어진다.
 - 20은 미레가 문서 묶음을 내리면서 라온을 확인하는 시야다. 라온의 왼쪽 어깨 보호대는 돌판 뒤에 가려진다.
-- 21은 출구를 넘어서 뒤돌아본 방향이다. 돌판과 지지대는 왼쪽에 있고 수레 자국은 오른쪽으로 이어진다.
+- 폐기한 21은 출구를 넘어서 뒤돌아본 방향이다. 돌판과 지지대는 왼쪽에 있고 수레 자국은 오른쪽으로 이어진다.
 
 ## 기록 파기 구역
 
-2026-12-19 사용자 채택 08~15. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
+2026-12-19 사용자 채택 08~15. 이후 08~12는 폐기하고 13~15는 메인스토리로 옮겼다. 아래는 제작 당시의 기록이다. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
 
 - 08은 재집결 지점 돌판 너머로 본 원경이다. API로 복원한 바닥에 기존 보관함을 오른쪽으로 52px 옮겨 합성했다.
 - 09~11에서 진입 방향을 기준으로 왼쪽 수레길에 경계조가 선다. 파기조는 화로 오른쪽과 보관함 사이에서 종이를 불에 넣는다. 적재대 오른쪽으로 퇴로가 이어진다.
@@ -58,9 +61,9 @@
 
 ## 기록 적재장 접근로와 재집결 지점
 
-2026-12-19 사용자 채택 01~07. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
+2026-12-19 사용자 채택 01~07. 현행 원화는 03이며 나머지 번호는 제작 이력이다. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
 
-- 01·02에서 진입 방향 왼편에 회색 돌판이 서 있다. 한 쌍의 수레 자국은 돌판 오른쪽을 지나 S자로 굽는다. 재집결 지점은 수레 자국을 벗어난 돌판 앞 공터다.
+- 폐기한 01·02에서 진입 방향 왼편에 회색 돌판이 서 있다. 한 쌍의 수레 자국은 돌판 오른쪽을 지나 S자로 굽는다. 재집결 지점은 수레 자국을 벗어난 돌판 앞 공터다.
 - 03은 상부에서 본 배치다. 돌판 왼쪽으로 수레 자국이 갈라지지 않는다.
 - 04에서 돌판의 앞면 왼쪽에 짧은 가로대를 단 목재 지지대가 있다. 돌판 오른쪽 모서리 뒤로 사람이 지나갈 수 있다.
 - 05·06은 미레의 시점과 배경을 고정한 한 쌍이다. 05에서 라온이 보이는 위치와 06에서 한 걸음 옮겨 완전히 가려진 위치를 비교한다. 06은 API 편집 영역 밖에 05의 배경을 유지했다.

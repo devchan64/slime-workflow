@@ -2,19 +2,15 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [meadow-cart-tracks-v1.webp](meadow-cart-tracks-v1.webp) | 오프닝 장면 | `image.backend.story.ms-s01-ep00-art-004` | v1 | `badab123f6a70794b9cc3e59f8a5b161aef6eddc45c453d819581e1eac3a9d84` |
-| [meadow-dewdrop-v1.webp](meadow-dewdrop-v1.webp) | 이슬방울 · 필드 전용 | `baseline.field.meadow.dewdrop` | v1 | `495d2bfe1b559d094ab13fa7faafa540e80f08903d5cb7aad8814e70fe117f8a` |
 | [meadow-first-light-v1.webp](meadow-first-light-v1.webp) | 오프닝 장면 | `image.backend.story.ms-s01-ep00-art-001` | v1 | `3b467fe195e78061169d0ad446ba4ad4f1e1b7a8d0607d4688cd066652df73fc` |
 | [meadow-eagle-view-v1.png](meadow-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.meadow.eagle-view` | v1 | `dcb3cb116f55bd631d2f1736ba864b38bce770b5197eea9d8d7dac0e21cb3582` |
 | [meadow-ward-tower-v1.png](meadow-ward-tower-v1.png) | 이슬온 양식의 첫빛탑과 귀환로 | `baseline.field.meadow.ward-tower` | v1 | `5412de03330b38ace58622e7a958978ba7e1bded57d6a3f14b73ace65677179c` |
 | [첫빛탑 외부 투상도](meadow-ward-tower-elevations-v1.png) | 정면·측면·후면 | `baseline.field.meadow.ward-tower.elevations` | v1 | `7a04f6b87c19111284783ccc245bdefa6482971a830525619709d348a6d8890e` |
 | [첫빛탑 측면 단면도](meadow-ward-tower-section-v1.png) | 정문과 실내 승강로, 층별 배치 | `baseline.field.meadow.ward-tower.section` | v1 | `2fbfe61272ef4cce351b5b8d95f5f940fb05a72ad5b35a0a28fc601ac8b0fdbb` |
 | [첫빛탑 층별 평면도](meadow-ward-tower-floorplans-v1.png) | 1~3층 동선과 승강로 위치 | `baseline.field.meadow.ward-tower.floorplans` | v1 | `a25e0d868c10bdad4d820ed4b6fd29357f30f8bd60efcf8bf90a5a26a03c74cc` |
-| [공터 전경](meadow-handover-site-v1.png) | 생존자 인계 지점 | `baseline.field.meadow.handover.site` | v1 | `f7ab1df3eb5c881752aea317b0a72b6eaaa2e5c8f0fe132f19c168f65a555127` |
 | [시설 배치 조감도](meadow-handover-layout-v1.png) | 생존자 인계 지점 | `baseline.field.meadow.handover.layout` | v1 | `eb934170cd1edcd471f66350fb8be6e942a365df5c2047fd55b26bbc6cc6bc3d` |
 | [접수대와 소품](meadow-handover-station-v1.png) | 생존자 인계 지점 | `baseline.field.meadow.handover.station` | v1 | `4dae31b88ad03ac91c19018586fca6950808010fc3f4fc4209ef6101f8311722` |
 | [외관과 남쪽 마당](meadow-prologue-depot-exterior-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.exterior` | v1 | `224a68a7d73143e57394b01682a676a59ad09be03f3b289b5fdad7844e1be96c` |
-| [지붕을 걷어낸 내부 구조](meadow-prologue-depot-structure-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.structure` | v1 | `1a88e68ccdad53374c07a6f1b2dbe431fd5eb5bf817c808a08d6be79c79650e0` |
 | [서쪽 옆문과 은신 통로](meadow-prologue-depot-passage-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.passage` | v1 | `071832c88c9be8dac4c2d35ffe8b2bcbe6ae02048acfb37b4414ca1668797a64` |
 | [심문 관찰 지점](meadow-prologue-depot-witness-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.witness` | v1 | `762bb2ed46453162652c8318428ad31c9847bfd9d70daaef82faf41c23db20d0` |
 | [감금실과 중앙 통로](meadow-prologue-depot-hall-v1.png) | 프롤로그 저장고 | `baseline.field.meadow.prologue-depot.hall` | v1 | `5f561efb548f27207b7bbf695655ccee19137ed008a6232a2d76413bd088baed` |
@@ -27,12 +23,18 @@
 
 - OpenAI API · [meadow-prologue-depot-passage-v1.png](meadow-prologue-depot-passage-v1.png)
 
-2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [meadow-dewdrop-v1.webp](meadow-dewdrop-v1.webp) · [meadow-prologue-depot-exterior-v1.png](meadow-prologue-depot-exterior-v1.png) · [meadow-prologue-depot-witness-v1.png](meadow-prologue-depot-witness-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
+2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [meadow-prologue-depot-exterior-v1.png](meadow-prologue-depot-exterior-v1.png) · [meadow-prologue-depot-witness-v1.png](meadow-prologue-depot-witness-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
+
+### 오프닝 원화 정리 이력
+
+- 수레 자국은 필드 링크만 제거했다. 원본 `image.backend.story.ms-s01-ep00-art-004` v1은 유지한다. SHA-256 `badab123f6a70794b9cc3e59f8a5b161aef6eddc45c453d819581e1eac3a9d84`.
+- 2026-12-21 재제작한 필드 전용 이슬방울 `baseline.field.meadow.dewdrop` v1은 폐기했다. SHA-256 `495d2bfe1b559d094ab13fa7faafa540e80f08903d5cb7aad8814e70fe117f8a`.
 
 ## 첫빛탑 생존자 인계 지점 v1
 
-[전경·배치·접수대 비교](meadow-handover-v1.html) · 2026-12-18 사용자 채택 · 1536×1024 PNG 3점 · OpenAI Images API `gpt-image-2` high · 공통 화풍 v1.5.0 · 제작 기록 `meadow-handover/2026-12-18_19-29-57`.
+[배치·접수대 비교](meadow-handover-v1.html) · 2026-12-18 사용자 채택 · 1536×1024 PNG 현행 2점 · OpenAI Images API `gpt-image-2` high · 공통 화풍 v1.5.0 · 제작 기록 `meadow-handover/2026-12-18_19-29-57`.
 
+- 공터 전경은 폐기했다. 관리 ID `baseline.field.meadow.handover.site`, 버전 `v1`, SHA-256 `f7ab1df3eb5c881752aea317b0a72b6eaaa2e5c8f0fe132f19c168f65a555127`.
 - 전경은 첫빛탑 주변 환경과 외부 투상도, 필드 조감도, 단면도, 평면도 및 기존 068·069를 참조했다. 배치도와 접수대는 이 전경을 기준으로 제작했다.
 - 탑 남동쪽 흙마당에 인계 천막을 두고, 남서쪽 돌자리와 정문 앞길은 비워 둔다. 동쪽 수레길은 나무 뒤로 굽는다. 067은 빈 굽이를 바라보는 구도로 탑과 천막을 화면 밖에 둔다.
 - 생존자가 긴 의자에서 접수대를 바라볼 때 왼쪽에 등불, 가운데에 명단과 필기구, 오른쪽에 물주전자가 있다. 오른쪽 기둥 옆에 식수통을 둔다. 물을 따른 뒤에는 양쪽 그릇에 물이 가득하고 가운데 그릇의 얕은 물에 탑이 거꾸로 비친다.
@@ -40,15 +42,16 @@
 
 ## 동쪽 프롤로그 저장고 v1
 
-[구조도에서 이벤트 지점 보기](meadow-prologue-depot-v1.html) · 2026-12-18 사용자 채택 · 1536×1024 PNG 5점 · OpenAI Images API `gpt-image-2` high · 공통 화풍 v1.5.0 · 제작 기록 `meadow-prologue-depot/2026-12-18_17-44-08`.
+[저장고 주요 지점 보기](meadow-prologue-depot-v1.html) · 2026-12-18 사용자 채택 · 1536×1024 PNG 현행 4점 · OpenAI Images API `gpt-image-2` high · 공통 화풍 v1.5.0 · 제작 기록 `meadow-prologue-depot/2026-12-18_17-44-08`.
 
 | 원화 | 제작 참조 순서 | 연속성 기준 |
 |---|---|---|
 | 외관 | 건물 원본 `meadow-prologue-depot-v1`, 이슬 초원 조감 v1, 049, 061 | 남향 박공과 쌍문, 서쪽 옆문, 낮은 돌담과 포장 마당을 유지한다. |
-| 내부 구조 | 외관, 감금실과 중앙 통로 | 오른쪽 아래가 남쪽이다. 실내 구획은 삽화 기준이며 필드의 2×2 점유와 구분한다. |
 | 은신 통로 | 050, 감금실과 중앙 통로, 심문 관찰 지점, 063 | 상자와 기둥 사이에서 건너편 칸막이를 본다. 나침반 회수 전에는 작은 빛만 보인다. |
 | 심문 관찰 지점 | 051, 052, 050, 055 | 문틈을 기준으로 왼쪽에 세르크, 오른쪽 가까이에 도윤을 배치한다. |
 | 감금실과 중앙 통로 | 055, 053, 058, 050 | 남쪽을 보면 높은 창은 왼쪽, 감금실은 오른쪽이다. 왼쪽 자물쇠를 유지하고 오른쪽 경첩이 떨어진다. |
+
+내부 구조도는 폐기했다. 관리 ID `baseline.field.meadow.prologue-depot.structure`, 버전 `v1`, SHA-256 `1a88e68ccdad53374c07a6f1b2dbe431fd5eb5bf817c808a08d6be79c79650e0`. 외관과 감금실·중앙 통로를 참조해 제작했다.
 
 참조 번호는 제작 당시의 프롤로그 삽화다. 061과 063은 기존 구도와 소품을 참조했다. 문밖 풍경은 채택한 외관을 따른다. 현장 좌표와 맵 건물의 크기는 아래 필드 배치 기록을 따른다.
 

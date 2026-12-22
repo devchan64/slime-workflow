@@ -45,10 +45,10 @@
 
 | 지역 | 월드맵 전경 | 높은 사선 원경 | 눈높이·낮은 사선 장면 | 국소 원화·시설 |
 |---|---|---|---|---|
-| [이슬온](city/iseulon/README.md) | — | [v1](city/iseulon/iseulon-eagle-eye-v1.png) | — | [공동 마당과 시장 차양](city/iseulon/iseulon-courtyard-v1.webp) · [길드 회관](city/iseulon/iseulon-guild-v1.html) · [모라 인계 작업대](city/iseulon/README.md#모라-인계-작업대) · [운송대 출발](city/iseulon/iseulon-caravan-market-v1.png) · [수레와 호위 동선](main-story/season-1/vehicles/freight-wagon/README.md) |
+| [이슬온](city/iseulon/README.md) | — | [v1](city/iseulon/iseulon-eagle-eye-v1.png) | — | [공동 마당과 시장 차양](city/iseulon/iseulon-courtyard-v1.webp) · [길드 회관](city/iseulon/iseulon-guild-v1.html) · [모라 인계 작업대](city/iseulon/README.md#모라-인계-작업대) · [수레와 호위 동선](main-story/season-1/vehicles/freight-wagon/README.md) |
 | [갈대나루](city/reedhaven/README.md) | [썸네일](city/reedhaven/reedhaven-v1.png) | [v1](city/reedhaven/reedhaven-eagle-eye-v1.png) | [서점과 기록 열람 자리](city/reedhaven/README.md#서점과-기록-열람-자리) · [보호 지점](city/reedhaven/README.md#갈대나루-보호-지점) | — |
 | [돌온재](city/stonewarm/README.md) | [썸네일](city/stonewarm/stonewarm-v1.png) | [v1](city/stonewarm/stonewarm-eagle-eye-v1.png) | — | [무겸 공방](city/stonewarm/README.md#무겸-공방) |
-| [곡온벌](city/grainstead/README.md) | — | [v1](city/grainstead/grainstead-eagle-eye-v1.png) | [건조 마당에서 공동 창고로](city/grainstead/grainstead-world-scene-v1.png) | — |
+| [곡온벌](city/grainstead/README.md) | — | [v1](city/grainstead/grainstead-eagle-eye-v1.png) | — | — |
 | [소금여울](city/saltford/README.md) | [썸네일](city/saltford/saltford-v1.png) | [v1](city/saltford/saltford-eagle-eye-v1.png) | — | — |
 
 ## 야외: 길을 따라 시선이 이어지는 구도
@@ -56,25 +56,25 @@
 | 지역 | 월드맵 전경 | 높은 사선 원경 | 눈높이·낮은 사선 장면 | 국소 원화·시설 |
 |---|---|---|---|---|
 | [푸른 숲](field/grove/README.md) | — | [v1](field/grove/grove-eagle-view-v1.png) | [운반길과 짐승의 영역](field/grove/grove-world-scene-v1.png) | — |
-| [이슬 초원](field/meadow/README.md) | — | [v1](field/meadow/meadow-eagle-view-v1.png) | [결계탑](field/meadow/meadow-ward-tower-v1.png) · [외부 투상도](field/meadow/meadow-ward-tower-elevations-v1.png) · [단면도](field/meadow/meadow-ward-tower-section-v1.png) · [평면도](field/meadow/meadow-ward-tower-floorplans-v1.png) · [인계 지점 v1](field/meadow/meadow-handover-v1.html) · [저장고 v1](field/meadow/meadow-prologue-depot-v1.html) | [meadow-cart-tracks-v1.webp](field/meadow/meadow-cart-tracks-v1.webp) |
+| [이슬 초원](field/meadow/README.md) | — | [v1](field/meadow/meadow-eagle-view-v1.png) | [결계탑](field/meadow/meadow-ward-tower-v1.png) · [외부 투상도](field/meadow/meadow-ward-tower-elevations-v1.png) · [단면도](field/meadow/meadow-ward-tower-section-v1.png) · [평면도](field/meadow/meadow-ward-tower-floorplans-v1.png) · [인계 지점 v1](field/meadow/meadow-handover-v1.html) · [저장고 v1](field/meadow/meadow-prologue-depot-v1.html) | [아침 갈림길](field/meadow/meadow-first-light-v1.webp) |
 | [마른 개울](field/dry-creek/README.md) | — | [v1](field/dry-creek/dry-creek-eagle-view-v1.png) | [물이 옮겨 간 자리](field/dry-creek/dry-creek-world-scene-v1.png) | — |
 | [뿌리 오솔길](field/root-trail/README.md) | — | [v1](field/root-trail/root-trail-eagle-view-v1.png) | [뿌리 아래 남은 옛 수레 홈](field/root-trail/root-trail-world-scene-v1.png) | — |
 | [바람 구릉](field/wind-hills/README.md) | — | [v1](field/wind-hills/wind-hills-eagle-view-v1.png) | [바람에 노출된 운반길](field/wind-hills/wind-hills-world-scene-v1.png) | — |
 | [이삭바람길](field/windrow-road/README.md) | — | [v1](field/windrow-road/windrow-road-eagle-eye-v1.png) | [과수원권에서 곡물권으로 이어지는 인계길](field/windrow-road/windrow-road-world-scene-v1.png) | — |
-| [새벽 전망대](field/dawn-overlook/README.md) | — | [v1](field/dawn-overlook/dawn-overlook-eagle-eye-v1.png) | [새벽 접근로 끝에서 보는 탑빛](field/dawn-overlook/dawn-overlook-world-scene-v1.png) | — |
+| [새벽 전망대](field/dawn-overlook/README.md) | — | [v1](field/dawn-overlook/dawn-overlook-eagle-eye-v1.png) | — | — |
 | [옛 경계문터](field/old-boundary-gate/README.md) | — | [v1](field/old-boundary-gate/old-boundary-gate-eagle-eye-v1.png) | [오래된 문기둥과 계속 이어지는 길](field/old-boundary-gate/old-boundary-gate-world-scene-v1.png) | — |
 
 ## 야외: 물과 마른 길의 경계
 
 | 지역 | 월드맵 전경 | 높은 사선 원경 | 눈높이·낮은 사선 장면 | 국소 원화·시설 |
 |---|---|---|---|---|
-| [안개 호수](field/mist-lake/README.md) | — | [v1](field/mist-lake/mist-lake-eagle-view-v1.png) | [안개 속 육상 길과 물 경계](field/mist-lake/mist-lake-world-scene-v1.png) | — |
+| [안개 호수](field/mist-lake/README.md) | — | — | [안개 속 육상 길과 물 경계](field/mist-lake/mist-lake-world-scene-v1.png) | — |
 | [흰소금벌](field/salt-flat/README.md) | — | [v1](field/salt-flat/salt-flat-eagle-view-v1.png) | [소금 껍질과 얕은 염수의 건조선](field/salt-flat/salt-flat-world-scene-v1.png) | — |
 | [짠물둔덕](field/brine-bank/README.md) | — | [v1](field/brine-bank/brine-bank-eagle-view-v1.png) | [젖은 포대를 옮기는 마른 둔덕](field/brine-bank/brine-bank-world-scene-v1.png) | 이전 원화는 지역 README의 이력 참조 |
-| [조약돌 물가](field/pebble-shore/README.md) | — | [v1](field/pebble-shore/pebble-shore-eagle-eye-v1.png) | [둥근 돌과 호숫가 마른 길](field/pebble-shore/pebble-shore-world-scene-v1.png) | — |
+| [조약돌 물가](field/pebble-shore/README.md) | — | — | [둥근 돌과 호숫가 마른 길](field/pebble-shore/pebble-shore-world-scene-v1.png) | — |
 | [은빛 습지](field/silver-marsh/README.md) | — | [v1](field/silver-marsh/silver-marsh-eagle-eye-v1.png) | [갈대 사이 작은 수면과 마른 길](field/silver-marsh/silver-marsh-world-scene-v1.png) | — |
 | [곡창들](field/granary-flats/README.md) | — | [v1](field/granary-flats/granary-flats-eagle-eye-v1.png) | [밭길이 배수로를 건너는 지점](field/granary-flats/granary-flats-world-scene-v1.png) | — |
-| [갈대 여울](field/reed-crossing/README.md) | — | [v1](field/reed-crossing/reed-crossing-eagle-eye-v1.png) | [갈대 물가를 지나는 마른 둑길](field/reed-crossing/reed-crossing-world-scene-v1.png) · [호위 지점](field/reed-crossing/reed-crossing-escort-v1.png) · [인계터 5장](field/reed-crossing/README.md#갈대-여울-인계터) · [중계소 13장](field/reed-crossing/README.md#수로-중계소) · [빈 적재장 5장](field/reed-crossing/README.md#빈-적재장) | — |
+| [갈대 여울](field/reed-crossing/README.md) | — | [v1](field/reed-crossing/reed-crossing-eagle-eye-v1.png) | [호위 지점](field/reed-crossing/reed-crossing-escort-v1.png) · [인계터 2장](field/reed-crossing/README.md#갈대-여울-인계터) · [중계소 7장](field/reed-crossing/README.md#수로-중계소) · [빈 적재장 3장](field/reed-crossing/README.md#빈-적재장) | — |
 
 ## 야외: 가까운 생태 표식과 뒤편 환경
 

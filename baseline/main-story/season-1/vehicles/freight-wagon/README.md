@@ -2,7 +2,7 @@
 
 [기본 수레](freight-wagon-v1.png)와 [나귀 결착도](donkey-hitched-wagon-v1.png)를 함께 참조한다. 아래 자료는 2026-12-19 사용자 채택본이다.
 
-- 01 [이슬온 시장 출발 지점](../../../../city/iseulon/iseulon-caravan-market-v1.png)
+- 01 이슬온 시장 출발 지점은 폐기했다. [제작 이력](../../../../city/iseulon/README.md#운송대-시장-출발-지점)
 - 02 [짐수레 투상도](freight-wagon-elevations-v1.png)
 - 03 [좌석과 적재 공간](freight-wagon-interior-v1.png)
 - 04 [인원 확인용 나무패](freight-wagon-tallies-v1.png)
