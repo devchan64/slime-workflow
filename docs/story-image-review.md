@@ -35,8 +35,8 @@
 
 ### 이슬온 운송대와 갈대 여울
 
-- [운송대와 짐수레 01~07](../baseline/main-story/season-1/vehicles/freight-wagon/README.md)에서 구도에 필요한 채택본을 직접 입력한다. 폐기된 시장 출발 지점 01과 운송대 행렬 06은 제외한다. 시장은 [공동 마당](../baseline/city/iseulon/iseulon-courtyard-v1.webp)과 도시 조감도의 배치를 따른다. 차체는 02, 적재물은 03, 나무패는 04, 나귀 결착은 [전체 결착도](../baseline/main-story/season-1/vehicles/freight-wagon/donkey-hitched-wagon-v1.png)와 마구 상세도 05, 마지막 덮개 수레와 마른 둑길은 07을 따른다.
-- 이슬온 짐수레의 상자는 밧줄로 묶지 않는다. 짐 고정용 금속 고리·고정판을 그리지 않는다. 차체 보강대와 나귀 마구·끌채는 유지한다. 짐 정리 전후에는 상자의 기울기와 자루 위치를 대조한다.
+- [운송대와 짐수레 01~09](../baseline/main-story/season-1/vehicles/freight-wagon/README.md)에서 구도에 필요한 채택본을 직접 입력한다. 폐기된 시장 출발 지점 01과 운송대 행렬 06은 제외한다. 시장은 [공동 마당](../baseline/city/iseulon/iseulon-courtyard-v1.webp)과 도시 조감도의 배치를 따른다. 차체는 02, 적재물은 03, 나무패는 04, 나귀 결착은 [전체 결착도](../baseline/main-story/season-1/vehicles/freight-wagon/donkey-hitched-wagon-v1.png)와 마구 상세도 05, 마지막 덮개 수레와 마른 둑길은 07을 따른다.
+- 이슬온 짐수레의 상자는 밧줄로 묶지 않는다. 짐 고정용 금속 고리·고정판을 그리지 않는다. 차체 보강대와 나귀 마구·끌채는 유지한다. 프롤로그 011·012는 [08 적재 기준](../baseline/main-story/season-1/vehicles/freight-wagon/freight-wagon-prologue-loaded-main.png)을 따른다. 후면 구도는 [09 후면 쿼터뷰](../baseline/main-story/season-1/vehicles/freight-wagon/freight-wagon-prologue-loaded-rear-main.png)를 참조한다. 짐 정리 전후에는 상자의 기울기와 자루 위치를 대조한다.
 - 연속 컷은 대본에서 바뀌는 행동과 유지할 상태를 나눠 적는다. 도구의 구조는 채택 베이스라인, 인물과 짐의 상대 위치는 직전 채택 컷을 기준으로 삼는다. 사용자가 해당 컷의 원본을 제외하면 그 원본과 탈락한 후보를 입력에서 빼고 지정한 참조 범위를 따른다.
 - 프롤로그 짐 정리는 아래 순서로 확인한다. 03의 정리 완료 배치를 작업 도중에 적용하지 않는다. 원본과 게임용 파일, 가로 558px 축소본에서 손과 상자 모서리, 눌린 자루가 구분되는지 확인한다. 선택지와의 겹침은 실제 화면을 확인한 경우에만 판정한다.
 

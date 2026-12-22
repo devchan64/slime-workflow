@@ -1,0 +1,14 @@
+schema_version: 1
+reference_id: freight-wagon-prologue-loaded
+version: main
+status: user_approved
+subject: 이슬온 프롤로그 짐 정리 직후의 적재 상태
+path: freight-wagon-prologue-loaded-main.png
+width: 1448
+height: 1086
+sha256: ec6e268f872af64aeb87bd5f1225a945895c12e39e5bedd970a7251d120cdb59
+source:
+  generator: ImageGen
+  artifact: freight-wagon-prologue-loaded-r3.png
+  art_style: slime_common_art_style 1.5.0
+  inputs: [freight-wagon-v1.png]

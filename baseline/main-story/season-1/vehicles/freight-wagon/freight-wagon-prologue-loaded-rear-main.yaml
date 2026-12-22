@@ -1,0 +1,14 @@
+schema_version: 1
+reference_id: freight-wagon-prologue-loaded-rear
+version: main
+status: user_approved
+subject: 프롤로그 짐 정리 직후 후면 쿼터뷰
+path: freight-wagon-prologue-loaded-rear-main.png
+width: 1248
+height: 832
+sha256: f214420ac36d347fc667cccf09e3806986b10678b12d9614caf97dd9c54a3a9f
+source:
+  generator: Antigravity
+  original: freight_wagon_prologue_loaded_rear_r4_1797930157155.jpg
+  artifact: freight-wagon-prologue-loaded-rear-r4.png
+  inputs: [freight-wagon-prologue-loaded-main.png, freight-wagon-elevations-v1.png, freight-wagon-v1.png]
