@@ -3,7 +3,7 @@
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
 | [meadow-first-light-v1.webp](meadow-first-light-v1.webp) | 오프닝 장면 | `image.backend.story.ms-s01-ep00-art-001` | v1 | `3b467fe195e78061169d0ad446ba4ad4f1e1b7a8d0607d4688cd066652df73fc` |
-| [meadow-eagle-view-v1.png](meadow-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.meadow.eagle-view` | v1 | `dcb3cb116f55bd631d2f1736ba864b38bce770b5197eea9d8d7dac0e21cb3582` |
+| [meadow-eagle-view-v1.png](meadow-eagle-view-v1.png) | 필드 조감 참고 · r6 채택 | `baseline.field.meadow.eagle-view` | v1 | `4d6daa071b6da7734e71307441a979b18223d0133c3807ea59a202154f722f53` |
 | [meadow-ward-tower-v1.png](meadow-ward-tower-v1.png) | 이슬온 양식의 첫빛탑과 귀환로 | `baseline.field.meadow.ward-tower` | v1 | `5412de03330b38ace58622e7a958978ba7e1bded57d6a3f14b73ace65677179c` |
 | [첫빛탑 외부 투상도](meadow-ward-tower-elevations-v1.png) | 정면·측면·후면 | `baseline.field.meadow.ward-tower.elevations` | v1 | `7a04f6b87c19111284783ccc245bdefa6482971a830525619709d348a6d8890e` |
 | [첫빛탑 측면 단면도](meadow-ward-tower-section-v1.png) | 정문과 실내 승강로, 층별 배치 | `baseline.field.meadow.ward-tower.section` | v1 | `2fbfe61272ef4cce351b5b8d95f5f940fb05a72ad5b35a0a28fc601ac8b0fdbb` |

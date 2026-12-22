@@ -3,7 +3,7 @@
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
 | [moss-clearing-eagle-eye-v1.png](moss-clearing-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.moss-clearing.eagle-eye` | v1 | `312a97068af8b98a1035707a77947a517a109eea4710dcd58bd63c212857b294` |
-| [moss-clearing-world-scene-v1.png](moss-clearing-world-scene-v1.png) | 세계관 장면: 벌목이 멈춘 뒤의 큰 그루터기 | `baseline.field.moss-clearing.world-scene` | v1 | `b617ea22170ddd8525983f445cae8c69bdf667e5d7a78eea5ed5920fd9494240` |
+| [moss-clearing-world-scene-v1.png](moss-clearing-world-scene-v1.png) | 세계관 장면: 벌목이 멈춘 뒤의 큰 그루터기 · r6 채택 | `baseline.field.moss-clearing.world-scene` | v1 | `75fdedb7cb76b1c18687cabf915faace16a3a5f0f53a93645349f0b42e8b58a3` |
 
 2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [moss-clearing-eagle-eye-v1.png](moss-clearing-eagle-eye-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
