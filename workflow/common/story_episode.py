@@ -37,10 +37,24 @@ def episode_review(episode, root=None):
             raise ValueError('장면 ID 오류')
         lines = (root / 'scenes' / (scene + '.md')).read_text(encoding='utf-8').splitlines()
         scenes[scene] = lines[0].lstrip('# ')
+        # 선택문이 질문 행 대신 각 분기의 제목에 있는 장면도 있다.
+        question = pending = None
         for line in lines:
+            if line.startswith('#'):
+                heading = re.fullmatch(r'### 선택 [A-Z] · “(.+)”', line)
+                pending = heading.group(1) if heading else None
             if line.startswith('| `') and 'ms-s' in line:
                 key, actor, text, *_ = line.split(' | ')
-                dialogue[scene, key.split('`')[1]] = (actor, text.replace('<br>', '\n'))
+                screen = key.split('`')[1]
+                dialogue[scene, screen] = (actor, text.replace('<br>', '\n'))
+                if actor == '선택':
+                    question = screen if '`' not in text else None
+                elif question and pending:
+                    branch = re.fullmatch(re.escape(question) + r'-([A-Za-z0-9_]+)-1', screen)
+                    if branch:
+                        speaker, prompt = dialogue[scene, question]
+                        dialogue[scene, question] = (speaker, f'{prompt}\n`{branch[1]}` {pending}')
+                pending = None
     frames = {r['illustration_id']: r['frame'] for r in read('illustration-plan')}
     assets = {r['illustration_id']: dict(frame=frames.get(r['illustration_id'], ''), uses=[])
               for r in read('illustration-files')}

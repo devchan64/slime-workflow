@@ -25,3 +25,13 @@ class EpisodeReviewTest(TestCase):
                                 for r in data['rows']))
         with self.assertRaises(ValueError):
             episode_review('../MS-S01-EP01', ROOT)
+
+    def test_choice_headings_and_inline_options(self):
+        rows = episode_review('MS-S01-EP00', ROOT)['rows']
+        choices = {(r['scene'], r['screen']): r['text'] for r in rows if r['actor'] == '선택'}
+        self.assertEqual(choices['MS-SC0001', 'step-04'].splitlines(), [
+            '상자 밑에 자루가 끼었습니다. 어떻게 도울까요?',
+            '`HOLD_CARGO` 내가 같이 들게. 도윤아, 자루 좀 빼 줘.',
+            '`RETIE_ROPE` 내가 자루를 뺄게. 둘이 상자 좀 들어 줘.',
+        ])
+        self.assertEqual(choices['MS-SC0002', 'step-02'].count('`STONE_ROAD`'), 1)
