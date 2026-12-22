@@ -45,10 +45,23 @@ export default function EpisodeReview({episode,position,active,data,scene,route,
   const routes=useMemo(()=>[...new Set(rows.map(routeKey))],[rows]);
   const criteria=JSON.stringify([scene,route,filter,search]);
   useLayoutEffect(()=>{
-    if(position.criteria!==criteria)position.top=0;
-    Object.assign(position,{criteria,filter,selected});
-    if(active)reader.current.scrollTop=position.top??0;
-  },[active,criteria,filter,selected,position]);
+    Object.assign(position,{filter,selected});
+  },[filter,selected,position]);
+  useLayoutEffect(()=>{
+    if(!active)return;
+    const panel=reader.current;
+    const top=panel.getBoundingClientRect().top;
+    const offset=position.criteria===criteria?position.top??0:0;
+    position.criteria=criteria;
+    // 목록 위의 탐색 도구를 보고 있을 때는 페이지를 아래로 당기지 않는다.
+    if(offset>0||top<0)window.scrollBy(0,top+offset);
+    function remember(){
+      if(panel.clientHeight)position.top=Math.max(0,-panel.getBoundingClientRect().top);
+    }
+    remember();
+    window.addEventListener("scroll",remember,{passive:true});
+    return ()=>window.removeEventListener("scroll",remember);
+  },[active,criteria,position]);
   useEffect(()=>{
     const panel=reader.current;
     if(!panel)return;
@@ -112,9 +125,7 @@ export default function EpisodeReview({episode,position,active,data,scene,route,
     }
     catch(e){setError(e.message);}
   }
-  return <div ref={reader} className="episode-reader" onScroll={event=>{
-    if(event.currentTarget.clientHeight)position.top=event.currentTarget.scrollTop;
-  }}>
+  return <div ref={reader} className="episode-reader">
     <div className="story-toolbar">
         <span>{all.length}화면 · 삽화 {new Set(all.map(r=>r.asset)).size}점 · {routes.length}경로 · 과거 권고 {all.filter(r=>r.prior).length}건 · 검수 완료 {all.filter(r=>status(r)==="검수 완료").length}건</span>
         <button disabled={!recorded} onClick={()=>download(episode,{episode,notes})}>검수 기록 내보내기</button>

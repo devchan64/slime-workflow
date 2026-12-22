@@ -27,7 +27,7 @@ export default function OpeningReview({current,stale,busy,openScene}){
   if(!preview)return error?<p role="alert">{error} <button onClick={()=>setRetry(n=>n+1)}>다시 시도</button></p>
     :<p role="status">오프닝을 불러오는 중입니다…</p>;
   const rows=openingRows(preview);
-  return <div className="episode-reader opening-reader">
+  return <div className="episode-reader">
     <h3>{preview.header.title} · {rows.length}단계</h3>
     {rows.map(({step,pages},index)=><div className="episode-block" key={step.id}>
       <div>{pages.map(({asset,alt},i)=>asset&&<React.Fragment key={i}>
