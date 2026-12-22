@@ -5,6 +5,8 @@ description: SLIME 인간형 NPC와 인간형 적의 전신 베이스라인, 4�
 
 # 인간형 NPC와 적의 전신 및 시작 프레임
 
+등록·교체 시 [공통 원장 편집 절차](../slime-ledger-edit/SKILL.md)로 소유 DB와 리비전을 확인하고, 저장 후 발행 결과를 대조한다.
+
 SLIME 작업 자료에 적용한다. 신규 채택본은 `main`, 리비전은 `r1`, `r2` 순으로 표기한다. 기존 채택본은 `v1`을 유지하고 새 리비전은 기존 `v1-rN`을 포함한 최대 번호에서 이어간다. 등록 이력과 원본 영수증은 보존한다. 동료·몬스터 시트는 `character-animation sheet-register`의 `version: test`로 회차를 발급하고 채택 시 동일한 입력에 `version: v1`과 `candidateVersion: v1-rN`을 전달한다. 재확정에도 v1을 유지한다.
 
 slime-workflow의 `docs/character-baseline-body-first.md`에서 ‘전신과 야외 대기 검수’를 읽는다. NPC는 `baseline/npc/<id>/manifest.yaml`, 인간형 적은 `baseline/human-enemies/manifest.json`에서 현재 채택 파일과 해시를 확인한다.

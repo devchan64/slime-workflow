@@ -2,6 +2,20 @@
 
 > [자료 버전 규칙](../AGENTS.md#자료-버전-규칙)에 따라 신규 채택본은 `main`, 리비전은 `r1`부터 표기한다. 기존 `v1`과 `v1-rN`도 읽으며 두 형식의 최대 리비전 번호에서 이어간다.
 
+## 원장 편집과 재시작
+
+에이전트는 [공통 원장 편집 스킬](../skills/shared/slime-ledger-edit/SKILL.md)에서 DB별 편집 경로와 중지 여부를 확인한다. 저장 전 작업 ID를 만들고 [기록 도구](../skills/shared/slime-ledger-edit/scripts/trace_edit.py)로 리비전·수정일과 해시를 기록한다. 아래 예시는 작업공간 루트에서 실행한다. 실제 조회한 리비전과 시각, 요청 ID를 사용한다.
+
+```bash
+trace=slime-workflow/skills/shared/slime-ledger-edit/scripts/trace_edit.py
+log=$(python3 "$trace" asset before "$ledger_path" "$record_id" --revision "$revision" --db-updated-at "$updated_at")
+work_id=$(basename "$log" .jsonl)
+python3 "$trace" asset submitted "$ledger_path" "$record_id" --work-id "$work_id" --request-id "$request_id"
+python3 "$trace" asset restart "$ledger_path" "$record_id" --work-id "$work_id" --revision "$new_revision" --db-updated-at "$new_updated_at"
+```
+
+콘텐츠에는 `content`를 사용한다. 기록은 소유 저장소별 `.local/ledger-edits/<작업 ID>.jsonl`에 남는다. 재시작으로 응답이 끊기면 기록된 요청과 실제 반영 여부를 확인하고 `verified`, `pending`, `conflict`를 구분해 추가한다. 이 도구는 DB 저장이나 원장 발행을 실행하지 않는다.
+
 ## GPU 작업 접수 시 태그
 
 에이전트가 GPU 생성 작업을 접수할 때 해당 서비스에 생성 이력 태그 입력이 있으면 작업을 구분할 수 있도록 태그를 작성한다. 사용자가 지정한 값을 우선하고, 지정하지 않았다면 확인된 대상·동작·프레임 등으로 `미레·조사봉 공격·01`처럼 간결하게 작성한다. 확인되지 않은 프레임 번호나 내용을 추정하지 않는다. 재접수는 기존 태그를 보존하되 작업 목적이 바뀌면 수정하고, 접수 후 저장된 태그와 작업 ID를 확인한다. 서비스에서 태그를 지원하지 않으면 임의 필드를 보내지 않고 미지원 사실을 보고한다. 태그는 검색용 이력 정보이며 모델 프롬프트나 생성기 식별자가 아니다. 이는 에이전트의 접수 지침이며 UI에서 사용자가 태그를 반드시 입력해야 한다는 뜻은 아니다.
