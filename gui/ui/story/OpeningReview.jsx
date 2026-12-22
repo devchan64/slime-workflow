@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from "react";
-import {getStoryPreviewTiming,openingRows,readStoryPreviewResult} from "../../storyEditorState.mjs";
+import {storySpeakerName,getStoryPreviewTiming,openingRows,readStoryPreviewResult} from "../../storyEditorState.mjs";
 import StoryImage from "./StoryImage.jsx";
 
 export default function OpeningReview({current,stale,busy,openScene}){
@@ -38,7 +38,7 @@ export default function OpeningReview({current,stale,busy,openScene}){
         <b>{index+1}단계 · {step.id}</b> {current?.cursor===step.id&&<strong>현재 위치</strong>}
         {step.op==="complete"?<p>오프닝 종료 {step.nextScene&&"→ "+step.nextScene}</p>:<>
           {step.op==="show"&&<p>삽화 · {getStoryPreviewTiming(step).label}</p>}
-          {pages.map(({text},i)=><p key={i}>{!step.readingTurns?.length&&step.actor&&<b>{step.actor}　</b>}{text||"대사 없음"}</p>)}
+          {pages.map(({text},i)=><p key={i}>{!step.readingTurns?.length&&step.actor&&<b>{storySpeakerName(step.actor)}　</b>}{text||"대사 없음"}</p>)}
         </>}
         <button disabled={busy} onClick={event=>openScene("opening",step.id,true,event.currentTarget)}>이 단계부터 재생</button>
       </div>

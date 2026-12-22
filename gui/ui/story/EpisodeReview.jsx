@@ -1,3 +1,4 @@
+import {storySpeakerName} from "../../storyEditorState.mjs";
 import StoryImage,{ImageRevision} from "./StoryImage.jsx";
 import React,{useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
 import {choiceDisplay,currentReviewAssets,readNotes,groups,routeKey,screenKey,screens,reviewStep,changePictures} from "./episode.mjs";
@@ -253,7 +254,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
                 {choice.options.map(({id,text,number})=><span className="episode-option" key={number} title={id}>
                   <strong>{number}</strong><span>{text}</span>
                 </span>)}
-              </span>:<span><b>{r.actor}</b>　{r.text}</span>}
+              </span>:<span><b>{storySpeakerName(r.actor)}</b>　{r.text}</span>}
             </button>
             {selected===key&&<div className="story-toolbar episode-actions" role="group" aria-label={key+" 대사 작업"}>
               <button aria-expanded={panel==="review"} onClick={()=>setPanel(panel==="review"?"":"review")}>검수</button>

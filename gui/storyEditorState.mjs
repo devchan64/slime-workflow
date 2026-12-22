@@ -55,6 +55,9 @@ export function findStoryErrorLocation(errorMessage) {
   return reportedPosition ? {line:Number(reportedPosition[1]),column:reportedPosition[2]?Number(reportedPosition[2]):undefined} : null;
 }
 
+// 대본의 화자 키는 유지하고 검수용 이름만 변환한다.
+export const storySpeakerName = actor => actor === "주인공" ? "가람" : actor;
+
 // 지문에 별도 그림이 없으면 해당 단계의 기본 그림으로 돌아간다.
 export function storyPreviewPage(view, index) {
   const turn = view.readingTurns?.[index];
@@ -62,7 +65,7 @@ export function storyPreviewPage(view, index) {
   const asset = picture?.asset ?? (view.op === "show" ? view.asset : null);
   return {
     asset, alt: picture?.alt ?? asset,
-    text: turn ? (turn.speaker === "지문" ? turn.line : turn.speaker + " · " + turn.line)
+    text: turn ? (turn.speaker === "지문" ? turn.line : storySpeakerName(turn.speaker) + " · " + turn.line)
                : view.text || view.objective || view.asset
   };
 }
