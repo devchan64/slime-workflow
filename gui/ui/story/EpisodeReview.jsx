@@ -1,9 +1,17 @@
-import StoryImage from "./StoryImage.jsx";
+import StoryImage,{ImageRevision} from "./StoryImage.jsx";
 import React,{useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
 import {readNotes,groups,routeKey,screenKey,screens,reviewStep,changePictures} from "./episode.mjs";
 
 const kinds=["유지 확인","연결 수정","재생성","신규 제작","보완 선택"];
 const states=["미검토","작업 대기","수정 완료","검수 완료","보류"];
+
+function RefreshButton({title,label,disabled,onClick}){
+  return <button type="button" title={title} aria-label={label} disabled={disabled} onClick={onClick}>
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 4v6h-6M21 10a9 9 0 1 0 0 5"/>
+    </svg>
+  </button>;
+}
 
 function download(name,value){
   const link=document.createElement("a");
@@ -13,25 +21,40 @@ function download(name,value){
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 }
 
-export function useEpisode(){
-  const [episode,setEpisode]=useState("MS-S01-EP01"),[retry,reload]=useState(0);
+export function useEpisode(initial){
+  const [episode,setEpisode]=useState(initial),[retry,reload]=useState(0);
+  const [loading,setLoading]=useState(false);
   const [data,setData]=useState(null),[error,setError]=useState("");
   useEffect(()=>{
     const controller=new AbortController();
     setError("");
-    fetch("/management/assistant/story-episode/"+episode,{signal:controller.signal})
+    setLoading(true);
+    fetch("/management/assistant/story-episode/"+episode,{signal:controller.signal,cache:"no-store"})
       .then(async response=>{
         const value=await response.json();
-        if(!response.ok)throw Error(value.error);
-        if(!controller.signal.aborted)setData({...value,episode});
-      }).catch(e=>{if(!controller.signal.aborted)setError(e.message);});
+        if(controller.signal.aborted)return;
+        if(!response.ok){
+          if(!data&&response.status===422&&episode!=="MS-S01-EP01"){
+            setEpisode("MS-S01-EP01");
+            return;
+          }
+          throw Error(value.error||"검수 내용을 불러오지 못했습니다.");
+        }
+        setData({...value,episode,revision:retry?Date.now():0});
+      }).catch(e=>{if(!controller.signal.aborted)setError(e.message);})
+      .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return ()=>controller.abort();
   },[episode,retry]);
-  return {episode,setEpisode,episodes:data?.episodes,data:data?.episode===episode?data:null,error,retry:()=>reload(n=>n+1)};
+  return {episode,setEpisode,loading,episodes:data?.episodes??{[episode]:"","MS-S01-EP01":""},data:data?.episode===episode?data:null,error,retry:()=>reload(n=>n+1)};
 }
 
-export default function EpisodeReview({episode,position,active,data,scene,route,search,matches,openScene,busy,result,apply,restore}){
+export default function EpisodeReview({refresh,refreshing,refreshError,episode,position,active,data,scene,route,search,matches,openScene,busy,result,apply,restore}){
   const {assets,rows,scenes}=data;
+  const [revisions,setRevisions]=useState({});
+  function refreshImage(asset){
+    const revision=Date.now();
+    setRevisions(previous=>({...previous,[asset]:revision}));
+  }
   const storage="story-review-v1/"+episode;
   const reader=useRef(null);
   const all=useMemo(()=>screens(rows),[rows]);
@@ -125,7 +148,7 @@ export default function EpisodeReview({episode,position,active,data,scene,route,
     }
     catch(e){setError(e.message);}
   }
-  return <div ref={reader} className="episode-reader">
+  return <ImageRevision.Provider value={{episode:data.revision,images:revisions}}><div ref={reader} className="episode-reader">
     <div className="story-toolbar">
         <span>{all.length}화면 · 삽화 {new Set(all.map(r=>r.asset)).size}점 · {routes.length}경로 · 과거 권고 {all.filter(r=>r.prior).length}건 · 검수 완료 {all.filter(r=>status(r)==="검수 완료").length}건</span>
         <button disabled={!recorded} onClick={()=>download(episode,{episode,notes})}>검수 기록 내보내기</button>
@@ -145,6 +168,8 @@ export default function EpisodeReview({episode,position,active,data,scene,route,
       </div>
       {!marked.length&&<small>이 목록에는 판정이 없습니다. 장면이나 필터를 바꾸세요.</small>}
       {busy&&<small>검사나 재생이 끝나면 대본을 변경할 수 있습니다.</small>}
+      {refreshError&&<p role="alert">새로고침 실패 · {refreshError} 기존 내용을 표시합니다.</p>}
+      {refreshing&&<small role="status">검수 내용을 다시 불러오는 중입니다…</small>}
       {message&&<p role="status">{message}</p>}
       {!recorded&&<p role="alert">저장된 검수 기록을 확인할 수 없어 읽기 전용으로 표시합니다. 기존 기록은 보존됩니다.</p>}
       {error&&<p role="alert">{error}</p>}
@@ -152,12 +177,18 @@ export default function EpisodeReview({episode,position,active,data,scene,route,
     <p>경로표 기준 · 과거 권고는 작성 당시 기록입니다. 판정과 교체안은 이 브라우저에 저장됩니다. 대본에 적용하려면 해당 장면을 먼저 여세요.</p>
     {!visible.length&&<p>선택한 조건에 맞는 화면이 없습니다.</p>}
     {blocks.map(({scene,asset,items},i)=><React.Fragment key={screenKey(items[0])}>
-      {blocks[i-1]?.scene!==scene&&<h3>{scenes[scene]}</h3>}
+      {blocks[i-1]?.scene!==scene&&<h3 className="episode-heading">{scenes[scene]}
+        <RefreshButton title="에피소드 검수 내용 새로고침" label={scenes[scene]+" 검수 내용 새로고침"}
+          disabled={refreshing} onClick={refresh}/>
+      </h3>}
       <div className="episode-block">
         <div>
           <StoryImage loading="lazy" asset={asset} alt={assets[asset]?.frame}
             onZoom={()=>{setZoom(asset);dialog.current.showModal();}}/>
-          <div>{asset}</div>
+          <div className="episode-heading"><span>{asset}</span>
+            <RefreshButton title="삽화 새로고침" label={asset+" 삽화 새로고침"}
+              disabled={refreshing} onClick={()=>refreshImage(asset)}/>
+          </div>
           <details><summary>전체 사용처 {assets[asset]?.uses.length}곳</summary>{assets[asset]?.uses.join(" · ")}</details>
         </div>
         <div>{items.map(r=>{
@@ -175,7 +206,7 @@ export default function EpisodeReview({episode,position,active,data,scene,route,
     </React.Fragment>)}
     <dialog ref={dialog} onClose={()=>setZoom("")}><button onClick={()=>dialog.current.close()}>닫기</button>
       {zoom&&<StoryImage asset={zoom} alt={zoom}/>}</dialog>
-  </div>;
+  </div></ImageRevision.Provider>;
 }
 
 function Inspector({position,r,note,rows,assets,episode,save,undoNote,busy,openScene,route}){

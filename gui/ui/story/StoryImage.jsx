@@ -1,6 +1,14 @@
 import React,{useLayoutEffect,useRef,useState} from "react";
 
-export default function StoryImage({asset,alt,onZoom,loading}){
+export const ImageRevision=React.createContext({episode:0,images:{}});
+
+export default function StoryImage(props){
+  const {episode,images}=React.useContext(ImageRevision);
+  const revision=Math.max(episode??0,images[props.asset]??0);
+  return <Picture key={revision} {...props} revision={revision}/>;
+}
+
+function Picture({asset,alt,onZoom,loading,revision}){
   const [failed,setFailed]=useState(null);
   const [retrying,setRetrying]=useState(null);
   const retryButton=useRef(null),picture=useRef(null),restore=useRef(false);
@@ -13,7 +21,7 @@ export default function StoryImage({asset,alt,onZoom,loading}){
   const error=failed===asset;
   const image=<img ref={onZoom?undefined:picture} tabIndex={onZoom?undefined:-1}
     loading={error?"eager":loading} alt={alt||asset}
-    src={"/management/assistant/story-image/"+encodeURIComponent(asset)}
+    src={"/management/assistant/story-image/"+encodeURIComponent(asset)+(revision?"?refresh="+revision:"")}
     onError={()=>{setFailed(asset);setRetrying(null);}}
     onLoad={()=>{
       if(!error)return;

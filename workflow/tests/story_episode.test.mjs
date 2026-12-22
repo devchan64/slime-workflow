@@ -74,3 +74,23 @@ test("화면 없는 연출은 허용하고 목표 단계 이후의 화면은 제
   assert.equal(await followPlaybackPath(result,path,()=>assert.fail()),result);
   assert.throws(()=>playbackPath(rows,row.scene,row.route,"missing"),/찾지 못했습니다/);
 });
+
+import {storySelection,storySelectionUrl} from "../../gui/ui/story/episode.mjs";
+
+test("에피소드 선택 주소는 번들과 해시를 보존하고 탐색 모드를 복원한다",()=>{
+  for(const key of ["MS-S01-EP00","MS-S01-EP02","opening","all","special"]){
+    const url=new URL(storySelectionUrl("https://example.org/management/frame/story-editor/?storyBundle=123&episode=opening#review",key));
+    assert.equal(url.searchParams.get("storyBundle"),"123");
+    assert.equal(url.hash,"#review");
+    assert.deepEqual(url.searchParams.getAll("episode"),[key]);
+    const state=storySelection(url.search);
+    assert.equal(state.scope==="episode"?state.episode:state.scope,key);
+    assert.equal(state.mode,["all","special"].includes(key)?"edit":"review");
+    assert.equal(state.scene,key==="opening"?key:"");
+  }
+});
+test("주소에 에피소드가 없거나 형식이 잘못되면 기본 검수 화면을 연다",()=>{
+  for(const query of ["","?episode=../test","?episode=MS-S01-EP02%2Ftest"]){
+    assert.deepEqual(storySelection(query),{scope:"episode",episode:"MS-S01-EP01",mode:"review",scene:""});
+  }
+});

@@ -131,3 +131,21 @@ export async function followPlaybackPath(initial,path,preview,choices){
   }
   throw mismatch();
 }
+
+export function storySelection(search){
+  const key=new URLSearchParams(search).get("episode");
+  const opening=key==="opening";
+  const edit=key==="all"||key==="special";
+  return {
+    episode:/^MS-S\d+-EP\d+$/.test(key)?key:"MS-S01-EP01",
+    scope:opening||edit?key:"episode",
+    mode:edit?"edit":"review",
+    scene:opening?"opening":""
+  };
+}
+
+export function storySelectionUrl(href,key){
+  const url=new URL(href);
+  url.searchParams.set("episode",key);
+  return url.href;
+}

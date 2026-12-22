@@ -1,4 +1,4 @@
-import {playbackPath,followPlaybackPath} from "./ui/story/episode.mjs";
+import {storySelection,storySelectionUrl,playbackPath,followPlaybackPath} from "./ui/story/episode.mjs";
 import StoryImage from "./ui/story/StoryImage.jsx";
 import OpeningReview from "./ui/story/OpeningReview.jsx";
 import EpisodeReview,{useEpisode} from "./ui/story/EpisodeReview.jsx";
@@ -60,6 +60,7 @@ export default function StoryEditor() {
   return <Workbench/>;
 }
 function Workbench(){
+  const [initial]=useState(()=>storySelection(location.search));
   const [catalog,setCatalog]=useState([]),[catalogError,setCatalogError]=useState("");
   useEffect(()=>{
     const controller=new AbortController();
@@ -81,7 +82,7 @@ function Workbench(){
   const [busy,setBusy]=useState(false),[error,setError]=useState(null),[notice,setNotice]=useState("");
   const [running,setRunning]=useState(false),[stops,setStops]=useState([]);
   const [needsStoryCheck,setNeedsStoryCheck]=useState(false);
-  const [sceneSearchText,setSceneSearchText]=useState(""),[sceneOptionKey,setSceneOptionKey]=useState("");
+  const [sceneSearchText,setSceneSearchText]=useState(""),[sceneOptionKey,setSceneOptionKey]=useState(initial.scene);
   const [sceneReplacement,setSceneReplacement]=useState(null),[loadedSceneInfo,setLoadedSceneInfo]=useState(null);
   const [currentWorkspaceData,setCurrentWorkspaceData]=useState(null);
   const [syncWorkspaceBusy,setSyncWorkspaceBusy]=useState(false);
@@ -98,10 +99,15 @@ function Workbench(){
     window.addEventListener("beforeunload",confirmLeavingEditor);
     return ()=>window.removeEventListener("beforeunload",confirmLeavingEditor);
   },[source,currentWorkspaceData,isBrowserDraftSaved]);
-  const {episode,setEpisode,episodes,data,error:episodeError,retry}=useEpisode();
-  const [mode,setMode]=useState("review"),[scope,setScope]=useState("episode"),[route,setRoute]=useState("");
+  const {episode,setEpisode,episodes,data,error:episodeError,retry,loading}=useEpisode(initial.episode);
+  const [mode,setMode]=useState(initial.mode),[scope,setScope]=useState(initial.scope),[route,setRoute]=useState("");
+  const selection=scope==="episode"?episode:scope;
+  useEffect(()=>{
+    const href=storySelectionUrl(location.href,selection);
+    if(href!==location.href)window.history.replaceState(window.history.state,"",href);
+  },[selection]);
   // 탭 안에서만 탐색 위치를 기억한다. 열린 대본과 실행 기록은 별도로 유지한다.
-  const [positions]=useState(()=>new Map([[episode,{}]]));
+  const [positions]=useState(()=>new Map([["MS-S01-EP01",{}],[episode,{}]]));
   function changeScope(key){
     if(scope==="episode"){
       positions.get(episode).navigation={sceneSearchText,sceneOptionKey,route};
@@ -363,7 +369,7 @@ function Workbench(){
     <GeneratorSectionCard title="사용설명서" summary="사용 방법과 제한 사항"><div className="assistant-markdown"><Markdown>{storyUsage}</Markdown></div></GeneratorSectionCard>
     <section className="story-workbench-panel" aria-label="장면 탐색">
       <div className="story-scene-picker">
-        <label>에피소드<select value={scope==="episode"?episode:scope} onChange={e=>changeScope(e.target.value)}>
+        <label>에피소드<select value={selection} onChange={e=>changeScope(e.target.value)}>
           <option value="opening">오프닝</option>
           {Object.entries(episodes??{[episode]:""}).map(([id,title])=><option key={id} value={id}>{id} {title}</option>)}
           <option value="all">전체 대본</option><option value="special">오프닝 · 초안 · 검수본</option>
@@ -427,7 +433,7 @@ function Workbench(){
         busy={busy||running} openScene={openEpisodeScene}/>
     </section>}
     <section hidden={!reviewing||scope!=="episode"} className="story-workbench-panel" aria-label="에피소드 검수">
-      {scope==="episode"&&data&&<EpisodeReview key={episode} position={positions.get(episode)} active={reviewing} {...{episode,data,scene,apply}} route={validRoute} search={sceneSearchText} matches={sceneOptions.map(o=>o.sceneId)}
+      {scope==="episode"&&data&&<EpisodeReview key={episode} refresh={retry} refreshing={loading} refreshError={episodeError} position={positions.get(episode)} active={reviewing} {...{episode,data,scene,apply}} route={validRoute} search={sceneSearchText} matches={sceneOptions.map(o=>o.sceneId)}
         restore={text=>run(history,text,facts,{restoreSource:true})} openScene={openEpisodeScene} busy={busy||running} result={needsStoryCheck||loadedSceneInfo?.kind==="게임 검수본"?null:result}/>}
     </section>
     <div hidden={reviewing}>
