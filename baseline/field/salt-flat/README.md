@@ -2,8 +2,8 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [salt-flat-eagle-view-v1.png](salt-flat-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.salt-flat.eagle-view` | v1 | `3f0786956de6d0cce2f00c767bbbbc79f24c5c6d59b665431df1e982f8296cf4` |
-| [salt-flat-world-scene-v1.png](salt-flat-world-scene-v1.png) | 세계관 장면: 소금 껍질과 얕은 염수의 건조선 | `baseline.field.salt-flat.world-scene` | v1 | `5b852c0914e0dcfd10b364b54faeb2008a8ca2a6c33a5200bf13b95559437be1` |
+| [salt-flat-eagle-view-v1.png](salt-flat-eagle-view-v1.png) | 필드 조감 참고 · 이미지젠 r5 채택 | `baseline.field.salt-flat.eagle-view` | v1 | `22d625dfe6e0fd0f3373af965f7d7493e51272a68fccd8de7e21eaa9f7270f36` |
+| [salt-flat-world-scene-v1.png](salt-flat-world-scene-v1.png) | 세계관 장면: 소금 껍질과 얕은 염수의 건조선 · 이미지젠 r5 채택 | `baseline.field.salt-flat.world-scene` | v1 | `3b59015d1c34f4e38de2b383ee7477a7c20a2072b50cbb6f9abfd659fd85d7d5` |
 
 ## 필드 조감 참고 v1
 
