@@ -2,7 +2,7 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [mill-ridge-eagle-view-v1.png](mill-ridge-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.mill-ridge.eagle-view` | v1 | `9d95ff9e82922fe0643ae0c53d8daddc13b5589eb11aa10ca9958eb7988df167` |
+| [mill-ridge-eagle-view-v1.png](mill-ridge-eagle-view-v1.png) | 필드 조감 참고 · r5 채택 | `baseline.field.mill-ridge.eagle-view` | v1 | `98b04fd47ec17cecfe803eea8dca69386762667e41099ec0bd228fbd5a226471` |
 | [mill-ridge-world-scene-v1.png](mill-ridge-world-scene-v1.png) | 세계관 장면: 맷돌을 살피는 돌턱 길 | `baseline.field.mill-ridge.world-scene` | v1 | `785c3d9c357f5bcabd24fe3beb1367ebb906b955894f187a389cd1ddacea4ec9` |
 
 ### 필드 화풍 2차 검수 채택본

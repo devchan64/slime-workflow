@@ -2,7 +2,7 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [old-orchard-eagle-eye-v1.png](old-orchard-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.old-orchard.eagle-eye` | v1 | `3229bad4a2acb8ddf238b3ce2c69f1dba85a3fb09c5824e08356f83de109be5a` |
+| [old-orchard-eagle-eye-v1.png](old-orchard-eagle-eye-v1.png) | 이글아이뷰 원경 참고 · r5 채택 | `baseline.field.old-orchard.eagle-eye` | v1 | `30b7393913b9b62158ce9be1dc7f3398a145a293cbfc23dd4d4536e182f2beaa` |
 | [old-orchard-world-scene-v1.png](old-orchard-world-scene-v1.png) | 세계관 장면: 낙과와 다시 돌보는 과수 | `baseline.field.old-orchard.world-scene` | v1 | `41c9d4a9ba6b581485a87f526088cb156dd8980f7fdd9724b515a5f83f50ef7e` |
 
 ## 이전 지역 환경 참고 v1 — 제작 이력

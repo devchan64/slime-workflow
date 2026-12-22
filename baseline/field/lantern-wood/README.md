@@ -2,7 +2,7 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [lantern-wood-eagle-eye-v1.png](lantern-wood-eagle-eye-v1.png) | 이글아이뷰 다중 발광 참고 | `baseline.field.lantern-wood.eagle-eye` | v1 | `7e79de028574d27ba409025e5239dca07b34e90340a78a98e519c4a9e9e32dcf` |
+| [lantern-wood-eagle-eye-v1.png](lantern-wood-eagle-eye-v1.png) | 이글아이뷰 다중 발광 참고 · r5 채택 | `baseline.field.lantern-wood.eagle-eye` | v1 | `7bb4e74de1ade5e308deb5d16abffb11698aff69925ca0d50d119de3a2b37312` |
 | [lantern-wood-world-scene-v1.png](lantern-wood-world-scene-v1.png) | 세계관 장면: 숲길의 여러 빛무리 | `baseline.field.lantern-wood.world-scene` | v1 | `f140355087df2221705d0489e62f8028c6e37e094c657c57f045444d4a9f589e` |
 
 ## 이전 지역 환경 참고 v1 — 제작 이력
