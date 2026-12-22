@@ -2,7 +2,7 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [broken-quarry-eagle-eye-v1.png](broken-quarry-eagle-eye-v1.png) | 이글아이뷰 환경 참고 · r11 채택 | `baseline.field.broken-quarry.eagle-eye` | v1 | `5d3095e81d6e9ea5d8595c00d1d3ef95288ef2336551609a868e5e45743130d2` |
+| [broken-quarry-eagle-eye-v1.png](broken-quarry-eagle-eye-v1.png) | 이글아이뷰 환경 참고 · r14 채택 | `baseline.field.broken-quarry.eagle-eye` | v1 | `500fcfdf840c201036ea4cb42ae9d0b5e18d3bf29c5425d25a77912c181528f8` |
 | [broken-quarry-world-scene-v1.png](broken-quarry-world-scene-v1.png) | 세계관 장면: 폐석재 운반대와 권양 흔적 | `baseline.field.broken-quarry.world-scene` | v1 | `7af4dbaf81b149f8496e282af2fa16f4188874805614b8daf9512e18ea961492` |
 | [broken-quarry-rally-approach-v1.png](broken-quarry-rally-approach-v1.png) | 01 · 기록 적재장 접근로 전경 | `baseline.field.broken-quarry.rally.approach` | v1 | `fb53969d9523f179b31a1e8a7da72e2f05471506d9654d35dbffef006540b5af` |
 | [broken-quarry-rally-bend-v1.png](broken-quarry-rally-bend-v1.png) | 02 · 첫 굽이와 수레 자국 | `baseline.field.broken-quarry.rally.bend` | v1 | `9012baae6918c093f3dc2637039388082373c376028d72c43397a5dbfd4d4cfe` |
