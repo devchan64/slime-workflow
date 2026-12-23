@@ -10,7 +10,7 @@ export function catalog(items){
     const actor=item.path.match(/^assets\/characters\/([^/]+)\/animations\//)?.[1];
     const monster=item.animationIds?.find(id=>id.startsWith('monster.'))?.split('.')[1];
     if(!actor&&!monster)continue;
-    const kind=actor?(actor==='default'?'플레이어':'동료'):sheetCategory(item.path).startsWith('humanEnemy')?'인간형 적':'몬스터';
+    const kind=actor?(actor==='garam'?'플레이어':'동료'):sheetCategory(item.path).startsWith('humanEnemy')?'인간형 적':'몬스터';
     const key=kind+'/'+(actor||monster);
     if(!groups.has(key))groups.set(key,{key,kind,name:actor?item.label.split(' · ')[0]:monster,items:[]});
     groups.get(key).items.push(item);

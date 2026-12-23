@@ -11,6 +11,14 @@ const sheet={imageSha256:'abc',image:Buffer.from(encode({width:12,height:8,data:
  runtimeDimensions:{referenceBodyHeight:8},animation:{frames,clips:[{clipId:'walk.down_right',direction:'down_right',action:'walk',loop:true,
  frames:frames.map(({frameId},i)=>({frameId,durationMs:100+i*20}))}]}};
 const [walk]=clipsFor(item,sheet),idle={...walk,action:'idle'};
+test('가람은 플레이어로, 하린은 동료로 분류한다',()=>{
+  const [garamPlayerGroup,harinCompanionGroup]=catalog([
+    {path:'assets/characters/garam/animations/light-leather/walk/walk-v1.png',label:'가람 · 걷기'},item
+  ]);
+  assert.equal(garamPlayerGroup.kind,'플레이어');
+  assert.equal(garamPlayerGroup.key,'플레이어/garam');
+  assert.equal(harinCompanionGroup.kind,'동료');
+});
 test('동료 공격 등록 없이 필드 시트를 묶고 이미지 불일치를 거부한다',()=>{
   const actors=catalog([item,{...item,path:'assets/characters/harin/animations/idle/idle-v1.png'},
     {path:'assets/sprites/monsters/registered/guard/walk-v1/sheet.png',animationIds:['monster.guard.walk']}]);
