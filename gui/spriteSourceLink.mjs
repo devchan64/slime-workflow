@@ -22,7 +22,7 @@ export function sheetSource(category){
 export function sheetCategory(path="",source="assets"){
   if(source==="baseline"){
     const file=path.split("/").pop();
-    return /(?:^|-)(?:boxing|slash|attack|longsword-(?:ready|push-kick|thrust|strong-strike))(?:-|[.])/.test(file) ? "baselineBattle" : "baseline";
+    return /(?:^|-)(?:boxing|slash|attack|hurt|longsword-(?:ready|push-kick|thrust|strong-strike))(?:-|[.])/.test(file) ? "baselineBattle" : "baseline";
   }
   if(path.startsWith("assets/sprites/effects/"))return "effect";
   if(path.startsWith("assets/sprites/monsters/")){
@@ -32,7 +32,7 @@ export function sheetCategory(path="",source="assets"){
       return battle ? "humanEnemyBattle" : "humanEnemy";
     return battle ? "monsterBattle" : "monster";
   }
-  return /\/(?:boxing|push-kick|heavy-slash|rising-slash|thrust|strong-strike|longsword-(?:slash|ready)|ready|attack)\//.test(path) ? "characterBattle" : "character";
+  return /\/(?:boxing|push-kick|heavy-slash|rising-slash|thrust|strong-strike|longsword-(?:slash|ready|hurt)|ready|attack|hurt)\//.test(path) ? "characterBattle" : "character";
 }
 
 const registeredActionNames = new Map([

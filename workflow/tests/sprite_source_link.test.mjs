@@ -23,7 +23,11 @@ test('시트 경로와 검색 분류가 원본 저장 위치를 유지한다',()
     ['baselineBattle','player/garam/sprite-sheets/garam-longsword-thrust-right-56frames-v1.png'],
     ['baselineBattle','player/garam/sprite-sheets/garam-longsword-strong-strike-right-107frames-v1.png'],
     ['baselineBattle','player/garam/sprite-sheets/garam-longsword-strong-strike-right-42frames-main.png'],
+    ['baselineBattle','player/garam/sprite-sheets/garam-longsword-hurt-right-12frames-main.png'],
     ['character','assets/characters/garam/animations/light-leather/idle/idle-26frames-v1.png'],
+
+    ['characterBattle','assets/characters/garam/animations/light-leather/hurt/hurt-main.png'],
+    ['characterBattle','assets/characters/garam/animations/light-leather/longsword-hurt/hurt-main.png'],
     ['characterBattle','assets/characters/mire/animations/attack/attack-v1.png'],
     ['characterBattle','assets/characters/garam/animations/light-leather/boxing/boxing-v1.png'],
     ['characterBattle','assets/characters/garam/animations/light-leather/heavy-slash/heavy-slash-main.png'],
