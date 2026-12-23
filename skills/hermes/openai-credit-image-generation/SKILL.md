@@ -41,7 +41,7 @@ SLIME 작업 자료에 적용한다. 신규 채택본은 `main`, 리비전은 `r
 
 ## SLIME 이미지 작업
 
-삽화 생성 전에 [재사용 판정과 번호 관리](../../../docs/story-illustration-rules.md)를 확인한다. 화풍, 이슬온, 운송대, 결계탑은 [장면별 검수](../../../docs/story-image-review.md)를 따른다. 채택본 등록과 교체는 [원장 편집](../../shared/slime-ledger-edit/SKILL.md)으로 진행한다.
+스토리 삽화는 [준비·생성·검수 범위](../../../docs/story-illustration-rules.md#다음-삽화-준비)를 먼저 확인한다. 화풍, 이슬온, 운송대, 결계탑은 [장면별 검수](../../../docs/story-image-review.md)를 따른다. 채택본 등록과 교체는 [원장 편집](../../shared/slime-ledger-edit/SKILL.md)으로 진행한다.
 
 갈림길과 지도는 [연속 컷 기준](../../../docs/story-image-review.md#갈림길과-지도-연속-컷)에 따라 지형과 선택의 의미를 먼저 대조한다. 장소를 새로 정한 경우 채택된 전경을 후속 컷의 공간 참조로 쓴다.
 

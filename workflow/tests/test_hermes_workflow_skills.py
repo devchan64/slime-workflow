@@ -41,7 +41,8 @@ class WorkflowSkillTests(unittest.TestCase):
         guidance = selected_skill_content(Path(__file__).resolve().parents[2], '세계관 문서를 수정해줘')
         self.assertIn('writer-document', select_workflow_skills('세계관 문서를 수정해줘'))
         for request in ('가람의 캐릭터 말투 정리', '프롤로그 대사, 지문 검수', '엑스트라 번호 확인',
-                        '대본, 지시 작성 가이드', '프롤로그 대본 작성', '36번 장면 연출 지시 작성'):
+                        '대본, 지시 작성 가이드', '프롤로그 대본 작성', '36번 장면 연출 지시 작성',
+                        '다음 삽화 준비', '다음삽화준비', '삽화지시 수정', '삽화 제작 지시 검토', '삽화 검수'):
             with self.subTest(request=request):
                 self.assertIn('writer-document', select_workflow_skills(request))
         self.assertIn('writer-document', select_workflow_skills('캐릭터 스토리 삽화를 지정하기 전에 기존 그림을 찾아줘'))

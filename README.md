@@ -72,6 +72,7 @@ GUI는 작업과 검수 화면을 제공한다. 게이트웨이가 작업 요청
 ## 주요 기능
 
 - **이미지** 생성은 MiniMax H3를 사용한다.
+- **캐릭터 스토리 삽화**는 [제작 순서와 채택](docs/story-illustration-rules.md), [이미지 검수](docs/story-image-review.md), [편집기에서 화면 확인](docs/tools/story-editor/README.md#에피소드-검수) 순으로 찾아본다.
 - **모션**: [Kimodo 사용 설명](generators/kimodo/README.md)은 텍스트 모션 생성과 SOMA 렌더·포즈 출력을 설명한다.
 - **음악·효과음·영상**: `generators/`의 해당 생성기별 README와 워크플로우 화면에서 준비 및 실행 조건을 확인한다.
 - **검수·편집**: [공통 검수 절차](docs/tools/asset-review.md)와 [워크플로우 소스 구조](workflow/README.md)를 참고한다. 맵·타일은 에셋 저장소의 등록 원본을 검증해 직접 읽는다.
