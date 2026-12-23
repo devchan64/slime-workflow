@@ -72,15 +72,25 @@ def scene_rows(lines, paths):
                 victories.append(screen)
 
 
-def locked_assets(root):
+def asset_catalog(root):
     import yaml
 
     locks = root.parents[3] / 'ledger/main-story/asset-locks'
     loader = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
+    assets = Path(os.environ.get('SLIME_ASSETS_ROOT', root.parents[4] / 'slime-assets'))
+    catalog = assets / 'ledger/catalog'
+    registered = {}
+    for path in sorted(catalog.glob('story-s01-ep*.yaml')):
+        for item in yaml.load(path.read_bytes(), Loader=loader)['registrations']:
+            registered[item['path']] = item['sha256']
+    locked = set()
     for path in sorted(locks.glob('ep*.yaml')):
         document = yaml.load(path.read_bytes(), Loader=loader)
-        for filename, _ in document['data'].values():
-            yield Path(filename).stem
+        for filename, digest in document['data'].values():
+            if registered.get(filename) != digest:
+                raise ValueError(f'삽화 등록 원장과 서버 잠금 불일치 {filename}')
+            locked.add(Path(filename).stem)
+    return {Path(filename).stem for filename in registered}, locked
 
 
 def episode_review(episode, root=None):
@@ -91,7 +101,7 @@ def episode_review(episode, root=None):
     edition = root / 'illustrated-edition'
 
     assets = {}
-    registered = set(locked_assets(root))
+    registered, locked = asset_catalog(root)
     titles = {}
     episodes = {}
     for path in sorted((root / 'illustrations').glob('*.md')):
@@ -99,9 +109,9 @@ def episode_review(episode, root=None):
             code, _, title = stream.readline().strip().lstrip('# ').partition(' · ')
             if title:
                 document = stream.read()
-                for entry in re.finditer(r'^`(ms-s[^`]+)` · (.+)\n\n(.+)', document, re.M):
-                    asset, status, frame = entry.groups()
-                    if asset in registered or status == '보관':
+                for entry in re.finditer(r'^`(ms-s[^`]+)`[^\n]*\n\n(.+)', document, re.M):
+                    asset, frame = entry.groups()
+                    if asset in registered:
                         assets[asset] = dict(frame=frame, uses=[])
                 _, heading, section = document.partition('## 장면별 대본')
                 if not heading:
@@ -113,7 +123,7 @@ def episode_review(episode, root=None):
                 episodes[code] = links
     if not re.fullmatch(r'MS-S\d+-EP\d+', episode) or episode not in episodes:
         raise ValueError('등록된 에피소드를 선택하세요.')
-    if not registered or registered - assets.keys():
+    if not locked or locked - assets.keys():
         raise ValueError('삽화 잠금 목록과 제작 지시를 대조하세요.')
     notes = edition / 'episode-reviews' / (episode + '.json')
     decisions = json.loads(notes.read_text(encoding='utf-8')) if notes.exists() else {}
@@ -128,7 +138,7 @@ def episode_review(episode, root=None):
             for row in scene_rows(lines, branches.pop(scene, {'DSL-01': set()})):
                 key = scene + '/' + row['screen']
                 if row['asset']:
-                    if row['asset'] not in registered:
+                    if row['asset'] not in locked:
                         raise ValueError(f'{key}의 삽화가 잠금 목록에 없습니다.')
                     uses = assets[row['asset']]['uses']
                     if key not in uses:
