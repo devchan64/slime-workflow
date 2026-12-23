@@ -32,3 +32,9 @@ test('라이트아머 올려베기를 기본 베기와 별도로 선택할 수 �
   assert.equal(motions[0].path,slashPath);
   assert.equal(motions.find(entry=>entry.path===path)?.label,'롱소드 올려베기');
 });
+test('라이트아머 찌르기를 기본 베기와 별도로 선택할 수 있다',()=>{
+  const path=actorFolder('player')+'thrust/thrust-main.png';
+  const motions=attackMotions('player',[{path},{path:slashPath}],slashPath);
+  assert.equal(motions[0].path,slashPath);
+  assert.equal(motions.find(entry=>entry.path===path)?.label,'롱소드 찌르기');
+});
