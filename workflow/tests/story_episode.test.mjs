@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {storyLabel,matchesStoryImage,reviewKind,productionRequest,choiceDisplay,changePictures,groups,screens,screenKey,reviewStep,playbackPath,followPlaybackPath} from "../../gui/ui/story/episode.mjs";
+import {storyLabel,matchesStoryImage,reviewKind,productionRequest,choiceDisplay,changePictures,groups,screens,screenKey,screenLabel,reviewStep,playbackPath,followPlaybackPath} from "../../gui/ui/story/episode.mjs";
 
-const row={scene:"MS-SC0015",route:"DSL-01",screen:"step-04",asset:"a"};
+const row={scene:"CS-GARAM-SC0015",route:"DSL-01",screen:"step-04",asset:"a"};
 test("같은 그림은 경로를 합치고 분기별 그림은 따로 보존한다",()=>{
   const result=screens([row,{...row,route:"DSL-02"},{...row,route:"DSL-03",asset:"b"}]);
   assert.equal(result.length,2);
@@ -18,16 +18,16 @@ test("그림이 다시 등장하면 별도 구간으로 표시한다",()=>{
 test("교체안은 선택한 지문만 변경하고 다른 화 참조를 유지한다",()=>{
   const field={bindings:{illustrations:{screens:{"step-04":"a"},palette:{a:{ref:"art-001"}}},
     narration:{"step-04":[{op:"say"},{op:"say"}]}}};
-  const asset="ms-s01-ep02-art-199-v1";
+  const asset="cs-garam-ep02-art-199-v1";
   const assets={[asset]:{frame:"장부"}};
   const change=screen=>({screen,asset});
-  const next=changePictures(field,[change("step-04"),change("step-04.2")],"MS-S01-EP01",assets);
+  const next=changePictures(field,[change("step-04"),change("step-04.2")],"CS-GARAM-EP01",assets);
   const turns=next.bindings.narration["step-04"];
   assert.equal(turns[0].picture,"a");
-  assert.equal(next.bindings.illustrations.palette[turns[1].picture].ref,"MS-S01-EP02/art-199");
+  assert.equal(next.bindings.illustrations.palette[turns[1].picture].ref,"CS-GARAM-EP02/art-199");
   assert.equal(field.bindings.narration["step-04"][0].picture,undefined);
-  assert.throws(()=>changePictures(field,[change("step-04.3")],"MS-S01-EP01",assets));
-  assert.throws(()=>changePictures(field,[change("step-04")],"MS-S01-EP01",{}));
+  assert.throws(()=>changePictures(field,[change("step-04.3")],"CS-GARAM-EP01",assets));
+  assert.throws(()=>changePictures(field,[change("step-04")],"CS-GARAM-EP01",{}));
 });
 
 import {readNotes} from "../../gui/ui/story/episode.mjs";
@@ -78,7 +78,7 @@ test("화면 없는 연출은 허용하고 목표 단계 이후의 화면은 제
 import {storySelection,storySelectionUrl} from "../../gui/ui/story/episode.mjs";
 
 test("에피소드 선택 주소는 번들과 해시를 보존하고 탐색 모드를 복원한다",()=>{
-  for(const key of ["MS-S01-EP00","MS-S01-EP02","opening","all","special"]){
+  for(const key of ["CS-GARAM-EP00","CS-GARAM-EP02","opening","all","special"]){
     const url=new URL(storySelectionUrl("https://example.org/management/frame/story-editor/?storyBundle=123&episode=opening#review",key));
     assert.equal(url.searchParams.get("storyBundle"),"123");
     assert.equal(url.hash,"#review");
@@ -90,19 +90,19 @@ test("에피소드 선택 주소는 번들과 해시를 보존하고 탐색 모�
   }
 });
 test("주소에 에피소드가 없거나 형식이 잘못되면 기본 검수 화면을 연다",()=>{
-  for(const query of ["","?episode=../test","?episode=MS-S01-EP02%2Ftest"]){
-    assert.deepEqual(storySelection(query),{scope:"episode",episode:"MS-S01-EP01",mode:"review",scene:""});
+  for(const query of ["","?episode=../test","?episode=CS-GARAM-EP02%2Ftest"]){
+    assert.deepEqual(storySelection(query),{scope:"episode",episode:"CS-GARAM-EP01",mode:"review",scene:""});
   }
 });
 
 test("이전 삽화 교체안과 취소 기록은 등록된 같은 번호의 main만 따른다",()=>{
-  const id="ms-s01-ep00-art-010", key=screenKey(row);
+  const id="cs-garam-ep00-art-010", key=screenKey(row);
   const note={asset:id+"-v2",memo:"확인",log:[{asset:id+"-v1"}]};
   const read=assets=>readNotes(JSON.stringify({[key]:note}),[row],assets);
   const assets={[id+"-main"]:{}};
   assert.deepEqual(read(assets)[key],{asset:id+"-main",memo:"확인",log:[{asset:id+"-main"}]});
   assert.equal(read({...assets,[note.asset]:{}})[key].asset,note.asset);
-  assert.equal(read({"ms-s01-ep01-art-010-main":{}}),null);
+  assert.equal(read({"cs-garam-ep01-art-010-main":{}}),null);
 });
 
 test("분기 대사를 모두 표시한 뒤 공통 진행으로 한 번만 합류한다",()=>{
@@ -142,12 +142,27 @@ test("과거 권고는 현재 판정과 제작 요청서의 앞뒤 화면에 포
 });
 
 test("가람편의 에피소드와 삽화는 표시명과 원래 ID 모두로 찾는다",()=>{
-  const id="ms-s01-ep00-art-071-v4";
-  assert.equal(storyLabel("MS-S01-EP00"),"가람편 EP00");
+  const id="cs-garam-ep00-art-071-v4";
+  assert.equal(storyLabel("CS-GARAM-EP00"),"가람편 EP00");
   assert.equal(storyLabel(id),"가람편 EP00 · 삽화 071 · v4");
-  assert.equal(storyLabel("ms-s01-ep07-art-008-main"),"가람편 EP07 · 삽화 008 · main");
-  assert.equal(storyLabel("MS-SC0001"),"MS-SC0001");
-  for(const query of [storyLabel("MS-S01-EP00"),"삽화 071",id,"MS-S01-EP00","저장고"])
+  assert.equal(storyLabel("cs-garam-ep07-art-008-main"),"가람편 EP07 · 삽화 008 · main");
+  assert.equal(storyLabel("CS-GARAM-SC0001"),"CS-GARAM-SC0001");
+  for(const query of [storyLabel("CS-GARAM-EP00"),"삽화 071",id,"CS-GARAM-EP00","저장고"])
     assert.ok(matchesStoryImage(id,"저장고",query));
   assert.ok(!matchesStoryImage(id,"저장고","가람편 EP01"));
+});
+
+test("분기 화면의 접근성 이름에는 삽화 표시명을 사용한다",()=>{
+  const variant={...row,variant:true,asset:"cs-garam-ep03-art-047-v1"};
+  assert.equal(screenLabel(variant),"CS-GARAM-SC0015 · step-04 · 가람편 EP03 · 삽화 047 · v1");
+  assert.equal(screenLabel(row),"CS-GARAM-SC0015 · step-04");
+});
+
+test("이전 검수 링크와 기록은 가람편 ID로 읽고 메모는 그대로 둔다",async()=>{
+  const {storySelection,readNotes}=await import("../../gui/ui/story/episode.mjs");
+  assert.equal(storySelection("?episode=MS-S01-EP00").episode,"CS-GARAM-EP00");
+  const asset="cs-garam-ep00-art-071-main";
+  const text=JSON.stringify({"MS-SC0015/step-04":{asset:"ms-s01-ep00-art-071-main",memo:"MS-01"}});
+  assert.equal(readNotes(text,[row],{[asset]:{}})[screenKey(row)].asset,asset);
+  assert.equal(readNotes(text,[row],{[asset]:{}})[screenKey(row)].memo,"MS-01");
 });

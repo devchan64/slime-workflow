@@ -237,7 +237,7 @@ class GatewayContractTest(unittest.TestCase):
         current_command_gateway = ManagementCommandGateway({'story-editor':handle_dialogue_workspace})
         self.assertEqual(gateway_request_timeout('/management/command',
             b'{"service":"story-editor","command":"dialogue-workspace"}'),60)
-        current_scene_payload = {'sceneId':'MS-SC0037','kind':'preview','action':'open'}
+        current_scene_payload = {'sceneId':'CS-GARAM-SC0037','kind':'preview','action':'open'}
         def dispatch_editor_request(current_request_payload):
             current_request_handler = self.create_request_handler('/management/command', {
                 'service':'story-editor','command':'dialogue-workspace','payload':current_request_payload})

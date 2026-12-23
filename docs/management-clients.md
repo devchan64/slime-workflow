@@ -1122,7 +1122,7 @@ Agent Hub 요청·답변의 공통 필수 작성 항목과 Codex·Antigravity·H
 ./scripts/workflow.sh command story-editor dialogue-workspace --payload-file scene.json
 ```
 
-조회 입력 예시는 `{"action":"open","sceneId":"MS-SC0037","kind":"preview"}`이다. 출처는 `registered`, `preview`, `rehearsal` 중 하나다. 모든 요청에 장면 ID와 출처를 포함한다.
+조회 입력 예시는 `{"action":"open","sceneId":"CS-GARAM-SC0037","kind":"preview"}`이다. 출처는 `registered`, `preview`, `rehearsal` 중 하나다. 모든 요청에 장면 ID와 출처를 포함한다.
 
 | action | 추가 입력과 동작 |
 |---|---|

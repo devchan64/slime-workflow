@@ -1,8 +1,8 @@
 schema_version: 1
-reference_id: ms-s01-ep00-prisoner
+reference_id: cs-garam-ep00-prisoner
 version: v1
 status: pending_review
-subject: 시즌 1 프롤로그 저장고에서 구출된 포로 · 익명 남성 엑스트라
+subject: 가람편 프롤로그 저장고에서 구출된 포로 · 익명 남성 엑스트라
 path: prisoner-four-directions-v1.png
 width: 1024
 height: 1024

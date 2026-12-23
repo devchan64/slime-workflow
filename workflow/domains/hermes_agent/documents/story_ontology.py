@@ -15,9 +15,9 @@ def index_manuscript_sections(manuscript_source_text):
     manuscript_heading_matches = list(STORY_HEADING_PATTERN.finditer(manuscript_source_text))
     if manuscript_heading_matches and manuscript_heading_matches[0][1] == '#':
         first = manuscript_heading_matches[0]
-        scene = re.match(r'(MS-SC[0-9]{4})\b', first[2])
+        scene = re.match(r'(CS-GARAM-SC[0-9]{4})\b', first[2])
         if scene:
-            if first.start() or any(h[1] == '#' or re.match(r'MS-SC[0-9]{4}\b', h[2])
+            if first.start() or any(h[1] == '#' or re.match(r'CS-GARAM-SC[0-9]{4}\b', h[2])
                                     for h in manuscript_heading_matches[1:]):
                 raise ValueError('독립 장면 원고의 표제 오류')
             return {scene[1]: (0, len(manuscript_source_text))}
@@ -30,7 +30,7 @@ def ordered_story_records(register, root):
             or not isinstance(register['records'], list)):
         raise ValueError('현행 캐릭터 스토리 등록부 형식 오류')
     levels = ('story', 'part', 'chapter', 'event', 'scene')
-    formats = ('MS-01', 'MS-PT[0-9]{2}', 'MS-CH[0-9]{3}', 'MS-EV[0-9]{3}', 'MS-SC[0-9]{4}')
+    formats = ('CS-GARAM', 'CS-GARAM-PT[0-9]{2}', 'CS-GARAM-CH[0-9]{3}', 'CS-GARAM-EV[0-9]{3}', 'CS-GARAM-SC[0-9]{4}')
     fields = {'classification_id', 'level', 'parent_id', 'order', 'title', 'source'}
     children = defaultdict(list)
     identifiers = set()
@@ -71,7 +71,7 @@ def ordered_story_records(register, root):
     if len(records) != len(identifiers):
         raise ValueError('상위 분류에 연결되지 않은 항목')
     scenes = [row['classification_id'] for row in records if row['level'] == 'scene']
-    if scenes != [f'MS-SC{number:04}' for number in range(1, len(scenes) + 1)]:
+    if scenes != [f'CS-GARAM-SC{number:04}' for number in range(1, len(scenes) + 1)]:
         raise ValueError('등록부 장면 순서 또는 저장 번호 오류')
     return records
 
@@ -104,7 +104,7 @@ def read_story_scene_evidence(design_document_root, scene_lookup_request):
     if not isinstance(scene_lookup_request, dict) or set(scene_lookup_request) != {'scene_id'}:
         raise ValueError('장면 ID 한 개가 필요합니다.')
     requested_scene_identifier = scene_lookup_request['scene_id']
-    if not isinstance(requested_scene_identifier, str) or not re.fullmatch(r'MS-SC[0-9]{4}', requested_scene_identifier):
+    if not isinstance(requested_scene_identifier, str) or not re.fullmatch(r'CS-GARAM-SC[0-9]{4}', requested_scene_identifier):
         raise ValueError('장면 ID 형식 오류')
     current_story_graph = read_story_scene_graph(design_document_root)
     selected_scene_record = current_story_graph['scenes'].get(requested_scene_identifier)

@@ -1,7 +1,7 @@
 import {storySpeakerName} from "../../storyEditorState.mjs";
 import StoryImage,{ImageRevision} from "./StoryImage.jsx";
 import React,{useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
-import {storyLabel,matchesStoryImage,reviewKind,productionRequest,choiceDisplay,currentReviewAssets,readNotes,groups,routeKey,screenKey,screens,reviewStep,changePictures} from "./episode.mjs";
+import {storyLabel,matchesStoryImage,reviewKind,productionRequest,choiceDisplay,currentReviewAssets,readNotes,groups,routeKey,screenKey,screenLabel,screens,reviewStep,changePictures} from "./episode.mjs";
 
 const kinds=["유지 확인","연결 수정","재생성","신규 제작","보완 선택"];
 const states=["미검토","작업 대기","수정 완료","검수 완료","보류"];
@@ -35,8 +35,8 @@ export function useEpisode(initial){
         const value=await response.json();
         if(controller.signal.aborted)return;
         if(!response.ok){
-          if(!data&&response.status===422&&episode!=="MS-S01-EP01"){
-            setEpisode("MS-S01-EP01");
+          if(!data&&response.status===422&&episode!=="CS-GARAM-EP01"){
+            setEpisode("CS-GARAM-EP01");
             return;
           }
           throw Error(value.error||"검수 내용을 불러오지 못했습니다.");
@@ -48,7 +48,7 @@ export function useEpisode(initial){
       .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return ()=>controller.abort();
   },[episode,retry]);
-  return {episode,setEpisode,loading,episodes:data?.episodes??{[episode]:"","MS-S01-EP01":""},data:data?.episode===episode?data:null,error,retry:(imageOnly=false)=>reload({imageOnly:imageOnly===true})};
+  return {episode,setEpisode,loading,episodes:data?.episodes??{[episode]:"","CS-GARAM-EP01":""},data:data?.episode===episode?data:null,error,retry:(imageOnly=false)=>reload({imageOnly:imageOnly===true})};
 }
 
 export default function EpisodeReview({refresh,refreshing,refreshError,episode,position,active,data,scene,route,search,matches,openScene,busy,result,apply,restore}){
@@ -64,7 +64,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
   const all=useMemo(()=>screens(rows),[rows]);
   const {questions,branchNumber}=useMemo(()=>choiceDisplay(all),[all]);
   const [recorded,setNotes]=useState(()=>{
-    try{return readNotes(localStorage.getItem(storage)??"{}",all,assets);}catch{return null;}
+    try{return readNotes(localStorage.getItem(storage)??localStorage.getItem(storage.replace("/CS-GARAM-EP","/MS-S01-EP"))??"{}",all,assets);}catch{return null;}
   });
   const [message,setMessage]=useState(""),[undo,setUndo]=useState(null);
   const [error,setError]=useState("");
@@ -258,7 +258,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
                 </span>)}
               </span>:<span><b>{storySpeakerName(r.actor)}</b>　{r.text}</span>}
             </button>
-            {selected===key&&<div className="story-toolbar episode-actions" role="group" aria-label={key+" 대사 작업"}>
+            {selected===key&&<div className="story-toolbar episode-actions" role="group" aria-label={screenLabel(r)+" 대사 작업"}>
               <button aria-expanded={panel==="review"} onClick={()=>setPanel(panel==="review"?"":"review")}>검수</button>
               <button aria-expanded={panel==="picture"} onClick={()=>setPanel(panel==="picture"?"":"picture")}>삽화 교체</button>
               <button disabled={busy} onClick={e=>openScene(r.scene,step,false,e.currentTarget)}>대본 편집</button>
@@ -271,7 +271,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
             </div>}
             {r.prior&&<p>과거 권고 · {r.prior.kind} {storyLabel(r.prior.target)} — {r.prior.reason}
               {r.prior.original!==r.asset&&<strong> (당시 {storyLabel(r.prior.original)}에서 변경됨)</strong>}</p>}
-            {selected===key&&panel&&<fieldset className="episode-edit" aria-label={key+(panel==="review"?" 검수":" 삽화 교체")} disabled={!recorded}><Inspector position={position} key={route} {...{r,note,rows,assets,episode,save,undoNote,panel,branch,route}}/></fieldset>}
+            {selected===key&&panel&&<fieldset className="episode-edit" aria-label={screenLabel(r)+(panel==="review"?" 검수":" 삽화 교체")} disabled={!recorded}><Inspector position={position} key={route} {...{r,note,rows,assets,episode,save,undoNote,panel,branch,route}}/></fieldset>}
           </div>;
         })}</div>
       </div>

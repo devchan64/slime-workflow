@@ -1,18 +1,25 @@
-// 화면 표시만 바꾼다. 대본 참조와 저장 데이터에는 원래 ID를 사용한다.
+// 기존 링크와 로컬 검수본은 읽을 때만 현재 가람편 ID로 해석한다.
+export function currentStoryIds(text){
+  return text.replace(/\bMS-S01-(?=EP\d{2})/g,"CS-GARAM-")
+    .replace(/\bMS-(?=(?:SC|EV|CH|PT|IT|FL)\d)/g,"CS-GARAM-")
+    .replace(/\bMS-01\b/g,"CS-GARAM").replace(/\bms-s01-(?=ep\d{2})/g,"cs-garam-");
+}
+
 export function storyLabel(id){
   if(typeof id!=="string")return id;
-  const match=/^ms-s01-ep([0-9]{2})(?:-art-([0-9]{3})(?:-(main|v[0-9]+))?)?$/i.exec(id);
+  const match=/^(?:cs-garam|ms-s01)-ep([0-9]{2})(?:-art-([0-9]{3})(?:-(main|v[0-9]+))?)?$/i.exec(id);
   if(!match)return id;
   const [,episode,art,version]=match;
   return ["가람편 EP"+episode,art&&"삽화 "+art,version].filter(Boolean).join(" · ");
 }
 
 export function matchesStoryImage(id,frame,query){
-  const term=query.trim().toLowerCase();
+  const term=currentStoryIds(query.trim()).toLowerCase();
   return [id,storyLabel(id),frame].some(value=>value?.toLowerCase().includes(term));
 }
 
 export const screenKey=r=>r.scene+"/"+r.screen+(r.variant?"/"+r.asset:"");
+export const screenLabel=r=>[r.scene,r.screen,r.variant&&storyLabel(r.asset)].filter(Boolean).join(" · ");
 export const stepId=r=>r.screen.split(".")[0];
 // 접근 안내와 실제 이동 명령 모두 approach라는 화면 ID를 쓴다.
 export const reviewStep=r=>r.screen==="approach"&&r.actor==="접근"?null:stepId(r);
@@ -95,7 +102,7 @@ export function changePictures(field,changes,episode,assets){
   if(!bindings?.illustrations)throw Error("이 장면에는 편집 가능한 삽화 바인딩이 없습니다.");
   const {screens,palette}=bindings.illustrations;
   for(const {screen,asset} of changes){
-    const parts=/^(ms-s\d+-ep\d+)-(art-\d+)-(?:main|v\d+)$/.exec(asset);
+    const parts=/^(cs-garam-ep\d+)-(art-\d+)-(?:main|v\d+)$/.exec(asset);
     if(!parts||!assets[asset])throw Error("등록 삽화를 선택하세요.");
     const owner=parts[1].toUpperCase();
     const ref=(owner===episode?"":owner+"/")+parts[2];
@@ -126,7 +133,7 @@ export function changePictures(field,changes,episode,assets){
 export function currentReviewAssets(notes,assets){
   function resolve(note){
     if(typeof note?.asset!=="string"||Object.hasOwn(assets,note.asset))return note;
-    const id=note.asset.replace(/^(ms-s\d+-ep\d+-art-\d+)-v[1-9]\d*$/,"$1-main");
+    const id=note.asset.replace(/^(cs-garam-ep\d+-art-\d+)-v[1-9]\d*$/,"$1-main");
     return Object.hasOwn(assets,id)?{...note,asset:id}:note;
   }
   let result=notes;
@@ -146,6 +153,18 @@ export function currentReviewAssets(notes,assets){
 // 브라우저 기록은 현재 경로표와 등록 삽화에 맞는 경우에만 편집에 사용한다.
 export function readNotes(text,rows,assets){
   const raw=JSON.parse(text);
+  if(raw&&typeof raw==="object"&&!Array.isArray(raw)){
+    for(const [key,note] of Object.entries(raw)){
+      const next=currentStoryIds(key);
+      if(next!==key){
+        if(Object.hasOwn(raw,next))return null;
+        delete raw[key];
+        raw[next]=note;
+      }
+      for(const entry of [note,...(Array.isArray(note?.log)?note.log:[])])
+        if(typeof entry?.asset==="string")entry.asset=currentStoryIds(entry.asset);
+    }
+  }
   const object=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
   const valid=value=>object(value)&&Object.entries(value).every(([name,item])=>
     ["kind","status","asset","memo","at"].includes(name)&&typeof item==="string"&&
@@ -212,11 +231,11 @@ export async function followPlaybackPath(initial,path,preview,choices){
 }
 
 export function storySelection(search){
-  const key=new URLSearchParams(search).get("episode");
+  const key=currentStoryIds(new URLSearchParams(search).get("episode")??"");
   const opening=key==="opening";
   const edit=key==="all"||key==="special";
   return {
-    episode:/^MS-S\d+-EP\d+$/.test(key)?key:"MS-S01-EP01",
+    episode:/^CS-GARAM-EP\d+$/.test(key)?key:"CS-GARAM-EP01",
     scope:opening||edit?key:"episode",
     mode:edit?"edit":"review",
     scene:opening?"opening":""

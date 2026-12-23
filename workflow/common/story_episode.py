@@ -17,7 +17,7 @@ def asset_catalog(root, *, verify_files=False):
     assets = Path(os.environ.get('SLIME_ASSETS_ROOT', root.parents[4] / 'slime-assets'))
     catalog = assets / 'ledger/catalog'
     registered = {}
-    for path in sorted(catalog.glob('story-s01-ep*.yaml')):
+    for path in sorted(catalog.glob('story-garam-ep*.yaml')):
         for item in yaml.load(path.read_bytes(), Loader=loader)['registrations']:
             filename = item['path']
             key = item['managementId'].removeprefix('image.backend.story.') + '-' + item['version']
@@ -55,13 +55,13 @@ def production_frames(root):
     frames = {}
     for path in sorted((root / 'illustrations').glob('[0-9][0-9]-*.md')):
         document = path.read_text(encoding='utf-8')
-        prefix = 'ms-s01-ep' + path.name[:2] + '-'
+        prefix = 'cs-garam-ep' + path.name[:2] + '-'
         for entry in re.finditer(r'^### (art-\d+)\n(.*?)(?=^### |\Z)', document, re.M | re.S):
             key = prefix + entry[1]
             if key in frames:
                 raise ValueError(f'중복 제작 지시 {key}')
             # 제작 메모가 식별자보다 앞에 올 수 있다. 식별자 다음 구도만 읽는다.
-            descriptions = re.findall(r'^`(ms-s01-ep\d+-art-\d+)`[^\n]*\n\n(.+)', entry[2], re.M)
+            descriptions = re.findall(r'^`(cs-garam-ep\d+-art-\d+)`[^\n]*\n\n(.+)', entry[2], re.M)
             if len(descriptions) != 1 or descriptions[0][0] != key:
                 raise ValueError(f'소유 삽화 ID 또는 구도 오류 {key}')
             frames[key] = descriptions[0][1]
@@ -86,7 +86,7 @@ def pending_frames(root, routes, frames):
             if not match:
                 raise ValueError(f'{scene} 제작 후보 행 오류 {line}')
             art, owner, route, screen = match.groups()
-            frame = f'ms-s01-ep{owner}-{art}'
+            frame = f'cs-garam-ep{owner}-{art}'
             position = f'{scene}/{route}/{screen}'
             if frame not in frames or (route, screen) not in screens:
                 raise ValueError(f'{position} 제작 지시 또는 실행 화면 누락 {frame}')
@@ -138,7 +138,8 @@ def episode_review(episode, root=None):
         assets = Path(os.environ.get('SLIME_ASSETS_ROOT', Path(__file__).resolve().parents[3] / 'slime-assets'))
         root = assets.parent / 'slime-server-private/docs/design/world/character-story'
     root = Path(root).resolve()
-    if not re.fullmatch(r'MS-S\d+-EP\d+', episode):
+    episode = re.sub(r'^MS-S01-(?=EP[0-9]{2}$)', 'CS-GARAM-', episode)
+    if not re.fullmatch(r'CS-GARAM-EP\d+', episode):
         raise ValueError('등록된 에피소드를 선택하세요.')
 
     assets = {}

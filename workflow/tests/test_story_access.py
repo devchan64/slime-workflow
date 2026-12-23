@@ -28,7 +28,7 @@ class StoryAccessTest(TestCase):
             self.assertIn('no-store', response.headers['cache-control'])
 
     def test_private_get_routes(self):
-        for path in (PAGE, API+'episode/MS-S01-EP01', API+'image/example', API+'music/example'):
+        for path in (PAGE, API+'episode/CS-GARAM-EP01', API+'image/example', API+'music/example'):
             for headers in ({'Sec-Fetch-Site': 'cross-site'}, {'Sec-Fetch-Site': 'same-site'},
                             {'Origin': 'null'}, {'Host': 'other.invalid:8770'}, {'Host': 'localhost:8000'}):
                 self.assertEqual(self.client.get(path, headers=headers).status_code, 403)

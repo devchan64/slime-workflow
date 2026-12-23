@@ -216,9 +216,9 @@ HERMES_CAPABILITY_RECORDS = (
 
 HERMES_FIELD_SCHEMAS = {
     'account': {'type':'string','enum':[f'test{index:02d}' for index in range(10)]},
-    'event_id': {'type':'string','pattern':'^MS-EV[0-9]+$'},
+    'event_id': {'type':'string','pattern':'^CS-GARAM-EV[0-9]+$'},
     'target': {'type':'string','minLength':1,'maxLength':512},
-    'scene_id': {'type':'string','pattern':'^MS-SC[0-9]{4}$'},
+    'scene_id': {'type':'string','pattern':'^CS-GARAM-SC[0-9]{4}$'},
     'source_hash': {'type':'string','pattern':'^[a-f0-9]{64}$'},
     'before': {'type':'string','minLength':1},
     'after': {'type':'string'},

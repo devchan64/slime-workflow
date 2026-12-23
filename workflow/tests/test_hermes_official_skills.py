@@ -25,8 +25,8 @@ class OfficialSkillsTests(unittest.TestCase):
                      SKILLS / 'slime-writer-document/references/story-illustration-preparation.md'):
             with self.subTest(path=path):
                 text = path.read_text(encoding='utf-8')
-                examples = re.findall(r'garam/ep00-prologue/(ms-s01-ep00-art-013)-(v[0-9]+)\.webp', text)
-                self.assertEqual(examples, [('ms-s01-ep00-art-013', 'v1')])
+                examples = re.findall(r'garam/ep00-prologue/(cs-garam-ep00-art-013)-(v[0-9]+)\.webp', text)
+                self.assertEqual(examples, [('cs-garam-ep00-art-013', 'v1')])
                 self.assertIn('`image.backend.story.' + examples[0][0] + '`', text)
                 self.assertIn('`r1`', text)
 

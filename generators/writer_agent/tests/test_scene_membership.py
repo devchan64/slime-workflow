@@ -21,7 +21,7 @@ class StoryMembershipIntegration(unittest.TestCase):
         for path in ('history/retired-id-map.md', 'reviews/pass-10/review-r1.md',
                      'illustrated-edition/episode-reviews/notes.md'):
             self.assertFalse(allow_document_write(config, 'world/character-story/' + path))
-        self.assertTrue(allow_document_write(config, 'world/character-story/scenes/MS-SC0001.md'))
+        self.assertTrue(allow_document_write(config, 'world/character-story/scenes/CS-GARAM-SC0001.md'))
 
     def test_archive_is_explicit_lookup_only(self):
         from generators.writer_agent.design_references import read_design_references
@@ -69,8 +69,8 @@ class StoryMembershipIntegration(unittest.TestCase):
             (root / 'history/old.md').touch()
             rows = []
             parent = None
-            for key, level in [('MS-01', 'story'), ('MS-PT00', 'part'), ('MS-CH001', 'chapter'),
-                               ('MS-EV001', 'event'), ('MS-SC0001', 'scene')]:
+            for key, level in [('CS-GARAM', 'story'), ('CS-GARAM-PT00', 'part'), ('CS-GARAM-CH001', 'chapter'),
+                               ('CS-GARAM-EV001', 'event'), ('CS-GARAM-SC0001', 'scene')]:
                 source = f'scenes/{key}.md'
                 (root / source).touch()
                 rows.append(dict(classification_id=key, level=level, title=key,
@@ -91,16 +91,16 @@ class StoryMembershipIntegration(unittest.TestCase):
     def test_generic_edits_cannot_restore_membership_tables(self):
         from generators.writer_agent.story_consistency import validate_story_document_change
 
-        path = 'world/character-story/scenes/MS-SC0001.md'
-        text = '# MS-SC0001 첫 장면\n\n본문\n'
+        path = 'world/character-story/scenes/CS-GARAM-SC0001.md'
+        text = '# CS-GARAM-SC0001 첫 장면\n\n본문\n'
         validate_story_document_change(path, text, text + '## 연출\n')
         with self.assertRaisesRegex(ValueError, '표제'):
             validate_story_document_change(path, text, text.replace('첫 장면', '새 제목'))
         with self.assertRaisesRegex(ValueError, '소속'):
-            validate_story_document_change(path, text, text + '[MS-S01-EP00 공용 팔레트](old.md)\n')
+            validate_story_document_change(path, text, text + '[CS-GARAM-EP00 공용 팔레트](old.md)\n')
         with self.assertRaisesRegex(ValueError, '목록'):
             validate_story_document_change('world/character-story/scenes/guide.md', '# 연출\n',
-                                           '# 연출\n[MS-SC0001 첫 장면](MS-SC0001.md)\n')
+                                           '# 연출\n[CS-GARAM-SC0001 첫 장면](CS-GARAM-SC0001.md)\n')
 
     def test_recover_membership_and_reject_obsolete_proposal(self):
         source_design_root = Path(__file__).resolve().parents[4] / 'slime-server-private/docs/design'
@@ -115,9 +115,9 @@ class StoryMembershipIntegration(unittest.TestCase):
             writer_state_root.mkdir()
             workspace_config_values = dict(document_root=str(design_document_root), state_root=str(writer_state_root),
                                            write_roots=['world'], excluded_roots=[], protected_paths=[], catalog_path=None)
-            original_scene_record = read_story_scene_evidence(design_document_root, {'scene_id':'MS-SC0004'})
+            original_scene_record = read_story_scene_evidence(design_document_root, {'scene_id':'CS-GARAM-SC0004'})
             membership_edit_request = {key:original_scene_record[key] for key in ('scene_id','revision','source_hash')}
-            membership_edit_request['event_id'] = 'MS-EV002'
+            membership_edit_request['event_id'] = 'CS-GARAM-EV002'
             membership_job_receipt = propose_story_membership_edit(workspace_config_values, membership_edit_request)
             proposal_job_root = resolve_job_directory(workspace_config_values, membership_job_receipt['id'])
             membership_proposal_record = read_yaml_document(proposal_job_root / 'proposal.yaml')
@@ -137,21 +137,21 @@ class StoryMembershipIntegration(unittest.TestCase):
             apply_result_record = apply_reviewed_proposal(workspace_config_values, proposal_job_root, membership_proposal_record)
             self.assertEqual(apply_result_record['paths'], [STORY_REGISTER_PATH])
             self.assertEqual(inspect_scene_membership_consistency(design_document_root)['issues'], [])
-            moved_scene_record = read_story_scene_evidence(design_document_root, {'scene_id':'MS-SC0004'})
-            self.assertEqual(moved_scene_record['event'], 'MS-EV002')
+            moved_scene_record = read_story_scene_evidence(design_document_root, {'scene_id':'CS-GARAM-SC0004'})
+            self.assertEqual(moved_scene_record['event'], 'CS-GARAM-EV002')
             self.assertEqual(moved_scene_record['text'], original_scene_record['text'])
             with self.assertRaisesRegex(ValueError, '판본'):
                 propose_story_membership_edit(workspace_config_values, membership_edit_request)
 
             request = {key: moved_scene_record[key] for key in ('scene_id', 'revision', 'source_hash')}
             with self.assertRaisesRegex(ValueError, '재편성'):
-                propose_story_membership_edit(workspace_config_values, dict(request, event_id='MS-EV003'))
+                propose_story_membership_edit(workspace_config_values, dict(request, event_id='CS-GARAM-EV003'))
             manuscript = design_document_root / moved_scene_record['source']
             self.assertEqual(moved_scene_record['text'], manuscript.read_text())
             original = manuscript.read_text()
-            manuscript.write_text(original + '\n[MS-CH001 장](../reading-order.md) · [MS-EV001 사건](old.md)\n')
+            manuscript.write_text(original + '\n[CS-GARAM-CH001 장](../reading-order.md) · [CS-GARAM-EV001 사건](old.md)\n')
             issues = inspect_scene_membership_consistency(design_document_root)['issues']
-            self.assertEqual([issue['scene_id'] for issue in issues], ['MS-SC0004'])
+            self.assertEqual([issue['scene_id'] for issue in issues], ['CS-GARAM-SC0004'])
             manuscript.write_text(original)
             heading = next(line for line in moved_scene_record['text'].splitlines() if line.startswith('## '))
             with self.assertRaisesRegex(ValueError, '구조'):

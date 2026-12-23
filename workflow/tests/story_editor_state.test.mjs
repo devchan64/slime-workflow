@@ -15,18 +15,18 @@ test("같은 길이여도 대본 지정 시간과 검수 기본 시간을 구분
   assert.deepEqual(getStoryPreviewTiming({}),{durationMs:500,label:"500 ms (검수 기본값)"});
 });
 
-const sampleSceneCatalog = [{sceneId:"MS-SC0036",draft:true},{sceneId:"MS-SC0036",rehearsal:true},{sceneId:"MS-SC0069",draft:false}];
+const sampleSceneCatalog = [{sceneId:"CS-GARAM-SC0036",draft:true},{sceneId:"CS-GARAM-SC0036",rehearsal:true},{sceneId:"CS-GARAM-SC0069",draft:false}];
 
 test("같은 장면의 이전 선택별 검수 조건을 구분하고 검색 결과에 보존한다",()=>{
-  const catalog=["upper","lower"].map(route=>({sceneId:"MS-SC0229",draft:true,facts:{"MS-SC0228":route}}));
+  const catalog=["upper","lower"].map(route=>({sceneId:"CS-GARAM-SC0229",draft:true,facts:{"CS-GARAM-SC0228":route}}));
   const options=buildStorySceneOptions(catalog,"0229");
   assert.equal(new Set(options.map(option=>option.key)).size,2);
-  assert.deepEqual(buildStorySceneOptions(catalog,"0229 lower").map(option=>option.facts),[{"MS-SC0228":"lower"}]);
+  assert.deepEqual(buildStorySceneOptions(catalog,"0229 lower").map(option=>option.facts),[{"CS-GARAM-SC0228":"lower"}]);
 });
 
 test("장면 검색은 같은 ID의 초안과 게임 검수본을 구분한다",()=>{
   assert.equal(new Set(buildStorySceneOptions(sampleSceneCatalog,"").map(sceneOption=>sceneOption.key)).size,4);
-  assert.equal(buildStorySceneOptions(sampleSceneCatalog,"ms-sc0036 검수본")[0].rehearsal,true);
+  assert.equal(buildStorySceneOptions(sampleSceneCatalog,"cs-garam-sc0036 검수본")[0].rehearsal,true);
   assert.equal(buildStorySceneOptions(sampleSceneCatalog,"0036 초안")[0].draft,true);
   assert.deepEqual(buildStorySceneOptions(sampleSceneCatalog,"없는 장면"),[]);
   assert.equal(buildStorySceneOptions([],"오프닝")[0].sceneId,"opening");
@@ -109,7 +109,7 @@ import {createStoryDraftQueue} from "../../gui/storyDraftQueue.mjs";
 test("연속 편집은 진행 중인 요청 다음에 마지막 대사만 새 수정 번호로 저장한다",async()=>{
   const sentSaveRequests=[],reportedSaveStates=[];
   const firstSaveResult=Promise.withResolvers();
-  const currentDraftQueue=createStoryDraftQueue({sceneId:"MS-SC0037",kind:"preview"},
+  const currentDraftQueue=createStoryDraftQueue({sceneId:"CS-GARAM-SC0037",kind:"preview"},
     {source:"원문",baseRevision:1,editVersion:4},currentSaveRequest=>{
       sentSaveRequests.push(currentSaveRequest);
       return sentSaveRequests.length===1?firstSaveResult.promise:{baseRevision:1,editVersion:6};
@@ -129,7 +129,7 @@ test("연속 편집은 진행 중인 요청 다음에 마지막 대사만 새 �
 
 test("저장 응답이 끊겨도 같은 초안 재시도는 같은 요청 ID를 보낸다",async()=>{
   const sentSaveRequests=[],reportedSaveStates=[];
-  const currentDraftQueue=createStoryDraftQueue({sceneId:"MS-SC0037",kind:"rehearsal"},
+  const currentDraftQueue=createStoryDraftQueue({sceneId:"CS-GARAM-SC0037",kind:"rehearsal"},
     {source:"원문",baseRevision:2,editVersion:1},currentSaveRequest=>{
       sentSaveRequests.push(currentSaveRequest);
       if(sentSaveRequests.length===1)throw Error("응답 중단");

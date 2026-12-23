@@ -13,7 +13,7 @@ def plan_scene_membership_sources(design_document_root, membership_edit_request)
         raise ValueError('장면 소속 변경 필드 오류')
     moved_scene_identifier = membership_edit_request['scene_id']
     target_event_identifier = membership_edit_request['event_id']
-    if not isinstance(target_event_identifier, str) or not re.fullmatch(r'MS-EV[0-9]+', target_event_identifier):
+    if not isinstance(target_event_identifier, str) or not re.fullmatch(r'CS-GARAM-EV[0-9]+', target_event_identifier):
         raise ValueError('대상 사건 ID 형식 오류')
     current_scene_evidence = read_story_scene_evidence(design_document_root, {'scene_id': moved_scene_identifier})
     if any(current_scene_evidence[key] != membership_edit_request[key] for key in ('revision', 'source_hash')):

@@ -1,5 +1,5 @@
 import SegmentedControl from "./SegmentedControl.jsx";
-import {storyLabel,storySelection,storySelectionUrl,playbackPath,followPlaybackPath} from "./ui/story/episode.mjs";
+import {currentStoryIds,storyLabel,storySelection,storySelectionUrl,playbackPath,followPlaybackPath} from "./ui/story/episode.mjs";
 import StoryImage from "./ui/story/StoryImage.jsx";
 import OpeningReview from "./ui/story/OpeningReview.jsx";
 import EpisodeReview,{useEpisode} from "./ui/story/EpisodeReview.jsx";
@@ -47,7 +47,7 @@ function StoryPreviewPage({view}) {
   const {asset,alt,text}=storyPreviewPage(view,page);
   return <>
     {asset&&<StoryImage key={asset} alt={alt} asset={asset}/>}
-    <p>{text}</p>
+    <p>{text===view.asset?storyLabel(text):text}</p>
     {count>0&&<div className="story-toolbar">
       <button disabled={!page} onClick={()=>setIndex(page-1)}>이전 쪽</button>
       <span>{page===count?"본 단계":(page+1)+" / "+count}</span>
@@ -108,7 +108,7 @@ function Workbench(){
     if(href!==location.href)window.history.replaceState(window.history.state,"",href);
   },[selection]);
   // 탭 안에서만 탐색 위치를 기억한다. 열린 대본과 실행 기록은 별도로 유지한다.
-  const [positions]=useState(()=>new Map([["MS-S01-EP01",{}],[episode,{}]]));
+  const [positions]=useState(()=>new Map([["CS-GARAM-EP01",{}],[episode,{}]]));
   function changeScope(key){
     if(scope==="episode"){
       positions.get(episode).navigation={sceneSearchText,sceneOptionKey,route};
@@ -267,7 +267,7 @@ function Workbench(){
     try {
       const savedText=localStorage.getItem(storyDraftStorageKey);
       if(savedText){
-        const savedDraft=JSON.parse(savedText);
+        const savedDraft=JSON.parse(currentStoryIds(savedText));
         if(typeof savedDraft?.source!=="string"||typeof savedDraft.facts!=="string")throw new Error();
         const savedInputs=Array.isArray(savedDraft.inputs)?savedDraft.inputs:[];
         const savedStops=Array.isArray(savedDraft.stops)?savedDraft.stops:[];
@@ -277,7 +277,7 @@ function Workbench(){
         setSavedDraftSnapshot(JSON.stringify({source:savedDraft.source,facts:savedDraft.facts,inputs:savedInputs,stops:savedStops,scene:savedScene}));
         setNeedsStoryCheck(true);
         run(savedInputs,restoredSource,savedDraft.facts,{restoredStops:savedStops});
-        if(restoredSource!==savedDraft.source)setNotice("라온 초상을 raon-face-v1으로 갱신했습니다. 브라우저에 초안을 저장하면 갱신한 내용을 유지합니다.");
+        if(restoredSource!==savedDraft.source)setNotice("이전 초안의 참조를 갱신했습니다. 브라우저에 초안을 저장하면 갱신한 내용을 유지합니다.");
       } else loadStoryScene(buildStorySceneOptions([],"")[0]);
     } catch {setError({area:"load",message:"브라우저에 저장한 초안을 읽을 수 없습니다. 오프닝이나 다른 장면을 직접 불러오세요."});}
     return ()=>{requestNumber.current++;clearTimeout(previewChangeTimer.current);currentDraftQueue.current=null;};

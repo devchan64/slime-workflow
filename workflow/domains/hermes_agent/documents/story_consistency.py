@@ -7,9 +7,9 @@ from .documents import UniqueDocumentLoader, calculate_content_hash, resolve_doc
 from .story_ontology import STORY_REGISTER_PATH, index_manuscript_sections, read_story_scene_graph
 
 
-SCENE_LIST_LINK = re.compile(r'(?m)^\[(MS-SC[0-9]{4}) [^\n]+?\]\(MS-SC[0-9]{4}\.md\)$')
-SCENE_PARENT_LINK = re.compile(r'(?m)^\[(MS-CH[0-9]+ [^\n]+?\]\([^)]+\) · \[MS-EV[0-9]+|MS-S01-EP[0-9]+ 공용 팔레트)\b')
-SCENE_PATH = re.compile(r'world/character-story/scenes/(MS-SC[0-9]{4})\.md')
+SCENE_LIST_LINK = re.compile(r'(?m)^\[(CS-GARAM-SC[0-9]{4}) [^\n]+?\]\(CS-GARAM-SC[0-9]{4}\.md\)$')
+SCENE_PARENT_LINK = re.compile(r'(?m)^\[(CS-GARAM-CH[0-9]+ [^\n]+?\]\([^)]+\) · \[CS-GARAM-EV[0-9]+|CS-GARAM-EP[0-9]+ 공용 팔레트)\b')
+SCENE_PATH = re.compile(r'world/character-story/scenes/(CS-GARAM-SC[0-9]{4})\.md')
 
 
 def validate_story_document_change(path, before, after):
@@ -54,7 +54,7 @@ def inspect_scene_membership_consistency(design_document_root):
             text = path.read_text()
             for link in SCENE_PARENT_LINK.findall(text):
                 check(row['source'], '등록부에서 조회', link)
-    for path in sorted((register.parent / 'scenes').glob('MS-SC[0-9][0-9][0-9][0-9].md')):
+    for path in sorted((register.parent / 'scenes').glob('CS-GARAM-SC[0-9][0-9][0-9][0-9].md')):
         identifier = path.stem
         check('register', True, identifier in graph['scenes'])
     return dict(revision=graph['revision'], scenes_checked=len(graph['scenes']), issues=issues)

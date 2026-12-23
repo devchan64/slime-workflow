@@ -88,7 +88,7 @@ def handle_dialogue_workspace(current_gateway_request):
     if (int(current_gateway_request.headers['Content-Length']) > 500000
             or current_editor_payload.get('action') not in ('open','save','import','export')
             or current_editor_payload.get('kind') not in ('registered','preview','rehearsal')
-            or not re.fullmatch(r'MS-SC[0-9]{4}', str(current_editor_payload.get('sceneId','')))):
+            or not re.fullmatch(r'CS-GARAM-SC[0-9]{4}', str(current_editor_payload.get('sceneId','')))):
         raise ValueError('대사 장면과 요청 형식을 확인하세요. 최대 500KB까지 전송할 수 있습니다.')
     try:
         current_workspace_result = execute_content_api_request(

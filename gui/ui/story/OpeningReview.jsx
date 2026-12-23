@@ -1,3 +1,4 @@
+import {storyLabel} from "./episode.mjs";
 import React,{useEffect,useRef,useState} from "react";
 import {storySpeakerName,getStoryPreviewTiming,openingRows,readStoryPreviewResult} from "../../storyEditorState.mjs";
 import StoryImage from "./StoryImage.jsx";
@@ -32,7 +33,7 @@ export default function OpeningReview({current,stale,busy,openScene}){
     {rows.map(({step,pages},index)=><div className="episode-block" key={step.id}>
       <div>{pages.map(({asset,alt},i)=>asset&&<React.Fragment key={i}>
         <StoryImage asset={asset} alt={alt} loading="lazy" onZoom={()=>{setZoom(asset);dialog.current.showModal();}}/>
-        <div>{asset}</div>
+        <div>{storyLabel(asset)}</div>
       </React.Fragment>)}</div>
       <div className="episode-line">
         <b>{index+1}단계 · {step.id}</b> {current?.cursor===step.id&&<strong>현재 위치</strong>}
