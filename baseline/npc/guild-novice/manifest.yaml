@@ -1,0 +1,43 @@
+schema_version: 1
+character_id: guild-novice
+status: user_approved
+body_proportion_reference:
+  path: ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+  sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+  metadata: ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.yaml
+four_directions_reference:
+  path: character-guild-novice-four-directions-main.png
+  sha256: 08e7c59230da2e5f1427c01995e413189a73ec95845e69601766c285d2b9a9e8
+  width: 1254
+  height: 1254
+  version: main
+  rows:
+  - - front
+    - front_right
+  - - right
+    - back
+  cell_size:
+  - 627
+  - 627
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    selected_revision: r2
+    references:
+    - ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    appearance_r1_sha256: 7566f74bfe29acf2596bcbc715beefe62fc97091afaf1b1e5fa509de924146fa
+combat_side_reference:
+  path: character-guild-novice-spear-ready-main.png
+  sha256: 169d4713aadd143f70c163640a0d87ad1d40944b3376194dc0d96b09f668a2c0
+  width: 1254
+  height: 1254
+  version: main
+  weapon: spear
+  direction: right
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    selected_revision: r3
+    input_four_directions_sha256: 08e7c59230da2e5f1427c01995e413189a73ec95845e69601766c285d2b9a9e8
+    references:
+    - character-guild-novice-four-directions-main.png

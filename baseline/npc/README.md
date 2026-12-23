@@ -6,6 +6,7 @@
 
 | 인물 | 기준 등신 | 채택본 추정 등신 | 전신·얼굴·전투 및 측정 좌표 |
 |---|---:|---:|---|
+| 초보 길드원 | 6.4 | 약 6.5 | [채택본](guild-novice/README.md) · [기록](guild-novice/manifest.yaml) |
 | 다온 | 6.4 | 6.4 | [채택본](daon/README.md) · [좌표](daon/manifest.yaml) |
 | 도윤 | 6.7 | 7.3 | [채택본](doyun/README.md) |
 | 하린 | 6.4 | 6.3 | [채택본](harin/README.md) · [좌표](harin/manifest.yaml) |
