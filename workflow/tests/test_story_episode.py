@@ -63,9 +63,12 @@ class EpisodeReviewTest(TestCase):
             total += len(data['rows'])
             paths.update((r['scene'], r['route']) for r in data['rows'])
             missing = [r for r in data['rows'] if not r['asset']]
-            self.assertEqual(len(missing), 210 if episode == 'MS-S01-EP00' else 0)
+            self.assertEqual(len(missing), 208 if episode == 'MS-S01-EP00' else 0)
             self.assertTrue(all('MS-SC0005' <= r['scene'] <= 'MS-SC0014' for r in missing))
             if episode == 'MS-S01-EP00':
+                retreat = {(r['route'], r['screen']) for r in data['rows']
+                           if r['asset'] == 'ms-s01-ep00-art-037-main'}
+                self.assertEqual(retreat, {('DSL-01', 'step-08'), ('DSL-02', 'step-08')})
                 rescue = {(r['route'], r['screen']) for r in data['rows']
                           if r['scene'] == 'MS-SC0005' and r['asset'] == 'ms-s01-ep00-art-036-main'}
                 self.assertEqual(rescue, {(route, screen) for route in ('DSL-01', 'DSL-02')
@@ -122,9 +125,9 @@ class EpisodeReviewTest(TestCase):
         self.assertEqual(report['registered_versions'], len(registered))
         self.assertEqual(set(report['first']) | set(report['unused']), locked)
         self.assertFalse(set(report['first']) & set(report['unused']))
-        self.assertEqual(len(report['first']), 2898)
+        self.assertEqual(len(report['first']), 2899)
         self.assertEqual(report['first']['ms-s01-ep00-art-001-v1']['opening'], 'sunrise')
-        self.assertEqual(report['episodes']['MS-S01-EP00']['registered'], 44)
+        self.assertEqual(report['episodes']['MS-S01-EP00']['registered'], 45)
         self.assertEqual(sum(row['routes'] for row in report['episodes'].values()), 578)
 
     def test_infeasible_paths_keep_original_route_numbers(self):
