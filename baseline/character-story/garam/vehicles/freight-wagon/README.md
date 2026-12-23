@@ -34,3 +34,13 @@
 09는 후면 위쪽에서 내려다본 r4 채택본이다. 뒤판에서 본 상자와 베자루의 배치는 09를 따르고, 앞판 경사는 02, 상자 높이는 08을 우선한다.
 
 10은 여행 짐을 추가한 후면 쿼터뷰 r1 채택본이다. 09의 뒤쪽 상자와 베자루를 그대로 두고 앞쪽에 자루, 나무통, 사과 바구니, 소포와 담요를 단 배낭을 싣는다. 좌석까지 갖춘 장면은 03을 따른다.
+
+## 가람편 제작 입력 이력
+
+제작 당시 파일명은 각 YAML의 `inputs`에 보존한다. 아래 삽화는 모두 등록 버전 `v1`을 사용했다.
+
+| 당시 파일명 | 현행 등록 ID | 사용처 |
+|---|---|---|
+| `ms-s01-ep01-art-004-v1.webp` | `image.backend.story.cs-garam-ep01-art-004` | [freight-wagon-interior-v1](freight-wagon-interior-v1.yaml) |
+| `ms-s01-ep01-art-010-v1.webp` | `image.backend.story.cs-garam-ep01-art-010` | [freight-wagon-interior-v1](freight-wagon-interior-v1.yaml) · [freight-wagon-tallies-v1](freight-wagon-tallies-v1.yaml) |
+| `ms-s01-ep01-art-011-v1.webp` | `image.backend.story.cs-garam-ep01-art-011` | [freight-wagon-interior-v1](freight-wagon-interior-v1.yaml) |

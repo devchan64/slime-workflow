@@ -2,7 +2,7 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [meadow-first-light-v1.webp](meadow-first-light-v1.webp) | 오프닝 장면 | `image.backend.story.ms-s01-ep00-art-001` | v1 | `3b467fe195e78061169d0ad446ba4ad4f1e1b7a8d0607d4688cd066652df73fc` |
+| [meadow-first-light-v1.webp](meadow-first-light-v1.webp) | 오프닝 장면 | `image.backend.story.cs-garam-ep00-art-001` | v1 | `3b467fe195e78061169d0ad446ba4ad4f1e1b7a8d0607d4688cd066652df73fc` |
 | [meadow-eagle-view-v1.png](meadow-eagle-view-v1.png) | 필드 조감 참고 · r6 채택 | `baseline.field.meadow.eagle-view` | v1 | `4d6daa071b6da7734e71307441a979b18223d0133c3807ea59a202154f722f53` |
 | [meadow-ward-tower-v1.png](meadow-ward-tower-v1.png) | 이슬온 양식의 첫빛탑과 귀환로 | `baseline.field.meadow.ward-tower` | v1 | `5412de03330b38ace58622e7a958978ba7e1bded57d6a3f14b73ace65677179c` |
 | [첫빛탑 외부 투상도](meadow-ward-tower-elevations-v1.png) | 정면·측면·후면 | `baseline.field.meadow.ward-tower.elevations` | v1 | `7a04f6b87c19111284783ccc245bdefa6482971a830525619709d348a6d8890e` |
@@ -32,7 +32,7 @@
 
 ### 오프닝 원화 정리 이력
 
-- 수레 자국은 필드 링크만 제거했다. 원본 `image.backend.story.ms-s01-ep00-art-004` v1은 유지한다. SHA-256 `badab123f6a70794b9cc3e59f8a5b161aef6eddc45c453d819581e1eac3a9d84`.
+- 수레 자국은 필드 링크만 제거했다. 원본 `image.backend.story.cs-garam-ep00-art-004` v1은 유지한다. SHA-256 `badab123f6a70794b9cc3e59f8a5b161aef6eddc45c453d819581e1eac3a9d84`.
 - 2026-12-21 재제작한 필드 전용 이슬방울 `baseline.field.meadow.dewdrop` v1은 폐기했다. SHA-256 `495d2bfe1b559d094ab13fa7faafa540e80f08903d5cb7aad8814e70fe117f8a`.
 
 ## 첫빛탑 생존자 인계 지점 v1
@@ -171,7 +171,7 @@
 교체 전 SHA-256 `6731ae63b136443e17536adb72e59e64774202abcdafde48edaa48c8df0220e1`
 
 - 상태: 2026-12-15 사용자 채택. 제작용 베이스라인으로, 게임에 직접 표시하는 등록 에셋은 아니다.
-- 출처: OpenAI 이미지 편집 `exec-8aa2732b-fcaf-46e7-b324-b27e33e2d3b9.png`. 기존 조감 원화 `2026-12-15_20-39-18-b7109b9d`를 이슬 초원 전경 `image.ui.world-map.meadow` v1 및 오프닝 장면 `image.backend.story.ms-s01-ep00-art-001` v1을 참조해 편집했다. 원화는 야외 필드 전체 맵 PNG SHA-256 `8f6c2aa18aeb2653e5d0f0886d77ab98e94060a4fb9520892b1eafe1cddc4f94`를 참조해 생성했다.
+- 출처: OpenAI 이미지 편집 `exec-8aa2732b-fcaf-46e7-b324-b27e33e2d3b9.png`. 기존 조감 원화 `2026-12-15_20-39-18-b7109b9d`를 이슬 초원 전경 `image.ui.world-map.meadow` v1 및 오프닝 장면 `image.backend.story.cs-garam-ep00-art-001` v1을 참조해 편집했다. 원화는 야외 필드 전체 맵 PNG SHA-256 `8f6c2aa18aeb2653e5d0f0886d77ab98e94060a4fb9520892b1eafe1cddc4f94`를 참조해 생성했다.
 - 반영: 완만한 초원, 아침 햇살, 흰 꽃과 흙길의 분위기를 적용하고 중앙 길·연못 두 곳·우측 상단 건물의 대략적인 관계를 유지했다.
 - 사용 범위: 지역의 분위기와 전체 구성을 위한 시각 참고다. 추가된 지형·먼 수계·세부 길과 실제 이동 연결, 지형 및 통행 판정은 맵 원본을 따른다.
 
