@@ -1,5 +1,5 @@
 import SegmentedControl from "./SegmentedControl.jsx";
-import {storySelection,storySelectionUrl,playbackPath,followPlaybackPath} from "./ui/story/episode.mjs";
+import {storyLabel,storySelection,storySelectionUrl,playbackPath,followPlaybackPath} from "./ui/story/episode.mjs";
 import StoryImage from "./ui/story/StoryImage.jsx";
 import OpeningReview from "./ui/story/OpeningReview.jsx";
 import EpisodeReview,{useEpisode} from "./ui/story/EpisodeReview.jsx";
@@ -375,7 +375,7 @@ function Workbench(){
       <div className="story-scene-picker">
         <label>에피소드<select value={selection} onChange={e=>changeScope(e.target.value)}>
           <option value="opening">오프닝</option>
-          {Object.entries(episodes??{[episode]:""}).map(([id,title])=><option key={id} value={id}>{id} {title}</option>)}
+          {Object.entries(episodes??{[episode]:""}).map(([id,title])=><option key={id} value={id}>{storyLabel(id)} {title}</option>)}
           <option value="all">전체 대본</option><option value="special">오프닝 · 초안 · 검수본</option>
         </select></label>
         {scope!=="opening"&&<><label>장면 검색<input type="search" value={sceneSearchText} placeholder="장면 ID 또는 제목" onChange={e=>{setSceneSearchText(e.target.value);chooseScene("");}}/></label>

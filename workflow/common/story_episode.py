@@ -38,7 +38,7 @@ def asset_catalog(root, *, verify_files=False):
     return {Path(filename).stem for filename in registered}, locked
 
 
-def season_routes(root, *, review_episode=None):
+def story_routes(root, *, review_episode=None):
     # 실행 코드는 고정된 작업공간에서만 읽고 설정 경로는 자료로 전달한다.
     script = Path(__file__).resolve().parents[3] / 'slime-server-private/scripts/character_story_routes.py'
     command = [sys.executable, '-I', str(script), '--root', str(root)]
@@ -98,17 +98,17 @@ def pending_frames(root, routes, frames):
 
 def story_progress(root, *, verify_files=False):
     registered, locked = asset_catalog(root, verify_files=verify_files)
-    season = season_routes(root)
+    story = story_routes(root)
     frames = production_frames(root)
     first = defaultdict(dict)
-    for step, asset in season['opening'].items():
+    for step, asset in story['opening'].items():
         first[asset].setdefault('opening', step)
     used = defaultdict(set)
     result = {}
-    for episode, scenes in season['episodes'].items():
+    for episode, scenes in story['episodes'].items():
         paths = set()
         for scene in scenes:
-            for row in season['routes'][scene]:
+            for row in story['routes'][scene]:
                 path = scene + '/' + row['route']
                 paths.add(path)
                 asset = row['asset']
@@ -128,7 +128,7 @@ def story_progress(root, *, verify_files=False):
     for episode, summary in result.items():
         summary['provided'] = sorted({asset for other, items in used.items() if other != episode
                                       for asset in items if asset.startswith(episode.lower() + '-')})
-    return dict(episodes=result, first=first, pending=pending_frames(root, season['routes'], frames),
+    return dict(episodes=result, first=first, pending=pending_frames(root, story['routes'], frames),
                 unused=sorted(locked - first.keys()),
                 registered_versions=len(registered), locked_versions=len(locked))
 
@@ -143,8 +143,8 @@ def episode_review(episode, root=None):
 
     assets = {}
     registered, locked = asset_catalog(root)
-    season = season_routes(root, review_episode=episode)
-    titles, episodes, scene_titles = season['titles'], season['episodes'], season['scenes']
+    story = story_routes(root, review_episode=episode)
+    titles, episodes, scene_titles = story['titles'], story['episodes'], story['scenes']
     frames = production_frames(root)
     locked_keys = {asset.rsplit('-', 1)[0] for asset in locked}
     for asset in sorted(registered):
@@ -157,7 +157,7 @@ def episode_review(episode, root=None):
         raise ValueError('등록된 에피소드를 선택하세요.')
     if not locked or locked - assets.keys():
         raise ValueError('삽화 잠금 목록과 제작 지시를 대조하세요.')
-    archive = season['archivedReview']
+    archive = story['archivedReview']
     decisions = archive or {}
     scenes = {}
     rows = []
@@ -165,7 +165,7 @@ def episode_review(episode, root=None):
         for scene in names:
             if owner == episode:
                 scenes[scene] = scene + ' ' + scene_titles[scene]
-            for row in season['routes'][scene]:
+            for row in story['routes'][scene]:
                 key = scene + '/' + row['screen']
                 if row['asset']:
                     if row['asset'] not in locked:

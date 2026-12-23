@@ -1,7 +1,7 @@
 import {storySpeakerName} from "../../storyEditorState.mjs";
 import StoryImage,{ImageRevision} from "./StoryImage.jsx";
 import React,{useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
-import {reviewKind,productionRequest,choiceDisplay,currentReviewAssets,readNotes,groups,routeKey,screenKey,screens,reviewStep,changePictures} from "./episode.mjs";
+import {storyLabel,matchesStoryImage,reviewKind,productionRequest,choiceDisplay,currentReviewAssets,readNotes,groups,routeKey,screenKey,screens,reviewStep,changePictures} from "./episode.mjs";
 
 const kinds=["유지 확인","연결 수정","재생성","신규 제작","보완 선택"];
 const states=["미검토","작업 대기","수정 완료","검수 완료","보류"];
@@ -232,8 +232,8 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
           <StoryImage loading="lazy" asset={asset} alt={assets[asset]?.frame}
             onZoom={()=>{setZoom(asset);dialog.current.showModal();}}/>
           {asset&&<>
-            <div className="episode-heading"><span>{asset}</span>
-              <RefreshButton title="삽화 새로고침" label={asset+" 삽화 새로고침"}
+            <div className="episode-heading"><span>{storyLabel(asset)}</span>
+              <RefreshButton title="삽화 새로고침" label={storyLabel(asset)+" 삽화 새로고침"}
                 disabled={refreshing} onClick={()=>refreshImage(asset)}/>
             </div>
             <details><summary>전체 사용처 {assets[asset]?.uses.length}곳</summary>{assets[asset]?.uses.join(" · ")}</details>
@@ -269,22 +269,22 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
                 {r.routes.map(x=><option key={x}>{x}</option>)}
               </select>}
             </div>}
-            {r.prior&&<p>과거 권고 · {r.prior.kind} {r.prior.target} — {r.prior.reason}
-              {r.prior.original!==r.asset&&<strong> (당시 {r.prior.original}에서 변경됨)</strong>}</p>}
+            {r.prior&&<p>과거 권고 · {r.prior.kind} {storyLabel(r.prior.target)} — {r.prior.reason}
+              {r.prior.original!==r.asset&&<strong> (당시 {storyLabel(r.prior.original)}에서 변경됨)</strong>}</p>}
             {selected===key&&panel&&<fieldset className="episode-edit" aria-label={key+(panel==="review"?" 검수":" 삽화 교체")} disabled={!recorded}><Inspector position={position} key={route} {...{r,note,rows,assets,episode,save,undoNote,panel,branch,route}}/></fieldset>}
           </div>;
         })}</div>
       </div>
     </React.Fragment>)}
     <dialog ref={dialog} onClose={()=>setZoom("")}><button onClick={()=>dialog.current.close()}>닫기</button>
-      {zoom&&<StoryImage asset={zoom} alt={zoom}/>}</dialog>
+      {zoom&&<StoryImage asset={zoom} alt={storyLabel(zoom)}/>}</dialog>
   </div></ImageRevision.Provider>;
 }
 
 function Inspector({position,r,note,rows,assets,episode,save,undoNote,panel,branch,route}){
   const key=screenKey(r);
   const saved=position.inspector?.key===key&&position.inspector.route===route?position.inspector:null;
-  const [query,search]=useState(saved?.query??episode.toLowerCase());
+  const [query,search]=useState(saved?.query??storyLabel(episode));
   const [candidate,pick]=useState(saved&&(!saved.candidate||Object.hasOwn(assets,saved.candidate))?saved.candidate:note.asset||"");
   const [file,setFile]=useState(null);
   useEffect(()=>()=>{if(file)URL.revokeObjectURL(file);},[file]);
@@ -305,7 +305,7 @@ function Inspector({position,r,note,rows,assets,episode,save,undoNote,panel,bran
     if(x.asset!==r.asset||rows.some(y=>y.scene===x.scene&&y.screen===x.screen&&y.asset!==x.asset))break;
     range.push(x);
   }
-  const matches=Object.keys(assets).filter(id=>(id+" "+assets[id].frame).includes(query.trim().toLowerCase()));
+  const matches=Object.keys(assets).filter(id=>matchesStoryImage(id,assets[id].frame,query));
   const hasCandidate=Boolean(candidate&&candidate!==r.asset);
   const patch=value=>save([[key,value]]);
   const kind=reviewKind(note);
@@ -324,7 +324,7 @@ function Inspector({position,r,note,rows,assets,episode,save,undoNote,panel,bran
     <button onClick={()=>download(episode+"-"+r.scene+"-"+r.screen,productionRequest(episode,r,note,context,candidate))}>제작 요청서 내려받기</button>
     {!!note.log?.length&&<button onClick={()=>{undoNote(key);pick(note.log.at(-1).asset||"");}}>직전 판정 변경 취소</button>}
     {!!note.log?.length&&<details><summary>변경 이력 {note.log?.length||0}건</summary>
-      {note.log?.map((x,i)=><p key={i}>{x.at} 변경 전 · {x.kind} {x.status} {x.asset||r.asset} {x.memo}</p>)}
+      {note.log?.map((x,i)=><p key={i}>{x.at} 변경 전 · {x.kind} {x.status} {storyLabel(x.asset||r.asset)} {x.memo}</p>)}
     </details>}
     </>:<>
     <label>제작 결과 비교 · 등록 전 미리보기
@@ -338,12 +338,12 @@ function Inspector({position,r,note,rows,assets,episode,save,undoNote,panel,bran
     </label>
     <select aria-label="교체 후보" value={candidate} onChange={e=>pick(e.target.value)}>
       <option value="">후보 {matches.length}점</option>
-      {[...new Set([candidate,...matches])].filter(Boolean).map(id=><option key={id} value={id}>{id} {assets[id]?.frame}</option>)}
+      {[...new Set([candidate,...matches])].filter(Boolean).map(id=><option key={id} value={id}>{storyLabel(id)} {assets[id]?.frame}</option>)}
     </select>
     {(file||hasCandidate)&&<div className="episode-strip">
-      <div><StoryImage asset={r.asset} alt="원본"/>{r.asset&&`원본 · ${r.asset}`}</div>
+      <div><StoryImage asset={r.asset} alt="원본"/>{r.asset&&`원본 · ${storyLabel(r.asset)}`}</div>
       {file&&<div><img src={file} alt="제작 결과"/>제작 결과 · 미등록</div>}
-      {hasCandidate&&<div><StoryImage asset={candidate} alt="후보"/>후보 · {candidate}</div>}
+      {hasCandidate&&<div><StoryImage asset={candidate} alt="후보"/>후보 · {storyLabel(candidate)}</div>}
     </div>}
     <div className="story-toolbar">
       {r.variant?<p>경로에 따라 그림이 다릅니다. 경로별 연결은 대본에서 직접 편집하세요.</p>:<>

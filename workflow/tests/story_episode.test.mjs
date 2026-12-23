@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {reviewKind,productionRequest,choiceDisplay,changePictures,groups,screens,screenKey,reviewStep,playbackPath,followPlaybackPath} from "../../gui/ui/story/episode.mjs";
+import {storyLabel,matchesStoryImage,reviewKind,productionRequest,choiceDisplay,changePictures,groups,screens,screenKey,reviewStep,playbackPath,followPlaybackPath} from "../../gui/ui/story/episode.mjs";
 
 const row={scene:"MS-SC0015",route:"DSL-01",screen:"step-04",asset:"a"};
 test("같은 그림은 경로를 합치고 분기별 그림은 따로 보존한다",()=>{
@@ -139,4 +139,15 @@ test("과거 권고는 현재 판정과 제작 요청서의 앞뒤 화면에 포
   const note={kind:"유지 확인",memo:"현재 의견"};
   assert.deepEqual(productionRequest("ep",selected,note,context,"b"),
     {...request,kind:note.kind,instructions:note.memo,proposal:"b"});
+});
+
+test("가람편의 에피소드와 삽화는 표시명과 원래 ID 모두로 찾는다",()=>{
+  const id="ms-s01-ep00-art-071-v4";
+  assert.equal(storyLabel("MS-S01-EP00"),"가람편 EP00");
+  assert.equal(storyLabel(id),"가람편 EP00 · 삽화 071 · v4");
+  assert.equal(storyLabel("ms-s01-ep07-art-008-main"),"가람편 EP07 · 삽화 008 · main");
+  assert.equal(storyLabel("MS-SC0001"),"MS-SC0001");
+  for(const query of [storyLabel("MS-S01-EP00"),"삽화 071",id,"MS-S01-EP00","저장고"])
+    assert.ok(matchesStoryImage(id,"저장고",query));
+  assert.ok(!matchesStoryImage(id,"저장고","가람편 EP01"));
 });

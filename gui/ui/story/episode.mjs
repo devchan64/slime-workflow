@@ -1,3 +1,17 @@
+// 화면 표시만 바꾼다. 대본 참조와 저장 데이터에는 원래 ID를 사용한다.
+export function storyLabel(id){
+  if(typeof id!=="string")return id;
+  const match=/^ms-s01-ep([0-9]{2})(?:-art-([0-9]{3})(?:-(main|v[0-9]+))?)?$/i.exec(id);
+  if(!match)return id;
+  const [,episode,art,version]=match;
+  return ["가람편 EP"+episode,art&&"삽화 "+art,version].filter(Boolean).join(" · ");
+}
+
+export function matchesStoryImage(id,frame,query){
+  const term=query.trim().toLowerCase();
+  return [id,storyLabel(id),frame].some(value=>value?.toLowerCase().includes(term));
+}
+
 export const screenKey=r=>r.scene+"/"+r.screen+(r.variant?"/"+r.asset:"");
 export const stepId=r=>r.screen.split(".")[0];
 // 접근 안내와 실제 이동 명령 모두 approach라는 화면 ID를 쓴다.
