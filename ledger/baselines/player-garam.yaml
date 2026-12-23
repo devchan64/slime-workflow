@@ -1,5 +1,5 @@
 schema: 1
-sha256: 9436f96cb4ed4d2bf681a8978829f239e68ddf4436c9d8a47f0958dbcdf79435
+sha256: 717d967ef6503f10cbb7b6ea235afd685a938295b6801b9775a4865fc81f6ab9
 sheets:
   - - player/garam/sprite-sheets/garam-boxing-one-two-right-12fps-v1.png
     - animation:
@@ -972,6 +972,270 @@ sheets:
         height: 4096
         width: 7168
       sourceSha256: 8bd2316f0a5ea8ec8f7d28e8f51b2d2431bc468ea3195f7b970c7cd318bc5601
+  - - player/garam/sprite-sheets/garam-longsword-hurt-right-12frames-main.png
+    - animation:
+        action: hurt
+        direction: right
+        fps: 12
+        frame_order:
+          - 1
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+          - 7
+          - 8
+          - 9
+          - 10
+          - 11
+          - 12
+        loop: false
+        page: 1
+        page_count: 1
+      bodyReference:
+        frameId: frame.0
+        headY: 114
+      coordinates: garam-longsword-hurt-right-12frames-main.coordinates.json
+      description: 가람 롱소드 피격 main · r4 개선본 · 오른쪽 12프레임 단발
+      gameBodyHeight: 80
+      generation_source:
+        fps: 24
+        frames_one_based:
+          - 1
+          - 27
+          - 24
+          - 21
+          - 22
+          - 24
+          - 26
+          - 28
+          - 30
+          - 33
+          - 37
+          - 56
+        id: 2026-12-24_05-35-40-9ede0cac
+        revision: r4
+        service: minimax-h3-i2v
+      height: 2304
+      image: garam-longsword-hurt-right-12frames-main.png
+      image_sha256: 1f3eddc6dd8e1aace15b913b6e7b6cc754116a02229370cd7162fb0744c130bb
+      image_size:
+        - 3072
+        - 2304
+      layout:
+        columns: 4
+        frame_count: 12
+        frame_width: 768
+        row_heights:
+          - 768
+          - 768
+          - 768
+        rows: 3
+      schema_version: 1
+      sha256: 1f3eddc6dd8e1aace15b913b6e7b6cc754116a02229370cd7162fb0744c130bb
+      width: 3072
+    - fps: 12
+      frames:
+        - anchor:
+            x: 242
+            y: 660
+          frameId: frame.0
+          rect:
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+          source:
+            anchorX: 242
+            anchorY: 660
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 242
+            y: 660
+          frameId: frame.1
+          rect:
+            height: 768
+            width: 768
+            x: 768
+            y: 0
+          source:
+            anchorX: 242
+            anchorY: 660
+            height: 768
+            width: 768
+            x: 768
+            y: 0
+        - anchor:
+            x: 242
+            y: 660
+          frameId: frame.2
+          rect:
+            height: 768
+            width: 768
+            x: 1536
+            y: 0
+          source:
+            anchorX: 242
+            anchorY: 660
+            height: 768
+            width: 768
+            x: 1536
+            y: 0
+        - anchor:
+            x: 242
+            y: 660
+          frameId: frame.3
+          rect:
+            height: 768
+            width: 768
+            x: 2304
+            y: 0
+          source:
+            anchorX: 242
+            anchorY: 660
+            height: 768
+            width: 768
+            x: 2304
+            y: 0
+        - anchor:
+            x: 242
+            y: 660
+          frameId: frame.4
+          rect:
+            height: 768
+            width: 768
+            x: 0
+            y: 768
+          source:
+            anchorX: 242
+            anchorY: 660
+            height: 768
+            width: 768
+            x: 0
+            y: 768
+        - anchor:
+            x: 242
+            y: 660
+          frameId: frame.5
+          rect:
+            height: 768
+            width: 768
+            x: 768
+            y: 768
+          source:
+            anchorX: 242
+            anchorY: 660
+            height: 768
+            width: 768
+            x: 768
+            y: 768
+        - anchor:
+            x: 242
+            y: 660
+          frameId: frame.6
+          rect:
+            height: 768
+            width: 768
+            x: 1536
+            y: 768
+          source:
+            anchorX: 242
+            anchorY: 660
+            height: 768
+            width: 768
+            x: 1536
+            y: 768
+        - anchor:
+            x: 242
+            y: 660
+          frameId: frame.7
+          rect:
+            height: 768
+            width: 768
+            x: 2304
+            y: 768
+          source:
+            anchorX: 242
+            anchorY: 660
+            height: 768
+            width: 768
+            x: 2304
+            y: 768
+        - anchor:
+            x: 242
+            y: 660
+          frameId: frame.8
+          rect:
+            height: 768
+            width: 768
+            x: 0
+            y: 1536
+          source:
+            anchorX: 242
+            anchorY: 660
+            height: 768
+            width: 768
+            x: 0
+            y: 1536
+        - anchor:
+            x: 242
+            y: 660
+          frameId: frame.9
+          rect:
+            height: 768
+            width: 768
+            x: 768
+            y: 1536
+          source:
+            anchorX: 242
+            anchorY: 660
+            height: 768
+            width: 768
+            x: 768
+            y: 1536
+        - anchor:
+            x: 242
+            y: 660
+          frameId: frame.10
+          rect:
+            height: 768
+            width: 768
+            x: 1536
+            y: 1536
+          source:
+            anchorX: 242
+            anchorY: 660
+            height: 768
+            width: 768
+            x: 1536
+            y: 1536
+        - anchor:
+            x: 242
+            y: 660
+          frameId: frame.11
+          rect:
+            height: 768
+            width: 768
+            x: 2304
+            y: 1536
+          source:
+            anchorX: 242
+            anchorY: 660
+            height: 768
+            width: 768
+            x: 2304
+            y: 1536
+      image: garam-longsword-hurt-right-12frames-main.png
+      schemaVersion: 1
+      sha256: 1f3eddc6dd8e1aace15b913b6e7b6cc754116a02229370cd7162fb0744c130bb
+      sheet:
+        height: 2304
+        width: 3072
+      sourceSha256: 1f3eddc6dd8e1aace15b913b6e7b6cc754116a02229370cd7162fb0744c130bb
   - - player/garam/sprite-sheets/garam-longsword-push-kick-right-22frames-main.png
     - anchor_status: 프레임별 지지 발 하단 중앙 자동 추정 · 접지 검수 필요
       animation:
