@@ -11,6 +11,16 @@ ROOT = Path(__file__).resolve().parents[3] / 'slime-server-private/docs/design/w
 
 @skipUnless(ROOT.is_dir(), '공식 대본이 있는 작업공간에서 검사')
 class EpisodeReviewTest(TestCase):
+    def test_prologue_battle_flow(self):
+        rows = episode_review('CS-GARAM-EP00', ROOT)['rows']
+        battles = [r for r in rows if r['op'] == 'battle']
+        self.assertEqual({r['battle']['encounter'] for r in battles}, {'passive', 'story-escort', 'story-passage', 'story-courtyard'})
+        for r in battles:
+            flow = r['battle']
+            self.assertEqual((flow['defeat'], flow['escape']), (r['screen'], r['screen']))
+            self.assertTrue(any(x['scene'] == r['scene'] and x['route'] == r['route']
+                                and x['screen'] == flow['victory'] and r['screen'] in x['victory'] for x in rows))
+
     def test_owner_frame_after_production_note(self):
         frames = production_frames(ROOT)
         self.assertIn('문틈', frames['cs-garam-ep00-art-052'])

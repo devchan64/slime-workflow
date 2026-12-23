@@ -137,6 +137,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
   const visible=ordered.filter(r=>(!search.trim()||matches.includes(r.scene))&&(!scene||r.scene===scene)&&(!route||r.routes.includes(route))
     &&(!filter||(filter==="판정만"?kind(r):filter===kind(r)||filter===status(r))));
   const blocks=groups(visible,notes);
+  const battles=visible.filter(r=>r.battle);
   const marked=visible.filter(kind);
   const rowsByScene=useMemo(()=>{
     const counts=new Map();
@@ -204,6 +205,14 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
           <option value="" disabled>장면 바로가기</option>
           {[...starts].map(id=><option key={id} value={id}>{scenes[id]}</option>)}
         </select>}
+        {!!battles.length&&<select aria-label="전투 바로가기" value="" onChange={e=>{
+          const line=document.getElementById(e.target.value);
+          line?.querySelector(".episode-dialogue")?.focus({preventScroll:true});
+          line?.scrollIntoView({block:"center"});
+        }}>
+          <option value="" disabled>전투 바로가기 ({battles.length})</option>
+          {battles.map(r=><option key={screenKey(r)} value={screenKey(r)}>{scenes[r.scene]} · {r.screen}</option>)}
+        </select>}
         {!!marked.length&&<> <button onClick={()=>jump(-1)}>이전 판정</button>
         <button onClick={()=>jump(1)}>다음 판정</button></>}
         <span>{visible.length}화면</span>
@@ -250,8 +259,17 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
             {labels.has(r)&&<strong className="episode-branch">{labels.get(r)}</strong>}
             <button type="button" className="episode-dialogue" aria-expanded={selected===key}
               onClick={()=>toggleLine(key)}>
-              <small>{r.screen} {r.victory&&" · 선행 승리 "+r.victory}{summary&&" · "+summary}</small>
-              {choice?<span className="episode-choice">
+              <small>{r.screen} {r.victory&&" · 전투 승리 후 진행 · "+r.victory}{summary&&" · "+summary}</small>
+              {r.battle?<span className="episode-battle">
+                <strong>전투 진입 · {r.battle.encounter}</strong>
+                <span>{r.text}</span>
+                <span className="episode-outcomes">
+                  {[["victory","승리"],["defeat","패배"],["escape","도주"]].map(([outcome,label])=>{
+                    const target=r.battle[outcome];
+                    return target&&<span key={outcome}><b>{label}</b> → {target===r.screen?"재도전":target}</span>;
+                  })}
+                </span>
+              </span>:choice?<span className="episode-choice">
                 <b>{choice.prompt||"선택지"}</b>
                 {choice.options.map(({id,text,number})=><span className="episode-option" key={number} title={id}>
                   <strong>{number}</strong><span>{text}</span>
