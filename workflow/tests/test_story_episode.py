@@ -18,11 +18,24 @@ class EpisodeReviewTest(TestCase):
         self.assertEqual(len({(r['scene'], r['screen']) for r in rows if r['prior']}), 77)
 
     def test_catalog(self):
+        scenes = set()
+        paths = set()
+        total = 0
         for episode in episode_review('MS-S01-EP01', ROOT)['episodes']:
             data = episode_review(episode, ROOT)
             self.assertTrue(data['rows'])
-            self.assertTrue(all(r['asset'] in data['assets'] and r['text'] != '대본 대조 필요'
-                                for r in data['rows']))
+            self.assertTrue(scenes.isdisjoint(data['scenes']))
+            scenes.update(data['scenes'])
+            total += len(data['rows'])
+            paths.update((r['scene'], r['route']) for r in data['rows'])
+            missing = [r for r in data['rows'] if not r['asset']]
+            self.assertEqual(len(missing), 214 if episode == 'MS-S01-EP00' else 0)
+            self.assertTrue(all('MS-SC0005' <= r['scene'] <= 'MS-SC0014' for r in missing))
+            for row in data['rows']:
+                if row['asset']:
+                    self.assertIn(row['asset'], data['assets'])
+                self.assertNotIn(row['text'], ('', '대본 대조 필요'))
+        self.assertEqual((len(scenes), len(paths), total), (413, 578, 12678))
         with self.assertRaises(ValueError):
             episode_review('../MS-S01-EP01', ROOT)
 
@@ -35,3 +48,13 @@ class EpisodeReviewTest(TestCase):
             '`RETIE_ROPE` 내가 자루를 뺄게. 둘이 상자 좀 들어 줘.',
         ])
         self.assertEqual(choices['MS-SC0002', 'step-02'].count('`STONE_ROAD`'), 1)
+
+    def test_branch_pictures_and_victories(self):
+        rows = episode_review('MS-S01-EP03', ROOT)['rows']
+        pictures = {r['route']: r['asset'] for r in rows
+                    if r['scene'] == 'MS-SC0078' and r['screen'] == 's11'}
+        self.assertEqual(pictures, {'DSL-01': 'ms-s01-ep03-art-047-v1',
+                                    'DSL-02': 'ms-s01-ep03-art-059-v1'})
+        rows = episode_review('MS-S01-EP02', ROOT)['rows']
+        self.assertTrue(any(r['scene'] == 'MS-SC0037' and r['victory'] == 'entrance;exit'
+                            for r in rows))

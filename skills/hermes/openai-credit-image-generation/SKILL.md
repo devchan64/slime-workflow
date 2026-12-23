@@ -33,7 +33,7 @@ SLIME 작업 자료에 적용한다. 신규 채택본은 `main`, 리비전은 `r
 
 ## SLIME 메인스토리 삽화
 
-- `illustrated-edition/episode-queue.csv`와 `episode-id-map.csv`에서 현재 ID와 이전 ID를 함께 확인한다. 양쪽 ID의 영수증과 원장, 검수 보류 여부를 대조한다. 교차 참조는 소유 에피소드의 파일 한 건으로 처리한다. 예를 들어 확정본 `season-01/ep00-prologue/ms-s01-ep00-art-013-v1.webp`는 관리 ID `image.backend.story.ms-s01-ep00-art-013`과 버전 `v1`으로 분리 등록한다. 신규 삽화는 채택본에 `main`, 리비전에 `r1`부터 붙인다. 기존 삽화를 재확정할 때도 이전 원본과 등록 이력을 보존하고 `v1`을 유지한다.
+- `main-story/illustrations/`의 에피소드별 소유 삽화에서 현재 ID와 이전 ID를 함께 확인한다. 양쪽 ID의 영수증과 원장, 검수 보류 여부를 대조한다. 교차 참조는 소유 에피소드의 파일 한 건으로 처리한다. 예를 들어 확정본 `season-01/ep00-prologue/ms-s01-ep00-art-013-v1.webp`는 관리 ID `image.backend.story.ms-s01-ep00-art-013`과 버전 `v1`으로 분리 등록한다. 신규 삽화는 채택본에 `main`, 리비전에 `r1`부터 붙인다. 기존 삽화를 재확정할 때도 이전 원본과 등록 이력을 보존하고 `v1`을 유지한다.
 
 - `skill_view(name='slime-writer-document', file_path='references/story-illustration-preparation.md')`로 해당 스킬의 ‘메인스토리 삽화 생성 조건’을 확인한다. 원본 검색 후 실제 전송문에 공통 화풍 원문과 천·가죽 복색, 금속 갑옷 금지, 16:9 필수 단서와 공개 제한을 반영한다. 미등록 장소는 필드·도시의 유사 환경을 참고해 대본에 맞춰 구성한다.
 - PNG 4장을 넘으면 같은 인물의 승인 얼굴과 전신을 인물별 한 장으로 묶는다. 예를 들어 두 인물의 원본 네 장과 장소 한 장을 참조 시트 두 장과 장소 한 장으로 전달한다. 실행 폴더에 원본별 경로·해시·배치와 시트 해시를 기록하고 실제 첨부 순서·인물 대응을 검증한다. 인물이나 장소를 임의로 빼지 않는다.

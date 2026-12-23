@@ -54,7 +54,7 @@ read_hermes_writer_index_status 등 실제 제공 도구로 색인 상태를 확
 
 ## 삽화 지정 전 기존 원본 검색
 
-메인스토리는 `illustrations/README.md`에서 에피소드 소유·외부 참조를 확인하고 `illustrated-edition/episode-id-map.csv`로 이전 ID까지 검색한다. 장면의 `ref`와 공용 팔레트를 함께 읽는다. 다른 부의 그림은 소유 키를 그대로 참조하며 재사용을 위해 번호나 파일을 새로 만들지 않는다.
+메인스토리는 `illustrations/README.md`에서 에피소드 소유·외부 참조를 확인하고 `illustrated-edition/episode-migration.md`로 이전 ID까지 검색한다. 장면의 `ref`와 공용 팔레트를 함께 읽는다. 다른 부의 그림은 소유 키를 그대로 참조하며 재사용을 위해 번호나 파일을 새로 만들지 않는다.
 
 한 화면의 대본을 고치거나 삽화를 지정할 때도 먼저 기존 그림을 찾는다. 메인스토리는 `docs/design/world/main-story/illustrated-edition/editorial-guide.md`의 ‘삽화 지정 전 기존 원본 찾기’를 따른다. 직전·이전 화면, 전체 편성표와 별칭, 미연결 등록 원본, 진행 중인 제작 요청까지 확인한다. 인물·소품·행동의 다른 표현으로도 검색한다.
 
