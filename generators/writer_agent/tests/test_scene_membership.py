@@ -20,8 +20,8 @@ class StoryMembershipIntegration(unittest.TestCase):
         config = dict(write_roots=['world'], excluded_roots=[], protected_paths=[])
         for path in ('history/retired-id-map.md', 'reviews/pass-10/review-r1.md',
                      'illustrated-edition/episode-reviews/notes.md'):
-            self.assertFalse(allow_document_write(config, 'world/main-story/' + path))
-        self.assertTrue(allow_document_write(config, 'world/main-story/scenes/MS-SC0001.md'))
+            self.assertFalse(allow_document_write(config, 'world/character-story/' + path))
+        self.assertTrue(allow_document_write(config, 'world/character-story/scenes/MS-SC0001.md'))
 
     def test_archive_is_explicit_lookup_only(self):
         from generators.writer_agent.design_references import read_design_references
@@ -34,7 +34,7 @@ class StoryMembershipIntegration(unittest.TestCase):
             state.mkdir()
             config = dict(document_root=str(docs), state_root=str(state),
                           write_roots=['world'], protected_paths=[], excluded_roots=[])
-            base = docs / 'world/main-story'
+            base = docs / 'world/character-story'
             for name in ('history', 'reviews/pass-10', 'illustrated-edition/episode-reviews'):
                 (base / name).mkdir(parents=True)
                 (base / name / 'old.md').write_text('# 보류\n\n미채택 자료\n')
@@ -42,8 +42,8 @@ class StoryMembershipIntegration(unittest.TestCase):
             archive.write_text('# 과거\n\n[현행](../active.md)\n')
             (base / 'history/map.yaml').write_text('previous_id: old\n')
             (base / 'active.md').write_text('# 현행\n\n[과거](history/old.md)\n')
-            active = 'world/main-story/active.md'
-            history = 'world/main-story/history/old.md'
+            active = 'world/character-story/active.md'
+            history = 'world/character-story/history/old.md'
             self.assertEqual(read_design_references(config, dict(target=active))['total'], 0)
             self.assertEqual(read_design_references(config, dict(target=history))['total'], 2)
             vector = lambda _: [1.0] * EMBEDDING_VECTOR_DIMENSIONS
@@ -91,7 +91,7 @@ class StoryMembershipIntegration(unittest.TestCase):
     def test_generic_edits_cannot_restore_membership_tables(self):
         from generators.writer_agent.story_consistency import validate_story_document_change
 
-        path = 'world/main-story/scenes/MS-SC0001.md'
+        path = 'world/character-story/scenes/MS-SC0001.md'
         text = '# MS-SC0001 첫 장면\n\n본문\n'
         validate_story_document_change(path, text, text + '## 연출\n')
         with self.assertRaisesRegex(ValueError, '표제'):
@@ -99,7 +99,7 @@ class StoryMembershipIntegration(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '소속'):
             validate_story_document_change(path, text, text + '[MS-S01-EP00 공용 팔레트](old.md)\n')
         with self.assertRaisesRegex(ValueError, '목록'):
-            validate_story_document_change('world/main-story/scenes/guide.md', '# 연출\n',
+            validate_story_document_change('world/character-story/scenes/guide.md', '# 연출\n',
                                            '# 연출\n[MS-SC0001 첫 장면](MS-SC0001.md)\n')
 
     def test_recover_membership_and_reject_obsolete_proposal(self):

@@ -44,7 +44,7 @@ class WorkflowSkillTests(unittest.TestCase):
                         '대본, 지시 작성 가이드', '프롤로그 대본 작성', '36번 장면 연출 지시 작성'):
             with self.subTest(request=request):
                 self.assertIn('writer-document', select_workflow_skills(request))
-        self.assertIn('writer-document', select_workflow_skills('메인스토리 삽화를 지정하기 전에 기존 그림을 찾아줘'))
+        self.assertIn('writer-document', select_workflow_skills('캐릭터 스토리 삽화를 지정하기 전에 기존 그림을 찾아줘'))
         self.assertIn('target_path', guidance)
         self.assertIn('기존 문단 한 개의 교체 제안', guidance)
         self.assertIn('원본 적용은 전체 변경안과 근거를 검토', guidance)

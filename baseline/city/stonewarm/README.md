@@ -17,18 +17,18 @@
 
 ## 배경에서 제외한 원화
 
-아래 번호와 장면 설명은 제작 당시의 기록이다. 폐기한 인물 원화는 배경 참조에서 제외하며 주요 사물은 [메인스토리 원본 목록](../../main-story/season-1/props/README.md)에서 관리한다.
+아래 번호와 장면 설명은 제작 당시의 기록이다. 폐기한 인물 원화는 배경 참조에서 제외하며 주요 사물은 [캐릭터 스토리 원본 목록](../../character-story/season-1/props/README.md)에서 관리한다.
 
 - 인물 포함으로 폐기 · 무겸 공방 05 · 무겸·가온·미레의 위치와 비례 · `stonewarm-mugyeom-workshop-blocking-v1` · SHA-256 `3f3bd291ec02536a7be1570b7086cbdf5f47dcc3d3674237c19a86023ddc1c26` · 이전 문서 기록 `828c701edc50d276643002b97e880388b09407838fd4f9a1254d8ad2f22bad4c`
 - 인물 포함으로 폐기 · 세계관 장면: 돌을 분류하고 작업을 인계하는 공방 · `stonewarm-world-scene-v1` · SHA-256 `42f752d13167f84c40d36563e7d75d3683c4c2196dc2e8e59ec64d076a1dd414` · 이전 문서 기록 `6b04850a246c5091b6f348617aafee8045efdef1eefb2f0bf5325c6604d56d79`
-- 메인스토리 이동 · [무겸 공방 06 · 기존 각인 홈을 가로지르는 새 절삭면](../../main-story/season-1/props/stonewarm-mugyeom-workshop-cut-v1.png) · SHA-256 `67c7c7c9f539f05a4d6e5f9a109a32e768a6010abcac6e5b2e761fee370e5f93`
-- 메인스토리 이동 · [무겸 공방 07 · 숟가락과 구속 부품 및 포장용 천의 비례](../../main-story/season-1/props/stonewarm-mugyeom-workshop-props-v1.png) · SHA-256 `fc38ecd10dc54a04a078f06fa1584a538e4201916b76bda98f7637e553d8c3e5`
-- 메인스토리 이동 · [로엔 증언실 07 · 두 기록과 주소 보관용 가죽 케이스](../../main-story/season-1/props/stonewarm-roen-interview-records-v1.png) · SHA-256 `8f3ea8b682cc9bb5d015809052daec602cda26a11761a28dad69f031513adfed` · 이전 문서 기록 `03ed00241fd8adc0c27000df25b150fe5c297c6d091477d6612ac212a1fb478c`
-- 메인스토리 이동 · [운송 인계처 05 · 문서 묶음·봉투·운송 서류](../../main-story/season-1/props/stonewarm-transport-handoff-records-v1.png) · SHA-256 `4362a7c66c1d8eff6382c9a4daa3ab36139faf7b6f77db01fdc32989f5e2d79b`
+- 캐릭터 스토리 이동 · [무겸 공방 06 · 기존 각인 홈을 가로지르는 새 절삭면](../../character-story/season-1/props/stonewarm-mugyeom-workshop-cut-v1.png) · SHA-256 `67c7c7c9f539f05a4d6e5f9a109a32e768a6010abcac6e5b2e761fee370e5f93`
+- 캐릭터 스토리 이동 · [무겸 공방 07 · 숟가락과 구속 부품 및 포장용 천의 비례](../../character-story/season-1/props/stonewarm-mugyeom-workshop-props-v1.png) · SHA-256 `fc38ecd10dc54a04a078f06fa1584a538e4201916b76bda98f7637e553d8c3e5`
+- 캐릭터 스토리 이동 · [로엔 증언실 07 · 두 기록과 주소 보관용 가죽 케이스](../../character-story/season-1/props/stonewarm-roen-interview-records-v1.png) · SHA-256 `8f3ea8b682cc9bb5d015809052daec602cda26a11761a28dad69f031513adfed` · 이전 문서 기록 `03ed00241fd8adc0c27000df25b150fe5c297c6d091477d6612ac212a1fb478c`
+- 캐릭터 스토리 이동 · [운송 인계처 05 · 문서 묶음·봉투·운송 서류](../../character-story/season-1/props/stonewarm-transport-handoff-records-v1.png) · SHA-256 `4362a7c66c1d8eff6382c9a4daa3ab36139faf7b6f77db01fdc32989f5e2d79b`
 
 ## 운송 인계처
 
-2026-12-20 사용자 채택 01~07. OpenAI Images API `gpt-image-2` high, 1536×864 PNG. 02·04·06·07은 폐기하고 05는 메인스토리로 옮겼다. 현행 배경은 01과 03이다.
+2026-12-20 사용자 채택 01~07. OpenAI Images API `gpt-image-2` high, 1536×864 PNG. 02·04·06·07은 폐기하고 05는 캐릭터 스토리로 옮겼다. 현행 배경은 01과 03이다.
 
 - 01은 바퀴 간판이 있는 돌온재 운송 인계처다. 건물 정면에서 보면 왼쪽 측벽에 창이 있다.
 - 03은 입구를 기준으로 왼쪽에 창문, 뒤쪽 오른편에 기록장이 있다. 긴 탁자의 양 끝과 맞은편 중앙에 의자를 한 개씩 둔다.
@@ -59,7 +59,7 @@
 
 ## 무겸 공방
 
-현행 배경은 03 평면도 한 점이다. 01·02·04·05는 폐기하고 06·07은 메인스토리로 옮겼다.
+현행 배경은 03 평면도 한 점이다. 01·02·04·05는 폐기하고 06·07은 캐릭터 스토리로 옮겼다.
 
 2026-12-19 사용자 채택 01~07. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
 

@@ -19,13 +19,13 @@
 
 ## 배경에서 제외한 원화
 
-아래 번호와 장면 설명은 제작 당시의 기록이다. 폐기한 인물 원화는 배경 참조에서 제외하며 주요 사물은 [메인스토리 원본 목록](../../main-story/season-1/props/README.md)에서 관리한다.
+아래 번호와 장면 설명은 제작 당시의 기록이다. 폐기한 인물 원화는 배경 참조에서 제외하며 주요 사물은 [캐릭터 스토리 원본 목록](../../character-story/season-1/props/README.md)에서 관리한다.
 
 - 인물 포함으로 폐기 · 중계소 18 · 감시병의 이탈 경로 · `reed-crossing-relay-escape-v1` · `baseline.field.reed-crossing.relay.escape` · v1 · SHA-256 `84800b767f1ece92dbc9d5c7b657d253d9a7a0055454160aaa7bc0681d0ddb52`
 - 인물 포함으로 폐기 · 중계소 15 · 후방 경비의 퇴로 차단 · `reed-crossing-relay-rear-guard-v1` · `baseline.field.reed-crossing.relay.rear-guard` · v1 · SHA-256 `2d1c1556b1cd27ca73ff2841b0170c547d053f91569fd8f0120dc459d1831c89`
 - 인물 포함으로 폐기 · 중계소 12 · 다미의 부축과 이동 동선 · `reed-crossing-relay-rescue-v1` · `baseline.field.reed-crossing.relay.rescue` · v1 · SHA-256 `38ccdc8f4019b7a0f43cac1f44a12478c1143d3029254c300214a0129380f3a5`
-- 메인스토리 이동 · [빈 적재장 05 · 화로와 소각된 장부](../../main-story/season-1/props/reed-crossing-empty-yard-brazier-v1.png) · `baseline.field.reed-crossing.empty-yard.brazier` · v1 · SHA-256 `62696498e818097d7a2ea7c4f64ce358ffc9e102365192399747f11ec1c2e975`
-- 메인스토리 이동 · [중계소 17 · 인수표와 구속 부품의 분리 보관](../../main-story/season-1/props/reed-crossing-relay-evidence-v1.png) · `baseline.field.reed-crossing.relay.evidence` · v1 · SHA-256 `cccc34e77a791d5ec8eb868309f131324c9bc293a614fd0515da751ad531ba0a`
+- 캐릭터 스토리 이동 · [빈 적재장 05 · 화로와 소각된 장부](../../character-story/season-1/props/reed-crossing-empty-yard-brazier-v1.png) · `baseline.field.reed-crossing.empty-yard.brazier` · v1 · SHA-256 `62696498e818097d7a2ea7c4f64ce358ffc9e102365192399747f11ec1c2e975`
+- 캐릭터 스토리 이동 · [중계소 17 · 인수표와 구속 부품의 분리 보관](../../character-story/season-1/props/reed-crossing-relay-evidence-v1.png) · `baseline.field.reed-crossing.relay.evidence` · v1 · SHA-256 `cccc34e77a791d5ec8eb868309f131324c9bc293a614fd0515da751ad531ba0a`
 
 ### 필드 화풍 3차 검수 이력
 
@@ -34,13 +34,13 @@
 ### 필드 화풍 2차 검수 채택본
 
 - OpenAI API · [reed-crossing-escort-v1.png](reed-crossing-escort-v1.png) · [reed-crossing-landing-post-v1.png](reed-crossing-landing-post-v1.png) · [reed-crossing-relay-bolt-v1.png](reed-crossing-relay-bolt-v1.png) · 폐기한 reed-crossing-relay-rear-guard-v1 · 폐기한 reed-crossing-relay-escape-v1 · [reed-crossing-empty-yard-approach-v1.png](reed-crossing-empty-yard-approach-v1.png)
-- 이미지젠 · [reed-crossing-empty-yard-overview-v1.png](reed-crossing-empty-yard-overview-v1.png) · [reed-crossing-empty-yard-brazier-v1.png](../../main-story/season-1/props/reed-crossing-empty-yard-brazier-v1.png) · [reed-crossing-empty-yard-ruts-v1.png](reed-crossing-empty-yard-ruts-v1.png)
+- 이미지젠 · [reed-crossing-empty-yard-overview-v1.png](reed-crossing-empty-yard-overview-v1.png) · [reed-crossing-empty-yard-brazier-v1.png](../../character-story/season-1/props/reed-crossing-empty-yard-brazier-v1.png) · [reed-crossing-empty-yard-ruts-v1.png](reed-crossing-empty-yard-ruts-v1.png)
 
 필드 전용으로 분리한 빈 적재장 전경은 폐기했다. 25장면의 EP01-041 원본은 유지한다.
 
 2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [reed-crossing-eagle-eye-v1.png](reed-crossing-eagle-eye-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
-스토리 삽화는 에셋 저장소의 등록 원본에 연결한다. 장면의 시각적 참고이며 그림 속 시설·소품의 위치나 통행을 실제 맵의 배치로 확정하지 않는다. [현장 검수 기록](../../../../slime-server-private/docs/design/world/main-story/scene-trigger-review.md)에 따르면 중계소·적재장과 말뚝 등의 현장 표현은 미확정이다. 실제 위치와 이동은 등록 맵 원본을 따른다.
+스토리 삽화는 에셋 저장소의 등록 원본에 연결한다. 장면의 시각적 참고이며 그림 속 시설·소품의 위치나 통행을 실제 맵의 배치로 확정하지 않는다. [현장 검수 기록](../../../../slime-server-private/docs/design/world/character-story/scene-trigger-review.md)에 따르면 중계소·적재장과 말뚝 등의 현장 표현은 미확정이다. 실제 위치와 이동은 등록 맵 원본을 따른다.
 
 ## 이전 지역 환경 참고 v1 — 제작 이력
 
@@ -76,11 +76,11 @@
 
 ## 운송대 호위 지점
 
-2026-12-19 사용자 채택. OpenAI Images API `gpt-image-2` high, 1536×864 PNG. 갈대 여울의 조감도와 세계관 삽화, [운송대와 짐수레](../../main-story/season-1/vehicles/freight-wagon/README.md), 06 초안을 참조했다. 마지막 수레의 뒷바퀴 옆에서 호위자가 걸을 수 있는 마른 둑의 폭을 참고한다.
+2026-12-19 사용자 채택. OpenAI Images API `gpt-image-2` high, 1536×864 PNG. 갈대 여울의 조감도와 세계관 삽화, [운송대와 짐수레](../../character-story/season-1/vehicles/freight-wagon/README.md), 06 초안을 참조했다. 마지막 수레의 뒷바퀴 옆에서 호위자가 걸을 수 있는 마른 둑의 폭을 참고한다.
 
 ## 갈대 여울 인계터
 
-2026-12-19 사용자 채택. OpenAI Images API `gpt-image-2` high, 1536×864 PNG 6장. 갈대 여울 조감도·세계관 삽화와 [운송대 및 짐수레](../../main-story/season-1/vehicles/freight-wagon/README.md)를 참조했다. 원본은 `sc0018-landing/01.png`부터 `06.png`까지다. 현재는 03·04만 사용한다.
+2026-12-19 사용자 채택. OpenAI Images API `gpt-image-2` high, 1536×864 PNG 6장. 갈대 여울 조감도·세계관 삽화와 [운송대 및 짐수레](../../character-story/season-1/vehicles/freight-wagon/README.md)를 참조했다. 원본은 `sc0018-landing/01.png`부터 `06.png`까지다. 현재는 03·04만 사용한다.
 
 - 폐기한 01·02에서 진입 방향 왼쪽은 물에 잠긴 옛 인계터, 오른쪽은 상자와 자루를 쌓은 새 적재장이다. 맞은편 나무와 짧은 울타리 아래로 바퀴 자국이 이어진다.
 - 03은 말뚝의 쇠고리와 수면 높이, 04는 지도 바위와 발자국 실험 전 마른 흙의 위치를 정한다. 지도에는 푸른 물길과 갈색 길을 표시한다.
@@ -140,11 +140,11 @@
 - 17은 적재 공간의 나무 상자 위에 탄 인수표와 구속 부품을 각각 다른 천에 싼 모습이다. 갈대와 나룻배 표식, 기록란, 서명과 그을린 모서리를 유지한다.
 - 18은 정문에서 수로 반대편으로 돌아 서쪽 외벽을 따라 건물 뒤로 이어지는 길이다. 별도 후문은 없다.
 
-16·17은 OpenAI Images API로 수정한 문짝과 인수표 영역을 적용했다. 인수표의 표식은 [갈대나루 서점의 기록](../../main-story/season-1/props/reedhaven-bookshop-records-v1.png)을 참조했다.
+16·17은 OpenAI Images API로 수정한 문짝과 인수표 영역을 적용했다. 인수표의 표식은 [갈대나루 서점의 기록](../../character-story/season-1/props/reedhaven-bookshop-records-v1.png)을 참조했다.
 
 ## 빈 적재장
 
-2026-12-19 사용자 채택 01~07. 03·04·07은 폐기했고 05는 메인스토리로 옮겼다. 현행 배경은 01·02·06이다. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
+2026-12-19 사용자 채택 01~07. 03·04·07은 폐기했고 05는 캐릭터 스토리로 옮겼다. 현행 배경은 01·02·06이다. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
 
 - 01은 갈대나루에서 문을 향해 보는 방향이다. 02는 마을 쪽 문을 위에 두고, 아래쪽은 갈대 둑길로 열린다.
 - 폐기한 04에서 마을 쪽을 보면 왼쪽에 지붕이 온전한 빈 적재대, 오른쪽에 화로가 있다. 수레와 화물은 이미 반출됐다.

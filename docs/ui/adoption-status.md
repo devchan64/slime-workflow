@@ -4,11 +4,11 @@
 
 이 문서는 관측 당시의 기록이다. 규칙 작성, 로컬 구현, 원격 반영, 실제 화면 검증은 각각 구분한다. 아래 2026-11-22 내용은 당시 로컬 작업 트리 기준이며 관련 구현의 원격 반영을 뜻하지 않는다.
 
-## 메인스토리 편집기 실제 화면 검수 · 2026-12-15
+## 캐릭터 스토리 편집기 실제 화면 검수 · 2026-12-15
 
 후속 확인: 동일 UI 번들을 유지해 8770 서버를 갱신한 뒤 `app.css` HTTP 200과 실제 스타일 적용을 확인했다. 1280·589·390px에서 문서 전체 가로 넘침 없이 타임라인이 별도 스크롤되는 것을 확인했다. 390px의 표시된 주요 조작 57개는 높이 44px 이상이었고, 조건 JSON 오류 안내와 단일 구간 수정·취소 및 키보드 초점 복귀를 확인했다. 병렬 구간의 적용·저장, 다른 장면과 스크린리더 전체 검수는 수행하지 않았다. 아래 표는 스타일 복구 전의 관측을 보존한다.
 
-`http://127.0.0.1:8770/management/frame/story-editor/`를 비파괴로 열어 데스크톱(`1280×900`)과 좁은 화면(`589×900`, `390×844` CSS px)에서 확인했다. 기존 데이터 저장·교체 확정·YAML 내보내기 실행은 하지 않았으며 브라우저 콘솔 JS 오류는 0건이었다. 목표 기준은 [메인스토리 편집기](../management-ui.md#메인스토리-편집기)와 통합 UI 가이드의 [장면·타임라인 편집](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-tool-page.html#story-timeline-editor)에 반영했다.
+`http://127.0.0.1:8770/management/frame/story-editor/`를 비파괴로 열어 데스크톱(`1280×900`)과 좁은 화면(`589×900`, `390×844` CSS px)에서 확인했다. 기존 데이터 저장·교체 확정·YAML 내보내기 실행은 하지 않았으며 브라우저 콘솔 JS 오류는 0건이었다. 목표 기준은 [캐릭터 스토리 편집기](../management-ui.md#캐릭터-스토리-편집기)와 통합 UI 가이드의 [장면·타임라인 편집](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-tool-page.html#story-timeline-editor)에 반영했다.
 
 | 심각도 | 실제 관측 결함 | 확인 화면·재현 조건 |
 |---|---|---|

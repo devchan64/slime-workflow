@@ -6,7 +6,7 @@
 
 ## 배경에서 제외한 원화
 
-아래 번호와 장면 설명은 제작 당시의 기록이다. 폐기한 인물 원화는 배경 참조에서 제외하며 주요 사물은 [메인스토리 원본 목록](../../main-story/season-1/props/README.md)에서 관리한다.
+아래 번호와 장면 설명은 제작 당시의 기록이다. 폐기한 인물 원화는 배경 참조에서 제외하며 주요 사물은 [캐릭터 스토리 원본 목록](../../character-story/season-1/props/README.md)에서 관리한다.
 
 - 인물 포함으로 폐기 · 07 · 재집결 위치와 반원 표식 · `broken-quarry-rally-blocking-v1` · `baseline.field.broken-quarry.rally.blocking` · v1 · SHA-256 `e54bade15ff245c905c1be13c053cc667e0e48e13304bd1d16ac68f942e280e4`
 - 인물 포함으로 폐기 · 05 · 미레 시점에서 라온이 보이는 위치 · `broken-quarry-rally-visible-v1` · `baseline.field.broken-quarry.rally.visible` · v1 · SHA-256 `c7dbfffa018247bf5611144f8928578487506ea3c792f534e5a287be2352d6ca`
@@ -15,9 +15,9 @@
 - 인물 포함으로 폐기 · 19 · 문서 매듭에서 돌 틈으로 이어지는 끈 · `broken-quarry-return-cord-v1` · `baseline.field.broken-quarry.return.cord` · v1 · SHA-256 `61b72831bdb597ba514fb959bb1a1572093c8c5dc749f8e3738ac51a82dd3f9d`
 - 인물 포함으로 폐기 · 17 · 귀환 중 후방 경계와 추적병 배치 · `broken-quarry-return-pursuit-v1` · `baseline.field.broken-quarry.return.pursuit` · v1 · SHA-256 `6dd591059593e5595f1fc701afbf7aa395a63d4aaeb9272f713552a65e48882c`
 - 인물 포함으로 폐기 · 20 · 귀환 방향에서 본 돌판과 라온 · `broken-quarry-return-sightline-v1` · `baseline.field.broken-quarry.return.sightline` · v1 · SHA-256 `428d797cb99e9d93f532d33f4ec2dbf1ba7d15f5159807a0f2f5a8e61ed215eb`
-- 메인스토리 이동 · [13 · 문서 묶음과 봉인 봉투](../../main-story/season-1/props/broken-quarry-record-yard-chest-v1.png) · `baseline.field.broken-quarry.record-yard.chest` · v1 · SHA-256 `379b777a762a43d0f0dfa9f75887aa51b4301ef6ef722abbcff2b81c1334045d`
-- 메인스토리 이동 · [15 · 금속 부품의 절삭면과 두 기록](../../main-story/season-1/props/broken-quarry-record-yard-collar-v1.png) · `baseline.field.broken-quarry.record-yard.collar` · v1 · SHA-256 `a7b26442fd0c7c48f50f96fb9aa82805a6d0cbe8588b671ab1a6e9c6d7126c6f`
-- 메인스토리 이동 · [14 · 주문서와 인계 지시의 글줄](../../main-story/season-1/props/broken-quarry-record-yard-orders-v1.png) · `baseline.field.broken-quarry.record-yard.orders` · v1 · SHA-256 `90e128a4faa6d525775518298a87f4bf713e33a95a8b2e8e3c75c0c6da5d3896`
+- 캐릭터 스토리 이동 · [13 · 문서 묶음과 봉인 봉투](../../character-story/season-1/props/broken-quarry-record-yard-chest-v1.png) · `baseline.field.broken-quarry.record-yard.chest` · v1 · SHA-256 `379b777a762a43d0f0dfa9f75887aa51b4301ef6ef722abbcff2b81c1334045d`
+- 캐릭터 스토리 이동 · [15 · 금속 부품의 절삭면과 두 기록](../../character-story/season-1/props/broken-quarry-record-yard-collar-v1.png) · `baseline.field.broken-quarry.record-yard.collar` · v1 · SHA-256 `a7b26442fd0c7c48f50f96fb9aa82805a6d0cbe8588b671ab1a6e9c6d7126c6f`
+- 캐릭터 스토리 이동 · [14 · 주문서와 인계 지시의 글줄](../../character-story/season-1/props/broken-quarry-record-yard-orders-v1.png) · `baseline.field.broken-quarry.record-yard.orders` · v1 · SHA-256 `90e128a4faa6d525775518298a87f4bf713e33a95a8b2e8e3c75c0c6da5d3896`
 
 - 구도 중복으로 폐기 · 02 · 첫 굽이와 수레 자국 · `baseline.field.broken-quarry.rally.bend` · v1 · SHA-256 `9012baae6918c093f3dc2637039388082373c376028d72c43397a5dbfd4d4cfe`
 - 구도 중복으로 폐기 · 04 · 회색 돌판과 목재 지지대 · `baseline.field.broken-quarry.rally.slab` · v1 · SHA-256 `7d31523137b742b4a402bec88b19318bf759d7403c042bd56773d52b329eaf44`
@@ -53,7 +53,7 @@
 
 ## 기록 파기 구역
 
-2026-12-19 사용자 채택 08~15. 이후 08~12는 폐기하고 13~15는 메인스토리로 옮겼다. 아래는 제작 당시의 기록이다. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
+2026-12-19 사용자 채택 08~15. 이후 08~12는 폐기하고 13~15는 캐릭터 스토리로 옮겼다. 아래는 제작 당시의 기록이다. OpenAI Images API `gpt-image-2` high, 1536×864 PNG.
 
 - 08은 재집결 지점 돌판 너머로 본 원경이다. API로 복원한 바닥에 기존 보관함을 오른쪽으로 52px 옮겨 합성했다.
 - 09~11에서 진입 방향을 기준으로 왼쪽 수레길에 경계조가 선다. 파기조는 화로 오른쪽과 보관함 사이에서 종이를 불에 넣는다. 적재대 오른쪽으로 퇴로가 이어진다.
@@ -74,7 +74,7 @@
 
 - 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 에셋은 아니다.
 - 출처: OpenAI 내장 이미지 생성 `exec-77b85141-785c-4c24-9859-830d463a18bf.png`. `image.ui.world-map.broken-quarry` v1 SHA-256 `4b1810e656329c8a1bf6927fa24992ce95788d0e237c8c2c265325d8bea1d714`, 석재 단구·권양기·색감. 참조 2: `image.backend.story.meadow-cart-tracks-v1.webp` v1 SHA-256 `6e2685a44e29ae84d558ecbef0ca184464a43313e0ecd1f378a82051bd92185f`, 가까운 길 장면의 구도와 화풍만 참조한다.
-- 근거: `slime-server-private/docs/design/world/cities/REGIONAL-LIFE.md`는 버려진 채석 흔적이 결정도마뱀 서식지가 되었다고 설명하며 채광·광석 드롭을 가정하지 않는다. `slime-assets/assets/maps/field_tiles/broken-quarry.yaml`에는 깨진 석판·절단 석재·갈라진 돌과 작업 도구가 있다. `slime-server-private/docs/design/world/main-story/scene-trigger-review.md`의 0029 렌더링 관찰에는 석재 단구·권양기와 돌 운반 소품이 보이나 스토리 보관함 등 실제 관계는 미확정이다. 실제 배치·이동은 맵 원본을 따른다.
+- 근거: `slime-server-private/docs/design/world/cities/REGIONAL-LIFE.md`는 버려진 채석 흔적이 결정도마뱀 서식지가 되었다고 설명하며 채광·광석 드롭을 가정하지 않는다. `slime-assets/assets/maps/field_tiles/broken-quarry.yaml`에는 깨진 석판·절단 석재·갈라진 돌과 작업 도구가 있다. `slime-server-private/docs/design/world/character-story/scene-trigger-review.md`의 0029 렌더링 관찰에는 석재 단구·권양기와 돌 운반 소품이 보이나 스토리 보관함 등 실제 관계는 미확정이다. 실제 배치·이동은 맵 원본을 따른다.
 - 생성 지시: Use case: stylized-concept. Create a landscape environmental reference for the fantasy field Broken Quarry. Image 1 is its field thumbnail: use the pale stone terraces, cut blocks, old timber hoist and dusty warm colors. Image 2 is another field's illustration: use only its close traveler-height framing and rendering approach, not its meadow, flowers or buildings. Show an abandoned quarry route at human eye level, bordered by broken stone slabs and cut blocks; an idle weathered wooden hoist stands on a terrace. Sparse plants grow between rocks. There is no active extraction. Refined 2D fantasy game illustration with fine warm brown outlines and soft cel shading. Simplify small details into clear grouped shapes while preserving subtle painted texture. Use gently softened shadow transitions, restrained highlights and material-appropriate texture. Keep silhouettes clear and readable. No people, animals, text, grid or UI. Atmospheric reference, not a precise map.
 - 검토: 석재 단구와 권양기·마른 길이 보이고 사람·동물·문자는 없다. 권양기에 돌이 매달려 있어 작업이 진행 중인 듯 읽힐 수 있으며, 수레 자국과 전경 나무는 생성된 해석이다. 방치 상태와 현장 배치의 확정 근거로 사용하지 않는다.
 - 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.

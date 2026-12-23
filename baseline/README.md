@@ -35,24 +35,24 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 
 과거 실행 기록의 입력 경로는 당시 출처로 보존한다. 공개 자산에 비공개 설계·인증정보를 포함하지 않는다.
 
-## 메인스토리 주요 사물
+## 캐릭터 스토리 주요 사물
 
-[시즌 1 주요 사물 11점](main-story/season-1/props/README.md) · 인수표와 기록물, 봉인 봉투, 구속 부품, 소각된 장부 등
+[시즌 1 주요 사물 11점](character-story/season-1/props/README.md) · 인수표와 기록물, 봉인 봉투, 구속 부품, 소각된 장부 등
 
-주요 사물의 원화와 제작 기록은 `baseline/main-story/` 아래 해당 시즌에 보관한다. 도시나 필드에 등장하는 주요 사물도 메인스토리로 분류한다. 지역 문서에서 사물의 외형이나 상태를 설명할 때는 메인스토리 원본을 링크한다.
+주요 사물의 원화와 제작 기록은 `baseline/character-story/` 아래 해당 시즌에 보관한다. 도시나 필드에 등장하는 주요 사물도 캐릭터 스토리로 분류한다. 지역 문서에서 사물의 외형이나 상태를 설명할 때는 캐릭터 스토리 원본을 링크한다.
 
 ## 시즌 1 프롤로그 포로
 
-[저장고 포로 4방향 v1](main-story/season-1/ep00-prologue/prisoner/prisoner-four-directions-v1.png) · [제작 정보](main-story/season-1/ep00-prologue/prisoner/manifest.yaml) · 검토 대기. 062 재생성본 오른쪽 인물의 외형과 복장 기준이다. 배경과 조명은 장면별 원화를 따른다.
+[저장고 포로 4방향 v1](character-story/season-1/ep00-prologue/prisoner/prisoner-four-directions-v1.png) · [제작 정보](character-story/season-1/ep00-prologue/prisoner/manifest.yaml) · 검토 대기. 062 재생성본 오른쪽 인물의 외형과 복장 기준이다. 배경과 조명은 장면별 원화를 따른다.
 
-## 메인스토리 시즌 1 프롤로그 운송대 제작 기준
+## 캐릭터 스토리 시즌 1 프롤로그 운송대 제작 기준
 
 | 대상 | 참조 원화 | 장면에서 대조할 부분 |
 |---|---|---|
-| 나귀 | [회색 나귀 v1](main-story/season-1/animals/gray-draft-donkey/gray-draft-donkey-v1.png) | 긴 귀, 밝은 주둥이, 짧은 갈기, 앞발을 든 보행 자세와 갈색 가죽 마구 |
-| 짐수레 | [네 바퀴 짐수레 v1](main-story/season-1/vehicles/freight-wagon/freight-wagon-v1.png) | 낮은 판자 짐칸, 앞뒤 차축, 작은 앞바퀴와 큰 뒷바퀴, 앞차축 쪽에서 뻗는 두 끌채 |
+| 나귀 | [회색 나귀 v1](character-story/season-1/animals/gray-draft-donkey/gray-draft-donkey-v1.png) | 긴 귀, 밝은 주둥이, 짧은 갈기, 앞발을 든 보행 자세와 갈색 가죽 마구 |
+| 짐수레 | [네 바퀴 짐수레 v1](character-story/season-1/vehicles/freight-wagon/freight-wagon-v1.png) | 낮은 판자 짐칸, 앞뒤 차축, 작은 앞바퀴와 큰 뒷바퀴, 앞차축 쪽에서 뻗는 두 끌채 |
 
-운송대 장면을 그릴 때 두 원화를 각각 입력한다. 결착 상태의 배치와 비례, 앞차대와 마구의 형태는 채택된 [나귀와 짐수레 결착도 v1](main-story/season-1/vehicles/freight-wagon/donkey-hitched-wagon-v1.png)을 참조한다. 나귀는 앞바퀴보다 앞에 서고 두 끌채는 몸 양옆을 지난다. 화물 고정줄은 상자에서 짐칸의 고리로 이어진다. 인물의 자세와 짐의 배치는 해당 장면 대본에서 가져온다.
+운송대 장면을 그릴 때 두 원화를 각각 입력한다. 결착 상태의 배치와 비례, 앞차대와 마구의 형태는 채택된 [나귀와 짐수레 결착도 v1](character-story/season-1/vehicles/freight-wagon/donkey-hitched-wagon-v1.png)을 참조한다. 나귀는 앞바퀴보다 앞에 서고 두 끌채는 몸 양옆을 지난다. 화물 고정줄은 상자에서 짐칸의 고리로 이어진다. 인물의 자세와 짐의 배치는 해당 장면 대본에서 가져온다.
 
 ## 베이스라인 스프라이트 시트
 

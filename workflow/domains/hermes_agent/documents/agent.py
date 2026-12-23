@@ -247,7 +247,7 @@ def build_duplicate_proposal(current_document_entries,current_review_entries,cur
 
 def allow_membership_metadata_write(current_config_values, current_proposal_values, current_relative_path):
     from .documents import is_path_within
-    metadata_document_paths = {'world/main-story/classification.yaml'}
+    metadata_document_paths = {'world/character-story/classification.yaml'}
     return (current_proposal_values.get('operation') == 'story-membership'
             and current_relative_path in metadata_document_paths
             and is_path_within(current_relative_path, current_config_values['write_roots'])

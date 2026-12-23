@@ -6,7 +6,7 @@
 
 ## 배경 원화 기준
 
-도시와 필드의 베이스라인은 지형과 시설의 형태와 배치를 보여 준다. 전경과 조감도부터 시설 내부와 세부 구도까지 인물을 넣지 않는다. 주요 사물의 원화는 [메인스토리](README.md#메인스토리-주요-사물)에서 관리한다.
+도시와 필드의 베이스라인은 지형과 시설의 형태와 배치를 보여 준다. 전경과 조감도부터 시설 내부와 세부 구도까지 인물을 넣지 않는다. 주요 사물의 원화는 [캐릭터 스토리](README.md#캐릭터-스토리-주요-사물)에서 관리한다.
 
 생성 요청에 인물 제외를 명시한다. 기존 참조 이미지에 인물이 있어도 지형과 시설만 참고한다. 검수 시 원경의 행인과 실루엣까지 확인하고 인물이 포함된 이미지는 배경 베이스라인으로 채택하지 않는다.
 
@@ -45,7 +45,7 @@
 
 | 지역 | 월드맵 전경 | 높은 사선 원경 | 눈높이·낮은 사선 장면 | 국소 원화·시설 |
 |---|---|---|---|---|
-| [이슬온](city/iseulon/README.md) | — | [v1](city/iseulon/iseulon-eagle-eye-v1.png) | — | [공동 마당과 시장 차양](city/iseulon/iseulon-courtyard-v1.webp) · [길드 회관](city/iseulon/README.md#길드-회관) · [수레와 호위 동선](main-story/season-1/vehicles/freight-wagon/README.md) |
+| [이슬온](city/iseulon/README.md) | — | [v1](city/iseulon/iseulon-eagle-eye-v1.png) | — | [공동 마당과 시장 차양](city/iseulon/iseulon-courtyard-v1.webp) · [길드 회관](city/iseulon/README.md#길드-회관) · [수레와 호위 동선](character-story/season-1/vehicles/freight-wagon/README.md) |
 | [갈대나루](city/reedhaven/README.md) | [썸네일](city/reedhaven/reedhaven-v1.png) | [v1](city/reedhaven/reedhaven-eagle-eye-v1.png) | [서점과 기록 열람 자리](city/reedhaven/README.md#서점과-기록-열람-자리) · [보호 지점](city/reedhaven/README.md#갈대나루-보호-지점) | — |
 | [돌온재](city/stonewarm/README.md) | [썸네일](city/stonewarm/stonewarm-v1.png) | [v1](city/stonewarm/stonewarm-eagle-eye-v1.png) | — | [무겸 공방](city/stonewarm/README.md#무겸-공방) |
 | [곡온벌](city/grainstead/README.md) | — | [v1](city/grainstead/grainstead-eagle-eye-v1.png) | — | — |

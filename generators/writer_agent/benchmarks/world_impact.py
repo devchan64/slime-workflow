@@ -44,7 +44,7 @@ def run_impact_benchmark(document_root_path, index_database_path, embedding_serv
     with sqlite3.connect(index_database_path.resolve().as_uri()+'?mode=ro', uri=True) as index_database:
         selected_document_paths = set()
         for document_path, indexed_source_hash in index_database.execute(
-                "SELECT path,hash FROM documents WHERE path LIKE 'world/%.md' AND path NOT LIKE 'world/main-story/%'"):
+                "SELECT path,hash FROM documents WHERE path LIKE 'world/%.md' AND path NOT LIKE 'world/character-story/%'"):
             source_file_path = document_root_path / document_path
             if source_file_path.is_file() and sha256(source_file_path.read_bytes()).hexdigest() == indexed_source_hash:
                 selected_document_paths.add(document_path)

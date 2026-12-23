@@ -9,12 +9,12 @@ from .story_ontology import STORY_REGISTER_PATH, index_manuscript_sections, read
 
 SCENE_LIST_LINK = re.compile(r'(?m)^\[(MS-SC[0-9]{4}) [^\n]+?\]\(MS-SC[0-9]{4}\.md\)$')
 SCENE_PARENT_LINK = re.compile(r'(?m)^\[(MS-CH[0-9]+ [^\n]+?\]\([^)]+\) · \[MS-EV[0-9]+|MS-S01-EP[0-9]+ 공용 팔레트)\b')
-SCENE_PATH = re.compile(r'world/main-story/scenes/(MS-SC[0-9]{4})\.md')
+SCENE_PATH = re.compile(r'world/character-story/scenes/(MS-SC[0-9]{4})\.md')
 
 
 def validate_story_document_change(path, before, after):
     """일반 편집과 장면 전용 편집에 같은 원본 경계를 적용한다."""
-    if not path.startswith('world/main-story/scenes/'):
+    if not path.startswith('world/character-story/scenes/'):
         return
     match = SCENE_PATH.fullmatch(path)
     if not match:

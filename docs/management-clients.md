@@ -1115,7 +1115,7 @@ Agent Hub 요청·답변의 공통 필수 작성 항목과 Codex·Antigravity·H
 
 ### 대사 편집과 원장 동기화
 
-[메인스토리 편집기](tools/story-editor/README.md)와 CLI는 `story-editor` 서비스의 `dialogue-workspace` 명령을 공유한다. DEV 게임 콘텐츠 API 연결 설정을 사용한다.
+[캐릭터 스토리 편집기](tools/story-editor/README.md)와 CLI는 `story-editor` 서비스의 `dialogue-workspace` 명령을 공유한다. DEV 게임 콘텐츠 API 연결 설정을 사용한다.
 
 ```bash
 ./scripts/workflow.sh help story-editor dialogue-workspace

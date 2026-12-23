@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | 이미지 생성·편집 | MiniMax H3 이미지·건물·마네킨·캐릭터·표정·소품·식생·빌보드 가이드·심리스 타일 | 이미지 도구 | 참조 순서, 입력 복원, 결과 조회 |
 | 영상·동작 | MiniMax H3 FL2VA·Ref2VA, Kimodo, DWPose | 영상·모션 도구 | 조건 입력과 결과 재생 |
-| 메인스토리 | `story-editor` | 장면 검수 | 대본과 단계별 진행 |
+| 캐릭터 스토리 | `story-editor` | 장면 검수 | 대본과 단계별 진행 |
 | --- | --- | --- | --- |
 | 오디오·텍스트 | `music-heartmula`, `sfx-dasheng-audiogen`, `prompt-translation`, `writer-agent` | 각 생성 폼 | 입력·이력·결과, 음악·효과음 재생 중 접기와 오류 |
 | 모델 관리 | `model-management` | 생성기의 모델 준비 링크로 이동 | 목록·카탈로그·백업 비교의 조회 상태와 선택 복구 |

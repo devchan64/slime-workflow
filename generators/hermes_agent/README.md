@@ -1004,9 +1004,9 @@ MiniMax H3 이미지의 LCM은 새 요청의 기본 실험 샘플러다. 대화 
 
 격리 헤르메스에 본문 제안을 요청하려면 사용자 메시지 첫 줄에 `장면 본문 제안`, 다음 줄에 `scene_id`, `revision`, `source_hash`, `before`, `after`를 담은 JSON 객체를 넣는다. 반환된 작업 ID로 작가 자료를 검토한다. 적용 요청은 첫 줄에 `장면 제안 적용`, 다음 줄에 검토한 `id`와 `proposal_hash`를 담는다. 외부 MCP에서는 `propose_hermes_story_body_edit`와 `apply_hermes_story_edit`가 같은 작가 서비스를 사용한다.
 
-장면 소속 변경은 격리 헤르메스의 `장면 소속 제안` 또는 MCP `propose_hermes_scene_membership`으로 제안한다. 조회 응답에서 가져온 `scene_id`, `revision`, `source_hash`와 대상 사건 `event_id`를 전달한다. 장면 번호의 진행 순서를 보존하는 이동을 지원한다. 변경 대상은 `classification.yaml` 한 파일이다. 부모와 형제 순서 차이를 검토한 뒤 본문 변경과 같은 적용 도구를 호출한다. 비공개 서버 루트에서 `.venv/bin/python scripts/main_story_report.py --lookup MS-SC0004`로 상위 경로와 원본을 조회한다. 사건 ID를 지정하면 하위 장면도 표시한다. 색인·분량·에피소드 편성은 등록부에서 계산한다.
+장면 소속 변경은 격리 헤르메스의 `장면 소속 제안` 또는 MCP `propose_hermes_scene_membership`으로 제안한다. 조회 응답에서 가져온 `scene_id`, `revision`, `source_hash`와 대상 사건 `event_id`를 전달한다. 장면 번호의 진행 순서를 보존하는 이동을 지원한다. 변경 대상은 `classification.yaml` 한 파일이다. 부모와 형제 순서 차이를 검토한 뒤 본문 변경과 같은 적용 도구를 호출한다. 비공개 서버 루트에서 `.venv/bin/python scripts/character_story_report.py --lookup MS-SC0004`로 상위 경로와 원본을 조회한다. 사건 ID를 지정하면 하위 장면도 표시한다. 색인·분량·에피소드 편성은 등록부에서 계산한다.
 
-메인스토리의 `history/`, `reviews/`, `illustrated-edition/episode-reviews/`는 현행 학습·검색·편집 근거와 제안 판본 계산에서 제외한다. 이 경로를 포함한 이전 색인은 학습 갱신이 필요하다. 과거 번호와 검수본의 링크를 조사할 때는 아래 참조 조회에서 대상 파일 경로를 직접 지정한다. 이력의 내용은 현행 원장을 판정하는 데 사용하지 않는다.
+캐릭터 스토리의 `history/`, `reviews/`, `illustrated-edition/episode-reviews/`는 현행 학습·검색·편집 근거와 제안 판본 계산에서 제외한다. 이 경로를 포함한 이전 색인은 학습 갱신이 필요하다. 과거 번호와 검수본의 링크를 조사할 때는 아래 참조 조회에서 대상 파일 경로를 직접 지정한다. 이력의 내용은 현행 원장을 판정하는 데 사용하지 않는다.
 
 설계 문서 전체의 명시적 참조는 외부 MCP의 `read_design_document_references` 또는 격리 헤르메스의 `management-status.py design-references '{"target":"SYS-0068"}'`로 조회한다. `target`에는 현재 색인 범위의 문서 상대 경로도 지정할 수 있다. 각 결과는 참조를 작성한 문서와 대상 문서, 원문 줄 번호·링크·원문 해시를 제공한다. 후속 페이지에는 반환된 `next_offset`을 사용한다.
 

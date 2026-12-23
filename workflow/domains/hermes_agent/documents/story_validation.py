@@ -23,7 +23,7 @@ def project_story_register(register_document_entries):
                                   STORY_GRAPH_VOCABULARY[current_register_entry['parent_id']]))
         story_data_graph.add((current_subject_node, STORY_GRAPH_VOCABULARY.order, Literal(current_register_entry['order'])))
         story_data_graph.add((current_subject_node, STORY_GRAPH_VOCABULARY.source,
-                              URIRef('urn:slime:main-story-document:' + quote(current_register_entry['source']))))
+                              URIRef('urn:slime:character-story-document:' + quote(current_register_entry['source']))))
     return story_data_graph
 
 

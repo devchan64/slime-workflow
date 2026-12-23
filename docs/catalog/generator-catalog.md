@@ -53,7 +53,7 @@
 | MiniMax H3 표정 생성기 | `minimax-h3-expression-generator` | `/management/frame/minimax-h3-expression-generator/` |
 | 건물 에셋 관리 | `building-editor` | `/management/frame/building-editor/` |
 | 빌보드 에셋 관리 | `asset-editor` | `/management/frame/asset-editor/` |
-| 메인스토리 편집기 | `story-editor` | `/management/frame/story-editor/` |
+| 캐릭터 스토리 편집기 | `story-editor` | `/management/frame/story-editor/` |
 | 모델 다운로드·빌드 상태 | `model-management` | `/management/frame/model-management/` |
 | 발광 이펙트 좌표 검수 | `effect-editor` | `/management/frame/effect-editor/` |
 | 스프라이트 시트 편집기 | `sprite-sheet-editor` | `/management/frame/sprite-sheet-editor/` |

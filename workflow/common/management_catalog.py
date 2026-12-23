@@ -70,7 +70,7 @@ NATIVE_MANAGEMENT_APPLICATIONS |= MINIMAX_PROFILE_PATHS.keys()
 REACT_REVIEW_PATHS['story-editor'] = '/management/frame/story-editor/'
 NATIVE_MANAGEMENT_APPLICATIONS |= {'story-editor'}
 DEFAULT_PAGE_RECORDS=(
-    {'id':'story-editor','label':'메인스토리 편집기','path':REACT_REVIEW_PATHS['story-editor'],'category':'map-review','uiMode':'react','description':'스토리 DSL 대본 편집 · 단계 실행 · 분기와 중단점 검수'},
+    {'id':'story-editor','label':'캐릭터 스토리 편집기','path':REACT_REVIEW_PATHS['story-editor'],'category':'map-review','uiMode':'react','description':'스토리 DSL 대본 편집 · 단계 실행 · 분기와 중단점 검수'},
     *({'id': f'minimax-h3-{name}-generator', 'label': f'MiniMax H3 {label} 생성기', 'path': MINIMAX_PROFILE_PATHS[f'minimax-h3-{name}-generator'], 'category': 'image-generation', 'uiMode': 'react', 'description': f'{label} 프롬프트 · MiniMax 이미지 이력 공유'} for name, label in MINIMAX_IMAGE_PROFILES.items()),
     {'id':'model-management','label':'모델 다운로드·빌드 상태','path':REACT_REVIEW_PATHS['model-management'],'category':'model-management','uiMode':'react','description':'생성기 모델 다운로드와 GPU 빌드 상태'},
     {'id':'sprite-sheet-editor','label':'스프라이트 시트 편집기','path':REACT_REVIEW_PATHS['sprite-sheet-editor'],'category':'animation-tool','uiMode':'react','description':'프레임 크롭 · 앵커 정렬 · 시트와 좌표맵 출력'},

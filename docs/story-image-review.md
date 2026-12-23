@@ -8,7 +8,7 @@
 
 원본과 납품 크기에서 갈색 착색, 과도한 입자, 사진식 미세 묘사를 확인한다. 장소와 시간대에 따른 차이를 감안하고 화풍과 앞 컷의 연속성을 따로 판정한다.
 
-도시·필드 배경 베이스라인은 지형과 시설을 담는다. 인물 원화를 첨부하지 않고 생성 지시에 인물 제외를 명시한다. 원경의 행인이나 사람 실루엣이 보이면 채택하지 않는다. 주요 사물의 원화와 제작 기록은 `baseline/main-story/` 아래 해당 시즌에서 관리하고 지역 문서에는 원본을 링크한다.
+도시·필드 배경 베이스라인은 지형과 시설을 담는다. 인물 원화를 첨부하지 않고 생성 지시에 인물 제외를 명시한다. 원경의 행인이나 사람 실루엣이 보이면 채택하지 않는다. 주요 사물의 원화와 제작 기록은 `baseline/character-story/` 아래 해당 시즌에서 관리하고 지역 문서에는 원본을 링크한다.
 
 고정 인물이 등장하는 삽화는 매 요청마다 `slime-workflow/prompts/common/character-appearance.md`에 따라 채택된 정면·사선 얼굴과 전신 4방향 원화를 다시 첨부한다. 인물별 위치와 실제 전송 이미지 순서를 대조하고 누락되면 제출을 보류한다. 질감 교정 시 아래 장소별 참조를 포함해 기존 삽화와 배경의 구조·배치만 문장으로 전달한다. 인물 원화는 제외하지 않는다.
 
@@ -44,9 +44,9 @@
 
 ### 이슬온 운송대와 갈대 여울
 
-- [운송대와 짐수레 01~10](../baseline/main-story/season-1/vehicles/freight-wagon/README.md)에서 구도에 필요한 채택본을 직접 입력한다. 폐기된 시장 출발 지점 01과 운송대 행렬 06은 제외한다. 시장은 [공동 마당](../baseline/city/iseulon/iseulon-courtyard-v1.webp)과 도시 조감도의 배치를 따른다. 차체는 02, 적재물은 03, 나무패는 04, 나귀 결착은 [전체 결착도](../baseline/main-story/season-1/vehicles/freight-wagon/donkey-hitched-wagon-v1.png)와 마구 상세도 05, 마지막 덮개 수레와 마른 둑길은 07을 따른다.
-- 이슬온 짐수레의 상자는 밧줄로 묶지 않는다. 짐 고정용 금속 고리·고정판을 그리지 않는다. 차체 보강대와 나귀 마구·끌채는 유지한다. 프롤로그 011·012는 [08 적재 기준](../baseline/main-story/season-1/vehicles/freight-wagon/freight-wagon-prologue-loaded-main.png)을 따른다. 후면 구도는 [09 후면 쿼터뷰](../baseline/main-story/season-1/vehicles/freight-wagon/freight-wagon-prologue-loaded-rear-main.png)를 참조한다. 짐 정리 전후에는 상자의 기울기와 자루 위치를 대조한다.
-- 기존 상자와 베자루에 여행 짐을 더한 장면은 [10 추가 적재 후면 쿼터뷰](../baseline/main-story/season-1/vehicles/freight-wagon/freight-wagon-travel-loaded-rear-main.png)를 참조한다.
+- [운송대와 짐수레 01~10](../baseline/character-story/season-1/vehicles/freight-wagon/README.md)에서 구도에 필요한 채택본을 직접 입력한다. 폐기된 시장 출발 지점 01과 운송대 행렬 06은 제외한다. 시장은 [공동 마당](../baseline/city/iseulon/iseulon-courtyard-v1.webp)과 도시 조감도의 배치를 따른다. 차체는 02, 적재물은 03, 나무패는 04, 나귀 결착은 [전체 결착도](../baseline/character-story/season-1/vehicles/freight-wagon/donkey-hitched-wagon-v1.png)와 마구 상세도 05, 마지막 덮개 수레와 마른 둑길은 07을 따른다.
+- 이슬온 짐수레의 상자는 밧줄로 묶지 않는다. 짐 고정용 금속 고리·고정판을 그리지 않는다. 차체 보강대와 나귀 마구·끌채는 유지한다. 프롤로그 011·012는 [08 적재 기준](../baseline/character-story/season-1/vehicles/freight-wagon/freight-wagon-prologue-loaded-main.png)을 따른다. 후면 구도는 [09 후면 쿼터뷰](../baseline/character-story/season-1/vehicles/freight-wagon/freight-wagon-prologue-loaded-rear-main.png)를 참조한다. 짐 정리 전후에는 상자의 기울기와 자루 위치를 대조한다.
+- 기존 상자와 베자루에 여행 짐을 더한 장면은 [10 추가 적재 후면 쿼터뷰](../baseline/character-story/season-1/vehicles/freight-wagon/freight-wagon-travel-loaded-rear-main.png)를 참조한다.
 - 연속 컷은 대본에서 바뀌는 행동과 유지할 상태를 나눠 적는다. 도구의 구조는 채택 베이스라인, 인물과 짐의 상대 위치는 직전 채택 컷을 기준으로 삼는다. 사용자가 해당 컷의 원본을 제외하면 그 원본과 탈락한 후보를 입력에서 빼고 지정한 참조 범위를 따른다.
 - 프롤로그 짐 정리는 아래 순서로 확인한다. 03의 정리 완료 배치를 작업 도중에 적용하지 않는다. 원본과 게임용 파일, 가로 558px 축소본에서 손과 상자 모서리, 눌린 자루가 구분되는지 확인한다. 선택지와의 겹침은 실제 화면을 확인한 경우에만 판정한다.
 

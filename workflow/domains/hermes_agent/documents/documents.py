@@ -100,8 +100,8 @@ def is_path_within(current_relative_path,current_root_values):
     return any(current_relative_path==current_root_value or current_relative_path.startswith(current_root_value.rstrip('/')+'/') for current_root_value in current_root_values)
 
 def is_story_archive(path):
-    return is_path_within(path, ('world/main-story/history', 'world/main-story/reviews',
-                                 'world/main-story/illustrated-edition/episode-reviews'))
+    return is_path_within(path, ('world/character-story/history', 'world/character-story/reviews',
+                                 'world/character-story/illustrated-edition/episode-reviews'))
 
 
 def allow_document_write(current_config_values,current_relative_path):

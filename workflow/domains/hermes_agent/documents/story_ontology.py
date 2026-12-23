@@ -7,7 +7,7 @@ from .documents import UniqueDocumentLoader, resolve_document_path
 import yaml
 
 
-STORY_REGISTER_PATH = 'world/main-story/classification.yaml'
+STORY_REGISTER_PATH = 'world/character-story/classification.yaml'
 STORY_HEADING_PATTERN = re.compile(r'^(#{1,3})[ \t]+([^\r\n]+)', re.MULTILINE)
 
 
@@ -28,7 +28,7 @@ def ordered_story_records(register, root):
     if (not isinstance(register, dict) or set(register) != {'schema_version', 'status', 'records'}
             or register['schema_version'] != 6 or register['status'] != 'active'
             or not isinstance(register['records'], list)):
-        raise ValueError('현행 메인스토리 등록부 형식 오류')
+        raise ValueError('현행 캐릭터 스토리 등록부 형식 오류')
     levels = ('story', 'part', 'chapter', 'event', 'scene')
     formats = ('MS-01', 'MS-PT[0-9]{2}', 'MS-CH[0-9]{3}', 'MS-EV[0-9]{3}', 'MS-SC[0-9]{4}')
     fields = {'classification_id', 'level', 'parent_id', 'order', 'title', 'source'}

@@ -12,7 +12,7 @@ import yaml
 
 
 def asset_catalog(root, *, verify_files=False):
-    locks = root.parents[3] / 'ledger/main-story/asset-locks'
+    locks = root.parents[3] / 'ledger/character-story/asset-locks'
     loader = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
     assets = Path(os.environ.get('SLIME_ASSETS_ROOT', root.parents[4] / 'slime-assets'))
     catalog = assets / 'ledger/catalog'
@@ -40,7 +40,7 @@ def asset_catalog(root, *, verify_files=False):
 
 def season_routes(root, *, review_episode=None):
     # 실행 코드는 고정된 작업공간에서만 읽고 설정 경로는 자료로 전달한다.
-    script = Path(__file__).resolve().parents[3] / 'slime-server-private/scripts/main_story_routes.py'
+    script = Path(__file__).resolve().parents[3] / 'slime-server-private/scripts/character_story_routes.py'
     command = [sys.executable, '-I', str(script), '--root', str(root)]
     if review_episode:
         command.extend(['--review-episode', review_episode])
@@ -136,7 +136,7 @@ def story_progress(root, *, verify_files=False):
 def episode_review(episode, root=None):
     if root is None:
         assets = Path(os.environ.get('SLIME_ASSETS_ROOT', Path(__file__).resolve().parents[3] / 'slime-assets'))
-        root = assets.parent / 'slime-server-private/docs/design/world/main-story'
+        root = assets.parent / 'slime-server-private/docs/design/world/character-story'
     root = Path(root).resolve()
     if not re.fullmatch(r'MS-S\d+-EP\d+', episode):
         raise ValueError('등록된 에피소드를 선택하세요.')
@@ -188,7 +188,7 @@ if __name__ == '__main__':
     parser.add_argument('--json', action='store_true')
     options = parser.parse_args()
     assets_root = Path(os.environ.get('SLIME_ASSETS_ROOT', Path(__file__).resolve().parents[3] / 'slime-assets'))
-    story_root = (assets_root.parent / 'slime-server-private/docs/design/world/main-story').resolve()
+    story_root = (assets_root.parent / 'slime-server-private/docs/design/world/character-story').resolve()
     report = story_progress(story_root, verify_files=options.verify_files)
     if options.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))

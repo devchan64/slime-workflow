@@ -74,7 +74,7 @@ function Workbench(){
     return ()=>controller.abort();
   },[]);
   const [selected,select]=useState(""),[blocked,setBlocked]=useState(true);
-  usePageTitle("메인스토리 편집기");
+  usePageTitle("캐릭터 스토리 편집기");
   const [source,setSource]=useState(""),[facts,setFacts]=useState(defaultOpeningFacts);
   const [result,setResult]=useState(null),[history,setHistory]=useState([]);
   const [selectedMapId,setSelectedMapId]=useState("");
@@ -359,7 +359,7 @@ function Workbench(){
   const currentSceneId=result?.header.sceneId??loadedSceneInfo?.id;
   const currentSceneTitle=result?.header.title??loadedSceneInfo?.title;
   return <article className="generator-page-common story-workbench">
-    <header><h1>메인스토리 편집기</h1>
+    <header><h1>캐릭터 스토리 편집기</h1>
       {!reviewing&&<>
       <p>장면을 편집하고 검수합니다. 초안 저장과 검수 입력은 서버 원본·캐릭터 진행·보상을 변경하지 않습니다.</p>
       <div className="story-toolbar">
