@@ -1,4 +1,5 @@
 """현행 등록부와 원고에서 판본이 있는 장면 근거를 구성한다."""
+from collections import defaultdict
 from hashlib import sha256
 import re
 
@@ -12,56 +13,89 @@ STORY_HEADING_PATTERN = re.compile(r'^(#{1,3})[ \t]+([^\r\n]+)', re.MULTILINE)
 
 def index_manuscript_sections(manuscript_source_text):
     manuscript_heading_matches = list(STORY_HEADING_PATTERN.finditer(manuscript_source_text))
-    manuscript_scene_ranges = {}
-    for heading_position_index, current_heading_match in enumerate(manuscript_heading_matches):
-        current_scene_identifier = current_heading_match[2].split()[0]
-        if current_heading_match[1] != '###' or not re.fullmatch(r'MS-SC[0-9]{4}', current_scene_identifier):
-            continue
-        if current_scene_identifier in manuscript_scene_ranges:
-            raise ValueError(f'중복 장면 표제: {current_scene_identifier}')
-        next_heading_index = heading_position_index + 1
-        section_end_offset = (manuscript_heading_matches[next_heading_index].start()
-                              if next_heading_index < len(manuscript_heading_matches)
-                              else len(manuscript_source_text))
-        manuscript_scene_ranges[current_scene_identifier] = (current_heading_match.start(), section_end_offset)
-    return manuscript_scene_ranges
+    if manuscript_heading_matches and manuscript_heading_matches[0][1] == '#':
+        first = manuscript_heading_matches[0]
+        scene = re.match(r'(MS-SC[0-9]{4})\b', first[2])
+        if scene:
+            if first.start() or any(h[1] == '#' or re.match(r'MS-SC[0-9]{4}\b', h[2])
+                                    for h in manuscript_heading_matches[1:]):
+                raise ValueError('독립 장면 원고의 표제 오류')
+            return {scene[1]: (0, len(manuscript_source_text))}
+    raise ValueError('독립 장면 원고의 첫 표제가 없습니다.')
+
+
+def ordered_story_records(register, root):
+    if (not isinstance(register, dict) or set(register) != {'schema_version', 'status', 'records'}
+            or register['schema_version'] != 6 or register['status'] != 'active'
+            or not isinstance(register['records'], list)):
+        raise ValueError('현행 메인스토리 등록부 형식 오류')
+    levels = ('story', 'part', 'chapter', 'event', 'scene')
+    formats = ('MS-01', 'MS-PT[0-9]{2}', 'MS-CH[0-9]{3}', 'MS-EV[0-9]{3}', 'MS-SC[0-9]{4}')
+    fields = {'classification_id', 'level', 'parent_id', 'order', 'title', 'source'}
+    children = defaultdict(list)
+    identifiers = set()
+    for row in register['records']:
+        if (not isinstance(row, dict) or set(row) != fields or row['level'] not in levels
+                or not all(isinstance(row[k], str) and row[k].strip() for k in fields - {'parent_id', 'order'})
+                or type(row['order']) is not int):
+            raise ValueError('등록부 분류 항목 오류')
+        depth = levels.index(row['level'])
+        identifier = row['classification_id']
+        parent = row['parent_id']
+        if not re.fullmatch(formats[depth], identifier) or identifier in identifiers:
+            raise ValueError(f'등록부 분류 ID 중복 또는 형식 오류 {identifier}')
+        if parent is not None and not isinstance(parent, str):
+            raise ValueError(f'등록부 상위 분류 오류 {identifier}')
+        children[parent].append(row)
+        identifiers.add(identifier)
+        source = row['source']
+        path = resolve_document_path(root, source)
+        if (not path.is_file() or path.suffix != '.md' or path.relative_to(root).as_posix() != source
+                or any(part in {'history', 'reviews', 'episode-reviews'} for part in path.relative_to(root).parts)):
+            raise ValueError(f'등록부 원본 경로 오류 {source}')
+        if row['level'] == 'scene' and source != f'scenes/{identifier}.md':
+            raise ValueError(f'독립 원고 경로 오류 {identifier}')
+
+    def walk(parent, depth):
+        rows = sorted(children[parent], key=lambda item: item['order'])
+        if not rows:
+            raise ValueError(f'하위 분류 누락 {parent}')
+        for order, row in enumerate(rows, 1):
+            if row['level'] != levels[depth] or row['order'] != order:
+                raise ValueError(f'등록부 계층 또는 순서 오류 {parent}')
+            yield row
+            if row['level'] != 'scene':
+                yield from walk(row['classification_id'], depth + 1)
+
+    records = list(walk(None, 0))
+    if len(records) != len(identifiers):
+        raise ValueError('상위 분류에 연결되지 않은 항목')
+    scenes = [row['classification_id'] for row in records if row['level'] == 'scene']
+    if scenes != [f'MS-SC{number:04}' for number in range(1, len(scenes) + 1)]:
+        raise ValueError('등록부 장면 순서 또는 저장 번호 오류')
+    return records
 
 
 def read_story_scene_graph(design_document_root):
     story_register_path = resolve_document_path(design_document_root, STORY_REGISTER_PATH)
     story_register_bytes = story_register_path.read_bytes()
     story_register_record = yaml.load(story_register_bytes, Loader=UniqueDocumentLoader)
-    story_register_entries = story_register_record['records']
-    story_entry_lookup = {entry['classification_id']: entry for entry in story_register_entries}
-    if len(story_entry_lookup) != len(story_register_entries):
-        raise ValueError('등록부 분류 ID 중복')
-    manuscript_section_cache = {}
     story_scene_records = {}
-    for current_scene_entry in story_register_entries:
-        if current_scene_entry['level'] != 'scene':
+    for row in ordered_story_records(story_register_record, story_register_path.parent):
+        if row['level'] != 'scene':
             continue
-        current_scene_identifier = current_scene_entry['classification_id']
-        parent_event_identifier = current_scene_entry['parent_id']
-        if story_entry_lookup.get(parent_event_identifier, {}).get('level') != 'event':
-            raise ValueError(f'장면의 상위 사건 오류: {current_scene_identifier}')
-        manuscript_source_path = resolve_document_path(story_register_path.parent, current_scene_entry['source'])
-        if manuscript_source_path not in manuscript_section_cache:
-            manuscript_source_bytes = manuscript_source_path.read_bytes()
-            manuscript_section_cache[manuscript_source_path] = (
-                sha256(manuscript_source_bytes).hexdigest(),
-                index_manuscript_sections(manuscript_source_bytes.decode('utf-8')),
-            )
-        manuscript_content_hash, manuscript_scene_ranges = manuscript_section_cache[manuscript_source_path]
-        if current_scene_identifier not in manuscript_scene_ranges:
-            raise ValueError(f'원고에서 장면을 찾을 수 없습니다: {current_scene_identifier}')
-        section_start_offset, section_end_offset = manuscript_scene_ranges[current_scene_identifier]
-        story_scene_records[current_scene_identifier] = {
-            'event': parent_event_identifier, 'order': current_scene_entry['order'],
-            'title': current_scene_entry['title'], 'source': manuscript_source_path.relative_to(design_document_root).as_posix(),
-            'source_hash': manuscript_content_hash, 'start': section_start_offset, 'end': section_end_offset,
+        identifier = row['classification_id']
+        path = resolve_document_path(story_register_path.parent, row['source'])
+        raw = path.read_bytes()
+        text = raw.decode('utf-8')
+        if text.partition('\n')[0].rstrip('\r') != f"# {identifier} {row['title']}":
+            raise ValueError(f'장면 표제 불일치 {identifier}')
+        start, end = index_manuscript_sections(text)[identifier]
+        story_scene_records[identifier] = {
+            'event': row['parent_id'], 'order': row['order'], 'title': row['title'],
+            'source': path.relative_to(design_document_root).as_posix(),
+            'source_hash': sha256(raw).hexdigest(), 'start': start, 'end': end,
         }
-    if len(story_scene_records) != story_register_record['scene_count']:
-        raise ValueError('등록부 장면 수 불일치')
     return {'register': STORY_REGISTER_PATH, 'revision': sha256(story_register_bytes).hexdigest(), 'scenes': story_scene_records}
 
 

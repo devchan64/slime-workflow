@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 from urllib.parse import unquote, urlsplit
 
-from .documents import DOCUMENT_LINK_PATTERN, scan_workspace_documents
+from .documents import DOCUMENT_LINK_PATTERN, is_story_archive, scan_workspace_documents
 
 
 def rule_documents(entries):
@@ -39,7 +39,8 @@ def read_design_references(workspace_config_values, reference_lookup_request):
     if (not isinstance(requested_document_target, str) or not requested_document_target
             or len(requested_document_target) > 512 or type(requested_page_offset) is not int or requested_page_offset < 0):
         raise ValueError('설계 문서 경로 또는 규칙 ID와 페이지 위치를 확인하세요.')
-    design_document_entries = scan_workspace_documents(workspace_config_values)
+    design_document_entries = scan_workspace_documents(
+        workspace_config_values, include_story_archive=is_story_archive(requested_document_target))
     if re.fullmatch(r'SYS-[0-9]{4}', requested_document_target):
         spec = rule_documents(design_document_entries).get(requested_document_target)
         if spec is None:

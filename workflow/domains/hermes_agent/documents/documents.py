@@ -99,7 +99,14 @@ def load_workspace_config(current_config_path=DEFAULT_WORKSPACE_CONFIG):
 def is_path_within(current_relative_path,current_root_values):
     return any(current_relative_path==current_root_value or current_relative_path.startswith(current_root_value.rstrip('/')+'/') for current_root_value in current_root_values)
 
+def is_story_archive(path):
+    return is_path_within(path, ('world/main-story/history', 'world/main-story/reviews',
+                                 'world/main-story/illustrated-edition/episode-reviews'))
+
+
 def allow_document_write(current_config_values,current_relative_path):
+    if is_story_archive(current_relative_path):
+        return False
     return (current_relative_path.endswith('.md') and Path(current_relative_path).name not in {'README.md','CATALOG.md','MANAGEMENT.md','SUMMARY.md'} and is_path_within(current_relative_path,current_config_values['write_roots']) and not is_path_within(current_relative_path,current_config_values['protected_paths']+current_config_values['excluded_roots']))
 
 @contextmanager
@@ -110,12 +117,15 @@ def lock_workspace_state(current_config_values):
         try:yield
         finally:fcntl.flock(current_lock_stream,fcntl.LOCK_UN)
 
-def scan_workspace_documents(current_config_values):
+def scan_workspace_documents(current_config_values, *, include_story_archive=False):
+    """이력·후보는 명시적 참조 조회에서만 읽고 현행 검색과 제안에서 제외한다."""
     current_document_root=Path(current_config_values['document_root'])
     current_state_root=Path(current_config_values['state_root'])
     current_document_entries={}
     for current_document_path in sorted(current_document_root.rglob('*')):
         current_relative_path=current_document_path.relative_to(current_document_root).as_posix()
+        if not include_story_archive and is_story_archive(current_relative_path):
+            continue
         if any(current_part_name.startswith('.') for current_part_name in Path(current_relative_path).parts) or current_document_path.resolve().is_relative_to(current_state_root) or is_path_within(current_relative_path,current_config_values['excluded_roots']):continue
         if current_document_path.suffix not in {'.md','.yaml','.yml'} or not current_document_path.is_file():continue
         resolve_document_path(current_document_root,current_relative_path)
@@ -129,7 +139,10 @@ def scan_workspace_documents(current_config_values):
             current_url_parts=urlsplit(current_link_target)
             if current_url_parts.scheme or not current_url_parts.path:continue
             current_target_path=(current_document_path.parent/unquote(current_url_parts.path)).resolve()
-            if current_target_path.is_relative_to(current_document_root):current_link_paths.append(current_target_path.relative_to(current_document_root).as_posix())
+            if current_target_path.is_relative_to(current_document_root):
+                relative_target = current_target_path.relative_to(current_document_root).as_posix()
+                if include_story_archive or not is_story_archive(relative_target):
+                    current_link_paths.append(relative_target)
         current_document_entries[current_relative_path]={'path':current_relative_path,'hash':calculate_content_hash(current_source_bytes),'title':current_title_match.group(1) if current_title_match else current_document_path.stem,'text':current_source_text,'links':sorted(set(current_link_paths)),'writable':allow_document_write(current_config_values,current_relative_path),'incoming':0}
     if not current_document_entries:raise ValueError('학습할 Markdown·YAML 문서가 없습니다.')
     for current_document_entry in current_document_entries.values():

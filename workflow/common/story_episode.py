@@ -1,80 +1,17 @@
 """공식 장면 대본과 에피소드별 제작 지시에서 읽기 전용 검수 자료를 구성한다."""
+import hashlib
 import json
 import os
 import re
+import subprocess
+import sys
+from collections import defaultdict
 from pathlib import Path
 
-
-PICTURE = re.compile(r'(ms-s\d+-ep\d+-art-\d+-(?:main|v\d+))')
-
-
-def branch_screens(root):
-    branches = {}
-    text = (root / 'reading-order.md').read_text(encoding='utf-8')
-    _, heading, section = text.partition('## 삽화 검수 경로\n')
-    if not heading:
-        raise ValueError('읽기 순서에서 삽화 검수 경로를 찾을 수 없습니다.')
-    for line in section.split('\n## ')[0].splitlines():
-        if line.startswith('| MS-SC'):
-            scene, route, screens = line.strip('| ').split(' | ')
-            paths = branches.setdefault(scene, {})
-            if route in paths:
-                raise ValueError(f'{scene} {route} 경로 중복')
-            paths[route] = set(screens.split()) - {'—'}
-    return branches
+import yaml
 
 
-def scene_rows(lines, paths):
-    screens = {}
-    question = pending = None
-    for line in lines:
-        if line.startswith('#'):
-            heading = re.fullmatch(r'### 선택 [A-Z] · “(.+)”', line)
-            pending = heading.group(1) if heading else None
-        if not line.startswith('| `'):
-            continue
-        fields = line.strip('| ').split(' | ')
-        picture = fields[-1]
-        if not PICTURE.search(picture) and '재생성 대기' not in picture:
-            continue
-        key, actor, text = fields[:3]
-        screen = key.split('`')[1]
-        if screen in screens:
-            raise ValueError(f'중복 화면 {screen}')
-        screens[screen] = dict(actor=actor, text=text.replace('<br>', '\n'), picture=picture)
-        # 일부 선택지는 질문 행 대신 분기 제목에 있다.
-        if actor == '선택':
-            question = screen if '`' not in text else None
-        elif question and pending:
-            branch = re.fullmatch(re.escape(question) + r'-([A-Za-z0-9_]+)-1', screen)
-            if branch:
-                screens[question]['text'] += f'\n`{branch[1]}` {pending}'
-        pending = None
-
-    conditional = set().union(*paths.values())
-    if conditional - screens.keys():
-        raise ValueError(f'대본에 없는 분기 화면 {conditional - screens.keys()}')
-    for route, include in paths.items():
-        victories = []
-        for screen, item in screens.items():
-            if screen in conditional and screen not in include:
-                continue
-            picture = item['picture']
-            if picture.startswith('DSL-'):
-                [picture] = [part for part in picture.split(' / ')
-                             if route in part.split()[0].split(',')]
-            match = PICTURE.search(picture)
-            if not match and '재생성 대기' not in picture:
-                raise ValueError(f'{route} {screen}의 삽화가 없습니다.')
-            yield dict(screen=screen, route=route, asset=match[1] if match else '',
-                       actor=item['actor'], text=item['text'], victory=';'.join(victories))
-            if item['actor'] in ('전투', '조우'):
-                victories.append(screen)
-
-
-def asset_catalog(root):
-    import yaml
-
+def asset_catalog(root, *, verify_files=False):
     locks = root.parents[3] / 'ledger/main-story/asset-locks'
     loader = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
     assets = Path(os.environ.get('SLIME_ASSETS_ROOT', root.parents[4] / 'slime-assets'))
@@ -82,7 +19,15 @@ def asset_catalog(root):
     registered = {}
     for path in sorted(catalog.glob('story-s01-ep*.yaml')):
         for item in yaml.load(path.read_bytes(), Loader=loader)['registrations']:
-            registered[item['path']] = item['sha256']
+            filename = item['path']
+            key = item['managementId'].removeprefix('image.backend.story.') + '-' + item['version']
+            if Path(filename).stem != key or filename in registered:
+                raise ValueError(f'삽화 등록 경로 또는 관리 ID 오류 {filename}')
+            if verify_files:
+                path = (assets / filename).resolve()
+                if not path.is_relative_to(assets.resolve()) or hashlib.sha256(path.read_bytes()).hexdigest() != item['sha256']:
+                    raise ValueError(f'삽화 실물 해시 불일치 {filename}')
+            registered[filename] = item['sha256']
     locked = set()
     for path in sorted(locks.glob('ep*.yaml')):
         document = yaml.load(path.read_bytes(), Loader=loader)
@@ -93,58 +38,162 @@ def asset_catalog(root):
     return {Path(filename).stem for filename in registered}, locked
 
 
+def season_routes(root, *, review_episode=None):
+    # 실행 코드는 고정된 작업공간에서만 읽고 설정 경로는 자료로 전달한다.
+    script = Path(__file__).resolve().parents[3] / 'slime-server-private/scripts/main_story_routes.py'
+    command = [sys.executable, '-I', str(script), '--root', str(root)]
+    if review_episode:
+        command.extend(['--review-episode', review_episode])
+    result = subprocess.run(command,
+                            capture_output=True, encoding='utf-8', timeout=60)
+    if result.returncode:
+        raise ValueError('실행 대본 경로 검증 실패 ' + (result.stderr.strip() or str(result.returncode)).splitlines()[-1])
+    return json.loads(result.stdout)
+
+
+def production_frames(root):
+    frames = {}
+    for path in sorted((root / 'illustrations').glob('[0-9][0-9]-*.md')):
+        document = path.read_text(encoding='utf-8')
+        prefix = 'ms-s01-ep' + path.name[:2] + '-'
+        for entry in re.finditer(r'^### (art-\d+)\n(.*?)(?=^### |\Z)', document, re.M | re.S):
+            key = prefix + entry[1]
+            if key in frames:
+                raise ValueError(f'중복 제작 지시 {key}')
+            # 제작 메모가 식별자보다 앞에 올 수 있다. 식별자 다음 구도만 읽는다.
+            descriptions = re.findall(r'^`(ms-s01-ep\d+-art-\d+)`[^\n]*\n\n(.+)', entry[2], re.M)
+            if len(descriptions) != 1 or descriptions[0][0] != key:
+                raise ValueError(f'소유 삽화 ID 또는 구도 오류 {key}')
+            frames[key] = descriptions[0][1]
+    return frames
+
+
+def pending_frames(root, routes, frames):
+    """제작 후보만 확인한다. 실행 팔레트와 등록률에는 반영하지 않는다."""
+    pattern = re.compile(
+        r'\| \[(art-\d+)\]\(\.\./illustrations/(\d\d)-[\w-]+\.md#\1\) \| `(DSL-\d+)` \| `([^`]+)` \|')
+    pending = {}
+    for scene, rows in routes.items():
+        text = (root / 'scenes' / f'{scene}.md').read_text(encoding='utf-8')
+        if '**미연결 제작 후보**' not in text:
+            continue
+        table = text.split('**미연결 제작 후보**', 1)[1].strip().split('\n\n', 1)[0].splitlines()
+        if len(table) < 3 or table[:2] != ['| 소유 구도 | 검수 경로 | 예정 화면 |', '|---|---|---|']:
+            raise ValueError(f'{scene} 미연결 제작 후보 표 오류')
+        screens = {(row['route'], row['screen']): row['asset'] for row in rows}
+        for line in table[2:]:
+            match = pattern.fullmatch(line)
+            if not match:
+                raise ValueError(f'{scene} 제작 후보 행 오류 {line}')
+            art, owner, route, screen = match.groups()
+            frame = f'ms-s01-ep{owner}-{art}'
+            position = f'{scene}/{route}/{screen}'
+            if frame not in frames or (route, screen) not in screens:
+                raise ValueError(f'{position} 제작 지시 또는 실행 화면 누락 {frame}')
+            if screens[route, screen] or position in pending:
+                raise ValueError(f'{position} 연결 완료 또는 중복 후보 {frame}')
+            pending[position] = frame
+    return pending
+
+
+def story_progress(root, *, verify_files=False):
+    registered, locked = asset_catalog(root, verify_files=verify_files)
+    season = season_routes(root)
+    frames = production_frames(root)
+    first = defaultdict(dict)
+    for step, asset in season['opening'].items():
+        first[asset].setdefault('opening', step)
+    used = defaultdict(set)
+    result = {}
+    for episode, scenes in season['episodes'].items():
+        paths = set()
+        for scene in scenes:
+            for row in season['routes'][scene]:
+                path = scene + '/' + row['route']
+                paths.add(path)
+                asset = row['asset']
+                if asset:
+                    first[asset].setdefault(path, row['screen'])
+                    used[episode].add(asset)
+        prefix = episode.lower() + '-'
+        planned = {key for key in frames if key.startswith(prefix)}
+        owned = {key.rsplit('-', 1)[0] for key in registered if key.startswith(prefix)}
+        if not planned or owned - planned:
+            raise ValueError(f'{episode} 제작 지시 누락 {sorted(owned - planned)}')
+        result[episode] = dict(scenes=len(scenes), routes=len(paths), planned=len(planned),
+                               registered=len(owned), percent=round(100 * len(owned) / len(planned), 1),
+                               external=sorted(key for key in used[episode] if not key.startswith(prefix)))
+    if first.keys() - locked:
+        raise ValueError(f'미잠금 삽화 사용 {sorted(first.keys() - locked)}')
+    for episode, summary in result.items():
+        summary['provided'] = sorted({asset for other, items in used.items() if other != episode
+                                      for asset in items if asset.startswith(episode.lower() + '-')})
+    return dict(episodes=result, first=first, pending=pending_frames(root, season['routes'], frames),
+                unused=sorted(locked - first.keys()),
+                registered_versions=len(registered), locked_versions=len(locked))
+
+
 def episode_review(episode, root=None):
     if root is None:
         assets = Path(os.environ.get('SLIME_ASSETS_ROOT', Path(__file__).resolve().parents[3] / 'slime-assets'))
         root = assets.parent / 'slime-server-private/docs/design/world/main-story'
     root = Path(root).resolve()
-    edition = root / 'illustrated-edition'
+    if not re.fullmatch(r'MS-S\d+-EP\d+', episode):
+        raise ValueError('등록된 에피소드를 선택하세요.')
 
     assets = {}
     registered, locked = asset_catalog(root)
-    titles = {}
-    episodes = {}
-    for path in sorted((root / 'illustrations').glob('*.md')):
-        with path.open(encoding='utf-8') as stream:
-            code, _, title = stream.readline().strip().lstrip('# ').partition(' · ')
-            if title:
-                document = stream.read()
-                for entry in re.finditer(r'^`(ms-s[^`]+)`[^\n]*\n\n(.+)', document, re.M):
-                    asset, frame = entry.groups()
-                    if asset in registered:
-                        assets[asset] = dict(frame=frame, uses=[])
-                _, heading, section = document.partition('## 장면별 대본')
-                if not heading:
-                    raise ValueError(f'{path.name}에 장면별 대본이 없습니다.')
-                links = re.findall(r'\.\./scenes/(MS-SC\d+)\.md', section.split('\n##')[0])
-                if not links or code in episodes or len(set(links)) != len(links):
-                    raise ValueError(f'{path.name}의 장면 목록을 확인하세요.')
-                titles[code] = title
-                episodes[code] = links
-    if not re.fullmatch(r'MS-S\d+-EP\d+', episode) or episode not in episodes:
+    season = season_routes(root, review_episode=episode)
+    titles, episodes, scene_titles = season['titles'], season['episodes'], season['scenes']
+    frames = production_frames(root)
+    locked_keys = {asset.rsplit('-', 1)[0] for asset in locked}
+    for asset in sorted(registered):
+        key = asset.rsplit('-', 1)[0]
+        if key in locked_keys and asset not in locked:
+            continue
+        if key in frames:
+            assets[asset] = dict(frame=frames[key], uses=[])
+    if episode not in episodes:
         raise ValueError('등록된 에피소드를 선택하세요.')
     if not locked or locked - assets.keys():
         raise ValueError('삽화 잠금 목록과 제작 지시를 대조하세요.')
-    notes = edition / 'episode-reviews' / (episode + '.json')
-    decisions = json.loads(notes.read_text(encoding='utf-8')) if notes.exists() else {}
+    archive = season['archivedReview']
+    decisions = archive or {}
     scenes = {}
     rows = []
-    branches = branch_screens(root)
     for owner, names in episodes.items():
         for scene in names:
-            lines = (root / 'scenes' / (scene + '.md')).read_text(encoding='utf-8').splitlines()
             if owner == episode:
-                scenes[scene] = lines[0].lstrip('# ')
-            for row in scene_rows(lines, branches.pop(scene, {'DSL-01': set()})):
+                scenes[scene] = scene + ' ' + scene_titles[scene]
+            for row in season['routes'][scene]:
                 key = scene + '/' + row['screen']
                 if row['asset']:
                     if row['asset'] not in locked:
                         raise ValueError(f'{key}의 삽화가 잠금 목록에 없습니다.')
+                    if row['actor'] == '삽화':
+                        row['text'] = assets[row['asset']]['frame']
                     uses = assets[row['asset']]['uses']
                     if key not in uses:
                         uses.append(key)
                 if owner == episode:
                     rows.append(dict(scene=scene, prior=decisions.get(key), **row))
-    if branches:
-        raise ValueError(f"미편성 장면의 경로 {sorted(branches)}")
-    return dict(episodes=titles, scenes=scenes, rows=rows, assets=assets)
+    return dict(episodes=titles, scenes=scenes, rows=rows, assets=assets, archiveUnavailable=archive is None)
+
+
+if __name__ == '__main__':
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--verify-files', action='store_true')
+    parser.add_argument('--json', action='store_true')
+    options = parser.parse_args()
+    assets_root = Path(os.environ.get('SLIME_ASSETS_ROOT', Path(__file__).resolve().parents[3] / 'slime-assets'))
+    story_root = (assets_root.parent / 'slime-server-private/docs/design/world/main-story').resolve()
+    report = story_progress(story_root, verify_files=options.verify_files)
+    if options.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        print('에피소드 장면 경로 제작번호 등록 등록률 외부참조 외부제공')
+        for code, item in report['episodes'].items():
+            print(code, item['scenes'], item['routes'], item['planned'], item['registered'],
+                  str(item['percent']) + '%', len(item['external']), len(item['provided']))

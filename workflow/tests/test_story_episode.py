@@ -4,13 +4,33 @@ import re
 from unittest.mock import patch
 from unittest import TestCase, skipUnless
 
-from workflow.common.story_episode import asset_catalog, episode_review
+from workflow.common.story_episode import asset_catalog, episode_review, pending_frames, production_frames, story_progress
 
 ROOT = Path(__file__).resolve().parents[3] / 'slime-server-private/docs/design/world/main-story'
 
 
 @skipUnless(ROOT.is_dir(), '공식 대본이 있는 작업공간에서 검사')
 class EpisodeReviewTest(TestCase):
+    def test_owner_frame_after_production_note(self):
+        frames = production_frames(ROOT)
+        self.assertIn('문틈', frames['ms-s01-ep00-art-052'])
+        for key, frame in frames.items():
+            self.assertNotIn(key, frame)
+
+    def test_candidate_does_not_override_a_live_screen(self):
+        row = dict(route='DSL-01', screen='step-01', asset='')
+        text = ('**미연결 제작 후보**\n\n| 소유 구도 | 검수 경로 | 예정 화면 |\n|---|---|---|\n'
+                '| [art-001](../illustrations/00-prologue.md#art-001) | `DSL-01` | `step-01` |')
+        frame = 'ms-s01-ep00-art-001'
+        routes = {'MS-SC0001': [row]}
+        with patch.object(Path, 'read_text', return_value=text):
+            self.assertEqual(pending_frames(ROOT, routes, {frame}), {'MS-SC0001/DSL-01/step-01': frame})
+            with self.assertRaisesRegex(ValueError, '누락'):
+                pending_frames(ROOT, routes, set())
+            row['asset'] = frame + '-main'
+            with self.assertRaisesRegex(ValueError, '연결 완료'):
+                pending_frames(ROOT, routes, {frame})
+
     def test_first_episode(self):
         data = episode_review('MS-S01-EP01', ROOT)
         rows = data['rows']
@@ -19,6 +39,17 @@ class EpisodeReviewTest(TestCase):
         self.assertEqual(len({(r['scene'], r['route']) for r in rows}), 24)
         self.assertEqual(len({(r['scene'], r['screen']) for r in rows}), 372)
         self.assertEqual(len({(r['scene'], r['screen']) for r in rows if r['prior']}), 77)
+
+    def test_missing_git_history_keeps_current_review(self):
+        current = episode_review('MS-S01-EP01', ROOT)
+        self.assertFalse(current['archiveUnavailable'])
+        with patch.dict('os.environ', PATH=''):
+            without_archive = episode_review('MS-S01-EP01', ROOT)
+        self.assertTrue(without_archive['archiveUnavailable'])
+        for row in current['rows']:
+            row['prior'] = None
+        current['archiveUnavailable'] = True
+        self.assertEqual(without_archive, current)
 
     def test_catalog(self):
         scenes = set()
@@ -79,8 +110,25 @@ class EpisodeReviewTest(TestCase):
         def without_labels(path, *args, **kwargs):
             if path.parent == ROOT / 'illustrations':
                 with original_open(path, *args, **kwargs) as stream:
-                    return StringIO(re.sub(r'^(`ms-s[^`]+`) · .+$', r'\1', stream.read(), flags=re.M))
+                    return StringIO(re.sub(r'^(`ms-s[^`]+`)(?: · .+)?$', r'\1 · 임의 검수 표시', stream.read(), flags=re.M))
             return original_open(path, *args, **kwargs)
 
         with patch.object(Path, 'open', without_labels):
             self.assertEqual(episode_review('MS-S01-EP01', ROOT), expected)
+
+    def test_registered_versions_and_first_use(self):
+        report = story_progress(ROOT)
+        registered, locked = asset_catalog(ROOT)
+        self.assertEqual(report['registered_versions'], len(registered))
+        self.assertEqual(set(report['first']) | set(report['unused']), locked)
+        self.assertFalse(set(report['first']) & set(report['unused']))
+        self.assertEqual(len(report['first']), 2898)
+        self.assertEqual(report['first']['ms-s01-ep00-art-001-v1']['opening'], 'sunrise')
+        self.assertEqual(report['episodes']['MS-S01-EP00']['registered'], 44)
+        self.assertEqual(sum(row['routes'] for row in report['episodes'].values()), 578)
+
+    def test_infeasible_paths_keep_original_route_numbers(self):
+        data = episode_review('MS-S01-EP03', ROOT)
+        self.assertEqual({row['route'] for row in data['rows'] if row['scene'] == 'MS-SC0074'},
+                         {'DSL-01', 'DSL-08'})
+        self.assertNotIn('ms-s01-ep00-art-009-v1', data['assets'])

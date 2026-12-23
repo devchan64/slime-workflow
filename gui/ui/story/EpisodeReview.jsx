@@ -1,7 +1,7 @@
 import {storySpeakerName} from "../../storyEditorState.mjs";
 import StoryImage,{ImageRevision} from "./StoryImage.jsx";
 import React,{useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
-import {choiceDisplay,currentReviewAssets,readNotes,groups,routeKey,screenKey,screens,reviewStep,changePictures} from "./episode.mjs";
+import {reviewKind,productionRequest,choiceDisplay,currentReviewAssets,readNotes,groups,routeKey,screenKey,screens,reviewStep,changePictures} from "./episode.mjs";
 
 const kinds=["유지 확인","연결 수정","재생성","신규 제작","보완 선택"];
 const states=["미검토","작업 대기","수정 완료","검수 완료","보류"];
@@ -131,7 +131,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
     catch{setError("검수 기록을 복원하지 못했습니다.");}
   }
   const status=r=>notes[screenKey(r)]?.status||states[0];
-  const kind=r=>notes[screenKey(r)]?.kind||r.prior?.kind;
+  const kind=r=>reviewKind(notes[screenKey(r)]);
   const ordered=route?rows.filter(r=>r.scene===scene&&r.route===route)
     .map(r=>all.find(x=>x.scene===scene&&x.screen===r.screen&&x.asset===r.asset)):all;
   const visible=ordered.filter(r=>(!search.trim()||matches.includes(r.scene))&&(!scene||r.scene===scene)&&(!route||r.routes.includes(route))
@@ -188,7 +188,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
   }
   return <ImageRevision.Provider value={{episode:data.revision,images:revisions}}><div ref={reader} className="episode-reader">
     <div className="story-toolbar">
-        <span>{all.length}화면 · 삽화 {new Set(all.map(r=>r.asset).filter(Boolean)).size}점 · {routes.length}경로 · 과거 권고 {all.filter(r=>r.prior).length}건 · 검수 완료 {all.filter(r=>status(r)==="검수 완료").length}건</span>
+        <span>{all.length}화면 · 삽화 {new Set(all.map(r=>r.asset).filter(Boolean)).size}점 · {routes.length}경로 · 과거 권고 {data.archiveUnavailable?"조회 불가":all.filter(r=>r.prior).length+"건"} · 검수 완료 {all.filter(r=>status(r)==="검수 완료").length}건</span>
         <button disabled={!recorded} onClick={()=>download(episode,{episode,notes})}>검수 기록 내보내기</button>
       </div>
     <div className="episode-controls">
@@ -308,7 +308,7 @@ function Inspector({position,r,note,rows,assets,episode,save,undoNote,panel,bran
   const matches=Object.keys(assets).filter(id=>(id+" "+assets[id].frame).includes(query.trim().toLowerCase()));
   const hasCandidate=Boolean(candidate&&candidate!==r.asset);
   const patch=value=>save([[key,value]]);
-  const kind=note.kind||r.prior?.kind||"";
+  const kind=reviewKind(note);
   return <div className="episode-inspector">
     <small>판정과 교체안은 이 브라우저에 저장됩니다.</small>
     {panel==="review"?<>
@@ -321,7 +321,7 @@ function Inspector({position,r,note,rows,assets,episode,save,undoNote,panel,bran
     <label>검수 의견 · 제작 시 유지하거나 변경할 요소
       <textarea value={note.memo||""} onChange={e=>save([[key,{memo:e.target.value}]],false)}/>
     </label>
-    <button onClick={()=>download(episode+"-"+r.scene+"-"+r.screen,{episode,kind,context,reference:r.asset,instructions:note.memo||r.prior?.reason,proposal:candidate})}>제작 요청서 내려받기</button>
+    <button onClick={()=>download(episode+"-"+r.scene+"-"+r.screen,productionRequest(episode,r,note,context,candidate))}>제작 요청서 내려받기</button>
     {!!note.log?.length&&<button onClick={()=>{undoNote(key);pick(note.log.at(-1).asset||"");}}>직전 판정 변경 취소</button>}
     {!!note.log?.length&&<details><summary>변경 이력 {note.log?.length||0}건</summary>
       {note.log?.map((x,i)=><p key={i}>{x.at} 변경 전 · {x.kind} {x.status} {x.asset||r.asset} {x.memo}</p>)}

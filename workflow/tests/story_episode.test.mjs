@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {choiceDisplay,changePictures,groups,screens,screenKey,reviewStep,playbackPath,followPlaybackPath} from "../../gui/ui/story/episode.mjs";
+import {reviewKind,productionRequest,choiceDisplay,changePictures,groups,screens,screenKey,reviewStep,playbackPath,followPlaybackPath} from "../../gui/ui/story/episode.mjs";
 
 const row={scene:"MS-SC0015",route:"DSL-01",screen:"step-04",asset:"a"};
 test("같은 그림은 경로를 합치고 분기별 그림은 따로 보존한다",()=>{
@@ -123,4 +123,20 @@ test("선택지 번호는 경로 순서와 무관하게 같은 장면의 선택 
   assert.equal(questions.has(plain),false);
   assert.equal(branchNumber({...row,screen:"step-04-A-2.1"}),2);
   assert.equal(branchNumber({...row,scene:"other",screen:"step-04-A-2"}),undefined);
+});
+
+test("과거 권고는 현재 판정과 제작 요청서의 앞뒤 화면에 포함하지 않는다",()=>{
+  const prior={kind:"재생성",reason:"이전 의견"};
+  const selected={...row,prior};
+  const context=[{...selected,screen:"step-03"},selected,{...selected,screen:"step-05"}];
+  assert.equal(reviewKind(undefined),"");
+  assert.equal(reviewKind({status:"보류"}),"");
+  const request=productionRequest("ep",selected,{},context,"");
+  assert.equal(request.kind,"");
+  assert.equal(request.instructions,"");
+  assert.deepEqual(request.context,[{...row,screen:"step-03"},row,{...row,screen:"step-05"}]);
+  assert.equal(selected.prior,prior);
+  const note={kind:"유지 확인",memo:"현재 의견"};
+  assert.deepEqual(productionRequest("ep",selected,note,context,"b"),
+    {...request,kind:note.kind,instructions:note.memo,proposal:"b"});
 });

@@ -247,7 +247,7 @@ def build_duplicate_proposal(current_document_entries,current_review_entries,cur
 
 def allow_membership_metadata_write(current_config_values, current_proposal_values, current_relative_path):
     from .documents import is_path_within
-    metadata_document_paths = {'world/main-story/classification.yaml', 'world/main-story/pacing-estimates.yaml'}
+    metadata_document_paths = {'world/main-story/classification.yaml'}
     return (current_proposal_values.get('operation') == 'story-membership'
             and current_relative_path in metadata_document_paths
             and is_path_within(current_relative_path, current_config_values['write_roots'])
@@ -304,6 +304,9 @@ def apply_reviewed_proposal(current_config_values,current_job_root,current_propo
         planned_source_changes = plan_scene_membership_sources(current_document_root, current_proposal_values['membership_request'])
         if [build_document_change(path, *pair) for path, pair in planned_source_changes.items()] != current_proposal_values['changes']:
             raise ValueError('소속 변경 제안과 현재 계산한 변경이 다릅니다.')
+    from .story_consistency import validate_story_document_change
+    for change in current_proposal_values['changes']:
+        validate_story_document_change(change['path'], change['before'], change['after'])
     current_written_entries=[]
     application_journal_record = {'status': 'applying', 'proposal_digest': proposal_content_digest, 'attempted': 0}
     save_yaml_document(current_application_path, application_journal_record)

@@ -4,6 +4,13 @@ export const stepId=r=>r.screen.split(".")[0];
 export const reviewStep=r=>r.screen==="approach"&&r.actor==="접근"?null:stepId(r);
 export const routeKey=r=>r.scene+"/"+r.route;
 
+export const reviewKind=note=>note?.kind||"";
+
+export function productionRequest(episode,row,note,context,candidate){
+  return {episode,kind:reviewKind(note),context:context.map(({prior,...screen})=>screen),
+    reference:row.asset,instructions:note?.memo||"",proposal:candidate};
+}
+
 export function screens(rows){
   const unique=new Map();
   const first=new Map(),variants=new Set();

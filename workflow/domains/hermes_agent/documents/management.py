@@ -232,7 +232,7 @@ class HermesDocumentManager:
 
     def read_writer_search_paths(self,current_job_identifier):
         """설정된 문서 루트 안의 검색 근거 경로만 반환한다."""
-        from .documents import is_path_within, resolve_document_path
+        from .documents import is_path_within, is_story_archive, resolve_document_path
         current_initial_config=load_workspace_config(self.workspace_config_path)
         current_detail_record=self.read_writer_detail(current_job_identifier,current_initial_config)
         if not isinstance(current_detail_record.get('status'),dict) or current_detail_record['status'].get('stage') not in ('review','completed','applied','failed','interrupted'):
@@ -258,6 +258,9 @@ class HermesDocumentManager:
                     current_truncated_flag=True
                     continue
                 try:
+                    if is_story_archive(current_path_text):
+                        current_truncated_flag=True
+                        continue
                     current_document_path=resolve_document_path(current_document_root,current_path_text)
                     if current_document_path.suffix not in ('.md','.yaml','.yml') or current_document_path.resolve().is_relative_to(current_state_root) or is_path_within(current_path_text,current_workspace_config['excluded_roots']) or not current_document_path.is_file():raise ValueError('검색 대상 문서가 아닙니다.')
                 except (ValueError,OSError):

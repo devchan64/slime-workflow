@@ -4,6 +4,7 @@ from pathlib import Path
 from .agent import build_document_change
 from .documents import (calculate_content_hash, lock_workspace_state, save_yaml_document,
                         scan_workspace_documents, snapshot_document_hashes)
+from .story_consistency import validate_story_document_change
 from .jobs import create_writer_job, resolve_job_directory, update_job_status
 from .story_ontology import read_story_scene_evidence, STORY_HEADING_PATTERN
 
@@ -33,7 +34,7 @@ def propose_story_body_edit(workspace_config_values, scene_edit_request):
         if original_scene_body.count(previous_body_fragment) != 1:
             raise ValueError('수정 구절은 지정한 장면 본문에 정확히 한 번 있어야 합니다.')
         revised_scene_body = original_scene_body.replace(previous_body_fragment, revised_body_fragment, 1)
-        if STORY_HEADING_PATTERN.search(revised_scene_body):
+        if STORY_HEADING_PATTERN.findall(original_scene_body) != STORY_HEADING_PATTERN.findall(revised_scene_body):
             raise ValueError('본문 수정으로 장면 구조를 변경할 수 없습니다.')
         next_section_start = scene_lookup_result['end']
         if next_section_start < len(manuscript_original_text) and not revised_scene_body.endswith('\n'):
@@ -41,6 +42,7 @@ def propose_story_body_edit(workspace_config_values, scene_edit_request):
         revised_manuscript_text = (manuscript_original_text[:scene_lookup_result['start']]
                                    + original_scene_heading + heading_line_separator + revised_scene_body
                                    + manuscript_original_text[next_section_start:])
+        validate_story_document_change(manuscript_relative_path, manuscript_original_text, revised_manuscript_text)
         manuscript_change_record = build_document_change(manuscript_relative_path, manuscript_original_text, revised_manuscript_text)
         current_job_identifier = create_writer_job(workspace_config_values, {
             'mode': 'edit', 'prompt': f"{scene_lookup_result['scene_id']} 본문 수정", 'target_path': manuscript_relative_path})
