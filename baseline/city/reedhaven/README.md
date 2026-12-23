@@ -21,14 +21,14 @@
 
 - 폐기 · 보호 지점 02 · 보호 지점 외관과 출입구 · SHA-256 `776721fe1ee089a837f62b05e5048d7aeb21046de54cf663ffe3157c30ba1e32`
 
-아래 번호와 장면 설명은 제작 당시의 기록이다. 폐기한 인물 원화는 배경 참조에서 제외하며 주요 사물은 [캐릭터 스토리 원본 목록](../../character-story/season-1/props/README.md)에서 관리한다.
+아래 번호와 장면 설명은 제작 당시의 기록이다. 폐기한 인물 원화는 배경 참조에서 제외하며 주요 사물은 [캐릭터 스토리 원본 목록](../../character-story/garam/props/README.md)에서 관리한다.
 
 - 인물 포함으로 폐기 · 보호 지점 07 · 다섯 명의 착석 위치와 비례 · `reedhaven-shelter-blocking-v1` · SHA-256 `b73553e7344406e1341398d892786e6ca68736c6253e18f51d7116840d5c731c` · 이전 문서 기록 `0a0496d0343112f9701bf567cad7129839280a5ac551174d8c8d6f9dc42ca869`
 - 인물 포함으로 폐기 · 보호 지점 10 · 미레가 부품을 천으로 덮는 동작 · `reedhaven-shelter-interview-cover-v1` · SHA-256 `f23876e16fddec93f5147bd58e646123524b9441d1a7762b1bca26f968ebe06b` · 이전 문서 기록 `0364259dea6e97cb9d6f81191f76797136d240eb3460703436192faa305af862`
 - 인물 포함으로 폐기 · 보호 지점 12 · 가온의 왼손 장갑과 오른손 검지 · `reedhaven-shelter-interview-gaon-v1` · SHA-256 `1805288be9b5206273007d23ce731e2583f9eed67c09978f4676b0aa3723ce64`
 - 인물 포함으로 폐기 · 보호 지점 08 · 면담 좌석과 인물 배치 · `reedhaven-shelter-interview-seating-v1` · SHA-256 `8e5fd82bc7834f5e165c5e1ad9e9353a2ba2c28ab73bdcf5033cdad7504a02bd` · 이전 문서 기록 `a01563cf847e2364947b3fdfd613d1d27a8cd449345fe8a39f930d37b9082eb5`
-- 캐릭터 스토리 이동 · [서점 06 · 인수표와 기록 소품](../../character-story/season-1/props/reedhaven-bookshop-records-v1.png) · SHA-256 `a0395f90c8eae598bb7d5b2891a477961dde00cd9a4d547546475885dba4b219` · 이전 문서 기록 `fab83f2a0a4ee481bdf6258f13091f683f07318532c52a83a1631d4d76807cb5`
-- 캐릭터 스토리 이동 · [보호 지점 09 · 홈이 닳은 구속 부품과 천](../../character-story/season-1/props/reedhaven-shelter-interview-fitting-v1.png) · SHA-256 `02259ee73d1d224dba616755d5ccde8bedf7b27b65aba97a14819bc1dee3167a`
+- 캐릭터 스토리 이동 · [서점 06 · 인수표와 기록 소품](../../character-story/garam/props/reedhaven-bookshop-records-v1.png) · SHA-256 `a0395f90c8eae598bb7d5b2891a477961dde00cd9a4d547546475885dba4b219` · 이전 문서 기록 `fab83f2a0a4ee481bdf6258f13091f683f07318532c52a83a1631d4d76807cb5`
+- 캐릭터 스토리 이동 · [보호 지점 09 · 홈이 닳은 구속 부품과 천](../../character-story/garam/props/reedhaven-shelter-interview-fitting-v1.png) · SHA-256 `02259ee73d1d224dba616755d5ccde8bedf7b27b65aba97a14819bc1dee3167a`
 
 ## 이글아이뷰 v1
 

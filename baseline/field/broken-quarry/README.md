@@ -6,7 +6,7 @@
 
 ## 배경에서 제외한 원화
 
-아래 번호와 장면 설명은 제작 당시의 기록이다. 폐기한 인물 원화는 배경 참조에서 제외하며 주요 사물은 [캐릭터 스토리 원본 목록](../../character-story/season-1/props/README.md)에서 관리한다.
+아래 번호와 장면 설명은 제작 당시의 기록이다. 폐기한 인물 원화는 배경 참조에서 제외하며 주요 사물은 [캐릭터 스토리 원본 목록](../../character-story/garam/props/README.md)에서 관리한다.
 
 - 인물 포함으로 폐기 · 07 · 재집결 위치와 반원 표식 · `broken-quarry-rally-blocking-v1` · `baseline.field.broken-quarry.rally.blocking` · v1 · SHA-256 `e54bade15ff245c905c1be13c053cc667e0e48e13304bd1d16ac68f942e280e4`
 - 인물 포함으로 폐기 · 05 · 미레 시점에서 라온이 보이는 위치 · `broken-quarry-rally-visible-v1` · `baseline.field.broken-quarry.rally.visible` · v1 · SHA-256 `c7dbfffa018247bf5611144f8928578487506ea3c792f534e5a287be2352d6ca`
@@ -15,9 +15,9 @@
 - 인물 포함으로 폐기 · 19 · 문서 매듭에서 돌 틈으로 이어지는 끈 · `broken-quarry-return-cord-v1` · `baseline.field.broken-quarry.return.cord` · v1 · SHA-256 `61b72831bdb597ba514fb959bb1a1572093c8c5dc749f8e3738ac51a82dd3f9d`
 - 인물 포함으로 폐기 · 17 · 귀환 중 후방 경계와 추적병 배치 · `broken-quarry-return-pursuit-v1` · `baseline.field.broken-quarry.return.pursuit` · v1 · SHA-256 `6dd591059593e5595f1fc701afbf7aa395a63d4aaeb9272f713552a65e48882c`
 - 인물 포함으로 폐기 · 20 · 귀환 방향에서 본 돌판과 라온 · `broken-quarry-return-sightline-v1` · `baseline.field.broken-quarry.return.sightline` · v1 · SHA-256 `428d797cb99e9d93f532d33f4ec2dbf1ba7d15f5159807a0f2f5a8e61ed215eb`
-- 캐릭터 스토리 이동 · [13 · 문서 묶음과 봉인 봉투](../../character-story/season-1/props/broken-quarry-record-yard-chest-v1.png) · `baseline.field.broken-quarry.record-yard.chest` · v1 · SHA-256 `379b777a762a43d0f0dfa9f75887aa51b4301ef6ef722abbcff2b81c1334045d`
-- 캐릭터 스토리 이동 · [15 · 금속 부품의 절삭면과 두 기록](../../character-story/season-1/props/broken-quarry-record-yard-collar-v1.png) · `baseline.field.broken-quarry.record-yard.collar` · v1 · SHA-256 `a7b26442fd0c7c48f50f96fb9aa82805a6d0cbe8588b671ab1a6e9c6d7126c6f`
-- 캐릭터 스토리 이동 · [14 · 주문서와 인계 지시의 글줄](../../character-story/season-1/props/broken-quarry-record-yard-orders-v1.png) · `baseline.field.broken-quarry.record-yard.orders` · v1 · SHA-256 `90e128a4faa6d525775518298a87f4bf713e33a95a8b2e8e3c75c0c6da5d3896`
+- 캐릭터 스토리 이동 · [13 · 문서 묶음과 봉인 봉투](../../character-story/garam/props/broken-quarry-record-yard-chest-v1.png) · `baseline.field.broken-quarry.record-yard.chest` · v1 · SHA-256 `379b777a762a43d0f0dfa9f75887aa51b4301ef6ef722abbcff2b81c1334045d`
+- 캐릭터 스토리 이동 · [15 · 금속 부품의 절삭면과 두 기록](../../character-story/garam/props/broken-quarry-record-yard-collar-v1.png) · `baseline.field.broken-quarry.record-yard.collar` · v1 · SHA-256 `a7b26442fd0c7c48f50f96fb9aa82805a6d0cbe8588b671ab1a6e9c6d7126c6f`
+- 캐릭터 스토리 이동 · [14 · 주문서와 인계 지시의 글줄](../../character-story/garam/props/broken-quarry-record-yard-orders-v1.png) · `baseline.field.broken-quarry.record-yard.orders` · v1 · SHA-256 `90e128a4faa6d525775518298a87f4bf713e33a95a8b2e8e3c75c0c6da5d3896`
 
 - 구도 중복으로 폐기 · 02 · 첫 굽이와 수레 자국 · `baseline.field.broken-quarry.rally.bend` · v1 · SHA-256 `9012baae6918c093f3dc2637039388082373c376028d72c43397a5dbfd4d4cfe`
 - 구도 중복으로 폐기 · 04 · 회색 돌판과 목재 지지대 · `baseline.field.broken-quarry.rally.slab` · v1 · SHA-256 `7d31523137b742b4a402bec88b19318bf759d7403c042bd56773d52b329eaf44`

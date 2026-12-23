@@ -38,7 +38,7 @@ description: 이미지, 동작, 영상, 음향 등 생성 요청을 검토하고
 
 ## 캐릭터 스토리 삽화 요청
 
-프롤로그 저장고 포로는 057·059·060·062·065·066에서 같은 인물이다. `baseline/character-story/season-1/ep00-prologue/prisoner/prisoner-four-directions-v1.png` 옆의 `manifest.yaml`에서 승인 상태와 SHA-256을 확인한다. 검토 중인 시트는 승인본으로 간주하지 않는다. 사용이 승인되면 실제 요청에 시트를 첨부하고 포로 외형에만 적용한다. 기존 060의 복장, 도윤의 얼굴, 가온의 장비, 시트의 갈색 배경을 포로에게 옮기지 않는다.
+프롤로그 저장고 포로는 057·059·060·062·065·066에서 같은 인물이다. `baseline/character-story/garam/ep00-prologue/prisoner/prisoner-four-directions-v1.png` 옆의 `manifest.yaml`에서 승인 상태와 SHA-256을 확인한다. 검토 중인 시트는 승인본으로 간주하지 않는다. 사용이 승인되면 실제 요청에 시트를 첨부하고 포로 외형에만 적용한다. 기존 060의 복장, 도윤의 얼굴, 가온의 장비, 시트의 갈색 배경을 포로에게 옮기지 않는다.
 
 프롤로그의 가온은 얼굴에 `baseline/player/default/default-face-front-v1.png`, 복장에 `baseline/player/default/default-light-armor-four-directions-v1.png`를 사용한다. 기본복장 시트(default-outfit)로 대체하지 않는다. 가죽 갑옷과 셔츠, 긴바지, 가죽 건틀릿, 부츠를 유지하며 금속 갑옷은 제외한다. 손·어깨만 보일 때도 인물의 소속과 노출 부위를 대본에서 확인하고 실제 전송 파일 목록을 대조한다.
 

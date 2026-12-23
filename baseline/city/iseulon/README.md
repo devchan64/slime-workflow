@@ -146,6 +146,6 @@
 
 2026-12-19 채택 후 폐기. 이전 기록 SHA-256 `0835b39bf986e8578523169449877ea115f27e860e862898a9ed01a213ceb6c6` · 폐기 당시 SHA-256 `312dc75e982653c70911d7185fba9abac594af6e6d641782d4aef80f060bf05e`.
 
-01은 모라 작업대에서 시장 출발 지점으로 이어지는 배경과 두 수레의 위치를 정했다. [운송대와 짐수레](../../character-story/season-1/vehicles/freight-wagon/README.md)의 03은 적재물, 04는 나무패 간격, 06은 행렬 순서의 기준이다.
+01은 모라 작업대에서 시장 출발 지점으로 이어지는 배경과 두 수레의 위치를 정했다. [운송대와 짐수레](../../character-story/garam/vehicles/freight-wagon/README.md)의 03은 적재물, 04는 나무패 간격, 06은 행렬 순서의 기준이다.
 
 OpenAI Images API `gpt-image-2` high, 1536×864 PNG. 01 시장 수정본과 채택된 06을 입력으로 사용했다. 생성 원본은 `sc0017-caravan-v1/market-spacing/01-market.png`이다.
