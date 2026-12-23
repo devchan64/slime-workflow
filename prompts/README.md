@@ -21,9 +21,9 @@
 | --- | --- | --- | --- |
 | [art-style.yaml](art-style.yaml) | `common`, `categories`, `outputs`, `subject_template`, `negative` | 공통 화풍·대상·출력별 조합. 캐릭터 실사 인체 비율 포함 | 제작 기준 정의 |
 | [building-orthographic-v1.yaml](building-orthographic-v1.yaml) | `prompt` + `required_inputs` | 실제 바닥 그리드·점유 밑면·출입구를 참조하는 단일 건물 | 채택 기준 v1 |
-| [character-default-standing-v4.yaml](character-default-standing-v4.yaml) | `prompt_template` + `directions.<방향>.direction_instruction` | 전체 2×2 참조 → 방향별 4×1 호흡 시트 4장 | 기록상 채택된 스탠딩 버전 |
-| [character-default-standing-v3.yaml](character-default-standing-v3.yaml) | `prompt` | 전체 2×2 참조 → 4×4 스탠딩 시트 | 과거 기록. YAML은 adopted이나 대응 에셋은 폐기 기록; 신규 기본값으로 사용하지 않음 |
-| [character-default-rest-v2.yaml](character-default-rest-v2.yaml) | `prompt` | 전체 2×2 참조 → 휴식 2×2 시트 | 준비 완료·생성 미실행 기록 |
+| [character-garam-standing-v4.yaml](character-garam-standing-v4.yaml) | `prompt_template` + `directions.<방향>.direction_instruction` | 전체 2×2 참조 → 방향별 4×1 호흡 시트 4장 | 기록상 채택된 스탠딩 버전 |
+| [character-garam-standing-v3.yaml](character-garam-standing-v3.yaml) | `prompt` | 전체 2×2 참조 → 4×4 스탠딩 시트 | 과거 기록. YAML은 adopted이나 대응 에셋은 폐기 기록; 신규 기본값으로 사용하지 않음 |
+| [character-garam-rest-v2.yaml](character-garam-rest-v2.yaml) | `prompt` | 전체 2×2 참조 → 휴식 2×2 시트 | 준비 완료·생성 미실행 기록 |
 | [monster-standing-v2.yaml](monster-standing-v2.yaml) | `monsters.<ID>.prompt` | 종별 참조 → 4×4 스탠딩 시트 | 과거 프롬프트 통합 기록 |
 
 몬스터 ID: `slime`, `beast`, `giant`, `field-rabbit`, `stone-crab`, `ridge-boar`, `lantern-moth`, `reed-crawler`, `ash-fox`, `crystal-lizard`.

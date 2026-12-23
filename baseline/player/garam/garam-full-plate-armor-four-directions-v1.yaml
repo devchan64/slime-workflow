@@ -2,16 +2,16 @@ schema_version: 1
 description: 기본 캐릭터 풀플레이트 아머 복장 4방향
 status: 대체 시트 · 채택 검토용
 generator: image_gen_builtin
-image: default-full-plate-armor-four-directions-v1.png
+image: garam-full-plate-armor-four-directions-v1.png
 image_sha256: 8517e063d6ed68b424b869b0a11da2ea3e2bf768fb38d59ca3cca8cb2965155c
 image_size:
 - 1254
 - 1254
 references:
-- image: baseline/player/default/default-outfit-four-directions-v1.png
+- image: baseline/player/garam/garam-outfit-four-directions-v1.png
   sha256: a8706652fda60ad4a5bfc1a390b0b713261518e8be51c70c25bb3650d640876d
   role: 현재 기본 체형과 자세
-- image: baseline/player/default/default-full-plate-armor-four-directions-v1.png
+- image: baseline/player/garam/garam-full-plate-armor-four-directions-v1.png
   git_commit: 17f88bdeaba04eb7b0de0dafdc67229643b8f4cb
   sha256: bfb8bdd58df317a3d00b34fc024f995bdb5a96404f7e1c1a73790715e1fd1fe7
   role: 교체 전 방어구 디자인

@@ -10,7 +10,7 @@
 
 ## 필드와 전투 액션의 스프라이트 출력
 
-**키 비율은 `slime-assets/ledger/actors/*.yaml`의 `sprite_profiles.height_percent`에서만 관리한다.** 비교 시트의 가람(`garam`)은 기본 플레이어(`player-default.yaml`의 `default`)와 연결하며 100%를 160cm·80px로 환산한다. [전체 설정표](settings.md)는 재생성 결과다. 동작이 없는 프로필도 비율과 비교용 원화가 있으면 시트에 넣을 수 있다.
+**키 비율은 `slime-assets/ledger/actors/*.yaml`의 `sprite_profiles.height_percent`에서만 관리한다.** 비교 시트의 가람(`garam`)은 기본 플레이어(`player-garam.yaml`의 `garam`)와 연결하며 100%를 160cm·80px로 환산한다. [전체 설정표](settings.md)는 재생성 결과다. 동작이 없는 프로필도 비율과 비교용 원화가 있으면 시트에 넣을 수 있다.
 
 - 환산 키(cm) = 기준 키 × 비율 ÷ 100
 - 필드 1배 신체 높이(px) = 기준 높이 × 비율 ÷ 100 = 환산 키 ÷ 2

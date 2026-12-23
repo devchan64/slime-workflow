@@ -9,7 +9,7 @@ from workflow.domains.hermes_agent import proposal_references as chat
 
 class ChatReferenceTests(unittest.TestCase):
     def test_previous_user_path_must_match_proposal_and_supports_host_path(self):
-        path='baseline/player/default/480p/default-body-front-right-480p-v1.png'
+        path='baseline/player/garam/480p/default-body-front-right-480p-v1.png'
         detail={'request':{'context':{'messages':[{'role':'user','content':f'{chat.WORKFLOW_ROOT}/{path}를 참조해줘'}]}}}
         self.assertEqual(chat.proposal_reference_paths({'text':'프롬프트는 한글로 작성한다'},detail,f'참조: /workspace/{path}'),[path])
         with self.assertRaisesRegex(ValueError,'일치하지 않습니다'):

@@ -839,7 +839,7 @@ async def inspect_sprite_save_transport():
                 current_response=await current_session.call_tool(current_name,current_arguments)
                 if current_response.is_error:raise RuntimeError('MCP 스프라이트 통신 실패')
                 return current_response.structured_content or json.loads(current_response.content[0].text)
-            current_draft={'path':'assets/characters/default/animations/example/sheet.png','snapshot':'a'*64,'columns':1,'anchors':[{'frame_id':'idle.0','x':1,'y':1}]}
+            current_draft={'path':'assets/characters/garam/animations/example/sheet.png','snapshot':'a'*64,'columns':1,'anchors':[{'frame_id':'idle.0','x':1,'y':1}]}
             current_payload={'request_identifier_value':'sprite_stdio_123','draft_record_value':current_draft,'preview_token_value':os.environ['TEST_SPRITE_DRAFT_TOKEN'],'review_digest_value':'b'*64}
             current_result=await call_mcp_operation('save_hermes_sprite_anchor',current_payload)
             if (current_result['state'],current_result['reason'],current_result['saved'])!=('blocked','pending',False):raise RuntimeError('차단 상태 전달 오류')
@@ -855,7 +855,7 @@ asyncio.run(inspect_sprite_save_transport())
             current_server_value.emit_gateway_trace=lambda *current_values:None
             current_thread_value=threading.Thread(target=current_server_value.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
             current_thread_value.start()
-            current_draft_value={'path':'assets/characters/default/animations/example/sheet.png','snapshot':'a'*64,'columns':1,'anchors':[{'frame_id':'idle.0','x':1,'y':1}]}
+            current_draft_value={'path':'assets/characters/garam/animations/example/sheet.png','snapshot':'a'*64,'columns':1,'anchors':[{'frame_id':'idle.0','x':1,'y':1}]}
             current_store_value=HermesDelegationStore(current_root_path/'receipts')
             current_environment_values=dict(os.environ,SLIME_MANAGEMENT_GATEWAY_URL='http://127.0.0.1:'+str(current_server_value.server_port),PYTHONPATH=str(current_repository_root),TEST_SPRITE_DRAFT_TOKEN=sprite_operations.validate_hermes_sprite_anchor_draft(current_draft_value))
             try:

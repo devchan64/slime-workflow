@@ -8,7 +8,7 @@ from workflow.domains.hermes_agent import sprite_observer
 class HermesSpriteObserverTests(unittest.TestCase):
     @patch.object(sprite_observer,'call_hermes_sprite_editor')
     def test_catalog_validates_paths_hashes_and_pagination(self,current_editor_mock):
-        current_editor_mock.return_value={'items':[{'path':'assets/characters/default/animations/rest/a.png','label':'기본 휴식','sha256':'a'*64,'animationIds':['character.rest']}]}
+        current_editor_mock.return_value={'items':[{'path':'assets/characters/garam/animations/rest/a.png','label':'기본 휴식','sha256':'a'*64,'animationIds':['character.rest']}]}
         current_result_record=sprite_observer.read_hermes_sprite_catalog({'query':'휴식','limit':1})
         self.assertEqual(current_result_record['items'][0]['animation_ids'],['character.rest'])
         current_editor_mock.assert_called_once_with('sheet-search',{'query':'휴식','source':'assets'})
@@ -19,7 +19,7 @@ class HermesSpriteObserverTests(unittest.TestCase):
 
     @patch.object(sprite_observer,'call_hermes_sprite_editor')
     def test_detail_excludes_image_and_pages_frames(self,current_editor_mock):
-        current_asset_path='assets/characters/default/animations/rest/a.png'
+        current_asset_path='assets/characters/garam/animations/rest/a.png'
         current_frames_value=[{'frameId':'f'+str(current_frame_index),'rect':{'x':current_frame_index,'y':0,'width':10,'height':10},'anchor':{'x':5.0,'y':9}} for current_frame_index in range(3)]
         current_editor_mock.return_value={'path':current_asset_path,'image':base64.b64encode(b'test-image').decode(),'metadataSha256':'b'*64,'animation':{'animationId':'character.rest','version':'v1','frames':current_frames_value,'private':'secret'}}
         current_first_record=sprite_observer.read_hermes_sprite_sheet({'path':current_asset_path,'limit':1})

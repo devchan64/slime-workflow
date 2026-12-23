@@ -1,5 +1,5 @@
 schema_version: 1
-reference_image: baseline/player/default/default-eight-directions-v1.png
+reference_image: baseline/player/garam/garam-eight-directions-v1.png
 reference_sha256: c276adde5fb528cb406fe58bad176d5c4856d824ac6b62ad5bc8af7d155231ab
 source_generation: 2026-11-12_12-47-33-2d6098a4
 # 시트 정면(첫 행 첫 칸)의 실제 보이는 BODY18 점. 검출 순서와 시트 순서는 다르다.

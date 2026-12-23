@@ -23,7 +23,7 @@ class RegistrationDeliveryTests(unittest.TestCase):
                          '공개 에셋 원장과 소비자 잠금이 필요합니다.')
     def test_anchor_delivery_uses_only_the_registered_sheet(self):
         for animation_asset_prefix in (
-            'assets/characters/default/animations/light-leather/boxing/boxing-v1',
+            'assets/characters/garam/animations/light-leather/boxing/boxing-v1',
             'assets/sprites/monsters/standing-v1/down-left-v1/beast-idle-v1',
             'assets/sprites/effects/waypoint/waypoint-guide-v1',
             'assets/sprites/monsters/registered/slime/attack-v1/sheet',

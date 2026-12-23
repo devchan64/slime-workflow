@@ -16,7 +16,7 @@
 
 포로는 짧은 회색 머리와 수염, 회녹색 튜닉, 걷은 소매, 밧줄 허리띠, 갈색 바지와 낡은 신발을 유지한다. 057·066에서는 포로의 맨손과 가온의 가죽 장갑을 구분한다. 060은 앞뒤 컷과 함께 확인하고, 후보 생성과 채택은 별도로 기록한다.
 
-프롤로그의 가온은 얼굴에 `baseline/player/default/default-face-front-v1.png`, 복장에 `baseline/player/default/default-light-armor-four-directions-v1.png`를 사용한다. 기본복장 시트(default-outfit)로 대체하지 않는다. 가죽 갑옷과 셔츠, 긴바지, 가죽 건틀릿, 부츠를 유지하며 금속 갑옷은 제외한다. 손·어깨만 보일 때도 인물의 소속과 노출 부위를 대본에서 확인하고 실제 전송 파일 목록을 대조한다.
+프롤로그의 가온은 얼굴에 `baseline/player/garam/garam-face-front-v1.png`, 복장에 `baseline/player/garam/garam-light-armor-four-directions-v1.png`를 사용한다. 기본복장 시트(garam-outfit)로 대체하지 않는다. 가죽 갑옷과 셔츠, 긴바지, 가죽 건틀릿, 부츠를 유지하며 금속 갑옷은 제외한다. 손·어깨만 보일 때도 인물의 소속과 노출 부위를 대본에서 확인하고 실제 전송 파일 목록을 대조한다.
 
 - 신규 구도마다 기존 그림으로 전달할 수 없는 사실을 적는다. 관찰자만 달라지는 프롤로그 019는 020으로 유지하고, 030의 돌을 괴는 과정과 031의 수평이 된 결과는 분리한다. 모든 분기에서 대체문까지 선공개가 없는지 확인한다. 사례는 서버 설계 문서의 character-story/illustrations/00-prologue.md를 참고한다.
 

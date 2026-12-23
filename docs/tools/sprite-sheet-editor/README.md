@@ -234,7 +234,7 @@ PNG와 좌표맵 각각의 원본 경로, 배포 경로와 해시가 맞아야 �
 ## 스프라이트 원장
 
 1. 제작 시트는 [베이스라인 원장 모듈](../../../workflow/common/baseline_ledger.py)의 `save_baseline`에 베이스라인 루트, PNG 상대 경로, 설정, 좌표를 전달해 등록합니다. 기존 시트를 편집할 때는 불러온 `metadataSha256`을 함께 전달합니다.
-2. 워크플로우는 `.local/baseline/sheets.sqlite`의 `baseline_sheets` 테이블을 사용합니다. 저장하면 내용 해시가 달라진 대상의 `ledger/baselines/<종류>-<대상>.yaml`만 교체합니다. 예를 들어 `player/default/sprite-sheets/`의 동작들은 `player-default.yaml`을 공유합니다.
+2. 워크플로우는 `.local/baseline/sheets.sqlite`의 `baseline_sheets` 테이블을 사용합니다. 저장하면 내용 해시가 달라진 대상의 `ledger/baselines/<종류>-<대상>.yaml`만 교체합니다. 예를 들어 `player/garam/sprite-sheets/`의 동작들은 `player-garam.yaml`을 공유합니다.
 3. Git에는 변경된 PNG와 대상별 원장을 함께 반영합니다. 로컬 SQLite 파일은 제외합니다. 다른 작업 환경에서는 원장을 처음 읽을 때 테이블을 복원합니다. 해시가 일치하지 않으면 원장과 PNG가 같은 변경에서 왔는지 확인합니다.
 4. 편집 충돌이 발생하면 최신 시트를 다시 불러온 뒤 변경을 적용합니다. 원장 해시를 직접 수정하지 마세요.
 

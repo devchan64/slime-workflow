@@ -263,7 +263,7 @@ class HermesDelegationTests(unittest.TestCase):
     def test_sprite_proposal_requires_valid_single_block(self):
         import json
         from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_sprite_proposal
-        current_proposal_record={'path':'assets/characters/default/animations/test/sheet.png','snapshot':'a'*64,'columns':4,'anchors':[{'frame_id':'idle.0','x':1,'y':2}]}
+        current_proposal_record={'path':'assets/characters/garam/animations/test/sheet.png','snapshot':'a'*64,'columns':4,'anchors':[{'frame_id':'idle.0','x':1,'y':2}]}
         def render_test_proposal(current_value_record):
             return '설명\nHERMES_SPRITE_PROPOSAL\n'+json.dumps(current_value_record)+'\nEND_HERMES_SPRITE_PROPOSAL\n검토하세요.'
         current_answer_text=render_test_proposal(current_proposal_record)
@@ -277,7 +277,7 @@ class HermesDelegationTests(unittest.TestCase):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from workflow.domains.hermes_agent.service import HermesServiceManager
-        current_proposal_record={'path':'assets/characters/default/animations/test/sheet.png','snapshot':'a'*64,'columns':4,'anchors':[{'frame_id':'idle.0','x':1,'y':2}]}
+        current_proposal_record={'path':'assets/characters/garam/animations/test/sheet.png','snapshot':'a'*64,'columns':4,'anchors':[{'frame_id':'idle.0','x':1,'y':2}]}
         current_answer_text='HERMES_SPRITE_PROPOSAL\n'+json.dumps(current_proposal_record)+'\nEND_HERMES_SPRITE_PROPOSAL'
         with TemporaryDirectory() as current_root_name:
             current_manager_value=HermesServiceManager(Path(current_root_name))

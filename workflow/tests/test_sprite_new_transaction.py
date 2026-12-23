@@ -180,7 +180,7 @@ class SpriteNewTransactionTests(TestCase):
             current_assets=current_root/'slime-assets'
             current_frontend=current_root/'slime-frontend'
             current_frontend.mkdir()
-            current_sheet_root=current_assets/'assets/characters/default/animations/light-leather/boxing'
+            current_sheet_root=current_assets/'assets/characters/garam/animations/light-leather/boxing'
             current_sheet_root.mkdir(parents=True)
             current_image_path=current_sheet_root/'boxing-v1.png'
             current_image_buffer=BytesIO()
@@ -195,18 +195,18 @@ class SpriteNewTransactionTests(TestCase):
             (current_assets/'registration-fixture.yaml').write_text(json.dumps({'schema_version':1,'assets':current_asset_entries}))
             (current_frontend/'sprite-assets.lock.yaml').write_text(json.dumps({'files':[{'path':current_entry['path'],
                 'source_path':current_entry['path'],'sha256':current_entry['sha256']} for current_entry in current_asset_entries]}))
-            current_actor_file=current_assets/'ledger/actors/player-default.yaml'
+            current_actor_file=current_assets/'ledger/actors/player-garam.yaml'
             current_actor_file.parent.mkdir(parents=True)
             current_source_record={'gameBodyHeight':80,'referenceBodyHeight':3,'notes':'이전 버전'}
             current_source_hash=hashlib.sha256(json.dumps(current_source_record,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()).hexdigest()
             current_actor_file.write_text(json.dumps({'sprite_profiles':{
                 'columns':'profile_id actor_kind display_name artwork_direction retired height_percent'.split(),
-                'rows':[['default','player','기본 캐릭터','down_right',False,100]]},
+                'rows':[['garam','player','가람','down_right',False,100]]},
                 'sprite_sheet_versions':{'rows':[['character.default.boxing','v1','img','v1',
                 current_asset_entries[1]['path'],current_source_record,current_asset_entries[1]['sha256'],current_source_hash,6,False]]},
                 'image_versions':{'rows':[['img','v1',current_asset_entries[0]['path'],current_asset_entries[0]['sha256'],4,4,'/boxing.png']]}}))
             (current_assets/'ledger/manifest.yaml').write_text(json.dumps({'schemaVersion':3,'actors':{
-                'actors/player-default.yaml':hashlib.sha256(current_actor_file.read_bytes()).hexdigest()}}))
+                'actors/player-garam.yaml':hashlib.sha256(current_actor_file.read_bytes()).hexdigest()}}))
             with patch.dict(os.environ,{'SLIME_ASSETS_ROOT':str(current_assets)}),patch.object(sprite_sheet_editor,'SPRITE_SHEET_JOB_ROOT',current_root/'jobs'):
                 projection = {current_asset_entries[1]['path']:{current_asset_entries[1]['sha256']:current_metadata_path.read_text()}}
                 mock = patch('workflow.common.actor_ledger.projected_versions', return_value=projection)
@@ -226,7 +226,10 @@ class SpriteNewTransactionTests(TestCase):
                 current_request['frontDistance']=2
                 sprite_sheet_editor.update_registered_sprite_sheet(current_request)
                 current_delivery=json.loads((current_assets/'.local/content-ledger/sprite-ready.json').read_bytes())
-                self.assertEqual(current_delivery['sourceMetadata'],dict(current_source_record,frontDistance=2))
+                current_history_id = current_delivery['sourceMetadata']['sheetHistoryId']
+                self.assertRegex(current_history_id, r'^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$')
+                self.assertEqual(current_delivery['sourceMetadata'],
+                                 dict(current_source_record,frontDistance=2,sheetHistoryId=current_history_id))
                 self.assertEqual(current_delivery['beforeSource'],current_source_hash)
                 self.assertFalse(list(current_sheet_root.glob('*source.*')))
 

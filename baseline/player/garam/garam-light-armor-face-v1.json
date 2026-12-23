@@ -2,8 +2,8 @@
   "generator": "image_gen_builtin",
   "prompt": "Make a single square RPG dialogue portrait. Use image 1 for Garam's exact face, warm amber eyes, smile, short chestnut hair and crown curl. Strictly frontal eye-level looking directly at viewer, centered straight shoulders. Dress in image 2 top left light leather armor with brass buckles and ivory shirt. Match image 3 precisely for composition and solid pure black background only. Crown at 6% down, eye line 38%, chin 59%, upper chest cropped at bottom, full shoulders visible, ear to ear width 36% of canvas. No text or frame. Fine warm illustrated fantasy art.",
   "references": [
-    "slime-workflow/baseline/player/default/default-face-front-v1.png",
-    "slime-workflow/baseline/player/default/default-light-armor-four-directions-v1.png",
+    "slime-workflow/baseline/player/garam/garam-face-front-v1.png",
+    "slime-workflow/baseline/player/garam/garam-light-armor-four-directions-v1.png",
     "slime-assets/assets/story/portraits/yuna-face-v1.webp"
   ]
 }

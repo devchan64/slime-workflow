@@ -164,11 +164,11 @@ def build_block_map_review(output_directory_path):
     from workflow.common.game_render_metrics import load_game_render_metrics
     game_render_metrics=load_game_render_metrics(WORKFLOW_ROOT_DIRECTORY.parent/'slime-frontend')
     (output_directory_path/'game-render-metrics.json').write_text(json.dumps(game_render_metrics))
-    character_metadata_path,character_metadata_provenance=resolve_registered_sprite('assets/characters/default/animations/light-leather/idle/idle-26frames-v1.animation.json')
+    character_metadata_path,character_metadata_provenance=resolve_registered_sprite('assets/characters/garam/animations/light-leather/idle/idle-26frames-v1.animation.json')
     from workflow.common.actor_ledger import read_actor_source
     character_metadata_record=json.loads(read_asset_bytes(character_metadata_path))
     character_source_record,current_source_hash,_=read_actor_source(character_metadata_path)
-    character_source_provenance={'path':'ledger/actors/player-default.yaml','sourceSha256':current_source_hash}
+    character_source_provenance={'path':'ledger/actors/player-garam.yaml','sourceSha256':current_source_hash}
     # 시트 편집으로 방향과 프레임 ID가 바뀌어도 신장을 측정한 자세를 표시한다.
     reference_frame_identifier=character_source_record.get('bodyReference',{}).get('frameId')
     if not isinstance(reference_frame_identifier,str) or not reference_frame_identifier:
@@ -178,9 +178,9 @@ def build_block_map_review(output_directory_path):
     if len(matching_reference_frames)!=1:
         raise ValueError(f'맵 검수 캐릭터 기준 프레임 {reference_frame_identifier} 일치 {len(matching_reference_frames)}개: {character_metadata_path}')
     character_frame_record=matching_reference_frames[0]
-    character_image_path,character_image_provenance=resolve_registered_sprite('assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png')
+    character_image_path,character_image_provenance=resolve_registered_sprite('assets/characters/garam/animations/light-leather/idle/idle-26frames-v1.png')
     current_character_image_path=publish_review_image_asset(character_image_path,texture_output_directory,'review-character')
-    walk_prefix='assets/characters/default/animations/light-leather/walk/walk-v1'
+    walk_prefix='assets/characters/garam/animations/light-leather/walk/walk-v1'
     walk_sheet,walk_sheet_origin=resolve_registered_sprite(walk_prefix+'.png')
     walk_meta,walk_meta_origin=resolve_registered_sprite(walk_prefix+'.animation.json')
     walk_frames=json.loads(read_asset_bytes(walk_meta))
@@ -188,7 +188,7 @@ def build_block_map_review(output_directory_path):
     write_record_atomically(output_directory_path/'review-walk.json',{
         'image':'textures/'+walk_image.name,'frames':walk_frames['frames'],'fps':walk_frames['fps'],
         'provenance':{'image':walk_sheet_origin,'animation':walk_meta_origin}})
-    write_record_atomically(output_directory_path/'review-character.json',{'image':'textures/'+current_character_image_path.name,'frame':character_frame_record,'bodyHeight':character_source_record['referenceBodyHeight'],'displayHeight':game_render_metrics['characterHeight'],'source':'assets/characters/default/animations/light-leather/idle','provenance':{'image':character_image_provenance,'animation':character_metadata_provenance,'metadata':character_source_provenance}})
+    write_record_atomically(output_directory_path/'review-character.json',{'image':'textures/'+current_character_image_path.name,'frame':character_frame_record,'bodyHeight':character_source_record['referenceBodyHeight'],'displayHeight':game_render_metrics['characterHeight'],'source':'assets/characters/garam/animations/light-leather/idle','provenance':{'image':character_image_provenance,'animation':character_metadata_provenance,'metadata':character_source_provenance}})
     source_ui_directory=WORKFLOW_ROOT_DIRECTORY/'gui/ui/map'
     shutil.copy2(source_ui_directory/'block-map-review.html',output_directory_path/'map-review.html')
     # 배포 manifest가 소비 버전의 유일한 원본이며 게시 URL에는 버전을 유지한다.

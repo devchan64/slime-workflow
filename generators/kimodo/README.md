@@ -182,7 +182,7 @@ Kimodo `generate`의 `openpose_scale_percent`는 직접 포즈·DWPose의 최종
 
 ### 기본 캐릭터 참조 얼굴 보정
 
-`config/reference-face-anchors.yaml`은 `baseline/player/default/default-eight-directions-v1.png`의 해시와 정면·측면 관측 좌표를 함께 관리한다. 이 참조 한 장으로 신체 비율을 적용하면 직접 포즈의 코·양눈·양귀를 모두 참조 기반 좌표로 교체한다. 다른 이미지에 기본 캐릭터 얼굴을 적용하지 않는다. 참조 원본을 교체하면 좌표와 해시도 다시 검수해야 하며 해시 불일치는 오류다.
+`config/reference-face-anchors.yaml`은 `baseline/player/garam/garam-eight-directions-v1.png`의 해시와 정면·측면 관측 좌표를 함께 관리한다. 이 참조 한 장으로 신체 비율을 적용하면 직접 포즈의 코·양눈·양귀를 모두 참조 기반 좌표로 교체한다. 다른 이미지에 기본 캐릭터 얼굴을 적용하지 않는다. 참조 원본을 교체하면 좌표와 해시도 다시 검수해야 하며 해시 불일치는 오류다.
 
 정면의 얼굴 폭·높이와 측면에서 보이는 코·눈·귀의 깊이를 사용한다. 뒤통수의 눈·코 및 측면의 가려진 눈·귀 검출은 사용하지 않는다. 깊이의 좌우 대칭·정사영·동일 이미지 배율을 가정하므로 실제 3D 복원 정답으로 취급하지 않는다. 첫 프레임의 보정된 몸 기준으로 정렬하고 이후 SOMA Head의 상대 이동·회전을 적용한다. 기존 몸 좌표를 보존하며, SOMA 눈 좌표는 최종 직접 포즈에 사용하지 않는다. 명시적인 `proportion_face_anchor_calibration`이 있는 작업은 해당 교정을 우선 사용한다.
 

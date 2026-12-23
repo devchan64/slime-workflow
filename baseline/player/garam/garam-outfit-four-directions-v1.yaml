@@ -1,5 +1,5 @@
 schema_version: 1
-image: default-outfit-four-directions-v1.png
+image: garam-outfit-four-directions-v1.png
 image_sha256: a8706652fda60ad4a5bfc1a390b0b713261518e8be51c70c25bb3650d640876d
 image_size:
 - 1254
@@ -7,7 +7,7 @@ image_size:
 description: 기본복장 4방향 · 발 간격을 좁힌 대기 자세
 generator: image_gen_builtin
 references:
-- image: baseline/player/default/default-outfit-four-directions-v1.png
+- image: baseline/player/garam/garam-outfit-four-directions-v1.png
   sha256: 037d28339fdef325e8fa4de97cd4254d2e09e71936676078708743a0c59fd8f6
 prompt: Correct foot placement only on these exact four views. Relaxed upright compact
   neutral standing, feet almost parallel, bring ankles inward so their centers are

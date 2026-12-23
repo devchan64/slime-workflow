@@ -106,14 +106,14 @@ def load_field_heights(comparison_roster_data):
         field_height_percentages[actor_profile_id] = actor_height_percent
     if actor_manifest_path.read_bytes() != actor_manifest_bytes:
         raise ValueError('키 설정 조회 중 캐릭터 원장 변경')
-    if 'actors/player-default.yaml' not in actor_manifest_document['actors'] or field_height_percentages.get('default') != 100:
+    if 'actors/player-garam.yaml' not in actor_manifest_document['actors'] or field_height_percentages.get('garam') != 100:
         raise ValueError('가람의 기준 키 비율은 100입니다.')
     comparison_roster_data['garam_height_cm'] = 160
     comparison_roster_data['field_height_px'] = 80
     for member_record_id, member_source_record in comparison_roster_data['people'].items():
         if 'percent' in member_source_record:
             raise ValueError('키 비율은 에셋에서만 관리합니다.')
-        actor_profile_id = 'default' if member_record_id == 'garam' else member_record_id
+        actor_profile_id = member_record_id
         if field_height_percentages.get(actor_profile_id) is None:
             raise ValueError('비교 대상의 캐릭터 키 누락 ' + member_record_id)
         member_source_record['percent'] = field_height_percentages[actor_profile_id]

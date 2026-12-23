@@ -11,14 +11,14 @@ class BaselineLedgerTests(unittest.TestCase):
     def test_snapshot_and_restore(self):
         with TemporaryDirectory() as directory:
             root = Path(directory) / 'baseline'
-            path = 'player/default/sprite-sheets/idle.png'
+            path = 'player/garam/sprite-sheets/idle.png'
             image = root / path
             image.parent.mkdir(parents=True)
             image.write_bytes(b'frame')
             metadata = {'layout': {'frame_count': 1}}
             coordinates = {'sha256': sha256(image.read_bytes()).hexdigest(), 'frames': [{}]}
             save_baseline(root, path, metadata, coordinates)
-            ledger = snapshot_path(root, 'player-default')
+            ledger = snapshot_path(root, 'player-garam')
             self.assertTrue(ledger.read_text().startswith('schema: 1\n'))
             inode = ledger.stat().st_ino
             original = baseline_digest(metadata, coordinates)
@@ -43,7 +43,7 @@ class BaselineLedgerTests(unittest.TestCase):
     def test_saved_baseline_moves_to_main_without_overwriting_existing_file(self):
         with TemporaryDirectory() as directory:
             root = Path(directory) / 'baseline'
-            path = 'player/default/sprite-sheets/slash-73frames-v1.png'
+            path = 'player/garam/sprite-sheets/slash-73frames-v1.png'
             target = path.replace('73frames-v1','1frames-main')
             image = root / path
             image.parent.mkdir(parents=True)

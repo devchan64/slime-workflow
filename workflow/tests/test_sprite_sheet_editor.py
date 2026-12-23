@@ -188,7 +188,7 @@ class SpriteSheetEditorTests(unittest.TestCase):
         with TemporaryDirectory() as current_directory_name:
             current_root_path=Path(current_directory_name)
             current_asset_root=current_root_path/'slime-assets';current_frontend_root=current_root_path/'slime-frontend'
-            current_sprite_directory=current_asset_root/'assets/characters/default/animations/test'
+            current_sprite_directory=current_asset_root/'assets/characters/garam/animations/test'
             current_sprite_directory.mkdir(parents=True);current_frontend_root.mkdir()
             current_image_path=current_sprite_directory/'sheet.png'
             Image.new('RGBA',(4,4),(10,20,30,255)).save(current_image_path)
@@ -232,7 +232,7 @@ class SpriteSheetEditorTests(unittest.TestCase):
         with TemporaryDirectory() as current_directory_name:
             current_root_path=Path(current_directory_name)
             current_asset_root=current_root_path/'slime-assets';current_frontend_root=current_root_path/'slime-frontend'
-            current_sprite_directory=current_asset_root/'assets/characters/default/animations/test'
+            current_sprite_directory=current_asset_root/'assets/characters/garam/animations/test'
             current_sprite_directory.mkdir(parents=True);current_frontend_root.mkdir()
             current_image_path=current_sprite_directory/'sheet.png'
             Image.new('RGBA',(4,4),(10,20,30,255)).save(current_image_path)
@@ -279,7 +279,7 @@ class SpriteSheetEditorTests(unittest.TestCase):
         import hashlib, json, os, yaml
         with TemporaryDirectory() as directory:
             root=Path(directory); assets=root/'slime-assets'; frontend=root/'slime-frontend'; frontend.mkdir()
-            folder=assets/'assets/characters/default/animations/test'; folder.mkdir(parents=True)
+            folder=assets/'assets/characters/garam/animations/test'; folder.mkdir(parents=True)
             image=Image.new('RGBA',(20,400)); image.paste((30,80,150,255),(3,10,17,390))
             png=folder/'sheet.png'; image.save(png)
             metadata=folder/'sheet.animation.json'; metadata.write_text(json.dumps({'version':'v1','sheet':{'width':20,'height':400},'frames':[{'frameId':'idle.0','rect':{'x':0,'y':0,'width':20,'height':400},'anchor':{'x':10,'y':390}}],'clips':[{'clipId':'idle','frames':['idle.0']}]}))
@@ -304,7 +304,7 @@ class SpriteSheetEditorTests(unittest.TestCase):
                 self.assertAlmostEqual(animation['frames'][0]['anchor']['y'],254)
 
     def test_yaml_source_update_preserves_runtime_dimensions(self):
-        self.check_source_update('assets/characters/default/animations/test')
+        self.check_source_update('assets/characters/garam/animations/test')
 
     def test_monster_shadow_update(self):
         self.check_source_update('assets/sprites/monsters/registered/slime/idle-v1',

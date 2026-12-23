@@ -14,7 +14,7 @@ class RegisteredAnchorSaveTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as current_temporary_root:
             current_workspace_path=Path(current_temporary_root)
             current_asset_root=current_workspace_path/'slime-assets'
-            current_animation_root=current_asset_root/'assets/characters/default/animations/idle'
+            current_animation_root=current_asset_root/'assets/characters/garam/animations/idle'
             current_animation_root.mkdir(parents=True)
             current_frontend_root=current_workspace_path/'slime-frontend'
             current_frontend_root.mkdir()

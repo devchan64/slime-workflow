@@ -645,7 +645,7 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
             catalog = yaml.load(label_path.read_text(), Loader=UniqueConfigLoader)
             labels = {row['animationId']: row['displayNameKo'] for row in catalog['animations']}
         items = []
-        if not folder or folder.startswith('assets/characters/') and not folder.startswith('assets/characters/default/'):
+        if not folder or folder.startswith('assets/characters/') and not folder.startswith('assets/characters/garam/'):
             add_companion_labels(labels, current_repository_path)
         for path, record in current_sprite_records.items():
             ids = image_ids[path]

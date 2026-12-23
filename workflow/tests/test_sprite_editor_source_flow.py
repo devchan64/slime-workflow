@@ -27,8 +27,8 @@ class SpriteEditorSourceFlowTests(unittest.TestCase):
         from workflow.domains.character_animation.sprite_sheet_editor import execute_sprite_asset_command
         with TemporaryDirectory() as current_temp_directory:
             current_root_path=Path(current_temp_directory)
-            current_image_name='assets/characters/default/animations/rest/sheet.png'
-            current_metadata_name='assets/characters/default/animations/rest/sheet.animation.json'
+            current_image_name='assets/characters/garam/animations/rest/sheet.png'
+            current_metadata_name='assets/characters/garam/animations/rest/sheet.animation.json'
             current_metadata_path=current_root_path/current_metadata_name
             current_metadata_path.parent.mkdir(parents=True)
             current_metadata_path.write_text(json.dumps({'animationId':'character.rest','frames':[{'rect':{'width':w,'height':32}} for w in (48,48,24)]}))

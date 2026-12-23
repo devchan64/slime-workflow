@@ -7,7 +7,7 @@ from workflow.common.baseline_ledger import save_baseline
 
 def baseline_sheet(directory, name, size, columns, rows, **metadata):
     root = Path(directory) / 'baseline'
-    key = 'player/default/' + name
+    key = 'player/garam/' + name
     image = root / key
     image.parent.mkdir(parents=True)
     Image.new('RGB', size, 'white').save(image)

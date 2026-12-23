@@ -1,5 +1,5 @@
 schema_version: 1
-image: default-eight-directions-v1.png
+image: garam-eight-directions-v1.png
 image_sha256: be32ddcf96af64318f130a852d0f63acf6e606ed532f7140a8e9065201030c8c
 image_size:
 - 2508
@@ -7,7 +7,7 @@ image_size:
 status: 정식 채택
 description: 기본 캐릭터 8방향
 references:
-- image: baseline/player/default/default-outfit-four-directions-v1.png
+- image: baseline/player/garam/garam-outfit-four-directions-v1.png
   sha256: ccac2693ac99bcb6c830b670dc2280627aa6f599ac258ba47f19151c9792c78c
 complement_prompt: 'Generate the four complementary rotations of this exact turnaround.
   Same square 2 x 2 cells, same scale and margins, identical compact adult anatomy,

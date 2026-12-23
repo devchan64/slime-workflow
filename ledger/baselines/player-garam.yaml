@@ -1,7 +1,7 @@
 schema: 1
-sha256: 0fef07cab9e163b743779768d785dc2f6026dc4271916efb8b03e1253eb31b1f
+sha256: 9436f96cb4ed4d2bf681a8978829f239e68ddf4436c9d8a47f0958dbcdf79435
 sheets:
-  - - player/default/sprite-sheets/default-boxing-one-two-right-12fps-v1.png
+  - - player/garam/sprite-sheets/garam-boxing-one-two-right-12fps-v1.png
     - animation:
         action: boxing-one-two
         fps: 12
@@ -29,7 +29,7 @@ sheets:
       bodyReference:
         frameId: frame.0
         headY: 130
-      coordinates: default-boxing-one-two-right-12fps-v1.coordinates.json
+      coordinates: garam-boxing-one-two-right-12fps-v1.coordinates.json
       gameBodyHeight: 80
       generation_source:
         frames_one_based:
@@ -58,7 +58,7 @@ sheets:
         service: minimax-h3-i2v
         source_fps: 24
       height: 5120
-      image: default-boxing-one-two-right-12fps-v1.png
+      image: garam-boxing-one-two-right-12fps-v1.png
       image_sha256: aef9b085cc42a4ea118baf481fbe99a61457a7ea594baef391a173e215eb6690
       image_size:
         - 4096
@@ -399,14 +399,14 @@ sheets:
             width: 1024
             x: 3072
             y: 4096
-      image: default-boxing-one-two-right-12fps-v1.png
+      image: garam-boxing-one-two-right-12fps-v1.png
       schemaVersion: 1
       sha256: aef9b085cc42a4ea118baf481fbe99a61457a7ea594baef391a173e215eb6690
       sheet:
         height: 5120
         width: 4096
       sourceSha256: aef9b085cc42a4ea118baf481fbe99a61457a7ea594baef391a173e215eb6690
-  - - player/default/sprite-sheets/default-longsword-heavy-slash-right-28frames-main.png
+  - - player/garam/sprite-sheets/garam-longsword-heavy-slash-right-28frames-main.png
     - anchor_status: 첫 자세 뒷발 접지점 기준 공통 앵커
       animation:
         action: heavy-slash
@@ -447,7 +447,7 @@ sheets:
       bodyReference:
         frameId: frame.0
         headY: 423
-      coordinates: default-longsword-heavy-slash-right-28frames-main.coordinates.json
+      coordinates: garam-longsword-heavy-slash-right-28frames-main.coordinates.json
       description: 기본복장 롱소드 강베기 main · r1 압축본 채택 · 오른쪽 · 28프레임 · 12fps
       generation_source:
         attempt: 6d52eb7a27164aa3b7816b17e92dded8
@@ -497,7 +497,7 @@ sheets:
         revision: r1
         service: minimax-h3-i2v
       height: 4096
-      image: default-longsword-heavy-slash-right-28frames-main.png
+      image: garam-longsword-heavy-slash-right-28frames-main.png
       image_sha256: 8bd2316f0a5ea8ec8f7d28e8f51b2d2431bc468ea3195f7b970c7cd318bc5601
       image_size:
         - 7168
@@ -965,14 +965,14 @@ sheets:
             width: 1024
             x: 6144
             y: 3072
-      image: default-longsword-heavy-slash-right-28frames-main.png
+      image: garam-longsword-heavy-slash-right-28frames-main.png
       schemaVersion: 1
       sha256: 8bd2316f0a5ea8ec8f7d28e8f51b2d2431bc468ea3195f7b970c7cd318bc5601
       sheet:
         height: 4096
         width: 7168
       sourceSha256: 8bd2316f0a5ea8ec8f7d28e8f51b2d2431bc468ea3195f7b970c7cd318bc5601
-  - - player/default/sprite-sheets/default-longsword-push-kick-right-22frames-main.png
+  - - player/garam/sprite-sheets/garam-longsword-push-kick-right-22frames-main.png
     - anchor_status: 프레임별 지지 발 하단 중앙 자동 추정 · 접지 검수 필요
       animation:
         action: push-kick
@@ -1007,7 +1007,7 @@ sheets:
       bodyReference:
         frameId: frame.0
         headY: 369
-      coordinates: default-longsword-push-kick-right-22frames-main.coordinates.json
+      coordinates: garam-longsword-push-kick-right-22frames-main.coordinates.json
       description: 기본복장 롱소드 밀치기 main · r1 압축본 채택 · 오른쪽 · 22프레임 · 12fps
       generation_source:
         attempt: 13bef0e1df7f4b16884beea0be569f2d
@@ -1041,7 +1041,7 @@ sheets:
         revision: r1
         service: minimax-h3-i2v
       height: 2048
-      image: default-longsword-push-kick-right-22frames-main.png
+      image: garam-longsword-push-kick-right-22frames-main.png
       image_sha256: 39efd9413d33926606531ddb8aa691ba4f34ae2bd3b93b0607c947469fe6c0fa
       image_size:
         - 8448
@@ -1411,14 +1411,14 @@ sheets:
             width: 768
             x: 7680
             y: 1024
-      image: default-longsword-push-kick-right-22frames-main.png
+      image: garam-longsword-push-kick-right-22frames-main.png
       schemaVersion: 1
       sha256: 39efd9413d33926606531ddb8aa691ba4f34ae2bd3b93b0607c947469fe6c0fa
       sheet:
         height: 2048
         width: 8448
       sourceSha256: 39efd9413d33926606531ddb8aa691ba4f34ae2bd3b93b0607c947469fe6c0fa
-  - - player/default/sprite-sheets/default-longsword-ready-right-28frames-v1.png
+  - - player/garam/sprite-sheets/garam-longsword-ready-right-28frames-v1.png
     - anchor:
         status: 첫 프레임 발 영역 기준 추정, 편집기 정렬 검수 필요
         x: 242
@@ -1497,7 +1497,7 @@ sheets:
         source_fps: 24
         video_sha256: 0f14115b2d36e2c391d3fe8f1c180822303bdb762f6d682fe8f4574d2289b6aa
       height: 5376
-      image: default-longsword-ready-right-28frames-v1.png
+      image: garam-longsword-ready-right-28frames-v1.png
       image_sha256: 17ff855166928d6937d2572bb2923418a76dbb415962cfebaa4207c8a2da0278
       image_size:
         - 3072
@@ -1969,14 +1969,14 @@ sheets:
             width: 768
             x: 2304
             y: 4608
-      image: default-longsword-ready-right-28frames-v1.png
+      image: garam-longsword-ready-right-28frames-v1.png
       schemaVersion: 1
       sha256: 17ff855166928d6937d2572bb2923418a76dbb415962cfebaa4207c8a2da0278
       sheet:
         height: 5376
         width: 3072
       sourceSha256: 1fd62ff396221df829a86be4349cf1800e0fcd3c9ff0547de6e27e0cd9f0ef39
-  - - player/default/sprite-sheets/default-longsword-rising-slash-right-37frames-v1.png
+  - - player/garam/sprite-sheets/garam-longsword-rising-slash-right-37frames-v1.png
     - anchor_status: 첫 자세 기준 공통 앵커
       animation:
         action: rising-slash
@@ -2026,7 +2026,7 @@ sheets:
       bodyReference:
         frameId: frame.0
         headY: 368
-      coordinates: default-longsword-rising-slash-right-37frames-v1.coordinates.json
+      coordinates: garam-longsword-rising-slash-right-37frames-v1.coordinates.json
       description: 기본복장 롱소드 전진 올려베기 · 오른쪽 · 37프레임
       generation_source:
         attempt: 115272472312477b8d2a7388809fa2dd
@@ -2074,7 +2074,7 @@ sheets:
         id: 2026-12-19_21-50-19-b95bac16
         service: minimax-h3-i2v
       height: 5120
-      image: default-longsword-rising-slash-right-37frames-v1.png
+      image: garam-longsword-rising-slash-right-37frames-v1.png
       image_sha256: 17e49f2a52d5b1e943974de53f7bb38d91e09ecfd8ae57b1093550df258364b7
       image_size:
         - 8192
@@ -2687,14 +2687,14 @@ sheets:
             width: 1024
             x: 4096
             y: 4096
-      image: default-longsword-rising-slash-right-37frames-v1.png
+      image: garam-longsword-rising-slash-right-37frames-v1.png
       schemaVersion: 1
       sha256: 17e49f2a52d5b1e943974de53f7bb38d91e09ecfd8ae57b1093550df258364b7
       sheet:
         height: 5120
         width: 8192
       sourceSha256: 17e49f2a52d5b1e943974de53f7bb38d91e09ecfd8ae57b1093550df258364b7
-  - - player/default/sprite-sheets/default-longsword-slash-return-left-36frames-v1.png
+  - - player/garam/sprite-sheets/garam-longsword-slash-return-left-36frames-v1.png
     - anchor_status: 공통 앵커 (825, 941), 편집기 기준 검수 후보에서 적용; 발 접지 추가 검수 필요
       animation:
         action: slash-return
@@ -2743,7 +2743,7 @@ sheets:
       bodyReference:
         frameId: frame.7
         headY: 374
-      coordinates: default-longsword-slash-return-left-36frames-v1.coordinates.json
+      coordinates: garam-longsword-slash-return-left-36frames-v1.coordinates.json
       description: 기본 캐릭터 롱소드 왼쪽 전진·베기·복귀 · 36프레임
       generation_source:
         excluded_frames_one_based: 41–60
@@ -2796,7 +2796,7 @@ sheets:
           - 1280
           - 1280
       height: 9216
-      image: default-longsword-slash-return-left-36frames-v1.png
+      image: garam-longsword-slash-return-left-36frames-v1.png
       image_sha256: 5581496105ba2b02625b9a09c7d0cac2c4741317fad16a68d9d46ddafbb74eab
       image_size:
         - 4096
@@ -3398,14 +3398,14 @@ sheets:
             width: 1024
             x: 3072
             y: 8192
-      image: default-longsword-slash-return-left-36frames-v1.png
+      image: garam-longsword-slash-return-left-36frames-v1.png
       schemaVersion: 1
       sha256: 5581496105ba2b02625b9a09c7d0cac2c4741317fad16a68d9d46ddafbb74eab
       sheet:
         height: 9216
         width: 4096
       sourceSha256: 9f8a83ded9e64b92513f9ecde6954f36fb40daaddb72a949616fdd7f0b6b17b1
-  - - player/default/sprite-sheets/default-longsword-strong-strike-right-42frames-main.png
+  - - player/garam/sprite-sheets/garam-longsword-strong-strike-right-42frames-main.png
     - anchor_status: 첫 자세 뒷발 접지점 기준 공통 앵커
       animation:
         action: strong-strike
@@ -3460,7 +3460,7 @@ sheets:
       bodyReference:
         frameId: frame.0
         headY: 400
-      coordinates: default-longsword-strong-strike-right-42frames-main.coordinates.json
+      coordinates: garam-longsword-strong-strike-right-42frames-main.coordinates.json
       description: 기본복장 롱소드 강격 main · r1 압축본 채택 · 오른쪽 · 42프레임 · 12fps
       generation_source:
         attempt: d4335b1ab68648368fc5a2644d85083b
@@ -3522,7 +3522,7 @@ sheets:
         revision: r1
         service: minimax-h3-i2v
       height: 6144
-      image: default-longsword-strong-strike-right-42frames-main.png
+      image: garam-longsword-strong-strike-right-42frames-main.png
       image_sha256: daac90327ce01253eb0a49c2d3a69c8f4ebfab18f3990061444cd61813fc7eac
       image_size:
         - 7168
@@ -4216,14 +4216,14 @@ sheets:
             width: 1024
             x: 6144
             y: 5120
-      image: default-longsword-strong-strike-right-42frames-main.png
+      image: garam-longsword-strong-strike-right-42frames-main.png
       schemaVersion: 1
       sha256: daac90327ce01253eb0a49c2d3a69c8f4ebfab18f3990061444cd61813fc7eac
       sheet:
         height: 6144
         width: 7168
       sourceSha256: daac90327ce01253eb0a49c2d3a69c8f4ebfab18f3990061444cd61813fc7eac
-  - - player/default/sprite-sheets/default-longsword-thrust-right-56frames-v1.png
+  - - player/garam/sprite-sheets/garam-longsword-thrust-right-56frames-v1.png
     - anchor_status: 첫 자세 뒷발 접지점 기준 공통 앵커
       animation:
         action: thrust
@@ -4292,7 +4292,7 @@ sheets:
       bodyReference:
         frameId: frame.0
         headY: 104
-      coordinates: default-longsword-thrust-right-56frames-v1.coordinates.json
+      coordinates: garam-longsword-thrust-right-56frames-v1.coordinates.json
       description: 기본복장 롱소드 틈새 찌르기 · 오른쪽 · 56프레임
       generation_source:
         attempt: fac778d636564a1b961c4f0cd9a452f0
@@ -4367,7 +4367,7 @@ sheets:
         id: 2026-12-19_16-05-15-a00323fd
         service: minimax-h3-i2v
       height: 5376
-      image: default-longsword-thrust-right-56frames-v1.png
+      image: garam-longsword-thrust-right-56frames-v1.png
       image_sha256: 5683bff228063775caa5bc3c84e7bf0d84da3b347ac5fc4d016e193182332af2
       image_size:
         - 8192
@@ -5286,14 +5286,14 @@ sheets:
             width: 1024
             x: 7168
             y: 4608
-      image: default-longsword-thrust-right-56frames-v1.png
+      image: garam-longsword-thrust-right-56frames-v1.png
       schemaVersion: 1
       sha256: 5683bff228063775caa5bc3c84e7bf0d84da3b347ac5fc4d016e193182332af2
       sheet:
         height: 5376
         width: 8192
       sourceSha256: 5683bff228063775caa5bc3c84e7bf0d84da3b347ac5fc4d016e193182332af2
-  - - player/default/sprite-sheets/default-rest-front-right-60frames-v1.png
+  - - player/garam/sprite-sheets/garam-rest-front-right-60frames-v1.png
     - animation:
         action: rest
         direction: front-right
@@ -5348,7 +5348,7 @@ sheets:
       bodyReference:
         frameId: frame.0
         headY: 18
-      coordinates: default-rest-front-right-60frames-v1.coordinates.json
+      coordinates: garam-rest-front-right-60frames-v1.coordinates.json
       description: 기본복장 오른쪽 앞 휴식 · 45프레임 · 루프 보정
       gameBodyHeight: 80
       generation_source:
@@ -5408,7 +5408,7 @@ sheets:
         id: 2026-12-17_07-35-54-83d4f158
         service: minimax-h3-i2v
       height: 3840
-      image: default-rest-front-right-60frames-v1.png
+      image: garam-rest-front-right-60frames-v1.png
       image_sha256: e3ccde2335c522c1a7567db5814178d77cf57c241fbfca4062495deccfa743d4
       image_size:
         - 4608
@@ -6150,14 +6150,14 @@ sheets:
             width: 512
             x: 4096
             y: 3072
-      image: default-rest-front-right-60frames-v1.png
+      image: garam-rest-front-right-60frames-v1.png
       schemaVersion: 1
       sha256: e3ccde2335c522c1a7567db5814178d77cf57c241fbfca4062495deccfa743d4
       sheet:
         height: 3840
         width: 4608
       sourceSha256: 539f3729c61e1d4d7cd441e4965161b781ca134589edaa4b7ea8fc373a64faad
-  - - player/default/sprite-sheets/default-walk-front-right-13frames-v1.png
+  - - player/garam/sprite-sheets/garam-walk-front-right-13frames-v1.png
     - anchor_note: 기존 앵커 임시 적용; 정렬 검수 필요
       animation:
         action: walk
@@ -6183,7 +6183,7 @@ sheets:
       bodyReference:
         frameId: frame.2
         headY: 26
-      coordinates: default-walk-front-right-13frames-v1.coordinates.json
+      coordinates: garam-walk-front-right-13frames-v1.coordinates.json
       description: 기본복장 오른쪽 앞 제자리 걷기 · 13프레임 반복
       gameBodyHeight: 80
       generation_source:
@@ -6206,7 +6206,7 @@ sheets:
         source_fps: 24
         video_sha256: 6d824616785e611fe23856044639c62bde6917bd997f457d7c95761c4c502d5d
       height: 2304
-      image: default-walk-front-right-13frames-v1.png
+      image: garam-walk-front-right-13frames-v1.png
       image_sha256: 3b447ad2ac81021dde2c8a0efb5feac693e72b2ddf1245084837c34f10d2dd79
       image_size:
         - 2560
@@ -6433,14 +6433,14 @@ sheets:
             width: 512
             x: 1024
             y: 1536
-      image: default-walk-front-right-13frames-v1.png
+      image: garam-walk-front-right-13frames-v1.png
       schemaVersion: 1
       sha256: 3b447ad2ac81021dde2c8a0efb5feac693e72b2ddf1245084837c34f10d2dd79
       sheet:
         height: 2304
         width: 2560
       sourceSha256: 435b1c20a3770a755e12bcae861878e0a6db22fbc515dd1db87a92390f25d0f1
-  - - player/default/sprite-sheets/idle-front-right-28frames-v1.png
+  - - player/garam/sprite-sheets/idle-front-right-28frames-v1.png
     - anchor_status: 임시 공통 앵커 (256, 718) · 스프라이트 편집기에서 발 접지 검수 필요
       animation:
         action: idle

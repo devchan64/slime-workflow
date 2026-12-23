@@ -50,7 +50,7 @@ test('비교 GIF 출력과 취소',async()=>{
 });
 
 test('필드 대기·휴식과 전투 준비·공격을 사용 위치에 따라 구분한다',()=>{
-  const root='assets/characters/default/animations/light-leather/';
+  const root='assets/characters/garam/animations/light-leather/';
   for(const action of ['idle','walk','rest-entry','rest-exit'])
     assert.equal(motionScope({action,path:root+'rest/rest.png'}),'field');
   for(const action of ['ready','attack','hurt'])

@@ -32,10 +32,10 @@ class BaselineSourcePathTests(unittest.TestCase):
                     self.assertEqual(sha256(current_image_path.read_bytes()).hexdigest(), current_reference_data['sha256'])
 
     def test_default_player_sheet_paths(self):
-        player_ledger_path = WORKFLOW_REPOSITORY_ROOT / 'ledger/baselines/player-default.yaml'
+        player_ledger_path = WORKFLOW_REPOSITORY_ROOT / 'ledger/baselines/player-garam.yaml'
         player_sheet_entries = yaml.safe_load(player_ledger_path.read_text(encoding='utf-8'))['sheets']
         self.assertTrue(player_sheet_entries)
         for current_sheet_entry in player_sheet_entries:
             current_sheet_path = (BASELINE_SOURCE_ROOT / current_sheet_entry[0]).resolve()
-            self.assertTrue(current_sheet_path.is_relative_to(BASELINE_SOURCE_ROOT / 'player/default/sprite-sheets'))
+            self.assertTrue(current_sheet_path.is_relative_to(BASELINE_SOURCE_ROOT / 'player/garam/sprite-sheets'))
             self.assertTrue(current_sheet_path.is_file(), current_sheet_path)

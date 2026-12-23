@@ -1,5 +1,5 @@
 schema_version: 1
-image: default-face-front-v1.png
+image: garam-face-front-v1.png
 image_sha256: 4f6c517b6c7ffc3d57af4e8b3a36b24bd59349bf5ad323eca516255d0ef199d9
 image_size:
 - 1254
@@ -7,7 +7,7 @@ image_size:
 description: 기본 캐릭터 정면 대화 초상화
 generator: image_gen_builtin
 references:
-- image: baseline/player/default/default-eight-directions-v1.png
+- image: baseline/player/garam/garam-eight-directions-v1.png
   sha256: be32ddcf96af64318f130a852d0f63acf6e606ed532f7140a8e9065201030c8c
 prompt: Paint one square story-dialogue portrait of the person in the TOP LEFT front
   view of the reference. Exact warm skin tone, youthful androgynous face with soft

@@ -57,7 +57,7 @@ people:
   garam:
     name: 가람
     view: front
-    source: player/default/default-light-armor-four-directions-v1.png
+    source: player/garam/garam-light-armor-four-directions-v1.png
     sha256: 653f509a98fec074bad5400ba248b1eb366aaed7585e30e50d00db9b1dc45051
     crown_y: 21
     chin_y: 113

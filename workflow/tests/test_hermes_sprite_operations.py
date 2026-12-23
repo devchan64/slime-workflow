@@ -37,7 +37,7 @@ class HermesSpriteOperationsTests(unittest.TestCase):
         current_temp_directory=tempfile.TemporaryDirectory();self.addCleanup(current_temp_directory.cleanup)
         self.current_root_path=Path(current_temp_directory.name)
         self.current_asset_root=self.current_root_path/'slime-assets'
-        current_sprite_directory=self.current_asset_root/'assets/characters/default/animations/test'
+        current_sprite_directory=self.current_asset_root/'assets/characters/garam/animations/test'
         current_sprite_directory.mkdir(parents=True)
         self.current_frontend_root=self.current_root_path/'slime-frontend';self.current_frontend_root.mkdir()
         self.current_image_path=current_sprite_directory/'sheet.png'

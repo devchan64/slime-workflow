@@ -29,7 +29,7 @@ async function loadActor(read,catalog,id,role,signal,hurtSource='registered',mot
     return actor;
   }
   if(id==='player'){
-    const [fieldIdle,attack,ready]=await Promise.all([load('assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png'),role==='attack'?load(motionPath||slashPath):null,load('assets/characters/default/animations/light-leather/longsword-ready/ready-v1.png')]);
+    const [fieldIdle,attack,ready]=await Promise.all([load('assets/characters/garam/animations/light-leather/idle/idle-26frames-v1.png'),role==='attack'?load(motionPath||slashPath):null,load('assets/characters/garam/animations/light-leather/longsword-ready/ready-v1.png')]);
     for(const sheet of [fieldIdle,attack,ready])if(sheet)sheet.runtimeDimensions={...sheet.runtimeDimensions,referenceBodyHeight:resolveActorBodyHeight(sheet.runtimeDimensions,sheet.animation)};
     const idle={...ready,isReady:true};
     return {id,idle,attack,hurt:null,fallbackIdle:fieldIdle};

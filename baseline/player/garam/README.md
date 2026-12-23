@@ -1,0 +1,31 @@
+# 기본 플레이어 기준 자료
+
+가람의 키는 **160cm**다. [키 비교 시트](../../height-comparison/height-01.png)에서는 라이트아머 정면을 100% 기준으로 사용한다.
+
+동작별 베이스라인은 [스프라이트 시트 폴더](sprite-sheets/)에 보관한다. PNG 원본은 이 폴더에 두고 프레임 좌표와 재생 설정은 [플레이어 베이스라인 원장](../../../ledger/baselines/player-garam.yaml)에서 함께 관리한다.
+
+버클러가 포함된 자세 자료는 과거 생성 기록으로 보존하며 현행 전투 에셋의 기준으로 사용하지 않는다.
+
+- 중성형 6.4등신 마네킨 기준 정식 채택본 · [전신 8방향](garam-eight-directions-v1.png) · [기본복장 4방향](garam-outfit-four-directions-v1.png)
+- [롱소드 경계 자세](garam-longsword-combat-side-v1.png) · [생성 기록](garam-longsword-combat-side-v1.yaml) · 기본 플레이어 롱소드 양손 파지 자세, 정식 채택본
+- 롱소드 전투 준비 영상용 768×768 시작 이미지 · [이미지](garam-longsword-combat-side-768x768-v1.png) · [출처와 변환](garam-longsword-combat-side-768x768-v1.yaml)
+- [맨손 복싱 준비 자세](garam-boxing-ready-right-v1.png) · 오른쪽 방향
+- [롱소드 전투 시작 프레임](garam-longsword-combat-left-1280x1024-v1.png) · 왼쪽 방향, 1280×1024
+- 기본복장 오른쪽 앞 제자리 대기 · 12fps, 28프레임 · [대기 시트](sprite-sheets/idle-front-right-28frames-v1.png)
+- 기본복장 오른쪽 앞 제자리 걷기 · 12fps, 13프레임 반복, 5열 · [걷기 시트](sprite-sheets/garam-walk-front-right-13frames-v1.png)
+- [복싱 원투 v1](sprite-sheets/garam-boxing-one-two-right-12fps-v1.png) · r2 조정본 채택 · 오른쪽 방향, 20프레임, 12fps·1배속, 4열×5행.
+- 기본 플레이어 롱소드 전투 준비 v1 · 12fps, 28프레임 반복, 768×768 · [준비 시트](sprite-sheets/garam-longsword-ready-right-28frames-v1.png)
+- [기본 플레이어 롱소드 강격 main](sprite-sheets/garam-longsword-strong-strike-right-42frames-main.png) · r1 최적화본 채택 · 오른쪽, 42프레임, 12fps 단발, 1024×1024px, 7열×6행. 원본 11~93번에서 2프레임 간격으로 추출했다.
+- [기본 플레이어 롱소드 강베기 main](sprite-sheets/garam-longsword-heavy-slash-right-28frames-main.png) · r1 압축본 채택 · 오른쪽, 28프레임, 12fps 단발, 1024×1024px, 7열×4행. 원본 19·20번 검끝 보정 유지(7·8번).
+- [기본 플레이어 롱소드 틈새 찌르기 v1](sprite-sheets/garam-longsword-thrust-right-56frames-v1.png) · 오른쪽, 56프레임, 24fps, 1배속 단발, 1024×768px, 8열×7행. 모션 영역 중앙 정렬.
+- [기본 플레이어 롱소드 전진 올려베기 v1](sprite-sheets/garam-longsword-rising-slash-right-37frames-v1.png) · 오른쪽, 37프레임, 12fps, 1배속 단발, 1024×1024px, 8열×5행. 24fps 원본 `2026-12-19_21-50-19-b95bac16`에서 1~73번 홀수 프레임을 원본 크기와 여백 그대로 수록했다.
+- [기본 플레이어 롱소드 밀치기 main](sprite-sheets/garam-longsword-push-kick-right-22frames-main.png) · r1 최적화본 채택 · 오른쪽, 22프레임, 12fps, 1.83초 단발, 768×1024px, 11열×2행. 기존 2·13번 제외, 14번 최대 타점 유지.
+- 기본 플레이어 롱소드 전진·베기·복귀 v1 · 12fps, 36프레임, 1024×1024 공통 크롭 · [베기 시트](sprite-sheets/garam-longsword-slash-return-left-36frames-v1.png). 이전 4쪽 시트는 작업 트리에서 삭제했으며 기존 게임 에셋의 출처는 Git 이력으로 보존한다.
+- [휴식 45프레임 v1](sprite-sheets/garam-rest-front-right-60frames-v1.png) · 기본복장 오른쪽 앞, 512×768px, 9열×5행, 12fps, 3.75초 반복. 마지막 두 프레임의 자세를 보정했다. 기존 링크 호환을 위해 파일명의 60frames를 유지한다.
+- [정면 대화 초상화](garam-face-front-v1.png) · [생성 기록](garam-face-front-v1.yaml): 채택된 8방향 시트의 정면 얼굴을 기준으로 생성했다.
+- [라이트아머 4방향 복장](garam-light-armor-four-directions-v1.png) · [등록 기록](garam-light-armor-four-directions-v1.yaml): 가슴·복부 가죽 갑옷, 셔츠, 긴바지, 가죽 건틀릿과 부츠를 갖춘 사용자 지정 복장 기준. 체형 비율의 정밀 검수는 필요하다.
+- [풀플레이트 아머 4방향 복장](garam-full-plate-armor-four-directions-v1.png) · [등록 기록](garam-full-plate-armor-four-directions-v1.yaml): 가죽 속갑옷 위에 성형 가죽 보호판을 겹치고 금속 버클로 결합한 사용자 지정 복장 기준. 헬멧·끈 결합은 제외하며 원본 체형 일치와 동작 시 관절 간섭은 정밀 검수가 필요하다.
+
+기준 자료 등록은 생성기의 기본 입력이나 게임 에셋을 자동으로 변경하지 않는다.
+
+과거 쇼트소드 480p 자세와 허수아비 동작 자료는 현재 저장소에 포함되어 있지 않다.

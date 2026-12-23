@@ -82,7 +82,7 @@ AMD의 [ROCm 10.0.0 구성요소 표](https://rocm.docs.amd.com/en/docs-10.0.0/a
 
 ```sh
 python3 workflow/domains/trellis_experiment/prepare_views.py \
-  baseline/player/default/default-eight-directions-v1.png \
+  baseline/player/garam/garam-eight-directions-v1.png \
   .local/trellis-experiment/reference-views-v1
 ```
 

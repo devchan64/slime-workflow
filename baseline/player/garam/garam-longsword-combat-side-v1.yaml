@@ -1,20 +1,20 @@
 schema_version: 1
 description: 기본 캐릭터 롱소드 경계 자세(양손 파지)
 status: 정식 채택
-image: default-longsword-combat-side-v1.png
+image: garam-longsword-combat-side-v1.png
 image_sha256: fef52d48cf882aff2b90c2381775abd0ab215aa0f2650a248db603dfafae0440
 image_size:
 - 1024
 - 1536
 references:
-- image: baseline/player/default/default-outfit-four-directions-v1.png
+- image: baseline/player/garam/garam-outfit-four-directions-v1.png
   sha256: a8706652fda60ad4a5bfc1a390b0b713261518e8be51c70c25bb3650d640876d
   role: 체형과 기본복장
 - image: baseline/none-player/character-raon/character-raon-combat-side-v1.png
   sha256: 44774bf59c07a788820b8765993b805bc1574e9c904761475d603f2ab13f46d0
   role: 라온의 경계 자세
   status: deleted_historical_reference
-- image: baseline/player/default/default-face-front-v1.png
+- image: baseline/player/garam/garam-face-front-v1.png
   sha256: 4f6c517b6c7ffc3d57af4e8b3a36b24bd59349bf5ad323eca516255d0ef199d9
   role: 기본 캐릭터 얼굴
 generator: image_gen_builtin
@@ -53,7 +53,7 @@ blade_alignment_revision:
   tip_y_px: 207
   estimated_pupil_y_px: 202
 blade_length_revision:
-  reference: default-longsword-combat-side-v1.png
+  reference: garam-longsword-combat-side-v1.png
   source_sha256: 18c283e1d6d6ba0560a6607c7b472b5d00d3165570c37b1a1b95358607c73cf4
   prompt: Edit this existing portrait in its exact original framing 1024x1536. Keep
     sword TIP at same location near x957 y202 on pupil level. To LENGTHEN the blade,
@@ -74,7 +74,7 @@ blade_length_revision:
     - 216
     - 654
 blade_straightening_revision:
-  reference: default-longsword-combat-side-v1.png
+  reference: garam-longsword-combat-side-v1.png
   source_sha256: a70d2db9b4b8a5acda8973f28322e0367754e9c300ea67be142cc1ea36261149
   edit: Straighten the longsword edges and central ridge through the base of the blade.
   review:
@@ -92,6 +92,6 @@ extended_blade_revision:
     tip_y_px: 341
     estimated_pupil_y_px: 357
 latest_revision:
-  references: [default-longsword-combat-side-v1.png, default-outfit-four-directions-v1.png, default-face-front-v1.png]
+  references: [garam-longsword-combat-side-v1.png, garam-outfit-four-directions-v1.png, garam-face-front-v1.png]
   edit: Match the default outfit and portrait, preserving the extended blade.
   review: {approximate_blade_length_px: 775, tip_y_px: 349, estimated_pupil_y_px: 357}

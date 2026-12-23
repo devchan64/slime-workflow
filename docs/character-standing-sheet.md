@@ -4,9 +4,9 @@
 
 신규 인물 제작에는 [실사 인체 비율 기준](../prompts/common/character-appearance.md)을 적용한다. 아래 기존 시트의 등신과 마네킨 사양은 해당 원본의 제작 기록이다.
 
-기본 캐릭터의 현행 대기 시트는 `slime-assets/assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png`다. 시트 크기는 1536×512이며 좌표맵은 256×256 셀 12개를 6fps로 재생한다. 프레임 수는 파일명 대신 원장의 클립을 기준으로 확인한다.
+기본 캐릭터의 현행 대기 시트는 `slime-assets/assets/characters/garam/animations/light-leather/idle/idle-26frames-v1.png`다. 시트 크기는 1536×512이며 좌표맵은 256×256 셀 12개를 6fps로 재생한다. 프레임 수는 파일명 대신 원장의 클립을 기준으로 확인한다.
 
-제작 기준은 [기본 플레이어 참조](../baseline/player/default/README.md)의 `default-outfit-four-directions-v1.png`와 해당 YAML이다. 아래는 구형 4방향 시트 제작·검수 이력이다.
+제작 기준은 [기본 플레이어 참조](../baseline/player/garam/README.md)의 `garam-outfit-four-directions-v1.png`와 해당 YAML이다. 아래는 구형 4방향 시트 제작·검수 이력이다.
 
 ## 이전 제작 방식
 
@@ -34,7 +34,7 @@ Codex 내장 `image_gen`으로 승인된 **4방향 2×2 베이스라인 시트 �
 
 ## 실행 프롬프트
 
-당시 사용한 프롬프트는 `prompts/character-default-standing-v4.yaml`에 보존한다. 2×2 전체 참조와 짧은 프롬프트에 명시적 5등신 표현을 사용하는 방식을 채택했다. 사용자 요청에 따라 이 제작 프롬프트를 워크플로우에서 관리한다. 공통 화풍 블록이나 장문의 금지사항을 자동 결합하지 않는다. 프롬프트 채택은 실험 이미지 채택과 별개이며, 최근 결과의 행 순서·행 내부 방향 혼합은 미해결 검수 항목이다.
+당시 사용한 프롬프트는 `prompts/character-garam-standing-v4.yaml`에 보존한다. 2×2 전체 참조와 짧은 프롬프트에 명시적 5등신 표현을 사용하는 방식을 채택했다. 사용자 요청에 따라 이 제작 프롬프트를 워크플로우에서 관리한다. 공통 화풍 블록이나 장문의 금지사항을 자동 결합하지 않는다. 프롬프트 채택은 실험 이미지 채택과 별개이며, 최근 결과의 행 순서·행 내부 방향 혼합은 미해결 검수 항목이다.
 
 ## 생성과 실행 기록
 
