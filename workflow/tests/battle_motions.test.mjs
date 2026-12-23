@@ -20,3 +20,15 @@ test('선택한 클립으로 재생하고 누락된 클립은 거부한다',()=>
   assert.equal(attackClipFor({animation:{data:{clips}},clipId:'boxing'}),clips[1]);
   assert.throws(()=>attackClipFor({animation:{clips},clipId:'missing'}),/공격 모션/);
 });
+test('라이트아머 강베기를 기본 베기와 별도로 선택할 수 있다',()=>{
+  const path=actorFolder('player')+'heavy-slash/heavy-slash-main.png';
+  const motions=attackMotions('player',[{path},{path:slashPath}],slashPath);
+  assert.equal(motions[0].path,slashPath);
+  assert.equal(motions.find(entry=>entry.path===path)?.label,'롱소드 강베기');
+});
+test('라이트아머 올려베기를 기본 베기와 별도로 선택할 수 있다',()=>{
+  const path=actorFolder('player')+'rising-slash/rising-slash-main.png';
+  const motions=attackMotions('player',[{path},{path:slashPath}],slashPath);
+  assert.equal(motions[0].path,slashPath);
+  assert.equal(motions.find(entry=>entry.path===path)?.label,'롱소드 올려베기');
+});

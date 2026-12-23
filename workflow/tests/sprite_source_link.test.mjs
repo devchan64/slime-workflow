@@ -26,6 +26,8 @@ test('시트 경로와 검색 분류가 원본 저장 위치를 유지한다',()
     ['character','assets/characters/default/animations/light-leather/idle/idle-26frames-v1.png'],
     ['characterBattle','assets/characters/mire/animations/attack/attack-v1.png'],
     ['characterBattle','assets/characters/default/animations/light-leather/boxing/boxing-v1.png'],
+    ['characterBattle','assets/characters/default/animations/light-leather/heavy-slash/heavy-slash-main.png'],
+    ['characterBattle','assets/characters/default/animations/light-leather/rising-slash/rising-slash-main.png'],
     ['characterBattle','assets/characters/default/animations/light-leather/longsword-ready/ready-v1.png'],
     ['humanEnemy','assets/sprites/monsters/registered/guard/idle-v1/sheet.png'],
     ['humanEnemyBattle','assets/sprites/monsters/registered/captain/ready-v1/sheet.png'],
