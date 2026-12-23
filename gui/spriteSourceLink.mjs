@@ -32,7 +32,7 @@ export function sheetCategory(path="",source="assets"){
       return battle ? "humanEnemyBattle" : "humanEnemy";
     return battle ? "monsterBattle" : "monster";
   }
-  return /\/(?:boxing|longsword-(?:slash|ready)|ready|attack)\//.test(path) ? "characterBattle" : "character";
+  return /\/(?:boxing|push-kick|longsword-(?:slash|ready)|ready|attack)\//.test(path) ? "characterBattle" : "character";
 }
 
 const registeredActionNames = new Map([

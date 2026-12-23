@@ -19,7 +19,7 @@
 - [기본 플레이어 롱소드 강베기 main](sprite-sheets/default-longsword-heavy-slash-right-28frames-main.png) · r1 압축본 채택 · 오른쪽, 28프레임, 12fps 단발, 1024×1024px, 7열×4행. 원본 19·20번 검끝 보정 유지(7·8번).
 - [기본 플레이어 롱소드 틈새 찌르기 v1](sprite-sheets/default-longsword-thrust-right-56frames-v1.png) · 오른쪽, 56프레임, 24fps, 1배속 단발, 1024×768px, 8열×7행. 모션 영역 중앙 정렬.
 - [기본 플레이어 롱소드 전진 올려베기 v1](sprite-sheets/default-longsword-rising-slash-right-37frames-v1.png) · 오른쪽, 37프레임, 12fps, 1배속 단발, 1024×1024px, 8열×5행. 24fps 원본 `2026-12-19_21-50-19-b95bac16`에서 1~73번 홀수 프레임을 원본 크기와 여백 그대로 수록했다.
-- [기본 플레이어 롱소드 밀치기 v1](sprite-sheets/default-longsword-push-kick-right-24frames-v1.png) · 오른쪽, 24프레임, 12fps, 1.5배속, 2초 단발, 768×1024px, 6열×4행.
+- [기본 플레이어 롱소드 밀치기 main](sprite-sheets/default-longsword-push-kick-right-22frames-main.png) · r1 최적화본 채택 · 오른쪽, 22프레임, 12fps, 1.83초 단발, 768×1024px, 11열×2행. 기존 2·13번 제외, 14번 최대 타점 유지.
 - 기본 플레이어 롱소드 전진·베기·복귀 v1 · 12fps, 36프레임, 1024×1024 공통 크롭 · [베기 시트](sprite-sheets/default-longsword-slash-return-left-36frames-v1.png). 이전 4쪽 시트는 작업 트리에서 삭제했으며 기존 게임 에셋의 출처는 Git 이력으로 보존한다.
 - [휴식 45프레임 v1](sprite-sheets/default-rest-front-right-60frames-v1.png) · 기본복장 오른쪽 앞, 512×768px, 9열×5행, 12fps, 3.75초 반복. 마지막 두 프레임의 자세를 보정했다. 기존 링크 호환을 위해 파일명의 60frames를 유지한다.
 - [정면 대화 초상화](default-face-front-v1.png) · [생성 기록](default-face-front-v1.yaml): 채택된 8방향 시트의 정면 얼굴을 기준으로 생성했다.

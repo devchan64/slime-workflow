@@ -19,6 +19,7 @@ test('시트 경로와 검색 분류가 원본 저장 위치를 유지한다',()
     ['baselineBattle','player/default/sprite-sheets/default-longsword-slash-return-left-12fps-v1-p04.png'],
     ['baselineBattle','player/default/sprite-sheets/default-longsword-ready-right-29frames-v1.png'],
     ['baselineBattle','player/default/sprite-sheets/default-longsword-push-kick-right-24frames-v1.png'],
+    ['baselineBattle','player/default/sprite-sheets/default-longsword-push-kick-right-22frames-main.png'],
     ['baselineBattle','player/default/sprite-sheets/default-longsword-thrust-right-56frames-v1.png'],
     ['baselineBattle','player/default/sprite-sheets/default-longsword-strong-strike-right-107frames-v1.png'],
     ['baselineBattle','player/default/sprite-sheets/default-longsword-strong-strike-right-42frames-main.png'],

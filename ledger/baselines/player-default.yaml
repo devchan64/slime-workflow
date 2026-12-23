@@ -1,5 +1,5 @@
 schema: 1
-sha256: 26338175d98d78d426bd53a8a18a7d72071a76e2e979a662c7f56b5b8f0a5668
+sha256: 0fef07cab9e163b743779768d785dc2f6026dc4271916efb8b03e1253eb31b1f
 sheets:
   - - player/default/sprite-sheets/default-boxing-one-two-right-12fps-v1.png
     - animation:
@@ -972,7 +972,7 @@ sheets:
         height: 4096
         width: 7168
       sourceSha256: 8bd2316f0a5ea8ec8f7d28e8f51b2d2431bc468ea3195f7b970c7cd318bc5601
-  - - player/default/sprite-sheets/default-longsword-push-kick-right-24frames-v1.png
+  - - player/default/sprite-sheets/default-longsword-push-kick-right-22frames-main.png
     - anchor_status: 프레임별 지지 발 하단 중앙 자동 추정 · 접지 검수 필요
       animation:
         action: push-kick
@@ -1001,24 +1001,21 @@ sheets:
           - 20
           - 21
           - 22
-          - 23
-          - 24
         loop: false
         page: 1
         page_count: 1
       bodyReference:
         frameId: frame.0
         headY: 369
-      coordinates: default-longsword-push-kick-right-24frames-v1.coordinates.json
-      description: 기본복장 롱소드 밀치기 · 오른쪽 앞발 밀기와 복귀 · 24프레임
+      coordinates: default-longsword-push-kick-right-22frames-main.coordinates.json
+      description: 기본복장 롱소드 밀치기 main · r1 압축본 채택 · 오른쪽 · 22프레임 · 12fps
       generation_source:
         attempt: 13bef0e1df7f4b16884beea0be569f2d
         fps: 24
         frame_processing:
-          description: 24fps 원본 0~69에서 3프레임 간격으로 추출. 각 칸 오른쪽 배경 256px 제거. 12fps, 1.5배속, 2초 단발.
+          description: 24fps 원본에서 3프레임 간격으로 추출한 기존 24셀 중 2·13번 제외. 각 칸 오른쪽 배경 256px 제거 유지. 22프레임 압축본.
         frames_one_based:
           - 1
-          - 4
           - 7
           - 10
           - 13
@@ -1029,7 +1026,6 @@ sheets:
           - 28
           - 31
           - 34
-          - 37
           - 40
           - 43
           - 46
@@ -1042,26 +1038,25 @@ sheets:
           - 67
           - 70
         id: 2026-12-17_08-21-08-538a8d9a
+        revision: r1
         service: minimax-h3-i2v
-      height: 4096
-      image: default-longsword-push-kick-right-24frames-v1.png
-      image_sha256: d6f390abd720fad400e28549d8cef1a9c63b676cea27156590369c45cc8ca897
+      height: 2048
+      image: default-longsword-push-kick-right-22frames-main.png
+      image_sha256: 39efd9413d33926606531ddb8aa691ba4f34ae2bd3b93b0607c947469fe6c0fa
       image_size:
-        - 4608
-        - 4096
+        - 8448
+        - 2048
       layout:
-        columns: 6
-        frame_count: 24
+        columns: 11
+        frame_count: 22
         frame_width: 768
         row_heights:
           - 1024
           - 1024
-          - 1024
-          - 1024
-        rows: 4
+        rows: 2
       schema_version: 1
-      sha256: d6f390abd720fad400e28549d8cef1a9c63b676cea27156590369c45cc8ca897
-      width: 4608
+      sha256: 39efd9413d33926606531ddb8aa691ba4f34ae2bd3b93b0607c947469fe6c0fa
+      width: 8448
     - fps: 12
       frames:
         - anchor:
@@ -1081,8 +1076,8 @@ sheets:
             x: 0
             y: 0
         - anchor:
-            x: 164
-            y: 926
+            x: 168
+            y: 925
           frameId: frame.1
           rect:
             height: 1024
@@ -1090,15 +1085,15 @@ sheets:
             x: 768
             y: 0
           source:
-            anchorX: 164
-            anchorY: 926
+            anchorX: 168
+            anchorY: 925
             height: 1024
             width: 768
             x: 768
             y: 0
         - anchor:
-            x: 168
-            y: 925
+            x: 184
+            y: 924
           frameId: frame.2
           rect:
             height: 1024
@@ -1106,15 +1101,15 @@ sheets:
             x: 1536
             y: 0
           source:
-            anchorX: 168
-            anchorY: 925
+            anchorX: 184
+            anchorY: 924
             height: 1024
             width: 768
             x: 1536
             y: 0
         - anchor:
-            x: 184
-            y: 924
+            x: 188
+            y: 926
           frameId: frame.3
           rect:
             height: 1024
@@ -1122,15 +1117,15 @@ sheets:
             x: 2304
             y: 0
           source:
-            anchorX: 184
-            anchorY: 924
+            anchorX: 188
+            anchorY: 926
             height: 1024
             width: 768
             x: 2304
             y: 0
         - anchor:
-            x: 188
-            y: 926
+            x: 190
+            y: 928
           frameId: frame.4
           rect:
             height: 1024
@@ -1138,15 +1133,15 @@ sheets:
             x: 3072
             y: 0
           source:
-            anchorX: 188
-            anchorY: 926
+            anchorX: 190
+            anchorY: 928
             height: 1024
             width: 768
             x: 3072
             y: 0
         - anchor:
-            x: 190
-            y: 928
+            x: 192
+            y: 930
           frameId: frame.5
           rect:
             height: 1024
@@ -1154,60 +1149,60 @@ sheets:
             x: 3840
             y: 0
           source:
-            anchorX: 190
-            anchorY: 928
+            anchorX: 192
+            anchorY: 930
             height: 1024
             width: 768
             x: 3840
             y: 0
         - anchor:
-            x: 192
-            y: 930
+            x: 195
+            y: 932
           frameId: frame.6
           rect:
             height: 1024
             width: 768
-            x: 0
-            y: 1024
-          source:
-            anchorX: 192
-            anchorY: 930
-            height: 1024
-            width: 768
-            x: 0
-            y: 1024
-        - anchor:
-            x: 195
-            y: 932
-          frameId: frame.7
-          rect:
-            height: 1024
-            width: 768
-            x: 768
-            y: 1024
+            x: 4608
+            y: 0
           source:
             anchorX: 195
             anchorY: 932
             height: 1024
             width: 768
-            x: 768
-            y: 1024
+            x: 4608
+            y: 0
         - anchor:
             x: 198
             y: 934
-          frameId: frame.8
+          frameId: frame.7
           rect:
             height: 1024
             width: 768
-            x: 1536
-            y: 1024
+            x: 5376
+            y: 0
           source:
             anchorX: 198
             anchorY: 934
             height: 1024
             width: 768
-            x: 1536
-            y: 1024
+            x: 5376
+            y: 0
+        - anchor:
+            x: 200
+            y: 936
+          frameId: frame.8
+          rect:
+            height: 1024
+            width: 768
+            x: 6144
+            y: 0
+          source:
+            anchorX: 200
+            anchorY: 936
+            height: 1024
+            width: 768
+            x: 6144
+            y: 0
         - anchor:
             x: 200
             y: 936
@@ -1215,246 +1210,214 @@ sheets:
           rect:
             height: 1024
             width: 768
-            x: 2304
-            y: 1024
+            x: 6912
+            y: 0
           source:
             anchorX: 200
             anchorY: 936
             height: 1024
             width: 768
-            x: 2304
-            y: 1024
+            x: 6912
+            y: 0
         - anchor:
-            x: 200
-            y: 936
+            x: 201
+            y: 938
           frameId: frame.10
           rect:
             height: 1024
             width: 768
-            x: 3072
-            y: 1024
-          source:
-            anchorX: 200
-            anchorY: 936
-            height: 1024
-            width: 768
-            x: 3072
-            y: 1024
-        - anchor:
-            x: 201
-            y: 938
-          frameId: frame.11
-          rect:
-            height: 1024
-            width: 768
-            x: 3840
-            y: 1024
+            x: 7680
+            y: 0
           source:
             anchorX: 201
             anchorY: 938
             height: 1024
             width: 768
-            x: 3840
-            y: 1024
+            x: 7680
+            y: 0
         - anchor:
             x: 202
+            y: 938
+          frameId: frame.11
+          rect:
+            height: 1024
+            width: 768
+            x: 0
+            y: 1024
+          source:
+            anchorX: 202
+            anchorY: 938
+            height: 1024
+            width: 768
+            x: 0
+            y: 1024
+        - anchor:
+            x: 200
             y: 938
           frameId: frame.12
           rect:
             height: 1024
             width: 768
-            x: 0
-            y: 2048
+            x: 768
+            y: 1024
           source:
-            anchorX: 202
+            anchorX: 200
             anchorY: 938
             height: 1024
             width: 768
-            x: 0
-            y: 2048
+            x: 768
+            y: 1024
         - anchor:
-            x: 202
+            x: 200
             y: 938
           frameId: frame.13
           rect:
             height: 1024
             width: 768
-            x: 768
-            y: 2048
+            x: 1536
+            y: 1024
           source:
-            anchorX: 202
+            anchorX: 200
             anchorY: 938
             height: 1024
             width: 768
-            x: 768
-            y: 2048
+            x: 1536
+            y: 1024
         - anchor:
-            x: 200
-            y: 938
+            x: 198
+            y: 936
           frameId: frame.14
           rect:
             height: 1024
             width: 768
-            x: 1536
-            y: 2048
-          source:
-            anchorX: 200
-            anchorY: 938
-            height: 1024
-            width: 768
-            x: 1536
-            y: 2048
-        - anchor:
-            x: 200
-            y: 938
-          frameId: frame.15
-          rect:
-            height: 1024
-            width: 768
             x: 2304
-            y: 2048
-          source:
-            anchorX: 200
-            anchorY: 938
-            height: 1024
-            width: 768
-            x: 2304
-            y: 2048
-        - anchor:
-            x: 198
-            y: 936
-          frameId: frame.16
-          rect:
-            height: 1024
-            width: 768
-            x: 3072
-            y: 2048
+            y: 1024
           source:
             anchorX: 198
             anchorY: 936
             height: 1024
             width: 768
-            x: 3072
-            y: 2048
+            x: 2304
+            y: 1024
         - anchor:
             x: 196
             y: 935
-          frameId: frame.17
+          frameId: frame.15
           rect:
             height: 1024
             width: 768
-            x: 3840
-            y: 2048
+            x: 3072
+            y: 1024
           source:
             anchorX: 196
             anchorY: 935
             height: 1024
             width: 768
-            x: 3840
-            y: 2048
+            x: 3072
+            y: 1024
         - anchor:
             x: 194
             y: 932
-          frameId: frame.18
+          frameId: frame.16
           rect:
             height: 1024
             width: 768
-            x: 0
-            y: 3072
+            x: 3840
+            y: 1024
           source:
             anchorX: 194
             anchorY: 932
             height: 1024
             width: 768
-            x: 0
-            y: 3072
+            x: 3840
+            y: 1024
         - anchor:
             x: 192
             y: 930
-          frameId: frame.19
+          frameId: frame.17
           rect:
             height: 1024
             width: 768
-            x: 768
-            y: 3072
+            x: 4608
+            y: 1024
           source:
             anchorX: 192
             anchorY: 930
             height: 1024
             width: 768
-            x: 768
-            y: 3072
+            x: 4608
+            y: 1024
         - anchor:
             x: 180
             y: 930
-          frameId: frame.20
+          frameId: frame.18
           rect:
             height: 1024
             width: 768
-            x: 1536
-            y: 3072
+            x: 5376
+            y: 1024
           source:
             anchorX: 180
             anchorY: 930
             height: 1024
             width: 768
-            x: 1536
-            y: 3072
+            x: 5376
+            y: 1024
         - anchor:
             x: 168
             y: 928
-          frameId: frame.21
+          frameId: frame.19
           rect:
             height: 1024
             width: 768
-            x: 2304
-            y: 3072
+            x: 6144
+            y: 1024
           source:
             anchorX: 168
             anchorY: 928
             height: 1024
             width: 768
-            x: 2304
-            y: 3072
+            x: 6144
+            y: 1024
         - anchor:
             x: 166
             y: 926
-          frameId: frame.22
+          frameId: frame.20
           rect:
             height: 1024
             width: 768
-            x: 3072
-            y: 3072
+            x: 6912
+            y: 1024
           source:
             anchorX: 166
             anchorY: 926
             height: 1024
             width: 768
-            x: 3072
-            y: 3072
+            x: 6912
+            y: 1024
         - anchor:
             x: 165
             y: 926
-          frameId: frame.23
+          frameId: frame.21
           rect:
             height: 1024
             width: 768
-            x: 3840
-            y: 3072
+            x: 7680
+            y: 1024
           source:
             anchorX: 165
             anchorY: 926
             height: 1024
             width: 768
-            x: 3840
-            y: 3072
-      image: default-longsword-push-kick-right-24frames-v1.png
+            x: 7680
+            y: 1024
+      image: default-longsword-push-kick-right-22frames-main.png
       schemaVersion: 1
-      sha256: d6f390abd720fad400e28549d8cef1a9c63b676cea27156590369c45cc8ca897
+      sha256: 39efd9413d33926606531ddb8aa691ba4f34ae2bd3b93b0607c947469fe6c0fa
       sheet:
-        height: 4096
-        width: 4608
-      sourceSha256: d6f390abd720fad400e28549d8cef1a9c63b676cea27156590369c45cc8ca897
+        height: 2048
+        width: 8448
+      sourceSha256: 39efd9413d33926606531ddb8aa691ba4f34ae2bd3b93b0607c947469fe6c0fa
   - - player/default/sprite-sheets/default-longsword-ready-right-28frames-v1.png
     - anchor:
         status: 첫 프레임 발 영역 기준 추정, 편집기 정렬 검수 필요
