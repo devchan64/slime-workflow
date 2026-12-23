@@ -1,5 +1,5 @@
 schema_version: 1
-description: 기본 캐릭터 롱소드 경계 자세(양손 파지)
+description: 가람 롱소드 경계 자세(양손 파지)
 status: 정식 채택
 image: garam-longsword-combat-side-v1.png
 image_sha256: fef52d48cf882aff2b90c2381775abd0ab215aa0f2650a248db603dfafae0440
@@ -16,7 +16,7 @@ references:
   status: deleted_historical_reference
 - image: baseline/player/garam/garam-face-front-v1.png
   sha256: 4f6c517b6c7ffc3d57af4e8b3a36b24bd59349bf5ad323eca516255d0ef199d9
-  role: 기본 캐릭터 얼굴
+  role: 가람 얼굴
 generator: image_gen_builtin
 prompt: 'Draw ONE complete full-body 2D fantasy RPG idle illustration. Use reference
   1 for the exact adult default player identity, compact androgynous mannequin proportions,

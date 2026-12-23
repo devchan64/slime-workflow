@@ -465,7 +465,7 @@ def _render_frontend_review(frontend_repository_path, ui_bundle_directory, outpu
             completed_asset_count[0] += 1
             emit_review_trace('asset', relative_metadata_path)
         # 캐릭터별 동작을 통합하되 동작별 저장 출처와 기존 주소를 유지한다.
-        for character_identifier_prefix, character_display_name in (('character.default.', '기본 캐릭터'), ('character.female.', '여성 캐릭터')):
+        for character_identifier_prefix, character_display_name in (('character.default.', '가람'), ('character.female.', '여성 캐릭터')):
             character_action_records = [current_asset_record for current_asset_record in sprite_asset_records if current_asset_record['source']['animationId'].startswith(character_identifier_prefix)]
             if character_action_records:
                 character_page_identifiers = [current_asset_record['frames'][0]['url'].split('/')[1] for current_asset_record in character_action_records]

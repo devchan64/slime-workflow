@@ -412,7 +412,7 @@ export default function MapReview(){
         <span id="zoom-minimum-help" className="generator-visually-hidden">최소 배율입니다.</span><span id="zoom-maximum-help" className="generator-visually-hidden">최대 배율입니다.</span>
       </div>
       <div className="ui-option-grid" role="group" aria-label="지도 표시 옵션">
-      {[["show-character","기본 캐릭터",true],["show-safe-boundary","결계탑 · 결계 오러",true],["edges","메시 경계",false],["tile-edges","타일 경계",false],["blocked-areas","이동금지 영역",false]].map(([id,label,checked])=>
+      {[["show-character","가람",true],["show-safe-boundary","결계탑 · 결계 오러",true],["edges","메시 경계",false],["tile-edges","타일 경계",false],["blocked-areas","이동금지 영역",false]].map(([id,label,checked])=>
         <label key={id}><input type="checkbox" id={id} defaultChecked={checked} onChange={()=>window.mapReviewDisplayOptions(...["show-character","show-safe-boundary","edges"].map(key=>document.getElementById(key).checked),"contrast",document.getElementById("tile-edges").checked,document.getElementById("blocked-areas").checked)}/>{label}</label>)}
       </div>
       <div className="ui-action-row"><button onClick={exportImage}>전체 맵 PNG 내보내기</button><a id="map-export-download" hidden>PNG 다운로드</a></div>

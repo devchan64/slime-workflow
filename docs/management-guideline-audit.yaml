@@ -388,7 +388,7 @@ pages:
   editor_scope_evidence: anchor_page_applicability_followup 참조. 저장·복원·미저장 변경 확인과 재연결 검증 대상이며 단순 이미지 조회로 완료 처리하지 않음.
   storage_boundary_evidence: anchor_history_boundary_followup·anchor_reset_preflight_followup 참조. 공용 서비스 링크·기록 ID 검사와 초기화 검증 실패 시 보존 확인.
   selection_ui_evidence: anchor_selection_preprocess_browser_verified·browser_choice_preprocessing_followup 참조. 공용 UI의 격리 선택 갱신 검증이며 개별 페이지 렌더 검증과 구분.
-  label: 기본 캐릭터 · 애니메이션 통합 검수
+  label: 가람 · 애니메이션 통합 검수
   category: animation
   ui_mode: gradio-static
   registry_followup: static_manifest_followup·static_registry_followup·static_html_followup·static_missing_page_followup 참조. 공용 등록 검증과 미등록 ID 오류 처리를 보완했으며 해당 페이지 콘텐츠 렌더 완료를 의미하지 않음.

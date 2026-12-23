@@ -53,9 +53,9 @@ SLIME MCP가 실제 연결됐는지, 요청한 서비스의 현재 명령·입�
 
 ## 캐릭터 스토리 삽화 요청
 
-프롤로그 저장고 포로는 057·059·060·062·065·066에서 같은 인물이다. `baseline/character-story/garam/ep00-prologue/prisoner/prisoner-four-directions-v1.png` 옆의 `manifest.yaml`에서 승인 상태와 SHA-256을 확인한다. 검토 중인 시트는 승인본으로 간주하지 않는다. 사용이 승인되면 실제 요청에 시트를 첨부하고 포로 외형에만 적용한다. 기존 060의 복장, 도윤의 얼굴, 가온의 장비, 시트의 갈색 배경을 포로에게 옮기지 않는다.
+프롤로그 저장고 포로는 057·059·060·062·065·066에서 같은 인물이다. `baseline/character-story/garam/ep00-prologue/prisoner/prisoner-four-directions-v1.png` 옆의 `manifest.yaml`에서 승인 상태와 SHA-256을 확인한다. 검토 중인 시트는 승인본으로 간주하지 않는다. 사용이 승인되면 실제 요청에 시트를 첨부하고 포로 외형에만 적용한다. 기존 060의 복장, 도윤의 얼굴, 가람의 장비, 시트의 갈색 배경을 포로에게 옮기지 않는다.
 
-프롤로그의 가온은 얼굴에 `baseline/player/garam/garam-face-front-v1.png`, 복장에 `baseline/player/garam/garam-light-armor-four-directions-v1.png`를 사용한다. 기본복장 시트(garam-outfit)로 대체하지 않는다. 가죽 갑옷과 셔츠, 긴바지, 가죽 건틀릿, 부츠를 유지하며 금속 갑옷은 제외한다. 손·어깨만 보일 때도 인물의 소속과 노출 부위를 대본에서 확인하고 실제 전송 파일 목록을 대조한다.
+프롤로그의 가람은 얼굴에 `baseline/player/garam/garam-face-front-v1.png`, 복장에 `baseline/player/garam/garam-light-armor-four-directions-v1.png`를 사용한다. 기본복장 시트(garam-outfit)로 대체하지 않는다. 가죽 갑옷과 셔츠, 긴바지, 가죽 건틀릿, 부츠를 유지하며 금속 갑옷은 제외한다. 손·어깨만 보일 때도 인물의 소속과 노출 부위를 대본에서 확인하고 실제 전송 파일 목록을 대조한다.
 
 발주 전에 앞뒤 실물과 후보를 비교한다. 같은 행동을 보는 인물·표정·시점만 다른 경우 대표 ID를 재사용한다. 새 단서나 상태 변화가 있으면 최초 공개 시점을 기록한다. 현행 소유 에피소드와 팔레트에서 대표 ID를 확인하고 등록·생성 완료·검수 보류본을 제외한 뒤 중복을 제거한다. 프롤로그 019는 020으로 통합했으므로 다시 요청하지 않는다.
 

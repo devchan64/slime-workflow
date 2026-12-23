@@ -5,7 +5,7 @@ image_size:
 - 2508
 - 1254
 status: 정식 채택
-description: 기본 캐릭터 8방향
+description: 가람 8방향
 references:
 - image: baseline/player/garam/garam-outfit-four-directions-v1.png
   sha256: ccac2693ac99bcb6c830b670dc2280627aa6f599ac258ba47f19151c9792c78c

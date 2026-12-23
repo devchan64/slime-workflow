@@ -15,7 +15,7 @@ export default function HistoryTagEditor({service,id,value,onSaved}) {
     finally{setBusy(false);}
   }
   return <form className="ui-control-panel history-action-detail" onSubmit={save}>
-    <label htmlFor={inputId}>생성 이력 태그 · 선택<input id={inputId} value={text} maxLength={80} onChange={e=>setText(e.target.value)} placeholder="예: 기본 캐릭터 걷기" disabled={busy}/></label>
+    <label htmlFor={inputId}>생성 이력 태그 · 선택<input id={inputId} value={text} maxLength={80} onChange={e=>setText(e.target.value)} placeholder="예: 가람 걷기" disabled={busy}/></label>
     <div className="ui-action-row"><button type="submit" disabled={busy}>태그 저장</button></div>
     <p role="status">{notice || '최대 80자 · 비워서 태그를 지울 수 있습니다.'}</p>
   </form>;

@@ -166,9 +166,9 @@ CLI command → 명령 봉투 ──────┘
 
 ## 스프라이트 정규화 편집기 사용 이력
 
-기본 캐릭터의 현행 대기 시트는 `slime-assets/assets/characters/garam/animations/light-leather/idle/idle-26frames-v1.png`다. 시트 크기는 1536×512이며 좌표맵은 256×256 셀 12개를 6fps로 재생한다. 프레임 수는 파일명 대신 원장의 클립을 기준으로 확인한다. 현행 편집은 [스프라이트 시트 편집기](tools/sprite-sheet-editor/README.md)를 따른다. 아래 수치와 메뉴는 폐기된 정규화 편집기의 기록이다.
+가람의 현행 대기 시트는 `slime-assets/assets/characters/garam/animations/light-leather/idle/idle-26frames-v1.png`다. 시트 크기는 1536×512이며 좌표맵은 256×256 셀 12개를 6fps로 재생한다. 프레임 수는 파일명 대신 원장의 클립을 기준으로 확인한다. 현행 편집은 [스프라이트 시트 편집기](tools/sprite-sheet-editor/README.md)를 따른다. 아래 수치와 메뉴는 폐기된 정규화 편집기의 기록이다.
 
-관리 메뉴 `?tool=sprite-editor&category=animation-tool`에서 프론트 등록 애니메이션을 선택해 불러온다. 생성 결과 ID 직접 입력 UI는 제거했다. 프론트 원본은 검수 빌드가 만든 `sprite-assets.json`과 이미지 사본만 사용한다. 기본 캐릭터 대기가 등록되어 있으면 자동 선택한다. 여러 결과 병합은 지원하지 않는다.
+관리 메뉴 `?tool=sprite-editor&category=animation-tool`에서 프론트 등록 애니메이션을 선택해 불러온다. 생성 결과 ID 직접 입력 UI는 제거했다. 프론트 원본은 검수 빌드가 만든 `sprite-assets.json`과 이미지 사본만 사용한다. 가람 대기가 등록되어 있으면 자동 선택한다. 여러 결과 병합은 지원하지 않는다.
 
 당시 대기 v6는 384×384 셀·4방향×4프레임·4 FPS로 열린다. 편집본 확대, 4방향 동기 재생, 이전/다음·타임라인·0.5/1/2배속, 투명 체크/흰색/어두운 배경과 전체 시트 검수를 제공한다. 첫 로딩은 원본 캔버스 배치를 유지하며 자동으로 높이를 바꾸지 않는다. 가이드는 alpha 128 이상 영역의 머리·바닥에서 시작하며 불투명 배경의 이미지에는 몸체 검출값으로 사용할 수 없다. 필요하면 직접 지정한다.
 
