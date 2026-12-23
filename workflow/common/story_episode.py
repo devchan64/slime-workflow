@@ -11,6 +11,14 @@ from pathlib import Path
 import yaml
 
 
+class EpisodeReviewError(ValueError):
+    """편집기에 표시할 수 있는 검증 오류만 담는다."""
+
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
 def asset_catalog(root, *, verify_files=False):
     locks = root.parents[3] / 'ledger/character-story/asset-locks'
     loader = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
@@ -22,7 +30,7 @@ def asset_catalog(root, *, verify_files=False):
             filename = item['path']
             key = item['managementId'].removeprefix('image.backend.story.') + '-' + item['version']
             if Path(filename).stem != key or filename in registered:
-                raise ValueError(f'삽화 등록 경로 또는 관리 ID 오류 {filename}')
+                raise EpisodeReviewError('invalid_asset', f'{path.name} · {Path(filename).name} — 삽화 등록 경로와 관리 ID, 버전을 확인하세요.')
             if verify_files:
                 path = (assets / filename).resolve()
                 if not path.is_relative_to(assets.resolve()) or hashlib.sha256(path.read_bytes()).hexdigest() != item['sha256']:
@@ -33,7 +41,7 @@ def asset_catalog(root, *, verify_files=False):
         document = yaml.load(path.read_bytes(), Loader=loader)
         for filename, digest in document['data'].values():
             if registered.get(filename) != digest:
-                raise ValueError(f'삽화 등록 원장과 서버 잠금 불일치 {filename}')
+                raise EpisodeReviewError('asset_mismatch', f'{path.name} · {Path(filename).name} — 삽화 등록 원장과 서버 잠금이 일치하지 않습니다. 등록 버전과 해시를 확인하세요.')
             locked.add(Path(filename).stem)
     return {Path(filename).stem for filename in registered}, locked
 
@@ -59,11 +67,16 @@ def production_frames(root):
         for entry in re.finditer(r'^### (art-\d+)\n(.*?)(?=^### |\Z)', document, re.M | re.S):
             key = prefix + entry[1]
             if key in frames:
-                raise ValueError(f'중복 제작 지시 {key}')
+                raise EpisodeReviewError('duplicate_frame', f'illustrations/{path.name}에서 {key} 제작 지시가 중복됐습니다. 같은 번호의 제목을 하나만 남겨 주세요.')
             # 제작 메모가 식별자보다 앞에 올 수 있다. 식별자 다음 구도만 읽는다.
             descriptions = re.findall(r'^`(cs-garam-ep\d+-art-\d+)`[^\n]*\n\n(.+)', entry[2], re.M)
             if len(descriptions) != 1 or descriptions[0][0] != key:
-                raise ValueError(f'소유 삽화 ID 또는 구도 오류 {key}')
+                line = document.count('\n', 0, entry.start()) + 1
+                raise EpisodeReviewError(
+                    'invalid_frame',
+                    f'공통 삽화 검사 실패 · illustrations/{path.name} {line}행({entry[1]})에서 '
+                    f'기본 ID 또는 구도 설명을 읽지 못했습니다. 기본 ID는 `{key}`로 한 번만 적고 '
+                    '채택본 ID(-main)는 그 뒤에 따로 표시하세요. 한 줄을 비운 뒤 구도 설명을 적어 주세요.')
             frames[key] = descriptions[0][1]
     return frames
 
@@ -140,7 +153,7 @@ def episode_review(episode, root=None):
     root = Path(root).resolve()
     episode = re.sub(r'^MS-S01-(?=EP[0-9]{2}$)', 'CS-GARAM-', episode)
     if not re.fullmatch(r'CS-GARAM-EP\d+', episode):
-        raise ValueError('등록된 에피소드를 선택하세요.')
+        raise EpisodeReviewError('unknown_episode', '등록된 에피소드를 선택하세요.')
 
     assets = {}
     registered, locked = asset_catalog(root)
@@ -155,9 +168,12 @@ def episode_review(episode, root=None):
         if key in frames:
             assets[asset] = dict(frame=frames[key], uses=[])
     if episode not in episodes:
-        raise ValueError('등록된 에피소드를 선택하세요.')
+        raise EpisodeReviewError('unknown_episode', '등록된 에피소드를 선택하세요.')
     if not locked or locked - assets.keys():
-        raise ValueError('삽화 잠금 목록과 제작 지시를 대조하세요.')
+        missing = ', '.join(sorted(locked - assets.keys())[:3])
+        if missing:
+            raise EpisodeReviewError('missing_frame', f'잠금 목록에 있는 삽화의 제작 지시를 찾지 못했습니다. {missing}의 기본 ID와 구도 설명을 확인하세요.')
+        raise EpisodeReviewError('missing_locks', '삽화 잠금 목록이 비어 있습니다. 서버의 에피소드별 잠금 파일을 확인하세요.')
     archive = story['archivedReview']
     decisions = archive or {}
     scenes = {}
@@ -170,7 +186,7 @@ def episode_review(episode, root=None):
                 key = scene + '/' + row['screen']
                 if row['asset']:
                     if row['asset'] not in locked:
-                        raise ValueError(f'{key}의 삽화가 잠금 목록에 없습니다.')
+                        raise EpisodeReviewError('unlocked_image', f"{key}의 삽화 {row['asset']}가 잠금 목록에 없습니다. 대본의 삽화 연결과 서버 잠금 파일을 확인하세요.")
                     if row['actor'] == '삽화':
                         row['text'] = assets[row['asset']]['frame']
                     uses = assets[row['asset']]['uses']

@@ -166,3 +166,15 @@ test("이전 검수 링크와 기록은 가람편 ID로 읽고 메모는 그대�
   assert.equal(readNotes(text,[row],{[asset]:{}})[screenKey(row)].asset,asset);
   assert.equal(readNotes(text,[row],{[asset]:{}})[screenKey(row)].memo,"MS-01");
 });
+
+import {readEpisodeResponse} from "../../gui/ui/story/episode.mjs";
+test("문서 오류는 요청한 에피소드에 표시하고 미등록일 때만 최초 선택을 복구한다",async()=>{
+  const episode="CS-GARAM-EP00";
+  const failure=code=>({status:422,json:async()=>({code,error:"00-prologue.md 058"})});
+  await assert.rejects(readEpisodeResponse(failure("invalid_frame"),episode,true),/EP00 · HTTP 422 · 00-prologue.md 058/);
+  assert.equal(await readEpisodeResponse(failure("unknown_episode"),episode,true),null);
+  await assert.rejects(readEpisodeResponse(failure("unknown_episode"),episode,false),/EP00/);
+  await assert.rejects(readEpisodeResponse({status:502,json:async()=>{throw SyntaxError();}},episode,true),/HTTP 502/);
+  const data={rows:[],scenes:{}};
+  assert.equal(await readEpisodeResponse({ok:true,json:async()=>data},episode,false),data);
+});

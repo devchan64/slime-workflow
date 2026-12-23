@@ -1,7 +1,7 @@
 import {storySpeakerName} from "../../storyEditorState.mjs";
 import StoryImage,{ImageRevision} from "./StoryImage.jsx";
 import React,{useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
-import {storyLabel,matchesStoryImage,reviewKind,productionRequest,choiceDisplay,currentReviewAssets,readNotes,groups,routeKey,screenKey,screenLabel,screens,reviewStep,changePictures} from "./episode.mjs";
+import {readEpisodeResponse,storyLabel,matchesStoryImage,reviewKind,productionRequest,choiceDisplay,currentReviewAssets,readNotes,groups,routeKey,screenKey,screenLabel,screens,reviewStep,changePictures} from "./episode.mjs";
 
 const kinds=["유지 확인","연결 수정","재생성","신규 제작","보완 선택"];
 const states=["미검토","작업 대기","수정 완료","검수 완료","보류"];
@@ -32,19 +32,16 @@ export function useEpisode(initial){
     setLoading(true);
     fetch("/management/assistant/story-episode/"+episode,{signal:controller.signal,cache:"no-store"})
       .then(async response=>{
-        const value=await response.json();
+        const value=await readEpisodeResponse(response,episode,!data);
         if(controller.signal.aborted)return;
-        if(!response.ok){
-          if(!data&&response.status===422&&episode!=="CS-GARAM-EP01"){
-            setEpisode("CS-GARAM-EP01");
-            return;
-          }
-          throw Error(value.error||"검수 내용을 불러오지 못했습니다.");
+        if(value===null){
+          setEpisode("CS-GARAM-EP01");
+          return;
         }
         const revision=Date.now();
         setData(previous=>({...value,episode,revision:retry?.imageOnly&&previous?.episode===episode
           ?previous.revision:retry?revision:0}));
-      }).catch(e=>{if(!controller.signal.aborted)setError(e.message);})
+      }).catch(e=>{if(!controller.signal.aborted)setError(e instanceof TypeError?episode+" · 관리 서버에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.":e.message);})
       .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return ()=>controller.abort();
   },[episode,retry]);

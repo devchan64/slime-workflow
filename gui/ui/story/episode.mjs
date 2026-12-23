@@ -247,3 +247,11 @@ export function storySelectionUrl(href,key){
   url.searchParams.set("episode",key);
   return url.href;
 }
+
+export async function readEpisodeResponse(response,episode,initial){
+  const value=await response.json().catch(()=>null);
+  if(response.ok&&value?.rows&&value?.scenes)return value;
+  if(initial&&response.status===422&&value?.code==="unknown_episode"&&episode!=="CS-GARAM-EP01")return null;
+  const reason=value?.error||"검수 응답을 읽지 못했습니다. 관리 서버 상태를 확인하세요.";
+  throw Error(episode+" · HTTP "+response.status+" · "+reason);
+}

@@ -59,3 +59,32 @@ class StoryAccessTest(TestCase):
         preview.side_effect = ContentAPIError(422, '{"detail":"대본 3행 확인"}')
         response = self.client.post(PREVIEW, headers=HEADERS, json={})
         self.assertEqual(response.json(), {'error':'대본 3행 확인'})
+
+    def test_episode_frame_diagnostic_and_recovery(self):
+        from tempfile import TemporaryDirectory
+        from workflow.common.story_episode import production_frames
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / 'illustrations/00-prologue.md'
+            path.parent.mkdir()
+            key = 'cs-garam-ep00-art-058'
+            path.write_text(f'### art-058\n\n`{key}-main`\n\n통로\n', encoding='utf-8')
+            with patch('workflow.common.story_episode.episode_review', side_effect=lambda _: production_frames(root)):
+                url = API + 'episode/CS-GARAM-EP01'
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 422)
+                self.assertEqual(response.json()['code'], 'invalid_frame')
+                for part in ('00-prologue.md', '1행', key, '-main'):
+                    self.assertIn(part, response.json()['error'])
+                self.assertNotIn(folder, response.text)
+                path.write_text(f'### art-058\n\n`{key}` · `{key}-main`\n\n통로\n', encoding='utf-8')
+                self.assertEqual(self.client.get(url).json(), {key: '통로'})
+
+    def test_episode_errors_hide_raw_details(self):
+        from subprocess import TimeoutExpired
+        for exc, status in [(TimeoutExpired('secret', 60), 504), (OSError('secret'), 500), (ValueError('secret'), 422)]:
+            with patch('workflow.common.story_episode.episode_review', side_effect=exc):
+                response = self.client.get(API + 'episode/CS-GARAM-EP01')
+                self.assertEqual(response.status_code, status)
+                self.assertNotIn('secret', response.json()['error'])

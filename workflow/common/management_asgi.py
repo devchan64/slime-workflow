@@ -574,11 +574,21 @@ def build_management_application(current_handler_class, current_root_path, curre
 
     @current_root_application.get('/management/assistant/story-episode/{episode}')
     def review_story_episode(episode: str):
-        from workflow.common.story_episode import episode_review
+        from subprocess import TimeoutExpired
+        from yaml import YAMLError
+        from workflow.common.story_episode import EpisodeReviewError, episode_review
         try:
             return JSONResponse(episode_review(episode), headers={'Cache-Control': 'no-store'})
-        except (ValueError, KeyError, OSError, IndexError):
-            return JSONResponse({'error': '에피소드 경로표와 장면 문서를 확인하세요.'}, status_code=422)
+        except EpisodeReviewError as error:
+            return JSONResponse({'code': error.code, 'error': str(error)}, status_code=422)
+        except TimeoutExpired:
+            return JSONResponse({'error': '대본 경로 검사 시간이 60초를 넘었습니다. 잠시 후 다시 시도하세요.'}, status_code=504)
+        except OSError:
+            return JSONResponse({'error': '검수 파일을 읽거나 경로 검사기를 실행할 수 없습니다. 파일 위치와 접근 권한을 확인하세요.'}, status_code=500)
+        except YAMLError:
+            return JSONResponse({'error': '삽화 등록 원장 또는 잠금 파일의 YAML 형식을 확인하세요.'}, status_code=422)
+        except (ValueError, KeyError, IndexError):
+            return JSONResponse({'error': '대본 경로 검증에 실패했습니다. 장면 ID와 에피소드 경로표의 연결을 확인하세요.'}, status_code=422)
 
     @current_root_application.post('/management/assistant/story-preview')
     async def preview_story_document(request: Request):

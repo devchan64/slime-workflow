@@ -23,7 +23,7 @@ class EpisodeReviewTest(TestCase):
 
     def test_owner_frame_after_production_note(self):
         frames = production_frames(ROOT)
-        self.assertIn('문틈', frames['cs-garam-ep00-art-052'])
+        self.assertTrue(frames['cs-garam-ep00-art-052'].startswith('가람이 몸을 거두기 직전'))
         for key, frame in frames.items():
             self.assertNotIn(key, frame)
 
