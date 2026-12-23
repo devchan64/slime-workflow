@@ -36,7 +36,7 @@ read_hermes_writer_index_status 등 실제 제공 도구로 색인 상태를 확
 
 ## 캐릭터 스토리 대사와 지문 검수
 
-인물 설정이나 말투를 다룰 때는 `slime-server-private/docs/design/world/character-story/characters.md`의 ‘시즌 1 인물별 말투 기준’과 해당 인물의 성격을 확인한다. 같은 폴더의 `dialogue-pilot-review.md`에서 ‘화자와 청자 검수’를 읽고 대상 장면과 앞뒤 대사를 대조한다.
+인물 설정이나 말투를 다룰 때는 `slime-server-private/docs/design/world/character-story/characters.md`의 ‘가람편 인물별 말투 기준’과 해당 인물의 성격을 확인한다. 같은 폴더의 `dialogue-pilot-review.md`에서 ‘화자와 청자 검수’를 읽고 대상 장면과 앞뒤 대사를 대조한다.
 
 - 누가 누구에게 말하는지, 당시 두 사람이 무엇을 아는지 먼저 짚는다. 같은 인물도 사적인 부탁과 공개 보고의 말높이가 다르다. 성격은 어미뿐 아니라 가장 먼저 묻는 일과 대답을 피하는 방식으로 표현한다.
 - 가람의 화자 키는 `주인공`이다. 엑스트라는 `주민1`, `주민2`처럼 역할명에 번호를 붙여 구별한다. 같은 사람은 분기와 연속 장면에서 번호를 유지한다. 지문과 호칭에는 번호를 붙이지 않는다. 화자 번호와 삽화 참조 ID는 별도로 관리한다.

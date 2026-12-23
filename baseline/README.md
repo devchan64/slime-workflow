@@ -37,15 +37,15 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 
 ## 캐릭터 스토리 주요 사물
 
-[시즌 1 주요 사물 11점](character-story/season-1/props/README.md) · 인수표와 기록물, 봉인 봉투, 구속 부품, 소각된 장부 등
+[가람편 주요 사물 11점](character-story/season-1/props/README.md) · 인수표와 기록물, 봉인 봉투, 구속 부품, 소각된 장부 등
 
-주요 사물의 원화와 제작 기록은 `baseline/character-story/` 아래 해당 시즌에 보관한다. 도시나 필드에 등장하는 주요 사물도 캐릭터 스토리로 분류한다. 지역 문서에서 사물의 외형이나 상태를 설명할 때는 캐릭터 스토리 원본을 링크한다.
+주요 사물의 원화와 제작 기록은 `baseline/character-story/` 아래 해당 스토리 폴더에 보관한다. 도시나 필드에 등장하는 주요 사물도 캐릭터 스토리로 분류한다. 지역 문서에서 사물의 외형이나 상태를 설명할 때는 캐릭터 스토리 원본을 링크한다.
 
-## 시즌 1 프롤로그 포로
+## 가람편 프롤로그 포로
 
 [저장고 포로 4방향 v1](character-story/season-1/ep00-prologue/prisoner/prisoner-four-directions-v1.png) · [제작 정보](character-story/season-1/ep00-prologue/prisoner/manifest.yaml) · 검토 대기. 062 재생성본 오른쪽 인물의 외형과 복장 기준이다. 배경과 조명은 장면별 원화를 따른다.
 
-## 캐릭터 스토리 시즌 1 프롤로그 운송대 제작 기준
+## 캐릭터 스토리 가람편 프롤로그 운송대 제작 기준
 
 | 대상 | 참조 원화 | 장면에서 대조할 부분 |
 |---|---|---|

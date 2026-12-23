@@ -51,7 +51,7 @@
 - [나린 v1](narin/README.md): 정면 전신 채택, 등신 미측정. 4방향·대화 초상화 v1 채택.
 - [고람 v1](goram/README.md): 정면 전신 채택, 등신 미측정. 4방향·대화 초상화 v1 채택.
 
-## 시즌 1 대화 초상화 v1
+## 가람편 대화 초상화 v1
 
 [지서](jiseo/character-jiseo-face-front-square-v1.png) · [은결](eungyeol/character-eungyeol-face-front-square-v1.png) · [사벨](sabel/character-sabel-face-front-square-v1.png) · [오르센](orsen/character-orsen-face-front-square-v1.png) · [테사](tesa/character-tesa-face-front-square-v1.png) · [드렌](dren/character-dren-face-front-square-v1.png) · [하제](haje/character-haje-face-front-square-v1.png) · [지완](jiwan/character-jiwan-face-front-square-v1.png) · [수안](suan/character-suan-face-front-square-v1.png) · [로미](romi/character-romi-face-front-square-v1.png) · [에드란](edran/character-edran-face-front-square-v1.png) · [연수](yeonsu/character-yeonsu-face-front-square-v1.png) · [세온](seon/character-seon-face-front-square-v1.png) · [마엘](mael/character-mael-face-front-square-v1.png) · [이레크](irek/character-irek-face-front-square-v1.png) · [담호](damho/character-damho-face-front-square-v1.png) · [이솔](isol/character-isol-face-front-square-v1.png) · [바르덴](barden/character-barden-face-front-square-v1.png) · [나린](narin/character-narin-face-front-square-v1.png) · [고람](goram/character-goram-face-front-square-v1.png) · [시루](siru/character-siru-face-front-square-v1.png)
 
