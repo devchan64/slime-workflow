@@ -43,7 +43,7 @@ class EpisodeReviewTest(TestCase):
                 if row['asset']:
                     self.assertIn(row['asset'], data['assets'])
                 self.assertNotIn(row['text'], ('', '대본 대조 필요'))
-        self.assertEqual((len(scenes), len(paths), total), (413, 578, 12678))
+        self.assertEqual((len(scenes), len(paths), total), (413, 578, 12684))
         with self.assertRaises(ValueError):
             episode_review('../MS-S01-EP01', ROOT)
 

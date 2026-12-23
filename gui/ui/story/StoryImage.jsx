@@ -4,6 +4,7 @@ export const ImageRevision=React.createContext({episode:0,images:{}});
 
 export default function StoryImage(props){
   const {episode,images}=React.useContext(ImageRevision);
+  if(!props.asset)return <p>삽화 제작 대기</p>;
   const revision=Math.max(episode??0,images[props.asset]??0);
   return <Picture key={revision} {...props} revision={revision}/>;
 }

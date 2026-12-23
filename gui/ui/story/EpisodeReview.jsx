@@ -188,7 +188,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
   }
   return <ImageRevision.Provider value={{episode:data.revision,images:revisions}}><div ref={reader} className="episode-reader">
     <div className="story-toolbar">
-        <span>{all.length}화면 · 삽화 {new Set(all.map(r=>r.asset)).size}점 · {routes.length}경로 · 과거 권고 {all.filter(r=>r.prior).length}건 · 검수 완료 {all.filter(r=>status(r)==="검수 완료").length}건</span>
+        <span>{all.length}화면 · 삽화 {new Set(all.map(r=>r.asset).filter(Boolean)).size}점 · {routes.length}경로 · 과거 권고 {all.filter(r=>r.prior).length}건 · 검수 완료 {all.filter(r=>status(r)==="검수 완료").length}건</span>
         <button disabled={!recorded} onClick={()=>download(episode,{episode,notes})}>검수 기록 내보내기</button>
       </div>
     <div className="episode-controls">
@@ -231,11 +231,13 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
         <div>
           <StoryImage loading="lazy" asset={asset} alt={assets[asset]?.frame}
             onZoom={()=>{setZoom(asset);dialog.current.showModal();}}/>
-          <div className="episode-heading"><span>{asset}</span>
-            <RefreshButton title="삽화 새로고침" label={asset+" 삽화 새로고침"}
-              disabled={refreshing} onClick={()=>refreshImage(asset)}/>
-          </div>
-          <details><summary>전체 사용처 {assets[asset]?.uses.length}곳</summary>{assets[asset]?.uses.join(" · ")}</details>
+          {asset&&<>
+            <div className="episode-heading"><span>{asset}</span>
+              <RefreshButton title="삽화 새로고침" label={asset+" 삽화 새로고침"}
+                disabled={refreshing} onClick={()=>refreshImage(asset)}/>
+            </div>
+            <details><summary>전체 사용처 {assets[asset]?.uses.length}곳</summary>{assets[asset]?.uses.join(" · ")}</details>
+          </>}
         </div>
         <div>{items.map(r=>{
           const key=screenKey(r),note=notes[key]||{};
@@ -339,7 +341,7 @@ function Inspector({position,r,note,rows,assets,episode,save,undoNote,panel,bran
       {[...new Set([candidate,...matches])].filter(Boolean).map(id=><option key={id} value={id}>{id} {assets[id]?.frame}</option>)}
     </select>
     {(file||hasCandidate)&&<div className="episode-strip">
-      <div><StoryImage asset={r.asset} alt="원본"/>원본 · {r.asset}</div>
+      <div><StoryImage asset={r.asset} alt="원본"/>{r.asset&&`원본 · ${r.asset}`}</div>
       {file&&<div><img src={file} alt="제작 결과"/>제작 결과 · 미등록</div>}
       {hasCandidate&&<div><StoryImage asset={candidate} alt="후보"/>후보 · {candidate}</div>}
     </div>}
