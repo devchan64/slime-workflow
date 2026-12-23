@@ -766,7 +766,7 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
         <button type="submit" value="optimize" disabled={hasFrameIssues || invalidOutputColumns || optPadding==="" || !Number.isInteger(Number(optPadding)) || Number(optPadding)<0 || Number(optPadding)>20}>최적화 후보 내보내기</button>
       </div>
     </GeneratorSectionCard>}
-    {assetSave && original.animation?.clips?.filter(clip=>['attack','slash','push-kick','heavy-slash','rising-slash','thrust','hurt'].includes(clip.action)).map(clip=>{
+    {assetSave && original.animation?.clips?.filter(clip=>['attack','slash','push-kick','heavy-slash','rising-slash','thrust','strong-strike','hurt'].includes(clip.action)).map(clip=>{
       const kind=clip.action==='hurt'?'hurtStart':'hit';
       const selected=markers.filter(item=>item.clipId===clip.clipId && item.type===kind).map(item=>item.frameIndex+1).sort((a,b)=>a-b);
       return <fieldset className="ui-control-panel" key={clip.clipId}>
