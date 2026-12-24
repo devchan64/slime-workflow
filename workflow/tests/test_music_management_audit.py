@@ -70,14 +70,30 @@ class MusicManagementAuditTests(unittest.TestCase):
                 current_job_paths[1].joinpath('external-link').unlink()
                 for current_live_state in ('queued','running'):
                     write_record_atomically(current_job_paths[1]/'status.json',{'status':current_live_state})
-                    self.assertFalse(current_music_service.execute_music_command('history-reset-preview',{})['can_reset'])
+                    preview = current_music_service.execute_music_command('history-reset-preview', {})
+                    self.assertTrue(preview['can_reset'])
+                    self.assertEqual(preview['jobs'], [{'path': current_job_paths[2].name, 'status': 'completed'}])
+                    self.assertEqual(preview['blocked_jobs'], [{'path': current_job_paths[1].name, 'status': current_live_state}])
                     with self.assertRaises(ValueError):
                         current_music_service.execute_music_command('history-delete',{'id':current_job_paths[1].name})
                     with self.assertRaises(ValueError):
                         current_music_service.execute_music_command('history-reset',{'action':'reset'})
                 write_record_atomically(current_job_paths[1]/'status.json',{'status':'completed'})
+                confirmed = {'action':'reset', 'expected_jobs':preview['jobs']}
+                with self.assertRaisesRegex(ValueError, '변경'):
+                    current_music_service.execute_music_command('history-reset', confirmed)
+                self.assertTrue(current_job_paths[2].exists())
+                write_record_atomically(current_job_paths[1]/'status.json',{'status':'running'})
+                partial = current_music_service.execute_music_command('history-reset', confirmed)
+                self.assertEqual(partial['deleted_jobs'], 1)
+                self.assertEqual(partial['skipped_jobs'], preview['blocked_jobs'])
+                self.assertFalse(current_job_paths[2].exists())
+                self.assertTrue((current_job_paths[1]/'attempts/first/music.wav').exists())
+                self.assertTrue((current_music_service.history_storage_root/(current_job_paths[1].name+'.json')).exists())
+                self.assertFalse(current_music_service.execute_music_command('history-reset-preview', {})['can_reset'])
+                write_record_atomically(current_job_paths[1]/'status.json',{'status':'completed'})
                 current_reset_result=current_music_service.execute_music_command('history-reset',{'action':'reset'})
-                self.assertEqual(current_reset_result['deleted_jobs'],2)
+                self.assertEqual(current_reset_result['deleted_jobs'],1)
                 self.assertGreater(current_reset_result['deleted_bytes'],0)
                 self.assertFalse(any(current_job_path.exists() for current_job_path in current_job_paths))
                 self.assertEqual(current_protected_path.read_bytes(),b'protected')

@@ -1,7 +1,7 @@
 """음악생성 공용 작업 서비스: GUI·CLI는 같은 이력과 GPU 대기열을 사용한다."""
 from workflow.common.generation_storage import resolve_generation_paths
 from contextlib import contextmanager, nullcontext
-from workflow.common.generation_cleanup import delete_generation_job_files, describe_generation_cleanup, hold_cleanup_preview_guard, read_cleanup_confirmation
+from workflow.common.generation_cleanup import delete_generation_job_files, describe_cleanup_excluding_blocked, hold_cleanup_preview_guard, read_cleanup_confirmation
 from datetime import datetime
 import fcntl
 import re
@@ -206,11 +206,21 @@ class MusicGenerationManager:
             with current_preview_guard:
                 with self.hold_music_lock():
                     current_job_targets = [current_job_path for current_job_path in self.job_storage_root.iterdir() if re.fullmatch(MUSIC_IDENTIFIER_PATTERN,current_job_path.name)] if self.job_storage_root.exists() else []
-                    if current_command_name=='history-reset-preview':
-                        current_preview_record = describe_generation_cleanup(self.job_storage_root,current_job_targets)
-                        current_preview_record['scope'] = self.current_profile_record['label']+' · '+current_preview_record['scope']
-                        return current_preview_record
-                    return delete_generation_job_files(self.job_storage_root,current_job_targets,self.history_storage_root.glob('*.json'),current_expected_jobs)
+                    preview = describe_cleanup_excluding_blocked(self.job_storage_root, current_job_targets)
+                    if current_command_name == 'history-reset-preview':
+                        preview['scope'] = self.current_profile_record['label']+' · '+preview['scope']
+                        return preview
+                    # 대상 목록이 없는 기존 전체 삭제 요청은 일부 삭제로 바꾸지 않는다.
+                    if current_expected_jobs is None and preview['blocked_jobs']:
+                        raise ValueError('제외할 작업이 있습니다. 삭제 대상을 조회하고 종료 작업을 확인하세요.')
+                    if current_expected_jobs is not None and current_expected_jobs != preview['jobs']:
+                        raise ValueError('삭제 대상 또는 상태가 변경되었습니다. 삭제 대상을 다시 확인하세요.')
+                    if not preview['jobs']:
+                        raise ValueError('삭제 가능한 종료 작업이 없습니다.')
+                    targets = [self.job_storage_root / job['path'] for job in preview['jobs']]
+                    indexes = [self.history_storage_root / (target.name+'.json') for target in targets]
+                    result = delete_generation_job_files(self.job_storage_root, targets, indexes, preview['jobs'])
+                    return {**result, 'skipped_jobs': preview['blocked_jobs']}
         current_job_root = self.resolve_music_job(current_payload_record['id'])
         if current_command_name=='status':
             return self.read_music_status(current_job_root)
