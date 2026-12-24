@@ -23,7 +23,7 @@ function CopyLabel({value,label=value,kind}){
     timer.current=setTimeout(()=>setMessage(""),3000);
   }
   return <>
-    <button type="button" className="episode-copy" title={kind+" 복사 · "+value} aria-label={label+" · "+kind+" 복사"}
+    <button type="button" className="episode-copy" title={kind+" 복사 · "+value} aria-label={label===kind+" 복사"?label+" · "+value:label+" · "+kind+" 복사"}
       disabled={message==="복사 중"} onClick={copy}>{label}</button>
     <span role="status">{message}</span>
   </>;
@@ -289,6 +289,9 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
           {index===0&&asset&&<div className="episode-art">
             <StoryImage loading="lazy" asset={asset} alt={assets[asset]?.frame}
               onZoom={()=>{setZoom(asset);dialog.current.showModal();}}/>
+            <span className="episode-art-copy">
+              <CopyLabel key={asset} kind="삽화 ID" label="삽화 ID 복사" value={asset}/>
+            </span>
             <details>
               <summary>삽화 정보</summary>
               <div className="episode-heading"><span>{storyLabel(asset)}</span>
