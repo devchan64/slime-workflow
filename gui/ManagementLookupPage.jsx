@@ -1,3 +1,4 @@
+import GameAdmin from "./ui/game_admin/GameAdmin.jsx";
 import CombatReviewPanel from "./CombatReviewPanel.jsx";
 import React, {useState} from "react";
 import CapabilitySearch from "./CapabilitySearch.jsx";
@@ -29,7 +30,7 @@ export default function ManagementLookupPage({page}) {
     </label>}
     {page.id==="capabilities" && <CapabilitySearch search={search} choose={chooseCommand}/>}
     {page.id==="services" && <ServiceRegistry query={search}/>}
-    {page.id==="combat" && <CombatReviewPanel/>}
+    {page.id==="combat" && <><GameAdmin/><CombatReviewPanel/></>}
     {page.id==="content" && <a href="?page=combat">검수 캐릭터 전투 진단</a>}
     {page.id==="content" && <ContentDatabaseStatus/>}
   </article>;

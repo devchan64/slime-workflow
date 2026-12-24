@@ -257,6 +257,8 @@ def create_management_runtime(writer_workspace_config=None):
         service_binding_records['story-editor'] = ManagementServiceBinding(
             handle_dialogue_workspace, Path(__file__).resolve().parents[2] / '.local/story-editor', reject_dialogue_folder)
         service_binding_records['agent-hub'] = ManagementServiceBinding(handle_model_download_request, Path(__file__).resolve().parents[2] / '.local/hermes-workflows', reject_model_download_folder)
+        from workflow.domains.game_admin.service import handle_request as handle_game_admin
+        service_binding_records['game-admin'] = ManagementServiceBinding(handle_game_admin, Path(__file__).resolve().parents[2] / '.local/game-admin', reject_model_download_folder)
         for current_service_name in AUDIO_SERVICE_NAMES:
             current_music_manager = MusicGenerationManager(current_service_name)
             service_binding_records[current_service_name] = bind_stored_management_service(current_music_manager.handle_music_request,current_music_manager.job_storage_root)

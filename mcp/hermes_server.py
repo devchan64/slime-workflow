@@ -40,6 +40,8 @@ def send_gateway_command(service, command, payload, writer_token=None):
     hermes_http_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), RejectHermesGatewayRedirect())
     try:
         current_timeout = 1230 if service == 'agent-hub' and command in ('agent-hub-chat-with-peer', 'agent-hub-ask-peer-review') else 30
+        if service == 'game-admin':
+            current_timeout = 120
         if service == 'map-assets' and command in ('building-replace-preview', 'building-replace'):
             current_timeout = 90
         response_limit = 2_000_000

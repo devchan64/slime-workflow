@@ -1132,3 +1132,39 @@ Agent Hub 요청·답변의 공통 필수 작성 항목과 Codex·Antigravity·H
 | export | import와 같은 입력으로 원장 전체의 rN 후보를 발행한다. 채택과 배포는 별도 작업이다. |
 
 입력은 500KB 이하로 제한한다. 충돌 시 재조회 전 편집분을 보관하고 변경을 비교한다. 원장 경로와 DB 접속 정보는 입력받지 않는다.
+
+## 로컬 게임 검수 도구 (main)
+
+전투 진단 화면의 **로컬 게임 관리자 도구**, CLI, MCP가 동일한 게이트웨이와 작업 기록을 사용한다. 기존 로컬 검수 DB와 로컬 인증 서버가 필요하다. 운영 환경과 사용자 전용 계정은 지원하지 않는다. CLI 실행 위치는 `slime-workflow`다.
+
+```bash
+.venv/bin/python tools/manager.py help game-admin
+.venv/bin/python tools/manager.py command game-admin review-ready
+.venv/bin/python tools/manager.py command game-admin review-status --account test09
+.venv/bin/python tools/manager.py command game-admin review-preset --account test09 --preset guard
+.venv/bin/python tools/manager.py command game-admin review-restore --account test09
+```
+
+MCP에서 `list_management_gateway_commands`에 service `game-admin`을 전달한다. 실행 도구는 `execute_management_gateway_command`다. 아래 예시는 접속 중인 계정에도 사용할 수 있는 읽기 요청이다.
+
+```json
+{"service":"game-admin","command":"review-status","payload":{"account":"test09"}}
+```
+
+| 명령 | 추가 입력 | 동작 |
+|---|---|---|
+| review-status | 없음 | 로그인 세대 변경 없이 위치, 체력, FP, 스토리, 전투 상태 조회 |
+| review-map | mapId | 맵의 지정 도착점으로 이동 |
+| review-health / review-heal | hp / 없음 | HP 정수 지정 또는 전체 회복 |
+| review-story | sceneId, step | 장면과 단계 지정. 첫 단계는 1 |
+| review-restore | 없음 | 최초 보관한 스토리 기록 복구 |
+| review-flee | battleId | 조회한 전투에서 도주 동의. HP와 전리품 손실 가능 |
+| review-preset | preset | guard 또는 pursuit. 이슬 초원 이동, 체력 회복, 전투 직전 단계 설정 |
+| review-ready | 계정 없이 빈 객체 | 프런트 프록시, API·worker, 로그인 포트 준비 확인 |
+| review-restart | 계정 없이 confirm 값 restart-local-game | Vite, API·worker·관리 API, 로그인 리스너 재기동과 준비 확인 |
+
+계정 명령은 account에 test00~test09 중 기존 계정을 지정한다. CLI 인자는 --account, --map-id, --hp, --scene-id, --step, --battle-id, --preset, --confirm이다. 변경은 미접속 계정으로 임시 로그인하고 처리 후 로그아웃한다. 일반 월드 진입과 이동, 전투 비용이 적용될 수 있다. 도주로 파티 전투를 강제 종료하지 않는다.
+
+최초 설치 후 새 실행기로 개발 서버와 로컬 인증 서버를 시작한다. 재기동 시 각 실행기가 자기 저장소의 `.local/review-restart.request` 작업 ID를 확인하고 처리 후 응답한다. DB, Redis, 게이트웨이는 유지한다. 접속 중인 다른 검수자에게도 영향이 있다. MCP가 이전 명령 목록을 캐시했다면 새 MCP 세션에서 확인한다.
+
+결과의 id로 `.local/game-admin/history.jsonl`의 시작·종료 기록을 대조한다. 프리셋 도중 실패하면 앞선 명령이 반영됐을 수 있다. 재시도 전에 현재 상태와 requests를 조회한다. 스토리 복구는 맵·좌표·HP·재화·전투 결과를 되돌리지 않는다.
