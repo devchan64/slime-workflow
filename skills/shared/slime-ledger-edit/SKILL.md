@@ -44,3 +44,4 @@ python3 slime-workflow/skills/shared/slime-ledger-edit/scripts/trace_edit.py --h
 
 - 콘텐츠는 서버 저장소의 원장 README와 로컬 서비스 문서를 따른다. 대사 편집 기준본과 게임 실행 지문은 별도로 대조한다. 스토리 삽화는 [검수본 채택과 main 교체](../../../docs/story-illustration-rules.md#검수본-채택과-main-교체)에 따라 최초 전환과 동일 ID 재교체를 구분한다. 에셋 발행 뒤 소비자 잠금을 생성하고 게임·편집기에서 이전 요청과 현재 요청이 반환하는 이미지 해시를 확인한다.
 - 에셋은 에셋 서비스 README의 등록·발행·충돌 복구 절차를 따른다. `database-status` 또는 인증된 상태 API에서 발행 대기·오류·세대·매니페스트 해시를 확인한다. 맵과 시트의 전용 등록 절차를 유지한다.
+- NPC 전투 시트는 [등록 및 게임 연결 검증](../../../docs/character-baseline-body-first.md#등록-및-게임-연결-검증)에 따라 채택 PNG, 동작 바인딩, 타격·피격 시작점과 클라이언트 목록을 대조한다. 편집기 표시명만 바꿀 때는 시트 라벨 명령을 사용한다.

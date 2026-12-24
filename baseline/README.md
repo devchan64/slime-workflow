@@ -8,7 +8,7 @@
 
 ## 애니메이션 시트
 
-PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 YAML 원장](../ledger/baselines/)에서 관리한다. 기본 플레이어의 여러 동작은 [player-garam.yaml](../ledger/baselines/player-garam.yaml) 하나에 들어 있다. 시트마다 좌표 JSON이나 설정 YAML을 추가하지 않는다.
+PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 YAML 원장](../ledger/baselines/)에서 관리한다. 가람의 여러 동작은 [player-garam.yaml](../ledger/baselines/player-garam.yaml) 하나에 들어 있다. 시트마다 좌표 JSON이나 설정 YAML을 추가하지 않는다.
 
 편집과 복원은 [스프라이트 시트 편집기 안내](../docs/tools/sprite-sheet-editor/README.md#스프라이트-원장)를 따른다. 외형 참조와 마네킨 등 일반 제작 자료는 각 디렉터리의 기존 관리 방식을 유지한다.
 
@@ -25,7 +25,7 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 
 - [목재 기중기 4면 정투상도](props/quarry-wooden-derrick-orthographic-main.jpg) · 깨진 채석장과 돌온재의 공용 소품 외형 기준. `baseline.props.quarry-wooden-derrick-orthographic` · `main` · Antigravity 제작, 회전판 위에 권양기를 배치한 정투상도 r4 채택 · 1024×1024 JPG · SHA-256 `f0093caa9239fcdcac77bafa130dc478b31d16f7ac1a5feb1e49a0b5d1a34418`
 - [목재 기중기 쿼터뷰](props/quarry-wooden-derrick-quarter-main.jpg) · 깨진 채석장과 돌온재의 공용 소품 사선 외형 기준. `baseline.props.quarry-wooden-derrick-quarter` · `main` · Antigravity 제작, 정투상도 r4 기반 쿼터뷰 r13 채택 · 1024×1024 JPG · SHA-256 `0920cb88a522773456cb490c3d8c095ea882d4a4eb3dcd5afd7f0d63b5a90281`
-- [기본 플레이어](player/garam/README.md)의 외형과 전투 시작 프레임, 동작은 `player/garam/`에 보관한다.
+- [가람](player/garam/README.md)의 외형과 전투 시작 프레임, 동작은 `player/garam/`에 보관한다.
 - [가람 기준 키 비교 PNG](height-comparison/) · [키 설정과 검수 기준](../docs/character-baseline-body-first.md#가람-기준-키-비교)
 - [NPC 목록](npc/README.md)에서 인물별 `npc/<id>/manifest.yaml`을 확인한다. 폴더명은 매니페스트의 `character_id`와 같으며 이미지 파일명과 해시는 유지한다.
 - [마네킨 베이스라인](mannequin/README.md): 현재 신체·피부·얼굴 기준의 원본과 생성기 참조 목록.
@@ -56,19 +56,21 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 
 ## 베이스라인 스프라이트 시트
 
+[전투 영상과 게임용 시트](../docs/character-baseline-body-first.md#전투-영상과-게임용-시트)에서 무기 여백, 피격 효과 제외, 게임용 6fps 추출과 등록 검증을 확인한다.
+
 영상 생성 기준은 **24fps**, 제작용 베이스라인 시트의 재생 기준은 **12fps**다. 원본 영상의 FPS는 유지하고 시트 재생 설정 YAML에는 `animation.fps: 12`를 기록한다. 24fps 원본에서 1배속은 2프레임 간격(0, 2, 4, …), 2배속은 4프레임 간격(0, 4, 8, …)으로 추출한다. 출처에 선정한 프레임 번호를 기록하고 지정 배속의 재생 시간과 대조한다. 게임용 6fps 시트는 원본 영상에서 직접 만드는 별도 파생본이다.
 
 **베이스라인 스프라이트는 원본 프레임의 크기와 크롭 영역을 변경하지 않는다.** 영상에서 선택한 프레임 전체를 원본 해상도 그대로 한 칸에 배치한다. 기존 시트를 교체할 때도 새 원본의 크기를 따른다. 예를 들어 512×768 영상에서 추출한 프레임은 기존 시트의 칸이 384×512여도 512×768로 유지한다.
 
 사용자 승인 예외: `2026-12-15_07-03-43-4f2f63a2` 롱소드 베기 v1은 모든 프레임에 동일한 `(0, 180, 1024, 1024)` 공통 크롭을 적용한다. 다른 베이스라인에는 위 원본 유지 규칙을 적용한다.
 
-[롱소드 피격 main](player/garam/sprite-sheets/garam-longsword-hurt-right-12frames-main.png)은 r4 개선본을 채택했다. 768×768px 셀 12개를 4열×3행으로 배치하고 12fps로 1초간 단발 재생한다.
+[가람 롱소드 피격 main](player/garam/sprite-sheets/garam-longsword-hurt-right-12frames-main.png)은 r4 개선본을 채택했다. 768×768px 셀 12개를 4열×3행으로 배치하고 12fps로 1초간 단발 재생한다.
 
-[롱소드 강격 main](player/garam/sprite-sheets/garam-longsword-strong-strike-right-42frames-main.png)은 r1 최적화본을 채택했다. 기존 107프레임 중 11~93번을 두 프레임 간격으로 추출해 42프레임, 12fps, 3.50초 단발로 재생한다.
+[가람 롱소드 강격 main](player/garam/sprite-sheets/garam-longsword-strong-strike-right-42frames-main.png)은 r1 최적화본을 채택했다. 기존 107프레임 중 11~93번을 두 프레임 간격으로 추출해 42프레임, 12fps, 3.50초 단발로 재생한다.
 
 사용자 승인 예외로 `2026-12-17_07-19-52-bf966ef0` 롱소드 강격 v1은 107프레임 전체에 공통 크롭 (51, 0, 1024, 974)을 적용하고 상단 경계를 50px 연장해 1024×1024 칸 중앙에 모션 영역을 맞춘다.
 
-[롱소드 강베기 main](player/garam/sprite-sheets/garam-longsword-heavy-slash-right-28frames-main.png)은 r1 압축본을 채택한 28프레임 단발 동작이다. 1024×1024px 셀을 7열×4행으로 배치하고 12fps로 재생한다. 원본 19·20번의 검끝 보정은 채택본 7·8번에 남아 있다.
+[가람 롱소드 강베기 main](player/garam/sprite-sheets/garam-longsword-heavy-slash-right-28frames-main.png)은 r1 압축본을 채택한 28프레임 단발 동작이다. 1024×1024px 셀을 7열×4행으로 배치하고 12fps로 재생한다. 원본 19·20번의 검끝 보정은 채택본 7·8번에 남아 있다.
 
 기존 강베기 v1(`2026-12-17_07-17-58-0a4aac57`)은 사용자 승인에 따라 73프레임에 공통 크롭 (26, 0, 1024, 951)을 적용하고 상단에 73px을 추가해 모션 영역을 중앙에 맞췄다. 19·20번 프레임에서 잘린 검끝은 AI로 추정 복원했다.
 
