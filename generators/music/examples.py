@@ -33,3 +33,23 @@ def load_music_examples(current_service_name="music-minimax"):
             raise ValueError('음악 예제 입력 필드 오류')
         validate_music_request(current_service_name,current_request_record)
     return current_example_records
+
+
+def minimax_map_examples():
+    """기본 맵별 보컬 예제만 변환한다. 보컬 비교본과 실험용 변형은 제외한다."""
+    rows = []
+    for example in load_music_examples('music-heartmula'):
+        if not example['id'].endswith('-vocal-mr-minute'):
+            continue
+        source = example['request']
+        style, voice = source['prompt'].rsplit(',', 1)
+        prompt = (f"Global Metadata:\n{style}. Fantasy RPG exploration background music.\n\n"
+                  f"Vocal Details:\n{voice.strip()}. Sing the supplied lyrics.\n\n"
+                  "Arrangement:\nFollow the supplied section tags. Keep the instrumental backing "
+                  "continuous and self-contained for use as game background music without the lead vocal.")
+        request = dict(source, prompt=prompt, duration_seconds=120, min_duration_seconds=0,
+                       separate_mr=True)
+        validate_music_request('music-minimax',request)
+        rows.append({**example, 'description':'기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장',
+                     'request':request})
+    return rows

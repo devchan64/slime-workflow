@@ -14,7 +14,7 @@ from generators.music.service_constants import MUSIC_SERVICE_NAMES, RETIRED_AUDI
 SOUND_EFFECT_DEFAULTS = WORKFLOW_ROOT_DIRECTORY/'generators/sound_effects/defaults.yaml'
 MUSIC_IDENTIFIER_PATTERN = r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}'
 MUSIC_PROFILE_FIELDS = {'label','model_id','runtime_directory','max_duration_seconds','sample_rate','steps','license_url','license_notice'}
-MUSIC_REQUEST_FIELDS = {'action','prompt','lyrics','duration_seconds','max_new_tokens','min_duration_seconds','seed','loop_request','tag','offline_backup'}
+MUSIC_REQUEST_FIELDS = {'separate_mr','action','prompt','lyrics','duration_seconds','max_new_tokens','min_duration_seconds','seed','loop_request','tag','offline_backup'}
 MINIMAX_AUDIO_FRAME_RATE = 25
 MINIMAX_MAXIMUM_AUDIO_FRAMES = 3000
 
@@ -148,6 +148,10 @@ def validate_music_request(current_service_name, current_request_record):
         if current_service_name not in ('music-minimax','music-heartmula') or not isinstance(current_lyrics_text,str) or (current_service_name != 'music-heartmula' and not current_lyrics_text.strip()) or len(current_lyrics_text) > 20000 or '\x00' in current_lyrics_text:
             raise ValueError('lyrics는 20000자 이하 문자열이어야 합니다. 빈 문자열은 HeartMuLa 비교 실험에서만 허용합니다.')
         current_lyrics_fields['lyrics'] = current_lyrics_text
+    if 'separate_mr' in current_request_record:
+        if current_service_name != 'music-minimax' or type(current_request_record['separate_mr']) is not bool:
+            raise ValueError('MiniMax MR 분리 옵션은 bool이어야 합니다.')
+        current_lyrics_fields['separate_mr'] = current_request_record['separate_mr']
     current_seed_value = current_request_record.get('seed',current_default_record['seed'])
     current_duration_value = current_request_record.get('duration_seconds',current_default_record['duration_seconds'])
     if 'max_new_tokens' in current_request_record:

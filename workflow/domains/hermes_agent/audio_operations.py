@@ -55,7 +55,7 @@ def observe_hermes_audio_file(current_service_name,current_job_identifier,curren
     try:
         filenames = {
             'music-heartmula': r'(music\.wav|mr\.wav|vocals\.wav|music\.mp3|mr\.mp3|vocals\.mp3)',
-            'music-minimax': r'(music\.wav)',
+            'music-minimax': r'((?:music|mr|vocals)\.(?:wav|mp3))',
             'sfx-dasheng-audiogen': r'(sound\.wav)',
         }[current_service_name]
         current_path_match=re.fullmatch('/'+re.escape(current_service_name)+'/jobs/'+re.escape(current_job_identifier)+r'/attempts/([a-f0-9]{32})/'+filenames,current_audio_path)
@@ -98,7 +98,7 @@ def read_hermes_audio_source_job(current_service_name,current_job_identifier):
     current_file_observation=observe_hermes_audio_file(current_service_name,current_job_identifier,current_audio_path) if current_audio_path else 'not_ready'
     tracks = []
     stems = current_job_value.get('audio_stems')
-    if current_service_name == 'music-heartmula' and current_audio_path and isinstance(stems, dict) and stems:
+    if current_service_name in ('music-heartmula','music-minimax') and current_audio_path and isinstance(stems, dict) and stems:
         base = current_audio_path.rsplit('/', 1)[0]
         result = current_job_value.get('result') or {}
         mp3_outputs = result.get('mp3_outputs') or {}

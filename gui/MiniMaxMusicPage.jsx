@@ -9,6 +9,7 @@ import GeneratorPageIdentity from "./GeneratorPageIdentity.jsx";
 import GeneratorUsage from "./GeneratorUsage.jsx";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import ModelReadiness from "./ModelReadiness.jsx";
+import MusicExamples from "./MusicExamples.jsx";
 import SeedInput from "./SeedInput.jsx";
 import GenerationReviewActions from "./GenerationReviewActions.jsx";
 import GpuQueueSummary from "./GpuQueueSummary.jsx";
@@ -20,7 +21,7 @@ import {requestErrorMessage} from "./requestError.mjs";
 
 const service="music-minimax";
 const inputPath="/management/assistant/minimax-music-input";
-const defaults={prompt:"",lyrics:"",seed:42,min_duration_seconds:0,duration_seconds:30,loop_request:false,tag:""};
+const defaults={prompt:"",lyrics:"",seed:42,min_duration_seconds:0,duration_seconds:30,loop_request:false,separate_mr:false,tag:""};
 
 export default function MiniMaxMusicPage(){
   const query=new URLSearchParams(location.search);
@@ -104,6 +105,7 @@ function MusicForm({session,restore}){
     pending.current=true;setBusy(true);setError("");setNotice("");
     const payload={...form,prompt:caption,action:"generate",seed:Number(form.seed),duration_seconds:maximum,min_duration_seconds:minimum};
     if(!payload.lyrics.trim())delete payload.lyrics;
+    if(!payload.separate_mr)delete payload.separate_mr;
     try{
       const response=await fetch(inputPath,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(30000)});
       const result=await response.json();
@@ -142,6 +144,16 @@ function MusicForm({session,restore}){
     {restoring && <p role="status">저장 입력을 불러오는 중입니다.</p>}
     {notice && <p role="status">{notice}</p>}
     <GeneratorSectionCard title="생성 입력" summary="음악 설명과 길이" defaultOpen>
+      <fieldset className="audio-examples-controls" disabled={locked}>
+        <legend className="generator-visually-hidden">필드·도시 기본곡</legend>
+        <MusicExamples minimax apply={request=>{
+          const restored=parseCaption(request.prompt);
+          if(restored)setParts(restored);
+          setMode(restored?"structured":"free");
+          setForm(current=>({...current,...request,prompt:restored?current.prompt:request.prompt}));
+          setError("");setNotice("");
+        }}/>
+      </fieldset>
       <form onSubmit={preview}><fieldset disabled={locked}>
         <SegmentedControl label="음악 설명 방식" value={mode} options={[
           {value:"structured",label:"구조화 입력"},{value:"free",label:"자유 입력"}
@@ -181,6 +193,8 @@ function MusicForm({session,restore}){
         {fieldError("maximum")}
         <SeedInput value={form.seed} onChange={value=>edit("seed",value)} error={problems.seed} max={4294967295}/>
         <label className="sound-loop"><input type="checkbox" checked={form.loop_request} onChange={e=>edit("loop_request",e.target.checked)}/>반복 구조 요청</label>
+        <label className="sound-loop"><input type="checkbox" checked={form.separate_mr} onChange={e=>edit("separate_mr",e.target.checked)}/>원곡 보존 및 MR·보컬 분리</label>
+        <small>가사가 있는 곡에 권장합니다. Demucs로 분리한 뒤 원곡, MR, 보컬을 WAV와 320kbps MP3로 저장합니다.</small>
         <label>이력 태그 (선택 · 최대 80자)<input maxLength={80} value={form.tag} onChange={e=>edit("tag",e.target.value)}/></label>
         <ActionButton variant="primary" type="submit" reasons={reasons}>생성 요청 검토</ActionButton>
       </fieldset></form>
@@ -190,6 +204,7 @@ function MusicForm({session,restore}){
     {review && <section ref={panel} tabIndex={-1} aria-label="요청 확인">
       {review.payload.action==="prepare" ? <><h2>모델 준비 확인</h2><p>모델 파일을 다운로드하거나 갱신하고 GPU에서 로딩을 검증합니다.</p></> :
         <><h2>생성 요청 확인</h2><h3>최종 모델 입력</h3><pre className="music-caption-review">{review.finalPrompt}</pre><h3>가사와 구간 태그</h3><pre className="music-caption-review">{review.payload.lyrics || "[Instrumental]"}</pre>
+        <p>{review.payload.separate_mr?"원곡·MR·분리 보컬 저장 (WAV와 MP3)":"원곡만 저장 (WAV)"}</p>
         <p>최소 {minimum}초 · 최대 {maximum}초 · 시드 {form.seed} · 반복 구조 {form.loop_request?"요청":"미요청"} {form.tag}</p></>}
       <GpuQueueSummary/>
       <GenerationReviewActions busy={busy} onCancel={closeReview} onConfirm={submit}

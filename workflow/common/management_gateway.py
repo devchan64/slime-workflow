@@ -916,6 +916,7 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
                     current_lyrics_group = operation_argument_parser.add_mutually_exclusive_group()
                     current_lyrics_group.add_argument('--lyrics',help='별도 가사 입력; 지정 시 반주 문구 자동 추가 해제')
                     current_lyrics_group.add_argument('--lyrics-file',type=Path,help='UTF-8 가사 파일')
+                    operation_argument_parser.add_argument('--separate-mr',action='store_true',help='원곡 보존 후 Demucs MR·보컬 분리 및 MP3 저장')
                     operation_argument_parser.add_argument('--min-duration-seconds',type=float,default=0,help='실험: 이 길이까지 종료 토큰 억제; 0은 해제, 품질 보장 없음')
                     current_duration_group = operation_argument_parser.add_mutually_exclusive_group()
                     current_duration_group.add_argument('--duration-seconds',type=float,default=current_music_defaults['duration_seconds'],help='최대 길이(초); 조기 종료 가능')
@@ -992,6 +993,8 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
                 command_payload_value['lyrics'] = command_argument_values.lyrics
             elif getattr(command_argument_values,'lyrics_file',None) is not None:
                 command_payload_value['lyrics'] = command_argument_values.lyrics_file.read_text(encoding='utf-8')
+            if getattr(command_argument_values,'separate_mr',False):
+                command_payload_value['separate_mr'] = True
             if getattr(command_argument_values,'min_duration_seconds',0):
                 command_payload_value['min_duration_seconds'] = command_argument_values.min_duration_seconds
             if getattr(command_argument_values,'max_new_tokens',None) is not None:

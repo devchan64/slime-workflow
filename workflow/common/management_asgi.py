@@ -526,6 +526,11 @@ def build_management_application(current_handler_class, current_root_path, curre
         from generators.music.examples import load_music_examples
         return load_music_examples('music-heartmula')
 
+    @current_root_application.get('/management/assistant/minimax-music-examples')
+    def minimax_music_examples():
+        from generators.music.examples import minimax_map_examples
+        return minimax_map_examples()
+
     def register_audio_input_routes(prefix, service):
         music = service in ('music-heartmula', 'music-minimax')
 
@@ -555,7 +560,7 @@ def build_management_application(current_handler_class, current_root_path, curre
                     raise ValueError('모델 준비 작업에는 생성 입력이 없습니다.')
                 fields = ('prompt', 'duration_seconds', 'seed', 'loop_request', 'tag')
                 if service == 'music-minimax':
-                    fields += tuple(key for key in ('lyrics', 'min_duration_seconds') if key in saved)
+                    fields += tuple(key for key in ('lyrics', 'min_duration_seconds', 'separate_mr') if key in saved)
                     if saved.get('service') != service:
                         raise ValueError('서비스 불일치')
                 elif music:

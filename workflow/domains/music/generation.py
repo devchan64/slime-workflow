@@ -55,6 +55,11 @@ class MusicGenerationManager:
         if current_rejection_reason:
             raise ValueError(current_rejection_reason)
         current_request_record = build_music_request(self.current_service_name,current_payload_record)
+        if current_request_record.get('separate_mr'):
+            from generators.music.minimax_stems import separation_command
+            from generators.music.heartmula.separation import prepare_separation_model
+            separation_command()
+            prepare_separation_model(resolve_music_paths('music-heartmula')[1], False)
         if not self.runtime_python_path.is_file():
             raise FileNotFoundError(f"음악 실행 환경이 없습니다: {self.runtime_python_path}. 해당 생성기 README.md의 설치 절차를 먼저 실행하세요. model_id={self.current_profile_record['model_id']} model_root={self.model_storage_root} model_path={self.model_storage_root}")
         with self.hold_music_lock():
@@ -133,7 +138,7 @@ class MusicGenerationManager:
             current_status_record['result'] = current_result_record
             if current_result_record.get('format')=='wav':
                 current_status_record['audio'] = f"{self.route_prefix_value}/jobs/{current_job_root.name}/attempts/{current_result_record['attempt']}/{self.audio_output_filename}"
-                if self.current_service_name == 'music-heartmula' and current_result_record.get('separation'):
+                if self.current_service_name in ('music-heartmula','music-minimax') and current_result_record.get('separation'):
                     current_status_record['audio_stems'] = {current_stem_name:current_status_record['audio'].rsplit('/',1)[0]+'/'+current_stem_name+'.wav' for current_stem_name in ('mr','vocals')}
         if current_include_logs:
             current_log_path = current_job_root/'worker.log'
@@ -157,7 +162,7 @@ class MusicGenerationManager:
         return {**current_cleanup_result,'deleted':current_identifier_value}
 
     def execute_music_command(self,current_command_name,current_payload_record):
-        current_allowed_fields = {'generate':{'action','prompt','lyrics','duration_seconds','max_new_tokens','min_duration_seconds','seed','loop_request','tag'},'prepare':{'action','offline_backup'},'status':{'id'},'logs':{'id'},'history':{'page'},'history-observe':{'offset','limit','snapshot','query'},'active':set(),'model-status':set(),'cancel':{'id'},'resume-preview':{'id'},'resume':{'id','expected_resume_fingerprint'},'history-delete':{'id'},'history-reset':{'action','expected_jobs'},'history-reset-preview':set()}
+        current_allowed_fields = {'generate':{'separate_mr','action','prompt','lyrics','duration_seconds','max_new_tokens','min_duration_seconds','seed','loop_request','tag'},'prepare':{'action','offline_backup'},'status':{'id'},'logs':{'id'},'history':{'page'},'history-observe':{'offset','limit','snapshot','query'},'active':set(),'model-status':set(),'cancel':{'id'},'resume-preview':{'id'},'resume':{'id','expected_resume_fingerprint'},'history-delete':{'id'},'history-reset':{'action','expected_jobs'},'history-reset-preview':set()}
         if current_command_name not in current_allowed_fields or not isinstance(current_payload_record,dict) or set(current_payload_record)-current_allowed_fields[current_command_name]:
             raise ValueError('음악 명령·필드 오류')
         if current_command_name in ('generate','prepare'):
@@ -271,7 +276,7 @@ class MusicGenerationManager:
         try:
             validate_management_http_request(current_http_handler)
             current_url_path = urlsplit(current_http_handler.path).path
-            current_audio_pattern = '((?:music|mr|vocals)\\.(?:wav|mp3))' if self.current_service_name == 'music-heartmula' else '('+re.escape(self.audio_output_filename)+')'
+            current_audio_pattern = '((?:music|mr|vocals)\\.(?:wav|mp3))' if self.current_service_name in ('music-heartmula','music-minimax') else '('+re.escape(self.audio_output_filename)+')'
             current_file_match = re.fullmatch(re.escape(self.route_prefix_value)+r'/jobs/('+MUSIC_IDENTIFIER_PATTERN+r')/attempts/([a-f0-9]{32})/'+current_audio_pattern,current_url_path)
             if current_http_handler.command=='GET' and current_file_match:
                 current_job_root = self.resolve_music_job(current_file_match[1])

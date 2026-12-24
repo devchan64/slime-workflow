@@ -35,7 +35,7 @@ def collect_music_durations(current_storage_root,current_request_record,current_
     current_runtime_path = WORKFLOW_ROOT_DIRECTORY/('generators/sound_effects/runtime.py' if current_request_record['service']=='sfx-dasheng-audiogen' else 'generators/music/runtime.py')
     if current_request_record['service'] == 'music-heartmula':
         current_runtime_path = WORKFLOW_ROOT_DIRECTORY/'generators/music/heartmula/runtime.py'
-    current_condition_fields = ('action','model_id','duration_seconds','min_duration_seconds','lyrics','defaults_sha256')
+    current_condition_fields = ('action','model_id','duration_seconds','min_duration_seconds','lyrics','separate_mr','defaults_sha256')
     for current_result_path in current_storage_root.glob('*/attempts/*/result.json'):
         current_previous_request = read_music_record(current_result_path.parent/'request.json')
         current_previous_metrics = read_music_record(current_result_path.parent/'metrics.json')
@@ -138,6 +138,9 @@ def execute_music_worker(current_service_name,current_job_root):
                 current_result_record['min_duration_seconds'] = current_request_record['min_duration_seconds']
             else:
                 current_result_record = current_inference_callback(current_service_name,current_request_record,current_attempt_root,current_metrics_recorder)
+            if current_service_name == 'music-minimax' and current_request_record.get('separate_mr'):
+                from generators.music.minimax_stems import separate_minimax
+                current_result_record.update(separate_minimax(current_attempt_root, current_metrics_recorder))
         current_result_record['included_download'] = not current_model_ready
         write_record_atomically(current_attempt_root/'result.json',current_result_record)
         write_record_atomically(current_job_root/'result.json',current_result_record)
