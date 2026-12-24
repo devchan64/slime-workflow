@@ -63,12 +63,22 @@ if [[ ${1:-} == --workflow-only ]]; then
   report_audit_step "단독 검사 완료 실패 단계 $audit_failure_count / $audit_log_path (설계·원장·소비자·배포본 제외)"
   exit "$audit_failure_count"
 fi
-run_audit_stage 설계 ../slime-server-private/.venv/bin/python ../slime-server-private/scripts/check_design_docs.py
-check_design_versions() (
-  cd ../slime-server-private || exit 1
-  .venv/bin/python -m pytest -q tests/test_design_document_versions.py
+check_game_release() (
+  local interpreter="$PWD/.venv/bin/python"
+  cd ../slime-server || exit 1
+  "$interpreter" -m app.content_release
 )
-run_audit_stage 문서회귀 check_design_versions
+run_audit_stage 게임발행 check_game_release
+if [[ -d ../slime-server-private ]]; then
+  run_audit_stage 설계 ../slime-server-private/.venv/bin/python ../slime-server-private/scripts/check_design_docs.py
+  check_design_versions() (
+    cd ../slime-server-private || exit 1
+    .venv/bin/python -m pytest -q tests/test_design_document_versions.py
+  )
+  run_audit_stage 문서회귀 check_design_versions
+else
+  report_audit_step "비공개 설계 저장소 없음 · 설계와 문서회귀는 별도 검사 대상"
+fi
 run_audit_stage 번역 .venv/bin/python -m unittest -v \
   workflow.tests.test_prompt_translation.TranslationServiceTests.test_approved_terms_report_mismatch_without_changing_result
 run_audit_stage 원장 .venv/bin/python -u -m workflow.common.asset_version_audit

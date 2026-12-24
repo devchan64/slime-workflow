@@ -17,7 +17,7 @@ class MapConsumerLockTests(TestCase):
     def test_default_official_consumer_lock(self):
         with patch.dict(os.environ, {}, clear=True):
             self.assertEqual(resolve_map_consumer_lock(Path('/workspace/slime-assets')),
-                             Path('/workspace/slime-server-private/map-data.lock.yaml'))
+                             Path('/workspace/slime-server/map-data.lock.yaml'))
 
     def test_explicit_public_consumer_lock(self):
         with patch.dict(os.environ, {'SLIME_MAP_CONSUMER_LOCK': '/public/map-data.lock.yaml'}):

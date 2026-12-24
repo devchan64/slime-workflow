@@ -93,7 +93,9 @@ GUI는 작업과 검수 화면을 제공한다. 게이트웨이가 작업 요청
 
 야외·도시의 DB 편집은 `SLIME_CONTENT_STORAGE=database`, `SLIME_ASSETS_ROOT`, `SLIME_CONTENT_SERVICE_ORIGIN`을 설정하고 해당 에셋 저장소의 맵별 원장을 발행하는 API에 연결한다. 토큰 인증을 사용하는 경우 `SLIME_CONTENT_SERVICE_SECRET_FILE`도 지정한다. 공개 에셋만 사용하는 환경의 파일 조회에는 DB 연결이 필요 없다.
 
-맵 조회와 편집은 등록부와 소비자의 맵 잠금 목록을 대조한다. 별도 소비자 저장소를 사용하는 환경에서는 `SLIME_MAP_CONSUMER_LOCK`에 해당 소비자의 `map-data.lock.yaml` 절대 경로를 지정한다. 파일은 기존 `schema_version: 1`, `repository: slime-assets`, `files`의 경로·SHA-256 계약을 따라야 하며 실제 에셋 원본 및 등록부와 일치해야 한다. 설정하지 않으면 공식 개발 환경의 인접 `slime-server-private/map-data.lock.yaml`을 사용한다. 경로가 잘못됐거나 잠금이 없으면 검증을 생략하지 않고 실패한다.
+게임 실행 데이터 검사는 인접한 `slime-server`에서 `python -m app.content_release`를 실행한다. 워크플로우는 공개 배포본을 검증하고 편집 DB를 변경하지 않는다. 기존 비공개 설계 문서 검사는 해당 저장소가 있을 때 별도로 실행한다.
+
+맵 조회와 편집은 등록부와 소비자의 맵 잠금 목록을 대조한다. 별도 소비자 저장소를 사용하는 환경에서는 `SLIME_MAP_CONSUMER_LOCK`에 해당 소비자의 `map-data.lock.yaml` 절대 경로를 지정한다. 파일은 기존 `schema_version: 1`, `repository: slime-assets`, `files`의 경로·SHA-256 계약을 따라야 하며 실제 에셋 원본 및 등록부와 일치해야 한다. 설정하지 않으면 공식 개발 환경의 인접 `slime-server/map-data.lock.yaml`을 사용한다. 경로가 잘못됐거나 잠금이 없으면 검증을 생략하지 않고 실패한다.
 
 새 공개 소비자의 최초 잠금은 워크플로우 루트에서 아래처럼 생성한다. 기존 파일은 덮어쓰지 않으며, 이후 변경은 소비자의 원장 발행·잠금 갱신 절차로 관리한다.
 
@@ -192,7 +194,7 @@ Git으로 관리하는 설정 예시는 [.env.local.example](.env.local.example)
 
 호스트의 사용 가능 CPU가 6개 이상이고 가용 메모리가 8GiB 이상이면 호스트 검사와 Docker 검사를 동시에 실행한다. 컨테이너 안에서는 GUI 빌드와 수집을 마친 뒤 기본 검사와 별도 모듈을 병렬 실행한다. 컨테이너의 기본 검사와 별도 모듈이 모두 종료되면 DB 검사 세 그룹을 순서대로 실행한다. 자원이 부족하거나 직렬 실행과 비교하려면 `SLIME_AUDIT_SERIAL=1 ./scripts/workflow.sh test --all`을 사용한다.
 
-컨테이너는 `slime-workflow`, `slime-assets`, `slime-frontend`, `slime-server-private`의 Git 추적 파일과 무시되지 않은 신규 파일을 복사해 사용한다. 필드·전투 렌더러 배포본은 manifest 해시를 확인해 추가한다. 호스트의 모델 캐시와 가상환경은 복사하지 않는다. 기존 콘텐츠 API는 `slime-server-private/app/content_internal_api.py`에서 불러온다. DB는 컨테이너 내부 루프백에만 열고 검사 후 폐기한다.
+컨테이너는 `slime-workflow`, `slime-assets`, `slime-frontend`, `slime-server`의 Git 추적 파일과 무시되지 않은 신규 파일을 복사해 사용한다. 기존 비공개 설계 저장소가 있으면 문서 검사에 함께 사용한다. 필드·전투 렌더러 배포본은 manifest 해시를 확인해 추가한다. 호스트의 모델 캐시와 가상환경은 복사하지 않는다. 기존 콘텐츠 API는 `slime-server-private/app/content_internal_api.py`에서 불러온다. DB는 컨테이너 내부 루프백에만 열고 검사 후 폐기한다.
 
 전체 소요 시간은 `report.json`의 `elapsed_seconds`에서 확인한다. `artifacts/stages.json`에는 접수 후 단계별 시작 시점과 경과 시간(초)을 기록한다. `container`에는 하위 단계가 포함되고 호스트와 실행 시간이 겹칠 수 있다. `artifacts/cases.csv`와 `artifacts/modules.csv`는 실행 시간 내림차순이다. 개별 시간은 unittest의 테스트별 준비와 정리를 포함하고 모듈·클래스 공통 준비와 Docker 준비는 제외한다. 모듈별 합계를 전체 경과 시간으로 사용하지 않는다.
 

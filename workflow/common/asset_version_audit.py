@@ -18,7 +18,7 @@ CONSUMER_LOCK_PATHS = (
     'slime-frontend/map-assets.lock.yaml',
     'slime-frontend/ui-assets.lock.yaml',
     'slime-frontend/sprite-assets.lock.yaml',
-    'slime-server-private/map-data.lock.yaml',
+    'slime-server/map-data.lock.yaml',
 )
 # 공급 버전(1.3.9), API 및 스키마 필드는 검사하지 않는다.
 ASSET_VERSION_TOKEN = re.compile(r'(?:^|[./_-])(v\d+)(?=$|[./_-])', re.I)

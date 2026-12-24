@@ -135,7 +135,9 @@ def copy_repository(destination, name):
 
 
 def prepare_workspace(destination):
-    names = ('slime-workflow', 'slime-assets', 'slime-server-private', 'slime-frontend')
+    names = ('slime-workflow', 'slime-assets', 'slime-server', 'slime-frontend')
+    if (ROOT.parent / 'slime-server-private').is_dir():
+        names += ('slime-server-private',)
     with ThreadPoolExecutor(max_workers=4 if use_parallel_workers() else 1) as workers:
         tasks = [workers.submit(copy_repository, destination, name) for name in names]
         for task in tasks:

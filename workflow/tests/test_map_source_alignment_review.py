@@ -219,7 +219,7 @@ class MapReviewSourceAlignmentTests(unittest.TestCase):
         current_source_path=current_asset_root/'assets/maps/city_layouts/stonewarm.yaml'
         from workflow.common.asset_registrations import RegistrationEdit
         current_registry_path=RegistrationEdit.open(current_asset_root)
-        current_backend_path=current_asset_root.parent/'slime-server-private/map-data.lock.yaml'
+        current_backend_path=current_asset_root.parent/'slime-server/map-data.lock.yaml'
         current_file_hashes={current_path:hashlib.sha256(current_path.read_bytes()).hexdigest() for current_path in (current_source_path,current_registry_path,current_backend_path)}
         current_document_value=yaml.safe_load(current_source_path.read_bytes())
         current_snapshot_record={'map':'stonewarm','generation':7,'revision':2,'document':current_document_value,'properties':{}}
@@ -282,7 +282,7 @@ class MapReviewSourceAlignmentTests(unittest.TestCase):
         from workflow.domains.world_map.catalog import load_world_review_catalog
         with TemporaryDirectory() as current_directory_name:
             current_asset_root=Path(current_directory_name)/'slime-assets'
-            current_backend_root=Path(current_directory_name)/'slime-server-private'
+            current_backend_root=Path(current_directory_name)/'slime-server'
             current_asset_root.mkdir()
             current_backend_root.mkdir()
             (current_asset_root/'registration-fixture.yaml').write_bytes(b'registry')

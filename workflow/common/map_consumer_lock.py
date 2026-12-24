@@ -10,4 +10,4 @@ def resolve_map_consumer_lock(current_asset_root):
         if not current_configured_path or not current_lock_path.is_absolute():
             raise ValueError('SLIME_MAP_CONSUMER_LOCK은 절대 경로여야 합니다.')
         return current_lock_path
-    return Path(current_asset_root).parent / 'slime-server-private/map-data.lock.yaml'
+    return Path(current_asset_root).parent / 'slime-server/map-data.lock.yaml'
