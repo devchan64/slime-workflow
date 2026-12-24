@@ -1,0 +1,4 @@
+interface:
+  display_name: "SLIME 지면과 배경 제작"
+  short_description: "지면 타일과 독립 오브젝트, 로그인 배경의 제작 지시와 검수 기준을 구성합니다"
+  default_prompt: "$slime-environment-art 스킬로 대상의 용도와 표시 크기에 맞춰 제작 지시를 작성해 줘."
