@@ -45,9 +45,9 @@ class EpisodeReviewTest(TestCase):
         data = episode_review('CS-GARAM-EP01', ROOT)
         rows = data['rows']
         self.assertEqual(len(data['scenes']), 19)
-        self.assertEqual(len(rows), 471)
+        self.assertEqual(len(rows), 479)
         self.assertEqual(len({(r['scene'], r['route']) for r in rows}), 24)
-        self.assertEqual(len({(r['scene'], r['screen']) for r in rows}), 372)
+        self.assertEqual(len({(r['scene'], r['screen']) for r in rows}), 378)
         self.assertEqual(len({(r['scene'], r['screen']) for r in rows if r['prior']}), 77)
 
     def test_missing_git_history_keeps_current_review(self):
@@ -73,12 +73,13 @@ class EpisodeReviewTest(TestCase):
             total += len(data['rows'])
             paths.update((r['scene'], r['route']) for r in data['rows'])
             missing = [r for r in data['rows'] if not r['asset']]
-            self.assertEqual(len(missing), 208 if episode == 'CS-GARAM-EP00' else 0)
+            self.assertEqual(len(missing), 28 if episode == 'CS-GARAM-EP00' else 0)
             self.assertTrue(all('CS-GARAM-SC0005' <= r['scene'] <= 'CS-GARAM-SC0014' for r in missing))
             if episode == 'CS-GARAM-EP00':
                 retreat = {(r['route'], r['screen']) for r in data['rows']
                            if r['asset'] == 'cs-garam-ep00-art-037-main'}
-                self.assertEqual(retreat, {('DSL-01', 'step-08'), ('DSL-02', 'step-08')})
+                self.assertEqual(retreat, {('DSL-01', 'step-08'), ('DSL-02', 'step-08'),
+                                           ('DSL-01', 'approach'), ('DSL-01', 'step-01')})
                 rescue = {(r['route'], r['screen']) for r in data['rows']
                           if r['scene'] == 'CS-GARAM-SC0005' and r['asset'] == 'cs-garam-ep00-art-036-main'}
                 self.assertEqual(rescue, {(route, screen) for route in ('DSL-01', 'DSL-02')
@@ -87,7 +88,7 @@ class EpisodeReviewTest(TestCase):
                 if row['asset']:
                     self.assertIn(row['asset'], data['assets'])
                 self.assertNotIn(row['text'], ('', '대본 대조 필요'))
-        self.assertEqual((len(scenes), len(paths), total), (413, 578, 12694))
+        self.assertEqual((len(scenes), len(paths), total), (413, 578, 12738))
         with self.assertRaises(ValueError):
             episode_review('../CS-GARAM-EP01', ROOT)
 
@@ -96,8 +97,8 @@ class EpisodeReviewTest(TestCase):
         choices = {(r['scene'], r['screen']): r['text'] for r in rows if r['actor'] == '선택'}
         self.assertEqual(choices['CS-GARAM-SC0001', 'step-04'].splitlines(), [
             '상자 밑에 자루가 끼었습니다. 어떻게 도울까요?',
-            '`HOLD_CARGO` 내가 같이 들게. 도윤아, 자루 좀 빼 줘.',
-            '`RETIE_ROPE` 내가 자루를 뺄게. 둘이 상자 좀 들어 줘.',
+            '`HOLD_CARGO` 제가 같이 들게요. 선배, 자루 좀 빼 주세요.',
+            '`RETIE_ROPE` 제가 자루를 뺄게요. 두 분이 상자 좀 들어 주세요.',
         ])
         self.assertEqual(choices['CS-GARAM-SC0002', 'step-02'].count('`STONE_ROAD`'), 1)
 
@@ -135,9 +136,16 @@ class EpisodeReviewTest(TestCase):
         self.assertEqual(report['registered_versions'], len(registered))
         self.assertEqual(set(report['first']) | set(report['unused']), locked)
         self.assertFalse(set(report['first']) & set(report['unused']))
-        self.assertEqual(len(report['first']), 2899)
+        self.assertEqual(len(report['first']), 2939)
         self.assertEqual(report['first']['cs-garam-ep00-art-001-v1']['opening'], 'sunrise')
-        self.assertEqual(report['episodes']['CS-GARAM-EP00']['registered'], 45)
+        prologue = report['episodes']['CS-GARAM-EP00']
+        self.assertEqual((prologue['planned'], prologue['registered'], prologue['percent']), (78, 78, 100.0))
+        self.assertFalse(any('garam-ep00-' in key for key in report['unused']))
+        excluded = set()
+        frames = production_frames(ROOT, excluded=excluded)
+        expected = {f'cs-garam-ep00-art-{number:03}' for number in (13, 14, 15, 16, 40, 43, 44, 47, 54)}
+        self.assertEqual({key for key in excluded if key.startswith('cs-garam-ep00-')}, expected)
+        self.assertTrue(expected <= frames.keys())
         self.assertEqual(sum(row['routes'] for row in report['episodes'].values()), 578)
 
     def test_infeasible_paths_keep_original_route_numbers(self):

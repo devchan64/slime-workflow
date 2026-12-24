@@ -59,7 +59,7 @@ def story_routes(root, *, review_episode=None):
     return json.loads(result.stdout)
 
 
-def production_frames(root):
+def production_frames(root, *, excluded=None):
     frames = {}
     for path in sorted((root / 'illustrations').glob('[0-9][0-9]-*.md')):
         document = path.read_text(encoding='utf-8')
@@ -69,7 +69,7 @@ def production_frames(root):
             if key in frames:
                 raise EpisodeReviewError('duplicate_frame', f'illustrations/{path.name}에서 {key} 제작 지시가 중복됐습니다. 같은 번호의 제목을 하나만 남겨 주세요.')
             # 제작 메모가 식별자보다 앞에 올 수 있다. 식별자 다음 구도만 읽는다.
-            descriptions = re.findall(r'^`(cs-garam-ep\d+-art-\d+)`[^\n]*\n\n(.+)', entry[2], re.M)
+            descriptions = re.findall(r'^`(cs-garam-ep\d+-art-\d+)`([^\n]*)\n\n(.+)', entry[2], re.M)
             if len(descriptions) != 1 or descriptions[0][0] != key:
                 line = document.count('\n', 0, entry.start()) + 1
                 raise EpisodeReviewError(
@@ -77,7 +77,12 @@ def production_frames(root):
                     f'공통 삽화 검사 실패 · illustrations/{path.name} {line}행({entry[1]})에서 '
                     f'기본 ID 또는 구도 설명을 읽지 못했습니다. 기본 ID는 `{key}`로 한 번만 적고 '
                     '채택본 ID(-main)는 그 뒤에 따로 표시하세요. 한 줄을 비운 뒤 구도 설명을 적어 주세요.')
-            frames[key] = descriptions[0][1]
+            _, status, frame = descriptions[0]
+            # 구도 이력은 검증하되 명시적으로 제외된 번호만 등록률에서 뺀다.
+            labels = {label.strip() for label in status.split("·")}
+            if excluded is not None and labels & {"별도 제작 제외", "재생 및 제작 대상 제외"}:
+                excluded.add(key)
+            frames[key] = frame
     return frames
 
 
@@ -112,7 +117,8 @@ def pending_frames(root, routes, frames):
 def story_progress(root, *, verify_files=False):
     registered, locked = asset_catalog(root, verify_files=verify_files)
     story = story_routes(root)
-    frames = production_frames(root)
+    excluded = set()
+    frames = production_frames(root, excluded=excluded)
     first = defaultdict(dict)
     for step, asset in story['opening'].items():
         first[asset].setdefault('opening', step)
@@ -133,15 +139,17 @@ def story_progress(root, *, verify_files=False):
         owned = {key.rsplit('-', 1)[0] for key in registered if key.startswith(prefix)}
         if not planned or owned - planned:
             raise ValueError(f'{episode} 제작 지시 누락 {sorted(owned - planned)}')
+        planned -= excluded
+        owned -= excluded
         result[episode] = dict(scenes=len(scenes), routes=len(paths), planned=len(planned),
-                               registered=len(owned), percent=round(100 * len(owned) / len(planned), 1),
+                               registered=len(owned), percent=round(100 * len(owned) / len(planned), 1) if planned else 0.0,
                                external=sorted(key for key in used[episode] if not key.startswith(prefix)))
     if first.keys() - locked:
         raise ValueError(f'미잠금 삽화 사용 {sorted(first.keys() - locked)}')
     for episode, summary in result.items():
         summary['provided'] = sorted({asset for other, items in used.items() if other != episode
                                       for asset in items if asset.startswith(episode.lower() + '-')})
-    return dict(episodes=result, first=first, pending=pending_frames(root, story['routes'], frames),
+    return dict(episodes=result, first=first, pending=pending_frames(root, story['routes'], frames.keys() - excluded),
                 unused=sorted(locked - first.keys()),
                 registered_versions=len(registered), locked_versions=len(locked))
 
