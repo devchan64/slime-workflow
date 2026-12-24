@@ -21,6 +21,7 @@ class AudioNavigationUiTests(unittest.TestCase):
               }
               const form=render('?session=demo');
               assert.match(form,/MiniMax Music 3 음악 생성/);
+              for(const label of ["구조화 입력","자유 입력","Global Metadata","Vocal Details","Arrangement","[Instrumental]","[Outro]"]) assert.ok(form.includes(label));
               assert.match(form,/audio-history.*service=music-minimax&amp;session=demo/);
               assert.match(form,/생성 요청 검토/);
               assert.doesNotMatch(form,/class="generator-history/);

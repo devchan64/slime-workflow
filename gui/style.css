@@ -1462,3 +1462,4 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
   .target-review > .battlefield-controls {overflow-y:auto;max-height:100%;align-content:start;overscroll-behavior:contain;padding-right:.35rem}
 }
 .minimax-music-page .generator-history-selection > .history-inline-result {order:0}
+.audio-generator-page .music-caption-review {white-space:pre-wrap;overflow-wrap:anywhere;max-height:22rem;overflow:auto}
