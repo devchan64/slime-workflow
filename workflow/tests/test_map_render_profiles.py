@@ -99,15 +99,13 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
             self.assertTrue(all(record['repository']=='slime-assets' for record in current_map_record['provenance']))
 
     def test_game_render_metrics_match_shared_constants_and_record_source_hash(self):
-        frontend=WORKFLOW_ROOT.parent/'slime-frontend'
-        source=frontend/'packages/field-renderer/render-constants.mjs'
-        source_bytes=source.read_bytes()
-        matched=re.search(r'export const BUILDING_RENDER_BLOCK_HEIGHT = (\d+(?:\.\d+)?);',source_bytes.decode())
-        self.assertIsNotNone(matched)
-        metrics=load_game_render_metrics(frontend)
-        self.assertEqual(metrics['wallHeight'],float(matched.group(1)))
-        self.assertEqual(metrics['canopyHeight'],float(matched.group(1)))
-        self.assertIn({'path':'packages/field-renderer/render-constants.mjs','sha256':hashlib.sha256(source_bytes).hexdigest()},metrics['sources'])
+        source=WORKFLOW_ROOT/'gui/ui/map/vendor/field-renderer/manifest.yaml'
+        metrics=load_game_render_metrics()
+        script=f"import * as profile from '{(source.parent/'game-render-profile.mjs').as_uri()}'; console.log(profile.BUILDING_RENDER_BLOCK_HEIGHT)"
+        height=float(subprocess.check_output(['node','--input-type=module','-e',script]))
+        self.assertEqual(metrics['wallHeight'],height)
+        self.assertEqual(metrics['canopyHeight'],height)
+        self.assertIn({'path':source.relative_to(WORKFLOW_ROOT).as_posix(),'sha256':hashlib.sha256(source.read_bytes()).hexdigest()},metrics['sources'])
 
     def test_building_review_templates_use_shared_profile_values(self):
         render_profile_values = load_map_render_profiles()

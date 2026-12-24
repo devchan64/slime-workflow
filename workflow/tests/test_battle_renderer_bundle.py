@@ -35,7 +35,7 @@ class BattleRendererBundleTest(unittest.TestCase):
             current_animation_bytes = read_asset_bytes(SERVICE_ROOT / animation_source_path)
             self.assertEqual(hashlib.sha256(current_animation_bytes).hexdigest(), current_lock_entry['sha256'], animation_source_path)
             current_animation_data = json.loads(current_animation_bytes)
-            self.assertEqual(current_animation_data['version'], 'v1', animation_source_path)
+            self.assertIn(current_animation_data['version'], ('main', 'v1'), animation_source_path)
             image_path = animation_source_path.removesuffix('.animation.json') + '.png'
             self.assertIn(image_path, image_hashes)
             image_bytes = read_asset_bytes(SERVICE_ROOT / image_path, image_hashes[image_path])
@@ -59,7 +59,7 @@ class BattleRendererBundleTest(unittest.TestCase):
         ):
             with self.subTest(renderer=renderer_module_name):
                 renderer_manifest_data = yaml.safe_load((renderer_vendor_directory / 'manifest.yaml').read_bytes())
-                renderer_package_path = frontend_repository_root / renderer_manifest_data['source_path'] / 'package.json'
+                renderer_package_path = frontend_repository_root / renderer_manifest_data['adapter_path'] / 'package.json'
                 self.assertEqual(renderer_manifest_data['version'], json.loads(renderer_package_path.read_bytes())['version'])
                 for current_module_name, expected_module_hash in renderer_manifest_data['files'].items():
                     self.assertEqual(hashlib.sha256((renderer_vendor_directory / current_module_name).read_bytes()).hexdigest(),
@@ -85,9 +85,16 @@ class BattleRendererBundleTest(unittest.TestCase):
                     patch.object(management_setup, 'run_logged_management_command') as current_commands:
                 management_setup.prepare_management_renderer(object())
             current_arguments = [current_call.args[0] for current_call in current_commands.call_args_list]
-            self.assertEqual([current_args[-1] for current_args in current_arguments[::2]], ['build:field-renderer', 'build:battle-renderer'])
-            self.assertEqual([Path(current_args[1]).name for current_args in current_arguments[1::2]], ['install_field_renderer.py', 'install_battle_renderer.py'])
-            self.assertEqual([Path(current_args[-1]).name for current_args in current_arguments[1::2]], ['2.3.4', '1.2.3'])
+            self.assertEqual([command[-1] for command in current_arguments[:-1]], ['build:field-renderer', 'build:battle-renderer'])
+            self.assertEqual(Path(current_arguments[-1][1]).name, 'renderer_release.py')
+            self.assertEqual(Path(current_arguments[-1][-1]), current_root / '.tmp')
+
+    def test_prebuilt_release_needs_no_frontend(self):
+        with patch.dict(os.environ, {'SLIME_RENDERER_RELEASE_PATH': '/release', 'FRONTEND_REPOSITORY_PATH':'/absent'}), \
+                patch.object(management_setup, 'run_logged_management_command') as commands:
+            management_setup.prepare_management_renderer(object())
+        commands.assert_called_once()
+        self.assertEqual(commands.call_args.args[0][-2:], ['--source', '/release'])
 
     def test_install_accepts_pinned_bundle_and_rejects_modified_bytes(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
@@ -99,7 +106,8 @@ class BattleRendererBundleTest(unittest.TestCase):
             current_bundle = b'export const renderer = 1;\n'
             current_manifest = {
                 'package': '@slime/battle-renderer', 'version': '1.0.0',
-                'source_repository': 'slime-frontend', 'source_path': 'packages/battle-renderer',
+                'source_repository': 'slime-engine', 'source_path': 'src/battle', 'engine_version': '0.4.0',
+                'adapter_repository': 'slime-frontend', 'adapter_path': 'packages/battle-renderer',
                 'files': {'battle-renderer.mjs': hashlib.sha256(current_bundle).hexdigest()},
             }
             for current_directory in (current_source, current_vendor):

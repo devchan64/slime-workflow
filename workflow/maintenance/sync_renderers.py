@@ -11,6 +11,7 @@ from tempfile import NamedTemporaryFile
 
 import yaml
 
+from workflow.renderer_release import validate_manifest
 from workflow import install_battle_renderer, install_field_renderer
 from workflow.common.actor_ledger import read_asset_bytes
 from workflow.common.asset_registrations import SERVICE_ROOT
@@ -52,10 +53,8 @@ def read_sheets(frontend):
 def inspect_bundle(name, directory, version, sheets, *, installed=False):
     installer, module = RENDERERS[name]
     manifest = yaml.safe_load((directory / 'manifest.yaml').read_bytes())
-    if (manifest['package'] != f'@slime/{name}-renderer' or manifest['version'] != version
-            or manifest['source_repository'] != 'slime-frontend'
-            or manifest['source_path'] != f'packages/{name}-renderer'
-            or set(manifest['files']) != installer.RENDERER_EXPECTED_FILES):
+    validate_manifest(name, manifest)
+    if manifest['version'] != version:
         raise ValueError(f'{name} 패키지·매니페스트 불일치')
     payload = {}
     for filename, digest in manifest['files'].items():

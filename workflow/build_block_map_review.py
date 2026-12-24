@@ -15,12 +15,8 @@ WORKFLOW_ROOT_DIRECTORY=Path(__file__).resolve().parents[1]
 GAME_TILE_SOURCE_SIZE=256
 GROUND_TILE_SOURCE_SIZE=128
 def load_town_block_height():
-    from workflow.common.game_render_metrics import read_numeric_render_constant
-    render_constant_source = WORKFLOW_ROOT_DIRECTORY.parent/'slime-frontend/packages/field-renderer/render-constants.mjs'
-    current_block_height = read_numeric_render_constant(render_constant_source.read_text(), 'BUILDING_RENDER_BLOCK_HEIGHT')
-    if current_block_height <= 0:
-        raise ValueError('마을 블록 렌더 높이는 양수여야 합니다.')
-    return current_block_height
+    from workflow.common.game_render_metrics import load_game_render_metrics
+    return load_game_render_metrics()['wallHeight']
 
 
 def load_current_texture_records(validate_complete_inventory=True):
@@ -162,7 +158,7 @@ def build_block_map_review(output_directory_path):
     exported_texture_records=load_current_texture_records(validate_complete_inventory=True)
     (output_directory_path/'block-textures.json').write_text(json.dumps(exported_texture_records))
     from workflow.common.game_render_metrics import load_game_render_metrics
-    game_render_metrics=load_game_render_metrics(WORKFLOW_ROOT_DIRECTORY.parent/'slime-frontend')
+    game_render_metrics=load_game_render_metrics()
     (output_directory_path/'game-render-metrics.json').write_text(json.dumps(game_render_metrics))
     character_metadata_path,character_metadata_provenance=resolve_registered_sprite('assets/characters/garam/animations/light-leather/idle/idle-26frames-v1.animation.json')
     from workflow.common.actor_ledger import read_actor_source
@@ -199,10 +195,8 @@ def build_block_map_review(output_directory_path):
     field_renderer_vendor_version=field_renderer_manifest['version']
     if not isinstance(field_renderer_vendor_version,str) or not re.fullmatch(r'\d+\.\d+\.\d+',field_renderer_vendor_version):
         raise ValueError('필드 렌더러 배포 버전 오류')
-    if field_renderer_manifest.get('package')!='@slime/field-renderer' or field_renderer_manifest.get('source_repository')!='slime-frontend':
-        raise ValueError('필드 렌더러 원본 소유권 오류')
-    if set(field_renderer_manifest['files'])!={'field-renderer.mjs','town-renderer.mjs','game-render-profile.mjs','phaser.mjs','LICENSE.phaser.md'}:
-        raise ValueError('필드 렌더러 배포 파일 목록 오류')
+    from workflow.renderer_release import validate_manifest
+    validate_manifest('field', field_renderer_manifest)
     for renderer_file_name,renderer_file_hash in field_renderer_manifest['files'].items():
         if hashlib.sha256((field_renderer_directory/renderer_file_name).read_bytes()).hexdigest()!=renderer_file_hash:
             raise ValueError('필드 렌더러 배포본 해시 불일치: '+renderer_file_name)

@@ -235,13 +235,15 @@ def prepare_writer_runtime_environment(launcher_trace_logger):
 def prepare_management_renderer(launcher_trace_logger):
     frontend_repository_path = Path(os.environ.get('FRONTEND_REPOSITORY_PATH', WORKFLOW_ROOT_DIRECTORY.parent / 'slime-frontend')).resolve()
     shared_python_path = resolve_management_environment('VIRTUAL_ENVIRONMENT_PATH', '.venv') / 'bin/python'
-    for current_renderer_name in ('field', 'battle'):
-        current_package_path = frontend_repository_path / f'packages/{current_renderer_name}-renderer/package.json'
-        current_package_version = json.loads(current_package_path.read_text(encoding='utf-8'))['version']
-        run_logged_management_command(['npm', '--prefix', str(frontend_repository_path), 'run', f'build:{current_renderer_name}-renderer'], launcher_trace_logger)
-        current_bundle_directory = frontend_repository_path / f'.tmp/{current_renderer_name}-renderer' / current_package_version
-        current_install_script = WORKFLOW_ROOT_DIRECTORY / f'workflow/install_{current_renderer_name}_renderer.py'
-        run_logged_management_command([str(shared_python_path), str(current_install_script), '--source', str(current_bundle_directory)], launcher_trace_logger)
+    release = os.environ.get('SLIME_RENDERER_RELEASE_PATH')
+    if not release:
+        for kind in ('field', 'battle'):
+            run_logged_management_command(['npm', '--prefix', str(frontend_repository_path), 'run',
+                                           f'build:{kind}-renderer'], launcher_trace_logger)
+        release = frontend_repository_path / '.tmp'
+    installer = WORKFLOW_ROOT_DIRECTORY / 'workflow/renderer_release.py'
+    run_logged_management_command([str(shared_python_path), str(installer), '--source',
+                                   str(Path(release).resolve())], launcher_trace_logger)
 
 
 def prepare_hermes_runtime_environment(launcher_trace_logger):

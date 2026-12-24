@@ -4,7 +4,7 @@
 
 ## 시작하기
 
-Python 3의 venv, Node.js 22와 npm을 준비한다. 새 설치에서는 `../slime-frontend`의 공용 렌더러를 빌드해 GUI에 설치한다. 맵·에셋 조회에는 인접 `../slime-assets`가 필요하다. GPU 생성기 환경과 모델은 사용할 때 선택해 설치한다.
+Python 3의 venv, Node.js 22와 npm을 준비한다. 렌더러는 준비된 번들로 설치하거나 프런트엔드 어댑터에서 빌드한다. 맵·에셋 조회에는 인접 `../slime-assets`가 필요하다. GPU 생성기 환경과 모델은 사용할 때 선택해 설치한다.
 
 ```bash
 ./scripts/workflow.sh setup --scope management
@@ -16,7 +16,14 @@ npm run build --prefix gui
 ./scripts/workflow.sh doctor
 ```
 
-렌더러 매니페스트가 바뀐 뒤에는 GUI 실행 전에 `./scripts/workflow.sh setup --scope renderer`와 `npm run build --prefix gui`를 다시 실행한다. `battle-renderer.mjs`의 해시가 다르면 로컬에 이전 버전이 남아 있을 수 있다. 설치 단계에서도 불일치하면 프런트엔드의 패키지 버전과 배포 매니페스트, 인접 에셋 원장을 함께 확인한다. 빌드에는 Python 3과 LibYAML을 지원하는 PyYAML이 필요하다.
+준비된 배포 디렉터리에는 `field-renderer/<필드 버전>/`과 `battle-renderer/<전투 버전>/`이 필요하다. 두 디렉터리에는 각각 채택한 manifest.yaml과 해당 파일이 들어간다. 엔진 버전과 해시를 검증하고 설치 중 오류가 나면 이전 파일로 복구한다. 아래 방식은 프런트엔드 체크아웃이 필요 없다.
+
+```sh
+SLIME_RENDERER_RELEASE_PATH=/path/to/bundles ./scripts/workflow.sh setup --scope renderer
+npm run build --prefix gui
+```
+
+배포 디렉터리를 지정하지 않으면 인접 프런트엔드의 npm 빌드를 사용한다. 렌더러 매니페스트가 바뀐 뒤에는 GUI 실행 전에 `./scripts/workflow.sh setup --scope renderer`와 `npm run build --prefix gui`를 다시 실행한다. `battle-renderer.mjs`의 해시가 다르면 로컬에 이전 버전이 남아 있을 수 있다. 설치 단계에서도 불일치하면 프런트엔드의 패키지 버전과 배포 매니페스트, 인접 에셋 원장을 함께 확인한다. 빌드에는 Python 3과 LibYAML을 지원하는 PyYAML이 필요하다.
 
 공개 맵을 조회하려면 아래 [필드 원장 편집과 동기화](#필드-원장-편집과-동기화) 절에서 소비자 잠금을 준비하고 같은 셸에서 시작한다. 게이트웨이는 GPU에 접근할 수 있는 환경에서 실행한다.
 

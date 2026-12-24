@@ -14,7 +14,7 @@ function section(source, start, stop) {
 }
 
 async function height() {
-  const {BUILDING_RENDER_BLOCK_HEIGHT} = await import('../../../slime-frontend/packages/field-renderer/render-constants.mjs')
+  const {BUILDING_RENDER_BLOCK_HEIGHT} = await import('../../gui/ui/map/vendor/field-renderer/game-render-profile.mjs')
   const profile = JSON.parse(readFileSync(0,'utf8'))
   const code = section(review,'const [gameRenderMetrics,','const townHalfTileWidth')
   const load = record => runInNewContext('(async()=>{'+code+'return TOWN_BLOCK_HEIGHT})()', {

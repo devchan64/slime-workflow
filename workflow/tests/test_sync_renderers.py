@@ -54,7 +54,8 @@ class RendererSyncTest(unittest.TestCase):
         package = f'packages/{name}-renderer'
         version = json.loads((self.frontend / package / 'package.json').read_bytes())['version']
         manifest = dict(package=f'@slime/{name}-renderer', version=version,
-                        source_repository='slime-frontend', source_path=package, files=hashes)
+                        source_repository='slime-engine', source_path=f'src/{name}', engine_version='0.4.0',
+                        adapter_repository='slime-frontend', adapter_path=package, files=hashes)
         (directory / 'manifest.yaml').write_text(yaml.safe_dump(manifest))
 
     def build_bundle(self, args, *, cwd, check):
@@ -118,3 +119,35 @@ class RendererSyncTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '해시 불일치'):
             sync.synchronize(self.frontend, True)
         self.build.assert_not_called()
+
+    def test_prebuilt_pair_validates_before_replacing_and_recovers(self):
+        from workflow import renderer_release
+        release = self.frontend / '.tmp'
+        vendors = {name: installer.RENDERER_VENDOR_DIRECTORY for name, (installer, _) in sync.RENDERERS.items()}
+        for name in vendors:
+            self.bundle(name, release / f'{name}-renderer/1.0.9')
+        field = vendors['field'] / 'field-renderer.mjs'
+        battle = vendors['battle'] / 'battle-renderer.mjs'
+        field.write_bytes(b'previous field')
+        battle.write_bytes(b'previous battle')
+        source = release / 'battle-renderer/1.0.9/battle-renderer.mjs'
+        valid = source.read_bytes()
+        with patch.object(renderer_release, 'VENDORS', vendors):
+            source.write_bytes(b'corrupt')
+            with self.assertRaisesRegex(ValueError, '해시 불일치'):
+                renderer_release.install_release(release)
+            self.assertEqual(field.read_bytes(), b'previous field')
+            source.write_bytes(valid)
+            replace = renderer_release.replace_file
+
+            def fail_second(path, data):
+                if path == battle:
+                    raise OSError('battle')
+                replace(path, data)
+
+            with patch.object(renderer_release, 'replace_file', fail_second), self.assertRaises(OSError):
+                renderer_release.install_release(release)
+            self.assertEqual(field.read_bytes(), b'previous field')
+            renderer_release.install_release(release)
+            self.assertEqual(battle.read_bytes(), valid)
+            self.assertEqual(field.read_bytes(), b'field-renderer.mjs')
