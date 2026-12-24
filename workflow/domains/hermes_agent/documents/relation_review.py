@@ -130,7 +130,7 @@ def register_revision(config, changes, passages):
 
 
 def refresh_rule_status(db, config, rows):
-    from .documents import resolve_document_path
+    from .documents import resolve_workspace_read
 
     revisions = {}
     for row in rows:
@@ -140,7 +140,7 @@ def refresh_rule_status(db, config, rows):
         path = proposal['rule_path']
         if path not in revisions:
             try:
-                revisions[path] = sha256(resolve_document_path(Path(config['document_root']), path).read_bytes()).hexdigest()
+                revisions[path] = sha256(resolve_workspace_read(config, path).read_bytes()).hexdigest()
             except FileNotFoundError:
                 revisions[path] = None
         if revisions[path] != proposal['rule_revision']:
@@ -162,8 +162,8 @@ def list_reviews(config, offset=0):
             row = dict(db.execute('SELECT * FROM passage WHERE id=?', (record['id'],)).fetchone())
             row['suggestion'] = json.loads(row['suggestion']) if row['suggestion'] else None
             if row['status'] == 'recheck':
-                from .documents import resolve_document_path
-                path = resolve_document_path(Path(config['document_root']), row['path'])
+                from .documents import resolve_workspace_read
+                path = resolve_workspace_read(config, row['path'])
                 row['can_retry'] = path.is_file() and sha256(path.read_bytes()).hexdigest() == row['revision']
             row['history'] = [dict(entry) for entry in db.execute(
                 'SELECT status,recorded_at,suggestion FROM decision WHERE passage_id=? ORDER BY rowid', (row['id'],))]
@@ -175,7 +175,7 @@ def list_reviews(config, offset=0):
 
 def decide_relation(config, identifier, decision):
     from pathlib import Path
-    from .documents import resolve_document_path
+    from .documents import resolve_workspace_read
 
     if decision not in ('approved', 'rejected'):
         raise ValueError('관계 승인 또는 기각을 선택하세요.')
@@ -184,9 +184,8 @@ def decide_relation(config, identifier, decision):
         if row is None or row['status'] not in ('pending', decision):
             raise ValueError('현재 검토할 수 없는 관계입니다.')
         proposal = json.loads(row['suggestion'])
-        root = Path(config['document_root'])
         for path, revision in [(row['path'], row['revision']), (proposal['rule_path'], proposal['rule_revision'])]:
-            if sha256(resolve_document_path(root, path).read_bytes()).hexdigest() != revision:
+            if sha256(resolve_workspace_read(config, path).read_bytes()).hexdigest() != revision:
                 raise ValueError('원문 또는 규칙 판본이 변경되었습니다.')
         if row['status'] != decision:
             db.execute('UPDATE passage SET status=? WHERE id=?', (decision, identifier))
@@ -205,8 +204,8 @@ def retry_relation(config, identifier):
     with relation_database(config) as db, db:
         row = db.execute('SELECT * FROM passage WHERE id=?', (identifier,)).fetchone()
         if row and row['status'] == 'recheck':
-            from .documents import resolve_document_path
-            source = resolve_document_path(Path(config['document_root']), row['path'])
+            from .documents import resolve_workspace_read
+            source = resolve_workspace_read(config, row['path'])
             if not source.is_file() or sha256(source.read_bytes()).hexdigest() != row['revision']:
                 raise ValueError('재추출에는 현재 원고 판본이 필요합니다.')
         elif not row or row['status'] not in ('failed', 'queued'):

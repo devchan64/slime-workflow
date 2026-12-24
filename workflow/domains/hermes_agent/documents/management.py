@@ -232,7 +232,7 @@ class HermesDocumentManager:
 
     def read_writer_search_paths(self,current_job_identifier):
         """설정된 문서 루트 안의 검색 근거 경로만 반환한다."""
-        from .documents import is_path_within, is_story_archive, resolve_document_path
+        from .documents import is_path_within, is_story_archive, resolve_workspace_read
         current_initial_config=load_workspace_config(self.workspace_config_path)
         current_detail_record=self.read_writer_detail(current_job_identifier,current_initial_config)
         if not isinstance(current_detail_record.get('status'),dict) or current_detail_record['status'].get('stage') not in ('review','completed','applied','failed','interrupted'):
@@ -242,7 +242,6 @@ class HermesDocumentManager:
             raise ValueError('작가 검색 결과를 확인할 수 없습니다.')
         current_workspace_config=load_workspace_config(self.workspace_config_path)
         if current_workspace_config!=current_initial_config:raise ValueError('조회 중 작가 작업 공간 설정이 변경되었습니다.')
-        current_document_root=Path(current_workspace_config['document_root'])
         current_state_root=Path(current_workspace_config['state_root']).resolve()
         current_evidence_records=current_search_record['results']
         current_truncated_flag=len(current_evidence_records)>20
@@ -261,7 +260,7 @@ class HermesDocumentManager:
                     if is_story_archive(current_path_text):
                         current_truncated_flag=True
                         continue
-                    current_document_path=resolve_document_path(current_document_root,current_path_text)
+                    current_document_path=resolve_workspace_read(current_workspace_config,current_path_text)
                     if current_document_path.suffix not in ('.md','.yaml','.yml') or current_document_path.resolve().is_relative_to(current_state_root) or is_path_within(current_path_text,current_workspace_config['excluded_roots']) or not current_document_path.is_file():raise ValueError('검색 대상 문서가 아닙니다.')
                 except (ValueError,OSError):
                     current_truncated_flag=True
@@ -394,7 +393,7 @@ class HermesDocumentManager:
             if document_command_name == 'design-references':
                 return read_design_references(workspace_config_values, document_request_values)
             if document_command_name == 'story-scene':
-                return read_story_scene_evidence(Path(workspace_config_values['document_root']), document_request_values)
+                return read_story_scene_evidence(workspace_config_values, document_request_values)
         raise ValueError('지원하지 않는 헤르메스 문서 명령')
 
     def apply_document_proposal(self, current_request_values, scene_proposal_only):

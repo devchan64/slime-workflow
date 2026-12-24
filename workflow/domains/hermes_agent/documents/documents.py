@@ -75,7 +75,7 @@ def resolve_document_path(current_root_path,current_relative_path):
 
 def load_workspace_config(current_config_path=DEFAULT_WORKSPACE_CONFIG):
     current_config_values=read_yaml_document(current_config_path)
-    if not isinstance(current_config_values,dict) or set(current_config_values)!=WORKSPACE_REQUIRED_FIELDS or type(current_config_values['schema_version']) is not int or current_config_values['schema_version']!=1:raise ValueError('작업 공간 설정 필드·버전 오류')
+    if not isinstance(current_config_values,dict) or (set(current_config_values) - set(REFERENCE_ROOTS) - {"story_document_root"})!=WORKSPACE_REQUIRED_FIELDS or type(current_config_values['schema_version']) is not int or current_config_values['schema_version']!=1:raise ValueError('작업 공간 설정 필드·버전 오류')
     for current_field_name in ('document_root','state_root'):
         current_path_text=current_config_values[current_field_name]
         if not isinstance(current_path_text,str) or not Path(current_path_text).is_absolute():raise ValueError('문서·상태 루트에는 절대 경로가 필요합니다.')
@@ -84,6 +84,30 @@ def load_workspace_config(current_config_path=DEFAULT_WORKSPACE_CONFIG):
     current_state_root=Path(current_config_values['state_root'])
     if not current_document_root.is_dir():raise ValueError('설정된 문서 폴더가 없거나 접근할 수 없습니다. 작업 공간 설정을 확인하세요.')
     if current_state_root==current_document_root or current_document_root.is_relative_to(current_state_root):raise ValueError('문서·상태 루트 분리 오류')
+    other_roots = [current_document_root, current_state_root]
+    for field, (_, marker, _) in REFERENCE_ROOTS.items():
+        if field not in current_config_values:
+            continue
+        value = current_config_values[field]
+        if not isinstance(value, str) or not Path(value).is_absolute():
+            raise ValueError(f'{field}에 문서 저장소의 절대 경로가 필요합니다.')
+        root = Path(value).resolve()
+        if any(root.is_relative_to(other) or other.is_relative_to(root) for other in other_roots):
+            raise ValueError('참조 저장소는 다른 문서·상태 루트와 분리하세요.')
+        if not resolve_document_path(root, marker).is_file():
+            raise ValueError(f'참조 저장소의 기준 파일이 없습니다: {marker}')
+        current_config_values[field] = str(root)
+        other_roots.append(root)
+    if 'story_document_root' in current_config_values:
+        value = current_config_values['story_document_root']
+        if not isinstance(value, str) or not Path(value).is_absolute():
+            raise ValueError('스토리 저장소의 절대 경로가 필요합니다.')
+        story_root = Path(value).resolve()
+        if str(story_root) != current_config_values.get('lore_document_root'):
+            raise ValueError('스토리 원본은 연결한 세계관 저장소에 있어야 합니다.')
+        if not resolve_document_path(story_root, 'world/character-story/README.md').is_file():
+            raise ValueError('스토리 원고 폴더를 확인하세요.')
+        current_config_values['story_document_root'] = str(story_root)
     for current_field_name in ('write_roots','excluded_roots','protected_paths'):
         current_path_values=current_config_values[current_field_name]
         if not isinstance(current_path_values,list) or any(not isinstance(current_path_value,str) for current_path_value in current_path_values) or len(set(current_path_values))!=len(current_path_values):raise ValueError('경로 목록 오류')
@@ -104,7 +128,126 @@ def is_story_archive(path):
                                  'world/character-story/illustrated-edition/episode-reviews'))
 
 
+# 운영자가 연결한 저장소에서 이관이 끝난 경로만 읽는다.
+SYSTEM_MARKDOWN_ROOTS = ('overview', 'gameplay', 'ideas', 'frontend/interface', 'world/battlefields')
+DESIGN_DATA_FOLDERS = ('world', 'world-expansion', 'gameplay')
+REFERENCE_ROOTS = {
+    'design_data_root': ('slime-server-private', 'world-expansion/index.yaml', ()),
+    'system_document_root': ('slime-system-docs', 'system/registry.yaml', ('system', 'ssot')),
+    'lore_document_root': ('slime-lore', 'world/README.md', (
+        'world/README.md', 'world/cities', 'world/society', 'world/economy',
+        'world/ecology', 'world/decisions')),
+}
+
+
+STORY_DIRECTORIES = ('world/character-story', 'world/stories')
+STORY_REGISTER_PATH = 'world/character-story/classification.yaml'
+
+
+def document_owner(config, path):
+    # 발행 등록부와 세계관 원고는 각 소유 경로를 유지한다.
+    if (config.get('design_data_root') and path.endswith('.yaml')
+            and is_path_within(path, DESIGN_DATA_FOLDERS)
+            and not is_path_within(path, STORY_DIRECTORIES)):
+        return 'design_data_root'
+    if (config.get('system_document_root') and path.endswith('.md')
+            and is_path_within(path, SYSTEM_MARKDOWN_ROOTS)):
+        return 'system_document_root'
+    if (config.get('story_document_root') and path != STORY_REGISTER_PATH
+            and is_path_within(path, STORY_DIRECTORIES)):
+        return 'story_document_root'
+    for field, (_, _, paths) in REFERENCE_ROOTS.items():
+        if config.get(field) and is_path_within(path, paths):
+            return field
+    return 'document_root'
+
+
+def resolve_workspace_read(config, relative_path):
+    return resolve_document_path(Path(config[document_owner(config, relative_path)]), relative_path)
+
+
+def workspace_sources(config):
+    root = Path(config['document_root'])
+    for path in root.rglob('*'):
+        yield root, path
+    if config.get('story_document_root'):
+        story_root = Path(config['story_document_root'])
+        for folder in STORY_DIRECTORIES:
+            for path in resolve_document_path(story_root, folder).rglob('*'):
+                yield story_root, path
+    for field, (_, _, paths) in REFERENCE_ROOTS.items():
+        if not config.get(field):
+            continue
+        reference = Path(config[field])
+        if field == 'design_data_root':
+            for folder in DESIGN_DATA_FOLDERS:
+                for path in resolve_document_path(reference, folder).rglob('*.yaml'):
+                    yield reference, path
+        if field == 'system_document_root':
+            for folder in SYSTEM_MARKDOWN_ROOTS:
+                for path in resolve_document_path(reference, folder).rglob('*.md'):
+                    yield reference, path
+        for relative in paths:
+            entry = resolve_document_path(reference, relative)
+            if entry.is_file():
+                yield reference, entry
+            else:
+                for path in entry.rglob('*'):
+                    yield reference, path
+
+
+def link_owner(config, path):
+    field = document_owner(config, path)
+    return 'lore_document_root' if field == 'story_document_root' else field
+
+
+def document_link(config, source, link):
+    """세 저장소의 링크를 색인에서 사용하는 논리 경로로 변환한다."""
+    url = urlsplit(link)
+    if not url.path:
+        return None
+    if url.scheme or url.netloc:
+        if url.scheme != 'https' or url.netloc != 'github.com':
+            return None
+        prefixes = {'document_root': '/devchan64/slime-server-private/blob/main/docs/design/'}
+        for field, (repo, _, _) in REFERENCE_ROOTS.items():
+            if config.get(field):
+                suffix = 'data/design/' if field == 'design_data_root' else ''
+                prefixes[field] = f'/devchan64/{repo}/blob/main/{suffix}'
+        if len(prefixes) == 1:
+            return None
+        for field, prefix in prefixes.items():
+            if url.path.startswith(prefix):
+                relative = unquote(url.path[len(prefix):])
+                if (not Path(relative).is_absolute() and '..' not in Path(relative).parts
+                        and link_owner(config, relative) == field):
+                    return relative
+        return None
+    field = link_owner(config, source)
+    root = Path(config[field])
+    target = ((root / source).parent / unquote(url.path)).resolve()
+    if target.is_relative_to(root):
+        relative = target.relative_to(root).as_posix()
+        if link_owner(config, relative) == field:
+            return relative
+    if field == 'document_root' and config.get('design_data_root'):
+        data_root = Path(config['design_data_root'])
+        if target.is_relative_to(data_root):
+            relative = target.relative_to(data_root).as_posix()
+            if document_owner(config, relative) == 'design_data_root':
+                return relative
+    return None
+
+
 def allow_document_write(current_config_values,current_relative_path):
+    owner = document_owner(current_config_values, current_relative_path)
+    if owner == 'story_document_root':
+        # 신규 문서와 색인 발행은 세계관 저장소에서 수행한다.
+        if (not resolve_workspace_read(current_config_values, current_relative_path).is_file()
+                or re.search(r'-r[0-9]+[.]md$', current_relative_path)):
+            return False
+    elif owner != 'document_root':
+        return False
     if is_story_archive(current_relative_path):
         return False
     return (current_relative_path.endswith('.md') and Path(current_relative_path).name not in {'README.md','CATALOG.md','MANAGEMENT.md','SUMMARY.md'} and is_path_within(current_relative_path,current_config_values['write_roots']) and not is_path_within(current_relative_path,current_config_values['protected_paths']+current_config_values['excluded_roots']))
@@ -122,13 +265,14 @@ def scan_workspace_documents(current_config_values, *, include_story_archive=Fal
     current_document_root=Path(current_config_values['document_root'])
     current_state_root=Path(current_config_values['state_root'])
     current_document_entries={}
-    for current_document_path in sorted(current_document_root.rglob('*')):
-        current_relative_path=current_document_path.relative_to(current_document_root).as_posix()
+    for source_root, current_document_path in sorted(workspace_sources(current_config_values)):
+        current_relative_path=current_document_path.relative_to(source_root).as_posix()
         if not include_story_archive and is_story_archive(current_relative_path):
             continue
         if any(current_part_name.startswith('.') for current_part_name in Path(current_relative_path).parts) or current_document_path.resolve().is_relative_to(current_state_root) or is_path_within(current_relative_path,current_config_values['excluded_roots']):continue
         if current_document_path.suffix not in {'.md','.yaml','.yml'} or not current_document_path.is_file():continue
-        resolve_document_path(current_document_root,current_relative_path)
+        if resolve_workspace_read(current_config_values, current_relative_path) != current_document_path:
+            raise ValueError(f'이관된 문서가 기존 경로에 남아 있습니다: {current_relative_path}')
         current_source_bytes=current_document_path.read_bytes()
         if len(current_source_bytes)>MAXIMUM_DOCUMENT_BYTES:raise ValueError(f'문서 크기 제한 초과: {current_relative_path}')
         current_source_text=current_source_bytes.decode('utf-8')
@@ -136,13 +280,9 @@ def scan_workspace_documents(current_config_values, *, include_story_archive=Fal
         current_title_match=re.search(r'^# +(.+)',current_source_text,re.M)
         current_link_paths=[]
         for current_link_target in DOCUMENT_LINK_PATTERN.findall(current_source_text):
-            current_url_parts=urlsplit(current_link_target)
-            if current_url_parts.scheme or not current_url_parts.path:continue
-            current_target_path=(current_document_path.parent/unquote(current_url_parts.path)).resolve()
-            if current_target_path.is_relative_to(current_document_root):
-                relative_target = current_target_path.relative_to(current_document_root).as_posix()
-                if include_story_archive or not is_story_archive(relative_target):
-                    current_link_paths.append(relative_target)
+            relative_target = document_link(current_config_values, current_relative_path, current_link_target)
+            if relative_target and (include_story_archive or not is_story_archive(relative_target)):
+                current_link_paths.append(relative_target)
         current_document_entries[current_relative_path]={'path':current_relative_path,'hash':calculate_content_hash(current_source_bytes),'title':current_title_match.group(1) if current_title_match else current_document_path.stem,'text':current_source_text,'links':sorted(set(current_link_paths)),'writable':allow_document_write(current_config_values,current_relative_path),'incoming':0}
     if not current_document_entries:raise ValueError('학습할 Markdown·YAML 문서가 없습니다.')
     for current_document_entry in current_document_entries.values():

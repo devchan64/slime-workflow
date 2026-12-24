@@ -1,9 +1,8 @@
 """설계 원문 경로나 규칙 ID의 유출·유입 링크를 근거 줄 및 판본과 함께 조회한다."""
 from pathlib import Path
 import re
-from urllib.parse import unquote, urlsplit
 
-from .documents import DOCUMENT_LINK_PATTERN, is_story_archive, scan_workspace_documents
+from .documents import document_link, DOCUMENT_LINK_PATTERN, is_story_archive, scan_workspace_documents
 
 
 def rule_documents(entries):
@@ -48,21 +47,13 @@ def read_design_references(workspace_config_values, reference_lookup_request):
         requested_document_target = spec['path']
     if requested_document_target not in design_document_entries:
         raise ValueError('조회 범위에 없는 문서입니다.')
-    design_document_root = Path(workspace_config_values['document_root'])
     matching_reference_rows = []
     for source_document_path, source_document_entry in sorted(design_document_entries.items()):
         if source_document_path != requested_document_target and requested_document_target not in source_document_entry['links']:
             continue
-        source_parent_path = (design_document_root / source_document_path).parent
         for source_line_number, source_line_text in enumerate(source_document_entry['text'].splitlines(), 1):
             for link_text_match in DOCUMENT_LINK_PATTERN.finditer(source_line_text):
-                target_url_parts = urlsplit(link_text_match[1])
-                if target_url_parts.scheme or not target_url_parts.path:
-                    continue
-                resolved_target_path = (source_parent_path / unquote(target_url_parts.path)).resolve()
-                if not resolved_target_path.is_relative_to(design_document_root):
-                    continue
-                target_document_path = resolved_target_path.relative_to(design_document_root).as_posix()
+                target_document_path = document_link(workspace_config_values, source_document_path, link_text_match[1])
                 if (target_document_path not in design_document_entries
                         or requested_document_target not in (source_document_path,target_document_path)):
                     continue

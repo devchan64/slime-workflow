@@ -105,6 +105,98 @@ class WriterAgentContracts(TestCase):
         self.job_record_root=Path(self.workspace_config_values['state_root'])/'job'
         self.job_record_root.mkdir()
 
+    def split_system_documents(self):
+        root = self.document_root_path.parent / 'specs'
+        root.mkdir()
+        (self.document_root_path / 'ideas').rename(root / 'ideas')
+        return root
+
+    def test_separate_system_references_are_read_only(self):
+        from generators.writer_agent.design_references import read_design_references
+        from generators.writer_agent.documents import resolve_workspace_read
+
+        root = self.split_system_documents()
+        (root / 'system').mkdir(parents=True)
+        spec = 'system/SYS-0001-guide.md'
+        (root / spec).write_text('# Guide\n[Story](https://github.com/devchan64/slime-server-private/blob/main/docs/design/world/main.md)')
+        save_yaml_document(root / 'system/registry.yaml', {'systems': [{'id': 'SYS-0001', 'spec': spec}]})
+        (self.document_root_path / 'world/main.md').write_text(
+            '# Story\n[Guide](https://github.com/devchan64/slime-system-docs/blob/main/' + spec + '#guide)')
+        config = dict(self.workspace_config_values, system_document_root=str(root), write_roots=['world', 'system'])
+        save_yaml_document(self.workspace_config_path, config)
+        config = load_workspace_config(self.workspace_config_path)
+        self.assertFalse(scan_workspace_documents(config)[spec]['writable'])
+        self.assertEqual(resolve_workspace_read(config, spec), root / spec)
+        refs = read_design_references(config, {'target': 'SYS-0001'})
+        self.assertEqual({(r['source'], r['target']) for r in refs['references']},
+                         {(spec, 'world/main.md'), ('world/main.md', spec)})
+        (self.document_root_path / 'system').mkdir()
+        (self.document_root_path / spec).write_text('duplicate')
+        with self.assertRaisesRegex(ValueError, '기존 경로'):
+            scan_workspace_documents(config)
+
+    def test_system_markdown_shares_folder_with_server_data(self):
+        from generators.writer_agent.documents import resolve_workspace_read
+
+        root = self.split_system_documents()
+        config = dict(self.workspace_config_values, system_document_root=str(root), write_roots=['gameplay'])
+        guide = 'gameplay/economy/guide.md'
+        data = 'gameplay/economy/data.yaml'
+        (root / guide).parent.mkdir(parents=True)
+        (self.document_root_path / data).parent.mkdir(parents=True, exist_ok=True)
+        (root / guide).write_text('# Guide')
+        (self.document_root_path / data).write_text('source: server')
+        (root / data).write_text('source: ignored')
+        entries = scan_workspace_documents(config)
+        self.assertFalse(entries[guide]['writable'])
+        self.assertEqual(resolve_workspace_read(config, guide), root / guide)
+        self.assertEqual(resolve_workspace_read(config, data), self.document_root_path / data)
+        (self.document_root_path / guide).write_text('duplicate')
+        with self.assertRaisesRegex(ValueError, '기존 경로'):
+            scan_workspace_documents(config)
+
+    def test_server_design_inputs_keep_logical_paths_and_are_read_only(self):
+        from generators.writer_agent.documents import document_link, resolve_workspace_read, STORY_REGISTER_PATH
+
+        root = self.document_root_path.parent / 'data/design'
+        marker = 'world-expansion/index.yaml'
+        (root / marker).parent.mkdir(parents=True)
+        (root / marker).write_text('version: 1')
+        config = dict(self.workspace_config_values, design_data_root=str(root), write_roots=['world-expansion'])
+        save_yaml_document(self.workspace_config_path, config)
+        config = load_workspace_config(self.workspace_config_path)
+        entries = scan_workspace_documents(config)
+        self.assertFalse(entries[marker]['writable'])
+        self.assertEqual(resolve_workspace_read(config, STORY_REGISTER_PATH), self.document_root_path / STORY_REGISTER_PATH)
+        for prefix in ('../../data/design/', 'https://github.com/devchan64/slime-server-private/blob/main/data/design/'):
+            self.assertEqual(document_link(config, 'world/main.md', prefix + marker), marker)
+        (self.document_root_path / marker).parent.mkdir()
+        (self.document_root_path / marker).write_text('version: 2')
+        with self.assertRaisesRegex(ValueError, '기존 경로'):
+            scan_workspace_documents(config)
+
+    def test_lore_scope_keeps_story_in_primary_workspace(self):
+        from generators.writer_agent.documents import allow_document_write
+        from generators.writer_agent.design_references import read_design_references
+
+        root = self.document_root_path.parent / 'lore'
+        (root / 'world/cities').mkdir(parents=True)
+        (root / 'world/README.md').write_text('# World')
+        (self.document_root_path / 'world/README.md').unlink()
+        city = 'world/cities/city.md'
+        (root / city).write_text('# City\n[Story](https://github.com/devchan64/slime-server-private/blob/main/docs/design/world/main.md)')
+        (self.document_root_path / 'world/main.md').write_text(
+            '# Story\n[City](https://github.com/devchan64/slime-lore/blob/main/' + city + ')')
+        config = dict(self.workspace_config_values, lore_document_root=str(root))
+        save_yaml_document(self.workspace_config_path, config)
+        config = load_workspace_config(self.workspace_config_path)
+        docs = scan_workspace_documents(config)
+        self.assertFalse(docs[city]['writable'])
+        self.assertFalse(allow_document_write(config, 'world/cities/new.md'))
+        self.assertTrue(allow_document_write(config, 'world/character-story/scenes/new.md'))
+        self.assertTrue(docs['world/main.md']['writable'])
+        self.assertEqual(read_design_references(config, {'target': city})['total'], 2)
+
     def test_missing_document_root_has_specific_error(self):
         config={**self.workspace_config_values,'document_root':str(Path(self.temporary_root_handle.name)/'missing')}
         save_yaml_document(self.workspace_config_path,config)

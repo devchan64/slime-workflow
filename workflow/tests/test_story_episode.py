@@ -6,7 +6,7 @@ from unittest import TestCase, skipUnless
 
 from workflow.common.story_episode import asset_catalog, episode_review, pending_frames, production_frames, story_progress
 
-ROOT = Path(__file__).resolve().parents[3] / 'slime-server-private/docs/design/world/character-story'
+ROOT = Path(__file__).resolve().parents[3] / 'slime-lore/world/character-story'
 
 
 @skipUnless(ROOT.is_dir(), '공식 대본이 있는 작업공간에서 검사')

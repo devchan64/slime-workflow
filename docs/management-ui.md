@@ -54,32 +54,32 @@ UI 규칙의 문서 구성과 우선순위는 [UI 가이드 목차](ui/README.md
 
 ### 생성기 페이지 서식 일관성 계약
 
-독립 도구의 기본 배치는 [통합 UI 가이드의 관리도구 페이지](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-tool-page.html)를 따른다. 같은 역할의 UI는 공용 React 컴포넌트와 `gui/style.css`의 공용 규칙으로 관리하며, 생성기 이름만 다른 사본이나 페이지별 임의 서식을 추가하지 않는다. 공용화의 목적은 모양을 같게 만드는 것에 그치지 않는다. 사용자가 생성 입력·이력·선택 결과를 구별하고 순서대로 파악할 수 있어야 한다. 서비스별 모델·입력·결과 구성과 검증은 해당 서비스가 소유한다.
+독립 도구의 기본 배치는 [통합 UI 가이드의 관리도구 페이지](../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout-tool-page.html)를 따른다. 같은 역할의 UI는 공용 React 컴포넌트와 `gui/style.css`의 공용 규칙으로 관리하며, 생성기 이름만 다른 사본이나 페이지별 임의 서식을 추가하지 않는다. 공용화의 목적은 모양을 같게 만드는 것에 그치지 않는다. 사용자가 생성 입력·이력·선택 결과를 구별하고 순서대로 파악할 수 있어야 한다. 서비스별 모델·입력·결과 구성과 검증은 해당 서비스가 소유한다.
 
 이 절의 2026-11-22 적용·화면 검수 내용은 당시 로컬 작업 트리 기준이다. 관련 구현은 다른 미커밋 변경과 함께 존재하므로 이 가이드 동기화만으로 원격 코드에도 적용되었다고 간주하지 않는다.
 
 | 대상 | 공용 기준 |
 | --- | --- |
 | 페이지 식별 | `GeneratorPageIdentity`와 `generatorPageRegistry.mjs`에서 제목·변경 기록의 연결을 관리한다. 복귀 링크의 세션·임베디드 여부를 보존한다. |
-| 본문 배치 | [생성기 본문과 입력 영역](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#generator-spacing) |
-| 제목·글꼴 | [공용 글자 크기와 위계](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#type-scale) |
-| 조작 요소 높이 | [공용 조작 최소 높이와 예외](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components-controls.html#control-height) |
-| 입력 여백 | 입력 그룹과 라벨의 수치는 [레이아웃별 여백 계약](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#generator-spacing)을 따른다. 첨부·라디오 등 공용 입력의 내부 규칙은 보존한다. |
+| 본문 배치 | [생성기 본문과 입력 영역](../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#generator-spacing) |
+| 제목·글꼴 | [공용 글자 크기와 위계](../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#type-scale) |
+| 조작 요소 높이 | [공용 조작 최소 높이와 예외](../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/components-controls.html#control-height) |
+| 입력 여백 | 입력 그룹과 라벨의 수치는 [레이아웃별 여백 계약](../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#generator-spacing)을 따른다. 첨부·라디오 등 공용 입력의 내부 규칙은 보존한다. |
 | 상태·행동 | 진행·결과·이력·확인 버튼은 공용 구현을 사용하고 순서·비활성 사유·선택 대상·자동 갱신을 유지한다. 같은 기능을 페이지별 문구나 구현으로 복제하지 않는다. |
 | 반응형·접근성 | 좁은 화면은 같은 논리 순서로 쌓고 가로 넘침 없이 읽혀야 한다. 보이는 초점과 의미 있는 라벨을 유지한다. |
-| 접기·펼치기 | [펼침 조작](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components-controls.html#disclosure) |
+| 접기·펼치기 | [펼침 조작](../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/components-controls.html#disclosure) |
 
 #### 생성기 섹션 카드와 접기 계약
 
-[카드와 접기·펼치기 기준](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-disclosure.html#card-boundary)을 따른다.
+[카드와 접기·펼치기 기준](../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout-disclosure.html#card-boundary)을 따른다.
 
 #### 섹션 구분·행간 관리 기준
 
-[글자·행간과 레이아웃 여백 기준](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#section-spacing)을 따른다. 표의 수치는 공통 목표이며 실제 적용 여부는 [적용 현황](ui/adoption-status.md)에서 구분한다.
+[글자·행간과 레이아웃 여백 기준](../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#section-spacing)을 따른다. 표의 수치는 공통 목표이며 실제 적용 여부는 [적용 현황](ui/adoption-status.md)에서 구분한다.
 
 ##### 레이아웃별 여백 계약
 
-[레이아웃별 여백 계약](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#generator-spacing)에서 수치를 관리한다.
+[레이아웃별 여백 계약](../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#generator-spacing)에서 수치를 관리한다.
 
 ### 생성기 공통 컴포넌트와 UX 적용 기준
 
@@ -93,7 +93,7 @@ UI 규칙의 문서 구성과 우선순위는 [UI 가이드 목차](ui/README.md
 | 이력과 행동 | `gui/GeneratorHistory.jsx`, `gui/GeneratorJobControls.jsx`, `gui/HistoryCleanup.jsx`의 공용 동작을 사용한다. 선택 대상과 행동 순서, 삭제 확인 및 비활성 사유는 이 문서의 생성 이력 규칙을 따른다. |
 | 결과와 기록 | 결과 유형에 맞게 `gui/MediaJobResult.jsx` 또는 `gui/GeneratorJobResult.jsx`를 사용하고, `gui/GeneratorChangelog.jsx`로 해당 생성기의 변경 기록 원문을 표시한다. 작업 이력과 변경 기록은 구분한다. |
 
-목록 조회 화면은 [카드 갤러리 기준](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-history.html#workflow-history)을 따른다. 건물 목록 회귀 검사에서는 조회 결과가 공통 카드 갤러리로 렌더링되는지 확인한다. 같은 화면의 반복 입력과 표시 옵션에는 [균등 블록 기준](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-equal-blocks.html#equal-blocks)을 적용한다.
+목록 조회 화면은 [카드 갤러리 기준](../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout-history.html#workflow-history)을 따른다. 건물 목록 회귀 검사에서는 조회 결과가 공통 카드 갤러리로 렌더링되는지 확인한다. 같은 화면의 반복 입력과 표시 옵션에는 [균등 블록 기준](../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout-equal-blocks.html#equal-blocks)을 적용한다.
 
 공용 컴포넌트가 요구 기능을 지원하지 않으면 페이지에 같은 기능을 복제하지 않고 공용 인터페이스를 확장한다. 기존 소비 화면의 동작과 서비스별 입력 검증을 함께 확인한다. React 화면은 `gui/style.css`와 공용 React 컴포넌트를 기준으로 하며, 미전환 독립 HTML은 아래 전역 스타일 계약을 따른다. 과거 Gradio 빌더 이름은 해당 구현의 호환 기준이며 React에서 별도 Gradio UI를 새로 도입하라는 뜻이 아니다.
 
@@ -140,7 +140,7 @@ UI 규칙의 문서 구성과 우선순위는 [UI 가이드 목차](ui/README.md
 
 ## 1. 페이지 구성과 탐색
 
-- 도구 제목만으로 입력과 결과가 분명하지 않으면 한 문장으로 설명한다. 조회형·편집형·검수형 도구는 [도구별 구성](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-tool-page.html#variants)에 따라 필요한 영역을 선택한다.
+- 도구 제목만으로 입력과 결과가 분명하지 않으면 한 문장으로 설명한다. 조회형·편집형·검수형 도구는 [도구별 구성](../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout-tool-page.html#variants)에 따라 필요한 영역을 선택한다.
 - 데스크톱에서는 생성 전 미리보기가 필요한 경우 입력·설정 옆에 표시할 수 있다. 미리보기가 없으면 입력 → 생성 확인·상태 → 이력 선택·결과의 한 열을 사용하고 빈 결과 영역을 예약하지 않는다.
 - 생성 전 참조 미리보기가 없는 텍스트 모션 생성기(Kimodo)는 입력 → 생성 확인·상태 → 이력 선택·결과의 전체 너비 흐름을 사용한다. 빈 결과 열을 상시 확보하지 않으며, 프롬프트와 출력 방향처럼 함께 확인하는 입력만 표준 `Row`로 묶는다. Kimodo의 상시 2열 배치를 정리하는 2026-10-29 기준이며 다른 도구의 배치를 일괄 변경하지 않는다. 모델 준비 상태·오류와 새로고침은 접힌 기술 설명 밖에 표시한다.
 - 생성 전에 확인할 수 있는 원본 에셋은 오른쪽 상단에서 검수한다. 생성 결과와 원본 에셋의 제목·컨트롤을 구분한다.
@@ -161,7 +161,7 @@ UI 규칙의 문서 구성과 우선순위는 [UI 가이드 목차](ui/README.md
 - **정보 구조·장면 선택과 초안 보호:** 제목 가까이에 현재 장면 ID·이름, 불러온 원본/장면 초안 구분, 이 브라우저의 저장 여부를 서로 구분되는 간격과 줄바꿈으로 표시해 배지나 문장이 붙어 보이지 않게 한다. 상단 헤더는 제목이 좁은 폭에서 여러 줄로 압착되지 않도록 줄바꿈과 여백을 확보한다. 장면이 늘어나도 상단 작업 버튼이 밀리지 않도록 불러오기는 검색 가능한 장면 선택으로 모으고, 검색 결과가 없으면 빈 선택 항목·안내 문구와 함께 불러오기 버튼을 비활성화한다. 다른 장면이나 오프닝으로 교체하기 전에 미저장 변경과 교체 대상을 알리고, 취소하거나 불러오기에 실패하면 기존 대본·조건·검수 위치를 보존하며 취소 시 호출 버튼으로 초점을 복귀한다. `브라우저에 초안 저장`, `장면 대본 YAML 내보내기`, 사전검사 결과의 `게임 바인딩 YAML 내보내기`는 서로 다른 동작으로 표시한다.
 - **편집·검수 상태와 오류 안내:** 입력 변경 후에는 재검사가 필요하다는 표시를 남기고 이전 결과를 최신 결과처럼 보여주지 않는다. `장면 대본 YAML`과 `검수 조건 (JSON)`은 각 라벨과 입력이 한 묶음으로 연결되고 가용 폭을 채워 여러 줄을 읽을 수 있게 한다. YAML·조건 JSON·서버 검수 오류는 해당 입력이나 요청 가까이에 표시하고, 줄·단계 정보가 반환되면 원문으로 이동할 수 있게 한다. 특히 조건 JSON 구문 오류처럼 즉시 판별 가능한 입력 오류는 `aria-invalid`와 인라인 오류 문구를 입력 가까이에 표시하며, 오류를 숨긴 채 결과 영역만 비우지 않는다. 콘텐츠 API 미연결 등 서버 실패 안내는 실제 가능 동작과 일치해야 하며, 검수 API 없이 불러올 수 없는 대상(예: 오프닝)을 별도 불러오기 가능한 것처럼 안내하지 않는다. 오류 알림(`[role="alert"]`)은 일반 본문과 구분되는 경고 표시를 유지한다. 선택해 편집하는 단계, 실제 검수 커서, 설정한 중단점은 색만으로 구분하지 않는다. 수동 입력 대기(대사·선택·전투 결과 등), 중단점 정지, 연출 재생·일시정지·완료를 구분한다. `이전 입력`이나 기록 항목 선택은 검수 입력 이력만 되감는 동작임을 알린다. 재생·검사·내보내기가 비활성화되면 사유와 다음 조치를 버튼 근처에 표시한다.
 - **필드 검수와 타임라인:** 지점·경로 편집에서 현재 대상, 0부터 시작하는 열·행, 적용 결과를 표시하고, 캔버스를 클릭하지 않아도 키보드로 좌표를 지정할 수 있게 한다. 지형·경로, 연출 에셋, 게임 로더 검사 결과를 분리하며 검수용 표시나 로컬 음향을 실제 게임 판정·에셋 등록으로 표현하지 않는다. 타임라인은 같은 구간에서 동시에 시작하는 명령과 각 길이(ms)를 표시하고, 대본에 지정된 시간과 미리보기용 기본 시간을 구분한다. 타임라인 표는 별도 가로 스크롤 영역에 격리해 페이지 전체 폭을 늘리지 않으며, 셀 텍스트는 괄호·어절 단위로 읽기 쉽게 줄바꿈한다. 선택한 구간 편집 폼에서는 라벨과 입력이 겹치지 않고 좁은 폭에서도 우측 입력이 잘리지 않도록 줄바꿈하며, 미수정 상태의 적용·취소 비활성화와 편집 중 변경 표시를 구분한다. 현재 필드 미리보기는 내부 iframe을 사용하므로 후속 UI 작업에서 React 컴포넌트에 공용 필드 렌더러를 직접 연결한다. 검수 동작과 기존 편집기 진입점은 유지한다.
-- **반응형 배치·접근성과 수동 검증:** 화면 전용 레이아웃 규칙은 실제 배포되는 공용 스타일시트에 포함해 버튼·라벨·입력 간격(`8px` 기준)과 다열·1열 전환이 누락되지 않게 한다. 공통 탐색기 아래 검수·편집·재생 모드를 둔다. 데스크톱에서는 편집의 대본·단계·편집 양식을 나란히 배치하고 재생 디버거는 재생 모드에 둔다. 미리보기 이미지는 영역 폭에 맞춰 축소하며, 좁은 화면(589px·480px·390px)에서는 대본 → 단계·분기 → 단계 편집를 한 열로 전환하고 라벨이 이전 줄에 떨어지는 고아 라벨과 페이지 가로 넘침을 만들지 않는다. 버튼·입력·접기 요약은 최소 높이 `44px`와 키보드 초점 표시·`Enter`/`Space` 조작을 유지한다. 필드·바인딩·타임라인은 필요한 장면에만 표시하며, 넓은 표와 YAML은 해당 영역 안에서만 스크롤한다. 시각 배치 기준은 [장면·타임라인 편집 배치](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-tool-page.html#story-timeline-editor), 2026-12-15 실제 화면 검수 관측 결과와 미검증 범위는 [적용 현황](ui/adoption-status.md#캐릭터-스토리-편집기-실제-화면-검수--2026-12-15)에 기록한다. 이 절의 기준은 목표 계약이며, 지적된 결함 수정과 잔여 항목 재검증이 완료됐다는 뜻은 아니다.
+- **반응형 배치·접근성과 수동 검증:** 화면 전용 레이아웃 규칙은 실제 배포되는 공용 스타일시트에 포함해 버튼·라벨·입력 간격(`8px` 기준)과 다열·1열 전환이 누락되지 않게 한다. 공통 탐색기 아래 검수·편집·재생 모드를 둔다. 데스크톱에서는 편집의 대본·단계·편집 양식을 나란히 배치하고 재생 디버거는 재생 모드에 둔다. 미리보기 이미지는 영역 폭에 맞춰 축소하며, 좁은 화면(589px·480px·390px)에서는 대본 → 단계·분기 → 단계 편집를 한 열로 전환하고 라벨이 이전 줄에 떨어지는 고아 라벨과 페이지 가로 넘침을 만들지 않는다. 버튼·입력·접기 요약은 최소 높이 `44px`와 키보드 초점 표시·`Enter`/`Space` 조작을 유지한다. 필드·바인딩·타임라인은 필요한 장면에만 표시하며, 넓은 표와 YAML은 해당 영역 안에서만 스크롤한다. 시각 배치 기준은 [장면·타임라인 편집 배치](../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout-tool-page.html#story-timeline-editor), 2026-12-15 실제 화면 검수 관측 결과와 미검증 범위는 [적용 현황](ui/adoption-status.md#캐릭터-스토리-편집기-실제-화면-검수--2026-12-15)에 기록한다. 이 절의 기준은 목표 계약이며, 지적된 결함 수정과 잔여 항목 재검증이 완료됐다는 뜻은 아니다.
 
 ## 2. 공용 색상과 스타일
 
@@ -344,7 +344,7 @@ function EditTool({hasDraft}) {
 - 생성기 서비스 식별자와 사용자 작성 이력 태그를 구분한다. 서비스 식별자를 `태그`로 표시하지 않으며, 생성기 정보가 필요한 경우 용도를 구분한 이름으로 표시한다. 이력 목록에는 사용자가 작성한 태그만 이력 태그로 표시한다.
 - MiniMax 영상 생성·편집 입력폼과 요청 확인에 선택형 영상 태그를 제공하고, 선택한 작업 상세에서도 영상의 용도나 동작을 나타내는 태그를 저장·수정·삭제할 수 있다. 최초 태그는 요청에 보존하고, 이력에서 수정한 값은 원본 요청과 별도 메타데이터에 저장해 카드에 우선 표시한다. 줄바꿈 없이 최대 80자이며 빈 값 저장은 태그를 지운다. 모델의 프롬프트·시드 등 생성 파라미터와 기존 모델 태그를 바꾸지 않는다.
 - 목록 도구 모음은 새로고침·페이지·전체 건수를 먼저 배치하고, 썸네일은 해당 이력 카드 내부에 표시하며 목록 위에 별도 갤러리를 두지 않는다. 이력을 선택하면 상태·ID·핵심 설정 요약과 결과 조회·입력 복원 동작을 함께 갱신한다.
-- **이력 새로고침 표준:** 사용자가 목록의 `이력 새로고침`을 누르면 작업 선택과 열린 입력·결과 상세를 즉시 닫고 목록을 열린 상태로 유지한다. 같은 검색 조건과 페이지 크기로 첫 페이지를 조회하며, 성공하거나 실패해도 상세를 자동으로 다시 열지 않는다. 실패 시 이전 목록을 유지하고 오류를 안내한다. 자동 상태 갱신과 개별 결과 새로고침은 이 규칙의 대상이 아니다. 실행 버튼의 키보드 초점은 가능한 한 유지한다. 기준은 [생성 이력 카드](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components-history-card.html#history-refresh)를 따른다.
+- **이력 새로고침 표준:** 사용자가 목록의 `이력 새로고침`을 누르면 작업 선택과 열린 입력·결과 상세를 즉시 닫고 목록을 열린 상태로 유지한다. 같은 검색 조건과 페이지 크기로 첫 페이지를 조회하며, 성공하거나 실패해도 상세를 자동으로 다시 열지 않는다. 실패 시 이전 목록을 유지하고 오류를 안내한다. 자동 상태 갱신과 개별 결과 새로고침은 이 규칙의 대상이 아니다. 실행 버튼의 키보드 초점은 가능한 한 유지한다. 기준은 [생성 이력 카드](../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/components-history-card.html#history-refresh)를 따른다.
 - 상세를 연 이력 카드는 강조 테두리와 배경을 적용하고 `상세 열림` 문구로 선택을 표시한다. 상세 보기 버튼의 현재 상태와 상세 영역 연결을 제공하며, 상세 닫기와 이력 새로고침 시 강조도 해제한다. 키보드 초점은 별도로 표시한다.
 - **이력 상세 보기:** 각 카드의 `상세 보기`는 카드를 펼치지 않고 갤러리 아래에 선택한 작업 하나의 상세를 표시한다. 상세 영역으로 스크롤하고 초점을 옮기며, `이력 목록으로`는 검색 조건과 페이지를 유지하고 원래 카드 버튼으로 초점을 돌린다. 카드 하단은 ID와 클립보드 아이콘을 포함한 하나의 복사 버튼과 상세 보기 버튼 순서로 배치한다. 결과 준비 중·실패·중지 상태에도 해당 상태와 가능한 정보를 표시한다.
 - 같은 조건으로 새로고침하면 첫 페이지를 다시 조회한다. 선택한 작업이 목록에 있으면 최신 상태와 열어 둔 입력을 유지한다. 조회 실패 시 이전 목록과 선택을 유지하고 재시도 방법을 알린다.
@@ -517,7 +517,7 @@ function EditTool({hasDraft}) {
 - 첫 페이지의 이전, 마지막 페이지의 다음은 비활성화한다. 한 페이지뿐이면 페이지 입력도 비활성화하고, 직접 입력한 페이지는 유효 범위로 제한한다.
 - 좁은 화면에서는 건수 안내를 별도 줄로 배치하고 이동 버튼의 글자를 줄바꿈하지 않는다. 페이지 변경·초기화·자동 갱신 모두 같은 공용 상태 갱신을 사용한다.
 
-- 생성 이력 도구 모음의 배치와 조작은 [갤러리의 검색·페이지 이동](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-history.html#history-navigation)과 [페이지 이동 버튼](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components-controls.html#page-controls)을 따른다.
+- 생성 이력 도구 모음의 배치와 조작은 [갤러리의 검색·페이지 이동](../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout-history.html#history-navigation)과 [페이지 이동 버튼](../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/components-controls.html#page-controls)을 따른다.
 
 ### 모션·포즈 검수 영역
 
@@ -604,7 +604,7 @@ function EditTool({hasDraft}) {
 
 정지 상태에서 슬라이더 양옆의 화살표로 한 프레임씩 이동한다. ‘GIF 시작 지정’과 ‘GIF 끝 지정’은 시트의 현재 번호를 각각 GIF 시작과 끝으로 지정한다. 반대쪽 값이 유효하지 않거나 순서가 뒤집히면 현재 한 프레임만 선택한다. ‘GIF 전체 범위’는 시트 전체로 복원한다. 재생 중이거나 반영하지 않은 좌표가 있으면 프레임 이동과 현재 장면 지정을 잠근다.
 
-시작과 끝 프레임은 1부터 세며 양 끝을 포함한다. 시작과 끝이 같으면 한 프레임만 내보낸다. 재생 속도는 미리보기와 공유한다. 범위 오류가 있으면 수정 안내를 확인하고, 프레임 수와 속도가 맞으면 ‘선택 범위 GIF 내보내기’를 누른다. 완료 후 프레임 수와 프레임당 시간을 확인하고 ‘GIF 다운로드’를 선택한다. 범위나 속도를 바꾸면 다시 내보내야 한다. [통합 UI 가이드의 GIF 내보내기](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-tool-page.html#gif-export)
+시작과 끝 프레임은 1부터 세며 양 끝을 포함한다. 시작과 끝이 같으면 한 프레임만 내보낸다. 재생 속도는 미리보기와 공유한다. 범위 오류가 있으면 수정 안내를 확인하고, 프레임 수와 속도가 맞으면 ‘선택 범위 GIF 내보내기’를 누른다. 완료 후 프레임 수와 프레임당 시간을 확인하고 ‘GIF 다운로드’를 선택한다. 범위나 속도를 바꾸면 다시 내보내야 한다. [통합 UI 가이드의 GIF 내보내기](../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout-tool-page.html#gif-export)
 
 ### 스프라이트 시트 머리 기준
 
@@ -919,7 +919,7 @@ Stable Audio Small SFX의 서비스·메뉴·진입점은 폐기하고 Dasheng-A
 - 검증 상태 (2026-11-12): 확인 영역이 행동 버튼과 같은 선택 이력 패널에 속하는 구조 테스트 통과. 실제 워크플로우 문서의 표시·확인·취소 검증은 미완료이며, 관련 전체 테스트 실행은 완료되지 않아 중단했다. 브라우저 검증 완료로 간주하지 않는다.
 # 테이블 UI 규칙
 
-상태 표시는 [공통 상태 태그 규칙](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components-feedback.html#status-tags)을 따른다.
+상태 표시는 [공통 상태 태그 규칙](../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/components-feedback.html#status-tags)을 따른다.
 
 - 같은 속성을 가진 항목은 의미 있는 열 제목과 함께 표로 정리한다. 헤더는 `th`와 `scope`를 사용하고 상태는 색상만이 아닌 텍스트로 표시한다.
 - 좁은 패널에서는 중요한 열을 먼저 배치하고 긴 식별자는 필요한 위치에서 줄바꿈한다. 내용을 잘라 숨기지 않으며 상세 열기와 기존 작업 조작을 유지한다.
@@ -962,4 +962,4 @@ Stable Audio Small SFX의 서비스·메뉴·진입점은 폐기하고 Dasheng-A
 
 ### 카드 라벨 변경
 
-[편집 가능한 라벨](../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components-tool-card.html#editable-label)은 상세 보기 버튼과 분리된 카드 제목에 사용한다. CardGallery의 renderLabel에서 EditableLabel을 제공한다. 연필 버튼에 대상 이름과 동작을 명시하고 저장 성공 후 서버가 반환한 값을 표시한다. 저장 실패 시 입력을 유지한다. 스프라이트 검색에서는 원본 종류와 경로별로 관리 서버의 `.local/sprite-labels.sqlite3`에 저장한다. 기본값 복원은 해당 라벨만 지운다.
+[편집 가능한 라벨](../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/components-tool-card.html#editable-label)은 상세 보기 버튼과 분리된 카드 제목에 사용한다. CardGallery의 renderLabel에서 EditableLabel을 제공한다. 연필 버튼에 대상 이름과 동작을 명시하고 저장 성공 후 서버가 반환한 값을 표시한다. 저장 실패 시 입력을 유지한다. 스프라이트 검색에서는 원본 종류와 경로별로 관리 서버의 `.local/sprite-labels.sqlite3`에 저장한다. 기본값 복원은 해당 라벨만 지운다.

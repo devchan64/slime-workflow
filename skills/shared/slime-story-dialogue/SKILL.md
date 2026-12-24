@@ -15,7 +15,7 @@ description: SLIME 캐릭터 스토리에서 전체 시나리오를 고려해 �
 
 ## 전체 이야기에서 근거 찾기
 
-1. 소유 저장소의 AGENTS.md와 비공개 설계 루트 `slime-server-private/docs/design/world/character-story/`를 확인한다. `classification.yaml`로 대상 범위와 순서를 찾고 `scenario.md`, `flow.md`, `characters.md`에서 결말까지의 사건, 인물의 동기와 상대별 호칭을 확인한다. 작법과 재생 규칙은 `scenario-writing-guide.md`, `dialogue-pilot-review.md`를 따른다.
+1. 소유 저장소의 AGENTS.md와 비공개 설계 루트 `slime-lore/world/character-story/`를 확인한다. `slime-server-private/docs/design/world/character-story/classification.yaml`로 대상 범위와 순서를 찾고 `scenario.md`, `flow.md`, `characters.md`에서 결말까지의 사건, 인물의 동기와 상대별 호칭을 확인한다. 작법과 재생 규칙은 `scenario-writing-guide.md`, `dialogue-pilot-review.md`를 따른다.
 2. 요청한 판본을 우선한다. 연속 편집 중에는 최신 편집 초안을 다시 읽고 발행 검수본·채택 원장과 차이를 확인한다. 자료에 접근할 수 없으면 확인한 판본과 한계를 밝힌다. 설정 예문, 과거 검수 기록, 삽화 설명을 실제 대사로 인용하지 않는다.
 3. 직전·직후 장면에 더해 반복되는 말, 약속, 신호, 소품, 증언을 후속 회상과 결말에서 역으로 찾는다. 단어가 달라도 같은 행동을 가리키는지 본다. 실제 사건, 인물이 그때 아는 사실, 플레이어가 본 정보, 나중에 밝혀지는 진실을 나눈다. 후속 회상이 현행 사건과 어긋나면 양쪽 장면을 제시하고 어느 쪽을 고칠지 근거를 든다.
 

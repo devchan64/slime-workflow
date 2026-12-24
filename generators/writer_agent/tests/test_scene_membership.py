@@ -104,18 +104,21 @@ class StoryMembershipIntegration(unittest.TestCase):
 
     def test_recover_membership_and_reject_obsolete_proposal(self):
         source_design_root = Path(__file__).resolve().parents[4] / 'slime-server-private/docs/design'
-        if not (source_design_root / STORY_REGISTER_PATH).exists():
+        lore_root = Path(__file__).resolve().parents[4] / 'slime-lore'
+        if not (source_design_root / STORY_REGISTER_PATH).exists() or not (lore_root / 'world/character-story/scenes').is_dir():
             self.skipTest('본편 등록부가 포함된 작업공간에서 실행하세요.')
         with TemporaryDirectory() as temporary_directory:
             temporary_workspace_root = Path(temporary_directory)
             design_document_root = temporary_workspace_root / 'docs'
             story_relative_root = Path(STORY_REGISTER_PATH).parent
             shutil.copytree(source_design_root / story_relative_root, design_document_root / story_relative_root)
+            story_root = temporary_workspace_root / 'lore'
+            shutil.copytree(lore_root / story_relative_root, story_root / story_relative_root)
             writer_state_root = temporary_workspace_root / 'state'
             writer_state_root.mkdir()
-            workspace_config_values = dict(document_root=str(design_document_root), state_root=str(writer_state_root),
+            workspace_config_values = dict(story_document_root=str(story_root), lore_document_root=str(story_root), document_root=str(design_document_root), state_root=str(writer_state_root),
                                            write_roots=['world'], excluded_roots=[], protected_paths=[], catalog_path=None)
-            original_scene_record = read_story_scene_evidence(design_document_root, {'scene_id':'CS-GARAM-SC0004'})
+            original_scene_record = read_story_scene_evidence(workspace_config_values, {'scene_id':'CS-GARAM-SC0004'})
             membership_edit_request = {key:original_scene_record[key] for key in ('scene_id','revision','source_hash')}
             membership_edit_request['event_id'] = 'CS-GARAM-EV002'
             membership_job_receipt = propose_story_membership_edit(workspace_config_values, membership_edit_request)
@@ -136,8 +139,8 @@ class StoryMembershipIntegration(unittest.TestCase):
             self.assertEqual(interrupted_worker_process.exitcode, 73)
             apply_result_record = apply_reviewed_proposal(workspace_config_values, proposal_job_root, membership_proposal_record)
             self.assertEqual(apply_result_record['paths'], [STORY_REGISTER_PATH])
-            self.assertEqual(inspect_scene_membership_consistency(design_document_root)['issues'], [])
-            moved_scene_record = read_story_scene_evidence(design_document_root, {'scene_id':'CS-GARAM-SC0004'})
+            self.assertEqual(inspect_scene_membership_consistency(workspace_config_values)['issues'], [])
+            moved_scene_record = read_story_scene_evidence(workspace_config_values, {'scene_id':'CS-GARAM-SC0004'})
             self.assertEqual(moved_scene_record['event'], 'CS-GARAM-EV002')
             self.assertEqual(moved_scene_record['text'], original_scene_record['text'])
             with self.assertRaisesRegex(ValueError, '판본'):
@@ -146,11 +149,11 @@ class StoryMembershipIntegration(unittest.TestCase):
             request = {key: moved_scene_record[key] for key in ('scene_id', 'revision', 'source_hash')}
             with self.assertRaisesRegex(ValueError, '재편성'):
                 propose_story_membership_edit(workspace_config_values, dict(request, event_id='CS-GARAM-EV003'))
-            manuscript = design_document_root / moved_scene_record['source']
+            manuscript = story_root / moved_scene_record['source']
             self.assertEqual(moved_scene_record['text'], manuscript.read_text())
             original = manuscript.read_text()
             manuscript.write_text(original + '\n[CS-GARAM-CH001 장](../reading-order.md) · [CS-GARAM-EV001 사건](old.md)\n')
-            issues = inspect_scene_membership_consistency(design_document_root)['issues']
+            issues = inspect_scene_membership_consistency(workspace_config_values)['issues']
             self.assertEqual([issue['scene_id'] for issue in issues], ['CS-GARAM-SC0004'])
             manuscript.write_text(original)
             heading = next(line for line in moved_scene_record['text'].splitlines() if line.startswith('## '))

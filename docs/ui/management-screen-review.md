@@ -125,7 +125,7 @@ I2V와 Ref2VA의 시드 상한은 2,147,483,647, 이미지 생성의 상한은 4
 
 ## 펼친 편집기의 숫자 오류와 접힌 제목
 
-[공통 펼치기 레이아웃](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-disclosure.html)은 수정이 필요한 입력의 상태를 제목에서도 안내한다. 등록 전 빌보드 후보의 표시 높이에 −1을 넣거나 스프라이트의 게임 출력 신체 높이에 0을 넣으면 본문에 오류가 표시됐지만 접힌 제목에서는 알 수 없었다. 각 입력의 기존 오류 상태를 제목에도 연결했다.
+[공통 펼치기 레이아웃](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout-disclosure.html)은 수정이 필요한 입력의 상태를 제목에서도 안내한다. 등록 전 빌보드 후보의 표시 높이에 −1을 넣거나 스프라이트의 게임 출력 신체 높이에 0을 넣으면 본문에 오류가 표시됐지만 접힌 제목에서는 알 수 없었다. 각 입력의 기존 오류 상태를 제목에도 연결했다.
 
 실제 Chrome 기본 배율과 200%에서 두 영역을 각각 접자 제목에 ‘입력 확인 필요’가 표시됐다. 다시 열자 −1과 0이 유지됐고, 각각 320과 80.5로 수정하면 입력 오류와 제목 안내가 함께 해제됐다.
 
@@ -212,7 +212,7 @@ DB의 야외필드·도시 인덱스에 등재된 맵은 기존처럼 배치 검
 
 현행 맵 참조가 없고 fallen-canopy만 참조하는 빌보드는 원장 기준 7종이다. 그중 `fallen-canopy-debris-flat-decay-1x1-v1`의 변경 검토에서 보관된 경로가 ‘영향 맵’으로 표시된 뒤 아래에 같은 경로가 미검사 경고로 반복됐다. 카탈로그와 대화 제안의 검토표를 공용으로 구성해 맵 경로와 배치 검토 결과를 한 행에 표시한다. 이 에셋은 기본 배율과 200%에서 보관 경로 한 행과 미검사 사유를 확인했다. 200%에서 ‘넓은 잎 잡초’는 돌온재의 충돌 경고와 보관 맵의 미검사 안내가 서로 다른 행에 표시됐고, ‘돌온재 수리품 인계 선반’은 참조 맵이 없다는 문구를 표시했다. 실제 화면 검수는 카탈로그에서 진행했고 대화 제안은 렌더링 테스트에서 확인했다.
 
-통합 가이드 [대상별 검토 결과 표](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components-feedback.html#review-table)에 경고·미검사·빈 상태의 HTML 예시를 추가했다. Chrome 기본 배율과 200%에서 컴포넌트 목차의 링크로 해당 예시에 도달했다. 두 표 모두 2열이며 빈 상태는 두 열을 합친 한 셀이다. 각 표와 문서의 가로 넘침은 0px였다.
+통합 가이드 [대상별 검토 결과 표](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/components-feedback.html#review-table)에 경고·미검사·빈 상태의 HTML 예시를 추가했다. Chrome 기본 배율과 200%에서 컴포넌트 목차의 링크로 해당 예시에 도달했다. 두 표 모두 2열이며 빈 상태는 두 열을 합친 한 셀이다. 각 표와 문서의 가로 넘침은 0px였다.
 
 ### 빌보드 원본 투명 여백 크롭
 
@@ -454,7 +454,7 @@ GPU 자동 갱신의 기존 상자는 13×13px, 라벨 높이는 21px였다. 보
 
 실제 문서 폴더 오류로 이력 검색이 실패한 뒤 섹션을 접으면 제목에는 ‘검색과 선택 결과’만 남았다. 공통 펼치기 기준에 맞춰 조회 중에는 ‘이력 검색 중’, 실패하면 ‘이력 검색 실패’를 제목에 표시한다. 수정 후 기본 배율과 200%에서 검색 실패 후 Enter로 접어 실패 표시를 확인했다. 다시 열면 검색어와 설정 파일 안내가 유지됐고, 같은 검색어로 재시도할 수 있었다. 정상 결과 열기는 기존 이력이 있는 작업 공간 연결 후 검수한다.
 
-[통합 HTML 가이드의 조회 상태 예시](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-disclosure.html#lookup-state)에도 같은 제목과 상태를 반영했다. Chrome 기본 배율과 200%에서 각 제목에 Enter를 눌러 한 항목을 펼친 채 다른 항목을 접을 수 있었고, 조작한 제목에 초점이 남았다. 두 배율에서 문서 가로 넘침은 없었다.
+[통합 HTML 가이드의 조회 상태 예시](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout-disclosure.html#lookup-state)에도 같은 제목과 상태를 반영했다. Chrome 기본 배율과 200%에서 각 제목에 Enter를 눌러 한 항목을 펼친 채 다른 항목을 접을 수 있었고, 조작한 제목에 초점이 남았다. 두 배율에서 문서 가로 넘침은 없었다.
 
 현재 설계 문서는 `slime-server-private/docs/design`에 있고, 설정된 두 경로의 상위 디렉터리인 `slime-backend`는 현재 작업공간에 없다. 새 문서 위치의 대응 경로에서도 기존 상태 폴더를 찾지 못했다. 준비 상태 및 이력 검색의 공용 안내에 원문 위치(`document_root`)와 기존 이력 위치(`state_root`)를 구분해 표시했다. 실제 기본 배율과 200%에서 두 경로 이름이 각 섹션에 표시됐고, 재조회 후 작성 지시·수정 대상·검색어가 유지됐다. 기존 이력 폴더 연결 후 정상 검색을 재검한다.
 
@@ -1145,7 +1145,7 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 
 ## 검수 기준과 범위
 
-서식은 페이지 제목 18px, 주요 구역 제목 16px를 기준으로 비교했다. 같은 화면 역할을 가진 별칭은 행 수에 포함되므로 경로 건수와 개별 제목 수를 함께 본다. 일반 조작의 최소 높이는 44 CSS px이고, 패널 내부의 독립 스크롤과 문서 전체의 가로 스크롤을 구분했다. [글자·행간 기준](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#section-spacing) · [레이아웃과 카드 경계](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-disclosure.html#card-boundary)
+서식은 페이지 제목 18px, 주요 구역 제목 16px를 기준으로 비교했다. 같은 화면 역할을 가진 별칭은 행 수에 포함되므로 경로 건수와 개별 제목 수를 함께 본다. 일반 조작의 최소 높이는 44 CSS px이고, 패널 내부의 독립 스크롤과 문서 전체의 가로 스크롤을 구분했다. [글자·행간 기준](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#section-spacing) · [레이아웃과 카드 경계](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout-disclosure.html#card-boundary)
 
 게시본 교체 전후 두 버전에서 게임 UI 문서 2개의 메뉴와 직접 주소를 재조회했다. 두 버전 모두 운영 대화로 이동했다. 소스에 남은 종료 경로는 별도 표에 기록했다. 생성·발송·삭제·원본 덮어쓰기를 수반하는 상태와 기존 기록에서 도달하지 못한 결과는 실측 통계에서 제외한다.
 
@@ -1453,7 +1453,7 @@ Agent Hub는 200%에서 문서 폭이 화면보다 1192 CSS px 넓었다. 메시
 
 ## 독립 이력의 카드와 페이지 이동
 
-[통합 가이드의 카드 갤러리](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-history.html)와 [생성 이력 사례](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/case-history.html)를 기준으로 독립 이력의 첫 페이지를 열었다. 같은 서비스에서도 독립 화면과 대화 패널은 따로 확인했다.
+[통합 가이드의 카드 갤러리](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout-history.html)와 [생성 이력 사례](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/case-history.html)를 기준으로 독립 이력의 첫 페이지를 열었다. 같은 서비스에서도 독립 화면과 대화 패널은 따로 확인했다.
 
 | 주소 | 첫 페이지 카드 수(기본/200%) | 카드 간격 | 검색과 페이지 이동 버튼 | 카드 펼침·복귀 | 다음·이전 페이지 왕복 |
 |---|---|---|---|---|---|
@@ -1511,7 +1511,7 @@ stonewarm와 소금여울(saltford)에서 빌보드 리소스 로드 실패가 �
 
 ## 팔레트와 초점 실측
 
-[공통 컬러 팔레트](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/palette.html)에 맞춰 등록 주소별 루트 배경, 카드 배경·테두리, 강조색 버튼 글자를 계산된 CSS 색으로 확인했다. 루트와 카드의 수치는 해당 요소의 CSS 색이며 전체 화면의 픽셀 색을 뜻하지 않는다. 표에서 분모는 목적 화면에 도달해 해당 요소의 색을 실제로 읽은 주소 수다.
+[공통 컬러 팔레트](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/palette.html)에 맞춰 등록 주소별 루트 배경, 카드 배경·테두리, 강조색 버튼 글자를 계산된 CSS 색으로 확인했다. 루트와 카드의 수치는 해당 요소의 CSS 색이며 전체 화면의 픽셀 색을 뜻하지 않는다. 표에서 분모는 목적 화면에 도달해 해당 요소의 색을 실제로 읽은 주소 수다.
 
 | 관측 항목 | 기준 | 기본 배율 일치/측정 | 200% 일치/측정 |
 |---|---|---|---|
@@ -1598,7 +1598,7 @@ MiniMax-Music3는 [워크플로우 클라이언트 명세](../management-clients
 
 ## GPU 현황 패널과 통합 가이드 대조 · 2026-12-13
 
-헤르메스 입력 영역에서 GPU 현황을 열고 [통합 가이드의 GPU 사례](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/case-gpu.html)와 대조했다. Chrome 기본 배율(1178 CSS px)과 200%(589 CSS px)에서 장치 연산 사용률, 여유 VRAM, 프로세스별 VRAM을 상세를 열기 전에 읽을 수 있었다. 두 배율에서 문서 가로 넘침은 0px였다. 측정 시 프로세스는 1개였으며 여러 프로세스 사이의 순위 변경은 실측하지 못했다.
+헤르메스 입력 영역에서 GPU 현황을 열고 [통합 가이드의 GPU 사례](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/case-gpu.html)와 대조했다. Chrome 기본 배율(1178 CSS px)과 200%(589 CSS px)에서 장치 연산 사용률, 여유 VRAM, 프로세스별 VRAM을 상세를 열기 전에 읽을 수 있었다. 두 배율에서 문서 가로 넘침은 0px였다. 측정 시 프로세스는 1개였으며 여러 프로세스 사이의 순위 변경은 실측하지 못했다.
 
 프로세스 제목에서 Enter를 눌러 상세를 열고 3초 갱신 주기가 지난 뒤 펼침·초점 유지와 작업 ID 복사 버튼 노출을 확인했다. 기본 배율에서 검수 브라우저의 GPU 상태 요청만 차단하자 오류와 마지막 조회값이 함께 표시됐다. 요청을 다시 허용한 뒤 오류가 사라지고 열림과 초점이 유지됐다. 실제로 미측정값을 반환하는 장치는 이 회차에 관찰하지 못했다. 동일 컴포넌트의 정적 렌더링에서 미측정·0을 구분하고 VRAM 4,096 MiB, 0 MiB, 미측정 프로세스 순서로 표시하는 것을 별도 확인했다.
 
@@ -1626,11 +1626,11 @@ Antigravity ‘UI 검수 세션’은 589px의 실제 패널과 HTML 사례 캡�
 
 독립 화면에서 같은 도달 경로의 매개변수 변형을 묶어 대표 진입점 61곳을 순회했다. 기본 배율과 200% 모두 첫 Tab으로 링크·버튼·선택란 중 하나에 도달했다. 처음부터 펼침 제목이 보이는 54곳에서 첫 제목을 Enter로 전환하고 다시 Enter로 원래 상태와 초점을 복원했다. 처음 보이는 버튼, 단일 선택, 숫자 입력과 펼침 제목의 높이를 측정했다. 200%에서 스프라이트 ‘로컬 PNG 편집’ 23px, 빌보드 등록·후보 검수 제목 19px, 모델 파일 제목 24px, 지도 숫자 입력 41px를 확인했다.
 
-[공용 조작 최소 높이](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components-controls.html#control-height)를 기존 공용 CSS 선택자에 적용했다. 해당 편차가 있던 진입점 8곳(별칭 포함)을 두 배율에서 다시 열었다. 초기 표시된 검사 대상의 44px 미만 항목은 0개였으며 8곳 모두 첫 펼침 제목의 전환·복귀와 키보드 초점 유지를 확인했다. 닫힌 영역 안의 모든 조작을 측정한 결과는 아니다.
+[공용 조작 최소 높이](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/components-controls.html#control-height)를 기존 공용 CSS 선택자에 적용했다. 해당 편차가 있던 진입점 8곳(별칭 포함)을 두 배율에서 다시 열었다. 초기 표시된 검사 대상의 44px 미만 항목은 0개였으며 8곳 모두 첫 펼침 제목의 전환·복귀와 키보드 초점 유지를 확인했다. 닫힌 영역 안의 모든 조작을 측정한 결과는 아니다.
 
 ### 소수 입력 공통 컴포넌트
 
-[통합 가이드의 숫자 입력](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components-inputs.html#decimal-step-example)에 맞춰 단위, 감소·증가, 범위와 증감량을 공용 소수 입력에서 표시한다. 기본 배율과 200%에서 등록 건물의 그림자 열 이동은 0.375 → ↑ 0.475 → 감소 0.375였다. 두 증감 버튼은 각각 44×44 CSS px였고, 4에서는 증가 비활성, 직접 입력한 4.1에는 오류가 표시됐다. 등록 빌보드에서는 같은 입력이 0.375 → ↑ 0.425 → 감소 0.375로 움직였다. 두 화면 모두 편집 취소로 기존 값이 복원됐고 원본을 저장하지 않았다.
+[통합 가이드의 숫자 입력](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/components-inputs.html#decimal-step-example)에 맞춰 단위, 감소·증가, 범위와 증감량을 공용 소수 입력에서 표시한다. 기본 배율과 200%에서 등록 건물의 그림자 열 이동은 0.375 → ↑ 0.475 → 감소 0.375였다. 두 증감 버튼은 각각 44×44 CSS px였고, 4에서는 증가 비활성, 직접 입력한 4.1에는 오류가 표시됐다. 등록 빌보드에서는 같은 입력이 0.375 → ↑ 0.425 → 감소 0.375로 움직였다. 두 화면 모두 편집 취소로 기존 값이 복원됐고 원본을 저장하지 않았다.
 
 MiniMax H3 이미지→영상의 동작 LoRA와 영상 편집의 Motion Repair V2를 각각 활성화한 뒤 기본 배율과 200%에서 검사했다. 강도 입력에 아래·위 방향키를 누르면 동작 LoRA는 0.45 → 0.44 → 0.45, Motion Repair는 0.4 → 0.39 → 0.4로 돌아왔고 초점은 입력에 유지됐다. 두 화면 모두 0.01 증감 안내를 표시했고 감소·증가 버튼은 각각 44×44 CSS px였다. 생성 작업을 제출하지 않았다.
 
@@ -1638,7 +1638,7 @@ MiniMax H3 이미지→영상의 동작 LoRA와 영상 편집의 Motion Repair V
 
 실제 오디오 생성 이력에서 효과음 8건을 조회하고 페이지 크기를 5건으로 변경했다. 기본 배율과 200%에서 검수 브라우저의 관리 명령 요청만 차단하고 ‘다음 이력 페이지’에서 Enter를 눌렀다. 연결 실패 안내가 페이지 이동 버튼 위에 나타났고 1–5 / 8건과 다섯 작업 ID가 유지됐다. 초점은 다음 버튼에 돌아왔다. 요청을 허용한 뒤 Enter를 다시 누르자 6–8 / 8건이 표시되고 오류가 사라졌다. 마지막 페이지에서 초점은 사용 가능한 이전 버튼으로 이동했다.
 
-200%에서는 같은 읽기 요청을 브라우저에서 보류해 실제 30초 제한도 확인했다. 시간 초과 후 목록·초점 유지와 재시도 결과는 연결 실패 때와 같았다. [통합 가이드의 실패·시간 초과 사례](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/case-history.html#failed)와 같은 유지 범위, 재시도 대상, 오류 위치를 확인했다. 확대된 HTML의 두 사례 모두 가로 넘침은 0px였다. HTTP 503 응답 자체는 이번에 재현하지 않았다.
+200%에서는 같은 읽기 요청을 브라우저에서 보류해 실제 30초 제한도 확인했다. 시간 초과 후 목록·초점 유지와 재시도 결과는 연결 실패 때와 같았다. [통합 가이드의 실패·시간 초과 사례](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/case-history.html#failed)와 같은 유지 범위, 재시도 대상, 오류 위치를 확인했다. 확대된 HTML의 두 사례 모두 가로 넘침은 0px였다. HTTP 503 응답 자체는 이번에 재현하지 않았다.
 
 ### 게시 메뉴와 통합 가이드 최종 대조
 
@@ -1646,11 +1646,11 @@ MiniMax H3 이미지→영상의 동작 LoRA와 영상 편집의 Motion Repair V
 
 589 CSS px에서 GPU 패널을 다시 열었다. 상세를 접은 상태에서 여유 VRAM 7 GiB와 첫 프로세스의 VRAM 84.2 GiB가 보였다. Enter로 프로세스를 펼친 뒤 자동 갱신, 브라우저의 상태 요청 차단, 차단 해제를 차례로 실행했다. 세 단계 모두 펼침과 키보드 초점이 유지됐고 조회 실패 중에는 마지막 측정값이라는 안내가 보였다. 복구 후 오류가 사라졌다. 같은 폭의 GPU HTML 사례와 실제 화면 모두 문서 가로 넘침은 없었다.
 
-공통 기준은 [컴포넌트](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components.html), [레이아웃](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout.html), [화면별 사례](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/cases.html)에서 확인한다. 산출물 저장·삭제, 운영 작업 접수, 대기 요청 데이터가 필요한 시나리오는 각 화면 기록에 명시한 확인 범위를 따른다.
+공통 기준은 [컴포넌트](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/components.html), [레이아웃](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout.html), [화면별 사례](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/cases.html)에서 확인한다. 산출물 저장·삭제, 운영 작업 접수, 대기 요청 데이터가 필요한 시나리오는 각 화면 기록에 명시한 확인 범위를 따른다.
 
 ### GPU 현황의 장치 요약과 프로세스 비교
 
-헤르메스 GPU 패널을 기본 배율과 200%에서 열었다. 장치 요약에서 연산 사용률 100%와 남은 VRAM 7 GiB(전체 96 GiB), 닫힌 프로세스 행에서 해당 작업의 VRAM 84.2 GiB를 읽었다. 두 배율 모두 Enter로 상세를 열고 자동 갱신과 연결 실패·복구를 거쳐도 열림과 초점이 유지됐다. 검수 중 연결 차단은 해당 브라우저의 GPU 상태 조회에만 적용했다. [통합 가이드 사례](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/case-gpu.html)와 실제 화면에서 문서 가로 넘침은 없었다.
+헤르메스 GPU 패널을 기본 배율과 200%에서 열었다. 장치 요약에서 연산 사용률 100%와 남은 VRAM 7 GiB(전체 96 GiB), 닫힌 프로세스 행에서 해당 작업의 VRAM 84.2 GiB를 읽었다. 두 배율 모두 Enter로 상세를 열고 자동 갱신과 연결 실패·복구를 거쳐도 열림과 초점이 유지됐다. 검수 중 연결 차단은 해당 브라우저의 GPU 상태 조회에만 적용했다. [통합 가이드 사례](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/case-gpu.html)와 실제 화면에서 문서 가로 넘침은 없었다.
 
 Antigravity ‘UI 검수 세션’에서 589px의 실제 패널과 HTML 사례를 비교했다. 요약 두 열과 프로세스 점유량을 구분할 수 있었고 텍스트 잘림이나 겹침은 없었다. 사례의 미식별 프로세스 이름을 실제 화면 문구와 맞췄다.
 
@@ -1658,7 +1658,7 @@ Antigravity ‘UI 검수 세션’에서 589px의 실제 패널과 HTML 사례�
 
 ### GPU 메모리 상세
 
-기본 배율(1178 CSS px)과 200%(589 CSS px)에서 Enter로 ‘메모리 상세’를 열었다. VRAM 사용률 아래에서 사용·여유·총량을 행으로, 전용 VRAM과 공유 GTT를 열로 읽었다. 589px에서 사용량은 각각 58,918 MiB와 126 MiB였다. 자동 갱신 주기가 지난 뒤에도 상세는 열린 상태였고 초점은 펼침 제목에 남았다. 두 폭 모두 실제 패널과 [HTML 사례](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/case-gpu.html#gpu-memory-detail)의 상세 영역 가로 넘침은 0px였다.
+기본 배율(1178 CSS px)과 200%(589 CSS px)에서 Enter로 ‘메모리 상세’를 열었다. VRAM 사용률 아래에서 사용·여유·총량을 행으로, 전용 VRAM과 공유 GTT를 열로 읽었다. 589px에서 사용량은 각각 58,918 MiB와 126 MiB였다. 자동 갱신 주기가 지난 뒤에도 상세는 열린 상태였고 초점은 펼침 제목에 남았다. 두 폭 모두 실제 패널과 [HTML 사례](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/case-gpu.html#gpu-memory-detail)의 상세 영역 가로 넘침은 0px였다.
 
 ### 도구 탐색 순회 준비 · 2026-12-13
 
@@ -1679,7 +1679,7 @@ Antigravity ‘UI 검수 세션’에서 589px의 실제 패널과 HTML 사례�
 1. 기존 검수 대화에서 ‘메뉴 → 도구 탐색’을 열고 검색 초점을 확인한다. 분야 안에서 이름·기능 검색, 결과 0건, 검색어 지우기와 분야 초기화를 거쳐 전체 31개로 돌아오는지 확인한다.
 2. 위 순서대로 각 카드의 ‘새 창에서 열기’를 실행해 실제 목적 화면 제목과 로딩 완료를 확인한다. 새 창을 닫은 뒤 원래 대화의 검색어·분야·미전송 초안을 확인한다.
 3. 카드에 제공되는 행동을 각각 확인한다. ‘대화에 추가’는 전송 전 초안까지, ‘패널에서 열기’는 기존 세션에서 패널 진입과 닫기까지 확인한다. 화면 전용 3개에서는 ‘새 창에서 열기’만 제공하는지 확인한다.
-4. 키보드와 200% 확대에서 선택 표시·줄바꿈·초점 복귀를 [도구 탐색 HTML 사례](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/case-tool-search.html)와 비교한다. 카드별로 분야, 도구명, 실행한 행동, 실제 목적 화면, 결과, 재검 사유를 기록한다. 목록 조회 실패·다시 조회는 공통 패널에서 별도로 확인한다.
+4. 키보드와 200% 확대에서 선택 표시·줄바꿈·초점 복귀를 [도구 탐색 HTML 사례](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/case-tool-search.html)와 비교한다. 카드별로 분야, 도구명, 실행한 행동, 실제 목적 화면, 결과, 재검 사유를 기록한다. 목록 조회 실패·다시 조회는 공통 패널에서 별도로 확인한다.
 
 #### 카드와 목적 화면의 UI 가이드 판정
 
@@ -1696,7 +1696,7 @@ Antigravity ‘UI 검수 세션’에서 589px의 실제 패널과 HTML 사례�
 
 Qwen 이미지 레이어 분리의 완료 카드(`2026-12-13_15-09-17-f6da41fc`)에는 상태·시각·생성 설정이 보이지만 결과를 알아볼 썸네일이 없었다. 공용 이력의 `HistoryImage`는 일부 이미지·영상 서비스에서 이미 사용하며 Qwen 레이어 분리는 표시 대상에 포함되어 있지 않다.
 
-이미지·영상 생성 이력에서는 카드를 펼치기 전에도 작업 결과를 눈으로 구별할 수 있도록 [생성 이력 카드](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components-history-card.html#history-card)에 썸네일을 표시하는 방안을 제안한다. 이미지는 해당 작업의 결과 이미지, 영상은 완료된 영상의 대표 프레임을 사용한다. Qwen처럼 여러 레이어가 결과인 경우에는 합성 미리보기 제공 여부를 먼저 확인한다.
+이미지·영상 생성 이력에서는 카드를 펼치기 전에도 작업 결과를 눈으로 구별할 수 있도록 [생성 이력 카드](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/components-history-card.html#history-card)에 썸네일을 표시하는 방안을 제안한다. 이미지는 해당 작업의 결과 이미지, 영상은 완료된 영상의 대표 프레임을 사용한다. Qwen처럼 여러 레이어가 결과인 경우에는 합성 미리보기 제공 여부를 먼저 확인한다.
 
 이미지·영상 도구 순회 시에는 완료 카드의 썸네일과 펼친 결과가 같은 작업인지, 미리보기가 없거나 로딩에 실패해도 완료 상태와 결과 열기가 유지되는지 확인한다. 기존 적용·누락·완료 샘플 없음으로 구분해 기록한다.
 
@@ -1704,9 +1704,9 @@ Qwen 이미지 레이어 분리의 완료 카드(`2026-12-13_15-09-17-f6da41fc`)
 
 기존 검수 대화에서 검색어와 미전송 초안을 입력하고 각 카드의 동작을 실행했다. 기본 배율 1178 CSS px와 200% 589 CSS px에서 각각 새 창 31개, 대화 추가 28개, 내장 패널 열기·닫기 18개를 확인했다. 새 창의 실제 목적 화면을 읽은 뒤 창을 닫아 원래 분야·검색어·초안이 남았는지 확인했다. 대화 추가는 도구 ID와 초안 유지 및 입력란 초점까지, 패널은 제목과 닫은 뒤 메뉴 초점까지 확인했다. 메시지 전송과 생성 접수는 실행하지 않았다.
 
-**공통 판정.** 탐색 [카드](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components-tool-card.html#tool-card)와 [갤러리](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-history.html#tool-gallery) 기준 있음. 두 배율에서 카드명·제공 동작·새 창 목적지와 초안 복귀가 일치했다. [배경](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/palette-surfaces.html#surfaces)·[서식](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#type-scale)·[조작 높이](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components-controls.html#control-height) 기준 있음. 목적 문서 31곳의 유효 배경색은 모두 #081F23, 가로 넘침은 0px였다. 제목이 있는 화면은 18px였으며 전장 문서는 캔버스 표시를 확인했다. 각 목적 화면에서 처음 보이는 버튼과 펼침 제목을 표본으로 측정했고, 해당 조작은 최소 44px를 충족했다. 펼침 제목이 보인 경우 첫 제목의 Enter 전환, 재입력으로 이전 상태 복원과 초점을 확인했다. 이후 표의 ‘준수’는 이 범위와 기록한 행동에 한정한다.
+**공통 판정.** 탐색 [카드](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/components-tool-card.html#tool-card)와 [갤러리](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout-history.html#tool-gallery) 기준 있음. 두 배율에서 카드명·제공 동작·새 창 목적지와 초안 복귀가 일치했다. [배경](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/palette-surfaces.html#surfaces)·[서식](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#type-scale)·[조작 높이](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/components-controls.html#control-height) 기준 있음. 목적 문서 31곳의 유효 배경색은 모두 #081F23, 가로 넘침은 0px였다. 제목이 있는 화면은 18px였으며 전장 문서는 캔버스 표시를 확인했다. 각 목적 화면에서 처음 보이는 버튼과 펼침 제목을 표본으로 측정했고, 해당 조작은 최소 44px를 충족했다. 펼침 제목이 보인 경우 첫 제목의 Enter 전환, 재입력으로 이전 상태 복원과 초점을 확인했다. 이후 표의 ‘준수’는 이 범위와 기록한 행동에 한정한다.
 
-**공통 패널 편차와 수정.** 시작 시 검색 초점, 이미지 분야 10건 → 0건 → 검색어 삭제 10건 → 분야 초기화 31건, Escape 후 메뉴 초점을 두 배율에서 확인했다. 브라우저의 도구 목록 요청만 차단했을 때 영문 `Failed to fetch`가 노출됐다. 기존 한국어 연결 오류 처리로 수정한 뒤 같은 조건에서 ‘서버에 연결할 수 없습니다. 연결 상태를 확인하세요.’와 ‘도구 목록 다시 조회’를 확인했다. Enter로 다시 조회하자 31건과 검색 초점이 복원됐다. 가이드에 빠진 [목록 조회 상태](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/case-tool-search.html#tool-catalog-states) 사례와 초기화 동작·첫 결과 강조를 추가하고, 실제 페이지에 검색 라벨을 표시했다. Antigravity ‘UI 검수 세션’에서 589px의 카드 경계, 검색 라벨, 첫 결과 강조, 오류 안내 및 가로 잘림 여부를 재검했다.
+**공통 패널 편차와 수정.** 시작 시 검색 초점, 이미지 분야 10건 → 0건 → 검색어 삭제 10건 → 분야 초기화 31건, Escape 후 메뉴 초점을 두 배율에서 확인했다. 브라우저의 도구 목록 요청만 차단했을 때 영문 `Failed to fetch`가 노출됐다. 기존 한국어 연결 오류 처리로 수정한 뒤 같은 조건에서 ‘서버에 연결할 수 없습니다. 연결 상태를 확인하세요.’와 ‘도구 목록 다시 조회’를 확인했다. Enter로 다시 조회하자 31건과 검색 초점이 복원됐다. 가이드에 빠진 [목록 조회 상태](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/case-tool-search.html#tool-catalog-states) 사례와 초기화 동작·첫 결과 강조를 추가하고, 실제 페이지에 검색 라벨을 표시했다. Antigravity ‘UI 검수 세션’에서 589px의 카드 경계, 검색 라벨, 첫 결과 강조, 오류 안내 및 가로 잘림 여부를 재검했다.
 
 | 분야 · 카드 | 새 창에서 확인한 화면 | 제공 행동 | 가이드 · 실제 판정 | 재검 또는 후속 |
 |---|---|---|---|---|
@@ -1752,7 +1752,7 @@ Qwen 이미지 레이어 분리의 완료 카드(`2026-12-13_15-09-17-f6da41fc`)
 
 ### 2026-12-13 · Qwen 레이어 분리 완료 카드 재검
 
-- **가이드와 구현** — [다중 레이어의 대표 이미지](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components-history-card.html#layer-composite) 기준을 신설했다. 공통 생성 이력 카드는 같은 작업·시도의 원본 레이어를 저장 순서로 알파 합성한 PNG를 읽는다. 개별 레이어와 경계 병합본은 기존 상세에서 확인한다.
+- **가이드와 구현** — [다중 레이어의 대표 이미지](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/components-history-card.html#layer-composite) 기준을 신설했다. 공통 생성 이력 카드는 같은 작업·시도의 원본 레이어를 저장 순서로 알파 합성한 PNG를 읽는다. 개별 레이어와 경계 병합본은 기존 상세에서 확인한다.
 - **저장 결과 대조** — 작업 ID가 `2026-12-13_15-09-17-`로 시작하는 완료 작업 8건(접미사 `032b29a4`, `0eb57490`, `39358120`, `47754d28`, `6c1c0a68`, `ac5cf82b`, `e44823d8`, `f6da41fc`)을 확인했다. 각 시도에 원본 4장과 파생본 2~3장이 있었다. 8건 모두 HTTP로 받은 144×192 PNG가 원본 4장만 순서대로 합성한 축소 이미지와 모든 픽셀에서 일치했다. 지정 작업에서 입력과의 RGB 채널 평균 절대 오차(0~255)는 첫 레이어 35.35, 역순 합성 35.35, 저장 순서 합성 10.76이었다.
 - **실제 화면** — `2026-12-13_15-09-17-f6da41fc`의 시도 `dc79145de25e46f29469e07a97157347`을 100%(1178 CSS px)와 200%(589 CSS px)에서 확인했다. 두 배율에서 완료 카드의 합성 썸네일이 표시됐다. 썸네일 요청만 차단해도 완료 상태와 실패 문구가 보였고 Enter로 상세를 열어 기존 384px 너비 원본 레이어 4장을 확인했다. 차단 해제 후 ‘이력 새로고침’으로 썸네일이 복구됐다.
 - **범위** — 저장된 완료 결과로 확인했으며 신규 GPU 추론은 실행하지 않았다. 실제 화면에서 확인한 실패 조건은 미리보기 요청 실패다. 원본 레이어 파일 누락과 다른 시도 기록은 별도 단위 테스트로 확인했다.
@@ -1763,7 +1763,7 @@ Qwen 이미지 레이어 분리의 완료 카드(`2026-12-13_15-09-17-f6da41fc`)
 
 31개 도구 순회 당시 건물 에셋 관리 화면의 진입을 확인했지만, 목록 너비와 개별 카드의 내용을 대조하지 않고 준수로 기록했다. 기존 화면은 본문 최대 폭 90rem, 썸네일 폭 110px였고 배치 이름이 있는 건물도 긴 에셋 ID만 표시했다.
 
-[카드 갤러리](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-history.html) 기준에 맞춰 독립 본문 최대 폭을 56rem로 맞추고 18rem 기준 열과 8px 간격을 공통 CSS에서 읽도록 했다. [건물 목록 사례](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/case-building.html#asset-list)에 선택 카드의 이름·ID와 이름이 없는 경우를 명시했다.
+[카드 갤러리](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout-history.html) 기준에 맞춰 독립 본문 최대 폭을 56rem로 맞추고 18rem 기준 열과 8px 간격을 공통 CSS에서 읽도록 했다. [건물 목록 사례](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/case-building.html#asset-list)에 선택 카드의 이름·ID와 이름이 없는 경우를 명시했다.
 
 1차 수정 당시 등록된 건물 39종에서 기본 배율(1178 CSS px) 본문 896px·3열, 200%(589 CSS px) 본문 약 550px·1열을 확인했다. 두 배율 모두 썸네일은 80×80px였고 Enter로 다른 건물을 선택했다. ‘서점’ 검색, 빈 결과, 초기화, 다음·이전 페이지 이동을 확인했다. 이번 판정 범위는 건물 목록이다.
 
@@ -1771,12 +1771,12 @@ Antigravity ‘UI 검수 세션’은 두 배율에서 이름·ID 구분, 선택
 
 ### 2026-12-13 · 건물 등록 펼치기와 목록 사용성 재검
 
-기본 배율에서 검색 입력 41.6px, 건물 ID 입력 37.6px, 대화 링크 24px였고 체크박스 자체가 가로 862px로 늘어나 있었다. 건물 등록은 기본 펼침 요소에 독립된 폼 테두리가 붙어 있었다. 당시 균등 블록을 목록 카드까지 확대 적용한 판정은 철회했다. 아래 2열 측정은 수정 전 이력이다. 현재 건물 목록은 [카드 갤러리](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-history.html), 등록 앵커와 속성 입력은 [균등 블록](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-equal-blocks.html)을 따른다.
+기본 배율에서 검색 입력 41.6px, 건물 ID 입력 37.6px, 대화 링크 24px였고 체크박스 자체가 가로 862px로 늘어나 있었다. 건물 등록은 기본 펼침 요소에 독립된 폼 테두리가 붙어 있었다. 당시 균등 블록을 목록 카드까지 확대 적용한 판정은 철회했다. 아래 2열 측정은 수정 전 이력이다. 현재 건물 목록은 [카드 갤러리](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout-history.html), 등록 앵커와 속성 입력은 [균등 블록](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout-equal-blocks.html)을 따른다.
 
 - **배치** — 실제 건물 39종의 첫 페이지 10개 카드는 379×100 CSS px였다. 1178 CSS px에서는 2열, 589 CSS px에서는 1열이었다. 카드·등록 앵커·표시 속성의 각 그룹에서 모든 블록의 너비와 높이가 같고 행·열 간격은 8px였다. 그룹의 가로 넘침은 없었다.
 - **조작 높이** — 실제 화면 두 배율에서 등록 제목, 검색·페이지 크기·ID·숫자 입력, 증감·페이지 버튼, 대화 링크는 44px였다. 체크박스 자체는 18×18px, 이름을 포함한 행은 44px였다. 파일 선택 입력은 배율별 약 50px와 49px였다.
 - **사용성** — Enter와 Space로 등록 영역을 열고 닫으며 제목 초점을 유지했다. 앵커 X에 17을 입력하면 제목에 ‘입력 확인 필요’가 표시됐고 다시 펼쳐도 값과 오류 설명이 남았다. 건물 카드 선택 시 상세 제목에 초점이 갔고 ‘건물 목록으로’에서 선택 카드로 돌아왔다. 등록·저장·삭제 명령은 실행하지 않았다.
-- **가이드 대조** — [건물 목록과 등록 사례](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/case-building.html#registration)의 렌더링에서도 두 배율에 각각 2열·1열, 8px 간격, 44px 펼침 제목과 가로 넘침 없음을 확인했다.
+- **가이드 대조** — [건물 목록과 등록 사례](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/case-building.html#registration)의 렌더링에서도 두 배율에 각각 2열·1열, 8px 간격, 44px 펼침 제목과 가로 넘침 없음을 확인했다.
 - **Antigravity 시각 검수** — ‘UI 검수 세션’에서 기본 배율과 200%의 펼침·목록 캡처 4장을 확인했다. 제목·입력·블록의 잘림이나 겹침은 관찰되지 않았다. 카드 테두리와 점선이 가깝게 보인다는 의견이 있었다. 기본 배율의 초기 캡처에는 썸네일이 비어 있어 화면에서 다시 확인했다. 목록 요청이 한 차례 실패한 뒤 재조회했고 두 배율 모두 첫 페이지 10장의 원본 너비가 512px로 확인됐다.
 
 건물 목록을 공통 카드 갤러리로 복원한 뒤 기본 배율(1178 CSS px)에서 3열, 200%(589 CSS px)에서 1열을 확인했다. 두 배율에서 이름 검색, 빈 결과, 검색 초기화, 키보드 선택, 다음·이전 페이지 이동을 재검했다. 첫 접속에서 목록 연결 오류가 한 차례 있었으며 재조회 후 실제 등록 목록으로 검수했다.
@@ -1808,7 +1808,7 @@ Antigravity ‘UI 검수 세션’은 두 배율에서 이름·ID 구분, 선택
 
 기본 배율 690 CSS px에서 조회·선택·펼침을 수행했다. 별도로 200% 확대(589 CSS px)에서 목적 화면 31개의 최초 본문 가로 넘침과 첫 Tab 이동을 점검했다. 측정 시점에 문서 전체가 가로로 넘친 곳은 0개였고 화면에 크기가 있는 요소로 첫 초점이 이동한 곳은 30개였다. 캔버스 전장은 아래에 별도 기록했다. 모든 위젯의 키보드 순서·시각적 대비·하위 상태까지 통과했다는 판정은 하지 않았다. 생성·모델 다운로드·저장·삭제·메시지 전송은 실행하지 않았다.
 
-대조 기준은 [목록과 카드 갤러리](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-history.html), [페이지 이동과 탐색 조작](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/layout-list-states.html), [44px 조작 높이와 펼치기](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components-controls.html), [값 선택과 입력](../../../slime-server-private/docs/design/system/specifications/client-rendering/ui-visual-guide/components-inputs.html)이다. 아래의 ‘확인’은 해당 행에 적은 동작과 상태에 한한다. 이력 건수는 검수 당시의 값이다.
+대조 기준은 [목록과 카드 갤러리](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout-history.html), [페이지 이동과 탐색 조작](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout-list-states.html), [44px 조작 높이와 펼치기](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/components-controls.html), [값 선택과 입력](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/components-inputs.html)이다. 아래의 ‘확인’은 해당 행에 적은 동작과 상태에 한한다. 이력 건수는 검수 당시의 값이다.
 
 | 도구 및 목적 화면 | 실제 동작과 결과 | 가이드 대조 또는 검수 경계 |
 |---|---|---|

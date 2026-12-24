@@ -73,7 +73,7 @@
 
 결계탑은 인근 도시가 관리하며 실제 높이는 3층 건물 규모다. 맵의 축소 비율을 삽화에 옮기지 않는다. 관리 도시의 건축 양식과 해당 탑의 원화를 확인해 실루엣·지붕·석재·창과 장식을 정한다. 이슬 초원 첫빛탑을 다른 도시의 표준형으로 복제하지 않는다.
 
-`slime-server-private/docs/design/world/cities/WARD-TOWERS.md`와 관리 도시의 `baseline/city/<도시>/README.md`를 대조한다. 관리 주체가 불명확하면 도시 문장을 추정하지 않는다. 이슬 초원은 `baseline/field/meadow/meadow-ward-tower-v1.png`를 따른다. 탑을 제외하는 컷은 탑이 없는 필드 원화를 첨부하고 프롬프트와 최종 화면에서 탑·봉화·깃발이 없는지 확인한다.
+`slime-lore/world/cities/WARD-TOWERS.md`와 관리 도시의 `baseline/city/<도시>/README.md`를 대조한다. 관리 주체가 불명확하면 도시 문장을 추정하지 않는다. 이슬 초원은 `baseline/field/meadow/meadow-ward-tower-v1.png`를 따른다. 탑을 제외하는 컷은 탑이 없는 필드 원화를 첨부하고 프롬프트와 최종 화면에서 탑·봉화·깃발이 없는지 확인한다.
 
 ## 장면에서 확인할 수 있는 정보
 

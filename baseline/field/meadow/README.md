@@ -97,7 +97,7 @@
 
 2026-12-17 사용자 채택 · 제작용 환경 기준. OpenAI Images API `gpt-image-2.6-sunburst`, 공통 화풍 v1.5.0, 1536×1024 PNG. 작업 `ward-meadow-20261217-180238`. 참조 순서는 게임의 `slime-assets/assets/buildings/ward-tower-v1.png`, 초원 조감도, 초원 수레길이다.
 
-- 세계관 근거는 `slime-server-private/docs/design/world/cities/WARD-TOWERS.md`다. 밝은 돌과 낮은 이끼, 청록 지붕과 수정 봉화를 유지한다. 불빛은 보호 범위의 표식이다.
+- 세계관 근거는 `slime-lore/world/cities/WARD-TOWERS.md`다. 밝은 돌과 낮은 이끼, 청록 지붕과 수정 봉화를 유지한다. 불빛은 보호 범위의 표식이다.
 - 왼쪽 아래 완만하게 기운 돌자리는 식사, 탑 앞 흙마당은 인계, 오른쪽 나무 뒤 굽이는 귀환 장면에 쓴다. 배치는 삽화 연속성을 위한 해석이며 맵과 보호 판정을 바꾸지 않는다.
 - 16:9로 옮길 때는 탑 위 수정이 잘리지 않게 여백을 확보한다. 식사 근접 컷에는 돌 표면만 보여도 된다. 장면에 없는 성벽이나 시설은 추가하지 않는다.
 

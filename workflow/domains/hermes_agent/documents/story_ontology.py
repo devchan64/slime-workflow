@@ -1,13 +1,13 @@
 """현행 등록부와 원고에서 판본이 있는 장면 근거를 구성한다."""
 from collections import defaultdict
 from hashlib import sha256
+from pathlib import Path
 import re
 
-from .documents import UniqueDocumentLoader, resolve_document_path
+from .documents import STORY_REGISTER_PATH, UniqueDocumentLoader, resolve_document_path
 import yaml
 
 
-STORY_REGISTER_PATH = 'world/character-story/classification.yaml'
 STORY_HEADING_PATTERN = re.compile(r'^(#{1,3})[ \t]+([^\r\n]+)', re.MULTILINE)
 
 
@@ -76,16 +76,25 @@ def ordered_story_records(register, root):
     return records
 
 
+def story_roots(workspace):
+    """기존 단일 문서 루트와 등록부·원고 분리 설정을 모두 지원한다."""
+    if isinstance(workspace, dict):
+        return Path(workspace['document_root']), Path(workspace.get('story_document_root', workspace['document_root']))
+    return workspace, workspace
+
+
 def read_story_scene_graph(design_document_root):
+    design_document_root, manuscript_root = story_roots(design_document_root)
+    story_directory = resolve_document_path(manuscript_root, 'world/character-story')
     story_register_path = resolve_document_path(design_document_root, STORY_REGISTER_PATH)
     story_register_bytes = story_register_path.read_bytes()
     story_register_record = yaml.load(story_register_bytes, Loader=UniqueDocumentLoader)
     story_scene_records = {}
-    for row in ordered_story_records(story_register_record, story_register_path.parent):
+    for row in ordered_story_records(story_register_record, story_directory):
         if row['level'] != 'scene':
             continue
         identifier = row['classification_id']
-        path = resolve_document_path(story_register_path.parent, row['source'])
+        path = resolve_document_path(story_directory, row['source'])
         raw = path.read_bytes()
         text = raw.decode('utf-8')
         if text.partition('\n')[0].rstrip('\r') != f"# {identifier} {row['title']}":
@@ -93,7 +102,7 @@ def read_story_scene_graph(design_document_root):
         start, end = index_manuscript_sections(text)[identifier]
         story_scene_records[identifier] = {
             'event': row['parent_id'], 'order': row['order'], 'title': row['title'],
-            'source': path.relative_to(design_document_root).as_posix(),
+            'source': path.relative_to(manuscript_root).as_posix(),
             'source_hash': sha256(raw).hexdigest(), 'start': start, 'end': end,
         }
     return {'register': STORY_REGISTER_PATH, 'revision': sha256(story_register_bytes).hexdigest(), 'scenes': story_scene_records}
@@ -110,7 +119,8 @@ def read_story_scene_evidence(design_document_root, scene_lookup_request):
     selected_scene_record = current_story_graph['scenes'].get(requested_scene_identifier)
     if selected_scene_record is None:
         raise ValueError('현행 등록부에 없는 장면입니다.')
-    manuscript_source_bytes = resolve_document_path(design_document_root, selected_scene_record['source']).read_bytes()
+    design_document_root, manuscript_root = story_roots(design_document_root)
+    manuscript_source_bytes = resolve_document_path(manuscript_root, selected_scene_record['source']).read_bytes()
     current_register_bytes = resolve_document_path(design_document_root, STORY_REGISTER_PATH).read_bytes()
     if (sha256(manuscript_source_bytes).hexdigest() != selected_scene_record['source_hash']
             or sha256(current_register_bytes).hexdigest() != current_story_graph['revision']):

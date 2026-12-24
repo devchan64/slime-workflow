@@ -9,7 +9,7 @@ import re
 import traceback
 import uuid
 from . import prepare,runtime
-from .documents import DEFAULT_WORKSPACE_CONFIG,load_workspace_config,lock_workspace_state,read_yaml_document,save_yaml_document,snapshot_document_hashes,scan_workspace_documents,calculate_content_hash,resolve_document_path,allow_document_write
+from .documents import DEFAULT_WORKSPACE_CONFIG,load_workspace_config,lock_workspace_state,read_yaml_document,save_yaml_document,snapshot_document_hashes,scan_workspace_documents,calculate_content_hash,resolve_workspace_read,allow_document_write
 from .index import learn_document_index,load_current_index,rank_document_chunks,find_duplicate_candidates
 from .agent import (WRITER_SYSTEM_PROMPT,WRITER_OUTPUT_SCHEMA,WRITER_REVIEW_PROMPT,WRITER_REVIEW_SCHEMA,DUPLICATE_SYSTEM_PROMPT,DUPLICATE_OUTPUT_SCHEMA,collect_writing_context,available_writing_folders,build_writing_proposal,inspect_writer_draft,apply_writer_review,build_duplicate_proposal,public_chunk_record)
 from .agent import EDIT_SYSTEM_PROMPT,EDIT_OUTPUT_SCHEMA,edit_target_paragraphs,build_edit_proposal
@@ -75,7 +75,7 @@ def create_writer_job(current_config_values,current_request_values):
     validate_job_request(current_request_values)
     if current_request_values['mode']=='edit':
         target=current_request_values['target_path']
-        if not allow_document_write(current_config_values,target) or not resolve_document_path(Path(current_config_values['document_root']),target).is_file():
+        if not allow_document_write(current_config_values,target) or not resolve_workspace_read(current_config_values,target).is_file():
             raise ValueError('수정 대상이 없거나 허용된 문서가 아닙니다.')
     current_job_identifier=datetime.now(ZoneInfo('Asia/Seoul')).strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:8]
     current_job_root=resolve_job_directory(current_config_values,current_job_identifier)

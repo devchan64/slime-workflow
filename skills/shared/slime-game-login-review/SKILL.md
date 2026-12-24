@@ -73,7 +73,7 @@ description: SLIME 로컬 게임 프런트엔드를 브라우저에서 검수할
 - 프런트 프록시가 연결하는 실제 API와 워커가 수정한 대본을 읽는지 확인한다. 다른 포트의 컨테이너나 로컬 파일만 보고 실행 버전을 판단하지 않는다.
 - 새 전투인지 기존 전투 재접속인지 먼저 구분한다. 대본의 `battleActor`는 전투 생성 시 적 유닛의 `monsterTypeId`에 복사된다. 기존 전투는 재접속해도 이전 값이 유지될 수 있다.
 - 승인 범위에서 장면과 적별로 서버 응답의 외형 ID와 실제 화면을 대조한다. 같은 외형을 쓰는 적도 각각 확인한다. 확인을 위해 보존 대상 전투를 종료하거나 저장 데이터를 직접 수정하지 않는다.
-- 상세 진단은 비공개 서버의 `docs/design/world/character-story/human-enemy-sprite-plan.md`를 참고한다.
+- 상세 진단은 세계관 저장소의 `slime-lore/world/character-story/human-enemy-sprite-plan.md`를 참고한다.
 
 ## 일반 전투와 관전 액션의 키 비교
 

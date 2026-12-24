@@ -1,5 +1,4 @@
 """장면 본문에 한정한 치환을 기존 작가 검토 작업으로 저장한다."""
-from pathlib import Path
 
 from .agent import build_document_change
 from .documents import (calculate_content_hash, lock_workspace_state, save_yaml_document,
@@ -20,7 +19,7 @@ def propose_story_body_edit(workspace_config_values, scene_edit_request):
         raise ValueError('수정 전후 본문 구절을 확인하세요.')
     with lock_workspace_state(workspace_config_values):
         scene_lookup_result = read_story_scene_evidence(
-            Path(workspace_config_values['document_root']), {'scene_id': scene_edit_request['scene_id']})
+            workspace_config_values, {'scene_id': scene_edit_request['scene_id']})
         if any(scene_edit_request[key] != scene_lookup_result[key] for key in ('revision', 'source_hash')):
             raise ValueError('장면을 조회한 뒤 등록부 또는 원고가 변경되었습니다.')
         current_document_entries = scan_workspace_documents(workspace_config_values)
@@ -66,15 +65,14 @@ def propose_story_body_edit(workspace_config_values, scene_edit_request):
 def propose_story_membership_edit(workspace_config_values, membership_edit_request):
     from .story_membership import plan_scene_membership_sources
     with lock_workspace_state(workspace_config_values):
-        current_document_root = Path(workspace_config_values['document_root'])
-        planned_source_changes = plan_scene_membership_sources(current_document_root, membership_edit_request)
+        planned_source_changes = plan_scene_membership_sources(workspace_config_values, membership_edit_request)
         current_document_entries = scan_workspace_documents(workspace_config_values)
         proposal_change_entries = []
         for relative_document_path, (original_source_text, revised_source_text) in planned_source_changes.items():
             if current_document_entries[relative_document_path]['text'] != original_source_text:
                 raise ValueError('제안 생성 중 원문 변경')
             proposal_change_entries.append(build_document_change(relative_document_path, original_source_text, revised_source_text))
-        manuscript_relative_path = read_story_scene_evidence(current_document_root, {'scene_id': membership_edit_request['scene_id']})['source']
+        manuscript_relative_path = read_story_scene_evidence(workspace_config_values, {'scene_id': membership_edit_request['scene_id']})['source']
         current_job_identifier = create_writer_job(workspace_config_values, {
             'mode': 'edit', 'prompt': f"{membership_edit_request['scene_id']} 소속 변경", 'target_path': manuscript_relative_path})
         current_job_root = resolve_job_directory(workspace_config_values, current_job_identifier)

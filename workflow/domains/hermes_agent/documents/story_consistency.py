@@ -4,7 +4,7 @@ import re
 import yaml
 
 from .documents import UniqueDocumentLoader, calculate_content_hash, resolve_document_path
-from .story_ontology import STORY_REGISTER_PATH, index_manuscript_sections, read_story_scene_graph
+from .story_ontology import story_roots, STORY_REGISTER_PATH, index_manuscript_sections, read_story_scene_graph
 
 
 SCENE_LIST_LINK = re.compile(r'(?m)^\[(CS-GARAM-SC[0-9]{4}) [^\n]+?\]\(CS-GARAM-SC[0-9]{4}\.md\)$')
@@ -31,7 +31,8 @@ def validate_story_document_change(path, before, after):
 
 def inspect_scene_membership_consistency(design_document_root):
     graph = read_story_scene_graph(design_document_root)
-    register = resolve_document_path(design_document_root, STORY_REGISTER_PATH)
+    register = resolve_document_path(story_roots(design_document_root)[0], STORY_REGISTER_PATH)
+    manuscript = resolve_document_path(story_roots(design_document_root)[1], 'world/character-story')
     raw = register.read_bytes()
     if calculate_content_hash(raw) != graph['revision']:
         raise ValueError('검사 중 등록부 변경')
@@ -46,15 +47,15 @@ def inspect_scene_membership_consistency(design_document_root):
         identifier = row['classification_id']
         if row['level'] == 'event' and row['source'] not in checked_guides:
             checked_guides.add(row['source'])
-            guide = resolve_document_path(register.parent, row['source']).read_text()
+            guide = resolve_document_path(manuscript, row['source']).read_text()
             for link in SCENE_LIST_LINK.findall(guide):
                 check(row['source'], '등록부에서 조회', link)
         if row['level'] == 'scene':
-            path = resolve_document_path(register.parent, row['source'])
+            path = resolve_document_path(manuscript, row['source'])
             text = path.read_text()
             for link in SCENE_PARENT_LINK.findall(text):
                 check(row['source'], '등록부에서 조회', link)
-    for path in sorted((register.parent / 'scenes').glob('CS-GARAM-SC[0-9][0-9][0-9][0-9].md')):
+    for path in sorted((manuscript / 'scenes').glob('CS-GARAM-SC[0-9][0-9][0-9][0-9].md')):
         identifier = path.stem
         check('register', True, identifier in graph['scenes'])
     return dict(revision=graph['revision'], scenes_checked=len(graph['scenes']), issues=issues)

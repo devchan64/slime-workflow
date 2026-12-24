@@ -20,9 +20,9 @@ class EpisodeReviewError(ValueError):
 
 
 def asset_catalog(root, *, verify_files=False):
-    locks = root.parents[3] / 'ledger/character-story/asset-locks'
+    locks = root.parents[2] / 'slime-server-private/ledger/character-story/asset-locks'
     loader = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
-    assets = Path(os.environ.get('SLIME_ASSETS_ROOT', root.parents[4] / 'slime-assets'))
+    assets = Path(os.environ.get('SLIME_ASSETS_ROOT', root.parents[2] / 'slime-assets'))
     catalog = assets / 'ledger/catalog'
     registered = {}
     for path in sorted(catalog.glob('story-garam-ep*.yaml')):
@@ -157,7 +157,7 @@ def story_progress(root, *, verify_files=False):
 def episode_review(episode, root=None):
     if root is None:
         assets = Path(os.environ.get('SLIME_ASSETS_ROOT', Path(__file__).resolve().parents[3] / 'slime-assets'))
-        root = assets.parent / 'slime-server-private/docs/design/world/character-story'
+        root = assets.parent / 'slime-lore/world/character-story'
     root = Path(root).resolve()
     episode = re.sub(r'^MS-S01-(?=EP[0-9]{2}$)', 'CS-GARAM-', episode)
     if not re.fullmatch(r'CS-GARAM-EP\d+', episode):
@@ -213,7 +213,7 @@ if __name__ == '__main__':
     parser.add_argument('--json', action='store_true')
     options = parser.parse_args()
     assets_root = Path(os.environ.get('SLIME_ASSETS_ROOT', Path(__file__).resolve().parents[3] / 'slime-assets'))
-    story_root = (assets_root.parent / 'slime-server-private/docs/design/world/character-story').resolve()
+    story_root = (assets_root.parent / 'slime-lore/world/character-story').resolve()
     report = story_progress(story_root, verify_files=options.verify_files)
     if options.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))

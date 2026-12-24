@@ -40,13 +40,13 @@
 
 2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [reed-crossing-eagle-eye-v1.png](reed-crossing-eagle-eye-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
-스토리 삽화는 에셋 저장소의 등록 원본에 연결한다. 장면의 시각적 참고이며 그림 속 시설·소품의 위치나 통행을 실제 맵의 배치로 확정하지 않는다. [현장 검수 기록](../../../../slime-server-private/docs/design/world/character-story/scene-trigger-review.md)에 따르면 중계소·적재장과 말뚝 등의 현장 표현은 미확정이다. 실제 위치와 이동은 등록 맵 원본을 따른다.
+스토리 삽화는 에셋 저장소의 등록 원본에 연결한다. 장면의 시각적 참고이며 그림 속 시설·소품의 위치나 통행을 실제 맵의 배치로 확정하지 않는다. [현장 검수 기록](../../../../slime-lore/world/character-story/scene-trigger-review.md)에 따르면 중계소·적재장과 말뚝 등의 현장 표현은 미확정이다. 실제 위치와 이동은 등록 맵 원본을 따른다.
 
 ## 이전 지역 환경 참고 v1 — 제작 이력
 
 - 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 에셋은 아니다.
 - 출처: OpenAI 내장 이미지 생성 `exec-43d8ba56-4e26-4808-894b-4ed2e77f5765.png`. 월드맵 썸네일 `image.ui.world-map.reed-crossing` v1, SHA-256 `892b489ae576c8874d3236f21533ad7ded339b03caba7cdf961e5d80f2a06b5b`. 색감·갈대·둑·물의 시각 참조. 전투 배경은 성·폭포 등 설정 확인이 안 된 부분이 있어 입력하지 않는다.
-- 근거: `slime-server-private/docs/design/world/cities/REGIONAL-LIFE.md`의 상인이 물이 아닌 마른 둑으로 건넌다는 지역 생활 설정; `slime-assets/assets/maps/field_waypoints/reed-crossing.yaml`의 안개 호수·갈대나루 연결; `slime-assets/assets/maps/field_tiles/reed-crossing.yaml`의 물·진흙 풀·풀 지형. 배치와 이동 판정은 맵 원본을 따른다.
+- 근거: `slime-lore/world/cities/REGIONAL-LIFE.md`의 상인이 물이 아닌 마른 둑으로 건넌다는 지역 생활 설정; `slime-assets/assets/maps/field_waypoints/reed-crossing.yaml`의 안개 호수·갈대나루 연결; `slime-assets/assets/maps/field_tiles/reed-crossing.yaml`의 물·진흙 풀·풀 지형. 배치와 이동 판정은 맵 원본을 따른다.
 - 생성 지시: Use case: stylized-concept. Create a landscape environmental baseline illustration for the fantasy game field Reed Crossing. Reference image 1 is the existing field thumbnail: use its palette, quiet water, tall reeds and earthen bank as visual anchors. Show a continuous dry earth causeway winding through shallow wetland, with water and reeds on both sides, viewed from a traveler-height oblique perspective. Soft painterly miniature fantasy, simplified natural forms, diffuse daylight, calm atmosphere. The path remains dry and traversable. No people, creatures, boats, bridges, distant city landmarks, text, grid or UI. This is an atmospheric reference, not a map layout.
 - 검토: 물과 갈대 사이로 끊기지 않은 마른 흙 둑이 보이며 썸네일의 색과 형태를 따른다. 인물·배·다리·도시·문자 없음.  둑의 형태는 실제 맵 좌표가 아니다.
 - 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.

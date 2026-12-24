@@ -4,7 +4,7 @@ import re
 import yaml
 
 from .documents import UniqueDocumentLoader, calculate_content_hash, resolve_document_path
-from .story_ontology import STORY_REGISTER_PATH, ordered_story_records, read_story_scene_evidence
+from .story_ontology import story_roots, STORY_REGISTER_PATH, ordered_story_records, read_story_scene_evidence
 
 
 def plan_scene_membership_sources(design_document_root, membership_edit_request):
@@ -18,14 +18,15 @@ def plan_scene_membership_sources(design_document_root, membership_edit_request)
     current_scene_evidence = read_story_scene_evidence(design_document_root, {'scene_id': moved_scene_identifier})
     if any(current_scene_evidence[key] != membership_edit_request[key] for key in ('revision', 'source_hash')):
         raise ValueError('조회한 등록부 또는 원고 판본이 변경되었습니다.')
-    register_path = resolve_document_path(design_document_root, STORY_REGISTER_PATH)
+    register_path = resolve_document_path(story_roots(design_document_root)[0], STORY_REGISTER_PATH)
+    manuscript = resolve_document_path(story_roots(design_document_root)[1], 'world/character-story')
     from .story_consistency import inspect_scene_membership_consistency
     existing_membership_report = inspect_scene_membership_consistency(design_document_root)
     if existing_membership_report['issues']:
         raise ValueError('소속 변경 전 등록부·원고 불일치를 먼저 확인하세요.')
     register_source_text = register_path.read_bytes().decode()
     register_document_record = yaml.load(register_source_text, Loader=UniqueDocumentLoader)
-    register_entity_entries = ordered_story_records(register_document_record, register_path.parent)
+    register_entity_entries = ordered_story_records(register_document_record, manuscript)
     register_document_record['records'] = register_entity_entries
     register_entity_lookup = {row['classification_id']: row for row in register_entity_entries}
     moved_scene_record = register_entity_lookup[moved_scene_identifier]
@@ -43,7 +44,7 @@ def plan_scene_membership_sources(design_document_root, membership_edit_request)
     register_entity_entries.insert(target_insert_index, moved_scene_record)
     if [row['classification_id'] for row in register_entity_entries if row['level'] == 'scene'] != original_scene_sequence:
         raise ValueError('이 이동에는 장면 번호 판본의 재편성이 필요합니다.')
-    origin_source_text = resolve_document_path(register_path.parent, moved_scene_record['source']).read_bytes().decode()
+    origin_source_text = resolve_document_path(manuscript, moved_scene_record['source']).read_bytes().decode()
     if (calculate_content_hash(origin_source_text.encode()) != current_scene_evidence['source_hash']
             or calculate_content_hash(register_source_text.encode()) != current_scene_evidence['revision']):
         raise ValueError('이동 계획 생성 중 원문 변경')
