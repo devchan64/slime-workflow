@@ -6,44 +6,118 @@
 
 ## 시작하기
 
-Python 3의 venv, Node.js 22와 npm을 준비한다. 렌더러는 준비된 번들로 설치하거나 프런트엔드 어댑터에서 빌드한다. 맵·에셋 조회에는 인접 `../slime-assets`가 필요하다. GPU 생성기 환경과 모델은 사용할 때 선택해 설치한다.
+### 1. 관리 도구 설치
+
+Linux에서 Git, Bash, curl, Python 3.12 이상의 venv·pip, Node.js 22와 npm을 준비한다. 각 명령은 slime-workflow 루트에서 실행한다. 같은 상위 폴더의 slime-frontend와 slime-assets를 사용한다. 기본 맵 잠금은 인접한 slime-server에서 읽는다.
 
 ```bash
 ./scripts/workflow.sh setup --scope management
+./scripts/workflow.sh setup --scope hermes-mcp
+. .venv/bin/activate
+python3 -c 'from yaml import CSafeLoader'
 npm ci --prefix ../slime-frontend
+```
+
+TUI의 gateway·gui Setup은 첫 번째 명령만 실행한다. 게이트웨이는 Agent Hub도 함께 시작하므로 두 번째 명령으로 `.local/hermes-mcp/bin/python`을 준비한다. 로컬 포트 8770부터 8773까지 비어 있어야 한다. 별도 MCP 클라이언트 등록, 모델 설치와 생성용 GPU는 기본 관리 화면 기동 검사에 필요하지 않다.
+
+### 2. 렌더러 설치
+
+아래 세 가지 중 하나만 실행한다. GUI 빌드 전에 필드와 전투 렌더러를 모두 설치해야 한다. 설치기는 두 매니페스트와 파일 해시를 검증한다. 현재 채택된 필드 1.0.293과 전투 1.0.91을 새로 빌드할 때는 첫 번째 방법을 사용한다.
+
+**채택본을 소스에서 재현하기** — 최신 게임용 소스와 에셋으로 빌드하면 버전이 같아도 town-renderer.mjs와 battle-renderer.mjs의 해시가 달라질 수 있다. 아래 명령은 두 저장소의 Git 이력에서 검증한 조합을 별도 폴더에 추출한다. 실행 중인 클라이언트나 에셋 저장소의 브랜치와 파일은 유지된다. 얕은 복제에 해당 커밋이 없다면 전체 이력이 있는 복제본이나 아래 배포 디렉터리를 사용한다.
+
+```bash
+(
+  set -eo pipefail
+  . .venv/bin/activate
+  mkdir -p .tmp
+  build_root=$(mktemp -d "$PWD/.tmp/renderer.XXXXXXXX")
+  mkdir "$build_root/slime-frontend" "$build_root/slime-assets"
+  git -C ../slime-frontend archive b23e066cde6ffff60156885850768882566ff5d0 | tar -xf - -C "$build_root/slime-frontend"
+  git -C ../slime-assets archive e7d9f83ee6fc1cea2235a6c64659b4c86b932b00 | tar -xf - -C "$build_root/slime-assets"
+  npm ci --prefix "$build_root/slime-frontend"
+  npm --prefix "$build_root/slime-frontend" run build:field-renderer
+  npm --prefix "$build_root/slime-frontend" run build:battle-renderer
+  SLIME_RENDERER_RELEASE_PATH="$build_root/slime-frontend/.tmp" ./scripts/workflow.sh setup --scope renderer
+)
+```
+
+**준비된 배포본 설치** — `/path/to/bundles`를 `field-renderer/<버전>/`과 `battle-renderer/<버전>/`이 들어 있는 상위 폴더로 바꾼다. 각 폴더에는 manifest.yaml과 명시된 배포 파일이 필요하다.
+
+```bash
+SLIME_RENDERER_RELEASE_PATH=/path/to/bundles ./scripts/workflow.sh setup --scope renderer
+```
+
+**인접 저장소에서 직접 빌드** — 현재 프론트엔드와 에셋이 채택된 렌더러의 입력과 일치하는 경우에만 사용한다. 매니페스트 불일치가 나오면 위 두 방법 중 하나를 사용한다.
+
+```bash
 ./scripts/workflow.sh setup --scope renderer
+```
+
+### 3. GUI 빌드와 에셋 연결
+
+```bash
 npm ci --prefix gui
 npm run build --prefix gui
-./scripts/workflow.sh                             # 전체 명령과 예시 보기 (--help도 동일)
 ./scripts/workflow.sh doctor
 ```
 
-준비된 배포 디렉터리에는 `field-renderer/<필드 버전>/`과 `battle-renderer/<전투 버전>/`이 필요하다. 두 디렉터리에는 각각 채택한 manifest.yaml과 해당 파일이 들어간다. 엔진 버전과 해시를 검증하고 설치 중 오류가 나면 이전 파일로 복구한다. 아래 방식은 프런트엔드 체크아웃이 필요 없다.
+파일 조회만 할 때는 연결 파일을 생략한다. 비공개 통합 개발에서는 먼저 slime-server-private의 `bash scripts/backend.sh dev setup`을 마친다. 게이트웨이를 처음 시작하기 전에 아래 명령으로 `.local/content/connection.yaml`을 만든다. 기존 파일이 있으면 경로와 포트만 대조한다. 인증 파일의 내용은 설정에 넣지 않는다.
 
-```sh
-SLIME_RENDERER_RELEASE_PATH=/path/to/bundles ./scripts/workflow.sh setup --scope renderer
-npm run build --prefix gui
+```bash
+(
+  set -eu
+  mkdir -p .local/content
+  test -s ../slime-server-private/.local/secrets/content_service_secret
+  test ! -e .local/content/connection.yaml
+  cat > .local/content/connection.yaml <<EOF
+serviceOrigin: http://127.0.0.1:8791
+assetRoot: "$(realpath ../slime-assets)"
+gatewayOrigin: http://127.0.0.1:8771
+gameServiceOrigin: http://127.0.0.1:18083
+gameSecretFile: "$(realpath ../slime-server-private/.local/secrets/content_service_secret)"
+EOF
+)
 ```
 
-배포 디렉터리를 지정하지 않으면 인접 프런트엔드의 npm 빌드를 사용한다. 렌더러 매니페스트가 바뀐 뒤에는 GUI 실행 전에 `./scripts/workflow.sh setup --scope renderer`와 `npm run build --prefix gui`를 다시 실행한다. `battle-renderer.mjs`의 해시가 다르면 로컬에 이전 버전이 남아 있을 수 있다. 설치 단계에서도 불일치하면 프런트엔드의 패키지 버전과 배포 매니페스트, 인접 에셋 원장을 함께 확인한다. 빌드에는 Python 3과 LibYAML을 지원하는 PyYAML이 필요하다.
+`serviceOrigin`은 에셋 API, `gameServiceOrigin`은 게임 콘텐츠 편집 API다. `assetRoot`는 ledger와 assets가 들어 있는 저장소 루트다. 별도 맵 소비자를 쓰는 경우 [필드 원장 편집과 동기화](#필드-원장-편집과-동기화) 절차도 확인한다.
 
-공개 맵을 조회하려면 아래 [필드 원장 편집과 동기화](#필드-원장-편집과-동기화) 절에서 소비자 잠금을 준비하고 같은 셸에서 시작한다. 게이트웨이는 GPU에 접근할 수 있는 환경에서 실행한다.
+### 4. 실행과 확인
+
+새 터미널에서 시작할 때는 먼저 `. .venv/bin/activate`를 실행해 프론트엔드 검수 빌드에서 LibYAML 지원 Python을 사용한다. 통합 실행과 개별 실행 중 하나를 선택한다.
 
 ```bash
 ./scripts/workflow.sh start
 ```
 
+워크스페이스 `slime.sh`는 아래 감시 명령을 gateway와 gui로 각각 실행한다. TUI에서는 `l`로 로그를 확인하고 gui부터 종료한다. 별도 터미널에서는 Ctrl+C로 종료한다.
+
 `start`는 두 포트가 비어 있을 때 게이트웨이와 GUI를 독립 실행한다. GUI 변경 감시가 필요하거나 두 서비스를 각각 운영하려면 통합 시작 대신 별도 터미널에서 실행한다.
 
 ```bash
 # 터미널 1: 명령 게이트웨이와 작업 서비스
-./scripts/workflow.sh gateway
+./scripts/workflow.sh gateway --watch
 
 # 터미널 2: 워크플로우 GUI
 ./scripts/workflow.sh gui --watch
 ```
 
-워크플로우 주소는 [http://127.0.0.1:8770/](http://127.0.0.1:8770/)이며 게이트웨이는 기본적으로 `127.0.0.1:8771`을 사용한다. GUI 없이도 게이트웨이를 통해 통합 CLI를 사용할 수 있다. `gui --help`, `gateway --help`, `test --help`, 검사 목록과 `help <서비스> [명령]`은 관리 가상환경을 설치하기 전에도 확인할 수 있다. 설치 전 서비스 도움말에서 음악 기본값과 표정 프리셋 목록은 생략되며, 관리 환경을 준비한 뒤 다시 확인할 수 있다.
+초기 빌드 중에는 포트가 열려도 응답이 늦을 수 있다. GUI 로그에 Application startup complete가 표시된 뒤 아래 명령으로 최종 HTTP 200을 확인한다.
+
+```bash
+curl -fsSL -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8770/
+```
+
+에셋 API를 연결했다면 slime-assets의 `dev start`가 8791 포트에서 수신을 시작한 뒤 다른 터미널에서 아래 명령을 실행한다. `database-status`도 빈 JSON 객체를 담은 파일이 필요하다. 최초 동기화가 끝나면 generation과 snapshotGeneration이 같고 pending은 false, consumerDelivery.state는 waiting이다.
+
+```bash
+mkdir -p .tmp
+payload=$(mktemp "$PWD/.tmp/status.XXXXXXXX")
+printf '{}\n' > "$payload"
+./scripts/workflow.sh command map-assets database-status --payload-file "$payload"
+```
+
+워크플로우 주소는 [http://127.0.0.1:8770/](http://127.0.0.1:8770/)이며 게이트웨이는 기본적으로 `127.0.0.1:8771`을 사용한다. 게이트웨이를 먼저 실행하고 `curl -fsS http://127.0.0.1:8771/management/health`로 응답을 확인한다. GUI 없이도 게이트웨이를 통해 통합 CLI를 사용할 수 있다. `gui --help`, `gateway --help`, `test --help`, 검사 목록과 `help <서비스> [명령]`은 관리 가상환경을 설치하기 전에도 확인할 수 있다. 설치 전 서비스 도움말에서 음악 기본값과 표정 프리셋 목록은 생략되며, 관리 환경을 준비한 뒤 다시 확인할 수 있다.
 
 ```bash
 ./scripts/workflow.sh command kimodo history
@@ -152,7 +226,7 @@ Git으로 관리하는 설정 예시는 [.env.local.example](.env.local.example)
 ./scripts/workflow.sh setup --scope heartmula-runtime # 빈 HeartMuLa 전용 ROCm 환경 준비
 ./scripts/workflow.sh setup --scope writer-runtime  # 작가·Hermes 공용 ROCm 서버와 작가 모델
 ./scripts/workflow.sh setup --scope hermes-runtime  # Hermes 고정 소스와 의존성
-./scripts/workflow.sh setup --scope hermes-mcp      # Codex MCP용 별도 환경
+./scripts/workflow.sh setup --scope hermes-mcp      # 게이트웨이의 Agent Hub와 Codex MCP용 환경
 ./scripts/workflow.sh model list                  # 등록 서비스별 상태·준비 명령 확인
 ./scripts/workflow.sh model status hermes-model   # 기존 게이트웨이로 상태 조회
 ./scripts/workflow.sh model prepare hermes-model  # 기존 준비 명령 접수

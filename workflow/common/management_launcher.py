@@ -71,7 +71,7 @@ def run_management_launcher(command_argument_values=None):
   시작·상태
     start       게이트웨이와 관리 화면 시작
     gui         관리 화면 실행 (--watch: 변경 감시)
-    gateway     게이트웨이 단독 실행
+    gateway     게이트웨이 단독 실행 (--watch: 변경 감시)
     snapshot    콘텐츠 스냅샷 작업 실행
     doctor      설치 및 서비스 상태 조회
   준비·검사
