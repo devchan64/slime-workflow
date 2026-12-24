@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {storyLabel,matchesStoryImage,reviewKind,productionRequest,choiceDisplay,changePictures,groups,screens,screenKey,screenLabel,reviewStep,playbackPath,followPlaybackPath} from "../../gui/ui/story/episode.mjs";
+import {storyLabel,matchesStoryImage,reviewKind,productionRequest,choiceDisplay,changePictures,groups,displayScreenFor,screens,screenKey,screenLabel,reviewStep,playbackPath,followPlaybackPath} from "../../gui/ui/story/episode.mjs";
 
 const row={scene:"CS-GARAM-SC0015",route:"DSL-01",screen:"step-04",asset:"a"};
 test("같은 그림은 경로를 합치고 분기별 그림은 따로 보존한다",()=>{
@@ -177,4 +177,13 @@ test("문서 오류는 요청한 에피소드에 표시하고 미등록일 때�
   await assert.rejects(readEpisodeResponse({status:502,json:async()=>{throw SyntaxError();}},episode,true),/HTTP 502/);
   const data={rows:[],scenes:{}};
   assert.equal(await readEpisodeResponse({ok:true,json:async()=>data},episode,false),data);
+});
+
+test("선행 지문 다음에 본 단계 번호를 표시하고 실제 ID와 다른 장면은 유지한다",()=>{
+  const display=displayScreenFor(["step-04.1","step-04.2","step-04","step-04.1"].map(screen=>({...row,screen})));
+  assert.equal(display(row),"step-04.3");
+  assert.equal(display({...row,screen:"step-04.1"}),"step-04.1");
+  assert.equal(display({...row,scene:"CS-GARAM-SC0016"}),"step-04");
+  assert.equal(display({...row,screen:"step-04-HOLD-1"}),"step-04-HOLD-1");
+  assert.equal(screenKey(row),"CS-GARAM-SC0015/step-04");
 });

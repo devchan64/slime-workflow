@@ -32,6 +32,21 @@ export function productionRequest(episode,row,note,context,candidate){
     reference:row.asset,instructions:note?.memo||"",proposal:candidate};
 }
 
+// 필터와 삽화 변형에 관계없이 장면별 선행 지문 다음에 본 단계 번호를 붙인다.
+export function displayScreenFor(rows){
+  const last=new Map();
+  for(const {scene,screen} of rows){
+    const match=/^(step-\d+)\.(\d+)$/.exec(screen);
+    if(!match)continue;
+    const key=scene+"/"+match[1];
+    last.set(key,Math.max(last.get(key)||0,Number(match[2])));
+  }
+  return ({scene,screen})=>{
+    const n=last.get(scene+"/"+screen);
+    return n?screen+"."+(n+1):screen;
+  };
+}
+
 export function screens(rows){
   const unique=new Map();
   const first=new Map(),variants=new Set();
