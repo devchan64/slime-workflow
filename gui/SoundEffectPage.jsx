@@ -202,6 +202,7 @@ function AudioGeneratorPage({music=false,embedded=false,session:embeddedSession=
   }
   return <article className={"audio-generator-page generator-page-common"+(embedded ? "" : " audio-standalone")}>{!embedded && <nav aria-label="워크플로우 탐색"><a href={"/management/assistant/"+(session?"?"+new URLSearchParams({session}):"")}>헤르메스 대화</a></nav>}
     <h1 className={embedded ? "embedded-page-title" : undefined}>{music?"HeartMuLa 음악 생성":"Dasheng 효과음 생성"}</h1>
+    {music && !embedded && <a href="/management/frame/music-minimax/">MiniMax Music 3 음악 생성</a>}
     <GeneratorChangelog generator={service} card/>
     <GeneratorSectionCard title="사용설명" summary="사용 방법과 제한 사항">{music ? <p>태그는 쉼표로 구분합니다. 가사·구간 태그와 최대 출력 시간을 입력하세요. 원곡 생성 후 Demucs가 MR과 보컬을 분리합니다.</p> : <p>원하는 효과음을 설명하고 반복 구조가 필요하면 선택하세요. 길이는 자동 예측하며 결과는 16kHz WAV입니다. <a href="https://huggingface.co/mispeech/Dasheng-AudioGen">모델과 라이선스</a></p>}<p>모델 준비를 확인하고 생성 요청을 검토한 뒤 접수하세요. 작업 상태와 결과는 생성 이력에서 확인할 수 있습니다.</p></GeneratorSectionCard>
     {embedded ? <GeneratorSectionNavigation inputRef={inputRegion} historyRef={historyRegion} resultRef={resultRegion} inputReady={Boolean(form)} resultReady={Boolean(job)} openOnNavigate/> : <nav className="generator-section-navigation" aria-label="생성기 페이지 이동"><span aria-current="page">생성기 입력폼</span><a href={audioHistoryUrl(service,session)} target="_blank" rel="noopener">생성기 생성이력 (새 탭)</a>{validGenerationJobId(job) && <a href={audioHistoryUrl(service,session,job)} target="_blank" rel="noopener">작업 이력 보기</a>}</nav>}

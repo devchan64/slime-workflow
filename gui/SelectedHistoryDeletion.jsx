@@ -1,3 +1,4 @@
+import {generationSourceStatusCommand} from "./generationSourceStatusCommand.mjs";
 import React, {useCallback, useEffect, useId, useRef, useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {formatCleanupResult,validCleanupResult} from "./formatCleanupResult.mjs";
@@ -11,9 +12,7 @@ import {ReviewLayout,ReviewActions} from "./ReviewLayout.jsx";
 const terminalStates=new Set(["completed","failed","cancelled","paused"]);
 function statusCommand(service) {
   if (service === "prompt-translation") return null;
-  if (service === "minimax-h3-image") return "hermes-image-source-status";
-  if (service === "music-heartmula" || service === "sfx-dasheng-audiogen") return "hermes-audio-source-status";
-  return "hermes-video-source-status";
+  return generationSourceStatusCommand(service);
 }
 async function readState(service,id,signal) {
   const command=statusCommand(service);

@@ -1,3 +1,4 @@
+import MiniMaxMusicPage from "./MiniMaxMusicPage.jsx";
 import StoryEditor from "./StoryEditor.jsx";
 import ManagementLookupPage, {lookupPages} from "./ManagementLookupPage.jsx";
 import "./equal-blocks.js";
@@ -66,6 +67,7 @@ const pages = {
   "/management/frame/hermes-agent/documents": WriterPage,
   "/management/frame/writer-agent": WriterPage,
   "/management/frame/audio-history": AudioHistoryPage,
+  "/management/frame/music-minimax": MiniMaxMusicPage,
   "/management/frame/music-heartmula": HeartmulaPage,
   "/management/assistant/heartmula": HeartmulaPage,
   "/management/frame/sfx-dasheng-audiogen": SoundEffectPage,

@@ -1,5 +1,5 @@
 export function generationSourceStatusCommand(service) {
   if (service === 'minimax-h3-image') return 'hermes-image-source-status';
-  if (service === 'music-heartmula' || service === 'sfx-dasheng-audiogen') return 'hermes-audio-source-status';
+  if (service === 'music-minimax' || service === 'music-heartmula' || service === 'sfx-dasheng-audiogen') return 'hermes-audio-source-status';
   return 'hermes-video-source-status';
 }

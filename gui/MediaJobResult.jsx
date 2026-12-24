@@ -80,13 +80,14 @@ function MediaJobResultForSelection({service,id,kind="video",children,folderLink
         }
         let estimate=validGenerationEstimate(response.job.estimate) ? response.job.estimate : null;
         setJob({...response.job,estimate});setCheckedAt(new Date());setError("");
-        let referenceEncoding=null, ramWait=null, numericRecovery=null;
+        let referenceEncoding=null, ramWait=null, numericRecovery=null, prepared=false;
         if(kind==="audio" || service==="minimax-h3-ref2va" || service==="minimax-h3-i2v"){
           const optionalController=new AbortController();let optionalDeadline;
           const abortOptional=()=>optionalController.abort();
           controller.signal.addEventListener("abort",abortOptional,{once:true});
           try {
             const detail=await Promise.race([managementCommand(service,"status",{id},{signal:optionalController.signal}),new Promise(resolve=>{optionalDeadline=setTimeout(()=>{resolve(null);optionalController.abort();},5000);})]);
+            prepared=kind==="audio" && detail?.id===id && detail.status==="completed" && response.job.status==="completed" && detail.result?.prepared===true;
             if(service==="minimax-h3-i2v" && detail?.id===id && detail.status===response.job.status && typeof detail.numericRecovery==="string")numericRecovery=detail.numericRecovery;
             if(service==="minimax-h3-i2v" && detail?.status==="queued")ramWait=detail.ram_wait;
             if(service==="minimax-h3-ref2va" && detail?.status===response.job.status)referenceEncoding=ref2vaEncodingObservation(detail);
@@ -95,7 +96,7 @@ function MediaJobResultForSelection({service,id,kind="video",children,folderLink
           finally{clearTimeout(optionalDeadline);controller.signal.removeEventListener("abort",abortOptional);}
         }
         if(!active || controller.signal.aborted)return;
-        setJob({...response.job,estimate,referenceEncoding,ramWait,numericRecovery});
+        setJob({...response.job,estimate,referenceEncoding,ramWait,numericRecovery,prepared});
 
       }catch(problem){if(active && !controller.signal.aborted)setError(mediaResultErrorMessage(problem,"작업 결과를 확인할 수 없습니다."));}
       finally{clearTimeout(deadline);if(active && !controller.signal.aborted){setAttemptedAt(new Date());setLoading(false);}}
@@ -144,7 +145,7 @@ function MediaJobResultForSelection({service,id,kind="video",children,folderLink
           </>}
         {!folderLink && (typeof job.download==="string" && job.download ? <a className="media-result-link" href={job.download} download>{service==="dwpose"?"포즈 PNG·좌표 YAML 다운로드":"PNG 프레임 ZIP 다운로드"}</a> : <p role="status">{service==="dwpose"?"포즈 파일 다운로드 경로":"프레임 ZIP 다운로드 경로"}를 확인할 수 없습니다. 기록 폴더를 확인하세요.</p>)}
       </>}
-      {(job.result_status==="unavailable" || job.file_observation==="unavailable") && <p>완료 기록의 결과 파일을 확인할 수 없습니다.</p>}
+      {job.prepared ? <p role="status">모델 준비 완료 · 모델을 불러와 확인했습니다. 이 작업은 음원을 생성하지 않습니다.</p> : (job.result_status==="unavailable" || job.file_observation==="unavailable") && <p>완료 기록의 결과 파일을 확인할 수 없습니다.</p>}
       <MediaResultPending job={job}/>
       {job.result_status==="partial" && job.file_observation!=="unavailable" && <p role="status">완료 기록의 결과 파일 일부만 확인되었습니다. 기록 폴더에서 결과를 확인하세요.</p>}
     </> : !error && !loading && <p role="status">결과를 확인할 수 없습니다.</p>}
