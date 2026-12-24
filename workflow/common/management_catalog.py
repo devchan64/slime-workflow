@@ -32,7 +32,6 @@ NATIVE_MANAGEMENT_APPLICATIONS = frozenset(['agent-hub',
  'minimax-h3-seamless-generator',
  'minimax-h3-vegetation-generator',
  'model-management',
- 'music-heartmula',
  'music-minimax',
  'prompt-translation',
  'sfx-dasheng-audiogen',
@@ -52,7 +51,6 @@ REACT_REVIEW_PATHS = {'kimodo-generator': '/management/frame/kimodo-generator/',
  'building-editor': '/management/frame/building-editor/',
  'map-review': '/management/frame/map-review/',
  'writer-agent': '/management/frame/writer-agent/',
- 'music-heartmula': '/management/frame/music-heartmula/',
  'music-minimax': '/management/frame/music-minimax/',
  'sfx-dasheng-audiogen': '/management/frame/sfx-dasheng-audiogen/',
  'dwpose-generator': '/management/frame/dwpose-generator/',
@@ -85,7 +83,6 @@ DEFAULT_PAGE_RECORDS=(
     {'id':'asset-editor','label':'빌보드 에셋 관리','path':REACT_REVIEW_PATHS['asset-editor'],'category':'map-review','uiMode':'react','description':'전체 에셋 속성·점유 타일·미리보기·일괄 편집'},
     {'id':'world-map','label':'월드맵 검수','path':REACT_REVIEW_PATHS['world-map'],'category':'map-review','uiMode':'react','description':'전체 맵 썸네일·노드·연결·원본 해시 검증'},
     {'id': 'sfx-dasheng-audiogen', 'label': 'Dasheng-AudioGen 효과음 생성기', 'path': REACT_REVIEW_PATHS['sfx-dasheng-audiogen'], 'category': 'sound-management', 'uiMode': 'react', 'description': '로컬 ROCm · 길이 자동 예측 · 시드 · 16kHz WAV'},
-    {'id': 'music-heartmula', 'label': 'HeartMuLa 3B 음악 생성기', 'path': REACT_REVIEW_PATHS['music-heartmula'], 'category': 'sound-management', 'uiMode': 'react', 'description': 'tags·lyrics 입력 · 무보컬 보장 없음'},
     {'id': 'music-minimax', 'label': 'MiniMax Music 3 음악 생성기', 'path': REACT_REVIEW_PATHS['music-minimax'], 'category': 'sound-management', 'uiMode': 'react', 'description': '연주곡·가사 입력과 최소·최대 길이 설정'},
     {'id':'kimodo-generator','label':'Kimodo 모션 생성기','path':'/management/frame/kimodo-generator/','category':'animation-tool','uiMode':'react','description':'ROCm · SOMA v1.2 · 텍스트→3D 모션 · 비양자화 BF16 인코더'},
     {'id':'minimax-h3-i2v-generator','label':'MiniMax H3 FL2VA 영상 생성기','path':'/management/frame/minimax-h3-i2v-generator/','category':'animation-tool','uiMode':'react','description':'첫 프레임 모드 · Turbo 8스텝'},
@@ -121,7 +118,7 @@ def load_manager_page_records(source_file_path, current_animation_catalog=False)
             current_page_record={**current_page_record,'category':'sound-management'}
         if current_page_record['id'].startswith(('wan21-', 'wan22-')) or current_page_record['id'] in ARCHIVED_IMAGE_PAGE_IDENTIFIERS: continue
         if current_page_record['id'] in ('tile-map-generator','sprite-editor-v2','character-review'):continue
-        if current_page_record['id'] in ('wan22-animate-generator', 'anny-attribute-renderer', 'anny-attributes', 'anny-landmarks', 'pose-transfer-generator', 'animation-separation', 'outfit-transfer-generator', 'hy-motion-generator', 'character-animation', 'momask-generator', 'wan21-vace-generator', 'music-stable-audio', 'music-ace-step', 'sfx-stable-audio'):continue
+        if current_page_record['id'] in ('wan22-animate-generator', 'anny-attribute-renderer', 'anny-attributes', 'anny-landmarks', 'pose-transfer-generator', 'animation-separation', 'outfit-transfer-generator', 'hy-motion-generator', 'character-animation', 'momask-generator', 'wan21-vace-generator', 'music-heartmula', 'music-stable-audio', 'music-ace-step', 'sfx-stable-audio'):continue
         if current_page_record['id'].startswith('map-review-'):
             # 빌드된 메뉴의 분류를 사용한다. 공용 메뉴 표시에는 콘텐츠 API가 필요하지 않다.
             current_review_category=current_page_record['category']

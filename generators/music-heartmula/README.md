@@ -1,3 +1,3 @@
-# HeartMuLa 음악
+# HeartMuLa 음악 이력
 
-`page/`는 생성기 전용 페이지 구성, `CHANGELOG.md`는 변경 기록 원본이다. 실행 코드와 공용 화면은 기존 도메인을 공유한다.
+전용 생성기와 모델은 제거했습니다. 기존 작업은 오디오 생성이력에서 확인할 수 있습니다. 신규 음악과 MR 분리는 [MiniMax Music 3](../music-minimax/README.md)를 사용하세요.

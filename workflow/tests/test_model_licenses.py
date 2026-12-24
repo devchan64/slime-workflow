@@ -264,11 +264,11 @@ class ModelLicenseTest(unittest.TestCase):
 
     def test_demucs_license_declares_versioned_source(self):
         from workflow.common.model_catalog import read_catalog
-        from generators.music.heartmula.separation import DEMUCS_CHECKPOINT_NAME
+        from generators.music.demucs.separation import DEMUCS_CHECKPOINT_NAME
         item = next(item for item in read_catalog()['components'] if item['id'] == 'heartmula-demucs')
         declaration = item['license_download']
         self.assertEqual(declaration['license'], 'mit')
-        self.assertIn('heartmula-model', declaration['profiles'])
+        self.assertIn('demucs-model', declaration['profiles'])
         self.assertEqual(DEMUCS_CHECKPOINT_NAME, '955717e8-8726e21a.th')
         self.assertEqual({entry['path'] for entry in declaration['files']}, {'LICENSE', 'README.md', 'files.txt', 'htdemucs.yaml'})
         self.assertTrue(all('/ef66d254cd6d558e207eeff2c4b8d053db2e77dd/' in entry['source_url'] for entry in declaration['files']))

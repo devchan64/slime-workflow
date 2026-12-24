@@ -160,8 +160,24 @@ class MusicGenerationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'해시'):
                 verify_music_request(current_service_name,current_request_record)
 
+    def test_heartmula_history_only(self):
+        from generators.music.worker import execute_music_worker
+        from workflow.common.management_gateway import resolve_management_command
+        manager=MusicGenerationManager('music-heartmula')
+        for command in ('prepare','download-model','generate','resume','resume-preview','prioritize'):
+            with self.subTest(command=command), self.assertRaisesRegex(ValueError,'사용 중단'):
+                resolve_management_command('music-heartmula',command,{})
+        for command in ('generate','prepare','resume','resume-preview'):
+            with self.assertRaisesRegex(ValueError,'사용 중단'):
+                manager.execute_music_command(command,{})
+        with self.assertRaises(ValueError):
+            execute_music_worker('music-heartmula',self.current_test_root)
+        self.assertFalse(manager.execute_music_command('model-status',{})['can_prepare'])
+        self.assertEqual(resolve_management_command('music-heartmula','history',{}),('GET','/music-heartmula/history'))
+        self.current_launcher_mock.assert_not_called()
+
     def test_damaged_music_job_blocks_preparation_before_gpu_queue(self):
-        self.current_music_service.current_service_name='music-heartmula'
+        self.current_music_service.current_service_name='sfx-dasheng-audiogen'
         current_job_root=self.create_test_job('completed')
         (current_job_root/'status.json').write_text('{')
         with patch('workflow.common.model_prepare_process.inspect_registered_preparation',return_value='idle'):
@@ -170,7 +186,7 @@ class MusicGenerationTests(unittest.TestCase):
         self.current_launcher_mock.assert_not_called()
 
     def test_hidden_active_preparation_blocks_duplicate_before_gpu_queue(self):
-        for current_service_name in ('music-heartmula','sfx-dasheng-audiogen'):
+        for current_service_name in ('sfx-dasheng-audiogen',):
             for current_status_name in ('queued','running','paused'):
                 with self.subTest(current_service_name=current_service_name,current_status_name=current_status_name):
                     self.current_music_service.current_service_name=current_service_name
@@ -226,7 +242,7 @@ class MusicGenerationTests(unittest.TestCase):
 
     def test_resume_rejects_active_model_download_without_dispatch(self):
         current_job_root=self.create_test_job('failed')
-        for current_service_name in ('music-heartmula','sfx-dasheng-audiogen'):
+        for current_service_name in ('sfx-dasheng-audiogen',):
             self.current_music_service.current_service_name=current_service_name
             for current_resume_payload in ({'id':current_job_root.name},{'id':current_job_root.name,'expected_resume_fingerprint':'a'*64}):
                 with self.subTest(current_service_name=current_service_name,current_resume_payload=current_resume_payload), patch('workflow.common.model_prepare_process.inspect_registered_preparation',return_value='running'), patch('workflow.domains.music.generation.resume_gpu_generation') as current_resume_mock:
@@ -242,9 +258,9 @@ class MusicGenerationTests(unittest.TestCase):
             self.current_music_service.ensure_no_active_music_preparation()
 
     def test_unreadable_job_store_blocks_preparation_and_resume_review(self):
-        self.current_music_service.current_service_name='music-heartmula'
+        self.current_music_service.current_service_name='sfx-dasheng-audiogen'
         current_job_root=self.create_test_job('failed')
-        write_record_atomically(current_job_root/'request.json',build_music_request('music-heartmula',{'action':'prepare'}))
+        write_record_atomically(current_job_root/'request.json',build_music_request('sfx-dasheng-audiogen',{'action':'prepare'}))
         current_preview_record={'status':'failed','expected_resume_fingerprint':'a'*64}
         with patch.object(Path,'iterdir',side_effect=PermissionError('unreadable')),patch('workflow.common.model_prepare_process.inspect_registered_preparation',return_value='idle'),patch('workflow.common.gpu_job_queue.preview_gpu_resume_records',return_value=current_preview_record),patch('workflow.domains.music.generation.launch_gpu_process') as current_launch_mock,patch('workflow.domains.music.generation.resume_gpu_generation') as current_resume_mock:
             current_preview_value=self.current_music_service.execute_music_command('resume-preview',{'id':current_job_root.name})
@@ -255,15 +271,15 @@ class MusicGenerationTests(unittest.TestCase):
             current_resume_mock.assert_not_called()
 
     def test_prepare_resume_excludes_itself_and_checks_other_hidden_preparation(self):
-        self.current_music_service.current_service_name='music-heartmula'
+        self.current_music_service.current_service_name='sfx-dasheng-audiogen'
         current_job_root=self.create_test_job('paused')
-        write_record_atomically(current_job_root/'request.json',build_music_request('music-heartmula',{'action':'prepare'}))
+        write_record_atomically(current_job_root/'request.json',build_music_request('sfx-dasheng-audiogen',{'action':'prepare'}))
         with patch('workflow.common.model_prepare_process.inspect_registered_preparation',return_value='idle'), patch('workflow.domains.music.generation.resume_gpu_generation',return_value={'status':'queued'}) as current_resume_mock:
             self.assertEqual(self.current_music_service.execute_music_command('resume',{'id':current_job_root.name})['status'],'queued')
             current_resume_mock.assert_called_once_with(current_job_root)
             current_resume_mock.reset_mock()
             current_other_root=self.create_test_job('queued')
-            write_record_atomically(current_other_root/'request.json',build_music_request('music-heartmula',{'action':'prepare'}))
+            write_record_atomically(current_other_root/'request.json',build_music_request('sfx-dasheng-audiogen',{'action':'prepare'}))
             (current_other_root/'.history-deleted').touch()
             with self.assertRaisesRegex(ValueError,'이미 대기 중이거나 실행 중'):
                 self.current_music_service.execute_music_command('resume',{'id':current_job_root.name})
@@ -271,11 +287,11 @@ class MusicGenerationTests(unittest.TestCase):
 
     def test_music_resume_forwards_valid_fingerprint_without_weakening_legacy(self):
         current_job_root=self.create_test_job('failed')
-        self.current_music_service.current_service_name='music-heartmula'
+        self.current_music_service.current_service_name='sfx-dasheng-audiogen'
         current_review_fingerprint='a'*64
         with patch('workflow.common.model_prepare_process.inspect_registered_preparation',return_value='idle'),patch('workflow.domains.music.generation.verify_music_request'),patch('workflow.domains.music.generation.resume_gpu_generation',return_value={'status':'queued'}) as current_resume_mock:
             self.current_music_service.execute_music_command('resume',{'id':current_job_root.name,'expected_resume_fingerprint':current_review_fingerprint})
-            current_resume_mock.assert_called_once_with(current_job_root,expected_resume_fingerprint=current_review_fingerprint,expected_resume_service='music-heartmula',expected_resume_command=self.current_music_service.build_music_worker_command(current_job_root))
+            current_resume_mock.assert_called_once_with(current_job_root,expected_resume_fingerprint=current_review_fingerprint,expected_resume_service='sfx-dasheng-audiogen',expected_resume_command=self.current_music_service.build_music_worker_command(current_job_root))
             current_resume_mock.reset_mock()
             self.current_music_service.execute_music_command('resume',{'id':current_job_root.name})
             current_resume_mock.assert_called_once_with(current_job_root)
@@ -286,31 +302,31 @@ class MusicGenerationTests(unittest.TestCase):
                 current_resume_mock.assert_not_called()
 
     def test_resume_preview_reports_current_download_and_other_preparation(self):
-        self.current_music_service.current_service_name='music-heartmula'
+        self.current_music_service.current_service_name='sfx-dasheng-audiogen'
         current_job_root=self.create_test_job('failed')
-        write_record_atomically(current_job_root/'request.json',build_music_request('music-heartmula',{'action':'prepare'}))
+        write_record_atomically(current_job_root/'request.json',build_music_request('sfx-dasheng-audiogen',{'action':'prepare'}))
         current_mock_preview={'status':'failed','expected_resume_fingerprint':'a'*64}
         with patch('workflow.common.gpu_job_queue.preview_gpu_resume_records',return_value=current_mock_preview), patch('workflow.common.model_prepare_process.inspect_registered_preparation',return_value='running'), patch('workflow.domains.music.generation.resume_gpu_generation') as current_resume_mock:
             self.assertEqual(self.current_music_service.execute_music_command('resume-preview',{'id':current_job_root.name})['resume_availability'],'download_running')
             current_resume_mock.assert_not_called()
         current_other_root=self.create_test_job('queued')
-        write_record_atomically(current_other_root/'request.json',build_music_request('music-heartmula',{'action':'prepare'}))
+        write_record_atomically(current_other_root/'request.json',build_music_request('sfx-dasheng-audiogen',{'action':'prepare'}))
         with patch('workflow.common.gpu_job_queue.preview_gpu_resume_records',return_value=current_mock_preview), patch('workflow.common.model_prepare_process.inspect_registered_preparation',return_value='idle'):
             self.assertEqual(self.current_music_service.execute_music_command('resume-preview',{'id':current_job_root.name})['resume_availability'],'other_preparation')
 
     def test_resume_blocks_when_download_lock_cannot_be_inspected(self):
         from tempfile import TemporaryDirectory
         from workflow.domains.hermes_agent import audio_resume_operations
-        self.current_music_service.current_service_name='music-heartmula'
+        self.current_music_service.current_service_name='sfx-dasheng-audiogen'
         current_job_root=self.create_test_job('failed')
         current_mock_preview={'status':'failed','expected_resume_fingerprint':'a'*64}
         def route_current_audio_command(current_service_name,current_command_name,current_payload_record):
-            self.assertEqual(current_service_name,'music-heartmula')
+            self.assertEqual(current_service_name,'sfx-dasheng-audiogen')
             return self.current_music_service.execute_music_command(current_command_name,current_payload_record)
         with TemporaryDirectory() as current_directory_name,patch.object(audio_resume_operations,'AUDIO_RESUME_RECEIPT_ROOT',Path(current_directory_name)),patch.object(audio_resume_operations,'call_hermes_audio_service',side_effect=route_current_audio_command),patch('workflow.common.gpu_job_queue.preview_gpu_resume_records',return_value=current_mock_preview),patch('workflow.common.model_prepare_process.inspect_registered_preparation',side_effect=PermissionError('lock unavailable')),patch('workflow.domains.music.generation.resume_gpu_generation') as current_resume_mock:
-            current_preview_value=audio_resume_operations.preview_hermes_audio_resume('music-heartmula',current_job_root.name)
+            current_preview_value=audio_resume_operations.preview_hermes_audio_resume('sfx-dasheng-audiogen',current_job_root.name)
             self.assertEqual(current_preview_value['resume_availability'],'unknown')
-            current_receipt_value=audio_resume_operations.submit_hermes_audio_resume_once('resume_lock_error_123','music-heartmula',current_job_root.name,'a'*64)
+            current_receipt_value=audio_resume_operations.submit_hermes_audio_resume_once('resume_lock_error_123','sfx-dasheng-audiogen',current_job_root.name,'a'*64)
             self.assertEqual((current_receipt_value['state'],current_receipt_value['reason']),('blocked','unavailable'))
             self.assertEqual(audio_resume_operations.read_hermes_audio_resume_receipt('resume_lock_error_123'),{'state':'not_found','request_id':'resume_lock_error_123'})
             current_resume_mock.assert_not_called()
@@ -318,22 +334,22 @@ class MusicGenerationTests(unittest.TestCase):
     def test_music_resume_preview_rechecks_records_without_dispatch(self):
         from workflow.common.management_gateway import identify_management_command
         current_job_root=self.create_test_job('failed')
-        self.current_music_service.current_service_name='music-heartmula'
-        write_record_atomically(current_job_root/'gpu-command.json',{'command':self.current_music_service.build_music_worker_command(current_job_root),'service':'music-heartmula'})
+        self.current_music_service.current_service_name='sfx-dasheng-audiogen'
+        write_record_atomically(current_job_root/'gpu-command.json',{'command':self.current_music_service.build_music_worker_command(current_job_root),'service':'sfx-dasheng-audiogen'})
         current_payload_record={'id':current_job_root.name}
-        self.assertEqual(resolve_management_command('music-heartmula','resume-preview',current_payload_record),('POST','/music-heartmula/resume/preview'))
-        self.assertEqual(identify_management_command('/music-heartmula/resume/preview','POST',current_payload_record),('music-heartmula','resume-preview',current_payload_record))
+        self.assertEqual(resolve_management_command('sfx-dasheng-audiogen','resume-preview',current_payload_record),('POST','/sfx-dasheng-audiogen/resume/preview'))
+        self.assertEqual(identify_management_command('/sfx-dasheng-audiogen/resume/preview','POST',current_payload_record),('sfx-dasheng-audiogen','resume-preview',current_payload_record))
         with patch('workflow.domains.music.generation.verify_music_request'),patch('workflow.domains.music.generation.resume_gpu_generation') as current_resume_mock:
             current_preview_record=self.current_music_service.execute_music_command('resume-preview',current_payload_record)
             self.assertEqual(current_preview_record['id'],current_job_root.name)
-            self.assertEqual(current_preview_record['service'],'music-heartmula')
+            self.assertEqual(current_preview_record['service'],'sfx-dasheng-audiogen')
             self.assertEqual(len(current_preview_record['expected_resume_fingerprint']),64)
             self.assertNotIn('request',current_preview_record)
-            write_record_atomically(current_job_root/'gpu-command.json',{'command':['wrong-worker'],'service':'music-heartmula'})
+            write_record_atomically(current_job_root/'gpu-command.json',{'command':['wrong-worker'],'service':'sfx-dasheng-audiogen'})
             with self.assertRaises(ValueError):self.current_music_service.execute_music_command('resume-preview',current_payload_record)
             write_record_atomically(current_job_root/'gpu-command.json',{'command':['worker'],'service':'sfx-dasheng-audiogen'})
             with self.assertRaises(ValueError):self.current_music_service.execute_music_command('resume-preview',current_payload_record)
-            write_record_atomically(current_job_root/'gpu-command.json',{'command':self.current_music_service.build_music_worker_command(current_job_root),'service':'music-heartmula'})
+            write_record_atomically(current_job_root/'gpu-command.json',{'command':self.current_music_service.build_music_worker_command(current_job_root),'service':'sfx-dasheng-audiogen'})
             current_resume_mock.assert_not_called()
             write_record_atomically(current_job_root/'status.json',{'status':'running'})
             with self.assertRaises(ValueError):self.current_music_service.execute_music_command('resume-preview',current_payload_record)
@@ -551,12 +567,12 @@ class MusicGenerationTests(unittest.TestCase):
     def test_worker_failure_and_cancellation_preserve_attempts(self):
         from generators.music.worker import execute_music_worker
         current_job_root = self.create_test_job()
-        write_record_atomically(current_job_root/'request.json', build_music_request('music-heartmula', {'prompt':'piano','lyrics':'[Verse]\nHome'}))
+        write_record_atomically(current_job_root/'request.json', build_music_request('music-minimax', {'prompt':'piano','lyrics':'[Instrumental]'}))
         current_original_signals = {current_signal_number:signal.getsignal(current_signal_number) for current_signal_number in (signal.SIGTERM,signal.SIGINT)}
         try:
             for current_failure_error,current_expected_status in [(RuntimeError('CUDA OOM'),'failed'),(InterruptedError('cancel'),'cancelled')]:
                 with patch('generators.music.worker.resolve_music_paths',return_value=(self.current_music_service.job_storage_root,self.current_test_root/'model',self.current_test_root/'python')), patch('generators.music.runtime.require_music_cuda',side_effect=current_failure_error), patch('workflow.common.generation_telemetry.GenerationTelemetryRecorder.sample_generation_memory'), self.assertRaises(type(current_failure_error)):
-                    execute_music_worker('music-heartmula',current_job_root)
+                    execute_music_worker('music-minimax',current_job_root)
                 self.assertEqual(json.loads((current_job_root/'status.json').read_text())['status'],current_expected_status)
                 current_attempt_name = json.loads((current_job_root/'current-attempt.json').read_text())['id']
                 current_attempt_root = current_job_root/'attempts'/current_attempt_name
@@ -607,13 +623,15 @@ class MusicGenerationTests(unittest.TestCase):
             subprocess.run([str(gui/'node_modules/.bin/esbuild'),'SoundEffectPage.jsx','--bundle','--platform=node','--format=cjs','--external:react','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
             script="""global.location={search:''};global.sessionStorage={getItem:()=>null};
               const React=require('react'),server=require('react-dom/server'),pages=require(process.argv[1]);
-              for(const Page of [pages.HeartmulaPage,pages.default]){
+              for(const Page of [pages.default]){
                 const html=server.renderToStaticMarkup(React.createElement(Page,{}));
                 for(const label of ['모델 다운로드·준비','모델 준비 요청 검토','생성 이력'])if(!html.includes(label))throw Error(label);
               }"""
             result=subprocess.run(['node','-e',script,str(bundle)],cwd=gui,capture_output=True,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
         self.assertEqual(result.returncode,0,result.stderr)
-        for current_service_name in ('music-heartmula','sfx-dasheng-audiogen'):
+        self.assertNotIn('music-heartmula',NATIVE_MANAGEMENT_APPLICATIONS)
+        self.assertFalse(any(page['id']=='music-heartmula' for page in DEFAULT_PAGE_RECORDS))
+        for current_service_name in ('music-minimax','sfx-dasheng-audiogen'):
             self.assertIn(current_service_name,NATIVE_MANAGEMENT_APPLICATIONS)
             self.assertEqual(next(current_page_record for current_page_record in DEFAULT_PAGE_RECORDS if current_page_record['id']==current_service_name)['category'],'sound-management')
 

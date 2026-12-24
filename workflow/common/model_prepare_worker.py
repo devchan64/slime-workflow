@@ -20,7 +20,8 @@ MODEL_PREPARATION_PROFILES = {
     'lightx2v-runtime': (('workflow.common.lightx2v_runtime','prepare'),),
     'dwpose-pose': (('generators.dwpose.prepare', 'prepare_dwpose_model_files'),),
     'writer-model': (('generators.writer_agent.prepare', 'prepare_writer_model_files'),),
-    'heartmula-model': (('workflow.common.audio_model_download', 'download_heartmula_model_files'),),
+    'heartmula-model': (),  # 과거 라이선스 문서만 유지한다.
+    'demucs-model': (),  # 실제 가중치는 demucs-runtime에서 검증한다.
     'dasheng-model': (('workflow.common.audio_model_download', 'download_dasheng_model_files'),),
     'prompt-translation-model': (('generators.prompt_translation.prepare', 'prepare_translation_model'),),
 }

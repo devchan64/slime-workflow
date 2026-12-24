@@ -1,8 +1,12 @@
-"""HeartMuLa 원곡을 보존하고 ROCm Demucs로 MR·보컬을 분리한다."""
+"""원곡을 보존하고 ROCm Demucs로 MR·보컬을 분리한다."""
 from pathlib import Path
 import gc
 
 from generators.music.runtime import calculate_music_checksum, require_music_cuda, attach_cuda_guards
+
+WORKFLOW_ROOT = Path(__file__).resolve().parents[3]
+DEMUCS_PYTHON = WORKFLOW_ROOT / '.venv/bin/python'
+MODEL_ROOT = WORKFLOW_ROOT / '.model/music-minimax'
 
 DEMUCS_CHECKPOINT_NAME = '955717e8-8726e21a.th'
 DEMUCS_CHECKPOINT_URL = 'https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/'+DEMUCS_CHECKPOINT_NAME
@@ -17,7 +21,7 @@ def prepare_separation_model(current_model_root, current_download_requested):
         if not current_download_requested:
             raise FileNotFoundError(f'MR 분리 모델 준비 필요: {current_checkpoint_path}')
         from workflow.common.model_http_download import download_verified_http
-        download_verified_http(DEMUCS_CHECKPOINT_URL, current_checkpoint_path, DEMUCS_CHECKPOINT_SHA256, 'heartmula/demucs')
+        download_verified_http(DEMUCS_CHECKPOINT_URL, current_checkpoint_path, DEMUCS_CHECKPOINT_SHA256, 'music-minimax/demucs')
     current_checkpoint_hash = calculate_music_checksum(current_checkpoint_path)
     if current_checkpoint_hash != DEMUCS_CHECKPOINT_SHA256:
         raise ValueError(f'Demucs 체크포인트 해시 불일치: {current_checkpoint_path}')
@@ -42,7 +46,7 @@ def resolve_demucs_directory(current_model_root):
     return present[0] if present else top
 
 
-def separate_heartmula_audio(current_model_root, current_attempt_root, current_metrics_recorder):
+def separate_audio(current_model_root, current_attempt_root, current_metrics_recorder):
     import soundfile
     import torch
     import torchaudio

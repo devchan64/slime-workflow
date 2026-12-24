@@ -53,6 +53,11 @@ class AudioNavigationUiTests(unittest.TestCase):
             lines=subprocess.check_output(['node','-e',script,str(bundle)],cwd=gui,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')}).splitlines()
         self.assertEqual(len(lines),4)
         for index, markup in enumerate(lines):
+            if index >= 2:
+                self.assertIn('HeartMuLa는 사용 중단',markup)
+                self.assertIn('/management/frame/music-minimax/',markup)
+                self.assertNotIn('기본 입력을 불러오는 중입니다.',markup)
+                continue
             self.assertIn('기본 입력을 불러오는 중입니다.',markup)
             if index % 2:
                 self.assertIn('aria-label="생성기 영역 이동"',markup)

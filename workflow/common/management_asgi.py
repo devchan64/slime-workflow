@@ -570,6 +570,9 @@ def build_management_application(current_handler_class, current_root_path, curre
                 raise HTTPException(422, '저장된 오디오 생성 입력을 확인하세요.') from error
             return {'id': job, 'request': {key: inputs[key] for key in fields if key in inputs and inputs[key] is not None}}
 
+        if service == 'music-heartmula':
+            return  # 기존 입력 조회만 유지한다.
+
         @current_root_application.post(prefix)
         def sound_effect_preview(payload: dict):
             from generators.music.contracts import build_music_request

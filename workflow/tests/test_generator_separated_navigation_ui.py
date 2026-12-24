@@ -10,7 +10,6 @@ class SeparatedGeneratorNavigationTests(unittest.TestCase):
         gui=Path(__file__).resolve().parents[2]/'gui'
         cases=[('MiniMaxH3Page.jsx','default','minimax-h3-ref2va','/management/frame/minimax-h3-i2v-generator/'),
                ('MiniMaxH3Ref2VAPage.jsx','default','minimax-h3-i2v','/management/frame/minimax-h3-ref2va-generator/'),
-               ('SoundEffectPage.jsx','HeartmulaPage','sfx-dasheng-audiogen','/management/frame/music-heartmula/'),
                ('SoundEffectPage.jsx','default','music-heartmula','/management/frame/sfx-dasheng-audiogen/')]
         with tempfile.TemporaryDirectory() as directory:
             for source,export,other_service,form in cases:
@@ -36,7 +35,7 @@ class SeparatedGeneratorNavigationTests(unittest.TestCase):
         cases=[('MiniMaxImageHistoryPage.jsx','?form=building&session=abc','/management/frame/minimax-h3-building-generator/?session=abc'),
                ('MiniMaxImageHistoryPage.jsx','?form=mannequin&session=abc','/management/frame/minimax-h3-mannequin-generator/?session=abc'),
                ('MiniMaxVideoHistoryPage.jsx','?service=minimax-h3-ref2va&session=abc','/management/frame/minimax-h3-ref2va-generator/?session=abc'),
-               ('AudioHistoryPage.jsx','?service=music-heartmula&session=abc','/management/frame/music-heartmula/?session=abc'),
+               ('AudioHistoryPage.jsx','?service=music-heartmula&session=abc','/management/frame/music-minimax/?session=abc'),
                ('KimodoHistoryPage.jsx','?session=abc','/management/frame/kimodo-generator/?session=abc'),
                ('DwposeHistoryPage.jsx','?session=abc','/management/frame/dwpose-generator/?session=abc')]
         with tempfile.TemporaryDirectory() as directory:

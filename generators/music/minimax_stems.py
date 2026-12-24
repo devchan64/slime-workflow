@@ -1,4 +1,4 @@
-"""MiniMax 작업의 GPU 예약 안에서 기존 Demucs 전용 환경을 사용한다."""
+"""MiniMax 작업의 GPU 예약 안에서 공용 .venv의 Demucs을 사용한다."""
 import gc
 import os
 from pathlib import Path
@@ -6,13 +6,14 @@ import subprocess
 import sys
 
 from generators.music.contracts import WORKFLOW_ROOT_DIRECTORY, read_music_record, resolve_music_paths
+from generators.music.demucs.separation import DEMUCS_PYTHON, MODEL_ROOT, separate_audio, encode_music_mp3
 from workflow.common.generation_records import write_record_atomically
 
 
 def separation_command():
-    _, _, python = resolve_music_paths('music-heartmula')
+    python = DEMUCS_PYTHON
     if not python.is_file():
-        raise FileNotFoundError('MR 분리에 필요한 HeartMuLa 전용 환경을 준비하세요.')
+        raise FileNotFoundError('MR 분리에 필요한 Demucs 환경(setup --scope demucs-runtime)을 준비하세요.')
     return [str(python), '-u', '-m', 'generators.music.minimax_stems']
 
 
@@ -28,7 +29,6 @@ def separate_minimax(attempt, recorder):
 
 
 def run_separator(attempt):
-    from generators.music.heartmula.separation import separate_heartmula_audio, encode_music_mp3
     from generators.music.contracts import validate_music_identifier
     import torch
 
@@ -45,8 +45,7 @@ def run_separator(attempt):
         def update_generation_stage(self, stage):
             print('MiniMax:', stage, flush=True)
 
-    _, model_root, _ = resolve_music_paths('music-heartmula')
-    separation = separate_heartmula_audio(model_root, attempt, StageLog())
+    separation = separate_audio(MODEL_ROOT, attempt, StageLog())
     separation['torch_peak_allocated_mib'] = torch.cuda.max_memory_allocated()/2**20
     separation['torch_peak_reserved_mib'] = torch.cuda.max_memory_reserved()/2**20
     write_record_atomically(attempt/'separation.json', {

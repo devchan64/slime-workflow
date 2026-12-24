@@ -29,6 +29,10 @@ def validate_hermes_audio_request(current_service_name,current_request_record):
     validate_hermes_audio_service(current_service_name)
     if not isinstance(current_request_record,dict) or current_request_record.get('action','generate')!='generate':
         raise ValueError('오디오 위임에는 생성 요청만 허용합니다.')
+    from generators.music.service_constants import inspect_retired_audio_rejection
+    rejection = inspect_retired_audio_rejection(current_service_name,'generate')
+    if rejection:
+        raise ValueError(rejection)
     validate_music_request(current_service_name,current_request_record)
 
 

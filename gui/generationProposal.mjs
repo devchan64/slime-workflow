@@ -27,7 +27,7 @@ export async function readGenerationProposal(command,{session,job,snapshot,offse
   const response=await untilAborted(command('hermes-agent','hermes-'+kind+'-proposal',{id:job},{signal:controller.signal}),controller.signal);
   if(response.job_id!==job || !response.proposal || typeof response.proposal!=='object')throw new Error('제안을 확인할 수 없습니다.');
   const p=response.proposal;
-  if(kind==='audio' && (!['music-heartmula','sfx-dasheng-audiogen'].includes(p.service) || !p.request || typeof p.request.prompt!=='string'))throw new Error('오디오 제안을 확인할 수 없습니다.');
+  if(kind==='audio' && (p.service!=='sfx-dasheng-audiogen' || !p.request || typeof p.request.prompt!=='string'))throw new Error('오디오 제안을 확인할 수 없습니다.');
   if(kind==='video' && (!['dwpose','minimax-h3-i2v','minimax-h3-ref2va'].includes(p.service) || typeof p.mode!=='string' || typeof p.prompt!=='string'))throw new Error('영상 제안을 확인할 수 없습니다.');
   if(kind==='writer' && (typeof p.mode!=='string' || typeof p.prompt!=='string' || (p.mode==='edit' && typeof p.target_path!=='string')))throw new Error('작가 제안을 확인할 수 없습니다.');
   return p;

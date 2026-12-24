@@ -12,8 +12,7 @@ def resolve_model_inventory_paths():
     from generators.kimodo.contracts import KIMODO_MODEL_ROOT
     from generators.kimodo.dwpose_runtime import DWPOSE_MODEL_DIRECTORY, DWPOSE_MODEL_NAMES, pose_model_path
     from generators.music.contracts import resolve_music_paths
-    from generators.music.heartmula.runtime import resolve_heart_component, resolve_heart_bundle
-    from generators.music.heartmula.separation import resolve_demucs_directory
+    from generators.music.demucs.separation import MODEL_ROOT, resolve_demucs_directory
     from generators.sound_effects.runtime import resolve_effects_component
     from generators.writer_agent.prepare import embedding_model_directory
     from workflow.domains.translation.service import current_translation_model_root
@@ -28,7 +27,7 @@ def resolve_model_inventory_paths():
         'lightx2v-runtime': [LIGHTX2V_RUNTIME / 'lightx2v/infer.py'],
         'kimodo': [KIMODO_MODEL_ROOT, *(pose_model_path(Path(name).with_suffix('.cuda.onnx').name) for name in DWPOSE_MODEL_NAMES)],
         'dwpose': [pose_model_path(Path(name).with_suffix('.cuda.onnx').name) for name in DWPOSE_MODEL_NAMES],
-        'music-heartmula': [resolve_heart_component(resolve_music_paths('music-heartmula')[1], name) for name in ('HeartMuLa-oss-3B','HeartCodec-oss')] + [resolve_heart_bundle(resolve_music_paths('music-heartmula')[1]), resolve_demucs_directory(resolve_music_paths('music-heartmula')[1])],
+        'music-minimax': [resolve_demucs_directory(MODEL_ROOT)],
         'sfx-dasheng-audiogen': [resolve_effects_component(resolve_music_paths('sfx-dasheng-audiogen')[1], name) for name in ('model','text-encoder','audio-tokenizer')],
         'writer-agent': [embedding_model_directory(), current_hermes_model_directory()],
         'prompt-translation': [current_translation_model_root()],

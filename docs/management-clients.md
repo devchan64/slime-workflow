@@ -531,16 +531,9 @@ python tools/manager.py command map-assets asset-crop --payload-file crop-save.j
 
 저장 직후 결과와 접수 ID가 표시된다. 응답이 끊기면 ‘저장 결과 다시 확인’으로 기존 접수를 조회한다. 접수 기록 미확인과 처리 결과 미확인 상태에서는 원본을 다시 열어 확인한다. 상세의 ‘속성 수정 이력’은 선택한 에셋의 저장 시각과 접수별 변경 전후 값을 보여준다. 변경 전후 값이나 시각을 남기지 않았던 이전 접수는 미기록으로 표시한다.
 
-### HeartMuLa 입력 페이지
+### HeartMuLa 사용 중단
 
-현행 예제 선택·가사 입력·대기열·원곡/MR 비교·320kbps MP3 다운로드·에셋 전달 절차는 [배경음악 생성 워크플로우](../generators/music/README.md)를 따른다.
-
-HeartMuLa `generate`는 보컬곡 생성 후 CUDA Demucs MR 분리까지 수행합니다. 요청 필드는 유지합니다.
-원곡 `music.wav`를 보존하고 `mr.wav`, `vocals.wav`를 같은 실행 시도에 추가합니다.
-GUI 결과 조회와 CLI `status`의 `audio_stems`로 MR·보컬을 조회합니다. 세 파일 모두 기존 선택 삭제·전체 초기화의 작업 폴더 정리 범위에 포함됩니다.
-분리 실패 시 작업은 실패이며 원곡은 남습니다. 분리 모델은 `.model/music/music-heartmula/demucs/`에서 준비하며 자동 CPU 추론은 허용하지 않습니다.
-
-`music-heartmula`는 공용 게이트웨이·GUI·CLI에 등록되어 입력·모델 상태·누적 이력 계약을 공유합니다. `help music-heartmula`에서 입력을 확인할 수 있습니다. 공용 CUDA 작업자에서 실행하며 GUI는 현재 런타임의 GPU 검증 완료를 확인합니다. tags와 lyrics를 직접 입력하며 무보컬 지시를 자동 삽입하지 않습니다. 논문의 특화 모드를 별도 공개 API로 가정하지 않습니다. UI의 최대 출력 시간은 곡의 완결 길이를 의미하지 않습니다.
+새 음악은 [MiniMax Music 3](/management/frame/music-minimax/)에서 생성합니다. HeartMuLa는 생성·재개·모델 준비를 지원하지 않습니다. 기존 입력 페이지는 [오디오 생성이력](/management/frame/audio-history/?service=music-heartmula)으로 연결됩니다. 기존 작업의 로그와 원곡·MR·보컬 결과는 계속 조회할 수 있습니다. MiniMax 맵 예제는 별도 카탈로그에 있으며 MR 분리에는 공용 `.venv`와 `.model/demucs`를 사용합니다.
 
 ### 1×3 도복목 빌보드 가이드
 

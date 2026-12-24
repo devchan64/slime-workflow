@@ -450,6 +450,8 @@ def list_hermes_capability_catalog():
             current_payload_schema['properties']['request'] = {'type':'object','validation':'해당 동작·영상 생성기의 validate_generation_request'}
         if 'service' in current_field_names and (current_command_name.startswith('hermes-audio-') or current_command_name == 'hermes-delegate-audio'):
             current_payload_schema['properties']['service'] = {'type':'string','enum':['music-heartmula','sfx-dasheng-audiogen']}
+        if current_command_name in ('hermes-delegate-audio','hermes-audio-proposal','hermes-audio-resume-preview','hermes-audio-resume-submit'):
+            current_payload_schema['properties']['service'] = {'type':'string','enum':['sfx-dasheng-audiogen']}
         if current_command_name == 'hermes-generator-source-history':
             from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERVICES
             current_payload_schema['properties']['service'] = {'type':'string','enum':list(SOURCE_HISTORY_GENERATOR_SERVICES)}
@@ -557,10 +559,6 @@ HERMES_SERVICE_CONDITIONAL_LIMITATIONS = {
         {'command':'sheet-gif','note':'원 서비스는 임시 시트 내보내기를 이용해 정렬 검수 GIF를 만든다. Hermes 재생 검토에 연결되며 게임 렌더링과는 다르다.'},
         {'command':'sheet-update','note':'원 서비스는 등록된 원본 시트·메타데이터·등록부·프런트 잠금을 갱신한다. 변경 대상의 잠금 항목 누락·중복을 거부한다. Hermes는 별도 검토와 접수 ID를 요구한다. 시트·앵커 변경은 에셋 저장소의 공용 잠금을 사용한다. 잠금을 사용하지 않는 외부 편집과 강제 종료 복구는 보장하지 않는다.'},
     ],
-    'music-heartmula': [
-        {'command':'prepare','note':'원 서비스의 모델 준비는 GPU 대기열에 작업을 등록한다. 숨겨진 원본 작업까지 중복 확인하며 상태 확인 불가 시 거부한다. Hermes의 모델 준비는 별도 download-model을 선택해 파일을 내려받는다.'},
-        {'command':'download-model','note':'Hermes 모델 준비가 선택하는 파일 다운로드다. 대기·실행·일시정지 음악 작업과 충돌하면 시작을 거부한다. GPU 준비나 실제 생성 검증 완료를 뜻하지 않는다.'},
-    ],
     'sfx-dasheng-audiogen': [
         {'command':'prepare','note':'원 서비스의 모델 준비는 GPU 대기열에 작업을 등록한다. 숨겨진 원본 작업까지 중복 확인하며 상태 확인 불가 시 거부한다. Hermes의 모델 준비는 별도 download-model을 선택해 파일을 내려받는다.'},
         {'command':'download-model','note':'Hermes 모델 준비가 선택하는 파일 다운로드다. 대기·실행·일시정지 음악 작업과 충돌하면 시작을 거부한다. GPU 준비나 실제 생성 검증 완료를 뜻하지 않는다.'},
@@ -632,7 +630,9 @@ def list_management_service_registration():
         if current_service_name == 'minimax-h3-ref2va':
             current_limit_records.append({'command':'generate','note':'832×480, 124프레임, 24fps MP4와 편집 지시가 필요하다. 원본 오디오는 참조하지 않는다.'})
         current_hermes_links=[]
-        if current_service_name in HERMES_AUDIO_SERVICES:
+        if current_service_name == 'music-heartmula':
+            current_hermes_links=['hermes-audio-status','hermes-audio-history','hermes-audio-source-status','hermes-audio-source-history','hermes-audio-resume-receipt']
+        elif current_service_name in HERMES_AUDIO_SERVICES:
             current_hermes_links=['hermes-audio-proposal','hermes-delegate-audio','hermes-audio-status','hermes-audio-history','hermes-audio-source-status','hermes-audio-source-history','hermes-audio-cancel']
             current_hermes_links.extend(['hermes-audio-resume-preview','hermes-audio-resume-submit','hermes-audio-resume-receipt'])
         elif current_service_name in HERMES_VIDEO_SERVICES:

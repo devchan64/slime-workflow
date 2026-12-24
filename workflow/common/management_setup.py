@@ -108,7 +108,7 @@ def prepare_management_environments(launcher_trace_logger, selected_setup_scope=
     current_shared_path = resolve_management_environment('VIRTUAL_ENVIRONMENT_PATH', '.venv')
     current_ui_path = resolve_management_ui_environment()
     current_shared_image_path = IMAGE_ENVIRONMENT_PATH.resolve()
-    current_modifies_shared_path = (selected_setup_scope in ('legacy', 'image', 'shared-rocm', 'sfx-runtime', 'kimodo-runtime', 'heartmula-runtime', 'writer-runtime') or
+    current_modifies_shared_path = (selected_setup_scope in ('legacy', 'image', 'shared-rocm', 'sfx-runtime', 'kimodo-runtime', 'demucs-runtime', 'writer-runtime') or
         selected_setup_scope == 'management' and (current_shared_path.resolve() == current_shared_image_path or current_ui_path.resolve() == current_shared_image_path))
     if current_modifies_shared_path:
         with hold_shared_environment_reservation():
@@ -117,7 +117,7 @@ def prepare_management_environments(launcher_trace_logger, selected_setup_scope=
 
 
 def prepare_selected_management_environment(launcher_trace_logger, selected_setup_scope):
-    if selected_setup_scope not in ("legacy", "management", "image", "renderer", "hermes-official", "hermes-agent", "hermes-runtime", "hermes-independent", "hermes-mcp", "shared-rocm", "sfx-runtime", "kimodo-runtime", "heartmula-runtime", "writer-runtime"):
+    if selected_setup_scope not in ("legacy", "management", "image", "renderer", "hermes-official", "hermes-agent", "hermes-runtime", "hermes-independent", "hermes-mcp", "shared-rocm", "sfx-runtime", "kimodo-runtime", "demucs-runtime", "writer-runtime"):
         raise ValueError(f"지원하지 않는 준비 범위: {selected_setup_scope}")
     if selected_setup_scope == 'hermes-official':
         from workflow.domains.hermes_agent.official_install import prepare_official_install
@@ -127,11 +127,11 @@ def prepare_selected_management_environment(launcher_trace_logger, selected_setu
         return prepare_independent_hermes_environment(launcher_trace_logger)
     if selected_setup_scope == "writer-runtime":
         return prepare_writer_runtime_environment(launcher_trace_logger)
-    if selected_setup_scope == "heartmula-runtime":
-        current_management_python = resolve_management_environment('VIRTUAL_ENVIRONMENT_PATH', '.venv') / 'bin/python'
+    if selected_setup_scope == "demucs-runtime":
+        current_management_python = WORKFLOW_ROOT_DIRECTORY / ".venv" / 'bin/python'
         if not current_management_python.is_file():
             raise ValueError('관리 Python이 없습니다. 먼저 setup --scope management를 실행하세요.')
-        return run_logged_management_command([str(current_management_python), '-I', '-B', str(WORKFLOW_ROOT_DIRECTORY / 'generators/music/heartmula/setup_runtime.py')], launcher_trace_logger)
+        return run_logged_management_command([str(current_management_python), '-I', '-B', str(WORKFLOW_ROOT_DIRECTORY / 'generators/music/demucs/setup_runtime.py')], launcher_trace_logger)
     if selected_setup_scope == "kimodo-runtime":
         current_management_python = resolve_management_environment('VIRTUAL_ENVIRONMENT_PATH', '.venv') / 'bin/python'
         if not current_management_python.is_file():

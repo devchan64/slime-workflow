@@ -32,7 +32,7 @@ class GatewayContractTest(unittest.TestCase):
             self.assertEqual(execute_gateway_cli(['model', 'list']), 0)
         current_model_list = json.loads(model_list_stream.getvalue())
         self.assertEqual(current_model_list['hermes-model']['prepare'], 'prepare')
-        self.assertEqual(current_model_list['music-heartmula']['prepare'], 'download-model')
+        self.assertIsNone(current_model_list['music-heartmula']['prepare'])
         self.assertEqual(current_model_list['dwpose']['prepare'], 'prepare')
         from workflow.common.management_gateway import RETIRED_GENERATOR_SERVICES
         self.assertFalse(current_model_list.keys() & RETIRED_GENERATOR_SERVICES)
@@ -45,8 +45,8 @@ class GatewayContractTest(unittest.TestCase):
         self.assertFalse(current_model_list['music-minimax']['retired'])
         self.assertEqual(current_model_list['music-minimax']['prepare'], 'prepare')
         with patch('workflow.common.management_gateway.execute_gateway_arguments', return_value=7) as gateway_arguments_mock:
-            self.assertEqual(execute_gateway_cli(['model', 'prepare', 'music-heartmula']), 7)
-            gateway_arguments_mock.assert_called_once_with('music-heartmula', ['download-model'])
+            self.assertEqual(execute_gateway_cli(['model', 'prepare', 'sfx-dasheng-audiogen']), 7)
+            gateway_arguments_mock.assert_called_once_with('sfx-dasheng-audiogen', ['download-model'])
         with patch('workflow.common.management_gateway.execute_gateway_arguments', return_value=0) as gateway_arguments_mock:
             self.assertEqual(execute_gateway_cli(['model', 'status', 'hermes-model', '--server-url', 'http://127.0.0.1:8771']), 0)
             gateway_arguments_mock.assert_called_once_with('hermes-model', ['--server-url', 'http://127.0.0.1:8771', 'model-status'])

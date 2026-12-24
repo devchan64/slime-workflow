@@ -209,7 +209,8 @@ class HermesDelegationTests(unittest.TestCase):
         current_answer_value='효과음 제안입니다.\nHERMES_AUDIO_PROPOSAL\n'+json.dumps(current_proposal_value)+'\nEND_HERMES_AUDIO_PROPOSAL\n\n확인 후 접수하세요.'
         self.assertEqual(parse_hermes_audio_proposal(current_answer_value),current_proposal_value)
         current_music_value={'service':'music-heartmula','request':{'action':'generate','prompt':'piano','lyrics':'[Verse]\nHello','duration_seconds':30,'seed':7,'loop_request':False}}
-        self.assertEqual(parse_hermes_audio_proposal('HERMES_AUDIO_PROPOSAL\n'+json.dumps(current_music_value)+'\nEND_HERMES_AUDIO_PROPOSAL'),current_music_value)
+        with self.assertRaisesRegex(ValueError,'사용 중단'):
+            parse_hermes_audio_proposal('HERMES_AUDIO_PROPOSAL\n'+json.dumps(current_music_value)+'\nEND_HERMES_AUDIO_PROPOSAL')
         for current_bad_value in ({**current_proposal_value,'service':'music-magenta'},{**current_proposal_value,'request':{**current_proposal_value['request'],'duration_seconds':10}},{**current_proposal_value,'request':{**current_proposal_value['request'],'action':'prepare'}},{**current_music_value,'request':{**current_music_value['request'],'loop_request':True}}):
             with self.assertRaises(ValueError):
                 parse_hermes_audio_proposal('HERMES_AUDIO_PROPOSAL\n'+json.dumps(current_bad_value)+'\nEND_HERMES_AUDIO_PROPOSAL')

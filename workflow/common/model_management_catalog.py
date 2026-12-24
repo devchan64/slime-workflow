@@ -11,7 +11,7 @@ MODEL_PREPARATION_SERVICES = (
     ('MiniMax H3 Image · 라이선스 문서', 'minimax-h3-image-licenses'),
     ('MiniMax H3 공유 VAE·Turbo · 라이선스 문서', 'minimax-h3-i2v-licenses'),
     ('DWPose 포즈 모델', 'dwpose'),
-    ('HeartMuLa', 'music-heartmula'),
+    ('MiniMax Music 3', 'music-minimax'),
     ('Dasheng-AudioGen', 'sfx-dasheng-audiogen'),
     ('작가 AI', 'writer-agent'),
     ('TranslateGemma 4B', 'prompt-translation'),

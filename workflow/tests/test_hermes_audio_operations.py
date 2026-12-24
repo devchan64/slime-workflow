@@ -19,17 +19,19 @@ class HermesAudioOperationsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audio_operations.validate_hermes_audio_request('music-minimax', {'action': 'generate'})
 
-    def test_services_validate_and_reuse_independent_receipts(self):
+    def test_retired_music_rejected_and_effect_receipt_reused(self):
         current_job_identifier='2026-11-18_00-00-00-12345678'
         current_requests_value={'music-heartmula':{'prompt':'piano','lyrics':'[Verse]\nHello','duration_seconds':10,'seed':7},'sfx-dasheng-audiogen':{'prompt':'water splash','seed':42}}
         with TemporaryDirectory() as current_root_name, patch.object(audio_operations,'HermesDelegationStore',return_value=HermesDelegationStore(Path(current_root_name))), patch.object(audio_operations,'call_hermes_audio_service',return_value={'id':current_job_identifier}) as current_gateway_mock:
-            for current_index_value,current_service_name in enumerate(current_requests_value):
+            with self.assertRaisesRegex(ValueError,'사용 중단'):
+                audio_operations.submit_hermes_audio_request('audio_retired_123','music-heartmula',current_requests_value['music-heartmula'])
+            for current_index_value,current_service_name in enumerate(['sfx-dasheng-audiogen']):
                 current_request_id='audio_request_'+str(current_index_value)
                 self.assertFalse(audio_operations.submit_hermes_audio_request(current_request_id,current_service_name,current_requests_value[current_service_name])['duplicate'])
                 self.assertTrue(audio_operations.submit_hermes_audio_request(current_request_id,current_service_name,current_requests_value[current_service_name])['duplicate'])
-            self.assertEqual(current_gateway_mock.call_count,2)
+            self.assertEqual(current_gateway_mock.call_count,1)
             with self.assertRaises(ValueError):
-                audio_operations.read_hermes_audio_status('audio_request_0','sfx-dasheng-audiogen')
+                audio_operations.read_hermes_audio_status('audio_request_0','music-heartmula')
             with self.assertRaises(ValueError):
                 audio_operations.validate_hermes_audio_request('music-heartmula',{'action':'prepare'})
             with self.assertRaises(ValueError):

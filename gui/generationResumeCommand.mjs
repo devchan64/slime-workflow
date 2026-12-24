@@ -3,7 +3,7 @@
 const reviewedServices = new Set([
   "minimax-h3-image", "minimax-h3-i2v", "minimax-h3-ref2va", "kimodo", "dwpose",
 ]);
-const fingerprintResumeServices = new Set(["music-heartmula", "sfx-dasheng-audiogen", "prompt-translation"]);
+const fingerprintResumeServices = new Set(["sfx-dasheng-audiogen", "prompt-translation"]);
 
 export function generationResumeCommand(service) {
   if (reviewedServices.has(service)) return "resume-reviewed";

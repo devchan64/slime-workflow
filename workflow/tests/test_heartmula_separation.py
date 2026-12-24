@@ -4,13 +4,13 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from generators.music.heartmula.separation import prepare_separation_model, DEMUCS_CHECKPOINT_NAME
+from generators.music.demucs.separation import prepare_separation_model, DEMUCS_CHECKPOINT_NAME
 from workflow.domains.music.generation import MusicGenerationManager
 
 
 class HeartmulaSeparationTests(unittest.TestCase):
     def test_heartcodec_uses_independent_directory_and_rejects_ambiguity(self):
-        from generators.music.heartmula.runtime import resolve_heartcodec_directory
+        from generators.music.legacy_receipts import resolve_heartcodec_directory
         from workflow.common.audio_model_download import resolve_audio_receipt_file
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / '.model' / 'audio' / 'heartmula'
@@ -27,7 +27,7 @@ class HeartmulaSeparationTests(unittest.TestCase):
                 resolve_heartcodec_directory(root)
 
     def test_demucs_location_supports_existing_and_separate_layout(self):
-        from generators.music.heartmula.separation import resolve_demucs_directory
+        from generators.music.demucs.separation import resolve_demucs_directory
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / 'audio' / 'heartmula'
             old = root / 'demucs'

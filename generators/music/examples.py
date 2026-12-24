@@ -12,6 +12,10 @@ def load_music_examples(current_service_name="music-minimax"):
     if current_service_name not in ("music-minimax", "music-heartmula"):
         raise ValueError("지원하지 않는 음악 예제 서비스")
     current_catalog_path = MUSIC_EXAMPLE_CATALOG if current_service_name == "music-minimax" else MUSIC_EXAMPLE_CATALOG.parent/"heartmula"/"examples.yaml"
+    return _load_catalog(current_catalog_path, current_service_name, MUSIC_EXAMPLE_REQUEST_FIELDS)
+
+
+def _load_catalog(current_catalog_path, current_service_name, fields):
     current_catalog_record = yaml.load(current_catalog_path.read_text(encoding='utf-8'),Loader=MusicDefaultsLoader)
     if not isinstance(current_catalog_record,dict) or set(current_catalog_record) != {'version','examples'} or type(current_catalog_record['version']) is not int or current_catalog_record['version'] != 1:
         raise ValueError('음악 예제 목록 스키마 오류')
@@ -29,27 +33,13 @@ def load_music_examples(current_service_name="music-minimax"):
             raise ValueError('중복 음악 예제 ID')
         current_seen_identifiers.add(current_example_record['id'])
         current_request_record = current_example_record['request']
-        if not isinstance(current_request_record,dict) or set(current_request_record) != MUSIC_EXAMPLE_REQUEST_FIELDS:
+        if not isinstance(current_request_record,dict) or set(current_request_record) != fields:
             raise ValueError('음악 예제 입력 필드 오류')
         validate_music_request(current_service_name,current_request_record)
     return current_example_records
 
 
 def minimax_map_examples():
-    """기본 맵별 보컬 예제만 변환한다. 보컬 비교본과 실험용 변형은 제외한다."""
-    rows = []
-    for example in load_music_examples('music-heartmula'):
-        if not example['id'].endswith('-vocal-mr-minute'):
-            continue
-        source = example['request']
-        style, voice = source['prompt'].rsplit(',', 1)
-        prompt = (f"Global Metadata:\n{style}. Fantasy RPG exploration background music.\n\n"
-                  f"Vocal Details:\n{voice.strip()}. Sing the supplied lyrics.\n\n"
-                  "Arrangement:\nFollow the supplied section tags. Keep the instrumental backing "
-                  "continuous and self-contained for use as game background music without the lead vocal.")
-        request = dict(source, prompt=prompt, duration_seconds=120, min_duration_seconds=0,
-                       separate_mr=True)
-        validate_music_request('music-minimax',request)
-        rows.append({**example, 'description':'기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장',
-                     'request':request})
-    return rows
+    """MiniMax 전용 맵 입력을 다른 생성기의 기본값 없이 검증한다."""
+    return _load_catalog(MUSIC_EXAMPLE_CATALOG.with_name('minimax_maps.yaml'),
+                         'music-minimax', MUSIC_EXAMPLE_REQUEST_FIELDS | {'separate_mr'})

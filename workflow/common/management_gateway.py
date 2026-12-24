@@ -174,7 +174,7 @@ MANAGEMENT_SERVICE_COMMANDS['map-review']=('capture',)
 MANAGEMENT_COMMAND_ROUTES['capture']=('POST','/capture')
 
 
-from generators.music.service_constants import AUDIO_SERVICE_NAMES
+from generators.music.service_constants import AUDIO_SERVICE_NAMES, inspect_retired_audio_rejection
 for current_service_name in AUDIO_SERVICE_NAMES:
     MANAGEMENT_SERVICE_ROUTES[current_service_name] = '/' + current_service_name
     MANAGEMENT_SERVICE_COMMANDS[current_service_name] = ('generate','prepare','status','logs','history','history-observe','active','model-status','cancel','resume','history-delete','history-reset')
@@ -202,6 +202,11 @@ MANAGEMENT_COMMAND_ROUTES['prioritize'] = ('POST', '/history/{id}/prioritize')
 for current_service_name, current_command_names in tuple(MANAGEMENT_SERVICE_COMMANDS.items()):
     if 'resume' in current_command_names:
         MANAGEMENT_SERVICE_COMMANDS[current_service_name] += ('prioritize',)
+
+MANAGEMENT_SERVICE_COMMANDS['music-heartmula'] = tuple(
+    command for command in MANAGEMENT_SERVICE_COMMANDS['music-heartmula']
+    if command != 'download-model-status' and not inspect_retired_audio_rejection('music-heartmula', command)
+)
 
 from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERVICES
 for current_service_name in SOURCE_HISTORY_GENERATOR_SERVICES:
@@ -264,6 +269,8 @@ RETIRED_HERMES_CHAT_COMMANDS = frozenset({
 
 def inspect_management_policy_rejection(service_command_name, operation_command_name):
     """게이트웨이의 명시적 차단 사유만 반환하며 서비스의 실행 가능성을 판정하지 않는다."""
+    if service_command_name in AUDIO_SERVICE_NAMES:
+        return inspect_retired_audio_rejection(service_command_name, operation_command_name)
     if service_command_name == 'hermes-agent' and operation_command_name in RETIRED_HERMES_CHAT_COMMANDS:
         return '기존 SLIME 대화는 종료되었습니다. ws_slime Desktop 공유 대화를 사용하세요.'
     if service_command_name == 'hermes-agent' and isinstance(operation_command_name, str) and (
@@ -484,7 +491,7 @@ for current_service_name in AUDIO_SERVICE_NAMES:
     MANAGEMENT_COMMAND_DESCRIPTIONS[current_service_name] = '음악생성 · 고정 로컬 모델 · ROCm GPU · WAV · 실측 검증 필요'
 
 MANAGEMENT_COMMAND_DESCRIPTIONS['music-minimax']='MiniMax-Music3 · 공용 .venv · ROCm 음악 생성 및 모델 준비'
-MANAGEMENT_COMMAND_DESCRIPTIONS['music-heartmula']='HeartMuLa 3B · 음악 생성·모델 준비·기존 이력 · GPU 실행은 별도 확인'
+MANAGEMENT_COMMAND_DESCRIPTIONS['music-heartmula']='HeartMuLa 3B 음악 · 사용 중단 · 기존 이력 관리'
 MANAGEMENT_COMMAND_DESCRIPTIONS['sfx-dasheng-audiogen']='효과음 생성 · Dasheng-AudioGen · ROCm GPU · 길이 자동 예측 · 16kHz mono WAV'
 
 
@@ -1062,7 +1069,7 @@ def execute_gateway_cli(command_argument_list=None):
                 model_argument_parser.error('model list는 서비스나 서버 주소를 받지 않습니다.')
             print(json.dumps({current_service_name: {'status': inspect_registered_model_operation(current_service_name, current_command_names, 'status'),
                   'prepare': inspect_registered_model_operation(current_service_name, current_command_names, 'prepare'),
-                  'retired': False}
+                  'retired': current_service_name == 'music-heartmula'}
                 for current_service_name, current_command_names in current_model_services.items()}, ensure_ascii=False, indent=2))
             return 0
         current_service_name = management_argument_values.service

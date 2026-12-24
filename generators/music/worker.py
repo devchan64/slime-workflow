@@ -9,15 +9,6 @@ import traceback
 import uuid
 
 
-def configure_heartmula_memory_allocator(current_environment_values):
-    current_environment_values['PYTORCH_ALLOC_CONF'] = 'expandable_segments:False'
-    current_environment_values.pop('PYTORCH_CUDA_ALLOC_CONF', None)
-
-
-# PyTorch import 또는 GPU 초기화 전에 설정해야 한다.
-if __name__ == '__main__' and 'music-heartmula' in sys.argv:
-    configure_heartmula_memory_allocator(os.environ)
-
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(WORKFLOW_ROOT_DIRECTORY))
 from generators.music.contracts import AUDIO_SERVICE_NAMES, RETIRED_AUDIO_SERVICE_NAMES, read_music_record, resolve_music_paths, resolve_music_profile, verify_music_request, validate_music_identifier
@@ -33,15 +24,11 @@ def handle_music_signal(current_signal_number,current_stack_frame):
 def collect_music_durations(current_storage_root,current_request_record,current_device_name):
     current_duration_samples = []
     current_runtime_path = WORKFLOW_ROOT_DIRECTORY/('generators/sound_effects/runtime.py' if current_request_record['service']=='sfx-dasheng-audiogen' else 'generators/music/runtime.py')
-    if current_request_record['service'] == 'music-heartmula':
-        current_runtime_path = WORKFLOW_ROOT_DIRECTORY/'generators/music/heartmula/runtime.py'
     current_condition_fields = ('action','model_id','duration_seconds','min_duration_seconds','lyrics','separate_mr','defaults_sha256')
     for current_result_path in current_storage_root.glob('*/attempts/*/result.json'):
         current_previous_request = read_music_record(current_result_path.parent/'request.json')
         current_previous_metrics = read_music_record(current_result_path.parent/'metrics.json')
         current_previous_result = read_music_record(current_result_path)
-        if current_request_record['service']=='music-heartmula' and current_previous_result.get('separation',{}).get('runtime_sha256') != calculate_music_checksum(WORKFLOW_ROOT_DIRECTORY/'generators/music/heartmula/separation.py'):
-            continue
         if current_previous_result.get('included_download') or current_previous_result.get('runtime_sha256') != calculate_music_checksum(current_runtime_path):
             continue
         if current_previous_metrics['status'] == 'completed' and current_previous_metrics.get('gpu_name') == current_device_name and all(current_previous_request.get(current_field_name)==current_request_record.get(current_field_name) for current_field_name in current_condition_fields):
@@ -62,10 +49,6 @@ def execute_music_worker(current_service_name,current_job_root):
         current_prepare_callback = prepare_effects_model
         current_inference_callback = execute_effects_inference
         current_cuda_callback = require_effects_cuda
-    if current_service_name == 'music-heartmula':
-        from generators.music.heartmula.runtime import prepare_heartmula_model, execute_heartmula_inference
-        current_prepare_callback = prepare_heartmula_model
-        current_inference_callback = execute_heartmula_inference
     current_storage_root,_,_ = resolve_music_paths(current_service_name)
     if current_job_root.parent.resolve() != current_storage_root.resolve() or current_job_root.is_symlink():
         raise ValueError('음악 작업 경로 오류')
@@ -96,14 +79,6 @@ def execute_music_worker(current_service_name,current_job_root):
             if current_backup_check['matches'] is not True:
                 raise ValueError('백업 스냅샷과 로컬 구성 요소의 SHA-256 검증에 실패했습니다.')
         current_torch_module = current_cuda_callback()
-        if current_service_name == 'music-heartmula':
-            current_allocator_probe = current_torch_module.empty(1, device='cuda')
-            current_allocator_settings = current_torch_module.cuda.memory._snapshot().get('allocator_settings', {})
-            current_allocator_value = current_allocator_settings.get('expandable_segments')
-            write_record_atomically(current_attempt_root/'allocator.json', {'configured': os.environ.get('PYTORCH_ALLOC_CONF'), 'expandable_segments': current_allocator_value})
-            del current_allocator_probe
-            if current_allocator_value is not False:
-                raise RuntimeError('GPU 확장형 할당 해제 여부를 확인하지 못했습니다.')
         current_torch_module.cuda.reset_peak_memory_stats()
         current_device_name = current_torch_module.cuda.get_device_name()
         current_metrics_recorder.current_run_state['gpu_name'] = current_device_name

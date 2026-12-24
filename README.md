@@ -209,7 +209,7 @@ Git으로 관리하는 설정 예시는 [.env.local.example](.env.local.example)
 
 ### 진단 범위와 실행 예시
 
-새 공용 진입점은 기존 실행기와 회귀 실행기를 재사용한다. 진단은 Python 실행 파일·일부 핵심 패키지의 발견 여부, 설정된 로컬 포트 접속 여부와 기존 AMD GPU 상태 조회 결과를 표시하며 패키지 전체 동작·모델 해시·GPU 호환성을 보증하지 않는다. 점유된 관리 포트는 로컬 상태 응답의 역할과 PID를 자체 보고값으로 표시할 수 있으며 실제 소유권 증명은 아니다. GPU 정보를 읽을 수 없으면 유휴 대신 확인 불가로 표시한다. 시스템 RAM의 총량·사용 가능량과 스왑 사용량도 별도로 관측하며 실행 가능 여부를 보장하지 않는다. Python 경로 설정의 실행문은 실행하지 않으며, 실행문 때문에 누락 여부를 확정할 수 없으면 확인 불가로 표시한다. Kimodo는 전용 실행환경 및 경로 설정 대상의 존재를 별도로 확인한다. 이미지 작업자는 관리 Python 경로 설정과 별개인 고정 `.venv`의 핵심 패키지 발견 여부를 표시한다. `--dependencies`는 격리 Python에서 pip 검사기를 사용해 이미지·Kimodo·공용 ROCm·HeartMuLa·효과음 환경의 설치 메타데이터를 확인하며, site 실행문·읽지 못한 설정·누락 경로가 있으면 결과를 확인 불가로 표시한다. 자체 pip가 없는 환경은 관리 환경의 pip 검사기를 재사용하되 관리 패키지를 대상에 섞지 않는다. Hermes 소스는 고정 리비전·변경 여부를 확인하고 모델은 이전 해시 검증 마커와 파일 속성만 확인한다. 작가 서버 파일은 존재만 확인하며 전체 해시와 GPU 구동은 별도다. `--inventory`는 기존 모델 인벤토리를 재사용해 서비스별 파일 수와 용량을 읽으며, 파일 존재는 다운로드 완료나 해시 검증을 뜻하지 않는다.
+새 공용 진입점은 기존 실행기와 회귀 실행기를 재사용한다. 진단은 Python 실행 파일·일부 핵심 패키지의 발견 여부, 설정된 로컬 포트 접속 여부와 기존 AMD GPU 상태 조회 결과를 표시하며 패키지 전체 동작·모델 해시·GPU 호환성을 보증하지 않는다. 점유된 관리 포트는 로컬 상태 응답의 역할과 PID를 자체 보고값으로 표시할 수 있으며 실제 소유권 증명은 아니다. GPU 정보를 읽을 수 없으면 유휴 대신 확인 불가로 표시한다. 시스템 RAM의 총량·사용 가능량과 스왑 사용량도 별도로 관측하며 실행 가능 여부를 보장하지 않는다. Python 경로 설정의 실행문은 실행하지 않으며, 실행문 때문에 누락 여부를 확정할 수 없으면 확인 불가로 표시한다. Kimodo는 전용 실행환경 및 경로 설정 대상의 존재를 별도로 확인한다. 이미지 작업자는 관리 Python 경로 설정과 별개인 고정 `.venv`의 핵심 패키지 발견 여부를 표시한다. `--dependencies`는 격리 Python에서 pip 검사기를 사용해 이미지·Kimodo·공용 ROCm·Demucs·효과음 환경의 설치 메타데이터를 확인하며, site 실행문·읽지 못한 설정·누락 경로가 있으면 결과를 확인 불가로 표시한다. 자체 pip가 없는 환경은 관리 환경의 pip 검사기를 재사용하되 관리 패키지를 대상에 섞지 않는다. Hermes 소스는 고정 리비전·변경 여부를 확인하고 모델은 이전 해시 검증 마커와 파일 속성만 확인한다. 작가 서버 파일은 존재만 확인하며 전체 해시와 GPU 구동은 별도다. `--inventory`는 기존 모델 인벤토리를 재사용해 서비스별 파일 수와 용량을 읽으며, 파일 존재는 다운로드 완료나 해시 검증을 뜻하지 않는다.
 
 ```bash
 ./scripts/workflow.sh doctor
@@ -223,7 +223,7 @@ Git으로 관리하는 설정 예시는 [.env.local.example](.env.local.example)
 ./scripts/workflow.sh setup --scope shared-rocm  # MiniMax·DWPose 공용 ROCm 환경 준비
 ./scripts/workflow.sh setup --scope sfx-runtime      # 효과음 전용 ROCm 환경만 준비
 ./scripts/workflow.sh setup --scope kimodo-runtime   # 빈 Kimodo 전용 ROCm 환경 준비
-./scripts/workflow.sh setup --scope heartmula-runtime # 빈 HeartMuLa 전용 ROCm 환경 준비
+./scripts/workflow.sh setup --scope demucs-runtime # MiniMax 공용 .venv에서 MR 분리 환경과 모델 준비
 ./scripts/workflow.sh setup --scope writer-runtime  # 작가·Hermes 공용 ROCm 서버와 작가 모델
 ./scripts/workflow.sh setup --scope hermes-runtime  # Hermes 고정 소스와 의존성
 ./scripts/workflow.sh setup --scope hermes-mcp      # 게이트웨이의 Agent Hub와 Codex MCP용 환경
@@ -247,7 +247,7 @@ Git으로 관리하는 설정 예시는 [.env.local.example](.env.local.example)
 
 공유 `.venv`를 변경하는 설치는 공용 GPU 작업 예약이 남아 있으면 시작을 거절하고, 설치 중에는 별도 예약으로 대기 작업의 시작을 막는다. 대기 작업 취소와 우선순위 변경은 계속 가능하다. 설치 프로세스가 비정상 종료되면 자식 설치 프로세스가 남아 있을 수 있으므로 예약을 자동 삭제하지 않는다. `doctor`에서 예약을 확인하고 호스트의 프로세스·자식 상태를 조사해야 한다. 대기열 밖 작업이나 다른 경로를 통한 수동 설치는 이 보호 범위 밖이다.
 
-설치 중단 후 복구할 때는 출력된 로그와 `.tmp/management-launcher-logs/`의 해당 실행 로그를 먼저 확인한다. `workflow.sh doctor`의 `gpu_reservations`에서 `management-setup` 예약 파일명과 PID를 확인하고 `.tmp/gpu-queue/active/`의 해당 기록을 대조한다. `not_seen_check_host`는 자식 설치 프로세스까지 종료됐다는 뜻이 아니다. 호스트의 설치·빌드 프로세스와 GPU 작업을 확인하고, 모두 종료된 것이 확실할 때만 `.tmp/gpu-queue/execution.lock`에 배타 잠금을 잡은 상태에서 해당 예약 기록을 별도 보존해 해제한다. 다른 예약은 건드리지 않는다. 확인이 불가능하면 예약을 유지한다. 이후 `doctor`와 `setup --scope <범위> --plan`으로 상태를 다시 확인하고 오류 원인을 해결한 뒤 재시도한다. Kimodo·HeartMuLa 등 기존 전용 환경을 거부하는 범위는 남은 디렉터리를 검토·별도 보존해야 새로 준비할 수 있다.
+설치 중단 후 복구할 때는 출력된 로그와 `.tmp/management-launcher-logs/`의 해당 실행 로그를 먼저 확인한다. `workflow.sh doctor`의 `gpu_reservations`에서 `management-setup` 예약 파일명과 PID를 확인하고 `.tmp/gpu-queue/active/`의 해당 기록을 대조한다. `not_seen_check_host`는 자식 설치 프로세스까지 종료됐다는 뜻이 아니다. 호스트의 설치·빌드 프로세스와 GPU 작업을 확인하고, 모두 종료된 것이 확실할 때만 `.tmp/gpu-queue/execution.lock`에 배타 잠금을 잡은 상태에서 해당 예약 기록을 별도 보존해 해제한다. 다른 예약은 건드리지 않는다. 확인이 불가능하면 예약을 유지한다. 이후 `doctor`와 `setup --scope <범위> --plan`으로 상태를 다시 확인하고 오류 원인을 해결한 뒤 재시도한다. Kimodo 등 기존 전용 환경을 거부하는 범위는 남은 디렉터리를 검토·별도 보존해야 새로 준비할 수 있다.
 
 `management` 준비는 모델·GPU 런타임이나 프론트엔드를 설치하지 않는다. GUI 전체와 개별 생성기의 사용 가능 여부는 따로 확인해야 한다. 인자 없는 `workflow.sh setup`은 이전처럼 이미지 환경·관리 환경·렌더러를 함께 준비한다. `image`는 Linux x86_64 Python 3.14, gfx1151과 ROCm 등 기존 제한을 적용하며 이미지 처리 패키지의 import를 확인한다. 모델 명령은 기존 서비스의 `prepare` 또는 `download-model`을 호출하며 서비스에 따라 준비 범위가 다르다. 목록은 등록된 명령을 표시할 뿐 실제 사용 가능성을 보장하지 않는다. `prepare: null`을 확인하고, 다른 서비스의 중단·제한과 모델 상태·실행 환경 준비는 해당 안내에서 확인한다. Hermes 실행에는 별도의 모델과 작가 AI ROCm 서버 준비도 필요하다. 생성기별 모델 준비는 기존 모델 관리·해당 사용 안내를 따른다. `gui`와 `gateway`는 통합 진입점의 하위 명령이며 서비스 수명은 유지된다. `--module`과 명시적 `--all`도 기존 검사 실행기에 전달된다.
 

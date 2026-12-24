@@ -9,7 +9,7 @@ from workflow.common import audio_model_download
 
 class AudioDownloadCompletenessTests(unittest.TestCase):
     def test_heartmula_shard_index_cannot_escape_model_directory(self):
-        from generators.music.heartmula.separation import DEMUCS_CHECKPOINT_NAME
+        from generators.music.demucs.separation import DEMUCS_CHECKPOINT_NAME
         with TemporaryDirectory() as directory:
             model = Path(directory)/'.model/music/music-heartmula'
             files = {'bundle/tokenizer.json': '{}', 'bundle/gen_config.json': '{}',
@@ -30,7 +30,7 @@ class AudioDownloadCompletenessTests(unittest.TestCase):
                 audio_model_download.validate_heartmula_required_files(model)
 
     def test_heartmula_receipt_with_missing_indexed_shard_is_not_ready(self):
-        from generators.music.heartmula.separation import DEMUCS_CHECKPOINT_NAME
+        from generators.music.demucs.separation import DEMUCS_CHECKPOINT_NAME
         with TemporaryDirectory() as directory:
             root = Path(directory)
             model = root/'.model/music/music-heartmula'

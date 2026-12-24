@@ -305,7 +305,7 @@ class HermesServiceTests(unittest.TestCase):
     def test_audio_model_download_and_gpu_preparation_are_distinguished(self):
         from workflow.domains.hermes_agent.capabilities import list_management_service_registration
         current_services_by_name={current_service_record['service']:current_service_record for current_service_record in list_management_service_registration()['services']}
-        for current_service_name in ('music-heartmula','sfx-dasheng-audiogen'):
+        for current_service_name in ('sfx-dasheng-audiogen',):
             with self.subTest(current_service_name=current_service_name):
                 current_notes_by_command={current_limit_record['command']:current_limit_record['note'] for current_limit_record in current_services_by_name[current_service_name]['conditional_limitations']}
                 self.assertIn('GPU 대기열',current_notes_by_command['prepare'])
@@ -685,8 +685,8 @@ class HermesServiceTests(unittest.TestCase):
         from workflow.domains.hermes_agent.model_preparation_store import HermesModelPreparationStore
         current_store_value = HermesModelPreparationStore(Path(self.hermes_temporary_root.name) / 'receipts')
         with patch('workflow.domains.hermes_agent.model_preparation_store.HermesModelPreparationStore', return_value=current_store_value), patch('workflow.common.management_gateway.execute_management_command', return_value={'ready':False,'preparation_status':'running'}) as current_gateway_mock:
-            self.hermes_service_manager.execute_hermes_command('hermes-model-prepare', {'request_id':'request_audio_123','service':'music-heartmula'})
-        self.assertEqual(current_gateway_mock.call_args.args[:3], ('music-heartmula','download-model',{}))
+            self.hermes_service_manager.execute_hermes_command('hermes-model-prepare', {'request_id':'request_audio_123','service':'sfx-dasheng-audiogen'})
+        self.assertEqual(current_gateway_mock.call_args.args[:3], ('sfx-dasheng-audiogen','download-model',{}))
 
     def test_model_readiness_accepts_only_registered_service_and_filters_response(self):
         from workflow.domains.hermes_agent.management_observer import read_hermes_model_readiness
@@ -703,18 +703,18 @@ class HermesServiceTests(unittest.TestCase):
                 read_hermes_model_readiness('unregistered-service')
             current_gateway_mock.assert_called_once()
         with patch('workflow.common.management_gateway.execute_management_command', side_effect=[{'ready':True,'preparation_status':'running','path':'private'},{'ready':False,'artifacts_ready':True}]):
-            current_status = read_hermes_model_readiness('music-heartmula')
+            current_status = read_hermes_model_readiness('sfx-dasheng-audiogen')
             self.assertFalse(current_status['ready'])
             self.assertTrue(current_status['artifacts_ready'])
             self.assertIsNone(current_status['generation_ready'])
             self.assertEqual(current_status['download'],{'ready':True,'preparation_status':'running'})
             self.assertNotIn('private',str(current_status))
         with patch('workflow.common.management_gateway.execute_management_command', side_effect=[OSError('private'),{'ready':False}]):
-            current_status = read_hermes_model_readiness('music-heartmula')
+            current_status = read_hermes_model_readiness('sfx-dasheng-audiogen')
             self.assertEqual(current_status['status'],'available')
             self.assertIsNone(current_status['download'])
         with patch('workflow.common.management_gateway.execute_management_command', side_effect=[{'ready':False,'preparation_status':'running'},OSError('private')]):
-            current_status = read_hermes_model_readiness('music-heartmula')
+            current_status = read_hermes_model_readiness('sfx-dasheng-audiogen')
             self.assertEqual(current_status['status'],'unavailable')
             self.assertEqual(current_status['download'],{'ready':False,'preparation_status':'running'})
             self.assertNotIn('private',str(current_status))
@@ -1805,14 +1805,14 @@ class HermesServiceTests(unittest.TestCase):
         current_capability_catalog=self.hermes_service_manager.execute_hermes_command('hermes-capabilities',{})
         current_capability_names={record['command'] for record in current_capability_catalog['records']}
         current_service_records={record['service']:record for record in current_service_catalog['services']}
-        for current_service_name,current_expected_command in (('music-heartmula','hermes-delegate-audio'),('dwpose','hermes-delegate-video'),('minimax-h3-image','hermes-image-proposal'),('kimodo','hermes-delegate-kimodo'),('writer-agent','hermes-delegate-writer'),('prompt-translation','hermes-delegate-translation'),('map-assets','hermes-city-save'),('map-assets','hermes-effect-register'),('character-animation','hermes-sprite-save'),('character-animation','hermes-sprite-catalog'),('kimodo','hermes-kimodo-keyframes'),('model-downloads','hermes-model-inventory')):
+        for current_service_name,current_expected_command in (('music-heartmula','hermes-audio-history'),('sfx-dasheng-audiogen','hermes-delegate-audio'),('dwpose','hermes-delegate-video'),('minimax-h3-image','hermes-image-proposal'),('kimodo','hermes-delegate-kimodo'),('writer-agent','hermes-delegate-writer'),('prompt-translation','hermes-delegate-translation'),('map-assets','hermes-city-save'),('map-assets','hermes-effect-register'),('character-animation','hermes-sprite-save'),('character-animation','hermes-sprite-catalog'),('kimodo','hermes-kimodo-keyframes'),('model-downloads','hermes-model-inventory')):
             self.assertIn(current_expected_command,current_service_records[current_service_name]['hermes_links'])
         for current_service_name,current_expected_commands in {
             'minimax-h3-image':{'hermes-image-source-status', 'hermes-image-proposal'},
             'map-assets':{'hermes-billboard-receipt','hermes-building-proposal','hermes-effect-receipt','hermes-effect-register-receipt','hermes-waypoint-receipt','hermes-field-receipt','hermes-field-history','hermes-city-proposal','hermes-city-receipt','hermes-city-history'},
             'character-animation':{'hermes-sprite-proposal','hermes-sprite-receipt'},
             'writer-agent':{'hermes-writer-proposal','hermes-writer-apply-status','hermes-writer-apply-history'},
-            'music-heartmula':{'hermes-audio-proposal'},
+            'sfx-dasheng-audiogen':{'hermes-audio-proposal'},
             'dwpose':{'hermes-video-proposal'},
             'prompt-translation':{'hermes-translation-proposal'},
         }.items():

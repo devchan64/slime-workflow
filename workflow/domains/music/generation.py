@@ -57,9 +57,9 @@ class MusicGenerationManager:
         current_request_record = build_music_request(self.current_service_name,current_payload_record)
         if current_request_record.get('separate_mr'):
             from generators.music.minimax_stems import separation_command
-            from generators.music.heartmula.separation import prepare_separation_model
+            from generators.music.demucs.separation import MODEL_ROOT, prepare_separation_model
             separation_command()
-            prepare_separation_model(resolve_music_paths('music-heartmula')[1], False)
+            prepare_separation_model(MODEL_ROOT, False)
         if not self.runtime_python_path.is_file():
             raise FileNotFoundError(f"음악 실행 환경이 없습니다: {self.runtime_python_path}. 해당 생성기 README.md의 설치 절차를 먼저 실행하세요. model_id={self.current_profile_record['model_id']} model_root={self.model_storage_root} model_path={self.model_storage_root}")
         with self.hold_music_lock():
@@ -176,21 +176,12 @@ class MusicGenerationManager:
             if self.current_service_name == 'sfx-dasheng-audiogen':
                 from generators.sound_effects.runtime import validate_effects_model as validate_prepared_music
             if self.current_service_name == 'music-heartmula':
-                from generators.music.heartmula.runtime import validate_heartmula_artifacts as validate_prepared_music
+                return {'ready':False,'can_prepare':False,'generation_ready':False,
+                        'message':inspect_retired_audio_rejection(self.current_service_name,'generate'),
+                        'model_id':self.current_profile_record['model_id']}
             current_download_available = self.runtime_python_path.is_file()
             try:
                 validate_prepared_music(self.current_service_name)
-                if self.current_service_name == 'music-heartmula':
-                    from generators.music.heartmula.separation import prepare_separation_model
-                    prepare_separation_model(self.model_storage_root,False)
-                    from generators.music.runtime import calculate_music_checksum
-                    current_validation_path = self.model_storage_root/'gpu-validation.json'
-                    current_gpu_verified = False
-                    if current_validation_path.is_file():
-                        current_validation_record = read_music_record(current_validation_path)
-                        current_verified_root = self.resolve_music_job(current_validation_record['generation_id'])
-                        current_gpu_verified = current_validation_record.get('backend') == 'rocm' and current_validation_record.get('status') == 'passed' and current_validation_record.get('runtime_sha256') == calculate_music_checksum(WORKFLOW_ROOT_DIRECTORY/'generators/music/heartmula/runtime.py') and read_music_record(current_verified_root/'status.json').get('status') == 'completed'
-                    return {'ready':current_gpu_verified,'artifacts_ready':True,'can_prepare':current_download_available,'message':'모델 준비·GPU 생성 검증 완료 · BF16 비양자화 생성/FP32 디코더' if current_gpu_verified else '모델 파일 준비 완료 · GPU 생성 검증 대기 중','model_id':self.current_profile_record['model_id']}
                 return {'ready':True,'can_prepare':current_download_available,'message':'모델 준비됨 · VRAM 관측 피크는 실행 이력에서 확인','model_id':self.current_profile_record['model_id']}
             except (OSError,ValueError,KeyError) as current_prepare_error:
                 return {'ready':False,'can_prepare':current_download_available,'message':str(current_prepare_error),'model_id':self.current_profile_record['model_id']}

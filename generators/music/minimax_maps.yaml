@@ -1,0 +1,1556 @@
+version: 1
+examples:
+- id: iseulon-vocal-mr-minute
+  label: 이슬온 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 신규 실험 · 기존 이슬온 예제 가사를 10행에서 12행으로 확장
+  request:
+    prompt: 'Global Metadata:
+
+      pastoral folk,lyrical piano,harp,flute,cello,warm,intimate,gentle. Fantasy RPG exploration background music.
+
+
+      Vocal Details:
+
+      female vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Morning warms the village lane
+
+      Dewdrops shine after the rain
+
+      Sunlight dances through the trees
+
+      [Verse]
+
+      Footsteps hurry past the square
+
+      Then a greeting holds us there
+
+      Familiar voices fill the air
+
+      [Chorus]
+
+      Iseulon, our gentle home
+
+      All the roads from which we roam
+
+      Meet beside the willow tree
+
+      Room for you and room for me
+
+      [Outro]
+
+      At the door our burdens stay
+
+      Home has held us through the day
+
+      '
+    duration_seconds: 120
+    seed: 7
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: meadow-vocal-mr-minute
+  label: 이슬초원 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_16-11-03-8131b607
+  request:
+    prompt: 'Global Metadata:
+
+      pastoral chamber,flute melody,harp,pizzicato strings,clarinet,bright,curious,light. Fantasy RPG exploration background
+      music.
+
+
+      Vocal Details:
+
+      female vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Dewlight dances on the green
+
+      Silver threads of water gleam
+
+      Wildflowers wake beneath the sun
+
+      Morning opens one by one
+
+      Petals shimmer in the air
+
+      [Verse]
+
+      Clouds draw shadows on the grass
+
+      We slow down and let them pass
+
+      Larksong rises on the breeze
+
+      Little streams wind past our feet
+
+      Every turn reveals a dream
+
+      [Chorus]
+
+      Open skies and winds that roam
+
+      Meadow paths will lead us home
+
+      Every hill beyond our view
+
+      Shares the light we travel through
+
+      Hand in hand we find our way
+
+      Through the meadow into day
+
+      [Verse]
+
+      Butterflies cross fields of gold
+
+      Stories in the breeze unfold
+
+      Distant bells begin to chime
+
+      Footsteps find their easy rhyme
+
+      By the brook we pause awhile
+
+      Watch the water catch a smile
+
+      As the afternoon grows warm
+
+      We walk on beneath the sun
+
+      [Outro]
+
+      At the fence our footsteps rest
+
+      Evening settles in the west
+
+      '
+    duration_seconds: 120
+    seed: 42
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: grove-vocal-mr-minute
+  label: 푸른 숲 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_17-04-31-610ffd78
+  request:
+    prompt: 'Global Metadata:
+
+      acoustic chamber folk,oboe melody,viola,cello,harp,wooded,measured,reflective. Fantasy RPG exploration background music.
+
+
+      Vocal Details:
+
+      female vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Morning gathers in the leaves
+
+      Silver dew along the trail
+
+      Sunlight slips between the trees
+
+      Waking every hidden green
+
+      Where the woodland meets the vale
+
+      [Verse]
+
+      Older footsteps mark the ground
+
+      Ferns unfold beside the bend
+
+      Far away a stream is calling
+
+      Through the shade its waters wander
+
+      Past the roots where shadows end
+
+      [Chorus]
+
+      Carry me through the green
+
+      Where the quiet branches sway
+
+      Every winding path between
+
+      Leads the wandering heart astray
+
+      Till a clearing opens wide
+
+      And the sun returns to guide
+
+      [Bridge]
+
+      When the afternoon grows still
+
+      Listen to the song of rain
+
+      Every leaf can hold a story
+
+      Every shadow shelters life
+
+      Light will find the path again
+
+      [Outro]
+
+      Evening settles on the moss
+
+      Golden traces softly fade
+
+      We will carry home the wonder
+
+      Of the green beneath the shade
+
+      '
+    duration_seconds: 120
+    seed: 17
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: mist-lake-vocal-mr-minute
+  label: 안개 호수 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_20-32-10-bd8cbcdd
+  request:
+    prompt: 'Global Metadata:
+
+      acoustic folk,harp arpeggios,low clarinet melody,cello,slow tempo,quiet,misty,intimate. Fantasy RPG exploration background
+      music.
+
+
+      Vocal Details:
+
+      warm low female vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Silver mist upon the lake
+
+      Clouds divide, the reeds awake
+
+      [Chorus]
+
+      Now the shoreline comes in view
+
+      Silver water turning blue
+
+      Every ripple finds the shore
+
+      We have found our path once more
+
+      [Outro]
+
+      On dry ground our footsteps cease
+
+      Water holds the evening peace
+
+      '
+    duration_seconds: 120
+    seed: 53
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: wind-hills-vocal-mr-minute
+  label: 바람 구릉 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_16-22-44-1a069736
+  request:
+    prompt: 'Global Metadata:
+
+      lyrical chamber folk,flute melody,violin,viola,harp,cello,airy,expansive,flowing. Fantasy RPG exploration background
+      music.
+
+
+      Vocal Details:
+
+      female vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Grasses bend along the rise
+
+      Clouds go sailing through the skies
+
+      [Verse]
+
+      Gusts turn heavy packs aside
+
+      We find shelter by the ridge
+
+      [Chorus]
+
+      Windward hills and open blue
+
+      Now the valley comes in view
+
+      Step by step the road runs clear
+
+      Distant rooftops drawing near
+
+      [Outro]
+
+      In the hollow out of wind
+
+      We set down what we have carried
+
+      '
+    duration_seconds: 120
+    seed: 7
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: ash-edge-vocal-mr-minute
+  label: 잿빛 숲가 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_17-24-45-a71da18c
+  request:
+    prompt: 'Global Metadata:
+
+      contemporary chamber,clarinet melody,cello,viola,piano,fragile,reflective,hopeful. Fantasy RPG exploration background
+      music.
+
+
+      Vocal Details:
+
+      female vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Ash lies pale beneath the pine
+
+      Broken shadows cross the line
+
+      [Verse]
+
+      Through the gray a shoot unfolds
+
+      Green against the weathered cold
+
+      [Chorus]
+
+      Keep a lantern by the way
+
+      See the leaves above the gray
+
+      What was lost has left a place
+
+      For a small and living grace
+
+      [Outro]
+
+      By the roots we lower light
+
+      New leaves settle for the night
+
+      '
+    duration_seconds: 120
+    seed: 7
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: boar-ridge-vocal-mr-minute
+  label: 강모 능선 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_17-25-56-30c553e3
+  request:
+    prompt: 'Global Metadata:
+
+      chamber folk,viola melody,cello,bass clarinet,piano,earthy,restrained,measured. Fantasy RPG exploration background music.
+
+
+      Vocal Details:
+
+      female vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Roots lie bare along the trail
+
+      Measured steps along the shale
+
+      [Verse]
+
+      Tracks cross where the branches bend
+
+      We take time to choose again
+
+      [Chorus]
+
+      Carry gently, watch the ground
+
+      Now the turning path is found
+
+      Past the ridge the roofs appear
+
+      Every careful step draws near
+
+      [Outro]
+
+      On firm earth we rest the load
+
+      We have crossed the narrow road
+
+      '
+    duration_seconds: 120
+    seed: 7
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: broken-quarry-vocal-mr-minute
+  label: 깨진 채석장 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_20-29-51-f70885ed
+  request:
+    prompt: 'Global Metadata:
+
+      acoustic folk,short mandolin motif,clarinet,cello,light woodblock,moderate tempo,dry,earthy,quietly curious. Fantasy
+      RPG exploration background music.
+
+
+      Vocal Details:
+
+      warm male vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Sun warms ledges cut in stone
+
+      Silent pulleys hang alone
+
+      [Chorus]
+
+      Crystal scales flash in the light
+
+      Old stone shelters hidden life
+
+      [Outro]
+
+      Past the crane our footsteps slow
+
+      Leave the cracks to things that grow
+
+      '
+    duration_seconds: 120
+    seed: 1387228766
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: cinder-path-vocal-mr-minute
+  label: 식은 잿길 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_16-22-46-fa023ae8
+  request:
+    prompt: 'Global Metadata:
+
+      sparse chamber folk,viola melody,clarinet,cello,piano,dry,subdued,steady. Fantasy RPG exploration background music.
+
+
+      Vocal Details:
+
+      female vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Cold gray ashes line the road
+
+      Dust has marked the cloth we hold
+
+      [Verse]
+
+      At the bend a grass blade sways
+
+      Green above the weathered gray
+
+      [Chorus]
+
+      Through the ashes runs a thread
+
+      Of the living road ahead
+
+      Every step beyond the pine
+
+      Brings the town into a line
+
+      [Outro]
+
+      At the gate we brush the clay
+
+      Set the dusty packs away
+
+      '
+    duration_seconds: 120
+    seed: 7
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: clover-bank-vocal-mr-minute
+  label: 토끼풀 언덕 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_16-22-46-d3052c2c
+  request:
+    prompt: 'Global Metadata:
+
+      pastoral folk,recorder melody,plucked strings,clarinet,harp,playful,light,warm. Fantasy RPG exploration background music.
+
+
+      Vocal Details:
+
+      female vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Clover crowns the rounded hill
+
+      Little flowers gather still
+
+      [Verse]
+
+      In the leaves a rabbit stirs
+
+      We move gently out of reach
+
+      [Chorus]
+
+      Let the narrow pathways wind
+
+      Leave the growing green behind
+
+      Room for paws and room for feet
+
+      Where the field and gardens meet
+
+      [Outro]
+
+      By the fence we pause and smile
+
+      Let the clover rest a while
+
+      '
+    duration_seconds: 120
+    seed: 7
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: crystal-cut-vocal-mr-minute
+  label: 결정 절개지 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_21-27-38-367284ed
+  request:
+    prompt: 'Global Metadata:
+
+      celesta-led chamber music,celesta,violin harmonics,piano,cello,bright,crystalline. Fantasy RPG exploration background
+      music.
+
+
+      Vocal Details:
+
+      light female vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Crystal edges catch the dawn
+
+      Pale reflections cross the stone
+
+      [Verse]
+
+      Through the cut we turn and climb
+
+      Colors shift along the line
+
+      [Chorus]
+
+      Clear as bells the stones reply
+
+      To the light across the sky
+
+      Many colors, single seam
+
+      Gather in a quiet gleam
+
+      [Outro]
+
+      At the shaded edge we stand
+
+      Light falls softly on our hands
+
+      '
+    duration_seconds: 120
+    seed: 1550706861
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: dawn-overlook-vocal-mr-minute
+  label: 새벽 전망대 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_16-22-47-89e0f576
+  request:
+    prompt: 'Global Metadata:
+
+      lyrical orchestral ballad,french horn,violin,harp,timpani,open,hopeful. Fantasy RPG exploration background music.
+
+
+      Vocal Details:
+
+      warm male vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      First light climbs the distant plain
+
+      Gold returns to earth again
+
+      [Chorus]
+
+      From the height the paths are one
+
+      Fields and rooftops in the sun
+
+      Every town beyond the blue
+
+      Lives by roads that lead us through
+
+      [Outro]
+
+      Now the day is clear and wide
+
+      We descend the mountainside
+
+      '
+    duration_seconds: 120
+    seed: 796437414
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: dry-creek-vocal-mr-minute
+  label: 마른 개울 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_16-22-47-0c8a2884
+  request:
+    prompt: 'Global Metadata:
+
+      acoustic folk,fingerpicked guitar,clarinet,upright bass,shaker,dry,winding. Fantasy RPG exploration background music.
+
+
+      Vocal Details:
+
+      husky male vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Pebbles mark the former stream
+
+      Dry reeds bend where waters gleamed
+
+      [Chorus]
+
+      Follow where the firm ground lies
+
+      Let the old maps meet our eyes
+
+      [Outro]
+
+      At the crossing notes are made
+
+      Then the folded map is laid
+
+      '
+    duration_seconds: 120
+    seed: 471341984
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: lantern-wood-vocal-mr-minute
+  label: 등불 숲 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_21-27-39-3a396eff
+  request:
+    prompt: 'Global Metadata:
+
+      chamber lullaby,celesta,alto flute,harp,soft viola,nocturnal,luminous. Fantasy RPG exploration background music.
+
+
+      Vocal Details:
+
+      breathy female vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Fungal lights beneath the trees
+
+      Moths drift softly through the leaves
+
+      [Chorus]
+
+      Follow where the small lights gleam
+
+      Through the branches, through the green
+
+      Every scattered point of gold
+
+      Marks the path as night unfolds
+
+      [Outro]
+
+      At the clearing we stand still
+
+      Little wings pass where they will
+
+      '
+    duration_seconds: 120
+    seed: 846475405
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: moss-clearing-vocal-mr-minute
+  label: 이끼 공터 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_16-22-47-48f130f3
+  request:
+    prompt: 'Global Metadata:
+
+      pastoral chamber,bassoon,cello,bass recorder,soft frame drum,patient,rounded. Fantasy RPG exploration background music.
+
+
+      Vocal Details:
+
+      low male vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Moss reclaims the timber ground
+
+      Gentle giants move without a sound
+
+      [Chorus]
+
+      Let the clearing breathe again
+
+      Green beyond the marks of men
+
+      [Outro]
+
+      Leave the soft earth as it lies
+
+      Underneath the patient skies
+
+      '
+    duration_seconds: 120
+    seed: 836399977
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: old-orchard-vocal-mr-minute
+  label: 묵은 과수원 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_16-22-48-ba548e22
+  request:
+    prompt: 'Global Metadata:
+
+      pastoral waltz,accordion,violin,nylon guitar,upright bass,tender,sociable. Fantasy RPG exploration background music.
+
+
+      Vocal Details:
+
+      warm female vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Crooked branches shade the lane
+
+      Apples sweeten after rain
+
+      [Chorus]
+
+      Old trees keep a tender tune
+
+      Life beneath the harvest moon
+
+      Hands that tend and wings that roam
+
+      Share this slowly growing home
+
+      [Outro]
+
+      At the gate the basket stays
+
+      Branches close the working day
+
+      '
+    duration_seconds: 120
+    seed: 219863857
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: pebble-shore-vocal-mr-minute
+  label: 조약돌 물가 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_22-35-48-e5ce1ba7
+  request:
+    prompt: 'Global Metadata:
+
+      light acoustic pop,marimba,ukulele,clarinet,shaker,rippling,playful. Fantasy RPG exploration background music.
+
+
+      Vocal Details:
+
+      clear male vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Little crabs are choosing shells along the shore
+
+      Pebbles shine beneath the water clear once more
+
+      [Verse]
+
+      By a shell the silver ripples reach our feet
+
+      We step back and find a little place to meet
+
+      [Chorus]
+
+      Water finds a thousand pathways through the stone
+
+      Every tiny shell has found a sheltered home
+
+      Sunlight gathers where the shining currents bend
+
+      And the river brings us gently round again
+
+      [Outro]
+
+      On the quiet bank we rest beside the stream
+
+      Taking home the sunlight from its silver gleam
+
+      '
+    duration_seconds: 120
+    seed: 984539446
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: reed-crossing-vocal-mr-minute
+  label: 갈대 여울 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_21-27-39-b94e86a7
+  request:
+    prompt: 'Global Metadata:
+
+      traveling folk,oboe,mandolin,cello,frame drum,steady,alert. Fantasy RPG exploration background music.
+
+
+      Vocal Details:
+
+      warm female vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Reeds are leaning by the bank
+
+      Water hums below the track
+
+      [Verse]
+
+      Where the ground grows soft and low
+
+      On the higher bank we go
+
+      [Chorus]
+
+      On the dry bank breezes wait
+
+      Guide us round the water gate
+
+      Step by step the path runs through
+
+      To the shore we held in view
+
+      [Outro]
+
+      Both our feet on steady ground
+
+      Reeds return to whispered sound
+
+      '
+    duration_seconds: 120
+    seed: 1201491063
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: root-trail-vocal-mr-minute
+  label: 뿌리 오솔길 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_23-35-36-7b38d330
+  request:
+    prompt: 'Global Metadata:
+
+      woodland folk,bassoon,plucked viola,acoustic guitar,woodblock,interwoven,curious. Fantasy RPG exploration background
+      music.
+
+
+      Vocal Details:
+
+      husky female vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Roots wind beneath the old wheel track
+
+      A branch has crossed the passage back
+
+      [Chorus]
+
+      Between the leaves a light appears
+
+      We follow where the shadow clears
+
+      The tangled trail gives way to sky
+
+      The last dark bough is passing by
+
+      [Outro]
+
+      Beyond the trees our steps grow still
+
+      We rest beside the sunlit hill
+
+      '
+    duration_seconds: 120
+    seed: 1042654027
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: silver-marsh-vocal-mr-minute
+  label: 은빛 습지 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_21-27-39-1ea33643
+  request:
+    prompt: 'Global Metadata:
+
+      impressionist chamber,alto flute,harp,violin harmonics,cello,shimmering,airy. Fantasy RPG exploration background music.
+
+
+      Vocal Details:
+
+      soft low female vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Silver grasses crown the mire
+
+      Pale clouds gather in the pools
+
+      [Chorus]
+
+      Through the reeds a soft refrain
+
+      Draws the scattered light again
+
+      Water, wings and narrow land
+
+      Meet beyond our reaching hands
+
+      [Outro]
+
+      On the dry bank we remain
+
+      Pools grow still beneath the rain
+
+      '
+    duration_seconds: 120
+    seed: 758545774
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: reedhaven-vocal-mr-minute
+  label: 갈대나루 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_16-22-49-de7751b4
+  request:
+    prompt: 'Global Metadata:
+
+      acoustic folk waltz,accordion,clarinet,nylon guitar,upright bass,welcoming,flowing. Fantasy RPG exploration background
+      music.
+
+
+      Vocal Details:
+
+      warm male vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Windows catch the water light
+
+      Reeds lean close beside the road
+
+      [Chorus]
+
+      By the water we belong
+
+      Many journeys, one shared song
+
+      Hands receive what roads have brought
+
+      Names remember those we sought
+
+      [Outro]
+
+      Doors are closed against the night
+
+      One last window holds the light
+
+      '
+    duration_seconds: 120
+    seed: 115422929
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: stonewarm-vocal-mr-minute
+  label: 돌온재 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_16-22-49-82f05318
+  request:
+    prompt: 'Global Metadata:
+
+      hearthside folk,cello,piano,acoustic guitar,brushed percussion,grounded,warm. Fantasy RPG exploration background music.
+
+
+      Vocal Details:
+
+      baritone male vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Stone walls hold the warmth of day
+
+      Chimneys send their smoke away
+
+      [Chorus]
+
+      Gather where the hearthfires glow
+
+      Share the roads we came to know
+
+      Stone and timber, hand and flame
+
+      Give the waiting home its name
+
+      [Outro]
+
+      Set the finished work aside
+
+      Rest where warm stone holds the night
+
+      '
+    duration_seconds: 120
+    seed: 1784023315
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: grainstead-vocal-mr-minute
+  label: 곡온벌 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_16-22-50-85de36c0
+  request:
+    prompt: 'Global Metadata:
+
+      harvest folk,fiddle,mandolin,acoustic bass,tambourine,buoyant,communal. Fantasy RPG exploration background music.
+
+
+      Vocal Details:
+
+      bright female vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Golden grain beside the road
+
+      Hands prepare the gathered load
+
+      [Chorus]
+
+      Fields and homes beneath the sun
+
+      Share the work that must be done
+
+      From the furrow to the bread
+
+      Many hands have kept us fed
+
+      [Outro]
+
+      Now the doors are latched for rest
+
+      Evening settles in the west
+
+      '
+    duration_seconds: 120
+    seed: 1035201031
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: saltford-vocal-mr-minute
+  label: 소금여울 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_21-27-40-38831e94
+  request:
+    prompt: 'Global Metadata:
+
+      acoustic folk,concertina,oboe,plucked strings,hand drum,brisk,clear. Fantasy RPG exploration background music.
+
+
+      Vocal Details:
+
+      husky male vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Salt is sparkling by the road
+
+      Morning hands prepare the load
+
+      [Chorus]
+
+      Salt-lined roads and windows bright
+
+      Join the town in amber light
+
+      Every parcel finds a place
+
+      Every traveler finds a face
+
+      [Outro]
+
+      When the final load is stored
+
+      Quiet settles by the ford
+
+      '
+    duration_seconds: 120
+    seed: 884154912
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: windrow-road-vocal-mr-minute
+  label: 이삭바람길 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_21-27-40-eccb8dc7
+  request:
+    prompt: 'Global Metadata:
+
+      pastoral traveling folk,tin whistle,acoustic guitar,viola,shaker,breezy,rolling. Fantasy RPG exploration background
+      music.
+
+
+      Vocal Details:
+
+      clear female vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Rows of grain beside the track
+
+      Bend beneath the passing wind
+
+      [Verse]
+
+      At the fork we check the signs
+
+      Rooftops catch the morning shine
+
+      [Chorus]
+
+      Follow where the wheatfields bend
+
+      Every road can find a friend
+
+      What we carry, what we bring
+
+      Joins the work of harvesting
+
+      [Outro]
+
+      At the gate the journey ends
+
+      Grain bows softly in the wind
+
+      '
+    duration_seconds: 120
+    seed: 531256572
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: granary-flats-vocal-mr-minute
+  label: 곡창들 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_16-22-51-f646e3be
+  request:
+    prompt: 'Global Metadata:
+
+      pastoral orchestral ballad,oboe,violin,harp,french horn,broad,golden. Fantasy RPG exploration background music.
+
+
+      Vocal Details:
+
+      warm male vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Level fields of amber grain
+
+      Stretch beyond the winding lane
+
+      [Chorus]
+
+      Wide horizons softly shine
+
+      Harvest gathered line by line
+
+      Many fields and many hands
+
+      Feed the homes across these lands
+
+      [Outro]
+
+      Now the final door is closed
+
+      Golden fields return to rest
+
+      '
+    duration_seconds: 120
+    seed: 607247751
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: mill-ridge-vocal-mr-minute
+  label: 맷돌등성이 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_16-22-51-5587402f
+  request:
+    prompt: 'Global Metadata:
+
+      rhythmic chamber folk,marimba,bassoon,pizzicato cello,woodblock,rugged,measured. Fantasy RPG exploration background
+      music.
+
+
+      Vocal Details:
+
+      low female vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Dry grass brushes weathered stone
+
+      On the ridge the wind moves on
+
+      [Chorus]
+
+      Set the buckle, test the line
+
+      Take the road in measured time
+
+      [Outro]
+
+      Now the tools are safely stowed
+
+      We descend the stony road
+
+      '
+    duration_seconds: 120
+    seed: 514845683
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: brine-bank-vocal-mr-minute
+  label: 짠물둔덕 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_21-27-40-da1969b0
+  request:
+    prompt: 'Global Metadata:
+
+      sparse acoustic folk,english horn,nylon guitar,cello,soft hand drum,restrained,salty. Fantasy RPG exploration background
+      music.
+
+
+      Vocal Details:
+
+      husky female vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Briny water meets the clay
+
+      Pale reeds nod beside the bank
+
+      [Verse]
+
+      Where the damp earth breaks the track
+
+      Higher gravel leads us back
+
+      [Chorus]
+
+      On the bank the salt winds roam
+
+      With the scent that speaks of home
+
+      Farther on the paths lie dry
+
+      Underneath the evening sky
+
+      [Outro]
+
+      At the turning we look back
+
+      Water gleams beside the track
+
+      '
+    duration_seconds: 120
+    seed: 904263777
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: salt-flat-vocal-mr-minute
+  label: 흰소금벌 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_22-35-48-7794cdcb
+  request:
+    prompt: 'Global Metadata:
+
+      luminous chamber,piano,celesta,alto flute,viola,spacious,clear. Fantasy RPG exploration background music.
+
+
+      Vocal Details:
+
+      delicate female vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      White salt meets the shallow blue
+
+      Sunlit cracks divide the view
+
+      [Chorus]
+
+      Find the marker in the glare
+
+      Follow footprints drying there
+
+      Step by step the white gives way
+
+      To a shaded edge of clay
+
+      [Outro]
+
+      In the shade we rest our eyes
+
+      Salt and water hold the skies
+
+      '
+    duration_seconds: 120
+    seed: 1347310311
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true
+- id: old-boundary-gate-vocal-mr-minute
+  label: 옛 경계문터 · 기승전결 가사곡과 MR
+  description: 기존 맵 가사와 시드 사용 · 원곡, MR, 보컬 저장
+  source_generation_id: 2026-10-25_21-27-41-29a8e4f3
+  request:
+    prompt: 'Global Metadata:
+
+      solemn chamber ballad,bass clarinet,cello,viola,low piano,weathered,watchful,dignified. Fantasy RPG exploration background
+      music.
+
+
+      Vocal Details:
+
+      baritone male vocals. Sing the supplied lyrics.
+
+
+      Arrangement:
+
+      Follow the supplied section tags. Keep the instrumental backing continuous and self-contained for use as game background
+      music without the lead vocal.'
+    lyrics: '[Verse]
+
+      Weathered pillars mark the road
+
+      Broken walls recall their watch
+
+      [Chorus]
+
+      Through the gap the daylight stays
+
+      On the worn and silent ways
+
+      Past the line of fallen stone
+
+      We must choose the steps we own
+
+      [Outro]
+
+      Leave the watch behind the wall
+
+      Let the road receive us all
+
+      '
+    duration_seconds: 120
+    seed: 1046570580
+    loop_request: false
+    min_duration_seconds: 0
+    separate_mr: true

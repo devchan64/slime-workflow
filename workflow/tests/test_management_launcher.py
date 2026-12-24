@@ -94,11 +94,11 @@ class ManagementLauncherTests(unittest.TestCase):
             for current_package_name in ('esbuild', 'phaser', 'yaml'):
                 self.assertTrue(any(current_package_name in current_requirement_message and 'npm ci' in current_requirement_message for current_requirement_message in current_renderer_plan['missing_requirements']))
             self.assertFalse(current_frontend_path.exists())
-            current_existing_runtime = Path(temporary_directory_name) / '.venv-music-heartmula'
-            current_existing_runtime.mkdir()
+            current_existing_runtime = Path(temporary_directory_name) / '.venv'
+            current_existing_runtime.mkdir(parents=True)
             with patch.object(management_setup_plan, 'WORKFLOW_ROOT_DIRECTORY', Path(temporary_directory_name)):
-                current_music_plan = management_setup_plan.describe_management_setup('heartmula-runtime')
-            self.assertTrue(current_music_plan['existing_blockers'])
+                current_music_plan = management_setup_plan.describe_management_setup('demucs-runtime')
+            self.assertFalse(current_music_plan['existing_blockers'])
             self.assertTrue(current_existing_runtime.is_dir())
 
     def test_management_group_includes_startup_watch_and_handoff_contracts(self):
@@ -324,12 +324,12 @@ class ManagementLauncherTests(unittest.TestCase):
     def test_diagnostics_guidance_preserves_existing_generator_environments(self):
         from workflow.common.management_diagnostics import attach_environment_recovery_guidance
         current_check_names = ('management_ui_python', 'frontend_source', 'hermes_mcp', 'writer_server',
-                               'kimodo_python', 'shared_rocm_python', 'heartmula_python', 'sfx_python', 'hermes_model')
+                               'kimodo_python', 'shared_rocm_python', 'demucs_python', 'sfx_python', 'hermes_model')
         current_check_records = {current_check_name: {'status': 'unknown'} for current_check_name in current_check_names}
         attach_environment_recovery_guidance(current_check_records)
         self.assertIn('--scope kimodo-runtime', current_check_records['kimodo_python']['next'])
         self.assertIn('자동 변경하지 않습니다', current_check_records['kimodo_python']['recovery_note'])
-        self.assertIn('자동 변경하지 않습니다', current_check_records['heartmula_python']['recovery_note'])
+        self.assertIn('공용 .venv', current_check_records['demucs_python']['recovery_note'])
         self.assertIn('모델 두 개', current_check_records['writer_server']['recovery_note'])
         self.assertIn('model prepare hermes-model', current_check_records['hermes_model']['prepare'])
 
@@ -413,10 +413,10 @@ class ManagementLauncherTests(unittest.TestCase):
             current_audio_python = current_root_path / 'audio/bin/python'
             with patch.object(management_diagnostics.subprocess, 'run', return_value=SimpleNamespace(stdout=str(current_audio_python) + '\n')) as current_probe_mock, \
                     patch.object(management_diagnostics, 'inspect_environment_dependencies', return_value={'status':'inconsistent','issues':['mismatch']}):
-                current_result_record = management_diagnostics.inspect_generator_environment(current_management_python, 'music-heartmula', True)
+                current_result_record = management_diagnostics.inspect_generator_environment(current_management_python, 'demucs', True)
             self.assertEqual(current_result_record['path'], str(current_audio_python.parent.parent))
             self.assertEqual(current_result_record['dependencies']['status'], 'inconsistent')
-            self.assertIn('resolve_music_paths', current_probe_mock.call_args.args[0][5])
+            self.assertIn('DEMUCS_PYTHON', current_probe_mock.call_args.args[0][5])
 
     def test_kimodo_diagnostics_uses_registered_runtime_path(self):
         from workflow.common import management_diagnostics
@@ -528,7 +528,7 @@ class ManagementLauncherTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory_name:
             current_missing_path = Path(temporary_directory_name) / 'missing-environment'
             current_environment_values = {**os.environ, 'VIRTUAL_ENVIRONMENT_PATH': str(current_missing_path), 'MANAGEMENT_VIRTUAL_ENVIRONMENT_PATH': str(current_missing_path)}
-            for current_arguments, current_expected_text in ((['test', '--help'], '--list-all'), (['test', '--list-all'], 'workflow.tests.test_management_launcher'), (['test', '--list-group', 'hermes'], 'workflow.tests.test_hermes_'), (['gui', '--help'], '--no-takeover'), (['gateway', '--help'], '--port'), (['help', 'hermes-model'], 'model-status'), (['help', 'kimodo', 'generate'], '--payload-file'), (['help', 'music-heartmula', 'generate'], '관리 환경'), (['help', 'minimax-h3-image', 'generate'], '--reference')):
+            for current_arguments, current_expected_text in ((['test', '--help'], '--list-all'), (['test', '--list-all'], 'workflow.tests.test_management_launcher'), (['test', '--list-group', 'hermes'], 'workflow.tests.test_hermes_'), (['gui', '--help'], '--no-takeover'), (['gateway', '--help'], '--port'), (['help', 'hermes-model'], 'model-status'), (['help', 'kimodo', 'generate'], '--payload-file'), (['help', 'music-minimax', 'generate'], '관리 환경'), (['help', 'minimax-h3-image', 'generate'], '--reference')):
                 with self.subTest(arguments=current_arguments):
                     current_result_record = subprocess.run([str(management_launcher.WORKFLOW_ROOT_DIRECTORY / 'scripts/workflow.sh'), *current_arguments], env=current_environment_values, capture_output=True, text=True, timeout=30)
                     self.assertEqual(current_result_record.returncode, 0, current_result_record.stderr)
@@ -889,8 +889,8 @@ class ManagementLauncherTests(unittest.TestCase):
             management_setup.prepare_management_environments(None, 'writer-runtime')
         current_setup_mock.assert_called_once()
 
-    def test_heartmula_runtime_setup_reserves_gpu_queue(self):
-        self.check_runtime_reservation('heartmula-runtime', 'generators/music/heartmula/setup_runtime.py')
+    def test_demucs_runtime_setup_reserves_gpu_queue(self):
+        self.check_runtime_reservation('demucs-runtime', 'generators/music/demucs/setup_runtime.py')
 
     def test_kimodo_runtime_setup_reserves_gpu_queue(self):
         self.check_runtime_reservation('kimodo-runtime', 'generators/kimodo/setup_runtime.py')

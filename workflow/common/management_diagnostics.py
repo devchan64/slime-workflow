@@ -134,7 +134,7 @@ def inspect_generator_environment(environment_python_path, selected_service_name
     """기존 서비스 계약에서 전용 Python을 찾고 패키지와 선택적 메타데이터를 검사한다."""
     current_service_probes = {
         'shared-rocm': ("from generators.common.setup_rocm import ROCM_PYTHON_EXECUTABLE; print(ROCM_PYTHON_EXECUTABLE)", ('torch', 'migraphx', 'onnxruntime')),
-        'music-heartmula': ("from generators.music.contracts import resolve_music_paths; print(resolve_music_paths('music-heartmula')[2])", ('torch', 'transformers', 'heartlib')),
+        'demucs': ("from generators.music.demucs.separation import DEMUCS_PYTHON; print(DEMUCS_PYTHON)", ('torch', 'torchaudio', 'demucs', 'lameenc', 'soundfile')),
         'sfx-dasheng-audiogen': ("from generators.music.contracts import resolve_music_paths; print(resolve_music_paths('sfx-dasheng-audiogen')[2])", ('torch', 'transformers', 'soundfile')),
     }
     if selected_service_name not in current_service_probes or not environment_python_path.is_file():
@@ -231,13 +231,13 @@ def attach_environment_recovery_guidance(current_checks_record):
     """진단 결과에 실제 지원하는 선택 준비 명령과 보존 조건을 덧붙인다."""
     current_setup_scopes = {'management_ui_python': 'management', 'frontend_source': 'renderer',
         'hermes_mcp': 'hermes-mcp', 'writer_server': 'writer-runtime', 'kimodo_python': 'kimodo-runtime',
-        'shared_rocm_python': 'shared-rocm', 'heartmula_python': 'heartmula-runtime', 'sfx_python': 'sfx-runtime'}
+        'shared_rocm_python': 'shared-rocm', 'demucs_python': 'demucs-runtime', 'sfx_python': 'sfx-runtime'}
     for current_check_name, current_scope_name in current_setup_scopes.items():
         current_checks_record[current_check_name]['next'] = './scripts/workflow.sh setup --scope ' + current_scope_name
     current_checks_record['hermes_model']['next'] = './scripts/workflow.sh model status hermes-model'
     current_checks_record['hermes_model']['prepare'] = './scripts/workflow.sh model prepare hermes-model'
-    for current_check_name in ('kimodo_python', 'heartmula_python'):
-        current_checks_record[current_check_name]['recovery_note'] = '기존 전용 환경은 자동 변경하지 않습니다. 불일치 시 먼저 상태와 기존 파일을 확인·보존하세요.'
+    current_checks_record['demucs_python']['recovery_note'] = 'MiniMax와 동일한 공용 .venv를 사용합니다.'
+    current_checks_record['kimodo_python']['recovery_note'] = '기존 전용 환경은 자동 변경하지 않습니다. 불일치 시 먼저 상태와 기존 파일을 확인·보존하세요.'
     current_checks_record['frontend_source']['recovery_note'] = '렌더러 준비에는 인접 프론트엔드와 Node 의존성이 필요합니다.'
     current_checks_record['writer_server']['recovery_note'] = '준비 범위에는 서버와 작가 모델 두 개가 포함됩니다.'
     return current_checks_record
@@ -307,7 +307,7 @@ def inspect_management_environment(include_model_inventory=False, include_depend
         'writer_server': {'status': 'present_unverified' if RUNTIME_SERVER_PATH.is_file() else 'missing', 'detail': '파일 존재만 확인; 바이너리 해시·GPU 구동은 미검사', 'optional_for': 'hermes'},
         'kimodo_python': inspect_kimodo_environment(current_runtime_path / 'bin/python', include_dependency_check),
         'shared_rocm_python': inspect_generator_environment(current_runtime_path / 'bin/python', 'shared-rocm', include_dependency_check),
-        'heartmula_python': inspect_generator_environment(current_runtime_path / 'bin/python', 'music-heartmula', include_dependency_check),
+        'demucs_python': inspect_generator_environment(current_runtime_path / 'bin/python', 'demucs', include_dependency_check),
         'sfx_python': inspect_generator_environment(current_runtime_path / 'bin/python', 'sfx-dasheng-audiogen', include_dependency_check),
         'system_memory': inspect_system_memory(),
         'gpu_reservations': inspect_gpu_queue_reservations(),

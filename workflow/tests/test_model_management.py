@@ -80,7 +80,7 @@ class ModelManagementTest(unittest.TestCase):
     def test_four_models_have_preparation_controls(self):
         from workflow.common.model_management_catalog import MODEL_PREPARATION_SERVICES
         current_services = {current_service for _, current_service in MODEL_PREPARATION_SERVICES}
-        self.assertTrue({'music-heartmula', 'sfx-dasheng-audiogen', 'dwpose', 'writer-agent'} <= current_services)
+        self.assertTrue({'music-minimax', 'sfx-dasheng-audiogen', 'dwpose', 'writer-agent'} <= current_services)
 
     def test_four_model_readiness_responses_supply_correct_download_command(self):
         import tempfile
@@ -93,11 +93,11 @@ class ModelManagementTest(unittest.TestCase):
             root=Path(directory)
             app=build_management_application(SimpleHTTPRequestHandler,root,root/'source.json',8770,[])
             with patch('workflow.common.model_preparation_controls.execute_model_preparation_command',return_value={'ready':False,'message':'준비 필요'}), TestClient(app) as client:
-                for service in ('music-heartmula','sfx-dasheng-audiogen','dwpose','writer-agent'):
+                for service in ('music-minimax','sfx-dasheng-audiogen','dwpose','writer-agent'):
                     with self.subTest(service=service):
                         response=client.get('/management/assistant/model-readiness/'+service)
                         self.assertEqual(response.status_code,200,response.text)
-                        command='download-model' if service in ('music-heartmula','sfx-dasheng-audiogen') else 'prepare'
+                        command='download-model' if service == 'sfx-dasheng-audiogen' else 'prepare'
                         self.assertEqual(response.json()['prepare_request'],{'service':service,'command':command,
                                          'payload':{} if command=='download-model' else {'action':'prepare'}})
 
@@ -109,7 +109,7 @@ class ModelManagementTest(unittest.TestCase):
             if current_command == 'download-model-status':
                 return {'ready': False, 'preparation_status': 'idle', 'message': '모델 파일 다운로드 필요'}
             return {'records': [{'request': {'action': 'prepare'}, 'status': {'status': 'queued'}}]}
-        current_result = execute_model_preparation_command('music-heartmula', 'model-status', {}, execute_test_command)
+        current_result = execute_model_preparation_command('sfx-dasheng-audiogen', 'model-status', {}, execute_test_command)
         self.assertEqual(current_result['preparation_status'], 'queued')
         self.assertNotIn('can_prepare', current_result)
         self.assertIn('대기 중', current_result['message'])
@@ -118,7 +118,7 @@ class ModelManagementTest(unittest.TestCase):
         from unittest.mock import Mock
         from workflow.common.management_gateway import resolve_management_command
         from workflow.common.model_preparation_controls import execute_model_preparation_command
-        for current_service in ('music-heartmula', 'sfx-dasheng-audiogen'):
+        for current_service in ('sfx-dasheng-audiogen',):
             with self.subTest(service=current_service):
                 self.assertEqual(resolve_management_command(current_service, 'download-model', {}), ('POST', '/'+current_service+'/model-download'))
                 current_remote_mock=Mock(return_value={'preparation_status': 'running'})
@@ -130,7 +130,7 @@ class ModelManagementTest(unittest.TestCase):
         from unittest.mock import Mock, patch
         from workflow.common.management_gateway import ManagementCommandGateway
         from workflow.tests.test_management_gateway import GatewayContractTest
-        for current_service, current_profile in [('music-heartmula', 'heartmula-model'), ('sfx-dasheng-audiogen', 'dasheng-model')]:
+        for current_service, current_profile in [('sfx-dasheng-audiogen', 'dasheng-model')]:
             with self.subTest(service=current_service):
                 current_gateway_value = ManagementCommandGateway({current_service: Mock()})
                 current_handler_value = GatewayContractTest().create_request_handler('/management/command', {'service': current_service, 'command': 'download-model', 'payload': {}})
@@ -182,13 +182,13 @@ class ModelManagementTest(unittest.TestCase):
         from workflow.tests.test_management_gateway import GatewayContractTest
         with TemporaryDirectory() as current_directory_name:
             current_root_path=Path(current_directory_name)
-            current_manager_value=MusicGenerationManager('music-heartmula')
+            current_manager_value=MusicGenerationManager('sfx-dasheng-audiogen')
             current_manager_value.job_storage_root=current_root_path/'jobs'
             current_manager_value.history_storage_root=current_root_path/'history'
             current_manager_value.runtime_python_path=current_root_path/'python'
             current_manager_value.runtime_python_path.touch()
-            current_gateway_value=ManagementCommandGateway({'music-heartmula':current_manager_value.handle_music_request})
-            current_handler_value=GatewayContractTest().create_request_handler('/management/command',{'service':'music-heartmula','command':'download-model','payload':{}})
+            current_gateway_value=ManagementCommandGateway({'sfx-dasheng-audiogen':current_manager_value.handle_music_request})
+            current_handler_value=GatewayContractTest().create_request_handler('/management/command',{'service':'sfx-dasheng-audiogen','command':'download-model','payload':{}})
             current_start_entered=threading.Event()
             current_start_release=threading.Event()
             current_download_started=threading.Event()
@@ -250,48 +250,17 @@ class ModelManagementTest(unittest.TestCase):
                 (current_model_root/'model/weights.safetensors').write_bytes(b'changed')
                 self.assertFalse(audio_model_download.inspect_audio_download_files('sfx-dasheng-audiogen'))
 
-    def test_heartmula_download_includes_separation_checkpoint(self):
-        from pathlib import Path
-        from tempfile import TemporaryDirectory
-        from unittest.mock import patch
-        from workflow.common import audio_model_download
-        with TemporaryDirectory() as current_directory_name:
-            current_root = Path(current_directory_name)
-            current_model_root = current_root/'.model/music/music-heartmula'
-            current_sources = (('repo/bundle', 'a'*40, 'bundle'), ('repo/music', 'b'*40, 'bundle/HeartMuLa-oss-3B'), ('repo/codec', 'c'*40, 'bundle/HeartCodec-oss'))
-            def download_test_snapshot(**current_options):
-                current_destination = Path(current_options['local_dir'])
-                current_destination.mkdir(parents=True, exist_ok=True)
-                if current_destination.name == 'bundle':
-                    (current_destination/'tokenizer.json').write_text('{}')
-                    (current_destination/'gen_config.json').write_text('{}')
-                else:
-                    (current_destination/'config.json').write_text('{}')
-                    (current_destination/'model.safetensors.index.json').write_text('{"weight_map":{"a":"weights.safetensors"}}')
-                    (current_destination/'weights.safetensors').write_bytes(b'weights')
-            def prepare_test_separation(current_target_root, current_download_flag):
-                self.assertTrue(current_download_flag)
-                (current_target_root/'demucs').mkdir(parents=True, exist_ok=True)
-                from generators.music.heartmula.separation import DEMUCS_CHECKPOINT_NAME
-                (current_target_root/'demucs'/DEMUCS_CHECKPOINT_NAME).write_bytes(b'demucs')
-            with patch.object(audio_model_download, 'WORKFLOW_ROOT_DIRECTORY', current_root), \
-                 patch.object(audio_model_download, 'resolve_music_paths', return_value=(None, current_model_root, None)), \
-                 patch.object(audio_model_download, 'resolve_audio_download_sources', return_value=current_sources), \
-                 patch.dict('os.environ', {}), patch('huggingface_hub.constants.HF_HUB_DISABLE_XET', False), \
-                 patch('workflow.common.model_huggingface_download.tracked_snapshot_download', side_effect=download_test_snapshot), \
-                 patch('generators.music.heartmula.separation.prepare_separation_model', side_effect=prepare_test_separation):
-                audio_model_download.download_audio_model_files('music-heartmula')
-                self.assertTrue(audio_model_download.inspect_audio_download_files('music-heartmula'))
-                from generators.music.heartmula.separation import DEMUCS_CHECKPOINT_NAME
-                (current_model_root/'demucs'/DEMUCS_CHECKPOINT_NAME).unlink()
-                self.assertFalse(audio_model_download.inspect_audio_download_files('music-heartmula'))
+    def test_retired_heartmula_download_is_blocked(self):
+        from workflow.common.audio_model_download import download_audio_model_files
+        with self.assertRaisesRegex(ValueError, '사용 중단'):
+            download_audio_model_files('music-heartmula')
 
     def test_audio_duplicate_preparation_is_rejected(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from unittest.mock import patch
         from workflow.domains.music.generation import MusicGenerationManager
-        current_manager_value = MusicGenerationManager('music-heartmula')
+        current_manager_value = MusicGenerationManager('sfx-dasheng-audiogen')
         with TemporaryDirectory() as current_directory_name:
             current_root = Path(current_directory_name)
             current_python_path = current_root/'python'
@@ -310,7 +279,7 @@ class ModelManagementTest(unittest.TestCase):
                     current_manager_value.create_music_job({'action': 'prepare'})
                 current_launch_mock.assert_not_called()
 
-    def test_heartmula_model_ready_is_distinct_from_gpu_validation(self):
+    def test_heartmula_disabled_even_with_cached_artifacts(self):
         from workflow.common.model_preparation_controls import execute_model_preparation_command
         def execute_test_command(current_service, current_command, current_payload):
             if current_command == 'model-status':
@@ -319,7 +288,7 @@ class ModelManagementTest(unittest.TestCase):
                 return {'ready': False, 'preparation_status': 'idle', 'message': '모델 파일 다운로드 필요'}
             return {'records': []}
         current_result = execute_model_preparation_command('music-heartmula', 'model-status', {}, execute_test_command)
-        self.assertTrue(current_result['ready'])
+        self.assertFalse(current_result['ready'])
         self.assertFalse(current_result['generation_ready'])
 
 

@@ -25,7 +25,7 @@ def describe_management_setup(selected_setup_scope, *, update=False, register_ba
         'shared-rocm': ([str(ROCM_ENVIRONMENT_PATH)], 'MiniMax·DWPose 공용 ROCm Python 패키지', '없음'),
         'sfx-runtime': (['.venv-sfx-dasheng'], 'AMD ROCm 및 효과음 Python 패키지', '없음'),
         'kimodo-runtime': (['.local/venvs/kimodo-rocm', '.local/kimodo/upstream', '.tmp/kimodo-source-build-*'], 'AMD ROCm 및 Kimodo Python 패키지, 부재 시 공식 고정 소스', '없음'),
-        'heartmula-runtime': (['.venv-music-heartmula'], 'AMD ROCm 및 고정 HeartLib 소스와 Python 패키지', '없음'),
+        'demucs-runtime': (['.venv', '.model/demucs'], '공용 환경의 Demucs·오디오 Python 패키지', 'Demucs htdemucs 가중치'),
         'writer-runtime': (['.local/writer-agent', str(resolve_writer_embedding_directory(WORKFLOW_ROOT_DIRECTORY / '.model').relative_to(WORKFLOW_ROOT_DIRECTORY)), '.local/model-preparation/writer-model'], 'llama.cpp 고정 소스와 작가 Python 패키지', '작가 생성 모델과 임베딩 모델 두 개 (기존 파일 검증 후 재사용)'),
         'hermes-runtime': (['.local/hermes-agent-runtime'], '고정 Hermes 소스와 잠금 Python 패키지', '없음'),
         'hermes-official': ([str(Path.home() / '.hermes'), str(Path.home() / '.local/bin')], '공식 고정 설치기·Hermes 소스·Python 및 도구 의존성', '없음'),
@@ -54,12 +54,11 @@ def describe_management_setup(selected_setup_scope, *, update=False, register_ba
             current_existing_blockers.append('공식 Hermes 설치 경로를 확인하세요: ' + str(official))
         elif official.is_dir() and not (official / '.hermes-bootstrap-complete').is_file():
             current_existing_blockers.append('미완료 또는 미관리 공식 Hermes 설치가 있습니다: ' + str(official))
-    current_protected_paths = {'kimodo-runtime': WORKFLOW_ROOT_DIRECTORY / '.local/venvs/kimodo-rocm',
-                               'heartmula-runtime': WORKFLOW_ROOT_DIRECTORY / '.venv-music-heartmula'}
+    current_protected_paths = {'kimodo-runtime': WORKFLOW_ROOT_DIRECTORY / '.local/venvs/kimodo-rocm'}
     current_protected_path = current_protected_paths.get(selected_setup_scope)
     if current_protected_path is not None and (current_protected_path.exists() or current_protected_path.is_symlink()):
         current_existing_blockers.append('기존 전용 환경은 자동 변경하지 않습니다: ' + str(current_protected_path))
-    if (selected_setup_scope in ('renderer', 'kimodo-runtime', 'heartmula-runtime') or
+    if (selected_setup_scope in ('renderer', 'kimodo-runtime', 'demucs-runtime') or
             selected_setup_scope == 'writer-runtime' and not (WORKFLOW_ROOT_DIRECTORY / '.local/writer-agent/prepared.json').is_file()) and not (current_management_path / 'bin/python').is_file():
         current_missing_requirements.append('관리 Python이 없습니다: setup --scope management를 먼저 실행하세요.')
     if selected_setup_scope in ('renderer', 'legacy'):
@@ -73,7 +72,7 @@ def describe_management_setup(selected_setup_scope, *, update=False, register_ba
                 current_missing_requirements.append(f'프론트엔드 Node 의존성이 없습니다: {current_package_name}. 프론트엔드에서 npm ci를 실행하세요.')
     current_hermes_path = WORKFLOW_ROOT_DIRECTORY / '.local/hermes-agent-runtime'
     current_writer_manifest = WORKFLOW_ROOT_DIRECTORY / '.local/writer-agent/prepared.json'
-    current_requires_uv = (selected_setup_scope in ('kimodo-runtime', 'heartmula-runtime', 'sfx-runtime') or
+    current_requires_uv = (selected_setup_scope in ('kimodo-runtime', 'sfx-runtime') or
         selected_setup_scope in ('hermes-independent', 'hermes-agent') or
         selected_setup_scope == 'hermes-runtime' and not (current_hermes_path.exists() or current_hermes_path.is_symlink()) or
         selected_setup_scope == 'writer-runtime' and not current_writer_manifest.is_file())
@@ -81,7 +80,7 @@ def describe_management_setup(selected_setup_scope, *, update=False, register_ba
         current_uv_path = current_management_path / 'bin/uv'
         if not (current_uv_path.is_file() and os.access(current_uv_path, os.X_OK)) and not shutil.which('uv'):
             current_missing_requirements.append('uv 실행 파일이 없습니다: setup --scope management를 확인하세요.')
-    if selected_setup_scope in ('kimodo-runtime', 'heartmula-runtime', 'hermes-runtime', 'hermes-independent', 'hermes-agent', 'hermes-official') and not shutil.which('git'):
+    if selected_setup_scope in ('kimodo-runtime', 'hermes-runtime', 'hermes-independent', 'hermes-agent', 'hermes-official') and not shutil.which('git'):
         current_missing_requirements.append('git 실행 파일이 없습니다.')
     if selected_setup_scope == 'hermes-independent' and not (current_hermes_path / 'prepared-local.json').is_file():
         current_missing_requirements.append('고정 Hermes 소스가 없습니다: setup --scope hermes-runtime을 먼저 실행하세요.')
