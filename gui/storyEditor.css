@@ -131,3 +131,8 @@
 .episode-battle>strong,.episode-outcomes>span:first-child b{color:var(--accent)}
 .episode-outcomes{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.92em}
 .story-workbench .story-toolbar select[aria-label="전투 바로가기"]{max-width:min(100%,14em)}
+
+.episode-screen{display:block;padding-inline:13px;overflow-wrap:anywhere}
+.story-workbench .episode-line button.episode-copy{min-height:32px;padding:2px 0;background:transparent;border:0;color:inherit;font:inherit;text-decoration:underline dotted;text-underline-offset:3px;cursor:copy}
+.story-workbench .episode-line button.episode-copy:is(:hover,:focus-visible){color:var(--accent);text-decoration-style:solid}
+.episode-screen [role=status]:not(:empty){margin-inline-start:8px}

@@ -1,10 +1,33 @@
+import {writeClipboardText} from "../../clipboardWrite.mjs";
 import {storySpeakerName} from "../../storyEditorState.mjs";
 import StoryImage,{ImageRevision} from "./StoryImage.jsx";
 import React,{useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
-import {readEpisodeResponse,storyLabel,matchesStoryImage,reviewKind,productionRequest,choiceDisplay,currentReviewAssets,readNotes,groups,routeKey,screenKey,screenLabel,screens,reviewStep,changePictures} from "./episode.mjs";
+import {readEpisodeResponse,storyLabel,matchesStoryImage,reviewKind,productionRequest,choiceDisplay,currentReviewAssets,readNotes,groups,routeKey,screenKey,screenLabel,displayScreenFor,screens,reviewStep,changePictures} from "./episode.mjs";
 
 const kinds=["유지 확인","연결 수정","재생성","신규 제작","보완 선택"];
 const states=["미검토","작업 대기","수정 완료","검수 완료","보류"];
+
+function ScreenCopy({screen,label}){
+  const [message,setMessage]=useState("");
+  const timer=useRef();
+  useEffect(()=>()=>clearTimeout(timer.current),[]);
+  async function copy(){
+    clearTimeout(timer.current);
+    setMessage("복사 중");
+    try{
+      await writeClipboardText(screen);
+      setMessage(screen+" 복사됨");
+    }catch{
+      setMessage("복사 실패 · 클립보드 권한을 확인하세요.");
+    }
+    timer.current=setTimeout(()=>setMessage(""),3000);
+  }
+  return <>
+    <button type="button" className="episode-copy" title={"단계 ID 복사 · "+screen} aria-label={label+" · 단계 ID "+screen+" 복사"}
+      disabled={message==="복사 중"} onClick={copy}>{label}</button>
+    <span role="status">{message}</span>
+  </>;
+}
 
 function RefreshButton({title,label,disabled,onClick}){
   return <button type="button" title={title} aria-label={label} disabled={disabled} onClick={onClick}>
@@ -58,6 +81,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
   }
   const storage="story-review-v1/"+episode;
   const reader=useRef(null);
+  const display=useMemo(()=>displayScreenFor(rows),[rows]);
   const all=useMemo(()=>screens(rows),[rows]);
   const {questions,branchNumber}=useMemo(()=>choiceDisplay(all),[all]);
   const [recorded,setNotes]=useState(()=>{
@@ -208,7 +232,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
           line?.scrollIntoView({block:"center"});
         }}>
           <option value="" disabled>전투 바로가기 ({battles.length})</option>
-          {battles.map(r=><option key={screenKey(r)} value={screenKey(r)}>{scenes[r.scene]} · {r.screen}</option>)}
+          {battles.map(r=><option key={screenKey(r)} value={screenKey(r)}>{scenes[r.scene]} · {display(r)}</option>)}
         </select>}
         {!!marked.length&&<> <button onClick={()=>jump(-1)}>이전 판정</button>
         <button onClick={()=>jump(1)}>다음 판정</button></>}
@@ -254,16 +278,16 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
           const summary=[!reviewing&&kind(r),!reviewing&&status(r)!=="미검토"&&status(r),note.asset&&"교체안 있음"].filter(Boolean).join(" · ");
           return <div className="episode-line" key={key} id={key}>
             {labels.has(r)&&<strong className="episode-branch">{labels.get(r)}</strong>}
+            <small className="episode-screen"><ScreenCopy screen={r.screen} label={display(r)}/> {r.victory&&" · 전투 승리 후 진행 · "+r.victory}{summary&&" · "+summary}</small>
             <button type="button" className="episode-dialogue" aria-expanded={selected===key}
               onClick={()=>toggleLine(key)}>
-              <small>{r.screen} {r.victory&&" · 전투 승리 후 진행 · "+r.victory}{summary&&" · "+summary}</small>
               {r.battle?<span className="episode-battle">
                 <strong>전투 진입 · {r.battle.encounter}</strong>
                 <span>{r.text}</span>
                 <span className="episode-outcomes">
                   {[["victory","승리"],["defeat","패배"],["escape","도주"]].map(([outcome,label])=>{
                     const target=r.battle[outcome];
-                    return target&&<span key={outcome}><b>{label}</b> → {target===r.screen?"재도전":target}</span>;
+                    return target&&<span key={outcome}><b>{label}</b> → {target===r.screen?"재도전":display({scene:r.scene,screen:target})}</span>;
                   })}
                 </span>
               </span>:choice?<span className="episode-choice">
@@ -273,7 +297,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
                 </span>)}
               </span>:<span><b>{storySpeakerName(r.actor)}</b>　{r.text}</span>}
             </button>
-            {selected===key&&<div className="story-toolbar episode-actions" role="group" aria-label={screenLabel(r)+" 대사 작업"}>
+            {selected===key&&<div className="story-toolbar episode-actions" role="group" aria-label={screenLabel({...r,screen:display(r)})+" 대사 작업"}>
               <button aria-expanded={panel==="review"} onClick={()=>setPanel(panel==="review"?"":"review")}>검수</button>
               <button aria-expanded={panel==="picture"} onClick={()=>setPanel(panel==="picture"?"":"picture")}>삽화 교체</button>
               <button disabled={busy} onClick={e=>openScene(r.scene,step,false,e.currentTarget)}>대본 편집</button>
@@ -286,7 +310,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
             </div>}
             {r.prior&&<p>과거 권고 · {r.prior.kind} {storyLabel(r.prior.target)} — {r.prior.reason}
               {r.prior.original!==r.asset&&<strong> (당시 {storyLabel(r.prior.original)}에서 변경됨)</strong>}</p>}
-            {selected===key&&panel&&<fieldset className="episode-edit" aria-label={screenLabel(r)+(panel==="review"?" 검수":" 삽화 교체")} disabled={!recorded}><Inspector position={position} key={route} {...{r,note,rows,assets,episode,save,undoNote,panel,branch,route}}/></fieldset>}
+            {selected===key&&panel&&<fieldset className="episode-edit" aria-label={screenLabel({...r,screen:display(r)})+(panel==="review"?" 검수":" 삽화 교체")} disabled={!recorded}><Inspector position={position} key={route} {...{r,note,rows,assets,episode,save,undoNote,panel,branch,route}}/></fieldset>}
           </div>;
         })}</div>
       </div>
