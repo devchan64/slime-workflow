@@ -136,3 +136,6 @@
 .story-workbench .episode-line button.episode-copy{min-height:32px;padding:2px 0;background:transparent;border:0;color:inherit;font:inherit;text-decoration:underline dotted;text-underline-offset:3px;cursor:copy}
 .story-workbench .episode-line button.episode-copy:is(:hover,:focus-visible){color:var(--accent);text-decoration-style:solid}
 .episode-screen [role=status]:not(:empty){margin-inline-start:8px}
+
+.episode-block.episode-text-only{grid-template-columns:minmax(0,1fr)}
+.episode-block.episode-text-only>div:first-child{position:static}

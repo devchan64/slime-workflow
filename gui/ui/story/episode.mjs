@@ -100,12 +100,19 @@ export function choiceDisplay(rows){
   return {questions,branchNumber:row=>branches.get(row.scene+"/"+stepId(row).replace(/-\d+$/,""))};
 }
 
-export function groups(rows,notes){
+// 프롤로그는 의도적인 무삽화 화면과 제작 지시가 남은 화면을 구분한다.
+export function needsIllustration(episode,row){
+  return episode!=="CS-GARAM-EP00" || (row.scene==="CS-GARAM-SC0014" && row.screen==="step-09.2");
+}
+
+export function groups(rows,notes,episode){
   const result=[];
   for(const row of rows){
     const asset=notes[screenKey(row)]?.asset||row.asset;
+    const pending=!asset&&needsIllustration(episode,row);
     const last=result.at(-1);
-    if(!last||last.asset!==asset||last.scene!==row.scene)result.push({scene:row.scene,asset,items:[]});
+    if(!last||last.asset!==asset||last.scene!==row.scene||last.pending!==pending)
+      result.push({scene:row.scene,asset,pending,items:[]});
     result.at(-1).items.push(row);
   }
   return result;

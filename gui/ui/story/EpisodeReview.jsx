@@ -2,7 +2,7 @@ import {writeClipboardText} from "../../clipboardWrite.mjs";
 import {storySpeakerName} from "../../storyEditorState.mjs";
 import StoryImage,{ImageRevision} from "./StoryImage.jsx";
 import React,{useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
-import {readEpisodeResponse,storyLabel,matchesStoryImage,reviewKind,productionRequest,choiceDisplay,currentReviewAssets,readNotes,groups,routeKey,screenKey,screenLabel,displayScreenFor,screens,reviewStep,changePictures} from "./episode.mjs";
+import {readEpisodeResponse,storyLabel,matchesStoryImage,reviewKind,productionRequest,choiceDisplay,currentReviewAssets,readNotes,needsIllustration,groups,routeKey,screenKey,screenLabel,displayScreenFor,screens,reviewStep,changePictures} from "./episode.mjs";
 
 const kinds=["유지 확인","연결 수정","재생성","신규 제작","보완 선택"];
 const states=["미검토","작업 대기","수정 완료","검수 완료","보류"];
@@ -157,7 +157,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
     .map(r=>all.find(x=>x.scene===scene&&x.screen===r.screen&&x.asset===r.asset)):all;
   const visible=ordered.filter(r=>(!search.trim()||matches.includes(r.scene))&&(!scene||r.scene===scene)&&(!route||r.routes.includes(route))
     &&(!filter||(filter==="판정만"?kind(r):filter===kind(r)||filter===status(r))));
-  const blocks=groups(visible,notes);
+  const blocks=groups(visible,notes,episode);
   const battles=visible.filter(r=>r.battle);
   const marked=visible.filter(kind);
   const rowsByScene=useMemo(()=>{
@@ -252,13 +252,13 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
     </div>
     {!!visible.length&&<p>대사를 선택하면 작업 도구가 열립니다.</p>}
     {!visible.length&&<p>선택한 조건에 맞는 화면이 없습니다.</p>}
-    {blocks.map(({scene,asset,items},i)=><React.Fragment key={screenKey(items[0])}>
+    {blocks.map(({scene,asset,pending,items},i)=><React.Fragment key={screenKey(items[0])}>
       {blocks[i-1]?.scene!==scene&&<h3 tabIndex={-1} id={"review-"+scene} className="episode-heading">{scenes[scene]}
         <RefreshButton title="에피소드 검수 내용 새로고침" label={scenes[scene]+" 검수 내용 새로고침"}
           disabled={refreshing} onClick={refresh}/>
       </h3>}
-      <div className="episode-block">
-        <div>
+      <div className={asset||pending?"episode-block":"episode-block episode-text-only"}>
+        {(asset||pending)&&<div>
           <StoryImage loading="lazy" asset={asset} alt={assets[asset]?.frame}
             onZoom={()=>{setZoom(asset);dialog.current.showModal();}}/>
           {asset&&<>
@@ -268,7 +268,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
             </div>
             <details><summary>전체 사용처 {assets[asset]?.uses.length}곳</summary>{assets[asset]?.uses.join(" · ")}</details>
           </>}
-        </div>
+        </div>}
         <div>{items.map(r=>{
           const key=screenKey(r),note=notes[key]||{};
           const branch=route||(r.routes.includes(branches[key])?branches[key]:r.routes[0]);
@@ -380,7 +380,7 @@ function Inspector({position,r,note,rows,assets,episode,save,undoNote,panel,bran
       {[...new Set([candidate,...matches])].filter(Boolean).map(id=><option key={id} value={id}>{storyLabel(id)} {assets[id]?.frame}</option>)}
     </select>
     {(file||hasCandidate)&&<div className="episode-strip">
-      <div><StoryImage asset={r.asset} alt="원본"/>{r.asset&&`원본 · ${storyLabel(r.asset)}`}</div>
+      <div>{r.asset||needsIllustration(episode,r)?<StoryImage asset={r.asset} alt="원본"/>:"원본 삽화 없음"}{r.asset&&`원본 · ${storyLabel(r.asset)}`}</div>
       {file&&<div><img src={file} alt="제작 결과"/>제작 결과 · 미등록</div>}
       {hasCandidate&&<div><StoryImage asset={candidate} alt="후보"/>후보 · {storyLabel(candidate)}</div>}
     </div>}

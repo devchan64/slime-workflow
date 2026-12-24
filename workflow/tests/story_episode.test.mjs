@@ -187,3 +187,11 @@ test("선행 지문 다음에 본 단계 번호를 표시하고 실제 ID와 다
   assert.equal(display({...row,screen:"step-04-HOLD-1"}),"step-04-HOLD-1");
   assert.equal(screenKey(row),"CS-GARAM-SC0015/step-04");
 });
+
+test("가람편 프롤로그는 077이 들어갈 화면만 제작 대기로 구분한다",()=>{
+  const rows=["step-09.1","step-09.2","step-09.3"].map(screen=>({...row,asset:"",scene:"CS-GARAM-SC0014",screen}));
+  const blocks=notes=>groups(rows,notes,"CS-GARAM-EP00");
+  assert.deepEqual(blocks({}).map(b=>b.pending),[false,true,false]);
+  assert.ok(!blocks({[screenKey(rows[1])]:{asset:"077"}}).some(b=>b.pending));
+  assert.equal(groups(rows,{},"CS-GARAM-EP01")[0].pending,true);
+});
