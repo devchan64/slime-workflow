@@ -7,7 +7,7 @@ import {readEpisodeResponse,storyLabel,matchesStoryImage,reviewKind,productionRe
 const kinds=["유지 확인","연결 수정","재생성","신규 제작","보완 선택"];
 const states=["미검토","작업 대기","수정 완료","검수 완료","보류"];
 
-function ScreenCopy({screen,label}){
+function CopyLabel({value,label=value,kind}){
   const [message,setMessage]=useState("");
   const timer=useRef();
   useEffect(()=>()=>clearTimeout(timer.current),[]);
@@ -15,15 +15,15 @@ function ScreenCopy({screen,label}){
     clearTimeout(timer.current);
     setMessage("복사 중");
     try{
-      await writeClipboardText(screen);
-      setMessage(screen+" 복사됨");
+      await writeClipboardText(value);
+      setMessage(label===value?"복사됨":value+" 복사됨");
     }catch{
       setMessage("복사 실패 · 클립보드 권한을 확인하세요.");
     }
     timer.current=setTimeout(()=>setMessage(""),3000);
   }
   return <>
-    <button type="button" className="episode-copy" title={"단계 ID 복사 · "+screen} aria-label={label+" · 단계 ID "+screen+" 복사"}
+    <button type="button" className="episode-copy" title={kind+" 복사 · "+value} aria-label={label+" · "+kind+" 복사"}
       disabled={message==="복사 중"} onClick={copy}>{label}</button>
     <span role="status">{message}</span>
   </>;
@@ -253,67 +253,68 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
     {!!visible.length&&<p>대사를 선택하면 작업 도구가 열립니다.</p>}
     {!visible.length&&<p>선택한 조건에 맞는 화면이 없습니다.</p>}
     {blocks.map(({scene,asset,pending,items},i)=><React.Fragment key={screenKey(items[0])}>
-      {blocks[i-1]?.scene!==scene&&<h3 tabIndex={-1} id={"review-"+scene} className="episode-heading">{scenes[scene]}
+      {blocks[i-1]?.scene!==scene&&<h3 tabIndex={-1} id={"review-"+scene} className="episode-heading">
+        <span><CopyLabel kind="장면 ID와 제목" value={scenes[scene]}/></span>
         <RefreshButton title="에피소드 검수 내용 새로고침" label={scenes[scene]+" 검수 내용 새로고침"}
           disabled={refreshing} onClick={refresh}/>
       </h3>}
-      <div className={asset||pending?"episode-block":"episode-block episode-text-only"}>
-        {(asset||pending)&&<div>
-          <StoryImage loading="lazy" asset={asset} alt={assets[asset]?.frame}
-            onZoom={()=>{setZoom(asset);dialog.current.showModal();}}/>
-          {asset&&<>
-            <div className="episode-heading"><span>{storyLabel(asset)}</span>
-              <RefreshButton title="삽화 새로고침" label={storyLabel(asset)+" 삽화 새로고침"}
-                disabled={refreshing} onClick={()=>refreshImage(asset)}/>
-            </div>
-            <details><summary>전체 사용처 {assets[asset]?.uses.length}곳</summary>{assets[asset]?.uses.join(" · ")}</details>
-          </>}
-        </div>}
-        <div>{items.map(r=>{
-          const key=screenKey(r),note=notes[key]||{};
-          const branch=route||(r.routes.includes(branches[key])?branches[key]:r.routes[0]);
-          const step=reviewStep(r);
-          const choice=questions.get(r);
-          const reviewing=selected===key&&panel==="review";
-          const summary=[!reviewing&&kind(r),!reviewing&&status(r)!=="미검토"&&status(r),note.asset&&"교체안 있음"].filter(Boolean).join(" · ");
-          return <div className="episode-line" key={key} id={key}>
-            {labels.has(r)&&<strong className="episode-branch">{labels.get(r)}</strong>}
-            <small className="episode-screen"><ScreenCopy screen={r.screen} label={display(r)}/> {r.victory&&" · 전투 승리 후 진행 · "+r.victory}{summary&&" · "+summary}</small>
-            <button type="button" className="episode-dialogue" aria-expanded={selected===key}
-              onClick={()=>toggleLine(key)}>
-              {r.battle?<span className="episode-battle">
-                <strong>전투 진입 · {r.battle.encounter}</strong>
-                <span>{r.text}</span>
-                <span className="episode-outcomes">
-                  {[["victory","승리"],["defeat","패배"],["escape","도주"]].map(([outcome,label])=>{
-                    const target=r.battle[outcome];
-                    return target&&<span key={outcome}><b>{label}</b> → {target===r.screen?"재도전":display({scene:r.scene,screen:target})}</span>;
-                  })}
-                </span>
-              </span>:choice?<span className="episode-choice">
-                <b>{choice.prompt||"선택지"}</b>
-                {choice.options.map(({id,text,number})=><span className="episode-option" key={number} title={id}>
-                  <strong>{number}</strong><span>{text}</span>
-                </span>)}
-              </span>:<span><b>{storySpeakerName(r.actor)}</b>　{r.text}</span>}
-            </button>
-            {selected===key&&<div className="story-toolbar episode-actions" role="group" aria-label={screenLabel({...r,screen:display(r)})+" 대사 작업"}>
-              <button aria-expanded={panel==="review"} onClick={()=>setPanel(panel==="review"?"":"review")}>검수</button>
-              <button aria-expanded={panel==="picture"} onClick={()=>setPanel(panel==="picture"?"":"picture")}>삽화 교체</button>
-              <button disabled={busy} onClick={e=>openScene(r.scene,step,false,e.currentTarget)}>대본 편집</button>
-              <button disabled={busy} title={step===null?"장면 처음부터 재생":"이 단계부터 재생"}
-                onClick={e=>openScene(r.scene,step,true,e.currentTarget,branch)}>{step===null?"처음부터 재생":"재생"}</button>
-              {!route&&r.routes.length>1&&<select aria-label="재생 및 교체 경로" value={branch}
-                onChange={e=>setBranches({...branches,[key]:e.target.value})}>
-                {r.routes.map(x=><option key={x}>{x}</option>)}
-              </select>}
-            </div>}
-            {r.prior&&<p>과거 권고 · {r.prior.kind} {storyLabel(r.prior.target)} — {r.prior.reason}
-              {r.prior.original!==r.asset&&<strong> (당시 {storyLabel(r.prior.original)}에서 변경됨)</strong>}</p>}
-            {selected===key&&panel&&<fieldset className="episode-edit" aria-label={screenLabel({...r,screen:display(r)})+(panel==="review"?" 검수":" 삽화 교체")} disabled={!recorded}><Inspector position={position} key={route} {...{r,note,rows,assets,episode,save,undoNote,panel,branch,route}}/></fieldset>}
-          </div>;
-        })}</div>
-      </div>
+      {items.map((r,index)=>{
+        const key=screenKey(r),note=notes[key]||{};
+        const branch=route||(r.routes.includes(branches[key])?branches[key]:r.routes[0]);
+        const step=reviewStep(r);
+        const choice=questions.get(r);
+        const reviewing=selected===key&&panel==="review";
+        const summary=[!reviewing&&kind(r),!reviewing&&status(r)!=="미검토"&&status(r),note.asset&&"교체안 있음"].filter(Boolean).join(" · ");
+        return <div className="episode-line" key={key} id={key}>
+          {labels.has(r)&&<strong className="episode-branch">{labels.get(r)}</strong>}
+          <small className="episode-screen"><CopyLabel kind="단계 ID" value={r.screen} label={display(r)}/> {r.victory&&" · 전투 승리 후 진행 · "+r.victory}{summary&&" · "+summary}</small>
+          <button type="button" className="episode-dialogue" aria-expanded={selected===key}
+            onClick={()=>toggleLine(key)}>
+            {r.battle?<span className="episode-battle">
+              <strong>전투 진입 · {r.battle.encounter}</strong>
+              <span>{r.text}</span>
+              <span className="episode-outcomes">
+                {[["victory","승리"],["defeat","패배"],["escape","도주"]].map(([outcome,label])=>{
+                  const target=r.battle[outcome];
+                  return target&&<span key={outcome}><b>{label}</b> → {target===r.screen?"재도전":display({scene:r.scene,screen:target})}</span>;
+                })}
+              </span>
+            </span>:choice?<span className="episode-choice">
+              <b>{choice.prompt||"선택지"}</b>
+              {choice.options.map(({id,text,number})=><span className="episode-option" key={number} title={id}>
+                <strong>{number}</strong><span>{text}</span>
+              </span>)}
+            </span>:<span><b>{storySpeakerName(r.actor)}</b>　{r.text}</span>}
+          </button>
+          {index===0&&asset&&<div className="episode-art">
+            <StoryImage loading="lazy" asset={asset} alt={assets[asset]?.frame}
+              onZoom={()=>{setZoom(asset);dialog.current.showModal();}}/>
+            <details>
+              <summary>삽화 정보</summary>
+              <div className="episode-heading"><span>{storyLabel(asset)}</span>
+                <RefreshButton title="삽화 새로고침" label={storyLabel(asset)+" 삽화 새로고침"}
+                  disabled={refreshing} onClick={()=>refreshImage(asset)}/>
+              </div>
+              <details><summary>전체 사용처 {assets[asset]?.uses.length}곳</summary>{assets[asset]?.uses.join(" · ")}</details>
+            </details>
+          </div>}
+          {index===0&&pending&&<small className="episode-screen">삽화 제작 대기</small>}
+          {selected===key&&<div className="story-toolbar episode-actions" role="group" aria-label={screenLabel({...r,screen:display(r)})+" 대사 작업"}>
+            <button aria-expanded={panel==="review"} onClick={()=>setPanel(panel==="review"?"":"review")}>검수</button>
+            <button aria-expanded={panel==="picture"} onClick={()=>setPanel(panel==="picture"?"":"picture")}>삽화 교체</button>
+            <button disabled={busy} onClick={e=>openScene(r.scene,step,false,e.currentTarget)}>대본 편집</button>
+            <button disabled={busy} title={step===null?"장면 처음부터 재생":"이 단계부터 재생"}
+              onClick={e=>openScene(r.scene,step,true,e.currentTarget,branch)}>{step===null?"처음부터 재생":"재생"}</button>
+            {!route&&r.routes.length>1&&<select aria-label="재생 및 교체 경로" value={branch}
+              onChange={e=>setBranches({...branches,[key]:e.target.value})}>
+              {r.routes.map(x=><option key={x}>{x}</option>)}
+            </select>}
+          </div>}
+          {r.prior&&<p>과거 권고 · {r.prior.kind} {storyLabel(r.prior.target)} — {r.prior.reason}
+            {r.prior.original!==r.asset&&<strong> (당시 {storyLabel(r.prior.original)}에서 변경됨)</strong>}</p>}
+          {selected===key&&panel&&<fieldset className="episode-edit" aria-label={screenLabel({...r,screen:display(r)})+(panel==="review"?" 검수":" 삽화 교체")} disabled={!recorded}><Inspector position={position} key={route} {...{r,note,rows,assets,episode,save,undoNote,panel,branch,route}}/></fieldset>}
+        </div>;
+      })}
     </React.Fragment>)}
     <dialog ref={dialog} onClose={()=>setZoom("")}><button onClick={()=>dialog.current.close()}>닫기</button>
       {zoom&&<StoryImage asset={zoom} alt={storyLabel(zoom)}/>}</dialog>

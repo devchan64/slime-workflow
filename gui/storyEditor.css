@@ -114,7 +114,8 @@
 @media(min-width:901px){.story-scene-picker{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,2fr) minmax(0,1fr) auto}}
 @media(min-width:601px) and (max-width:900px){.story-scene-picker{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .episode-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.story-workbench .episode-heading button{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0}
+.story-workbench .episode-heading>button{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0}
+.story-workbench .episode-heading button.episode-copy{min-height:44px;text-align:left;white-space:normal;overflow-wrap:anywhere}
 .episode-heading>span{min-width:0;overflow-wrap:anywhere}
 .episode-reader h3.episode-heading{scroll-margin-top:calc(var(--controls,120px) + 8px)}
 .story-workbench .episode-line button.episode-dialogue{display:block;width:100%;padding:6px 10px;text-align:left;font:inherit;line-height:1.6;color:inherit;background:transparent;border:0;border-inline-start:3px solid transparent;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
@@ -133,9 +134,13 @@
 .story-workbench .story-toolbar select[aria-label="전투 바로가기"]{max-width:min(100%,14em)}
 
 .episode-screen{display:block;padding-inline:13px;overflow-wrap:anywhere}
-.story-workbench .episode-line button.episode-copy{min-height:32px;padding:2px 0;background:transparent;border:0;color:inherit;font:inherit;text-decoration:underline dotted;text-underline-offset:3px;cursor:copy}
-.story-workbench .episode-line button.episode-copy:is(:hover,:focus-visible){color:var(--accent);text-decoration-style:solid}
-.episode-screen [role=status]:not(:empty){margin-inline-start:8px}
+.story-workbench button.episode-copy{min-height:32px;padding:2px 0;background:transparent;border:0;color:inherit;font:inherit;text-decoration:underline dotted;text-underline-offset:3px;cursor:copy}
+.story-workbench button.episode-copy:is(:hover,:focus-visible){color:var(--accent);text-decoration-style:solid}
+.episode-copy+[role=status]:not(:empty){margin-inline-start:8px}
 
-.episode-block.episode-text-only{grid-template-columns:minmax(0,1fr)}
-.episode-block.episode-text-only>div:first-child{position:static}
+.episode-art{display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px 12px;margin:4px 13px}
+.story-workbench .episode-art>button{width:min(128px,100%);padding:0}
+.episode-art>button img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:6px}
+.episode-art>details{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.episode-art>details[open]{flex:1 1 18rem}
+.episode-art .story-image-error{min-width:0;max-width:100%}
