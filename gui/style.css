@@ -627,6 +627,15 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .ui-option-grid > [data-edges~="bottom"] {--bottom-line:var(--guide-dot);--edge-bottom:-5px;}
 .ui-option-grid > [data-edges~="right"] {--right-line:var(--guide-dot);--edge-right:-5px;}
 .battlefield-review {display:grid;gap:.65rem;padding:1rem;min-width:0;overflow-wrap:anywhere}
+.target-review {grid-template-columns:minmax(0,1fr);align-items:start}
+.target-review > section {width:100%;justify-self:center}
+.target-review .battlefield-select {max-width:100%;min-width:0}
+@media (min-width: 980px) {
+  .target-review {grid-template-columns: minmax(21rem,24rem) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;height:100dvh;box-sizing:border-box}
+  .target-review > :not(section) {grid-column:1}
+  .target-review > section {grid-column:2;grid-row:1 / span 5;width:min(100%,calc((100vh - 2rem) * 4 / 3))}
+}
+.target-review button[aria-pressed="true"] {box-shadow:inset 0 0 0 2px currentColor;font-weight:700}
 .battlefield-review > a {justify-self:start}
 .battlefield-review > h1 {margin:0;font-size:var(--ui-font-page);line-height:1.3}
 .battlefield-review > section {min-width:0;max-width:100%}
@@ -1440,3 +1449,15 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .building-image-comparison {grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}
 .building-image-comparison figure {margin:0;min-width:0;overflow-wrap:anywhere}
 .building-image-comparison img {display:block;width:100%;height:16rem;object-fit:contain}
+
+.target-review .fx-preview {display:grid;gap:.6rem}
+.fx-grid,.fx-numbers {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+.fx-numbers {grid-template-columns:repeat(auto-fit,minmax(5rem,1fr))}
+.fx-numbers input {box-sizing:border-box;width:100%;min-width:0;margin-top:.25rem}
+.fx-preview summary {cursor:pointer;padding:.4rem 0}
+.fx-preview .fx-note {font-size:.85rem;opacity:.85}
+.fx-preview .fx-status {color:#77e9cc}
+.fx-preview button[aria-pressed=true] {color:#80f6d7;background:#184e49}
+@media(min-width:980px){
+  .target-review > .battlefield-controls {overflow-y:auto;max-height:100%;align-content:start;overscroll-behavior:contain;padding-right:.35rem}
+}

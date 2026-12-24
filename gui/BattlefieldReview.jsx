@@ -1,3 +1,4 @@
+import BattleEffects from './BattleEffects.jsx';
 import React,{useEffect,useId,useRef,useState} from "react";
 import ConversationLink from "./ConversationLink.jsx";
 import {untilAborted} from "./managementCommand.js";
@@ -30,12 +31,15 @@ export function BattlefieldHost({hostRef,state,error}){
   return <section ref={hostRef} hidden={Boolean(error)} aria-label="게임 전투필드 검수" aria-busy={!error && (!state || (!state.cameraReady && !battlefieldLoadFailed(state)))}/>;
 }
 
-export default function BattlefieldReview(){
+export default function BattlefieldReview({targetReview=false}={}){
+  const [preview,setPreview]=useState(null);
+  const [selectedTarget,setSelectedTarget]=useState(null);
+  const title=targetReview ? "전투필드 렌더러 테스트" : "전투필드 검수";
   const host=useRef(null),controller=useRef(null),pollTimer=useRef(null),controls=useRef(null),selectRef=useRef(null),retryRef=useRef(null),restoreFocus=useRef(false),retryPending=useRef(false);
   const [state,setState]=useState(null),[error,setError]=useState(""),[revision,retry]=useState(0);
   const [cleanupFailed,setCleanupFailed]=useState(false);
   const [mapRecords,setMapRecords]=useState([]),[mapError,setMapError]=useState("");
-  const [selectedMap,setSelectedMap]=useState(()=>readBattlefieldMap(location.href));
+  const [selectedMap,setSelectedMap]=useState(()=>readBattlefieldMap(location.href) || (targetReview ? "meadow" : ""));
   useEffect(()=>{
     const abort=new AbortController();
     fetch("/management/map-assets/battlefield-maps",{signal:abort.signal,cache:"no-store"})
@@ -45,7 +49,7 @@ export default function BattlefieldReview(){
     return ()=>abort.abort();
   },[]);
   const cameraReasonId=useId();
-  useEffect(()=>{document.title="전투필드 검수";},[]);
+  useEffect(()=>{document.title=title;},[title]);
   useEffect(()=>{
     if(!restoreFocus.current || (!state && !error))return;
     restoreFocus.current=false;restoreLostFocus(document,error ? retryRef.current : selectRef.current);
@@ -71,7 +75,7 @@ export default function BattlefieldReview(){
     const abort=new AbortController();
     let active=true,timedOut=false,mountIncomplete=false;
     const timeout=setTimeout(()=>{timedOut=true;abort.abort();},30000);
-    setState(null);setError("");setCleanupFailed(false);
+    setPreview(null);setSelectedTarget(null);setState(null);setError("");setCleanupFailed(false);
     async function read(url,errorMessage="전투필드 검수 번들을 불러올 수 없습니다."){
       const response=await untilAborted(fetch(url,{signal:abort.signal,cache:"no-store"}),abort.signal);
       if(!response.ok)throw new Error(errorMessage);
@@ -103,9 +107,10 @@ export default function BattlefieldReview(){
       }
       if(abort.signal.aborted)return;
       mountIncomplete=true;
-      controller.current=module.mountReviewPage(host.current,{locale:query.get("locale") || "ko",field:query.get("field") || "all",overview:query.has("overview"),battlefields});
+      controller.current=module.mountReviewPage(host.current,{targetReview,onPreview:setPreview,onTarget:setSelectedTarget,locale:query.get("locale") || "ko",field:query.get("field") || "all",overview:query.has("overview"),battlefields});
       if(!controller.current || ["dispose","readState","selectField","setSpawnRegionsVisible","adjustCamera"].some(name=>typeof controller.current[name]!=="function"))throw new Error("전투필드 검수 조작을 확인할 수 없습니다.");
       mountIncomplete=false;
+      if(targetReview && (typeof controller.current.configurePreview!=="function" || typeof controller.current.selectTarget!=="function"))throw new Error("체급 비교를 지원하는 최신 전투필드 검수 번들이 필요합니다.");
       if(battlefields && !battlefields.every(field=>controller.current.readState().choices.some(choice=>choice[1]===field.id)))throw new Error("공식 전투필드 입력을 지원하는 검수 번들이 필요합니다.");
       refresh();pollTimer.current=setInterval(()=>{try{refresh();}catch(problem){fail(problem);}},1000);
     }
@@ -118,18 +123,36 @@ export default function BattlefieldReview(){
   }
   const back=new URL(location.href);back.pathname="/management/frame/map-review/";back.searchParams.set("mapKind","field");back.searchParams.delete("field");
   const defaultField=new URL(location.href);const hasField=defaultField.searchParams.has("field");defaultField.searchParams.delete("field");
-  return <article className="battlefield-review"><ConversationLink/><a href={back.href}>지도 검수로 돌아가기</a><h1>전투필드 검수</h1>
+  return <article className={targetReview ? "battlefield-review target-review" : "battlefield-review"}><ConversationLink/><a href={back.href}>지도 검수로 돌아가기</a><h1>{title}</h1>
+    <div className="battlefield-controls">
     <label className="battlefield-select">전투필드 데이터<select value={selectedMap} onChange={event=>{
       const currentMapIdentifier=event.target.value;
       history.replaceState(history.state,"",updateBattlefieldMap(location.href,currentMapIdentifier));
       setSelectedMap(currentMapIdentifier);
-    }}><option value="">공개 샘플</option><option value="unassigned">일반 조우 미연결 전투필드 · 공식 서버</option>{selectedMap && selectedMap!=="unassigned" && !mapRecords.some(record=>record.id===selectedMap) && <option value={selectedMap} disabled>{mapError ? "공식 맵 정보 확인 불가" : "공식 맵 정보 불러오는 중"}</option>}{mapRecords.map(record=><option key={record.id} value={record.id}>{record.name} · 공식 서버</option>)}</select></label>
+    }}>{!targetReview && <option value="">공개 샘플</option>}<option value="unassigned">일반 조우 미연결 전투필드 · 공식 서버</option>{selectedMap && selectedMap!=="unassigned" && !mapRecords.some(record=>record.id===selectedMap) && <option value={selectedMap} disabled>{mapError ? "공식 맵 정보 확인 불가" : "공식 맵 정보 불러오는 중"}</option>}{mapRecords.map(record=><option key={record.id} value={record.id}>{record.name} · 공식 서버</option>)}</select></label>
     {mapError && <p role="status">공식 맵 목록을 사용할 수 없습니다: {mapError}</p>}
+    {targetReview ? <>
+      {state && <label className="battlefield-select">전투필드 선택<select ref={selectRef} value={state.field} onChange={event=>select(event.target.value)}>
+        {choiceLabels(state.choices).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+      </select></label>}
+      {state && <>
+        {preview && <BattleEffects preview={preview} selected={selectedTarget} ready={state.cameraReady}
+          configure={patch=>{try{controller.current.configurePreview(patch);}catch(problem){fail(problem);}}}
+          select={id=>controller.current.selectTarget(id)}/>}
+        <div className="ui-action-row" role="group" aria-label="전투필드 시점">
+          {[["zoom-out","축소"],["zoom-in","확대"],["fit","전체 보기"],["reset","시점 복귀"]].map(([action,label])=><button key={action} disabled={!state.cameraReady} type="button" onClick={()=>controller.current.adjustCamera(action)}>{label}</button>)}
+          <span role={battlefieldLoadFailed(state)?"alert":"status"}>{state.status}</span>
+          {battlefieldLoadFailed(state) && <button type="button" onClick={()=>select(state.field)}>다시 불러오기</button>}
+        </div>
+      </>}
+    </> : <>
     {selectedMap && <p>공식 서버의 실행 중 전투필드 카탈로그를 표시합니다. 게임 중인 전투나 맵 저장 상태와는 별개입니다.</p>}
     {selectedMap==="unassigned" && <p>일반 조우 목록에 없는 등록 전투필드입니다. 주변 배경은 검수용이며 실제 조우 지역을 뜻하지 않습니다.</p>}
+    </>}
+    </div>
     {error && <BattlefieldError error={error} cleanupFailed={cleanupFailed} retryRef={retryRef} href={location.href} defaultHref={hasField ? defaultField.href : undefined} onRetry={event=>{if(retryPending.current)return;retryPending.current=true;restoreFocus.current=document.activeElement===event.currentTarget;setError("");retry(value=>value+1);}}/>}
     {!state && !error && <p role="status">전투필드 검수 화면을 불러오는 중입니다.</p>}
-    {state && <BattlefieldControls state={state} controlsRef={controls} selectRef={selectRef} cameraReasonId={cameraReasonId} onSelect={select}
+    {!targetReview && state && <BattlefieldControls state={state} controlsRef={controls} selectRef={selectRef} cameraReasonId={cameraReasonId} onSelect={select}
       onRetry={event=>{const restore=document.activeElement===event.currentTarget;select(state.field);if(restore)requestAnimationFrame(()=>restoreLostFocus(document,selectRef.current));}}
       onSpawn={visible=>{try{controller.current.setSpawnRegionsVisible(visible);refresh();}catch(problem){fail(problem);}}}
       onBlocked={visible=>{try{controller.current.setBlockedMarksVisible(visible);refresh();}catch(problem){fail(problem);}}}

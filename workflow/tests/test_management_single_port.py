@@ -68,6 +68,19 @@ class ManagementSinglePortTests(unittest.TestCase):
                 explicit = client.get('/management/?tool=map-review&map=meadow', follow_redirects=False)
                 self.assertEqual(explicit.headers['location'], '/management/frame/map-review/?map=meadow')
 
+    def test_battlefield_renderer_is_a_game_ui_tool(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / 'manager-source.json'
+            source.write_text(json.dumps({'pages': []}))
+            app = build_management_application(SimpleHTTPRequestHandler, root, source, 8770, {})
+            with TestClient(app) as client:
+                tools = client.get('/management/assistant/tools').json()
+                [renderer] = [tool for tool in tools if tool['id'] == 'battlefield-renderer']
+                self.assertEqual(renderer['category'], 'game-ui')
+                self.assertEqual(renderer['review_path'], '/management/frame/battlefield-renderer/')
+                self.assertEqual(client.get(renderer['review_path']).status_code, 200)
+
     def test_native_review_entry_uses_the_registered_bundle(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

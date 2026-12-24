@@ -54,6 +54,7 @@ const pages = {
   "/management/assistant/field-map": MapReview,
   "/management/assistant/town-map": MapReview,
   "/management/assistant/battlefield": BattlefieldReview,
+  "/management/frame/battlefield-renderer": () => <BattlefieldReview targetReview/>,
   "/management/frame/minimax-h3-video-history": MiniMaxVideoHistoryPage,
   "/management/frame/minimax-h3-i2v-generator": MiniMaxH3Page,
   "/management/frame/minimax-h3-ref2va-generator": MiniMaxH3Ref2VAPage,

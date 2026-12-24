@@ -25,7 +25,7 @@
 | 음악·효과음 | 음악과 효과음 생성 |
 | 에셋 편집·검수 | 스프라이트 시트, 빌보드, 건물, 발광 이펙트 편집 |
 | 지도 검수 | 통합 맵 검수와 월드맵 검수 |
-| 게임 UI | 전투 레이아웃 검수 |
+| 게임 UI | 전투 레이아웃 검수, 전투필드 렌더러 테스트 |
 | 문서·번역·협업 | 문서 작업, 프롬프트 번역, Agent Hub 메시지 |
 | 시스템 운영 | 모델 다운로드·빌드 상태, 관리 명령, 서비스 등록, 콘텐츠 DB 상태 |
 
@@ -57,6 +57,7 @@
 | 모델 다운로드·빌드 상태 | `model-management` | `/management/frame/model-management/` |
 | 발광 이펙트 좌표 검수 | `effect-editor` | `/management/frame/effect-editor/` |
 | 스프라이트 시트 편집기 | `sprite-sheet-editor` | `/management/frame/sprite-sheet-editor/` |
+| 전투필드 렌더러 테스트 | `battlefield-renderer` | `/management/frame/battlefield-renderer/` |
 | 월드맵 검수 | `world-map` | `/management/frame/world-map/` |
 | 프롬프트 번역 | `prompt-translation` | `/management/frame/prompt-translation/` |
 | 헤르메스 | `hermes-agent` | `/management/frame/hermes-agent/` |
