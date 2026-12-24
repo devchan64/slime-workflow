@@ -18,6 +18,8 @@ Codex, Hermes, Antigravity가 slime-workflow의 `skills/` 원본을 직접 읽�
 
 [slime-human-enemy-baseline](shared/slime-human-enemy-baseline/SKILL.md)은 인간형 NPC와 인간형 적에 공통으로 적용한다. [전신과 야외 대기 검수](../docs/character-baseline-body-first.md#전신과-야외-대기-검수)에서 측정과 재제작 범위를 확인한다. 일반 전투와 관전 화면에서 크기가 다르면 인간형 베이스라인 스킬의 배율 검수 절차를 따른다.
 
+[slime-sprite-pose](shared/slime-sprite-pose/SKILL.md)는 걷기 한 프레임의 포즈 전사, 외형 유지와 가려진 팔다리 보정에 사용한다.
+
 ## 처음 등록하기
 
 Python 3.10 이상과 PyYAML을 준비한다. 아래 명령은 `slime-workflow` 루트에서 실행한다. Hermes 공식 스킬은 [기존 공식 폴더](../workflow/domains/hermes_agent/official_skills/)에서 따로 관리한다.
@@ -35,7 +37,7 @@ Python 3.10 이상과 PyYAML을 준비한다. 아래 명령은 `slime-workflow` 
 
 | 원본 폴더 | 적용 대상 | 현재 스킬 |
 |---|---|---|
-| [shared/](shared/) | 세 도구 공통 | `slime-story-dialogue`, `slime-ledger-edit`, `agent-hub-to-app-chat`, `hermes-instruct`, `openai-event-credit-balance`, `slime-game-login-review`, `slime-building-renewal`, `slime-human-enemy-baseline` |
+| [shared/](shared/) | 세 도구 공통 | `slime-story-dialogue`, `slime-ledger-edit`, `agent-hub-to-app-chat`, `hermes-instruct`, `openai-event-credit-balance`, `slime-game-login-review`, `slime-building-renewal`, `slime-human-enemy-baseline`, `slime-sprite-pose` |
 | [codex-antigravity/](codex-antigravity/) | Codex와 Antigravity | `antigravity-collaboration`, `openai-credit-image-generation` |
 | [hermes/](hermes/) | Hermes 전용 | 위 두 스킬의 Hermes 전용 지침 |
 | [codex/](codex/) | Codex 전용 | 비어 있음 |

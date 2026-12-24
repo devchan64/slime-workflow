@@ -1,0 +1,4 @@
+interface:
+  display_name: "스프라이트 포즈 전사와 보정"
+  short_description: "캐릭터 걷기 프레임의 포즈와 외형을 분리해 지정하고 부분 오류를 검수합니다"
+  default_prompt: "$slime-sprite-pose 스킬로 걷기 한 프레임의 참조 역할을 구분하고 포즈 전사와 검수 지시를 작성해 줘."
