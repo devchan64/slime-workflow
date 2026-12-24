@@ -4,6 +4,7 @@ from workflow.common.management_catalog import MINIMAX_IMAGE_PROFILES
 
 ROOT = Path(__file__).resolve().parents[2]
 GENERATOR_USAGE_PATHS = {
+    'music-minimax': ROOT / 'generators/music-minimax/README.md',
     'story-editor': ROOT / 'docs/tools/story-editor/README.md',
     'asset-editor': ROOT / 'generators/asset-editor/README.md',
     'sprite-sheet-editor': ROOT / 'docs/tools/sprite-sheet-editor/README.md',

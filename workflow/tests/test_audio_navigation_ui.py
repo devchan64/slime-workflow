@@ -6,6 +6,32 @@ import unittest
 
 
 class AudioNavigationUiTests(unittest.TestCase):
+    def test_minimax_separate_form_and_legacy_job_link(self):
+        gui = Path(__file__).resolve().parents[2] / 'gui'
+        with tempfile.TemporaryDirectory() as directory:
+            bundle = Path(directory) / 'minimax.cjs'
+            subprocess.run([str(gui/'node_modules/.bin/esbuild'), 'MiniMaxMusicPage.jsx',
+                            '--bundle', '--platform=node', '--format=cjs', '--external:react',
+                            '--external:react-dom', '--outfile='+str(bundle)], cwd=gui, check=True, capture_output=True)
+            script = r"""const React=require('react'),server=require('react-dom/server'),
+                assert=require('node:assert/strict'),Page=require(process.argv[1]).default;
+              function render(search){
+                global.location={pathname:'/management/frame/music-minimax/',search};
+                return server.renderToStaticMarkup(React.createElement(Page));
+              }
+              const form=render('?session=demo');
+              assert.match(form,/MiniMax Music 3 음악 생성/);
+              assert.match(form,/audio-history.*service=music-minimax&amp;session=demo/);
+              assert.match(form,/생성 요청 검토/);
+              assert.doesNotMatch(form,/class="generator-history/);
+              const history=render('?job=invalid&session=demo');
+              assert.match(history,/작업 ID를 확인할 수 없습니다/);
+              assert.match(history,/music-minimax[/][?]session=demo/);
+              assert.doesNotMatch(history,/생성 요청 검토/);
+              assert.doesNotMatch(render('?job=2026-01-01_00-00-00-abcd1234'),/작업 ID를 확인할 수 없습니다/);"""
+            subprocess.run(['node','-e',script,str(bundle)], cwd=gui, check=True,
+                           env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
+
     def test_history_rejects_unregistered_service_names(self):
         gui=Path(__file__).resolve().parents[2]/'gui'
         with tempfile.TemporaryDirectory() as directory:

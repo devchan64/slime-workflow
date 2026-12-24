@@ -527,7 +527,7 @@ def build_management_application(current_handler_class, current_root_path, curre
         return load_music_examples('music-heartmula')
 
     def register_audio_input_routes(prefix, service):
-        music = service == 'music-heartmula'
+        music = service in ('music-heartmula', 'music-minimax')
 
         @current_root_application.get(prefix)
         def sound_effect_defaults():
@@ -549,13 +549,21 @@ def build_management_application(current_handler_class, current_root_path, curre
                 raise HTTPException(404, '저장된 입력을 찾을 수 없습니다.')
             try:
                 saved = read_music_record(path)
+                if saved['action'] == 'prepare':
+                    raise HTTPException(422, '모델 준비 작업에는 생성 입력이 없습니다. 음악 생성 작업을 선택하세요.')
                 if saved['action'] != 'generate':
                     raise ValueError('모델 준비 작업에는 생성 입력이 없습니다.')
-                fields = ('prompt', 'duration_seconds', 'seed', 'loop_request', 'tag') + (('lyrics',) if music else ())
+                fields = ('prompt', 'duration_seconds', 'seed', 'loop_request', 'tag')
+                if service == 'music-minimax':
+                    fields += tuple(key for key in ('lyrics', 'min_duration_seconds') if key in saved)
+                    if saved.get('service') != service:
+                        raise ValueError('서비스 불일치')
+                elif music:
+                    fields += ('lyrics',)
                 inputs = validate_music_request(service, {key: saved[key] for key in fields})
             except (KeyError, TypeError, ValueError, OSError) as error:
                 raise HTTPException(422, '저장된 오디오 생성 입력을 확인하세요.') from error
-            return {'id': job, 'request': {key: inputs[key] for key in ('prompt', 'seed', 'loop_request', 'tag') + (('lyrics','duration_seconds') if music else ())}}
+            return {'id': job, 'request': {key: inputs[key] for key in fields if key in inputs and inputs[key] is not None}}
 
         @current_root_application.post(prefix)
         def sound_effect_preview(payload: dict):
@@ -570,6 +578,7 @@ def build_management_application(current_handler_class, current_root_path, curre
             return {'final_prompt': request['final_prompt']}
 
     register_audio_input_routes('/management/assistant/sfx-input', 'sfx-dasheng-audiogen')
+    register_audio_input_routes('/management/assistant/minimax-music-input', 'music-minimax')
     register_audio_input_routes('/management/assistant/heartmula-input', 'music-heartmula')
 
     @current_root_application.get('/management/assistant/story-episode/{episode}')

@@ -49,3 +49,11 @@ test("MiniMax 이미지 이력의 샘플러와 미확인 상태를 구분한다"
   assert.deepEqual(historyInputAdditionalSettings({sampler:"unknown"},"minimax-h3-image"),{sampler:"unknown"});
   assert.deepEqual(historyInputAdditionalSettings({sampler:"euler"},"minimax-h3-image"),{});
 });
+
+test('MiniMax 음악 이력은 최소·최대 시간을 구분하고 가사와 반복 설정을 중복하지 않는다',()=>{
+  const request={duration_seconds:120,min_duration_seconds:90,lyrics:'[Intro]',loop_request:true};
+  const summary=historyInputSummary(request,'music-minimax');
+  assert.ok(summary.includes('최소 시간 90초'));
+  assert.ok(summary.includes('최대 출력 시간 120초'));
+  assert.deepEqual(historyInputAdditionalSettings(request,'music-minimax'),{});
+});

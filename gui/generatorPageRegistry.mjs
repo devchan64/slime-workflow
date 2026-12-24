@@ -1,6 +1,7 @@
 /** 공통 페이지 식별 정보. 이 등록은 기능 구현·전환 완료를 의미하지 않는다. */
 import {minimaxProfiles} from './minimaxProfiles.mjs';
 export const generatorPages=Object.freeze({
+  'music-minimax':Object.freeze({title:'MiniMax Music 3 음악 생성',changelog:'music-minimax'}),
   'asset-editor':Object.freeze({title:'빌보드 에셋 관리',changelog:'asset-editor'}),
   ...Object.fromEntries(Object.entries(minimaxProfiles).map(([name,{label}]) => [
     'minimax-h3-'+name, Object.freeze({title: 'MiniMax H3 '+label+' 생성', changelog: 'minimax-h3-'+name+'-generator'})

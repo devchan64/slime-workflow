@@ -6,6 +6,7 @@ import re
 
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
 GENERATOR_CHANGELOG_PATHS = {
+    'music-minimax': WORKFLOW_ROOT_DIRECTORY / 'generators/music-minimax/CHANGELOG.md',
     'story-editor': WORKFLOW_ROOT_DIRECTORY / 'docs/tools/story-editor/CHANGELOG.md',
     'asset-editor': WORKFLOW_ROOT_DIRECTORY / 'generators/asset-editor/CHANGELOG.md',
     'sprite-sheet-editor': WORKFLOW_ROOT_DIRECTORY / 'docs/tools/sprite-sheet-editor/CHANGELOG.md',

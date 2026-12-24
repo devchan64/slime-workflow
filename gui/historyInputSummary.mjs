@@ -21,7 +21,8 @@ export function historyInputSummary(request, service="") {
   if (typeof request.history_tag==="string" && request.history_tag.trim()) result.push(`태그 ${request.history_tag.trim()}`);
   if (typeof request.tag==="string" && request.tag.trim() && request.tag.trim()!==service) result.push(`태그 ${request.tag.trim()}`);
   if (Number.isInteger(request.width) && request.width>0 && Number.isInteger(request.height) && request.height>0) result.push(`${request.width} × ${request.height}`);
-  if (typeof request.duration_seconds==="number" && Number.isFinite(request.duration_seconds) && request.duration_seconds>0) result.push(`${service==="music-heartmula" ? "최대 출력 시간" : "길이"} ${request.duration_seconds}초`);
+  if (service==="music-minimax") result.push(`최소 시간 ${request.min_duration_seconds ?? 0}초`);
+  if (typeof request.duration_seconds==="number" && Number.isFinite(request.duration_seconds) && request.duration_seconds>0) result.push(`${['music-minimax','music-heartmula'].includes(service) ? "최대 출력 시간" : "길이"} ${request.duration_seconds}초`);
   if (request.audio_available===true) result.push("WAV 오디오 결과");
   if (service!=="dwpose" && Number.isInteger(request.frames) && request.frames>0) result.push(`${request.frames}프레임`);
   if (service!=="dwpose" && Number.isInteger(request.steps) && request.steps>0) result.push(`${request.steps}스텝`);
@@ -45,6 +46,7 @@ export function historyInputDetails(request){
 export function historyInputAdditionalSettings(request, service="") {
   if (!request || typeof request !== "object" || Array.isArray(request)) return {};
   const rest={...request};
+  if(service==="music-minimax") delete rest.min_duration_seconds;
   if (service==='prompt-translation') {
     if (typeof request.text==='string' && request.text.trim()) delete rest.text;
     if (['en','zh-CN'].includes(request.target_language)) delete rest.target_language;
@@ -52,8 +54,8 @@ export function historyInputAdditionalSettings(request, service="") {
     if (isTranslationCheckTerms(request.check_terms)) delete rest.check_terms;
     if (typeof request.model_id==='string' && request.model_id.trim()) delete rest.model_id;
   }
-  if (service==='music-heartmula' && typeof request.lyrics==='string') delete rest.lyrics;
-  if (service==='sfx-dasheng-audiogen' && typeof request.loop_request==='boolean') delete rest.loop_request;
+  if (['music-minimax','music-heartmula'].includes(service) && typeof request.lyrics==='string') delete rest.lyrics;
+  if (['music-minimax','sfx-dasheng-audiogen'].includes(service) && typeof request.loop_request==='boolean') delete rest.loop_request;
   for (const key of ["user_prompt","prompt","negative_prompt","translation_source_ko"]) {
     if (typeof request[key] === "string" && request[key].trim()) delete rest[key];
   }

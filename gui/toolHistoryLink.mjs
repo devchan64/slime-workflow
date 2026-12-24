@@ -8,7 +8,7 @@ export function toolHistoryLink(id, session = '') {
   } else if (id === 'minimax-h3-i2v-generator' || id === 'minimax-h3-ref2va-generator') {
     path = '/management/frame/minimax-h3-video-history/';
     params.set('service', id.replace(/-generator$/, ''));
-  } else if (id === 'sfx-dasheng-audiogen' || id === 'music-heartmula') {
+  } else if (id === 'sfx-dasheng-audiogen' || id === 'music-heartmula' || id === 'music-minimax') {
     path = '/management/frame/audio-history/';
     params.set('service', id);
   } else if (id === 'kimodo-generator') path = '/management/frame/kimodo-history/';
