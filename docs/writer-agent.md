@@ -1,5 +1,7 @@
 # 헤르메스 문서 작업 실행
 
+문서 버전: main
+
 헤르메스 대화 화면의 **문서 작업** 또는 `/management/frame/hermes-agent/documents/`에서 실행한다. 생성 모델은 헤르메스와 공유하는 Qwen 3.8 27B IQ4_XS, 임베딩은 Qwen3-Embedding-0.6B F16으로 고정한다. 모델 변경 요청은 API 입력으로 받지 않는다. Linux의 ROCm 및 AMD gfx1151 GPU가 필요하며 CPU 추론은 지원하지 않는다. 환경 준비와 추론은 샌드박스 밖에서 실행한다. Qwen 3.8 전환 후 작가 추론의 실제 GPU 검증은 대기 중이다.
 
 ## 작업 공간 연결
@@ -18,9 +20,22 @@ python3 -m workflow.domains.hermes_agent.documents.cli configure \
 ./scripts/workflow.sh gui --watch
 ```
 
-연결 설정은 `schema_version: 1`, `document_root`, `state_root`, `write_roots`, `excluded_roots`, `protected_paths`, `catalog_path`만 허용한다. 경로는 숨김·상위 이동·심볼릭 링크를 거부한다. `catalog_path`의 기본값은 null이며 `--catalog-path CATALOG.md`로 기존 전체 목록을 연결할 수 있다. 연결할 목록은 루트의 Markdown 문서이며 `## 그룹 (개수)`와 `| 문서 | 경로 |` 표, 상대 파일 링크·백틱 경로 열 형식이어야 한다. 신규 문서를 추가할 그룹이 미리 있어야 한다. 목록 갱신도 변경 미리보기에 포함된다.
+기본 설정 필드는 `schema_version: 1`, `document_root`, `state_root`, `write_roots`, `excluded_roots`, `protected_paths`, `catalog_path`다. 문서와 상태 루트는 절대 경로로 지정한다. 쓰기를 허용할 상대 경로를 하나 이상 지정하고, 보호·제외 경로를 별도로 설정한다. `catalog_path`의 기본값은 null이며 `--catalog-path CATALOG.md`로 기존 전체 목록을 연결할 수 있다. 연결할 목록은 루트의 Markdown 문서이며 `## 그룹 (개수)`와 `| 문서 | 경로 |` 표, 상대 파일 링크·백틱 경로 열 형식이어야 한다. 신규 문서를 추가할 그룹이 미리 있어야 한다. 목록 갱신도 변경 미리보기에 포함된다.
 
-저장소를 이전한 뒤 문서 조회에 실패하면 설정의 문서·상태 루트가 현재 원본 저장소를 가리키는지 확인한다. 현재 SLIME 공식 설계 문서 원본은 `slime-server-private/docs/design`이다. 설정 변경은 이전 설정과 색인·작업 기록을 보존하고 수행하며, 이전 저장소의 색인을 새 원본의 최신 색인으로 취급하지 않는다. `design-references`는 현재 문서의 명시적 링크를 조회하므로 벡터 색인 갱신과 구분한다.
+### 여러 문서 저장소 연결
+
+위 예시는 기본 문서 폴더만 연결한다. 자료가 분리된 환경에서는 같은 `configure` 명령에 아래 옵션을 필요한 만큼 추가한다. 각 참조 루트는 기본 문서·상태 루트 및 다른 참조 루트와 겹치지 않는 절대 경로를 사용한다. 스토리 편집은 연결한 세계관 루트를 그대로 사용한다.
+
+| 옵션과 설정 필드 | 기준 파일 | 적용 범위 |
+|---|---|---|
+| `--design-data-root` · `design_data_root` | `world-expansion/index.yaml` | 설계 YAML을 기존 논리 경로에서 읽는다. |
+| `--system-document-root` · `system_document_root` | `system/registry.yaml` | 시스템 명세·수식과 게임 방향, 규칙, 아이디어, 화면 동작, 전투필드 문서를 읽는다. |
+| `--lore-document-root` · `lore_document_root` | `world/README.md` | 세계관 색인과 도시·사회·경제·생태·결정 기록을 읽는다. |
+| `--story-document-root` · `story_document_root` | `world/character-story/README.md` | 세계관 루트와 같은 경로를 지정한다. 쓰기 허용 범위에 포함된 기존 원고만 편집한다. |
+
+참조 자료는 읽기 전용이다. 스토리 편집을 별도로 연결하면 `world/character-story/`와 `world/stories/`의 기존 Markdown 원고를 수정할 수 있다. 신규 원고와 색인은 원고 저장소에서 관리한다. 검수본(`-rN.md`)과 보관 이력은 편집 대상에서 제외하며 `world/character-story/classification.yaml`은 기본 문서 루트에 유지한다. 자세한 경로 판정은 [문서 소유권과 쓰기 검사](../workflow/domains/hermes_agent/documents/documents.py)를 따른다.
+
+경로를 변경할 때는 설정·색인·작업 기록을 먼저 보존한다. 같은 논리 경로에 원본을 중복 배치하지 않는다. 기준 파일과 쓰기 범위를 확인한 뒤 **학습 · 색인 갱신**을 실행한다. `design-references`는 현재 문서의 명시적 링크를 조회하므로 이전 벡터 색인의 갱신 여부는 별도로 확인한다.
 
 ## 화면의 실행 순서
 
