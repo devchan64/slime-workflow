@@ -1,5 +1,7 @@
 # 워크플로우 GUI·CLI 클라이언트
 
+문서 버전: main
+
 > [자료 버전 규칙](../AGENTS.md#자료-버전-규칙)에 따라 신규 채택본은 `main`, 리비전은 `r1`부터 표기한다. 기존 `v1` 채택본도 수정 저장·재채택 시 `main`으로 전환한다. 새 검수 회차는 `v1-rN`과 `rN` 중 가장 큰 번호에서 이어간다.
 
 ## 원장 편집과 재시작
@@ -964,6 +966,15 @@ MiniMax가 참조하는 Hugging Face 캐시는 프로젝트의 `.cache/huggingfa
 - 초안은 탭 안에서 공유 대화 ID별로 유지한다. Enter로 보내고 Shift+Enter로 줄을 바꾼다. 메시지는 원문을 복사할 수 있으며 허용된 로컬 결과 링크는 미리보기를 제공한다. 하단 **메뉴 → 대화 모델**에서 로컬 Qwen과 OpenAI GPT-6.2 Sol을 선택한다. 기존 대화의 모델 변경은 Desktop과 공유된다. 도구 승인은 Desktop에서 처리한다. OpenAI로 기존 대화 내용을 보내지 않으려면 반드시 새 대화를 사용한다.
 
 통합 CLI는 `python3 tools/manager.py command hermes-agent hermes-project-chat --payload-file 요청.json`을 사용한다. 목록은 `{"action":"list"}`, 조회는 `{"action":"view","session_id":"목록의 ID"}`로 요청한다. 전송은 `action`을 `send`로 지정하고 `text`와 소문자 16진수 32자리의 고유 `request_id`를 보낸다. 기존 대화는 `session_id`를 포함하고 새 대화만 생략한다. 응답은 접수된 대화 ID다. 기본 모델은 `qwen3.8-27b-local`이다. 기존 대화의 모델을 변경하려면 `action=model`에 `session_id`, 새 `request_id`, `model`, 조회한 `revision`과 `generation`을 전달한다. 공식 확인 요청이 돌아오면 내용을 검토한 후에만 새 요청 ID와 `confirm`을 넣어 다시 요청한다. OpenAI 변경·전송에는 `model=gpt-6.2-sol`과 `allow_openai=true`가 필요하다. 연결 오류 시 재전송 전에 해당 대화의 상태를 확인한다.
+
+### Hermes 작업 검토와 접수 복구
+
+공유 대화에서 도구를 찾은 뒤 해당 서비스가 지원하는 작업과 확인 방법을 확인한다. Desktop의 도구 승인, 관리 화면의 작업 접수, 생성 결과의 품질 승인은 별개다. 이전 SLIME 세션의 제안 카드와 접수 기록은 해당 세션의 기능 범위에서만 해석한다.
+
+1. **검토** — 대상 서비스와 작업, 입력값, 첨부 파일, 변경할 원본과 GPU 사용 여부를 확인한다. 잘린 제안이나 누락된 입력으로 실행을 추정하지 않는다. 대상·첨부·원본 버전이 달라지면 다시 검토한다.
+2. **접수** — 지원되는 화면이나 명령에서 변경을 확인한다. 접수 ID와 실제 서비스 작업 ID를 구분해 기록한다. 화면에서 확인한 값은 MCP 호출의 권한이나 서비스 검증을 대신할 수 없다.
+3. **응답 유실** — 같은 접수 ID로 원 서비스의 기록을 먼저 조회한다. 대상과 입력이 일치하면 해당 작업을 추적한다. 확인할 수 없으면 새 ID로 재접수하지 않는다. 예를 들어 [맵 변경 접수 조회](../workflow/domains/map_assets/database_client.py)의 `matched`는 DB 접수 일치만 뜻한다. 파일과 소비자 잠금 반영은 별도로 확인한다. `mismatch`와 `not_found`도 재저장 근거가 되지 않는다.
+4. **결과 확인** — [작업 이력과 GPU 대기열](../generators/hermes_agent/README.md#작업-이력과-gpu-대기열)에서 원 서비스와 작업 ID를 대조한다. 취소 요청 후에는 실제 종료를 확인한다. 작업 재개 시에는 기존 실행 종료와 저장된 입력·모델·첨부의 호환성을 다시 확인한다.
 
 ## Hermes 격리 코딩 작업과 MCP
 

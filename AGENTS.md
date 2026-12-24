@@ -213,14 +213,14 @@
 - Quality threshold misses (for example MIDI diversity) are not hard failures; record as `WARN` + `quality_warnings` and continue.
 - Final quality approval is the user’s responsibility.
 ## Repository Boundary
-- 이 저장소의 책임은 AI 제작 노드·파이프라인다.
+- 이 저장소는 AI 제작 노드·파이프라인, 관리도구와 Hermes 연동을 관리한다.
 - 다른 저장소의 소스 또는 상대 경로를 런타임 의존성으로 사용하지 않는다.
 - 프론트엔드와 백엔드는 버전이 있는 HTTP API로 연결한다.
 - 워크플로우 산출물은 검수 후 명시적으로 전달하며 프론트엔드에 직접 쓰지 않는다.
 ## Design Document Ownership
-- 기획·설계는 주제별 비공개 문서 저장소에서 관리한다. 기존 문서는 이관 완료 전까지 원래 위치에서만 수정한다.
-- 공개 `slime-frontend`와 `slime-workflow`에는 설계 문서 원본·복제본·요약본을 커밋하지 않는다.
-- 공개 저장소는 구현·실행·검증에 필요한 기술 사용 설명만 관리하며 비공개 문서를 런타임 의존성으로 삼지 않는다.
+- 비공개 기획·설계는 주제별 비공개 문서 저장소에서 관리한다. 기존 문서는 이관 완료 전까지 원래 위치에서만 수정한다.
+- 공개 Hermes 기술 설계는 `slime-workflow`에서 구현과 함께 관리한다. 대화·게이트웨이·MCP의 사용 절차는 `docs/management-clients.md`, 서비스 경계·작업 이력·GPU 대기열과 검증 기준은 `generators/hermes_agent/README.md`에 둔다. 제안과 현재 지원 범위를 구분하며 완료된 개편 과정은 Git 이력에서 확인한다.
+- 공개 `slime-frontend`와 `slime-workflow`에는 비공개 설계의 원본·복제본·요약본을 커밋하지 않는다. 게임 내부 기획, 제작 지시·내부 프롬프트, 실제 대화·로그와 비공개 운영 정보는 공개 기술 문서에서 제외한다. 공개판 실행·검증에 비공개 문서를 요구하지 않는다.
 ## Base Data Format
 - 프로젝트의 기본 데이터·콘텐츠 테이블·설정 파일은 JSON보다 YAML(`.yaml`)을 우선 사용한다.
 - 동일 데이터의 YAML·JSON 원본을 중복 관리하지 않는다.
