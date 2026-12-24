@@ -257,7 +257,7 @@ def generate_minimax_music(current_request_record,current_model_root,current_att
     current_metrics_recorder.update_generation_stage('inference')
     from diffusers.modular_pipelines.minimax_music3 import encoders as current_encoder_module
     with record_minimax_termination(current_encoder_module,current_music_pipeline,current_request_record['duration_seconds'],current_attempt_root):
-        current_audio_outputs = current_music_pipeline(prompt=current_request_record['final_prompt'],lyrics='[Instrumental]',
+        current_audio_outputs = current_music_pipeline(prompt=current_request_record['final_prompt'],lyrics=current_request_record.get('lyrics','[Instrumental]'),
             audio_duration=current_request_record['duration_seconds'],generator=torch.Generator('cuda').manual_seed(current_request_record['seed']),output='audios',output_type='pt')
     if len(current_audio_outputs) != 1 or current_audio_outputs[0].ndim != 2 or current_audio_outputs[0].shape[0] != 2:
         raise ValueError('MiniMax 출력은 1개 stereo 오디오여야 합니다.')

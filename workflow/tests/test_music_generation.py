@@ -468,6 +468,10 @@ class MusicGenerationTests(unittest.TestCase):
         current_request_record = build_music_request('music-minimax',{'prompt':'flute','seed':123})
         current_pipeline_mock = Mock(sampling_rate=44100,side_effect=build_minimax_output)
         with patch.dict('sys.modules',{'torch':Mock(),'diffusers.modular_pipelines.minimax_music3':SimpleNamespace(encoders=Mock())}),patch('generators.music.runtime.record_minimax_termination',return_value=contextlib.nullcontext()),patch('generators.music.runtime.load_minimax_music',return_value=current_pipeline_mock):
+            tags = '\n'.join(['[Instrumental]'] * 6)
+            tagged = build_music_request('music-minimax',{'prompt':'flute','lyrics':tags,'seed':123})
+            generate_minimax_music(tagged,self.current_test_root,self.current_test_root,Mock())
+            self.assertEqual(current_pipeline_mock.call_args.kwargs['lyrics'],tags)
             current_output_array,current_sample_rate = generate_minimax_music(current_request_record,self.current_test_root,self.current_test_root,Mock())
         self.assertEqual(current_sample_rate,44100)
         self.assertEqual(current_pipeline_mock.call_args.kwargs['lyrics'],'[Instrumental]')
