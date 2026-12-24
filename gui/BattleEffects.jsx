@@ -3,10 +3,7 @@ import React from 'react';
 const modes=[['move','이동'],['attack','일반 공격'],['physical','물리 스킬'],['magic','마법 공격'],['support','회복·지원'],['area','광역 공격']];
 export default function BattleEffects({preview,selected,configure,select,ready}){
   const {settings:s,choices,current,message}=preview;
-  const designs=[['classic','기존']];
-  if(preview.hasOriginal)designs.push(['unified','r1 · 초기']);
-  if(preview.hasCandidate)designs.push(['antique','r2 · 고전']);
-  designs.push(['spectral','r3 · 채택']);
+  const designs=[['classic','기존'],['spectral','r3 · 채택']];
   const units=choices.map(({id,name})=>[id,name]);
   const option=(label,id,items,numeric=false)=><label className="battlefield-select">{label}
     <select value={s[id]} onChange={e=>configure({[id]:numeric?Number(e.target.value):e.target.value})}>
@@ -45,7 +42,7 @@ export default function BattleEffects({preview,selected,configure,select,ready})
     <details><summary>표시와 재생</summary>
       <fieldset disabled={s.design==='classic'}>
         <legend>통합 시안</legend>
-        <div className="fx-grid">{[['range','범위'],['rings','선택 링'],['marker','머리 마커'],['glow',s.design!=='unified'?'명암 변화':'발광']].map(([id,name])=>
+        <div className="fx-grid">{[['range','범위'],['rings','선택 링'],['marker','머리 마커'],['glow','명암 변화']].map(([id,name])=>
           <label key={id}><input type="checkbox" checked={s[id]} onChange={e=>configure({[id]:e.target.checked})}/>{name}</label>)}</div>
         {option('이펙트 재생 속도','speed',[[0,'정지'],[0.5,'0.5배'],[1,'기본 속도'],[2,'2배']],true)}
       </fieldset>
