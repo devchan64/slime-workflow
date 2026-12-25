@@ -224,3 +224,58 @@ class IndependentConfigSelectionTests(unittest.TestCase):
         self.assertFalse((self.home / REQUIRED_FILE).exists())
         self.assertEqual(read_config_for_launch(self.home, self.defaults)[1]['state'], 'selected')
         self.assertTrue((self.home / REQUIRED_FILE).exists())
+
+    def test_candidate_retry_preserves_selection_record(self):
+        initial_selection_result = self.select()
+        original_selection_bytes = (self.home / SELECTION_FILE).read_bytes()
+        self.revision = initial_selection_result['selection_sha256']
+        self.assertEqual(self.select(), {**initial_selection_result, 'duplicate': True})
+        self.assertEqual((self.home / SELECTION_FILE).read_bytes(), original_selection_bytes)
+
+    def test_backup_retry_and_sealed_launch_preserve_selected_bytes(self):
+        from workflow.domains.hermes_agent.independent_config_snapshot import open_launch_config
+
+        original_config_bytes = self.config.read_bytes()
+        saved_backup_hash = create_config_backup(self.home)['backup_sha256']
+        self.config.write_bytes(original_config_bytes + b'# operator change\n')
+        current_backup_preview = preview_config_backup(self.home, saved_backup_hash)
+        initial_selection_result = select_config_backup(
+            self.home, saved_backup_hash, current_backup_preview['current_sha256'],
+            current_backup_preview['selection_revision'],
+        )
+        repeated_selection_result = select_config_backup(
+            self.home, saved_backup_hash, current_backup_preview['current_sha256'],
+            initial_selection_result['selection_sha256'],
+        )
+        self.assertEqual(repeated_selection_result, {**initial_selection_result, 'duplicate': True})
+        sealed_config_descriptor, launch_selection_details = open_launch_config(self.home)
+        try:
+            self.config.write_bytes(original_config_bytes + b'# later change\n')
+            self.assertEqual(os.read(sealed_config_descriptor, 4096), original_config_bytes)
+            self.assertEqual(launch_selection_details, {
+                'state': 'selected', 'source': 'backup', 'backup_sha256': saved_backup_hash,
+                'selection_sha256': initial_selection_result['selection_sha256'],
+            })
+        finally:
+            os.close(sealed_config_descriptor)
+
+    def test_failed_staging_closes_descriptor_and_preserves_selection(self):
+        from workflow.domains.hermes_agent.independent_config_selection import _replace_selection
+        from workflow.domains.hermes_agent.runtime_home import _write_new
+
+        selection_file_path = self.home / SELECTION_FILE
+        selection_file_path.write_bytes(b'previous')
+        original_directory_entries = set(self.home.iterdir())
+        for write_config_file, target_config_path in (
+            (_write_new, self.home / REQUIRED_FILE), (_replace_selection, self.home)
+        ):
+            for failing_system_call in (os.fchmod, os.fdopen):
+                with self.subTest(writer=write_config_file.__name__, failure=failing_system_call.__name__):
+                    with patch.object(os, failing_system_call.__name__, side_effect=OSError()) as failed_file_operation:
+                        with self.assertRaises(OSError):
+                            write_config_file(target_config_path, b'new')
+                    temporary_file_descriptor = failed_file_operation.call_args.args[0]
+                    with self.assertRaises(OSError):
+                        os.fstat(temporary_file_descriptor)
+                    self.assertEqual(set(self.home.iterdir()), original_directory_entries)
+                    self.assertEqual(selection_file_path.read_bytes(), b'previous')

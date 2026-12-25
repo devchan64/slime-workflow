@@ -80,3 +80,42 @@ class IndependentConfigSnapshotTests(unittest.TestCase):
                 os.close(fd)
             with self.assertRaises(ValueError):
                 open_sealed_config(home)
+
+    def test_partial_writes_are_completed_before_sealing(self):
+        from workflow.domains.hermes_agent.independent_config_snapshot import _open_sealed_bytes
+
+        original_file_write = os.write
+        snapshot_source_bytes = b'configuration snapshot'
+
+        def write_short_chunk(snapshot_file_descriptor, remaining_snapshot_bytes):
+            return original_file_write(snapshot_file_descriptor, remaining_snapshot_bytes[:3])
+
+        with patch.object(os, 'write', side_effect=write_short_chunk):
+            snapshot_file_descriptor = _open_sealed_bytes('fixture-config', snapshot_source_bytes)
+        try:
+            self.assertEqual(os.read(snapshot_file_descriptor, 100), snapshot_source_bytes)
+            self.assertFalse(os.get_inheritable(snapshot_file_descriptor))
+            with self.assertRaises(OSError):
+                os.write(snapshot_file_descriptor, b'changed')
+        finally:
+            os.close(snapshot_file_descriptor)
+
+    def _assert_failed_snapshot_closed(self, injected_failure_patch):
+        from workflow.domains.hermes_agent.independent_config_snapshot import _open_sealed_bytes
+
+        snapshot_file_descriptor = os.memfd_create('fixture-config', os.MFD_ALLOW_SEALING)
+        with patch.object(os, 'memfd_create', return_value=snapshot_file_descriptor):
+            with injected_failure_patch, self.assertRaises(OSError):
+                _open_sealed_bytes('fixture-config', b'snapshot')
+        with self.assertRaises(OSError):
+            os.fstat(snapshot_file_descriptor)
+
+    def test_failed_write_closes_snapshot_descriptor(self):
+        self._assert_failed_snapshot_closed(patch.object(os, 'write', return_value=0))
+
+    def test_failed_seal_closes_snapshot_descriptor(self):
+        import fcntl
+        self._assert_failed_snapshot_closed(patch.object(fcntl, 'fcntl', side_effect=OSError()))
+
+    def test_failed_rewind_closes_snapshot_descriptor(self):
+        self._assert_failed_snapshot_closed(patch.object(os, 'lseek', side_effect=OSError()))

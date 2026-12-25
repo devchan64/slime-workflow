@@ -6,7 +6,6 @@ import os
 from pathlib import Path
 import re
 import stat
-import tempfile
 import uuid
 
 import yaml
@@ -14,17 +13,40 @@ import yaml
 from workflow.domains.hermes_agent.independent_config_reconcile import _load_config, _merge, _same, preview_config_update
 from workflow.domains.hermes_agent.runtime_home import (
     DEFAULTS, MANAGED_FILE, MAX_BYTES, STATE_FILE, _digest, _read_regular,
-    _validate_runtime_policy_bytes, _write_new,
+    _staged_config_file, _validate_runtime_policy_bytes, _write_new,
 )
 
+SELECTION_TEMPORARY_PREFIX = '.slime-selection-'
+SELECTION_TEMPORARY_SUFFIX = '.tmp'
+SELECTION_STATE_KEY = 'state'
+SELECTION_KIND_KEY = 'kind'
+SELECTION_SOURCE_KEY = 'source'
+BACKUP_DIGEST_KEY = 'backup_sha256'
+CANDIDATE_DIGEST_KEY = 'candidate_sha256'
+CANDIDATE_SELECTION_VERSION = 2
+BACKUP_SELECTION_VERSION = 3
+CONFIG_STATE_ORIGINAL = 'original'
+CONFIG_STATE_SELECTED = 'selected'
+CONFIG_STATE_PREPARED = 'prepared'
+CONFIG_STATE_CLEARED = 'cleared'
+CONFIG_SOURCE_BACKUP = 'backup'
 SELECTION_FILE = '.slime-config-selection.json'
 REQUIRED_FILE = '.slime-config-selection-required'
 _REQUIRED_BYTES = b'slime-hermes-config-selection-v1\n'
-_HASH = re.compile(r'[a-f0-9]{64}')
-_FIELDS = {'version', 'base_sha256', 'current_sha256', 'desired_sha256', 'candidate_sha256'}
-_FIELDS_V2 = _FIELDS | {'selection_id'}
-_BACKUP_FIELDS = {'version', 'selection_id', 'kind', 'current_sha256', 'backup_sha256'}
-_CLEARED_FIELDS = {'version', 'state', 'cleared_sha256'}
+SELECTION_DIGEST_PATTERN = re.compile(r'[a-f0-9]{64}')
+SELECTION_IDENTIFIER_PATTERN = re.compile(r'[a-f0-9]{32}')
+SELECTION_VERSION_KEY = 'version'
+SELECTION_IDENTIFIER_KEY = 'selection_id'
+CURRENT_DIGEST_KEY = 'current_sha256'
+CLEARED_DIGEST_KEY = 'cleared_sha256'
+LEGACY_SELECTION_VERSION = 1
+CLEARED_SELECTION_VERSION = 1
+CANDIDATE_DIGEST_FIELDS = {'base_sha256', CURRENT_DIGEST_KEY, 'desired_sha256', CANDIDATE_DIGEST_KEY}
+LEGACY_SELECTION_FIELDS = CANDIDATE_DIGEST_FIELDS | {SELECTION_VERSION_KEY}
+CANDIDATE_SELECTION_FIELDS = LEGACY_SELECTION_FIELDS | {SELECTION_IDENTIFIER_KEY}
+BACKUP_DIGEST_FIELDS = {CURRENT_DIGEST_KEY, BACKUP_DIGEST_KEY}
+BACKUP_SELECTION_FIELDS = BACKUP_DIGEST_FIELDS | {SELECTION_VERSION_KEY, SELECTION_IDENTIFIER_KEY, SELECTION_KIND_KEY}
+CLEARED_SELECTION_FIELDS = {SELECTION_VERSION_KEY, SELECTION_STATE_KEY, CLEARED_DIGEST_KEY}
 
 
 @contextmanager
@@ -69,33 +91,59 @@ def _private_read(path):
         os.close(fd)
 
 
-def _selection(raw):
+def _encode_selection_record(config_selection_record: dict) -> bytes:
+    """선택 리비전은 기록 바이트에서 계산하므로 키 순서와 마지막 줄바꿈을 고정한다."""
+    return (json.dumps(config_selection_record, sort_keys=True, separators=(',', ':')) + '\n').encode()
+
+
+def _valid_selection_digest(selection_digest_value) -> bool:
+    return isinstance(selection_digest_value, str) and SELECTION_DIGEST_PATTERN.fullmatch(selection_digest_value) is not None
+
+
+def _valid_selection_identifier(selection_record_data: dict) -> bool:
+    saved_selection_id = selection_record_data.get(SELECTION_IDENTIFIER_KEY)
+    return isinstance(saved_selection_id, str) and SELECTION_IDENTIFIER_PATTERN.fullmatch(saved_selection_id) is not None
+
+
+def _decode_selection_record(encoded_selection_bytes: bytes) -> dict:
+    """구버전 후보는 ID 없이 읽되, 모든 형식에서 정의된 필드와 표준 직렬화만 허용한다."""
     try:
-        record = json.loads(raw)
+        saved_selection_record = json.loads(encoded_selection_bytes)
     except (ValueError, UnicodeError, TypeError):
         raise ValueError('Hermes 설정 선택 기록 오류') from None
-    if not isinstance(record, dict) or type(record.get('version')) is not int:
+    if not isinstance(saved_selection_record, dict):
         raise ValueError('Hermes 설정 선택 기록 형식 오류')
-    if ((set(record) == _FIELDS and record['version'] == 1)
-            or (set(record) == _FIELDS_V2 and record['version'] == 2
-                and isinstance(record['selection_id'], str) and re.fullmatch(r'[a-f0-9]{32}', record['selection_id']))):
-        if any(not isinstance(record[key], str) or not _HASH.fullmatch(record[key]) for key in _FIELDS - {'version'}):
+    saved_selection_version = saved_selection_record.get(SELECTION_VERSION_KEY)
+    if type(saved_selection_version) is not int:
+        raise ValueError('Hermes 설정 선택 기록 형식 오류')
+    saved_record_fields = set(saved_selection_record)
+    is_legacy_candidate = saved_record_fields == LEGACY_SELECTION_FIELDS and saved_selection_version == LEGACY_SELECTION_VERSION
+    is_current_candidate = (
+        saved_record_fields == CANDIDATE_SELECTION_FIELDS
+        and saved_selection_version == CANDIDATE_SELECTION_VERSION
+        and _valid_selection_identifier(saved_selection_record)
+    )
+    if is_legacy_candidate or is_current_candidate:
+        if not all(_valid_selection_digest(saved_selection_record[key]) for key in CANDIDATE_DIGEST_FIELDS):
             raise ValueError('Hermes 설정 선택 기록 형식 오류')
-    elif set(record) == _BACKUP_FIELDS and record['version'] == 3:
-        if (record['kind'] != 'backup' or not isinstance(record['selection_id'], str)
-                or not re.fullmatch(r'[a-f0-9]{32}', record['selection_id'])
-                or any(not isinstance(record[key], str) or not _HASH.fullmatch(record[key])
-                       for key in ('current_sha256', 'backup_sha256'))):
+    elif saved_record_fields == BACKUP_SELECTION_FIELDS and saved_selection_version == BACKUP_SELECTION_VERSION:
+        if (
+            saved_selection_record[SELECTION_KIND_KEY] != CONFIG_SOURCE_BACKUP
+            or not _valid_selection_identifier(saved_selection_record)
+            or not all(_valid_selection_digest(saved_selection_record[key]) for key in BACKUP_DIGEST_FIELDS)
+        ):
             raise ValueError('Hermes 설정 백업 선택 기록 형식 오류')
-    elif set(record) == _CLEARED_FIELDS and record['version'] == 1:
-        if record['state'] != 'original' or not isinstance(record['cleared_sha256'], str) or not _HASH.fullmatch(record['cleared_sha256']):
+    elif saved_record_fields == CLEARED_SELECTION_FIELDS and saved_selection_version == CLEARED_SELECTION_VERSION:
+        if (
+            saved_selection_record[SELECTION_STATE_KEY] != CONFIG_STATE_ORIGINAL
+            or not _valid_selection_digest(saved_selection_record[CLEARED_DIGEST_KEY])
+        ):
             raise ValueError('Hermes 설정 선택 철회 기록 형식 오류')
     else:
         raise ValueError('Hermes 설정 선택 기록 형식 오류')
-    canonical = (json.dumps(record, sort_keys=True, separators=(',', ':')) + '\n').encode()
-    if canonical != raw:
+    if _encode_selection_record(saved_selection_record) != encoded_selection_bytes:
         raise ValueError('Hermes 설정 선택 기록이 표준 형식과 다릅니다.')
-    return record
+    return saved_selection_record
 
 
 def _sync_home(home):
@@ -116,17 +164,38 @@ def _required_exists(home):
     return True
 
 
-def _selection_revision_locked(home):
-    """설정 잠금을 보유한 호출자에게 검증된 선택 기록의 버전을 반환한다."""
-    required_exists = _required_exists(home)
+def _read_guarded_selection(locked_config_home: Path, missing_record_message: str) -> bytes | None:
+    """호출자가 홈 잠금을 보유해야 한다. 보호 기록 없이 선택 파일도 없는 경우만 None이다."""
+    selection_record_required = _required_exists(locked_config_home)
     try:
-        raw = _private_read(home / SELECTION_FILE)
+        return _private_read(locked_config_home / SELECTION_FILE)
     except FileNotFoundError:
-        if required_exists:
-            raise ValueError('Hermes 설정 선택 기록이 누락되었습니다.') from None
+        if selection_record_required:
+            raise ValueError(missing_record_message) from None
         return None
-    _selection(raw)
-    return _digest(raw)
+
+
+def _selection_revision_locked(home):
+    """미리보기는 보호 기록을 새로 만들지 않고 선택 파일의 형식과 버전만 확인한다."""
+    saved_selection_bytes = _read_guarded_selection(home, 'Hermes 설정 선택 기록이 누락되었습니다.')
+    if saved_selection_bytes is None:
+        return None
+    _decode_selection_record(saved_selection_bytes)
+    return _digest(saved_selection_bytes)
+
+
+def _prepare_selection_update(locked_config_home, expected_selection_revision, missing_record_message):
+    """미리보기 이후 변경이 없을 때만 보호 기록을 고정한다. 첫 저장이 실패해도 누락을 감지한다."""
+    saved_selection_bytes = _read_guarded_selection(locked_config_home, missing_record_message)
+    previous_selection_record = None
+    current_selection_revision = None
+    if saved_selection_bytes is not None:
+        previous_selection_record = _decode_selection_record(saved_selection_bytes)
+        current_selection_revision = _digest(saved_selection_bytes)
+    if current_selection_revision != expected_selection_revision:
+        raise ValueError('Hermes 설정 선택이 비교 후 변경되었습니다. 다시 비교하세요.')
+    _ensure_required(locked_config_home)
+    return previous_selection_record
 
 
 def preview_config_candidate(home, defaults=DEFAULTS):
@@ -149,21 +218,12 @@ def _ensure_required(home):
     _sync_home(home)
 
 
-def _replace_selection(home, data):
-    fd, temporary = tempfile.mkstemp(prefix='.slime-selection-', suffix='.tmp', dir=home)
-    try:
-        os.fchmod(fd, 0o600)
-        with os.fdopen(fd, 'wb') as stream:
-            stream.write(data)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temporary, home / SELECTION_FILE)
-        _sync_home(home)
-    finally:
-        try:
-            os.unlink(temporary)
-        except FileNotFoundError:
-            pass
+def _replace_selection(locked_config_home, encoded_selection_bytes):
+    with _staged_config_file(
+        locked_config_home, encoded_selection_bytes, SELECTION_TEMPORARY_PREFIX, SELECTION_TEMPORARY_SUFFIX
+    ) as temporary_file_path:
+        os.replace(temporary_file_path, locked_config_home / SELECTION_FILE)
+        _sync_home(locked_config_home)
 
 
 def _validated_candidate(home, defaults, selection):
@@ -183,8 +243,8 @@ def _validated_candidate(home, defaults, selection):
     _private_directory(baseline_dir)
     _private_directory(proposals)
     baseline = _private_read(baseline_dir / (selection['base_sha256'] + '.bin'))
-    candidate = _private_read(proposals / (selection['candidate_sha256'] + '.yaml'))
-    if _digest(baseline) != selection['base_sha256'] or _digest(candidate) != selection['candidate_sha256']:
+    candidate = _private_read(proposals / (selection[CANDIDATE_DIGEST_KEY] + '.yaml'))
+    if _digest(baseline) != selection['base_sha256'] or _digest(candidate) != selection[CANDIDATE_DIGEST_KEY]:
         raise ValueError('Hermes 설정 기준본 또는 후보가 변경되었습니다.')
     base_obj, current_obj, desired_obj = map(_load_config, (baseline, current, desired))
     changes, conflicts = [], []
@@ -251,7 +311,7 @@ def create_config_backup(home):
 
 def preview_config_backup(home, backup_sha256):
     """현재 원본과 백업의 차이 경로만 반환하며 설정값은 노출하지 않는다."""
-    if not isinstance(backup_sha256, str) or not _HASH.fullmatch(backup_sha256):
+    if not _valid_selection_digest(backup_sha256):
         raise ValueError('Hermes 설정 백업 해시 형식 오류')
     with _locked_home(home) as home:
         selection_revision = _selection_revision_locked(home)
@@ -271,7 +331,7 @@ def preview_config_backup(home, backup_sha256):
         try:
             source = _load_config(current)
         except ValueError:
-            return {'state': 'prepared', 'current_format': 'invalid', 'changed_paths': None,
+            return {'state': CONFIG_STATE_PREPARED, 'current_format': 'invalid', 'changed_paths': None,
                     'backup_sha256': backup_sha256, 'current_sha256': _digest(current),
                     'selection_revision': selection_revision}
         changed = []
@@ -293,7 +353,7 @@ def preview_config_backup(home, backup_sha256):
             return {'state': 'blocked', 'reason': 'too_many_changed_paths',
                     'backup_sha256': backup_sha256, 'current_sha256': _digest(current),
                     'selection_revision': selection_revision}
-        return {'state': 'prepared', 'current_format': 'valid', 'changed_paths': changed,
+        return {'state': CONFIG_STATE_PREPARED, 'current_format': 'valid', 'changed_paths': changed,
                 'backup_sha256': backup_sha256, 'current_sha256': _digest(current),
                 'selection_revision': selection_revision}
 
@@ -304,139 +364,145 @@ def _validated_backup(home, selection):
         raise ValueError('Hermes 백업 선택 후 운영 설정이 변경되었습니다.')
     directory = home / '.slime-config-backups'
     _private_directory(directory)
-    backup = _private_read(directory / (selection['backup_sha256'] + '.yaml'))
-    if _digest(backup) != selection['backup_sha256']:
+    backup = _private_read(directory / (selection[BACKUP_DIGEST_KEY] + '.yaml'))
+    if _digest(backup) != selection[BACKUP_DIGEST_KEY]:
         raise ValueError('Hermes 설정 백업이 변경되었습니다.')
     _load_config(backup)
     _validate_runtime_policy_bytes(backup)
     return backup
 
 
+def _is_repeated_selection(previous_selection_record, expected_config_hashes, accepted_record_fields) -> bool:
+    """같은 종류와 해시의 선택만 재시도다. 다른 선택은 먼저 철회해야 한다."""
+    if previous_selection_record is None or previous_selection_record.get(SELECTION_STATE_KEY) == CONFIG_STATE_ORIGINAL:
+        return False
+    if set(previous_selection_record) in accepted_record_fields and all(
+        previous_selection_record[hash_field_name] == expected_hash_value
+        for hash_field_name, expected_hash_value in expected_config_hashes.items()
+    ):
+        return True
+    raise ValueError('이미 다른 Hermes 설정 후보가 선택되었습니다.')
+
+
+def _store_selection_record(locked_config_home, new_selection_record, *, replace_cleared_record):
+    encoded_selection_bytes = _encode_selection_record(new_selection_record)
+    if replace_cleared_record:
+        _replace_selection(locked_config_home, encoded_selection_bytes)
+    else:
+        _write_new(locked_config_home / SELECTION_FILE, encoded_selection_bytes)
+    return _digest(encoded_selection_bytes)
+
+
+def _save_verified_selection(locked_config_home, previous_selection_record, expected_config_hashes,
+                             expected_selection_revision, *, selection_version):
+    """홈 잠금 아래 재시도는 기존 ID를 유지하고 신규 선택에만 ID를 발급한다."""
+    selecting_config_backup = selection_version == BACKUP_SELECTION_VERSION
+    accepted_record_fields = (BACKUP_SELECTION_FIELDS,) if selecting_config_backup else (LEGACY_SELECTION_FIELDS, CANDIDATE_SELECTION_FIELDS)
+    if _is_repeated_selection(previous_selection_record, expected_config_hashes, accepted_record_fields):
+        _sync_home(locked_config_home)
+        return {'state': CONFIG_STATE_SELECTED, 'duplicate': True, 'selection_sha256': expected_selection_revision}
+
+    new_selection_record = {'version': selection_version, 'selection_id': uuid.uuid4().hex, **expected_config_hashes}
+    if selecting_config_backup:
+        new_selection_record[SELECTION_KIND_KEY] = CONFIG_SOURCE_BACKUP
+    saved_selection_revision = _store_selection_record(
+        locked_config_home, new_selection_record, replace_cleared_record=previous_selection_record is not None
+    )
+    return {'state': CONFIG_STATE_SELECTED, 'duplicate': False, 'selection_sha256': saved_selection_revision}
+
+
 def select_config_backup(home, backup_sha256, expected_current_sha256, expected_selection_revision):
     """지정 백업을 다음 기동에 선택한다. 현재 운영 원본은 변경하지 않는다."""
-    if (not isinstance(backup_sha256, str) or not _HASH.fullmatch(backup_sha256)
-            or not isinstance(expected_current_sha256, str) or not _HASH.fullmatch(expected_current_sha256)
+    if (not _valid_selection_digest(backup_sha256)
+            or not _valid_selection_digest(expected_current_sha256)
             or (expected_selection_revision is not None and
-                (not isinstance(expected_selection_revision, str) or not _HASH.fullmatch(expected_selection_revision)))):
+                (not _valid_selection_digest(expected_selection_revision)))):
         raise ValueError('Hermes 설정 백업 해시 형식 오류')
     expected = {'backup_sha256': backup_sha256, 'current_sha256': expected_current_sha256}
     with _locked_home(home) as home:
         _validated_backup(home, expected)
-        path = home / SELECTION_FILE
-        required_exists = _required_exists(home)
-        try:
-            existing = _private_read(path)
-        except FileNotFoundError:
-            existing = None
-        if existing is None and required_exists:
-            raise ValueError('Hermes 설정 선택 기록이 누락되어 백업 선택을 차단합니다.')
-        if existing is not None:
-            _selection(existing)
-        if (None if existing is None else _digest(existing)) != expected_selection_revision:
-            raise ValueError('Hermes 설정 선택이 비교 후 변경되었습니다. 다시 비교하세요.')
-        _ensure_required(home)
-        if existing is not None:
-            previous = _selection(existing)
-            if set(previous) == _BACKUP_FIELDS and all(previous[key] == expected[key] for key in expected):
-                _sync_home(home)
-                return {'state': 'selected', 'duplicate': True, 'selection_sha256': _digest(existing)}
-            if previous.get('state') != 'original':
-                raise ValueError('이미 다른 Hermes 설정 후보가 선택되었습니다.')
-        record = {'version': 3, 'selection_id': uuid.uuid4().hex, 'kind': 'backup', **expected}
-        encoded = (json.dumps(record, sort_keys=True, separators=(',', ':')) + '\n').encode()
-        if existing is None:
-            _write_new(path, encoded)
-        else:
-            _replace_selection(home, encoded)
-        return {'state': 'selected', 'duplicate': False, 'selection_sha256': _digest(encoded)}
+        previous_selection_record = _prepare_selection_update(
+            home, expected_selection_revision, 'Hermes 설정 선택 기록이 누락되어 백업 선택을 차단합니다.'
+        )
+        return _save_verified_selection(
+            home, previous_selection_record, expected, expected_selection_revision,
+            selection_version=BACKUP_SELECTION_VERSION,
+        )
 
 
 def select_config_candidate(home, expected, expected_selection_revision, defaults=DEFAULTS):
     """후보와 미리 확인한 선택 기록이 유지된 경우에만 다음 기동에 선택한다."""
-    required = _FIELDS - {'version'}
+    required = CANDIDATE_DIGEST_FIELDS
     if (not isinstance(expected, dict) or set(expected) != required
-            or any(not isinstance(value, str) or not _HASH.fullmatch(value) for value in expected.values())
+            or any(not _valid_selection_digest(value) for value in expected.values())
             or (expected_selection_revision is not None and
-                (not isinstance(expected_selection_revision, str) or not _HASH.fullmatch(expected_selection_revision)))):
+                (not _valid_selection_digest(expected_selection_revision)))):
         raise ValueError('Hermes 설정 후보 해시 형식 오류')
     preview = preview_config_update(home, defaults)
-    if preview.get('state') != 'prepared' or any(preview.get(key) != expected[key] for key in required):
+    if preview.get(SELECTION_STATE_KEY) != CONFIG_STATE_PREPARED or any(preview.get(key) != expected[key] for key in required):
         raise ValueError('Hermes 설정 후보 또는 원본이 변경되었습니다.')
     with _locked_home(home) as home:
         _validated_candidate(home, defaults, expected)
-        path = home / SELECTION_FILE
-        required_exists = _required_exists(home)
-        try:
-            existing = _private_read(path)
-        except FileNotFoundError:
-            existing = None
-        if existing is None and required_exists:
-            raise ValueError('Hermes 설정 선택 기록이 누락되어 새 선택을 차단합니다.')
-        if existing is not None:
-            _selection(existing)
-        if (None if existing is None else _digest(existing)) != expected_selection_revision:
-            raise ValueError('Hermes 설정 선택이 비교 후 변경되었습니다. 다시 비교하세요.')
-        _ensure_required(home)
-        if existing is not None:
-            previous = _selection(existing)
-            if set(previous) in (_FIELDS, _FIELDS_V2) and all(previous[key] == expected[key] for key in required):
-                _sync_home(home)
-                return {'state': 'selected', 'duplicate': True, 'selection_sha256': _digest(existing)}
-            if previous.get('state') != 'original':
-                raise ValueError('이미 다른 Hermes 설정 후보가 선택되었습니다.')
-        record = {'version': 2, 'selection_id': uuid.uuid4().hex, **expected}
-        encoded = (json.dumps(record, sort_keys=True, separators=(',', ':')) + '\n').encode()
-        if existing is not None:
-            _replace_selection(home, encoded)
-        else:
-            _write_new(path, encoded)
-        return {'state': 'selected', 'duplicate': False, 'selection_sha256': _digest(encoded)}
+        previous_selection_record = _prepare_selection_update(
+            home, expected_selection_revision, 'Hermes 설정 선택 기록이 누락되어 새 선택을 차단합니다.'
+        )
+        return _save_verified_selection(
+            home, previous_selection_record, expected, expected_selection_revision,
+            selection_version=CANDIDATE_SELECTION_VERSION,
+        )
 
 
 def clear_config_selection(home, selection_sha256):
     """같은 선택만 철회한다. 현재 실행 중인 서버 설정은 변경하지 않는다."""
-    if not isinstance(selection_sha256, str) or not _HASH.fullmatch(selection_sha256):
+    if not _valid_selection_digest(selection_sha256):
         raise ValueError('Hermes 설정 선택 해시 오류')
     with _locked_home(home) as home:
         path = home / SELECTION_FILE
         raw = _private_read(path)
-        record = _selection(raw)
+        record = _decode_selection_record(raw)
         _ensure_required(home)
-        if record.get('state') == 'original':
-            if record['cleared_sha256'] != selection_sha256:
+        if record.get(SELECTION_STATE_KEY) == CONFIG_STATE_ORIGINAL:
+            if record[CLEARED_DIGEST_KEY] != selection_sha256:
                 raise ValueError('Hermes 설정 선택이 변경되었습니다.')
             _sync_home(home)
-            return {'state': 'cleared', 'duplicate': True}
+            return {'state': CONFIG_STATE_CLEARED, 'duplicate': True}
         if _digest(raw) != selection_sha256:
             raise ValueError('Hermes 설정 선택이 변경되었습니다.')
-        tombstone = (json.dumps({'version': 1, 'state': 'original', 'cleared_sha256': selection_sha256},
-                                sort_keys=True, separators=(',', ':')) + '\n').encode()
-        _replace_selection(home, tombstone)
-        return {'state': 'cleared'}
+        cleared_selection_bytes = _encode_selection_record({
+            'version': CLEARED_SELECTION_VERSION, 'state': CONFIG_STATE_ORIGINAL, 'cleared_sha256': selection_sha256,
+        })
+        _replace_selection(home, cleared_selection_bytes)
+        return {'state': CONFIG_STATE_CLEARED}
 
 
-def read_config_for_launch(home, defaults=DEFAULTS):
-    """잠금 아래 원본 또는 검증된 선택 후보 바이트를 읽는다."""
-    with _locked_home(home) as home:
-        required_exists = _required_exists(home)
-        try:
-            raw = _private_read(home / SELECTION_FILE)
-        except FileNotFoundError:
-            if required_exists:
-                raise ValueError('Hermes 설정 선택 기록이 누락되었습니다.') from None
-            current = _read_regular(home / MANAGED_FILE)
-            _validate_runtime_policy_bytes(current)
-            return current, {'state': 'original'}
-        _ensure_required(home)
-        record = _selection(raw)
-        if record.get('state') == 'original':
-            current = _read_regular(home / MANAGED_FILE)
-            _validate_runtime_policy_bytes(current)
-            return current, {'state': 'original'}
-        if record.get('kind') == 'backup':
-            candidate = _validated_backup(home, record)
-            return candidate, {'state': 'selected', 'source': 'backup',
-                               'selection_sha256': _digest(raw), 'backup_sha256': record['backup_sha256']}
-        candidate = _validated_candidate(home, defaults, record)
-        return candidate, {'state': 'selected', 'selection_sha256': _digest(raw),
-                           'candidate_sha256': record['candidate_sha256']}
+def _read_original_config(locked_config_home: Path) -> tuple[bytes, dict]:
+    original_config_bytes = _read_regular(locked_config_home / MANAGED_FILE)
+    _validate_runtime_policy_bytes(original_config_bytes)
+    return original_config_bytes, {'state': CONFIG_STATE_ORIGINAL}
+
+
+def read_config_for_launch(home, defaults=DEFAULTS) -> tuple[bytes, dict]:
+    """선택과 원본을 같은 잠금 아래 검증한다. 손상되거나 오래된 선택은 원본으로 대체하지 않는다."""
+    with _locked_home(home) as locked_config_home:
+        saved_selection_bytes = _read_guarded_selection(locked_config_home, 'Hermes 설정 선택 기록이 누락되었습니다.')
+        if saved_selection_bytes is None:
+            return _read_original_config(locked_config_home)
+
+        # 보호 기록이 없던 구버전 선택도 이후 누락을 감지할 수 있게 한다.
+        _ensure_required(locked_config_home)
+        saved_selection_record = _decode_selection_record(saved_selection_bytes)
+        if saved_selection_record.get(SELECTION_STATE_KEY) == CONFIG_STATE_ORIGINAL:
+            return _read_original_config(locked_config_home)
+
+        launch_selection_details = {
+            'state': CONFIG_STATE_SELECTED,
+            'selection_sha256': _digest(saved_selection_bytes),
+        }
+        if saved_selection_record.get(SELECTION_KIND_KEY) == CONFIG_SOURCE_BACKUP:
+            selected_config_bytes = _validated_backup(locked_config_home, saved_selection_record)
+            launch_selection_details[SELECTION_SOURCE_KEY] = CONFIG_SOURCE_BACKUP
+            launch_selection_details[BACKUP_DIGEST_KEY] = saved_selection_record[BACKUP_DIGEST_KEY]
+        else:
+            selected_config_bytes = _validated_candidate(locked_config_home, defaults, saved_selection_record)
+            launch_selection_details[CANDIDATE_DIGEST_KEY] = saved_selection_record[CANDIDATE_DIGEST_KEY]
+        return selected_config_bytes, launch_selection_details

@@ -2,6 +2,7 @@
 
 이 모듈은 서버를 기동하거나 기존 작업별 실행 경로에 연결하지 않는다.
 """
+from contextlib import contextmanager
 import fcntl
 import hashlib
 import json
@@ -11,6 +12,7 @@ import stat
 import tempfile
 
 
+DEFAULT_TEMPORARY_PREFIX = '.slime-default-'
 DEFAULTS = Path(__file__).with_name('runtime_defaults')
 MAX_BYTES = 1024 * 1024
 MANAGED_FILE = 'config.yaml'
@@ -40,24 +42,38 @@ def _digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def _write_new(path, data):
-    """완성된 임시 파일을 새 경로에만 연결하며 기존 파일을 교체하지 않는다."""
-    fd, temporary = tempfile.mkstemp(prefix='.slime-default-', dir=path.parent)
+@contextmanager
+def _staged_config_file(target_directory_path, config_file_bytes, temporary_file_prefix, temporary_file_suffix=''):
+    """동기화한 임시 파일만 넘긴다. 권한 설정이나 스트림 생성이 실패해도 원래 fd와 경로를 정리한다."""
+    temporary_file_descriptor, temporary_file_path = tempfile.mkstemp(
+        prefix=temporary_file_prefix, suffix=temporary_file_suffix, dir=target_directory_path
+    )
     try:
-        os.fchmod(fd, 0o600)
-        with os.fdopen(fd, 'wb') as stream:
-            stream.write(data)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.link(temporary, path, follow_symlinks=False)
-        directory_fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
         try:
-            os.fsync(directory_fd)
+            os.fchmod(temporary_file_descriptor, 0o600)
+            with os.fdopen(temporary_file_descriptor, 'wb', closefd=False) as temporary_file_stream:
+                temporary_file_stream.write(config_file_bytes)
+                temporary_file_stream.flush()
+                os.fsync(temporary_file_descriptor)
         finally:
-            os.close(directory_fd)
+            os.close(temporary_file_descriptor)
+        yield temporary_file_path
     finally:
-        if os.path.exists(temporary):
-            os.unlink(temporary)
+        try:
+            os.unlink(temporary_file_path)
+        except FileNotFoundError:
+            pass
+
+
+def _write_new(target_file_path, config_file_bytes):
+    """완성된 임시 파일을 새 경로에만 연결하며 기존 파일을 교체하지 않는다."""
+    with _staged_config_file(target_file_path.parent, config_file_bytes, DEFAULT_TEMPORARY_PREFIX) as temporary_file_path:
+        os.link(temporary_file_path, target_file_path, follow_symlinks=False)
+        parent_directory_descriptor = os.open(target_file_path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(parent_directory_descriptor)
+        finally:
+            os.close(parent_directory_descriptor)
 
 
 def _ensure_baseline(home, data):
