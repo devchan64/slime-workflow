@@ -19,6 +19,13 @@ from workflow.domains.hermes_agent.independent_sandbox_launch import SandboxLaun
 from workflow.domains.hermes_agent.independent_secrets import open_sealed_server_secret
 from workflow.domains.hermes_agent.readonly_mcp_bridge import READONLY_BRIDGE_SOCKET_NAME
 
+SUPERVISOR_RPC_PATH = 'sockets/rpc.sock'
+SERVER_IDENTITY_PATH = '/api/host/identity'
+READONLY_READY_PATH = '/api/slime/readonly-ready'
+READONLY_BRIDGE_DIRECTORY = 'sockets/readonly'
+RUNTIME_METADATA_MATCHED = 'metadata_matched'
+GATEWAY_PING_METHOD = 'gateway.ping'
+GATEWAY_PING_TIMEOUT_SECONDS = 5
 MAX_RETIREMENT_TIMEOUT_SECONDS = 30
 RETIREMENT_STATE_COMMITTED = 'committed'
 RETIREMENT_STATE_REFUSED = 'refused'
@@ -69,6 +76,35 @@ def _retirement_progress(current_retirement_state, current_retirement_phase, **p
         **progress_details,
         'restart_safe': False,
     }
+
+
+def _read_supervisor_token(supervisor_root_path: Path) -> str:
+    sealed_secret_descriptor = open_sealed_server_secret(supervisor_root_path)
+    try:
+        return os.pread(sealed_secret_descriptor, 66, 0).strip().decode('ascii')
+    finally:
+        os.close(sealed_secret_descriptor)
+
+
+def _matches_registered_path(current_socket_path: Path, registered_socket_identity: dict) -> bool:
+    # 통신 중 경로가 교체될 수 있어 호출할 때마다 링크를 따라가지 않고 다시 조회한다.
+    current_socket_stat = current_socket_path.lstat()
+    return (current_socket_stat.st_dev == registered_socket_identity['device']
+            and current_socket_stat.st_ino == registered_socket_identity['inode'])
+
+
+def _gateway_ping_succeeded(gateway_socket_path: Path, supervisor_access_token: str) -> bool:
+    """준비 응답만 판정한다. 통신 예외는 연결을 닫고 호출자에게 전달한다."""
+    from workflow.domains.hermes_agent.independent_rpc import connect_unix_hermes
+
+    gateway_rpc_client = connect_unix_hermes(
+        gateway_socket_path, supervisor_access_token, lambda _event: None,
+        timeout=GATEWAY_PING_TIMEOUT_SECONDS,
+    )
+    try:
+        return gateway_rpc_client.call(GATEWAY_PING_METHOD, {}) == {'ok': True}
+    finally:
+        gateway_rpc_client.close()
 
 
 def _private_directory(path):
@@ -134,7 +170,7 @@ class IndependentRuntimeSupervisor:
             _private_directory(self.root)
             if inspect_bubblewrap()['state'] != 'available':
                 raise ValueError('Hermes 격리 환경을 확인할 수 없습니다.')
-            if inspect_independent_lock(self.runtime)['state'] != 'metadata_matched':
+            if inspect_independent_lock(self.runtime)['state'] != RUNTIME_METADATA_MATCHED:
                 raise ValueError('Hermes 독립 실행 환경을 확인할 수 없습니다.')
             if readonly_mcp and inspect_mcp_python(self.environment / 'bin/python')['state'] != 'available':
                 raise ValueError('Hermes MCP 의존성을 확인할 수 없습니다.')
@@ -208,7 +244,7 @@ class IndependentRuntimeSupervisor:
     def recover(self):
         """살아 있는 기존 서버의 소유·인증을 재관측한다. 새 기동은 하지 않는다."""
         from workflow.domains.hermes_agent.independent_retirement import UnixRetirementHTTP
-        from workflow.domains.hermes_agent.independent_rpc import connect_unix_hermes, validate_private_unix_socket
+        from workflow.domains.hermes_agent.independent_rpc import validate_private_unix_socket
         with self._lock:
             if self._started:
                 raise ValueError('이미 시도한 Hermes 감독기는 다시 복구하지 않습니다.')
@@ -223,33 +259,23 @@ class IndependentRuntimeSupervisor:
                 if restored is None:
                     return {'state': 'unconfirmed', 'reason': 'record_or_process', 'restart_safe': False}
                 launch_id, record, proof, endpoint = restored
-                if inspect_independent_lock(self.runtime)['state'] != 'metadata_matched':
+                if inspect_independent_lock(self.runtime)['state'] != RUNTIME_METADATA_MATCHED:
                     return {'state': 'unconfirmed', 'reason': 'runtime_environment', 'restart_safe': False}
                 self.registry.require_runtime_binding(launch_id, _runtime_binding(self.runtime, self.environment))
-                self.rpc_path = self.root / 'sockets/rpc.sock'
+                self.rpc_path = self.root / SUPERVISOR_RPC_PATH
                 validate_private_unix_socket(self.rpc_path)
-                info = self.rpc_path.lstat()
-                if (info.st_dev, info.st_ino) != (endpoint['device'], endpoint['inode']):
+                if not _matches_registered_path(self.rpc_path, endpoint):
                     return {'state': 'unconfirmed', 'reason': 'socket_identity', 'restart_safe': False}
-                secret_fd = open_sealed_server_secret(self.root)
-                try:
-                    token = os.pread(secret_fd, 66, 0).strip().decode('ascii')
-                finally:
-                    os.close(secret_fd)
-                identity = UnixRetirementHTTP(self.rpc_path, token)('GET', '/api/host/identity', None)
+                token = _read_supervisor_token(self.root)
+                identity = UnixRetirementHTTP(self.rpc_path, token)('GET', SERVER_IDENTITY_PATH, None)
                 if not proof.matches(identity, record['worker_pgid']):
                     return {'state': 'unconfirmed', 'reason': 'server_identity', 'restart_safe': False}
-                rpc = connect_unix_hermes(self.rpc_path, token, lambda _event: None, timeout=5)
-                try:
-                    if rpc.call('gateway.ping', {}) != {'ok': True}:
-                        raise ValueError('Hermes 준비 응답 오류')
-                finally:
-                    rpc.close()
-                current = self.rpc_path.lstat()
-                if (current.st_dev, current.st_ino) != (endpoint['device'], endpoint['inode']) or not proof.alive():
+                if not _gateway_ping_succeeded(self.rpc_path, token):
+                    raise ValueError('Hermes 준비 응답 오류')
+                if not _matches_registered_path(self.rpc_path, endpoint) or not proof.alive():
                     return {'state': 'unconfirmed', 'reason': 'socket_or_process_changed', 'restart_safe': False}
                 if endpoint['readonly_mcp']:
-                    bridge_dir = self.root / 'sockets/readonly'
+                    bridge_dir = self.root / READONLY_BRIDGE_DIRECTORY
                     _private_directory(bridge_dir)
                     bridge_info = bridge_dir.lstat()
                     saved_bridge = endpoint['bridge_directory']
@@ -263,7 +289,7 @@ class IndependentRuntimeSupervisor:
                             stale_expected={'device': saved_bridge['socket_device'], 'inode': saved_bridge['socket_inode']})
                     except (OSError, ValueError):
                         return {'state': 'unconfirmed', 'reason': 'mcp_bridge_conflict', 'restart_safe': False}
-                    health = UnixRetirementHTTP(self.rpc_path, token)('GET', '/api/slime/readonly-ready', None)
+                    health = UnixRetirementHTTP(self.rpc_path, token)('GET', READONLY_READY_PATH, None)
                     if health.get('ok') is not True or not proof.alive():
                         return {'state': 'unconfirmed', 'reason': 'mcp_bridge_unconfirmed', 'restart_safe': False}
                     self.registry.update_bridge_socket(launch_id, endpoint, bridge_path, proof)
@@ -297,11 +323,7 @@ class IndependentRuntimeSupervisor:
                     return {'state': 'unconfirmed', 'reason': 'registry_identity', 'restart_safe': False}
             finally:
                 identity.close()
-            secret_fd = open_sealed_server_secret(self.root)
-            try:
-                token = os.pread(secret_fd, 66, 0).strip().decode('ascii')
-            finally:
-                os.close(secret_fd)
+            token = _read_supervisor_token(self.root)
             admission = IndependentAdmission(self.registry.db)
             transport = UnixRetirementHTTP(self.rpc_path, token)
             outcome = prepare_and_commit_retirement(admission, drain_id, record, transport,
@@ -315,7 +337,7 @@ class IndependentRuntimeSupervisor:
         """종료 펜스 전 대기를 취소한다. 서버 신원이 불명확하면 접수를 열지 않는다."""
         from workflow.domains.hermes_agent.independent_admission import AdmissionConflict, IndependentAdmission
         from workflow.domains.hermes_agent.independent_retirement import UnixRetirementHTTP
-        from workflow.domains.hermes_agent.independent_rpc import connect_unix_hermes, validate_private_unix_socket
+        from workflow.domains.hermes_agent.independent_rpc import validate_private_unix_socket
         IndependentAdmission._drain_id(drain_id)
         with self._lifecycle_lock, self._lock:
             attempt = self.attempt
@@ -330,31 +352,21 @@ class IndependentRuntimeSupervisor:
                 if (launch_id != self._launch_id or record != attempt.process_record
                         or proof.binding() != attempt.identity.binding()):
                     return {'state': 'unconfirmed', 'reason': 'registry_identity'}
-                path = self.root / 'sockets/rpc.sock'
+                path = self.root / SUPERVISOR_RPC_PATH
                 validate_private_unix_socket(path)
-                info = path.lstat()
-                if (info.st_dev, info.st_ino) != (endpoint['device'], endpoint['inode']):
+                if not _matches_registered_path(path, endpoint):
                     return {'state': 'unconfirmed', 'reason': 'socket_identity'}
-                secret_fd = open_sealed_server_secret(self.root)
-                try:
-                    token = os.pread(secret_fd, 66, 0).strip().decode('ascii')
-                finally:
-                    os.close(secret_fd)
-                identity = UnixRetirementHTTP(path, token)('GET', '/api/host/identity', None)
+                token = _read_supervisor_token(self.root)
+                identity = UnixRetirementHTTP(path, token)('GET', SERVER_IDENTITY_PATH, None)
                 if not proof.matches(identity, record['worker_pgid']):
                     return {'state': 'unconfirmed', 'reason': 'server_identity'}
-                rpc = connect_unix_hermes(path, token, lambda _event: None, timeout=5)
-                try:
-                    if rpc.call('gateway.ping', {}) != {'ok': True}:
-                        return {'state': 'unconfirmed', 'reason': 'server_not_ready'}
-                finally:
-                    rpc.close()
+                if not _gateway_ping_succeeded(path, token):
+                    return {'state': 'unconfirmed', 'reason': 'server_not_ready'}
                 if endpoint['readonly_mcp']:
-                    health = UnixRetirementHTTP(path, token)('GET', '/api/slime/readonly-ready', None)
+                    health = UnixRetirementHTTP(path, token)('GET', READONLY_READY_PATH, None)
                     if health.get('ok') is not True:
                         return {'state': 'unconfirmed', 'reason': 'mcp_bridge_unconfirmed'}
-                current = path.lstat()
-                if (current.st_dev, current.st_ino) != (endpoint['device'], endpoint['inode']) or not proof.alive():
+                if not _matches_registered_path(path, endpoint) or not proof.alive():
                     return {'state': 'unconfirmed', 'reason': 'socket_or_process_changed'}
                 return IndependentAdmission(self.registry.db).cancel_drain(drain_id)
             except AdmissionConflict:
@@ -427,7 +439,7 @@ class IndependentRuntimeSupervisor:
                             or any(type(value) is not int or value < 0 for value in expected.values())):
                         raise ValueError('조회 브리지 신원 기록 오류')
                     binding, endpoint_json = sandbox['binding'], owner[3]
-                directory = self.root / 'sockets/readonly'
+                directory = self.root / READONLY_BRIDGE_DIRECTORY
                 result = self.management_runtime.stop_independent_readonly_bridge(directory, self.gateway_port, expected)
                 if result.get('state') == 'waiting':
                     return {'state': 'waiting', 'reason': 'mcp_request_active', 'restart_safe': False}
