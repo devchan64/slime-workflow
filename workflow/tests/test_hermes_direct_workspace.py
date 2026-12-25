@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from workflow.domains.hermes_agent import direct_workspace
+from workflow.domains.hermes_agent import direct_workspace, workspace_snapshot
 from workflow.domains.hermes_agent.direct_workspace import prepare_direct_workspace, collect_direct_diff, direct_mounts
 
 
@@ -25,7 +25,7 @@ class WorkspaceRepositoryDiscoveryTests(unittest.TestCase):
 
     def test_linked_repository_is_rejected_before_git_lookup(self):
         self.workflow_repository_path.symlink_to(self.workspace_root_path)
-        with patch.object(direct_workspace, 'run_snapshot_git_command') as run_git_command:
+        with patch.object(workspace_snapshot, 'run_snapshot_git_command') as run_git_command:
             with self.assertRaisesRegex(ValueError, '저장소 경로 오류'):
                 direct_workspace.repositories(self.workspace_root_path, True)
             run_git_command.assert_not_called()

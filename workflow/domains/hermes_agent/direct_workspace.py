@@ -6,17 +6,20 @@ import stat
 
 from workflow.domains.hermes_agent.workspace_snapshot import (
     GIT_EXECUTABLE_NAME,
+    GIT_METADATA_DIRECTORY,
+    MULTIPLE_REPOSITORY_MODE,
+    REGISTERED_WORKSPACE_REPOSITORIES as REPOSITORIES,
+    WORKFLOW_REPOSITORY_NAME,
+    WORKSPACE_RULES_FILENAME,
     decode_git_paths,
+    discover_workspace_repositories,
     list_snapshot_source_files,
     run_snapshot_git_command,
     workspace_git_environment,
 )
 
-WORKFLOW_REPOSITORY_NAME = 'slime-workflow'
-WORKSPACE_RULES_FILENAME = 'AGENTS.md'
 VIRTUAL_ENVIRONMENT_DIRECTORY = '.venv'
 SINGLE_REPOSITORY_MODE = 'single-repository'
-MULTIPLE_REPOSITORY_MODE = 'multi-repository'
 DIRECT_WORKSPACE_SCOPE = 'direct_workspace'
 SOURCE_HEAD_ARGUMENTS = ('rev-parse', '--verify', 'HEAD')
 BASELINE_SETUP_COMMANDS = (
@@ -26,43 +29,15 @@ BASELINE_SETUP_COMMANDS = (
 )
 BASELINE_COMMIT_ARGUMENTS = ('commit', '-q', '--allow-empty', '-m', 'Hermes 작업 전 기준')
 BASELINE_HEAD_ARGUMENTS = ('rev-parse', 'HEAD')
-REPOSITORIES = ('slime-server', 'slime-backend', WORKFLOW_REPOSITORY_NAME, 'slime-assets', 'slime-frontend')
-
-
-REPOSITORY_ROOT_ARGUMENTS = ('rev-parse', '--show-toplevel')
 SINGLE_REPOSITORY_PREFIX = ''
 
 
-def _validate_repository_root(source_repository_path: Path) -> None:
-    """상위 저장소의 하위 폴더나 심볼릭 링크를 독립 저장소로 사용하지 않는다."""
-    if source_repository_path.is_symlink() or not source_repository_path.is_dir():
-        raise ValueError(f'작업 공간 저장소 경로 오류: {source_repository_path.name}')
-    repository_root_bytes = run_snapshot_git_command(source_repository_path, REPOSITORY_ROOT_ARGUMENTS)
-    actual_repository_root = Path(os.fsdecode(repository_root_bytes.strip())).resolve()
-    if actual_repository_root != source_repository_path.resolve():
-        raise ValueError(f'독립 Git 저장소가 아닙니다: {source_repository_path.name}')
-
-
 def repositories(root: str | Path, multi: bool) -> list[tuple[str, Path]]:
-    """단일 작업은 지정 경로를 그대로 사용한다. 다중 작업은 등록 순서대로 탐색하며 workflow가 필수다."""
+    """단일 작업은 지정 경로를 그대로 사용하고 다중 작업은 등록된 저장소만 사용한다."""
     workspace_root_path = Path(root)
-    if not multi:
-        return [(SINGLE_REPOSITORY_PREFIX, workspace_root_path)]
-
-    workspace_repository_paths = []
-    for registered_repository_name in REPOSITORIES:
-        source_repository_path = workspace_root_path / registered_repository_name
-        if not source_repository_path.exists():
-            continue
-        _validate_repository_root(source_repository_path)
-        workspace_repository_paths.append((registered_repository_name, source_repository_path))
-
-    if not any(
-        source_repository_name == WORKFLOW_REPOSITORY_NAME
-        for source_repository_name, _ in workspace_repository_paths
-    ):
-        raise ValueError(f'작업 공간에 {WORKFLOW_REPOSITORY_NAME} 저장소가 없습니다.')
-    return workspace_repository_paths
+    if multi:
+        return discover_workspace_repositories(workspace_root_path)
+    return [(SINGLE_REPOSITORY_PREFIX, workspace_root_path)]
 
 
 def names_for_repositories(repos: list[tuple[str, Path]]) -> list[str]:
@@ -76,7 +51,6 @@ def names_for_repositories(repos: list[tuple[str, Path]]) -> list[str]:
     return sorted(workspace_file_names)
 
 
-GIT_METADATA_DIRECTORY = '.git'
 GIT_DIRECTORY_OPTION = '--git-dir'
 GIT_WORKTREE_OPTION = '--work-tree'
 

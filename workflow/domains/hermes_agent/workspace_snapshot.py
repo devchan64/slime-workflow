@@ -163,7 +163,6 @@ SNAPSHOT_DIFF_ARGUMENTS = ('diff', '--cached', '--binary', '--no-ext-diff')
 GIT_PATH_SEPARATOR = '--'
 SNAPSHOT_COMMIT_LENGTH = 40
 SNAPSHOT_COMMIT_DIGITS = '0123456789abcdef'
-MULTIPLE_REPOSITORY_MODE = 'multi-repository'
 
 
 def _create_snapshot_baseline(snapshot_workspace_path: Path) -> str:
@@ -236,6 +235,48 @@ def collect_snapshot_change_diff(snapshot_workspace_path: str | Path, snapshot_b
     return run_snapshot_git_command(
         snapshot_workspace_path, [*SNAPSHOT_DIFF_ARGUMENTS, snapshot_baseline_commit, GIT_PATH_SEPARATOR],
     )
+
+
+WORKFLOW_REPOSITORY_NAME = 'slime-workflow'
+WORKSPACE_RULES_FILENAME = 'AGENTS.md'
+GIT_METADATA_DIRECTORY = '.git'
+MULTIPLE_REPOSITORY_MODE = 'multi-repository'
+REGISTERED_WORKSPACE_REPOSITORIES = (
+    'slime-server',
+    'slime-backend',
+    WORKFLOW_REPOSITORY_NAME,
+    'slime-assets',
+    'slime-frontend',
+)
+REPOSITORY_ROOT_ARGUMENTS = ('rev-parse', '--show-toplevel')
+
+
+def _validate_repository_root(source_repository_path: Path) -> None:
+    """상위 저장소의 하위 폴더나 심볼릭 링크를 독립 저장소로 사용하지 않는다."""
+    if source_repository_path.is_symlink() or not source_repository_path.is_dir():
+        raise ValueError(f'작업 공간 저장소 경로 오류: {source_repository_path.name}')
+    repository_root_bytes = run_snapshot_git_command(source_repository_path, REPOSITORY_ROOT_ARGUMENTS)
+    actual_repository_root = Path(os.fsdecode(repository_root_bytes.strip())).resolve()
+    if actual_repository_root != source_repository_path.resolve():
+        raise ValueError(f'독립 Git 저장소가 아닙니다: {source_repository_path.name}')
+
+
+def discover_workspace_repositories(workspace_root_path: Path) -> list[tuple[str, Path]]:
+    """등록 순서대로 독립 저장소를 찾는다. workflow가 없거나 등록 경로가 잘못되면 복사 전에 중단한다."""
+    workspace_repository_paths = []
+    for registered_repository_name in REGISTERED_WORKSPACE_REPOSITORIES:
+        source_repository_path = workspace_root_path / registered_repository_name
+        if not source_repository_path.exists():
+            continue
+        _validate_repository_root(source_repository_path)
+        workspace_repository_paths.append((registered_repository_name, source_repository_path))
+
+    if not any(
+        source_repository_name == WORKFLOW_REPOSITORY_NAME
+        for source_repository_name, _ in workspace_repository_paths
+    ):
+        raise ValueError(f'작업 공간에 {WORKFLOW_REPOSITORY_NAME} 저장소가 없습니다.')
+    return workspace_repository_paths
 
 
 class SnapshotRepositoryState(NamedTuple):
@@ -313,45 +354,32 @@ def copy_multi_repository_workspace(source_root, snapshot_root):
     """
     source_root = Path(source_root).resolve(strict=True)
     snapshot_root = Path(snapshot_root)
-    names = ('slime-server', 'slime-backend', 'slime-workflow', 'slime-assets', 'slime-frontend')
-    repositories = []
-    for name in names:
-        path = source_root / name
-        if not path.exists():
-            continue
-        if path.is_symlink() or not path.is_dir():
-            raise ValueError(f'작업 공간 저장소 경로 오류: {name}')
-        top = os.fsdecode(run_snapshot_git_command(path, ['rev-parse', '--show-toplevel']).strip())
-        if Path(top).resolve() != path.resolve():
-            raise ValueError(f'독립 Git 저장소가 아닙니다: {name}')
-        repositories.append((name, path))
-    if not any(name == 'slime-workflow' for name, _ in repositories):
-        raise ValueError('작업 공간에 slime-workflow 저장소가 없습니다.')
+    workspace_repository_paths = discover_workspace_repositories(source_root)
     if snapshot_root.exists():
         raise ValueError('격리 작업 공간이 이미 존재합니다.')
-    instructions = source_root / 'AGENTS.md'
+    instructions = source_root / WORKSPACE_RULES_FILENAME
     if instructions.is_symlink() or not instructions.is_file():
         raise ValueError('작업 공간 지침을 확인할 수 없습니다.')
     instruction_bytes = instructions.read_bytes()
-    workspace_link_targets = _collect_workspace_links(source_root, repositories)
+    workspace_link_targets = _collect_workspace_links(source_root, workspace_repository_paths)
     initial_repository_states = {
         source_repository_name: _read_repository_state(source_repository_path, workspace_link_targets[source_repository_name])
-        for source_repository_name, source_repository_path in repositories
+        for source_repository_name, source_repository_path in workspace_repository_paths
     }
     snapshot_root.mkdir(parents=True)
-    (snapshot_root / 'AGENTS.md').write_bytes(instruction_bytes)
+    (snapshot_root / WORKSPACE_RULES_FILENAME).write_bytes(instruction_bytes)
     results = {}
     total = 0
-    for name, path in repositories:
+    for name, path in workspace_repository_paths:
         result = copy_snapshot_source_files(path, snapshot_root / name, workspace_links=workspace_link_targets[name])
         total += result['size_bytes']
         if total > MAXIMUM_SNAPSHOT_BYTES:
             raise ValueError('전체 격리 작업 파일이 최대 크기를 초과했습니다.')
         results[name] = result
-        shutil.rmtree(snapshot_root / name / '.git')
+        shutil.rmtree(snapshot_root / name / GIT_METADATA_DIRECTORY)
     if instructions.read_bytes() != instruction_bytes:
         raise SnapshotSourceChanged('작업 공간 지침이 복사 중 변경되었습니다.')
-    for source_repository_name, source_repository_path in repositories:
+    for source_repository_name, source_repository_path in workspace_repository_paths:
         final_repository_state = _read_repository_state(
             source_repository_path, workspace_link_targets[source_repository_name],
         )

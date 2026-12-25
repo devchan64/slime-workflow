@@ -106,6 +106,30 @@ class WorkspaceSnapshotTests(unittest.TestCase):
         (workflow_repository_path / 'shared').symlink_to('../slime-server/tracked.txt')
         return workspace_root_path
 
+    def test_missing_workflow_stops_before_snapshot_creation(self):
+        with self.assertRaisesRegex(ValueError, 'slime-workflow'):
+            snapshot_module_value.copy_multi_repository_workspace(
+                self.temporary_root_path, self.snapshot_repository_path,
+            )
+        self.assertFalse(self.snapshot_repository_path.exists())
+
+    def test_nested_directory_is_not_an_independent_repository(self):
+        (self.source_repository_path / 'slime-workflow').mkdir()
+        with self.assertRaisesRegex(ValueError, '독립 Git 저장소'):
+            snapshot_module_value.copy_multi_repository_workspace(
+                self.source_repository_path, self.snapshot_repository_path,
+            )
+        self.assertFalse(self.snapshot_repository_path.exists())
+
+    def test_unregistered_repository_is_excluded_from_source_heads(self):
+        workspace_root_path = self._prepare_linked_workspace()
+        shutil.copytree(workspace_root_path / 'slime-server', workspace_root_path / 'other-project')
+        snapshot_baseline_record = snapshot_module_value.copy_multi_repository_workspace(
+            workspace_root_path, self.snapshot_repository_path,
+        )
+        self.assertEqual(list(snapshot_baseline_record['source_heads']), ['slime-server', 'slime-workflow'])
+        self.assertFalse((self.snapshot_repository_path / 'other-project').exists())
+
     def test_cross_repository_link_keeps_relative_target(self):
         workspace_root_path = self._prepare_linked_workspace()
         snapshot_module_value.copy_multi_repository_workspace(workspace_root_path, self.snapshot_repository_path)
