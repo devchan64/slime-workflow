@@ -1,3 +1,4 @@
+import { paletteOperationRegions } from "./paletteOperationRegions.mjs";
 import { bladeMaskSettings } from "./bladeProtection.mjs";
 import PaletteIntegerField from "./PaletteIntegerField.jsx";
 import SegmentedControl from "../../../SegmentedControl.jsx";
@@ -111,7 +112,7 @@ export default function SpritePaletteTool() {
     exportCardRef = useRef(null),
     resizeCardRef = useRef(null),
     historyCardRef = useRef(null);
-  const [operationRegion, setOperationRegion] = useState("input");
+  const [operationRegion, setOperationRegion] = useState(paletteOperationRegions.input);
   const inputPreviewCanvas = useRef(null),
     outputPreviewCanvas = useRef(null),
     processingAbortRef = useRef(null);
@@ -242,7 +243,7 @@ export default function SpritePaletteTool() {
     setPageErrorMessage("");
     setSheetProcessSettings((previousSheetSettings) => ({ ...previousSheetSettings, ...changedSheetValues }));
   }
-  async function runSheetOperation(sheetOperationCallback, region = "input") {
+  async function runSheetOperation(sheetOperationCallback, region = paletteOperationRegions.input) {
     if (processingAbortRef.current) return;
     const operationAbortController = new AbortController();
     processingAbortRef.current = operationAbortController;
@@ -426,7 +427,7 @@ export default function SpritePaletteTool() {
         exportedSheetBlob,
         outputBaseName + (convertedSheetData.processWholeSheet ? "-sheet-" : "-") + exportViewName + ".png",
       );
-    }, "export");
+    }, paletteOperationRegions.export);
   }
   const isSheetBusy = Boolean(processingStatusText);
   const { frameWidthPixels, frameHeightPixels } = convertedSheetData ?? {};
@@ -441,7 +442,7 @@ export default function SpritePaletteTool() {
       : undefined;
 
   const loadingCardRef = useRef(null);
-  const openingMask = operationRegion === "mask" && Boolean(processingStatusText || pageErrorMessage);
+  const openingMask = operationRegion === paletteOperationRegions.mask && Boolean(processingStatusText || pageErrorMessage);
   React.useLayoutEffect(() => {
     if (openingMask) focusPaletteSection(loadingCardRef);
     else if (convertedSheetData) focusPaletteSection(editCardRef);
@@ -497,7 +498,7 @@ export default function SpritePaletteTool() {
     }
   }
   const inputSummary =
-    (operationRegion === "input" && (pageErrorMessage ? "입력 확인 필요" : processingStatusText)) ||
+    (operationRegion === paletteOperationRegions.input && (pageErrorMessage ? "입력 확인 필요" : processingStatusText)) ||
     (layoutError ? "격자 확인 필요" : sheetSourceFile?.name || "PNG 선택");
   function changePlayback(playing) {
     clearWandSelection();
@@ -871,7 +872,7 @@ export default function SpritePaletteTool() {
             convertedSheetData && <small>다시 변환하면 수동 보정이 초기화됩니다.</small>
           )}
         </div>
-        {operationRegion === "input" && operationFeedback}
+        {operationRegion === paletteOperationRegions.input && operationFeedback}
       </PaletteSection>
       {openingMask && (
         <PaletteSection
@@ -1168,7 +1169,7 @@ export default function SpritePaletteTool() {
             cardRef={exportCardRef}
             defaultOpen={false}
             summary={
-              (operationRegion === "export" && (pageErrorMessage ? "다운로드 실패" : processingStatusText)) ||
+              (operationRegion === paletteOperationRegions.export && (pageErrorMessage ? "다운로드 실패" : processingStatusText)) ||
               "PNG · HEX"
             }
           >
@@ -1206,7 +1207,7 @@ export default function SpritePaletteTool() {
               </button>
             </div>
 
-            {operationRegion === "export" && operationFeedback}
+            {operationRegion === paletteOperationRegions.export && operationFeedback}
           </PaletteSection>
         </>
       )}

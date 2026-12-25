@@ -1,3 +1,4 @@
+import { paletteOperationRegions } from "./paletteOperationRegions.mjs";
 import {managementCommandIds, managementServiceIds} from "../../../managementIds.mjs";
 import PaletteIntegerField from "./PaletteIntegerField.jsx";
 import { ReviewLayout, ReviewActions } from "../../../ReviewLayout.jsx";
@@ -221,7 +222,7 @@ export default function SpriteResizeHistory({
         cleanup: settings.cleanup ?? true,
         margin: settings.processing?.margin ?? 2,
       });
-    }, "mask");
+    }, paletteOperationRegions.mask);
   }
   function generateReducedSheet() {
     runSheetOperation(async (signal) => {
@@ -280,7 +281,7 @@ export default function SpriteResizeHistory({
             error.message,
         );
       }
-    }, "resize");
+    }, paletteOperationRegions.resize);
   }
   function exportPaletteColors(paletteColorValues, downloadBaseName) {
     downloadPaletteFile(
@@ -294,7 +295,7 @@ export default function SpriteResizeHistory({
         title="프레임 축소"
         cardRef={resizeCardRef}
         summary={
-          (operationRegion === "resize" && (operationFailed ? "축소 실패" : processingStatusText)) ||
+          (operationRegion === paletteOperationRegions.resize && (operationFailed ? "축소 실패" : processingStatusText)) ||
           (resizeValidationMessage ? "크기 확인 필요" : width + " × " + height + "px · 프레임당")
         }
       >
@@ -419,7 +420,7 @@ export default function SpriteResizeHistory({
           생성할 때마다 원본 PNG, 보정된 축소 전 투명 PNG, 축소 결과와 두 팔레트가 로컬 관리 서버에
           저장됩니다.
         </small>
-        {operationRegion === "resize" && operationFeedback}
+        {operationRegion === paletteOperationRegions.resize && operationFeedback}
         {resultPreviewData && (
           <div className="ui-control-panel">
             <strong>
@@ -474,7 +475,7 @@ export default function SpriteResizeHistory({
               : historyRecordList.length + "건"
         }
       >
-        {operationRegion === "history" && operationFeedback}
+        {operationRegion === paletteOperationRegions.history && operationFeedback}
         {pendingMaskRecord && (
           <ReviewLayout ref={confirmationRef} label="편집 시트 변경">
             <p>
@@ -544,7 +545,7 @@ export default function SpriteResizeHistory({
                           await readHistoryImage(id, image, signal),
                           id + "-" + image + ".png",
                         );
-                      }, "history")
+                      }, paletteOperationRegions.history)
                     }
                   >
                     {label} PNG

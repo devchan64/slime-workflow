@@ -1,3 +1,4 @@
+import { billboardActionKinds, billboardActionCommand } from './billboardLifecycleActions.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
@@ -40,7 +41,7 @@ export default function BillboardLifecycle({texture,onComplete,onInteractionChan
       const asset=catalog.assets.find(item=>item.texture===texture);
       if(!asset)throw new Error("등록 목록에서 선택한 에셋을 찾을 수 없습니다.");
       const identity={texture,revision:catalog.revision};
-      if(kind==="retire"){
+      if(kind===billboardActionKinds.retire){
         const result=await untilAborted(managementCommand(managementServiceIds.mapAssets,managementCommandIds.assetRetirePreview,identity,{signal:controller.signal}),controller.signal);
         if(!validRetirementPreview(result,texture))throw new Error("폐기 영향을 확인할 수 없습니다.");
         setPlan({kind,request:{...identity,token:result.token},maps:result.maps,storage:result.storage});
@@ -69,9 +70,9 @@ export default function BillboardLifecycle({texture,onComplete,onInteractionChan
     const controller=new AbortController();saving.current=controller;let timedOut=false;
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setMessage("");
-    const retiring=plan.kind==="retire";
+    const retiring=plan.kind===billboardActionKinds.retire;
     try{
-      const result=await untilAborted(managementCommand(managementServiceIds.mapAssets,retiring ? managementCommandIds.assetRetire : managementCommandIds.resize,plan.request,{signal:controller.signal}),controller.signal);
+      const result=await untilAborted(managementCommand(managementServiceIds.mapAssets,billboardActionCommand(plan.kind),plan.request,{signal:controller.signal}),controller.signal);
       if(saving.current!==controller)return;
       if(retiring && (result.retired!==true || result.texture!==texture))throw new Error("폐기 결과를 확인할 수 없습니다.");
       if(!retiring && !validResizeResult(result,plan,texture))throw new Error("축소 결과를 확인할 수 없습니다.");
@@ -83,7 +84,7 @@ export default function BillboardLifecycle({texture,onComplete,onInteractionChan
   function renderCard(kind,title){
     const current=active===kind;
     const locked=!current && (busy || Boolean(plan));
-    const retiring=kind==="retire";
+    const retiring=kind===billboardActionKinds.retire;
     return <GeneratorSectionCard cardRef={current ? details : undefined} title={title}
       summary={current && (busy ? "처리 중" : plan ? "검토 중" : message ? "확인 필요" : "")}
       onOpenChange={open=>{if(current && !open)restoreFocus.current=false;}}>
@@ -112,5 +113,5 @@ export default function BillboardLifecycle({texture,onComplete,onInteractionChan
       </fieldset>
     </GeneratorSectionCard>;
   }
-  return <>{renderCard("resize","원본 해상도")}{renderCard("retire","에셋 폐기")}</>;
+  return <>{renderCard(billboardActionKinds.resize,"원본 해상도")}{renderCard(billboardActionKinds.retire,"에셋 폐기")}</>;
 }
