@@ -78,8 +78,7 @@ class EpisodeReviewTest(TestCase):
             total += len(data['rows'])
             paths.update((r['scene'], r['route']) for r in data['rows'])
             missing = [r for r in data['rows'] if not r['asset']]
-            self.assertEqual(len(missing), 28 if episode == 'CS-GARAM-EP00' else 0)
-            self.assertTrue(all('CS-GARAM-SC0005' <= r['scene'] <= 'CS-GARAM-SC0014' for r in missing))
+            self.assertEqual(missing, [])
             if episode == 'CS-GARAM-EP00':
                 retreat = {(r['route'], r['screen']) for r in data['rows']
                            if r['asset'] == 'cs-garam-ep00-art-037-main'}
@@ -88,12 +87,12 @@ class EpisodeReviewTest(TestCase):
                 rescue = {(r['route'], r['screen']) for r in data['rows']
                           if r['scene'] == 'CS-GARAM-SC0005' and r['asset'] == 'cs-garam-ep00-art-036-main'}
                 self.assertEqual(rescue, {(route, screen) for route in ('DSL-01', 'DSL-02')
-                                          for screen in ('step-07.1', 'step-07.2')})
+                                          for screen in ('step-07.3', 'step-07.4')})
             for row in data['rows']:
                 if row['asset']:
                     self.assertIn(row['asset'], data['assets'])
                 self.assertNotIn(row['text'], ('', '대본 대조 필요'))
-        self.assertEqual((len(scenes), len(paths), total), (413, 578, 12738))
+        self.assertEqual((len(scenes), len(paths), total), (413, 578, 12789))
         with self.assertRaises(ValueError):
             episode_review('../CS-GARAM-EP01', ROOT)
 
