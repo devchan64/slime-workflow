@@ -12,6 +12,42 @@ from workflow.domains.hermes_agent import worker as hermes_worker_module
 from workflow.domains.hermes_agent import runtime_integrity as hermes_runtime_module
 
 
+class WorkerModelConflictTests(unittest.TestCase):
+    def setUp(self):
+        from workflow.common import model_prepare_process
+
+        self.worker_job_directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.wait_for_reservation = self.enterContext(patch.object(hermes_worker_module, 'wait_hermes_gpu_reservation'))
+        self.hold_model_guard = self.enterContext(patch.object(model_prepare_process, 'hold_hermes_model_usage_guard'))
+        self.execute_worker_job = self.enterContext(patch.object(hermes_worker_module, 'execute_hermes_gpu_job'))
+        self.write_worker_record = self.enterContext(patch.object(hermes_worker_module, 'write_record_atomically'))
+
+    def test_reservation_failure_skips_model_guard_and_status_write(self):
+        self.wait_for_reservation.side_effect = TimeoutError
+        with self.assertRaises(TimeoutError):
+            hermes_worker_module.execute_guarded_hermes_gpu_job(self.worker_job_directory)
+        self.hold_model_guard.assert_not_called()
+        self.execute_worker_job.assert_not_called()
+        self.write_worker_record.assert_not_called()
+
+    def test_worker_failure_does_not_overwrite_job_status(self):
+        self.execute_worker_job.side_effect = RuntimeError
+        with self.assertRaises(RuntimeError):
+            hermes_worker_module.execute_guarded_hermes_gpu_job(self.worker_job_directory)
+        self.write_worker_record.assert_not_called()
+
+    def test_conflict_status_write_failure_preserves_original_exception_context(self):
+        from workflow.common.model_prepare_process import HermesModelUsageBusy
+
+        model_usage_conflict = HermesModelUsageBusy()
+        self.hold_model_guard.return_value.__enter__.side_effect = model_usage_conflict
+        self.write_worker_record.side_effect = PermissionError
+        with self.assertRaises(PermissionError) as status_write_failure:
+            hermes_worker_module.execute_guarded_hermes_gpu_job(self.worker_job_directory)
+        self.assertIs(status_write_failure.exception.__context__, model_usage_conflict)
+        self.execute_worker_job.assert_not_called()
+
+
 class WorkerVerificationGuardTests(unittest.TestCase):
     def setUp(self):
         self.worker_job_directory = Path(self.enterContext(tempfile.TemporaryDirectory()))

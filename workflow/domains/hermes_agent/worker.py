@@ -587,6 +587,12 @@ VERIFICATION_NOT_RUN = 'not_run'
 INCOMPLETE_VERIFICATION_STATES = (VERIFICATION_NOT_RUN, VERIFICATION_FAILED_STATE, VERIFICATION_TIMED_OUT)
 WORKER_DIFF_FILENAME = 'change.diff'
 WORKER_RESULT_FILENAME = 'result.json'
+WORKER_STATUS_FILENAME = 'status.json'
+WORKER_FAILED_STATE = 'failed'
+MODEL_USAGE_CONFLICT_MESSAGE = (
+    'Hermes 모델이 준비 또는 사용 중이어서 작업을 시작하지 못했습니다. '
+    '준비와 기존 작업의 종료를 확인한 뒤 새 요청을 검토하세요.'
+)
 
 
 def stop_hermes_model_process(worker_server_process: subprocess.Popen) -> None:
@@ -1501,8 +1507,17 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
             )
 
 
-def execute_guarded_hermes_gpu_job(worker_job_directory):
-    """모델 사용 잠금을 전체 실행 동안 유지한다."""
+def _record_worker_model_conflict(worker_job_directory: Path) -> None:
+    """상태 저장에 실패하면 쓰기 예외가 전파되고 원래 모델 충돌은 예외 문맥에 남는다."""
+    worker_failure_status = {
+        'status': WORKER_FAILED_STATE,
+        'error': MODEL_USAGE_CONFLICT_MESSAGE,
+    }
+    write_record_atomically(worker_job_directory / WORKER_STATUS_FILENAME, worker_failure_status)
+
+
+def execute_guarded_hermes_gpu_job(worker_job_directory: str | Path) -> None:
+    """GPU 예약 후 실행 동안 모델 잠금을 유지하고, 모델 사용 충돌은 실패 상태를 기록한 뒤 다시 알린다."""
     from workflow.common.model_prepare_process import hold_hermes_model_usage_guard, HermesModelUsageBusy
     current_job_directory = Path(worker_job_directory).resolve(strict=True)
     wait_hermes_gpu_reservation(current_job_directory)
@@ -1510,7 +1525,7 @@ def execute_guarded_hermes_gpu_job(worker_job_directory):
         with hold_hermes_model_usage_guard(WORKFLOW_ROOT_DIRECTORY, inference=True):
             return execute_hermes_gpu_job(worker_job_directory)
     except HermesModelUsageBusy:
-        write_record_atomically(current_job_directory / 'status.json', {'status':'failed', 'error':'Hermes 모델이 준비 또는 사용 중이어서 작업을 시작하지 못했습니다. 준비와 기존 작업의 종료를 확인한 뒤 새 요청을 검토하세요.'})
+        _record_worker_model_conflict(current_job_directory)
         raise
 
 
