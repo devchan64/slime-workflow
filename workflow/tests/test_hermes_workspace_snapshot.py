@@ -61,6 +61,35 @@ class WorkspaceSnapshotTests(unittest.TestCase):
         self.assertIn(b'agent.txt', snapshot_change_bytes)
         self.assertEqual((self.source_repository_path / 'tracked.txt').read_text(), 'user change\n')
 
+    def test_baseline_keeps_tracked_files_but_diff_skips_new_ignored_files(self):
+        (self.source_repository_path / '.gitignore').write_text('*.txt\n')
+        snapshot_baseline_record = snapshot_module_value.copy_snapshot_source_files(
+            self.source_repository_path, self.snapshot_repository_path,
+        )
+        (self.snapshot_repository_path / 'tracked.txt').write_text('updated\n')
+        (self.snapshot_repository_path / 'ignored.txt').write_text('private\n')
+        snapshot_diff_bytes = snapshot_module_value.collect_snapshot_change_diff(
+            self.snapshot_repository_path, snapshot_baseline_record['baseline_commit'],
+        )
+        self.assertIn(b'-base', snapshot_diff_bytes)
+        self.assertIn(b'+updated', snapshot_diff_bytes)
+        self.assertNotIn(b'ignored.txt', snapshot_diff_bytes)
+
+    def test_invalid_commit_is_rejected_before_staging(self):
+        with patch.object(snapshot_module_value, 'run_snapshot_git_command') as run_git_command:
+            for invalid_commit_id in ('a' * 39, 'g' * 40, 'a' * 41):
+                with self.subTest(commit=invalid_commit_id), self.assertRaises(ValueError):
+                    snapshot_module_value.collect_snapshot_change_diff(self.snapshot_repository_path, invalid_commit_id)
+            run_git_command.assert_not_called()
+
+    def test_failed_baseline_staging_stops_before_commit(self):
+        staging_command_failure = subprocess.CalledProcessError(1, ['git', 'add'])
+        with patch.object(snapshot_module_value, 'run_snapshot_git_command',
+                          side_effect=[b'', b'', b'', staging_command_failure]) as run_git_command:
+            with self.assertRaises(subprocess.CalledProcessError):
+                snapshot_module_value._create_snapshot_baseline(self.snapshot_repository_path)
+        self.assertEqual(run_git_command.call_args.args[1][0], 'add')
+
     def test_snapshot_rejects_symbolic_link(self):
         (self.source_repository_path / 'link.txt').symlink_to('/etc/passwd')
         with self.assertRaisesRegex(ValueError, '심볼릭 링크'):

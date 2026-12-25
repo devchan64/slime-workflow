@@ -151,6 +151,32 @@ def _verify_source_unchanged(
         raise SnapshotSourceChanged(f'격리 작업 복사 중 원본이 변경됐습니다: {snapshot_relative_name}')
 
 
+SNAPSHOT_BASELINE_COMMANDS = (
+    ('init', '-q'),
+    ('config', 'user.name', 'Hermes Sandbox'),
+    ('config', 'user.email', 'hermes-sandbox@localhost'),
+    ('add', '-f', '--all'),
+    ('commit', '-q', '--allow-empty', '-m', 'chore: 격리 작업 기준 생성'),
+)
+SNAPSHOT_STAGE_CHANGES = ('add', '--all')
+SNAPSHOT_DIFF_ARGUMENTS = ('diff', '--cached', '--binary', '--no-ext-diff')
+GIT_PATH_SEPARATOR = '--'
+SNAPSHOT_COMMIT_LENGTH = 40
+SNAPSHOT_COMMIT_DIGITS = '0123456789abcdef'
+MULTIPLE_REPOSITORY_MODE = 'multi-repository'
+
+
+def _create_snapshot_baseline(snapshot_workspace_path: Path) -> str:
+    """원본에서 이미 선별한 파일은 무시 규칙과 관계없이 모두 기준에 포함한다.
+
+    Git 명령이 실패하면 즉시 중단하며 그때까지 생성된 격리 사본과 Git 기록은 남는다.
+    """
+    for baseline_command_arguments in SNAPSHOT_BASELINE_COMMANDS:
+        run_snapshot_git_command(snapshot_workspace_path, baseline_command_arguments)
+    baseline_commit_bytes = run_snapshot_git_command(snapshot_workspace_path, SNAPSHOT_HEAD_ARGUMENTS)
+    return baseline_commit_bytes.decode('ascii').strip()
+
+
 def copy_snapshot_source_files(source_repository_path, snapshot_workspace_path, *, workspace_links=None):
     """추적 파일과 무시되지 않은 신규 파일의 현재 내용을 복사한다.
 
@@ -188,22 +214,28 @@ def copy_snapshot_source_files(source_repository_path, snapshot_workspace_path, 
     # 앞서 복사를 마친 파일도 후속 파일을 복사하는 동안 바뀔 수 있다.
     for snapshot_relative_name, source_original_state in snapshot_source_states.items():
         _verify_source_unchanged(source_repository_path, snapshot_relative_name, source_original_state, workspace_links)
-    run_snapshot_git_command(snapshot_workspace_path, ['init', '-q'])
-    run_snapshot_git_command(snapshot_workspace_path, ['config', 'user.name', 'Hermes Sandbox'])
-    run_snapshot_git_command(snapshot_workspace_path, ['config', 'user.email', 'hermes-sandbox@localhost'])
-    run_snapshot_git_command(snapshot_workspace_path, ['add', '-f', '--all'])
-    run_snapshot_git_command(snapshot_workspace_path, ['commit', '-q', '--allow-empty', '-m', 'chore: 격리 작업 기준 생성'])
+    snapshot_baseline_commit = _create_snapshot_baseline(snapshot_workspace_path)
     snapshot_copied_count = sum(snapshot_state_value is not None for snapshot_state_value in snapshot_source_states.values())
-    return {'source_head': snapshot_source_head.decode('ascii'), 'baseline_commit': run_snapshot_git_command(snapshot_workspace_path, SNAPSHOT_HEAD_ARGUMENTS).decode('ascii').strip(), 'file_count': snapshot_copied_count, 'deleted_file_count': len(snapshot_source_names) - snapshot_copied_count, 'size_bytes': snapshot_total_bytes}
+    return {
+        'source_head': snapshot_source_head.decode('ascii'),
+        'baseline_commit': snapshot_baseline_commit,
+        'file_count': snapshot_copied_count,
+        'deleted_file_count': len(snapshot_source_names) - snapshot_copied_count,
+        'size_bytes': snapshot_total_bytes,
+    }
 
 
-def collect_snapshot_change_diff(snapshot_workspace_path, snapshot_baseline_commit):
-    """추가·삭제·변경 파일을 기준 커밋과 비교해 바이너리 diff로 반환한다."""
+def collect_snapshot_change_diff(snapshot_workspace_path: str | Path, snapshot_baseline_commit: str) -> bytes:
+    """기준 커밋 형식을 확인한 뒤 격리 인덱스를 갱신한다. 비교 실패 시에도 갱신된 인덱스는 남는다."""
     snapshot_workspace_path = Path(snapshot_workspace_path)
-    if len(snapshot_baseline_commit) != 40 or any(snapshot_hex_digit not in '0123456789abcdef' for snapshot_hex_digit in snapshot_baseline_commit):
+    if len(snapshot_baseline_commit) != SNAPSHOT_COMMIT_LENGTH or any(
+        snapshot_hex_digit not in SNAPSHOT_COMMIT_DIGITS for snapshot_hex_digit in snapshot_baseline_commit
+    ):
         raise ValueError('격리 작업 기준 커밋 형식 오류')
-    run_snapshot_git_command(snapshot_workspace_path, ['add', '--all'])
-    return run_snapshot_git_command(snapshot_workspace_path, ['diff', '--cached', '--binary', '--no-ext-diff', snapshot_baseline_commit, '--'])
+    run_snapshot_git_command(snapshot_workspace_path, SNAPSHOT_STAGE_CHANGES)
+    return run_snapshot_git_command(
+        snapshot_workspace_path, [*SNAPSHOT_DIFF_ARGUMENTS, snapshot_baseline_commit, GIT_PATH_SEPARATOR],
+    )
 
 
 def copy_multi_repository_workspace(source_root, snapshot_root):
@@ -273,16 +305,18 @@ def copy_multi_repository_workspace(source_root, snapshot_root):
         raise SnapshotSourceChanged('작업 공간 지침이 복사 중 변경되었습니다.')
     if any(source_state(name, path) != initial_states[name] for name, path in repositories):
         raise SnapshotSourceChanged('다중 저장소 스냅샷 복사 중 원본이 변경되었습니다.')
-    run_snapshot_git_command(snapshot_root, ['init', '-q'])
-    run_snapshot_git_command(snapshot_root, ['config', 'user.name', 'Hermes Sandbox'])
-    run_snapshot_git_command(snapshot_root, ['config', 'user.email', 'hermes-sandbox@localhost'])
-    run_snapshot_git_command(snapshot_root, ['add', '-f', '--all'])
-    run_snapshot_git_command(snapshot_root, ['commit', '-q', '--allow-empty', '-m', 'chore: 격리 작업 기준 생성'])
-    return {'source_heads': {name: result['source_head'] for name, result in results.items()},
-            'baseline_commit': run_snapshot_git_command(snapshot_root, SNAPSHOT_HEAD_ARGUMENTS).decode('ascii').strip(),
-            'file_count': sum(result['file_count'] for result in results.values()),
-            'deleted_file_count': sum(result['deleted_file_count'] for result in results.values()),
-            'size_bytes': total, 'workspace_mode': 'multi-repository'}
+    snapshot_baseline_commit = _create_snapshot_baseline(snapshot_root)
+    return {
+        'source_heads': {
+            source_repository_name: repository_copy_result['source_head']
+            for source_repository_name, repository_copy_result in results.items()
+        },
+        'baseline_commit': snapshot_baseline_commit,
+        'file_count': sum(repository_copy_result['file_count'] for repository_copy_result in results.values()),
+        'deleted_file_count': sum(repository_copy_result['deleted_file_count'] for repository_copy_result in results.values()),
+        'size_bytes': total,
+        'workspace_mode': MULTIPLE_REPOSITORY_MODE,
+    }
 
 
 def copy_multi_repository_workspace_with_retry(source_root, snapshot_root):
