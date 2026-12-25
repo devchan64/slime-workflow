@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {useEffect,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {validateGpuHandoffStatus} from "./validateGpuHandoffStatus.mjs";
@@ -23,7 +24,7 @@ export default function useGpuHandoff(session,service,onJob,onError){
     setReview(null);
     if(!session)return;
     const call=(command,payload)=>{
-      const result=managementCommand("hermes-agent",command,payload,{signal});
+      const result=managementCommand(managementServiceIds.hermesAgent,command,payload,{signal});
       return signal ? untilAborted(result,signal) : result;
     };
     const owner=await call("hermes-resident-status",{session_id:session});
@@ -39,7 +40,7 @@ export default function useGpuHandoff(session,service,onJob,onError){
   async function approve(request,fixedRequestId){
     const requestId=fixedRequestId || crypto.randomUUID().replaceAll("-","");
     sessionStorage.setItem(key,requestId);skipStatusId.current=requestId;setId(requestId);setStatus({state:"checking"});
-    const value=await managementCommand("hermes-agent","hermes-gpu-handoff-approve",{request_id:requestId,session_id:session,resident_id:review.resident_id,service,request,review_hash:review.review_hash,confirmed:true});
+    const value=await managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesGpuHandoffApprove,{request_id:requestId,session_id:session,resident_id:review.resident_id,service,request,review_hash:review.review_hash,confirmed:true});
     validateGpuHandoffStatus(value,session,requestId,service);
     if(!["approved","waiting_release","submitting","running","reload_queued","reloading","ready","cancel_waiting_release","cancel_reload_queued","cancel_reloading","cancelled","rejected_reload_queued","rejected_reloading","rejected","needs_attention"].includes(value.state))throw new Error("GPU 양도 접수 여부를 확인할 수 없습니다.");
     update(value);

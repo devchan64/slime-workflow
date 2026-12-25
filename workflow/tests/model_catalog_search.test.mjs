@@ -1,3 +1,4 @@
+import * as managementRequestIds from '../../gui/managementIds.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {cleanupCandidates, duplicateObservationCounts, installationJobs, partialDownloadCandidates, preferredCurrentInstallation, relatedActivity, searchCatalog, sortCatalog, validCatalogOverview, validCatalogHistory, validCatalogVerification, withObservedPartialDownloads} from '../../gui/modelCatalogSearch.mjs';
@@ -69,7 +70,7 @@ test('카탈로그 조회 지연은 중복을 막고 이전 결과를 유지하�
     const requestRef={current:null};
     const component={declaration:{id:'test',label:'테스트',kind:'model',path:'test',services:[]},alternate_installations:[{path:'retained/test',retained_original:true},{path:'target',local_present:true,backup_target:'target'}]};
     const response={components:[component],unclassified:[]};
-    const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,cleanupCandidates,validCatalogOverview,validCatalogHistory,validCatalogVerification,preferredCurrentInstallation,requestRef,setTimeout:fn=>(timeout=fn,1),clearTimeout:()=>{},setBusy:value=>busy=value,setError:value=>error=value,setJobs:()=>{},setJobsError:()=>{},setVerificationRecords:()=>{},setResult:value=>result=value,setCheckedAt:()=>{},managementCommand:(_service,command)=>{calls++;if(slow && command===delayed)return new Promise(()=>{});return Promise.resolve(command==='catalog-overview' ? response : command==='backup-verify-history' ? {records:[{model:'target',operation:'verify',job_id:'job'}]} : {job_id:'job',model:'target',status:'completed'});}});
+    const context=vm.createContext({...managementRequestIds, AbortController,untilAborted,requestErrorMessage,cleanupCandidates,validCatalogOverview,validCatalogHistory,validCatalogVerification,preferredCurrentInstallation,requestRef,setTimeout:fn=>(timeout=fn,1),clearTimeout:()=>{},setBusy:value=>busy=value,setError:value=>error=value,setJobs:()=>{},setJobsError:()=>{},setVerificationRecords:()=>{},setResult:value=>result=value,setCheckedAt:()=>{},managementCommand:(_service,command)=>{calls++;if(slow && command===delayed)return new Promise(()=>{});return Promise.resolve(command==='catalog-overview' ? response : command==='backup-verify-history' ? {records:[{model:'target',operation:'verify',job_id:'job'}]} : {job_id:'job',model:'target',status:'completed'});}});
     vm.runInContext(source.slice(start,end),context);
     const first=context.load();await context.load();await new Promise(done=>setImmediate(done));const initialCalls=calls;
     timeout();await first;assert.match(error,/시간이 초과/);assert.equal(busy,false);assert.equal(result,'old');assert.equal(requestRef.current,null);
@@ -117,7 +118,7 @@ test('카탈로그 형식 오류 뒤 기존 결과를 유지하고 재조회로 
   const start=source.indexOf('  async function load()'),end=source.indexOf('  const visibleComponents=',start);
   const good={components:[{declaration:{id:'a',label:'모델',kind:'model',path:'a',services:[]}}],unclassified:[]};
   const old={id:'previous'};let response={components:[{}],unclassified:[]},result=old,error='',busy=false;
-  const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,cleanupCandidates,validCatalogOverview,validCatalogHistory,validCatalogVerification,requestRef:{current:null},setTimeout,clearTimeout,
+  const context=vm.createContext({...managementRequestIds, AbortController,untilAborted,requestErrorMessage,cleanupCandidates,validCatalogOverview,validCatalogHistory,validCatalogVerification,requestRef:{current:null},setTimeout,clearTimeout,
     setBusy:value=>busy=value,setError:value=>error=value,setJobs:()=>{},setJobsError:()=>{},setVerificationRecords:()=>{},setResult:value=>result=value,setCheckedAt:()=>{},
     managementCommand:async(_service,command)=>command==='catalog-overview'?response:{records:[]}});
   vm.runInContext(source.slice(start,end),context);
@@ -131,7 +132,7 @@ test('보존 원본은 현재 일반 대상의 검증 이력을 요청한다',as
   const component={declaration:{id:'sample',label:'SAMPLE',kind:'model',path:'sample',services:[]},presence:{local_present:true},
     alternate_installations:[{path:'sample',backup_target:'catalog-sample',local_present:true},{path:'retained',retained_original:true}]};
   let requested,records;
-  const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,cleanupCandidates,validCatalogOverview,validCatalogHistory,validCatalogVerification,requestRef:{current:null},setTimeout,clearTimeout,
+  const context=vm.createContext({...managementRequestIds, AbortController,untilAborted,requestErrorMessage,cleanupCandidates,validCatalogOverview,validCatalogHistory,validCatalogVerification,requestRef:{current:null},setTimeout,clearTimeout,
     setBusy:()=>{},setError:()=>{},setJobs:()=>{},setJobsError:()=>{},setVerificationRecords:value=>records=value,setResult:()=>{},setCheckedAt:()=>{},
     managementCommand:async(_service,command,payload)=>{
       if(command==='catalog-overview')return {components:[component],unclassified:[]};
@@ -151,7 +152,7 @@ test('후보별 검증은 같은 대상의 최신 검증만 한 번 조회한다
   const component={declaration:{id:'m',label:'M',kind:'model',path:'model',services:[]},presence:{local_present:true},
     storage_observation:{partial_files:1,partial_allocated_bytes:10},alternate_installations:[{path:'retained/m',retained_original:true}]};
   const catalog={components:[component],unclassified:[]}; let records,requested=[];
-  const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,cleanupCandidates,validCatalogOverview,validCatalogHistory,validCatalogVerification,requestRef:{current:null},setTimeout,clearTimeout,
+  const context=vm.createContext({...managementRequestIds, AbortController,untilAborted,requestErrorMessage,cleanupCandidates,validCatalogOverview,validCatalogHistory,validCatalogVerification,requestRef:{current:null},setTimeout,clearTimeout,
     setBusy:()=>{},setError:()=>{},setJobs:()=>{},setJobsError:()=>{},setVerificationRecords:value=>records=value,setResult:()=>{},setCheckedAt:()=>{},
     managementCommand:async(_service,command,payload)=>{
       if(command==='catalog-overview')return catalog;
@@ -166,7 +167,7 @@ test('손상된 백업 이력은 카탈로그와 구분해 실패로 표시한�
   const source=readFileSync(new URL('../../gui/ModelCatalog.jsx',import.meta.url),'utf8');
   const start=source.indexOf('  async function load()'),end=source.indexOf('  const visibleComponents=',start);
   const catalog={components:[],unclassified:[]};let jobs='old',jobsError='',result=null;
-  const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,cleanupCandidates,validCatalogOverview,validCatalogHistory,validCatalogVerification,requestRef:{current:null},setTimeout,clearTimeout,
+  const context=vm.createContext({...managementRequestIds, AbortController,untilAborted,requestErrorMessage,cleanupCandidates,validCatalogOverview,validCatalogHistory,validCatalogVerification,requestRef:{current:null},setTimeout,clearTimeout,
     setBusy:()=>{},setError:()=>{},setJobs:value=>jobs=value,setJobsError:value=>jobsError=value,setVerificationRecords:()=>{},setResult:value=>result=value,setCheckedAt:()=>{},
     managementCommand:async(_service,command)=>command==='catalog-overview'?catalog:{records:[{job_id:'job',model:{unexpected:'object'}}]}});
   vm.runInContext(source.slice(start,end),context);await context.load();

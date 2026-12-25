@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import React,{useEffect,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
@@ -11,7 +12,7 @@ export default function SnapshotStatus(){
       const current=controller;
       const timeout=setTimeout(()=>current.abort(),30000);
       try{
-        const result=await untilAborted(managementCommand("map-assets","database-status",{},{signal:current.signal}),current.signal);
+        const result=await untilAborted(managementCommand(managementServiceIds.mapAssets,managementCommandIds.databaseStatus,{},{signal:current.signal}),current.signal);
         if(!result || !Number.isSafeInteger(result.generation) || result.generation<0 || !Number.isSafeInteger(result.snapshotGeneration) || result.snapshotGeneration<0 || result.snapshotGeneration>result.generation || typeof result.pending!=="boolean" || result.pending!==(result.generation>result.snapshotGeneration))throw new Error("상태 응답을 확인할 수 없습니다.");
         const {generation,snapshotGeneration,pending,latestSnapshot}=result;
         if(latestSnapshot!=null && (typeof latestSnapshot!=="object" || Array.isArray(latestSnapshot) || !["pending","running","completed","failed"].includes(latestSnapshot.state) || !Number.isSafeInteger(latestSnapshot.generation) || latestSnapshot.generation<0 || typeof latestSnapshot.leaseExpired!=="boolean"))throw new Error("원장 처리 상태 응답을 확인할 수 없습니다.");

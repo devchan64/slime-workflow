@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import React,{useEffect,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import ResultTable from "./ResultTable.jsx";
@@ -126,7 +127,7 @@ export default function OperationsJobs({session,linkedJob,linkedStatus,detailOnl
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setPriority({...priority,request:null});
     try{
-      const receipt=await untilAborted(managementCommand("hermes-agent","hermes-priority-submit",request,{signal:controller.signal}),controller.signal);
+      const receipt=await untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesPrioritySubmit,request,{signal:controller.signal}),controller.signal);
       if(receipt.state!=="completed" || receipt.request_id!==request.request_id || receipt.job_id!==request.id ||
          receipt.service!==request.service || receipt.ticket_revision!==request.ticket_revision)throw new Error();
       setPriority({notice:"우선순위 변경이 접수되었습니다. 대기열을 다시 조회하세요.",identifier:request.request_id});
@@ -167,7 +168,7 @@ export default function OperationsJobs({session,linkedJob,linkedStatus,detailOnl
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setRecovery(null);setOutsideChecked(false);
     try{
-      const receipt=await untilAborted(managementCommand("hermes-agent","hermes-generator-reservation-recover",{...request,outside_processes_checked:true},{signal:controller.signal}),controller.signal);
+      const receipt=await untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesGeneratorReservationRecover,{...request,outside_processes_checked:true},{signal:controller.signal}),controller.signal);
       if(receipt.state!=="completed" || receipt.request_id!==request.request_id || receipt.service!==request.service ||
          receipt.job_id!==request.job_id)throw new Error();
       setInspection("정리 완료 · "+request.service+" · "+request.job_id);
@@ -266,7 +267,7 @@ export default function OperationsJobs({session,linkedJob,linkedStatus,detailOnl
     if(!refreshing){setDiffPage(null);setDetail(null);}
     setBusy(true);setError("");setDetailError("");
     try{
-      const record=await untilAborted(managementCommand("hermes-agent","hermes-detail",{id},{signal:controller.signal}),controller.signal);
+      const record=await untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesDetail,{id},{signal:controller.signal}),controller.signal);
       if(record.id!==id || typeof record.status?.status!=="string")throw new Error("선택한 작업의 상세를 확인할 수 없습니다.");
       if(detailFocus.current)detailFocus.current.success=true;
       setDetail(record);setDetailCheckedAt(new Date());setDiffPage(null);

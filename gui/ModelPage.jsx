@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import PagedChoiceGallery, {ChoiceCard} from "./PagedChoiceGallery.jsx";
 import DownloadProgress from "./DownloadProgress.jsx";
 import ModelBackupCompare from "./ModelBackupCompare.jsx";
@@ -49,7 +50,7 @@ function KimodoBuild() {
       controller=new AbortController();let timedOut=false;
       const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
       try {
-        const next = await untilAborted(managementCommand("kimodo", verify ? "migraphx-build-status" : "migraphx-build-observe",{},{signal:controller.signal}),controller.signal);
+        const next = await untilAborted(managementCommand(managementServiceIds.kimodo, verify ? "migraphx-build-status" : "migraphx-build-observe",{},{signal:controller.signal}),controller.signal);
         if(!validBuildRecord(next))throw new Error("빌드 상태 응답 형식을 확인할 수 없습니다.");
         if (active) {
           if(verify && next.status!=="checking"){
@@ -92,7 +93,7 @@ function KimodoBuild() {
       const controller=new AbortController();let timedOut=false;
       const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
       let next;
-      try{next=await untilAborted(managementCommand("kimodo", "migraphx-build",{},{signal:controller.signal}),controller.signal);}
+      try{next=await untilAborted(managementCommand(managementServiceIds.kimodo, managementCommandIds.migraphxBuild,{},{signal:controller.signal}),controller.signal);}
       catch(problem){throw new Error(timedOut ? "응답 시간이 초과됐습니다." : problem?.message ? requestErrorMessage(problem) : "응답을 확인할 수 없습니다.");}
       finally{clearTimeout(timeout);}
       if(!validBuildRecord(next))throw new Error("빌드 접수 응답 형식을 확인할 수 없습니다.");

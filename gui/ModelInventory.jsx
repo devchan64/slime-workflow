@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import React, {useEffect, useId, useRef, useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {RecordGallery} from "./GalleryCard.jsx";
@@ -48,7 +49,7 @@ export function InventoryFiles({service}) {
       let timedOut = false;
       const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 30000);
       try {
-        const response = await untilAborted(managementCommand("model-downloads", "download-inventory", {}, {signal: controller.signal}),controller.signal);
+        const response = await untilAborted(managementCommand(managementServiceIds.modelDownloads, managementCommandIds.downloadInventory, {}, {signal: controller.signal}),controller.signal);
         const model = response?.models?.[service];
         if (!validModelInventory(model)) {
           throw new Error("이 모델의 파일 목록을 확인할 수 없습니다.");

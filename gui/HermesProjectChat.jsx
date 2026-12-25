@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import React, {useEffect, useRef, useState} from "react";
 import {managementCommand} from "./managementCommand.js";
 import {SidePanel, ToolDrawer, usePanelDividerDrag} from "./HermesPanels.jsx";
@@ -22,7 +23,7 @@ function initialPanel(){
 }
 
 const request = (action, payload={}, signal) =>
-  managementCommand("hermes-agent", "hermes-project-chat", {action,...payload}, {signal});
+  managementCommand(managementServiceIds.hermesAgent, managementCommandIds.hermesProjectChat, {action,...payload}, {signal});
 const selected = () => new URLSearchParams(location.search).get("chat") || "";
 
 const draftKey=id=>"ws_slime-draft-"+id;

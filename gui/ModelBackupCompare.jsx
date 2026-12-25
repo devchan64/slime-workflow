@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {GalleryList, GalleryListItem} from "./GalleryCard.jsx";
 import PagedChoiceGallery, {ChoiceCard} from "./PagedChoiceGallery.jsx";
 import React, {useEffect, useId, useRef, useState} from 'react';
@@ -87,7 +88,7 @@ export default function ModelBackupCompare({requestedSelection}) {
   async function refreshHistory(signal) {
     const revision = ++historyRevision.current;
     try {
-      const request = managementCommand('model-downloads', 'backup-verify-history', {}, {signal});
+      const request = managementCommand(managementServiceIds.modelDownloads, managementCommandIds.backupVerifyHistory, {}, {signal});
       const result = signal ? await untilAborted(request, signal) : await request;
       if (revision !== historyRevision.current) return;
       if (!validCatalogHistory(result)) throw new Error('검증 이력 응답이 올바르지 않습니다.');
@@ -115,7 +116,7 @@ export default function ModelBackupCompare({requestedSelection}) {
     const timeout = setTimeout(() => {timedOut = true; controller.abort();}, 30000);
     modelsRequestInFlight.current = true;
     setModelsLoading(true);
-    untilAborted(managementCommand('model-downloads', 'backup-models', {}, {signal: controller.signal}), controller.signal).then(result => {
+    untilAborted(managementCommand(managementServiceIds.modelDownloads, managementCommandIds.backupModels, {}, {signal: controller.signal}), controller.signal).then(result => {
       if (!validBackupModels(result)) throw new Error('모델 목록 응답이 올바르지 않습니다.');
       if (!controller.signal.aborted) {
         if (selected && !result.models.some(model => model.name === selected)) {setComparison(null); setMetadata(null); setSelectionNeedsConfirmation(true); setSelectionNotice(`이전에 선택한 ${selected} 디렉터리가 새 목록에 없어 선택을 변경했습니다. 대상을 다시 확인하세요.`);}
@@ -160,7 +161,7 @@ export default function ModelBackupCompare({requestedSelection}) {
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setComparisonLoading(true);setError('');
     try {
-      const result = await untilAborted(managementCommand('model-downloads', 'backup-compare', {model: selected, target},{signal:controller.signal}),controller.signal);
+      const result = await untilAborted(managementCommand(managementServiceIds.modelDownloads, managementCommandIds.backupCompare, {model: selected, target},{signal:controller.signal}),controller.signal);
       if(compareRequest.current!==controller)return;
       if (!validBackupComparison(result,selected,target)) throw new Error('비교 결과의 대상 또는 형식을 확인할 수 없습니다.');
       setJobResult(null);setComparison(result); setComparisonOrigin({kind: 'comparison', time: new Date().toISOString()}); setFilter('all'); setFileQuery(''); setPage(0);
@@ -175,7 +176,7 @@ export default function ModelBackupCompare({requestedSelection}) {
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setMetadataLoading(true);setError('');
     try {
-      const result=await untilAborted(managementCommand('model-downloads','backup-metadata',{model:selected},{signal:controller.signal}),controller.signal);
+      const result=await untilAborted(managementCommand(managementServiceIds.modelDownloads,managementCommandIds.backupMetadata,{model:selected},{signal:controller.signal}),controller.signal);
       if(metadataRequest.current!==controller)return;
       if(!validBackupMetadata(result,selected))throw new Error('메타정보 대상 또는 형식을 확인할 수 없습니다.');
       setMetadata(result);setMetadataCheckedAt(new Date());
@@ -188,7 +189,7 @@ export default function ModelBackupCompare({requestedSelection}) {
     requestInFlight.current = true;
     setBusy(true); setError('');
     try {
-      const result = validateBackupReceipt(request, await managementCommand('model-downloads', request.command, request.payload));
+      const result = validateBackupReceipt(request, await managementCommand(managementServiceIds.modelDownloads, request.command, request.payload));
       setShownJobId(null);
       setJobResult(result);
       setPendingRequest(null);
@@ -228,7 +229,7 @@ export default function ModelBackupCompare({requestedSelection}) {
     const timeout = setTimeout(() => {timedOut = true; controller.abort();}, 30000);
     setBusy(true); setLoadingJobId(jobId); setError(''); setFailedJobId(null);
     try {
-      const result = await untilAborted(managementCommand('model-downloads', 'backup-verify-status', {job_id: jobId}, {signal: controller.signal}), controller.signal);
+      const result = await untilAborted(managementCommand(managementServiceIds.modelDownloads, managementCommandIds.backupVerifyStatus, {job_id: jobId}, {signal: controller.signal}), controller.signal);
       if (jobReadRequest.current !== controller) return;
       if (!validBackupJob(result,jobId)) throw new Error('작업 결과의 형식 또는 작업 ID를 확인할 수 없습니다.');
       setJobResult(result);

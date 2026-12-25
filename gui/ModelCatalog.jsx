@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {GalleryList, GalleryListItem} from "./GalleryCard.jsx";
 import React, {useEffect, useId, useRef, useState} from 'react';
 import {managementCommand, untilAborted} from './managementCommand.js';
@@ -35,8 +36,8 @@ export default function ModelCatalog({onCompare}) {
     setBusy(true); setError('');
     try {
       const [next, history] = await untilAborted(Promise.allSettled([
-        managementCommand('model-downloads', 'catalog-overview', {}, {signal:controller.signal}),
-        managementCommand('model-downloads', 'backup-verify-history', {}, {signal:controller.signal})
+        managementCommand(managementServiceIds.modelDownloads, managementCommandIds.catalogOverview, {}, {signal:controller.signal}),
+        managementCommand(managementServiceIds.modelDownloads, managementCommandIds.backupVerifyHistory, {}, {signal:controller.signal})
       ]),controller.signal);
       if (next.status === 'rejected') throw next.reason;
       const value = next.value;
@@ -47,7 +48,7 @@ export default function ModelCatalog({onCompare}) {
       const checks = await untilAborted(Promise.all(targets.map(async target => {
         const job = recent.find(record => record.model === target && (record.operation === 'verify' || record.operation == null));
         if (!job) return [target, null];
-        try {const record=await managementCommand('model-downloads', 'backup-verify-status', {job_id: job.job_id}, {signal:controller.signal});return [target, validCatalogVerification(record,job.job_id,target) ? record : {status:'unavailable'}];}
+        try {const record=await managementCommand(managementServiceIds.modelDownloads, managementCommandIds.backupVerifyStatus, {job_id: job.job_id}, {signal:controller.signal});return [target, validCatalogVerification(record,job.job_id,target) ? record : {status:'unavailable'}];}
         catch {return [target, {status: 'unavailable'}];}
       })),controller.signal);
       if (requestRef.current!==controller || controller.signal.aborted) return;

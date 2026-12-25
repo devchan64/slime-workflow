@@ -1,31 +1,12 @@
+import {managementCommandIds} from "./managementIds.mjs";
 import React, {useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
 import ModelInventory from "./ModelInventory.jsx";
 import {startModelReadinessPoller} from "./modelReadinessPoller.mjs";
 
-export function modelPrepareReason(status,error,sending,checking=false) {
-  return sending ? "다운로드 요청을 접수하고 있습니다." : checking ? "모델 준비 상태를 확인하고 있습니다." : error ? "모델 준비 상태를 다시 확인하세요." : !status ? "모델 준비 상태를 확인하고 있습니다." : ["queued","running"].includes(status.preparation_status) ? "모델 준비가 진행 중입니다." : status.verification_status === "verifying" ? "파일 SHA-256 검증이 진행 중입니다. 완료 후 다시 확인합니다." : status.ready ? (status.license_only ? "등록된 라이선스 문서가 이미 준비되어 있습니다." : "모델 파일이 이미 준비되어 있습니다.") : status.can_prepare===false || !status.prepare_request ? (status.prepare_blocked_reason || "현재 상태에서는 다운로드 요청을 사용할 수 없습니다.") : "";
-}
-
-export function modelReadinessPollDelay(status,manage) {
-  return ["queued","running"].includes(status.preparation_status) || status.verification_status === "verifying" ? 5000 : manage ? 30000 : null;
-}
-
-export function validModelReadiness(status) {
-  if(!status || typeof status!=="object" || Array.isArray(status) || typeof status.ready!=="boolean" || typeof status.message!=="string" ||
-     (status.generation_ready!=null && typeof status.generation_ready!=="boolean") ||
-     (status.license_only!=null && typeof status.license_only!=="boolean") ||
-     (status.can_prepare!=null && typeof status.can_prepare!=="boolean") ||
-     (status.preparation_status!=null && typeof status.preparation_status!=="string") ||
-     (status.verification_status!=null && !["missing","unverified","verifying","verified","invalid"].includes(status.verification_status)) ||
-     (status.prepare_blocked_reason!=null && typeof status.prepare_blocked_reason!=="string") ||
-     (status.missing!=null && (!Array.isArray(status.missing) || status.missing.some(item=>typeof item!=="string"))))return false;
-  const request=status.prepare_request;
-  return request==null || Boolean(typeof request==="object" && !Array.isArray(request) &&
-    typeof request.service==="string" && request.service.length>0 && ["prepare","download-model"].includes(request.command) &&
-    request.payload && typeof request.payload==="object" && !Array.isArray(request.payload));
-}
+import {modelPrepareReason, modelReadinessPollDelay, validModelReadiness} from './modelReadinessRules.mjs';
+export {modelPrepareReason, modelReadinessPollDelay, validModelReadiness};
 
 export function ModelDownloadButton({sending,reason,reasonId,onPrepare,label="모델 다운로드 · 이어받기"}) {
   return <><button type="button" disabled={Boolean(reason)} aria-describedby={reason ? reasonId : undefined} onClick={onPrepare}>
@@ -86,7 +67,7 @@ function ModelReadinessForService({service, modelManagementService=service, mana
           try{return await response.json();}
           catch(problem){signal.throwIfAborted();throw new Error("모델 준비 상태 응답을 확인할 수 없습니다. 다시 확인하세요.");}
         }
-        return managementCommand(service,"model-status",{},{signal});
+        return managementCommand(service,managementCommandIds.modelStatus,{},{signal});
       },
       onSuccess:next=>{
         readiness.current.status=next;readiness.current.error="";setStatus(next);setCheckedAt(new Date());setError("");onStatus?.(next);onError?.("");

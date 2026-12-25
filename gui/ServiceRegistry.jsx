@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {GalleryList,GalleryListItem} from "./GalleryCard.jsx";
 import GalleryPagination from "./GalleryPagination.jsx";
 import React, {useEffect, useId, useRef, useState} from "react";
@@ -37,7 +38,7 @@ export default function ServiceRegistry({query}) {
       }, 30000);
       try {
         const servicePageRequest = managementCommand(
-          "hermes-agent", "hermes-service-registration",
+          managementServiceIds.hermesAgent, managementCommandIds.hermesServiceRegistration,
           {query, offset, limit: SERVICES_PER_PAGE}, {signal: serviceRequestSignal}
         );
         const servicePageResponse = await untilAborted(servicePageRequest, serviceRequestSignal);
