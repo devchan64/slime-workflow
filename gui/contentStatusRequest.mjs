@@ -1,4 +1,4 @@
-import {HERMES_AGENT_SERVICE, CONTENT_DATABASE_STATUS_COMMAND} from "./contentQueryCommands.mjs";
+import {HERMES_AGENT_SERVICE, CONTENT_DATABASE_STATUS_COMMAND} from "./hermesQueryCommands.mjs";
 import {managementCommand, untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
 

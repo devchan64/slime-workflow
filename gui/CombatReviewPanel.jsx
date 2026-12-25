@@ -1,5 +1,7 @@
 import React,{useEffect,useState} from "react";
 import {managementCommand} from "./managementCommand.js";
+import {HERMES_AGENT_SERVICE, COMBAT_REVIEW_COMMAND} from "./hermesQueryCommands.mjs";
+import {REVIEW_ACCOUNT_NAMES} from "./ui/game_admin/reviewCommands.mjs";
 import ResultTable from "./ResultTable.jsx";
 import {requestErrorMessage} from "./requestError.mjs";
 
@@ -12,9 +14,10 @@ const reviewIssueLabels = {
   NO_TARGET:"사거리 내 대상 없음", PREPARING:"전투 준비 중",
   WEAPON_BROKEN:"무기 파손", DATA_MISMATCH:"전투 데이터 불일치"
 };
-const reviewAccountNames = Array.from({length:10},(_,accountNumberIndex)=>"test0"+accountNumberIndex);
 function summarizeReviewIssues(currentIssueCodes) {
-  return currentIssueCodes.map(currentIssueCode=>reviewIssueLabels[currentIssueCode] ?? currentIssueCode).join(" · ") || "이상 없음";
+  return currentIssueCodes.map(currentIssueCode =>
+    Object.hasOwn(reviewIssueLabels, currentIssueCode) ? reviewIssueLabels[currentIssueCode] : currentIssueCode
+  ).join(" · ") || "이상 없음";
 }
 
 export default function CombatReviewPanel(){
@@ -22,19 +25,30 @@ export default function CombatReviewPanel(){
   const [currentReviewResult,setCurrentReviewResult]=useState(null);
   const [currentReviewError,setCurrentReviewError]=useState("");
   const [reviewRequestNumber,setReviewRequestNumber]=useState(0);
-  useEffect(()=>{
-    if(!selectedAccountName)return;
-    const reviewRequestController=new AbortController();
-    managementCommand("hermes-agent","hermes-combat-review",{account:selectedAccountName},{signal:reviewRequestController.signal})
-      .then(receivedReviewResult=>{
-        if(!Array.isArray(receivedReviewResult?.issues) || !Array.isArray(receivedReviewResult?.saves))
+  useEffect(() => {
+    if (!selectedAccountName) return;
+    const reviewRequestController = new AbortController();
+    const reviewRequestSignal = reviewRequestController.signal;
+
+    // 계정 전환과 같은 계정 재조회 모두 이전 진단의 성공·실패를 무시한다.
+    async function loadCombatReview() {
+      try {
+        const receivedReviewResult = await managementCommand(
+          HERMES_AGENT_SERVICE, COMBAT_REVIEW_COMMAND, {account: selectedAccountName}, {signal: reviewRequestSignal}
+        );
+        if (!Array.isArray(receivedReviewResult?.issues) || !Array.isArray(receivedReviewResult?.saves)) {
           throw new Error("전투 진단 결과 형식을 확인하세요.");
-        if(!reviewRequestController.signal.aborted)setCurrentReviewResult(receivedReviewResult);
-      }).catch(reviewRequestError=>{
-        if(!reviewRequestController.signal.aborted)setCurrentReviewError(requestErrorMessage(reviewRequestError));
-      });
-    return ()=>reviewRequestController.abort();
-  },[selectedAccountName,reviewRequestNumber]);
+        }
+        if (!reviewRequestSignal.aborted) setCurrentReviewResult(receivedReviewResult);
+      } catch (reviewRequestError) {
+        if (!reviewRequestSignal.aborted) setCurrentReviewError(requestErrorMessage(reviewRequestError));
+      }
+    }
+
+    void loadCombatReview();
+    return () => reviewRequestController.abort();
+  }, [selectedAccountName, reviewRequestNumber]);
+
   function requestAccountReview(nextAccountName){
     setCurrentReviewResult(null);
     setCurrentReviewError("");
@@ -47,7 +61,7 @@ export default function CombatReviewPanel(){
     <p>장비와 슬롯으로 생성되는 액션을 현재 전투 사본과 비교합니다. 턴을 진행한 뒤 다시 조회하면 최신 공격 결과를 확인할 수 있습니다.</p>
     <label>검수 계정 <select value={selectedAccountName} onChange={accountChangeEvent=>requestAccountReview(accountChangeEvent.target.value)}>
       <option value="">계정 선택</option>
-      {reviewAccountNames.map(reviewAccountName=><option key={reviewAccountName}>{reviewAccountName}</option>)}
+      {REVIEW_ACCOUNT_NAMES.map(reviewAccountName=><option key={reviewAccountName}>{reviewAccountName}</option>)}
     </select></label>{" "}
     <button disabled={!selectedAccountName} onClick={()=>requestAccountReview(selectedAccountName)}>다시 조회</button>
     {currentReviewError && <p role="alert">{currentReviewError}</p>}

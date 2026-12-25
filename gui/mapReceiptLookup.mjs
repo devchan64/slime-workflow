@@ -1,4 +1,4 @@
-import {HERMES_AGENT_SERVICE, MAP_DATABASE_RECEIPT_COMMAND} from "./contentQueryCommands.mjs";
+import {HERMES_AGENT_SERVICE, MAP_DATABASE_RECEIPT_COMMAND} from "./hermesQueryCommands.mjs";
 import {managementCommand, untilAborted} from "./managementCommand.js";
 import {isContentOriginError, requestErrorMessage} from "./requestError.mjs";
 
