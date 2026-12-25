@@ -1,3 +1,4 @@
+import * as managementRequestIds from '../../gui/managementIds.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -14,7 +15,7 @@ const sample={texture:'asset',alpha_threshold:42,token:'token',changed:true,befo
 
 test('자동 미리보기는 한 번만 조회하고 같은 토큰과 자동 기준으로 저장을 준비한다',async()=>{
   const calls=[];let review=null;
-  const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,source:{texture:'asset',revision:'rev'},busy:false,requestRef:{current:null},setTimeout,clearTimeout,
+  const context=vm.createContext({...managementRequestIds, AbortController,untilAborted,requestErrorMessage,source:{texture:'asset',revision:'rev'},busy:false,requestRef:{current:null},setTimeout,clearTimeout,
     setReview:value=>review=value,setMessage:()=>{},setBusy:()=>{},
     managementCommand:async (_domain,command,request)=>{calls.push(command);assert.equal(request.alphaThreshold,'auto');return sample;}});
   vm.runInContext(previewCode,context);await context.preview();
@@ -28,7 +29,7 @@ test('자동 미리보기는 한 번만 조회하고 같은 토큰과 자동 기
 
 test('미리보기 오류는 이전 검토를 무효화하고 저장 경고는 유지한다',async()=>{
   let warning='저장 결과 확인 필요',review={},message='';
-  const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,source:{texture:'asset'},busy:false,requestRef:{current:null},setTimeout,clearTimeout,
+  const context=vm.createContext({...managementRequestIds, AbortController,untilAborted,requestErrorMessage,source:{texture:'asset'},busy:false,requestRef:{current:null},setTimeout,clearTimeout,
     setReview:value=>review=value,setMessage:value=>message=value,setSaveWarning:value=>warning=value,setBusy:()=>{},managementCommand:async()=>({...sample,texture:'other'})});
   vm.runInContext(previewCode,context);await context.preview();
   assert.equal(warning,'저장 결과 확인 필요');assert.equal(review,null);assert.ok(message);
@@ -36,7 +37,7 @@ test('미리보기 오류는 이전 검토를 무효화하고 저장 경고는 �
 
 test('미리보기가 없거나 여백이 없으면 저장하지 않는다',async()=>{
   for(const review of [null,{result:{changed:false}}]){
-    const context=vm.createContext({review,saving:{current:false},busy:false});
+    const context=vm.createContext({...managementRequestIds, review,saving:{current:false},busy:false});
     vm.runInContext(code,context);await context.save();
     assert.equal(context.saving.current,false);
   }
@@ -46,7 +47,7 @@ test('크롭 오류·결과 초점은 사용자가 이동했으면 빼앗지 않
   const effect=source.split('\n').find(line=>line.includes('restoreLostFocus(document,visibleFocusTarget('));
   for(const destination of ['body','other'])for(const failure of [true,false]){
     const body={},other={};let focus=0;const target={isConnected:true,disabled:false,focus:()=>focus++};
-    const context=vm.createContext({busy:false,message:failure?'실패':'',saveWarning:'',review:failure?null:{},restoreFocus:{current:true},messageRef:{current:target},saveWarningRef:{current:target},reviewRef:{current:target},rangeButton:{current:null},document:{body,activeElement:destination==='body'?body:other},restoreLostFocus,visibleFocusTarget,useEffect:fn=>fn()});
+    const context=vm.createContext({...managementRequestIds, busy:false,message:failure?'실패':'',saveWarning:'',review:failure?null:{},restoreFocus:{current:true},messageRef:{current:target},saveWarningRef:{current:target},reviewRef:{current:target},rangeButton:{current:null},document:{body,activeElement:destination==='body'?body:other},restoreLostFocus,visibleFocusTarget,useEffect:fn=>fn()});
     vm.runInContext(effect,context);assert.equal(focus,destination==='body'?1:0);assert.equal(context.restoreFocus.current,false);
   }
 });
@@ -55,14 +56,14 @@ test('저장 경고가 남아도 새 검토는 검토 영역으로, 저장 실�
   const effect=source.split('\n').find(line=>line.includes('restoreLostFocus(document,visibleFocusTarget('));
   for(const [hasReview,expected] of [[true,'review'],[false,'warning']]){
     const body={};let focused='';const target=name=>({isConnected:true,disabled:false,focus:()=>focused=name});
-    const context=vm.createContext({busy:false,message:'',saveWarning:'저장 결과 확인 필요',review:hasReview?{}:null,restoreFocus:{current:true},messageRef:{current:target('message')},saveWarningRef:{current:target('warning')},reviewRef:{current:target('review')},rangeButton:{current:target('button')},document:{body,activeElement:body},restoreLostFocus,visibleFocusTarget,useEffect:fn=>fn()});
+    const context=vm.createContext({...managementRequestIds, busy:false,message:'',saveWarning:'저장 결과 확인 필요',review:hasReview?{}:null,restoreFocus:{current:true},messageRef:{current:target('message')},saveWarningRef:{current:target('warning')},reviewRef:{current:target('review')},rangeButton:{current:target('button')},document:{body,activeElement:body},restoreLostFocus,visibleFocusTarget,useEffect:fn=>fn()});
     vm.runInContext(effect,context);assert.equal(focused,expected);assert.equal(context.restoreFocus.current,false);
   }
 });
 
 test('크롭 저장 시간 초과는 결과 불확실을 알리고 중복 요청을 막는다',async()=>{
   let timer,calls=0,message='',busy=false,review={result:sample,request:{texture:'asset',token:'token',alphaThreshold:5}};
-  const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,validCropSave:()=>true,source:{texture:'asset'},busy:false,review,restoreFocus:{current:false},
+  const context=vm.createContext({...managementRequestIds, AbortController,untilAborted,requestErrorMessage,validCropSave:()=>true,source:{texture:'asset'},busy:false,review,restoreFocus:{current:false},
     saving:{current:false},saveRequest:{current:null},setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{},setBusy:value=>busy=value,setMessage:()=>{},setSaveWarning:value=>message=value,setReview:value=>review=value,
     onSaved:()=>assert.fail('저장 확정 불가'),managementCommand:()=>{calls++;return new Promise(()=>{});}});
   vm.runInContext(code,context);const pending=context.save();await context.save();assert.equal(calls,1);timer();await pending;
@@ -73,7 +74,7 @@ test('크롭 저장은 확인한 토큰과 기준이 일치할 때만 완료 처
   for(const mismatch of ['token','alpha','none']){
     let completed=0,message='';const review={result:sample,request:{texture:'asset',token:'token',alphaThreshold:5}};
     const result={saved:true,token:mismatch==='token'?'other':'token',alpha_threshold:mismatch==='alpha'?6:5};
-    const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,validCropSave:(value,request)=>value.saved===true && value.token===request.token && value.alpha_threshold===request.alphaThreshold,source:{texture:'asset'},busy:false,review,restoreFocus:{current:true},
+    const context=vm.createContext({...managementRequestIds, AbortController,untilAborted,requestErrorMessage,validCropSave:(value,request)=>value.saved===true && value.token===request.token && value.alpha_threshold===request.alphaThreshold,source:{texture:'asset'},busy:false,review,restoreFocus:{current:true},
       saving:{current:false},saveRequest:{current:null},setTimeout,clearTimeout,setBusy:()=>{},setMessage:()=>{},setSaveWarning:value=>message=value,setReview:()=>{},onSaved:options=>{assert.equal(options.restoreFocus,true);completed++;},managementCommand:async()=>result});
     vm.runInContext(code,context);await context.save();assert.equal(completed,mismatch==='none'?1:0);
     if(mismatch!=='none')assert.match(message,/원본과 이력을 확인/);

@@ -1,7 +1,8 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import React,{useState} from "react";
 import {managementCommand} from "./managementCommand.js";
 
-const requestPaletteCommand = payload => managementCommand("map-assets","palette-editor",payload);
+const requestPaletteCommand = payload => managementCommand(managementServiceIds.mapAssets,managementCommandIds.paletteEditor,payload);
 const paletteVersionLabel = record => record.id+" · v"+record.version;
 const layerLabels = {billboard:"빌보드",terrain:"지형",ground:"지면",cliff:"절벽",decal:"지면 장식"};
 

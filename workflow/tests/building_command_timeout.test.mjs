@@ -1,3 +1,4 @@
+import * as managementRequestIds from '../../gui/managementIds.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -9,7 +10,7 @@ function setup(digest,command){
  const start=source.indexOf('export async function buildingCommand(');
  const code=source.slice(start,source.indexOf('\nexport function BuildingRegistration',start)).replace('export async function','async function');
  let timer,dispatched=0,signal;
- const context=vm.createContext({TextEncoder,Uint8Array,AbortController,DOMException,untilAborted,crypto:{subtle:{digest}},setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{},managementCommand:(service,action,payload,options)=>{signal=options.signal;return command(service,action,payload,options);}});
+ const context=vm.createContext({...managementRequestIds, TextEncoder,Uint8Array,AbortController,DOMException,untilAborted,crypto:{subtle:{digest}},setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{},managementCommand:(service,action,payload,options)=>{signal=options.signal;return command(service,action,payload,options);}});
  vm.runInContext(code,context);
  return {run:()=>context.buildingCommand('register',{texture:'town-test-v1'},{onDispatch:()=>dispatched++}),timeout:()=>timer(),get dispatched(){return dispatched},get signal(){return signal}};
 }

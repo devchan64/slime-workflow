@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import RatioField from "./RatioField.jsx";
 import SnapshotStatus from "./SnapshotStatus.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
@@ -146,7 +147,7 @@ export function WaypointReplacement({detail,onSaved,onDirtyChange,onBusyChange,o
     try{
       const draft={id:detail.document.id,revision:detail.revision,effect:JSON.parse(source)};
       parsed=true;
-      const result=await untilAborted(managementCommand("hermes-agent","hermes-waypoint-preview",{draft},{signal:controller.signal}),controller.signal);
+      const result=await untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesWaypointPreview,{draft},{signal:controller.signal}),controller.signal);
       if(previewRequest.current!==controller)return;
       if(sourceRevision.current!==revisionAtStart)throw new Error("검토 중 입력이 변경되었습니다. 다시 확인하세요.");
       if(!/^[a-f0-9]{64}$/.test(result?.review_sha256 || "") || result.after?.id!==draft.effect.id || [result.after?.image,result.after?.animation,result.note].some(value=>typeof value!=="string"))throw new Error("교체 검토 결과를 확인할 수 없습니다.");
@@ -161,7 +162,7 @@ export function WaypointReplacement({detail,onSaved,onDirtyChange,onBusyChange,o
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setError("");setBusy(true);
     try{
-      const result=await untilAborted(managementCommand("hermes-agent","hermes-waypoint-replace",{
+      const result=await untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesWaypointReplace,{
         request_id:pending.requestId,draft:pending.draft,review_sha256:pending.result.review_sha256
       },{signal:controller.signal}),controller.signal);
       if(submitting.current!==controller)return;
@@ -220,7 +221,7 @@ export function Alignment({detail,onDirtyChange,onBusyChange,onUncertain,onSaved
     let dispatched=false,requestId="";
     try{
       requestId=crypto.randomUUID();dispatched=true;
-      const result=await untilAborted(managementCommand("map-assets","effect-save",{id:detail.document.id,expectedRevision:revision,requestId,alignment},{signal:controller.signal}),controller.signal);
+      const result=await untilAborted(managementCommand(managementServiceIds.mapAssets,managementCommandIds.effectSave,{id:detail.document.id,expectedRevision:revision,requestId,alignment},{signal:controller.signal}),controller.signal);
       if(submitting.current!==controller)return;
       if(!validEffectSaveResponse(result))throw new Error("저장 응답의 상태·리비전·세대를 확인할 수 없습니다.");
       setRevision(result.revision);setValues(alignment);setSavedValues(alignment);
@@ -268,7 +269,7 @@ export default function EffectEditor(){
   useEffect(()=>{
     let active=true;const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),30000);
     listPending.current=true;setBusy(true);setError("");setErrorScope("");
-    untilAborted(managementCommand("map-assets","effect-list",{},{signal:controller.signal}),controller.signal).then(result=>{
+    untilAborted(managementCommand(managementServiceIds.mapAssets,managementCommandIds.effectList,{},{signal:controller.signal}),controller.signal).then(result=>{
       if(!validEffectList(result))throw new Error("이펙트 목록 응답을 확인할 수 없습니다.");
       if(active){if(detail && !result.effects.some(item=>item.id===detail.document.id)){restoreStaleFocus.current=Boolean(detailFields.current?.contains(document.activeElement));setDetailStale(true);}setEffects(result.effects);setListCheckedAt(new Date());select(old=>old || result.effects[0]?.id || "");}
     }).catch(problem=>{if(active){setErrorScope("list");setError(problem?.name==="AbortError" ? "이펙트 목록 조회 시간이 초과됐습니다. 목록을 새로고침하세요." : problem instanceof TypeError ? "이펙트 목록 서버에 연결하지 못했습니다. 목록을 새로고침하세요." : problem?.message ? requestErrorMessage(problem) : "이펙트 목록을 불러오지 못했습니다. 목록을 새로고침하세요.");}}).finally(()=>{clearTimeout(timeout);if(active){listPending.current=false;setBusy(false);}});
@@ -281,7 +282,7 @@ export default function EffectEditor(){
     const controller=new AbortController();detailRequest.current=controller;
     const timeout=setTimeout(()=>controller.abort(),30000);
     try{
-      const result=await untilAborted(managementCommand("map-assets","effect-load",{id:selected},{signal:controller.signal}),controller.signal);
+      const result=await untilAborted(managementCommand(managementServiceIds.mapAssets,managementCommandIds.effectLoad,{id:selected},{signal:controller.signal}),controller.signal);
       if(!validEffectDetail(result,selected))throw new Error("선택한 이펙트의 상세 응답을 확인할 수 없습니다.");
       if(detailRequest.current===controller){setDetail(result);setDetailStale(false);setEditorVersion(value=>value+1);}
     }catch(problem){if(detailRequest.current===controller){if(detail)setDetailStale(true);setErrorScope("detail");setError(problem?.name==="AbortError" ? "이펙트 조회 시간이 초과됐습니다. 다시 불러오세요." : problem instanceof TypeError ? "이펙트 서버에 연결하지 못했습니다. 다시 불러오세요." : problem?.message ? requestErrorMessage(problem) : "이펙트 상세를 불러오지 못했습니다. 다시 불러오세요.");}}

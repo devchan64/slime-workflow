@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
@@ -34,13 +35,13 @@ export default function BillboardLifecycle({texture,onComplete,onInteractionChan
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setPlan(null);setMessage("");
     try{
-      const catalog=await untilAborted(managementCommand("map-assets","asset-list",{},{signal:controller.signal}),controller.signal);
+      const catalog=await untilAborted(managementCommand(managementServiceIds.mapAssets,managementCommandIds.assetList,{},{signal:controller.signal}),controller.signal);
       if(!catalog || !Array.isArray(catalog.assets) || typeof catalog.revision!=="string")throw new Error("에셋 목록 응답을 확인할 수 없습니다.");
       const asset=catalog.assets.find(item=>item.texture===texture);
       if(!asset)throw new Error("등록 목록에서 선택한 에셋을 찾을 수 없습니다.");
       const identity={texture,revision:catalog.revision};
       if(kind==="retire"){
-        const result=await untilAborted(managementCommand("map-assets","asset-retire-preview",identity,{signal:controller.signal}),controller.signal);
+        const result=await untilAborted(managementCommand(managementServiceIds.mapAssets,managementCommandIds.assetRetirePreview,identity,{signal:controller.signal}),controller.signal);
         if(!validRetirementPreview(result,texture))throw new Error("폐기 영향을 확인할 수 없습니다.");
         setPlan({kind,request:{...identity,token:result.token},maps:result.maps,storage:result.storage});
       }else{
@@ -70,7 +71,7 @@ export default function BillboardLifecycle({texture,onComplete,onInteractionChan
     setBusy(true);setMessage("");
     const retiring=plan.kind==="retire";
     try{
-      const result=await untilAborted(managementCommand("map-assets",retiring?"asset-retire":"resize",plan.request,{signal:controller.signal}),controller.signal);
+      const result=await untilAborted(managementCommand(managementServiceIds.mapAssets,retiring ? managementCommandIds.assetRetire : managementCommandIds.resize,plan.request,{signal:controller.signal}),controller.signal);
       if(saving.current!==controller)return;
       if(retiring && (result.retired!==true || result.texture!==texture))throw new Error("폐기 결과를 확인할 수 없습니다.");
       if(!retiring && !validResizeResult(result,plan,texture))throw new Error("축소 결과를 확인할 수 없습니다.");

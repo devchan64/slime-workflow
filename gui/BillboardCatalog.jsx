@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import BillboardCandidatePreview from './BillboardCandidatePreview.jsx';
 import SnapshotStatus from "./SnapshotStatus.jsx";
 import BillboardLifecycle from "./BillboardLifecycle.jsx";
@@ -56,7 +57,7 @@ export default function BillboardCatalog({choose}){
     const controller=new AbortController(),timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setLoading(true);setError("");
     readBillboardPage(request,part=>untilAborted(
-      managementCommand("hermes-agent","hermes-billboard-catalog",part,{signal:controller.signal}),controller.signal
+      managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesBillboardCatalog,part,{signal:controller.signal}),controller.signal
     )).then(result=>{
       if(active){setPage(result);setDisplayedRequest(request);setLoading(false);}
     }).catch(problem=>{if(active){setError(timedOut ? "카탈로그 조회 시간이 초과됐습니다. 다시 검색하세요." : requestErrorMessage(problem));setLoading(false);}}).finally(()=>clearTimeout(timeout));

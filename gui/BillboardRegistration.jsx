@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
@@ -36,7 +37,7 @@ export default function BillboardRegistration({onSaved}){
     setBusy(true);setMessage("");setMessageError(false);
     let result;
     try{
-      result=await untilAborted(managementCommand("map-assets","asset-register",review,{signal:controller.signal}),controller.signal);
+      result=await untilAborted(managementCommand(managementServiceIds.mapAssets,managementCommandIds.assetRegister,review,{signal:controller.signal}),controller.signal);
       if(saving.current!==controller)return;
       if(!confirmedBillboardRegistration(review,result))throw new Error("등록 응답이 검토한 대상과 일치하지 않습니다.");
     }catch(problem){

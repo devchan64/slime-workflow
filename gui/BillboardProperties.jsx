@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {BILLBOARD_GRADIENT_DEFAULTS} from "./ui/map/vendor/field-renderer/field-renderer.mjs";
 import {billboardNumberInput} from "./billboardNumberInput.mjs";
 import BillboardHistory,{receiptLabel} from "./BillboardHistory.jsx";
@@ -103,7 +104,7 @@ export default function BillboardProperties({texture,detailRef,mapUsage,children
   async function read(command,payload){
     const controller=new AbortController();readRequest.current=controller;let timedOut=false;
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
-    try{return await untilAborted(managementCommand("hermes-agent",command,payload,{signal:controller.signal}),controller.signal);}
+    try{return await untilAborted(managementCommand(managementServiceIds.hermesAgent,command,payload,{signal:controller.signal}),controller.signal);}
     catch(problem){if(timedOut)throw new Error("조회 시간이 초과됐습니다. 다시 시도하세요.");throw problem;}
     finally{clearTimeout(timeout);if(readRequest.current===controller)readRequest.current=null;}
   }
@@ -162,7 +163,7 @@ export default function BillboardProperties({texture,detailRef,mapUsage,children
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setRequestId(review.id);setBusy(true);setNotice("");setSaveWarning("");
     try{
-      const record=await untilAborted(managementCommand("hermes-agent","hermes-billboard-save",{request_id:review.id,draft:review.draft,
+      const record=await untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesBillboardSave,{request_id:review.id,draft:review.draft,
         token:review.result.token,review_sha256:review.result.review_sha256},{signal:controller.signal}),controller.signal);
       if(saving.current!==controller)return;
       if(record.state!=="completed" || record.request_id!==review.id || typeof record.saved!=="boolean")throw new Error("저장 결과 확인 필요 · 접수 "+review.id);

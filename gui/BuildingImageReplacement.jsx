@@ -1,3 +1,4 @@
+import {managementServiceIds} from "./managementIds.mjs";
 import React,{useEffect,useId,useRef,useState} from "react";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import ActionButton from "./ActionButton.jsx";
@@ -38,7 +39,7 @@ export default function BuildingImageReplacement({building,generation,selectedIm
       const imageBase64=saveReviewedImage ? replacementReview.imageBase64 : await readLocalImageBase64(candidateImageFile,replacementOptions);
       const replacementPayload={texture:building.texture,imageBase64};
       if(saveReviewedImage)replacementPayload.reviewSha256=replacementReview.reviewSha256;
-      const replacementResult=await managementCommand("map-assets",saveReviewedImage ? "building-replace" : "building-replace-preview",replacementPayload,replacementOptions);
+      const replacementResult=await managementCommand(managementServiceIds.mapAssets,saveReviewedImage ? "building-replace" : "building-replace-preview",replacementPayload,replacementOptions);
       if(replacementResult?.texture!==building.texture || replacementResult.generation!==generation ||
           replacementResult.before?.sha256!==building.imageSha256 || !/^[a-f0-9]{64}$/.test(replacementResult.reviewSha256) ||
           !replacementResult.after?.sha256 || !Array.isArray(replacementResult.maps)){

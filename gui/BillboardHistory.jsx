@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import {GalleryList, GalleryListItem} from "./GalleryCard.jsx";
 import React,{useEffect,useState} from "react";
@@ -19,7 +20,7 @@ export default function BillboardHistory({texture,labels,refresh}){
     let active=true;
     const timer=setTimeout(()=>controller.abort(),30000);
     setStatus("수정 이력을 불러오는 중입니다.");
-    managementCommand("hermes-agent","hermes-billboard-history",{texture},{signal:controller.signal})
+    managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesBillboardHistory,{texture},{signal:controller.signal})
       .then(data=>{
         if(!active)return;
         if(data.texture!==texture || !Array.isArray(data.items))throw new Error("수정 이력 응답을 확인할 수 없습니다.");

@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
@@ -29,7 +30,7 @@ export default function BillboardCrop({source,busy,setBusy,onSaved}){
     setReview(null);setMessage("");setBusy(true);
     try{
       const request={texture:source.texture,revision:source.revision,alphaThreshold:"auto"};
-      const result=await untilAborted(managementCommand("map-assets","asset-crop-preview",request,{signal:controller.signal}),controller.signal);
+      const result=await untilAborted(managementCommand(managementServiceIds.mapAssets,managementCommandIds.assetCropPreview,request,{signal:controller.signal}),controller.signal);
       if(!validCropPreview(result,source.texture))throw new Error("크롭 범위를 확인할 수 없습니다.");
       setReview({result,request:{...request,token:result.token}});
     }catch(error){if(!controller.signal.aborted || timedOut)setMessage(timedOut ? "크롭 범위 조회 시간이 초과됐습니다. 다시 확인하세요." : "크롭 범위를 확인하지 못했습니다. 다시 시도하세요. · "+requestErrorMessage(error));}
@@ -42,7 +43,7 @@ export default function BillboardCrop({source,busy,setBusy,onSaved}){
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setMessage("");setSaveWarning("");
     try{
-      const result=await untilAborted(managementCommand("map-assets","asset-crop",review.request,{signal:controller.signal}),controller.signal);
+      const result=await untilAborted(managementCommand(managementServiceIds.mapAssets,managementCommandIds.assetCrop,review.request,{signal:controller.signal}),controller.signal);
       if(saveRequest.current!==controller)return;
       if(!validCropSave(result,review.request,review.result))throw new Error("원본 크롭 저장 결과의 대상을 확인할 수 없습니다.");
       onSaved({restoreFocus:restoreFocus.current});

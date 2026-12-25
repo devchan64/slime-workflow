@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {DecimalStepField} from './RatioField.jsx';
 import JobIdentifier from './JobIdentifier.jsx';
 import GeneratorSectionCard from './GeneratorSectionCard.jsx';
@@ -10,14 +11,14 @@ import {requestErrorMessage} from './requestError.mjs';
 
 export function SendBuildingReview({id,status}){
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[candidate,setCandidate]=useState(null);
-  async function send(){if(busy)return;setBusy(true);setError('');try{const result=await managementCommand('minimax-h3-image','building-review-send',{id});if(result?.id!==id || !/^[a-f0-9]{64}$/.test(result?.sha256 || ''))throw Error('임시 후보를 확인할 수 없습니다.');setCandidate(result);}catch(problem){setError(requestErrorMessage(problem));}finally{setBusy(false);}}
+  async function send(){if(busy)return;setBusy(true);setError('');try{const result=await managementCommand(managementServiceIds.minimaxH3Image,managementCommandIds.buildingReviewSend,{id});if(result?.id!==id || !/^[a-f0-9]{64}$/.test(result?.sha256 || ''))throw Error('임시 후보를 확인할 수 없습니다.');setCandidate(result);}catch(problem){setError(requestErrorMessage(problem));}finally{setBusy(false);}}
   return <section className="history-review-action" aria-label="건물 검수로 보내기"><button className="history-action-review" type="button" disabled={busy || status!=='completed'} aria-describedby={status!=='completed' ? 'review-reason-'+id : undefined} onClick={send}>{busy ? '임시 저장 중…' : '검수로 보내기'}</button>{status!=='completed' && <p id={'review-reason-'+id}>완료된 이미지에서 사용할 수 있습니다.</p>}{error && <p role="alert">{error}</p>}{candidate && <p role="status">임시 후보를 저장했습니다. {candidate.expires_at && <>보존 기한 · {new Date(candidate.expires_at*1000).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"})} · </>}<a href={'/management/frame/building-editor/?candidate='+encodeURIComponent(id)+'&sha256='+candidate.sha256+'#building-candidate'} target="_blank" rel="noopener">건물 검수 페이지 열기 (새 탭)</a></p>}</section>;
 }
 export default function BuildingReviewCandidate(){
   const params=new URLSearchParams(location.search),id=params.get('candidate'),sha=params.get('sha256');
   const [state,setState]=useState(null),[revision,retry]=useState(0);
   useEffect(()=>{if(!id && !sha)return;let active=true,timedOut=false;const controller=new AbortController(),timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);if(!validGenerationJobId(id) || !/^[a-f0-9]{64}$/.test(sha || '')){setState({error:'후보 식별자를 확인하세요.'});clearTimeout(timer);return;}
-    setState({loading:true});untilAborted(managementCommand('minimax-h3-image','building-review-read',{id,sha256:sha},{signal:controller.signal}),controller.signal).then(value=>{if(value?.id!==id || value?.sha256!==sha || typeof value.image_base64!=='string')throw Error('후보 응답을 확인할 수 없습니다.');if(active)setState({image:value.image_base64,expires:value.expires_at});}).catch(problem=>{if(active)setState({error:timedOut ? '후보 조회 시간이 초과됐습니다.' : requestErrorMessage(problem)});}).finally(()=>clearTimeout(timer));return()=>{active=false;clearTimeout(timer);controller.abort();};},[id,sha,revision]);
+    setState({loading:true});untilAborted(managementCommand(managementServiceIds.minimaxH3Image,managementCommandIds.buildingReviewRead,{id,sha256:sha},{signal:controller.signal}),controller.signal).then(value=>{if(value?.id!==id || value?.sha256!==sha || typeof value.image_base64!=='string')throw Error('후보 응답을 확인할 수 없습니다.');if(active)setState({image:value.image_base64,expires:value.expires_at});}).catch(problem=>{if(active)setState({error:timedOut ? '후보 조회 시간이 초과됐습니다.' : requestErrorMessage(problem)});}).finally(()=>clearTimeout(timer));return()=>{active=false;clearTimeout(timer);controller.abort();};},[id,sha,revision]);
   useEffect(()=>{if(!state?.expires || !state.image)return;const delay=Math.max(0,state.expires*1000-Date.now());const timer=setTimeout(()=>setState({error:'임시 후보의 7일 보존 기간이 만료됐습니다. 생성 이력에서 다시 검수로 보내세요.'}),Math.min(delay,2147483647));return()=>clearTimeout(timer);},[state?.expires,state?.image]);
   if(!id && !sha)return null;
   const historyUrl='/management/frame/minimax-h3-image-history/?form=building&job='+encodeURIComponent(id)+'#job-result';
@@ -39,7 +40,7 @@ function CandidatePreview({id,image,retry}){
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),10000);
     let active=true;
-    untilAborted(managementCommand('minimax-h3-image','status',{id},{signal:controller.signal}),controller.signal)
+    untilAborted(managementCommand(managementServiceIds.minimaxH3Image,managementCommandIds.status,{id},{signal:controller.signal}),controller.signal)
       .then(record=>{
         if(record?.id!==id)throw Error();
         const hash=record.request?.reference_snapshots?.find(item=>item.order===1)?.sha256;

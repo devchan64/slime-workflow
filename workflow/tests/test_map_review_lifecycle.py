@@ -10,7 +10,9 @@ class MapReviewLifecycleTests(unittest.TestCase):
         source=(Path(__file__).resolve().parents[2]/'gui/MapReview.jsx').read_text()
         check='async function inspectSaveRevision(event){'+source.split('async function inspectSaveRevision(event){',1)[1].split('\n  async function inspectCell',1)[0]
         script=r"""
-const assert=require('node:assert/strict');let result,feedback='',reading=false;
+import assert from 'node:assert/strict';
+import {managementCommandIds,managementServiceIds} from './managementIds.mjs';
+let result,feedback='',reading=false;
 const readRequest={current:null},importRequest={current:null},savingRef={current:false};
 const draft={map:'test',revision:'old'},readMap=async()=>result,setReading=value=>reading=value,setFeedback=value=>feedback=value,requestErrorMessage=e=>e.message,restorePreviewFocus={current:false};
 const button={},document={activeElement:button};
@@ -18,33 +20,37 @@ SOURCE
 (async()=>{for(const [revision,word] of [['old','같습니다'],['new','다릅니다']]){result={map:'test',revision};await inspectSaveRevision({currentTarget:button});assert.equal(restorePreviewFocus.current,true);assert.ok(feedback.includes(word));assert.match(feedback,/완료 여부를 판단할 수 없습니다/);assert.equal(reading,false)}
 result={map:'other',revision:'new'};await inspectSaveRevision();assert.match(feedback,/조회 실패/);assert.equal(draft.revision,'old');})().catch(error=>{console.error(error);process.exitCode=1});
 """.replace('SOURCE',check)
-        result=subprocess.run(['node','-e',script],capture_output=True,text=True,timeout=10)
+        result=subprocess.run(['node','--input-type=module','-e',script],cwd=Path(__file__).resolve().parents[2]/'gui',capture_output=True,text=True,timeout=10)
         self.assertEqual(result.returncode,0,result.stderr)
 
     def test_save_timeout_keeps_draft_and_reports_uncertainty(self):
         root=Path(__file__).resolve().parents[2]
         source=(root/'gui/MapReview.jsx').read_text()
         save='async function save(event){'+source.split('async function save(event){',1)[1].split('\n  async function inspectCell',1)[0]
-        until=(root/'gui/managementCommand.js').read_text().split('\nexport async function managementCommand',1)[0].replace('export async function','async function')
+
         script=r"""
-const assert=require('node:assert/strict');let timer,calls=0,feedback='',reading=false,saving=false,changed=false;
+import assert from 'node:assert/strict';
+import {managementCommandIds,managementServiceIds} from './managementIds.mjs';
+let timer,calls=0,feedback='',reading=false,saving=false,changed=false;
 const window={},readRequest={current:null},importRequest={current:null};
 const draft={map:'test'},preview={token:'token'},savingRef={current:false},restorePreviewFocus={current:false};
 const setTimeout=fn=>{timer=fn;return 1},clearTimeout=()=>{},managementCommand=()=>{calls++;return new Promise(()=>{})};
 const mapDraftSaveReason=()=>'',setSaving=value=>saving=value,setReading=value=>reading=value,setFeedback=value=>feedback=value,setPreview=()=>{},setSaveUncertain=()=>{};
 const requestErrorMessage=e=>e.message,setDraft=()=>changed=true;
-UNTIL
+import {untilAborted} from './managementCommand.js';
 SOURCE
 (async()=>{const pending=save();await save();assert.equal(calls,1);timer();await pending;assert.equal(changed,false);assert.equal(reading,false);assert.equal(saving,false);assert.equal(savingRef.current,false);assert.match(feedback,/원본 상태를 확인/);assert.match(feedback,/초과/);})().catch(e=>{console.error(e);process.exitCode=1});
-""".replace('SOURCE',save).replace('UNTIL',until)
-        result=subprocess.run(['node','-e',script],capture_output=True,text=True,timeout=10)
+""".replace('SOURCE',save)
+        result=subprocess.run(['node','--input-type=module','-e',script],cwd=Path(__file__).resolve().parents[2]/'gui',capture_output=True,text=True,timeout=10)
         self.assertEqual(result.returncode,0,result.stderr)
 
     def test_new_edit_requires_autosave_confirmation(self):
         source=(Path(__file__).resolve().parents[2]/'gui/MapReview.jsx').read_text()
         apply='async function applyDraft(next,action,stroke=null,event=null){'+source.split('async function applyDraft(next,action,stroke=null,event=null){',1)[1].split('\n  async function save(',1)[0]
         script=r"""
-const assert=require('node:assert/strict');let storageFailed=false,applied=false;
+import assert from 'node:assert/strict';
+import {managementCommandIds,managementServiceIds} from './managementIds.mjs';
+let storageFailed=false,applied=false;
 const window={},readRequest={current:null},importRequest={current:null},savingRef={current:false};
 const cellDirty=false,draft={map:'test'},past=[],future=[],cell=null;
 const readMap=async()=>({render:{},cells:1,reachable:2}),validMapDraftPreview=()=>true,applyMapPreview=async()=>{};
@@ -53,7 +59,7 @@ const setReading=()=>{},setPreview=()=>{},setFeedback=()=>{},setPast=()=>{},setF
 SOURCE
 (async()=>{await applyDraft({map:'test'},'edit');assert.equal(applied,true);})().catch(error=>{console.error(error);process.exitCode=1});
 """.replace('SOURCE',apply)
-        result=subprocess.run(['node','-e',script],capture_output=True,text=True,timeout=10)
+        result=subprocess.run(['node','--input-type=module','-e',script],cwd=Path(__file__).resolve().parents[2]/'gui',capture_output=True,text=True,timeout=10)
         self.assertEqual(result.returncode,0,result.stderr)
 
     def test_unsaved_cell_guards_same_tab_and_unload(self):
@@ -61,7 +67,9 @@ SOURCE
         guard='function guardNavigation(event){'+source.split('function guardNavigation(event){',1)[1].split('\n  const maxColumn=',1)[0]
         effect='useEffect(()=>{'+source.split('const cellDirty=isMapCellDirty(cell,cellOriginal);',1)[1].split('useEffect(()=>{',1)[1].split('},[cellDirty,unsafeAutosave,saving,saveUncertain,field]);',1)[0]+'},[cellDirty,unsafeAutosave,saving,saveUncertain,field]);'
         script=r"""
-const assert=require('node:assert/strict');let cellDirty=true,unsafeAutosave=false,saving=false,saveUncertain=false,message='',blocked=false,handler,removed=false,cleanup;const field=true;
+import assert from 'node:assert/strict';
+import {managementCommandIds,managementServiceIds} from './managementIds.mjs';
+let cellDirty=true,unsafeAutosave=false,saving=false,saveUncertain=false,message='',blocked=false,handler,removed=false,cleanup;const field=true;
 const setFeedback=value=>message=value;
 const window={addEventListener:(name,fn)=>{assert.equal(name,'beforeunload');handler=fn},removeEventListener:(name,fn)=>{removed=fn===handler}};
 const useEffect=fn=>{cleanup=fn()};
@@ -79,14 +87,16 @@ unsafeAutosave=false;saving=true;blocked=false;guardNavigation(event({}));assert
 assert.equal(typeof handler,'function');cleanup();saving=false;saveUncertain=true;handler=null;EFFECT
 assert.equal(typeof handler,'function');cleanup();
 """.replace('GUARD',guard).replace('EFFECT',effect)
-        result=subprocess.run(['node','-e',script],capture_output=True,text=True,timeout=10)
+        result=subprocess.run(['node','--input-type=module','-e',script],cwd=Path(__file__).resolve().parents[2]/'gui',capture_output=True,text=True,timeout=10)
         self.assertEqual(result.returncode,0,result.stderr)
 
     def test_failed_preview_preserves_draft_and_history(self):
         source=(Path(__file__).resolve().parents[2]/'gui/MapReview.jsx').read_text()
         apply='async function applyDraft(next,action,stroke=null,event=null){'+source.split('async function applyDraft(next,action,stroke=null,event=null){',1)[1].split('\n  async function save(',1)[0]
         script=r"""
-const assert=require('node:assert/strict');let draftState='old',history='old',feedback='',reading=false;
+import assert from 'node:assert/strict';
+import {managementCommandIds,managementServiceIds} from './managementIds.mjs';
+let draftState='old',history='old',feedback='',reading=false;
 const window={},readRequest={current:null},importRequest={current:null},savingRef={current:false};
 const cellDirty=false,draft={map:'test'},past=[],future=[],cell=null;
 const requestErrorMessage=error=>error.message;
@@ -96,7 +106,7 @@ const setPreview=()=>{},setFuture=()=>{},setCell=()=>{},setCellOriginal=()=>{};
 SOURCE
 (async()=>{await applyDraft({map:'test'},'edit');assert.equal(draftState,'old');assert.equal(history,'old');assert.equal(reading,false);assert.match(feedback,/미리보기 실패/);})().catch(error=>{console.error(error);process.exitCode=1});
 """.replace('SOURCE',apply)
-        result=subprocess.run(['node','-e',script],capture_output=True,text=True,timeout=10)
+        result=subprocess.run(['node','--input-type=module','-e',script],cwd=Path(__file__).resolve().parents[2]/'gui',capture_output=True,text=True,timeout=10)
         self.assertEqual(result.returncode,0,result.stderr)
 
     def test_cancelled_preview_does_not_apply_late_images(self):
@@ -122,13 +132,15 @@ await assert.rejects(window.mapReviewApplyDraft({id:'different',name:'wrong'}),/
         root=Path(__file__).resolve().parents[2]
         source=(root/'gui/MapReview.jsx').read_text()
         importer='async function importDraft(file,focused=false){'+source.split('async function importDraft(file,focused=false){',1)[1].split('\n  async function discardDraft(event)',1)[0]
-        until=(root/'gui/managementCommand.js').read_text().split('\nexport async function managementCommand',1)[0].replace('export async function','async function')
+
         script=r"""
-const assert=require('node:assert/strict');let resolve,applied=[],feedback='',reading=false;
+import assert from 'node:assert/strict';
+import {managementCommandIds,managementServiceIds} from './managementIds.mjs';
+let resolve,applied=[],feedback='',reading=false;
 const window={};
 const draft={map:'test',revision:'r'},importRequest={current:null},readRequest={current:null},savingRef={current:false},restoreImportFocus={current:false};
 const setReading=value=>reading=value,setImportError=value=>feedback=value,requestErrorMessage=e=>e.message,applyDraft=async(value,action)=>applied.push([value,action]);
-UNTIL
+import {untilAborted} from './managementCommand.js';
 SOURCE
 (async()=>{
  await importDraft({text:async()=>JSON.stringify({version:1,state:{draft:{map:'test',revision:'r',cells:[]}}})});
@@ -139,8 +151,8 @@ SOURCE
  feedback='';const pending=importDraft({text:()=>new Promise(done=>resolve=done)});importRequest.current.abort();await pending;
  resolve(JSON.stringify({map:'test',revision:'r'}));await Promise.resolve();assert.equal(applied.length,2);assert.equal(feedback,'');assert.equal(importRequest.current,null);
 })().catch(error=>{console.error(error);process.exitCode=1});
-""".replace('SOURCE',importer).replace('UNTIL',until)
-        result=subprocess.run(['node','-e',script],capture_output=True,text=True,timeout=10)
+""".replace('SOURCE',importer)
+        result=subprocess.run(['node','--input-type=module','-e',script],cwd=Path(__file__).resolve().parents[2]/'gui',capture_output=True,text=True,timeout=10)
         self.assertEqual(result.returncode,0,result.stderr)
 
     def test_import_timeout_does_not_apply_late_file(self):
@@ -179,7 +191,9 @@ fail=false;run();assert.equal(discardedRecovery.current.has('test'),false);asser
         source=(Path(__file__).resolve().parents[2]/'gui/MapReview.jsx').read_text()
         save='async function save(event){'+source.split('async function save(event){',1)[1].split('\n  async function inspectCell',1)[0]
         script=r"""
-const assert=require('node:assert/strict');let draftState='old',notice='',feedback='',reading=false;
+import assert from 'node:assert/strict';
+import {managementCommandIds,managementServiceIds} from './managementIds.mjs';
+let draftState='old',notice='',feedback='',reading=false;
 const window={},readRequest={current:null},importRequest={current:null};
 const draft={map:'test'},preview={token:'token'},discardedRecovery={current:new Set()},savingRef={current:false},restorePreviewFocus={current:false};
 const untilAborted=promise=>promise,setSaving=()=>{};
@@ -190,14 +204,16 @@ const setCell=()=>{},setSource=()=>{},setPreview=()=>{},setPast=()=>{},setFuture
 SOURCE
 (async()=>{await save();assert.equal(draftState,null);assert.equal(reading,false);assert.equal(discardedRecovery.current.has('test'),true);assert.match(notice,/자동 복원/);assert.match(feedback,/저장 완료/);})().catch(error=>{console.error(error);process.exitCode=1});
 """.replace('SOURCE',save)
-        result=subprocess.run(['node','-e',script],capture_output=True,text=True,timeout=10)
+        result=subprocess.run(['node','--input-type=module','-e',script],cwd=Path(__file__).resolve().parents[2]/'gui',capture_output=True,text=True,timeout=10)
         self.assertEqual(result.returncode,0,result.stderr)
 
     def test_discard_restores_original_even_when_storage_removal_fails(self):
         source=(Path(__file__).resolve().parents[2]/'gui/MapReview.jsx').read_text()
         discard='async function discardDraft(event){'+source.split('async function discardDraft(event){',1)[1].split('\n  function discardRecovery()',1)[0]
         script=r"""
-const assert=require('node:assert/strict');
+import assert from 'node:assert/strict';
+import {managementCommandIds,managementServiceIds} from './managementIds.mjs';
+
 let applied=false,feedback='',notice='',draftState='old',reading=false;
 const readRequest={current:null},importRequest={current:null},savingRef={current:false};
 const draft={map:'test'},discardedRecovery={current:new Set()},feedbackFocusOrigin={current:null},window={confirm:()=>true},document={activeElement:null};
@@ -209,7 +225,7 @@ const setCell=()=>{},setSource=()=>{},setPreview=()=>{},setPast=()=>{},setFuture
 SOURCE
 (async()=>{await discardDraft();assert.equal(applied,true);assert.equal(draftState,null);assert.equal(reading,false);assert.equal(discardedRecovery.current.has('test'),true);assert.match(notice,/자동 복원/);assert.match(feedback,/원본/);})().catch(error=>{console.error(error);process.exitCode=1});
 """.replace('SOURCE',discard)
-        result=subprocess.run(['node','-e',script],capture_output=True,text=True,timeout=10)
+        result=subprocess.run(['node','--input-type=module','-e',script],cwd=Path(__file__).resolve().parents[2]/'gui',capture_output=True,text=True,timeout=10)
         self.assertEqual(result.returncode,0,result.stderr)
 
     def test_invalid_map_keeps_selector_available_and_empty_catalog_is_explained(self):

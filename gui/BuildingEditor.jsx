@@ -1,3 +1,4 @@
+import {BUILDING_COMMAND_PREFIX, managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {BUILDING_GRADIENT_DEFAULTS} from "./ui/map/vendor/field-renderer/field-renderer.mjs";
 import React,{useEffect,useId,useRef,useState} from "react";
 import BuildingImageReplacement from "./BuildingImageReplacement.jsx";
@@ -61,7 +62,7 @@ function BuildingSaveCheck({request,onDismiss}){
     const timer=setTimeout(()=>controller.abort(),30000);
     setChecking(true);setMessage("");setDifferences([]);
     try{
-      const catalog=await managementCommand("map-assets","building-list",{},{signal:controller.signal});
+      const catalog=await managementCommand(managementServiceIds.mapAssets,managementCommandIds.buildingList,{},{signal:controller.signal});
       if(pending.current!==controller)return;
       if(!validBuildingCatalog(catalog))throw new Error("건물 목록 응답을 확인할 수 없습니다.");
       const building=catalog.assets.find(asset=>asset.texture===request.texture);
@@ -172,7 +173,7 @@ export function BuildingProperties({building,generation,busy,disabledReason,setB
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setError("");
     try{
-      const result=await untilAborted(managementCommand("map-assets","building-save",{texture:building.texture,generation,expected,properties},{signal:controller.signal}),controller.signal);
+      const result=await untilAborted(managementCommand(managementServiceIds.mapAssets,managementCommandIds.buildingSave,{texture:building.texture,generation,expected,properties},{signal:controller.signal}),controller.signal);
       if(saving.current!==controller)return;
       if(!validBuildingChange(result,building.texture,generation,null,properties))throw new Error("저장 응답의 대상이나 속성을 확인할 수 없습니다.");
       onSaved(building.texture);
@@ -228,21 +229,41 @@ export function BuildingProperties({building,generation,busy,disabledReason,setB
   </fieldset></form>;
 }
 
-export async function buildingCommand(action,payload,{signal,onDispatch}={}){
-  const bytes=new TextEncoder().encode(JSON.stringify(payload));
-  const controller=new AbortController();let timedOut=false;
-  const abort=()=>controller.abort();
-  if(signal?.aborted)controller.abort();else signal?.addEventListener("abort",abort,{once:true});
-  const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
-  let dispatched=false;
-  try{
-    const digest=new Uint8Array(await untilAborted(crypto.subtle.digest("SHA-256",bytes),controller.signal));
-    if(controller.signal.aborted)throw new DOMException("건물 요청이 중단됐습니다.","AbortError");
-    const requestId="building-"+action+"-"+Array.from(digest,b=>b.toString(16).padStart(2,"0")).join("");
-    dispatched=true;onDispatch?.();
-    return await untilAborted(managementCommand("map-assets","building-"+action,{...payload,requestId},{signal:controller.signal}),controller.signal);
-  }catch(error){if(timedOut)throw new Error(dispatched ? "건물 요청 응답 시간이 초과됐습니다." : "건물 요청 준비 시간이 초과됐습니다. 다시 시도하세요.");throw error;}
-  finally{clearTimeout(timer);signal?.removeEventListener("abort",abort);}
+export async function buildingCommand(action, payload, {signal, onDispatch} = {}) {
+  const buildingCommandName = BUILDING_COMMAND_PREFIX + action;
+  const serializedBuildingRequest = new TextEncoder().encode(JSON.stringify(payload));
+  const buildingRequestController = new AbortController();
+  const abortBuildingRequest = () => buildingRequestController.abort();
+  if (signal?.aborted) abortBuildingRequest();
+  else signal?.addEventListener("abort", abortBuildingRequest, {once: true});
+
+  let requestTimedOut = false;
+  let requestWasDispatched = false;
+  const buildingRequestTimer = setTimeout(() => {
+    requestTimedOut = true;
+    abortBuildingRequest();
+  }, 30000);
+
+  try {
+    const requestAbortSignal = buildingRequestController.signal;
+    const buildingRequestDigest = await untilAborted(crypto.subtle.digest("SHA-256", serializedBuildingRequest), requestAbortSignal);
+    if (requestAbortSignal.aborted) throw new DOMException("건물 요청이 중단됐습니다.", "AbortError");
+    const requestDigestHex = Array.from(new Uint8Array(buildingRequestDigest), digestByteValue =>
+      digestByteValue.toString(16).padStart(2, "0")).join("");
+    const requestId = buildingCommandName + "-" + requestDigestHex;
+
+    // 전송 이후의 시간 초과는 서버가 요청을 접수했을 수 있어 즉시 재시도하지 않는다.
+    requestWasDispatched = true;
+    onDispatch?.();
+    return await untilAborted(managementCommand(managementServiceIds.mapAssets, buildingCommandName,
+      {...payload, requestId}, {signal: requestAbortSignal}), requestAbortSignal);
+  } catch (buildingRequestError) {
+    if (!requestTimedOut) throw buildingRequestError;
+    throw new Error(requestWasDispatched ? "건물 요청 응답 시간이 초과됐습니다." : "건물 요청 준비 시간이 초과됐습니다. 다시 시도하세요.");
+  } finally {
+    clearTimeout(buildingRequestTimer);
+    signal?.removeEventListener("abort", abortBuildingRequest);
+  }
 }
 
 export function BuildingRegistration({generation,busy,disabledReason,setBusy,onRegistered}){
@@ -365,7 +386,7 @@ export default function BuildingEditor(){
     const controller=new AbortController();
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setLoading(true);setError("");
-    untilAborted(managementCommand("map-assets","building-list",{},{signal:controller.signal}),controller.signal).then(result=>{
+    untilAborted(managementCommand(managementServiceIds.mapAssets,managementCommandIds.buildingList,{},{signal:controller.signal}),controller.signal).then(result=>{
       if(!validBuildingCatalog(result))throw new Error("건물 목록 응답을 확인할 수 없습니다.");
       if(active){
         setPreviewIndex(0);setCatalog(result);setCatalogVersion(value=>value+1);setCheckedAt(new Date());

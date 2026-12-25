@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import MapPaletteEditor from "./MapPaletteEditor.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 
@@ -77,7 +78,7 @@ export default function MapReview(){
   async function readMap(command,payload){
     const controller=new AbortController();readRequest.current=controller;let timedOut=false;
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
-    try{return await untilAborted(managementCommand("map-assets",command,payload,{signal:controller.signal}),controller.signal);}
+    try{return await untilAborted(managementCommand(managementServiceIds.mapAssets,command,payload,{signal:controller.signal}),controller.signal);}
     catch(problem){if(timedOut)throw new Error("지도 조회 또는 초안 검증 시간이 초과됐습니다. 다시 시도하세요.");throw problem;}
     finally{clearTimeout(timeout);if(readRequest.current===controller)readRequest.current=null;}
   }
@@ -120,7 +121,7 @@ export default function MapReview(){
     feedbackFocusOrigin.current=event?.currentTarget===document.activeElement ? event.currentTarget : null;
     setFeedback("");setReading(true);
     try{
-      const fresh=await readMap("map-edit-load",{map:draft.map});
+      const fresh=await readMap(managementCommandIds.mapEditLoad,{map:draft.map});
       await applyMapPreview(fresh.render);
       let storageError="";
       try{sessionStorage.removeItem(storageKey(draft.map));discardedRecovery.current.delete(draft.map);}
@@ -195,7 +196,7 @@ export default function MapReview(){
     if(event)restorePreviewFocus.current=document.activeElement===event.currentTarget;
     setReading(true);setPreview(null);setFeedback("");
     try{
-      const result=await readMap("map-edit-preview",next);
+      const result=await readMap(managementCommandIds.mapEditPreview,next);
       if(!validMapDraftPreview(result))throw new Error("초안 검증 결과 형식을 확인할 수 없습니다.");
       await applyMapPreview(result.render);
       if(action==="undo"){
@@ -225,7 +226,7 @@ export default function MapReview(){
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},90000);
     setSaving(true);setReading(true);setPreview(null);setFeedback("");
     try{
-      const result=await untilAborted(managementCommand("map-assets","map-edit-save",{...draft,token:preview.token},{signal:controller.signal}),controller.signal);
+      const result=await untilAborted(managementCommand(managementServiceIds.mapAssets,managementCommandIds.mapEditSave,{...draft,token:preview.token},{signal:controller.signal}),controller.signal);
       if(result.map!==draft.map || result.saved!==true)throw new Error("저장 결과를 확인할 수 없습니다.");
       try{sessionStorage.removeItem(storageKey(draft.map));discardedRecovery.current.delete(draft.map);setStorageNotice("");}
       catch(error){discardedRecovery.current.add(draft.map);setStorageNotice("저장 후 탭 임시본을 삭제하지 못했습니다. 페이지를 다시 열면 이전 초안이 자동 복원될 수 있습니다. "+requestErrorMessage(error));}
@@ -238,7 +239,7 @@ export default function MapReview(){
     restorePreviewFocus.current=Boolean(event && event.currentTarget===document.activeElement);
     setReading(true);setFeedback("");
     try{
-      const result=await readMap("map-edit-load",{map:draft.map});
+      const result=await readMap(managementCommandIds.mapEditLoad,{map:draft.map});
       if(result?.map!==draft.map || typeof result.revision!=="string" || !result.revision)throw new Error("원본 리비전을 확인할 수 없습니다.");
       setFeedback((result.revision===draft.revision ? "조회 시점에 원본 리비전이 초안의 기준과 같습니다." : "조회 시점에 원본 리비전이 초안의 기준과 다릅니다.")+" 저장이 아직 진행 중일 수 있으므로 이 조회만으로 저장 완료 여부를 판단할 수 없습니다. 초안을 보관하고 원본 상태를 확인하세요.");
     }catch(error){setFeedback("원본 상태 조회 실패 · "+requestErrorMessage(error));}
@@ -254,7 +255,7 @@ export default function MapReview(){
     setReading(true);
     try{
       const map=window.mapReviewControlOptions().selected;
-      const snapshot=source?.map===map ? source : await readMap("map-edit-load",{map});
+      const snapshot=source?.map===map ? source : await readMap(managementCommandIds.mapEditLoad,{map});
       const originalCell=readMapCell(snapshot,map,selected);
       setSource(snapshot);window.mapReviewSelectedCell=selected;
       let current=draft;
@@ -269,7 +270,7 @@ export default function MapReview(){
           if(saved.version!==1 || !Array.isArray(state?.history) || !Array.isArray(state.future) ||
             ![state.draft,...state.history,...state.future].every(item=>item?.map===map && item.revision===snapshot.revision &&
               Array.isArray(item.cells) && Array.isArray(item.objects)))throw new Error("원본 리비전 또는 임시본 형식이 달라 복원할 수 없습니다.");
-          const checked=await readMap("map-edit-preview",state.draft);
+          const checked=await readMap(managementCommandIds.mapEditPreview,state.draft);
           if(!validMapDraftPreview(checked))throw new Error("복원 초안 검증 결과 형식을 확인할 수 없습니다.");
           await applyMapPreview(checked.render);
           setRecovery(null);current=state.draft;setStorageFailed(true);setPast(state.history);setFuture(state.future);setPreview(checked);
