@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import stat
 import subprocess
+from typing import NamedTuple
 
 MAXIMUM_SNAPSHOT_BYTES = 2 * 1024 * 1024 * 1024
 
@@ -73,33 +74,81 @@ def list_snapshot_source_files(source_repository_path: str | Path) -> list[str]:
     return sorted(set(decode_git_paths(snapshot_file_bytes)))
 
 
-def read_snapshot_source_state(source_repository_path, snapshot_relative_name, *, workspace_links=None):
+FORBIDDEN_SOURCE_COMPONENTS = ('', '..', '.git')
+SNAPSHOT_HEAD_ARGUMENTS = ('rev-parse', 'HEAD')
+
+
+class SnapshotSourceState(NamedTuple):
+    source_device_id: int
+    source_inode_number: int
+    file_size_bytes: int
+    modification_time_ns: int
+    metadata_change_time_ns: int
+    source_file_mode: int
+
+
+def _snapshot_source_state(source_file_stat: os.stat_result) -> SnapshotSourceState:
+    return SnapshotSourceState(
+        source_device_id=source_file_stat.st_dev,
+        source_inode_number=source_file_stat.st_ino,
+        file_size_bytes=source_file_stat.st_size,
+        modification_time_ns=source_file_stat.st_mtime_ns,
+        metadata_change_time_ns=source_file_stat.st_ctime_ns,
+        source_file_mode=source_file_stat.st_mode,
+    )
+
+
+def read_snapshot_source_state(
+    source_repository_path: Path,
+    snapshot_relative_name: str,
+    *,
+    workspace_links: dict[str, str] | None = None,
+) -> tuple[Path, SnapshotSourceState | None]:
+    """허용된 링크는 대상 대신 링크 자체를 기록한다. 삭제됐거나 이전 경로에만 남은 항목은 상태가 없다."""
     snapshot_relative_path = Path(snapshot_relative_name)
-    if snapshot_relative_path.is_absolute() or any(snapshot_part_value in ('', '..', '.git') for snapshot_part_value in snapshot_relative_path.parts):
+    if snapshot_relative_path.is_absolute() or any(
+        snapshot_path_component in FORBIDDEN_SOURCE_COMPONENTS for snapshot_path_component in snapshot_relative_path.parts
+    ):
         raise ValueError('허용되지 않는 작업 공간 경로입니다.')
+
     source_current_path = source_repository_path
-    for snapshot_part_value in snapshot_relative_path.parts:
-        source_current_path = source_current_path / snapshot_part_value
-        if source_current_path.is_symlink():
-            current_link_name = source_current_path.relative_to(source_repository_path).as_posix()
-            allowed_links = {**COMPATIBILITY_LINKS, **(workspace_links or {})}
-            if current_link_name not in allowed_links or os.readlink(source_current_path) != allowed_links[current_link_name]:
-                raise ValueError(f'심볼릭 링크는 격리 작업에 포함할 수 없습니다: {snapshot_relative_name}')
-            if current_link_name != snapshot_relative_name:
-                # 이전 추적 파일은 이동된 원본이 새 경로에서 별도로 복사된다.
-                return source_current_path, None
-            current_link_stat = source_current_path.lstat()
-            return source_current_path, (current_link_stat.st_dev, current_link_stat.st_ino, current_link_stat.st_size, current_link_stat.st_mtime_ns, current_link_stat.st_ctime_ns, current_link_stat.st_mode)
+    for snapshot_path_component in snapshot_relative_path.parts:
+        source_current_path = source_current_path / snapshot_path_component
+        if not source_current_path.is_symlink():
+            continue
+        current_link_name = source_current_path.relative_to(source_repository_path).as_posix()
+        allowed_link_targets = {**COMPATIBILITY_LINKS, **(workspace_links or {})}
+        if current_link_name not in allowed_link_targets or os.readlink(source_current_path) != allowed_link_targets[current_link_name]:
+            raise ValueError(f'심볼릭 링크는 격리 작업에 포함할 수 없습니다: {snapshot_relative_name}')
+        if current_link_name != snapshot_relative_name:
+            # 이전 추적 파일은 이동된 원본이 새 경로에서 별도로 복사된다.
+            return source_current_path, None
+        return source_current_path, _snapshot_source_state(source_current_path.lstat())
+
     try:
         source_current_stat = source_current_path.stat()
     except FileNotFoundError:
         return source_current_path, None
-    # Git can still list the former root symlink while its replacement files are untracked.
+    # 링크가 디렉터리로 바뀌어도 Git은 이전 링크와 새 파일을 함께 나열할 수 있다.
     if snapshot_relative_name in COMPATIBILITY_LINKS and stat.S_ISDIR(source_current_stat.st_mode):
         return source_current_path, None
     if not stat.S_ISREG(source_current_stat.st_mode):
         raise ValueError(f'일반 파일이 아닙니다: {snapshot_relative_name}')
-    return source_current_path, (source_current_stat.st_dev, source_current_stat.st_ino, source_current_stat.st_size, source_current_stat.st_mtime_ns, source_current_stat.st_ctime_ns, source_current_stat.st_mode)
+    return source_current_path, _snapshot_source_state(source_current_stat)
+
+
+def _verify_source_unchanged(
+    source_repository_path: Path,
+    snapshot_relative_name: str,
+    source_original_state: SnapshotSourceState | None,
+    workspace_link_targets: dict[str, str] | None,
+) -> None:
+    """처음에 없던 추적 파일이 복사 도중 다시 생긴 경우도 원본 변경으로 처리한다."""
+    _, source_finished_state = read_snapshot_source_state(
+        source_repository_path, snapshot_relative_name, workspace_links=workspace_link_targets,
+    )
+    if source_original_state != source_finished_state:
+        raise SnapshotSourceChanged(f'격리 작업 복사 중 원본이 변경됐습니다: {snapshot_relative_name}')
 
 
 def copy_snapshot_source_files(source_repository_path, snapshot_workspace_path, *, workspace_links=None):
@@ -112,7 +161,7 @@ def copy_snapshot_source_files(source_repository_path, snapshot_workspace_path, 
     snapshot_workspace_path = Path(snapshot_workspace_path)
     if snapshot_workspace_path.exists():
         raise ValueError('격리 작업 공간이 이미 존재합니다.')
-    snapshot_source_head = run_snapshot_git_command(source_repository_path, ['rev-parse', 'HEAD']).strip()
+    snapshot_source_head = run_snapshot_git_command(source_repository_path, SNAPSHOT_HEAD_ARGUMENTS).strip()
     snapshot_source_names = list_snapshot_source_files(source_repository_path)
     snapshot_workspace_path.mkdir(parents=True)
     snapshot_total_bytes = 0
@@ -123,28 +172,29 @@ def copy_snapshot_source_files(source_repository_path, snapshot_workspace_path, 
         snapshot_source_states[snapshot_relative_name] = source_original_state
         if source_original_state is None:
             continue
-        snapshot_total_bytes += source_original_state[2]
+        snapshot_total_bytes += source_original_state.file_size_bytes
         if snapshot_total_bytes > MAXIMUM_SNAPSHOT_BYTES:
             raise ValueError('격리 작업 파일이 최대 크기를 초과했습니다.')
         snapshot_current_path = snapshot_workspace_path / snapshot_relative_path
         snapshot_current_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source_current_path, snapshot_current_path, follow_symlinks=False)
-        _, source_finished_state = read_snapshot_source_state(source_repository_path, snapshot_relative_name, workspace_links=workspace_links)
-        if source_original_state != source_finished_state:
-            raise SnapshotSourceChanged(f'격리 작업 복사 중 원본이 변경됐습니다: {snapshot_relative_name}')
-    if snapshot_source_names != list_snapshot_source_files(source_repository_path) or snapshot_source_head != run_snapshot_git_command(source_repository_path, ['rev-parse', 'HEAD']).strip():
+        _verify_source_unchanged(source_repository_path, snapshot_relative_name, source_original_state, workspace_links)
+
+    if (
+        snapshot_source_names != list_snapshot_source_files(source_repository_path)
+        or snapshot_source_head != run_snapshot_git_command(source_repository_path, SNAPSHOT_HEAD_ARGUMENTS).strip()
+    ):
         raise SnapshotSourceChanged('격리 작업 복사 중 원본 목록 또는 HEAD가 변경됐습니다.')
+    # 앞서 복사를 마친 파일도 후속 파일을 복사하는 동안 바뀔 수 있다.
     for snapshot_relative_name, source_original_state in snapshot_source_states.items():
-        _, source_finished_state = read_snapshot_source_state(source_repository_path, snapshot_relative_name, workspace_links=workspace_links)
-        if source_original_state != source_finished_state:
-            raise SnapshotSourceChanged(f'격리 작업 복사 중 원본이 변경됐습니다: {snapshot_relative_name}')
+        _verify_source_unchanged(source_repository_path, snapshot_relative_name, source_original_state, workspace_links)
     run_snapshot_git_command(snapshot_workspace_path, ['init', '-q'])
     run_snapshot_git_command(snapshot_workspace_path, ['config', 'user.name', 'Hermes Sandbox'])
     run_snapshot_git_command(snapshot_workspace_path, ['config', 'user.email', 'hermes-sandbox@localhost'])
     run_snapshot_git_command(snapshot_workspace_path, ['add', '-f', '--all'])
     run_snapshot_git_command(snapshot_workspace_path, ['commit', '-q', '--allow-empty', '-m', 'chore: 격리 작업 기준 생성'])
     snapshot_copied_count = sum(snapshot_state_value is not None for snapshot_state_value in snapshot_source_states.values())
-    return {'source_head': snapshot_source_head.decode('ascii'), 'baseline_commit': run_snapshot_git_command(snapshot_workspace_path, ['rev-parse', 'HEAD']).decode('ascii').strip(), 'file_count': snapshot_copied_count, 'deleted_file_count': len(snapshot_source_names) - snapshot_copied_count, 'size_bytes': snapshot_total_bytes}
+    return {'source_head': snapshot_source_head.decode('ascii'), 'baseline_commit': run_snapshot_git_command(snapshot_workspace_path, SNAPSHOT_HEAD_ARGUMENTS).decode('ascii').strip(), 'file_count': snapshot_copied_count, 'deleted_file_count': len(snapshot_source_names) - snapshot_copied_count, 'size_bytes': snapshot_total_bytes}
 
 
 def collect_snapshot_change_diff(snapshot_workspace_path, snapshot_baseline_commit):
@@ -205,7 +255,7 @@ def copy_multi_repository_workspace(source_root, snapshot_root):
         workspace_links[name] = links
     def source_state(name, path):
         names = list_snapshot_source_files(path)
-        return (run_snapshot_git_command(path, ['rev-parse', 'HEAD']).strip(),
+        return (run_snapshot_git_command(path, SNAPSHOT_HEAD_ARGUMENTS).strip(),
                 [(entry, read_snapshot_source_state(path, entry, workspace_links=workspace_links.get(name))[1]) for entry in names])
     initial_states = {name: source_state(name, path) for name, path in repositories}
     snapshot_root.mkdir(parents=True)
@@ -229,7 +279,7 @@ def copy_multi_repository_workspace(source_root, snapshot_root):
     run_snapshot_git_command(snapshot_root, ['add', '-f', '--all'])
     run_snapshot_git_command(snapshot_root, ['commit', '-q', '--allow-empty', '-m', 'chore: 격리 작업 기준 생성'])
     return {'source_heads': {name: result['source_head'] for name, result in results.items()},
-            'baseline_commit': run_snapshot_git_command(snapshot_root, ['rev-parse', 'HEAD']).decode('ascii').strip(),
+            'baseline_commit': run_snapshot_git_command(snapshot_root, SNAPSHOT_HEAD_ARGUMENTS).decode('ascii').strip(),
             'file_count': sum(result['file_count'] for result in results.values()),
             'deleted_file_count': sum(result['deleted_file_count'] for result in results.values()),
             'size_bytes': total, 'workspace_mode': 'multi-repository'}

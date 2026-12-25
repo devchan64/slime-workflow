@@ -141,6 +141,36 @@ class WorkspaceSnapshotTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '심볼릭 링크'):
             snapshot_module_value.copy_snapshot_source_files(self.source_repository_path, self.temporary_root_path / 'other')
 
+    def test_restored_tracked_file_invalidates_snapshot_before_baseline_commit(self):
+        deleted_source_path = self.source_repository_path / 'deleted.txt'
+        deleted_source_path.unlink()
+        original_copy_function = shutil.copy2
+
+        def restore_after_copy(*copy_path_arguments, **copy_keyword_values):
+            copied_file_path = original_copy_function(*copy_path_arguments, **copy_keyword_values)
+            deleted_source_path.write_text('restored')
+            return copied_file_path
+
+        with patch.object(shutil, 'copy2', side_effect=restore_after_copy):
+            with self.assertRaisesRegex(snapshot_module_value.SnapshotSourceChanged, 'deleted.txt'):
+                snapshot_module_value.copy_snapshot_source_files(self.source_repository_path, self.snapshot_repository_path)
+        self.assertFalse((self.snapshot_repository_path / '.git').exists())
+
+    def test_same_size_replacement_is_detected_immediately(self):
+        original_copy_function = shutil.copy2
+
+        def replace_after_copy(source_file_path, destination_file_path, **copy_keyword_values):
+            copied_file_path = original_copy_function(source_file_path, destination_file_path, **copy_keyword_values)
+            replacement_file_path = self.temporary_root_path / 'replacement'
+            original_copy_function(source_file_path, replacement_file_path)
+            replacement_file_path.replace(source_file_path)
+            return copied_file_path
+
+        with patch.object(shutil, 'copy2', side_effect=replace_after_copy) as copy_snapshot_file:
+            with self.assertRaises(snapshot_module_value.SnapshotSourceChanged):
+                snapshot_module_value.copy_snapshot_source_files(self.source_repository_path, self.snapshot_repository_path)
+            copy_snapshot_file.assert_called_once()
+
     def test_snapshot_rejects_a_previously_copied_file_changed_later(self):
         snapshot_original_copy = snapshot_module_value.shutil.copy2
         def copy_and_modify_source(source_current_path, snapshot_current_path, **copy_keyword_values):
