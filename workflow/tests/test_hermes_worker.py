@@ -248,6 +248,51 @@ class WorkerResultTests(unittest.TestCase):
         self.assertFalse((self.worker_job_path / 'result.json').exists())
 
 
+class IndependentVerificationCommandTests(unittest.TestCase):
+    def setUp(self):
+        self.worker_job_path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.worker_workspace_path = self.worker_job_path / 'workspace'
+        self.worker_environment_path = self.worker_job_path / 'venv'
+
+    def test_repository_mounts_precede_readonly_project_environment(self):
+        for uses_multiple_repositories in (False, True):
+            for uses_direct_workspace in (False, True):
+                with self.subTest(multi=uses_multiple_repositories, direct=uses_direct_workspace):
+                    expected_working_directory = '/workspace/slime-workflow' if uses_multiple_repositories else '/workspace'
+                    repository_mount_arguments = ['--bind', '/source', expected_working_directory]
+                    with patch.object(hermes_worker_module, 'direct_mounts', return_value=repository_mount_arguments):
+                        verification_command_arguments = hermes_worker_module._build_verification_command(
+                            self.worker_workspace_path, self.worker_environment_path, ['workflow.tests.test_hermes_service'],
+                            multi_workspace=uses_multiple_repositories,
+                            direct_repositories=[] if uses_direct_workspace else None,
+                        )
+                    working_directory_index = verification_command_arguments.index('--chdir') + 1
+                    self.assertEqual(verification_command_arguments[working_directory_index], expected_working_directory)
+                    environment_mount_target = expected_working_directory + '/.venv'
+                    if uses_direct_workspace:
+                        source_mount_index = verification_command_arguments.index('/source')
+                        self.assertEqual(verification_command_arguments[source_mount_index + 2:source_mount_index + 5],
+                                         ['--ro-bind', str(self.worker_environment_path), environment_mount_target])
+                    else:
+                        self.assertNotIn('/source', verification_command_arguments)
+                        self.assertIn(environment_mount_target, verification_command_arguments)
+                    self.assertEqual(verification_command_arguments[-5:], [
+                        '--', '/workspace/.venv/bin/python', 'workflow/tests/run_management_audit.py',
+                        '--module', 'workflow.tests.test_hermes_service',
+                    ])
+
+    def test_unregistered_module_preserves_existing_verification_log(self):
+        verification_log_path = self.worker_job_path / 'verification.log'
+        verification_log_path.write_text('previous result')
+        with patch.object(hermes_worker_module.subprocess, 'run') as run_verification_command:
+            with self.assertRaises(ValueError):
+                hermes_worker_module.execute_hermes_independent_verification(
+                    self.worker_job_path, self.worker_workspace_path, self.worker_environment_path, ['unregistered'],
+                )
+            run_verification_command.assert_not_called()
+        self.assertEqual(verification_log_path.read_text(), 'previous result')
+
+
 class HermesWorkerTests(unittest.TestCase):
     def test_field_eagle_eye_guidance_uses_openai_and_retires_flux(self):
         with tempfile.TemporaryDirectory() as temporary:

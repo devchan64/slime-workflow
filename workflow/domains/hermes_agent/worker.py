@@ -523,7 +523,10 @@ WORKER_EVENT_TYPE_KEY = 'type'
 TOOL_USE_EVENT_TYPE = 'tool_use'
 ISOLATED_WORKSPACE_SCOPE = 'isolated_workspace'
 VERIFICATION_STATUS_KEY = 'status'
-INCOMPLETE_VERIFICATION_STATES = ('not_run', 'failed', 'timed_out')
+VERIFICATION_PASSED_STATE = 'passed'
+VERIFICATION_FAILED_STATE = 'failed'
+VERIFICATION_TIMED_OUT = 'timed_out'
+INCOMPLETE_VERIFICATION_STATES = ('not_run', VERIFICATION_FAILED_STATE, VERIFICATION_TIMED_OUT)
 WORKER_DIFF_FILENAME = 'change.diff'
 WORKER_RESULT_FILENAME = 'result.json'
 
@@ -584,43 +587,124 @@ def _save_direct_job_result(
     write_record_atomically(worker_job_directory / WORKER_RESULT_FILENAME, worker_result_record)
 
 
-def hash_hermes_verification_controls(worker_workspace_path):
+VERIFICATION_AUDIT_SCRIPT = 'workflow/tests/run_management_audit.py'
+VERIFICATION_CONTROL_SCRIPTS = (VERIFICATION_AUDIT_SCRIPT, 'workflow/tests/run_music_regression.py')
+VERIFICATION_HASH_ALGORITHM = 'sha256'
+VERIFICATION_LOG_FILENAME = 'verification.log'
+VERIFICATION_TIMEOUT_SECONDS = 300
+VERIFICATION_MODULE_OPTION = '--module'
+VERIFICATION_WORKFLOW_PATH = f'{SANDBOX_WORKSPACE_PATH}/slime-workflow'
+VERIFICATION_ENVIRONMENT_DIRECTORY = '.venv'
+VERIFICATION_ENVIRONMENT_PATH = f'{SANDBOX_WORKSPACE_PATH}/{VERIFICATION_ENVIRONMENT_DIRECTORY}'
+VERIFICATION_PYTHON_PATH = f'{VERIFICATION_ENVIRONMENT_PATH}/bin/python'
+VERIFICATION_GIT_DIRECTORY = '.git'
+VERIFICATION_DIRECTORY_OPTION = '--chdir'
+VERIFICATION_SANDBOX_OPTIONS = (
+    'bwrap', '--die-with-parent', '--unshare-all', '--clearenv',
+    SANDBOX_READONLY_BIND, '/usr', '/usr',
+    SANDBOX_READONLY_BIND, '/lib', '/lib',
+    SANDBOX_READONLY_BIND, '/lib64', '/lib64',
+    SANDBOX_READONLY_BIND, '/bin', '/bin',
+    SANDBOX_READONLY_BIND, '/etc/ssl', '/etc/ssl',
+    '--size', '2147483648', '--tmpfs', '/tmp',
+)
+VERIFICATION_DEVICE_MOUNTS = ('--proc', '/proc', '--dev', '/dev')
+VERIFICATION_ENVIRONMENT_OPTIONS = (
+    '--setenv', 'HOME', '/tmp',
+    '--setenv', 'PATH', '/usr/local/bin:/usr/bin:/bin',
+    '--setenv', 'PYTHONSAFEPATH', '1',
+    '--setenv', 'PYTHONDONTWRITEBYTECODE', '1',
+    '--setenv', 'PYTHONUNBUFFERED', '1',
+)
+
+
+def hash_hermes_verification_controls(worker_workspace_path: Path) -> dict[str, str]:
     """에이전트가 공용 회귀 실행기를 바꾸면 독립 검증으로 취급하지 않는다."""
     worker_control_hashes = {}
-    for worker_control_name in ('workflow/tests/run_management_audit.py', 'workflow/tests/run_music_regression.py'):
+    for worker_control_name in VERIFICATION_CONTROL_SCRIPTS:
         worker_control_path = worker_workspace_path
         for worker_path_part in Path(worker_control_name).parts:
             worker_control_path = worker_control_path / worker_path_part
             if worker_control_path.is_symlink():
                 raise ValueError('독립 검증 실행기 경로에 심볼릭 링크가 있습니다.')
         with worker_control_path.open('rb') as worker_control_stream:
-            worker_control_hashes[worker_control_name] = hashlib.file_digest(worker_control_stream, 'sha256').hexdigest()
+            worker_control_hashes[worker_control_name] = hashlib.file_digest(
+                worker_control_stream, VERIFICATION_HASH_ALGORITHM,
+            ).hexdigest()
     return worker_control_hashes
 
 
-def execute_hermes_independent_verification(worker_job_directory, worker_workspace_path, worker_project_environment, worker_module_names, *, multi_workspace=False, direct_repositories=None):
-    """지정된 공용 회귀 모듈만 외부망·GPU 없이 최종 사본에서 실행한다."""
-    worker_module_names = validate_hermes_verification_modules(worker_module_names)
-    worker_verification_arguments = ['bwrap', '--die-with-parent', '--unshare-all', '--clearenv', '--ro-bind', '/usr', '/usr', '--ro-bind', '/lib', '/lib', '--ro-bind', '/lib64', '/lib64', '--ro-bind', '/bin', '/bin', '--ro-bind', '/etc/ssl', '/etc/ssl', '--size', '2147483648', '--tmpfs', '/tmp', '--bind', str(worker_workspace_path), '/workspace', '--ro-bind', str(worker_workspace_path / '.git'), '/workspace/.git', '--ro-bind', str(worker_project_environment), '/workspace/.venv', '--proc', '/proc', '--dev', '/dev', '--chdir', '/workspace', '--setenv', 'HOME', '/tmp', '--setenv', 'PATH', '/usr/local/bin:/usr/bin:/bin', '--setenv', 'PYTHONSAFEPATH', '1', '--setenv', 'PYTHONDONTWRITEBYTECODE', '1', '--setenv', 'PYTHONUNBUFFERED', '1', '--', '/workspace/.venv/bin/python', 'workflow/tests/run_management_audit.py']
-    if multi_workspace:
-        worker_verification_arguments[worker_verification_arguments.index('--chdir') + 1] = '/workspace/slime-workflow'
-        boundary = worker_verification_arguments.index('--')
-        worker_verification_arguments[boundary:boundary] = ['--ro-bind', str(worker_project_environment), '/workspace/slime-workflow/.venv']
+def _build_verification_command(
+    worker_workspace_path: Path,
+    worker_project_environment: Path,
+    worker_module_names: list[str],
+    *,
+    multi_workspace: bool,
+    direct_repositories: list[tuple[str, Path]] | None,
+) -> list[str]:
+    """검증 작업 디렉터리와 Python 환경을 정한다. 실제 저장소를 덮어 마운트한 뒤에는 환경을 다시 연결한다."""
+    verification_working_directory = VERIFICATION_WORKFLOW_PATH if multi_workspace else SANDBOX_WORKSPACE_PATH
+    project_environment_mount = [
+        SANDBOX_READONLY_BIND, str(worker_project_environment),
+        f'{verification_working_directory}/{VERIFICATION_ENVIRONMENT_DIRECTORY}',
+    ]
+    verification_command_arguments = [
+        *VERIFICATION_SANDBOX_OPTIONS,
+        SANDBOX_WRITABLE_BIND, str(worker_workspace_path), SANDBOX_WORKSPACE_PATH,
+        SANDBOX_READONLY_BIND, str(worker_workspace_path / VERIFICATION_GIT_DIRECTORY),
+        f'{SANDBOX_WORKSPACE_PATH}/{VERIFICATION_GIT_DIRECTORY}',
+        SANDBOX_READONLY_BIND, str(worker_project_environment), VERIFICATION_ENVIRONMENT_PATH,
+        *VERIFICATION_DEVICE_MOUNTS,
+    ]
     if direct_repositories is not None:
-        boundary = worker_verification_arguments.index('--chdir')
-        worker_verification_arguments[boundary:boundary] = direct_mounts(direct_repositories, worker_workspace_path, multi_workspace)
-        boundary = worker_verification_arguments.index('--chdir')
-        target = '/workspace/slime-workflow/.venv' if multi_workspace else '/workspace/.venv'
-        worker_verification_arguments[boundary:boundary] = ['--ro-bind', str(worker_project_environment), target]
+        verification_command_arguments.extend(direct_mounts(direct_repositories, worker_workspace_path, multi_workspace))
+        verification_command_arguments.extend(project_environment_mount)
+    verification_command_arguments.extend([
+        VERIFICATION_DIRECTORY_OPTION, verification_working_directory, *VERIFICATION_ENVIRONMENT_OPTIONS,
+    ])
+    if multi_workspace:
+        verification_command_arguments.extend(project_environment_mount)
+    verification_command_arguments.extend([
+        SANDBOX_COMMAND_SEPARATOR, VERIFICATION_PYTHON_PATH, VERIFICATION_AUDIT_SCRIPT,
+    ])
     for worker_module_name in worker_module_names:
-        worker_verification_arguments.extend(['--module', worker_module_name])
-    with (worker_job_directory / 'verification.log').open('w', encoding='utf-8') as worker_verification_stream:
+        verification_command_arguments.extend([VERIFICATION_MODULE_OPTION, worker_module_name])
+    return verification_command_arguments
+
+
+def execute_hermes_independent_verification(
+    worker_job_directory: Path,
+    worker_workspace_path: Path,
+    worker_project_environment: Path,
+    worker_module_names: list[str],
+    *,
+    multi_workspace: bool = False,
+    direct_repositories: list[tuple[str, Path]] | None = None,
+) -> dict:
+    """등록된 회귀 모듈만 외부망과 GPU 없이 실행한다. 시간 초과 시 로그를 남기고 종료 코드 없이 반환한다."""
+    worker_module_names = validate_hermes_verification_modules(worker_module_names)
+    worker_verification_arguments = _build_verification_command(
+        worker_workspace_path, worker_project_environment, worker_module_names,
+        multi_workspace=multi_workspace, direct_repositories=direct_repositories,
+    )
+    verification_log_path = worker_job_directory / VERIFICATION_LOG_FILENAME
+    with verification_log_path.open('w', encoding='utf-8') as worker_verification_stream:
         try:
-            worker_verification_result = subprocess.run(worker_verification_arguments, stdout=worker_verification_stream, stderr=subprocess.STDOUT, env=build_hermes_sandbox_environment(), timeout=300)
+            worker_verification_result = subprocess.run(
+                worker_verification_arguments,
+                stdout=worker_verification_stream,
+                stderr=subprocess.STDOUT,
+                env=build_hermes_sandbox_environment(),
+                timeout=VERIFICATION_TIMEOUT_SECONDS,
+            )
         except subprocess.TimeoutExpired:
             worker_verification_stream.write('\n독립 검증 시간 초과\n')
-            return {'status':'timed_out', 'modules':worker_module_names, 'exit_code':None}
-    return {'status':'passed' if worker_verification_result.returncode == 0 else 'failed', 'modules':worker_module_names, 'exit_code':worker_verification_result.returncode}
+            return {VERIFICATION_STATUS_KEY: VERIFICATION_TIMED_OUT, 'modules': worker_module_names, 'exit_code': None}
+    return {
+        VERIFICATION_STATUS_KEY: VERIFICATION_PASSED_STATE if worker_verification_result.returncode == 0 else VERIFICATION_FAILED_STATE,
+        'modules': worker_module_names,
+        'exit_code': worker_verification_result.returncode,
+    }
 
 
 def prepare_task_guidance(worker_job_directory, worker_workspace_path, worker_request_record, *, multi_workspace=False):
@@ -931,13 +1015,13 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                     worker_controls_unchanged = False
                 if not worker_controls_unchanged:
                     worker_verification_record = {'status':'failed', 'modules':worker_verification_modules, 'exit_code':None, 'reason':'공용 회귀 실행기가 변경됐습니다.'}
-                    (worker_job_directory / 'verification.log').write_text('공용 회귀 실행기가 변경되어 독립 검증을 실행하지 않았습니다.\n')
+                    (worker_job_directory / VERIFICATION_LOG_FILENAME).write_text('공용 회귀 실행기가 변경되어 독립 검증을 실행하지 않았습니다.\n')
                     raise RuntimeError('공용 회귀 실행기가 변경되어 독립 검증을 실행할 수 없습니다.')
                 if multi_workspace:
                     worker_verification_record = execute_hermes_independent_verification(worker_job_directory, worker_workspace_path, worker_project_environment, worker_verification_record['modules'], multi_workspace=True, direct_repositories=worker_repositories)
                 else:
                     worker_verification_record = execute_hermes_independent_verification(worker_job_directory, worker_workspace_path, worker_project_environment, worker_verification_record['modules'], direct_repositories=worker_repositories)
-                if worker_verification_record['status'] != 'passed':
+                if worker_verification_record[VERIFICATION_STATUS_KEY] != VERIFICATION_PASSED_STATE:
                     raise RuntimeError('최종 독립 회귀 검증에 실패했습니다. verification.log를 확인하세요.')
         finally:
             if worker_server_process is not None:
