@@ -165,7 +165,8 @@ def observe_generation_history_records(history_directory_path, generation_jobs_d
             try:
                 if current_directory.is_symlink() or (nested_index_only and current_directory.parent.is_symlink()): return False
                 current_summary=read_history_summary(current_directory)
-                return current_query_text in current_summary.get('history_tag','').casefold()
+                return any(current_query_text in current_summary.get(field, '').casefold()
+                           for field in ('history_tag', 'tag'))
             except (OSError,ValueError,TypeError):
                 return False
         current_identifiers=[current_identifier for current_identifier in current_identifiers if matches_history_search(current_identifier)]

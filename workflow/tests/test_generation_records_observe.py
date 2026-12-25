@@ -230,6 +230,23 @@ class GenerationRecordsObserveTests(unittest.TestCase):
             with self.assertRaises(ValueError):observe_generation_history_records(current_history_root,current_root_path/'jobs',{'query':'beta','offset':1,'snapshot':current_first_page['snapshot']})
             with self.assertRaises(ValueError):observe_generation_history_records(current_history_root,current_root_path/'jobs',{'query':'bad\nquery'})
 
+    def test_audio_search_matches_request_and_edited_tags(self):
+        with tempfile.TemporaryDirectory() as directory:
+            jobs = Path(directory)
+            job = jobs / '2026-12-24_23-36-45-11ce2052'
+            job.mkdir()
+            (job/'request.json').write_text(json.dumps({
+                'tag': '잿빛 숲가 · 기본 BGM 보컬·MR r1 · ash-edge',
+                'prompt': 'flute',
+            }))
+            (job/'status.json').write_text('{"status":"completed"}')
+            (job/'history-tag.json').write_text(json.dumps({'tag': '검수 완료'}))
+            for query in ('잿빛', ' ASH-EDGE ', '검수', '11ce2052'):
+                with self.subTest(query=query):
+                    page = observe_generation_history_records(None, jobs, {'query': query})
+                    self.assertEqual(page['total'], 1)
+            self.assertEqual(observe_generation_history_records(None, jobs, {'query': 'flute'})['total'], 0)
+
     def test_search_tags_across_pages_and_respects_edits(self):
         with tempfile.TemporaryDirectory() as current_temp_name:
             current_root=Path(current_temp_name); current_jobs=current_root/'jobs';current_jobs.mkdir()
