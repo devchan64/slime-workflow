@@ -7,7 +7,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+
+from workflow.domains.hermes_agent import resident_chat_executor
 
 from workflow.domains.hermes_agent.resident_chat_executor import execute_resident_chat, observe_resident_chat_status
 
@@ -103,6 +105,44 @@ class ResidentChatChildTests(unittest.TestCase):
             self.run_chat_child('job', 'resident', 'session', 42, -1)
         self.read_parent_pid.assert_not_called()
         self.execute_resident_job.assert_not_called()
+
+
+class ResidentChatCompletionTests(unittest.TestCase):
+    def setUp(self):
+        self.worker_job_directory = Path(self.enterContext(TemporaryDirectory()))
+        self.cancel_request_path = self.worker_job_directory / 'cancel.request'
+        self.chat_child_process = Mock()
+        self.chat_child_process.poll.return_value = None
+        self.send_child_signal = self.enterContext(patch.object(resident_chat_executor.signal, 'pidfd_send_signal'))
+
+    def test_cancel_timeout_returns_control_for_group_cleanup(self):
+        self.cancel_request_path.touch()
+        self.chat_child_process.wait.side_effect = resident_chat_executor.subprocess.TimeoutExpired('child', 30)
+        self.assertTrue(resident_chat_executor._wait_for_chat_child(self.chat_child_process, 42, self.cancel_request_path))
+        self.send_child_signal.assert_called_once_with(
+            42, resident_chat_executor.signal.SIGTERM, None, resident_chat_executor.HERMES_PIDFD_GROUP_FLAG,
+        )
+        self.chat_child_process.wait.assert_called_once_with(timeout=30)
+
+    def test_child_exit_before_signal_preserves_cancellation(self):
+        self.cancel_request_path.touch()
+        self.send_child_signal.side_effect = ProcessLookupError
+        self.assertTrue(resident_chat_executor._wait_for_chat_child(self.chat_child_process, 42, self.cancel_request_path))
+        self.chat_child_process.wait.assert_called_once_with(timeout=30)
+
+    def test_cancellation_overrides_success_and_failure_has_no_completion_time(self):
+        for child_exit_code, cancellation_requested, expected_status_value in (
+            (0, True, 'cancelled'), (7, False, 'failed'),
+        ):
+            with self.subTest(status=expected_status_value):
+                executor_exit_code = resident_chat_executor._record_chat_completion(
+                    self.worker_job_directory, child_exit_code, cancellation_requested=cancellation_requested,
+                )
+                self.assertEqual(executor_exit_code, 1)
+                worker_status_path = self.worker_job_directory / 'status.json'
+                self.assertEqual(json.loads(worker_status_path.read_text()), {
+                    'status': expected_status_value, 'exit_code': child_exit_code,
+                })
 
 
 class ResidentExecutorLockTests(unittest.TestCase):

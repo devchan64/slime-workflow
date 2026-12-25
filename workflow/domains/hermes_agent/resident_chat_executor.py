@@ -25,6 +25,9 @@ from workflow.domains.hermes_agent.job_records import (
 # 부모가 자식의 프로세스 그룹을 확인하고 실행 상태를 기록한 뒤 보내는 한 바이트다.
 RESIDENT_CHAT_START_SIGNAL = b'1'
 OPENAI_CHAT_RESIDENT_ID = 'openai'
+CHAT_CANCEL_REQUEST_FILENAME = 'cancel.request'
+CHAT_CANCEL_TIMEOUT_SECONDS = 30
+CHAT_CHILD_POLL_SECONDS = 0.25
 CHAT_EXECUTION_LOCK_FILENAME = 'execution.lock'
 CHAT_EXECUTOR_IDENTITY_FILENAME = 'resident-executor.json'
 
@@ -78,16 +81,53 @@ def _hold_chat_executor_lock(worker_job_directory: Path) -> Iterator[None]:
         yield
 
 
+def _wait_for_chat_child(
+    chat_child_process: subprocess.Popen, child_process_descriptor: int, cancel_request_path: Path,
+) -> bool:
+    """대기 중 취소를 확인했으면 True를 반환한다. 종료 유예 시간이 지나면 호출자가 프로세스 그룹을 정리한다."""
+    while chat_child_process.poll() is None:
+        if not cancel_request_path.exists():
+            time.sleep(CHAT_CHILD_POLL_SECONDS)
+            continue
+
+        try:
+            signal.pidfd_send_signal(child_process_descriptor, signal.SIGTERM, None, HERMES_PIDFD_GROUP_FLAG)
+        except ProcessLookupError:
+            # 취소를 확인한 직후 자식이 먼저 종료될 수 있다.
+            pass
+        try:
+            chat_child_process.wait(timeout=CHAT_CANCEL_TIMEOUT_SECONDS)
+        except subprocess.TimeoutExpired:
+            pass
+        return True
+    return False
+
+
+def _record_chat_completion(
+    worker_job_directory: Path, child_exit_code: int, *, cancellation_requested: bool,
+) -> int:
+    """취소는 자식의 정상 종료보다 우선한다. 실제 완료한 대화에만 완료 시각을 기록한다."""
+    if cancellation_requested:
+        chat_final_status = WORKER_CANCELLED_STATE
+    else:
+        chat_final_status = WORKER_COMPLETED_STATE if child_exit_code == 0 else WORKER_FAILED_STATE
+    chat_completion_record = {'status': chat_final_status, 'exit_code': child_exit_code}
+    if chat_final_status == WORKER_COMPLETED_STATE:
+        chat_completion_record['completed_at'] = datetime.now(timezone.utc).isoformat()
+    write_record_atomically(worker_job_directory / WORKER_STATUS_FILENAME, chat_completion_record)
+    return 0 if chat_final_status == WORKER_COMPLETED_STATE else 1
+
+
 def execute_resident_chat(job_directory, resident_id, session_id):
     directory = Path(job_directory).resolve(strict=True)
     with _hold_chat_executor_lock(directory):
         child = None
         pidfd = None
         gate_read = gate_write = None
-        cancelled = False
-        signal.signal(signal.SIGTERM, lambda *_: (directory / 'cancel.request').touch())
+        cancel_request_path = directory / CHAT_CANCEL_REQUEST_FILENAME
+        signal.signal(signal.SIGTERM, lambda *_: cancel_request_path.touch())
         try:
-            if (directory / 'cancel.request').exists():
+            if cancel_request_path.exists():
                 write_record_atomically(directory / WORKER_STATUS_FILENAME, {'status':WORKER_CANCELLED_STATE})
                 return 0
             gate_read, gate_write = os.pipe()
@@ -100,30 +140,14 @@ def execute_resident_chat(job_directory, resident_id, session_id):
             write_record_atomically(directory / WORKER_STATUS_FILENAME, {'status':WORKER_RUNNING_STATE})
             os.write(gate_write, RESIDENT_CHAT_START_SIGNAL)
             os.close(gate_write); gate_write = None
-            while child.poll() is None:
-                if (directory / 'cancel.request').exists():
-                    cancelled = True
-                    try:
-                        signal.pidfd_send_signal(pidfd, signal.SIGTERM, None, HERMES_PIDFD_GROUP_FLAG)
-                    except ProcessLookupError:
-                        pass
-                    try:
-                        child.wait(timeout=30)
-                    except subprocess.TimeoutExpired:
-                        pass
-                    break
-                time.sleep(.25)
+            cancellation_during_wait = _wait_for_chat_child(child, pidfd, cancel_request_path)
             stop_hermes_worker_process_group(child.pid, pidfd)
             child.wait()
-            if cancelled or (directory / 'cancel.request').exists():
-                status = WORKER_CANCELLED_STATE
-            else:
-                status = WORKER_COMPLETED_STATE if child.returncode == 0 else WORKER_FAILED_STATE
-            current_completion_record = {'status': status, 'exit_code': child.returncode}
-            if status == WORKER_COMPLETED_STATE:
-                current_completion_record['completed_at'] = datetime.now(timezone.utc).isoformat()
-            write_record_atomically(directory / WORKER_STATUS_FILENAME, current_completion_record)
-            return 0 if status == WORKER_COMPLETED_STATE else 1
+            # 자식 종료와 그룹 정리 사이에 접수된 취소도 최종 상태에 반영한다.
+            return _record_chat_completion(
+                directory, child.returncode,
+                cancellation_requested=cancellation_during_wait or cancel_request_path.exists(),
+            )
         except BaseException as error:
             _record_chat_failure(directory, error)
             raise
