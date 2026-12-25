@@ -107,11 +107,11 @@ class MusicGenerationTests(unittest.TestCase):
                 manager.return_value.start_music_generation.assert_not_called()
 
     def test_minimax_token_limits_preserve_runtime_frames(self):
-        for current_token_count in (125,126,751,1499,1500,1501,2999,3000):
+        for current_token_count in (125,126,751,1499,1500,1501,2999,3000,3001,8999,9000):
             current_saved_request = build_music_request('music-minimax',{'prompt':'soft flute','max_new_tokens':current_token_count})
             self.assertEqual(int(current_saved_request['duration_seconds']*25),current_token_count)
             self.assertEqual(verify_music_request('music-minimax',current_saved_request),current_saved_request)
-        for current_invalid_value in (124,3001,True,750.5,None,'750'):
+        for current_invalid_value in (124,9001,True,750.5,None,'750'):
             with self.assertRaises(ValueError):
                 validate_music_request('music-minimax',{'prompt':'soft flute','max_new_tokens':current_invalid_value})
         with self.assertRaises(ValueError):
@@ -201,15 +201,24 @@ class MusicGenerationTests(unittest.TestCase):
                     shutil.rmtree(current_job_root)
 
     def test_invalid_input_rejected_before_queue(self):
-        for current_invalid_payload in ({'prompt':''},{'prompt':'x','seed':True},{'prompt':'x','seed':1.5},{'prompt':'x','duration_seconds':float('nan')},{'prompt':'x','duration_seconds':121},{'prompt':'x','loop_request':'yes'},{'prompt':'x','model_id':'other'},{'action':'prepare','prompt':'x'}):
+        for current_invalid_payload in ({'prompt':''},{'prompt':'x','seed':True},{'prompt':'x','seed':1.5},{'prompt':'x','duration_seconds':float('nan')},{'prompt':'x','duration_seconds':361},{'prompt':'x','loop_request':'yes'},{'prompt':'x','model_id':'other'},{'action':'prepare','prompt':'x'}):
             with self.subTest(payload=current_invalid_payload), self.assertRaises(ValueError):
                 self.current_music_service.create_music_job(current_invalid_payload)
         self.current_launcher_mock.assert_not_called()
 
+    def test_minimax_natural_end_uses_encoder_limit(self):
+        for seconds in (None,120,121,360):
+            payload={'prompt':'soft flute'}
+            if seconds is not None:
+                payload['duration_seconds']=seconds
+            saved=build_music_request('music-minimax',payload)
+            self.assertEqual(saved['duration_seconds'],seconds or 360)
+            self.assertEqual(verify_music_request('music-minimax',saved),saved)
+
     def test_minimax_native_diffusers_sample_rate(self):
         self.assertEqual(load_music_defaults()['profiles']['music-minimax']['sample_rate'],44100)
         with self.assertRaises(ValueError):
-            validate_music_request('music-minimax',{'prompt':'x','duration_seconds':121})
+            validate_music_request('music-minimax',{'prompt':'x','duration_seconds':361})
 
     def test_shared_history_and_delete_removes_files(self):
         current_first_root = self.create_test_job()
@@ -491,7 +500,7 @@ class MusicGenerationTests(unittest.TestCase):
             current_output_array,current_sample_rate = generate_minimax_music(current_request_record,self.current_test_root,self.current_test_root,Mock())
         self.assertEqual(current_sample_rate,44100)
         self.assertEqual(current_pipeline_mock.call_args.kwargs['lyrics'],'[Instrumental]')
-        self.assertEqual(current_pipeline_mock.call_args.kwargs['audio_duration'],30)
+        self.assertEqual(current_pipeline_mock.call_args.kwargs['audio_duration'],360)
         self.assertEqual(current_pipeline_mock.call_args.kwargs['output_type'],'pt')
 
     def test_structured_minimax_inputs(self):

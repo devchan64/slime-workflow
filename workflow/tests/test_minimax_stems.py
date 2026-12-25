@@ -18,6 +18,7 @@ class MiniMaxStemsTests(unittest.TestCase):
         for row in rows:
             request = build_music_request('music-minimax',row['request'])
             self.assertEqual(verify_music_request('music-minimax',request),request)
+            self.assertEqual(request['duration_seconds'],360)
             self.assertTrue(request['separate_mr'])
             for field in ('lyrics','seed'):
                 self.assertEqual(request[field],originals[row['id']][field])

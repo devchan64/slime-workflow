@@ -3,8 +3,8 @@ import {untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
 import PromptWordCount from "./PromptWordCount.jsx";
 
-export function validMusicExamples(rows){
-  return Array.isArray(rows) && rows.every(row=>row && typeof row.id==="string" && row.id.trim() && typeof row.label==="string" && row.label.trim() && typeof row.description==="string" && row.request && typeof row.request.prompt==="string" && typeof row.request.lyrics==="string" && Number.isFinite(row.request.duration_seconds) && row.request.duration_seconds>=5 && row.request.duration_seconds<=300 && Number.isSafeInteger(row.request.seed) && row.request.seed>=0) && new Set(rows.map(row=>row.id)).size===rows.length;
+export function validMusicExamples(rows,minimax=false){
+  return Array.isArray(rows) && rows.every(row=>row && typeof row.id==="string" && row.id.trim() && typeof row.label==="string" && row.label.trim() && typeof row.description==="string" && row.request && typeof row.request.prompt==="string" && typeof row.request.lyrics==="string" && Number.isFinite(row.request.duration_seconds) && row.request.duration_seconds>=5 && row.request.duration_seconds<=(minimax?360:300) && Number.isSafeInteger(row.request.seed) && row.request.seed>=0) && new Set(rows.map(row=>row.id)).size===rows.length;
 }
 export function musicExampleInputs({prompt,lyrics,duration_seconds,seed,separate_mr}){
   return {prompt,lyrics,duration_seconds,seed,...(separate_mr===true ? {separate_mr:true,min_duration_seconds:0,loop_request:false} : {})};
@@ -35,7 +35,7 @@ export default function MusicExamples({apply,minimax=false}) {
       try{
         const rows=await untilAborted((async()=>{const response=await fetch(minimax?"/management/assistant/minimax-music-examples":"/management/assistant/heartmula-examples",{signal:controller.signal});
         if(!response.ok)throw new Error("음악 예제를 불러올 수 없습니다.");return response.json();})(),controller.signal);
-        if(!validMusicExamples(rows))throw new Error("음악 예제 목록 형식을 확인할 수 없습니다.");
+        if(!validMusicExamples(rows,minimax))throw new Error("음악 예제 목록 형식을 확인할 수 없습니다.");
         if(!controller.signal.aborted){setExamples(rows);select(rows[0]?.id || "");}
       }catch(problem){if(active)setError(timedOut ? "음악 예제 조회 시간이 초과됐습니다. 다시 시도하세요." : requestErrorMessage(problem));}
       finally{clearTimeout(timeout);if(active){retryPending.current=false;setLoading(false);}}

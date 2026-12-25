@@ -11,6 +11,8 @@ test('음악 예제의 손상된 시간·시드·중복 ID를 거부하고 적�
  const context=vm.createContext({});vm.runInContext(code,context);
  const row={id:'a',label:'예제',description:'설명',request:{prompt:'p',lyrics:'l',duration_seconds:30,seed:7,tag:'기존 값 보존'}};
  assert.equal(context.validMusicExamples([row]),true);
+ assert.equal(context.validMusicExamples([{...row,request:{...row.request,duration_seconds:360}}],true),true);
+ assert.equal(context.validMusicExamples([{...row,request:{...row.request,duration_seconds:361}}],true),false);
  for(const invalid of [[row,row],[{...row,request:{...row.request,duration_seconds:NaN}}],[{...row,request:{...row.request,seed:-1}}]])assert.equal(context.validMusicExamples(invalid),false);
  assert.deepEqual(JSON.parse(JSON.stringify(context.musicExampleInputs(row.request))),{prompt:'p',lyrics:'l',duration_seconds:30,seed:7});
  assert.deepEqual(JSON.parse(JSON.stringify(context.musicExampleInputs({...row.request,separate_mr:true}))),{prompt:'p',lyrics:'l',duration_seconds:30,seed:7,separate_mr:true,min_duration_seconds:0,loop_request:false});

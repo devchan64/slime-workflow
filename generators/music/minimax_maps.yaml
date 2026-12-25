@@ -52,7 +52,7 @@ examples:
       Home has held us through the day
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 7
     loop_request: false
     min_duration_seconds: 0
@@ -140,7 +140,7 @@ examples:
       Evening settles in the west
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 42
     loop_request: false
     min_duration_seconds: 0
@@ -225,7 +225,7 @@ examples:
       Of the green beneath the shade
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 17
     loop_request: false
     min_duration_seconds: 0
@@ -273,7 +273,7 @@ examples:
       Water holds the evening peace
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 53
     loop_request: false
     min_duration_seconds: 0
@@ -327,7 +327,7 @@ examples:
       We set down what we have carried
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 7
     loop_request: false
     min_duration_seconds: 0
@@ -381,7 +381,7 @@ examples:
       New leaves settle for the night
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 7
     loop_request: false
     min_duration_seconds: 0
@@ -434,7 +434,7 @@ examples:
       We have crossed the narrow road
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 7
     loop_request: false
     min_duration_seconds: 0
@@ -478,7 +478,7 @@ examples:
       Leave the cracks to things that grow
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 1387228766
     loop_request: false
     min_duration_seconds: 0
@@ -531,7 +531,7 @@ examples:
       Set the dusty packs away
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 7
     loop_request: false
     min_duration_seconds: 0
@@ -584,7 +584,7 @@ examples:
       Let the clover rest a while
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 7
     loop_request: false
     min_duration_seconds: 0
@@ -638,7 +638,7 @@ examples:
       Light falls softly on our hands
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 1550706861
     loop_request: false
     min_duration_seconds: 0
@@ -685,7 +685,7 @@ examples:
       We descend the mountainside
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 796437414
     loop_request: false
     min_duration_seconds: 0
@@ -728,7 +728,7 @@ examples:
       Then the folded map is laid
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 471341984
     loop_request: false
     min_duration_seconds: 0
@@ -775,7 +775,7 @@ examples:
       Little wings pass where they will
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 846475405
     loop_request: false
     min_duration_seconds: 0
@@ -818,7 +818,7 @@ examples:
       Underneath the patient skies
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 836399977
     loop_request: false
     min_duration_seconds: 0
@@ -865,7 +865,7 @@ examples:
       Branches close the working day
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 219863857
     loop_request: false
     min_duration_seconds: 0
@@ -918,7 +918,7 @@ examples:
       Taking home the sunlight from its silver gleam
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 984539446
     loop_request: false
     min_duration_seconds: 0
@@ -971,7 +971,7 @@ examples:
       Reeds return to whispered sound
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 1201491063
     loop_request: false
     min_duration_seconds: 0
@@ -1019,7 +1019,7 @@ examples:
       We rest beside the sunlit hill
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 1042654027
     loop_request: false
     min_duration_seconds: 0
@@ -1066,7 +1066,7 @@ examples:
       Pools grow still beneath the rain
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 758545774
     loop_request: false
     min_duration_seconds: 0
@@ -1114,7 +1114,7 @@ examples:
       One last window holds the light
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 115422929
     loop_request: false
     min_duration_seconds: 0
@@ -1161,7 +1161,7 @@ examples:
       Rest where warm stone holds the night
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 1784023315
     loop_request: false
     min_duration_seconds: 0
@@ -1208,7 +1208,7 @@ examples:
       Evening settles in the west
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 1035201031
     loop_request: false
     min_duration_seconds: 0
@@ -1255,7 +1255,7 @@ examples:
       Quiet settles by the ford
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 884154912
     loop_request: false
     min_duration_seconds: 0
@@ -1309,7 +1309,7 @@ examples:
       Grain bows softly in the wind
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 531256572
     loop_request: false
     min_duration_seconds: 0
@@ -1356,7 +1356,7 @@ examples:
       Golden fields return to rest
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 607247751
     loop_request: false
     min_duration_seconds: 0
@@ -1400,7 +1400,7 @@ examples:
       We descend the stony road
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 514845683
     loop_request: false
     min_duration_seconds: 0
@@ -1454,7 +1454,7 @@ examples:
       Water gleams beside the track
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 904263777
     loop_request: false
     min_duration_seconds: 0
@@ -1501,7 +1501,7 @@ examples:
       Salt and water hold the skies
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 1347310311
     loop_request: false
     min_duration_seconds: 0
@@ -1549,7 +1549,7 @@ examples:
       Let the road receive us all
 
       '
-    duration_seconds: 120
+    duration_seconds: 360
     seed: 1046570580
     loop_request: false
     min_duration_seconds: 0

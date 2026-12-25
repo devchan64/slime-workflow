@@ -16,7 +16,8 @@ MUSIC_IDENTIFIER_PATTERN = r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}'
 MUSIC_PROFILE_FIELDS = {'label','model_id','runtime_directory','max_duration_seconds','sample_rate','steps','license_url','license_notice'}
 MUSIC_REQUEST_FIELDS = {'separate_mr','action','prompt','lyrics','duration_seconds','max_new_tokens','min_duration_seconds','seed','loop_request','tag','offline_backup'}
 MINIMAX_AUDIO_FRAME_RATE = 25
-MINIMAX_MAXIMUM_AUDIO_FRAMES = 3000
+# 설치된 Diffusers MiniMax Music 3 인코더의 _MAX_AUDIO_FRAMES와 일치한다.
+MINIMAX_MAXIMUM_AUDIO_FRAMES = 9_000
 
 
 def parse_unique_mapping(current_field_pairs):
@@ -84,6 +85,11 @@ def load_music_defaults(current_service_name=None):
         raise ValueError('기본 길이 설정 오류')
     # 기존 MiniMax 대기 요청의 설정 해시를 보존하되 폐기 모델은 노출하지 않는다.
     current_default_record['profiles'].pop('music-ace-step',None)
+    if current_service_name == 'music-minimax':
+        # 저장된 요청의 defaults_sha256을 유지하면서 새 요청에 모델 상한을 적용한다.
+        limit = MINIMAX_MAXIMUM_AUDIO_FRAMES // MINIMAX_AUDIO_FRAME_RATE
+        current_default_record['duration_seconds'] = limit
+        current_default_record['profiles'][current_service_name]['max_duration_seconds'] = limit
     return current_default_record
 
 
@@ -94,7 +100,6 @@ def resolve_music_profile(current_service_name):
     if current_service_name == 'music-minimax':
         # 기존 요청의 defaults_sha256 보존: 운영 상한은 기본 입력 파일과 분리한다.
         current_profile_record['runtime_directory'] = '.venv'
-        current_profile_record['max_duration_seconds'] = MINIMAX_MAXIMUM_AUDIO_FRAMES // MINIMAX_AUDIO_FRAME_RATE
     return current_profile_record
 
 

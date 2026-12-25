@@ -933,8 +933,8 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
                     operation_argument_parser.add_argument('--separate-mr',action='store_true',help='원곡 보존 후 Demucs MR·보컬 분리 및 MP3 저장')
                     operation_argument_parser.add_argument('--min-duration-seconds',type=float,default=0,help='실험: 이 길이까지 종료 토큰 억제; 0은 해제, 품질 보장 없음')
                     current_duration_group = operation_argument_parser.add_mutually_exclusive_group()
-                    current_duration_group.add_argument('--duration-seconds',type=float,default=current_music_defaults['duration_seconds'],help='최대 길이(초); 조기 종료 가능')
-                    current_duration_group.add_argument('--max-new-tokens',type=int,help='MiniMax 오디오 프레임 상한 125~3000; 25개≈1초, 조기 종료 가능')
+                    current_duration_group.add_argument('--duration-seconds',type=float,default=current_music_defaults['duration_seconds'],help='최대 길이 5~360초, 기본 360초, 모델 조기 종료 가능')
+                    current_duration_group.add_argument('--max-new-tokens',type=int,help='MiniMax 오디오 프레임 상한 125~9000; 25개≈1초, 조기 종료 가능')
                 operation_argument_parser.add_argument('--seed',type=int,default=current_music_defaults['seed'])
                 operation_argument_parser.add_argument('--loop-request',action=argparse.BooleanOptionalAction,default=current_music_defaults['loop_request'],help='반복 구조 요청; 심리스 연결 보장 없음')
             elif service_command_name in ('minimax-h3-i2v','minimax-h3-ref2va','kimodo','dwpose'):

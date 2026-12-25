@@ -21,7 +21,7 @@ import {requestErrorMessage} from "./requestError.mjs";
 
 const service="music-minimax";
 const inputPath="/management/assistant/minimax-music-input";
-const defaults={prompt:"",lyrics:"",seed:42,min_duration_seconds:0,duration_seconds:30,loop_request:false,separate_mr:false,tag:""};
+const defaults={prompt:"",lyrics:"",seed:42,min_duration_seconds:0,duration_seconds:360,loop_request:false,separate_mr:false,tag:""};
 
 export default function MiniMaxMusicPage(){
   const query=new URLSearchParams(location.search);
@@ -82,7 +82,7 @@ function MusicForm({session,restore}){
     length:caption.length>4000?"제목을 포함한 음악 설명을 4,000자 이내로 줄이세요.":"",
     lyrics:tagError(form.lyrics),
     minimum:form.min_duration_seconds!=="" && minimum>=0 && minimum<=maximum?"":"최소 시간은 0초 이상, 최대 시간 이하로 입력하세요.",
-    maximum:maximum>=5 && maximum<=120?"":"최대 시간은 5~120초로 입력하세요.",
+    maximum:maximum>=5 && maximum<=360?"":"최대 시간은 5~360초로 입력하세요.",
     seed:audioSeedValid(form.seed)?"":"시드는 0~4,294,967,295 사이의 정수로 입력하세요."
   };
   const reasons=[...Object.values(problems),!ready && "모델 준비 상태를 확인하고 준비를 완료하세요."].filter(Boolean);
@@ -186,10 +186,10 @@ function MusicForm({session,restore}){
           {sectionTags.map(tag=><button key={tag} type="button" onClick={()=>addSection(tag)}>[{tag}]</button>)}
         </div>
         <p>버튼으로 커서 위치에 태그를 삽입합니다. 태그만 넣어도 연주곡 안내 문구는 자동으로 붙지 않습니다.</p>
-        <p>최대 시간보다 일찍 끝날 수 있습니다. 최소 시간을 길게 강제하면 무음 구간이 생길 수 있습니다.</p>
+        <p>기본값은 모델 상한인 360초입니다. 모델이 종료 신호를 보내면 그 전에 끝납니다. 최소 시간을 길게 강제하면 무음 구간이 생길 수 있습니다.</p>
         <label>최소 시간 (초 · 0이면 제한 없음)<input type="number" min="0" max={maximum} step="any" required value={form.min_duration_seconds} {...validation("minimum")} onChange={e=>edit("min_duration_seconds",e.target.value)}/></label>
         {fieldError("minimum")}
-        <label>최대 시간 (5~120초)<input type="number" min="5" max="120" step="any" required value={form.duration_seconds} {...validation("maximum")} onChange={e=>edit("duration_seconds",e.target.value)}/></label>
+        <label>최대 시간 (5~360초)<input type="number" min="5" max="360" step="any" required value={form.duration_seconds} {...validation("maximum")} onChange={e=>edit("duration_seconds",e.target.value)}/></label>
         {fieldError("maximum")}
         <SeedInput value={form.seed} onChange={value=>edit("seed",value)} error={problems.seed} max={4294967295}/>
         <label className="sound-loop"><input type="checkbox" checked={form.loop_request} onChange={e=>edit("loop_request",e.target.checked)}/>반복 구조 요청</label>

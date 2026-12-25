@@ -444,9 +444,7 @@ DB에서 교체 이미지는 `source-sha256-<해시>`와 `assets/billboards/vers
 
 ### MiniMax 토큰 상한 입력
 
-GUI의 `max_new_tokens`는 오디오 프레임 상한이며 125~3,000 정수(5~120초)를 받는다. 250≈10초, 750≈30초, 1,500≈60초, 3,000≈120초다. 종료 토큰이 나오면 더 짧게 끝나므로 정확한 길이·최소 길이를 보장하지 않는다. 프롬프트 단어 수와는 무관하며 큰 값은 최대 연산량을 늘린다.
-
-로컬 Diffusers는 이 값을 직접 받지 않으므로 공용 서비스가 초당 25프레임 기준으로 `duration_seconds`로 정규화하고 실행기는 기존 `audio_duration`에 전달한다. 저장·입력 복원·ETA는 기존 초 단위 계약을 유지한다. GUI는 초를 읽기 전용으로 환산 표시하고 이력 복원 시 토큰 수를 복원한다. 기존 초 단위 요청도 계속 허용한다.
+GUI는 최대 시간을 5~360초로 받는다. CLI는 초 단위 입력 또는 `--max-new-tokens` 125~9,000을 지원한다. 초당 25프레임 기준이며 기본 상한은 실행기가 지원하는 9,000프레임(360초)이다. 모델이 종료 토큰을 출력하면 일찍 끝난다. 최대 시간을 직접 지정하거나 저장된 입력을 복원하면 해당 상한을 사용한다. 상한이 커지면 실행 시간이 길어질 수 있다.
 
 통합 CLI: `python tools/manager.py command music-minimax generate --prompt 'Calm village instrumental' --max-new-tokens 750 --detach`. `--max-new-tokens`와 `--duration-seconds`는 동시에 지정할 수 없다. HTTP `generate`에도 `max_new_tokens`를 전달할 수 있으며 `duration_seconds`와 동시 지정은 거절한다. 이 운영 한도는 공식 모델의 최대 길이와 구분한다.
 
