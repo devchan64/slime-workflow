@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import React,{useState,useRef,useId,useEffect} from "react";
 import {managementCommand} from "./managementCommand.js";
 import {measureMotionBounds,fitWalkingMotion} from "./spriteMotionFit.mjs";
@@ -33,10 +34,10 @@ export default function SpriteMotionFit({original,rows,blockedReason,referenceHe
     comparisonRequestRef.current=comparisonRequestController;
     setCurrentFitBusy(true);setCurrentFitResult(null);setCurrentFitStatus("대기와 걷기 전체 프레임 측정 중…");
     try{
-      const currentSearchResult=await managementCommand("character-animation","sheet-search",{query:currentIdleDirectory},{signal:comparisonAbortSignal});
+      const currentSearchResult=await managementCommand(managementServiceIds.characterAnimation,managementCommandIds.sheetSearch,{query:currentIdleDirectory},{signal:comparisonAbortSignal});
       const matchingIdleSheets=currentSearchResult.items.filter(currentSheetItem=>currentSheetItem.path.startsWith(currentIdleDirectory));
       if(matchingIdleSheets.length!==1)throw Error("같은 인물의 대기 시트를 하나로 특정할 수 없습니다.");
-      const currentIdleSheet=await managementCommand("character-animation","sheet-image",{path:matchingIdleSheets[0].path},{signal:comparisonAbortSignal});
+      const currentIdleSheet=await managementCommand(managementServiceIds.characterAnimation,managementCommandIds.sheetImage,{path:matchingIdleSheets[0].path},{signal:comparisonAbortSignal});
       const currentIdleRows=currentIdleSheet.animation.frames.map(({rect,anchor})=>({...rect,anchorY:anchor.y}));
       const [idleFrameBounds,walkFrameBounds]=await Promise.all([measureSheetFrames(currentIdleSheet.image,currentIdleRows),measureSheetFrames(original.image,rows)]);
       const currentFitPlan=fitWalkingMotion(idleFrameBounds,walkFrameBounds,currentIdleSheet.runtimeDimensions.referenceBodyHeight,referenceHeight,original.runtimeDimensions.gameBodyHeight,rows);

@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {readSavedSheet} from "./spriteSave.mjs";
 import {actorFolder,attackMotions,attackClipFor,slashPath} from './battleMotions.mjs';
 import {isHumanActor,isCompanion,companionCatalog,loadCompanionBattleActor} from './companionBattle.mjs';
@@ -179,7 +180,7 @@ export default function MonsterBattlePlayer({publishedSheet}){
   useEffect(()=>{
     if(!open)return;
     const controller=new AbortController();
-    managementCommand('character-animation','sheet-search',{source:'battle-companions',query:''},{signal:controller.signal})
+    managementCommand(managementServiceIds.characterAnimation,managementCommandIds.sheetSearch,{source:'battle-companions',query:''},{signal:controller.signal})
       .then(({items})=>{
         if(controller.signal.aborted)return;
         const next=companionCatalog(items);

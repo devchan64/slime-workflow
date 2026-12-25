@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
@@ -33,12 +34,26 @@ function SpriteAnchorRestoreForSource({original,rows,onRestore,saveButton}){
   useEffect(()=>{if(busy || !focusPending.current)return;const pending=focusPending.current;focusPending.current=null;const target=pending.target==="select" ? selectRef.current : pending.target==="review" ? reviewRef.current || expiredRef.current : pending.target==="prepare" ? prepareRef.current : pending.target==="notice" ? noticeRef.current : pending.trigger;restoreLostFocus(document,target);},[busy,review,notice]);
   function beginFocus(event){focusPending.current=event?.currentTarget===document.activeElement ? {trigger:event.currentTarget,target:"trigger"} : null;}
   function selectId(value){selectedId.current=value;select(value);}
-  async function read(operation,payload){
-    const controller=readRequest.current;let timedOut=false;
-    const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
-    try{return await untilAborted(managementCommand("character-animation",operation,payload,{signal:controller.signal}),controller.signal);}
-    catch(problem){if(timedOut)throw new Error("앵커 이력 조회 시간이 초과됐습니다. 다시 조회하세요.");throw problem;}
-    finally{clearTimeout(timer);}
+  async function readAnchorHistory(anchorReadCommand, anchorReadPayload) {
+    // 목록 조회와 복원 조회가 각자 소유한 컨트롤러를 사용한다. 화면 종료는 시간 초과로 표시하지 않는다.
+    const anchorReadController = readRequest.current;
+    const anchorReadSignal = anchorReadController.signal;
+    let anchorReadTimedOut = false;
+    const anchorReadTimer = setTimeout(() => {
+      anchorReadTimedOut = true;
+      anchorReadController.abort();
+    }, 30000);
+    try {
+      const pendingAnchorRead = managementCommand(
+        managementServiceIds.characterAnimation, anchorReadCommand, anchorReadPayload, {signal: anchorReadSignal},
+      );
+      return await untilAborted(pendingAnchorRead, anchorReadSignal);
+    } catch (anchorReadError) {
+      if (anchorReadTimedOut) throw new Error("앵커 이력 조회 시간이 초과됐습니다. 다시 조회하세요.");
+      throw anchorReadError;
+    } finally {
+      clearTimeout(anchorReadTimer);
+    }
   }
   async function list(event){
     if(readRequest.current || saving.current)return;
@@ -46,7 +61,7 @@ function SpriteAnchorRestoreForSource({original,rows,onRestore,saveButton}){
     const controller=new AbortController();readRequest.current=controller;
     setBusy(true);setNotice("");setFailed(false);
     try{
-      const result=await read("anchor-history",{
+      const result=await readAnchorHistory(managementCommandIds.anchorHistory,{
         animation_id:original.animation.animationId,animation_version:original.animation.version
       });
       if(!Array.isArray(result?.items) || result.items.some(item=>!item || !isSpriteAnchorHistoryId(item.id)) || new Set(result.items.map(item=>item.id)).size!==result.items.length)throw new Error("앵커 이력 목록을 확인할 수 없습니다.");
@@ -82,7 +97,7 @@ function SpriteAnchorRestoreForSource({original,rows,onRestore,saveButton}){
         source:{animationId:animation.animationId,animationVersion:animation.version,sheets:[{image,sha256:original.imageSha256}]}};
       controller=new AbortController();writeRequest.current=controller;
       timer=setTimeout(()=>controller.abort(),30000);dispatched=true;
-      const saved=await untilAborted(managementCommand("character-animation","anchor-save",{document,
+      const saved=await untilAborted(managementCommand(managementServiceIds.characterAnimation,managementCommandIds.anchorSave,{document,
         sheet:{source:original.source || "assets",path:original.path,metadataSha256:original.metadataSha256}},{signal:controller.signal}),controller.signal);
       if(!isSpriteAnchorHistoryId(saved?.id))throw new Error("저장된 앵커 이력 ID를 확인할 수 없습니다.");
       setItems(previous=>[{id:saved.id},...previous.filter(item=>item.id!==saved.id)]);
@@ -98,7 +113,7 @@ function SpriteAnchorRestoreForSource({original,rows,onRestore,saveButton}){
     const controller=new AbortController();readRequest.current=controller;
     setBusy(true);setNotice("");setFailed(false);
     try{
-      const result=await read("anchor-load",{id:chosenId});
+      const result=await readAnchorHistory(managementCommandIds.anchorLoad,{id:chosenId});
       if(readRequest.current!==controller || selectedId.current!==chosenId)return;
       const next={...restoreSpriteAnchors(result.document,original),before:rows};
       if(readRequest.current===controller){if(focusPending.current)focusPending.current.target="review";setReview(next);}

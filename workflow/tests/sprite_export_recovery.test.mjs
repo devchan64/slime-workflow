@@ -1,3 +1,4 @@
+import * as managementRequestIds from '../../gui/managementIds.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -9,7 +10,7 @@ test('시트 내보내기 지연은 중복을 막고 시간 초과 후 재시도
  const source=readFileSync(new URL('../../gui/SpriteSheetEditor.jsx',import.meta.url),'utf8');
  const code=source.slice(source.indexOf('  async function exportSheet(event,direct=false)'),source.indexOf('  async function save(review)',source.indexOf('  async function exportSheet(event,direct=false)')));
  let operation,timer,busy=false,error='',result=null,calls=0,slow=true;const rows=[{x:0,y:0,width:1,height:1,anchorX:0,anchorY:0}],button={},document={activeElement:button};
- const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,document,exportRequest:{current:null},exportFocus:{current:false},saving:{current:false},setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{},setOperation:value=>operation=value,setBusy:value=>busy=value,setResult:value=>result=value,setError:value=>error=value,setReview:()=>{},rows,first:1,last:1,columns:1,fps:6,invalidOutputColumns:false,invalidSpriteFrameRange:()=>false,spriteFrameIssue:()=>false,sheetSizeIssues:[],gifSizeIssues:[],image:'png',bounds:null,frames:[{rect:{x:0,y:0,width:1,height:1}}],fields:['x','y','width','height','anchorX','anchorY'],managementCommand:()=>{calls++;return slow?new Promise(()=>{}):Promise.resolve({id:'result',image:'png',coordinates:{}});}});
+ const context=vm.createContext({...managementRequestIds, AbortController,untilAborted,requestErrorMessage,document,exportRequest:{current:null},exportFocus:{current:false},saving:{current:false},setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{},setOperation:value=>operation=value,setBusy:value=>busy=value,setResult:value=>result=value,setError:value=>error=value,setReview:()=>{},rows,first:1,last:1,columns:1,fps:6,invalidOutputColumns:false,invalidSpriteFrameRange:()=>false,spriteFrameIssue:()=>false,sheetSizeIssues:[],gifSizeIssues:[],image:'png',bounds:null,frames:[{rect:{x:0,y:0,width:1,height:1}}],fields:['x','y','width','height','anchorX','anchorY'],managementCommand:()=>{calls++;return slow?new Promise(()=>{}):Promise.resolve({id:'result',image:'png',coordinates:{}});}});
  vm.runInContext(code,context);const event={preventDefault(){},currentTarget:{contains:value=>value===button},nativeEvent:{submitter:{value:''}}};const first=context.exportSheet(event);await context.exportSheet(event);assert.equal(calls,1);timer();await first;assert.match(error,/시간이 초과/);assert.equal(busy,false);slow=false;await context.exportSheet(event);assert.equal(operation,'sheet');assert.equal(result.id,'result');assert.equal(result.aligned,false);assert.equal(error,'');
 });
 
@@ -21,7 +22,7 @@ test('원본 갱신 지연은 중복을 막고 결과 확인을 안내한다',as
  const code=source.slice(start,end+4);
  let rejectPendingSave,checkingSaveResult=false,busy=false,error='',review={payload:{},bodyReference:null},calls=0,saved=0;
  const button={},controllerRef={current:null};
- const context=vm.createContext({AbortController,requestErrorMessage,document:{activeElement:button},
+ const context=vm.createContext({...managementRequestIds, AbortController,requestErrorMessage,document:{activeElement:button},
    reviewRef:{current:{contains:value=>value===button}},exportFocus:{current:false},saving:controllerRef,review,
    original:{path:'source.png',metadataSha256:'hash'},readBodyReference:()=>null,
    setBusy:value=>busy=value,setError:value=>error=value,setReview:value=>review=value,onSaved:()=>saved++,
@@ -62,7 +63,7 @@ test('공용 저장은 좌표와 마커, 머리 기준, 크기, 그림자를 한
   const markers=[{clipId:'attack.down_right',frameIndex:0,type:'hit'}];
   const noop=()=>{},saved=[];
   let error;
-  const context=vm.createContext({
+  const context=vm.createContext({...managementRequestIds,
     AbortController,structuredClone,setTimeout,clearTimeout,requestErrorMessage,
     document:{activeElement:{}},exportFocus:{},exportRequest:{},saving:{},reviewTrigger:{},
     setOperation:noop,setBusy:noop,setError:value=>error=value,rows:[row],spriteFrameIssue:()=>false,

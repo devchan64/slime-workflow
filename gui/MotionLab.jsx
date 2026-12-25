@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import GeneratorSectionCard from './GeneratorSectionCard.jsx';
 import {managementCommand} from './managementCommand.js';
@@ -206,7 +207,7 @@ function MotionPicker({active}){
   const actor=actors.find(a=>a.key===key);
   useEffect(()=>{
     const controller=new AbortController();
-    managementCommand('character-animation','sheet-search',{source:'assets',query:''},{signal:controller.signal})
+    managementCommand(managementServiceIds.characterAnimation,managementCommandIds.sheetSearch,{source:'assets',query:''},{signal:controller.signal})
       .then(({items})=>{
         if(controller.signal.aborted)return;
         const groups=catalog(items);
@@ -224,7 +225,7 @@ function MotionPicker({active}){
       for(const item of actor.items){
         if(signal.aborted)return;
         try{
-          const sheet=await managementCommand('character-animation','sheet-image',{source:'assets',path:item.path},{signal});
+          const sheet=await managementCommand(managementServiceIds.characterAnimation,managementCommandIds.sheetImage,{source:'assets',path:item.path},{signal});
           if(signal.aborted)return;
           clips.push(...clipsFor(item,sheet));
         }catch(e){warnings.push(item.label+' · '+e.message);}

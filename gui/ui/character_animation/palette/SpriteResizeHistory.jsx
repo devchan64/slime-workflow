@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "../../../managementIds.mjs";
 import PaletteIntegerField from "./PaletteIntegerField.jsx";
 import { ReviewLayout, ReviewActions } from "../../../ReviewLayout.jsx";
 import HistoryCleanup from "../../../HistoryCleanup.jsx";
@@ -28,8 +29,8 @@ function downloadSheetImage(encodedImageBytes, outputFileName) {
 }
 async function readHistoryImage(historyRecordId, imageFieldName, signal) {
   const { png } = await managementCommand(
-    "character-animation",
-    "palette-load",
+    managementServiceIds.characterAnimation,
+    managementCommandIds.paletteLoad,
     { id: historyRecordId, image: imageFieldName },
     { signal },
   );
@@ -97,7 +98,7 @@ export default function SpriteResizeHistory({
   async function updatePaletteMarker(id, marked) {
     setSavingMarker(true);
     try {
-      const result = await managementCommand("character-animation", "palette-marker", { id, marked });
+      const result = await managementCommand(managementServiceIds.characterAnimation, managementCommandIds.paletteMarker, { id, marked });
       if (result.id !== id || result.marked !== marked) throw Error("마커 저장을 확인하지 못했습니다.");
       setHistoryRecordList((items) => items.map((item) => (item.id === id ? { ...item, marked } : item)));
     } finally {
@@ -109,7 +110,7 @@ export default function SpriteResizeHistory({
   async function deleteHistoryRecord(id) {
     setDeletingHistory(true);
     try {
-      const result = await managementCommand("character-animation", "palette-delete", { id, confirm: true });
+      const result = await managementCommand(managementServiceIds.characterAnimation, managementCommandIds.paletteDelete, { id, confirm: true });
       if (result.deleted !== id) throw Error("삭제 결과를 확인하지 못했습니다. 이력을 새로고침하세요.");
       setHistoryRecordList((items) => items.filter((item) => item.id !== id));
       setSelectedHistoryId((current) => (current === id ? "" : current));
@@ -131,7 +132,7 @@ export default function SpriteResizeHistory({
   useEffect(() => {
     setLoadingHistory(true);
     const historyLoadController = new AbortController();
-    managementCommand("character-animation", "palette-history", {}, { signal: historyLoadController.signal })
+    managementCommand(managementServiceIds.characterAnimation, managementCommandIds.paletteHistory, {}, { signal: historyLoadController.signal })
       .then(({ items }) => {
         if (!historyLoadController.signal.aborted) {
           setHistoryRecordList(items);
@@ -157,8 +158,8 @@ export default function SpriteResizeHistory({
       checking = true;
       try {
         const { items, total } = await managementCommand(
-          "character-animation",
-          "palette-history",
+          managementServiceIds.characterAnimation,
+          managementCommandIds.paletteHistory,
           { limit: 1 },
           { signal },
         );
@@ -167,7 +168,7 @@ export default function SpriteResizeHistory({
           (total === historyRecordList.length && items[0]?.id === historyRecordList[0]?.id)
         )
           return;
-        const latest = await managementCommand("character-animation", "palette-history", {}, { signal });
+        const latest = await managementCommand(managementServiceIds.characterAnimation, managementCommandIds.paletteHistory, {}, { signal });
         if (!signal.aborted) setHistoryRecordList(latest.items);
       } catch {
         // 일시적인 연결 실패는 기존 목록을 유지하고 다음 주기에 다시 확인한다.
@@ -264,8 +265,8 @@ export default function SpriteResizeHistory({
         if (source.length + before.length + result.length > 89900000)
           throw Error("PNG 세 장의 인코딩 용량이 서버 한도를 넘습니다. 축소 시트 PNG를 직접 다운로드하세요.");
         const savedHistoryRecord = await managementCommand(
-          "character-animation",
-          "palette-save",
+          managementServiceIds.characterAnimation,
+          managementCommandIds.paletteSave,
           { source, before, result, settings },
           { signal },
         );

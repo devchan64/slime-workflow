@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import SpriteMotionFit from "./SpriteMotionFit.jsx";
 import {saveSheet} from "./sheetUpdate.js";
 import {readBattleSpriteGeometry,calculateBattleActorBounds} from './ui/battle/vendor/battle-renderer/battle-renderer.mjs';
@@ -416,7 +417,7 @@ function NewMonsterRegistration({measured,image,rows,frames,bounds,columns,disab
     if(busy || reasons.length)return;
     setNotice("");setBusy(true);
     try{
-      const preview=await managementCommand('character-animation','sheet-register',
+      const preview=await managementCommand(managementServiceIds.characterAnimation,managementCommandIds.sheetRegister,
         kind==='companion'?{companionPreview:monster,action}:{monsterPreview:monster,action});
       if(preview.requiresNewProfile&&!displayName.trim())throw new Error("신규 동료의 표시 이름을 입력하세요.");
       setReview({...preview,rows:selectedRows,columns});
@@ -435,7 +436,7 @@ function NewMonsterRegistration({measured,image,rows,frames,bounds,columns,disab
     if(review.requiresNewProfile)request.newProfileName=displayName.trim();
     if(kind==='companion'){delete request.monster;request.companion=monster;request.referenceBodyHeight=Number(referenceBodyHeight);request.expectedBinding=review.binding;request.alignmentReviewed=alignmentReviewed;}
     try{
-      const record=await managementCommand("character-animation","sheet-register",request);
+      const record=await managementCommand(managementServiceIds.characterAnimation,managementCommandIds.sheetRegister,request);
       if(!record?.path)throw new Error("등록 결과를 확인할 수 없습니다.");
       if(record.confirmed===false){
         setCandidate(record.version);
@@ -639,9 +640,14 @@ function FrameEditor({image,frames,initialColumns=4,bounds,original,onSaved}){
         else {exportFocus.current=false;setReview(draft);}
         return;
       }
-      const record=await untilAborted(managementCommand("character-animation",gif?"sheet-gif":"sheet-export",payload,{signal:controller.signal}),controller.signal);
-      if(exportRequest.current!==controller)return;
-      if(!record.id || (gif?!record.gif:!record.image || !record.coordinates))throw new Error("내보내기 결과를 확인할 수 없습니다.");
+      const sheetExportCommand = gif ? managementCommandIds.sheetGif : managementCommandIds.sheetExport;
+      const pendingSheetExport = managementCommand(
+        managementServiceIds.characterAnimation, sheetExportCommand, payload, {signal: controller.signal},
+      );
+      const record = await untilAborted(pendingSheetExport, controller.signal);
+      if (exportRequest.current !== controller) return;
+      const hasExportFiles = gif ? record.gif : record.image && record.coordinates;
+      if (!record.id || !hasExportFiles) throw new Error("내보내기 결과를 확인할 수 없습니다.");
       setResult({...record,aligned:action==="aligned",optimizePayload:action==="optimize"?payload:null});
     }catch(problem){if(exportRequest.current===controller && (!controller.signal.aborted || timedOut))setError(timedOut ? "내보내기 응답 시간이 초과됐습니다. 다시 시도하세요." : requestErrorMessage(problem));}
     finally{clearTimeout(timeout);if(exportRequest.current===controller){exportRequest.current=null;setBusy(false);}}
@@ -947,7 +953,7 @@ function Sheet({path,selectedSheetTitle,source,focusFrom,region,onPublished}){
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setError("");
     setWaiting(false);
-    const load=()=>managementCommand("character-animation","sheet-image",{path:saved?.path ?? path,source},{signal:controller.signal});
+    const load=()=>managementCommand(managementServiceIds.characterAnimation,managementCommandIds.sheetImage,{path:saved?.path ?? path,source},{signal:controller.signal});
     untilAborted(readSavedSheet(load,saved,controller.signal,undefined,{onWait:()=>setWaiting(true)}),controller.signal).then(record=>{
       if(record?.path!==(saved?.path ?? path) || typeof record.image!=="string" || !record.image)throw new Error("선택한 시트 원본을 확인할 수 없습니다.");
       if(active){setDetail({...record,source});if(saved)onPublished(saved,source,record,path);}
@@ -984,7 +990,7 @@ function AutoCrop({image,size,onApply,originalFrameCount,hasFrameEditor,initialC
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setCandidate(null);setError("");
     try{
-      const result=await untilAborted(managementCommand("character-animation","sheet-auto",{image,padding:Number(padding)},{signal:controller.signal}),controller.signal);
+      const result=await untilAborted(managementCommand(managementServiceIds.characterAnimation,managementCommandIds.sheetAuto,{image,padding:Number(padding)},{signal:controller.signal}),controller.signal);
       if(!controller.signal.aborted)setCandidate(cropCandidate(image,Number(padding),result,size));
     }catch(problem){if(!controller.signal.aborted || timedOut)setError(timedOut ? "크롭 후보 검출 시간이 초과됐습니다. 다시 시도하세요." : requestErrorMessage(problem));}
     finally{clearTimeout(timeout);if(request.current===controller)request.current=null;if(!controller.signal.aborted || timedOut){setBusy(false);if(restoreFocus)requestAnimationFrame(()=>{if(document.activeElement===document.body && detectButton.current?.isConnected && !detectButton.current.disabled)detectButton.current.focus();});}}
@@ -1134,7 +1140,7 @@ export default function SpriteSheetEditor(){
     const controller=new AbortController();
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setSearchBusy(true);
-    untilAborted(managementCommand("character-animation","sheet-search",{source:sheetSource(request.category),query:request.query},{signal:controller.signal}),controller.signal).then(result=>{
+    untilAborted(managementCommand(managementServiceIds.characterAnimation,managementCommandIds.sheetSearch,{source:sheetSource(request.category),query:request.query},{signal:controller.signal}),controller.signal).then(result=>{
       if(!active)return;
       if(!Array.isArray(result?.items) || result.items.some(item=>!item || typeof item.path!=="string" || !item.path || typeof item.label!=="string"))throw new Error("스프라이트 검색 결과 형식을 확인할 수 없습니다.");
       const resultSource=sheetSource(request.category);
@@ -1227,7 +1233,7 @@ export default function SpriteSheetEditor(){
         items={items.map(item=>({...item,id:item.path,description:frameSizeLabel(item.frameSizes),label:item.displayLabel || sheetTitle(item.path,item.label)}))}
         renderLabel={(item,blocked)=><EditableLabel value={item.label} custom={!!item.displayLabel} disabled={blocked}
           onSave={async label=>{
-            const result=await managementCommand("character-animation","sheet-label",{
+            const result=await managementCommand(managementServiceIds.characterAnimation,managementCommandIds.sheetLabel,{
               source,path:item.path,sha256:item.sha256,previous:item.displayLabel || "",label
             });
             if(typeof result?.displayLabel!=="string")throw new Error("라벨 변경 결과를 확인할 수 없습니다.");
