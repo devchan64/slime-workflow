@@ -1167,7 +1167,7 @@ MCP에서 `list_management_gateway_commands`에 service `game-admin`을 전달�
 | review-ready | 계정 없이 빈 객체 | 프런트 프록시, API·worker, 로그인 포트 준비 확인 |
 | review-restart | 계정 없이 confirm 값 restart-local-game | Vite, API·worker·관리 API, 로그인 리스너 재기동과 준비 확인 |
 
-계정 명령은 account에 test00~test09 중 기존 계정을 지정한다. CLI 인자는 --account, --map-id, --hp, --scene-id, --step, --battle-id, --preset, --confirm이다. 변경은 미접속 계정으로 임시 로그인하고 처리 후 로그아웃한다. 일반 월드 진입과 이동, 전투 비용이 적용될 수 있다. 도주로 파티 전투를 강제 종료하지 않는다.
+계정 명령은 account에 test00~test09 중 기존 계정을 지정한다. CLI 인자는 --account, --map-id, --hp, --scene-id, --step, --battle-id, --preset, --confirm이다. 로컬 Cognito에서 상태 조회는 선택된 캐릭터를 읽으며 기존 게임 세션을 교체하지 않는다. 변경은 미접속 계정으로 임시 로그인하고 처리 후 로그아웃한다. active가 false여도 유효한 게임 세션이 남아 있으면 변경 요청이 거절된다. 기존 브라우저에서 로그아웃하거나 세션 만료 후 재시도한다. 일반 월드 진입과 이동, 전투 비용이 적용될 수 있다. 도주로 파티 전투를 강제 종료하지 않는다.
 
 최초 설치 후 새 실행기로 개발 서버와 로컬 인증 서버를 시작한다. 재기동 시 각 실행기가 자기 저장소의 `.local/review-restart.request` 작업 ID를 확인하고 처리 후 응답한다. DB, Redis, 게이트웨이는 유지한다. 접속 중인 다른 검수자에게도 영향이 있다. MCP가 이전 명령 목록을 캐시했다면 새 MCP 세션에서 확인한다.
 

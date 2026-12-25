@@ -44,11 +44,12 @@ class AdminTests(unittest.TestCase):
         self.addCleanup(self.http.stop)
 
     def api(self,port,path,body,token):
+        self.assertEqual(token, 'sensitive-token' if path.endswith(('review-state','review-session')) else 'game-token')
         self.calls.append((path,body))
         if path.endswith('review-state'):
             return self.record
         if path.endswith('review-session'):
-            return dict(user_id='test01')
+            return dict(user_id='test01',access_token='game-token')
         state=dict(me=dict(version=len(self.calls),mode='FIELD',hp=2,maxHp=10),
                    map=dict(id='away'),battle=self.record['battle'])
         return state if body is None else dict(state=state)
@@ -64,6 +65,7 @@ class AdminTests(unittest.TestCase):
                 self.assertEqual(self.calls[-3][1]['beatIndex'],index)
                 history=(Path(directory)/'.local/game-admin/history.jsonl').read_text()
                 self.assertNotIn('sensitive-token',history)
+                self.assertNotIn('game-token',history)
                 self.assertEqual(json.loads(history.splitlines()[-1]),report)
                 self.calls.clear()
 
@@ -83,7 +85,7 @@ class AdminTests(unittest.TestCase):
         service.player_command('review-flee',dict(account='test01',battleId='battle1'),{})
         request=self.calls[-3][1]
         self.assertEqual(request['expectedVersion'],12)
-        self.assertEqual(request['action'],dict(type='SURRENDER',turnId=4))
+        self.assertEqual(request['action'],dict(type='SURRENDER',battleId='battle1',turnId=4))
 
     def test_failed_operation_logs_out_once(self):
         self.http.stop()

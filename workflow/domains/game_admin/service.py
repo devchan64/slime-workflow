@@ -63,6 +63,9 @@ def request_local(port, path, body=None, *, token=None, form=False, timeout=12):
             if response.status != 302:
                 raise ValueError('검수 로그인 거절')
             return response.getheader('Location', '')
+        if response.status == 204 and path == '/v1/auth/logout':
+            response.read()
+            return {}
         raw = response.read()
         try:
             data = json.loads(raw)
@@ -95,7 +98,8 @@ def login(account):
 
 def player_command(command, args, audit):
     account = args['account']
-    token = login(account)
+    ticket = login(account)
+    token = ticket
     def api(path, body=None):
         return request_local(18080, '/v1/' + path, body, token=token)
 
@@ -117,6 +121,7 @@ def player_command(command, args, audit):
     if command == 'review-restore' and not before['replayActive']:
         raise ValueError('복구할 검수 기록이 없습니다.')
     session = api('developer/review-session', {})
+    token = session.get('access_token', ticket)
     try:
         if session['user_id'] != account:
             raise ValueError('검수 세션 불일치')
@@ -137,7 +142,7 @@ def player_command(command, args, audit):
             battle = current.get('battle')
             if not battle or battle['id'] != args['battleId'] or battle['status'] not in ('PREPARING', 'ACTIVE'):
                 raise ValueError('도주할 수 있는 전투가 아닙니다.')
-            post('game/battle/commands', action=dict(type='SURRENDER', turnId=battle['turnId']))
+            post('game/battle/commands', action=dict(type='SURRENDER', battleId=battle['id'], turnId=battle['turnId']))
         else:
             if current['me']['mode'] == 'LOBBY':
                 post('world/enter')
@@ -159,6 +164,7 @@ def player_command(command, args, audit):
                 post('developer/health', hp=args['hp'])
     finally:
         api('auth/logout', {})
+    token = ticket
     return api('developer/review-state')
 
 
