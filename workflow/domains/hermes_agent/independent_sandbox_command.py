@@ -3,12 +3,12 @@
 작업 공간과 모델은 아직 연결하지 않는다. 이 명령은 운영 전환 허가나
 기존 작업별 격리와의 동등성을 제공하지 않는다.
 """
-import fcntl
 import os
 from pathlib import Path
 import shutil
 import stat
 
+from workflow.domains.hermes_agent.independent_config_snapshot import read_sealed_config
 from workflow.domains.hermes_agent.independent_sandbox_entry import (
     HERMES_CONFIG_NAME, HERMES_HOME_VARIABLE, PROVISION_SOCKET_PATH, SANDBOX_PYTHON_EXECUTABLE,
     READONLY_MCP_SCRIPT, SANDBOX_RUNTIME_PATH, validate_readonly_mcp_config,
@@ -17,10 +17,8 @@ from workflow.domains.hermes_agent.independent_sandbox_launch import (
     BUBBLEWRAP_EXECUTABLE_NAME, REQUIRED_ISOLATION_OPTIONS, SANDBOX_INFO_OPTION,
 )
 from workflow.domains.hermes_agent.readonly_mcp_bridge import READONLY_BRIDGE_SOCKET_NAME
-from workflow.domains.hermes_agent.runtime_home import MAX_BYTES
 from workflow.domains.hermes_agent.runtime_integrity import verify_hermes_runtime_integrity
 
-REQUIRED_CONFIG_SEALS = fcntl.F_SEAL_WRITE | fcntl.F_SEAL_GROW | fcntl.F_SEAL_SHRINK | fcntl.F_SEAL_SEAL
 ENVIRONMENT_PYTHON_PATH = 'bin/python'
 READ_ONLY_BIND = '--ro-bind'
 WRITABLE_HOME_BIND = '--bind'
@@ -73,19 +71,6 @@ def _validate_socket_mount(source_socket_path: Path) -> None:
     socket_stat_result = source_socket_path.lstat()
     if not stat.S_ISSOCK(socket_stat_result.st_mode) or not _is_owner_private(socket_stat_result):
         raise ValueError('Hermes 핸드오프 소켓 권한 오류')
-
-
-def _read_sealed_config(config_file_descriptor: int) -> dict:
-    """파일 위치를 변경하지 않고 봉인 여부와 실제 마운트할 설정의 정책을 확인한다."""
-    from workflow.domains.hermes_agent.independent_config_yaml import load_runtime_config
-
-    current_file_seals = fcntl.fcntl(config_file_descriptor, fcntl.F_GET_SEALS)
-    if current_file_seals & REQUIRED_CONFIG_SEALS != REQUIRED_CONFIG_SEALS:
-        raise ValueError('봉인된 Hermes 설정이 필요합니다.')
-    sealed_config_bytes = os.pread(config_file_descriptor, MAX_BYTES + 1, 0)
-    if len(sealed_config_bytes) > MAX_BYTES:
-        raise ValueError('Hermes 설정 크기 초과')
-    return load_runtime_config(sealed_config_bytes)
 
 
 def _validated_bridge_directory(sealed_runtime_config: dict, readonly_bridge) -> Path | None:
@@ -147,7 +132,7 @@ def build_sandbox_command(runtime, environment, home, provision_path, config_fd,
     _validate_runtime_environment(runtime, environment)
     _validate_private_directory(home)
     _validate_socket_mount(provision_path)
-    sealed_runtime_config = _read_sealed_config(config_fd)
+    sealed_runtime_config = read_sealed_config(config_fd)
     bridge_mount_directory = _validated_bridge_directory(sealed_runtime_config, readonly_bridge)
     os.lseek(config_fd, 0, os.SEEK_SET)
 

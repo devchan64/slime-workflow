@@ -3,11 +3,33 @@ import fcntl
 import os
 from pathlib import Path
 
-from workflow.domains.hermes_agent.runtime_home import MANAGED_FILE, _read_regular, _validate_runtime_policy_bytes
+from workflow.domains.hermes_agent.runtime_home import MANAGED_FILE, MAX_BYTES, _read_regular, _validate_runtime_policy_bytes
 
 CONFIG_SNAPSHOT_NAME = 'slime-hermes-config'
 MEMORY_FILE_CREATOR = 'memfd_create'
 FILE_SEAL_OPERATION = 'F_ADD_SEALS'
+
+
+class UnsealedConfigError(ValueError):
+    """설정 내용이 잘못된 경우와 봉인 자체가 없는 경우를 구분한다."""
+
+
+def _required_snapshot_seals() -> int:
+    return fcntl.F_SEAL_WRITE | fcntl.F_SEAL_GROW | fcntl.F_SEAL_SHRINK | fcntl.F_SEAL_SEAL
+
+
+def read_sealed_config(config_file_descriptor: int) -> dict:
+    """기동과 정책 검사에서 같은 봉인·크기·원본 정책을 확인한다. 호출자의 파일 위치는 유지한다."""
+    from workflow.domains.hermes_agent.independent_config_yaml import load_runtime_config
+
+    current_file_seals = fcntl.fcntl(config_file_descriptor, fcntl.F_GET_SEALS)
+    required_file_seals = _required_snapshot_seals()
+    if current_file_seals & required_file_seals != required_file_seals:
+        raise UnsealedConfigError('봉인된 Hermes 설정이 필요합니다.')
+    sealed_config_bytes = os.pread(config_file_descriptor, MAX_BYTES + 1, 0)
+    if len(sealed_config_bytes) > MAX_BYTES:
+        raise ValueError('Hermes 설정 크기 초과')
+    return load_runtime_config(sealed_config_bytes)
 
 
 def _write_snapshot_bytes(snapshot_file_descriptor: int, snapshot_source_bytes: bytes) -> None:
@@ -27,8 +49,7 @@ def _open_sealed_bytes(memory_file_name: str, snapshot_source_bytes: bytes) -> i
     snapshot_file_descriptor = os.memfd_create(memory_file_name, os.MFD_CLOEXEC | os.MFD_ALLOW_SEALING)
     try:
         _write_snapshot_bytes(snapshot_file_descriptor, snapshot_source_bytes)
-        required_snapshot_seals = fcntl.F_SEAL_WRITE | fcntl.F_SEAL_GROW | fcntl.F_SEAL_SHRINK | fcntl.F_SEAL_SEAL
-        fcntl.fcntl(snapshot_file_descriptor, fcntl.F_ADD_SEALS, required_snapshot_seals)
+        fcntl.fcntl(snapshot_file_descriptor, fcntl.F_ADD_SEALS, _required_snapshot_seals())
         os.lseek(snapshot_file_descriptor, 0, os.SEEK_SET)
         return snapshot_file_descriptor
     except BaseException:
