@@ -3,6 +3,7 @@ import http.client
 import json
 from urllib.parse import urlsplit
 
+from workflow.common.map_palette_actions import PALETTE_PUBLICATION_ACTIONS
 from workflow.common.management_environment import (
     GATEWAY_SERVER_HOST, validate_gateway_address, validate_loopback_request_host,
 )
@@ -17,7 +18,6 @@ COMMAND_TIMEOUT_OVERRIDES = {
     ('character-animation', 'sheet-update'): PUBLICATION_TIMEOUT_SECONDS,
 }
 PALETTE_EDITOR_COMMAND = ('map-assets', 'palette-editor')
-PALETTE_PUBLICATION_ACTIONS = ('register', 'apply')
 LEGACY_WRITER_PREFIX = '/writer-agent/'
 LOCAL_PEER_HEADER = 'X-Slime-Local-Peer'
 UNKNOWN_LOCAL_PEER = 'unknown'

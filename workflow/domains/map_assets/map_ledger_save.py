@@ -66,6 +66,10 @@ def read_map_publication(current_expected_generation):
     return current_table_status.get('published_hash')
 
 
+class MapPublicationTimeout(ValueError):
+    """요청이 이미 접수된 상태에서 같은 세대의 발행 확인 시간이 지났다."""
+
+
 def wait_for_map_publication(current_next_generation):
     """발행 작업자도 등록 잠금이 필요하므로 잠금 밖에서 같은 세대의 발행만 기다린다."""
     current_wait_deadline = monotonic() + MAP_PUBLICATION_TIMEOUT_SECONDS
@@ -74,7 +78,7 @@ def wait_for_map_publication(current_next_generation):
         if current_published_hash:
             return current_published_hash
         if monotonic() >= current_wait_deadline:
-            raise ValueError('맵 원장 발행 대기 시간 초과')
+            raise MapPublicationTimeout('맵 원장 발행 대기 시간 초과')
         sleep(MAP_PUBLICATION_POLL_SECONDS)
 
 

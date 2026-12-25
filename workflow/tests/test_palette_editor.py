@@ -79,3 +79,103 @@ class PaletteEditorTests(unittest.TestCase):
             self.assertEqual(gateway_request_timeout('/management/command', body), 95 if action in ('register','apply') else 30)
             self.assertEqual(gateway_request_timeout('/management/health', body), 30)
         self.assertEqual(gateway_request_timeout('/management/command', b'{'), 30)
+
+
+class PaletteRegistrationTests(unittest.TestCase):
+    def setUp(self):
+        from workflow.domains.map_assets import map_ledger_save
+
+        self.current_registration_request = dict(
+            action='register', generation=7, palette=dict(id='lake', version=2)
+        )
+        self.current_registration_result = dict(generation=8, created=True)
+        self.enterContext(patch.object(palette_editor, 'configured_map_repository', return_value='/fixture'))
+        self.submit_palette_request = self.enterContext(
+            patch.object(
+                palette_editor, 'execute_content_api_request', return_value=self.current_registration_result
+            )
+        )
+        self.read_publication_status = self.enterContext(
+            patch.object(map_ledger_save, 'execute_content_api_request')
+        )
+        self.publish_map_snapshot = self.enterContext(
+            patch.object(
+                palette_editor,
+                'execute_content_snapshot_cycle',
+                return_value=dict(generation=8, ledgerSynced=True),
+            )
+        )
+
+    def publication_status_record(self, pending_transaction_count, generation=8):
+        return dict(
+            generation=generation,
+            tableLedger=dict(
+                pending_transactions=pending_transaction_count, published_hash='published', last_error=None
+            ),
+        )
+
+    def test_register_waits_for_returned_generation_before_snapshot(self):
+        self.read_publication_status.side_effect = [
+            self.publication_status_record(1),
+            self.publication_status_record(0),
+        ]
+        with patch('workflow.domains.map_assets.map_ledger_save.sleep') as wait_before_retry:
+            current_registration_result = palette_editor.execute_palette_editor_command(
+                self.current_registration_request
+            )
+        self.assertEqual(current_registration_result, self.current_registration_result)
+        self.submit_palette_request.assert_called_once_with(
+            'POST',
+            '/internal/v1/content/map-palettes',
+            dict(expectedGeneration=7, palette=self.current_registration_request['palette']),
+        )
+        wait_before_retry.assert_called_once_with(0.25)
+        self.publish_map_snapshot.assert_called_once_with(
+            None, expected_map_generation=8, expected_map_sources={}
+        )
+
+    def test_register_timeout_does_not_retry_writes(self):
+        self.read_publication_status.return_value = self.publication_status_record(1)
+        with patch('workflow.domains.map_assets.map_ledger_save.monotonic', side_effect=[10, 40]):
+            with self.assertRaisesRegex(RuntimeError, '버전 등록 후 원장 발행 대기 시간 초과'):
+                palette_editor.execute_palette_editor_command(self.current_registration_request)
+        self.submit_palette_request.assert_called_once()
+        self.publish_map_snapshot.assert_not_called()
+
+    def test_generation_conflict_does_not_publish_snapshot(self):
+        self.read_publication_status.return_value = self.publication_status_record(0, generation=9)
+        with self.assertRaisesRegex(ValueError, '맵 DB 세대'):
+            palette_editor.execute_palette_editor_command(self.current_registration_request)
+        self.publish_map_snapshot.assert_not_called()
+
+    def test_snapshot_must_confirm_same_generation(self):
+        self.read_publication_status.return_value = self.publication_status_record(0)
+        for current_snapshot_result in (
+            dict(generation=8, ledgerSynced=False),
+            dict(generation=9, ledgerSynced=True),
+        ):
+            self.publish_map_snapshot.return_value = current_snapshot_result
+            with self.assertRaisesRegex(RuntimeError, '등록된 팔레트의 원장 동기화'):
+                palette_editor.execute_palette_editor_command(self.current_registration_request)
+
+    def test_catalog_queries_do_not_wait_for_publication(self):
+        current_map_path = 'city_layouts/example.yaml'
+        current_slot_usage = {'plants.grass': [dict(id='first'), dict(id='second')]}
+        current_palette_catalog = dict(generation=7, usage={current_map_path: current_slot_usage})
+        self.submit_palette_request.return_value = current_palette_catalog
+        current_read_request = dict(id='lake', version=1, generation=7, path=current_map_path)
+        for current_action_name, expected_query_result in (
+            ('list', current_palette_catalog),
+            ('usage', {'usage': {current_map_path: {'plants.grass': 2}}}),
+            ('positions', {'positions': current_slot_usage}),
+        ):
+            current_query_result = palette_editor.execute_palette_editor_command(
+                dict(current_read_request, action=current_action_name)
+            )
+            self.assertEqual(current_query_result, expected_query_result)
+        self.assertEqual(
+            [current_api_call.args[0] for current_api_call in self.submit_palette_request.call_args_list],
+            ['GET', 'GET', 'GET'],
+        )
+        self.read_publication_status.assert_not_called()
+        self.publish_map_snapshot.assert_not_called()
