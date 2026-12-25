@@ -68,4 +68,4 @@ class SandboxEntryLifecycleTests(TestCase):
             {'unexpected': {}}, {'slime-readonly': {'enabled': 1}}, {'slime-readonly': {'enabled': True}},
         ):
             with self.subTest(settings=invalid_mcp_settings), self.assertRaises(RuntimeError):
-                sandbox_entry_module._readonly_mcp_enabled({'mcp_servers': invalid_mcp_settings})
+                sandbox_entry_module.validate_readonly_mcp_config({'mcp_servers': invalid_mcp_settings})

@@ -35,7 +35,7 @@ SERVER_STOP_COMMAND = b'S'
 CONFIG_BACKUP_TARGET = 'hermes_cli.config_backups.backup_config'
 GATEWAY_CONFIG_LOADER = '_load_cfg'
 READONLY_MCP_NAME = 'slime-readonly'
-READONLY_MCP_COMMAND = '/runtime/.venv/bin/python'
+SANDBOX_PYTHON_EXECUTABLE = '/runtime/.venv/bin/python'
 READONLY_MCP_SCRIPT = '/control/slime-readonly-server.py'
 READONLY_PROBE_TOOL = 'search_management_services'
 READONLY_DISCOVERY_TOOL = 'mcp__slime_readonly__search_management_services'
@@ -87,7 +87,8 @@ def _load_sandbox_config(sandbox_config_path: Path) -> dict:
     return effective_user_config
 
 
-def _readonly_mcp_enabled(effective_user_config: dict) -> bool:
+def validate_readonly_mcp_config(effective_user_config: dict) -> bool:
+    """명령 생성과 격리 진입 시 같은 정책을 적용한다. 허용된 조회 서버가 활성화된 경우만 True다."""
     configured_mcp_servers = effective_user_config.get('mcp_servers', {})
     if not isinstance(configured_mcp_servers, dict) or set(configured_mcp_servers) - {READONLY_MCP_NAME}:
         raise RuntimeError('허용되지 않은 Hermes MCP 설정')
@@ -99,7 +100,7 @@ def _readonly_mcp_enabled(effective_user_config: dict) -> bool:
     if not readonly_mcp_config['enabled']:
         return False
     expected_readonly_config = {
-        'enabled': True, 'command': READONLY_MCP_COMMAND, 'args': [READONLY_MCP_SCRIPT],
+        'enabled': True, 'command': SANDBOX_PYTHON_EXECUTABLE, 'args': [READONLY_MCP_SCRIPT],
     }
     if readonly_mcp_config != expected_readonly_config:
         raise RuntimeError('Hermes 조회 MCP 설정이 일치하지 않습니다.')
@@ -251,7 +252,7 @@ def main():
         with listener:
             hermes_web_server = _import_authenticated_server(secret_file_descriptor)
             effective_user_config = _load_sandbox_config(Path(sandbox_home_path) / HERMES_CONFIG_NAME)
-            readonly_server_enabled = _readonly_mcp_enabled(effective_user_config)
+            readonly_server_enabled = validate_readonly_mcp_config(effective_user_config)
             _run_sandbox_server(hermes_web_server, readonly_server_enabled, provision, listener, socket_relay_module)
 
 
