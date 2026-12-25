@@ -238,6 +238,73 @@ def collect_snapshot_change_diff(snapshot_workspace_path: str | Path, snapshot_b
     )
 
 
+class SnapshotRepositoryState(NamedTuple):
+    source_head_bytes: bytes
+    source_file_states: dict[str, SnapshotSourceState | None]
+
+
+def _read_repository_state(
+    source_repository_path: Path,
+    workspace_link_targets: dict[str, str],
+) -> SnapshotRepositoryState:
+    """파일 목록과 HEAD를 매번 다시 읽어 복사 도중 추가되거나 삭제된 파일도 감지한다."""
+    snapshot_source_names = list_snapshot_source_files(source_repository_path)
+    source_head_bytes = run_snapshot_git_command(source_repository_path, SNAPSHOT_HEAD_ARGUMENTS).strip()
+    source_file_states = {}
+    for snapshot_relative_name in snapshot_source_names:
+        _, source_file_state = read_snapshot_source_state(
+            source_repository_path, snapshot_relative_name, workspace_links=workspace_link_targets,
+        )
+        source_file_states[snapshot_relative_name] = source_file_state
+    return SnapshotRepositoryState(source_head_bytes, source_file_states)
+
+
+def _validate_workspace_link(
+    workspace_root_path: Path,
+    source_link_path: Path,
+    repository_file_names: dict[str, set[str]],
+) -> str:
+    """실제 대상이 복사 목록에 있을 때만 링크에 기록된 원래 상대 경로를 반환한다."""
+    workspace_link_name = source_link_path.relative_to(workspace_root_path).as_posix()
+    original_link_target = os.readlink(source_link_path)
+    if os.path.isabs(original_link_target):
+        raise ValueError(f'절대 심볼릭 링크는 허용되지 않습니다: {workspace_link_name}')
+    resolved_link_target = source_link_path.resolve(strict=True)
+    if not resolved_link_target.is_file() or not resolved_link_target.is_relative_to(workspace_root_path):
+        raise ValueError(f'작업 공간 밖 심볼릭 링크입니다: {workspace_link_name}')
+
+    workspace_relative_target = resolved_link_target.relative_to(workspace_root_path)
+    target_repository_name = workspace_relative_target.parts[0]
+    target_file_names = repository_file_names.get(target_repository_name)
+    repository_relative_target = workspace_relative_target.relative_to(target_repository_name).as_posix()
+    if target_file_names is None or repository_relative_target not in target_file_names:
+        raise ValueError(f'스냅샷에 포함되지 않은 링크 대상입니다: {workspace_link_name}')
+    return original_link_target
+
+
+def _collect_workspace_links(
+    workspace_root_path: Path,
+    workspace_repository_paths: list[tuple[str, Path]],
+) -> dict[str, dict[str, str]]:
+    """저장소 간 링크도 확인할 수 있도록 모든 저장소의 복사 목록을 먼저 수집한다."""
+    repository_file_names = {
+        source_repository_name: set(list_snapshot_source_files(source_repository_path))
+        for source_repository_name, source_repository_path in workspace_repository_paths
+    }
+    workspace_link_targets = {}
+    for source_repository_name, source_repository_path in workspace_repository_paths:
+        repository_link_targets = {}
+        for snapshot_relative_name in repository_file_names[source_repository_name]:
+            source_link_path = source_repository_path / snapshot_relative_name
+            if not source_link_path.is_symlink() or snapshot_relative_name in COMPATIBILITY_LINKS:
+                continue
+            repository_link_targets[snapshot_relative_name] = _validate_workspace_link(
+                workspace_root_path, source_link_path, repository_file_names,
+            )
+        workspace_link_targets[source_repository_name] = repository_link_targets
+    return workspace_link_targets
+
+
 def copy_multi_repository_workspace(source_root, snapshot_root):
     """여러 독립 저장소를 하나의 격리 기준으로 고정한다.
 
@@ -266,36 +333,17 @@ def copy_multi_repository_workspace(source_root, snapshot_root):
     if instructions.is_symlink() or not instructions.is_file():
         raise ValueError('작업 공간 지침을 확인할 수 없습니다.')
     instruction_bytes = instructions.read_bytes()
-    repository_names = {name: set(list_snapshot_source_files(path)) for name, path in repositories}
-    workspace_links = {}
-    for name, path in repositories:
-        links = {}
-        for entry in repository_names[name]:
-            source = path / entry
-            if not source.is_symlink() or entry in COMPATIBILITY_LINKS:
-                continue
-            raw_target = os.readlink(source)
-            if os.path.isabs(raw_target):
-                raise ValueError(f'절대 심볼릭 링크는 허용되지 않습니다: {name}/{entry}')
-            target = source.resolve(strict=True)
-            if not target.is_file() or not target.is_relative_to(source_root):
-                raise ValueError(f'작업 공간 밖 심볼릭 링크입니다: {name}/{entry}')
-            relative = target.relative_to(source_root)
-            if len(relative.parts) < 2 or relative.parts[0] not in repository_names or Path(*relative.parts[1:]).as_posix() not in repository_names[relative.parts[0]]:
-                raise ValueError(f'스냅샷에 포함되지 않은 링크 대상입니다: {name}/{entry}')
-            links[entry] = raw_target
-        workspace_links[name] = links
-    def source_state(name, path):
-        names = list_snapshot_source_files(path)
-        return (run_snapshot_git_command(path, SNAPSHOT_HEAD_ARGUMENTS).strip(),
-                [(entry, read_snapshot_source_state(path, entry, workspace_links=workspace_links.get(name))[1]) for entry in names])
-    initial_states = {name: source_state(name, path) for name, path in repositories}
+    workspace_link_targets = _collect_workspace_links(source_root, repositories)
+    initial_repository_states = {
+        source_repository_name: _read_repository_state(source_repository_path, workspace_link_targets[source_repository_name])
+        for source_repository_name, source_repository_path in repositories
+    }
     snapshot_root.mkdir(parents=True)
     (snapshot_root / 'AGENTS.md').write_bytes(instruction_bytes)
     results = {}
     total = 0
     for name, path in repositories:
-        result = copy_snapshot_source_files(path, snapshot_root / name, workspace_links=workspace_links.get(name))
+        result = copy_snapshot_source_files(path, snapshot_root / name, workspace_links=workspace_link_targets[name])
         total += result['size_bytes']
         if total > MAXIMUM_SNAPSHOT_BYTES:
             raise ValueError('전체 격리 작업 파일이 최대 크기를 초과했습니다.')
@@ -303,8 +351,12 @@ def copy_multi_repository_workspace(source_root, snapshot_root):
         shutil.rmtree(snapshot_root / name / '.git')
     if instructions.read_bytes() != instruction_bytes:
         raise SnapshotSourceChanged('작업 공간 지침이 복사 중 변경되었습니다.')
-    if any(source_state(name, path) != initial_states[name] for name, path in repositories):
-        raise SnapshotSourceChanged('다중 저장소 스냅샷 복사 중 원본이 변경되었습니다.')
+    for source_repository_name, source_repository_path in repositories:
+        final_repository_state = _read_repository_state(
+            source_repository_path, workspace_link_targets[source_repository_name],
+        )
+        if final_repository_state != initial_repository_states[source_repository_name]:
+            raise SnapshotSourceChanged('다중 저장소 스냅샷 복사 중 원본이 변경되었습니다.')
     snapshot_baseline_commit = _create_snapshot_baseline(snapshot_root)
     return {
         'source_heads': {

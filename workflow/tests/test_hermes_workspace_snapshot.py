@@ -95,6 +95,51 @@ class WorkspaceSnapshotTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '심볼릭 링크'):
             snapshot_module_value.copy_snapshot_source_files(self.source_repository_path, self.snapshot_repository_path)
 
+    def _prepare_linked_workspace(self):
+        workspace_root_path = self.temporary_root_path / 'workspace'
+        workspace_root_path.mkdir()
+        (workspace_root_path / 'AGENTS.md').write_text('rules')
+        workflow_repository_path = workspace_root_path / 'slime-workflow'
+        self.source_repository_path.rename(workflow_repository_path)
+        server_repository_path = workspace_root_path / 'slime-server'
+        shutil.copytree(workflow_repository_path, server_repository_path)
+        (workflow_repository_path / 'shared').symlink_to('../slime-server/tracked.txt')
+        return workspace_root_path
+
+    def test_cross_repository_link_keeps_relative_target(self):
+        workspace_root_path = self._prepare_linked_workspace()
+        snapshot_module_value.copy_multi_repository_workspace(workspace_root_path, self.snapshot_repository_path)
+        copied_link_path = self.snapshot_repository_path / 'slime-workflow/shared'
+        self.assertEqual(copied_link_path.readlink(), Path('../slime-server/tracked.txt'))
+        self.assertEqual(copied_link_path.read_text(), 'base\n')
+
+    def test_ignored_link_target_is_rejected_before_copy(self):
+        workspace_root_path = self._prepare_linked_workspace()
+        server_repository_path = workspace_root_path / 'slime-server'
+        (server_repository_path / '.gitignore').write_text('private.txt\n')
+        (server_repository_path / 'private.txt').touch()
+        (workspace_root_path / 'slime-workflow/private').symlink_to('../slime-server/private.txt')
+        with self.assertRaisesRegex(ValueError, '스냅샷에 포함되지 않은'):
+            snapshot_module_value.copy_multi_repository_workspace(workspace_root_path, self.snapshot_repository_path)
+        self.assertFalse(self.snapshot_repository_path.exists())
+
+    def test_changed_previous_repository_stops_final_baseline(self):
+        workspace_root_path = self._prepare_linked_workspace()
+        original_snapshot_copy = snapshot_module_value.copy_snapshot_source_files
+
+        def copy_then_modify(source_repository_path, snapshot_workspace_path, **copy_keyword_values):
+            repository_copy_result = original_snapshot_copy(
+                source_repository_path, snapshot_workspace_path, **copy_keyword_values,
+            )
+            if source_repository_path.name == 'slime-workflow':
+                (workspace_root_path / 'slime-server/late.txt').touch()
+            return repository_copy_result
+
+        with patch.object(snapshot_module_value, 'copy_snapshot_source_files', side_effect=copy_then_modify):
+            with self.assertRaises(snapshot_module_value.SnapshotSourceChanged):
+                snapshot_module_value.copy_multi_repository_workspace(workspace_root_path, self.snapshot_repository_path)
+        self.assertFalse((self.snapshot_repository_path / '.git').exists())
+
     def test_multi_repository_preserves_changes_and_ignores_private_runtime(self):
         root = self.temporary_root_path / 'workspace'
         root.mkdir()
