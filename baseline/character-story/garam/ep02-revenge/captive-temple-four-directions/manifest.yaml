@@ -1,0 +1,21 @@
+schema_version: 1
+reference_id: cs-garam-ep02-captive-temple-four-directions
+version: main
+status: user_approved
+approved_on: '2026-12-25'
+subject: 포로 · 흰 귀밑머리
+path: captive-temple-four-directions-main.png
+width: 1254
+height: 1254
+sha256: 2ce81ec7d80f221d46846c031d5aef94258daa4b0ab732422d1562c1f6c95895
+views:
+- 정면
+- 우측 3/4
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  review_number: '11'
+  artifact: .tmp/test/ep02-actors/20261225-183959/captive-temple-four-directions-r1.png
+  body_reference: ../../../../mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+  body_sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106

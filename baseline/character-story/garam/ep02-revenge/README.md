@@ -1,0 +1,18 @@
+# 가람편 EP02 「원수의 이름」 캐릭터 제작 기준
+
+2026-12-25 사용자 채택 · main · 장면용 외형 및 자세 참조. 게임 등록과 영상 채택은 별도다. 번호는 채팅 검수 목록 기준이다.
+
+|번호|채택 원화|검수 원본|기록|
+|---|---|---|---|
+|02|[고립된 호위대원](escort-four-directions/escort-four-directions-main.png)|escort-four-directions-r3.png|[출처·해시](escort-four-directions/manifest.yaml)|
+|03|[호위대원 야외](escort-field/escort-field-main.png)|escort-field-r1.png|[출처·해시](escort-field/manifest.yaml)|
+|04|[증언 생존자](witness-four-directions/witness-four-directions-main.png)|witness-four-directions-r1.png|[출처·해시](witness-four-directions/manifest.yaml)|
+|06|[부상 포로](injured-captive-four-directions/injured-captive-four-directions-main.png)|injured-captive-four-directions-r2.png|[출처·해시](injured-captive-four-directions/manifest.yaml)|
+|07|[부상 포로 야외](injured-captive-field/injured-captive-field-main.png)|injured-captive-field-r1.png|[출처·해시](injured-captive-field/manifest.yaml)|
+|09|[무장 해제 경비](guard-surrender/guard-surrender-main.png)|guard-surrender-r1.png|[출처·해시](guard-surrender/manifest.yaml)|
+|10|[포로 · 땋은 머리](captive-braid-four-directions/captive-braid-four-directions-main.png)|captive-braid-four-directions-r2.png|[출처·해시](captive-braid-four-directions/manifest.yaml)|
+|11|[포로 · 흰 귀밑머리](captive-temple-four-directions/captive-temple-four-directions-main.png)|captive-temple-four-directions-r1.png|[출처·해시](captive-temple-four-directions/manifest.yaml)|
+|12|[귀환 여성](returnee-four-directions/returnee-four-directions-main.png)|returnee-four-directions-r1.png|[출처·해시](returnee-four-directions/manifest.yaml)|
+|13|[인수 담당](intake-four-directions/intake-four-directions-main.png)|intake-four-directions-r3.png|[출처·해시](intake-four-directions/manifest.yaml)|
+
+귀환 여성은 밑창 포함 추정 6.8등신으로 경계에 있다. 땋은 머리 여성의 복장은 삽화 104를 따른다. 무장 해제 경비의 창은 별도 소품이다.

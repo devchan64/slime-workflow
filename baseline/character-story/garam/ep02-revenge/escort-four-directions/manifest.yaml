@@ -1,0 +1,21 @@
+schema_version: 1
+reference_id: cs-garam-ep02-escort-four-directions
+version: main
+status: user_approved
+approved_on: '2026-12-25'
+subject: 고립된 호위대원
+path: escort-four-directions-main.png
+width: 1254
+height: 1254
+sha256: 2fa8089eaee450835307e55aec6b66a25b48cc6f42a17333c76b422fc5922d97
+views:
+- 정면
+- 우측 3/4
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  review_number: '02'
+  artifact: .tmp/test/ep02-actors/20261225-183959/escort-four-directions-r3.png
+  body_reference: ../../../../mannequin/male-body-four-directions-6.7heads-v1.png
+  body_sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a

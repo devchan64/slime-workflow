@@ -1,0 +1,21 @@
+schema_version: 1
+reference_id: cs-garam-ep02-injured-captive-four-directions
+version: main
+status: user_approved
+approved_on: '2026-12-25'
+subject: 부상 포로
+path: injured-captive-four-directions-main.png
+width: 1254
+height: 1254
+sha256: 5cfcf2e4142c65df294d741efdb9301aa02f0935a578614cca8fdf7ce2a84d07
+views:
+- 정면
+- 우측 3/4
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  review_number: '06'
+  artifact: .tmp/test/ep02-actors/20261225-183959/injured-captive-four-directions-r2.png
+  body_reference: ../../../../mannequin/male-body-four-directions-6.7heads-v1.png
+  body_sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a

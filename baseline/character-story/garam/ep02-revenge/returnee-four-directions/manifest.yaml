@@ -1,0 +1,21 @@
+schema_version: 1
+reference_id: cs-garam-ep02-returnee-four-directions
+version: main
+status: user_approved
+approved_on: '2026-12-25'
+subject: 귀환 여성
+path: returnee-four-directions-main.png
+width: 1254
+height: 1254
+sha256: 29eda8ec42044d2212b78221144886a9dcac8151b1b7cf8e3a5f4ca7f0802e6e
+views:
+- 정면
+- 우측 3/4
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  review_number: '12'
+  artifact: .tmp/test/ep02-actors/20261225-183959/returnee-four-directions-r1.png
+  body_reference: ../../../../mannequin/female-body-four-directions-6.7heads-v1.png
+  body_sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861

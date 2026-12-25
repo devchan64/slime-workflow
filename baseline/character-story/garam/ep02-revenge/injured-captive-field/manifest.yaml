@@ -1,0 +1,18 @@
+schema_version: 1
+reference_id: cs-garam-ep02-injured-captive-field
+version: main
+status: user_approved
+approved_on: '2026-12-25'
+subject: 부상 포로 야외
+path: injured-captive-field-main.png
+width: 1024
+height: 1536
+sha256: 45e90cdba31165d970dd675cb6582db37b40bc8cc3b10f5e738e7d4f92673887
+views:
+- 우측 사선 대기
+source:
+  generator: ImageGen
+  review_number: '07'
+  artifact: .tmp/test/ep02-actors/20261225-183959/injured-captive-field-r1.png
+  body_reference: ../../../../mannequin/male-body-four-directions-6.7heads-v1.png
+  body_sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
