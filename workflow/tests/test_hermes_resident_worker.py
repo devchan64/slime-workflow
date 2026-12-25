@@ -397,7 +397,8 @@ class HermesResidentWorkerTests(unittest.TestCase):
             agent = Mock(); agent.wait.return_value = 0; agent.poll.return_value = 0
             previous = os.getcwd()
             try:
-                with patch.object(worker, 'RUNTIME_INSTALL_ROOT', runtime), \
+                with patch.object(worker, 'select_model_server_port') as select_server_port, \
+                     patch.object(worker, 'RUNTIME_INSTALL_ROOT', runtime), \
                      patch.object(worker, 'WORKFLOW_ROOT_DIRECTORY', source_root), \
                      patch.object(worker, 'verify_hermes_model_integrity'), \
                      patch.object(worker, 'chat_runtime_mounts'), \
@@ -411,6 +412,7 @@ class HermesResidentWorkerTests(unittest.TestCase):
                      patch.object(worker, 'wait_hermes_gpu_reservation') as wait_reservation:
                     worker.execute_hermes_gpu_job(job, resident_directory=Path(root) / 'resident')
                     wait_reservation.assert_not_called()
+                    select_server_port.assert_not_called()
                     self.assertEqual(launch.call_count, 1)
                     self.assertEqual(launch.call_args.args[0][0], 'bwrap')
             finally:

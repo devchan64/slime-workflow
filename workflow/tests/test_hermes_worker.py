@@ -155,6 +155,44 @@ class WorkerModelRelayTests(unittest.TestCase):
         self.assertEqual(self.client_test_socket.recv(1), b'')
 
 
+class ModelServerLaunchTests(unittest.TestCase):
+    def test_model_arguments_are_independent_for_each_launch(self):
+        with patch.object(hermes_worker_module, 'RUNTIME_SERVER_PATH', Path('/runtime/server')), patch.object(
+            hermes_worker_module, 'current_hermes_model_directory', return_value=Path('/models'),
+        ):
+            resident_server_arguments = hermes_worker_module.build_model_server_arguments(1234)
+            resident_server_arguments.append('--resident-only')
+            local_server_arguments = hermes_worker_module.build_model_server_arguments(5678)
+        self.assertEqual(local_server_arguments, [
+            '/runtime/server', '-m', str(Path('/models') / hermes_worker_module.HERMES_MODEL_FILENAME),
+            '--alias', 'hermes-local', '--host', '127.0.0.1', '--port', '5678',
+            '-ngl', 'all', '--fit', 'off', '-c', '64000', '-np', '1', '-b', '256', '-ub', '128',
+            '--jinja', '--no-context-shift', '--verbosity', '4',
+        ])
+
+    def test_server_environment_retains_library_order_without_mutating_parent(self):
+        with patch.dict(os.environ, {'LD_LIBRARY_PATH': 'original', 'TMPDIR': '/parent'}), patch.object(
+            hermes_worker_module, 'RUNTIME_SERVER_PATH', Path('/runtime/server'),
+        ):
+            model_server_environment = hermes_worker_module.build_model_server_environment(
+                ['/first', '/second'], Path('/job/tmp'),
+            )
+            self.assertEqual(model_server_environment['LD_LIBRARY_PATH'], '/runtime:/first:/second')
+            self.assertEqual(model_server_environment['HIP_VISIBLE_DEVICES'], '0')
+            self.assertEqual(model_server_environment['TMPDIR'], '/job/tmp')
+            self.assertEqual(os.environ['LD_LIBRARY_PATH'], 'original')
+            self.assertEqual(os.environ['TMPDIR'], '/parent')
+
+    def test_changed_binary_rejects_manifest_library_paths(self):
+        with tempfile.TemporaryDirectory() as temporary_runtime_directory, patch.object(
+            hermes_worker_module, 'RUNTIME_INSTALL_ROOT', Path(temporary_runtime_directory),
+        ), patch.object(hermes_worker_module, 'calculate_file_digest', return_value='changed'):
+            runtime_manifest_path = Path(temporary_runtime_directory) / 'prepared.json'
+            runtime_manifest_path.write_text(json.dumps({'server_binary_sha256': 'original', 'runtime_library_paths': []}))
+            with self.assertRaisesRegex(RuntimeError, 'SHA-256'):
+                hermes_worker_module.verified_model_library_paths()
+
+
 class WorkerModelReadinessTests(unittest.TestCase):
     def setUp(self):
         self.worker_log_path = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'server.log'

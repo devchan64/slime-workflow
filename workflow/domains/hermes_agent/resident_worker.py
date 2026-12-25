@@ -143,39 +143,32 @@ def run_resident_worker(job_directory):
             raise RuntimeError('ROCm GPU 장치에 접근할 수 없습니다. CPU 모델 적재를 시작하지 않습니다.')
         worker.verify_hermes_model_integrity()
         worker.chat_runtime_mounts()
-        manifest = json.loads((worker.RUNTIME_INSTALL_ROOT / 'prepared.json').read_text())
-        if worker.calculate_file_digest(worker.RUNTIME_SERVER_PATH) != manifest['server_binary_sha256']:
-            raise RuntimeError('추론 서버 바이너리 SHA-256 불일치')
-        with socket.socket() as port_socket:
-            port_socket.bind(('127.0.0.1', 0))
-            port = port_socket.getsockname()[1]
-        arguments = [str(worker.RUNTIME_SERVER_PATH), '-m', str(worker.current_hermes_model_directory() / worker.HERMES_MODEL_FILENAME),
-                     '--alias', 'hermes-local', '--host', '127.0.0.1', '--port', str(port), '-ngl', 'all',
-                     '--fit', 'off', '-c', '64000', '-np', '1', '-b', '256', '-ub', '128',
-                     '--jinja', '--no-context-shift', '--verbosity', '4']
+        runtime_library_paths = worker.verified_model_library_paths()
+        model_server_port = worker.select_model_server_port()
+        model_server_arguments = worker.build_model_server_arguments(model_server_port)
         from workflow.domains.hermes_agent.session_store import HermesSessionStore
         from workflow.domains.hermes_agent.resident_queue import DESKTOP_OWNER
         owner = request['context']['session_id']
         session = {} if owner == DESKTOP_OWNER else HermesSessionStore().read_session_record(owner)
         dflash = request.get('dflash_enabled', session.get('dflash_enabled')) is True
-        arguments.extend(dflash_arguments(dflash))
+        model_server_arguments.extend(dflash_arguments(dflash))
         runtime_temp_directory = ROOT / '.tmp' / 'hermes-resident-runtime-tmp'
         if runtime_temp_directory.is_symlink():
             raise ValueError('상주 모델 임시 디렉터리 오류')
         runtime_temp_directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         if not runtime_temp_directory.is_dir() or runtime_temp_directory.stat().st_uid != os.geteuid():
             raise ValueError('상주 모델 임시 디렉터리 소유권 오류')
-        environment = dict(os.environ, LD_LIBRARY_PATH=':'.join([str(worker.RUNTIME_SERVER_PATH.parent), *manifest['runtime_library_paths']]), HIP_VISIBLE_DEVICES='0', TMPDIR=str(runtime_temp_directory))
+        model_server_environment = worker.build_model_server_environment(runtime_library_paths, runtime_temp_directory)
         server = None
         try:
             write_record_atomically(directory / 'resident-status.json', {'status':'loading', 'model':'qwen3.8-27b', 'worker_pid':os.getpid()})
             with (directory / 'server.log').open('w', encoding='utf-8') as log:
-                server = subprocess.Popen(arguments, stdout=log, stderr=subprocess.STDOUT, env=environment)
-                offload = worker.wait_worker_model_ready(server, port, directory / 'server.log')
+                server = subprocess.Popen(model_server_arguments, stdout=log, stderr=subprocess.STDOUT, env=model_server_environment)
+                offload = worker.wait_worker_model_ready(server, model_server_port, directory / 'server.log')
                 if owner == DESKTOP_OWNER:
-                    _run_proxy(server, port, directory, token, offload, dflash, idle_timeout=30)
+                    _run_proxy(server, model_server_port, directory, token, offload, dflash, idle_timeout=30)
                 else:
-                    _run_proxy(server, port, directory, token, offload, dflash)
+                    _run_proxy(server, model_server_port, directory, token, offload, dflash)
             worker.stop_hermes_model_process(server)
             server = None
             write_record_atomically(directory / 'resident-status.json', {'status':'stopped', 'model':'qwen3.8-27b', 'worker_pid':os.getpid()})

@@ -12,6 +12,7 @@ import socket
 import subprocess
 import sys
 import threading
+from tempfile import TemporaryDirectory
 import time
 import urllib.error
 import urllib.request
@@ -471,6 +472,56 @@ def serve_worker_model_proxy(worker_listen_socket: socket.socket, worker_server_
         except RuntimeError:
             worker_client_socket.close()
             raise
+
+
+MODEL_MANIFEST_FILENAME = 'prepared.json'
+MODEL_SERVER_DIGEST_KEY = 'server_binary_sha256'
+MODEL_LIBRARY_PATHS_KEY = 'runtime_library_paths'
+MODEL_FILE_OPTION = '-m'
+MODEL_ENDPOINT_OPTIONS = ('--alias', 'hermes-local', '--host', MODEL_SERVER_HOST, '--port')
+MODEL_INFERENCE_OPTIONS = (
+    '-ngl', 'all', '--fit', 'off', '-c', '64000', '-np', '1',
+    '-b', '256', '-ub', '128', '--jinja', '--no-context-shift', '--verbosity', '4',
+)
+MODEL_TEMP_DIRECTORY_PREFIX = 'model-tmp-'
+OPENAI_EXECUTION_LABEL = 'OpenAI API'
+RESIDENT_EXECUTION_LABEL = 'resident GPU reservation verified'
+
+
+def verified_model_library_paths() -> list[str]:
+    """준비 기록과 서버 바이너리가 일치할 때만 실행에 사용할 라이브러리 경로를 반환한다."""
+    runtime_manifest_path = RUNTIME_INSTALL_ROOT / MODEL_MANIFEST_FILENAME
+    runtime_manifest_record = json.loads(runtime_manifest_path.read_text(encoding='utf-8'))
+    if calculate_file_digest(RUNTIME_SERVER_PATH) != runtime_manifest_record[MODEL_SERVER_DIGEST_KEY]:
+        raise RuntimeError('추론 서버 바이너리 SHA-256 불일치')
+    return runtime_manifest_record[MODEL_LIBRARY_PATHS_KEY]
+
+
+def select_model_server_port() -> int:
+    """루프백에서 빈 포트를 찾는다. 반환 시 소켓을 닫으므로 서버 시작 전까지 포트를 점유하지 않는다."""
+    with socket.socket() as model_port_socket:
+        model_port_socket.bind((MODEL_SERVER_HOST, 0))
+        return model_port_socket.getsockname()[1]
+
+
+def build_model_server_arguments(worker_server_port: int) -> list[str]:
+    """상주 작업자가 추가 옵션을 붙일 수 있도록 호출마다 새 목록을 만든다."""
+    worker_model_path = current_hermes_model_directory() / HERMES_MODEL_FILENAME
+    return [
+        str(RUNTIME_SERVER_PATH), MODEL_FILE_OPTION, str(worker_model_path),
+        *MODEL_ENDPOINT_OPTIONS, str(worker_server_port),
+        *MODEL_INFERENCE_OPTIONS,
+    ]
+
+
+def build_model_server_environment(runtime_library_paths: list[str], temporary_directory_path: str | Path) -> dict[str, str]:
+    """로컬 추론 서버 전용 환경이다. 격리 클라이언트에는 호스트 환경을 전달하지 않는다."""
+    return dict(
+        os.environ,
+        LD_LIBRARY_PATH=os.pathsep.join([str(RUNTIME_SERVER_PATH.parent), *runtime_library_paths]),
+        HIP_VISIBLE_DEVICES='0',
+        TMPDIR=str(temporary_directory_path),
+    )
 
 
 MODEL_STARTUP_TIMEOUT_SECONDS = 240
@@ -952,15 +1003,10 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
     worker_model_profile = _validate_worker_model_route(
         worker_request_record, uses_resident_model=resident_directory is not None, openai_mode=openai_mode,
     )
+    runtime_library_paths = []
     if not openai_mode:
         verify_hermes_model_integrity()
-        model_path = current_hermes_model_directory() / HERMES_MODEL_FILENAME
-        worker_manifest_record = json.loads((RUNTIME_INSTALL_ROOT / 'prepared.json').read_text())
-        if calculate_file_digest(RUNTIME_SERVER_PATH) != worker_manifest_record['server_binary_sha256']:
-            raise RuntimeError('추론 서버 바이너리 SHA-256 불일치')
-    else:
-        model_path = ''
-        worker_manifest_record = {'runtime_library_paths': []}
+        runtime_library_paths = verified_model_library_paths()
     runtime_mounts = chat_runtime_mounts()
     worker_workspace_path = worker_job_directory / 'workspace'
     source_workspace = resolve_workspace(WORKFLOW_ROOT_DIRECTORY)
@@ -979,22 +1025,27 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
         prepare_task_guidance(worker_job_directory, source_workspace, worker_request_record, multi_workspace=True)
     else:
         prepare_task_guidance(worker_job_directory, source_workspace, worker_request_record)
-    with socket.socket() as worker_port_socket:
-        worker_port_socket.bind((MODEL_SERVER_HOST, 0))
-        worker_server_port = worker_port_socket.getsockname()[1]
-    worker_server_arguments = [str(RUNTIME_SERVER_PATH), '-m', str(model_path), '--alias', 'hermes-local', '--host', MODEL_SERVER_HOST, '--port', str(worker_server_port), '-ngl', 'all', '--fit', 'off', '-c', '64000', '-np', '1', '-b', '256', '-ub', '128', '--jinja', '--no-context-shift', '--verbosity', '4']
-    worker_environment_values = dict(os.environ, LD_LIBRARY_PATH=':'.join([str(RUNTIME_SERVER_PATH.parent), *worker_manifest_record['runtime_library_paths']]), HIP_VISIBLE_DEVICES='0')
     worker_log_path = worker_job_directory / WORKER_SERVER_LOG
     worker_socket_path = worker_job_directory / 'model-proxy.sock'
     worker_offload_value = None
     worker_agent_exit_code = None
     worker_verification_record = _initial_verification_record(worker_verification_modules)
-    from tempfile import TemporaryDirectory
-    with TemporaryDirectory(prefix="model-tmp-", dir=worker_job_directory) as model_temp, worker_log_path.open('w', encoding='utf-8') as worker_log_stream:
-        worker_environment_values['TMPDIR'] = model_temp
-        worker_server_process = subprocess.Popen(worker_server_arguments, stdout=worker_log_stream, stderr=subprocess.STDOUT, env=worker_environment_values) if resident_directory is None and not openai_mode else None
+    with TemporaryDirectory(prefix=MODEL_TEMP_DIRECTORY_PREFIX, dir=worker_job_directory) as model_temp_directory, \
+            worker_log_path.open('w', encoding='utf-8') as worker_log_stream:
+        worker_server_process = None
+        if resident_directory is None and not openai_mode:
+            worker_server_port = select_model_server_port()
+            worker_server_process = subprocess.Popen(
+                build_model_server_arguments(worker_server_port),
+                stdout=worker_log_stream,
+                stderr=subprocess.STDOUT,
+                env=build_model_server_environment(runtime_library_paths, model_temp_directory),
+            )
         try:
-            worker_offload_value = wait_worker_model_ready(worker_server_process, worker_server_port, worker_log_path) if worker_server_process is not None else ('OpenAI API' if openai_mode else 'resident GPU reservation verified')
+            if worker_server_process is not None:
+                worker_offload_value = wait_worker_model_ready(worker_server_process, worker_server_port, worker_log_path)
+            else:
+                worker_offload_value = OPENAI_EXECUTION_LABEL if openai_mode else RESIDENT_EXECUTION_LABEL
             with socket.socket(socket.AF_UNIX) as worker_listen_socket, socket.socket(socket.AF_UNIX) as worker_observer_socket, socket.socket(socket.AF_UNIX) as worker_form_socket, socket.socket(socket.AF_UNIX) as worker_writer_socket, socket.socket(socket.AF_UNIX) as worker_git_socket:
                 os.chdir(worker_job_directory)
                 worker_listen_socket.bind('model-proxy.sock')
