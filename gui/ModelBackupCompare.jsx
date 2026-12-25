@@ -4,7 +4,7 @@ import PagedChoiceGallery, {ChoiceCard} from "./PagedChoiceGallery.jsx";
 import React, {useEffect, useId, useRef, useState} from 'react';
 import {managementCommand, untilAborted} from './managementCommand.js';
 import {requestErrorMessage} from './requestError.mjs';
-import {readPendingBackupRequest, validateBackupReceipt} from './modelBackupPending.mjs';
+import {pendingBackupStorageKey, readPendingBackupRequest, validateBackupReceipt} from './modelBackupPending.mjs';
 import {snapshotLabel, backupFileLabels, backupStorageLabel, backupDirectories, modelBackupPage, verificationSummary, validBackupJob, validBackupComparison, validBackupMetadata, validBackupModels, backupActionReasons} from './modelBackupResults.mjs';
 import {validCatalogHistory} from './modelCatalogSearch.mjs';
 
@@ -193,7 +193,7 @@ export default function ModelBackupCompare({requestedSelection}) {
       setShownJobId(null);
       setJobResult(result);
       setPendingRequest(null);
-      try {sessionStorage.removeItem('model-backup-pending');} catch {}
+      try {sessionStorage.removeItem(pendingBackupStorageKey);} catch {}
       try {await refreshHistory();} catch {setHistoryError('접수는 확인됐지만 작업 이력을 새로고침하지 못했습니다.');}
     } catch (problem) {setError((problem?.message ? requestErrorMessage(problem) : '접수 결과를 확인하지 못했습니다.') + ' 같은 요청 ID로 다시 확인하세요.');}
     finally {requestInFlight.current = false; setBusy(false);}
@@ -204,9 +204,9 @@ export default function ModelBackupCompare({requestedSelection}) {
     try {
       const requestId = crypto.randomUUID().replaceAll('-', '');
       const payload = {model: selected, request_id: requestId};
-      if (command === 'backup-verify') payload.target = target;
+      if (command === managementCommandIds.backupVerify) payload.target = target;
       const request = {command, payload};
-      sessionStorage.setItem('model-backup-pending', JSON.stringify(request));
+      sessionStorage.setItem(pendingBackupStorageKey, JSON.stringify(request));
       setPendingRequest(request);
       submitRequest(request);
     } catch {setError('안전한 요청 ID를 저장할 수 없습니다. 브라우저 저장소를 확인하세요.');}
@@ -215,8 +215,8 @@ export default function ModelBackupCompare({requestedSelection}) {
   function resumeJob(job) {
     if (requestInFlight.current || busy || pendingRequest || job.operation !== 'sync' || !['failed','interrupted'].includes(job.status)) return;
     try {
-      const request = {command:'backup-resume', model:job.model, payload:{job_id:job.job_id}};
-      sessionStorage.setItem('model-backup-pending', JSON.stringify(request));
+      const request = {command:managementCommandIds.backupResume, model:job.model, payload:{job_id:job.job_id}};
+      sessionStorage.setItem(pendingBackupStorageKey, JSON.stringify(request));
       setPendingRequest(request);
       submitRequest(request);
     } catch {setError('안전한 요청 기록을 저장할 수 없습니다. 브라우저 저장소를 확인하세요.');}
@@ -300,8 +300,8 @@ export default function ModelBackupCompare({requestedSelection}) {
     <div className="generator-history-actions">
     <button type="button" onClick={compare} disabled={Boolean(compareReason)} aria-describedby={reasonDescription(compareReason)}>백업과 비교</button>
     <button type="button" onClick={showMetadata} disabled={Boolean(metadataReason)} aria-describedby={reasonDescription(metadataReason)}>모델 메타정보</button>
-    <button type="button" onClick={() => beginRequest('backup-verify')} disabled={Boolean(verifyReason)} aria-describedby={reasonDescription(verifyReason)}>SHA-256 검증 시작</button>
-    <button type="button" onClick={() => beginRequest('backup-sync')} disabled={Boolean(syncReason)} aria-describedby={reasonDescription(syncReason)}>선택한 모델 백업</button>
+    <button type="button" onClick={() => beginRequest(managementCommandIds.backupVerify)} disabled={Boolean(verifyReason)} aria-describedby={reasonDescription(verifyReason)}>SHA-256 검증 시작</button>
+    <button type="button" onClick={() => beginRequest(managementCommandIds.backupSync)} disabled={Boolean(syncReason)} aria-describedby={reasonDescription(syncReason)}>선택한 모델 백업</button>
     </div>
     {actionReasons.map((reason,index)=><p key={reason} id={`${actionReasonId}-${index}`}>{reason}</p>)}
     {target === 'snapshot_manifest' && !verifyReason && <p>스냅샷의 파일을 확인하려면 SHA-256 검증을 시작하세요.</p>}
@@ -310,7 +310,7 @@ export default function ModelBackupCompare({requestedSelection}) {
     {pendingRequest && <div role="status"><p>{pendingRequest.model || pendingRequest.payload.model} 접수 확인 필요 · {pendingRequest.payload.job_id || pendingRequest.payload.request_id}</p>
       <p>확인을 중단해도 서버에서 이미 접수된 작업은 계속될 수 있습니다. 이력에서 상태를 확인하세요.</p>
       <button type="button" disabled={busy} onClick={() => submitRequest(pendingRequest)}>같은 요청 확인</button>
-      <button type="button" disabled={busy} onClick={() => {try {sessionStorage.removeItem('model-backup-pending'); setPendingRequest(null);} catch {setError('브라우저 저장소를 확인하세요.');}}}>접수 확인 중단</button>
+      <button type="button" disabled={busy} onClick={() => {try {sessionStorage.removeItem(pendingBackupStorageKey); setPendingRequest(null);} catch {setError('브라우저 저장소를 확인하세요.');}}}>접수 확인 중단</button>
     </div>}
     <p>백업은 원본과 최신 스냅샷의 SHA-256, 매니페스트와 원본 수정 시각 및 모델 메타정보를 확인해 모두 일치하면 재사용합니다. 다르면 모델 전체를 새 스냅샷으로 복사하므로 모델 크기만큼 추가 공간이 필요합니다.</p>
     <p>검증은 선택한 파일을 전체적으로 읽으므로 시간이 오래 걸립니다. 작업 완료와 모든 파일의 일치는 별도입니다.</p>

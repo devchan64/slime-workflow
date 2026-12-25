@@ -14,7 +14,7 @@ test('resume retains original job and validates model and receipt', () => {
 
 test('valid pending backup request retains its id and target across page reload', () => {
   const request = {command: 'backup-verify', payload: {model: 'sample', target: 'latest_snapshot', request_id: 'a'.repeat(32)}};
-  const storage = {getItem: () => JSON.stringify(request)};
+  const storage = {getItem: key => key === 'model-backup-pending' ? JSON.stringify(request) : null};
   assert.deepEqual(readPendingBackupRequest(storage), request);
 });
 
