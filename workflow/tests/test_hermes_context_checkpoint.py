@@ -60,6 +60,68 @@ class WorkerContextInputTests(unittest.TestCase):
             start_context_process.assert_not_called()
             self.assertFalse((worker_job_path / 'context-exchange').exists())
 
+    def _prepare_with_result(self, context_result_record):
+        from workflow.domains.hermes_agent import worker as worker_context_module
+
+        def write_context_result(worker_job_path, sandbox_arguments, worker_event_stream):
+            context_result_path = worker_job_path / 'context-exchange/result.json'
+            context_result_path.write_text(json.dumps(context_result_record), encoding='utf-8')
+
+        self.worker_job_path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.worker_query_path = self.worker_job_path / 'query.txt'
+        self.worker_query_path.write_text('원래 질문', encoding='utf-8')
+        with patch.object(worker_context_module, '_run_context_preparation', side_effect=write_context_result):
+            return worker_context_module.prepare_worker_context(
+                self.worker_job_path, self.worker_context_record, ['bwrap', '--', 'client'], None,
+            )
+
+    def test_invalid_result_preserves_query_and_skips_checkpoint(self):
+        changed_context_messages = [{'role': 'user', 'content': '변경된 기록'}]
+        changed_context_query = format_context_query(changed_context_messages, '원래 질문')
+        for invalid_context_result in (
+            {'state': 'unknown', 'messages': [], 'query': '원래 질문'},
+            {'state': 'compressed', 'messages': [], 'query': '다른 질문'},
+            {'state': 'unchanged', 'messages': changed_context_messages, 'query': changed_context_query},
+        ):
+            with self.subTest(state=invalid_context_result['state']), patch.object(
+                HermesSessionStore, 'commit_context_checkpoint',
+            ) as commit_context_checkpoint:
+                with self.assertRaises(RuntimeError):
+                    self._prepare_with_result(invalid_context_result)
+                commit_context_checkpoint.assert_not_called()
+                self.assertEqual(self.worker_query_path.read_text(), '원래 질문')
+                self.assertFalse((self.worker_job_path / 'context-status.json').exists())
+
+    def test_coding_summary_is_applied_only_to_current_job(self):
+        self.worker_context_record['context_mode'] = 'coding'
+        prepared_context_messages = [{'role': 'assistant', 'content': '작업 요약'}]
+        prepared_context_query = format_context_query(prepared_context_messages, '원래 질문')
+        with patch.object(HermesSessionStore, 'commit_context_checkpoint') as commit_context_checkpoint:
+            prepared_context_state = self._prepare_with_result({
+                'state': 'compressed', 'messages': prepared_context_messages, 'query': prepared_context_query,
+                'tokens': 32000, 'tokens_after': 1200, 'threshold': 24000,
+            })
+            commit_context_checkpoint.assert_not_called()
+        self.assertEqual(prepared_context_state, 'compressed')
+        self.assertEqual(self.worker_query_path.read_text(), prepared_context_query)
+        self.assertEqual(json.loads((self.worker_job_path / 'context-status.json').read_text()), {
+            'state': 'compressed', 'mode': 'coding', 'tokens': 32000, 'tokens_after': 1200,
+            'threshold': 24000, 'protected_tokens': None,
+        })
+
+    def test_checkpoint_failure_prevents_query_and_status_writes(self):
+        from workflow.domains.hermes_agent import worker as worker_context_module
+
+        with patch.object(worker_context_module, '_commit_context_checkpoint', side_effect=ValueError('stale')):
+            with self.assertRaisesRegex(ValueError, 'stale'):
+                prepared_context_messages = [{'role': 'assistant', 'content': '저장되지 않은 요약'}]
+                self._prepare_with_result({
+                    'state': 'compressed', 'messages': prepared_context_messages,
+                    'query': format_context_query(prepared_context_messages, '원래 질문'),
+                })
+        self.assertEqual(self.worker_query_path.read_text(), '원래 질문')
+        self.assertFalse((self.worker_job_path / 'context-status.json').exists())
+
 
 class HermesContextCheckpointTest(unittest.TestCase):
     def test_coding_context_preserves_user_corrections_and_discloses_omissions(self):

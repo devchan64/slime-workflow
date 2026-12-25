@@ -235,38 +235,111 @@ def _run_context_preparation(worker_job_path: Path, sandbox_arguments: list[str]
         raise RuntimeError('대화 문맥 준비에 실패했습니다. 기존 대화는 유지됩니다.')
 
 
-def prepare_worker_context(job_directory, context, sandbox_arguments, event_stream):
-    """모델과 같은 예약에서 압축을 별도 격리 실행하고 확인된 결과만 적용한다."""
-    from workflow.domains.hermes_agent.context_checkpoint import validate_context_checkpoint
+CONTEXT_RESULT_FILENAME = 'result.json'
+CONTEXT_STATUS_FILENAME = 'context-status.json'
+WORKER_QUERY_FILENAME = 'query.txt'
+MAXIMUM_CONTEXT_RESULT_BYTES = 16_000_000
+CONTEXT_STATE_KEY = 'state'
+CONTEXT_QUERY_KEY = 'query'
+COMPRESSED_CONTEXT_STATE = 'compressed'
+CONTEXT_RESULT_STATES = ('disabled', 'not_needed', 'unchanged', COMPRESSED_CONTEXT_STATE)
+CONTEXT_STATUS_FIELDS = (CONTEXT_STATE_KEY, 'tokens', 'tokens_after', 'protected_tokens', 'threshold')
+OPENAI_SANDBOX_OPTION = '--openai'
+CONTEXT_MEASUREMENT_KEY = 'measurement'
+UTF8_CONTEXT_MEASUREMENT = 'utf8_upper_bound'
+CONTEXT_STATUS_MODE_KEY = 'mode'
+
+
+def _read_verified_context(
+    context_exchange_path: Path,
+    worker_query_path: Path,
+    worker_context_record: dict,
+) -> dict:
+    """격리 결과의 질문을 직접 재구성해 대조한다. 압축하지 않았다면 메시지 원문도 같아야 한다."""
     from workflow.domains.hermes_agent.context_runtime import format_context_query
-    from workflow.domains.hermes_agent.session_store import HermesSessionStore
-    context_input_record = _build_context_input(context)
-    exchange = job_directory / CONTEXT_EXCHANGE_DIRECTORY
-    exchange.mkdir()
-    write_record_atomically(exchange / CONTEXT_INPUT_FILENAME, context_input_record)
-    _run_context_preparation(job_directory, sandbox_arguments, event_stream)
-    result_path = exchange / 'result.json'
-    if result_path.is_symlink() or not result_path.is_file() or result_path.stat().st_size > 16000000:
+
+    context_result_path = context_exchange_path / CONTEXT_RESULT_FILENAME
+    if (
+        context_result_path.is_symlink()
+        or not context_result_path.is_file()
+        or context_result_path.stat().st_size > MAXIMUM_CONTEXT_RESULT_BYTES
+    ):
         raise RuntimeError('대화 문맥 준비 결과를 확인할 수 없습니다.')
-    result = json.loads(result_path.read_text(encoding='utf-8'))
-    if not isinstance(result, dict) or result.get('state') not in ('disabled', 'not_needed', 'unchanged', 'compressed') or not isinstance(result.get('messages'), list):
+    context_result_record = json.loads(context_result_path.read_text(encoding='utf-8'))
+    if (
+        not isinstance(context_result_record, dict)
+        or context_result_record.get(CONTEXT_STATE_KEY) not in CONTEXT_RESULT_STATES
+        or not isinstance(context_result_record.get(CONTEXT_MESSAGES_KEY), list)
+    ):
         raise RuntimeError('대화 문맥 준비 결과 형식 오류')
-    query_path = job_directory / 'query.txt'
-    expected_query = format_context_query(result['messages'], query_path.read_text(encoding='utf-8'))
-    if result.get('query') != expected_query:
+
+    prepared_context_messages = context_result_record[CONTEXT_MESSAGES_KEY]
+    original_worker_query = worker_query_path.read_text(encoding='utf-8')
+    expected_worker_query = format_context_query(prepared_context_messages, original_worker_query)
+    if context_result_record.get(CONTEXT_QUERY_KEY) != expected_worker_query:
         raise RuntimeError('대화 문맥 준비 결과가 입력과 일치하지 않습니다.')
-    if result['state'] == 'compressed' and context.get(CONTEXT_MODE_KEY) != CODING_CONTEXT_MODE:
-        checkpoint = {'count': context['count'], 'digest': context['digest'], 'messages': result['messages'],
-                      'created_at': datetime.now(timezone.utc).isoformat()}
-        store = HermesSessionStore()
-        session = store.read_session_record(context['session_id'])
-        validate_context_checkpoint(checkpoint, session['messages'])
-        store.commit_context_checkpoint(context['session_id'], checkpoint, context['expected_checkpoint'])
-    elif result['state'] != 'compressed' and result['messages'] != context['messages']:
+    if (
+        context_result_record[CONTEXT_STATE_KEY] != COMPRESSED_CONTEXT_STATE
+        and prepared_context_messages != worker_context_record[CONTEXT_MESSAGES_KEY]
+    ):
         raise RuntimeError('압축하지 않은 대화 문맥이 변경되었습니다.')
-    query_path.write_text(expected_query, encoding='utf-8')
-    write_record_atomically(job_directory / 'context-status.json', {**{key: result.get(key) for key in ('state', 'tokens', 'tokens_after', 'protected_tokens', 'threshold')}, **({'mode': 'coding'} if context.get(CONTEXT_MODE_KEY) == CODING_CONTEXT_MODE else {}), **({'measurement': 'utf8_upper_bound'} if '--openai' in sandbox_arguments else {})})
-    return result['state']
+    return context_result_record
+
+
+def _commit_context_checkpoint(worker_context_record: dict, prepared_context_messages: list) -> None:
+    """현재 세션의 원문을 검증하고 접수 당시 체크포인트가 유지된 경우에만 압축 결과를 저장한다."""
+    from workflow.domains.hermes_agent.context_checkpoint import validate_context_checkpoint
+    from workflow.domains.hermes_agent.session_store import HermesSessionStore
+
+    context_checkpoint_record = {
+        'count': worker_context_record['count'],
+        'digest': worker_context_record['digest'],
+        CONTEXT_MESSAGES_KEY: prepared_context_messages,
+        'created_at': datetime.now(timezone.utc).isoformat(),
+    }
+    worker_session_id = worker_context_record['session_id']
+    worker_session_store = HermesSessionStore()
+    current_session_record = worker_session_store.read_session_record(worker_session_id)
+    validate_context_checkpoint(context_checkpoint_record, current_session_record[CONTEXT_MESSAGES_KEY])
+    worker_session_store.commit_context_checkpoint(
+        worker_session_id, context_checkpoint_record, worker_context_record['expected_checkpoint'],
+    )
+
+
+def _build_context_status(context_result_record: dict, uses_coding_context: bool, sandbox_arguments: list[str]) -> dict:
+    """질문과 메시지 본문을 제외한 측정 결과만 상태 파일에 남긴다."""
+    context_status_record = {
+        status_field_name: context_result_record.get(status_field_name) for status_field_name in CONTEXT_STATUS_FIELDS
+    }
+    if uses_coding_context:
+        context_status_record[CONTEXT_STATUS_MODE_KEY] = CODING_CONTEXT_MODE
+    if OPENAI_SANDBOX_OPTION in sandbox_arguments:
+        context_status_record[CONTEXT_MEASUREMENT_KEY] = UTF8_CONTEXT_MEASUREMENT
+    return context_status_record
+
+
+def prepare_worker_context(job_directory: Path, context: dict, sandbox_arguments: list[str], event_stream) -> str:
+    """검증된 문맥만 적용한다. 코딩용 요약은 이번 작업에만 사용한다.
+
+    일반 대화의 체크포인트를 먼저 저장하므로 이후 질문이나 상태 파일 쓰기가 실패해도 세션 기록은 남는다.
+    """
+    context_input_record = _build_context_input(context)
+    context_exchange_path = job_directory / CONTEXT_EXCHANGE_DIRECTORY
+    context_exchange_path.mkdir()
+    write_record_atomically(context_exchange_path / CONTEXT_INPUT_FILENAME, context_input_record)
+    _run_context_preparation(job_directory, sandbox_arguments, event_stream)
+
+    worker_query_path = job_directory / WORKER_QUERY_FILENAME
+    context_result_record = _read_verified_context(context_exchange_path, worker_query_path, context)
+    prepared_context_state = context_result_record[CONTEXT_STATE_KEY]
+    uses_coding_context = context.get(CONTEXT_MODE_KEY) == CODING_CONTEXT_MODE
+    if prepared_context_state == COMPRESSED_CONTEXT_STATE and not uses_coding_context:
+        _commit_context_checkpoint(context, context_result_record[CONTEXT_MESSAGES_KEY])
+
+    worker_query_path.write_text(context_result_record[CONTEXT_QUERY_KEY], encoding='utf-8')
+    context_status_record = _build_context_status(context_result_record, uses_coding_context, sandbox_arguments)
+    write_record_atomically(job_directory / CONTEXT_STATUS_FILENAME, context_status_record)
+    return prepared_context_state
 
 
 def wait_hermes_gpu_reservation(worker_job_directory):
@@ -528,7 +601,7 @@ def prepare_task_guidance(worker_job_directory, worker_workspace_path, worker_re
         for name in ('generators', 'workflow', 'baseline', 'gui'):
             guidance = guidance.replace('/workspace/' + name + '/', '/workspace/slime-workflow/' + name + '/')
     (worker_job_directory / 'task-guidance.txt').write_text(guidance, encoding='utf-8')
-    (worker_job_directory / 'query.txt').write_text('[자동 첨부 작업 지침]\n' + guidance + '\n\n[사용자 원문]\n' + prompt, encoding='utf-8')
+    (worker_job_directory / WORKER_QUERY_FILENAME).write_text('[자동 첨부 작업 지침]\n' + guidance + '\n\n[사용자 원문]\n' + prompt, encoding='utf-8')
 
 
 def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, openai_mode=False):
@@ -581,7 +654,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
     worker_control_hashes = hash_hermes_verification_controls(control_root) if worker_verification_modules else {}
     if openai_mode:
         (worker_job_directory / 'task-guides').mkdir()
-        (worker_job_directory / 'query.txt').write_text(worker_request_record['prompt'], encoding='utf-8')
+        (worker_job_directory / WORKER_QUERY_FILENAME).write_text(worker_request_record['prompt'], encoding='utf-8')
     elif multi_workspace:
         prepare_task_guidance(worker_job_directory, source_workspace, worker_request_record, multi_workspace=True)
     else:
@@ -649,7 +722,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                 worker_git_socket.bind('git-workspace.sock')
                 worker_git_socket.listen(4)
                 threading.Thread(target=serve_git_connections, args=(worker_git_socket, source_workspace, multi_workspace, worker_request_record.get('prompt', ''), worker_job_directory, worker_request_record.get('context')), daemon=True).start()
-                worker_sandbox_arguments = ['bwrap', '--die-with-parent', '--unshare-all', '--clearenv', '--ro-bind', '/usr', '/usr', '--ro-bind', '/lib', '/lib', '--ro-bind', '/lib64', '/lib64', '--ro-bind', '/bin', '/bin', '--ro-bind', '/etc/ssl', '/etc/ssl', '--size', '2147483648', '--tmpfs', '/tmp', '--dir', '/control', *runtime_mounts, '--bind', str(worker_workspace_path), '/workspace', '--ro-bind', str(worker_workspace_path / '.git'), '/workspace/.git', '--ro-bind', str(worker_project_environment), '/workspace/.venv', '--ro-bind', str(worker_socket_path), '/control/model-proxy.sock', '--ro-bind', str(worker_job_directory / 'management-status.sock'), '/control/management-status.sock', '--ro-bind', str(control_scripts / HERMES_OBSERVER_CLIENT.name), '/control/management-status.py', '--ro-bind', str(worker_job_directory / 'query.txt'), '/control/query.txt', '--ro-bind', str(control_scripts / HERMES_SANDBOX_CLIENT.name), '/control/client.py', '--proc', '/proc', '--dev', '/dev', '--', '/runtime/.venv/bin/python', '/control/client.py']
+                worker_sandbox_arguments = ['bwrap', '--die-with-parent', '--unshare-all', '--clearenv', '--ro-bind', '/usr', '/usr', '--ro-bind', '/lib', '/lib', '--ro-bind', '/lib64', '/lib64', '--ro-bind', '/bin', '/bin', '--ro-bind', '/etc/ssl', '/etc/ssl', '--size', '2147483648', '--tmpfs', '/tmp', '--dir', '/control', *runtime_mounts, '--bind', str(worker_workspace_path), '/workspace', '--ro-bind', str(worker_workspace_path / '.git'), '/workspace/.git', '--ro-bind', str(worker_project_environment), '/workspace/.venv', '--ro-bind', str(worker_socket_path), '/control/model-proxy.sock', '--ro-bind', str(worker_job_directory / 'management-status.sock'), '/control/management-status.sock', '--ro-bind', str(control_scripts / HERMES_OBSERVER_CLIENT.name), '/control/management-status.py', '--ro-bind', str(worker_job_directory / WORKER_QUERY_FILENAME), '/control/query.txt', '--ro-bind', str(control_scripts / HERMES_SANDBOX_CLIENT.name), '/control/client.py', '--proc', '/proc', '--dev', '/dev', '--', '/runtime/.venv/bin/python', '/control/client.py']
                 if multi_workspace:
                     boundary = worker_sandbox_arguments.index('--')
                     worker_sandbox_arguments[boundary:boundary] = ['--ro-bind', str(worker_project_environment), '/workspace/slime-workflow/.venv']
@@ -679,7 +752,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                         context_state = prepare_worker_context(worker_job_directory, worker_context, worker_sandbox_arguments, worker_event_stream)
                     if worker_context is not None and worker_context['only']:
                         worker_agent_exit_code = 0
-                        worker_event_stream.write(json.dumps({'type': 'result', 'text': '대화 정리 완료' if context_state == 'compressed' else '정리할 대화가 없습니다.'}, ensure_ascii=False) + '\n')
+                        worker_event_stream.write(json.dumps({'type': 'result', 'text': '대화 정리 완료' if context_state == COMPRESSED_CONTEXT_STATE else '정리할 대화가 없습니다.'}, ensure_ascii=False) + '\n')
                     else:
                         live_control_directory = worker_job_directory / 'live-control'
                         live_control_directory.mkdir(mode=0o700)
