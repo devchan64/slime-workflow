@@ -1,3 +1,9 @@
+import { managementServiceIds } from './managementIds.mjs';
+
+const musicHistoryServices = new Set([
+  managementServiceIds.musicMinimax,
+  managementServiceIds.musicHeartmula,
+]);
 export function historyImageSource(value) {
   if (typeof value !== 'string') return '';
   if (value.startsWith('data:image/')) return value;
@@ -40,26 +46,27 @@ export function historyInputSummary(request, service = '') {
     request.height > 0
   )
     result.push(`${request.width} × ${request.height}`);
-  if (service === 'music-minimax' && request.separate_mr) result.push('MR·보컬 분리');
-  if (service === 'music-minimax') result.push(`최소 시간 ${request.min_duration_seconds ?? 0}초`);
+  if (service === managementServiceIds.musicMinimax && request.separate_mr) result.push('MR·보컬 분리');
+  if (service === managementServiceIds.musicMinimax)
+    result.push(`최소 시간 ${request.min_duration_seconds ?? 0}초`);
   if (
     typeof request.duration_seconds === 'number' &&
     Number.isFinite(request.duration_seconds) &&
     request.duration_seconds > 0
   )
     result.push(
-      `${['music-minimax', 'music-heartmula'].includes(service) ? '최대 출력 시간' : '길이'} ${request.duration_seconds}초`,
+      `${musicHistoryServices.has(service) ? '최대 출력 시간' : '길이'} ${request.duration_seconds}초`,
     );
   if (request.audio_available === true) result.push('WAV 오디오 결과');
-  if (service !== 'dwpose' && Number.isInteger(request.frames) && request.frames > 0)
+  if (service !== managementServiceIds.dwpose && Number.isInteger(request.frames) && request.frames > 0)
     result.push(`${request.frames}프레임`);
-  if (service !== 'dwpose' && Number.isInteger(request.steps) && request.steps > 0)
+  if (service !== managementServiceIds.dwpose && Number.isInteger(request.steps) && request.steps > 0)
     result.push(`${request.steps}스텝`);
-  if (service === 'minimax-h3-image')
+  if (service === managementServiceIds.minimaxH3Image)
     result.push(
       request.sampler === 'euler' ? 'Euler' : request.sampler === 'lcm' ? 'LCM · 실험' : '샘플러 확인 필요',
     );
-  if (service !== 'dwpose' && Number.isInteger(request.seed) && request.seed >= 0)
+  if (service !== managementServiceIds.dwpose && Number.isInteger(request.seed) && request.seed >= 0)
     result.push(`시드 ${request.seed}`);
   if (typeof request.pose_include_hands === 'boolean')
     result.push(`손 상세 ${request.pose_include_hands ? '포함' : '제외'}`);
@@ -98,11 +105,11 @@ export function historyInputDetails(request) {
 export function historyInputAdditionalSettings(request, service = '') {
   if (!request || typeof request !== 'object' || Array.isArray(request)) return {};
   const rest = { ...request };
-  if (service === 'music-minimax') {
+  if (service === managementServiceIds.musicMinimax) {
     delete rest.min_duration_seconds;
     delete rest.separate_mr;
   }
-  if (service === 'prompt-translation') {
+  if (service === managementServiceIds.promptTranslation) {
     if (typeof request.text === 'string' && request.text.trim()) delete rest.text;
     if (['en', 'zh-CN'].includes(request.target_language)) delete rest.target_language;
     if (
@@ -119,10 +126,9 @@ export function historyInputAdditionalSettings(request, service = '') {
     if (isTranslationCheckTerms(request.check_terms)) delete rest.check_terms;
     if (typeof request.model_id === 'string' && request.model_id.trim()) delete rest.model_id;
   }
-  if (['music-minimax', 'music-heartmula'].includes(service) && typeof request.lyrics === 'string')
-    delete rest.lyrics;
+  if (musicHistoryServices.has(service) && typeof request.lyrics === 'string') delete rest.lyrics;
   if (
-    ['music-minimax', 'sfx-dasheng-audiogen'].includes(service) &&
+    [managementServiceIds.musicMinimax, managementServiceIds.sfxDashengAudiogen].includes(service) &&
     typeof request.loop_request === 'boolean'
   )
     delete rest.loop_request;
@@ -155,12 +161,14 @@ export function historyInputAdditionalSettings(request, service = '') {
   )
     delete rest.duration_seconds;
   if (request.audio_available === true) delete rest.audio_available;
-  if (service !== 'dwpose')
+  if (service !== managementServiceIds.dwpose)
     for (const key of ['frames', 'steps'])
       if (Number.isInteger(request[key]) && request[key] > 0) delete rest[key];
-  if (service !== 'dwpose' && Number.isInteger(request.seed) && request.seed >= 0) delete rest.seed;
+  if (service !== managementServiceIds.dwpose && Number.isInteger(request.seed) && request.seed >= 0)
+    delete rest.seed;
   if (typeof request.pose_include_hands === 'boolean') delete rest.pose_include_hands;
   if (typeof request.pose_include_face === 'boolean') delete rest.pose_include_face;
-  if (service === 'minimax-h3-image' && ['euler', 'lcm'].includes(request.sampler)) delete rest.sampler;
+  if (service === managementServiceIds.minimaxH3Image && ['euler', 'lcm'].includes(request.sampler))
+    delete rest.sampler;
   return rest;
 }

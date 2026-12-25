@@ -82,12 +82,18 @@ export async function readGenerationProposal(
     const p = response.proposal;
     if (
       kind === 'audio' &&
-      (p.service !== 'sfx-dasheng-audiogen' || !p.request || typeof p.request.prompt !== 'string')
+      (p.service !== managementServiceIds.sfxDashengAudiogen ||
+        !p.request ||
+        typeof p.request.prompt !== 'string')
     )
       throw new Error('오디오 제안을 확인할 수 없습니다.');
     if (
       kind === 'video' &&
-      (!['dwpose', 'minimax-h3-i2v', 'minimax-h3-ref2va'].includes(p.service) ||
+      (![
+        managementServiceIds.dwpose,
+        managementServiceIds.minimaxH3I2v,
+        managementServiceIds.minimaxH3Ref2va,
+      ].includes(p.service) ||
         typeof p.mode !== 'string' ||
         typeof p.prompt !== 'string')
     )
@@ -118,9 +124,9 @@ export function audioProposalInputs(defaults, proposal, service) {
   )
     throw new Error('제안한 생성기와 현재 도구가 다릅니다.');
   const fields =
-    service === 'music-heartmula'
+    service === managementServiceIds.musicHeartmula
       ? ['prompt', 'lyrics', 'duration_seconds', 'seed', 'loop_request']
-      : service === 'sfx-dasheng-audiogen'
+      : service === managementServiceIds.sfxDashengAudiogen
         ? ['prompt', 'seed', 'loop_request']
         : [];
   if (!fields.length || fields.some((field) => !(field in proposal.request)))
