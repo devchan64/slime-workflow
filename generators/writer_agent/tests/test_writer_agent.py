@@ -105,6 +105,22 @@ class WriterAgentContracts(TestCase):
         self.job_record_root=Path(self.workspace_config_values['state_root'])/'job'
         self.job_record_root.mkdir()
 
+    def test_archive_requires_read_only_documents_and_external_state(self):
+        archive = self.document_root_path.parent / 'reference'
+        documents = archive / 'docs/design'
+        documents.parent.mkdir(parents=True)
+        self.document_root_path.rename(documents)
+        (archive / 'git-tree.txt').touch()
+        config = dict(self.workspace_config_values, document_root=str(documents), write_roots=[])
+        save_yaml_document(self.workspace_config_path, config)
+        entries = scan_workspace_documents(load_workspace_config(self.workspace_config_path))
+        self.assertFalse(entries['world/main.md']['writable'])
+        for change in (dict(write_roots=['world']), dict(state_root=str(archive / 'state'))):
+            save_yaml_document(self.workspace_config_path, {**config, **change})
+            with self.assertRaisesRegex(ValueError, '읽기 전용'):
+                load_workspace_config(self.workspace_config_path)
+        self.assertFalse((archive / 'state').exists())
+
     def split_system_documents(self):
         root = self.document_root_path.parent / 'specs'
         root.mkdir()

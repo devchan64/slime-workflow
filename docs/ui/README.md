@@ -1,6 +1,6 @@
 # 워크플로우 UI 가이드 목차
 
-게임과 관리도구가 공유하는 시각 기준은 slime-server-private의 통합 HTML 가이드에서 관리한다. 이 목차에서는 관리도구의 사용 흐름, 적용 현황과 검수 절차를 찾을 수 있다. 관리 도구의 모바일 검수는 필수가 아니며 데스크톱·확대 및 데스크톱 내 좁은 패널은 [검수 기준](accessibility-review.md)을 따른다. 생성기마다 같은 역할의 요소를 구별하기 쉽고 같은 순서로 읽을 수 있도록 관리한다. 개별 생성기 사용법은 해당 생성기 페이지에서 제공한다.
+게임과 관리도구가 공유하는 시각 기준은 `slime-system-docs/frontend/interface/`의 통합 HTML 가이드에서 관리한다. 이 목차에서는 관리도구의 사용 흐름, 적용 현황과 검수 절차를 찾을 수 있다. 관리 도구의 모바일 검수는 필수가 아니며 데스크톱·확대 및 데스크톱 내 좁은 패널은 [검수 기준](accessibility-review.md)을 따른다. 생성기마다 같은 역할의 요소를 구별하기 쉽고 같은 순서로 읽을 수 있도록 관리한다. 개별 생성기 사용법은 해당 생성기 페이지에서 제공한다.
 
 1. [글자·행간과 레이아웃 여백](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/typography-type-scale.html#section-spacing): 정보 레벨과 레이아웃별 수치 기준.
 2. 통합 UI 가이드의 [컴포넌트](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/components.html)와 [레이아웃](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout.html) 목차에서 역할별 기준을 확인한다. 독립 창을 구성할 때는 [관리도구 페이지](../../../slime-system-docs/system/specifications/client-rendering/ui-visual-guide/layout-tool-page.html)를 먼저 확인한다.

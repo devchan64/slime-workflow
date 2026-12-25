@@ -62,20 +62,20 @@ npm run build --prefix gui
 ./scripts/workflow.sh doctor
 ```
 
-파일 조회만 할 때는 연결 파일을 생략한다. 비공개 통합 개발에서는 먼저 slime-server-private의 `bash scripts/backend.sh dev setup`을 마친다. 게이트웨이를 처음 시작하기 전에 아래 명령으로 `.local/content/connection.yaml`을 만든다. 기존 파일이 있으면 경로와 포트만 대조한다. 인증 파일의 내용은 설정에 넣지 않는다.
+파일 조회만 할 때는 연결 파일을 생략한다. 비공개 통합 개발에서는 먼저 독립 콘텐츠 편집 서비스와 인증 파일을 준비한다. 게이트웨이를 처음 시작하기 전에 아래 명령으로 `.local/content/connection.yaml`을 만든다. 기존 파일이 있으면 경로와 포트만 대조한다. 인증 파일의 내용은 설정에 넣지 않는다.
 
 ```bash
 (
   set -eu
   mkdir -p .local/content
-  test -s ../slime-server-private/.local/secrets/content_service_secret
+  test -s ../.private/content-studio/.local/studio-secret
   test ! -e .local/content/connection.yaml
   cat > .local/content/connection.yaml <<EOF
 serviceOrigin: http://127.0.0.1:8791
 assetRoot: "$(realpath ../slime-assets)"
 gatewayOrigin: http://127.0.0.1:8771
 gameServiceOrigin: http://127.0.0.1:18083
-gameSecretFile: "$(realpath ../slime-server-private/.local/secrets/content_service_secret)"
+gameSecretFile: "$(realpath ../.private/content-studio/.local/studio-secret)"
 EOF
 )
 ```
@@ -264,11 +264,11 @@ Git으로 관리하는 설정 예시는 [.env.local.example](.env.local.example)
 | `host-hermes` | 호스트에서 실제 Bubblewrap 클라이언트와 네트워크 격리, 설치한 공식·독립 Hermes 런타임을 검증한다. |
 | `base` | 외부 네트워크가 차단된 컨테이너에서 고정 렌더러를 검증하고 GUI를 빌드한 뒤 기본 검사를 실행한다. |
 | `maps`, `render`, `mcp`, `story` | 컨테이너에서 맵 원본, 렌더링·원본 대조, MCP 전송, 작가 복구 모듈을 각각 별도 Python 프로세스로 실행한다. |
-| `asset-http`, `asset-legacy`, `asset-ledger` | 같은 컨테이너에 임시 PostgreSQL을 생성하고 에셋 저장소의 HTTP·기존 콘텐츠 API·원장 검사를 통해 워크플로우 테스트를 호출한다. |
+| `asset-http`, `asset-ledger` | 같은 컨테이너에 임시 PostgreSQL을 생성하고 에셋 저장소의 HTTP·원장 검사를 통해 워크플로우 테스트를 호출한다. |
 
 호스트의 사용 가능 CPU가 6개 이상이고 가용 메모리가 8GiB 이상이면 호스트 검사와 Docker 검사를 동시에 실행한다. 컨테이너 안에서는 GUI 빌드와 수집을 마친 뒤 기본 검사와 별도 모듈을 병렬 실행한다. 컨테이너의 기본 검사와 별도 모듈이 모두 종료되면 DB 검사 세 그룹을 순서대로 실행한다. 자원이 부족하거나 직렬 실행과 비교하려면 `SLIME_AUDIT_SERIAL=1 ./scripts/workflow.sh test --all`을 사용한다.
 
-컨테이너는 `slime-workflow`, `slime-assets`, `slime-frontend`, `slime-server`의 Git 추적 파일과 무시되지 않은 신규 파일을 복사해 사용한다. 기존 비공개 설계 저장소가 있으면 문서 검사에 함께 사용한다. 필드·전투 렌더러 배포본은 manifest 해시를 확인해 추가한다. 호스트의 모델 캐시와 가상환경은 복사하지 않는다. 기존 콘텐츠 API는 `slime-server-private/app/content_internal_api.py`에서 불러온다. DB는 컨테이너 내부 루프백에만 열고 검사 후 폐기한다.
+컨테이너는 `slime-workflow`, `slime-assets`, `slime-frontend`, `slime-server`의 Git 추적 파일과 무시되지 않은 신규 파일을 복사해 사용한다. 비공개 문서 검사는 호스트에서 별도로 실행한다. 필드·전투 렌더러 배포본은 manifest 해시를 확인해 추가한다. 호스트의 모델 캐시와 가상환경은 복사하지 않는다. DB는 컨테이너 내부 루프백에만 열고 검사 후 폐기한다.
 
 전체 소요 시간은 `report.json`의 `elapsed_seconds`에서 확인한다. `artifacts/stages.json`에는 접수 후 단계별 시작 시점과 경과 시간(초)을 기록한다. `container`에는 하위 단계가 포함되고 호스트와 실행 시간이 겹칠 수 있다. `artifacts/cases.csv`와 `artifacts/modules.csv`는 실행 시간 내림차순이다. 개별 시간은 unittest의 테스트별 준비와 정리를 포함하고 모듈·클래스 공통 준비와 Docker 준비는 제외한다. 모듈별 합계를 전체 경과 시간으로 사용하지 않는다.
 

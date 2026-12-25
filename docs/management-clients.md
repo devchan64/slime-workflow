@@ -1091,7 +1091,7 @@ Agent Hub 구현 원본은 `workflow/domains/agent_hub/`와 `mcp/agent_hub_serve
 
 - **피어 직접 호출**: `ask_peer_review`와 `chat_with_peer`는 읽기 전용 샌드박스로만 실행한다. Codex는 `-s read-only`, Antigravity는 `--mode plan --sandbox`를 적용하며, 새 Antigravity CLI 세션에는 기본 프로젝트(`--project ws_slime`, `AGENT_HUB_ANTIGRAVITY_PROJECT`로 재정의 가능)를 지정한다. CLI가 `--sandbox`를 지원하지 않거나 헤드리스 권한 거부(`denied_actions`)로 빈 응답이 돌아오면 성공으로 간주하지 않고 즉시 실패한다. `.qa/antigravity-chat/chat.py`와 `.qa/antigravity-review/review.py`도 기본적으로 공용 게이트웨이를 통해 실행·기록되며, 독립 화면(`/management/frame/agent-hub/`)에서 CLI 세션별 스레드 묶기·필터·읽음 처리·읽기 전용 후속 질문 이어가기를 지원한다.
 - **파일 수정 위임 기본 비활성화**: `delegate_peer_edit`는 기본 비활성화되어 있으며, GUI·HTTP 게이트웨이(`POST /management/command`) 경로에서는 환경변수와 무관하게 항상 차단한다.
-- **경로·비공개 자료 보호**: `working_dir`와 `images`는 심볼릭 링크를 해석한 실제 경로 기준으로 `ws_slime` 하위로 제한한다. `slime-server-private/`, `slime-backend/`, `backend-archive-prep/`은 피어 호출에서 기본 차단되며, 사용자가 해당 자료와 피어를 명시해 요청한 경우에만 `allow_private_paths`에 구체적 비공개 하위 경로를 지정해 예외 허용할 수 있다.
+- **경로·비공개 자료 보호**: `working_dir`와 `images`는 심볼릭 링크를 해석한 실제 경로 기준으로 `ws_slime` 하위로 제한한다. `.private/`, `server-private-archive-prep/`, `slime-server-private/`, `slime-backend/`, `backend-archive-prep/`은 피어 호출에서 기본 차단되며, 사용자가 해당 자료와 피어를 명시해 요청한 경우에만 `allow_private_paths`에 구체적 비공개 하위 경로를 지정해 예외 허용할 수 있다.
 - **태스크 소유권 및 재귀 차단**: 선점(`claimed_by`) 중인 태스크는 소유자만 `update_task`로 수정할 수 있으며, `done`/`cancelled` 태스크는 명시적 재오픈(`status="todo"`) 외에는 수정을 차단한다. `AGENT_HUB_DEPTH`는 MCP 어댑터(`X-Agent-Hub-Depth` 헤더) → 게이트웨이 → 자식 피어 CLI 전체 경로로 전파되며, `AGENT_HUB_DEPTH >= 1`에서는 피어 직접 호출을 차단하고 보드 기록만 허용한다.
 
 #### Agent Hub 로컬 HTTP MCP

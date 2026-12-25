@@ -102,7 +102,7 @@ objects:
 
 - 맵과 전투필드 원본은 `slime-assets/assets/maps/`, 연결 규칙은 `battlefield_encounters.yaml`에서 관리한다. 변경 시 에셋 등록부와 `slime-server/map-data.lock.yaml`의 버전·해시를 함께 갱신한다.
 - DB 맵 저장 경로에서 전투필드를 변경할 때 게임 콘텐츠 API 주소와 인증 파일을 설정해야 한다. 저장 전에 에셋 DB와 공용 속성 파일의 사용 빌보드 속성을 대조하고, 해당 속성 해시로 게임 서버의 전투필드 지형·장애물 규칙을 검증한다. 서버가 검증 API를 제공하지 않거나 연결·속성·세대가 다르면 DB 저장을 시작하지 않는다. 이 검증은 해당 관리도구 저장 경로에 적용되며 에셋 API의 다른 직접 호출까지 차단한다는 뜻은 아니다.
-- 빌보드의 원본·공용 속성·맵 배치가 바뀌면 `slime-workflow`에서 `.venv/bin/python -m workflow.maintenance.sync_billboard_catalog --write`와 `--check`를 순서대로 실행한다. 서버의 관련 회귀검사는 `slime-server-private`에서 `DB_NAME=slime_test .venv/bin/python scripts/run_regression.py tests/test_battlefield_encounters.py tests/test_shared_battlefield_catalog.py`로 실행한다. 실행 환경과 검사 범위에 따라 별도 게임 검증이 필요하며 자동 검사 통과를 전체 검수 완료로 기록하지 않는다.
+- 빌보드의 원본·공용 속성·맵 배치가 바뀌면 `slime-workflow`에서 `.venv/bin/python -m workflow.maintenance.sync_billboard_catalog --write`와 `--check`를 순서대로 실행한다. 게임 서버의 격리 DB 검사는 `slime-server`에서 `bash scripts/test_postgres.sh`로 실행한다. 실행 환경과 검사 범위에 따라 별도 게임 검증이 필요하며 자동 검사 통과를 전체 검수 완료로 기록하지 않는다.
 - 영역별 연결·미할당·중복·차단 좌표, 스폰 대칭·통행성, 물·교량 금지와 실제 이동 경로 및 차단 목적지 거절을 검사한다. 8770 공용 맵·전투필드 검수에서 영역의 주변 맵과 전투필드 화면을 비교하고, 대표 영역별로 실제 조우·이동을 확인한다.
 - 데이터 검사, 화면 확인과 실제 플레이를 구분해 기록한다. 화면이 잘렸거나 모든 칸·모든 전투필드·다른 배율을 보지 않았다면 그 범위를 명시한다.
 - 전투필드 검수의 스폰지역 보기와 차단 표시 보기는 기본으로 켜져 있다. 표시를 끈 화면도 확인해 차단 칸이 장애물 자체로 읽히는지 판단한다. 임의 이동이나 조우 시험으로 기존 사용자의 전투를 종료하거나 보상을 변경하지 않는다.

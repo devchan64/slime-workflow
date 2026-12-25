@@ -14,8 +14,6 @@ REPORT = Path('/report')
 CASES = {
     'asset-http': ('test_management_gateway_over_real_http',
                    'workflow.tests.test_asset_service_http.AssetServiceHttpTests'),
-    'asset-legacy': ('test_legacy_backend_waypoint_management_over_real_http',
-                     'workflow.tests.test_asset_service_http.LegacyAssetServiceHttpTests'),
     'asset-ledger': ('test_current_ledger_seed_export_roundtrip',
                      'workflow.tests.test_asset_ledger_roundtrip.AssetLedgerRoundtripTests'),
 }
@@ -72,7 +70,6 @@ def run_assets(groups):
             client.chmod(0o700)
             env = dict(os.environ, ASSET_TEST_DATABASE_PORT='55432', ASSET_TEST_PASSWORD_FILE=str(password),
                        ASSET_TEST_WORKFLOW_ROOT=str(ROOT), ASSET_TEST_WORKFLOW_PYTHON=str(client),
-                       ASSET_TEST_LEGACY_BACKEND_ROOT=str(ROOT.parent / 'slime-server-private'),
                        ASSET_TEST_LEDGER_SOURCE_ROOT=str(ASSETS), ASSET_TEST_SEED_FILE=str(seed))
             failed = False
             for group in groups:

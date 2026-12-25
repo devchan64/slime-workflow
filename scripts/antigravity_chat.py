@@ -15,7 +15,7 @@ import urllib.request
 DEFAULT_GATEWAY_URL = "http://127.0.0.1:8771"
 DEFAULT_PROJECT = "ws_slime"
 WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
-PRIVATE_ROOT_NAMES = ("slime-server-private", "slime-backend", "backend-archive-prep")
+PRIVATE_ROOT_NAMES = ("slime-server-private", "server-private-archive-prep", ".private", "slime-backend", "backend-archive-prep")
 
 
 def parse_timeout_seconds(raw_timeout: str) -> int:

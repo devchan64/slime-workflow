@@ -3,8 +3,6 @@ import hashlib
 import json
 import os
 import re
-import subprocess
-import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -19,8 +17,15 @@ class EpisodeReviewError(ValueError):
         self.code = code
 
 
+def reference_root():
+    value = os.environ.get('SLIME_SERVER_REFERENCE_ROOT')
+    return Path(value).resolve() if value else Path(__file__).resolve().parents[3] / '.private/content-studio/reference'
+
+
 def asset_catalog(root, *, verify_files=False):
-    locks = root.parents[2] / 'slime-server-private/ledger/character-story/asset-locks'
+    locks = reference_root() / 'ledger/character-story/asset-locks'
+    if not any(locks.glob('ep*.yaml')):
+        raise ValueError('삽화 잠금 보관본 누락')
     loader = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
     assets = Path(os.environ.get('SLIME_ASSETS_ROOT', root.parents[2] / 'slime-assets'))
     catalog = assets / 'ledger/catalog'
@@ -47,16 +52,27 @@ def asset_catalog(root, *, verify_files=False):
 
 
 def story_routes(root, *, review_episode=None):
-    # 실행 코드는 고정된 작업공간에서만 읽고 설정 경로는 자료로 전달한다.
-    script = Path(__file__).resolve().parents[3] / 'slime-server-private/scripts/character_story_routes.py'
-    command = [sys.executable, '-I', str(script), '--root', str(root)]
+    reference = reference_root()
+    data = json.loads((reference / 'routes.json').read_bytes())
+    for source, title in data.pop('sources').items():
+        path = root / source
+        if not path.is_file() or not path.resolve().is_relative_to(root.resolve()) or path.resolve() != root.resolve() / source:
+            raise ValueError('검수 원본 누락 또는 링크')
+        if title:
+            with path.open(encoding='utf-8') as stream:
+                if stream.readline().rstrip('\r\n') != title:
+                    raise ValueError('장면 표제 불일치')
+    scenes = {p.stem for p in (root / 'scenes').glob('CS-GARAM-SC[0-9][0-9][0-9][0-9].md')}
+    if scenes != set(data.pop('sceneIds')):
+        raise ValueError('등록부 장면 불일치')
     if review_episode:
-        command.extend(['--review-episode', review_episode])
-    result = subprocess.run(command,
-                            capture_output=True, encoding='utf-8', timeout=60)
-    if result.returncode:
-        raise ValueError('실행 대본 경로 검증 실패 ' + (result.stderr.strip() or str(result.returncode)).splitlines()[-1])
-    return json.loads(result.stdout)
+        data['archivedReview'] = {}
+        if review_episode == 'CS-GARAM-EP01':
+            archive = reference / 'prior.json'
+            official = Path(__file__).resolve().parents[3] / 'slime-lore/world/character-story'
+            data['archivedReview'] = (json.loads(archive.read_bytes())
+                                      if archive.is_file() and root.resolve() == official.resolve() else None)
+    return data
 
 
 def production_frames(root, *, excluded=None):

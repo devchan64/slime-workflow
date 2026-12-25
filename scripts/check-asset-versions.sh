@@ -69,16 +69,13 @@ check_game_release() (
   "$interpreter" -m app.content_release
 )
 run_audit_stage 게임발행 check_game_release
-if [[ -d ../slime-server-private ]]; then
-  run_audit_stage 설계 ../slime-server-private/.venv/bin/python ../slime-server-private/scripts/check_design_docs.py
-  check_design_versions() (
-    cd ../slime-server-private || exit 1
-    .venv/bin/python -m pytest -q tests/test_design_document_versions.py
-  )
-  run_audit_stage 문서회귀 check_design_versions
-else
-  report_audit_step "비공개 설계 저장소 없음 · 설계와 문서회귀는 별도 검사 대상"
-fi
+for repo in slime-lore slime-system-docs; do
+  if [[ -d ../$repo ]]; then
+    run_audit_stage "$repo" .venv/bin/python "../$repo/scripts/check_design_docs.py"
+  else
+    report_audit_step "$repo 없음 · 문서 검사는 별도 검사 대상"
+  fi
+done
 run_audit_stage 번역 .venv/bin/python -m unittest -v \
   workflow.tests.test_prompt_translation.TranslationServiceTests.test_approved_terms_report_mismatch_without_changing_result
 run_audit_stage 원장 .venv/bin/python -u -m workflow.common.asset_version_audit

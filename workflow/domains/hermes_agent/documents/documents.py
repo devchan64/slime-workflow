@@ -116,7 +116,12 @@ def load_workspace_config(current_config_path=DEFAULT_WORKSPACE_CONFIG):
     if current_catalog_path is not None:
         if not isinstance(current_catalog_path,str) or not current_catalog_path.endswith('.md'):raise ValueError('목록 경로 오류')
         if not resolve_document_path(current_document_root,current_catalog_path).is_file():raise ValueError('목록 파일이 없습니다.')
-    if not current_config_values['write_roots']:raise ValueError('쓰기 허용 루트가 필요합니다.')
+    # 보관본에는 문서 수정 권한을 부여하지 않는다.
+    if (current_document_root.parent.parent / 'git-tree.txt').is_file():
+        if current_config_values['write_roots'] or current_state_root.is_relative_to(current_document_root.parent.parent):
+            raise ValueError('보관본은 읽기 전용이며 상태 경로는 외부에 두어야 합니다.')
+    elif not current_config_values['write_roots']:
+        raise ValueError('쓰기 허용 루트가 필요합니다.')
     current_state_root.mkdir(parents=True,exist_ok=True)
     return current_config_values
 

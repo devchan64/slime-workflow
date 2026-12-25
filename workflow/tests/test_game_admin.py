@@ -11,6 +11,13 @@ from workflow.domains.game_admin import service
 
 
 class AdminTests(unittest.TestCase):
+    def test_reference_mode_never_writes_restart_markers(self):
+        from workflow.domains.game_admin import restart
+        with patch.dict('os.environ', clear=True), patch.object(restart, 'ready') as ready:
+            with self.assertRaisesRegex(ValueError, 'slime.sh'):
+                restart.restart('fixture')
+            ready.assert_not_called()
+
     def test_payload_validation(self):
         invalid = [('review-status', {'account':value}) for value in ('test','test10','test0０','','test001')]
         invalid += [('review-health',dict(account='test01',hp=True)),

@@ -24,6 +24,8 @@ MAX_DELEGATION_DEPTH = 1
 PEER_EDIT_ENABLE_ENV_VAR = "AGENT_HUB_ENABLE_PEER_EDIT"
 DEFAULT_PRIVATE_ROOT_NAMES = (
     "slime-server-private",
+    "server-private-archive-prep",
+    ".private",
     "slime-backend",
     "backend-archive-prep",
 )

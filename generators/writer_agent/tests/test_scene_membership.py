@@ -103,7 +103,7 @@ class StoryMembershipIntegration(unittest.TestCase):
                                            '# 연출\n[CS-GARAM-SC0001 첫 장면](CS-GARAM-SC0001.md)\n')
 
     def test_recover_membership_and_reject_obsolete_proposal(self):
-        source_design_root = Path(__file__).resolve().parents[4] / 'slime-server-private/docs/design'
+        source_design_root = Path(__file__).resolve().parents[4] / '.private/content-studio/reference/docs/design'
         lore_root = Path(__file__).resolve().parents[4] / 'slime-lore'
         if not (source_design_root / STORY_REGISTER_PATH).exists() or not (lore_root / 'world/character-story/scenes').is_dir():
             self.skipTest('본편 등록부가 포함된 작업공간에서 실행하세요.')

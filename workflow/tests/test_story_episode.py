@@ -53,7 +53,12 @@ class EpisodeReviewTest(TestCase):
     def test_missing_git_history_keeps_current_review(self):
         current = episode_review('CS-GARAM-EP01', ROOT)
         self.assertFalse(current['archiveUnavailable'])
-        with patch.dict('os.environ', PATH=''):
+        original = Path.is_file
+
+        def available(path):
+            return path.name != 'prior.json' and original(path)
+
+        with patch.object(Path, 'is_file', available):
             without_archive = episode_review('CS-GARAM-EP01', ROOT)
         self.assertTrue(without_archive['archiveUnavailable'])
         for row in current['rows']:

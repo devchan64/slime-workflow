@@ -1,10 +1,6 @@
-"""Cooperative restart of local development listeners, without process control."""
+"""개발 서비스 상태를 조회하고 재시작은 작업공간 실행기로 안내한다."""
 import socket
-import time
-from .service import ROOT, request_local
-
-FRONT = ROOT.parent / 'slime-frontend' / '.local'
-BACK = ROOT.parent / 'slime-server-private' / '.local'
+from .service import request_local
 
 
 def ready():
@@ -23,19 +19,4 @@ def ready():
 
 
 def restart(job):
-    markers = [base / ('review-' + name + '.ack') for base,name in
-               [(FRONT,'vite'), (BACK,'api'), (BACK,'login')]]
-    if not all(marker.is_file() for marker in markers) or not ready()['ready']:
-        raise ValueError('개발 실행기와 로그인 서버를 최신 버전으로 시작한 뒤 준비 상태를 확인하세요.')
-    for base in (BACK, FRONT):
-        temporary = base / (job + '.tmp')
-        temporary.write_text(job)
-        temporary.replace(base / 'review-restart.request')
-    deadline = time.monotonic() + 90
-    while time.monotonic() < deadline:
-        if all(marker.is_file() and marker.read_text().strip() == job for marker in markers):
-            status = ready()
-            if status['ready']:
-                return status
-        time.sleep(.5)
-    raise ValueError('재기동 확인 시간 초과. review-ready와 실행기 로그를 확인하세요.')
+    raise ValueError('분리 환경은 ./slime.sh에서 필요한 서비스만 직접 선택해 재시작하세요.')

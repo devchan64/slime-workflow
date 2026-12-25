@@ -122,7 +122,7 @@ def copy_multi_repository_workspace(source_root, snapshot_root):
     """
     source_root = Path(source_root).resolve(strict=True)
     snapshot_root = Path(snapshot_root)
-    names = ('slime-server', 'slime-server-private', 'slime-backend', 'slime-workflow', 'slime-assets', 'slime-frontend')
+    names = ('slime-server', 'slime-backend', 'slime-workflow', 'slime-assets', 'slime-frontend')
     repositories = []
     for name in names:
         path = source_root / name

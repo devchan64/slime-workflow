@@ -65,6 +65,8 @@ class AgentHubPermissionTest(unittest.TestCase):
             self.public_repo_dir,
             self.private_docs_dir,
             self.archive_prep_dir,
+            self.workspace_root / "server-private-archive-prep",
+            self.workspace_root / ".private",
             self.private_backend_dir,
         ):
             directory.mkdir(parents=True, exist_ok=True)
@@ -108,6 +110,8 @@ class AgentHubPermissionTest(unittest.TestCase):
             "slime-server-private/docs",
             "slime-backend",
             "backend-archive-prep",
+            "server-private-archive-prep",
+            ".private",
             "slime-workflow/link_private_dir",
             "slime-workflow/link_outside_dir",
             str(self.outside_dir.name),
