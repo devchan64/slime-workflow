@@ -209,6 +209,52 @@ class WorkspaceSnapshotTests(unittest.TestCase):
         self.assertFalse(attempts[0].exists())
         self.assertTrue((self.snapshot_repository_path / 'partial').exists())
 
+    def test_second_source_change_propagates_and_cleans_both_candidates(self):
+        attempted_snapshot_paths = []
+
+        def copy_unstable_workspace(source_root_path, snapshot_candidate_path):
+            attempted_snapshot_paths.append(snapshot_candidate_path)
+            snapshot_candidate_path.mkdir()
+            raise snapshot_module_value.SnapshotSourceChanged(f'change {len(attempted_snapshot_paths)}')
+
+        with patch.object(snapshot_module_value, 'copy_multi_repository_workspace', side_effect=copy_unstable_workspace):
+            with self.assertRaisesRegex(snapshot_module_value.SnapshotSourceChanged, 'change 2'):
+                snapshot_module_value.copy_multi_repository_workspace_with_retry(
+                    self.source_repository_path, self.snapshot_repository_path,
+                )
+        self.assertEqual(len(attempted_snapshot_paths), 2)
+        for attempted_snapshot_path in attempted_snapshot_paths:
+            self.assertFalse(attempted_snapshot_path.parent.exists())
+        self.assertFalse(self.snapshot_repository_path.exists())
+
+    def test_destination_created_during_copy_is_preserved(self):
+        def create_competing_destination(source_root_path, snapshot_candidate_path):
+            snapshot_candidate_path.mkdir()
+            self.snapshot_repository_path.mkdir()
+            return {}
+
+        with patch.object(snapshot_module_value, 'copy_multi_repository_workspace',
+                          side_effect=create_competing_destination) as copy_workspace_candidate:
+            with self.assertRaisesRegex(ValueError, '준비 중 생성'):
+                snapshot_module_value.copy_multi_repository_workspace_with_retry(
+                    self.source_repository_path, self.snapshot_repository_path,
+                )
+        copy_workspace_candidate.assert_called_once()
+        self.assertTrue(self.snapshot_repository_path.is_dir())
+        self.assertFalse(copy_workspace_candidate.call_args.args[1].parent.exists())
+
+    def test_combined_size_limit_discards_temporary_workspace(self):
+        workspace_root_path = self._prepare_linked_workspace()
+        for source_repository_name in ('slime-server', 'slime-workflow'):
+            (workspace_root_path / source_repository_name / 'extra.txt').write_bytes(b'x' * 100)
+        with patch.object(snapshot_module_value, 'MAXIMUM_SNAPSHOT_BYTES', 160):
+            with self.assertRaisesRegex(ValueError, '전체 격리 작업 파일'):
+                snapshot_module_value.copy_multi_repository_workspace_with_retry(
+                    workspace_root_path, self.snapshot_repository_path,
+                )
+        self.assertEqual(list(self.temporary_root_path.iterdir()), [workspace_root_path])
+        self.assertTrue((workspace_root_path / 'slime-server/.git').is_dir())
+
     def test_multi_workspace_does_not_retry_other_errors(self):
         with patch.object(snapshot_module_value, 'copy_multi_repository_workspace', side_effect=ValueError('denied')) as copy:
             with self.assertRaisesRegex(ValueError, 'denied'):

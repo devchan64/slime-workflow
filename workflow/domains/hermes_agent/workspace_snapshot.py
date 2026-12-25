@@ -5,8 +5,10 @@ from pathlib import Path
 import shutil
 import stat
 import subprocess
+from tempfile import TemporaryDirectory
 from typing import NamedTuple
 
+SNAPSHOT_SIZE_KEY = 'size_bytes'
 MAXIMUM_SNAPSHOT_BYTES = 2 * 1024 * 1024 * 1024
 
 
@@ -220,7 +222,7 @@ def copy_snapshot_source_files(source_repository_path, snapshot_workspace_path, 
         'baseline_commit': snapshot_baseline_commit,
         'file_count': snapshot_copied_count,
         'deleted_file_count': len(snapshot_source_names) - snapshot_copied_count,
-        'size_bytes': snapshot_total_bytes,
+        SNAPSHOT_SIZE_KEY: snapshot_total_bytes,
     }
 
 
@@ -346,38 +348,63 @@ def _collect_workspace_links(
     return workspace_link_targets
 
 
-def copy_multi_repository_workspace(source_root, snapshot_root):
+SNAPSHOT_PREPARATION_PREFIX = 'workspace-preparation-'
+SNAPSHOT_CANDIDATE_DIRECTORY = 'workspace'
+
+
+def _copy_workspace_repositories(
+    snapshot_root_path: Path,
+    workspace_repository_paths: list[tuple[str, Path]],
+    workspace_link_targets: dict[str, dict[str, str]],
+) -> tuple[dict[str, dict], int]:
+    """전체 기준 커밋에 파일이 직접 포함되도록 복사본의 저장소별 Git 기록만 제거한다."""
+    repository_copy_results = {}
+    total_snapshot_bytes = 0
+    for source_repository_name, source_repository_path in workspace_repository_paths:
+        repository_snapshot_path = snapshot_root_path / source_repository_name
+        repository_copy_result = copy_snapshot_source_files(
+            source_repository_path,
+            repository_snapshot_path,
+            workspace_links=workspace_link_targets[source_repository_name],
+        )
+        total_snapshot_bytes += repository_copy_result[SNAPSHOT_SIZE_KEY]
+        if total_snapshot_bytes > MAXIMUM_SNAPSHOT_BYTES:
+            raise ValueError('전체 격리 작업 파일이 최대 크기를 초과했습니다.')
+        repository_copy_results[source_repository_name] = repository_copy_result
+        shutil.rmtree(repository_snapshot_path / GIT_METADATA_DIRECTORY)
+    return repository_copy_results, total_snapshot_bytes
+
+
+def copy_multi_repository_workspace(source_root: str | Path, snapshot_root: str | Path) -> dict:
     """여러 독립 저장소를 하나의 격리 기준으로 고정한다.
 
-    저장소별 추적·비무시 파일만 복사한다. 보관본과 런타임 디렉터리는
-    포함하지 않으며 각 원본 저장소는 변경하지 않는다.
+    복사 중 실패하면 일부 파일이 남을 수 있다. 임시 사본 정리와 재시도는
+    copy_multi_repository_workspace_with_retry에서 담당한다.
     """
     source_root = Path(source_root).resolve(strict=True)
     snapshot_root = Path(snapshot_root)
     workspace_repository_paths = discover_workspace_repositories(source_root)
     if snapshot_root.exists():
         raise ValueError('격리 작업 공간이 이미 존재합니다.')
-    instructions = source_root / WORKSPACE_RULES_FILENAME
-    if instructions.is_symlink() or not instructions.is_file():
+    workspace_rules_path = source_root / WORKSPACE_RULES_FILENAME
+    if workspace_rules_path.is_symlink() or not workspace_rules_path.is_file():
         raise ValueError('작업 공간 지침을 확인할 수 없습니다.')
-    instruction_bytes = instructions.read_bytes()
+    workspace_rules_bytes = workspace_rules_path.read_bytes()
     workspace_link_targets = _collect_workspace_links(source_root, workspace_repository_paths)
     initial_repository_states = {
-        source_repository_name: _read_repository_state(source_repository_path, workspace_link_targets[source_repository_name])
+        source_repository_name: _read_repository_state(
+            source_repository_path, workspace_link_targets[source_repository_name],
+        )
         for source_repository_name, source_repository_path in workspace_repository_paths
     }
+
     snapshot_root.mkdir(parents=True)
-    (snapshot_root / WORKSPACE_RULES_FILENAME).write_bytes(instruction_bytes)
-    results = {}
-    total = 0
-    for name, path in workspace_repository_paths:
-        result = copy_snapshot_source_files(path, snapshot_root / name, workspace_links=workspace_link_targets[name])
-        total += result['size_bytes']
-        if total > MAXIMUM_SNAPSHOT_BYTES:
-            raise ValueError('전체 격리 작업 파일이 최대 크기를 초과했습니다.')
-        results[name] = result
-        shutil.rmtree(snapshot_root / name / GIT_METADATA_DIRECTORY)
-    if instructions.read_bytes() != instruction_bytes:
+    (snapshot_root / WORKSPACE_RULES_FILENAME).write_bytes(workspace_rules_bytes)
+    repository_copy_results, total_snapshot_bytes = _copy_workspace_repositories(
+        snapshot_root, workspace_repository_paths, workspace_link_targets,
+    )
+
+    if workspace_rules_path.read_bytes() != workspace_rules_bytes:
         raise SnapshotSourceChanged('작업 공간 지침이 복사 중 변경되었습니다.')
     for source_repository_name, source_repository_path in workspace_repository_paths:
         final_repository_state = _read_repository_state(
@@ -385,37 +412,41 @@ def copy_multi_repository_workspace(source_root, snapshot_root):
         )
         if final_repository_state != initial_repository_states[source_repository_name]:
             raise SnapshotSourceChanged('다중 저장소 스냅샷 복사 중 원본이 변경되었습니다.')
+
     snapshot_baseline_commit = _create_snapshot_baseline(snapshot_root)
     return {
         'source_heads': {
             source_repository_name: repository_copy_result['source_head']
-            for source_repository_name, repository_copy_result in results.items()
+            for source_repository_name, repository_copy_result in repository_copy_results.items()
         },
         'baseline_commit': snapshot_baseline_commit,
-        'file_count': sum(repository_copy_result['file_count'] for repository_copy_result in results.values()),
-        'deleted_file_count': sum(repository_copy_result['deleted_file_count'] for repository_copy_result in results.values()),
-        'size_bytes': total,
+        'file_count': sum(repository_copy_result['file_count'] for repository_copy_result in repository_copy_results.values()),
+        'deleted_file_count': sum(
+            repository_copy_result['deleted_file_count'] for repository_copy_result in repository_copy_results.values()
+        ),
+        SNAPSHOT_SIZE_KEY: total_snapshot_bytes,
         'workspace_mode': MULTIPLE_REPOSITORY_MODE,
     }
 
 
-def copy_multi_repository_workspace_with_retry(source_root, snapshot_root):
-    """원본 변경에 한해 임시 사본을 폐기하고 한 번 다시 준비한다."""
-    from tempfile import TemporaryDirectory
-    snapshot_root = Path(snapshot_root)
-    if snapshot_root.exists() or snapshot_root.is_symlink():
+def _prepare_snapshot_candidate(source_root_path: str | Path, snapshot_root_path: Path) -> dict:
+    """완성된 사본만 최종 경로로 옮긴다. 준비 중 대상이 생기면 임시 사본만 폐기한다."""
+    with TemporaryDirectory(prefix=SNAPSHOT_PREPARATION_PREFIX, dir=snapshot_root_path.parent) as temporary_directory_path:
+        snapshot_candidate_path = Path(temporary_directory_path) / SNAPSHOT_CANDIDATE_DIRECTORY
+        snapshot_baseline_record = copy_multi_repository_workspace(source_root_path, snapshot_candidate_path)
+        if snapshot_root_path.exists() or snapshot_root_path.is_symlink():
+            raise ValueError('격리 작업 공간이 준비 중 생성되었습니다.')
+        snapshot_candidate_path.rename(snapshot_root_path)
+        return snapshot_baseline_record
+
+
+def copy_multi_repository_workspace_with_retry(source_root: str | Path, snapshot_root: str | Path) -> dict:
+    """원본 변경에 한해 새 임시 경로에서 한 번 더 시도한다. 두 번째 실패는 호출자에게 전달한다."""
+    snapshot_root_path = Path(snapshot_root)
+    if snapshot_root_path.exists() or snapshot_root_path.is_symlink():
         raise ValueError('격리 작업 공간이 이미 존재합니다.')
-    for attempt in range(2):
-        with TemporaryDirectory(prefix='workspace-preparation-', dir=snapshot_root.parent) as temporary:
-            candidate = Path(temporary) / 'workspace'
-            try:
-                result = copy_multi_repository_workspace(source_root, candidate)
-            except SnapshotSourceChanged:
-                if attempt:
-                    raise
-                print('작업 공간이 복사 중 변경되어 격리 사본을 한 번 다시 준비합니다.', flush=True)
-                continue
-            if snapshot_root.exists() or snapshot_root.is_symlink():
-                raise ValueError('격리 작업 공간이 준비 중 생성되었습니다.')
-            candidate.rename(snapshot_root)
-            return result
+    try:
+        return _prepare_snapshot_candidate(source_root, snapshot_root_path)
+    except SnapshotSourceChanged:
+        print('작업 공간이 복사 중 변경되어 격리 사본을 한 번 다시 준비합니다.', flush=True)
+    return _prepare_snapshot_candidate(source_root, snapshot_root_path)
