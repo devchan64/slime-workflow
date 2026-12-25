@@ -4,10 +4,12 @@ import json
 from urllib.parse import urlsplit
 
 from workflow.common.management_environment import validate_gateway_address, validate_loopback_request_host
+
+MANAGEMENT_COMMAND_PATH = '/management/command'
 MAXIMUM_GATEWAY_BODY_BYTES = 90_000_000
 GATEWAY_REQUEST_TIMEOUT_SECONDS = 30
 GATEWAY_CONTROL_ROUTE_PATHS = (
-    '/management/command', '/management/gpu-queue', '/management/gpu-status',
+    MANAGEMENT_COMMAND_PATH, '/management/gpu-queue', '/management/gpu-status',
     '/management/record-folder/open', '/management/record-folder/inspect', '/management/history-summaries', '/management/history-tag', '/management/history-marker', '/management/health',
 )
 PROXY_REMOVED_HEADER_NAMES = frozenset((
@@ -51,7 +53,7 @@ def validate_management_http_request(current_http_handler):
 
 def gateway_request_timeout(path, body):
     """시트 갱신과 팔레트 발행 요청은 게이트웨이의 90초 저장 대기와 응답 전달 시간을 확보한다."""
-    if urlsplit(path).path == '/management/command' and body:
+    if urlsplit(path).path == MANAGEMENT_COMMAND_PATH and body:
         try:
             command = json.loads(body)
         except (ValueError, RecursionError):

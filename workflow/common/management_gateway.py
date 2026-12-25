@@ -17,7 +17,12 @@ import urllib.request
 from email.message import Message
 from urllib.parse import urlsplit, parse_qs
 
-MANAGEMENT_COMMAND_PATH = '/management/command'
+from workflow.common.management_transport import MANAGEMENT_COMMAND_PATH, MAXIMUM_GATEWAY_BODY_BYTES
+
+COMMAND_ENVELOPE_FIELDS = frozenset({'service', 'command', 'payload'})
+REPLACED_BODY_HEADERS = frozenset({'content-type', 'content-length'})
+CLIENT_DISCONNECT_ERRORS = (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)
+MANAGEMENT_JSON_TYPE = 'application/json'
 MAX_ERROR_RESPONSE_BYTES = 16_000
 JOB_ID_PLACEHOLDER = '{id}'
 DEFAULT_JOB_ID_PATTERN = r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}'
@@ -428,82 +433,131 @@ def identify_management_command(request_route_value, request_method_value, reque
 
 
 class GatewayRequestAdapter:
+    """기존 서비스가 명령 본문만 읽도록 요청을 재구성하고 응답 쓰기는 원래 핸들러에 맡긴다."""
+
     def __init__(self, original_request_handler, request_method_value, request_route_value, request_payload_value):
-        self.original_request_handler=original_request_handler
-        self.command=request_method_value
-        self.path=request_route_value
-        self.management_command_payload=request_payload_value
-        request_body_bytes=json.dumps(request_payload_value,ensure_ascii=False,allow_nan=False).encode() if request_method_value=='POST' else b''
-        self.rfile=io.BytesIO(request_body_bytes)
-        self.headers=Message()
-        for request_header_name,request_header_value in original_request_handler.headers.items():
-            if request_header_name.lower() not in ('content-type','content-length'):
-                self.headers[request_header_name]=request_header_value
-        self.headers['Content-Type']='application/json'
-        self.headers['Content-Length']=str(len(request_body_bytes))
+        self.original_request_handler = original_request_handler
+        self.command = request_method_value
+        self.path = request_route_value
+        self.management_command_payload = request_payload_value
+
+        request_body_bytes = b''
+        if request_method_value == 'POST':
+            request_body_bytes = json.dumps(request_payload_value, ensure_ascii=False, allow_nan=False).encode()
+        self.rfile = io.BytesIO(request_body_bytes)
+
+        # 통합 요청의 길이와 달라지므로 UTF-8로 변환한 본문을 기준으로 다시 계산한다.
+        self.headers = Message()
+        for request_header_name, request_header_value in original_request_handler.headers.items():
+            if request_header_name.lower() not in REPLACED_BODY_HEADERS:
+                self.headers[request_header_name] = request_header_value
+        self.headers['Content-Type'] = MANAGEMENT_JSON_TYPE
+        self.headers['Content-Length'] = str(len(request_body_bytes))
 
     def __getattr__(self, attribute_name_value):
-        return getattr(self.original_request_handler,attribute_name_value)
+        return getattr(self.original_request_handler, attribute_name_value)
 
 
 def parse_management_request_json(current_request_text):
     """중복 필드와 비유한 숫자를 GUI·CLI 입력 경계에서 거절한다."""
     def collect_unique_request_fields(current_field_pairs):
-        current_field_values={}
-        for current_field_name,current_field_value in current_field_pairs:
+        current_field_values = {}
+        for current_field_name, current_field_value in current_field_pairs:
             if current_field_name in current_field_values:
                 raise ValueError('중복 요청 필드')
-            current_field_values[current_field_name]=current_field_value
+            current_field_values[current_field_name] = current_field_value
         return current_field_values
+
     def reject_nonfinite_request_constant(current_constant_text):
-        raise ValueError('유한한 JSON 숫자만 허용합니다: '+current_constant_text)
+        raise ValueError('유한한 JSON 숫자만 허용합니다: ' + current_constant_text)
+
     def parse_finite_request_float(current_number_text):
-        current_number_value=float(current_number_text)
+        current_number_value = float(current_number_text)
         if not math.isfinite(current_number_value):
-            raise ValueError('유한한 JSON 숫자만 허용합니다: '+current_number_text)
+            reject_nonfinite_request_constant(current_number_text)
         return current_number_value
-    return json.loads(current_request_text,object_pairs_hook=collect_unique_request_fields,
-                      parse_constant=reject_nonfinite_request_constant,parse_float=parse_finite_request_float)
+
+    return json.loads(
+        current_request_text,
+        object_pairs_hook=collect_unique_request_fields,
+        parse_constant=reject_nonfinite_request_constant,
+        parse_float=parse_finite_request_float,
+    )
+
+
+def _read_management_payload(current_http_handler):
+    """조회도 Host를 확인한다. POST는 출처·형식·길이 확인을 마친 뒤에만 본문을 읽는다."""
+    expected_origin_value = validate_loopback_request_host(current_http_handler)
+    if current_http_handler.command != 'POST':
+        return {}
+
+    current_request_headers = current_http_handler.headers
+    request_media_type = current_request_headers.get('Content-Type', '').partition(';')[0]
+    if current_request_headers.get('Origin') != expected_origin_value or request_media_type != MANAGEMENT_JSON_TYPE:
+        raise ValueError('동일 출처 JSON 요청만 허용합니다.')
+    request_body_length = int(current_request_headers.get('Content-Length', '0'))
+    if not 1 <= request_body_length <= MAXIMUM_GATEWAY_BODY_BYTES:
+        raise ValueError('요청 크기 오류')
+    return parse_management_request_json(current_http_handler.rfile.read(request_body_length))
+
+
+def _unpack_management_command(request_method_value, command_envelope_value):
+    """통합 경로에서는 명령 세 필드만 받는다. payload의 내용은 서비스별 명령 검증에서 확인한다."""
+    if (
+        request_method_value != 'POST'
+        or not isinstance(command_envelope_value, dict)
+        or set(command_envelope_value) != COMMAND_ENVELOPE_FIELDS
+    ):
+        raise ValueError('service·command·payload 명령 형식이 필요합니다.')
+    service_command_name = command_envelope_value['service']
+    operation_command_name = command_envelope_value['command']
+    if not isinstance(service_command_name, str) or not isinstance(operation_command_name, str):
+        raise ValueError('명령 이름 오류')
+    return service_command_name, operation_command_name, command_envelope_value['payload']
+
+
+def _send_gateway_error(current_http_handler, gateway_error_value):
+    response_payload_bytes = json.dumps({'error': str(gateway_error_value)}, ensure_ascii=False).encode()
+    current_http_handler.send_response(400)
+    current_http_handler.send_header('Content-Type', MANAGEMENT_JSON_TYPE + '; charset=utf-8')
+    current_http_handler.send_header('Content-Length', str(len(response_payload_bytes)))
+    current_http_handler.end_headers()
+    current_http_handler.wfile.write(response_payload_bytes)
 
 
 class ManagementCommandGateway:
     def __init__(self, service_handler_values):
-        self.service_handler_values=service_handler_values
+        self.service_handler_values = service_handler_values
 
-    def handle(self, current_http_handler):
-        gateway_request_path=urlsplit(current_http_handler.path).path
-        gateway_envelope_request = gateway_request_path == MANAGEMENT_COMMAND_PATH
-        legacy_command_match=identify_management_command(current_http_handler.path,current_http_handler.command)
-        if not gateway_envelope_request and not legacy_command_match:
+    def handle(self, current_http_handler) -> bool:
+        """명령 경로를 처리하면 True를 반환한다. 다른 경로는 본문을 읽지 않고 다음 처리기로 넘긴다."""
+        request_route_value = current_http_handler.path
+        request_method_value = current_http_handler.command
+        is_command_envelope = urlsplit(request_route_value).path == MANAGEMENT_COMMAND_PATH
+        if not is_command_envelope and not identify_management_command(request_route_value, request_method_value):
             return False
+
         try:
-            expected_origin_value=validate_loopback_request_host(current_http_handler)
-            request_payload_value={}
-            if current_http_handler.command=='POST':
-                if current_http_handler.headers.get('Origin')!=expected_origin_value or current_http_handler.headers.get('Content-Type','').split(';')[0]!='application/json':
-                    raise ValueError('동일 출처 JSON 요청만 허용합니다.')
-                request_body_length=int(current_http_handler.headers.get('Content-Length','0'))
-                if not 1<=request_body_length<=90_000_000:
-                    raise ValueError('요청 크기 오류')
-                request_payload_value=parse_management_request_json(current_http_handler.rfile.read(request_body_length))
-            if gateway_envelope_request:
-                if current_http_handler.command!='POST' or not isinstance(request_payload_value,dict) or set(request_payload_value)!={'service','command','payload'}:
-                    raise ValueError('service·command·payload 명령 형식이 필요합니다.')
-                service_command_name=request_payload_value['service'];operation_command_name=request_payload_value['command'];command_payload_value=request_payload_value['payload']
-                if not isinstance(service_command_name,str) or not isinstance(operation_command_name,str):raise ValueError('명령 이름 오류')
+            request_payload_value = _read_management_payload(current_http_handler)
+            if is_command_envelope:
+                management_command_parts = _unpack_management_command(request_method_value, request_payload_value)
             else:
-                service_command_name,operation_command_name,command_payload_value=identify_management_command(current_http_handler.path,current_http_handler.command,request_payload_value)
-            request_method_value,request_route_value=resolve_management_command(service_command_name,operation_command_name,command_payload_value)
-            # 작업 파일 조회 이외의 임의 URL·프로그램 실행을 허용하지 않는다.
-            execute_management_command(service_command_name,operation_command_name,command_payload_value,gateway_request_handler=current_http_handler,service_handler_values=self.service_handler_values)
-        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
-            # 응답 도중 연결이 종료되면 이미 보낸 응답 뒤에 400을 다시 쓰지 않는다.
+                # 호환 경로는 POST 본문의 action까지 읽어야 생성과 준비를 구분할 수 있다.
+                management_command_parts = identify_management_command(
+                    request_route_value, request_method_value, request_payload_value
+                )
+            execute_management_command(
+                *management_command_parts,
+                gateway_request_handler=current_http_handler,
+                service_handler_values=self.service_handler_values,
+            )
+        except CLIENT_DISCONNECT_ERRORS:
+            # 서비스가 이미 응답을 쓰기 시작했을 수 있어 두 번째 응답을 보내지 않는다.
             return True
-        except (ValueError,KeyError,TypeError,OSError) as gateway_error_value:
-            response_payload_bytes=json.dumps({'error':str(gateway_error_value)},ensure_ascii=False).encode()
+        except (ValueError, KeyError, TypeError, OSError) as gateway_error_value:
             try:
-                current_http_handler.send_response(400);current_http_handler.send_header('Content-Type','application/json; charset=utf-8');current_http_handler.send_header('Content-Length',str(len(response_payload_bytes)));current_http_handler.end_headers();current_http_handler.wfile.write(response_payload_bytes)
-            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                _send_gateway_error(current_http_handler, gateway_error_value)
+            except CLIENT_DISCONNECT_ERRORS:
                 pass
         return True
 
