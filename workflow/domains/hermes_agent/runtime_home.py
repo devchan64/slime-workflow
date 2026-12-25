@@ -154,33 +154,11 @@ def apply_runtime_defaults(home, defaults=DEFAULTS):
     return _apply_managed_file(home, MANAGED_FILE, template)
 
 
-def _validate_runtime_policy_bytes(raw):
-    """읽어 들인 정확한 바이트의 원본 설정 정책을 검증한다."""
-    import yaml
+def _validate_runtime_policy_bytes(raw_config_bytes):
+    """검증 결과에는 설정 원문을 포함하지 않는다."""
+    from workflow.domains.hermes_agent.independent_config_yaml import load_runtime_config
 
-    class UniqueSafeLoader(yaml.SafeLoader):
-        pass
-
-    def construct_mapping(loader, node, deep=False):
-        result = {}
-        for key_node, value_node in node.value:
-            key = loader.construct_object(key_node, deep=deep)
-            if not isinstance(key, str) or key in result:
-                raise ValueError('Hermes 설정에 중복되거나 잘못된 키가 있습니다.')
-            result[key] = loader.construct_object(value_node, deep=deep)
-        return result
-
-    UniqueSafeLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, construct_mapping)
-    if raw is None:
-        raise ValueError('Hermes 운영 설정이 없습니다.')
-    try:
-        config = yaml.load(raw, Loader=UniqueSafeLoader)
-    except (yaml.YAMLError, UnicodeError) as error:
-        raise ValueError('Hermes 운영 설정을 읽을 수 없습니다.') from error
-    desktop = config.get('desktop') if isinstance(config, dict) else None
-    auto = desktop.get('auto_continue') if isinstance(desktop, dict) else None
-    if not isinstance(auto, dict) or auto.get('enabled') is not False:
-        raise ValueError('Hermes 중단 작업 자동 재실행을 명시적으로 꺼야 합니다.')
+    load_runtime_config(raw_config_bytes)
     return {'auto_continue': False}
 
 

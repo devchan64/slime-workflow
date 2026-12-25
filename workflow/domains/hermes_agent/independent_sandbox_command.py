@@ -17,7 +17,7 @@ from workflow.domains.hermes_agent.independent_sandbox_launch import (
     BUBBLEWRAP_EXECUTABLE_NAME, REQUIRED_ISOLATION_OPTIONS, SANDBOX_INFO_OPTION,
 )
 from workflow.domains.hermes_agent.readonly_mcp_bridge import READONLY_BRIDGE_SOCKET_NAME
-from workflow.domains.hermes_agent.runtime_home import MAX_BYTES, _validate_runtime_policy_bytes
+from workflow.domains.hermes_agent.runtime_home import MAX_BYTES
 from workflow.domains.hermes_agent.runtime_integrity import verify_hermes_runtime_integrity
 
 REQUIRED_CONFIG_SEALS = fcntl.F_SEAL_WRITE | fcntl.F_SEAL_GROW | fcntl.F_SEAL_SHRINK | fcntl.F_SEAL_SEAL
@@ -77,7 +77,7 @@ def _validate_socket_mount(source_socket_path: Path) -> None:
 
 def _read_sealed_config(config_file_descriptor: int) -> dict:
     """파일 위치를 변경하지 않고 봉인 여부와 실제 마운트할 설정의 정책을 확인한다."""
-    import yaml
+    from workflow.domains.hermes_agent.independent_config_yaml import load_runtime_config
 
     current_file_seals = fcntl.fcntl(config_file_descriptor, fcntl.F_GET_SEALS)
     if current_file_seals & REQUIRED_CONFIG_SEALS != REQUIRED_CONFIG_SEALS:
@@ -85,8 +85,7 @@ def _read_sealed_config(config_file_descriptor: int) -> dict:
     sealed_config_bytes = os.pread(config_file_descriptor, MAX_BYTES + 1, 0)
     if len(sealed_config_bytes) > MAX_BYTES:
         raise ValueError('Hermes 설정 크기 초과')
-    _validate_runtime_policy_bytes(sealed_config_bytes)
-    return yaml.safe_load(sealed_config_bytes)
+    return load_runtime_config(sealed_config_bytes)
 
 
 def _validated_bridge_directory(sealed_runtime_config: dict, readonly_bridge) -> Path | None:

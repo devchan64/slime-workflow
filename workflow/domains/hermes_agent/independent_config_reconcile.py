@@ -7,7 +7,6 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 import fcntl
 import json
-import math
 import os
 from pathlib import Path
 import re
@@ -15,6 +14,7 @@ import stat
 
 import yaml
 
+from workflow.domains.hermes_agent.independent_config_yaml import load_comparable_config
 from workflow.domains.hermes_agent.runtime_home import (
     CONFIG_BASELINE_DIRECTORY, CONFIG_BASELINE_SUFFIX, CONFIG_LOCK_FILENAME,
     DEFAULTS, MANAGED_FILE, MAX_BYTES, STATE_FILE, _digest, _ensure_baseline,
@@ -40,46 +40,6 @@ MAX_CHANGED_PATHS = 1024
 TRACKING_VERSION_KEY = 'version'
 TRACKING_DIGEST_KEY = 'sha256'
 TRACKING_DIGEST_PATTERN = re.compile(r'[0-9a-f]{64}')
-
-
-def _load_config(raw):
-    class UniqueLoader(yaml.SafeLoader):
-        pass
-    def mapping(loader, node, deep=False):
-        result = {}
-        for key_node, value_node in node.value:
-            key = loader.construct_object(key_node, deep=deep)
-            if not isinstance(key, str) or key in result:
-                raise ValueError('설정에 중복되거나 잘못된 키가 있습니다.')
-            result[key] = loader.construct_object(value_node, deep=deep)
-        return result
-    UniqueLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, mapping)
-    try:
-        value = yaml.load(raw, Loader=UniqueLoader)
-    except (yaml.YAMLError, UnicodeError, RecursionError):
-        raise ValueError('설정 YAML을 읽을 수 없습니다.') from None
-    remaining = [100000]
-    active = set()
-    def validate(item, depth):
-        remaining[0] -= 1
-        if remaining[0] < 0 or depth > 64:
-            raise ValueError('설정의 구조가 너무 큽니다.')
-        if isinstance(item, (dict, list)):
-            if id(item) in active:
-                raise ValueError('설정의 순환 참조는 허용되지 않습니다.')
-            active.add(id(item))
-            try:
-                children = item.values() if isinstance(item, dict) else item
-                for child in children:
-                    validate(child, depth + 1)
-            finally:
-                active.remove(id(item))
-        elif type(item) not in (str, int, float, bool, type(None)) or (type(item) is float and not math.isfinite(item)):
-            raise ValueError('지원하지 않는 설정 값입니다.')
-    if not isinstance(value, dict):
-        raise ValueError('최상위 설정은 객체여야 합니다.')
-    validate(value, 0)
-    return value
 
 
 def same_config_value(left_config_value, right_config_value) -> bool:
@@ -121,7 +81,7 @@ class ConfigMergeResult:
 def merge_config_sources(baseline_config_bytes, current_config_bytes, desired_config_bytes) -> ConfigMergeResult:
     """객체는 키 단위로, 목록은 전체 값으로 비교한다. 충돌 경로에는 운영 값을 유지하되 저장은 차단한다."""
     baseline_config_data, current_config_data, desired_config_data = map(
-        _load_config, (baseline_config_bytes, current_config_bytes, desired_config_bytes)
+        load_comparable_config, (baseline_config_bytes, current_config_bytes, desired_config_bytes)
     )
     updated_config_paths = []
     conflicting_config_paths = []

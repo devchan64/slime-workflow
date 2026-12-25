@@ -8,9 +8,10 @@ import uuid
 
 from workflow.domains.hermes_agent.independent_config_reconcile import (
     CONFIG_PATH_LIMIT_EXCEEDED, CONFIG_PROPOSAL_DIRECTORY, CONFIG_PROPOSAL_SUFFIX, CONFIG_STATE_BLOCKED,
-    CONFIG_STATE_PREPARED, MAX_CHANGED_PATHS, _load_config, locked_config_directory, merge_config_sources,
+    CONFIG_STATE_PREPARED, MAX_CHANGED_PATHS, locked_config_directory, merge_config_sources,
     preview_config_update, same_config_value, tracked_baseline_digest,
 )
+from workflow.domains.hermes_agent.independent_config_yaml import load_comparable_config, require_disabled_auto_continue
 from workflow.domains.hermes_agent.runtime_home import (
     CONFIG_BASELINE_DIRECTORY, CONFIG_BASELINE_SUFFIX, DEFAULTS, MANAGED_FILE, MAX_BYTES, STATE_FILE, _digest, _read_regular,
     _staged_config_file, _validate_runtime_policy_bytes, _write_new,
@@ -302,14 +303,14 @@ def preview_config_backup(home, backup_sha256):
         if _digest(backup) != backup_sha256:
             raise ValueError('Hermes 설정 백업이 변경되었습니다.')
         try:
-            target = _load_config(backup)
-            _validate_runtime_policy_bytes(backup)
+            backup_config_data = load_comparable_config(backup)
+            require_disabled_auto_continue(backup_config_data)
         except ValueError:
             return {'state': 'blocked', 'reason': 'backup_policy_invalid',
                     'backup_sha256': backup_sha256, 'current_sha256': _digest(current),
                     'selection_revision': selection_revision}
         try:
-            source = _load_config(current)
+            current_config_data = load_comparable_config(current)
         except ValueError:
             return {'state': CONFIG_STATE_PREPARED, 'current_format': 'invalid', 'changed_paths': None,
                     'backup_sha256': backup_sha256, 'current_sha256': _digest(current),
@@ -328,7 +329,7 @@ def preview_config_backup(home, backup_sha256):
                         compare(left[key], right[key], (*path, key))
                 return
             changed.append(list(path))
-        compare(source, target, ())
+        compare(current_config_data, backup_config_data, ())
         if len(changed) > MAX_CHANGED_PATHS:
             return {'state': CONFIG_STATE_BLOCKED, 'reason': CONFIG_PATH_LIMIT_EXCEEDED,
                     'backup_sha256': backup_sha256, 'current_sha256': _digest(current),
@@ -347,8 +348,7 @@ def _validated_backup(home, selection):
     backup = _private_read(directory / (selection[BACKUP_DIGEST_KEY] + '.yaml'))
     if _digest(backup) != selection[BACKUP_DIGEST_KEY]:
         raise ValueError('Hermes 설정 백업이 변경되었습니다.')
-    _load_config(backup)
-    _validate_runtime_policy_bytes(backup)
+    require_disabled_auto_continue(load_comparable_config(backup))
     return backup
 
 
