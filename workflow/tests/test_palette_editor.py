@@ -141,6 +141,32 @@ class PaletteRegistrationTests(unittest.TestCase):
                 palette_editor.execute_palette_editor_command(self.current_registration_request)
         self.submit_palette_request.assert_called_once()
         self.publish_map_snapshot.assert_not_called()
+        self.retry_registered_palette()
+
+    def test_retry_after_snapshot_failure_resumes_synchronization(self):
+        self.read_publication_status.return_value = self.publication_status_record(0)
+        self.publish_map_snapshot.return_value = dict(generation=8, ledgerSynced=False)
+        with self.assertRaisesRegex(RuntimeError, '등록된 팔레트의 원장 동기화'):
+            palette_editor.execute_palette_editor_command(self.current_registration_request)
+        self.submit_palette_request.assert_called_once()
+        self.publish_map_snapshot.assert_called_once()
+        self.retry_registered_palette()
+
+    def retry_registered_palette(self):
+        """동일 요청을 명시적으로 재전송하면 기존 버전의 반환 세대로 다시 동기화한다."""
+        original_request = self.submit_palette_request.call_args
+        self.submit_palette_request.return_value = dict(generation=8, created=False)
+        self.read_publication_status.return_value = self.publication_status_record(0)
+        self.publish_map_snapshot.reset_mock()
+        self.publish_map_snapshot.return_value = dict(generation=8, ledgerSynced=True)
+
+        result = palette_editor.execute_palette_editor_command(self.current_registration_request)
+
+        self.assertEqual(result, dict(generation=8, created=False))
+        self.assertEqual(self.submit_palette_request.call_args_list, [original_request, original_request])
+        self.publish_map_snapshot.assert_called_once_with(
+            None, expected_map_generation=8, expected_map_sources={}
+        )
 
     def test_generation_conflict_does_not_publish_snapshot(self):
         self.read_publication_status.return_value = self.publication_status_record(0, generation=9)
