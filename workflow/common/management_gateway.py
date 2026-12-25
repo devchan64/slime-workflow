@@ -154,9 +154,13 @@ MANAGEMENT_SERVICE_COMMANDS['writer-agent'] = ('writer-state', 'writer-token', '
 MANAGEMENT_COMMAND_ROUTES.update({'writer-design-references': ('POST', '/api/design-references'), 'writer-story-membership-proposal': ('POST', '/api/story-membership-proposal'), 'writer-story-apply': ('POST', '/api/story-apply'), 'writer-story-body-proposal': ('POST', '/api/story-body-proposal'), 'writer-story-scene': ('POST', '/api/story-scene'), 'writer-index-status': ('POST', '/api/index-status'), 'writer-state': ('GET', '/api/state'), 'writer-token': ('GET', '/api/token'), 'writer-search-paths': ('POST', '/api/search-paths'), 'writer-material-page': ('POST', '/api/material-page'), 'writer-detail': ('POST', '/api/detail'), 'writer-submit': ('POST', '/api/jobs'), 'writer-submit-bound': ('POST', '/api/jobs-bound'), 'writer-apply': ('POST', '/api/apply'), 'writer-history': ('POST', '/api/history'), 'writer-history-observe': ('POST', '/api/history/observe'), 'writer-delete': ('POST', '/api/history/delete'), 'writer-cancel': ('POST', '/api/cancel')})
 
 
-from workflow.domains.game_admin.service import FIELDS as REVIEW_FIELDS, validate as validate_review
-MANAGEMENT_SERVICE_ROUTES['game-admin'] = '/game-admin'
-MANAGEMENT_SERVICE_COMMANDS['game-admin'] = tuple(REVIEW_FIELDS)
+from workflow.domains.game_admin.contracts import (
+    GAME_ADMIN_SERVICE, LOCAL_RESTART_CONFIRMATION, REVIEW_ACCOUNT_FIELD,
+    REVIEW_COMMAND_FIELDS as REVIEW_FIELDS, REVIEW_INTEGER_MINIMUMS,
+    required_review_fields, validate as validate_review,
+)
+MANAGEMENT_SERVICE_ROUTES[GAME_ADMIN_SERVICE] = '/' + GAME_ADMIN_SERVICE
+MANAGEMENT_SERVICE_COMMANDS[GAME_ADMIN_SERVICE] = tuple(REVIEW_FIELDS)
 MANAGEMENT_COMMAND_ROUTES.update({name: ('POST', '/' + name) for name in REVIEW_FIELDS})
 
 MANAGEMENT_SERVICE_ROUTES['map-assets']='/map-assets'
@@ -325,7 +329,7 @@ def _validate_management_request(service_command_name, operation_command_name, c
 def resolve_management_command(service_command_name, operation_command_name, command_payload_value):
     """GUI와 CLI에 같은 입력 검사를 적용하고 실행할 HTTP 메서드와 경로를 결정한다."""
     _validate_management_request(service_command_name, operation_command_name, command_payload_value)
-    if service_command_name == 'game-admin':
+    if service_command_name == GAME_ADMIN_SERVICE:
         validate_review(operation_command_name, command_payload_value)
     if service_command_name == 'hermes-agent':
         reject_retired_hermes_target(operation_command_name, command_payload_value)
@@ -491,7 +495,7 @@ MANAGEMENT_COMMAND_DESCRIPTIONS['hermes-agent']='격리 Hermes 작업 접수·�
 MANAGEMENT_COMMAND_DESCRIPTIONS['openai-image']='OpenAI 이미지 1장: 호스트 전용, 기본 무전송 사전 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['writer-agent']='작가 문서 학습·제안·조회·해시 확인 적용 · --payload-file · 기존 문서/기록 경로 유지'
 MANAGEMENT_COMMAND_DESCRIPTIONS['prompt-translation']='한국어 프롬프트 번역 · 요청·상태·취소·이력 --payload-file'
-MANAGEMENT_COMMAND_DESCRIPTIONS['game-admin'] = '로컬 검수 계정 상태·맵·체력·스토리·도주·프리셋과 개발 서비스 준비·재기동'
+MANAGEMENT_COMMAND_DESCRIPTIONS[GAME_ADMIN_SERVICE] = '로컬 검수 계정 상태·맵·체력·스토리·도주·프리셋과 개발 서비스 준비·재기동'
 MANAGEMENT_COMMAND_DESCRIPTIONS['map-assets']='맵 PNG 축소·투명 여백 크롭(asset-crop-preview / asset-crop)·빌보드 속성·야외·도시 맵 편집 · map-edit-load / map-edit-preview / map-edit-save / city-edit-load / city-edit-preview / city-edit-save / asset-list(category: vegetation·herbaceous·large-trees·rocks-minerals·props) / asset-preview / asset-save / asset-retire-preview / asset-retire / building-list / building-save / building-register / building-retire / building-replace-preview / building-replace / database-seed / database-status / database-sync / database-restore(폐기) --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['map-review']='전체 맵 헤드리스 Chrome PNG 캡처 · --payload-file 설정'
 for current_service_name in AUDIO_SERVICE_NAMES:
@@ -751,6 +755,26 @@ def execute_management_command(service_command_name, operation_command_name, com
     return call_management_api(server_base_address,request_route_value,command_payload_value if request_method_value=='POST' else None,operation_command_name!='logs')
 
 
+REVIEW_CLI_OPTIONS = {'mapId': 'map-id', 'sceneId': 'scene-id', 'battleId': 'battle-id'}
+REVIEW_CLI_HELP = {
+    REVIEW_ACCOUNT_FIELD: 'test00~test09',
+    'step': '화면 단계 번호 (1부터)',
+    'preset': 'guard 또는 pursuit',
+    'confirm': LOCAL_RESTART_CONFIRMATION,
+}
+
+
+def _add_review_arguments(review_argument_parser, review_command_name):
+    """CLI 옵션을 게이트웨이 요청의 필드명과 자료형에 맞춘다."""
+    for review_field_name in required_review_fields(review_command_name):
+        review_option_name = REVIEW_CLI_OPTIONS.get(review_field_name, review_field_name)
+        review_argument_parser.add_argument(
+            '--' + review_option_name, dest=review_field_name, required=True,
+            type=int if review_field_name in REVIEW_INTEGER_MINIMUMS else str,
+            help=REVIEW_CLI_HELP.get(review_field_name, review_field_name),
+        )
+
+
 def add_palette_arguments(parser, command):
     parser.add_argument('--payload-file', type=Path, required=command == 'palette-save',
                         help=SPRITE_PALETTE_HELP[command])
@@ -840,16 +864,9 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
         from workflow.common.minimax_image_client import add_image_arguments, building_guides, image_cli_request
         command_subparser_group.add_parser('building-guides', help='로컬 건물 가이드 목록과 규격 조회')
     for operation_command_name in MANAGEMENT_SERVICE_COMMANDS[service_command_name]:
-        if service_command_name == 'game-admin':
-            parser = command_subparser_group.add_parser(operation_command_name)
-            if operation_command_name not in ('review-ready', 'review-restart'):
-                parser.add_argument('--account', required=True, help='test00~test09')
-            for field in REVIEW_FIELDS[operation_command_name]:
-                option = {'mapId':'map-id','sceneId':'scene-id','battleId':'battle-id'}.get(field,field)
-                parser.add_argument('--'+option, dest=field, required=True,
-                                    type=int if field in ('hp','step') else str,
-                                    help={'step':'화면 단계 번호 (1부터)', 'preset':'guard 또는 pursuit',
-                                          'confirm':'restart-local-game'}.get(field,field))
+        if service_command_name == GAME_ADMIN_SERVICE:
+            review_command_parser = command_subparser_group.add_parser(operation_command_name)
+            _add_review_arguments(review_command_parser, operation_command_name)
             continue
         operation_argument_parser=command_subparser_group.add_parser(operation_command_name)
         if service_command_name == 'openai-image':
@@ -960,7 +977,7 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
             raise ValueError('관리도구 주소는 http://127.0.0.1:포트 또는 http://localhost:포트 형식이어야 합니다.')
     operation_command_name=command_argument_values.command
     command_payload_value={}
-    if service_command_name == 'game-admin':
+    if service_command_name == GAME_ADMIN_SERVICE:
         command_payload_value = {key:value for key,value in vars(command_argument_values).items()
                                  if key not in ('server_url','command')}
     if operation_command_name in ('building-replace-preview','building-replace'):
@@ -1118,7 +1135,7 @@ def call_management_api(server_base_address, request_route_path, request_body_va
     management_request_value = urllib.request.Request(server_base_address+request_route_path, data=request_body_bytes, headers=request_header_values)
     current_request_started = time.monotonic()
     current_command_timeout = 1230 if service_command_name == 'agent-hub' else (180 if operation_command_name=='capture' else 30)
-    if service_command_name == 'game-admin':
+    if service_command_name == GAME_ADMIN_SERVICE:
         current_command_timeout = 120
     if service_command_name == 'story-editor':
         current_command_timeout = 60

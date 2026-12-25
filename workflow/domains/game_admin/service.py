@@ -3,7 +3,6 @@ import base64
 import hashlib
 import http.client
 import json
-import re
 import secrets
 import threading
 import time
@@ -11,36 +10,30 @@ from pathlib import Path
 from urllib.parse import urlencode, urlsplit, parse_qs
 from uuid import uuid4
 
+from . import contracts as review_command_contracts
+from .contracts import REVIEW_COMMAND_FIELDS as FIELDS, REVIEW_BATTLE_PRESETS as PRESETS, validate
+
 ROOT = Path(__file__).resolve().parents[3]
-FIELDS = {
-    'review-status': (), 'review-heal': (), 'review-health': ('hp',),
-    'review-map': ('mapId',), 'review-story': ('sceneId', 'step'),
-    'review-restore': (), 'review-flee': ('battleId',), 'review-preset': ('preset',),
-    'review-ready': (), 'review-restart': ('confirm',),
-}
-PRESETS = {'guard': ('CS-GARAM-SC0009', 9), 'pursuit': ('CS-GARAM-SC0011', 3)}
 LOCK = threading.Lock()
+REVIEW_HISTORY_PATH = Path('.local/game-admin/history.jsonl')
 
-
-def validate(command, args):
-    if command not in FIELDS or not isinstance(args, dict):
-        raise ValueError('검수 명령 형식 오류')
-    fields = set(FIELDS[command])
-    if command not in ('review-ready', 'review-restart'):
-        fields.add('account')
-    if fields != set(args):
-        raise ValueError('필수 입력만 지정하세요: ' + ', '.join(sorted(fields)))
-    for key, pattern in {'account':r'test0[0-9]', 'mapId':r'[a-z0-9][a-z0-9_-]{0,119}',
-                         'sceneId':r'CS-GARAM-SC[0-9]{4}', 'battleId':r'[A-Za-z0-9:_-]{1,80}'}.items():
-        if key in args and (not isinstance(args[key], str) or not re.fullmatch(pattern, args[key])):
-            raise ValueError('검수 입력 오류: ' + key)
-    for key, minimum in (('step', 1), ('hp', 0)):
-        if key in args and (type(args[key]) is not int or not minimum <= args[key] <= 1000000):
-            raise ValueError('검수 정수 범위 오류: ' + key)
-    if 'preset' in args and args['preset'] not in tuple(PRESETS):
-        raise ValueError('guard 또는 pursuit를 지정하세요.')
-    if 'confirm' in args and args['confirm'] != 'restart-local-game':
-        raise ValueError('로컬 게임 재기동 확인이 필요합니다.')
+GAME_API_PREFIX = '/v1/'
+REVIEW_STATE_PATH = 'developer/review-state'
+REVIEW_SESSION_PATH = 'developer/review-session'
+CURRENT_GAME_STATE_PATH = 'game/state'
+BATTLE_COMMAND_PATH = 'game/battle/commands'
+STORY_REPLAY_PATH = 'developer/story-replay'
+ENTER_WORLD_PATH = 'world/enter'
+RESTORE_HEALTH_PATH = 'developer/restore-health'
+MOVE_MAP_PATH = 'developer/map-move'
+SET_HEALTH_PATH = 'developer/health'
+SESSION_LOGOUT_PATH = 'auth/logout'
+STORY_SEEK_ACTION = 'SEEK'
+STORY_RESTORE_ACTION = 'RESTORE'
+BATTLE_SURRENDER_ACTION = 'SURRENDER'
+PLAYER_LOBBY_MODE = 'LOBBY'
+REVIEW_PRESET_MAP = 'meadow'
+SURRENDER_ALLOWED_STATES = ('PREPARING', 'ACTIVE')
 
 
 def request_local(port, path, body=None, *, token=None, form=False, timeout=12):
@@ -96,39 +89,47 @@ def login(account):
                 code=params['code'][0], code_verifier=verifier), form=True)['access_token']
 
 
-def player_command(command, args, audit):
+def _validate_player_change(review_command_name: str, review_command_payload: dict, current_review_state: dict) -> None:
+    """접속 중인 플레이어를 보호하기 위해 변경 세션을 열기 전에 검사한다."""
+    if current_review_state['active']:
+        raise ValueError('이미 접속 중입니다. 기존 플레이를 종료한 뒤 설정하세요.')
+    if current_review_state['party'] or current_review_state['reserved']:
+        raise ValueError('파티 또는 조우 준비 중에는 설정할 수 없습니다.')
+    if review_command_name == review_command_contracts.REVIEW_FLEE_COMMAND:
+        if (current_review_state['battle'] or {}).get('id') != review_command_payload['battleId']:
+            raise ValueError('도주 대상 전투가 다릅니다.')
+    elif current_review_state['battle']:
+        raise ValueError('진행 중인 전투를 먼저 확인하세요.')
+    if review_command_name == review_command_contracts.REVIEW_RESTORE_COMMAND and not current_review_state['replayActive']:
+        raise ValueError('복구할 검수 기록이 없습니다.')
+
+
+def player_command(command: str, args: dict, audit: dict) -> dict:
+    """조회는 검수 티켓만 사용한다. 변경은 임시 게임 세션에서 수행하고 종료 후 티켓으로 다시 조회한다."""
     account = args['account']
     ticket = login(account)
     token = ticket
     def api(path, body=None):
-        return request_local(18080, '/v1/' + path, body, token=token)
+        return request_local(18080, GAME_API_PREFIX + path, body, token=token)
 
-    before = api('developer/review-state')
+    before = api(REVIEW_STATE_PATH)
     if before['account'] != account:
         raise ValueError('검수 계정 불일치')
     audit['before'] = before
-    if command == 'review-status':
+    if command == review_command_contracts.REVIEW_STATUS_COMMAND:
         return before
-    if before['active']:
-        raise ValueError('이미 접속 중입니다. 기존 플레이를 종료한 뒤 설정하세요.')
-    if before['party'] or before['reserved']:
-        raise ValueError('파티 또는 조우 준비 중에는 설정할 수 없습니다.')
-    if command == 'review-flee':
-        if (before['battle'] or {}).get('id') != args['battleId']:
-            raise ValueError('도주 대상 전투가 다릅니다.')
-    elif before['battle']:
-        raise ValueError('진행 중인 전투를 먼저 확인하세요.')
-    if command == 'review-restore' and not before['replayActive']:
-        raise ValueError('복구할 검수 기록이 없습니다.')
-    session = api('developer/review-session', {})
+    _validate_player_change(command, args, before)
+    session = api(REVIEW_SESSION_PATH, {})
     token = session.get('access_token', ticket)
     try:
         if session['user_id'] != account:
             raise ValueError('검수 세션 불일치')
-        current = api('game/state')
+        current = api(CURRENT_GAME_STATE_PATH)
+
         def post(path, **payload):
+            """각 단계가 돌려준 버전을 다음 요청에 사용한다. 실패 시 감사 기록에 미완료 단계가 남는다."""
             nonlocal current
-            target = current['battle'] if path == 'game/battle/commands' else current['me']
+            target = current['battle'] if path == BATTLE_COMMAND_PATH else current['me']
             request_id = str(uuid4())
             entry = dict(path=path, requestId=request_id, version=target['version'])
             audit.setdefault('requests', []).append(entry)
@@ -136,64 +137,76 @@ def player_command(command, args, audit):
             entry['completed'] = True
 
         def seek(scene, step):
-            post('developer/story-replay', action='SEEK', sceneId=scene, beatIndex=step-1)
+            post(STORY_REPLAY_PATH, action=STORY_SEEK_ACTION, sceneId=scene, beatIndex=step-1)
 
-        if command == 'review-flee':
+        if command == review_command_contracts.REVIEW_FLEE_COMMAND:
             battle = current.get('battle')
-            if not battle or battle['id'] != args['battleId'] or battle['status'] not in ('PREPARING', 'ACTIVE'):
+            if not battle or battle['id'] != args['battleId'] or battle['status'] not in SURRENDER_ALLOWED_STATES:
                 raise ValueError('도주할 수 있는 전투가 아닙니다.')
-            post('game/battle/commands', action=dict(type='SURRENDER', battleId=battle['id'], turnId=battle['turnId']))
+            post(BATTLE_COMMAND_PATH, action=dict(type=BATTLE_SURRENDER_ACTION, battleId=battle['id'], turnId=battle['turnId']))
         else:
-            if current['me']['mode'] == 'LOBBY':
-                post('world/enter')
-            if command == 'review-preset':
+            if current['me']['mode'] == PLAYER_LOBBY_MODE:
+                post(ENTER_WORLD_PATH)
+            if command == review_command_contracts.REVIEW_PRESET_COMMAND:
                 if current['me']['hp'] != current['me']['maxHp']:
-                    post('developer/restore-health')
-                if current['map']['id'] != 'meadow':
-                    post('developer/map-move', mapId='meadow')
+                    post(RESTORE_HEALTH_PATH)
+                if current['map']['id'] != REVIEW_PRESET_MAP:
+                    post(MOVE_MAP_PATH, mapId=REVIEW_PRESET_MAP)
                 seek(*PRESETS[args['preset']])
-            elif command == 'review-story':
+            elif command == review_command_contracts.REVIEW_STORY_COMMAND:
                 seek(args['sceneId'], args['step'])
-            elif command == 'review-restore':
-                post('developer/story-replay', action='RESTORE')
-            elif command == 'review-map':
-                post('developer/map-move', mapId=args['mapId'])
-            elif command == 'review-heal':
-                post('developer/restore-health')
-            elif command == 'review-health':
-                post('developer/health', hp=args['hp'])
+            elif command == review_command_contracts.REVIEW_RESTORE_COMMAND:
+                post(STORY_REPLAY_PATH, action=STORY_RESTORE_ACTION)
+            elif command == review_command_contracts.REVIEW_MAP_COMMAND:
+                post(MOVE_MAP_PATH, mapId=args['mapId'])
+            elif command == review_command_contracts.REVIEW_HEAL_COMMAND:
+                post(RESTORE_HEALTH_PATH)
+            elif command == review_command_contracts.REVIEW_HEALTH_COMMAND:
+                post(SET_HEALTH_PATH, hp=args['hp'])
     finally:
-        api('auth/logout', {})
+        api(SESSION_LOGOUT_PATH, {})
     token = ticket
-    return api('developer/review-state')
+    return api(REVIEW_STATE_PATH)
 
 
-def execute(command, args):
+def _record_review_execution(command: str, args: dict) -> dict:
+    """실행 전에 접수를 남기고, 성공과 실패 모두 같은 ID로 종료 기록을 추가한다."""
+    from .restart import restart
+
+    review_history_file = ROOT / REVIEW_HISTORY_PATH
+    review_history_file.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    review_audit_record = dict(id=str(uuid4()), started=time.time(), command=command, payload=args)
+    with review_history_file.open('a', encoding='utf8') as review_history_stream:
+        def append_review_record():
+            review_history_stream.write(json.dumps(review_audit_record, ensure_ascii=False) + '\n')
+            review_history_stream.flush()
+
+        append_review_record()
+        try:
+            if command == review_command_contracts.REVIEW_RESTART_COMMAND:
+                review_audit_record['after'] = restart(review_audit_record['id'])
+            else:
+                review_audit_record['after'] = player_command(command, args, review_audit_record)
+            return review_audit_record
+        except (OSError, ValueError, KeyError, TypeError) as review_execution_error:
+            review_audit_record['error'] = str(review_execution_error)
+            raise ValueError(f"{review_audit_record['id']} · {review_execution_error}") from None
+        finally:
+            review_audit_record['finished'] = time.time()
+            append_review_record()
+
+
+def execute(command: str, args: dict) -> dict:
+    """서비스 준비 상태만 잠금 없이 조회한다. 계정 조회도 다른 검수 명령과 동시에 실행하지 않는다."""
     validate(command, args)
-    from .restart import ready, restart
-    if command == 'review-ready':
+    if command == review_command_contracts.REVIEW_READY_COMMAND:
+        from .restart import ready
         return ready()
+
     if not LOCK.acquire(blocking=False):
         raise ValueError('다른 게임 검수 명령 처리 중입니다.')
     try:
-        directory = ROOT / '.local' / 'game-admin'
-        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-        audit = dict(id=str(uuid4()), started=time.time(), command=command, payload=args)
-        with (directory / 'history.jsonl').open('a', encoding='utf8') as log:
-            def record():
-                log.write(json.dumps(audit, ensure_ascii=False) + '\n')
-                log.flush()
-            record()
-            try:
-                result = restart(audit['id']) if command == 'review-restart' else player_command(command, args, audit)
-                audit['after'] = result
-                return audit
-            except (OSError, ValueError, KeyError, TypeError) as error:
-                audit['error'] = str(error)
-                raise ValueError(f"{audit['id']} · {error}") from None
-            finally:
-                audit['finished'] = time.time()
-                record()
+        return _record_review_execution(command, args)
     finally:
         LOCK.release()
 
