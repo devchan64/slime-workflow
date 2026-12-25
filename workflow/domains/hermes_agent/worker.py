@@ -1029,6 +1029,7 @@ def _validate_worker_model_route(worker_request_record: dict, *, uses_resident_m
 
 
 MODEL_PROXY_SOCKET_NAME = 'model-proxy.sock'
+MODEL_OBSERVATION_FILENAME = 'model-observation.json'
 MANAGEMENT_STATUS_SOCKET_NAME = 'management-status.sock'
 MINIMAX_FORM_SOCKET_NAME = 'minimax-form.sock'
 WRITER_EDIT_SOCKET_NAME = 'writer-edit.sock'
@@ -1210,6 +1211,46 @@ def _run_worker_session(
         )
 
 
+def _start_worker_model_proxy(
+    worker_listen_socket: socket.socket,
+    worker_job_directory: Path,
+    worker_model_profile: str,
+    *,
+    resident_directory: Path | None,
+    worker_server_port: int | None,
+) -> None:
+    """작업 디렉터리로 이동한 뒤 검증된 모델 경로를 연결한다. 실패 시 호출자가 소켓을 닫는다."""
+    worker_listen_socket.bind(MODEL_PROXY_SOCKET_NAME)
+    worker_listen_socket.listen()
+    if worker_model_profile not in OPENAI_MODELS and resident_directory is None:
+        if worker_server_port is None:
+            raise ValueError('로컬 모델 서버 포트가 필요합니다.')
+        threading.Thread(
+            target=serve_worker_model_proxy, args=(worker_listen_socket, worker_server_port), daemon=True,
+        ).start()
+        return
+
+    from workflow.domains.hermes_agent.resident_client import ModelRequestObservation, serve_resident_model_proxy
+
+    model_request_observation = ModelRequestObservation(worker_job_directory / MODEL_OBSERVATION_FILENAME)
+    if worker_model_profile in OPENAI_MODELS:
+        from workflow.domains.hermes_agent.openai_bridge import chat_key_path, read_api_key, serve_chat_proxy
+
+        chat_api_key_path = chat_key_path(WORKFLOW_ROOT_DIRECTORY)
+        read_api_key(chat_api_key_path)
+        threading.Thread(
+            target=serve_chat_proxy,
+            args=(worker_listen_socket, None, chat_api_key_path, model_request_observation, OPENAI_MODELS[worker_model_profile]),
+            daemon=True,
+        ).start()
+    else:
+        threading.Thread(
+            target=serve_resident_model_proxy,
+            args=(worker_listen_socket, resident_directory, model_request_observation),
+            daemon=True,
+        ).start()
+
+
 def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, openai_mode=False):
     worker_job_directory = Path(worker_job_directory).resolve(strict=True)
     if resident_directory is None and not openai_mode:
@@ -1251,6 +1292,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
     with TemporaryDirectory(prefix=MODEL_TEMP_DIRECTORY_PREFIX, dir=worker_job_directory) as model_temp_directory, \
             worker_log_path.open('w', encoding='utf-8') as worker_log_stream:
         worker_server_process = None
+        worker_server_port = None
         if resident_directory is None and not openai_mode:
             worker_server_port = select_model_server_port()
             worker_server_process = subprocess.Popen(
@@ -1266,27 +1308,10 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                 worker_offload_value = OPENAI_EXECUTION_LABEL if openai_mode else RESIDENT_EXECUTION_LABEL
             with socket.socket(socket.AF_UNIX) as worker_listen_socket, socket.socket(socket.AF_UNIX) as worker_observer_socket, socket.socket(socket.AF_UNIX) as worker_form_socket, socket.socket(socket.AF_UNIX) as worker_writer_socket, socket.socket(socket.AF_UNIX) as worker_git_socket:
                 os.chdir(worker_job_directory)
-                worker_listen_socket.bind(MODEL_PROXY_SOCKET_NAME)
-                worker_listen_socket.listen()
-                if openai_mode:
-                    from workflow.domains.hermes_agent.openai_bridge import serve_chat_proxy, read_api_key, chat_key_path
-                    from workflow.domains.hermes_agent.resident_client import ModelRequestObservation
-                    key_path = chat_key_path(WORKFLOW_ROOT_DIRECTORY)
-                    read_api_key(key_path)
-                    model_observation = ModelRequestObservation(worker_job_directory / 'model-observation.json')
-                    threading.Thread(target=serve_chat_proxy, args=(worker_listen_socket, None, key_path, model_observation, OPENAI_MODELS[worker_model_profile]), daemon=True).start()
-                elif resident_directory is None:
-                    threading.Thread(target=serve_worker_model_proxy, args=(worker_listen_socket, worker_server_port), daemon=True).start()
-                else:
-                    from workflow.domains.hermes_agent.resident_client import serve_resident_model_proxy, ModelRequestObservation
-                    model_observation = ModelRequestObservation(worker_job_directory / 'model-observation.json')
-                    if worker_model_profile in OPENAI_MODELS:
-                        from workflow.domains.hermes_agent.openai_bridge import serve_chat_proxy, read_api_key, chat_key_path
-                        key_path = chat_key_path(WORKFLOW_ROOT_DIRECTORY)
-                        read_api_key(key_path)
-                        threading.Thread(target=serve_chat_proxy, args=(worker_listen_socket, resident_directory, key_path, model_observation, OPENAI_MODELS[worker_model_profile]), daemon=True).start()
-                    else:
-                        threading.Thread(target=serve_resident_model_proxy, args=(worker_listen_socket, resident_directory, model_observation), daemon=True).start()
+                _start_worker_model_proxy(
+                    worker_listen_socket, worker_job_directory, worker_model_profile,
+                    resident_directory=resident_directory, worker_server_port=worker_server_port,
+                )
                 worker_observer_socket.bind(MANAGEMENT_STATUS_SOCKET_NAME)
                 worker_observer_socket.listen(4)
                 image_prompt = worker_request_record.get(WORKER_PROMPT_KEY, '')

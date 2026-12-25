@@ -12,6 +12,62 @@ from workflow.domains.hermes_agent import worker as hermes_worker_module
 from workflow.domains.hermes_agent import runtime_integrity as hermes_runtime_module
 
 
+class WorkerModelProxyTests(unittest.TestCase):
+    def setUp(self):
+        self.worker_listen_socket = Mock()
+        self.worker_job_directory = Path('/job')
+        self.proxy_thread_factory = Mock()
+        self.enterContext(patch.object(hermes_worker_module.threading, 'Thread', self.proxy_thread_factory))
+
+    def start_model_proxy(self, worker_model_profile, **model_connection_options):
+        hermes_worker_module._start_worker_model_proxy(
+            self.worker_listen_socket, self.worker_job_directory, worker_model_profile, **model_connection_options,
+        )
+        self.assertEqual(self.worker_listen_socket.method_calls, [call.bind('model-proxy.sock'), call.listen()])
+        self.proxy_thread_factory.return_value.start.assert_called_once_with()
+
+    def test_local_proxy_uses_selected_port(self):
+        self.start_model_proxy(hermes_worker_module.LEGACY_MODEL, resident_directory=None, worker_server_port=8123)
+        self.proxy_thread_factory.assert_called_once_with(
+            target=hermes_worker_module.serve_worker_model_proxy, args=(self.worker_listen_socket, 8123), daemon=True,
+        )
+
+    def test_resident_proxy_tracks_job_connections(self):
+        from workflow.domains.hermes_agent.resident_client import serve_resident_model_proxy
+
+        self.start_model_proxy(hermes_worker_module.COMPLEX_MODEL, resident_directory=Path('/resident'), worker_server_port=None)
+        model_request_observation = self.proxy_thread_factory.call_args.kwargs['args'][2]
+        self.assertEqual(model_request_observation.path, Path('/job/model-observation.json'))
+        self.proxy_thread_factory.assert_called_once_with(
+            target=serve_resident_model_proxy,
+            args=(self.worker_listen_socket, Path('/resident'), model_request_observation), daemon=True,
+        )
+
+    def test_openai_proxy_skips_resident_directory(self):
+        from workflow.domains.hermes_agent import openai_bridge
+
+        worker_model_profile = next(iter(hermes_worker_module.OPENAI_MODELS))
+        with patch.object(openai_bridge, 'chat_key_path', return_value=Path('/key')), \
+                patch.object(openai_bridge, 'read_api_key') as read_chat_key:
+            self.start_model_proxy(worker_model_profile, resident_directory=Path('/resident'), worker_server_port=None)
+        read_chat_key.assert_called_once_with(Path('/key'))
+        model_request_observation = self.proxy_thread_factory.call_args.kwargs['args'][3]
+        self.assertEqual(model_request_observation.path, Path('/job/model-observation.json'))
+        self.proxy_thread_factory.assert_called_once_with(
+            target=openai_bridge.serve_chat_proxy,
+            args=(self.worker_listen_socket, None, Path('/key'), model_request_observation,
+                  hermes_worker_module.OPENAI_MODELS[worker_model_profile]), daemon=True,
+        )
+
+    def test_missing_key_prevents_proxy_start(self):
+        from workflow.domains.hermes_agent import openai_bridge
+
+        with patch.object(openai_bridge, 'chat_key_path'), patch.object(openai_bridge, 'read_api_key', side_effect=FileNotFoundError):
+            with self.assertRaises(FileNotFoundError):
+                self.start_model_proxy(next(iter(hermes_worker_module.OPENAI_MODELS)), resident_directory=None, worker_server_port=None)
+        self.proxy_thread_factory.assert_not_called()
+
+
 class ContextSandboxCommandTests(unittest.TestCase):
     def test_only_workspace_mounts_change_in_context_command(self):
         original_sandbox_arguments = [
