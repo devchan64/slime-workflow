@@ -410,29 +410,58 @@ def wait_hermes_gpu_reservation(worker_job_directory: str | Path) -> None:
     raise RuntimeError('공용 GPU 예약에 Hermes 프로세스 그룹을 등록하지 못했습니다.')
 
 
-def relay_worker_model_connection(worker_client_socket, worker_server_port):
+MODEL_SERVER_HOST = '127.0.0.1'
+MODEL_SOCKET_TIMEOUT_SECONDS = 15
+MODEL_RELAY_IDLE_SECONDS = 3600
+MODEL_RELAY_BUFFER_BYTES = 64 * 1024
+
+
+def _relay_model_streams(worker_client_socket: socket.socket, worker_server_socket: socket.socket) -> None:
+    """어느 한쪽이 전송을 끝내거나 양쪽 모두 유휴 시간을 넘기면 중계를 마친다."""
+    connected_model_sockets = (worker_client_socket, worker_server_socket)
+    while True:
+        worker_readable_sockets, _, _ = select.select(connected_model_sockets, [], [], MODEL_RELAY_IDLE_SECONDS)
+        if not worker_readable_sockets:
+            return
+        for worker_read_socket in worker_readable_sockets:
+            worker_payload_bytes = worker_read_socket.recv(MODEL_RELAY_BUFFER_BYTES)
+            if not worker_payload_bytes:
+                return
+            if worker_read_socket is worker_client_socket:
+                worker_server_socket.sendall(worker_payload_bytes)
+            else:
+                worker_client_socket.sendall(worker_payload_bytes)
+
+
+def relay_worker_model_connection(worker_client_socket: socket.socket, worker_server_port: int) -> None:
+    """호출자가 넘긴 연결을 맡는다. 모델 접속 실패나 통신 오류가 나면 해당 연결만 닫는다."""
+    model_server_address = (MODEL_SERVER_HOST, worker_server_port)
     try:
-        with worker_client_socket, socket.create_connection(('127.0.0.1', worker_server_port), timeout=15) as worker_server_socket:
-            while True:
-                worker_readable_sockets, _, _ = select.select([worker_client_socket, worker_server_socket], [], [], 3600)
-                if not worker_readable_sockets:
-                    return
-                for worker_read_socket in worker_readable_sockets:
-                    worker_payload_bytes = worker_read_socket.recv(65536)
-                    if not worker_payload_bytes:
-                        return
-                    (worker_server_socket if worker_read_socket is worker_client_socket else worker_client_socket).sendall(worker_payload_bytes)
+        with worker_client_socket, socket.create_connection(
+            model_server_address, timeout=MODEL_SOCKET_TIMEOUT_SECONDS,
+        ) as worker_server_socket:
+            _relay_model_streams(worker_client_socket, worker_server_socket)
     except OSError:
         return
 
 
-def serve_worker_model_proxy(worker_listen_socket, worker_server_port):
+def serve_worker_model_proxy(worker_listen_socket: socket.socket, worker_server_port: int) -> None:
+    """연결마다 중계를 시작한다. 수신 중단 시 이미 시작한 중계는 각자 종료한다."""
     while True:
         try:
             worker_client_socket, _ = worker_listen_socket.accept()
         except OSError:
             return
-        threading.Thread(target=relay_worker_model_connection, args=(worker_client_socket, worker_server_port), daemon=True).start()
+        model_relay_thread = threading.Thread(
+            target=relay_worker_model_connection,
+            args=(worker_client_socket, worker_server_port),
+            daemon=True,
+        )
+        try:
+            model_relay_thread.start()
+        except RuntimeError:
+            worker_client_socket.close()
+            raise
 
 
 def wait_worker_model_ready(worker_server_process, worker_server_port, worker_log_path):
@@ -441,7 +470,7 @@ def wait_worker_model_ready(worker_server_process, worker_server_port, worker_lo
         if worker_server_process.poll() is not None:
             raise RuntimeError('로컬 모델 서버 시작 실패: ' + worker_log_path.read_text(errors='replace')[-2000:])
         try:
-            with urllib.request.urlopen(f'http://127.0.0.1:{worker_server_port}/health', timeout=2) as worker_http_response:
+            with urllib.request.urlopen(f'http://{MODEL_SERVER_HOST}:{worker_server_port}/health', timeout=2) as worker_http_response:
                 if json.load(worker_http_response).get('status') == 'ok':
                     break
         except (urllib.error.URLError, TimeoutError):
@@ -708,9 +737,9 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
     else:
         prepare_task_guidance(worker_job_directory, source_workspace, worker_request_record)
     with socket.socket() as worker_port_socket:
-        worker_port_socket.bind(('127.0.0.1', 0))
+        worker_port_socket.bind((MODEL_SERVER_HOST, 0))
         worker_server_port = worker_port_socket.getsockname()[1]
-    worker_server_arguments = [str(RUNTIME_SERVER_PATH), '-m', str(model_path), '--alias', 'hermes-local', '--host', '127.0.0.1', '--port', str(worker_server_port), '-ngl', 'all', '--fit', 'off', '-c', '64000', '-np', '1', '-b', '256', '-ub', '128', '--jinja', '--no-context-shift', '--verbosity', '4']
+    worker_server_arguments = [str(RUNTIME_SERVER_PATH), '-m', str(model_path), '--alias', 'hermes-local', '--host', MODEL_SERVER_HOST, '--port', str(worker_server_port), '-ngl', 'all', '--fit', 'off', '-c', '64000', '-np', '1', '-b', '256', '-ub', '128', '--jinja', '--no-context-shift', '--verbosity', '4']
     worker_environment_values = dict(os.environ, LD_LIBRARY_PATH=':'.join([str(RUNTIME_SERVER_PATH.parent), *worker_manifest_record['runtime_library_paths']]), HIP_VISIBLE_DEVICES='0')
     worker_log_path = worker_job_directory / WORKER_SERVER_LOG
     worker_socket_path = worker_job_directory / 'model-proxy.sock'

@@ -1,4 +1,5 @@
 import json
+import socket
 import os
 from pathlib import Path
 import tempfile
@@ -104,6 +105,53 @@ class WorkerGpuReservationTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, '예약 없이'):
                 hermes_worker_module.wait_hermes_gpu_reservation(self.worker_job_path)
             wait_for_registration.assert_not_called()
+
+
+class WorkerModelRelayTests(unittest.TestCase):
+    def setUp(self):
+        client_test_socket, client_relay_socket = socket.socketpair()
+        self.client_test_socket = self.enterContext(client_test_socket)
+        self.client_relay_socket = self.enterContext(client_relay_socket)
+        self.client_test_socket.settimeout(2)
+
+    def test_bidirectional_relay_closes_both_sockets_on_server_eof(self):
+        server_test_socket, server_relay_socket = socket.socketpair()
+        with server_test_socket, server_relay_socket, patch.object(
+            socket, 'create_connection', return_value=server_relay_socket,
+        ) as connect_model_server:
+            server_test_socket.settimeout(2)
+            self.client_test_socket.sendall(b'request')
+            server_test_socket.sendall(b'response')
+            server_test_socket.shutdown(socket.SHUT_WR)
+            hermes_worker_module.relay_worker_model_connection(self.client_relay_socket, 1234)
+            connect_model_server.assert_called_once_with(('127.0.0.1', 1234), timeout=15)
+            self.assertEqual(server_test_socket.recv(64), b'request')
+            self.assertEqual(self.client_test_socket.recv(64), b'response')
+            self.assertEqual(server_relay_socket.fileno(), -1)
+            self.assertEqual(self.client_relay_socket.fileno(), -1)
+
+    def test_failed_model_connection_closes_accepted_client(self):
+        with patch.object(socket, 'create_connection', side_effect=ConnectionRefusedError):
+            hermes_worker_module.relay_worker_model_connection(self.client_relay_socket, 1234)
+        self.assertEqual(self.client_test_socket.recv(1), b'')
+
+    def test_idle_timeout_closes_both_connections(self):
+        server_test_socket, server_relay_socket = socket.socketpair()
+        with server_test_socket, server_relay_socket, patch.object(
+            socket, 'create_connection', return_value=server_relay_socket,
+        ), patch.object(hermes_worker_module.select, 'select', return_value=([], [], [])) as wait_for_data:
+            hermes_worker_module.relay_worker_model_connection(self.client_relay_socket, 1234)
+            self.assertEqual(wait_for_data.call_args.args[-1], 3600)
+            self.assertEqual(server_relay_socket.fileno(), -1)
+            self.assertEqual(self.client_relay_socket.fileno(), -1)
+
+    def test_thread_start_failure_releases_accepted_connection(self):
+        worker_listen_socket = Mock()
+        worker_listen_socket.accept.return_value = (self.client_relay_socket, None)
+        with patch.object(hermes_worker_module.threading.Thread, 'start', side_effect=RuntimeError('thread limit')):
+            with self.assertRaisesRegex(RuntimeError, 'thread limit'):
+                hermes_worker_module.serve_worker_model_proxy(worker_listen_socket, 1234)
+        self.assertEqual(self.client_test_socket.recv(1), b'')
 
 
 class HermesWorkerTests(unittest.TestCase):
