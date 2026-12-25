@@ -72,3 +72,43 @@ class WorkerQueryPreparationTests(unittest.TestCase):
         (self.worker_job_path / '.venv').symlink_to(linked_environment_path)
         with self.assertRaises(ValueError):
             _resolve_project_environment(self.worker_job_path)
+
+
+class TaskGuideCatalogTests(unittest.TestCase):
+    def test_video_guidance_distinguishes_missing_disabled_and_enabled_preference(self):
+        from workflow.domains.hermes_agent.task_guide_catalog import build_task_guide_catalog
+
+        for worker_request_record, includes_priority_policy, requires_explicit_service in (
+            ({}, False, False),
+            ({'minimax_preferred': False}, False, True),
+            ({'minimax_preferred': True}, True, True),
+        ):
+            with self.subTest(request=worker_request_record):
+                _, video_guide_text = build_task_guide_catalog(worker_request_record, None)['video']
+                self.assertEqual('[MiniMax 우선 정책]' in video_guide_text, includes_priority_policy)
+                self.assertEqual('explicit_service' in video_guide_text, requires_explicit_service)
+
+    def test_hub_guidance_uses_current_session_only(self):
+        from workflow.domains.hermes_agent.task_guide_catalog import build_task_guide_catalog
+
+        valid_session_id = 'a' * 32
+        _, observer_guide_text = build_task_guide_catalog({}, valid_session_id)['observer']
+        self.assertIn('출처 세션 ID: ' + valid_session_id, observer_guide_text)
+        for invalid_session_id in (None, 'a' * 31, 'g' * 32):
+            with self.subTest(session=invalid_session_id):
+                _, observer_guide_text = build_task_guide_catalog({}, invalid_session_id)['observer']
+                self.assertNotIn('[Agent Hub 협업]', observer_guide_text)
+                self.assertNotIn(valid_session_id, observer_guide_text)
+
+    def test_report_session_takes_precedence_over_context_session(self):
+        worker_request_record = {
+            'prompt': 'Agent Hub 상태 조회',
+            'report_session_id': 'b' * 32,
+            'context': {'session_id': 'a' * 32},
+        }
+        with tempfile.TemporaryDirectory() as temporary_job_directory:
+            worker_job_path = Path(temporary_job_directory)
+            prepare_task_guidance(worker_job_path, Path(__file__).resolve().parents[2], worker_request_record)
+            observer_guide_text = (worker_job_path / 'task-guides/observer.txt').read_text()
+            self.assertIn('출처 세션 ID: ' + 'b' * 32, observer_guide_text)
+            self.assertNotIn('a' * 32, observer_guide_text)
