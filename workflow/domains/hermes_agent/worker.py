@@ -165,6 +165,76 @@ def _build_context_input(worker_context_record: dict) -> dict:
     return context_input_record
 
 
+SANDBOX_COMMAND_SEPARATOR = '--'
+SANDBOX_WRITABLE_BIND = '--bind'
+SANDBOX_READONLY_BIND = '--ro-bind'
+SANDBOX_WORKSPACE_PATH = '/workspace'
+SANDBOX_CONTEXT_RUNTIME = '/control/context_runtime.py'
+SANDBOX_CONTEXT_EXCHANGE = '/control/context'
+CONTEXT_ONLY_OPTION = '--context-only'
+CONTEXT_PREPARATION_PHASE = '대화 문맥 준비'
+WORKER_SERVER_LOG = 'server.log'
+WORKER_EVENTS_FILENAME = 'hermes-events.jsonl'
+SANDBOX_TERMINATION_SECONDS = 3
+CONTEXT_RUNTIME_ENVIRONMENT = {
+    'PYTHONPATH': '/runtime',
+    'HERMES_HOME': '/tmp/hermes-home',
+    'TERMINAL_CWD': SANDBOX_WORKSPACE_PATH,
+    'HERMES_API_TIMEOUT': '3600',
+}
+
+
+def _build_context_command(worker_job_path: Path, sandbox_arguments: list[str]) -> list[str]:
+    """본 작업 명령은 보존하고 문맥 준비용 사본에서만 작업 공간과 하위 마운트를 읽기 전용으로 바꾼다."""
+    sandbox_command_boundary = sandbox_arguments.index(SANDBOX_COMMAND_SEPARATOR)
+    context_mount_arguments = sandbox_arguments[:sandbox_command_boundary]
+    for mount_option_index in range(len(context_mount_arguments) - 2):
+        if context_mount_arguments[mount_option_index] != SANDBOX_WRITABLE_BIND:
+            continue
+        mount_target_path = context_mount_arguments[mount_option_index + 2]
+        if mount_target_path == SANDBOX_WORKSPACE_PATH or mount_target_path.startswith(SANDBOX_WORKSPACE_PATH + '/'):
+            context_mount_arguments[mount_option_index] = SANDBOX_READONLY_BIND
+
+    context_runtime_path = worker_job_path / CONTROL_SCRIPTS_DIRECTORY / HERMES_CONTEXT_RUNTIME.name
+    context_exchange_path = worker_job_path / CONTEXT_EXCHANGE_DIRECTORY
+    return [
+        *context_mount_arguments,
+        SANDBOX_READONLY_BIND, str(context_runtime_path), SANDBOX_CONTEXT_RUNTIME,
+        SANDBOX_WRITABLE_BIND, str(context_exchange_path), SANDBOX_CONTEXT_EXCHANGE,
+        *sandbox_arguments[sandbox_command_boundary:],
+        CONTEXT_ONLY_OPTION,
+    ]
+
+
+def _stop_sandbox_process(worker_sandbox_process: subprocess.Popen) -> None:
+    """종료 요청 후에도 남은 프로세스만 강제 종료하고 종료 상태를 회수한다."""
+    worker_sandbox_process.terminate()
+    try:
+        worker_sandbox_process.wait(timeout=SANDBOX_TERMINATION_SECONDS)
+    except subprocess.TimeoutExpired:
+        worker_sandbox_process.kill()
+        worker_sandbox_process.wait()
+
+
+def _run_context_preparation(worker_job_path: Path, sandbox_arguments: list[str], worker_event_stream) -> None:
+    """진행 감시가 중단되면 자식 프로세스를 정리하고 원래 예외를 전달한다."""
+    context_sandbox_command = _build_context_command(worker_job_path, sandbox_arguments)
+    context_process_environment = {**build_hermes_sandbox_environment(), **CONTEXT_RUNTIME_ENVIRONMENT}
+    context_progress_watch = ProgressWatch(worker_job_path / WORKER_SERVER_LOG, worker_job_path / WORKER_EVENTS_FILENAME)
+    context_sandbox_process = subprocess.Popen(
+        context_sandbox_command, stdout=worker_event_stream, stderr=subprocess.STDOUT, env=context_process_environment,
+    )
+    try:
+        context_exit_code = wait_for_progress(
+            context_sandbox_process, context_progress_watch, phase=CONTEXT_PREPARATION_PHASE,
+        )
+    except BaseException:
+        _stop_sandbox_process(context_sandbox_process)
+        raise
+    if context_exit_code:
+        raise RuntimeError('대화 문맥 준비에 실패했습니다. 기존 대화는 유지됩니다.')
+
+
 def prepare_worker_context(job_directory, context, sandbox_arguments, event_stream):
     """모델과 같은 예약에서 압축을 별도 격리 실행하고 확인된 결과만 적용한다."""
     from workflow.domains.hermes_agent.context_checkpoint import validate_context_checkpoint
@@ -174,30 +244,7 @@ def prepare_worker_context(job_directory, context, sandbox_arguments, event_stre
     exchange = job_directory / CONTEXT_EXCHANGE_DIRECTORY
     exchange.mkdir()
     write_record_atomically(exchange / CONTEXT_INPUT_FILENAME, context_input_record)
-    boundary = sandbox_arguments.index('--')
-    preflight_base = list(sandbox_arguments[:boundary])
-    for index in range(len(preflight_base) - 2):
-        if preflight_base[index] == '--bind' and (preflight_base[index + 2] == '/workspace' or preflight_base[index + 2].startswith('/workspace/')):
-            preflight_base[index] = '--ro-bind'
-    control_scripts = job_directory / CONTROL_SCRIPTS_DIRECTORY
-    preflight = (preflight_base + ['--ro-bind', str(control_scripts / HERMES_CONTEXT_RUNTIME.name), '/control/context_runtime.py',
-                 '--bind', str(exchange), '/control/context'] + sandbox_arguments[boundary:] + ['--context-only'])
-    environment = dict(build_hermes_sandbox_environment(), PYTHONPATH='/runtime', HERMES_HOME='/tmp/hermes-home',
-                       TERMINAL_CWD='/workspace', HERMES_API_TIMEOUT='3600')
-    watch = ProgressWatch(job_directory / 'server.log', job_directory / 'hermes-events.jsonl')
-    process = subprocess.Popen(preflight, stdout=event_stream, stderr=subprocess.STDOUT, env=environment)
-    try:
-        exit_code = wait_for_progress(process, watch, phase='대화 문맥 준비')
-    except BaseException:
-        process.terminate()
-        try:
-            process.wait(timeout=3)
-        except subprocess.TimeoutExpired:
-            process.kill()
-            process.wait()
-        raise
-    if exit_code:
-        raise RuntimeError('대화 문맥 준비에 실패했습니다. 기존 대화는 유지됩니다.')
+    _run_context_preparation(job_directory, sandbox_arguments, event_stream)
     result_path = exchange / 'result.json'
     if result_path.is_symlink() or not result_path.is_file() or result_path.stat().st_size > 16000000:
         raise RuntimeError('대화 문맥 준비 결과를 확인할 수 없습니다.')
@@ -499,7 +546,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
             resolved = resolve_kimodo_example_request(prompt, load_kimodo_examples())
             if resolved:
                 event = {'type':'result', 'text':kimodo_example_response(resolved), 'source':'registered-kimodo-example'}
-                (worker_job_directory / 'hermes-events.jsonl').write_text(json.dumps(event, ensure_ascii=False)+'\n', encoding='utf-8')
+                (worker_job_directory / WORKER_EVENTS_FILENAME).write_text(json.dumps(event, ensure_ascii=False)+'\n', encoding='utf-8')
                 write_record_atomically(worker_job_directory / 'result.json', {'agent_exit_code':0, 'source':'registered-kimodo-example', 'verification':{'status':'not_requested','modules':[],'exit_code':None}, 'partial':False})
                 return
     from workflow.common.hermes_model_routing import saved_model_profile, LEGACY_MODEL, OPENAI_MODELS
@@ -544,7 +591,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
         worker_server_port = worker_port_socket.getsockname()[1]
     worker_server_arguments = [str(RUNTIME_SERVER_PATH), '-m', str(model_path), '--alias', 'hermes-local', '--host', '127.0.0.1', '--port', str(worker_server_port), '-ngl', 'all', '--fit', 'off', '-c', '64000', '-np', '1', '-b', '256', '-ub', '128', '--jinja', '--no-context-shift', '--verbosity', '4']
     worker_environment_values = dict(os.environ, LD_LIBRARY_PATH=':'.join([str(RUNTIME_SERVER_PATH.parent), *worker_manifest_record['runtime_library_paths']]), HIP_VISIBLE_DEVICES='0')
-    worker_log_path = worker_job_directory / 'server.log'
+    worker_log_path = worker_job_directory / WORKER_SERVER_LOG
     worker_socket_path = worker_job_directory / 'model-proxy.sock'
     worker_offload_value = None
     worker_agent_exit_code = None
@@ -625,7 +672,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                 if not worker_verification_modules and (worker_request_record.get("context") or {}).get("context_mode") != "coding":
                     worker_sandbox_arguments.append("--operational")
                 worker_sandbox_arguments[boundary:boundary] = ['--ro-bind', str(worker_job_directory / 'task-guides'), '/control/task-guides', '--ro-bind', str(worker_job_directory / 'minimax-form.sock'), '/control/minimax-form.sock', '--ro-bind', str(control_scripts / HERMES_FORM_CLIENT.name), '/control/minimax-form.py', '--ro-bind', str(worker_job_directory / 'writer-edit.sock'), '/control/writer-edit.sock', '--ro-bind', str(control_scripts / HERMES_WRITER_DIRECT_CLIENT.name), '/control/writer-edit.py', '--ro-bind', str(worker_job_directory / 'git-workspace.sock'), '/control/git-workspace.sock', '--ro-bind', str(control_scripts / HERMES_GIT_WORKSPACE_CLIENT.name), '/control/git-workspace.py']
-                with (worker_job_directory / 'hermes-events.jsonl').open('w') as worker_event_stream:
+                with (worker_job_directory / WORKER_EVENTS_FILENAME).open('w') as worker_event_stream:
                     # 외부 API에는 현재 요청만 보낸다. 기존 로컬 이력·압축본은 유지한다.
                     worker_context = None if openai_mode else worker_request_record.get('context')
                     if worker_context is not None:
@@ -644,14 +691,9 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                             '--ro-bind', str(control_scripts / HERMES_LIVE_WORKER_ADAPTER.name), '/control/live_instruction_worker_adapter.py']
                         worker_sandbox_process = subprocess.Popen(worker_sandbox_arguments, stdout=worker_event_stream, env=build_hermes_sandbox_environment())
                         try:
-                            worker_agent_exit_code = wait_for_progress(worker_sandbox_process, ProgressWatch(worker_log_path, worker_job_directory / 'hermes-events.jsonl'))
+                            worker_agent_exit_code = wait_for_progress(worker_sandbox_process, ProgressWatch(worker_log_path, worker_job_directory / WORKER_EVENTS_FILENAME))
                         except BaseException:
-                            worker_sandbox_process.terminate()
-                            try:
-                                worker_sandbox_process.wait(timeout=3)
-                            except subprocess.TimeoutExpired:
-                                worker_sandbox_process.kill()
-                                worker_sandbox_process.wait()
+                            _stop_sandbox_process(worker_sandbox_process)
                             raise
             if worker_agent_exit_code:
                 raise RuntimeError(f'Hermes 작업 실패: 종료 코드 {worker_agent_exit_code}')
@@ -677,7 +719,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                 stop_hermes_model_process(worker_server_process)
             worker_diff_bytes = collect_direct_diff(source_workspace, worker_workspace_path, worker_baseline_record['baseline_commit'], worker_repositories)
             (worker_job_directory / 'change.diff').write_bytes(worker_diff_bytes)
-            worker_evidence = summarize_execution_evidence(worker_job_directory / 'hermes-events.jsonl', worker_diff_bytes, worker_verification_record, direct=True)
+            worker_evidence = summarize_execution_evidence(worker_job_directory / WORKER_EVENTS_FILENAME, worker_diff_bytes, worker_verification_record, direct=True)
             write_record_atomically(worker_job_directory / 'result.json', {'agent_exit_code':worker_agent_exit_code, 'gpu_offload':worker_offload_value, 'baseline':worker_baseline_record, 'diff_bytes':len(worker_diff_bytes), 'verification':worker_verification_record, 'evidence':worker_evidence, 'partial':worker_agent_exit_code != 0 or worker_verification_record['status'] in ('not_run', 'failed', 'timed_out')})
 
 

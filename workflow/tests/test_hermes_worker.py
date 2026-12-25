@@ -4,10 +4,57 @@ from pathlib import Path
 import tempfile
 import subprocess
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 from workflow.domains.hermes_agent import worker as hermes_worker_module
 from workflow.domains.hermes_agent import runtime_integrity as hermes_runtime_module
+
+
+class ContextSandboxCommandTests(unittest.TestCase):
+    def test_only_workspace_mounts_change_in_context_command(self):
+        original_sandbox_arguments = [
+            'bwrap', '--bind', '/source', '/workspace',
+            '--bind', '/nested', '/workspace/project',
+            '--bind', '/other', '/workspace-backup',
+            '--', 'client', '--bind', 'argument', '/workspace',
+        ]
+        worker_sandbox_arguments = original_sandbox_arguments.copy()
+        context_sandbox_command = hermes_worker_module._build_context_command(
+            Path('/job'), worker_sandbox_arguments,
+        )
+        self.assertEqual(worker_sandbox_arguments, original_sandbox_arguments)
+        self.assertEqual(context_sandbox_command, [
+            'bwrap', '--ro-bind', '/source', '/workspace',
+            '--ro-bind', '/nested', '/workspace/project',
+            '--bind', '/other', '/workspace-backup',
+            '--ro-bind', '/job/control-scripts/context_runtime.py', '/control/context_runtime.py',
+            '--bind', '/job/context-exchange', '/control/context',
+            '--', 'client', '--bind', 'argument', '/workspace', '--context-only',
+        ])
+
+    def test_interrupted_preparation_waits_before_killing_stalled_process(self):
+        context_sandbox_process = Mock()
+        context_sandbox_process.wait.side_effect = [subprocess.TimeoutExpired('client', 3), -9]
+        with tempfile.TemporaryDirectory() as worker_job_directory, patch.object(
+            hermes_worker_module.subprocess, 'Popen', return_value=context_sandbox_process,
+        ), patch.object(hermes_worker_module, 'wait_for_progress', side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                hermes_worker_module._run_context_preparation(Path(worker_job_directory), ['bwrap', '--', 'client'], None)
+        self.assertEqual(context_sandbox_process.method_calls, [
+            call.terminate(), call.wait(timeout=3), call.kill(), call.wait(),
+        ])
+
+    def test_normal_shutdown_does_not_force_kill(self):
+        worker_sandbox_process = Mock()
+        hermes_worker_module._stop_sandbox_process(worker_sandbox_process)
+        self.assertEqual(worker_sandbox_process.method_calls, [call.terminate(), call.wait(timeout=3)])
+
+    def test_failed_context_process_does_not_read_results(self):
+        with tempfile.TemporaryDirectory() as worker_job_directory, patch.object(
+            hermes_worker_module.subprocess, 'Popen',
+        ), patch.object(hermes_worker_module, 'wait_for_progress', return_value=1):
+            with self.assertRaisesRegex(RuntimeError, '기존 대화는 유지'):
+                hermes_worker_module._run_context_preparation(Path(worker_job_directory), ['bwrap', '--', 'client'], None)
 
 
 class HermesWorkerTests(unittest.TestCase):
