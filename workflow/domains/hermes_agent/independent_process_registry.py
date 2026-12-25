@@ -15,6 +15,7 @@ from contextlib import ExitStack, contextmanager
 
 from workflow.domains.hermes_agent.independent_handoff_verify import SandboxServerIdentity, recover_sandbox_identity
 from workflow.domains.hermes_agent.independent_process import open_owned_hermes_process
+from workflow.domains.hermes_agent.independent_registry_storage import open_registry_database
 from workflow.domains.hermes_agent.readonly_mcp_bridge import READONLY_BRIDGE_SOCKET_NAME
 
 
@@ -225,68 +226,50 @@ def _find_unique_leader(pending_process_token, pending_boot_id, pending_pid_name
         return verified_leader_candidate
 
 
-def _private_directory(fd):
-    info = os.fstat(fd)
-    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) & 0o077:
-        raise ValueError('Hermes 상태 디렉터리는 소유자 전용이어야 합니다.')
+REGISTRY_STATE_UNCONFIRMED = 'unconfirmed'
+REGISTRY_STATE_MISSING = 'not_recorded'
+LEADER_OBSERVED_LIVE = 'leader_observed_live'
+SERVER_OBSERVED_LIVE = 'observed_live'
 
 
-def _private_file(fd):
-    info = os.fstat(fd)
-    if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
-            or stat.S_IMODE(info.st_mode) & 0o077 or info.st_nlink != 1):
-        raise ValueError('Hermes 상태 파일 권한 또는 형식 오류')
-    return info
+def _registry_observation_result(current_registry_state, observed_process_identity=REGISTRY_STATE_UNCONFIRMED):
+    return {'state': current_registry_state, 'process_identity': observed_process_identity, 'restart_safe': False}
+
+
+def _observe_registry_identity(saved_registry_record):
+    """관측용 신원 증명은 즉시 닫고 토큰과 프로세스 정보는 반환하지 않는다."""
+    if saved_registry_record is None:
+        return _registry_observation_result(REGISTRY_STATE_EMPTY)
+    saved_registry_state, saved_process_json, saved_sandbox_json = saved_registry_record
+    if saved_registry_state == REGISTRY_STATE_STARTING:
+        if saved_process_json is None:
+            return _registry_observation_result(REGISTRY_STATE_STARTING)
+        leader_process_descriptor = open_owned_hermes_process(json.loads(saved_process_json))
+        if leader_process_descriptor is None:
+            return _registry_observation_result(REGISTRY_STATE_STARTING)
+        os.close(leader_process_descriptor)
+        return _registry_observation_result(REGISTRY_STATE_STARTING, LEADER_OBSERVED_LIVE)
+    if saved_registry_state != REGISTRY_STATE_OWNED:
+        return _registry_observation_result(REGISTRY_STATE_UNCONFIRMED)
+    server_identity_proof = recover_sandbox_identity(json.loads(saved_process_json), json.loads(saved_sandbox_json))
+    if server_identity_proof is None:
+        return _registry_observation_result(REGISTRY_STATE_OWNED)
+    server_identity_proof.close()
+    return _registry_observation_result(REGISTRY_STATE_OWNED, SERVER_OBSERVED_LIVE)
 
 
 def observe_private_process_registry(root):
-    """고정된 기존 저장소만 읽는다. 부재·확인 실패는 재기동 허가가 아니다."""
-    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
-    root_fd = state_fd = file_fd = db = None
-    result = {'state': 'unconfirmed', 'process_identity': 'unconfirmed', 'restart_safe': False}
+    """기존 저장소만 읽는다. 부재·확인 실패는 재기동 허가가 아니다."""
     try:
-        root_fd = os.open(root, flags)
-        _private_directory(root_fd)
-        state_fd = os.open('state', flags, dir_fd=root_fd)
-        _private_directory(state_fd)
-        file_fd = os.open('process.sqlite3', os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK, dir_fd=state_fd)
-        info = _private_file(file_fd)
-        header = os.pread(file_fd, 100, 0)
-        if len(header) != 100 or header[:16] != b'SQLite format 3\x00' or header[18:20] != b'\x01\x01':
-            return result
-        db = sqlite3.connect(f'file:/proc/self/fd/{state_fd}/process.sqlite3?mode=ro', uri=True, timeout=1)
-        current = os.stat('process.sqlite3', dir_fd=state_fd, follow_symlinks=False)
-        if (info.st_dev, info.st_ino) != (current.st_dev, current.st_ino):
-            return result
-        db.execute('PRAGMA query_only=ON')
-        row = db.execute('SELECT state, process_json, sandbox_json FROM independent_process_registry WHERE singleton=1').fetchone()
-        if row is None:
-            return {'state': REGISTRY_STATE_EMPTY, 'process_identity': 'unconfirmed', 'restart_safe': False}
-        if row[0] == REGISTRY_STATE_STARTING:
-            if row[1] is not None:
-                leader_fd = open_owned_hermes_process(json.loads(row[1]))
-                if leader_fd is not None:
-                    os.close(leader_fd)
-                    return {'state': REGISTRY_STATE_STARTING, 'process_identity': 'leader_observed_live', 'restart_safe': False}
-            return {'state': REGISTRY_STATE_STARTING, 'process_identity': 'unconfirmed', 'restart_safe': False}
-        if row[0] != REGISTRY_STATE_OWNED:
-            return result
-        record, sandbox = json.loads(row[1]), json.loads(row[2])
-        proof = recover_sandbox_identity(record, sandbox)
-        if proof is None:
-            return {'state': REGISTRY_STATE_OWNED, 'process_identity': 'unconfirmed', 'restart_safe': False}
-        proof.close()
-        return {'state': REGISTRY_STATE_OWNED, 'process_identity': 'observed_live', 'restart_safe': False}
+        with open_registry_database(root, allow_database_write=False) as registry_database_connection:
+            saved_registry_record = registry_database_connection.execute(
+                'SELECT state, process_json, sandbox_json FROM independent_process_registry WHERE singleton=1'
+            ).fetchone()
+            return _observe_registry_identity(saved_registry_record)
     except FileNotFoundError:
-        return {'state': 'not_recorded', 'process_identity': 'unconfirmed', 'restart_safe': False}
+        return _registry_observation_result(REGISTRY_STATE_MISSING)
     except (OSError, ValueError, TypeError, sqlite3.Error):
-        return result
-    finally:
-        if db is not None:
-            db.close()
-        for descriptor in (file_fd, state_fd, root_fd):
-            if descriptor is not None:
-                os.close(descriptor)
+        return _registry_observation_result(REGISTRY_STATE_UNCONFIRMED)
 
 
 @contextmanager
@@ -297,50 +280,8 @@ def open_private_process_registry(root):
     파일 접근 확인은 SQLite의 모든 파일 교체 경합을 막지 못한다. 운영
     게이트웨이의 수명·프로세스 직렬화 및 백업 정책은 별도로 필요하다.
     """
-    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
-    root_fd = os.open(root, flags)
-    state_fd = file_fd = None
-    db = None
-    try:
-        _private_directory(root_fd)
-        try:
-            os.mkdir('state', 0o700, dir_fd=root_fd)
-            os.fsync(root_fd)
-        except FileExistsError:
-            pass
-        state_fd = os.open('state', flags, dir_fd=root_fd)
-        _private_directory(state_fd)
-        created = False
-        try:
-            file_fd = os.open('process.sqlite3', os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
-                              0o600, dir_fd=state_fd)
-            created = True
-        except FileExistsError:
-            file_fd = os.open('process.sqlite3', os.O_RDWR | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK, dir_fd=state_fd)
-        info = _private_file(file_fd)
-        if created:
-            os.fsync(file_fd)
-            os.fsync(state_fd)
-        # 감독기가 HTTP 작업 스레드 사이에서 이동할 수 있다. 호출자가 연결을 직렬화한다.
-        db = sqlite3.connect(f'/proc/self/fd/{state_fd}/process.sqlite3', timeout=10, check_same_thread=False)
-        current = os.stat('process.sqlite3', dir_fd=state_fd, follow_symlinks=False)
-        if (current.st_dev, current.st_ino) != (info.st_dev, info.st_ino):
-            raise ValueError('Hermes 상태 파일이 변경되었습니다.')
-        mode = db.execute('PRAGMA journal_mode=DELETE').fetchone()
-        if not mode or mode[0].lower() != 'delete':
-            raise ValueError('Hermes 상태 기록 저널을 확인할 수 없습니다.')
-        db.execute('PRAGMA synchronous=FULL')
-        if db.execute('PRAGMA synchronous').fetchone()[0] != 2:
-            raise ValueError('Hermes 상태 기록 동기화를 확인할 수 없습니다.')
-        yield IndependentProcessRegistry(db)
-    finally:
-        if db is not None:
-            db.close()
-        if file_fd is not None:
-            os.close(file_fd)
-        if state_fd is not None:
-            os.close(state_fd)
-        os.close(root_fd)
+    with open_registry_database(root, allow_database_write=True) as registry_database_connection:
+        yield IndependentProcessRegistry(registry_database_connection)
 
 
 class IndependentProcessRegistry:
