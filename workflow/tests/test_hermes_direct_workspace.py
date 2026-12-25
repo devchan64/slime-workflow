@@ -49,6 +49,43 @@ class DirectWorkspaceTest(unittest.TestCase):
             self.assertIn(b'slime-workflow/file', diff)
             self.assertIn(b'+new', diff)
 
+    def test_baseline_keeps_files_from_repositories_without_commits(self):
+        with tempfile.TemporaryDirectory() as temporary_workspace_directory:
+            workspace_root_path = Path(temporary_workspace_directory)
+            workflow_repository_path = workspace_root_path / 'slime-workflow'
+            server_repository_path = workspace_root_path / 'slime-server'
+            for source_repository_path in (workflow_repository_path, server_repository_path):
+                source_repository_path.mkdir()
+                subprocess.run(['git', 'init', '-q'], cwd=source_repository_path, check=True)
+            subprocess.run(
+                ['git', '-c', 'user.name=Test', '-c', 'user.email=test@localhost',
+                 'commit', '-q', '--allow-empty', '-m', 'initial'],
+                cwd=workflow_repository_path, check=True,
+            )
+            workflow_source_head = subprocess.check_output(
+                ['git', 'rev-parse', 'HEAD'], cwd=workflow_repository_path, text=True,
+            ).strip()
+            (server_repository_path / 'new.txt').write_text('new')
+            (workflow_repository_path / 'link').symlink_to('missing')
+            (workspace_root_path / 'AGENTS.md').symlink_to(server_repository_path / 'new.txt')
+            baseline_control_path = workspace_root_path / 'control'
+            workspace_baseline_record, _ = prepare_direct_workspace(workspace_root_path, baseline_control_path, True)
+            self.assertEqual(workspace_baseline_record['source_heads'], {'slime-workflow': workflow_source_head})
+            self.assertEqual(workspace_baseline_record['file_count'], 2)
+            baseline_file_names = subprocess.check_output(
+                ['git', 'ls-tree', '-r', '--name-only', 'HEAD'], cwd=baseline_control_path, text=True,
+            ).splitlines()
+            self.assertEqual(baseline_file_names, ['slime-server/new.txt', 'slime-workflow/link'])
+
+    def test_existing_control_directory_is_not_reused(self):
+        with tempfile.TemporaryDirectory() as temporary_workspace_directory:
+            workspace_root_path = Path(temporary_workspace_directory)
+            baseline_control_path = workspace_root_path / 'control'
+            baseline_control_path.mkdir()
+            with self.assertRaises(FileExistsError):
+                prepare_direct_workspace(workspace_root_path, baseline_control_path, False)
+            self.assertEqual(list(baseline_control_path.iterdir()), [])
+
 
 if __name__ == '__main__':
     unittest.main()

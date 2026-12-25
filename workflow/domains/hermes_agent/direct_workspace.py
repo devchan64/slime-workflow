@@ -6,7 +6,21 @@ import stat
 
 from workflow.domains.hermes_agent.workspace_snapshot import list_snapshot_source_files, run_snapshot_git_command
 
-REPOSITORIES = ('slime-server', 'slime-server-private', 'slime-backend', 'slime-workflow', 'slime-assets', 'slime-frontend')
+WORKFLOW_REPOSITORY_NAME = 'slime-workflow'
+WORKSPACE_RULES_FILENAME = 'AGENTS.md'
+VIRTUAL_ENVIRONMENT_DIRECTORY = '.venv'
+SINGLE_REPOSITORY_MODE = 'single-repository'
+MULTIPLE_REPOSITORY_MODE = 'multi-repository'
+DIRECT_WORKSPACE_SCOPE = 'direct_workspace'
+SOURCE_HEAD_ARGUMENTS = ('rev-parse', '--verify', 'HEAD')
+BASELINE_SETUP_COMMANDS = (
+    ('init', '-q'),
+    ('config', 'user.name', 'Hermes baseline'),
+    ('config', 'user.email', 'hermes-baseline@localhost'),
+)
+BASELINE_COMMIT_ARGUMENTS = ('commit', '-q', '--allow-empty', '-m', 'Hermes 작업 전 기준')
+BASELINE_HEAD_ARGUMENTS = ('rev-parse', 'HEAD')
+REPOSITORIES = ('slime-server', 'slime-server-private', 'slime-backend', WORKFLOW_REPOSITORY_NAME, 'slime-assets', 'slime-frontend')
 
 
 def repositories(root, multi):
@@ -24,7 +38,7 @@ def repositories(root, multi):
         if top != path.resolve():
             raise ValueError(f'독립 Git 저장소가 아닙니다: {name}')
         result.append((name, path))
-    if not any(name == 'slime-workflow' for name, _ in result):
+    if not any(name == WORKFLOW_REPOSITORY_NAME for name, _ in result):
         raise ValueError('작업 공간에 slime-workflow 저장소가 없습니다.')
     return result
 
@@ -74,35 +88,69 @@ def stage_names(control, root, names):
         record_git(control, root, ['update-index', '-z', '--index-info'], data)
 
 
-def prepare_direct_workspace(root, control, multi):
-    root, control = Path(root), Path(control)
-    repos = repositories(root, multi)
-    # 작업 전 원본 커밋을 남겨 이후 변경이 반영된 사본도 대조할 수 있게 한다.
+def _read_source_heads(workspace_repository_paths: list[tuple[str, Path]]) -> dict[str, str]:
+    """첫 커밋이 없는 경우 등 HEAD 조회가 실패한 저장소도 파일 기준에는 포함한다."""
     original_source_heads = {}
-    for current_repo_name, current_repo_path in repos:
+    for current_repo_name, current_repo_path in workspace_repository_paths:
         try:
-            original_source_heads[current_repo_name] = run_snapshot_git_command(
-                current_repo_path, ['rev-parse', '--verify', 'HEAD']).decode('ascii').strip()
+            source_head_bytes = run_snapshot_git_command(current_repo_path, SOURCE_HEAD_ARGUMENTS)
         except subprocess.CalledProcessError:
             continue
-    control.mkdir()
-    if multi:
-        for name, _ in repos:
-            (control / name).mkdir()
-        (control / 'slime-workflow' / '.venv').mkdir()
-    (control / '.venv').mkdir(exist_ok=True)
-    run_snapshot_git_command(control, ['init', '-q'])
-    run_snapshot_git_command(control, ['config', 'user.name', 'Hermes baseline'])
-    run_snapshot_git_command(control, ['config', 'user.email', 'hermes-baseline@localhost'])
-    names = names_for_repositories(repos)
-    if multi and (root / 'AGENTS.md').is_file() and not (root / 'AGENTS.md').is_symlink():
-        names.append('AGENTS.md')
-    names = [name for name in names if (root / name).exists() or (root / name).is_symlink()]
-    stage_names(control, root, names)
-    record_git(control, root, ['commit', '-q', '--allow-empty', '-m', 'Hermes 작업 전 기준'])
-    commit = record_git(control, root, ['rev-parse', 'HEAD']).decode('ascii').strip()
-    return {'source_heads': original_source_heads, 'baseline_commit': commit, 'workspace_mode': 'multi-repository' if multi else 'single-repository',
-            'execution_scope': 'direct_workspace', 'file_count': len(names)}, repos
+        original_source_heads[current_repo_name] = source_head_bytes.decode('ascii').strip()
+    return original_source_heads
+
+
+def _initialize_baseline_repository(
+    baseline_control_path: Path,
+    workspace_repository_paths: list[tuple[str, Path]],
+    has_multiple_repositories: bool,
+) -> None:
+    """기존 제어 디렉터리는 재사용하지 않는다. 초기화 도중 실패하면 생성된 파일은 남는다."""
+    baseline_control_path.mkdir()
+    if has_multiple_repositories:
+        for current_repo_name, _ in workspace_repository_paths:
+            (baseline_control_path / current_repo_name).mkdir()
+        (baseline_control_path / WORKFLOW_REPOSITORY_NAME / VIRTUAL_ENVIRONMENT_DIRECTORY).mkdir()
+    (baseline_control_path / VIRTUAL_ENVIRONMENT_DIRECTORY).mkdir(exist_ok=True)
+    for baseline_setup_arguments in BASELINE_SETUP_COMMANDS:
+        run_snapshot_git_command(baseline_control_path, baseline_setup_arguments)
+
+
+def _select_baseline_files(
+    workspace_root_path: Path,
+    workspace_repository_paths: list[tuple[str, Path]],
+    has_multiple_repositories: bool,
+) -> list[str]:
+    """다중 저장소의 루트 지침은 일반 파일만 추가하고 저장소 안의 끊어진 링크는 그대로 기록한다."""
+    baseline_file_names = names_for_repositories(workspace_repository_paths)
+    workspace_rules_path = workspace_root_path / WORKSPACE_RULES_FILENAME
+    if has_multiple_repositories and workspace_rules_path.is_file() and not workspace_rules_path.is_symlink():
+        baseline_file_names.append(WORKSPACE_RULES_FILENAME)
+    return [
+        relative_file_name for relative_file_name in baseline_file_names
+        if (workspace_root_path / relative_file_name).exists() or (workspace_root_path / relative_file_name).is_symlink()
+    ]
+
+
+def prepare_direct_workspace(root, control, multi) -> tuple[dict, list[tuple[str, Path]]]:
+    """원본 인덱스를 건드리지 않고 작업 전 파일을 별도 Git 커밋으로 남긴다."""
+    workspace_root_path = Path(root)
+    baseline_control_path = Path(control)
+    workspace_repository_paths = repositories(workspace_root_path, multi)
+    original_source_heads = _read_source_heads(workspace_repository_paths)
+    _initialize_baseline_repository(baseline_control_path, workspace_repository_paths, multi)
+
+    baseline_file_names = _select_baseline_files(workspace_root_path, workspace_repository_paths, multi)
+    stage_names(baseline_control_path, workspace_root_path, baseline_file_names)
+    record_git(baseline_control_path, workspace_root_path, BASELINE_COMMIT_ARGUMENTS)
+    baseline_commit_bytes = record_git(baseline_control_path, workspace_root_path, BASELINE_HEAD_ARGUMENTS)
+    return {
+        'source_heads': original_source_heads,
+        'baseline_commit': baseline_commit_bytes.decode('ascii').strip(),
+        'workspace_mode': MULTIPLE_REPOSITORY_MODE if multi else SINGLE_REPOSITORY_MODE,
+        'execution_scope': DIRECT_WORKSPACE_SCOPE,
+        'file_count': len(baseline_file_names),
+    }, workspace_repository_paths
 
 
 def collect_direct_diff(root, control, baseline, repos):
