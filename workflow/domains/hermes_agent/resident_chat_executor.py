@@ -25,6 +25,7 @@ from workflow.domains.hermes_agent.job_records import (
 # 부모가 자식의 프로세스 그룹을 확인하고 실행 상태를 기록한 뒤 보내는 한 바이트다.
 RESIDENT_CHAT_START_SIGNAL = b'1'
 OPENAI_CHAT_RESIDENT_ID = 'openai'
+CHAT_CHILD_SCRIPT_PATH = Path('workflow/domains/hermes_agent/resident_chat_child.py')
 CHAT_CANCEL_REQUEST_FILENAME = 'cancel.request'
 CHAT_CANCEL_TIMEOUT_SECONDS = 30
 CHAT_CHILD_POLL_SECONDS = 0.25
@@ -118,50 +119,78 @@ def _record_chat_completion(
     return 0 if chat_final_status == WORKER_COMPLETED_STATE else 1
 
 
-def execute_resident_chat(job_directory, resident_id, session_id):
-    directory = Path(job_directory).resolve(strict=True)
-    with _hold_chat_executor_lock(directory):
-        child = None
-        pidfd = None
-        gate_read = gate_write = None
-        cancel_request_path = directory / CHAT_CANCEL_REQUEST_FILENAME
+def _spawn_waiting_chat_child(
+    worker_job_directory: Path, chat_resident_id: str, chat_session_id: str, gate_read_descriptor: int,
+) -> subprocess.Popen:
+    """자식은 부모 PID를 확인하고 파이프에서 실행 허가를 기다린다."""
+    child_command_arguments = [
+        sys.executable, str(ROOT / CHAT_CHILD_SCRIPT_PATH), str(worker_job_directory),
+        chat_resident_id, chat_session_id, str(os.getpid()), str(gate_read_descriptor),
+    ]
+    return subprocess.Popen(
+        child_command_arguments, cwd=ROOT, pass_fds=(gate_read_descriptor,), start_new_session=True,
+    )
+
+
+def _authorize_chat_child(worker_job_directory: Path, child_process_descriptor: int, gate_write_descriptor: int) -> None:
+    """그룹 제어 권한과 실행 상태 기록을 모두 확인한 뒤에만 자식에게 시작 신호를 보낸다."""
+    signal.pidfd_send_signal(child_process_descriptor, 0, None, HERMES_PIDFD_GROUP_FLAG)
+    write_record_atomically(worker_job_directory / WORKER_STATUS_FILENAME, {'status': WORKER_RUNNING_STATE})
+    os.write(gate_write_descriptor, RESIDENT_CHAT_START_SIGNAL)
+
+
+def _release_chat_child(chat_child_process: subprocess.Popen, child_process_descriptor: int | None) -> None:
+    """pidfd를 얻기 전에는 실행 허가 전이므로 직접 생성한 자식만 종료한다."""
+    if child_process_descriptor is not None:
+        try:
+            stop_hermes_worker_process_group(chat_child_process.pid, child_process_descriptor)
+        finally:
+            os.close(child_process_descriptor)
+    elif chat_child_process.poll() is None:
+        chat_child_process.kill()
+    chat_child_process.wait()
+
+
+def execute_resident_chat(job_directory: str | Path, resident_id: str, session_id: str) -> int:
+    """시작 전 취소는 정상 종료한다. 실행 중 취소는 자식 종료 코드를 기록하고 1을 반환한다."""
+    worker_job_directory = Path(job_directory).resolve(strict=True)
+    with _hold_chat_executor_lock(worker_job_directory):
+        chat_child_process = None
+        child_process_descriptor = None
+        gate_read_descriptor = gate_write_descriptor = None
+        cancel_request_path = worker_job_directory / CHAT_CANCEL_REQUEST_FILENAME
         signal.signal(signal.SIGTERM, lambda *_: cancel_request_path.touch())
         try:
             if cancel_request_path.exists():
-                write_record_atomically(directory / WORKER_STATUS_FILENAME, {'status':WORKER_CANCELLED_STATE})
+                write_record_atomically(worker_job_directory / WORKER_STATUS_FILENAME, {'status': WORKER_CANCELLED_STATE})
                 return 0
-            gate_read, gate_write = os.pipe()
-            child = subprocess.Popen([sys.executable, str(ROOT / 'workflow/domains/hermes_agent/resident_chat_child.py'),
-                str(directory), resident_id, session_id, str(os.getpid()), str(gate_read)],
-                cwd=ROOT, pass_fds=(gate_read,), start_new_session=True)
-            os.close(gate_read); gate_read = None
-            pidfd = os.pidfd_open(child.pid)
-            signal.pidfd_send_signal(pidfd, 0, None, HERMES_PIDFD_GROUP_FLAG)
-            write_record_atomically(directory / WORKER_STATUS_FILENAME, {'status':WORKER_RUNNING_STATE})
-            os.write(gate_write, RESIDENT_CHAT_START_SIGNAL)
-            os.close(gate_write); gate_write = None
-            cancellation_during_wait = _wait_for_chat_child(child, pidfd, cancel_request_path)
-            stop_hermes_worker_process_group(child.pid, pidfd)
-            child.wait()
+
+            gate_read_descriptor, gate_write_descriptor = os.pipe()
+            chat_child_process = _spawn_waiting_chat_child(worker_job_directory, resident_id, session_id, gate_read_descriptor)
+            os.close(gate_read_descriptor)
+            gate_read_descriptor = None
+            child_process_descriptor = os.pidfd_open(chat_child_process.pid)
+            _authorize_chat_child(worker_job_directory, child_process_descriptor, gate_write_descriptor)
+            os.close(gate_write_descriptor)
+            gate_write_descriptor = None
+
+            cancellation_during_wait = _wait_for_chat_child(chat_child_process, child_process_descriptor, cancel_request_path)
+            stop_hermes_worker_process_group(chat_child_process.pid, child_process_descriptor)
+            chat_child_process.wait()
             # 자식 종료와 그룹 정리 사이에 접수된 취소도 최종 상태에 반영한다.
             return _record_chat_completion(
-                directory, child.returncode,
+                worker_job_directory, chat_child_process.returncode,
                 cancellation_requested=cancellation_during_wait or cancel_request_path.exists(),
             )
-        except BaseException as error:
-            _record_chat_failure(directory, error)
+        except BaseException as chat_execution_error:
+            _record_chat_failure(worker_job_directory, chat_execution_error)
             raise
         finally:
-            for fd in (gate_read, gate_write):
-                if fd is not None:
-                    os.close(fd)
-            if child is not None:
-                if pidfd is not None:
-                    stop_hermes_worker_process_group(child.pid, pidfd)
-                    os.close(pidfd)
-                elif child.poll() is None:
-                    child.kill()
-                child.wait()
+            for remaining_gate_descriptor in (gate_read_descriptor, gate_write_descriptor):
+                if remaining_gate_descriptor is not None:
+                    os.close(remaining_gate_descriptor)
+            if chat_child_process is not None:
+                _release_chat_child(chat_child_process, child_process_descriptor)
 
 
 def observe_resident_chat_status(directory, status):

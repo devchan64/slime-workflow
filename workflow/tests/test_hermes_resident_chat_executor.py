@@ -107,6 +107,47 @@ class ResidentChatChildTests(unittest.TestCase):
         self.execute_resident_job.assert_not_called()
 
 
+class ResidentChildStartupTests(unittest.TestCase):
+    def setUp(self):
+        self.worker_job_directory = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(patch.object(resident_chat_executor.signal, 'signal'))
+        self.spawn_chat_child = self.enterContext(patch.object(resident_chat_executor.subprocess, 'Popen'))
+        self.open_process_descriptor = self.enterContext(patch.object(os, 'pidfd_open'))
+        self.stop_child_group = self.enterContext(patch.object(resident_chat_executor, 'stop_hermes_worker_process_group'))
+        self.send_process_signal = self.enterContext(patch.object(resident_chat_executor.signal, 'pidfd_send_signal'))
+        self.chat_child_process = self.spawn_chat_child.return_value
+        self.chat_child_process.poll.return_value = None
+
+    def test_descriptor_failure_kills_unreleased_child_and_records_failure(self):
+        self.open_process_descriptor.side_effect = OSError('pidfd unavailable')
+        with self.assertRaisesRegex(OSError, 'pidfd unavailable'):
+            execute_resident_chat(self.worker_job_directory, 'resident', 'session')
+        self.chat_child_process.kill.assert_called_once_with()
+        self.chat_child_process.wait.assert_called_once_with()
+        self.stop_child_group.assert_not_called()
+        worker_status_path = self.worker_job_directory / 'status.json'
+        self.assertEqual(json.loads(worker_status_path.read_text()), {'status': 'failed', 'error': 'pidfd unavailable'})
+
+    def test_group_cleanup_failure_still_closes_process_descriptor(self):
+        child_process_descriptor = os.open(os.devnull, os.O_RDONLY)
+        self.stop_child_group.side_effect = PermissionError
+        with self.assertRaises(PermissionError):
+            resident_chat_executor._release_chat_child(self.chat_child_process, child_process_descriptor)
+        with self.assertRaises(OSError):
+            os.fstat(child_process_descriptor)
+
+    def test_group_check_failure_closes_gate_without_start_signal(self):
+        self.open_process_descriptor.return_value = os.open(os.devnull, os.O_RDONLY)
+        self.send_process_signal.side_effect = PermissionError
+        with patch.object(os, 'write') as write_start_signal, self.assertRaises(PermissionError):
+            execute_resident_chat(self.worker_job_directory, 'resident', 'session')
+        write_start_signal.assert_not_called()
+        self.stop_child_group.assert_called_once_with(self.chat_child_process.pid, self.open_process_descriptor.return_value)
+        self.chat_child_process.wait.assert_called_once_with()
+        with self.assertRaises(OSError):
+            os.fstat(self.open_process_descriptor.return_value)
+
+
 class ResidentChatCompletionTests(unittest.TestCase):
     def setUp(self):
         self.worker_job_directory = Path(self.enterContext(TemporaryDirectory()))
