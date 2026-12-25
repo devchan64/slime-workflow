@@ -254,6 +254,22 @@ class IndependentVerificationCommandTests(unittest.TestCase):
         self.worker_workspace_path = self.worker_job_path / 'workspace'
         self.worker_environment_path = self.worker_job_path / 'venv'
 
+    def test_unreadable_verification_controls_block_execution(self):
+        for control_read_failure in (FileNotFoundError(), PermissionError(), ValueError()):
+            with self.subTest(error=type(control_read_failure).__name__), patch.object(
+                hermes_worker_module, 'hash_hermes_verification_controls', side_effect=control_read_failure,
+            ):
+                self.assertFalse(hermes_worker_module._verification_controls_match(self.worker_workspace_path, {}))
+
+    def test_initial_result_distinguishes_pending_from_unrequested_verification(self):
+        requested_module_names = ['workflow.tests.test_hermes_service']
+        self.assertEqual(hermes_worker_module._initial_verification_record(requested_module_names), {
+            'status': 'not_run', 'modules': requested_module_names, 'exit_code': None,
+        })
+        self.assertEqual(hermes_worker_module._initial_verification_record([]), {
+            'status': 'not_requested', 'modules': [], 'exit_code': None,
+        })
+
     def test_repository_mounts_precede_readonly_project_environment(self):
         for uses_multiple_repositories in (False, True):
             for uses_direct_workspace in (False, True):
@@ -1456,8 +1472,12 @@ class HermesWorkerTests(unittest.TestCase):
                     hermes_verify_mock.assert_not_called()
             finally:
                 os.chdir(hermes_previous_directory)
+            hermes_server_mock.terminate.assert_called_once()
+            hermes_server_mock.wait.assert_called_once_with(timeout=10)
             hermes_result_record = json.loads((hermes_job_path / 'result.json').read_text())
             self.assertEqual(hermes_result_record['verification']['status'], 'failed')
+            self.assertIn('실행기가 변경', hermes_result_record['verification']['reason'])
+            self.assertIsNone(hermes_result_record['verification']['exit_code'])
             self.assertTrue(hermes_result_record['partial'])
             current_query_text=(hermes_job_path / 'query.txt').read_text(encoding='utf-8')
             self.assertIn('/control/task-guides/',current_query_text)
@@ -1511,6 +1531,8 @@ class HermesWorkerTests(unittest.TestCase):
                     self.assertNotIn('SLIME_HERMES_PROCESS_TOKEN', hermes_launch_mock.call_args_list[1].kwargs['env'])
             finally:
                 os.chdir(hermes_previous_directory)
+            hermes_server_mock.terminate.assert_called_once()
+            hermes_server_mock.wait.assert_called_once_with(timeout=10)
             hermes_result_record = json.loads((hermes_job_path / 'result.json').read_text())
             self.assertTrue(hermes_result_record['partial'])
             self.assertEqual(hermes_result_record['verification']['status'], 'failed')

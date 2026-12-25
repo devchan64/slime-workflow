@@ -24,6 +24,7 @@ from workflow.common.hermes_model_download import HERMES_MODEL_FILENAME, current
 from workflow.domains.hermes_agent.runtime_integrity import chat_runtime_mounts
 from workflow.domains.hermes_agent.verification import validate_hermes_verification_modules
 from workflow.domains.hermes_agent.workspace_config import resolve_workspace
+from workflow.domains.hermes_agent.workspace_snapshot import WORKFLOW_REPOSITORY_NAME
 from workflow.domains.hermes_agent.direct_workspace import (
     DIRECT_WORKSPACE_SCOPE, collect_direct_diff, direct_mounts, prepare_direct_workspace,
 )
@@ -526,7 +527,8 @@ VERIFICATION_STATUS_KEY = 'status'
 VERIFICATION_PASSED_STATE = 'passed'
 VERIFICATION_FAILED_STATE = 'failed'
 VERIFICATION_TIMED_OUT = 'timed_out'
-INCOMPLETE_VERIFICATION_STATES = ('not_run', VERIFICATION_FAILED_STATE, VERIFICATION_TIMED_OUT)
+VERIFICATION_NOT_RUN = 'not_run'
+INCOMPLETE_VERIFICATION_STATES = (VERIFICATION_NOT_RUN, VERIFICATION_FAILED_STATE, VERIFICATION_TIMED_OUT)
 WORKER_DIFF_FILENAME = 'change.diff'
 WORKER_RESULT_FILENAME = 'result.json'
 
@@ -672,6 +674,33 @@ def _build_verification_command(
     return verification_command_arguments
 
 
+VERIFICATION_MODULES_KEY = 'modules'
+VERIFICATION_EXIT_CODE_KEY = 'exit_code'
+VERIFICATION_REASON_KEY = 'reason'
+VERIFICATION_NOT_REQUESTED = 'not_requested'
+VERIFICATION_CONTROL_CHANGE_REASON = '공용 회귀 실행기가 변경됐습니다.'
+VERIFICATION_CONTROL_CHANGE_LOG = '공용 회귀 실행기가 변경되어 독립 검증을 실행하지 않았습니다.\n'
+WORKER_BASELINE_COMMIT_KEY = 'baseline_commit'
+
+
+def _initial_verification_record(worker_module_names: list[str]) -> dict:
+    """작업이 중단돼도 검증 요청이 없었던 경우와 검증을 시작하지 못한 경우를 구분한다."""
+    return {
+        VERIFICATION_STATUS_KEY: VERIFICATION_NOT_RUN if worker_module_names else VERIFICATION_NOT_REQUESTED,
+        VERIFICATION_MODULES_KEY: worker_module_names,
+        VERIFICATION_EXIT_CODE_KEY: None,
+    }
+
+
+def _verification_controls_match(verification_root_path: Path, original_control_hashes: dict[str, str]) -> bool:
+    """실행기를 다시 읽지 못해도 동일성을 확인할 수 없으므로 검증을 차단한다."""
+    try:
+        current_control_hashes = hash_hermes_verification_controls(verification_root_path)
+    except (OSError, ValueError):
+        return False
+    return current_control_hashes == original_control_hashes
+
+
 def execute_hermes_independent_verification(
     worker_job_directory: Path,
     worker_workspace_path: Path,
@@ -699,11 +728,15 @@ def execute_hermes_independent_verification(
             )
         except subprocess.TimeoutExpired:
             worker_verification_stream.write('\n독립 검증 시간 초과\n')
-            return {VERIFICATION_STATUS_KEY: VERIFICATION_TIMED_OUT, 'modules': worker_module_names, 'exit_code': None}
+            return {
+                VERIFICATION_STATUS_KEY: VERIFICATION_TIMED_OUT,
+                VERIFICATION_MODULES_KEY: worker_module_names,
+                VERIFICATION_EXIT_CODE_KEY: None,
+            }
     return {
         VERIFICATION_STATUS_KEY: VERIFICATION_PASSED_STATE if worker_verification_result.returncode == 0 else VERIFICATION_FAILED_STATE,
-        'modules': worker_module_names,
-        'exit_code': worker_verification_result.returncode,
+        VERIFICATION_MODULES_KEY: worker_module_names,
+        VERIFICATION_EXIT_CODE_KEY: worker_verification_result.returncode,
     }
 
 
@@ -886,8 +919,8 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
     if worker_project_environment.is_symlink() or not (worker_project_environment / 'bin/python').is_file():
         raise ValueError('관리도구의 읽기 전용 Python 환경을 찾을 수 없습니다.')
     write_record_atomically(worker_job_directory / 'baseline.json', worker_baseline_record)
-    control_root = source_workspace / 'slime-workflow' if multi_workspace else source_workspace
-    worker_control_hashes = hash_hermes_verification_controls(control_root) if worker_verification_modules else {}
+    verification_root_path = source_workspace / WORKFLOW_REPOSITORY_NAME if multi_workspace else source_workspace
+    worker_control_hashes = hash_hermes_verification_controls(verification_root_path) if worker_verification_modules else {}
     if openai_mode:
         (worker_job_directory / 'task-guides').mkdir()
         (worker_job_directory / WORKER_QUERY_FILENAME).write_text(worker_request_record['prompt'], encoding='utf-8')
@@ -904,7 +937,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
     worker_socket_path = worker_job_directory / 'model-proxy.sock'
     worker_offload_value = None
     worker_agent_exit_code = None
-    worker_verification_record = {'status':'not_run' if worker_verification_modules else 'not_requested', 'modules':worker_verification_modules, 'exit_code':None}
+    worker_verification_record = _initial_verification_record(worker_verification_modules)
     from tempfile import TemporaryDirectory
     with TemporaryDirectory(prefix="model-tmp-", dir=worker_job_directory) as model_temp, worker_log_path.open('w', encoding='utf-8') as worker_log_stream:
         worker_environment_values['TMPDIR'] = model_temp
@@ -1006,27 +1039,37 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                             raise
             if worker_agent_exit_code:
                 raise RuntimeError(f'Hermes 작업 실패: 종료 코드 {worker_agent_exit_code}')
-            if worker_verification_record['modules']:
+            if worker_verification_modules:
                 if worker_server_process is not None:
                     stop_hermes_model_process(worker_server_process)
-                try:
-                    worker_controls_unchanged = hash_hermes_verification_controls(control_root) == worker_control_hashes
-                except (OSError, ValueError):
-                    worker_controls_unchanged = False
-                if not worker_controls_unchanged:
-                    worker_verification_record = {'status':'failed', 'modules':worker_verification_modules, 'exit_code':None, 'reason':'공용 회귀 실행기가 변경됐습니다.'}
-                    (worker_job_directory / VERIFICATION_LOG_FILENAME).write_text('공용 회귀 실행기가 변경되어 독립 검증을 실행하지 않았습니다.\n')
+                    worker_server_process = None
+
+                if not _verification_controls_match(verification_root_path, worker_control_hashes):
+                    # 로그 쓰기가 실패해도 finally에서 검증 차단 사유를 결과에 남긴다.
+                    worker_verification_record.update({
+                        VERIFICATION_STATUS_KEY: VERIFICATION_FAILED_STATE,
+                        VERIFICATION_REASON_KEY: VERIFICATION_CONTROL_CHANGE_REASON,
+                    })
+                    verification_log_path = worker_job_directory / VERIFICATION_LOG_FILENAME
+                    verification_log_path.write_text(VERIFICATION_CONTROL_CHANGE_LOG, encoding='utf-8')
                     raise RuntimeError('공용 회귀 실행기가 변경되어 독립 검증을 실행할 수 없습니다.')
-                if multi_workspace:
-                    worker_verification_record = execute_hermes_independent_verification(worker_job_directory, worker_workspace_path, worker_project_environment, worker_verification_record['modules'], multi_workspace=True, direct_repositories=worker_repositories)
-                else:
-                    worker_verification_record = execute_hermes_independent_verification(worker_job_directory, worker_workspace_path, worker_project_environment, worker_verification_record['modules'], direct_repositories=worker_repositories)
+
+                worker_verification_record = execute_hermes_independent_verification(
+                    worker_job_directory,
+                    worker_workspace_path,
+                    worker_project_environment,
+                    worker_verification_modules,
+                    multi_workspace=multi_workspace,
+                    direct_repositories=worker_repositories,
+                )
                 if worker_verification_record[VERIFICATION_STATUS_KEY] != VERIFICATION_PASSED_STATE:
-                    raise RuntimeError('최종 독립 회귀 검증에 실패했습니다. verification.log를 확인하세요.')
+                    raise RuntimeError(f'최종 독립 회귀 검증에 실패했습니다. {VERIFICATION_LOG_FILENAME}를 확인하세요.')
         finally:
             if worker_server_process is not None:
                 stop_hermes_model_process(worker_server_process)
-            worker_diff_bytes = collect_direct_diff(source_workspace, worker_workspace_path, worker_baseline_record['baseline_commit'], worker_repositories)
+            worker_diff_bytes = collect_direct_diff(
+                source_workspace, worker_workspace_path, worker_baseline_record[WORKER_BASELINE_COMMIT_KEY], worker_repositories,
+            )
             _save_direct_job_result(
                 worker_job_directory, worker_diff_bytes, worker_verification_record,
                 worker_agent_exit_code, worker_offload_value, worker_baseline_record,
