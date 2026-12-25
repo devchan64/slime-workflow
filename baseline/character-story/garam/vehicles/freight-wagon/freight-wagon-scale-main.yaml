@@ -1,0 +1,21 @@
+schema_version: 1
+reference_id: freight-wagon-scale
+version: main
+status: user_approved
+subject: 가람·도윤·라온과 나귀·짐수레 측면 높이 비교
+path: freight-wagon-scale-main.png
+width: 2530
+height: 840
+sha256: f496d4c7e5cf86b1e49865ba4aadc8eacc8cf25523669affd75c1597d95bb57a
+source:
+  generator: ImageGen + Sharp
+  artifact: wagon-scale-r3.png
+  inputs:
+    - ../../../../player/garam/garam-light-armor-four-directions-v1.png
+    - ../../../../npc/doyun/character-doyun-four-directions-v1.png
+    - ../../../../npc/raon/character-raon-four-directions-v1.png
+    - donkey-hitched-wagon-v1.png
+    - freight-wagon-elevations-v1.png
+  adjustment: r2의 인물과 지면을 유지하고 나귀와 수레를 함께 130%로 확대
+character_height_cm: {garam: 160, doyun: 184, raon: 192}
+estimated_height_cm: {donkey_ear_tip: 163, donkey_back: 124, wagon_side: 117, wagon_post: 126}
