@@ -2,6 +2,16 @@
 import copy
 
 DEFAULT_CONTEXT_THRESHOLD = 24000
+ALLOWED_CONTEXT_THRESHOLDS = (8000, 16000, DEFAULT_CONTEXT_THRESHOLD, 32000, 54400)
+
+
+def resolve_context_threshold(requested_threshold_tokens: int | None) -> int:
+    """기준값을 생략한 요청만 기본값을 사용한다."""
+    if requested_threshold_tokens is None:
+        return DEFAULT_CONTEXT_THRESHOLD
+    if type(requested_threshold_tokens) is not int or requested_threshold_tokens not in ALLOWED_CONTEXT_THRESHOLDS:
+        raise ValueError('대화 정리 기준 오류')
+    return requested_threshold_tokens
 
 
 def format_context_query(messages, query):
@@ -23,9 +33,7 @@ def prepare_context_request(messages, query, count_tokens, base_url, *, automati
     if not automatic and not force:
         return {'state': 'disabled', 'messages': messages, 'tokens': token_count,
                 'tokens_after': token_count, 'threshold': None, 'query': initial_query}
-    threshold = DEFAULT_CONTEXT_THRESHOLD if threshold_tokens is None else threshold_tokens
-    if type(threshold) is not int or threshold not in (8000, 16000, 24000, 32000, 54400):
-        raise ValueError('대화 정리 기준 오류')
+    threshold = resolve_context_threshold(threshold_tokens)
     protected_tokens = None
     if force or token_count >= threshold:
         protected_tokens = count_tokens(format_context_query(messages[-2:], query))
@@ -95,9 +103,7 @@ def compress_context(messages, token_count, base_url, *, force=False, compressor
     compressor = compressor_factory(model='hermes-local', base_url=base_url, api_key='none',
                                     provider='custom', config_context_length=64000,
                                     abort_on_summary_failure=True)
-    threshold = DEFAULT_CONTEXT_THRESHOLD if threshold_tokens is None else threshold_tokens
-    if type(threshold) is not int or threshold not in (8000, 16000, 24000, 32000, 54400):
-        raise ValueError('대화 정리 기준 오류')
+    threshold = resolve_context_threshold(threshold_tokens)
     compressor.threshold_tokens = threshold
     if not force and not compressor.should_compress(token_count):
         return {'state': 'not_needed', 'messages': messages, 'tokens': token_count, 'threshold': threshold}

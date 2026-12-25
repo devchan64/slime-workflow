@@ -11,6 +11,56 @@ from workflow.domains.hermes_agent.context_runtime import compress_context, form
 from workflow.domains.hermes_agent.session_store import HermesSessionStore
 
 
+class WorkerContextInputTests(unittest.TestCase):
+    def setUp(self):
+        self.worker_context_record = {
+            'session_id': 'a' * 32,
+            'count': 0,
+            'digest': context_prefix_digest([], 0),
+            'expected_checkpoint': None,
+            'messages': [],
+            'messages_digest': hashlib.sha256(b'[]').hexdigest(),
+            'automatic': True,
+            'force': False,
+            'only': False,
+        }
+
+    def test_automatic_compression_depends_on_mode_and_explicit_threshold(self):
+        from workflow.domains.hermes_agent.worker import _build_context_input
+
+        for context_input_options, expected_automatic_flag in (
+            ({}, True),
+            ({'context_mode': 'coding'}, False),
+            ({'context_mode': 'coding', 'threshold_tokens': None}, False),
+            ({'context_mode': 'coding', 'threshold_tokens': 16000}, True),
+            ({'context_mode': 'coding', 'threshold_tokens': 16000, 'automatic': False}, False),
+        ):
+            with self.subTest(options=context_input_options):
+                worker_context_record = {**self.worker_context_record, **context_input_options, 'force': True}
+                expected_input_record = {'automatic': expected_automatic_flag, 'force': True, 'messages': []}
+                if context_input_options.get('threshold_tokens') is not None:
+                    expected_input_record['threshold_tokens'] = 16000
+                self.assertEqual(_build_context_input(worker_context_record), expected_input_record)
+
+    def test_rejected_context_never_creates_exchange_or_starts_process(self):
+        from workflow.domains.hermes_agent import worker as worker_context_module
+
+        with tempfile.TemporaryDirectory() as temporary_job_directory, patch.object(
+            worker_context_module.subprocess, 'Popen',
+        ) as start_context_process:
+            worker_job_path = Path(temporary_job_directory)
+            for invalid_context_fields in (
+                {'extra': True}, {'context_mode': 'other'}, {'automatic': 1}, {'threshold_tokens': True},
+                {'threshold_tokens': 8000.0}, {'threshold_tokens': 9000}, {'messages': ['changed']},
+            ):
+                with self.subTest(fields=invalid_context_fields), self.assertRaises(ValueError):
+                    worker_context_module.prepare_worker_context(
+                        worker_job_path, {**self.worker_context_record, **invalid_context_fields}, [], None,
+                    )
+            start_context_process.assert_not_called()
+            self.assertFalse((worker_job_path / 'context-exchange').exists())
+
+
 class HermesContextCheckpointTest(unittest.TestCase):
     def test_coding_context_preserves_user_corrections_and_discloses_omissions(self):
         records = [{'text': text, 'job_id': str(index)} for index, text in enumerate(('요구', '정정', '마지막'))]

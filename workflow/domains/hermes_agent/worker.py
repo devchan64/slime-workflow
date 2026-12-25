@@ -107,22 +107,73 @@ def build_hermes_sandbox_environment():
     return {'PATH':'/usr/local/bin:/usr/bin:/bin', 'HOME':'/tmp', 'LANG':'C.UTF-8', 'PYTHONSAFEPATH':'1', 'PYTHONDONTWRITEBYTECODE':'1', 'PYTHONUNBUFFERED':'1'}
 
 
+CONTEXT_MODE_KEY = 'context_mode'
+CODING_CONTEXT_MODE = 'coding'
+CONTEXT_THRESHOLD_KEY = 'threshold_tokens'
+CONTEXT_MESSAGES_KEY = 'messages'
+CONTEXT_DIGEST_KEY = 'messages_digest'
+CONTEXT_AUTOMATIC_KEY = 'automatic'
+CONTEXT_FORCE_KEY = 'force'
+CONTEXT_BOOLEAN_KEYS = (CONTEXT_AUTOMATIC_KEY, CONTEXT_FORCE_KEY, 'only')
+REQUIRED_CONTEXT_KEYS = frozenset({
+    'session_id', 'count', 'digest', 'expected_checkpoint',
+    CONTEXT_DIGEST_KEY, CONTEXT_MESSAGES_KEY, *CONTEXT_BOOLEAN_KEYS,
+})
+ALLOWED_CONTEXT_KEYS = REQUIRED_CONTEXT_KEYS | {CONTEXT_MODE_KEY, CONTEXT_THRESHOLD_KEY}
+CONTEXT_EXCHANGE_DIRECTORY = 'context-exchange'
+CONTEXT_INPUT_FILENAME = 'input.json'
+INVALID_CONTEXT_MESSAGE = '대화 문맥 작업 형식 오류'
+
+
+def _validate_context_request(worker_context_record: dict) -> None:
+    """교환 폴더 생성 전에 요청 형식과 접수 당시 메시지의 일치 여부를 확인한다."""
+    from workflow.domains.hermes_agent.context_runtime import resolve_context_threshold
+
+    if not isinstance(worker_context_record, dict):
+        raise ValueError(INVALID_CONTEXT_MESSAGE)
+    if not REQUIRED_CONTEXT_KEYS <= worker_context_record.keys() <= ALLOWED_CONTEXT_KEYS:
+        raise ValueError(INVALID_CONTEXT_MESSAGE)
+    if worker_context_record.get(CONTEXT_MODE_KEY, CODING_CONTEXT_MODE) != CODING_CONTEXT_MODE:
+        raise ValueError(INVALID_CONTEXT_MESSAGE)
+    if any(type(worker_context_record[context_flag_key]) is not bool for context_flag_key in CONTEXT_BOOLEAN_KEYS):
+        raise ValueError(INVALID_CONTEXT_MESSAGE)
+    context_message_list = worker_context_record[CONTEXT_MESSAGES_KEY]
+    if not isinstance(context_message_list, list):
+        raise ValueError(INVALID_CONTEXT_MESSAGE)
+    resolve_context_threshold(worker_context_record.get(CONTEXT_THRESHOLD_KEY))
+    serialized_context_messages = json.dumps(
+        context_message_list, ensure_ascii=False, sort_keys=True, separators=(',', ':'),
+    ).encode()
+    if hashlib.sha256(serialized_context_messages).hexdigest() != worker_context_record[CONTEXT_DIGEST_KEY]:
+        raise ValueError('대화 문맥 입력이 변경되었습니다.')
+
+
+def _build_context_input(worker_context_record: dict) -> dict:
+    """코딩 모드는 기준값을 명시한 경우에만 자동 압축한다. 모드가 없는 기존 요청은 자동 설정을 따른다."""
+    _validate_context_request(worker_context_record)
+    requested_threshold_tokens = worker_context_record.get(CONTEXT_THRESHOLD_KEY)
+    automatic_compression_enabled = worker_context_record[CONTEXT_AUTOMATIC_KEY]
+    if worker_context_record.get(CONTEXT_MODE_KEY) == CODING_CONTEXT_MODE and requested_threshold_tokens is None:
+        automatic_compression_enabled = False
+    context_input_record = {
+        CONTEXT_MESSAGES_KEY: worker_context_record[CONTEXT_MESSAGES_KEY],
+        CONTEXT_AUTOMATIC_KEY: automatic_compression_enabled,
+        CONTEXT_FORCE_KEY: worker_context_record[CONTEXT_FORCE_KEY],
+    }
+    if requested_threshold_tokens is not None:
+        context_input_record[CONTEXT_THRESHOLD_KEY] = requested_threshold_tokens
+    return context_input_record
+
+
 def prepare_worker_context(job_directory, context, sandbox_arguments, event_stream):
     """모델과 같은 예약에서 압축을 별도 격리 실행하고 확인된 결과만 적용한다."""
     from workflow.domains.hermes_agent.context_checkpoint import validate_context_checkpoint
     from workflow.domains.hermes_agent.context_runtime import format_context_query
     from workflow.domains.hermes_agent.session_store import HermesSessionStore
-    required = {'session_id', 'count', 'digest', 'messages_digest', 'expected_checkpoint', 'automatic', 'messages', 'force', 'only'}
-    if not isinstance(context, dict) or not (required <= set(context) and set(context) <= required | {'context_mode', 'threshold_tokens'}) or context.get('context_mode', 'coding') != 'coding' or any(type(context[key]) is not bool for key in ('automatic', 'force', 'only')) or not isinstance(context['messages'], list):
-        raise ValueError('대화 문맥 작업 형식 오류')
-    if context.get('threshold_tokens') is not None and (type(context['threshold_tokens']) is not int or context['threshold_tokens'] not in (8000,16000,24000,32000,54400)):
-        raise ValueError('대화 정리 기준 오류')
-    messages_digest = hashlib.sha256(json.dumps(context['messages'], ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-    if messages_digest != context['messages_digest']:
-        raise ValueError('대화 문맥 입력이 변경되었습니다.')
-    exchange = job_directory / 'context-exchange'
+    context_input_record = _build_context_input(context)
+    exchange = job_directory / CONTEXT_EXCHANGE_DIRECTORY
     exchange.mkdir()
-    write_record_atomically(exchange / 'input.json', {'messages': context['messages'], 'automatic': context['automatic'] and (context.get('context_mode') != 'coding' or context.get('threshold_tokens') is not None), 'force': context['force'], **({'threshold_tokens':context['threshold_tokens']} if context.get('threshold_tokens') is not None else {})})
+    write_record_atomically(exchange / CONTEXT_INPUT_FILENAME, context_input_record)
     boundary = sandbox_arguments.index('--')
     preflight_base = list(sandbox_arguments[:boundary])
     for index in range(len(preflight_base) - 2):
@@ -157,7 +208,7 @@ def prepare_worker_context(job_directory, context, sandbox_arguments, event_stre
     expected_query = format_context_query(result['messages'], query_path.read_text(encoding='utf-8'))
     if result.get('query') != expected_query:
         raise RuntimeError('대화 문맥 준비 결과가 입력과 일치하지 않습니다.')
-    if result['state'] == 'compressed' and context.get('context_mode') != 'coding':
+    if result['state'] == 'compressed' and context.get(CONTEXT_MODE_KEY) != CODING_CONTEXT_MODE:
         checkpoint = {'count': context['count'], 'digest': context['digest'], 'messages': result['messages'],
                       'created_at': datetime.now(timezone.utc).isoformat()}
         store = HermesSessionStore()
@@ -167,7 +218,7 @@ def prepare_worker_context(job_directory, context, sandbox_arguments, event_stre
     elif result['state'] != 'compressed' and result['messages'] != context['messages']:
         raise RuntimeError('압축하지 않은 대화 문맥이 변경되었습니다.')
     query_path.write_text(expected_query, encoding='utf-8')
-    write_record_atomically(job_directory / 'context-status.json', {**{key: result.get(key) for key in ('state', 'tokens', 'tokens_after', 'protected_tokens', 'threshold')}, **({'mode': 'coding'} if context.get('context_mode') == 'coding' else {}), **({'measurement': 'utf8_upper_bound'} if '--openai' in sandbox_arguments else {})})
+    write_record_atomically(job_directory / 'context-status.json', {**{key: result.get(key) for key in ('state', 'tokens', 'tokens_after', 'protected_tokens', 'threshold')}, **({'mode': 'coding'} if context.get(CONTEXT_MODE_KEY) == CODING_CONTEXT_MODE else {}), **({'measurement': 'utf8_upper_bound'} if '--openai' in sandbox_arguments else {})})
     return result['state']
 
 
