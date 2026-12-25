@@ -57,6 +57,10 @@ PREPARATION_STATUS_KEY = 'status'
 PREPARATION_REASON_KEY = 'reason'
 
 
+BOUNDARY_STATE_OBSERVED = 'observed'
+GATEWAY_INTEGRATION_KEY = 'integration'
+GATEWAY_ISOLATION_KEY = 'isolation'
+DIRECT_WORKSPACE_KEY = 'direct_workspace'
 RUNTIME_STATE_AVAILABLE = 'available'
 DEPENDENCY_PROBE_TIMEOUT_SECONDS = 10
 BUBBLEWRAP_EXECUTABLE_NAME = 'bwrap'
@@ -284,7 +288,7 @@ def inspect_independent_runtime(runtime):
         independent_python_path = independent_runtime_paths.python_environment_path / ENVIRONMENT_PYTHON_PATH
         independent_dependency_result = inspect_mcp_python(independent_python_path)
     return {
-        'integration': RUNTIME_INTEGRATION_DISCONNECTED,
+        GATEWAY_INTEGRATION_KEY: RUNTIME_INTEGRATION_DISCONNECTED,
         'process_state': RUNTIME_PROCESS_UNOBSERVED,
         'process_record': process_registry_result,
         'runtime_integrity': runtime_integrity_result,
@@ -367,19 +371,45 @@ def private_independent_root(workspace):
     return independent_root_path
 
 
+def gateway_runtime_source(runtime_workspace_path: Path) -> Path:
+    """게이트웨이는 고정 릴리스 전환 전까지 기존 소스 경로를 사용한다."""
+    return runtime_workspace_path / WORKSPACE_LOCAL_DIRECTORY / LEGACY_RUNTIME_DIRECTORY
+
+
+def inspect_gateway_boundary(runtime_workspace_path: Path) -> dict:
+    """두 검사의 개별 결과를 보존한다. 모두 관측돼도 서버 연결 여부는 확인하지 않는다."""
+    from workflow.domains.hermes_agent.independent_boundary_probe import (
+        inspect_direct_workspace_masks, inspect_isolated_workspace,
+    )
+
+    runtime_source_path = gateway_runtime_source(runtime_workspace_path)
+    python_environment_path = independent_environment_for_runtime(runtime_source_path)
+    isolated_workspace_result = inspect_isolated_workspace(runtime_source_path, python_environment_path)
+    direct_workspace_result = inspect_direct_workspace_masks(runtime_source_path, python_environment_path)
+    isolated_workspace_state = isolated_workspace_result[PREPARATION_STATE_KEY]
+    direct_workspace_state = direct_workspace_result[PREPARATION_STATE_KEY]
+    both_checks_observed = isolated_workspace_state == direct_workspace_state == BOUNDARY_STATE_OBSERVED
+    return {
+        PREPARATION_STATE_KEY: BOUNDARY_STATE_OBSERVED if both_checks_observed else RUNTIME_STATE_UNCONFIRMED,
+        GATEWAY_ISOLATION_KEY: isolated_workspace_result,
+        DIRECT_WORKSPACE_KEY: direct_workspace_result,
+        GATEWAY_INTEGRATION_KEY: RUNTIME_INTEGRATION_DISCONNECTED,
+    }
+
+
 def prepare_gateway_runtime(workspace):
     """운영 루트 생성 전 소스를 확인하고 설정과 스킬 준비가 끝난 경우에만 서버 비밀을 준비한다."""
     from workflow.domains.hermes_agent.independent_secrets import prepare_server_secret
 
     runtime_workspace_path = Path(workspace)
-    runtime_source_path = runtime_workspace_path / WORKSPACE_LOCAL_DIRECTORY / LEGACY_RUNTIME_DIRECTORY
+    runtime_source_path = gateway_runtime_source(runtime_workspace_path)
     verify_hermes_runtime_integrity(runtime_source_path)
     independent_root_path = private_independent_root(runtime_workspace_path)
     runtime_home_path = independent_root_path / INDEPENDENT_HOME_DIRECTORY
     runtime_preparation_result = prepare_independent_runtime(runtime_source_path, runtime_home_path, runtime_workspace_path)
     gateway_preparation_result = {
         **runtime_preparation_result,
-        'integration': RUNTIME_INTEGRATION_DISCONNECTED,
+        GATEWAY_INTEGRATION_KEY: RUNTIME_INTEGRATION_DISCONNECTED,
         'process_state': RUNTIME_PROCESS_UNOBSERVED,
     }
     if runtime_preparation_result[PREPARATION_STATE_KEY] != RUNTIME_STATE_PREPARED:

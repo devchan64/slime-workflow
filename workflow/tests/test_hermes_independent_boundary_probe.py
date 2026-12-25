@@ -21,12 +21,35 @@ class IndependentBoundaryProbeTests(unittest.TestCase):
                  patch('workflow.domains.hermes_agent.independent_boundary_probe.inspect_isolated_workspace', return_value={'state': 'observed'}) as inspect, \
                  patch('workflow.domains.hermes_agent.independent_boundary_probe.inspect_direct_workspace_masks', return_value={'state': 'observed'}) as inspect_masks:
                 result = manager.execute_hermes_command(name, {})
+                self.assertEqual(result['state'], 'observed')
                 self.assertEqual(result['integration'], 'not_connected')
                 self.assertEqual(result['direct_workspace']['state'], 'observed')
                 inspect.assert_called_once_with(root / '.local/hermes-agent-runtime', root / '.local/hermes-independent/venv')
                 inspect_masks.assert_called_once_with(root / '.local/hermes-agent-runtime', root / '.local/hermes-independent/venv')
                 with self.assertRaises(ValueError):
                     manager.execute_hermes_command(name, {'path': '/tmp'})
+
+    def test_partial_boundary_observation_preserves_both_results(self):
+        from workflow.domains.hermes_agent import independent_boundary_probe, independent_prepare
+
+        observed_probe_result = {'state': 'observed'}
+        failed_probe_result = {'state': 'unconfirmed', 'reason': 'runtime_unavailable'}
+        for isolated_workspace_result, direct_workspace_result in (
+            (observed_probe_result, failed_probe_result),
+            (failed_probe_result, observed_probe_result),
+        ):
+            with self.subTest(isolation=isolated_workspace_result):
+                with patch.object(independent_boundary_probe, 'inspect_isolated_workspace',
+                                  return_value=isolated_workspace_result), \
+                     patch.object(independent_boundary_probe, 'inspect_direct_workspace_masks',
+                                  return_value=direct_workspace_result):
+                    boundary_check_result = independent_prepare.inspect_gateway_boundary(Path.cwd())
+                self.assertEqual(boundary_check_result, {
+                    'state': 'unconfirmed',
+                    'isolation': isolated_workspace_result,
+                    'direct_workspace': direct_workspace_result,
+                    'integration': 'not_connected',
+                })
 
     def test_probe_checks_result_and_workspace_write(self):
         with tempfile.TemporaryDirectory() as directory:

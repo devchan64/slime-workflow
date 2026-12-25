@@ -23,6 +23,9 @@ from workflow.common.gpu_job_queue import launch_gpu_process, cancel_gpu_generat
 from workflow.common.management_transport import validate_management_http_request, send_management_json_response
 from workflow.common.hermes_model_download import inspect_hermes_model_files
 from workflow.domains.hermes_agent.failure_observer import summarize_conversation_failure
+from workflow.domains.hermes_agent.independent_commands import (
+    INDEPENDENT_BOUNDARY_COMMAND, INDEPENDENT_PREPARE_COMMAND, INDEPENDENT_STATUS_COMMAND,
+)
 from workflow.domains.hermes_agent.runtime_integrity import chat_runtime_mounts
 from workflow.domains.hermes_agent.verification import validate_hermes_verification_modules
 
@@ -1649,27 +1652,21 @@ class HermesServiceManager:
                 raise ValueError('서비스와 대기 작업 ID가 필요합니다.')
             from workflow.domains.hermes_agent.priority_observer import preview_hermes_queue_priority
             return preview_hermes_queue_priority(hermes_payload_record['service'],hermes_payload_record['id'])
-        if hermes_command_name == 'hermes-independent-boundary-check':
+        if hermes_command_name == INDEPENDENT_BOUNDARY_COMMAND:
             if hermes_payload_record:
                 raise ValueError('격리 경계 검사에는 입력을 전달할 수 없습니다.')
-            from workflow.domains.hermes_agent.independent_boundary_probe import inspect_direct_workspace_masks, inspect_isolated_workspace
-            runtime = WORKFLOW_ROOT_DIRECTORY / '.local/hermes-agent-runtime'
-            environment = WORKFLOW_ROOT_DIRECTORY / '.local/hermes-independent/venv'
-            isolation = inspect_isolated_workspace(runtime, environment)
-            direct = inspect_direct_workspace_masks(runtime, environment)
-            return {'state': 'observed' if isolation['state'] == direct['state'] == 'observed' else 'unconfirmed',
-                    'isolation': isolation, 'direct_workspace': direct,
-                    'integration': 'not_connected'}
-        if hermes_command_name == 'hermes-independent-prepare':
+            from workflow.domains.hermes_agent.independent_prepare import inspect_gateway_boundary
+            return inspect_gateway_boundary(WORKFLOW_ROOT_DIRECTORY)
+        if hermes_command_name == INDEPENDENT_PREPARE_COMMAND:
             if hermes_payload_record:
                 raise ValueError('독립 실행 파일 준비에는 입력을 전달할 수 없습니다.')
             from workflow.domains.hermes_agent.independent_prepare import prepare_gateway_runtime
             return prepare_gateway_runtime(WORKFLOW_ROOT_DIRECTORY)
-        if hermes_command_name == 'hermes-independent-status':
+        if hermes_command_name == INDEPENDENT_STATUS_COMMAND:
             if hermes_payload_record:
                 raise ValueError('독립 실행 준비 상태 조회에는 입력을 전달할 수 없습니다.')
-            from workflow.domains.hermes_agent.independent_prepare import inspect_independent_runtime
-            return inspect_independent_runtime(WORKFLOW_ROOT_DIRECTORY / '.local/hermes-agent-runtime')
+            from workflow.domains.hermes_agent.independent_prepare import gateway_runtime_source, inspect_independent_runtime
+            return inspect_independent_runtime(gateway_runtime_source(WORKFLOW_ROOT_DIRECTORY))
         if hermes_command_name == 'hermes-management-status':
             if hermes_payload_record:
                 raise ValueError('관리 상태 조회에는 입력을 전달할 수 없습니다.')
