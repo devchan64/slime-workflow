@@ -403,6 +403,55 @@ class WorkerRequestRoutingTests(unittest.TestCase):
         ), 'openai-gpt-4o-mini')
 
 
+class WorkerSandboxCommandTests(unittest.TestCase):
+    def test_multi_workspace_rejects_missing_or_linked_rules_before_mounting(self):
+        with tempfile.TemporaryDirectory() as temporary_job_directory:
+            source_workspace_path = Path(temporary_job_directory)
+            worker_workspace_path = source_workspace_path / 'workspace'
+            worker_workspace_path.mkdir()
+            workspace_rules_path = source_workspace_path / 'AGENTS.md'
+            for use_linked_rules in (False, True):
+                if use_linked_rules:
+                    original_rules_path = source_workspace_path / 'original.md'
+                    original_rules_path.touch()
+                    workspace_rules_path.symlink_to(original_rules_path)
+                with self.subTest(linked=use_linked_rules), self.assertRaisesRegex(ValueError, '작업 공간 지침'):
+                    hermes_worker_module._worker_repository_mounts(
+                        source_workspace_path, worker_workspace_path, source_workspace_path / '.venv', [], True,
+                    )
+                self.assertFalse((worker_workspace_path / 'AGENTS.md').exists())
+
+    def test_direct_repository_mounts_precede_rules_and_python_environment(self):
+        with tempfile.TemporaryDirectory() as temporary_job_directory:
+            source_workspace_path = Path(temporary_job_directory)
+            worker_workspace_path = source_workspace_path / 'workspace'
+            worker_workspace_path.mkdir()
+            workspace_rules_path = source_workspace_path / 'AGENTS.md'
+            workspace_rules_path.touch()
+            with patch.object(hermes_worker_module, 'direct_mounts', return_value=['--bind', '/source', '/workspace/project']):
+                repository_mount_arguments = hermes_worker_module._worker_repository_mounts(
+                    source_workspace_path, worker_workspace_path, Path('/venv'), [], True,
+                )
+            self.assertEqual(repository_mount_arguments, [
+                '--bind', '/source', '/workspace/project',
+                '--ro-bind', str(workspace_rules_path), '/workspace/AGENTS.md',
+                '--ro-bind', '/venv', '/workspace/slime-workflow/.venv',
+            ])
+
+    def test_client_options_respect_model_context_and_verification(self):
+        for worker_model_profile, worker_request_record, verification_module_names, expected_client_options in (
+            ('qwen3.8-27b', {}, [], ['--operational']),
+            ('qwen3.8-27b', {'context': {'context_mode': 'coding'}}, [], []),
+            ('openai-gpt-4o-mini', {}, ['test'], ['--openai']),
+            ('openai-gpt-6.2-sol', {}, [], ['--openai', '--sol-responses', '--operational']),
+        ):
+            with self.subTest(model=worker_model_profile, request=worker_request_record):
+                self.assertEqual(hermes_worker_module._worker_client_options(
+                    worker_request_record, worker_model_profile, verification_module_names,
+                    openai_mode=worker_model_profile.startswith('openai-'),
+                ), expected_client_options)
+
+
 class HermesWorkerTests(unittest.TestCase):
     def test_field_eagle_eye_guidance_uses_openai_and_retires_flux(self):
         with tempfile.TemporaryDirectory() as temporary:

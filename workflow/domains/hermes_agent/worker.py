@@ -26,7 +26,7 @@ from workflow.common.hermes_model_download import HERMES_MODEL_FILENAME, current
 from workflow.domains.hermes_agent.runtime_integrity import chat_runtime_mounts
 from workflow.domains.hermes_agent.verification import validate_hermes_verification_modules
 from workflow.domains.hermes_agent.workspace_config import resolve_workspace
-from workflow.domains.hermes_agent.workspace_snapshot import WORKFLOW_REPOSITORY_NAME
+from workflow.domains.hermes_agent.workspace_snapshot import WORKFLOW_REPOSITORY_NAME, WORKSPACE_RULES_FILENAME
 from workflow.domains.hermes_agent.direct_workspace import (
     DIRECT_WORKSPACE_SCOPE, collect_direct_diff, direct_mounts, prepare_direct_workspace,
 )
@@ -176,6 +176,7 @@ SANDBOX_COMMAND_SEPARATOR = '--'
 SANDBOX_WRITABLE_BIND = '--bind'
 SANDBOX_READONLY_BIND = '--ro-bind'
 SANDBOX_WORKSPACE_PATH = '/workspace'
+SANDBOX_CONTROL_DIRECTORY = '/control'
 SANDBOX_CONTEXT_RUNTIME = '/control/context_runtime.py'
 SANDBOX_CONTEXT_EXCHANGE = '/control/context'
 CONTEXT_ONLY_OPTION = '--context-only'
@@ -649,13 +650,14 @@ VERIFICATION_HASH_ALGORITHM = 'sha256'
 VERIFICATION_LOG_FILENAME = 'verification.log'
 VERIFICATION_TIMEOUT_SECONDS = 300
 VERIFICATION_MODULE_OPTION = '--module'
-VERIFICATION_WORKFLOW_PATH = f'{SANDBOX_WORKSPACE_PATH}/slime-workflow'
-VERIFICATION_ENVIRONMENT_DIRECTORY = '.venv'
-VERIFICATION_ENVIRONMENT_PATH = f'{SANDBOX_WORKSPACE_PATH}/{VERIFICATION_ENVIRONMENT_DIRECTORY}'
-VERIFICATION_PYTHON_PATH = f'{VERIFICATION_ENVIRONMENT_PATH}/bin/python'
-VERIFICATION_GIT_DIRECTORY = '.git'
+SANDBOX_WORKFLOW_PATH = f'{SANDBOX_WORKSPACE_PATH}/{WORKFLOW_REPOSITORY_NAME}'
+SANDBOX_ENVIRONMENT_DIRECTORY = '.venv'
+SANDBOX_ENVIRONMENT_PATH = f'{SANDBOX_WORKSPACE_PATH}/{SANDBOX_ENVIRONMENT_DIRECTORY}'
+SANDBOX_WORKFLOW_ENVIRONMENT = f'{SANDBOX_WORKFLOW_PATH}/{SANDBOX_ENVIRONMENT_DIRECTORY}'
+VERIFICATION_PYTHON_PATH = f'{SANDBOX_ENVIRONMENT_PATH}/bin/python'
+SANDBOX_GIT_DIRECTORY = '.git'
 VERIFICATION_DIRECTORY_OPTION = '--chdir'
-VERIFICATION_SANDBOX_OPTIONS = (
+SANDBOX_BASE_OPTIONS = (
     'bwrap', '--die-with-parent', '--unshare-all', '--clearenv',
     SANDBOX_READONLY_BIND, '/usr', '/usr',
     SANDBOX_READONLY_BIND, '/lib', '/lib',
@@ -664,7 +666,7 @@ VERIFICATION_SANDBOX_OPTIONS = (
     SANDBOX_READONLY_BIND, '/etc/ssl', '/etc/ssl',
     '--size', '2147483648', '--tmpfs', '/tmp',
 )
-VERIFICATION_DEVICE_MOUNTS = ('--proc', '/proc', '--dev', '/dev')
+SANDBOX_DEVICE_MOUNTS = ('--proc', '/proc', '--dev', '/dev')
 VERIFICATION_ENVIRONMENT_OPTIONS = (
     '--setenv', 'HOME', '/tmp',
     '--setenv', 'PATH', '/usr/local/bin:/usr/bin:/bin',
@@ -699,18 +701,18 @@ def _build_verification_command(
     direct_repositories: list[tuple[str, Path]] | None,
 ) -> list[str]:
     """검증 작업 디렉터리와 Python 환경을 정한다. 실제 저장소를 덮어 마운트한 뒤에는 환경을 다시 연결한다."""
-    verification_working_directory = VERIFICATION_WORKFLOW_PATH if multi_workspace else SANDBOX_WORKSPACE_PATH
+    verification_working_directory = SANDBOX_WORKFLOW_PATH if multi_workspace else SANDBOX_WORKSPACE_PATH
     project_environment_mount = [
         SANDBOX_READONLY_BIND, str(worker_project_environment),
-        f'{verification_working_directory}/{VERIFICATION_ENVIRONMENT_DIRECTORY}',
+        f'{verification_working_directory}/{SANDBOX_ENVIRONMENT_DIRECTORY}',
     ]
     verification_command_arguments = [
-        *VERIFICATION_SANDBOX_OPTIONS,
+        *SANDBOX_BASE_OPTIONS,
         SANDBOX_WRITABLE_BIND, str(worker_workspace_path), SANDBOX_WORKSPACE_PATH,
-        SANDBOX_READONLY_BIND, str(worker_workspace_path / VERIFICATION_GIT_DIRECTORY),
-        f'{SANDBOX_WORKSPACE_PATH}/{VERIFICATION_GIT_DIRECTORY}',
-        SANDBOX_READONLY_BIND, str(worker_project_environment), VERIFICATION_ENVIRONMENT_PATH,
-        *VERIFICATION_DEVICE_MOUNTS,
+        SANDBOX_READONLY_BIND, str(worker_workspace_path / SANDBOX_GIT_DIRECTORY),
+        f'{SANDBOX_WORKSPACE_PATH}/{SANDBOX_GIT_DIRECTORY}',
+        SANDBOX_READONLY_BIND, str(worker_project_environment), SANDBOX_ENVIRONMENT_PATH,
+        *SANDBOX_DEVICE_MOUNTS,
     ]
     if direct_repositories is not None:
         verification_command_arguments.extend(direct_mounts(direct_repositories, worker_workspace_path, multi_workspace))
@@ -797,7 +799,7 @@ def execute_hermes_independent_verification(
 TASK_GUIDES_DIRECTORY = 'task-guides'
 TASK_GUIDANCE_FILENAME = 'task-guidance.txt'
 TASK_GUIDE_EXTENSION = '.txt'
-SANDBOX_TASK_GUIDES = f'/control/{TASK_GUIDES_DIRECTORY}'
+SANDBOX_TASK_GUIDES = f'{SANDBOX_CONTROL_DIRECTORY}/{TASK_GUIDES_DIRECTORY}'
 WORKFLOW_GUIDE_DIRECTORIES = ('generators', 'workflow', 'baseline', 'gui')
 WORKFLOW_SKILL_FILENAME = 'SKILL.md'
 WORKFLOW_INTRODUCTION_FILENAME = 'workflow-introduction.md'
@@ -854,7 +856,7 @@ def _prepare_worker_query(
 
 
 def _resolve_project_environment(workflow_root_path: Path) -> Path:
-    project_environment_path = workflow_root_path / VERIFICATION_ENVIRONMENT_DIRECTORY
+    project_environment_path = workflow_root_path / SANDBOX_ENVIRONMENT_DIRECTORY
     if project_environment_path.is_symlink() or not (project_environment_path / PROJECT_PYTHON_EXECUTABLE).is_file():
         raise ValueError('관리도구의 읽기 전용 Python 환경을 찾을 수 없습니다.')
     return project_environment_path
@@ -1026,6 +1028,106 @@ def _validate_worker_model_route(worker_request_record: dict, *, uses_resident_m
     return worker_model_profile
 
 
+MODEL_PROXY_SOCKET_NAME = 'model-proxy.sock'
+MANAGEMENT_STATUS_SOCKET_NAME = 'management-status.sock'
+MINIMAX_FORM_SOCKET_NAME = 'minimax-form.sock'
+WRITER_EDIT_SOCKET_NAME = 'writer-edit.sock'
+GIT_WORKSPACE_SOCKET_NAME = 'git-workspace.sock'
+SANDBOX_DIRECTORY_OPTION = '--dir'
+SANDBOX_CLIENT_PATH = '/control/client.py'
+SANDBOX_RUNTIME_PYTHON = '/runtime/.venv/bin/python'
+SANDBOX_OBSERVER_PATH = '/control/management-status.py'
+SANDBOX_FORM_PATH = '/control/minimax-form.py'
+SANDBOX_WRITER_PATH = '/control/writer-edit.py'
+SANDBOX_GIT_PATH = '/control/git-workspace.py'
+SOL_RESPONSES_MODEL = 'gpt-6.2-sol'
+SOL_RESPONSES_OPTION = '--sol-responses'
+OPERATIONAL_MODE_OPTION = '--operational'
+
+
+def _worker_repository_mounts(
+    source_workspace_path: Path,
+    worker_workspace_path: Path,
+    worker_project_environment: Path,
+    worker_repositories: list[tuple[str, Path]],
+    multi_workspace: bool,
+) -> list[str]:
+    """저장소를 연결한 뒤 가려진 Python 환경을 읽기 전용으로 다시 연결한다."""
+    repository_mount_arguments = direct_mounts(worker_repositories, worker_workspace_path, multi_workspace)
+    if multi_workspace:
+        workspace_rules_path = source_workspace_path / WORKSPACE_RULES_FILENAME
+        if workspace_rules_path.is_symlink() or not workspace_rules_path.is_file():
+            raise ValueError('작업 공간 지침을 확인할 수 없습니다.')
+        (worker_workspace_path / WORKSPACE_RULES_FILENAME).touch()
+        repository_mount_arguments.extend([
+            SANDBOX_READONLY_BIND, str(workspace_rules_path), f'{SANDBOX_WORKSPACE_PATH}/{WORKSPACE_RULES_FILENAME}',
+        ])
+        environment_mount_target = SANDBOX_WORKFLOW_ENVIRONMENT
+    else:
+        environment_mount_target = SANDBOX_ENVIRONMENT_PATH
+    return [*repository_mount_arguments, SANDBOX_READONLY_BIND, str(worker_project_environment), environment_mount_target]
+
+
+def _worker_client_options(
+    worker_request_record: dict, worker_model_profile: str, worker_verification_modules: list[str], *, openai_mode: bool,
+) -> list[str]:
+    worker_client_options = []
+    if openai_mode:
+        worker_client_options.append(OPENAI_SANDBOX_OPTION)
+        if OPENAI_MODELS[worker_model_profile] == SOL_RESPONSES_MODEL:
+            worker_client_options.append(SOL_RESPONSES_OPTION)
+    if not worker_verification_modules:
+        worker_context_record = worker_request_record.get(WORKER_CONTEXT_KEY) or {}
+        if worker_context_record.get(CONTEXT_MODE_KEY) != CODING_CONTEXT_MODE:
+            worker_client_options.append(OPERATIONAL_MODE_OPTION)
+    return worker_client_options
+
+
+def _build_worker_sandbox_command(
+    worker_job_directory: Path,
+    worker_workspace_path: Path,
+    worker_project_environment: Path,
+    control_script_directory: Path,
+    runtime_mount_arguments: list[str],
+    repository_mount_arguments: list[str],
+    worker_client_options: list[str],
+    *,
+    multi_workspace: bool,
+) -> list[str]:
+    """문맥 준비와 본 작업의 공통 명령이다. 실시간 지시용 연결은 본 작업 직전에만 추가한다."""
+    sandbox_command_arguments = [
+        *SANDBOX_BASE_OPTIONS,
+        SANDBOX_DIRECTORY_OPTION, SANDBOX_CONTROL_DIRECTORY,
+        *runtime_mount_arguments,
+        SANDBOX_WRITABLE_BIND, str(worker_workspace_path), SANDBOX_WORKSPACE_PATH,
+        SANDBOX_READONLY_BIND, str(worker_workspace_path / SANDBOX_GIT_DIRECTORY),
+        f'{SANDBOX_WORKSPACE_PATH}/{SANDBOX_GIT_DIRECTORY}',
+        SANDBOX_READONLY_BIND, str(worker_project_environment), SANDBOX_ENVIRONMENT_PATH,
+        SANDBOX_READONLY_BIND, str(worker_job_directory / MODEL_PROXY_SOCKET_NAME), f'{SANDBOX_CONTROL_DIRECTORY}/{MODEL_PROXY_SOCKET_NAME}',
+        SANDBOX_READONLY_BIND, str(worker_job_directory / MANAGEMENT_STATUS_SOCKET_NAME), f'{SANDBOX_CONTROL_DIRECTORY}/{MANAGEMENT_STATUS_SOCKET_NAME}',
+        SANDBOX_READONLY_BIND, str(control_script_directory / HERMES_OBSERVER_CLIENT.name), SANDBOX_OBSERVER_PATH,
+        SANDBOX_READONLY_BIND, str(worker_job_directory / WORKER_QUERY_FILENAME), f'{SANDBOX_CONTROL_DIRECTORY}/{WORKER_QUERY_FILENAME}',
+        SANDBOX_READONLY_BIND, str(control_script_directory / HERMES_SANDBOX_CLIENT.name), SANDBOX_CLIENT_PATH,
+        *SANDBOX_DEVICE_MOUNTS,
+    ]
+    if multi_workspace:
+        sandbox_command_arguments.extend([
+            SANDBOX_READONLY_BIND, str(worker_project_environment), SANDBOX_WORKFLOW_ENVIRONMENT,
+        ])
+    sandbox_command_arguments.extend([
+        *repository_mount_arguments,
+        SANDBOX_READONLY_BIND, str(worker_job_directory / TASK_GUIDES_DIRECTORY), SANDBOX_TASK_GUIDES,
+        SANDBOX_READONLY_BIND, str(worker_job_directory / MINIMAX_FORM_SOCKET_NAME), f'{SANDBOX_CONTROL_DIRECTORY}/{MINIMAX_FORM_SOCKET_NAME}',
+        SANDBOX_READONLY_BIND, str(control_script_directory / HERMES_FORM_CLIENT.name), SANDBOX_FORM_PATH,
+        SANDBOX_READONLY_BIND, str(worker_job_directory / WRITER_EDIT_SOCKET_NAME), f'{SANDBOX_CONTROL_DIRECTORY}/{WRITER_EDIT_SOCKET_NAME}',
+        SANDBOX_READONLY_BIND, str(control_script_directory / HERMES_WRITER_DIRECT_CLIENT.name), SANDBOX_WRITER_PATH,
+        SANDBOX_READONLY_BIND, str(worker_job_directory / GIT_WORKSPACE_SOCKET_NAME), f'{SANDBOX_CONTROL_DIRECTORY}/{GIT_WORKSPACE_SOCKET_NAME}',
+        SANDBOX_READONLY_BIND, str(control_script_directory / HERMES_GIT_WORKSPACE_CLIENT.name), SANDBOX_GIT_PATH,
+        SANDBOX_COMMAND_SEPARATOR, SANDBOX_RUNTIME_PYTHON, SANDBOX_CLIENT_PATH, *worker_client_options,
+    ])
+    return sandbox_command_arguments
+
+
 def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, openai_mode=False):
     worker_job_directory = Path(worker_job_directory).resolve(strict=True)
     if resident_directory is None and not openai_mode:
@@ -1061,7 +1163,6 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
         multi_workspace=multi_workspace, openai_mode=openai_mode,
     )
     worker_log_path = worker_job_directory / WORKER_SERVER_LOG
-    worker_socket_path = worker_job_directory / 'model-proxy.sock'
     worker_offload_value = None
     worker_agent_exit_code = None
     worker_verification_record = _initial_verification_record(worker_verification_modules)
@@ -1083,7 +1184,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                 worker_offload_value = OPENAI_EXECUTION_LABEL if openai_mode else RESIDENT_EXECUTION_LABEL
             with socket.socket(socket.AF_UNIX) as worker_listen_socket, socket.socket(socket.AF_UNIX) as worker_observer_socket, socket.socket(socket.AF_UNIX) as worker_form_socket, socket.socket(socket.AF_UNIX) as worker_writer_socket, socket.socket(socket.AF_UNIX) as worker_git_socket:
                 os.chdir(worker_job_directory)
-                worker_listen_socket.bind('model-proxy.sock')
+                worker_listen_socket.bind(MODEL_PROXY_SOCKET_NAME)
                 worker_listen_socket.listen()
                 if openai_mode:
                     from workflow.domains.hermes_agent.openai_bridge import serve_chat_proxy, read_api_key, chat_key_path
@@ -1104,7 +1205,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                         threading.Thread(target=serve_chat_proxy, args=(worker_listen_socket, resident_directory, key_path, model_observation, OPENAI_MODELS[worker_model_profile]), daemon=True).start()
                     else:
                         threading.Thread(target=serve_resident_model_proxy, args=(worker_listen_socket, resident_directory, model_observation), daemon=True).start()
-                worker_observer_socket.bind('management-status.sock')
+                worker_observer_socket.bind(MANAGEMENT_STATUS_SOCKET_NAME)
                 worker_observer_socket.listen(4)
                 image_prompt = worker_request_record.get(WORKER_PROMPT_KEY, '')
                 from workflow.domains.hermes_agent.openai_image import authorizes_image_request
@@ -1115,42 +1216,29 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                 from workflow.common.management_environment import DEFAULT_GATEWAY_ADDRESS, validate_gateway_address
                 from workflow.common.management_gateway import execute_management_command
                 form_gateway = validate_gateway_address(os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL', DEFAULT_GATEWAY_ADDRESS))
-                worker_form_socket.bind('minimax-form.sock')
+                worker_form_socket.bind(MINIMAX_FORM_SOCKET_NAME)
                 worker_form_socket.listen(4)
                 threading.Thread(target=serve_form_connections, args=(worker_form_socket, (worker_request_record.get(WORKER_CONTEXT_KEY) or {}).get('session_id'), worker_request_record.get('prompt'), lambda command, payload: execute_management_command('hermes-agent', command, payload, form_gateway)), daemon=True).start()
                 from workflow.domains.hermes_agent.writer_direct_bridge import serve_writer_connections, dispatch_session_writer
-                worker_writer_socket.bind('writer-edit.sock')
+                worker_writer_socket.bind(WRITER_EDIT_SOCKET_NAME)
                 worker_writer_socket.listen(4)
                 writer_session = writer_session_for_request(worker_request_record, resident=resident_directory is not None)
                 writer_gateway = lambda command, payload: execute_management_command('hermes-agent', command, payload, form_gateway)
                 threading.Thread(target=serve_writer_connections, args=(worker_writer_socket, worker_request_record.get('prompt'), worker_job_directory.name, lambda command, payload: dispatch_session_writer(writer_session, writer_gateway, command, payload)), daemon=True).start()
                 from workflow.domains.hermes_agent.git_workspace_bridge import serve_git_connections
-                worker_git_socket.bind('git-workspace.sock')
+                worker_git_socket.bind(GIT_WORKSPACE_SOCKET_NAME)
                 worker_git_socket.listen(4)
                 threading.Thread(target=serve_git_connections, args=(worker_git_socket, source_workspace, multi_workspace, worker_request_record.get(WORKER_PROMPT_KEY, ''), worker_job_directory, worker_request_record.get(WORKER_CONTEXT_KEY)), daemon=True).start()
-                worker_sandbox_arguments = ['bwrap', '--die-with-parent', '--unshare-all', '--clearenv', '--ro-bind', '/usr', '/usr', '--ro-bind', '/lib', '/lib', '--ro-bind', '/lib64', '/lib64', '--ro-bind', '/bin', '/bin', '--ro-bind', '/etc/ssl', '/etc/ssl', '--size', '2147483648', '--tmpfs', '/tmp', '--dir', '/control', *runtime_mounts, '--bind', str(worker_workspace_path), '/workspace', '--ro-bind', str(worker_workspace_path / '.git'), '/workspace/.git', '--ro-bind', str(worker_project_environment), '/workspace/.venv', '--ro-bind', str(worker_socket_path), '/control/model-proxy.sock', '--ro-bind', str(worker_job_directory / 'management-status.sock'), '/control/management-status.sock', '--ro-bind', str(control_scripts / HERMES_OBSERVER_CLIENT.name), '/control/management-status.py', '--ro-bind', str(worker_job_directory / WORKER_QUERY_FILENAME), '/control/query.txt', '--ro-bind', str(control_scripts / HERMES_SANDBOX_CLIENT.name), '/control/client.py', '--proc', '/proc', '--dev', '/dev', '--', '/runtime/.venv/bin/python', '/control/client.py']
-                if multi_workspace:
-                    boundary = worker_sandbox_arguments.index('--')
-                    worker_sandbox_arguments[boundary:boundary] = ['--ro-bind', str(worker_project_environment), '/workspace/slime-workflow/.venv']
-                boundary = worker_sandbox_arguments.index('--')
-                mounts = direct_mounts(worker_repositories, worker_workspace_path, multi_workspace)
-                if multi_workspace:
-                    instruction = source_workspace / 'AGENTS.md'
-                    if instruction.is_symlink() or not instruction.is_file():
-                        raise ValueError('작업 공간 지침을 확인할 수 없습니다.')
-                    (worker_workspace_path / 'AGENTS.md').touch()
-                    mounts += ['--ro-bind', str(instruction), '/workspace/AGENTS.md']
-                target = '/workspace/slime-workflow/.venv' if multi_workspace else '/workspace/.venv'
-                mounts += ['--ro-bind', str(worker_project_environment), target]
-                worker_sandbox_arguments[boundary:boundary] = mounts
-                boundary = worker_sandbox_arguments.index('--')
-                if openai_mode:
-                    worker_sandbox_arguments.append('--openai')
-                    if OPENAI_MODELS[worker_model_profile] == 'gpt-6.2-sol':
-                        worker_sandbox_arguments.append('--sol-responses')
-                if not worker_verification_modules and (worker_request_record.get(WORKER_CONTEXT_KEY) or {}).get(CONTEXT_MODE_KEY) != CODING_CONTEXT_MODE:
-                    worker_sandbox_arguments.append("--operational")
-                worker_sandbox_arguments[boundary:boundary] = ['--ro-bind', str(worker_job_directory / TASK_GUIDES_DIRECTORY), SANDBOX_TASK_GUIDES, '--ro-bind', str(worker_job_directory / 'minimax-form.sock'), '/control/minimax-form.sock', '--ro-bind', str(control_scripts / HERMES_FORM_CLIENT.name), '/control/minimax-form.py', '--ro-bind', str(worker_job_directory / 'writer-edit.sock'), '/control/writer-edit.sock', '--ro-bind', str(control_scripts / HERMES_WRITER_DIRECT_CLIENT.name), '/control/writer-edit.py', '--ro-bind', str(worker_job_directory / 'git-workspace.sock'), '/control/git-workspace.sock', '--ro-bind', str(control_scripts / HERMES_GIT_WORKSPACE_CLIENT.name), '/control/git-workspace.py']
+                repository_mount_arguments = _worker_repository_mounts(
+                    source_workspace, worker_workspace_path, worker_project_environment, worker_repositories, multi_workspace,
+                )
+                worker_client_options = _worker_client_options(
+                    worker_request_record, worker_model_profile, worker_verification_modules, openai_mode=openai_mode,
+                )
+                worker_sandbox_arguments = _build_worker_sandbox_command(
+                    worker_job_directory, worker_workspace_path, worker_project_environment, control_scripts,
+                    runtime_mounts, repository_mount_arguments, worker_client_options, multi_workspace=multi_workspace,
+                )
                 with (worker_job_directory / WORKER_EVENTS_FILENAME).open('w') as worker_event_stream:
                     # 외부 API에는 현재 요청만 보낸다. 기존 로컬 이력·압축본은 유지한다.
                     worker_context = None if openai_mode else worker_request_record.get(WORKER_CONTEXT_KEY)
