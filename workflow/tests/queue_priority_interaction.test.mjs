@@ -1,3 +1,4 @@
+import {matchesPriorityReceipt, priorityActionNames} from '../../gui/verifyPriorityTarget.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -10,7 +11,7 @@ test('기존 우선 실행 접수는 검토 대신 같은 기록의 확인 상�
   assert.ok(start>=0 && end>start);
   for(const state of ['unknown','completed','not_found']){
     let notice='',uncertain=null,review=null;const revision='a'.repeat(64),request_id='priority_'+'00'.repeat(32),calls=[];
-    const context=vm.createContext({AbortController,untilAborted,TextEncoder,Uint8Array,crypto:{subtle:{digest:async()=>new Uint8Array(32).buffer}},
+    const context=vm.createContext({matchesPriorityReceipt, priorityActionNames, AbortController,untilAborted,TextEncoder,Uint8Array,crypto:{subtle:{digest:async()=>new Uint8Array(32).buffer}},
       service:'service',id:'job',verifyTarget:async()=>{},previewRequest:{current:null},setTimeout,clearTimeout,
       setNotice:value=>notice=value,setUncertain:value=>uncertain=value,setReview:value=>review=value,
       call:async(command)=>{calls.push(command);return command==='priority-preview'?{service:'service',job_id:'job',ticket_revision:revision,queue_position:1,queue_count:2}:state==='not_found'?{state}:{state,request_id,service:'service',job_id:'job',ticket_revision:revision};}});
@@ -37,7 +38,7 @@ test('접수 기록 조회 지연과 화면 종료 뒤에는 늦은 응답을 �
   const start=source.indexOf('  async function checkReceipt(){'),end=source.indexOf('\n  async function run(',start);
   for(const stop of ['timeout','unmount']){
     let timeout,finish,notice='';const mounted={current:true},previewRequest={current:null},uncertain={request_id:'priority_test',ticket_revision:'v'};
-    const context=vm.createContext({AbortController,untilAborted,uncertain,service:'service',id:'job',mounted,previewRequest,
+    const context=vm.createContext({matchesPriorityReceipt, priorityActionNames, AbortController,untilAborted,uncertain,service:'service',id:'job',mounted,previewRequest,
       setTimeout:fn=>(timeout=fn,1),clearTimeout:()=>{},setNotice:value=>notice=value,call:()=>new Promise(resolve=>finish=resolve)});
     vm.runInContext(source.slice(start,end)+'\nthis.checkReceipt=checkReceipt;',context);
     const pending=context.checkReceipt();if(stop==='timeout')timeout();else{mounted.current=false;previewRequest.current.abort();}
@@ -52,7 +53,7 @@ test('우선 실행 응답 지연은 불확실 상태로 잠그고 늦은 응답
   assert.ok(start>=0 && end>start);
   let timeout,finish,notice='',uncertain=false,reviewCleared=false,calls=0;
   const payload={request_id:'priority_test',ticket_revision:'v'},button={};
-  const context=vm.createContext({AbortController,untilAborted,verifyPriorityTarget:async()=>{},verifyTarget:null,
+  const context=vm.createContext({matchesPriorityReceipt, priorityActionNames, AbortController,untilAborted,verifyPriorityTarget:async()=>{},verifyTarget:null,
     review:{payload},service:'service',id:'job',previewRequest:{current:null},mounted:{current:true},restoreFocus:{current:true},
     reviewRef:{current:{contains:element=>element===button}},document:{activeElement:button},
     setReview:value=>reviewCleared=value===null,setNotice:value=>notice=value,setUncertain:value=>uncertain=value,
@@ -83,7 +84,7 @@ test('불확실한 접수는 같은 ID를 읽기 전용으로 확인하고 불�
   const start=source.indexOf('  async function checkReceipt(){'),end=source.indexOf('\n  async function run(',start);
   assert.ok(start>=0 && end>start);
   const uncertain={request_id:'priority_test',ticket_revision:'revision'};let response,notice='',calls=[];
-  const context=vm.createContext({AbortController,untilAborted,uncertain,service:'service',id:'job',mounted:{current:true},previewRequest:{current:null},setTimeout,clearTimeout,setNotice:value=>notice=value,call:(command,payload)=>{calls.push([command,payload.request_id]);return Promise.resolve(response);}});
+  const context=vm.createContext({matchesPriorityReceipt, priorityActionNames, AbortController,untilAborted,uncertain,service:'service',id:'job',mounted:{current:true},previewRequest:{current:null},setTimeout,clearTimeout,setNotice:value=>notice=value,call:(command,payload)=>{calls.push([command,payload.request_id]);return Promise.resolve(response);}});
   vm.runInContext(source.slice(start,end)+'\nthis.checkReceipt=checkReceipt;',context);
   response={state:'not_found'};await context.checkReceipt();assert.match(notice,/아직 접수 기록이 없습니다/);
   response={state:'completed',request_id:uncertain.request_id,service:'other',job_id:'job',ticket_revision:uncertain.ticket_revision};await context.checkReceipt();assert.match(notice,/확인하지 못했습니다/);

@@ -1,6 +1,6 @@
 import React, {useEffect,useRef,useState} from "react";
 import {untilAborted} from "./managementCommand.js";
-import {verifyPriorityTarget} from "./verifyPriorityTarget.mjs";
+import {verifyPriorityTarget, matchesPriorityReceipt, priorityActionNames} from "./verifyPriorityTarget.mjs";
 import {ReviewLayout,ReviewActions} from "./ReviewLayout.jsx";
 
 export default function QueuePriority({step, call}) {
@@ -9,7 +9,7 @@ export default function QueuePriority({step, call}) {
   if (step.state !== "submitting" || step.source_state !== "queued" || !id) return "—";
 
   async function verifyTarget() {
-    const receipt = await call("service-receipt", {service, request_id:step.request_id});
+    const receipt = await call(priorityActionNames.serviceReceipt, {service, request_id:step.request_id});
     if (receipt.state !== "accepted" || receipt.service !== service ||
         receipt.request_id !== step.request_id || receipt.job_id !== id) {
       throw new Error("접수된 작업이 변경되었습니다. 대기열을 다시 조회하세요.");
@@ -39,7 +39,7 @@ export function JobPriority({service,id,call,verifyTarget,inline=false,disabled=
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     try {
     await untilAborted(Promise.resolve().then(()=>verifyTarget?.()),controller.signal);
-    const ticket = await untilAborted(call("priority-preview", {service,id}),controller.signal);
+    const ticket = await untilAborted(call(priorityActionNames.preview, {service,id}),controller.signal);
     if (ticket.service !== service || ticket.job_id !== id || !/^[a-f0-9]{64}$/.test(ticket.ticket_revision) ||
         !Number.isInteger(ticket.queue_position) || !Number.isInteger(ticket.queue_count) ||
         ticket.queue_position < 1 || ticket.queue_position > ticket.queue_count) {
@@ -48,16 +48,16 @@ export function JobPriority({service,id,call,verifyTarget,inline=false,disabled=
     const bytes = new TextEncoder().encode([service,id,ticket.ticket_revision].join("\0"));
     const digest = new Uint8Array(await untilAborted(crypto.subtle.digest("SHA-256",bytes),controller.signal));
     const request_id = "priority_" + Array.from(digest, n => n.toString(16).padStart(2,"0")).join("");
-    const receipt = await untilAborted(call("priority-receipt",{request_id}),controller.signal);
+    const payload = {service,id,request_id,ticket_revision:ticket.ticket_revision};
+    const receipt = await untilAborted(call(priorityActionNames.receipt,{request_id}),controller.signal);
     if (receipt.state !== "not_found") {
-      if (!["completed","unknown"].includes(receipt.state) || receipt.request_id!==request_id ||
-          receipt.service!==service || receipt.job_id!==id || receipt.ticket_revision!==ticket.ticket_revision)
+      if (!matchesPriorityReceipt(receipt,service,id,payload))
         throw new Error("기존 접수 기록이 검토 대상과 일치하지 않습니다.");
-      setUncertain({service,id,request_id,ticket_revision:ticket.ticket_revision});
+      setUncertain(payload);
       setNotice((receipt.state==="completed" ? "기존 순서 변경 접수 완료" : "기존 접수 결과 확인 중 · 재접수하지 마세요")+" · "+request_id);
       return;
     }
-    setReview({ticket, payload:{service,id,request_id,ticket_revision:ticket.ticket_revision}});
+    setReview({ticket, payload});
     } catch(error){if(timedOut)throw new Error("우선 실행 검토 조회 시간이 초과됐습니다. 다시 확인하세요.");throw error;}
     finally{clearTimeout(timer);if(previewRequest.current===controller)previewRequest.current=null;}
   }
@@ -71,9 +71,8 @@ export function JobPriority({service,id,call,verifyTarget,inline=false,disabled=
     setReview(null);
     const timer=setTimeout(()=>controller.abort(),30000);
     try {
-      const receipt = await untilAborted(call("priority-submit",payload),controller.signal);
-      if (receipt.state !== "completed" || receipt.service !== service || receipt.job_id !== id ||
-          receipt.request_id !== payload.request_id || receipt.ticket_revision !== payload.ticket_revision) {
+      const receipt = await untilAborted(call(priorityActionNames.submit,payload),controller.signal);
+      if (receipt?.state !== "completed" || !matchesPriorityReceipt(receipt,service,id,payload)) {
         throw new Error();
       }
       if(mounted.current)setNotice("순서 변경 접수 완료 · " + payload.request_id);
@@ -86,9 +85,9 @@ export function JobPriority({service,id,call,verifyTarget,inline=false,disabled=
     const controller=new AbortController();previewRequest.current=controller;
     const timer=setTimeout(()=>controller.abort(),30000);
     try{
-      const receipt=await untilAborted(call("priority-receipt",{request_id:uncertain.request_id}),controller.signal);
+      const receipt=await untilAborted(call(priorityActionNames.receipt,{request_id:uncertain.request_id}),controller.signal);
       if(receipt?.state==='not_found')setNotice("아직 접수 기록이 없습니다. 재접수하지 말고 기록과 대기열을 다시 확인하세요 · "+uncertain.request_id);
-      else if(!['completed','unknown'].includes(receipt?.state) || receipt.request_id!==uncertain.request_id || receipt.service!==service || receipt.job_id!==id || receipt.ticket_revision!==uncertain.ticket_revision)throw new Error("접수 기록이 검토 대상과 일치하지 않습니다.");
+      else if(!matchesPriorityReceipt(receipt,service,id,uncertain)) throw new Error("접수 기록이 검토 대상과 일치하지 않습니다.");
       else setNotice((receipt.state==='completed' ? "순서 변경 접수 완료" : "접수 결과 확인 중 · 재접수하지 마세요")+" · "+uncertain.request_id);
     }catch(error){if(mounted.current)setNotice("접수 기록을 확인하지 못했습니다. 다시 조회하세요 · "+uncertain.request_id);}
     finally{clearTimeout(timer);if(previewRequest.current===controller)previewRequest.current=null;}
