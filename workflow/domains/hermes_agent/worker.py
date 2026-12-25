@@ -464,23 +464,52 @@ def serve_worker_model_proxy(worker_listen_socket: socket.socket, worker_server_
             raise
 
 
-def wait_worker_model_ready(worker_server_process, worker_server_port, worker_log_path):
-    worker_deadline_value = time.monotonic() + 240
-    while time.monotonic() < worker_deadline_value:
+MODEL_STARTUP_TIMEOUT_SECONDS = 240
+MODEL_HEALTH_TIMEOUT_SECONDS = 2
+MODEL_HEALTH_POLL_SECONDS = 1
+MODEL_STARTUP_LOG_TAIL = 2000
+MODEL_HEALTH_URL_TEMPLATE = 'http://{host}:{port}/health'
+MODEL_HEALTH_STATUS_KEY = 'status'
+MODEL_HEALTH_READY_STATUS = 'ok'
+MODEL_OFFLOAD_PATTERN = re.compile(r'offloaded (\d+)/(\d+) layers to GPU')
+
+
+def _model_server_ready(worker_server_port: int) -> bool:
+    """연결 실패와 준비 중 응답은 재조회한다. JSON 해석 오류는 호출자에게 전달한다."""
+    model_health_url = MODEL_HEALTH_URL_TEMPLATE.format(host=MODEL_SERVER_HOST, port=worker_server_port)
+    try:
+        with urllib.request.urlopen(model_health_url, timeout=MODEL_HEALTH_TIMEOUT_SECONDS) as model_health_response:
+            model_health_record = json.load(model_health_response)
+    except (urllib.error.URLError, TimeoutError):
+        return False
+    return isinstance(model_health_record, dict) and model_health_record.get(MODEL_HEALTH_STATUS_KEY) == MODEL_HEALTH_READY_STATUS
+
+
+def _verify_model_offload(worker_log_path: Path) -> str:
+    """서버가 응답하더라도 전체 레이어 수가 양수이고 전부 GPU에 적재돼야 준비 완료로 본다."""
+    model_offload_match = MODEL_OFFLOAD_PATTERN.search(worker_log_path.read_text(errors='replace'))
+    if model_offload_match:
+        loaded_layer_count, total_layer_count = model_offload_match.groups()
+        if int(total_layer_count) > 0 and loaded_layer_count == total_layer_count:
+            return model_offload_match.group(0)
+    raise RuntimeError('모든 모델 레이어의 GPU 적재를 확인하지 못했습니다.')
+
+
+def wait_worker_model_ready(
+    worker_server_process: subprocess.Popen,
+    worker_server_port: int,
+    worker_log_path: Path,
+) -> str:
+    """모델 서버의 준비 응답을 기다린 뒤 GPU 적재 기록을 반환한다. 실패 시 프로세스 정리는 호출자가 맡는다."""
+    model_startup_deadline = time.monotonic() + MODEL_STARTUP_TIMEOUT_SECONDS
+    while time.monotonic() < model_startup_deadline:
         if worker_server_process.poll() is not None:
-            raise RuntimeError('로컬 모델 서버 시작 실패: ' + worker_log_path.read_text(errors='replace')[-2000:])
-        try:
-            with urllib.request.urlopen(f'http://{MODEL_SERVER_HOST}:{worker_server_port}/health', timeout=2) as worker_http_response:
-                if json.load(worker_http_response).get('status') == 'ok':
-                    break
-        except (urllib.error.URLError, TimeoutError):
-            time.sleep(1)
-    else:
-        raise TimeoutError('로컬 모델 서버 준비 시간 초과')
-    worker_offload_match = re.search(r'offloaded (\d+)/(\d+) layers to GPU', worker_log_path.read_text(errors='replace'))
-    if not worker_offload_match or int(worker_offload_match.group(2)) <= 0 or worker_offload_match.group(1) != worker_offload_match.group(2):
-        raise RuntimeError('모든 모델 레이어의 GPU 적재를 확인하지 못했습니다.')
-    return worker_offload_match.group(0)
+            startup_log_tail = worker_log_path.read_text(errors='replace')[-MODEL_STARTUP_LOG_TAIL:]
+            raise RuntimeError('로컬 모델 서버 시작 실패: ' + startup_log_tail)
+        if _model_server_ready(worker_server_port):
+            return _verify_model_offload(worker_log_path)
+        time.sleep(MODEL_HEALTH_POLL_SECONDS)
+    raise TimeoutError('로컬 모델 서버 준비 시간 초과')
 
 
 def stop_hermes_model_process(worker_server_process):

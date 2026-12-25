@@ -1,4 +1,5 @@
 import json
+from io import BytesIO
 import socket
 import os
 from pathlib import Path
@@ -152,6 +153,55 @@ class WorkerModelRelayTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'thread limit'):
                 hermes_worker_module.serve_worker_model_proxy(worker_listen_socket, 1234)
         self.assertEqual(self.client_test_socket.recv(1), b'')
+
+
+class WorkerModelReadinessTests(unittest.TestCase):
+    def setUp(self):
+        self.worker_log_path = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'server.log'
+        self.worker_log_path.write_text('offloaded 32/32 layers to GPU')
+        self.worker_server_process = Mock()
+        self.worker_server_process.poll.return_value = None
+        self.request_model_health = self.enterContext(patch.object(hermes_worker_module.urllib.request, 'urlopen'))
+        self.wait_before_retry = self.enterContext(patch.object(hermes_worker_module.time, 'sleep'))
+
+    def _wait_for_model(self):
+        return hermes_worker_module.wait_worker_model_ready(self.worker_server_process, 1234, self.worker_log_path)
+
+    def test_connection_timeout_and_loading_both_wait_before_retry(self):
+        self.request_model_health.side_effect = [
+            TimeoutError(), BytesIO(b'{"status":"loading"}'), BytesIO(b'{"status":"ok"}'),
+        ]
+        self.assertEqual(self._wait_for_model(), 'offloaded 32/32 layers to GPU')
+        self.assertEqual(self.wait_before_retry.call_args_list, [call(1), call(1)])
+        self.request_model_health.assert_called_with('http://127.0.0.1:1234/health', timeout=2)
+
+    def test_non_object_response_does_not_confirm_readiness(self):
+        self.request_model_health.side_effect = [BytesIO(b'[]'), BytesIO(b'{"status":"ok"}')]
+        self.assertEqual(self._wait_for_model(), 'offloaded 32/32 layers to GPU')
+        self.wait_before_retry.assert_called_once_with(1)
+
+    def test_loading_stops_at_startup_deadline(self):
+        self.request_model_health.return_value = BytesIO(b'{"status":"loading"}')
+        with patch.object(hermes_worker_module.time, 'monotonic', side_effect=[0, 1, 240]):
+            with self.assertRaisesRegex(TimeoutError, '준비 시간 초과'):
+                self._wait_for_model()
+        self.request_model_health.assert_called_once()
+
+    def test_exited_process_reports_log_tail_without_health_request(self):
+        self.worker_server_process.poll.return_value = 1
+        self.worker_log_path.write_text('old log' + 'x' * 2000 + 'load failed')
+        with self.assertRaisesRegex(RuntimeError, 'load failed') as startup_failure_result:
+            self._wait_for_model()
+        self.assertNotIn('old log', str(startup_failure_result.exception))
+        self.request_model_health.assert_not_called()
+
+    def test_healthy_server_still_requires_all_gpu_layers(self):
+        for model_log_text in ('no offload report', 'offloaded 31/32 layers to GPU'):
+            with self.subTest(log=model_log_text):
+                self.worker_log_path.write_text(model_log_text)
+                self.request_model_health.return_value = BytesIO(b'{"status":"ok"}')
+                with self.assertRaisesRegex(RuntimeError, 'GPU 적재'):
+                    self._wait_for_model()
 
 
 class HermesWorkerTests(unittest.TestCase):
