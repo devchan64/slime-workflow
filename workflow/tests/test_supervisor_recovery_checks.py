@@ -11,8 +11,9 @@ from workflow.domains.hermes_agent import independent_supervisor as supervisor_r
 class SupervisorRecoveryChecks(TestCase):
     def setUp(self):
         temporary_runtime_root = Path(self.enterContext(TemporaryDirectory()))
+        self.management_runtime_mock = Mock()
         self.current_runtime_supervisor = supervisor_runtime_module.IndependentRuntimeSupervisor(
-            temporary_runtime_root / 'runtime', temporary_runtime_root, None, 8771
+            temporary_runtime_root / 'runtime', temporary_runtime_root, self.management_runtime_mock, 8771
         )
         self.addCleanup(self.current_runtime_supervisor.close_observation)
         self.gateway_socket_path = temporary_runtime_root / 'sockets/rpc.sock'
@@ -25,8 +26,8 @@ class SupervisorRecoveryChecks(TestCase):
         registry_context_factory = self.enterContext(
             patch.object(supervisor_runtime_module, 'open_private_process_registry')
         )
-        process_registry_mock = registry_context_factory.return_value.__enter__.return_value
-        process_registry_mock.recover_with_endpoint.return_value = (
+        self.process_registry_mock = registry_context_factory.return_value.__enter__.return_value
+        self.process_registry_mock.recover_with_endpoint.return_value = (
             'a' * 32, {'worker_pgid': 42}, self.process_identity_proof,
             {'device': original_socket_stat.st_dev, 'inode': original_socket_stat.st_ino,
              'readonly_mcp': False},
@@ -35,7 +36,10 @@ class SupervisorRecoveryChecks(TestCase):
                                        return_value={'state': 'metadata_matched'}))
         self.enterContext(patch.object(supervisor_runtime_module, '_runtime_binding', return_value={}))
         self.enterContext(patch.object(supervisor_runtime_module, '_read_supervisor_token', return_value='fixture'))
-        self.enterContext(patch.object(independent_retirement, 'UnixRetirementHTTP'))
+        self.server_status_query = self.enterContext(
+            patch.object(independent_retirement, 'UnixRetirementHTTP')
+        ).return_value
+        self.server_status_query.return_value = {'ok': True}
         self.enterContext(patch.object(independent_rpc, 'validate_private_unix_socket'))
         self.gateway_rpc_client = self.enterContext(patch.object(independent_rpc, 'connect_unix_hermes')).return_value
         self.gateway_rpc_client.call.return_value = {'ok': True}
@@ -93,3 +97,58 @@ class SupervisorRecoveryChecks(TestCase):
             cancel_pending_drain.assert_not_called()
         cancellation_identity_proof.close.assert_called_once_with()
         original_identity_proof.close.assert_not_called()
+
+    def _register_readonly_bridge(self):
+        readonly_bridge_directory = self.gateway_socket_path.parent / 'readonly'
+        readonly_bridge_directory.mkdir(mode=0o700)
+        bridge_directory_stat = readonly_bridge_directory.lstat()
+        registered_endpoint_data = self.process_registry_mock.recover_with_endpoint.return_value[-1]
+        registered_endpoint_data.update(readonly_mcp=True, bridge_directory={
+            'device': bridge_directory_stat.st_dev, 'inode': bridge_directory_stat.st_ino,
+            'socket_device': 11, 'socket_inode': 22,
+        })
+        return readonly_bridge_directory
+
+    def test_unexpected_file_blocks_bridge_recovery(self):
+        unexpected_bridge_file = self._register_readonly_bridge() / 'unexpected'
+        unexpected_bridge_file.touch()
+        self.assertEqual(self.current_runtime_supervisor.recover(), {
+            'state': 'unconfirmed', 'reason': 'mcp_bridge_conflict', 'restart_safe': False,
+        })
+        self.assertTrue(unexpected_bridge_file.exists())
+        self.management_runtime_mock.start_independent_readonly_bridge.assert_not_called()
+        self.process_registry_mock.update_bridge_socket.assert_not_called()
+        self.process_identity_proof.close.assert_called_once_with()
+
+    def test_failed_bridge_health_preserves_registry(self):
+        self._register_readonly_bridge()
+        self.server_status_query.side_effect = [{'ok': True}, {'ok': False}]
+        self.assertEqual(self.current_runtime_supervisor.recover(), {
+            'state': 'unconfirmed', 'reason': 'mcp_bridge_unconfirmed', 'restart_safe': False,
+        })
+        self.process_registry_mock.update_bridge_socket.assert_not_called()
+        self.process_identity_proof.close.assert_called_once_with()
+
+    def test_verified_bridge_updates_registered_socket(self):
+        readonly_bridge_directory = self._register_readonly_bridge()
+        start_readonly_bridge = self.management_runtime_mock.start_independent_readonly_bridge
+        self.assertEqual(self.current_runtime_supervisor.recover()['state'], 'observed_live')
+        start_readonly_bridge.assert_called_once_with(
+            readonly_bridge_directory, 8771, stale_expected={'device': 11, 'inode': 22}
+        )
+        self.server_status_query.assert_called_with('GET', '/api/slime/readonly-ready', None)
+        self.process_registry_mock.update_bridge_socket.assert_called_once_with(
+            'a' * 32, self.process_registry_mock.recover_with_endpoint.return_value[-1],
+            start_readonly_bridge.return_value, self.process_identity_proof,
+        )
+        self.process_identity_proof.close.assert_not_called()
+
+    def test_wrong_server_identity_blocks_ping_and_bridge(self):
+        self._register_readonly_bridge()
+        self.process_identity_proof.matches.return_value = False
+        self.assertEqual(self.current_runtime_supervisor.recover(), {
+            'state': 'unconfirmed', 'reason': 'server_identity', 'restart_safe': False,
+        })
+        self.gateway_rpc_client.call.assert_not_called()
+        self.management_runtime_mock.start_independent_readonly_bridge.assert_not_called()
+        self.process_identity_proof.close.assert_called_once_with()

@@ -38,6 +38,19 @@ READONLY_BRIDGE_DIRECTORY = SUPERVISOR_SOCKET_DIRECTORY / 'readonly'
 RUNTIME_METADATA_MATCHED = 'metadata_matched'
 GATEWAY_PING_METHOD = 'gateway.ping'
 GATEWAY_PING_TIMEOUT_SECONDS = 5
+SERVER_QUERY_METHOD = 'GET'
+RECOVERY_RECORD_UNAVAILABLE = 'record_or_process'
+RECOVERY_RUNTIME_MISMATCH = 'runtime_environment'
+RECOVERY_SOCKET_MISMATCH = 'socket_identity'
+RECOVERY_SERVER_MISMATCH = 'server_identity'
+RECOVERY_ENDPOINT_CHANGED = 'socket_or_process_changed'
+BRIDGE_DIRECTORY_MISMATCH = 'mcp_directory_identity'
+RECOVERY_BRIDGE_CONFLICT = 'mcp_bridge_conflict'
+RECOVERY_BRIDGE_UNCONFIRMED = 'mcp_bridge_unconfirmed'
+SERVER_RECOVERY_FAILED = 'recovery_failed'
+RECOVERY_IDENTITY_CONFIRMED = 'recovered_identity'
+RECOVERY_OBSERVED_LIVE = 'observed_live'
+
 MAX_RETIREMENT_TIMEOUT_SECONDS = 30
 RETIREMENT_STATE_COMMITTED = 'committed'
 RETIREMENT_STATE_REFUSED = 'refused'
@@ -90,6 +103,10 @@ def _retirement_progress(current_retirement_state, current_retirement_phase, **p
     }
 
 
+def _unconfirmed_recovery_result(recovery_failure_reason: str) -> dict:
+    return {'state': LAUNCH_STATE_UNCONFIRMED, 'reason': recovery_failure_reason, 'restart_safe': False}
+
+
 def _read_supervisor_token(supervisor_root_path: Path) -> str:
     sealed_secret_descriptor = open_sealed_server_secret(supervisor_root_path)
     try:
@@ -98,11 +115,11 @@ def _read_supervisor_token(supervisor_root_path: Path) -> str:
         os.close(sealed_secret_descriptor)
 
 
-def _matches_registered_path(current_socket_path: Path, registered_socket_identity: dict) -> bool:
+def _matches_registered_path(registered_entry_path: Path, saved_entry_identity: dict) -> bool:
     # 통신 중 경로가 교체될 수 있어 호출할 때마다 링크를 따라가지 않고 다시 조회한다.
-    current_socket_stat = current_socket_path.lstat()
-    return (current_socket_stat.st_dev == registered_socket_identity['device']
-            and current_socket_stat.st_ino == registered_socket_identity['inode'])
+    current_entry_stat = registered_entry_path.lstat()
+    return (current_entry_stat.st_dev == saved_entry_identity['device']
+            and current_entry_stat.st_ino == saved_entry_identity['inode'])
 
 
 def _gateway_ping_succeeded(gateway_socket_path: Path, supervisor_access_token: str) -> bool:
@@ -270,69 +287,108 @@ class IndependentRuntimeSupervisor:
                     for path, owned in created:
                         _unlink_owned_socket(path, owned)
 
-    def recover(self):
-        """살아 있는 기존 서버의 소유·인증을 재관측한다. 새 기동은 하지 않는다."""
+    def _recover_readonly_bridge(self, registered_launch_id, registered_endpoint_data,
+                                 process_identity_proof, supervisor_access_token) -> str | None:
+        """기존 브리지 경로가 일치할 때만 복구하고 준비 확인 후 소켓 기록을 갱신한다."""
+        from workflow.domains.hermes_agent.independent_retirement import UnixRetirementHTTP
+
+        readonly_bridge_directory = self.root / READONLY_BRIDGE_DIRECTORY
+        _private_directory(readonly_bridge_directory)
+        saved_bridge_identity = registered_endpoint_data['bridge_directory']
+        if not _matches_registered_path(readonly_bridge_directory, saved_bridge_identity):
+            return BRIDGE_DIRECTORY_MISMATCH
+        existing_file_names = {entry.name for entry in readonly_bridge_directory.iterdir()}
+        if existing_file_names - {READONLY_BRIDGE_SOCKET_NAME}:
+            return RECOVERY_BRIDGE_CONFLICT
+
+        try:
+            bridge_socket_path = self.management_runtime.start_independent_readonly_bridge(
+                readonly_bridge_directory, self.gateway_port,
+                stale_expected={
+                    'device': saved_bridge_identity['socket_device'],
+                    'inode': saved_bridge_identity['socket_inode'],
+                },
+            )
+        except (OSError, ValueError):
+            return RECOVERY_BRIDGE_CONFLICT
+
+        query_server_status = UnixRetirementHTTP(self.rpc_path, supervisor_access_token)
+        bridge_health_response = query_server_status(SERVER_QUERY_METHOD, READONLY_READY_PATH, None)
+        if bridge_health_response.get('ok') is not True or not process_identity_proof.alive():
+            return RECOVERY_BRIDGE_UNCONFIRMED
+        self.registry.update_bridge_socket(
+            registered_launch_id, registered_endpoint_data, bridge_socket_path, process_identity_proof
+        )
+        return None
+
+    def _recover_registered_endpoint(self, registered_launch_id, saved_process_record,
+                                     process_identity_proof, registered_endpoint_data) -> str | None:
+        """등록된 서버의 신원을 확인한 뒤 필요한 브리지만 복구한다. 실패하면 사유를 반환한다."""
         from workflow.domains.hermes_agent.independent_retirement import UnixRetirementHTTP
         from workflow.domains.hermes_agent.independent_rpc import validate_private_unix_socket
+
+        if inspect_independent_lock(self.runtime)['state'] != RUNTIME_METADATA_MATCHED:
+            return RECOVERY_RUNTIME_MISMATCH
+        self.registry.require_runtime_binding(registered_launch_id, _runtime_binding(self.runtime, self.environment))
+        self.rpc_path = self.root / SUPERVISOR_RPC_PATH
+        validate_private_unix_socket(self.rpc_path)
+        if not _matches_registered_path(self.rpc_path, registered_endpoint_data):
+            return RECOVERY_SOCKET_MISMATCH
+
+        supervisor_access_token = _read_supervisor_token(self.root)
+        query_server_identity = UnixRetirementHTTP(self.rpc_path, supervisor_access_token)
+        current_server_identity = query_server_identity(SERVER_QUERY_METHOD, SERVER_IDENTITY_PATH, None)
+        if not process_identity_proof.matches(current_server_identity, saved_process_record['worker_pgid']):
+            return RECOVERY_SERVER_MISMATCH
+        if not _gateway_ping_succeeded(self.rpc_path, supervisor_access_token):
+            return SERVER_RECOVERY_FAILED
+        if not _matches_registered_path(self.rpc_path, registered_endpoint_data) or not process_identity_proof.alive():
+            return RECOVERY_ENDPOINT_CHANGED
+        if registered_endpoint_data['readonly_mcp']:
+            return self._recover_readonly_bridge(
+                registered_launch_id, registered_endpoint_data, process_identity_proof, supervisor_access_token
+            )
+        return None
+
+    def recover(self):
+        """기존 서버만 관측한다. 복구 성공 시에만 신원 증명의 소유권을 감독기로 넘긴다."""
         with self._lock:
             if self._started:
                 raise ValueError('이미 시도한 Hermes 감독기는 다시 복구하지 않습니다.')
             self._started = True
-            proof = None
+            process_identity_proof = None
             try:
                 _private_directory(self.root)
-                context = open_private_process_registry(self.root)
-                self.registry = context.__enter__()
-                self._registry_context = context
-                restored = self.registry.recover_with_endpoint()
-                if restored is None:
-                    return {'state': 'unconfirmed', 'reason': 'record_or_process', 'restart_safe': False}
-                launch_id, record, proof, endpoint = restored
-                if inspect_independent_lock(self.runtime)['state'] != RUNTIME_METADATA_MATCHED:
-                    return {'state': 'unconfirmed', 'reason': 'runtime_environment', 'restart_safe': False}
-                self.registry.require_runtime_binding(launch_id, _runtime_binding(self.runtime, self.environment))
-                self.rpc_path = self.root / SUPERVISOR_RPC_PATH
-                validate_private_unix_socket(self.rpc_path)
-                if not _matches_registered_path(self.rpc_path, endpoint):
-                    return {'state': 'unconfirmed', 'reason': 'socket_identity', 'restart_safe': False}
-                token = _read_supervisor_token(self.root)
-                identity = UnixRetirementHTTP(self.rpc_path, token)('GET', SERVER_IDENTITY_PATH, None)
-                if not proof.matches(identity, record['worker_pgid']):
-                    return {'state': 'unconfirmed', 'reason': 'server_identity', 'restart_safe': False}
-                if not _gateway_ping_succeeded(self.rpc_path, token):
-                    raise ValueError('Hermes 준비 응답 오류')
-                if not _matches_registered_path(self.rpc_path, endpoint) or not proof.alive():
-                    return {'state': 'unconfirmed', 'reason': 'socket_or_process_changed', 'restart_safe': False}
-                if endpoint['readonly_mcp']:
-                    bridge_dir = self.root / READONLY_BRIDGE_DIRECTORY
-                    _private_directory(bridge_dir)
-                    bridge_info = bridge_dir.lstat()
-                    saved_bridge = endpoint['bridge_directory']
-                    if (bridge_info.st_dev, bridge_info.st_ino) != (saved_bridge['device'], saved_bridge['inode']):
-                        return {'state': 'unconfirmed', 'reason': 'mcp_directory_identity', 'restart_safe': False}
-                    if {item.name for item in bridge_dir.iterdir()} - {READONLY_BRIDGE_SOCKET_NAME}:
-                        return {'state': 'unconfirmed', 'reason': 'mcp_bridge_conflict', 'restart_safe': False}
-                    try:
-                        bridge_path = self.management_runtime.start_independent_readonly_bridge(
-                            bridge_dir, self.gateway_port,
-                            stale_expected={'device': saved_bridge['socket_device'], 'inode': saved_bridge['socket_inode']})
-                    except (OSError, ValueError):
-                        return {'state': 'unconfirmed', 'reason': 'mcp_bridge_conflict', 'restart_safe': False}
-                    health = UnixRetirementHTTP(self.rpc_path, token)('GET', READONLY_READY_PATH, None)
-                    if health.get('ok') is not True or not proof.alive():
-                        return {'state': 'unconfirmed', 'reason': 'mcp_bridge_unconfirmed', 'restart_safe': False}
-                    self.registry.update_bridge_socket(launch_id, endpoint, bridge_path, proof)
-                attempt = SandboxLaunchAttempt()
-                attempt.state, attempt.reason = LAUNCH_STATE_PREPARED, 'recovered_identity'
-                attempt.process_record, attempt.identity = record, proof
-                proof = None
-                self.attempt, self._launch_id = attempt, launch_id
-                return {'state': 'observed_live', 'integration': INTEGRATION_NOT_CONNECTED, 'restart_safe': False}
+                process_registry_context = open_private_process_registry(self.root)
+                self.registry = process_registry_context.__enter__()
+                self._registry_context = process_registry_context
+                recovered_registry_entry = self.registry.recover_with_endpoint()
+                if recovered_registry_entry is None:
+                    return _unconfirmed_recovery_result(RECOVERY_RECORD_UNAVAILABLE)
+
+                registered_launch_id, saved_process_record, process_identity_proof, registered_endpoint_data = (
+                    recovered_registry_entry
+                )
+                recovery_failure_reason = self._recover_registered_endpoint(
+                    registered_launch_id, saved_process_record, process_identity_proof, registered_endpoint_data
+                )
+                if recovery_failure_reason is not None:
+                    return _unconfirmed_recovery_result(recovery_failure_reason)
+
+                recovered_launch_attempt = SandboxLaunchAttempt()
+                recovered_launch_attempt.state = LAUNCH_STATE_PREPARED
+                recovered_launch_attempt.reason = RECOVERY_IDENTITY_CONFIRMED
+                recovered_launch_attempt.process_record = saved_process_record
+                recovered_launch_attempt.identity = process_identity_proof
+                self.attempt = recovered_launch_attempt
+                self._launch_id = registered_launch_id
+                process_identity_proof = None
+                return {'state': RECOVERY_OBSERVED_LIVE, 'integration': INTEGRATION_NOT_CONNECTED, 'restart_safe': False}
             except (OSError, ValueError, RuntimeError, sqlite3.Error):
-                return {'state': 'unconfirmed', 'reason': 'recovery_failed', 'restart_safe': False}
+                return _unconfirmed_recovery_result(SERVER_RECOVERY_FAILED)
             finally:
-                if proof is not None:
-                    proof.close()
+                if process_identity_proof is not None:
+                    process_identity_proof.close()
 
     def request_retirement(self, drain_id, *, timeout=5):
         """접수를 막고 유휴 서버의 종료를 한 번 요청한다. 재시작하지 않는다."""
@@ -384,19 +440,19 @@ class IndependentRuntimeSupervisor:
                 path = self.root / SUPERVISOR_RPC_PATH
                 validate_private_unix_socket(path)
                 if not _matches_registered_path(path, endpoint):
-                    return {'state': 'unconfirmed', 'reason': 'socket_identity'}
+                    return {'state': 'unconfirmed', 'reason': RECOVERY_SOCKET_MISMATCH}
                 token = _read_supervisor_token(self.root)
-                identity = UnixRetirementHTTP(path, token)('GET', SERVER_IDENTITY_PATH, None)
+                identity = UnixRetirementHTTP(path, token)(SERVER_QUERY_METHOD, SERVER_IDENTITY_PATH, None)
                 if not proof.matches(identity, record['worker_pgid']):
-                    return {'state': 'unconfirmed', 'reason': 'server_identity'}
+                    return {'state': 'unconfirmed', 'reason': RECOVERY_SERVER_MISMATCH}
                 if not _gateway_ping_succeeded(path, token):
                     return {'state': 'unconfirmed', 'reason': 'server_not_ready'}
                 if endpoint['readonly_mcp']:
-                    health = UnixRetirementHTTP(path, token)('GET', READONLY_READY_PATH, None)
+                    health = UnixRetirementHTTP(path, token)(SERVER_QUERY_METHOD, READONLY_READY_PATH, None)
                     if health.get('ok') is not True:
-                        return {'state': 'unconfirmed', 'reason': 'mcp_bridge_unconfirmed'}
+                        return {'state': 'unconfirmed', 'reason': RECOVERY_BRIDGE_UNCONFIRMED}
                 if not _matches_registered_path(path, endpoint) or not proof.alive():
-                    return {'state': 'unconfirmed', 'reason': 'socket_or_process_changed'}
+                    return {'state': 'unconfirmed', 'reason': RECOVERY_ENDPOINT_CHANGED}
                 return IndependentAdmission(self.registry.db).cancel_drain(drain_id)
             except AdmissionConflict:
                 return {'state': 'refused', 'reason': 'retirement_started_or_drain_mismatch'}
