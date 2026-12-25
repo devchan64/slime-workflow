@@ -48,6 +48,12 @@ class EmbeddedSessionLinksTests(unittest.TestCase):
                 const embedded=server.renderToStaticMarkup(React.createElement(Page,{embedded:true,session:'new'}));
                 const standalone=server.renderToStaticMarkup(React.createElement(Page,{session:'new'}));
                 if(embedded.includes('/management/assistant/?session='))throw Error('내장 패널은 대화 페이지를 다시 열지 않아야 합니다');
+                if(Page === pages.HeartmulaPage){
+                  for(const history of [embedded, standalone]){
+                    if(!history.includes('/management/frame/music-minimax/?session=new') || history.includes('session=old'))throw Error(history);
+                  }
+                  continue;
+                }
                 if(!standalone.includes('/management/assistant/?session=new') || standalone.includes('/management/assistant/?session=old'))throw Error(standalone);
               }"""
             result=subprocess.run(['node','-e',script,str(bundle)],cwd=gui,capture_output=True,text=True,

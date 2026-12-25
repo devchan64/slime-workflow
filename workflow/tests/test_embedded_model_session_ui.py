@@ -29,5 +29,11 @@ class EmbeddedModelSessionUI(unittest.TestCase):
                         bundles[filename]=bundle
                     markup=subprocess.check_output(['node','-e',script,str(bundles[filename]),export],cwd=gui,text=True,
                                                    env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
+                    if export == 'HeartmulaPage':
+                        self.assertIn('HeartMuLa는 사용 중단', markup)
+                        self.assertIn('/management/frame/music-minimax/?session=new', markup)
+                        self.assertNotIn('session=old', markup)
+                        self.assertNotIn('/management/frame/model-management/', markup)
+                        continue
                     self.assertRegex(markup,r'/management/frame/model-management/\?model=[^"&]+&amp;session=new')
                     self.assertNotRegex(markup,r'/management/frame/model-management/\?model=[^"&]+&amp;session=old')

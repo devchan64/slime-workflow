@@ -1,4 +1,4 @@
-import {managementRequestPaths} from './managementPaths.mjs';
+import {hermesConversationUrl, managementRequestPaths} from './managementPaths.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import PagedChoiceGallery, {ChoiceCard} from "./PagedChoiceGallery.jsx";
 import DownloadProgress from "./DownloadProgress.jsx";
@@ -159,7 +159,7 @@ export default function ModelPage() {
     const url=new URL(location.href);url.searchParams.set("model",value);history.replaceState(history.state,"",url);
   }
   return <article className="model-management-page">
-    <a href={"/management/frame/hermes-agent/"+(session?"?"+new URLSearchParams({session}):"")}>헤르메스 대화로 돌아가기</a>
+    <a href={hermesConversationUrl(session)}>헤르메스 대화로 돌아가기</a>
     <h1>모델 상태와 파일</h1>
     <button type="button" aria-disabled={loading} aria-describedby={loading ? loadingId : undefined} onClick={()=>{if(!loading)setRevision(value=>value+1);}}>{loading ? "모델 목록 조회 중…" : error ? "모델 목록 다시 조회" : "모델 목록 새로고침"}</button>
     {checkedAt && <p>마지막 목록 조회 성공 · {checkedAt.toLocaleString("ko-KR")}</p>}

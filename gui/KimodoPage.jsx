@@ -1,3 +1,4 @@
+import { hermesConversationUrl } from './managementPaths.mjs';
 import KimodoHistoryPage,{kimodoHistoryUrl} from "./KimodoHistoryPage.jsx";
 import KimodoMultiviewReport from "./KimodoMultiviewReport.jsx";
 import KimodoGeneration from "./KimodoGeneration.jsx";
@@ -60,7 +61,7 @@ function KimodoPageContent({embedded=false,session:embeddedSession="",initialInp
     finally{clearTimeout(timeout);signal?.removeEventListener("abort",cancel);}
   }
   function cleaned(message){setSelectedJob("");setNotice(message);setHistoryRevision(value=>value+1);}
-  const conversation="/management/frame/hermes-agent/"+(session?"?"+new URLSearchParams({session}):"");
+  const conversation=hermesConversationUrl(session);
   function choose(label,value){
     if(embedded && onChoose){onChoose(label,value);return;}
     const key="hermes-draft-"+session;

@@ -28,3 +28,11 @@ export const managementRequestPaths = Object.freeze({
   tools: "/management/assistant/tools",
   world: "/management/map-assets/world",
 });
+
+const hermesConversationPath = '/management/frame/hermes-agent/';
+
+// 세션이 없는 독립 화면에서는 빈 쿼리 없이 대화 첫 화면으로 이동한다.
+export function hermesConversationUrl(session) {
+  if (!session) return hermesConversationPath;
+  return hermesConversationPath + '?' + new URLSearchParams({ session });
+}

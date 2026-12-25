@@ -1,4 +1,4 @@
-import {managementCommandIds} from "./managementIds.mjs";
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import AudioHistoryPage,{audioHistoryUrl} from "./AudioHistoryPage.jsx";
 import usePageTitle from "./usePageTitle.js";
 import {audioInputIssues,audioSeedValid} from "./audioInputIssues.mjs";
@@ -28,8 +28,15 @@ import {restoreLostFocus,visibleFocusTarget} from "./restoreLostFocus.mjs";
 import {validGenerationJobId} from "./generationJobId.mjs";
 import {ActiveGeneratorJobStatus} from "./ActiveGeneratorJob.jsx";
 
-export function HeartmulaPage(){return <AudioHistoryPage service="music-heartmula"/>;}
-export default function SoundEffectPage({embedded=false,session=""}={}){return !embedded && new URLSearchParams(location.search).has("job") ? <AudioHistoryPage service="sfx-dasheng-audiogen"/> : <AudioGeneratorPage embedded={embedded} session={session}/>;}
+export function HeartmulaPage({session} = {}) {
+  return <AudioHistoryPage service={managementServiceIds.musicHeartmula} session={session}/>;
+}
+export default function SoundEffectPage({embedded = false, session} = {}) {
+  if (!embedded && new URLSearchParams(location.search).has("job")) {
+    return <AudioHistoryPage service={managementServiceIds.sfxDashengAudiogen} session={session}/>;
+  }
+  return <AudioGeneratorPage embedded={embedded} session={session}/>;
+}
 export function AudioNotice({notice,error}){return notice ? <p role={error ? "alert" : "status"}>{notice}</p> : null;}
 export function AudioReviewPending({busy,review}){return busy && !review ? <p role="status">요청을 검토하고 있습니다. 잠시 기다려 주세요.</p> : null;}
 export function AudioActiveStatus({statusRef,retryRef,loading,notice,error,activeId,job,onOpen,onRetry}){

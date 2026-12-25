@@ -1,3 +1,4 @@
+import { hermesConversationUrl } from './managementPaths.mjs';
 import StandaloneGeneratorHistory from './StandaloneGeneratorHistory.jsx';
 import React, { useEffect } from 'react';
 import SavedGeneratorInputs from './SavedGeneratorInputs.jsx';
@@ -17,7 +18,7 @@ export default function KimodoHistoryPage() {
   const q = new URLSearchParams(location.search),
     session = q.get('session') || '';
   const conversation =
-    '/management/frame/hermes-agent/' + (session ? '?' + new URLSearchParams({ session }) : '');
+    hermesConversationUrl(session);
   function choose(label, value) {
     const key = 'hermes-draft-' + session;
     sessionStorage.setItem(

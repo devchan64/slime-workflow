@@ -1,3 +1,4 @@
+import { hermesConversationUrl } from './managementPaths.mjs';
 import usePageTitle from './usePageTitle.js';
 import React from 'react';
 import GeneratorChangelog from './GeneratorChangelog.jsx';
@@ -19,7 +20,7 @@ export default function GeneratorPageIdentity({
   const { title, changelog } = generatorPageIdentity(service);
   usePageTitle(title, embedded);
   const destination =
-    returnHref || '/management/frame/hermes-agent/' + (session ? '?' + new URLSearchParams({ session }) : '');
+    returnHref || hermesConversationUrl(session);
   const link = showReturn ? <a href={destination}>{returnLabel}</a> : null;
   return (
     <>
