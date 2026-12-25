@@ -33,6 +33,34 @@ class DirectWorkspaceTest(unittest.TestCase):
             self.assertIn('/workspace/.env', mounts)
             self.assertIn('/workspace/.git', mounts)
 
+    def test_repeated_diff_tracks_deleted_and_binary_files_without_inherited_index(self):
+        with tempfile.TemporaryDirectory() as temporary_workspace_directory:
+            temporary_root_path = Path(temporary_workspace_directory)
+            source_repository_path = temporary_root_path / 'repo'
+            baseline_control_path = temporary_root_path / 'control'
+            inherited_index_path = temporary_root_path / 'other-index'
+            source_repository_path.mkdir()
+            subprocess.run(['git', 'init', '-q'], cwd=source_repository_path, check=True)
+            removed_file_path = source_repository_path / 'removed.txt'
+            removed_file_path.write_text('original')
+            inherited_index_path.write_bytes(b'untouched')
+            with patch.dict('os.environ', {'GIT_INDEX_FILE': str(inherited_index_path)}):
+                workspace_baseline_record, workspace_repository_paths = prepare_direct_workspace(
+                    source_repository_path, baseline_control_path, False,
+                )
+                removed_file_path.unlink()
+                (source_repository_path / 'new.bin').write_bytes(b'\0binary')
+                for comparison_attempt_number in range(2):
+                    with self.subTest(attempt=comparison_attempt_number):
+                        workspace_diff_bytes = collect_direct_diff(
+                            source_repository_path, baseline_control_path,
+                            workspace_baseline_record['baseline_commit'], workspace_repository_paths,
+                        )
+                        self.assertIn(b'deleted file mode', workspace_diff_bytes)
+                        self.assertIn(b'-original', workspace_diff_bytes)
+                        self.assertIn(b'GIT binary patch', workspace_diff_bytes)
+            self.assertEqual(inherited_index_path.read_bytes(), b'untouched')
+
     def test_multi_repo_records_files_not_gitlinks(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / 'workspace'

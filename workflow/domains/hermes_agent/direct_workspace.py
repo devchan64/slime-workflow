@@ -50,11 +50,48 @@ def names_for_repositories(repos):
     return sorted(set(names))
 
 
-def record_git(control, root, args, data=None):
-    env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
-    env.update(GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL='/dev/null', GIT_CONFIG_SYSTEM='/dev/null', GIT_TERMINAL_PROMPT='0')
-    return subprocess.run(['git', '--git-dir', str(control / '.git'), '--work-tree', str(root), *args],
-                          input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, cwd=root, check=True).stdout
+GIT_METADATA_DIRECTORY = '.git'
+GIT_EXECUTABLE_NAME = 'git'
+GIT_DIRECTORY_OPTION = '--git-dir'
+GIT_WORKTREE_OPTION = '--work-tree'
+GIT_VARIABLE_PREFIX = 'GIT_'
+BASELINE_GIT_ENVIRONMENT = {
+    'GIT_CONFIG_NOSYSTEM': '1',
+    'GIT_CONFIG_GLOBAL': os.devnull,
+    'GIT_CONFIG_SYSTEM': os.devnull,
+    'GIT_TERMINAL_PROMPT': '0',
+}
+
+
+def _baseline_git_environment() -> dict[str, str]:
+    """부모 프로세스가 지정한 Git 저장소나 인덱스를 사용하지 않는다."""
+    git_process_environment = {
+        environment_variable_name: environment_variable_value
+        for environment_variable_name, environment_variable_value in os.environ.items()
+        if not environment_variable_name.startswith(GIT_VARIABLE_PREFIX)
+    }
+    git_process_environment.update(BASELINE_GIT_ENVIRONMENT)
+    return git_process_environment
+
+
+def record_git(control: Path, root: Path, args: list[str] | tuple[str, ...], data: bytes | None = None) -> bytes:
+    """원본 작업 트리와 별도 Git 저장소를 연결한다. 실패하면 CalledProcessError를 호출자에게 전달한다."""
+    baseline_git_command = [
+        GIT_EXECUTABLE_NAME,
+        GIT_DIRECTORY_OPTION, str(control / GIT_METADATA_DIRECTORY),
+        GIT_WORKTREE_OPTION, str(root),
+        *args,
+    ]
+    baseline_git_result = subprocess.run(
+        baseline_git_command,
+        input=data,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        env=_baseline_git_environment(),
+        cwd=root,
+        check=True,
+    )
+    return baseline_git_result.stdout
 
 
 GIT_REGULAR_FILE_MODE = '100644'
@@ -208,15 +245,28 @@ def prepare_direct_workspace(root, control, multi) -> tuple[dict, list[tuple[str
     }, workspace_repository_paths
 
 
-def collect_direct_diff(root, control, baseline, repos):
-    tracked = record_git(control, root, ['ls-files', '-z']).split(b'\0')
-    names = [os.fsdecode(name) for name in tracked if name] + names_for_repositories(repos)
-    stage_names(control, root, names)
-    return record_git(control, root, ['diff', '--cached', '--binary', '--no-ext-diff', baseline, '--'])
+TRACKED_FILE_ARGUMENTS = ('ls-files', '-z')
+BASELINE_DIFF_ARGUMENTS = ('diff', '--cached', '--binary', '--no-ext-diff')
+GIT_PATH_SEPARATOR = '--'
+
+
+def _tracked_baseline_files(baseline_control_path: Path, workspace_root_path: Path) -> list[str]:
+    tracked_file_bytes = record_git(baseline_control_path, workspace_root_path, TRACKED_FILE_ARGUMENTS)
+    return [os.fsdecode(relative_path_bytes) for relative_path_bytes in tracked_file_bytes.split(b'\0') if relative_path_bytes]
+
+
+def collect_direct_diff(root: Path, control: Path, baseline: str, repos: list[tuple[str, Path]]) -> bytes:
+    """삭제된 파일까지 비교하도록 별도 인덱스와 현재 작업 트리 양쪽의 경로를 반영한다.
+
+    비교 명령이 실패해도 갱신된 별도 인덱스는 남는다. 원본 인덱스는 수정하지 않는다.
+    """
+    comparison_file_names = _tracked_baseline_files(control, root)
+    comparison_file_names.extend(names_for_repositories(repos))
+    stage_names(control, root, comparison_file_names)
+    return record_git(control, root, [*BASELINE_DIFF_ARGUMENTS, baseline, GIT_PATH_SEPARATOR])
 
 
 DIRECT_WORKSPACE_MOUNT = '/workspace'
-GIT_METADATA_DIRECTORY = '.git'
 READ_ONLY_BIND = '--ro-bind'
 WRITABLE_BIND_OPTION = '--bind'
 EMPTY_DIRECTORY_MOUNT = '--tmpfs'
