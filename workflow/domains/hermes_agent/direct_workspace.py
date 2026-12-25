@@ -20,7 +20,7 @@ BASELINE_SETUP_COMMANDS = (
 )
 BASELINE_COMMIT_ARGUMENTS = ('commit', '-q', '--allow-empty', '-m', 'Hermes 작업 전 기준')
 BASELINE_HEAD_ARGUMENTS = ('rev-parse', 'HEAD')
-REPOSITORIES = ('slime-server', 'slime-backend', WORKFLOW_REPOSITORY_NAME, 'slime-assets', 'slime-frontend')
+REPOSITORIES = ('slime-server', 'slime-server-private', 'slime-backend', WORKFLOW_REPOSITORY_NAME, 'slime-assets', 'slime-frontend')
 
 
 def repositories(root, multi):
