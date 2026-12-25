@@ -1,4 +1,5 @@
 """발행 대기 중에는 작업자가 등록 잠금을 얻고, 재진입 시 발행 기준을 재검증해야 한다."""
+
 import fcntl
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -31,7 +32,11 @@ class MapPublicationLockTests(unittest.TestCase):
 
             with (
                 patch.object(editor, 'configured_map_repository', return_value=root),
-                patch.object(editor, 'submit_map_changes', return_value=(receipt, {}, {}, None, {})) as submit,
+                patch.object(
+                    editor,
+                    'submit_map_changes',
+                    return_value=editor.MapChangeSubmission(receipt, {}, {}, lock, {}),
+                ) as submit,
                 patch.object(editor, 'read_map_publication', side_effect=read_publication),
                 patch.object(editor, 'execute_content_snapshot_cycle') as publish,
             ):
@@ -40,3 +45,25 @@ class MapPublicationLockTests(unittest.TestCase):
             self.assertEqual(observations, ['published', 'rechecked'])
             submit.assert_called_once_with(root, request)
             publish.assert_not_called()
+
+    def test_publication_wait_retries_same_generation(self):
+        with (
+            patch.object(
+                editor, 'read_map_publication', side_effect=[None, 'published']
+            ) as read_current_generation,
+            patch.object(editor, 'sleep') as wait_before_retry,
+        ):
+            self.assertEqual(editor.wait_for_map_publication(8), 'published')
+        self.assertEqual([item.args for item in read_current_generation.call_args_list], [(8,), (8,)])
+        wait_before_retry.assert_called_once_with(0.25)
+
+    def test_publication_timeout_stops_polling(self):
+        with (
+            patch.object(editor, 'monotonic', side_effect=[10, 40]),
+            patch.object(editor, 'read_map_publication', return_value=None) as read_current_generation,
+            patch.object(editor, 'sleep') as wait_before_retry,
+        ):
+            with self.assertRaisesRegex(ValueError, '시간 초과'):
+                editor.wait_for_map_publication(8)
+        read_current_generation.assert_called_once_with(8)
+        wait_before_retry.assert_not_called()
