@@ -1,3 +1,11 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
+
+const WRITER_COMMAND_PREFIX = "writer-";
+const WRITER_TOKEN_HEADER = "X-Writer-Token";
+const JSON_MEDIA_TYPE = "application/json";
+const queuedSheetReadCommands = new Set([managementCommandIds.sheetSearch, managementCommandIds.sheetImage]);
+const publicWriterCommands = new Set([managementCommandIds.writerState, managementCommandIds.writerToken]);
+
 // 편집기와 전투 미리보기가 공유하는 시트 조회만 동시 실행 수를 제한한다.
 const MAX_CONCURRENT_SHEET_READS = 2;
 const pendingSheetReads = [];
@@ -44,7 +52,7 @@ export async function managementCommand(service, command, payload = {}, {signal,
     return sendManagementCommand(service, command, payload, signal);
   }
 
-  const isSheetRead = service === "character-animation" && ["sheet-search", "sheet-image"].includes(command);
+  const isSheetRead = service === managementServiceIds.characterAnimation && queuedSheetReadCommands.has(command);
   if (!isSheetRead) return startSelectedCommand();
 
   signal?.throwIfAborted();
@@ -57,11 +65,11 @@ export async function managementCommand(service, command, payload = {}, {signal,
 
 async function sendManagementCommand(service, command, payload, signal) {
   signal?.throwIfAborted();
-  const commandRequestHeaders = {"Content-Type": "application/json"};
-  const requiresWriterToken = service === "writer-agent" && command.startsWith("writer-")
-    && command !== "writer-state" && command !== "writer-token";
+  const commandRequestHeaders = {"Content-Type": JSON_MEDIA_TYPE};
+  const requiresWriterToken = service === managementServiceIds.writerAgent
+    && command.startsWith(WRITER_COMMAND_PREFIX) && !publicWriterCommands.has(command);
   if (requiresWriterToken) {
-    commandRequestHeaders["X-Writer-Token"] = await requestWriterToken(commandRequestHeaders, signal);
+    commandRequestHeaders[WRITER_TOKEN_HEADER] = await requestWriterToken(commandRequestHeaders, signal);
   }
 
   const commandHttpResponse = await fetch(MANAGEMENT_COMMAND_URL, {
@@ -78,7 +86,7 @@ async function requestWriterToken(commandRequestHeaders, signal) {
   const writerTokenResponse = await fetch(MANAGEMENT_COMMAND_URL, {
     method: "POST",
     headers: commandRequestHeaders,
-    body: JSON.stringify({service: "writer-agent", command: "writer-token", payload: {}}),
+    body: JSON.stringify({service: managementServiceIds.writerAgent, command: managementCommandIds.writerToken, payload: {}}),
     signal
   });
   let writerSessionData;
@@ -98,8 +106,8 @@ async function requestWriterToken(commandRequestHeaders, signal) {
 
 async function readManagementResponse(commandHttpResponse, command, signal) {
   // 일부 서비스는 성공한 로그 조회에만 일반 텍스트를 반환한다.
-  if (commandHttpResponse.ok && command === "logs"
-      && !commandHttpResponse.headers.get("content-type")?.includes("application/json")) {
+  if (commandHttpResponse.ok && command === managementCommandIds.logs
+      && !commandHttpResponse.headers.get("content-type")?.includes(JSON_MEDIA_TYPE)) {
     return {log: await commandHttpResponse.text()};
   }
 
